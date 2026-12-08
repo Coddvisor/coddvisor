@@ -441,5 +441,29 @@
   "ruta": "inicio",
   "antes": "await como('dr'); window.__arriba = !!document.querySelector('#app a[href=\"#metas\"]'); window.__cuantas = document.querySelectorAll('#casos-resolver > .tarea, #casos-resolver > a.tarea').length; if (document.querySelector('[data-accion=abrir-grupo][data-tipo=_otras][aria-expanded=false]')) await clic('[data-accion=abrir-grupo][data-tipo=_otras]', 400); const m = document.querySelector('#app a[href=\"#metas\"]'); if (m) m.scrollIntoView({ block: 'center' });",
   "revisar": "const pag = () => (document.querySelector('#app .pagina') || document.body).innerText; return { arriba: window.__arriba, cuantasAntes: window.__cuantas, metas: [...document.querySelectorAll('#app a[href=\"#metas\"]')].map(x => x.innerText.replace(/\\s+/g, ' ').slice(0, 200)) };"
+ },
+ {
+  "nombre": "in-modulos-lc",
+  "ruta": "inicio",
+  "w": 1440,
+  "h": 1400,
+  "antes": "C.E.negocioDatos.plan='p3'; C.guardar(); C.resolver(); await pausa(300); await como('lc'); await pausa(300);",
+  "revisar": "var t = function (x) { return x ? x.textContent.replace(/\\s+/g, ' ').trim() : ''; }; var av = [].map.call(document.querySelectorAll('#app section[aria-labelledby=\"t-avisos\"] .tarea'), function (x) { return { t: t(x.querySelector('b')), a: ((x.querySelector('a') || {}).hash || ''), rojo: !!x.querySelector('.tono-error') }; }); var rutas = av.map(function (x) { return x.a; }).join(' '); return { ok: /#pedido-interno-/.test(rutas) && /#venta-/.test(rutas) && av.length > 0 && av[0].rojo && !/#oc-|#trabajador-|#flujo-de-caja/.test(rutas), avisos: av };"
+ },
+ {
+  "nombre": "in-modulos-lc-cel",
+  "ruta": "inicio",
+  "w": 390,
+  "h": 844,
+  "antes": "C.E.negocioDatos.plan='p3'; C.guardar(); C.resolver(); await pausa(300); await como('lc'); await pausa(300);",
+  "revisar": "var t = function (x) { return x ? x.textContent.replace(/\\s+/g, ' ').trim() : ''; }; var av = [].map.call(document.querySelectorAll('#app section[aria-labelledby=\"t-avisos\"] .tarea'), function (x) { return { t: t(x.querySelector('b')), a: ((x.querySelector('a') || {}).hash || ''), rojo: !!x.querySelector('.tono-error') }; }); return { ok: av.length > 0 && av[0].rojo, avisos: av.length };"
+ },
+ {
+  "nombre": "in-modulos-contador",
+  "ruta": "inicio",
+  "w": 1440,
+  "h": 1000,
+  "antes": "C.E.negocioDatos.plan='p3'; C.guardar(); C.resolver(); await pausa(300); C.miembro('dr').rol = 'contador'; await como('dr'); await pausa(300);",
+  "revisar": "var t = function (x) { return x ? x.textContent.replace(/\\s+/g, ' ').trim() : ''; }; var av = [].map.call(document.querySelectorAll('#app section[aria-labelledby=\"t-avisos\"] .tarea'), function (x) { return { t: t(x.querySelector('b')), a: ((x.querySelector('a') || {}).hash || ''), rojo: !!x.querySelector('.tono-error') }; }); var rutas = av.map(function (x) { return x.a; }).join(' '); return { ok: !/#cotizacion-|#oc-|#pedido-interno-|#venta-|#pedidos/.test(rutas), avisos: av };"
  }
 ]

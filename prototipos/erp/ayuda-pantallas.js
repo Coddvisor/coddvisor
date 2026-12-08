@@ -12,14 +12,50 @@
    No llevan ayuda las pantallas de antes de entrar y las que ve el cliente, que no tienen el menú:
    entrar, olvide, codigo, clave-nueva, negocios, abrir y las suyas, ayuda-entrar, privacidad (el
    documento; la de Ajustes sí lleva), libro-reclamaciones y sus hojas por sede, no-existe y pronto-.
+   Tampoco las rutas que solo llevan a otra pantalla (clientes-cumple, venta-ejemplo-…): se ve la
+   ayuda de la pantalla adonde llevan.
 
    Novedades del sistema (#novedades): lo nuevo de cada mes, de lo más reciente a lo más viejo, cada
    novedad con el enlace a su pantalla, y al final «Lo que viene», lo que todavía es propuesta. Los
-   meses y los textos son de ejemplo, y la pantalla lo dice. Se llega desde Ayuda y desde el buscador. */
+   meses y los textos son de ejemplo, y la pantalla lo dice. Se llega desde Ayuda. */
 
 (function () {
   'use strict';
   var C = window.C, D = window.MAQUETA, e = C.e;
+
+  /* La ayuda nombra solo lo que quien mira puede ver. Donde la pantalla cambia con un permiso o con lo
+     que eligió el negocio, el texto se lee al abrir el panel («get frases»). La deuda de los clientes
+     pide su permiso (C.veSensible, equipo.js): sin él no hay «Le deben», ni «Estado de cuenta», ni «Recordar». */
+  function veDeuda() { return !C.veSensible || C.veSensible('deuda'); }
+  // «Lo que le deben» en «Vea también», o lo que se ofrece en su lugar a quien no ve las deudas
+  function deudaO(otro) { return veDeuda() ? ['cobros', 'Lo que le deben'] : otro; }
+  /* Con el plan pasa lo mismo: la ayuda no nombra lo que el plan de hoy no trae (cambio del 8-dic-2026, a
+     pedido de la fundadora). Se pregunta por la pantalla, que además tiene que estar prendida en «Módulos»,
+     o por la función del plan cuando no tiene pantalla propia; nunca por el nombre del plan */
+  function traePantalla(h) { return C.existeRuta(h) && !C.rutaSinPlan(h) && !C.moduloApagado(h); }
+  function traeFuncion(id) { return !!id && C.tieneFuncion(id); }
+  /* «Le deben». Antes era la primera pestaña de «Cobros y pagos», que también mostraba las cajas; desde el 8-dic-2026
+     cada cosa es su pantalla (EX-22). Sin el permiso de ver deudas no está en su menú: si llega por un enlace, la ayuda
+     le dice quién la ve y dónde están sus cajas */
+  function leDeben() {
+    return {
+      titulo: 'Cómo se usa lo que le deben',
+      get frases() {
+        if (veDeuda()) return ['Le dice qué clientes no le pagan todavía, cuánto y desde cuándo, primero lo vencido.',
+          'Toque «Cobrar» cuando le paguen: anota el pago de la venta más antigua.',
+          '«Recordar» le arma el mensaje para WhatsApp, y su texto se cambia en «Avisos y mensajes».'];
+        return ['Esta lista dice cuánto le debe cada cliente, y la ve quien tiene ese permiso.',
+          'Si la necesita, pídala a quien arma los roles de su equipo.'];
+      },
+      get video() { return veDeuda() ? 'Cómo ver quién le debe, mandarle un recordatorio y anotar su pago.' : ''; },
+      get ver() {
+        return veDeuda() ? [['clientes', 'Clientes y proveedores'], ['ventas', 'Ventas hechas'], ['ajustes-avisos', 'Avisos y mensajes']]
+          : [['cobros-dinero', 'Cajas y su dinero'], ['reportes-dia', 'El día, caja por caja']];
+      }
+    };
+  }
+  // Con qué premia hoy el negocio (fidelidad.js): «puntos» o la tarjeta de sellos
+  function conSellos() { return !!(C.modoFidelidad && C.modoFidelidad() === 'sellos'); }
 
   /* ======================== La ayuda de cada pantalla ======================== */
   /* Por grupo del menú, en su orden. Si otro archivo ya trajo la ayuda de alguna pantalla suya, se
@@ -39,16 +75,23 @@
         titulo: 'Cómo se usa el punto de venta',
         frases: ['Le deja cobrar rápido en el mostrador, con su comprobante y su stock al día.',
           'Toque una prenda o escanee su código, y elija la talla y el color que se lleva.',
-          'Si llega otro cliente, toque «En espera» y retome la venta cuando se desocupe.'],
+          'Toque el nombre de la caja, arriba, para anotar el dinero que entra o sale aparte de las ventas.'],
         video: 'Cómo vender dos prendas con el lector, cobrar con Yape y entregar la boleta.',
         ver: [['ventas', 'Ventas hechas'], ['cobros-dinero', 'Cajas y su dinero'], ['productos', 'Catálogo']] },
       'ventas': {
         titulo: 'Cómo se usan las ventas hechas',
-        frases: ['Le dice cuánto vendió, quién atendió cada venta y cuánto le falta cobrar.',
+        // Sin el permiso de ver deudas no hay «Falta cobrar» ni los filtros de lo que falta cobrar (ventas.js)
+        get frases() {
+          return [veDeuda() ? 'Le dice cuánto vendió, quién atendió cada venta y cuánto le falta cobrar.'
+            : 'Le dice cuánto vendió, qué se vendió y quién atendió cada venta.',
           'Toque una venta para ver su comprobante, cómo le pagaron y su historia.',
-          'Arme su búsqueda con los filtros y toque «Guardar este filtro» para tenerla siempre a mano.'],
-        video: 'Cómo encontrar una venta, cambiar una talla y ver lo que falta cobrar.',
-        ver: [['venta-nueva', 'Punto de venta'], ['cobros', 'Lo que le deben'], ['comprobantes', 'Comprobantes']] },
+          'Arme su búsqueda con los filtros y toque «Guardar este filtro» para tenerla siempre a mano.'];
+        },
+        get video() {
+          return veDeuda() ? 'Cómo encontrar una venta, cambiar una talla y ver lo que falta cobrar.'
+            : 'Cómo encontrar una venta, ver su comprobante y cambiar una talla.';
+        },
+        get ver() { return [['venta-nueva', 'Punto de venta'], deudaO(['clientes', 'Clientes']), ['comprobantes', 'Comprobantes']]; } },
       'ventas-por-entregar': {
         titulo: 'Cómo se usan las ventas por entregar',
         frases: ['Le dice qué compras ya pagadas sigue guardando y qué día viene cada cliente a recogerlas.',
@@ -98,11 +141,15 @@
           'En «…» recibe un pago a cuenta, le da más días o la anula.'],
         video: 'Cómo recibir un pago a cuenta, darle más días y entregar las prendas separadas.',
         ver: [['separaciones', 'Separaciones'], ['vales', 'Vales'], ['clientes', 'Clientes y proveedores']] },
+      // El certificado de regalo viene con los cupones (D.funcionCupones, tienda.js): sin ellos no se nombra
       'vales': {
         titulo: 'Cómo se usan los vales',
-        frases: ['Le dice cuánto saldo a favor tienen sus clientes y qué vence pronto.',
-          'Toque un vale para imprimirlo, mandarlo por WhatsApp o usarlo en una venta.',
-          'Los vales salen solos de una devolución o de un adelanto; uno a mano pide autorización.'],
+        get frases() {
+          return ['Le dice cuánto saldo a favor tienen sus clientes y qué vence pronto.',
+            'Toque un vale para imprimirlo, mandarlo por WhatsApp o usarlo en una venta.',
+            traeFuncion(D.funcionCupones) ? 'Para un regalo, toque «Vender un certificado de regalo»: quien lo recibe lo usa como un vale.'
+              : 'Cuando su cliente devuelve una prenda, el vale guarda su saldo para que lo use en otra compra.'];
+        },
         video: 'Cómo devolver una prenda con un vale y usarlo después como parte del pago.',
         ver: [['venta-nueva', 'Punto de venta'], ['separaciones', 'Separaciones'], ['ventas', 'Ventas hechas']] },
       'vale-': {
@@ -116,7 +163,7 @@
         titulo: 'Cómo se usan los pedidos',
         frases: ['Le dice qué le pidieron por WhatsApp, Instagram o en línea, y qué falta hacer con cada uno.',
           'Cuando un cliente le escriba, toque «Anotar un pedido» con lo que quiere y cómo lo recibe.',
-          'Siga la columna «Qué hacer»: le dice el paso que sigue, como separar o pedir el pago.'],
+          'Primero salen los que esperan respuesta; en cada uno, «Qué hacer» le dice el paso que sigue.'],
         video: 'Cómo anotar un pedido de WhatsApp, pedir el pago por Yape y pasarlo a venta.',
         ver: [['canales', 'WhatsApp e Instagram'], ['tienda-en-linea', 'Tienda en línea'], ['ventas', 'Ventas hechas']] },
       'pedido-': {
@@ -147,13 +194,20 @@
           'Toque «Registrar compra» cuando llegue la mercadería con su factura o su boleta.',
           'Use «Por recibir» para ver lo que todavía no llega y confirmarlo el día que llegue.'],
         video: 'Cómo registrar una compra con sus tallas y colores, y ver lo que falta pagar.',
-        ver: [['pagos-proveedores', 'Pagos a proveedores'], ['ordenes-compra', 'Órdenes de compra'], ['proveedores', 'Proveedores']] },
+        ver: [['pagos-proveedores', 'Usted debe'], ['ordenes-compra', 'Órdenes de compra'], ['proveedores', 'Proveedores']] },
+      // Subir el XML de la factura viene con su función del plan (D.funcionXmlCompras, compras.js): sin ella no se nombra
       'compra-nueva': {
         titulo: 'Cómo se usa una compra nueva',
-        frases: ['Aquí anota lo que le compró a un proveedor, talla por talla, con su costo y cómo lo paga.',
-          'Elija el proveedor, busque el producto y escriba cuántas llegaron de cada talla y color.',
-          'Si solo tiene el total de la factura, escríbalo en «O el total del lote» y el costo se reparte solo.'],
-        video: 'Cómo anotar una compra al crédito, con su cuadrícula de tallas y colores y el costo del lote.',
+        get frases() {
+          return ['Aquí anota lo que le compró a un proveedor, talla por talla, con su costo y cómo lo paga.',
+            'Elija el proveedor, busque el producto y escriba cuántas llegaron de cada talla y color.',
+            traeFuncion(D.funcionXmlCompras) ? 'Si le llegó la factura electrónica, toque «Subir el XML de su factura» y la compra se llena sola.'
+              : 'Si la mercadería todavía no llega, elija «Todavía no llega»: entra al stock el día que la confirme.'];
+        },
+        get video() {
+          return traeFuncion(D.funcionXmlCompras) ? 'Cómo llenar una compra con el XML de la factura y revisar sus tallas, colores y costos.'
+            : 'Cómo llenar una compra talla por talla y revisar sus colores y costos.';
+        },
         ver: [['compras', 'Compras hechas'], ['etiquetas', 'Etiquetas'], ['proveedores', 'Proveedores']] },
       'compra-': {
         titulo: 'Cómo se usa la ficha de una compra',
@@ -161,21 +215,21 @@
           'Si la mercadería recién llega, cuéntela y toque «Confirmar lo que llegó»: ahí entra al stock.',
           'Cuando ya entró al stock, «Imprimir etiquetas» le arma una por cada prenda que llegó.'],
         video: 'Cómo confirmar lo que llegó, pagar la compra y sacar sus etiquetas.',
-        ver: [['compras', 'Compras hechas'], ['pagos-proveedores', 'Pagos a proveedores'], ['etiquetas', 'Etiquetas']] },
+        ver: [['compras', 'Compras hechas'], ['pagos-proveedores', 'Usted debe'], ['etiquetas', 'Etiquetas']] },
       'importacion-nueva': {
         titulo: 'Cómo se usa una importación nueva',
         frases: ['Anota lo que compró fuera del país y le dice cuánto le cuesta cada prenda puesta en su tienda.',
           'Elija al proveedor del extranjero, el tipo de cambio y lo que compró, con su precio en fábrica.',
           'Sume el flete, el seguro y gastos como la agencia de aduana: los impuestos se calculan solos.'],
         video: 'Cómo registrar una importación en dólares y ver el costo de cada prenda en su tienda.',
-        ver: [['compras', 'Compras hechas'], ['pagos-proveedores', 'Pagos a proveedores'], ['proveedores', 'Proveedores']] },
+        ver: [['compras', 'Compras hechas'], ['pagos-proveedores', 'Usted debe'], ['proveedores', 'Proveedores']] },
       'importacion-': {
         titulo: 'Cómo se usa una importación',
         frases: ['Le dice dónde está su mercadería, cuánto le falta pagar y cuánto le cuesta cada prenda.',
           'Marque cada etapa con su botón, como «Ya salió» o «Ya está en aduana», para seguirla.',
           'Cuando llegue, cuente y toque «Confirmar lo que llegó»: entra al stock con su costo real.'],
         video: 'Cómo seguir una importación desde la fábrica hasta su tienda y pagar lo que falta.',
-        ver: [['compras', 'Compras hechas'], ['pagos-proveedores', 'Pagos a proveedores'], ['etiquetas', 'Etiquetas']] },
+        ver: [['compras', 'Compras hechas'], ['pagos-proveedores', 'Usted debe'], ['etiquetas', 'Etiquetas']] },
       'ordenes-compra': {
         titulo: 'Cómo se usan las órdenes de compra',
         frases: ['Le dice qué le pidió a cada proveedor, qué llega esta semana y qué está atrasado.',
@@ -203,33 +257,52 @@
           'Elija la sede y para cuántas semanas quiere pedir, y revise lo de cada proveedor.',
           'Toque «Armar orden de compra» o «Armar la compra» y el pedido queda listo para revisar.'],
         video: 'Cómo ver qué se acaba en cada sede y armar el pedido a su proveedor en un toque.',
-        ver: [['ordenes-compra', 'Órdenes de compra'], ['productos', 'Productos'], ['ajustes-reglas', 'Reglas de su tienda']] },
+        ver: [['ordenes-compra', 'Órdenes de compra'], ['productos', 'Catálogo'], ['ajustes-reglas', 'Reglas de su tienda']] },
+      // Las dos de gestion.js: su archivo trae unas y estas mandan, con una sola oración por frase
+      'pedidos-internos': {
+        titulo: 'Cómo se usan los pedidos de su equipo',
+        frases: ['Le dice qué mercadería pide su gente para cada sede y qué falta responder.',
+          'Quien vende toca «Pedir mercadería»; quien compra lo aprueba, lo rechaza o avisa que hay en otra sede.',
+          'Los aprobados del mismo proveedor se juntan: con «Armar la orden» sale una sola orden de compra.'],
+        video: 'Cómo pedir una prenda que se acabó y cómo juntar los pedidos en una orden de compra.',
+        ver: [['ordenes-compra', 'Órdenes de compra'], ['reposicion', 'Reposición'], ['traslados', 'Traslados']] },
+      'pedido-interno-': {
+        titulo: 'Cómo se usa un pedido de su equipo',
+        frases: ['Le dice qué se pidió, para qué sede, por qué y cuánto hay hoy en cada sede.',
+          'Responda con el botón de arriba: «Aprobar», «Hay en otra sede» o «No lo apruebo».',
+          'Cada paso queda en su «Historial», y nada se borra.'],
+        // El traslado se nombra si su plan lo trae
+        get video() { return 'Cómo responder un pedido de su equipo y pasarlo a una orden de compra' + (traePantalla('traslados') ? ' o a un traslado.' : '.'); },
+        ver: [['pedidos-internos', 'Pedidos de su equipo'], ['ordenes-compra', 'Órdenes de compra'], ['traslados', 'Traslados']] },
       'confeccion': {
         titulo: 'Cómo se usa la confección',
         frases: ['Le dice qué mandó a hacer a cada taller, cuánto le falta entregar y cuánto le debe.',
           'Toque «Nueva orden», elija el taller, el producto y cuántas quiere de cada talla y color.',
           'La tela y los insumos que le da se anotan en cada orden, y suben el costo de cada prenda.'],
         video: 'Cómo mandar a confeccionar, registrar lo que entrega el taller y pagarle.',
-        ver: [['compras', 'Compras hechas'], ['pagos-proveedores', 'Pagos a proveedores'], ['productos', 'Productos']] },
+        ver: [['compras', 'Compras hechas'], ['pagos-proveedores', 'Usted debe'], ['productos', 'Catálogo']] },
       'orden-': {
         titulo: 'Cómo se usa una orden al taller',
         frases: ['Le dice cuántas prendas pidió, cuántas le entregó el taller y cuánto le debe.',
           'Cada vez que el taller entregue, toque «Registrar una entrega»: esas prendas entran al stock.',
           'En «Tela e insumos que le dio», toque «Anotar»: el costo de cada prenda se ajusta solo.'],
         video: 'Cómo registrar una entrega parcial, anotar la tela que dio y pagar al taller.',
-        ver: [['confeccion', 'Confección'], ['pagos-proveedores', 'Pagos a proveedores'], ['productos', 'Productos']] },
+        ver: [['confeccion', 'Confección'], ['pagos-proveedores', 'Usted debe'], ['productos', 'Catálogo']] },
       'consignaciones': {
         titulo: 'Cómo se usa la consignación',
         frases: ['Le dice qué tiene en otras tiendas, qué le dejaron a usted y cuánto se debe por lo vendido.',
           'Toque «Dejar en otra tienda» o, en «Le dejan a usted», «Recibir en consignación».',
           'Cuando le digan qué vendieron, toque «Anotar lo que vendieron» y después cóbrelo.'],
         video: 'Cómo dejar prendas en otra tienda, anotar lo que vendieron y cobrarlo.',
-        ver: [['clientes', 'Clientes y proveedores'], ['pagos-proveedores', 'Pagos a proveedores'], ['productos', 'Productos']] },
+        ver: [['clientes', 'Clientes y proveedores'], ['pagos-proveedores', 'Usted debe'], ['productos', 'Catálogo']] },
+      // La aduana y los talleres vienen con la importación y la confección: sin ellas no se nombran
       'pagos-proveedores': {
-        titulo: 'Cómo se usan los pagos a proveedores',
-        frases: ['Le dice cuánto debe, qué ya venció y qué vence esta semana, con la aduana y los talleres incluidos.',
-          'En «Por pagar», elija lo que va a pagar y páguelo junto: le pedimos el código de su correo.',
-          'Si lo paga otro día, use «Programar»: ese día le avisamos y usted lo confirma.'],
+        titulo: 'Cómo se usa lo que usted debe',
+        get frases() {
+          return ['Le dice cuánto debe, qué ya venció y qué vence esta semana' + (traeFuncion('abastecimiento') ? ', con la aduana y los talleres incluidos.' : '.'),
+            'En «Por pagar», elija lo que va a pagar y páguelo junto: le pedimos el código de su correo.',
+            'Si lo paga otro día, use «Programar»: ese día le avisamos y usted lo confirma.'];
+        },
         video: 'Cómo pagar varias facturas juntas, programar un pago y compartir su constancia.',
         ver: [['compras', 'Compras hechas'], ['cobros-dinero', 'Cajas y su dinero'], ['proveedores', 'Proveedores']] },
       /* ---------- Productos y stock ---------- */
@@ -246,35 +319,35 @@
           'Escriba el nombre y el precio, y elija «Viene en varias tallas o colores» si es el caso.',
           'Ponga cuánto le cuesta: así ve al momento cuánto gana por prenda.'],
         video: 'Cómo crear un polo con sus tallas y colores, su precio y su stock inicial.',
-        ver: [['productos', 'Productos'], ['atributos', 'Atributos'], ['importar', 'Cargar desde hoja de cálculo']] },
+        ver: [['productos', 'Catálogo'], ['atributos', 'Atributos'], ['importar', 'Cargar desde hoja de cálculo']] },
       'producto-': {
         titulo: 'Cómo se usa la ficha de un producto',
         frases: ['Le dice cuánto tiene de cada talla y color en cada sede y cuánto se vende.',
           'Toque una casilla de la cuadrícula para ver su código, ajustarla o pasarla a otra sede.',
           'En «Precios» cambia el precio por talla o color, y en «Movimientos» ve cada venta, compra y ajuste.'],
         video: 'Cómo revisar el stock de una prenda, pasar unidades a otra sede y comprar más.',
-        ver: [['productos', 'Productos'], ['etiquetas', 'Etiquetas'], ['stock-ajustes', 'Ajustes de stock']] },
+        ver: [['productos', 'Catálogo'], ['etiquetas', 'Etiquetas'], ['stock-ajustes', 'Ajustes de stock']] },
       'nivel-': {
         titulo: 'Cómo se usa la separación por talla o color',
         frases: ['Sirve cuando un producto que ya vende empieza a venir en varias tallas o colores.',
           'Elija qué lo separa, marque las que tiene y reparta el stock de cada sede.',
           'El total de cada sede no cambia, lo de antes sigue igual y lo puede deshacer.'],
         video: 'Cómo pasar una correa de un solo color a varios colores, repartiendo el stock por sede.',
-        ver: [['productos', 'Productos'], ['atributos', 'Atributos']] },
+        ver: [['productos', 'Catálogo'], ['atributos', 'Atributos']] },
       'atributos': {
         titulo: 'Cómo se usan los atributos',
         frases: ['Le dice qué tallas, colores y datos usa para describir sus prendas y separar su stock.',
           'Toque un atributo para agregar valores u ordenarlos como quiere verlos al vender.',
           'Un valor que ya no usa se desactiva: deja de salir, pero lo vendido no cambia.'],
         video: 'Cómo crear un color nuevo, ordenar las tallas y desactivar lo que ya no usa.',
-        ver: [['productos', 'Productos'], ['producto-nuevo', 'Crear producto']] },
+        ver: [['productos', 'Catálogo'], ['producto-nuevo', 'Crear producto']] },
       'importar': {
         titulo: 'Cómo se usa la carga de productos',
         frases: ['Le deja traer toda su lista de productos de una vez, con una fila por talla y color.',
           'Suba su archivo o toque «Usar el archivo de ejemplo», y diga qué columna es cuál.',
           'Las filas con problemas se arreglan ahí mismo, antes de crear nada.'],
         video: 'Cómo cargar su lista de productos desde una hoja de cálculo y corregir las filas con problemas.',
-        ver: [['productos', 'Productos'], ['producto-nuevo', 'Crear producto'], ['atributos', 'Atributos']] },
+        ver: [['productos', 'Catálogo'], ['producto-nuevo', 'Crear producto'], ['atributos', 'Atributos']] },
       'precios-lote': {
         titulo: 'Cómo se usa el cambio de precios en lote',
         frases: ['Le muestra el antes y el después de cada precio, y cuántos cambian, antes de aplicar nada.',
@@ -287,15 +360,15 @@
         frases: ['Le dice qué ofertas están vigentes, cuáles vienen y cuánto descontó cada una.',
           'Toque «Crear promoción» y elija el tipo, en qué prendas, las fechas y las sedes.',
           'Desde «…» en cada una, la pone en pausa, la termina antes o hace una copia.'],
-        video: 'Cómo armar un «lleva 3 y paga 2», ver cómo queda en la caja y pausarlo.',
-        ver: [['promocion-nueva', 'Crear promoción'], ['productos', 'Productos'], ['venta-nueva', 'Punto de venta']] },
+        video: 'Cómo armar una promoción «Lleva varias y paga menos», ver cómo queda en la caja y pausarla.',
+        ver: [['promocion-nueva', 'Crear promoción'], ['productos', 'Catálogo'], ['venta-nueva', 'Punto de venta']] },
       'promocion-nueva': {
         titulo: 'Cómo se usa una promoción nueva',
         frases: ['Arma una oferta con fecha de inicio y de fin, que la caja aplica sola.',
           'Elija el tipo, en qué categoría o producto, desde cuándo, hasta cuándo y en qué sedes.',
           'Mire «Así se ve en la caja» antes de crearla: si se cruza con otra, se lo avisamos.'],
         video: 'Cómo crear un descuento por temporada y revisar cómo lo verá su equipo en la caja.',
-        ver: [['promociones', 'Promociones'], ['productos', 'Productos']] },
+        ver: [['promociones', 'Promociones'], ['productos', 'Catálogo']] },
       'promocion-cupones': {
         titulo: 'Cómo se usan los cupones',
         frases: ['Le dice qué códigos de descuento tiene, hasta cuándo valen y cuántas veces se usaron.',
@@ -323,28 +396,38 @@
           'Busque un producto o toque «Desde una compra», y diga cuántas quiere de cada talla y color.',
           'Elija el tamaño y qué lleva cada una, y mire la vista previa antes de imprimir.'],
         video: 'Cómo imprimir las etiquetas de lo que llegó en una compra, en el tamaño que usa.',
-        ver: [['compras', 'Compras hechas'], ['productos', 'Productos']] },
+        ver: [['compras', 'Compras hechas'], ['productos', 'Catálogo']] },
       'conteos': {
         titulo: 'Cómo se usan los conteos',
         frases: ['Le dice si lo que hay en su tienda cuadra con lo que dice el sistema, una parte a la vez.',
           'Toque «Empezar un conteo» y elija una zona, una categoría o toda la sede.',
           'Se cuenta sin ver lo que dice el sistema, y quien cuenta no aprueba su propio conteo.'],
         video: 'Cómo contar una vitrina con el lector o la cámara y aprobar las diferencias.',
-        ver: [['stock-ajustes', 'Ajustes de stock'], ['productos', 'Productos'], ['ajustes-reglas', 'Reglas de su tienda']] },
+        ver: [['stock-ajustes', 'Ajustes de stock'], ['productos', 'Catálogo'], ['ajustes-reglas', 'Reglas de su tienda']] },
       'conteo-': {
         titulo: 'Cómo se usa un conteo',
         frases: ['Le dice qué prendas cuadran, cuáles sobran, cuáles faltan y qué quedó sin contar.',
           'Escanee cada prenda o escriba cuántas hay; al terminar, toque «Terminar y revisar».',
-          'Un casillero en blanco no se contó y queda como está; si no hay ninguna, escriba 0.'],
+          'Un casillero en blanco no se contó y queda como está; si no hay ninguna, escriba un cero.'],
         video: 'Cómo contar con el lector, revisar lo que sobra y falta, y aprobar las diferencias.',
-        ver: [['conteos', 'Conteos'], ['stock-ajustes', 'Ajustes de stock'], ['productos', 'Productos']] },
+        ver: [['conteos', 'Conteos'], ['stock-ajustes', 'Ajustes de stock'], ['productos', 'Catálogo']] },
       'stock-ajustes': {
         titulo: 'Cómo se usan los ajustes de stock',
         frases: ['Le muestra los cambios de stock que propuso su equipo, como una prenda dañada, y esperan aprobación.',
           'Lea el motivo y toque «Aprobar» o «Rechazar»; si rechaza, diga por qué.',
           'Nadie aprueba lo que propuso; quién ajusta sin esperar se elige en «Reglas de su tienda».'],
         video: 'Cómo proponer un ajuste desde la ficha de un producto y aprobarlo desde aquí.',
-        ver: [['productos', 'Productos'], ['conteos', 'Conteos'], ['ajustes-reglas', 'Reglas de su tienda']] },
+        ver: [['productos', 'Catálogo'], ['conteos', 'Conteos'], ['ajustes-reglas', 'Reglas de su tienda']] },
+      'movimientos': {
+        titulo: 'Cómo se usan los movimientos de stock',
+        // El traslado se nombra si su plan lo trae
+        get frases() {
+          return ['Le dice qué prendas entraron y salieron, cuándo, quién las movió y por qué.',
+            'Escriba el nombre o el código de una prenda, y elija la sede, el tipo y las fechas.',
+            'En «Qué pasó», toque la venta' + (traePantalla('traslados') ? ', la compra o el traslado' : ' o la compra') + ' para abrir lo que movió la prenda.'];
+        },
+        video: 'Cómo encontrar quién sacó una prenda del stock y abrir la venta de donde salió.',
+        ver: [['productos', 'Catálogo'], ['stock-ajustes', 'Ajustes de stock'], ['conteos', 'Conteos']] },
       'traslados': {
         titulo: 'Cómo se usan los traslados',
         frases: ['Le dice qué mercadería va de una sede a otra, quién la envió, quién la recibió y si llegó completa.',
@@ -354,9 +437,12 @@
         ver: [['guias', 'Guías de remisión'], ['productos', 'Catálogo'], ['ferias', 'Ferias']] },
       'traslado-nuevo': {
         titulo: 'Cómo se usa un traslado nuevo',
-        frases: ['Aquí arma lo que sale de una sede hacia otra, o hacia una feria, talla por talla.',
-          'Elija de dónde sale y adónde llega, busque el producto y escriba cuántas pasa de cada talla y color.',
-          'Debajo de cada casilla ve cuánto hay en el origen; la guía de remisión la hace después de guardar.'],
+        // La feria se nombra si su plan la trae
+        get frases() {
+          return ['Aquí arma lo que sale de una sede hacia otra' + (traePantalla('ferias') ? ', o hacia una feria,' : '') + ' talla por talla.',
+            'Elija de dónde sale y adónde llega, busque el producto y escriba cuántas pasa de cada talla y color.',
+            'Debajo de cada casilla ve cuánto hay en el origen; la guía de remisión la hace después de guardar.'];
+        },
         video: 'Cómo armar un traslado, dejarlo preparado y enviarlo con su guía de remisión.',
         ver: [['traslados', 'Traslados'], ['guias', 'Guías de remisión'], ['productos', 'Catálogo']] },
       'traslado-': {
@@ -433,38 +519,68 @@
       /* ---------- Clientes ---------- */
       'clientes': {
         titulo: 'Cómo se usan sus clientes',
-        frases: ['Le dice quién le compra, cuánto le ha comprado y quién le debe.',
-          'Toque «Nuevo cliente», o abra uno para ver su estado de cuenta y venderle.',
-          'El filtro «Le deben» junta a quienes le deben; en su ficha, «Recordar» les escribe por WhatsApp.'],
-        video: 'Cómo crear un cliente, ver lo que le debe y recordarle el pago por WhatsApp.',
-        ver: [['cobros', 'Lo que le deben'], ['ventas', 'Ventas hechas'], ['reportes-clientes', 'Reporte de clientes']] },
+        get frases() {
+          return veDeuda() ? ['Le dice quién le compra, cuánto le ha comprado y quién le debe.',
+            'Toque «Nuevo cliente», o abra uno para ver su estado de cuenta y venderle.',
+            'Use los filtros: «Le deben» junta a quienes le deben y «Cumplen años», a quien saludar por WhatsApp.']
+            : ['Le dice quién le compra, cuánto le ha comprado y cuándo fue su última compra.',
+              'Toque «Nuevo cliente», o abra uno para ver lo que compró y venderle.',
+              'El filtro «Cumplen años» le dice quién está de cumpleaños, para saludarlo por WhatsApp.'];
+        },
+        get video() {
+          return veDeuda() ? 'Cómo crear un cliente, ver lo que le debe y recordarle el pago por WhatsApp.'
+            : 'Cómo crear un cliente, ver lo que le compró y saludarlo por WhatsApp en su cumpleaños.';
+        },
+        get ver() { return [deudaO(['venta-nueva', 'Punto de venta']), ['ventas', 'Ventas hechas'], ['reportes-clientes', 'Reporte de clientes']]; } },
+      // «Usted debe» completa (pagos-proveedores) se nombra si su plan la trae; si no, se paga desde la compra (compras.js)
       'proveedores': {
         titulo: 'Cómo se usan sus proveedores',
-        frases: ['Le dice a quién le compra, cuánto le debe a cada uno y cuándo vence.',
-          'Toque «Nuevo proveedor», o abra uno para ver lo que le debe y comprarle de nuevo.',
-          'Para pagar varias compras juntas o programar un pago, vaya a «Pagos a proveedores».'],
+        get frases() {
+          return ['Le dice a quién le compra, cuánto le debe a cada uno y cuándo vence.',
+            'Toque «Nuevo proveedor», o abra uno para ver lo que le debe y comprarle de nuevo.',
+            traePantalla('pagos-proveedores') ? 'Para pagar varias compras juntas o programar un pago, vaya a «Usted debe», en Dinero.'
+              : 'Para pagar una compra, ábrala y toque «Pagar».'];
+        },
         video: 'Cómo registrar un proveedor, ver lo que le debe y pagarle una compra.',
-        ver: [['compras', 'Compras'], ['pagos-proveedores', 'Pagos a proveedores'], ['ordenes-compra', 'Órdenes de compra']] },
+        ver: [['compras', 'Compras hechas'], ['pagos-proveedores', 'Usted debe'], ['ordenes-compra', 'Órdenes de compra']] },
       'cliente-': {
         titulo: 'Cómo se usa la ficha de un cliente',
-        frases: ['Le dice cuánto le compró este cliente, cuánto le debe y hasta cuánto puede deberle.',
-          'Toque «Nueva venta» para abrir la caja con este cliente, o «Recordar» si le debe.',
-          'En «Datos» vea si aceptó recibir novedades antes de mandarle una campaña.'],
-        video: 'Cómo ver el estado de cuenta de un cliente, cobrarle una venta y ponerle un límite.',
-        ver: [['clientes', 'Clientes y proveedores'], ['cobros', 'Lo que le deben'], ['campanas', 'Campañas']] },
+        get frases() {
+          return [veDeuda() ? 'Le dice cuánto le compró este cliente, cuánto le debe y qué tallas y colores suele llevar.'
+            : 'Le dice cuánto le compró este cliente y qué tallas y colores suele llevar.',
+          veDeuda() ? 'Toque «Nueva venta» para abrir la caja con este cliente, o «Recordar» si le debe.'
+            : 'Toque «Nueva venta» para abrir la caja con este cliente, y en «Sus compras» vea lo que se llevó.',
+          // La campaña se nombra si su plan la trae
+          traePantalla('campanas') ? 'En «Datos» vea si aceptó recibir novedades antes de mandarle una campaña.'
+            : 'En «Datos» vea si aceptó recibir novedades y ofertas antes de escribirle por WhatsApp.'];
+        },
+        get video() {
+          return veDeuda() ? 'Cómo ver el estado de cuenta de un cliente, cobrarle una venta y ponerle un límite.'
+            : 'Cómo ver lo que compró un cliente y abrir la caja para venderle.';
+        },
+        get ver() { return [['clientes', 'Clientes y proveedores'], deudaO(['venta-nueva', 'Punto de venta']), ['campanas', 'Campañas']]; } },
       'proveedor-': {
         titulo: 'Cómo se usa la ficha de un proveedor',
         frases: ['Le dice cuánto le debe a este proveedor, cuándo vence y qué productos le compra.',
           'Toque «Registrar compra» cuando le llegue mercadería suya, o «Pagar» para saldar lo que debe.',
           'En «Estado de cuenta» ve cada compra y cada pago, con lo que queda por pagar.'],
         video: 'Cómo revisar lo que le debe a un proveedor y pagarle una compra desde su ficha.',
-        ver: [['proveedores', 'Proveedores'], ['pagos-proveedores', 'Pagos a proveedores'], ['compra-nueva', 'Registrar compra']] },
+        ver: [['proveedores', 'Proveedores'], ['pagos-proveedores', 'Usted debe'], ['compra-nueva', 'Registrar compra']] },
+      // La misma pantalla premia con puntos o con la tarjeta de sellos: la ayuda habla de la que usa hoy
       'puntos': {
-        titulo: 'Cómo se usa el programa de puntos',
-        frases: ['Le dice qué clientes tienen puntos, cuánto valen y quién está por perderlos.',
-          'Toque «Canjear puntos», elija al cliente y cuántos usa: sale un vale que la caja recibe como pago.',
-          'Los puntos se ganan solos cuando la venta lleva el nombre del cliente: anótelo al cobrar.'],
-        video: 'Cómo canjear los puntos de un cliente y cambiar una regla del programa.',
+        get titulo() { return conSellos() ? 'Cómo se usa la tarjeta de sellos' : 'Cómo se usa el programa de puntos'; },
+        get frases() {
+          return conSellos() ? ['Le dice cuántos sellos lleva cada cliente, a quién le falta poco y quién ganó su regalo.',
+            'Cuando un cliente llena su tarjeta, toque «Entregar un regalo» y elija a quién se lo da.',
+            'En «Reglas» cambia desde cuánto se gana un sello, cuántos llenan la tarjeta y qué se regala.']
+            : ['Le dice qué clientes tienen puntos, cuánto valen y quién está por perderlos.',
+              'Toque «Canjear puntos», elija al cliente y cuántos usa: sale un vale que la caja recibe como pago.',
+              'Los puntos se ganan solos cuando la venta lleva el nombre del cliente: anótelo al cobrar.'];
+        },
+        get video() {
+          return conSellos() ? 'Cómo entregar el regalo de una tarjeta llena y cambiar las reglas de los sellos.'
+            : 'Cómo canjear los puntos de un cliente y cambiar una regla del programa.';
+        },
         ver: [['campanas', 'Campañas'], ['vales', 'Vales'], ['clientes', 'Clientes']] },
       'campanas': {
         titulo: 'Cómo se usan las campañas',
@@ -472,43 +588,32 @@
           'Toque «Nueva campaña»: elija a quiénes les escribe, qué les dice y cuándo sale.',
           'Solo les llega a quienes aceptaron sus mensajes, y cualquiera puede pedir que no le escriban más.'],
         video: 'Cómo escribirles a los clientes que dejaron de venir y ver cuánto le compraron después.',
-        ver: [['puntos', 'Programa de puntos'], ['clientes', 'Clientes'], ['promociones', 'Promociones']] },
+        get ver() { return [['puntos', conSellos() ? 'Tarjeta de sellos' : 'Programa de puntos'], ['clientes', 'Clientes'], ['promociones', 'Promociones']]; } },
       'campana-nueva': {
         titulo: 'Cómo se usa una campaña nueva',
         frases: ['Aquí arma un mensaje de WhatsApp para un grupo de sus clientes y decide cuándo sale.',
           'Elija a quiénes les escribe, vea a cuántos les llega y toque «Seguir».',
-          '¿No termina ahora? Toque «Guardar borrador» y siga después desde la lista de campañas.'],
+          'Si no termina ahora, toque «Guardar borrador» y siga después desde la lista de campañas.'],
         video: 'Cómo elegir a quiénes, escribir el mensaje con una plantilla y programar cuándo sale.',
         ver: [['campanas', 'Campañas'], ['promociones', 'Promociones'], ['clientes', 'Clientes']] },
       'campana-': {
         titulo: 'Cómo se usa una campaña',
         frases: ['Le muestra a quiénes les llega el mensaje, cómo lo ven y cuánto le compraron después.',
           'Si todavía no sale, toque «Enviar ahora» o «Cancelar el envío»; un borrador se sigue armando aquí.',
-          '¿Le fue bien? Toque «Usar de nuevo» y arme otra igual, cambiando lo que quiera.'],
+          'Si le fue bien, toque «Usar de nuevo» y arme otra igual, cambiando lo que quiera.'],
         video: 'Cómo revisar una campaña enviada y repetirla con otro grupo de clientes.',
         ver: [['campanas', 'Campañas'], ['ventas', 'Ventas hechas'], ['clientes', 'Clientes']] },
       /* ---------- Dinero ---------- */
-      'cobros': {
-        titulo: 'Cómo se usa lo que le deben',
-        frases: ['Le dice qué clientes no le pagan todavía, cuánto y desde cuándo, primero lo vencido.',
-          'Toque «Cobrar» cuando le paguen: anota el pago de la venta más antigua.',
-          '«Recordar» le arma el mensaje para WhatsApp, y su texto se cambia en «Avisos y mensajes».'],
-        video: 'Cómo ver quién le debe, mandarle un recordatorio y anotar su pago.',
-        ver: [['clientes', 'Clientes y proveedores'], ['ventas', 'Ventas hechas'], ['ajustes-avisos', 'Avisos y mensajes']] },
-      'cobros-deben': {
-        titulo: 'Cómo se usa lo que le deben',
-        frases: ['Le dice qué clientes no le pagan todavía, cuánto y desde cuándo, primero lo vencido.',
-          'Toque «Cobrar» cuando le paguen: anota el pago de la venta más antigua.',
-          '«Recordar» le arma el mensaje para WhatsApp, y su texto se cambia en «Avisos y mensajes».'],
-        video: 'Cómo ver quién le debe, mandarle un recordatorio y anotar su pago.',
-        ver: [['clientes', 'Clientes y proveedores'], ['ventas', 'Ventas hechas'], ['ajustes-avisos', 'Avisos y mensajes']] },
+      // «Le deben»: quien no ve las deudas no la tiene en su menú (EX-22)
+      'cobros': leDeben(),
+      'cobros-deben': leDeben(),
       'cobros-debe': {
         titulo: 'Cómo se usa lo que usted debe',
         frases: ['Le dice cuánto les falta pagar a sus proveedores, qué ya venció y qué vence esta semana.',
           'Toque «Pagar» en una compra, diga cuánto paga y de dónde sale el dinero.',
           'Si paga solo una parte, el resto queda por pagar con la misma fecha.'],
         video: 'Cómo ver qué vence primero y pagar una compra a su proveedor.',
-        ver: [['pagos-proveedores', 'Pagos a proveedores'], ['compras', 'Compras hechas'], ['flujo-de-caja', 'Flujo de caja']] },
+        ver: [['cobros', 'Le deben'], ['compras', 'Compras hechas'], ['flujo-de-caja', 'Flujo de caja']] },
       'cobros-dinero': {
         titulo: 'Cómo se usan las cajas y su dinero',
         frases: ['Le dice cuánto tiene ahora en cada caja, en Yape y en el banco.',
@@ -529,28 +634,28 @@
           'Toque «Anotar un gasto» y diga cuánto gastó, en qué y de dónde salió la plata.',
           'Le avisamos antes de que venza un gasto fijo: al pagarlo, toque «Ya lo pagué» y queda anotado.'],
         video: 'Cómo anotar el taxi que pagó con la caja, pagar el alquiler y ver en qué se fue la plata del mes.',
-        ver: [['flujo-de-caja', 'Flujo de caja'], ['cobros', 'Cobros y pagos'], ['bancos', 'Bancos y conciliación']] },
+        ver: [['flujo-de-caja', 'Flujo de caja'], ['cobros', 'Le deben'], ['bancos', 'Bancos y conciliación']] },
       'flujo-de-caja': {
         titulo: 'Cómo se usa el flujo de caja',
         frases: ['Le dice si le va a alcanzar la plata en las próximas semanas y cuál se le aprieta.',
           'En «Semana a semana», toque la semana marcada para ver qué entra y qué sale en ella.',
           'Elija «Solo lo seguro» para ver cómo le va sin contar las ventas que todavía no hace.'],
         video: 'Cómo ver la semana que se le aprieta, cobrar antes lo vencido y fijar su colchón.',
-        ver: [['gastos', 'Gastos'], ['pagos-proveedores', 'Pagos a proveedores'], ['cobros', 'Cobros y pagos']] },
+        ver: [['gastos', 'Gastos'], ['pagos-proveedores', 'Usted debe'], ['cobros', 'Le deben']] },
       'bancos': {
         titulo: 'Cómo se usan sus bancos',
         frases: ['Le dice si lo que muestran su banco y su Yape cuadra con lo que anotó, y hasta qué día.',
           'Toque «Conciliar» en una cuenta, suba el extracto de su banco y toque «Emparejar».',
           'Lo hace quien tiene el permiso «Pagar a un proveedor»; los demás pueden mirar sin cambiar nada.'],
         video: 'Cómo subir el extracto del mes, ver lo que cuadró solo y resolver lo que falta.',
-        ver: [['cobros', 'Cobros y pagos'], ['gastos', 'Gastos'], ['ajustes-dinero', 'Medios de cobro y su dinero']] },
+        ver: [['cobros', 'Le deben'], ['gastos', 'Gastos'], ['ajustes-dinero', 'Medios de cobro y su dinero']] },
       'conciliacion-': {
         titulo: 'Cómo se usa el cuadre con su banco',
         frases: ['Le muestra lado a lado lo que dice su banco y lo que anotó, y qué falta para que cuadren.',
           'Empiece por «Lo que falta»: cada movimiento trae su motivo probable y qué hacer con él.',
           'Lo que su banco todavía no muestra, márquelo con «Dejar pendiente»: pasa a la próxima conciliación.'],
         video: 'Cómo resolver lo que no cuadra, anotar lo que le cobró el banco y cerrar la conciliación.',
-        ver: [['bancos', 'Bancos y conciliación'], ['gastos', 'Gastos'], ['cobros', 'Cobros y pagos']] },
+        ver: [['bancos', 'Bancos y conciliación'], ['gastos', 'Gastos'], ['cobros', 'Le deben']] },
       /* ---------- Reportes ---------- */
       'reportes': {
         titulo: 'Cómo se usan los reportes de ventas',
@@ -579,14 +684,14 @@
           'Elija «Este mes» y la sede para ver cuánto lleva comprado y a quién.',
           'Quien ve costo y ganancia tiene «Costos que subieron»: qué prenda le cuesta más que antes.'],
         video: 'Cómo ver a quién le compra más, qué costo le subió y qué pagos vencen primero.',
-        ver: [['compras', 'Compras'], ['pagos-proveedores', 'Pagos a proveedores'], ['proveedores', 'Proveedores']] },
+        ver: [['compras', 'Compras hechas'], ['pagos-proveedores', 'Usted debe'], ['proveedores', 'Proveedores']] },
       'reportes-clientes': {
         titulo: 'Cómo se usa el reporte de clientes',
         frases: ['Le dice quién le compra más, quién es nuevo y quién dejó de venir.',
           'Revise «Dejaron de venir» y toque «Escribirle» para invitarlo a volver por WhatsApp.',
           'Solo se le escribe a quien aceptó recibir novedades: ese permiso se anota en su ficha.'],
         video: 'Cómo ver quién dejó de venir y escribirle por WhatsApp con el mensaje listo.',
-        ver: [['clientes', 'Clientes'], ['campanas', 'Campañas'], ['puntos', 'Programa de puntos']] },
+        get ver() { return [['clientes', 'Clientes'], ['campanas', 'Campañas'], ['puntos', conSellos() ? 'Tarjeta de sellos' : 'Programa de puntos']]; } },
       'metas': {
         titulo: 'Cómo se usan las metas de venta',
         frases: ['Le dice cuánto lleva vendido este mes y si, a este ritmo, llega a lo que se propuso.',
@@ -623,12 +728,19 @@
           'Si perdió su celular, «Cerrar todas sus sesiones» la saca de todos sus aparatos.'],
         video: 'Cómo cambiar el rol de una persona, desbloquear su PIN de caja y cerrar sus sesiones.',
         ver: [['equipo', 'Su equipo'], ['roles', 'Roles y permisos'], ['consultas', 'Quién vio qué']] },
+      // «Crear un rol» viene con los roles a medida (D.funcionRoles, equipo.js): sin ellos no se nombra
       'roles': {
         titulo: 'Cómo se usan los roles y permisos',
-        frases: ['Le muestra qué puede hacer cada rol, lado a lado, y cuántas personas tiene cada uno.',
-          'Toque o pase el cursor por el nombre de un permiso para leer qué significa.',
-          'Con «Crear un rol» arma uno a su medida: empieza igual que otro rol y marca lo que puede hacer.'],
-        video: 'Cómo comparar lo que puede hacer cada rol y crear uno a su medida.',
+        get frases() {
+          return ['Le muestra qué puede hacer cada rol, lado a lado, y cuántas personas tiene cada uno.',
+            'Toque o pase el cursor por el nombre de un permiso para leer qué significa.',
+            traeFuncion(D.funcionRoles) ? 'Con «Crear un rol» arma uno a su medida: empieza igual que otro rol y marca lo que puede hacer.'
+              : 'Para que alguien pueda hacer más o menos, cámbiele el rol en «Su equipo», con «Cambiar rol o sedes».'];
+        },
+        get video() {
+          return traeFuncion(D.funcionRoles) ? 'Cómo comparar lo que puede hacer cada rol y crear uno a su medida.'
+            : 'Cómo comparar lo que puede hacer cada rol y leer qué significa cada permiso.';
+        },
         ver: [['equipo', 'Su equipo'], ['consultas', 'Quién vio qué'], ['soporte', 'Soporte de Coddvisor']] },
       'consultas': {
         titulo: 'Cómo se usa el registro de quién vio qué',
@@ -636,7 +748,7 @@
           'Filtre arriba por lo que abrieron o por persona, y toque una fila para ir a ese dato.',
           'Si un aviso es parte del trabajo de esa persona, toque «Ya lo revisé» y queda anotado.'],
         video: 'Cómo revisar lo que abrió una persona y dar por revisado un aviso.',
-        ver: [['equipo', 'Su equipo'], ['roles', 'Roles y permisos'], ['cobros', 'Cobros y pagos']] },
+        ver: [['equipo', 'Su equipo'], ['roles', 'Roles y permisos'], ['cobros', 'Le deben']] },
       'soporte': {
         titulo: 'Cómo se usa el acceso de soporte',
         frases: ['Le dice si alguien de nuestro equipo pide mirar su negocio, para qué, y qué hizo mientras entró.',
@@ -695,9 +807,13 @@
         ver: [['horarios', 'Horarios'], ['asistencia', 'Asistencia'], ['personal', 'Trabajadores']] },
       'adelantos': {
         titulo: 'Cómo se usan los adelantos y préstamos',
-        frases: ['Le dice cuánto le dio a su gente a cuenta del sueldo y cuánto le deben todavía.',
-          'Toque «Dar un adelanto de sueldo» y elija a quién: le decimos hasta cuánto le puede dar.',
-          'No lo anote en la planilla: los adelantos y las cuotas de los préstamos se descuentan solos.'],
+        // La planilla se nombra si su plan la trae
+        get frases() {
+          return ['Le dice cuánto le dio a su gente a cuenta del sueldo y cuánto le deben todavía.',
+            'Toque «Dar un adelanto de sueldo» y elija a quién: le decimos hasta cuánto le puede dar.',
+            traePantalla('planilla') ? 'No lo anote en la planilla: los adelantos y las cuotas de los préstamos se descuentan solos.'
+              : 'Los adelantos y las cuotas de los préstamos se descuentan solos en el pago del mes que corresponde.'];
+        },
         video: 'Cómo dar un adelanto de sueldo, prestar en cuotas y ver lo que se descuenta cada mes.',
         ver: [['planilla', 'Planilla'], ['personal', 'Trabajadores'], ['contratos', 'Contratos']] },
       'contratos': {
@@ -738,10 +854,10 @@
       /* ---------- Control ---------- */
       'aprobaciones': {
         titulo: 'Cómo se usan las aprobaciones',
-        frases: ['Le dice qué descuentos, anulaciones, devoluciones, gastos y compras esperan su visto bueno.',
-          'Revise cada pedido y toque «Aprobar» o «Rechazar»: quien lo pidió se entera al momento.',
+        frases: ['Le dice qué compras, gastos y ajustes de stock grandes esperan su visto bueno.',
+          'Revise cada solicitud y toque «Aprobar» o «Rechazar»: quien la pidió se entera al momento.',
           'En «Reglas» ve qué pide visto bueno, desde cuánto y quién lo da.'],
-        video: 'Cómo aprobar desde su celular un descuento grande que le piden desde la caja.',
+        video: 'Cómo aprobar desde su celular una compra grande que le pide su encargado.',
         ver: [['ajustes-reglas', 'Reglas de su tienda'], ['bitacora', 'Historial de cambios'], ['stock-ajustes', 'Ajustes de stock']] },
       'bitacora': {
         titulo: 'Cómo se usa el historial de cambios',
@@ -800,13 +916,19 @@
           'Si baja de plan, nada se borra: lo que use de más sigue funcionando y le avisamos.'],
         video: 'Cómo comparar los planes, probar uno gratis y pasar al que necesita.',
         ver: [['ajustes-plan', 'Su plan'], ['ajustes-modulos', 'Módulos']] },
+      /* «Módulos» lista solo lo que trae el plan de hoy y no habla de otros planes. «Dejar solo lo básico»
+         sale si su plan suma algo a lo básico (C.modulosDelPlan, ajustes.js): la ayuda lo nombra solo entonces */
       'ajustes-modulos': {
         titulo: 'Cómo se usan los módulos',
-        frases: ['Le dice qué partes del sistema tiene prendidas en su menú y cuáles trae su plan.',
-          'Apague lo que no usa con su interruptor: sale del menú y lo que ya anotó sigue guardado.',
-          '«Dejar solo lo básico» deja el menú corto en un toque, y «Prender todo» lo devuelve.'],
+        get frases() {
+          var suma = !C.modulosDelPlan || C.modulosDelPlan().some(function (m) { return !m.base; });
+          return ['Le dice qué partes del sistema tiene prendidas en su menú y cuáles apagó.',
+            'Apague lo que no usa con su interruptor: sale del menú y lo que ya anotó sigue guardado.',
+            suma ? '«Dejar solo lo básico» deja el menú corto en un toque, y «Prender todo» lo devuelve.'
+              : '«Prender todo» vuelve a poner en su menú lo que apagó.'];
+        },
         video: 'Cómo apagar lo que no usa, dejar el menú corto y prenderlo de nuevo sin perder nada.',
-        ver: [['ajustes-plan-cambiar', 'Cambiar de plan'], ['ajustes-plan', 'Su plan']] },
+        ver: [['ajustes-plan', 'Su plan']] },
       'ajustes-sedes': {
         titulo: 'Cómo se usan las sedes y cajas',
         frases: ['Le dice dónde vende, cuántas cajas tiene cada sede y en qué aparato está cada una.',
@@ -904,14 +1026,14 @@
           'Empiece por «Su contador»: ponga su correo y cada mes le llega la hoja sola.',
           'Para mandar datos a un correo nuevo le pedimos un código: así confirma que es usted.'],
         video: 'Cómo conectar a su contador y programar una hoja que le llega cada semana.',
-        ver: [['automatizaciones', 'Automatizaciones'], ['bancos', 'Bancos y conciliación'], ['reportes-asientos', 'Para su contador']] },
+        ver: [['automatizaciones', 'Automatizaciones'], ['bancos', 'Bancos y conciliación'], ['reportes-asientos', 'Asientos para su contador']] },
       'integracion-contador': {
         titulo: 'Cómo se usa el envío a su contador',
         frases: ['Le dice a qué correo sale cada mes la hoja de sus ventas y sus compras, y qué día.',
           'La primera vez, escriba el correo, elija qué lleva y toque «Conectar».',
           'Su contador no entra al sistema: solo recibe la hoja, lista para abrir.'],
         video: 'Cómo conectar a su contador, elegir qué lleva la hoja y enviarla al momento.',
-        ver: [['integraciones', 'Integraciones'], ['reportes-asientos', 'Para su contador'], ['integracion-hojas', 'Hojas de cálculo']] },
+        ver: [['integraciones', 'Integraciones'], ['reportes-asientos', 'Asientos para su contador'], ['integracion-hojas', 'Hojas de cálculo']] },
       'integracion-hojas': {
         titulo: 'Cómo se usa la descarga programada',
         frases: ['Le dice qué hojas le llegan solas a su correo, cada cuánto y cuándo salió la última.',
@@ -926,6 +1048,14 @@
           'La llave se ve una sola vez; si la pierde o ya no confía, toque «Revocar».'],
         video: 'Cómo crear una llave de solo lectura y avisarle a otro sistema de cada venta.',
         ver: [['integraciones', 'Integraciones'], ['seguridad', 'Su cuenta y seguridad'], ['bitacora', 'Historial de cambios']] },
+      // Los medios que lee el celular son datos (Yape, Plin u otros): la ayuda no los nombra
+      'integracion-celular': {
+        titulo: 'Cómo se usan los avisos de pago en su celular',
+        frases: ['Le dice qué pagos llegaron hoy al celular del negocio y cuáles todavía no tienen su venta.',
+          'Si un pago llegó suelto, toque «Unir a una venta» o, si no era de una venta, «No es una venta».',
+          'En «Cómo está» vea si el celular tiene señal: sin ella, la caja no se entera de los pagos.'],
+        video: 'Cómo conectar el celular del negocio y unir a su venta un pago que llegó suelto.',
+        ver: [['integraciones', 'Integraciones'], ['venta-nueva', 'Punto de venta'], ['ventas', 'Ventas hechas']] },
       'ayuda': {
         titulo: 'Cómo se usa la ayuda',
         frases: ['Aquí ve las respuestas a lo que más nos preguntan, con un enlace a cada pantalla.',
@@ -946,12 +1076,15 @@
   /* ======================== Novedades del sistema ======================== */
   /* Lo nuevo de cada mes, de lo más reciente a lo más viejo. Es de ejemplo: los meses siguen las olas
      de la maqueta (septiembre, la 2; octubre, la 3; noviembre, la 4) y diciembre trae lo de esta ronda.
-     «mes»: año y mes. «resumen»: una línea. Cada novedad lleva su ícono, «t» (título), «d» (una frase)
-     y adónde lleva: «ruta», su pantalla, o «accion», que la prueba ahí mismo con el texto de «boton».
-     Sin ninguna de las dos, es solo texto. «grupo»: el subtítulo que la junta con otras dentro del mes.
+     «mes»: año y mes. «resumen»: una línea que habla del mes entero. Cada novedad lleva su ícono, «t»
+     (título), «d» (una frase) y adónde lleva: «ruta», su pantalla, o «accion», que la prueba ahí mismo
+     con el texto de «boton». Sin ninguna de las dos, es solo texto, y no nombra nada que un plan no
+     traiga. «grupo»: el subtítulo que la junta con otras dentro del mes. «funcion»: la función del plan
+     que la trae (D.funcionesPlan), cuando su pantalla no lo dice sola; sin ella en el plan, no sale.
      Una novedad cuya pantalla todavía no existe en la maqueta no sale: nunca se anuncia lo que no está.
      «proximas»: lo que viene. Son propuestas que todavía no están en el sistema; «Me interesa» anota
-     cuáles le servirían a la tienda. */
+     cuáles le servirían a la tienda. El día que una llega (LLEGO, más abajo), deja de salir ahí y sale
+     en su mes la novedad que lleva su id en «de». */
   Object.assign(D, {
     novedadesSistema: {
       meses: [
@@ -961,13 +1094,14 @@
           { grupo: 'Su pantalla a su gusto', icono: 'help', t: 'La ayuda de cada pantalla', d: '«Cómo se usa», arriba a la derecha: tres consejos y un video de un minuto.', accion: 'nov-ayuda', boton: 'Verla aquí' },
           { grupo: 'Planes y menú', icono: 'layers', t: 'Planes por escalones', d: 'Lo básico para empezar, más opciones para crecer y todo para varias sedes. Sus datos se quedan.', ruta: 'ajustes-plan-cambiar' },
           { grupo: 'Planes y menú', icono: 'grid', t: 'Prenda y apague lo que usa', d: 'Lo que no usa sale del menú, y lo que ya anotó sigue guardado.', ruta: 'ajustes-modulos' },
-          { grupo: 'Planes y menú', icono: 'menu', t: 'Un menú más ordenado', d: 'Su equipo y sus trabajadores van juntos en Personal; las aprobaciones y los reclamos, en Control.' },
+          { grupo: 'Planes y menú', icono: 'menu', t: 'Un menú más ordenado', d: 'Todo lo de su gente va junto en Personal, y los reclamos y los vencimientos, en Control.' },
           { grupo: 'Ventas', icono: 'qr-code', t: 'Más opciones en la caja', d: 'El QR de Yape y Plin al cobrar, la prenda de regalo y el stock de sus otras sedes.', ruta: 'venta-nueva' },
+          { grupo: 'Ventas', icono: 'smartphone', t: 'Avisos de pago en su celular', d: 'Cuando llega un pago por Yape o Plin, la caja se entera sola.', ruta: 'integracion-celular', de: 'confirmar-yape' },
           { grupo: 'Ventas', icono: 'package', t: 'Ventas por entregar', d: 'Lo que ya le pagaron y su cliente recoge después, con el día en que vuelve.', ruta: 'ventas-por-entregar' },
           { grupo: 'Ventas', icono: 'sheet', t: 'Cotizaciones', d: 'Su precio por escrito para quien compra por mayor, que pasa a la caja con un toque.', ruta: 'cotizaciones' },
-          { grupo: 'Ventas', icono: 'percent', t: 'Cupones, packs y certificados de regalo', d: 'Un código que su cliente dice en la caja, varias prendas por un precio y regalos que se canjean.', ruta: 'promocion-cupones' },
-          { grupo: 'Stock y compras', icono: 'file-code', t: 'Compras desde el XML', d: 'Suba el archivo de la factura de su proveedor y la compra se llena sola.', ruta: 'compra-nueva' },
-          { grupo: 'Stock y compras', icono: 'tag', t: 'Cambiar precios en lote', d: 'Suba o baje muchos precios a la vez, y vea su ganancia antes de aplicarlo.', ruta: 'precios-lote' },
+          { grupo: 'Ventas', icono: 'percent', t: 'Cupones, packs y certificados de regalo', d: 'Un código que su cliente dice en la caja, varias prendas por un precio y regalos que se canjean.', ruta: 'promocion-cupones', funcion: 'cupones' },
+          { grupo: 'Stock y compras', icono: 'file-code', t: 'Compras desde el XML', d: 'Suba el archivo de la factura de su proveedor y la compra se llena sola.', ruta: 'compra-nueva', funcion: 'xml-compras' },
+          { grupo: 'Stock y compras', icono: 'tag', t: 'Cambiar precios en lote', d: 'Suba o baje muchos precios a la vez, y vea su ganancia antes de aplicarlo.', ruta: 'precios-lote', funcion: 'precios-lote' },
           { grupo: 'Stock y compras', icono: 'barcode', t: 'Varios códigos por prenda', d: 'El código de cada proveedor en la misma prenda, y los productos repetidos, unidos.', ruta: 'productos' },
           { grupo: 'Stock y compras', icono: 'list', t: 'Movimientos de stock', d: 'Cada prenda que entra y sale, con quién la movió y por qué.', ruta: 'movimientos' },
           { grupo: 'Stock y compras', icono: 'package-check', t: 'Órdenes de compra', d: 'Su pedido por escrito al proveedor, que se recibe como compra cuando llega.', ruta: 'ordenes-compra' },
@@ -975,6 +1109,7 @@
           { grupo: 'Stock y compras', icono: 'car', t: 'Vehículos y conductores', d: 'Anótelos una vez y elíjalos en cada guía de remisión.', ruta: 'vehiculos' },
           { grupo: 'Clientes', icono: 'calendar', t: 'Cumpleaños de sus clientes', d: 'Quién cumple hoy y esta semana, para saludarlo por WhatsApp.', ruta: 'clientes-cumple' },
           { grupo: 'Clientes', icono: 'ticket', t: 'Puntos y campañas', d: 'Premie a quien vuelve y escríbale cuando llega la nueva colección.', ruta: 'puntos' },
+          { grupo: 'Clientes', icono: 'ticket', t: 'Tarjeta de sellos', d: 'Un sello por cada compra y un regalo cuando se llena la tarjeta, sin cartón.', ruta: 'puntos', de: 'sellos' },
           { grupo: 'Dinero y reportes', icono: 'banknote', t: 'Gastos y flujo de caja', d: 'Sus gastos por tipo, los fijos de cada mes y si le alcanza la plata.', ruta: 'gastos' },
           { grupo: 'Dinero y reportes', icono: 'credit-card', t: 'Bancos y conciliación', d: 'Suba el estado de cuenta de su banco y vea qué cuadra y qué falta.', ruta: 'bancos' },
           { grupo: 'Dinero y reportes', icono: 'chart', t: 'Reportes de inventario, compras y clientes', d: 'Cuánto vale su stock, a quién le compra más y qué clientes vuelven.', ruta: 'reportes-inventario' },
@@ -998,7 +1133,7 @@
           { icono: 'shirt', t: 'Confección', d: 'Lo que manda a hacer a sus talleres y lo que le cuesta cada prenda.', ruta: 'confeccion' },
           { icono: 'box', t: 'Consignación', d: 'Lo que deja en otras tiendas y lo que otros le dejan, que se paga al venderse.', ruta: 'consignaciones' },
           { icono: 'globe', t: 'Importaciones', d: 'El costo de cada prenda puesta en su tienda, con el flete y los impuestos.', ruta: 'importacion-nueva' },
-          { icono: 'banknote', t: 'Pagos a proveedores', d: 'Todo lo que debe, por vencimiento, y varias compras pagadas de una vez.', ruta: 'pagos-proveedores' }
+          { icono: 'banknote', t: 'Todo lo que debe, en un lugar', d: 'En «Usted debe», por vencimiento, y varias compras pagadas de una vez.', ruta: 'pagos-proveedores' }
         ] },
         { mes: '2026-10', resumen: 'Lo que pide una tienda de ropa: separar, dar vales, hacer promociones y contar su stock.', items: [
           { icono: 'hand-coins', t: 'Separaciones', d: 'Guarde prendas con un adelanto, sin que se vendan a otro.', ruta: 'separaciones' },
@@ -1017,8 +1152,8 @@
         ] }
       ],
       proximas: [
-        { id: 'sellos', icono: 'ticket', t: 'Tarjeta de sellos', d: 'Su cliente junta sellos con su celular, sin aplicación ni registro.' },
-        { id: 'confirmar-yape', icono: 'smartphone', t: 'Yape y Plin que se confirman solos', d: 'El celular de la tienda confirma los cobros que quedaron por confirmar.' },
+        { id: 'sellos', icono: 'ticket', t: 'Tarjeta de sellos', d: 'Un sello por cada compra y un regalo cuando se llena la tarjeta, sin cartón.' },
+        { id: 'confirmar-yape', icono: 'smartphone', t: 'Yape y Plin que se confirman solos', d: 'El celular de la tienda le avisa a la caja cuando llega un pago, sin mirar el aplicativo.' },
         { id: 'talla-agotada', icono: 'bell', t: 'Avísele cuando llegue su talla', d: 'Anote quién pidió una talla agotada y le recordamos escribirle cuando entre.' }
       ]
     }
@@ -1044,37 +1179,53 @@
     'nov-letra': function () { return typeof C.elegirLetra === 'function'; },
     'nov-ayuda': function () { return typeof C.ayudaPantalla === 'function' && !!(C.ayudaDe && C.ayudaDe('novedades')); }
   };
-  // Cómo está la pantalla de una novedad para quien mira: en el mismo orden que C.resolver
+  /* Las ideas de «Lo que viene» que ya llegaron a la maqueta. Se pregunta por la pantalla o la función
+     que las trae, nunca por el plan. Las dos se están terminando en esta tanda (PENDIENTES.md) */
+  var LLEGO = {
+    // El aviso de pagos por Yape y Plin (automatizar.js): su pantalla y lo que usa la caja
+    'confirmar-yape': function () { return C.existeRuta('integracion-celular') && typeof C.esperarPagoCelular === 'function'; },
+    // La tarjeta de sellos (fidelidad.js): la función que dice con qué premia hoy el negocio
+    'sellos': function () { return typeof C.modoFidelidad === 'function'; }
+  };
+  function llego(id) { return !!(LLEGO[id] && LLEGO[id]()); }
+  /* Si el plan de hoy trae una novedad: la función que la trae («funcion») y la pantalla adonde lleva. Se
+     pregunta por la función, nunca por el nombre del plan. Lo que el plan no trae no existe para quien
+     mira: no se lista ni se cuenta, y su mes no muestra el resumen que podría nombrarlo. Los planes se
+     comparan solo en Ajustes, «Su plan» (cambio del 8-dic-2026, a pedido de la fundadora) */
+  function enSuPlan(it) {
+    return (!it.funcion || C.tieneFuncion(it.funcion)) && (!it.ruta || !C.rutaSinPlan(it.ruta));
+  }
+  // Cómo está la pantalla de una novedad para quien mira, en el mismo orden que C.resolver. Lo que su plan
+  // no trae ya quedó fuera antes (enSuPlan)
   function comoEsta(h) {
     if (!h || !C.existeRuta(h)) return { falta: true };
     if (C.moduloApagado(h)) return { apagado: true };
-    var f = C.rutaSinPlan(h);
-    if (f) return { plan: C.planCon(f.id) };
     if (C.rutaSinPermiso(h)) return { sinPermiso: true };
     return {};
   }
-  // Una novedad está si la maqueta ya la trae: su prueba, su pantalla o, si es solo texto, siempre
+  // Una novedad está si la maqueta ya la trae: la idea de donde salió, su prueba, su pantalla o, si es solo texto, siempre
   function esta(it) {
+    if (it.de && !llego(it.de)) return false;
     if (it.accion) return !!(SE_PRUEBA[it.accion] && SE_PRUEBA[it.accion]());
     return !it.ruta || C.existeRuta(it.ruta);
   }
-  /* Lo de un mes que ve quien mira: lo que ya está y su rol abre. Lo que su rol no abre no se lista:
-     se cuenta en una línea al final del mes. */
+  /* Lo de un mes que ve quien mira: lo que ya está, su plan trae y su rol abre. Lo que su rol no abre no se
+     lista: se cuenta en una línea al final del mes. Lo que su plan no trae ni se lista ni se cuenta.
+     «entero»: su plan trae todo lo del mes; si no, el resumen del mes no sale, porque habla de todo */
   function delMes(m) {
-    var hay = m.items.filter(esta);
-    var ve = hay.filter(function (it) { return !it.ruta || !comoEsta(it.ruta).sinPermiso; });
-    return { m: m, items: ve, otras: hay.length - ve.length };
+    var hay = m.items.filter(esta), suyas = hay.filter(enSuPlan);
+    var ve = suyas.filter(function (it) { return !it.ruta || !comoEsta(it.ruta).sinPermiso; });
+    return { m: m, items: ve, otras: suyas.length - ve.length, entero: suyas.length === hay.length };
   }
-  /* Una novedad. Con pantalla, todo el renglón lleva a ella; si el plan no la trae o su módulo está
-     apagado, lo dice y lleva igual, porque esa pantalla explica cómo abrirla. */
+  /* Una novedad. Con pantalla, todo el renglón lleva a ella; si su módulo está apagado, lo dice y lleva
+     igual, porque esa pantalla explica cómo prenderlo. */
   function fila(it) {
     var ico = '<span class="tarea__ico">' + C.ic(it.icono) + '</span>';
     var texto = function (nota) { return '<span class="tarea__texto"><b>' + e(it.t) + '</b><span class="medio chico">' + e(it.d) + '</span>' + (nota || '') + '</span>'; };
     if (it.accion) return '<div class="tarea">' + ico + texto() + '<span class="tarea__botones"><button class="btn btn-2" data-accion="' + e(it.accion) + '">' + e(it.boton) + '</button></span></div>';
     var st = comoEsta(it.ruta);
     if (st.falta || st.sinPermiso) return '<div class="tarea">' + ico + texto() + '</div>';
-    var nota = st.apagado ? C.estadoHTML({ t: 'Está apagado', tono: 'neutro', ic: 'ban' })
-      : st.plan ? C.estadoHTML({ t: 'Viene con el plan ' + st.plan.nombre, tono: 'neutro', ic: 'lock' }) : '';
+    var nota = st.apagado ? C.estadoHTML({ t: 'Está apagado', tono: 'neutro', ic: 'ban' }) : '';
     return '<a class="tarea b2-enlace" href="#' + e(it.ruta) + '">' + ico + texto(nota) +
       '<span class="b2-enlace__fin"><span class="solo-compu">Ir ahí</span>' + C.ic('chevron-right', 'ic-16') + '</span></a>';
   }
@@ -1096,7 +1247,7 @@
     var m = x.m, id = 'nv-' + m.mes;
     return '<section class="bloque" aria-labelledby="' + id + '">' +
       '<div class="bloque__enc"><h2 id="' + id + '">' + e(nombreMes(m)) + '</h2>' + (esEsteMes(m) ? '<span class="etiqueta ok">Este mes</span>' : '') + '</div>' +
-      '<p class="medio">' + e(m.resumen) + '</p>' +
+      (x.entero ? '<p class="medio">' + e(m.resumen) + '</p>' : '') +
       grupos(x.items).map(function (g) {
         var lista = '<div class="tarjeta-plana tareas">' + g.items.map(fila).join('') + '</div>';
         return g.t ? '<div class="campo"><h3 class="campo__rotulo">' + e(g.t) + '</h3>' + lista + '</div>' : lista;
@@ -1107,35 +1258,37 @@
     var m = x.m;
     return '<details class="tarjeta-plana desplegable nv-mes">' +
       '<summary><span class="tarea__ico">' + C.ic('calendar') + '</span>' +
-        '<span class="tarea__texto"><b>' + e(nombreMes(m)) + '</b><span class="medio chico">' + e(m.resumen) + '</span></span>' +
+        '<span class="tarea__texto"><b>' + e(nombreMes(m)) + '</b>' + (x.entero ? '<span class="medio chico">' + e(m.resumen) + '</span>' : '') + '</span>' +
         '<span class="suave chico nv-mes__cuantas">' + e(C.cuenta(x.items.length, 'novedad', 'novedades')) + '</span>' + C.ic('chevron-down', 'ic-16 chev') + '</summary>' +
       '<div class="tareas">' + x.items.map(fila).join('') + '</div>' + (x.otras ? '<div class="nv-mes__otras">' + notaOtras(x.otras) + '</div>' : '') + '</details>';
   }
   function botonInteres(p, si) {
     return '<button class="btn btn-2" data-accion="nov-interesa" data-id="' + e(p.id) + '" aria-pressed="' + si + '" aria-label="Me interesa: ' + e(p.t) + '">' + (si ? C.ic('check') : '') + 'Me interesa</button>';
   }
-  function loQueViene() {
+  // Las ideas que todavía no llegaron
+  function porVenir() { return N().proximas.filter(function (p) { return !llego(p.id); }); }
+  function loQueViene(lista) {
     var s = S();
     return '<section class="bloque" aria-labelledby="nv-viene">' +
       '<div class="bloque__enc"><h2 id="nv-viene">Lo que viene</h2><span class="etiqueta">Propuesta</span></div>' +
       '<p class="medio">Ideas que todavía no están en el sistema. Toque «Me interesa» en las que le servirían: así sabemos cuál hacer primero.</p>' +
-      '<div class="tarjeta-plana tareas">' + N().proximas.map(function (p) {
+      '<div class="tarjeta-plana tareas">' + lista.map(function (p) {
         return '<div class="tarea"><span class="tarea__ico">' + C.ic(p.icono) + '</span>' +
           '<span class="tarea__texto"><b>' + e(p.t) + '</b><span class="medio chico">' + e(p.d) + '</span></span>' +
           '<span class="tarea__botones">' + botonInteres(p, !!s.interes[p.id]) + '</span></div>';
       }).join('') + '</div></section>';
   }
 
-  /* Novedades del sistema (propuesta): se llega desde Ayuda y desde el buscador. Cualquier plan y
-     cualquier rol la abren; lo que el plan no trae sale marcado en cada novedad. */
+  /* Novedades del sistema (propuesta): se llega desde Ayuda. Cualquier plan y cualquier rol la abren;
+     cada uno ve solo lo que su plan trae (delMes). */
   C.ruta('novedades', function () {
-    var meses = N().meses.map(delMes).filter(function (x) { return x.items.length; }), proximas = N().proximas;
+    var meses = N().meses.map(delMes).filter(function (x) { return x.items.length; }), proximas = porVenir();
     var html = '<div class="pagina pagina-estrecha">' +
       C.encabezado({ volver: ['ayuda', 'Ayuda'], titulo: 'Novedades del sistema', bajada: 'Lo nuevo de cada mes, empezando por lo último. Toque una novedad para ir a probarla.' }) +
       '<p class="aviso info">' + C.ic('info') + '<span>En la maqueta, los meses y los textos de esta página son de ejemplo.</span></p>' +
       (meses.length ? mesReciente(meses[0]) : '<div class="tarjeta-plana">' + C.vacio({ icono: 'bell', titulo: 'Todavía no hay novedades', texto: 'Cuando sumemos algo al sistema, se lo contamos aquí.' }) + '</div>') +
       (meses.length > 1 ? '<section class="bloque" aria-labelledby="nv-antes"><h2 id="nv-antes">Meses anteriores</h2>' + meses.slice(1).map(mesAnterior).join('') + '</section>' : '') +
-      (proximas.length ? loQueViene() : '') +
+      (proximas.length ? loQueViene(proximas) : '') +
       '<p class="campo__nota">¿Le falta algo? Cuéntenos desde <a class="enlace" href="#ayuda">Ayuda</a> y le responde una persona.</p>' +
       '</div>';
     C.pantalla({ titulo: 'Novedades del sistema', activo: 'ayuda', html: html });

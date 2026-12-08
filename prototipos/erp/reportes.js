@@ -28,9 +28,10 @@
   /* ---------- La ganancia no se inventa (RF-REP-01 y RF-CAT-03, ola 1) ----------
      Una prenda vendida sin costo cargado no suma ganancia: se cuenta aparte. El reporte
      dice que la ganancia está incompleta, cuántas prendas son y lleva a completar el costo. */
-  function sinCosto(l) { return !(l.costo > 0); }
+  // El recargo por pagar con tarjeta (l.cargo) es una línea de la venta, no una prenda: no le falta costo ni se cuenta
+  function sinCosto(l) { return !(l.costo > 0) && !l.cargo; }
   function devueltas(v) { var d = {}; (v.devoluciones || []).forEach(function (x) { if (v.lineas[x.linea]) d[x.linea] = (d[x.linea] || 0) + x.cant; }); return d; }
-  function prendasDe(v) { var dev = devueltas(v); return v.lineas.reduce(function (a, l, i) { return a + l.cant - (dev[i] || 0); }, 0); }
+  function prendasDe(v) { var dev = devueltas(v); return v.lineas.reduce(function (a, l, i) { return a + (l.cargo ? 0 : l.cant - (dev[i] || 0)); }, 0); }
   // «gano»: lo ganado con las prendas que tienen costo. «prendas» y «vendido»: lo que quedó sin costo
   function gananciaDe(v) {
     var r = { gano: 0, prendas: 0, vendido: 0 };
@@ -53,8 +54,8 @@
   function botonCostos(clase) { return puedeCostos() ? '<button class="' + clase + '" data-accion="rep-costos">' + (clase === 'btn btn-2' ? C.ic('pencil') : '') + 'Completar el costo</button>' : ''; }
 
   C.ruta('reportes', function () {
-    // Sin el permiso de reportes se ve solo su turno (RF-NEG-05, RF-REP-02)
-    if (!C.yoPuedo('reportes')) { pintarDia(); return; }
+    // Sin el permiso de reportes se ve solo su turno (RF-NEG-05, RF-REP-02), en su lugar: «Su turno» es una sola pantalla
+    if (!C.yoPuedo('reportes')) { location.replace('#reportes-dia'); return; }
     // El costo y la ganancia los ve solo quien tiene ese permiso (RF-NEG-05)
     var verGan = C.yoPuedo('ver-ganancia');
     if (!verGan) { vista.medida = 'vendido'; vista.ranking = 'vendido'; }
@@ -64,8 +65,8 @@
     var delta = antes ? (total - antes) / antes * 100 : null;
 
     var html = '<div class="pagina">' +
-      C.encabezado({ titulo: 'Reportes', acciones: '<button class="btn btn-2" data-accion="exportar-reporte">' + C.ic('download') + 'Exportar</button>' }) +
-      C.pestanas('reportes', pestanas(), 'periodo') +
+      // Cada reporte es su fila del menú y lleva su nombre; no hay pestañas que lleven a los otros (EX-22, 8-dic-2026)
+      C.encabezado({ titulo: 'Ventas y ganancia', acciones: '<button class="btn btn-2" data-accion="exportar-reporte">' + C.ic('download') + 'Exportar</button>' }) +
       '<div class="filtros-fila" role="group" aria-label="Qué ver">' +
         '<div class="segmento" role="radiogroup" aria-label="Periodo">' + [[7, 'Últimos 7 días'], [30, 'Últimos 30 días']].map(function (p) {
           return '<button role="radio" aria-checked="' + (vista.periodo === p[0]) + '" data-accion="rep-periodo" data-valor="' + p[0] + '">' + p[1] + '</button>'; }).join('') + '</div>' +
@@ -105,7 +106,7 @@
           '<p class="medio chico">Sus ventas, compras y gastos del mes en una hoja de cálculo, con los comprobantes en orden.</p>' +
           '<div class="botones"><button class="btn btn-2" data-accion="descargar-mes">' + C.ic('download') + 'Descargar noviembre</button>' + contadorBoton() + '</div></section>' : '') +
       '</div></div>';
-    C.pantalla({ titulo: 'Reportes', activo: 'reportes', html: html, alMontar: function () {
+    C.pantalla({ titulo: 'Ventas y ganancia', activo: 'reportes', html: html, alMontar: function () {
       dibujarTodo(ventas);
       var t;
       var alCambiar = function () { clearTimeout(t); t = setTimeout(function () { dibujarDias(ventas); }, 120); };
@@ -211,7 +212,7 @@
     for (var i = 0; i <= 4; i++) {
       var yy = Math.round(y(esc.paso * i)) + 0.5;
       svg += '<line x1="' + m.l + '" x2="' + (W - m.r) + '" y1="' + yy + '" y2="' + yy + '" class="g-reja"/>' +
-        '<text x="' + (m.l - 8) + '" y="' + (yy + 4) + '" class="g-eje" text-anchor="end">' + corto(esc.paso * i) + '</text>';
+        '<text x="' + (m.l - 8) + '" y="' + (yy + 4) + '" class="g-eje" text-anchor="end" data-monto>' + corto(esc.paso * i) + '</text>';
     }
     // Etiquetas de fecha sin chocar: una cada tanto, y siempre «Hoy»
     var cada = Math.ceil(44 / banda);
@@ -259,11 +260,9 @@
      Ventas, cobros por medio, caja, reversos y lo que quedó pendiente de un día.
      El dueño ve todas sus sedes en una pantalla; el encargado, las suyas. Quien
      no tiene el permiso de reportes ve solo su turno: lo que vendió y cobró. No
-     muestra costos ni ganancia: eso va en «Varios días», con su permiso. Al final,
-     los cobros de cada billetera para compararlos con el aplicativo (RF-VEN-06). */
-  var PESTANAS = [['periodo', 'Varios días'], ['dia', 'El día']];
-  // Los asientos dejan ver el costo: los ve quien ve reportes y ganancia (dueño y contador)
-  function pestanas() { return C.yoPuedo('ver-ganancia') ? PESTANAS.concat([['asientos', 'Para su contador']]) : PESTANAS; }
+     muestra costos ni ganancia: eso va en «Ventas y ganancia», con su permiso. Al final,
+     los cobros de cada billetera para compararlos con el aplicativo (RF-VEN-06).
+     En el menú es «El día, caja por caja», o «Su turno» para quien ve solo lo suyo (nucleo.js, NAV) */
   var dia = { n: 0, sede: 'todas' };
   C.ruta('reportes-dia', function () { pintarDia(); });
   function enDia(f, n) { var d = C.dia(-n, '00:00'); return f >= d && f < d + 86400000; }
@@ -273,6 +272,8 @@
      Cada día el debe y el haber cuadran al céntimo. Qué cuenta usa cada operación es un dato. */
   var asi = { n: 0 };
   function r2(x) { return Math.round(x * 100) / 100; }
+  // La cuenta de una entrada o una salida de «Su caja»: la que guardó el movimiento o, si ya no está, la de su tipo
+  function cuentaDe(m, porTipo) { var K = D.cuentas; return (m.mov && K[m.mov.cuenta]) || K[porTipo] || K.caja; }
   function asientosDelDia(n) {
     var E = C.E, K = D.cuentas, lista = [];
     var partir = function (v, total) { var grava = (C.tipoComp(v.comp) || {}).impuesto; var base = grava ? r2(total / (1 + D.igv)) : total; return { base: base, igv: r2(total - base) }; };
@@ -310,21 +311,27 @@
       var x = Math.abs(m.monto), t = m.texto + (m.sub ? ', ' + m.sub.toLowerCase() : '');
       if (m.tipo === 'gasto') lista.push({ fecha: m.fecha, t: t, ruta: '', lineas: [[K.gastos, x, 0], [K.caja, 0, x]] });
       else if (m.tipo === 'ajuste' && m.mov && m.mov.gasto) lista.push({ fecha: m.fecha, t: t, ruta: '', revierte: 'el gasto de ' + C.soles(x), lineas: [[K.caja, x, 0], [K.gastos, 0, x]] });
+      // Propuesta (8-dic-2026), «Su caja» del punto de venta: el dinero que entra de afuera del negocio o se va de él. La
+      // cuenta la guarda el movimiento, según su motivo (D.motivosCaja). Un pase entre la caja, Yape y el banco no deja
+      // asiento: el dinero no sale de su cuenta
+      else if (m.tipo === 'entrada') lista.push({ fecha: m.fecha, t: t, ruta: '', lineas: [[K.caja, x, 0], [cuentaDe(m, 'otrasEntradas'), 0, x]] });
+      else if (m.tipo === 'salida' || m.tipo === 'retiro') lista.push({ fecha: m.fecha, t: t, ruta: '', lineas: [[cuentaDe(m, m.tipo === 'retiro' ? 'retiro' : 'otrasSalidas'), x, 0], [K.caja, 0, x]] });
     });
+    // Propuesta: la merma y el consumo interno salen del stock a su costo y van a su cuenta (productos.js)
+    if (C.asientosStock) { var d0 = C.dia(-n, '00:00'); Array.prototype.push.apply(lista, C.asientosStock(d0, d0 + 86400000)); }
     lista.sort(function (a, b) { return a.fecha - b.fecha; });
     lista.forEach(function (a, i) { a.num = i + 1; });
     return lista;
   }
   C.ruta('reportes-asientos', function () {
-    if (!C.yoPuedo('reportes') || !C.yoPuedo('ver-ganancia')) { C.ir('reportes'); return; }
+    if (!C.yoPuedo('reportes') || !C.yoPuedo('ver-ganancia')) { location.replace('#reportes'); return; }
     var n = asi.n, lista = asientosDelDia(n);
     var debe = r2(suma(lista, function (a) { return suma(a.lineas, function (l) { return l[1]; }); })), haber = r2(suma(lista, function (a) { return suma(a.lineas, function (l) { return l[2]; }); }));
     var porCuenta = {};
     lista.forEach(function (a) { a.lineas.forEach(function (l) { var k = porCuenta[l[0].n] = porCuenta[l[0].n] || { c: l[0], d: 0, h: 0 }; k.d += l[1]; k.h += l[2]; }); });
     var cuentas = Object.keys(porCuenta).sort().map(function (k) { return porCuenta[k]; });
     var html = '<div class="pagina">' +
-      C.encabezado({ titulo: 'Reportes', acciones: '<button class="btn btn-2" data-accion="exportar-asientos">' + C.ic('download') + 'Exportar</button>' }) +
-      C.pestanas('reportes', pestanas(), 'asientos') +
+      C.encabezado({ titulo: 'Asientos para su contador', acciones: '<button class="btn btn-2" data-accion="exportar-asientos">' + C.ic('download') + 'Exportar</button>' }) +
       '<p class="aviso info">' + C.ic('info', 'ic-16') + '<span>Usted no tiene que hacer nada aquí. Cada venta, cobro y movimiento de caja deja su asiento solo, para que su contador lo tenga listo. Ninguno se edita: si algo se revierte, queda otro asiento enlazado. <span class="etiqueta">Propuesta</span></span></p>' +
       '<div class="filtros-fila" role="group" aria-label="Qué día"><div class="segmento" role="radiogroup" aria-label="Día">' + [0, 1, 2].map(function (k) {
         return '<button role="radio" aria-checked="' + (n === k) + '" data-accion="rep-asiento-dia" data-valor="' + k + '">' + (k === 0 ? 'Hoy' : k === 1 ? 'Ayer' : 'Anteayer') + '</button>'; }).join('') + '</div>' +
@@ -336,7 +343,7 @@
         '<div class="cifra"><span class="rotulo">Cuadre</span><b>' + (Math.abs(debe - haber) < 0.005 ? 'Cuadra' : 'No cuadra') + '</b>' + C.estadoHTML(Math.abs(debe - haber) < 0.005 ? { t: 'Al céntimo', tono: 'ok', ic: 'circle-check' } : { t: 'Diferencia de ' + C.soles(Math.abs(debe - haber)), tono: 'error', ic: 'alert' }) + '</div>' +
       '</section>' +
       '<section class="bloque" aria-labelledby="t-cuentas"><h2 id="t-cuentas">Por cuenta</h2><div class="tabla-caja"><div class="tabla-scroll"><table class="tabla"><thead><tr><th>Cuenta</th><th class="der">Debe</th><th class="der">Haber</th></tr></thead><tbody>' +
-        cuentas.map(function (k) { return '<tr><td><span class="mono suave">' + e(k.c.n) + '</span> ' + e(k.c.t) + '</td><td class="der num">' + (k.d ? C.soles(k.d) : '') + '</td><td class="der num">' + (k.h ? C.soles(k.h) : '') + '</td></tr>'; }).join('') +
+        cuentas.map(function (k) { return '<tr><td><span class="mono suave">' + e(k.c.n) + '</span> ' + e(k.c.t) + (k.c.propuesto ? ' <span class="etiqueta">Propuesta</span>' : '') + '</td><td class="der num">' + (k.d ? C.soles(k.d) : '') + '</td><td class="der num">' + (k.h ? C.soles(k.h) : '') + '</td></tr>'; }).join('') +
         '</tbody><tfoot><tr><th>Total</th><td class="der num peso">' + C.soles(debe) + '</td><td class="der num peso">' + C.soles(haber) + '</td></tr></tfoot></table></div></div></section>' +
       '<section class="bloque" aria-labelledby="t-asientos"><h2 id="t-asientos">Cada asiento</h2>' + (lista.length ? '<div class="tabla-caja"><div class="tabla-scroll"><table class="tabla tabla-asientos"><thead><tr><th>N.°</th><th>Hora</th><th>Operación y cuenta</th><th class="der">Debe</th><th class="der">Haber</th></tr></thead><tbody>' +
         lista.map(function (a) {
@@ -345,7 +352,7 @@
             a.lineas.map(function (l) { return '<tr class="asiento__linea"><td></td><td></td><td' + (l[2] ? ' class="asiento__haber"' : '') + '><span class="mono suave">' + e(l[0].n) + '</span> ' + e(l[0].t) + '</td><td class="der num">' + (l[1] ? C.soles(l[1]) : '') + '</td><td class="der num">' + (l[2] ? C.soles(l[2]) : '') + '</td></tr>'; }).join('');
         }).join('') + '</tbody></table></div></div>' : C.vacio({ icono: 'file-text', titulo: 'Sin asientos ' + cuandoDia(n), texto: 'Cuando haya una venta, un cobro o un gasto, su asiento aparece aquí.' })) + '</section>' +
       '</div>';
-    C.pantalla({ titulo: 'Reportes: para su contador', activo: 'reportes', html: html });
+    C.pantalla({ titulo: 'Asientos para su contador', activo: 'reportes-asientos', html: html });
   });
 
   function cuandoDia(n) { return n === 0 ? 'hoy' : n === 1 ? 'ayer' : 'anteayer'; }
@@ -528,9 +535,8 @@
     };
 
     var html = '<div class="pagina">' +
-      C.encabezado({ titulo: todo ? 'Reportes' : 'Su turno', acciones: todo ? '<button class="btn btn-2" data-accion="exportar-reporte">' + C.ic('download') + 'Exportar</button>' : '',
+      C.encabezado({ titulo: todo ? 'El día, caja por caja' : 'Su turno', acciones: todo ? '<button class="btn btn-2" data-accion="exportar-reporte">' + C.ic('download') + 'Exportar</button>' : '',
         bajada: todo ? '' : 'Lo que vendió y cobró usted ' + cuandoDia(n) + '. El día de toda la tienda lo ve el encargado.' }) +
-      (todo ? C.pestanas('reportes', pestanas(), 'dia') : '') +
       '<div class="filtros-fila" role="group" aria-label="Qué día">' +
         '<div class="segmento" role="radiogroup" aria-label="Día">' + [0, 1, 2].map(function (k) {
           return '<button role="radio" aria-checked="' + (n === k) + '" data-accion="rep-dia" data-valor="' + k + '">' + (k === 0 ? 'Hoy' : k === 1 ? 'Ayer' : 'Anteayer') + '</button>'; }).join('') + '</div>' +
@@ -571,7 +577,7 @@
           }).join('') + '</div>' : '<p class="medio chico">' + C.ic('circle-check', 'ic-16') + ' Nada pendiente de ese día.</p>') + '</section>' +
         '</div>' +
       '</div>' + (cmp ? cmp.html : '') + '</div>';
-    C.pantalla({ titulo: todo ? 'Reportes: el día' : 'Su turno', activo: 'reportes', html: html });
+    C.pantalla({ titulo: todo ? 'El día, caja por caja' : 'Su turno', activo: 'reportes-dia', html: html });
   }
 
   /* ---------- Completar el costo (RF-REP-01, RF-CAT-03 y RF-CAT-09, ola 1) ----------
@@ -680,7 +686,6 @@
       C.aviso('Dejó dicho que comparó ' + m.nombre + ' de ' + cuandoDia(n) + '.' + (sin ? ' ' + (sin === 1 ? 'Sigue 1 cobro' : 'Siguen ' + sin + ' cobros') + ' por confirmar.' : ''), { icono: 'circle-check', boton: 'Deshacer',
         fn: function () { E.billeterasComparadas = antes; C.guardar(); mantener(); } });
     },
-    'pestana-reportes': function (v) { C.ir(v === 'dia' ? 'reportes-dia' : v === 'asientos' ? 'reportes-asientos' : 'reportes'); },
     'rep-asiento-dia': function (el) { asi.n = +el.dataset.valor; mantener(); },
     'exportar-asientos': function () { C.aviso('Descargamos los asientos del día en una hoja de cálculo. En la maqueta no se baja ningún archivo.', { icono: 'download' }); },
     'rep-dia': function (el) { dia.n = +el.dataset.valor; mantener(); },

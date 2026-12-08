@@ -73,7 +73,11 @@
     cuentas: {
       caja: { n: '10', t: 'Dinero en caja y bancos' }, cobrar: { n: '12', t: 'Lo que le deben sus clientes' },
       mercaderia: { n: '20', t: 'Mercadería' }, igv: { n: '40', t: 'IGV por pagar' },
-      costo: { n: '69', t: 'Costo de lo vendido' }, ventas: { n: '70', t: 'Ventas' }, gastos: { n: '65', t: 'Gastos del negocio' }
+      costo: { n: '69', t: 'Costo de lo vendido' }, ventas: { n: '70', t: 'Ventas' }, gastos: { n: '65', t: 'Gastos del negocio' },
+      // Propuesta (8-dic-2026), «Su caja» del punto de venta: el dinero que entra a la caja o sale de ella sin ser una
+      // venta ni un gasto. Las cuatro las confirma un contador: su número, y si lo que se lleva el dueño va aquí o a su capital
+      aporte: { n: '50', t: 'Lo que puso el dueño', propuesto: true }, retiro: { n: '14', t: 'Lo que se llevó el dueño', propuesto: true },
+      otrasEntradas: { n: '75', t: 'Otros ingresos', propuesto: true }, otrasSalidas: { n: '16', t: 'Otras salidas de la caja', propuesto: true }
     },
     comprobantesCompra: ['Factura', 'Boleta', 'Sin comprobante'],
     plazos: [7, 15, 30, 60],
@@ -96,6 +100,26 @@
     // Billetes y monedas para contar la caja
     billetes: [200, 100, 50, 20, 10, 5, 2, 1, 0.5, 0.2, 0.1],
     gastos: ['Movilidad', 'Bolsas y empaques', 'Alquiler', 'Luz, agua e internet', 'Sueldos y propinas', 'Limpieza', 'Otro'],
+    // Propuesta (8-dic-2026), «Su caja» del punto de venta: por qué entra o sale dinero de la caja sin ser una venta.
+    // «afuera»: viene de afuera del negocio y no se pregunta de dónde. «persona»: el permiso de quien lo puso o se lo
+    // llevó, para elegirlo; «Autorizar lo que la tienda reserva al dueño» lo tiene solo el dueño. «frase»: cómo se lee
+    // en la lista, con {persona}. «nota»: la nota es obligatoria y es la frase. «cuenta»: la del asiento cuando el
+    // dinero viene de afuera o se va del negocio (D.cuentas). En una salida, «tipo» es el movimiento que deja: «gasto»
+    // se anota como gasto, con sus tipos; «pase» va a un lugar del tipo «a» (D.lugaresDinero).
+    motivosCaja: {
+      entrada: [
+        { id: 'sencillo', t: 'Sencillo para el vuelto', cuenta: 'aporte' },
+        { id: 'dueno', t: 'Lo puso el dueño', afuera: true, persona: 'autorizar-reservado', frase: 'lo puso {persona}', cuenta: 'aporte' },
+        { id: 'otro', t: 'Otro', nota: true, cuenta: 'otrasEntradas' }
+      ],
+      salida: [
+        { id: 'gasto', t: 'Un gasto', tipo: 'gasto' },
+        { id: 'retiro', t: 'Se lo llevó el dueño', tipo: 'retiro', persona: 'autorizar-reservado', frase: 'se lo llevó {persona}', cuenta: 'retiro' },
+        { id: 'banco', t: 'Lo depositó en el banco', tipo: 'pase', a: 'banco' },
+        { id: 'caja', t: 'A otra caja', tipo: 'pase', a: 'caja' },
+        { id: 'otro', t: 'Otro', tipo: 'salida', nota: true, cuenta: 'otrasSalidas' }
+      ]
+    },
 
     // Los cuatro roles con que nace cada tienda (RF-NEG-05). Coddvisor pone soporte y automático.
     // Los permisos son datos: el sistema real los lee de su tabla, con vigencia.
@@ -111,7 +135,7 @@
         aviso: 'Un dueño ve y cambia todo: también invita, da roles y da de baja a otros. Déselo solo a alguien de su total confianza.' },
       { id: 'encargado', nombre: 'Encargado de sede', femenino: 'Encargada de sede', icono: 'store', ambito: 'sedes', segundoPaso: 'Entra con su cuenta y autoriza con su PIN',
         texto: 'Lleva su sede: autoriza con su PIN, suma personas a su sede y revisa el día de sus cajas. Ve las reglas, pero no las cambia.',
-        permisos: ['vender', 'caja', 'descuento', 'autorizar', 'confirmar-cobro', 'ver-esperado', 'productos', 'stock', 'reportes', 'equipo', 'aparato',
+        permisos: ['vender', 'caja', 'cajas-todas', 'descuento', 'autorizar', 'confirmar-cobro', 'ver-esperado', 'productos', 'stock', 'reportes', 'equipo', 'aparato',
           'nota-credito', 'pedidos', 'promociones', 'aprobar-conteo', 'trasladar', 'ver-deudas', 'asistencia', 'horarios', 'aprobar-permisos', 'reclamos'], copiable: true },
       { id: 'vendedor', nombre: 'Vendedor o cajero', femenino: 'Vendedora o cajera', icono: 'receipt', ambito: 'sedes', segundoPaso: 'Entra con su cuenta y vende con su PIN',
         texto: 'Vende y cobra en sus sedes, abre y cierra su caja. No ve costos ni cuánto gana el negocio.', permisos: ['vender', 'caja', 'descuento', 'pedidos'], copiable: true,
@@ -157,6 +181,14 @@
           segun: { vendedor: 'Según la regla', contador: 'No aplica' },
           explica: {
             vendedor: 'Usted decide si, al cerrar la caja, ve cuánto efectivo debería haber antes de contarlo. Hoy: {regla:cajero-esperado}. Contar sin verlo evita ajustar la cuenta a lo esperado. Se cambia en Reglas de su tienda.',
+            contador: 'El contador no abre ni cierra caja, así que esto no le toca.' } },
+        // Propuesta (8-dic-2026): sin este permiso, cada quien ve y cierra solo la caja abierta a su nombre. Va con lo de
+        // la caja, después de lo que ya rige, como las otras propuestas del grupo
+        { id: 'cajas-todas', t: 'Ver y cerrar todas las cajas', quien: 'el encargado o el dueño', propuesto: true,
+          que: 'Ve todas las cajas, también las abiertas a nombre de otra persona, y puede cerrarlas.',
+          segun: { vendedor: 'Solo la suya', contador: 'No aplica' },
+          explica: {
+            vendedor: 'Ve y cierra la caja abierta a su nombre, y abre una cerrada de su sede. En una caja que abrió otra persona vende y anota el dinero que entra o sale, pero no la cierra.',
             contador: 'El contador no abre ni cierra caja, así que esto no le toca.' } },
         // Ola 2, «Emitir». Devolver y anular emiten su nota solas, con sus propias reglas
         { id: 'nota-credito', t: 'Emitir una nota de crédito a mano', quien: 'el encargado o el dueño', propuesto: true,
@@ -406,7 +438,7 @@
       { id: 'roles-medida', t: 'Roles a medida', d: 'Arme sus propios roles, con los permisos que usted elija, además de los cuatro que vienen de fábrica.', rutas: [] },
       { id: 'informes', t: 'Reportes de inventario, compras y clientes', d: 'Vea cuánto vale su stock y qué no se mueve, a quién le compra más y qué clientes vuelven.', rutas: ['reportes-inventario', 'reportes-compras', 'reportes-clientes'] },
       { id: 'metas', t: 'Metas de venta', d: 'Ponga una meta por sede y por vendedor, y vea cada día cuánto falta para llegar.', rutas: ['metas'] },
-      { id: 'aprobaciones', t: 'Aprobaciones a distancia', d: 'Decida qué pide su visto bueno, como un descuento grande, una anulación o una compra cara, y apruébelo desde su celular.', rutas: ['aprobaciones'] },
+      { id: 'aprobaciones', t: 'Aprobaciones a distancia', d: 'Decida qué compras, gastos y ajustes de stock grandes piden su visto bueno, y apruébelos desde su celular.', rutas: ['aprobaciones'] },
       { id: 'contratos', t: 'Contratos, adelantos y préstamos', d: 'Arme el contrato de cada trabajador, renuévelo a tiempo y lleve sus adelantos de sueldo y sus préstamos, que se descuentan solos.', rutas: ['adelantos', 'contratos', 'contrato-'] },
       { id: 'cupones', t: 'Cupones, packs y certificados de regalo', d: 'Reparta cupones con un código, arme packs como «3 polos por S/ 50» y venda certificados de regalo que se canjean en su tienda.', rutas: [] },
       { id: 'precios-lote', t: 'Cambiar precios en lote', d: 'Suba o baje el precio de muchos productos a la vez, vea cómo queda su ganancia antes de aplicarlo y deshágalo si se equivocó.', rutas: [] },
@@ -415,7 +447,7 @@
       { id: 'canales', t: 'WhatsApp, Instagram y tienda en línea', d: 'Reciba pedidos por WhatsApp, Instagram, su tienda en línea y las ferias, con el mismo stock de sus tiendas.', rutas: ['canales', 'pedidos', 'pedido-', 'tienda-en-linea', 'ferias', 'feria-'] },
       { id: 'abastecimiento', t: 'Importación, confección y consignación', d: 'Lleve el costo real de lo que importa, lo que manda a confeccionar y lo que tiene en consignación.', rutas: ['confeccion', 'orden-', 'consignaciones', 'importacion-'] },
       { id: 'planilla', t: 'Planilla y boletas de pago', d: 'Calcule el pago de cada mes con sus descuentos y aportes, entregue las boletas y prepare lo que se declara.', rutas: ['planilla', 'planilla-', 'boleta-pago-'] },
-      { id: 'fidelidad', t: 'Puntos y campañas para sus clientes', d: 'Premie a quien vuelve con puntos que canjea en su tienda, y escríbale por WhatsApp cuando llega la nueva colección.', rutas: ['puntos', 'campanas', 'campana-'] },
+      { id: 'fidelidad', t: 'Puntos, sellos y campañas para sus clientes', d: 'Premie a quien vuelve con puntos o con una tarjeta de sellos, y escríbale por WhatsApp cuando llega la nueva colección.', rutas: ['puntos', 'campanas', 'campana-'] },
       { id: 'bancos', t: 'Bancos y conciliación', d: 'Suba el estado de cuenta de su banco y vea en minutos qué cobros y pagos cuadran y cuáles faltan.', rutas: ['bancos', 'conciliacion-'] },
       { id: 'bitacora', t: 'Historial de todo lo que cambió', d: 'Quién hizo qué y cuándo en todo su negocio: precios, stock, cajas, permisos y ajustes.', rutas: ['bitacora'] },
       { id: 'a-medida', t: 'Campos y documentos a su medida', d: 'Agregue sus propios datos a productos, clientes y ventas, y ponga su logo, sus colores y sus textos en cada documento.', rutas: ['ajustes-campos', 'ajustes-plantillas', 'ajustes-plantilla-'] },
@@ -442,7 +474,7 @@
     ],
     // Lo que los módulos nuevos avisan en Inicio: el nombre de la función de cada uno (C.avisos…) y
     // cuántos renglones salen de cada módulo como máximo
-    avisosDeModulos: ['avisosPersonal', 'avisosTrabajadores', 'avisosAsistencia', 'avisosPlanilla', 'avisosGestion', 'avisosGastos', 'avisosReclamos', 'avisosVencimientos', 'avisosAprobaciones', 'avisosMetas', 'avisosAutomatizaciones', 'avisosContratos', 'avisosBancos', 'avisosCampanas', 'avisosPedidosInternos', 'avisosPorEntregar', 'avisosClientes'],
+    avisosDeModulos: ['avisosPersonal', 'avisosTrabajadores', 'avisosAsistencia', 'avisosPlanilla', 'avisosGestion', 'avisosGastos', 'avisosReclamos', 'avisosVencimientos', 'avisosAprobaciones', 'avisosMetas', 'avisosAutomatizaciones', 'avisosPagosCelular', 'avisosContratos', 'avisosBancos', 'avisosCampanas', 'avisosPedidosInternos', 'avisosPorEntregar', 'avisosClientes'],
     avisosPorModulo: 2,
     // Cuántos avisos de otras pantallas muestra Inicio de entrada; el resto se abre con «Ver todos» (propuesta)
     inicioOtrasMax: 8,

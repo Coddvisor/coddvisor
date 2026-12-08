@@ -232,7 +232,7 @@
     for (var i = 0; i <= 4; i++) {
       var yy = Math.round(y(esc.paso * i)) + 0.5;
       svg += '<line x1="' + m.l + '" x2="' + (W - m.r) + '" y1="' + yy + '" y2="' + yy + '" class="g-reja"/>' +
-        '<text x="' + (m.l - 8) + '" y="' + (yy + 4) + '" class="g-eje" text-anchor="end">' + corto(esc.paso * i) + '</text>';
+        '<text x="' + (m.l - 8) + '" y="' + (yy + 4) + '" class="g-eje" text-anchor="end" data-monto>' + corto(esc.paso * i) + '</text>';
     }
     datos.forEach(function (x, k) {
       var cx = m.l + banda * k + banda / 2, h = Math.max(0, m.t + ah - y(x.v)), r = Math.min(4, ancho / 2, h), x0 = cx - ancho / 2, arriba = m.t + ah - h;

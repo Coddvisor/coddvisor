@@ -271,7 +271,7 @@
  {
   "nombre": "fi39e-cumple-guardar",
   "ruta": "puntos",
-  "antes": "C.E.negocioDatos.plan='p3'; C.guardar(); C.resolver(); await pausa(350); await escribir('#pt-q', 'Percy', 300); await clic('#pt-lista tr[data-id=\"percy\"] [data-accion=\"pt-fila-menu\"]'); await clic(porTexto('.menu button', 'Anotar su cumpleaños')); { const s = document.querySelector('#cu-dia'); s.value = '15'; s.dispatchEvent(new Event('change', { bubbles: true })); await pausa(250); } { const s = document.querySelector('#cu-mes'); s.value = '12'; s.dispatchEvent(new Event('change', { bubbles: true })); await pausa(250); } await clic('#cu-ok', 400); window.__fi = { aviso: txt('.toast'), cumple: C.fidelidad().cumples.percy }; await clic('.toast button', 300); window.__fi.deshecho = C.fidelidad().cumples.percy || null;",
+  "antes": "C.E.negocioDatos.plan='p3'; C.guardar(); C.resolver(); await pausa(350); await escribir('#pt-q', 'Percy', 300); await clic('#pt-lista tr[data-id=\"percy\"] [data-accion=\"pt-fila-menu\"]'); await clic(porTexto('.menu button', 'Anotar su cumpleaños')); { const s = document.querySelector('#cu-dia'); s.value = '15'; s.dispatchEvent(new Event('change', { bubbles: true })); await pausa(250); } { const s = document.querySelector('#cu-mes'); s.value = '12'; s.dispatchEvent(new Event('change', { bubbles: true })); await pausa(250); } await clic('#cu-ok', 400); window.__fi = { aviso: txt('.toast'), cumple: C.cumpleDe('percy') }; await clic('.toast button', 300); window.__fi.deshecho = C.cumpleDe('percy') || null;",
   "revisar": "return window.__fi;"
  },
  {

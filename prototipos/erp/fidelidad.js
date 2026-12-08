@@ -1,10 +1,16 @@
-/* Coddvisor ERP, maqueta: programa de puntos y campañas para clientes.
+/* Coddvisor ERP, maqueta: programa de puntos, tarjeta de sellos y campañas para clientes.
    Propuesta: no está en las olas 0 a 4 ni tiene requerimiento escrito.
    Dos pantallas del plan que trae la función «fidelidad» (D.funcionesPlan):
    - «Programa de puntos» (puntos): quién tiene puntos, las pocas reglas del
      programa, los niveles, y canjear o ajustar a mano. Los puntos ganados no se
      guardan: se cuentan de las ventas con la regla que valía ese día. Canjear,
      ajustar y vencer son movimientos nuevos; nada se borra.
+     En «Reglas», el negocio elige cómo premia: con puntos o con una tarjeta de
+     sellos, una forma a la vez. Con la tarjeta, la misma pantalla se llama
+     «Tarjeta de sellos»: cada compra desde un monto pone un sello y, con la
+     tarjeta llena, el cliente se lleva un regalo. Los sellos tampoco se guardan:
+     se cuentan de las ventas; darlos o quitarlos a mano y entregar el regalo son
+     movimientos nuevos.
    - «Campañas» (campanas, campana-nueva, campana-<id>): escribirle por WhatsApp
      a un grupo de clientes, solo a quien aceptó recibir novedades (el mismo
      permiso de la ficha del cliente, RF-DAT-02). En la maqueta no sale ningún
@@ -56,7 +62,10 @@
         { id: 'cumple', icono: 'calendar', t: 'Cumplen años este mes', d: 'Solo de quienes tiene anotado el cumpleaños.' },
         { id: 'categoria', icono: 'shirt', t: 'Compraron una categoría', d: 'En los últimos 12 meses.', meses: 12 },
         { id: 'por-perder', icono: 'ticket', t: 'Están por perder sus puntos', d: 'Les vencen en los próximos 30 días.' },
-        { id: 'todos', icono: 'users', t: 'Todos sus clientes', d: 'Todos los que tienen ficha.' }
+        { id: 'todos', icono: 'users', t: 'Todos sus clientes', d: 'Todos los que tienen ficha.' },
+        // Propuesta: solo se ofrecen cuando el negocio usa la tarjeta de sellos («modo»)
+        { id: 'falta-sello', icono: 'circle-check', t: 'Les falta un sello para su regalo', d: 'Con una compra más llenan su tarjeta.', modo: 'sellos' },
+        { id: 'regalo-listo', icono: 'package-check', t: 'Ganaron su regalo y no lo recogen', d: 'Llenaron su tarjeta y todavía no pasan por él.', modo: 'sellos' }
       ],
       // Las plantillas del mensaje. «{cliente}», «{negocio}», «{puntos}» y «{vence}» se llenan por cliente
       plantillas: [
@@ -64,10 +73,12 @@
         { id: 'coleccion', t: 'Nueva colección', grupo: 'todos', texto: 'Hola, {cliente}. Ya llegó la nueva colección a {negocio}. Venga a verla antes de que se acaben las tallas.' },
         { id: 'cumple', t: 'Feliz cumpleaños', grupo: 'cumple', texto: 'Feliz cumpleaños, {cliente}. Todo el equipo de {negocio} le desea un gran día.' },
         { id: 'promo', t: 'Una promoción', grupo: 'categoria', texto: 'Hola, {cliente}. Esta semana en {negocio} hay una promoción que le puede gustar.' },
-        { id: 'puntos', t: 'Puntos por vencer', grupo: 'por-perder', texto: 'Hola, {cliente}. Tiene {puntos} puntos en {negocio} y vencen el {vence}. Úselos en su próxima compra.' }
+        { id: 'puntos', t: 'Puntos por vencer', grupo: 'por-perder', texto: 'Hola, {cliente}. Tiene {puntos} puntos en {negocio} y vencen el {vence}. Úselos en su próxima compra.' },
+        { id: 'falta-sello', t: 'Le falta un sello', grupo: 'falta-sello', modo: 'sellos', texto: 'Hola, {cliente}. Ya tiene {sellos} sellos en {negocio}: con su próxima compra llena su tarjeta y se lleva {regalo}.' },
+        { id: 'regalo', t: 'Su regalo le espera', grupo: 'regalo-listo', modo: 'sellos', texto: 'Hola, {cliente}. Llenó su tarjeta de sellos en {negocio} y ganó {regalo}. Pase a recogerlo cuando quiera.' }
       ],
-      // Los datos de cada cliente que se pueden poner en el mensaje
-      variables: [['cliente', 'Nombre del cliente'], ['puntos', 'Sus puntos'], ['vence', 'Cuándo vencen']],
+      // Los datos de cada cliente que se pueden poner en el mensaje. El tercero: solo con la tarjeta de sellos
+      variables: [['cliente', 'Nombre del cliente'], ['puntos', 'Sus puntos'], ['vence', 'Cuándo vencen'], ['sellos', 'Sus sellos', 'sellos'], ['regalo', 'Su regalo', 'sellos']],
       // Lo que el mensaje dice de cada cosa que lleva pegada
       textoVale: 'Tiene un vale de {monto} para su próxima compra. Código: {codigo}. Vence el {vence}.',
       textoPromo: '{promo}: {que}, hasta el {hasta}.',
@@ -150,7 +161,7 @@
         { cliente: 'lourdes', dia: -36, hora: '12:58', vendedor: 'lc', sede: 'oli', medio: 'tarjeta', lineas: [['sandalia-cuero', '37|camel', 1], ['vestido-floral', 'S|vino', 1]] },
         { cliente: 'hector', dia: -35, hora: '19:26', vendedor: 'dr', sede: 'gam', medio: 'efectivo', lineas: [['botin-chelsea', '41|negro', 1]] }
       ],
-      // Los cumpleaños que el negocio tiene anotados: mes y día
+      // Los cumpleaños de ejemplo, mes y día. Solo se usan si no está la ficha del cliente (clientes.js, C.cumpleDe), que es donde vive el cumpleaños
       cumples: { carmen: '12-18', luis: '12-22', lourdes: '12-09', hector: '12-27', teresa: '03-14', gloria: '07-02' },
       // Canjes hechos al cobrar. «venta»: se busca la última compra del cliente hasta ese día
       canjes: [
@@ -180,6 +191,52 @@
     }
   });
 
+  /* ======================== Propuesta: la tarjeta de sellos ========================
+     La otra forma de premiar a quien vuelve: cada compra le pone un sello a su cliente y, con la
+     tarjeta llena, se lleva un regalo. El negocio usa una forma a la vez, puntos o sellos, y la
+     cambia en «Reglas». No está en las olas 0 a 4: cada valor de aquí es Propuesta. */
+  Object.assign(D, {
+    sellos: {
+      // La forma con la que nace el programa
+      modoFabrica: 'puntos',
+      // Las dos formas, en el orden en que se ofrecen
+      modos: [
+        { id: 'puntos', t: 'Puntos', icono: 'ticket', d: 'Cada compra suma puntos que su cliente usa como descuento.' },
+        { id: 'sellos', t: 'Tarjeta de sellos', icono: 'circle-check', d: 'Cada compra pone un sello y, con la tarjeta llena, su cliente se lleva un regalo.' }
+      ],
+      // Las reglas con las que nace la tarjeta. Cada cambio vale desde ese momento, como en los puntos.
+      // «compra»: desde cuántos soles una compra pone un sello. «llena»: cuántos sellos llenan la tarjeta.
+      // «premio»: lo que se lleva con la tarjeta llena. «tipo»: 'producto' (uno del catálogo), 'vale' (un monto) o 'pct' (un descuento en su próxima compra).
+      // «venceMeses»: meses sin comprar para perder los sellos de su tarjeta (0: no vencen). «sedes»: 'todas' o la lista de sedes.
+      fabrica: { compra: 50, llena: 8, premio: { tipo: 'producto', producto: 'polo-basico', monto: 30, pct: 0.2 }, venceMeses: 0, sedes: 'todas' },
+      // Entre qué valores se acepta cada regla
+      limites: { compra: [0, 5000], llena: [3, 20], monto: [1, 500] },
+      // Lo que ofrece la pantalla para el regalo y para el vencimiento
+      premios: [['producto', 'Un producto'], ['vale', 'Un vale'], ['pct', 'Un descuento']],
+      pctOpciones: [0.1, 0.15, 0.2, 0.3, 0.5],
+      venceOpciones: [[0, 'No vencen'], [6, 'A los 6 meses sin comprar'], [12, 'Al año sin comprar']],
+      // Cuántos sellos gana un cliente en un día como máximo: dos compras chicas el mismo día no ponen dos
+      porDia: 1,
+      // A quién le «falta poco»: cuántos sellos le faltan como máximo
+      faltaPoco: 1,
+      // Dar o quitar sellos a mano: hasta cuántos de una vez. Lo autoriza quien diga D.fidelidad.ajustePide
+      ajusteTope: 10,
+      motivosAjuste: ['Compra que no quedó a su nombre', 'Venía de su tarjeta de cartón', 'Compensar un reclamo', 'Corregir un error', 'Otro motivo']
+    },
+    /* El ejemplo: el negocio empezó con la tarjeta de sellos, pasó a mano los sellos de sus tarjetas de
+       cartón y el día que dice D.fidelidadEjemplo.programa cambió a puntos. Sus clientes guardan esos
+       sellos: se ven si vuelve a la tarjeta. Las fechas van en días desde hoy. Sin este ejemplo, el
+       programa de ejemplo nace con puntos. */
+    sellosEjemplo: {
+      desde: [-330, '09:10'], quien: 'rq',
+      // Los sellos de cartón que pasó a mano el primer día, con su motivo
+      carton: { carmen: 7, hector: 7, milagros: 8, lourdes: 6, teresa: 5, juana: 4, ines: 3, percy: 2, gloria: 8 },
+      motivo: 'Venía de su tarjeta de cartón',
+      // Los regalos que ya entregó
+      entregas: [{ cliente: 'gloria', dia: -282, hora: '17:40', quien: 'dr' }]
+    }
+  });
+
   /* ======================== Quién puede qué ======================== */
   // La lista de puntos la ve quien abre «Clientes». Canjea quien vende; un ajuste a mano lo empieza
   // quien vende o autoriza, y lo autoriza quien diga D.fidelidad.ajustePide. Las reglas, los niveles
@@ -195,16 +252,25 @@
     // Lo que se elige al armar la campaña: un borrador que ya está en la lista se guarda solo
     'cm-grupo': 'promociones', 'cm-dias': 'promociones', 'cm-cat': 'promociones', 'cm-plantilla': 'promociones', 'cm-msj': 'promociones',
     'cm-var': 'promociones', 'cm-adjunto': 'promociones', 'cm-monto': 'promociones', 'cm-promo': 'promociones', 'cm-cuando': 'promociones',
-    'cm-fecha': 'promociones', 'cm-hora': 'promociones', 'cm-nombre': 'promociones'
+    'cm-fecha': 'promociones', 'cm-hora': 'promociones', 'cm-nombre': 'promociones',
+    // La tarjeta de sellos. Propuesta: la forma de premiar y sus reglas, quien cambia los ajustes; dar o quitar
+    // sellos, como un ajuste de puntos (lo autoriza quien diga D.fidelidad.ajustePide); entregar el regalo, quien vende
+    'se-modo': 'ajustes', 'se-regla': 'ajustes',
+    'se-ajustar': { alguno: ['vender', 'autorizar'] }, 'se-regalo': 'vender'
   });
   var VEN_CAMPANAS = { alguno: ['promociones', 'reportes'] };
+  // Lo que sí puede ver quien no ve las campañas, dicho como premia hoy el negocio: [texto, botón]
+  function verPrograma() {
+    return C.E && enSellos() ? ['La tarjeta de sellos de sus clientes sí la puede ver.', 'Ver la tarjeta de sellos'] : ['Los puntos de sus clientes sí los puede ver.', 'Ver el programa de puntos'];
+  }
+  function sinCampanas() { return { pide: VEN_CAMPANAS, titulo: 'Campañas', activo: 'campanas', get texto() { return verPrograma()[0]; }, get boton() { return ['puntos', verPrograma()[1]]; } }; }
   Object.assign(D.permisosRutas, {
-    // A quien no arma campañas, la pantalla le ofrece lo que sí puede ver: las campañas, o si tampoco, los puntos
+    // A quien no arma campañas, la pantalla le ofrece lo que sí puede ver: las campañas, o si tampoco, los puntos o la tarjeta
     'campana-nueva': { pide: 'promociones', titulo: 'Nueva campaña', activo: 'campanas',
-      get texto() { return C.cumple(VEN_CAMPANAS) ? 'Puede ver las campañas y cómo les fue.' : 'Los puntos de sus clientes sí los puede ver.'; },
-      get boton() { return C.cumple(VEN_CAMPANAS) ? ['campanas', 'Ver las campañas'] : ['puntos', 'Ver el programa de puntos']; } },
-    'campanas': { pide: VEN_CAMPANAS, titulo: 'Campañas', activo: 'campanas', texto: 'Los puntos de sus clientes sí los puede ver.', boton: ['puntos', 'Ver el programa de puntos'] },
-    'campana-': { pide: VEN_CAMPANAS, titulo: 'Campañas', activo: 'campanas', texto: 'Los puntos de sus clientes sí los puede ver.', boton: ['puntos', 'Ver el programa de puntos'] }
+      get texto() { return C.cumple(VEN_CAMPANAS) ? 'Puede ver las campañas y cómo les fue.' : verPrograma()[0]; },
+      get boton() { return C.cumple(VEN_CAMPANAS) ? ['campanas', 'Ver las campañas'] : ['puntos', verPrograma()[1]]; } },
+    'campanas': sinCampanas(),
+    'campana-': sinCampanas()
   });
 
   /* ======================== Ayudas ======================== */
@@ -281,6 +347,8 @@
   function S() {
     var E = C.E;
     if (!E.fidelidad || E.fidelidad.v !== VERSION) { E.fidelidad = sembrar(); C.guardar(); }
+    // La tarjeta de sellos llegó después: a un programa ya guardado se le suma vacía, sin el ejemplo
+    if (!E.fidelidad.sellos) { E.fidelidad.sellos = sembrarSellos(E.fidelidad, false); C.guardar(); }
     despachar(E.fidelidad);
     return E.fidelidad;
   }
@@ -355,8 +423,45 @@
       if (a.situacion === 'enviada') c.historial.push({ fecha: c.cuando, texto: 'La envió a ' + gente(c.a.length), quien: a.quien });
       f.campanas.push(c);
     });
+    f.sellos = sembrarSellos(f, !!P);
     return f;
   }
+  /* La tarjeta de sellos. Propuesta: la forma de premiar de cada época (modo), las reglas de la tarjeta
+     (una versión por cambio, como los puntos) y lo hecho a mano: sellos dados o quitados y regalos
+     entregados. Los sellos de las compras no se guardan: se cuentan de las ventas. «conEjemplo»: con la
+     historia de D.sellosEjemplo, que empieza antes que los puntos. */
+  function sembrarSellos(f, conEjemplo) {
+    var X = D.fidelidadEjemplo || {}, SX = conEjemplo ? D.sellosEjemplo : null, P = f.programa;
+    var s = { modo: [], reglas: [Object.assign({ desde: P.desde || 0, quien: 'fabrica', cambio: null }, C.copia(D.sellos.fabrica))], mov: [], sig: { mov: 1 } };
+    var desde = SX && SX.desde ? C.dia(SX.desde[0], SX.desde[1]) : null, cambio = P.desde;
+    if (desde == null || cambio == null || !X.programa || desde >= cambio) return s;
+    P.desde = desde; f.reglas[0].desde = desde; s.reglas[0].desde = desde;
+    s.modo = [{ modo: 'sellos', desde: desde, quien: SX.quien }, { modo: 'puntos', desde: cambio, quien: X.programa.quien }];
+    P.historial = [{ fecha: desde, texto: 'Prendió el programa con la tarjeta de sellos', quien: SX.quien },
+      { fecha: cambio, texto: 'Cambió a puntos. Sus clientes guardan sus sellos', quien: X.programa.quien }];
+    var i = 0;
+    Object.keys(SX.carton || {}).forEach(function (id) {
+      if (!existe(id) || !(SX.carton[id] > 0)) return;
+      s.mov.push({ id: 'S-' + s.sig.mov++, cliente: id, tipo: 'ajuste', sellos: SX.carton[id], motivo: SX.motivo, nota: '', fecha: desde + (++i) * 60000, quien: SX.quien, autorizo: null });
+    });
+    (SX.entregas || []).forEach(function (a) {
+      if (existe(a.cliente)) s.mov.push({ id: 'S-' + s.sig.mov++, cliente: a.cliente, tipo: 'entrega', premio: C.copia(s.reglas[0].premio), fecha: C.dia(a.dia, a.hora), quien: a.quien });
+    });
+    return s;
+  }
+  // La forma de premiar que valía en una fecha: 'puntos' o 'sellos'
+  function modoEn(f, fecha) { var m = D.sellos.modoFabrica; ((f.sellos || {}).modo || []).forEach(function (x) { if (x.desde <= fecha) m = x.modo; }); return m; }
+  /* La forma con la que premia una venta. Las ventas que ya estaban registradas al cambiar («antes»)
+     se quedan con la forma de antes aunque su hora sea más tarde: en la maqueta hay ventas de ejemplo
+     con una hora posterior a la de su reloj. */
+  function modoDeVenta(f, v) {
+    var m = D.sellos.modoFabrica;
+    ((f.sellos || {}).modo || []).forEach(function (x) { if (x.desde <= v.fecha && !(x.antes && v.id && x.antes.indexOf(v.id) >= 0)) m = x.modo; });
+    return m;
+  }
+  function enSellos() { return modoEn(S(), C.ahora()) === 'sellos'; }
+  // Para otras pantallas: con qué premia hoy el negocio
+  C.modoFidelidad = function () { return C.E ? modoEn(S(), C.ahora()) : D.sellos.modoFabrica; };
   // A quiénes les llegaba un mensaje en una fecha: el permiso que valía ese día y el celular
   function quienesEn(fecha) {
     var r = { a: [], fuera: {} };
@@ -404,10 +509,10 @@
   function reglaHoy() { var l = S().reglas; return l[l.length - 1]; }
   function reglaEn(f, fecha) { var l = f.reglas, r = l[0]; l.forEach(function (x) { if (x.desde <= fecha) r = x; }); return r; }
   function enPausa(f, fecha) { return f.programa.pausas.some(function (p) { return p.desde <= fecha && (p.hasta == null || fecha < p.hasta); }); }
-  // Si una venta da puntos: el programa estaba prendido ese día, y la sede y el canal entran en la regla
+  // Si una venta da puntos: el programa estaba prendido ese día y con puntos, y la sede y el canal entran en la regla
   function gana(f, v, reg) {
     var P = f.programa;
-    if (P.situacion === 'nuevo' || P.desde == null || v.fecha < P.desde || enPausa(f, v.fecha)) return false;
+    if (P.situacion === 'nuevo' || P.desde == null || v.fecha < P.desde || enPausa(f, v.fecha) || modoDeVenta(f, v) !== 'puntos') return false;
     if (reg.sedes !== 'todas' && reg.sedes.indexOf(v.sede) < 0) return false;
     return reg.pedidos || !v.canal;
   }
@@ -428,9 +533,12 @@
     ventas.forEach(function (v) {
       var reg = reglaEn(f, v.fecha), niv = null, p = 0;
       if (gana(f, v, reg)) { niv = nivelEn(reg, ventas, v.fecha); p = Math.floor(neto(v) * reg.porSol * (1 + (niv ? niv.mas : 0))); }
-      ev.push({ fecha: v.fecha, tipo: 'compra', venta: v.id, soles: neto(v), puntos: p, nivel: niv ? niv.nombre : '' });
+      // Con la tarjeta de sellos, comprar no le da más plazo a los puntos que quedan
+      ev.push({ fecha: v.fecha, tipo: 'compra', venta: v.id, soles: neto(v), puntos: p, nivel: niv ? niv.nombre : '', renueva: modoDeVenta(f, v) === 'puntos' });
     });
     f.mov.forEach(function (m) { if (m.cliente === c.id) ev.push({ fecha: m.fecha, tipo: m.tipo, puntos: m.puntos, m: m }); });
+    // Al pasar a la tarjeta de sellos, los puntos que quedan tienen el plazo completo desde ese día
+    ((f.sellos || {}).modo || []).forEach(function (m) { if (m.modo === 'sellos') ev.push({ fecha: m.desde, tipo: 'a-sellos', puntos: 0 }); });
     ev.sort(function (a, b) { return a.fecha - b.fecha; });
     var x = { id: c.id, c: c, saldo: 0, ganados: 0, canjeados: 0, ajustados: 0, vencidos: 0, vencioEl: null, ultima: 0, compras: ventas.length, mov: [] }, reloj = 0;
     function vencer(hasta) {
@@ -442,7 +550,8 @@
     }
     ev.forEach(function (y) {
       vencer(y.fecha);
-      if (y.tipo === 'compra') { x.ultima = y.fecha; reloj = y.fecha; x.ganados += y.puntos; }
+      if (y.tipo === 'a-sellos') { if (x.saldo > 0) reloj = Math.max(reloj, y.fecha); return; }
+      if (y.tipo === 'compra') { x.ultima = y.fecha; if (y.renueva) reloj = y.fecha; x.ganados += y.puntos; }
       else if (y.tipo === 'canje') x.canjeados += -y.puntos;
       else { x.ajustados += y.puntos; if (y.puntos > 0) reloj = Math.max(reloj, y.fecha); }
       x.saldo += y.puntos; y.saldo = x.saldo;
@@ -471,13 +580,121 @@
     return r;
   }
   function todas(cu) { return Object.keys(cu).map(function (k) { return cu[k]; }); }
-  C.puntosDe = function (id) { var c = cuentas()[id]; return c ? { puntos: c.saldo, valen: valor(c.saldo), vence: c.vence, nivel: c.nivel ? c.nivel.nombre : '' } : null; };
+  /* Los puntos de un cliente, para otras pantallas. «minimo»: desde cuántos se canjea. «valor»: soles
+     por punto. «canjea»: si en este momento la caja puede canjearle puntos con C.canjearPuntos */
+  C.puntosDe = function (id) {
+    var c = cuentas()[id], R = reglaHoy();
+    return c ? { puntos: c.saldo, valen: valor(c.saldo), vence: c.vence, nivel: c.nivel ? c.nivel.nombre : '', minimo: R.minimo, valor: R.valor,
+      canjea: c.saldo >= R.minimo && S().programa.situacion !== 'nuevo' && cajaCanjea() && C.puedeAccion('pt-canjear') } : null;
+  };
   function estadoPuntos(x, R) {
     if (x.porPerder) return { t: C.cuando(x.vence, 'Los pierde', 'Los perdió'), tono: 'aviso', ic: 'clock' };
     if (x.saldo >= R.minimo) return { t: 'Puede canjear', tono: 'ok', ic: 'circle-check' };
     if (x.saldo > 0) return { t: 'Le faltan ' + pts(R.minimo - x.saldo) + ' para canjear', tono: 'neutro', ic: 'ticket' };
     if (x.vencioEl && x.mov.length && x.mov[x.mov.length - 1].tipo === 'vence') return { t: 'Vencieron el ' + C.fecha(x.vencioEl), tono: 'neutro', ic: 'clock' };
     return { t: 'Sin puntos', tono: 'neutro', ic: 'minus' };
+  }
+
+  /* ======================== Propuesta: la tarjeta de sellos de cada cliente ======================== */
+  function reglaSelloHoy() { var l = S().sellos.reglas; return l[l.length - 1]; }
+  function reglaSelloEn(f, fecha) { var l = f.sellos.reglas, r = l[0]; l.forEach(function (x) { if (x.desde <= fecha) r = x; }); return r; }
+  // Si una venta pone un sello: el programa estaba prendido y con la tarjeta, la sede entra y la compra llega al mínimo
+  function ganaSello(f, v, reg) {
+    var P = f.programa;
+    if (P.situacion === 'nuevo' || P.desde == null || v.fecha < P.desde || enPausa(f, v.fecha) || modoDeVenta(f, v) !== 'sellos') return false;
+    if (reg.sedes !== 'todas' && reg.sedes.indexOf(v.sede) < 0) return false;
+    return neto(v) >= reg.compra;
+  }
+  /* La tarjeta de un cliente. Tampoco se guarda: sale de sus ventas y de lo hecho a mano, en orden. Al
+     juntar los sellos de la tarjeta gana el regalo que decía la regla ese día, y empieza otra tarjeta.
+     Los sellos vencen si pasa el plazo sin comprar, y solo mientras el negocio usa la tarjeta: con
+     puntos se guardan quietos. Un regalo ganado no vence. */
+  function tarjetaDe(f, c, ventas, SR, hoy) {
+    var ev = [], dias = {}, tope = D.sellos.porDia;
+    ventas.forEach(function (v) {
+      var d = aISO(v.fecha);
+      if (!ganaSello(f, v, reglaSelloEn(f, v.fecha)) || (tope && (dias[d] || 0) >= tope)) return;
+      dias[d] = (dias[d] || 0) + 1;
+      ev.push({ fecha: v.fecha, tipo: 'compra', venta: v.id, soles: neto(v), sellos: 1 });
+    });
+    f.sellos.mov.forEach(function (m) { if (m.cliente === c.id) ev.push({ fecha: m.fecha, tipo: m.tipo, sellos: m.sellos || 0, m: m }); });
+    f.sellos.reglas.slice(1).forEach(function (r) { ev.push({ fecha: r.desde, tipo: 'regla' }); });
+    f.sellos.modo.forEach(function (m) { ev.push({ fecha: m.desde, tipo: 'modo', modo: m.modo }); });
+    ev.sort(function (a, b) { return a.fecha - b.fecha; });
+    var x = { id: c.id, c: c, sellos: 0, premios: [], ganados: 0, entregados: 0, vencidos: 0, vencioEl: null, ultimo: 0, mov: [] };
+    var reloj = 0, usa = D.sellos.modoFabrica === 'sellos';
+    function vencer(hasta) {
+      if (!SR.venceMeses || !usa || !reloj || x.sellos <= 0) return;
+      var lim = masMeses(reloj, SR.venceMeses);
+      if (lim >= hasta) return;
+      x.mov.push({ fecha: lim, tipo: 'vence', sellos: -x.sellos });
+      x.vencidos += x.sellos; x.vencioEl = lim; x.sellos = 0;
+    }
+    function llenar(fecha) {
+      var R = reglaSelloEn(f, fecha);
+      while (x.sellos >= R.llena) {
+        x.sellos -= R.llena;
+        x.premios.push({ fecha: fecha, premio: C.copia(R.premio) });
+        x.mov.push({ fecha: fecha, tipo: 'llena', sellos: 0, premio: C.copia(R.premio) });
+      }
+    }
+    ev.forEach(function (y) {
+      vencer(y.fecha);
+      if (y.tipo === 'modo') { var antes = usa; usa = y.modo === 'sellos'; if (usa && !antes && x.sellos > 0) reloj = y.fecha; return; }
+      if (y.tipo === 'regla') { llenar(y.fecha); return; }
+      if (y.tipo === 'entrega') { x.premios.shift(); x.entregados++; x.mov.push(y); return; }
+      if (y.tipo === 'compra') x.ganados++;
+      // Sumar sellos puede llenar la tarjeta; quitar no baja de cero
+      if (y.sellos > 0) { x.sellos += y.sellos; x.ultimo = reloj = Math.max(reloj, y.fecha); x.mov.push(y); llenar(y.fecha); }
+      else { x.sellos = Math.max(0, x.sellos + y.sellos); x.mov.push(y); }
+    });
+    vencer(hoy);
+    x.llena = SR.llena; x.falta = Math.max(0, SR.llena - x.sellos);
+    x.vence = SR.venceMeses && usa && reloj && x.sellos > 0 ? masMeses(reloj, SR.venceMeses) : null;
+    x.porPerder = x.vence != null && C.diasHasta(x.vence) <= D.fidelidad.porPerderDias;
+    return x;
+  }
+  // La tarjeta de todos los clientes con ficha, por su id
+  function tarjetas() {
+    var f = S(), por = ventasPorCliente(), SR = reglaSelloHoy(), hoy = C.ahora(), r = {};
+    nombrados().forEach(function (c) { r[c.id] = tarjetaDe(f, c, por[c.id] || [], SR, hoy); });
+    return r;
+  }
+  function sellosTxt(n) { return C.cuenta(n, 'sello', 'sellos'); }
+  // El regalo en pocas palabras: «Polo básico de algodón», «Un vale de S/ 30.00», «Un descuento de 20%»
+  function premioTxt(p) {
+    if (!p) return '';
+    if (p.tipo === 'vale') return 'Un vale de ' + C.soles(p.monto);
+    if (p.tipo === 'pct') return 'Un descuento de ' + pctTxt(p.pct);
+    var pr = C.producto(p.producto);
+    return pr ? pr.nombre : 'Un producto de regalo';
+  }
+  function faltaPoco(x) { return x.sellos > 0 && x.falta <= D.sellos.faltaPoco; }
+  function faltaTxt(x) { return x.falta === 1 ? 'Le falta un sello para su regalo' : 'Le faltan ' + x.falta + ' sellos para su regalo'; }
+  function estadoSellos(x) {
+    if (x.premios.length) return { t: x.premios.length > 1 ? 'Ganó ' + x.premios.length + ' regalos' : 'Ganó su regalo', tono: 'ok', ic: 'package-check' };
+    if (x.porPerder) return { t: C.cuando(x.vence, 'Los pierde', 'Los perdió'), tono: 'aviso', ic: 'clock' };
+    if (faltaPoco(x)) return { t: x.falta === 1 ? 'Le falta un sello' : 'Le faltan ' + x.falta + ' sellos', tono: 'aviso', ic: 'circle-check' };
+    if (x.sellos) return { t: 'Le faltan ' + x.falta + ' sellos', tono: 'neutro', ic: 'circle-check' };
+    if (x.vencioEl && x.mov.length && x.mov[x.mov.length - 1].tipo === 'vence') return { t: 'Vencieron el ' + C.fecha(x.vencioEl), tono: 'neutro', ic: 'clock' };
+    return { t: 'Sin sellos', tono: 'neutro', ic: 'minus' };
+  }
+  // Los sellos dibujados: un círculo por sello, llenos los que tiene. El último lleva el regalo
+  function circulosHTML(x, grande) {
+    var h = '';
+    for (var i = 0; i < x.llena; i++) {
+      var lleno = i < x.sellos, ultimo = i === x.llena - 1;
+      h += '<span class="se-sello' + (lleno ? ' lleno' : '') + (ultimo ? ' premio' : '') + '">' + (lleno ? C.ic('check', 'ic-16') : ultimo ? C.ic('package-check', 'ic-16') : '') + '</span>';
+    }
+    return '<span class="se-sellos' + (grande ? ' se-sellos-grande' : '') + '" aria-hidden="true">' + h + '</span>';
+  }
+  // La tarjeta como la vería el cliente: el negocio, sus sellos y qué gana
+  function tarjetaHTML(x, SR) {
+    // El regalo de esta tarjeta: el de la regla de hoy. El que ya ganó lo dice el aviso de su panel
+    var neg = C.negocio(), regalo = minus(premioTxt(SR.premio));
+    return '<div class="se-tarjeta" role="img" aria-label="' + e('Tarjeta de sellos de ' + x.c.nombre + ': ' + x.sellos + ' de ' + x.llena + '. Con ' + x.llena + ' se lleva ' + regalo + '.') + '">' +
+      '<div class="se-tarjeta__enc"><b>' + e(neg.nombre) + '</b><span>Tarjeta de sellos</span></div>' + circulosHTML(x, true) +
+      '<div class="se-tarjeta__pie"><span>' + (x.sellos ? x.sellos + ' de ' + x.llena : x.premios && x.premios.length ? 'Empieza otra tarjeta' : 'Ningún sello todavía') + '</span><span>Con ' + x.llena + ': ' + e(regalo) + '</span></div></div>';
   }
 
   /* ======================== El permiso para escribirles ======================== */
@@ -508,7 +725,7 @@
     },
     'cumple': function (g, def, cu) {
       var mes = String(new Date(C.HOY).getMonth() + 1).padStart(2, '0'), f = S();
-      return todas(cu).filter(function (x) { return String(f.cumples[x.id] || '').slice(0, 2) === mes; });
+      return todas(cu).filter(function (x) { return String(cumpleDe(x.id)).slice(0, 2) === mes; });
     },
     'categoria': function (g, def, cu, por) {
       if (!g.cat) return [];
@@ -518,8 +735,12 @@
       });
     },
     'por-perder': function (g, def, cu) { return todas(cu).filter(function (x) { return x.porPerder; }); },
-    'todos': function (g, def, cu) { return todas(cu); }
+    'todos': function (g, def, cu) { return todas(cu); },
+    'falta-sello': function (g, def, cu) { var t = tarjetas(); return todas(cu).filter(function (x) { return t[x.id] && faltaPoco(t[x.id]); }); },
+    'regalo-listo': function (g, def, cu) { var t = tarjetas(); return todas(cu).filter(function (x) { return t[x.id] && t[x.id].premios.length > 0; }); }
   };
+  // Lo que se ofrece según cómo premia hoy el negocio: lo marcado con «modo» sale solo con esa forma
+  function delModo(x) { var m = Array.isArray(x) ? x[2] : x.modo; return !m || m === C.modoFidelidad(); }
   function grupoDef(id) { return D.campanas.grupos.find(function (g) { return g.id === id; }) || D.campanas.grupos[0]; }
   function grupoTxt(g) {
     var def = grupoDef(g.id), t = def.t.replace('{dias}', g.dias).replace('{n}', def.n);
@@ -546,6 +767,11 @@
       if (k === 'negocio') return C.negocio().nombre;
       if (k === 'puntos') return x ? C.numero(x.saldo) : '0';
       if (k === 'vence') return x && x.vence ? C.fecha(x.vence) : 'fin de mes';
+      if (k === 'sellos' || k === 'regalo') {
+        var t = c ? tarjetas()[c.id] : null;
+        if (k === 'sellos') return t ? C.numero(t.sellos) : '0';
+        return minus(premioTxt(t && t.premios.length ? t.premios[0].premio : reglaSelloHoy().premio));
+      }
       return todo;
     });
     var ad = camp.adjunto || {}, extra = '';
@@ -574,10 +800,14 @@
   /* ======================== Pantalla: programa de puntos ========================
      Propuesta: no está en las olas 0 a 4. Arriba, en una línea, cuántos clientes tienen puntos
      y cuánto entregó en canjes este mes. Debajo: los clientes, las reglas y los movimientos. */
-  var vista = { pestana: 'clientes', filtro: 'todos', q: '', pag: 1, mov: 'canjes', movPag: 1 };
+  // «s…»: lo mismo para la tarjeta de sellos. «abrir»: el cliente cuyo panel se abre al llegar desde su ficha
+  var vista = { pestana: 'clientes', filtro: 'todos', q: '', pag: 1, mov: 'canjes', movPag: 1, sfiltro: 'todos', sq: '', spag: 1, smov: 'regalos', smovPag: 1, abrir: '' };
   C.ruta('puntos', function () {
-    var f = S(), P = f.programa, R = reglaHoy();
+    var f = S(), P = f.programa, R = reglaHoy(), abrir = vista.abrir;
+    vista.abrir = '';
     if (P.situacion === 'nuevo') { pantallaPorPrender(R); return; }
+    if (modoEn(f, C.ahora()) === 'sellos') { pantallaSellos(f); if (abrir) setTimeout(function () { panelSellos(abrir); }, 0); return; }
+    if (abrir) setTimeout(function () { panelCliente(abrir); }, 0);
     var cu = cuentas(), con = todas(cu).filter(function (x) { return x.saldo > 0; }), total = con.reduce(function (a, x) { return a + x.saldo; }, 0), mes = inicioMes();
     var canjes = f.mov.reduce(function (a, m) { return a + (m.tipo === 'canje' && m.fecha >= mes ? m.soles || 0 : 0); }, 0);
     var bajada = con.length
@@ -595,7 +825,8 @@
   });
   function pausaHTML(P) {
     var p = P.pausas[P.pausas.length - 1];
-    return '<div class="aviso aviso-fila">' + C.ic('pause') + '<span><b>El programa está en pausa desde el ' + C.fecha(p.desde) + '.</b> Las compras no dan puntos. Los que ya tienen sus clientes se pueden canjear.</span>' +
+    return '<div class="aviso aviso-fila">' + C.ic('pause') + '<span><b>El programa está en pausa desde el ' + C.fecha(p.desde) + '.</b> ' +
+      (enSellos() ? 'Las compras no ponen sellos. Los regalos que ya ganaron sus clientes se pueden entregar.' : 'Las compras no dan puntos. Los que ya tienen sus clientes se pueden canjear.') + '</span>' +
       '<button class="btn btn-2" data-accion="pt-reanudar">' + C.ic('play') + 'Reanudar</button></div>';
   }
   // El programa todavía no se prendió: qué es y con qué reglas nace
@@ -611,7 +842,10 @@
   }
   function pintarPuntos() {
     if (!document.getElementById('pt-cuerpo')) return;
-    if (vista.pestana === 'reglas') pintarReglas(); else if (vista.pestana === 'mov') pintarMovimientos(); else pintarClientes();
+    var s = enSellos();
+    if (vista.pestana === 'reglas') pintarReglas();
+    else if (vista.pestana === 'mov') { if (s) pintarMovSellos(); else pintarMovimientos(); }
+    else if (s) pintarSellos(); else pintarClientes();
   }
   // Volver a dibujar la pantalla después de un cambio, sin perder la pestaña ni el filtro
   function refrescar() { if (C.actual() === 'puntos') C.resolver(); }
@@ -679,7 +913,7 @@
     if (y.tipo === 'compra') return { t: 'Compra <span class="mono nw">' + e(y.venta) + '</span>, por ' + C.soles(y.soles) + (y.nivel ? '. Ganó más por ser ' + e(minus(y.nivel)) : ''), quien: '' };
     if (y.tipo === 'vence') return { t: 'Vencieron por ' + C.cuenta(R.venceMeses, 'mes', 'meses') + ' sin comprar', quien: '' };
     var m = y.m, v = m.vale && C.vale ? C.vale(m.vale) : null;
-    if (y.tipo === 'canje') return { t: (v ? 'Canje por el vale <span class="mono nw">' + e(v.codigo) + '</span>' : m.venta ? 'Canje al pagar la venta <span class="mono nw">' + e(m.venta) + '</span>' : 'Canje') + ', de ' + C.soles(m.soles), quien: m.quien };
+    if (y.tipo === 'canje') return { t: (v ? (m.caja ? 'Canje en la caja por el vale' : 'Canje por el vale') + ' <span class="mono nw">' + e(v.codigo) + '</span>' : m.venta ? 'Canje al pagar la venta <span class="mono nw">' + e(m.venta) + '</span>' : 'Canje') + ', de ' + C.soles(m.soles), quien: m.quien };
     return { t: 'Ajuste a mano: ' + e(minus(m.motivo)) + (m.nota ? '. ' + e(m.nota) : ''), quien: m.quien, autorizo: m.autorizo };
   }
   function quienMov(t) {
@@ -727,7 +961,7 @@
   function panelCliente(id) {
     var cu = cuentas(), x = cu[id], R = reglaHoy(), f = S();
     if (!x) return;
-    var est = estadoPuntos(x, R), p = permiso(id), cumple = f.cumples[id];
+    var est = estadoPuntos(x, R), p = permiso(id), cumple = cumpleDe(id);
     var nivel = x.nivel ? '<li>' + C.ic('trending-up', 'ic-16') + '<span>' + e(x.nivel.nombre) + ': gana ' + e(minus(masTxt(x.nivel.mas))) + '.</span></li>'
       : x.falta && x.falta.soles > 0 ? '<li>' + C.ic('trending-up', 'ic-16') + '<span>Le faltan ' + C.soles(x.falta.soles) + ' en compras para ser ' + e(minus(x.falta.nivel.nombre)) + '.</span></li>' : '';
     var mov = x.mov.slice().reverse(), ver = D.fidelidad.porPagina;
@@ -754,8 +988,45 @@
   function nombreMes(m) { return fMes.format(new Date(2026, m - 1, 1)); }
   // Dentro de una frase va en minúscula: «9 de diciembre». 2028 es bisiesto: así el 29 de febrero existe
   function cumpleTxt(mmdd) { var x = String(mmdd).split('-'); return C.diaMes(new Date(2028, +x[0] - 1, +x[1]).getTime()); }
+  // El cumpleaños vive en la ficha del cliente (clientes.js): se lee y se anota ahí, para que no haya dos. Sin ella, el de aquí
+  function cumpleDe(id) { return C.cumpleDe ? C.cumpleDe(id) : (S().cumples[id] || ''); }
+  function anotarCumple(id, mmdd) { if (C.anotarCumple) return C.anotarCumple(id, mmdd); var f = S(), a = f.cumples[id] || ''; if (mmdd) f.cumples[id] = mmdd; else delete f.cumples[id]; return a; }
 
   /* ---------- Canjear: los puntos se vuelven un vale ---------- */
+  /* El canje: un vale a nombre del cliente, que la caja recibe como forma de pago, y un movimiento
+     que resta los puntos. Lo usan «Canjear puntos» de esta pantalla y la caja (C.canjearPuntos).
+     «enCaja»: se canjeó al cobrar. «deshacer()» quita el vale y devuelve los puntos solo si el vale
+     todavía no se usó en una venta; dice si pudo. */
+  function canjear(f, x, n, R, enCaja) {
+    var soles = valor(n, R);
+    var v = C.crearVale({ cliente: x.id, monto: soles, origen: { tipo: 'mano', motivo: 'Canje de ' + pts(n) }, quien: yo() });
+    var m = { id: 'M-' + f.sig.mov++, cliente: x.id, tipo: 'canje', puntos: -n, soles: soles, fecha: C.ahora(), quien: yo(), vale: v.id };
+    if (enCaja) m.caja = true;
+    f.mov.push(m); C.guardar();
+    return { v: v, m: m, soles: soles, deshacer: function () {
+      var t = C.tienda(), i = t.vales.indexOf(v), j = f.mov.indexOf(m);
+      if (v.usos.some(function (u) { return !u.anulado; })) return false;
+      if (i >= 0) { t.vales.splice(i, 1); if (v.id === 'V-' + (t.siguiente.vale - 1)) t.siguiente.vale--; }
+      if (j >= 0) f.mov.splice(j, 1);
+      C.guardar();
+      return true;
+    } };
+  }
+  // Si la caja puede canjear puntos hoy: el plan trae el programa, el módulo está prendido y hay vales
+  function cajaCanjea() { return !!C.E && !C.rutaSinPlan('puntos') && !C.moduloApagado('puntos') && hayVales(); }
+  /* La caja canjea puntos al cobrar (pdv.js), igual que «Canjear puntos»: devuelve
+     { vale: el código del vale, soles, valeId, puntos, deshacer } o null si el cliente no tiene esos
+     puntos, si no llegan a lo mínimo, si el programa no está prendido, si «Vales» no está o si quien
+     cobra no puede canjear. Queda en los movimientos como un canje en la caja. */
+  C.canjearPuntos = function (clienteId, puntos) {
+    if (!cajaCanjea() || !C.puedeAccion('pt-canjear')) return null;
+    var f = S(), R = reglaHoy(), x = cuentas()[clienteId], n = Math.floor(+puntos);
+    if (f.programa.situacion === 'nuevo' || !x || !(n >= R.minimo) || n > x.saldo) return null;
+    var r = canjear(f, x, n, R, true);
+    // Deshacer también vuelve a dibujar «Programa de puntos», si es la pantalla abierta
+    return { vale: r.v.codigo, soles: r.soles, valeId: r.v.id, puntos: n,
+      deshacer: function () { var ok = r.deshacer(); refrescar(); return ok; } };
+  };
   function panelCanje(id) {
     var f = S(), R = reglaHoy(), cu = cuentas();
     var pueden = todas(cu).filter(function (x) { return x.saldo >= R.minimo; }).sort(function (a, b) { return b.saldo - a.saldo; });
@@ -793,16 +1064,11 @@
         el.querySelector('#cj-ok').addEventListener('click', function () {
           var n = leer();
           if (errorEn(el, 'cj-pts', n < R.minimo ? 'Se canjea desde ' + pts(R.minimo) + '.' : n > x.saldo ? corto(x.c) + ' tiene ' + pts(x.saldo) + '.' : '')) return;
-          var soles = valor(n, R);
-          var v = C.crearVale({ cliente: x.id, monto: soles, origen: { tipo: 'mano', motivo: 'Canje de ' + pts(n) }, quien: yo() });
-          var m = { id: 'M-' + f.sig.mov++, cliente: x.id, tipo: 'canje', puntos: -n, soles: soles, fecha: C.ahora(), quien: yo(), vale: v.id };
-          f.mov.push(m); C.guardar(); C.cerrarTodo(); refrescar();
-          C.aviso('Canjeó ' + pts(n) + ' de ' + corto(x.c) + ': vale ' + v.codigo + ' por ' + C.soles(soles) + '.', { icono: 'ticket', boton: 'Deshacer', fn: function () {
-            var t = C.tienda(), i = t.vales.indexOf(v), j = f.mov.indexOf(m);
-            if (i >= 0) { t.vales.splice(i, 1); t.siguiente.vale--; }
-            if (j >= 0) f.mov.splice(j, 1);
-            C.guardar(); refrescar();
-            C.aviso('Deshizo el canje. ' + corto(x.c) + ' vuelve a tener sus puntos.', { icono: 'undo' });
+          var r = canjear(f, x, n, R, false);
+          C.cerrarTodo(); refrescar();
+          C.aviso('Canjeó ' + pts(n) + ' de ' + corto(x.c) + ': vale ' + r.v.codigo + ' por ' + C.soles(r.soles) + '.', { icono: 'ticket', boton: 'Deshacer', fn: function () {
+            var ok = r.deshacer(); refrescar();
+            C.aviso(ok ? 'Deshizo el canje. ' + corto(x.c) + ' vuelve a tener sus puntos.' : 'El vale ' + r.v.codigo + ' ya se usó en una venta: el canje queda.', { icono: ok ? 'undo' : 'alert' });
           } });
         });
         cliente();
@@ -867,7 +1133,7 @@
 
   /* ---------- El cumpleaños: el dato que usa la campaña del mes ---------- */
   function panelCumple(id) {
-    var f = S(), c = C.cliente(id), antes = f.cumples[id] || '', x = antes ? antes.split('-') : ['', ''];
+    var c = C.cliente(id), antes = cumpleDe(id), x = antes ? antes.split('-') : ['', ''];
     var meses = []; for (var m = 1; m <= 12; m++) meses.push(m);
     var dias = []; for (var d = 1; d <= 31; d++) dias.push(d);
     C.panel({
@@ -882,15 +1148,286 @@
           var dd = +el.querySelector('#cu-dia').value, mm = +el.querySelector('#cu-mes').value;
           if (errorEn(el, 'cu-dia', dd ? '' : 'Elija el día.')) return;
           if (errorEn(el, 'cu-mes', !mm ? 'Elija el mes.' : dd > new Date(2028, mm, 0).getDate() ? 'Ese mes no tiene ' + dd + ' días.' : '')) return;
-          f.cumples[id] = String(mm).padStart(2, '0') + '-' + String(dd).padStart(2, '0');
+          var nuevo = String(mm).padStart(2, '0') + '-' + String(dd).padStart(2, '0');
+          anotarCumple(id, nuevo);
           C.guardar(); C.cerrarTodo(); refrescar();
-          C.aviso('Anotó el cumpleaños de ' + corto(c) + ': ' + cumpleTxt(f.cumples[id]) + '.', { icono: 'calendar', boton: 'Deshacer', fn: function () {
-            if (antes) f.cumples[id] = antes; else delete f.cumples[id];
+          C.aviso('Anotó el cumpleaños de ' + corto(c) + ': ' + cumpleTxt(nuevo) + '.', { icono: 'calendar', boton: 'Deshacer', fn: function () {
+            anotarCumple(id, antes);
             C.guardar(); refrescar();
           } });
         });
       }
     });
+  }
+
+  /* ---------- Propuesta: la pantalla con la tarjeta de sellos ----------
+     Las mismas pestañas que con puntos. Arriba, en una línea, cuántos juntan sellos y cuántos
+     ganaron su regalo sin recogerlo. */
+  function pantallaSellos(f) {
+    var P = f.programa, SR = reglaSelloHoy(), ts = todas(tarjetas());
+    var juntan = ts.filter(function (x) { return x.sellos > 0; }).length, listos = ts.filter(function (x) { return x.premios.length; }).length, poco = ts.filter(faltaPoco).length;
+    var bajada = juntan || listos
+      ? '<b class="peso">' + C.cuenta(juntan, 'cliente junta', 'clientes juntan') + ' sellos</b>' + (poco ? '. A ' + C.numero(poco) + (poco === 1 ? ' le ' : ' les ') + (D.sellos.faltaPoco === 1 ? 'falta un sello' : 'falta poco') : '') + '. ' +
+        (listos ? '<b class="peso">' + C.cuenta(listos, 'ganó su regalo', 'ganaron su regalo') + '</b> y ' + (listos === 1 ? 'todavía no lo recoge.' : 'todavía no lo recogen.') : 'Nadie tiene un regalo por recoger.')
+      : 'Todavía nadie tiene sellos. Cada compra ' + (SR.compra > 0 ? 'desde ' + C.soles(SR.compra) + ' ' : '') + 'con el nombre del cliente pone uno.';
+    var html = '<div class="pagina">' +
+      C.encabezado({ titulo: 'Tarjeta de sellos', bajada: bajada,
+        acciones: '<button class="btn-ico btn-mas" data-accion="se-menu" aria-haspopup="menu" aria-label="Más acciones de la tarjeta">' + C.ic('ellipsis') + '</button>' +
+          '<button class="btn btn-principal" data-accion="se-regalo">' + C.ic('package-check') + 'Entregar un regalo</button>' }) +
+      (P.situacion === 'pausado' ? pausaHTML(P) : '') +
+      C.pestanas('puntos', [['clientes', 'Clientes'], ['reglas', 'Reglas'], ['mov', 'Movimientos']], vista.pestana) +
+      '<div id="pt-cuerpo" class="bloque"></div></div>';
+    C.pantalla({ titulo: 'Tarjeta de sellos', activo: 'puntos', html: html });
+    pintarPuntos();
+  }
+  var FILTROS_S = [['todos', 'Todos'], ['poco', 'Les falta poco'], ['regalo', 'Ganaron su regalo'], ['perder', 'Por perder sus sellos']];
+  function filtrosSellos(SR) {
+    return FILTROS_S.filter(function (x) { return x[0] !== 'perder' || SR.venceMeses; })
+      .map(function (x) { return x[0] === 'poco' && D.sellos.faltaPoco === 1 ? ['poco', 'Les falta uno'] : x; });
+  }
+  function enFiltroS(x, k) { return k === 'todos' || (k === 'poco' && faltaPoco(x)) || (k === 'regalo' && x.premios.length > 0) || (k === 'perder' && x.porPerder); }
+  // Los puntos que les quedan a sus clientes después de pasar a la tarjeta: se canjean como siempre
+  function quedanPuntosHTML() {
+    var R = reglaHoy(), con = todas(cuentas()).filter(function (x) { return x.saldo > 0; }), total = con.reduce(function (a, x) { return a + x.saldo; }, 0);
+    if (!con.length) return '';
+    return '<div class="aviso aviso-fila info">' + C.ic('ticket') + '<span><b>' + C.cuenta(con.length, 'cliente todavía tiene', 'clientes todavía tienen') + ' puntos, que valen ' + C.soles(valor(total, R)) + '.</b> ' +
+      'Los canjean como siempre' + (R.venceMeses ? ', hasta que vencen' : '') + '. Sus compras ya no suman puntos.</span>' +
+      '<button class="btn btn-2" data-accion="pt-canjear">' + C.ic('ticket') + 'Canjear puntos</button></div>';
+  }
+  function pintarSellos() {
+    var SR = reglaSelloHoy(), ts = todas(tarjetas()), fs = filtrosSellos(SR);
+    if (!fs.some(function (x) { return x[0] === vista.sfiltro; })) vista.sfiltro = 'todos';
+    document.getElementById('pt-cuerpo').innerHTML = quedanPuntosHTML() +
+      '<div class="chips chips-desliza" role="group" aria-label="Qué clientes ver">' + fs.map(function (x) {
+        return chip('se-filtro', x[0], x[1], vista.sfiltro === x[0], ts.filter(function (y) { return enFiltroS(y, x[0]); }).length);
+      }).join('') + '</div>' +
+      '<div class="filtros filtros-uno"><div class="campo"><label for="se-q">Buscar clientes</label><div class="control-ico">' + C.ic('search') +
+        '<input class="control" id="se-q" data-entrada="se-q" value="' + e(vista.sq) + '" placeholder="Nombre, DNI, RUC o celular" autocomplete="off"></div></div></div>' +
+      '<div id="se-lista"></div>';
+    pintarListaS();
+  }
+  function subSello(x) {
+    if (x.premios.length) return 'Lo ganó el ' + C.fecha(x.premios[0].fecha);
+    return x.ultimo ? 'Último sello: ' + e(minus(C.diaCorto(x.ultimo))) : 'Todavía no tiene sellos';
+  }
+  function pintarListaS() {
+    var cont = document.getElementById('se-lista'); if (!cont) return;
+    var SR = reglaSelloHoy(), F = D.fidelidad;
+    var l = todas(tarjetas()).filter(function (x) {
+      return enFiltroS(x, vista.sfiltro) && (!vista.sq || C.coincide([x.c.nombre, x.c.dni, x.c.ruc, x.c.celular].join(' '), vista.sq));
+    });
+    l.sort(vista.sfiltro === 'perder' ? function (a, b) { return a.vence - b.vence; }
+      : function (a, b) { return b.premios.length - a.premios.length || b.sellos - a.sellos || b.ultimo - a.ultimo; });
+    if (!l.length) {
+      cont.innerHTML = '<div class="tabla-caja">' + (vista.sq
+        ? C.vacio({ icono: 'search', titulo: 'No hay clientes con «' + vista.sq + '»', texto: 'Pruebe con el nombre, el DNI o el celular.' })
+        : C.vacio({ icono: 'circle-check', titulo: { todos: 'Todavía no tiene clientes con ficha', poco: 'A nadie le falta poco todavía', regalo: 'Nadie tiene un regalo por recoger', perder: 'Nadie está por perder sus sellos' }[vista.sfiltro],
+          texto: { todos: 'Los sellos se ponen solos cuando la venta lleva el nombre del cliente. En la caja, elija al cliente antes de cobrar.',
+            poco: 'Aquí salen quienes llenan su tarjeta con una compra más: es buen momento para escribirles.', regalo: 'Un cliente gana su regalo cuando llena su tarjeta de ' + sellosTxt(SR.llena) + '.',
+            perder: 'Aquí salen los clientes a quienes les vencen sus sellos en los próximos ' + F.porPerderDias + ' días.' }[vista.sfiltro] })) + '</div>';
+      return;
+    }
+    vista.spag = enPagina(vista.spag, l.length, F.porPagina);
+    var desde = (vista.spag - 1) * F.porPagina, pag = l.slice(desde, desde + F.porPagina);
+    cont.innerHTML = '<div class="tabla-caja lista-cel"><div class="tabla-scroll"><table class="tabla"><thead><tr><th>Cliente</th><th>Su tarjeta</th><th>Estado</th><th><span class="oculto">Acciones</span></th></tr></thead><tbody>' +
+      pag.map(function (x) {
+        var id = e(x.id);
+        return '<tr class="clic" data-accion="se-ver" data-id="' + id + '">' +
+          '<td><div class="doble"><a class="fila-enlace" href="#puntos" data-accion="se-ver" data-id="' + id + '">' + e(x.c.nombre) + '</a><span>' + subSello(x) + '</span></div></td>' +
+          '<td><div class="se-celda">' + circulosHTML(x) + '<span class="num medio chico nw">' + x.sellos + ' de ' + x.llena + '</span></div></td>' +
+          '<td class="celda-estado">' + C.estadoHTML(estadoSellos(x)) + '</td>' +
+          '<td class="der"><button class="btn-ico btn-mas" data-accion="se-fila-menu" data-id="' + id + '" aria-haspopup="menu" aria-label="Más acciones de ' + e(x.c.nombre) + '">' + C.ic('ellipsis') + '</button></td></tr>';
+      }).join('') + '</tbody></table></div>' +
+      '<div class="filas">' + pag.map(function (x) {
+        return '<button class="fila-movil" data-accion="se-ver" data-id="' + e(x.id) + '"><b class="fila-movil__titulo">' + e(x.c.nombre) + '</b><b class="fila-movil__monto num">' + x.sellos + ' de ' + x.llena + '</b>' +
+          '<span class="fila-movil__estado">' + C.estadoHTML(estadoSellos(x)) + '</span><span class="fila-movil__meta">' + circulosHTML(x) + '</span></button>';
+      }).join('') + '</div>' +
+      paginasHTML({ total: l.length, pag: vista.spag, porPagina: F.porPagina, accion: 'se-pag' }) + '</div>';
+  }
+  // Qué pasó con la tarjeta de un cliente, en una frase, y con quién
+  function textoSello(y) {
+    if (y.tipo === 'compra') return { t: 'Compra <span class="mono nw">' + e(y.venta) + '</span>, por ' + C.soles(y.soles), quien: '' };
+    if (y.tipo === 'vence') return { t: 'Vencieron por ' + C.cuenta(reglaSelloHoy().venceMeses, 'mes', 'meses') + ' sin comprar', quien: '' };
+    if (y.tipo === 'llena') return { t: 'Llenó su tarjeta y ganó: ' + e(minus(premioTxt(y.premio))), quien: '' };
+    var m = y.m;
+    if (y.tipo === 'entrega') {
+      var v = m.vale && C.vale ? C.vale(m.vale) : null;
+      return { t: 'Recogió su regalo: ' + e(minus(premioTxt(m.premio))) + (v ? ', vale <span class="mono nw">' + e(v.codigo) + '</span>' : ''), quien: m.quien };
+    }
+    return { t: (m.sellos > 0 ? 'Sellos a mano: ' : 'Le quitó sellos: ') + e(minus(m.motivo)) + (m.nota ? '. ' + e(m.nota) : ''), quien: m.quien, autorizo: m.autorizo };
+  }
+  function cifraSello(y) { return y.tipo === 'llena' || y.tipo === 'entrega' ? C.ic('package-check', 'ic-16') : signo(y.sellos); }
+  function filaSelloPanel(y) {
+    var t = textoSello(y), q = quienMov(t);
+    return '<div class="fila-ajuste fi-mov"><span class="fila-ajuste__texto"><span class="chico">' + t.t + '</span><span class="suave chico">' + C.diaHora(y.fecha) + (q ? ', ' + q : '') + '</span></span>' +
+      '<span class="fila-ajuste__fin"><b class="num peso' + (y.sellos < 0 ? ' medio' : '') + '">' + cifraSello(y) + '</b></span></div>';
+  }
+  var FILTROS_SMOV = [['regalos', 'Regalos'], ['ajustes', 'A mano'], ['ganados', 'Sellos de compras'], ['vencidos', 'Vencidos']];
+  var TIPO_SMOV = { regalos: ['llena', 'entrega'], ajustes: ['ajuste'], ganados: ['compra'], vencidos: ['vence'] };
+  function pintarMovSellos() {
+    var SR = reglaSelloHoy(), F = D.fidelidad, todos = [];
+    todas(tarjetas()).forEach(function (x) { x.mov.forEach(function (y) { todos.push({ x: x, y: y }); }); });
+    function de(k) { return todos.filter(function (z) { return TIPO_SMOV[k].indexOf(z.y.tipo) >= 0; }); }
+    var l = de(vista.smov).sort(function (a, b) { return b.y.fecha - a.y.fecha; });
+    var chips = '<div class="chips chips-desliza" role="group" aria-label="Qué movimientos ver">' + FILTROS_SMOV.map(function (x) {
+      return chip('se-mov', x[0], x[1], vista.smov === x[0], de(x[0]).length);
+    }).join('') + '</div>';
+    var cont = document.getElementById('pt-cuerpo');
+    if (!l.length) {
+      cont.innerHTML = chips + '<div class="tabla-caja">' + C.vacio({ icono: 'history',
+        titulo: { regalos: 'Todavía nadie llenó su tarjeta', ajustes: 'No hay sellos a mano', ganados: 'Todavía nadie ganó sellos comprando', vencidos: 'A nadie le vencieron sellos' }[vista.smov],
+        texto: { regalos: 'Con ' + sellosTxt(SR.llena) + ' su cliente gana su regalo, y usted se lo entrega desde aquí.', ajustes: 'Dar o quitar sellos queda con su motivo y el nombre de quien lo hizo.',
+          ganados: 'Cada compra ' + (SR.compra > 0 ? 'desde ' + C.soles(SR.compra) + ' ' : '') + 'con el nombre del cliente pone un sello.',
+          vencidos: SR.venceMeses ? 'Los sellos vencen cuando el cliente pasa ' + C.cuenta(SR.venceMeses, 'mes', 'meses') + ' sin comprar.' : 'En su tarjeta los sellos no vencen.' }[vista.smov] }) + '</div>';
+      return;
+    }
+    vista.smovPag = enPagina(vista.smovPag, l.length, F.porPagina);
+    var desde = (vista.smovPag - 1) * F.porPagina, pag = l.slice(desde, desde + F.porPagina);
+    cont.innerHTML = chips + '<div class="tabla-caja lista-cel"><div class="tabla-scroll"><table class="tabla"><thead><tr><th>Cuándo</th><th>Cliente</th><th>Qué pasó</th><th class="der">Sellos</th><th class="col-ancha">Quién</th></tr></thead><tbody>' +
+      pag.map(function (z) {
+        var t = textoSello(z.y);
+        return '<tr><td class="nw">' + C.diaHora(z.y.fecha) + '</td><td><a class="fila-enlace" href="#puntos" data-accion="se-ver" data-id="' + e(z.x.id) + '">' + e(z.x.c.nombre) + '</a></td>' +
+          '<td class="medio">' + t.t + '</td><td class="der"><b class="num peso">' + cifraSello(z.y) + '</b></td><td class="col-ancha medio">' + (quienMov(t) || '<span class="suave">El sistema</span>') + '</td></tr>';
+      }).join('') + '</tbody></table></div>' +
+      '<div class="filas">' + pag.map(function (z) {
+        var t = textoSello(z.y);
+        return '<button class="fila-movil" data-accion="se-ver" data-id="' + e(z.x.id) + '"><b class="fila-movil__titulo">' + e(z.x.c.nombre) + '</b><b class="fila-movil__monto num">' + cifraSello(z.y) + '</b>' +
+          '<span class="fila-movil__meta medio chico" style="grid-column:1 / -1">' + t.t + '</span><span class="fila-movil__meta suave chico" style="grid-column:1 / -1">' + C.diaHora(z.y.fecha) + (quienMov(t) ? ', ' + quienMov(t) : '') + '</span></button>';
+      }).join('') + '</div>' +
+      paginasHTML({ total: l.length, pag: vista.smovPag, porPagina: F.porPagina, accion: 'se-mov-pag' }) + '</div>';
+  }
+  // El panel de un cliente con la tarjeta: sus sellos, su regalo y sus movimientos
+  function panelSellos(id) {
+    var x = tarjetas()[id], SR = reglaSelloHoy(), f = S(), R = reglaHoy(), pc = cuentas()[id];
+    if (!x) return;
+    var p = permiso(id), cumple = cumpleDe(id), mov = x.mov.slice().reverse(), ver = D.fidelidad.porPagina;
+    C.panel({
+      titulo: 'Tarjeta de ' + corto(x.c),
+      html: tarjetaHTML(x, SR) +
+        (x.premios.length ? '<div class="aviso aviso-fila ok">' + C.ic('package-check') + '<span><b>' + (x.premios.length > 1 ? 'Ganó ' + x.premios.length + ' regalos.' : 'Ganó su regalo el ' + C.fecha(x.premios[0].fecha) + '.') + '</b> ' +
+          e(premioTxt(x.premios[0].premio)) + '. Entrégueselo cuando venga.</span></div>' : '') +
+        '<ul class="fi-datos">' +
+          '<li>' + C.ic('circle-check', 'ic-16') + '<span>' + (x.sellos ? faltaTxt(x) : 'Todavía no tiene sellos en esta tarjeta') + (x.vence ? '. Vencen el ' + C.fecha(x.vence) + ' si no vuelve a comprar' : '') + '.</span></li>' +
+          (pc && pc.saldo > 0 ? '<li>' + C.ic('ticket', 'ic-16') + '<span>Todavía tiene ' + pts(pc.saldo) + ', que valen ' + C.soles(valor(pc.saldo, R)) + '. Los canjea como siempre.</span></li>' : '') +
+          '<li>' + C.ic('calendar', 'ic-16') + '<span>' + (cumple ? 'Cumple años el ' + cumpleTxt(cumple) + '.' : 'No tiene anotado su cumpleaños.') + '</span></li>' +
+          '<li>' + C.ic(p && p.acepta ? 'message' : 'ban', 'ic-16') + '<span>' + (p && p.acepta ? 'Acepta recibir novedades por WhatsApp.' : p ? 'Pidió que no le escriban novedades.' : 'No ha dicho que acepta recibir novedades.') + '</span></li>' +
+        '</ul>' +
+        '<section class="bloque" aria-labelledby="t-se-mov"><h3 id="t-se-mov">Movimientos</h3>' +
+          (mov.length ? '<div class="tarjeta-plana lista-simple">' + mov.slice(0, ver).map(filaSelloPanel).join('') + '</div>' +
+            (mov.length > ver ? '<p class="suave chico">Los últimos ' + ver + ' de ' + mov.length + '.</p>' : '')
+            : '<p class="suave">Todavía no tiene movimientos. Gana un sello cuando una compra lleva su nombre.</p>') + '</section>' +
+        '<a class="enlace" href="#cliente-' + e(id) + '">' + C.ic('user', 'ic-16') + 'Abrir su ficha</a>',
+      pie: (x.premios.length ? '<button class="btn btn-principal" data-accion="se-regalo" data-id="' + e(id) + '">' + C.ic('package-check') + 'Entregar su regalo</button>' : '') +
+        '<button class="btn btn-2" data-accion="se-ajustar" data-id="' + e(id) + '">' + C.ic('sliders') + 'Dar o quitar sellos</button>'
+    });
+  }
+  /* Dar o quitar sellos a mano: un movimiento nuevo con su motivo, como un ajuste de puntos. Lo
+     autoriza con su PIN quien diga D.fidelidad.ajustePide. Quitar no pasa de los sellos de su tarjeta */
+  function panelAjusteSello(id) {
+    var f = S(), F = D.fidelidad, Q = D.sellos, ts = tarjetas(), l = todas(ts).sort(function (a, b) { return a.c.nombre.localeCompare(b.c.nombre); });
+    if (!l.length) { C.aviso('Todavía no tiene clientes con ficha.', { icono: 'user' }); return; }
+    var pide = !C.yoPuedo(F.ajustePide), def = C.permisoDef(F.ajustePide), suma = true;
+    C.panel({
+      titulo: 'Dar o quitar sellos',
+      html: campo('sa-cli', 'Cliente', '<select class="control" id="sa-cli">' + l.map(function (y) { return opt(y.id, y.c.nombre + ': ' + y.sellos + ' de ' + y.llena, id || l[0].id); }).join('') + '</select>') +
+        '<div class="campo"><span class="campo__rotulo" id="r-sa-que">Qué hace</span><div class="segmento segmento-ancho" role="radiogroup" aria-labelledby="r-sa-que" id="sa-que">' +
+          '<button role="radio" aria-checked="true" data-v="1">' + C.ic('plus', 'ic-16') + 'Dar sellos</button><button role="radio" aria-checked="false" data-v="0">' + C.ic('minus', 'ic-16') + 'Quitar sellos</button></div></div>' +
+        campo('sa-n', 'Cuántos sellos', '<input class="control control-monto" id="sa-n" inputmode="numeric" autocomplete="off" value="1" data-foco>', '<span id="sa-queda" aria-live="polite"></span>') +
+        '<div id="sa-tarjeta"></div>' +
+        campo('sa-motivo', 'Motivo', '<select class="control" id="sa-motivo">' + Q.motivosAjuste.map(function (m) { return opt(m, m, ''); }).join('') + '</select>') +
+        campo('sa-nota', 'Nota', '<input class="control" id="sa-nota" autocomplete="off" placeholder="Opcional">') +
+        '<p class="aviso info">' + C.ic('info', 'ic-16') + '<span>No borra nada: queda como un movimiento nuevo con su nombre.' +
+          (pide ? ' Lo autoriza con su PIN ' + e(def ? def.quien : 'el dueño') + '.' : '') + PROPUESTA + '</span></p>',
+      pie: '<button class="btn btn-principal" id="sa-ok">' + C.ic('check') + 'Guardar</button>',
+      alMontar: function (el) {
+        var sel = el.querySelector('#sa-cli'), inp = el.querySelector('#sa-n'), mot = el.querySelector('#sa-motivo');
+        function leer() { var n = Math.floor(C.leerMonto(inp.value)); return isNaN(n) ? 0 : n; }
+        function pintar() {
+          // Si quiere quitar más de los que tiene, no dice «Queda con 0»: dice hasta cuántos puede quitar
+          var x = ts[sel.value], n = leer(), demas = !suma && n > x.sellos, q = suma ? x.sellos + n : Math.max(0, x.sellos - n);
+          el.querySelector('#sa-queda').textContent = n < 1 || demas ? 'Hoy tiene ' + x.sellos + ' de ' + x.llena + (demas && x.sellos ? ': puede quitar hasta ' + sellosTxt(x.sellos) : '') + '.'
+            : suma && q >= x.llena ? 'Llena su tarjeta y gana su regalo.' : 'Queda con ' + Math.min(q, x.llena) + ' de ' + x.llena + '.';
+          el.querySelector('#sa-tarjeta').innerHTML = '<div class="se-celda">' + circulosHTML({ sellos: Math.min(n > 0 && !demas ? q : x.sellos, x.llena), llena: x.llena }) + '</div>';
+        }
+        el.querySelector('#sa-que').addEventListener('click', function (ev) {
+          var b = ev.target.closest('[data-v]'); if (!b) return;
+          suma = b.dataset.v === '1';
+          el.querySelectorAll('#sa-que [role="radio"]').forEach(function (y) { y.setAttribute('aria-checked', String(y === b)); });
+          errorEn(el, 'sa-n', ''); pintar();
+        });
+        sel.addEventListener('change', pintar);
+        inp.addEventListener('input', function () { errorEn(el, 'sa-n', ''); pintar(); });
+        el.querySelector('#sa-ok').addEventListener('click', function () {
+          var x = ts[sel.value], n = leer(), nota = el.querySelector('#sa-nota').value.trim(), ultimo = mot.selectedIndex === Q.motivosAjuste.length - 1;
+          if (errorEn(el, 'sa-n', n < 1 ? 'Escriba cuántos sellos.' : n > Q.ajusteTope ? 'De una vez, hasta ' + sellosTxt(Q.ajusteTope) + '.'
+            : !suma && n > x.sellos ? corto(x.c) + ' tiene ' + sellosTxt(x.sellos) + ' en su tarjeta: no se le puede quitar más.' : '')) return;
+          if (errorEn(el, 'sa-nota', ultimo && !nota ? 'Escriba el motivo en la nota.' : '')) return;
+          function aplicar(autorizo) {
+            var m = { id: 'S-' + f.sellos.sig.mov++, cliente: x.id, tipo: 'ajuste', sellos: suma ? n : -n, motivo: mot.value, nota: nota, fecha: C.ahora(), quien: yo(), autorizo: autorizo || null };
+            f.sellos.mov.push(m); C.guardar(); C.cerrarTodo(); refrescar();
+            var gano = tarjetas()[x.id].premios.length > x.premios.length;
+            C.aviso((suma ? 'Le dio ' : 'Le quitó ') + sellosTxt(n) + ' a ' + corto(x.c) + (gano ? ': llenó su tarjeta y ganó su regalo.' : '. Quedó anotado' + (autorizo ? ' a nombre de los dos.' : '.')),
+              { icono: gano ? 'package-check' : 'sliders', boton: 'Deshacer', fn: function () {
+                var j = f.sellos.mov.indexOf(m); if (j >= 0) f.sellos.mov.splice(j, 1);
+                C.guardar(); refrescar();
+                C.aviso('Deshizo el cambio de sellos.', { icono: 'undo' });
+              } });
+          }
+          if (!pide) { aplicar(null); return; }
+          if (typeof C.autorizar !== 'function') { C.aviso('Dar o quitar sellos lo autoriza ' + (def ? def.quien : 'el dueño') + '.', { icono: 'lock' }); return; }
+          C.cerrarTodo();
+          C.autorizar({ accion: (suma ? 'darle ' : 'quitarle ') + sellosTxt(n) + ' a ' + x.c.nombre, valor: F.ajustePide, quien: yo(),
+            porque: 'Dar o quitar sellos a mano siempre lo autoriza alguien más. Queda a nombre de los dos.', alOk: aplicar });
+        });
+        pintar();
+      }
+    });
+  }
+  // Cómo se entrega cada regalo, en una línea. La caja no se toca: lo que dice «Propuesta» está por construir
+  function entregaTxt(p) {
+    if (p.tipo === 'vale') return hayVales() ? 'Se crea un vale de ' + C.soles(p.monto) + ' a su nombre, que la caja recibe como forma de pago hasta el ' + C.fecha(C.dia(C.regla('vale-vigencia') || D.fidelidad.valeDias)) + '.'
+      : '«Vales» no está prendido: se anota como entregado y el descuento se hace a mano al cobrar.';
+    if (p.tipo === 'pct') return 'En la caja, el descuento de ' + pctTxt(p.pct) + ' se aplicaría a su próxima compra. Por ahora se anota aquí y se descuenta a mano al cobrar.' + PROPUESTA;
+    return 'En la caja, el regalo saldría en la venta a ' + C.soles(0) + ' y bajaría del stock. Por ahora se anota aquí como entregado.' + PROPUESTA;
+  }
+  // Entregar el regalo de una tarjeta llena: el más antiguo que tenga por recoger
+  function panelRegalo(id) {
+    var ts = tarjetas(), con = todas(ts).filter(function (x) { return x.premios.length; }).sort(function (a, b) { return a.premios[0].fecha - b.premios[0].fecha; });
+    if (id && ts[id] && !ts[id].premios.length) { C.aviso(corto(ts[id].c) + ' no tiene un regalo por recoger. ' + faltaTxt(ts[id]) + '.', { icono: 'package-check' }); return; }
+    if (!con.length) { C.aviso('Nadie tiene un regalo por recoger. Se gana al llenar la tarjeta.', { icono: 'package-check' }); return; }
+    var x = id && ts[id] ? ts[id] : con[0];
+    C.panel({
+      titulo: 'Entregar un regalo',
+      html: campo('sr-cli', 'Cliente', '<select class="control" id="sr-cli">' + con.map(function (y) { return opt(y.id, y.c.nombre + (y.premios.length > 1 ? ': ' + y.premios.length + ' regalos' : ''), x.id); }).join('') + '</select>') +
+        '<div id="sr-que" aria-live="polite"></div>',
+      pie: '<button class="btn btn-principal" id="sr-ok">' + C.ic('package-check') + 'Entregar el regalo</button>',
+      alMontar: function (el) {
+        var sel = el.querySelector('#sr-cli');
+        function pintar() {
+          x = ts[sel.value];
+          var p = x.premios[0].premio;
+          el.querySelector('#sr-que').innerHTML = '<div class="vuelto"><span>Lo ganó el ' + C.fecha(x.premios[0].fecha) + '</span><b>' + e(premioTxt(p)) + '</b></div><p class="suave chico">' + entregaTxt(p) + '</p>';
+        }
+        sel.addEventListener('change', pintar);
+        el.querySelector('#sr-ok').addEventListener('click', function () { entregar(x); });
+        pintar();
+      }
+    });
+  }
+  function entregar(x) {
+    var f = S(), p = x.premios[0].premio, v = null;
+    if (p.tipo === 'vale' && hayVales()) v = C.crearVale({ cliente: x.id, monto: p.monto, origen: { tipo: 'mano', motivo: 'Regalo de su tarjeta de sellos' }, quien: yo() });
+    var m = { id: 'S-' + f.sellos.sig.mov++, cliente: x.id, tipo: 'entrega', premio: C.copia(p), fecha: C.ahora(), quien: yo() };
+    if (v) m.vale = v.id;
+    f.sellos.mov.push(m); C.guardar(); C.cerrarTodo(); refrescar();
+    C.aviso('Entregó el regalo de ' + corto(x.c) + ': ' + minus(premioTxt(p)) + (v ? ', vale ' + v.codigo : '') + '.', { icono: 'package-check', boton: 'Deshacer', fn: function () {
+      if (v && v.usos.some(function (u) { return !u.anulado; })) { C.aviso('El vale ' + v.codigo + ' ya se usó en una venta: la entrega queda.', { icono: 'alert' }); return; }
+      var t = v ? C.tienda() : null, i = t ? t.vales.indexOf(v) : -1, j = f.sellos.mov.indexOf(m);
+      if (i >= 0) { t.vales.splice(i, 1); if (v.id === 'V-' + (t.siguiente.vale - 1)) t.siguiente.vale--; }
+      if (j >= 0) f.sellos.mov.splice(j, 1);
+      C.guardar(); refrescar();
+      C.aviso('Deshizo la entrega. ' + corto(x.c) + ' vuelve a tener su regalo por recoger.', { icono: 'undo' });
+    } });
   }
 
   /* ---------- Pestaña: reglas, niveles y cómo se ve al cobrar ---------- */
@@ -956,20 +1493,96 @@
       '<p class="suave chico">Hoy el canje se entrega como un vale, que la caja ya recibe como forma de pago. Descontar los puntos en el mismo cobro está por construir.</p></section>';
   }
   function programaHTML(P) {
-    var pausa = P.situacion === 'pausado', p = P.pausas[P.pausas.length - 1];
+    var pausa = P.situacion === 'pausado', p = P.pausas[P.pausas.length - 1], s = enSellos();
     return '<section class="tarjeta bloque" aria-labelledby="t-pt-prog"><h2 id="t-pt-prog">El programa</h2>' +
       C.estadoHTML(pausa ? { t: 'En pausa desde el ' + C.fecha(p.desde), tono: 'aviso', ic: 'pause' } : { t: 'Prendido desde el ' + C.fecha(P.desde), tono: 'ok', ic: 'circle-check' }) +
-      '<p class="suave chico">' + (pausa ? 'Las compras no dan puntos. Lo ya ganado se puede canjear.' : 'En pausa, las compras no dan puntos y lo ya ganado se puede canjear.') + '</p>' +
+      '<p class="suave chico">' + (s ? (pausa ? 'Las compras no ponen sellos. Los regalos ganados se pueden entregar.' : 'En pausa, las compras no ponen sellos y los regalos ganados se pueden entregar.')
+        : pausa ? 'Las compras no dan puntos. Lo ya ganado se puede canjear.' : 'En pausa, las compras no dan puntos y lo ya ganado se puede canjear.') + '</p>' +
       '<div class="botones">' + (pausa ? '<button class="btn btn-2" data-accion="pt-reanudar">' + C.ic('play') + 'Reanudar</button>' : '<button class="btn btn-2" data-accion="pt-pausar">' + C.ic('pause') + 'Pausar</button>') +
         '<button class="btn btn-2" data-accion="pt-historial">' + C.ic('history') + 'Historial</button></div></section>';
   }
   function pintarReglas() {
-    var f = S(), R = reglaHoy(), cambia = C.puedeAccion('pt-regla');
+    var f = S(), R = reglaHoy(), cambia = C.puedeAccion('pt-regla'), s = enSellos(), SR = reglaSelloHoy();
     document.getElementById('pt-cuerpo').innerHTML = '<div class="dos-col"><div class="bloque">' +
         (cambia ? '' : '<p class="aviso info">' + C.ic('lock', 'ic-16') + '<span>Las reglas las cambia quien administra el negocio. Usted puede verlas.</span></p>') +
-        '<section class="bloque" aria-labelledby="t-pt-reg"><h2 id="t-pt-reg">Reglas</h2>' + reglasHTML(R, cambia) + '</section>' +
-        nivelesHTML(R, cambia) +
-      '</div><aside class="pegado">' + programaHTML(f.programa) + cajaHTML(R) + '</aside></div>';
+        modoHTML(C.puedeAccion('se-modo')) +
+        (s ? reglasSelloHTML(SR, C.puedeAccion('se-regla'))
+          : '<section class="bloque" aria-labelledby="t-pt-reg"><h2 id="t-pt-reg">Reglas</h2>' + reglasHTML(R, cambia) + '</section>' + nivelesHTML(R, cambia)) +
+      '</div><aside class="pegado">' + programaHTML(f.programa) + (s ? cajaSellosHTML(SR) : cajaHTML(R)) + '</aside></div>';
+  }
+  /* ---------- Propuesta: cómo premia el negocio y las reglas de la tarjeta ---------- */
+  // Puntos o tarjeta de sellos: una forma a la vez. Sin permiso se ve cuál es, sin poder cambiarla
+  function modoHTML(puede) {
+    var hoy = C.modoFidelidad(), def = D.sellos.modos.find(function (m) { return m.id === hoy; }) || D.sellos.modos[0];
+    return '<section class="tarjeta bloque se-modo" aria-labelledby="t-se-modo"><h2 id="t-se-modo">Cómo premia a sus clientes' + PROPUESTA + '</h2>' +
+      '<div class="segmento segmento-ancho" role="radiogroup" aria-labelledby="t-se-modo">' + D.sellos.modos.map(function (m) {
+        return '<button role="radio" aria-checked="' + (m.id === hoy) + '" data-accion="se-modo" data-valor="' + e(m.id) + '"' + (puede ? '' : ' disabled') + '>' + C.ic(m.icono, 'ic-16') + e(m.t) + '</button>';
+      }).join('') + '</div>' +
+      '<p class="suave chico">' + e(def.d) + ' Usa una forma a la vez' + (puede ? ': al cambiar, le decimos qué pasa con lo que ya tienen sus clientes.' : '.') + '</p></section>';
+  }
+  function filasReglaSello(SR) {
+    var Q = D.sellos, vence = Q.venceOpciones.find(function (o) { return o[0] === SR.venceMeses; });
+    return [
+      { id: 'compra', t: 'Desde cuánto se gana un sello', d: 'Cada compra pone un sello' + (Q.porDia ? ', ' + C.cuenta(Q.porDia, 'sello', 'sellos') + ' por día como máximo' : '') + '.', v: SR.compra > 0 ? 'Compras desde ' + C.soles(SR.compra) : 'Cualquier compra' },
+      { id: 'llena', t: 'Cuántos sellos llenan la tarjeta', d: 'Son ' + C.cuenta(SR.llena, 'compra', 'compras') + ' para ganar el regalo.', v: sellosTxt(SR.llena) },
+      { id: 'premio', t: 'Qué se lleva con la tarjeta llena', d: 'Lo entrega usted, desde aquí. Al llenarla empieza otra tarjeta.', v: premioTxt(SR.premio) },
+      { id: 'venceMeses', t: 'Cuándo vencen los sellos', d: SR.venceMeses ? 'Cada compra le da el plazo completo otra vez. El regalo ganado no vence.' : 'Sus clientes no los pierden. El regalo ganado tampoco vence.', v: vence ? vence[1] : C.cuenta(SR.venceMeses, 'mes', 'meses') + ' sin comprar' },
+      { id: 'sedes', t: 'Dónde se ganan', d: 'En qué sedes una compra pone un sello.', v: SR.sedes === 'todas' ? 'En todas las sedes' : 'Solo en ' + SR.sedes.map(function (s) { return C.sede(s).nombre; }).join(' y ') }
+    ];
+  }
+  function origenReglaSello(id) {
+    var v = null;
+    S().sellos.reglas.forEach(function (x) { if (x.cambio === id) v = x; });
+    return v ? 'Desde el ' + C.fecha(v.desde) + ', ' + e(C.persona(v.quien).nombre) : 'Como viene de fábrica';
+  }
+  function reglasSelloHTML(SR, cambia) {
+    return '<section class="bloque" aria-labelledby="t-se-reg"><h2 id="t-se-reg">Reglas de la tarjeta</h2><div class="tarjeta-plana lista-simple">' + filasReglaSello(SR).map(function (r) {
+      return '<div class="fila-ajuste regla"><span class="fila-ajuste__texto"><b>' + e(r.t) + PROPUESTA + '</b><span class="suave chico">' + e(r.d) + '</span></span>' +
+        '<span class="fila-ajuste__fin"><span class="regla__valor"><b>' + e(r.v) + '</b><span class="suave chico">' + origenReglaSello(r.id) + '</span></span>' +
+        (cambia ? '<button class="btn btn-2" data-accion="se-regla" data-id="' + r.id + '" aria-label="Cambiar la regla: ' + e(r.t) + '">' + C.ic('pencil') + 'Cambiar</button>' : '') + '</span></div>';
+    }).join('') + '</div></section>';
+  }
+  // La tarjeta de ejemplo, como la ve su cliente, y cómo se vería en la caja. La caja no se toca
+  function cajaSellosHTML(SR) {
+    var x = todas(tarjetas()).filter(function (y) { return y.sellos > 0; }).sort(function (a, b) { return a.falta - b.falta; })[0] ||
+      { c: { nombre: 'Su cliente' }, sellos: Math.max(1, SR.llena - 3), llena: SR.llena, falta: 3, premios: [] };
+    return '<section class="tarjeta bloque" aria-labelledby="t-se-caja"><h2 id="t-se-caja">Así se ve su tarjeta' + PROPUESTA + '</h2>' + tarjetaHTML(x, SR) +
+      '<p class="suave chico">Ejemplo con ' + e(corto(x.c)) + '. En la caja, el sello se pone solo al cobrar con el nombre del cliente. Que el comprobante diga cuántos lleva y entregar el regalo desde la caja está por construir.</p></section>';
+  }
+  // Cambiar la forma de premiar: dice antes qué pasa con lo que ya tienen sus clientes
+  function confirmarModo(nuevo) {
+    var f = S(), R = reglaHoy(), SR = reglaSelloHoy(), a = nuevo === 'sellos', li = [];
+    var con = todas(cuentas()).filter(function (x) { return x.saldo > 0; }), total = con.reduce(function (s, x) { return s + x.saldo; }, 0);
+    var guardan = todas(tarjetas()).filter(function (x) { return x.sellos > 0 || x.premios.length; }).length;
+    if (a) {
+      li.push(['circle-check', 'Desde ahora, cada compra ' + (SR.compra > 0 ? 'desde ' + C.soles(SR.compra) + ' ' : '') + 'con el nombre del cliente le pone un sello. Con ' + SR.llena + ' se lleva ' + minus(premioTxt(SR.premio)) + '.']);
+      li.push(['ticket', con.length ? C.cuenta(con.length, 'cliente tiene', 'clientes tienen') + ' puntos, que valen ' + C.soles(valor(total, R)) + '. Los conservan y los canjean como hoy' +
+        (R.venceMeses ? ', hasta el ' + C.fecha(masMeses(C.ahora(), R.venceMeses)) + '.' : ': no vencen.') + ' Sus compras ya no suman puntos.' : 'Ningún cliente tiene puntos: nadie pierde nada.']);
+      if (guardan) li.push(['history', C.cuenta(guardan, 'cliente ya tiene', 'clientes ya tienen') + ' sellos o un regalo de antes: siguen en su tarjeta.']);
+    } else {
+      li.push(['ticket', 'Desde ahora, cada compra con el nombre del cliente suma puntos: ' + minus(textoPorSol(R.porSol)) + '.']);
+      li.push(['circle-check', guardan ? 'Los sellos de ' + gente(guardan) + ' se guardan tal como están, y los regalos que ya ganaron se pueden entregar.' : 'Nadie tiene sellos: nadie pierde nada.']);
+    }
+    li.push(['undo', 'Puede volver ' + (a ? 'a los puntos' : 'a la tarjeta de sellos') + ' cuando quiera. El cambio queda en el historial del programa.']);
+    var dlg = C.dialogo('<div class="dialogo__cuerpo"><h2 tabindex="-1">' + (a ? '¿Cambiar a la tarjeta de sellos?' : '¿Volver a los puntos?') + '</h2>' +
+      '<ul class="fi-datos">' + li.map(function (x) { return '<li>' + C.ic(x[0], 'ic-16') + '<span>' + e(x[1]) + '</span></li>'; }).join('') + '</ul>' +
+      '<div class="botones"><button class="btn btn-2" data-accion="cerrar-capa">Cancelar</button><button class="btn btn-principal" id="se-modo-ok" style="flex:1">' + C.ic('check') + (a ? 'Cambiar a sellos' : 'Volver a los puntos') + '</button></div></div>', 'dialogo-chico');
+    dlg.querySelector('h2').focus();
+    dlg.querySelector('#se-modo-ok').addEventListener('click', function () {
+      var ahora = C.ahora(), m = { modo: nuevo, desde: ahora, quien: yo() };
+      var antes = C.E.ventas.filter(function (v) { return v.id && v.fecha >= ahora; }).map(function (v) { return v.id; });
+      if (antes.length) m.antes = antes;
+      var h = { fecha: ahora, texto: a ? 'Cambió a la tarjeta de sellos. Sus clientes conservan sus puntos' : 'Volvió a los puntos. Sus clientes guardan sus sellos', quien: yo() };
+      f.sellos.modo.push(m); f.programa.historial.push(h);
+      C.guardar(); C.cerrarTodo(); refrescar();
+      C.aviso(a ? 'Cambió a la tarjeta de sellos. Desde ahora cada compra pone un sello.' : 'Volvió a los puntos. Desde ahora cada compra suma puntos.', { icono: a ? 'circle-check' : 'ticket', boton: 'Deshacer', fn: function () {
+        var i = f.sellos.modo.indexOf(m), j = f.programa.historial.indexOf(h);
+        if (i >= 0) f.sellos.modo.splice(i, 1);
+        if (j >= 0) f.programa.historial.splice(j, 1);
+        C.guardar(); refrescar();
+        C.aviso(a ? 'Deshizo el cambio. Sigue con puntos.' : 'Deshizo el cambio. Sigue con la tarjeta de sellos.', { icono: 'undo' });
+      } });
+    });
   }
   // Cada cambio de regla es una versión nueva con su fecha. La anterior no se toca
   function nuevaVersion(cambio, datos, texto) {
@@ -1100,10 +1713,123 @@
       }
     });
   }
+  // Cada cambio de una regla de la tarjeta es una versión nueva con su fecha, como en los puntos
+  function nuevaVersionSello(cambio, datos, texto) {
+    var f = S(), R = C.copia(reglaSelloHoy());
+    var v = Object.assign(R, datos, { desde: C.ahora(), quien: yo(), cambio: cambio, texto: texto });
+    f.sellos.reglas.push(v); C.guardar();
+    return v;
+  }
+  function deshacerVersionSello(v) { var f = S(), i = f.sellos.reglas.indexOf(v); if (i > 0) f.sellos.reglas.splice(i, 1); C.guardar(); refrescar(); }
+  function panelReglaSello(id) {
+    var Q = D.sellos, SR = reglaSelloHoy(), fila = filasReglaSello(SR).find(function (r) { return r.id === id; });
+    if (!fila) return;
+    var lim = Q.limites, premio = C.copia(SR.premio), vence = SR.venceMeses, sedes = SR.sedes === 'todas' ? D.sedes.map(function (s) { return s.id; }) : SR.sedes.slice(), cuerpo = '';
+    var prods = C.E.productos.filter(function (p) { return p.activo !== false; }).sort(function (a, b) { return a.nombre.localeCompare(b.nombre); });
+    var nota = id === 'llena' ? 'Vale desde ahora. Quien ya junta esos sellos llena su tarjeta y gana su regalo.' : id === 'venceMeses' ? 'Vale desde ahora para todos los sellos, también los ya ganados.'
+      : id === 'premio' ? 'Vale para las tarjetas que se llenen desde ahora. Los regalos ya ganados no cambian.' : 'Vale para las compras desde ahora. Lo ya ganado no cambia.';
+    if (id === 'compra') cuerpo = campo('sg-v', 'Desde cuánto pone un sello', '<span class="control-pct"><span>S/</span><input class="control mono" id="sg-v" inputmode="decimal" autocomplete="off" value="' + e(SR.compra) + '" data-foco></span>', 'Con 0, cualquier compra pone un sello.');
+    if (id === 'llena') cuerpo = campo('sg-v', 'Sellos para llenar la tarjeta', '<input class="control control-monto" id="sg-v" inputmode="numeric" autocomplete="off" value="' + e(SR.llena) + '" data-foco>', '<span id="sg-ej" aria-live="polite"></span>');
+    if (id === 'premio') cuerpo = '<div class="campo"><span class="campo__rotulo" id="r-sg-tipo">Qué gana</span><div class="segmento segmento-ancho" role="radiogroup" aria-labelledby="r-sg-tipo" id="sg-tipo">' +
+        Q.premios.map(function (o) { return '<button role="radio" aria-checked="' + (o[0] === premio.tipo) + '" data-v="' + o[0] + '">' + e(o[1]) + '</button>'; }).join('') + '</div></div><div id="sg-premio"></div>';
+    if (id === 'venceMeses') cuerpo = '<div class="campo"><span class="campo__rotulo" id="r-sg-ops">Los sellos vencen</span><div class="opciones opciones-regla" role="radiogroup" aria-labelledby="r-sg-ops" id="sg-ops">' +
+      Q.venceOpciones.map(function (o) { return '<button class="opcion" role="radio" aria-checked="' + (o[0] === SR.venceMeses) + '" data-v="' + o[0] + '">' + e(o[1]) + '</button>'; }).join('') + '</div></div>';
+    if (id === 'sedes') cuerpo = '<div class="campo"><span class="campo__rotulo" id="r-sg-s">En qué sedes se ganan</span><div class="chips" role="group" aria-labelledby="r-sg-s" id="sg-sedes">' +
+      D.sedes.map(function (s) { return '<button class="chip" aria-pressed="' + (sedes.indexOf(s.id) >= 0) + '" data-v="' + e(s.id) + '">' + e(s.nombre) + '</button>'; }).join('') + '</div><div class="campo__msg" id="sg-sedes-msg" aria-live="polite"></div></div>';
+    C.panel({
+      titulo: fila.t,
+      html: cuerpo + '<p class="suave chico">' + nota + '</p>',
+      pie: '<button class="btn btn-principal" id="sg-ok">' + C.ic('check') + 'Guardar</button>',
+      alMontar: function (el) {
+        var inp = el.querySelector('#sg-v');
+        function leer() { return C.leerMonto(inp.value); }
+        // El regalo: un producto de su catálogo, un vale de un monto o un descuento en su próxima compra
+        function pintarPremio() {
+          var caja = el.querySelector('#sg-premio'); if (!caja) return;
+          caja.innerHTML = premio.tipo === 'producto' ? campo('sg-prod', 'Qué producto', '<select class="control" id="sg-prod">' + prods.map(function (p) { return opt(p.id, p.nombre, premio.producto); }).join('') + '</select>', '<span id="sg-prod-ej"></span>')
+            : premio.tipo === 'vale' ? campo('sg-monto', 'De cuánto es el vale', '<span class="control-pct"><span>S/</span><input class="control mono" id="sg-monto" inputmode="decimal" autocomplete="off" value="' + e(premio.monto) + '"></span>', 'La caja lo recibe como forma de pago.')
+            : '<div class="campo"><span class="campo__rotulo" id="r-sg-pct">De cuánto es el descuento</span><div class="chips" role="radiogroup" aria-labelledby="r-sg-pct" id="sg-pct">' +
+              Q.pctOpciones.map(function (x) { return '<button class="chip" role="radio" aria-pressed="' + (x === premio.pct) + '" aria-checked="' + (x === premio.pct) + '" data-v="' + x + '">' + e(pctTxt(x)) + '</button>'; }).join('') + '</div>' +
+              '<p class="campo__nota">En su próxima compra.</p></div>';
+          var sp = caja.querySelector('#sg-prod');
+          function precio() { var p = C.producto(sp.value); caja.querySelector('#sg-prod-ej').textContent = p ? 'Su precio de venta: ' + C.soles(p.precio) + '.' : ''; }
+          if (sp) { sp.addEventListener('change', function () { premio.producto = sp.value; precio(); }); precio(); }
+          var sm = caja.querySelector('#sg-monto');
+          if (sm) sm.addEventListener('input', function () { errorEn(el, 'sg-monto', ''); });
+          var pc = caja.querySelector('#sg-pct');
+          if (pc) pc.addEventListener('click', function (ev) {
+            var b = ev.target.closest('[data-v]'); if (!b) return;
+            premio.pct = +b.dataset.v;
+            pc.querySelectorAll('[data-v]').forEach(function (y) { y.setAttribute('aria-pressed', String(y === b)); y.setAttribute('aria-checked', String(y === b)); });
+          });
+        }
+        function ejemplo() {
+          var ej = el.querySelector('#sg-ej'); if (!ej || !inp) return;
+          var n = Math.floor(leer()), k = n > 0 && n < SR.llena ? todas(tarjetas()).filter(function (x) { return x.sellos >= n; }).length : 0;
+          ej.textContent = k ? 'Con ' + sellosTxt(n) + ', ' + (k === 1 ? '1 cliente llena hoy su tarjeta y gana su regalo.' : C.numero(k) + ' clientes llenan hoy su tarjeta y ganan su regalo.') : '';
+        }
+        if (inp) inp.addEventListener('input', function () { errorEn(el, 'sg-v', ''); ejemplo(); });
+        var tipo = el.querySelector('#sg-tipo');
+        if (tipo) tipo.addEventListener('click', function (ev) {
+          var b = ev.target.closest('[data-v]'); if (!b) return;
+          premio.tipo = b.dataset.v;
+          tipo.querySelectorAll('[role="radio"]').forEach(function (y) { y.setAttribute('aria-checked', String(y === b)); });
+          pintarPremio();
+        });
+        var ops = el.querySelector('#sg-ops');
+        if (ops) ops.addEventListener('click', function (ev) {
+          var b = ev.target.closest('[data-v]'); if (!b) return;
+          vence = +b.dataset.v;
+          ops.querySelectorAll('[role="radio"]').forEach(function (y) { y.setAttribute('aria-checked', String(y === b)); });
+        });
+        var cs = el.querySelector('#sg-sedes');
+        if (cs) cs.addEventListener('click', function (ev) {
+          var b = ev.target.closest('[data-v]'); if (!b) return;
+          var i = sedes.indexOf(b.dataset.v);
+          if (i >= 0) sedes.splice(i, 1); else sedes.push(b.dataset.v);
+          b.setAttribute('aria-pressed', String(i < 0));
+          el.querySelector('#sg-sedes-msg').innerHTML = '';
+        });
+        el.querySelector('#sg-ok').addEventListener('click', function () {
+          var datos = {}, n;
+          if (id === 'compra') {
+            n = r2(leer());
+            if (errorEn(el, 'sg-v', !(n >= lim.compra[0]) || n > lim.compra[1] ? 'Escriba un monto entre ' + C.soles(lim.compra[0]) + ' y ' + C.soles(lim.compra[1]) + '.' : '')) return;
+            datos.compra = n;
+          }
+          if (id === 'llena') {
+            n = Math.floor(leer());
+            if (errorEn(el, 'sg-v', !(n >= lim.llena[0]) || n > lim.llena[1] ? 'Escriba entre ' + lim.llena[0] + ' y ' + lim.llena[1] + ' sellos.' : '')) return;
+            datos.llena = n;
+          }
+          if (id === 'premio') {
+            if (premio.tipo === 'vale') {
+              var mm = r2(C.leerMonto(el.querySelector('#sg-monto').value));
+              if (errorEn(el, 'sg-monto', !(mm >= lim.monto[0]) || mm > lim.monto[1] ? 'Escriba un monto entre ' + C.soles(lim.monto[0]) + ' y ' + C.soles(lim.monto[1]) + '.' : '')) return;
+              premio.monto = mm;
+            }
+            datos.premio = C.copia(premio);
+          }
+          if (id === 'venceMeses') datos.venceMeses = vence;
+          if (id === 'sedes') {
+            if (!sedes.length) { el.querySelector('#sg-sedes-msg').innerHTML = '<p class="campo__error" role="alert">' + C.ic('alert', 'ic-16') + '<span>Elija al menos una sede.</span></p>'; return; }
+            datos.sedes = sedes.length === D.sedes.length ? 'todas' : D.sedes.map(function (s) { return s.id; }).filter(function (s) { return sedes.indexOf(s) >= 0; });
+          }
+          var nueva = Object.assign(C.copia(SR), datos), dice = filasReglaSello(nueva).find(function (r) { return r.id === id; }).v;
+          if (dice === fila.v) { C.cerrarTodo(); return; }
+          var v = nuevaVersionSello(id, datos, 'Cambió «' + fila.t + '»: ' + minus(dice));
+          C.cerrarTodo(); refrescar();
+          C.aviso('Guardó la regla de la tarjeta: ' + minus(dice) + '.', { icono: 'sliders', boton: 'Deshacer', fn: function () { deshacerVersionSello(v); } });
+        });
+        pintarPremio(); ejemplo();
+      }
+    });
+  }
   // Lo que pasó con el programa: cuándo se prendió, cada pausa y cada cambio de regla
   function panelHistorial() {
     var f = S(), l = f.programa.historial.slice();
     f.reglas.forEach(function (v) { if (v.cambio && v.texto) l.push({ fecha: v.desde, texto: v.texto, quien: v.quien }); });
+    f.sellos.reglas.forEach(function (v) { if (v.cambio && v.texto) l.push({ fecha: v.desde, texto: v.texto + ' (tarjeta de sellos)', quien: v.quien }); });
     l.sort(function (a, b) { return b.fecha - a.fecha; });
     C.panel({ titulo: 'Historial del programa', html: l.length ? '<div class="tarjeta-plana lista-simple">' + l.map(function (h) {
       return '<div class="fila-ajuste fi-mov"><span class="fila-ajuste__texto"><span class="chico">' + e(h.texto) + '</span><span class="suave chico">' + e(C.persona(h.quien).nombre) + ', ' + minus(C.diaHora(h.fecha)) + '</span></span></div>';
@@ -1167,7 +1893,7 @@
       var p = { desde: ahora, hasta: null }, h = { fecha: ahora, texto: 'Puso el programa en pausa', quien: yo() };
       P.pausas.push(p); P.historial.push(h); P.situacion = 'pausado';
       C.guardar(); refrescar();
-      C.aviso('Puso el programa en pausa. Las compras no dan puntos hasta que lo reanude.', { icono: 'pause', boton: 'Deshacer', fn: function () {
+      C.aviso('Puso el programa en pausa. Las compras no ' + (enSellos() ? 'ponen sellos' : 'dan puntos') + ' hasta que lo reanude.', { icono: 'pause', boton: 'Deshacer', fn: function () {
         P.pausas.splice(P.pausas.indexOf(p), 1); P.historial.splice(P.historial.indexOf(h), 1); P.situacion = 'activo';
         C.guardar(); refrescar();
       } });
@@ -1178,10 +1904,43 @@
       var h = { fecha: ahora, texto: 'Reanudó el programa', quien: yo() };
       p.hasta = ahora; P.historial.push(h); P.situacion = 'activo';
       C.guardar(); refrescar();
-      C.aviso('Reanudó el programa. Las compras vuelven a dar puntos.', { icono: 'play', boton: 'Deshacer', fn: function () {
+      C.aviso('Reanudó el programa. Las compras vuelven a ' + (enSellos() ? 'poner sellos' : 'dar puntos') + '.', { icono: 'play', boton: 'Deshacer', fn: function () {
         p.hasta = null; P.historial.splice(P.historial.indexOf(h), 1); P.situacion = 'pausado';
         C.guardar(); refrescar();
       } });
+    }
+  });
+
+  // Propuesta: lo que se hace en la pantalla de la tarjeta de sellos
+  Object.assign(C.acciones, {
+    'se-filtro': function (el) { vista.sfiltro = el.dataset.valor; vista.spag = 1; pintarSellos(); },
+    'se-q': function (el) { vista.sq = el.value; vista.spag = 1; pintarListaS(); },
+    'se-pag': function (el) { vista.spag += +el.dataset.valor; pintarListaS(); },
+    'se-mov': function (el) { vista.smov = el.dataset.valor; vista.smovPag = 1; pintarMovSellos(); },
+    'se-mov-pag': function (el) { vista.smovPag += +el.dataset.valor; pintarMovSellos(); },
+    'se-ver': function (el, ev) { if (ev && ev.target.closest('button.btn-mas')) return; C.cerrarTodo(); panelSellos(el.dataset.id); },
+    'se-modo': function (el) { if (el.dataset.valor !== C.modoFidelidad()) confirmarModo(el.dataset.valor); },
+    'se-regla': function (el) { panelReglaSello(el.dataset.id); },
+    'se-ajustar': function (el) { var id = el.dataset.id; C.cerrarTodo(); panelAjusteSello(id); },
+    'se-regalo': function (el) { var id = el.dataset.id; C.cerrarTodo(); panelRegalo(id); },
+    // Desde la ficha del cliente: abre su tarjeta, o sus puntos, en esta pantalla
+    'se-ficha': function (el) { vista.abrir = el.dataset.id; if (C.actual() === 'puntos') C.resolver(); else C.ir('puntos'); },
+    'se-fila-menu': function (el) {
+      var id = el.dataset.id, x = tarjetas()[id], items = [];
+      if (x && x.premios.length) items.push({ t: 'Entregar su regalo', icono: 'package-check', accion: 'se-regalo', fn: function () { panelRegalo(id); } });
+      items.push({ t: 'Dar o quitar sellos', icono: 'sliders', accion: 'se-ajustar', fn: function () { panelAjusteSello(id); } });
+      items.push({ t: 'Anotar su cumpleaños', icono: 'calendar', accion: 'pt-cumple', fn: function () { panelCumple(id); } });
+      items.push('-', { t: 'Ver su tarjeta', icono: 'history', fn: function () { panelSellos(id); } }, { t: 'Abrir su ficha', icono: 'user', fn: function () { C.ir('cliente-' + id); } });
+      C.menu(el, items, 'der');
+    },
+    'se-menu': function (el) {
+      var f = S(), pausa = f.programa.situacion === 'pausado', items = [{ t: 'Dar o quitar sellos', icono: 'sliders', accion: 'se-ajustar', fn: function () { panelAjusteSello(); } }];
+      if (abre('campana-nueva')) items.push({ t: 'Escribirles a quienes les falta un sello', icono: 'whatsapp', accion: 'cm-nueva', fn: function () { borr = nuevaCampana({ plantilla: 'falta-sello', grupo: { id: 'falta-sello' } }); paso = 1; C.ir('campana-nueva'); } });
+      items.push('-');
+      items.push(pausa ? { t: 'Reanudar el programa', icono: 'play', accion: 'pt-reanudar', fn: function () { C.acciones['pt-reanudar'](); } }
+        : { t: 'Pausar el programa', icono: 'pause', accion: 'pt-pausar', fn: function () { C.acciones['pt-pausar'](); } });
+      items.push({ t: 'Historial del programa', icono: 'history', fn: panelHistorial });
+      C.menu(el, items, 'der');
     }
   });
 
@@ -1379,7 +2138,7 @@
   }
   function pasoQuienes(c, cu, por, al) {
     var K = D.campanas, def = grupoDef(c.grupo.id), f = S();
-    var grupos = K.grupos.filter(function (g) { return g.id !== 'por-perder' || f.programa.situacion !== 'nuevo'; });
+    var grupos = K.grupos.filter(function (g) { return (g.id !== 'por-perder' || f.programa.situacion !== 'nuevo') && (delModo(g) || g.id === c.grupo.id); });
     return '<section class="tarjeta bloque" aria-labelledby="t-cm1"><div class="bloque__enc"><h2 id="t-cm1">A quiénes les escribe</h2><span class="suave chico">Al lado: a cuántos les llega</span></div>' +
       '<div class="opciones opciones-lista" role="radiogroup" aria-labelledby="t-cm1">' + grupos.map(function (g) {
         var al2 = alcance(Object.assign({}, c.grupo, { id: g.id }), cu, por), falta = g.id === 'categoria' && !c.grupo.cat;
@@ -1391,7 +2150,7 @@
         return '<button role="radio" aria-checked="' + (c.grupo.dias === d) + '" data-accion="cm-dias" data-valor="' + d + '">' + d + ' días</button>'; }).join('') + '</div></div>' : '') +
       (c.grupo.id === 'categoria' ? campo('cm-cat', 'Qué categoría compraron', '<select class="control" id="cm-cat" data-cambio="cm-cat"><option value="">Elija una categoría</option>' +
         D.categorias.map(function (x) { return opt(x.id, x.nombre, c.grupo.cat); }).join('') + '</select>') : '') +
-      (c.grupo.id === 'cumple' && !al.base.length ? '<p class="suave chico">Tiene anotado el cumpleaños de ' + gente(Object.keys(f.cumples).length) + '. Se anota desde el programa de puntos, en el menú de cada cliente.</p>' : '') +
+      (c.grupo.id === 'cumple' && !al.base.length ? '<p class="suave chico">Tiene anotado el cumpleaños de ' + gente(C.clientes().filter(function (k) { return cumpleDe(k.id); }).length) + '. Se anota en la ficha de cada cliente, en Datos, o desde el programa de puntos.</p>' : '') +
       '<div id="cm-alcance" aria-live="polite">' + alcanceHTML(c, al) + '</div>' +
       '<button class="enlace chico" data-accion="cm-permiso" style="align-self:flex-start">' + C.ic('info', 'ic-16') + 'Cómo pide un cliente que no le escriban</button></section>';
   }
@@ -1400,11 +2159,11 @@
     var K = D.campanas, ps = promosParaPegar(), ad = c.adjunto;
     var ops = [['', 'Nada']].concat(hayVales() ? [['vale', 'Un vale']] : []).concat(ps.length ? [['promo', 'Una promoción']] : []);
     return '<section class="tarjeta bloque" aria-labelledby="t-cm2"><h2 id="t-cm2">Qué les dice</h2>' +
-      '<div class="campo"><span class="campo__rotulo" id="r-cm-pl">Empiece con una plantilla</span><div class="chips" role="group" aria-labelledby="r-cm-pl">' + K.plantillas.map(function (p) {
+      '<div class="campo"><span class="campo__rotulo" id="r-cm-pl">Empiece con una plantilla</span><div class="chips" role="group" aria-labelledby="r-cm-pl">' + K.plantillas.filter(function (p) { return delModo(p) || p.id === c.plantilla; }).map(function (p) {
         return chip('cm-plantilla', p.id, p.t, c.plantilla === p.id && c.mensaje === p.texto); }).join('') + '</div></div>' +
       '<div class="campo"><label for="cm-msj">Mensaje</label><textarea class="control" id="cm-msj" data-entrada="cm-msj" rows="5" maxlength="' + K.maxLetras + '">' + e(c.mensaje) + '</textarea>' +
         '<p class="campo__nota"><span id="cm-letras">' + String(c.mensaje || '').length + '</span> de ' + K.maxLetras + ' letras. Lo que va entre llaves se llena solo con los datos de cada cliente.</p>' +
-        '<div class="chips" role="group" aria-label="Datos del cliente para poner en el mensaje">' + K.variables.map(function (v) {
+        '<div class="chips" role="group" aria-label="Datos del cliente para poner en el mensaje">' + K.variables.filter(delModo).map(function (v) {
           return '<button class="chip" data-accion="cm-var" data-valor="' + v[0] + '">' + C.ic('plus', 'ic-16') + e(v[1]) + '</button>'; }).join('') + '</div>' +
         '<div class="campo__msg" id="cm-msj-msg" aria-live="polite"></div></div>' +
       (ops.length > 1 ? '<div class="campo"><span class="campo__rotulo" id="r-cm-ad">Lleva algo pegado</span><div class="segmento segmento-ancho" role="radiogroup" aria-labelledby="r-cm-ad">' + ops.map(function (o) {
@@ -1736,7 +2495,7 @@
     'cm-fila-menu': function (el) {
       var d = { id: el.dataset.id, cliente: el.dataset.cliente }, items = [];
       if (!el.dataset.baja) items.push({ t: 'Pidió que no le escriban', icono: 'ban', accion: 'cm-baja', fn: function () { C.acciones['cm-baja']({ dataset: d }); } }, '-');
-      items.push({ t: 'Ver sus puntos', icono: 'ticket', fn: function () { panelCliente(d.cliente); } });
+      items.push(enSellos() ? { t: 'Ver su tarjeta', icono: 'circle-check', fn: function () { panelSellos(d.cliente); } } : { t: 'Ver sus puntos', icono: 'ticket', fn: function () { panelCliente(d.cliente); } });
       items.push({ t: 'Abrir su ficha', icono: 'user', fn: function () { C.ir('cliente-' + d.cliente); } });
       C.menu(el, items, 'der');
     },
@@ -1761,6 +2520,39 @@
     C.resolver();
     m = document.getElementById('contenido'); if (m) m.scrollTop = y;
   }
+
+  /* ======================== Propuesta: lo que otras pantallas preguntan ======================== */
+  // Si el programa se ve hoy: el plan lo trae, el módulo está prendido y ya se prendió
+  function programaVivo() { return !!C.E && abre('puntos') && S().programa.situacion !== 'nuevo'; }
+  /* La tarjeta de un cliente, para la ficha o la caja: { sellos, llena, falta, regalos (por recoger),
+     regalo (en palabras), vence, usa (si el negocio premia hoy con sellos) }, o null */
+  C.sellosDe = function (id) {
+    if (!programaVivo()) return null;
+    var x = tarjetas()[id];
+    if (!x) return null;
+    return { sellos: x.sellos, llena: x.llena, falta: x.falta, regalos: x.premios.length, regalo: premioTxt(x.premios.length ? x.premios[0].premio : reglaSelloHoy().premio), vence: x.vence, usa: enSellos() };
+  };
+  /* El bloque de la ficha del cliente (clientes.js lo pone debajo de «Lo que suele comprar»): su tarjeta
+     de sellos o sus puntos, según cómo premia hoy el negocio. '' si el programa no se ve */
+  C.fidelidadFichaHTML = function (id) {
+    if (!programaVivo() || id === 'publico') return '';
+    var R = reglaHoy(), pc = cuentas()[id];
+    if (enSellos()) {
+      var x = tarjetas()[id], SR = reglaSelloHoy();
+      if (!x) return '';
+      return '<section class="tarjeta bloque se-ficha" aria-labelledby="t-se-ficha"><div class="bloque__enc"><h2 id="t-se-ficha">Tarjeta de sellos</h2>' +
+          '<button class="enlace chico" data-accion="se-ficha" data-id="' + e(id) + '">Ver su tarjeta</button></div>' +
+        '<div class="se-celda">' + circulosHTML(x) + '<b class="num">' + x.sellos + ' de ' + x.llena + '</b>' + C.estadoHTML(estadoSellos(x)) + '</div>' +
+        '<p class="medio chico">' + (x.premios.length ? 'Ganó ' + e(minus(premioTxt(x.premios[0].premio))) + '. Entrégueselo cuando venga.' : e(faltaTxt(x)) + ': ' + e(minus(premioTxt(SR.premio))) + '.') +
+          (pc && pc.saldo > 0 ? ' Todavía tiene ' + pts(pc.saldo) + ', que valen ' + C.soles(valor(pc.saldo, R)) + '.' : '') + '</p></section>';
+    }
+    if (!pc) return '';
+    return '<section class="tarjeta bloque se-ficha" aria-labelledby="t-se-ficha"><div class="bloque__enc"><h2 id="t-se-ficha">Programa de puntos</h2>' +
+        '<button class="enlace chico" data-accion="se-ficha" data-id="' + e(id) + '">Ver sus puntos</button></div>' +
+      '<div class="se-celda"><b class="num">' + pts(pc.saldo) + '</b>' + C.estadoHTML(estadoPuntos(pc, R)) + '</div>' +
+      '<p class="medio chico">' + (pc.saldo ? 'Valen ' + C.soles(valor(pc.saldo, R)) + (pc.vence ? '. Vencen el ' + C.fecha(pc.vence) + ' si no vuelve a comprar' : '') + '.' : 'Gana puntos cuando una venta lleva su nombre.') +
+        (pc.nivel ? ' ' + e(pc.nivel.nombre) + '.' : '') + '</p></section>';
+  };
 
   /* ======================== Lo que no puede esperar (Inicio) ======================== */
   // Una campaña programada que sale pronto y tiene un problema, y los clientes que pierden sus puntos esta semana

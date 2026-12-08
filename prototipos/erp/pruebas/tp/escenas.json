@@ -286,14 +286,14 @@
  {
   "nombre": "tp-basico-pdv-panel",
   "ruta": "venta-nueva",
-  "antes": "C.E.negocioDatos.plan='p1'; C.E.prueba=null; C.guardar(); C.resolver(); await pausa(300); C.E.borradores.venta={cliente:'publico',comp:'boleta',vendedor:'rq',nota:'',lineas:[{p:'blusa-lino',v:'S|rosa',cant:2,precio:64.9,costo:27}]}; C.guardar(); C.resolver(); await pausa(600);await clic('[data-accion=\"pdv-vale\"]', 500);",
-  "revisar": "return {candado: txt('.tp-candado'), titulo: txt('#capas h2')}"
+  "antes": "C.E.negocioDatos.plan='p1'; C.E.prueba=null; C.guardar(); C.resolver(); await pausa(300); C.E.borradores.venta={cliente:'publico',comp:'boleta',vendedor:'rq',nota:'',lineas:[{p:'blusa-lino',v:'S|rosa',cant:2,precio:64.9,costo:27}]}; C.guardar(); C.resolver(); await pausa(600);",
+  "revisar": "const b = C.E.borradores.venta; const boton = !!document.querySelector('[data-accion=\"pdv-vale\"]'); const candado = txt('.tp-candado'); const planTxt = /con el plan/i.test((document.querySelector('#app') || {}).textContent || ''); await clic('[data-accion=\"pdv-menu\"]', 400); const menu = [...document.querySelectorAll('#capas [role=menuitem]')].map(x => x.textContent.trim()); return { ok: C.E.negocioDatos.plan === 'p1' && b.lineas.length === 1 && !boton && !candado && !planTxt && menu.length > 0 && !menu.some(t => /Usar un vale|cup[oó]n/i.test(t)), boton, candado, planTxt, menu };"
  },
  {
   "nombre": "tp-basico-pdv-cupon",
   "ruta": "venta-nueva",
-  "antes": "C.E.negocioDatos.plan='p1'; C.E.prueba=null; C.guardar(); C.resolver(); await pausa(300); C.E.borradores.venta={cliente:'publico',comp:'boleta',vendedor:'rq',nota:'',lineas:[{p:'blusa-lino',v:'S|rosa',cant:2,precio:64.9,costo:27}]}; C.guardar(); C.resolver(); await pausa(600);await clic('[data-accion=\"pdv-vale\"]', 500);await escribir('#vl-codigo','VERANO10', 350); await clic('#vl-ok', 700);",
-  "revisar": "return {error: txt('#vl-codigo-msg'), cupon: C.E.borradores.venta.cupon || null}"
+  "antes": "C.E.negocioDatos.plan='p1'; C.E.prueba=null; C.guardar(); C.resolver(); await pausa(300); C.E.borradores.venta={cliente:'publico',comp:'boleta',vendedor:'rq',nota:'',lineas:[{p:'blusa-lino',v:'S|rosa',cant:2,precio:64.9,costo:27}]}; C.guardar(); C.resolver(); await pausa(600);",
+  "revisar": "const b = C.E.borradores.venta; const boton = !!document.querySelector('[data-accion=\"pdv-vale\"]'); const campo = !!document.getElementById('vl-codigo'); const planTxt = /con el plan/i.test((document.querySelector('#app') || {}).textContent || ''); const total = txt('.pdv-total.num'); await clic('[data-accion=\"pdv-menu\"]', 400); const menu = [...document.querySelectorAll('#capas [role=menuitem]')].map(x => x.textContent.trim()); return { ok: C.E.negocioDatos.plan === 'p1' && !boton && !campo && !planTxt && menu.length > 0 && !menu.some(t => /Usar un vale|cup[oó]n/i.test(t)) && !b.cupon && total === 'S/ 129.80', boton, campo, planTxt, menu, cupon: b.cupon || null, total };"
  },
  {
   "nombre": "tp-basico-pdv-pack",
@@ -317,13 +317,13 @@
   "nombre": "tp-sincupones-pack",
   "ruta": "promocion-nueva",
   "antes": "const pl=MAQUETA.planes.find(x=>x.id==='p2'); pl.funciones=pl.funciones.filter(f=>f!=='cupones'); C.E.prueba=null; C.resolver(); await pausa(300);",
-  "revisar": "return {candado: txt('.tp-opcion-candado'), elegible: !!document.querySelector('[data-accion=\"prn-tipo\"][data-valor=\"pack\"]')}"
+  "revisar": "const candado = txt('.tp-opcion-candado'), pack = !!document.querySelector('[data-valor=\"pack\"]'), tipos = document.querySelectorAll('[data-accion=\"prn-tipo\"]').length; const planTxt = /Pack de varias prendas|con el plan/i.test(txt('#contenido') || ''); return { ok: !candado && !pack && !planTxt && tipos > 0 && !!document.getElementById('prn-nombre'), candado, elegible: !!document.querySelector('[data-accion=\"prn-tipo\"][data-valor=\"pack\"]'), pack, tipos, planTxt };"
  },
  {
   "nombre": "tp-sincupones-vales",
   "ruta": "vales",
-  "antes": "const pl=MAQUETA.planes.find(x=>x.id==='p2'); pl.funciones=pl.funciones.filter(f=>f!=='cupones'); C.E.prueba=null; C.resolver(); await pausa(300); await clic('[data-accion=\"cert-vender\"]', 500);",
-  "revisar": "return txt('#capas .sin-plan')"
+  "antes": "const pl=MAQUETA.planes.find(x=>x.id==='p2'); pl.funciones=pl.funciones.filter(f=>f!=='cupones'); C.E.prueba=null; C.resolver(); await pausa(300);",
+  "revisar": "const boton = !!document.querySelector('[data-accion=\"cert-vender\"]'); const sinPlan = !!document.querySelector('#app .sin-plan, #capas .sin-plan'); const planTxt = /con el plan/i.test((document.querySelector('#app') || {}).textContent || ''); const titulo = document.title; location.hash = 'promocion-cupones'; await pausa(600); const directo = txt('#contenido .sin-plan h2'); return { ok: !boton && !sinPlan && !planTxt && titulo === 'Coddvisor | Vales' && directo === 'Esto viene con el plan Premium', boton, sinPlan, planTxt, titulo, directo };"
  },
  {
   "nombre": "tp-sincupones-pdv-pack",
@@ -335,7 +335,7 @@
   "nombre": "tp-sincupones-pdv-panel",
   "ruta": "venta-nueva",
   "antes": "const pl=MAQUETA.planes.find(x=>x.id==='p2'); pl.funciones=pl.funciones.filter(f=>f!=='cupones'); C.E.prueba=null; C.resolver(); await pausa(300); C.E.borradores.venta={cliente:'publico',comp:'boleta',vendedor:'rq',nota:'',lineas:[{p:'blusa-lino',v:'S|rosa',cant:2,precio:64.9,costo:27}]}; C.guardar(); C.resolver(); await pausa(600);await clic('[data-accion=\"pdv-vale\"]', 500);",
-  "revisar": "return txt('.tp-candado')"
+  "revisar": "const panel = (document.querySelector('#capas') || {}).textContent || ''; const titulo = txt('#capas h2'), candado = txt('.tp-candado'); return { ok: titulo === 'Usar un vale' && !candado && !/cup[oó]n|con el plan/i.test(panel) && !!document.getElementById('vl-codigo'), titulo, candado };"
  },
  {
   "nombre": "tp-1024-cupon",
@@ -455,7 +455,8 @@
   "nombre": "tp-osc-pack-candado",
   "ruta": "promocion-nueva",
   "antes": "const pl=MAQUETA.planes.find(x=>x.id==='p2'); pl.funciones=pl.funciones.filter(f=>f!=='cupones'); C.E.prueba=null; C.resolver(); await pausa(300);",
-  "oscuro": true
+  "oscuro": true,
+  "revisar": "const candado = txt('.tp-opcion-candado'), pack = !!document.querySelector('[data-valor=\"pack\"]'), tipos = document.querySelectorAll('[data-accion=\"prn-tipo\"]').length; const planTxt = /Pack de varias prendas|con el plan/i.test(txt('#contenido') || ''); return { ok: !candado && !pack && !planTxt && tipos > 0, candado, pack, tipos, planTxt };"
  },
  {
   "nombre": "tp-osc-cel-cert",
@@ -464,5 +465,177 @@
   "w": 390,
   "h": 844,
   "tomas": 2
+ },
+ {
+  "nombre": "tp-pack-copia",
+  "ruta": "promociones",
+  "tomas": 2,
+  "antes": "const pk=C.tienda().promos.find(p=>p.tipo==='pack'); await clic('[data-accion=\"pr-menu\"][data-id=\"'+pk.id+'\"]', 400); await clic(porTexto('[role=menuitem]','Hacer una copia'), 700);",
+  "revisar": "return {ruta: location.hash, tipo: (document.querySelector('[data-accion=\"prn-tipo\"][aria-checked=\"true\"]')||{}).dataset, en: document.querySelector('#prn-en').value, chips: [...document.querySelectorAll('[data-accion=\"prn-pack-prod\"][aria-pressed=\"true\"]')].map(x=>x.dataset.valor), cant: document.querySelector('#prn-cant').value, precio: document.querySelector('#prn-precio').value, previa: txt('#prn-previa')}"
+ },
+ {
+  "nombre": "tp-pack-lista-vacia",
+  "ruta": "promocion-nueva",
+  "antes": "await clic('[data-accion=\"prn-tipo\"][data-valor=\"pack\"]', 300); const s=document.querySelector('#prn-en'); s.value='lista'; s.dispatchEvent(new Event('change',{bubbles:true})); await pausa(300); await escribir('#prn-nombre','Pack sin prendas'); await escribir('#prn-cant','3'); await escribir('#prn-precio','60'); await clic('[data-accion=\"prn-guardar\"]', 600);",
+  "revisar": "return {error: txt('#prn-prods-msg'), previa: txt('#prn-previa'), promos: C.tienda().promos.length}"
+ },
+ {
+  "nombre": "tp-pack-lista-quitar-chip",
+  "ruta": "promocion-nueva",
+  "antes": "await clic('[data-accion=\"prn-tipo\"][data-valor=\"pack\"]', 300); const s=document.querySelector('#prn-en'); s.value='lista'; s.dispatchEvent(new Event('change',{bubbles:true})); await pausa(300); await clic('[data-accion=\"prn-pack-prod\"][data-valor=\"polo-basico\"]', 200); await clic('[data-accion=\"prn-pack-prod\"][data-valor=\"jean-slim\"]', 200); await clic('[data-accion=\"prn-pack-prod\"][data-valor=\"polo-basico\"]', 200); await escribir('#prn-cant','2'); await escribir('#prn-precio','150');",
+  "revisar": "return {chips: [...document.querySelectorAll('[data-accion=\"prn-pack-prod\"][aria-pressed=\"true\"]')].map(x=>x.dataset.valor), previa: txt('#prn-previa')}"
+ },
+ {
+  "nombre": "tp-pdv-cupon-cliente-ya-uso",
+  "ruta": "venta-nueva",
+  "antes": "const t=C.tienda(); t.cupones.push({id:'CU-0099',codigo:'CLIENTE15',tipo:'pct',valor:0.15,minimo:0,en:'todo',topeTotal:null,topeCliente:1,desde:C.dia(-5,'00:00'),hasta:C.dia(10,'23:59'),estado:'activo',situacion:'activo',fecha:C.dia(-5,'10:00'),quien:'rq',historial:[]}); const v0=C.E.ventas.find(v=>!v.anulada && v.cliente==='carmen'); window.__v0=v0 && v0.id; if (v0) { const l=v0.lineas[0]; l.promo={id:'CU-0099',t:'Cupón CLIENTE15',antes:l.precio,desc:1}; } C.guardar();C.E.borradores.venta={cliente:'carmen',comp:'boleta',vendedor:'rq',nota:'',lineas:[{p:'blusa-lino',v:'S|rosa',cant:1,precio:64.9,costo:27}]}; C.guardar(); C.resolver(); await pausa(600); await clic('[data-accion=\"pdv-vale\"]', 500); await escribir('#vl-codigo','CLIENTE15', 350); await clic('#vl-ok', 700);",
+  "revisar": "return {venta0: window.__v0, error: txt('#vl-codigo-msg'), cupon: C.E.borradores.venta.cupon || null}"
+ },
+ {
+  "nombre": "tp-pdv-cupon-cliente-ok",
+  "ruta": "venta-nueva",
+  "antes": "const t=C.tienda(); t.cupones.push({id:'CU-0099',codigo:'CLIENTE15',tipo:'pct',valor:0.15,minimo:0,en:'todo',topeTotal:null,topeCliente:1,desde:C.dia(-5,'00:00'),hasta:C.dia(10,'23:59'),estado:'activo',situacion:'activo',fecha:C.dia(-5,'10:00'),quien:'rq',historial:[]}); C.guardar();C.E.borradores.venta={cliente:'luis',comp:'boleta',vendedor:'rq',nota:'',lineas:[{p:'blusa-lino',v:'S|rosa',cant:1,precio:64.9,costo:27}]}; C.guardar(); C.resolver(); await pausa(600); await clic('[data-accion=\"pdv-vale\"]', 500); await escribir('#vl-codigo','cliente15', 350); await clic('#vl-ok', 700);",
+  "revisar": "const b=C.E.borradores.venta; return {cupon: b.cupon || null, total: txt('.pdv-total.num'), linea: b.lineas.map(l=>[l.descPromo, l.promo && l.promo.t])}"
+ },
+ {
+  "nombre": "tp-puntos-vale-panel",
+  "ruta": "venta-nueva",
+  "antes": "C.E.negocioDatos.plan='p3'; C.guardar(); C.resolver(); await pausa(300); let v=null, via='';if (C.canjearPuntos) { for (const id of ['carmen','juana','luis','milagros']) { const r=C.canjearPuntos(id, 100); if (r && r.vale) { via='canjearPuntos:'+id; v = typeof r.vale==='string' ? (C.valePorCodigo(r.vale)||C.vale(r.vale)) : (r.vale.id ? C.vale(r.vale.id) : null); break; } } }if (!v) { v=C.crearVale({cliente:'carmen', monto:10, origen:{tipo:'mano', motivo:'Canje de 200 puntos'}, quien:'rq'}); via = via || 'crearVale (todavía no hay C.canjearPuntos)'; }window.__v=v.id; window.__cod=v.codigo; window.__cli=v.cliente; window.__via=via; C.guardar();C.E.borradores.venta={cliente:window.__cli,comp:'boleta',vendedor:'rq',nota:'',lineas:[{p:'blusa-lino',v:'S|rosa',cant:1,precio:64.9,costo:27}]}; C.guardar(); C.resolver(); await pausa(600); await clic('[data-accion=\"pdv-vale\"]', 500);",
+  "revisar": "const v=C.vale(window.__v); return {via: window.__via, cliente: window.__cli, codigo: window.__cod, origen: v.origen, estado: C.estadoVale(v).clave, enLista: !!document.querySelector('#capas [data-vale=\"'+window.__v+'\"]'), texto: txt('#capas [data-vale=\"'+window.__v+'\"]')}"
+ },
+ {
+  "nombre": "tp-puntos-vale-cobrado",
+  "ruta": "venta-nueva",
+  "antes": "C.E.negocioDatos.plan='p3'; C.guardar(); C.resolver(); await pausa(300); let v=null, via='';if (C.canjearPuntos) { for (const id of ['carmen','juana','luis','milagros']) { const r=C.canjearPuntos(id, 100); if (r && r.vale) { via='canjearPuntos:'+id; v = typeof r.vale==='string' ? (C.valePorCodigo(r.vale)||C.vale(r.vale)) : (r.vale.id ? C.vale(r.vale.id) : null); break; } } }if (!v) { v=C.crearVale({cliente:'carmen', monto:10, origen:{tipo:'mano', motivo:'Canje de 200 puntos'}, quien:'rq'}); via = via || 'crearVale (todavía no hay C.canjearPuntos)'; }window.__v=v.id; window.__cod=v.codigo; window.__cli=v.cliente; window.__via=via; C.guardar();C.E.borradores.venta={cliente:window.__cli,comp:'boleta',vendedor:'rq',nota:'',lineas:[{p:'blusa-lino',v:'S|rosa',cant:1,precio:64.9,costo:27}]}; C.guardar(); C.resolver(); await pausa(600); window.__mov0=C.movimientosDinero(C.HOY).length; await clic('[data-accion=\"pdv-vale\"]', 500); await clic('#capas [data-vale=\"'+window.__v+'\"]', 700); window.__falta=txt('.pdv-total.num'); await clic('[data-accion=\"pdv-cobrar\"]', 700); await clic('#confirmar-cobro', 900);",
+  "revisar": "const v=C.vale(window.__v), vt=C.E.ventas[C.E.ventas.length-1], m=C.movimientosDinero(C.HOY); return {via: window.__via, falta: window.__falta, venta: vt.id, cliente: vt.cliente, cobros: vt.cobros.map(c=>[c.medio,c.monto,c.vale||'']), saldo: C.saldoVale(v), estado: C.estadoVale(v).t, usos: v.usos.map(u=>[u.venta,u.monto]), movVale: m.filter(x=>x.lugar==='vale').length, movNuevos: m.length - window.__mov0}"
+ },
+ {
+  "nombre": "tp-puntos-vale-codigo",
+  "ruta": "venta-nueva",
+  "antes": "C.E.negocioDatos.plan='p3'; C.guardar(); C.resolver(); await pausa(300); let v=null, via='';if (C.canjearPuntos) { for (const id of ['carmen','juana','luis','milagros']) { const r=C.canjearPuntos(id, 100); if (r && r.vale) { via='canjearPuntos:'+id; v = typeof r.vale==='string' ? (C.valePorCodigo(r.vale)||C.vale(r.vale)) : (r.vale.id ? C.vale(r.vale.id) : null); break; } } }if (!v) { v=C.crearVale({cliente:'carmen', monto:10, origen:{tipo:'mano', motivo:'Canje de 200 puntos'}, quien:'rq'}); via = via || 'crearVale (todavía no hay C.canjearPuntos)'; }window.__v=v.id; window.__cod=v.codigo; window.__cli=v.cliente; window.__via=via; C.guardar();C.E.borradores.venta={cliente:'publico',comp:'boleta',vendedor:'rq',nota:'',lineas:[{p:'blusa-lino',v:'S|rosa',cant:1,precio:64.9,costo:27}]}; C.guardar(); C.resolver(); await pausa(600); await clic('[data-accion=\"pdv-vale\"]', 500); await escribir('#vl-codigo', window.__cod.toLowerCase(), 350); await clic('#vl-ok', 700);",
+  "revisar": "const b=C.E.borradores.venta; return {via: window.__via, vale: b.vale || null, cliente: b.cliente, duenoVale: window.__cli, falta: txt('.pdv-total.num'), fila: txt('.pdv-vale')}"
+ },
+ {
+  "nombre": "tp-puntos-vale-otro-cliente",
+  "ruta": "venta-nueva",
+  "antes": "C.E.negocioDatos.plan='p3'; C.guardar(); C.resolver(); await pausa(300); let v=null, via='';if (C.canjearPuntos) { for (const id of ['carmen','juana','luis','milagros']) { const r=C.canjearPuntos(id, 100); if (r && r.vale) { via='canjearPuntos:'+id; v = typeof r.vale==='string' ? (C.valePorCodigo(r.vale)||C.vale(r.vale)) : (r.vale.id ? C.vale(r.vale.id) : null); break; } } }if (!v) { v=C.crearVale({cliente:'carmen', monto:10, origen:{tipo:'mano', motivo:'Canje de 200 puntos'}, quien:'rq'}); via = via || 'crearVale (todavía no hay C.canjearPuntos)'; }window.__v=v.id; window.__cod=v.codigo; window.__cli=v.cliente; window.__via=via; C.guardar(); const otro = window.__cli==='luis' ? 'juana' : 'luis';C.E.borradores.venta={cliente:otro,comp:'boleta',vendedor:'rq',nota:'',lineas:[{p:'blusa-lino',v:'S|rosa',cant:1,precio:64.9,costo:27}]}; C.guardar(); C.resolver(); await pausa(600); await clic('[data-accion=\"pdv-vale\"]', 500); await escribir('#vl-codigo', window.__cod, 350); await clic('#vl-ok', 700);",
+  "revisar": "return {via: window.__via, error: txt('#vl-codigo-msg'), vale: C.E.borradores.venta.vale || null}"
+ },
+ {
+  "nombre": "tp-puntos-vale-anulado",
+  "ruta": "venta-nueva",
+  "antes": "C.E.negocioDatos.plan='p3'; C.guardar(); C.resolver(); await pausa(300); let v=null, via='';if (C.canjearPuntos) { for (const id of ['carmen','juana','luis','milagros']) { const r=C.canjearPuntos(id, 100); if (r && r.vale) { via='canjearPuntos:'+id; v = typeof r.vale==='string' ? (C.valePorCodigo(r.vale)||C.vale(r.vale)) : (r.vale.id ? C.vale(r.vale.id) : null); break; } } }if (!v) { v=C.crearVale({cliente:'carmen', monto:10, origen:{tipo:'mano', motivo:'Canje de 200 puntos'}, quien:'rq'}); via = via || 'crearVale (todavía no hay C.canjearPuntos)'; }window.__v=v.id; window.__cod=v.codigo; window.__cli=v.cliente; window.__via=via; C.guardar();C.E.borradores.venta={cliente:window.__cli,comp:'boleta',vendedor:'rq',nota:'',lineas:[{p:'blusa-lino',v:'S|rosa',cant:1,precio:64.9,costo:27}]}; C.guardar(); C.resolver(); await pausa(600); await clic('[data-accion=\"pdv-vale\"]', 500); await clic('#capas [data-vale=\"'+window.__v+'\"]', 700); await clic('[data-accion=\"pdv-cobrar\"]', 700); await clic('#confirmar-cobro', 900); const vt=C.E.ventas[C.E.ventas.length-1]; window.__vt=vt.id; window.__s1=C.saldoVale(C.vale(window.__v)); C.anularUsoVale(window.__v, vt.id); window.__s2=C.saldoVale(C.vale(window.__v)); C.reponerUsoVale(window.__v, vt.id); window.__s3=C.saldoVale(C.vale(window.__v)); C.anularUsoVale(window.__v, vt.id); C.ir('vale-'+window.__v); await pausa(700);",
+  "revisar": "const v=C.vale(window.__v); return {via: window.__via, saldos: [window.__s1, window.__s2, window.__s3, C.saldoVale(v)], usos: v.usos.map(u=>[u.venta,u.monto,!!u.anulado]), lista: txt('section[aria-labelledby=\"t-usos\"]')}"
+ },
+ {
+  "nombre": "tp-puntos-vale-ficha",
+  "ruta": "vales",
+  "antes": "C.E.negocioDatos.plan='p3'; C.guardar(); C.resolver(); await pausa(300); let v=null, via='';if (C.canjearPuntos) { for (const id of ['carmen','juana','luis','milagros']) { const r=C.canjearPuntos(id, 100); if (r && r.vale) { via='canjearPuntos:'+id; v = typeof r.vale==='string' ? (C.valePorCodigo(r.vale)||C.vale(r.vale)) : (r.vale.id ? C.vale(r.vale.id) : null); break; } } }if (!v) { v=C.crearVale({cliente:'carmen', monto:10, origen:{tipo:'mano', motivo:'Canje de 200 puntos'}, quien:'rq'}); via = via || 'crearVale (todavía no hay C.canjearPuntos)'; }window.__v=v.id; window.__cod=v.codigo; window.__cli=v.cliente; window.__via=via; C.guardar(); C.ir('vale-'+window.__v); await pausa(700);",
+  "revisar": "return {via: window.__via, titulo: txt('h1'), origen: txt('#contenido .tarjeta.bloque p.medio'), boton: !!document.querySelector('[data-accion=\"vale-usar\"]')}"
+ },
+ {
+  "nombre": "tp-puntos-vale-lista",
+  "ruta": "vales",
+  "antes": "C.E.negocioDatos.plan='p3'; C.guardar(); C.resolver(); await pausa(300); let v=null, via='';if (C.canjearPuntos) { for (const id of ['carmen','juana','luis','milagros']) { const r=C.canjearPuntos(id, 100); if (r && r.vale) { via='canjearPuntos:'+id; v = typeof r.vale==='string' ? (C.valePorCodigo(r.vale)||C.vale(r.vale)) : (r.vale.id ? C.vale(r.vale.id) : null); break; } } }if (!v) { v=C.crearVale({cliente:'carmen', monto:10, origen:{tipo:'mano', motivo:'Canje de 200 puntos'}, quien:'rq'}); via = via || 'crearVale (todavía no hay C.canjearPuntos)'; }window.__v=v.id; window.__cod=v.codigo; window.__cli=v.cliente; window.__via=via; C.guardar(); C.resolver(); await pausa(600); await escribir('#vale-q', window.__cod, 400);",
+  "revisar": "return {via: window.__via, fila: txt('#vale-res tbody')}"
+ },
+ {
+  "nombre": "tp-dr-cupon",
+  "ruta": "promocion-cupon-CU-0001",
+  "antes": "await como('dr');",
+  "revisar": "return {codigo: txt('h1'), compartir: !!document.querySelector('[data-accion=\"cu-compartir\"]'), menu: !!document.querySelector('[data-accion=\"cu-menu\"]')}"
+ },
+ {
+  "nombre": "tp-dr-cupon-nuevo",
+  "ruta": "promocion-cupon-nuevo",
+  "antes": "await como('dr');",
+  "revisar": "return {codigo: !!document.getElementById('cn-codigo'), guardar: !!document.querySelector('[data-accion=\"cn-guardar\"]'), candado: txt('.vacio h2')}"
+ },
+ {
+  "nombre": "tp-dr-cert",
+  "ruta": "vale-R-1001",
+  "antes": "await como('dr');",
+  "revisar": "return {titulo: txt('h1'), usar: !!document.querySelector('[data-accion=\"vale-usar\"]'), menu: !!document.querySelector('[data-accion=\"vale-menu\"]')}"
+ },
+ {
+  "nombre": "tp-dr-pack-nueva",
+  "ruta": "promocion-nueva",
+  "antes": "await como('dr');",
+  "revisar": "return {pack: !!document.querySelector('[data-accion=\"prn-tipo\"][data-valor=\"pack\"], [data-valor=\"pack\"]'), candado: !!document.querySelector('.tp-opcion-candado')}"
+ },
+ {
+  "nombre": "tp-lc-cert",
+  "ruta": "vale-R-1001",
+  "antes": "await como('lc');",
+  "revisar": "return {titulo: txt('h1'), usar: !!document.querySelector('[data-accion=\"vale-usar\"]'), menu: !!document.querySelector('[data-accion=\"vale-menu\"]')}"
+ },
+ {
+  "nombre": "tp-lc-pack-nueva",
+  "ruta": "promocion-nueva",
+  "antes": "await como('lc');",
+  "revisar": "return {titulo: txt('h1'), candado: txt('.vacio h2'), form: !!document.getElementById('prn-nombre')}"
+ },
+ {
+  "nombre": "tp-ct-cupon",
+  "ruta": "promocion-cupon-CU-0001",
+  "antes": "C.miembro('dr').rol = 'contador'; await como('dr');",
+  "revisar": "return {codigo: txt('h1'), compartir: !!document.querySelector('[data-accion=\"cu-compartir\"]'), menu: !!document.querySelector('[data-accion=\"cu-menu\"]')}"
+ },
+ {
+  "nombre": "tp-ct-cupon-nuevo",
+  "ruta": "promocion-cupon-nuevo",
+  "antes": "C.miembro('dr').rol = 'contador'; await como('dr');",
+  "revisar": "return {candado: txt('.vacio h2'), texto: txt('.vacio p'), form: !!document.getElementById('cn-codigo'), boton: (document.querySelector('.vacio a.btn')||{}).hash || ''}"
+ },
+ {
+  "nombre": "tp-ct-pack-nueva",
+  "ruta": "promocion-nueva",
+  "antes": "C.miembro('dr').rol = 'contador'; await como('dr');",
+  "revisar": "return {titulo: txt('h1'), candado: txt('.vacio h2'), form: !!document.getElementById('prn-nombre')}"
+ },
+ {
+  "nombre": "tp-basico-cupones",
+  "ruta": "promocion-cupones",
+  "antes": "C.E.negocioDatos.plan='p1'; C.E.prueba=null; C.guardar(); C.resolver(); await pausa(300);",
+  "revisar": "return txt('.sin-plan h2')"
+ },
+ {
+  "nombre": "tp-basico-cupon",
+  "ruta": "promocion-cupon-CU-0001",
+  "antes": "C.E.negocioDatos.plan='p1'; C.E.prueba=null; C.guardar(); C.resolver(); await pausa(300);",
+  "revisar": "return txt('.sin-plan h2')"
+ },
+ {
+  "nombre": "tp-basico-cupon-nuevo",
+  "ruta": "promocion-cupon-nuevo",
+  "antes": "C.E.negocioDatos.plan='p1'; C.E.prueba=null; C.guardar(); C.resolver(); await pausa(300);",
+  "revisar": "return txt('.sin-plan h2')"
+ },
+ {
+  "nombre": "tp-basico-cert",
+  "ruta": "vale-R-1001",
+  "antes": "C.E.negocioDatos.plan='p1'; C.E.prueba=null; C.guardar(); C.resolver(); await pausa(300);",
+  "revisar": "return txt('.sin-plan h2')"
+ },
+ {
+  "nombre": "tp-basico-pack-nueva",
+  "ruta": "promocion-nueva",
+  "antes": "C.E.negocioDatos.plan='p1'; C.E.prueba=null; C.guardar(); C.resolver(); await pausa(300);",
+  "revisar": "return txt('.sin-plan h2')"
+ },
+ {
+  "nombre": "tp-cel-ct-cupon-nuevo",
+  "ruta": "promocion-cupon-nuevo",
+  "w": 390,
+  "h": 844,
+  "antes": "C.miembro('dr').rol = 'contador'; await como('dr');",
+  "revisar": "return {candado: txt('.vacio h2'), boton: (document.querySelector('.vacio a.btn')||{}).hash || ''}"
+ },
+ {
+  "nombre": "tp-osc-lc-cupon-nuevo",
+  "ruta": "promocion-cupon-nuevo",
+  "oscuro": true,
+  "antes": "await como('lc');",
+  "revisar": "return {candado: txt('.vacio h2'), texto: txt('.vacio p')}"
  }
 ]

@@ -557,14 +557,16 @@
         (h.quien ? ' Lo anotó ' + e(C.persona(h.quien).nombre) + (otroDia ? ' el ' + C.fecha(h.anotado) : '') + '.' : '') + '</span></span></li>';
     }).join('') + '</ol><p class="campo__nota">Cada cambio es una línea nueva. Lo anterior no se borra ni se pisa.</p></section>';
   }
-  // Su asistencia, sus vacaciones y sus boletas, solo si esas pantallas ya existen y quien mira las puede abrir
+  // Su asistencia, sus vacaciones y sus boletas, solo si quien mira abre esas pantallas (C.abre): que existan, que el
+  // plan las traiga, que el negocio las tenga prendidas y que su rol lo deje entrar. Lo que el plan no trae no se
+  // ofrece ni lleva candado (cambio del 8-dic-2026). Si no queda ninguna, el bloque no sale
   function enlacesHTML(t) {
     var l = [['asistencia', 'clock', 'Asistencia'], ['vacaciones', 'calendar-clock', 'Vacaciones y permisos'], ['planilla', 'banknote', 'Boletas de pago'],
       ['contrato-' + t.id, 'file-text', 'Contrato y documentos'], ['adelantos', 'hand-coins', 'Adelantos y préstamos']]
-      .filter(function (x) { return C.existeRuta(x[0]) && !C.rutaSinPermiso(x[0]); });
+      .filter(function (x) { return C.abre(x[0]); });
     if (!l.length) return '';
     return '<section class="tarjeta bloque" aria-labelledby="t-ta-mas"><h2 id="t-ta-mas">Más de ' + e(t.corto) + '</h2><div class="opciones">' + l.map(function (x) {
-      return '<a class="opcion" href="#' + x[0] + '">' + C.ic(x[1]) + '<span>' + e(x[2]) + '</span>' + (C.rutaSinPlan(x[0]) ? C.ic('lock', 'ic-16') : '') + '</a>'; }).join('') + '</div></section>';
+      return '<a class="opcion" href="#' + x[0] + '">' + C.ic(x[1]) + '<span>' + e(x[2]) + '</span></a>'; }).join('') + '</div></section>';
   }
   C.ruta(/^trabajador-(.+)$/, function (id) {
     S();

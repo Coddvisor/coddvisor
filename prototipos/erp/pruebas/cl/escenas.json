@@ -646,5 +646,182 @@
   "h": 900,
   "antes": "['vehiculos', 'conductores'].forEach(k => C.E.flota[k].forEach(x => { x.estado = 'inactivo'; x.baja = { fecha: C.ahora(), quien: 'rq' }; })); C.guardar(); C.guiaDesde({motivo:'sedes',de:'gam',a:'oli',lineas:[{p:'polo-basico',cant:{'M|negro':3}}]},true); await pausa(600); ",
   "revisar": "return { nota: txt('.tarjeta [href=\"#vehiculos\"]'), chips: document.querySelectorAll('.cl-elige .chip').length };"
+ },
+ {
+  "nombre": "cl-medida-cliente",
+  "ruta": "cliente-carmen",
+  "w": 1440,
+  "h": 900,
+  "antes": "C.E.negocioDatos.plan='p3'; C.guardar(); C.resolver(); await pausa(300); await clic('[data-accion=pestana][data-grupo=cliente][data-valor=datos]', 400); const s = document.querySelector('#pe-v-c5'); s.value = 'L'; s.dispatchEvent(new Event('change', { bubbles: true })); await pausa(200); C.resolver(); await pausa(400); document.querySelector('.cl-propios').scrollIntoView({ block: 'center' }); await pausa(200);",
+  "revisar": "return { guardado: C.valorCampo('cliente', 'carmen', 'c5'), tras: (document.querySelector('#pe-v-c5') || {}).value, titulo: txt('#t-propios'), campos: [...document.querySelectorAll('.cl-propios .campo > label')].map(l => l.textContent.trim()), nota: txt('.cl-propios__nota'), quietos: document.querySelectorAll('.cl-propios [disabled], #form-datos [disabled]').length, guardar: !!document.querySelector('#form-datos [type=submit]') };"
+ },
+ {
+  "nombre": "cl-medida-proveedor",
+  "ruta": "proveedor-andinos",
+  "w": 1440,
+  "h": 900,
+  "antes": "C.E.negocioDatos.plan='p3'; C.guardar(); C.resolver(); await pausa(300); await clic('[data-accion=pestana][data-grupo=proveedor][data-valor=datos]', 400); const s = document.querySelector('#pe-v-c8'); s.value = '36'; s.dispatchEvent(new Event('change', { bubbles: true })); await pausa(200); C.resolver(); await pausa(400); document.querySelector('.cl-propios').scrollIntoView({ block: 'center' }); await pausa(200);",
+  "revisar": "return { guardado: C.valorCampo('proveedor', 'andinos', 'c8'), tras: (document.querySelector('#pe-v-c8') || {}).value, campos: [...document.querySelectorAll('.cl-propios .campo > label')].map(l => l.textContent.trim()), nota: txt('.cl-propios__nota'), guardar: !!document.querySelector('#form-datos [type=submit]') };"
+ },
+ {
+  "nombre": "cl-medida-contador",
+  "ruta": "cliente-carmen",
+  "w": 1440,
+  "h": 900,
+  "tomas": 2,
+  "antes": "C.E.negocioDatos.plan='p3'; C.guardar(); C.miembro('dr').rol = 'contador'; await como('dr'); await clic('[data-accion=pestana][data-grupo=cliente][data-valor=datos]', 400);",
+  "revisar": "const p = document.querySelectorAll('.cl-propios [data-cambio=pe-valor]'); return { aviso: txt('#form-datos .aviso'), propios: p.length, quietos: [...p].filter(x => x.disabled).length, formQuietos: document.querySelectorAll('#form-datos [disabled]').length, formTotal: document.querySelectorAll('#form-datos input:not([type=hidden]), #form-datos select, #form-datos textarea').length, guardar: !!document.querySelector('#form-datos [type=submit]'), permiso: document.querySelectorAll('[data-accion=permiso-mensajes]').length, nota: txt('.cl-propios__nota') };"
+ },
+ {
+  "nombre": "cl-medida-lc-proveedor",
+  "ruta": "proveedor-andinos",
+  "w": 1440,
+  "h": 900,
+  "antes": "C.E.negocioDatos.plan='p3'; C.guardar(); await como('lc'); await clic('[data-accion=pestana][data-grupo=proveedor][data-valor=datos]', 400); document.querySelector('.cl-propios').scrollIntoView({ block: 'center' }); await pausa(200);",
+  "revisar": "const p = document.querySelectorAll('.cl-propios [data-cambio=pe-valor]'); return { aviso: txt('#form-datos .aviso'), propios: p.length, quietos: [...p].filter(x => x.disabled).length, guardar: !!document.querySelector('#form-datos [type=submit]'), nota: txt('.cl-propios__nota') };"
+ },
+ {
+  "nombre": "cl-medida-lc-cliente",
+  "ruta": "cliente-carmen",
+  "w": 1440,
+  "h": 900,
+  "antes": "C.E.negocioDatos.plan='p3'; C.guardar(); await como('lc'); await clic('[data-accion=pestana][data-grupo=cliente][data-valor=datos]', 400); const s = document.querySelector('#pe-v-c7'); s.value = 'Se lo recomendaron'; s.dispatchEvent(new Event('change', { bubbles: true })); await pausa(300); document.querySelector('.cl-propios').scrollIntoView({ block: 'center' }); await pausa(200);",
+  "revisar": "const p = document.querySelectorAll('.cl-propios [data-cambio=pe-valor]'); return { guardado: C.valorCampo('cliente', 'carmen', 'c7'), quietos: [...p].filter(x => x.disabled).length, guardar: !!document.querySelector('#form-datos [type=submit]'), aviso: txt('#form-datos .aviso') };"
+ },
+ {
+  "nombre": "cl-medida-p2",
+  "ruta": "cliente-carmen",
+  "w": 1440,
+  "h": 900,
+  "antes": "await clic('[data-accion=pestana][data-grupo=cliente][data-valor=datos]', 400);",
+  "revisar": "return { plan: C.E.negocioDatos.plan, propios: !!document.querySelector('.cl-propios'), form: !!document.querySelector('#form-datos'), guardar: !!document.querySelector('#form-datos [type=submit]') };"
+ },
+ {
+  "nombre": "cl-medida-publico",
+  "ruta": "cliente-publico",
+  "w": 1440,
+  "h": 900,
+  "antes": "C.E.negocioDatos.plan='p3'; C.guardar(); C.resolver(); await pausa(300); await clic('[data-accion=pestana][data-grupo=cliente][data-valor=datos]', 400);",
+  "revisar": "return { propios: !!document.querySelector('.cl-propios'), form: !!document.querySelector('#form-datos') };"
+ },
+ {
+  "nombre": "cl-medida-cel",
+  "ruta": "cliente-carmen",
+  "w": 390,
+  "h": 844,
+  "antes": "C.E.negocioDatos.plan='p3'; C.guardar(); C.resolver(); await pausa(300); await clic('[data-accion=pestana][data-grupo=cliente][data-valor=datos]', 400); document.querySelector('.cl-propios').scrollIntoView({ block: 'center' }); await pausa(200);",
+  "revisar": "return { campos: [...document.querySelectorAll('.cl-propios .campo > label')].map(l => l.textContent.trim()), nota: txt('.cl-propios__nota') };"
+ },
+ {
+  "nombre": "cl-medida-oscuro",
+  "ruta": "proveedor-andinos",
+  "w": 1440,
+  "h": 900,
+  "oscuro": true,
+  "antes": "C.E.negocioDatos.plan='p3'; C.guardar(); C.resolver(); await pausa(300); await clic('[data-accion=pestana][data-grupo=proveedor][data-valor=datos]', 400); document.querySelector('.cl-propios').scrollIntoView({ block: 'end' }); await pausa(200);",
+  "revisar": "return { campos: [...document.querySelectorAll('.cl-propios .campo > label')].map(l => l.textContent.trim()) };"
+ },
+ {
+  "nombre": "cl-datos-deshacer",
+  "ruta": "cliente-luis",
+  "w": 1440,
+  "h": 900,
+  "antes": "await clic('[data-accion=pestana][data-grupo=cliente][data-valor=datos]', 400); window.__antes = C.cliente('luis').celular; await escribir('#d-celular', '999 111 222'); document.querySelector('#form-datos button[type=submit]').click(); await pausa(400); window.__guardado = C.cliente('luis').celular; await clic('.toast button', 500);",
+  "revisar": "return { antes: window.__antes, guardado: window.__guardado, ahora: C.cliente('luis').celular, campo: (document.querySelector('#d-celular') || {}).value };"
+ },
+ {
+  "nombre": "cl-datos-cumple-medio",
+  "ruta": "cliente-luis",
+  "w": 1440,
+  "h": 900,
+  "antes": "await clic('[data-accion=pestana][data-grupo=cliente][data-valor=datos]', 400); window.__antes = C.cumpleDe('luis'); const d = document.querySelector('#d-cumple-dia'), m = document.querySelector('#d-cumple-mes'); m.value = ''; m.dispatchEvent(new Event('change', { bubbles: true })); d.value = '10'; d.dispatchEvent(new Event('change', { bubbles: true })); await pausa(200); document.querySelector('#form-datos button[type=submit]').click(); await pausa(300);",
+  "revisar": "return { antes: window.__antes, ahora: C.cumpleDe('luis'), toast: txt('.toast'), msg: txt('#d-cumple-msg'), foco: document.activeElement && document.activeElement.id };"
+ },
+ {
+  "nombre": "cl-medida-contador-proveedor",
+  "ruta": "proveedor-andinos",
+  "w": 390,
+  "h": 844,
+  "antes": "C.E.negocioDatos.plan='p3'; C.guardar(); C.miembro('dr').rol = 'contador'; await como('dr'); await clic('[data-accion=pestana][data-grupo=proveedor][data-valor=datos]', 400); document.querySelector('#form-datos').scrollIntoView({ block: 'start' }); await pausa(200);",
+  "revisar": "const p = document.querySelectorAll('.cl-propios [data-cambio=pe-valor]'); return { aviso: txt('#form-datos .aviso'), quietos: [...p].filter(x => x.disabled).length, propios: p.length, guardar: !!document.querySelector('#form-datos [type=submit]') };"
+ },
+ {
+  "nombre": "cl-pedidos-lc",
+  "ruta": "pedidos",
+  "w": 1440,
+  "h": 900,
+  "antes": "C.E.negocioDatos.plan='p3'; C.guardar(); await como('lc'); await pausa(200);",
+  "revisar": "return { titulo: txt('#app h1'), tarde: txt('.aviso.error'), relojes: [...document.querySelectorAll('#app .tabla .celda-estado')].map(c => c.textContent.trim()).slice(0, 3), separar: document.querySelectorAll('#app [data-accion=ped-separar]').length, candado: txt('#app .aviso.info') };"
+ },
+ {
+  "nombre": "cl-pedidos-contador",
+  "ruta": "pedidos",
+  "w": 1440,
+  "h": 900,
+  "antes": "C.E.negocioDatos.plan='p3'; C.guardar(); C.miembro('dr').rol = 'contador'; await como('dr'); await pausa(200);",
+  "revisar": "return { titulo: txt('#app h1'), tarde: txt('.aviso.error'), relojes: [...document.querySelectorAll('#app .tabla .celda-estado')].map(c => c.textContent.trim()).slice(0, 3), separar: document.querySelectorAll('#app [data-accion=ped-separar]').length, candado: txt('#app .aviso.info'), avisos: C.avisosClientes().length };"
+ },
+ {
+  "nombre": "cl-pedidos-dr-cel",
+  "ruta": "pedidos",
+  "w": 390,
+  "h": 844,
+  "antes": "C.E.negocioDatos.plan='p3'; C.guardar(); await como('dr'); await pausa(200);",
+  "revisar": "return { titulo: txt('#app h1'), tarde: txt('.aviso.error'), avisos: C.avisosClientes().map(a => a.id) };"
+ },
+ {
+  "nombre": "cl-pedidos-p2",
+  "ruta": "pedidos",
+  "w": 1440,
+  "h": 900,
+  "revisar": "return { plan: C.E.negocioDatos.plan, titulo: txt('#app h1'), texto: txt('#app .vacio, #app .tarjeta-plana'), avisos: C.avisosClientes().map(a => a.id) };"
+ },
+ {
+  "nombre": "cl-cumple-dr",
+  "ruta": "clientes",
+  "w": 1024,
+  "h": 768,
+  "antes": "await como('dr'); await clic('[data-accion=filtro-clientes][data-valor=cumple]');",
+  "revisar": "return { filas: document.querySelectorAll('.cl-cumples .fila-ajuste').length, botones: document.querySelectorAll('[data-accion=cumple-saludar]').length, avisos: C.avisosClientes().map(a => a.titulo) };"
+ },
+ {
+  "nombre": "cl-avisos-forma",
+  "ruta": "inicio",
+  "w": 1440,
+  "h": 900,
+  "antes": "C.E.negocioDatos.plan='p3'; C.guardar(); C.resolver(); await pausa(300);",
+  "revisar": "const k = ['id', 'tono', 'icono', 'titulo', 'texto', 'ruta', 'boton']; const l = C.avisosClientes(); return { n: l.length, malos: l.filter(a => k.some(x => typeof a[x] !== 'string')).map(a => a.id), rutas: l.map(a => a.ruta + ' => ' + C.existeRuta(a.ruta)), enInicio: [...document.querySelectorAll('#app .aviso, #app .tarea, #app [class*=aviso]')].map(x => x.textContent.replace(/\\s+/g, ' ').trim()).filter(t => /pedido|cumple/i.test(t)).slice(0, 4) };"
+ },
+ {
+  "nombre": "cl-inicio-todos",
+  "ruta": "inicio",
+  "w": 1440,
+  "h": 900,
+  "antes": "C.E.negocioDatos.plan='p3'; C.guardar(); C.resolver(); await pausa(300); const b = document.querySelector('[data-accion=abrir-grupo][data-tipo=_otras]'); if (b) { b.click(); await pausa(400); } const x = document.querySelector('#app a.tarea[href=\"#pedidos\"]'); if (x) x.scrollIntoView({ block: 'center' }); await pausa(200);",
+  "revisar": "return [...document.querySelectorAll('#app a.tarea[href=\"#pedidos\"], #app a.tarea[href=\"#cliente-carmen\"]')].map(a => a.textContent.replace(/\\s+/g, ' ').trim());"
+ },
+ {
+  "nombre": "cl-inicio-lc",
+  "ruta": "inicio",
+  "w": 390,
+  "h": 844,
+  "antes": "C.E.negocioDatos.plan='p3'; C.guardar(); await como('lc'); const x = document.querySelector('#app a.tarea[href=\"#pedidos\"]'); if (x) x.scrollIntoView({ block: 'center' }); await pausa(200);",
+  "revisar": "return [...document.querySelectorAll('#app a.tarea[href=\"#pedidos\"], #app a.tarea[href=\"#cliente-carmen\"]')].map(a => a.textContent.replace(/\\s+/g, ' ').trim());"
+ },
+ {
+  "nombre": "cl-anotar-cumple",
+  "ruta": "cliente-juana",
+  "w": 1440,
+  "h": 900,
+  "antes": "window.__a = C.anotarCumple('juana', '05-20'); window.__b = C.cumpleDe('juana'); window.__c = C.anotarCumple('juana', window.__a); C.resolver(); await pausa(300);",
+  "revisar": "return { antes: window.__a, nuevo: window.__b, devolvio: window.__c, vuelto: C.cumpleDe('juana'), publico: C.anotarCumple('publico', '01-01'), ficha: txt('.cl-gustos__filas dd:last-of-type') };"
+ },
+ {
+  "nombre": "cl-ficha-sin-cumple-contador",
+  "ruta": "cliente-juana",
+  "w": 1440,
+  "h": 900,
+  "antes": "C.E.clientesEdit = { juana: { cumple: '' } }; C.guardar(); C.miembro('dr').rol = 'contador'; await como('dr'); document.querySelector('.cl-gustos').scrollIntoView({ block: 'center' }); await pausa(200);",
+  "revisar": "return { anotar: document.querySelectorAll('[data-accion=cumple-anotar]').length, fila: txt('.cl-gustos__filas dd:last-of-type') };"
  }
 ]

@@ -230,6 +230,8 @@
   /* ---------- Quién ve qué ---------- */
   function esMio(t) { var m = C.miTrabajador(); return !!m && m.id === t.id; }
   function veLista() { return C.cumple(PIDE); }
+  // El menú pregunta lo mismo para nombrar la fila: quien no ve la lista abre «Mi contrato»
+  C.veContratos = veLista;
   function misSedes() { return C.sedesDePersonal(); }
   // Lo de otro lo ve quien abre la lista y, si su rol es de sedes, solo lo de su gente
   function veA(t) { return esMio(t) || (veLista() && misSedes().indexOf(t.sede) >= 0); }

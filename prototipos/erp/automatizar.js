@@ -226,9 +226,13 @@
       horario: { de: '09:00', a: '20:00' },
       // Con la regla «Cerrar la venta sola», cuánto se ve «Llegó» antes de cerrarla
       cierreMs: 1200,
-      // A medio camino: la tarjeta sale en Integraciones cuando estén celular(), tarjetaCelular() y la pantalla
-      // «integracion-celular». Lo que falta está en prototipos/erp/pruebas/PENDIENTES.md, encargo «yp»
-      listo: false
+      // El pago de prueba al conectar queda en la lista con este motivo: no es una venta
+      motivoPrueba: 'El pago de prueba al conectar',
+      // En la maqueta, «Simular que no hay señal» la corta desde hace estos minutos
+      sinSenalEjemploMin: 25,
+      // La tarjeta en Integraciones, la pantalla «integracion-celular», la caja y el aviso de Inicio están listos.
+      // Con «false» se apagan todos sin tocar el resto de Integraciones
+      listo: true
     }
   });
   var YP = D.avisosCelular;
@@ -260,8 +264,8 @@
     'in-aviso-nuevo', 'in-aviso-guardar', 'in-aviso-pausar', 'in-aviso-quitar', 'in-reenviar', 'in-probar-aviso'
   ].forEach(function (a) { D.permisosAcciones[a] = 'ajustes'; });
   // Avisos de pago en su celular: conectarlo es del dueño; los pagos de hoy los revisa también quien confirma cobros
-  ['yp-conectar', 'yp-desconectar'].forEach(function (a) { D.permisosAcciones[a] = 'ajustes'; });
-  ['yp-unir', 'yp-no-venta', 'yp-volver', 'yp-simular-pago', 'yp-simular-senal'].forEach(function (a) { D.permisosAcciones[a] = { alguno: ['ajustes', 'confirmar-cobro'] }; });
+  ['yp-conectar', 'yp-conectar-ok', 'yp-desconectar'].forEach(function (a) { D.permisosAcciones[a] = 'ajustes'; });
+  ['yp-unir', 'yp-unir-ok', 'yp-no-venta', 'yp-no-venta-ok', 'yp-volver', 'yp-simular-pago', 'yp-simular-senal'].forEach(function (a) { D.permisosAcciones[a] = { alguno: ['ajustes', 'confirmar-cobro'] }; });
   Object.assign(D.permisosRutas, {
     'integraciones': { pide: 'ajustes', titulo: 'Integraciones', activo: 'ajustes', texto: 'Aquí se decide qué datos salen del negocio.', boton: ['ajustes', 'Volver a Ajustes'] },
     // Va antes que «integracion-»: gana la primera que calza
@@ -395,6 +399,9 @@
   // A una persona se la saluda por su nombre; a una empresa (tiene RUC y no DNI), por su nombre entero
   function nombreCorto(id) { var c = C.cliente(id); return c.ruc && !c.dni ? String(c.nombre) : String(c.nombre).split(' ')[0]; }
   function hoyEs(md) { var d = new Date(C.HOY); return !!md && md[0] === d.getMonth() + 1 && md[1] === d.getDate(); }
+  // El cumpleaños vive en la ficha del cliente (clientes.js, C.cumpleDe da «MM-DD»): se lee ahí. Sin ella, el de ejemplo de aquí
+  function cumpleMD(id) { if (!C.cumpleDe) return S().cumples[id]; var v = C.cumpleDe(id); return v ? [+v.slice(0, 2), +v.slice(3, 5)] : null; }
+  function conCumple() { return C.cumpleDe ? C.clientes().map(function (c) { return c.id; }).filter(function (id) { return !!C.cumpleDe(id); }) : Object.keys(S().cumples); }
   function valeVence() { var n = (C.reglaDef('vale-vigencia') && C.regla('vale-vigencia')) || A.valeDias; return C.dia(+n || A.valeDias, '23:59'); }
 
   /* ======================== Lo que haría cada receta ahora ========================
@@ -483,8 +490,7 @@
       });
     },
     'cumple': function (def, d) {
-      var cu = S().cumples;
-      return Object.keys(cu).filter(function (id) { return hoyEs(cu[id]); }).map(function (id) {
+      return conCumple().filter(function (id) { return hoyEs(cumpleMD(id)); }).map(function (id) {
         return alCliente(def, id, 'Cumple años hoy. Vale de ' + C.soles(d.monto), { monto: C.soles(d.monto), vence: C.fecha(valeVence()) });
       });
     },
@@ -517,7 +523,7 @@
       if (r.faltan.length) return sinEncargado(r.faltan) + ': diga a quién avisar.';
       if (!r.personas.length) return 'Nadie del equipo recibe este aviso: elija a quién avisar.';
     }
-    if (def.id === 'cumple' && !Object.keys(S().cumples).length) return 'Ningún cliente tiene anotado su cumpleaños.';
+    if (def.id === 'cumple' && !conCumple().length) return 'Ningún cliente tiene anotado su cumpleaños.';
     if (def.grupo === 'clientes' && S().salida === 'solo' && !numeroNegocio()) return 'Falta el celular de su negocio para que salgan los mensajes.';
     return '';
   }
@@ -1292,6 +1298,221 @@
   }
   function li(k, v) { return '<li><span class="suave">' + k + '</span><span>' + v + '</span></li>'; }
 
+  /* ======================== Avisos de pago en su celular: el estado ========================
+     Propuesta, se tomó de la referencia. Vive en C.E.pagosCelular: si el celular del negocio está
+     conectado, desde cuándo no da señal y cada pago que llegó, con la venta a la que se unió o el
+     motivo por el que no es una venta. Nada se borra. */
+  var VERSION_YP = 1, EVENTO_YP = 'coddvisor:pago-celular', MIN = 60000;
+  function celular() {
+    var E = C.E;
+    if (!E.pagosCelular || E.pagosCelular.v !== VERSION_YP) { E.pagosCelular = sembrarCelular(); C.guardar(); }
+    return E.pagosCelular;
+  }
+  // El lugar del dinero al que llegan los pagos del celular, y los medios que llegan ahí
+  function lugarCelular() { return D.lugaresDinero.find(function (l) { return l.tipo === YP.lugar; }) || {}; }
+  function esDelCelular(medio) { var m = C.medio(medio); return !!m.lugar && C.lugar(m.lugar).tipo === YP.lugar; }
+  function mediosCelular() { return D.medios.filter(function (m) { return esDelCelular(m.id); }); }
+  function oLista(ns) { return ns.length > 1 ? ns.slice(0, -1).join(', ') + ' o ' + ns[ns.length - 1] : ns[0] || ''; }
+  function porDonde() { return oLista(mediosCelular().map(function (m) { return m.nombre; })); }
+  // Como lo muestra el aviso: el nombre y la inicial del apellido
+  function nombreAviso(nombre) { var p = String(nombre || '').trim().split(/\s+/); return p.length > 1 ? p[0] + ' ' + p[1].charAt(0) + '.' : p[0] || ''; }
+  function sembrarCelular() {
+    var l = lugarCelular(), n = 0;
+    var R = { v: VERSION_YP, conectado: true, desde: C.dia(-21, '10:20'), quien: 'rq', equipo: l.detalle || '', sinSenalDesde: null, siguiente: 1, pagos: [],
+      cambios: [{ fecha: C.dia(-21, '10:20'), quien: 'rq', texto: 'Conectó el celular del negocio para los avisos de pago', icono: 'smartphone' }] };
+    function nombre(cli) { return cli && cli !== 'publico' ? nombreAviso(C.cliente(cli).nombre) : YP.nombresEjemplo[n++ % YP.nombresEjemplo.length]; }
+    function pago(fecha, monto, medio, quien, venta) {
+      var p = { id: 'yp' + (R.siguiente++), fecha: fecha, monto: monto, medio: medio, nombre: quien, estado: 'activo' };
+      if (venta) p.venta = venta;
+      return p;
+    }
+    // Los de hoy que la caja ya unió a su venta: el aviso llegó un minuto antes de cerrarla
+    var montos = [], sinUnir = null;
+    C.E.ventas.forEach(function (v) {
+      if (C.diasHasta(v.fecha) !== 0 || v.anulada) return;
+      (v.cobros || []).forEach(function (c) {
+        if (!(c.monto > 0) || !esDelCelular(c.medio)) return;
+        montos.push(c.monto);
+        if (c.porConfirmar) { sinUnir = sinUnir || { v: v, c: c }; return; }
+        R.pagos.push(pago(c.fecha - MIN, c.monto, c.medio, nombre(v.cliente), v.id));
+      });
+    });
+    // Uno llegó cuando la venta ya estaba por confirmar, y nadie lo unió
+    if (sinUnir) R.pagos.push(pago(sinUnir.c.fecha + 2 * MIN, sinUnir.c.monto, sinUnir.c.medio, nombre(sinUnir.v.cliente)));
+    // Y uno que no es de ninguna venta de hoy: de un monto que ninguna tiene
+    var m = 50, ms = mediosCelular();
+    while (montos.some(function (x) { return Math.abs(x - m) < 0.005; })) m += 0.5;
+    if (ms.length) R.pagos.push(pago(C.dia(0, '10:05'), m, ms[ms.length - 1].id, YP.nombresEjemplo[YP.nombresEjemplo.length - 1]));
+    R.pagos.sort(function (a, b) { return a.fecha - b.fecha; });
+    return R;
+  }
+  // A qué venta se unió cada pago: la caja guarda el aviso en el cobro («aviso»); a mano, en el pago («venta»)
+  function mapaVentas() {
+    var r = {}, desde = C.HOY - 7 * 86400000;
+    C.E.ventas.forEach(function (v) { if (v.fecha >= desde) (v.cobros || []).forEach(function (c) { if (c.aviso) r[c.aviso] = v; }); });
+    return r;
+  }
+  function ventaDePago(p, mapa) { return p.venta ? C.venta(p.venta) || null : (mapa || mapaVentas())[p.id] || null; }
+  function libre(p, mapa) { return p.estado !== 'eliminado' && !p.noVenta && !ventaDePago(p, mapa); }
+  function pagoDe(id) { return celular().pagos.find(function (p) { return p.id === id; }); }
+  function ultimoAviso() { return celular().pagos.filter(function (p) { return p.estado !== 'eliminado'; }).sort(function (a, b) { return b.fecha - a.fecha; })[0] || null; }
+  function duracion(min) { return min < 60 ? C.cuenta(min, 'minuto', 'minutos') : C.cuenta(Math.floor(min / 60), 'hora', 'horas'); }
+  // Cuántos minutos lleva sin señal, cuando ya pasa de YP.sinSenalMin; si no, 0
+  function sinSenal() {
+    var x = celular();
+    if (!x.conectado || !x.sinSenalDesde) return 0;
+    var n = Math.floor((C.ahora() - x.sinSenalDesde) / MIN);
+    return n >= YP.sinSenalMin ? n : 0;
+  }
+  function estadoCelular() {
+    var n = sinSenal();
+    if (!celular().conectado) return { t: 'Sin conectar', tono: 'neutro', ic: 'plug' };
+    return n ? { t: 'Sin señal desde hace ' + duracion(n), tono: 'aviso', ic: 'wifi-off' } : { t: 'Conectado', tono: 'ok', ic: 'circle-check' };
+  }
+  // Si a esa hora atiende alguna sede (D.atencionSedes, de asistencia.js); si no lo dice, YP.horario
+  function enHorario(ms) {
+    var A2 = D.atencionSedes || {}, hs = Object.keys(A2).map(function (k) { return A2[k]; }), d = new Date(ms), m = d.getHours() * 60 + d.getMinutes();
+    function min(hhmm) { var p = String(hhmm).split(':'); return +p[0] * 60 + +p[1]; }
+    return (hs.length ? hs : [YP.horario]).some(function (h) { return m >= min(h.de) && m < min(h.a); });
+  }
+  // Lo de la caja sale solo si el plan trae la función, su módulo está prendido y el celular está conectado
+  function celularListo() { return !!YP.listo && C.tieneFuncion('integraciones') && C.moduloPrendido('integraciones') && celular().conectado; }
+  // Llega un aviso: se guarda y se le cuenta a la caja que lo esté esperando
+  function nuevoPago(monto, medio, nombre) {
+    var x = celular(), p = { id: 'yp' + (x.siguiente++), fecha: C.ahora(), monto: Math.round(monto * 100) / 100, medio: medio, nombre: nombre, estado: 'activo' };
+    x.pagos.push(p);
+    C.guardar();
+    document.dispatchEvent(new CustomEvent(EVENTO_YP, { detail: p }));
+    return p;
+  }
+  function nombreSimulado() { return YP.nombresEjemplo[celular().pagos.length % YP.nombresEjemplo.length]; }
+
+  /* ======================== Avisos de pago en su celular: en la caja ========================
+     C.esperarPagoCelular(contenedor, { monto, medio, alLlegar }) es para el punto de venta (pdv.js).
+     Dibuja dentro de «contenedor» la línea «Esperando el pago de S/ …» y llama alLlegar(pago) cuando
+     llega un aviso que cuadra: el mismo monto, al mismo celular, de los últimos YP.ventanaMin minutos y
+     sin unir a otra venta. pago = { id, monto, medio, nombre, fecha }: si el cobro de la venta guarda
+     «aviso: pago.id», el pago queda unido a esa venta. Devuelve la función que deja de esperar; también
+     deja de esperar sola cuando «contenedor» sale de la pantalla. Si el plan no trae «integraciones», su
+     módulo está apagado, el medio no llega al celular o el celular no está conectado, no dibuja nada,
+     deja el contenedor oculto y el cobro sigue como hoy. Con la regla «Cerrar la venta sola cuando
+     llega el pago exacto», llama alLlegar sola después de YP.cierreMs.
+     Dos opciones más, para que la pantalla tenga un solo botón ámbar (EX-10): «principal: true» pinta
+     «Cerrar la venta» como el botón principal (sin ella, es secundario), y alVer(pago) avisa cuando un
+     pago queda a la vista y alVer(null) cuando deja de estarlo, para que quien llama esconda el suyo. */
+  C.esperarPagoCelular = function (contenedor, o) {
+    o = o || {};
+    var monto = Math.round((+o.monto || 0) * 100) / 100;
+    if (!contenedor || !(monto > 0) || !esDelCelular(o.medio) || !celularListo()) {
+      if (contenedor) { contenedor.innerHTML = ''; contenedor.hidden = true; }
+      return function () {};
+    }
+    var lugar = C.medio(o.medio).lugar, ignorados = [], llego = null, tCierre = null, vivo = true, detenido = false;
+    contenedor.hidden = false;
+    contenedor.innerHTML = '<div class="yp-caja" role="status" aria-live="polite"></div>';
+    var caja = contenedor.firstElementChild;
+    function auto() { return C.regla('cerrar-con-aviso') === true && !detenido; }
+    function copiaPago(p) { return { id: p.id, monto: p.monto, medio: p.medio, nombre: p.nombre, fecha: p.fecha }; }
+    function avisar(p) { if (typeof o.alVer === 'function') { try { o.alVer(p ? copiaPago(p) : null); } catch (err) { console.error(err); } } }
+    // Lo barato primero: el monto, la hora y el celular; al final, que no esté unido a otra venta
+    function cuadra(p, mapa) {
+      var ahora = C.ahora();
+      return !!p && Math.abs(p.monto - monto) < 0.005 && p.fecha >= ahora - YP.ventanaMin * MIN && p.fecha <= ahora + MIN &&
+        C.medio(p.medio).lugar === lugar && ignorados.indexOf(p.id) < 0 && libre(p, mapa);
+    }
+    function buscar() {
+      var mapa = mapaVentas();
+      return celular().pagos.filter(function (p) { return cuadra(p, mapa); }).sort(function (a, b) { return b.fecha - a.fecha; })[0] || null;
+    }
+    function soltar() { vivo = false; clearTimeout(tCierre); document.removeEventListener(EVENTO_YP, alAviso); }
+    // Sigue esperando mientras nadie la pare y el contenedor esté en la pantalla
+    function sigue() { if (vivo && !contenedor.isConnected) soltar(); return vivo; }
+    function parar() { if (vivo) soltar(); caja.innerHTML = ''; if (llego) { llego = null; avisar(null); } }
+    function cerrar() {
+      if (!sigue() || !llego) return;
+      clearTimeout(tCierre);
+      // Otra caja pudo cerrar su venta con este mismo pago
+      if (!libre(llego)) { ignorados.push(llego.id); llego = null; avisar(null); pintar('Ese pago ya se usó en otra venta.'); return; }
+      var p = llego;
+      parar();
+      if (typeof o.alLlegar === 'function') o.alLlegar(copiaPago(p));
+    }
+    function pintar(nota) {
+      if (!sigue()) return;
+      var n = sinSenal();
+      if (llego) {
+        caja.innerHTML = '<div class="yp-espera yp-llego"><span class="tarea__ico tono-ok">' + C.ic('circle-check') + '</span>' +
+          '<span class="yp-espera__texto"><b>Llegó ' + C.soles(llego.monto) + ' de ' + e(llego.nombre) + '</b>' +
+            '<span class="medio chico">A las ' + e(C.hora(llego.fecha)) + ', por ' + e(C.medio(llego.medio).nombre) + '. ' + (auto() ? 'Cerrando la venta…' : 'Ya no hace falta el número de operación.') + '</span></span>' +
+          '<span class="yp-espera__acciones">' + (auto() ? '<button type="button" class="enlace chico" data-yp="no-cerrar">No la cierre todavía</button>'
+            : '<button type="button" class="btn ' + (o.principal ? 'btn-principal' : 'btn-2') + '" data-yp="cerrar">' + C.ic('check') + 'Cerrar la venta</button><button type="button" class="enlace chico" data-yp="no-es">No es de este cliente</button>') + '</span></div>';
+      } else if (n) {
+        caja.innerHTML = '<div class="yp-espera yp-sin-senal"><span class="tarea__ico tono-aviso">' + C.ic('wifi-off') + '</span>' +
+          '<span class="yp-espera__texto"><b>El celular del negocio no da señal</b><span class="medio chico">Desde hace ' + e(duracion(n)) + '. Mire el pago en el celular y anote el número de operación.</span></span></div>';
+      } else {
+        caja.innerHTML = '<div class="yp-espera"><span class="yp-espera__punto" aria-hidden="true"></span>' +
+          '<span class="yp-espera__texto"><b>Esperando el pago de ' + C.soles(monto) + '…</b><span class="medio chico">' + (nota ? e(nota) + ' ' : '') +
+            (auto() ? 'Cuando llegue al celular del negocio, la venta se cierra sola.' : 'Cuando llegue al celular del negocio, sale aquí.') + '</span></span>' +
+          '<span class="yp-espera__acciones"><button type="button" class="enlace chico" data-yp="simular">Simular el aviso</button></span></div>';
+      }
+    }
+    function llega(p) {
+      llego = p;
+      avisar(p);
+      pintar();
+      // En el celular, lo de arriba (el QR) puede dejarlo fuera de la vista
+      if (caja.scrollIntoView) caja.scrollIntoView({ block: 'nearest' });
+      if (auto()) tCierre = setTimeout(cerrar, YP.cierreMs);
+    }
+    function alAviso(ev) { if (sigue() && !llego && cuadra(ev.detail)) llega(ev.detail); }
+    contenedor.addEventListener('click', function (ev) {
+      var b = ev.target.closest('[data-yp]');
+      if (!b || !sigue()) return;
+      var que = b.dataset.yp;
+      // En la maqueta no llega nada de verdad: el aviso se simula con el monto y el medio del cobro
+      if (que === 'simular') nuevoPago(monto, o.medio, nombreSimulado());
+      else if (que === 'cerrar') cerrar();
+      else if (que === 'no-cerrar') { detenido = true; clearTimeout(tCierre); pintar(); }
+      else if (que === 'no-es' && llego) { ignorados.push(llego.id); llego = null; avisar(null); pintar('Ese pago queda sin unir, para revisarlo después.'); }
+    });
+    document.addEventListener(EVENTO_YP, alAviso);
+    var ya = buscar();
+    if (ya) llega(ya); else pintar();
+    return parar;
+  };
+
+  /* Inicio: un pago que lleva más de YP.sinUnirMin minutos sin unir a una venta, y el celular sin señal
+     en horario de tienda. Lo ve quien puede abrir la pantalla de los pagos. */
+  C.avisosPagosCelular = function () {
+    if (!celularListo() || C.rutaSinPermiso('integracion-celular')) return [];
+    var r = [], ahora = C.ahora(), mapa = mapaVentas(), n = sinSenal();
+    if (n && enHorario(ahora)) r.push({ id: 'yp-sin-senal', tono: 'error', icono: 'wifi-off', ruta: 'integracion-celular', boton: 'Ver',
+      titulo: 'El celular del negocio no da señal desde hace ' + duracion(n),
+      texto: 'Mientras no vuelva, la caja no se entera de los pagos por ' + porDonde() + '. Revise que esté prendido y con internet.' });
+    var viejos = celular().pagos.filter(function (p) { return ahora - p.fecha > YP.sinUnirMin * MIN && libre(p, mapa); }).sort(function (a, b) { return a.fecha - b.fecha; });
+    if (viejos.length) {
+      var p = viejos[0], cuando = C.diasHasta(p.fecha) === 0 ? 'a las ' + C.hora(p.fecha) : C.diaHora(p.fecha).toLowerCase();
+      r.push({ id: 'yp-sin-unir', tono: 'aviso', icono: 'smartphone', ruta: 'integracion-celular', boton: 'Revisar',
+        titulo: viejos.length === 1 ? 'Un pago de ' + C.soles(p.monto) + ' sin unir a una venta' : C.numero(viejos.length) + ' pagos por ' + porDonde() + ' sin unir a una venta',
+        texto: (viejos.length === 1 ? 'Llegó ' : 'El primero llegó ') + cuando + ' por ' + C.medio(p.medio).nombre + ', de ' + punto(p.nombre) + ' Únalo a su venta o diga que no es una venta.' });
+    }
+    return r;
+  };
+
+  // La tarjeta en Integraciones: cómo está, qué celular es, cuándo llegó el último aviso y qué lee
+  function tarjetaCelular(t) {
+    var x = celular(), u = ultimoAviso(), mapa = mapaVentas();
+    var sueltos = x.pagos.filter(function (p) { return libre(p, mapa); }).length;
+    var hechos = (x.conectado ? li('Cuál', e(x.equipo || lugarCelular().detalle || '')) +
+      li('Último aviso', u ? e(C.diaHora(u.fecha)) + ', ' + C.soles(u.monto) : 'Todavía no llega ninguno') : '') +
+      li('Qué lee', e(YP.lee) + '. ' + e(YP.nuncaLee) + '.');
+    var pie = x.conectado ? '<a class="btn btn-2" href="#integracion-celular">Ver los pagos de hoy</a>' +
+        (sueltos ? C.estadoHTML({ t: C.cuenta(sueltos, 'pago sin unir', 'pagos sin unir'), tono: 'aviso', ic: 'alert' }) : '')
+      : '<button class="btn btn-2" data-accion="yp-conectar">' + C.ic('smartphone') + 'Conectar</button>';
+    return '<article class="tarjeta in-tarjeta"><div class="rol-cab"><span class="tarea__ico">' + C.ic(t.icono) + '</span><div><h2>' + e(t.t) + '</h2><span class="in-estado">' + C.estadoHTML(estadoCelular()) + PROPUESTA + '</span></div></div>' +
+      '<p class="medio">' + e(t.d) + ' ' + e(YP.cliente) + '</p><ul class="hechos">' + hechos + '</ul><div class="in-tarjeta__pie">' + pie + '</div></article>';
+  }
+
   /* ======================== Integraciones: una tarjeta por tipo ========================
      Propuesta: no está en las olas 0 a 4. Cada conexión dice su estado, cuándo se usó por
      última vez y qué datos salen del negocio. Solo la abre quien tiene el permiso «ajustes». */
@@ -1602,6 +1823,267 @@
       if (!v || !porReenviar(v)) return;
       x.envios.unshift({ id: 'e' + Date.now(), aviso: v.aviso, hecho: v.hecho, fecha: C.ahora(), ok: true, reenvio: v.id });
       listoIn('Reenviado. Esta vez sí llegó.', f, 'refresh');
+    }
+  });
+
+  /* ======================== Avisos de pago en su celular: los pagos ========================
+     Propuesta, se tomó de la referencia. Arriba, los pagos que no se unieron a ninguna venta, con
+     «Unir a una venta» y «No es una venta». Abajo, los de hoy: monto, nombre, hora, por dónde y a qué
+     venta se unió. Al lado, cómo está el celular y qué lee. La abre quien es dueño o confirma cobros. */
+  // El cobro de la venta que pagó ese aviso: por el mismo celular, del mismo monto y todavía sin aviso
+  function cobroCelular(v, monto) {
+    return (v.cobros || []).find(function (c) { return !c.aviso && c.monto > 0 && esDelCelular(c.medio) && Math.abs(c.monto - monto) < 0.005; });
+  }
+  /* Las ventas a las que se puede unir un pago: las que se cobraron por el mismo celular, del mismo
+     monto, hasta YP.unirMin minutos antes o después, en las sedes de quien mira, y que todavía no tienen
+     su aviso. Primero las que siguen por confirmar; después, la más cercana a la hora del pago. */
+  function candidatas(p, mapa) {
+    var usadas = {}, m = C.miembro(C.E.sesion.persona), sedes = !m || m.sedes === 'todas' ? null : m.sedes;
+    celular().pagos.forEach(function (q) { var v = q !== p && ventaDePago(q, mapa); if (v) usadas[v.id] = true; });
+    function porConfirmar(v) { var c = cobroCelular(v, p.monto); return c && c.porConfirmar ? 1 : 0; }
+    return C.E.ventas.filter(function (v) {
+      return !v.anulada && !usadas[v.id] && Math.abs(v.fecha - p.fecha) <= YP.unirMin * MIN && (!sedes || sedes.indexOf(v.sede) >= 0) && !!cobroCelular(v, p.monto);
+    }).sort(function (a, b) { return porConfirmar(b) - porConfirmar(a) || Math.abs(a.fecha - p.fecha) - Math.abs(b.fecha - p.fecha); });
+  }
+  function minuscula(t) { return t.charAt(0).toLowerCase() + t.slice(1); }
+  // Un pago que espera: con la venta que puede ser, si hay una sola, y lo que se puede hacer
+  function filaSuelto(p, mapa) {
+    var vs = candidatas(p, mapa);
+    return fila('smartphone', 'aviso', C.soles(p.monto) + ' de ' + e(p.nombre),
+      '<span class="suave chico">' + e(C.diaHora(p.fecha)) + ', por ' + e(C.medio(p.medio).nombre) + '</span>' +
+        (vs.length === 1 ? '<span class="medio chico">Puede ser la venta ' + e(vs[0].id) + ', de ' + e(punto(C.cliente(vs[0].cliente).nombre)) + '</span>' : ''),
+      '<button class="btn btn-2" data-accion="yp-unir" data-id="' + e(p.id) + '">' + C.ic('link') + 'Unir a una venta</button>' +
+        '<button class="enlace chico" data-accion="yp-no-venta" data-id="' + e(p.id) + '">No es una venta</button>');
+  }
+  // Un pago de hoy: a qué venta se unió, por qué no es una venta o que sigue sin unir
+  function filaPago(p, mapa) {
+    var v = ventaDePago(p, mapa), titulo = C.soles(p.monto) + ' de ' + e(p.nombre);
+    var cuando = '<span class="suave chico">' + e(C.hora(p.fecha)) + ', por ' + e(C.medio(p.medio).nombre) + '</span>';
+    if (v) return fila('link', 'ok', titulo, cuando + '<span class="medio chico">' + (p.unio ? 'Lo unió ' + e(C.persona(p.unio.quien).corto) + ' a las ' + e(C.hora(p.unio.fecha)) : 'Se unió en la caja') +
+        (v.anulada ? '. La venta se anuló' : '') + '</span>',
+      enlace('venta-' + v.id, 'Venta ' + v.id) || '<span class="medio chico">Venta ' + e(v.id) + '</span>');
+    if (p.noVenta) return fila('ban', '', titulo, cuando + '<span class="medio chico">No es una venta: ' + e(minuscula(p.noVenta.motivo)) + '. Lo anotó ' + e(C.persona(p.noVenta.quien).corto) + '</span>',
+      '<button class="enlace chico" data-accion="yp-volver" data-id="' + e(p.id) + '">Volver a revisarlo</button>', 'in-apagada');
+    return fila('smartphone', 'aviso', titulo, cuando, C.estadoHTML({ t: 'Sin unir', tono: 'aviso', ic: 'alert' }));
+  }
+  C.ruta('integracion-celular', function () {
+    var x = celular(), mapa = mapaVentas(), u = ultimoAviso(), n = sinSenal();
+    var sueltos = x.pagos.filter(function (p) { return libre(p, mapa); }).sort(function (a, b) { return a.fecha - b.fecha; });
+    var hoy = x.pagos.filter(function (p) { return p.estado !== 'eliminado' && C.diasHasta(p.fecha) === 0; }).sort(function (a, b) { return b.fecha - a.fecha; });
+    var total = hoy.reduce(function (a, p) { return a + p.monto; }, 0);
+    var conectar = '<button class="btn btn-principal" data-accion="yp-conectar">' + C.ic('smartphone') + 'Conectar</button>';
+    var enc = C.encabezado({ volver: abre('integraciones') ? ['integraciones', 'Integraciones'] : ['inicio', 'Inicio'], titulo: 'Avisos de pago en su celular',
+      bajada: 'Los pagos por ' + e(porDonde()) + ' que llegan al celular del negocio.',
+      acciones: x.conectado ? '<button class="btn btn-2" data-accion="yp-desconectar">' + C.ic('x') + 'Desconectar</button>' : '' });
+    // Todavía no se conecta nunca: qué es y cómo se conecta
+    if (!x.conectado && !x.pagos.length) {
+      C.pantalla({ titulo: 'Avisos de pago en su celular', activo: 'ajustes', html: '<div class="pagina pagina-estrecha">' + enc + '<div class="tarjeta-plana">' +
+        C.vacio({ icono: 'smartphone', titulo: 'Su celular todavía no está conectado', texto: 'Conéctelo en tres pasos y la caja sabrá cuando le pagan por ' + e(porDonde()) + '. ' + e(YP.cliente) +
+          (puedeCambiar() ? '' : ' Lo conecta quien es dueño del negocio, en Integraciones.'), boton: conectar }) + '</div></div>' });
+      return;
+    }
+    var banda = !x.conectado ? '<div class="aviso aviso-fila">' + C.ic('plug', 'ic-16') + '<span>El celular no está conectado: la caja no espera los avisos y se cobra con el número de operación.</span>' + conectar + '</div>'
+      : n ? '<p class="aviso">' + C.ic('wifi-off', 'ic-16') + '<span>El celular del negocio no da señal desde hace ' + e(duracion(n)) + '. Mientras no vuelva, la caja no se entera de los pagos. Revise que esté prendido y con internet.</span></p>' : '';
+    var resumen = '<p class="au-resumen"><b>' + (hoy.length ? C.cuenta(hoy.length, 'pago llegó hoy', 'pagos llegaron hoy') + ', ' + C.soles(total) : 'Hoy todavía no llega ningún pago') + '.</b> ' +
+      (sueltos.length ? C.cuenta(sueltos.length, 'está sin unir a una venta', 'están sin unir a una venta') + '.' : hoy.length ? 'Cada uno tiene su venta o su motivo.' : '') + PROPUESTA + '</p>';
+    var secSueltos = sueltos.length ? '<section class="bloque"><div class="au-cab"><h2>Sin unir a una venta</h2><p class="medio chico">Llegaron al celular y todavía no se sabe de qué venta son.</p></div>' +
+      '<div class="tarjeta-plana lista-simple">' + sueltos.map(function (p) { return filaSuelto(p, mapa); }).join('') + '</div></section>' : '';
+    var secHoy = '<section class="bloque"><h2>Los de hoy</h2>' + (hoy.length ? '<div class="tarjeta-plana lista-simple">' + hoy.map(function (p) { return filaPago(p, mapa); }).join('') + '</div>'
+      : '<div class="tarjeta-plana"><div class="vacio-lineas">' + C.ic('inbox') + '<span>Hoy todavía no llega ningún pago. Aquí verá cada uno, con su venta.</span></div></div>') + '</section>';
+    var lado = '<section class="tarjeta bloque"><div class="rol-cab"><span class="tarea__ico">' + C.ic('smartphone') + '</span><div><h2>Cómo está</h2>' + C.estadoHTML(estadoCelular()) + '</div></div>' +
+      '<ul class="hechos">' + (x.conectado ? li('Cuál', e(x.equipo || lugarCelular().detalle || '')) + li('Desde', e(C.fecha(x.desde)) + ', lo conectó ' + e(C.persona(x.quien).corto)) : '') +
+        li('Último aviso', u ? e(C.diaHora(u.fecha)) : 'Todavía no llega ninguno') + li('Qué lee', e(YP.lee)) + li('Nunca lee', e(YP.nuncaLee)) + '</ul>' +
+      '<p class="medio chico">' + e(YP.cliente) + '</p></section>' +
+      (x.conectado ? '<section class="tarjeta bloque"><h2>Para probar en la maqueta</h2><p class="medio chico">Aquí no llega ningún aviso de verdad: simúlelo.</p><div class="botones">' +
+        '<button class="btn btn-2" data-accion="yp-simular-pago">' + C.ic('smartphone') + 'Simular un pago</button>' +
+        '<button class="btn btn-2" data-accion="yp-simular-senal">' + C.ic(x.sinSenalDesde ? 'refresh' : 'wifi-off') + (x.sinSenalDesde ? 'Volver la señal' : 'Simular que no hay señal') + '</button></div></section>' : '');
+    C.pantalla({ titulo: 'Avisos de pago en su celular', activo: 'ajustes',
+      html: '<div class="pagina">' + enc + banda + resumen + '<div class="dos-col"><div class="bloque">' + secSueltos + secHoy + '</div><aside class="bloque au-lado">' + lado + '</aside></div></div>' });
+  });
+
+  /* La foto de antes, para el Deshacer: los pagos y, si se tocó una venta, sus cobros, su historial y
+     lo que había por resolver */
+  function fotoYP(v) {
+    var E = C.E;
+    return C.copia({ pagosCelular: E.pagosCelular, venta: v ? { id: v.id, cobros: v.cobros, historial: v.historial } : null,
+      porResolver: v ? E.porResolver || [] : null, resueltos: v ? E.resueltos || [] : null });
+  }
+  function listoYP(texto, f, icono) {
+    C.guardar(); C.cerrarTodo(); repintar();
+    C.aviso(texto, { icono: icono || 'circle-check', boton: 'Deshacer', fn: function () {
+      var E = C.E, v = f.venta && C.venta(f.venta.id);
+      E.pagosCelular = C.copia(f.pagosCelular);
+      if (v) { v.cobros = C.copia(f.venta.cobros); v.historial = C.copia(f.venta.historial); E.porResolver = C.copia(f.porResolver); E.resueltos = C.copia(f.resueltos); }
+      C.guardar(); C.cerrarTodo(); repintar();
+    } });
+  }
+  // Si la venta esperaba en «Por resolver» que alguien confirmara su cobro, queda resuelta como en Inicio
+  function resolverPorConfirmar(v, c, quien, fecha) {
+    var E = C.E, x = (E.porResolver || []).find(function (k) { return k.tipo === 'por-confirmar' && k.venta === v.id; });
+    if (!x) return;
+    E.porResolver = E.porResolver.filter(function (k) { return k !== x; });
+    (E.resueltos = E.resueltos || []).unshift(Object.assign({}, x, { titulo: 'Confirme un ' + C.medio(c.medio).nombre + ' de ' + C.soles(x.monto),
+      resuelto: { como: 'Llegó: queda cobrado', motivo: 'Llegó el aviso al celular del negocio', quien: quien, fecha: fecha, autorizo: null } }));
+  }
+  function cabPago(p) { return '<p class="medio">' + C.soles(p.monto) + ' de ' + e(p.nombre) + ', ' + e(C.diaHora(p.fecha).toLowerCase()) + ', por ' + e(C.medio(p.medio).nombre) + '.</p>'; }
+  // Conectar en tres pasos: instalar la app, darle permiso de leer los avisos y probar con un pago chico
+  function panelConectar() {
+    var paso = 1, prueba = null, l = lugarCelular(), ms = mediosCelular();
+    var pasos = ['Instale la app', 'Dele permiso', 'Pruebe con ' + C.soles(YP.montoPrueba)];
+    var el = C.panel({ titulo: 'Conectar el celular del negocio', html: '<div class="bloque" id="yp-wiz"></div>', pie: '<div class="botones au-pie" id="yp-wiz-pie"></div>',
+      alMontar: function (p) {
+        p.addEventListener('click', function (ev) {
+          var b = ev.target.closest('[data-yp-paso]');
+          if (!b) return;
+          // En la maqueta el pago de prueba se simula: llega de alguien del negocio, por el primer medio del celular
+          if (b.dataset.ypPaso === 'simular') prueba = p._prueba = { fecha: C.ahora(), monto: YP.montoPrueba, medio: ms[0].id, nombre: nombreSimulado() };
+          else paso = +b.dataset.ypPaso;
+          pintar(b.dataset.ypPaso !== 'simular');
+        });
+      } });
+    function pintar(foco) {
+      var nav = '<nav class="pasos" aria-label="Pasos para conectar"><ol>' + pasos.map(function (t, i) {
+        var k = i + 1;
+        return '<li class="' + (k < paso ? 'hecho' : k === paso ? 'actual' : '') + '"' + (k === paso ? ' aria-current="step"' : '') + '><span class="n">' + (k < paso ? C.ic('check', 'ic-16') : k) + '</span>' + e(t) + '</li>';
+      }).join('') + '</ol></nav>', cuerpo, pie;
+      if (paso === 1) {
+        cuerpo = '<h3 tabindex="-1">Instale la app en el celular del negocio</h3>' +
+          '<p class="medio">Es el celular donde le llegan los pagos por ' + e(porDonde()) + (l.detalle ? ': <b class="peso">' + e(l.detalle) + '</b>' : '') + '. Busque «Coddvisor» en la tienda de apps de ese celular.</p>' +
+          '<div class="campo"><span class="campo__rotulo">Al abrirla, escriba este código</span><span class="yp-codigo mono">' + e(YP.codigoEjemplo) + '</span>' +
+          '<span class="campo__nota">Es un código de ejemplo: en la maqueta no se conecta nada.</span></div>';
+        pie = '<button class="btn btn-principal" data-yp-paso="2">Ya la instalé</button>';
+      } else if (paso === 2) {
+        cuerpo = '<h3 tabindex="-1">Dele permiso para leer los avisos</h3>' +
+          '<p class="medio">La app le pide permiso para leer los avisos de ese celular. Toque «Permitir».</p>' +
+          '<ul class="hechos">' + li('Lee', e(YP.lee)) + li('Nunca lee', e(YP.nuncaLee)) + '</ul>' +
+          '<p class="aviso info">' + C.ic('info', 'ic-16') + '<span>' + e(YP.cliente) + '</span></p>';
+        pie = '<button class="btn btn-2" data-yp-paso="1">Atrás</button><button class="btn btn-principal" data-yp-paso="3">Ya le di permiso</button>';
+      } else {
+        cuerpo = '<h3 tabindex="-1">Pruebe con un pago de ' + C.soles(YP.montoPrueba) + '</h3>' +
+          '<p class="medio">Pídale a alguien que le pague ' + C.soles(YP.montoPrueba) + ' por ' + e(porDonde()) + ' a ese celular.</p>' +
+          '<div class="yp-caja" role="status" aria-live="polite">' + (prueba
+            ? '<div class="yp-espera yp-llego"><span class="tarea__ico tono-ok">' + C.ic('circle-check') + '</span><span class="yp-espera__texto"><b>Llegó ' + C.soles(prueba.monto) + ' de ' + e(prueba.nombre) + '</b>' +
+              '<span class="medio chico">Funciona. Toque «Terminar» y queda conectado.</span></span></div>'
+            : '<div class="yp-espera"><span class="yp-espera__punto" aria-hidden="true"></span><span class="yp-espera__texto"><b>Esperando el pago de ' + C.soles(YP.montoPrueba) + '…</b>' +
+              '<span class="medio chico">Cuando llegue al celular, sale aquí.</span></span><span class="yp-espera__acciones"><button type="button" class="enlace chico" data-yp-paso="simular">Simular el pago de prueba</button></span></div>') + '</div>';
+        pie = '<button class="btn btn-2" data-yp-paso="2">Atrás</button>' + (prueba ? '<button class="btn btn-principal" data-accion="yp-conectar-ok">Terminar</button>' : '');
+      }
+      el.querySelector('#yp-wiz').innerHTML = nav + cuerpo;
+      el.querySelector('#yp-wiz-pie').innerHTML = pie;
+      if (foco) el.querySelector('#yp-wiz h3').focus();
+    }
+    pintar(false);
+  }
+  function panelUnir(p) {
+    var vs = candidatas(p, mapaVentas()), cerca = duracion(YP.unirMin);
+    var html = '<div class="form-datos">' + cabPago(p) + (vs.length
+      ? '<div class="campo"><span class="campo__rotulo" id="un-rot">¿De qué venta es?</span><div class="opciones opciones-lista" role="radiogroup" aria-labelledby="un-rot" id="un-ops">' + vs.map(function (v, i) {
+          var c = cobroCelular(v, p.monto);
+          return '<button type="button" class="opcion opcion-alta" role="radio" aria-checked="' + (i === 0) + '" data-id="' + e(v.id) + '"><span class="opcion__texto"><b>Venta ' + e(v.id) + '</b>' +
+            '<span>' + e(C.cliente(v.cliente).nombre) + ', ' + e(C.hora(v.fecha)) + ', por ' + e(C.medio(c.medio).nombre) + '. La cobró ' + e(C.persona(v.cobro || v.vendedor).corto) + ' en ' + e(C.sede(v.sede).nombre) + '.</span>' +
+            (c.porConfirmar ? C.estadoHTML({ t: 'Por confirmar: al unirla, queda cobrada', tono: 'aviso', ic: 'clock' }) : '') + '</span></button>';
+        }).join('') + '</div></div>' +
+        '<p class="campo__nota">Salen las ventas de ' + C.soles(p.monto) + ' por ' + e(porDonde()) + ', de hasta ' + e(cerca) + ' antes o después, que todavía no tienen su aviso.</p>'
+      : '<div class="vacio-lineas">' + C.ic('search') + '<span>No hay ventas de ' + C.soles(p.monto) + ' por ' + e(porDonde()) + ' de hasta ' + e(cerca) + ' antes o después. Si no es una venta, dígalo y queda anotado.</span></div>') + '</div>';
+    var el = C.panel({ titulo: 'Unir a una venta', html: html,
+      pie: vs.length ? '<button class="btn btn-principal btn-ancho" data-accion="yp-unir-ok">Unir a esta venta</button>'
+        : '<button class="btn btn-2 btn-ancho" data-accion="yp-no-venta" data-id="' + e(p.id) + '">No es una venta</button>',
+      alMontar: function (x) { radios(x); } });
+    el._id = p.id;
+  }
+  function panelNoVenta(p) {
+    var el = C.panel({ titulo: 'No es una venta',
+      html: '<div class="form-datos">' + cabPago(p) +
+        '<div class="campo"><span class="campo__rotulo" id="nv-rot">¿Qué es?</span><div class="opciones opciones-lista" role="radiogroup" aria-labelledby="nv-rot" id="nv-ops">' + YP.motivosNoVenta.map(function (m, i) {
+          return '<button type="button" class="opcion opcion-alta" role="radio" aria-checked="' + (i === 0) + '" data-i="' + i + '"><span class="opcion__texto"><b>' + e(m.t) + '</b></span></button>';
+        }).join('') + '</div></div>' +
+        '<div class="campo" id="nv-otro-caja" hidden><label for="nv-otro">Cuéntelo en pocas palabras</label><input class="control" id="nv-otro" maxlength="80" autocomplete="off">' +
+          '<div class="campo__msg" id="nv-otro-msg" aria-live="polite"></div></div>' +
+        '<p class="campo__nota">El pago no se borra: queda en la lista con su motivo y lo puede volver a revisar.</p></div>',
+      pie: '<button class="btn btn-principal btn-ancho" data-accion="yp-no-venta-ok">Guardar</button>',
+      alMontar: function (x) {
+        radios(x, function (b) {
+          var escribe = !!YP.motivosNoVenta[+b.dataset.i].escribe;
+          x.querySelector('#nv-otro-caja').hidden = !escribe;
+          if (escribe) x.querySelector('#nv-otro').focus();
+        });
+      } });
+    el._id = p.id;
+  }
+
+  /* ======================== Avisos de pago en su celular: las acciones ======================== */
+  Object.assign(C.acciones, {
+    'yp-conectar': function () { panelConectar(); },
+    'yp-conectar-ok': function () {
+      var el = document.querySelector('.panel'), prueba = el && el._prueba;
+      if (!prueba) return;
+      var x = celular(), f = fotoYP(), yo = C.E.sesion.persona, ahora = C.ahora();
+      x.conectado = true; x.desde = ahora; x.quien = yo; x.sinSenalDesde = null; x.equipo = lugarCelular().detalle || '';
+      // El pago de prueba también llegó al celular: queda en la lista, anotado como que no es una venta
+      x.pagos.push({ id: 'yp' + (x.siguiente++), fecha: prueba.fecha, monto: prueba.monto, medio: prueba.medio, nombre: prueba.nombre, estado: 'activo',
+        noVenta: { motivo: YP.motivoPrueba, quien: yo, fecha: ahora } });
+      x.cambios.unshift({ fecha: ahora, quien: yo, texto: 'Conectó el celular del negocio para los avisos de pago', icono: 'smartphone' });
+      listoYP('Conectado. Desde ahora la caja sabe cuando le pagan por ' + porDonde() + '.', f, 'smartphone');
+    },
+    'yp-desconectar': function () {
+      var x = celular(), f = fotoYP();
+      x.conectado = false; x.sinSenalDesde = null;
+      x.cambios.unshift({ fecha: C.ahora(), quien: C.E.sesion.persona, texto: 'Desconectó el celular del negocio', icono: 'x' });
+      listoYP('Desconectado. La caja ya no espera los avisos: se cobra con el número de operación, como antes.', f, 'x');
+    },
+    'yp-unir': function (el) { var p = pagoDe(el.dataset.id); if (p && libre(p)) { C.cerrarTodo(); panelUnir(p); } },
+    'yp-unir-ok': function () {
+      var el = document.querySelector('.panel'), p = el && pagoDe(el._id), b = el && el.querySelector('#un-ops [aria-checked="true"]');
+      var v = b && C.venta(b.dataset.id), c = v && cobroCelular(v, p.monto);
+      if (!p || !v || !c) return;
+      var f = fotoYP(v), quien = C.E.sesion.persona, ahora = C.ahora(), medio = C.medio(p.medio).nombre;
+      p.venta = v.id; p.unio = { quien: quien, fecha: ahora };
+      // El cobro queda como el que cierra la caja con el aviso: qué aviso y lo que mostró
+      c.aviso = p.id; c.avisoDe = { nombre: p.nombre, fecha: p.fecha };
+      v.historial.push({ fecha: ahora, texto: 'Se unió el aviso de ' + medio + ' de ' + p.nombre + ' por ' + C.soles(p.monto) + ', que llegó al celular del negocio a las ' + C.hora(p.fecha), quien: quien });
+      // Si su cobro estaba por confirmar, el aviso es la prueba de que llegó (lo hace quien puede confirmar cobros)
+      var conf = !!c.porConfirmar && C.yoPuedo('confirmar-cobro');
+      if (conf) {
+        delete c.porConfirmar; c.confirmo = quien;
+        v.historial.push({ fecha: ahora, texto: 'Confirmó que llegó el ' + C.medio(c.medio).nombre + ': llegó el aviso al celular del negocio', quien: quien });
+        resolverPorConfirmar(v, c, quien, ahora);
+      }
+      listoYP('Unido a la venta ' + v.id + '.' + (conf ? ' Su cobro ya no está por confirmar.' : ''), f, 'link');
+    },
+    'yp-no-venta': function (el) { var p = pagoDe(el.dataset.id); if (p && libre(p)) { C.cerrarTodo(); panelNoVenta(p); } },
+    'yp-no-venta-ok': function () {
+      var el = document.querySelector('.panel'), p = el && pagoDe(el._id), b = el && el.querySelector('#nv-ops [aria-checked="true"]');
+      if (!p || !b) return;
+      var m = YP.motivosNoVenta[+b.dataset.i], motivo = m.t;
+      if (m.escribe) {
+        motivo = el.querySelector('#nv-otro').value.trim();
+        if (error(el, 'nv-otro', !motivo ? 'Escriba qué es. Queda anotado con el pago.' : '')) { el.querySelector('#nv-otro').focus(); return; }
+      }
+      var f = fotoYP();
+      p.noVenta = { motivo: motivo, quien: C.E.sesion.persona, fecha: C.ahora() };
+      listoYP('Anotado: no es una venta. El pago queda en la lista con su motivo.', f, 'ban');
+    },
+    'yp-volver': function (el) {
+      var p = pagoDe(el.dataset.id);
+      if (!p || !p.noVenta) return;
+      var f = fotoYP();
+      // Lo que se dijo antes no se borra: queda en «antes», con quién y cuándo
+      (p.antes = p.antes || []).push(p.noVenta);
+      delete p.noVenta;
+      listoYP('Listo. El pago vuelve a estar sin unir a una venta.', f, 'undo');
+    },
+    'yp-simular-pago': function () {
+      var x = celular();
+      if (!x.conectado) return;
+      if (sinSenal()) { C.aviso('El celular no da señal: el aviso llega cuando vuelva. Toque «Volver la señal».', { icono: 'wifi-off' }); return; }
+      var f = fotoYP(), ms = mediosCelular(), i = x.pagos.length, m = ms[i % ms.length];
+      var p = nuevoPago(YP.montosEjemplo[i % YP.montosEjemplo.length], m.id, nombreSimulado());
+      listoYP('Llegó ' + C.soles(p.monto) + ' de ' + p.nombre + ' por ' + m.nombre + '. Es un aviso de ejemplo.', f, 'smartphone');
+    },
+    'yp-simular-senal': function () {
+      var x = celular(), f = fotoYP(), habia = !!x.sinSenalDesde;
+      x.sinSenalDesde = habia ? null : C.ahora() - YP.sinSenalEjemploMin * MIN;
+      listoYP(habia ? 'Volvió la señal. Los avisos llegan de nuevo.' : 'Listo: el celular no da señal desde hace ' + duracion(YP.sinSenalEjemploMin) + '. Es de ejemplo.', f, habia ? 'smartphone' : 'wifi-off');
     }
   });
 })();

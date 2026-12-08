@@ -30,7 +30,7 @@
         reservados: ['nombre', 'código', 'codigo', 'precio', 'costo', 'categoría', 'categoria', 'stock', 'talla', 'color', 'material', 'temporada'] },
       { id: 'cliente', t: 'Cliente', uno: 'cliente', varios: 'clientes', un: 'un cliente', del: 'del cliente', ic: 'users', ruta: 'clientes', impreso: 'la cotización y el comprobante',
         base: [['Nombre', 'Carmen Flores'], ['Celular', '987 000 111']],
-        reservados: ['nombre', 'dni', 'ruc', 'celular', 'dirección', 'direccion', 'correo', 'nota'] },
+        reservados: ['nombre', 'dni', 'ruc', 'celular', 'dirección', 'direccion', 'correo', 'nota', 'cumpleaños', 'cumpleanos'] },
       { id: 'proveedor', t: 'Proveedor', uno: 'proveedor', varios: 'proveedores', un: 'un proveedor', del: 'del proveedor', ic: 'truck', ruta: 'proveedores', impreso: 'la orden de compra',
         base: [['Nombre', 'Textiles Andinos S.A.C.'], ['RUC', '20000000011']],
         reservados: ['nombre', 'ruc', 'celular', 'contacto', 'plazo'] },
@@ -66,18 +66,18 @@
       { id: 'c3', ficha: 'producto', nombre: 'Hecho en el Perú', tipo: 'si-no', ve: ['reportes'], usado: 12, valor: true, hace: -45 },
       { id: 'c4', ficha: 'producto', nombre: 'Marca del fabricante', tipo: 'texto', ve: [], usado: 5, estado: 'inactivo', hace: -90 },
       { id: 'c5', ficha: 'cliente', nombre: 'Talla que usa', tipo: 'lista', opciones: ['S', 'M', 'L', 'XL'], ve: ['lista'], usado: 4, valor: 'M', hace: -60 },
-      { id: 'c6', ficha: 'cliente', nombre: 'Cumpleaños', tipo: 'fecha', ve: ['reportes'], usado: 3, valor: '1990-03-14', hace: -60 },
+      { id: 'c6', ficha: 'cliente', nombre: 'Revende lo que compra', tipo: 'si-no', ve: ['reportes'], usado: 3, valor: true, hace: -60 },
       { id: 'c7', ficha: 'cliente', nombre: 'Cómo nos conoció', tipo: 'lista', opciones: ['Pasó por la tienda', 'Instagram', 'Se lo recomendaron'], ve: ['reportes'], usado: 5, valor: 'Instagram', hace: -30 },
       { id: 'c8', ficha: 'proveedor', nombre: 'Pedido mínimo', tipo: 'numero', ve: ['lista'], usado: 3, valor: '24', hace: -30 },
       { id: 'c9', ficha: 'venta', nombre: 'Para regalo', tipo: 'si-no', ve: ['impreso'], usado: 14, valor: true, hace: -6 },
-      { id: 'c10', ficha: 'venta', nombre: 'Cómo se entrega', tipo: 'lista', opciones: ['Se lo lleva', 'Envío a domicilio', 'Recoge otro día'], obligatorio: true, ve: ['lista', 'reportes'], usado: 31, valor: 'Se lo lleva', hace: -20 },
+      { id: 'c10', ficha: 'venta', nombre: 'Cómo se entrega', tipo: 'lista', opciones: ['Se lo lleva', 'Envío a domicilio', 'Envío por agencia'], obligatorio: true, ve: ['lista', 'reportes'], usado: 31, valor: 'Se lo lleva', hace: -20 },
       { id: 'c11', ficha: 'trabajador', nombre: 'Talla de uniforme', tipo: 'lista', opciones: ['S', 'M', 'L', 'XL'], ve: [], usado: 4, valor: 'M', hace: -50 },
       { id: 'c12', ficha: 'trabajador', nombre: 'Contacto de emergencia', tipo: 'texto', obligatorio: true, ve: [], usado: 4, valor: 'Su mamá, 987 000 222', hace: -50 }
     ],
     // Ideas para empezar, por ficha: [nombre, tipo]
     ideasCampo: {
       producto: [['Proveedor habitual', 'texto'], ['Fecha de llegada', 'fecha']],
-      cliente: [['Colores que prefiere', 'texto'], ['Acepta promociones por WhatsApp', 'si-no']],
+      cliente: [['Nombre de su negocio', 'texto'], ['Día que suele venir', 'texto']],
       proveedor: [['Días que demora en entregar', 'numero'], ['Día de visita', 'texto']],
       venta: [['Motivo de la compra', 'texto']],
       compra: [['Guía del transportista', 'texto'], ['Quién recibió', 'texto'], ['Flete', 'numero']],
@@ -575,9 +575,16 @@
     'pe-valor': function (el) {
       var s = S(), d = el.dataset, v = el.type === 'checkbox' ? el.checked : el.value.trim();
       if (d.reg === 'muestra') return;
-      var deFicha = (s.valores[d.ficha] = s.valores[d.ficha] || {}), reg = (deFicha[d.reg] = deFicha[d.reg] || {});
+      var deFicha = (s.valores[d.ficha] = s.valores[d.ficha] || {}), reg = (deFicha[d.reg] = deFicha[d.reg] || {}), antes = reg[d.campo];
+      // Un número lleva solo cifras; un campo obligatorio no queda vacío. Si no, se avisa y vuelve lo que tenía
+      var c = camposDe(d.ficha).filter(function (x) { return x.id === d.campo; })[0] || {}, nombre = c.nombre || 'Este campo';
+      var mal = c.tipo === 'numero' && v !== '' && !/^\d+([.,]\d+)?$/.test(v) ? '«' + nombre + '» lleva solo números.'
+        : c.obligatorio && v === '' ? '«' + nombre + '» no puede quedar vacío.' : '';
+      if (mal) { C.aviso(mal, { icono: 'alert' }); if (el.type !== 'checkbox') el.value = antes == null ? '' : antes; return; }
       if (v === '') delete reg[d.campo]; else reg[d.campo] = v;
       C.guardar();
+      // Como los demás datos de la ficha: queda guardado y se puede deshacer
+      C.aviso('Guardado.', { boton: 'Deshacer', fn: function () { if (antes === undefined) delete reg[d.campo]; else reg[d.campo] = antes; C.guardar(); C.resolver(); } });
     }
   });
 

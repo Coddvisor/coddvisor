@@ -35,7 +35,7 @@
       // Con estas palabras un banco suele nombrar lo que cobra por su servicio
       palabrasComision: ['comisión', 'comision', 'mantenimiento', 'portes', 'itf'],
       // El gasto con que se anota lo que cobra el banco. Va primero en la lista de gastos
-      categoriaComision: 'Comisiones del banco',
+      categoriaComision: 'Comisiones del banco y la tarjeta',
       /* «¿Qué fue?»: cómo se anota lo que el banco muestra y nadie anotó. «signo»: 1 entra, -1 sale. */
       queFue: [
         { id: 'cobro', signo: 1, icono: 'arrow-down-left', t: 'El pago de un cliente', que: 'De una venta que le deben.' },
@@ -658,8 +658,8 @@
       C.guardar(); repinta();
     };
   }
-  // Una compra en cuotas vence cuando vence la primera cuota que falta. Es lo que hace venceAlDia en
-  // compras.js, que no está expuesta: si algún día lo está (C.venceAlDia), se usa esa
+  // Una compra en cuotas vence cuando vence la primera cuota que falta. Lo calcula compras.js (C.venceAlDia);
+  // si ese archivo no está cargado, se calcula aquí igual
   function venceAlDia(k) {
     if (C.venceAlDia) { C.venceAlDia(k); return; }
     if (!k.cuotas) return;

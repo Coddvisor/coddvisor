@@ -293,6 +293,9 @@
   }
   C.marcarGuardado = marcarGuardado;
 
+  // Propuesta (pdv.js): la prenda de regalo sale a 0 y guarda su valor por unidad y su motivo. Lo que vale la línea
+  function valorRegalo(l) { var g = l.regalo || {}; return Math.round((g.valor != null ? g.valor : l.base || 0) * l.cant * 100) / 100; }
+
   function papel(o) {
     var neg = C.negocio(), tipo = C.tipoComp(o.comp), sede = C.sede(o.sede || C.E.sesion.sede);
     var total = o.lineas.reduce(function (a, l) { return a + l.cant * l.precio - (l.desc || 0); }, 0) - (o.devuelto || 0);
@@ -303,7 +306,9 @@
       '<div class="chico medio">' + e(C.cliente(o.cliente).nombre) + (C.cliente(o.cliente).ruc ? '<br>RUC ' + e(C.cliente(o.cliente).ruc) : '') + '<br>' + C.fecha(o.fecha) + ', ' + C.hora(o.fecha) + '</div>' +
       '<div class="papel__lineas">' + (o.lineas.length ? o.lineas.map(function (l) {
         var p = C.producto(l.p);
-        return '<div class="papel__linea"><div>' + l.cant + ' × ' + e(p.nombre) + (l.v ? '<span>' + e(C.etiquetaVariante(p, l.v)) + '</span>' : '') + '</div><span class="num" style="color:var(--tinta);font-size:var(--t-small)">' + C.soles(l.cant * l.precio - (l.desc || 0)) + '</span></div>';
+        // La prenda de regalo va a 0 y dice cuánto vale, para que el 0 no quede sin explicar (propuesta)
+        return '<div class="papel__linea"><div>' + l.cant + ' × ' + e(p.nombre) + (l.v ? '<span>' + e(C.etiquetaVariante(p, l.v)) + '</span>' : '') +
+          (l.regalo ? '<span>Regalo, valor ' + C.soles(valorRegalo(l)) + '</span>' : '') + '</div><span class="num" style="color:var(--tinta);font-size:var(--t-small)">' + C.soles(l.cant * l.precio - (l.desc || 0)) + '</span></div>';
       }).join('') : '<span class="suave">Aquí aparecen los productos.</span>') + '</div>' +
       '<div class="papel__tot">' +
         (o.devuelto ? '<span class="medio">Devuelto</span><span class="num">−' + C.soles(o.devuelto) + '</span>' : '') +
@@ -332,14 +337,29 @@
     var x = Math.round(monto * tasa * 100) / 100;
     return ' El banco se queda con ' + fPct2.format(tasa) + ': ' + C.soles(x) + '. Le llega ' + C.soles(monto - x) + '. <span class="etiqueta">Propuesta</span>';
   }
-  // En la ficha: lo que se quedó el banco por un cobro, o que lo pagó el cliente
+  // En la ficha: lo que se quedó el banco por un cobro. Va a sus gastos aunque el cliente haya pagado un
+  // recargo: el banco cobra su porcentaje sobre todo lo que entró (dinero.js). El recargo se dice aparte
   function comisionFicha(c) {
     var k = C.comisionDeCobro && C.veSaldos() ? C.comisionDeCobro(c) : null;
     if (!k || Math.abs(k.monto) < 0.005) return '';
-    return '<br><span class="suave chico">' + (k.cliente ? 'Comisión del banco, ' + fPct2.format(k.tasa) + ': la pagó el cliente.'
-      : k.monto < 0 ? 'Devuelve la comisión del banco: ' + C.soles(-k.monto) + '.'
-      : 'Comisión del banco, ' + fPct2.format(k.tasa) + ': ' + C.soles(k.monto) + '. Va a sus gastos.') + '</span>';
+    return '<br><span class="suave chico">' + (k.monto < 0 ? 'Devuelve la comisión del banco: ' + C.soles(-k.monto) + '.'
+      : 'Comisión del banco, ' + fPct2.format(k.tasa) + ': ' + C.soles(k.monto) + '. Va a sus gastos.' + (c.cargo > 0 ? ' El cliente pagó ' + C.soles(c.cargo) + ' de recargo.' : '')) + '</span>';
   }
+
+  /* ---------- Lo que otro módulo suma a la ventana de cobro (propuesta) ----------
+     C.alPintarCobro(fn) guarda fn y la llama como fn(el, cobro) cada vez que se dibuja la ventana: al abrirla
+     y cada vez que cambia el medio o el monto. «el» es la ventana; lo que fn ponga dentro de #detalle-medio
+     se vuelve a dibujar cada vez. «cobro» es lo que hay a mano: { total, medio, monto, medio2, monto2, cliente,
+     quien, sinCredito, titulo }. «monto» es lo que se cobra ahora con «medio» (con «Lo paga después», 0);
+     «medio2» y «monto2», el otro medio si paga con dos (si no, null y 0). «sinCredito»: cobra algo que ya existe
+     (una deuda, un adelanto, una separación); el punto de venta no lo pone. Devuelve la función que deja de
+     llamarla. No cambia nada de lo que hace la ventana: si fn falla, el cobro sigue. La usa pdv.js. */
+  var alPintar = [];
+  C.alPintarCobro = function (fn) {
+    if (typeof fn !== 'function') return function () {};
+    if (alPintar.indexOf(fn) < 0) alPintar.push(fn);
+    return function () { var i = alPintar.indexOf(fn); if (i >= 0) alPintar.splice(i, 1); };
+  };
 
   /* ---------- El cobro: el único momento que pide confirmar (EX-11) ---------- */
   function abrirCobro(o) {
@@ -486,6 +506,13 @@
       });
       var mo2 = d.querySelector('#monto2');
       if (mo2) mo2.addEventListener('change', function () { var n = C.leerMonto(mo2.value); estado.monto2 = isNaN(n) ? 0 : Math.min(n, o.total); detalle(); });
+      // Lo que suman otros módulos (C.alPintarCobro), con lo que se eligió hasta ahora
+      if (alPintar.length) {
+        var credito = estado.medio === 'credito', dos = !credito && estado.dos, mm2 = dos ? Math.min(Math.max(0, estado.monto2), o.total) : 0;
+        var cobro = { total: o.total, medio: estado.medio, monto: credito ? 0 : Math.round((o.total - mm2) * 100) / 100, medio2: dos ? estado.medio2 : null, monto2: mm2,
+          cliente: o.cliente, quien: o.quien || C.E.sesion.persona, sinCredito: !!o.sinCredito, titulo: o.titulo };
+        alPintar.slice().forEach(function (fn) { try { fn(raiz, cobro); } catch (ex) { console.error(ex); } });
+      }
       return r;
     }
   }
@@ -511,6 +538,9 @@
     var devPorLinea = {}, cambioPorLinea = {};
     (v.devoluciones || []).forEach(function (d) { devPorLinea[d.linea] = (devPorLinea[d.linea] || 0) + d.cant; });
     (v.cambios || []).forEach(function (x) { (cambioPorLinea[x.linea] = cambioPorLinea[x.linea] || []).push(x); });
+    // Los datos propios del negocio («Campos a su medida», personalizar.js): los escribe quien vende; los demás,
+    // y todos en una venta anulada, solo los ven
+    var propios = (C.camposFichaHTML ? C.camposFichaHTML('venta', v.id, { soloVer: !C.yoPuedo('vender') || !!v.anulada }) : '');
     // Imprimir y enviar solo tienen sentido con un comprobante electrónico
     var acciones = (tipo.electronico ? '<button class="btn btn-2" data-accion="imprimir-venta">' + C.ic('printer') + 'Imprimir</button>' +
       '<button class="btn btn-2" data-accion="whatsapp-venta" data-id="' + e(v.id) + '">' + C.ic('whatsapp') + 'Enviar</button>' : '') +
@@ -520,8 +550,8 @@
       C.encabezado({ volver: ['ventas', 'Ventas hechas'], tituloHTML: '<span class="mono" style="font-size:.9em">' + e(v.id) + '</span>',
         bajada: C.estadoHTML(est).replace('class="estado', 'style="font-size:16px;margin-right:8px" class="estado') + '<span class="medio">' + e(tipo.nombre) + ' a ' + e(cli.nombre) + ', ' + C.fecha(v.fecha) + ' a las ' + C.hora(v.fecha) + '. Atendió ' + e(C.persona(v.vendedor).nombre) +
           (v.cobro && v.cobro !== v.vendedor ? ', cobró ' + e(C.persona(v.cobro).nombre) : '') + '.' +
-          // De dónde vino: el canal del pedido (canales.js) y su enlace
-          (canalDe(v) ? ' Llegó por ' + e(canalDe(v).nombre) + (v.pedido ? ', pedido <a class="enlace mono" href="#pedido-' + e(v.pedido) + '">' + e(v.pedido) + '</a>' : '') + '.' : '') + '</span>',
+          // De dónde vino: el canal del pedido (canales.js) y su enlace, si su plan trae los pedidos; si no, el número solo
+          (canalDe(v) ? ' Llegó por ' + e(canalDe(v).nombre) + (v.pedido ? ', pedido ' + (C.abre('pedido-' + v.pedido) ? '<a class="enlace mono" href="#pedido-' + e(v.pedido) + '">' + e(v.pedido) + '</a>' : '<span class="mono">' + e(v.pedido) + '</span>') : '') + '.' : '') + '</span>',
         acciones: acciones }) +
       '<div class="dos-col">' +
         '<div class="bloque">' +
@@ -530,9 +560,19 @@
           '<div class="tabla-caja"><div class="tabla-scroll"><table class="tabla tabla-doc"><thead><tr><th>Producto</th><th class="der">Cantidad</th><th class="der">Precio</th><th class="der">Importe</th></tr></thead><tbody>' +
           v.lineas.map(function (l, i) {
             var p = C.producto(l.p);
+            // Propuesta (pdv.js): el recargo que pagó el cliente por la tarjeta es un servicio escondido, no una
+            // prenda: no lleva a una ficha de producto
+            if (l.cargo || (p && p.servicio)) {
+              var pc = v.cargoTarjeta && v.cargoTarjeta.pct;
+              return '<tr class="dv-cargo"><td><span class="prod"><span class="mini">' + C.ic('credit-card') + '</span><span class="prod__texto"><b>' + e(p ? p.nombre : 'Comisión por pagar con tarjeta') + '</b>' +
+                  '<span>' + (pc ? fPct2.format(pc) + ' de lo que pagó con tarjeta' : 'Lo pagó el cliente por usar tarjeta') + '</span><span class="solo-cel num">' + l.cant + ' × ' + C.soles(l.precio) + '</span></span></span></td>' +
+                '<td class="der num">' + l.cant + '</td><td class="der num">' + C.soles(l.precio) + '</td><td class="der num peso">' + C.soles(l.cant * l.precio) + '</td></tr>';
+            }
             return '<tr><td><a class="prod" href="#producto-' + p.id + '" style="text-decoration:none">' + C.mini(p) + '<span class="prod__texto"><b>' + e(p.nombre) + '</b><span>' + (l.v ? e(C.etiquetaVariante(p, l.v)) + ', ' : '') + '<span class="mono">' + e(C.codigoVariante(p, l.v)) + '</span></span><span class="solo-cel num">' + l.cant + ' × ' + C.soles(l.precio) + '</span>' +
               // Ola 3: la promoción con que se vendió y el precio de antes
               (l.promo && l.promo.t ? '<span class="estado neutro" style="font-size:13px">' + C.ic('tag') + '<span>' + e(l.promo.t) + (l.promo.antes > l.precio + 0.004 ? ', antes <span class="num">' + C.soles(l.promo.antes) + '</span>' : '') + '</span></span>' : '') +
+              // Propuesta (pdv.js): la prenda de regalo, con su motivo y lo que vale
+              (l.regalo ? '<span class="estado neutro" style="font-size:13px">' + C.ic('package') + '<span>De regalo: ' + (l.regalo.motivo ? e(l.regalo.motivo) + ', vale ' : 'vale ') + '<span class="num">' + C.soles(valorRegalo(l)) + '</span></span></span>' : '') +
               (devPorLinea[i] ? '<span class="estado neutro" style="font-size:13px">' + C.ic('undo') + '<span>Devolvieron ' + devPorLinea[i] + '</span></span>' : '') +
               (cambioPorLinea[i] || []).map(function (x) { return '<span class="estado neutro" style="font-size:13px">' + C.ic('arrow-down-up') + '<span>Cambiaron ' + x.cant + ' por ' + e(C.etiquetaVariante(p, x.a)) + '</span></span>'; }).join('') + '</span></a></td>' +
               '<td class="der num">' + l.cant + '</td><td class="der num">' + C.soles(l.precio) + '</td><td class="der num peso">' + C.soles(l.cant * l.precio) + '</td></tr>';
@@ -551,14 +591,15 @@
               // Ola 3: el vale que se dio o con que pagó, con su enlace
               var vl = c.vale && C.vale ? C.vale(c.vale) : null, enlaceVale = vl ? '<a class="enlace mono" href="#vale-' + e(vl.id) + '">' + e(vl.codigo) + '</a>' : '';
               var t = c.tipo === 'reemplazo' ? (c.monto < 0 ? 'Corregido: no fue ' + e(m.nombre.toLowerCase()) : e(m.nombre) + ', por la corrección')
-                : vl ? (c.monto < 0 ? 'Devolvió con el vale ' : 'Vale ') + enlaceVale
+                : vl ? (c.monto < 0 ? 'Devolvió con el vale ' : c.puntos ? C.cuenta(c.puntos, 'punto', 'puntos') + ', con el vale ' : 'Vale ') + enlaceVale
                 : c.monto < 0 ? 'Devolvió en ' + e(m.nombre.toLowerCase()) : e(m.nombre);
-              var extra = (c.operacion ? 'Operación <span class="mono">' + e(c.operacion) + '</span>, ' : '') + C.fecha(c.fecha) + ', ' + C.hora(c.fecha);
+              var extra = (c.operacion ? 'Operación <span class="mono">' + e(c.operacion) + '</span>, ' : c.aviso ? 'Aviso del celular' + (c.avisoDe && c.avisoDe.nombre ? ' de ' + e(c.avisoDe.nombre) : '') + ', ' : '') + C.fecha(c.fecha) + ', ' + C.hora(c.fecha);
               return '<div style="display:flex;gap:12px;align-items:center;padding:12px 0">' + C.ic(c.tipo === 'reemplazo' ? 'refresh' : vl ? 'ticket' : c.monto < 0 ? 'undo' : m.icono) + '<span style="flex:1">' + t + '<br><span class="suave chico">' + extra + '</span>' +
                 (c.porConfirmar ? '<br>' + C.estadoHTML({ t: 'Por confirmar', tono: 'aviso', ic: 'clock' }) : '') + comisionFicha(c) + '</span><b class="num peso">' + (c.monto < 0 ? '−' + C.soles(-c.monto) : C.soles(c.monto)) + '</b></div>';
             }).join('') + '</div>' : '<p class="medio">Todavía no le pagan. ' + (v.vence ? e(C.cuando(v.vence, 'Vence', 'Venció')) + '.' : '') + '</p>') +
           '</section>' +
           (pendiente(v) ? '' : entregaHTML(v)) +
+          (propios ? '<section class="tarjeta bloque" aria-labelledby="t-vpropios"><h2 id="t-vpropios">Más datos</h2>' + propios + '</section>' : '') +
           '<section class="tarjeta bloque" aria-labelledby="t-hist"><h2 id="t-hist">Historial</h2><ol class="lista-simple" style="list-style:none;margin:0;padding:0">' +
             v.historial.slice().reverse().map(function (h) {
               return '<li style="display:flex;gap:12px;padding:10px 0">' + C.ic('history', 'ic-16') + '<span style="flex:1">' + e(h.texto) + '<br><span class="suave chico">' + e(C.persona(h.quien).nombre) + ', ' + C.fecha(h.fecha) + ' a las ' + C.hora(h.fecha) + '</span></span></li>';
@@ -604,8 +645,8 @@
       if (!C.sinRed() && puedeDejar(v)) items.push({ t: 'Queda por entregar', icono: 'package', accion: 'pe-fecha', fn: function () { abrirPorEntregar(v); } });
       // Ola 2: un descuento después de vender, con su nota de crédito, y la guía para despacharla
       if (!v.anulada && !C.sinRed() && C.necesitaNota && C.necesitaNota(v) && C.totalVenta(v) - C.devuelto(v) > 0.005) items.push({ t: 'Corregir una venta (nota de crédito)', icono: 'file-minus', fn: function () { C.notaAMano(v.id); } });
-      // La guía de remisión sale solo de una venta con comprobante electrónico
-      if (!v.anulada && C.rutas['guia-nueva'] && C.tipoComp(v.comp) && C.tipoComp(v.comp).electronico) items.push({ t: 'Emitir guía de remisión', icono: 'truck', fn: function () { C.ir('guia-nueva-venta-' + v.id); } });
+      // La guía de remisión sale solo de una venta con comprobante electrónico, y si su plan trae las guías
+      if (!v.anulada && C.rutas['guia-nueva'] && C.abre('guia-nueva') && C.tipoComp(v.comp) && C.tipoComp(v.comp).electronico) items.push({ t: 'Emitir guía de remisión', icono: 'truck', fn: function () { C.ir('guia-nueva-venta-' + v.id); } });
       if (!v.anulada && !C.sinRed()) items.push('-', { t: 'Anular la venta', icono: 'ban', fn: function () { abrirAnular(v); } });
       C.menu(el, items, 'der');
     },
@@ -670,7 +711,8 @@
   /* ---------- Devolver o cambiar: un solo reverso (RF-REV-01 a 04) ----------
      Se liquida con otra prenda o con dinero (ola 1), con su nota de crédito
      (ola 2) o con un vale por lo que pagó (ola 3, RF-REV-02). El vale sale
-     solo si la tienda trabaja con vales (C.crearVale) y no pide PIN: tiene
+     solo si la tienda trabaja con vales (C.crearVale), si su plan los trae
+     (8-dic-2026: lo que el plan no trae no aparece) y no pide PIN: tiene
      una devolución detrás, como dice la regla «vale-a-mano». Fuera de plazo
      sí lo pide, igual que el cambio o el dinero. */
   function abrirDevolucion(v, nota) {
@@ -682,7 +724,7 @@
     var plazo = C.regla('plazo-cambios'), dias = -C.diasHasta(v.fecha), fuera = dias > plazo;
     var sinDinero = C.regla('devolver-dinero') === 'nunca';
     // Ola 3: un vale por lo que pagó, también en la tienda que no devuelve dinero
-    var conVale = pagado && typeof C.crearVale === 'function';
+    var conVale = pagado && typeof C.crearVale === 'function' && !C.rutaSinPlan('vales');
     var modo = !(nota && nota.nota === 'devolucion') ? 'cambio' : !(pagado && sinDinero) ? 'dinero' : conVale ? 'vale' : 'cambio';
     // Lo que dice la nota ya viene elegido: qué trajo y qué se llevó
     if (nota && nota.linea != null && v.lineas[nota.linea] && v.lineas[nota.linea].cant - (devPorLinea[nota.linea] || 0) > 0) {
@@ -709,6 +751,8 @@
         '<p class="medio">Elija qué trae el cliente. Vuelve al stock de la sede ' + e(C.sede(v.sede).nombre) + '.</p>' +
         '<div class="tarjeta-plana lista-simple">' + v.lineas.map(function (l, i) {
           var p = C.producto(l.p), max = l.cant - (devPorLinea[i] || 0);
+          // Propuesta: el recargo por la tarjeta (pdv.js) no es algo que el cliente traiga: no sale aquí
+          if (l.cargo || (p && p.servicio)) return '';
           return '<div style="display:flex;gap:12px;align-items:center;padding:12px 16px">' + C.mini(p) + '<span class="prod__texto" style="flex:1"><b>' + e(p.nombre) + '</b><span>' + e(C.etiquetaVariante(p, l.v)) + (max < l.cant ? ', ya trajeron ' + (l.cant - max) : '') + '</span></span>' +
             (max > 0 ? '<div class="paso"><button data-d="-1" data-i="' + i + '" aria-label="Uno menos">' + C.ic('minus', 'ic-16') + '</button><input readonly value="' + cant[i] + '" data-ci="' + i + '" aria-label="Cuántos trae"><button data-d="1" data-i="' + i + '" aria-label="Uno más">' + C.ic('plus', 'ic-16') + '</button></div>' : '<span class="suave chico">Ya volvió</span>') + '</div>';
         }).join('') + '</div>' +
@@ -1124,6 +1168,9 @@
   });
   // Lo entrega quien vende: el núcleo quita el botón a quien no puede
   Object.assign(D.permisosAcciones, { 'pe-fecha': 'vender', 'pe-recogio': 'vender' });
+  // Lo demás de la venta que cambia algo también es de quien vende: enviar el comprobante, anular y completar
+  // lo anotado sin internet. El contador solo lee. Imprimir no cambia nada y no pide permiso
+  Object.assign(D.permisosAcciones, { 'whatsapp-venta': 'vender', 'enviar-comprobante': 'vender', 'anular-ok': 'vender', 'completar-nota': 'vender' });
   // Para el punto de venta: al terminar una venta pagada, dejarla por entregar. Dice si abrió el panel
   C.abrirPorEntregar = function (id) {
     var v = C.venta(id);

@@ -131,14 +131,17 @@
       return '<a class="tarjeta ajuste" href="#' + h + '"><span class="tarea__ico">' + C.ic(ic) + '</span><span class="ajuste__texto"><b>' + e(t) + '</b><span class="medio chico">' + txt + '</span>' +
         (est ? C.estadoHTML(est) : '') + '</span>' + C.ic('chevron-right', 'ic-16 ajuste__chev') + '</a>';
     };
-    var grupo = function (t, html) { return '<section class="bloque"><h2>' + e(t) + '</h2><div class="ajustes">' + html + '</div></section>'; };
-    // Lo que el negocio arma a su gusto (propuesta). Cada tarjeta sale cuando su pantalla existe y su módulo está prendido
+    // Un grupo que se quedó sin tarjetas no se dibuja, ni su título
+    var grupo = function (t, html) { return html ? '<section class="bloque"><h2>' + e(t) + '</h2><div class="ajustes">' + html + '</div></section>' : ''; };
+    /* Lo que el negocio arma a su gusto (propuesta). Cada tarjeta sale si su pantalla existe, su plan la trae
+       y su módulo está prendido. Lo que el plan no trae no se ofrece, ni con candado: los planes se comparan
+       solo en «Su plan» (cambio del 8-dic-2026, a pedido de la fundadora) */
     var medida = [['ajustes-campos', 'sliders', 'Campos a su medida', 'Sus propios datos en productos, clientes y ventas.'],
       ['ajustes-plantillas', 'file-text', 'Sus documentos', 'Su logo, sus colores y sus textos en cada documento que entrega.'],
       ['automatizaciones', 'refresh', 'Automatizaciones', 'Tareas que se hacen solas: recordar un cobro, avisar el poco stock o mandarle el resumen del día.'],
       ['integraciones', 'plug', 'Integraciones', 'Conecte Coddvisor con su contador, sus hojas de cálculo y otros sistemas.']]
-      .filter(function (x) { return C.existeRuta(x[0]) && !C.moduloApagado(x[0]); })
-      .map(function (x) { var sin = C.rutaSinPlan(x[0]); return tarjeta(x[0], x[1], x[2], x[3], sin ? { t: 'Viene con el plan ' + C.planCon(sin.id).nombre, tono: 'neutro', ic: 'lock' } : null); }).join('');
+      .filter(function (x) { return C.existeRuta(x[0]) && !C.rutaSinPlan(x[0]) && !C.moduloApagado(x[0]); })
+      .map(function (x) { return tarjeta(x[0], x[1], x[2], x[3]); }).join('');
     var estSoporte = S.acceso && S.acceso.hasta > C.ahora() ? { t: 'Soporte puede entrar hasta el ' + C.fecha(S.acceso.hasta) + ', ' + C.hora(S.acceso.hasta), tono: 'aviso', ic: 'headset' }
       : S.pedido ? { t: 'Le piden permiso para revisar', tono: 'aviso', ic: 'alert' } : null;
     var mediosTxt = C.cuenta(D.medios.length, 'medio de cobro', 'medios de cobro') + ' y ' + C.cuenta(D.lugaresDinero.length, 'lugar', 'lugares') + ' donde guarda su dinero.';
@@ -160,7 +163,7 @@
         tarjeta('ajustes-datos', 'download', 'Sus datos', 'Descargue todo su negocio en una hoja de cálculo, cuando quiera y en cualquier plan.',
           E.salida ? { t: 'Se va de Coddvisor: tiene hasta el ' + C.fecha(E.salida.hasta), tono: 'aviso', ic: 'alert' } : null) +
         tarjeta('ajustes-reglas', 'sliders', 'Reglas de su tienda', reglasTxt(), reglasCambiadas() ? { t: C.cuenta(reglasCambiadas(), 'regla cambiada', 'reglas cambiadas'), tono: 'neutro', ic: 'pencil' } : { t: 'Todas como vienen de fábrica', tono: 'neutro', ic: 'check' })) +
-      (medida ? grupo('A su medida', medida) : '') +
+      grupo('A su medida', medida) +
       grupo('Avisos',
         tarjeta('ajustes-avisos', 'bell', 'Avisos y mensajes', 'Poco stock desde ' + C.cuenta(D.pocoStock, 'prenda', 'prendas') + ', qué le avisamos en Inicio y el mensaje para recordar un cobro.')) +
       grupo('Seguridad y privacidad',
@@ -565,7 +568,10 @@
   /* ---------- Módulos: lo que usa, prendido; lo que no usa, apagado (propuesta) ----------
      Cada módulo es un dato: los básicos (D.modulosBase) y las funciones de cada plan
      (D.funcionesPlan). Apagar uno lo saca del menú, de la búsqueda y de Inicio; nada se borra y se
-     prende de nuevo cuando quiera. Lo que el plan no trae se ve con su candado y también se oculta. */
+     prende de nuevo cuando quiera. Aquí sale solo lo que trae el plan de hoy, y de eso hablan las
+     cuentas y los atajos: lo que el plan no trae no aparece, ni con candado (cambio del 8-dic-2026, a
+     pedido de la fundadora). Si un módulo quedó apagado y el plan deja de traerlo, se guarda así y
+     vuelve como estaba si el plan lo trae otra vez. */
   function modulosE() { var E = C.E; E.modulosApagados = E.modulosApagados || {}; return E.modulosApagados; }
   // Las pantallas de un módulo, con el nombre y el ícono que llevan en el menú
   function pantallasDe(m) {
@@ -575,9 +581,13 @@
     });
     return out;
   }
-  function modulosConPantalla() { return C.modulos().filter(function (m) { return pantallasDe(m).length; }); }
-  function modulosApagadosN() { var ap = modulosE(); return modulosConPantalla().filter(function (m) { return !m.fijo && ap[m.id]; }).length; }
-  function modulosTxt() { var t = modulosConPantalla(); return (t.length - modulosApagadosN()) + ' de ' + t.length + ' prendidos'; }
+  // Lo que trae el plan de hoy: lo básico y sus funciones. Se pregunta por la función, nunca por el nombre del plan
+  function traeSuPlan(m) { return !!m.base || C.tieneFuncion(m.id); }
+  function modulosDelPlan() { return C.modulos().filter(function (m) { return traeSuPlan(m) && pantallasDe(m).length; }); }
+  // La ayuda de «Módulos» (ayuda-pantallas.js) nombra solo los atajos que se ven: por eso lee esta lista
+  C.modulosDelPlan = modulosDelPlan;
+  function modulosApagadosN() { var ap = modulosE(); return modulosDelPlan().filter(function (m) { return !m.fijo && ap[m.id]; }).length; }
+  function modulosTxt() { var t = modulosDelPlan(); return (t.length - modulosApagadosN()) + ' de ' + t.length + ' prendidos'; }
   function ponerModulo(id, prendido, callado) {
     var ap = modulosE(), m = C.modulos().find(function (x) { return x.id === id; });
     if (!m || m.fijo || !puedeCambiar()) return;
@@ -589,33 +599,31 @@
       fn: function () { if (antes) ap[id] = antes; else delete ap[id]; anotar('Deshizo el cambio del módulo «' + m.t + '»', 'undo'); C.guardar(); repintar(); } });
   }
   C.ruta('ajustes-modulos', function () {
-    var ap = modulosE(), puede = puedeCambiar(), plan = C.plan(), todos = modulosConPantalla();
-    var enPlan = function (m) { return m.base || C.tieneFuncion(m.id); };
+    var ap = modulosE(), puede = puedeCambiar(), plan = C.plan(), todos = modulosDelPlan();
     var filaMod = function (m) {
-      var pant = pantallasDe(m), on = !ap[m.id], sinPlan = !enPlan(m), con = sinPlan ? C.planCon(m.id) : null;
+      var pant = pantallasDe(m), on = !ap[m.id];
       var ctl = m.fijo ? '<span class="suave chico">Siempre prendido</span>'
         : '<label class="interruptor"><input type="checkbox" data-cambio="modulo" data-id="' + e(m.id) + '"' + (on ? ' checked' : '') + (puede ? '' : ' disabled') +
-          ' aria-label="' + e((sinPlan ? 'Mostrar en el menú: ' : '') + m.t) + '"><span class="pista"></span></label>';
-      return '<div class="fila-ajuste fila-interruptor modulo' + (on ? '' : ' modulo--apagado') + '"><span class="tarea__ico">' + C.ic(sinPlan ? 'lock' : pant[0].i) + '</span>' +
+          ' aria-label="' + e(m.t) + '"><span class="pista"></span></label>';
+      return '<div class="fila-ajuste fila-interruptor modulo' + (on ? '' : ' modulo--apagado') + '"><span class="tarea__ico">' + C.ic(pant[0].i) + '</span>' +
         '<span class="fila-ajuste__texto"><b>' + e(m.t) + '</b><span class="suave chico">' + e(m.d) + '</span>' +
-        '<span class="modulo__pantallas">' + pant.map(function (y) { return '<span class="etiqueta">' + e(y.t) + '</span>'; }).join('') +
-          (sinPlan ? '<a class="enlace chico" href="#ajustes-plan-cambiar">Viene con el plan ' + e(con.nombre) + '</a>' : '') + '</span></span>' +
+        '<span class="modulo__pantallas">' + pant.map(function (y) { return '<span class="etiqueta">' + e(y.t) + '</span>'; }).join('') + '</span></span>' +
         '<span class="fila-ajuste__fin">' + ctl + '</span></div>';
     };
+    // Una sección sin módulos no se dibuja: el plan que trae solo lo básico no tiene «Con su plan»
     var seccion = function (titulo, bajada, lista) {
       return lista.length ? '<section class="bloque"><div class="bloque__enc"><h2>' + e(titulo) + '</h2><span class="suave chico">' + e(bajada) + '</span></div>' +
         '<div class="tarjeta-plana lista-simple">' + lista.map(filaMod).join('') + '</div></section>' : '';
     };
-    var basicos = todos.filter(function (m) { return m.base; }), delPlan = todos.filter(function (m) { return !m.base && enPlan(m); }), deOtro = todos.filter(function (m) { return !enPlan(m); });
+    var basicos = todos.filter(function (m) { return m.base; }), suma = todos.filter(function (m) { return !m.base; });
     var html = '<div class="pagina pagina-estrecha">' +
       C.encabezado({ volver: ['ajustes', 'Ajustes'], titulo: 'Módulos', bajada: 'Prenda lo que usa y apague lo que no. Lo apagado sale del menú; lo que ya registró sigue guardado y vuelve cuando lo prenda.' }) + soloVer() +
       '<div class="filtros-fila"><span class="medio">Tiene <b class="peso">' + modulosTxt() + '</b>. <span class="etiqueta">Propuesta</span></span>' +
-        '<span class="botones"><button class="btn btn-2" data-accion="modulos-basico">' + C.ic('minus') + 'Dejar solo lo básico</button>' +
+        // «Dejar solo lo básico» apaga lo que suma su plan: si su plan no suma nada, no tiene qué apagar
+        '<span class="botones">' + (suma.length ? '<button class="btn btn-2" data-accion="modulos-basico">' + C.ic('minus') + 'Dejar solo lo básico</button>' : '') +
         '<button class="btn btn-2" data-accion="modulos-todo">' + C.ic('check') + 'Prender todo</button></span></div>' +
-      seccion('Lo básico', 'Viene en todos los planes', basicos) +
-      (delPlan.length ? seccion('Con su plan ' + plan.nombre, 'Lo que suma su plan', delPlan)
-        : '<section class="bloque"><h2>Con su plan ' + e(plan.nombre) + '</h2><div class="tarjeta-plana lista-simple">' + fila('info', 'Su plan trae lo básico', 'Los planes mayores suman lo de abajo.' + (puede ? ' <a class="enlace" href="#ajustes-plan-cambiar">Ver los planes</a>' : ''), '') + '</div></section>') +
-      seccion('En un plan mayor', 'Se ven con candado. Apague los que no quiera ver en su menú', deOtro) +
+      seccion('Lo básico', 'Lo que usa cualquier tienda', basicos) +
+      seccion('Con su plan ' + plan.nombre, 'Lo que suma su plan', suma) +
       '</div>';
     C.pantalla({ titulo: 'Módulos', activo: 'ajustes', html: html });
   });
@@ -626,10 +634,11 @@
     'modulos-todo': function () { variosModulos(function () { return true; }, 'Prendió todos los módulos', 'Listo. Todos sus módulos están prendidos.'); },
     'modulos-basico': function () { variosModulos(function (m) { return !!m.base; }, 'Dejó prendido solo lo básico', 'Listo. Quedó solo lo básico en su menú. Nada se borró.'); }
   });
+  // Los atajos tocan solo lo que se ve en «Módulos»: lo que el plan no trae queda como estaba
   function variosModulos(prendido, texto, aviso) {
     if (!puedeCambiar()) return;
     var ap = modulosE(), antes = C.copia(ap);
-    modulosConPantalla().forEach(function (m) {
+    modulosDelPlan().forEach(function (m) {
       if (m.fijo) return;
       if (prendido(m)) delete ap[m.id]; else if (!ap[m.id]) ap[m.id] = { fecha: C.ahora(), quien: C.E.sesion.persona };
     });
@@ -1077,7 +1086,7 @@
   C.ruta('ajustes-dinero', function () {
     var ver = !puedeCambiar() ? ' disabled' : '';
     var html = '<div class="pagina pagina-estrecha">' +
-      C.encabezado({ volver: ['ajustes', 'Ajustes'], titulo: 'Medios de cobro y su dinero', bajada: 'Con qué le pagan y adónde entra cada sol. Así Cobros y pagos le dice cuánto tiene en cada lugar.' }) + soloVer() +
+      C.encabezado({ volver: ['ajustes', 'Ajustes'], titulo: 'Medios de cobro y su dinero', bajada: 'Con qué le pagan y adónde entra cada sol. Así «Cajas y su dinero» le dice cuánto tiene en cada lugar.' }) + soloVer() +
       // RF-CAJ-01: los medios con que cobra la tienda. Se agregan como dato y ninguno se borra: se desactiva
       '<section class="bloque"><div class="bloque__enc"><h2>Medios de cobro</h2>' + (ver ? '' : '<button class="btn btn-2" data-accion="agregar-medio">' + C.ic('plus') + 'Agregar un medio de cobro</button>') + '</div>' +
       '<div class="tarjeta-plana lista-simple">' + MEDIOS.map(function (m) {
@@ -1107,7 +1116,7 @@
     return '<div class="campo"><span class="campo__rotulo" id="' + pre + '-rot">¿Qué es?</span><div class="opciones" role="radiogroup" aria-labelledby="' + pre + '-rot">' + D.tiposLugar.map(function (x) {
         return '<button type="button" class="opcion" role="radio" data-lugar-tipo="' + x.id + '" aria-checked="' + (x.id === t.id) + '">' + C.ic(x.icono) + e(x.t) + '</button>';
       }).join('') + '</div></div>' +
-      campo(pre + '-nombre', 'Nombre del lugar', '<input class="control" id="' + pre + '-nombre" placeholder="Por ejemplo, ' + e(t.nombre) + '">', 'Así aparece en Cobros y pagos y al pagar una compra.') +
+      campo(pre + '-nombre', 'Nombre del lugar', '<input class="control" id="' + pre + '-nombre" placeholder="Por ejemplo, ' + e(t.nombre) + '">', 'Así aparece en «Cajas y su dinero» y al pagar una compra.') +
       campo(pre + '-detalle', 'Para reconocerlo', '<input class="control" id="' + pre + '-detalle" placeholder="Por ejemplo, ' + e(t.detalle) + '">', e(t.nota)) +
       campo(pre + '-saldo', '¿Cuánto tiene hoy ahí?', '<span class="control-pct"><span>S/</span><input class="control mono" id="' + pre + '-saldo" inputmode="decimal" placeholder="0.00"></span>', 'Si lo deja vacío, empieza en cero.');
   }
@@ -1264,7 +1273,7 @@
       C.panel({
         titulo: 'Editar ' + l.nombre,
         html: '<form id="form-lugar" class="bloque" novalidate>' +
-          campo('l-nombre', 'Nombre', '<input class="control" id="l-nombre" data-foco value="' + e(l.nombre) + '">', 'Así aparece en Cobros y pagos y al pagar una compra.') +
+          campo('l-nombre', 'Nombre', '<input class="control" id="l-nombre" data-foco value="' + e(l.nombre) + '">', 'Así aparece en «Cajas y su dinero» y al pagar una compra.') +
           campo('l-detalle', 'Para reconocerlo', '<input class="control" id="l-detalle" value="' + e(l.detalle || '') + '" placeholder="Por ejemplo, ' + e(tipoLugar(l.tipo).detalle) + '">', e(tipoLugar(l.tipo).nota)) +
           '</form>',
         pie: '<button class="btn btn-2" data-accion="cerrar-capa">Cancelar</button><button class="btn btn-principal" type="submit" form="form-lugar">Guardar</button>',
@@ -1287,8 +1296,34 @@
 
   /* ---------- Reglas de su tienda (RF-REG-01) ----------
      Cada regla nace con su valor de fábrica. El dueño la cambia y queda anotado
-     desde cuándo y quién; el resto la ve. Ninguna vive en el programa. */
-  function reglasCambiadas() { var r = C.E.reglas || {}; return Object.keys(r).filter(function (id) { return r[id].quien !== 'fabrica'; }).length; }
+     desde cuándo y quién; el resto la ve. Ninguna vive en el programa.
+     Una regla sale si su plan trae lo que ella gobierna: «funcion», la función del plan (D.funcionesPlan), y
+     «ruta», la pantalla de la que depende, que además tiene que estar prendida en Módulos. Lo que el plan no
+     trae no aparece, ni sus reglas (cambio del 8-dic-2026, a pedido de la fundadora). Su valor queda
+     guardado y vuelve a salir como estaba si el plan lo trae otra vez. Un grupo sin reglas no se dibuja. */
+  function reglaSale(def) {
+    return (!def.funcion || C.tieneFuncion(def.funcion)) &&
+      (!def.ruta || (C.existeRuta(def.ruta) && !C.rutaSinPlan(def.ruta) && !C.moduloApagado(def.ruta)));
+  }
+  // Un grupo que junta varias funciones del plan («partes»: [función, nombre]) se nombra con las que el plan trae:
+  // con solo las comisiones dice «Comisiones», no «Conteos, reposición y comisiones». «grupo» sigue siendo su id
+  function tituloGrupo(g) {
+    var l = (g.partes || []).filter(function (p) { return C.tieneFuncion(p[0]); }).map(function (p) { return p[1]; });
+    if (!g.partes || !l.length) return g.grupo;
+    var t = l.length > 1 ? l.slice(0, -1).join(', ') + ' y ' + l[l.length - 1] : l[0];
+    return t.charAt(0).toUpperCase() + t.slice(1);
+  }
+  function gruposReglas() {
+    return D.reglas.map(function (g) { return { grupo: g.grupo, titulo: tituloGrupo(g), items: g.items.filter(reglaSale) }; })
+      .filter(function (g) { return g.items.length; });
+  }
+  // Se cuentan las que se ven en «Reglas de su tienda», para que la tarjeta y la pantalla digan lo mismo
+  function reglasCambiadas() {
+    var r = C.E.reglas || {};
+    return gruposReglas().reduce(function (n, g) {
+      return n + g.items.filter(function (def) { return r[def.id] && r[def.id].quien !== 'fabrica'; }).length;
+    }, 0);
+  }
   function reglasTxt() { return 'Topes de descuento, quién autoriza, desde cuánto se confirma un Yape y cómo se cierra la caja.'; }
   function opcionesRegla(def) { return def.tipo === 'si-no' ? [[true, 'Sí'], [false, 'No']] : def.opciones; }
   function valorRegla(def) {
@@ -1301,8 +1336,8 @@
     var html = '<div class="pagina pagina-estrecha">' +
       C.encabezado({ volver: ['ajustes', 'Ajustes'], titulo: 'Reglas de su tienda', bajada: 'Cómo trabaja su tienda. Cada regla viene lista de fábrica y usted la cambia cuando quiera.' }) +
       (cambia ? '' : '<p class="aviso info">' + C.ic('lock', 'ic-16') + '<span>Solo quien es dueño del negocio cambia las reglas. Usted puede verlas.</span></p>') +
-      D.reglas.map(function (g) {
-        return '<section class="bloque"><h2>' + e(g.grupo) + '</h2><div class="tarjeta-plana lista-simple">' + g.items.map(function (def) {
+      gruposReglas().map(function (g) {
+        return '<section class="bloque"><h2>' + e(g.titulo) + '</h2><div class="tarjeta-plana lista-simple">' + g.items.map(function (def) {
           if (def.propuesto) hay = true;
           return '<div class="fila-ajuste regla"><span class="fila-ajuste__texto"><b>' + e(def.t) + (def.propuesto ? ' <span class="etiqueta">Propuesta</span>' : '') + '</b>' +
             (def.d ? '<span class="suave chico">' + e(def.d) + '</span>' : '') + '</span>' +
@@ -1480,7 +1515,7 @@
         ['¿Cuándo me avisan que queda poco?', 'Cuando de una talla y color quedan ' + C.cuenta(D.pocoStock, 'prenda', 'prendas') + ' o menos. Puede cambiar ese número en Ajustes, Avisos y mensajes.', 'ajustes-avisos']
       ]],
       ['Su dinero', [
-        ['¿Cómo cierro la caja?', 'En Cobros y pagos, abra «Su dinero» y toque «Cerrar» en su caja. Cuente lo que hay y le decimos si falta o sobra.', 'cobros-dinero'],
+        ['¿Cómo cierro la caja?', 'En «Cajas y su dinero», toque «Cerrar» en su caja. Cuente lo que hay y le decimos si falta o sobra.', 'cobros-dinero'],
         ['¿Adónde entra lo que cobro con Yape?', 'Hoy entra a ' + nombreDestino(yape.lugar) + '. Lo cambia en Ajustes, Medios de cobro.', 'ajustes-dinero'],
         ['¿Cuánto me cobran por la tarjeta?', tarjeta.comision != null ? 'Usted anotó ' + pct(tarjeta.comision) + ' por venta. Si su banco se lo cambia, corríjalo en Ajustes, Medios de cobro.' : 'Anote la comisión de su banco en Ajustes, Medios de cobro.', 'ajustes-dinero']
       ]],
@@ -1516,7 +1551,9 @@
   }
   C.ruta('ayuda', function () {
     var html = '<div class="pagina pagina-estrecha">' +
-      C.encabezado({ titulo: 'Ayuda', bajada: 'Respuestas cortas a lo que más nos preguntan. Si no la encuentra, le atiende una persona.' }) +
+      C.encabezado({ titulo: 'Ayuda', bajada: 'Respuestas cortas a lo que más nos preguntan. Si no la encuentra, le atiende una persona.',
+        // Propuesta: lo nuevo de cada mes (ayuda-pantallas.js). Sale solo si esa pantalla existe
+        acciones: C.existeRuta('novedades') ? '<a class="btn btn-2" href="#novedades">' + C.ic('bell') + 'Novedades</a>' : '' }) +
       '<div class="control-ico">' + C.ic('search') + '<label class="oculto" for="ayuda-q">Buscar en la ayuda</label><input class="control" id="ayuda-q" type="search" placeholder="Por ejemplo: crédito, caja, talla" value="' + e(qAyuda) + '" data-entrada="ayuda-q"></div>' +
       '<div id="ayuda-lista" class="bloque">' + listaAyuda() + '</div>' + contacto() +
       '<p class="campo__nota">Atajo: en cualquier pantalla, <kbd>Ctrl K</kbd> busca productos, ventas y lo que quiere hacer.</p>' +

@@ -196,14 +196,14 @@
  {
   "nombre": "apr-regla-apagar",
   "ruta": "aprobaciones",
-  "antes": "if (C.E._usada || C.E.sesion.persona !== 'rq') { C.reiniciar(); C.resolver(); await pausa(400); } C.E._usada = true; C.guardar(); await clic('#tab-apr-reglas'); await clic('[data-cambio=apr-regla-activa][data-id=devolver]');",
-  "revisar": "const r = { aviso: txt('.toast span'), fila: (porTexto('.co-regla', 'Devolver sin') || {}).textContent, hecho: C.E.control.hechos.slice(-1)[0].que }; await clic('[data-cambio=apr-regla-activa][data-id=descuento]'); r.aviso2 = txt('.toast span'); r.hecho2 = C.E.control.hechos.slice(-1)[0]; r.pideLc = (await (async () => { await como('lc'); return [...document.querySelectorAll('.co-regla')].length; })()); await clic('[data-accion=apr-pedir]'); r.opcionesLc = [...document.querySelectorAll('#capas .opcion')].map(o => o.textContent); return r;"
+  "antes": "if (C.E._usada || C.E.sesion.persona !== 'rq') { C.reiniciar(); C.resolver(); await pausa(400); } C.E._usada = true; C.guardar(); await clic('#tab-apr-reglas'); await clic('[data-cambio=apr-regla-activa][data-id=ajuste]');",
+  "revisar": "const r = { aviso: txt('.toast span'), fila: (porTexto('.co-regla', 'Un ajuste de stock') || {}).textContent, hecho: C.E.control.hechos.slice(-1)[0].que }; await clic('[data-cambio=apr-regla-activa][data-id=gasto]'); r.aviso2 = txt('.toast span'); r.hecho2 = C.E.control.hechos.slice(-1)[0]; r.pideLc = (await (async () => { await como('lc'); return [...document.querySelectorAll('.co-regla')].length; })()); r.botonLc = !!document.querySelector('[data-accion=apr-pedir]'); r.ok = /Un ajuste de stock grande/.test(r.hecho) && /Un gasto sobre un monto/.test(r.hecho2.que) && !r.botonLc; return r;"
  },
  {
   "nombre": "apr-pedir",
   "ruta": "aprobaciones",
   "antes": "if (C.E._usada || C.E.sesion.persona !== 'rq') { C.reiniciar(); C.resolver(); await pausa(400); } C.E._usada = true; C.guardar(); await como('lc'); await clic('[data-accion=apr-pedir]');",
-  "revisar": "const r = { opciones: [...document.querySelectorAll('#capas .opcion')].map(o => o.textContent), nota: txt('#ap-cuanto .campo__nota') }; await escribir('#ap-valor', '5'); await clic('#capas button[type=submit]'); r.bajoTope = txt('#ap-valor-msg'); await escribir('#ap-valor', '30'); await clic('#capas button[type=submit]'); r.sinQue = txt('#ap-que-msg'); await escribir('#ap-que', 'Botín chelsea, talla 37'); await escribir('#ap-nota', 'Tiene un rayón en la punta'); const antes = C.E.control.solicitudes.length; await clic('#capas button[type=submit]'); r.aviso = txt('.toast span'); r.nuevas = C.E.control.solicitudes.length - antes; r.ultima = C.E.control.solicitudes.slice(-1)[0]; r.primeraFila = txt('.co-sol'); r.retirar = document.querySelectorAll('[data-accion=apr-retirar]').length; await clic('.toast button'); r.trasDeshacer = C.E.control.solicitudes.slice(-1)[0].situacion; return r;"
+  "revisar": "const r = { opciones: [...document.querySelectorAll('#capas .opcion')].map(o => o.textContent), nota: txt('#ap-cuanto .campo__nota') }; await escribir('#ap-valor', '5'); await clic('#capas button[type=submit]'); r.bajoTope = txt('#ap-valor-msg'); await escribir('#ap-valor', '30'); await clic('#capas button[type=submit]'); r.sinQue = txt('#ap-que-msg'); await escribir('#ap-que', 'Polo básico, talla S, blanco'); await escribir('#ap-nota', 'Se mancharon con la lluvia'); const antes = C.E.control.solicitudes.length; await clic('#capas button[type=submit]'); r.aviso = txt('.toast span'); r.nuevas = C.E.control.solicitudes.length - antes; r.ultima = C.E.control.solicitudes.slice(-1)[0]; r.primeraFila = txt('.co-sol'); r.retirar = document.querySelectorAll('[data-accion=apr-retirar]').length; await clic('.toast button'); r.trasDeshacer = C.E.control.solicitudes.slice(-1)[0].situacion; return r;"
  },
  {
   "nombre": "apr-pedir-cel",
@@ -236,7 +236,13 @@
   "nombre": "apr-api",
   "ruta": "inicio",
   "antes": "if (C.E._usada || C.E.sesion.persona !== 'rq') { C.reiniciar(); C.resolver(); await pausa(400); } C.E._usada = true; C.guardar(); await como('lc');",
-  "revisar": "const a = C.pedirAprobacion({ regla: 'anular', valor: 89.9, que: 'Boleta B001-00000480', nota: 'Se equivocó de talla' }); const b = C.pedirAprobacion({ tipo: 'no-existe', valor: 1 }); const aviso = txt('.toast span'); return { a: a && { id: a.id, tipo: a.tipo, pide: a.pide, sede: a.sede, caja: a.caja, situacion: a.situacion }, b, aviso, consulta: C.aprobacion(a.id).situacion };"
+  "revisar": "const a = C.pedirAprobacion({ tipo: 'gasto', valor: 380, que: 'Arreglo de la vitrina', nota: 'Se rajó el vidrio' }); const b = C.pedirAprobacion({ tipo: 'no-existe', valor: 1 }); const c = C.pedirAprobacion({ regla: 'pasar-tope', valor: 0.25, que: 'Casaca denim' }); const aviso = txt('.toast span'); const r = { a: a && { id: a.id, tipo: a.tipo, pide: a.pide, sede: a.sede, caja: a.caja, situacion: a.situacion }, b, c, aviso, consulta: a && C.aprobacion(a.id).situacion }; r.ok = !!a && a.tipo === 'gasto' && a.pide === 'autorizar' && b === null && c === null && r.consulta === 'espera'; return r;"
+ },
+ {
+  "nombre": "apr-sin-mostrador",
+  "ruta": "aprobaciones",
+  "antes": "if (C.E._usada || C.E.sesion.persona !== 'rq') { C.reiniciar(); C.resolver(); await pausa(400); } C.E._usada = true; C.guardar();",
+  "revisar": "const mostrador = ['descuento', 'anular', 'devolver']; const tipos = MAQUETA.aprobaciones.tipos.map(t => t.id); const enMostrador = C.E.control.solicitudes.filter(p => mostrador.includes(p.tipo)).map(p => p.id); const avisos = C.avisosAprobaciones().map(a => a.titulo); await clic('#tab-apr-reglas'); const reglas = [...document.querySelectorAll('.co-regla .fila-ajuste__texto > b')].map(b => b.textContent); const porRegla = ['pasar-tope', 'anular'].map(x => C.pedirAprobacion({ regla: x, valor: 1, que: 'Prueba' })); const porTipo = mostrador.map(x => C.pedirAprobacion({ tipo: x, valor: 1, que: 'Prueba' })); const ok = tipos.join() === 'ajuste,compra,gasto' && !enMostrador.length && reglas.length === 3 && avisos.length > 0 && avisos.every(t => !/descontar|devolver|anular/.test(t)) && porRegla.every(x => x === null) && porTipo.every(x => x === null); return { ok, tipos, enMostrador, reglas, avisos, porRegla: porRegla.map(x => x && x.tipo), porTipo: porTipo.map(x => x && x.tipo) };"
  },
  {
   "nombre": "apr-resueltas-color",
@@ -253,7 +259,7 @@
  {
   "nombre": "apr-plan-y-modulo",
   "ruta": "inicio",
-  "revisar": "const r = { pro: C.avisosAprobaciones().length }; C.E.negocioDatos.plan = 'p1'; r.basico = C.avisosAprobaciones().length; await como('lc'); r.pedirBasico = C.pedirAprobacion({ tipo: 'devolver', valor: 10, que: 'Polo' }); C.E.negocioDatos.plan = 'p2'; C.E.modulosApagados = { aprobaciones: true }; r.pedirApagado = C.pedirAprobacion({ tipo: 'devolver', valor: 10, que: 'Polo' }); await como('rq'); r.apagado = C.avisosAprobaciones().length; r.moduloApagado = !!C.moduloApagado('aprobaciones'); C.E.modulosApagados = {}; C.guardar(); C.resolver(); await pausa(300); r.prendido = C.avisosAprobaciones().length; r.moduloPrendido = !C.moduloApagado('aprobaciones'); return r;",
+  "revisar": "const r = { pro: C.avisosAprobaciones().length }; C.E.negocioDatos.plan = 'p1'; r.basico = C.avisosAprobaciones().length; await como('lc'); r.pedirBasico = C.pedirAprobacion({ tipo: 'gasto', valor: 400, que: 'Pintar la fachada' }); C.E.negocioDatos.plan = 'p2'; C.E.modulosApagados = { aprobaciones: true }; r.pedirApagado = C.pedirAprobacion({ tipo: 'gasto', valor: 400, que: 'Pintar la fachada' }); await como('rq'); r.apagado = C.avisosAprobaciones().length; r.moduloApagado = !!C.moduloApagado('aprobaciones'); C.E.modulosApagados = {}; C.guardar(); C.resolver(); await pausa(300); r.prendido = C.avisosAprobaciones().length; r.moduloPrendido = !C.moduloApagado('aprobaciones'); r.ok = r.pro > 0 && r.basico === 0 && r.pedirBasico === null && r.pedirApagado === null && r.apagado === 0 && r.prendido === r.pro && r.moduloApagado && r.moduloPrendido; return r;",
   "antes": "if (C.E._usada || C.E.sesion.persona !== 'rq') { C.reiniciar(); C.resolver(); await pausa(400); } C.E._usada = true; C.guardar(); "
  },
  {

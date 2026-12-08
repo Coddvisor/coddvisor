@@ -40,7 +40,7 @@
   "ruta": "ajustes-modulos",
   "antes": "C.E.negocioDatos.plan='p1'; C.guardar(); C.resolver(); await pausa(400);",
   "tomas": 3,
-  "revisar": "return {h2: [...document.querySelectorAll('h2')].map(x=>x.textContent), candados: document.querySelectorAll('.modulo .modulo__pantallas a[href=\"#ajustes-plan-cambiar\"]').length, txt: txt('.filtros-fila')}"
+  "revisar": "const h2 = [...document.querySelectorAll('h2')].map(x=>x.textContent), candados = document.querySelectorAll('.modulo .modulo__pantallas a[href=\"#ajustes-plan-cambiar\"], #contenido .nav__candado').length, rastro = /viene con el plan|en un plan mayor/i.test(document.getElementById('contenido').textContent); return {ok: candados === 0 && !rastro && document.querySelectorAll('.modulo').length === C.modulosDelPlan().length, h2, candados, rastro, filas: document.querySelectorAll('.modulo').length, txt: txt('.filtros-fila')}"
  },
  {
   "nombre": "mod-8-diego",
@@ -82,8 +82,8 @@
  {
   "nombre": "mod-14-rol-basico",
   "ruta": "roles",
-  "antes": "C.E.negocioDatos.plan='p1'; C.guardar(); C.resolver(); await pausa(400); await clic('[data-accion=crear-rol]', 500);",
-  "revisar": "return {panel: txt('.panel'), }"
+  "antes": "C.E.negocioDatos.plan='p1'; C.guardar(); C.resolver(); await pausa(400); window.__boton = !!document.querySelector('[data-accion=crear-rol], [data-accion=editar-rol]'); C.acciones['crear-rol'](); await pausa(500);",
+  "revisar": "const cont = document.getElementById('contenido'); const rastro = /viene con el plan|roles a medida/i.test(cont.textContent) || !!cont.querySelector('a[href=\"#ajustes-plan-cambiar\"], .nav__candado, .sin-plan'); return {ok: !window.__boton && !rastro && !document.querySelector('#capas .panel') && txt('#contenido h1') === 'Roles y permisos', boton: window.__boton, rastro, panel: txt('.panel'), h1: txt('#contenido h1')}"
  },
  {
   "nombre": "mod-15-rol-pro",

@@ -50,6 +50,14 @@
   });
   // Saludar por su cumpleaños pide el mismo permiso que recordarle un cobro
   Object.assign(D.permisosAcciones, { 'cumple-saludar': { accion: 'recordar-cobro' }, 'cumple-enviar': { accion: 'recordar-cobro' } });
+  // Propuesta: cambiar los datos de una ficha, y sus campos a su medida, pide lo mismo que crearla: la del cliente,
+  // quien vende; la del proveedor, quien compra. Anotar su cumpleaños o su permiso de novedades es cambiar sus datos.
+  // Su límite lo pone quien cambia las reglas de la tienda (D.limiteCliente)
+  Object.assign(D.permisosAcciones, {
+    'datos-cliente': { accion: 'nuevo-cliente' }, 'datos-proveedor': { accion: 'nuevo-proveedor' },
+    'cumple-anotar': { accion: 'datos-cliente' }, 'permiso-mensajes': { accion: 'datos-cliente' }, 'limite-cliente': D.limiteCliente.permiso,
+    'recordar-enviar': { accion: 'recordar-cobro' }
+  });
   var PROP = '<span class="etiqueta o4-prop">Propuesta</span>', DIA = 86400000;
   vistaC.cumple = 'semana';
   function dos(n) { return String(n).padStart(2, '0'); }
@@ -65,6 +73,15 @@
     if (n == null) return '';
     var d = new Date(C.dia(n));
     return dos(d.getMonth() + 1) + '-' + dos(d.getDate());
+  };
+  // Anota su cumpleaños («MM-DD», o '' para quitarlo) y devuelve el que tenía, para deshacer con la misma función.
+  // Para que otras pantallas (puntos, automatizaciones) lo anoten en el mismo sitio y no en uno propio
+  C.anotarCumple = function (id, mmdd) {
+    if (!id || id === 'publico') return '';
+    var antes = C.cumpleDe(id), b = (C.E.clientesEdit = C.E.clientesEdit || {});
+    b[id] = Object.assign(b[id] || {}, { cumple: mmdd || '' });
+    C.guardar();
+    return antes;
   };
   // El día que cumple entre dos fechas, o null. Mira el año pasado, este y el próximo: el rango puede cruzar el año
   function cumpleEntre(mmdd, desde, hasta) {
@@ -227,14 +244,15 @@
       (sin ? '<p class="campo__nota">' + C.cuenta(sin, 'cliente no tiene', 'clientes no tienen') + ' su cumpleaños anotado.</p>' : '');
   }
   // El cumpleaños en Datos: el día y el mes, sin el año. Las dos listas llenan un solo dato, «MM-DD»
-  function cumpleCampos(id) {
-    var v = C.cumpleDe(id), p = v ? v.split('-') : ['', ''], dias = [], meses = [];
+  // «quieto»: quien no cambia los datos de la ficha lo ve sin poder elegir
+  function cumpleCampos(id, quieto) {
+    var v = C.cumpleDe(id), p = v ? v.split('-') : ['', ''], dias = [], meses = [], no = quieto ? ' disabled' : '';
     for (var d = 1; d <= 31; d++) dias.push('<option value="' + dos(d) + '"' + (dos(d) === p[1] ? ' selected' : '') + '>' + d + '</option>');
     for (var m = 1; m <= 12; m++) meses.push('<option value="' + dos(m) + '"' + (dos(m) === p[0] ? ' selected' : '') + '>' + e(mesNombre(m)) + '</option>');
     return '<div class="campo"><span class="campo__rotulo" id="r-cumple">Cumpleaños, si quiere</span>' +
       '<div class="cl-cumple-campos" role="group" aria-labelledby="r-cumple">' +
-        '<select class="control" id="d-cumple-dia" data-cambio="cumple-campo" aria-label="Día"><option value="">Día</option>' + dias.join('') + '</select>' +
-        '<select class="control" id="d-cumple-mes" data-cambio="cumple-campo" aria-label="Mes"><option value="">Mes</option>' + meses.join('') + '</select></div>' +
+        '<select class="control" id="d-cumple-dia" data-cambio="cumple-campo" aria-label="Día"' + no + '><option value="">Día</option>' + dias.join('') + '</select>' +
+        '<select class="control" id="d-cumple-mes" data-cambio="cumple-campo" aria-label="Mes"' + no + '><option value="">Mes</option>' + meses.join('') + '</select></div>' +
       '<input type="hidden" id="d-cumple" data-dato="cumple" value="' + e(v) + '">' +
       '<span class="campo__nota">Solo el día y el mes. Sirve para saludarle por WhatsApp.</span><div id="d-cumple-msg"></div></div>';
   }
@@ -381,7 +399,7 @@
       '<div class="filtros filtros-uno"><div class="campo"><label for="c-q">Buscar clientes</label><div class="control-ico">' + C.ic('search') +
         '<input class="control" id="c-q" data-entrada="c-buscar" value="' + e(vistaC.q) + '" placeholder="Nombre, DNI, RUC o celular"></div></div></div>' +
       '<div id="clientes-res" class="bloque"></div></div>';
-    C.pantalla({ titulo: 'Clientes', activo: 'clientes', html: html });
+    C.pantalla({ titulo: 'Clientes y proveedores', activo: 'clientes', html: html });
     // RNF-PRI-05: la lista muestra cuánto debe cada uno; abrirla con ese dato a la vista queda anotado
     if (veDeuda()) C.anotarConsulta('deuda', null, D.consultaDesde.lista);
     pintarClientes();
@@ -505,13 +523,17 @@
         (cu.deben[0] && cu.deben[0].vence ? '. La primera ' + C.cuando(cu.deben[0].vence, 'vence', 'venció') : '') + '.' + (rec ? ' Le recordó ' + C.diaHora(rec).toLowerCase() + '.' : '') + '</span>' +
         '<span class="botones"><button class="btn btn-2" data-accion="recordar-cobro" data-id="' + e(id) + '">' + C.ic('whatsapp') + 'Recordar</button>' +
         '<button class="btn btn-2" data-accion="registrar-cobro" data-id="' + e(cu.deben[0].id) + '">' + C.ic('hand-coins') + 'Cobrar ' + e(cu.deben[0].id) + '</button></span></div>' : '') +
-      (consignaDe(id) ? '<div class="aviso info aviso-fila">' + C.ic('handshake', 'ic-16') + '<span>Tiene ' + C.prendas(consignaDe(id)) + ' suyas en consignación: se las paga cuando las vende.</span><a class="btn btn-2" href="#consignaciones">Ver la consignación</a></div>' : '') +
+      // Lo que tiene en consignación es un dato y siempre se dice; el botón sale solo si la pantalla se abre
+      (consignaDe(id) ? '<div class="aviso info aviso-fila">' + C.ic('handshake', 'ic-16') + '<span>Tiene ' + C.prendas(consignaDe(id)) + ' suyas en consignación: se las paga cuando las vende.</span>' +
+        (C.abre('consignaciones') ? '<a class="btn btn-2" href="#consignaciones">Ver la consignación</a>' : '') + '</div>' : '') +
       '<section class="cifras" aria-label="Resumen">' + (ve ? '<div class="cifra"><span class="rotulo">Le debe</span><b>' + C.soles(cu.debe) + '</b>' + quienVioCifra(id) + '</div>' : '') +
         '<div class="cifra"><span class="rotulo">Compró en total</span><b>' + C.soles(cu.total) + '</b></div>' +
         '<div class="cifra"><span class="rotulo">Compras</span><b>' + C.numero(cu.ventas.length) + '</b></div>' +
         '<div class="cifra"><span class="rotulo">Última compra</span><b>' + (cu.ultima ? C.diaCorto(cu.ultima) : 'Todavía no') + '</b></div></section>' +
       (ve ? '' : porQueHTML('Lo que debe este cliente y su estado de cuenta los ve')) +
       cumpleAvisoHTML(id) + gustosHTML(id) +
+      // Propuesta: su tarjeta de sellos o sus puntos, según cómo premia hoy el negocio (fidelidad.js)
+      (C.fidelidadFichaHTML ? C.fidelidadFichaHTML(id) : '') +
       separadoHTML(id) +
       C.pestanas('cliente', [['cuenta', 'Estado de cuenta'], ['compras', 'Sus compras'], ['datos', 'Datos']].filter(function (t) { return ve || t[0] !== 'cuenta'; }), pestanaCliente()) +
       '<div id="cli-pestana" role="tabpanel"></div></div>';
@@ -540,15 +562,21 @@
           (ve ? '<span class="fila-movil__estado">' + C.estadoHTML(C.estadoVenta(v)) + '</span>' : '') + '<span class="fila-movil__meta suave chico">' + C.diaHora(v.fecha) + ', ' + e(v.lineas.map(function (l) { return C.producto(l.p).nombre; }).join(', ')) + '</span></a>';
       }).join('') + '</div>' : '<div class="tabla-caja">' + C.vacio({ icono: 'receipt', titulo: 'Todavía no le compra', texto: 'Venda desde aquí con «Nueva venta».' }) + '</div>';
     } else {
-      html = (id !== 'publico' ? permisoHTML(id) : '') + formDatos(c, 'cliente');
+      html = (id !== 'publico' ? permisoHTML(id) : '') + formDatos(c, 'cliente') + camposPropiosHTML(c, 'cliente');
     }
     caja.innerHTML = html;
   }
 
   /* ---------- Sus separaciones vivas y sus vales con saldo (ola 3) ----------
-     Cada renglón lleva a su ficha. El adelanto de una separación es un dato sensible
+     Cada renglón lleva a su ficha si quien mira la abre (C.abre). Si el plan de hoy ya no
+     trae las separaciones, lo que el cliente tiene sigue a la vista como dato, sin enlace:
+     nada registrado se esconde. El adelanto de una separación es un dato sensible
      (RNF-PRI-05): sin el permiso se ve la separación y cuándo vence, no cuánto dejó
      ni cuánto le falta. Si el cliente no tiene ninguna, el bloque no sale. */
+  // Un renglón que lleva a su ficha, o el mismo renglón quieto si esa pantalla no se abre
+  function filaA(ruta, html) {
+    return C.abre(ruta) ? '<a class="fila-movil" href="#' + e(ruta) + '">' + html + '</a>' : '<div class="fila-movil">' + html + '</div>';
+  }
   function separadoHTML(id) {
     if (!C.tienda || id === 'publico') return '';
     var seps = C.tienda().separaciones.filter(function (s) { return s.cliente === id && s.situacion === 'vigente'; }).sort(function (a, b) { return a.vence - b.vence; });
@@ -561,18 +589,18 @@
       '<div class="tabla-caja lista-simple">' +
       seps.map(function (s) {
         var total = C.totalLineas(s.lineas), dejo = r2(suma(s.pagos, function (k) { return k.monto; })), n = suma(s.lineas, function (l) { return l.cant; });
-        return '<a class="fila-movil" href="#separacion-' + e(s.id) + '"><b class="fila-movil__titulo">Separación <span class="mono">' + e(s.id) + '</span></b>' +
+        return filaA('separacion-' + s.id, '<b class="fila-movil__titulo">Separación <span class="mono">' + e(s.id) + '</span></b>' +
           '<b class="fila-movil__monto num">' + (ve ? 'Falta ' + C.soles(Math.max(0, r2(total - dejo))) : C.prendas(n)) + '</b>' +
           '<span class="fila-movil__estado">' + C.estadoHTML(C.estadoSeparacion(s)) + '</span>' +
           '<span class="fila-movil__meta suave chico">' + (ve ? C.prendas(n) + ' por ' + C.soles(total) + '. Dejó ' + C.soles(dejo) + ' de adelanto.'
-            : e(s.lineas.map(function (l) { return C.producto(l.p).nombre; }).join(', '))) + '</span></a>';
+            : e(s.lineas.map(function (l) { return C.producto(l.p).nombre; }).join(', '))) + '</span>');
       }).join('') +
       vales.map(function (v) {
         var saldo = C.saldoVale(v);
-        return '<a class="fila-movil" href="#vale-' + e(v.id) + '"><b class="fila-movil__titulo">Vale <span class="mono">' + e(v.codigo) + '</span></b>' +
+        return filaA('vale-' + v.id, '<b class="fila-movil__titulo">Vale <span class="mono">' + e(v.codigo) + '</span></b>' +
           '<b class="fila-movil__monto num">' + C.soles(saldo) + '</b>' +
           '<span class="fila-movil__estado">' + C.estadoHTML(C.estadoVale(v)) + '</span>' +
-          '<span class="fila-movil__meta suave chico">' + (saldo < v.monto - 0.004 ? 'Le queda ' + C.soles(saldo) + ' de ' + C.soles(v.monto) + '.' : 'Todavía no lo usa.') + '</span></a>';
+          '<span class="fila-movil__meta suave chico">' + (saldo < v.monto - 0.004 ? 'Le queda ' + C.soles(saldo) + ' de ' + C.soles(v.monto) + '.' : 'Todavía no lo usa.') + '</span>');
       }).join('') + '</div></section>';
   }
 
@@ -654,7 +682,7 @@
       : x.acepta ? 'Aceptó el ' + C.fecha(x.fecha) + ' ' + minuscula(x.origen) + '. Lo anotó ' + C.persona(x.quien).corto + '.'
       : 'Lo retiró el ' + C.fecha(x.fecha) + ' ' + minuscula(x.origen) + ' y lo anotó ' + C.persona(x.quien).corto + '. No le enviamos novedades ni ofertas.';
     return '<section class="tarjeta-plana bloque-permiso" aria-labelledby="t-permiso">' +
-      '<div class="fila-ajuste"><span class="tarea__ico">' + C.ic('message') + '</span><span class="fila-ajuste__texto"><b id="t-permiso">Novedades y ofertas por WhatsApp <span class="etiqueta">Propuesto</span></b>' +
+      '<div class="fila-ajuste"><span class="tarea__ico">' + C.ic('message') + '</span><span class="fila-ajuste__texto"><b id="t-permiso">Novedades y ofertas por WhatsApp <span class="etiqueta">Propuesta</span></b>' +
         '<span class="medio chico">' + e(txt) + '</span>' + C.estadoHTML(est) + '</span>' +
         '<span class="fila-ajuste__fin"><button class="btn btn-2" data-accion="permiso-mensajes" data-id="' + e(id) + '" data-acepta="' + (x && x.acepta ? '0' : '1') + '">' + (x && x.acepta ? 'Anotar que lo retira' : 'Anotar que acepta') + '</button></span></div>' +
       (l.length > 1 || (l.length && !l[0].acepta) ? '<div class="lista-simple">' + l.slice().reverse().map(function (k) {
@@ -694,18 +722,23 @@
     var veP = C.vePagos(), compra = !C.puedeComprar || C.puedeComprar();
     var p = C.proveedor(id), cu = C.cuentaProveedor(id), otras = veP ? otrasDeudas(id) : [], debeOtras = otras.reduce(function (a, d) { return a + d.monto; }, 0);
     if (!veP && pestana.proveedor === 'cuenta') pestana.proveedor = 'compras';
-    var principal = p.taller ? '<a class="btn btn-principal" href="#confeccion">' + C.ic('scissors') + 'Ver sus órdenes</a>'
+    // Que sea un taller o del extranjero es un dato del proveedor y siempre se dice. Confección, importación y pagos
+    // son pantallas de una función del plan: su botón y la frase que las nombra salen solo si quien mira las abre
+    // (C.abre). Si no, al taller o al proveedor del extranjero se le registra una compra como a cualquier otro
+    var talleres = p.taller && C.abre('confeccion'), importa = p.extranjero && C.abre('importacion-nueva');
+    var principal = talleres ? '<a class="btn btn-principal" href="#confeccion">' + C.ic('scissors') + 'Ver sus órdenes</a>'
       : !compra ? ''
-      : p.extranjero ? '<a class="btn btn-principal" href="#importacion-nueva" data-accion="importar-a" data-id="' + e(id) + '">' + C.ic('globe') + 'Registrar importación</a>'
+      : importa ? '<a class="btn btn-principal" href="#importacion-nueva" data-accion="importar-a" data-id="' + e(id) + '">' + C.ic('globe') + 'Registrar importación</a>'
       : '<button class="btn btn-principal" data-accion="comprar-a" data-id="' + e(id) + '">' + C.ic('plus') + 'Registrar compra</button>';
     var html = '<div class="pagina">' +
       C.encabezado({ volver: ['proveedores', 'Proveedores'], titulo: p.nombre, bajada: docHTML(p) + (p.contacto ? ', le atiende ' + e(p.contacto) : '') + (p.celular ? ', celular <span class="num">' + e(p.celular) + '</span>' : ''),
         acciones: (p.celular ? '<button class="btn btn-2" data-accion="whatsapp-tercero" data-id="' + e(p.celular) + '">' + C.ic('whatsapp') + 'WhatsApp</button>' : '') +
           principal }) +
-      (p.taller ? '<p class="aviso info">' + C.ic('scissors', 'ic-16') + '<span>Es un taller: usted le da la tela y le paga por cada prenda que le entrega. Sus órdenes están en Confección.</span></p>' : '') +
-      (p.extranjero ? '<p class="aviso info">' + C.ic('globe', 'ic-16') + '<span>Le compra en ' + e(monedaImportacion()) + '. Cada compra se registra como importación, con su flete, sus impuestos y sus gastos.</span></p>' : '') +
+      (p.taller ? '<p class="aviso info">' + C.ic('scissors', 'ic-16') + '<span>Es un taller: usted le da la tela y le paga por cada prenda que le entrega.' + (talleres ? ' Sus órdenes están en Confección.' : '') + '</span></p>' : '') +
+      (p.extranjero ? '<p class="aviso info">' + C.ic('globe', 'ic-16') + '<span>Le compra en ' + e(monedaImportacion()) + '.' + (importa ? ' Cada compra se registra como importación, con su flete, sus impuestos y sus gastos.' : '') + '</span></p>' : '') +
+      // Lo que ya le debe por confección o consignación es un dato y se dice; «Ver y pagar» sale si esa pantalla se abre
       (debeOtras > 0 ? '<div class="aviso info aviso-fila">' + C.ic('clock', 'ic-16') + '<span><b>Además le debe ' + C.soles(debeOtras) + '</b> por ' + (otras[0].tipo === 'orden' ? 'confección' : 'lo que vendió en consignación') + '. ' + C.cuando(otras[0].vence, 'Vence', 'Venció') + '.</span>' +
-        '<a class="btn btn-2" href="#pagos-proveedores">' + C.ic('wallet') + 'Ver y pagar</a></div>' : '') +
+        (C.abre('pagos-proveedores') ? '<a class="btn btn-2" href="#pagos-proveedores">' + C.ic('wallet') + 'Ver y pagar</a>' : '') + '</div>' : '') +
       (veP && cu.debe > 0 ? '<div class="aviso' + (cu.vencido > 0 ? ' error' : ' info') + ' aviso-fila">' + C.ic(cu.vencido > 0 ? 'alert' : 'clock', 'ic-16') + '<span><b>Usted le debe ' + C.soles(cu.debe) + '</b> de ' + C.cuenta(cu.pendientes.length, 'compra', 'compras') +
         '. La primera ' + C.cuando(cu.pendientes[0].vence, 'vence', 'venció') + '.</span>' +
         // Ola 4: pagar pide su permiso; quien no lo tiene ve la deuda sin el botón
@@ -731,8 +764,9 @@
     } else if (pestana.proveedor === 'compras' || pestana.proveedor === 'cuenta') {
       var cs = cu.compras.slice().sort(function (a, b) { return b.fecha - a.fecha; });
       html = cs.length ? '<div class="tabla-caja lista-simple">' + cs.map(function (c) {
-        return '<a class="fila-movil" href="#compra-' + e(c.id) + '"><b class="fila-movil__titulo"><span class="mono">' + e(c.serie) + '</span></b><b class="fila-movil__monto num">' + (C.vePagos() ? C.soles(C.totalCompra(c)) : '') + '</b>' +
-          '<span class="fila-movil__estado">' + C.estadoHTML(C.estadoCompra(c)) + '</span><span class="fila-movil__meta suave chico">' + C.diaHora(c.fecha) + ', ' + C.cuenta(C.prendasCompra(c), 'prenda', 'prendas') + '</span></a>';
+        var abre = !C.rutaSinPermiso('compra-' + c.id);
+        return (abre ? '<a class="fila-movil" href="#compra-' + e(c.id) + '">' : '<div class="fila-movil">') + '<b class="fila-movil__titulo"><span class="mono">' + e(c.serie) + '</span></b><b class="fila-movil__monto num">' + (C.vePagos() ? C.soles(C.totalCompra(c)) : '') + '</b>' +
+          '<span class="fila-movil__estado">' + C.estadoHTML(C.estadoCompra(c)) + '</span><span class="fila-movil__meta suave chico">' + C.diaHora(c.fecha) + ', ' + C.cuenta(C.prendasCompra(c), 'prenda', 'prendas') + '</span>' + (abre ? '</a>' : '</div>');
       }).join('') + '</div>' : '<div class="tabla-caja">' + C.vacio({ icono: 'shopping-bag', titulo: 'Todavía no le compra', texto: 'Registre su primera compra con el botón de arriba.' }) + '</div>';
     } else if (pestana.proveedor === 'productos') {
       var prods = (p.vende || []).map(C.producto).filter(Boolean);
@@ -741,34 +775,60 @@
           '<span class="fila-movil__meta suave chico">' + (C.veCosto() ? 'Le cuesta ' + C.soles(pr.costo) + ', lo vende a ' : 'Lo vende a ') + C.soles(pr.precio) + '. Tiene ' + C.cuenta(C.stockTotal(pr), 'prenda', 'prendas') + '.</span></a>';
       }).join('') + '</div>' : '<div class="tabla-caja">' + C.vacio({ icono: 'package', titulo: 'Todavía no le compra productos', texto: 'Al registrar una compra, sus productos aparecen aquí.' }) + '</div>';
     } else {
-      html = formDatos(p, 'proveedor');
+      html = formDatos(p, 'proveedor') + camposPropiosHTML(p, 'proveedor');
     }
     caja.innerHTML = html;
   }
 
-  /* ---------- Datos: el mismo formulario para clientes y proveedores ---------- */
+  /* ---------- Datos: el mismo formulario para clientes y proveedores ----------
+     Los cambia quien puede crear la ficha (D.permisosAcciones, 'datos-cliente' y 'datos-proveedor');
+     los demás los ven sin poder escribir. */
+  function puedeDatos(tipo) { return C.puedeAccion('datos-' + tipo); }
+  // «Usted ve sus datos. Los cambia quien tiene el permiso «Vender y cobrar».»
+  function soloVeDatos(tipo) { return 'Usted ve sus datos. ' + C.textoSinPermiso({ accion: 'datos-' + tipo }).replace(/^Lo hace/, 'Los cambia'); }
   function formDatos(x, tipo) {
-    var campo = function (id, rot, val, extra) { return '<div class="campo"><label for="d-' + id + '">' + rot + '</label><input class="control' + (extra || '') + '" id="d-' + id + '" data-dato="' + id + '" value="' + e(val || '') + '"></div>'; };
+    var puede = puedeDatos(tipo), no = puede ? '' : ' disabled';
+    var campo = function (id, rot, val, extra) { return '<div class="campo"><label for="d-' + id + '">' + rot + '</label><input class="control' + (extra || '') + '" id="d-' + id + '" data-dato="' + id + '" value="' + e(val || '') + '"' + no + '></div>'; };
     return '<form class="tarjeta bloque form-datos" id="form-datos" data-tipo="' + tipo + '" data-id="' + e(x.id) + '" novalidate>' +
+      (puede ? '' : '<p class="aviso info">' + C.ic('lock', 'ic-16') + '<span>' + e(soloVeDatos(tipo)) + ' ' + PROP + '</span></p>') +
       campo('nombre', 'Nombre o razón social', x.nombre) +
       '<div class="fila-campos">' + campo('ruc', 'RUC', x.ruc, ' mono') + campo('dni', 'DNI', x.dni, ' mono') + '</div>' +
       '<div class="fila-campos">' + campo('celular', 'Celular', x.celular, ' num') + campo(tipo === 'proveedor' ? 'contacto' : 'direccion', tipo === 'proveedor' ? 'Le atiende' : 'Dirección o distrito', tipo === 'proveedor' ? x.contacto : x.direccion) + '</div>' +
-      (tipo === 'cliente' && x.id !== 'publico' ? cumpleCampos(x.id) : '') +
-      '<div class="campo"><label for="d-nota">Nota</label><textarea class="control" id="d-nota" data-dato="nota" rows="3" placeholder="Lo que conviene recordar">' + e(x.nota || '') + '</textarea></div>' +
-      '<div class="botones"><button class="btn btn-principal" type="submit">' + C.ic('check') + 'Guardar</button></div></form>';
+      (tipo === 'cliente' && x.id !== 'publico' ? cumpleCampos(x.id, !puede) : '') +
+      '<div class="campo"><label for="d-nota">Nota</label><textarea class="control" id="d-nota" data-dato="nota" rows="3" placeholder="Lo que conviene recordar"' + no + '>' + e(x.nota || '') + '</textarea></div>' +
+      (puede ? '<div class="botones"><button class="btn btn-principal" type="submit">' + C.ic('check') + 'Guardar</button></div>' : '') + '</form>';
+  }
+
+  /* ---------- Propuesta: sus campos a su medida, en Datos ----------
+     Los que el negocio agregó a la ficha del cliente o del proveedor en Ajustes, «Campos a su medida»
+     (personalizar.js, plan Premium). Cada cambio se guarda solo: data-cambio="pe-valor". Solo en una
+     ficha que existe; quien no cambia los datos de la ficha los ve sin poder escribir. */
+  function existe(tipo, id) { return (tipo === 'cliente' ? C.clientes() : C.proveedores()).some(function (x) { return x.id === id; }); }
+  function camposPropiosHTML(x, tipo) {
+    if (!C.camposFichaHTML || x.id === 'publico' || !existe(tipo, x.id)) return '';
+    var puede = puedeDatos(tipo), h = C.camposFichaHTML(tipo, x.id, { soloVer: !puede });
+    if (!h) return '';
+    return '<section class="tarjeta bloque cl-propios" aria-labelledby="t-propios"><h2 id="t-propios">Más datos</h2>' + h +
+      '<p class="suave chico cl-propios__nota">' + e(puede ? 'Cada cambio se guarda solo.' : soloVeDatos(tipo)) + '</p></section>';
   }
   document.addEventListener('submit', function (ev) {
     var f = ev.target;
     if (f.id !== 'form-datos') return;
     ev.preventDefault();
     var tipo = f.dataset.tipo, id = f.dataset.id, datos = {};
+    if (!puedeDatos(tipo)) { C.aviso(C.textoSinPermiso({ accion: 'datos-' + tipo }), { icono: 'lock' }); return; }
     f.querySelectorAll('[data-dato]').forEach(function (i) { datos[i.dataset.dato] = i.value.trim(); });
     if (!datos.nombre) { C.aviso('Escriba el nombre.', { icono: 'alert' }); f.querySelector('#d-nombre').focus(); return; }
-    var bolsa = tipo === 'cliente' ? 'clientesEdit' : 'proveedoresEdit';
-    C.E[bolsa] = C.E[bolsa] || {};
-    C.E[bolsa][id] = Object.assign(C.E[bolsa][id] || {}, datos);
+    // Un cumpleaños a medio elegir no se guarda callado: se avisa y se lleva a la fecha
+    if (f.querySelector('#d-cumple-msg .campo__error')) { C.aviso('Revise el cumpleaños: elija el día y el mes, o deje los dos vacíos.', { icono: 'alert' }); f.querySelector('#d-cumple-dia').focus(); return; }
+    var bolsa = tipo === 'cliente' ? 'clientesEdit' : 'proveedoresEdit', B = (C.E[bolsa] = C.E[bolsa] || {}), antes = B[id] ? Object.assign({}, B[id]) : null;
+    B[id] = Object.assign(B[id] || {}, datos);
     C.guardar(); C.resolver();
-    C.aviso('Guardamos los datos de ' + datos.nombre + '.');
+    C.aviso('Guardamos los datos de ' + datos.nombre + '.', { boton: 'Deshacer', fn: function () {
+      var b = (C.E[bolsa] = C.E[bolsa] || {});
+      if (antes) b[id] = antes; else delete b[id];
+      C.guardar(); C.resolver();
+    } });
   });
 
   /* ---------- Crear un cliente o un proveedor ---------- */

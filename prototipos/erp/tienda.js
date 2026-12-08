@@ -75,7 +75,7 @@
 
   /* ---------- Propuesta: cupones, packs y certificados de regalo ----------
      No está en las olas 0 a 4: se tomó de la referencia (cuarta tanda). Vienen con la función
-     «cupones» del plan; sin ella se ven con su candado. Lo que puede variar vive aquí. */
+     «cupones» del plan; sin ella no aparecen. Lo que puede variar vive aquí. */
   Object.assign(window.MAQUETA, {
     // La función del plan que trae cupones, packs y certificados (D.funcionesPlan)
     funcionCupones: 'cupones',
@@ -103,25 +103,28 @@
   var VERSION_TP = 1;
 
   // Las reglas de esta ola. Salen solas en Ajustes, «Reglas de su tienda», y el dueño las cambia.
+  // «funcion»: la función del plan que trae lo que la regla gobierna (D.funcionesPlan). Sin ella la regla no
+  // tiene nada que gobernar, y Ajustes no debería mostrarla (lo que el plan no trae no aparece)
   var REGLAS_OLA3 = [
     { grupo: 'Separaciones y vales', items: [
-      { id: 'separar-adelanto', t: 'Adelanto mínimo para separar', d: 'Una parte del total de las prendas que se separan.', tipo: 'pct', fabrica: 0.3, req: 'Ola 3', propuesto: true },
-      { id: 'separar-plazo', t: 'Plazo máximo para recoger lo separado', d: 'Hasta esa fecha las prendas no se venden a otro cliente.', tipo: 'dias', fabrica: 15, req: 'Ola 3', propuesto: true },
-      { id: 'separar-aviso', t: 'Cuándo una separación vence pronto', d: 'Desde esos días antes, sale en la lista para recordarle al cliente.', tipo: 'dias', fabrica: 3, req: 'Ola 3', propuesto: true },
-      { id: 'separar-vencida', t: 'Qué se propone si no la recoge a tiempo', d: 'Las prendas vuelven a la venta. Quien autoriza decide el adelanto.', tipo: 'opcion', fabrica: 'vale', req: 'Ola 3', propuesto: true,
+      { id: 'separar-adelanto', funcion: 'separar', t: 'Adelanto mínimo para separar', d: 'Una parte del total de las prendas que se separan.', tipo: 'pct', fabrica: 0.3, req: 'Ola 3', propuesto: true },
+      { id: 'separar-plazo', funcion: 'separar', t: 'Plazo máximo para recoger lo separado', d: 'Hasta esa fecha las prendas no se venden a otro cliente.', tipo: 'dias', fabrica: 15, req: 'Ola 3', propuesto: true },
+      { id: 'separar-aviso', funcion: 'separar', t: 'Cuándo una separación vence pronto', d: 'Desde esos días antes, sale en la lista para recordarle al cliente.', tipo: 'dias', fabrica: 3, req: 'Ola 3', propuesto: true },
+      { id: 'separar-vencida', funcion: 'separar', t: 'Qué se propone si no la recoge a tiempo', d: 'Las prendas vuelven a la venta. Quien autoriza decide el adelanto.', tipo: 'opcion', fabrica: 'vale', req: 'Ola 3', propuesto: true,
         opciones: [['vale', 'Se le da un vale por el adelanto'], ['devolver', 'Se le devuelve el adelanto'], ['queda', 'El adelanto queda para la tienda']] },
-      { id: 'separar-decide', t: 'Dar más días o decidir el adelanto', tipo: 'opcion', fabrica: 'autorizar', req: 'Ola 3', propuesto: true,
+      { id: 'separar-decide', funcion: 'separar', t: 'Dar más días o decidir el adelanto', tipo: 'opcion', fabrica: 'autorizar', req: 'Ola 3', propuesto: true,
         opciones: [['autorizar', 'Con el PIN del encargado'], ['autorizar-reservado', 'Con el PIN del dueño']] },
-      { id: 'vale-vigencia', t: 'Cuánto dura un vale', d: 'Desde el día en que se crea.', tipo: 'dias', fabrica: 90, req: 'Ola 3', propuesto: true },
-      { id: 'vale-aviso', t: 'Cuándo un vale vence pronto', d: 'Desde esos días antes, sale en la lista para recordarle al cliente.', tipo: 'dias', fabrica: 30, req: 'Ola 3', propuesto: true },
-      { id: 'vale-a-mano', t: 'Crear o anular un vale a mano', d: 'Un vale sin una devolución ni una separación detrás.', tipo: 'opcion', fabrica: 'autorizar-reservado', req: 'Ola 3', propuesto: true,
+      { id: 'vale-vigencia', funcion: 'separar', t: 'Cuánto dura un vale', d: 'Desde el día en que se crea.', tipo: 'dias', fabrica: 90, req: 'Ola 3', propuesto: true },
+      { id: 'vale-aviso', funcion: 'separar', t: 'Cuándo un vale vence pronto', d: 'Desde esos días antes, sale en la lista para recordarle al cliente.', tipo: 'dias', fabrica: 30, req: 'Ola 3', propuesto: true },
+      { id: 'vale-a-mano', funcion: 'separar', t: 'Crear o anular un vale a mano', d: 'Un vale sin una devolución ni una separación detrás.', tipo: 'opcion', fabrica: 'autorizar-reservado', req: 'Ola 3', propuesto: true,
         opciones: [['autorizar', 'Con el PIN del encargado'], ['autorizar-reservado', 'Con el PIN del dueño']] } ] },
-    { grupo: 'Conteos, reposición y comisiones', items: [
-      { id: 'conteo-aprueba', t: 'Aprobar las diferencias de un conteo', d: 'Quien contó no aprueba su propio conteo.', tipo: 'opcion', fabrica: 'aprobar-conteo', req: 'Ola 3', propuesto: true,
+    // «partes»: el título nombra solo lo que el plan trae (ajustes.js, tituloGrupo)
+    { grupo: 'Conteos, reposición y comisiones', partes: [['conteos', 'conteos'], ['reposicion', 'reposición'], ['comisiones', 'comisiones']], items: [
+      { id: 'conteo-aprueba', funcion: 'conteos', t: 'Aprobar las diferencias de un conteo', d: 'Quien contó no aprueba su propio conteo.', tipo: 'opcion', fabrica: 'aprobar-conteo', req: 'Ola 3', propuesto: true,
         opciones: [['aprobar-conteo', 'Con el PIN del encargado'], ['autorizar-reservado', 'Con el PIN del dueño']] },
-      { id: 'reponer-semanas', t: 'Para cuántas semanas de venta se repone', d: 'La reposición sugiere lo que falta para vender ese tiempo.', tipo: 'opcion', fabrica: 4, req: 'Ola 3', propuesto: true,
+      { id: 'reponer-semanas', funcion: 'reposicion', t: 'Para cuántas semanas de venta se repone', d: 'La reposición sugiere lo que falta para vender ese tiempo.', tipo: 'opcion', fabrica: 4, req: 'Ola 3', propuesto: true,
         opciones: [[2, '2 semanas'], [3, '3 semanas'], [4, '4 semanas'], [6, '6 semanas'], [8, '8 semanas']] },
-      { id: 'comision-periodo', t: 'Cada cuánto se pagan las comisiones', tipo: 'opcion', fabrica: 'quincena', req: 'Ola 3', propuesto: true,
+      { id: 'comision-periodo', funcion: 'comisiones', t: 'Cada cuánto se pagan las comisiones', tipo: 'opcion', fabrica: 'quincena', req: 'Ola 3', propuesto: true,
         opciones: [['quincena', 'Cada quincena'], ['mes', 'Cada mes']] } ] }
   ];
   REGLAS_OLA3.forEach(function (g) { if (!D.reglas.some(function (x) { return x.grupo === g.grupo; })) D.reglas.push(g); });
@@ -131,7 +134,7 @@
     if (!g) { g = { grupo: grupo, items: [] }; D.reglas.push(g); }
     items.forEach(function (it) { if (!g.items.some(function (y) { return y.id === it.id; })) g.items.push(it); });
   })('Separaciones y vales', [
-    { id: 'certificado-vigencia', t: 'Cuánto dura un certificado de regalo', d: 'Desde el día en que se vende. La fecha sale impresa en el certificado.', tipo: 'dias', fabrica: 365, propuesto: true }
+    { id: 'certificado-vigencia', funcion: D.funcionCupones, t: 'Cuánto dura un certificado de regalo', d: 'Desde el día en que se vende. La fecha sale impresa en el certificado.', tipo: 'dias', fabrica: 365, propuesto: true }
   ]);
 
   // Los íconos que faltaban, con los trazos de Lucide
@@ -556,16 +559,16 @@
   };
   // Elegir un vale en la caja: se escanea o se escribe su código, o se toca uno del cliente.
   // Propuesta (cupones, packs y certificados): con una venta armada, el mismo panel recibe el código de un cupón
-  // y dice cuánto baja. El certificado de regalo es al portador: lo usa cualquier cliente.
+  // y dice cuánto baja. Sin la función del plan es solo el panel del vale: el cupón no se nombra.
+  // El certificado de regalo es al portador: lo usa cualquier cliente, porque ya se pagó.
   C.elegirVale = function (o) {
     var propios = o.cliente && o.cliente !== 'publico' ? C.valesDe(o.cliente) : [];
-    var b = C.E.borradores ? C.E.borradores.venta : null, conCu = !!(b && b.lineas && b.lineas.length), cuAhora = conCu && b.cupon ? cupon(b.cupon.id) : null;
+    var b = C.E.borradores ? C.E.borradores.venta : null, conCu = !!(b && b.lineas && b.lineas.length) && conCupones(), cuAhora = conCu && b.cupon ? cupon(b.cupon.id) : null;
     C.panel({
       titulo: conCu ? 'Usar un vale o un cupón' : 'Usar un vale',
       html: (cuAhora ? cuponEnVentaHTML(cuAhora, b) : '') +
         campo('vl-codigo', conCu ? 'Código del vale o del cupón' : 'Código del vale', '<div class="control-ico">' + C.ic('scan') + '<input class="control mono" id="vl-codigo" autocomplete="off" data-foco placeholder="Por ejemplo, V1043-…"></div>',
           conCu ? 'Escanéelo o escriba el código de su vale o de su cupón.' : 'Escanéelo o escriba el código que está en el vale.') +
-        (conCu && !conCupones() ? '<p class="tp-candado">' + candadoHTML('Los cupones') + '</p>' : '') +
         (propios.length ? '<div class="campo"><span class="campo__rotulo">Los vales de ' + e(C.cliente(o.cliente).nombre) + '</span><div class="sugerencias pdv-clientes">' + propios.map(function (v) {
           return '<button class="sugerencia" data-vale="' + e(v.id) + '">' + C.ic('ticket') + '<span class="prod__texto"><b>' + C.soles(C.saldoVale(v)) + ' de saldo</b><span><span class="mono">' + e(v.codigo) + '</span>, ' + e(primero(C.estadoVale(v).t)) + '</span></span></button>';
         }).join('') + '</div></div>' : (o.cliente && o.cliente !== 'publico' ? '<p class="medio chico">' + e(C.cliente(o.cliente).nombre) + ' no tiene vales vigentes.</p>' : '')) +
@@ -663,7 +666,8 @@
       pie: '<button class="btn btn-2" data-accion="cerrar-capa">Cancelar</button><button class="btn btn-principal" id="sp-ok"></button>',
       alMontar: function (el) {
         var sel = el.querySelector('#sp-cliente'), ade = el.querySelector('#sp-adelanto'), ok = el.querySelector('#sp-ok'), fv = el.querySelector('#sp-vence');
-        function boton() { var m = C.leerMonto(ade.value); ok.innerHTML = C.ic('banknote') + 'Cobrar el adelanto' + (isNaN(m) ? '' : ' de ' + C.soles(m)); }
+        // En el celular el botón dice «Cobrar S/ …»: el adelanto está escrito justo arriba y así entra entero
+        function boton() { var m = C.leerMonto(ade.value); ok.innerHTML = C.ic('banknote') + (isNaN(m) ? 'Cobrar el adelanto' : 'Cobrar<span class="solo-compu">&nbsp;el adelanto de</span> ' + C.soles(m)); }
         sel.addEventListener('change', function () {
           el.querySelector('#sp-nuevo').hidden = sel.value !== 'nuevo';
           if (sel.value && sel.value !== 'nuevo') el.querySelector('#sp-cel').value = C.cliente(sel.value).celular || '';
@@ -1086,6 +1090,11 @@
   var vistaV = { filtro: 'vigentes', q: '' };
   // Propuesta: «Certificados de regalo» junta los que se vendieron, en cualquier estado
   var FILTROS_VALE = [['vigentes', 'Vigentes'], ['pronto', 'Vencen pronto'], ['usados', 'Usados'], ['vencidos', 'Vencidos'], ['anulados', 'Anulados'], ['certificados', 'Certificados de regalo'], ['todos', 'Todos']];
+  // Los filtros que se ven. Sin la función del plan que los vende, el de certificados sale solo si ya vendió
+  // alguno: lo registrado no se esconde, pero un filtro vacío ofrecería lo que su plan no trae
+  function filtrosVale(todos) { return FILTROS_VALE.filter(function (f) { return f[0] !== 'certificados' || conCupones() || todos.some(esCert); }); }
+  // «Vender un certificado de regalo»: solo con la función del plan que lo trae
+  function botonCert() { return conCupones() ? '<button class="btn btn-2" data-accion="cert-vender">' + C.ic('ticket') + 'Vender un certificado de regalo</button>' : ''; }
   function enFiltroVale(v, f) {
     var k = C.estadoVale(v).clave;
     return f === 'todos' || (f === 'vigentes' && (k === 'vigente' || k === 'pronto')) || (f === 'pronto' && k === 'pronto') ||
@@ -1103,8 +1112,7 @@
     var usadoMes = t.vales.reduce(function (a, v) { return a + v.usos.filter(function (u) { return !u.anulado && u.fecha >= mes.getTime(); }).reduce(function (b, u) { return b + u.monto; }, 0); }, 0);
     var html = '<div class="pagina">' +
       C.encabezado({ titulo: 'Vales', bajada: 'Saldo a favor de sus clientes. En la caja se usa como forma de pago.',
-        acciones: '<button class="btn btn-2" data-accion="cert-vender">' + C.ic(conCupones() ? 'ticket' : 'lock') + 'Vender un certificado de regalo</button>' +
-          '<button class="btn btn-principal" data-accion="vale-crear">' + C.ic('plus') + 'Crear un vale</button>' }) +
+        acciones: botonCert() + '<button class="btn btn-principal" data-accion="vale-crear">' + C.ic('plus') + 'Crear un vale</button>' }) +
       '<section class="cifras" aria-label="Resumen">' +
         '<div class="cifra"><span class="rotulo">Vales vigentes</span><b>' + C.numero(usables.length) + '</b></div>' +
         '<div class="cifra"><span class="rotulo">Saldo por usar</span><b>' + C.soles(usables.reduce(function (a, v) { return a + C.saldoVale(v); }, 0)) + '</b></div>' +
@@ -1119,8 +1127,10 @@
     pintarVales();
   });
   function pintarVales() {
-    var t = T(), todos = t.vales.slice().sort(function (a, b) { return b.fecha - a.fecha; });
-    document.getElementById('vale-chips').innerHTML = FILTROS_VALE.map(function (f) {
+    var t = T(), todos = t.vales.slice().sort(function (a, b) { return b.fecha - a.fecha; }), filtros = filtrosVale(todos);
+    // Un filtro que ya no se ve (el plan cambió) vuelve al de fábrica
+    if (!filtros.some(function (f) { return f[0] === vistaV.filtro; })) vistaV.filtro = 'vigentes';
+    document.getElementById('vale-chips').innerHTML = filtros.map(function (f) {
       return chip('vale-filtro', f[0], f[1], vistaV.filtro === f[0], f[0] === 'todos' ? null : todos.filter(function (v) { return enFiltroVale(v, f[0]); }).length);
     }).join('');
     var lista = todos.filter(function (v) { return enFiltroVale(v, vistaV.filtro) && (!vistaV.q || C.coincide(v.id + ' ' + v.codigo + ' ' + C.cliente(v.cliente).nombre + (esCert(v) ? ' ' + v.origen.para + ' ' + v.origen.de : ''), vistaV.q)); });
@@ -1129,7 +1139,7 @@
       res.innerHTML = '<div class="tabla-caja">' + (vistaV.q ? C.vacio({ icono: 'search', titulo: 'No hay vales con «' + vistaV.q + '»', texto: 'Pruebe con el nombre del cliente o el código del vale.' })
         : vistaV.filtro === 'certificados' ? C.vacio({ icono: 'ticket', titulo: 'Todavía no vendió certificados de regalo',
           texto: 'Alguien paga un monto y se lleva un certificado para regalar. Quien lo recibe lo usa en la caja como un vale.',
-          boton: '<button class="btn btn-2" data-accion="cert-vender">' + C.ic(conCupones() ? 'ticket' : 'lock') + 'Vender un certificado de regalo</button>' })
+          boton: botonCert() })
         : C.vacio({ icono: 'ticket', titulo: { vigentes: 'No hay vales vigentes', pronto: 'Ningún vale vence pronto', usados: 'Todavía no se usó ningún vale entero', vencidos: 'No hay vales vencidos', anulados: 'No hay vales anulados', todos: 'Todavía no hay vales' }[vistaV.filtro],
           texto: 'Un vale nace de una devolución sin dinero, de una separación que venció o a mano.' })) + '</div>';
       return;
@@ -1372,6 +1382,8 @@
     }).join('') + (q && !lista.length ? '<p class="suave chico" style="padding:8px">No encontramos «' + e(q) + '».</p>' : '');
   }
   function porCodigoEt(q) {
+    // Propuesta: también por los otros códigos de fábrica; la etiqueta de un producto que se unió a otro lleva al que quedó (productos.js)
+    if (C.varianteDeBarras) { var h = C.varianteDeBarras(q); return h ? { p: h.p, clave: h.clave } : null; }
     for (var k = 0; k < C.E.productos.length; k++) {
       var p = C.E.productos[k], v = C.variantes(p).find(function (x) { return C.barras(p, x.clave) === q || (p.barrasFabrica || {})[x.clave] === q; });
       if (v) return { p: p, clave: v.clave };
@@ -1567,7 +1579,9 @@
         items.push({ t: 'Terminarla ahora', icono: 'circle-check', fn: function () { cambiarPromo(pr, function (x) { x.situacion = 'terminada'; x.terminada = C.ahora(); x.hasta = Math.min(x.hasta, C.ahora()); }, 'La terminó antes de su fecha', 'Terminó «' + pr.nombre + '».'); } });
       }
       if (k === 'pausada') items.push({ t: 'Seguir con la promoción', icono: 'play', fn: function () { cambiarPromo(pr, function (x) { x.situacion = 'activa'; }, 'La sacó de la pausa', '«' + pr.nombre + '» vuelve a la caja.'); } });
-      items.push({ t: 'Hacer una copia', icono: 'copy', fn: function () {
+      // Una promoción de un tipo que el plan no trae (un pack, sin la función de los packs) sigue en la lista,
+      // pero no se copia: la copia sería una promoción que su plan no crea
+      if (conTipo(tipoDe(pr.tipo))) items.push({ t: 'Hacer una copia', icono: 'copy', fn: function () {
         nuevaP = { nombre: pr.nombre, tipo: pr.tipo, en: pr.en, pct: pr.pct ? String(r2(pr.pct * 100)) : '', lleva: pr.lleva || 3, paga: pr.paga || 2, precio: pr.precio ? String(pr.precio) : '',
           cant: pr.cant || D.packPrendas.sugerido, productos: (pr.productos || []).slice(),
           desde: aISO(C.HOY), hasta: aISO(C.HOY + Math.max(1, Math.round((pr.hasta - pr.desde) / DIA) - 1) * DIA), sedes: pr.sedes === 'todas' ? D.sedes.map(function (s) { return s.id; }) : pr.sedes.slice() };
@@ -1579,6 +1593,10 @@
   });
 
   /* ---------- Crear una promoción ---------- */
+  // Los tipos que trae el plan. Un tipo con «funcion» (el pack) sale solo si el plan trae esa función:
+  // se pregunta por la función, nunca por el nombre del plan
+  function tipoDe(id) { return D.tiposPromocion.find(function (x) { return x.id === id; }); }
+  function conTipo(x) { return !!x && (!x.funcion || C.tieneFuncion(x.funcion)); }
   function borradorPromo() {
     if (!nuevaP) nuevaP = { nombre: '', tipo: 'porcentaje', en: '', pct: '', lleva: 3, paga: 2, precio: '', desde: aISO(C.HOY), hasta: aISO(C.HOY + 6 * DIA), sedes: D.sedes.map(function (s) { return s.id; }) };
     // Propuesta: el pack lleva cuántas prendas y, si es de varios productos, cuáles. Un borrador de antes no los trae.
@@ -1603,16 +1621,16 @@
         '<div class="tabla-caja">' + C.vacio({ icono: 'lock', titulo: 'Crear promociones pide permiso para cambiar precios', texto: 'Puede ver las promociones vigentes. Para crear una, pídale el permiso a quien administra el negocio.' }) + '</div></div>' });
       return;
     }
-    var b = borradorPromo();
-    // Propuesta: un tipo que viene con otro plan se ve con su candado y no se elige
-    var conTipo = function (x) { return !x.funcion || C.tieneFuncion(x.funcion); };
-    if (!conTipo(D.tiposPromocion.find(function (x) { return x.id === b.tipo; }) || {})) { b.tipo = D.tiposPromocion[0].id; if (b.en === 'lista') b.en = ''; }
+    // Un tipo que el plan no trae ni sale. El borrador lleva siempre uno que se puede elegir: el de una copia o
+    // el de antes de cambiar de plan vuelve al primero. Siempre hay uno, porque los tipos sin «funcion» vienen
+    // con las promociones, y sin ellas esta pantalla no abre
+    var b = borradorPromo(), tipos = D.tiposPromocion.filter(conTipo);
+    if (!conTipo(tipoDe(b.tipo))) { b.tipo = tipos[0].id; if (b.en === 'lista') b.en = ''; }
     var html = '<div class="pagina">' + C.encabezado({ volver: ['promociones', 'Promociones'], titulo: 'Crear promoción' }) +
       '<div class="dos-col"><div class="bloque">' +
         '<section class="tarjeta bloque" aria-labelledby="t-pn1"><h2 id="t-pn1">Qué promoción es</h2>' +
           campo('prn-nombre', 'Nombre', '<input class="control" id="prn-nombre" data-entrada="prn-campo" data-campo="nombre" value="' + e(b.nombre) + '" placeholder="Por ejemplo, Verano en sandalias" autocomplete="off"' + (b.nombre ? '' : ' data-foco') + '>', 'Así la ve su equipo en la caja.') +
-          '<div class="campo"><span class="campo__rotulo" id="r-prn-tipo">Tipo</span><div class="opciones" role="radiogroup" aria-labelledby="r-prn-tipo" style="grid-template-columns:repeat(auto-fit,minmax(230px,1fr))">' + D.tiposPromocion.map(function (x) {
-            if (!conTipo(x)) return '<div class="opcion opcion-alta tp-opcion-candado" role="radio" aria-checked="false" aria-disabled="true">' + C.ic('lock') + '<span><b class="peso">' + e(x.t) + '</b><br><span class="suave chico">' + e(x.d) + '</span><br>' + candadoHTML() + '</span></div>';
+          '<div class="campo"><span class="campo__rotulo" id="r-prn-tipo">Tipo</span><div class="opciones" role="radiogroup" aria-labelledby="r-prn-tipo" style="grid-template-columns:repeat(auto-fit,minmax(230px,1fr))">' + tipos.map(function (x) {
             return '<button class="opcion opcion-alta" role="radio" aria-checked="' + (b.tipo === x.id) + '" data-accion="prn-tipo" data-valor="' + x.id + '">' + C.ic(x.icono) + '<span><b class="peso">' + e(x.t) + '</b><br><span class="suave chico">' + e(x.d) + '</span></span></button>';
           }).join('') + '</div></div>' +
           '<div id="prn-campos" class="bloque"></div>' +
@@ -1745,6 +1763,9 @@
     },
     'prn-guardar': function () {
       var b = borradorPromo(), pr = leerPromo(b), raiz = document.querySelector('.pagina'), ps = productosDe(b.en, b.productos), p = ps[0];
+      // Si el plan cambió con la pantalla abierta (terminó una prueba gratis), un tipo que ya no trae no se crea:
+      // la pantalla se arma de nuevo con los tipos de hoy
+      if (!conTipo(tipoDe(b.tipo))) { C.resolver(); C.aviso('Ese tipo de promoción ya no se puede crear. Elija otro.', { icono: 'info' }); return; }
       if (errorEn(raiz, 'prn-nombre', pr.nombre ? '' : 'Póngale un nombre a la promoción.')) return;
       if (errorEn(raiz, 'prn-en', b.en ? '' : (b.tipo === 'precio-especial' ? 'Elija el producto.' : 'Elija en qué es la promoción.'))) return;
       if (pr.tipo === 'porcentaje' && errorEn(raiz, 'prn-pct', !(pr.pct > 0) ? 'Escriba el descuento, por ejemplo 20.' : pr.pct > D.promoTopePct ? 'El descuento más alto es ' + C.pct(D.promoTopePct) + '.' : '')) return;
@@ -1755,7 +1776,6 @@
       if (pr.tipo === 'precio-especial' && errorEn(raiz, 'prn-precio', !(pr.precio > 0) ? 'Escriba el precio especial.' : pr.precio >= p.precio ? 'Tiene que ser menor que el precio normal, ' + C.soles(p.precio) + '.' : '')) return;
       // Propuesta: el pack baja algo en las prendas de mayor precio y no más que el tope de las promociones
       if (pr.tipo === D.tipoPack.id) {
-        if (!conCupones()) { C.aviso('Los packs vienen con el plan ' + planCupones() + '.', { icono: 'lock' }); return; }
         if (!ps.length) { errorEn(raiz, b.en === 'lista' ? 'prn-prods' : 'prn-en', b.en === 'lista' ? 'Elija al menos un producto.' : 'Esa categoría todavía no tiene productos.'); return; }
         var caro = ps.reduce(function (a, q) { return q.precio > a.precio ? q : a; }), normal = r2(caro.precio * pr.cant), pk = D.packPrendas;
         if (errorEn(raiz, 'prn-cant', !(pr.cant >= pk.min && pr.cant <= pk.max) ? 'Escriba cuántas prendas: de ' + pk.min + ' a ' + pk.max + '.' : '')) return;
@@ -2189,8 +2209,10 @@
         '<p class="suave chico">O escriba cuántas hay en cada casillero. Uno en blanco es uno que no contó y queda como está. Si no hay ninguna, escriba 0.</p>' +
       '</section>' +
       ps.map(function (pid) {
-        var p = C.producto(pid), sep = C.reservado(p, null, k.sede);
-        return '<section class="tarjeta bloque"><div class="bloque__enc"><div class="prod">' + C.mini(p) + '<span class="prod__texto"><b>' + e(p.nombre) + '</b><span><span class="mono">' + e(p.codigo) + '</span>' + (sep ? ', ' + C.cuenta(sep, 'prenda separada', 'prendas separadas') + ': cuéntelas también' : '') + '</span></span></div></div>' +
+        // Lo vendido que espera al cliente (ventas.js) ya salió del stock pero sigue en la tienda: no se cuenta
+        var p = C.producto(pid), sep = C.reservado(p, null, k.sede), pe = C.porEntregarDe ? C.porEntregarDe(pid, null, k.sede) : 0;
+        return '<section class="tarjeta bloque"><div class="bloque__enc"><div class="prod">' + C.mini(p) + '<span class="prod__texto"><b>' + e(p.nombre) + '</b><span><span class="mono">' + e(p.codigo) + '</span>' + (sep ? ', ' + C.cuenta(sep, 'prenda separada', 'prendas separadas') + ': cuéntelas también' : '') +
+          (pe ? ', ' + C.cuenta(pe, 'prenda por entregar', 'prendas por entregar') + ': no las cuente, ya están vendidas' : '') + '</span></span></div></div>' +
           C.matriz({ p: p, totales: false, valor: function (kv) { var it = itemConteo(k, pid, kv); return it && it.cuenta != null ? it.cuenta : 0; },
             celda: function (kv, v, etq) {
               var it = itemConteo(k, pid, kv), c = it ? it.cuenta : null;
@@ -2303,7 +2325,8 @@
     'ct-lector': function (el) {
       var q = el.value.trim();
       if (!(/^\d+$/.test(q) && (D.largosBarras || [13]).indexOf(q.length) >= 0)) return;
-      var k = C.conteo(el.dataset.id), it = k.items.find(function (x) { return C.barras(C.producto(x.p), x.v) === q || (C.producto(x.p).barrasFabrica || {})[x.v] === q; });
+      var k = C.conteo(el.dataset.id), it = k.items.find(function (x) { return C.barras(C.producto(x.p), x.v) === q || (C.producto(x.p).barrasFabrica || {})[x.v] === q ||
+        (C.codigosDeBarras ? C.codigosDeBarras(x.p, x.v).some(function (y) { return y.c === q; }) : false); });
       el.value = '';
       if (!it) { C.aviso('Esa prenda no es parte de este conteo. Déjela aparte.', { icono: 'alert' }); return; }
       sumarConteo(k, it, 'Leímos');
@@ -2484,29 +2507,21 @@
 
   /* ======================== Propuesta: cupones, packs y certificados de regalo ========================
      No está en las olas 0 a 4: se tomó de la referencia (cuarta tanda). Ola sugerida: la 3, junto a las
-     promociones y los vales. Vienen con la función «cupones» del plan (D.funcionCupones). Sin ella no se
-     esconden: salen con su candado y el plan que las trae.
+     promociones y los vales. Vienen con la función «cupones» del plan (D.funcionCupones). Sin ella no
+     aparecen: ni la pestaña, ni el botón, ni el tipo de promoción, ni el campo de la caja. Los planes se
+     comparan en un solo lugar, Ajustes, «Su plan» (cambio del 8-dic-2026, a pedido de la fundadora). Lo
+     que ya se registró queda: los certificados vendidos se ven en Vales y se canjean, porque ya se pagaron.
      - El cupón: un código que el cliente dice en la caja. Se escribe en el panel de «Usar un vale»
        (C.elegirVale) y la caja lo descuenta de las prendas que no tienen otra promoción (C.preciosCaja).
      - El pack: un tipo de promoción, «N prendas por S/ X». La caja lo aplica sola.
      - El certificado de regalo: un vale que se vende. Entra dinero, pero no es una venta: el comprobante
        sale cuando se canjea, por lo que se lleve. Propuesta: que lo confirme un contador. */
   function conCupones() { return C.tieneFuncion(D.funcionCupones); }
-  function planCupones() { var p = C.planCon(D.funcionCupones); return p ? p.nombre : ''; }
-  function verPlanes() { return !C.rutaSinPermiso('ajustes-plan-cambiar'); }
-  // «Viene con el plan X», con el enlace a los planes si la persona puede verlos
-  function candadoHTML(que) {
-    var t = (que ? que + ' vienen' : 'Viene') + ' con el plan ' + e(planCupones());
-    return verPlanes() ? '<a class="enlace chico" href="#ajustes-plan-cambiar">' + C.ic('lock', 'ic-16') + t + '</a>'
-      : '<span class="suave chico tp-candado">' + C.ic('lock', 'ic-16') + t + '</span>';
-  }
-  // Sin la función del plan: qué es, desde qué plan viene y dónde ver los planes
-  function sinPlanHTML(enPanel) {
-    var f = D.funcionesPlan.find(function (x) { return x.id === D.funcionCupones; }) || {};
-    return '<div class="' + (enPanel ? 'sin-plan tp-sin-plan' : 'tarjeta sin-plan') + '"><span class="sin-plan__ico">' + C.ic('lock', 'ic-28') + '</span>' +
-      '<h2>Viene con el plan ' + e(planCupones()) + '</h2><p class="medio">' + e(f.d || '') + '</p><p class="suave">Hoy tiene el plan ' + e(C.plan().nombre) + '.</p>' +
-      (verPlanes() ? '<div class="botones"><a class="btn btn-principal" href="#ajustes-plan-cambiar">Ver los planes</a></div>'
-        : '<p class="aviso info">' + C.ic('info', 'ic-16') + '<span>El plan lo cambia quien administra el negocio.</span></p>') + '</div>';
+  /* Sin la función del plan, una pantalla de cupones abierta con su enlace directo (un marcador, una prueba
+     gratis que terminó) dice qué es y desde qué plan viene: la página del plan del núcleo. Hace falta aquí
+     porque las rutas «promocion-…» son de la función de las promociones (datos.js), y el núcleo no las cierra solo */
+  function pantallaSinCupones() {
+    C.pantallaSinPlan(D.funcionesPlan.find(function (x) { return x.id === D.funcionCupones; }), C.actual());
   }
   function esCert(v) { return !!v && !!v.origen && v.origen.tipo === 'certificado'; }
   function codigoCert(n) { return D.certificadoLetra + codigoVale(n).slice(1); }
@@ -2632,7 +2647,9 @@
   // ¿Se puede usar el cupón en estas líneas? Devuelve { error } o { lineas, base, desc }.
   // Propuesta: el cupón no se suma a una promoción ni a un descuento a mano; la compra mínima es la de toda la venta.
   function revisarCupon(cu, cliente, lineas) {
-    if (!conCupones()) return { error: 'Los cupones vienen con el plan ' + planCupones() + '.' };
+    // Un cupón que quedó en una venta a medio armar cuando el plan cambió: la caja lo quita. El aviso no
+    // nombra planes, porque los planes se comparan solo en Ajustes
+    if (!conCupones()) return { error: 'La caja ya no acepta cupones.' };
     var u = usosCupon(cu), k = estadoCupon(cu, u).clave;
     if (k === 'pausado') return { error: 'El cupón ' + cu.codigo + ' está en pausa.' };
     if (k === 'terminado') return { error: 'El cupón ' + cu.codigo + ' ya terminó.' };
@@ -2763,7 +2780,8 @@
     return v;
   }
   function venderCertificado() {
-    if (!conCupones()) { C.panel({ titulo: 'Vender un certificado de regalo', html: sinPlanHTML(true) }); return; }
+    // Sin la función del plan el botón no sale (botonCert). Si el plan cambió con la pantalla abierta, se arma de nuevo, ya sin él
+    if (!conCupones()) { C.resolver(); return; }
     var lim = D.certificadoLimites, vence = C.dia(C.regla('certificado-vigencia'), '23:59');
     C.panel({
       titulo: 'Vender un certificado de regalo',
@@ -2848,7 +2866,9 @@
         usosHTML(v) +
         historialHTML(v.historial) +
       '</div><aside class="pegado">' + papelCert(v) +
-        '<p class="aviso info">' + C.ic('info', 'ic-16') + '<span>Un certificado dura ' + e(textoRegla('certificado-vigencia')) + ' desde que se vende. Se cambia en Reglas de su tienda.' + PROPUESTA + '</span></p>' +
+        // La regla gobierna los certificados que se venden. Sin la función del plan no se venden más, y la regla
+        // no se ofrece: este certificado ya tiene su fecha, arriba
+        (conCupones() ? '<p class="aviso info">' + C.ic('info', 'ic-16') + '<span>Un certificado dura ' + e(textoRegla('certificado-vigencia')) + ' desde que se vende. Se cambia en Reglas de su tienda.' + PROPUESTA + '</span></p>' : '') +
       '</aside></div></div>';
     C.pantalla({ titulo: v.codigo, activo: 'vales', html: html });
   }
@@ -2896,7 +2916,8 @@
     return f === 'todos' || (f === 'vigentes' && k === 'vigente') || (f === 'programados' && k === 'programado') || (f === 'pausados' && k === 'pausado') ||
       (f === 'terminados' && (k === 'terminado' || k === 'vencido' || k === 'agotado'));
   }
-  function pestanasPromos(activa) { return C.pestanas('promos', [['promociones', 'Promociones'], ['cupones', 'Cupones']], activa); }
+  // Sin la función del plan no hay pestaña de cupones, y con una sola pestaña no hace falta la fila
+  function pestanasPromos(activa) { return conCupones() ? C.pestanas('promos', [['promociones', 'Promociones'], ['cupones', 'Cupones']], activa) : ''; }
   C.acciones['pestana-promos'] = function (v) { C.ir(v === 'cupones' ? 'promocion-cupones' : 'promociones'); };
   // El cupón como lo ve su cliente
   function tarjetaCupon(cu) {
@@ -2909,14 +2930,15 @@
     '</div></div>';
   }
   C.ruta('promocion-cupones', function () {
-    var puede = C.yoPuedo('promociones'), tiene = conCupones();
+    if (!conCupones()) { pantallaSinCupones(); return; }
+    var puede = C.yoPuedo('promociones');
     var html = '<div class="pagina">' +
       C.encabezado({ titulo: 'Promociones', bajada: 'Un código que su cliente dice en la caja. Se escribe donde dice «Usar un vale».' + PROPUESTA,
-        acciones: puede && tiene ? '<a class="btn btn-principal" href="#promocion-cupon-nuevo">' + C.ic('plus') + 'Crear cupón</a>' : '' }) +
+        acciones: puede ? '<a class="btn btn-principal" href="#promocion-cupon-nuevo">' + C.ic('plus') + 'Crear cupón</a>' : '' }) +
       pestanasPromos('cupones') +
-      (tiene ? '<div class="chips chips-desliza" id="cu-chips" role="group" aria-label="Qué cupones ver"></div><div id="cu-res"></div>' : sinPlanHTML()) + '</div>';
+      '<div class="chips chips-desliza" id="cu-chips" role="group" aria-label="Qué cupones ver"></div><div id="cu-res"></div></div>';
     C.pantalla({ titulo: 'Cupones', activo: 'promociones', html: html });
-    if (tiene) pintarCupones();
+    pintarCupones();
   });
   function pintarCupones() {
     var t = T(), puede = C.yoPuedo('promociones');
@@ -2952,12 +2974,10 @@
   }
   // La ficha de un cupón: lo que dejó, cómo funciona, dónde se usó y su historial
   C.ruta(/^promocion-cupon-(CU-\d+)$/, function (id) {
+    // Primero el plan y después lo demás, en el mismo orden que el núcleo (C.resolver). El cupón sigue guardado
+    if (!conCupones()) { pantallaSinCupones(); return; }
     var cu = cupon(id);
     if (!cu || cu.estado === 'eliminado') { C.rutas['no-existe'](); return; }
-    if (!conCupones()) {
-      C.pantalla({ titulo: cu.codigo, activo: 'promociones', html: '<div class="pagina">' + C.encabezado({ volver: ['promocion-cupones', 'Cupones'], tituloHTML: '<span class="mono">' + e(cu.codigo) + '</span>' }) + sinPlanHTML() + '</div>' });
-      return;
-    }
     var u = usosCupon(cu), est = estadoCupon(cu, u), puede = C.yoPuedo('promociones'), vivo = est.clave === 'vigente' || est.clave === 'programado';
     var en = textoEnCupon(cu.en);
     var html = '<div class="pagina">' +
@@ -3028,13 +3048,14 @@
       '<optgroup label="Productos">' + C.E.productos.filter(function (p) { return p.activo; }).map(function (p) { return opt('p:' + p.id, p.nombre, sel); }).join('') + '</optgroup>';
   }
   C.ruta('promocion-cupon-nuevo', function () {
+    // Primero el plan y después el rol, como en el núcleo (C.resolver)
+    if (!conCupones()) { pantallaSinCupones(); return; }
     var enc = C.encabezado({ volver: ['promocion-cupones', 'Cupones'], titulo: 'Crear cupón' });
     if (!C.yoPuedo('promociones')) {
       C.pantalla({ titulo: 'Crear cupón', activo: 'promociones', html: '<div class="pagina">' + enc +
         '<div class="tabla-caja">' + C.vacio({ icono: 'lock', titulo: 'Crear cupones pide el permiso de las promociones', texto: 'Puede ver los cupones vigentes. Para crear uno, pídale el permiso a quien administra el negocio.' }) + '</div></div>' });
       return;
     }
-    if (!conCupones()) { C.pantalla({ titulo: 'Crear cupón', activo: 'promociones', html: '<div class="pagina">' + enc + sinPlanHTML() + '</div>' }); return; }
     var b = borradorCupon(), cc = D.cuponCodigo;
     var html = '<div class="pagina">' + enc +
       '<div class="dos-col"><div class="bloque">' +
@@ -3151,6 +3172,13 @@
   });
   // Lo que pide cada acción nueva (el núcleo quita el botón a quien no puede)
   Object.assign(D.permisosAcciones, { 'cu-menu': 'promociones', 'cn-guardar': 'promociones', 'cu-compartir': { alguno: ['promociones', 'vender'] }, 'cert-vender': 'vender' });
+  /* Crear un cupón es una pantalla restringida: sin el permiso, el núcleo muestra su candado y quita el botón que lleva ahí.
+     Sin la función del plan no pide nada: así manda la página del plan (pantallaSinCupones), que va antes que el rol
+     en el núcleo, y no la del rol, que llevaría a los cupones con «Ver los cupones» */
+  Object.assign(D.permisosRutas, {
+    'promocion-cupon-nuevo': { get pide() { return conCupones() ? 'promociones' : null; }, titulo: 'Crear cupón', activo: 'promociones', volver: ['promocion-cupones', 'Cupones'],
+      texto: 'Puede ver los cupones y cuánto se usó cada uno.', boton: ['promocion-cupones', 'Ver los cupones'] }
+  });
   // Para otros módulos (va como parche en el informe): si una promoción entra en un producto, y su texto
   C.promoAplica = function (pr, p) { return aplica(pr, p); };
   C.textoPromo = function (pr) { return textoPromo(pr); };

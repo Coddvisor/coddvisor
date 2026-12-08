@@ -115,23 +115,6 @@
   (function (f) {
     if (f && f.rutas.indexOf('pedido-interno-') < 0) f.rutas.push('pedido-interno-');
   })(D.funcionesPlan.find(function (x) { return x.id === D.pedidoInterno.funcion; }));
-  // «Cómo se usa» de las dos pantallas. Si ayuda-pantallas.js trae la suya, manda esa
-  D.ayudaPantallas = Object.assign(D.ayudaPantallas || {}, {
-    'pedidos-internos': {
-      titulo: 'Cómo se usan los pedidos de su equipo',
-      frases: ['Le dice qué mercadería pide su gente para cada sede y qué falta responder.',
-        'Quien vende toca «Pedir mercadería». Quien compra lo aprueba, lo rechaza o avisa que hay en otra sede.',
-        'Los aprobados del mismo proveedor se juntan: con «Armar la orden» sale una sola orden de compra.'],
-      video: 'Cómo pedir una prenda que se acabó y cómo juntar los pedidos en una orden de compra.',
-      ver: [['ordenes-compra', 'Órdenes de compra'], ['reposicion', 'Reposición'], ['traslados', 'Traslados']] },
-    'pedido-interno-': {
-      titulo: 'Cómo se usa un pedido de su equipo',
-      frases: ['Le dice qué se pidió, para qué sede, por qué y cuánto hay hoy en cada sede.',
-        'Responda con el botón de arriba: «Aprobar», «Hay en otra sede» o «No lo apruebo».',
-        'Todo lo que pasa queda en el historial. Nada se borra.'],
-      video: 'Cómo responder un pedido de su equipo y pasarlo a una orden de compra o a un traslado.',
-      ver: [['pedidos-internos', 'Pedidos de su equipo'], ['ordenes-compra', 'Órdenes de compra'], ['traslados', 'Traslados']] }
-  });
 
   /* ======================== Ayudas ======================== */
   function r2(n) { return Math.round(n * 100) / 100; }
@@ -1629,6 +1612,14 @@
   // Responde quien compra, en sus sedes. Nadie responde su propio pedido (propuesta)
   function respondoPI(x) { return C.puedeComprar() && x.pidio !== yo() && sedesMias().indexOf(x.sede) >= 0; }
   function visiblesPI() { return SP().lista.filter(veoPI); }
+  // El pedido que no le toca ver dice por qué, como la cotización de otra persona: a quien no compra,
+  // porque lo hizo otra persona; a quien compra, porque es de otra sede
+  function sinVerPI(x) {
+    var o = { titulo: 'Pedido de su equipo', activo: 'pedidos-internos', volver: ['pedidos-internos', 'Pedidos de su equipo'] };
+    if (!C.puedeComprar()) { C.pantallaSinPermiso(D.permisoComprar, Object.assign(o, { texto: 'Este pedido lo hizo otra persona.' })); return; }
+    C.pantalla({ titulo: o.titulo, activo: o.activo, html: '<div class="pagina">' + C.encabezado({ volver: o.volver, titulo: o.titulo, sinAyuda: true }) +
+      '<div class="tarjeta-plana">' + C.vacio({ icono: 'lock', titulo: 'Este pedido es de otra sede', texto: e('Lo responde quien compra para ' + C.sede(x.sede).nombre + '.') }) + '</div></div>' });
+  }
   // Si una pantalla se puede abrir: existe, el plan la trae, su módulo está prendido y el rol la abre
   function abreRuta(h) { return C.existeRuta(h) && !C.rutaSinPlan(h) && !C.moduloApagado(h) && !C.rutaSinPermiso(h); }
   function puedoTrasladar() { return abreRuta('traslado-nuevo') && C.yoPuedo('trasladar'); }
@@ -1753,7 +1744,8 @@
   }
   C.patrones.unshift([/^pedido-interno-(.+)$/, function (id) {
     var x = pedidoPI(id);
-    if (!x || !veoPI(x)) { C.rutas['no-existe'](); return; }
+    if (!x) { C.rutas['no-existe'](); return; }
+    if (!veoPI(x)) { sinVerPI(x); return; }
     var p = C.producto(x.p), est = estadoPI(x), k = est.clave, n = prendasPI(x), resp = respondoPI(x), compro = C.puedeComprar();
     var o = x.oc ? orden(x.oc) : null, t = trasladoDe(x), g = k === 'aprobado' ? grupoPI(x) : null, prov = provDe(x.p);
     var bt = function (cls, accion, ic, tx) { return '<button class="btn ' + cls + '" data-accion="' + accion + '" data-id="' + e(x.id) + '">' + C.ic(ic) + tx + '</button>'; };
@@ -1819,7 +1811,7 @@
     s.lista.unshift(x);
     C.guardar(); C.cerrarTodo(); C.ir('pedido-interno-' + x.id);
     setTimeout(function () {
-      C.aviso('Listo. Quien compra ya lo ve. Le avisamos en su inicio cuando responda.', { icono: 'send', boton: 'Deshacer', fn: function () {
+      C.aviso('Listo. Quien compra ya lo ve. Cuando responda, lo verá aquí, en su pedido.', { icono: 'send', boton: 'Deshacer', fn: function () {
         var i = s.lista.indexOf(x);
         if (i >= 0) s.lista.splice(i, 1);
         if (s.siguiente === sig + 1) s.siguiente = sig;
@@ -2045,13 +2037,15 @@
   C.avisosGestion = function () {
     if (!C.E || !C.E.sesion || !C.E.sesion.persona) return [];
     var av = [];
-    if (C.tieneFuncion('cotizaciones') && C.cumple(VER_COT)) {
+    // Inicio avisa a quien puede hacer algo: la cotización por vencer, a quien vende; la orden atrasada, a quien compra.
+    // Quien solo las lee (el contador) las ve en su lista
+    if (C.tieneFuncion('cotizaciones') && C.cumple(VER_COT) && C.yoPuedo('vender')) {
       misCot().filter(function (q) { return claveCot(q) === 'enviada' && C.diasHasta(q.vence) <= D.cotizacion.avisarDias; }).forEach(function (q) {
         av.push({ id: 'cot-' + q.id, tono: 'aviso', icono: 'sheet', titulo: 'La cotización de ' + C.cliente(q.cliente).nombre + ' ' + C.cuando(q.vence, 'vence', 'venció'),
           texto: q.id + ', por ' + C.soles(totalCot(q)) + '. Todavía no contesta.', ruta: 'cotizacion-' + q.id, boton: 'Ver cotización' });
       });
     }
-    if (C.tieneFuncion('reposicion') && C.cumple(VER_OC)) {
+    if (C.tieneFuncion('reposicion') && C.cumple(VER_OC) && C.puedeComprar()) {
       S().ordenes.filter(atrasada).forEach(function (o) {
         var n = faltan(o), cuando = C.cuando(o.llega, 'llega', 'debió llegar');
         av.push({ id: 'oc-' + o.id, tono: 'error', icono: 'truck', titulo: (llegadas(o) ? 'Falta parte del pedido de ' : 'No llegó el pedido de ') + C.proveedor(o.prov).nombre,

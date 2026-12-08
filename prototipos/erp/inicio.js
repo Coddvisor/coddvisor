@@ -241,6 +241,10 @@
      lista si son varios, así la lista no crece con cada uno. Cada módulo dice qué
      espera: si no está cargado, o el plan no trae su pantalla, su renglón no sale. */
   function abre(ruta) { return !(C.rutaSinPlan && C.rutaSinPlan(ruta)); }
+  // Lo que avisa un módulo sale si su pantalla se abre: su plan la trae, el módulo está prendido y el rol la abre
+  function deModulo(l) {
+    return (l || []).filter(function (a) { return a && a.ruta && abre(a.ruta) && !(C.moduloApagado && C.moduloApagado(a.ruta)) && !(C.rutaSinPermiso && C.rutaSinPermiso(a.ruta)); });
+  }
   function elPrimero(lista, fecha) { return lista.slice().sort(function (a, b) { return fecha(a) - fecha(b); })[0]; }
   // Si la regla de la tienda pide un permiso que la persona no tiene, el renglón dice quién pone su PIN
   function conPin(regla) { var v = C.regla(regla), d = v && C.permisoDef(v); return d && !C.yoPuedo(v) ? ' Lo autoriza ' + d.quien + ' con su PIN.' : ''; }
@@ -291,7 +295,9 @@
        estado no tiene respuesta, y un traslado en camino lo recibe quien tiene el permiso. */
     var o4 = C.ola4 ? C.ola4() : null;
     if (o4 && D.estadosPedido && abre('pedidos')) {
-      var nuevos = o4.pedidos.filter(function (p) { return p.estado === D.estadosPedido[0].id; }), p0 = nuevos.length && elPrimero(nuevos, function (p) { return p.fecha; });
+      // Los que pasaron el tope sin respuesta ya salen en rojo con C.avisosClientes (canales.js), si la persona los ve: aquí no se repiten
+      var tarde = C.pedidoSinAtender && C.avisosClientes && C.avisosClientes().some(function (a) { return /^pedidos?-tarde/.test(a.id || ''); });
+      var nuevos = o4.pedidos.filter(function (p) { var s = tarde && C.pedidoSinAtender(p); return p.estado === D.estadosPedido[0].id && !(s && s.pasa); }), p0 = nuevos.length && elPrimero(nuevos, function (p) { return p.fecha; });
       var canal = p0 && ((D.canalesPedido || []).find(function (c) { return c.id === p0.canal; }) || { nombre: 'sus canales' }).nombre;
       if (nuevos.length === 1) r.push({ icono: 'inbox', tono: 'aviso', ruta: 'pedido-' + p0.id, verbo: 'Atender',
         titulo: 'Responda un pedido nuevo', texto: 'Llegó ' + cuandoFue(p0.fecha) + ' por ' + canal + '.' });
@@ -313,8 +319,7 @@
     (D.avisosDeModulos || []).forEach(function (n) {
       var l = [];
       if (typeof C[n] === 'function') { try { l = C[n]() || []; } catch (err) { l = []; } }
-      l = l.filter(function (a) { return a && a.ruta && abre(a.ruta) && !(C.moduloApagado && C.moduloApagado(a.ruta)); })
-        .sort(function (a, b) { return orden.indexOf(a.tono || '') - orden.indexOf(b.tono || ''); });
+      l = deModulo(l).sort(function (a, b) { return orden.indexOf(a.tono || '') - orden.indexOf(b.tono || ''); });
       l.slice(0, D.avisosPorModulo).forEach(function (a, i) {
         var mas = i === D.avisosPorModulo - 1 ? l.length - D.avisosPorModulo : 0;
         r.push({ icono: a.icono || 'info', tono: a.tono || '', ruta: a.ruta, verbo: a.boton || 'Ver', titulo: a.titulo,
@@ -347,6 +352,18 @@
     if (C.meLlegaRegimen()) C.avisosRegimen().forEach(function (a) {
       r.push({ id: a.id, icono: a.icono, tono: 'aviso', titulo: a.titulo, texto: a.texto, boton: '<a class="btn btn-2" href="#ajustes-negocio">Ver su régimen</a>' });
     });
+    // Quien no ve «Por resolver» igual recibe lo que los módulos le avisan, como la respuesta a su pedido (propuesta)
+    if (!veResolver()) (D.avisosDeModulos || []).forEach(function (n) {
+      var l = [];
+      if (typeof C[n] === 'function') { try { l = C[n]() || []; } catch (err) { l = []; } }
+      deModulo(l).slice(0, D.avisosPorModulo).forEach(function (a) {
+        r.push({ id: a.id || n + '-' + a.ruta, icono: a.icono || 'info', tono: a.tono || '', titulo: a.titulo, texto: a.texto,
+          boton: '<a class="btn btn-2" href="#' + e(a.ruta) + '">' + e(a.boton || 'Ver') + '</a>' });
+      });
+    });
+    // Lo más grave, arriba, como en «Por resolver»
+    var orden = ['error', 'aviso', ''];
+    r.sort(function (a, b) { return orden.indexOf(a.tono || '') - orden.indexOf(b.tono || ''); });
     return r.filter(function (a) { return !leidos[a.id]; });
   }
   function avisosHTML() {
@@ -498,7 +515,7 @@
       else {
         // La venta no se toca: queda un hecho de tesorería con autor, motivo y autorización
         if (c) { delete c.porConfirmar; E.dinero.mov.push({ tipo: 'ajuste', texto: 'Cobro que no llegó', fecha: f, lugar: C.lugarDe(c.medio, v.sede), monto: -c.monto, nota: 'No llegó el cobro de la venta ' + v.id + ': ' + motivo, quien: quien }); }
-        aviso = 'Lo dio por perdido. Su dinero ya lo muestra.';
+        aviso = 'Lo dio por perdido. Ya se ve en «Cajas y su dinero».';
       }
     } else if (x.tipo === 'sin-stock' && op === 'habia') {
       var p = C.producto(x.p), s = p.stock[x.v] = p.stock[x.v] || {};
@@ -533,7 +550,7 @@
       } else {
         // Como un cobro que no llegó: la venta no se toca y queda un hecho de tesorería con autor, motivo y autorización
         E.dinero.mov.push({ tipo: 'ajuste', texto: 'Cobro que no llegó', fecha: f, lugar: C.lugarDe(x.medio, vk.sede), monto: -k.monto, nota: 'No llegó el ' + medio + ' de la venta ' + vk.id + ': tenía el mismo número de operación que la venta ' + otro.venta + '. ' + motivo, quien: quien });
-        aviso = 'Dio por perdido el cobro de ' + C.soles(k.monto) + '. Su dinero ya lo muestra.';
+        aviso = 'Dio por perdido el cobro de ' + C.soles(k.monto) + '. Ya se ve en «Cajas y su dinero».';
       }
     }
     E.porResolver = (E.porResolver || []).filter(function (k) { return k.id !== x.id; });
@@ -557,6 +574,9 @@
     var E = C.E, yo = E.sesion.persona, per = C.persona(yo), sede = C.sede(E.sesion.sede);
     // Qué cifras y qué atajos salen lo decide cada permiso, nunca el nombre del rol
     var veSaldos = C.veSaldos(), veDeben = veDeuda(), vePagos = C.vePagos(), veTodo = C.yoPuedo('reportes');
+    // «Cuánto tiene» suma todas las cajas, Yape y el banco: lo ve quien ve todas las cajas, como en «Cajas y su dinero».
+    // Quien lleva una caja sin «Ver y cerrar todas las cajas» ve la suya, aunque la regla le muestre lo que debería haber
+    var veTotal = veSaldos && (!C.veTodasLasCajas || C.veTodasLasCajas());
     var deben = C.leDeben(), debe = C.debe();
     var hoyV = E.ventas.filter(function (v) { return C.diasHasta(v.fecha) === 0 && !v.anulada; });
     var vendido = function (l) { return l.reduce(function (a, v) { return a + C.totalVenta(v) - C.devuelto(v); }, 0); };
@@ -583,16 +603,16 @@
       ['#ventas', 'receipt', 'Ventas hechas'],
       !C.yoPuedo('productos') && ['#productos', 'package', 'Ver productos'],
       C.yoPuedo('caja') && sede.caja && ['#cobros-dinero', 'calculator', caja.abierta ? 'Cerrar la caja' : 'Abrir la caja'],
-      veTodo && ['#reportes', 'chart', 'Reportes'],
+      veTodo && ['#reportes', 'chart', 'Ventas y ganancia'],
       ['#clientes', 'users', 'Clientes y proveedores']
     ].filter(Boolean).slice(0, 4);
     var cifras = [];
-    if (veSaldos) cifras.push(cifra('Cuánto tiene', C.soles(C.cuantoTiene()), 'En ' + C.cuenta(D.cajas.length, 'caja', 'cajas') + ', Yape, Plin y el banco.', ''));
+    if (veTotal) cifras.push(cifra('Cuánto tiene', C.soles(C.cuantoTiene()), 'En ' + C.cuenta(D.cajas.length, 'caja', 'cajas') + ', Yape, Plin y el banco.', ''));
     if (veDeben) cifras.push(cifra('Lo que le deben', C.soles(deben.monto), C.cuenta(deben.clientes, 'cliente', 'clientes') + '. ' + (deben.vencido > 0 ? C.soles(deben.vencido) + ' ya venció.' : 'Nada vencido.'), deben.vencido > 0 ? 'error' : '', 'ver-porcobrar'));
     if (vePagos) cifras.push(cifra('Lo que usted debe', C.soles(debe.monto), debe.proveedores + ' proveedores. ' + (vencePronto > 0 ? C.soles(vencePronto) + ' vence esta semana.' : 'Nada vence esta semana.'), '', 'ver-porpagar'));
     // Quien no ve los reportes de toda la tienda ve lo suyo: lo que vendió hoy y cómo está su caja
     if (!veTodo) cifras.push(cifra('Usted vendió hoy', C.soles(vendido(misV)), misV.length ? C.cuenta(misV.length, 'venta', 'ventas') + ' a su nombre.' : 'Todavía no vende hoy.', '', '#reportes'));
-    if (!veSaldos && C.yoPuedo('caja') && sede.caja) cifras.push(cifra('Su caja', caja.abierta ? 'Abierta' : 'Cerrada',
+    if (!veTotal && C.yoPuedo('caja') && sede.caja) cifras.push(cifra('Su caja', caja.abierta ? 'Abierta' : 'Cerrada',
       caja.abierta ? 'Desde las ' + C.hora(caja.abierta) + ', a nombre de ' + C.persona(caja.quien).corto + '.' : 'Ábrala con su fondo para empezar a vender.', '', '#cobros-dinero'));
 
     var html = '<div class="pagina">' +
@@ -601,7 +621,7 @@
         var dentro = '<span class="accion__ico">' + C.ic(a[1]) + '</span>' + e(a[2]), clase = 'tarjeta accion' + (i ? '' : ' principal');
         return a[0].charAt(0) === '#' ? '<a class="' + clase + '" href="' + a[0] + '">' + dentro + '</a>' : '<button class="' + clase + '" data-accion="' + a[0] + '">' + dentro + '</button>';
       }).join('') + '</nav>' +
-      (cifras.length ? '<section class="cifras cifras-dinero" aria-label="' + (veSaldos || veDeben || vePagos ? 'Su dinero' : 'Lo suyo de hoy') + '">' + cifras.join('') + '</section>' : '') +
+      (cifras.length ? '<section class="cifras cifras-dinero" aria-label="' + (veTotal || veDeben || vePagos ? 'Su dinero' : 'Lo suyo de hoy') + '">' + cifras.join('') + '</section>' : '') +
       '<div class="dos-col">' +
         '<div class="bloque">' + avisosHTML() + porResolverHTML() +
         '<section class="bloque" aria-labelledby="t-hoy"><div class="bloque__enc"><h2 id="t-hoy">Para hoy</h2><span class="suave chico">Ordenado por cuánto importa en soles</span></div>' +

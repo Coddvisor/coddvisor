@@ -113,6 +113,20 @@
   "revisar": "return { titulo: txt('#capas h2'), pie: txt('#capas .panel__pie') };"
  },
  {
+  "nombre": "g-ver-comision",
+  "ruta": "gastos",
+  "antes": "await clic('[data-grupo=gastos][data-valor=lista]', 450); const b = document.querySelector('.ga-abrir[data-id^=\"comision\"], .ga-abrir[data-id*=\"com\"]') || [].find.call(document.querySelectorAll('.ga-abrir'), function (a) { return /Comisiones/.test(a.textContent); }); await clic('.ga-abrir[data-id=\"' + b.dataset.id + '\"]', 500);",
+  "revisar": "var t = txt('#capas .panel'); return { ok: /Comisiones del banco y la tarjeta/.test(t) && !/Anular este gasto/.test(t), titulo: txt('#capas h2'), pie: txt('#capas .panel__pie'), texto: t.slice(0, 300) };"
+ },
+ {
+  "nombre": "g-ver-comision-cel",
+  "ruta": "gastos",
+  "antes": "await clic('[data-grupo=gastos][data-valor=lista]', 450); const b = document.querySelector('.ga-abrir[data-id^=\"comision\"], .ga-abrir[data-id*=\"com\"]') || [].find.call(document.querySelectorAll('.ga-abrir'), function (a) { return /Comisiones/.test(a.textContent); }); await clic('.ga-abrir[data-id=\"' + b.dataset.id + '\"]', 500);",
+  "revisar": "var t = txt('#capas .panel'); return { ok: /Comisiones del banco y la tarjeta/.test(t) && !/Anular este gasto/.test(t), titulo: txt('#capas h2'), pie: txt('#capas .panel__pie'), texto: t.slice(0, 300) };",
+  "w": 390,
+  "h": 844
+ },
+ {
   "nombre": "g-lc",
   "ruta": "gastos",
   "antes": "await como('lc');",

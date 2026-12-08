@@ -18,7 +18,7 @@ apuntes, y que trabaja desde un teléfono Android modesto con una red lenta.
 Lo que ella entiende, lo entiende todo el mundo. Escribir para el lector
 menos hábil también mejora los resultados del más hábil.
 
-## Veintiuna reglas
+## Veinticuatro reglas
 
 ### Cómo habla
 
@@ -55,9 +55,11 @@ un toque: el texto sale del catálogo y lo que se toca mide al menos 24 por 24
 píxeles (EX-18). (Cambio del 4-dic-2026.)
 
 **EX-03. El menú usa la palabra del negocio; los botones, un verbo.** El menú
-dice «Ventas», «Compras», «Cobros y pagos»: son las palabras con que el dueño
+dice «Ventas», «Compras», «Le deben»: son las palabras con que el dueño
 piensa su negocio, y ahí reconoce dónde está cada cosa. Cada botón dice lo que
 hace: «Cobrar», «Pagar», «Guardar». Nunca el nombre interno de un módulo.
+(Cambio del 8-dic-2026: el ejemplo decía «Cobros y pagos», una fila que repetía
+otras y se quitó por EX-22.)
 
 **EX-04. Un error dice qué pasó y qué hacer.** Nunca un código solo, nunca una
 culpa. «No hay internet. La venta quedó guardada y se enviará sola.»
@@ -122,6 +124,47 @@ llegar a ella con el teclado, y se ve una sola a la vez. (Cambio del
 6-dic-2026, decisión de la fundadora: antes, no decía si la comparación
 contaba como otra cifra ni dónde iba un gráfico.)
 
+**EX-22. Un lugar, un camino y un nombre.** Cada pantalla tiene una sola fila
+en el menú y un solo nombre. El título de la pantalla, la pestaña del
+navegador, el buscador y la ayuda la llaman como su fila.
+
+- **Una pestaña no repite el menú.** Las pestañas de una pantalla separan lo
+  que ya está en ella, como «Programados» y «Pagados». Si una pestaña lleva a
+  otra fila del menú, sobra una de las dos.
+- **El «…» de una pantalla no repite su grupo del menú.** Las filas del
+  mismo grupo ya están a la vista, al lado. Si el «…» lleva a una pantalla de
+  otro grupo, la llama como su fila.
+- **Dos filas no abren el mismo lugar.** Cuando el plan trae la versión
+  completa de una pantalla, esa ocupa la fila de la sencilla, con el mismo
+  nombre. Nunca salen las dos.
+- **Lo que no se abre no se ofrece.** Ni el menú ni el buscador llevan a una
+  pantalla que no está en el rol de la persona o que su plan no trae.
+- **Si la persona solo ve lo suyo, la fila lo dice:** «Mi contrato», «Su
+  turno».
+- **El buscador encuentra por otras palabras** («cobrar», «caja», «pagar»),
+  pero muestra el nombre de la fila.
+
+En la maqueta, «Cobros y pagos» y «Cajas y su dinero» abrían la misma
+pantalla. Sus pestañas («Le deben», «Usted debe», «Su dinero») repetían el
+menú: tres caminos y tres nombres para un solo lugar. En Compras hechas, el
+«…» ofrecía «Confección en talleres» y «Consignaciones», que ya eran filas de
+Compras con otro nombre. Quien tiene poca experiencia no sabe cuál usar ni si
+son lo mismo (EX-05). (Regla nueva del 8-dic-2026, a pedido de la fundadora.
+Lleva el número 22 aunque vive aquí, porque los códigos no se renumeran.)
+
+**EX-23. El dinero dice cómo entró.** Donde se resumen las ventas de un turno
+o de un día, van por medio de pago: efectivo, Yape, Plin, tarjeta,
+transferencia o vale. Cada medio dice cuántas ventas lo usaron y cuánto
+suman. Lo que entró o salió sin ser venta va aparte, con su motivo. Quien
+cuenta la caja a ciegas ve sus propias ventas, como en «Su turno», pero no lo
+que debería haber en la caja.
+
+En la maqueta, «Su caja» mostraba solo las entradas y salidas de dinero, sin
+las ventas. La fundadora preguntó si ahí se veían las ventas, porque no salía
+el medio de pago. «El día, caja por caja» ya las separaba por medio. (Regla
+nueva del 8-dic-2026, a partir de esa pregunta. Lleva el número 23 aunque
+vive aquí, porque los códigos no se renumeran.)
+
 ### Cómo se comporta
 
 **EX-09. Lo frecuente, en tres toques.** Vender, registrar un gasto, anotar un
@@ -156,6 +199,19 @@ publicación de un puesto.)
 muestra su motivo. Se aprueban varias a la vez, todo se puede deshacer y nada
 sale ni mueve dinero sin confirmación. Nunca es la única forma de hacer algo:
 quien tiene menos estudios recibe peores respuestas de un asistente.
+
+**EX-24. Lo que le toca a otra persona se pide ahí mismo.** Si una tarea del
+trabajo diario le toca a otra persona en ese momento, no desaparece. Está
+donde se busca, dice a quién le toca y deja que esa persona la haga ahí, con
+su PIN. Lo que un rol nunca hace y lo que el plan no trae siguen sin aparecer.
+
+En la maqueta, Lucía vendía en la caja de Gamarra, que abrió Diego. Buscó
+«Cerrar la caja» en el «…» y no estaba, y nada le decía por qué. La fundadora
+preguntó cuál era la opción para cerrar la caja. Ahora sale a quien lleva
+caja. Si la caja está a nombre de otra persona, la cierra esa persona o quien
+puede cerrar todas, con su PIN. El cierre queda a nombre de quien puso su PIN.
+(Regla nueva del 8-dic-2026, a partir de esa pregunta. Lleva el número 24
+aunque vive aquí, porque los códigos no se renumeran.)
 
 ### Cómo se ve
 
@@ -282,6 +338,20 @@ con usuarios el trato de usted, porque otras aplicaciones peruanas de pagos tute
   comparación con el período anterior no la lleva: acompaña a su cifra. En la
   tarjeta de un gráfico, la cifra de la parte tocada es un solo elemento que
   cambia de valor, no uno escondido por cada parte.
+- Desde el 8-dic-2026, en la maqueta del ERP, la prueba `cm`
+  (`prototipos/erp/pruebas/cm/`) recorre el menú con cuatro planes y cuatro
+  personas. Revisa que ninguna pestaña lleve a otra fila, que el «…» no repita
+  su grupo, que cada título diga el nombre de su fila, que dos filas no lleven
+  al mismo lugar ni se llamen igual, y que ni el menú ni el buscador ofrezcan
+  una pantalla que no está en el rol. También revisa que el buscador y la ayuda usen los nombres del menú
+  (EX-22). La prueba `sp` revisa que lo que el plan no trae no aparezca. Cuando
+  el menú llegue a `sistema/` o al monorepo nuevo, su prueba hace las mismas
+  revisiones.
+- Desde el 8-dic-2026, la prueba `sc` (`prototipos/erp/pruebas/sc/`) revisa
+  «Su caja» en la maqueta. Compara las ventas del turno, medio por medio, con
+  las ventas guardadas (EX-23). También revisa que quien lleva caja encuentre
+  «Cerrar la caja» aunque la caja esté a nombre de otra persona, y que solo la
+  cierre, con su PIN, quien puede (EX-24).
 - El catálogo de textos vive en `sistema/diseno/textos/`, un archivo por idioma
   y país, con claves. Una frase con datos lleva sus huecos con nombre
   («{negocio} en Coddvisor»): nunca se arma pegando pedazos.
