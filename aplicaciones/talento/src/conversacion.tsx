@@ -16,7 +16,7 @@ import { AvisoDeError, Boton, Conversacion } from "@coddvisor/ui-web";
 import { useState } from "react";
 import { pedir } from "./api.ts";
 import { type Fallo, textoDelFallo } from "./fallo.ts";
-import { momento } from "./formato.ts";
+import { momento, numero } from "./formato.ts";
 import { operar } from "./operacion.ts";
 
 /** Lo que trae la página al abrirse: la primera página de mensajes, o por qué no llegó. */
@@ -114,7 +114,10 @@ export function ConversacionDeLaPostulacion({
     <Conversacion
       nombre={nombre}
       aviso={texto(t.aviso)}
-      vacio={texto(t.vacio)}
+      vacio={
+        // Si los mensajes no llegaron, no se dice que no hay: lo dice el error.
+        falloAlTraer ? undefined : texto(escribible ? t.vacio : "talento.conversacion.sin_mensajes")
+      }
       mensajes={mensajes.map((m) => ({
         id: m.id,
         propio: m.quien === lado,
@@ -134,7 +137,7 @@ export function ConversacionDeLaPostulacion({
           ? {
               etiqueta: texto("talento.conversacion.su_mensaje"),
               ayuda: texto("talento.conversacion.ayuda", {
-                maximo: String(LARGO_DEL_MENSAJE.maximo),
+                maximo: numero(LARGO_DEL_MENSAJE.maximo),
               }),
               maximo: LARGO_DEL_MENSAJE.maximo,
               valor,

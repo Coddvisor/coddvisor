@@ -29,6 +29,7 @@ export function diaYHora(iso: string, zonaHoraria: string): string {
     month: "long",
     hour: "2-digit",
     minute: "2-digit",
+    hourCycle: "h23",
     timeZone: zonaHoraria,
   }).format(new Date(iso));
 }
@@ -40,6 +41,7 @@ export function momento(iso: string): string {
     month: "long",
     hour: "2-digit",
     minute: "2-digit",
+    hourCycle: "h23",
   }).format(new Date(iso));
 }
 
@@ -48,4 +50,9 @@ export function hoy(): string {
   const d = new Date();
   const dos = (n: number) => String(n).padStart(2, "0");
   return `${d.getFullYear()}-${dos(d.getMonth() + 1)}-${dos(d.getDate())}`;
+}
+
+/** Un número para leer («1,000»), con el formateador del idioma. */
+export function numero(n: number): string {
+  return new Intl.NumberFormat(IDIOMA).format(n);
 }

@@ -41,7 +41,7 @@ import {
 import { EnlaceALaPagina } from "../enlaces.ts";
 import { EntrevistaDeLaPostulacion } from "../entrevista-del-negocio.tsx";
 import { type Fallo, textoDelFallo } from "../fallo.ts";
-import { fecha, lista, momento } from "../formato.ts";
+import { fecha, lista } from "../formato.ts";
 import { operar } from "../operacion.ts";
 import { PARA_EL_NEGOCIO, pasoDeLaLinea, TONO, TOQUES } from "../postulaciones.ts";
 import { raiz } from "./raiz.tsx";
@@ -58,13 +58,13 @@ function EntrevistaDeLaFila({ p }: { p: PostulacionEnLista }) {
   if (p.entrevistaSituacion === "propuesta" && p.entrevistaEn)
     return (
       <Pastilla tono="espera">
-        {texto("talento.postulantes.entrevista_propuesta", { momento: momento(p.entrevistaEn) })}
+        {texto("talento.postulantes.entrevista_propuesta", { fecha: fecha(p.entrevistaEn) })}
       </Pastilla>
     );
   if (p.entrevistaSituacion === "aceptada" && p.entrevistaEn)
     return (
       <Pastilla tono="correcto">
-        {texto("talento.postulantes.entrevista_aceptada", { momento: momento(p.entrevistaEn) })}
+        {texto("talento.postulantes.entrevista_aceptada", { fecha: fecha(p.entrevistaEn) })}
       </Pastilla>
     );
   if (p.entrevistaSituacion === "cancelada")
@@ -194,7 +194,7 @@ function Detalle() {
       </>
     );
   const p = datos.leida;
-  const { cat, puesto, seguimiento, mensajes } = datos;
+  const { cat, puesto, seguimiento, falloDelSeguimiento, mensajes } = datos;
   const enMeInteresa = (seguimiento?.situacion ?? p.situacion) === "me_interesa";
   // Qué toques hay y si piden motivo lo dice el servidor, desde el catálogo de
   // pasos y la versión del aviso que aceptó la persona: la pantalla no lo decide.
@@ -321,6 +321,9 @@ function Detalle() {
       ) : error ? (
         <AvisoDeError>{error}</AvisoDeError>
       ) : null}
+      {falloDelSeguimiento ? (
+        <AvisoDeError>{textoDelFallo(falloDelSeguimiento)}</AvisoDeError>
+      ) : null}
       {seguimiento ? (
         <EntrevistaDeLaPostulacion
           postulacion={p.id}
@@ -368,6 +371,8 @@ export const postulacion = createRoute({
         cat: Catalogos;
         puesto: string | null;
         seguimiento: Seguimiento | null;
+        /** Si no llegó en qué va (la entrevista, lo que pasó), se dice en la página. */
+        falloDelSeguimiento: Fallo | null;
         mensajes: PrimeraPagina | null;
         fallo: null;
       }
@@ -405,6 +410,7 @@ export const postulacion = createRoute({
       cat,
       puesto: aviso.ok ? aviso.datos.puesto : null,
       seguimiento: seguimiento.ok ? seguimiento.datos : null,
+      falloDelSeguimiento: seguimiento.ok ? null : seguimiento,
       mensajes,
       fallo: null,
     };

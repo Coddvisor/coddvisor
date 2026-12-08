@@ -282,12 +282,15 @@ export const conversacion = tv({
     mensaje: "flex flex-col gap-1",
     burbuja:
       "rounded-panel px-4 py-3 text-body leading-body text-foreground whitespace-pre-wrap wrap-anywhere",
-    pie: "text-small leading-small text-muted-foreground",
+    // Quién y cuándo, sin partir la hora en dos líneas.
+    pie: "text-small leading-small text-muted-foreground text-balance",
     vacio: "text-small leading-small text-muted-foreground",
   },
   variants: {
     propio: {
-      true: { mensaje: "self-end items-end ms-12", burbuja: "bg-secondary" },
+      // El propio, en el papel de la tarjeta con su borde; el de la otra parte,
+      // en el apagado. Cada relleno con su pareja de texto (foreground).
+      true: { mensaje: "self-end items-end ms-12", burbuja: "bg-card border border-border-strong" },
       false: { mensaje: "self-start items-start me-12", burbuja: "bg-muted" },
     },
   },

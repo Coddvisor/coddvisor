@@ -54,6 +54,7 @@ export function EntrevistaDeLaPostulacion({
   const [error, setError] = useState<string | null>(null);
   const [celular, setCelular] = useState<Contacto | null>(null);
   const titulo = useRef<HTMLHeadingElement>(null);
+  const botonDelCelular = useRef<HTMLButtonElement>(null);
 
   function abrir() {
     setInvitando(true);
@@ -116,6 +117,8 @@ export function EntrevistaDeLaPostulacion({
       {},
     );
     setOcupado(null);
+    // Ocupado, el botón se apagó y soltó el foco: vuelve a él.
+    requestAnimationFrame(() => botonDelCelular.current?.focus());
     if (!r.ok) return setError(textoDelFallo(r));
     setCelular(r.datos);
   }
@@ -149,17 +152,18 @@ export function EntrevistaDeLaPostulacion({
         {entrevista.situacion === "aceptada" ? (
           <>
             <Parrafo tono="suave">{texto("talento.celular.nota")}</Parrafo>
-            {celular ? null : (
-              <Boton
-                intent="secundario"
-                ancho="completo"
-                cargando={ocupado === "celular"}
-                disabled={ocupado !== null}
-                onClick={() => void verCelular()}
-              >
-                {texto("talento.celular.ver")}
-              </Boton>
-            )}
+            {/* Se queda a la vista después de tocarlo: el foco no se pierde y cada vez
+                se vuelve a pedir, y a anotar. */}
+            <Boton
+              ref={botonDelCelular}
+              intent="secundario"
+              ancho="completo"
+              cargando={ocupado === "celular"}
+              disabled={ocupado !== null}
+              onClick={() => void verCelular()}
+            >
+              {texto("talento.celular.ver")}
+            </Boton>
           </>
         ) : null}
         <Boton

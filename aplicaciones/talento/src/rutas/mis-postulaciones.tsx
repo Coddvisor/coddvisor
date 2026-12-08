@@ -31,7 +31,7 @@ import {
   Titulo,
 } from "@coddvisor/ui-web";
 import { createRoute, notFound, redirect, useRouter } from "@tanstack/react-router";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { pedir } from "../api.ts";
 import { catalogos, nombre } from "../catalogos.ts";
 import {
@@ -41,7 +41,7 @@ import {
 } from "../conversacion.tsx";
 import { BotonALaPagina, EnlaceALaPagina } from "../enlaces.ts";
 import { textoDelFallo } from "../fallo.ts";
-import { diaYHora, fecha, lista, momento } from "../formato.ts";
+import { diaYHora, fecha, lista, momento, numero } from "../formato.ts";
 import { operar } from "../operacion.ts";
 import { paisDelCatalogo } from "../pais.ts";
 import { MODALIDAD, PARA_LA_PERSONA, pasoDeLaLinea, TONO } from "../postulaciones.ts";
@@ -151,6 +151,7 @@ export const misPostulaciones = createRoute({
 
 /** Lo que se pregunta antes de hacerlo, porque no se deshace. */
 type Pregunta = "retirar" | "cancelar" | "bloquear";
+type Accion = Pregunta | "aceptar" | "silenciar";
 
 /** Las situaciones desde las que ya hubo o puede haber conversación. */
 const CON_CONVERSACION = new Set(["me_interesa", "para_la_proxima", "esta_vez_no"]);
@@ -161,23 +162,29 @@ function Detalle() {
   const { postulacion: p, cat, mensajes } = miPostulacion.useLoaderData();
   const router = useRouter();
   const [preguntando, setPreguntando] = useState<Pregunta | null>(null);
-  const [ocupado, setOcupado] = useState<Pregunta | "aceptar" | "silenciar" | null>(null);
-  const [error, setError] = useState<string | null>(null);
+  const [ocupado, setOcupado] = useState<Accion | null>(null);
+  // El error se dice donde se tocó: en la pregunta, en la tarjeta de la
+  // entrevista o en la de la conversación, nunca lejos de la vista.
+  const [fallo, setFallo] = useState<{ que: Accion; texto: string } | null>(null);
+  const errorDe = (que: Accion) => (fallo?.que === que ? fallo.texto : null);
+  const tituloDeLaEntrevista = useRef<HTMLHeadingElement>(null);
 
   /** Una operación de la persona: al terminar bien, la página se vuelve a leer. */
   async function hacer<T>(
-    que: Pregunta | "aceptar" | "silenciar",
+    que: Accion,
     clave: string,
     ruta: string,
     cuerpo: Record<string, unknown>,
   ) {
     setOcupado(que);
-    setError(null);
+    setFallo(null);
     const r = await operar<T>(clave, ruta, { cuerpo });
     setOcupado(null);
-    if (!r.ok) return setError(textoDelFallo(r));
+    if (!r.ok) return setFallo({ que, texto: textoDelFallo(r) });
     setPreguntando(null);
     await router.invalidate();
+    // El botón que se tocó ya no está: el foco va al título de la entrevista, no se pierde.
+    if (que === "aceptar" || que === "cancelar") tituloDeLaEntrevista.current?.focus();
   }
 
   const retirar = () =>
@@ -222,7 +229,7 @@ function Detalle() {
 
   const volver = () => {
     setPreguntando(null);
-    setError(null);
+    setFallo(null);
   };
 
   const copia = p.copia;
@@ -239,9 +246,8 @@ function Detalle() {
           {texto("talento.mis_postulaciones.responde_hasta", { fecha: fecha(p.venceEn) })}
         </Parrafo>
       ) : null}
-      {error && !preguntando ? <AvisoDeError>{error}</AvisoDeError> : null}
       {e ? (
-        <Tarjeta titulo={texto("talento.entrevista.titulo")}>
+        <Tarjeta titulo={texto("talento.entrevista.titulo")} refDelTitulo={tituloDeLaEntrevista}>
           <Pastilla
             tono={
               e.situacion === "aceptada"
@@ -289,6 +295,7 @@ function Detalle() {
           {vigente?.situacion === "propuesta" ? (
             <Parrafo tono="suave">{texto("talento.entrevista.celular_al_aceptar")}</Parrafo>
           ) : null}
+          {errorDe("aceptar") ? <AvisoDeError>{errorDe("aceptar")}</AvisoDeError> : null}
           {vigente?.situacion === "propuesta" ? (
             <Boton
               intent="principal"
@@ -319,7 +326,7 @@ function Detalle() {
               ? texto("talento.celular_visto.ninguna")
               : p.celularVistoVeces === 1
                 ? texto("talento.celular_visto.una")
-                : texto("talento.celular_visto.veces", { veces: String(p.celularVistoVeces) })}
+                : texto("talento.celular_visto.veces", { veces: numero(p.celularVistoVeces) })}
           </Parrafo>
           {p.celularVistoEn.length > 0 ? (
             <LineaDeTiempo
@@ -348,6 +355,7 @@ function Detalle() {
           )}
           {p.negocioBloqueado ? null : (
             <>
+              {errorDe("silenciar") ? <AvisoDeError>{errorDe("silenciar")}</AvisoDeError> : null}
               <Casilla
                 etiqueta={texto("talento.conversacion.silenciar")}
                 ayuda={texto("talento.conversacion.silenciar_ayuda")}
@@ -411,7 +419,7 @@ function Detalle() {
         alConfirmar={retirar}
         alVolver={volver}
         cargando={ocupado === "retirar"}
-        error={error ?? undefined}
+        error={errorDe("retirar") ?? undefined}
       >
         <Parrafo>{texto("talento.mis_postulaciones.retirar_texto")}</Parrafo>
       </Confirmacion>
@@ -423,7 +431,7 @@ function Detalle() {
         alConfirmar={() => vigente && void cancelar(vigente)}
         alVolver={volver}
         cargando={ocupado === "cancelar"}
-        error={error ?? undefined}
+        error={errorDe("cancelar") ?? undefined}
       >
         <Parrafo>{texto("talento.entrevista.cancelar_texto")}</Parrafo>
       </Confirmacion>
@@ -435,7 +443,7 @@ function Detalle() {
         alConfirmar={bloquear}
         alVolver={volver}
         cargando={ocupado === "bloquear"}
-        error={error ?? undefined}
+        error={errorDe("bloquear") ?? undefined}
       >
         <Parrafo>{texto("talento.bloquear.texto")}</Parrafo>
       </Confirmacion>

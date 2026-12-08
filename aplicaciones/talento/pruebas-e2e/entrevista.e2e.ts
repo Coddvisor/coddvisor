@@ -335,6 +335,10 @@ test("RF-TAL-14: el negocio invita a entrevista en el local, la persona acepta y
     suEntrevista.getByText(texto("talento.entrevista.situacion.aceptada")),
   ).toBeVisible();
   await expect(suEntrevista.getByText("Calle de Prueba 123")).toBeVisible();
+  // El botón que tocó ya no está: el foco queda en el título de su entrevista, no se pierde.
+  await expect(
+    ella.getByRole("heading", { name: texto("talento.entrevista.titulo") }),
+  ).toBeFocused();
   await expect(ella.getByText(texto("talento.celular_visto.ninguna"))).toBeVisible();
 
   // 5. El negocio ve la entrevista aceptada y el celular, que pide al servidor y queda anotado.
@@ -346,9 +350,15 @@ test("RF-TAL-14: el negocio invita a entrevista en el local, la persona acepta y
   await expect(page.getByText(texto("talento.celular.nota"))).toBeVisible();
   await page.getByRole("button", { name: texto("talento.celular.ver") }).click();
   await expect(page.getByText(PERFIL.celular)).toBeVisible();
+  await expect(page.getByRole("button", { name: texto("talento.celular.ver") })).toBeFocused();
   await revisar(page, "celular-visto");
 
-  // 6. El negocio escribe; el texto va tal cual, sin volverse enlace.
+  // 6. Vacío no se envía: el campo queda marcado y con el foco. Después escribe; el
+  // texto va tal cual, sin volverse enlace.
+  await page.getByRole("button", { name: texto("talento.conversacion.enviar") }).click();
+  const campo = page.getByLabel(texto("talento.conversacion.su_mensaje"));
+  await expect(campo).toHaveAttribute("aria-invalid", "true");
+  await expect(campo).toBeFocused();
   const delNegocio = "Hola, la esperamos. Vea https://ejemplo.pe antes de venir.";
   await page.getByLabel(texto("talento.conversacion.su_mensaje")).fill(delNegocio);
   await page.getByRole("button", { name: texto("talento.conversacion.enviar") }).click();
@@ -358,6 +368,7 @@ test("RF-TAL-14: el negocio invita a entrevista en el local, la persona acepta y
   await expect(registroDelNegocio.getByText(delNegocio)).toBeVisible();
   await expect(registroDelNegocio.getByRole("link")).toHaveCount(0);
   await expect(page.getByLabel(texto("talento.conversacion.su_mensaje"))).toHaveValue("");
+  await expect(page.getByLabel(texto("talento.conversacion.su_mensaje"))).toBeFocused();
 
   // 7. La persona ve cuándo vio su celular el negocio, lee el mensaje y responde.
   await ella.reload();
@@ -380,4 +391,13 @@ test("RF-TAL-14: el negocio invita a entrevista en el local, la persona acepta y
   await expect(registroDelNegocio.getByRole("listitem")).toHaveCount(2);
   await expect(registroDelNegocio.getByRole("listitem").last()).toContainText(deElla);
   await ella.context().close();
+
+  // 9. La lista de quienes postulan dice la entrevista de la fila.
+  await page.goto(`/avisos/${aviso}/postulaciones`);
+  await expect(
+    page.getByText(texto("talento.postulantes.entrevista_aceptada", { fecha: "" }).trim(), {
+      exact: false,
+    }),
+  ).toBeVisible();
+  await revisar(page, "lista-con-entrevista");
 });

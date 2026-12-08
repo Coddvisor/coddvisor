@@ -351,6 +351,28 @@ describe("ui-web: los componentes del catálogo", () => {
     assert.notInclude(h, "<textarea");
   });
 
+  it("RF-TAL-13: sin vacío (los mensajes no llegaron), la lista no dice que no hay mensajes; el error de enviar marca el campo", () => {
+    const h = html(
+      <Conversacion
+        nombre="Conversación"
+        mensajes={[]}
+        escribir={{
+          etiqueta: "Su mensaje",
+          maximo: 1000,
+          valor: "",
+          alCambiar: () => {},
+          alEnviar: () => {},
+          enviar: "Enviar",
+          error: "Escriba su mensaje antes de enviarlo.",
+        }}
+      />,
+    );
+    assert.match(h, /<div role="log"[^>]*><\/div>/);
+    assert.match(h, /<textarea[^>]*aria-invalid="true"/);
+    const describe = /<textarea[^>]*aria-describedby="([^"]+)"/.exec(h)?.[1] ?? "";
+    assert.match(h, new RegExp(`id="${describe}"[^>]*>.*Escriba su mensaje`, "s"));
+  });
+
   it("RF-TAL-13: una conversación recién abierta muestra el aviso de datos, dice que no hay mensajes y el campo lleva su etiqueta y su tope", () => {
     const h = html(
       <Conversacion
