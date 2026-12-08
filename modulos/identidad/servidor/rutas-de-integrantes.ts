@@ -1,0 +1,532 @@
+// Las rutas de los integrantes de un negocio (Talento R6, RF-TAL-18): los
+// permisos de la cuenta, la lista del equipo, invitar y cancelar, ver y
+// aceptar una invitación, cambiar el rol o la situación de un integrante y
+// sumar un local. Quien decide es la base: cada ruta abre el negocio activo con
+// el portero y llama a su puerta. Lo ajeno responde 404, nunca 403.
+import { createHash } from "node:crypto";
+import { createRoute, OpenAPIHono, z } from "@hono/zod-openapi";
+import {
+  CambiarRol,
+  CambiarSituacion,
+  CodigoDeInvitacion,
+  ConOperacion,
+  IntegranteCambiado,
+  Integrantes,
+  InvitacionHecha,
+  InvitacionVista,
+  Invitar,
+  MisPermisos,
+  PaginaDeIntegrantes,
+  SumarLocal,
+} from "../contratos/integrantes.ts";
+import { NegocioAbierto } from "../contratos/negocio.ts";
+import { Problema } from "../contratos/problema.ts";
+import type { BaseDeLaApp, Portero, Transaccion } from "./portero.ts";
+import { respuestaDeProblema } from "./problema.ts";
+
+/** Lo que la ruta sabe de la sesión del pedido. */
+export interface SesionDeIntegrantes {
+  readonly cuenta: string;
+  readonly sesion: string;
+  readonly token: string;
+  readonly negocioActivo: string | null;
+}
+
+export interface DependenciasDeIntegrantes {
+  readonly base: BaseDeLaApp;
+  readonly portero: Portero;
+  readonly sesion: (headers: Headers) => Promise<SesionDeIntegrantes | null>;
+  /** Anota el negocio activo en la sesión, al aceptar una invitación. */
+  readonly anotarNegocioActivo: (token: string, negocio: string) => Promise<void>;
+  /** El origen de la aplicación: el enlace de la invitación va a su pantalla /invitacion. */
+  readonly origen: string;
+}
+
+interface Fallo {
+  readonly status: 400 | 401 | 403 | 404 | 409 | 410 | 422 | 503;
+  readonly clave: string;
+}
+const NO_ENCONTRADO: Fallo = { status: 404, clave: "identidad.errores.no_encontrado" };
+const SIN_SESION: Fallo = { status: 401, clave: "identidad.errores.sin_sesion" };
+
+/** El fallo de un error de la base, o null si es del servidor (500). El mensaje de la base nunca sale. */
+export function falloDeIdentidad(e: unknown): Fallo | null {
+  switch ((e as { code?: unknown }).code) {
+    case "CV042":
+    case "CV043":
+    case "CV073":
+    case "CV090":
+      return NO_ENCONTRADO;
+    case "CV044":
+      return { status: 403, clave: "identidad.errores.sin_permiso" };
+    case "CV051":
+      return { status: 409, clave: "identidad.errores.operacion_repetida" };
+    case "CV057":
+      return { status: 409, clave: "identidad.errores.integrante_cambio" };
+    case "CV084":
+      return { status: 422, clave: "identidad.errores.tope_de_integrantes" };
+    case "CV085":
+      return { status: 410, clave: "identidad.errores.invitacion_no_vale" };
+    case "CV086":
+      return { status: 403, clave: "identidad.errores.invitacion_de_otro_correo" };
+    case "CV087":
+      return { status: 403, clave: "identidad.errores.rol_que_no_da" };
+    case "CV088":
+      return { status: 403, clave: "identidad.errores.falta_segundo_paso" };
+    case "CV089":
+      return { status: 403, clave: "identidad.errores.solo_el_principal" };
+    case "CV091":
+      return { status: 409, clave: "identidad.errores.ya_es_integrante" };
+    case "CV092":
+      // A quien está de baja no se lo reactiva ni se le cambia el rol: se lo invita otra vez.
+      return (e as { detail?: unknown }).detail === "de_baja"
+        ? { status: 409, clave: "identidad.errores.de_baja_se_invita" }
+        : { status: 409, clave: "identidad.errores.paso_no_permitido" };
+    case "CV038":
+    case "22023":
+    case "22004":
+    case "22P02":
+    case "23502":
+    case "23503":
+    case "23514":
+      return { status: 400, clave: "identidad.errores.datos_invalidos" };
+    case "CV041":
+    case "CV055":
+    case "40P01":
+    case "55P03":
+    case "40001":
+      // Se cruzaron dos operaciones o falta un dato con fecha: nada quedó a
+      // medias y se puede repetir con el mismo op_id.
+      return { status: 503, clave: "identidad.errores.intente_de_nuevo" };
+    default:
+      return null;
+  }
+}
+
+const json = <T extends z.ZodType>(schema: T, description: string) => ({
+  content: { "application/json": { schema } },
+  description,
+});
+const problema = (description: string) => ({
+  content: { "application/problem+json": { schema: Problema } },
+  description,
+});
+const cuerpo = <T extends z.ZodType>(schema: T) => ({
+  body: { content: { "application/json": { schema } }, required: true },
+});
+const Id = z.object({ id: z.uuid() });
+const Accion = z.object({
+  id: z.uuid(),
+  accion: z.enum(["suspender", "reactivar", "dar-de-baja"]),
+});
+const HACIA = { suspender: "suspendida", reactivar: "activa", "dar-de-baja": "de_baja" } as const;
+
+const rutaPermisos = createRoute({
+  method: "get",
+  path: "/api/negocio/permisos",
+  responses: {
+    200: json(MisPermisos, "Los permisos de la cuenta en el negocio activo"),
+    401: problema("Sin sesión"),
+    404: problema("Sin negocio activo o sin membresía vigente"),
+  },
+});
+const rutaIntegrantes = createRoute({
+  method: "get",
+  path: "/api/negocio/integrantes",
+  request: { query: PaginaDeIntegrantes },
+  responses: {
+    200: json(Integrantes, "El equipo del negocio activo, de a 50, y las invitaciones pendientes"),
+    400: problema("Cursor o límite inválido"),
+    401: problema("Sin sesión"),
+    403: problema("Sin permiso de invitar ni de administrar"),
+    404: problema("Sin negocio activo o sin membresía vigente"),
+  },
+});
+const rutaInvitar = createRoute({
+  method: "post",
+  path: "/api/negocio/invitaciones",
+  request: cuerpo(Invitar),
+  responses: {
+    201: json(
+      InvitacionHecha,
+      "La invitación, con su enlace; el mismo op_id da lo mismo, con el mismo enlace",
+    ),
+    400: problema("Datos inválidos, o un rol de un local sin su local"),
+    401: problema("Sin sesión"),
+    403: problema("Sin permiso, sin el segundo paso de esta sesión o un rol que no da"),
+    404: problema("Sin negocio activo, o el local no es suyo"),
+    409: problema("Ya es integrante o ya tiene una invitación, o el op_id con otros datos"),
+    422: problema("El negocio llegó al tope de integrantes de su plan"),
+  },
+});
+const rutaCancelar = createRoute({
+  method: "post",
+  path: "/api/negocio/invitaciones/{id}/cancelar",
+  request: { params: Id, ...cuerpo(ConOperacion) },
+  responses: {
+    204: { description: "La invitación quedó cancelada" },
+    401: problema("Sin sesión"),
+    403: problema("Sin permiso de invitar, o una invitación de dueño y no es el principal"),
+    404: problema("La invitación no es del negocio activo"),
+    410: problema("La invitación ya no está pendiente"),
+  },
+});
+const rutaVer = createRoute({
+  method: "post",
+  path: "/api/invitaciones/ver",
+  request: cuerpo(CodigoDeInvitacion),
+  responses: {
+    200: json(InvitacionVista, "El negocio, el rol y el local de la invitación"),
+    401: problema("Sin sesión"),
+    403: problema("Es para otro correo"),
+    404: problema("La invitación no existe"),
+    410: problema("Venció, se canceló o ya se usó"),
+  },
+});
+const rutaAceptar = createRoute({
+  method: "post",
+  path: "/api/invitaciones/aceptar",
+  request: cuerpo(CodigoDeInvitacion),
+  responses: {
+    200: json(NegocioAbierto, "La cuenta ya es integrante: el negocio queda activo en la sesión"),
+    401: problema("Sin sesión"),
+    403: problema("Es para otro correo"),
+    404: problema("La invitación no existe, o la cuenta ya no está activa"),
+    409: problema("Ya es integrante del negocio"),
+    410: problema(
+      "Venció, se canceló, ya se usó, quien invitó ya no da ese rol, o la repite quien ya no está activo",
+    ),
+    422: problema("El negocio llegó al tope de integrantes de su plan"),
+    503: problema("La cuenta está en otra operación: intente de nuevo"),
+  },
+});
+const rutaRol = createRoute({
+  method: "post",
+  path: "/api/negocio/integrantes/{id}/rol",
+  request: { params: Id, ...cuerpo(CambiarRol) },
+  responses: {
+    200: json(IntegranteCambiado, "La versión nueva del integrante"),
+    400: problema("Datos inválidos, o un rol de un local sin su local"),
+    401: problema("Sin sesión"),
+    403: problema("Sin permiso, sin el segundo paso, un rol que no da o solo el principal"),
+    404: problema("El integrante no es del negocio activo"),
+    409: problema("Cambió desde que se abrió, es la propia o está de baja"),
+  },
+});
+const rutaSituacion = createRoute({
+  method: "post",
+  path: "/api/negocio/integrantes/{id}/{accion}",
+  request: { params: Accion, ...cuerpo(CambiarSituacion) },
+  responses: {
+    200: json(IntegranteCambiado, "La versión nueva del integrante"),
+    401: problema("Sin sesión"),
+    403: problema("Sin permiso, solo el principal, o reactivar sin el segundo paso"),
+    404: problema("El integrante no es del negocio activo"),
+    409: problema(
+      "Cambió desde que se abrió, es la propia, ese paso no se hace o está de baja (se la invita otra vez)",
+    ),
+    422: problema("Reactivar pasaría el tope de integrantes del plan"),
+  },
+});
+const rutaSumarLocal = createRoute({
+  method: "post",
+  path: "/api/negocio/locales",
+  request: cuerpo(SumarLocal),
+  responses: {
+    201: json(Id, "El local nuevo; el mismo op_id da el mismo"),
+    400: problema("Datos inválidos o zona horaria que no existe"),
+    401: problema("Sin sesión"),
+    403: problema("Sin permiso de administrar en todo el negocio"),
+    404: problema("Sin negocio activo o sin membresía vigente"),
+  },
+});
+
+const iso = (v: Date | string) => new Date(v).toISOString();
+const resumen = (token: string) => createHash("sha256").update(token).digest("hex");
+
+/**
+ * El cursor de la lista: la fecha (con sus microsegundos, como la escribe la
+ * base: Date los perdería) y el id del último, en base64url.
+ */
+const cursorDe = (creado: string, id: string) =>
+  Buffer.from(`${creado}|${id}`).toString("base64url");
+function leerCursor(cursor: string | undefined): [string, string] | [null, null] | undefined {
+  if (!cursor) return [null, null];
+  const [fecha, id] = Buffer.from(cursor, "base64url").toString().split("|");
+  if (
+    !fecha ||
+    !id ||
+    !/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d{1,6})?Z$/.test(fecha) ||
+    Number.isNaN(Date.parse(fecha)) ||
+    !/^[0-9a-f-]{36}$/.test(id)
+  )
+    return undefined;
+  return [fecha, id];
+}
+
+/**
+ * El token de la base (64 cifras hexadecimales, 32 bytes) va en el enlace en
+ * base64url, más corto; la base guarda el resumen del token como ella lo da.
+ */
+const alEnlace = (token: string) => Buffer.from(token, "hex").toString("base64url");
+const delEnlace = (texto: string) => Buffer.from(texto, "base64url").toString("hex");
+
+/** El negocio y el token resumido del código del enlace. */
+function delCodigo(codigo: string): { negocio: string; token: string } {
+  const [negocio = "", token = ""] = codigo.split(".");
+  return { negocio, token: resumen(delEnlace(token)) };
+}
+
+type Resultado<T> = { ok: T } | { fallo: Fallo };
+
+export function rutasDeIntegrantes(d: DependenciasDeIntegrantes) {
+  const app = new OpenAPIHono({
+    defaultHook: (r) => {
+      if (!r.success) return respuestaDeProblema(400, "identidad.errores.datos_invalidos");
+      return undefined;
+    },
+  });
+
+  const correr = async <T>(
+    headers: Headers,
+    abrir: (tx: Transaccion, s: SesionDeIntegrantes) => Promise<boolean>,
+    fn: (tx: Transaccion, s: SesionDeIntegrantes) => Promise<T>,
+  ): Promise<Resultado<T> & { s?: SesionDeIntegrantes }> => {
+    const s = await d.sesion(headers);
+    if (!s) return { fallo: SIN_SESION };
+    try {
+      return await d.base.enTransaccion(async (tx) => {
+        if (!(await abrir(tx, s))) return { fallo: NO_ENCONTRADO };
+        return { ok: await fn(tx, s), s };
+      });
+    } catch (e) {
+      const fallo = falloDeIdentidad(e);
+      if (fallo) return { fallo };
+      throw e;
+    }
+  };
+  /** Con el negocio activo de la sesión; sin uno, o sin membresía vigente, 404. */
+  const enNegocio = <T>(
+    headers: Headers,
+    fn: (tx: Transaccion, s: SesionDeIntegrantes) => Promise<T>,
+  ) =>
+    correr(
+      headers,
+      async (tx, s) =>
+        s.negocioActivo !== null && (await d.portero.abrirNegocio(tx, s.cuenta, s.negocioActivo)),
+      fn,
+    );
+  /** Con la persona, sin negocio. */
+  const enPersona = <T>(
+    headers: Headers,
+    fn: (tx: Transaccion, s: SesionDeIntegrantes) => Promise<T>,
+  ) => correr(headers, (tx, s) => d.portero.abrirPersona(tx, s.cuenta), fn);
+  const fallar = (f: Fallo) => respuestaDeProblema(f.status, f.clave) as never;
+
+  app.openapi(rutaPermisos, async (c) => {
+    const r = await enNegocio(c.req.raw.headers, async (tx, s) => {
+      const permisos = await tx.consultar<{ permiso: string; locales: string[] | null }>(
+        "select permiso, locales from identidad.mis_permisos()",
+      );
+      const [m] = await tx.consultar<{ id: string; principal: boolean }>(
+        "select m.id, m.principal from identidad.membresia m where m.id = identidad.membresia_vigente()",
+      );
+      const roles = await tx.consultar<{
+        codigo: string;
+        clave: string;
+        alcance: "negocio" | "local";
+      }>("select codigo, clave, alcance from identidad.roles_que_doy()");
+      const [p] = await tx.consultar<{
+        situacion: "sin_anotar" | "pendiente" | "activo";
+        vigente: boolean;
+      }>(
+        "select (identidad.mi_segundo_paso()).situacion, identidad.segundo_paso_vigente($1) as vigente",
+        [s.sesion],
+      );
+      return {
+        membresiaId: m?.id ?? "",
+        principal: m?.principal ?? false,
+        permisos: permisos.map((f) => ({ codigo: f.permiso, locales: f.locales })),
+        rolesQueDa: roles,
+        segundoPaso: { situacion: p?.situacion ?? "sin_anotar", vigente: p?.vigente ?? false },
+      };
+    });
+    if ("fallo" in r) return fallar(r.fallo);
+    return c.json(r.ok, 200);
+  });
+
+  app.openapi(rutaIntegrantes, async (c) => {
+    const { cursor, limite = 50 } = c.req.valid("query");
+    const desde = leerCursor(cursor);
+    if (!desde) return fallar({ status: 400, clave: "identidad.errores.datos_invalidos" });
+    const r = await enNegocio(c.req.raw.headers, async (tx) => {
+      const filas = await tx.consultar<{
+        id: string;
+        cuenta_id: string;
+        nombre: string;
+        correo: string;
+        situacion: "activa" | "suspendida" | "de_baja";
+        principal: boolean;
+        es_usted: boolean;
+        version: number;
+        roles: { codigo: string; clave: string; localId: string | null }[];
+        cursor_en: string;
+      }>(
+        `select *, to_char(creado_en at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"') as cursor_en
+           from identidad.integrantes($1, $2, $3)`,
+        [desde[0], desde[1], limite],
+      );
+      const invitaciones =
+        cursor === undefined
+          ? await tx.consultar<{
+              id: string;
+              correo: string;
+              rol_codigo: string;
+              rol_clave: string;
+              establecimiento_id: string | null;
+              vence_en: Date | string;
+            }>("select * from identidad.invitaciones_pendientes()")
+          : [];
+      return { filas, invitaciones };
+    });
+    if ("fallo" in r) return fallar(r.fallo);
+    const { filas, invitaciones } = r.ok;
+    const ultimo = filas.at(-1);
+    return c.json(
+      {
+        integrantes: filas.map((f) => ({
+          id: f.id,
+          cuentaId: f.cuenta_id,
+          nombre: f.nombre,
+          correo: f.correo,
+          situacion: f.situacion,
+          principal: f.principal,
+          esUsted: f.es_usted,
+          version: f.version,
+          roles: f.roles,
+        })),
+        invitaciones: invitaciones.map((i) => ({
+          id: i.id,
+          correo: i.correo,
+          rol: { codigo: i.rol_codigo, clave: i.rol_clave, localId: i.establecimiento_id },
+          venceEn: iso(i.vence_en),
+        })),
+        siguiente: filas.length === limite && ultimo ? cursorDe(ultimo.cursor_en, ultimo.id) : null,
+      },
+      200,
+    );
+  });
+
+  app.openapi(rutaInvitar, async (c) => {
+    const pedido = c.req.valid("json");
+    // El token lo deriva la base del op_id con su secreto y guarda solo su
+    // resumen: el mismo op_id da el mismo enlace. Va solo en el enlace.
+    const r = await enNegocio(c.req.raw.headers, async (tx, s) => {
+      const [f] = await tx.consultar<{ id: string; vence_en: Date | string; token: string }>(
+        "select id, vence_en, token from identidad.invitar($1, $2, $3, $4, $5)",
+        [pedido.opId, s.sesion, pedido.correo, pedido.rol, pedido.localId],
+      );
+      return { f, negocio: s.negocioActivo ?? "" };
+    });
+    if ("fallo" in r) return fallar(r.fallo);
+    if (!r.ok.f) return fallar(NO_ENCONTRADO);
+    return c.json(
+      {
+        id: r.ok.f.id,
+        enlace: `${d.origen}/invitacion#${r.ok.negocio}.${alEnlace(r.ok.f.token)}`,
+        venceEn: iso(r.ok.f.vence_en),
+      },
+      201,
+    );
+  });
+
+  app.openapi(rutaCancelar, async (c) => {
+    const { id } = c.req.valid("param");
+    const { opId } = c.req.valid("json");
+    const r = await enNegocio(c.req.raw.headers, (tx) =>
+      tx.consultar("select identidad.cancelar_invitacion($1, $2)", [opId, id]),
+    );
+    if ("fallo" in r) return fallar(r.fallo);
+    return c.body(null, 204);
+  });
+
+  app.openapi(rutaVer, async (c) => {
+    const { negocio, token } = delCodigo(c.req.valid("json").codigo);
+    const r = await enPersona(c.req.raw.headers, async (tx) => {
+      const [f] = await tx.consultar<{
+        negocio: string;
+        rol_codigo: string;
+        rol_clave: string;
+        local: string | null;
+        vence_en: Date | string;
+        situacion: "pendiente" | "aceptada";
+      }>("select * from identidad.ver_invitacion($1, $2)", [negocio, token]);
+      return f;
+    });
+    if ("fallo" in r) return fallar(r.fallo);
+    if (!r.ok) return fallar(NO_ENCONTRADO);
+    return c.json(
+      {
+        negocio: r.ok.negocio,
+        rol: { codigo: r.ok.rol_codigo, clave: r.ok.rol_clave },
+        local: r.ok.local,
+        venceEn: iso(r.ok.vence_en),
+        situacion: r.ok.situacion,
+      },
+      200,
+    );
+  });
+
+  app.openapi(rutaAceptar, async (c) => {
+    const { negocio, token } = delCodigo(c.req.valid("json").codigo);
+    const r = await enPersona(c.req.raw.headers, (tx) =>
+      tx.consultar("select identidad.aceptar_invitacion($1, $2)", [negocio, token]),
+    );
+    if ("fallo" in r) return fallar(r.fallo);
+    if (r.s) await d.anotarNegocioActivo(r.s.token, negocio);
+    return c.json({ negocioId: negocio }, 200);
+  });
+
+  app.openapi(rutaRol, async (c) => {
+    const { id } = c.req.valid("param");
+    const p = c.req.valid("json");
+    const r = await enNegocio(c.req.raw.headers, async (tx, s) => {
+      const [f] = await tx.consultar<{ version: number }>(
+        "select identidad.cambiar_rol($1, $2, $3, $4, $5, $6) as version",
+        [p.opId, s.sesion, id, p.version, p.rol, p.localId],
+      );
+      return f?.version ?? 0;
+    });
+    if ("fallo" in r) return fallar(r.fallo);
+    return c.json({ version: r.ok }, 200);
+  });
+
+  app.openapi(rutaSituacion, async (c) => {
+    const { id, accion } = c.req.valid("param");
+    const p = c.req.valid("json");
+    const r = await enNegocio(c.req.raw.headers, async (tx, s) => {
+      const [f] = await tx.consultar<{ version: number }>(
+        "select identidad.cambiar_situacion($1, $2, $3, $4, $5) as version",
+        [p.opId, s.sesion, id, p.version, HACIA[accion]],
+      );
+      return f?.version ?? 0;
+    });
+    if ("fallo" in r) return fallar(r.fallo);
+    return c.json({ version: r.ok }, 200);
+  });
+
+  app.openapi(rutaSumarLocal, async (c) => {
+    const p = c.req.valid("json");
+    const r = await enNegocio(c.req.raw.headers, async (tx) => {
+      const [f] = await tx.consultar<{ id: string }>(
+        "select identidad.agregar_local($1, $2, $3, $4, $5, $6) as id",
+        [p.opId, p.nombre, p.direccion, p.distrito, p.divisionTerritorial ?? null, p.zonaHoraria],
+      );
+      return f?.id ?? "";
+    });
+    if ("fallo" in r) return fallar(r.fallo);
+    return c.json({ id: r.ok }, 201);
+  });
+
+  return app;
+}

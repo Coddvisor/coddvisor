@@ -275,7 +275,8 @@
         },
         {
           "nombre": "pg-boss",
-          "para": "Trabajos en cola: SUNAT, WhatsApp, avisos",
+          "version": "12.40.0",
+          "para": "Trabajos en cola: SUNAT, WhatsApp, avisos; hoy, revisar el RUC y anonimizar lo vencido de Talento",
           "fase": "F2"
         },
         {

@@ -19,7 +19,7 @@ import { type FormEvent, useMemo, useState } from "react";
 import { flushSync } from "react-dom";
 import { pedir } from "../api.ts";
 import { EnlaceALaPagina } from "../enlaces.ts";
-import { paisDelCatalogo, zonasDelPais } from "../pais.ts";
+import { paisDelCatalogo, zonas } from "../pais.ts";
 import { cuentaOEntrar } from "./cuenta.tsx";
 import { raiz } from "./raiz.tsx";
 
@@ -32,16 +32,6 @@ const CAMPOS = [
   "zonaHoraria",
 ] as const;
 type Campo = (typeof CAMPOS)[number];
-
-/** Las zonas del país, con la de este equipo elegida si es una de ellas. */
-function zonas() {
-  const delPais = zonasDelPais();
-  const propia = Intl.DateTimeFormat().resolvedOptions().timeZone;
-  return {
-    elegida: delPais.includes(propia) ? propia : (delPais[0] ?? propia),
-    opciones: delPais.map((z) => ({ valor: z, texto: z })),
-  };
-}
 
 function Abrir() {
   const router = useRouter();

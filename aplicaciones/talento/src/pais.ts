@@ -23,3 +23,13 @@ export function zonasDelPais(pais = paisDelCatalogo()): readonly string[] {
   if (zonas && zonas.length > 0) return zonas;
   return [Intl.DateTimeFormat().resolvedOptions().timeZone];
 }
+
+/** Las zonas del país para elegir, con la de este equipo elegida si es una de ellas. */
+export function zonas() {
+  const delPais = zonasDelPais();
+  const propia = Intl.DateTimeFormat().resolvedOptions().timeZone;
+  return {
+    elegida: delPais.includes(propia) ? propia : (delPais[0] ?? propia),
+    opciones: delPais.map((z) => ({ valor: z, texto: z })),
+  };
+}

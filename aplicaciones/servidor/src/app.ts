@@ -3,7 +3,7 @@
 // rutas de cada módulo montadas aquí.
 
 import type { ConsultasPorPais } from "@coddvisor/empleo/contratos";
-import { rutasDeEmpleo } from "@coddvisor/empleo/servidor";
+import { crearFrenoPorIp, type FrenoPorIp, rutasDeEmpleo } from "@coddvisor/empleo/servidor";
 import {
   crearAutenticacion,
   crearPortero,
@@ -32,6 +32,8 @@ export interface DependenciasDelServidor {
   readonly consultas?: ConsultasPorPais;
   /** El reloj del segundo paso, para las pruebas. */
   readonly ahora?: () => number;
+  /** El freno por IP de los reportes. Si falta, uno con el tope del entorno. */
+  readonly frenoDeReportes?: FrenoPorIp;
 }
 
 /** Lo único que puede guardarse en caché: lo que Talento muestra a todos. */
@@ -44,6 +46,7 @@ export function crearApp({
   aplicacion = entradaDeTalento(entorno),
   consultas = {},
   ahora,
+  frenoDeReportes = crearFrenoPorIp(entorno.REPORTES_POR_IP_POR_HORA),
 }: DependenciasDelServidor) {
   const auth = crearAutenticacion({
     db: conexion.autenticacion as Parameters<typeof crearAutenticacion>[0]["db"],
@@ -86,6 +89,7 @@ export function crearApp({
       auth,
       base: conexion,
       portero,
+      origen: aplicacion.origen,
       segundoPaso: {
         llave: entorno.SEGUNDO_PASO_LLAVE,
         emisor: aplicacion.nombreParaLaAppDeCodigos,
@@ -94,7 +98,17 @@ export function crearApp({
     }),
   );
   const sesion = lectorDeSesion(auth);
-  app.route("/", rutasDeEmpleo({ base: conexion, portero, sesion, consultas }));
+  app.route(
+    "/",
+    rutasDeEmpleo({
+      base: conexion,
+      portero,
+      sesion,
+      consultas,
+      frenoDeReportes,
+      cabeceraDeLaIp: entorno.CABECERA_DE_LA_IP,
+    }),
+  );
 
   app.notFound(() => respuestaDeProblema(404, "identidad.errores.no_encontrado"));
   // Un error de quien pide (un cuerpo que no es JSON, por ejemplo) es 400, no
