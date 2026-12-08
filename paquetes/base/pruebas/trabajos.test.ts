@@ -596,3 +596,59 @@ describe("RF-TAL-20: las funciones de los trabajos son solo de su rol", () => {
     });
   });
 });
+
+describe("RF-TAL-20: anonimizar busca por índice (BD-11)", () => {
+  const plan = async (sql: string, params: unknown[] = []) =>
+    (await db.query<{ "QUERY PLAN": string }>(`explain ${sql}`, params)).rows
+      .map((r) => r["QUERY PLAN"])
+      .join("\n");
+
+  it("RF-TAL-20: las vistas vencidas se buscan por leido_en con su índice", async () => {
+    await enTransaccion(db, async () => {
+      await db.exec("set local enable_seqscan = off");
+      const p = await plan(`select x.id from control.postulacion_vista x
+          join empleo.postulacion p on p.id = x.postulacion_id
+          join empleo.aviso_publicado a on a.id = p.aviso_publicado_id
+          where x.postulacion_id is not null
+            and x.leido_en < now() - make_interval(days => empleo.plazo_menor_de_hoy('talento.dias_de_vistas'))
+          order by x.leido_en limit 500`);
+      assert.match(p, /postulacion_vista_leida/, p);
+    });
+  });
+
+  it("RF-TAL-20: los avisos terminados se buscan por su fin con índice, no recorriendo todos", async () => {
+    await enTransaccion(db, async () => {
+      await db.exec("set local enable_seqscan = off");
+      const p = await plan(
+        `select a.id from empleo.aviso_publicado a
+          where a.vence_en < $1 or (a.situacion = 'cerrado' and a.actualizado_en < $1)`,
+        [new Date()],
+      );
+      assert.match(p, /aviso_publicado_vence/, p);
+      assert.match(p, /aviso_publicado_cerrado/, p);
+    });
+  });
+
+  it("RF-TAL-20: vaciar una postulación busca las operaciones del negocio por su resultado", async () => {
+    await enTransaccion(db, async () => {
+      await db.exec("set local enable_seqscan = off");
+      const p = await plan(
+        "select 1 from empleo.operacion o where o.tenant_id = $1 and o.resultado_id = $2",
+        [crypto.randomUUID(), crypto.randomUUID()],
+      );
+      assert.match(p, /operacion_resultado/, p);
+    });
+  });
+
+  it("RF-TAL-20: el plazo más corto de hoy mira todos los países con su propia política", async () => {
+    await enTransaccion(db, async () => {
+      await db.query(
+        "insert into empleo.politica (id, pais_codigo, clave, vigente_desde, valor, fuente) values (nucleo.uuid_nuevo(), 'PE', 'talento.dias_de_vistas', '2026-01-01', 100, 'prueba')",
+      );
+      const r = await db.query<{ n: number }>(
+        "select empleo.plazo_menor_de_hoy('talento.dias_de_vistas') as n",
+      );
+      assert.strictEqual(r.rows[0]?.n, 100);
+    });
+  });
+});

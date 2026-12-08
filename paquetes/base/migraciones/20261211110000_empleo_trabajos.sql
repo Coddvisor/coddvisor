@@ -60,6 +60,8 @@ comment on column empleo.politica.valor is 'El valor, un entero: cuántas postul
 -- Los índices de los trabajos (BD-11)
 -- ---------------------------------------------------------------------------
 create index aviso_publicado_vence on empleo.aviso_publicado (vence_en);
+create index aviso_publicado_cerrado on empleo.aviso_publicado (actualizado_en) where situacion = 'cerrado';
+create index operacion_resultado on empleo.operacion (tenant_id, resultado_id);
 create index postulacion_sin_olvidar on empleo.postulacion (aviso_publicado_id) where situacion <> 'olvidada';
 create index postulacion_vista_leida on control.postulacion_vista (leido_en) where postulacion_id is not null;
 create index sesion_de_la_cuenta on control.sesion (cuenta_id, actualizado_en);
@@ -104,6 +106,15 @@ begin
 end
 $$;
 comment on function empleo.revisar_trabajo() is 'Frena con CV083 una función de los trabajos llamada con otro rol que coddvisor_trabajos o con un negocio o una persona abiertos por el portero, y con CV055 fuera de read committed.';
+
+create function empleo.plazo_menor_de_hoy(p_clave text) returns integer
+  language sql stable
+  set search_path = ''
+  as $$
+    select pg_catalog.min(empleo.politica_de_hoy(x.pais_codigo, p_clave))
+      from (select distinct p.pais_codigo from empleo.politica p where p.clave = p_clave) x
+  $$;
+comment on function empleo.plazo_menor_de_hoy(text) is 'El valor más chico vigente hoy de una política de empleo en todos los países que la tienen (y la de todo país). Los trabajos lo usan para filtrar por rango con su índice antes de mirar el plazo de cada país.';
 
 create function empleo.revisar_lote(p_lote integer) returns void
   language plpgsql immutable
@@ -224,6 +235,7 @@ declare
   v_reportes integer := 0;
   v_leidas integer := 0;
   v_cursor uuid;
+  v_hasta timestamptz;
 begin
   perform empleo.revisar_trabajo();
   perform empleo.revisar_lote(p_lote);
@@ -233,20 +245,28 @@ begin
 
   -- 1. Las postulaciones de avisos que terminaron (vencieron, o se cerraron
   -- antes) hace más que el plazo de su país vigente hoy.
+  -- El plazo más corto de hoy da el rango que sirve con los índices
+  -- (aviso_publicado_vence y aviso_publicado_cerrado); después rige el de cada país.
+  v_hasta := v_ahora - pg_catalog.make_interval(days => empleo.plazo_menor_de_hoy('talento.dias_para_anonimizar_postulacion'));
   for v_fila in
     select p.id, p.cuenta_id from empleo.aviso_publicado a
       join empleo.postulacion p on p.aviso_publicado_id = a.id and p.situacion <> 'olvidada'
-      where least(a.vence_en, case when a.situacion = 'cerrado' then a.actualizado_en end)
+      where (a.vence_en < v_hasta or (a.situacion = 'cerrado' and a.actualizado_en < v_hasta))
+        and least(a.vence_en, case when a.situacion = 'cerrado' then a.actualizado_en end)
             < v_ahora - pg_catalog.make_interval(days => empleo.politica_de_hoy(a.pais_codigo, 'talento.dias_para_anonimizar_postulacion'))
       order by p.id
       limit p_lote
-      for update of p skip locked
   loop
-    -- Si la persona hace algo ahora (postular, retirar, olvidarse), queda para la próxima vuelta.
+    -- Primero el candado de la persona, sin esperar; después la fila, sin
+    -- esperar. Si la persona hace algo ahora (postular, retirar, olvidarse),
+    -- queda para la próxima vuelta y su fila no queda trabada por esta.
     if v_fila.cuenta_id is not null and not pg_catalog.pg_try_advisory_xact_lock(
          pg_catalog.hashtextextended('empleo.persona|' || v_fila.cuenta_id::text, 0)) then
       continue;
     end if;
+    perform 1 from empleo.postulacion p where p.id = v_fila.id and p.situacion <> 'olvidada'
+      for update skip locked;
+    continue when not found;
     perform empleo.vaciar_postulacion(v_fila.id);
     v_postulaciones := v_postulaciones + 1;
   end loop;
@@ -258,8 +278,9 @@ begin
         join empleo.postulacion p on p.id = x.postulacion_id
         join empleo.aviso_publicado a on a.id = p.aviso_publicado_id
         where x.postulacion_id is not null
+          and x.leido_en < v_ahora - pg_catalog.make_interval(days => empleo.plazo_menor_de_hoy('talento.dias_de_vistas'))
           and x.leido_en < v_ahora - pg_catalog.make_interval(days => empleo.politica_de_hoy(a.pais_codigo, 'talento.dias_de_vistas'))
-        order by x.id
+        order by x.leido_en
         limit p_lote
         for update of x skip locked);
   get diagnostics v_vistas = row_count;
@@ -311,5 +332,8 @@ begin
     'cursor', case when v_leidas = p_lote then v_cursor end);
 end
 $$;
-comment on function empleo.trabajo_anonimizar_vencidos(integer, uuid) is 'Una vuelta del trabajo anonimizar_vencidos (RF-TAL-20), en este orden y hasta el lote (de 1 a 1000) en cada fase: vacía las postulaciones de avisos que terminaron (vencieron, o se cerraron antes) hace más de talento.dias_para_anonimizar_postulacion (empleo.vaciar_postulacion); quita la postulación de las vistas más viejas que talento.dias_de_vistas (la lectura sigue contada); olvida por completo el perfil sin uso por talento.dias_perfil_sin_uso (empleo.olvidar_persona_de, sin anotar control.olvido, saltando a quien es del equipo de Coddvisor), desde el cursor; y vacía la cuenta de los reportes cuyo caso se resolvió hace más de talento.dias_de_reportes. Rige la política vigente hoy del país del aviso (sin una, CV070). Filas con for update skip locked en orden de id; si otra operación tiene el candado de la persona, la salta. Sella como el sistema. Nunca toca los libros. Devuelve cuántas filas vació por fase y el cursor de las cuentas sin uso (vacío si no quedan). Solo coddvisor_trabajos sin contexto (CV083).';
+comment on function empleo.trabajo_anonimizar_vencidos(integer, uuid) is 'Una vuelta del trabajo anonimizar_vencidos (RF-TAL-20), en este orden y hasta el lote (de 1 a 1000) en cada fase: vacía las postulaciones de avisos que terminaron (vencieron, o se cerraron antes) hace más de talento.dias_para_anonimizar_postulacion (empleo.vaciar_postulacion); quita la postulación de las vistas más viejas que talento.dias_de_vistas (la lectura sigue contada); olvida por completo el perfil sin uso por talento.dias_perfil_sin_uso (empleo.olvidar_persona_de, sin anotar control.olvido, saltando a quien es del equipo de Coddvisor), desde el cursor; y vacía la cuenta de los reportes cuyo caso se resolvió hace más de talento.dias_de_reportes. Rige la política vigente hoy del país del aviso (sin una, CV070). Primero prueba el candado de la persona y después la fila, los dos sin esperar: si otra operación los tiene, la salta y no traba nada suyo. Sella como el sistema. Nunca toca los libros. Devuelve cuántas filas vació por fase y el cursor de las cuentas sin uso (vacío si no quedan). Solo coddvisor_trabajos sin contexto (CV083).';
 grant execute on function empleo.trabajo_anonimizar_vencidos(integer, uuid) to coddvisor_trabajos;
+
+-- identidad.olvidar_cuenta ahora la llama empleo.olvidar_persona_de (olvidarme y el perfil sin uso).
+comment on function identidad.olvidar_cuenta(uuid) is 'Vacía el navegador de las sesiones de la cuenta y, si nunca fue integrante de un negocio (activa, suspendida o de baja; una invitación sin aceptar no cuenta), olvida su identidad: vacía su nombre, su correo y su imagen, cambia su identificador en el proveedor y el correo de su alta permitida por olvidado:<id>, y cierra sus sesiones. Con una membresía, conserva su nombre y su correo, que los libros del negocio nombran. Devuelve si la cuenta quedó olvidada. La llama solo empleo.olvidar_persona_de (olvidarme y el trabajo anonimizar_vencidos), con el candado de la persona; la aplicación no la ejecuta.';

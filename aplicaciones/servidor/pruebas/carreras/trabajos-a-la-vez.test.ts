@@ -163,6 +163,37 @@ describe("RF-TAL-20: anonimizar mientras la persona actúa", () => {
   });
 });
 
+describe("RF-TAL-20: lo que anonimizar salta no queda trabado", () => {
+  it("RF-TAL-20: con la persona ya en su candado, la vuelta abierta no le traba la fila", async () => {
+    const g = await negocio(t);
+    const { p, id } = await conPostulacionVencida(g);
+    // La persona ya tiene su candado (como retirar, antes de trabar su fila).
+    const persona = await t.b.dueno.reserve();
+    await persona`begin`;
+    await persona`select pg_advisory_xact_lock(hashtextextended(${`empleo.persona|${p.cuenta}`}, 0))`;
+    // Una vuelta que sigue abierta (las otras fases o el resto de su lote).
+    const trabajo = await sql.reserve();
+    await trabajo`begin`;
+    try {
+      await trabajo.unsafe("set local role coddvisor_trabajos");
+      const [v] = await trabajo.unsafe<{ r: { postulaciones: number } }[]>(
+        "select empleo.trabajo_anonimizar_vencidos(500, null) as r",
+      );
+      expect(v?.r.postulaciones).toBe(0);
+      await persona`set local lock_timeout = '2s'`;
+      const fila = await persona`select 1 from empleo.postulacion where id = ${id} for update`;
+      expect(fila.length).toBe(1);
+    } finally {
+      await trabajo`rollback`;
+      trabajo.release();
+      await persona`rollback`;
+      persona.release();
+    }
+    // Ya sin nadie, la vuelta siguiente la vacía (y no queda para las otras pruebas).
+    expect((await anonimizar()).postulaciones).toBe(1);
+  });
+});
+
 describe("RF-TAL-20: dos trabajadores a la vez", () => {
   it("RF-TAL-20: dos anonimizar a la vez vacían cada fila una sola vez y no se traban", async () => {
     const g = await negocio(t);

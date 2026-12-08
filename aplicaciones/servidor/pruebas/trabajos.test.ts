@@ -4,7 +4,11 @@
 // aquí: la cola es una lista. pg-boss de punta a punta corre en
 // carreras/trabajos-en-pg-boss.test.ts, sobre la imagen de Supabase.
 import type { ColaDeTrabajos, NombreDeTrabajo } from "@coddvisor/empleo/contratos";
-import type { BaseDeEmpleo, DefinicionDeTrabajo } from "@coddvisor/empleo/servidor";
+import type {
+  BaseDeEmpleo,
+  DefinicionDeTrabajo,
+  LotesDeTrabajos,
+} from "@coddvisor/empleo/servidor";
 import { trabajosDeEmpleo } from "@coddvisor/empleo/servidor";
 import { type GoogleFalso, iniciarGoogleFalso } from "@coddvisor/identidad/pruebas/google-falso";
 import { consultaFalsaDelRuc, RUC_DE_PRUEBA } from "@coddvisor/pais-pe";
@@ -14,6 +18,7 @@ import { leerEntornoDeTrabajos, lotesDelEntorno } from "../src/trabajos.ts";
 import {
   avisoVisible,
   type Escenario,
+  entrar,
   escenarioEnPGlite,
   negocio,
   personaConPerfil,
@@ -55,7 +60,7 @@ const baseDeTrabajos = (): BaseDeEmpleo => ({
   },
 });
 
-function trabajos(consultas = { PE: consultaFalsaDelRuc() }) {
+function trabajos(consultas = { PE: consultaFalsaDelRuc() }, lotes?: LotesDeTrabajos) {
   const encolados: { nombre: NombreDeTrabajo; datos: Record<string, string>; clave?: string }[] =
     [];
   const cola: ColaDeTrabajos = {
@@ -67,7 +72,7 @@ function trabajos(consultas = { PE: consultaFalsaDelRuc() }) {
       });
     },
   };
-  const lista = trabajosDeEmpleo({ base: baseDeTrabajos(), consultas, cola });
+  const lista = trabajosDeEmpleo({ base: baseDeTrabajos(), consultas, cola, lotes });
   const de = (n: NombreDeTrabajo) => lista.find((t) => t.nombre === n) as DefinicionDeTrabajo;
   return { de, encolados };
 }
@@ -190,6 +195,51 @@ describe("RF-TAL-20: anonimizar_vencidos", () => {
     expect(await trabajos().de("anonimizar_vencidos").manejar({}, "x")).toBe(
       "vueltas 1: 0 postulaciones, 0 vistas, 0 perfiles, 0 reportes",
     );
+  });
+});
+
+describe("RF-TAL-20: el perfil sin uso llega aunque tenga muchas cuentas delante", () => {
+  it("RF-TAL-20: si se acaban las vueltas con cuentas por mirar, otra corrida sigue desde ahí y el perfil se olvida", async () => {
+    // Tres cuentas viejas sin perfil delante, en orden de id, y la del perfil detrás.
+    const delante = [await entrar(e), await entrar(e), await entrar(e)];
+    const p = await personaConPerfil(e);
+    const cuentas = [...delante, p].map((x) => x.cuenta);
+    await e.dueno("alter table control.cuenta disable trigger user");
+    await e.dueno("alter table control.sesion disable trigger user");
+    try {
+      await e.dueno(
+        "update control.cuenta set creado_en = now() - interval '800 days' where id = any($1::uuid[])",
+        [cuentas],
+      );
+      await e.dueno(
+        "update control.sesion set creado_en = now() - interval '800 days', actualizado_en = now() - interval '800 days' where cuenta_id = any($1::uuid[])",
+        [cuentas],
+      );
+    } finally {
+      await e.dueno("alter table control.cuenta enable trigger user");
+      await e.dueno("alter table control.sesion enable trigger user");
+    }
+    const t = trabajos(undefined, {
+      negociosPorRevisar: 200,
+      anonimizarPorVuelta: 1,
+      vueltasDeAnonimizar: 2,
+    });
+    const anonimizar = t.de("anonimizar_vencidos");
+    await anonimizar.manejar({}, "x");
+    let siguientes = 0;
+    for (let i = 0; i < 20 && t.encolados.length > 0; i++) {
+      const sigue = t.encolados.shift();
+      expect(sigue?.nombre).toBe("anonimizar_vencidos");
+      expect(sigue?.clave).toBe(sigue?.datos.desde);
+      siguientes += 1;
+      await anonimizar.manejar(sigue?.datos ?? {}, "x");
+    }
+    expect(siguientes).toBeGreaterThan(0);
+    const [f] = await e.dueno<{ n: number }>(
+      "select count(*)::int as n from empleo.perfil_postulante where cuenta_id = $1",
+      [p.cuenta],
+    );
+    expect(f?.n).toBe(0);
   });
 });
 

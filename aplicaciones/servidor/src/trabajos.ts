@@ -69,6 +69,8 @@ export function baseDeTrabajos(sql: postgres.Sql): BaseDeEmpleo {
     async enTransaccion<T>(fn: (tx: Transaccion) => Promise<T>) {
       const r = await sql.begin(async (tx) => {
         await tx.unsafe("set local role coddvisor_trabajos");
+        // Un trabajo no espera mucho a la aplicación: si falla, pg-boss lo reintenta.
+        await tx.unsafe("set local lock_timeout = '5s'");
         return fn({
           async consultar<F>(q: string, params: readonly unknown[] = []) {
             return (await tx.unsafe(q, [...params] as never[])) as unknown as F[];

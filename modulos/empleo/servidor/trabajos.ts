@@ -133,9 +133,11 @@ export function trabajosDeEmpleo(d: DependenciasDeTrabajos): DefinicionDeTrabajo
       cada: "30 * * * *",
       reintentos: 3,
       unoPorClave: true,
-      async manejar() {
+      async manejar(datos) {
         const total = { postulaciones: 0, vistas: 0, perfiles: 0, reportes: 0 };
-        let cursor: string | null = null;
+        // Una corrida que siguió a otra empieza donde aquella dejó las cuentas sin uso.
+        let cursor: string | null =
+          typeof datos.desde === "string" && UUID.test(datos.desde) ? datos.desde : null;
         let vueltas = 0;
         // Cada vuelta, su propia transacción: lo hecho queda aunque la siguiente falle.
         while (vueltas < lotes.vueltasDeAnonimizar) {
@@ -156,6 +158,10 @@ export function trabajosDeEmpleo(d: DependenciasDeTrabajos): DefinicionDeTrabajo
           cursor = v.cursor;
           if (v.postulaciones + v.vistas + v.perfiles + v.reportes === 0 && !cursor) break;
         }
+        // Se acabaron las vueltas con cuentas por mirar: otra corrida sigue
+        // desde ahí, para que las de más adelante también lleguen a su plazo.
+        if (cursor)
+          await d.cola.encolar("anonimizar_vencidos", { desde: cursor }, { unoPorClave: cursor });
         return `vueltas ${vueltas}: ${total.postulaciones} postulaciones, ${total.vistas} vistas, ${total.perfiles} perfiles, ${total.reportes} reportes`;
       },
     },
