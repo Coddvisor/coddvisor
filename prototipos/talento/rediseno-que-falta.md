@@ -21,9 +21,9 @@ Todo se une a la rama de integración `claude/talento-rediseno-produccion`, no a
 | 2a | La portada y la lista de avisos, idénticas | En la integración (#262, #263, #265 y #266) |
 | 2b | La página del aviso y postular, como panel encima del aviso | En la integración (#268 y #271) |
 | 2c, primera parte | Mis postulaciones | Solicitud #278 contra la integración |
-| 2c, segunda parte | Una postulación: el camino, la conversación, la cita, la reserva, la opinión, dónde es y lo que envió | Solicitud apilada sobre #278 |
-| **2c, tercera parte** | **Dentro de una postulación: la oferta, el primer día, la celebración y el trabajo con su valoración. Los comparte el negocio** | **Lo que sigue** |
-| 2c, el resto | Mi camino, Guardados, Mi perfil, Mi cuenta, Novedades y Entrar | Después |
+| 2c, segunda parte | Una postulación: el camino, la conversación, la cita, la reserva, la opinión, dónde es y lo que envió | Solicitud #280, apilada sobre #278 |
+| 2c, tercera parte | Dentro de una postulación: «Usted quedó», el primer día, la oferta y el trabajo con su valoración | Solicitud apilada sobre #280 |
+| **2c, el resto** | **Mi camino, Guardados, Mi perfil, Mi cuenta, Novedades y Entrar** | **Lo que sigue** |
 | Publicar | Una sola solicitud de la integración a `main` | Al terminar la 2c, por decisión de la fundadora |
 | 3 | Las pantallas del negocio | Hasta entonces, el negocio ve sus pantallas viejas dentro del marco nuevo |
 | 4 | Lo nuevo de producto: varias sedes con revisión, la página pública del negocio, el cartel con QR | Cada uno con su propia decisión |
@@ -57,7 +57,8 @@ Así se hicieron la 2a y la 2b. La 2c sigue la misma receta.
    las reglas de producción que todavía tocan algo dentro de la vitrina. Cada una sale de ahí o
    queda como isla a propósito, anotada en la solicitud. Islas de hoy: `*` (el tamaño de las
    cajas), `:focus-visible`, `[hidden]`, los temas (`[data-tema]`), las sugerencias del lugar
-   (`.predice*`), `.nota` y `.boton*`. En el aviso y postular quedan solo las tres primeras. Para
+   (`.predice*`), `.nota`, `.boton*` y el alfiler de la dirección exacta (`.mapa-pin`), porque el
+   de la maqueta es ámbar. En el aviso y postular quedan solo las tres primeras. Para
    hallar las clases que una etapa dejó sin uso, compare las clases de las hojas con las que
    escribe `app.js` antes y después del cambio: la 2b quitó así unas cincuenta reglas
    (`.pp-foto`, `.pp-escalera`, `.espejo-foco`, `.ficha-empresa` y otras).
@@ -66,9 +67,8 @@ Así se hicieron la 2a y la 2b. La 2c sigue la misma receta.
    texto y la altura que da.
 7. **El ámbar.** En `sistema/herramientas/ambar-de-talento.test.mjs`, borre de `FALTA_QUITAR` las
    líneas de la etapa a medida que su pantalla deja de usar ámbar. Al terminar la etapa, quite
-   también la etapa de `ETAPAS`. A la 2c le quedan seis líneas: la luz y los íconos de Entrar,
-   el medidor de Mi perfil, la estrella del primer día, las habilidades confirmadas y el ícono
-   del CV y los documentos.
+   también la etapa de `ETAPAS`. A la 2c le quedan cinco líneas: la luz y los íconos de Entrar,
+   el medidor de Mi perfil, las habilidades confirmadas y el ícono del CV y los documentos.
    El medidor lo usa también el negocio: cuando Mi perfil deje de usarlo, su línea pasa a la
    etapa 3.
 8. **Las palabras.** `palabras-de-talento.test.mjs` revisa que no aparezcan en pantalla las
@@ -157,11 +157,28 @@ Así se hicieron la 2a y la 2b. La 2c sigue la misma receta.
   las respuestas en píldoras.
 - **«El aviso» muestra el pago de la opción que eligió y el horario del negocio.** Sin horario en
   la ficha, el tipo de puesto y la jornada.
-- **El primer día, la oferta, la celebración y el trabajo con su valoración siguen con sus piezas
-  de antes**, envueltos en `pieza-vieja`, porque los comparte el negocio. La tercera parte los
-  rehace y borra `piezaVieja()` en `app.js` y su regla en `vitrina.css`.
 - Pedir el código por SMS ya no borra la hora ni el ajuste que la persona eligió. El error venía
   de antes.
+
+## Lo que se decidió en la tercera parte y sigue valiendo
+
+- **La maqueta no tiene estas pantallas**: celebra con el estado «¡Quedó!» y nada más. Se armaron
+  con sus piezas (`tarjeta bloque`, `datos`, `estado`, `aviso-s`, `fila-botones`, píldoras), como
+  la reserva y la opinión.
+- **Sin estrella ni franja oscura.** «Usted quedó en {negocio}» es una tarjeta más, con lo que
+  quedaron en filas (cuándo, dónde, por quién preguntar, qué llevar, horario, sueldo y primer
+  pago) y «Así quedamos» o «Algo no es como hablamos». Antes eran dos tarjetas que repetían lo
+  mismo. Se ve hasta la hora de entrar; si el primer día no salió como se esperaba, no se celebra.
+- **Cada momento del primer día en su tarjeta**: la víspera y la mañana («Confirmo que voy»), la
+  hora de entrar («Ya llegué») y cómo fue. Desde la mañana va antes que «Usted quedó».
+- **La oferta de un puesto va arriba.** Mientras espera respuesta, no van «Esta postulación se
+  cerró», la lista de reserva ni los avisos parecidos, que decían lo contrario.
+- **Su trabajo y su valoración**: las preguntas en píldoras, como la opinión; lo que respondió
+  cada parte en filas, con la pregunta a lo ancho (`.datos.preguntas`, después de HASTA).
+  Terminado el trabajo, ya no sale «Dónde es».
+- **El negocio sigue con sus piezas de antes** (`primerDiaNegocio`, `bloqueTrabajo` y
+  `bloqueOfertaNegocio`) hasta la etapa 3. Sus funciones ya no tienen el lado de la persona.
+- Si al no recibirla no hay otros avisos del mismo oficio, la frase ya no promete mostrarlos.
 
 ## Mantener la integración al día
 
@@ -175,13 +192,12 @@ Todo arreglo urgente a producción se trae también a la integración.
 
 Abra una sesión nueva en este repositorio y pegue esto:
 
-> Siga el rediseño de Talento con la tercera parte de la etapa 2c: dentro de una postulación,
-> la oferta, el primer día, la celebración y el trabajo con su valoración, con las piezas de la
-> maqueta. Los comparte el negocio: cambie también su lado o deje las piezas de antes para él.
-> Lea primero `prototipos/talento/rediseno-que-falta.md` y siga su receta. La rama nace de
-> `origin/claude/talento-rediseno-produccion`, después de que la fundadora una las dos primeras
-> partes, y la solicitud va contra esa rama. Empiece por el selector «Caso de primer día» del
-> prototipo y por `piezaVieja()` en `app.js`.
+> Siga el rediseño de Talento con el resto de la etapa 2c: Mi camino, Guardados, Mi perfil, Mi
+> cuenta, Novedades y Entrar, idénticas a la maqueta. Lea primero
+> `prototipos/talento/rediseno-que-falta.md` y siga su receta. La rama nace de
+> `origin/claude/talento-rediseno-produccion`, después de que la fundadora una las tres partes
+> anteriores, y la solicitud va contra esa rama. Puede ir en varias solicitudes, una por pantalla
+> o dos.
 
 Al terminar la 2c, la solicitud de la integración a `main` la abre la sesión, pero la une la
 fundadora, porque publica el sitio.

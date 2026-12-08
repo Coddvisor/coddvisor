@@ -85,7 +85,6 @@ export const FALTA_QUITAR = {
     '.entrar-ventajas::before': { etapa: '2c', donde: 'la luz de la pantalla Entrar' },
     '.entrar-ventajas li .icono': { etapa: '2c', donde: 'los íconos de la pantalla Entrar' },
     '.medidor.agotado span': { etapa: '2c', donde: 'el medidor de Mi perfil cuando se llena; después lo usa el de publicaciones del negocio (etapa 3)' },
-    '.pp-grande': { etapa: '2c', donde: 'la estrella del primer día' },
     '.confirmacion': { etapa: '2c', donde: 'las habilidades confirmadas en Mi camino y en la ficha de quien postula' },
     '.respuesta .icono': { etapa: '3', donde: 'la ficha del negocio en Datos del negocio' },
     'input[type=range]': { etapa: '3', donde: 'la calculadora de Planes' },

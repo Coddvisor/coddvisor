@@ -42,6 +42,9 @@ export const PARES = {
   },
   postulaciones: { cuenta: 'c-post', ruta: '/mis-postulaciones', rol: 'persona', rutaMaqueta: 'postulaciones' },
   postulacion: { cuenta: 'c-post', ruta: '/postulacion/q1', rol: 'persona', rutaMaqueta: 'postulacion-p1' },
+  // Un trabajo que terminó, con su valoración. La maqueta no tiene una postulación en la que quedó: se compara con la
+  // misma página en otra etapa, que usa las mismas piezas.
+  quedo: { cuenta: 'c-post', ruta: '/postulacion/q11', rol: 'persona', rutaMaqueta: 'postulacion-p1' },
   camino: { cuenta: 'c-post', ruta: '/mi-camino', rol: 'persona', rutaMaqueta: 'camino' },
   guardados: { cuenta: 'c-post', ruta: '/guardados', rol: 'persona', rutaMaqueta: 'guardados' },
   perfil: { cuenta: 'c-post', ruta: '/perfil', rol: 'persona', rutaMaqueta: 'perfil' },
