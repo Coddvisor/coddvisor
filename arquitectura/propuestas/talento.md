@@ -192,14 +192,35 @@ Lo legal:
   el texto del consentimiento (versión 1, de prueba), los motivos de «Esta
   vez no» («le faltó experiencia», solo si el aviso la pidió, y «eligió a otra
   persona») y los 10 días sin respuesta que liberan el cupo.
+- Lo que R4 sembró y el abogado confirma: el aviso fijo de la conversación
+  (no escribir datos de salud, el DNI ni la religión, y nunca pagar para
+  postular ni para empezar).
+- Lo que R5 sembró y el abogado confirma (decisiones D7 y D8 del plan de R5):
+  los días para vaciar una postulación desde que terminó su aviso (730), los
+  días de una postulación vista (730), los días de un perfil sin uso (730),
+  los días de quién reportó en un caso resuelto (180) y las horas entre una
+  consulta del RUC y la siguiente (24), todos con fecha en la política de
+  empleo (RF-TAL-04 y RF-TAL-20).
+- Lo que R6 decidió y el abogado confirma (decisión 6 de R6): que quien
+  postuló y después se sumó al negocio no lea su propia postulación, y si
+  basta con eso o hace falta más (que no responda ni la vea en la lista).
 
 Lo técnico:
 
+- El ensayo de salida de la ola 5 hecho y pasado, como dice
+  [talento-ensayo-de-salida.md](talento-ensayo-de-salida.md): quién
+  participa, las dos formas, el entorno de prueba, las tareas, cómo se mide y
+  qué se anota. Sus cuatro pruebas automáticas ya corren con cada cambio, en
+  PGlite; la parte de RNF-SEG-01 en un proyecto real va en la línea de abajo.
+  Antes del ensayo, decidir de dónde sale la consulta del RUC en el entorno de
+  prueba y si su base cuenta como real para el SQL a mano (lo dice la guía).
 - HAB-01 y HAB-06.
 - RNF-SEG-04: la restauración ensayada, y olvidar de nuevo después de
   restaurar.
 - RNF-SEG-01 en un proyecto real.
-- `anonimizar_vencidos` funcionando, con los plazos como dato con vigencia.
+- `anonimizar_vencidos` y `revisar_ruc` corriendo en el proyecto real, con
+  su proceso y su credencial (`BASE_DE_DATOS_URL_TRABAJOS`); los dos ya
+  están construidos (R5, RF-TAL-04 y RF-TAL-20).
 - La partición de `postulacion_vista`.
 - El inventario de dónde quedan datos de una persona: tablas, registros,
   trabajos, copias y la puerta.
@@ -231,6 +252,71 @@ La fundadora aprobó cuatro reglas de la rebanada R3:
 
 Lo legal que R3 dejó sembrado queda en la lista para abrir, para que lo
 confirme el abogado.
+
+## Lo que se decidió el 7 de diciembre de 2026: la entrevista y la conversación (R4)
+
+La fundadora decidió cinco puntos de la rebanada R4:
+
+1. **Dónde es la entrevista.** Al proponerla, el negocio elige la modalidad:
+   «en el local» (el local del aviso, con su dirección ya revisada) o «por
+   llamada» (una llamada o videollamada al celular de la persona, a la hora
+   acordada). Nadie escribe enlaces ni direcciones a mano. La persona ve la
+   modalidad antes de aceptar. El motivo: ahorrarle el pasaje en un primer
+   filtro.
+2. **El celular, con ventana y rastro.** El negocio ve el celular desde que la
+   persona acepta hasta 24 horas después de la hora de la entrevista
+   (`talento.horas_celular_despues`, un dato con fecha). Si la entrevista se
+   cancela, se oculta en el acto. Cada vez que el negocio lo ve queda
+   anotado, y la persona ve en Mis postulaciones cuándo lo vio. Si un negocio
+   cancela 3 entrevistas aceptadas en 30 días (datos con fecha), entra en la
+   cola de revisión del equipo de Coddvisor. Posible mejora, no para ahora:
+   un número puente que oculte el número real. Requiere contratar telefonía,
+   y eso lo decide un administrador del repositorio.
+3. **La dirección exacta se ve al aceptar**, no al recibir la invitación, como
+   pide RF-TAL-11. Antes de aceptar, la persona ve el día, la hora, la
+   modalidad y el distrito.
+4. **Los mensajes no tienen tope visible.** La persona puede silenciar las
+   notificaciones de una conversación y bloquear al negocio: ya no le escribe,
+   no la vuelve a invitar, y ella puede reportarlo. Hay un freno contra el
+   abuso de 180 mensajes al día por postulación y por lado
+   (`talento.mensajes_por_dia`, un dato con fecha).
+5. **No se propone entrevista con el aviso pausado o cerrado.**
+
+El aviso fijo de la conversación va a la lista para abrir, para que lo
+confirme el abogado.
+
+## Lo que se decidió el 8 de diciembre de 2026: integrantes (R6)
+
+Siete puntos de la rebanada R6, aplicados con la recomendación del plan. La
+fundadora puede cambiarlos:
+
+1. **El segundo paso para lo que da acceso.** Invitar, cambiar el rol y
+   reactivar a alguien suspendido piden el segundo paso dado en la sesión, con la misma app de
+   códigos del equipo de Coddvisor. Suspender y dar de baja no lo piden:
+   quitan acceso y son lo que se hace en una emergencia. Se cambió
+   `02-base-de-datos.md`, «Lo grave», en la misma solicitud.
+2. **La invitación es un enlace.** De un solo uso, atado al correo invitado,
+   con un alta permitida que vence con la invitación (7 días,
+   `identidad.dias_de_la_invitacion`). Se comparte copiándolo o por WhatsApp:
+   no hay proveedor de correo.
+3. **El tope es un derecho del plan.** `identidad.integrantes_por_negocio`
+   cuenta las membresías activas y las invitaciones pendientes. De fábrica,
+   del prototipo: gratis 1 (solo la dueña), contrata seguido 3, varios locales 10.
+4. **Sumar un local.** Una puerta mínima, `identidad.agregar_local`, y
+   `POST /api/negocio/locales`, solo para quien administra todo el negocio
+   (hoy, el dueño): el panel «Sumar un local» del prototipo. Todavía no tiene
+   un tope por plan.
+5. **El encargado no invita todavía.** Su fila en `identidad.rol_que_se_da`
+   no se siembra en R6: llega con su prueba en la ola 0.
+6. **Quien postuló y después se suma al negocio** no lee su propia
+   postulación ni la toca por ninguna puerta del negocio (CV093), y la lista
+   del aviso se la marca. Va a la lista para abrir, para que lo confirme el
+   abogado.
+7. **A quien está de baja no se lo reactiva: se lo invita de nuevo.** Lo
+   decidió la fundadora con la revisión adversaria de R6. Reactivar o cambiar
+   el rol de alguien de baja responde que hay que invitarlo
+   (`identidad.errores.de_baja_se_invita`, 409). Al aceptar la invitación
+   nueva vuelve con la misma membresía y el rol nuevo.
 
 ## Lo que encontró la investigación
 
@@ -298,15 +384,16 @@ un diferenciador.
    - nombre, fecha de nacimiento y distrito (al abrir, solo mayores de 18);
    - oficios, estudios, experiencia y disponibilidad, que se eligen con
      botones;
-   - su celular. El negocio lo ve recién desde la entrevista, salvo que la
-     persona lo libere antes;
+   - su celular. El negocio lo ve desde que la persona acepta la entrevista
+     hasta 24 horas después de su hora, y cada vez queda anotado;
    - su CV, si lo tiene (decidido el 1-dic-2026). Si no, Coddvisor lo arma en
      PDF desde lo que ella envió al postular.
 4. Si el aviso tiene varias opciones, elige a cuál postula. Las de prácticas
    solo se abren a quien estudia o egresó. Responde las preguntas de sí o no
    y, si quiere, deja un mensaje.
-5. Ve la zona aproximada del local en el mapa. La dirección exacta y el punto, desde que la empresa lo invita a una entrevista
-   ([talento-negocio.md](talento-negocio.md)).
+5. Ve la zona aproximada del local en el mapa. La dirección exacta y el
+   punto, desde que acepta una entrevista en el local (cambió el 7-dic-2026;
+   antes, desde la invitación).
 6. Ve su postulación avanzar: Enviada, Vista, Le interesa, Entrevista y
    Resultado. Una sola postulación por aviso: no hace falta volver a postular
    para que lo vean. Puede retirarla cuando quiera.
@@ -687,8 +774,8 @@ Productos del Reino Unido, 2023).
 
 - **Dónde.** Presencial, híbrido o remoto. El aviso muestra siempre el
   distrito y una zona aproximada del mapa; la dirección exacta, la referencia
-  y el punto las ve quien la empresa invita a una entrevista (cambió el
-  30-nov-2026, ver [talento-negocio.md](talento-negocio.md)). Así nadie arma
+  y el punto las ve quien acepta una entrevista en el local (cambió el
+  7-dic-2026; antes, quien la empresa invitaba, desde el 30-nov-2026). Así nadie arma
   una lista de locales con sus horarios, y la persona sabe a dónde va antes
   de ir. La dirección
   es obligatoria si es presencial o híbrido.
@@ -1574,11 +1661,13 @@ En este orden. Lo que puede cambiar la estructura va primero.
    del equipo a trabajar fuera de un negocio, porque hoy el soporte entra a un
    negocio solo para leer y el acceso de emergencia no existe
    (02-base-de-datos.md).
-10. **Sumar personas al equipo del negocio.** Los 3 o 10 revisores de los
-    planes, y «sumar a su equipo» a quien se contrata, usan
-    `identidad.invitar`. Esa puerta pide antes la fase 2 del segundo paso
-    para lo grave (02-base-de-datos.md). Hasta entonces revisa postulantes
-    solo el dueño, que es lo que trae el plan gratis.
+10. **Sumar personas al equipo del negocio.** Resuelto en R6 (8-dic-2026):
+    los 3 o 10 revisores de los planes, y «sumar a su equipo» a quien se
+    contrata, usan `identidad.invitar`, que pide el segundo paso de la sesión
+    con la misma app de códigos del equipo de Coddvisor (02-base-de-datos.md,
+    «Lo grave»). Suspender y dar de baja no lo piden. Ver «Lo que se decidió
+    el 8 de diciembre de 2026: integrantes (R6)». Queda pendiente que el
+    abogado confirme la decisión 6.
 11. **Cómo se confirma el celular del negocio.** Decidido el 30-nov-2026,
     por la vía casi gratuita. El dueño toca un botón, su WhatsApp abre un
     mensaje ya escrito con un código de esa sesión y lo envía al número de

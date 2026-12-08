@@ -326,7 +326,7 @@
     };
   };
   // Los detalles de una sede: la zona con el pin del local (solo lo ve el negocio) y los datos
-  // que llegan con la invitación a la entrevista.
+  // que ve la persona cuando acepta una entrevista en el local.
   function detalleSede(s) {
     const t = C.tipoLocal(s.tipoLocal);
     return `<div class="sede-det">
@@ -661,16 +661,17 @@
         titulo: `Invitar a ${p.nombre} a una entrevista`,
         cuerpo: `<div class="rejilla-2"><div class="campo"><label for="iv-dia">Día</label><select class="entrada" id="iv-dia">${opcionesDias(1, 6)}</select></div>
             <div class="campo"><label for="iv-hora">Hora</label><select class="entrada" id="iv-hora">${['8:00', '9:00', '10:00', '11:00', '15:00', '16:00'].map((h) => `<option${h === '10:00' ? ' selected' : ''}>${h}</option>`).join('')}</select></div></div>
-          ${(() => { const s = C.lugar(C.aviso(p.aviso)), casa = C.tipoLocal(s.tipoLocal).cuidado; return casa
-            ? `<div class="campo"><label for="iv-donde">Dónde</label><input class="entrada" id="iv-donde" placeholder="Un lugar público, por ejemplo: la cafetería del parque"><p class="ayuda">Su sede funciona en una casa: la primera entrevista es en un lugar público o por videollamada.</p></div>`
-            : `<div class="campo"><label for="iv-donde">Dónde</label><input class="entrada" id="iv-donde" value="${esc(`${s.direccion}, ${s.distrito}${s.referencia ? `. ${s.referencia}` : ''}`)}"><p class="ayuda">${esc(s.nombre)}. La dirección exacta solo la ve la persona que invita.</p></div>`; })()}
+          ${(() => { const s = C.lugar(C.aviso(p.aviso)); return `<div class="campo"><span class="rotulo-campo">Cómo</span><div class="fichas-casillas">
+              <label class="ficha-casilla"><input type="radio" name="iv-modo" value="local" checked> En el local: ${esc(s.nombre)}, ${esc(s.distrito)}</label>
+              <label class="ficha-casilla"><input type="radio" name="iv-modo" value="llamada"> Por llamada o videollamada a su celular</label></div>
+            <p class="ayuda">La persona ve cómo será antes de aceptar. La dirección exacta y su celular se ven recién cuando acepta.</p></div>`; })()}
           <div class="campo"><label for="iv-msg">Mensaje</label><textarea class="entrada" id="iv-msg" rows="3">${esc(D.plantillas[0].m.replace('{nombre}', nom))}</textarea></div>`,
         pie: `<button class="btn btn-3" data-accion="cerrar">Cancelar</button><button class="btn btn-1" data-accion="invitar-si" data-id="${p.id}">Enviar invitación</button>`,
       });
     },
     'invitar-si': (el) => {
       const E = C.E, p = q(el.dataset.id), c = C.capaArriba();
-      p.etapa = 'entrevista'; p.cita = `${c.querySelector('#iv-dia').value}, ${c.querySelector('#iv-hora').value}`; p.citaOk = false;
+      p.etapa = 'entrevista'; p.cita = `${c.querySelector('#iv-dia').value}, ${c.querySelector('#iv-hora').value}${c.querySelector('input[name="iv-modo"]:checked')?.value === 'llamada' ? ', por llamada' : ', en el local'}`; p.citaOk = false;
       (E.chatsQ[p.id] = E.chatsQ[p.id] || []).push({ de: 'yo', t: c.querySelector('#iv-msg').value.trim(), h: 'Ahora' });
       C.cerrarTodo(); C.render();
       C.toast(`Invitación enviada. ${primero(p.nombre)} la confirma desde su celular.`);

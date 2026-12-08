@@ -1,7 +1,12 @@
 // Cómo se dice cada situación de una postulación: para la persona que postuló,
 // para el negocio que la recibe y en la línea de tiempo. Cada mapa lleva la
 // clave escrita entera: el catálogo revisa que exista y que se use.
-import type { SituacionDePostulacion } from "@coddvisor/empleo/contratos";
+import type {
+  EventoDePostulacion,
+  ModalidadDeEntrevista,
+  PasoDeLaLinea,
+  SituacionDePostulacion,
+} from "@coddvisor/empleo/contratos";
 
 type Situaciones = Readonly<Record<SituacionDePostulacion, string>>;
 
@@ -23,13 +28,73 @@ export const PARA_EL_NEGOCIO: Situaciones = {
   olvidada: "talento.situacion_negocio.olvidada",
 };
 
-export const EN_LA_LINEA: Situaciones = {
+type Pasos = Readonly<Record<PasoDeLaLinea, string>>;
+
+/** La línea de tiempo de la persona: las situaciones y los pasos de su entrevista. */
+export const EN_LA_LINEA: Pasos = {
   enviada: "talento.eventos.enviada",
   me_interesa: "talento.eventos.me_interesa",
   para_la_proxima: "talento.eventos.para_la_proxima",
   esta_vez_no: "talento.eventos.esta_vez_no",
   retirada: "talento.eventos.retirada",
   olvidada: "talento.eventos.olvidada",
+  entrevista_propuesta: "talento.eventos.entrevista_propuesta",
+  entrevista_aceptada: "talento.eventos.entrevista_aceptada",
+  entrevista_realizada: "talento.eventos.entrevista_realizada",
+  entrevista_cancelada: "talento.eventos.entrevista_cancelada",
+};
+
+/** La línea de tiempo del negocio: lo mismo, dicho desde su lado. */
+export const EN_LA_LINEA_DEL_NEGOCIO: Pasos = {
+  enviada: "talento.eventos_negocio.enviada",
+  me_interesa: "talento.eventos_negocio.me_interesa",
+  para_la_proxima: "talento.eventos_negocio.para_la_proxima",
+  esta_vez_no: "talento.eventos_negocio.esta_vez_no",
+  retirada: "talento.eventos_negocio.retirada",
+  olvidada: "talento.eventos_negocio.olvidada",
+  entrevista_propuesta: "talento.eventos_negocio.entrevista_propuesta",
+  entrevista_aceptada: "talento.eventos_negocio.entrevista_aceptada",
+  entrevista_realizada: "talento.eventos_negocio.entrevista_realizada",
+  entrevista_cancelada: "talento.eventos_negocio.entrevista_cancelada",
+};
+
+/** Quién canceló la entrevista, dicho a la persona. Coddvisor, al retirar un aviso reportado. */
+const CANCELADA_PARA_LA_PERSONA: Readonly<Record<EventoDePostulacion["quien"], string>> = {
+  persona: "talento.eventos.entrevista_cancelada_por_usted",
+  negocio: "talento.eventos.entrevista_cancelada",
+  coddvisor: "talento.eventos.entrevista_cancelada_por_coddvisor",
+};
+
+/** Quién canceló la entrevista, dicho al negocio. */
+const CANCELADA_PARA_EL_NEGOCIO: Readonly<Record<EventoDePostulacion["quien"], string>> = {
+  persona: "talento.eventos_negocio.entrevista_cancelada_por_la_persona",
+  negocio: "talento.eventos_negocio.entrevista_cancelada",
+  coddvisor: "talento.eventos_negocio.entrevista_cancelada_por_coddvisor",
+};
+
+/**
+ * La entrevista cancelada dice quién la canceló; los demás pasos, su texto.
+ * Sirve a las dos líneas: la de la persona y la del negocio.
+ */
+export function pasoDeLaLinea(
+  e: Pick<EventoDePostulacion, "hacia" | "quien">,
+  lado: "persona" | "negocio",
+): string {
+  if (e.hacia === "entrevista_cancelada")
+    return (lado === "persona" ? CANCELADA_PARA_LA_PERSONA : CANCELADA_PARA_EL_NEGOCIO)[e.quien];
+  return (lado === "persona" ? EN_LA_LINEA : EN_LA_LINEA_DEL_NEGOCIO)[e.hacia];
+}
+
+/** Cómo se dice dónde es la entrevista, a la persona. */
+export const MODALIDAD: Readonly<Record<ModalidadDeEntrevista, string>> = {
+  en_local: "talento.entrevista.modalidad.en_local",
+  por_llamada: "talento.entrevista.modalidad.por_llamada",
+};
+
+/** Cómo se dice cada modalidad al negocio, cuando la elige. */
+export const MODALIDAD_AL_ELEGIR: Readonly<Record<ModalidadDeEntrevista, string>> = {
+  en_local: "talento.entrevista_negocio.modalidad.en_local",
+  por_llamada: "talento.entrevista_negocio.modalidad.por_llamada",
 };
 
 /** El tono de la pastilla: esperando, bien, o cerrada. */

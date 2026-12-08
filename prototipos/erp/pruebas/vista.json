@@ -1,0 +1,97 @@
+[
+ {
+  "nombre": "v-comprobantes",
+  "ruta": "comprobantes"
+ },
+ {
+  "nombre": "v-guias",
+  "ruta": "guias"
+ },
+ {
+  "nombre": "v-guia-nueva",
+  "ruta": "guia-nueva"
+ },
+ {
+  "nombre": "v-ajustes-tiquetera",
+  "ruta": "ajustes-tiquetera"
+ },
+ {
+  "nombre": "v-separaciones",
+  "ruta": "separaciones"
+ },
+ {
+  "nombre": "v-vales",
+  "ruta": "vales"
+ },
+ {
+  "nombre": "v-promociones",
+  "ruta": "promociones"
+ },
+ {
+  "nombre": "v-promocion-nueva",
+  "ruta": "promocion-nueva"
+ },
+ {
+  "nombre": "v-etiquetas",
+  "ruta": "etiquetas"
+ },
+ {
+  "nombre": "v-conteos",
+  "ruta": "conteos"
+ },
+ {
+  "nombre": "v-reposicion",
+  "ruta": "reposicion"
+ },
+ {
+  "nombre": "v-comisiones",
+  "ruta": "comisiones"
+ },
+ {
+  "nombre": "v-canales",
+  "ruta": "canales",
+  "antes": "C.E.negocioDatos.plan='p3'; C.guardar(); C.resolver(); await pausa(400);"
+ },
+ {
+  "nombre": "v-pedidos",
+  "ruta": "pedidos",
+  "antes": "C.E.negocioDatos.plan='p3'; C.guardar(); C.resolver(); await pausa(400);"
+ },
+ {
+  "nombre": "v-tienda-en-linea",
+  "ruta": "tienda-en-linea",
+  "antes": "C.E.negocioDatos.plan='p3'; C.guardar(); C.resolver(); await pausa(400);"
+ },
+ {
+  "nombre": "v-ferias",
+  "ruta": "ferias",
+  "antes": "C.E.negocioDatos.plan='p3'; C.guardar(); C.resolver(); await pausa(400);"
+ },
+ {
+  "nombre": "v-traslados",
+  "ruta": "traslados"
+ },
+ {
+  "nombre": "v-traslado-nuevo",
+  "ruta": "traslado-nuevo"
+ },
+ {
+  "nombre": "v-confeccion",
+  "ruta": "confeccion",
+  "antes": "C.E.negocioDatos.plan='p3'; C.guardar(); C.resolver(); await pausa(400);"
+ },
+ {
+  "nombre": "v-consignaciones",
+  "ruta": "consignaciones",
+  "antes": "C.E.negocioDatos.plan='p3'; C.guardar(); C.resolver(); await pausa(400);"
+ },
+ {
+  "nombre": "v-importacion-nueva",
+  "ruta": "importacion-nueva",
+  "antes": "C.E.negocioDatos.plan='p3'; C.guardar(); C.resolver(); await pausa(400);"
+ },
+ {
+  "nombre": "v-pagos-proveedores",
+  "ruta": "pagos-proveedores"
+ }
+]

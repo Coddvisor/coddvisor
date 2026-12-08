@@ -181,8 +181,6 @@ p:where(:not(.vitrina *)) { margin: 0 0 var(--espacio-3); }
 
 /* ---------- Tarjetas y etiquetas ---------- */
 .tarjeta:where(:not(.vitrina *)) { background: var(--tarjeta); border: var(--linea) solid var(--borde); border-radius: var(--radio-grande); padding: var(--espacio-5); box-shadow: var(--sombra-suave); }
-.tarjeta-enlace { display: block; color: inherit; text-decoration: none; transition: transform .35s var(--curva), box-shadow .35s var(--curva), border-color .2s; }
-.tarjeta-enlace:hover { transform: translateY(-3px); border-color: var(--resalte); box-shadow: var(--sombra-tarjeta); }
 .etiqueta:where(:not(.vitrina *)) { display: inline-flex; align-items: center; gap: var(--espacio-1); padding: 3px var(--espacio-3); border-radius: var(--radio-pildora); background: var(--superficie); color: var(--texto-2); font-size: var(--tamano-chico); line-height: 1.4; }
 .etiqueta-correcta { background: var(--correcto-fondo); color: var(--correcto); font-weight: var(--peso-medio); }
 .etiqueta-aviso { background: var(--aviso-fondo); color: var(--aviso); font-weight: var(--peso-medio); }
@@ -290,7 +288,7 @@ input[type=range] { width: 100%; accent-color: var(--ambar); min-height: var(--t
 .pasos li.hecho { background: var(--ambar); }
 
 /* ---------- Chat ---------- */
-.chat { display: flex; flex-direction: column; gap: var(--espacio-2); margin: var(--espacio-3) 0; }
+.chat:where(:not(.vitrina *)) { display: flex; flex-direction: column; gap: var(--espacio-2); margin: var(--espacio-3) 0; }
 .globo { max-width: 85%; padding: var(--espacio-2) var(--espacio-3); border-radius: 16px 16px 16px 4px; background: var(--superficie); }
 .globo.mio { align-self: flex-end; background: var(--hielo); border-radius: 16px 16px 4px 16px; }
 .globo.sistema { align-self: center; max-width: 100%; background: transparent; border: var(--linea) dashed var(--borde-fuerte); border-radius: 12px; color: var(--texto-2); font-size: var(--tamano-chico); text-align: center; }
@@ -546,11 +544,7 @@ details.nota ul { margin: var(--espacio-2) 0 0; padding-left: var(--espacio-5); 
 .boton-archivo:focus-within { outline: 3px solid var(--resalte); outline-offset: 2px; }
 .visor-doc { display: block; max-width: 100%; max-height: 70vh; margin: 0 auto; border-radius: 14px; border: var(--linea) solid var(--borde); }
 
-/* Postular: lo que se envía, con casilla, vista previa y un resumen. */
-.archivo-cv.envio { transition: border-color .15s, background-color .15s; }
-.archivo-cv.envio + .archivo-cv.envio { margin-top: var(--espacio-2); }
-.envio-check { width: 24px; height: 24px; flex: none; accent-color: var(--azul-real); cursor: pointer; margin: 0; }
-.archivo-cv.envio:has(.envio-check:checked) { border-color: var(--azul-real); background: var(--hielo); }
+/* Postular: el resumen de lo que se envía. */
 .resumen-envio { margin-top: var(--espacio-4); padding: var(--espacio-3) var(--espacio-4); border-radius: 14px; background: var(--hielo); border: var(--linea) solid var(--borde); }
 .resumen-envio ul { margin: 0; padding: 0; list-style: none; display: grid; gap: var(--espacio-2); }
 .resumen-envio li { display: flex; gap: var(--espacio-2); align-items: flex-start; }
@@ -629,7 +623,6 @@ details.nota ul { margin: var(--espacio-2) 0 0; padding-left: var(--espacio-5); 
 .lista-limpia { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--espacio-2); }
 .tarjeta.peligro { border-color: var(--error); }
 .boton-peligro { background: var(--error); color: var(--cobalto); border: 0; border-radius: var(--radio-pildora); padding: var(--espacio-3) var(--espacio-5); font-weight: var(--peso-fuerte, 700); cursor: pointer; min-height: var(--toque); }
-.cifras.cifras-cuatro { grid-template-columns: repeat(auto-fit, minmax(9.5rem, 1fr)); }
 
 /* ---------- Postular con criterio (talento-postular-con-criterio-y-sellos.md) ---------- */
 .foco-postulante { display: flex; gap: var(--espacio-2); align-items: flex-start; margin: var(--espacio-2) 0; padding: var(--espacio-2) var(--espacio-3); border-radius: var(--radio); background: var(--hielo); color: var(--boton-2-texto); font-weight: var(--peso-medio); }
@@ -641,8 +634,6 @@ details.nota ul { margin: var(--espacio-2) 0 0; padding-left: var(--espacio-5); 
 /* ---------- La cita (talento-postular-con-criterio-y-sellos.md, punto 4) ---------- */
 .cita-hora { margin: 0; font-size: var(--tamano-subtitulo); font-weight: var(--peso-fuerte); }
 .cita-hora::first-letter { text-transform: uppercase; }
-.codigo-llegada { margin: var(--espacio-3) 0; padding: var(--espacio-3); border: var(--linea) dashed var(--borde); border-radius: 12px; text-align: center; }
-.codigo-llegada strong { display: block; font-family: var(--letra-cifras); font-size: 2rem; letter-spacing: .3em; font-variant-numeric: tabular-nums; }
 .cita .chips { gap: var(--espacio-2); }
 fieldset.campo:where(:not(.vitrina *)) { border: 0; padding: 0; margin-inline: 0; min-width: 0; }
 fieldset.campo:where(:not(.vitrina *)) > legend { padding: 0; margin-bottom: var(--espacio-2); }
@@ -653,9 +644,6 @@ fieldset.campo:where(:not(.vitrina *)) > legend { padding: 0; margin-bottom: var
 .avance-sellos li > span { display: grid; }
 
 /* ---------- Para usted, habilidades confirmadas y Mi gente (parte 5) ---------- */
-.con-razon { display: grid; gap: var(--espacio-1); align-content: start; }
-.razon { margin: 0; font-size: var(--tamano-chico); color: var(--texto-2); display: flex; gap: var(--espacio-1); align-items: flex-start; }
-.razon .icono { flex-shrink: 0; margin-top: 3px; }
 .confirmaciones { display: grid; gap: var(--espacio-3); margin: var(--espacio-3) 0; }
 .confirmacion { padding-left: var(--espacio-3); border-left: 3px solid var(--ambar); }
 
@@ -709,28 +697,8 @@ body.con-barra .flotante { bottom: calc(var(--alto-barra) + var(--espacio-5) + e
 .pp-filas dd { margin: 0; text-align: right; font-weight: var(--peso-medio); }
 .pp-filas dd .cifra { white-space: nowrap; }
 
-/* ---------- Su próximo paso: seguimiento, primer día y Mi camino (talento-su-proximo-paso.md, D) ---------- */
-/* El seguimiento, como un pedido en camino. El hito mide un ícono más su aire; la línea pasa por su centro. */
-.pp-camino { --hito: calc(var(--icono) + var(--espacio-2)); list-style: none; padding: 0; margin: var(--espacio-4) 0; }
-.pp-etapa { display: grid; grid-template-columns: var(--hito) 1fr; gap: var(--espacio-3); position: relative; padding-bottom: var(--espacio-4); }
-.pp-etapa::before { content: ""; position: absolute; left: calc(var(--hito) / 2 - 1px); top: var(--hito); bottom: 0; width: 2px; background: var(--borde); }
-.pp-etapa:last-child { padding-bottom: 0; }
-.pp-etapa:last-child::before { display: none; }
-.pp-etapa.hecha::before { background: var(--resalte); }
-.pp-hito { width: var(--hito); height: var(--hito); border-radius: 50%; display: grid; place-items: center; border: 2px solid var(--borde-fuerte); background: var(--tarjeta); font-size: var(--tamano-rotulo); }
-.pp-etapa.hecha .pp-hito { border-color: var(--resalte); background: var(--resalte); color: var(--tarjeta); }
-.pp-etapa.ahora .pp-hito { border-color: var(--ambar); }
-.pp-etapa.ahora b { color: var(--tinta); }
-/* Los cierres van en tono neutro: nunca en rojo. */
-.pp-etapa.final .pp-hito { border-color: var(--texto-3); background: var(--texto-3); }
-.pp-etapa.final b { color: var(--texto-2); }
-.pp-etapa b { display: block; line-height: var(--hito); }
-/* La línea en corto, de lado: un hito por columna, unidos por una raya que se pinta hasta donde llegó. */
-.pp-cuando { font-size: var(--tamano-chico); color: var(--texto-2); }
-.pp-sigue { margin: var(--espacio-2) 0 0; font-size: var(--tamano-chico); color: var(--texto-2); }
-.pp-promesa { background: var(--hielo); color: var(--tinta); border-radius: var(--radio-grande); padding: var(--espacio-4); margin-top: var(--espacio-3); }
-.pp-promesa h3 { margin: 0 0 var(--espacio-1); }
-.pp-promesa p { margin: 0; color: var(--texto-2); font-size: var(--tamano-chico); }
+/* ---------- Su próximo paso: primer día y Mi camino (talento-su-proximo-paso.md, D) ---------- */
+/* El seguimiento de una postulación ya es el de la maqueta (vitrina.css, etapa 2c). */
 
 /* La celebración: el único momento de fiesta. Cobalto con la franja de la marca arriba; sin botón ámbar. */
 .pp-celebracion { position: relative; overflow: hidden; text-align: center; background: var(--cobalto); color: var(--blanco); border: var(--linea) solid var(--borde); border-radius: var(--radio-grande); padding: var(--espacio-6) var(--espacio-4) var(--espacio-4); }
@@ -768,8 +736,6 @@ body.con-barra .flotante { bottom: calc(var(--alto-barra) + var(--espacio-5) + e
 
 /* El movimiento, solo si la persona no pidió menos. */
 @media (prefers-reduced-motion: no-preference) {
-  .pp-etapa.ahora .pp-hito { animation: pp-latido 2s ease-in-out infinite; }
   .pp-grande { animation: pp-aparece .6s var(--curva) both; }
 }
-@keyframes pp-latido { 50% { box-shadow: 0 0 0 6px color-mix(in srgb, var(--ambar) 25%, transparent); } }
 @keyframes pp-aparece { from { transform: scale(.6); opacity: 0; } }

@@ -4,23 +4,28 @@
 // aplicaciones/talento.
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { confirmacion, marco } from "@coddvisor/ui-recetas";
+import { confirmacion, marco, panelLateral } from "@coddvisor/ui-recetas";
 import { renderToStaticMarkup } from "react-dom/server";
 import { assert, describe, it } from "vitest";
 import * as catalogo from "../src/index.ts";
 import {
   AreaDeTexto,
   AvisoDeError,
+  AvisoFijo,
   Boton,
   CampoDeTexto,
   Casilla,
   Confirmacion,
+  Conversacion,
+  CopiarEnlace,
   Eleccion,
   GrupoDeCasillas,
   IconoEntrar,
   LineaDeTiempo,
   ListaDeDatos,
+  ListaDeFilas,
   Marco,
+  PanelLateral,
   Pastilla,
   Selector,
   Tarjeta,
@@ -306,5 +311,169 @@ describe("ui-web: los componentes del catálogo", () => {
     assert.lengthOf(rayas, 2);
     for (const r of rayas) assert.include(r[1], "text-muted-foreground");
     assert.match(h, /<dd[^>]*>Lucía<\/dd>/);
+  });
+
+  it("RF-TAL-13: el aviso fijo es una nota con su ícono decorativo, no una alerta", () => {
+    const h = html(
+      <AvisoFijo>
+        <p>Nunca pague para postular.</p>
+      </AvisoFijo>,
+    );
+    assert.match(h, /role="note"/);
+    assert.notMatch(h, /role="alert"/);
+    assert.match(h, /<svg[^>]*data-icono="escudo"[^>]*aria-hidden="true"/);
+    assert.include(h, "Nunca pague para postular.");
+  });
+
+  it("RF-TAL-13: la conversación es un registro con su nombre, en orden, y el texto va tal cual, sin enlaces", () => {
+    const h = html(
+      <Conversacion
+        nombre="Conversación con el negocio"
+        vacio="Todavía no hay mensajes."
+        mensajes={[
+          { id: "1", propio: false, texto: "Hola", pie: "El negocio, 7 de diciembre" },
+          {
+            id: "2",
+            propio: true,
+            texto: "Vea https://ejemplo.pe <b>ya</b>",
+            pie: "Usted, 7 de diciembre",
+          },
+        ]}
+      />,
+    );
+    assert.match(
+      h,
+      /role="log"[^>]*aria-label="Conversación con el negocio"|aria-label="Conversación con el negocio"[^>]*role="log"/,
+    );
+    assert.lengthOf([...h.matchAll(/<li/g)], 2);
+    assert.isBelow(h.indexOf("Hola"), h.indexOf("Vea https"));
+    assert.notInclude(h, "<a");
+    assert.notInclude(h, "<b>");
+    assert.include(h, "&lt;b&gt;ya&lt;/b&gt;");
+    // Sin campo para escribir, solo se lee.
+    assert.notInclude(h, "<textarea");
+  });
+
+  it("RF-TAL-13: sin vacío (los mensajes no llegaron), la lista no dice que no hay mensajes; el error de enviar marca el campo", () => {
+    const h = html(
+      <Conversacion
+        nombre="Conversación"
+        mensajes={[]}
+        escribir={{
+          etiqueta: "Su mensaje",
+          maximo: 1000,
+          valor: "",
+          alCambiar: () => {},
+          alEnviar: () => {},
+          enviar: "Enviar",
+          error: "Escriba su mensaje antes de enviarlo.",
+        }}
+      />,
+    );
+    assert.match(h, /<div role="log"[^>]*><\/div>/);
+    assert.match(h, /<textarea[^>]*aria-invalid="true"/);
+    const describe = /<textarea[^>]*aria-describedby="([^"]+)"/.exec(h)?.[1] ?? "";
+    assert.match(h, new RegExp(`id="${describe}"[^>]*>.*Escriba su mensaje`, "s"));
+  });
+
+  it("RF-TAL-13: una conversación recién abierta muestra el aviso de datos, dice que no hay mensajes y el campo lleva su etiqueta y su tope", () => {
+    const h = html(
+      <Conversacion
+        nombre="Conversación"
+        aviso="No comparta su DNI, su salud ni su religión."
+        vacio="Todavía no hay mensajes."
+        mensajes={[]}
+        escribir={{
+          etiqueta: "Su mensaje",
+          maximo: 1000,
+          valor: "",
+          alCambiar: () => {},
+          alEnviar: () => {},
+          enviar: "Enviar",
+        }}
+      />,
+    );
+    assert.include(h, "Todavía no hay mensajes.");
+    assert.match(h, /role="note"[^>]*>.*No comparta su DNI/s);
+    assert.isBelow(h.indexOf("No comparta"), h.indexOf("Todavía no hay mensajes."));
+    assert.notInclude(h, "<ol");
+    const id = /<textarea[^>]*\sid="([^"]+)"/.exec(h)?.[1];
+    assert.isString(id);
+    assert.include(h, `for="${id}"`);
+    assert.match(h, /<textarea[^>]*maxLength="1000"|<textarea[^>]*maxlength="1000"/);
+    assert.match(h, /<button[^>]*type="submit"[^>]*>.*Enviar/s);
+    assert.notInclude(h, "bg-primary");
+  });
+
+  it("RF-TAL-18: la lista de filas es una lista nombrada, una fila por cosa, con su situación y su acción", () => {
+    const h = html(
+      <ListaDeFilas
+        nombre="Personas de su equipo"
+        filas={[
+          {
+            id: "a",
+            titulo: "Lucía",
+            detalles: ["lucia@example.com", "Encargado en Comas"],
+            estado: <Pastilla tono="correcto">Con acceso</Pastilla>,
+            accion: <Boton>Abrir</Boton>,
+          },
+          { id: "b", titulo: "Rosa" },
+        ]}
+      />,
+    );
+    assert.match(h, /<ul[^>]*aria-label="Personas de su equipo"/);
+    assert.lengthOf([...h.matchAll(/<li/g)], 2);
+    assert.match(
+      h,
+      /<li[^>]*>.*Lucía.*lucia@example.com.*Encargado en Comas.*Con acceso.*Abrir.*<\/li>/s,
+    );
+    assert.notInclude(h, "bg-primary");
+  });
+
+  it("RF-TAL-18: el panel lateral solo existe abierto, nombrado por su título, con «Cerrar» y sin botón ámbar ni sombra", () => {
+    const props = { titulo: "Invitar a alguien", cerrar: "Cerrar", alCerrar: () => {} };
+    assert.strictEqual(
+      html(
+        <PanelLateral abierto={false} {...props}>
+          <p>Texto</p>
+        </PanelLateral>,
+      ),
+      "",
+    );
+    const h = html(
+      <PanelLateral abierto {...props}>
+        <p>Texto</p>
+      </PanelLateral>,
+    );
+    const id = /<dialog[^>]*aria-labelledby="([^"]+)"/.exec(h)?.[1];
+    assert.isString(id);
+    assert.match(h, new RegExp(`<h2[^>]*id="${id}"[^>]*>Invitar a alguien</h2>`));
+    assert.match(h, /<button[^>]*>Cerrar<\/button>/);
+    assert.notInclude(h, "bg-primary");
+    assert.notMatch(panelLateral().raiz(), /(?:^|\s)shadow-/);
+    assert.include(panelLateral().raiz(), "max-w-column");
+  });
+
+  it("RF-TAL-18: copiar un enlace lo deja entero a la vista, con «Copiar», la otra forma de mandarlo y dónde se anuncia lo copiado", () => {
+    const h = html(
+      <CopiarEnlace
+        etiqueta="Enlace de la invitación"
+        enlace="https://talento.example/invitacion#abc.def"
+        copiar="Copiar el enlace"
+        copiado="Enlace copiado"
+        noSePudo="No se pudo copiar. Mantenga presionado el enlace y elija Copiar."
+        compartir={{ texto: "Enviar por WhatsApp", href: "https://wa.me/?text=hola" }}
+      />,
+    );
+    assert.include(h, "https://talento.example/invitacion#abc.def");
+    assert.match(h, /<button[^>]*>.*Copiar el enlace<\/button>/s);
+    assert.match(
+      h,
+      /<a[^>]*href="https:\/\/wa.me\/\?text=hola"[^>]*target="_blank"[^>]*rel="noopener noreferrer"/,
+    );
+    assert.match(h, /role="status"/);
+    assert.notInclude(h, "Enlace copiado");
+    assert.notInclude(h, "No se pudo copiar");
+    assert.notInclude(h, "bg-primary");
   });
 });

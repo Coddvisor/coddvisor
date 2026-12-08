@@ -2,12 +2,18 @@
 // datos personales y verla no gasta lecturas; abrir una sí, y la pantalla lo
 // dice antes. Abierta, se responde con los toques que da el servidor (hoy «Me
 // interesa», «Para la próxima» o «Esta vez no», con un motivo de la lista).
+//
+// Desde R4 (RF-TAL-11, 13 y 14): cada fila dice su entrevista; abierta, la
+// postulación trae su entrevista (invitar, cancelar, ver el celular), la
+// conversación con la persona y lo que pasó, sin gastar otra lectura.
 import type {
   Aviso,
   Catalogos,
+  PostulacionEnLista,
   PostulacionesDelAviso,
   PostulacionLeida,
   Respondida,
+  Seguimiento,
 } from "@coddvisor/empleo/contratos";
 import { texto } from "@coddvisor/textos";
 import {
@@ -15,6 +21,7 @@ import {
   Boton,
   Eleccion,
   Formulario,
+  LineaDeTiempo,
   ListaDeDatos,
   Parrafo,
   Pastilla,
@@ -26,26 +33,58 @@ import { createRoute, notFound, redirect, useRouter } from "@tanstack/react-rout
 import { type FormEvent, useState } from "react";
 import { pedir, type Respuesta } from "../api.ts";
 import { catalogos, nombre } from "../catalogos.ts";
+import {
+  ConversacionDeLaPostulacion,
+  type PrimeraPagina,
+  primeraPagina as primerosMensajes,
+} from "../conversacion.tsx";
 import { EnlaceALaPagina } from "../enlaces.ts";
+import { EntrevistaDeLaPostulacion } from "../entrevista-del-negocio.tsx";
+import { type Fallo, textoDelFallo } from "../fallo.ts";
 import { fecha, lista } from "../formato.ts";
+import { misPermisos } from "../negocio.ts";
 import { operar } from "../operacion.ts";
-import { PARA_EL_NEGOCIO, TONO, TOQUES } from "../postulaciones.ts";
+import { PARA_EL_NEGOCIO, pasoDeLaLinea, TONO, TOQUES } from "../postulaciones.ts";
 import { raiz } from "./raiz.tsx";
 
-/** Un fallo que la pantalla dice con su propio texto, sin salir de la página. */
-type Fallo = { readonly clave: string; readonly detalle?: readonly string[] };
-
-/** Lo que el negocio no puede arreglar desde aquí: a entrar, o a su cuenta si no tiene negocio. */
-function aOtraPagina(r: Respuesta<unknown> & { ok: false }): never | void {
+/**
+ * Lo que el negocio no puede arreglar desde aquí: a entrar; o, con un 404, si
+ * la cuenta ya no es parte del negocio, «Ya no tiene acceso a este negocio»
+ * (RF-TAL-18), y si lo es, que no existe.
+ */
+async function aOtraPagina(r: Respuesta<unknown> & { ok: false }): Promise<void> {
   if (r.estado === 401 || r.clave === "talento.errores.sin_sesion")
     throw redirect({ to: "/entrar" });
-  if (r.estado === 404) throw notFound();
+  if (r.estado === 404) {
+    await misPermisos();
+    throw notFound();
+  }
 }
 
-const textoDelFallo = (f: Fallo) =>
-  f.clave === "talento.errores.sin_lecturas"
-    ? texto(f.clave, { tope: f.detalle?.[0] ?? "" })
-    : texto(f.clave);
+/** La entrevista de una fila, si tiene: en qué va y cuándo. */
+function EntrevistaDeLaFila({ p }: { p: PostulacionEnLista }) {
+  if (p.entrevistaSituacion === "propuesta" && p.entrevistaEn)
+    return (
+      <Pastilla tono="espera">
+        {texto("talento.postulantes.entrevista_propuesta", { fecha: fecha(p.entrevistaEn) })}
+      </Pastilla>
+    );
+  if (p.entrevistaSituacion === "aceptada" && p.entrevistaEn)
+    return (
+      <Pastilla tono="correcto">
+        {texto("talento.postulantes.entrevista_aceptada", { fecha: fecha(p.entrevistaEn) })}
+      </Pastilla>
+    );
+  if (p.entrevistaSituacion === "realizada" && p.entrevistaEn)
+    return (
+      <Pastilla tono="cerrado">
+        {texto("talento.postulantes.entrevista_realizada", { fecha: fecha(p.entrevistaEn) })}
+      </Pastilla>
+    );
+  if (p.entrevistaSituacion === "cancelada")
+    return <Pastilla tono="cerrado">{texto("talento.postulantes.entrevista_cancelada")}</Pastilla>;
+  return null;
+}
 
 const rutaDeLaLista = (aviso: string, cursor?: string) =>
   `/api/talento/negocio/avisos/${aviso}/postulaciones${
@@ -96,14 +135,25 @@ function Lista() {
               titulo={texto("talento.postulantes.tarjeta", { fecha: fecha(p.enviadaEn) })}
             >
               <Pastilla tono={TONO[p.situacion]}>{texto(PARA_EL_NEGOCIO[p.situacion])}</Pastilla>
-              <Parrafo tono="suave">
-                {p.vistaPrimeraEn
-                  ? texto("talento.postulantes.abierta", { fecha: fecha(p.vistaPrimeraEn) })
-                  : texto("talento.postulantes.gasta")}
-              </Parrafo>
-              <EnlaceALaPagina to="/postulaciones/$id" params={{ id: p.id }}>
-                {texto("talento.postulantes.abrir")}
-              </EnlaceALaPagina>
+              <EntrevistaDeLaFila p={p} />
+              {p.esSuya ? (
+                // La que postuló antes de sumarse al negocio: no la lee ni la toca (CV093).
+                <>
+                  <Pastilla tono="cerrado">{texto("talento.postulantes.es_suya")}</Pastilla>
+                  <Parrafo tono="suave">{texto("talento.postulantes.es_suya_texto")}</Parrafo>
+                </>
+              ) : (
+                <>
+                  <Parrafo tono="suave">
+                    {p.vistaPrimeraEn
+                      ? texto("talento.postulantes.abierta", { fecha: fecha(p.vistaPrimeraEn) })
+                      : texto("talento.postulantes.gasta")}
+                  </Parrafo>
+                  <EnlaceALaPagina to="/postulaciones/$id" params={{ id: p.id }}>
+                    {texto("talento.postulantes.abrir")}
+                  </EnlaceALaPagina>
+                </>
+              )}
             </Tarjeta>
           ))}
         </>
@@ -132,18 +182,20 @@ export const postulacionesDelAviso = createRoute({
       pedir<PostulacionesDelAviso>(rutaDeLaLista(params.id)),
     ]);
     if (!aviso.ok) {
-      aOtraPagina(aviso);
+      await aOtraPagina(aviso);
       if (aviso.estado === 403) throw redirect({ to: "/entrar" });
       throw new Error(aviso.clave);
     }
     if (pagina.ok) return { aviso: aviso.datos, pagina: pagina.datos, fallo: null };
-    aOtraPagina(pagina);
+    await aOtraPagina(pagina);
     // Sin permiso de revisar en ese local: se dice en la página, no es un error de ella.
     if (pagina.estado === 403) return { aviso: aviso.datos, pagina: null, fallo: pagina };
     throw new Error(pagina.clave);
   },
   component: Lista,
 });
+
+const rutaDeMensajes = (id: string) => `/api/talento/negocio/postulaciones/${id}/mensajes`;
 
 /** Lo que se está haciendo: qué toque se envía, o a cuál se le está eligiendo motivo. */
 type Toque = PostulacionLeida["pasos"][number]["toque"];
@@ -166,7 +218,8 @@ function Detalle() {
       </>
     );
   const p = datos.leida;
-  const { cat, puesto } = datos;
+  const { cat, puesto, seguimiento, falloDelSeguimiento, mensajes } = datos;
+  const enMeInteresa = (seguimiento?.situacion ?? p.situacion) === "me_interesa";
   // Qué toques hay y si piden motivo lo dice el servidor, desde el catálogo de
   // pasos y la versión del aviso que aceptó la persona: la pantalla no lo decide.
   const pasos = p.pasos.filter((paso) => TOQUES[paso.toque] !== undefined);
@@ -292,6 +345,41 @@ function Detalle() {
       ) : error ? (
         <AvisoDeError>{error}</AvisoDeError>
       ) : null}
+      {falloDelSeguimiento ? (
+        <AvisoDeError>{textoDelFallo(falloDelSeguimiento)}</AvisoDeError>
+      ) : null}
+      {seguimiento ? (
+        <EntrevistaDeLaPostulacion
+          postulacion={p.id}
+          entrevista={seguimiento.entrevista}
+          sePuedeInvitar={
+            enMeInteresa &&
+            (seguimiento.entrevista === null || seguimiento.entrevista.situacion === "realizada")
+          }
+        />
+      ) : null}
+      {enMeInteresa && mensajes ? (
+        <Tarjeta titulo={texto("talento.conversacion.titulo_negocio")}>
+          <ConversacionDeLaPostulacion
+            ruta={rutaDeMensajes(p.id)}
+            lado="negocio"
+            inicial={mensajes}
+            nombre={texto("talento.conversacion.titulo_negocio")}
+            escribible
+          />
+        </Tarjeta>
+      ) : null}
+      {seguimiento && seguimiento.eventos.length > 0 ? (
+        <Tarjeta titulo={texto("talento.mis_postulaciones.que_paso")}>
+          <LineaDeTiempo
+            nombre={texto("talento.mis_postulaciones.que_paso")}
+            pasos={seguimiento.eventos.map((ev) => ({
+              titulo: texto(pasoDeLaLinea(ev, "negocio")),
+              detalle: fecha(ev.ocurridoEn),
+            }))}
+          />
+        </Tarjeta>
+      ) : null}
       <EnlaceALaPagina to="/avisos/$id/postulaciones" params={{ id: p.avisoId }}>
         {texto("talento.postulante.volver")}
       </EnlaceALaPagina>
@@ -305,7 +393,16 @@ export const postulacion = createRoute({
   loader: async ({
     params,
   }): Promise<
-    | { leida: PostulacionLeida; cat: Catalogos; puesto: string | null; fallo: null }
+    | {
+        leida: PostulacionLeida;
+        cat: Catalogos;
+        puesto: string | null;
+        seguimiento: Seguimiento | null;
+        /** Si no llegó en qué va (la entrevista, lo que pasó), se dice en la página. */
+        falloDelSeguimiento: Fallo | null;
+        mensajes: PrimeraPagina | null;
+        fallo: null;
+      }
     | { leida: null; fallo: Fallo }
   > => {
     // Abrirla gasta una lectura del día: la lista lo dijo antes de llegar aquí.
@@ -319,14 +416,31 @@ export const postulacion = createRoute({
       catalogos(),
     ]);
     if (!r.ok) {
-      aOtraPagina(r);
+      await aOtraPagina(r);
       // Sin lecturas hoy o sin permiso: se dice en la página.
       if (r.estado === 422 || r.estado === 403) return { leida: null, fallo: r };
       throw new Error(r.clave);
     }
-    // El puesto nombra la página; si no llega, la página se nombra igual.
-    const aviso = await pedir<Aviso>(`/api/talento/avisos/${r.datos.avisoId}`);
-    return { leida: r.datos, cat, puesto: aviso.ok ? aviso.datos.puesto : null, fallo: null };
+    // El puesto nombra la página; si no llega, la página se nombra igual. La
+    // entrevista y la conversación, desde «Me interesa»; leerlas no gasta lecturas.
+    const [aviso, seguimiento] = await Promise.all([
+      pedir<Aviso>(`/api/talento/avisos/${r.datos.avisoId}`),
+      pedir<Seguimiento>(`/api/talento/negocio/postulaciones/${params.id}/seguimiento`, {
+        sinCache: true,
+      }),
+    ]);
+    const situacion = seguimiento.ok ? seguimiento.datos.situacion : r.datos.situacion;
+    const mensajes =
+      situacion === "me_interesa" ? await primerosMensajes(rutaDeMensajes(params.id)) : null;
+    return {
+      leida: r.datos,
+      cat,
+      puesto: aviso.ok ? aviso.datos.puesto : null,
+      seguimiento: seguimiento.ok ? seguimiento.datos : null,
+      falloDelSeguimiento: seguimiento.ok ? null : seguimiento,
+      mensajes,
+      fallo: null,
+    };
   },
   component: Detalle,
 });

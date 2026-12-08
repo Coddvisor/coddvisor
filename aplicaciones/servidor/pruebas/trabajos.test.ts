@@ -1,0 +1,313 @@
+// Los trabajos de fondo de empleo (R5) con sus manejadores de verdad sobre
+// PGlite: revisar_ruc (RF-TAL-04) y anonimizar_vencidos (RF-TAL-20), cada
+// transacción con el rol coddvisor_trabajos y sin contexto. pg-boss no entra
+// aquí: la cola es una lista. pg-boss de punta a punta corre en
+// carreras/trabajos-en-pg-boss.test.ts, sobre la imagen de Supabase.
+import type { ColaDeTrabajos, NombreDeTrabajo } from "@coddvisor/empleo/contratos";
+import type {
+  BaseDeEmpleo,
+  DefinicionDeTrabajo,
+  LotesDeTrabajos,
+} from "@coddvisor/empleo/servidor";
+import { trabajosDeEmpleo } from "@coddvisor/empleo/servidor";
+import { type GoogleFalso, iniciarGoogleFalso } from "@coddvisor/identidad/pruebas/google-falso";
+import { consultaFalsaDelRuc, RUC_DE_PRUEBA } from "@coddvisor/pais-pe";
+import type { PGlite } from "@electric-sql/pglite";
+import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { leerEntornoDeTrabajos, lotesDelEntorno } from "../src/trabajos.ts";
+import {
+  avisoVisible,
+  type Escenario,
+  escenarioEnPGlite,
+  negocio,
+  personaConPerfil,
+  postulada,
+} from "./postulaciones-apoyo.ts";
+
+let google: GoogleFalso;
+let e: Escenario;
+let pg: PGlite;
+
+beforeAll(async () => {
+  google = await iniciarGoogleFalso();
+  vi.stubGlobal("fetch", google.fetch);
+});
+afterAll(async () => {
+  vi.unstubAllGlobals();
+  await google.cerrar();
+});
+beforeEach(async () => {
+  const x = await escenarioEnPGlite(google);
+  e = x;
+  pg = x.s.pg;
+});
+
+/** La base de los trabajos sobre PGlite: como baseDeTrabajos, con set local role. */
+const baseDeTrabajos = (): BaseDeEmpleo => ({
+  async enTransaccion(fn) {
+    await pg.exec("reset role");
+    try {
+      return await pg.transaction(async (tx) => {
+        await tx.exec("set local role coddvisor_trabajos");
+        return fn({
+          consultar: async (q, p = []) => (await tx.query(q, [...p])).rows as never[],
+        });
+      });
+    } finally {
+      await pg.exec("set role coddvisor_autenticacion");
+    }
+  },
+});
+
+function trabajos(consultas = { PE: consultaFalsaDelRuc() }, lotes?: LotesDeTrabajos) {
+  const encolados: { nombre: NombreDeTrabajo; datos: Record<string, string>; clave?: string }[] =
+    [];
+  const cola: ColaDeTrabajos = {
+    async encolar(nombre, datos, opciones) {
+      encolados.push({
+        nombre,
+        datos: { ...datos },
+        ...(opciones?.unoPorClave ? { clave: opciones.unoPorClave } : {}),
+      });
+    },
+  };
+  const lista = trabajosDeEmpleo({ base: baseDeTrabajos(), consultas, cola, lotes });
+  const de = (n: NombreDeTrabajo) => lista.find((t) => t.nombre === n) as DefinicionDeTrabajo;
+  return { de, encolados };
+}
+
+const situacionDelAviso = async (aviso: string) =>
+  (
+    await e.dueno<{ s: string }>(
+      "select situacion as s from empleo.aviso_publicado where id = $1",
+      [aviso],
+    )
+  )[0]?.s;
+
+const verificaciones = async (negocioId: string) =>
+  (
+    await e.dueno<{ n: number }>(
+      "select count(*)::int as n from control.verificacion_negocio where negocio_id = $1",
+      [negocioId],
+    )
+  )[0]?.n ?? 0;
+
+describe("RF-TAL-04: revisar_ruc vuelve a consultar el RUC", () => {
+  it("RF-TAL-04: si el RUC dejó de estar activo y habido, el trabajo anota la consulta y pausa sus avisos", async () => {
+    const g = await negocio(e);
+    const aviso = await avisoVisible(e, g);
+    const consulta = consultaFalsaDelRuc();
+    consulta.poner(RUC_DE_PRUEBA.activo, "no_habido");
+    const { de } = trabajos({ PE: consulta });
+    const antes = await verificaciones(g.negocioId);
+    const id = crypto.randomUUID();
+    expect(await de("revisar_ruc").manejar({ negocio: g.negocioId }, id)).toBe("anotada");
+    expect(await situacionDelAviso(aviso)).toBe("pausado");
+    expect(await verificaciones(g.negocioId)).toBe(antes + 1);
+    // El reintento del mismo trabajo no anota dos veces.
+    expect(await de("revisar_ruc").manejar({ negocio: g.negocioId }, id)).toBe("repetida");
+    expect(await verificaciones(g.negocioId)).toBe(antes + 1);
+  });
+
+  it("RF-TAL-04: activo y habido otra vez, el trabajo anota y no pausa nada", async () => {
+    const g = await negocio(e);
+    const aviso = await avisoVisible(e, g);
+    const { de } = trabajos();
+    expect(await de("revisar_ruc").manejar({ negocio: g.negocioId }, crypto.randomUUID())).toBe(
+      "anotada",
+    );
+    expect(await situacionDelAviso(aviso)).toBe("visible");
+  });
+
+  it("RF-TAL-04: sin consulta del país o sin respuesta, el trabajo termina sin anotar ni pausar", async () => {
+    const g = await negocio(e);
+    const aviso = await avisoVisible(e, g);
+    const antes = await verificaciones(g.negocioId);
+    const caida = consultaFalsaDelRuc();
+    caida.caida(true);
+    expect(
+      await trabajos({ PE: caida }).de("revisar_ruc").manejar({ negocio: g.negocioId }, "x"),
+    ).toBe("sin_consulta");
+    expect(
+      await trabajos({} as never)
+        .de("revisar_ruc")
+        .manejar({ negocio: g.negocioId }, crypto.randomUUID()),
+    ).toBe("sin_consulta");
+    expect(await situacionDelAviso(aviso)).toBe("visible");
+    expect(await verificaciones(g.negocioId)).toBe(antes);
+  });
+
+  it("RF-TAL-04: un trabajo sin negocio, o de un negocio que no existe, no hace nada", async () => {
+    const { de } = trabajos();
+    expect(await de("revisar_ruc").manejar({ negocio: "no-es-un-id" }, "x")).toBe("sin_negocio");
+    expect(await de("revisar_ruc").manejar({}, "x")).toBe("sin_negocio");
+    expect(await de("revisar_ruc").manejar({ negocio: crypto.randomUUID() }, "x")).toBe(
+      "sin_empresa",
+    );
+  });
+
+  it("RF-TAL-04: el planeador encola un revisar_ruc por negocio con la consulta vieja, con su clave", async () => {
+    const g = await negocio(e);
+    await avisoVisible(e, g);
+    const fresco = trabajos();
+    expect(await fresco.de("planear_revision_de_ruc").manejar({}, "x")).toBe("planeados 0");
+    await e.dueno("alter table control.verificacion_negocio disable trigger inmutable");
+    try {
+      await e.dueno(
+        "update control.verificacion_negocio set consultado_en = now() - interval '25 hours' where negocio_id = $1",
+        [g.negocioId],
+      );
+    } finally {
+      await e.dueno("alter table control.verificacion_negocio enable always trigger inmutable");
+    }
+    const viejo = trabajos();
+    expect(await viejo.de("planear_revision_de_ruc").manejar({}, "x")).toBe("planeados 1");
+    expect(viejo.encolados).toEqual([
+      { nombre: "revisar_ruc", datos: { negocio: g.negocioId }, clave: g.negocioId },
+    ]);
+  });
+});
+
+describe("RF-TAL-20: anonimizar_vencidos", () => {
+  it("RF-TAL-20: vacía la postulación de un aviso que terminó hace más que el plazo y deja la reciente", async () => {
+    const g = await negocio(e);
+    const viejo = await avisoVisible(e, g);
+    const nuevo = await avisoVisible(e, g);
+    const p = await personaConPerfil(e);
+    const vieja = await postulada(e, p, viejo);
+    const reciente = await postulada(e, p, nuevo);
+    await e.dueno(
+      `update empleo.aviso_publicado set publicado_en = now() - interval '800 days',
+         vence_en = now() - interval '760 days' where id = $1`,
+      [viejo],
+    );
+    const r = await trabajos().de("anonimizar_vencidos").manejar({}, "x");
+    expect(r).toMatch(/^vueltas \d+: 1 postulaciones, /);
+    const filas = await e.dueno<{ id: string; situacion: string; copia: unknown }>(
+      "select id, situacion, copia from empleo.postulacion where id = any($1::uuid[])",
+      [[vieja, reciente]],
+    );
+    const de = (id: string) => filas.find((f) => f.id === id);
+    expect(de(vieja)).toMatchObject({ situacion: "olvidada", copia: null });
+    expect(de(reciente)?.situacion).not.toBe("olvidada");
+    // La segunda corrida no encuentra nada.
+    expect(await trabajos().de("anonimizar_vencidos").manejar({}, "x")).toBe(
+      "vueltas 1: 0 postulaciones, 0 vistas, 0 perfiles, 0 reportes, 0 invitaciones",
+    );
+  });
+});
+
+describe("RF-TAL-20: el perfil sin uso llega aunque tenga muchos perfiles delante", () => {
+  it("RF-TAL-20: si se acaban las vueltas con perfiles por mirar, otra corrida con la misma clave sigue desde ahí y todos se olvidan", async () => {
+    const personas = [
+      await personaConPerfil(e),
+      await personaConPerfil(e),
+      await personaConPerfil(e),
+      await personaConPerfil(e),
+    ];
+    const cuentas = personas.map((x) => x.cuenta);
+    await e.dueno("alter table control.cuenta disable trigger user");
+    await e.dueno("alter table control.sesion disable trigger user");
+    try {
+      await e.dueno(
+        "update control.cuenta set creado_en = now() - interval '800 days' where id = any($1::uuid[])",
+        [cuentas],
+      );
+      await e.dueno(
+        "update control.sesion set creado_en = now() - interval '800 days', actualizado_en = now() - interval '800 days' where cuenta_id = any($1::uuid[])",
+        [cuentas],
+      );
+    } finally {
+      await e.dueno("alter table control.cuenta enable trigger user");
+      await e.dueno("alter table control.sesion enable trigger user");
+    }
+    const t = trabajos(undefined, {
+      negociosPorRevisar: 200,
+      anonimizarPorVuelta: 1,
+      vueltasDeAnonimizar: 2,
+    });
+    const anonimizar = t.de("anonimizar_vencidos");
+    await anonimizar.manejar({}, "x");
+    let siguientes = 0;
+    for (let i = 0; i < 20 && t.encolados.length > 0; i++) {
+      const sigue = t.encolados.shift();
+      expect(sigue?.nombre).toBe("anonimizar_vencidos");
+      // La misma clave que el cron: nunca corren dos a la vez.
+      expect(sigue?.clave).toBe("anonimizar_vencidos");
+      siguientes += 1;
+      await anonimizar.manejar(sigue?.datos ?? {}, "x");
+    }
+    expect(siguientes).toBeGreaterThan(0);
+    const [f] = await e.dueno<{ n: number }>(
+      "select count(*)::int as n from empleo.perfil_postulante where cuenta_id = any($1::uuid[])",
+      [cuentas],
+    );
+    expect(f?.n).toBe(0);
+  });
+});
+
+describe("RF-TAL-20: la fase de los perfiles no vuelve a empezar en la misma corrida", () => {
+  it("RF-TAL-20: cuando el cursor de los perfiles se acaba, las vueltas siguientes solo hacen las otras fases", async () => {
+    const llamadas: unknown[][] = [];
+    // Primera vuelta: perfiles hasta el final (cursor vacío) y postulaciones
+    // pendientes. Las siguientes: solo postulaciones, hasta que no queda nada.
+    const respuestas = [
+      { postulaciones: 1, vistas: 0, perfiles: 1, reportes: 0, invitaciones: 0, cursor: null },
+      { postulaciones: 1, vistas: 0, perfiles: 0, reportes: 0, invitaciones: 0, cursor: null },
+      { postulaciones: 0, vistas: 0, perfiles: 0, reportes: 0, invitaciones: 0, cursor: null },
+    ];
+    const base: BaseDeEmpleo = {
+      async enTransaccion(fn) {
+        return fn({
+          consultar: async (_q, p = []) => {
+            llamadas.push([...p]);
+            return [{ r: respuestas[llamadas.length - 1] }] as never[];
+          },
+        });
+      },
+    };
+    const lista = trabajosDeEmpleo({
+      base,
+      consultas: {},
+      cola: { encolar: async () => {} },
+      lotes: { negociosPorRevisar: 1, anonimizarPorVuelta: 10, vueltasDeAnonimizar: 5 },
+    });
+    const anonimizar = lista.find((t) => t.nombre === "anonimizar_vencidos") as DefinicionDeTrabajo;
+    await anonimizar.manejar({}, "x");
+    expect(llamadas.map((p) => p[2])).toEqual([true, false, false]);
+  });
+});
+
+describe("RNF-SEG-02: el proceso de los trabajos lee su entorno", () => {
+  const url = "postgres://trabajos@base/postgres";
+
+  it("RNF-SEG-02: sin BASE_DE_DATOS_URL_TRABAJOS no arranca, y el error no dice el valor", () => {
+    expect(() => leerEntornoDeTrabajos({})).toThrow("BASE_DE_DATOS_URL_TRABAJOS");
+    const secreto = "mysql://usuario:clave-que-no-se-dice@base";
+    expect(() => leerEntornoDeTrabajos({ BASE_DE_DATOS_URL_TRABAJOS: secreto })).toThrow(
+      /^(?!.*clave-que-no-se-dice).*BASE_DE_DATOS_URL_TRABAJOS/,
+    );
+  });
+
+  it("RNF-SEG-02: los lotes tienen su valor por defecto y su tope", () => {
+    expect(lotesDelEntorno(leerEntornoDeTrabajos({ BASE_DE_DATOS_URL_TRABAJOS: url }))).toEqual({
+      negociosPorRevisar: 200,
+      anonimizarPorVuelta: 500,
+      vueltasDeAnonimizar: 50,
+    });
+    expect(
+      lotesDelEntorno(
+        leerEntornoDeTrabajos({
+          BASE_DE_DATOS_URL_TRABAJOS: url,
+          TRABAJOS_ANONIMIZAR_POR_VUELTA: "100",
+        }),
+      ).anonimizarPorVuelta,
+    ).toBe(100);
+    expect(() =>
+      leerEntornoDeTrabajos({
+        BASE_DE_DATOS_URL_TRABAJOS: url,
+        TRABAJOS_NEGOCIOS_POR_REVISAR: "0",
+      }),
+    ).toThrow("TRABAJOS_NEGOCIOS_POR_REVISAR");
+  });
+});

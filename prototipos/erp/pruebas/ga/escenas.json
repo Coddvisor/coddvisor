@@ -1,0 +1,831 @@
+[
+ {
+  "nombre": "g-resumen",
+  "ruta": "gastos",
+  "tomas": 3,
+  "revisar": "return { h1: txt('h1'), cifras: [...document.querySelectorAll('.cifra b')].map(b => b.textContent.trim()), porPagar: txt('#ga-t-pagar'), nota: txt('#ga-meses-nota') };"
+ },
+ {
+  "nombre": "g-resumen-cel",
+  "ruta": "gastos",
+  "w": 390,
+  "h": 844,
+  "tomas": 5,
+  "revisar": "return { h1: txt('h1'), cifras: [...document.querySelectorAll('.cifra b')].map(b => b.textContent.trim()), porPagar: txt('#ga-t-pagar'), nota: txt('#ga-meses-nota') };"
+ },
+ {
+  "nombre": "g-resumen-oscuro",
+  "ruta": "gastos",
+  "oscuro": true,
+  "tomas": 3
+ },
+ {
+  "nombre": "g-resumen-1024",
+  "ruta": "gastos",
+  "w": 1024,
+  "h": 768,
+  "tomas": 3
+ },
+ {
+  "nombre": "g-lista",
+  "ruta": "gastos",
+  "antes": "await clic('[data-grupo=gastos][data-valor=lista]', 450);",
+  "tomas": 2,
+  "revisar": "return { filas: document.querySelectorAll('.tabla tbody tr').length, pie: txt('.tabla tfoot') };"
+ },
+ {
+  "nombre": "g-lista-cel",
+  "ruta": "gastos",
+  "w": 390,
+  "h": 844,
+  "antes": "await clic('[data-grupo=gastos][data-valor=lista]', 450);",
+  "tomas": 3,
+  "revisar": "return { filas: document.querySelectorAll('.fila-movil').length };"
+ },
+ {
+  "nombre": "g-lista-oscuro",
+  "ruta": "gastos",
+  "oscuro": true,
+  "antes": "await clic('[data-grupo=gastos][data-valor=lista]', 450);"
+ },
+ {
+  "nombre": "g-fijos",
+  "ruta": "gastos",
+  "antes": "await clic('[data-grupo=gastos][data-valor=fijos]', 450);",
+  "tomas": 2,
+  "revisar": "return { cifras: [...document.querySelectorAll('.cifra b')].map(b => b.textContent.trim()), filas: document.querySelectorAll('.fila-ajuste').length };"
+ },
+ {
+  "nombre": "g-fijos-cel",
+  "ruta": "gastos",
+  "w": 390,
+  "h": 844,
+  "antes": "await clic('[data-grupo=gastos][data-valor=fijos]', 450);",
+  "tomas": 3
+ },
+ {
+  "nombre": "g-anotar-panel",
+  "ruta": "gastos",
+  "antes": "await clic('[data-accion=ga-anotar]', 500);",
+  "revisar": "return { titulo: txt('#capas h2'), tipos: document.querySelectorAll('[data-cat]').length, lugares: [...document.querySelectorAll('#g-de option')].map(o => o.textContent) };"
+ },
+ {
+  "nombre": "g-anotar-panel-cel",
+  "ruta": "gastos",
+  "w": 390,
+  "h": 844,
+  "antes": "await clic('[data-accion=ga-anotar]', 500); await clic('#capas details summary', 300);",
+  "tomas": 2
+ },
+ {
+  "nombre": "g-flujo-anotar",
+  "ruta": "gastos",
+  "antes": "\n  const r = window.__r = {};\n  r.saldoAntes = C.saldoLugar('caja-gam'); r.mesAntes = [...document.querySelectorAll('.cifra b')].map(b => b.textContent.trim())[0];\n  await clic('[data-accion=ga-anotar]', 500);\n  await clic('#ok-gasto', 300);\n  r.errores = [txt('#g-error'), txt('#g-error-tipo')];\n  await escribir('#g-monto', '45.50');\n  await clic('[data-cat=transporte]', 150);\n  await escribir('#g-nota', 'Taxi para traer la mercadería');\n  r.lugar = document.querySelector('#g-de').value;\n  await clic('#ok-gasto', 600);\n  r.toast = (document.querySelector('.toast') ? document.querySelector('.toast').textContent.replace(/\\s+/g, ' ').trim() : null); r.saldoDespues = C.saldoLugar('caja-gam'); r.mesDespues = [...document.querySelectorAll('.cifra b')].map(b => b.textContent.trim())[0];\n  const m = C.E.dinero.mov[C.E.dinero.mov.length - 1]; r.mov = { tipo: m.tipo, monto: m.monto, cat: m.cat, lugar: m.lugar, quien: m.quien, sede: m.sede };",
+  "revisar": "const r = window.__r; await clic([...document.querySelectorAll('.toast button')].find(b => /Deshacer/.test(b.textContent)), 500); r.saldoDeshecho = C.saldoLugar('caja-gam'); r.mesDeshecho = [...document.querySelectorAll('.cifra b')].map(b => b.textContent.trim())[0]; return r;"
+ },
+ {
+  "nombre": "g-flujo-anotar-dinero",
+  "ruta": "gastos",
+  "antes": "\n  const r = window.__r = { antes: C.saldoLugar('caja-gam') };\n  await clic('[data-accion=ga-anotar]', 500); await escribir('#g-monto', '60'); await clic('[data-cat=bolsas]', 150); await clic('#ok-gasto', 600);\n  C.cerrarTodo(); C.ir('cobros-dinero'); await pausa(700);\n  r.despues = C.saldoLugar('caja-gam'); r.enPantalla = (document.querySelector('#contenido').textContent.match(/S\\/\\s?[\\d,]+\\.\\d\\d/g) || []).slice(0, 8);",
+  "revisar": "return window.__r;"
+ },
+ {
+  "nombre": "g-flujo-anular",
+  "ruta": "gastos",
+  "antes": "\n  const r = window.__r = {};\n  const m = C.E.dinero.mov.filter(x => x.tipo === 'gasto' && /Bolsas de papel/.test(x.nota || '') && !x.anulado).sort((a, b) => b.fecha - a.fecha)[0];\n  r.id = m.id; r.lugar = m.lugar; r.saldoAntes = C.saldoLugar(m.lugar); r.mesAntes = [...document.querySelectorAll('.cifra b')].map(b => b.textContent.trim())[0]; r.movsAntes = C.E.dinero.mov.length;\n  await clic('[data-grupo=gastos][data-valor=lista]', 450);\n  await clic('.ga-abrir[data-id=\"' + m.id + '\"]', 500);\n  r.detalle = txt('#capas .resumen-filas');\n  await clic('#capas [data-accion=ga-anular]', 500);\n  await clic('#ok-anular', 300); r.errorMotivo = txt('#ga-error-motivo');\n  await clic('[data-motivo]', 200);\n  await clic('#ok-anular', 600);\n  r.toast = (document.querySelector('.toast') ? document.querySelector('.toast').textContent.replace(/\\s+/g, ' ').trim() : null); r.anulado = !!m.anulado; r.motivo = m.anulado && m.anulado.motivo; r.saldoDespues = C.saldoLugar(m.lugar);\n  r.movsDespues = C.E.dinero.mov.length; const u = C.E.dinero.mov[C.E.dinero.mov.length - 1]; r.ultimo = { tipo: u.tipo, monto: u.monto, lugar: u.lugar };\n  r.sigueEnLista = !!document.querySelector('.ga-abrir[data-id=\"' + m.id + '\"]');",
+  "revisar": "const r = window.__r; await clic('[data-grupo=gastos][data-valor=resumen]', 450); r.mesDespues = [...document.querySelectorAll('.cifra b')].map(b => b.textContent.trim())[0]; return r;"
+ },
+ {
+  "nombre": "g-flujo-pagar-fijo",
+  "ruta": "gastos",
+  "antes": "\n  const r = window.__r = {};\n  r.bancoAntes = C.saldoLugar('banco'); r.porPagarAntes = txt('#ga-t-pagar');\n  await clic('[data-accion=ga-pagar-fijo][data-id=internet]', 500);\n  r.titulo = txt('#capas h2'); r.monto = document.querySelector('#g-monto').value; r.de = document.querySelector('#g-de').value;\n  await clic('#ok-gasto', 600);\n  r.toast = (document.querySelector('.toast') ? document.querySelector('.toast').textContent.replace(/\\s+/g, ' ').trim() : null); r.bancoDespues = C.saldoLugar('banco'); r.porPagarDespues = txt('#ga-t-pagar');",
+  "revisar": "return window.__r;"
+ },
+ {
+  "nombre": "g-pagar-fijo-panel",
+  "ruta": "gastos",
+  "antes": "await clic('[data-accion=ga-pagar-fijo][data-id=internet]', 500);"
+ },
+ {
+  "nombre": "g-ver-gasto",
+  "ruta": "gastos",
+  "antes": "await clic('[data-grupo=gastos][data-valor=lista]', 450); const m = C.E.dinero.mov.find(x => x.tipo === 'gasto' && x.foto); await clic('.ga-abrir[data-id=\"' + m.id + '\"]', 500);",
+  "revisar": "return { titulo: txt('#capas h2'), pie: txt('#capas .panel__pie') };"
+ },
+ {
+  "nombre": "g-lc",
+  "ruta": "gastos",
+  "antes": "await como('lc');",
+  "revisar": "return { h1: txt('h1'), cifras: [...document.querySelectorAll('.cifra b')].map(b => b.textContent.trim()), aviso: txt('#contenido .aviso'), botones: [...document.querySelectorAll('#contenido .btn, #contenido .btn-ico')].map(b => (b.textContent.trim() || b.getAttribute('aria-label') || '').slice(0, 40)), pestanas: document.querySelectorAll('[data-grupo=gastos]').length };"
+ },
+ {
+  "nombre": "g-lc-cel",
+  "ruta": "gastos",
+  "w": 390,
+  "h": 844,
+  "antes": "await como('lc');",
+  "tomas": 2
+ },
+ {
+  "nombre": "g-lc-anota",
+  "ruta": "gastos",
+  "antes": "\n  await como('lc'); const r = window.__r = {};\n  await clic('[data-accion=ga-anotar]', 500);\n  r.lugares = [...document.querySelectorAll('#g-de option')].map(o => o.textContent.trim()); r.notaTope = txt('#capas .campo__nota');\n  await escribir('#g-monto', '18'); await clic('[data-cat=transporte]', 150); await clic('#ok-gasto', 600);\n  r.toast = (document.querySelector('.toast') ? document.querySelector('.toast').textContent.replace(/\\s+/g, ' ').trim() : null); r.pin = !!document.querySelector('#pin-autoriza');\n  r.misGastos = document.querySelectorAll('#contenido [data-accion=ga-ver]').length;",
+  "revisar": "return window.__r;"
+ },
+ {
+  "nombre": "g-lc-tope",
+  "ruta": "gastos",
+  "antes": "\n  await como('lc'); const r = window.__r = {};\n  r.movs = C.E.dinero.mov.length;\n  await clic('[data-accion=ga-anotar]', 500);\n  await escribir('#g-monto', '350'); await clic('[data-cat=arreglos]', 150); await clic('#ok-gasto', 600);\n  r.pideAutorizacion = txt('#pin-autoriza h2'); r.texto = txt('#pin-autoriza .medio'); r.quienes = [...document.querySelectorAll('#pin-autoriza .pdv-persona')].map(b => b.dataset.id);\n  r.sinGuardar = C.E.dinero.mov.length === r.movs;",
+  "revisar": "const r = window.__r; await clic('#pin-autoriza .pdv-persona[data-id=\"dr\"]', 450); for (const t of '123456') await clic('#pin-autoriza [data-tecla=\"' + t + '\"]', 120); await pausa(700);\n  const m = C.E.dinero.mov[C.E.dinero.mov.length - 1]; r.guardado = C.E.dinero.mov.length === r.movs + 1; r.mov = { monto: m.monto, quien: m.quien, autorizo: m.autorizo, cat: m.cat };\n  r.toast = (document.querySelector('.toast') ? document.querySelector('.toast').textContent.replace(/\\s+/g, ' ').trim() : null); r.capas = document.querySelectorAll('#capas > *').length; return r;"
+ },
+ {
+  "nombre": "g-lc-tope-pin-cel",
+  "ruta": "gastos",
+  "w": 390,
+  "h": 844,
+  "antes": "await como('lc'); await clic('[data-accion=ga-anotar]', 500); await escribir('#g-monto', '350'); await clic('[data-cat=arreglos]', 150); await clic('#ok-gasto', 600); await clic('#pin-autoriza .pdv-persona[data-id=\"dr\"]', 450);"
+ },
+ {
+  "nombre": "g-dr",
+  "ruta": "gastos",
+  "antes": "await como('dr');",
+  "tomas": 2,
+  "revisar": "return { h1: txt('h1'), cifras: [...document.querySelectorAll('.cifra b')].map(b => b.textContent.trim()), aviso: txt('#contenido .aviso'), botones: [...document.querySelectorAll('#contenido .btn, #contenido .btn-ico')].map(b => (b.textContent.trim() || b.getAttribute('aria-label') || '').slice(0, 40)), filas: document.querySelectorAll('#contenido [data-accion=ga-ver]').length };"
+ },
+ {
+  "nombre": "g-contador",
+  "ruta": "gastos",
+  "antes": "C.miembro('dr').rol = 'contador'; await como('dr');",
+  "tomas": 2,
+  "revisar": "return { h1: txt('h1'), cifras: [...document.querySelectorAll('.cifra b')].map(b => b.textContent.trim()), botones: [...document.querySelectorAll('#contenido .btn, #contenido .btn-ico')].map(b => (b.textContent.trim() || b.getAttribute('aria-label') || '').slice(0, 40)).filter((x, i, a) => a.indexOf(x) === i), anotar: !!document.querySelector('[data-accion=ga-anotar]') };"
+ },
+ {
+  "nombre": "g-ajustes",
+  "ruta": "gastos",
+  "antes": "await clic('[data-accion=ga-ajustes]', 500);",
+  "revisar": "\n  const r = { titulo: txt('#capas h2'), topeAntes: C.gastos().tope };\n  await escribir('#ga-tope', '500'); await escribir('#ga-tipo-nuevo', 'Limpieza'); await clic('#ga-tipo-mas', 300);\n  r.tipos = [...document.querySelectorAll('#ga-tipos > *')].map(x => x.textContent.replace(/\\s+/g, ' ').trim()).slice(-3);\n  await clic('#ok-ajustes', 600);\n  r.toast = (document.querySelector('.toast') ? document.querySelector('.toast').textContent.replace(/\\s+/g, ' ').trim() : null); r.tope = C.gastos().tope; r.propios = C.gastos().tiposPropios.map(t => t.nombre + ':' + (t.estado || 'activo'));\n  await clic('[data-accion=ga-anotar]', 500); r.enAnotar = [...document.querySelectorAll('[data-cat]')].map(b => b.textContent.trim()); return r;"
+ },
+ {
+  "nombre": "g-fijo-nuevo",
+  "ruta": "gastos",
+  "antes": "await clic('[data-grupo=gastos][data-valor=fijos]', 450); window.__r = { antes: document.querySelectorAll('.fila-ajuste').length }; await clic('[data-accion=ga-fijo-nuevo]', 500);",
+  "revisar": "\n  const r = window.__r; await clic('#ok-fijo', 300); r.errores = [txt('#gf-error-nombre'), txt('#gf-error')];\n  await escribir('#gf-nombre', 'Limpieza de vitrinas'); await escribir('#gf-monto', '80'); await escribir('#gf-dia', '28');\n  await clic('#ok-fijo', 600); r.toast = (document.querySelector('.toast') ? document.querySelector('.toast').textContent.replace(/\\s+/g, ' ').trim() : null); r.despues = document.querySelectorAll('.fila-ajuste').length;\n  r.fila = [...document.querySelectorAll('.fila-ajuste')].map(x => x.textContent.replace(/\\s+/g, ' ').trim()).find(t => /Limpieza/.test(t));\n  await clic([...document.querySelectorAll('.toast button')].find(b => /Deshacer/.test(b.textContent)), 500); r.deshecho = document.querySelectorAll('.fila-ajuste').length; return r;"
+ },
+ {
+  "nombre": "g-fijo-menu",
+  "ruta": "gastos",
+  "antes": "await clic('[data-grupo=gastos][data-valor=fijos]', 450); await clic('[data-accion=ga-fijo-menu]', 400);",
+  "revisar": "return { menu: [...document.querySelectorAll('#capas [role=menuitem], #capas .menu button')].map(b => b.textContent.trim()) };"
+ },
+ {
+  "nombre": "g-vacio",
+  "ruta": "gastos",
+  "antes": "const s = C.gastos(); C.E.dinero.mov = C.E.dinero.mov.filter(m => m.tipo !== 'gasto'); s.fijos.forEach(f => { f.estado = 'eliminado'; }); C.guardar(); C.resolver(); await pausa(400);",
+  "tomas": 2,
+  "revisar": "return { cifras: [...document.querySelectorAll('.cifra b')].map(b => b.textContent.trim()), vacios: [...document.querySelectorAll('.vacio')].map(v => v.textContent.replace(/\\s+/g, ' ').trim().slice(0, 90)) };"
+ },
+ {
+  "nombre": "g-vacio-lista",
+  "ruta": "gastos",
+  "antes": "const s = C.gastos(); C.E.dinero.mov = C.E.dinero.mov.filter(m => m.tipo !== 'gasto'); s.fijos.forEach(f => { f.estado = 'eliminado'; }); C.guardar(); await clic('[data-grupo=gastos][data-valor=lista]', 450);",
+  "revisar": "const a = [...document.querySelectorAll('.vacio')].map(v => v.textContent.replace(/\\s+/g, ' ').trim().slice(0, 90)); await clic('[data-grupo=gastos][data-valor=fijos]', 450); return { lista: a, fijos: [...document.querySelectorAll('.vacio')].map(v => v.textContent.replace(/\\s+/g, ' ').trim().slice(0, 90)) };"
+ },
+ {
+  "nombre": "g-plan-chico",
+  "ruta": "gastos",
+  "antes": "C.E.negocioDatos.plan = 'p1'; C.guardar(); C.resolver(); await pausa(400);",
+  "revisar": "return { tiene: C.tieneFuncion('gastos'), pantalla: ({ h1: txt('h1'), cuerpo: (document.querySelector('#contenido') || document.body).textContent.replace(/\\s+/g, ' ').trim().slice(0, 220) }), avisos: C.avisosGastos() };"
+ },
+ {
+  "nombre": "f-flujo",
+  "ruta": "flujo-de-caja",
+  "tomas": 4,
+  "revisar": "return { h2: txt('#fc-t-resp'), cifras: [...document.querySelectorAll('.cifra b')].map(b => b.textContent.trim()), semanas: [...document.querySelectorAll('.fc-sem summary')].map(s => s.textContent.replace(/\\s+/g, ' ').trim()), bajas: document.querySelectorAll('.fc-sem .estado').length };"
+ },
+ {
+  "nombre": "f-flujo-cel",
+  "ruta": "flujo-de-caja",
+  "w": 390,
+  "h": 844,
+  "tomas": 6
+ },
+ {
+  "nombre": "f-flujo-oscuro",
+  "ruta": "flujo-de-caja",
+  "oscuro": true,
+  "tomas": 3
+ },
+ {
+  "nombre": "f-flujo-1024",
+  "ruta": "flujo-de-caja",
+  "w": 1024,
+  "h": 768,
+  "tomas": 4
+ },
+ {
+  "nombre": "f-semana",
+  "ruta": "flujo-de-caja",
+  "antes": "const d = document.querySelector('.fc-sem'); d.open = true; d.scrollIntoView({ block: 'start' }); await pausa(300);",
+  "revisar": "return { items: [...document.querySelectorAll('.fc-sem[open] .fc-item')].map(x => x.textContent.replace(/\\s+/g, ' ').trim()) };"
+ },
+ {
+  "nombre": "f-semana-cel",
+  "ruta": "flujo-de-caja",
+  "w": 390,
+  "h": 844,
+  "antes": "const d = document.querySelector('.fc-sem'); d.open = true; d.scrollIntoView({ block: 'start' }); await pausa(300);"
+ },
+ {
+  "nombre": "f-seguro",
+  "ruta": "flujo-de-caja",
+  "antes": "window.__r = { antes: txt('#fc-t-resp') }; await clic('[data-accion=fc-modo][data-valor=seguro]', 500);",
+  "tomas": 2,
+  "revisar": "const r = window.__r; r.despues = txt('#fc-t-resp'); r.cifras = [...document.querySelectorAll('.cifra b')].map(b => b.textContent.trim()); r.guardado = C.gastos().soloSeguro; return r;"
+ },
+ {
+  "nombre": "f-colchon",
+  "ruta": "flujo-de-caja",
+  "antes": "window.__r = { antes: txt('#fc-t-resp') }; await clic('[data-accion=fc-colchon]', 500);",
+  "revisar": "\n  const r = window.__r; await escribir('#fc-colchon', ''); await clic('#ok-colchon', 300); r.error = txt('#fc-error-colchon');\n  await escribir('#fc-colchon', '400'); await clic('#ok-colchon', 600); r.toast = (document.querySelector('.toast') ? document.querySelector('.toast').textContent.replace(/\\s+/g, ' ').trim() : null); r.despues = txt('#fc-t-resp') || txt('#contenido .aviso.ok'); r.colchon = C.gastos().colchon; r.avisos = C.avisosGastos().map(a => a.id);\n  await clic([...document.querySelectorAll('.toast button')].find(b => /Deshacer/.test(b.textContent)), 500); r.deshecho = C.gastos().colchon; return r;"
+ },
+ {
+  "nombre": "f-agregar",
+  "ruta": "flujo-de-caja",
+  "antes": "window.__r = { cifras: [...document.querySelectorAll('.cifra b')].map(b => b.textContent.trim()) }; await clic('[data-accion=fc-agregar]', 500);",
+  "revisar": "\n  const r = window.__r; await clic('#ok-flujo', 300); r.errores = [txt('#fc-error-nombre'), txt('#fc-error')];\n  await clic('[data-sentido=entra]', 150); await escribir('#fc-nombre', 'Préstamo de la cooperativa'); await escribir('#fc-monto', '4000');\n  await clic('#ok-flujo', 600); r.toast = (document.querySelector('.toast') ? document.querySelector('.toast').textContent.replace(/\\s+/g, ' ').trim() : null); r.despues = [...document.querySelectorAll('.cifra b')].map(b => b.textContent.trim()); r.aMano = C.gastos().aMano.map(x => x.nombre + ':' + x.monto + ':' + (x.estado || 'activo'));\n  r.h2 = txt('#fc-t-resp'); return r;"
+ },
+ {
+  "nombre": "f-lc",
+  "ruta": "flujo-de-caja",
+  "antes": "await como('lc');",
+  "revisar": "return ({ h1: txt('h1'), cuerpo: (document.querySelector('#contenido') || document.body).textContent.replace(/\\s+/g, ' ').trim().slice(0, 220) });"
+ },
+ {
+  "nombre": "f-dr",
+  "ruta": "flujo-de-caja",
+  "antes": "await como('dr');",
+  "revisar": "return ({ h1: txt('h1'), cuerpo: (document.querySelector('#contenido') || document.body).textContent.replace(/\\s+/g, ' ').trim().slice(0, 220) });"
+ },
+ {
+  "nombre": "f-contador",
+  "ruta": "flujo-de-caja",
+  "antes": "C.miembro('dr').rol = 'contador'; await como('dr');",
+  "revisar": "return { h1: txt('h1'), h2: txt('#fc-t-resp'), botones: [...document.querySelectorAll('#contenido .btn, #contenido .btn-ico')].map(b => (b.textContent.trim() || b.getAttribute('aria-label') || '').slice(0, 40)) };"
+ },
+ {
+  "nombre": "i-rq",
+  "ruta": "inicio",
+  "tomas": 2,
+  "revisar": "return { gastos: C.avisosGastos().map(a => a.id + ' > ' + a.ruta), reclamos: C.avisosReclamos().map(a => a.id + ' > ' + a.ruta), vencimientos: C.avisosVencimientos().map(a => a.id + ' > ' + a.ruta), rutasOk: C.avisosGastos().concat(C.avisosReclamos(), C.avisosVencimientos()).every(a => C.existeRuta(a.ruta)), forma: C.avisosGastos().concat(C.avisosReclamos(), C.avisosVencimientos()).every(a => Object.keys(a).sort().join() === 'boton,icono,id,ruta,texto,titulo,tono'), abren: C.avisosGastos().concat(C.avisosReclamos(), C.avisosVencimientos()).every(a => !C.rutaSinPermiso(a.ruta) && !C.rutaSinPlan(a.ruta)) };"
+ },
+ {
+  "nombre": "i-dr",
+  "ruta": "inicio",
+  "antes": "await como('dr');",
+  "tomas": 2,
+  "revisar": "return { gastos: C.avisosGastos().map(a => a.id + ' > ' + a.ruta), reclamos: C.avisosReclamos().map(a => a.id + ' > ' + a.ruta), vencimientos: C.avisosVencimientos().map(a => a.id + ' > ' + a.ruta), rutasOk: C.avisosGastos().concat(C.avisosReclamos(), C.avisosVencimientos()).every(a => C.existeRuta(a.ruta)), forma: C.avisosGastos().concat(C.avisosReclamos(), C.avisosVencimientos()).every(a => Object.keys(a).sort().join() === 'boton,icono,id,ruta,texto,titulo,tono'), abren: C.avisosGastos().concat(C.avisosReclamos(), C.avisosVencimientos()).every(a => !C.rutaSinPermiso(a.ruta) && !C.rutaSinPlan(a.ruta)) };"
+ },
+ {
+  "nombre": "i-lc",
+  "ruta": "inicio",
+  "antes": "await como('lc');",
+  "revisar": "return { gastos: C.avisosGastos().map(a => a.id + ' > ' + a.ruta), reclamos: C.avisosReclamos().map(a => a.id + ' > ' + a.ruta), vencimientos: C.avisosVencimientos().map(a => a.id + ' > ' + a.ruta), rutasOk: C.avisosGastos().concat(C.avisosReclamos(), C.avisosVencimientos()).every(a => C.existeRuta(a.ruta)), forma: C.avisosGastos().concat(C.avisosReclamos(), C.avisosVencimientos()).every(a => Object.keys(a).sort().join() === 'boton,icono,id,ruta,texto,titulo,tono'), abren: C.avisosGastos().concat(C.avisosReclamos(), C.avisosVencimientos()).every(a => !C.rutaSinPermiso(a.ruta) && !C.rutaSinPlan(a.ruta)) };"
+ },
+ {
+  "nombre": "i-contador",
+  "ruta": "inicio",
+  "antes": "C.miembro('dr').rol = 'contador'; await como('dr');",
+  "revisar": "return { gastos: C.avisosGastos().map(a => a.id + ' > ' + a.ruta), reclamos: C.avisosReclamos().map(a => a.id + ' > ' + a.ruta), vencimientos: C.avisosVencimientos().map(a => a.id + ' > ' + a.ruta), rutasOk: C.avisosGastos().concat(C.avisosReclamos(), C.avisosVencimientos()).every(a => C.existeRuta(a.ruta)), forma: C.avisosGastos().concat(C.avisosReclamos(), C.avisosVencimientos()).every(a => Object.keys(a).sort().join() === 'boton,icono,id,ruta,texto,titulo,tono'), abren: C.avisosGastos().concat(C.avisosReclamos(), C.avisosVencimientos()).every(a => !C.rutaSinPermiso(a.ruta) && !C.rutaSinPlan(a.ruta)) };"
+ },
+ {
+  "nombre": "r-lista",
+  "ruta": "reclamos",
+  "tomas": 2,
+  "revisar": "return { h1: txt('h1'), cifras: [...document.querySelectorAll('.cifra b')].map(b => b.textContent.trim()), filas: [...document.querySelectorAll('.lista-simple > a')].map(a => a.getAttribute('href') + ' ' + (a.querySelector('.estado') ? a.querySelector('.estado').textContent.trim() : '')), qr: document.querySelectorAll('.rc-sede').length };"
+ },
+ {
+  "nombre": "r-lista-cel",
+  "ruta": "reclamos",
+  "w": 390,
+  "h": 844,
+  "tomas": 5
+ },
+ {
+  "nombre": "r-lista-oscuro",
+  "ruta": "reclamos",
+  "oscuro": true,
+  "tomas": 2
+ },
+ {
+  "nombre": "r-lista-1024",
+  "ruta": "reclamos",
+  "w": 1024,
+  "h": 768,
+  "tomas": 3
+ },
+ {
+  "nombre": "r-respondidos",
+  "ruta": "reclamos",
+  "antes": "await clic('[data-grupo=reclamos][data-valor=resp]', 450);",
+  "revisar": "return { h1: txt('h1'), cifras: [...document.querySelectorAll('.cifra b')].map(b => b.textContent.trim()), filas: [...document.querySelectorAll('.lista-simple > a')].map(a => a.getAttribute('href') + ' ' + (a.querySelector('.estado') ? a.querySelector('.estado').textContent.trim() : '')), qr: document.querySelectorAll('.rc-sede').length };"
+ },
+ {
+  "nombre": "r-todos",
+  "ruta": "reclamos",
+  "antes": "await clic('[data-grupo=reclamos][data-valor=todos]', 450);",
+  "tomas": 2,
+  "revisar": "return { h1: txt('h1'), cifras: [...document.querySelectorAll('.cifra b')].map(b => b.textContent.trim()), filas: [...document.querySelectorAll('.lista-simple > a')].map(a => a.getAttribute('href') + ' ' + (a.querySelector('.estado') ? a.querySelector('.estado').textContent.trim() : '')), qr: document.querySelectorAll('.rc-sede').length };"
+ },
+ {
+  "nombre": "r-sede-oli",
+  "ruta": "reclamos",
+  "antes": "await clic('[data-accion=rc-sede][data-valor=oli]', 450);",
+  "revisar": "return { h1: txt('h1'), cifras: [...document.querySelectorAll('.cifra b')].map(b => b.textContent.trim()), filas: [...document.querySelectorAll('.lista-simple > a')].map(a => a.getAttribute('href') + ' ' + (a.querySelector('.estado') ? a.querySelector('.estado').textContent.trim() : '')), qr: document.querySelectorAll('.rc-sede').length };"
+ },
+ {
+  "nombre": "r-detalle",
+  "ruta": "reclamo-GAM-2026-0005",
+  "tomas": 2,
+  "revisar": "return { h1: txt('h1'), plazo: txt('.rc-plazo'), estados: [...document.querySelectorAll('#contenido .estado')].map(x => x.textContent.trim()), botones: [...document.querySelectorAll('#contenido .btn, #contenido .btn-ico')].map(b => (b.textContent.trim() || b.getAttribute('aria-label') || '').slice(0, 40)) };"
+ },
+ {
+  "nombre": "r-detalle-cel",
+  "ruta": "reclamo-GAM-2026-0005",
+  "w": 390,
+  "h": 844,
+  "tomas": 4
+ },
+ {
+  "nombre": "r-detalle-oscuro",
+  "ruta": "reclamo-GAM-2026-0007",
+  "oscuro": true,
+  "tomas": 2,
+  "revisar": "return { h1: txt('h1'), venta: (document.querySelector('.resumen-filas a') || {}).href, leido: C.reclamos().lista.find(x => x.numero === 'GAM-2026-0007').leido.quien, hist: document.querySelectorAll('.hechos li').length };"
+ },
+ {
+  "nombre": "r-detalle-dos",
+  "ruta": "reclamo-OLI-2026-0002",
+  "tomas": 2,
+  "revisar": "return { h1: txt('h1'), respuestas: [...document.querySelectorAll('.rc-resp__cab')].map(x => x.textContent.replace(/\\s+/g, ' ').trim()), botones: [...document.querySelectorAll('#contenido .btn, #contenido .btn-ico')].map(b => (b.textContent.trim() || b.getAttribute('aria-label') || '').slice(0, 40)) };"
+ },
+ {
+  "nombre": "r-detalle-dos-cel",
+  "ruta": "reclamo-OLI-2026-0002",
+  "w": 390,
+  "h": 844,
+  "tomas": 4
+ },
+ {
+  "nombre": "r-no-existe",
+  "ruta": "reclamo-GAM-2026-9999",
+  "revisar": "return ({ h1: txt('h1'), cuerpo: (document.querySelector('#contenido') || document.body).textContent.replace(/\\s+/g, ' ').trim().slice(0, 220) });"
+ },
+ {
+  "nombre": "r-responder",
+  "ruta": "reclamo-GAM-2026-0005",
+  "antes": "\n  const r = window.__r = {}; r.avisosAntes = C.avisosReclamos().map(a => a.id);\n  await clic('[data-accion=rc-responder]', 500);\n  await clic('#rc-ok-responder', 300); r.errores = [txt('#rc-error-texto'), txt('#rc-error-ofrece')];\n  await escribir('#rc-texto', 'Señora Yolanda, le pedimos disculpas por la demora. Su pantalón ya está listo y le devolvemos lo que pagó por el arreglo.');\n  await clic('#rc-ok-responder', 300); r.errorOfrece = txt('#rc-error-ofrece');\n  await clic('[data-ofrece=devolucion]', 200);\n  r.canales = [...document.querySelectorAll('[data-canal]')].map(b => b.textContent.trim()); r.notaCanal = txt('#rc-nota-canal');\n  await clic('[data-canal=correo]', 200); r.notaCorreo = txt('#rc-nota-canal');",
+  "revisar": "const r = window.__r; await clic('#rc-ok-responder', 700);\n  r.toast = (document.querySelector('.toast') ? document.querySelector('.toast').textContent.replace(/\\s+/g, ' ').trim() : null); r.estados = [...document.querySelectorAll('#contenido .estado')].map(x => x.textContent.trim()); r.respuesta = txt('.rc-resp__cab'); r.boton = [...document.querySelectorAll('#contenido .btn, #contenido .btn-ico')].map(b => (b.textContent.trim() || b.getAttribute('aria-label') || '').slice(0, 40));\n  const x = C.reclamos().lista.find(y => y.numero === 'GAM-2026-0005'); r.respuestas = x.respuestas.length; r.hist = x.historial.length; r.avisosDespues = C.avisosReclamos().map(a => a.id);\n  C.ir('reclamos'); await pausa(500); r.cifras = [...document.querySelectorAll('.cifra b')].map(b => b.textContent.trim()); r.porResponder = [...document.querySelectorAll('.lista-simple > a')].map(a => a.getAttribute('href') + ' ' + (a.querySelector('.estado') ? a.querySelector('.estado').textContent.trim() : '')); return r;"
+ },
+ {
+  "nombre": "r-responder-cel",
+  "ruta": "reclamo-GAM-2026-0007",
+  "w": 390,
+  "h": 844,
+  "antes": "await clic('[data-accion=rc-responder]', 500);",
+  "tomas": 2
+ },
+ {
+  "nombre": "r-respondido",
+  "ruta": "reclamo-GAM-2026-0005",
+  "antes": "await clic('[data-accion=rc-responder]', 500); await escribir('#rc-texto', 'Señora Yolanda, le pedimos disculpas por la demora. Su pantalón ya está listo y le devolvemos lo que pagó.'); await clic('[data-ofrece=devolucion]', 200); await clic('#rc-ok-responder', 700);",
+  "tomas": 2
+ },
+ {
+  "nombre": "r-otra-respuesta",
+  "ruta": "reclamo-OLI-2026-0002",
+  "antes": "\n  const r = window.__r = {}; const x = C.reclamos().lista.find(y => y.numero === 'OLI-2026-0002'); r.antes = x.respuestas.length; r.primera = x.respuestas[0].texto;\n  await clic('[data-accion=rc-responder]', 500); r.titulo = txt('#capas h2'); r.aviso = txt('#capas .aviso');\n  await escribir('#rc-texto', 'Le confirmamos que su vale ya está activo y lo puede usar en cualquiera de las dos tiendas.'); await clic('[data-ofrece=vale]', 200); await clic('#rc-ok-responder', 700);\n  r.despues = x.respuestas.length; r.primeraIgual = x.respuestas[0].texto === r.primera; r.enPantalla = document.querySelectorAll('.rc-resp').length;",
+  "revisar": "const r = window.__r; await clic([...document.querySelectorAll('.toast button')].find(b => /Deshacer/.test(b.textContent)), 500); r.deshecho = C.reclamos().lista.find(y => y.numero === 'OLI-2026-0002').respuestas.length; return r;"
+ },
+ {
+  "nombre": "r-hoja",
+  "ruta": "libro-reclamaciones-gam",
+  "revisar": "return { h1: txt('h1'), negocio: txt('.rc-hoja__negocio'), campos: document.querySelectorAll('#rc-form .control').length, menu: !!document.querySelector('.lateral, #menu, nav.menu'), alto: document.querySelector('.entrar').scrollHeight, rueda: getComputedStyle(document.querySelector('.entrar')).overflowY };"
+ },
+ {
+  "nombre": "r-hoja-2",
+  "ruta": "libro-reclamaciones-gam",
+  "antes": "const c = document.querySelector('.entrar'); c.scrollTop = 760; window.scrollTo(0, 760); await pausa(300);"
+ },
+ {
+  "nombre": "r-hoja-3",
+  "ruta": "libro-reclamaciones-gam",
+  "antes": "const c = document.querySelector('.entrar'); c.scrollTop = 1520; window.scrollTo(0, 1520); await pausa(300);"
+ },
+ {
+  "nombre": "r-hoja-cel",
+  "ruta": "libro-reclamaciones-oli",
+  "w": 390,
+  "h": 844,
+  "revisar": "return { negocio: txt('.rc-hoja__negocio') };"
+ },
+ {
+  "nombre": "r-hoja-cel-2",
+  "ruta": "libro-reclamaciones-oli",
+  "w": 390,
+  "h": 844,
+  "antes": "const c = document.querySelector('.entrar'); c.scrollTop = 700; window.scrollTo(0, 700); await pausa(300);"
+ },
+ {
+  "nombre": "r-hoja-cel-3",
+  "ruta": "libro-reclamaciones-oli",
+  "w": 390,
+  "h": 844,
+  "antes": "const c = document.querySelector('.entrar'); c.scrollTop = 1400; window.scrollTo(0, 1400); await pausa(300);"
+ },
+ {
+  "nombre": "r-hoja-cel-4",
+  "ruta": "libro-reclamaciones-oli",
+  "w": 390,
+  "h": 844,
+  "antes": "const c = document.querySelector('.entrar'); c.scrollTop = 2100; window.scrollTo(0, 2100); await pausa(300);"
+ },
+ {
+  "nombre": "r-hoja-oscuro",
+  "ruta": "libro-reclamaciones-gam",
+  "w": 390,
+  "h": 844,
+  "oscuro": true,
+  "antes": "const c = document.querySelector('.entrar'); c.scrollTop = 1400; window.scrollTo(0, 1400); await pausa(300);"
+ },
+ {
+  "nombre": "r-hoja-sin-sede",
+  "ruta": "libro-reclamaciones",
+  "revisar": "return { negocio: txt('.rc-hoja__negocio') };"
+ },
+ {
+  "nombre": "r-hoja-errores",
+  "ruta": "libro-reclamaciones-gam",
+  "w": 390,
+  "h": 844,
+  "antes": "await clic('#rc-form [type=submit]', 400); window.__r = { errores: [...document.querySelectorAll('#rc-form .campo__error')].map(x => x.textContent.trim()), foco: document.activeElement.id, total: C.reclamos().lista.length };",
+  "revisar": "\n  const r = window.__r; await escribir('#rc-h-nombre', 'Rosario Huamán'); await escribir('#rc-h-num', '123'); await escribir('#rc-h-correo', 'rosario@'); await clic('#rc-form [type=submit]', 400);\n  r.errores2 = [...document.querySelectorAll('#rc-form .campo__error')].map(x => x.textContent.trim()); r.total2 = C.reclamos().lista.length; return r;"
+ },
+ {
+  "nombre": "r-hoja-envio",
+  "ruta": "libro-reclamaciones-gam",
+  "w": 390,
+  "h": 844,
+  "antes": "\n  const r = window.__r = { antes: C.reclamos().lista.length }; \n  await escribir('#rc-h-nombre', 'Rosario Huamán Torres'); await escribir('#rc-h-num', '40000099'); await escribir('#rc-h-celular', '987 000 699');\n  await escribir('#rc-h-desc', 'Blusa de lino, talla S'); await escribir('#rc-h-monto', '89.90');\n  await escribir('#rc-h-detalle', 'La blusa se encogió en la primera lavada, siguiendo la etiqueta.'); await escribir('#rc-h-pedido', 'Que me la cambien por otra o me devuelvan mi dinero.');\n  const v = C.E.ventas.find(x => x.sede === 'gam' && !x.anulada); r.boleta = v.id; await escribir('#rc-h-boleta', v.id.toLowerCase());\n  await clic('#rc-form [type=submit]', 600);\n  r.h1 = txt('h1'); r.bajada = txt('.bajada'); r.constancia = txt('.papel'); r.despues = C.reclamos().lista.length; r.arriba = document.querySelector('.entrar').scrollTop;",
+  "revisar": "const r = window.__r; const x = C.reclamos().lista[C.reclamos().lista.length - 1];\n  r.reclamo = { numero: x.numero, sede: x.sede, venta: x.venta, plazoDias: x.plazoDias, vence: C.fecha(x.vence), leido: x.leido, monto: x.monto };\n  C.ir('reclamos'); await pausa(600); r.cifras = [...document.querySelectorAll('.cifra b')].map(b => b.textContent.trim()); r.fila = [...document.querySelectorAll('.lista-simple > a')].map(a => a.textContent.replace(/\\s+/g, ' ').trim()).find(t => /Rosario/.test(t));\n  r.avisos = C.avisosReclamos().map(a => a.titulo);\n  C.ir('reclamo-' + x.numero); await pausa(600); r.detalle = { h1: txt('h1'), venta: txt('.resumen-filas'), leido: x.leido && x.leido.quien, hist: [...document.querySelectorAll('.hechos li')].map(l => l.textContent.replace(/\\s+/g, ' ').trim()) }; return r;"
+ },
+ {
+  "nombre": "r-hoja-enviada",
+  "ruta": "libro-reclamaciones-gam",
+  "antes": "\n  await escribir('#rc-h-nombre', 'Rosario Huamán Torres'); await escribir('#rc-h-num', '40000099'); await escribir('#rc-h-celular', '987 000 699');\n  await escribir('#rc-h-desc', 'Blusa de lino, talla S'); await escribir('#rc-h-monto', '89.90');\n  await escribir('#rc-h-detalle', 'La blusa se encogió en la primera lavada, siguiendo la etiqueta.'); await escribir('#rc-h-pedido', 'Que me la cambien por otra o me devuelvan mi dinero.'); await clic('[data-tipo=queja]', 150); await clic('#rc-form [type=submit]', 600);",
+  "revisar": "return { h1: txt('h1'), numero: txt('.papel .mono'), botones: [...document.querySelectorAll('#rc-hoja .btn')].map(b => b.textContent.trim()) };"
+ },
+ {
+  "nombre": "r-hoja-en-lista",
+  "ruta": "libro-reclamaciones-gam",
+  "antes": "\n  await escribir('#rc-h-nombre', 'Rosario Huamán Torres'); await escribir('#rc-h-num', '40000099'); await escribir('#rc-h-celular', '987 000 699');\n  await escribir('#rc-h-desc', 'Blusa de lino, talla S'); await escribir('#rc-h-monto', '89.90');\n  await escribir('#rc-h-detalle', 'La blusa se encogió en la primera lavada, siguiendo la etiqueta.'); await escribir('#rc-h-pedido', 'Que me la cambien por otra o me devuelvan mi dinero.'); await clic('#rc-form [type=submit]', 600); C.ir('reclamos'); await pausa(600);",
+  "tomas": 2,
+  "revisar": "return { h1: txt('h1'), cifras: [...document.querySelectorAll('.cifra b')].map(b => b.textContent.trim()), filas: [...document.querySelectorAll('.lista-simple > a')].map(a => a.getAttribute('href') + ' ' + (a.querySelector('.estado') ? a.querySelector('.estado').textContent.trim() : '')), qr: document.querySelectorAll('.rc-sede').length };"
+ },
+ {
+  "nombre": "r-hoja-otra",
+  "ruta": "libro-reclamaciones-oli",
+  "w": 390,
+  "h": 844,
+  "antes": "\n  await escribir('#rc-h-nombre', 'Rosario Huamán Torres'); await escribir('#rc-h-num', '40000099'); await escribir('#rc-h-celular', '987 000 699');\n  await escribir('#rc-h-desc', 'Blusa de lino, talla S'); await escribir('#rc-h-monto', '89.90');\n  await escribir('#rc-h-detalle', 'La blusa se encogió en la primera lavada, siguiendo la etiqueta.'); await escribir('#rc-h-pedido', 'Que me la cambien por otra o me devuelvan mi dinero.'); await clic('#rc-form [type=submit]', 600); window.__r = { n1: txt('.papel .mono') }; await clic('[data-accion=rc-otra]', 500); \n  await escribir('#rc-h-nombre', 'Rosario Huamán Torres'); await escribir('#rc-h-num', '40000099'); await escribir('#rc-h-celular', '987 000 699');\n  await escribir('#rc-h-desc', 'Blusa de lino, talla S'); await escribir('#rc-h-monto', '89.90');\n  await escribir('#rc-h-detalle', 'La blusa se encogió en la primera lavada, siguiendo la etiqueta.'); await escribir('#rc-h-pedido', 'Que me la cambien por otra o me devuelvan mi dinero.'); await clic('#rc-form [type=submit]', 600);",
+  "revisar": "const r = window.__r; r.n2 = txt('.papel .mono'); r.cont = C.reclamos().cont; return r;"
+ },
+ {
+  "nombre": "r-hoja-apagada",
+  "ruta": "libro-reclamaciones-gam",
+  "antes": "C.E.modulosApagados = Object.assign({}, C.E.modulosApagados, { reclamos: true }); C.guardar(); C.resolver(); await pausa(400);",
+  "revisar": "return { h1: txt('h1'), vacio: txt('.vacio'), form: !!document.querySelector('#rc-form') };"
+ },
+ {
+  "nombre": "r-aviso",
+  "ruta": "reclamos",
+  "antes": "await clic('[data-accion=rc-imprimir][data-sede=gam]', 500);",
+  "revisar": "const r = { titulo: txt('#capas h2'), texto: txt('.rc-aviso__cuerpo') }; await clic('#rc-ok-imprimir', 500); r.toast = (document.querySelector('.toast') ? document.querySelector('.toast').textContent.replace(/\\s+/g, ' ').trim() : null); return r;"
+ },
+ {
+  "nombre": "r-aviso-cel",
+  "ruta": "reclamos",
+  "w": 390,
+  "h": 844,
+  "antes": "await clic('[data-accion=rc-imprimir][data-sede=oli]', 500);"
+ },
+ {
+  "nombre": "r-copiar",
+  "ruta": "reclamos",
+  "antes": "await clic('[data-accion=rc-copiar][data-sede=gam]', 400);",
+  "revisar": "return { toast: (document.querySelector('.toast') ? document.querySelector('.toast').textContent.replace(/\\s+/g, ' ').trim() : null) };"
+ },
+ {
+  "nombre": "r-reglas",
+  "ruta": "reclamos",
+  "antes": "await clic('[data-accion=rc-reglas]', 500);",
+  "revisar": "\n  const r = { titulo: txt('#capas h2') }; await escribir('#rc-plazo', '0'); await clic('#rc-ok-reglas', 300); r.error = txt('#rc-plazo-error');\n  await escribir('#rc-plazo', '10'); await clic('#rc-ok-reglas', 600); r.toast = (document.querySelector('.toast') ? document.querySelector('.toast').textContent.replace(/\\s+/g, ' ').trim() : null); r.cifras = [...document.querySelectorAll('.cifra b')].map(b => b.textContent.trim()); r.plazo = C.reclamos().plazoDias;\n  r.viejoConserva = C.reclamos().lista.find(x => x.numero === 'GAM-2026-0007').plazoDias; await clic([...document.querySelectorAll('.toast button')].find(b => /Deshacer/.test(b.textContent)), 500); r.deshecho = C.reclamos().plazoDias; return r;"
+ },
+ {
+  "nombre": "r-dr",
+  "ruta": "reclamos",
+  "antes": "await como('dr');",
+  "tomas": 2,
+  "revisar": "const r = { h1: txt('h1'), cifras: [...document.querySelectorAll('.cifra b')].map(b => b.textContent.trim()), filas: [...document.querySelectorAll('.lista-simple > a')].map(a => a.getAttribute('href') + ' ' + (a.querySelector('.estado') ? a.querySelector('.estado').textContent.trim() : '')), qr: document.querySelectorAll('.rc-sede').length, sedes: document.querySelectorAll('[data-accion=rc-sede]').length, reglas: !!document.querySelector('[data-accion=rc-reglas]'), avisos: C.avisosReclamos().map(a => a.id + ' > ' + a.ruta) }; return r;"
+ },
+ {
+  "nombre": "r-dr-otra-sede",
+  "ruta": "reclamo-OLI-2026-0003",
+  "antes": "await como('dr');",
+  "revisar": "return ({ h1: txt('h1'), cuerpo: (document.querySelector('#contenido') || document.body).textContent.replace(/\\s+/g, ' ').trim().slice(0, 220) });"
+ },
+ {
+  "nombre": "r-dr-responde",
+  "ruta": "reclamo-GAM-2026-0007",
+  "antes": "await como('dr'); await clic('[data-accion=rc-responder]', 500); await escribir('#rc-texto', 'Señora Carmen, le cambiamos la casaca hoy mismo. Disculpe el mal rato.'); await clic('[data-ofrece=cambio]', 200); await clic('#rc-ok-responder', 700);",
+  "revisar": "const x = C.reclamos().lista.find(y => y.numero === 'GAM-2026-0007'); return { respuestas: x.respuestas.map(y => y.quien + ':' + y.ofrece + ':' + y.canal), estado: txt('#contenido .estado') };"
+ },
+ {
+  "nombre": "r-lc",
+  "ruta": "reclamos",
+  "antes": "await como('lc');",
+  "revisar": "return { pantalla: ({ h1: txt('h1'), cuerpo: (document.querySelector('#contenido') || document.body).textContent.replace(/\\s+/g, ' ').trim().slice(0, 220) }), avisos: C.avisosReclamos().length };"
+ },
+ {
+  "nombre": "r-lc-detalle",
+  "ruta": "reclamo-GAM-2026-0005",
+  "antes": "await como('lc');",
+  "revisar": "return ({ h1: txt('h1'), cuerpo: (document.querySelector('#contenido') || document.body).textContent.replace(/\\s+/g, ' ').trim().slice(0, 220) });"
+ },
+ {
+  "nombre": "r-contador",
+  "ruta": "reclamos",
+  "antes": "C.miembro('dr').rol = 'contador'; await como('dr');",
+  "revisar": "return { pantalla: ({ h1: txt('h1'), cuerpo: (document.querySelector('#contenido') || document.body).textContent.replace(/\\s+/g, ' ').trim().slice(0, 220) }), avisos: C.avisosReclamos().length };"
+ },
+ {
+  "nombre": "r-lc-hoja",
+  "ruta": "libro-reclamaciones-gam",
+  "antes": "await como('lc');",
+  "revisar": "return { h1: txt('h1'), form: !!document.querySelector('#rc-form') };"
+ },
+ {
+  "nombre": "r-vacio",
+  "ruta": "reclamos",
+  "antes": "C.reclamos().lista = []; C.guardar(); C.resolver(); await pausa(400);",
+  "revisar": "const r = { cifras: [...document.querySelectorAll('.cifra b')].map(b => b.textContent.trim()), por: txt('.vacio') }; await clic('[data-grupo=reclamos][data-valor=resp]', 450); r.resp = txt('.vacio'); await clic('[data-grupo=reclamos][data-valor=todos]', 450); r.todos = txt('.vacio'); r.avisos = C.avisosReclamos().length; return r;"
+ },
+ {
+  "nombre": "v-lista",
+  "ruta": "vencimientos",
+  "tomas": 3,
+  "revisar": "return { h1: txt('h1'), cifras: [...document.querySelectorAll('.cifra b')].map(b => b.textContent.trim()), filas: [...document.querySelectorAll('#contenido .fila-ajuste')].map(f => f.querySelector('.vn-abrir').textContent.trim() + ' | ' + f.querySelector('.estado').textContent.trim()), botones: [...document.querySelectorAll('#contenido .btn, #contenido .btn-ico')].map(b => (b.textContent.trim() || b.getAttribute('aria-label') || '').slice(0, 40)).filter((x, i, a) => a.indexOf(x) === i) };"
+ },
+ {
+  "nombre": "v-lista-cel",
+  "ruta": "vencimientos",
+  "w": 390,
+  "h": 844,
+  "tomas": 5
+ },
+ {
+  "nombre": "v-lista-oscuro",
+  "ruta": "vencimientos",
+  "oscuro": true,
+  "tomas": 2
+ },
+ {
+  "nombre": "v-lista-1024",
+  "ruta": "vencimientos",
+  "w": 1024,
+  "h": 768,
+  "tomas": 3
+ },
+ {
+  "nombre": "v-sede-oli",
+  "ruta": "vencimientos",
+  "antes": "await clic('[data-accion=vn-sede][data-valor=oli]', 450);",
+  "revisar": "return { h1: txt('h1'), cifras: [...document.querySelectorAll('.cifra b')].map(b => b.textContent.trim()), filas: [...document.querySelectorAll('#contenido .fila-ajuste')].map(f => f.querySelector('.vn-abrir').textContent.trim() + ' | ' + f.querySelector('.estado').textContent.trim()), botones: [...document.querySelectorAll('#contenido .btn, #contenido .btn-ico')].map(b => (b.textContent.trim() || b.getAttribute('aria-label') || '').slice(0, 40)).filter((x, i, a) => a.indexOf(x) === i) };"
+ },
+ {
+  "nombre": "v-ver",
+  "ruta": "vencimientos",
+  "antes": "await clic('[data-accion=vn-ver][data-id=v3]', 500);",
+  "revisar": "return { titulo: txt('#capas h2'), filas: txt('#capas .resumen-filas'), historial: txt('#capas .hechos') || txt('#capas .campo') };"
+ },
+ {
+  "nombre": "v-renovar",
+  "ruta": "vencimientos",
+  "antes": "\n  const r = window.__r = {}; const v = C.vencimientos().lista.find(x => x.id === 'v1'); r.venceAntes = C.fecha(v.vence); r.histAntes = v.historial.length; r.cifrasAntes = [...document.querySelectorAll('.cifra b')].map(b => b.textContent.trim()); r.avisosAntes = C.avisosVencimientos().map(a => a.id);\n  await clic('[data-accion=vn-renovar][data-id=v1]', 500); r.titulo = txt('#capas h2'); r.aviso = txt('#capas .aviso'); r.propone = document.querySelector('#vn-nueva').value;\n  await escribir('#vn-nueva', '2026-11-01'); await clic('#vn-ok-renovar', 300); r.errorPasada = txt('#vn-nueva-error');\n  await escribir('#vn-nueva', '2027-11-28'); await clic('#vn-doc [data-doc=poner]', 300); r.doc = txt('#vn-doc');",
+  "revisar": "const r = window.__r; const v = C.vencimientos().lista.find(x => x.id === 'v1'); await clic('#vn-ok-renovar', 700);\n  r.toast = (document.querySelector('.toast') ? document.querySelector('.toast').textContent.replace(/\\s+/g, ' ').trim() : null); r.venceDespues = C.fecha(v.vence); r.docGuardado = v.doc; r.hist = v.historial.map(h => C.fecha(h.vence) + ' renovado ' + C.fecha(h.renovado) + ' por ' + h.quien);\n  r.cifrasDespues = [...document.querySelectorAll('.cifra b')].map(b => b.textContent.trim()); r.fila = (() => { const b = document.querySelector('#contenido [data-id=\"v1\"]'), f = b && b.closest('.fila-ajuste'); return f ? f.querySelector('.vn-abrir').textContent.trim() + ' | ' + f.querySelector('.estado').textContent.trim() : null; })(); r.avisosDespues = C.avisosVencimientos().map(a => a.id);\n  // Abrir un panel quita el aviso (nucleo.js): se deshace antes; el detalle lo revisa «v-renovado»\n  await clic([...document.querySelectorAll('.toast button')].find(b => /Deshacer/.test(b.textContent)), 500); r.deshecho = C.fecha(v.vence) + ' hist ' + v.historial.length; return r;"
+ },
+ {
+  "nombre": "v-renovar-cel",
+  "ruta": "vencimientos",
+  "w": 390,
+  "h": 844,
+  "antes": "await clic('[data-accion=vn-renovar][data-id=v1]', 500); await clic('#vn-doc [data-doc=poner]', 300);"
+ },
+ {
+  "nombre": "v-renovado",
+  "ruta": "vencimientos",
+  "antes": "await clic('[data-accion=vn-renovar][data-id=v1]', 500); await escribir('#vn-nueva', '2027-11-28'); await clic('#vn-ok-renovar', 700); await clic('[data-accion=vn-ver][data-id=v1]', 500);",
+  "revisar": "return { titulo: txt('#capas h2'), enDetalle: txt('#capas .hechos') };"
+ },
+ {
+  "nombre": "v-agregar",
+  "ruta": "vencimientos",
+  "antes": "window.__r = { antes: document.querySelectorAll('#contenido .fila-ajuste').length }; await clic('[data-accion=vn-agregar]', 500);",
+  "revisar": "\n  const r = window.__r; r.tipos = [...document.querySelectorAll('#vn-tipo option')].map(o => o.textContent); r.gente = [...document.querySelectorAll('[data-persona]')].map(c => c.dataset.persona + (c.checked ? '*' : ''));\n  await clic('#vn-ok-editar', 300); r.errorFecha = txt('#vn-fecha-error');\n  const s = document.querySelector('#vn-tipo'); s.value = ''; s.dispatchEvent(new Event('change', { bubbles: true })); await pausa(200);\n  r.otroVisible = !document.querySelector('#vn-otro-caja').hidden; r.diasOtro = document.querySelector('#vn-dias').value;\n  await escribir('#vn-fecha', '2027-01-20'); await clic('#vn-ok-editar', 300); r.errorNombre = txt('#vn-otro-error');\n  await escribir('#vn-otro', 'Carné de sanidad'); const sd = document.querySelector('#vn-sede'); sd.value = 'oli'; await clic('#vn-doc [data-doc=poner]', 200); r.doc = txt('#vn-doc');\n  await clic('#vn-ok-editar', 700); r.toast = (document.querySelector('.toast') ? document.querySelector('.toast').textContent.replace(/\\s+/g, ' ').trim() : null); r.despues = document.querySelectorAll('#contenido .fila-ajuste').length; r.fila = [...document.querySelectorAll('#contenido .fila-ajuste')].map(f => f.querySelector('.vn-abrir').textContent.trim() + ' | ' + f.querySelector('.estado').textContent.trim()).find(t => /sanidad/.test(t));\n  r.propios = C.vencimientos().tiposPropios.map(t => t.nombre + ':' + t.estado); await clic([...document.querySelectorAll('.toast button')].find(b => /Deshacer/.test(b.textContent)), 500); r.deshecho = document.querySelectorAll('#contenido .fila-ajuste').length; r.propiosDeshecho = C.vencimientos().tiposPropios.map(t => t.nombre + ':' + t.estado); return r;"
+ },
+ {
+  "nombre": "v-agregar-cel",
+  "ruta": "vencimientos",
+  "w": 390,
+  "h": 844,
+  "antes": "await clic('[data-accion=vn-agregar]', 500);",
+  "tomas": 2
+ },
+ {
+  "nombre": "v-cambiar",
+  "ruta": "vencimientos",
+  "antes": "await clic('[data-accion=vn-menu][data-id=v4]', 400); window.__r = { menu: [...document.querySelectorAll('#capas button')].map(b => b.textContent.trim()) }; await clic([...document.querySelectorAll('#capas button')].find(b => /Cambiar/.test(b.textContent)), 500);",
+  "revisar": "\n  const r = window.__r; r.titulo = txt('#capas h2'); r.tipo = document.querySelector('#vn-tipo').value; r.fecha = document.querySelector('#vn-fecha').value;\n  await escribir('#vn-dias', '90'); document.querySelector('[data-persona=dr]').click(); await clic('#vn-ok-editar', 700); r.toast = (document.querySelector('.toast') ? document.querySelector('.toast').textContent.replace(/\\s+/g, ' ').trim() : null);\n  const v = C.vencimientos().lista.find(x => x.id === 'v4'); r.guardado = { dias: v.avisaDias, a: v.avisaA }; r.fila = [...document.querySelectorAll('#contenido .fila-ajuste')].map(f => f.textContent.replace(/\\s+/g, ' ').trim()).find(t => /alquiler/i.test(t)); return r;"
+ },
+ {
+  "nombre": "v-no-aplica",
+  "ruta": "vencimientos",
+  "antes": "\n  const r = window.__r = { cifrasAntes: [...document.querySelectorAll('.cifra b')].map(b => b.textContent.trim()) };\n  await clic('[data-accion=vn-menu][data-id=v5]', 400); await clic([...document.querySelectorAll('#capas button')].find(b => /Ya no aplica/.test(b.textContent)), 600);\n  r.toast = (document.querySelector('.toast') ? document.querySelector('.toast').textContent.replace(/\\s+/g, ' ').trim() : null); r.estado = C.vencimientos().lista.find(x => x.id === 'v5').estado; r.total = C.vencimientos().lista.length; r.cifras = [...document.querySelectorAll('.cifra b')].map(b => b.textContent.trim()); r.resumen = txt('details.desplegable summary');\n  const d = document.querySelector('details.desplegable'); d.open = true; d.scrollIntoView({ block: 'center' }); await pausa(300);",
+  "revisar": "const r = window.__r; r.apagada = txt('.vn-apagado'); await clic('[data-accion=vn-volver]', 600); r.vuelve = C.vencimientos().lista.find(x => x.id === 'v5').estado; r.cifrasVuelve = [...document.querySelectorAll('.cifra b')].map(b => b.textContent.trim()); r.toast2 = (document.querySelector('.toast') ? document.querySelector('.toast').textContent.replace(/\\s+/g, ' ').trim() : null); return r;"
+ },
+ {
+  "nombre": "v-dr",
+  "ruta": "vencimientos",
+  "antes": "await como('dr');",
+  "tomas": 2,
+  "revisar": "return { h1: txt('h1'), aviso: txt('#contenido .aviso'), cifras: [...document.querySelectorAll('.cifra b')].map(b => b.textContent.trim()), filas: [...document.querySelectorAll('#contenido .fila-ajuste')].map(f => f.querySelector('.vn-abrir').textContent.trim() + ' | ' + f.querySelector('.estado').textContent.trim()), botones: [...document.querySelectorAll('#contenido .btn, #contenido .btn-ico')].map(b => (b.textContent.trim() || b.getAttribute('aria-label') || '').slice(0, 40)).filter((x, i, a) => a.indexOf(x) === i), sedes: document.querySelectorAll('[data-accion=vn-sede]').length, avisos: C.avisosVencimientos().map(a => a.titulo) };"
+ },
+ {
+  "nombre": "v-dr-ver",
+  "ruta": "vencimientos",
+  "antes": "await como('dr'); await clic('[data-accion=vn-ver][data-id=v1]', 500);",
+  "revisar": "return { titulo: txt('#capas h2'), pie: txt('#capas .panel__pie') };"
+ },
+ {
+  "nombre": "v-lc",
+  "ruta": "vencimientos",
+  "antes": "await como('lc');",
+  "revisar": "return { pantalla: ({ h1: txt('h1'), cuerpo: (document.querySelector('#contenido') || document.body).textContent.replace(/\\s+/g, ' ').trim().slice(0, 220) }), avisos: C.avisosVencimientos().length };"
+ },
+ {
+  "nombre": "v-contador",
+  "ruta": "vencimientos",
+  "antes": "C.miembro('dr').rol = 'contador'; await como('dr');",
+  "revisar": "return { pantalla: ({ h1: txt('h1'), cuerpo: (document.querySelector('#contenido') || document.body).textContent.replace(/\\s+/g, ' ').trim().slice(0, 220) }), avisos: C.avisosVencimientos().length };"
+ },
+ {
+  "nombre": "v-vacio",
+  "ruta": "vencimientos",
+  "antes": "C.vencimientos().lista.forEach(v => { v.estado = 'eliminado'; }); C.guardar(); C.resolver(); await pausa(400);",
+  "revisar": "return { cifras: [...document.querySelectorAll('.cifra b')].map(b => b.textContent.trim()), vacio: txt('.vacio'), avisos: C.avisosVencimientos().length };"
+ },
+ {
+  "nombre": "f-sueldos-pro",
+  "ruta": "flujo-de-caja",
+  "antes": "document.querySelectorAll('.fc-sem').forEach(d => { d.open = true; }); const it = [...document.querySelectorAll('.fc-item')].find(x => /Sueldos de/.test(x.textContent)); if (it) it.scrollIntoView({ block: 'center' }); await pausa(300);",
+  "revisar": "const items = (() => { document.querySelectorAll('.fc-sem').forEach(d => { d.open = true; }); return [...document.querySelectorAll('.fc-item')].map(x => x.textContent.replace(/\\s+/g, ' ').trim()).filter(t => /Sueldos|Gratificaci|PLAME|AFP|CTS/.test(t)); })(); return { items, netoEsperado: C.trabajadores().reduce((a, t) => a + Math.max(0, C.sueldoNeto(t) - (C.descuentosPersonal ? C.descuentosPersonal(t.id, '2026-12').reduce((b, x) => b + x.monto, 0) : 0)), 0), calendario: (C.calendarioPlanilla ? C.calendarioPlanilla() : []).length, gratis: items.filter(t => /^Gratificación de diciembre/.test(t)).length };"
+ },
+ {
+  "nombre": "f-sueldos-premium",
+  "ruta": "flujo-de-caja",
+  "antes": "C.E.negocioDatos.plan = 'p3'; C.guardar(); C.resolver(); await pausa(400); document.querySelectorAll('.fc-sem').forEach(d => { d.open = true; }); const it = [...document.querySelectorAll('.fc-item')].find(x => /Sueldos de/.test(x.textContent)); if (it) it.scrollIntoView({ block: 'center' }); await pausa(300);",
+  "revisar": "const items = (() => { document.querySelectorAll('.fc-sem').forEach(d => { d.open = true; }); return [...document.querySelectorAll('.fc-item')].map(x => x.textContent.replace(/\\s+/g, ' ').trim()).filter(t => /Sueldos|Gratificaci|PLAME|AFP|CTS/.test(t)); })(); return { items, gratis: items.filter(t => /^Gratificación de diciembre/.test(t)).length, sueldos: items.filter(t => /^Sueldos de diciembre/.test(t)).length, calendarioHecho: C.calendarioPlanilla().filter(o => o.hecho).map(o => o.id), enFlujo: items.filter(t => /noviembre/.test(t)) };"
+ },
+ {
+  "nombre": "f-sueldos-premium-cel",
+  "ruta": "flujo-de-caja",
+  "w": 390,
+  "h": 844,
+  "antes": "C.E.negocioDatos.plan = 'p3'; C.guardar(); C.resolver(); await pausa(400); document.querySelectorAll('.fc-sem').forEach(d => { d.open = true; }); const it = [...document.querySelectorAll('.fc-item')].find(x => /Sueldos de/.test(x.textContent)); if (it) it.scrollIntoView({ block: 'center' }); await pausa(300);",
+  "tomas": 2
+ },
+ {
+  "nombre": "f-sueldos-premium-oscuro",
+  "ruta": "flujo-de-caja",
+  "oscuro": true,
+  "antes": "C.E.negocioDatos.plan = 'p3'; C.guardar(); C.resolver(); await pausa(400); document.querySelectorAll('.fc-sem').forEach(d => { d.open = true; }); const it = [...document.querySelectorAll('.fc-item')].find(x => /Sueldos de/.test(x.textContent)); if (it) it.scrollIntoView({ block: 'center' }); await pausa(300);"
+ },
+ {
+  "nombre": "f-sueldos-pagada",
+  "ruta": "flujo-de-caja",
+  "antes": "C.E.negocioDatos.plan = 'p3'; C.guardar(); C.resolver(); await pausa(400); C.calendarioPlanilla(); C.E.planilla.planillas.find(p => p.periodo === '2026-12').estado = 'pagada'; C.guardar(); C.resolver(); await pausa(400);",
+  "revisar": "const items = (() => { document.querySelectorAll('.fc-sem').forEach(d => { d.open = true; }); return [...document.querySelectorAll('.fc-item')].map(x => x.textContent.replace(/\\s+/g, ' ').trim()).filter(t => /Sueldos|Gratificaci|PLAME|AFP|CTS/.test(t)); })(); return { items, sueldos: items.filter(t => /^Sueldos de diciembre/.test(t)).length, estimados: items.filter(t => /Estimado/.test(t)).length };"
+ },
+ {
+  "nombre": "f-sueldos-planilla-apagada",
+  "ruta": "flujo-de-caja",
+  "antes": "C.E.negocioDatos.plan = 'p3'; C.guardar(); C.resolver(); await pausa(400); C.E.modulosApagados = Object.assign({}, C.E.modulosApagados, { planilla: true }); C.guardar(); C.resolver(); await pausa(400);",
+  "revisar": "const items = (() => { document.querySelectorAll('.fc-sem').forEach(d => { d.open = true; }); return [...document.querySelectorAll('.fc-item')].map(x => x.textContent.replace(/\\s+/g, ' ').trim()).filter(t => /Sueldos|Gratificaci|PLAME|AFP|CTS/.test(t)); })(); return { items, planilla: items.filter(t => /PLAME|AFP/.test(t)).length, enlaces: [...document.querySelectorAll('.fc-item a, a.fc-item')].map(a => a.getAttribute('href')).filter(h => /planilla|personal/.test(h || '')) };"
+ },
+ {
+  "nombre": "f-sueldos-contador",
+  "ruta": "flujo-de-caja",
+  "antes": "C.E.negocioDatos.plan = 'p3'; C.guardar(); C.resolver(); await pausa(400); C.miembro('dr').rol = 'contador'; await como('dr');",
+  "revisar": "const items = (() => { document.querySelectorAll('.fc-sem').forEach(d => { d.open = true; }); return [...document.querySelectorAll('.fc-item')].map(x => x.textContent.replace(/\\s+/g, ' ').trim()).filter(t => /Sueldos|Gratificaci|PLAME|AFP|CTS/.test(t)); })(); return { h1: txt('h1'), items: items.length, sueldos: items.filter(t => /^Sueldos de/.test(t)).length };"
+ },
+ {
+  "nombre": "f-plan-chico",
+  "ruta": "flujo-de-caja",
+  "antes": "C.E.negocioDatos.plan = 'p1'; C.guardar(); C.resolver(); await pausa(400);",
+  "revisar": "return { pantalla: ({ h1: txt('h1'), cuerpo: (document.querySelector('#contenido') || document.body).textContent.replace(/\\s+/g, ' ').trim().slice(0, 220) }), avisos: C.avisosGastos().length };"
+ },
+ {
+  "nombre": "g-apagado",
+  "ruta": "gastos",
+  "antes": "C.E.modulosApagados = Object.assign({}, C.E.modulosApagados, { gastos: true }); C.guardar(); C.resolver(); await pausa(400);",
+  "revisar": "const r = { pantalla: ({ h1: txt('h1'), cuerpo: (document.querySelector('#contenido') || document.body).textContent.replace(/\\s+/g, ' ').trim().slice(0, 220) }), avisos: C.avisosGastos().length }; C.ir('flujo-de-caja'); await pausa(500); r.flujo = ({ h1: txt('h1'), cuerpo: (document.querySelector('#contenido') || document.body).textContent.replace(/\\s+/g, ' ').trim().slice(0, 220) }); return r;"
+ },
+ {
+  "nombre": "r-plan-chico",
+  "ruta": "reclamos",
+  "antes": "C.E.negocioDatos.plan = 'p1'; C.guardar(); C.resolver(); await pausa(400);",
+  "revisar": "return { h1: txt('h1'), filas: [...document.querySelectorAll('.lista-simple > a')].map(a => a.getAttribute('href') + ' ' + (a.querySelector('.estado') ? a.querySelector('.estado').textContent.trim() : '')).length, avisos: C.avisosReclamos().map(a => a.id) };"
+ },
+ {
+  "nombre": "r-apagado",
+  "ruta": "reclamos",
+  "antes": "C.E.modulosApagados = Object.assign({}, C.E.modulosApagados, { reclamos: true }); C.guardar(); C.resolver(); await pausa(400);",
+  "revisar": "return { pantalla: ({ h1: txt('h1'), cuerpo: (document.querySelector('#contenido') || document.body).textContent.replace(/\\s+/g, ' ').trim().slice(0, 220) }), avisos: C.avisosReclamos().length };"
+ },
+ {
+  "nombre": "v-plan-chico",
+  "ruta": "vencimientos",
+  "antes": "C.E.negocioDatos.plan = 'p1'; C.guardar(); C.resolver(); await pausa(400);",
+  "revisar": "return { h1: txt('h1'), filas: [...document.querySelectorAll('#contenido .fila-ajuste')].map(f => f.querySelector('.vn-abrir').textContent.trim() + ' | ' + f.querySelector('.estado').textContent.trim()).length, avisos: C.avisosVencimientos().map(a => a.id) };"
+ },
+ {
+  "nombre": "v-apagado",
+  "ruta": "vencimientos",
+  "antes": "C.E.modulosApagados = Object.assign({}, C.E.modulosApagados, { vencimientos: true }); C.guardar(); C.resolver(); await pausa(400);",
+  "revisar": "return { pantalla: ({ h1: txt('h1'), cuerpo: (document.querySelector('#contenido') || document.body).textContent.replace(/\\s+/g, ' ').trim().slice(0, 220) }), avisos: C.avisosVencimientos().length };"
+ },
+ {
+  "nombre": "g-sueldos-tipo",
+  "ruta": "gastos",
+  "antes": "\n  const r = window.__r = { cifrasAntes: [...document.querySelectorAll('.cifra b')].map(b => b.textContent.trim()) };\n  C.E.dinero.mov.push({ tipo: 'gasto', fecha: C.dia(-1, '17:00'), lugar: 'banco', monto: 1200, cat: 'Sueldos y propinas', nota: 'Planilla de prueba: Ana', quien: 'rq' });\n  C.E.dinero.mov.push({ tipo: 'gasto', fecha: C.dia(-1, '17:30'), lugar: 'banco', monto: 7.5, cat: 'Comisiones del banco', nota: 'Comisión de prueba', quien: 'rq' });\n  C.guardar(); C.resolver(); await pausa(400);",
+  "revisar": "const r = window.__r; r.cifras = [...document.querySelectorAll('.cifra b')].map(b => b.textContent.trim()); r.tipos = txt('[aria-labelledby=ga-t-tipos]');\n  await clic('[data-grupo=gastos][data-valor=lista]', 450); r.filas = [...document.querySelectorAll('.tabla tbody tr')].map(t => t.textContent.replace(/\\s+/g, ' ').trim()).filter(t => /prueba/.test(t)); return r;"
+ },
+ {
+  "nombre": "i-premium",
+  "ruta": "inicio",
+  "antes": "C.E.negocioDatos.plan = 'p3'; C.guardar(); C.resolver(); await pausa(400);",
+  "tomas": 2,
+  "revisar": "return { gastos: C.avisosGastos().map(a => a.id + ' > ' + a.ruta), reclamos: C.avisosReclamos().map(a => a.id + ' > ' + a.ruta), vencimientos: C.avisosVencimientos().map(a => a.id + ' > ' + a.ruta), rutasOk: C.avisosGastos().concat(C.avisosReclamos(), C.avisosVencimientos()).every(a => C.existeRuta(a.ruta)), forma: C.avisosGastos().concat(C.avisosReclamos(), C.avisosVencimientos()).every(a => Object.keys(a).sort().join() === 'boton,icono,id,ruta,texto,titulo,tono'), abren: C.avisosGastos().concat(C.avisosReclamos(), C.avisosVencimientos()).every(a => !C.rutaSinPermiso(a.ruta) && !C.rutaSinPlan(a.ruta)) };"
+ },
+ {
+  "nombre": "r-sede-cel",
+  "ruta": "reclamos",
+  "w": 390,
+  "h": 844,
+  "antes": "await clic('[data-accion=rc-sede][data-valor=oli]', 450); document.querySelector('.chips').scrollIntoView({ block: 'center' }); await pausa(250);",
+  "revisar": "return { fichas: [...document.querySelectorAll('[data-accion=rc-sede]')].map(b => b.textContent + (b.getAttribute('aria-pressed') === 'true' ? '*' : '')), altos: [...document.querySelectorAll('[data-accion=rc-sede]')].map(b => Math.round(b.getBoundingClientRect().height)) };"
+ },
+ {
+  "nombre": "v-sede-cel",
+  "ruta": "vencimientos",
+  "w": 390,
+  "h": 844,
+  "antes": "await clic('[data-accion=vn-sede][data-valor=oli]', 450); document.querySelector('.chips').scrollIntoView({ block: 'center' }); await pausa(250);",
+  "revisar": "return { fichas: [...document.querySelectorAll('[data-accion=vn-sede]')].map(b => b.textContent + (b.getAttribute('aria-pressed') === 'true' ? '*' : '')), filas: [...document.querySelectorAll('#contenido .fila-ajuste')].map(f => f.querySelector('.vn-abrir').textContent.trim() + ' | ' + f.querySelector('.estado').textContent.trim()).length };"
+ },
+ {
+  "nombre": "g-sede-cel",
+  "ruta": "gastos",
+  "w": 390,
+  "h": 844,
+  "antes": "await clic('[data-accion=ga-sede][data-valor=oli]', 450);",
+  "revisar": "return { fichas: [...document.querySelectorAll('[data-accion=ga-sede]')].map(b => b.textContent + (b.getAttribute('aria-pressed') === 'true' ? '*' : '')), cifras: [...document.querySelectorAll('.cifra b')].map(b => b.textContent.trim()) };"
+ },
+ {
+  "nombre": "r-contador-detalle",
+  "ruta": "reclamo-GAM-2026-0005",
+  "antes": "C.miembro('dr').rol = 'contador'; await como('dr');",
+  "revisar": "return ({ h1: txt('h1'), cuerpo: (document.querySelector('#contenido') || document.body).textContent.replace(/\\s+/g, ' ').trim().slice(0, 220) });"
+ },
+ {
+  "nombre": "r-hoja-plan-chico",
+  "ruta": "libro-reclamaciones-gam",
+  "antes": "C.E.negocioDatos.plan = 'p1'; C.guardar(); C.resolver(); await pausa(400);",
+  "revisar": "return { h1: txt('h1'), form: !!document.querySelector('#rc-form') };"
+ },
+ {
+  "nombre": "r-hoja-contador",
+  "ruta": "libro-reclamaciones-oli",
+  "antes": "C.miembro('dr').rol = 'contador'; await como('dr');",
+  "revisar": "return { h1: txt('h1'), form: !!document.querySelector('#rc-form') };"
+ }
+]

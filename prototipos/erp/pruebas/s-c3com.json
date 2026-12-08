@@ -1,0 +1,17 @@
+[
+ {"nombre":"b01-compras","ruta":"compras","revisar":"return { tabs: [...document.querySelectorAll('[data-grupo=compras] [role=tab]')].map(t => t.textContent + ':' + t.getAttribute('aria-selected') + ':' + (t.title || '')), candado: !!document.querySelector('.c3-candado') };"},
+ {"nombre":"b02-candado-lleva","ruta":"compras","antes":"await clic('#tab-compras-importaciones', 600);","revisar":"return { ruta: location.hash, h1: txt('#app h1') };"},
+ {"nombre":"b03-compra-lote","ruta":"compra-nueva","antes":"C.comprarMas('polo-basico'); await pausa(500); const l = document.querySelector('#lote-0'); l.focus(); l.value = '450'; l.dispatchEvent(new Event('change', { bubbles: true })); await pausa(400);","tomas":2,
+  "revisar":"const b = C.borradorCompra(); return { prendas: C.prendasLinea(b.lineas[0]), costo: b.lineas[0].costo, total: b.lineas[0].total, campoCosto: document.querySelector('#costo-0').value, campoLote: document.querySelector('#lote-0').value, nota: txt('.compra-linea__gana'), resumen: txt('#compra-resumen') || txt('.resumen-filas') };"},
+ {"nombre":"b04-compra-lote-cel","ruta":"compra-nueva","w":390,"h":844,"antes":"C.comprarMas('polo-basico'); await pausa(500); const l = document.querySelector('#lote-0'); l.focus(); l.value = '450'; l.dispatchEvent(new Event('change', { bubbles: true })); await pausa(400);","tomas":3},
+ {"nombre":"b05-compra-1024","ruta":"compra-nueva","w":1024,"h":768,"antes":"C.comprarMas('polo-basico'); await pausa(500);","tomas":2},
+ {"nombre":"b06-compra-oscuro","ruta":"compra-nueva","oscuro":true,"antes":"C.comprarMas('polo-basico'); await pausa(500); const l = document.querySelector('#lote-0'); l.focus(); l.value = '450'; l.dispatchEvent(new Event('change', { bubbles: true })); await pausa(400);","tomas":2},
+ {"nombre":"b07-ficha-c9","ruta":"compra-c9","revisar":"return { etiquetas: !!document.querySelector('[data-accion=\"compra-etiquetas\"]'), pagar: !!document.querySelector('[data-accion=\"pagar-compra\"]') };"},
+ {"nombre":"b08-etiquetas","ruta":"compra-c9","antes":"await clic('[data-accion=\"compra-etiquetas\"]', 700);","revisar":"return { ruta: location.hash, h1: txt('#app h1'), toast: txt('.toast') };"},
+ {"nombre":"b09-llegada-c8","ruta":"compra-c8","antes":"await clic('[data-accion=\"confirmar-llegada\"]', 600);","tomas":2,"revisar":"return txt('#l-costos');"},
+ {"nombre":"b10-llegada-c8-cel","ruta":"compra-c8","w":390,"h":844,"antes":"await clic('[data-accion=\"confirmar-llegada\"]', 600);","tomas":2},
+ {"nombre":"b11-pago-c8","ruta":"compra-c8","antes":"await clic('[data-accion=\"pagar-compra\"]', 500); await clic('#ok-pago', 600);","revisar":"return { dos: !!document.querySelector('#form-dos'), texto: txt('#capas .dialogo, #capas .panel:last-child') };"},
+ {"nombre":"b12-ficha-c8-lc","ruta":"compra-c8","antes":"await como('lc');","revisar":"return { pagar: !!document.querySelector('[data-accion=\"pagar-compra\"]') };"},
+ {"nombre":"b13-compras-cel","ruta":"compras","w":390,"h":844},
+ {"nombre":"b14-compras-oscuro","ruta":"compras","oscuro":true}
+]

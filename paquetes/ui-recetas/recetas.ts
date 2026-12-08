@@ -20,7 +20,10 @@ const FOCO =
 
 export const boton = tv({
   base: [
-    "inline-flex items-center justify-center gap-2 min-h-control px-6 rounded-control",
+    // El relleno de los lados va en cada variante: sin fusión de clases, uno en
+    // la base y otro en la variante quedarían los dos, y ganaría el que el CSS
+    // escriba después.
+    "inline-flex items-center justify-center gap-2 min-h-control rounded-control",
     "font-sans text-body leading-body font-medium no-underline cursor-pointer select-none",
     "transition-[translate,scale,background-color,color,box-shadow,text-decoration-color] duration-(--duration-press) ease-ui",
     // Ocupado (aria-busy) no se apaga: sigue a la vista, con su ícono de espera (EX-20).
@@ -33,14 +36,14 @@ export const boton = tv({
       // El único botón lleno de la vista (EX-10): ámbar, con su borde tostado
       // hacia adentro. Al presionarlo se hunde lo que mide ese borde.
       principal: [
-        "bg-primary text-primary-foreground",
+        "px-6 bg-primary text-primary-foreground",
         "enabled:hover:bg-primary-pressed hover:duration-(--duration-hover-in)",
         "shadow-[inset_0_calc(var(--line-primary-edge)*-1)_0_var(--primary-edge)]",
         "motion-safe:enabled:active:translate-y-(--line-primary-edge) enabled:active:shadow-none",
         "motion-reduce:enabled:active:bg-primary-pressed",
       ],
       secundario: [
-        "bg-secondary text-secondary-foreground",
+        "px-6 bg-secondary text-secondary-foreground",
         "motion-safe:enabled:active:translate-y-(--motion-press-offset) motion-safe:enabled:active:scale-(--motion-press-scale)",
       ],
       enlace: [
@@ -252,5 +255,107 @@ export const confirmacion = tv({
     ],
     cuerpo: "flex flex-col gap-4",
     acciones: "flex flex-col gap-2",
+  },
+});
+
+/**
+ * Lo que una pantalla deja dicho siempre a la vista, como un recordatorio de
+ * cuidado: con ícono y texto, sobre la superficie apagada. No es un error ni
+ * se anuncia al aparecer (EX-04 y EX-18).
+ */
+export const avisoFijo = tv({
+  slots: {
+    raiz: "flex items-start gap-3 rounded-panel bg-muted text-foreground p-4",
+    icono: "size-icon-md shrink-0",
+    cuerpo: "flex flex-col gap-2 text-small leading-small",
+  },
+});
+
+/**
+ * Una conversación: los mensajes del más viejo al más nuevo, los propios a la
+ * derecha y los de la otra parte a la izquierda, cada uno con quién y cuándo
+ * debajo, en el texto apagado sobre la tarjeta. El texto va tal cual: respeta
+ * sus saltos de línea y parte una palabra larga, sin volverla enlace.
+ */
+export const conversacion = tv({
+  slots: {
+    raiz: "flex flex-col gap-4",
+    registro: "flex flex-col gap-4",
+    lista: "flex flex-col gap-3 m-0 p-0 list-none",
+    mensaje: "flex flex-col gap-1",
+    burbuja:
+      "rounded-panel px-4 py-3 text-body leading-body text-foreground whitespace-pre-wrap wrap-anywhere",
+    // Quién y cuándo, sin partir la hora en dos líneas.
+    pie: "text-small leading-small text-muted-foreground text-balance",
+    vacio: "text-small leading-small text-muted-foreground",
+  },
+  variants: {
+    propio: {
+      // El propio, en el papel de la tarjeta con su borde; el de la otra parte,
+      // en el apagado. Cada relleno con su pareja de texto (foreground).
+      true: { mensaje: "self-end items-end ms-12", burbuja: "bg-card border border-border-strong" },
+      false: { mensaje: "self-start items-start me-12", burbuja: "bg-muted" },
+    },
+  },
+  defaultVariants: { propio: false },
+});
+
+/**
+ * Una lista de filas (EX-08): una cosa por fila, con su nombre, sus datos en
+ * el texto apagado, su situación y, si tiene, lo que se hace con ella. En el
+ * teléfono, una columna; en la web ancha, la acción va a la derecha. Las filas
+ * se separan con una línea fina, dentro del papel de la tarjeta.
+ */
+export const listaDeFilas = tv({
+  slots: {
+    raiz: [
+      "flex flex-col m-0 p-0 list-none rounded-card border border-border bg-card",
+      "shadow-[inset_0_var(--line-width)_0_var(--card-highlight)]",
+    ],
+    fila: [
+      "flex flex-col gap-3 px-4 py-4 border-b border-border last:border-b-0",
+      "desktop:flex-row desktop:items-center desktop:justify-between",
+    ],
+    cuerpo: "flex flex-col gap-1 min-w-0",
+    titulo: "text-body font-medium text-foreground wrap-anywhere",
+    detalle: "text-small leading-small text-muted-foreground wrap-anywhere",
+    pie: "flex flex-col gap-2 desktop:flex-row desktop:items-center desktop:shrink-0",
+  },
+});
+
+/**
+ * Un panel lateral (EX-08): se abre sobre la página para ver o cambiar una
+ * cosa sin salir de la lista. En el teléfono ocupa la pantalla; en la web
+ * ancha, el costado derecho con el ancho de la columna. Sin sombra (EX-17): lo
+ * separa su borde y la página oscurecida. Entra bajando lo que dice el token y
+ * en el tiempo de abrir un panel; con «reducir movimiento», solo aparece.
+ */
+export const panelLateral = tv({
+  slots: {
+    raiz: [
+      "fixed inset-y-0 right-0 left-auto m-0 h-dvh max-h-dvh w-full max-w-column p-0",
+      "border-l border-border bg-card text-foreground",
+      "transition-[opacity,translate] duration-(--duration-panel-open) ease-ui",
+      "starting:open:opacity-0 motion-safe:starting:open:-translate-y-(--motion-panel-drop)",
+      "backdrop:bg-foreground dark:backdrop:bg-background backdrop:opacity-(--opacity-disabled)",
+    ],
+    cabecera: "flex items-start justify-between gap-4 border-b border-border px-4 py-4",
+    cuerpo: "flex flex-col gap-6 px-4 py-6 overflow-y-auto",
+  },
+});
+
+/**
+ * Un enlace para mandar a otra persona: el enlace entero a la vista, para
+ * leerlo, y debajo cómo mandarlo. Lo copiado se dice con ícono y texto (EX-18).
+ */
+export const copiarEnlace = tv({
+  slots: {
+    raiz: "flex flex-col gap-3",
+    etiqueta: "text-small text-muted-foreground",
+    enlace:
+      "rounded-control border border-border-control bg-muted px-3 py-3 font-mono text-small leading-small text-foreground wrap-anywhere select-all",
+    acciones: "flex flex-col gap-2",
+    hecho: "flex items-center gap-2 text-small text-success [&>svg]:size-icon-sm [&>svg]:shrink-0",
+    noSePudo: "text-small text-foreground",
   },
 });

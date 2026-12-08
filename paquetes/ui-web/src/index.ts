@@ -1,6 +1,7 @@
 // El catálogo de componentes de la web. Una pantalla solo llama lo que está
 // aquí: nunca dibuja un control ni escribe un color, un tamaño o un texto.
 export { AvisoDeError } from "./AvisoDeError.tsx";
+export { AvisoFijo } from "./AvisoFijo.tsx";
 export { Boton, BotonEnlace, Enlace, type PropsDelBoton } from "./Boton.tsx";
 export {
   AreaDeTexto,
@@ -13,7 +14,16 @@ export {
 } from "./Campos.tsx";
 export { type Dato, Formulario, ListaDeDatos, Pila, Tarjeta } from "./Composicion.tsx";
 export { Confirmacion, type PropsDeConfirmacion } from "./Confirmacion.tsx";
+export {
+  Conversacion,
+  type EscribirEnLaConversacion,
+  type MensajeDeLaConversacion,
+  type PropsDeConversacion,
+} from "./Conversacion.tsx";
+export { CopiarEnlace, type PropsDeCopiarEnlace } from "./CopiarEnlace.tsx";
 export { LineaDeTiempo, type PasoDelTiempo, Pastilla } from "./Estados.tsx";
 export { IconoEntrar } from "./Iconos.tsx";
+export { type FilaDeLista, ListaDeFilas } from "./ListaDeFilas.tsx";
 export { type EnlaceDelPie, Marco, type PropsDelMarco } from "./Marco.tsx";
+export { PanelLateral, type PropsDelPanelLateral } from "./PanelLateral.tsx";
 export { Parrafo, Titulo } from "./Texto.tsx";

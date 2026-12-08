@@ -1,0 +1,14 @@
+[
+ {"nombre":"d01-compras-candado","ruta":"compras"},
+ {"nombre":"d02-compras-candado-cel","ruta":"compras","w":390,"h":844},
+ {"nombre":"d03-lote-30-450","ruta":"compra-nueva","antes":"C.comprarMas('polo-basico'); await pausa(400); const b = C.borradorCompra(), l = b.lineas[0]; const ks = Object.keys(l.cant); ks.forEach((k, i) => l.cant[k] = i ? 0 : 30); C.guardar(); C.resolver(); await pausa(400); const x = document.querySelector('#lote-0'); x.value = '450'; x.dispatchEvent(new Event('change', { bubbles: true })); await pausa(400);",
+  "revisar":"const l = C.borradorCompra().lineas[0]; return { prendas: C.prendasLinea(l), costo: document.querySelector('#costo-0').value, lote: document.querySelector('#lote-0').value, nota: txt('.compra-linea__gana'), total: C.totalCompra(C.borradorCompra()) };"},
+ {"nombre":"d04-lote-3-100","ruta":"compra-nueva","antes":"C.comprarMas('polo-basico'); await pausa(400); const b = C.borradorCompra(), l = b.lineas[0]; const ks = Object.keys(l.cant); ks.forEach((k, i) => l.cant[k] = i ? 0 : 3); C.guardar(); C.resolver(); await pausa(400); const x = document.querySelector('#lote-0'); x.value = '100'; x.dispatchEvent(new Event('change', { bubbles: true })); await pausa(400);","tomas":2,
+  "revisar":"const l = C.borradorCompra().lineas[0]; return { prendas: C.prendasLinea(l), costo: document.querySelector('#costo-0').value, lote: document.querySelector('#lote-0').value, nota: txt('.compra-linea__gana'), total: C.totalCompra(C.borradorCompra()) };"},
+ {"nombre":"d05-costo-borra-lote","ruta":"compra-nueva","antes":"C.comprarMas('polo-basico'); await pausa(400); const x = document.querySelector('#lote-0'); x.value = '450'; x.dispatchEvent(new Event('change', { bubbles: true })); await pausa(300); const y = document.querySelector('#costo-0'); y.value = '14'; y.dispatchEvent(new Event('change', { bubbles: true })); await pausa(400);",
+  "revisar":"const l = C.borradorCompra().lineas[0]; return { costo: l.costo, total: l.total === undefined ? 'sin lote' : l.total, campoCosto: document.querySelector('#costo-0').value, campoLote: document.querySelector('#lote-0').value, nota: txt('.compra-linea__gana') };"},
+ {"nombre":"d06-ramirez-quitar","ruta":"cliente-ramirez","antes":"await clic('[data-accion=\"limite-cliente\"]'); await escribir('#lim-monto', ''); await clic('#ok-limite', 600);","revisar":"return { toast: txt('.toast'), p: null };"},
+ {"nombre":"d07-ramirez-panel","ruta":"cliente-ramirez","antes":"await clic('[data-accion=\"limite-cliente\"]');","revisar":"return txt('#capas .panel__cuerpo p');"},
+ {"nombre":"d08-cliente-publico","ruta":"cliente-publico","revisar":"return { lim: !!document.querySelector('.c3-limite'), tabs: [...document.querySelectorAll('[role=tab]')].map(t => t.textContent) };"},
+ {"nombre":"d09-compras-1024","ruta":"compras","w":1024,"h":768}
+]

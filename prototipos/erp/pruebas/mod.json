@@ -1,0 +1,109 @@
+[
+ {
+  "nombre": "mod-1-indice",
+  "ruta": "ajustes",
+  "revisar": "return [...document.querySelectorAll('.ajuste')].map(a=>a.textContent.trim().slice(0,70)).slice(0,4)"
+ },
+ {
+  "nombre": "mod-2-pro",
+  "ruta": "ajustes-modulos",
+  "tomas": 3,
+  "revisar": "return {filas: document.querySelectorAll('.modulo').length, h2: [...document.querySelectorAll('h2')].map(x=>x.textContent), txt: txt('.filtros-fila')}"
+ },
+ {
+  "nombre": "mod-3-apagar",
+  "ruta": "ajustes-modulos",
+  "antes": "const i = document.querySelector('[data-cambio=modulo][data-id=separar]'); i.click(); await pausa(500);",
+  "revisar": "return {toast: txt('.toast'), nav: [...document.querySelectorAll('.nav-principal a, .nav-principal .nav-grupo')].map(a=>a.textContent.trim()), ap: Object.keys(C.E.modulosApagados)}"
+ },
+ {
+  "nombre": "mod-4-ruta-apagada",
+  "ruta": "ajustes-modulos",
+  "antes": "document.querySelector('[data-cambio=modulo][data-id=separar]').click(); await pausa(300); C.ir('separaciones'); await pausa(500);",
+  "revisar": "return {t: txt('#contenido h1'), v: txt('.vacio'), b: [...document.querySelectorAll('#contenido .btn')].map(b=>b.textContent.trim())}"
+ },
+ {
+  "nombre": "mod-5-prender",
+  "ruta": "ajustes-modulos",
+  "antes": "document.querySelector('[data-cambio=modulo][data-id=separar]').click(); await pausa(300); C.ir('separaciones'); await pausa(500); await clic('[data-accion=modulo-prender]', 600);",
+  "revisar": "return {t: txt('#contenido h1'), ap: Object.keys(C.E.modulosApagados)}"
+ },
+ {
+  "nombre": "mod-6-basico",
+  "ruta": "ajustes-modulos",
+  "antes": "await clic('[data-accion=modulos-basico]', 600);",
+  "tomas": 2,
+  "revisar": "return {txt: txt('.filtros-fila'), toast: txt('.toast'), nav: [...document.querySelectorAll('.nav-principal > a, .nav-principal > .nav-grupo')].map(a=>a.textContent.trim())}"
+ },
+ {
+  "nombre": "mod-7-basico-plan",
+  "ruta": "ajustes-modulos",
+  "antes": "C.E.negocioDatos.plan='p1'; C.guardar(); C.resolver(); await pausa(400);",
+  "tomas": 3,
+  "revisar": "return {h2: [...document.querySelectorAll('h2')].map(x=>x.textContent), candados: document.querySelectorAll('.modulo .modulo__pantallas a[href=\"#ajustes-plan-cambiar\"]').length, txt: txt('.filtros-fila')}"
+ },
+ {
+  "nombre": "mod-8-diego",
+  "ruta": "ajustes-modulos",
+  "antes": "await como('dr');",
+  "revisar": "return {dis: document.querySelectorAll('.modulo input:disabled').length, tot: document.querySelectorAll('.modulo input').length, btn: [...document.querySelectorAll('#contenido .btn')].map(b=>b.textContent.trim()), aviso: txt('.aviso')}"
+ },
+ {
+  "nombre": "mod-9-cel",
+  "ruta": "ajustes-modulos",
+  "w": 390,
+  "h": 844,
+  "tomas": 2
+ },
+ {
+  "nombre": "mod-10-oscuro",
+  "ruta": "ajustes-modulos",
+  "oscuro": true
+ },
+ {
+  "nombre": "mod-11-planes",
+  "ruta": "ajustes-plan-cambiar",
+  "tomas": 2,
+  "revisar": "return [...document.querySelectorAll('.plan')].map(p=>p.querySelector('h3').textContent + ': ' + [...p.querySelectorAll('.plan__lista li')].map(l=>l.textContent.trim()).join(' | '))"
+ },
+ {
+  "nombre": "mod-12-planes-mas",
+  "ruta": "ajustes-plan-cambiar",
+  "antes": "await clic('[data-accion=plan-comparar]', 500);",
+  "revisar": "return {abierto: document.getElementById('planes-comparar').open, filas: document.querySelectorAll('.tabla-planes tbody tr').length}"
+ },
+ {
+  "nombre": "mod-13-planes-cel",
+  "ruta": "ajustes-plan-cambiar",
+  "w": 390,
+  "h": 844,
+  "tomas": 3
+ },
+ {
+  "nombre": "mod-14-rol-basico",
+  "ruta": "roles",
+  "antes": "C.E.negocioDatos.plan='p1'; C.guardar(); C.resolver(); await pausa(400); await clic('[data-accion=crear-rol]', 500);",
+  "revisar": "return {panel: txt('.panel'), }"
+ },
+ {
+  "nombre": "mod-15-rol-pro",
+  "ruta": "roles",
+  "antes": "await clic('[data-accion=crear-rol]', 500);",
+  "revisar": "return {panel: txt('.panel__enc')}"
+ },
+ {
+  "nombre": "mod-16-paleta",
+  "ruta": "inicio",
+  "antes": "await clic('[data-accion=paleta]', 400); await escribir('#paleta-q', 'gui', 400);",
+  "revisar": "return [...document.querySelectorAll('.paleta__lista [role=option], .paleta__lista button, .paleta__lista a')].map(x=>x.textContent.trim()).slice(0,8)"
+ },
+ {
+  "nombre": "mod-17-mas-cel",
+  "ruta": "inicio",
+  "w": 390,
+  "h": 844,
+  "antes": "await clic('[data-accion=mas-celular]', 500);",
+  "tomas": 2,
+  "revisar": "return [...document.querySelectorAll('.panel .opcion')].map(x=>x.textContent.trim())"
+ }
+]

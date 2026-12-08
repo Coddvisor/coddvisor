@@ -422,6 +422,21 @@ negocio pide los dos pasos aunque se tenga el permiso.
   volver a entrar con Google antes de inscribir, los códigos de respaldo y la
   recuperación de la cuenta.
 
+**En el monorepo nuevo, lo grave da acceso; quitarlo no espera** (cambio del
+8-dic-2026, Talento R6, decisión 1 de `../propuestas/talento.md`, aplicada con
+la recomendación). Lo que da acceso con un permiso grave (invitar, cambiar el
+rol de un integrante, reactivarlo) pide el segundo paso dado en la sesión que
+hace el pedido: la misma app de códigos del equipo de Coddvisor
+(`control.segundo_paso`, `control.segundo_paso_dado`), que ahora puede anotar
+cualquier cuenta. Sin él, CV088. Lo que quita acceso (suspender y dar de baja)
+**no** lo pide: es lo que se hace en una emergencia, con el teléfono perdido o
+la app sin anotar, y no abre nada a nadie. Una sola entrada pregunta,
+`identidad.exigir_permiso(permiso, local, en_todo, sesion, da_acceso)`, y el
+segundo paso lo mira solo si `da_acceso` y el permiso es grave. Cuántas horas
+vale el segundo paso, cuántos códigos equivocados aguanta y cuántos minutos se
+bloquea son datos de `identidad.regla` (para el equipo, los de su fila). Lo de
+arriba (aal2, CV224) es del sistema de `sistema/`.
+
 ## Las puertas de la comunidad
 
 Las tablas comunes (el perfil y su proyección desde la etapa 1; lo publicado,
@@ -699,6 +714,66 @@ registro encendidos, y una migración que actualice el registro (o que cambie
 BD-15. Si una tabla tuviera que cambiar de clase, se crea otra y se mueven sus
 datos. (Cambio del 26-nov-2026, auditoría de seguridad de la identidad.)
 
+**Esquemas de proveedor.** (Pendiente de la aprobación de un administrador del
+repositorio; plan de R5 de Talento, decisión D10, 7-dic-2026.) Una herramienta
+de terceros que trae sus propias tablas vive en un esquema suyo, de una lista
+cerrada: hoy solo `trabajos`, la cola de pg-boss para los trabajos de fondo.
+Sus tablas no pasan por `nucleo.preparar_tabla`: no llevan `tenant_id`, sellos
+ni `estado`, usan su propio `enum` y la herramienta borra sus trabajos
+terminados. A cambio:
+
+- Su SQL entra tal cual en una migración nuestra con fecha, con la versión de
+  la herramienta fija en el catálogo de `pnpm-workspace.yaml`, entre las
+  líneas «-- proveedor: esquema, desde aquí» y «-- proveedor: esquema, hasta
+  aquí». Una prueba lo compara con lo que da la versión instalada. La
+  herramienta corre sin migrar nada por su cuenta (`migrate: false`) y sin DDL
+  en marcha: subir de versión es una migración nueva.
+- El candado de las migraciones (`paquetes/base/candado.ts`) deja de revisar
+  lo que va entre las marcas solo en la migración de ese proveedor
+  (`MIGRACIONES_DE_PROVEEDOR`; hoy `20261211100000_trabajos.sql`), y solo en
+  su primer bloque: un segundo bloque es una falta y se revisa como lo
+  nuestro. En cualquier otra migración, las marcas no valen y todo se
+  revisa. Dentro del bloque, a cualquier profundidad de cuerpos, se sigue
+  revisando toda sentencia que:
+  - nombre un esquema que no sea el del proveedor ni `pg_catalog`, también
+    entre comillas dobles;
+  - escriba, cambie, cree, borre o vacíe un objeto sin esquema (lo resuelve
+    el camino de búsqueda y puede ser de otro) o de otro esquema, revisando
+    cada nombre de la lista de un `DROP` o un `TRUNCATE`;
+  - toque permisos, roles, el camino de búsqueda o
+    `session_replication_role`.
+
+  Un `EXECUTE` solo vale con un texto fijo (`'…'` o `format('…', …)` sin
+  `%s`), cuyo SQL se revisa igual, o con una función del propio esquema del
+  proveedor; cualquier otro `EXECUTE` arma su SQL en el momento y es una
+  falta.
+- Nada de un negocio ni de una persona vive ahí: un trabajo lleva solo ids.
+- El verificador (`paquetes/base/verificador.ts`) no le pide nuestras reglas
+  (`ESQUEMAS_DE_PROVEEDOR`) y a cambio revisa:
+  - que el esquema, sus tablas, sus funciones y sus tipos no se den a ningún
+    rol que no sea `coddvisor_trabajos` o su dueño (tampoco a PUBLIC);
+  - que `coddvisor_trabajos` no reciba el rol de nadie, y que ningún rol que
+    herede o pueda tomar `coddvisor_trabajos` herede o tome además otro rol
+    de la aplicación (`coddvisor_*`). La pertenencia que PostgreSQL da a
+    quien creó el rol, solo para administrarlo, no cuenta;
+  - que en él no haya nada que no esté en `OBJETOS_DE_PROVEEDOR`, la lista de
+    lo que crea la herramienta: cada relación de cualquier clase (tablas,
+    vistas, secuencias, tipos compuestos; sin los índices, que van con su
+    tabla, ni las particiones de una relación suya), cada función por su
+    firma completa (nombre y argumentos) y cada disparador. Una prueba
+    (`aplicaciones/servidor/pruebas/trabajos-sql.test.ts`) aplica el SQL de
+    construcción de la versión instalada en una base vacía y compara lo que
+    queda con la lista;
+  - que toda función `security definer` del esquema deje vacío su
+    `search_path`;
+  - y que ninguna columna del esquema diga guardar datos de una persona
+    (`[personal]` o `[sensible]` en su comentario).
+
+  Un esquema que no está en la lista cumple todas las reglas.
+
+Agregar un esquema a la lista es cambiar la lista y esta página en la misma
+solicitud, con su porqué, y lo aprueba un administrador.
+
 **BD-02. Toda tabla de un cliente lleva `tenant_id` e `id`, y su clave es `(tenant_id, id)`.**
 Con el cliente dentro de la clave, la tabla se puede repartir entre varias
 bases el día que una sola no alcance, sin rediseñar nada.
@@ -797,6 +872,14 @@ no pueden saltarse la seguridad por fila. Además:
   escribe una puerta, y nadie por su clase. Las de identidad las escriben las
   puertas de `coddvisor_identidad`, que la aplicación ejecuta con la firma del
   servicio. (Cambio del 26-nov-2026, tramo 2a de la identidad.)
+- Lo que sale solo por una puerta: una tabla de custodia que guarda lo que no
+  debe leer cualquier integrante (el correo de una invitación, el resumen de su
+  token, la huella firmada de lo pedido) no se lee directo, ni la aplicación ni
+  el rol de los libros. Sale solo por la puerta de su módulo que pide el
+  permiso. Hoy son `identidad.invitacion` e `identidad.operacion`; la lista
+  cerrada vive en el verificador (`CUSTODIA_SIN_LECTURA`) y se cambia con su
+  porqué aquí. (Cambio del 8-dic-2026, revisión adversaria de Talento R6: una
+  vendedora leía con un select los correos invitados.)
 - Una tabla común, la aplicación solo la lee y el rol de los libros no la toca.
   La escriben las puertas de su módulo, y nadie por su clase. (Cambio del
   27-nov-2026, etapa 1 de la comunidad.)
@@ -1090,6 +1173,27 @@ fila esconde las de otros negocios, y postular y olvidar necesitan saber si la
 cuenta es integrante sin abrir cada negocio). En el monorepo nuevo la lista es
 `TABLAS_DE_CONTROL`, en `paquetes/base/verificador.ts`, junto con el registro
 de tablas del núcleo. Pendiente de la aprobación de un administrador.
+
+Con R4 de Talento (decisiones de la fundadora del 7-dic-2026) entra a la lista
+de control `control.cancelacion_del_negocio`: cada entrevista ya aceptada que
+un negocio canceló, sin datos de la persona y que solo se anexa. De ahí sale la
+cuenta que lleva al negocio a la cola del equipo sin recorrer sus
+postulaciones, que son de la persona. Su porqué está en `../modulos/empleo.md`.
+Pendiente de la aprobación de un administrador.
+
+Con R5 de Talento (7-dic-2026) entran a la lista de control
+`control.reporte_de_aviso` (ya nombrada con el plan de Talento: cada reporte
+de un aviso, con su motivo de la lista cerrada, sin IP ni texto libre, que
+solo se anexa y cuya cuenta solo se vacía) y `control.reportes_del_dia` (los
+reportes de un aviso que llegaron pasado el tope del día, que solo se
+cuentan por motivo, sin cuenta). Su porqué está en `../modulos/empleo.md`.
+Pendiente de la aprobación de un administrador. Con la revisión adversaria
+de R5 entran además `control.reporte_contado_de_cuenta` (la cuenta y la hora
+de lo que solo se contó, para que cuente en el tope de la cuenta, y que se
+vacía pasado el día) y `control.intento_de_revisar_ruc` (cuándo el trabajo
+planeó por última vez consultar el RUC de cada negocio, para que uno que no
+se puede consultar no tape a los demás). Pendiente de la aprobación de un
+administrador.
 
 **BD-17. Los datos personales no dejan rastro en los resúmenes de la base.**
 La base guarda resúmenes de cada columna (los valores más frecuentes, los

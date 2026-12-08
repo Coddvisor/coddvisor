@@ -679,6 +679,9 @@ ul.sellos b { font-weight: 500; }
   .neg-cab > :last-child { grid-column: 1 / -1; }
   .fila-c { grid-template-columns: auto minmax(0, 1fr); }
   .fila-c > :last-child { grid-column: 2; justify-self: start; }
+  /* El estado y los hitos de una postulación van bajo el puesto: al lado, apretaban el puesto a una palabra por línea. */
+  .fila-p { grid-template-columns: minmax(0, 1fr); }
+  .fila-p__fin { flex-direction: row; flex-wrap: wrap; align-items: center; justify-content: space-between; }
   .mini-cifras b { font-size: 18px; }
   .tabla th:first-child, .tabla td:first-child { padding-left: var(--s-4); }
   .ocultar-cel { display: none !important; }

@@ -1,0 +1,11 @@
+[
+ {"nombre":"g2-01-lc-ventas","ruta":"ventas","antes":"await como('lc');","revisar":"return [...document.querySelectorAll('.cifras .rotulo')].map(x => x.textContent);"},
+ {"nombre":"g2-02-lc-venta","ruta":"ventas","antes":"await como('lc'); const v = C.E.ventas.filter(x => !x.anulada).slice(-1)[0]; C.ir('venta-' + v.id); await pausa(500);","revisar":"return { ganancia: !!document.querySelector('.ganancia'), titulo: txt('h1') };"},
+ {"nombre":"g2-03-lc-inicio","ruta":"inicio","antes":"await como('lc');","revisar":"return txt('aside.pegado a.tarjeta');"},
+ {"nombre":"g2-04-rq-ventas","ruta":"ventas","revisar":"return [...document.querySelectorAll('.cifras .rotulo')].map(x => x.textContent);"},
+ {"nombre":"g2-05-rq-venta","ruta":"ventas","antes":"const v = C.E.ventas.filter(x => !x.anulada).slice(-1)[0]; C.ir('venta-' + v.id); await pausa(500);","revisar":"return { ganancia: txt('.ganancia') };"},
+ {"nombre":"g2-06-rq-inicio","ruta":"inicio","revisar":"return txt('aside.pegado a.tarjeta');"},
+ {"nombre":"g2-07-lc-proveedor","ruta":"clientes","antes":"await como('lc'); const p = C.proveedores().find(x => (x.vende || []).length && !x.extranjero && !x.taller); C.ir('proveedor-' + p.id); await pausa(500); const t = porTexto('[role=tab], .pestanas button, .pestanas a', 'Productos'); if (t) await clic(t, 400);","revisar":"return { ruta: location.hash, filas: [...document.querySelectorAll('.fila-movil__meta')].slice(0, 2).map(x => x.textContent) };"},
+ {"nombre":"g2-08-rq-proveedor","ruta":"clientes","antes":"const p = C.proveedores().find(x => (x.vende || []).length && !x.extranjero && !x.taller); C.ir('proveedor-' + p.id); await pausa(500); const t = porTexto('[role=tab], .pestanas button, .pestanas a', 'Productos'); if (t) await clic(t, 400);","revisar":"return { filas: [...document.querySelectorAll('.fila-movil__meta')].slice(0, 2).map(x => x.textContent) };"},
+ {"nombre":"g2-09-lc-cel-ventas","ruta":"ventas","w":390,"h":844,"antes":"await como('lc');"}
+]

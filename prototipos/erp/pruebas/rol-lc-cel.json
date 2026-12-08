@@ -1,0 +1,554 @@
+[
+ {
+  "nombre": "rl-lc-inicio-cel",
+  "ruta": "inicio",
+  "antes": "C.E.negocioDatos.plan = 'p3'; C.guardar(); await como('lc'); C.ir('inicio'); await pausa(650);",
+  "revisar": "const v = document.querySelector('#contenido .vacio'); return { en: location.hash, candado: v && v.querySelector('svg') && /rol|permiso|dueñ|encargad/i.test(v.textContent) ? v.textContent.replace(/\\s+/g, ' ').trim().slice(0, 70) : null, botones: [...document.querySelectorAll('#contenido .encabezado .btn, #contenido .pagina > header .btn')].map(x => x.textContent.trim()).slice(0, 5) };",
+  "w": 390,
+  "h": 844
+ },
+ {
+  "nombre": "rl-lc-venta-nueva-cel",
+  "ruta": "inicio",
+  "antes": "C.E.negocioDatos.plan = 'p3'; C.guardar(); await como('lc'); C.ir('venta-nueva'); await pausa(650);",
+  "revisar": "const v = document.querySelector('#contenido .vacio'); return { en: location.hash, candado: v && v.querySelector('svg') && /rol|permiso|dueñ|encargad/i.test(v.textContent) ? v.textContent.replace(/\\s+/g, ' ').trim().slice(0, 70) : null, botones: [...document.querySelectorAll('#contenido .encabezado .btn, #contenido .pagina > header .btn')].map(x => x.textContent.trim()).slice(0, 5) };",
+  "w": 390,
+  "h": 844
+ },
+ {
+  "nombre": "rl-lc-ventas-cel",
+  "ruta": "inicio",
+  "antes": "C.E.negocioDatos.plan = 'p3'; C.guardar(); await como('lc'); C.ir('ventas'); await pausa(650);",
+  "revisar": "const v = document.querySelector('#contenido .vacio'); return { en: location.hash, candado: v && v.querySelector('svg') && /rol|permiso|dueñ|encargad/i.test(v.textContent) ? v.textContent.replace(/\\s+/g, ' ').trim().slice(0, 70) : null, botones: [...document.querySelectorAll('#contenido .encabezado .btn, #contenido .pagina > header .btn')].map(x => x.textContent.trim()).slice(0, 5) };",
+  "w": 390,
+  "h": 844
+ },
+ {
+  "nombre": "rl-lc-venta-ejemplo-pagada-cel",
+  "ruta": "inicio",
+  "antes": "C.E.negocioDatos.plan = 'p3'; C.guardar(); await como('lc'); C.ir('venta-ejemplo-pagada'); await pausa(650);",
+  "revisar": "const v = document.querySelector('#contenido .vacio'); return { en: location.hash, candado: v && v.querySelector('svg') && /rol|permiso|dueñ|encargad/i.test(v.textContent) ? v.textContent.replace(/\\s+/g, ' ').trim().slice(0, 70) : null, botones: [...document.querySelectorAll('#contenido .encabezado .btn, #contenido .pagina > header .btn')].map(x => x.textContent.trim()).slice(0, 5) };",
+  "w": 390,
+  "h": 844
+ },
+ {
+  "nombre": "rl-lc-venta-ejemplo-credito-cel",
+  "ruta": "inicio",
+  "antes": "C.E.negocioDatos.plan = 'p3'; C.guardar(); await como('lc'); C.ir('venta-ejemplo-credito'); await pausa(650);",
+  "revisar": "const v = document.querySelector('#contenido .vacio'); return { en: location.hash, candado: v && v.querySelector('svg') && /rol|permiso|dueñ|encargad/i.test(v.textContent) ? v.textContent.replace(/\\s+/g, ' ').trim().slice(0, 70) : null, botones: [...document.querySelectorAll('#contenido .encabezado .btn, #contenido .pagina > header .btn')].map(x => x.textContent.trim()).slice(0, 5) };",
+  "w": 390,
+  "h": 844
+ },
+ {
+  "nombre": "rl-lc-compras-cel",
+  "ruta": "inicio",
+  "antes": "C.E.negocioDatos.plan = 'p3'; C.guardar(); await como('lc'); C.ir('compras'); await pausa(650);",
+  "revisar": "const v = document.querySelector('#contenido .vacio'); return { en: location.hash, candado: v && v.querySelector('svg') && /rol|permiso|dueñ|encargad/i.test(v.textContent) ? v.textContent.replace(/\\s+/g, ' ').trim().slice(0, 70) : null, botones: [...document.querySelectorAll('#contenido .encabezado .btn, #contenido .pagina > header .btn')].map(x => x.textContent.trim()).slice(0, 5) };",
+  "w": 390,
+  "h": 844
+ },
+ {
+  "nombre": "rl-lc-compra-nueva-cel",
+  "ruta": "inicio",
+  "antes": "C.E.negocioDatos.plan = 'p3'; C.guardar(); await como('lc'); C.ir('compra-nueva'); await pausa(650);",
+  "revisar": "const v = document.querySelector('#contenido .vacio'); return { en: location.hash, candado: v && v.querySelector('svg') && /rol|permiso|dueñ|encargad/i.test(v.textContent) ? v.textContent.replace(/\\s+/g, ' ').trim().slice(0, 70) : null, botones: [...document.querySelectorAll('#contenido .encabezado .btn, #contenido .pagina > header .btn')].map(x => x.textContent.trim()).slice(0, 5) };",
+  "w": 390,
+  "h": 844
+ },
+ {
+  "nombre": "rl-lc-compra-ejemplo-recibir-cel",
+  "ruta": "inicio",
+  "antes": "C.E.negocioDatos.plan = 'p3'; C.guardar(); await como('lc'); C.ir('compra-ejemplo-recibir'); await pausa(650);",
+  "revisar": "const v = document.querySelector('#contenido .vacio'); return { en: location.hash, candado: v && v.querySelector('svg') && /rol|permiso|dueñ|encargad/i.test(v.textContent) ? v.textContent.replace(/\\s+/g, ' ').trim().slice(0, 70) : null, botones: [...document.querySelectorAll('#contenido .encabezado .btn, #contenido .pagina > header .btn')].map(x => x.textContent.trim()).slice(0, 5) };",
+  "w": 390,
+  "h": 844
+ },
+ {
+  "nombre": "rl-lc-productos-cel",
+  "ruta": "inicio",
+  "antes": "C.E.negocioDatos.plan = 'p3'; C.guardar(); await como('lc'); C.ir('productos'); await pausa(650);",
+  "revisar": "const v = document.querySelector('#contenido .vacio'); return { en: location.hash, candado: v && v.querySelector('svg') && /rol|permiso|dueñ|encargad/i.test(v.textContent) ? v.textContent.replace(/\\s+/g, ' ').trim().slice(0, 70) : null, botones: [...document.querySelectorAll('#contenido .encabezado .btn, #contenido .pagina > header .btn')].map(x => x.textContent.trim()).slice(0, 5) };",
+  "w": 390,
+  "h": 844
+ },
+ {
+  "nombre": "rl-lc-producto-polo-basico-cel",
+  "ruta": "inicio",
+  "antes": "C.E.negocioDatos.plan = 'p3'; C.guardar(); await como('lc'); C.ir('producto-polo-basico'); await pausa(650);",
+  "revisar": "const v = document.querySelector('#contenido .vacio'); return { en: location.hash, candado: v && v.querySelector('svg') && /rol|permiso|dueñ|encargad/i.test(v.textContent) ? v.textContent.replace(/\\s+/g, ' ').trim().slice(0, 70) : null, botones: [...document.querySelectorAll('#contenido .encabezado .btn, #contenido .pagina > header .btn')].map(x => x.textContent.trim()).slice(0, 5) };",
+  "w": 390,
+  "h": 844
+ },
+ {
+  "nombre": "rl-lc-producto-nuevo-cel",
+  "ruta": "inicio",
+  "antes": "C.E.negocioDatos.plan = 'p3'; C.guardar(); await como('lc'); C.ir('producto-nuevo'); await pausa(650);",
+  "revisar": "const v = document.querySelector('#contenido .vacio'); return { en: location.hash, candado: v && v.querySelector('svg') && /rol|permiso|dueñ|encargad/i.test(v.textContent) ? v.textContent.replace(/\\s+/g, ' ').trim().slice(0, 70) : null, botones: [...document.querySelectorAll('#contenido .encabezado .btn, #contenido .pagina > header .btn')].map(x => x.textContent.trim()).slice(0, 5) };",
+  "w": 390,
+  "h": 844
+ },
+ {
+  "nombre": "rl-lc-atributos-cel",
+  "ruta": "inicio",
+  "antes": "C.E.negocioDatos.plan = 'p3'; C.guardar(); await como('lc'); C.ir('atributos'); await pausa(650);",
+  "revisar": "const v = document.querySelector('#contenido .vacio'); return { en: location.hash, candado: v && v.querySelector('svg') && /rol|permiso|dueñ|encargad/i.test(v.textContent) ? v.textContent.replace(/\\s+/g, ' ').trim().slice(0, 70) : null, botones: [...document.querySelectorAll('#contenido .encabezado .btn, #contenido .pagina > header .btn')].map(x => x.textContent.trim()).slice(0, 5) };",
+  "w": 390,
+  "h": 844
+ },
+ {
+  "nombre": "rl-lc-importar-cel",
+  "ruta": "inicio",
+  "antes": "C.E.negocioDatos.plan = 'p3'; C.guardar(); await como('lc'); C.ir('importar'); await pausa(650);",
+  "revisar": "const v = document.querySelector('#contenido .vacio'); return { en: location.hash, candado: v && v.querySelector('svg') && /rol|permiso|dueñ|encargad/i.test(v.textContent) ? v.textContent.replace(/\\s+/g, ' ').trim().slice(0, 70) : null, botones: [...document.querySelectorAll('#contenido .encabezado .btn, #contenido .pagina > header .btn')].map(x => x.textContent.trim()).slice(0, 5) };",
+  "w": 390,
+  "h": 844
+ },
+ {
+  "nombre": "rl-lc-stock-ajustes-cel",
+  "ruta": "inicio",
+  "antes": "C.E.negocioDatos.plan = 'p3'; C.guardar(); await como('lc'); C.ir('stock-ajustes'); await pausa(650);",
+  "revisar": "const v = document.querySelector('#contenido .vacio'); return { en: location.hash, candado: v && v.querySelector('svg') && /rol|permiso|dueñ|encargad/i.test(v.textContent) ? v.textContent.replace(/\\s+/g, ' ').trim().slice(0, 70) : null, botones: [...document.querySelectorAll('#contenido .encabezado .btn, #contenido .pagina > header .btn')].map(x => x.textContent.trim()).slice(0, 5) };",
+  "w": 390,
+  "h": 844
+ },
+ {
+  "nombre": "rl-lc-nivel-correa-cuero-cel",
+  "ruta": "inicio",
+  "antes": "C.E.negocioDatos.plan = 'p3'; C.guardar(); await como('lc'); C.ir('nivel-correa-cuero'); await pausa(650);",
+  "revisar": "const v = document.querySelector('#contenido .vacio'); return { en: location.hash, candado: v && v.querySelector('svg') && /rol|permiso|dueñ|encargad/i.test(v.textContent) ? v.textContent.replace(/\\s+/g, ' ').trim().slice(0, 70) : null, botones: [...document.querySelectorAll('#contenido .encabezado .btn, #contenido .pagina > header .btn')].map(x => x.textContent.trim()).slice(0, 5) };",
+  "w": 390,
+  "h": 844
+ },
+ {
+  "nombre": "rl-lc-clientes-cel",
+  "ruta": "inicio",
+  "antes": "C.E.negocioDatos.plan = 'p3'; C.guardar(); await como('lc'); C.ir('clientes'); await pausa(650);",
+  "revisar": "const v = document.querySelector('#contenido .vacio'); return { en: location.hash, candado: v && v.querySelector('svg') && /rol|permiso|dueñ|encargad/i.test(v.textContent) ? v.textContent.replace(/\\s+/g, ' ').trim().slice(0, 70) : null, botones: [...document.querySelectorAll('#contenido .encabezado .btn, #contenido .pagina > header .btn')].map(x => x.textContent.trim()).slice(0, 5) };",
+  "w": 390,
+  "h": 844
+ },
+ {
+  "nombre": "rl-lc-cliente-carmen-cel",
+  "ruta": "inicio",
+  "antes": "C.E.negocioDatos.plan = 'p3'; C.guardar(); await como('lc'); C.ir('cliente-carmen'); await pausa(650);",
+  "revisar": "const v = document.querySelector('#contenido .vacio'); return { en: location.hash, candado: v && v.querySelector('svg') && /rol|permiso|dueñ|encargad/i.test(v.textContent) ? v.textContent.replace(/\\s+/g, ' ').trim().slice(0, 70) : null, botones: [...document.querySelectorAll('#contenido .encabezado .btn, #contenido .pagina > header .btn')].map(x => x.textContent.trim()).slice(0, 5) };",
+  "w": 390,
+  "h": 844
+ },
+ {
+  "nombre": "rl-lc-proveedores-cel",
+  "ruta": "inicio",
+  "antes": "C.E.negocioDatos.plan = 'p3'; C.guardar(); await como('lc'); C.ir('proveedores'); await pausa(650);",
+  "revisar": "const v = document.querySelector('#contenido .vacio'); return { en: location.hash, candado: v && v.querySelector('svg') && /rol|permiso|dueñ|encargad/i.test(v.textContent) ? v.textContent.replace(/\\s+/g, ' ').trim().slice(0, 70) : null, botones: [...document.querySelectorAll('#contenido .encabezado .btn, #contenido .pagina > header .btn')].map(x => x.textContent.trim()).slice(0, 5) };",
+  "w": 390,
+  "h": 844
+ },
+ {
+  "nombre": "rl-lc-proveedor-norte-cel",
+  "ruta": "inicio",
+  "antes": "C.E.negocioDatos.plan = 'p3'; C.guardar(); await como('lc'); C.ir('proveedor-norte'); await pausa(650);",
+  "revisar": "const v = document.querySelector('#contenido .vacio'); return { en: location.hash, candado: v && v.querySelector('svg') && /rol|permiso|dueñ|encargad/i.test(v.textContent) ? v.textContent.replace(/\\s+/g, ' ').trim().slice(0, 70) : null, botones: [...document.querySelectorAll('#contenido .encabezado .btn, #contenido .pagina > header .btn')].map(x => x.textContent.trim()).slice(0, 5) };",
+  "w": 390,
+  "h": 844
+ },
+ {
+  "nombre": "rl-lc-cobros-deben-cel",
+  "ruta": "inicio",
+  "antes": "C.E.negocioDatos.plan = 'p3'; C.guardar(); await como('lc'); C.ir('cobros-deben'); await pausa(650);",
+  "revisar": "const v = document.querySelector('#contenido .vacio'); return { en: location.hash, candado: v && v.querySelector('svg') && /rol|permiso|dueñ|encargad/i.test(v.textContent) ? v.textContent.replace(/\\s+/g, ' ').trim().slice(0, 70) : null, botones: [...document.querySelectorAll('#contenido .encabezado .btn, #contenido .pagina > header .btn')].map(x => x.textContent.trim()).slice(0, 5) };",
+  "w": 390,
+  "h": 844
+ },
+ {
+  "nombre": "rl-lc-cobros-debe-cel",
+  "ruta": "inicio",
+  "antes": "C.E.negocioDatos.plan = 'p3'; C.guardar(); await como('lc'); C.ir('cobros-debe'); await pausa(650);",
+  "revisar": "const v = document.querySelector('#contenido .vacio'); return { en: location.hash, candado: v && v.querySelector('svg') && /rol|permiso|dueñ|encargad/i.test(v.textContent) ? v.textContent.replace(/\\s+/g, ' ').trim().slice(0, 70) : null, botones: [...document.querySelectorAll('#contenido .encabezado .btn, #contenido .pagina > header .btn')].map(x => x.textContent.trim()).slice(0, 5) };",
+  "w": 390,
+  "h": 844
+ },
+ {
+  "nombre": "rl-lc-cobros-dinero-cel",
+  "ruta": "inicio",
+  "antes": "C.E.negocioDatos.plan = 'p3'; C.guardar(); await como('lc'); C.ir('cobros-dinero'); await pausa(650);",
+  "revisar": "const v = document.querySelector('#contenido .vacio'); return { en: location.hash, candado: v && v.querySelector('svg') && /rol|permiso|dueñ|encargad/i.test(v.textContent) ? v.textContent.replace(/\\s+/g, ' ').trim().slice(0, 70) : null, botones: [...document.querySelectorAll('#contenido .encabezado .btn, #contenido .pagina > header .btn')].map(x => x.textContent.trim()).slice(0, 5) };",
+  "w": 390,
+  "h": 844
+ },
+ {
+  "nombre": "rl-lc-reportes-cel",
+  "ruta": "inicio",
+  "antes": "C.E.negocioDatos.plan = 'p3'; C.guardar(); await como('lc'); C.ir('reportes'); await pausa(650);",
+  "revisar": "const v = document.querySelector('#contenido .vacio'); return { en: location.hash, candado: v && v.querySelector('svg') && /rol|permiso|dueñ|encargad/i.test(v.textContent) ? v.textContent.replace(/\\s+/g, ' ').trim().slice(0, 70) : null, botones: [...document.querySelectorAll('#contenido .encabezado .btn, #contenido .pagina > header .btn')].map(x => x.textContent.trim()).slice(0, 5) };",
+  "w": 390,
+  "h": 844
+ },
+ {
+  "nombre": "rl-lc-reportes-dia-cel",
+  "ruta": "inicio",
+  "antes": "C.E.negocioDatos.plan = 'p3'; C.guardar(); await como('lc'); C.ir('reportes-dia'); await pausa(650);",
+  "revisar": "const v = document.querySelector('#contenido .vacio'); return { en: location.hash, candado: v && v.querySelector('svg') && /rol|permiso|dueñ|encargad/i.test(v.textContent) ? v.textContent.replace(/\\s+/g, ' ').trim().slice(0, 70) : null, botones: [...document.querySelectorAll('#contenido .encabezado .btn, #contenido .pagina > header .btn')].map(x => x.textContent.trim()).slice(0, 5) };",
+  "w": 390,
+  "h": 844
+ },
+ {
+  "nombre": "rl-lc-reportes-asientos-cel",
+  "ruta": "inicio",
+  "antes": "C.E.negocioDatos.plan = 'p3'; C.guardar(); await como('lc'); C.ir('reportes-asientos'); await pausa(650);",
+  "revisar": "const v = document.querySelector('#contenido .vacio'); return { en: location.hash, candado: v && v.querySelector('svg') && /rol|permiso|dueñ|encargad/i.test(v.textContent) ? v.textContent.replace(/\\s+/g, ' ').trim().slice(0, 70) : null, botones: [...document.querySelectorAll('#contenido .encabezado .btn, #contenido .pagina > header .btn')].map(x => x.textContent.trim()).slice(0, 5) };",
+  "w": 390,
+  "h": 844
+ },
+ {
+  "nombre": "rl-lc-equipo-cel",
+  "ruta": "inicio",
+  "antes": "C.E.negocioDatos.plan = 'p3'; C.guardar(); await como('lc'); C.ir('equipo'); await pausa(650);",
+  "revisar": "const v = document.querySelector('#contenido .vacio'); return { en: location.hash, candado: v && v.querySelector('svg') && /rol|permiso|dueñ|encargad/i.test(v.textContent) ? v.textContent.replace(/\\s+/g, ' ').trim().slice(0, 70) : null, botones: [...document.querySelectorAll('#contenido .encabezado .btn, #contenido .pagina > header .btn')].map(x => x.textContent.trim()).slice(0, 5) };",
+  "w": 390,
+  "h": 844
+ },
+ {
+  "nombre": "rl-lc-persona-lc-cel",
+  "ruta": "inicio",
+  "antes": "C.E.negocioDatos.plan = 'p3'; C.guardar(); await como('lc'); C.ir('persona-lc'); await pausa(650);",
+  "revisar": "const v = document.querySelector('#contenido .vacio'); return { en: location.hash, candado: v && v.querySelector('svg') && /rol|permiso|dueñ|encargad/i.test(v.textContent) ? v.textContent.replace(/\\s+/g, ' ').trim().slice(0, 70) : null, botones: [...document.querySelectorAll('#contenido .encabezado .btn, #contenido .pagina > header .btn')].map(x => x.textContent.trim()).slice(0, 5) };",
+  "w": 390,
+  "h": 844
+ },
+ {
+  "nombre": "rl-lc-persona-jq-cel",
+  "ruta": "inicio",
+  "antes": "C.E.negocioDatos.plan = 'p3'; C.guardar(); await como('lc'); C.ir('persona-jq'); await pausa(650);",
+  "revisar": "const v = document.querySelector('#contenido .vacio'); return { en: location.hash, candado: v && v.querySelector('svg') && /rol|permiso|dueñ|encargad/i.test(v.textContent) ? v.textContent.replace(/\\s+/g, ' ').trim().slice(0, 70) : null, botones: [...document.querySelectorAll('#contenido .encabezado .btn, #contenido .pagina > header .btn')].map(x => x.textContent.trim()).slice(0, 5) };",
+  "w": 390,
+  "h": 844
+ },
+ {
+  "nombre": "rl-lc-roles-cel",
+  "ruta": "inicio",
+  "antes": "C.E.negocioDatos.plan = 'p3'; C.guardar(); await como('lc'); C.ir('roles'); await pausa(650);",
+  "revisar": "const v = document.querySelector('#contenido .vacio'); return { en: location.hash, candado: v && v.querySelector('svg') && /rol|permiso|dueñ|encargad/i.test(v.textContent) ? v.textContent.replace(/\\s+/g, ' ').trim().slice(0, 70) : null, botones: [...document.querySelectorAll('#contenido .encabezado .btn, #contenido .pagina > header .btn')].map(x => x.textContent.trim()).slice(0, 5) };",
+  "w": 390,
+  "h": 844
+ },
+ {
+  "nombre": "rl-lc-consultas-cel",
+  "ruta": "inicio",
+  "antes": "C.E.negocioDatos.plan = 'p3'; C.guardar(); await como('lc'); C.ir('consultas'); await pausa(650);",
+  "revisar": "const v = document.querySelector('#contenido .vacio'); return { en: location.hash, candado: v && v.querySelector('svg') && /rol|permiso|dueñ|encargad/i.test(v.textContent) ? v.textContent.replace(/\\s+/g, ' ').trim().slice(0, 70) : null, botones: [...document.querySelectorAll('#contenido .encabezado .btn, #contenido .pagina > header .btn')].map(x => x.textContent.trim()).slice(0, 5) };",
+  "w": 390,
+  "h": 844
+ },
+ {
+  "nombre": "rl-lc-soporte-cel",
+  "ruta": "inicio",
+  "antes": "C.E.negocioDatos.plan = 'p3'; C.guardar(); await como('lc'); C.ir('soporte'); await pausa(650);",
+  "revisar": "const v = document.querySelector('#contenido .vacio'); return { en: location.hash, candado: v && v.querySelector('svg') && /rol|permiso|dueñ|encargad/i.test(v.textContent) ? v.textContent.replace(/\\s+/g, ' ').trim().slice(0, 70) : null, botones: [...document.querySelectorAll('#contenido .encabezado .btn, #contenido .pagina > header .btn')].map(x => x.textContent.trim()).slice(0, 5) };",
+  "w": 390,
+  "h": 844
+ },
+ {
+  "nombre": "rl-lc-seguridad-cel",
+  "ruta": "inicio",
+  "antes": "C.E.negocioDatos.plan = 'p3'; C.guardar(); await como('lc'); C.ir('seguridad'); await pausa(650);",
+  "revisar": "const v = document.querySelector('#contenido .vacio'); return { en: location.hash, candado: v && v.querySelector('svg') && /rol|permiso|dueñ|encargad/i.test(v.textContent) ? v.textContent.replace(/\\s+/g, ' ').trim().slice(0, 70) : null, botones: [...document.querySelectorAll('#contenido .encabezado .btn, #contenido .pagina > header .btn')].map(x => x.textContent.trim()).slice(0, 5) };",
+  "w": 390,
+  "h": 844
+ },
+ {
+  "nombre": "rl-lc-ajustes-cel",
+  "ruta": "inicio",
+  "antes": "C.E.negocioDatos.plan = 'p3'; C.guardar(); await como('lc'); C.ir('ajustes'); await pausa(650);",
+  "revisar": "const v = document.querySelector('#contenido .vacio'); return { en: location.hash, candado: v && v.querySelector('svg') && /rol|permiso|dueñ|encargad/i.test(v.textContent) ? v.textContent.replace(/\\s+/g, ' ').trim().slice(0, 70) : null, botones: [...document.querySelectorAll('#contenido .encabezado .btn, #contenido .pagina > header .btn')].map(x => x.textContent.trim()).slice(0, 5) };",
+  "w": 390,
+  "h": 844
+ },
+ {
+  "nombre": "rl-lc-ajustes-plan-cel",
+  "ruta": "inicio",
+  "antes": "C.E.negocioDatos.plan = 'p3'; C.guardar(); await como('lc'); C.ir('ajustes-plan'); await pausa(650);",
+  "revisar": "const v = document.querySelector('#contenido .vacio'); return { en: location.hash, candado: v && v.querySelector('svg') && /rol|permiso|dueñ|encargad/i.test(v.textContent) ? v.textContent.replace(/\\s+/g, ' ').trim().slice(0, 70) : null, botones: [...document.querySelectorAll('#contenido .encabezado .btn, #contenido .pagina > header .btn')].map(x => x.textContent.trim()).slice(0, 5) };",
+  "w": 390,
+  "h": 844
+ },
+ {
+  "nombre": "rl-lc-ajustes-plan-cambiar-cel",
+  "ruta": "inicio",
+  "antes": "C.E.negocioDatos.plan = 'p3'; C.guardar(); await como('lc'); C.ir('ajustes-plan-cambiar'); await pausa(650);",
+  "revisar": "const v = document.querySelector('#contenido .vacio'); return { en: location.hash, candado: v && v.querySelector('svg') && /rol|permiso|dueñ|encargad/i.test(v.textContent) ? v.textContent.replace(/\\s+/g, ' ').trim().slice(0, 70) : null, botones: [...document.querySelectorAll('#contenido .encabezado .btn, #contenido .pagina > header .btn')].map(x => x.textContent.trim()).slice(0, 5) };",
+  "w": 390,
+  "h": 844
+ },
+ {
+  "nombre": "rl-lc-ajustes-sedes-cel",
+  "ruta": "inicio",
+  "antes": "C.E.negocioDatos.plan = 'p3'; C.guardar(); await como('lc'); C.ir('ajustes-sedes'); await pausa(650);",
+  "revisar": "const v = document.querySelector('#contenido .vacio'); return { en: location.hash, candado: v && v.querySelector('svg') && /rol|permiso|dueñ|encargad/i.test(v.textContent) ? v.textContent.replace(/\\s+/g, ' ').trim().slice(0, 70) : null, botones: [...document.querySelectorAll('#contenido .encabezado .btn, #contenido .pagina > header .btn')].map(x => x.textContent.trim()).slice(0, 5) };",
+  "w": 390,
+  "h": 844
+ },
+ {
+  "nombre": "rl-lc-ajustes-datos-cel",
+  "ruta": "inicio",
+  "antes": "C.E.negocioDatos.plan = 'p3'; C.guardar(); await como('lc'); C.ir('ajustes-datos'); await pausa(650);",
+  "revisar": "const v = document.querySelector('#contenido .vacio'); return { en: location.hash, candado: v && v.querySelector('svg') && /rol|permiso|dueñ|encargad/i.test(v.textContent) ? v.textContent.replace(/\\s+/g, ' ').trim().slice(0, 70) : null, botones: [...document.querySelectorAll('#contenido .encabezado .btn, #contenido .pagina > header .btn')].map(x => x.textContent.trim()).slice(0, 5) };",
+  "w": 390,
+  "h": 844
+ },
+ {
+  "nombre": "rl-lc-ajustes-reglas-cel",
+  "ruta": "inicio",
+  "antes": "C.E.negocioDatos.plan = 'p3'; C.guardar(); await como('lc'); C.ir('ajustes-reglas'); await pausa(650);",
+  "revisar": "const v = document.querySelector('#contenido .vacio'); return { en: location.hash, candado: v && v.querySelector('svg') && /rol|permiso|dueñ|encargad/i.test(v.textContent) ? v.textContent.replace(/\\s+/g, ' ').trim().slice(0, 70) : null, botones: [...document.querySelectorAll('#contenido .encabezado .btn, #contenido .pagina > header .btn')].map(x => x.textContent.trim()).slice(0, 5) };",
+  "w": 390,
+  "h": 844
+ },
+ {
+  "nombre": "rl-lc-ajustes-avisos-cel",
+  "ruta": "inicio",
+  "antes": "C.E.negocioDatos.plan = 'p3'; C.guardar(); await como('lc'); C.ir('ajustes-avisos'); await pausa(650);",
+  "revisar": "const v = document.querySelector('#contenido .vacio'); return { en: location.hash, candado: v && v.querySelector('svg') && /rol|permiso|dueñ|encargad/i.test(v.textContent) ? v.textContent.replace(/\\s+/g, ' ').trim().slice(0, 70) : null, botones: [...document.querySelectorAll('#contenido .encabezado .btn, #contenido .pagina > header .btn')].map(x => x.textContent.trim()).slice(0, 5) };",
+  "w": 390,
+  "h": 844
+ },
+ {
+  "nombre": "rl-lc-ayuda-cel",
+  "ruta": "inicio",
+  "antes": "C.E.negocioDatos.plan = 'p3'; C.guardar(); await como('lc'); C.ir('ayuda'); await pausa(650);",
+  "revisar": "const v = document.querySelector('#contenido .vacio'); return { en: location.hash, candado: v && v.querySelector('svg') && /rol|permiso|dueñ|encargad/i.test(v.textContent) ? v.textContent.replace(/\\s+/g, ' ').trim().slice(0, 70) : null, botones: [...document.querySelectorAll('#contenido .encabezado .btn, #contenido .pagina > header .btn')].map(x => x.textContent.trim()).slice(0, 5) };",
+  "w": 390,
+  "h": 844
+ },
+ {
+  "nombre": "rl-lc-privacidad-cel",
+  "ruta": "inicio",
+  "antes": "C.E.negocioDatos.plan = 'p3'; C.guardar(); await como('lc'); C.ir('privacidad'); await pausa(650);",
+  "revisar": "const v = document.querySelector('#contenido .vacio'); return { en: location.hash, candado: v && v.querySelector('svg') && /rol|permiso|dueñ|encargad/i.test(v.textContent) ? v.textContent.replace(/\\s+/g, ' ').trim().slice(0, 70) : null, botones: [...document.querySelectorAll('#contenido .encabezado .btn, #contenido .pagina > header .btn')].map(x => x.textContent.trim()).slice(0, 5) };",
+  "w": 390,
+  "h": 844
+ },
+ {
+  "nombre": "rl-lc-comprobantes-cel",
+  "ruta": "inicio",
+  "antes": "C.E.negocioDatos.plan = 'p3'; C.guardar(); await como('lc'); C.ir('comprobantes'); await pausa(650);",
+  "revisar": "const v = document.querySelector('#contenido .vacio'); return { en: location.hash, candado: v && v.querySelector('svg') && /rol|permiso|dueñ|encargad/i.test(v.textContent) ? v.textContent.replace(/\\s+/g, ' ').trim().slice(0, 70) : null, botones: [...document.querySelectorAll('#contenido .encabezado .btn, #contenido .pagina > header .btn')].map(x => x.textContent.trim()).slice(0, 5) };",
+  "w": 390,
+  "h": 844
+ },
+ {
+  "nombre": "rl-lc-nota-BC01-00000001-cel",
+  "ruta": "inicio",
+  "antes": "C.E.negocioDatos.plan = 'p3'; C.guardar(); await como('lc'); C.ir('nota-BC01-00000001'); await pausa(650);",
+  "revisar": "const v = document.querySelector('#contenido .vacio'); return { en: location.hash, candado: v && v.querySelector('svg') && /rol|permiso|dueñ|encargad/i.test(v.textContent) ? v.textContent.replace(/\\s+/g, ' ').trim().slice(0, 70) : null, botones: [...document.querySelectorAll('#contenido .encabezado .btn, #contenido .pagina > header .btn')].map(x => x.textContent.trim()).slice(0, 5) };",
+  "w": 390,
+  "h": 844
+ },
+ {
+  "nombre": "rl-lc-guias-cel",
+  "ruta": "inicio",
+  "antes": "C.E.negocioDatos.plan = 'p3'; C.guardar(); await como('lc'); C.ir('guias'); await pausa(650);",
+  "revisar": "const v = document.querySelector('#contenido .vacio'); return { en: location.hash, candado: v && v.querySelector('svg') && /rol|permiso|dueñ|encargad/i.test(v.textContent) ? v.textContent.replace(/\\s+/g, ' ').trim().slice(0, 70) : null, botones: [...document.querySelectorAll('#contenido .encabezado .btn, #contenido .pagina > header .btn')].map(x => x.textContent.trim()).slice(0, 5) };",
+  "w": 390,
+  "h": 844
+ },
+ {
+  "nombre": "rl-lc-guia-nueva-cel",
+  "ruta": "inicio",
+  "antes": "C.E.negocioDatos.plan = 'p3'; C.guardar(); await como('lc'); C.ir('guia-nueva'); await pausa(650);",
+  "revisar": "const v = document.querySelector('#contenido .vacio'); return { en: location.hash, candado: v && v.querySelector('svg') && /rol|permiso|dueñ|encargad/i.test(v.textContent) ? v.textContent.replace(/\\s+/g, ' ').trim().slice(0, 70) : null, botones: [...document.querySelectorAll('#contenido .encabezado .btn, #contenido .pagina > header .btn')].map(x => x.textContent.trim()).slice(0, 5) };",
+  "w": 390,
+  "h": 844
+ },
+ {
+  "nombre": "rl-lc-guia-T001-00000001-cel",
+  "ruta": "inicio",
+  "antes": "C.E.negocioDatos.plan = 'p3'; C.guardar(); await como('lc'); C.ir('guia-T001-00000001'); await pausa(650);",
+  "revisar": "const v = document.querySelector('#contenido .vacio'); return { en: location.hash, candado: v && v.querySelector('svg') && /rol|permiso|dueñ|encargad/i.test(v.textContent) ? v.textContent.replace(/\\s+/g, ' ').trim().slice(0, 70) : null, botones: [...document.querySelectorAll('#contenido .encabezado .btn, #contenido .pagina > header .btn')].map(x => x.textContent.trim()).slice(0, 5) };",
+  "w": 390,
+  "h": 844
+ },
+ {
+  "nombre": "rl-lc-guia-T001-00000002-cel",
+  "ruta": "inicio",
+  "antes": "C.E.negocioDatos.plan = 'p3'; C.guardar(); await como('lc'); C.ir('guia-T001-00000002'); await pausa(650);",
+  "revisar": "const v = document.querySelector('#contenido .vacio'); return { en: location.hash, candado: v && v.querySelector('svg') && /rol|permiso|dueñ|encargad/i.test(v.textContent) ? v.textContent.replace(/\\s+/g, ' ').trim().slice(0, 70) : null, botones: [...document.querySelectorAll('#contenido .encabezado .btn, #contenido .pagina > header .btn')].map(x => x.textContent.trim()).slice(0, 5) };",
+  "w": 390,
+  "h": 844
+ },
+ {
+  "nombre": "rl-lc-ajustes-tiquetera-cel",
+  "ruta": "inicio",
+  "antes": "C.E.negocioDatos.plan = 'p3'; C.guardar(); await como('lc'); C.ir('ajustes-tiquetera'); await pausa(650);",
+  "revisar": "const v = document.querySelector('#contenido .vacio'); return { en: location.hash, candado: v && v.querySelector('svg') && /rol|permiso|dueñ|encargad/i.test(v.textContent) ? v.textContent.replace(/\\s+/g, ' ').trim().slice(0, 70) : null, botones: [...document.querySelectorAll('#contenido .encabezado .btn, #contenido .pagina > header .btn')].map(x => x.textContent.trim()).slice(0, 5) };",
+  "w": 390,
+  "h": 844
+ },
+ {
+  "nombre": "rl-lc-separaciones-cel",
+  "ruta": "inicio",
+  "antes": "C.E.negocioDatos.plan = 'p3'; C.guardar(); await como('lc'); C.ir('separaciones'); await pausa(650);",
+  "revisar": "const v = document.querySelector('#contenido .vacio'); return { en: location.hash, candado: v && v.querySelector('svg') && /rol|permiso|dueñ|encargad/i.test(v.textContent) ? v.textContent.replace(/\\s+/g, ' ').trim().slice(0, 70) : null, botones: [...document.querySelectorAll('#contenido .encabezado .btn, #contenido .pagina > header .btn')].map(x => x.textContent.trim()).slice(0, 5) };",
+  "w": 390,
+  "h": 844
+ },
+ {
+  "nombre": "rl-lc-vales-cel",
+  "ruta": "inicio",
+  "antes": "C.E.negocioDatos.plan = 'p3'; C.guardar(); await como('lc'); C.ir('vales'); await pausa(650);",
+  "revisar": "const v = document.querySelector('#contenido .vacio'); return { en: location.hash, candado: v && v.querySelector('svg') && /rol|permiso|dueñ|encargad/i.test(v.textContent) ? v.textContent.replace(/\\s+/g, ' ').trim().slice(0, 70) : null, botones: [...document.querySelectorAll('#contenido .encabezado .btn, #contenido .pagina > header .btn')].map(x => x.textContent.trim()).slice(0, 5) };",
+  "w": 390,
+  "h": 844
+ },
+ {
+  "nombre": "rl-lc-promociones-cel",
+  "ruta": "inicio",
+  "antes": "C.E.negocioDatos.plan = 'p3'; C.guardar(); await como('lc'); C.ir('promociones'); await pausa(650);",
+  "revisar": "const v = document.querySelector('#contenido .vacio'); return { en: location.hash, candado: v && v.querySelector('svg') && /rol|permiso|dueñ|encargad/i.test(v.textContent) ? v.textContent.replace(/\\s+/g, ' ').trim().slice(0, 70) : null, botones: [...document.querySelectorAll('#contenido .encabezado .btn, #contenido .pagina > header .btn')].map(x => x.textContent.trim()).slice(0, 5) };",
+  "w": 390,
+  "h": 844
+ },
+ {
+  "nombre": "rl-lc-promocion-nueva-cel",
+  "ruta": "inicio",
+  "antes": "C.E.negocioDatos.plan = 'p3'; C.guardar(); await como('lc'); C.ir('promocion-nueva'); await pausa(650);",
+  "revisar": "const v = document.querySelector('#contenido .vacio'); return { en: location.hash, candado: v && v.querySelector('svg') && /rol|permiso|dueñ|encargad/i.test(v.textContent) ? v.textContent.replace(/\\s+/g, ' ').trim().slice(0, 70) : null, botones: [...document.querySelectorAll('#contenido .encabezado .btn, #contenido .pagina > header .btn')].map(x => x.textContent.trim()).slice(0, 5) };",
+  "w": 390,
+  "h": 844
+ },
+ {
+  "nombre": "rl-lc-etiquetas-cel",
+  "ruta": "inicio",
+  "antes": "C.E.negocioDatos.plan = 'p3'; C.guardar(); await como('lc'); C.ir('etiquetas'); await pausa(650);",
+  "revisar": "const v = document.querySelector('#contenido .vacio'); return { en: location.hash, candado: v && v.querySelector('svg') && /rol|permiso|dueñ|encargad/i.test(v.textContent) ? v.textContent.replace(/\\s+/g, ' ').trim().slice(0, 70) : null, botones: [...document.querySelectorAll('#contenido .encabezado .btn, #contenido .pagina > header .btn')].map(x => x.textContent.trim()).slice(0, 5) };",
+  "w": 390,
+  "h": 844
+ },
+ {
+  "nombre": "rl-lc-conteos-cel",
+  "ruta": "inicio",
+  "antes": "C.E.negocioDatos.plan = 'p3'; C.guardar(); await como('lc'); C.ir('conteos'); await pausa(650);",
+  "revisar": "const v = document.querySelector('#contenido .vacio'); return { en: location.hash, candado: v && v.querySelector('svg') && /rol|permiso|dueñ|encargad/i.test(v.textContent) ? v.textContent.replace(/\\s+/g, ' ').trim().slice(0, 70) : null, botones: [...document.querySelectorAll('#contenido .encabezado .btn, #contenido .pagina > header .btn')].map(x => x.textContent.trim()).slice(0, 5) };",
+  "w": 390,
+  "h": 844
+ },
+ {
+  "nombre": "rl-lc-reposicion-cel",
+  "ruta": "inicio",
+  "antes": "C.E.negocioDatos.plan = 'p3'; C.guardar(); await como('lc'); C.ir('reposicion'); await pausa(650);",
+  "revisar": "const v = document.querySelector('#contenido .vacio'); return { en: location.hash, candado: v && v.querySelector('svg') && /rol|permiso|dueñ|encargad/i.test(v.textContent) ? v.textContent.replace(/\\s+/g, ' ').trim().slice(0, 70) : null, botones: [...document.querySelectorAll('#contenido .encabezado .btn, #contenido .pagina > header .btn')].map(x => x.textContent.trim()).slice(0, 5) };",
+  "w": 390,
+  "h": 844
+ },
+ {
+  "nombre": "rl-lc-comisiones-cel",
+  "ruta": "inicio",
+  "antes": "C.E.negocioDatos.plan = 'p3'; C.guardar(); await como('lc'); C.ir('comisiones'); await pausa(650);",
+  "revisar": "const v = document.querySelector('#contenido .vacio'); return { en: location.hash, candado: v && v.querySelector('svg') && /rol|permiso|dueñ|encargad/i.test(v.textContent) ? v.textContent.replace(/\\s+/g, ' ').trim().slice(0, 70) : null, botones: [...document.querySelectorAll('#contenido .encabezado .btn, #contenido .pagina > header .btn')].map(x => x.textContent.trim()).slice(0, 5) };",
+  "w": 390,
+  "h": 844
+ },
+ {
+  "nombre": "rl-lc-canales-cel",
+  "ruta": "inicio",
+  "antes": "C.E.negocioDatos.plan = 'p3'; C.guardar(); await como('lc'); C.ir('canales'); await pausa(650);",
+  "revisar": "const v = document.querySelector('#contenido .vacio'); return { en: location.hash, candado: v && v.querySelector('svg') && /rol|permiso|dueñ|encargad/i.test(v.textContent) ? v.textContent.replace(/\\s+/g, ' ').trim().slice(0, 70) : null, botones: [...document.querySelectorAll('#contenido .encabezado .btn, #contenido .pagina > header .btn')].map(x => x.textContent.trim()).slice(0, 5) };",
+  "w": 390,
+  "h": 844
+ },
+ {
+  "nombre": "rl-lc-pedidos-cel",
+  "ruta": "inicio",
+  "antes": "C.E.negocioDatos.plan = 'p3'; C.guardar(); await como('lc'); C.ir('pedidos'); await pausa(650);",
+  "revisar": "const v = document.querySelector('#contenido .vacio'); return { en: location.hash, candado: v && v.querySelector('svg') && /rol|permiso|dueñ|encargad/i.test(v.textContent) ? v.textContent.replace(/\\s+/g, ' ').trim().slice(0, 70) : null, botones: [...document.querySelectorAll('#contenido .encabezado .btn, #contenido .pagina > header .btn')].map(x => x.textContent.trim()).slice(0, 5) };",
+  "w": 390,
+  "h": 844
+ },
+ {
+  "nombre": "rl-lc-tienda-en-linea-cel",
+  "ruta": "inicio",
+  "antes": "C.E.negocioDatos.plan = 'p3'; C.guardar(); await como('lc'); C.ir('tienda-en-linea'); await pausa(650);",
+  "revisar": "const v = document.querySelector('#contenido .vacio'); return { en: location.hash, candado: v && v.querySelector('svg') && /rol|permiso|dueñ|encargad/i.test(v.textContent) ? v.textContent.replace(/\\s+/g, ' ').trim().slice(0, 70) : null, botones: [...document.querySelectorAll('#contenido .encabezado .btn, #contenido .pagina > header .btn')].map(x => x.textContent.trim()).slice(0, 5) };",
+  "w": 390,
+  "h": 844
+ },
+ {
+  "nombre": "rl-lc-ferias-cel",
+  "ruta": "inicio",
+  "antes": "C.E.negocioDatos.plan = 'p3'; C.guardar(); await como('lc'); C.ir('ferias'); await pausa(650);",
+  "revisar": "const v = document.querySelector('#contenido .vacio'); return { en: location.hash, candado: v && v.querySelector('svg') && /rol|permiso|dueñ|encargad/i.test(v.textContent) ? v.textContent.replace(/\\s+/g, ' ').trim().slice(0, 70) : null, botones: [...document.querySelectorAll('#contenido .encabezado .btn, #contenido .pagina > header .btn')].map(x => x.textContent.trim()).slice(0, 5) };",
+  "w": 390,
+  "h": 844
+ },
+ {
+  "nombre": "rl-lc-feria-f2-cel",
+  "ruta": "inicio",
+  "antes": "C.E.negocioDatos.plan = 'p3'; C.guardar(); await como('lc'); C.ir('feria-f2'); await pausa(650);",
+  "revisar": "const v = document.querySelector('#contenido .vacio'); return { en: location.hash, candado: v && v.querySelector('svg') && /rol|permiso|dueñ|encargad/i.test(v.textContent) ? v.textContent.replace(/\\s+/g, ' ').trim().slice(0, 70) : null, botones: [...document.querySelectorAll('#contenido .encabezado .btn, #contenido .pagina > header .btn')].map(x => x.textContent.trim()).slice(0, 5) };",
+  "w": 390,
+  "h": 844
+ },
+ {
+  "nombre": "rl-lc-traslados-cel",
+  "ruta": "inicio",
+  "antes": "C.E.negocioDatos.plan = 'p3'; C.guardar(); await como('lc'); C.ir('traslados'); await pausa(650);",
+  "revisar": "const v = document.querySelector('#contenido .vacio'); return { en: location.hash, candado: v && v.querySelector('svg') && /rol|permiso|dueñ|encargad/i.test(v.textContent) ? v.textContent.replace(/\\s+/g, ' ').trim().slice(0, 70) : null, botones: [...document.querySelectorAll('#contenido .encabezado .btn, #contenido .pagina > header .btn')].map(x => x.textContent.trim()).slice(0, 5) };",
+  "w": 390,
+  "h": 844
+ },
+ {
+  "nombre": "rl-lc-traslado-nuevo-cel",
+  "ruta": "inicio",
+  "antes": "C.E.negocioDatos.plan = 'p3'; C.guardar(); await como('lc'); C.ir('traslado-nuevo'); await pausa(650);",
+  "revisar": "const v = document.querySelector('#contenido .vacio'); return { en: location.hash, candado: v && v.querySelector('svg') && /rol|permiso|dueñ|encargad/i.test(v.textContent) ? v.textContent.replace(/\\s+/g, ' ').trim().slice(0, 70) : null, botones: [...document.querySelectorAll('#contenido .encabezado .btn, #contenido .pagina > header .btn')].map(x => x.textContent.trim()).slice(0, 5) };",
+  "w": 390,
+  "h": 844
+ },
+ {
+  "nombre": "rl-lc-traslado-T-0013-cel",
+  "ruta": "inicio",
+  "antes": "C.E.negocioDatos.plan = 'p3'; C.guardar(); await como('lc'); C.ir('traslado-T-0013'); await pausa(650);",
+  "revisar": "const v = document.querySelector('#contenido .vacio'); return { en: location.hash, candado: v && v.querySelector('svg') && /rol|permiso|dueñ|encargad/i.test(v.textContent) ? v.textContent.replace(/\\s+/g, ' ').trim().slice(0, 70) : null, botones: [...document.querySelectorAll('#contenido .encabezado .btn, #contenido .pagina > header .btn')].map(x => x.textContent.trim()).slice(0, 5) };",
+  "w": 390,
+  "h": 844
+ },
+ {
+  "nombre": "rl-lc-traslado-T-0015-cel",
+  "ruta": "inicio",
+  "antes": "C.E.negocioDatos.plan = 'p3'; C.guardar(); await como('lc'); C.ir('traslado-T-0015'); await pausa(650);",
+  "revisar": "const v = document.querySelector('#contenido .vacio'); return { en: location.hash, candado: v && v.querySelector('svg') && /rol|permiso|dueñ|encargad/i.test(v.textContent) ? v.textContent.replace(/\\s+/g, ' ').trim().slice(0, 70) : null, botones: [...document.querySelectorAll('#contenido .encabezado .btn, #contenido .pagina > header .btn')].map(x => x.textContent.trim()).slice(0, 5) };",
+  "w": 390,
+  "h": 844
+ },
+ {
+  "nombre": "rl-lc-confeccion-cel",
+  "ruta": "inicio",
+  "antes": "C.E.negocioDatos.plan = 'p3'; C.guardar(); await como('lc'); C.ir('confeccion'); await pausa(650);",
+  "revisar": "const v = document.querySelector('#contenido .vacio'); return { en: location.hash, candado: v && v.querySelector('svg') && /rol|permiso|dueñ|encargad/i.test(v.textContent) ? v.textContent.replace(/\\s+/g, ' ').trim().slice(0, 70) : null, botones: [...document.querySelectorAll('#contenido .encabezado .btn, #contenido .pagina > header .btn')].map(x => x.textContent.trim()).slice(0, 5) };",
+  "w": 390,
+  "h": 844
+ },
+ {
+  "nombre": "rl-lc-consignaciones-cel",
+  "ruta": "inicio",
+  "antes": "C.E.negocioDatos.plan = 'p3'; C.guardar(); await como('lc'); C.ir('consignaciones'); await pausa(650);",
+  "revisar": "const v = document.querySelector('#contenido .vacio'); return { en: location.hash, candado: v && v.querySelector('svg') && /rol|permiso|dueñ|encargad/i.test(v.textContent) ? v.textContent.replace(/\\s+/g, ' ').trim().slice(0, 70) : null, botones: [...document.querySelectorAll('#contenido .encabezado .btn, #contenido .pagina > header .btn')].map(x => x.textContent.trim()).slice(0, 5) };",
+  "w": 390,
+  "h": 844
+ },
+ {
+  "nombre": "rl-lc-importacion-nueva-cel",
+  "ruta": "inicio",
+  "antes": "C.E.negocioDatos.plan = 'p3'; C.guardar(); await como('lc'); C.ir('importacion-nueva'); await pausa(650);",
+  "revisar": "const v = document.querySelector('#contenido .vacio'); return { en: location.hash, candado: v && v.querySelector('svg') && /rol|permiso|dueñ|encargad/i.test(v.textContent) ? v.textContent.replace(/\\s+/g, ' ').trim().slice(0, 70) : null, botones: [...document.querySelectorAll('#contenido .encabezado .btn, #contenido .pagina > header .btn')].map(x => x.textContent.trim()).slice(0, 5) };",
+  "w": 390,
+  "h": 844
+ },
+ {
+  "nombre": "rl-lc-pagos-proveedores-cel",
+  "ruta": "inicio",
+  "antes": "C.E.negocioDatos.plan = 'p3'; C.guardar(); await como('lc'); C.ir('pagos-proveedores'); await pausa(650);",
+  "revisar": "const v = document.querySelector('#contenido .vacio'); return { en: location.hash, candado: v && v.querySelector('svg') && /rol|permiso|dueñ|encargad/i.test(v.textContent) ? v.textContent.replace(/\\s+/g, ' ').trim().slice(0, 70) : null, botones: [...document.querySelectorAll('#contenido .encabezado .btn, #contenido .pagina > header .btn')].map(x => x.textContent.trim()).slice(0, 5) };",
+  "w": 390,
+  "h": 844
+ }
+]

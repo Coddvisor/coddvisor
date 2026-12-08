@@ -287,12 +287,12 @@
     "enlaces": []
   },
   "c-post /mis-postulaciones": {
-    "acciones": ["alertas-perfil","guardar-aviso","mi-gente-no","mi-gente-si"],
+    "acciones": ["guardar-aviso","mi-gente-no","mi-gente-si"],
     "formularios": [],
-    "enlaces": ["#/aviso/:id","#/mi-camino","#/perfil","#/postulacion/:id"]
+    "enlaces": ["#/","#/aviso/:id","#/perfil","#/postulacion/:id"]
   },
   "c-post /guardados": {
-    "acciones": [],
+    "acciones": ["alertas-perfil"],
     "formularios": [],
     "enlaces": ["#/"]
   },
@@ -454,13 +454,13 @@
   },
   "c-post /postular/a1": {
     "llega": "/postulacion/q1",
-    "acciones": ["retirar"],
+    "acciones": ["plantilla-mensaje","reportar","retirar"],
     "formularios": ["mensaje"],
     "enlaces": ["#/aviso/:id","#/mis-postulaciones"]
   },
   "c-post /postular/a3": {
     "llega": "/postulacion/q9",
-    "acciones": ["retirar"],
+    "acciones": ["reportar","retirar"],
     "formularios": [],
     "enlaces": ["#/aviso/:id","#/mis-postulaciones"]
   },
@@ -477,13 +477,13 @@
   },
   "c-post /postular/a6": {
     "llega": "/postulacion/qc3",
-    "acciones": ["retirar"],
+    "acciones": ["reportar","retirar"],
     "formularios": [],
     "enlaces": ["#/aviso/:id","#/mis-postulaciones"]
   },
   "c-post /postular/a7": {
     "llega": "/postulacion/q10",
-    "acciones": ["guardar-aviso"],
+    "acciones": ["guardar-aviso","reportar"],
     "formularios": [],
     "enlaces": ["#/aviso/:id","#/mis-postulaciones"]
   },
@@ -519,25 +519,25 @@
   },
   "c-post /postular/a14": {
     "llega": "/postulacion/qc1",
-    "acciones": ["retirar"],
+    "acciones": ["reportar","retirar"],
     "formularios": [],
     "enlaces": ["#/aviso/:id","#/mis-postulaciones"]
   },
   "c-post /postular/a15": {
     "llega": "/postulacion/qc5",
-    "acciones": ["retirar"],
+    "acciones": ["reportar","retirar"],
     "formularios": [],
     "enlaces": ["#/aviso/:id","#/mis-postulaciones"]
   },
   "c-post /postular/a16": {
     "llega": "/postulacion/qc4",
-    "acciones": ["retirar"],
+    "acciones": ["reportar","retirar"],
     "formularios": [],
     "enlaces": ["#/aviso/:id","#/mis-postulaciones"]
   },
   "c-post /postular/a17": {
     "llega": "/postulacion/qc2",
-    "acciones": ["retirar"],
+    "acciones": ["reportar","retirar"],
     "formularios": [],
     "enlaces": ["#/aviso/:id","#/mis-postulaciones"]
   },
@@ -557,22 +557,22 @@
     "enlaces": ["#/","#/aviso/:id"]
   },
   "c-post /postulacion/q1": {
-    "acciones": ["retirar"],
+    "acciones": ["plantilla-mensaje","reportar","retirar"],
     "formularios": ["mensaje"],
     "enlaces": ["#/aviso/:id","#/mis-postulaciones"]
   },
   "c-post /postulacion/q9": {
-    "acciones": ["retirar"],
+    "acciones": ["reportar","retirar"],
     "formularios": [],
     "enlaces": ["#/aviso/:id","#/mis-postulaciones"]
   },
   "c-post /postulacion/q10": {
-    "acciones": ["guardar-aviso"],
+    "acciones": ["guardar-aviso","reportar"],
     "formularios": [],
     "enlaces": ["#/aviso/:id","#/mis-postulaciones"]
   },
   "c-post /postulacion/q11": {
-    "acciones": [],
+    "acciones": ["reportar"],
     "formularios": ["mensaje","valoracion"],
     "enlaces": ["#/aviso/:id","#/mis-postulaciones"]
   },
@@ -582,27 +582,27 @@
     "enlaces": ["#/aviso/:id","#/mis-postulaciones"]
   },
   "c-post /postulacion/qc1": {
-    "acciones": ["retirar"],
+    "acciones": ["reportar","retirar"],
     "formularios": [],
     "enlaces": ["#/aviso/:id","#/mis-postulaciones"]
   },
   "c-post /postulacion/qc2": {
-    "acciones": ["retirar"],
+    "acciones": ["reportar","retirar"],
     "formularios": [],
     "enlaces": ["#/aviso/:id","#/mis-postulaciones"]
   },
   "c-post /postulacion/qc3": {
-    "acciones": ["retirar"],
+    "acciones": ["reportar","retirar"],
     "formularios": [],
     "enlaces": ["#/aviso/:id","#/mis-postulaciones"]
   },
   "c-post /postulacion/qc4": {
-    "acciones": ["retirar"],
+    "acciones": ["reportar","retirar"],
     "formularios": [],
     "enlaces": ["#/aviso/:id","#/mis-postulaciones"]
   },
   "c-post /postulacion/qc5": {
-    "acciones": ["retirar"],
+    "acciones": ["reportar","retirar"],
     "formularios": [],
     "enlaces": ["#/aviso/:id","#/mis-postulaciones"]
   },
@@ -1499,7 +1499,7 @@
     "enlaces": ["#/empresa/aviso/:id"]
   },
   "caso q14, c-post /postulacion/q14": {
-    "acciones": ["pd-acuerdo-si","pd-no-calza","pd-no-podre"],
+    "acciones": ["pd-acuerdo-si","pd-no-calza","pd-no-podre","reportar"],
     "formularios": ["mensaje"],
     "enlaces": ["#/aviso/:id","#/mis-postulaciones"]
   },
@@ -1509,17 +1509,17 @@
     "enlaces": ["#/empresa/aviso/:id"]
   },
   "caso q14, c-diego /mis-postulaciones": {
-    "acciones": ["alertas-perfil","guardar-aviso"],
+    "acciones": ["guardar-aviso"],
     "formularios": [],
-    "enlaces": ["#/aviso/:id","#/perfil","#/postulacion/:id"]
+    "enlaces": ["#/","#/aviso/:id","#/postulacion/:id"]
   },
   "caso q14, c-diego /postulacion/q6": {
-    "acciones": ["reserva-no","reserva-si"],
+    "acciones": ["reportar","reserva-no","reserva-si"],
     "formularios": [],
     "enlaces": ["#/aviso/:id","#/mis-postulaciones"]
   },
   "caso q15, c-post /postulacion/q15": {
-    "acciones": ["pd-no-podre","pd-voy"],
+    "acciones": ["pd-no-podre","pd-voy","reportar"],
     "formularios": ["mensaje"],
     "enlaces": ["#/aviso/:id","#/mis-postulaciones"]
   },
@@ -1529,17 +1529,17 @@
     "enlaces": ["#/empresa/aviso/:id"]
   },
   "caso q15, c-diego /mis-postulaciones": {
-    "acciones": ["alertas-perfil","guardar-aviso"],
+    "acciones": ["guardar-aviso"],
     "formularios": [],
-    "enlaces": ["#/aviso/:id","#/perfil","#/postulacion/:id"]
+    "enlaces": ["#/","#/aviso/:id","#/postulacion/:id"]
   },
   "caso q15, c-diego /postulacion/q6": {
-    "acciones": ["reserva-no","reserva-si"],
+    "acciones": ["reportar","reserva-no","reserva-si"],
     "formularios": [],
     "enlaces": ["#/aviso/:id","#/mis-postulaciones"]
   },
   "caso q16, c-post /postulacion/q16": {
-    "acciones": [],
+    "acciones": ["reportar"],
     "formularios": ["mensaje"],
     "enlaces": ["#/aviso/:id","#/mis-postulaciones"]
   },
@@ -1549,17 +1549,17 @@
     "enlaces": ["#/empresa/aviso/:id"]
   },
   "caso q16, c-diego /mis-postulaciones": {
-    "acciones": ["alertas-perfil","guardar-aviso"],
+    "acciones": ["guardar-aviso"],
     "formularios": [],
-    "enlaces": ["#/aviso/:id","#/perfil","#/postulacion/:id"]
+    "enlaces": ["#/","#/aviso/:id","#/postulacion/:id"]
   },
   "caso q16, c-diego /postulacion/q6": {
-    "acciones": ["reserva-no","reserva-si"],
+    "acciones": ["reportar","reserva-no","reserva-si"],
     "formularios": [],
     "enlaces": ["#/aviso/:id","#/mis-postulaciones"]
   },
   "caso q17, c-post /postulacion/q17": {
-    "acciones": ["pd-no-recibieron","pd-ya-llegue"],
+    "acciones": ["pd-no-recibieron","pd-ya-llegue","reportar"],
     "formularios": ["mensaje"],
     "enlaces": ["#/aviso/:id","#/mis-postulaciones"]
   },
@@ -1569,17 +1569,17 @@
     "enlaces": ["#/empresa/aviso/:id"]
   },
   "caso q17, c-diego /mis-postulaciones": {
-    "acciones": ["alertas-perfil","guardar-aviso"],
+    "acciones": ["guardar-aviso"],
     "formularios": [],
-    "enlaces": ["#/aviso/:id","#/perfil","#/postulacion/:id"]
+    "enlaces": ["#/","#/aviso/:id","#/postulacion/:id"]
   },
   "caso q17, c-diego /postulacion/q6": {
-    "acciones": ["reserva-no","reserva-si"],
+    "acciones": ["reportar","reserva-no","reserva-si"],
     "formularios": [],
     "enlaces": ["#/aviso/:id","#/mis-postulaciones"]
   },
   "caso q18, c-post /postulacion/q18": {
-    "acciones": ["pd-dejar","pd-proponer"],
+    "acciones": ["pd-dejar","pd-proponer","reportar"],
     "formularios": ["mensaje"],
     "enlaces": ["#/aviso/:id","#/mis-postulaciones"]
   },
@@ -1589,17 +1589,17 @@
     "enlaces": ["#/empresa/aviso/:id"]
   },
   "caso q18, c-diego /mis-postulaciones": {
-    "acciones": ["alertas-perfil","guardar-aviso"],
+    "acciones": ["guardar-aviso"],
     "formularios": [],
-    "enlaces": ["#/aviso/:id","#/perfil","#/postulacion/:id"]
+    "enlaces": ["#/","#/aviso/:id","#/postulacion/:id"]
   },
   "caso q18, c-diego /postulacion/q6": {
-    "acciones": ["reserva-no","reserva-si"],
+    "acciones": ["reportar","reserva-no","reserva-si"],
     "formularios": [],
     "enlaces": ["#/aviso/:id","#/mis-postulaciones"]
   },
   "caso q19, c-post /postulacion/q19": {
-    "acciones": ["pd-no-recibieron","pd-ya-llegue"],
+    "acciones": ["pd-no-recibieron","pd-ya-llegue","reportar"],
     "formularios": ["mensaje"],
     "enlaces": ["#/aviso/:id","#/mis-postulaciones"]
   },
@@ -1609,17 +1609,17 @@
     "enlaces": ["#/empresa/aviso/:id"]
   },
   "caso q19, c-diego /mis-postulaciones": {
-    "acciones": ["alertas-perfil","guardar-aviso"],
+    "acciones": ["guardar-aviso"],
     "formularios": [],
-    "enlaces": ["#/aviso/:id","#/perfil","#/postulacion/:id"]
+    "enlaces": ["#/","#/aviso/:id","#/postulacion/:id"]
   },
   "caso q19, c-diego /postulacion/q6": {
-    "acciones": ["reserva-no","reserva-si"],
+    "acciones": ["reportar","reserva-no","reserva-si"],
     "formularios": [],
     "enlaces": ["#/aviso/:id","#/mis-postulaciones"]
   },
   "caso q20, c-post /postulacion/q20": {
-    "acciones": [],
+    "acciones": ["reportar"],
     "formularios": ["mensaje"],
     "enlaces": ["#/aviso/:id","#/mis-postulaciones"]
   },
@@ -1629,12 +1629,12 @@
     "enlaces": ["#/empresa/aviso/:id"]
   },
   "caso q20, c-diego /mis-postulaciones": {
-    "acciones": ["alertas-perfil","guardar-aviso"],
+    "acciones": ["guardar-aviso"],
     "formularios": [],
-    "enlaces": ["#/aviso/:id","#/perfil","#/postulacion/:id"]
+    "enlaces": ["#/","#/aviso/:id","#/postulacion/:id"]
   },
   "caso q20, c-diego /postulacion/q6": {
-    "acciones": ["reserva-no","reserva-si"],
+    "acciones": ["reportar","reserva-no","reserva-si"],
     "formularios": [],
     "enlaces": ["#/aviso/:id","#/mis-postulaciones"]
   }

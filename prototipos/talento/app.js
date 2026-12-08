@@ -322,6 +322,7 @@
     documento: '<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M8 13h8M8 17h5"/>',
     ojo: '<path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12"/><circle cx="12" cy="12" r="3"/>',
     descargar: '<path d="M12 4v11"/><path d="m7 10 5 5 5-5"/><path d="M5 20h14"/>',
+    bandeja: '<rect x="3" y="4" width="7" height="16" rx="1"/><rect x="12" y="4" width="9" height="16" rx="1"/>',
     subir: '<path d="M12 16V5M7 9l5-5 5 5M5 20h14"/>',
     calendario: '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 10h18"/>',
     birrete: '<path d="m2 9 10-5 10 5-10 5z"/><path d="M6 11v5c3 2 9 2 12 0v-5"/>',
@@ -398,12 +399,12 @@
   var ABIERTAS = ['nueva', 'interesa', 'entrevista'];
   function estadoParaPostulante(p) {
     switch (p.etapa) {
-      case 'nueva': return p.vista ? { t: 'El negocio vio su postulación', c: 'etiqueta-marca' } : { t: 'Enviada', c: '' };
-      case 'interesa': return { t: '♥ Le interesa al negocio', c: 'etiqueta-correcta' };
+      case 'nueva': return p.vista ? { t: P2.seguimiento.vio, c: 'etiqueta-marca' } : { t: P2.seguimiento.enviada, c: '' };
+      case 'interesa': return { t: 'Le interesa al negocio', c: 'etiqueta-correcta' };
       case 'entrevista': return { t: 'Tiene una entrevista', c: 'etiqueta-correcta' };
       case 'contratado': return { t: rellenar(P2.seguimiento.quedo, { negocio: p.avisoId ? A.empresa(A.aviso(p.avisoId).empresaId).nombre : 'el negocio' }), c: 'etiqueta-correcta' };
       case 'descartado': return { t: P2.seguimiento.estaVezNo, c: '' };
-      case 'reserva': return { t: '★ Le tienen en cuenta', c: 'etiqueta-marca' };
+      case 'reserva': return { t: 'Le tienen en cuenta', c: 'etiqueta-marca' };
       case 'sin_decision': return { t: 'Cerrada: el negocio no decidió a tiempo', c: 'etiqueta-aviso' };
       case 'sin_respuesta': return { t: 'Cerrada: el negocio no respondió a tiempo', c: 'etiqueta-aviso' };
       case 'cerrada': return { t: 'El aviso se cerró', c: '' };
@@ -424,12 +425,12 @@
     var en = p.entrevista, pd = p.etapa === 'contratado' ? A.primerDiaDe(p) : null;
     var plazo = e ? A.plazoDeRespuesta(e.id) : P.plazoRespuestaDias;
     var pasos = [
-      { t: SG.enviada, c: p.fecha != null ? mayuscula(cuando(p.fecha)) : '', hecha: true },
-      { t: SG.vio, c: p.vista ? mayuscula(cuando(p.vista)) : respondio ? '' : SG.noAbre, hecha: !!p.vista || respondio },
-      { t: SG.responde, c: respondio ? (respuesta ? rellenar(SG.respondio, { cuando: cuando(respuesta.fecha) }) : '') : p.fecha != null ? rellenar(SG.aMasTardar, { fecha: fecha(p.fecha + plazo) }) : '', hecha: respondio },
-      { t: SG.entrevista, c: en && en.dia ? (en.hora ? mayuscula(cuandoCita(en)) : SG.eligeHora) : p.etapa === 'contratado' ? '' : SG.siSigue, hecha: huboEntrevista && p.etapa !== 'entrevista' || p.etapa === 'contratado' },
+      { k: 'enviada', t: SG.enviada, c: p.fecha != null ? mayuscula(cuando(p.fecha)) : '', hecha: true },
+      { k: 'vio', t: SG.vio, c: p.vista ? mayuscula(cuando(p.vista)) : respondio ? '' : SG.noAbre, hecha: !!p.vista || respondio },
+      { k: 'responde', t: SG.responde, c: respondio ? (respuesta ? rellenar(SG.respondio, { cuando: cuando(respuesta.fecha) }) : '') : p.fecha != null ? rellenar(SG.aMasTardar, { fecha: fecha(p.fecha + plazo) }) : '', hecha: respondio },
+      { k: 'entrevista', t: SG.entrevista, c: en && en.dia ? (en.hora ? mayuscula(cuandoCita(en)) : SG.eligeHora) : p.etapa === 'contratado' ? '' : SG.siSigue, hecha: huboEntrevista && p.etapa !== 'entrevista' || p.etapa === 'contratado' },
       // El hito se cumple con la llegada, no con la fecha.
-      { t: SG.primerDia, c: pd ? mayuscula(cuandoPrimerDia(pd)) : '', hecha: !!pd && A.yaLlego(p) },
+      { k: 'primerDia', t: SG.primerDia, c: pd ? mayuscula(cuandoPrimerDia(pd)) : '', hecha: !!pd && A.yaLlego(p) },
     ];
     // Si lo contrataron sin entrevista, ese hito no se marca como hecho: se quita.
     if (p.etapa === 'contratado' && !huboEntrevista) pasos.splice(3, 1);
@@ -446,25 +447,6 @@
     var ahora = -1;
     pasos.some(function (x, i) { if (!x.hecha) { ahora = i; return true; } return false; });
     return { pasos: pasos, ahora: ahora, cierre: null };
-  }
-  function caminoDePostulacion(p) {
-    var x = pasosDePostulacion(p);
-    var lis = x.pasos.map(function (s, i) {
-      var clase = s.hecha ? ' hecha' : i === x.ahora ? ' ahora' : '';
-      return '<li class="pp-etapa' + clase + '"' + (i === x.ahora ? ' aria-current="step"' : '') + '><span class="pp-hito" aria-hidden="true">' + (s.hecha ? '✓' : '') + '</span><div><b>' + h(s.t) + '</b>' +
-        (s.c ? '<div class="pp-cuando">' + h(s.c) + '</div>' : '') + '</div></li>';
-    });
-    if (x.cierre) lis.push('<li class="pp-etapa final"><span class="pp-hito" aria-hidden="true"></span><div><b>' + h(x.cierre) + '</b></div></li>');
-    return '<ol class="pp-camino" aria-label="' + h(P2.seguimiento.etiqueta) + '">' + lis.join('') + '</ol>';
-  }
-  // En el celular, una sola línea: lo que sigue, o el cierre.
-  function loQueSigue(p) {
-    var x = pasosDePostulacion(p);
-    if (x.cierre) return /\.$/.test(x.cierre) ? x.cierre : x.cierre + '.';
-    if (x.ahora === -1) return '';
-    // Si el negocio todavía no la abre, lo que importa es hasta cuándo tiene para responder.
-    var s = x.pasos[x.ahora === 1 && x.pasos[2] ? 2 : x.ahora];
-    return rellenar(P2.seguimiento.loQueSigue, { texto: s.t.charAt(0).toLowerCase() + s.t.slice(1) }) + '.' + (s.c ? ' ' + s.c.replace(/\.$/, '') + '.' : '');
   }
   function coincidencias(p) {
     var a = A.aviso(p.avisoId);
@@ -493,13 +475,6 @@
     return '<div class="aviso-s info" role="status">' + ic(t.icono) + '<div><p><b>' + h(t.titulo) + '</b></p><p>' + h(t.texto) + '</p>' + (t.extra || '') + '</div></div>';
   }
   function frenoDe(s, a) { return s && s.postulante && a ? A.frenoParaPostular(s.postulante.id, a.id) : null; }
-  // Los cupos de la persona, en positivo: lo que le queda y cuándo le vuelve.
-  function bloqueCupos(per) {
-    var c = A.cuposDe(per.id);
-    return '<section class="tarjeta cupo"><div class="fila entre"><h2 style="margin:0">Le ' + (c.quedan === 1 ? 'queda 1 postulación' : 'quedan ' + c.quedan + ' postulaciones') + '</h2><span class="cifra cifra-grande">' + c.usados + '<small> de ' + c.total + ' abiertas</small></span></div>' +
-      medidor(c.usados, c.total, 'Postulaciones abiertas') +
-      '<p class="nota" style="margin:0">Cada postulación ocupa un cupo hasta que el negocio responde. Si no responde en ' + P.plazoRespuestaDias + ' días, se cierra sola y el cupo le vuelve' + (c.vuelve != null ? ': el próximo, a más tardar el ' + h(fecha(c.vuelve)) : '') + '. Postule donde de verdad quiere.</p></section>';
-  }
   // «Lo que le pidieron, y cómo conseguirlo»: armado con sus propios motivos, en privado. Es la razón para que un «no» le sirva.
   function bloqueQueFrena(per) {
     var f = A.loQueFrena(per.id);
@@ -941,11 +916,13 @@
     return tarjetaFlotante({ avisoId: a.id, etapa: 'interesa', fecha: hoy - 1, vista: hoy - 1, historial: [{ fecha: hoy, etapa: 'interesa' }] }, false);
   }
   // Cómo se nombra cada etapa en la vitrina: su clase y su ícono. El texto es el de estadoParaPostulante.
-  var ETAPA_V = { nueva: ['', 'enviar'], vista: ['', 'ojo'], interesa: ['marca', 'corazon'], entrevista: ['ok', 'calendario'], contratado: ['ok', 'checkCirculo'], reserva: ['marca', 'estrella'] };
-  function etiquetaDeEtapa(p) {
-    var x = ETAPA_V[p.etapa === 'nueva' && p.vista ? 'vista' : p.etapa] || ['', 'x'];
-    return etiquetaV(x[0], x[1], estadoParaPostulante(p).t.replace(/^[♥★]\s*/, ''));
-  }
+  // Lo que cierra la postulación va en gris: un cierre nunca va en rojo.
+  var ETAPA_V = { nueva: ['neutro', 'enviar'], vista: ['neutro', 'ojo'], interesa: ['marca', 'corazon'], entrevista: ['ok', 'calendario'], contratado: ['ok', 'checkCirculo'], reserva: ['marca', 'estrella'],
+    sin_decision: ['neutro', 'reloj'], sin_respuesta: ['neutro', 'reloj'], otra: ['neutro', 'x'] };
+  function claseDeEtapa(p) { return ETAPA_V[p.etapa === 'nueva' && p.vista ? 'vista' : p.etapa] || ETAPA_V.otra; }
+  // En la tarjeta que flota, como etiqueta; en Mis postulaciones, como estado.
+  function etiquetaDeEtapa(p) { var x = claseDeEtapa(p); return etiquetaV(x[0], x[1], estadoParaPostulante(p).t); }
+  function estadoDeEtapa(p) { var x = claseDeEtapa(p); return estadoV(x[0], x[1], h(estadoParaPostulante(p).t)); }
   // La tarjeta que flota en la portada (solo en la computadora). La de verdad lleva a la postulación; el
   // ejemplo es decorativo y no se lee en voz alta.
   function tarjetaFlotante(p, real) {
@@ -1853,29 +1830,6 @@
     if (!docs || !docs.length) return '';
     return '<div class="separado"><span class="rotulo">Documentos que envió</span><p class="nota">Los subió la persona. Coddvisor no los verificó.</p>' + docs.map(function (d) { return filaDocumento(d, false); }).join('') + '</div>';
   }
-  // Un aviso a tiempo le sirve a la persona: el carné de sanidad vence.
-  // Avisos nuevos que coinciden con sus oficios y con los distritos a los que puede ir: la alerta, dentro del sitio.
-  function avisosParaUsted(per, s) {
-    var mios = E().postulaciones.filter(function (x) { return x.postulanteId === per.id; }).map(function (x) { return x.avisoId; });
-    var zonas = [per.distrito].concat(per.distritosPosibles || []);
-    // «Para usted»: reglas fijas que ordenan avisos y dicen por qué sale cada uno. Nunca ordenan personas.
-    var lista = E().avisos.filter(function (a) {
-      var l = lugarDe(a);
-      return a.estado === 'activo' && mios.indexOf(a.id) === -1 && !A.descarteAnticipadoDe(a.empresaId, per.id) && (per.oficios.indexOf(a.oficio) !== -1 || zonas.indexOf(l.distrito) !== -1 || l.modalidad === 'remoto');
-    }).map(function (a) { return { a: a, por: A.porQueSale(a, per) }; }).sort(function (x, y) { return y.por.puntos - x.por.puntos || y.a.publicado - x.a.publicado; }).slice(0, CR.orden.cuantosParaUsted);
-    if (!lista.length) return '';
-    return '<section class="tarjeta"><h2 class="titulo-seccion">' + icono('rayo') + 'Para usted</h2><p class="nota" style="margin-top:0">Según su oficio, su distrito y su horario. Cada aviso dice por qué sale aquí.</p>' +
-      '<div class="rejilla-tarjetas">' + lista.map(function (x) {
-        return '<div class="con-razon"><div class="vitrina">' + tarjetaAviso(x.a, s) + '</div>' + (x.por.razones.length ? '<p class="razon">' + icono('check') + 'Sale aquí porque: ' + h(x.por.razones.join(', ')) + '.</p>' : '') + (x.por.primero ? '<p class="razon">' + icono('rayo') + h(x.por.primero) + '</p>' : '') + '</div>';
-      }).join('') + '</div></section>';
-  }
-  function avisoDocumentos(p) {
-    var por = (p.documentos || []).map(function (d) { return { d: d, st: estadoVence(d) }; }).filter(function (x) { return x.st && x.st.c; });
-    if (!por.length) return '';
-    return '<div class="caja-aviso atencion"><span aria-hidden="true">⏰</span><div>' + por.map(function (x) {
-      return '<p><strong>' + h(tipoDoc(x.d.clase).texto) + ':</strong> ' + h(x.st.t.charAt(0).toLowerCase() + x.st.t.slice(1)) + '.</p>';
-    }).join('') + '<p><a class="boton-texto" href="#/perfil">Actualizar mis documentos</a></p></div></div>';
-  }
   // Ver y descargar son íconos con nombre accesible. Ver solo existe para PDF: un Word no se puede mostrar aquí.
   function tarjetaArchivo(cv, conQuitar) {
     // El ojito lo ven la persona y la empresa. Un CV con archivo se busca por su archivoId.
@@ -1886,16 +1840,6 @@
       (conQuitar ? '<button class="boton-texto" type="button" data-accion="quitar-cv">Quitar</button>' : '') + '</div>';
   }
   // ---------- Los archivos de una postulación ya enviada (la postulación los muestra) ----------
-  function accionesCv(cv) {
-    var ver = esPdf(cv) ? '<button class="boton-icono" type="button" data-accion="ver-cv"' + (cv.archivoId ? ' data-archivo="' + h(cv.archivoId) + '"' : '') + ' aria-label="Ver ' + h(cv.nombre) + '" title="Ver">' + icono('ojo') + '</button>' : '';
-    var bajar = tieneArchivo(cv) ? '<a class="boton-icono" href="' + urlDeArchivo(cv) + '" download="' + h(cv.nombre) + '" aria-label="Descargar ' + h(cv.nombre) + '" title="Descargar">' + icono('descargar') + '</a>' : '';
-    return ver + bajar;
-  }
-  // Una fila con casilla para marcar qué se envía, el nombre, y los íconos de ver y descargar.
-  function filaEnvio(o) {
-    return '<div class="archivo-cv envio">' + (o.campo ? '<input class="envio-check" type="checkbox" name="' + o.campo + '"' + (o.valor ? ' value="' + h(o.valor) + '"' : '') + (o.marcado ? ' checked' : '') + ' aria-label="Enviar ' + h(o.nombre) + '">' : '') +
-      icono(o.icono) + '<div><strong>' + h(o.nombre) + '</strong><span class="nota">' + o.detalle + '</span></div>' + o.acciones + (o.extra || '') + '</div>';
-  }
   function visorCv(cv, d) {
     if (esPdf(cv)) return '<iframe class="visor-cv" src="' + urlDeArchivo(cv) + '" title="Vista previa del CV ' + h(cv.nombre) + '"></iframe>';
     var nota = !cv ? 'No subió un CV: los negocios ven su perfil así.'
@@ -2130,43 +2074,101 @@
       '<div class="fin">' + accionesArchivoV(cvPostulacion, 'ver-cv') + '<button class="enlace chico" type="button" data-accion="quitar-cv-extra">' + h(VT.quitar) + '</button></div></div>' : '';
   }
 
-  // ---------- Mis postulaciones ----------
-  // Las cuatro cifras de quien busca trabajo: cuántas envió, cuántas vieron, cuántas siguen vivas y en cuántas llegó lejos.
-  function kpisDePostulante(mias) {
-    var vistas = mias.filter(function (p) { return p.vista || p.historial.some(function (x) { return ['interesa', 'entrevista', 'contratado', 'descartado'].indexOf(x.etapa) !== -1; }); }).length;
-    var enProceso = mias.filter(function (p) { return ABIERTAS.indexOf(p.etapa) !== -1; }).length;
-    var finalista = mias.filter(function (p) { return p.etapa === 'entrevista' || p.etapa === 'contratado'; }).length;
-    function t(ic, nombre, valor, nota) { return '<div class="cifra-tile"><span class="cifra-tile-nombre">' + icono(ic) + nombre + '</span><span class="cifra-tile-valor">' + valor + '</span><span class="nota">' + nota + '</span></div>'; }
-    return '<div class="cifras cifras-cuatro" aria-label="Sus cifras">' +
-      t('maletin', 'Postulé', mias.length, mias.length === 1 ? 'aviso' : 'avisos') +
-      t('ojo', 'Vieron mi CV', vistas, mias.length ? 'de ' + mias.length + ' (' + Math.round(vistas * 100 / mias.length) + ' %)' : 'todavía ninguna') +
-      t('reloj', 'En proceso', enProceso, 'sin resultado todavía') +
-      t('check', 'Llegó a entrevista', finalista, 'con entrevista o contratada') + '</div>';
+  // ---------- Mis postulaciones, como la maqueta ----------
+  // Cuántas tiene abiertas, en qué va cada una y avisos para usted. Lo que le pide una respuesta va arriba, en una caja.
+  var MP = VT.postulaciones;
+  // La pestaña que eligió la persona. Sin elegir, se abre en «Abiertas» si tiene alguna y, si no, en «Todas»:
+  // quien acaba de quedar en un trabajo no ve una lista vacía.
+  var filtroPost = '';
+  // «Abiertas» son las que ocupan cupo. «Quedó» no ocupa cupo ni está cerrada: sale en «Todas», como en la maqueta.
+  var GRUPOS_POST = {
+    abiertas: function (p) { return ABIERTAS.indexOf(p.etapa) !== -1; },
+    entrevista: function (p) { return p.etapa === 'entrevista'; },
+    cerradas: function (p) { return ABIERTAS.indexOf(p.etapa) === -1 && p.etapa !== 'contratado'; },
+    todas: function () { return true; },
+  };
+  // Los hitos en chico: hechos, el de ahora y los que faltan. Una postulación cerrada no los lleva.
+  function hitosMini(p) {
+    var x = pasosDePostulacion(p);
+    if (x.cierre) return '';
+    return '<span class="hitos-mini" aria-hidden="true">' + x.pasos.map(function (paso, i) {
+      return '<i class="' + (paso.hecha ? 'h' : i === x.ahora ? 'a' : '') + '"></i>' + (i < x.pasos.length - 1 ? '<b class="' + (paso.hecha ? 'h' : '') + '"></b>' : '');
+    }).join('') + '</span>';
+  }
+  // Lo que sigue, o lo que pasó y lo que puede hacer.
+  function sigueDePostulacion(p) {
+    var x = pasosDePostulacion(p);
+    if (x.cierre) return h(/\.$/.test(x.cierre) ? x.cierre : x.cierre + '.') + (p.motivo ? ' ' + h(A.motivoParaLaPersona(p) + ' ' + A.pasoDelMotivo(p)) : '');
+    if (x.ahora === -1) return '';
+    // Si el negocio todavía no la abre, lo que importa es hasta cuándo tiene para responder.
+    var s = x.pasos[x.ahora === 1 && x.pasos[2] ? 2 : x.ahora];
+    return '<b>' + h(MP.loQueSigue) + '</b> ' + h(MP.sigue[s.k]) + '.' + (s.c ? ' ' + h(s.c.replace(/\.$/, '')) + '.' : '');
+  }
+  function filaPostulacion(p) {
+    var a = A.aviso(p.avisoId), e = A.empresa(a.empresaId), sigue = sigueDePostulacion(p);
+    return '<a class="fila-p" href="#/postulacion/' + p.id + '"><div><b>' + h(a.titulo) + '</b><p class="chico medio">' + h(rellenar(MP.postulo, { negocio: e.nombre, distrito: etiquetaDistrito(lugarDe(a).distrito), cuando: cuando(p.fecha) })) + '</p></div>' +
+      '<div class="fila-p__fin">' + estadoDeEtapa(p) + hitosMini(p) + '</div>' + (sigue ? '<p class="sigue">' + sigue + '</p>' : '') + '</a>';
+  }
+  function cajaV(clase, icono, html) { return '<div class="aviso-s' + (clase ? ' ' + clase : '') + '">' + ic(icono) + '<div>' + html + '</div></div>'; }
+  // Lo que le pide una respuesta: valorar un trabajo, un documento que vence, un negocio que quiere guardarle o que le llama.
+  function pendientesDePersona(per) {
+    var cajas = [], v = pendientesDeValorar('postulante');
+    if (v.length) {
+      cajas.push(cajaV('', 'estrella', '<p><b>' + h(v.length === 1 ? MP.valorarUno : rellenar(MP.valorarVarios, { n: v.length })) + '</b> ' + h(rellenar(MP.valorarHasta, { fecha: fecha(A.relacionDe(v[0]).ventanaHasta) })) + '</p>' +
+        '<p><a class="enlace" href="#/postulacion/' + v[0].id + '">' + h(MP.valorarAhora) + '</a></p>'));
+    }
+    var vencen = (per.documentos || []).map(function (d) { return { d: d, st: estadoVence(d) }; }).filter(function (x) { return x.st && x.st.c; });
+    if (vencen.length) {
+      cajas.push(cajaV('', 'reloj', vencen.map(function (x) {
+        return '<p>' + h(rellenar(MP.docVence, { tipo: tipoDoc(x.d.clase).texto, estado: x.st.t.charAt(0).toLowerCase() + x.st.t.slice(1) })) + '</p>';
+      }).join('') + '<p><a class="enlace" href="#/perfil">' + h(MP.docActualizar) + '</a></p>'));
+    }
+    A.miGenteDePersona(per.id).filter(function (g) { return g.situacion === 'ofrecida'; }).forEach(function (g) {
+      var e = A.empresa(g.empresaId);
+      cajas.push(cajaV('info', 'usuarios', '<p><b>' + h(rellenar(MP.guardarOfrece, { negocio: e.nombre, oficio: oficio(g.oficio).nombre.toLowerCase() })) + '</b> ' + h(rellenar(MP.guardarExplica, { meses: MG.meses })) + '</p>' +
+        '<div class="fichas"><button class="btn btn-2 btn-chico" type="button" data-accion="mi-gente-si" data-id="' + g.id + '">' + h(MP.guardarSi) + '</button><button class="btn btn-3 btn-chico" type="button" data-accion="mi-gente-no" data-id="' + g.id + '">' + h(MP.guardarNo) + '</button></div>'));
+    });
+    A.llamadosParaPersona(per.id).filter(function (x) { return x.respuestas[per.id] === 'espera'; }).forEach(function (x) {
+      var e = A.empresa(x.empresaId);
+      cajas.push(cajaV('info', 'campana', '<p><b>' + h(rellenar(MP.llamado, { negocio: e.nombre, oficio: oficio(x.oficio).nombre.toLowerCase(), cuando: x.cuando })) + '</b>' + (x.mensaje ? ' «' + h(x.mensaje) + '»' : '') + '</p>' +
+        '<div class="fichas"><button class="btn btn-2 btn-chico" type="button" data-accion="llamado-si" data-id="' + x.id + '">' + h(MP.llamadoSi) + '</button><button class="btn btn-3 btn-chico" type="button" data-accion="llamado-no" data-id="' + x.id + '">' + h(MP.llamadoNo) + '</button></div>'));
+    });
+    return cajas.join('');
+  }
+  // «Para usted»: reglas fijas que ordenan avisos y dicen por qué sale cada uno. Nunca ordenan personas.
+  function avisosParaUsted(per, s) {
+    var mios = E().postulaciones.filter(function (x) { return x.postulanteId === per.id; }).map(function (x) { return x.avisoId; });
+    var zonas = [per.distrito].concat(per.distritosPosibles || []);
+    var lista = E().avisos.filter(function (a) {
+      var l = lugarDe(a);
+      return a.estado === 'activo' && mios.indexOf(a.id) === -1 && !A.descarteAnticipadoDe(a.empresaId, per.id) && (per.oficios.indexOf(a.oficio) !== -1 || zonas.indexOf(l.distrito) !== -1 || l.modalidad === 'remoto');
+    }).map(function (a) { return { a: a, por: A.porQueSale(a, per) }; }).sort(function (x, y) { return y.por.puntos - x.por.puntos || y.a.publicado - x.a.publicado; }).slice(0, CR.orden.cuantosParaUsted);
+    if (!lista.length) return '';
+    return '<section class="bloque"><div><h2>' + h(MP.paraUsted) + '</h2><p class="chico medio">' + h(MP.paraUstedBajada) + '</p></div><div class="rejilla-av">' + lista.map(function (x) {
+      return '<div class="con-razon">' + tarjetaAviso(x.a, s) + (x.por.razones.length ? estadoV('neutro', 'check', h(rellenar(MP.salePorque, { razones: x.por.razones.join(', ') }))) : '') + (x.por.primero ? estadoV('neutro', 'rayo', h(x.por.primero)) : '') + '</div>';
+    }).join('') + '</div></section>';
   }
   function vistaMisPostulaciones() {
     var s = sesion();
     if (s.papel !== 'postulante') { ir('/entrar/postulante'); return ''; }
     if (!s.postulante) { ir('/perfil'); return ''; }
-    var mias = E().postulaciones.filter(function (p) { return p.postulanteId === s.postulante.id; }).sort(function (x, y) { return y.movida - x.movida; });
-    var enCurso = mias.filter(function (p) { return ABIERTAS.indexOf(p.etapa) !== -1; });
-    var terminadas = mias.filter(function (p) { return ABIERTAS.indexOf(p.etapa) === -1; });
-    function fila(p) {
-      var a = A.aviso(p.avisoId), e = A.empresa(a.empresaId), st = estadoParaPostulante(p);
-      var nuevos = A.mensajesDe(p.id).filter(function (m) { return m.de === 'empresa'; }).length, sigue = loQueSigue(p);
-      return '<a class="tarjeta tarjeta-enlace" href="#/postulacion/' + p.id + '"><div class="aviso-cabeza">' + avatar(e.nombre) + '<div style="flex:1"><h3 style="margin:0">' + h(a.titulo) + '</h3></div><span class="etiqueta ' + st.c + '">' + h(st.t) + '</span></div>' +
-        '<p class="ayuda" style="margin:0">' + h(e.nombre) + (nuevos ? ', ' + nuevos + (nuevos === 1 ? ' mensaje' : ' mensajes') : '') + '</p>' + (sigue ? '<p class="pp-sigue solo-celular">' + h(sigue) + '</p>' : '') + '<div class="solo-pc">' + caminoDePostulacion(p) + '</div></a>';
-    }
-    var alertas = E().alertas.filter(function (x) { return x.postulanteId === s.postulante.id; });
-    return '<div class="rejilla-2 lado-al-final"><div class="cabeza"><h1>Mis postulaciones</h1></div><div class="cuerpo pila">' +
-      kpisDePostulante(mias) + bloqueCupos(s.postulante) + bloqueMiGentePersona(s.postulante) + (bloqueQueFrena(s.postulante) ? '<p class="nota" style="margin:0">' + icono('rayo') + '<a href="#/mi-camino">' + h(P2.seguimiento.enlacePidieron) + '</a></p>' : '') + avisoPendientes('postulante') + avisoDocumentos(s.postulante) + avisosParaUsted(s.postulante, s) +
-      (mias.length ? '' : '<div class="tarjeta"><p>Aquí verá en qué va cada postulación: si la vieron, si le interesa al negocio y el resultado.</p><a class="boton" href="#/">Buscar trabajo</a></div>') +
-      (enCurso.length ? '<h2>En curso</h2><div class="rejilla-tarjetas">' + enCurso.map(fila).join('') + '</div>' : '') +
-      (terminadas.length ? '<h2 class="separado">Terminadas</h2><div class="rejilla-tarjetas">' + terminadas.map(fila).join('') + '</div>' : '') +
-      '</div><aside class="lado pila"><section class="tarjeta"><h2>Avisos nuevos para usted</h2>' +
-      (alertas.length ? '<p class="ayuda">Le avisamos cuando salga un aviso de:</p><div class="fila">' + alertas.map(function (x) { return '<span class="etiqueta etiqueta-marca">' + h(oficio(x.oficio).nombre) + '</span>'; }).join('') + '</div>' : '<p class="ayuda">Todavía no tiene alertas.</p>') +
-      '<p class="nota separado">Le avisamos en la página y, si lo prefiere, por correo. En el prototipo no se envía nada de verdad.</p>' +
-      '<button class="boton-2" type="button" data-accion="alertas-perfil">Avisarme de todos mis oficios</button></section>' +
-      '<section class="tarjeta"><h2>Mi perfil</h2><p style="margin:0"><strong>' + h(s.postulante.nombre) + '</strong>, ' + h(s.postulante.distrito) + '</p><p class="nota">' + h(estudiosTexto(s.postulante.estudios)) + '. ' + h(experiencia(s.postulante.experiencia)) + '.</p><a class="boton-texto" href="#/perfil">Cambiar mi perfil</a></section></aside></div>';
+    var per = s.postulante, c = A.cuposDe(per.id);
+    // Primero la que se movió hace menos.
+    var mias = E().postulaciones.filter(function (p) { return p.postulanteId === per.id; }).sort(function (x, y) { return y.movida - x.movida; });
+    var filtro = filtroPost || (mias.some(GRUPOS_POST.abiertas) ? 'abiertas' : 'todas');
+    var lista = mias.filter(GRUPOS_POST[filtro]);
+    var bajada = rellenar(c.usados === 1 ? MP.bajadaUna : c.usados ? MP.bajada : MP.bajadaCero, { n: c.usados, m: c.total, dias: P.plazoRespuestaDias }) + (c.quedan === 0 && c.vuelve != null ? ' ' + rellenar(MP.vuelve, { fecha: fecha(c.vuelve) }) : '');
+    var pildoras = '<fieldset class="pildoras" data-cambio="filtro-post"><legend>' + h(MP.mostrar) + '</legend>' + MP.filtros.map(function (f) {
+      return '<label><input type="radio" name="filtro-post" value="' + f.clave + '"' + (f.clave === filtro ? ' checked' : '') + '>' + h(f.texto) + ' <span class="cuenta">' + mias.filter(GRUPOS_POST[f.clave]).length + '</span></label>';
+    }).join('') + '</fieldset>';
+    var html = '<div class="vitrina"><div class="pagina">' +
+      '<div class="enc"><div><h1>' + h(MP.titulo) + '</h1><p class="enc__bajada">' + h(bajada) + '</p></div>' +
+      '<div class="enc__acciones"><a class="btn btn-2" href="#/">' + ic('buscar') + h(MP.buscarMas) + '</a></div></div>' +
+      '<div class="barra-meta" role="meter" aria-valuemin="0" aria-valuemax="' + c.total + '" aria-valuenow="' + Math.min(c.usados, c.total) + '" aria-label="' + h(MP.medidor) + '"><i style="width:' + Math.min(100, c.usados / c.total * 100) + '%"></i></div>' +
+      pendientesDePersona(per) + pildoras +
+      '<div class="tarjeta-plana lista">' + (lista.map(filaPostulacion).join('') || '<div class="vacio">' + ic('bandeja', 'ic-24') + '<p>' + h(mias.length ? MP.vacio : MP.vacioTodo) + '</p></div>') + '</div>' +
+      avisosParaUsted(per, s) + '</div></div>';
+    return { sinMarco: true, html: html, montar: montarVitrina };
   }
 
   // ---------- Mi camino: hacia dónde va (talento-su-proximo-paso.md, 6-dic-2026) ----------
@@ -2233,10 +2235,16 @@
     if (!s.postulante) { ir('/perfil'); return ''; }
     var avisos = A.guardadosDe(s.postulante.id).map(A.aviso).filter(Boolean);
     var rec = A.busquedasRecientes();
+    // Las alertas de avisos nuevos viven aquí, como en la maqueta («Búsquedas que le avisan»). Se rehacen con Guardados.
+    var alertas = E().alertas.filter(function (x) { return x.postulanteId === s.postulante.id; });
     return '<div class="rejilla-2 lado-al-final"><div class="cabeza"><h1>Guardados</h1><p class="ayuda">Los avisos que guardó con el corazón. Si uno deja de recibir postulaciones, queda aquí marcado.</p></div><div class="cuerpo pila">' +
       (avisos.length ? '<div class="vitrina"><div class="rejilla-av">' + avisos.map(function (a) { return tarjetaAviso(a, s); }).join('') + '</div></div>'
         : '<div class="tarjeta"><p>Todavía no guardó ningún aviso.</p><p class="ayuda">Toque el corazón en un aviso para guardarlo y volver a verlo cuando quiera.</p><a class="boton" href="#/">Buscar trabajo</a></div>') +
-      '</div><aside class="lado pila"><section class="tarjeta"><h2>Mis últimas búsquedas</h2>' +
+      '</div><aside class="lado pila"><section class="tarjeta"><h2>Avisos nuevos para usted</h2>' +
+      (alertas.length ? '<p class="ayuda">Le avisamos cuando salga un aviso de:</p><div class="fila">' + alertas.map(function (x) { return '<span class="etiqueta etiqueta-marca">' + h(oficio(x.oficio).nombre) + '</span>'; }).join('') + '</div>' : '<p class="ayuda">Todavía no tiene alertas.</p>') +
+      '<p class="nota separado">Le avisamos en la página y, si lo prefiere, por correo. En el prototipo no se envía nada de verdad.</p>' +
+      '<button class="boton-2" type="button" data-accion="alertas-perfil">Avisarme de todos mis oficios</button></section>' +
+      '<section class="tarjeta"><h2>Mis últimas búsquedas</h2>' +
       (rec.length ? '<ul class="lista-limpia">' + rec.map(function (b, i) {
         return '<li class="fila entre"><span>' + h(resumenBusqueda(b)) + '</span><span class="fila"><button class="boton-texto" type="button" data-accion="repetir-busqueda" data-i="' + i + '">Repetir</button><button class="boton-texto" type="button" data-accion="olvidar-busqueda" data-i="' + i + '" aria-label="Olvidar esta búsqueda">Olvidar</button></span></li>';
       }).join('') + '</ul><button class="boton-3" type="button" data-accion="olvidar-busquedas">Borrar todas</button>'
@@ -2313,79 +2321,201 @@
       fila(PD.cuando, mayuscula(cuandoPrimerDia(pd))) + fila(PD.pregunte, pd.preguntarPor) + fila(PD.lleve, unirConY((pd.llevar || []).map(function (x, i) { return i && /^\p{Lu}\p{Ll}/u.test(x) ? x.charAt(0).toLowerCase() + x.slice(1) : x; }))) + fila(PD.llega, pd.sueldoLlega) +
       '</dl></div></section>';
   }
+  // ---------- Una postulación (etapa 2c): el camino, la conversación y el aviso, como la maqueta ----------
+  // Lo que la maqueta no dibuja y producción sí tiene (la cita con su hora y su código, el lugar exacto, lo que
+  // envió, la lista de reserva, su opinión) va con las piezas de la maqueta. El primer día, la oferta y el trabajo
+  // siguen como estaban hasta su propia parte de la 2c.
+  var UP = MP.una;
+  function hitosV(x) {
+    return '<div class="hitos" role="list" aria-label="' + h(P2.seguimiento.etiqueta) + '">' + x.pasos.map(function (paso, i) {
+      var cl = paso.hecha ? ' h' : i === x.ahora ? ' a' : '';
+      return '<div class="hito' + cl + '" role="listitem"' + (i === x.ahora ? ' aria-current="step"' : '') + '><span class="hito__punto">' + (paso.hecha ? ic('check') : '') + '</span><div><b>' + h(paso.t) + '</b>' +
+        (paso.c ? '<p class="suave">' + h(punto(paso.c)) + '</p>' : '') + '</div></div>';
+    }).join('') + '</div>';
+  }
+  // Abierta: dónde va. Mientras espera respuesta, la promesa de que llega; después ya se cumplió y sobra.
+  // Cerrada: lo que pasó y lo que puede hacer.
+  function caminoV(p, e, conParecidos) {
+    var x = pasosDePostulacion(p);
+    if (!x.cierre) {
+      return '<section class="tarjeta bloque"><h2>' + h(UP.dondeVa) + '</h2>' + hitosV(x) +
+        (p.etapa === 'nueva' ? '<p class="chico medio"><b>' + h(P2.seguimiento.promesaTitulo) + '.</b> ' + h(P2.seguimiento.promesa) + '</p>' : '') + '</section>';
+    }
+    var motivo = p.etapa === 'descartado' && p.motivo;
+    var paso = rellenar(UP.paso[p.etapa], { negocio: e.nombre }) + (motivo ? ' ' + A.motivoParaLaPersona(p) : '');
+    var puede = [motivo ? A.pasoDelMotivo(p) : '', conParecidos ? UP.parecidos : ''].filter(Boolean).join(' ');
+    return '<section class="tarjeta bloque"><h2>' + h(UP.seCerro) + '</h2><p><b>' + h(UP.loQuePaso) + '</b> ' + h(paso) + '</p>' +
+      (puede ? '<p><b>' + h(UP.loQuePuede) + '</b> ' + h(puede) + '</p>' : '') + '</section>';
+  }
+  // La conversación. Si el negocio pidió plata o salir de aquí, la caja lo dice; si no, recuerda que nadie puede cobrarle.
+  // Sin mensajes ni forma de escribir, no hay conversación que mostrar.
+  function chatV(p, e) {
+    var lista = A.mensajesDe(p.id).filter(function (m) { return !m.para || m.para === 'postulante'; });
+    var puede = ['interesa', 'entrevista', 'contratado'].indexOf(p.etapa) !== -1, abierta = ABIERTAS.indexOf(p.etapa) !== -1;
+    if (!lista.length && !puede && !abierta) return '';
+    var alertas = lista.filter(function (m) { return m.alerta && m.de !== 'postulante'; });
+    var cuidado = alertas.length
+      ? '<div class="aviso-s error" role="alert">' + ic('escudo') + '<span><b>' + h(alertas.some(function (m) { return m.alerta !== 'canal'; }) ? D.mensajes.alertaEstafa : D.mensajes.alertaCanal) + '</b></span>' +
+        '<button class="btn btn-3 btn-chico fin" type="button" data-accion="reportar" data-aviso="' + p.avisoId + '">' + h(UP.reportar) + '</button></div>'
+      : '<div class="aviso-s">' + ic('escudo') + '<span><b>' + h(UP.nuncaPague) + '</b> ' + h(UP.nadiePide) + ' <button class="enlace" type="button" data-accion="reportar" data-aviso="' + p.avisoId + '">' + h(UP.reportelo) + '</button>.</span></div>';
+    var msgs = lista.map(function (m) {
+      var quien = m.de === 'sistema' ? UP.coddvisor : m.de === 'postulante' ? UP.usted : e.nombre;
+      return '<div class="msg' + (m.de === 'sistema' ? ' sistema' : m.de === 'postulante' ? ' mio' : '') + '">' + h(m.texto) + '<small>' + h(quien + ', ' + cuando(m.fecha)) + '</small></div>';
+    }).join('') || '<p class="chico suave">' + h(puede ? UP.sinMensajes : UP.cuandoInteresa) + '</p>';
+    // Las respuestas rápidas dependen de la etapa: las de la entrevista no le sirven a quien ya trabaja ahí.
+    var rapidas = UP.plantillas[p.etapa] || [];
+    var escribir = puede ? (rapidas.length ? '<div class="plantillas">' + rapidas.map(function (t) { return '<button type="button" class="ficha-t" data-accion="plantilla-mensaje" data-t="' + h(t) + '">' + h(t) + '</button>'; }).join('') + '</div>' : '') +
+      '<form class="chat__escribir" data-form="mensaje" data-pid="' + p.id + '" data-de="postulante"><label class="oculto" for="msj-' + p.id + '">' + h(UP.suMensaje) + '</label>' +
+      '<input class="entrada" id="msj-' + p.id + '" name="texto" type="text" maxlength="500" placeholder="' + h(UP.escriba) + '" autocomplete="off" required>' +
+      '<button class="btn btn-2" type="submit" aria-label="' + h(UP.enviar) + '">' + ic('enviar') + '</button></form>' : '';
+    return '<section class="tarjeta bloque chat"><h2>' + h(rellenar(UP.conversacion, { negocio: e.nombre })) + '</h2>' + cuidado + '<div class="chat__msgs" id="msgs" aria-live="polite">' + msgs + '</div>' + escribir + '</section>';
+  }
+  // El aviso al que postuló: el pago de la opción que eligió, el horario del negocio y el camino de vuelta al aviso.
+  // Sin horario en la ficha, dice el tipo de puesto y la jornada.
+  function elAvisoV(a, e, p) {
+    var o = A.opcionDe(a, p.opcionId), pg = partesDePago(a, o.id), horario = e.ficha && e.ficha.dia && e.ficha.dia.horario;
+    var cuando = horario || mayuscula((tipoPuesto(o.tipo).corto + (o.jornada ? ', ' + o.jornada : '')).toLowerCase());
+    return '<section class="tarjeta bloque"><h3>' + h(UP.elAviso) + '</h3><p class="cifra" style="font-size:20px">' + h(pg.monto + ' ' + pg.por) + '</p>' +
+      '<p class="chico medio">' + h(punto(cuando)) + '</p>' +
+      '<a class="enlace chico" href="#/aviso/' + a.id + '">' + h(UP.verAviso) + ic('der', 'ic-16') + '</a></section>';
+  }
+  function enviadoV(p) {
+    function fila(x, detalle, accion) { return '<div class="req"><span class="doble"><b>' + h(x.nombre) + '</b><span class="chico suave">' + h(detalle) + '</span></span><div class="fichas">' + accionesArchivoV(x, accion) + '</div></div>'; }
+    var docs = p.documentos || [];
+    return '<section class="tarjeta bloque"><h3>' + h(UP.enviado) + '</h3>' +
+      (p.cv ? fila(p.cv, detalleArchivo(p.cv), 'ver-cv') : '<p class="chico medio">' + h(UP.sinCv) + '</p>') +
+      (docs.length ? docs.map(function (d) { return fila(d, tipoDoc(d.clase).texto + ', ' + detalleArchivo(d), 'ver-doc'); }).join('') : '<p class="chico medio">' + h(UP.sinDocs) + '</p>') + '</section>';
+  }
+  // Dónde es: la zona, como en el aviso, hasta la entrevista. Desde ahí, la dirección exacta y cómo ir con cuidado.
+  function dondeEsV(p, a, e, s) {
+    var l = lugarDe(a), mod = modalidad(l.modalidad);
+    if (!(mod.pideDireccion && l.direccion && A.puedeVerExacta(p))) return '<div class="tarjeta">' + seccionDondeQueda(a, e, s) + '</div>';
+    var punto = A.ubicacionExacta(e, p), en = p.entrevista;
+    var llegada = p.etapa === 'entrevista' && !(en && en.situacion)
+      ? (en && en.llego ? estadoV('ok', 'checkCirculo', h(UP.avisoLlegada))
+        : '<div><button class="btn btn-2 btn-chico" type="button" data-accion="ya-llegue" data-pid="' + p.id + '">' + ic('pin') + h(UP.yaLlegue) + '</button></div><p class="chico suave">' + h(UP.yaLlegueNota) + '</p>') : '';
+    return '<section class="tarjeta bloque"><h3>' + h(UP.dondeEs) + '</h3>' +
+      '<p><b>' + h(l.direccion) + '</b>, ' + h(etiquetaDistrito(l.distrito)) + '.' + (l.referencia ? ' <span class="medio">' + h(l.referencia) + '.</span>' : '') + '</p>' +
+      (l.modalidad === 'hibrido' ? '<p class="chico medio">' + h(UP.hibrido) + '</p>' : '') +
+      (punto ? mapaZona({ radio: 1, exacto: true, etiqueta: rellenar(UP.puntoExacto, { negocio: e.nombre }) }) : '') +
+      '<div><a class="btn btn-3 btn-chico" target="_blank" rel="noopener" href="' + (punto ? enlacePunto(punto) : enlaceMapa(l)) + '">' + ic('pin') + h(UP.verMaps) + '</a></div>' +
+      cajaV('info', 'escudo', '<p>' + h(UP.confianza) + '</p><p><a class="enlace" target="_blank" rel="noopener" href="https://wa.me/?text=' + encodeURIComponent(textoAvisoConfianza(p, l, e)) + '">' + h(UP.avisarWhatsapp) + '</a></p>' + llegada) +
+      (e.tipoLocal && A.tipoDeLocal(e.tipoLocal).cuidado ? cajaV('info', 'escudo', '<p>' + h(VT.enCasa) + '</p>') : '') +
+      '<p class="chico suave">' + h(UP.soloConEntrevista) + '</p></section>';
+  }
+  // La lista de reserva: entrar, quedarse o salir. El negocio solo ve el nombre, el puesto y la fecha.
+  function reservaV(p, e) {
+    if (p.etapa !== 'reserva' || !p.reserva) return '';
+    var R = UP.reserva, lista = A.reservaDe(e.id), invito = lista.filter(function (x) { return x.reserva.invitada; }).length;
+    var cuerpo = {
+      ofrecida: '<p>' + h(rellenar(R.ofrecida, { fecha: fecha(p.reserva.hasta), negocio: e.nombre })) + '</p>' +
+        (lista.length ? '<p class="chico medio">' + h(rellenar(R.invito, { n: invito, de: lista.length })) + '</p>' : '') +
+        '<div class="fichas"><button class="btn btn-2 btn-chico" type="button" data-accion="reserva-si" data-pid="' + p.id + '">' + h(R.si) + '</button><button class="btn btn-3 btn-chico" type="button" data-accion="reserva-no" data-pid="' + p.id + '">' + h(R.no) + '</button></div>',
+      aceptada: '<p>' + h(rellenar(R.aceptada, { fecha: fecha(p.reserva.hasta) })) + '</p><div><button class="enlace chico" type="button" data-accion="reserva-salir" data-pid="' + p.id + '">' + h(R.salir) + '</button></div>',
+      declinada: '<p class="chico medio">' + h(R.declinada) + '</p>', salio: '<p class="chico medio">' + h(R.salio) + '</p>',
+    }[p.reserva.estado];
+    return '<section class="tarjeta bloque"><h3>' + h(R.titulo) + '</h3>' + cuerpo + '</section>';
+  }
+  // Su opinión del negocio, cuando la postulación avanzó y ya se cerró. Si quedó, la valoración va con el trabajo.
+  function opinionV(p, e) {
+    if (p.etapa === 'contratado') return piezaVieja(bloqueTrabajo(p, 'postulante'));
+    if (p.etapa === 'reserva') return '';
+    var O = UP.opinion;
+    if (p.opinada) return cajaV('ok', 'checkCirculo', '<p>' + h(O.gracias) + '</p>');
+    var avanzo = p.historial.some(function (x) { return ['interesa', 'entrevista', 'contratado'].indexOf(x.etapa) !== -1; });
+    if (!avanzo || ABIERTAS.indexOf(p.etapa) !== -1) return '';
+    return '<form class="tarjeta bloque" data-form="opinion" data-pid="' + p.id + '"><h3>' + h(rellenar(O.titulo, { negocio: e.nombre })) + '</h3><p class="chico medio">' + h(rellenar(O.explica, { n: P.minimoOpinionesParaMostrar })) + '</p>' +
+      D.preguntasDeOpinion.filter(function (q) { return !q.soloContratados; }).map(function (q) {
+        return '<div class="campo"><span class="rotulo-campo" aria-hidden="true">' + h(q.texto) + '</span><fieldset class="pildoras"><legend>' + h(q.texto) + '</legend>' + q.respuestas.map(function (r) {
+          return '<label><input type="radio" name="' + q.clave + '" value="' + h(r) + '">' + h(r) + '</label>';
+        }).join('') + '</fieldset></div>';
+      }).join('') + '<div class="aviso-s error" data-error hidden></div><div><button class="btn btn-1" type="submit">' + h(O.enviar) + '</button></div></form>';
+  }
+  // La cita, con las piezas de la maqueta y las reglas de siempre (A.elegirHora, A.horasSinCosto, CITA): elegir la
+  // hora, el código de llegada, confirmar o no poder, y el plantón con su espejo. Va arriba de la columna principal y
+  // no en la lateral fija, como en la maqueta: elegir la hora es un formulario alto y la columna fija lo cortaría.
+  function citaV(p) {
+    var en = p.entrevista;
+    if (!en || !en.situacion) return '';
+    var per = A.postulante(p.postulanteId), hoy = E().hoy, dia = A.diaDeFecha(en.dia);
+    function tarjeta(cuerpo) { return '<section class="tarjeta bloque"><h3>' + ic('calendario') + ' Su entrevista</h3>' + cuerpo + '</section>'; }
+    function cifra(t) { return '<p class="cifra" style="font-size:20px">' + h(t) + '</p>'; }
+    function boton(clase, accion, texto) { return '<button class="' + clase + '" type="button" data-accion="' + accion + '" data-pid="' + p.id + '">' + texto + '</button>'; }
+    var donde = punto(en.lugar) + ' ' + (en.escalones ? 'El lugar tiene escalones.' : 'Sin escalones.'), lugar = '<p class="chico medio">' + h(donde) + '</p>';
+    var segura = '<div>' + boton('enlace chico', 'no-me-senti-segura', en.situacion === 'no_llego' ? 'No fui: algo no me dio confianza' : 'No voy: algo no me da confianza') +
+      '<p class="chico suave">Nunca cuenta en su contra. El negocio no lo ve y una persona de Coddvisor lo revisa.</p></div>';
+    if (en.insegura) return tarjeta(cajaV('info', 'escudo', '<p>Nos contó que algo no le dio confianza. No cuenta como falta, el negocio no lo ve y una persona de Coddvisor revisa el caso. Si quiere, escríbanos desde Mi cuenta.</p>'));
+    if (en.situacion === 'propuesta') {
+      var cel = A.necesitaConfirmarCelular(per), enviado = smsCita && smsCita.pid === p.id;
+      var horas = A.horariosLibres(p).map(function (x) { return '<label><input type="radio" name="hora" value="' + h(x) + '"' + (enviado && smsCita.hora === x ? ' checked' : '') + '>' + h(horaTexto(x)) + '</label>'; }).join('');
+      return tarjeta(cifra(mayuscula(diaTexto(en.dia))) + '<p class="chico medio">' + h(punto('De ' + horaTexto(en.desde) + ' a ' + horaTexto(en.hasta)) + ' ' + donde) + '</p>' +
+        '<form class="bloque" data-form="elegir-hora" data-pid="' + p.id + '">' +
+        '<div class="campo"><span class="rotulo-campo" aria-hidden="true">Elija la hora que le acomode</span><fieldset class="pildoras"><legend>Elija la hora que le acomode</legend>' + horas + '</fieldset></div>' +
+        '<div class="campo"><label for="caj">¿Necesita un ajuste? <span class="suave">(opcional)</span></label><select class="entrada" id="caj" name="ajuste"><option value="">No, gracias</option>' +
+        CITA.ajustes.map(function (x) { return '<option' + (enviado && smsCita.ajuste === x ? ' selected' : '') + '>' + h(x) + '</option>'; }).join('') + '</select><p class="chico suave">El negocio le responde antes de la cita.</p></div>' +
+        (cel ? '<div class="campo"><span class="rotulo-campo">Su celular, una sola vez</span><p class="chico medio">Es su primera entrevista: confirmamos su celular con un SMS. Así la cita queda a su nombre.</p>' +
+          (enviado
+            ? '<p class="chico medio">Le enviamos un SMS al ' + h(smsCita.celular) + '. En el prototipo, el código es ' + h(CITA.codigoDePrueba) + '.</p><label for="csms">Código del SMS</label><input class="entrada" id="csms" name="codigo" type="text" inputmode="numeric" maxlength="4" autocomplete="one-time-code" required>'
+            : '<label for="ccel">Su celular</label><input class="entrada" id="ccel" name="celular" type="tel" inputmode="tel" maxlength="9" value="' + h(per.celular || '') + '"><div>' + boton('btn btn-3 btn-chico', 'enviar-sms', 'Enviarme el código') + '</div>') + '</div>' : '') +
+        cajaV('info', 'reloj', '<p>' + h(textoReservado(en)) + '</p>') +
+        '<div class="aviso-s error" data-error hidden></div><div><button class="btn btn-1" type="submit">Aceptar esta hora</button></div></form>' + segura);
+    }
+    if (en.situacion === 'aceptada') {
+      var aTiempo = A.horasParaLaCita(en) >= A.horasSinCosto(en), quedan = CITA.emergenciasSinCosto - A.emergenciasUsadas(per);
+      return tarjeta(cifra(mayuscula(cuandoCita(en))) + lugar +
+        (en.ajuste ? '<p class="chico medio">' + h('Pidió «' + en.ajuste + '». ' + (en.ajusteRespuesta ? 'El negocio respondió: ' + en.ajusteRespuesta + '.' : 'El negocio todavía no responde.')) + '</p>' : '') +
+        '<div class="campo"><span class="rotulo-campo">Su código de llegada</span>' + cifra(en.codigo) + '<p class="chico suave">Dígalo al llegar. Si no está quien le citó, déjeselo a quien le reciba.</p></div>' +
+        (en.confirmada ? estadoV('ok', 'checkCirculo', 'Confirmó que va. El negocio ya lo sabe.')
+          : dia === hoy ? '<p>Hoy es su entrevista. ¿Va?</p>' + boton('btn btn-1 btn-ancho', 'confirmar-cita', 'Confirmar que voy') + boton('btn btn-3 btn-ancho', 'cancelar-cita', 'No puedo ir') : '') +
+        (hoy >= dia && hoy <= dia + 1 ? '<div>' + boton('btn btn-2', 'ya-llegue', ic('pin') + 'Ya llegué: avisar con mi código') + '</div>' : '') +
+        (A.citaYaPaso(en) && hoy <= dia + 1 ? '<div>' + boton('enlace chico', 'no-me-recibieron', h(CITA.noMeRecibieron.boton)) + '</div>' : '') +
+        (hoy <= dia ? '<p class="chico suave">' + (aTiempo ? h(textoReservado(en)) : 'Ya pasó el plazo para cancelar sin costo. ' + (quedan > 0 ? 'Le ' + (quedan === 1 ? 'queda 1 emergencia' : 'quedan ' + quedan + ' emergencias') + ' este año: si cancela ahora, no le cuenta.' : 'Si cancela ahora, cuenta como la mitad de no ir.')) + '</p>' +
+          (dia !== hoy || en.confirmada ? '<div>' + boton('enlace chico', 'cancelar-cita', 'Cancelar la cita') + '</div>' : '') : '') + segura);
+    }
+    if (en.situacion === 'cancelada' || en.situacion === 'cancelada_tarde') return tarjeta('<p>Usted canceló la cita' + (en.situacion === 'cancelada_tarde' ? ' tarde: cuenta como la mitad de no ir.' : ', sin costo.') + ' Si el negocio le propone otros horarios, los verá aquí.</p>');
+    if (en.situacion === 'no_recibida') return tarjeta('<p class="chico suave">' + h(mayuscula(cuandoCita(en))) + '</p><p>' + h(CITA.noMeRecibieron.paraLaPersona) + '</p>');
+    if (en.situacion === 'cancelada_negocio' || en.situacion === 'cancelada_tarde_negocio') return tarjeta('<p>El negocio canceló la cita. A usted no le cuenta. Si le propone otros horarios, los verá aquí.</p>');
+    if (en.situacion === 'llego') return tarjeta(estadoV('ok', 'checkCirculo', 'Llegó a su entrevista') + '<p class="chico medio">' + h(mayuscula(cuandoCita(en))) + '. Ahora el negocio decide y se lo dirá por aquí.</p>');
+    if (en.situacion === 'no_llego') {
+      var asis = A.asistenciaDePersona(per.id);
+      var cons = en.disputa ? '<p>Pidió que una persona de Coddvisor lo revise. Mientras tanto, no cuenta.</p>'
+        : en.consecuencia === 'aviso' ? cajaV('', 'info', '<p>' + h(rellenar(CITA.primerPlanton, { meses: CITA.asistencia.reincidenciaMeses })) + '</p>' + (per.vioReglaPlanton ? '' : '<div><button class="btn btn-2 btn-chico" type="button" data-accion="entendi-planton">Entendido</button></div>'))
+        : en.consecuencia === 'senal' ? '<p>Es la segunda vez en ' + CITA.asistencia.reincidenciaMeses + ' meses. Los negocios a los que postula ven que ' + (asis.alcanza ? 'fue a ' + asis.x + ' de sus últimas ' + asis.n + ' entrevistas' : 'todavía tiene pocas entrevistas') + '. Cada entrevista a la que va reemplaza a la más antigua.</p>'
+        : '<p>Es la tercera vez en ' + CITA.asistencia.reincidenciaMeses + ' meses. Una persona de Coddvisor revisa el caso antes de decidir nada.</p>';
+      var puedeDisputar = !en.disputa && hoy - en.marcada <= CITA.horasParaDisputar / 24;
+      return tarjeta('<p class="chico suave">' + h(mayuscula(cuandoCita(en))) + '</p>' + cons +
+        (puedeDisputar ? '<div>' + boton('btn btn-3 btn-chico', 'disputar-planton', 'Sí fui: pedir que lo revisen') + '</div><p class="chico suave">Tiene ' + CITA.horasParaDisputar + ' horas desde que el negocio lo marcó.</p>' : '') + (en.disputa ? '' : segura));
+    }
+    return '';
+  }
+  // El primer día, la oferta y el trabajo todavía con sus piezas de antes: los comparte el negocio y se rehacen en su
+  // propia parte de la 2c. Este envoltorio les devuelve el aire que la vitrina les quita, y se va con esa parte.
+  function piezaVieja(html) { return html ? '<div class="pieza-vieja">' + html + '</div>' : ''; }
   function vistaPostulacion(id) {
     var s = sesion();
     var p = A.postulacion(id);
     if (!p || !s.postulante || p.postulanteId !== s.postulante.id) { ir('/mis-postulaciones'); return ''; }
-    var a = A.aviso(p.avisoId), e = A.empresa(a.empresaId), st = estadoParaPostulante(p);
-    var queSigue = {
-      // El plazo ya lo dicen el camino y la promesa de abajo.
-      nueva: '',
-      interesa: 'Ya puede conversar con el negocio aquí abajo.',
-      entrevista: p.entrevista && p.entrevista.situacion === 'propuesta' ? 'El negocio le ofrece horarios: elija el que le acomode.' : p.entrevista && p.entrevista.situacion ? 'Abajo está su cita y su código de llegada.' : 'Revise los datos de la entrevista en la conversación.',
-      contratado: A.relacionDe(p) && A.relacionDe(p).estado === 'cerrada' ? 'Este trabajo terminó. Abajo está su valoración.' : P2.primerDia.queSigue,
-      descartado: 'Esta vez no quedó en ' + e.nombre + '. ' + (p.motivo ? A.motivoParaLaPersona(p) + ' ' + A.pasoDelMotivo(p) + ' ' : '') + 'Le mostramos avisos parecidos abajo.',
-      reserva: 'Esta vez no, pero el negocio quiere tenerle en cuenta.',
-      sin_decision: 'El negocio no decidió a tiempo. Su cupo ya le volvió.',
-      sin_respuesta: 'El negocio no respondió a tiempo. No es una respuesta sobre usted. Eso queda en la cifra de respuesta del negocio, que ven todos.',
-      cerrada: 'El aviso se cerró antes de que el negocio decidiera.',
-      retirada: 'Usted retiró esta postulación.',
-    }[p.etapa];
-    var op = A.opcionDe(a, p.opcionId), l = lugarDe(a), mod = modalidad(l.modalidad);
-    // La celebración va arriba, en lugar de la etiqueta: es lo primero que tiene que ver.
-    var fiesta = celebracion(p);
-    // Desde la mañana del primer día, o si no salió como se esperaba, el primer día va arriba: es lo que hay que
-    // hacer de pie en la puerta del negocio. Antes, va en el cuerpo.
-    var pdArriba = A.primerDiaEnCurso(p) && (A.ahoraEnMinutos() >= A.momentoManana(p) || !A.esperaLlegada(p)), pdBloque = bloquePrimerDia(p, 'postulante');
-    var oferta = bloqueOferta(p);
-    var enviado = '<section class="tarjeta"><h2>Lo que envió</h2>' +
-      (p.cv ? filaEnvio({ icono: 'maletin', nombre: p.cv.nombre, detalle: p.cv.kb + ' KB' + (esPdf(p.cv) ? ', PDF' : ''), acciones: accionesCv(p.cv) }) : '<p class="nota">No envió un CV: el negocio vio su perfil armado.</p>') +
-      ((p.documentos || []).length ? (p.documentos || []).map(function (dc) { return filaDocumento(dc, false); }).join('') : '<p class="nota">No envió documentos.</p>') + '</section>';
-    // La dirección exacta: solo desde la entrevista (A.puedeVerExacta). Antes, la zona.
-    var exacta = A.puedeVerExacta(p), punto = A.ubicacionExacta(e, p);
-    var donde = '<section class="tarjeta"><h2>Dónde es</h2>' + (mod.pideDireccion && l.direccion
-      ? (exacta
-        ? '<p style="margin:0"><strong>' + h(l.direccion) + '</strong>, ' + h(l.distrito) + '</p>' + (l.referencia ? '<p class="nota" style="margin:0">' + h(l.referencia) + '</p>' : '') +
-          (l.modalidad === 'hibrido' ? '<p class="nota" style="margin:0">Híbrido: unos días aquí y otros desde casa.</p>' : '') +
-          (punto ? mapaZona({ radio: 1, exacto: true, etiqueta: 'Punto exacto de ' + e.nombre }) : '') +
-          '<p><a class="boton-3" target="_blank" rel="noopener" href="' + (punto ? enlacePunto(punto) : enlaceMapa(l)) + '">' + icono('pin') + 'Ver en Google Maps</a></p>' +
-          '<div class="caja-aviso info"><span aria-hidden="true">🛡</span><div><p>Antes de ir, avise a alguien de confianza dónde va y a qué hora. Si le piden plata o algo le incomoda, no entre y repórtelo.</p>' +
-          '<p><a class="boton-3" target="_blank" rel="noopener" href="https://wa.me/?text=' + encodeURIComponent(textoAvisoConfianza(p, l, e)) + '">Avisar por WhatsApp a alguien de confianza</a></p>' +
-          (p.etapa === 'entrevista' && !(p.entrevista && p.entrevista.situacion) ? (p.entrevista && p.entrevista.llego
-            ? '<p style="margin:0"><span class="etiqueta etiqueta-correcta">' + icono('check') + 'Avisó al negocio que ya llegó</span></p>'
-            : '<p style="margin:0"><button class="boton-3" type="button" data-accion="ya-llegue" data-pid="' + p.id + '">' + icono('pin') + 'Ya llegué: avisar al negocio</button></p><p class="nota" style="margin:var(--espacio-1) 0 0">Es opcional. Le llega al negocio en el chat.</p>') : '') + '</div></div>' +
-          '<p class="nota" style="margin:0">Esta dirección solo la ven quienes tienen una entrevista.</p>'
-        : bloqueZona(e) + '<p style="margin:0"><strong>' + h(l.distrito) + '</strong>. La dirección exacta se la damos cuando el negocio le proponga una entrevista: así el negocio y usted se cuidan.</p>') + avisoDeCasa(e)
-      : '<p style="margin:0"><strong>' + h(mod.texto) + '</strong>, ' + h(l.distrito) + '. ' + h(mod.explica) + '</p>') + '</section>';
-    var puedeOpinar = !p.opinada && p.historial.some(function (x) { return ['interesa', 'entrevista', 'contratado'].indexOf(x.etapa) !== -1; }) && ABIERTAS.indexOf(p.etapa) === -1 || (!p.opinada && p.etapa === 'contratado');
-    var opinion = '';
-    if (p.opinada) opinion = '<div class="caja-aviso bien"><span aria-hidden="true">✓</span><p>Gracias por su opinión. Ayuda a otras personas a elegir dónde postular.</p></div>';
-    else if (puedeOpinar) {
-      opinion = '<form class="tarjeta" data-form="opinion" data-pid="' + p.id + '"><h2>¿Cómo le fue con ' + h(e.nombre) + '?</h2><p class="nota">Su opinión se suma a la de otras personas. El negocio no sabe quién respondió, y se muestra cuando hay al menos ' + P.minimoOpinionesParaMostrar + '.</p>' +
-        D.preguntasDeOpinion.filter(function (q) { return !q.soloContratados || p.etapa === 'contratado'; }).map(function (q) {
-          return '<div class="campo"><span class="rotulo">' + h(q.texto) + '</span>' + chips(q.clave, q.respuestas, [], 'radio') + '</div>';
-        }).join('') + '<div class="error-campo" data-error hidden></div><button class="boton" type="submit">Enviar mi opinión</button></form>';
-    }
-    if (p.etapa === 'contratado') opinion = bloqueTrabajo(p, 'postulante');
-    if (p.etapa === 'reserva' && p.reserva) {
-      var invito = A.reservaDe(e.id).filter(function (x) { return x.reserva.invitada; }).length, total = A.reservaDe(e.id).length;
-      opinion = '<section class="tarjeta"><h2>★ Su lista de reserva</h2>' + ({
-        ofrecida: '<p>Si acepta, queda hasta el ' + h(fecha(p.reserva.hasta)) + '. Cuando ' + h(e.nombre) + ' vuelva a publicar este puesto, le invitamos y postular no le gasta cupo. El negocio solo ve su nombre, el puesto y la fecha.</p>' +
-          (total ? '<p class="nota">De su lista de reserva, este negocio invitó a ' + invito + ' de ' + total + '.</p>' : '') +
-          '<div class="fila"><button class="boton-2" type="button" data-accion="reserva-si" data-pid="' + p.id + '">Sí, tenerme en cuenta</button><button class="boton-3" type="button" data-accion="reserva-no" data-pid="' + p.id + '">No, gracias</button></div>',
-        aceptada: '<p>Está en la lista hasta el ' + h(fecha(p.reserva.hasta)) + '.</p><p><button class="boton-texto" type="button" data-accion="reserva-salir" data-pid="' + p.id + '">Salir de la lista</button></p>',
-        declinada: '<p class="nota" style="margin:0">Prefirió no entrar.</p>', salio: '<p class="nota" style="margin:0">Salió de la lista.</p>',
-      }[p.reserva.estado]) + '</section>';
-    }
-    return '<div class="pila"><a class="boton-texto" href="#/mis-postulaciones">← Mis postulaciones</a><div class="rejilla-2 lado-al-final">' +
-      '<div class="cabeza"><h1>' + h(a.titulo) + '</h1><p class="ayuda"><a href="#/aviso/' + a.id + '">' + h(e.nombre) + '</a>. Postuló ' + h(cuando(p.fecha)) + '.</p>' +
-      (fiesta || '<span class="etiqueta ' + st.c + '" style="font-size:var(--tamano-texto)">' + h(st.t) + '</span>') + oferta + (pdArriba ? pdBloque : '') + caminoDePostulacion(p) + (queSigue ? '<p>' + h(queSigue) + '</p>' : '') +
-      (ABIERTAS.indexOf(p.etapa) !== -1 ? '<div class="pp-promesa"><h3>' + h(P2.seguimiento.promesaTitulo) + '</h3><p>' + h(P2.seguimiento.promesa) + '</p></div>' : '') + '</div>' +
-      '<div class="cuerpo pila">' + bloqueCita(p) + (pdArriba ? '' : pdBloque) + opinion + '<section class="tarjeta"><h2>Usted postuló a</h2>' + filaOpcion(op) + '</section>' + donde + enviado +
-      (ABIERTAS.indexOf(p.etapa) !== -1 ? '<p><button class="boton-texto" type="button" data-accion="retirar" data-pid="' + p.id + '">Retirar mi postulación</button></p>' : '') + '</div>' +
-      '<aside class="lado"><section class="tarjeta"><h2>Conversación</h2>' + chat(p, 'postulante') + '</section></aside></div>' +
-      (['descartado', 'sin_respuesta', 'cerrada', 'reserva', 'sin_decision'].indexOf(p.etapa) !== -1 ? avisosParecidos(a, E().postulaciones.filter(function (x) { return x.postulanteId === p.postulanteId; }).map(function (x) { return x.avisoId; })) : '') +
-      '</div>';
+    var a = A.aviso(p.avisoId), e = A.empresa(a.empresaId);
+    // El primer día y la oferta, como estaban. Desde la mañana del primer día, o si no salió como se esperaba, el
+    // primer día va arriba: es lo que hay que hacer de pie en la puerta del negocio. Antes, va en el cuerpo.
+    var pdArriba = A.primerDiaEnCurso(p) && (A.ahoraEnMinutos() >= A.momentoManana(p) || !A.esperaLlegada(p)), pdBloque = piezaVieja(bloquePrimerDia(p, 'postulante'));
+    var cerrada = ['descartado', 'sin_respuesta', 'cerrada', 'reserva', 'sin_decision'].indexOf(p.etapa) !== -1;
+    var parecidos = cerrada ? avisosParecidos(a, E().postulaciones.filter(function (x) { return x.postulanteId === p.postulanteId; }).map(function (x) { return x.avisoId; }), true) : '';
+    var html = '<div class="vitrina"><div class="pagina">' +
+      '<div class="enc"><a class="volver" href="#/mis-postulaciones">' + ic('izq', 'ic-16') + h(MP.titulo) + '</a>' +
+      '<div><h1>' + h(a.titulo) + '</h1><p class="enc__bajada"><a class="enlace" href="#/aviso/' + a.id + '">' + h(e.nombre) + '</a>, ' + h(etiquetaDistrito(lugarDe(a).distrito)) + '. ' + estadoDeEtapa(p) + '</p></div></div>' +
+      piezaVieja(celebracion(p) + bloqueOferta(p)) + (pdArriba ? pdBloque : '') +
+      '<div class="dos-col"><div class="bloque">' + citaV(p) + caminoV(p, e, !!parecidos) + (pdArriba ? '' : pdBloque) + reservaV(p, e) + chatV(p, e) + opinionV(p, e) + dondeEsV(p, a, e, s) + '</div>' +
+      '<aside class="pegado">' + elAvisoV(a, e, p) + enviadoV(p) +
+      (ABIERTAS.indexOf(p.etapa) !== -1 ? '<button class="enlace enlace-peligro" type="button" data-accion="retirar" data-pid="' + p.id + '">' + h(UP.retirar) + '</button>' : '') + '</aside></div>' +
+      parecidos + '</div></div>';
+    return { sinMarco: true, html: html, montar: montarPostulacion };
+  }
+  // Al abrir, la conversación muestra el último mensaje.
+  function montarPostulacion() {
+    montarVitrina();
+    var m = document.getElementById('msgs');
+    if (m) m.scrollTop = m.scrollHeight;
   }
 
   // ---------- Datos del negocio ----------
@@ -2550,20 +2680,6 @@
   }
   function enlaceZona(z) { return 'https://www.google.com/maps/@?api=1&map_action=map&center=' + z.lat.toFixed(5) + '%2C' + z.lng.toFixed(5) + '&zoom=' + (z.radio >= 600 ? 15 : 16); }
   function enlacePunto(u) { return 'https://www.google.com/maps/search/?api=1&query=' + u.lat.toFixed(6) + '%2C' + u.lng.toFixed(6); }
-  // La zona como la ve quien mira un aviso: el círculo, el radio y el enlace al mapa de Google.
-  function bloqueZona(e) {
-    var z = A.zonaPublica(e);
-    if (!z) return '';
-    return '<div class="zona-caja">' + mapaZona({ radio: z.radio, etiqueta: 'Zona aproximada de ' + e.nombre + ', en ' + e.distrito + ', de ' + z.radio + ' metros de radio' }) +
-      '<div class="pila-chica"><p style="margin:0"><strong>Zona aproximada</strong>, a unos ' + z.radio + ' m a la redonda.</p>' +
-      '<p class="nota" style="margin:0">El local está dentro del círculo, no necesariamente en el centro. Así usted ve si le queda cerca sin que se publique la puerta del negocio.</p>' +
-      '<p style="margin:0"><a class="boton-3" target="_blank" rel="noopener" href="' + enlaceZona(z) + '">' + icono('pin') + 'Ver la zona en Google Maps</a></p></div></div>';
-  }
-  // Un negocio que funciona en una casa lleva un cuidado más, para las dos partes.
-  function avisoDeCasa(e) {
-    return e && e.tipoLocal && A.tipoDeLocal(e.tipoLocal).cuidado
-      ? '<div class="caja-aviso atencion"><span aria-hidden="true">🏠</span><p>Este negocio funciona en una casa. Por su seguridad, la primera entrevista debe ser en un lugar público o por videollamada.</p></div>' : '';
-  }
   // Lo que se entiende del punto que el dueño escribió: el punto, o por qué no sirve.
   function leerPuntoDelFormulario(f) {
     var t = f.ubicacion ? f.ubicacion.value.trim() : '';
@@ -3518,57 +3634,10 @@
   function textoReservado(en) { return CITA.reservado.replace('{horas}', Math.max(1, Math.floor(A.horasSinCosto(en)))); }
   function lugarDeCita(en) { return '<p class="nota" style="margin:0">' + icono('pin') + h(en.lugar) + '. ' + (en.escalones ? 'El lugar tiene escalones.' : 'Sin escalones.') + '</p>'; }
   function mayuscula(t) { return t.charAt(0).toUpperCase() + t.slice(1); }
+  // Cierra una frase con un solo punto: las horas («5:00 p. m.») y algunos textos ya lo traen.
+  function punto(t) { return /\.$/.test(t) ? t : t + '.'; }
   function cuandoCita(en) { return diaTexto(en.dia) + (en.hora ? ', ' + horaTexto(en.hora) : ''); }
 
-  // Lo que ve la persona: elegir la hora, su código de llegada, confirmar o no poder, y el plantón con su espejo.
-  function bloqueCita(p) {
-    var en = p.entrevista;
-    if (!en || !en.situacion) return '';
-    var per = A.postulante(p.postulanteId), hoy = E().hoy, dia = A.diaDeFecha(en.dia);
-    var cab = '<section class="tarjeta cita"><h2 class="titulo-seccion">' + icono('reloj') + 'Su entrevista</h2>';
-    var segura = '<p style="margin:var(--espacio-2) 0 0"><button class="boton-texto" type="button" data-accion="no-me-senti-segura" data-pid="' + p.id + '">' + (en.situacion === 'no_llego' ? 'No fui: algo no me dio confianza' : 'No voy: algo no me da confianza') + '</button></p><p class="nota" style="margin:0">Nunca cuenta en su contra. El negocio no lo ve y una persona de Coddvisor lo revisa.</p>';
-    if (en.insegura) return cab + '<div class="caja-aviso info"><span aria-hidden="true">🛡</span><p>Nos contó que algo no le dio confianza. No cuenta como falta, el negocio no lo ve y una persona de Coddvisor revisa el caso. Si quiere, escríbanos desde Mi cuenta.</p></div></section>';
-    if (en.situacion === 'propuesta') {
-      var cel = A.necesitaConfirmarCelular(per), enviado = smsCita && smsCita.pid === p.id;
-      return cab + '<p style="margin:0"><strong>' + h(diaTexto(en.dia)) + '</strong>, de ' + h(horaTexto(en.desde)) + ' a ' + h(horaTexto(en.hasta)) + '</p>' + lugarDeCita(en) +
-        '<form data-form="elegir-hora" data-pid="' + p.id + '" class="pila-chica" style="margin-top:var(--espacio-3)"><fieldset class="campo"><legend class="rotulo">Elija la hora que le acomode</legend>' +
-        chips('hora', A.horariosLibres(p).map(function (x) { return { clave: x, texto: horaTexto(x) }; }), [], 'radio') + '</fieldset>' +
-        '<div class="campo"><label for="caj">¿Necesita un ajuste? <span class="nota">(opcional)</span></label><select id="caj" name="ajuste"><option value="">No, gracias</option>' + CITA.ajustes.map(function (x) { return '<option>' + h(x) + '</option>'; }).join('') + '</select><p class="nota" style="margin:var(--espacio-1) 0 0">El negocio le responde antes de la cita.</p></div>' +
-        (cel ? '<div class="campo"><span class="rotulo">Su celular, una sola vez</span><p class="nota" style="margin-top:0">Es su primera entrevista: confirmamos su celular con un SMS. Así la cita queda a su nombre.</p>' +
-          (enviado
-            ? '<p class="nota" style="margin:0">Le enviamos un SMS al ' + h(smsCita.celular) + '. En el prototipo, el código es ' + h(CITA.codigoDePrueba) + '.</p><label for="csms">Código del SMS</label><input id="csms" name="codigo" type="text" inputmode="numeric" maxlength="4" autocomplete="one-time-code" required>'
-            : '<label for="ccel">Su celular</label><div class="fila"><input id="ccel" name="celular" type="tel" inputmode="tel" maxlength="9" value="' + h(per.celular || '') + '"><button class="boton-3" type="button" data-accion="enviar-sms" data-pid="' + p.id + '">Enviarme el código</button></div>') + '</div>' : '') +
-        '<div class="caja-aviso info"><span aria-hidden="true">🕒</span><p>' + h(textoReservado(en)) + '</p></div>' +
-        '<div class="error-campo" data-error hidden></div><div><button class="boton" type="submit">Aceptar esta hora</button></div></form>' + segura + '</section>';
-    }
-    if (en.situacion === 'aceptada') {
-      var aTiempo = A.horasParaLaCita(en) >= A.horasSinCosto(en), quedan = CITA.emergenciasSinCosto - A.emergenciasUsadas(per);
-      return cab + '<p class="cita-hora">' + h(cuandoCita(en)) + '</p>' + lugarDeCita(en) +
-        (en.ajuste ? '<p class="nota">Pidió «' + h(en.ajuste) + '». ' + (en.ajusteRespuesta ? 'El negocio respondió: ' + h(en.ajusteRespuesta) + '.' : 'El negocio todavía no responde.') + '</p>' : '') +
-        '<div class="codigo-llegada"><span class="rotulo">Su código de llegada</span><strong>' + h(en.codigo) + '</strong><p class="nota" style="margin:0">Dígalo al llegar. Si no está quien le citó, déjeselo a quien le reciba.</p></div>' +
-        (dia === hoy && !en.confirmada ? '<div class="caja-aviso atencion"><span aria-hidden="true">📅</span><div><p>Hoy es su entrevista. ¿Va?</p><div class="fila"><button class="boton" type="button" data-accion="confirmar-cita" data-pid="' + p.id + '">Confirmo</button><button class="boton-3" type="button" data-accion="cancelar-cita" data-pid="' + p.id + '">No podré</button></div></div></div>' : '') +
-        (en.confirmada ? '<p><span class="etiqueta etiqueta-correcta">' + icono('check') + 'Confirmó que va</span></p>' : '') +
-        (hoy >= dia && hoy <= dia + 1 ? '<p><button class="boton-2" type="button" data-accion="ya-llegue" data-pid="' + p.id + '">' + icono('pin') + 'Ya llegué: avisar con mi código</button></p>' : '') +
-        (A.citaYaPaso(en) && hoy <= dia + 1 ? '<p style="margin:0"><button class="boton-texto" type="button" data-accion="no-me-recibieron" data-pid="' + p.id + '">' + h(CITA.noMeRecibieron.boton) + '</button></p>' : '') +
-        (hoy <= dia ? '<p class="nota" style="margin:var(--espacio-2) 0 0">' + (aTiempo ? h(textoReservado(en)) : 'Ya pasó el plazo para cancelar sin costo. ' + (quedan > 0 ? 'Le ' + (quedan === 1 ? 'queda 1 emergencia' : 'quedan ' + quedan + ' emergencias') + ' este año: si cancela ahora, no le cuenta.' : 'Si cancela ahora, cuenta como la mitad de no ir.')) + '</p>' +
-          (dia !== hoy || en.confirmada ? '<p style="margin:0"><button class="boton-texto" type="button" data-accion="cancelar-cita" data-pid="' + p.id + '">Cancelar la cita</button></p>' : '') : '') + segura + '</section>';
-    }
-    if (en.situacion === 'cancelada' || en.situacion === 'cancelada_tarde') return cab + '<p style="margin:0">Usted canceló la cita' + (en.situacion === 'cancelada_tarde' ? ' tarde: cuenta como la mitad de no ir.' : ', sin costo.') + ' Si el negocio le propone otros horarios, los verá aquí.</p></section>';
-    if (en.situacion === 'no_recibida') return cab + '<p class="nota" style="margin-top:0">' + h(mayuscula(cuandoCita(en))) + '</p><p style="margin:0">' + h(CITA.noMeRecibieron.paraLaPersona) + '</p></section>';
-    if (en.situacion === 'cancelada_negocio' || en.situacion === 'cancelada_tarde_negocio') return cab + '<p style="margin:0">El negocio canceló la cita. A usted no le cuenta. Si le propone otros horarios, los verá aquí.</p></section>';
-    if (en.situacion === 'llego') return cab + '<p style="margin:0"><span class="etiqueta etiqueta-correcta">' + icono('check') + 'Llegó a su entrevista</span></p><p class="nota">' + h(mayuscula(cuandoCita(en))) + '. Ahora el negocio decide y se lo dirá por aquí.</p></section>';
-    if (en.situacion === 'no_llego') {
-      var asis = A.asistenciaDePersona(per.id);
-      var cons = en.disputa ? '<p style="margin:0">Pidió que una persona de Coddvisor lo revise. Mientras tanto, no cuenta.</p>'
-        : en.consecuencia === 'aviso' ? '<div class="caja-aviso atencion"><span aria-hidden="true">⚠️</span><div><p>' + h(rellenar(CITA.primerPlanton, { meses: CITA.asistencia.reincidenciaMeses })) + '</p>' + (per.vioReglaPlanton ? '' : '<p><button class="boton-2" type="button" data-accion="entendi-planton">Entendido</button></p>') + '</div></div>'
-        : en.consecuencia === 'senal' ? '<p style="margin:0">Es la segunda vez en ' + CITA.asistencia.reincidenciaMeses + ' meses. Los negocios a los que postula ven que ' + (asis.alcanza ? 'fue a ' + asis.x + ' de sus últimas ' + asis.n + ' entrevistas' : 'todavía tiene pocas entrevistas') + '. Cada entrevista a la que va reemplaza a la más antigua.</p>'
-        : '<p style="margin:0">Es la tercera vez en ' + CITA.asistencia.reincidenciaMeses + ' meses. Una persona de Coddvisor revisa el caso antes de decidir nada.</p>';
-      var puedeDisputar = !en.disputa && hoy - en.marcada <= CITA.horasParaDisputar / 24;
-      return cab + '<p class="nota" style="margin-top:0">' + h(mayuscula(cuandoCita(en))) + '</p>' + cons +
-        (puedeDisputar ? '<p style="margin:var(--espacio-2) 0 0"><button class="boton-3" type="button" data-accion="disputar-planton" data-pid="' + p.id + '">Sí fui: pedir que lo revisen</button></p><p class="nota" style="margin:0">Tiene ' + CITA.horasParaDisputar + ' horas desde que el negocio lo marcó.</p>' : '') + (en.disputa ? '' : segura) + '</section>';
-    }
-    return '';
-  }
 
   // Lo que ve el negocio: qué ofreció, la hora que eligió la persona, el ajuste, el código y si llegó.
   function bloqueCitaNegocio(p) {
@@ -4332,10 +4401,12 @@
     'reserva-si': function (el) { var p = A.postulacion(el.getAttribute('data-pid')); A.cambiar(function () { A.responderReserva(p, true); }); render(); flotante('Entró a su lista de reserva. Si vuelve a publicar este puesto, le invitamos.', true); },
     'reserva-no': function (el) { var p = A.postulacion(el.getAttribute('data-pid')); A.cambiar(function () { A.responderReserva(p, false); }); render(); flotante('Listo. No entra a la lista de reserva.', true); },
     // La cita: el SMS simulado, confirmar, no poder, cancelar, el ajuste, el plantón y su espejo.
+    'plantilla-mensaje': function (el) { var i = el.closest('.chat').querySelector('input[name="texto"]'); if (i) { i.value = el.getAttribute('data-t'); i.focus(); } },
     'enviar-sms': function (el) {
       var f = el.closest('form'), cel = (f.celular.value || '').replace(/\D/g, '');
       if (!/^9\d{8}$/.test(cel)) return error(f, 'Escriba su celular de 9 cifras, empieza con 9.');
-      smsCita = { pid: el.getAttribute('data-pid'), celular: cel };
+      // Pedir el código vuelve a pintar la tarjeta: la hora y el ajuste que ya eligió viajan con el SMS para no perderlos.
+      smsCita = { pid: el.getAttribute('data-pid'), celular: cel, hora: valores(f, 'hora')[0] || '', ajuste: f.ajuste.value };
       render();
       var c = document.getElementById('csms'); if (c) c.focus();
     },
@@ -5546,6 +5617,9 @@
   });
   document.addEventListener('change', function (ev) {
     var t = ev.target;
+    if (t.closest && t.closest('.vitrina .pildoras')) marcasDePildoras(document);
+    // La lista se vuelve a dibujar: el foco vuelve a la pestaña elegida, para seguir con el teclado.
+    if (t.name === 'filtro-post' && t.closest('[data-cambio="filtro-post"]')) { filtroPost = t.value; focoAlVolver = 'input[name="filtro-post"][value="' + t.value + '"]'; render(); return; }
     if (t.getAttribute('data-cambio') === 'orden') {
       queBusca = t.value;
       try { if (queBusca) localStorage.setItem(CLAVE_QUE_BUSCA, queBusca); else localStorage.removeItem(CLAVE_QUE_BUSCA); } catch (err) { /* sin almacenamiento */ }

@@ -1,0 +1,12 @@
+# Lo que generan las pruebas: no entra al repositorio
+chrome-perfil*/
+cap-*/
+*/cap/
+*/cap-*/
+sal-*.txt
+final.txt
+final2.txt
+nv-*.json
+m-*.json
+*.png
+*.png.html

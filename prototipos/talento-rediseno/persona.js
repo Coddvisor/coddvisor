@@ -111,9 +111,9 @@
   function zona(a) {
     const s = C.lugar(a), persona = C.E.rol === 'persona', k = D.kmDesdeCasa[s.distrito], radio = C.tipoLocal(s.tipoLocal).radio;
     const cerca = `${esc(s.distrito)}${persona && k != null ? `, a unos ${k} km de su casa en ${esc(C.E.persona.distrito)}` : ''}.`;
-    if (!s.punto) return `<p class="chico medio">${cerca} La dirección exacta llega con la invitación a la entrevista.</p>`;
+    if (!s.punto) return `<p class="chico medio">${cerca} La dirección exacta se ve cuando usted acepta una entrevista en el local.</p>`;
     return `<div class="zona-caja">${C.mapaZona({ radio, etiqueta: `Zona aproximada del local, en ${s.distrito}, de ${radio} metros a la redonda` })}
-      <div class="bloque" style="gap:8px"><p><b>${cerca}</b></p><p class="chico medio">El local queda dentro del círculo de ${radio} m, no necesariamente en el centro. Así usted ve si le queda cerca sin que se publique la puerta del negocio. La dirección exacta llega con la invitación a la entrevista.</p>
+      <div class="bloque" style="gap:8px"><p><b>${cerca}</b></p><p class="chico medio">El local queda dentro del círculo de ${radio} m, no necesariamente en el centro. Así usted ve si le queda cerca sin que se publique la puerta del negocio. La dirección exacta se ve cuando usted acepta una entrevista en el local.</p>
         <div><a class="btn btn-3 btn-chico" href="${C.enlaceZona(s)}" target="_blank" rel="noopener">${ic('pin')}Ver la zona en Google Maps</a></div></div></div>`;
   }
   C.detalle = (a, compacto = false) => {

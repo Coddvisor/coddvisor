@@ -3,7 +3,7 @@
 import type { ProblemaDeEmpleo } from "../contratos/problema.ts";
 
 export interface Fallo {
-  readonly status: 400 | 403 | 404 | 409 | 422 | 503;
+  readonly status: 400 | 403 | 404 | 409 | 422 | 429 | 503;
   readonly clave: string;
   readonly detalle?: string[];
 }
@@ -26,7 +26,12 @@ const DATOS_INVALIDOS = new Set(["23503", "23514", "22P02", "22023", "22004", "2
 
 /** El fallo de un error de la base, o null si es del servidor (500). */
 export function falloDeLaBase(e: unknown): Fallo | null {
-  const error = e as { code?: unknown; detail?: unknown };
+  const error = e as {
+    code?: unknown;
+    detail?: unknown;
+    constraint_name?: unknown;
+    constraint?: unknown;
+  };
   const detalle =
     typeof error.detail === "string" && error.detail !== "" ? error.detail.split(",") : undefined;
   const con = (f: Fallo): Fallo => (detalle ? { ...f, detalle } : f);
@@ -90,10 +95,52 @@ export function falloDeLaBase(e: unknown): Fallo | null {
       return { status: 422, clave: "talento.errores.integrante_no_postula" };
     case "CV072":
       return { status: 409, clave: "talento.errores.equipo_no_se_olvida" };
+    case "CV074":
+      return { status: 409, clave: "talento.errores.sin_me_interesa" };
+    case "CV075":
+      return { status: 409, clave: "talento.errores.entrevista_vigente" };
+    case "CV076":
+      return { status: 409, clave: "talento.errores.entrevista_cambio" };
+    case "CV077":
+      // Aceptar o cancelar una entrevista cuya hora ya pasó: el detalle es ya_paso.
+      if (detalle?.[0] === "ya_paso")
+        return { status: 422, clave: "talento.errores.entrevista_ya_paso" };
+      // Proponer fuera del plazo: el detalle dice los días del plazo de la política.
+      return con({ status: 422, clave: "talento.errores.entrevista_fuera_de_plazo" });
+    case "CV078":
+      // El detalle dice el tope de mensajes del día.
+      return con({ status: 422, clave: "talento.errores.tope_de_mensajes" });
+    case "CV079":
+      return { status: 409, clave: "talento.errores.sin_entrevista_aceptada" };
+    case "CV080":
+      // La persona bloqueó al negocio: no le escribe ni le propone entrevistas.
+      return { status: 409, clave: "talento.errores.no_recibe_del_negocio" };
+    case "CV081":
+      // La persona bloqueó al negocio: la conversación quedó cerrada para los dos.
+      return { status: 409, clave: "talento.errores.conversacion_cerrada_por_bloqueo" };
+    case "CV082":
+      // La cuenta llegó a su tope de reportes del día: el detalle dice cuándo se libera.
+      return con({ status: 429, clave: "talento.errores.tope_de_reportes" });
+    case "CV093":
+      // Quien postuló y después se sumó al negocio no revisa su propia postulación.
+      return { status: 403, clave: "talento.errores.postulacion_propia" };
     case "CV040":
     case "CV041":
       // El país o el plan no tienen el dato con fecha que hace falta: no lo arregla quien publica.
       return { status: 503, clave: "talento.errores.publicar_no_disponible" };
+    case "23505":
+      // Respaldo: si dos propuestas pasaran la revisión a la vez, el índice
+      // entrevista_una_vigente frena la segunda. Otra unicidad es del servidor.
+      if ((error.constraint_name ?? error.constraint) === "entrevista_una_vigente")
+        return { status: 409, clave: "talento.errores.entrevista_vigente" };
+      return null;
+    case "40P01":
+    case "55P03":
+    case "40001":
+      // Dos operaciones se cruzaron sobre lo mismo (un bloqueo mutuo, un
+      // candado que no esperó, una serialización): la base deshizo esta y
+      // nada quedó a medias. Se puede repetir con el mismo op_id.
+      return { status: 503, clave: "talento.errores.intente_de_nuevo" };
     default:
       if (typeof error.code === "string" && DATOS_INVALIDOS.has(error.code))
         return { status: 400, clave: "talento.errores.datos_invalidos" };

@@ -33,16 +33,26 @@ export async function sembrarTalento(db: PGlite): Promise<void> {
   `);
 }
 
+/** Lo que se escribe al abrir un negocio: su nombre, su RUC y la dirección de su local. */
+export interface DatosDelNegocio {
+  nombre: string;
+  ruc: string;
+  direccion: string;
+}
+
 /** Un negocio de XA con su dueño principal y su local. */
-export async function negocioNuevo(db: PGlite): Promise<Negocio> {
+export async function negocioNuevo(
+  db: PGlite,
+  datos: DatosDelNegocio = { nombre: "N", ruc: "1", direccion: "D" },
+): Promise<Negocio> {
   const cuenta = await cuentaDePrueba(db);
   await db.exec("begin");
   await comoRol(db, "coddvisor_app");
   await db.query("select portero.abrir_persona($1, $2)", [LLAVE, cuenta]);
   const negocio = (
     await db.query<{ n: string }>(
-      "select identidad.abrir_negocio($1, 'N', '1', 'XA', 'L', 'D', 'Distrito', 'XA-01', 'UTC') as n",
-      [crypto.randomUUID()],
+      "select identidad.abrir_negocio($1, $2, $3, 'XA', 'L', $4, 'Distrito', 'XA-01', 'UTC') as n",
+      [crypto.randomUUID(), datos.nombre, datos.ruc, datos.direccion],
     )
   ).rows[0]?.n as string;
   await db.exec("commit");
@@ -114,6 +124,17 @@ export function enPersona<T>(db: PGlite, cuenta: string, fn: () => Promise<T>): 
         cuenta,
       ]);
       assert.isTrue(r.rows[0]?.ok, "el portero no abrió a la persona");
+    },
+    fn,
+  );
+}
+
+/** Corre fn como la aplicación con la persona del equipo abierta por el portero, y confirma. */
+export function enEquipo<T>(db: PGlite, t: Equipo, fn: () => Promise<T>): Promise<T> {
+  return enContexto(
+    db,
+    async () => {
+      await db.query("select portero.abrir_equipo($1, $2, $3)", [LLAVE, t.cuenta, t.sesion]);
     },
     fn,
   );
@@ -303,4 +324,85 @@ export async function responder(
       v,
     ])
   ).rows[0]?.s;
+}
+
+// ---------------------------------------------------------------------------
+// R4: la entrevista y la conversación (RF-TAL-11, 13 y 14)
+// ---------------------------------------------------------------------------
+
+/** El día de dentro de n días en AAAA-MM-DD, en UTC: el huso del local de prueba. */
+export const enDias = (n: number) =>
+  new Date(Date.now() + n * 86_400_000).toISOString().slice(0, 10);
+
+export interface Caso {
+  g: Negocio;
+  aviso: string;
+  cuenta: string;
+  id: string;
+}
+
+/** Una postulación leída por su negocio y, si se pide, respondida con un toque. */
+export async function postulacionCon(
+  db: PGlite,
+  t: Equipo,
+  toque: string | null = "me_interesa",
+): Promise<Caso> {
+  const g = await negocioNuevo(db);
+  const aviso = await avisoVisible(db, g, t);
+  const cuenta = await personaConPerfil(db);
+  const id = await postularComo(db, cuenta, aviso);
+  await enNegocio(db, g, async () => {
+    await leer(db, [id]);
+    if (toque) await responder(db, id, toque, toque === "esta_vez_no" ? "otra_persona" : null);
+  });
+  return { g, aviso, cuenta, id };
+}
+
+/** El negocio propone una entrevista, con el negocio abierto. Devuelve su id. */
+export async function proponer(
+  db: PGlite,
+  id: string,
+  fecha = enDias(1),
+  hora = "10:00",
+  op: string = crypto.randomUUID(),
+  modalidad: "en_local" | "por_llamada" = "en_local",
+): Promise<string> {
+  const r = await db.query<{ e: string }>(
+    "select empleo.proponer_entrevista($1, $2, $3::date, $4::time, $5) as e",
+    [op, id, fecha, hora, modalidad],
+  );
+  return r.rows[0]?.e as string;
+}
+
+/** La situación y la versión de una entrevista, leídas sin puertas. */
+export async function entrevista(
+  db: PGlite,
+  id: string,
+): Promise<{ situacion: string; version: number; cancelada_por: string | null }> {
+  const r = await db.query<{ situacion: string; version: number; cancelada_por: string | null }>(
+    "select situacion, version, cancelada_por from empleo.entrevista where id = $1",
+    [id],
+  );
+  assert.isDefined(r.rows[0], "la entrevista no existe");
+  return r.rows[0] as { situacion: string; version: number; cancelada_por: string | null };
+}
+
+/** La persona acepta una entrevista con su versión de ahora, con la persona abierta. */
+export async function aceptar(db: PGlite, e: string, version?: number): Promise<string> {
+  const v = version ?? (await entrevistaVisible(db, e));
+  const r = await db.query<{ s: string }>("select empleo.aceptar_entrevista($1, $2, $3) as s", [
+    crypto.randomUUID(),
+    e,
+    v,
+  ]);
+  return r.rows[0]?.s as string;
+}
+
+/** La versión de la entrevista como la ve quien tiene el contexto abierto (sin puertas). */
+async function entrevistaVisible(db: PGlite, e: string): Promise<number> {
+  const r = await db.query<{ v: number }>(
+    "select version as v from empleo.entrevista where id = $1",
+    [e],
+  );
+  return r.rows[0]?.v as number;
 }

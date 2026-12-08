@@ -24,4 +24,14 @@ export const PERSONAS = {
   duenaRetirar: { correo: "duena-de-retirar@example.com", nombre: "Dueña de Prueba" },
   equipoRetirar: { correo: "equipo-de-retirar@example.com", nombre: "Equipo de Prueba" },
   personaRetirar: { correo: "persona-que-retira@example.com", nombre: "Persona de Prueba" },
+  // R4: la entrevista, el celular y la conversación.
+  duenaEntrevista: { correo: "duena-que-entrevista@example.com", nombre: "Dueña de Prueba" },
+  equipoEntrevista: { correo: "equipo-de-entrevista@example.com", nombre: "Equipo de Prueba" },
+  personaEntrevista: { correo: "persona-entrevistada@example.com", nombre: "Persona de Prueba" },
+  // R5: el reporte de un aviso, desde la ficha y sin cuenta, y quien del equipo lo revisa.
+  duenaReporte: { correo: "duena-reportada@example.com", nombre: "Dueña de Prueba" },
+  equipoReporte: { correo: "equipo-de-reportes@example.com", nombre: "Equipo de Prueba" },
+  // R6: la dueña que suma un local e invita, y la encargada de ese local.
+  duenaEquipo: { correo: "duena-con-equipo@example.com", nombre: "Dueña de Prueba" },
+  encargadaEquipo: { correo: "encargada-de-local@example.com", nombre: "Encargada de Prueba" },
 } as const;

@@ -1,0 +1,25 @@
+Usted dibuja un módulo de una maqueta de ERP (HTML, CSS y JS a mano, sin librerías) en español del Perú. No haga commit ni publique nada.
+
+Carpeta de la maqueta: `prototipos/erp/` (ojo: «Proyectos » lleva un espacio al final; use siempre rutas absolutas entre comillas).
+
+ANTES DE NADA lea, en este orden, y cumpla todo lo que dicen:
+1. `prototipos/erp/pruebas/brief-comun.md`
+2. `prototipos/erp/pruebas/brief-d.md`
+3. `prototipos/erp/pruebas/brief-e.md`
+Usted es de una tercera tanda: ahora hay trece ayudantes a la vez. Además de los archivos que nombra `brief-e.md`, otros están escribiendo `informes.js`, `control.js`, `personalizar.js`, `automatizar.js`, `fidelidad.js` y `bancos.js`. No dependa de ninguno, tampoco de `trabajadores.js`, `asistencia.js` ni `planilla.js`, que están a medias.
+
+## Su encargo: contratos, adelantos de sueldo y préstamos del personal
+- Su archivo: `contratos.js` (ya existe vacío y ya está cargado). Su bloque de CSS: `/* ---------- Propuesta: contratos y adelantos ---------- */` al final de `estilo.css`.
+- Su prefijo de pruebas: `ct` (escenas en `prototipos/erp/pruebas/ct/escenas.json`, capturas en `…/ct/cap`). Su puerto de Chrome: `PUERTO=9412`.
+- Plan: Pro (función `contratos`, ya registrada: rutas `adelantos`, `contratos`, `contrato-…`). La maqueta arranca en Pro; pruebe además el candado en Básico (`C.E.negocioDatos.plan='p1'`).
+- El menú ya espera sus rutas en el grupo «Personal»: `adelantos` («Adelantos y préstamos») y `contratos` («Contratos», también marca las rutas que empiezan con `contrato-`). Use `activo: 'adelantos'` y `activo: 'contratos'`.
+- Su base es `personal.js`, que ya está terminado: LÉALO ENTERO. Trae la ley laboral como dato (`D.leyLaboral`: regímenes, plazos, sueldo mínimo), los tipos de contrato (`D.tiposContrato`), los motivos de cese, los trabajadores de ejemplo (`C.rrhh()`, `C.trabajador(id)`, `C.trabajadores({ todos, sede })`, `C.miTrabajador()`), el sueldo (`C.sueldoBruto`, `C.sueldoNeto`, `C.descuentosDe`) y quién ve los sueldos (`C.veSueldos()`, `C.veSueldoDe(t)`, `C.sueldoHTML(t, soles)`, `C.anotarSueldo(t, donde)`: el sueldo es un dato sensible y cada vez que alguien lo abre queda anotado). Lea también los permisos del personal en `datos.js` (cerca de la línea 219: `personal`, `asistencia`, `horarios`, `aprobar-permisos`, `ver-sueldos`, `planilla`) y cómo sale el dinero de un lugar (`nucleo.js` cerca de la línea 508, y cómo paga una compra `compras.js`).
+- Ojo con una palabra: en la maqueta «adelanto» ya significa lo que un cliente deja al separar una prenda. Aquí diga siempre «adelanto de sueldo».
+
+Rutas (nombres fijos):
+1. `adelantos` («Adelantos y préstamos»): responde «¿cuánto le he adelantado a mi gente y cuánto me deben?». Arriba, en una línea, el total adelantado este mes y el saldo de préstamos. Por trabajador: sus adelantos de sueldo del mes (fecha, monto, de qué lugar salió el dinero, quién lo dio) y sus préstamos (monto, cuotas, cuánto lleva pagado, cuánto falta). Dar un adelanto de sueldo: a quién, cuánto, de dónde sale el dinero (un lugar de dinero que ya existe; sale de ahí como un movimiento) y un tope como dato (por ejemplo, un porcentaje de su sueldo neto; propuesta); se descuenta solo en su próximo pago. Dar un préstamo: monto, en cuántas cuotas y desde qué mes; ver su calendario de descuentos. Anular con motivo (nada se borra: queda el movimiento contrario). El trabajador ve solo lo suyo. Exponga para la planilla `C.descuentosPersonal(idTrabajador, anio, mes)` que devuelva `[{ tipo: 'adelanto' | 'prestamo', texto, monto }]`. Da adelantos quien lleva el personal (`personal`) y ve sueldos; los montos son dato sensible.
+2. `contratos` («Contratos») y `contrato-<id>`: responde «¿tengo a todos con su contrato al día?». La lista: cada trabajador con su tipo de contrato, desde cuándo, hasta cuándo, y su estado (vigente, por vencer en N días según `D.avisoFinContratoDias`, vencido, sin contrato firmado). Armar un contrato desde una plantilla según el tipo (`D.tiposContrato`) y el régimen: se llena solo con los datos del trabajador y del negocio, se ve como una hoja lista para imprimir o enviar, y se marca como firmado (se sube la foto del papel firmado: simulado). Renovar un contrato a plazo (queda el anterior en el historial), pasar a plazo indeterminado, y el aviso de lo que la ley pide en cada caso tomado de `D.leyLaboral` (no invente plazos: si un dato no está ahí, márquelo como propuesta por confirmar con un abogado). Otros documentos del trabajador en la misma ficha (su documento de identidad, sus certificados): lista simple con subir y ver. Exponga `C.avisosContratos()` solo con lo que `C.avisosPersonal()` de `personal.js` no dice ya (léala para no repetir el aviso del contrato por vencer; por ejemplo: un contrato sin firmar).
+
+Poco texto, la primera línea responde la pregunta del dueño, estados vacíos, celular y oscuro. Registre `D.permisosAcciones` y `D.permisosRutas`, y pruebe con los cuatro roles (el encargado ve a la gente de su sede; la vendedora, solo lo suyo; el contador lee).
+
+Entregue su informe final como pide `brief-d.md`.

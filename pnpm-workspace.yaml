@@ -32,6 +32,10 @@ catalog:
   jose: 6.2.18
   # PostgreSQL de verdad: el cliente del servidor y Testcontainers en las pruebas.
   postgres: 4.1.1
+  # Los trabajos de fondo (Talento): pg-boss en su propio proceso, con su SQL en
+  # nuestras migraciones (migrate: false) y el esquema trabajos como esquema de
+  # proveedor (02, BD-01). Fija: subirla pide una migración nueva con su SQL.
+  pg-boss: 12.40.0
   testcontainers: 12.2.2
   "@testcontainers/postgresql": 12.2.2
   # La web de Coddvisor Talento (aplicaciones/talento) y sus componentes
