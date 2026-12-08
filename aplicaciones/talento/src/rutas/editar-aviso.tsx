@@ -154,7 +154,7 @@ function Editor({
   const [bajo, setBajo] = useState<ReadonlySet<number>>(new Set());
   const [error, setError] = useState<string | null>(null);
   const [aviso_, setAviso] = useState<string | null>(null);
-  const [ocupado, setOcupado] = useState<"guardar" | "publicar" | null>(null);
+  const [ocupado, setOcupado] = useState<"guardar" | "publicar" | "cerrar" | null>(null);
   // La versión que se vio: cambiar el aviso la manda, para no pisar lo que otro guardó.
   const [version, setVersion] = useState<number | null>(aviso?.version ?? null);
   // Un solo op_id para volver a publicar: si la respuesta se perdió, el reintento
@@ -308,7 +308,7 @@ function Editor({
   }
 
   async function cerrar() {
-    setOcupado("guardar");
+    setOcupado("cerrar");
     const r = await pedir(`/api/talento/avisos/${id}/cerrar`, {
       metodo: "POST",
       cuerpo: { opId: crypto.randomUUID() },
@@ -355,11 +355,14 @@ function Editor({
           {nota ? <Parrafo tono="suave">{nota}</Parrafo> : null}
         </Tarjeta>
         {error ? <AvisoDeError>{error}</AvisoDeError> : null}
+        {/* Una cosa a la vez, como en el editor: mientras publica o cierra, el otro
+            espera, y solo el que trabaja dice que está trabajando. */}
         {publica && SE_PUBLICA_OTRA_VEZ.has(aviso.situacion) ? (
           <Boton
             intent="principal"
             ancho="completo"
             cargando={ocupado === "publicar"}
+            disabled={ocupado !== null}
             onClick={publicarOtraVez}
           >
             {texto(
@@ -370,7 +373,13 @@ function Editor({
           </Boton>
         ) : null}
         {publica && SE_CIERRA.has(aviso.situacion) ? (
-          <Boton intent="secundario" ancho="completo" cargando={ocupado !== null} onClick={cerrar}>
+          <Boton
+            intent="secundario"
+            ancho="completo"
+            cargando={ocupado === "cerrar"}
+            disabled={ocupado !== null}
+            onClick={cerrar}
+          >
             {texto("talento.editor.cerrar")}
           </Boton>
         ) : null}

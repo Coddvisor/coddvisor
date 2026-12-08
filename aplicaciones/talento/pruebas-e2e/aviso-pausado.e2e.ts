@@ -212,13 +212,58 @@ test("RF-TAL-04: la dueña vuelve a publicar su aviso pausado cuando su RUC vuel
     (await api<{ situacion: string }>(page, `/api/talento/avisos/${id}`)).datos.situacion,
   ).toBe("pausado");
 
-  // 6. Con el RUC al día y la consulta de vuelta, el mismo botón lo pone a la vista.
+  // Desde aquí se anota cada pedido que cambia el aviso, en el momento en que sale.
+  const escrituras: string[] = [];
+  page.on("request", (pedido) => {
+    if (pedido.method() !== "GET" && pedido.url().includes("/api/talento/avisos/"))
+      escrituras.push(new URL(pedido.url()).pathname);
+  });
+  const ruta = `/api/talento/avisos/${id}`;
+  const cerrar = page.getByRole("button", { name: texto("talento.editor.cerrar") });
+
+  // 6. Una cosa a la vez: mientras cierra, «Publicar otra vez» espera. Si el cierre
+  //    no llega por falta de señal, el aviso sigue pausado y la pantalla lo dice.
+  let soltarCierre = () => {};
+  const cierre = new Promise<void>((listo) => {
+    soltarCierre = listo;
+  });
+  await page.route(`**${ruta}/cerrar`, async (pedido) => {
+    await cierre;
+    await pedido.abort("internetdisconnected");
+  });
+  await cerrar.click();
+  await expect(cerrar).toHaveAttribute("aria-busy", "true");
+  await expect(otraVez).toBeDisabled();
+  await expect(otraVez).not.toHaveAttribute("aria-busy");
+  await otraVez.click({ force: true });
+  soltarCierre();
+  await expect(page.getByText(texto("identidad.errores.sin_red"))).toBeVisible();
+  await page.unroute(`**${ruta}/cerrar`);
+  expect(escrituras).toEqual([`${ruta}/cerrar`]);
+  expect((await api<{ situacion: string }>(page, ruta)).datos.situacion).toBe("pausado");
+
+  // 7. Con el RUC al día y la consulta de vuelta, el mismo botón lo pone a la vista.
+  //    Mientras publica, «Cerrar» espera sin decir que está cerrando.
   await alServidor("/__prueba/ruc-caida", { caida: false });
+  let soltarPublicar = () => {};
+  const publicar = new Promise<void>((listo) => {
+    soltarPublicar = listo;
+  });
+  await page.route(`**${ruta}/publicar`, async (pedido) => {
+    await publicar;
+    await pedido.continue();
+  });
   await otraVez.click();
+  await expect(
+    page.getByRole("button", { name: texto("talento.editor.publicando") }),
+  ).toBeVisible();
+  await expect(cerrar).toBeDisabled();
+  await expect(cerrar).not.toHaveAttribute("aria-busy");
+  await cerrar.click({ force: true });
+  soltarPublicar();
   await expect(page).toHaveURL(/\/avisos$/);
-  expect(
-    (await api<{ situacion: string }>(page, `/api/talento/avisos/${id}`)).datos.situacion,
-  ).toBe("publicado");
+  expect(escrituras).toEqual([`${ruta}/cerrar`, `${ruta}/publicar`]);
+  expect((await api<{ situacion: string }>(page, ruta)).datos.situacion).toBe("publicado");
   const ficha = await api(page, `/api/talento/publico/avisos/${id}`);
   expect(ficha.estado).toBe(200);
 });
