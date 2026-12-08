@@ -395,7 +395,9 @@ test("RF-TAL-12: el negocio ve la lista sin datos personales, abre una postulaci
   );
   await expect(page.getByText(texto("talento.postulantes.gasta"))).toBeVisible();
   await expect(page.getByText(PERFIL.nombre)).toHaveCount(0);
-  await expect(page.getByText(texto("talento.situacion_negocio.enviada"))).toBeVisible();
+  await expect(
+    page.getByText(texto("talento.situacion_negocio.enviada"), { exact: true }),
+  ).toBeVisible();
   await revisar(page, "quienes-postulan");
 
   // 2. La abre: ve lo que envió la persona, nunca su celular ni su fecha de nacimiento.
@@ -424,14 +426,18 @@ test("RF-TAL-12: el negocio ve la lista sin datos personales, abre una postulaci
   await page.getByLabel(texto("talento.motivos.otra_persona")).check();
   await page.getByRole("button", { name: texto("talento.postulante.enviar_no") }).click();
   await expect(page.getByText(texto("talento.postulante.respondida"))).toBeVisible();
-  await expect(page.getByText(texto("talento.situacion_negocio.esta_vez_no"))).toBeVisible();
+  await expect(
+    page.getByText(texto("talento.situacion_negocio.esta_vez_no"), { exact: true }),
+  ).toBeVisible();
   await expect(
     page.getByRole("button", { name: texto("talento.postulante.me_interesa") }),
   ).toHaveCount(0);
 
   // 4. Volver a la lista: ya respondida, y abierta antes (releer hoy no gasta otra).
   await page.getByRole("link", { name: texto("talento.postulante.volver") }).click();
-  await expect(page.getByText(texto("talento.situacion_negocio.esta_vez_no"))).toBeVisible();
+  await expect(
+    page.getByText(texto("talento.situacion_negocio.esta_vez_no"), { exact: true }),
+  ).toBeVisible();
   await expect(page.getByText(texto("talento.postulantes.gasta"))).toHaveCount(0);
 });
 

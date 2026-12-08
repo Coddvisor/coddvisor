@@ -24,4 +24,8 @@ export const PERSONAS = {
   duenaRetirar: { correo: "duena-de-retirar@example.com", nombre: "Dueña de Prueba" },
   equipoRetirar: { correo: "equipo-de-retirar@example.com", nombre: "Equipo de Prueba" },
   personaRetirar: { correo: "persona-que-retira@example.com", nombre: "Persona de Prueba" },
+  // R4: la entrevista, el celular y la conversación.
+  duenaEntrevista: { correo: "duena-que-entrevista@example.com", nombre: "Dueña de Prueba" },
+  equipoEntrevista: { correo: "equipo-de-entrevista@example.com", nombre: "Equipo de Prueba" },
+  personaEntrevista: { correo: "persona-entrevistada@example.com", nombre: "Persona de Prueba" },
 } as const;

@@ -192,6 +192,9 @@ Lo legal:
   el texto del consentimiento (versión 1, de prueba), los motivos de «Esta
   vez no» («le faltó experiencia», solo si el aviso la pidió, y «eligió a otra
   persona») y los 10 días sin respuesta que liberan el cupo.
+- Lo que R4 sembró y el abogado confirma: el aviso fijo de la conversación
+  (no escribir datos de salud, el DNI ni la religión, y nunca pagar para
+  postular ni para empezar).
 
 Lo técnico:
 
@@ -230,6 +233,38 @@ La fundadora aprobó cuatro reglas de la rebanada R3:
 4. Un integrante activo de un negocio no postula a un aviso de ese negocio.
 
 Lo legal que R3 dejó sembrado queda en la lista para abrir, para que lo
+confirme el abogado.
+
+## Lo que se decidió el 7 de diciembre de 2026: la entrevista y la conversación (R4)
+
+La fundadora decidió cinco puntos de la rebanada R4:
+
+1. **Dónde es la entrevista.** Al proponerla, el negocio elige la modalidad:
+   «en el local» (el local del aviso, con su dirección ya revisada) o «por
+   llamada» (una llamada o videollamada al celular de la persona, a la hora
+   acordada). Nadie escribe enlaces ni direcciones a mano. La persona ve la
+   modalidad antes de aceptar. El motivo: ahorrarle el pasaje en un primer
+   filtro.
+2. **El celular, con ventana y rastro.** El negocio ve el celular desde que la
+   persona acepta hasta 24 horas después de la hora de la entrevista
+   (`talento.horas_celular_despues`, un dato con fecha). Si la entrevista se
+   cancela, se oculta en el acto. Cada vez que el negocio lo ve queda
+   anotado, y la persona ve en Mis postulaciones cuándo lo vio. Si un negocio
+   cancela 3 entrevistas aceptadas en 30 días (datos con fecha), entra en la
+   cola de revisión del equipo de Coddvisor. Posible mejora, no para ahora:
+   un número puente que oculte el número real. Requiere contratar telefonía,
+   y eso lo decide un administrador del repositorio.
+3. **La dirección exacta se ve al aceptar**, no al recibir la invitación, como
+   pide RF-TAL-11. Antes de aceptar, la persona ve el día, la hora, la
+   modalidad y el distrito.
+4. **Los mensajes no tienen tope visible.** La persona puede silenciar las
+   notificaciones de una conversación y bloquear al negocio: ya no le escribe,
+   no la vuelve a invitar, y ella puede reportarlo. Hay un freno contra el
+   abuso de 180 mensajes al día por postulación y por lado
+   (`talento.mensajes_por_dia`, un dato con fecha).
+5. **No se propone entrevista con el aviso pausado o cerrado.**
+
+El aviso fijo de la conversación va a la lista para abrir, para que lo
 confirme el abogado.
 
 ## Lo que encontró la investigación
@@ -298,15 +333,16 @@ un diferenciador.
    - nombre, fecha de nacimiento y distrito (al abrir, solo mayores de 18);
    - oficios, estudios, experiencia y disponibilidad, que se eligen con
      botones;
-   - su celular. El negocio lo ve recién desde la entrevista, salvo que la
-     persona lo libere antes;
+   - su celular. El negocio lo ve desde que la persona acepta la entrevista
+     hasta 24 horas después de su hora, y cada vez queda anotado;
    - su CV, si lo tiene (decidido el 1-dic-2026). Si no, Coddvisor lo arma en
      PDF desde lo que ella envió al postular.
 4. Si el aviso tiene varias opciones, elige a cuál postula. Las de prácticas
    solo se abren a quien estudia o egresó. Responde las preguntas de sí o no
    y, si quiere, deja un mensaje.
-5. Ve la zona aproximada del local en el mapa. La dirección exacta y el punto, desde que la empresa lo invita a una entrevista
-   ([talento-negocio.md](talento-negocio.md)).
+5. Ve la zona aproximada del local en el mapa. La dirección exacta y el
+   punto, desde que acepta una entrevista en el local (cambió el 7-dic-2026;
+   antes, desde la invitación).
 6. Ve su postulación avanzar: Enviada, Vista, Le interesa, Entrevista y
    Resultado. Una sola postulación por aviso: no hace falta volver a postular
    para que lo vean. Puede retirarla cuando quiera.
@@ -687,8 +723,8 @@ Productos del Reino Unido, 2023).
 
 - **Dónde.** Presencial, híbrido o remoto. El aviso muestra siempre el
   distrito y una zona aproximada del mapa; la dirección exacta, la referencia
-  y el punto las ve quien la empresa invita a una entrevista (cambió el
-  30-nov-2026, ver [talento-negocio.md](talento-negocio.md)). Así nadie arma
+  y el punto las ve quien acepta una entrevista en el local (cambió el
+  7-dic-2026; antes, quien la empresa invitaba, desde el 30-nov-2026). Así nadie arma
   una lista de locales con sus horarios, y la persona sabe a dónde va antes
   de ir. La dirección
   es obligatoria si es presencial o híbrido.

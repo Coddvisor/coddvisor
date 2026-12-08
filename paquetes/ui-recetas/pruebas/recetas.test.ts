@@ -7,9 +7,11 @@ import { assert, describe, it } from "vitest";
 import {
   areaDeTexto,
   avisoDeError,
+  avisoFijo,
   boton,
   campo,
   confirmacion,
+  conversacion,
   grupo,
   lineaDeTiempo,
   listaDeDatos,
@@ -68,6 +70,8 @@ describe("ui-recetas: solo clases de token", () => {
       pastilla({ tono: "correcto" }),
       lineaDeTiempo().paso(),
       confirmacion().raiz(),
+      avisoFijo().raiz(),
+      conversacion({ propio: true }).burbuja(),
     ])
       assert.isNotEmpty(r);
   });

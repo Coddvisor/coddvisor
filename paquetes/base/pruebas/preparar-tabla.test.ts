@@ -30,7 +30,7 @@ const registradas = async () =>
   ).rows.map((f) => f.t);
 
 describe("HAB-05 (BD-01): el registro de tablas", () => {
-  it("nace con las tablas del núcleo, las de identidad, configuracion y empleo (ola 5, hasta R3 de Talento), ni una más", async () => {
+  it("nace con las tablas del núcleo, las de identidad, configuracion y empleo (ola 5, hasta R4 de Talento), ni una más", async () => {
     assert.deepStrictEqual(await registradas(), [
       "configuracion.derecho",
       "configuracion.plan",
@@ -38,6 +38,7 @@ describe("HAB-05 (BD-01): el registro de tablas", () => {
       "control.alta_de_negocio",
       "control.alta_permitida",
       "control.aviso_publicado_de",
+      "control.cancelacion_del_negocio",
       "control.cuenta",
       "control.equipo_coddvisor",
       "control.lectura_del_equipo",
@@ -57,7 +58,11 @@ describe("HAB-05 (BD-01): el registro de tablas", () => {
       "empleo.aviso_opcion",
       "empleo.aviso_publicado",
       "empleo.aviso_version",
+      "empleo.bloqueo",
+      "empleo.celular_visto",
       "empleo.consentimiento_version",
+      "empleo.entrevista",
+      "empleo.mensaje",
       "empleo.motivo_de_respuesta",
       "empleo.motivo_del_equipo",
       "empleo.oficio",
@@ -69,6 +74,7 @@ describe("HAB-05 (BD-01): el registro de tablas", () => {
       "empleo.postulacion",
       "empleo.postulacion_evento",
       "empleo.publicacion_usada",
+      "empleo.silencio",
       "empleo.transicion",
       "empleo.unidad_de_pago",
       "identidad.asignacion",

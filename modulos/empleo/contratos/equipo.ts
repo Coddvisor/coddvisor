@@ -2,6 +2,20 @@
 // su resolución, y su app de códigos.
 import { z } from "@hono/zod-openapi";
 
+/**
+ * Por qué entró un caso a la cola: el primer aviso del negocio, o el negocio
+ * que canceló demasiadas entrevistas aceptadas (decisión del 7-dic-2026).
+ * Las respuestas lo dan como texto, para no romper a quien ya las lee.
+ */
+export const MotivoDeEntrada = z.enum(["primer_aviso", "cancelaciones"]);
+export type MotivoDeEntrada = z.infer<typeof MotivoDeEntrada>;
+
+/** La clave del texto de cada motivo de entrada. */
+export const CLAVE_DEL_MOTIVO_DE_ENTRADA: Readonly<Record<MotivoDeEntrada, string>> = {
+  primer_aviso: "talento.equipo.motivo_de_entrada.primer_aviso",
+  cancelaciones: "talento.equipo.motivo_de_entrada.cancelaciones",
+};
+
 export const CasoDeLaCola = z.object({
   id: z.uuid(),
   motivoDeEntrada: z.string(),
@@ -26,6 +40,13 @@ export const Caso = z
     tareas: z.string(),
     oficio: z.string(),
     pideExperiencia: z.boolean(),
+    /**
+     * Un caso de cancelaciones: cuántas entrevistas ya aceptadas canceló el
+     * negocio en la ventana del caso, y cuándo. null en otro caso.
+     */
+    cancelaciones: z
+      .object({ veces: z.number().int().min(0), fechas: z.array(z.string()) })
+      .nullable(),
     opciones: z.array(
       z.object({
         orden: z.number().int(),
