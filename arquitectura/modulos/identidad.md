@@ -322,6 +322,12 @@ decidió el 8 de diciembre de 2026: integrantes (R6)».
   en el disparador) y al final `principal|negocio`. Aceptar toma primero, sin
   esperar, el de la persona (`pg_try_advisory_xact_lock`) y después el del
   negocio: así no se cruza con el trabajo de empleo, que los toma en ese orden.
+  Entre una invitación y su alta permitida, todos toman primero la fila de la
+  invitación y después la del alta: `identidad.olvidar_cuenta` y las puertas
+  esperando, y `identidad.vaciar_invitaciones_vencidas` sin esperar nunca
+  (`for update skip locked` en las dos; lo ocupado queda para la próxima
+  vuelta). (Cambio del 8-dic-2026: el trabajo tomaba el alta antes que la
+  invitación y se trababa con olvidar, 40P01.)
 - **Errores nuevos.** CV084 tope (422), CV085 la invitación ya no vale (410),
   CV086 otro correo (403), CV087 un rol que no da (403), CV088 falta el
   segundo paso (403), CV089 solo el principal (403), CV090 sin membresía o no

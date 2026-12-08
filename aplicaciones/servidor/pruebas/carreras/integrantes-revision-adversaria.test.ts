@@ -11,6 +11,9 @@
 //   esperaba con el candado de los integrantes tomado y suspender a otro
 //   integrante, que no debería esperar, esperaba a que termine el trabajo;
 //   ahora aceptar responde «intente de nuevo» enseguida;
+// - olvidarse mientras anonimizar_vencidos vacía la misma invitación vencida:
+//   olvidar tomaba la invitación y después su alta, y el trabajo el alta y
+//   después la invitación (40P01); ahora los dos toman primero la invitación;
 // - la lista del equipo por páginas: en Postgres creado_en lleva
 //   microsegundos y el cursor los perdía (PGlite solo da milisegundos).
 import { type GoogleFalso, iniciarGoogleFalso } from "@coddvisor/identidad/pruebas/google-falso";
@@ -193,5 +196,68 @@ describe("RF-TAL-18: la lista del equipo por páginas, en Postgres", () => {
     }
     expect(new Set(vistos).size).toBe(vistos.length);
     expect(vistos).toHaveLength(3);
+  });
+});
+
+describe("RF-TAL-16 y RF-TAL-20: olvidarse mientras el trabajo vacía su invitación vencida", () => {
+  it("RF-TAL-16: olvidarme y anonimizar_vencidos sobre la misma invitación vencida terminan los dos, sin 40P01, y el trabajo no espera", async () => {
+    const duena = await negocio(t);
+    await conPlan(t, duena);
+    await darSegundoPaso(duena.n);
+    const p = await entrar(t);
+    const r = await invitar(duena, await correoDe(p), "vendedor", duena.localId);
+    expect(r.status).toBe(201);
+    const { id } = (await r.json()) as { id: string };
+    // Venció sin que nadie invitara después en el negocio: sigue pendiente.
+    await t.dueno(
+      "update identidad.invitacion set vence_en = now() - interval '1 day' where id = $1",
+      [id],
+    );
+    await t.dueno(
+      `update control.alta_permitida set vigente_desde = now() - interval '8 days',
+         vigente_hasta = now() - interval '1 day' where invitacion_id = $1`,
+      [id],
+    );
+
+    // El orden se fuerza con la fila de la invitación tomada aparte: olvidar
+    // entra primero en la fila, el trabajo llega después.
+    const soltar = await tomar("select 1 from identidad.invitacion where id = $1 for update", [id]);
+    const olvido = p.n.pedir("/api/talento/olvidarme", {
+      method: "POST",
+      body: JSON.stringify({ opId: crypto.randomUUID() }),
+    });
+    await t.esperarEsperas(1);
+
+    const vuelta = await trabajos.reserve();
+    await vuelta`begin`;
+    await vuelta.unsafe("set local role coddvisor_trabajos");
+    // El trabajo no espera la fila: la salta y la deja para la próxima vuelta.
+    const trabajo = vuelta
+      .unsafe<{ r: { invitaciones: number } }[]>(
+        "select empleo.trabajo_anonimizar_vencidos(500, null) as r",
+      )
+      .then(
+        (filas) => filas[0]?.r.invitaciones ?? null,
+        (e: { code?: string }) => e.code ?? "error",
+      );
+    const antes = await Promise.race([
+      trabajo,
+      new Promise<string>((listo) => setTimeout(() => listo("esperó"), 3000)),
+    ]);
+    await soltar();
+    const [o, despues] = await Promise.all([olvido, trabajo]);
+    await vuelta`commit`.catch(() => vuelta`rollback`);
+    vuelta.release();
+    expect({ olvidarme: o.status, trabajo: antes, alTerminar: despues }).toEqual({
+      olvidarme: 200,
+      trabajo: 0,
+      alTerminar: 0,
+    });
+    // La vuelta siguiente la encuentra vacía: olvidar ya la venció y la vació.
+    const [inv] = await t.dueno<{ situacion: string; correo: string | null }>(
+      "select situacion, correo from identidad.invitacion where id = $1",
+      [id],
+    );
+    expect(inv).toEqual({ situacion: "vencida", correo: null });
   });
 });

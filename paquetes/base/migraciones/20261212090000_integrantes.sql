@@ -26,7 +26,12 @@
 -- esperar: si lo tiene otra operación (olvidarla, el trabajo
 -- anonimizar_vencidos), responde «intente de nuevo» sin haber trabado el
 -- negocio. Olvidar a una persona, con su candado, toma las filas de sus
--- invitaciones pendientes sin pasar por el de los integrantes. Las puertas de
+-- invitaciones pendientes sin pasar por el de los integrantes. Entre una
+-- invitación y su alta permitida, todos toman primero la fila de la invitación
+-- y después la del alta: olvidar_cuenta y las puertas de invitar, aceptar y
+-- cancelar esperando, y el trabajo (vaciar_invitaciones_vencidas) sin esperar
+-- nunca (for update skip locked en las dos: lo ocupado queda para la próxima
+-- vuelta). Así olvidar y el trabajo no se traban (40P01). Las puertas de
 -- empleo no traban la membresía: revisan el permiso otra vez después de cada
 -- espera.
 -- Corre en una sola transacción, la del aplicador.
@@ -1826,14 +1831,29 @@ begin
       limit p_lote
   loop
     -- Primero el candado de los integrantes del negocio, sin esperar (el de
-    -- invitar, aceptar y cancelar); después la fila del alta, sin esperar. Si
-    -- el negocio está invitando o aceptando ahora, queda para la próxima vuelta.
+    -- invitar, aceptar y cancelar); después la fila de la invitación y al
+    -- final la del alta, las dos sin esperar: el mismo orden que olvidar_cuenta
+    -- y las puertas, que toman la invitación y después el alta. Lo ocupado
+    -- queda para la próxima vuelta; el trabajo nunca espera.
     continue when not pg_catalog.pg_try_advisory_xact_lock(
       pg_catalog.hashtextextended('identidad.integrantes|' || v_alta.negocio_id::text, 0));
-    perform 1 from control.alta_permitida a where a.id = v_alta.id for update skip locked;
-    continue when not found;
     -- La invitación es del negocio: se abre solo ese, sin cuenta (sella el sistema).
     perform nucleo.firmar_contexto(v_alta.negocio_id, null);
+    perform 1 from identidad.invitacion i
+      where i.tenant_id = v_alta.negocio_id and i.id = v_alta.invitacion_id for update skip locked;
+    if not found then
+      -- Ocupada ahora; si la fila no existe, no hay nada que esperar.
+      if exists (select 1 from identidad.invitacion i
+                 where i.tenant_id = v_alta.negocio_id and i.id = v_alta.invitacion_id) then
+        perform nucleo.firmar_contexto(null, null);
+        continue;
+      end if;
+    end if;
+    perform 1 from control.alta_permitida a where a.id = v_alta.id for update skip locked;
+    if not found then
+      perform nucleo.firmar_contexto(null, null);
+      continue;
+    end if;
     update identidad.invitacion set situacion = 'vencida', correo = null
       where tenant_id = v_alta.negocio_id and id = v_alta.invitacion_id
         and situacion = 'pendiente' and estado = 'activo' and vence_en <= pg_catalog.now();
@@ -1846,7 +1866,7 @@ begin
   return v_hechas;
 end
 $$;
-comment on function identidad.vaciar_invitaciones_vencidas(integer) is 'Hasta p_lote altas permitidas de invitaciones que vencieron y todavía guardan un correo, activas o no, las más viejas primero: pasa su invitación a vencida y le vacía el correo si seguía pendiente, cambia el correo del alta por vencida:<id> y la deja inactiva, y quita el correo de la huella de invitar (RF-TAL-20). Prueba el candado de los integrantes del negocio y la fila del alta sin esperar: lo que está ocupado queda para la próxima vuelta. Abre cada negocio sin cuenta y lo cierra. Devuelve cuántas vació. La llama solo empleo.trabajo_anonimizar_vencidos, sin contexto abierto; la aplicación no la ejecuta.';
+comment on function identidad.vaciar_invitaciones_vencidas(integer) is 'Hasta p_lote altas permitidas de invitaciones que vencieron y todavía guardan un correo, activas o no, las más viejas primero: pasa su invitación a vencida y le vacía el correo si seguía pendiente, cambia el correo del alta por vencida:<id> y la deja inactiva, y quita el correo de la huella de invitar (RF-TAL-20). Prueba el candado de los integrantes del negocio, la fila de la invitación y la del alta, en ese orden y sin esperar (el de olvidar_cuenta y las puertas: la invitación antes que el alta): lo que está ocupado queda para la próxima vuelta. Abre cada negocio sin cuenta y lo cierra. Devuelve cuántas vació. La llama solo empleo.trabajo_anonimizar_vencidos, sin contexto abierto; la aplicación no la ejecuta.';
 
 -- reemplaza: identidad.olvidar_cuenta (20261209100000_empleo_postulaciones.sql,
 -- su comentario en 20261211110000_empleo_trabajos.sql). Misma firma. Antes, el
