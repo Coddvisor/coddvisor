@@ -422,6 +422,21 @@ negocio pide los dos pasos aunque se tenga el permiso.
   volver a entrar con Google antes de inscribir, los códigos de respaldo y la
   recuperación de la cuenta.
 
+**En el monorepo nuevo, lo grave da acceso; quitarlo no espera** (cambio del
+8-dic-2026, Talento R6, decisión 1 de `../propuestas/talento.md`, aplicada con
+la recomendación). Lo que da acceso con un permiso grave (invitar, cambiar el
+rol de un integrante, reactivarlo) pide el segundo paso dado en la sesión que
+hace el pedido: la misma app de códigos del equipo de Coddvisor
+(`control.segundo_paso`, `control.segundo_paso_dado`), que ahora puede anotar
+cualquier cuenta. Sin él, CV088. Lo que quita acceso (suspender y dar de baja)
+**no** lo pide: es lo que se hace en una emergencia, con el teléfono perdido o
+la app sin anotar, y no abre nada a nadie. Una sola entrada pregunta,
+`identidad.exigir_permiso(permiso, local, en_todo, sesion, da_acceso)`, y el
+segundo paso lo mira solo si `da_acceso` y el permiso es grave. Cuántas horas
+vale el segundo paso, cuántos códigos equivocados aguanta y cuántos minutos se
+bloquea son datos de `identidad.regla` (para el equipo, los de su fila). Lo de
+arriba (aal2, CV224) es del sistema de `sistema/`.
+
 ## Las puertas de la comunidad
 
 Las tablas comunes (el perfil y su proyección desde la etapa 1; lo publicado,
