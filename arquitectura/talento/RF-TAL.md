@@ -184,6 +184,9 @@ consulta del RUC y la siguiente (24).
   rechaza y se le dice qué hacer.
 - Dado un negocio con avisos publicados, cuando su RUC pasa a no habido,
   entonces sus avisos públicos se pausan en la misma transacción.
+- Dado un aviso pausado, cuando el negocio toca «Publicar otra vez» con el
+  RUC activo y habido, entonces vuelve a la vista; si el RUC sigue igual o la
+  consulta no responde, sigue pausado y la pantalla dice qué hacer.
 - Dado un negocio con avisos a la vista y su última consulta más vieja que el
   plazo, cuando corre el trabajo de fondo y el RUC ya no está activo y
   habido, entonces la consulta se anota y sus avisos se pausan; el mismo

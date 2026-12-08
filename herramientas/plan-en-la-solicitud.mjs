@@ -71,6 +71,10 @@ if (!pr) {
     git(["log", "--reverse", "--format=%as", `${base}..${cabeza}`])
       .split("\n")
       .find(Boolean) ?? null;
+  // El último main que la solicitud ya contiene. Con pull_request_target, lo
+  // que se copió es main, así que HEAD es main hoy. No se compara con main hoy:
+  // main sigue recibiendo cambios mientras la solicitud espera.
+  const mainQueTrae = git(["merge-base", "HEAD", cabeza]).trim();
   // El candado se lee de main: una solicitud no se alarga la transición sola.
   const candado = leerCandado(
     leerEn(base, CANDADO) ?? readFileSync(new URL(`../${CANDADO}`, import.meta.url), "utf8"),
@@ -84,7 +88,11 @@ if (!pr) {
         hoy: new Date().toISOString().slice(0, 10),
         primerCommit,
       },
-      { leerEnBase: (ruta) => leerEn(base, ruta), leerEnCabeza: (ruta) => leerEn(cabeza, ruta) },
+      {
+        leerEnBase: (ruta) => leerEn(base, ruta),
+        leerEnCabeza: (ruta) => leerEn(cabeza, ruta),
+        leerEnMain: (ruta) => leerEn(mainQueTrae, ruta),
+      },
       candado,
     ),
   );

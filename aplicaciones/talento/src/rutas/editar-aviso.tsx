@@ -62,6 +62,8 @@ const opcionVacia = (unidad: string): OpcionEnPantalla => ({
 
 const EDITABLE: ReadonlySet<Aviso["situacion"]> = new Set(["borrador", "rechazado", "cerrado"]);
 const SE_CIERRA: ReadonlySet<Aviso["situacion"]> = new Set(["publicado", "pausado"]);
+/** Pausado por el RUC: el negocio lo vuelve a publicar cuando su RUC está al día (RF-TAL-04). */
+const SE_PUBLICA_OTRA_VEZ: ReadonlySet<Aviso["situacion"]> = new Set(["pausado"]);
 /** Los avisos que ya salieron a la vista: pueden tener quienes postulan. */
 const CON_POSTULACIONES: ReadonlySet<Aviso["situacion"]> = new Set([
   "publicado",
@@ -152,9 +154,12 @@ function Editor({
   const [bajo, setBajo] = useState<ReadonlySet<number>>(new Set());
   const [error, setError] = useState<string | null>(null);
   const [aviso_, setAviso] = useState<string | null>(null);
-  const [ocupado, setOcupado] = useState<"guardar" | "publicar" | null>(null);
+  const [ocupado, setOcupado] = useState<"guardar" | "publicar" | "cerrar" | null>(null);
   // La versión que se vio: cambiar el aviso la manda, para no pisar lo que otro guardó.
   const [version, setVersion] = useState<number | null>(aviso?.version ?? null);
+  // Un solo op_id para volver a publicar: si la respuesta se perdió, el reintento
+  // no publica dos veces; un intento rechazado no quedó hecho y vuelve a consultar el RUC.
+  const [opOtraVez] = useState(() => crypto.randomUUID());
 
   const cambiar = (i: number, campo: keyof Omit<OpcionEnPantalla, "clave">, valor: string) =>
     setOpciones((os) => os.map((o, j) => (j === i ? { ...o, [campo]: valor } : o)));
@@ -286,8 +291,24 @@ function Editor({
     requestAnimationFrame(() => form.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus());
   }
 
+  // El servidor vuelve a consultar el RUC: si está activo y habido, el aviso vuelve
+  // a la vista sin gastar otra publicación; si no, o si la consulta no responde,
+  // sigue pausado y el error dice qué hacer.
+  async function publicarOtraVez() {
+    setOcupado("publicar");
+    setError(null);
+    const r = await pedir<ResultadoDePublicar>(`/api/talento/avisos/${id}/publicar`, {
+      metodo: "POST",
+      cuerpo: { opId: opOtraVez },
+    });
+    setOcupado(null);
+    if (!r.ok) return setError(texto(r.clave));
+    await router.invalidate();
+    await router.navigate({ to: "/avisos" });
+  }
+
   async function cerrar() {
-    setOcupado("guardar");
+    setOcupado("cerrar");
     const r = await pedir(`/api/talento/avisos/${id}/cerrar`, {
       metodo: "POST",
       cuerpo: { opId: crypto.randomUUID() },
@@ -306,6 +327,7 @@ function Editor({
       : falta(`${i + 1}:${campo}`));
 
   // Publicado, en revisión o pausado: se ve tal cual; para cambiarlo, se cierra.
+  // El pausado por el RUC, además, se publica otra vez cuando el RUC está al día.
   // Sin permiso de publicar en su local, también se ve tal cual.
   if (aviso && (!EDITABLE.has(aviso.situacion) || !publica)) {
     const nota = notaDelAviso(aviso);
@@ -333,8 +355,31 @@ function Editor({
           {nota ? <Parrafo tono="suave">{nota}</Parrafo> : null}
         </Tarjeta>
         {error ? <AvisoDeError>{error}</AvisoDeError> : null}
+        {/* Una cosa a la vez, como en el editor: mientras publica o cierra, el otro
+            espera, y solo el que trabaja dice que está trabajando. */}
+        {publica && SE_PUBLICA_OTRA_VEZ.has(aviso.situacion) ? (
+          <Boton
+            intent="principal"
+            ancho="completo"
+            cargando={ocupado === "publicar"}
+            disabled={ocupado !== null}
+            onClick={publicarOtraVez}
+          >
+            {texto(
+              ocupado === "publicar"
+                ? "talento.editor.publicando"
+                : "talento.editor.publicar_otra_vez",
+            )}
+          </Boton>
+        ) : null}
         {publica && SE_CIERRA.has(aviso.situacion) ? (
-          <Boton intent="secundario" ancho="completo" cargando={ocupado !== null} onClick={cerrar}>
+          <Boton
+            intent="secundario"
+            ancho="completo"
+            cargando={ocupado === "cerrar"}
+            disabled={ocupado !== null}
+            onClick={cerrar}
+          >
             {texto("talento.editor.cerrar")}
           </Boton>
         ) : null}
