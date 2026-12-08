@@ -1,17 +1,38 @@
-// La forma de una función en arquitectura/funciones/ (las siete fases antes del
-// código, arquitectura/propuestas/siete-fases-antes-del-codigo.md). El formato
-// está en arquitectura/funciones/LEEME.md.
+// La forma de un plan, en cualquiera de sus lugares: las funciones del sistema
+// (arquitectura/funciones/) y las rondas de Talento (arquitectura/talento/rondas/).
+// Un solo formato, escrito en arquitectura/funciones/LEEME.md
+// (arquitectura/propuestas/un-solo-formato-de-plan.md).
 //
 // Contrato (lo que promete y lo que asume):
 //   - Promete: una falta por cada cosa que no tiene la forma del LEEME, con la
 //     carpeta y el archivo. No juzga si la especificación o el plan son buenos:
 //     eso lo ve quien une la solicitud.
-//   - Asume: recibe lo leído de la carpeta, el equipo, los códigos que existen
-//     (requerimientos y reglas de las bases) y el día de hoy, AAAA-MM-DD.
+//   - Asume: recibe el lugar (de LUGARES_DE_PLAN), lo leído de sus carpetas, el
+//     equipo, los códigos que existen (requerimientos y reglas de las bases) y
+//     el día de hoy, AAAA-MM-DD.
 //
 // Código puro: no lee archivos. funciones.mjs los lee y le pasa lo que encontró.
 
 import type { Archivo } from "./requerimientos.ts";
+
+/**
+ * Un lugar donde vive un plan (la lista está en LUGARES_DE_PLAN, en
+ * .claude/hooks/plan-reglas.ts). Vive aquí, la pieza de abajo, para que el
+ * gancho la use sin que esta revisión dependa del gancho.
+ */
+export interface LugarDePlan {
+  /** La carpeta de los planes, con «/» al final. */
+  readonly raiz: string;
+  /**
+   * La forma del nombre de la carpeta de un plan. Si tiene el grupo «fecha»,
+   * esa fecha no puede ser futura; si tiene el grupo «numero», no se repite.
+   */
+  readonly nombre: RegExp;
+  /** La forma del nombre, en palabras, para los mensajes. */
+  readonly forma: string;
+  /** Lo que va arriba de las carpetas de los planes. */
+  readonly arriba: readonly string[];
+}
 
 export interface Integrante {
   readonly iniciales: string;
@@ -30,7 +51,6 @@ const PERMITIDOS = new Set([ESPECIFICACION, PLAN, TAREAS]);
 
 const INICIALES = /^[A-Z]{2,3}$/;
 const ESTADOS = new Set(["activo", "inactivo"]);
-const NOMBRE = /^(\d{4}-\d{2}-\d{2})-[a-z0-9]+(?:-[a-z0-9]+)*$/;
 /** Un requerimiento (RF-VEN-03, RNF-SEG-01) o una regla de las bases (BD-01). */
 const CODIGO = /^(?:(?:RF|RNF)-[A-Z]{3}-\d{2}|[A-Z]{2,3}-\d{2})$/;
 const REGLA_EN_NEGRITA = /^(?:- )?\*\*([A-Z]{2,3}-\d{2})\./;
@@ -40,6 +60,7 @@ const CASILLA = /^- \[/;
 const MARCADA = /^- \[( |x)\] (.*)$/;
 const TAREA = /^T(\d+) (.*)$/;
 const HECHA = /\(hecha por ([A-Z]{2,3}), (\d{4}-\d{2}-\d{2})\)$/;
+const APROBO = /^([A-Z]{2,3}), (\d{4}-\d{2}-\d{2})$/;
 
 /** Si el texto es un día que existe, AAAA-MM-DD. */
 function esFecha(texto: string): boolean {
@@ -156,10 +177,46 @@ export function sinCasillas(texto: string): string[] {
   return resto;
 }
 
-/** El número de una tarea, en la forma de las funciones («T1 …») o de las rondas de Talento («**T1** …»). */
+/** El número de una tarea («T1 …»): la única forma, sin negrita, en todo lugar. */
 export function numeroDeTarea(texto: string): number | null {
-  const numero = texto.match(/^(?:\*\*)?T(\d+)(?:\*\*)?(?=\s|$)/)?.[1];
+  const numero = texto.match(/^T(\d+)(?=\s|$)/)?.[1];
   return numero === undefined ? null : Number(numero);
+}
+
+/** «Necesita: T1, T2»: solo tareas anteriores, que por ir de corrido ya existen. */
+function revisarNecesita(segmento: string, numero: number): string[] {
+  const piezas = segmento
+    .replace(/\.\s*$/, "")
+    .split(",")
+    .map((p) => p.trim());
+  return piezas.flatMap((pieza) => {
+    const anterior = pieza.match(/^T(\d+)$/)?.[1];
+    if (anterior === undefined) return [`en «Necesita:», «${pieza}» no es una tarea (T1)`];
+    if (Number(anterior) < 1 || Number(anterior) >= numero)
+      return [`«Necesita:» nombra solo tareas anteriores, y ${pieza} no lo es`];
+    return [];
+  });
+}
+
+/** «Aprobó: XX, AAAA-MM-DD»: quién aprobó, con iniciales del equipo y un día que ya pasó. */
+function revisarAprobo(
+  texto: string,
+  equipo: readonly Integrante[],
+  hoy: string,
+  obligatorio: string | null,
+): string[] {
+  const aprobo = linea(texto, "Aprobó");
+  if (aprobo === null) return obligatorio === null ? [] : [obligatorio];
+  const partes = aprobo.match(APROBO);
+  if (!partes) return [`«Aprobó: ${aprobo}» se escribe «Aprobó: XX, AAAA-MM-DD», con iniciales`];
+  const [, iniciales = "", dia = ""] = partes;
+  const faltas: string[] = [];
+  if (!equipo.some((i) => i.iniciales === iniciales))
+    faltas.push(
+      `en «Aprobó:», «${iniciales}» no son iniciales de arquitectura/funciones/equipo.json`,
+    );
+  if (!esFecha(dia) || dia > hoy) faltas.push(`en «Aprobó:», «${dia}» no es un día que ya pasó`);
+  return faltas;
 }
 
 function revisarTareas(
@@ -181,7 +238,12 @@ function revisarTareas(
     const faltas: string[] = [];
     if (Number(numero) !== i + 1)
       faltas.push(`T${numero} tendría que ser T${i + 1}: van de corrido`);
-    const cumple = resto.match(/Cumple:(.*?)(?:Hecho cuando:|$)/);
+    const necesita = resto.match(/Necesita:(.*?)(?:Cumple:|Hecho cuando:|$)/);
+    if (necesita)
+      faltas.push(
+        ...revisarNecesita(necesita[1] ?? "", Number(numero)).map((f) => `T${numero}: ${f}`),
+      );
+    const cumple = resto.match(/Cumple:(.*?)(?:Necesita:|Hecho cuando:|$)/);
     if (!cumple) faltas.push(`T${numero} no dice qué cumple («Cumple:»)`);
     else faltas.push(...revisarCodigos(cumple[1] ?? "", codigos).map((f) => `T${numero}: ${f}`));
     if (!/Hecho cuando:\s*\S/.test(resto))
@@ -202,54 +264,92 @@ function revisarTareas(
 }
 
 export function revisarFunciones(
+  lugar: LugarDePlan,
   carpetas: readonly Carpeta[],
   equipo: readonly Integrante[],
   codigos: ReadonlySet<string>,
   hoy: string,
 ): string[] {
-  return carpetas.flatMap(({ nombre, archivos }) => {
-    const faltas: string[] = [];
-    const en = (archivo: string) => (falta: string) =>
-      `arquitectura/funciones/${nombre}/${archivo}: ${falta}`;
+  // Dos planes del mismo lugar no llevan el mismo número (las rondas: r9).
+  const porNumero = new Map<string, string[]>();
+  for (const { nombre } of carpetas) {
+    const numero = nombre.match(lugar.nombre)?.groups?.numero;
+    if (numero !== undefined) porNumero.set(numero, [...(porNumero.get(numero) ?? []), nombre]);
+  }
+  const repetidos = [...porNumero.entries()]
+    .filter(([, nombres]) => nombres.length > 1)
+    .map(
+      ([numero, nombres]) =>
+        `${lugar.raiz}: ${nombres.join(" y ")} llevan el mismo número (${numero}); cada plan lleva el suyo`,
+    );
 
-    const fechaDelNombre = nombre.match(NOMBRE)?.[1];
-    if (fechaDelNombre === undefined || !esFecha(fechaDelNombre))
-      faltas.push(
-        `arquitectura/funciones/${nombre}: el nombre se escribe AAAA-MM-DD-nombre-corto, en minúsculas y con guiones`,
-      );
-    else if (fechaDelNombre > hoy)
-      faltas.push(`arquitectura/funciones/${nombre}: la fecha ${fechaDelNombre} todavía no llegó`);
+  return [
+    ...repetidos,
+    ...carpetas.flatMap(({ nombre, archivos }) => {
+      const faltas: string[] = [];
+      const carpeta = `${lugar.raiz}${nombre}`;
+      const en = (archivo: string) => (falta: string) => `${carpeta}/${archivo}: ${falta}`;
 
-    for (const { ruta } of archivos)
-      if (!PERMITIDOS.has(ruta))
-        faltas.push(en(ruta)("aquí solo van especificacion.md, plan.md y tareas.md"));
+      const forma = nombre.match(lugar.nombre);
+      const fechaDelNombre = forma?.groups?.fecha;
+      if (!forma || (fechaDelNombre !== undefined && !esFecha(fechaDelNombre)))
+        faltas.push(`${carpeta}: el nombre se escribe ${lugar.forma}, en minúsculas y con guiones`);
+      else if (fechaDelNombre !== undefined && fechaDelNombre > hoy)
+        faltas.push(`${carpeta}: la fecha ${fechaDelNombre} todavía no llegó`);
 
-    const texto = (archivo: string) => archivos.find((a) => a.ruta === archivo)?.texto ?? null;
-    const especificacion = texto(ESPECIFICACION);
-    const plan = texto(PLAN);
-    const tareas = texto(TAREAS);
+      for (const { ruta } of archivos)
+        if (!PERMITIDOS.has(ruta))
+          faltas.push(en(ruta)("aquí solo van especificacion.md, plan.md y tareas.md"));
 
-    if (especificacion === null) {
-      faltas.push(`arquitectura/funciones/${nombre}: le falta especificacion.md`);
-    } else {
-      faltas.push(...revisarCabecera(especificacion, equipo, hoy).map(en(ESPECIFICACION)));
-      const cumple = linea(especificacion, "Cumple");
-      if (cumple === null)
-        faltas.push(en(ESPECIFICACION)("le falta la línea «Cumple:» con los códigos que cumple"));
-      else faltas.push(...revisarCodigos(cumple, codigos).map(en(ESPECIFICACION)));
-      if (plan !== null && especificacion.includes(SIN_ACLARAR))
+      const texto = (archivo: string) => archivos.find((a) => a.ruta === archivo)?.texto ?? null;
+      const especificacion = texto(ESPECIFICACION);
+      const plan = texto(PLAN);
+      const tareas = texto(TAREAS);
+
+      if (especificacion === null) {
+        faltas.push(`${carpeta}: le falta especificacion.md`);
+      } else {
+        faltas.push(...revisarCabecera(especificacion, equipo, hoy).map(en(ESPECIFICACION)));
+        const cumple = linea(especificacion, "Cumple");
+        if (cumple === null)
+          faltas.push(en(ESPECIFICACION)("le falta la línea «Cumple:» con los códigos que cumple"));
+        else faltas.push(...revisarCodigos(cumple, codigos).map(en(ESPECIFICACION)));
         faltas.push(
-          en(ESPECIFICACION)(
-            "tiene dudas «[NECESITA ACLARACIÓN]» y ya hay plan: primero se aclaran",
-          ),
+          ...revisarAprobo(
+            especificacion,
+            equipo,
+            hoy,
+            plan === null
+              ? null
+              : "ya hay plan y la especificación no dice «Aprobó: XX, AAAA-MM-DD»: primero se aprueba",
+          ).map(en(ESPECIFICACION)),
         );
-    }
-    if (plan !== null) faltas.push(...revisarCabecera(plan, equipo, hoy).map(en(PLAN)));
-    if (tareas !== null) {
-      if (plan === null) faltas.push(en(TAREAS)("no hay tareas sin plan.md"));
-      faltas.push(...revisarCabecera(tareas, equipo, hoy).map(en(TAREAS)));
-      faltas.push(...revisarTareas(tareas, equipo, codigos, hoy).map(en(TAREAS)));
-    }
-    return faltas;
-  });
+        if (plan !== null && especificacion.includes(SIN_ACLARAR))
+          faltas.push(
+            en(ESPECIFICACION)(
+              "tiene dudas «[NECESITA ACLARACIÓN]» y ya hay plan: primero se aclaran",
+            ),
+          );
+      }
+      if (plan !== null) {
+        faltas.push(...revisarCabecera(plan, equipo, hoy).map(en(PLAN)));
+        faltas.push(
+          ...revisarAprobo(
+            plan,
+            equipo,
+            hoy,
+            tareas === null
+              ? null
+              : "ya hay tareas y el plan no dice «Aprobó: XX, AAAA-MM-DD»: primero se aprueba",
+          ).map(en(PLAN)),
+        );
+      }
+      if (tareas !== null) {
+        if (plan === null) faltas.push(en(TAREAS)("no hay tareas sin plan.md"));
+        faltas.push(...revisarCabecera(tareas, equipo, hoy).map(en(TAREAS)));
+        faltas.push(...revisarTareas(tareas, equipo, codigos, hoy).map(en(TAREAS)));
+      }
+      return faltas;
+    }),
+  ];
 }

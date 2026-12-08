@@ -48,16 +48,28 @@ harías?», vuelva al qué: el cómo es de `/planear`.
 
 ## 5. Escriba la especificación
 
-Cree `arquitectura/funciones/AAAA-MM-DD-nombre-corto/especificacion.md` (hoy,
-en minúsculas y con guiones) con la cabecera y las secciones del `LEEME.md`:
-Para qué, Quién lo usa, Lo que hace, Lo que cumple, Fuera de alcance,
-Terminado cuando, Dudas y Aclaraciones (vacía).
+Primero el lugar del plan (`arquitectura/funciones/LEEME.md`, «Los dos
+lugares de un plan»). El formato es el mismo en los dos; cambia solo la
+carpeta:
+
+- **Si lo que cumple son requerimientos de Talento (RF-TAL), es una ronda.**
+  Pregunte con AskUserQuestion su número (la siguiente libre en
+  `arquitectura/talento/rondas/`, recomendada) y cree
+  `arquitectura/talento/rondas/rN-nombre-corto/especificacion.md`.
+- **Si no, es una función:**
+  `arquitectura/funciones/AAAA-MM-DD-nombre-corto/especificacion.md` (hoy, en
+  minúsculas y con guiones).
+
+Escríbala con la cabecera y las secciones del `LEEME.md`: Para qué, Quién lo
+usa, Lo que hace, Lo que cumple, Fuera de alcance, Terminado cuando, Dudas y
+Aclaraciones (vacía).
 
 - **Cumple:** los códigos de los requerimientos que cumple. El trabajo que no
   cumple ningún requerimiento (un cimiento, un componente) nombra las reglas de
   las bases que cumple (BD-01, EX-10). No invente requerimientos de relleno.
-- **Un requerimiento nuevo** se escribe en `arquitectura/requerimientos/` con
-  el formato de su `LEEME.md`. Si entra a una ola abierta, avise que lo
+- **Un requerimiento nuevo** se escribe donde viven los de su producto
+  (`arquitectura/requerimientos/`, o `arquitectura/talento/RF-TAL.md` en
+  Talento) con el formato de su `LEEME.md`. Si entra a una ola abierta, avise que lo
   aprueba un administrador y que recalcula la estimación de la ola.
 - **Qué y porqué**, nunca stack, tablas ni archivos.
 - Lo que no sabe, márquelo `[NECESITA ACLARACIÓN: la pregunta]`. No lo invente.
@@ -66,9 +78,13 @@ Corra `pnpm funciones` y corrija lo que diga.
 
 ## 6. Apruebe y siga
 
-Muestre la especificación y pregunte con AskUserQuestion si se aprueba. Con el
-sí, la fase siguiente es `/aclarar`, en la misma rama: las fases 2 a 5 van en
-una sola solicitud.
+Muestre la especificación y pregunte con AskUserQuestion si se aprueba y
+quién la aprueba, con las iniciales activas de `arquitectura/funciones/equipo.json`
+(en una ronda de Talento la aprueba la fundadora:
+`arquitectura/talento/rondas/LEEME.md`). Con el sí, agregue a la cabecera
+`Aprobó: XX, AAAA-MM-DD`, con esas iniciales y la fecha de hoy. La fase
+siguiente es `/aclarar`, en la misma rama: las fases 2 a 5 van en una sola
+solicitud.
 
 ## Modo cambio
 
