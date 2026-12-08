@@ -1,0 +1,279 @@
+[
+ {
+  "nombre": "b1-01-rq-compu",
+  "ruta": "cobros-dinero",
+  "tomas": 2,
+  "antes": "\n  const P = C.E.pdv, p1 = C.producto('polo-basico'), p2 = C.producto('jean-slim');\n  P.espera.push({ id: 'piso-1', hora: C.dia(0, '15:40'), piso: true, nombre: 'Del piso, Lucía, 15:40', de: 'la venta de Lucía',\n    venta: { cliente: 'publico', comp: 'boleta', vendedor: 'lc', lineas: [{ p: p1.id, v: 'M|negro', cant: 2, precio: p1.precio, costo: p1.costo }], nota: '' } });\n  P.espera.push({ id: 'esp-1', hora: C.dia(0, '16:05'), nombre: 'Venta de las 16:05', de: 'la venta de las 16:05',\n    venta: { cliente: 'publico', comp: 'boleta', vendedor: 'dr', lineas: [{ p: p2.id, v: '28|azul', cant: 1, precio: p2.precio, costo: p2.costo }], nota: '' } });\n  C.guardar();await clic('[data-accion=cerrar-caja][data-id=caja-gam]', 500);",
+  "revisar": "return { texto: txt('#capas .panel__cuerpo'), sumaReparto: [...document.querySelectorAll('#capas .b1-reparto dd')].reduce((a, d) => a + C.leerMonto(d.textContent.replace('S/', '')), 0), cobrosEfectivo: txt('#capas .resumen-filas:not(.b1-reparto) dd:nth-of-type(2)'), ganancia: /ganancia|costo/i.test(txt('#capas .panel__cuerpo')) }"
+ },
+ {
+  "nombre": "b1-01-rq-cel",
+  "ruta": "cobros-dinero",
+  "w": 390,
+  "h": 844,
+  "tomas": 3,
+  "antes": "\n  const P = C.E.pdv, p1 = C.producto('polo-basico'), p2 = C.producto('jean-slim');\n  P.espera.push({ id: 'piso-1', hora: C.dia(0, '15:40'), piso: true, nombre: 'Del piso, Lucía, 15:40', de: 'la venta de Lucía',\n    venta: { cliente: 'publico', comp: 'boleta', vendedor: 'lc', lineas: [{ p: p1.id, v: 'M|negro', cant: 2, precio: p1.precio, costo: p1.costo }], nota: '' } });\n  P.espera.push({ id: 'esp-1', hora: C.dia(0, '16:05'), nombre: 'Venta de las 16:05', de: 'la venta de las 16:05',\n    venta: { cliente: 'publico', comp: 'boleta', vendedor: 'dr', lineas: [{ p: p2.id, v: '28|azul', cant: 1, precio: p2.precio, costo: p2.costo }], nota: '' } });\n  C.guardar();await clic('[data-accion=cerrar-caja][data-id=caja-gam]', 500);",
+  "revisar": "return txt('#capas .panel__cuerpo').length"
+ },
+ {
+  "nombre": "b1-01-rq-1024",
+  "ruta": "cobros-dinero",
+  "w": 1024,
+  "h": 768,
+  "tomas": 2,
+  "antes": "\n  const P = C.E.pdv, p1 = C.producto('polo-basico'), p2 = C.producto('jean-slim');\n  P.espera.push({ id: 'piso-1', hora: C.dia(0, '15:40'), piso: true, nombre: 'Del piso, Lucía, 15:40', de: 'la venta de Lucía',\n    venta: { cliente: 'publico', comp: 'boleta', vendedor: 'lc', lineas: [{ p: p1.id, v: 'M|negro', cant: 2, precio: p1.precio, costo: p1.costo }], nota: '' } });\n  P.espera.push({ id: 'esp-1', hora: C.dia(0, '16:05'), nombre: 'Venta de las 16:05', de: 'la venta de las 16:05',\n    venta: { cliente: 'publico', comp: 'boleta', vendedor: 'dr', lineas: [{ p: p2.id, v: '28|azul', cant: 1, precio: p2.precio, costo: p2.costo }], nota: '' } });\n  C.guardar();await clic('[data-accion=cerrar-caja][data-id=caja-gam]', 500);"
+ },
+ {
+  "nombre": "b1-01-rq-oscuro",
+  "ruta": "cobros-dinero",
+  "oscuro": true,
+  "tomas": 2,
+  "antes": "\n  const P = C.E.pdv, p1 = C.producto('polo-basico'), p2 = C.producto('jean-slim');\n  P.espera.push({ id: 'piso-1', hora: C.dia(0, '15:40'), piso: true, nombre: 'Del piso, Lucía, 15:40', de: 'la venta de Lucía',\n    venta: { cliente: 'publico', comp: 'boleta', vendedor: 'lc', lineas: [{ p: p1.id, v: 'M|negro', cant: 2, precio: p1.precio, costo: p1.costo }], nota: '' } });\n  P.espera.push({ id: 'esp-1', hora: C.dia(0, '16:05'), nombre: 'Venta de las 16:05', de: 'la venta de las 16:05',\n    venta: { cliente: 'publico', comp: 'boleta', vendedor: 'dr', lineas: [{ p: p2.id, v: '28|azul', cant: 1, precio: p2.precio, costo: p2.costo }], nota: '' } });\n  C.guardar();await clic('[data-accion=cerrar-caja][data-id=caja-gam]', 500);"
+ },
+ {
+  "nombre": "b1-01-rq-cel-oscuro",
+  "ruta": "cobros-dinero",
+  "w": 390,
+  "h": 844,
+  "oscuro": true,
+  "tomas": 2,
+  "antes": "\n  const P = C.E.pdv, p1 = C.producto('polo-basico'), p2 = C.producto('jean-slim');\n  P.espera.push({ id: 'piso-1', hora: C.dia(0, '15:40'), piso: true, nombre: 'Del piso, Lucía, 15:40', de: 'la venta de Lucía',\n    venta: { cliente: 'publico', comp: 'boleta', vendedor: 'lc', lineas: [{ p: p1.id, v: 'M|negro', cant: 2, precio: p1.precio, costo: p1.costo }], nota: '' } });\n  P.espera.push({ id: 'esp-1', hora: C.dia(0, '16:05'), nombre: 'Venta de las 16:05', de: 'la venta de las 16:05',\n    venta: { cliente: 'publico', comp: 'boleta', vendedor: 'dr', lineas: [{ p: p2.id, v: '28|azul', cant: 1, precio: p2.precio, costo: p2.costo }], nota: '' } });\n  C.guardar();await clic('[data-accion=cerrar-caja][data-id=caja-gam]', 500);"
+ },
+ {
+  "nombre": "b1-02-rq-sin-decidir",
+  "ruta": "cobros-dinero",
+  "antes": "\n  const P = C.E.pdv, p1 = C.producto('polo-basico'), p2 = C.producto('jean-slim');\n  P.espera.push({ id: 'piso-1', hora: C.dia(0, '15:40'), piso: true, nombre: 'Del piso, Lucía, 15:40', de: 'la venta de Lucía',\n    venta: { cliente: 'publico', comp: 'boleta', vendedor: 'lc', lineas: [{ p: p1.id, v: 'M|negro', cant: 2, precio: p1.precio, costo: p1.costo }], nota: '' } });\n  P.espera.push({ id: 'esp-1', hora: C.dia(0, '16:05'), nombre: 'Venta de las 16:05', de: 'la venta de las 16:05',\n    venta: { cliente: 'publico', comp: 'boleta', vendedor: 'dr', lineas: [{ p: p2.id, v: '28|azul', cant: 1, precio: p2.precio, costo: p2.costo }], nota: '' } });\n  C.guardar();await clic('[data-accion=cerrar-caja][data-id=caja-gam]', 500);await escribir('#k-contado', String(C.saldoLugar('caja-gam'))); await clic('#ok-cierre', 400);",
+  "revisar": "return { error: txt('#k-espera-error'), sigueAbierto: !!document.querySelector('#capas .panel'), foco: document.activeElement && document.activeElement.textContent, cierres: C.E.dinero.cierres.length }"
+ },
+ {
+  "nombre": "b1-02-rq-sin-decidir-cel",
+  "ruta": "cobros-dinero",
+  "w": 390,
+  "h": 844,
+  "antes": "\n  const P = C.E.pdv, p1 = C.producto('polo-basico'), p2 = C.producto('jean-slim');\n  P.espera.push({ id: 'piso-1', hora: C.dia(0, '15:40'), piso: true, nombre: 'Del piso, Lucía, 15:40', de: 'la venta de Lucía',\n    venta: { cliente: 'publico', comp: 'boleta', vendedor: 'lc', lineas: [{ p: p1.id, v: 'M|negro', cant: 2, precio: p1.precio, costo: p1.costo }], nota: '' } });\n  P.espera.push({ id: 'esp-1', hora: C.dia(0, '16:05'), nombre: 'Venta de las 16:05', de: 'la venta de las 16:05',\n    venta: { cliente: 'publico', comp: 'boleta', vendedor: 'dr', lineas: [{ p: p2.id, v: '28|azul', cant: 1, precio: p2.precio, costo: p2.costo }], nota: '' } });\n  C.guardar();await clic('[data-accion=cerrar-caja][data-id=caja-gam]', 500);await escribir('#k-contado', String(C.saldoLugar('caja-gam'))); await clic('#ok-cierre', 400);",
+  "revisar": "return txt('#k-espera-error')"
+ },
+ {
+  "nombre": "b1-03-rq-decidido",
+  "ruta": "cobros-dinero",
+  "antes": "\n  const P = C.E.pdv, p1 = C.producto('polo-basico'), p2 = C.producto('jean-slim');\n  P.espera.push({ id: 'piso-1', hora: C.dia(0, '15:40'), piso: true, nombre: 'Del piso, Lucía, 15:40', de: 'la venta de Lucía',\n    venta: { cliente: 'publico', comp: 'boleta', vendedor: 'lc', lineas: [{ p: p1.id, v: 'M|negro', cant: 2, precio: p1.precio, costo: p1.costo }], nota: '' } });\n  P.espera.push({ id: 'esp-1', hora: C.dia(0, '16:05'), nombre: 'Venta de las 16:05', de: 'la venta de las 16:05',\n    venta: { cliente: 'publico', comp: 'boleta', vendedor: 'dr', lineas: [{ p: p2.id, v: '28|azul', cant: 1, precio: p2.precio, costo: p2.costo }], nota: '' } });\n  C.guardar();await clic('[data-accion=cerrar-caja][data-id=caja-gam]', 500);await clic('[data-espera=piso-1] [data-decide=queda]', 150); await clic('[data-espera=esp-1] [data-decide=descarta]', 150);await escribir('#k-contado', String(C.saldoLugar('caja-gam')));",
+  "revisar": "return [...document.querySelectorAll('#capas [data-decide]')].map(b => b.dataset.decide + ':' + b.getAttribute('aria-checked')).join(' ')"
+ },
+ {
+  "nombre": "b1-03-rq-cerrada",
+  "ruta": "cobros-dinero",
+  "tomas": 3,
+  "antes": "\n  const P = C.E.pdv, p1 = C.producto('polo-basico'), p2 = C.producto('jean-slim');\n  P.espera.push({ id: 'piso-1', hora: C.dia(0, '15:40'), piso: true, nombre: 'Del piso, Lucía, 15:40', de: 'la venta de Lucía',\n    venta: { cliente: 'publico', comp: 'boleta', vendedor: 'lc', lineas: [{ p: p1.id, v: 'M|negro', cant: 2, precio: p1.precio, costo: p1.costo }], nota: '' } });\n  P.espera.push({ id: 'esp-1', hora: C.dia(0, '16:05'), nombre: 'Venta de las 16:05', de: 'la venta de las 16:05',\n    venta: { cliente: 'publico', comp: 'boleta', vendedor: 'dr', lineas: [{ p: p2.id, v: '28|azul', cant: 1, precio: p2.precio, costo: p2.costo }], nota: '' } });\n  C.guardar();await clic('[data-accion=cerrar-caja][data-id=caja-gam]', 500);await clic('[data-espera=piso-1] [data-decide=queda]', 150); await clic('[data-espera=esp-1] [data-decide=descarta]', 150);await escribir('#k-contado', String(C.saldoLugar('caja-gam'))); await clic('#ok-cierre', 600); window.__toast = txt('.toast'); document.getElementById('contenido').scrollTop = 99999; await pausa(200);",
+  "revisar": "const c = C.E.dinero.cierres[C.E.dinero.cierres.length - 1]; const fila = [...document.querySelectorAll('.fila-ajuste')].find(f => /sin cobrar/.test(f.textContent));\n    const r = { toast: window.__toast, espera: C.E.pdv.espera.map(x => x.id), sinCobrar: c.sinCobrar.map(x => [x.id, x.decision, x.total, x.unidades, !!x.venta]), cobraron: c.cobraron, sunat: c.sunat, fila: fila && fila.textContent.replace(/\\s+/g, ' '),\n      stockIgual: C.stockVar(C.producto('polo-basico'), 'M|negro', 'gam') };\n    await clic('.toast button', 500); r.trasDeshacer = { espera: C.E.pdv.espera.map(x => x.id), abierta: !!C.E.dinero.cajas['caja-gam'].abierta, cierres: C.E.dinero.cierres.length }; return r;"
+ },
+ {
+  "nombre": "b1-04-dr-compu",
+  "ruta": "cobros-dinero",
+  "antes": "await como('dr');await clic('[data-accion=cerrar-caja][data-id=caja-gam]', 500);",
+  "revisar": "return { sinCobrar: !!document.querySelector('#capas .b1-espera'), reparto: txt('#capas .b1-reparto'), sunat: txt('#capas .b1-sunat') }"
+ },
+ {
+  "nombre": "b1-04-dr-cel",
+  "ruta": "cobros-dinero",
+  "w": 390,
+  "h": 844,
+  "tomas": 2,
+  "antes": "await como('dr');\n  const P = C.E.pdv, p1 = C.producto('polo-basico'), p2 = C.producto('jean-slim');\n  P.espera.push({ id: 'piso-1', hora: C.dia(0, '15:40'), piso: true, nombre: 'Del piso, Lucía, 15:40', de: 'la venta de Lucía',\n    venta: { cliente: 'publico', comp: 'boleta', vendedor: 'lc', lineas: [{ p: p1.id, v: 'M|negro', cant: 2, precio: p1.precio, costo: p1.costo }], nota: '' } });\n  P.espera.push({ id: 'esp-1', hora: C.dia(0, '16:05'), nombre: 'Venta de las 16:05', de: 'la venta de las 16:05',\n    venta: { cliente: 'publico', comp: 'boleta', vendedor: 'dr', lineas: [{ p: p2.id, v: '28|azul', cant: 1, precio: p2.precio, costo: p2.costo }], nota: '' } });\n  C.guardar();await clic('[data-accion=cerrar-caja][data-id=caja-gam]', 500);"
+ },
+ {
+  "nombre": "b1-05-lc-cel",
+  "ruta": "cobros-dinero",
+  "w": 390,
+  "h": 844,
+  "tomas": 3,
+  "antes": "C.E.sesion.sede = 'oli'; await como('lc');\n  const P = C.E.pdv, p1 = C.producto('polo-basico');\n  P.espera.push({ id: 'piso-1', hora: C.dia(0, '15:40'), piso: true, nombre: 'Del piso, Lucía, 15:40', de: 'la venta de Lucía',\n    venta: { cliente: 'publico', comp: 'boleta', vendedor: 'lc', lineas: [{ p: p1.id, v: 'M|negro', cant: 2, precio: p1.precio, costo: p1.costo }], nota: '' } });\n  C.guardar();await clic('[data-accion=cerrar-caja][data-id=caja-oli]', 500);",
+  "revisar": "return { ciego: ({ esperado: /Debería haber/.test(txt('#capas .panel__cuerpo')), reparto: !!document.querySelector('#capas .b1-reparto, #capas #k-reparto'), ganancia: /ganancia|costo/i.test(txt('#capas .panel__cuerpo')) }), texto: txt('#capas .panel__cuerpo') }"
+ },
+ {
+  "nombre": "b1-05-lc-compu",
+  "ruta": "cobros-dinero",
+  "tomas": 2,
+  "antes": "C.E.sesion.sede = 'oli'; await como('lc');\n  const P = C.E.pdv, p1 = C.producto('polo-basico');\n  P.espera.push({ id: 'piso-1', hora: C.dia(0, '15:40'), piso: true, nombre: 'Del piso, Lucía, 15:40', de: 'la venta de Lucía',\n    venta: { cliente: 'publico', comp: 'boleta', vendedor: 'lc', lineas: [{ p: p1.id, v: 'M|negro', cant: 2, precio: p1.precio, costo: p1.costo }], nota: '' } });\n  C.guardar();await clic('[data-accion=cerrar-caja][data-id=caja-oli]', 500);",
+  "revisar": "return ({ esperado: /Debería haber/.test(txt('#capas .panel__cuerpo')), reparto: !!document.querySelector('#capas .b1-reparto, #capas #k-reparto'), ganancia: /ganancia|costo/i.test(txt('#capas .panel__cuerpo')) })"
+ },
+ {
+  "nombre": "b1-05-lc-sin-espera",
+  "ruta": "cobros-dinero",
+  "w": 390,
+  "h": 844,
+  "antes": "C.E.sesion.sede = 'oli'; await como('lc');await clic('[data-accion=cerrar-caja][data-id=caja-oli]', 500);",
+  "revisar": "return { ciego: ({ esperado: /Debería haber/.test(txt('#capas .panel__cuerpo')), reparto: !!document.querySelector('#capas .b1-reparto, #capas #k-reparto'), ganancia: /ganancia|costo/i.test(txt('#capas .panel__cuerpo')) }), sinCobrar: !!document.querySelector('#capas .b1-espera') }"
+ },
+ {
+  "nombre": "b1-06-lc-otra-vez",
+  "ruta": "cobros-dinero",
+  "w": 390,
+  "h": 844,
+  "antes": "C.E.sesion.sede = 'oli'; await como('lc');\n  const P = C.E.pdv, p1 = C.producto('polo-basico');\n  P.espera.push({ id: 'piso-1', hora: C.dia(0, '15:40'), piso: true, nombre: 'Del piso, Lucía, 15:40', de: 'la venta de Lucía',\n    venta: { cliente: 'publico', comp: 'boleta', vendedor: 'lc', lineas: [{ p: p1.id, v: 'M|negro', cant: 2, precio: p1.precio, costo: p1.costo }], nota: '' } });\n  C.guardar();await clic('[data-accion=cerrar-caja][data-id=caja-oli]', 500);await clic('[data-espera=piso-1] [data-decide=queda]', 150); await escribir('#k-contado', '100'); await clic('#ok-cierre', 400);",
+  "revisar": "const a = txt('#k-diferencia'); await clic('#ok-cierre', 400); const b = txt('#k-diferencia'); const notaVisible = !document.querySelector('#k-nota-campo').hidden;\n    await escribir('#k-nota', 'Di vuelto de más'); await clic('#ok-cierre', 600); const c = C.E.dinero.cierres[C.E.dinero.cierres.length - 1];\n    return { primera: a, segunda: b, notaVisible, toast: txt('.toast'), aCiegas: c.aCiegas, sinCobrar: c.sinCobrar.map(x => x.decision), cobraron: c.cobraron, espera: C.E.pdv.espera.length, porResolver: C.E.porResolver.filter(x => x.tipo === 'cierre').length }"
+ },
+ {
+  "nombre": "b1-07-pdv-lc",
+  "ruta": "venta-nueva",
+  "antes": "\n  const p1 = C.producto('polo-basico');\n  C.E.pdv.piso = true; C.E.borradores.venta = { cliente: 'publico', comp: 'boleta', vendedor: 'lc', lineas: [{ p: p1.id, v: 'M|negro', cant: 1, precio: p1.precio, costo: p1.costo }], nota: '' };\n  C.guardar(); C.resolver(); await pausa(600);\n  C.acciones['pdv-enviar'](); await pausa(400); await clic('[data-cerrar-envio]', 300);\n  C.E.pdv.piso = false; C.guardar(); C.resolver(); await pausa(600);\n  await clic('[data-accion=pdv-menu]', 300); await clic(porTexto('#capas .menu button', 'Cerrar la caja'), 500);",
+  "revisar": "return { ciego: ({ esperado: /Debería haber/.test(txt('#capas .panel__cuerpo')), reparto: !!document.querySelector('#capas .b1-reparto, #capas #k-reparto'), ganancia: /ganancia|costo/i.test(txt('#capas .panel__cuerpo')) }), item: txt('#capas .b1-espera'), espera: C.E.pdv.espera.map(x => [x.id.slice(0, 5), x.nombre, x.caja]) }"
+ },
+ {
+  "nombre": "b1-07-pdv-ir-a-cobrar",
+  "ruta": "venta-nueva",
+  "antes": "\n  const p1 = C.producto('polo-basico');\n  C.E.pdv.piso = true; C.E.borradores.venta = { cliente: 'publico', comp: 'boleta', vendedor: 'lc', lineas: [{ p: p1.id, v: 'M|negro', cant: 1, precio: p1.precio, costo: p1.costo }], nota: '' };\n  C.guardar(); C.resolver(); await pausa(600);\n  C.acciones['pdv-enviar'](); await pausa(400); await clic('[data-cerrar-envio]', 300);\n  C.E.pdv.piso = false; C.guardar(); C.resolver(); await pausa(600);\n  await clic('[data-accion=pdv-menu]', 300); await clic(porTexto('#capas .menu button', 'Cerrar la caja'), 500);await clic('#k-ir-pdv', 600);",
+  "revisar": "return { ruta: C.actual(), panel: !!document.querySelector('#capas .panel'), toast: txt('.toast'), enEspera: txt('#pdv-espera') }"
+ },
+ {
+  "nombre": "b1-08-dia-dr",
+  "ruta": "dia-0-gam",
+  "tomas": 2,
+  "antes": "await como('dr');\n  const P = C.E.pdv, p1 = C.producto('polo-basico'), p2 = C.producto('jean-slim');\n  P.espera.push({ id: 'piso-1', hora: C.dia(0, '15:40'), piso: true, nombre: 'Del piso, Lucía, 15:40', de: 'la venta de Lucía',\n    venta: { cliente: 'publico', comp: 'boleta', vendedor: 'lc', lineas: [{ p: p1.id, v: 'M|negro', cant: 2, precio: p1.precio, costo: p1.costo }], nota: '' } });\n  P.espera.push({ id: 'esp-1', hora: C.dia(0, '16:05'), nombre: 'Venta de las 16:05', de: 'la venta de las 16:05',\n    venta: { cliente: 'publico', comp: 'boleta', vendedor: 'dr', lineas: [{ p: p2.id, v: '28|azul', cant: 1, precio: p2.precio, costo: p2.costo }], nota: '' } });\n  C.guardar();C.resolver(); await pausa(400);",
+  "revisar": "return { reparto: txt('#t-reparto') && [...document.querySelectorAll('.b1-caja')].map(x => x.textContent.replace(/\\s+/g, ' ')), filas: [...document.querySelectorAll('.tabla tbody .doble')].map(x => x.textContent) }"
+ },
+ {
+  "nombre": "b1-08-dia-dr-cel",
+  "ruta": "dia-0-gam",
+  "w": 390,
+  "h": 844,
+  "tomas": 3,
+  "antes": "await como('dr');\n  const P = C.E.pdv, p1 = C.producto('polo-basico'), p2 = C.producto('jean-slim');\n  P.espera.push({ id: 'piso-1', hora: C.dia(0, '15:40'), piso: true, nombre: 'Del piso, Lucía, 15:40', de: 'la venta de Lucía',\n    venta: { cliente: 'publico', comp: 'boleta', vendedor: 'lc', lineas: [{ p: p1.id, v: 'M|negro', cant: 2, precio: p1.precio, costo: p1.costo }], nota: '' } });\n  P.espera.push({ id: 'esp-1', hora: C.dia(0, '16:05'), nombre: 'Venta de las 16:05', de: 'la venta de las 16:05',\n    venta: { cliente: 'publico', comp: 'boleta', vendedor: 'dr', lineas: [{ p: p2.id, v: '28|azul', cant: 1, precio: p2.precio, costo: p2.costo }], nota: '' } });\n  C.guardar();C.resolver(); await pausa(400);"
+ },
+ {
+  "nombre": "b1-09-dia-oli-rq",
+  "ruta": "cobros-dinero",
+  "tomas": 2,
+  "antes": "C.E.sesion.sede = 'oli'; await como('lc');\n  const P = C.E.pdv, p1 = C.producto('polo-basico');\n  P.espera.push({ id: 'piso-1', hora: C.dia(0, '15:40'), piso: true, nombre: 'Del piso, Lucía, 15:40', de: 'la venta de Lucía',\n    venta: { cliente: 'publico', comp: 'boleta', vendedor: 'lc', lineas: [{ p: p1.id, v: 'M|negro', cant: 2, precio: p1.precio, costo: p1.costo }], nota: '' } });\n  C.guardar();await clic('[data-accion=cerrar-caja][data-id=caja-oli]', 500);await clic('[data-espera=piso-1] [data-decide=descarta]', 150); await escribir('#k-contado', String(C.saldoLugar('caja-oli'))); await clic('#ok-cierre', 600);\n   C.E.sesion.sede = 'gam'; await como('rq');C.ir('dia-0-oli'); await pausa(600);",
+  "revisar": "return { cajas: [...document.querySelectorAll('.b1-caja')].map(x => x.textContent.replace(/\\s+/g, ' ')), filas: [...document.querySelectorAll('.tabla tbody .doble')].map(x => x.textContent) }"
+ },
+ {
+  "nombre": "b1-09-dia-oli-rq-cel",
+  "ruta": "cobros-dinero",
+  "w": 390,
+  "h": 844,
+  "tomas": 3,
+  "antes": "C.E.sesion.sede = 'oli'; await como('lc');\n  const P = C.E.pdv, p1 = C.producto('polo-basico');\n  P.espera.push({ id: 'piso-1', hora: C.dia(0, '15:40'), piso: true, nombre: 'Del piso, Lucía, 15:40', de: 'la venta de Lucía',\n    venta: { cliente: 'publico', comp: 'boleta', vendedor: 'lc', lineas: [{ p: p1.id, v: 'M|negro', cant: 2, precio: p1.precio, costo: p1.costo }], nota: '' } });\n  C.guardar();await clic('[data-accion=cerrar-caja][data-id=caja-oli]', 500);await clic('[data-espera=piso-1] [data-decide=descarta]', 150); await escribir('#k-contado', String(C.saldoLugar('caja-oli'))); await clic('#ok-cierre', 600);\n   C.E.sesion.sede = 'gam'; await como('rq');C.ir('dia-0-oli'); await pausa(600);"
+ },
+ {
+  "nombre": "b1-09-dia-ayer",
+  "ruta": "dia-1-gam",
+  "revisar": "return { reparto: !!document.querySelector('#t-reparto'), titulo: txt('h1') }"
+ },
+ {
+  "nombre": "b1-09-dia-lc",
+  "ruta": "cobros-dinero",
+  "antes": "C.E.sesion.sede = 'oli'; await como('lc');C.ir('dia-0-oli'); await pausa(500);",
+  "revisar": "return { reparto: !!document.querySelector('#t-reparto'), titulo: txt('.vacio h2, .vacio b, .vacio') }"
+ },
+ {
+  "nombre": "b1-10-sin-resumen",
+  "ruta": "cobros-dinero",
+  "antes": "delete C.resumenSunat;await clic('[data-accion=cerrar-caja][data-id=caja-gam]', 500);",
+  "revisar": "return { sunat: !!document.querySelector('#capas .b1-sunat'), panel: !!document.querySelector('#capas .panel') }"
+ },
+ {
+  "nombre": "b1-10-todo-enviado",
+  "ruta": "cobros-dinero",
+  "antes": "C.resumenSunat = () => ({ enviados: 12, esperando: 0, pendientes: 0, rechazados: 0 });await clic('[data-accion=cerrar-caja][data-id=caja-gam]', 500);",
+  "revisar": "return { sunat: !!document.querySelector('#capas .b1-sunat') }"
+ },
+ {
+  "nombre": "b1-10-solo-rechazado",
+  "ruta": "cobros-dinero",
+  "antes": "C.resumenSunat = () => ({ enviados: 12, esperando: 0, pendientes: 0, rechazados: 2 });await clic('[data-accion=cerrar-caja][data-id=caja-gam]', 500);",
+  "revisar": "return txt('#capas .b1-sunat')"
+ },
+ {
+  "nombre": "b1-10-uno-por-enviar",
+  "ruta": "cobros-dinero",
+  "antes": "C.resumenSunat = () => ({ enviados: 12, esperando: 0, pendientes: 1, rechazados: 0 });await clic('[data-accion=cerrar-caja][data-id=caja-gam]', 500);",
+  "revisar": "return txt('#capas .b1-sunat')"
+ },
+ {
+  "nombre": "b1-10-en-cola",
+  "ruta": "cobros-dinero",
+  "antes": "C.resumenSunat = () => ({ enviados: 12, esperando: 0, pendientes: 1, enCola: 2, cercaPlazo: 0, rechazados: 0 });await clic('[data-accion=cerrar-caja][data-id=caja-gam]', 500);",
+  "revisar": "return txt('#capas .b1-sunat')"
+ },
+ {
+  "nombre": "b1-10-por-caja",
+  "ruta": "cobros-dinero",
+  "antes": "C.resumenSunat = (o) => ({ enviados: 5, esperando: 0, pendientes: 3, rechazados: 0, caja: o && o.caja });await clic('[data-accion=cerrar-caja][data-id=caja-gam]', 500);",
+  "revisar": "return txt('#capas .b1-sunat')"
+ },
+ {
+  "nombre": "b1-10-enlace",
+  "ruta": "cobros-dinero",
+  "antes": "await clic('[data-accion=cerrar-caja][data-id=caja-gam]', 500);await clic('#capas .b1-sunat a', 700);",
+  "revisar": "return { ruta: C.actual(), panel: !!document.querySelector('#capas .panel'), titulo: txt('h1') }"
+ },
+ {
+  "nombre": "b1-11-nadie-cobro",
+  "ruta": "cobros-dinero",
+  "antes": "C.E.dinero.cajas['caja-gam-2'] = { abierta: C.ahora(), fondo: 100, quien: 'rq' }; C.guardar(); C.resolver(); await pausa(300);await clic('[data-accion=cerrar-caja][data-id=caja-gam-2]', 500);",
+  "revisar": "return { reparto: txt('#capas .b1-bloque:last-of-type'), sinCobrar: !!document.querySelector('#capas .b1-espera') }"
+ },
+ {
+  "nombre": "b1-12-lc-regla",
+  "ruta": "cobros-dinero",
+  "antes": "C.E.sesion.sede = 'oli'; await como('lc');C.E.reglas['cajero-esperado'].valor = true; C.guardar();await clic('[data-accion=cerrar-caja][data-id=caja-oli]', 500);",
+  "revisar": "return ({ esperado: /Debería haber/.test(txt('#capas .panel__cuerpo')), reparto: !!document.querySelector('#capas .b1-reparto, #capas #k-reparto'), ganancia: /ganancia|costo/i.test(txt('#capas .panel__cuerpo')) })"
+ },
+ {
+  "nombre": "b1-13-debe-rq-compu",
+  "ruta": "cobros-debe",
+  "revisar": "const a = document.querySelector('a[href=\"#pagos-proveedores\"]'); return a && a.closest('p').textContent"
+ },
+ {
+  "nombre": "b1-13-debe-rq-cel",
+  "ruta": "cobros-debe",
+  "w": 390,
+  "h": 844,
+  "revisar": "return !!document.querySelector('a[href=\"#pagos-proveedores\"]')"
+ },
+ {
+  "nombre": "b1-13-debe-rq-cel-oscuro",
+  "ruta": "cobros-debe",
+  "w": 390,
+  "h": 844,
+  "oscuro": true
+ },
+ {
+  "nombre": "b1-13-debe-dr",
+  "ruta": "cobros-dinero",
+  "antes": "await como('dr'); C.ir('cobros-debe'); await pausa(500);",
+  "revisar": "return { enlace: !!document.querySelector('a[href=\"#pagos-proveedores\"]'), puede: C.yoPuedo(MAQUETA.permisosPagos.ver), titulo: txt('h1') }"
+ },
+ {
+  "nombre": "b1-13-debe-clic",
+  "ruta": "cobros-debe",
+  "antes": "await clic('a[href=\"#pagos-proveedores\"]', 700);",
+  "revisar": "return { ruta: C.actual(), titulo: txt('h1') }"
+ },
+ {
+  "nombre": "b1-13-debe-sin-compras-js",
+  "ruta": "cobros-dinero",
+  "antes": "delete C.deudasProveedores; C.ir('cobros-debe'); await pausa(500);",
+  "revisar": "return { enlace: !!document.querySelector('a[href=\"#pagos-proveedores\"]'), titulo: txt('h1') }"
+ },
+ {
+  "nombre": "b1-14-foco-con-espera",
+  "ruta": "cobros-dinero",
+  "antes": "\n  const P = C.E.pdv, p1 = C.producto('polo-basico'), p2 = C.producto('jean-slim');\n  P.espera.push({ id: 'piso-1', hora: C.dia(0, '15:40'), piso: true, nombre: 'Del piso, Lucía, 15:40', de: 'la venta de Lucía',\n    venta: { cliente: 'publico', comp: 'boleta', vendedor: 'lc', lineas: [{ p: p1.id, v: 'M|negro', cant: 2, precio: p1.precio, costo: p1.costo }], nota: '' } });\n  P.espera.push({ id: 'esp-1', hora: C.dia(0, '16:05'), nombre: 'Venta de las 16:05', de: 'la venta de las 16:05',\n    venta: { cliente: 'publico', comp: 'boleta', vendedor: 'dr', lineas: [{ p: p2.id, v: '28|azul', cant: 1, precio: p2.precio, costo: p2.costo }], nota: '' } });\n  C.guardar();await clic('[data-accion=cerrar-caja][data-id=caja-gam]', 500);",
+  "revisar": "return ({ foco: document.activeElement && (document.activeElement.id || document.activeElement.dataset.decide), arriba: document.querySelector('#capas .panel__cuerpo').scrollTop, anillo: document.activeElement.matches(':focus-visible') })"
+ },
+ {
+  "nombre": "b1-14-foco-sin-espera",
+  "ruta": "cobros-dinero",
+  "antes": "await clic('[data-accion=cerrar-caja][data-id=caja-gam]', 500);",
+  "revisar": "return ({ foco: document.activeElement && (document.activeElement.id || document.activeElement.dataset.decide), arriba: document.querySelector('#capas .panel__cuerpo').scrollTop, anillo: document.activeElement.matches(':focus-visible') })"
+ },
+ {
+  "nombre": "b1-14-foco-ciego-cel",
+  "ruta": "cobros-dinero",
+  "w": 390,
+  "h": 844,
+  "antes": "C.E.sesion.sede = 'oli'; await como('lc');\n  const P = C.E.pdv, p1 = C.producto('polo-basico');\n  P.espera.push({ id: 'piso-1', hora: C.dia(0, '15:40'), piso: true, nombre: 'Del piso, Lucía, 15:40', de: 'la venta de Lucía',\n    venta: { cliente: 'publico', comp: 'boleta', vendedor: 'lc', lineas: [{ p: p1.id, v: 'M|negro', cant: 2, precio: p1.precio, costo: p1.costo }], nota: '' } });\n  C.guardar();await clic('[data-accion=cerrar-caja][data-id=caja-oli]', 500);",
+  "revisar": "return ({ foco: document.activeElement && (document.activeElement.id || document.activeElement.dataset.decide), arriba: document.querySelector('#capas .panel__cuerpo').scrollTop, anillo: document.activeElement.matches(':focus-visible') })"
+ }
+]

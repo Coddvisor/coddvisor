@@ -254,3 +254,45 @@ export const confirmacion = tv({
     acciones: "flex flex-col gap-2",
   },
 });
+
+/**
+ * Lo que una pantalla deja dicho siempre a la vista, como un recordatorio de
+ * cuidado: con ícono y texto, sobre la superficie apagada. No es un error ni
+ * se anuncia al aparecer (EX-04 y EX-18).
+ */
+export const avisoFijo = tv({
+  slots: {
+    raiz: "flex items-start gap-3 rounded-panel bg-muted text-foreground p-4",
+    icono: "size-icon-md shrink-0",
+    cuerpo: "flex flex-col gap-2 text-small leading-small",
+  },
+});
+
+/**
+ * Una conversación: los mensajes del más viejo al más nuevo, los propios a la
+ * derecha y los de la otra parte a la izquierda, cada uno con quién y cuándo
+ * debajo, en el texto apagado sobre la tarjeta. El texto va tal cual: respeta
+ * sus saltos de línea y parte una palabra larga, sin volverla enlace.
+ */
+export const conversacion = tv({
+  slots: {
+    raiz: "flex flex-col gap-4",
+    registro: "flex flex-col gap-4",
+    lista: "flex flex-col gap-3 m-0 p-0 list-none",
+    mensaje: "flex flex-col gap-1",
+    burbuja:
+      "rounded-panel px-4 py-3 text-body leading-body text-foreground whitespace-pre-wrap wrap-anywhere",
+    // Quién y cuándo, sin partir la hora en dos líneas.
+    pie: "text-small leading-small text-muted-foreground text-balance",
+    vacio: "text-small leading-small text-muted-foreground",
+  },
+  variants: {
+    propio: {
+      // El propio, en el papel de la tarjeta con su borde; el de la otra parte,
+      // en el apagado. Cada relleno con su pareja de texto (foreground).
+      true: { mensaje: "self-end items-end ms-12", burbuja: "bg-card border border-border-strong" },
+      false: { mensaje: "self-start items-start me-12", burbuja: "bg-muted" },
+    },
+  },
+  defaultVariants: { propio: false },
+});

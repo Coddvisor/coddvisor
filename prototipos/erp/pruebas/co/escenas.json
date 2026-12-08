@@ -1,0 +1,433 @@
+[
+ {
+  "nombre": "apr-duena",
+  "ruta": "aprobaciones",
+  "tomas": 2,
+  "revisar": "return { bajada: txt('.enc__bajada'), aprobar: document.querySelectorAll('[data-accion=apr-aprobar]').length, rechazar: document.querySelectorAll('[data-accion=apr-rechazar]').length, retirar: document.querySelectorAll('[data-accion=apr-retirar]').length, filas: document.querySelectorAll('.co-sol').length, pedir: !!document.querySelector('[data-accion=apr-pedir]'), tabs: [...document.querySelectorAll('.pestanas button')].map(b => b.textContent), cifras: [...document.querySelectorAll('.cifra')].map(c => c.textContent.replace(/\\s+/g,' ')) };",
+  "antes": "if (C.E._usada || C.E.sesion.persona !== 'rq') { C.reiniciar(); C.resolver(); await pausa(400); } C.E._usada = true; C.guardar(); "
+ },
+ {
+  "nombre": "apr-duena-oscuro",
+  "ruta": "aprobaciones",
+  "oscuro": true,
+  "antes": "if (C.E._usada || C.E.sesion.persona !== 'rq') { C.reiniciar(); C.resolver(); await pausa(400); } C.E._usada = true; C.guardar(); "
+ },
+ {
+  "nombre": "apr-duena-cel",
+  "ruta": "aprobaciones",
+  "w": 390,
+  "h": 844,
+  "tomas": 3,
+  "revisar": "return { alto: [...document.querySelectorAll('.co-sol__botones .btn')].map(b => Math.round(b.getBoundingClientRect().height)).slice(0,4), ancho: [...document.querySelectorAll('.co-sol__botones .btn')].map(b => Math.round(b.getBoundingClientRect().width)).slice(0,2) };",
+  "antes": "if (C.E._usada || C.E.sesion.persona !== 'rq') { C.reiniciar(); C.resolver(); await pausa(400); } C.E._usada = true; C.guardar(); "
+ },
+ {
+  "nombre": "apr-duena-cel-oscuro",
+  "ruta": "aprobaciones",
+  "w": 390,
+  "h": 844,
+  "oscuro": true,
+  "antes": "if (C.E._usada || C.E.sesion.persona !== 'rq') { C.reiniciar(); C.resolver(); await pausa(400); } C.E._usada = true; C.guardar(); "
+ },
+ {
+  "nombre": "apr-1024",
+  "ruta": "aprobaciones",
+  "w": 1024,
+  "h": 768,
+  "antes": "if (C.E._usada || C.E.sesion.persona !== 'rq') { C.reiniciar(); C.resolver(); await pausa(400); } C.E._usada = true; C.guardar(); "
+ },
+ {
+  "nombre": "apr-jorge",
+  "ruta": "aprobaciones",
+  "antes": "if (C.E._usada || C.E.sesion.persona !== 'rq') { C.reiniciar(); C.resolver(); await pausa(400); } C.E._usada = true; C.guardar(); await como('jq');",
+  "revisar": "return { bajada: txt('.enc__bajada'), aprobar: document.querySelectorAll('[data-accion=apr-aprobar]').length, rechazar: document.querySelectorAll('[data-accion=apr-rechazar]').length, retirar: document.querySelectorAll('[data-accion=apr-retirar]').length, filas: document.querySelectorAll('.co-sol').length, pedir: !!document.querySelector('[data-accion=apr-pedir]'), tabs: [...document.querySelectorAll('.pestanas button')].map(b => b.textContent), cifras: [...document.querySelectorAll('.cifra')].map(c => c.textContent.replace(/\\s+/g,' ')) };"
+ },
+ {
+  "nombre": "apr-encargado",
+  "ruta": "aprobaciones",
+  "antes": "if (C.E._usada || C.E.sesion.persona !== 'rq') { C.reiniciar(); C.resolver(); await pausa(400); } C.E._usada = true; C.guardar(); await como('dr');",
+  "tomas": 2,
+  "revisar": "return { bajada: txt('.enc__bajada'), aprobar: document.querySelectorAll('[data-accion=apr-aprobar]').length, rechazar: document.querySelectorAll('[data-accion=apr-rechazar]').length, retirar: document.querySelectorAll('[data-accion=apr-retirar]').length, filas: document.querySelectorAll('.co-sol').length, pedir: !!document.querySelector('[data-accion=apr-pedir]'), tabs: [...document.querySelectorAll('.pestanas button')].map(b => b.textContent), cifras: [...document.querySelectorAll('.cifra')].map(c => c.textContent.replace(/\\s+/g,' ')) };"
+ },
+ {
+  "nombre": "apr-encargado-cel",
+  "ruta": "aprobaciones",
+  "w": 390,
+  "h": 844,
+  "antes": "if (C.E._usada || C.E.sesion.persona !== 'rq') { C.reiniciar(); C.resolver(); await pausa(400); } C.E._usada = true; C.guardar(); await como('dr');",
+  "tomas": 2
+ },
+ {
+  "nombre": "apr-vendedora",
+  "ruta": "aprobaciones",
+  "antes": "if (C.E._usada || C.E.sesion.persona !== 'rq') { C.reiniciar(); C.resolver(); await pausa(400); } C.E._usada = true; C.guardar(); await como('lc');",
+  "tomas": 2,
+  "revisar": "return { bajada: txt('.enc__bajada'), aprobar: document.querySelectorAll('[data-accion=apr-aprobar]').length, rechazar: document.querySelectorAll('[data-accion=apr-rechazar]').length, retirar: document.querySelectorAll('[data-accion=apr-retirar]').length, filas: document.querySelectorAll('.co-sol').length, pedir: !!document.querySelector('[data-accion=apr-pedir]'), tabs: [...document.querySelectorAll('.pestanas button')].map(b => b.textContent), cifras: [...document.querySelectorAll('.cifra')].map(c => c.textContent.replace(/\\s+/g,' ')) };"
+ },
+ {
+  "nombre": "apr-vendedora-cel",
+  "ruta": "aprobaciones",
+  "w": 390,
+  "h": 844,
+  "antes": "if (C.E._usada || C.E.sesion.persona !== 'rq') { C.reiniciar(); C.resolver(); await pausa(400); } C.E._usada = true; C.guardar(); await como('lc');",
+  "tomas": 3
+ },
+ {
+  "nombre": "apr-contador",
+  "ruta": "aprobaciones",
+  "antes": "if (C.E._usada || C.E.sesion.persona !== 'rq') { C.reiniciar(); C.resolver(); await pausa(400); } C.E._usada = true; C.guardar(); C.miembro('dr').rol = 'contador'; await como('dr');",
+  "revisar": "return { h: txt('.vacio h2'), p: txt('.vacio p'), menu: !!document.querySelector('.lateral a[href=\"#aprobaciones\"]') };"
+ },
+ {
+  "nombre": "apr-basico",
+  "ruta": "aprobaciones",
+  "antes": "if (C.E._usada || C.E.sesion.persona !== 'rq') { C.reiniciar(); C.resolver(); await pausa(400); } C.E._usada = true; C.guardar(); C.E.negocioDatos.plan='p1'; C.guardar(); C.resolver(); await pausa(300);",
+  "revisar": "return { titulo: document.title, h1: txt('#app h1'), cuerpo: (txt('#contenido')||'').slice(0, 220) };"
+ },
+ {
+  "nombre": "apr-aprobar",
+  "ruta": "aprobaciones",
+  "antes": "if (C.E._usada || C.E.sesion.persona !== 'rq') { C.reiniciar(); C.resolver(); await pausa(400); } C.E._usada = true; C.guardar(); await clic('[data-accion=apr-aprobar]');",
+  "revisar": "const aviso = txt('.toast span'), tras = document.querySelectorAll('[data-accion=apr-aprobar]').length, sit = C.E.control.solicitudes.filter(p => p.situacion === 'aprobado' && p.resolvio.quien === 'rq' && C.diasHasta(p.resolvio.fecha) === 0).map(p => p.id); await clic('.toast button'); return { aviso, tras, sit, deshecho: document.querySelectorAll('[data-accion=apr-aprobar]').length, bajada: txt('.enc__bajada') };"
+ },
+ {
+  "nombre": "apr-aprobar-cel",
+  "ruta": "aprobaciones",
+  "w": 390,
+  "h": 844,
+  "antes": "if (C.E._usada || C.E.sesion.persona !== 'rq') { C.reiniciar(); C.resolver(); await pausa(400); } C.E._usada = true; C.guardar(); await clic('[data-accion=apr-aprobar]');",
+  "revisar": "return { aviso: txt('.toast span'), quedan: document.querySelectorAll('[data-accion=apr-aprobar]').length };"
+ },
+ {
+  "nombre": "apr-rechazar",
+  "ruta": "aprobaciones",
+  "antes": "if (C.E._usada || C.E.sesion.persona !== 'rq') { C.reiniciar(); C.resolver(); await pausa(400); } C.E._usada = true; C.guardar(); await clic('[data-accion=apr-rechazar]');",
+  "revisar": "const r = {}; await clic('#capas button[type=submit]'); r.sinMotivo = txt('#rz-motivo-msg'); const otro = porTexto('#capas .opcion', 'Otro motivo'); await clic(otro); await clic('#capas button[type=submit]'); r.sinNota = txt('#rz-nota-msg'); await escribir('#rz-nota', 'Hoy no hay liquidación'); await clic('#capas button[type=submit]'); r.aviso = txt('.toast span'); r.quedan = document.querySelectorAll('[data-accion=apr-aprobar]').length; const p = C.E.control.solicitudes.filter(x => x.situacion === 'rechazado' && C.diasHasta(x.resolvio.fecha) === 0 && x.resolvio.quien === 'rq')[0]; r.guardado = p && p.resolvio; await clic('#tab-apr-resueltas'); r.primera = txt('.tabla tbody tr'); return r;"
+ },
+ {
+  "nombre": "apr-rechazar-cel",
+  "ruta": "aprobaciones",
+  "w": 390,
+  "h": 844,
+  "antes": "if (C.E._usada || C.E.sesion.persona !== 'rq') { C.reiniciar(); C.resolver(); await pausa(400); } C.E._usada = true; C.guardar(); await clic('[data-accion=apr-rechazar]'); await clic(porTexto('#capas .opcion', 'Es demasiado'));",
+  "revisar": "await clic('#capas button[type=submit]'); return { aviso: txt('.toast span'), quedan: document.querySelectorAll('[data-accion=apr-aprobar]').length, motivo: C.E.control.solicitudes.filter(x => x.situacion === 'rechazado' && C.diasHasta(x.resolvio.fecha) === 0 && x.resolvio.quien === 'rq').map(x => x.resolvio.motivo) };"
+ },
+ {
+  "nombre": "apr-vacio",
+  "ruta": "aprobaciones",
+  "antes": "if (C.E._usada || C.E.sesion.persona !== 'rq') { C.reiniciar(); C.resolver(); await pausa(400); } C.E._usada = true; C.guardar(); C.E.control.solicitudes.forEach(p => { if (p.situacion === 'espera') { p.situacion = 'aprobado'; p.resolvio = { quien: 'jq', fecha: C.ahora(), motivo: '', nota: '' }; } }); C.guardar(); C.resolver(); await pausa(300);",
+  "revisar": "return { h: txt('.vacio h2'), bajada: txt('.enc__bajada'), avisos: C.avisosAprobaciones().length };"
+ },
+ {
+  "nombre": "apr-vacio-vendedora-cel",
+  "ruta": "aprobaciones",
+  "w": 390,
+  "h": 844,
+  "antes": "if (C.E._usada || C.E.sesion.persona !== 'rq') { C.reiniciar(); C.resolver(); await pausa(400); } C.E._usada = true; C.guardar(); C.E.control.solicitudes.forEach(p => { if (p.situacion === 'espera') { p.situacion = 'aprobado'; p.resolvio = { quien: 'jq', fecha: C.ahora(), motivo: '', nota: '' }; } }); C.guardar(); await como('lc');",
+  "revisar": "return { h: txt('.vacio h2'), bajada: txt('.enc__bajada'), respondidas: document.querySelectorAll('.co-sol').length };"
+ },
+ {
+  "nombre": "apr-resueltas",
+  "ruta": "aprobaciones",
+  "antes": "if (C.E._usada || C.E.sesion.persona !== 'rq') { C.reiniciar(); C.resolver(); await pausa(400); } C.E._usada = true; C.guardar(); await clic('#tab-apr-resueltas');",
+  "tomas": 2,
+  "revisar": "return { filas: document.querySelectorAll('.tabla tbody tr').length, chips: [...document.querySelectorAll('.chip')].map(c => c.textContent), pie: txt('.paginas'), anulada: (porTexto('.tabla tbody tr', 'nular una venta') || {}).textContent };"
+ },
+ {
+  "nombre": "apr-resueltas-cel",
+  "ruta": "aprobaciones",
+  "w": 390,
+  "h": 844,
+  "antes": "if (C.E._usada || C.E.sesion.persona !== 'rq') { C.reiniciar(); C.resolver(); await pausa(400); } C.E._usada = true; C.guardar(); await clic('#tab-apr-resueltas');",
+  "tomas": 2
+ },
+ {
+  "nombre": "apr-resueltas-filtro",
+  "ruta": "aprobaciones",
+  "antes": "if (C.E._usada || C.E.sesion.persona !== 'rq') { C.reiniciar(); C.resolver(); await pausa(400); } C.E._usada = true; C.guardar(); await clic('#tab-apr-resueltas'); await clic(porTexto('.chip', 'Rechazadas'));",
+  "revisar": "const r = { rechazadas: document.querySelectorAll('.tabla tbody tr').length, texto: txt('.tabla tbody tr') }; await clic('[data-accion=apr-mas]').catch(() => {}); await clic(porTexto('.chip', 'Todas')); await clic('[data-accion=apr-mas]'); r.trasVerMas = document.querySelectorAll('.tabla tbody tr').length; r.pie = txt('.paginas'); return r;"
+ },
+ {
+  "nombre": "apr-resueltas-encargado",
+  "ruta": "aprobaciones",
+  "antes": "if (C.E._usada || C.E.sesion.persona !== 'rq') { C.reiniciar(); C.resolver(); await pausa(400); } C.E._usada = true; C.guardar(); await como('dr'); await clic('#tab-apr-resueltas');",
+  "revisar": "return { filas: document.querySelectorAll('.tabla tbody tr').length, sedes: [...new Set([...document.querySelectorAll('.tabla tbody tr td:nth-child(4)')].map(td => td.textContent))], pie: txt('.paginas') };"
+ },
+ {
+  "nombre": "apr-reglas",
+  "ruta": "aprobaciones",
+  "antes": "if (C.E._usada || C.E.sesion.persona !== 'rq') { C.reiniciar(); C.resolver(); await pausa(400); } C.E._usada = true; C.guardar(); await clic('#tab-apr-reglas');",
+  "tomas": 2,
+  "revisar": "return { reglas: [...document.querySelectorAll('.co-regla')].map(f => f.textContent.replace(/\\s+/g,' ').slice(0, 150)), cambiar: document.querySelectorAll('[data-accion=apr-regla-cambiar]').length, llaves: [...document.querySelectorAll('[data-cambio=apr-regla-activa]')].map(c => c.dataset.id + ':' + c.checked + ':' + c.disabled) };"
+ },
+ {
+  "nombre": "apr-reglas-oscuro",
+  "ruta": "aprobaciones",
+  "antes": "if (C.E._usada || C.E.sesion.persona !== 'rq') { C.reiniciar(); C.resolver(); await pausa(400); } C.E._usada = true; C.guardar(); await clic('#tab-apr-reglas');",
+  "oscuro": true
+ },
+ {
+  "nombre": "apr-reglas-cel",
+  "ruta": "aprobaciones",
+  "w": 390,
+  "h": 844,
+  "antes": "if (C.E._usada || C.E.sesion.persona !== 'rq') { C.reiniciar(); C.resolver(); await pausa(400); } C.E._usada = true; C.guardar(); await clic('#tab-apr-reglas');",
+  "tomas": 3
+ },
+ {
+  "nombre": "apr-reglas-encargado",
+  "ruta": "aprobaciones",
+  "antes": "if (C.E._usada || C.E.sesion.persona !== 'rq') { C.reiniciar(); C.resolver(); await pausa(400); } C.E._usada = true; C.guardar(); await como('dr'); await clic('#tab-apr-reglas');",
+  "revisar": "return { aviso: txt('.aviso.info'), cambiar: document.querySelectorAll('[data-accion=apr-regla-cambiar]').length, llavesLibres: [...document.querySelectorAll('[data-cambio=apr-regla-activa]')].filter(c => !c.disabled).length };"
+ },
+ {
+  "nombre": "apr-regla-cambiar",
+  "ruta": "aprobaciones",
+  "antes": "if (C.E._usada || C.E.sesion.persona !== 'rq') { C.reiniciar(); C.resolver(); await pausa(400); } C.E._usada = true; C.guardar(); await clic('#tab-apr-reglas'); await clic('[data-accion=apr-regla-cambiar][data-id=compra]');",
+  "revisar": "const r = { hechos0: C.E.control.hechos.length }; await escribir('#ar-tope', 'abc'); await clic('#capas button[type=submit]'); r.error = txt('#ar-tope-msg'); await escribir('#ar-tope', '2500'); await clic(porTexto('#capas .opcion', 'El encargado')); await clic('#capas button[type=submit]'); r.aviso = txt('.toast span'); r.fila = (porTexto('.co-regla', 'Una compra') || {}).textContent; r.hechos1 = C.E.control.hechos.length; r.ultimo = C.E.control.hechos.slice(-1)[0]; await clic('.toast button'); r.filaDeshecha = (porTexto('.co-regla', 'Una compra') || {}).textContent; r.hechos2 = C.E.control.hechos.length; r.vuelta = C.E.control.hechos.slice(-1)[0].que; return r;"
+ },
+ {
+  "nombre": "apr-regla-cambiar-cel",
+  "ruta": "aprobaciones",
+  "w": 390,
+  "h": 844,
+  "antes": "if (C.E._usada || C.E.sesion.persona !== 'rq') { C.reiniciar(); C.resolver(); await pausa(400); } C.E._usada = true; C.guardar(); await clic('#tab-apr-reglas'); await clic('[data-accion=apr-regla-cambiar][data-id=ajuste]');"
+ },
+ {
+  "nombre": "apr-regla-apagar",
+  "ruta": "aprobaciones",
+  "antes": "if (C.E._usada || C.E.sesion.persona !== 'rq') { C.reiniciar(); C.resolver(); await pausa(400); } C.E._usada = true; C.guardar(); await clic('#tab-apr-reglas'); await clic('[data-cambio=apr-regla-activa][data-id=devolver]');",
+  "revisar": "const r = { aviso: txt('.toast span'), fila: (porTexto('.co-regla', 'Devolver sin') || {}).textContent, hecho: C.E.control.hechos.slice(-1)[0].que }; await clic('[data-cambio=apr-regla-activa][data-id=descuento]'); r.aviso2 = txt('.toast span'); r.hecho2 = C.E.control.hechos.slice(-1)[0]; r.pideLc = (await (async () => { await como('lc'); return [...document.querySelectorAll('.co-regla')].length; })()); await clic('[data-accion=apr-pedir]'); r.opcionesLc = [...document.querySelectorAll('#capas .opcion')].map(o => o.textContent); return r;"
+ },
+ {
+  "nombre": "apr-pedir",
+  "ruta": "aprobaciones",
+  "antes": "if (C.E._usada || C.E.sesion.persona !== 'rq') { C.reiniciar(); C.resolver(); await pausa(400); } C.E._usada = true; C.guardar(); await como('lc'); await clic('[data-accion=apr-pedir]');",
+  "revisar": "const r = { opciones: [...document.querySelectorAll('#capas .opcion')].map(o => o.textContent), nota: txt('#ap-cuanto .campo__nota') }; await escribir('#ap-valor', '5'); await clic('#capas button[type=submit]'); r.bajoTope = txt('#ap-valor-msg'); await escribir('#ap-valor', '30'); await clic('#capas button[type=submit]'); r.sinQue = txt('#ap-que-msg'); await escribir('#ap-que', 'Botín chelsea, talla 37'); await escribir('#ap-nota', 'Tiene un rayón en la punta'); const antes = C.E.control.solicitudes.length; await clic('#capas button[type=submit]'); r.aviso = txt('.toast span'); r.nuevas = C.E.control.solicitudes.length - antes; r.ultima = C.E.control.solicitudes.slice(-1)[0]; r.primeraFila = txt('.co-sol'); r.retirar = document.querySelectorAll('[data-accion=apr-retirar]').length; await clic('.toast button'); r.trasDeshacer = C.E.control.solicitudes.slice(-1)[0].situacion; return r;"
+ },
+ {
+  "nombre": "apr-pedir-cel",
+  "ruta": "aprobaciones",
+  "w": 390,
+  "h": 844,
+  "antes": "if (C.E._usada || C.E.sesion.persona !== 'rq') { C.reiniciar(); C.resolver(); await pausa(400); } C.E._usada = true; C.guardar(); await como('lc'); await clic('[data-accion=apr-pedir]'); await clic(porTexto('#capas .opcion', 'ajuste'));",
+  "revisar": "await escribir('#ap-valor', '8'); await clic('#capas button[type=submit]'); const bajo = txt('#ap-valor-msg'); await escribir('#ap-valor', '14,5'); await clic('#capas button[type=submit]'); return { bajo, entero: txt('#ap-valor-msg'), nota: txt('#ap-cuanto .campo__nota:last-child') };"
+ },
+ {
+  "nombre": "apr-pedir-encargado",
+  "ruta": "aprobaciones",
+  "antes": "if (C.E._usada || C.E.sesion.persona !== 'rq') { C.reiniciar(); C.resolver(); await pausa(400); } C.E._usada = true; C.guardar(); await como('dr'); await clic('[data-accion=apr-pedir]');",
+  "revisar": "return { opciones: [...document.querySelectorAll('#capas .opcion')].map(o => o.textContent), nota: txt('#ap-cuanto > .campo__nota') };"
+ },
+ {
+  "nombre": "apr-retirar",
+  "ruta": "aprobaciones",
+  "antes": "if (C.E._usada || C.E.sesion.persona !== 'rq') { C.reiniciar(); C.resolver(); await pausa(400); } C.E._usada = true; C.guardar(); await como('lc'); await clic('[data-accion=apr-retirar]');",
+  "revisar": "const r = { aviso: txt('.toast span'), quedan: document.querySelectorAll('[data-accion=apr-retirar]').length, retiradas: C.E.control.solicitudes.filter(p => p.situacion === 'retirado').length }; await clic('.toast button'); r.deshecho = document.querySelectorAll('[data-accion=apr-retirar]').length; return r;"
+ },
+ {
+  "nombre": "apr-inicio",
+  "ruta": "inicio",
+  "tomas": 3,
+  "antes": "if (C.E._usada || C.E.sesion.persona !== 'rq') { C.reiniciar(); C.resolver(); await pausa(400); } C.E._usada = true; C.guardar(); const b = document.querySelector('[data-accion=abrir-grupo][data-tipo=_otras]'); if (b) await clic(b);",
+  "revisar": "const rq = C.avisosAprobaciones(); C.E.sesion.persona = 'dr'; const dr = C.avisosAprobaciones(); C.E.sesion.persona = 'lc'; const lc = C.avisosAprobaciones(); C.E.sesion.persona = 'rq'; return { rq: rq.map(a => a.tono + ' | ' + a.titulo + ' | ' + a.texto), dr: dr.map(a => a.titulo), lc: lc.length, enInicio: [...document.querySelectorAll('#contenido .tarea')].map(x => x.textContent.replace(/\\s+/g, ' ')).filter(t => / pide /.test(t)).map(t => t.slice(0, 100)), forma: Object.keys(rq[0] || {}) };"
+ },
+ {
+  "nombre": "apr-api",
+  "ruta": "inicio",
+  "antes": "if (C.E._usada || C.E.sesion.persona !== 'rq') { C.reiniciar(); C.resolver(); await pausa(400); } C.E._usada = true; C.guardar(); await como('lc');",
+  "revisar": "const a = C.pedirAprobacion({ regla: 'anular', valor: 89.9, que: 'Boleta B001-00000480', nota: 'Se equivocó de talla' }); const b = C.pedirAprobacion({ tipo: 'no-existe', valor: 1 }); const aviso = txt('.toast span'); return { a: a && { id: a.id, tipo: a.tipo, pide: a.pide, sede: a.sede, caja: a.caja, situacion: a.situacion }, b, aviso, consulta: C.aprobacion(a.id).situacion };"
+ },
+ {
+  "nombre": "apr-resueltas-color",
+  "ruta": "aprobaciones",
+  "antes": "if (C.E._usada || C.E.sesion.persona !== 'rq') { C.reiniciar(); C.resolver(); await pausa(400); } C.E._usada = true; C.guardar(); await clic('#tab-apr-resueltas');",
+  "revisar": "const cs = getComputedStyle(document.documentElement), col = (sel) => { const el = document.querySelector(sel); return el ? getComputedStyle(el).color : null; }, tinta = (v) => { const d = document.createElement('span'); d.style.color = 'var(' + v + ')'; document.body.appendChild(d); const c = getComputedStyle(d).color; d.remove(); return c; }; return { ok: col('.co-quedo .estado.ok') === tinta('--correcto'), error: col('.co-quedo .estado.error') === tinta('--error'), motivo: txt('.co-quedo .suave'), okColor: col('.co-quedo .estado.ok'), apagado: col('.tabla .doble span') };"
+ },
+ {
+  "nombre": "apr-resueltas-oscuro",
+  "ruta": "aprobaciones",
+  "oscuro": true,
+  "antes": "if (C.E._usada || C.E.sesion.persona !== 'rq') { C.reiniciar(); C.resolver(); await pausa(400); } C.E._usada = true; C.guardar(); await clic('#tab-apr-resueltas');"
+ },
+ {
+  "nombre": "apr-plan-y-modulo",
+  "ruta": "inicio",
+  "revisar": "const r = { pro: C.avisosAprobaciones().length }; C.E.negocioDatos.plan = 'p1'; r.basico = C.avisosAprobaciones().length; await como('lc'); r.pedirBasico = C.pedirAprobacion({ tipo: 'devolver', valor: 10, que: 'Polo' }); C.E.negocioDatos.plan = 'p2'; C.E.modulosApagados = { aprobaciones: true }; r.pedirApagado = C.pedirAprobacion({ tipo: 'devolver', valor: 10, que: 'Polo' }); await como('rq'); r.apagado = C.avisosAprobaciones().length; r.moduloApagado = !!C.moduloApagado('aprobaciones'); C.E.modulosApagados = {}; C.guardar(); C.resolver(); await pausa(300); r.prendido = C.avisosAprobaciones().length; r.moduloPrendido = !C.moduloApagado('aprobaciones'); return r;",
+  "antes": "if (C.E._usada || C.E.sesion.persona !== 'rq') { C.reiniciar(); C.resolver(); await pausa(400); } C.E._usada = true; C.guardar(); "
+ },
+ {
+  "nombre": "apr-apagado",
+  "ruta": "aprobaciones",
+  "antes": "if (C.E._usada || C.E.sesion.persona !== 'rq') { C.reiniciar(); C.resolver(); await pausa(400); } C.E._usada = true; C.guardar(); C.E.modulosApagados = { aprobaciones: true }; C.guardar(); C.resolver(); await pausa(300);",
+  "revisar": "return { h1: txt('#app h1'), cuerpo: (txt('#contenido') || '').slice(0, 160) };"
+ },
+ {
+  "nombre": "apr-permisos",
+  "ruta": "aprobaciones",
+  "revisar": "const p = (a) => C.puedeAccion(a); const r = { rq: [p('apr-regla-activa'), p('apr-retirar'), p('apr-aprobar')] }; await como('dr'); r.dr = [p('apr-regla-activa'), p('apr-retirar'), p('apr-aprobar')]; await como('lc'); r.lc = [p('apr-regla-activa'), p('apr-retirar'), p('apr-aprobar')]; r.retirarLc = document.querySelectorAll('[data-accion=apr-retirar]').length; C.miembro('dr').rol = 'contador'; await como('dr'); r.contador = [p('apr-regla-activa'), p('apr-retirar'), p('apr-aprobar')]; return r;",
+  "antes": "if (C.E._usada || C.E.sesion.persona !== 'rq') { C.reiniciar(); C.resolver(); await pausa(400); } C.E._usada = true; C.guardar(); "
+ },
+ {
+  "nombre": "bit-duena",
+  "ruta": "bitacora",
+  "antes": "if (C.E._usada || C.E.sesion.persona !== 'rq') { C.reiniciar(); C.resolver(); await pausa(400); } C.E._usada = true; C.guardar(); C.E.negocioDatos.plan='p3'; C.guardar(); C.resolver(); await pausa(300);",
+  "tomas": 3,
+  "revisar": "return { bajada: txt('.enc__bajada'), aviso: txt('.aviso.info'), hechos: document.querySelectorAll('.co-hecho').length, delicados: document.querySelectorAll('.co-hecho--delicado').length, dias: [...document.querySelectorAll('.co-dia__titulo')].map(d => d.textContent.replace(/\\s+/g,' ')), temas: [...document.querySelectorAll('[data-campo=tema] option')].map(o => o.textContent), sede: !!document.querySelector('[data-campo=sede]'), descargar: !!document.querySelector('[data-accion=bit-descargar]'), cifras: [...document.querySelectorAll('.cifra')].map(c => c.textContent.replace(/\\s+/g,' ')), pie: txt('.paginas') };"
+ },
+ {
+  "nombre": "bit-duena-oscuro",
+  "ruta": "bitacora",
+  "antes": "if (C.E._usada || C.E.sesion.persona !== 'rq') { C.reiniciar(); C.resolver(); await pausa(400); } C.E._usada = true; C.guardar(); C.E.negocioDatos.plan='p3'; C.guardar(); C.resolver(); await pausa(300);",
+  "oscuro": true,
+  "tomas": 2
+ },
+ {
+  "nombre": "bit-duena-cel",
+  "ruta": "bitacora",
+  "w": 390,
+  "h": 844,
+  "antes": "if (C.E._usada || C.E.sesion.persona !== 'rq') { C.reiniciar(); C.resolver(); await pausa(400); } C.E._usada = true; C.guardar(); C.E.negocioDatos.plan='p3'; C.guardar(); C.resolver(); await pausa(300);",
+  "tomas": 4
+ },
+ {
+  "nombre": "bit-duena-cel-oscuro",
+  "ruta": "bitacora",
+  "w": 390,
+  "h": 844,
+  "antes": "if (C.E._usada || C.E.sesion.persona !== 'rq') { C.reiniciar(); C.resolver(); await pausa(400); } C.E._usada = true; C.guardar(); C.E.negocioDatos.plan='p3'; C.guardar(); C.resolver(); await pausa(300);",
+  "oscuro": true
+ },
+ {
+  "nombre": "bit-1024",
+  "ruta": "bitacora",
+  "w": 1024,
+  "h": 768,
+  "antes": "if (C.E._usada || C.E.sesion.persona !== 'rq') { C.reiniciar(); C.resolver(); await pausa(400); } C.E._usada = true; C.guardar(); C.E.negocioDatos.plan='p3'; C.guardar(); C.resolver(); await pausa(300);",
+  "tomas": 2
+ },
+ {
+  "nombre": "bit-jorge",
+  "ruta": "bitacora",
+  "antes": "if (C.E._usada || C.E.sesion.persona !== 'rq') { C.reiniciar(); C.resolver(); await pausa(400); } C.E._usada = true; C.guardar(); C.E.negocioDatos.plan='p3'; C.guardar(); C.resolver(); await pausa(300); await como('jq');",
+  "revisar": "return { bajada: txt('.enc__bajada'), aviso: txt('.aviso.info'), hechos: document.querySelectorAll('.co-hecho').length, delicados: document.querySelectorAll('.co-hecho--delicado').length, dias: [...document.querySelectorAll('.co-dia__titulo')].map(d => d.textContent.replace(/\\s+/g,' ')), temas: [...document.querySelectorAll('[data-campo=tema] option')].map(o => o.textContent), sede: !!document.querySelector('[data-campo=sede]'), descargar: !!document.querySelector('[data-accion=bit-descargar]'), cifras: [...document.querySelectorAll('.cifra')].map(c => c.textContent.replace(/\\s+/g,' ')), pie: txt('.paginas') };"
+ },
+ {
+  "nombre": "bit-encargado",
+  "ruta": "bitacora",
+  "antes": "if (C.E._usada || C.E.sesion.persona !== 'rq') { C.reiniciar(); C.resolver(); await pausa(400); } C.E._usada = true; C.guardar(); C.E.negocioDatos.plan='p3'; C.guardar(); C.resolver(); await pausa(300); await como('dr'); { const s = document.querySelector('[data-campo=periodo]'); s.value='todo'; s.dispatchEvent(new Event('change', {bubbles:true})); await pausa(300); }",
+  "tomas": 3,
+  "revisar": "const base = (() => {return { bajada: txt('.enc__bajada'), aviso: txt('.aviso.info'), hechos: document.querySelectorAll('.co-hecho').length, delicados: document.querySelectorAll('.co-hecho--delicado').length, dias: [...document.querySelectorAll('.co-dia__titulo')].map(d => d.textContent.replace(/\\s+/g,' ')), temas: [...document.querySelectorAll('[data-campo=tema] option')].map(o => o.textContent), sede: !!document.querySelector('[data-campo=sede]'), descargar: !!document.querySelector('[data-accion=bit-descargar]'), cifras: [...document.querySelectorAll('.cifra')].map(c => c.textContent.replace(/\\s+/g,' ')), pie: txt('.paginas') };})(); base.sedes = [...new Set([...document.querySelectorAll('.co-hecho__nombre .suave')].map(s => s.textContent.split(', sede ')[1]))]; base.reglasOPermisos = [...document.querySelectorAll('.co-hecho__que > b')].filter(b => /regla|PIN|baja|Invitó|sedes de/.test(b.textContent)).length; return base;"
+ },
+ {
+  "nombre": "bit-encargado-cel",
+  "ruta": "bitacora",
+  "w": 390,
+  "h": 844,
+  "antes": "if (C.E._usada || C.E.sesion.persona !== 'rq') { C.reiniciar(); C.resolver(); await pausa(400); } C.E._usada = true; C.guardar(); C.E.negocioDatos.plan='p3'; C.guardar(); C.resolver(); await pausa(300); await como('dr');",
+  "tomas": 2
+ },
+ {
+  "nombre": "bit-vendedora",
+  "ruta": "bitacora",
+  "antes": "if (C.E._usada || C.E.sesion.persona !== 'rq') { C.reiniciar(); C.resolver(); await pausa(400); } C.E._usada = true; C.guardar(); C.E.negocioDatos.plan='p3'; C.guardar(); C.resolver(); await pausa(300); await como('lc');",
+  "revisar": "return { h: txt('.vacio h2'), p: txt('.vacio p'), menu: !!document.querySelector('.lateral a[href=\"#bitacora\"]') };"
+ },
+ {
+  "nombre": "bit-contador",
+  "ruta": "bitacora",
+  "antes": "if (C.E._usada || C.E.sesion.persona !== 'rq') { C.reiniciar(); C.resolver(); await pausa(400); } C.E._usada = true; C.guardar(); C.E.negocioDatos.plan='p3'; C.guardar(); C.resolver(); await pausa(300); C.miembro('dr').rol = 'contador'; await como('dr'); { const s = document.querySelector('[data-campo=periodo]'); s.value='todo'; s.dispatchEvent(new Event('change', {bubbles:true})); await pausa(300); }",
+  "revisar": "return { bajada: txt('.enc__bajada'), aviso: txt('.aviso.info'), hechos: document.querySelectorAll('.co-hecho').length, delicados: document.querySelectorAll('.co-hecho--delicado').length, dias: [...document.querySelectorAll('.co-dia__titulo')].map(d => d.textContent.replace(/\\s+/g,' ')), temas: [...document.querySelectorAll('[data-campo=tema] option')].map(o => o.textContent), sede: !!document.querySelector('[data-campo=sede]'), descargar: !!document.querySelector('[data-accion=bit-descargar]'), cifras: [...document.querySelectorAll('.cifra')].map(c => c.textContent.replace(/\\s+/g,' ')), pie: txt('.paginas') };"
+ },
+ {
+  "nombre": "bit-pro",
+  "ruta": "bitacora",
+  "revisar": "return { titulo: document.title, h1: txt('#app h1'), cuerpo: (txt('#contenido')||'').slice(0, 220) };",
+  "antes": "if (C.E._usada || C.E.sesion.persona !== 'rq') { C.reiniciar(); C.resolver(); await pausa(400); } C.E._usada = true; C.guardar(); "
+ },
+ {
+  "nombre": "bit-pro-cel",
+  "ruta": "bitacora",
+  "w": 390,
+  "h": 844,
+  "antes": "if (C.E._usada || C.E.sesion.persona !== 'rq') { C.reiniciar(); C.resolver(); await pausa(400); } C.E._usada = true; C.guardar(); "
+ },
+ {
+  "nombre": "bit-todo",
+  "ruta": "bitacora",
+  "antes": "if (C.E._usada || C.E.sesion.persona !== 'rq') { C.reiniciar(); C.resolver(); await pausa(400); } C.E._usada = true; C.guardar(); C.E.negocioDatos.plan='p3'; C.guardar(); C.resolver(); await pausa(300); { const s = document.querySelector('[data-campo=periodo]'); s.value='todo'; s.dispatchEvent(new Event('change', {bubbles:true})); await pausa(300); }",
+  "tomas": 4,
+  "revisar": "const r = { al: document.querySelectorAll('.co-hecho').length, pie: txt('.paginas') }; await clic('[data-accion=bit-mas]'); r.trasVerMas = document.querySelectorAll('.co-hecho').length; r.pie2 = txt('.paginas'); r.temas = {}; C.E.control && document.querySelectorAll('.co-hecho__ico').forEach(i => { r.temas[i.title] = (r.temas[i.title] || 0) + 1; }); return r;"
+ },
+ {
+  "nombre": "bit-filtros",
+  "ruta": "bitacora",
+  "antes": "if (C.E._usada || C.E.sesion.persona !== 'rq') { C.reiniciar(); C.resolver(); await pausa(400); } C.E._usada = true; C.guardar(); C.E.negocioDatos.plan='p3'; C.guardar(); C.resolver(); await pausa(300); { const s = document.querySelector('[data-campo=periodo]'); s.value='todo'; s.dispatchEvent(new Event('change', {bubbles:true})); await pausa(300); } { const s = document.querySelector('[data-campo=tema]'); s.value='precio'; s.dispatchEvent(new Event('change', {bubbles:true})); await pausa(300); }",
+  "revisar": "const r = { precios: document.querySelectorAll('.co-hecho').length, primero: txt('.co-hecho') }; { const s = document.querySelector('[data-campo=quien]'); s.value='dr'; s.dispatchEvent(new Event('change', {bubbles:true})); await pausa(300); } r.preciosDiego = document.querySelectorAll('.co-hecho').length; { const s = document.querySelector('[data-campo=tema]'); s.value='todo'; s.dispatchEvent(new Event('change', {bubbles:true})); await pausa(300); }{ const s = document.querySelector('[data-campo=quien]'); s.value='todas'; s.dispatchEvent(new Event('change', {bubbles:true})); await pausa(300); }{ const s = document.querySelector('[data-campo=sede]'); s.value='oli'; s.dispatchEvent(new Event('change', {bubbles:true})); await pausa(300); } r.olivos = document.querySelectorAll('.co-hecho').length; r.sedesOlivos = [...new Set([...document.querySelectorAll('.co-hecho__nombre .suave')].map(s => s.textContent.split(', sede ')[1]))]; { const s = document.querySelector('[data-campo=sede]'); s.value='todas'; s.dispatchEvent(new Event('change', {bubbles:true})); await pausa(300); } await escribir('#bit-q', 'sandalia'); r.sandalia = document.querySelectorAll('.co-hecho').length; r.textoSandalia = txt('.co-hecho'); r.foco = document.activeElement.id; return r;"
+ },
+ {
+  "nombre": "bit-vacio",
+  "ruta": "bitacora",
+  "antes": "if (C.E._usada || C.E.sesion.persona !== 'rq') { C.reiniciar(); C.resolver(); await pausa(400); } C.E._usada = true; C.guardar(); C.E.negocioDatos.plan='p3'; C.guardar(); C.resolver(); await pausa(300); await escribir('#bit-q', 'zzzz');",
+  "revisar": "const r = { h: txt('.vacio h2'), p: txt('.vacio p') }; await clic('[data-accion=bit-todo]'); r.vuelve = document.querySelectorAll('.co-hecho').length; r.q = document.getElementById('bit-q').value; return r;"
+ },
+ {
+  "nombre": "bit-vacio-cel",
+  "ruta": "bitacora",
+  "w": 390,
+  "h": 844,
+  "antes": "if (C.E._usada || C.E.sesion.persona !== 'rq') { C.reiniciar(); C.resolver(); await pausa(400); } C.E._usada = true; C.guardar(); C.E.negocioDatos.plan='p3'; C.guardar(); C.resolver(); await pausa(300); await escribir('#bit-q', 'zzzz');"
+ },
+ {
+  "nombre": "bit-sin-cambios",
+  "ruta": "bitacora",
+  "antes": "if (C.E._usada || C.E.sesion.persona !== 'rq') { C.reiniciar(); C.resolver(); await pausa(400); } C.E._usada = true; C.guardar(); C.E.negocioDatos.plan='p3'; C.guardar(); C.resolver(); await pausa(300); C.E.control.hechos = []; C.E.ventas.forEach(v => { v.anulada = false; }); C.E.dinero.cierres = []; C.E.ajustes = []; C.guardar(); C.resolver(); await pausa(300);",
+  "revisar": "const r = { h: txt('.vacio h2'), p: txt('.vacio p'), bajada: txt('.enc__bajada'), cifras: [...document.querySelectorAll('.cifra')].map(c => c.textContent.replace(/\\s+/g,' ')) }; await clic('[data-accion=bit-todo-el-tiempo]'); r.todo = txt('.vacio h2'); r.boton = !!document.querySelector('.vacio .btn'); return r;"
+ },
+ {
+  "nombre": "bit-delicado",
+  "ruta": "bitacora",
+  "antes": "if (C.E._usada || C.E.sesion.persona !== 'rq') { C.reiniciar(); C.resolver(); await pausa(400); } C.E._usada = true; C.guardar(); C.E.negocioDatos.plan='p3'; C.guardar(); C.resolver(); await pausa(300); { const s = document.querySelector('[data-campo=periodo]'); s.value='30'; s.dispatchEvent(new Event('change', {bubbles:true})); await pausa(300); } await clic('[data-accion=bit-delicado]');",
+  "tomas": 2,
+  "revisar": "return { hechos: document.querySelectorAll('.co-hecho').length, delicados: document.querySelectorAll('.co-hecho--delicado').length, motivos: [...document.querySelectorAll('.co-hecho .estado.aviso')].map(x => x.textContent), cifra: txt('.cifra:nth-child(2)') };"
+ },
+ {
+  "nombre": "bit-delicado-cel",
+  "ruta": "bitacora",
+  "w": 390,
+  "h": 844,
+  "antes": "if (C.E._usada || C.E.sesion.persona !== 'rq') { C.reiniciar(); C.resolver(); await pausa(400); } C.E._usada = true; C.guardar(); C.E.negocioDatos.plan='p3'; C.guardar(); C.resolver(); await pausa(300); { const s = document.querySelector('[data-campo=periodo]'); s.value='30'; s.dispatchEvent(new Event('change', {bubbles:true})); await pausa(300); } await clic('[data-accion=bit-delicado]');",
+  "tomas": 2
+ },
+ {
+  "nombre": "bit-delicado-oscuro",
+  "ruta": "bitacora",
+  "oscuro": true,
+  "antes": "if (C.E._usada || C.E.sesion.persona !== 'rq') { C.reiniciar(); C.resolver(); await pausa(400); } C.E._usada = true; C.guardar(); C.E.negocioDatos.plan='p3'; C.guardar(); C.resolver(); await pausa(300); { const s = document.querySelector('[data-campo=periodo]'); s.value='30'; s.dispatchEvent(new Event('change', {bubbles:true})); await pausa(300); } await clic('[data-accion=bit-delicado]');",
+  "revisar": "const d = document.createElement('span'); d.style.background = 'var(--aviso-fondo)'; document.body.appendChild(d); const esperado = getComputedStyle(d).backgroundColor; d.remove(); const fila = document.querySelector('.co-hecho--delicado'); return { fondo: fila && getComputedStyle(fila).backgroundColor, esperado, igual: !!fila && getComputedStyle(fila).backgroundColor === esperado };"
+ },
+ {
+  "nombre": "bit-con-ajustes",
+  "ruta": "ajustes",
+  "antes": "if (C.E._usada || C.E.sesion.persona !== 'rq') { C.reiniciar(); C.resolver(); await pausa(400); } C.E._usada = true; C.guardar(); C.E.negocioDatos.plan='p3'; C.guardar(); C.resolver(); await pausa(300); C.ir('aprobaciones'); await pausa(300); await clic('#tab-apr-reglas'); await clic('[data-accion=apr-regla-cambiar][data-id=ajuste]'); await escribir('#ar-tope', '6'); await clic('#capas button[type=submit]'); C.ir('bitacora'); await pausa(400);",
+  "revisar": "const r = { historialAjustes: (C.E.historialAjustes || []).length, hoy: [...document.querySelectorAll('.co-dia')][0].textContent.replace(/\\s+/g,' ').slice(0, 330), mensaje: !!porTexto('.co-hecho', 'Cambió el mensaje para recordar un cobro'), regla: (porTexto('.co-hecho', 'Un ajuste de stock grande') || {}).textContent }; await clic(porTexto('.co-hecho .enlace', 'Ver las reglas')); r.destino = location.hash; r.tab = (document.querySelector('.pestanas [aria-selected=true]') || {}).textContent; return r;"
+ },
+ {
+  "nombre": "bit-enlace",
+  "ruta": "bitacora",
+  "antes": "if (C.E._usada || C.E.sesion.persona !== 'rq') { C.reiniciar(); C.resolver(); await pausa(400); } C.E._usada = true; C.guardar(); C.E.negocioDatos.plan='p3'; C.guardar(); C.resolver(); await pausa(300);",
+  "revisar": "const enlaces = [...document.querySelectorAll('.co-hecho__ver .enlace')].map(a => (a.getAttribute('href') || a.dataset.accion) + ' ' + a.textContent); const a = document.querySelector('.co-hecho__ver a.enlace'); a.click(); await pausa(500); return { enlaces, destino: location.hash, titulo: document.title, sinPagina: /No encontramos esa página/.test(document.body.textContent) };"
+ },
+ {
+  "nombre": "bit-descargar",
+  "ruta": "bitacora",
+  "antes": "if (C.E._usada || C.E.sesion.persona !== 'rq') { C.reiniciar(); C.resolver(); await pausa(400); } C.E._usada = true; C.guardar(); C.E.negocioDatos.plan='p3'; C.guardar(); C.resolver(); await pausa(300); await clic('[data-accion=bit-descargar]');",
+  "revisar": "const dueña = txt('.toast span'); await como('dr'); return { dueña, botonEncargado: !!document.querySelector('[data-accion=bit-descargar]') };"
+ },
+ {
+  "nombre": "bit-menu",
+  "ruta": "inicio",
+  "antes": "if (C.E._usada || C.E.sesion.persona !== 'rq') { C.reiniciar(); C.resolver(); await pausa(400); } C.E._usada = true; C.guardar(); C.E.negocioDatos.plan='p3'; C.guardar(); C.resolver(); await pausa(300);",
+  "revisar": "const m = (h) => !C.rutaSinPermiso(h) && !C.rutaSinPlan(h); const r = { duena: [m('aprobaciones'), m('bitacora')] }; await como('dr'); r.encargado = [m('aprobaciones'), m('bitacora')]; await como('lc'); r.vendedora = [m('aprobaciones'), m('bitacora')]; return r;"
+ }
+]

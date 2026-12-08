@@ -1,0 +1,119 @@
+[
+ {
+  "nombre": "o-comprobantes",
+  "ruta": "comprobantes",
+  "oscuro": true
+ },
+ {
+  "nombre": "o-guias",
+  "ruta": "guias",
+  "oscuro": true
+ },
+ {
+  "nombre": "o-guia-nueva",
+  "ruta": "guia-nueva",
+  "oscuro": true
+ },
+ {
+  "nombre": "o-ajustes-tiquetera",
+  "ruta": "ajustes-tiquetera",
+  "oscuro": true
+ },
+ {
+  "nombre": "o-separaciones",
+  "ruta": "separaciones",
+  "oscuro": true
+ },
+ {
+  "nombre": "o-vales",
+  "ruta": "vales",
+  "oscuro": true
+ },
+ {
+  "nombre": "o-promociones",
+  "ruta": "promociones",
+  "oscuro": true
+ },
+ {
+  "nombre": "o-promocion-nueva",
+  "ruta": "promocion-nueva",
+  "oscuro": true
+ },
+ {
+  "nombre": "o-etiquetas",
+  "ruta": "etiquetas",
+  "oscuro": true
+ },
+ {
+  "nombre": "o-conteos",
+  "ruta": "conteos",
+  "oscuro": true
+ },
+ {
+  "nombre": "o-reposicion",
+  "ruta": "reposicion",
+  "oscuro": true
+ },
+ {
+  "nombre": "o-comisiones",
+  "ruta": "comisiones",
+  "oscuro": true
+ },
+ {
+  "nombre": "o-canales",
+  "ruta": "canales",
+  "oscuro": true,
+  "antes": "C.E.negocioDatos.plan='p3'; C.guardar(); C.resolver(); await pausa(400);"
+ },
+ {
+  "nombre": "o-pedidos",
+  "ruta": "pedidos",
+  "oscuro": true,
+  "antes": "C.E.negocioDatos.plan='p3'; C.guardar(); C.resolver(); await pausa(400);"
+ },
+ {
+  "nombre": "o-tienda-en-linea",
+  "ruta": "tienda-en-linea",
+  "oscuro": true,
+  "antes": "C.E.negocioDatos.plan='p3'; C.guardar(); C.resolver(); await pausa(400);"
+ },
+ {
+  "nombre": "o-ferias",
+  "ruta": "ferias",
+  "oscuro": true,
+  "antes": "C.E.negocioDatos.plan='p3'; C.guardar(); C.resolver(); await pausa(400);"
+ },
+ {
+  "nombre": "o-traslados",
+  "ruta": "traslados",
+  "oscuro": true
+ },
+ {
+  "nombre": "o-traslado-nuevo",
+  "ruta": "traslado-nuevo",
+  "oscuro": true
+ },
+ {
+  "nombre": "o-confeccion",
+  "ruta": "confeccion",
+  "oscuro": true,
+  "antes": "C.E.negocioDatos.plan='p3'; C.guardar(); C.resolver(); await pausa(400);"
+ },
+ {
+  "nombre": "o-consignaciones",
+  "ruta": "consignaciones",
+  "oscuro": true,
+  "antes": "C.E.negocioDatos.plan='p3'; C.guardar(); C.resolver(); await pausa(400);"
+ },
+ {
+  "nombre": "o-importacion-nueva",
+  "ruta": "importacion-nueva",
+  "oscuro": true,
+  "antes": "C.E.negocioDatos.plan='p3'; C.guardar(); C.resolver(); await pausa(400);"
+ },
+ {
+  "nombre": "o-pagos-proveedores",
+  "ruta": "pagos-proveedores",
+  "oscuro": true
+ }
+]

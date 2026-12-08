@@ -1,0 +1,468 @@
+[
+ {
+  "nombre": "tp-promos",
+  "ruta": "promociones",
+  "revisar": "return {pestanas: txt('.pestanas'), pack: txt('#pr-res tbody tr')}"
+ },
+ {
+  "nombre": "tp-cupones",
+  "ruta": "promocion-cupones",
+  "revisar": "return {filas: document.querySelectorAll('#cu-res tbody tr').length, crear: !!document.querySelector('a[href=\"#promocion-cupon-nuevo\"]')}"
+ },
+ {
+  "nombre": "tp-cupones-terminados",
+  "ruta": "promocion-cupones",
+  "antes": "await clic('[data-accion=\"cu-filtro\"][data-valor=\"terminados\"]', 400);",
+  "revisar": "return txt('#cu-res tbody')"
+ },
+ {
+  "nombre": "tp-cupon",
+  "ruta": "promocion-cupon-CU-0001",
+  "revisar": "const cu=C.cuponPorCodigo('verano10'); return {estado: C.estadoCupon(cu).t, cifras: txt('.cifras')}",
+  "tomas": 2
+ },
+ {
+  "nombre": "tp-cupon-vencido",
+  "ruta": "promocion-cupon-CU-0002",
+  "revisar": "return {estado: C.estadoCupon(C.cuponPorCodigo('ANIVERSARIO')).clave, titulo: txt('h1'), estadoTxt: txt('#contenido .estado')}"
+ },
+ {
+  "nombre": "tp-cupon-nuevo",
+  "ruta": "promocion-cupon-nuevo"
+ },
+ {
+  "nombre": "tp-cupon-nuevo-lleno",
+  "ruta": "promocion-cupon-nuevo",
+  "antes": "await escribir('#cn-codigo','navidad-20'); await clic('[data-accion=\"cn-tipo\"][data-valor=\"monto\"]', 300); await escribir('#cn-valor','20'); await escribir('#cn-minimo','150'); await escribir('#cn-total','50');",
+  "revisar": "return {codigo: document.querySelector('#cn-codigo').value, previa: txt('#cn-previa')}"
+ },
+ {
+  "nombre": "tp-cupon-crear",
+  "ruta": "promocion-cupon-nuevo",
+  "antes": "await escribir('#cn-codigo','NAVIDAD20'); await clic('[data-accion=\"cn-tipo\"][data-valor=\"monto\"]', 300); await escribir('#cn-valor','20'); await escribir('#cn-minimo','150'); await escribir('#cn-total','50'); await clic('[data-accion=\"cn-guardar\"]', 800);",
+  "revisar": "const cu=C.cuponPorCodigo('navidad20'); return {ruta: location.hash, cu: cu && {id:cu.id, tipo:cu.tipo, valor:cu.valor, minimo:cu.minimo, topeTotal:cu.topeTotal, topeCliente:cu.topeCliente, estado:C.estadoCupon(cu).clave}, aviso: txt('.aviso-flota, [role=status]')}"
+ },
+ {
+  "nombre": "tp-cupon-crear-repetido",
+  "ruta": "promocion-cupon-nuevo",
+  "antes": "await escribir('#cn-codigo','verano10'); await escribir('#cn-valor','15'); await clic('[data-accion=\"cn-guardar\"]', 600);",
+  "revisar": "return {error: txt('#cn-codigo-msg'), cupones: C.tienda().cupones.length}"
+ },
+ {
+  "nombre": "tp-cupon-compartir",
+  "ruta": "promocion-cupon-CU-0001",
+  "antes": "await clic('[data-accion=\"cu-compartir\"]', 500);",
+  "revisar": "return document.querySelector('#cw-texto').value"
+ },
+ {
+  "nombre": "tp-cupon-pausar",
+  "ruta": "promocion-cupon-CU-0001",
+  "antes": "await clic('[data-accion=\"cu-menu\"]', 400); await clic(porTexto('[role=menuitem]','Poner en pausa'), 600);",
+  "revisar": "const cu=C.cuponPorCodigo('VERANO10'); return {estado: C.estadoCupon(cu).t, situacion: cu.situacion, estadoFila: cu.estado, aviso: txt('.aviso-flota, [role=status]')}"
+ },
+ {
+  "nombre": "tp-cupon-quitar",
+  "ruta": "promocion-cupon-CU-0002",
+  "antes": "await clic('[data-accion=\"cu-menu\"]', 400); await clic(porTexto('[role=menuitem]','Quitar de la lista'), 600);",
+  "revisar": "const cu=C.tienda().cupones.find(c=>c.codigo==='ANIVERSARIO'); return {estado: cu.estado, buscado: C.cuponPorCodigo('ANIVERSARIO'), filas: C.tienda().cupones.length}"
+ },
+ {
+  "nombre": "tp-pack-nueva",
+  "ruta": "promocion-nueva",
+  "antes": "await clic('[data-accion=\"prn-tipo\"][data-valor=\"pack\"]', 300); const s=document.querySelector('#prn-en'); s.value='lista'; s.dispatchEvent(new Event('change',{bubbles:true})); await pausa(300); await clic('[data-accion=\"prn-pack-prod\"][data-valor=\"polo-basico\"]', 200); await clic('[data-accion=\"prn-pack-prod\"][data-valor=\"blusa-lino\"]', 200); await escribir('#prn-nombre','3 prendas por S/ 120'); await escribir('#prn-cant','3'); await escribir('#prn-precio','120');",
+  "revisar": "return {previa: txt('#prn-previa'), chips: document.querySelectorAll('[data-accion=\"prn-pack-prod\"][aria-pressed=\"true\"]').length}",
+  "tomas": 2
+ },
+ {
+  "nombre": "tp-pack-crear",
+  "ruta": "promocion-nueva",
+  "antes": "await clic('[data-accion=\"prn-tipo\"][data-valor=\"pack\"]', 300); const s=document.querySelector('#prn-en'); s.value='cat:casacas'; s.dispatchEvent(new Event('change',{bubbles:true})); await pausa(300); await escribir('#prn-nombre','2 casacas por S/ 220'); await escribir('#prn-cant','2'); await escribir('#prn-precio','220'); await clic('[data-accion=\"prn-guardar\"]', 800);",
+  "revisar": "const pr=C.tienda().promos.find(p=>p.nombre==='2 casacas por S/ 220'); return {ruta: location.hash, pr: pr && {tipo:pr.tipo, en:pr.en, cant:pr.cant, precio:pr.precio, texto: C.textoPromo(pr)}, aviso: txt('.aviso-flota, [role=status]')}"
+ },
+ {
+  "nombre": "tp-pack-tope",
+  "ruta": "promocion-nueva",
+  "antes": "await clic('[data-accion=\"prn-tipo\"][data-valor=\"pack\"]', 300); const s=document.querySelector('#prn-en'); s.value='p:polo-basico'; s.dispatchEvent(new Event('change',{bubbles:true})); await pausa(300); await escribir('#prn-nombre','Remate'); await escribir('#prn-cant','4'); await escribir('#prn-precio','20'); await clic('[data-accion=\"prn-guardar\"]', 600);",
+  "revisar": "return {error: txt('#prn-precio-msg'), promos: C.tienda().promos.length}"
+ },
+ {
+  "nombre": "tp-pdv-pack",
+  "ruta": "venta-nueva",
+  "antes": "C.E.borradores.venta={cliente:'publico',comp:'boleta',vendedor:'rq',nota:'',lineas:[{p:'polo-basico',v:'M|blanco',cant:4,precio:29.9,costo:12.5}]}; C.guardar(); C.resolver(); await pausa(600);",
+  "revisar": "const l=C.E.borradores.venta.lineas[0]; return {total: txt('.pdv-total.num'), descPromo: l.descPromo, promo: l.promo && l.promo.t, nota: txt('.pdv-linea__nota')}"
+ },
+ {
+  "nombre": "tp-pdv-pack-cobrado",
+  "ruta": "venta-nueva",
+  "antes": "C.E.borradores.venta={cliente:'publico',comp:'boleta',vendedor:'rq',nota:'',lineas:[{p:'polo-basico',v:'M|blanco',cant:4,precio:29.9,costo:12.5}]}; C.guardar(); C.resolver(); await pausa(600); await clic('[data-accion=\"pdv-cobrar\"]', 700); await clic('#confirmar-cobro', 900);",
+  "revisar": "const v=C.E.ventas[C.E.ventas.length-1]; return {id:v.id, total:Math.round(C.totalVenta(v)*100)/100, linea: v.lineas.map(l=>[l.cant,l.precio,l.desc,l.promo&&l.promo.t]), hist: v.historial.map(h=>h.texto).filter(t=>/aplicó/.test(t))}"
+ },
+ {
+  "nombre": "tp-pdv-cupon-previa",
+  "ruta": "venta-nueva",
+  "antes": "C.E.borradores.venta={cliente:'publico',comp:'boleta',vendedor:'rq',nota:'',lineas:[{p:'blusa-lino',v:'S|rosa',cant:2,precio:64.9,costo:27}]}; C.guardar(); C.resolver(); await pausa(600);await clic('[data-accion=\"pdv-vale\"]', 500);await escribir('#vl-codigo','verano10', 350);",
+  "revisar": "return {titulo: txt('#capas .panel h2, #capas h2'), previa: txt('#vl-codigo-msg'), boton: txt('#vl-ok')}"
+ },
+ {
+  "nombre": "tp-pdv-cupon",
+  "ruta": "venta-nueva",
+  "antes": "C.E.borradores.venta={cliente:'publico',comp:'boleta',vendedor:'rq',nota:'',lineas:[{p:'blusa-lino',v:'S|rosa',cant:2,precio:64.9,costo:27}]}; C.guardar(); C.resolver(); await pausa(600);await clic('[data-accion=\"pdv-vale\"]', 500);await escribir('#vl-codigo','VERANO10', 350); await clic('#vl-ok', 700);",
+  "revisar": "const b=C.E.borradores.venta; return {cupon: b.cupon, total: txt('.pdv-total.num'), nota: txt('.pdv-linea__nota')}"
+ },
+ {
+  "nombre": "tp-pdv-cupon-en-panel",
+  "ruta": "venta-nueva",
+  "antes": "C.E.borradores.venta={cliente:'publico',comp:'boleta',vendedor:'rq',nota:'',lineas:[{p:'blusa-lino',v:'S|rosa',cant:2,precio:64.9,costo:27}]}; C.guardar(); C.resolver(); await pausa(600);await clic('[data-accion=\"pdv-vale\"]', 500);await escribir('#vl-codigo','VERANO10', 350); await clic('#vl-ok', 700); await clic('[data-accion=\"pdv-vale\"]', 500);",
+  "revisar": "return txt('.tp-cupon-venta')"
+ },
+ {
+  "nombre": "tp-pdv-cupon-cobrado",
+  "ruta": "venta-nueva",
+  "antes": "C.E.borradores.venta={cliente:'publico',comp:'boleta',vendedor:'rq',nota:'',lineas:[{p:'blusa-lino',v:'S|rosa',cant:2,precio:64.9,costo:27}]}; C.guardar(); C.resolver(); await pausa(600);await clic('[data-accion=\"pdv-vale\"]', 500);await escribir('#vl-codigo','VERANO10', 350); await clic('#vl-ok', 700); await clic('[data-accion=\"pdv-cobrar\"]', 700); await clic('#confirmar-cobro', 900);",
+  "revisar": "const v=C.E.ventas[C.E.ventas.length-1], cu=C.cuponPorCodigo('VERANO10'); return {id:v.id, total:Math.round(C.totalVenta(v)*100)/100, cobros:v.cobros.map(c=>[c.medio,c.monto]), promo:v.lineas[0].promo, borrador: C.E.borradores.venta && C.E.borradores.venta.cupon || null}"
+ },
+ {
+  "nombre": "tp-pdv-cupon-vencido",
+  "ruta": "venta-nueva",
+  "antes": "C.E.borradores.venta={cliente:'publico',comp:'boleta',vendedor:'rq',nota:'',lineas:[{p:'blusa-lino',v:'S|rosa',cant:2,precio:64.9,costo:27}]}; C.guardar(); C.resolver(); await pausa(600);await clic('[data-accion=\"pdv-vale\"]', 500);await escribir('#vl-codigo','aniversario', 350); await clic('#vl-ok', 700);",
+  "revisar": "return {error: txt('#vl-codigo-msg'), cupon: C.E.borradores.venta.cupon || null}"
+ },
+ {
+  "nombre": "tp-pdv-cupon-tope",
+  "ruta": "venta-nueva",
+  "antes": "const cu=C.cuponPorCodigo('VERANO10'); cu.topeTotal=2; C.guardar(); C.E.borradores.venta={cliente:'publico',comp:'boleta',vendedor:'rq',nota:'',lineas:[{p:'blusa-lino',v:'S|rosa',cant:2,precio:64.9,costo:27}]}; C.guardar(); C.resolver(); await pausa(600);await clic('[data-accion=\"pdv-vale\"]', 500);await escribir('#vl-codigo','VERANO10', 350); await clic('#vl-ok', 700);",
+  "revisar": "return {error: txt('#vl-codigo-msg'), cupon: C.E.borradores.venta.cupon || null, estado: C.estadoCupon(C.cuponPorCodigo('VERANO10')).t}"
+ },
+ {
+  "nombre": "tp-pdv-cupon-minimo",
+  "ruta": "venta-nueva",
+  "antes": "C.E.borradores.venta={cliente:'publico',comp:'boleta',vendedor:'rq',nota:'',lineas:[{p:'polo-basico',v:'M|blanco',cant:1,precio:29.9,costo:12.5}]}; C.guardar(); C.resolver(); await pausa(600);await clic('[data-accion=\"pdv-vale\"]', 500);await escribir('#vl-codigo','VERANO10', 350); await clic('#vl-ok', 700);",
+  "revisar": "return {error: txt('#vl-codigo-msg'), cupon: C.E.borradores.venta.cupon || null}"
+ },
+ {
+  "nombre": "tp-pdv-cupon-por-cliente",
+  "ruta": "venta-nueva",
+  "antes": "const t=C.tienda(); t.cupones.push({id:'CU-0099',codigo:'CLIENTE15',tipo:'pct',valor:0.15,minimo:0,en:'todo',topeTotal:null,topeCliente:1,desde:C.dia(-1,'00:00'),hasta:C.dia(10,'23:59'),estado:'activo',situacion:'activo',fecha:C.dia(-1,'10:00'),quien:'rq',historial:[]}); C.guardar(); C.E.borradores.venta={cliente:'publico',comp:'boleta',vendedor:'rq',nota:'',lineas:[{p:'blusa-lino',v:'S|rosa',cant:1,precio:64.9,costo:27}]}; C.guardar(); C.resolver(); await pausa(600);await clic('[data-accion=\"pdv-vale\"]', 500);await escribir('#vl-codigo','CLIENTE15', 350); await clic('#vl-ok', 700);",
+  "revisar": "return {error: txt('#vl-codigo-msg'), cupon: C.E.borradores.venta.cupon || null}"
+ },
+ {
+  "nombre": "tp-pdv-cupon-quitar",
+  "ruta": "venta-nueva",
+  "antes": "C.E.borradores.venta={cliente:'publico',comp:'boleta',vendedor:'rq',nota:'',lineas:[{p:'blusa-lino',v:'S|rosa',cant:2,precio:64.9,costo:27}]}; C.guardar(); C.resolver(); await pausa(600);await clic('[data-accion=\"pdv-vale\"]', 500);await escribir('#vl-codigo','VERANO10', 350); await clic('#vl-ok', 700); await clic('[data-accion=\"pdv-vale\"]', 500); await clic('#vl-sin-cupon', 600);",
+  "revisar": "const b=C.E.borradores.venta; return {cupon: b.cupon || null, total: txt('.pdv-total.num'), aviso: txt('.aviso-flota, [role=status]')}"
+ },
+ {
+  "nombre": "tp-pdv-cupon-y-pack",
+  "ruta": "venta-nueva",
+  "antes": "C.E.borradores.venta={cliente:'publico',comp:'boleta',vendedor:'rq',nota:'',lineas:[{p:'polo-basico',v:'M|blanco',cant:4,precio:29.9,costo:12.5},{p:'blusa-lino',v:'S|rosa',cant:1,precio:64.9,costo:27}]}; C.guardar(); C.resolver(); await pausa(600);await clic('[data-accion=\"pdv-vale\"]', 500);await escribir('#vl-codigo','VERANO10', 350); await clic('#vl-ok', 700);",
+  "revisar": "const b=C.E.borradores.venta; return {cupon: b.cupon || null, total: txt('.pdv-total.num'), lineas: b.lineas.map(l=>[l.p,l.descPromo,l.promo&&l.promo.t])}"
+ },
+ {
+  "nombre": "tp-vales",
+  "ruta": "vales",
+  "revisar": "return {botones: txt('.encabezado__acciones, .pagina header'), chips: txt('#vale-chips')}"
+ },
+ {
+  "nombre": "tp-vales-certificados",
+  "ruta": "vales",
+  "antes": "await clic('[data-accion=\"vale-filtro\"][data-valor=\"certificados\"]', 400);",
+  "revisar": "return txt('#vale-res tbody')"
+ },
+ {
+  "nombre": "tp-vales-buscar-para",
+  "ruta": "vales",
+  "antes": "await escribir('#vale-q','andrea', 400);",
+  "revisar": "return txt('#vale-res tbody')"
+ },
+ {
+  "nombre": "tp-cert",
+  "ruta": "vale-R-1001",
+  "revisar": "const v=C.vale('R-1001'); return {estado: C.estadoVale(v).t, saldo: C.saldoVale(v), barras: txt('.vale-papel__barras')}",
+  "tomas": 2
+ },
+ {
+  "nombre": "tp-cert-panel",
+  "ruta": "vales",
+  "antes": "await clic('[data-accion=\"cert-vender\"]', 500); await clic('[data-cr-monto=\"150\"]', 200); await escribir('#cr-para','Sofía Vargas'); await escribir('#cr-de','Pedro Vargas'); await escribir('#cr-mensaje','¡Feliz aniversario!');",
+  "revisar": "return {boton: txt('#cr-ok')}"
+ },
+ {
+  "nombre": "tp-cert-falta",
+  "ruta": "vales",
+  "antes": "await clic('[data-accion=\"cert-vender\"]', 500); await clic('#cr-ok', 400);",
+  "revisar": "return {monto: txt('#cr-monto-msg'), cobro: !!document.querySelector('#confirmar-cobro')}"
+ },
+ {
+  "nombre": "tp-cert-vendido",
+  "ruta": "vales",
+  "antes": "window.__s0=C.saldoLugar(C.sede('gam').caja); window.__n=C.E.ventas.length; await clic('[data-accion=\"cert-vender\"]', 500); await clic('[data-cr-monto=\"150\"]', 200); await escribir('#cr-para','Sofía Vargas'); await escribir('#cr-de','Pedro Vargas'); await escribir('#cr-mensaje','¡Feliz aniversario!'); await clic('#cr-ok', 600); await clic('#confirmar-cobro', 900);",
+  "revisar": "const t=C.tienda(), v=t.vales[t.vales.length-1], m=C.movimientosDinero(C.HOY).filter(x=>/Certificado/.test(x.texto)); return {ruta: location.hash, id: v.id, monto: v.monto, saldo: C.saldoVale(v), para: v.origen.para, caja: [window.__s0, C.saldoLugar(C.sede('gam').caja)], movs: m.map(x=>[x.texto,x.monto,x.lugar]), ventasNuevas: C.E.ventas.length - window.__n}"
+ },
+ {
+  "nombre": "tp-cert-vendido-dinero",
+  "ruta": "vales",
+  "antes": "await clic('[data-accion=\"cert-vender\"]', 500); await clic('[data-cr-monto=\"150\"]', 200); await escribir('#cr-para','Sofía Vargas'); await escribir('#cr-de','Pedro Vargas'); await escribir('#cr-mensaje','¡Feliz aniversario!'); await clic('#cr-ok', 600); await clic('#confirmar-cobro', 900); C.ir('cobros-dinero'); await pausa(700);",
+  "revisar": "const t=document.body.textContent.replace(/\\s+/g,' '); const i=t.indexOf('Certificado de regalo R1002'); return i<0 ? null : t.slice(i, i+90)"
+ },
+ {
+  "nombre": "tp-cert-canje",
+  "ruta": "venta-nueva",
+  "antes": "C.E.borradores.venta={cliente:'publico',comp:'boleta',vendedor:'rq',nota:'',lineas:[{p:'casaca-denim',v:'M|azul',cant:1,precio:139,costo:60}]}; C.guardar(); C.resolver(); await pausa(600);await clic('[data-accion=\"pdv-vale\"]', 500);await escribir('#vl-codigo','r1001-njqj', 350); await clic('#vl-ok', 700); await clic('[data-accion=\"pdv-cobrar\"]', 700); await clic('#confirmar-cobro', 900);",
+  "revisar": "const v=C.E.ventas[C.E.ventas.length-1], c=C.vale('R-1001'); return {id:v.id, comp:v.comp, total:C.totalVenta(v), cobros:v.cobros.map(x=>[x.medio,x.monto]), saldo:C.saldoVale(c), estado:C.estadoVale(c).t}"
+ },
+ {
+  "nombre": "tp-cert-usado",
+  "ruta": "vale-R-1001",
+  "antes": "C.E.borradores.venta={cliente:'publico',comp:'boleta',vendedor:'rq',nota:'',lineas:[{p:'blusa-lino',v:'S|rosa',cant:1,precio:64.9,costo:27}]}; C.guardar(); C.resolver(); await pausa(600); C.ir('venta-nueva'); await pausa(600); await clic('[data-accion=\"pdv-vale\"]', 500);await escribir('#vl-codigo','R1001NJQJ', 350); await clic('#vl-ok', 700); await clic('[data-accion=\"pdv-cobrar\"]', 900); C.ir('vale-R-1001'); await pausa(700);",
+  "revisar": "const c=C.vale('R-1001'); return {saldo: C.saldoVale(c), usos: c.usos.length, lista: txt('section[aria-labelledby=\"t-usos\"]')}",
+  "tomas": 2
+ },
+ {
+  "nombre": "tp-cert-anular",
+  "ruta": "vale-R-1001",
+  "antes": "window.__s0=C.saldoLugar(C.sede('gam').caja); await clic('[data-accion=\"vale-menu\"]', 400); await clic(porTexto('[role=menuitem]','Anular y devolver'), 700);",
+  "revisar": "const c=C.vale('R-1001'); return {estado: C.estadoVale(c).t, pagos: c.pagos.map(p=>[p.medio,p.monto]), caja:[window.__s0, C.saldoLugar(C.sede('gam').caja)], aviso: txt('.aviso-flota, [role=status]')}"
+ },
+ {
+  "nombre": "tp-dr-cupones",
+  "ruta": "promocion-cupones",
+  "antes": "await como('dr');",
+  "revisar": "return {crear: !!document.querySelector('a[href=\"#promocion-cupon-nuevo\"]'), menu: document.querySelectorAll('[data-accion=\"cu-menu\"]').length}"
+ },
+ {
+  "nombre": "tp-dr-cert-vender",
+  "ruta": "vales",
+  "antes": "await como('dr'); window.__s0=C.saldoLugar(C.sede('gam').caja); await clic('[data-accion=\"cert-vender\"]', 500); await clic('[data-cr-monto=\"150\"]', 200); await escribir('#cr-para','Sofía Vargas'); await escribir('#cr-de','Pedro Vargas'); await escribir('#cr-mensaje','¡Feliz aniversario!'); await clic('#cr-ok', 600); await clic('#confirmar-cobro', 900);",
+  "revisar": "const t=C.tienda(), v=t.vales[t.vales.length-1]; return {id:v.id, quien:v.quien, caja:[window.__s0, C.saldoLugar(C.sede('gam').caja)]}"
+ },
+ {
+  "nombre": "tp-lc-cupones",
+  "ruta": "promocion-cupones",
+  "antes": "await como('lc');",
+  "revisar": "return {crear: !!document.querySelector('a[href=\"#promocion-cupon-nuevo\"]'), menu: document.querySelectorAll('[data-accion=\"cu-menu\"]').length, filas: document.querySelectorAll('#cu-res tbody tr').length}"
+ },
+ {
+  "nombre": "tp-lc-cupon",
+  "ruta": "promocion-cupon-CU-0001",
+  "antes": "await como('lc');",
+  "revisar": "return {compartir: !!document.querySelector('[data-accion=\"cu-compartir\"]'), menu: !!document.querySelector('[data-accion=\"cu-menu\"]')}"
+ },
+ {
+  "nombre": "tp-lc-cupon-nuevo",
+  "ruta": "promocion-cupon-nuevo",
+  "antes": "await como('lc');",
+  "revisar": "return txt('.vacio h2')"
+ },
+ {
+  "nombre": "tp-lc-vales",
+  "ruta": "vales",
+  "antes": "await como('lc');",
+  "revisar": "return {vender: !!document.querySelector('[data-accion=\"cert-vender\"]'), crear: !!document.querySelector('[data-accion=\"vale-crear\"]')}"
+ },
+ {
+  "nombre": "tp-lc-pdv-cupon",
+  "ruta": "venta-nueva",
+  "antes": "await como('lc'); C.E.borradores.venta={cliente:'publico',comp:'boleta',vendedor:'rq',nota:'',lineas:[{p:'blusa-lino',v:'S|rosa',cant:2,precio:64.9,costo:27}]}; C.guardar(); C.resolver(); await pausa(600);await clic('[data-accion=\"pdv-vale\"]', 500);await escribir('#vl-codigo','VERANO10', 350); await clic('#vl-ok', 700);",
+  "revisar": "return {cupon: C.E.borradores.venta.cupon || null, total: txt('.pdv-total.num')}"
+ },
+ {
+  "nombre": "tp-ct-vales",
+  "ruta": "vales",
+  "antes": "C.miembro('dr').rol = 'contador'; await como('dr');",
+  "revisar": "return {vender: !!document.querySelector('[data-accion=\"cert-vender\"]'), titulo: txt('h1')}"
+ },
+ {
+  "nombre": "tp-ct-cert",
+  "ruta": "vale-R-1001",
+  "antes": "C.miembro('dr').rol = 'contador'; await como('dr');",
+  "revisar": "return {usar: !!document.querySelector('[data-accion=\"vale-usar\"]'), menu: !!document.querySelector('[data-accion=\"vale-menu\"]'), titulo: txt('h1')}"
+ },
+ {
+  "nombre": "tp-ct-cupones",
+  "ruta": "promocion-cupones",
+  "antes": "C.miembro('dr').rol = 'contador'; await como('dr');",
+  "revisar": "return {crear: !!document.querySelector('a[href=\"#promocion-cupon-nuevo\"]'), titulo: txt('h1'), filas: document.querySelectorAll('#cu-res tbody tr').length}"
+ },
+ {
+  "nombre": "tp-basico-pdv-panel",
+  "ruta": "venta-nueva",
+  "antes": "C.E.negocioDatos.plan='p1'; C.E.prueba=null; C.guardar(); C.resolver(); await pausa(300); C.E.borradores.venta={cliente:'publico',comp:'boleta',vendedor:'rq',nota:'',lineas:[{p:'blusa-lino',v:'S|rosa',cant:2,precio:64.9,costo:27}]}; C.guardar(); C.resolver(); await pausa(600);await clic('[data-accion=\"pdv-vale\"]', 500);",
+  "revisar": "return {candado: txt('.tp-candado'), titulo: txt('#capas h2')}"
+ },
+ {
+  "nombre": "tp-basico-pdv-cupon",
+  "ruta": "venta-nueva",
+  "antes": "C.E.negocioDatos.plan='p1'; C.E.prueba=null; C.guardar(); C.resolver(); await pausa(300); C.E.borradores.venta={cliente:'publico',comp:'boleta',vendedor:'rq',nota:'',lineas:[{p:'blusa-lino',v:'S|rosa',cant:2,precio:64.9,costo:27}]}; C.guardar(); C.resolver(); await pausa(600);await clic('[data-accion=\"pdv-vale\"]', 500);await escribir('#vl-codigo','VERANO10', 350); await clic('#vl-ok', 700);",
+  "revisar": "return {error: txt('#vl-codigo-msg'), cupon: C.E.borradores.venta.cupon || null}"
+ },
+ {
+  "nombre": "tp-basico-pdv-pack",
+  "ruta": "venta-nueva",
+  "antes": "C.E.negocioDatos.plan='p1'; C.E.prueba=null; C.guardar(); C.resolver(); await pausa(300); C.E.borradores.venta={cliente:'publico',comp:'boleta',vendedor:'rq',nota:'',lineas:[{p:'polo-basico',v:'M|blanco',cant:4,precio:29.9,costo:12.5}]}; C.guardar(); C.resolver(); await pausa(600);",
+  "revisar": "return {total: txt('.pdv-total.num'), promo: C.E.borradores.venta.lineas[0].promo || null}"
+ },
+ {
+  "nombre": "tp-basico-vales",
+  "ruta": "vales",
+  "antes": "C.E.negocioDatos.plan='p1'; C.E.prueba=null; C.guardar(); C.resolver(); await pausa(300);",
+  "revisar": "return txt('h1, .sin-plan h2')"
+ },
+ {
+  "nombre": "tp-sincupones-cupones",
+  "ruta": "promocion-cupones",
+  "antes": "const pl=MAQUETA.planes.find(x=>x.id==='p2'); pl.funciones=pl.funciones.filter(f=>f!=='cupones'); C.E.prueba=null; C.resolver(); await pausa(300);",
+  "revisar": "return txt('.sin-plan')"
+ },
+ {
+  "nombre": "tp-sincupones-pack",
+  "ruta": "promocion-nueva",
+  "antes": "const pl=MAQUETA.planes.find(x=>x.id==='p2'); pl.funciones=pl.funciones.filter(f=>f!=='cupones'); C.E.prueba=null; C.resolver(); await pausa(300);",
+  "revisar": "return {candado: txt('.tp-opcion-candado'), elegible: !!document.querySelector('[data-accion=\"prn-tipo\"][data-valor=\"pack\"]')}"
+ },
+ {
+  "nombre": "tp-sincupones-vales",
+  "ruta": "vales",
+  "antes": "const pl=MAQUETA.planes.find(x=>x.id==='p2'); pl.funciones=pl.funciones.filter(f=>f!=='cupones'); C.E.prueba=null; C.resolver(); await pausa(300); await clic('[data-accion=\"cert-vender\"]', 500);",
+  "revisar": "return txt('#capas .sin-plan')"
+ },
+ {
+  "nombre": "tp-sincupones-pdv-pack",
+  "ruta": "venta-nueva",
+  "antes": "const pl=MAQUETA.planes.find(x=>x.id==='p2'); pl.funciones=pl.funciones.filter(f=>f!=='cupones'); C.E.prueba=null; C.resolver(); await pausa(300); C.E.borradores.venta={cliente:'publico',comp:'boleta',vendedor:'rq',nota:'',lineas:[{p:'polo-basico',v:'M|blanco',cant:4,precio:29.9,costo:12.5}]}; C.guardar(); C.resolver(); await pausa(600);",
+  "revisar": "return {total: txt('.pdv-total.num'), promo: C.E.borradores.venta.lineas[0].promo || null}"
+ },
+ {
+  "nombre": "tp-sincupones-pdv-panel",
+  "ruta": "venta-nueva",
+  "antes": "const pl=MAQUETA.planes.find(x=>x.id==='p2'); pl.funciones=pl.funciones.filter(f=>f!=='cupones'); C.E.prueba=null; C.resolver(); await pausa(300); C.E.borradores.venta={cliente:'publico',comp:'boleta',vendedor:'rq',nota:'',lineas:[{p:'blusa-lino',v:'S|rosa',cant:2,precio:64.9,costo:27}]}; C.guardar(); C.resolver(); await pausa(600);await clic('[data-accion=\"pdv-vale\"]', 500);",
+  "revisar": "return txt('.tp-candado')"
+ },
+ {
+  "nombre": "tp-1024-cupon",
+  "ruta": "promocion-cupon-CU-0001",
+  "w": 1024,
+  "h": 768
+ },
+ {
+  "nombre": "tp-1024-pack",
+  "ruta": "promocion-nueva",
+  "antes": "await clic('[data-accion=\"prn-tipo\"][data-valor=\"pack\"]', 300); const s=document.querySelector('#prn-en'); s.value='lista'; s.dispatchEvent(new Event('change',{bubbles:true})); await pausa(300); await clic('[data-accion=\"prn-pack-prod\"][data-valor=\"polo-basico\"]', 200);",
+  "w": 1024,
+  "h": 768
+ },
+ {
+  "nombre": "tp-1024-vales",
+  "ruta": "vales",
+  "w": 1024,
+  "h": 768
+ },
+ {
+  "nombre": "tp-cel-cupones",
+  "ruta": "promocion-cupones",
+  "w": 390,
+  "h": 844
+ },
+ {
+  "nombre": "tp-cel-cupon",
+  "ruta": "promocion-cupon-CU-0001",
+  "w": 390,
+  "h": 844,
+  "tomas": 3
+ },
+ {
+  "nombre": "tp-cel-cupon-nuevo",
+  "ruta": "promocion-cupon-nuevo",
+  "w": 390,
+  "h": 844,
+  "tomas": 3
+ },
+ {
+  "nombre": "tp-cel-pack",
+  "ruta": "promocion-nueva",
+  "antes": "await clic('[data-accion=\"prn-tipo\"][data-valor=\"pack\"]', 300); const s=document.querySelector('#prn-en'); s.value='lista'; s.dispatchEvent(new Event('change',{bubbles:true})); await pausa(300); await clic('[data-accion=\"prn-pack-prod\"][data-valor=\"polo-basico\"]', 200); await escribir('#prn-precio','50');",
+  "w": 390,
+  "h": 844,
+  "tomas": 3
+ },
+ {
+  "nombre": "tp-cel-vales",
+  "ruta": "vales",
+  "w": 390,
+  "h": 844,
+  "tomas": 2
+ },
+ {
+  "nombre": "tp-cel-cert",
+  "ruta": "vale-R-1001",
+  "w": 390,
+  "h": 844,
+  "tomas": 3
+ },
+ {
+  "nombre": "tp-cel-cert-panel",
+  "ruta": "vales",
+  "antes": "await clic('[data-accion=\"cert-vender\"]', 500); await clic('[data-cr-monto=\"150\"]', 200); await escribir('#cr-para','Sofía Vargas'); await escribir('#cr-de','Pedro Vargas'); await escribir('#cr-mensaje','¡Feliz aniversario!');",
+  "w": 390,
+  "h": 844,
+  "tomas": 2
+ },
+ {
+  "nombre": "tp-cel-pdv-panel",
+  "ruta": "venta-nueva",
+  "antes": "C.E.borradores.venta={cliente:'publico',comp:'boleta',vendedor:'rq',nota:'',lineas:[{p:'blusa-lino',v:'S|rosa',cant:2,precio:64.9,costo:27}]}; C.guardar(); C.resolver(); await pausa(600); await clic('[data-accion=\"pdv-ver-venta\"]', 400); await clic('[data-accion=\"pdv-vale\"]', 500);await escribir('#vl-codigo','VERANO10', 350);",
+  "revisar": "return txt('#vl-codigo-msg')",
+  "w": 390,
+  "h": 844
+ },
+ {
+  "nombre": "tp-cel-pdv-cupon",
+  "ruta": "venta-nueva",
+  "antes": "C.E.borradores.venta={cliente:'publico',comp:'boleta',vendedor:'rq',nota:'',lineas:[{p:'blusa-lino',v:'S|rosa',cant:2,precio:64.9,costo:27}]}; C.guardar(); C.resolver(); await pausa(600); await clic('[data-accion=\"pdv-ver-venta\"]', 400); await clic('[data-accion=\"pdv-vale\"]', 500);await escribir('#vl-codigo','VERANO10', 350); await clic('#vl-ok', 700);",
+  "revisar": "return {total: txt('.pdv-total.num'), cupon: C.E.borradores.venta.cupon || null}",
+  "w": 390,
+  "h": 844
+ },
+ {
+  "nombre": "tp-cel-pdv-pack",
+  "ruta": "venta-nueva",
+  "antes": "C.E.borradores.venta={cliente:'publico',comp:'boleta',vendedor:'rq',nota:'',lineas:[{p:'polo-basico',v:'M|blanco',cant:4,precio:29.9,costo:12.5}]}; C.guardar(); C.resolver(); await pausa(600); await clic('[data-accion=\"pdv-ver-venta\"]', 400);",
+  "revisar": "return txt('.pdv-linea__nota')",
+  "w": 390,
+  "h": 844
+ },
+ {
+  "nombre": "tp-osc-cupones",
+  "ruta": "promocion-cupones",
+  "oscuro": true
+ },
+ {
+  "nombre": "tp-osc-cupon",
+  "ruta": "promocion-cupon-CU-0001",
+  "oscuro": true
+ },
+ {
+  "nombre": "tp-osc-cert",
+  "ruta": "vale-R-1001",
+  "oscuro": true
+ },
+ {
+  "nombre": "tp-osc-pdv-panel",
+  "ruta": "venta-nueva",
+  "antes": "C.E.borradores.venta={cliente:'publico',comp:'boleta',vendedor:'rq',nota:'',lineas:[{p:'blusa-lino',v:'S|rosa',cant:2,precio:64.9,costo:27}]}; C.guardar(); C.resolver(); await pausa(600);await clic('[data-accion=\"pdv-vale\"]', 500);await escribir('#vl-codigo','VERANO10', 350); await clic('#vl-ok', 700); await clic('[data-accion=\"pdv-vale\"]', 500);",
+  "oscuro": true
+ },
+ {
+  "nombre": "tp-osc-pack-candado",
+  "ruta": "promocion-nueva",
+  "antes": "const pl=MAQUETA.planes.find(x=>x.id==='p2'); pl.funciones=pl.funciones.filter(f=>f!=='cupones'); C.E.prueba=null; C.resolver(); await pausa(300);",
+  "oscuro": true
+ },
+ {
+  "nombre": "tp-osc-cel-cert",
+  "ruta": "vale-R-1001",
+  "oscuro": true,
+  "w": 390,
+  "h": 844,
+  "tomas": 2
+ }
+]

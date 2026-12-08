@@ -1,0 +1,502 @@
+[
+ {
+  "nombre": "v-bancos",
+  "ruta": "bancos",
+  "tomas": 2,
+  "antes": "if (C.E.bancos || C.E.negocioDatos.plan === 'p3') { const t = C.E.pref.tema; C.reiniciar(); C.E.pref.tema = t; C.guardar(); C.resolver(); await pausa(300); }C.E.negocioDatos.plan='p3'; C.guardar(); C.resolver(); await pausa(300);",
+  "revisar": "return { cuentas: document.querySelectorAll('.ba-cuenta').length, filas: document.querySelectorAll('.fila-enlace-bloque').length, meses: [...document.querySelectorAll('.ba-mes h3')].map(x => x.textContent), boton: !!document.querySelector('.enc [data-accion=ba-conciliar]'), propuesta: !!document.querySelector('.enc .etiqueta') };"
+ },
+ {
+  "nombre": "v-bancos-1024",
+  "ruta": "bancos",
+  "w": 1024,
+  "h": 768,
+  "tomas": 2,
+  "antes": "if (C.E.bancos || C.E.negocioDatos.plan === 'p3') { const t = C.E.pref.tema; C.reiniciar(); C.E.pref.tema = t; C.guardar(); C.resolver(); await pausa(300); }C.E.negocioDatos.plan='p3'; C.guardar(); C.resolver(); await pausa(300);"
+ },
+ {
+  "nombre": "v-bancos-cel",
+  "ruta": "bancos",
+  "w": 390,
+  "h": 844,
+  "tomas": 3,
+  "antes": "if (C.E.bancos || C.E.negocioDatos.plan === 'p3') { const t = C.E.pref.tema; C.reiniciar(); C.E.pref.tema = t; C.guardar(); C.resolver(); await pausa(300); }C.E.negocioDatos.plan='p3'; C.guardar(); C.resolver(); await pausa(300);"
+ },
+ {
+  "nombre": "v-bancos-oscuro",
+  "ruta": "bancos",
+  "oscuro": true,
+  "antes": "if (C.E.bancos || C.E.negocioDatos.plan === 'p3') { const t = C.E.pref.tema; C.reiniciar(); C.E.pref.tema = t; C.guardar(); C.resolver(); await pausa(300); }C.E.negocioDatos.plan='p3'; C.guardar(); C.resolver(); await pausa(300);"
+ },
+ {
+  "nombre": "v-bancos-cel-oscuro",
+  "ruta": "bancos",
+  "w": 390,
+  "h": 844,
+  "oscuro": true,
+  "antes": "if (C.E.bancos || C.E.negocioDatos.plan === 'p3') { const t = C.E.pref.tema; C.reiniciar(); C.E.pref.tema = t; C.guardar(); C.resolver(); await pausa(300); }C.E.negocioDatos.plan='p3'; C.guardar(); C.resolver(); await pausa(300);"
+ },
+ {
+  "nombre": "v-bancos-pro",
+  "ruta": "bancos",
+  "antes": "if (C.E.bancos || C.E.negocioDatos.plan === 'p3') { const t = C.E.pref.tema; C.reiniciar(); C.E.pref.tema = t; C.guardar(); C.resolver(); await pausa(300); }",
+  "revisar": "return { candado: /plan Premium/.test(document.querySelector('#contenido').textContent), sembrado: !!C.E.bancos };"
+ },
+ {
+  "nombre": "v-conc-pro",
+  "ruta": "conciliacion-c5",
+  "antes": "if (C.E.bancos || C.E.negocioDatos.plan === 'p3') { const t = C.E.pref.tema; C.reiniciar(); C.E.pref.tema = t; C.guardar(); C.resolver(); await pausa(300); }",
+  "revisar": "return { candado: /plan Premium/.test(document.querySelector('#contenido').textContent) };"
+ },
+ {
+  "nombre": "v-conc",
+  "ruta": "conciliacion-c5",
+  "tomas": 3,
+  "revisar": "const L = (t) => porTexto('.ba-linea', t); const B = (t, a) => L(t).querySelector('[data-accion=' + (a || 'ba-hacer') + ']'); const c5 = () => C.bancos().conc.find(c => c.id === 'c5'); const est = () => ({ dif: txt('#ba-dif'), codd: txt('#ba-saldo-codd'), falta: txt('#ba-n-falta'), cuadra: txt('#ba-n-cuadra'), b: document.querySelectorAll('.ba-col--b .ba-linea').length, a: document.querySelectorAll('.ba-col--a .ba-linea').length, dist: document.querySelectorAll('.ba-distinto').length, toast: txt('.toast') });const c = c5(), s = (l) => l.reduce((x, y) => x + y.monto, 0); const sb = c.banco.filter(b => !c.pares.some(p => p.b === b.id)), sa = c.anotado.filter(a => !c.pares.some(p => p.a === a.id)); return { ...est(), identidad: Math.round((c.saldoBanco - c.saldoAnotado - (s(sb) - s(sa))) * 100) / 100, banco: c.banco.length, anotado: c.anotado.length, pares: c.pares.length, venia: document.body.textContent.includes('Venía pendiente'), alinea: [...new Set([...document.querySelectorAll('.ba-par:not(.ba-par--cab) .ba-par__monto')].map(x => Math.round(x.getBoundingClientRect().left)))] };",
+  "antes": "if (C.E.bancos || C.E.negocioDatos.plan === 'p3') { const t = C.E.pref.tema; C.reiniciar(); C.E.pref.tema = t; C.guardar(); C.resolver(); await pausa(300); }C.E.negocioDatos.plan='p3'; C.guardar(); C.resolver(); await pausa(300);const L = (t) => porTexto('.ba-linea', t); const B = (t, a) => L(t).querySelector('[data-accion=' + (a || 'ba-hacer') + ']'); const c5 = () => C.bancos().conc.find(c => c.id === 'c5'); const est = () => ({ dif: txt('#ba-dif'), codd: txt('#ba-saldo-codd'), falta: txt('#ba-n-falta'), cuadra: txt('#ba-n-cuadra'), b: document.querySelectorAll('.ba-col--b .ba-linea').length, a: document.querySelectorAll('.ba-col--a .ba-linea').length, dist: document.querySelectorAll('.ba-distinto').length, toast: txt('.toast') });"
+ },
+ {
+  "nombre": "v-conc-1024",
+  "ruta": "conciliacion-c5",
+  "w": 1024,
+  "h": 768,
+  "tomas": 4,
+  "revisar": "return { alinea: [...new Set([...document.querySelectorAll('.ba-par:not(.ba-par--cab) .ba-par__monto')].map(x => Math.round(x.getBoundingClientRect().left)))] };",
+  "antes": "if (C.E.bancos || C.E.negocioDatos.plan === 'p3') { const t = C.E.pref.tema; C.reiniciar(); C.E.pref.tema = t; C.guardar(); C.resolver(); await pausa(300); }C.E.negocioDatos.plan='p3'; C.guardar(); C.resolver(); await pausa(300);const L = (t) => porTexto('.ba-linea', t); const B = (t, a) => L(t).querySelector('[data-accion=' + (a || 'ba-hacer') + ']'); const c5 = () => C.bancos().conc.find(c => c.id === 'c5'); const est = () => ({ dif: txt('#ba-dif'), codd: txt('#ba-saldo-codd'), falta: txt('#ba-n-falta'), cuadra: txt('#ba-n-cuadra'), b: document.querySelectorAll('.ba-col--b .ba-linea').length, a: document.querySelectorAll('.ba-col--a .ba-linea').length, dist: document.querySelectorAll('.ba-distinto').length, toast: txt('.toast') });"
+ },
+ {
+  "nombre": "v-conc-cel",
+  "ruta": "conciliacion-c5",
+  "w": 390,
+  "h": 844,
+  "tomas": 5,
+  "revisar": "const v = (s) => { const x = document.querySelector(s); return !!x && x.offsetParent !== null; }; return { tabs: v('.ba-tabs'), colB: v('.ba-col--b'), colA: v('.ba-col--a'), alinea: [...new Set([...document.querySelectorAll('.ba-par:not(.ba-par--cab) .ba-par__monto')].map(x => Math.round(x.getBoundingClientRect().left)))] };",
+  "antes": "if (C.E.bancos || C.E.negocioDatos.plan === 'p3') { const t = C.E.pref.tema; C.reiniciar(); C.E.pref.tema = t; C.guardar(); C.resolver(); await pausa(300); }C.E.negocioDatos.plan='p3'; C.guardar(); C.resolver(); await pausa(300);const L = (t) => porTexto('.ba-linea', t); const B = (t, a) => L(t).querySelector('[data-accion=' + (a || 'ba-hacer') + ']'); const c5 = () => C.bancos().conc.find(c => c.id === 'c5'); const est = () => ({ dif: txt('#ba-dif'), codd: txt('#ba-saldo-codd'), falta: txt('#ba-n-falta'), cuadra: txt('#ba-n-cuadra'), b: document.querySelectorAll('.ba-col--b .ba-linea').length, a: document.querySelectorAll('.ba-col--a .ba-linea').length, dist: document.querySelectorAll('.ba-distinto').length, toast: txt('.toast') });"
+ },
+ {
+  "nombre": "v-conc-cel-tab",
+  "ruta": "conciliacion-c5",
+  "w": 390,
+  "h": 844,
+  "tomas": 2,
+  "antes": "if (C.E.bancos || C.E.negocioDatos.plan === 'p3') { const t = C.E.pref.tema; C.reiniciar(); C.E.pref.tema = t; C.guardar(); C.resolver(); await pausa(300); }C.E.negocioDatos.plan='p3'; C.guardar(); C.resolver(); await pausa(300);const L = (t) => porTexto('.ba-linea', t); const B = (t, a) => L(t).querySelector('[data-accion=' + (a || 'ba-hacer') + ']'); const c5 = () => C.bancos().conc.find(c => c.id === 'c5'); const est = () => ({ dif: txt('#ba-dif'), codd: txt('#ba-saldo-codd'), falta: txt('#ba-n-falta'), cuadra: txt('#ba-n-cuadra'), b: document.querySelectorAll('.ba-col--b .ba-linea').length, a: document.querySelectorAll('.ba-col--a .ba-linea').length, dist: document.querySelectorAll('.ba-distinto').length, toast: txt('.toast') });await clic('[data-accion=ba-tab][data-lado=a]'); document.querySelector('.ba-tabs').scrollIntoView({block:'start'});",
+  "revisar": "const v = (s) => { const x = document.querySelector(s); return !!x && x.offsetParent !== null; }; return { colB: v('.ba-col--b'), colA: v('.ba-col--a'), apretado: document.querySelector('[data-accion=ba-tab][data-lado=a]').getAttribute('aria-pressed') };"
+ },
+ {
+  "nombre": "v-conc-oscuro",
+  "ruta": "conciliacion-c5",
+  "oscuro": true,
+  "tomas": 3,
+  "antes": "if (C.E.bancos || C.E.negocioDatos.plan === 'p3') { const t = C.E.pref.tema; C.reiniciar(); C.E.pref.tema = t; C.guardar(); C.resolver(); await pausa(300); }C.E.negocioDatos.plan='p3'; C.guardar(); C.resolver(); await pausa(300);const L = (t) => porTexto('.ba-linea', t); const B = (t, a) => L(t).querySelector('[data-accion=' + (a || 'ba-hacer') + ']'); const c5 = () => C.bancos().conc.find(c => c.id === 'c5'); const est = () => ({ dif: txt('#ba-dif'), codd: txt('#ba-saldo-codd'), falta: txt('#ba-n-falta'), cuadra: txt('#ba-n-cuadra'), b: document.querySelectorAll('.ba-col--b .ba-linea').length, a: document.querySelectorAll('.ba-col--a .ba-linea').length, dist: document.querySelectorAll('.ba-distinto').length, toast: txt('.toast') });"
+ },
+ {
+  "nombre": "v-conc-cel-oscuro",
+  "ruta": "conciliacion-c5",
+  "w": 390,
+  "h": 844,
+  "oscuro": true,
+  "tomas": 2,
+  "antes": "if (C.E.bancos || C.E.negocioDatos.plan === 'p3') { const t = C.E.pref.tema; C.reiniciar(); C.E.pref.tema = t; C.guardar(); C.resolver(); await pausa(300); }C.E.negocioDatos.plan='p3'; C.guardar(); C.resolver(); await pausa(300);const L = (t) => porTexto('.ba-linea', t); const B = (t, a) => L(t).querySelector('[data-accion=' + (a || 'ba-hacer') + ']'); const c5 = () => C.bancos().conc.find(c => c.id === 'c5'); const est = () => ({ dif: txt('#ba-dif'), codd: txt('#ba-saldo-codd'), falta: txt('#ba-n-falta'), cuadra: txt('#ba-n-cuadra'), b: document.querySelectorAll('.ba-col--b .ba-linea').length, a: document.querySelectorAll('.ba-col--a .ba-linea').length, dist: document.querySelectorAll('.ba-distinto').length, toast: txt('.toast') });"
+ },
+ {
+  "nombre": "v-conc-todos",
+  "ruta": "conciliacion-c5",
+  "antes": "if (C.E.bancos || C.E.negocioDatos.plan === 'p3') { const t = C.E.pref.tema; C.reiniciar(); C.E.pref.tema = t; C.guardar(); C.resolver(); await pausa(300); }C.E.negocioDatos.plan='p3'; C.guardar(); C.resolver(); await pausa(300);const L = (t) => porTexto('.ba-linea', t); const B = (t, a) => L(t).querySelector('[data-accion=' + (a || 'ba-hacer') + ']'); const c5 = () => C.bancos().conc.find(c => c.id === 'c5'); const est = () => ({ dif: txt('#ba-dif'), codd: txt('#ba-saldo-codd'), falta: txt('#ba-n-falta'), cuadra: txt('#ba-n-cuadra'), b: document.querySelectorAll('.ba-col--b .ba-linea').length, a: document.querySelectorAll('.ba-col--a .ba-linea').length, dist: document.querySelectorAll('.ba-distinto').length, toast: txt('.toast') });await clic('[data-accion=ba-ver-todos]'); document.querySelector('#ba-t-cuadra').scrollIntoView({block:'start'});",
+  "tomas": 1,
+  "revisar": "return { pares: document.querySelectorAll('.ba-par:not(.ba-par--cab)').length };"
+ },
+ {
+  "nombre": "v-conc-historial",
+  "ruta": "conciliacion-c5",
+  "antes": "if (C.E.bancos || C.E.negocioDatos.plan === 'p3') { const t = C.E.pref.tema; C.reiniciar(); C.E.pref.tema = t; C.guardar(); C.resolver(); await pausa(300); }C.E.negocioDatos.plan='p3'; C.guardar(); C.resolver(); await pausa(300);const L = (t) => porTexto('.ba-linea', t); const B = (t, a) => L(t).querySelector('[data-accion=' + (a || 'ba-hacer') + ']'); const c5 = () => C.bancos().conc.find(c => c.id === 'c5'); const est = () => ({ dif: txt('#ba-dif'), codd: txt('#ba-saldo-codd'), falta: txt('#ba-n-falta'), cuadra: txt('#ba-n-cuadra'), b: document.querySelectorAll('.ba-col--b .ba-linea').length, a: document.querySelectorAll('.ba-col--a .ba-linea').length, dist: document.querySelectorAll('.ba-distinto').length, toast: txt('.toast') });document.querySelector('#ba-historial').open = true; document.querySelector('#ba-historial').scrollIntoView({block:'start'});"
+ },
+ {
+  "nombre": "v-cerrada-pendiente",
+  "ruta": "conciliacion-c4",
+  "tomas": 2,
+  "antes": "if (C.E.bancos || C.E.negocioDatos.plan === 'p3') { const t = C.E.pref.tema; C.reiniciar(); C.E.pref.tema = t; C.guardar(); C.resolver(); await pausa(300); }C.E.negocioDatos.plan='p3'; C.guardar(); C.resolver(); await pausa(300);",
+  "revisar": "return { aviso: txt('.aviso'), acciones: document.querySelectorAll('.ba-linea__acciones, [data-accion=ba-separar]').length, reabrir: !!document.querySelector('[data-accion=ba-reabrir]'), titulo: txt('#ba-t-falta'), n: txt('#ba-n-falta'), dif: txt('#ba-dif') };"
+ },
+ {
+  "nombre": "v-cerrada-limpia",
+  "ruta": "conciliacion-c3",
+  "antes": "if (C.E.bancos || C.E.negocioDatos.plan === 'p3') { const t = C.E.pref.tema; C.reiniciar(); C.E.pref.tema = t; C.guardar(); C.resolver(); await pausa(300); }C.E.negocioDatos.plan='p3'; C.guardar(); C.resolver(); await pausa(300);",
+  "revisar": "return { aviso: txt('.aviso'), dif: txt('#ba-dif'), pares: txt('#ba-n-cuadra'), alinea: [...new Set([...document.querySelectorAll('.ba-par:not(.ba-par--cab) .ba-par__monto')].map(x => Math.round(x.getBoundingClientRect().left)))] };"
+ },
+ {
+  "nombre": "v-cerrada-cel",
+  "ruta": "conciliacion-c4",
+  "w": 390,
+  "h": 844,
+  "tomas": 2,
+  "antes": "if (C.E.bancos || C.E.negocioDatos.plan === 'p3') { const t = C.E.pref.tema; C.reiniciar(); C.E.pref.tema = t; C.guardar(); C.resolver(); await pausa(300); }C.E.negocioDatos.plan='p3'; C.guardar(); C.resolver(); await pausa(300);"
+ },
+ {
+  "nombre": "v-sin-detalle",
+  "ruta": "conciliacion-c2",
+  "antes": "if (C.E.bancos || C.E.negocioDatos.plan === 'p3') { const t = C.E.pref.tema; C.reiniciar(); C.E.pref.tema = t; C.guardar(); C.resolver(); await pausa(300); }C.E.negocioDatos.plan='p3'; C.guardar(); C.resolver(); await pausa(300);",
+  "revisar": "return { aviso: txt('.aviso'), vacio: txt('.vacio h2') };"
+ },
+ {
+  "nombre": "v-no-existe",
+  "ruta": "conciliacion-nada",
+  "antes": "if (C.E.bancos || C.E.negocioDatos.plan === 'p3') { const t = C.E.pref.tema; C.reiniciar(); C.E.pref.tema = t; C.guardar(); C.resolver(); await pausa(300); }C.E.negocioDatos.plan='p3'; C.guardar(); C.resolver(); await pausa(300);",
+  "revisar": "return txt('.vacio h2');"
+ },
+ {
+  "nombre": "v-vacio-sin-conciliar",
+  "ruta": "bancos",
+  "antes": "if (C.E.bancos || C.E.negocioDatos.plan === 'p3') { const t = C.E.pref.tema; C.reiniciar(); C.E.pref.tema = t; C.guardar(); C.resolver(); await pausa(300); }C.E.negocioDatos.plan='p3'; C.guardar(); C.resolver(); await pausa(300);C.bancos().conc.forEach(c => { c.estado = 'eliminado'; }); C.guardar(); C.resolver(); await pausa(300);",
+  "revisar": "return { vacio: txt('.vacio h2'), cuentas: [...document.querySelectorAll('.ba-cuenta .estado')].map(x => x.textContent) };"
+ },
+ {
+  "nombre": "v-vacio-sin-cuentas",
+  "ruta": "bancos",
+  "antes": "if (C.E.bancos || C.E.negocioDatos.plan === 'p3') { const t = C.E.pref.tema; C.reiniciar(); C.E.pref.tema = t; C.guardar(); C.resolver(); await pausa(300); }C.E.negocioDatos.plan='p3'; C.guardar(); C.resolver(); await pausa(300);const o = MAQUETA.lugaresDinero.slice(); MAQUETA.lugaresDinero.splice(0, o.length, ...o.filter(l => l.tipo === 'caja')); C.resolver(); await pausa(300);",
+  "revisar": "return { vacio: txt('.vacio h2'), boton: txt('.vacio .btn'), avisos: C.avisosBancos().length };"
+ },
+ {
+  "nombre": "v-vacio-cel",
+  "ruta": "bancos",
+  "w": 390,
+  "h": 844,
+  "antes": "if (C.E.bancos || C.E.negocioDatos.plan === 'p3') { const t = C.E.pref.tema; C.reiniciar(); C.E.pref.tema = t; C.guardar(); C.resolver(); await pausa(300); }C.E.negocioDatos.plan='p3'; C.guardar(); C.resolver(); await pausa(300);C.bancos().conc.forEach(c => { c.estado = 'eliminado'; }); C.guardar(); C.resolver(); await pausa(300);"
+ },
+ {
+  "nombre": "r-dueno",
+  "ruta": "bancos",
+  "antes": "if (C.E.bancos || C.E.negocioDatos.plan === 'p3') { const t = C.E.pref.tema; C.reiniciar(); C.E.pref.tema = t; C.guardar(); C.resolver(); await pausa(300); }C.E.negocioDatos.plan='p3'; C.guardar(); C.resolver(); await pausa(300);await como('jq');",
+  "revisar": "return { conciliar: document.querySelectorAll('[data-accion=ba-conciliar]').length, nota: !!document.querySelector('.aviso.info') };"
+ },
+ {
+  "nombre": "r-encargado",
+  "ruta": "bancos",
+  "antes": "if (C.E.bancos || C.E.negocioDatos.plan === 'p3') { const t = C.E.pref.tema; C.reiniciar(); C.E.pref.tema = t; C.guardar(); C.resolver(); await pausa(300); }C.E.negocioDatos.plan='p3'; C.guardar(); C.resolver(); await pausa(300);await como('dr');",
+  "revisar": "return { conciliar: document.querySelectorAll('[data-accion=ba-conciliar]').length, nota: txt('.aviso.info'), ver: txt('.ba-cuenta .btn'), saldos: document.querySelectorAll('.lugar__saldo').length };"
+ },
+ {
+  "nombre": "r-encargado-conc",
+  "ruta": "conciliacion-c5",
+  "tomas": 2,
+  "antes": "if (C.E.bancos || C.E.negocioDatos.plan === 'p3') { const t = C.E.pref.tema; C.reiniciar(); C.E.pref.tema = t; C.guardar(); C.resolver(); await pausa(300); }C.E.negocioDatos.plan='p3'; C.guardar(); C.resolver(); await pausa(300);await como('dr');",
+  "revisar": "return { botones: document.querySelectorAll('#contenido [data-accion^=ba-]:not([data-accion=ba-tab]):not([data-accion=ba-ver-todos])').length, nota: txt('.aviso.info'), lineas: document.querySelectorAll('.ba-linea').length };"
+ },
+ {
+  "nombre": "r-contador",
+  "ruta": "bancos",
+  "antes": "if (C.E.bancos || C.E.negocioDatos.plan === 'p3') { const t = C.E.pref.tema; C.reiniciar(); C.E.pref.tema = t; C.guardar(); C.resolver(); await pausa(300); }C.E.negocioDatos.plan='p3'; C.guardar(); C.resolver(); await pausa(300);C.miembro('dr').rol = 'contador'; await como('dr');",
+  "revisar": "return { conciliar: document.querySelectorAll('[data-accion=ba-conciliar]').length, nota: !!document.querySelector('.aviso.info'), cuentas: document.querySelectorAll('.ba-cuenta').length };"
+ },
+ {
+  "nombre": "r-contador-conc",
+  "ruta": "conciliacion-c5",
+  "antes": "if (C.E.bancos || C.E.negocioDatos.plan === 'p3') { const t = C.E.pref.tema; C.reiniciar(); C.E.pref.tema = t; C.guardar(); C.resolver(); await pausa(300); }C.E.negocioDatos.plan='p3'; C.guardar(); C.resolver(); await pausa(300);C.miembro('dr').rol = 'contador'; await como('dr');",
+  "revisar": "return { botones: document.querySelectorAll('#contenido [data-accion^=ba-]:not([data-accion=ba-tab]):not([data-accion=ba-ver-todos])').length, cifras: !!document.querySelector('#ba-cifras') };"
+ },
+ {
+  "nombre": "r-contador-cerrada",
+  "ruta": "conciliacion-c4",
+  "antes": "if (C.E.bancos || C.E.negocioDatos.plan === 'p3') { const t = C.E.pref.tema; C.reiniciar(); C.E.pref.tema = t; C.guardar(); C.resolver(); await pausa(300); }C.E.negocioDatos.plan='p3'; C.guardar(); C.resolver(); await pausa(300);C.miembro('dr').rol = 'contador'; await como('dr');",
+  "revisar": "return { reabrir: !!document.querySelector('[data-accion=ba-reabrir]') };"
+ },
+ {
+  "nombre": "r-vendedora",
+  "ruta": "bancos",
+  "antes": "if (C.E.bancos || C.E.negocioDatos.plan === 'p3') { const t = C.E.pref.tema; C.reiniciar(); C.E.pref.tema = t; C.guardar(); C.resolver(); await pausa(300); }C.E.negocioDatos.plan='p3'; C.guardar(); C.resolver(); await pausa(300);await como('lc');",
+  "revisar": "return { candado: txt('.vacio h2'), texto: txt('.vacio p'), saldos: document.querySelectorAll('.lugar__saldo').length, avisos: C.avisosBancos().length };"
+ },
+ {
+  "nombre": "r-vendedora-conc",
+  "ruta": "conciliacion-c5",
+  "antes": "if (C.E.bancos || C.E.negocioDatos.plan === 'p3') { const t = C.E.pref.tema; C.reiniciar(); C.E.pref.tema = t; C.guardar(); C.resolver(); await pausa(300); }C.E.negocioDatos.plan='p3'; C.guardar(); C.resolver(); await pausa(300);await como('lc');",
+  "revisar": "return { candado: txt('.vacio h2'), cifras: !!document.querySelector('#ba-cifras') };"
+ },
+ {
+  "nombre": "r-vendedora-cel",
+  "ruta": "bancos",
+  "w": 390,
+  "h": 844,
+  "antes": "if (C.E.bancos || C.E.negocioDatos.plan === 'p3') { const t = C.E.pref.tema; C.reiniciar(); C.E.pref.tema = t; C.guardar(); C.resolver(); await pausa(300); }C.E.negocioDatos.plan='p3'; C.guardar(); C.resolver(); await pausa(300);await como('lc');"
+ },
+ {
+  "nombre": "f-gasto-panel",
+  "ruta": "conciliacion-c5",
+  "antes": "if (C.E.bancos || C.E.negocioDatos.plan === 'p3') { const t = C.E.pref.tema; C.reiniciar(); C.E.pref.tema = t; C.guardar(); C.resolver(); await pausa(300); }C.E.negocioDatos.plan='p3'; C.guardar(); C.resolver(); await pausa(300);const L = (t) => porTexto('.ba-linea', t); const B = (t, a) => L(t).querySelector('[data-accion=' + (a || 'ba-hacer') + ']'); const c5 = () => C.bancos().conc.find(c => c.id === 'c5'); const est = () => ({ dif: txt('#ba-dif'), codd: txt('#ba-saldo-codd'), falta: txt('#ba-n-falta'), cuadra: txt('#ba-n-cuadra'), b: document.querySelectorAll('.ba-col--b .ba-linea').length, a: document.querySelectorAll('.ba-col--a .ba-linea').length, dist: document.querySelectorAll('.ba-distinto').length, toast: txt('.toast') });await clic(B('Comisión por mantenimiento'));",
+  "revisar": "return { titulo: txt('#panel-titulo'), elegido: txt('[data-que][aria-checked=true] b'), cat: txt('#ba-cats [aria-checked=true]') };"
+ },
+ {
+  "nombre": "f-gasto",
+  "ruta": "conciliacion-c5",
+  "antes": "if (C.E.bancos || C.E.negocioDatos.plan === 'p3') { const t = C.E.pref.tema; C.reiniciar(); C.E.pref.tema = t; C.guardar(); C.resolver(); await pausa(300); }C.E.negocioDatos.plan='p3'; C.guardar(); C.resolver(); await pausa(300);const L = (t) => porTexto('.ba-linea', t); const B = (t, a) => L(t).querySelector('[data-accion=' + (a || 'ba-hacer') + ']'); const c5 = () => C.bancos().conc.find(c => c.id === 'c5'); const est = () => ({ dif: txt('#ba-dif'), codd: txt('#ba-saldo-codd'), falta: txt('#ba-n-falta'), cuadra: txt('#ba-n-cuadra'), b: document.querySelectorAll('.ba-col--b .ba-linea').length, a: document.querySelectorAll('.ba-col--a .ba-linea').length, dist: document.querySelectorAll('.ba-distinto').length, toast: txt('.toast') });window.__a = { mov: C.E.dinero.mov.length, saldo: C.saldoLugar('banco') }; await clic(B('Comisión por mantenimiento')); await clic('#ba-ok-anotar');",
+  "revisar": "const L = (t) => porTexto('.ba-linea', t); const B = (t, a) => L(t).querySelector('[data-accion=' + (a || 'ba-hacer') + ']'); const c5 = () => C.bancos().conc.find(c => c.id === 'c5'); const est = () => ({ dif: txt('#ba-dif'), codd: txt('#ba-saldo-codd'), falta: txt('#ba-n-falta'), cuadra: txt('#ba-n-cuadra'), b: document.querySelectorAll('.ba-col--b .ba-linea').length, a: document.querySelectorAll('.ba-col--a .ba-linea').length, dist: document.querySelectorAll('.ba-distinto').length, toast: txt('.toast') });const m = C.E.dinero.mov[C.E.dinero.mov.length - 1]; const r = { ...est(), mov: [m.tipo, m.lugar, m.monto, m.cat, m.nota, m.quien], saldoBaja: Math.round((window.__a.saldo - C.saldoLugar('banco')) * 100) / 100, aqui: document.body.textContent.includes('Lo anotó aquí'), historial: c5().historial.length }; await clic('.toast button'); r.deshecho = { ...est(), mov: C.E.dinero.mov.length === window.__a.mov, saldo: C.saldoLugar('banco') === window.__a.saldo, historial: c5().historial.length }; return r;"
+ },
+ {
+  "nombre": "f-cobro-panel",
+  "ruta": "conciliacion-c5",
+  "antes": "if (C.E.bancos || C.E.negocioDatos.plan === 'p3') { const t = C.E.pref.tema; C.reiniciar(); C.E.pref.tema = t; C.guardar(); C.resolver(); await pausa(300); }C.E.negocioDatos.plan='p3'; C.guardar(); C.resolver(); await pausa(300);const L = (t) => porTexto('.ba-linea', t); const B = (t, a) => L(t).querySelector('[data-accion=' + (a || 'ba-hacer') + ']'); const c5 = () => C.bancos().conc.find(c => c.id === 'c5'); const est = () => ({ dif: txt('#ba-dif'), codd: txt('#ba-saldo-codd'), falta: txt('#ba-n-falta'), cuadra: txt('#ba-n-cuadra'), b: document.querySelectorAll('.ba-col--b .ba-linea').length, a: document.querySelectorAll('.ba-col--a .ba-linea').length, dist: document.querySelectorAll('.ba-distinto').length, toast: txt('.toast') });await clic(B('Transferencia recibida'));",
+  "revisar": "return { elegido: txt('[data-que][aria-checked=true] b'), venta: document.querySelector('#ba-ref').value, nota: txt('#ba-ref-nota') };"
+ },
+ {
+  "nombre": "f-cobro",
+  "ruta": "conciliacion-c5",
+  "antes": "if (C.E.bancos || C.E.negocioDatos.plan === 'p3') { const t = C.E.pref.tema; C.reiniciar(); C.E.pref.tema = t; C.guardar(); C.resolver(); await pausa(300); }C.E.negocioDatos.plan='p3'; C.guardar(); C.resolver(); await pausa(300);const L = (t) => porTexto('.ba-linea', t); const B = (t, a) => L(t).querySelector('[data-accion=' + (a || 'ba-hacer') + ']'); const c5 = () => C.bancos().conc.find(c => c.id === 'c5'); const est = () => ({ dif: txt('#ba-dif'), codd: txt('#ba-saldo-codd'), falta: txt('#ba-n-falta'), cuadra: txt('#ba-n-cuadra'), b: document.querySelectorAll('.ba-col--b .ba-linea').length, a: document.querySelectorAll('.ba-col--a .ba-linea').length, dist: document.querySelectorAll('.ba-distinto').length, toast: txt('.toast') });window.__a = { debe: C.porCobrar(C.venta('F001-00000042')), saldo: C.saldoLugar('banco') }; await clic(B('Transferencia recibida')); await clic('#ba-ok-anotar');",
+  "revisar": "const L = (t) => porTexto('.ba-linea', t); const B = (t, a) => L(t).querySelector('[data-accion=' + (a || 'ba-hacer') + ']'); const c5 = () => C.bancos().conc.find(c => c.id === 'c5'); const est = () => ({ dif: txt('#ba-dif'), codd: txt('#ba-saldo-codd'), falta: txt('#ba-n-falta'), cuadra: txt('#ba-n-cuadra'), b: document.querySelectorAll('.ba-col--b .ba-linea').length, a: document.querySelectorAll('.ba-col--a .ba-linea').length, dist: document.querySelectorAll('.ba-distinto').length, toast: txt('.toast') });const v = C.venta('F001-00000042'), k = v.cobros[v.cobros.length - 1]; const r = { ...est(), antes: window.__a.debe, debe: C.porCobrar(v), cobro: [k.medio, k.monto, k.lugar, k.operacion], hist: v.historial[v.historial.length - 1].texto, saldoSube: Math.round((C.saldoLugar('banco') - window.__a.saldo) * 100) / 100 }; await clic('.toast button'); r.deshecho = { debe: C.porCobrar(C.venta('F001-00000042')), ...est() }; return r;"
+ },
+ {
+  "nombre": "f-pendiente",
+  "ruta": "conciliacion-c5",
+  "antes": "if (C.E.bancos || C.E.negocioDatos.plan === 'p3') { const t = C.E.pref.tema; C.reiniciar(); C.E.pref.tema = t; C.guardar(); C.resolver(); await pausa(300); }C.E.negocioDatos.plan='p3'; C.guardar(); C.resolver(); await pausa(300);const L = (t) => porTexto('.ba-linea', t); const B = (t, a) => L(t).querySelector('[data-accion=' + (a || 'ba-hacer') + ']'); const c5 = () => C.bancos().conc.find(c => c.id === 'c5'); const est = () => ({ dif: txt('#ba-dif'), codd: txt('#ba-saldo-codd'), falta: txt('#ba-n-falta'), cuadra: txt('#ba-n-cuadra'), b: document.querySelectorAll('.ba-col--b .ba-linea').length, a: document.querySelectorAll('.ba-col--a .ba-linea').length, dist: document.querySelectorAll('.ba-distinto').length, toast: txt('.toast') });await clic(B('Feria Navideña'));",
+  "revisar": "const L = (t) => porTexto('.ba-linea', t); const B = (t, a) => L(t).querySelector('[data-accion=' + (a || 'ba-hacer') + ']'); const c5 = () => C.bancos().conc.find(c => c.id === 'c5'); const est = () => ({ dif: txt('#ba-dif'), codd: txt('#ba-saldo-codd'), falta: txt('#ba-n-falta'), cuadra: txt('#ba-n-cuadra'), b: document.querySelectorAll('.ba-col--b .ba-linea').length, a: document.querySelectorAll('.ba-col--a .ba-linea').length, dist: document.querySelectorAll('.ba-distinto').length, toast: txt('.toast') });const r = { ...est(), etiqueta: txt('.ba-linea .etiqueta.aviso'), pend: c5().pend.length }; await clic(B('Feria Navideña', 'ba-pendiente-quitar')); r.quitado = { ...est(), activos: c5().pend.filter(p => p.estado !== 'eliminado').length, guardados: c5().pend.length }; return r;"
+ },
+ {
+  "nombre": "f-emparejar-sugerido",
+  "ruta": "conciliacion-c5",
+  "antes": "if (C.E.bancos || C.E.negocioDatos.plan === 'p3') { const t = C.E.pref.tema; C.reiniciar(); C.E.pref.tema = t; C.guardar(); C.resolver(); await pausa(300); }C.E.negocioDatos.plan='p3'; C.guardar(); C.resolver(); await pausa(300);const L = (t) => porTexto('.ba-linea', t); const B = (t, a) => L(t).querySelector('[data-accion=' + (a || 'ba-hacer') + ']'); const c5 = () => C.bancos().conc.find(c => c.id === 'c5'); const est = () => ({ dif: txt('#ba-dif'), codd: txt('#ba-saldo-codd'), falta: txt('#ba-n-falta'), cuadra: txt('#ba-n-cuadra'), b: document.querySelectorAll('.ba-col--b .ba-linea').length, a: document.querySelectorAll('.ba-col--a .ba-linea').length, dist: document.querySelectorAll('.ba-distinto').length, toast: txt('.toast') });await clic(B('Abono recibido'));",
+  "revisar": "const L = (t) => porTexto('.ba-linea', t); const B = (t, a) => L(t).querySelector('[data-accion=' + (a || 'ba-hacer') + ']'); const c5 = () => C.bancos().conc.find(c => c.id === 'c5'); const est = () => ({ dif: txt('#ba-dif'), codd: txt('#ba-saldo-codd'), falta: txt('#ba-n-falta'), cuadra: txt('#ba-n-cuadra'), b: document.querySelectorAll('.ba-col--b .ba-linea').length, a: document.querySelectorAll('.ba-col--a .ba-linea').length, dist: document.querySelectorAll('.ba-distinto').length, toast: txt('.toast') });const r = { ...est(), primero: txt('.ba-par:not(.ba-par--cab)') }; await clic('.ba-par:not(.ba-par--cab) [data-accion=ba-separar]'); r.separado = { ...est(), pares: c5().pares.length, activos: c5().pares.filter(p => p.estado !== 'eliminado').length }; await clic('.toast button'); r.deshecho = est(); return r;"
+ },
+ {
+  "nombre": "f-mano-elige",
+  "ruta": "conciliacion-c5",
+  "antes": "if (C.E.bancos || C.E.negocioDatos.plan === 'p3') { const t = C.E.pref.tema; C.reiniciar(); C.E.pref.tema = t; C.guardar(); C.resolver(); await pausa(300); }C.E.negocioDatos.plan='p3'; C.guardar(); C.resolver(); await pausa(300);const L = (t) => porTexto('.ba-linea', t); const B = (t, a) => L(t).querySelector('[data-accion=' + (a || 'ba-hacer') + ']'); const c5 = () => C.bancos().conc.find(c => c.id === 'c5'); const est = () => ({ dif: txt('#ba-dif'), codd: txt('#ba-saldo-codd'), falta: txt('#ba-n-falta'), cuadra: txt('#ba-n-cuadra'), b: document.querySelectorAll('.ba-col--b .ba-linea').length, a: document.querySelectorAll('.ba-col--a .ba-linea').length, dist: document.querySelectorAll('.ba-distinto').length, toast: txt('.toast') });await clic(B('Comisión por mantenimiento', 'ba-mas')); await clic(porTexto('.menu button', 'Emparejar a mano')); document.querySelector('.ba-elige').scrollIntoView({block:'start'});",
+  "revisar": "const L = (t) => porTexto('.ba-linea', t); const B = (t, a) => L(t).querySelector('[data-accion=' + (a || 'ba-hacer') + ']'); const c5 = () => C.bancos().conc.find(c => c.id === 'c5'); const est = () => ({ dif: txt('#ba-dif'), codd: txt('#ba-saldo-codd'), falta: txt('#ba-n-falta'), cuadra: txt('#ba-n-cuadra'), b: document.querySelectorAll('.ba-col--b .ba-linea').length, a: document.querySelectorAll('.ba-col--a .ba-linea').length, dist: document.querySelectorAll('.ba-distinto').length, toast: txt('.toast') });return { aviso: txt('.ba-elige'), elegida: !!document.querySelector('.ba-linea--elegida'), aqui: document.querySelectorAll('[data-accion=ba-emparejar-aqui]').length, ...est() };"
+ },
+ {
+  "nombre": "f-mano",
+  "ruta": "conciliacion-c5",
+  "antes": "if (C.E.bancos || C.E.negocioDatos.plan === 'p3') { const t = C.E.pref.tema; C.reiniciar(); C.E.pref.tema = t; C.guardar(); C.resolver(); await pausa(300); }C.E.negocioDatos.plan='p3'; C.guardar(); C.resolver(); await pausa(300);const L = (t) => porTexto('.ba-linea', t); const B = (t, a) => L(t).querySelector('[data-accion=' + (a || 'ba-hacer') + ']'); const c5 = () => C.bancos().conc.find(c => c.id === 'c5'); const est = () => ({ dif: txt('#ba-dif'), codd: txt('#ba-saldo-codd'), falta: txt('#ba-n-falta'), cuadra: txt('#ba-n-cuadra'), b: document.querySelectorAll('.ba-col--b .ba-linea').length, a: document.querySelectorAll('.ba-col--a .ba-linea').length, dist: document.querySelectorAll('.ba-distinto').length, toast: txt('.toast') });await clic(B('Comisión por mantenimiento', 'ba-mas')); await clic(porTexto('.menu button', 'Emparejar a mano')); await clic(B('Feria Navideña', 'ba-emparejar-aqui'));",
+  "revisar": "const L = (t) => porTexto('.ba-linea', t); const B = (t, a) => L(t).querySelector('[data-accion=' + (a || 'ba-hacer') + ']'); const c5 = () => C.bancos().conc.find(c => c.id === 'c5'); const est = () => ({ dif: txt('#ba-dif'), codd: txt('#ba-saldo-codd'), falta: txt('#ba-n-falta'), cuadra: txt('#ba-n-cuadra'), b: document.querySelectorAll('.ba-col--b .ba-linea').length, a: document.querySelectorAll('.ba-col--a .ba-linea').length, dist: document.querySelectorAll('.ba-distinto').length, toast: txt('.toast') });const r = { signos: txt('.toast'), pares: c5().pares.length }; await clic(B('Pagó flete', 'ba-emparejar-aqui')); r.distinto = { ...est(), texto: txt('.ba-distinto p'), separar: !!document.querySelector('.ba-distinto [data-accion=ba-separar]') }; await clic('[data-accion=ba-cerrar]'); r.cerrarBloqueado = txt('.toast'); await clic('.ba-distinto [data-accion=ba-separar]'); r.separado = est(); return r;"
+ },
+ {
+  "nombre": "f-mano-cancelar",
+  "ruta": "conciliacion-c5",
+  "antes": "if (C.E.bancos || C.E.negocioDatos.plan === 'p3') { const t = C.E.pref.tema; C.reiniciar(); C.E.pref.tema = t; C.guardar(); C.resolver(); await pausa(300); }C.E.negocioDatos.plan='p3'; C.guardar(); C.resolver(); await pausa(300);const L = (t) => porTexto('.ba-linea', t); const B = (t, a) => L(t).querySelector('[data-accion=' + (a || 'ba-hacer') + ']'); const c5 = () => C.bancos().conc.find(c => c.id === 'c5'); const est = () => ({ dif: txt('#ba-dif'), codd: txt('#ba-saldo-codd'), falta: txt('#ba-n-falta'), cuadra: txt('#ba-n-cuadra'), b: document.querySelectorAll('.ba-col--b .ba-linea').length, a: document.querySelectorAll('.ba-col--a .ba-linea').length, dist: document.querySelectorAll('.ba-distinto').length, toast: txt('.toast') });await clic(B('Feria Navideña', 'ba-mas')); await clic(porTexto('.menu button', 'Emparejar a mano')); await clic('.ba-elige [data-accion=ba-elegir-cancelar]');",
+  "revisar": "const L = (t) => porTexto('.ba-linea', t); const B = (t, a) => L(t).querySelector('[data-accion=' + (a || 'ba-hacer') + ']'); const c5 = () => C.bancos().conc.find(c => c.id === 'c5'); const est = () => ({ dif: txt('#ba-dif'), codd: txt('#ba-saldo-codd'), falta: txt('#ba-n-falta'), cuadra: txt('#ba-n-cuadra'), b: document.querySelectorAll('.ba-col--b .ba-linea').length, a: document.querySelectorAll('.ba-col--a .ba-linea').length, dist: document.querySelectorAll('.ba-distinto').length, toast: txt('.toast') });return { elige: !!document.querySelector('.ba-elige'), ...est() };"
+ },
+ {
+  "nombre": "f-menu",
+  "ruta": "conciliacion-c5",
+  "antes": "if (C.E.bancos || C.E.negocioDatos.plan === 'p3') { const t = C.E.pref.tema; C.reiniciar(); C.E.pref.tema = t; C.guardar(); C.resolver(); await pausa(300); }C.E.negocioDatos.plan='p3'; C.guardar(); C.resolver(); await pausa(300);const L = (t) => porTexto('.ba-linea', t); const B = (t, a) => L(t).querySelector('[data-accion=' + (a || 'ba-hacer') + ']'); const c5 = () => C.bancos().conc.find(c => c.id === 'c5'); const est = () => ({ dif: txt('#ba-dif'), codd: txt('#ba-saldo-codd'), falta: txt('#ba-n-falta'), cuadra: txt('#ba-n-cuadra'), b: document.querySelectorAll('.ba-col--b .ba-linea').length, a: document.querySelectorAll('.ba-col--a .ba-linea').length, dist: document.querySelectorAll('.ba-distinto').length, toast: txt('.toast') });await clic(B('Feria Navideña', 'ba-mas'));",
+  "revisar": "return [...document.querySelectorAll('.menu button')].map(x => x.textContent);"
+ },
+ {
+  "nombre": "f-diferencia-panel",
+  "ruta": "conciliacion-c5",
+  "antes": "if (C.E.bancos || C.E.negocioDatos.plan === 'p3') { const t = C.E.pref.tema; C.reiniciar(); C.E.pref.tema = t; C.guardar(); C.resolver(); await pausa(300); }C.E.negocioDatos.plan='p3'; C.guardar(); C.resolver(); await pausa(300);const L = (t) => porTexto('.ba-linea', t); const B = (t, a) => L(t).querySelector('[data-accion=' + (a || 'ba-hacer') + ']'); const c5 = () => C.bancos().conc.find(c => c.id === 'c5'); const est = () => ({ dif: txt('#ba-dif'), codd: txt('#ba-saldo-codd'), falta: txt('#ba-n-falta'), cuadra: txt('#ba-n-cuadra'), b: document.querySelectorAll('.ba-col--b .ba-linea').length, a: document.querySelectorAll('.ba-col--a .ba-linea').length, dist: document.querySelectorAll('.ba-distinto').length, toast: txt('.toast') });await clic('[data-accion=ba-diferencia]');",
+  "revisar": "return { titulo: txt('#panel-titulo'), dif: txt('#ba-dif-panel'), elegido: txt('[data-que][aria-checked=true] b'), cat: txt('#ba-cats [aria-checked=true]') };"
+ },
+ {
+  "nombre": "f-diferencia",
+  "ruta": "conciliacion-c5",
+  "antes": "if (C.E.bancos || C.E.negocioDatos.plan === 'p3') { const t = C.E.pref.tema; C.reiniciar(); C.E.pref.tema = t; C.guardar(); C.resolver(); await pausa(300); }C.E.negocioDatos.plan='p3'; C.guardar(); C.resolver(); await pausa(300);const L = (t) => porTexto('.ba-linea', t); const B = (t, a) => L(t).querySelector('[data-accion=' + (a || 'ba-hacer') + ']'); const c5 = () => C.bancos().conc.find(c => c.id === 'c5'); const est = () => ({ dif: txt('#ba-dif'), codd: txt('#ba-saldo-codd'), falta: txt('#ba-n-falta'), cuadra: txt('#ba-n-cuadra'), b: document.querySelectorAll('.ba-col--b .ba-linea').length, a: document.querySelectorAll('.ba-col--a .ba-linea').length, dist: document.querySelectorAll('.ba-distinto').length, toast: txt('.toast') });window.__a = { mov: C.E.dinero.mov.length }; await clic('[data-accion=ba-diferencia]'); await clic('#ba-ok-dif');",
+  "revisar": "const L = (t) => porTexto('.ba-linea', t); const B = (t, a) => L(t).querySelector('[data-accion=' + (a || 'ba-hacer') + ']'); const c5 = () => C.bancos().conc.find(c => c.id === 'c5'); const est = () => ({ dif: txt('#ba-dif'), codd: txt('#ba-saldo-codd'), falta: txt('#ba-n-falta'), cuadra: txt('#ba-n-cuadra'), b: document.querySelectorAll('.ba-col--b .ba-linea').length, a: document.querySelectorAll('.ba-col--a .ba-linea').length, dist: document.querySelectorAll('.ba-distinto').length, toast: txt('.toast') });const m = C.E.dinero.mov[C.E.dinero.mov.length - 1]; const r = { ...est(), mov: [m.tipo, m.lugar, m.monto, m.cat], primero: txt('.ba-par:not(.ba-par--cab)'), separable: !!document.querySelector('.ba-par:not(.ba-par--cab) [data-accion=ba-separar]') }; await clic('.toast button'); r.deshecho = { ...est(), mov: C.E.dinero.mov.length === window.__a.mov }; return r;"
+ },
+ {
+  "nombre": "f-diferencia-no",
+  "ruta": "conciliacion-c5",
+  "antes": "if (C.E.bancos || C.E.negocioDatos.plan === 'p3') { const t = C.E.pref.tema; C.reiniciar(); C.E.pref.tema = t; C.guardar(); C.resolver(); await pausa(300); }C.E.negocioDatos.plan='p3'; C.guardar(); C.resolver(); await pausa(300);const L = (t) => porTexto('.ba-linea', t); const B = (t, a) => L(t).querySelector('[data-accion=' + (a || 'ba-hacer') + ']'); const c5 = () => C.bancos().conc.find(c => c.id === 'c5'); const est = () => ({ dif: txt('#ba-dif'), codd: txt('#ba-saldo-codd'), falta: txt('#ba-n-falta'), cuadra: txt('#ba-n-cuadra'), b: document.querySelectorAll('.ba-col--b .ba-linea').length, a: document.querySelectorAll('.ba-col--a .ba-linea').length, dist: document.querySelectorAll('.ba-distinto').length, toast: txt('.toast') });await clic('[data-accion=ba-diferencia]'); await clic('[data-que=no]'); await clic('#ba-ok-dif');",
+  "revisar": "const L = (t) => porTexto('.ba-linea', t); const B = (t, a) => L(t).querySelector('[data-accion=' + (a || 'ba-hacer') + ']'); const c5 = () => C.bancos().conc.find(c => c.id === 'c5'); const est = () => ({ dif: txt('#ba-dif'), codd: txt('#ba-saldo-codd'), falta: txt('#ba-n-falta'), cuadra: txt('#ba-n-cuadra'), b: document.querySelectorAll('.ba-col--b .ba-linea').length, a: document.querySelectorAll('.ba-col--a .ba-linea').length, dist: document.querySelectorAll('.ba-distinto').length, toast: txt('.toast') });const r = { ...est(), noSon: c5().noSon.length }; await clic('.toast button'); r.deshecho = est(); return r;"
+ },
+ {
+  "nombre": "f-cerrar-panel",
+  "ruta": "conciliacion-c5",
+  "antes": "if (C.E.bancos || C.E.negocioDatos.plan === 'p3') { const t = C.E.pref.tema; C.reiniciar(); C.E.pref.tema = t; C.guardar(); C.resolver(); await pausa(300); }C.E.negocioDatos.plan='p3'; C.guardar(); C.resolver(); await pausa(300);const L = (t) => porTexto('.ba-linea', t); const B = (t, a) => L(t).querySelector('[data-accion=' + (a || 'ba-hacer') + ']'); const c5 = () => C.bancos().conc.find(c => c.id === 'c5'); const est = () => ({ dif: txt('#ba-dif'), codd: txt('#ba-saldo-codd'), falta: txt('#ba-n-falta'), cuadra: txt('#ba-n-cuadra'), b: document.querySelectorAll('.ba-col--b .ba-linea').length, a: document.querySelectorAll('.ba-col--a .ba-linea').length, dist: document.querySelectorAll('.ba-distinto').length, toast: txt('.toast') });await clic('[data-accion=ba-cerrar]'); await clic('#ba-ok-cerrar');",
+  "revisar": "const L = (t) => porTexto('.ba-linea', t); const B = (t, a) => L(t).querySelector('[data-accion=' + (a || 'ba-hacer') + ']'); const c5 = () => C.bancos().conc.find(c => c.id === 'c5'); const est = () => ({ dif: txt('#ba-dif'), codd: txt('#ba-saldo-codd'), falta: txt('#ba-n-falta'), cuadra: txt('#ba-n-cuadra'), b: document.querySelectorAll('.ba-col--b .ba-linea').length, a: document.querySelectorAll('.ba-col--a .ba-linea').length, dist: document.querySelectorAll('.ba-distinto').length, toast: txt('.toast') });return { titulo: txt('#panel-titulo'), error: txt('#ba-mot-error'), situacion: c5().situacion };"
+ },
+ {
+  "nombre": "f-cerrar-otro",
+  "ruta": "conciliacion-c5",
+  "antes": "if (C.E.bancos || C.E.negocioDatos.plan === 'p3') { const t = C.E.pref.tema; C.reiniciar(); C.E.pref.tema = t; C.guardar(); C.resolver(); await pausa(300); }C.E.negocioDatos.plan='p3'; C.guardar(); C.resolver(); await pausa(300);const L = (t) => porTexto('.ba-linea', t); const B = (t, a) => L(t).querySelector('[data-accion=' + (a || 'ba-hacer') + ']'); const c5 = () => C.bancos().conc.find(c => c.id === 'c5'); const est = () => ({ dif: txt('#ba-dif'), codd: txt('#ba-saldo-codd'), falta: txt('#ba-n-falta'), cuadra: txt('#ba-n-cuadra'), b: document.querySelectorAll('.ba-col--b .ba-linea').length, a: document.querySelectorAll('.ba-col--a .ba-linea').length, dist: document.querySelectorAll('.ba-distinto').length, toast: txt('.toast') });await clic('[data-accion=ba-cerrar]'); await clic('[data-motivo=otro]'); await clic('#ba-ok-cerrar');",
+  "revisar": "const L = (t) => porTexto('.ba-linea', t); const B = (t, a) => L(t).querySelector('[data-accion=' + (a || 'ba-hacer') + ']'); const c5 = () => C.bancos().conc.find(c => c.id === 'c5'); const est = () => ({ dif: txt('#ba-dif'), codd: txt('#ba-saldo-codd'), falta: txt('#ba-n-falta'), cuadra: txt('#ba-n-cuadra'), b: document.querySelectorAll('.ba-col--b .ba-linea').length, a: document.querySelectorAll('.ba-col--a .ba-linea').length, dist: document.querySelectorAll('.ba-distinto').length, toast: txt('.toast') });return { error: txt('#ba-nota-error'), situacion: c5().situacion };"
+ },
+ {
+  "nombre": "f-cerrar-pendientes",
+  "ruta": "conciliacion-c5",
+  "tomas": 2,
+  "antes": "if (C.E.bancos || C.E.negocioDatos.plan === 'p3') { const t = C.E.pref.tema; C.reiniciar(); C.E.pref.tema = t; C.guardar(); C.resolver(); await pausa(300); }C.E.negocioDatos.plan='p3'; C.guardar(); C.resolver(); await pausa(300);const L = (t) => porTexto('.ba-linea', t); const B = (t, a) => L(t).querySelector('[data-accion=' + (a || 'ba-hacer') + ']'); const c5 = () => C.bancos().conc.find(c => c.id === 'c5'); const est = () => ({ dif: txt('#ba-dif'), codd: txt('#ba-saldo-codd'), falta: txt('#ba-n-falta'), cuadra: txt('#ba-n-cuadra'), b: document.querySelectorAll('.ba-col--b .ba-linea').length, a: document.querySelectorAll('.ba-col--a .ba-linea').length, dist: document.querySelectorAll('.ba-distinto').length, toast: txt('.toast') });await clic('[data-accion=ba-cerrar]'); await clic('[data-motivo=contador]'); await clic('#ba-ok-cerrar');",
+  "revisar": "const L = (t) => porTexto('.ba-linea', t); const B = (t, a) => L(t).querySelector('[data-accion=' + (a || 'ba-hacer') + ']'); const c5 = () => C.bancos().conc.find(c => c.id === 'c5'); const est = () => ({ dif: txt('#ba-dif'), codd: txt('#ba-saldo-codd'), falta: txt('#ba-n-falta'), cuadra: txt('#ba-n-cuadra'), b: document.querySelectorAll('.ba-col--b .ba-linea').length, a: document.querySelectorAll('.ba-col--a .ba-linea').length, dist: document.querySelectorAll('.ba-distinto').length, toast: txt('.toast') });const c = c5(); const r = { situacion: c.situacion, cierre: [c.cierre.pendientes, c.cierre.motivo, c.cierre.dif], aviso: txt('#contenido .aviso'), acciones: document.querySelectorAll('.ba-linea__acciones, [data-accion=ba-separar], [data-accion=ba-cerrar]').length, reabrir: !!document.querySelector('[data-accion=ba-reabrir]'), estado: txt('#ba-cifras .estado'), toast: txt('.toast') }; await clic('.toast button'); r.deshecho = { situacion: c5().situacion, pend: c5().pend.length }; return r;"
+ },
+ {
+  "nombre": "f-reabrir",
+  "ruta": "conciliacion-c5",
+  "antes": "if (C.E.bancos || C.E.negocioDatos.plan === 'p3') { const t = C.E.pref.tema; C.reiniciar(); C.E.pref.tema = t; C.guardar(); C.resolver(); await pausa(300); }C.E.negocioDatos.plan='p3'; C.guardar(); C.resolver(); await pausa(300);const L = (t) => porTexto('.ba-linea', t); const B = (t, a) => L(t).querySelector('[data-accion=' + (a || 'ba-hacer') + ']'); const c5 = () => C.bancos().conc.find(c => c.id === 'c5'); const est = () => ({ dif: txt('#ba-dif'), codd: txt('#ba-saldo-codd'), falta: txt('#ba-n-falta'), cuadra: txt('#ba-n-cuadra'), b: document.querySelectorAll('.ba-col--b .ba-linea').length, a: document.querySelectorAll('.ba-col--a .ba-linea').length, dist: document.querySelectorAll('.ba-distinto').length, toast: txt('.toast') });await clic('[data-accion=ba-cerrar]'); await clic('[data-motivo=banco]'); await clic('#ba-ok-cerrar'); await clic('[data-accion=ba-reabrir]'); await clic('#ba-ok-reabrir');",
+  "revisar": "const L = (t) => porTexto('.ba-linea', t); const B = (t, a) => L(t).querySelector('[data-accion=' + (a || 'ba-hacer') + ']'); const c5 = () => C.bancos().conc.find(c => c.id === 'c5'); const est = () => ({ dif: txt('#ba-dif'), codd: txt('#ba-saldo-codd'), falta: txt('#ba-n-falta'), cuadra: txt('#ba-n-cuadra'), b: document.querySelectorAll('.ba-col--b .ba-linea').length, a: document.querySelectorAll('.ba-col--a .ba-linea').length, dist: document.querySelectorAll('.ba-distinto').length, toast: txt('.toast') });const r = { error: txt('#ba-motivo-error'), situacion: c5().situacion }; await escribir('#ba-motivo', 'Faltó anotar la comisión'); await clic('#ba-ok-reabrir'); const c = c5(); r.reabierta = { situacion: c.situacion, cierres: c.cierres.length, ultimo: c.historial[c.historial.length - 1].texto, banner: txt('#contenido .aviso'), ...est() }; await clic('.toast button'); r.deshecho = c5().situacion; return r;"
+ },
+ {
+  "nombre": "f-reabrir-panel",
+  "ruta": "conciliacion-c5",
+  "antes": "if (C.E.bancos || C.E.negocioDatos.plan === 'p3') { const t = C.E.pref.tema; C.reiniciar(); C.E.pref.tema = t; C.guardar(); C.resolver(); await pausa(300); }C.E.negocioDatos.plan='p3'; C.guardar(); C.resolver(); await pausa(300);const L = (t) => porTexto('.ba-linea', t); const B = (t, a) => L(t).querySelector('[data-accion=' + (a || 'ba-hacer') + ']'); const c5 = () => C.bancos().conc.find(c => c.id === 'c5'); const est = () => ({ dif: txt('#ba-dif'), codd: txt('#ba-saldo-codd'), falta: txt('#ba-n-falta'), cuadra: txt('#ba-n-cuadra'), b: document.querySelectorAll('.ba-col--b .ba-linea').length, a: document.querySelectorAll('.ba-col--a .ba-linea').length, dist: document.querySelectorAll('.ba-distinto').length, toast: txt('.toast') });await clic('[data-accion=ba-cerrar]'); await clic('[data-motivo=banco]'); await clic('#ba-ok-cerrar'); await clic('[data-accion=ba-reabrir]');"
+ },
+ {
+  "nombre": "f-cuadra-todo",
+  "ruta": "conciliacion-c5",
+  "antes": "MAQUETA.bancos.simulacro.banco.casos.falta = false; MAQUETA.bancos.ejemplo.forEach(x => { if (x.casos) x.casos = {}; delete x.motivo; });if (C.E.bancos || C.E.negocioDatos.plan === 'p3') { const t = C.E.pref.tema; C.reiniciar(); C.E.pref.tema = t; C.guardar(); C.resolver(); await pausa(300); }C.E.negocioDatos.plan='p3'; C.guardar(); C.resolver(); await pausa(300);const L = (t) => porTexto('.ba-linea', t); const B = (t, a) => L(t).querySelector('[data-accion=' + (a || 'ba-hacer') + ']'); const c5 = () => C.bancos().conc.find(c => c.id === 'c5'); const est = () => ({ dif: txt('#ba-dif'), codd: txt('#ba-saldo-codd'), falta: txt('#ba-n-falta'), cuadra: txt('#ba-n-cuadra'), b: document.querySelectorAll('.ba-col--b .ba-linea').length, a: document.querySelectorAll('.ba-col--a .ba-linea').length, dist: document.querySelectorAll('.ba-distinto').length, toast: txt('.toast') });await clic(B('Abono recibido')); await clic(B('Comisión por mantenimiento')); await clic('#ba-ok-anotar'); await clic(B('Transferencia recibida')); await clic('#ba-ok-anotar'); await clic('[data-accion=ba-diferencia]'); await clic('#ba-ok-dif'); document.querySelector('.toast')?.remove();",
+  "revisar": "const L = (t) => porTexto('.ba-linea', t); const B = (t, a) => L(t).querySelector('[data-accion=' + (a || 'ba-hacer') + ']'); const c5 = () => C.bancos().conc.find(c => c.id === 'c5'); const est = () => ({ dif: txt('#ba-dif'), codd: txt('#ba-saldo-codd'), falta: txt('#ba-n-falta'), cuadra: txt('#ba-n-cuadra'), b: document.querySelectorAll('.ba-col--b .ba-linea').length, a: document.querySelectorAll('.ba-col--a .ba-linea').length, dist: document.querySelectorAll('.ba-distinto').length, toast: txt('.toast') });const r = { ...est(), vacio: txt('.vacio h2'), estado: txt('#ba-cifras .estado') }; await clic('[data-accion=ba-cerrar]'); const c = c5(); r.cerrada = { situacion: c.situacion, pendientes: c.cierre.pendientes, dif: c.cierre.dif, toast: txt('.toast'), aviso: txt('#contenido .aviso'), panel: !!document.querySelector('.panel') }; C.ir('bancos'); await pausa(400); r.bancos = [...document.querySelectorAll('.ba-cuenta .estado')].map(x => x.textContent); r.botonBanco = !!document.querySelector('.ba-cuenta[data-cuenta=banco] .btn'); return r;"
+ },
+ {
+  "nombre": "f-nueva-menu",
+  "ruta": "bancos",
+  "antes": "if (C.E.bancos || C.E.negocioDatos.plan === 'p3') { const t = C.E.pref.tema; C.reiniciar(); C.E.pref.tema = t; C.guardar(); C.resolver(); await pausa(300); }C.E.negocioDatos.plan='p3'; C.guardar(); C.resolver(); await pausa(300);await clic('.enc [data-accion=ba-conciliar]');",
+  "revisar": "return [...document.querySelectorAll('.menu button')].map(x => x.textContent);"
+ },
+ {
+  "nombre": "f-nueva-panel",
+  "ruta": "bancos",
+  "antes": "if (C.E.bancos || C.E.negocioDatos.plan === 'p3') { const t = C.E.pref.tema; C.reiniciar(); C.E.pref.tema = t; C.guardar(); C.resolver(); await pausa(300); }C.E.negocioDatos.plan='p3'; C.guardar(); C.resolver(); await pausa(300);await clic('.ba-cuenta[data-cuenta=yape] [data-accion=ba-conciliar]');",
+  "revisar": "return { titulo: txt('#panel-titulo'), archivo: txt('.ba-archivo'), formatos: /XLSX.*CSV.*PDF/.test(document.querySelector('.panel').textContent), guardada: C.bancos().conc.length };"
+ },
+ {
+  "nombre": "f-nueva-panel-cel",
+  "ruta": "bancos",
+  "w": 390,
+  "h": 844,
+  "tomas": 2,
+  "antes": "if (C.E.bancos || C.E.negocioDatos.plan === 'p3') { const t = C.E.pref.tema; C.reiniciar(); C.E.pref.tema = t; C.guardar(); C.resolver(); await pausa(300); }C.E.negocioDatos.plan='p3'; C.guardar(); C.resolver(); await pausa(300);await clic('.ba-cuenta[data-cuenta=yape] [data-accion=ba-conciliar]');"
+ },
+ {
+  "nombre": "f-nueva",
+  "ruta": "bancos",
+  "tomas": 3,
+  "antes": "if (C.E.bancos || C.E.negocioDatos.plan === 'p3') { const t = C.E.pref.tema; C.reiniciar(); C.E.pref.tema = t; C.guardar(); C.resolver(); await pausa(300); }C.E.negocioDatos.plan='p3'; C.guardar(); C.resolver(); await pausa(300);const L = (t) => porTexto('.ba-linea', t); const B = (t, a) => L(t).querySelector('[data-accion=' + (a || 'ba-hacer') + ']'); const c5 = () => C.bancos().conc.find(c => c.id === 'c5'); const est = () => ({ dif: txt('#ba-dif'), codd: txt('#ba-saldo-codd'), falta: txt('#ba-n-falta'), cuadra: txt('#ba-n-cuadra'), b: document.querySelectorAll('.ba-col--b .ba-linea').length, a: document.querySelectorAll('.ba-col--a .ba-linea').length, dist: document.querySelectorAll('.ba-distinto').length, toast: txt('.toast') });await clic('.ba-cuenta[data-cuenta=yape] [data-accion=ba-conciliar]'); await clic('#ba-ok-nueva'); await pausa(500);",
+  "revisar": "const L = (t) => porTexto('.ba-linea', t); const B = (t, a) => L(t).querySelector('[data-accion=' + (a || 'ba-hacer') + ']'); const c5 = () => C.bancos().conc.find(c => c.id === 'c5'); const est = () => ({ dif: txt('#ba-dif'), codd: txt('#ba-saldo-codd'), falta: txt('#ba-n-falta'), cuadra: txt('#ba-n-cuadra'), b: document.querySelectorAll('.ba-col--b .ba-linea').length, a: document.querySelectorAll('.ba-col--a .ba-linea').length, dist: document.querySelectorAll('.ba-distinto').length, toast: txt('.toast') });const c = C.bancos().conc.find(x => x.id === 'c6'); const s = (l) => l.reduce((x, y) => x + y.monto, 0); const sb = c.banco.filter(b => !c.pares.some(p => p.b === b.id)), sa = c.anotado.filter(a => !c.pares.some(p => p.a === a.id)); const r = { ruta: location.hash, ...est(), banco: c.banco.length, anotado: c.anotado.length, pares: c.pares.length, identidad: Math.round((c.saldoBanco - c.saldoAnotado - (s(sb) - s(sa))) * 100) / 100, lineas: [...document.querySelectorAll('.ba-linea')].map(x => x.textContent.replace(/\\s+/g, ' ').slice(0, 150)) }; await clic('.toast button'); await pausa(400); r.deshecho = { ruta: location.hash, estado: C.bancos().conc.find(x => x.id === 'c6').estado, filas: document.querySelectorAll('.fila-enlace-bloque').length, yape: txt('.ba-cuenta[data-cuenta=yape] .estado') }; return r;"
+ },
+ {
+  "nombre": "f-nueva-cel",
+  "ruta": "bancos",
+  "w": 390,
+  "h": 844,
+  "tomas": 3,
+  "antes": "if (C.E.bancos || C.E.negocioDatos.plan === 'p3') { const t = C.E.pref.tema; C.reiniciar(); C.E.pref.tema = t; C.guardar(); C.resolver(); await pausa(300); }C.E.negocioDatos.plan='p3'; C.guardar(); C.resolver(); await pausa(300);await clic('.ba-cuenta[data-cuenta=yape] [data-accion=ba-conciliar]'); await clic('#ba-ok-nueva'); await pausa(500); document.querySelector('.toast')?.remove();"
+ },
+ {
+  "nombre": "f-yape-cobro",
+  "ruta": "bancos",
+  "antes": "if (C.E.bancos || C.E.negocioDatos.plan === 'p3') { const t = C.E.pref.tema; C.reiniciar(); C.E.pref.tema = t; C.guardar(); C.resolver(); await pausa(300); }C.E.negocioDatos.plan='p3'; C.guardar(); C.resolver(); await pausa(300);const L = (t) => porTexto('.ba-linea', t); const B = (t, a) => L(t).querySelector('[data-accion=' + (a || 'ba-hacer') + ']'); const c5 = () => C.bancos().conc.find(c => c.id === 'c5'); const est = () => ({ dif: txt('#ba-dif'), codd: txt('#ba-saldo-codd'), falta: txt('#ba-n-falta'), cuadra: txt('#ba-n-cuadra'), b: document.querySelectorAll('.ba-col--b .ba-linea').length, a: document.querySelectorAll('.ba-col--a .ba-linea').length, dist: document.querySelectorAll('.ba-distinto').length, toast: txt('.toast') });await clic('.ba-cuenta[data-cuenta=yape] [data-accion=ba-conciliar]'); await clic('#ba-ok-nueva'); await pausa(500); const c6 = () => C.bancos().conc.find(x => x.id === 'c6');await clic(B('Pago recibido por Yape')); window.__v = document.querySelector('#ba-ref').value; await clic('#ba-ok-anotar');",
+  "revisar": "const L = (t) => porTexto('.ba-linea', t); const B = (t, a) => L(t).querySelector('[data-accion=' + (a || 'ba-hacer') + ']'); const c5 = () => C.bancos().conc.find(c => c.id === 'c5'); const est = () => ({ dif: txt('#ba-dif'), codd: txt('#ba-saldo-codd'), falta: txt('#ba-n-falta'), cuadra: txt('#ba-n-cuadra'), b: document.querySelectorAll('.ba-col--b .ba-linea').length, a: document.querySelectorAll('.ba-col--a .ba-linea').length, dist: document.querySelectorAll('.ba-distinto').length, toast: txt('.toast') });const v = C.venta(window.__v), k = v.cobros[v.cobros.length - 1]; return { venta: window.__v, debe: C.porCobrar(v), cobro: [k.medio, k.monto, k.lugar], ...est() };"
+ },
+ {
+  "nombre": "f-yape-otro",
+  "ruta": "bancos",
+  "antes": "if (C.E.bancos || C.E.negocioDatos.plan === 'p3') { const t = C.E.pref.tema; C.reiniciar(); C.E.pref.tema = t; C.guardar(); C.resolver(); await pausa(300); }C.E.negocioDatos.plan='p3'; C.guardar(); C.resolver(); await pausa(300);const L = (t) => porTexto('.ba-linea', t); const B = (t, a) => L(t).querySelector('[data-accion=' + (a || 'ba-hacer') + ']'); const c5 = () => C.bancos().conc.find(c => c.id === 'c5'); const est = () => ({ dif: txt('#ba-dif'), codd: txt('#ba-saldo-codd'), falta: txt('#ba-n-falta'), cuadra: txt('#ba-n-cuadra'), b: document.querySelectorAll('.ba-col--b .ba-linea').length, a: document.querySelectorAll('.ba-col--a .ba-linea').length, dist: document.querySelectorAll('.ba-distinto').length, toast: txt('.toast') });await clic('.ba-cuenta[data-cuenta=yape] [data-accion=ba-conciliar]'); await clic('#ba-ok-nueva'); await pausa(500); const c6 = () => C.bancos().conc.find(x => x.id === 'c6');await clic(B('Pago recibido por Plin')); await clic('#ba-ok-anotar'); window.__e1 = txt('#ba-que-error'); await clic('[data-que=otro]'); await clic('#ba-ok-anotar'); window.__e2 = txt('#ba-error');",
+  "revisar": "const L = (t) => porTexto('.ba-linea', t); const B = (t, a) => L(t).querySelector('[data-accion=' + (a || 'ba-hacer') + ']'); const c5 = () => C.bancos().conc.find(c => c.id === 'c5'); const est = () => ({ dif: txt('#ba-dif'), codd: txt('#ba-saldo-codd'), falta: txt('#ba-n-falta'), cuadra: txt('#ba-n-cuadra'), b: document.querySelectorAll('.ba-col--b .ba-linea').length, a: document.querySelectorAll('.ba-col--a .ba-linea').length, dist: document.querySelectorAll('.ba-distinto').length, toast: txt('.toast') });const r = { sinElegir: window.__e1, sinTexto: window.__e2 }; await escribir('#ba-texto', 'Venta que no se anotó'); await clic('#ba-ok-anotar'); const m = C.E.dinero.mov[C.E.dinero.mov.length - 1]; r.mov = [m.tipo, m.lugar, m.monto, m.texto]; r.est = est(); return r;"
+ },
+ {
+  "nombre": "f-yape-pase",
+  "ruta": "bancos",
+  "antes": "if (C.E.bancos || C.E.negocioDatos.plan === 'p3') { const t = C.E.pref.tema; C.reiniciar(); C.E.pref.tema = t; C.guardar(); C.resolver(); await pausa(300); }C.E.negocioDatos.plan='p3'; C.guardar(); C.resolver(); await pausa(300);const L = (t) => porTexto('.ba-linea', t); const B = (t, a) => L(t).querySelector('[data-accion=' + (a || 'ba-hacer') + ']'); const c5 = () => C.bancos().conc.find(c => c.id === 'c5'); const est = () => ({ dif: txt('#ba-dif'), codd: txt('#ba-saldo-codd'), falta: txt('#ba-n-falta'), cuadra: txt('#ba-n-cuadra'), b: document.querySelectorAll('.ba-col--b .ba-linea').length, a: document.querySelectorAll('.ba-col--a .ba-linea').length, dist: document.querySelectorAll('.ba-distinto').length, toast: txt('.toast') });await clic('.ba-cuenta[data-cuenta=yape] [data-accion=ba-conciliar]'); await clic('#ba-ok-nueva'); await pausa(500); const c6 = () => C.bancos().conc.find(x => x.id === 'c6');await clic(B('Pago recibido por Plin', 'ba-mas')); await clic(porTexto('.menu button', 'Anotar en Coddvisor')); await clic('[data-que=pase]'); window.__l = document.querySelector('#ba-lugar').value; await clic('#ba-ok-anotar');",
+  "revisar": "const L = (t) => porTexto('.ba-linea', t); const B = (t, a) => L(t).querySelector('[data-accion=' + (a || 'ba-hacer') + ']'); const c5 = () => C.bancos().conc.find(c => c.id === 'c5'); const est = () => ({ dif: txt('#ba-dif'), codd: txt('#ba-saldo-codd'), falta: txt('#ba-n-falta'), cuadra: txt('#ba-n-cuadra'), b: document.querySelectorAll('.ba-col--b .ba-linea').length, a: document.querySelectorAll('.ba-col--a .ba-linea').length, dist: document.querySelectorAll('.ba-distinto').length, toast: txt('.toast') });const m = C.E.dinero.mov[C.E.dinero.mov.length - 1]; return { mov: [m.tipo, m.de, m.a, m.monto], elegido: window.__l, ...est() };"
+ },
+ {
+  "nombre": "f-pago",
+  "ruta": "conciliacion-c5",
+  "antes": "if (C.E.bancos || C.E.negocioDatos.plan === 'p3') { const t = C.E.pref.tema; C.reiniciar(); C.E.pref.tema = t; C.guardar(); C.resolver(); await pausa(300); }C.E.negocioDatos.plan='p3'; C.guardar(); C.resolver(); await pausa(300);const L = (t) => porTexto('.ba-linea', t); const B = (t, a) => L(t).querySelector('[data-accion=' + (a || 'ba-hacer') + ']'); const c5 = () => C.bancos().conc.find(c => c.id === 'c5'); const est = () => ({ dif: txt('#ba-dif'), codd: txt('#ba-saldo-codd'), falta: txt('#ba-n-falta'), cuadra: txt('#ba-n-cuadra'), b: document.querySelectorAll('.ba-col--b .ba-linea').length, a: document.querySelectorAll('.ba-col--a .ba-linea').length, dist: document.querySelectorAll('.ba-distinto').length, toast: txt('.toast') });await clic(B('Comisión por mantenimiento', 'ba-mas')); await clic(porTexto('.menu button', 'Anotar en Coddvisor')); await clic('[data-que=pago]'); window.__k = document.querySelector('#ba-ref').value; window.__n = txt('#ba-ref-nota'); window.__d = C.porPagar(C.compra(window.__k)); await clic('#ba-ok-anotar');",
+  "revisar": "const L = (t) => porTexto('.ba-linea', t); const B = (t, a) => L(t).querySelector('[data-accion=' + (a || 'ba-hacer') + ']'); const c5 = () => C.bancos().conc.find(c => c.id === 'c5'); const est = () => ({ dif: txt('#ba-dif'), codd: txt('#ba-saldo-codd'), falta: txt('#ba-n-falta'), cuadra: txt('#ba-n-cuadra'), b: document.querySelectorAll('.ba-col--b .ba-linea').length, a: document.querySelectorAll('.ba-col--a .ba-linea').length, dist: document.querySelectorAll('.ba-distinto').length, toast: txt('.toast') });const k = C.compra(window.__k), p = k.pagos[k.pagos.length - 1]; const r = { nota: window.__n, baja: Math.round((window.__d - C.porPagar(k)) * 100) / 100, pago: [p.medio, p.monto, p.desde], hist: k.historial[k.historial.length - 1].texto, ...est() }; await clic('.toast button'); r.deshecho = C.porPagar(C.compra(window.__k)) === window.__d; return r;"
+ },
+ {
+  "nombre": "f-cobro-de-mas",
+  "ruta": "conciliacion-c5",
+  "antes": "if (C.E.bancos || C.E.negocioDatos.plan === 'p3') { const t = C.E.pref.tema; C.reiniciar(); C.E.pref.tema = t; C.guardar(); C.resolver(); await pausa(300); }C.E.negocioDatos.plan='p3'; C.guardar(); C.resolver(); await pausa(300);const L = (t) => porTexto('.ba-linea', t); const B = (t, a) => L(t).querySelector('[data-accion=' + (a || 'ba-hacer') + ']'); const c5 = () => C.bancos().conc.find(c => c.id === 'c5'); const est = () => ({ dif: txt('#ba-dif'), codd: txt('#ba-saldo-codd'), falta: txt('#ba-n-falta'), cuadra: txt('#ba-n-cuadra'), b: document.querySelectorAll('.ba-col--b .ba-linea').length, a: document.querySelectorAll('.ba-col--a .ba-linea').length, dist: document.querySelectorAll('.ba-distinto').length, toast: txt('.toast') });await clic(B('Transferencia recibida', 'ba-mas')); await clic(porTexto('.menu button', 'Anotar en Coddvisor')); await clic('[data-que=cobro]'); const s = document.querySelector('#ba-ref'); s.value = [...s.options].find(o => C.porCobrar(C.venta(o.value)) < 299).value; s.dispatchEvent(new Event('change', { bubbles: true })); await clic('#ba-ok-anotar');",
+  "revisar": "return { error: txt('#ba-error'), panel: !!document.querySelector('.panel') };"
+ },
+ {
+  "nombre": "f-cuenta-nueva",
+  "ruta": "bancos",
+  "antes": "if (C.E.bancos || C.E.negocioDatos.plan === 'p3') { const t = C.E.pref.tema; C.reiniciar(); C.E.pref.tema = t; C.guardar(); C.resolver(); await pausa(300); }C.E.negocioDatos.plan='p3'; C.guardar(); C.resolver(); await pausa(300);MAQUETA.lugaresDinero.push({ id: 'lugar-9', nombre: 'Cuenta de ahorros', tipo: 'banco', icono: 'landmark', detalle: 'Cuenta de ahorros en soles', saldo: 0 }); C.resolver(); await pausa(300);",
+  "revisar": "const r = { cuentas: document.querySelectorAll('.ba-cuenta').length, estado: txt('.ba-cuenta[data-cuenta=lugar-9] .estado') }; await clic('.ba-cuenta[data-cuenta=lugar-9] [data-accion=ba-conciliar]'); await clic('#ba-ok-nueva'); await pausa(500); r.conc = { ruta: location.hash, b: document.querySelectorAll('.ba-col--b .ba-linea').length, a: document.querySelectorAll('.ba-col--a .ba-linea').length, dif: txt('#ba-dif'), nada: txt('.ba-nada') }; return r;"
+ },
+ {
+  "nombre": "a-inicio",
+  "ruta": "inicio",
+  "tomas": 2,
+  "antes": "if (C.E.bancos || C.E.negocioDatos.plan === 'p3') { const t = C.E.pref.tema; C.reiniciar(); C.E.pref.tema = t; C.guardar(); C.resolver(); await pausa(300); }C.E.negocioDatos.plan='p3'; C.guardar(); C.resolver(); await pausa(300);const t = document.querySelector('[data-accion=abrir-grupo][data-tipo=_otras]'); if (t && t.getAttribute('aria-expanded') === 'false') await clic(t); const a = [...document.querySelectorAll('#contenido .tarea')].find(x => /sin conciliar/.test(x.textContent)); if (a) a.scrollIntoView({ block: 'center' });",
+  "revisar": "const r = { verTodos: !!document.querySelector('[data-accion=abrir-grupo][data-tipo=_otras]'), enPantalla: document.querySelector('#contenido').textContent.includes('sin conciliar'), boton: (() => { const a = [...document.querySelectorAll('#contenido .tarea')].find(x => /sin conciliar/.test(x.textContent)); return a ? [a.querySelector('.b2-enlace__fin')?.textContent, a.getAttribute('href')] : null; })() }; const en = (p) => { C.E.sesion.persona = p; return C.avisosBancos().map(a => [a.tono, a.titulo, a.texto, a.ruta, a.boton]); }; Object.assign(r, { rq: en('rq'), dr: en('dr'), lc: en('lc') }); C.miembro('dr').rol = 'contador'; r.contador = en('dr'); C.E.sesion.persona = 'rq'; C.E.negocioDatos.plan = 'p2'; r.pro = C.avisosBancos().length; return r;"
+ },
+ {
+  "nombre": "g-cerrada",
+  "ruta": "conciliacion-c4",
+  "antes": "if (C.E.bancos || C.E.negocioDatos.plan === 'p3') { const t = C.E.pref.tema; C.reiniciar(); C.E.pref.tema = t; C.guardar(); C.resolver(); await pausa(300); }C.E.negocioDatos.plan='p3'; C.guardar(); C.resolver(); await pausa(300);",
+  "revisar": "const f = (a) => { const b = document.createElement('button'); Object.entries(a).forEach(([k, v]) => b.setAttribute('data-' + k, v)); return b; };const c4 = () => C.bancos().conc.find(c => c.id === 'c4'); const antes = JSON.stringify(c4()), mov = C.E.dinero.mov.length; const c = c4(), b = c.banco[0], p = c.pares.find(x => x.estado !== 'eliminado'); const r = {}; const prueba = async (n, fn) => { document.querySelector('.toast')?.remove(); try { fn(); } catch (e) { r[n] = 'error: ' + e.message; return; } await pausa(250); r[n] = [txt('.toast'), !!document.querySelector('.panel'), !!document.querySelector('.menu')]; }; await prueba('hacer', () => C.acciones['ba-hacer'](f({ lado: 'b', id: b.id }))); await prueba('mas', () => C.acciones['ba-mas'](f({ lado: 'b', id: b.id }))); await prueba('separar', () => C.acciones['ba-separar'](f({ par: p.id }))); await prueba('diferencia', () => C.acciones['ba-diferencia'](f({ b: p.b, a: p.a, par: p.id }))); await prueba('quitar', () => C.acciones['ba-pendiente-quitar'](f({ lado: 'b', id: b.id }))); await prueba('cerrar', () => C.acciones['ba-cerrar']()); await prueba('reabrir', () => C.acciones['ba-reabrir']()); r.igual = JSON.stringify(c4()) === antes; r.mov = C.E.dinero.mov.length === mov; r.banner = txt('#contenido .aviso'); r.enlaces = [...document.querySelectorAll('#contenido .aviso a')].map(a => a.getAttribute('href')); return r;"
+ },
+ {
+  "nombre": "g-cerrada-antigua",
+  "ruta": "conciliacion-c3",
+  "antes": "if (C.E.bancos || C.E.negocioDatos.plan === 'p3') { const t = C.E.pref.tema; C.reiniciar(); C.E.pref.tema = t; C.guardar(); C.resolver(); await pausa(300); }C.E.negocioDatos.plan='p3'; C.guardar(); C.resolver(); await pausa(300);",
+  "revisar": "return { banner: txt('#contenido .aviso'), enlaces: [...document.querySelectorAll('#contenido .aviso a')].map(a => a.getAttribute('href')), reabrir: !!document.querySelector('[data-accion=ba-reabrir]') };"
+ },
+ {
+  "nombre": "g-sin-deudas",
+  "ruta": "conciliacion-c5",
+  "tomas": 1,
+  "antes": "if (C.E.bancos || C.E.negocioDatos.plan === 'p3') { const t = C.E.pref.tema; C.reiniciar(); C.E.pref.tema = t; C.guardar(); C.resolver(); await pausa(300); }C.E.negocioDatos.plan='p3'; C.guardar(); C.resolver(); await pausa(300);const L = (t) => porTexto('.ba-linea', t); const B = (t, a) => L(t).querySelector('[data-accion=' + (a || 'ba-hacer') + ']'); const c5 = () => C.bancos().conc.find(c => c.id === 'c5'); const est = () => ({ dif: txt('#ba-dif'), codd: txt('#ba-saldo-codd'), falta: txt('#ba-n-falta'), cuadra: txt('#ba-n-cuadra'), b: document.querySelectorAll('.ba-col--b .ba-linea').length, a: document.querySelectorAll('.ba-col--a .ba-linea').length, dist: document.querySelectorAll('.ba-distinto').length, toast: txt('.toast') });C.E.rolesPropios = (C.E.rolesPropios || []).concat([{ id: 'prueba-caja', nombre: 'Caja y bancos', texto: '', permisos: ['ver-esperado', 'pagar-proveedores'] }]); C.miembro('dr').rol = 'prueba-caja'; await como('dr');window.__q = (C.E.consultas || []).length; await clic(B('Transferencia recibida', 'ba-mas')); await clic(porTexto('.menu button', 'Anotar en Coddvisor')); await clic('[data-que=cobro]');",
+  "revisar": "const L = (t) => porTexto('.ba-linea', t); const B = (t, a) => L(t).querySelector('[data-accion=' + (a || 'ba-hacer') + ']'); const c5 = () => C.bancos().conc.find(c => c.id === 'c5'); const est = () => ({ dif: txt('#ba-dif'), codd: txt('#ba-saldo-codd'), falta: txt('#ba-n-falta'), cuadra: txt('#ba-n-cuadra'), b: document.querySelectorAll('.ba-col--b .ba-linea').length, a: document.querySelectorAll('.ba-col--a .ba-linea').length, dist: document.querySelectorAll('.ba-distinto').length, toast: txt('.toast') });const r = { puede: C.puedeAccion('ba-hacer'), cobro: txt('#ba-form'), motivos: [...document.querySelectorAll('.ba-linea')].map(x => x.textContent).filter(t => /le debe/.test(t)).length }; await clic('#ba-ok-anotar'); r.toastCobro = txt('.toast'); r.panelSigue = !!document.querySelector('.panel'); C.cerrarTodo(); await pausa(300); await clic(B('Comisión por mantenimiento', 'ba-mas')); await clic(porTexto('.menu button', 'Anotar en Coddvisor')); await clic('[data-que=pago]'); r.pago = txt('#ba-form'); r.consultas = (C.E.consultas || []).length - window.__q; return r;"
+ },
+ {
+  "nombre": "g-sin-deudas-cel",
+  "ruta": "conciliacion-c5",
+  "w": 390,
+  "h": 844,
+  "antes": "if (C.E.bancos || C.E.negocioDatos.plan === 'p3') { const t = C.E.pref.tema; C.reiniciar(); C.E.pref.tema = t; C.guardar(); C.resolver(); await pausa(300); }C.E.negocioDatos.plan='p3'; C.guardar(); C.resolver(); await pausa(300);const L = (t) => porTexto('.ba-linea', t); const B = (t, a) => L(t).querySelector('[data-accion=' + (a || 'ba-hacer') + ']'); const c5 = () => C.bancos().conc.find(c => c.id === 'c5'); const est = () => ({ dif: txt('#ba-dif'), codd: txt('#ba-saldo-codd'), falta: txt('#ba-n-falta'), cuadra: txt('#ba-n-cuadra'), b: document.querySelectorAll('.ba-col--b .ba-linea').length, a: document.querySelectorAll('.ba-col--a .ba-linea').length, dist: document.querySelectorAll('.ba-distinto').length, toast: txt('.toast') });C.E.rolesPropios = (C.E.rolesPropios || []).concat([{ id: 'prueba-caja', nombre: 'Caja y bancos', texto: '', permisos: ['ver-esperado', 'pagar-proveedores'] }]); C.miembro('dr').rol = 'prueba-caja'; await como('dr');await clic(B('Transferencia recibida', 'ba-mas')); await clic(porTexto('.menu button', 'Anotar en Coddvisor')); await clic('[data-que=cobro]');"
+ },
+ {
+  "nombre": "g-consulta",
+  "ruta": "conciliacion-c5",
+  "revisar": "return { vistas: (C.E.consultas || []).filter(x => /^Al conciliar/.test(x.donde)).map(x => [x.quien, x.que, x.de, x.donde]) };",
+  "antes": "if (C.E.bancos || C.E.negocioDatos.plan === 'p3') { const t = C.E.pref.tema; C.reiniciar(); C.E.pref.tema = t; C.guardar(); C.resolver(); await pausa(300); }C.E.negocioDatos.plan='p3'; C.guardar(); C.resolver(); await pausa(300);const L = (t) => porTexto('.ba-linea', t); const B = (t, a) => L(t).querySelector('[data-accion=' + (a || 'ba-hacer') + ']'); const c5 = () => C.bancos().conc.find(c => c.id === 'c5'); const est = () => ({ dif: txt('#ba-dif'), codd: txt('#ba-saldo-codd'), falta: txt('#ba-n-falta'), cuadra: txt('#ba-n-cuadra'), b: document.querySelectorAll('.ba-col--b .ba-linea').length, a: document.querySelectorAll('.ba-col--a .ba-linea').length, dist: document.querySelectorAll('.ba-distinto').length, toast: txt('.toast') });"
+ },
+ {
+  "nombre": "g-cuotas",
+  "ruta": "conciliacion-c5",
+  "antes": "if (C.E.bancos || C.E.negocioDatos.plan === 'p3') { const t = C.E.pref.tema; C.reiniciar(); C.E.pref.tema = t; C.guardar(); C.resolver(); await pausa(300); }C.E.negocioDatos.plan='p3'; C.guardar(); C.resolver(); await pausa(300);const L = (t) => porTexto('.ba-linea', t); const B = (t, a) => L(t).querySelector('[data-accion=' + (a || 'ba-hacer') + ']'); const c5 = () => C.bancos().conc.find(c => c.id === 'c5'); const est = () => ({ dif: txt('#ba-dif'), codd: txt('#ba-saldo-codd'), falta: txt('#ba-n-falta'), cuadra: txt('#ba-n-cuadra'), b: document.querySelectorAll('.ba-col--b .ba-linea').length, a: document.querySelectorAll('.ba-col--a .ba-linea').length, dist: document.querySelectorAll('.ba-distinto').length, toast: txt('.toast') });const m = Math.abs(c5().banco.find(b => b.texto.includes('Comisión por mantenimiento')).monto); const k = C.E.compras.find(x => !x.anulada && C.porPagar(x) > m + 1); const p = C.pagado(k); k.cuotas = [{ t: 'Primera cuota', monto: Math.round((p + m) * 100) / 100, vence: C.dia(-2, '00:00') }, { t: 'Segunda cuota', monto: Math.round((C.totalCompra(k) - p - m) * 100) / 100, vence: C.dia(25, '00:00') }]; k.vence = k.cuotas[0].vence; C.guardar(); window.__k = k.id; window.__v = [k.cuotas[0].vence, k.cuotas[1].vence]; await clic(B('Comisión por mantenimiento', 'ba-mas')); await clic(porTexto('.menu button', 'Anotar en Coddvisor')); await clic('[data-que=pago]'); const s = document.querySelector('#ba-ref'); s.value = k.id; s.dispatchEvent(new Event('change', { bubbles: true })); await clic('#ba-ok-anotar');",
+  "revisar": "const k = C.compra(window.__k), q = k.pagos[k.pagos.length - 1]; const r = { pago: [q.monto, q.desde, q.nota], pasoALaSegunda: k.vence === window.__v[1], toast: txt('.toast') }; await clic('.toast button'); r.deshecho = { vence: C.compra(window.__k).vence === window.__v[0], pagos: C.compra(window.__k).pagos.length }; return r;"
+ },
+ {
+  "nombre": "c-anotar-cel",
+  "ruta": "conciliacion-c5",
+  "w": 390,
+  "h": 844,
+  "tomas": 2,
+  "antes": "if (C.E.bancos || C.E.negocioDatos.plan === 'p3') { const t = C.E.pref.tema; C.reiniciar(); C.E.pref.tema = t; C.guardar(); C.resolver(); await pausa(300); }C.E.negocioDatos.plan='p3'; C.guardar(); C.resolver(); await pausa(300);const L = (t) => porTexto('.ba-linea', t); const B = (t, a) => L(t).querySelector('[data-accion=' + (a || 'ba-hacer') + ']'); const c5 = () => C.bancos().conc.find(c => c.id === 'c5'); const est = () => ({ dif: txt('#ba-dif'), codd: txt('#ba-saldo-codd'), falta: txt('#ba-n-falta'), cuadra: txt('#ba-n-cuadra'), b: document.querySelectorAll('.ba-col--b .ba-linea').length, a: document.querySelectorAll('.ba-col--a .ba-linea').length, dist: document.querySelectorAll('.ba-distinto').length, toast: txt('.toast') });await clic(B('Transferencia recibida'));"
+ },
+ {
+  "nombre": "c-diferencia-cel",
+  "ruta": "conciliacion-c5",
+  "w": 390,
+  "h": 844,
+  "antes": "if (C.E.bancos || C.E.negocioDatos.plan === 'p3') { const t = C.E.pref.tema; C.reiniciar(); C.E.pref.tema = t; C.guardar(); C.resolver(); await pausa(300); }C.E.negocioDatos.plan='p3'; C.guardar(); C.resolver(); await pausa(300);const L = (t) => porTexto('.ba-linea', t); const B = (t, a) => L(t).querySelector('[data-accion=' + (a || 'ba-hacer') + ']'); const c5 = () => C.bancos().conc.find(c => c.id === 'c5'); const est = () => ({ dif: txt('#ba-dif'), codd: txt('#ba-saldo-codd'), falta: txt('#ba-n-falta'), cuadra: txt('#ba-n-cuadra'), b: document.querySelectorAll('.ba-col--b .ba-linea').length, a: document.querySelectorAll('.ba-col--a .ba-linea').length, dist: document.querySelectorAll('.ba-distinto').length, toast: txt('.toast') });await clic('[data-accion=ba-diferencia]');"
+ },
+ {
+  "nombre": "c-cerrar-cel",
+  "ruta": "conciliacion-c5",
+  "w": 390,
+  "h": 844,
+  "antes": "if (C.E.bancos || C.E.negocioDatos.plan === 'p3') { const t = C.E.pref.tema; C.reiniciar(); C.E.pref.tema = t; C.guardar(); C.resolver(); await pausa(300); }C.E.negocioDatos.plan='p3'; C.guardar(); C.resolver(); await pausa(300);const L = (t) => porTexto('.ba-linea', t); const B = (t, a) => L(t).querySelector('[data-accion=' + (a || 'ba-hacer') + ']'); const c5 = () => C.bancos().conc.find(c => c.id === 'c5'); const est = () => ({ dif: txt('#ba-dif'), codd: txt('#ba-saldo-codd'), falta: txt('#ba-n-falta'), cuadra: txt('#ba-n-cuadra'), b: document.querySelectorAll('.ba-col--b .ba-linea').length, a: document.querySelectorAll('.ba-col--a .ba-linea').length, dist: document.querySelectorAll('.ba-distinto').length, toast: txt('.toast') });await clic('[data-accion=ba-cerrar]'); await clic('[data-motivo=banco]');"
+ },
+ {
+  "nombre": "c-elige-cel",
+  "ruta": "conciliacion-c5",
+  "w": 390,
+  "h": 844,
+  "tomas": 2,
+  "antes": "if (C.E.bancos || C.E.negocioDatos.plan === 'p3') { const t = C.E.pref.tema; C.reiniciar(); C.E.pref.tema = t; C.guardar(); C.resolver(); await pausa(300); }C.E.negocioDatos.plan='p3'; C.guardar(); C.resolver(); await pausa(300);const L = (t) => porTexto('.ba-linea', t); const B = (t, a) => L(t).querySelector('[data-accion=' + (a || 'ba-hacer') + ']'); const c5 = () => C.bancos().conc.find(c => c.id === 'c5'); const est = () => ({ dif: txt('#ba-dif'), codd: txt('#ba-saldo-codd'), falta: txt('#ba-n-falta'), cuadra: txt('#ba-n-cuadra'), b: document.querySelectorAll('.ba-col--b .ba-linea').length, a: document.querySelectorAll('.ba-col--a .ba-linea').length, dist: document.querySelectorAll('.ba-distinto').length, toast: txt('.toast') });await clic(B('Comisión por mantenimiento', 'ba-mas')); await clic(porTexto('.menu button', 'Emparejar a mano')); document.querySelector('.ba-elige').scrollIntoView({block:'start'});",
+  "revisar": "const v = (s) => { const x = document.querySelector(s); return !!x && x.offsetParent !== null; }; return { colB: v('.ba-col--b'), colA: v('.ba-col--a'), aqui: document.querySelectorAll('[data-accion=ba-emparejar-aqui]').length };"
+ },
+ {
+  "nombre": "c-anotar-oscuro",
+  "ruta": "conciliacion-c5",
+  "oscuro": true,
+  "antes": "if (C.E.bancos || C.E.negocioDatos.plan === 'p3') { const t = C.E.pref.tema; C.reiniciar(); C.E.pref.tema = t; C.guardar(); C.resolver(); await pausa(300); }C.E.negocioDatos.plan='p3'; C.guardar(); C.resolver(); await pausa(300);const L = (t) => porTexto('.ba-linea', t); const B = (t, a) => L(t).querySelector('[data-accion=' + (a || 'ba-hacer') + ']'); const c5 = () => C.bancos().conc.find(c => c.id === 'c5'); const est = () => ({ dif: txt('#ba-dif'), codd: txt('#ba-saldo-codd'), falta: txt('#ba-n-falta'), cuadra: txt('#ba-n-cuadra'), b: document.querySelectorAll('.ba-col--b .ba-linea').length, a: document.querySelectorAll('.ba-col--a .ba-linea').length, dist: document.querySelectorAll('.ba-distinto').length, toast: txt('.toast') });await clic(B('Comisión por mantenimiento'));"
+ },
+ {
+  "nombre": "c-cerrar-oscuro",
+  "ruta": "conciliacion-c5",
+  "oscuro": true,
+  "antes": "if (C.E.bancos || C.E.negocioDatos.plan === 'p3') { const t = C.E.pref.tema; C.reiniciar(); C.E.pref.tema = t; C.guardar(); C.resolver(); await pausa(300); }C.E.negocioDatos.plan='p3'; C.guardar(); C.resolver(); await pausa(300);const L = (t) => porTexto('.ba-linea', t); const B = (t, a) => L(t).querySelector('[data-accion=' + (a || 'ba-hacer') + ']'); const c5 = () => C.bancos().conc.find(c => c.id === 'c5'); const est = () => ({ dif: txt('#ba-dif'), codd: txt('#ba-saldo-codd'), falta: txt('#ba-n-falta'), cuadra: txt('#ba-n-cuadra'), b: document.querySelectorAll('.ba-col--b .ba-linea').length, a: document.querySelectorAll('.ba-col--a .ba-linea').length, dist: document.querySelectorAll('.ba-distinto').length, toast: txt('.toast') });await clic('[data-accion=ba-cerrar]'); await clic('[data-motivo=banco]');"
+ },
+ {
+  "nombre": "c-gasto-cel-hecho",
+  "ruta": "conciliacion-c5",
+  "w": 390,
+  "h": 844,
+  "tomas": 2,
+  "antes": "if (C.E.bancos || C.E.negocioDatos.plan === 'p3') { const t = C.E.pref.tema; C.reiniciar(); C.E.pref.tema = t; C.guardar(); C.resolver(); await pausa(300); }C.E.negocioDatos.plan='p3'; C.guardar(); C.resolver(); await pausa(300);const L = (t) => porTexto('.ba-linea', t); const B = (t, a) => L(t).querySelector('[data-accion=' + (a || 'ba-hacer') + ']'); const c5 = () => C.bancos().conc.find(c => c.id === 'c5'); const est = () => ({ dif: txt('#ba-dif'), codd: txt('#ba-saldo-codd'), falta: txt('#ba-n-falta'), cuadra: txt('#ba-n-cuadra'), b: document.querySelectorAll('.ba-col--b .ba-linea').length, a: document.querySelectorAll('.ba-col--a .ba-linea').length, dist: document.querySelectorAll('.ba-distinto').length, toast: txt('.toast') });await clic(B('Comisión por mantenimiento')); await clic('#ba-ok-anotar');"
+ }
+]

@@ -1,0 +1,14 @@
+--- prototipos/erp/pdv.js	2026-12-07 18:35:42
++++ prototipos/erp/pdv.js (con el parche)	2026-12-07 18:36:06
+@@ -1308,7 +1308,10 @@
+       C.menu(el, (P.red ? [] : [{ t: 'Anotar para después', icono: 'wifi-off', fn: function () { C.anotarParaDespues({ quien: b.vendedor }); } }])
+         .concat(notas.length ? [{ t: 'Notas por completar (' + notas.length + ')', icono: 'pencil', fn: verNotas }] : []).concat([
+         { t: b.nota ? 'Cambiar la nota para el cliente' : 'Agregar una nota para el cliente', icono: 'pencil', fn: notaCliente },
+-        { t: 'Ventas hechas hoy', icono: 'receipt', fn: function () { C.E.filtros.ventas.guardado = 'hoy'; C.guardar(); C.ir('ventas'); } }]).concat(C.abrirSeparar ? [
++        { t: 'Ventas hechas hoy', icono: 'receipt', fn: function () { C.E.filtros.ventas.guardado = 'hoy'; C.guardar(); C.ir('ventas'); } },
++        // Propuesta (ola 1): tapar los montos y la ayuda de la pantalla, también aquí. Alt M tapa y muestra
++        { t: C.montosOcultos() ? 'Mostrar montos' : 'Ocultar montos', icono: C.iconoMontos(), fn: function () { C.taparMontos(); } },
++        C.ayudaDe('venta-nueva') ? { t: 'Cómo se usa', icono: 'help', fn: function () { C.ayudaPantalla('venta-nueva'); } } : null].filter(Boolean)).concat(C.abrirSeparar ? [
+         b.lineas.length ? { t: 'Usar un vale', icono: 'ticket', fn: C.acciones['pdv-vale'] } : null,
+         { t: 'Separaciones', icono: 'hand-coins', fn: function () { C.ir('separaciones'); } },
+         { t: 'Promociones de hoy', icono: 'tag', fn: function () { C.ir('promociones'); } }].filter(Boolean) : []).concat([

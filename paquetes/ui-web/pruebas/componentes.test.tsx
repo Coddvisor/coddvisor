@@ -11,10 +11,12 @@ import * as catalogo from "../src/index.ts";
 import {
   AreaDeTexto,
   AvisoDeError,
+  AvisoFijo,
   Boton,
   CampoDeTexto,
   Casilla,
   Confirmacion,
+  Conversacion,
   Eleccion,
   GrupoDeCasillas,
   IconoEntrar,
@@ -306,5 +308,97 @@ describe("ui-web: los componentes del catálogo", () => {
     assert.lengthOf(rayas, 2);
     for (const r of rayas) assert.include(r[1], "text-muted-foreground");
     assert.match(h, /<dd[^>]*>Lucía<\/dd>/);
+  });
+
+  it("RF-TAL-13: el aviso fijo es una nota con su ícono decorativo, no una alerta", () => {
+    const h = html(
+      <AvisoFijo>
+        <p>Nunca pague para postular.</p>
+      </AvisoFijo>,
+    );
+    assert.match(h, /role="note"/);
+    assert.notMatch(h, /role="alert"/);
+    assert.match(h, /<svg[^>]*data-icono="escudo"[^>]*aria-hidden="true"/);
+    assert.include(h, "Nunca pague para postular.");
+  });
+
+  it("RF-TAL-13: la conversación es un registro con su nombre, en orden, y el texto va tal cual, sin enlaces", () => {
+    const h = html(
+      <Conversacion
+        nombre="Conversación con el negocio"
+        vacio="Todavía no hay mensajes."
+        mensajes={[
+          { id: "1", propio: false, texto: "Hola", pie: "El negocio, 7 de diciembre" },
+          {
+            id: "2",
+            propio: true,
+            texto: "Vea https://ejemplo.pe <b>ya</b>",
+            pie: "Usted, 7 de diciembre",
+          },
+        ]}
+      />,
+    );
+    assert.match(
+      h,
+      /role="log"[^>]*aria-label="Conversación con el negocio"|aria-label="Conversación con el negocio"[^>]*role="log"/,
+    );
+    assert.lengthOf([...h.matchAll(/<li/g)], 2);
+    assert.isBelow(h.indexOf("Hola"), h.indexOf("Vea https"));
+    assert.notInclude(h, "<a");
+    assert.notInclude(h, "<b>");
+    assert.include(h, "&lt;b&gt;ya&lt;/b&gt;");
+    // Sin campo para escribir, solo se lee.
+    assert.notInclude(h, "<textarea");
+  });
+
+  it("RF-TAL-13: sin vacío (los mensajes no llegaron), la lista no dice que no hay mensajes; el error de enviar marca el campo", () => {
+    const h = html(
+      <Conversacion
+        nombre="Conversación"
+        mensajes={[]}
+        escribir={{
+          etiqueta: "Su mensaje",
+          maximo: 1000,
+          valor: "",
+          alCambiar: () => {},
+          alEnviar: () => {},
+          enviar: "Enviar",
+          error: "Escriba su mensaje antes de enviarlo.",
+        }}
+      />,
+    );
+    assert.match(h, /<div role="log"[^>]*><\/div>/);
+    assert.match(h, /<textarea[^>]*aria-invalid="true"/);
+    const describe = /<textarea[^>]*aria-describedby="([^"]+)"/.exec(h)?.[1] ?? "";
+    assert.match(h, new RegExp(`id="${describe}"[^>]*>.*Escriba su mensaje`, "s"));
+  });
+
+  it("RF-TAL-13: una conversación recién abierta muestra el aviso de datos, dice que no hay mensajes y el campo lleva su etiqueta y su tope", () => {
+    const h = html(
+      <Conversacion
+        nombre="Conversación"
+        aviso="No comparta su DNI, su salud ni su religión."
+        vacio="Todavía no hay mensajes."
+        mensajes={[]}
+        escribir={{
+          etiqueta: "Su mensaje",
+          maximo: 1000,
+          valor: "",
+          alCambiar: () => {},
+          alEnviar: () => {},
+          enviar: "Enviar",
+        }}
+      />,
+    );
+    assert.include(h, "Todavía no hay mensajes.");
+    assert.match(h, /role="note"[^>]*>.*No comparta su DNI/s);
+    assert.isBelow(h.indexOf("No comparta"), h.indexOf("Todavía no hay mensajes."));
+    assert.notInclude(h, "<ol");
+    const id = /<textarea[^>]*\sid="([^"]+)"/.exec(h)?.[1];
+    assert.isString(id);
+    assert.include(h, `for="${id}"`);
+    assert.match(h, /<textarea[^>]*maxLength="1000"|<textarea[^>]*maxlength="1000"/);
+    assert.match(h, /<button[^>]*type="submit"[^>]*>.*Enviar/s);
+    assert.notInclude(h, "bg-primary");
   });
 });

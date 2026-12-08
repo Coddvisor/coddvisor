@@ -1,0 +1,20 @@
+# Segunda tanda de módulos: lo que cambia respecto de `brief-d.md`
+
+Lea primero `brief-comun.md` y después `brief-d.md` (los dos en `prototipos/erp/pruebas/`). Todo lo de `brief-d.md` vale. Esto se suma.
+
+- **Por qué esta tanda.** La fundadora pidió un sistema «muy configurable», con planes escalonados: Básico lo básico, Pro más opciones y más privilegios, Premium «lo top». Esta tanda dibuja lo que le falta a Pro y a Premium para que la diferencia se vea.
+- **Ahora hay nueve ayudantes a la vez.** Los de la primera tanda siguen escribiendo `gestion.js`, `gastos.js`, `reclamos.js`, `trabajadores.js`, `asistencia.js` y `planilla.js`: esos archivos pueden estar a medias. No dependa de ellos ni de sus datos; si una pantalla suya falla al cargar por un archivo ajeno a medio guardar, espere unos segundos y corra de nuevo.
+- **Sus archivos** ya existen (vacíos) y ya están cargados en `index.html`: `informes.js`, `control.js`, `personalizar.js`, `automatizar.js`. Cada ayudante escribe solo el suyo y su bloque de CSS al final de `estilo.css` (`/* ---------- Propuesta: <su módulo> ---------- */`).
+- **Planes** (ya están en `D.funcionesPlan`, `datos.js`; el candado lo pone `nucleo.js`):
+  - Pro: `informes` (`reportes-inventario`, `reportes-compras`, `reportes-clientes`), `metas` (`metas`), `aprobaciones` (`aprobaciones`).
+  - Premium: `bitacora` (`bitacora`), `a-medida` (`ajustes-campos`, `ajustes-plantillas`, `ajustes-plantilla-…`), `automatizaciones` (`automatizaciones`, `automatizacion-…`), `integraciones` (`integraciones`, `integracion-…`).
+  - La maqueta arranca en Pro. Para probar lo de Premium ponga en `antes`: `C.E.negocioDatos.plan='p3'; C.guardar(); C.resolver(); await pausa(300);`. Pruebe también que en el plan menor sale la pantalla del candado (`C.E.negocioDatos.plan='p1'` o `'p2'`).
+- **Menú y Ajustes** (ya están listos, no los toque):
+  - El grupo «Reportes» del menú ya espera `reportes-inventario` («Inventario»), `reportes-compras` («Compras»), `reportes-clientes` («Clientes») y `metas` («Metas de venta»). El grupo «Control» ya espera `aprobaciones` («Aprobaciones») y `bitacora` («Historial de cambios»). La fila sale sola cuando la ruta existe.
+  - El índice de Ajustes ya muestra un grupo «A su medida» con una tarjeta por cada una de estas rutas cuando existen: `ajustes-campos` («Campos a su medida»), `ajustes-plantillas` («Sus documentos»), `automatizaciones` («Automatizaciones»), `integraciones` («Integraciones»). Esas cuatro pantallas usan `activo: 'ajustes'` y su encabezado lleva `volver: ['ajustes', 'Ajustes']`.
+  - «Su equipo» y «Roles y permisos» ya no están en Ajustes: están en el menú, en el grupo «Personal».
+- **Módulos.** El dueño puede apagar cualquier módulo en Ajustes, «Módulos» (`C.moduloApagado(ruta)`); `nucleo.js` ya esconde la fila y la pantalla. Si su módulo enlaza a otro, no dé por hecho que está prendido: `C.existeRuta('ruta') && !C.moduloApagado('ruta')`.
+- **Inicio.** Los nombres de las funciones de avisos de esta tanda son fijos: `C.avisosMetas`, `C.avisosAprobaciones`, `C.avisosAutomatizaciones` (solo quien tenga una; misma forma que en `brief-d.md`).
+- **Nada se manda ni se conecta de verdad.** Es una maqueta: lo que «envía», «conecta» o «programa» se simula y queda anotado con su aviso y su Deshacer. Nunca escriba una llave, un token ni una contraseña que parezca real: si hay que mostrar una, que sea a todas luces de ejemplo y diga que es de ejemplo.
+- **Sin marcas.** No nombre bancos, programas de contabilidad, tiendas en línea ni otros sistemas: diga «su contador», «su banco», «una hoja de cálculo», «otro sistema». Solo Yape, Plin, WhatsApp, Instagram y Google Maps, para explicar su uso.
+- **Gráficos.** Si dibuja un gráfico, lea cómo lo hace `reportes.js` (SVG en línea, sin librerías, colores de `marca/colores.css`: `--grafico`, `--grafico-hoy`, `--tinta`, `--texto-2`, `--texto-3`, `--borde`, `--superficie`) y reúse sus funciones si están expuestas. Un solo eje, marcas delgadas, poco texto, y que se vea bien en claro y en oscuro.

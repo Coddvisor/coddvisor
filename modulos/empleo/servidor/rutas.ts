@@ -148,7 +148,7 @@ const rutaResolver = createRoute({
   request: { params: ConId, ...cuerpo(Resolver) },
   responses: {
     200: json(Resuelto, "El caso resuelto"),
-    400: problema("Motivo inválido"),
+    400: problema("Motivo inválido, o no publicar un caso de cancelaciones"),
     403: problema("Sin segundo paso"),
     404: problema("No existe"),
     409: problema("Ya se resolvió de otro modo"),
@@ -579,7 +579,18 @@ export function rutasDeEmpleo(d: DependenciasDeEmpleo) {
     });
     if ("fallo" in r) return respuesta(r.fallo) as never;
     if (!r.ok) return respuesta(NO_ENCONTRADO) as never;
-    return c.json({ ...r.ok, entroEn: new Date(r.ok.entroEn).toISOString() }, 200);
+    const { cancelaciones = null } = r.ok;
+    return c.json(
+      {
+        ...r.ok,
+        entroEn: new Date(r.ok.entroEn).toISOString(),
+        cancelaciones: cancelaciones && {
+          veces: cancelaciones.veces,
+          fechas: cancelaciones.fechas.map((f) => new Date(f).toISOString()),
+        },
+      },
+      200,
+    );
   });
 
   app.openapi(rutaResolver, async (c) => {

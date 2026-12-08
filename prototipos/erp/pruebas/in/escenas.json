@@ -1,0 +1,445 @@
+[
+ {
+  "nombre": "inv-duena",
+  "ruta": "reportes-inventario",
+  "revisar": "const pag = () => (document.querySelector('#app .pagina') || document.body).innerText; return { resp: txt('.enc__bajada'), cifras: [...document.querySelectorAll('.cifra .rotulo')].map(x => x.textContent), h2: [...document.querySelectorAll('#app .pagina h2')].map(x => x.textContent.trim()), propuestas: document.querySelectorAll('.inf-propuesta').length, parado: document.querySelectorAll('#inf-parado .fila-ajuste').length, filasParado: [...document.querySelectorAll('#inf-parado .fila-ajuste__texto')].slice(0, 4).map(x => x.innerText.replace(/\\s+/g, ' ')) };",
+  "tomas": 3
+ },
+ {
+  "nombre": "inv-encargado",
+  "ruta": "reportes-inventario",
+  "antes": "await como('dr');",
+  "revisar": "const pag = () => (document.querySelector('#app .pagina') || document.body).innerText; return { resp: txt('.enc__bajada'), dicesCosto: (pag().match(/.{0,40}(costo|ganancia|le deja|si la vende toda, le quedan).{0,30}/gi) || []).slice(0, 4), selectSede: !!document.querySelector('#inf-inv-sede'), h2: [...document.querySelectorAll('#app .pagina h2')].map(x => x.textContent.trim()) };",
+  "tomas": 2
+ },
+ {
+  "nombre": "inv-contador",
+  "ruta": "reportes-inventario",
+  "antes": "C.miembro('dr').rol = 'contador'; await como('dr');",
+  "revisar": "const pag = () => (document.querySelector('#app .pagina') || document.body).innerText; return { resp: txt('.enc__bajada'), aCosto: /a costo/.test(pag()), selectSede: !!document.querySelector('#inf-inv-sede') };"
+ },
+ {
+  "nombre": "inv-vendedora",
+  "ruta": "reportes-inventario",
+  "antes": "await como('lc');",
+  "revisar": "const pag = () => (document.querySelector('#app .pagina') || document.body).innerText; return { h1: txt('h1'), texto: (txt('#app .pagina') || '').slice(0, 160) };"
+ },
+ {
+  "nombre": "inv-plan-p1",
+  "ruta": "reportes-inventario",
+  "antes": "C.E.negocioDatos.plan='p1'; C.guardar(); C.resolver(); await pausa(300);",
+  "revisar": "const pag = () => (document.querySelector('#app .pagina') || document.body).innerText; return { h1: txt('h1'), texto: (txt('#app .pagina') || '').slice(0, 160) };"
+ },
+ {
+  "nombre": "inv-10-dias",
+  "ruta": "reportes-inventario",
+  "antes": "await clic('[data-accion=inf-inv-dias][data-valor=\"10\"]', 450);",
+  "revisar": "const pag = () => (document.querySelector('#app .pagina') || document.body).innerText; return { resp: txt('.enc__bajada'), elegido: txt('[data-accion=inf-inv-dias][aria-checked=true]') };"
+ },
+ {
+  "nombre": "inv-ver-todo",
+  "ruta": "reportes-inventario",
+  "antes": "if (!document.querySelector('[data-accion=inf-ver-todo][data-valor=parado]')) await clic('[data-accion=inf-inv-dias][data-valor=\"10\"]', 450); window.__antes = document.querySelectorAll('#inf-parado .fila-ajuste').length; await clic('[data-accion=inf-ver-todo][data-valor=parado]', 450); document.getElementById('inf-parado').scrollIntoView();",
+  "revisar": "const pag = () => (document.querySelector('#app .pagina') || document.body).innerText; return { antes: window.__antes, ahora: document.querySelectorAll('#inf-parado .fila-ajuste').length, boton: txt('#inf-parado .inf-ver') };"
+ },
+ {
+  "nombre": "inv-recien-llegado",
+  "ruta": "reportes-inventario",
+  "antes": "{ const s = document.querySelector('#inf-inv-sede'); s.value = 'gam'; s.dispatchEvent(new Event('change', { bubbles: true })); await pausa(450); } const a = document.querySelector('#inf-parado .fila-ajuste a.inf-nombre'); window.__id = a.getAttribute('href').slice(10); window.__antes = [...document.querySelectorAll('#inf-parado .fila-ajuste .inf-nombre')].map(x => x.textContent); const p = C.producto(window.__id); C.variantes(p).forEach(v => { const n = C.stockVar(p, v.clave, 'gam'); if (n > 0) C.E.ajustes.push({ p: p.id, v: v.clave, sede: 'gam', cant: n, fecha: C.ahora() - 3600000, motivo: 'Llegó de Los Olivos', quien: 'rq' }); }); C.guardar(); C.resolver(); await pausa(450);",
+  "revisar": "const pag = () => (document.querySelector('#app .pagina') || document.body).innerText; return { producto: C.producto(window.__id).nombre, antes: window.__antes, ahora: [...document.querySelectorAll('#inf-parado .fila-ajuste .inf-nombre')].map(x => x.textContent), resp: txt('.enc__bajada') };"
+ },
+ {
+  "nombre": "inv-suma-sedes",
+  "ruta": "reportes-inventario",
+  "revisar": "const pag = () => (document.querySelector('#app .pagina') || document.body).innerText; const lee = () => { const t = txt('.enc__bajada'); const m = t.match(/S\\/ ([\\d,.]+) no se mueven/); return m ? +m[1].replace(/,/g, '') : 0; }; const r = { todas: lee() }; for (const s of ['gam', 'oli']) { const x = document.querySelector('#inf-inv-sede'); x.value = s; x.dispatchEvent(new Event('change', { bubbles: true })); await pausa(400); r[s] = lee(); } r.cuadra = Math.abs(r.gam + r.oli - r.todas) < 0.01; return r;"
+ },
+ {
+  "nombre": "inv-sede-oli",
+  "ruta": "reportes-inventario",
+  "antes": "{ const s = document.querySelector('#inf-inv-sede'); s.value = 'oli'; s.dispatchEvent(new Event('change', { bubbles: true })); await pausa(450); }",
+  "revisar": "const pag = () => (document.querySelector('#app .pagina') || document.body).innerText; return { resp: txt('.enc__bajada'), sedes: [...document.querySelectorAll('#app .pagina h2')].map(x => x.textContent.trim()) };"
+ },
+ {
+  "nombre": "inv-descargar",
+  "ruta": "reportes-inventario",
+  "antes": "await clic('[data-accion=inf-descargar]', 300);",
+  "revisar": "const pag = () => (document.querySelector('#app .pagina') || document.body).innerText; return { aviso: txt('.toast') };"
+ },
+ {
+  "nombre": "inv-vacio",
+  "ruta": "reportes-inventario",
+  "antes": "C.E.productos.forEach(p => Object.keys(p.stock || {}).forEach(k => Object.keys(p.stock[k]).forEach(s => { p.stock[k][s] = 0; }))); C.guardar(); C.resolver(); await pausa(350);",
+  "revisar": "const pag = () => (document.querySelector('#app .pagina') || document.body).innerText; return { resp: txt('.enc__bajada'), vacio: txt('.vacio') };"
+ },
+ {
+  "nombre": "inv-movil",
+  "ruta": "reportes-inventario",
+  "revisar": "const pag = () => (document.querySelector('#app .pagina') || document.body).innerText; return { resp: txt('.enc__bajada') };",
+  "tomas": 4,
+  "w": 390,
+  "h": 844
+ },
+ {
+  "nombre": "inv-oscuro",
+  "ruta": "reportes-inventario",
+  "tomas": 2,
+  "oscuro": true
+ },
+ {
+  "nombre": "inv-1024",
+  "ruta": "reportes-inventario",
+  "tomas": 2,
+  "w": 1024,
+  "h": 768
+ },
+ {
+  "nombre": "mov-todos",
+  "ruta": "reportes-inventario",
+  "antes": "await clic('[data-accion=pestana][data-valor=movimientos]', 450);",
+  "revisar": "const pag = () => (document.querySelector('#app .pagina') || document.body).innerText; return { resp: txt('.enc__bajada'), chips: [...document.querySelectorAll('[data-accion=inf-mov-motivo]')].map(x => x.textContent.trim()), filas: document.querySelectorAll('#app .tabla tbody tr').length, verMas: !!document.querySelector('[data-accion=inf-mov-mas]'), primera: txt('#app .tabla tbody tr') };",
+  "tomas": 2
+ },
+ {
+  "nombre": "mov-mas",
+  "ruta": "reportes-inventario",
+  "antes": "await clic('[data-accion=pestana][data-valor=movimientos]', 450); window.__antes = document.querySelectorAll('#app .tabla tbody tr').length; await clic('[data-accion=inf-mov-mas]', 450);",
+  "revisar": "const pag = () => (document.querySelector('#app .pagina') || document.body).innerText; return { antes: window.__antes, ahora: document.querySelectorAll('#app .tabla tbody tr').length, pie: txt('.b5-pie span') };"
+ },
+ {
+  "nombre": "mov-ajustes",
+  "ruta": "reportes-inventario",
+  "antes": "await clic('[data-accion=pestana][data-valor=movimientos]', 450);{ const s = document.querySelector('#inf-mov-prod'); s.value = 'zapatilla-urbana'; s.dispatchEvent(new Event('change', { bubbles: true })); await pausa(450); } await clic('[data-accion=inf-mov-motivo][data-valor=ajuste]', 450);",
+  "revisar": "const pag = () => (document.querySelector('#app .pagina') || document.body).innerText; return { resp: txt('.enc__bajada'), chips: [...document.querySelectorAll('[data-accion=inf-mov-motivo]')].map(x => x.textContent.trim()), motivos: [...document.querySelectorAll('#app .tabla tbody tr td:nth-child(3)')].map(x => x.textContent.trim()), que: [...document.querySelectorAll('#app .tabla tbody tr td:nth-child(2)')].map(x => x.textContent.trim()) };"
+ },
+ {
+  "nombre": "mov-consignacion",
+  "ruta": "reportes-inventario",
+  "antes": "const t = C.ahora(); C.E.ajustes.push({ p: 'blusa-lino', v: 'M|blanco', cant: -2, motivo: 'Dejó en consignación en Boutique Ayni S.A.C.', fecha: t - 4000, quien: 'rq', sede: 'gam' }, { p: 'blusa-lino', v: 'M|blanco', cant: 1, motivo: 'Recogió de Boutique Ayni S.A.C., consignación CS-0001', fecha: t - 3000, quien: 'dr', sede: 'gam' }, { p: 'blusa-lino', v: 'S|blanco', cant: 3, motivo: 'Recibió en consignación de Textiles Andinos S.A.C.', fecha: t - 2000, quien: 'rq', sede: 'oli' }, { p: 'blusa-lino', v: 'S|blanco', cant: 4, motivo: 'Entrega del Taller de ejemplo, orden OP-0001', fecha: t - 1000, quien: 'rq', sede: 'gam' }, { p: 'blusa-lino', v: 'S|blanco', cant: -1, motivo: 'Pasó a Los Olivos', fecha: t - 500, quien: 'dr', sede: 'gam' }); C.guardar(); await clic('[data-accion=pestana][data-valor=movimientos]', 450);{ const s = document.querySelector('#inf-mov-prod'); s.value = 'blusa-lino'; s.dispatchEvent(new Event('change', { bubbles: true })); await pausa(450); }",
+  "revisar": "const pag = () => (document.querySelector('#app .pagina') || document.body).innerText; return { chips: [...document.querySelectorAll('[data-accion=inf-mov-motivo]')].map(x => x.textContent.trim()), primeras: [...document.querySelectorAll('#app .tabla tbody tr')].slice(0, 5).map(x => [...x.children].map(c => c.textContent.trim()).join(' | ')) };",
+  "tomas": 1
+ },
+ {
+  "nombre": "mov-variante",
+  "ruta": "reportes-inventario",
+  "antes": "await clic('[data-accion=pestana][data-valor=movimientos]', 450);{ const s = document.querySelector('#inf-mov-var'); s.value = 'M|blanco'; s.dispatchEvent(new Event('change', { bubbles: true })); await pausa(450); }",
+  "revisar": "const pag = () => (document.querySelector('#app .pagina') || document.body).innerText; return { resp: txt('.enc__bajada'), filas: document.querySelectorAll('#app .tabla tbody tr').length, tallas: [...new Set([...document.querySelectorAll('#app .tabla tbody tr td:nth-child(4)')].map(x => x.textContent))] };"
+ },
+ {
+  "nombre": "mov-vacio",
+  "ruta": "reportes-inventario",
+  "antes": "await clic('[data-accion=pestana][data-valor=movimientos]', 450); await clic('[data-accion=inf-mov-motivo][data-valor=traslado]', 450);",
+  "revisar": "const pag = () => (document.querySelector('#app .pagina') || document.body).innerText; return { vacio: txt('.vacio'), chip: txt('[data-accion=inf-mov-motivo][aria-pressed=true]') };"
+ },
+ {
+  "nombre": "mov-encargado",
+  "ruta": "reportes-inventario",
+  "antes": "await como('dr'); await clic('[data-accion=pestana][data-valor=movimientos]', 450);",
+  "revisar": "const pag = () => (document.querySelector('#app .pagina') || document.body).innerText; return { resp: txt('.enc__bajada'), sedes: [...new Set([...document.querySelectorAll('#app .tabla tbody tr td:nth-child(5)')].map(x => x.textContent))], selectSede: !!document.querySelector('#inf-mov-sede') };"
+ },
+ {
+  "nombre": "mov-movil",
+  "ruta": "reportes-inventario",
+  "antes": "await clic('[data-accion=pestana][data-valor=movimientos]', 450);",
+  "revisar": "const pag = () => (document.querySelector('#app .pagina') || document.body).innerText; return { filasCel: document.querySelectorAll('#app .filas .fila-movil').length };",
+  "tomas": 2,
+  "w": 390,
+  "h": 844
+ },
+ {
+  "nombre": "mov-oscuro",
+  "ruta": "reportes-inventario",
+  "antes": "await clic('[data-accion=pestana][data-valor=movimientos]', 450);",
+  "tomas": 1,
+  "oscuro": true
+ },
+ {
+  "nombre": "com-duena",
+  "ruta": "reportes-compras",
+  "revisar": "const pag = () => (document.querySelector('#app .pagina') || document.body).innerText; return { resp: txt('.enc__bajada'), h2: [...document.querySelectorAll('#app .pagina h2')].map(x => x.textContent.trim()), deudas: document.querySelectorAll('.inf-fin').length, candados: document.querySelectorAll('#app .c3-porque').length, subidas: [...document.querySelectorAll('#app .fila-ajuste__texto')].slice(0, 1).map(x => x.innerText) };",
+  "tomas": 3
+ },
+ {
+  "nombre": "com-encargado",
+  "ruta": "reportes-compras",
+  "antes": "await como('dr');",
+  "revisar": "const pag = () => (document.querySelector('#app .pagina') || document.body).innerText; return { resp: txt('.enc__bajada'), h2: [...document.querySelectorAll('#app .pagina h2')].map(x => x.textContent.trim()), candados: [...document.querySelectorAll('#app .c3-porque')].map(x => x.textContent), dicePorPrenda: /por prenda|le deja/.test(pag()) };",
+  "tomas": 2
+ },
+ {
+  "nombre": "com-contador",
+  "ruta": "reportes-compras",
+  "antes": "C.miembro('dr').rol = 'contador'; await como('dr');",
+  "revisar": "const pag = () => (document.querySelector('#app .pagina') || document.body).innerText; return { h2: [...document.querySelectorAll('#app .pagina h2')].map(x => x.textContent.trim()), candados: document.querySelectorAll('#app .c3-porque').length };"
+ },
+ {
+  "nombre": "com-vendedora",
+  "ruta": "reportes-compras",
+  "antes": "await como('lc');",
+  "revisar": "const pag = () => (document.querySelector('#app .pagina') || document.body).innerText; return { h1: txt('h1'), texto: (txt('#app .pagina') || '').slice(0, 160) };"
+ },
+ {
+  "nombre": "com-plan-p1",
+  "ruta": "reportes-compras",
+  "antes": "C.E.negocioDatos.plan='p1'; C.guardar(); C.resolver(); await pausa(300);",
+  "revisar": "const pag = () => (document.querySelector('#app .pagina') || document.body).innerText; return { h1: txt('h1'), texto: (txt('#app .pagina') || '').slice(0, 160) };"
+ },
+ {
+  "nombre": "com-este-mes",
+  "ruta": "reportes-compras",
+  "antes": "await clic('[data-accion=inf-com-periodo][data-valor=mes]', 450);",
+  "revisar": "const pag = () => (document.querySelector('#app .pagina') || document.body).innerText; return { resp: txt('.enc__bajada'), cifra: txt('.cifra') };"
+ },
+ {
+  "nombre": "com-vacio",
+  "ruta": "reportes-compras",
+  "antes": "C.E.compras.forEach(c => { c.anulada = true; }); C.guardar(); C.resolver(); await pausa(350);",
+  "revisar": "const pag = () => (document.querySelector('#app .pagina') || document.body).innerText; return { resp: txt('.enc__bajada'), vacio: txt('.vacio'), h2: [...document.querySelectorAll('#app .pagina h2')].map(x => x.textContent.trim()) };"
+ },
+ {
+  "nombre": "com-movil",
+  "ruta": "reportes-compras",
+  "revisar": "const pag = () => (document.querySelector('#app .pagina') || document.body).innerText; return { deudas: document.querySelectorAll('.inf-fin').length };",
+  "tomas": 3,
+  "w": 390,
+  "h": 844
+ },
+ {
+  "nombre": "com-oscuro",
+  "ruta": "reportes-compras",
+  "tomas": 2,
+  "oscuro": true
+ },
+ {
+  "nombre": "com-1024",
+  "ruta": "reportes-compras",
+  "tomas": 2,
+  "w": 1024,
+  "h": 768
+ },
+ {
+  "nombre": "cli-duena",
+  "ruta": "reportes-clientes",
+  "revisar": "const pag = () => (document.querySelector('#app .pagina') || document.body).innerText; return { resp: txt('.enc__bajada'), filas: document.querySelectorAll('#inf-fueron tbody tr').length, nombres: [...document.querySelectorAll('#inf-fueron tbody tr td:first-child')].map(x => x.innerText.split('\\n')[0]), verTodos: txt('[data-accion=inf-cli-todos]'), quienVio: !!document.querySelector('[data-accion=quien-vio]') };",
+  "tomas": 3
+ },
+ {
+  "nombre": "cli-todos",
+  "ruta": "reportes-clientes",
+  "antes": "await clic('[data-accion=inf-cli-todos]', 450); document.getElementById('inf-fueron').scrollIntoView();",
+  "revisar": "const pag = () => (document.querySelector('#app .pagina') || document.body).innerText; const fila = (n) => [...document.querySelectorAll('#inf-fueron tbody tr')].find(x => x.innerText.includes(n)); return { filas: document.querySelectorAll('#inf-fueron tbody tr').length, boton: txt('[data-accion=inf-cli-todos]'), noemi: fila('Noemí') ? fila('Noemí').innerText.replace(/\\s+/g, ' ') : null, noemiBoton: !!(fila('Noemí') && fila('Noemí').querySelector('[data-accion=inf-escribir]')), gladys: fila('Gladys') ? fila('Gladys').innerText.replace(/\\s+/g, ' ') : null };",
+  "tomas": 2
+ },
+ {
+  "nombre": "cli-escribir",
+  "ruta": "reportes-clientes",
+  "antes": "await clic('[data-accion=inf-escribir][data-id=gladys]', 450);",
+  "revisar": "const pag = () => (document.querySelector('#app .pagina') || document.body).innerText; return { titulo: txt('.panel h2'), mensaje: document.getElementById('inf-msg') ? document.getElementById('inf-msg').value : null };"
+ },
+ {
+  "nombre": "cli-escribir-ok",
+  "ruta": "reportes-clientes",
+  "antes": "await clic('[data-accion=inf-escribir][data-id=gladys]', 450); await clic('[data-accion=inf-escribir-ok]', 450); document.getElementById('inf-fueron').scrollIntoView();",
+  "revisar": "const pag = () => (document.querySelector('#app .pagina') || document.body).innerText; const f = [...document.querySelectorAll('#inf-fueron tbody tr')].find(x => x.innerText.includes('Gladys')); return { aviso: txt('.toast'), fila: f ? f.innerText.replace(/\\s+/g, ' ') : null, anotado: !!C.E.informes.escritos.gladys };"
+ },
+ {
+  "nombre": "cli-escribir-deshacer",
+  "ruta": "reportes-clientes",
+  "antes": "await clic('[data-accion=inf-escribir][data-id=gladys]', 450); await clic('[data-accion=inf-escribir-ok]', 450); await clic('.toast button', 450);",
+  "revisar": "const pag = () => (document.querySelector('#app .pagina') || document.body).innerText; return { boton: !!document.querySelector('[data-accion=inf-escribir][data-id=gladys]'), anotado: !!C.E.informes.escritos.gladys };"
+ },
+ {
+  "nombre": "cli-encargado",
+  "ruta": "reportes-clientes",
+  "antes": "await como('dr');",
+  "revisar": "const pag = () => (document.querySelector('#app .pagina') || document.body).innerText; return { resp: txt('.enc__bajada'), botones: document.querySelectorAll('[data-accion=inf-escribir]').length, selectSede: !!document.querySelector('#inf-cli-sede'), consulta: (C.E.consultas || []).filter(x => x.quien === 'dr' && x.que === 'deuda').map(x => x.donde) };",
+  "tomas": 2
+ },
+ {
+  "nombre": "cli-contador",
+  "ruta": "reportes-clientes",
+  "antes": "C.miembro('dr').rol = 'contador'; await como('dr');",
+  "revisar": "const pag = () => (document.querySelector('#app .pagina') || document.body).innerText; return { botones: document.querySelectorAll('[data-accion=inf-escribir]').length, acepta: (pag().match(/Acepta novedades por WhatsApp/g) || []).length };"
+ },
+ {
+  "nombre": "cli-vendedora",
+  "ruta": "reportes-clientes",
+  "antes": "await como('lc');",
+  "revisar": "const pag = () => (document.querySelector('#app .pagina') || document.body).innerText; return { h1: txt('h1'), texto: (txt('#app .pagina') || '').slice(0, 160) };"
+ },
+ {
+  "nombre": "cli-plan-p1",
+  "ruta": "reportes-clientes",
+  "antes": "C.E.negocioDatos.plan='p1'; C.guardar(); C.resolver(); await pausa(300);",
+  "revisar": "const pag = () => (document.querySelector('#app .pagina') || document.body).innerText; return { h1: txt('h1'), texto: (txt('#app .pagina') || '').slice(0, 160) };"
+ },
+ {
+  "nombre": "cli-90-dias",
+  "ruta": "reportes-clientes",
+  "antes": "await clic('[data-accion=inf-cli-dias][data-valor=\"90\"]', 450);",
+  "revisar": "const pag = () => (document.querySelector('#app .pagina') || document.body).innerText; return { resp: txt('.enc__bajada'), filas: document.querySelectorAll('#inf-fueron tbody tr').length };"
+ },
+ {
+  "nombre": "cli-7-dias",
+  "ruta": "reportes-clientes",
+  "antes": "await clic('[data-accion=inf-cli-periodo][data-valor=\"7\"]', 450);",
+  "revisar": "const pag = () => (document.querySelector('#app .pagina') || document.body).innerText; return { resp: txt('.enc__bajada'), cifras: [...document.querySelectorAll('.cifra b')].map(x => x.textContent) };"
+ },
+ {
+  "nombre": "cli-quien-vio",
+  "ruta": "reportes-clientes",
+  "antes": "await clic('[data-accion=quien-vio]', 450);",
+  "revisar": "const pag = () => (document.querySelector('#app .pagina') || document.body).innerText; return { titulo: txt('.panel h2'), filas: [...document.querySelectorAll('.panel .fila-movil')].slice(0, 2).map(x => x.innerText.replace(/\\s+/g, ' ')) };"
+ },
+ {
+  "nombre": "cli-vacio",
+  "ruta": "reportes-clientes",
+  "antes": "C.E.ventas.forEach(v => { v.anulada = true; }); C.guardar(); C.resolver(); await pausa(350);",
+  "revisar": "const pag = () => (document.querySelector('#app .pagina') || document.body).innerText; return { resp: txt('.enc__bajada'), vacios: [...document.querySelectorAll('#app .vacio')].map(x => x.innerText.replace(/\\s+/g, ' ')) };",
+  "tomas": 2
+ },
+ {
+  "nombre": "cli-movil",
+  "ruta": "reportes-clientes",
+  "revisar": "const pag = () => (document.querySelector('#app .pagina') || document.body).innerText; return { filasCel: document.querySelectorAll('#inf-fueron .fila-movil').length };",
+  "tomas": 4,
+  "w": 390,
+  "h": 844
+ },
+ {
+  "nombre": "cli-oscuro",
+  "ruta": "reportes-clientes",
+  "tomas": 3,
+  "oscuro": true
+ },
+ {
+  "nombre": "met-duena",
+  "ruta": "metas",
+  "revisar": "const pag = () => (document.querySelector('#app .pagina') || document.body).innerText; return { resp: txt('.enc__bajada'), tarjetas: [...document.querySelectorAll('.inf-metas > section')].map(x => x.querySelector('h2').textContent + ': ' + (x.querySelector('.inf-cifra') ? x.querySelector('.inf-cifra').textContent : 'sin meta')), vendedores: [...document.querySelectorAll('#app .tabla-caja.lista-cel tbody tr .prod__texto b')].map(x => x.textContent), botones: [...document.querySelectorAll('[data-accion=meta-poner]')].map(x => x.dataset.tipo + ':' + x.dataset.id + ':' + x.textContent.trim()), quien: [...document.querySelectorAll('#inf-met-quien option')].map(x => x.textContent) };",
+  "tomas": 3
+ },
+ {
+  "nombre": "met-poner",
+  "ruta": "metas",
+  "antes": "await clic('.tarjeta [data-accion=meta-poner][data-tipo=sede][data-id=gam]', 450); await escribir('#meta-monto', '30000', 350);",
+  "revisar": "const pag = () => (document.querySelector('#app .pagina') || document.body).innerText; return { titulo: txt('.panel h2'), ayuda: txt('#meta-ayuda') };"
+ },
+ {
+  "nombre": "met-guardar",
+  "ruta": "metas",
+  "antes": "await clic('.tarjeta [data-accion=meta-poner][data-tipo=sede][data-id=gam]', 450); await escribir('#meta-monto', '30000', 300); await clic('[data-accion=meta-guardar]', 500);",
+  "revisar": "const pag = () => (document.querySelector('#app .pagina') || document.body).innerText; return { aviso: txt('.toast'), tarjetas: [...document.querySelectorAll('.inf-metas > section')].map(x => x.querySelector('h2').textContent + ': ' + (x.querySelector('.inf-cifra') ? x.querySelector('.inf-cifra').textContent : 'sin meta')), cambios: C.E.informes.cambios.length, ultimo: C.E.informes.cambios[C.E.informes.cambios.length - 1] };"
+ },
+ {
+  "nombre": "met-deshacer",
+  "ruta": "metas",
+  "antes": "await clic('.tarjeta [data-accion=meta-poner][data-tipo=sede][data-id=gam]', 450); await escribir('#meta-monto', '30000', 300); await clic('[data-accion=meta-guardar]', 500); await clic('.toast button', 450);",
+  "revisar": "const pag = () => (document.querySelector('#app .pagina') || document.body).innerText; return { tarjetas: [...document.querySelectorAll('.inf-metas > section')].map(x => x.querySelector('h2').textContent + ': ' + (x.querySelector('.inf-cifra') ? x.querySelector('.inf-cifra').textContent : 'sin meta')), cambios: C.E.informes.cambios.length };"
+ },
+ {
+  "nombre": "met-quitar",
+  "ruta": "metas",
+  "antes": "await clic('.tarjeta [data-accion=meta-poner][data-tipo=sede][data-id=gam]', 450); await clic('[data-accion=meta-quitar]', 500);",
+  "revisar": "const pag = () => (document.querySelector('#app .pagina') || document.body).innerText; return { aviso: txt('.toast'), tarjetas: [...document.querySelectorAll('.inf-metas > section')].map(x => x.querySelector('h2').textContent + ': ' + (x.querySelector('.inf-cifra') ? x.querySelector('.inf-cifra').textContent : 'sin meta')), resp: txt('.enc__bajada'), nota: txt('.inf-metas > section:first-child .suave.chico') };"
+ },
+ {
+  "nombre": "met-error",
+  "ruta": "metas",
+  "antes": "await clic('.tarjeta [data-accion=meta-poner][data-tipo=sede][data-id=gam]', 450); await escribir('#meta-monto', '', 250); await clic('[data-accion=meta-guardar]', 400);",
+  "revisar": "const pag = () => (document.querySelector('#app .pagina') || document.body).innerText; return { error: txt('#meta-msg'), invalido: document.getElementById('meta-monto').getAttribute('aria-invalid') };"
+ },
+ {
+  "nombre": "met-cambios",
+  "ruta": "metas",
+  "antes": "await clic('.tarjeta [data-accion=meta-poner][data-tipo=sede][data-id=gam]', 450); await escribir('#meta-monto', '26500', 300); await clic('[data-accion=meta-guardar]', 500); await clic('[data-accion=meta-cambios][data-tipo=sede][data-id=gam]', 450);",
+  "revisar": "const pag = () => (document.querySelector('#app .pagina') || document.body).innerText; return { titulo: txt('.panel h2'), items: [...document.querySelectorAll('.panel .hechos li')].map(x => x.innerText.replace(/\\s+/g, ' ')) };"
+ },
+ {
+  "nombre": "met-encargado",
+  "ruta": "metas",
+  "antes": "await como('dr');",
+  "revisar": "const pag = () => (document.querySelector('#app .pagina') || document.body).innerText; return { resp: txt('.enc__bajada'), tarjetas: [...document.querySelectorAll('.inf-metas > section')].map(x => x.querySelector('h2').textContent + ': ' + (x.querySelector('.inf-cifra') ? x.querySelector('.inf-cifra').textContent : 'sin meta')), vendedores: [...document.querySelectorAll('#app .tabla-caja.lista-cel tbody tr .prod__texto b')].map(x => x.textContent), botones: [...document.querySelectorAll('[data-accion=meta-poner]')].map(x => x.dataset.tipo + ':' + x.dataset.id + ':' + x.textContent.trim()), quien: [...document.querySelectorAll('#inf-met-quien option')].map(x => x.textContent) };",
+  "tomas": 2
+ },
+ {
+  "nombre": "met-encargado-lc",
+  "ruta": "metas",
+  "antes": "await como('dr'); await clic('.tabla [data-accion=meta-poner][data-tipo=persona][data-id=lc]', 450); await escribir('#meta-monto', '20000', 300); await clic('[data-accion=meta-guardar]', 500);",
+  "revisar": "const pag = () => (document.querySelector('#app .pagina') || document.body).innerText; const c = C.E.informes.cambios[C.E.informes.cambios.length - 1]; return { aviso: txt('.toast'), cambio: [c.tipo, c.id, c.antes, c.despues, c.quien] };"
+ },
+ {
+  "nombre": "met-encargado-limites",
+  "ruta": "metas",
+  "antes": "await como('dr');",
+  "revisar": "const pag = () => (document.querySelector('#app .pagina') || document.body).innerText; const r = {}; C.acciones['meta-poner']({ dataset: { tipo: 'persona', id: 'rq' } }); await pausa(200); r.duena = txt('.toast'); C.acciones['meta-poner']({ dataset: { tipo: 'persona', id: 'dr' } }); await pausa(200); r.suya = txt('.toast'); C.acciones['meta-poner']({ dataset: { tipo: 'sede', id: 'oli' } }); await pausa(200); r.otraSede = txt('.toast'); r.panelAbierto = !!document.querySelector('.panel #meta-monto'); return r;"
+ },
+ {
+  "nombre": "met-vendedora",
+  "ruta": "metas",
+  "antes": "await como('lc');",
+  "revisar": "const pag = () => (document.querySelector('#app .pagina') || document.body).innerText; return { resp: txt('.enc__bajada'), tarjetas: [...document.querySelectorAll('.inf-metas > section')].map(x => x.querySelector('h2').textContent + ': ' + (x.querySelector('.inf-cifra') ? x.querySelector('.inf-cifra').textContent : 'sin meta')), botones: [...document.querySelectorAll('[data-accion=meta-poner]')].map(x => x.dataset.tipo + ':' + x.dataset.id + ':' + x.textContent.trim()), nombraOtros: /Diego|Rosa|Gamarra lleva|Por vendedor/.test(pag()), select: !!document.querySelector('#inf-met-quien') };",
+  "tomas": 2
+ },
+ {
+  "nombre": "met-vendedora-movil",
+  "ruta": "metas",
+  "antes": "await como('lc');",
+  "tomas": 2,
+  "w": 390,
+  "h": 844
+ },
+ {
+  "nombre": "met-contador",
+  "ruta": "metas",
+  "antes": "C.miembro('dr').rol = 'contador'; await como('dr');",
+  "revisar": "const pag = () => (document.querySelector('#app .pagina') || document.body).innerText; return { tarjetas: [...document.querySelectorAll('.inf-metas > section')].map(x => x.querySelector('h2').textContent + ': ' + (x.querySelector('.inf-cifra') ? x.querySelector('.inf-cifra').textContent : 'sin meta')).length, botones: [...document.querySelectorAll('[data-accion=meta-poner]')].map(x => x.dataset.tipo + ':' + x.dataset.id + ':' + x.textContent.trim()), vendedores: [...document.querySelectorAll('#app .tabla-caja.lista-cel tbody tr .prod__texto b')].map(x => x.textContent) };"
+ },
+ {
+  "nombre": "met-plan-p1",
+  "ruta": "metas",
+  "antes": "C.E.negocioDatos.plan='p1'; C.guardar(); C.resolver(); await pausa(300);",
+  "revisar": "const pag = () => (document.querySelector('#app .pagina') || document.body).innerText; return { h1: txt('h1'), texto: (txt('#app .pagina') || '').slice(0, 160) };"
+ },
+ {
+  "nombre": "met-historia-lc",
+  "ruta": "metas",
+  "antes": "{ const s = document.querySelector('#inf-met-quien'); s.value = 'persona:lc'; s.dispatchEvent(new Event('change', { bubbles: true })); await pausa(450); } document.getElementById('t-inf-antes').scrollIntoView();",
+  "revisar": "const pag = () => (document.querySelector('#app .pagina') || document.body).innerText; return { llego: txt('#t-inf-antes') && document.querySelector('#inf-met-g').closest('section').querySelector('p').textContent, filas: [...document.querySelectorAll('#app .tabla-caja:not(.lista-cel) tbody tr')].map(x => x.innerText.replace(/\\s+/g, ' ')) };"
+ },
+ {
+  "nombre": "met-sin-meta",
+  "ruta": "metas",
+  "antes": "const d = new Date(C.HOY), k = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0'); C.E.informes.metas[k] = { sede: {}, persona: {} }; C.guardar(); C.resolver(); await pausa(350);",
+  "revisar": "const pag = () => (document.querySelector('#app .pagina') || document.body).innerText; return { resp: txt('.enc__bajada'), tarjetas: [...document.querySelectorAll('.inf-metas > section')].map(x => x.querySelector('h2').textContent + ': ' + (x.querySelector('.inf-cifra') ? x.querySelector('.inf-cifra').textContent : 'sin meta')), avisos: C.avisosMetas().map(a => a.id) };"
+ },
+ {
+  "nombre": "met-movil",
+  "ruta": "metas",
+  "tomas": 4,
+  "w": 390,
+  "h": 844
+ },
+ {
+  "nombre": "met-oscuro",
+  "ruta": "metas",
+  "tomas": 2,
+  "oscuro": true
+ },
+ {
+  "nombre": "met-1024",
+  "ruta": "metas",
+  "tomas": 2,
+  "w": 1024,
+  "h": 768
+ },
+ {
+  "nombre": "avisos-roles",
+  "ruta": "inicio",
+  "revisar": "const pag = () => (document.querySelector('#app .pagina') || document.body).innerText; const r = {}, rol0 = C.miembro('dr').rol; r.duena = C.avisosMetas().map(a => a.id); C.E.sesion.persona = 'dr'; r.encargado = C.avisosMetas().map(a => a.id); C.E.sesion.persona = 'lc'; r.vendedora = C.avisosMetas().map(a => a.id); C.miembro('dr').rol = 'contador'; C.E.sesion.persona = 'dr'; r.contador = C.avisosMetas().map(a => a.id); C.miembro('dr').rol = rol0; C.E.sesion.persona = 'rq'; const a = C.avisosMetas()[0]; r.forma = a ? Object.keys(a).sort().join(',') : null; r.ejemplo = a ? a.titulo + ' / ' + a.texto : null; C.E.negocioDatos.plan = 'p1'; r.p1 = C.avisosMetas().length; C.E.negocioDatos.plan = 'p2'; return r;"
+ },
+ {
+  "nombre": "inicio-encargado",
+  "ruta": "inicio",
+  "antes": "await como('dr'); window.__arriba = !!document.querySelector('#app a[href=\"#metas\"]'); window.__cuantas = document.querySelectorAll('#casos-resolver > .tarea, #casos-resolver > a.tarea').length; if (document.querySelector('[data-accion=abrir-grupo][data-tipo=_otras][aria-expanded=false]')) await clic('[data-accion=abrir-grupo][data-tipo=_otras]', 400); const m = document.querySelector('#app a[href=\"#metas\"]'); if (m) m.scrollIntoView({ block: 'center' });",
+  "revisar": "const pag = () => (document.querySelector('#app .pagina') || document.body).innerText; return { arriba: window.__arriba, cuantasAntes: window.__cuantas, metas: [...document.querySelectorAll('#app a[href=\"#metas\"]')].map(x => x.innerText.replace(/\\s+/g, ' ').slice(0, 200)) };"
+ }
+]

@@ -34,6 +34,7 @@ const TABLAS_DE_CONTROL: readonly string[] = [
   "control.alta_de_negocio",
   "control.alta_permitida",
   "control.aviso_publicado_de",
+  "control.cancelacion_del_negocio",
   "control.cuenta",
   "control.equipo_coddvisor",
   "control.lectura_del_equipo",

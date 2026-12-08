@@ -102,7 +102,7 @@ export async function integrante(e: Escenario, g: Negocio, rol: string): Promise
 const equipos = new WeakMap<Escenario, Navegador>();
 
 /** Una persona del equipo de Coddvisor con su segundo paso dado, una por escenario. */
-async function equipo(e: Escenario): Promise<Navegador> {
+export async function equipo(e: Escenario): Promise<Navegador> {
   const hecho = equipos.get(e);
   if (hecho) return hecho;
   const { n, cuenta } = await entrar(e);

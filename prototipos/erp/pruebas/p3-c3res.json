@@ -1,0 +1,4 @@
+[
+ {"nombre":"e01-importaciones-vacio","ruta":"compras","antes":"C.E.compras = C.E.compras.filter(c => !c.importada); C.guardar(); await clic('#tab-compras-importaciones', 600);","revisar":"return txt('#compras-res');"},
+ {"nombre":"e02-importacion-ingresada","ruta":"importacion-i1","antes":"const c = C.compra('i1'); c.ingreso = 'hecho'; C.guardar(); C.resolver(); await pausa(400);","revisar":"return { etiquetas: !!document.querySelector('[data-accion=\"compra-etiquetas\"]') };"}
+]
