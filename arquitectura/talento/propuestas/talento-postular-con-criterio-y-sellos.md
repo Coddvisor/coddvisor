@@ -880,7 +880,7 @@ de empleo.
 reales, letras grandes, tarjetas amplias y animaciones suaves. Se siente
 cercano y moderno sin perder la seriedad que da confianza frente a las
 estafas. Los colores salen de `marca/colores.css` como medidas con nombre
-(EX-17 de [04-experiencia.md](../bases/04-experiencia.md)).
+(EX-17 de [04-experiencia.md](../../bases/04-experiencia.md)).
 
 - Los sellos van en la tarjeta del aviso como dos grupos de tres, con ícono y
   texto: un estado nunca depende solo del color.
@@ -1091,7 +1091,7 @@ Se suman a las preguntas de «Lo que falta antes de construir», punto 2, en
 ## 17. Cómo se prueba
 
 Con cinco dueños y cinco personas que buscan trabajo, como pide
-[04-experiencia.md](../bases/04-experiencia.md). Entre las cinco personas, al
+[04-experiencia.md](../../bases/04-experiencia.md). Entre las cinco personas, al
 menos dos con lectura básica y una que use lector de pantalla o la ampliación
 del celular.
 

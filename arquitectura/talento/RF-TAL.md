@@ -6,7 +6,7 @@ trabajo con el sueldo a la vista, una persona postula desde su celular y los
 dos saben siempre en qué va la postulación. Lo construye el módulo `empleo`,
 con las cuentas y los roles de `identidad` (`../modulos/empleo.md` y
 `../modulos/identidad.md`). Lo que se decidió y por qué está en
-`../propuestas/talento.md`, «Lo que se decidió el 6 de diciembre de 2026:
+`propuestas/talento.md`, «Lo que se decidió el 6 de diciembre de 2026:
 construir Talento de verdad».
 
 Cumplir estos requerimientos no abre Talento al público: eso pide además la
@@ -18,7 +18,8 @@ día no se cuenta fuera de Talento, la valoración y los motivos los ven solo la
 persona y ese negocio, y ninguna regla automática ordena, filtra ni esconde a
 quien postula.
 
-Cómo se lee, cómo se cambia y qué es cada parte: `LEEME.md`, en esta carpeta.
+Cómo se lee, cómo se cambia y qué es cada parte:
+`../requerimientos/LEEME.md`.
 
 ## RF-TAL-01 Entrar con Google
 

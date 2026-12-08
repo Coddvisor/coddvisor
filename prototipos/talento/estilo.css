@@ -694,7 +694,7 @@ fieldset.campo > legend { padding: 0; margin-bottom: var(--espacio-2); }
 .confirmaciones { display: grid; gap: var(--espacio-3); margin: var(--espacio-3) 0; }
 .confirmacion { padding-left: var(--espacio-3); border-left: 3px solid var(--ambar); }
 
-/* ---------- Su próximo paso (arquitectura/propuestas/talento-su-proximo-paso.md) ----------
+/* ---------- Su próximo paso (arquitectura/talento/propuestas/talento-su-proximo-paso.md) ----------
    Lo que viene del prototipo corto (prototipos/talento-proximo-paso/) va con el prefijo «pp-» para no
    pisar las clases que ya existen aquí. Colores por su papel; medidas de sistema/diseno/medidas.css. */
 

@@ -2198,7 +2198,7 @@
     if (estado.sesion && estado.sesion.cuentaId === cuentaId) estado.sesion = { papel: null, cuentaId: null };
   }
 
-  // ---------- Su próximo paso, con pruebas (arquitectura/propuestas/talento-su-proximo-paso.md) ----------
+  // ---------- Su próximo paso, con pruebas (arquitectura/talento/propuestas/talento-su-proximo-paso.md) ----------
   // Lo que el aviso promete se comprueba con la «libreta»: la planilla que el negocio lleva en Coddvisor.
   // Sin libreta no se inventa nada: se dice que el negocio todavía no la lleva.
   var P2 = D.proximoPaso;

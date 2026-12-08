@@ -423,7 +423,7 @@ negocio pide los dos pasos aunque se tenga el permiso.
   recuperación de la cuenta.
 
 **En el monorepo nuevo, lo grave da acceso; quitarlo no espera** (cambio del
-8-dic-2026, Talento R6, decisión 1 de `../propuestas/talento.md`, aplicada con
+8-dic-2026, Talento R6, decisión 1 de `../talento/propuestas/talento.md`, aplicada con
 la recomendación). Lo que da acceso con un permiso grave (invitar, cambiar el
 rol de un integrante, reactivarlo) pide el segundo paso dado en la sesión que
 hace el pedido: la misma app de códigos del equipo de Coddvisor

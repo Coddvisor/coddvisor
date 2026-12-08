@@ -31,9 +31,13 @@ export const ARCHIVOS_DE_LA_RAIZ = [
 
 /** Lo de fuera del monorepo que leen sus pruebas y pnpm verificar: los colores
  * de la marca (paquetes/tokens exige que digan lo mismo) y los requerimientos
- * de cada ola (herramientas/requerimientos). Lo que termina en «/» es una
- * carpeta entera. */
-export const LEIDOS_DE_FUERA = ["marca/colores.css", "arquitectura/requerimientos/"] as const;
+ * de cada ola (herramientas/requerimientos), los de Talento en su propia
+ * carpeta. Lo que termina en «/» es una carpeta entera. */
+export const LEIDOS_DE_FUERA = [
+  "marca/colores.css",
+  "arquitectura/requerimientos/",
+  "arquitectura/talento/RF-TAL.md",
+] as const;
 
 /** Lo que espera el corredor a pnpm verificar. El ajuste le da un poco más al gancho. */
 export const TIEMPO_MAXIMO_MS = 280_000;

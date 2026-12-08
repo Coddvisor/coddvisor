@@ -84,6 +84,24 @@ export interface Informe {
 const CODIGO = /^(RF|RNF)-[A-Z]{3}-\d{2}$/;
 const TITULO = /^## ((?:RF|RNF)-[A-Z]{3}-\d{2}) (\S.*)$/;
 const ARCHIVO = /^((?:RF|RNF)-[A-Z]{3})\.md$/;
+
+/**
+ * Dónde viven los requerimientos, desde la raíz del repositorio. En la carpeta
+ * del sistema solo van ellos, LEEME.md, olas.json y constancias.json: otro
+ * archivo es una falta. Talento tiene su propia carpeta, donde sus
+ * requerimientos conviven con sus demás documentos: de ahí se leen solo los
+ * archivos con nombre de requerimientos (RF-TAL.md). Un solo informe, con las
+ * mismas olas y las mismas constancias para los dos.
+ */
+export const CARPETAS = {
+  sistema: "arquitectura/requerimientos",
+  talento: "arquitectura/talento",
+} as const;
+
+/** Si el nombre es el del archivo de un módulo: RF-TAL.md, RNF-SEG.md. */
+export function esDeUnModulo(nombre: string): boolean {
+  return ARCHIVO.test(nombre);
+}
 const OLA = /^Ola: (.*)$/;
 // Cualquier línea que diga la ola, aunque esté mal escrita: «ola:1», «**Ola:** 1»,
 // «__Ola:__ 1», «Óla: 1». Se busca en la forma simple de la línea (canonica).
@@ -721,7 +739,7 @@ export function informar(
   const noLeido = (donde: string, codigo: string) => {
     const archivo = leidos.titulos.get(codigo);
     return archivo === undefined
-      ? `${donde}: ${codigo} no existe en arquitectura/requerimientos/.`
+      ? `${donde}: ${codigo} no existe en ${CARPETAS.sistema}/ ni en ${CARPETAS.talento}/.`
       : `${donde}: ${codigo} está mal escrito en ${archivo}. Arregle primero esa falta.`;
   };
 

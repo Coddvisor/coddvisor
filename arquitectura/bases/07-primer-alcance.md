@@ -147,7 +147,7 @@ primer día: cada línea vendida guarda congelado su costo.
 ## Construir no es abrir
 
 Cumplir la prueba de la ola 5 no abre Coddvisor Talento al público. Mientras
-no se cumpla la lista para abrir de `../propuestas/talento.md`, «Lo que se
+no se cumpla la lista para abrir de `../talento/propuestas/talento.md`, «Lo que se
 decidió el 6 de diciembre de 2026: construir Talento de verdad»,
 talento.coddvisor.com sigue mostrando el prototipo, y `desplegar-talento.yml`
 publica solo el prototipo. (Cambio del 6-dic-2026.)

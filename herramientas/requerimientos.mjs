@@ -1,6 +1,7 @@
 // El informe por ola de «pnpm verificar»: qué requerimientos de
-// arquitectura/requerimientos/ tienen una prueba que corrió y pasó, o su
-// constancia si ninguna prueba automática los puede comprobar, y cuáles no.
+// arquitectura/requerimientos/ y de arquitectura/talento/ tienen una prueba
+// que corrió y pasó, o su constancia si ninguna prueba automática los puede
+// comprobar, y cuáles no.
 //
 // Corre dos veces en «pnpm verificar»:
 // - «--antes», antes de las pruebas: vacía .resultados/, para que solo cuente lo
@@ -21,11 +22,18 @@ if (process.argv.includes("--antes")) {
   process.exit(0);
 }
 
-const { informar, leerConstancias, leerOlas, leerRequerimientos, leerResultados } = await import(
-  "./requerimientos.ts"
-);
+const {
+  CARPETAS,
+  esDeUnModulo,
+  informar,
+  leerConstancias,
+  leerOlas,
+  leerRequerimientos,
+  leerResultados,
+} = await import("./requerimientos.ts");
 
-const carpeta = join(raiz, "arquitectura", "requerimientos");
+const carpeta = join(raiz, CARPETAS.sistema);
+const deTalento = join(raiz, CARPETAS.talento);
 const leer = (ruta) => readFileSync(ruta, "utf8");
 
 // macOS deja .DS_Store en cada carpeta que abre el Finder. Git ya lo ignora.
@@ -33,12 +41,19 @@ const DEL_SISTEMA = new Set([".DS_Store"]);
 
 // 1. Los requerimientos. Una carpeta dentro también se pasa, para que dé falta.
 const NO_SON_DE_UN_MODULO = new Set(["LEEME.md", "olas.json", "constancias.json"]);
-const requerimientos = readdirSync(carpeta, { withFileTypes: true })
-  .filter((e) => !NO_SON_DE_UN_MODULO.has(e.name) && !DEL_SISTEMA.has(e.name))
-  .map((e) => ({
-    ruta: e.isFile() ? e.name : `${e.name}/`,
-    texto: e.isFile() ? leer(join(carpeta, e.name)) : "",
-  }));
+const requerimientos = [
+  ...readdirSync(carpeta, { withFileTypes: true })
+    .filter((e) => !NO_SON_DE_UN_MODULO.has(e.name) && !DEL_SISTEMA.has(e.name))
+    .map((e) => ({
+      ruta: e.isFile() ? e.name : `${e.name}/`,
+      texto: e.isFile() ? leer(join(carpeta, e.name)) : "",
+    })),
+  // Los de Talento conviven con sus demás documentos (arquitectura/talento/CLAUDE.md):
+  // de su carpeta se leen solo los archivos con nombre de requerimientos.
+  ...readdirSync(deTalento, { withFileTypes: true })
+    .filter((e) => e.isFile() && esDeUnModulo(e.name))
+    .map((e) => ({ ruta: `${CARPETAS.talento}/${e.name}`, texto: leer(join(deTalento, e.name)) })),
+];
 
 // 2. Quién tiene que haber dejado resultados: la raíz, y cada paquete del
 // monorepo (pnpm-workspace.yaml) que tiene la tarea «pruebas» o la tarea «e2e». El nombre es el

@@ -1,7 +1,7 @@
 # El ensayo de salida de Talento (ola 5)
 
 Esta guía dice cómo se hace la prueba de salida de la ola 5 con personas, la
-que pide `../bases/07-primer-alcance.md` en la fila de la ola 5, «Cómo se
+que pide `../../bases/07-primer-alcance.md` en la fila de la ola 5, «Cómo se
 prueba», y la decisión D1 de `talento.md`. La hace el equipo. Desde el
 repositorio no se contrata, no se compra ni se despliega nada, y
 talento.coddvisor.com sigue mostrando el prototipo hasta que se cumpla toda
@@ -144,7 +144,7 @@ BASE_DE_DATOS_URL_DEL_ENSAYO=… PORTERO_LLAVE=… pnpm --filter @coddvisor/serv
 
 ## El aparato de referencia
 
-El de `../requerimientos/RNF-POR.md` (RNF-POR-01, propuesto): un Galaxy A16
+El de `../../requerimientos/RNF-POR.md` (RNF-POR-01, propuesto): un Galaxy A16
 con Android, en el navegador Chrome al día, con datos móviles de un plan
 prepago y no con el wifi de la oficina. Talento va primero en el celular, en
 el navegador (07). El mismo aparato para todas las sesiones, con la batería
@@ -234,6 +234,6 @@ pasa.
   prueba, y se repite.
 - **Si pasan los dos lados**, un administrador del repositorio decide cerrar
   la ola: cambia su estado a «cerrada» en
-  `../requerimientos/olas.json`, en una solicitud de revisión con la nota de
+  `../../requerimientos/olas.json`, en una solicitud de revisión con la nota de
   cierre. Cerrarla no abre Talento al público: eso sigue esperando «La lista
   para abrir» de `talento.md`.
