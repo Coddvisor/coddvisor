@@ -178,7 +178,10 @@ antes del código.
   una línea por plan) y marca como hechas tareas de ese plan. Esa solicitud no
   cambia ni crea ninguna especificación ni plan, en `tareas.md` solo
   marca tareas, y no toca el candado (su flujo, sus reglas ni `candado.json`):
-  cada uno de esos cambios va en su propia solicitud.
+  cada uno de esos cambios va en su propia solicitud. Lo que una solicitud
+  trae idéntico a como estaba en `main` no cuenta, porque ya pasó esta revisión
+  al entrar a `main`. Así, poner al día con `main` una rama intermedia (la
+  integración de un rediseño) no frena. Lo que trae distinto se revisa igual.
 
 ### Las salidas
 

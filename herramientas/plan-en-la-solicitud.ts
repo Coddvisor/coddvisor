@@ -6,11 +6,14 @@
 // Contrato (lo que promete y lo que asume):
 //   - Promete: pasa o frena, con un motivo en palabras de quien abre la
 //     solicitud. No juzga si el plan es bueno ni si «ordenar» de verdad no
-//     cambia lo que hace el código: eso lo ve quien aprueba.
+//     cambia lo que hace el código: eso lo ve quien aprueba. Lo que la
+//     solicitud trae idéntico a main no lo cuenta: ya pasó esta revisión al
+//     entrar a main (así, poner al día una rama intermedia no frena).
 //   - Asume: corre con el código de main (pull_request_target), nunca con el de
 //     la solicitud; recibe la descripción tal como la manda GitHub (texto de
 //     cualquiera: se lee como datos), los archivos cambiados (sin juntar los que
-//     cambian de nombre), y cómo leer un archivo en la base y en la solicitud.
+//     cambian de nombre), y cómo leer un archivo en la base, en la solicitud y
+//     en el último main que la solicitud ya contiene.
 //
 // Código puro: plan-en-la-solicitud.mjs lee el evento y git y le pasa lo que
 // encontró.
@@ -40,10 +43,15 @@ export interface Solicitud {
 }
 
 export interface Base {
-  /** El texto de la ruta en la base de la solicitud (main), o null. */
+  /** El texto de la ruta en la base de la solicitud (casi siempre main), o null. */
   readonly leerEnBase: (ruta: string) => string | null;
   /** El texto de la ruta en la solicitud, o null. */
   readonly leerEnCabeza: (ruta: string) => string | null;
+  /**
+   * El texto de la ruta en el último main que la solicitud ya contiene, o null.
+   * Difiere de la base cuando la solicitud va a otra rama.
+   */
+  readonly leerEnMain: (ruta: string) => string | null;
 }
 
 export interface Resultado {
@@ -176,6 +184,21 @@ function faltaDeLaSalida(tipo: string, motivo: string, s: Solicitud): string | n
 }
 
 export function revisarSolicitud(s: Solicitud, base: Base, candado: Candado): Resultado {
+  // Una rama intermedia (la integración de un rediseño) se pone al día con main
+  // por solicitud. Contra su base, trae como nuevo lo que main ya revisó: eso
+  // no cuenta. Lo que difiere de main se revisa igual que siempre.
+  const nuevos = s.cambiados.filter((ruta) => base.leerEnCabeza(ruta) !== base.leerEnMain(ruta));
+  const iguales = s.cambiados.length - nuevos.length;
+  const r = revisarLoNuevo({ ...s, cambiados: nuevos }, base, candado);
+  if (iguales === 0) return r;
+  const cuantos = iguales === 1 ? "1 archivo igual" : `${iguales} archivos iguales`;
+  return {
+    ...r,
+    motivo: `${r.motivo}\nNo cuenta ${cuantos} a main: ya pasaron esta revisión allí.`,
+  };
+}
+
+function revisarLoNuevo(s: Solicitud, base: Base, candado: Candado): Resultado {
   if (!s.cambiados.some(enCarpetaCerrada))
     return pasa(`No cambia código de ${CERRADAS_EN_PALABRAS}.`);
 

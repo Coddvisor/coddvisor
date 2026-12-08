@@ -44,10 +44,13 @@ const EN_LA_BASE: Record<string, string> = {
 function base(
   enLaBase: Record<string, string> = EN_LA_BASE,
   enLaCabeza: Record<string, string> = {},
+  enMain: Record<string, string | null> = {},
 ): Base {
   return {
     leerEnBase: (ruta) => enLaBase[ruta] ?? null,
     leerEnCabeza: (ruta) => enLaCabeza[ruta] ?? enLaBase[ruta] ?? null,
+    // Lo que la prueba no dice está en main distinto de como lo trae la solicitud.
+    leerEnMain: (ruta) => (ruta in enMain ? (enMain[ruta] ?? null) : `${ruta}, distinto en main`),
   };
 }
 
@@ -299,6 +302,56 @@ describe("plan antes del código: qué pasa y qué se frena", () => {
     expect(
       revisar({ cuerpo: "## Plan\r\n\r\nSin plan: ordenar. Algo\r\n\r\n## Qué cambia" }).pasa,
     ).toBe(true);
+  });
+});
+
+describe("plan antes del código: una rama que se pone al día con main", () => {
+  // Una rama intermedia (como la integración de un rediseño) recibe main por
+  // solicitud. Contra su base, trae como nuevo lo que main ya revisó.
+  const DE_MAIN = {
+    "paquetes/base/src/cuentas.ts": "export const cuentas = 1;\n",
+    "herramientas/plan-en-la-solicitud.ts": "// el candado de main\n",
+    ".github/workflows/plan-antes-del-codigo.yml": "name: Plan antes del código\n",
+    "arquitectura/funciones/candado.json": '{"encendido":"2026-12-08"}\n',
+  };
+  const NOTA = "prototipos/talento/rediseno-que-falta.md";
+  const alDia = (cabeza: Record<string, string>, main: Record<string, string | null>) =>
+    base(EN_LA_BASE, cabeza, main);
+
+  it("lo que trae idéntico a main no cuenta: ya pasó esta revisión al entrar a main", () => {
+    const r = revisar(
+      { cuerpo: "", cambiados: [...Object.keys(DE_MAIN), NOTA] },
+      alDia({ ...DE_MAIN, [NOTA]: "# Lo que falta\n" }, DE_MAIN),
+    );
+    expect(r.pasa, r.motivo).toBe(true);
+    expect(r.motivo).toMatch(/4 archivos iguales a main/);
+  });
+
+  it("un archivo que la rama y main ya borraron tampoco cuenta", () => {
+    const r = revisar(
+      { cuerpo: "", cambiados: ["modulos/viejo/a.ts"] },
+      alDia({}, { "modulos/viejo/a.ts": null }),
+    );
+    expect(r.pasa, r.motivo).toBe(true);
+  });
+
+  it("lo que trae distinto de main se sigue revisando: código propio sin plan frena", () => {
+    const r = revisar(
+      { cuerpo: "", cambiados: [...Object.keys(DE_MAIN), "modulos/ventas/cobro.ts"] },
+      alDia({ ...DE_MAIN, "modulos/ventas/cobro.ts": "nuevo" }, DE_MAIN),
+    );
+    expect(r.pasa).toBe(false);
+    expect(r.motivo).toMatch(/no dice su plan/);
+  });
+
+  it("el candado distinto de main, junto con código, sigue frenando", () => {
+    const r = revisar(
+      { cuerpo: "Sin plan: ordenar. Algo", cambiados: ["modulos/x.ts", ...Object.keys(DE_MAIN)] },
+      alDia({ ...DE_MAIN, "herramientas/plan-en-la-solicitud.ts": "// otro candado\n" }, DE_MAIN),
+    );
+    expect(r.pasa).toBe(false);
+    expect(r.motivo).toMatch(/herramientas\/plan-en-la-solicitud\.ts/);
+    expect(r.motivo).not.toMatch(/candado\.json/);
   });
 });
 
