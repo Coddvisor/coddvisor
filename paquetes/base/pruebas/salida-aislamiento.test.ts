@@ -3,19 +3,32 @@
 // todo lo que el recorrido le deja (avisos, postulaciones leídas, entrevista,
 // conversación, celular visto, invitación, integrante y reporte), ninguna
 // tabla que la aplicación lee y ninguna función que puede ejecutar entrega
-// algo de B ni de una persona que no le postuló a A. Las tablas y las
-// funciones salen del catálogo de la base: una nueva entra sola.
+// algo de B ni de una persona que no le postuló a A, ni en su respuesta ni en
+// el texto de un error, y ninguna llamada cambia lo de B, aunque no devuelva
+// nada. Lo mismo con personas que le postularon a A abiertas. Cada función
+// responde sin error en algún contexto del barrido, o dice por qué no. Las
+// tablas y las funciones salen del catálogo de la base: una nueva entra sola.
+// Que el barrido sabe reconocer lo de B y nota una fuga puesta a propósito lo
+// prueba salida-aislamiento-controles.test.ts.
 import type { PGlite } from "@electric-sql/pglite";
 import { afterAll, assert, beforeAll, describe, it } from "vitest";
 import { baseMigrada, codigoDeError } from "./apoyo.ts";
 import {
+  BARRIDO,
+  type Contexto,
   comoNegocio,
+  contextosDelBarrido,
   type DosNegocios,
   dosNegocios,
   enCadaLlamada,
+  enContextoDelBarrido,
+  fugasDeB,
   funcionesDeLaApp,
   halladas,
   llamadas,
+  NO_RESPONDEN,
+  personasDeA,
+  privadasDeB,
 } from "./salida.ts";
 import { type Equipo, equipo, sembrarTalento } from "./talento.ts";
 
@@ -32,8 +45,22 @@ afterAll(async () => {
   await db.close();
 });
 
-/** Lo que el negocio A nunca debe ver: lo de B que no está en su aviso público. */
-const privadasDeB = () => r.marcasDeB.filter((m) => !r.publicasDeB.includes(m));
+const contextoDeA = (): Contexto => ({ tipo: "negocio", g: r.a });
+
+/** El barrido de cada contexto se corre una vez y lo leen todos los casos. */
+const barridos = new Map<Contexto, ReturnType<typeof fugasDeB>>();
+const vistosPorContexto = new Map<string, Contexto>();
+function barrido(c: Contexto): ReturnType<typeof fugasDeB> {
+  const clave = c.tipo === "negocio" ? c.g.negocio : c.tipo === "persona" ? c.cuenta : "equipo";
+  const mismo = vistosPorContexto.get(clave) ?? c;
+  vistosPorContexto.set(clave, mismo);
+  let b = barridos.get(mismo);
+  if (!b) {
+    b = funcionesDeLaApp(db).then((firmas) => fugasDeB(db, r, mismo, firmas));
+    barridos.set(mismo, b);
+  }
+  return b;
+}
 
 /** Cada tabla de cualquier esquema con una columna que dice de qué negocio es la fila. */
 async function tablasDeUnNegocio(): Promise<{ tabla: string; columna: string }[]> {
@@ -121,44 +148,67 @@ describe("RNF-SEG-01: dos negocios no ven nada del otro (salida de la ola 5)", (
         const q = await db.query<{ t: string }>(
           `select coalesce(json_agg(x)::text, '') as t from ${tabla} x`,
         );
-        for (const m of halladas(q.rows[0]?.t ?? "", privadasDeB())) todas.push(`${tabla}: ${m}`);
+        for (const m of halladas(q.rows[0]?.t ?? "", privadasDeB(r))) todas.push(`${tabla}: ${m}`);
       }
       return todas;
     });
     assert.deepEqual(fugas, []);
   });
 
-  it("RNF-SEG-01: con A abierto, ninguna función que la aplicación ejecuta entrega un dato de B, con ningún id de B", async () => {
-    const firmas = await funcionesDeLaApp(db);
-    assert.isNotEmpty(firmas);
-    const fugas: string[] = [];
-    const respondieron = await comoNegocio(db, r.a, () =>
-      enCadaLlamada(db, llamadas(firmas, r.ids), async (l, salida) => {
-        for (const m of halladas(salida, privadasDeB()))
-          fugas.push(`${l.funcion}(${JSON.stringify(l.params)}): ${m}`);
-      }),
-    );
-    assert.deepEqual(fugas, []);
-    // Las puertas que leen sí respondieron: la prueba no pasa por no llegar.
-    for (const f of [
-      "empleo.leer_postulaciones",
-      "empleo.postulaciones_del_aviso",
-      "identidad.integrantes",
-    ])
-      assert.isTrue(respondieron.has(f), `${f} no respondió con A abierto`);
-  });
+  it(
+    "RNF-SEG-01: con A abierto, ninguna función que la aplicación ejecuta entrega un dato de B ni cambia lo de B, con ningún id de B",
+    async () => {
+      const { fugas, respondieron } = await barrido(contextoDeA());
+      assert.deepEqual(fugas, []);
+      // Las puertas que leen sí respondieron: la prueba no pasa por no llegar.
+      for (const f of [
+        "empleo.leer_postulaciones",
+        "empleo.postulaciones_del_aviso",
+        "identidad.integrantes",
+      ])
+        assert.isTrue(respondieron.has(f), `${f} no respondió con A abierto`);
+    },
+    BARRIDO,
+  );
 
-  it("RNF-SEG-01: con B abierto, las mismas llamadas sí entregan lo de B: la prueba sabe reconocerlo", async () => {
-    const firmas = await funcionesDeLaApp(db);
-    const vistas = new Set<string>();
-    await comoNegocio(db, r.b, () =>
-      enCadaLlamada(db, llamadas(firmas, r.ids), async (_, salida) => {
-        for (const m of halladas(salida, privadasDeB())) vistas.add(m);
-      }),
-    );
-    for (const m of [r.deB.p.nombre, r.deB.p.celular, r.deB.mensaje])
-      assert.isTrue(vistas.has(m), `B no ve ${m}`);
-  });
+  it(
+    "RNF-SEG-01: con las personas que le postularon a A abiertas, ninguna función entrega un dato de B ni de otra persona, ni cambia lo de B",
+    async () => {
+      for (const cuenta of personasDeA(r)) {
+        const { fugas } = await barrido({ tipo: "persona", cuenta });
+        assert.deepEqual(fugas, [], `con la persona ${cuenta} abierta`);
+      }
+    },
+    BARRIDO,
+  );
+
+  it(
+    "RNF-SEG-01: cada función que la aplicación ejecuta responde sin error en algún contexto del barrido, o dice por qué no",
+    async () => {
+      const firmas = await funcionesDeLaApp(db);
+      const respondieron = new Set<string>();
+      for (const c of contextosDelBarrido(r, t)) {
+        const deEste =
+          c.tipo === "equipo"
+            ? // El equipo lo revisa salida-vista-anotada (no ve a ninguna persona); aquí solo se cuenta.
+              await enContextoDelBarrido(db, c, () =>
+                enCadaLlamada(db, llamadas(firmas, r.camino), async () => {}),
+              )
+            : (await barrido(c)).respondieron;
+        for (const f of deEste) respondieron.add(f);
+      }
+      const todas = [...new Set(firmas.map((f) => f.funcion))];
+      const nunca = todas.filter((f) => !respondieron.has(f));
+      assert.sameMembers(
+        nunca,
+        Object.keys(NO_RESPONDEN),
+        "una función que nunca responde no se revisa: búsquele su camino feliz o escriba en NO_RESPONDEN por qué no lo tiene",
+      );
+      // Las que no devuelven nada también se llaman: el barrido mira que no cambien lo de B.
+      assert.isNotEmpty(firmas.filter((f) => f.sinRespuesta && respondieron.has(f.funcion)));
+    },
+    BARRIDO,
+  );
 });
 
 describe("RF-TAL-10: el negocio no ve a quien no le postuló (salida de la ola 5)", () => {

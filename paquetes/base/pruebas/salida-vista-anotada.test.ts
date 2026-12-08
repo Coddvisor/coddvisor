@@ -2,13 +2,15 @@
 // postulación sale sin su vista anotada. Se llama a cada función que la
 // aplicación puede ejecutar, leída del catálogo, con cada id del recorrido:
 // si lo que devuelve trae algo de la persona (su copia, su celular o lo que
-// escribió), esa misma llamada dejó una vista nueva en
+// escribió, en su respuesta o en el texto de su error, salvo lo que la misma
+// llamada llevaba), esa misma llamada dejó una vista nueva en
 // control.postulacion_vista para ese negocio y esa postulación. Y el equipo
 // de Coddvisor, que no ve postulaciones (D4), no recibe nada de ninguna.
 import type { PGlite } from "@electric-sql/pglite";
 import { afterAll, assert, beforeAll, describe, it } from "vitest";
 import { baseMigrada } from "./apoyo.ts";
 import {
+  BARRIDO,
   comoEquipo,
   comoNegocio,
   type DosNegocios,
@@ -18,6 +20,7 @@ import {
   halladas,
   llamadas,
   marcasDe,
+  queNoLlevaba,
 } from "./salida.ts";
 import { type Equipo, equipo, sembrarTalento } from "./talento.ts";
 
@@ -82,65 +85,73 @@ describe("RF-TAL-10: ninguna lectura de una postulación sale sin su vista anota
     );
   });
 
-  it("RF-TAL-10: toda llamada con A abierto que entrega algo de la persona deja una vista nueva de esa postulación", async () => {
-    const casos = [
-      { id: r.sinLeer.id, marcas: marcasDe(r.sinLeer.p) },
-      { id: r.conEntrevista.id, marcas: marcasDe(r.conEntrevista.p, r.conEntrevista.mensaje) },
-    ];
-    // La de la entrevista ya se leyó, pero hoy nadie vio su celular ni su conversación.
-    const puertas = await db.query<{ puerta: string }>(
-      "select distinct puerta from control.postulacion_vista where postulacion_id = $1",
-      [r.conEntrevista.id],
-    );
-    assert.deepEqual(
-      puertas.rows.map((f) => f.puerta),
-      ["leer_postulaciones"],
-    );
-    const firmas = await funcionesDeLaApp(db);
-    const sinVista: string[] = [];
-    const entregaron = new Set<string>();
-    await comoNegocio(db, r.a, async () => {
-      const antes = new Map<string, number>();
-      for (const c of casos) antes.set(c.id, await vistas(r.a.negocio, c.id));
-      await enCadaLlamada(db, llamadas(firmas, r.ids), async (l, salida) => {
-        for (const c of casos) {
-          const vio = halladas(salida, c.marcas);
-          if (vio.length === 0) continue;
-          entregaron.add(l.funcion);
-          if ((await vistas(r.a.negocio, c.id)) <= (antes.get(c.id) ?? 0))
-            sinVista.push(`${l.funcion}(${JSON.stringify(l.params)}) entregó ${vio.join(", ")}`);
-        }
+  it(
+    "RF-TAL-10: toda llamada con A abierto que entrega algo de la persona deja una vista nueva de esa postulación",
+    async () => {
+      const casos = [
+        { id: r.sinLeer.id, marcas: marcasDe(r.sinLeer.p) },
+        { id: r.conEntrevista.id, marcas: marcasDe(r.conEntrevista.p, r.conEntrevista.mensaje) },
+      ];
+      // La de la entrevista ya se leyó, pero hoy nadie vio su celular ni su conversación.
+      const puertas = await db.query<{ puerta: string }>(
+        "select distinct puerta from control.postulacion_vista where postulacion_id = $1",
+        [r.conEntrevista.id],
+      );
+      assert.deepEqual(
+        puertas.rows.map((f) => f.puerta),
+        ["leer_postulaciones"],
+      );
+      const firmas = await funcionesDeLaApp(db);
+      const sinVista: string[] = [];
+      const entregaron = new Set<string>();
+      await comoNegocio(db, r.a, async () => {
+        const antes = new Map<string, number>();
+        for (const c of casos) antes.set(c.id, await vistas(r.a.negocio, c.id));
+        await enCadaLlamada(db, llamadas(firmas, r.camino), async (l, salida) => {
+          for (const c of casos) {
+            const vio = halladas(salida, queNoLlevaba(l.params, c.marcas));
+            if (vio.length === 0) continue;
+            entregaron.add(l.funcion);
+            if ((await vistas(r.a.negocio, c.id)) <= (antes.get(c.id) ?? 0))
+              sinVista.push(`${l.funcion}(${JSON.stringify(l.params)}) entregó ${vio.join(", ")}`);
+          }
+        });
       });
-    });
-    assert.deepEqual(sinVista, []);
-    // La prueba llega a las tres puertas que entregan algo de la persona.
-    assert.sameMembers(
-      [...entregaron],
-      [
-        "empleo.leer_postulaciones",
-        "empleo.contacto_de_postulacion",
-        "empleo.mensajes_del_negocio",
-      ],
-    );
-  });
+      assert.deepEqual(sinVista, []);
+      // La prueba llega a las tres puertas que entregan algo de la persona.
+      assert.sameMembers(
+        [...entregaron],
+        [
+          "empleo.leer_postulaciones",
+          "empleo.contacto_de_postulacion",
+          "empleo.mensajes_del_negocio",
+        ],
+      );
+    },
+    BARRIDO,
+  );
 
-  it("RF-TAL-06: el equipo de Coddvisor, con el caso abierto, no recibe nada de ninguna persona", async () => {
-    const marcas = [
-      ...marcasDe(r.sinLeer.p),
-      ...marcasDe(r.conEntrevista.p, r.conEntrevista.mensaje),
-      ...marcasDe(r.deB.p, r.deB.mensaje),
-      ...marcasDe(r.sinPostular),
-    ];
-    const firmas = await funcionesDeLaApp(db);
-    const fugas: string[] = [];
-    const respondieron = await comoEquipo(db, t, () =>
-      enCadaLlamada(db, llamadas(firmas, r.ids), async (l, salida) => {
-        for (const m of halladas(salida, marcas))
-          fugas.push(`${l.funcion}(${JSON.stringify(l.params)}): ${m}`);
-      }),
-    );
-    assert.deepEqual(fugas, []);
-    for (const f of ["empleo.leer_caso", "empleo.cola_del_equipo"])
-      assert.isTrue(respondieron.has(f), `${f} no respondió con el equipo abierto`);
-  });
+  it(
+    "RF-TAL-06: el equipo de Coddvisor, con el caso abierto, no recibe nada de ninguna persona",
+    async () => {
+      const marcas = [
+        ...marcasDe(r.sinLeer.p),
+        ...marcasDe(r.conEntrevista.p, r.conEntrevista.mensaje),
+        ...marcasDe(r.deB.p, r.deB.mensaje),
+        ...marcasDe(r.sinPostular),
+      ];
+      const firmas = await funcionesDeLaApp(db);
+      const fugas: string[] = [];
+      const respondieron = await comoEquipo(db, t, () =>
+        enCadaLlamada(db, llamadas(firmas, r.camino), async (l, salida) => {
+          for (const m of halladas(salida, queNoLlevaba(l.params, marcas)))
+            fugas.push(`${l.funcion}(${JSON.stringify(l.params)}): ${m}`);
+        }),
+      );
+      assert.deepEqual(fugas, []);
+      for (const f of ["empleo.leer_caso", "empleo.cola_del_equipo"])
+        assert.isTrue(respondieron.has(f), `${f} no respondió con el equipo abierto`);
+    },
+    BARRIDO,
+  );
 });

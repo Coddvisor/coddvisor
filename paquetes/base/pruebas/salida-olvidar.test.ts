@@ -4,19 +4,27 @@
 // responder, entrevista, conversación, celular visto, silencio, reporte,
 // bloqueo e invitación a un negocio), empleo.olvidar_persona deja sin su
 // cuenta, su correo y sus datos cada columna de cada tabla, salvo las
-// excepciones escritas abajo con su motivo. Las columnas salen del catálogo:
-// una tabla nueva entra sola.
+// excepciones de salida.ts con su motivo (GUARDAN_LA_CUENTA y
+// GUARDAN_SU_RESUMEN). Las columnas salen del catálogo: una tabla nueva entra
+// sola.
 import type { PGlite } from "@electric-sql/pglite";
 import { afterAll, assert, beforeAll, describe, it } from "vitest";
 import { baseMigrada } from "./apoyo.ts";
 import {
+  type Columna,
+  columnas,
   conPlan,
+  dondeAparece,
   hastaLaEntrevista,
+  huellaDeInvitacion,
   invitar,
   marca,
   marcasDe,
   type Postulante,
   postulante,
+  restosDeLaCuenta,
+  restosDeTexto,
+  restosMarcados,
   sha256,
 } from "./salida.ts";
 import {
@@ -42,38 +50,6 @@ beforeAll(async () => {
 afterAll(async () => {
   await db.close();
 });
-
-/**
- * Las columnas que siguen guardando la cuenta olvidada, cada una con su
- * motivo (02, clase persona; RF-TAL-16). Nada más puede guardarla.
- */
-const GUARDAN_LA_CUENTA: Readonly<Record<string, string>> = {
-  "control.cuenta.id":
-    "la fila de la cuenta queda, vacía y eliminada, para que nada que la cite falle: su id no cambia y solo se vacía (02, clase persona)",
-  "control.cuenta.actualizado_por":
-    "el sello de la propia fila de la cuenta, que ella misma cambió; no dice nada de nadie más",
-  "control.proveedor_cuenta.cuenta_id":
-    "la fila de su proveedor queda con el identificador de Google cambiado por «olvidado:…», para que no vuelva a entrar con él",
-  "control.sesion.cuenta_id": "sus sesiones quedan cerradas y sin el navegador",
-  "control.cuenta.correo":
-    "el correo no admite vacío y es único: queda «olvidado:<id>», con el id de la propia fila, que ya queda",
-};
-
-/** Quita lo que una columna de GUARDAN_LA_CUENTA guarda de la cuenta: eso tiene su motivo. */
-const sinExcepciones = (hallados: string[], cuenta: string) =>
-  hallados.filter((h) => {
-    const [columna, valor] = h.split(": ");
-    return !(valor === cuenta && (columna ?? "") in GUARDAN_LA_CUENTA);
-  });
-
-/**
- * Las columnas que siguen guardando un resumen de la cuenta, con su motivo.
- * El resumen no es la cuenta: no se vuelve atrás.
- */
-const GUARDAN_SU_RESUMEN: Readonly<Record<string, string>> = {
-  "control.olvido.resumen":
-    "el resumen de la cuenta olvidada, para volver a olvidarla después de restaurar una copia (RF-TAL-16, RNF-SEG-04)",
-};
 
 interface Recorrido {
   p: Postulante;
@@ -141,6 +117,8 @@ async function recorridoCompleto(): Promise<Recorrido> {
       sha256(p.correo),
       sha256(conA.mensaje),
       sha256(mensajeDelNegocio),
+      // La huella firmada de la invitación lleva el correo mientras está pendiente.
+      await huellaDeInvitacion(db, p.correo, d),
     ],
   };
 }
@@ -148,48 +126,15 @@ async function recorridoCompleto(): Promise<Recorrido> {
 const olvidar = (cuenta: string) =>
   enPersona(db, cuenta, () => db.query("select empleo.olvidar_persona(gen_random_uuid())"));
 
-/** Cada columna de cada tabla, con su tipo y si su comentario la marca personal o sensible. */
-async function columnas() {
-  return (
-    await db.query<{ tabla: string; columna: string; tipo: string; marcada: boolean }>(
-      `select format('%I.%I', n.nspname, c.relname) as tabla, a.attname as columna,
-              pg_catalog.format_type(a.atttypid, null) as tipo,
-              coalesce(pg_catalog.col_description(c.oid, a.attnum) ~ '^\\[(personal|sensible)\\]', false) as marcada
-         from pg_catalog.pg_attribute a
-         join pg_catalog.pg_class c on c.oid = a.attrelid
-         join pg_catalog.pg_namespace n on n.oid = c.relnamespace
-        where c.relkind in ('r', 'p') and a.attnum > 0 and not a.attisdropped
-          and n.nspname not in ('pg_catalog', 'information_schema')
-        order by 1, 2`,
-    )
-  ).rows;
-}
-
-/** Dónde aparece cada valor, en las columnas dadas, leyéndolas como texto. */
-async function dondeAparece(
-  cols: { tabla: string; columna: string }[],
-  valores: readonly string[],
-): Promise<string[]> {
-  const hallados: string[] = [];
-  for (const { tabla, columna } of cols) {
-    const q = await db.query<{ v: string }>(
-      `select v from unnest($1::text[]) v
-        where exists (select 1 from ${tabla} x where strpos(x."${columna}"::text, v) > 0)`,
-      [valores],
-    );
-    for (const { v } of q.rows) hallados.push(`${tabla}.${columna}: ${v}`);
-  }
-  return hallados;
-}
-
 describe("RF-TAL-16: olvidar deja vacío lo suyo en todas las tablas (salida de la ola 5)", () => {
   let r: Recorrido;
-  let todas: Awaited<ReturnType<typeof columnas>>;
+  let todas: Columna[];
   beforeAll(async () => {
     r = await recorridoCompleto();
-    todas = await columnas();
+    todas = await columnas(db);
     // Antes de olvidar, el recorrido sí dejó sus datos: la prueba sabe dónde buscarlos.
     const antes = await dondeAparece(
+      db,
       todas.filter((c) => c.marcada),
       r.marcas,
     );
@@ -198,27 +143,17 @@ describe("RF-TAL-16: olvidar deja vacío lo suyo en todas las tablas (salida de 
   }, 120_000);
 
   it("RF-TAL-16: ninguna columna marcada [personal] o [sensible] guarda su correo, su nombre, lo que escribió ni su Google", async () => {
-    const marcadas = todas.filter((c) => c.marcada);
-    assert.isNotEmpty(marcadas);
-    assert.deepEqual(sinExcepciones(await dondeAparece(marcadas, r.marcas), r.p.cuenta), []);
+    assert.isNotEmpty(todas.filter((c) => c.marcada));
+    assert.deepEqual(await restosMarcados(db, todas, r.p.cuenta, r.marcas), []);
   });
 
-  it("RF-TAL-16: ninguna operación guardada ni ninguna otra columna de texto guarda un dato suyo", async () => {
-    const deTexto = todas.filter(
-      (c) =>
-        ["text", "jsonb", "json", "text[]", "character varying"].includes(c.tipo) &&
-        !(`${c.tabla}.${c.columna}` in GUARDAN_SU_RESUMEN),
-    );
-    assert.isNotEmpty(deTexto);
-    const hallados = await dondeAparece(deTexto, [...r.marcas, r.p.cuenta, sha256(r.p.cuenta)]);
-    assert.deepEqual(sinExcepciones(hallados, r.p.cuenta), []);
+  it("RF-TAL-16: ninguna operación guardada ni ninguna otra columna de texto guarda un dato suyo, y el resumen de olvido guarda solo el de su cuenta", async () => {
+    assert.deepEqual(await restosDeTexto(db, todas, r.p.cuenta, r.marcas), []);
   });
 
   it("RF-TAL-16: ninguna columna uuid guarda su cuenta, salvo las de su propia cuenta con su motivo", async () => {
-    const uuids = todas.filter((c) => c.tipo === "uuid" || c.tipo === "uuid[]");
-    const hallados = (await dondeAparece(uuids, [r.p.cuenta])).map((h) => h.split(":")[0]);
-    assert.sameMembers(
-      hallados.filter((h) => !((h ?? "") in GUARDAN_LA_CUENTA)),
+    assert.deepEqual(
+      await restosDeLaCuenta(db, todas, r.p.cuenta),
       [],
       "una columna guarda la cuenta olvidada sin un motivo escrito",
     );

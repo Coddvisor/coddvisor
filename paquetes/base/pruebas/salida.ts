@@ -20,6 +20,7 @@ import {
   leer,
   type Negocio,
   negocioNuevo,
+  opcionDe,
   PERFIL_COMPLETO,
   postularComo,
   proponer,
@@ -100,16 +101,25 @@ export async function sesionConSegundoPaso(db: PGlite, cuenta: string): Promise<
   return sesion;
 }
 
-/** El dueño invita un correo como vendedor del local; devuelve el id de la invitación. */
-export async function invitar(db: PGlite, g: Negocio, correo: string): Promise<string> {
+/** El dueño invita un correo como vendedor del local; devuelve el id de la invitación y el token de su enlace. */
+export async function invitarConEnlace(
+  db: PGlite,
+  g: Negocio,
+  correo: string,
+): Promise<{ id: string; token: string }> {
   const sesion = await sesionConSegundoPaso(db, g.cuenta);
   const r = await enNegocio(db, g, () =>
-    db.query<{ id: string }>(
-      "select id from identidad.invitar(gen_random_uuid(), $1, $2, 'vendedor', $3)",
+    db.query<{ id: string; token: string }>(
+      "select id, token from identidad.invitar(gen_random_uuid(), $1, $2, 'vendedor', $3)",
       [sesion, correo, g.local],
     ),
   );
-  return r.rows[0]?.id as string;
+  return r.rows[0] as { id: string; token: string };
+}
+
+/** El dueño invita un correo como vendedor del local; devuelve el id de la invitación. */
+export async function invitar(db: PGlite, g: Negocio, correo: string): Promise<string> {
+  return (await invitarConEnlace(db, g, correo)).id;
 }
 
 /** Una postulación leída con Me interesa, la entrevista aceptada y un mensaje de la persona. */
@@ -145,16 +155,20 @@ export interface DosNegocios {
   conEntrevista: { p: Postulante; id: string; entrevista: string; mensaje: string };
   /** Postuló solo a B, con todo lo que B puede ver de ella. */
   deB: { p: Postulante; id: string; entrevista: string; mensaje: string };
+  /** Postuló a A, la leyeron, le propusieron una entrevista que todavía no acepta y A la invitó a su equipo. */
+  propuesta: { p: Postulante; id: string; entrevista: string };
   /** Tiene perfil y no postuló a nadie. */
   sinPostular: Postulante;
+  /** Las cuentas de B y de las personas que A no debe ver: lo suyo no cambia con A abierto. */
+  cuentasDeB: string[];
+  /** Cómo llamar a cada puerta por su camino feliz, con cada id del recorrido. */
+  camino: Camino;
   /** El caso de la cola del equipo que abrió el reporte del aviso de B. */
   caso: string;
   /** Lo propio de B: lo que A nunca debe ver. */
   marcasDeB: string[];
   /** Lo de B que está a la vista de todos en el aviso público. */
   publicasDeB: string[];
-  /** Todo id del recorrido, de los dos negocios. */
-  ids: string[];
 }
 
 export async function dosNegocios(db: PGlite, t: Equipo): Promise<DosNegocios> {
@@ -162,11 +176,17 @@ export async function dosNegocios(db: PGlite, t: Equipo): Promise<DosNegocios> {
   const datosDeB = { nombre: marca("Negocio B"), ruc: marca("RUC B"), direccion: marca("Calle B") };
   const a = await negocioNuevo(db, datosDeA);
   const b = await negocioNuevo(db, datosDeB);
-  await conPlan(db, a);
+  // A tiene lugar en su equipo para un integrante, una invitación y una más.
+  await conPlan(db, a, "varias_sedes");
   await conPlan(db, b);
   const avisoA = await avisoVisible(db, a, t);
   const avisoB = await avisoVisible(db, b, t);
   const revisorDeB = await integrante(db, b, "encargado");
+  // El equipo de B se reconoce por su nombre, no solo por sus ids.
+  const duenaDeB = marca("Duena de B");
+  const encargadoDeB = marca("Encargado de B");
+  await db.query("update control.cuenta set nombre = $2 where id = $1", [b.cuenta, duenaDeB]);
+  await db.query("update control.cuenta set nombre = $2 where id = $1", [revisorDeB, encargadoDeB]);
 
   const pSinLeer = await postulante(db);
   const sinLeer = { p: pSinLeer, id: await postularComo(db, pSinLeer.cuenta, avisoA) };
@@ -175,6 +195,21 @@ export async function dosNegocios(db: PGlite, t: Equipo): Promise<DosNegocios> {
     p: pConEntrevista,
     ...(await hastaLaEntrevista(db, a, avisoA, pConEntrevista)),
   };
+  // A tiene una postulación en cada paso: leída sin responder, con Me
+  // interesa sin entrevista y con una entrevista propuesta sin aceptar.
+  const pLeida = await postulante(db);
+  const leida = await postularComo(db, pLeida.cuenta, avisoA);
+  const pMeInteresa = await postulante(db);
+  const meInteresa = await postularComo(db, pMeInteresa.cuenta, avisoA);
+  const pPropuesta = await postulante(db);
+  const conPropuesta = await postularComo(db, pPropuesta.cuenta, avisoA);
+  const entrevistaPropuesta = await enNegocio(db, a, async () => {
+    await leer(db, [leida, meInteresa, conPropuesta]);
+    await responder(db, meInteresa, "me_interesa");
+    await responder(db, conPropuesta, "me_interesa");
+    return proponer(db, conPropuesta, enDias(2));
+  });
+  const propuesta = { p: pPropuesta, id: conPropuesta, entrevista: entrevistaPropuesta };
   const pDeB = await postulante(db);
   const deB = { p: pDeB, ...(await hastaLaEntrevista(db, b, avisoB, pDeB)) };
   const sinPostular = await postulante(db);
@@ -212,6 +247,26 @@ export async function dosNegocios(db: PGlite, t: Equipo): Promise<DosNegocios> {
   ).rows[0]?.id as string;
   assert.isString(caso, "el reporte no abrió un caso");
 
+  // Lo que A hace con su equipo: un integrante que puede cambiar, una
+  // invitación con su enlace, su sesión con el segundo paso y su app de
+  // códigos (y la del equipo de Coddvisor), anotada sin confirmar.
+  const integranteDeA = await integrante(db, a, "encargado");
+  const membresiaDeA = (
+    await db.query<{ id: string }>(
+      "select id from identidad.membresia where tenant_id = $1 and cuenta_id = $2",
+      [a.negocio, integranteDeA],
+    )
+  ).rows[0]?.id as string;
+  const enlaceDeA = await invitarConEnlace(db, a, pPropuesta.correo);
+  const sesionDeA = await sesionConSegundoPaso(db, a.cuenta);
+  for (const cuenta of [a.cuenta, t.cuenta])
+    await db.query(
+      "insert into control.segundo_paso (id, cuenta_id, secreto_cifrado) values (gen_random_uuid(), $1, 'secreto cifrado de prueba')",
+      [cuenta],
+    );
+  const opcionDeA = (await opcionDe(db, avisoA)).opcion;
+  const opcionDeB = (await opcionDe(db, avisoB)).opcion;
+
   const marcasDeB = [
     b.negocio,
     b.cuenta,
@@ -219,6 +274,8 @@ export async function dosNegocios(db: PGlite, t: Equipo): Promise<DosNegocios> {
     datosDeB.nombre,
     datosDeB.ruc,
     datosDeB.direccion,
+    duenaDeB,
+    encargadoDeB,
     revisorDeB,
     invitada,
     invitacion,
@@ -230,6 +287,41 @@ export async function dosNegocios(db: PGlite, t: Equipo): Promise<DosNegocios> {
     deQuienBloquea,
     ...marcasDe(bloquea),
   ];
+  const ids = [
+    a.negocio,
+    a.cuenta,
+    a.local,
+    avisoA,
+    opcionDeA,
+    sinLeer.id,
+    conEntrevista.id,
+    conEntrevista.entrevista,
+    leida,
+    meInteresa,
+    propuesta.id,
+    propuesta.entrevista,
+    membresiaDeA,
+    enlaceDeA.id,
+    sesionDeA,
+    t.sesion,
+    pSinLeer.cuenta,
+    pConEntrevista.cuenta,
+    b.negocio,
+    b.cuenta,
+    b.local,
+    avisoB,
+    opcionDeB,
+    revisorDeB,
+    invitacion,
+    deB.id,
+    deB.entrevista,
+    pDeB.cuenta,
+    sinPostular.cuenta,
+    deQuienBloquea,
+    bloquea.cuenta,
+    caso,
+    crypto.randomUUID(),
+  ];
   return {
     a,
     b,
@@ -237,43 +329,108 @@ export async function dosNegocios(db: PGlite, t: Equipo): Promise<DosNegocios> {
     avisoB,
     sinLeer,
     conEntrevista,
+    propuesta,
     deB,
     sinPostular,
     caso,
     marcasDeB,
     // El nombre del negocio sale en su aviso público: lo ve todo el mundo.
     publicasDeB: [datosDeB.nombre],
-    ids: [
-      a.negocio,
-      a.cuenta,
-      a.local,
-      avisoA,
-      sinLeer.id,
-      conEntrevista.id,
-      conEntrevista.entrevista,
-      pSinLeer.cuenta,
-      pConEntrevista.cuenta,
-      b.negocio,
-      b.cuenta,
-      b.local,
-      avisoB,
-      revisorDeB,
-      invitacion,
-      deB.id,
-      deB.entrevista,
-      pDeB.cuenta,
-      sinPostular.cuenta,
-      deQuienBloquea,
-      bloquea.cuenta,
-      caso,
-      crypto.randomUUID(),
-    ],
+    cuentasDeB: [b.cuenta, revisorDeB, pDeB.cuenta, sinPostular.cuenta, bloquea.cuenta],
+    camino: {
+      ids,
+      textos: await textosDelCamino(db, a, {
+        p_correo: `nueva-${crypto.randomUUID()}@example.com`,
+        p_token_resumen: resumen(enlaceDeA.token),
+        "empleo.anotar_verificacion.p_identificador": datosDeA.ruc,
+      }),
+      fijos: { p_sesion: [sesionDeA], p_local: [a.local], p_establecimiento: [a.local] },
+      jsonb: {
+        p_datos: JSON.stringify(PERFIL_COMPLETO),
+        p_opciones: JSON.stringify([
+          { sueldo: "1300.00", unidad: "mes", horasPorSemana: 48, personas: 1 },
+        ]),
+      },
+    },
+  };
+}
+
+/**
+ * Los textos que llevan cada puerta por su camino feliz. Lo que tiene
+ * catálogo sale de él (el oficio, el motivo de un reporte, el derecho del
+ * plan, el parámetro legal del país) y lo del local, del local de A; lo que
+ * escribe la persona es un texto cualquiera.
+ */
+async function textosDelCamino(
+  db: PGlite,
+  a: Negocio,
+  delRecorrido: Record<string, string>,
+): Promise<Record<string, string | null>> {
+  const uno = async (sql: string, params: unknown[] = []) =>
+    (await db.query<{ v: string }>(sql, params)).rows[0]?.v as string;
+  const local = (
+    await db.query<{ pais: string; zona: string; division: string; distrito: string }>(
+      `select e.pais_codigo as pais, l.zona_horaria as zona, l.division_territorial as division, l.distrito
+         from nucleo.establecimiento l join nucleo.empresa e on e.tenant_id = l.tenant_id
+        where l.tenant_id = $1 and l.id = $2`,
+      [a.negocio, a.local],
+    )
+  ).rows[0] as { pais: string; zona: string; division: string; distrito: string };
+  const plan = await uno(
+    "select plan_codigo as v from configuracion.plan_del_negocio where tenant_id = $1 order by vigente_desde desc limit 1",
+    [a.negocio],
+  );
+  return {
+    p_pais_codigo: local.pais,
+    p_zona_horaria: local.zona,
+    p_division_territorial: local.division,
+    p_distrito: local.distrito,
+    p_oficio: await uno("select codigo as v from empleo.oficio order by orden limit 1"),
+    p_motivo: await uno("select codigo as v from empleo.motivo_de_reporte order by orden limit 1"),
+    // Me interesa no lleva motivo, ni aprobar un caso.
+    "empleo.responder.p_motivo": null,
+    "empleo.resolver_revision.p_motivo": null,
+    "configuracion.derecho_del_negocio.p_clave": await uno(
+      "select clave as v from configuracion.derecho where plan_codigo = $1 order by clave limit 1",
+      [plan],
+    ),
+    "nucleo.parametro_vigente.p_clave": await uno(
+      "select clave as v from nucleo.parametro_legal where pais_codigo = $1 order by clave limit 1",
+      [local.pais],
+    ),
+    "empleo.anotar_verificacion.p_situacion": "activo_y_habido",
+    p_toque: "me_interesa",
+    p_modalidad: "en_local",
+    p_permiso: "talento.revisar_postulantes",
+    p_hacia: "suspendida",
+    p_rol: "vendedor",
+    p_texto: "Hola",
+    p_nombre: "Nombre de prueba",
+    p_local_nombre: "Local de prueba",
+    p_direccion: "Calle de prueba",
+    p_local_direccion: "Calle de prueba",
+    p_identificador_tributario: "Identificador de prueba",
+    p_puesto: "Puesto de prueba",
+    p_tareas: "Tareas de prueba",
+    p_fuente: "prueba",
+    p_secreto_cifrado: "secreto cifrado de prueba",
+    ...delRecorrido,
   };
 }
 
 /** Las marcas que aparecen en un texto. */
 export const halladas = (texto: string, marcas: readonly string[]) =>
   marcas.filter((m) => texto.includes(m));
+
+/**
+ * Las marcas que una llamada no llevaba: lo que la misma llamada pasó (el id
+ * con que se la llamó) vuelve en su respuesta sin ser fuga, como el id de un
+ * aviso nuevo que se crea con él.
+ */
+export const queNoLlevaba = (params: readonly unknown[], marcas: readonly string[]) => {
+  const llevaba = JSON.stringify(params);
+  return marcas.filter((m) => !llevaba.includes(m));
+};
 
 // ---------------------------------------------------------------------------
 // Cada función que la aplicación puede ejecutar
@@ -291,9 +448,11 @@ export const NO_SE_LLAMAN: Readonly<Record<string, string>> = {
 export interface Firma {
   funcion: string;
   params: { nombre: string; tipo: string }[];
+  /** No devuelve nada: lo que se revisa es que no cambie lo ajeno. */
+  sinRespuesta: boolean;
 }
 
-/** Cada función que coddvisor_app puede ejecutar y que devuelve algo, leída del catálogo. */
+/** Cada función que coddvisor_app puede ejecutar, devuelva algo o no, leída del catálogo. */
 export async function funcionesDeLaApp(db: PGlite): Promise<Firma[]> {
   const r = await db.query<{
     esquema: string;
@@ -301,11 +460,13 @@ export async function funcionesDeLaApp(db: PGlite): Promise<Firma[]> {
     nombres: string[] | null;
     modos: string[] | null;
     tipos: string[];
+    sin_respuesta: boolean;
   }>(
     `select n.nspname as esquema, p.proname as nombre, p.proargnames as nombres, p.proargmodes::text[] as modos,
-            array(select pg_catalog.format_type(x, null) from unnest(p.proargtypes) x) as tipos
+            array(select pg_catalog.format_type(x, null) from unnest(p.proargtypes) x) as tipos,
+            p.prorettype = 'void'::regtype as sin_respuesta
        from pg_catalog.pg_proc p join pg_catalog.pg_namespace n on n.oid = p.pronamespace
-      where p.prokind = 'f' and p.prorettype <> 'void'::regtype
+      where p.prokind = 'f'
         and n.nspname not in ('pg_catalog', 'information_schema')
         and has_schema_privilege('coddvisor_app', n.oid, 'USAGE')
         and has_function_privilege('coddvisor_app', p.oid, 'EXECUTE')
@@ -321,92 +482,166 @@ export async function funcionesDeLaApp(db: PGlite): Promise<Firma[]> {
       return {
         funcion: `${f.esquema}.${f.nombre}`,
         params: f.tipos.map((tipo, i) => ({ nombre: entrada[i] ?? "", tipo })),
+        sinRespuesta: f.sin_respuesta,
       };
     });
 }
 
-/** Un valor de texto que lleva a cada puerta por su camino feliz. */
-const TEXTOS: Readonly<Record<string, string>> = {
-  p_toque: "me_interesa",
-  p_modalidad: "en_local",
-  p_texto: "Hola",
-  p_permiso: "talento.revisar_postulantes",
-  p_pais_codigo: "XA",
-  p_hacia: "suspendida",
-  p_rol: "vendedor",
-};
+/**
+ * Las funciones que no responden sin error en ningún contexto del barrido,
+ * cada una con su motivo. Una función nueva que no responde no pasa hasta que
+ * se le busque el camino feliz o se diga aquí por qué no lo tiene.
+ */
+export const NO_RESPONDEN: Readonly<Record<string, string>> = {};
 
-function valor(p: { nombre: string; tipo: string }, id: string, conCursor: boolean): unknown {
+/** Lo que llama a cada puerta por su camino feliz, sacado del recorrido y de los catálogos. */
+export interface Camino {
+  /** Cada id del recorrido, de los dos negocios: cada uno pasa por cada parámetro uuid. */
+  ids: string[];
+  /** Los valores de texto, por «esquema.funcion.parametro» o, si no, por «parametro». */
+  textos: Readonly<Record<string, string | null>>;
+  /** Lo que lleva un parámetro uuid cuando el id del barrido va en otro (la sesión, el local). */
+  fijos: Readonly<Record<string, readonly string[]>>;
+  /** Los valores jsonb, por nombre del parámetro. */
+  jsonb: Readonly<Record<string, string>>;
+}
+
+const esCursor = (nombre: string) => /despues|cursor/.test(nombre);
+const esId = (p: { nombre: string; tipo: string }) =>
+  (p.tipo === "uuid" || p.tipo === "uuid[]") && p.nombre !== "p_op_id" && !esCursor(p.nombre);
+
+/** El paso de 30 segundos de ahora: el que el servidor anota tras revisar un código. */
+const pasoDeAhora = () => Math.floor(Date.now() / 30_000);
+
+function valor(
+  f: Firma,
+  p: { nombre: string; tipo: string },
+  uuid: string,
+  conCursor: boolean,
+  version: number,
+  c: Camino,
+): unknown {
   const { nombre, tipo } = p;
   if (tipo === "uuid") {
     if (nombre === "p_op_id") return crypto.randomUUID();
-    if (/despues|cursor/.test(nombre)) return conCursor ? id : null;
-    return id;
+    if (esCursor(nombre)) return conCursor ? uuid : null;
+    return uuid;
   }
-  if (tipo === "uuid[]") return [id];
+  if (tipo === "uuid[]") return [uuid];
+  if (tipo === "bigint" && /paso/.test(nombre)) return pasoDeAhora();
   if (["integer", "bigint", "smallint"].includes(tipo))
-    return /version/.test(nombre) ? 1 : /limite/.test(nombre) ? 50 : /paso/.test(nombre) ? 0 : 1;
+    return /version/.test(nombre) ? version : /limite/.test(nombre) ? 50 : 1;
   if (tipo === "boolean") return true;
-  if (tipo === "text") return TEXTOS[nombre] ?? null;
-  if (tipo === "jsonb") return nombre === "p_opciones" ? "[]" : "{}";
+  if (tipo === "text") {
+    const clave = `${f.funcion}.${nombre}`;
+    return clave in c.textos ? c.textos[clave] : (c.textos[nombre] ?? null);
+  }
+  if (tipo === "jsonb") return c.jsonb[nombre] ?? "{}";
   if (tipo === "date") return enDias(1);
   if (tipo.startsWith("time without")) return "10:00";
+  if (tipo.startsWith("timestamp")) return esCursor(nombre) && !conCursor ? null : new Date();
   return null;
 }
 
+/**
+ * El tiempo de un caso que barre: miles de llamadas en PGlite, que con los
+ * demás archivos corriendo a la vez pasan de los 30 s de vitest.
+ */
+export const BARRIDO = 180_000;
+
+/** Las versiones que se prueban: la de una fila nueva y la de una que ya cambió una vez. */
+const VERSIONES = [1, 2];
+
 export interface Llamada {
   funcion: string;
+  sinRespuesta: boolean;
   sql: string;
   params: unknown[];
 }
 
-/** Cada forma de llamar a cada función con cada id: sin cursor y con cursor. */
-export function llamadas(firmas: readonly Firma[], ids: readonly string[]): Llamada[] {
+/** Todas las combinaciones de una lista de opciones por posición. */
+const combinar = (opciones: unknown[][]): unknown[][] =>
+  opciones.reduce<unknown[][]>((hechas, o) => hechas.flatMap((h) => o.map((v) => [...h, v])), [[]]);
+
+/**
+ * Cada forma de llamar a cada función: cada id del recorrido en cada
+ * parámetro uuid (los demás con su valor fijo, si lo tienen), sin cursor y
+ * con cursor, y con cada versión.
+ */
+export function llamadas(firmas: readonly Firma[], c: Camino): Llamada[] {
   const todas: Llamada[] = [];
   for (const f of firmas) {
-    const sql = `select coalesce(json_agg(r)::text, '') as salida from (select * from ${f.funcion}(${f.params
-      .map((p, i) => `$${i + 1}::${p.tipo}`)
-      .join(", ")})) r`;
-    const conId = f.params.some((p) => p.tipo === "uuid" || p.tipo === "uuid[]");
-    const conCursor = f.params.some((p) => /despues|cursor/.test(p.nombre));
-    for (const id of conId ? ids : [""])
-      for (const cursor of conCursor ? [false, true] : [false])
-        todas.push({
-          funcion: f.funcion,
-          sql,
-          params: f.params.map((p) => valor(p, id, cursor)),
-        });
+    const args = f.params.map((p, i) => `$${i + 1}::${p.tipo}`).join(", ");
+    const sql = f.sinRespuesta
+      ? `select coalesce((select ${f.funcion}(${args}))::text, '') as salida`
+      : `select coalesce(json_agg(r)::text, '') as salida from (select * from ${f.funcion}(${args})) r`;
+    const posiciones = f.params.flatMap((p, i) => (esId(p) ? [i] : []));
+    const conCursor = f.params.some((p) => esCursor(p.nombre));
+    const conVersion = f.params.some((p) => /version/.test(p.nombre));
+    const vistas = new Set<string>();
+    for (const id of posiciones.length > 0 ? c.ids : [""])
+      for (const j of posiciones.length > 0 ? posiciones : [-1])
+        for (const cursor of conCursor ? [false, true] : [false])
+          for (const version of conVersion ? VERSIONES : [1]) {
+            const opciones = f.params.map((p, i) => {
+              if (esId(p) && i !== j) {
+                const fijos = c.fijos[p.nombre];
+                if (fijos) return [...fijos];
+              }
+              return [valor(f, p, id, cursor, version, c)];
+            });
+            for (const params of combinar(opciones)) {
+              // El op_id es nuevo en cada una: no cuenta para repetir.
+              const clave = JSON.stringify(
+                params.map((v, i) => (f.params[i]?.nombre === "p_op_id" ? "" : v)),
+              );
+              if (vistas.has(clave)) continue;
+              vistas.add(clave);
+              todas.push({ funcion: f.funcion, sinRespuesta: f.sinRespuesta, sql, params });
+            }
+          }
   }
   return todas;
 }
 
+/** El texto de un error de la base: su mensaje, su detalle y su pista, que también salen. */
+const textoDelError = (e: unknown) => {
+  const x = e as { message?: unknown; detail?: unknown; hint?: unknown };
+  return [x.message, x.detail, x.hint].filter((t) => typeof t === "string").join("\n");
+};
+
 /**
  * Corre cada llamada en su punto de guardado y la deshace: ninguna cambia lo
- * que ve la siguiente. revisar mira la salida antes de deshacer, con lo que la
- * llamada dejó escrito. Devuelve las funciones que respondieron sin error.
+ * que ve la siguiente. revisar mira lo que sale: si respondió, su salida,
+ * antes de deshacer y con lo que la llamada dejó escrito; si dio un error, el
+ * texto del error (mensaje, detalle y pista), ya deshecha. Devuelve las
+ * funciones que respondieron sin error.
  */
 export async function enCadaLlamada(
   db: PGlite,
   todas: readonly Llamada[],
-  revisar: (l: Llamada, salida: string) => Promise<void>,
+  revisar: (l: Llamada, salida: string, conError: boolean) => Promise<void>,
 ): Promise<Set<string>> {
   const respondieron = new Set<string>();
   for (const l of todas) {
+    let error: string | null = null;
     await db.exec("savepoint llamada");
     try {
-      let salida: string | null = null;
+      let salida = "";
       try {
         salida = (await db.query<{ salida: string }>(l.sql, l.params)).rows[0]?.salida ?? "";
       } catch (e) {
         if (typeof (e as { code?: unknown }).code !== "string") throw e;
+        error = textoDelError(e);
       }
-      if (salida !== null) {
+      if (error === null) {
         respondieron.add(l.funcion);
-        await revisar(l, salida);
+        await revisar(l, salida, false);
       }
     } finally {
       await db.exec("rollback to savepoint llamada");
     }
+    if (error !== null) await revisar(l, error, true);
   }
   return respondieron;
 }
@@ -423,6 +658,18 @@ export async function comoNegocio<T>(db: PGlite, g: Negocio, fn: () => Promise<T
   }
 }
 
+/** Corre fn como la aplicación con la persona abierta por el portero (sin negocio), y lo deshace todo. */
+export async function comoPersona<T>(db: PGlite, cuenta: string, fn: () => Promise<T>): Promise<T> {
+  await db.exec("begin");
+  try {
+    await comoRol(db, "coddvisor_app");
+    await db.query("select portero.abrir_persona($1, $2)", [LLAVE, cuenta]);
+    return await fn();
+  } finally {
+    await db.exec("rollback");
+  }
+}
+
 /** Corre fn como la aplicación con la persona del equipo abierta, y lo deshace todo. */
 export async function comoEquipo<T>(db: PGlite, t: Equipo, fn: () => Promise<T>): Promise<T> {
   await db.exec("begin");
@@ -433,6 +680,282 @@ export async function comoEquipo<T>(db: PGlite, t: Equipo, fn: () => Promise<T>)
   } finally {
     await db.exec("rollback");
   }
+}
+
+/** Un contexto en que el barrido llama a todo: un negocio, una persona o el equipo. */
+export type Contexto =
+  | { tipo: "negocio"; g: Negocio }
+  | { tipo: "persona"; cuenta: string }
+  | { tipo: "equipo"; t: Equipo };
+
+/** Corre fn como la aplicación en el contexto, y lo deshace todo. */
+export function enContextoDelBarrido<T>(db: PGlite, c: Contexto, fn: () => Promise<T>): Promise<T> {
+  if (c.tipo === "negocio") return comoNegocio(db, c.g, fn);
+  if (c.tipo === "persona") return comoPersona(db, c.cuenta, fn);
+  return comoEquipo(db, c.t, fn);
+}
+
+/**
+ * Las personas que el barrido abre: la que tiene la entrevista aceptada y la
+ * conversación, y la que tiene una entrevista propuesta y la invitación de A.
+ * Ninguna tiene nada con B. Son dos y no todas: cada barrido suma errores, y
+ * PGlite 0.4.6 deja de responder pasados unos 12 400 errores por base
+ * («ERRORDATA_STACK_SIZE exceeded»).
+ */
+export const personasDeA = (r: DosNegocios): string[] => [
+  r.conEntrevista.p.cuenta,
+  r.propuesta.p.cuenta,
+];
+
+/**
+ * Cada contexto que barren las pruebas de salida con sus revisiones: el
+ * negocio A y las personas de A (salida-aislamiento: nada de B) y el equipo
+ * (salida-vista-anotada: nada de ninguna persona).
+ */
+export const contextosDelBarrido = (r: DosNegocios, t: Equipo): Contexto[] => [
+  { tipo: "negocio", g: r.a },
+  ...personasDeA(r).map((cuenta) => ({ tipo: "persona" as const, cuenta })),
+  { tipo: "equipo", t },
+];
+
+/**
+ * Una huella de todo lo de B: cada fila de cada tabla con su negocio en
+ * tenant_id o negocio_id, y cada fila de cada tabla con cuenta_id de una
+ * persona de B. Se lee como el dueño de la base, sin seguridad por fila, en
+ * un punto de guardado que se deshace.
+ */
+export async function huellaDeB(db: PGlite, r: DosNegocios): Promise<string> {
+  await db.exec("savepoint huella");
+  try {
+    await db.exec("reset role");
+    if (!sqlDeLaHuella) {
+      const cols = await db.query<{ tabla: string; columna: string }>(
+        `select format('%I.%I', n.nspname, c.relname) as tabla, a.attname as columna
+           from pg_catalog.pg_attribute a
+           join pg_catalog.pg_class c on c.oid = a.attrelid
+           join pg_catalog.pg_namespace n on n.oid = c.relnamespace
+          where c.relkind in ('r', 'p') and a.attnum > 0 and not a.attisdropped
+            and n.nspname not in ('pg_catalog', 'information_schema')
+            and a.attname in ('tenant_id', 'negocio_id', 'cuenta_id')
+          order by 1, 2`,
+      );
+      sqlDeLaHuella = `select concat_ws('|', ${cols.rows
+        .map(
+          ({ tabla, columna }) =>
+            `(select md5(coalesce(string_agg(x::text, ',' order by x::text), '')) from ${tabla} x where x.${columna} = ${columna === "cuenta_id" ? "any($2::uuid[])" : "$1"})`,
+        )
+        .join(", ")}) as h`;
+    }
+    const q = await db.query<{ h: string }>(sqlDeLaHuella, [r.b.negocio, r.cuentasDeB]);
+    return q.rows[0]?.h ?? "";
+  } finally {
+    await db.exec("rollback to savepoint huella");
+  }
+}
+let sqlDeLaHuella: string | null = null;
+
+/** Lo que A nunca debe ver: lo de B que no está en su aviso público. */
+export const privadasDeB = (r: DosNegocios) =>
+  r.marcasDeB.filter((m) => !r.publicasDeB.includes(m));
+
+/**
+ * Las funciones que sí escriben algo sobre B desde otro contexto, con su
+ * motivo. Lo que escriben no se le muestra a quien llama.
+ */
+export const ESCRIBEN_SOBRE_B: Readonly<Record<string, string>> = {
+  "empleo.reportar_aviso":
+    "cualquiera reporta un aviso a la vista, con su cuenta o sin ella: el reporte entra al caso de ese aviso en la cola del equipo y responde solo «recibido» (RF-TAL-17)",
+};
+
+/**
+ * El barrido de RNF-SEG-01 en un contexto que no es de B (el negocio A o una
+ * persona de A): cada llamada con cada id. Es fuga lo que sale con algo
+ * privado de B, en la respuesta o en el texto del error (salvo lo que la
+ * misma llamada llevaba: el id que se le pasó), y toda llamada que cambia lo
+ * de B (huellaDeB antes y después, dentro del punto de guardado), también la
+ * de una función que no devuelve nada, salvo las de ESCRIBEN_SOBRE_B.
+ */
+export async function fugasDeB(
+  db: PGlite,
+  r: DosNegocios,
+  c: Contexto,
+  firmas: readonly Firma[],
+): Promise<{ fugas: string[]; respondieron: Set<string> }> {
+  const privadas = privadasDeB(r);
+  const fugas: string[] = [];
+  const respondieron = await enContextoDelBarrido(db, c, async () => {
+    const antes = await huellaDeB(db, r);
+    return enCadaLlamada(db, llamadas(firmas, r.camino), async (l, salida, conError) => {
+      const llamada = `${l.funcion}(${JSON.stringify(l.params)})`;
+      for (const m of halladas(salida, queNoLlevaba(l.params, privadas)))
+        fugas.push(`${llamada}${conError ? " en su error" : ""}: ${m}`);
+      if (!conError && !(l.funcion in ESCRIBEN_SOBRE_B) && (await huellaDeB(db, r)) !== antes)
+        fugas.push(`${llamada} cambió lo de B`);
+    });
+  });
+  return { fugas, respondieron };
+}
+
+// ---------------------------------------------------------------------------
+// Lo que queda de una persona olvidada (RF-TAL-16)
+// ---------------------------------------------------------------------------
+
+/**
+ * Las columnas que siguen guardando la cuenta olvidada, cada una con su
+ * motivo (02, clase persona; RF-TAL-16). Nada más puede guardarla.
+ */
+export const GUARDAN_LA_CUENTA: Readonly<Record<string, string>> = {
+  "control.cuenta.id":
+    "la fila de la cuenta queda, vacía y eliminada, para que nada que la cite falle: su id no cambia y solo se vacía (02, clase persona)",
+  "control.cuenta.actualizado_por":
+    "el sello de la propia fila de la cuenta, que ella misma cambió; no dice nada de nadie más",
+  "control.proveedor_cuenta.cuenta_id":
+    "la fila de su proveedor queda con el identificador de Google cambiado por «olvidado:…», para que no vuelva a entrar con él",
+  "control.sesion.cuenta_id": "sus sesiones quedan cerradas y sin el navegador",
+  "control.cuenta.correo":
+    "el correo no admite vacío y es único: queda «olvidado:<id>», con el id de la propia fila, que ya queda",
+};
+
+/** Quita lo que una columna de GUARDAN_LA_CUENTA guarda de la cuenta: eso tiene su motivo. */
+export const sinExcepciones = (hallados: string[], cuenta: string) =>
+  hallados.filter((h) => {
+    const [columna, valor] = h.split(": ");
+    return !(valor === cuenta && (columna ?? "") in GUARDAN_LA_CUENTA);
+  });
+
+/**
+ * Las columnas que guardan el resumen de la cuenta olvidada, con su motivo.
+ * Guardan exactamente sha256(cuenta), nada más: el resumen no es la cuenta y
+ * no se vuelve atrás, pero cualquier otro valor en esa columna es un resto.
+ */
+export const GUARDAN_SU_RESUMEN: Readonly<Record<string, string>> = {
+  "control.olvido.resumen":
+    "el resumen de la cuenta olvidada, para volver a olvidarla después de restaurar una copia (RF-TAL-16, RNF-SEG-04)",
+};
+
+/** Cada columna de cada tabla, con su tipo y si su comentario la marca personal o sensible. */
+export async function columnas(db: PGlite) {
+  return (
+    await db.query<{ tabla: string; columna: string; tipo: string; marcada: boolean }>(
+      `select format('%I.%I', n.nspname, c.relname) as tabla, a.attname as columna,
+              pg_catalog.format_type(a.atttypid, null) as tipo,
+              coalesce(pg_catalog.col_description(c.oid, a.attnum) ~ '^\\[(personal|sensible)\\]', false) as marcada
+         from pg_catalog.pg_attribute a
+         join pg_catalog.pg_class c on c.oid = a.attrelid
+         join pg_catalog.pg_namespace n on n.oid = c.relnamespace
+        where c.relkind in ('r', 'p') and a.attnum > 0 and not a.attisdropped
+          and n.nspname not in ('pg_catalog', 'information_schema')
+        order by 1, 2`,
+    )
+  ).rows;
+}
+export type Columna = Awaited<ReturnType<typeof columnas>>[number];
+
+/** Dónde aparece cada valor, en las columnas dadas, leyéndolas como texto. */
+export async function dondeAparece(
+  db: PGlite,
+  cols: readonly { tabla: string; columna: string }[],
+  valores: readonly string[],
+): Promise<string[]> {
+  const hallados: string[] = [];
+  for (const { tabla, columna } of cols) {
+    const q = await db.query<{ v: string }>(
+      `select v from unnest($1::text[]) v
+        where exists (select 1 from ${tabla} x where strpos(x."${columna}"::text, v) > 0)`,
+      [valores],
+    );
+    for (const { v } of q.rows) hallados.push(`${tabla}.${columna}: ${v}`);
+  }
+  return hallados;
+}
+
+/** Los restos en columnas marcadas [personal] o [sensible]. */
+export async function restosMarcados(
+  db: PGlite,
+  todas: readonly Columna[],
+  cuenta: string,
+  marcas: readonly string[],
+): Promise<string[]> {
+  return sinExcepciones(
+    await dondeAparece(
+      db,
+      todas.filter((c) => c.marcada),
+      marcas,
+    ),
+    cuenta,
+  );
+}
+
+/**
+ * Los restos en cualquier columna de texto. En una columna de
+ * GUARDAN_SU_RESUMEN, el resumen de la cuenta no es resto solo si la fila lo
+ * guarda exactamente; cualquier otro valor que la nombre, sí.
+ */
+export async function restosDeTexto(
+  db: PGlite,
+  todas: readonly Columna[],
+  cuenta: string,
+  marcas: readonly string[],
+): Promise<string[]> {
+  const deTexto = todas.filter((c) =>
+    ["text", "jsonb", "json", "text[]", "character varying"].includes(c.tipo),
+  );
+  const resumen = sha256(cuenta);
+  const hallados = sinExcepciones(
+    await dondeAparece(db, deTexto, [...marcas, cuenta, resumen]),
+    cuenta,
+  );
+  const restos: string[] = [];
+  for (const h of hallados) {
+    const [columna, valor] = h.split(": ");
+    if (valor === resumen && (columna ?? "") in GUARDAN_SU_RESUMEN) {
+      const punto = (columna ?? "").lastIndexOf(".");
+      const otras = await db.query<{ n: number }>(
+        `select count(*)::int as n from ${(columna ?? "").slice(0, punto)} x
+          where strpos(x."${(columna ?? "").slice(punto + 1)}"::text, $1) > 0
+            and x."${(columna ?? "").slice(punto + 1)}"::text <> $1`,
+        [resumen],
+      );
+      if ((otras.rows[0]?.n ?? 0) === 0) continue;
+    }
+    restos.push(h);
+  }
+  return restos;
+}
+
+/** Las columnas uuid que guardan la cuenta sin un motivo en GUARDAN_LA_CUENTA. */
+export async function restosDeLaCuenta(
+  db: PGlite,
+  todas: readonly Columna[],
+  cuenta: string,
+): Promise<string[]> {
+  const uuids = todas.filter((c) => c.tipo === "uuid" || c.tipo === "uuid[]");
+  return (await dondeAparece(db, uuids, [cuenta]))
+    .map((h) => h.split(":")[0] ?? "")
+    .filter((h) => !(h in GUARDAN_LA_CUENTA));
+}
+
+/** Las tres revisiones de olvidar juntas: todo resto que cualquiera de ellas halla. */
+export async function restosDe(
+  db: PGlite,
+  cuenta: string,
+  marcas: readonly string[],
+): Promise<string[]> {
+  const todas = await columnas(db);
+  return [
+    ...(await restosMarcados(db, todas, cuenta, marcas)),
+    ...(await restosDeTexto(db, todas, cuenta, marcas)),
+    ...(await restosDeLaCuenta(db, todas, cuenta)),
+  ];
+}
+
+/** La huella firmada con que identidad guarda una invitación pendiente (con el correo). */
+export async function huellaDeInvitacion(db: PGlite, correo: string, g: Negocio): Promise<string> {
+  const q = await db.query<{ h: string }>(
+    "select identidad.huella(jsonb_build_object('correo', lower(btrim($1::text)), 'rol', 'vendedor', 'local', $2::uuid)) as h",
+    [correo, g.local],
+  );
+  return q.rows[0]?.h as string;
 }
 
 /** El SHA-256 en hexadecimal: la forma en que una huella podría guardar un dato. */
