@@ -1,0 +1,45 @@
+# Plan antes del código: una solicitud que cambia código de aplicaciones/,
+# paquetes/ o modulos/ nombra su plan, ya unido a main, o una salida a la vista
+# (arquitectura/funciones/LEEME.md y
+# arquitectura/propuestas/siete-fases-antes-del-codigo.md). Las reglas están en
+# herramientas/plan-en-la-solicitud.ts, con su prueba.
+#
+# Corre en toda solicitud, también cuando se edita su descripción, y tarda
+# segundos: no instala dependencias. Es obligatoria en main (la marca un
+# administrador en la protección de la rama).
+#
+# La descripción es texto de cualquiera: el programa la lee del archivo del
+# evento. Nunca se pone dentro de una orden de este flujo.
+name: Plan antes del código
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, edited]
+  # Para la solicitud que abre «REA al día» (rea-al-dia.yml): GitHub no arranca
+  # esta revisión en una solicitud que abre un flujo. A mano solo pasa en esa
+  # rama.
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: plan-antes-del-codigo-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  plan:
+    name: Plan antes del código
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      # Las acciones van fijadas a una versión exacta por su huella, como en
+      # cimientos.yml. Con toda la historia, para comparar con la base.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .nvmrc
+      - run: node herramientas/plan-en-la-solicitud.mjs
