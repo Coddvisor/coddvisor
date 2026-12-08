@@ -13,7 +13,8 @@
     "tipos": "tsc",
     "pruebas": "vitest run",
     "arrancar": "node src/arranque.ts",
-    "arrancar-trabajos": "node src/arranque-trabajos.ts"
+    "arrancar-trabajos": "node src/arranque-trabajos.ts",
+    "sembrar-ensayo": "node src/sembrar-ensayo.ts"
   },
   "dependencies": {
     "@coddvisor/empleo": "workspace:*",
