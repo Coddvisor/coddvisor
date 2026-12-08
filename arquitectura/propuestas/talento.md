@@ -207,6 +207,10 @@ Lo legal:
 
 Lo técnico:
 
+- El ensayo de salida de la ola 5 hecho y pasado, como dice
+  [talento-ensayo-de-salida.md](talento-ensayo-de-salida.md): quién
+  participa, las dos formas, el entorno de prueba, las tareas, cómo se mide y
+  qué se anota. Sus cuatro pruebas automáticas ya corren con cada cambio.
 - HAB-01 y HAB-06.
 - RNF-SEG-04: la restauración ensayada, y olvidar de nuevo después de
   restaurar.
