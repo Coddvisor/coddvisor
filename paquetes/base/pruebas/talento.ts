@@ -310,7 +310,8 @@ export async function responder(
 // ---------------------------------------------------------------------------
 
 /** El día de dentro de n días en AAAA-MM-DD, en UTC: el huso del local de prueba. */
-export const enDias = (n: number) => new Date(Date.now() + n * 86_400_000).toISOString().slice(0, 10);
+export const enDias = (n: number) =>
+  new Date(Date.now() + n * 86_400_000).toISOString().slice(0, 10);
 
 export interface Caso {
   g: Negocio;
@@ -377,6 +378,9 @@ export async function aceptar(db: PGlite, e: string, version?: number): Promise<
 
 /** La versión de la entrevista como la ve quien tiene el contexto abierto (sin puertas). */
 async function entrevistaVisible(db: PGlite, e: string): Promise<number> {
-  const r = await db.query<{ v: number }>("select version as v from empleo.entrevista where id = $1", [e]);
+  const r = await db.query<{ v: number }>(
+    "select version as v from empleo.entrevista where id = $1",
+    [e],
+  );
   return r.rows[0]?.v as number;
 }

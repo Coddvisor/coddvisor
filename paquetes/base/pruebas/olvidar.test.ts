@@ -288,13 +288,23 @@ describe("RF-TAL-16: olvidarme", () => {
       ]),
     );
     await olvidar(c.cuenta);
-    const m = await db.query<{ texto: string | null; cuenta_id: string | null; olvidado: boolean; estado: string }>(
+    const m = await db.query<{
+      texto: string | null;
+      cuenta_id: string | null;
+      olvidado: boolean;
+      estado: string;
+    }>(
       "select texto, cuenta_id, olvidado_en is not null as olvidado, estado from empleo.mensaje where postulacion_id = $1",
       [c.id],
     );
     assert.strictEqual(m.rows.length, 2);
     for (const f of m.rows)
-      assert.deepStrictEqual(f, { texto: null, cuenta_id: null, olvidado: true, estado: "eliminado" });
+      assert.deepStrictEqual(f, {
+        texto: null,
+        cuenta_id: null,
+        olvidado: true,
+        estado: "eliminado",
+      });
   });
 
   it("RF-TAL-16: su cuenta no queda en la entrevista ni en los mensajes", async () => {
@@ -305,14 +315,28 @@ describe("RF-TAL-16: olvidarme", () => {
       db.query("select empleo.escribir_mi_mensaje($1, $2, 'Gracias')", [crypto.randomUUID(), c.id]),
     );
     await olvidar(c.cuenta);
-    for (const [tabla, n] of Object.entries(await restosPorCuenta(c.cuenta))) assert.strictEqual(n, 0, tabla);
-    const x = await db.query<{ cuenta_id: string | null; situacion: string; olvidado: boolean; estado: string }>(
+    for (const [tabla, n] of Object.entries(await restosPorCuenta(c.cuenta)))
+      assert.strictEqual(n, 0, tabla);
+    const x = await db.query<{
+      cuenta_id: string | null;
+      situacion: string;
+      olvidado: boolean;
+      estado: string;
+    }>(
       "select cuenta_id, situacion, olvidado_en is not null as olvidado, estado from empleo.entrevista where id = $1",
       [e],
     );
-    assert.deepStrictEqual(x.rows[0], { cuenta_id: null, situacion: "olvidada", olvidado: true, estado: "eliminado" });
+    assert.deepStrictEqual(x.rows[0], {
+      cuenta_id: null,
+      situacion: "olvidada",
+      olvidado: true,
+      estado: "eliminado",
+    });
     const contacto = await enNegocio(db, c.g, () =>
-      codigoDeError(db, "select empleo.contacto_de_postulacion($1, $2)", [crypto.randomUUID(), c.id]),
+      codigoDeError(db, "select empleo.contacto_de_postulacion($1, $2)", [
+        crypto.randomUUID(),
+        c.id,
+      ]),
     );
     assert.strictEqual(contacto, "CV064");
   });
@@ -332,7 +356,11 @@ describe("RF-TAL-16: olvidarme", () => {
     assert.deepStrictEqual(h.rows, [{ huella: null, resultado: null }]);
     // Repetir el op_id ya no dice si el texto era ese.
     const repetir = await enNegocio(db, c.g, () =>
-      codigoDeError(db, "select empleo.escribir_mensaje_del_negocio($1, $2, $3)", [op, c.id, texto]),
+      codigoDeError(db, "select empleo.escribir_mensaje_del_negocio($1, $2, $3)", [
+        op,
+        c.id,
+        texto,
+      ]),
     );
     assert.strictEqual(repetir, "CV051");
   });

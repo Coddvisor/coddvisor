@@ -169,10 +169,21 @@ describe("RF-TAL-11: el celular y la dirección, solo con la entrevista aceptada
       );
       await comoRol(db, "coddvisor_app");
       await db.query("select portero.abrir_negocio($1, $2, $3)", [LLAVE, c.g.cuenta, c.g.negocio]);
-      const v = (await db.query<{ v: number }>("select empleo.seguimiento_de_postulacion($1) ->> 'version' as v", [c.id]))
-        .rows[0]?.v;
-      await db.query("select empleo.responder($1, $2, 'para_la_proxima', null, $3)", [crypto.randomUUID(), c.id, v]);
-      const r = await codigoDeError(db, "select empleo.contacto_de_postulacion($1, $2)", [crypto.randomUUID(), c.id]);
+      const v = (
+        await db.query<{ v: number }>(
+          "select empleo.seguimiento_de_postulacion($1) ->> 'version' as v",
+          [c.id],
+        )
+      ).rows[0]?.v;
+      await db.query("select empleo.responder($1, $2, 'para_la_proxima', null, $3)", [
+        crypto.randomUUID(),
+        c.id,
+        v,
+      ]);
+      const r = await codigoDeError(db, "select empleo.contacto_de_postulacion($1, $2)", [
+        crypto.randomUUID(),
+        c.id,
+      ]);
       assert.strictEqual(r, "CV079");
     } finally {
       await db.exec("rollback");
