@@ -88,23 +88,44 @@ Ola: 5
 
 **La regla.** Cada aviso tiene una o más opciones. Cada opción dice su sueldo
 bruto, su unidad de pago (por hora, por día, por semana o al mes, de un
-catálogo), sus horas por semana y cuántas personas busca. Al publicar, el
-sueldo de cada opción se compara con el sueldo mínimo vigente a la fecha de
-publicar, convertido a su unidad con la regla del país, que es un dato con
-fecha y fuente. Si queda debajo, no se publica. Un cambio del mínimo después
-no toca lo que ya está publicado: rige al renovar.
+catálogo), sus horas por semana, sus días por semana y cuántas personas
+busca. Las horas caben en los días. Al publicar, el sueldo de cada opción se
+compara con el sueldo mínimo vigente a la fecha de publicar, convertido a su
+unidad con la regla del país, que es un dato con fecha y fuente. Si el
+promedio del día llega al umbral del país (4 horas en el Perú), lo que se
+gana en la semana, llevado al mes, tampoco baja del mínimo mensual. El
+promedio divide las horas entre la semana laboral de la empresa, 5 o 6 días:
+6 si la opción trabaja 6 días o más, y 5 si trabaja menos. Lo de la semana
+cuenta el descanso semanal pagado en proporción a los días trabajados. Si
+queda debajo, no se publica. Un cambio del mínimo después no toca lo que ya
+está publicado: rige al renovar. (Cambio del 8-dic-2026: antes, cada opción
+no decía sus días y solo se comparaba el sueldo convertido a su unidad: 40
+horas por semana a S/ 5.13 la hora se publicaban aunque en el mes dieran
+menos del mínimo.)
 
 **De fábrica.** El tope de opciones por aviso es un derecho del plan
-(RF-PLA-02). El mínimo, su regla de conversión y las unidades vienen del
-paquete del país.
+(RF-PLA-02). El mínimo, su regla de conversión, el umbral de horas al día, la
+semana laboral de 5 o 6 días y el descanso pagado vienen del paquete del país.
+Con qué crece cada unidad (horas, días o ninguna) es un dato de su catálogo.
 
 **Casos que cubre su prueba:**
 
-- Dado una opción sin sueldo, sin unidad o sin horas por semana, cuando se
-  publica, entonces se rechaza y la pantalla dice qué falta.
+- Dado una opción sin sueldo, sin unidad, sin horas o sin días por semana,
+  cuando se publica, entonces se rechaza y la pantalla dice qué falta.
+- Dado una opción con más horas que las que caben en sus días, cuando se
+  guarda, entonces se rechaza.
 - Dado una opción por día cuyo sueldo, convertido con la regla del país, queda
   bajo el mínimo vigente a la fecha de publicar, cuando se publica, entonces
   se rechaza.
+- Dado una opción por hora de 40 horas en 5 días, cuando su sueldo llevado al
+  mes con el descanso queda bajo el mínimo (S/ 5.97), entonces se rechaza; en
+  el límite (S/ 5.98), se publica.
+- Dado una opción justo en el umbral (20 horas en 5 días), cuando queda bajo
+  el mínimo del mes, entonces se rechaza; con una hora menos rige solo la
+  conversión por unidad.
+- Dado un trabajo de fin de semana (16 horas en 2 días), cuando se publica a
+  S/ 41 el día, entonces se publica: no llega a 4 horas de promedio sobre 5
+  días.
 - Dado un aviso publicado, cuando sube el mínimo al día siguiente, entonces el
   aviso sigue igual hasta que se renueve.
 - Dado un aviso con más opciones que las de su plan, cuando se publica,

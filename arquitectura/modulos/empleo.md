@@ -59,7 +59,7 @@ Del negocio:
 | Tabla | Clase | Qué guarda |
 |---|---|---|
 | `empleo.aviso` | `negocio` | El aviso: el puesto, las tareas, el local (con clave foránea), el oficio, su `version` y `vence_en`, que reemplaza al trabajo de cierre |
-| `empleo.aviso_opcion` | `negocio` | Cada opción: el sueldo bruto (`nucleo.importe` con su moneda), la unidad de pago y el oficio con clave foránea, las horas por semana y cuántas personas busca |
+| `empleo.aviso_opcion` | `negocio` | Cada opción: el sueldo bruto (`nucleo.importe` con su moneda), la unidad de pago y el oficio con clave foránea, las horas y los días por semana (las horas caben en los días) y cuántas personas busca |
 | `empleo.aviso_version` | `libro` | Cada versión publicada del aviso: lo que aceptó la persona al postular |
 | `empleo.pregunta_del_aviso` | `negocio` | Las preguntas del aviso, solo del catálogo de preguntas permitidas |
 | `empleo.publicacion_usada` | `libro` | Una fila por publicación o renovación, con su fecha y su plan |
@@ -264,8 +264,19 @@ servidor de Fly en São Paulo.
   `nucleo.parametro_legal` guarda el mínimo mensual y una fracción por unidad
   (día 1/30, hora 1/240, semana 7/30), cada uno con su norma y su fecha; los
   siembra el paquete del país, nunca una migración. La base compara exacto:
-  sueldo × denominador ≥ mínimo × numerador. La conversión la confirma el
-  abogado antes de abrir.
+  sueldo × denominador ≥ mínimo × numerador. Con un promedio de 4 horas o más
+  al día compara además el mes: sueldo × cantidad × (D + descanso) × 30 ≥
+  mínimo × 7 × D, donde cantidad son las horas o los días según
+  `empleo.unidad_de_pago.escala_con`, D la semana laboral (los días de la
+  opción, entre 5 y 6) y descanso las jornadas de descanso pagadas. El umbral,
+  la semana laboral y el descanso también son parámetros del país; la semana
+  se lleva al mes con la misma fracción del pago por semana, para que la misma
+  paga semanal no pase cobrada por semana y quede debajo cobrada por hora. La
+  conversión la confirma el abogado antes de abrir. (Cambio del 8-dic-2026:
+  antes, solo se comparaba por unidad.) Hueco conocido: la aprobación del
+  equipo y la reanudación de un aviso pausado no vuelven a mirar el mínimo de
+  ese día; su prueba está marcada «fails» en
+  `paquetes/base/pruebas/minimo-con-dias-migracion.test.ts`.
 - **Los derechos del plan son filas.** `configuracion.plan`,
   `configuracion.derecho` y `configuracion.plan_del_negocio`: publicaciones al
   mes, opciones por aviso, lecturas al día y días publicado. Un negocio sin

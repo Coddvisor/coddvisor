@@ -799,12 +799,19 @@ Sale del sueldo mínimo, que es un parámetro legal con vigencia:
 | Pago | Mínimo | Qué hace el sistema |
 |---|---|---|
 | Al mes, tiempo completo o por turnos | S/ 1,230 | Bloquea si es menos |
-| Por día, jornada completa | S/ 41 (S/ 1,230 ÷ 30) | Bloquea si es menos. Y si las horas por semana dan un promedio de 4 horas o más al día, el total del mes no baja de S/ 1,230 |
-| Por hora, cualquier horario | S/ 5.13 (S/ 41 ÷ 8) | Bloquea si es menos. Y si las horas por semana dan un promedio de 4 horas o más al día, el total del mes no baja de S/ 1,230: en ese punto la hora vale entre S/ 11.83 y S/ 14.19, no S/ 5.13 (cálculo de la investigación) |
-| Por semana, jornada completa | S/ 283.85 (S/ 1,230 × 12 ÷ 52), cifra de referencia que confirma el abogado | Bloquea si es menos |
-| Al mes, medio tiempo | Si el promedio es de 4 horas o más al día, S/ 1,230 completo; si es menos, proporcional a la jornada del local | El promedio son las horas por semana divididas entre los días de la semana laboral del negocio, 5 o 6 (Tribunal de SUNAFIL, resolución 942-2022, y Casación 18749-2016). Bloquea si es menos. La regla de lo proporcional (RM 091-92-TR) se leyó solo en una transcripción: la confirma el abogado |
+| Por día, jornada completa | S/ 41 (S/ 1,230 ÷ 30) | Bloquea si es menos. Y si las horas por semana dan un promedio de 4 horas o más al día, el total del mes no baja de S/ 1,230. El total cuenta el día de descanso pagado: S/ 41 en 6 días son 7 jornadas pagadas, S/ 1,230 al mes; en 5 días, el día pide S/ 47.84 |
+| Por hora, cualquier horario | S/ 5.13 (S/ 41 ÷ 8) | Bloquea si es menos. Y si las horas por semana dan un promedio de 4 horas o más al día, el total del mes, con el descanso pagado, no baja de S/ 1,230: justo en el umbral la hora vale S/ 11.96 (20 horas, semana de 5 días) o S/ 10.25 (24 horas, semana de 6), no S/ 5.13 |
+| Por semana, jornada completa | S/ 287 (S/ 1,230 × 7 ÷ 30) | Bloquea si es menos |
+| Al mes, medio tiempo | Si el promedio es de 4 horas o más al día, S/ 1,230 completo; si es menos, proporcional a la jornada del local | El promedio son las horas por semana divididas entre los días de la semana laboral de la empresa, 5 o 6 (DS 001-96-TR, art. 12; MTPE, informe 136-2018; Tribunal de SUNAFIL, resolución 942-2022, y Casación 18749-2016). Coddvisor no sabe la semana de la empresa: cada opción dice sus días, y con 6 o más divide entre 6; con menos, entre 5, que protege a la persona. Bloquea si es menos. La regla de lo proporcional (RM 091-92-TR) se leyó solo en una transcripción: la confirma el abogado |
 | De noche (10 p. m. a 6 a. m.) | 35 % más: S/ 1,660.50 al mes | El negocio lo marca en el aviso y el mínimo sube |
 | Prácticas en su jornada máxima | S/ 1,230 de subvención | Bloquea si es menos; con menos horas, proporcional |
+
+La semana pasa al mes con 30/7, la fracción de la ley: un día es la treintava
+parte del mes y la semana tiene siete. El descanso semanal se paga como una
+jornada, en proporción a los días trabajados (DL 713, art. 4). (Cambio del
+8-dic-2026: antes, la semana pasaba al mes con 52/12, la hora del medio
+tiempo valía entre S/ 11.83 y S/ 14.19 sin contar el descanso, y la tabla no
+decía qué días toma el promedio cuando no se sabe la semana de la empresa.)
 
 Lo confirma un abogado antes de salir, junto con las demás preguntas de
 abajo.
