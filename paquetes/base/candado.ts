@@ -8,6 +8,7 @@ import { readFile } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
 import type { Migracion } from "./aplicar.ts";
 import { leerSql, todoElCodigo } from "./sql.ts";
+import { ESQUEMAS_DE_PROVEEDOR } from "./verificador.ts";
 
 export const ARCHIVO_CANDADO = fileURLToPath(
   new URL("./migraciones.candado.json", import.meta.url),
@@ -90,6 +91,202 @@ const DESTRUCTIVAS: readonly [RegExp, string][] = [
   ],
 ];
 const CONTRAER = /^\s*--\s*contraer:\s*\S+/;
+
+/**
+ * La migración que trae, tal cual, el SQL de cada esquema de proveedor
+ * (02, «Esquemas de proveedor»). Solo en ella valen sus marcas: en cualquier
+ * otra, lo que va entre ellas se revisa como lo nuestro. Subir la versión de
+ * la herramienta es una migración nueva, que se agrega aquí.
+ */
+export const MIGRACIONES_DE_PROVEEDOR: Readonly<Record<string, readonly string[]>> = {
+  trabajos: ["20261211100000_trabajos.sql"],
+};
+
+// Lo que cambia permisos, roles o el camino de búsqueda, o apaga disparadores:
+// entre las marcas también se sigue revisando, aunque no nombre otro esquema.
+const DELICADA =
+  /\b(grant|revoke|search_path|session_replication_role|security\s+definer|owner\s+to|set\s+(local\s+|session\s+)?role|default\s+privileges|(create|alter|drop)\s+(role|user))\b/i;
+// Un objeto con su esquema: después de una palabra que nombra un objeto, o
+// una función llamada con su esquema. «on x.y» sin comparar después es un
+// objeto (un índice, un disparador, un permiso); «on a.b = …» es una columna.
+const OBJETO =
+  /\b(?:from|join|into|update|table|references|truncate|function|procedure|trigger|sequence|view|type|domain|using|only|exists|call|perform)\s+(\w+)\s*\.\s*\w/gi;
+const LLAMADA = /\b(\w+)\s*\.\s*\w+\s*\(/g;
+const EN = /\bon\s+(\w+)\s*\.\s*\w+\b(?!\s*[=<>!])/gi;
+const ESQUEMA = /\bschema\s+(?:if\s+(?:not\s+)?exists\s+)?(\w+)/gi;
+
+// Lo que borra o vacía una lista de objetos: cada nombre de la lista lleva el
+// esquema del proveedor. DROP TRIGGER, POLICY y RULE nombran su tabla con «on».
+const LISTA =
+  /\b(?:drop\s+(?!(?:not|default|constraint|column|identity|expression|trigger|policy|rule)\b)(?:materialized\s+view|foreign\s+table|\w+)|truncate(?:\s+table)?)\s+(?:concurrently\s+)?(?:if\s+exists\s+)?(?:only\s+)?([^;]*)/gi;
+// Lo que escribe en un objeto o lo cambia: el objeto lleva su esquema. Uno
+// sin esquema lo resuelve el camino de búsqueda, y puede ser de otro.
+const DESTINO =
+  /(?:\b(?:delete\s+from|insert\s+into|merge\s+into|copy)|(?<!\b(?:on|for|key|or|before|after|of|do)\s+)\bupdate|\balter\s+(?:materialized\s+view|foreign\s+table|table|view|sequence|function|procedure|type|domain|index)(?:\s+if\s+exists)?|\bcreate\s+(?:or\s+replace\s+)?(?:unlogged\s+|temp\s+|temporary\s+)?(?:materialized\s+view|table|view|sequence|function|procedure|type|domain)(?:\s+if\s+not\s+exists)?)\s+(?:only\s+)?(\w+)(\s*\.)?/gi;
+
+/** Los nombres de una lista separada por comas, sin lo que va entre paréntesis ni lo que sigue al último. */
+function nombresDeLaLista(lista: string): string[] {
+  const fin = lista.search(/\b(cascade|restrict|on|restart|continue)\b/i);
+  const sinCola = fin === -1 ? lista : lista.slice(0, fin);
+  let nivel = 0;
+  let plano = "";
+  for (const c of sinCola) {
+    if (c === "(") nivel += 1;
+    else if (c === ")") nivel -= 1;
+    else if (nivel === 0) plano += c;
+  }
+  return plano
+    .split(",")
+    .map((x) => x.trim())
+    .filter((x) => x !== "");
+}
+
+/** Si la sentencia nombra un esquema que no es el del proveedor ni pg_catalog, un objeto sin esquema, o es delicada. */
+function esAjena(sentencia: string, esquema: string): boolean {
+  if (DELICADA.test(sentencia)) return true;
+  const propios = new Set([esquema, "pg_catalog"]);
+  const propio = (x: string | undefined) => propios.has((x ?? "").toLowerCase());
+  for (const patron of [OBJETO, LLAMADA, EN, ESQUEMA])
+    for (const m of sentencia.matchAll(patron)) if (!propio(m[1])) return true;
+  for (const m of sentencia.matchAll(DESTINO)) if (!m[2] || !propio(m[1])) return true;
+  for (const m of sentencia.matchAll(LISTA))
+    for (const nombre of nombresDeLaLista(m[1] ?? "")) {
+      const partes = nombre.split(/\s*\.\s*/);
+      if (partes.length < 2 || !propio(partes[0])) return true;
+    }
+  return false;
+}
+
+/** Los textos '…' y E'…' de un trozo de SQL, con sus comillas dobladas ya simples. */
+function textos(sql: string): string[] {
+  const salida: string[] = [];
+  const re = /(?<![\w$])([Ee])?'((?:[^'\\]|''|\\.)*)'/g;
+  for (const m of sql.matchAll(re)) salida.push((m[2] ?? "").replace(/''/g, "'"));
+  return salida;
+}
+
+// Un EXECUTE (de PL/pgSQL), que no sea el de un disparador.
+const EJECUTA = /\bexecute\s+(?!(?:function|procedure)\b)/i;
+
+// Después del SQL de un EXECUTE solo pueden ir USING o INTO.
+const COLA_DE_EXECUTE = /^(\s*$|\s*(using|into)\b)/i;
+
+/** Si el argumento de un EXECUTE es un texto fijo ('…') o format('…', …) y nada más. */
+function esTextoFijo(argumento: string): boolean {
+  if (argumento.startsWith("''")) return COLA_DE_EXECUTE.test(argumento.slice(2));
+  const f = /^format\s*\(\s*''/i.exec(argumento);
+  if (!f) return false;
+  let nivel = 0;
+  for (let k = argumento.indexOf("("); k < argumento.length; k++) {
+    if (argumento[k] === "(") nivel += 1;
+    else if (argumento[k] === ")") {
+      nivel -= 1;
+      if (nivel === 0) return COLA_DE_EXECUTE.test(argumento.slice(k + 1));
+    }
+  }
+  return false;
+}
+
+interface Bloque {
+  /** Las sentencias, a cualquier profundidad de cuerpos y de textos de un EXECUTE, que se siguen revisando. */
+  readonly ajenas: string[];
+  /** Lo que no se puede revisar: un EXECUTE con SQL armado en el momento. */
+  readonly faltas: string[];
+}
+
+/**
+ * Revisa un bloque de proveedor. Un EXECUTE solo vale con un texto fijo
+ * ('…' o format('…', …), sin %s) o con una función del propio esquema del
+ * proveedor; su texto se lee como SQL y se revisa igual. Cualquier otro
+ * EXECUTE es una falta: lo que arma en el momento nadie lo puede revisar.
+ */
+function revisarBloque(bloque: string, esquema: string): Bloque {
+  const lectura = leerSql(bloque);
+  const ajenasDelBloque: string[] = [];
+  const faltas: string[] = [];
+  lectura.sentencias.forEach((sentencia, k) => {
+    if (esAjena(sentencia, esquema)) ajenasDelBloque.push(sentencia);
+    const i = sentencia.search(EJECUTA);
+    if (i === -1) return;
+    const argumento = sentencia.slice(i).replace(EJECUTA, "").trim();
+    const delProveedor = new RegExp(`^${esquema}\\s*\\.\\s*\\w+\\s*\\(`, "i");
+    if (delProveedor.test(argumento)) return;
+    const fijo = esTextoFijo(argumento);
+    const cruda = lectura.crudas[k] ?? "";
+    const j = cruda.search(EJECUTA);
+    const literales = j === -1 ? [] : textos(cruda.slice(j));
+    const conTexto = literales[0];
+    if (!fijo || conTexto === undefined || /%s/i.test(conTexto)) {
+      faltas.push(
+        `entre las marcas de proveedor, contiene un EXECUTE que arma su SQL en el momento: «${sentencia.slice(i, i + 80)}»`,
+      );
+      return;
+    }
+    // Lo que format pone en %I y %L es un nombre o un valor: se lee como uno cualquiera.
+    const sql = conTexto.replace(/%%/g, "%").replace(/%I/g, "x").replace(/%L/g, "''");
+    // Dentro del texto vale lo mismo que en el bloque.
+    const dentro = revisarBloque(sql, esquema);
+    ajenasDelBloque.push(...dentro.ajenas);
+    faltas.push(...dentro.faltas);
+  });
+  for (const c of lectura.cuerpos) {
+    const r = revisarBloque(c, esquema);
+    ajenasDelBloque.push(...r.ajenas);
+    faltas.push(...r.faltas);
+  }
+  return { ajenas: ajenasDelBloque, faltas };
+}
+
+/**
+ * Separa el SQL de un proveedor, tal cual lo da su herramienta, de lo que se
+ * revisa (02, «Esquemas de proveedor»): va entre las líneas «-- proveedor:
+ * esquema, desde aquí» y «-- proveedor: esquema, hasta aquí», el esquema está
+ * en ESQUEMAS_DE_PROVEEDOR y la migración es la suya
+ * (MIGRACIONES_DE_PROVEEDOR). Vale un solo bloque por esquema, el que
+ * aplicaciones/servidor/pruebas/trabajos-sql.test.ts compara con la
+ * herramienta: un segundo bloque se revisa como lo nuestro y es una falta.
+ * Sus cuerpos borran sus propios trabajos y particiones. Dentro del bloque se
+ * sigue revisando, a cualquier profundidad (también el texto de un EXECUTE),
+ * toda sentencia que nombre otro esquema que el suyo (salvo pg_catalog),
+ * escriba, cambie, borre o vacíe un objeto sin esquema o de otro esquema
+ * (cada nombre de una lista), o toque permisos, roles, el camino de búsqueda
+ * o los disparadores; lo de fuera de las marcas, como siempre.
+ */
+export function separarProveedor(
+  sql: string,
+  nombre: string,
+): { readonly propio: string; readonly faltas: readonly string[] } {
+  let propio = sql;
+  const faltas: string[] = [];
+  for (const esquema of ESQUEMAS_DE_PROVEEDOR) {
+    if (!(MIGRACIONES_DE_PROVEEDOR[esquema] ?? []).includes(nombre)) continue;
+    const marcaDesde = `-- proveedor: ${esquema}, desde aquí\n`;
+    const marcaHasta = `-- proveedor: ${esquema}, hasta aquí\n`;
+    const desde = new RegExp(`^${marcaDesde}`, "m");
+    const hasta = new RegExp(`^${marcaHasta}`, "m");
+    const i = propio.search(desde);
+    if (i === -1) continue;
+    const inicio = i + marcaDesde.length;
+    const j = propio.slice(inicio).search(hasta);
+    if (j === -1) continue;
+    const bloque = propio.slice(inicio, inicio + j);
+    const fin = inicio + j + marcaHasta.length;
+    const r = revisarBloque(bloque, esquema);
+    faltas.push(...r.faltas);
+    const revisado = r.ajenas.map((s) => `${s};\n`).join("");
+    propio = propio.slice(0, i) + revisado + propio.slice(fin);
+    if (propio.slice(i + revisado.length).search(desde) !== -1)
+      faltas.push(
+        `lleva más de un bloque de proveedor de ${esquema}; vale solo el primero y lo demás se revisa como lo nuestro`,
+      );
+  }
+  return { propio, faltas };
+}
+
+/** El SQL de la migración sin el del proveedor (separarProveedor). */
+export function sinProveedor(sql: string, nombre: string): string {
+  return separarProveedor(sql, nombre).propio;
+}
 const REEMPLAZO = /\bcreate\s+or\s+replace\b/i;
 const MARCA_DE_REEMPLAZO = /^\s*--\s*reemplaza:\s*\S+/;
 
@@ -113,8 +310,11 @@ export function revisarCandado(r: Revision): string[] {
   }
 
   for (const m of r.migraciones) {
-    const codigos = todoElCodigo(m.sql);
-    const comentarios = leerSql(m.sql).comentariosDeLinea;
+    const separado = separarProveedor(m.sql, m.nombre);
+    const propio = separado.propio;
+    for (const f of separado.faltas) faltas.push(`${m.nombre}: ${f}`);
+    const codigos = todoElCodigo(propio);
+    const comentarios = leerSql(propio).comentariosDeLinea;
     if (!comentarios.some((c) => CONTRAER.test(c))) {
       for (const [patron, nombre] of DESTRUCTIVAS) {
         if (codigos.some((c) => patron.test(c))) {

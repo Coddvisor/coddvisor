@@ -1,4 +1,6 @@
 // Lo que el servidor usa de empleo: sus rutas y las puertas que pide.
+
+export { crearFrenoPorIp, type FrenoPorIp } from "./freno.ts";
 export type {
   BaseDeEmpleo,
   LeerSesion,
@@ -8,3 +10,15 @@ export type {
 } from "./puertas.ts";
 export type { DependenciasDeEmpleo } from "./rutas.ts";
 export { rutasDeEmpleo } from "./rutas.ts";
+export type {
+  DefinicionDeTrabajo,
+  DependenciasDeTrabajos,
+  LotesDeTrabajos,
+  VueltaDeAnonimizar,
+} from "./trabajos.ts";
+export {
+  CLAVE_DE_ANONIMIZAR,
+  LOTES_POR_DEFECTO,
+  SEGUNDOS_POR_TRANSACCION,
+  trabajosDeEmpleo,
+} from "./trabajos.ts";

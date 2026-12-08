@@ -2,7 +2,9 @@
 // código de su app (el segundo paso, obligatorio), después la cola de los
 // primeros avisos y cada caso, para aprobarlo o no publicarlo con un motivo de
 // la lista. Un caso de cancelaciones (RF-TAL-14) dice cuántas y cuándo, y solo
-// se marca como revisado. Quien no es del equipo no ve nada.
+// se marca como revisado. Un caso de reportes (RF-TAL-17) dice cuántos por
+// motivo y cuándo, nunca quién: se desestima, y el aviso sigue a la vista, o
+// se retira con un motivo de la lista. Quien no es del equipo no ve nada.
 import {
   type Caso,
   type Catalogos,
@@ -46,11 +48,11 @@ type Estado =
   | { paso: "fuera" }
   | { paso: "anotar" }
   | { paso: "codigo"; clave: string | null }
-  | { paso: "cola"; cola: Cola };
+  | { paso: "cola"; cola: Cola; cat: Catalogos };
 
 async function estadoDelEquipo(): Promise<Estado> {
   const cola = await pedir<Cola>("/api/equipo/talento/revisiones");
-  if (cola.ok) return { paso: "cola", cola: cola.datos };
+  if (cola.ok) return { paso: "cola", cola: cola.datos, cat: await catalogos() };
   if (cola.estado !== 403) throw new Error(cola.clave);
   const app = await pedir<{ situacion: "sin_anotar" | "pendiente" | "activo" }>(
     "/api/equipo/segundo-paso",
@@ -67,6 +69,34 @@ const RESUELTO: Readonly<Record<string, string>> = {
   aprobada: "talento.equipo.resuelto_aprobada",
   rechazada: "talento.equipo.resuelto_rechazada",
   retirada: "talento.equipo.resuelto_retirada",
+};
+
+// Lo que dice un caso de reportes ya resuelto: se desestimó o se retiró el aviso.
+const RESUELTO_EL_REPORTE: Readonly<Record<string, string>> = {
+  aprobada: "talento.equipo.reporte_desestimado",
+  rechazada: "talento.equipo.reporte_retirado",
+};
+
+// Lo que se dice al resolver, según el tipo de caso y cómo terminó.
+const RESULTADO: Readonly<
+  Record<MotivoDeEntrada, Readonly<Record<"aprobada" | "rechazada", string>>>
+> = {
+  primer_aviso: {
+    aprobada: "talento.equipo.resuelto_aprobado",
+    rechazada: "talento.equipo.resuelto_rechazado",
+  },
+  cancelaciones: {
+    aprobada: "talento.equipo.resuelto_revisado",
+    rechazada: "talento.equipo.resuelto_revisado",
+  },
+  reporte: {
+    aprobada: "talento.equipo.resuelto_desestimado",
+    rechazada: "talento.equipo.resuelto_retirado",
+  },
+  aviso_retirado: {
+    aprobada: "talento.equipo.resuelto_aprobado",
+    rechazada: "talento.equipo.resuelto_rechazado",
+  },
 };
 
 function SegundoPaso({
@@ -167,6 +197,18 @@ function Equipo() {
                     etiqueta: motivoDeEntrada(c.motivoDeEntrada),
                     valor: texto("talento.equipo.entro", { fecha: fecha(c.entroEn) }),
                   },
+                  ...(c.reportes
+                    ? [
+                        {
+                          etiqueta: texto("talento.equipo.reportes_cuantos"),
+                          valor: numero(c.reportes),
+                        },
+                        {
+                          etiqueta: texto("talento.equipo.reportes_mas_grave"),
+                          valor: nombre(estado.cat.motivosDeReporte, c.motivoMasGrave ?? null),
+                        },
+                      ]
+                    : []),
                 ]}
               />
               <EnlaceALaPagina to="/equipo/$id" params={{ id: c.id }}>
@@ -205,15 +247,7 @@ function CasoDelEquipo() {
     );
     setOcupado(false);
     if (!r.ok) return setError(texto(r.clave));
-    setResultado(
-      texto(
-        tipo === "cancelaciones"
-          ? "talento.equipo.resuelto_revisado"
-          : r.datos.situacion === "aprobada"
-            ? "talento.equipo.resuelto_aprobado"
-            : "talento.equipo.resuelto_rechazado",
-      ),
-    );
+    setResultado(texto(RESULTADO[tipo ?? "primer_aviso"][r.datos.situacion]));
     await router.invalidate();
   }
 
@@ -265,6 +299,43 @@ function CasoDelEquipo() {
           <Parrafo tono="suave">{texto("talento.equipo.cancelaciones_texto")}</Parrafo>
         </Tarjeta>
       ) : null}
+      {caso.reportes ? (
+        <Tarjeta titulo={texto("talento.equipo.motivo_de_entrada.reporte")}>
+          <ListaDeDatos
+            datos={[
+              ...caso.reportes.motivos.map((m) => ({
+                etiqueta: nombre(cat.motivosDeReporte, m.motivo),
+                valor: numero(m.veces),
+              })),
+              ...(caso.reportes.deMas > 0
+                ? [
+                    {
+                      etiqueta: texto("talento.equipo.reportes_de_mas"),
+                      valor: numero(caso.reportes.deMas),
+                    },
+                  ]
+                : []),
+              ...(caso.reportes.primeroEn
+                ? [
+                    {
+                      etiqueta: texto("talento.equipo.reportes_primero"),
+                      valor: momento(caso.reportes.primeroEn),
+                    },
+                  ]
+                : []),
+              ...(caso.reportes.ultimoEn
+                ? [
+                    {
+                      etiqueta: texto("talento.equipo.reportes_ultimo"),
+                      valor: momento(caso.reportes.ultimoEn),
+                    },
+                  ]
+                : []),
+            ]}
+          />
+          <Parrafo tono="suave">{texto("talento.equipo.reportes_texto")}</Parrafo>
+        </Tarjeta>
+      ) : null}
       {error ? <AvisoDeError>{error}</AvisoDeError> : null}
       {resultado ? (
         <Parrafo>{resultado}</Parrafo>
@@ -288,7 +359,7 @@ function CasoDelEquipo() {
             cargando={ocupado}
             onClick={() => resolver({ decision: "aprobar" })}
           >
-            {texto("talento.equipo.aprobar")}
+            {texto(tipo === "reporte" ? "talento.equipo.desestimar" : "talento.equipo.aprobar")}
           </Boton>
           <Formulario
             onSubmit={(e) => {
@@ -299,14 +370,16 @@ function CasoDelEquipo() {
           >
             <Selector
               name="motivo"
-              etiqueta={texto("talento.equipo.motivo")}
+              etiqueta={texto(
+                tipo === "reporte" ? "talento.equipo.motivo_para_retirar" : "talento.equipo.motivo",
+              )}
               opciones={cat.motivosDelEquipo.map((m) => ({
                 valor: m.codigo,
                 texto: texto(m.clave),
               }))}
             />
             <Boton type="submit" intent="secundario" ancho="completo" cargando={ocupado}>
-              {texto("talento.equipo.rechazar")}
+              {texto(tipo === "reporte" ? "talento.equipo.retirar" : "talento.equipo.rechazar")}
             </Boton>
           </Formulario>
         </>
@@ -315,7 +388,8 @@ function CasoDelEquipo() {
           {texto(
             tipo === "cancelaciones"
               ? "talento.equipo.resuelto_revisada"
-              : (RESUELTO[caso.situacion] ?? "talento.equipo.resuelto_retirada"),
+              : ((tipo === "reporte" ? RESUELTO_EL_REPORTE : RESUELTO)[caso.situacion] ??
+                  "talento.equipo.resuelto_retirada"),
           )}
         </Parrafo>
       )}
