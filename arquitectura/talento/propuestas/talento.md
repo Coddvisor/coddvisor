@@ -318,6 +318,58 @@ fundadora puede cambiarlos:
    (`identidad.errores.de_baja_se_invita`, 409). Al aceptar la invitación
    nueva vuelve con la misma membresía y el rol nuevo.
 
+## Lo que se decidió el 8 de diciembre de 2026: cerrar un aviso (R8)
+
+Hasta R7, cerrar un aviso era un toque sin confirmar y no le avisaba a nadie:
+quien postuló seguía viendo «Esperando respuesta» de un aviso que ya no
+existía. Lo mismo pasaba cuando el aviso vencía solo, que es como terminan casi
+todos. Y cerrar es la única forma de corregir un aviso publicado (CV045). La
+fundadora decidió once puntos (RF-TAL-23):
+
+1. **Cerrar pregunta por qué.** «Ya encontré a alguien o ya no lo necesito»
+   le responde a quien esperaba; «Lo voy a corregir» no le avisa a nadie. Así
+   Rosa arregla un turno mal escrito sin perder a sus postulantes.
+2. **Se le responde solo a quien nunca recibió respuesta.** Pasa a «El aviso
+   se cerró», con avisos parecidos como paso, y su cupo se libera. Lee el
+   hecho, no el motivo: «El negocio cerró este aviso» o «Este aviso terminó su
+   plazo». El motivo es del negocio, y la persona gana más con el paso
+   siguiente que con saber si eligieron a otra.
+3. **Quien está en Me interesa sigue su proceso entero.** El sistema todavía
+   no sabe a quién contrató el negocio: avisarle a todos le diría «cerró el
+   aviso» a la persona contratada. El negocio conversa, propone una entrevista
+   nueva y responde, y Talento le recuerda cuántas siguen esperando. Cambian
+   tres reglas de R4 para ese caso: el negocio sigue viendo esas
+   postulaciones, la conversación sigue y se puede proponer una entrevista
+   nueva. Así una panadería que entrevista y después toma un día de prueba
+   termina sin volver a publicar.
+4. **Sin deshacer.** La confirmación dice quién recibe qué, y al confirmar sale.
+   Si se equivocó, lo publica otra vez. La maqueta y el prototipo dejan su
+   «Deshacer» al cerrar.
+5. **Corregir tiene su propio plazo**, de 10 días desde el cierre. Es un dato
+   aparte de los 10 días de respuesta (RF-TAL-15), aunque hoy valgan lo mismo:
+   son dos ideas, y bajar uno no debe bajar el otro sin que nadie lo decida.
+   Si el aviso no vuelve en ese plazo, quien esperaba lo lee cerrado.
+6. **Corregir no cuesta.** Volver a publicar dentro del plazo no gasta una
+   publicación y conserva la fecha de vencimiento, para que corregir no sirva
+   para alargar el aviso gratis. Nadie debe dejar un error publicado por
+   ahorrar una publicación.
+7. **Si la corrección cambia lo que la persona aceptó**, ella ve lo que aceptó
+   y lo que dice ahora, lado a lado, y sigue esperando sin hacer nada. Pedirle
+   que confirme le quitaría el lugar a quien no entra a tiempo.
+8. **El aviso que vence solo le responde igual**, al leer, sin un trabajo que
+   pueda fallar. El que retira el equipo por un reporte queda para otra ronda.
+9. **Quien no recibió respuesta puede volver a postular** si el aviso que
+   terminó se publica otra vez (la contratación no resultó). A quien el
+   negocio ya respondió no se le vuelve a abrir la puerta.
+10. **Me interesa tiene salida.** Hasta R8, el negocio no podía responderle a
+    quien estaba en Me interesa: solo la persona podía retirarse. Con el
+    aviso cerrado y Me interesa vivo, el recordatorio de «siguen esperando»
+    sería un número que nunca baja. Desde R8, el negocio responde Para la
+    próxima o Esta vez no después de Me interesa (RF-TAL-12).
+11. **Lo que se corrige se puede terminar.** Si el negocio decide no volver
+    a publicarlo, «Ya no lo voy a publicar» le responde a quien esperaba en
+    ese momento, sin hacerlo esperar el plazo entero.
+
 ## Lo que encontró la investigación
 
 Se revisaron las bolsas de trabajo del Perú y de otros países, sus precios, sus
