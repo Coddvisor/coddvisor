@@ -20,8 +20,8 @@ afterAll(async () => {
 
 const consultar = <T>(sql: string) => db.query<T>(sql).then((r) => r.rows);
 
-describe("HAB-05: los esquemas de proveedor", () => {
-  it("HAB-05: trabajos es el único esquema de proveedor y vive en la base migrada sin faltas", async () => {
+describe("BD-01 y BD-05: los esquemas de proveedor", () => {
+  it("BD-01: trabajos es el único esquema de proveedor y vive en la base migrada sin faltas", async () => {
     assert.deepStrictEqual(ESQUEMAS_DE_PROVEEDOR, ["trabajos"]);
     const r = await db.query<{ n: number }>(
       "select count(*)::int as n from pg_class c join pg_namespace n on n.oid = c.relnamespace where n.nspname = 'trabajos' and c.relkind in ('r', 'p')",
@@ -30,7 +30,7 @@ describe("HAB-05: los esquemas de proveedor", () => {
     assert.deepStrictEqual(await revisarCatalogo(consultar), []);
   });
 
-  it("HAB-05: la misma tabla sin registrar, en un esquema que no es de proveedor, sigue fallando", async () => {
+  it("BD-01: la misma tabla sin registrar, en un esquema que no es de proveedor, sigue fallando", async () => {
     await enTransaccion(db, async () => {
       await db.exec(`
         create schema otro;
@@ -47,7 +47,7 @@ describe("HAB-05: los esquemas de proveedor", () => {
     });
   });
 
-  it("HAB-05: un esquema de proveedor que se da a la aplicación o a PUBLIC es una falta", async () => {
+  it("BD-05: un esquema de proveedor que se da a la aplicación o a PUBLIC es una falta", async () => {
     await enTransaccion(db, async () => {
       await db.exec(`
         grant usage on schema trabajos to coddvisor_app;
@@ -62,14 +62,14 @@ describe("HAB-05: los esquemas de proveedor", () => {
     });
   });
 
-  it("HAB-05: la aplicación no lee ni escribe la cola de los trabajos", async () => {
+  it("BD-05: la aplicación no lee ni escribe la cola de los trabajos", async () => {
     await enTransaccion(db, async () => {
       await comoRol(db, "coddvisor_app");
       assert.strictEqual(await codigoDeError(db, "select 1 from trabajos.job limit 1"), "42501");
     });
   });
 
-  it("HAB-05: el rol de los trabajos no entra solo ni salta la seguridad por fila", async () => {
+  it("BD-05: el rol de los trabajos no entra solo ni salta la seguridad por fila", async () => {
     const r = await db.query<{ rolsuper: boolean; rolbypassrls: boolean; rolcanlogin: boolean }>(
       "select rolsuper, rolbypassrls, rolcanlogin from pg_roles where rolname = 'coddvisor_trabajos'",
     );

@@ -22,8 +22,8 @@ const limpio = (sql: string) =>
     .join("\n")
     .trim();
 
-describe("HAB-05: el esquema de pg-boss entra por nuestras migraciones", () => {
-  it("HAB-05: la migración de trabajos trae, tal cual, el SQL de construcción de la versión instalada", async () => {
+describe("RNF-PRO-05: el esquema de pg-boss entra por nuestras migraciones", () => {
+  it("RNF-PRO-05: la migración de trabajos trae, tal cual, el SQL de construcción de la versión instalada", async () => {
     const sql = await readFile(`${CARPETA_DE_MIGRACIONES}20261211100000_trabajos.sql`, "utf8");
     const i = sql.indexOf(DESDE);
     const j = sql.indexOf(HASTA);
@@ -35,7 +35,7 @@ describe("HAB-05: el esquema de pg-boss entra por nuestras migraciones", () => {
     );
   });
 
-  it("HAB-05: la versión instalada es la del catálogo y su esquema es el 48", async () => {
+  it("RNF-PRO-05: la versión instalada es la del catálogo y su esquema es el 48", async () => {
     const paquete = JSON.parse(
       await readFile(new URL(import.meta.resolve("pg-boss/package.json")), "utf8"),
     ) as { version: string; pgboss: { schema: number } };
