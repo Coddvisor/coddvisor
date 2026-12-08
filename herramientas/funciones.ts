@@ -141,6 +141,21 @@ export function leerCasillas(texto: string): Casilla[] {
   });
 }
 
+/** Lo que no es una casilla en una lista de tareas (títulos, cabecera, párrafos), línea por línea. */
+export function sinCasillas(texto: string): string[] {
+  const resto: string[] = [];
+  let enCasilla = false;
+  for (const renglon of texto.replace(/\r\n?/g, "\n").split("\n")) {
+    if (CASILLA.test(renglon)) enCasilla = true;
+    else if (enCasilla && /^\s+\S/.test(renglon)) continue;
+    else {
+      enCasilla = false;
+      resto.push(renglon.trimEnd());
+    }
+  }
+  return resto;
+}
+
 /** El número de una tarea, en la forma de las funciones («T1 …») o de las rondas de Talento («**T1** …»). */
 export function numeroDeTarea(texto: string): number | null {
   const numero = texto.match(/^(?:\*\*)?T(\d+)(?:\*\*)?(?=\s|$)/)?.[1];

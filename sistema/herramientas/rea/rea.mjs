@@ -221,6 +221,10 @@ export function cuerpoDeLaSolicitud(cambio, total, dias) {
   return [
     '**Este cambio toca `.claude/` (la lista de la pared para REA): lo dice en esta línea propia.**',
     '',
+    '## Plan',
+    '',
+    'No cambia código.',
+    '',
     '## Qué cambia',
     '',
     `REA pasa de la versión ${anterior} a la ${nueva}. Esta solicitud la abrió el flujo semanal «REA al día» (\`.github/workflows/rea-al-dia.yml\`).`,

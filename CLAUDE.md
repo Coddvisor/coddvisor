@@ -95,7 +95,9 @@ En el monorepo nuevo, además de las reglas de abajo:
 - **Las siete fases antes del código.** Una función nueva pasa por
   `/constitucion` (una vez), `/especificar`, `/aclarar`, `/planear`,
   `/tareas`, `/implementar` y `/validar`. El código espera a que su plan esté
-  unido a `main`. El formato está en `arquitectura/funciones/LEEME.md`. Las
+  unido a `main`: lo hacen cumplir el gancho y la revisión de GitHub «Plan
+  antes del código», con tres salidas a la vista (arreglo, dependencias,
+  ordenar). El formato está en `arquitectura/funciones/LEEME.md`. Las
   skills personales de planificación (las de un complemento instalado en una
   sola computadora) no las reemplazan. (Cambio del 8-dic-2026.)
 
