@@ -199,24 +199,24 @@ footer li{margin:3px 0;break-inside:avoid}
 .ley .sw{width:18px;height:18px}
 textarea.txt{width:100%;min-height:220px;font:14px/1.5 "Space Grotesk",system-ui,sans-serif;color:var(--ink);background:var(--bg);border:1px solid var(--ctl);border-radius:8px;padding:10px;margin-top:10px}
 @media print{
- @page{size:A4 landscape;margin:7mm}
+ @page{size:A4 landscape;margin:5mm}
  :root{color-scheme:light}
  *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
- body{font-size:9px;background:#fff}
+ body{font-size:10px;background:#fff}
  .tabs,.ctlc,#como,#preguntas,#vista-numeros,footer,.go,.pk-d,.cierre p+p,textarea.txt{display:none!important}
  .band{padding:0!important}
- .top{background:#fff!important;color:#0B1841!important;border:0;padding:0 0 3mm!important}
+ .top{background:#fff!important;color:#0B1841!important;border:0;padding:0 0 2mm!important}
  .top .logo{color:#0B1841!important;width:96px;margin:0 0 3px;--gato:#0B1841}
- .top h1{font-size:19px}.frase{font-size:11px;margin-top:3px}.estado{font-size:9.5px;color:#3A476B!important;margin-top:3px}.estado b{color:#0B1841!important}
- .board{grid-template-columns:repeat(10,minmax(0,1fr))!important;gap:4px;padding:4px;border-radius:6px}
+ .top h1{font-size:19px}.frase{font-size:11px;margin-top:3px;max-width:none!important}.estado{font-size:10px;color:#3A476B!important;margin-top:3px}.estado b{color:#0B1841!important}
+ .board{grid-template-columns:repeat(12,minmax(0,1fr))!important;gap:4px;padding:4px;border-radius:6px}
  .board .blk{padding:5px;gap:4px;border-radius:5px;break-inside:avoid}
- #b-soc{grid-column:1/3!important;grid-row:1/3!important}#b-act{grid-column:3/5!important;grid-row:1!important}#b-rec{grid-column:3/5!important;grid-row:2!important}#b-val{grid-column:5/7!important;grid-row:1/3!important}#b-rel{grid-column:7/9!important;grid-row:1!important}#b-can{grid-column:7/9!important;grid-row:2!important}#b-seg{grid-column:9/11!important;grid-row:1/3!important}#b-cos{grid-column:1/6!important;grid-row:3!important}#b-ing{grid-column:6/11!important;grid-row:3!important}
- .blk header h3{font-size:10.5px}.blk header p{font-size:8.5px}.nb{width:16px;height:16px;font-size:9px}
- .notes{gap:3px}#b-cos .notes,#b-ing .notes{grid-template-columns:repeat(3,minmax(0,1fr))}
- .pk{padding:3px 5px;transform:none!important;border-radius:2px 2px 2px 7px}
- .pk-h{font-size:8.5px;line-height:1.3;display:inline}
- .pk-f{display:inline;font-size:7.5px;margin:0 0 0 3px;color:#5B6785}
- .cierre{margin-top:4px;font-size:9px;display:block}
+ #b-soc{grid-column:1/3!important;grid-row:1/3!important}#b-act{grid-column:3/5!important;grid-row:1!important}#b-rec{grid-column:3/5!important;grid-row:2!important}#b-val{grid-column:5/8!important;grid-row:1/3!important}#b-rel{grid-column:8/11!important;grid-row:1!important}#b-can{grid-column:8/11!important;grid-row:2!important}#b-seg{grid-column:11/13!important;grid-row:1/3!important}#b-cos{grid-column:1/7!important;grid-row:3!important}#b-ing{grid-column:7/13!important;grid-row:3!important}
+ .blk header h3{font-size:11.5px}.blk header p{font-size:9.5px}.nb{width:17px;height:17px;font-size:10px}
+ .notes{gap:2px}#b-cos .notes,#b-ing .notes{grid-template-columns:repeat(3,minmax(0,1fr))}
+ .pk{padding:2px 5px;transform:none!important;border-radius:2px 2px 2px 7px}
+ .pk-h{font-size:10px;line-height:1.3;display:inline}
+ .pk-f{display:inline;font-size:9px;margin:0 0 0 3px;color:#5B6785}
+ .cierre{margin-top:4px;font-size:10px;display:block}.cierre p{max-width:none!important;margin:0}
 }
 </style>
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
@@ -279,6 +279,7 @@ textarea.txt{width:100%;min-height:220px;font:14px/1.5 "Space Grotesk",system-ui
 <div>
 <p class="find">La mitad derecha es el cliente y el dinero que entra. La izquierda es lo que hace falta para atenderlo y el dinero que sale. El modelo cierra cuando lo que entra (5) cubre lo que sale (9).</p>
 <p>Los bloques tienen que coincidir: el canal llega a ese segmento, el precio es el que ese segmento puede pagar y los costos son los de esas actividades. Una nota que no conversa con las de los otros bloques sobra, o falta otra.</p>
+<p>Las empresas grandes no publican su Canvas: los que circulan los arman terceros, y muchos traen errores. Un Canvas vale lo que valen sus fuentes; por eso cada nota de este dice si se sabe, se supone o falta saber. El de una empresa grande sirve para ver la estructura, no como plantilla: copiado, lleva a planear a una escala que todavía no existe.</p>
 <div class="ley">
 <p><span class="sw s"></span><span><b>Sabemos.</b> Lo respalda un documento, una norma o un dato con fecha.</span></p>
 <p><span class="sw u"></span><span><b>Suponemos.</b> Es nuestra apuesta: los pilotos la confirman o la tumban.</span></p>
@@ -540,7 +541,7 @@ textarea.txt{width:100%;min-height:220px;font:14px/1.5 "Space Grotesk",system-ui
 <li>arquitectura/research_notes/prueba-de-diseno-2026-12-02.md: la frase de la portada frente a la nota del fundador.</li>
 <li>arquitectura/requerimientos/RF-PLA.md: los planes como datos y la regla de nunca cortar una venta.</li>
 </ul>
-<p>Hecho el 7-dic-2026. Las cifras de terceros no nombran a otras empresas: la memoria v20 trae el detalle.</p>
+<p>Hecho el 7-dic-2026 y ajustado ese mismo día con el estudio del equipo sobre el Canvas de ocho empresas líderes: atender distinto según el tamaño, los contadores como canal y la cuota fija mientras haya pocos clientes. Las cifras e ideas de terceros no nombran a otras empresas: la memoria v20 trae el detalle.</p>
 </div>
 </footer>
 
@@ -583,15 +584,16 @@ const N=[
 ['can','u','Primeros pilotos: proveedores de CAYLA, sin que sean la mayoría.','Le venden a CAYLA, así que su sí puede ser cortesía.'],
 ['can','u','El plan Gratis, cuando un negocio saca RUC y SUNAT le pide comprobante.','El momento que obliga a cambiar. Se pregunta a cada piloto qué lo hizo buscar un sistema.'],
 ['can','u','Talento, la bolsa de trabajo, como puerta de entrada al sistema.','«Que Talento sea la puerta del ERP y no un negocio aparte» (talento-su-proximo-paso.md).'],
-['rel','u','Instalación acompañada: 12 horas en 6 sesiones.','Propuesta de la memoria v20. Sin medir fuera de CAYLA.'],
+['can','u','Contadores y estudios contables que lo recomiendan e instalan.','Llevan las cuentas de muchos negocios, y el negocio les hace caso. Se pregunta a cada piloto quién le lleva las cuentas. No hay ningún acuerdo todavía.'],
+['rel','u','Dos formas de atender: el negocio chico se instala solo; el grande, acompañado.','Gratis y Emprende: guías dentro del sistema y WhatsApp. Negocio y Empresa: instalación de 12 horas en 6 sesiones, la propuesta de la memoria v20. Así un cliente chico no cuesta caro de atender. Sin medir fuera de CAYLA.'],
 ['rel','u','Después, atención por WhatsApp.','Decisión P3 del 3-dic-2026: WhatsApp por enlace, sin costo.'],
 ['rel','s','Nunca se bloquea una venta: si pasa su cuota, sigue y se le avisa.','Regla escrita de los planes (RF-PLA-02), por construir en la ola 0.'],
 ['rel','l','Falta saber cuántas horas de atención pide cada negocio al mes.','Sin estimar. Es el costo que más crece con los clientes: con una hora al mes por negocio, 150 negocios piden 8 de cada 10 horas de una persona.'],
 ['ing','s','Hoy: S/ 0. Ningún negocio de fuera paga todavía.','Memoria v20, 1-dic-2026. La empresa se constituye el 10 u 11-dic-2026; sin RUC no puede emitir su propia factura.'],
 ['ing','s','Precios definidos: S/ 69, 129 o 249 al mes según el tamaño.','Planes Emprende, Negocio y Empresa, con IGV (memoria v20). Nadie los ha pagado todavía.'],
-['ing','s','Gratis para empezar; se paga al crecer.','El plan Gratis pasa a pagar al vender más de S/ 10 mil al mes, abrir otra sede, sumar una tercera persona o pasar de 90 comprobantes al mes.'],
+['ing','s','Gratis para empezar; al crecer, sube de plan.','El plan Gratis pasa a pagar al vender más de S/ 10 mil al mes, abrir otra sede, sumar una tercera persona o pasar de 90 comprobantes al mes. Cada plan pagado trae su cuota de comprobantes (300, 1,500 o 4,000 al mes): quien la pasa sigue vendiendo y se le propone subir de plan. No se cobra por comprobante suelto: con pocos clientes, la cuota fija da una caja más estable.'],
 ['ing','u','Pago promedio de S/ 99 por negocio al mes, sin IGV.','Supone 50 % Emprende, 35 % Negocio y 15 % Empresa. Nadie ha elegido un plan.'],
-['ing','u','Instalación acompañada, con un pago único.','Sin precio. Debe cubrir al menos las 12 horas del equipo (unos S/ 144).'],
+['ing','u','Instalación acompañada para Negocio y Empresa, con un pago único.','Sin precio. Debe cubrir al menos las 12 horas del equipo (unos S/ 144).'],
 ['ing','u','Más adelante: S/ 5 por cada persona a la que se le paga el sueldo.','Hipótesis del 5-dic-2026 (talento-su-proximo-paso.md). Necesita un socio supervisado que mueva el dinero, y la planilla, que no tiene ola.'],
 ['rec','s','Cuatro fundadores, tres de ellos ingenieros.','Memoria v20.'],
 ['rec','s','El sistema de CAYLA y lo aprendido al construirlo.','250 pantallas y unos 4 meses de uso diario, declarado por CAYLA. El código es hoy de CAYLA.'],

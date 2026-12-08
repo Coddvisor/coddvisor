@@ -15,9 +15,9 @@ inversionista.
 
 La página tiene dos pestañas:
 
-- **El Canvas en una hoja** (`#canvas`): los nueve bloques, con las cuarenta
-  notas. Hay 16 «Sabemos» (celeste), 19 «Suponemos» (ámbar) y 5 «Falta saber»
-  (borde punteado). Debajo están «¿Cierra el modelo?», cómo se lee el Canvas y
+- **El Canvas en una hoja** (`#canvas`): los nueve bloques, con 41 notas.
+  Hay 16 «Sabemos» (celeste), 20 «Suponemos» (ámbar) y 5 «Falta saber» (borde
+  punteado). Debajo están «¿Cierra el modelo?», cómo se lee el Canvas y
   las cinco preguntas que siguen abiertas.
 - **Los números detrás** (`#numeros`): ingresos, segmento, propuesta, socios,
   costos, las diez cosas que no cuadran y lo que hay que validar con los
@@ -26,10 +26,22 @@ La página tiene dos pestañas:
 ## Estado al 7-dic-2026
 
 - **Publicado** en <https://claude.ai/artifact/CFNLXom3WWY9BjWiceTcUR>,
-  abierto a quien tenga el enlace. Es la versión `1796686826-6f54` del
+  abierto a quien tenga el enlace. Es la versión `1796688222-0e2d` del
   artefacto `5b161657-af2e-4f2b-93d7-f0d23f769922`, y `index.html` es esa
   misma versión.
-- **El PDF** salió de esa versión y se mandó al equipo.
+- **El PDF** salió de esa versión. Cabe en una A4 con el texto de cada nota a
+  10 px (unos 7.5 puntos).
+
+## Versiones
+
+| Versión | Fecha | Qué cambió |
+|---|---|---|
+| `1796688222-0e2d` | 7-dic-2026 | Se ajustó con el estudio del equipo sobre el Canvas de ocho empresas líderes. Relación con clientes: el negocio chico se instala solo, y el grande, acompañado. Canales: se suman los contadores y estudios contables. Fuentes de ingresos: al crecer, el negocio sube de plan, y no se cobra por comprobante suelto. «Cómo se lee» explica por qué cada nota dice de dónde sale. La hoja impresa tiene letra más grande |
+| `1796686826-6f54` | 7-dic-2026 | Sin las condiciones de la ronda |
+| `1796686416-3bd5` | 7-dic-2026 | El Canvas en una hoja primero, y el análisis detrás |
+
+Del estudio se tomaron las ideas y no los nombres: la regla del repositorio
+pide no nombrar a otras empresas ni ponerlas de ejemplo.
 
 ## Lo que decidió la fundadora
 
@@ -90,21 +102,14 @@ Están en el código de la página. Para seguirlas hacen falta tres cosas:
 
 ## Lo que sigue
 
-1. **Ajustar el Canvas a la publicación sobre el modelo Canvas** que compartió
-   la fundadora el 7-dic-2026. Para cada bloque se compara la definición, la
-   pregunta, el orden y las reglas de la publicación con lo que dice aquí. Se
-   cambia solo lo que la publicación pide. Se conservan las tres marcas de
-   «Sabemos», «Suponemos» y «Falta saber», la hoja de una página, la ronda
-   fuera de la página, y los pilotos y el gasto dentro.
-2. **Rehacer «¿Cierra el modelo?» con la cotización de Lucode** (se espera
+1. **Rehacer «¿Cierra el modelo?» con la cotización de Lucode** (se espera
    para el 20-dic-2026). Cambia el costo de cada comprobante y, con él, el
    punto de equilibrio.
-3. **Agrandar la letra de la hoja impresa.** Para que las cuarenta notas
-   quepan en una A4, el detalle de cada nota se imprime a 7.5 px (unos 5.6
-   puntos), y el título de la nota a 8.5 px. En papel cuesta leerlo. Si al
-   ajustar el Canvas quedan menos notas o notas más cortas, suba esos tamaños
-   en `@media print`. La revisión de diseño del 7-dic-2026 también marcó
-   espacios internos estrechos en la pantalla; vale revisarlos en la misma
-   pasada.
+2. **Medir en los pilotos las dos formas de atender.** Hay que registrar las
+   horas de cada negocio chico y de cada grande. Si el chico no se instala
+   solo, cambia el costo de atención y, con él, el punto de equilibrio. La
+   calculadora todavía usa las mismas horas para todos.
+3. **Revisar los espacios internos estrechos** que marcó en la pantalla la
+   revisión de diseño del 7-dic-2026.
 4. **Cambiar cada «Suponemos» a «Sabemos»** a medida que los pilotos lo
    prueben, con la fuente y la fecha en la nota.
