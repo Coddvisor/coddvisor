@@ -466,5 +466,6 @@
   "talento.bloquear.titulo": "¿Bloquear a este negocio?",
   "talento.bloquear.texto": "Ya no le escribirá ni le invitará a entrevistas. Si tiene una entrevista, se cancela.",
   "talento.bloquear.si": "Sí, bloquearlo",
-  "talento.bloquear.hecho": "Usted bloqueó a este negocio. Ya no le escribirá ni le invitará a entrevistas."
+  "talento.bloquear.hecho": "Usted bloqueó a este negocio. Ya no le escribirá ni le invitará a entrevistas.",
+  "talento.errores.postulacion_propia": "Esta postulación es suya. Otra persona del negocio se encarga de ella."
 }

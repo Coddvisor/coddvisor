@@ -121,6 +121,9 @@ export function falloDeLaBase(e: unknown): Fallo | null {
     case "CV082":
       // La cuenta llegó a su tope de reportes del día: el detalle dice cuándo se libera.
       return con({ status: 429, clave: "talento.errores.tope_de_reportes" });
+    case "CV093":
+      // Quien postuló y después se sumó al negocio no revisa su propia postulación.
+      return { status: 403, clave: "talento.errores.postulacion_propia" };
     case "CV040":
     case "CV041":
       // El país o el plan no tienen el dato con fecha que hace falta: no lo arregla quien publica.
