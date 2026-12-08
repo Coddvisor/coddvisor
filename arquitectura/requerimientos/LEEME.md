@@ -38,8 +38,11 @@ pasar uno de una ola a otra.
 ## Cómo se lee
 
 Hay un archivo por módulo: `RF-NEG.md` (negocio, personas y acceso),
-`RF-VEN.md` (vender y cobrar), `RNF-SEG.md` (seguridad), y así. Cada
-requerimiento empieza con su código y su nombre, y dice cuatro cosas:
+`RF-VEN.md` (vender y cobrar), `RNF-SEG.md` (seguridad), y así. Los de
+Talento no están aquí: viven en `../talento/RF-TAL.md`, con lo demás de
+Talento (`../talento/CLAUDE.md`). El informe los lee igual, con las mismas
+olas y las mismas constancias. Cada requerimiento empieza con su código y su
+nombre, y dice cuatro cosas:
 
 ```markdown
 ## RF-VEN-03 Descuento hasta el tope del rol

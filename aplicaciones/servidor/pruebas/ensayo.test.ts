@@ -1,5 +1,5 @@
 // El guion que siembra los datos inventados del ensayo de salida de la ola 5
-// (arquitectura/propuestas/talento-ensayo-de-salida.md): cinco negocios con
+// (arquitectura/talento/propuestas/talento-ensayo-de-salida.md): cinco negocios con
 // su aviso y cinco personas con su perfil, por las puertas de la aplicación.
 // Solo corre contra una base marcada de prueba, con la marca puesta en la
 // base y no en la sesión; ante cualquier otra se niega sin escribir nada.

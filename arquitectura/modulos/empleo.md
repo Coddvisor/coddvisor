@@ -2,15 +2,15 @@
 
 Estado: **página antes del código** (6-dic-2026), como pide la skill `modulo`
 y `../bases/05-modulos.md`, «Cuándo nace un módulo nuevo». Es la propuesta
-`../propuestas/talento-modulo-empleo.md` traducida al monorepo nuevo y
+`../talento/propuestas/talento-modulo-empleo.md` traducida al monorepo nuevo y
 recortada a la ola 5, con las correcciones del plan del 6-dic-2026
-(`../propuestas/talento.md`, «Lo que se decidió el 6 de diciembre de 2026:
+(`../talento/propuestas/talento.md`, «Lo que se decidió el 6 de diciembre de 2026:
 construir Talento de verdad»). Donde las dos digan distinto, vale esta página
 para el monorepo nuevo.
 
 El módulo se llama `empleo`, el término del negocio. «Talento» es un texto de
 la marca, y si cambia, el módulo no cambia. Lo que pide está en
-`../requerimientos/RF-TAL.md`.
+`../talento/RF-TAL.md`.
 
 ## Qué resuelve
 
@@ -374,4 +374,4 @@ servidor de Fly en São Paulo.
   los ven solo la persona y ese negocio: son reglas del dominio y no se
   configuran.
 - **No abre al público** hasta cumplir la lista para abrir de
-  `../propuestas/talento.md`.
+  `../talento/propuestas/talento.md`.

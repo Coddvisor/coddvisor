@@ -1,7 +1,7 @@
 # Módulo `empleo`: la bolsa de trabajo de Coddvisor Talento
 
 Estado: **propuesta para aprobar**. Es la página que pide
-[05-modulos.md](../bases/05-modulos.md) («Cuándo nace un módulo nuevo») antes
+[05-modulos.md](../../bases/05-modulos.md) («Cuándo nace un módulo nuevo») antes
 de crear un módulo: qué resuelve, qué tablas tiene, qué ofrece a los demás y
 de quién depende. No es código ni migración. Sale de
 [talento.md](talento.md), «La estructura de la plataforma», decidida el
@@ -91,7 +91,7 @@ banco. Y se escribe en un segundo paso, sin ningún negocio abierto, para que
 sus sellos no queden con la membresía de un negocio, que es el porqué de CV014.
 
 **Las reglas de la base que hay que cambiar, sin saltarlas.** Cada una se
-cambia como manda [06-antes-de-unir.md](../bases/06-antes-de-unir.md) (la
+cambia como manda [06-antes-de-unir.md](../../bases/06-antes-de-unir.md) (la
 página, la revisión automática y una prueba), en la misma solicitud que traiga
 la primera migración de `empleo`, y la aprueba la fundadora:
 
