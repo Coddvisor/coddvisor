@@ -119,6 +119,17 @@ export function enPersona<T>(db: PGlite, cuenta: string, fn: () => Promise<T>): 
   );
 }
 
+/** Corre fn como la aplicación con la persona del equipo abierta por el portero, y confirma. */
+export function enEquipo<T>(db: PGlite, t: Equipo, fn: () => Promise<T>): Promise<T> {
+  return enContexto(
+    db,
+    async () => {
+      await db.query("select portero.abrir_equipo($1, $2, $3)", [LLAVE, t.cuenta, t.sesion]);
+    },
+    fn,
+  );
+}
+
 /** Una persona del equipo de Coddvisor con su segundo paso dado. */
 export async function equipo(db: PGlite): Promise<Equipo> {
   const cuenta = await cuentaDePrueba(db);
@@ -344,10 +355,11 @@ export async function proponer(
   fecha = enDias(1),
   hora = "10:00",
   op: string = crypto.randomUUID(),
+  modalidad: "en_local" | "por_llamada" = "en_local",
 ): Promise<string> {
   const r = await db.query<{ e: string }>(
-    "select empleo.proponer_entrevista($1, $2, $3::date, $4::time) as e",
-    [op, id, fecha, hora],
+    "select empleo.proponer_entrevista($1, $2, $3::date, $4::time, $5) as e",
+    [op, id, fecha, hora, modalidad],
   );
   return r.rows[0]?.e as string;
 }

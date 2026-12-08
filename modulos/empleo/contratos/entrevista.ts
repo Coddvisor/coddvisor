@@ -1,7 +1,8 @@
 // Los contratos de la entrevista (RF-TAL-14) y del celular que libera
-// (RF-TAL-11): el negocio la propone en el local del aviso desde Me interesa,
-// la persona la acepta o la cancela, y el negocio la cancela. Aceptada, el
-// negocio puede pedir el celular y la persona ve la dirección exacta.
+// (RF-TAL-11): el negocio la propone desde Me interesa, en el local del aviso
+// o por llamada, la persona la acepta o la cancela, y el negocio la cancela.
+// Aceptada, el negocio puede pedir el celular (hasta unas horas después de la
+// entrevista) y, si es en el local, la persona ve la dirección exacta.
 import { z } from "@hono/zod-openapi";
 
 const Fecha = z.string();
@@ -9,10 +10,17 @@ const Fecha = z.string();
 export const SituacionDeEntrevista = z.enum(["propuesta", "aceptada", "cancelada", "olvidada"]);
 export type SituacionDeEntrevista = z.infer<typeof SituacionDeEntrevista>;
 
+/**
+ * Dónde es la entrevista (decisión del 7-dic-2026): en el local del aviso o por
+ * llamada al celular de la persona. Nadie escribe enlaces ni direcciones.
+ */
+export const ModalidadDeEntrevista = z.enum(["en_local", "por_llamada"]);
+export type ModalidadDeEntrevista = z.infer<typeof ModalidadDeEntrevista>;
+
 /** La hora de la entrevista en el huso del local, de 00:00 a 23:59. La usan el contrato y la pantalla. */
 export const HORA_DE_ENTREVISTA = /^([01]\d|2[0-3]):[0-5]\d$/;
 
-/** El negocio propone una entrevista: el día y la hora en el huso del local del aviso. */
+/** El negocio propone una entrevista: la modalidad, el día y la hora en el huso del local del aviso. */
 export const ProponerEntrevista = z
   .object({
     /** El número de la operación: repetirla no propone dos veces. */
@@ -21,6 +29,7 @@ export const ProponerEntrevista = z
     fecha: z.iso.date(),
     /** HH:MM, en el huso del local. */
     hora: z.string().regex(HORA_DE_ENTREVISTA),
+    modalidad: ModalidadDeEntrevista,
   })
   .openapi("ProponerEntrevista");
 export type ProponerEntrevista = z.infer<typeof ProponerEntrevista>;
@@ -46,13 +55,15 @@ export const MiEntrevista = z
     situacion: SituacionDeEntrevista,
     /** La versión que se vio: se devuelve al aceptar o cancelar. */
     version: z.number().int(),
+    /** La ve antes de aceptar. */
+    modalidad: ModalidadDeEntrevista,
     iniciaEn: Fecha,
     /** El huso del local, para mostrar el día y la hora de allá. */
     zonaHoraria: z.string(),
     distrito: z.string().nullable(),
     /** El nombre del local. */
     local: z.string().nullable(),
-    /** La dirección exacta, solo con la entrevista aceptada (RF-TAL-11). */
+    /** La dirección exacta, solo con la entrevista aceptada y en el local (RF-TAL-11). */
     direccion: z.string().nullable(),
     canceladaPor: z.enum(["persona", "negocio"]).nullable(),
     propuestaEn: Fecha,
@@ -67,6 +78,7 @@ export const EntrevistaDelNegocio = z
   .object({
     id: z.uuid(),
     situacion: SituacionDeEntrevista,
+    modalidad: ModalidadDeEntrevista,
     iniciaEn: Fecha,
     zonaHoraria: z.string(),
     version: z.number().int(),
@@ -76,6 +88,10 @@ export const EntrevistaDelNegocio = z
   .openapi("EntrevistaDelNegocio");
 export type EntrevistaDelNegocio = z.infer<typeof EntrevistaDelNegocio>;
 
-/** El celular que envió la persona: solo con una entrevista aceptada y vigente. */
+/**
+ * El celular que envió la persona: solo con una entrevista aceptada y vigente,
+ * hasta las horas de la política después de su hora. Cada entrega queda
+ * anotada y la persona la ve.
+ */
 export const Contacto = z.object({ celular: z.string().nullable() }).openapi("Contacto");
 export type Contacto = z.infer<typeof Contacto>;

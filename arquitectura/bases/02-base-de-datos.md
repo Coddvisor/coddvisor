@@ -1091,6 +1091,13 @@ cuenta es integrante sin abrir cada negocio). En el monorepo nuevo la lista es
 `TABLAS_DE_CONTROL`, en `paquetes/base/verificador.ts`, junto con el registro
 de tablas del núcleo. Pendiente de la aprobación de un administrador.
 
+Con R4 de Talento (decisiones de la fundadora del 7-dic-2026) entra a la lista
+de control `control.cancelacion_del_negocio`: cada entrevista ya aceptada que
+un negocio canceló, sin datos de la persona y que solo se anexa. De ahí sale la
+cuenta que lleva al negocio a la cola del equipo sin recorrer sus
+postulaciones, que son de la persona. Su porqué está en `../modulos/empleo.md`.
+Pendiente de la aprobación de un administrador.
+
 **BD-17. Los datos personales no dejan rastro en los resúmenes de la base.**
 La base guarda resúmenes de cada columna (los valores más frecuentes, los
 rangos) para planear las consultas, y los guarda mezclando a todos los

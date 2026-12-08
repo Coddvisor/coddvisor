@@ -53,12 +53,15 @@ describe("RF-TAL-09: la clase persona en el registro y en preparar_tabla", () =>
     assert.deepStrictEqual(
       r.rows.map((f) => f.t),
       [
+        "empleo.bloqueo",
+        "empleo.celular_visto",
         "empleo.entrevista",
         "empleo.mensaje",
         "empleo.operacion_de_persona",
         "empleo.perfil_postulante",
         "empleo.postulacion",
         "empleo.postulacion_evento",
+        "empleo.silencio",
       ],
     );
   });

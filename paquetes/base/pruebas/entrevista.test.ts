@@ -32,7 +32,7 @@ afterAll(async () => {
 
 const intentarProponer = (c: Caso, fecha = enDias(1), hora = "10:00") =>
   enNegocio(db, c.g, () =>
-    codigoDeError(db, "select empleo.proponer_entrevista($1, $2, $3::date, $4::time)", [
+    codigoDeError(db, "select empleo.proponer_entrevista($1, $2, $3::date, $4::time, 'en_local')", [
       crypto.randomUUID(),
       c.id,
       fecha,
@@ -66,8 +66,8 @@ describe("RF-TAL-14: una entrevista vigente por postulación", () => {
     await db.exec("begin");
     const directo = await codigoDeError(
       db,
-      `insert into empleo.entrevista (id, postulacion_id, cuenta_id, inicia_en, situacion, propuesta_en)
-       select gen_random_uuid(), e.postulacion_id, e.cuenta_id, e.inicia_en + interval '1 day', 'propuesta', now()
+      `insert into empleo.entrevista (id, postulacion_id, cuenta_id, inicia_en, modalidad, situacion, propuesta_en)
+       select gen_random_uuid(), e.postulacion_id, e.cuenta_id, e.inicia_en + interval '1 day', e.modalidad, 'propuesta', now()
          from empleo.entrevista e where e.id = $1`,
       [e],
     );
@@ -202,7 +202,7 @@ describe("RF-TAL-14: una entrevista vigente por postulación", () => {
     const r = await enNegocio(db, otro.g, async () => [
       await codigoDeError(
         db,
-        "select empleo.proponer_entrevista($1, $2, $3::date, '10:00'::time)",
+        "select empleo.proponer_entrevista($1, $2, $3::date, '10:00'::time, 'en_local')",
         [crypto.randomUUID(), c.id, enDias(2)],
       ),
       await codigoDeError(db, "select empleo.cancelar_entrevista_del_negocio($1, $2, $3)", [
@@ -226,11 +226,11 @@ describe("RF-TAL-14: una entrevista vigente por postulación", () => {
     );
     assert.strictEqual(n.rows[0]?.n, 1);
     const otra = await enNegocio(db, c.g, () =>
-      codigoDeError(db, "select empleo.proponer_entrevista($1, $2, $3::date, '11:00'::time)", [
-        op,
-        c.id,
-        enDias(2),
-      ]),
+      codigoDeError(
+        db,
+        "select empleo.proponer_entrevista($1, $2, $3::date, '11:00'::time, 'en_local')",
+        [op, c.id, enDias(2)],
+      ),
     );
     assert.strictEqual(otra, "CV051");
   });

@@ -49,3 +49,28 @@ export const PaginaDeMensajes = z.object({
   despuesDe: z.uuid().optional(),
   limite: z.coerce.number().int().min(1).max(MENSAJES_POR_PAGINA).optional(),
 });
+
+/** La persona silencia (o vuelve a oír) las notificaciones de una conversación. El negocio no lo sabe. */
+export const Silenciar = z
+  .object({
+    /** El número de la operación: repetirla da lo mismo. */
+    opId: z.uuid(),
+    silenciada: z.boolean(),
+  })
+  .openapi("SilenciarConversacion");
+export type Silenciar = z.infer<typeof Silenciar>;
+
+export const ConversacionSilenciada = z
+  .object({ id: z.uuid(), silenciada: z.boolean() })
+  .openapi("ConversacionSilenciada");
+export type ConversacionSilenciada = z.infer<typeof ConversacionSilenciada>;
+
+/**
+ * La persona bloqueó al negocio del aviso: ya no le escribe ni le propone
+ * entrevistas, y su entrevista vigente quedó cancelada. Reportarlo llega con
+ * RF-TAL-17.
+ */
+export const NegocioBloqueado = z
+  .object({ id: z.uuid(), negocioBloqueado: z.literal(true) })
+  .openapi("NegocioBloqueado");
+export type NegocioBloqueado = z.infer<typeof NegocioBloqueado>;

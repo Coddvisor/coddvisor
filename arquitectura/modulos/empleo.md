@@ -73,7 +73,10 @@ De la persona (clase `persona`):
 | `empleo.postulacion` | Una por aviso público y cuenta: la copia de lo enviado, las versiones del aviso y del consentimiento, su `situacion` de un catálogo, su `version` y `vence_en`. Apunta al aviso público, no al aviso del negocio |
 | `empleo.postulacion_evento` | Cada paso, por una transición del catálogo. No es libro: se vacía al olvidar |
 | `empleo.mensaje` | La conversación, desde Me interesa (decisión D2). No es libro: se vacía al olvidar |
-| `empleo.entrevista` | Las citas. Una vigente por postulación, con un índice único parcial |
+| `empleo.entrevista` | Las citas, en el local o por llamada. Una vigente por postulación, con un índice único parcial |
+| `empleo.celular_visto` | Cada vez que el negocio vio el celular: la persona lo ve en Mis postulaciones (decisión del 7-dic-2026) |
+| `empleo.silencio` | Si la persona silenció una conversación. El negocio no lo sabe |
+| `empleo.bloqueo` | El negocio que la persona bloqueó: ya no le escribe ni le propone entrevistas |
 | `empleo.postulacion_vista` | Quién leyó cada postulación, cuándo y por qué puerta. La escribe la puerta de lectura antes de entregar |
 | `empleo.operacion_de_persona` | Las operaciones ya hechas por la persona, con su `op_id` y solo el identificador del resultado |
 
@@ -82,7 +85,8 @@ Del plano de control:
 | Tabla | Qué guarda |
 |---|---|
 | `control.verificacion_negocio` | Cómo se verificó el RUC del negocio y cuándo. Sin DNI |
-| `control.revision_del_equipo` | La cola del equipo: el primer aviso de cada negocio y los reportes, con su resolución y su segundo paso |
+| `control.revision_del_equipo` | La cola del equipo: el primer aviso de cada negocio, el negocio que cancela demasiadas entrevistas aceptadas y los reportes, con su resolución y su segundo paso |
+| `control.cancelacion_del_negocio` | Cada entrevista aceptada que un negocio canceló, sin datos de la persona: cuenta las cancelaciones de la política sin recorrer postulaciones, que son de la persona |
 | `control.reporte_de_aviso` | Los reportes, con su motivo de una lista cerrada |
 | `control.olvido` | Solo el identificador resumido de cada persona olvidada. Se guarda también fuera de la base, para volver a olvidar después de restaurar una copia |
 

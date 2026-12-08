@@ -55,7 +55,9 @@ export const proponer = (
   fecha = enDias(1),
   hora = "10:00",
   opId: string = crypto.randomUUID(),
-) => post(g, `/api/talento/negocio/postulaciones/${id}/entrevistas`, { opId, fecha, hora });
+  modalidad: "en_local" | "por_llamada" = "en_local",
+) =>
+  post(g, `/api/talento/negocio/postulaciones/${id}/entrevistas`, { opId, fecha, hora, modalidad });
 
 /** Propone y devuelve el id de la entrevista. */
 export async function propuesta(g: Persona, id: string): Promise<string> {

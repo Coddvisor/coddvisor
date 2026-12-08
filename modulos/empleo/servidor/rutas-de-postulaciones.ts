@@ -2,7 +2,9 @@
 // ve en qué va cada postulación, la retira y pide que la olviden (RF-TAL-08,
 // 09, 15 y 16); el negocio ve la lista de un aviso, abre una postulación y la
 // responde con un toque (RF-TAL-10 y 12). En R4, la entrevista, el celular y
-// la conversación (RF-TAL-11, 13 y 14). Las de la persona abren la cuenta
+// la conversación (RF-TAL-11, 13 y 14), con las decisiones del 7-dic-2026:
+// la modalidad, la ventana y el rastro del celular, silenciar y bloquear.
+// Las de la persona abren la cuenta
 // sin negocio; las del negocio, el negocio activo. Las reglas las revisa la
 // base; aquí solo se traduce. Nada se guarda en caché (lo pone la app).
 import { createRoute, OpenAPIHono, z } from "@hono/zod-openapi";
@@ -13,16 +15,20 @@ import {
   EntrevistaCambiada,
   EntrevistaPropuesta,
   type MiEntrevista,
+  type ModalidadDeEntrevista,
   ProponerEntrevista,
   type SituacionDeEntrevista,
 } from "../contratos/entrevista.ts";
 import {
   Conversacion,
+  ConversacionSilenciada,
   MENSAJES_POR_PAGINA,
   type Mensaje,
   MensajeEscrito,
   MensajeNuevo,
+  NegocioBloqueado,
   PaginaDeMensajes,
+  Silenciar,
 } from "../contratos/mensaje.ts";
 import {
   type Copia,
@@ -288,6 +294,33 @@ const rutaEscribirMio = createRoute({
     503: problema("La conversación no está disponible"),
   },
 });
+const rutaSilenciar = createRoute({
+  method: "post",
+  path: "/api/talento/mis-postulaciones/{id}/silenciar",
+  request: { params: ConId, ...cuerpo(Silenciar) },
+  responses: {
+    200: json(ConversacionSilenciada, "Si la conversación quedó silenciada; el negocio no lo sabe"),
+    400: problema("Datos inválidos"),
+    403: problema("Sin sesión"),
+    404: problema("No es de la persona"),
+    409: problema("El op_id se usó con otros datos"),
+  },
+});
+const rutaBloquear = createRoute({
+  method: "post",
+  path: "/api/talento/mis-postulaciones/{id}/bloquear",
+  request: { params: ConId, ...cuerpo(Operacion) },
+  responses: {
+    200: json(
+      NegocioBloqueado,
+      "El negocio del aviso quedó bloqueado: no le escribe ni le propone, y su entrevista vigente quedó cancelada",
+    ),
+    400: problema("Datos inválidos"),
+    403: problema("Sin sesión"),
+    404: problema("No es de la persona"),
+    409: problema("El op_id se usó con otra postulación"),
+  },
+});
 const rutaSeguimiento = createRoute({
   method: "get",
   path: "/api/talento/negocio/postulaciones/{id}/seguimiento",
@@ -311,7 +344,7 @@ const rutaProponer = createRoute({
     403: problema("Sin permiso de revisar en ese local"),
     404: problema("No es de un aviso publicado del negocio"),
     409: problema(
-      "No está en Me interesa, ya tiene una entrevista vigente, o el op_id se usó con otros datos",
+      "No está en Me interesa, ya tiene una entrevista vigente, la persona bloqueó al negocio, o el op_id se usó con otros datos",
     ),
     422: problema("El día ya pasó o queda fuera del plazo (detalle: los días del plazo)"),
     503: problema("Las entrevistas no están disponibles"),
@@ -345,7 +378,9 @@ const rutaContacto = createRoute({
     400: problema("Datos inválidos"),
     403: problema("Sin permiso de revisar en ese local"),
     404: problema("No es de un aviso del negocio"),
-    409: problema("Sin una entrevista aceptada, o el op_id se usó con otra postulación"),
+    409: problema(
+      "Sin una entrevista aceptada, pasadas las horas de la política después de su hora, o el op_id se usó con otra postulación",
+    ),
   },
 });
 const rutaMensajesDelNegocio = createRoute({
@@ -368,7 +403,9 @@ const rutaEscribirDelNegocio = createRoute({
     400: problema("Vacío o más largo que el límite"),
     403: problema("Sin permiso de revisar en ese local"),
     404: problema("No es de un aviso del negocio, o ya no está a la vista"),
-    409: problema("La postulación no está en Me interesa, o el op_id se usó con otros datos"),
+    409: problema(
+      "La postulación no está en Me interesa, la persona bloqueó al negocio, o el op_id se usó con otros datos",
+    ),
     422: problema("El negocio ya escribió los mensajes del día (detalle: el tope)"),
     503: problema("La conversación no está disponible"),
   },
@@ -405,6 +442,9 @@ interface JsonDeMiPostulacion {
   ocupaCupo: boolean;
   sePuedeRetirar: boolean;
   eventos: EventoDePostulacion[];
+  celularVistoEn: string[];
+  silenciada: boolean;
+  negocioBloqueado: boolean;
 }
 interface FilaDelAviso {
   id: string;
@@ -449,6 +489,7 @@ interface JsonDelSeguimiento {
   entrevista: {
     id: string;
     situacion: SituacionDeEntrevista;
+    modalidad: ModalidadDeEntrevista;
     iniciaEn: string;
     zonaHoraria: string;
     version: number;
@@ -625,6 +666,9 @@ export function rutasDePostulaciones(d: DependenciasDePostulaciones) {
           .filter((e) => SituacionDePostulacion.safeParse(e.hacia).success)
           .map((e) => ({ ...e, ocurridoEn: iso(e.ocurridoEn) })),
         entrevista: miEntrevista(p.entrevista),
+        celularVistoEn: p.celularVistoEn.map(iso),
+        silenciada: p.silenciada,
+        negocioBloqueado: p.negocioBloqueado,
       },
       200,
     );
@@ -799,6 +843,37 @@ export function rutasDePostulaciones(d: DependenciasDePostulaciones) {
     return c.json({ id: r.ok }, 201);
   });
 
+  app.openapi(rutaSilenciar, async (c) => {
+    const { id } = c.req.valid("param");
+    const { opId, silenciada } = c.req.valid("json");
+    const r = await conPersona(c.req.raw.headers, async (tx) => {
+      const [f] = await tx.consultar<{ s: boolean | null }>(
+        "select empleo.silenciar_conversacion($1, $2, $3) as s",
+        [opId, id, silenciada],
+      );
+      if (typeof f?.s !== "boolean")
+        throw new Error("empleo.silenciar_conversacion no devolvió si quedó silenciada");
+      return f.s;
+    });
+    if (es(r)) return fallar(r.fallo, DE_LA_POSTULACION);
+    return c.json({ id, silenciada: r.ok }, 200);
+  });
+
+  app.openapi(rutaBloquear, async (c) => {
+    const { id } = c.req.valid("param");
+    const { opId } = c.req.valid("json");
+    const r = await conPersona(c.req.raw.headers, async (tx) => {
+      const [f] = await tx.consultar<{ s: string | null }>(
+        "select empleo.bloquear_negocio($1, $2) as s",
+        [opId, id],
+      );
+      if (f?.s !== "bloqueado") throw new Error("empleo.bloquear_negocio no devolvió el bloqueo");
+      return true as const;
+    });
+    if (es(r)) return fallar(r.fallo, DE_LA_POSTULACION);
+    return c.json({ id, negocioBloqueado: r.ok }, 200);
+  });
+
   // --- R4: el negocio -------------------------------------------------------
   app.openapi(rutaSeguimiento, async (c) => {
     const { id } = c.req.valid("param");
@@ -832,11 +907,11 @@ export function rutasDePostulaciones(d: DependenciasDePostulaciones) {
 
   app.openapi(rutaProponer, async (c) => {
     const { id } = c.req.valid("param");
-    const { opId, fecha: dia, hora } = c.req.valid("json");
+    const { opId, fecha: dia, hora, modalidad } = c.req.valid("json");
     const r = await conNegocio(c.req.raw.headers, async (tx) => {
       const [f] = await tx.consultar<{ id: string }>(
-        "select empleo.proponer_entrevista($1, $2, $3::date, $4::time) as id",
-        [opId, id, dia, hora],
+        "select empleo.proponer_entrevista($1, $2, $3::date, $4::time, $5) as id",
+        [opId, id, dia, hora, modalidad],
       );
       if (!f?.id) throw new Error("empleo.proponer_entrevista no devolvió la entrevista");
       return f.id;

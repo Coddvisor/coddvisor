@@ -181,8 +181,14 @@ export const MiPostulacion = MiPostulacionEnLista.extend({
   /** Si el catálogo de pasos deja retirarla desde su situación de hoy. */
   sePuedeRetirar: z.boolean(),
   eventos: z.array(EventoDePostulacion),
-  /** Su última entrevista, o null; la dirección, solo aceptada (RF-TAL-11 y 14). */
+  /** Su última entrevista, o null; la dirección, solo aceptada y en el local (RF-TAL-11 y 14). */
   entrevista: MiEntrevista.nullable(),
+  /** Cada vez que el negocio vio su celular, en orden; nunca quién lo vio. */
+  celularVistoEn: z.array(Fecha),
+  /** Si silenció las notificaciones de la conversación. */
+  silenciada: z.boolean(),
+  /** Si bloqueó al negocio del aviso. */
+  negocioBloqueado: z.boolean(),
 }).openapi("MiPostulacion");
 export type MiPostulacion = z.infer<typeof MiPostulacion>;
 

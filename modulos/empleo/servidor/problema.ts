@@ -109,6 +109,9 @@ export function falloDeLaBase(e: unknown): Fallo | null {
       return con({ status: 422, clave: "talento.errores.tope_de_mensajes" });
     case "CV079":
       return { status: 409, clave: "talento.errores.sin_entrevista_aceptada" };
+    case "CV080":
+      // La persona bloqueó al negocio: no le escribe ni le propone entrevistas.
+      return { status: 409, clave: "talento.errores.no_recibe_del_negocio" };
     case "CV040":
     case "CV041":
       // El país o el plan no tienen el dato con fecha que hace falta: no lo arregla quien publica.
