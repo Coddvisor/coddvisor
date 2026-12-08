@@ -3,12 +3,14 @@
 // terminó y si se esperaba que fallara. Lo lee el informe por ola
 // (requerimientos.mjs): solo cuenta una prueba de punta a punta que corrió y pasó.
 //
-// Promete: al terminar, escribe .resultados/<carpeta>-e2e.json en la raíz del
-// repositorio, con { pruebas: [{ ruta, nombre, estado, seEsperaQueFalle }] }.
-// <carpeta> es la carpeta de playwright.config.ts («aplicaciones-talento»). El
-// nombre lleva «-e2e» para no chocar con el de Vitest de la misma carpeta. Lo
-// borra al empezar y lo escribe solo si nadie lo escribió entretanto. Asume:
-// se registra en «reporter» de playwright.config.ts.
+// Promete: al terminar, escribe <carpeta>/.resultados/<nombre>-e2e.json, con
+// { pruebas: [{ ruta, nombre, estado, seEsperaQueFalle }] }. <carpeta> es la de
+// playwright.config.ts, y <nombre>, su ruta con «-» («aplicaciones-talento»):
+// queda dentro de su paquete, donde la memoria de Turbo lo guarda (turbo.json).
+// El nombre lleva «-e2e» para no chocar con el de Vitest de la misma carpeta, y
+// para que cada tarea de Turbo guarde solo el suyo. Lo borra al empezar y lo
+// escribe solo si nadie lo escribió entretanto. Asume: se registra en
+// «reporter» de playwright.config.ts.
 
 import { mkdirSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join, relative, sep } from "node:path";
@@ -19,8 +21,9 @@ const raiz = fileURLToPath(new URL("../", import.meta.url));
 
 /** El nombre del archivo de resultados de una configuración de Playwright. */
 export function archivoDeResultados(configuracion: string): string {
-  const carpeta = relative(raiz, dirname(configuracion)).split(sep).join("-") || "raiz";
-  return join(raiz, ".resultados", `${carpeta}-e2e.json`);
+  const carpeta = dirname(configuracion);
+  const nombre = relative(raiz, carpeta).split(sep).join("-") || "raiz";
+  return join(carpeta, ".resultados", `${nombre}-e2e.json`);
 }
 
 /** Cómo terminó una prueba, con las mismas palabras que usa Vitest. */
