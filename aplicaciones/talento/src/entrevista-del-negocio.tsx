@@ -28,6 +28,7 @@ import {
 } from "@coddvisor/ui-web";
 import { useRouter } from "@tanstack/react-router";
 import { type FormEvent, useRef, useState } from "react";
+import { flushSync } from "react-dom";
 import { textoDelFallo } from "./fallo.ts";
 import { diaYHora, hoy } from "./formato.ts";
 import { operar } from "./operacion.ts";
@@ -117,9 +118,12 @@ export function EntrevistaDeLaPostulacion({
       `/api/talento/negocio/postulaciones/${postulacion}/contacto`,
       {},
     );
-    setOcupado(null);
-    // Ocupado, el botón se apagó y soltó el foco: vuelve a él.
-    requestAnimationFrame(() => botonDelCelular.current?.focus());
+    // Ocupado, el botón se apagó y soltó el foco: vuelve a él. Primero se vuelve
+    // a encender en la página, y recién ahí recibe el foco: un botón apagado no
+    // lo acepta. Esperar el cuadro siguiente no basta: en un celular lento, ese
+    // cuadro llega antes de que el botón se encienda y el foco se pierde.
+    flushSync(() => setOcupado(null));
+    botonDelCelular.current?.focus();
     if (!r.ok) return setError(textoDelFallo(r));
     setCelular(r.datos);
   }
