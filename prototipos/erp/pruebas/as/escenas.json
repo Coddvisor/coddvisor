@@ -1,0 +1,726 @@
+[
+ {
+  "nombre": "as01-rq-hoy",
+  "ruta": "asistencia",
+  "tomas": 2,
+  "antes": "const pon = (sel, v) => { const el = document.querySelector(sel); if (!el) throw new Error('no está: ' + sel); el.value = v; el.dispatchEvent(new Event('input', {bubbles:true})); el.dispatchEvent(new Event('change', {bubbles:true})); }; const todos = (sel) => [...document.querySelectorAll(sel)].map(x => x.textContent.replace(/\\s+/g, ' ').trim()); C.acciones['as-reloj']({dataset:{valor:'16:30'}}); await pausa(250); ",
+  "revisar": "const pon = (sel, v) => { const el = document.querySelector(sel); if (!el) throw new Error('no está: ' + sel); el.value = v; el.dispatchEvent(new Event('input', {bubbles:true})); el.dispatchEvent(new Event('change', {bubbles:true})); }; const todos = (sel) => [...document.querySelectorAll(sel)].map(x => x.textContent.replace(/\\s+/g, ' ').trim()); return { titulo: txt('h1'), tabs: todos('.pestanas [role=tab]'), cifras: todos('.cifra'), grupos: todos('.as-grupo h2'), avisos: todos('.aviso-fila'), filas: document.querySelectorAll('.as-fila').length, sedes: todos('.chips .chip') };"
+ },
+ {
+  "nombre": "as02-rq-hoy-oli",
+  "ruta": "asistencia",
+  "tomas": 1,
+  "antes": "const pon = (sel, v) => { const el = document.querySelector(sel); if (!el) throw new Error('no está: ' + sel); el.value = v; el.dispatchEvent(new Event('input', {bubbles:true})); el.dispatchEvent(new Event('change', {bubbles:true})); }; const todos = (sel) => [...document.querySelectorAll(sel)].map(x => x.textContent.replace(/\\s+/g, ' ').trim()); C.acciones['as-reloj']({dataset:{valor:'16:30'}}); await pausa(250); await clic(porTexto('.chip', 'Los Olivos'));",
+  "revisar": "const pon = (sel, v) => { const el = document.querySelector(sel); if (!el) throw new Error('no está: ' + sel); el.value = v; el.dispatchEvent(new Event('input', {bubbles:true})); el.dispatchEvent(new Event('change', {bubbles:true})); }; const todos = (sel) => [...document.querySelectorAll(sel)].map(x => x.textContent.replace(/\\s+/g, ' ').trim()); return { cifras: todos('.cifra'), filas: todos('.as-fila') };"
+ },
+ {
+  "nombre": "as03-rq-hoy-0850",
+  "ruta": "asistencia",
+  "tomas": 1,
+  "antes": "const pon = (sel, v) => { const el = document.querySelector(sel); if (!el) throw new Error('no está: ' + sel); el.value = v; el.dispatchEvent(new Event('input', {bubbles:true})); el.dispatchEvent(new Event('change', {bubbles:true})); }; const todos = (sel) => [...document.querySelectorAll(sel)].map(x => x.textContent.replace(/\\s+/g, ' ').trim()); C.acciones['as-reloj']({dataset:{valor:'08:50'}}); await pausa(250); ",
+  "revisar": "const pon = (sel, v) => { const el = document.querySelector(sel); if (!el) throw new Error('no está: ' + sel); el.value = v; el.dispatchEvent(new Event('input', {bubbles:true})); el.dispatchEvent(new Event('change', {bubbles:true})); }; const todos = (sel) => [...document.querySelectorAll(sel)].map(x => x.textContent.replace(/\\s+/g, ' ').trim()); return { cifras: todos('.cifra'), grupos: todos('.as-grupo h2'), estados: todos('.as-fila .estado') };"
+ },
+ {
+  "nombre": "as04-rq-mes",
+  "ruta": "asistencia",
+  "tomas": 2,
+  "antes": "const pon = (sel, v) => { const el = document.querySelector(sel); if (!el) throw new Error('no está: ' + sel); el.value = v; el.dispatchEvent(new Event('input', {bubbles:true})); el.dispatchEvent(new Event('change', {bubbles:true})); }; const todos = (sel) => [...document.querySelectorAll(sel)].map(x => x.textContent.replace(/\\s+/g, ' ').trim()); C.acciones['as-reloj']({dataset:{valor:'16:30'}}); await pausa(250); await clic('#tab-as-mes');",
+  "revisar": "const pon = (sel, v) => { const el = document.querySelector(sel); if (!el) throw new Error('no está: ' + sel); el.value = v; el.dispatchEvent(new Event('input', {bubbles:true})); el.dispatchEvent(new Event('change', {bubbles:true})); }; const todos = (sel) => [...document.querySelectorAll(sel)].map(x => x.textContent.replace(/\\s+/g, ' ').trim()); return { mes: txt('.as-mes-nav b'), filas: document.querySelectorAll('.as-mes tbody tr').length, total: todos('.as-mes tfoot td.as-tot'), lc: todos('.as-mes tbody tr:nth-child(2) .as-tot'), leyenda: todos('.as-leyenda > span').length, visible: getComputedStyle(document.querySelector('.as-mes-ancho')).display };"
+ },
+ {
+  "nombre": "as05-rq-mes-nov",
+  "ruta": "asistencia",
+  "tomas": 1,
+  "antes": "const pon = (sel, v) => { const el = document.querySelector(sel); if (!el) throw new Error('no está: ' + sel); el.value = v; el.dispatchEvent(new Event('input', {bubbles:true})); el.dispatchEvent(new Event('change', {bubbles:true})); }; const todos = (sel) => [...document.querySelectorAll(sel)].map(x => x.textContent.replace(/\\s+/g, ' ').trim()); C.acciones['as-reloj']({dataset:{valor:'16:30'}}); await pausa(250); await clic('#tab-as-mes'); await clic('[data-accion=\"as-mes\"][data-valor=\"-1\"]');",
+  "revisar": "const pon = (sel, v) => { const el = document.querySelector(sel); if (!el) throw new Error('no está: ' + sel); el.value = v; el.dispatchEvent(new Event('input', {bubbles:true})); el.dispatchEvent(new Event('change', {bubbles:true})); }; const todos = (sel) => [...document.querySelectorAll(sel)].map(x => x.textContent.replace(/\\s+/g, ' ').trim()); return { mes: txt('.as-mes-nav b'), atras: document.querySelector('[data-accion=\"as-mes\"][data-valor=\"-1\"]').disabled, filas: [...document.querySelectorAll('.as-mes tbody tr')].map(tr => tr.querySelector('b').textContent + ': ' + [...tr.querySelectorAll('.as-tot')].map(x => x.textContent).join(' | ')), resumenLc: C.resumenAsistencia('lc', 2026, 10), resumenAf: C.resumenAsistencia('af', 2026, 10), resumenMh: C.resumenAsistencia('mh', 2026, 10) };"
+ },
+ {
+  "nombre": "as06-rq-mes-dia",
+  "ruta": "asistencia",
+  "tomas": 1,
+  "antes": "const pon = (sel, v) => { const el = document.querySelector(sel); if (!el) throw new Error('no está: ' + sel); el.value = v; el.dispatchEvent(new Event('input', {bubbles:true})); el.dispatchEvent(new Event('change', {bubbles:true})); }; const todos = (sel) => [...document.querySelectorAll(sel)].map(x => x.textContent.replace(/\\s+/g, ' ').trim()); C.acciones['as-reloj']({dataset:{valor:'16:30'}}); await pausa(250); await clic('#tab-as-mes'); await clic('[data-accion=\"as-mes\"][data-valor=\"-1\"]'); await clic('.as-mes [data-accion=\"as-dia\"][data-t=\"lc\"][data-n=\"-6\"]');",
+  "revisar": "const pon = (sel, v) => { const el = document.querySelector(sel); if (!el) throw new Error('no está: ' + sel); el.value = v; el.dispatchEvent(new Event('input', {bubbles:true})); el.dispatchEvent(new Event('change', {bubbles:true})); }; const todos = (sel) => [...document.querySelectorAll(sel)].map(x => x.textContent.replace(/\\s+/g, ' ').trim()); return { burbuja: txt('.burbuja'), tachado: txt('.burbuja .as-antes') };"
+ },
+ {
+  "nombre": "as07-rq-correcciones",
+  "ruta": "asistencia",
+  "tomas": 1,
+  "antes": "const pon = (sel, v) => { const el = document.querySelector(sel); if (!el) throw new Error('no está: ' + sel); el.value = v; el.dispatchEvent(new Event('input', {bubbles:true})); el.dispatchEvent(new Event('change', {bubbles:true})); }; const todos = (sel) => [...document.querySelectorAll(sel)].map(x => x.textContent.replace(/\\s+/g, ' ').trim()); C.acciones['as-reloj']({dataset:{valor:'16:30'}}); await pausa(250); await clic('#tab-as-correcciones');",
+  "revisar": "const pon = (sel, v) => { const el = document.querySelector(sel); if (!el) throw new Error('no está: ' + sel); el.value = v; el.dispatchEvent(new Event('input', {bubbles:true})); el.dispatchEvent(new Event('change', {bubbles:true})); }; const todos = (sel) => [...document.querySelectorAll(sel)].map(x => x.textContent.replace(/\\s+/g, ' ').trim()); return { n: document.querySelectorAll('.as-corr').length, textos: todos('.as-corr'), boton: txt('.enc__acciones .btn-principal') };"
+ },
+ {
+  "nombre": "as08-rq-corregir-panel",
+  "ruta": "asistencia",
+  "tomas": 1,
+  "antes": "const pon = (sel, v) => { const el = document.querySelector(sel); if (!el) throw new Error('no está: ' + sel); el.value = v; el.dispatchEvent(new Event('input', {bubbles:true})); el.dispatchEvent(new Event('change', {bubbles:true})); }; const todos = (sel) => [...document.querySelectorAll(sel)].map(x => x.textContent.replace(/\\s+/g, ' ').trim()); C.acciones['as-reloj']({dataset:{valor:'16:30'}}); await pausa(250); await clic('.aviso-fila [data-accion=\"as-corregir\"]');",
+  "revisar": "const pon = (sel, v) => { const el = document.querySelector(sel); if (!el) throw new Error('no está: ' + sel); el.value = v; el.dispatchEvent(new Event('input', {bubbles:true})); el.dispatchEvent(new Event('change', {bubbles:true})); }; const todos = (sel) => [...document.querySelectorAll(sel)].map(x => x.textContent.replace(/\\s+/g, ' ').trim()); return { titulo: txt('#panel-titulo'), quien: document.getElementById('as-c-quien').value, dia: document.getElementById('as-c-dia').value, marca: document.getElementById('as-c-marca').value, registro: txt('#as-c-hoy') };"
+ },
+ {
+  "nombre": "as09-rq-corregir-errores",
+  "ruta": "asistencia",
+  "tomas": 1,
+  "antes": "const pon = (sel, v) => { const el = document.querySelector(sel); if (!el) throw new Error('no está: ' + sel); el.value = v; el.dispatchEvent(new Event('input', {bubbles:true})); el.dispatchEvent(new Event('change', {bubbles:true})); }; const todos = (sel) => [...document.querySelectorAll(sel)].map(x => x.textContent.replace(/\\s+/g, ' ').trim()); C.acciones['as-reloj']({dataset:{valor:'16:30'}}); await pausa(250); await clic('.aviso-fila [data-accion=\"as-corregir\"]'); await clic('[data-accion=\"as-corr-guardar\"]'); const e1 = txt('#as-c-error'); pon('#as-c-hora', '12:00'); await clic('[data-accion=\"as-corr-guardar\"]'); const e2 = txt('#as-c-error'); pon('#as-c-motivo', 'Olvidó marcar al salir.'); await clic('[data-accion=\"as-corr-guardar\"]'); window.__e = [e1, e2, txt('#as-c-error')];",
+  "revisar": "const pon = (sel, v) => { const el = document.querySelector(sel); if (!el) throw new Error('no está: ' + sel); el.value = v; el.dispatchEvent(new Event('input', {bubbles:true})); el.dispatchEvent(new Event('change', {bubbles:true})); }; const todos = (sel) => [...document.querySelectorAll(sel)].map(x => x.textContent.replace(/\\s+/g, ' ').trim()); return { errores: window.__e, sigue: !!document.querySelector('.panel') };"
+ },
+ {
+  "nombre": "as10-rq-corregir-guardar",
+  "ruta": "asistencia",
+  "tomas": 1,
+  "antes": "const pon = (sel, v) => { const el = document.querySelector(sel); if (!el) throw new Error('no está: ' + sel); el.value = v; el.dispatchEvent(new Event('input', {bubbles:true})); el.dispatchEvent(new Event('change', {bubbles:true})); }; const todos = (sel) => [...document.querySelectorAll(sel)].map(x => x.textContent.replace(/\\s+/g, ' ').trim()); C.acciones['as-reloj']({dataset:{valor:'16:30'}}); await pausa(250); await clic('.aviso-fila [data-accion=\"as-corregir\"]'); pon('#as-c-hora', '20:04'); await clic('[data-accion=\"as-corr-motivo\"]'); pon('#as-c-motivo', 'Olvidó marcar. Salió a las 20:04 con Diego.'); await clic('[data-accion=\"as-corr-guardar\"]', 500);",
+  "revisar": "const pon = (sel, v) => { const el = document.querySelector(sel); if (!el) throw new Error('no está: ' + sel); el.value = v; el.dispatchEvent(new Event('input', {bubbles:true})); el.dispatchEvent(new Event('change', {bubbles:true})); }; const todos = (sel) => [...document.querySelectorAll(sel)].map(x => x.textContent.replace(/\\s+/g, ' ').trim()); const r = { toast: txt('.toast'), pestana: txt('.pestanas [aria-selected=true]'), n: document.querySelectorAll('.as-corr').length, primera: txt('.as-corr'), avisos: C.avisosAsistencia().map(a => a.id) }; document.querySelector('.toast button').click(); await pausa(400); r.trasDeshacer = { n: document.querySelectorAll('.as-corr').length, avisos: C.avisosAsistencia().map(a => a.id) }; return r;"
+ },
+ {
+  "nombre": "as11-rq-registro",
+  "ruta": "asistencia",
+  "tomas": 2,
+  "antes": "const pon = (sel, v) => { const el = document.querySelector(sel); if (!el) throw new Error('no está: ' + sel); el.value = v; el.dispatchEvent(new Event('input', {bubbles:true})); el.dispatchEvent(new Event('change', {bubbles:true})); }; const todos = (sel) => [...document.querySelectorAll(sel)].map(x => x.textContent.replace(/\\s+/g, ' ').trim()); C.acciones['as-reloj']({dataset:{valor:'16:30'}}); await pausa(250); await clic('#tab-as-registro'); await clic(porTexto('.chip', 'Lucía'));",
+  "revisar": "const pon = (sel, v) => { const el = document.querySelector(sel); if (!el) throw new Error('no está: ' + sel); el.value = v; el.dispatchEvent(new Event('input', {bubbles:true})); el.dispatchEvent(new Event('change', {bubbles:true})); }; const todos = (sel) => [...document.querySelectorAll(sel)].map(x => x.textContent.replace(/\\s+/g, ' ').trim()); const r = { aviso: txt('.aviso.info'), quien: txt('.persona-celda .prod__texto'), cifras: todos('.cifra'), filas: document.querySelectorAll('.tabla tbody tr').length, primera: txt('.tabla tbody tr') }; await clic('[data-accion=\"as-descargar\"]', 500); r.toast = txt('.toast'); r.registro = txt('.hechos'); return r;"
+ },
+ {
+  "nombre": "as12-rq-kiosco",
+  "ruta": "asistencia",
+  "tomas": 1,
+  "antes": "const pon = (sel, v) => { const el = document.querySelector(sel); if (!el) throw new Error('no está: ' + sel); el.value = v; el.dispatchEvent(new Event('input', {bubbles:true})); el.dispatchEvent(new Event('change', {bubbles:true})); }; const todos = (sel) => [...document.querySelectorAll(sel)].map(x => x.textContent.replace(/\\s+/g, ' ').trim()); C.acciones['as-reloj']({dataset:{valor:'16:30'}}); await pausa(250); await clic('[data-accion=\"as-kiosco\"]');",
+  "revisar": "const pon = (sel, v) => { const el = document.querySelector(sel); if (!el) throw new Error('no está: ' + sel); el.value = v; el.dispatchEvent(new Event('input', {bubbles:true})); el.dispatchEvent(new Event('change', {bubbles:true})); }; const todos = (sel) => [...document.querySelectorAll(sel)].map(x => x.textContent.replace(/\\s+/g, ' ').trim()); return { titulo: txt('#panel-titulo'), gente: todos('.pdv-persona'), apagados: document.querySelectorAll('.pdv-persona[disabled]').length };"
+ },
+ {
+  "nombre": "as13-rq-kiosco-marca",
+  "ruta": "asistencia",
+  "tomas": 1,
+  "antes": "const pon = (sel, v) => { const el = document.querySelector(sel); if (!el) throw new Error('no está: ' + sel); el.value = v; el.dispatchEvent(new Event('input', {bubbles:true})); el.dispatchEvent(new Event('change', {bubbles:true})); }; const todos = (sel) => [...document.querySelectorAll(sel)].map(x => x.textContent.replace(/\\s+/g, ' ').trim()); C.acciones['as-reloj']({dataset:{valor:'16:30'}}); await pausa(250); await clic('[data-accion=\"as-kiosco\"]'); await clic('.pdv-persona[data-t=\"cs\"]'); window.__pin = txt('.pin-cab'); for (const d of '123456') { await clic('[data-tecla=\"' + d + '\"]', 60); } await pausa(500); ",
+  "revisar": "const pon = (sel, v) => { const el = document.querySelector(sel); if (!el) throw new Error('no está: ' + sel); el.value = v; el.dispatchEvent(new Event('input', {bubbles:true})); el.dispatchEvent(new Event('change', {bubbles:true})); }; const todos = (sel) => [...document.querySelectorAll(sel)].map(x => x.textContent.replace(/\\s+/g, ' ').trim()); return { pin: window.__pin, toast: txt('.toast'), panel: !!document.querySelector('#as-kiosco'), cs: txt('.pdv-persona[data-t=\"cs\"]'), detras: todos('.as-fila').filter(x => x.includes('Carlos')) };"
+ },
+ {
+  "nombre": "as14-rq-kiosco-dos",
+  "ruta": "asistencia",
+  "tomas": 1,
+  "antes": "const pon = (sel, v) => { const el = document.querySelector(sel); if (!el) throw new Error('no está: ' + sel); el.value = v; el.dispatchEvent(new Event('input', {bubbles:true})); el.dispatchEvent(new Event('change', {bubbles:true})); }; const todos = (sel) => [...document.querySelectorAll(sel)].map(x => x.textContent.replace(/\\s+/g, ' ').trim()); C.acciones['as-reloj']({dataset:{valor:'11:20'}}); await pausa(250); await clic('[data-accion=\"as-kiosco\"]'); await clic('.pdv-persona[data-t=\"dr\"]');",
+  "revisar": "const pon = (sel, v) => { const el = document.querySelector(sel); if (!el) throw new Error('no está: ' + sel); el.value = v; el.dispatchEvent(new Event('input', {bubbles:true})); el.dispatchEvent(new Event('change', {bubbles:true})); }; const todos = (sel) => [...document.querySelectorAll(sel)].map(x => x.textContent.replace(/\\s+/g, ' ').trim()); const r = { pregunta: txt('#as-kiosco h2'), botones: todos('#as-kiosco .btn') }; await clic('[data-accion=\"as-kiosco-marca\"][data-k=\"sale\"]'); for (const d of '123456') { await clic('[data-tecla=\"' + d + '\"]', 60); } await pausa(500);  r.toast = txt('.toast'); r.dr = txt('.pdv-persona[data-t=\"dr\"]'); return r;"
+ },
+ {
+  "nombre": "as15-dr-hoy",
+  "ruta": "asistencia",
+  "tomas": 2,
+  "antes": "const pon = (sel, v) => { const el = document.querySelector(sel); if (!el) throw new Error('no está: ' + sel); el.value = v; el.dispatchEvent(new Event('input', {bubbles:true})); el.dispatchEvent(new Event('change', {bubbles:true})); }; const todos = (sel) => [...document.querySelectorAll(sel)].map(x => x.textContent.replace(/\\s+/g, ' ').trim()); C.acciones['as-reloj']({dataset:{valor:'11:20'}}); await pausa(250); await como('dr');",
+  "revisar": "const pon = (sel, v) => { const el = document.querySelector(sel); if (!el) throw new Error('no está: ' + sel); el.value = v; el.dispatchEvent(new Event('input', {bubbles:true})); el.dispatchEvent(new Event('change', {bubbles:true})); }; const todos = (sel) => [...document.querySelectorAll(sel)].map(x => x.textContent.replace(/\\s+/g, ' ').trim()); return { titulo: txt('h1'), barra: txt('.as-barra'), tabs: todos('.pestanas [role=tab]'), sedes: todos('.chips .chip'), filas: todos('.as-fila'), corregir: document.querySelectorAll('.aviso-fila [data-accion=\"as-corregir\"]').length };"
+ },
+ {
+  "nombre": "as16-dr-marcar",
+  "ruta": "asistencia",
+  "tomas": 1,
+  "antes": "const pon = (sel, v) => { const el = document.querySelector(sel); if (!el) throw new Error('no está: ' + sel); el.value = v; el.dispatchEvent(new Event('input', {bubbles:true})); el.dispatchEvent(new Event('change', {bubbles:true})); }; const todos = (sel) => [...document.querySelectorAll(sel)].map(x => x.textContent.replace(/\\s+/g, ' ').trim()); C.acciones['as-reloj']({dataset:{valor:'11:20'}}); await pausa(250); await como('dr'); await clic('.as-barra .btn'); for (const d of '123456') { await clic('[data-tecla=\"' + d + '\"]', 60); } await pausa(500); ",
+  "revisar": "const pon = (sel, v) => { const el = document.querySelector(sel); if (!el) throw new Error('no está: ' + sel); el.value = v; el.dispatchEvent(new Event('input', {bubbles:true})); el.dispatchEvent(new Event('change', {bubbles:true})); }; const todos = (sel) => [...document.querySelectorAll(sel)].map(x => x.textContent.replace(/\\s+/g, ' ').trim()); const r = { toast: txt('.toast'), barra: txt('.as-barra') }; await clic('#tab-as-mia'); r.boton = txt('.as-marcar'); r.pasos = todos('.as-paso'); return r;"
+ },
+ {
+  "nombre": "as17-dr-corregir-suyo",
+  "ruta": "asistencia",
+  "tomas": 1,
+  "antes": "const pon = (sel, v) => { const el = document.querySelector(sel); if (!el) throw new Error('no está: ' + sel); el.value = v; el.dispatchEvent(new Event('input', {bubbles:true})); el.dispatchEvent(new Event('change', {bubbles:true})); }; const todos = (sel) => [...document.querySelectorAll(sel)].map(x => x.textContent.replace(/\\s+/g, ' ').trim()); C.acciones['as-reloj']({dataset:{valor:'16:30'}}); await pausa(250); await como('dr'); await clic('[data-accion=\"as-menu-hoy\"][data-t=\"dr\"]');",
+  "revisar": "const pon = (sel, v) => { const el = document.querySelector(sel); if (!el) throw new Error('no está: ' + sel); el.value = v; el.dispatchEvent(new Event('input', {bubbles:true})); el.dispatchEvent(new Event('change', {bubbles:true})); }; const todos = (sel) => [...document.querySelectorAll(sel)].map(x => x.textContent.replace(/\\s+/g, ' ').trim()); const r = { menuDr: todos('.menu button') }; await clic('[data-accion=\"as-menu-hoy\"][data-t=\"lc\"]'); r.menuLc = todos('.menu button'); await clic(porTexto('.menu button', 'Corregir')); r.opciones = [...document.querySelectorAll('#as-c-quien option')].map(o => o.textContent); return r;"
+ },
+ {
+  "nombre": "as18-lc-0850",
+  "ruta": "asistencia",
+  "tomas": 2,
+  "antes": "const pon = (sel, v) => { const el = document.querySelector(sel); if (!el) throw new Error('no está: ' + sel); el.value = v; el.dispatchEvent(new Event('input', {bubbles:true})); el.dispatchEvent(new Event('change', {bubbles:true})); }; const todos = (sel) => [...document.querySelectorAll(sel)].map(x => x.textContent.replace(/\\s+/g, ' ').trim()); C.acciones['as-reloj']({dataset:{valor:'08:50'}}); await pausa(250); await como('lc');",
+  "revisar": "const pon = (sel, v) => { const el = document.querySelector(sel); if (!el) throw new Error('no está: ' + sel); el.value = v; el.dispatchEvent(new Event('input', {bubbles:true})); el.dispatchEvent(new Event('change', {bubbles:true})); }; const todos = (sel) => [...document.querySelectorAll(sel)].map(x => x.textContent.replace(/\\s+/g, ' ').trim()); return { titulo: txt('h1'), tabs: document.querySelectorAll('.pestanas').length, boton: txt('.as-marcar'), hora: txt('.as-yo__hora'), pasos: todos('.as-paso'), cifras: todos('.cifra'), acciones: todos('.enc__acciones .btn') };"
+ },
+ {
+  "nombre": "as19-lc-marcar",
+  "ruta": "asistencia",
+  "tomas": 1,
+  "antes": "const pon = (sel, v) => { const el = document.querySelector(sel); if (!el) throw new Error('no está: ' + sel); el.value = v; el.dispatchEvent(new Event('input', {bubbles:true})); el.dispatchEvent(new Event('change', {bubbles:true})); }; const todos = (sel) => [...document.querySelectorAll(sel)].map(x => x.textContent.replace(/\\s+/g, ' ').trim()); C.acciones['as-reloj']({dataset:{valor:'08:50'}}); await pausa(250); await como('lc'); await clic('.as-marcar'); window.__pin = txt('.pin-cab'); for (const d of '123456') { await clic('[data-tecla=\"' + d + '\"]', 60); } await pausa(500); ",
+  "revisar": "const pon = (sel, v) => { const el = document.querySelector(sel); if (!el) throw new Error('no está: ' + sel); el.value = v; el.dispatchEvent(new Event('input', {bubbles:true})); el.dispatchEvent(new Event('change', {bubbles:true})); }; const todos = (sel) => [...document.querySelectorAll(sel)].map(x => x.textContent.replace(/\\s+/g, ' ').trim()); const r = { pin: window.__pin, toast: txt('.toast'), boton: txt('.as-marcar'), pasos: todos('.as-paso'), estado: txt('.as-yo__hora .estado') }; document.querySelector('.toast button').click(); await pausa(400); r.trasDeshacer = txt('.as-marcar'); return r;"
+ },
+ {
+  "nombre": "as20-lc-pin-error",
+  "ruta": "asistencia",
+  "tomas": 1,
+  "antes": "const pon = (sel, v) => { const el = document.querySelector(sel); if (!el) throw new Error('no está: ' + sel); el.value = v; el.dispatchEvent(new Event('input', {bubbles:true})); el.dispatchEvent(new Event('change', {bubbles:true})); }; const todos = (sel) => [...document.querySelectorAll(sel)].map(x => x.textContent.replace(/\\s+/g, ' ').trim()); C.acciones['as-reloj']({dataset:{valor:'08:50'}}); await pausa(250); await como('lc'); await clic('.as-marcar'); for (const d of '000000') { await clic('[data-tecla=\"' + d + '\"]', 60); } await pausa(300);",
+  "revisar": "const pon = (sel, v) => { const el = document.querySelector(sel); if (!el) throw new Error('no está: ' + sel); el.value = v; el.dispatchEvent(new Event('input', {bubbles:true})); el.dispatchEvent(new Event('change', {bubbles:true})); }; const todos = (sel) => [...document.querySelectorAll(sel)].map(x => x.textContent.replace(/\\s+/g, ' ').trim()); return { error: txt('.dialogo .campo__error'), puntos: document.querySelectorAll('.pin-puntos .lleno').length, nota: txt('.pin-nota') };"
+ },
+ {
+  "nombre": "as21-lc-1330",
+  "ruta": "asistencia",
+  "tomas": 2,
+  "antes": "const pon = (sel, v) => { const el = document.querySelector(sel); if (!el) throw new Error('no está: ' + sel); el.value = v; el.dispatchEvent(new Event('input', {bubbles:true})); el.dispatchEvent(new Event('change', {bubbles:true})); }; const todos = (sel) => [...document.querySelectorAll(sel)].map(x => x.textContent.replace(/\\s+/g, ' ').trim()); C.acciones['as-reloj']({dataset:{valor:'13:30'}}); await pausa(250); await como('lc');",
+  "revisar": "const pon = (sel, v) => { const el = document.querySelector(sel); if (!el) throw new Error('no está: ' + sel); el.value = v; el.dispatchEvent(new Event('input', {bubbles:true})); el.dispatchEvent(new Event('change', {bubbles:true})); }; const todos = (sel) => [...document.querySelectorAll(sel)].map(x => x.textContent.replace(/\\s+/g, ' ').trim()); return { boton: txt('.as-marcar'), pasos: todos('.as-paso'), cifras: todos('.cifra'), filas: document.querySelectorAll('.tabla tbody tr').length, dic: C.resumenAsistencia('lc', 2026, 11) };"
+ },
+ {
+  "nombre": "as22-lc-2030-nov",
+  "ruta": "asistencia",
+  "tomas": 3,
+  "antes": "const pon = (sel, v) => { const el = document.querySelector(sel); if (!el) throw new Error('no está: ' + sel); el.value = v; el.dispatchEvent(new Event('input', {bubbles:true})); el.dispatchEvent(new Event('change', {bubbles:true})); }; const todos = (sel) => [...document.querySelectorAll(sel)].map(x => x.textContent.replace(/\\s+/g, ' ').trim()); C.acciones['as-reloj']({dataset:{valor:'20:30'}}); await pausa(250); await como('lc'); await clic('[data-accion=\"as-mes\"][data-valor=\"-1\"]');",
+  "revisar": "const pon = (sel, v) => { const el = document.querySelector(sel); if (!el) throw new Error('no está: ' + sel); el.value = v; el.dispatchEvent(new Event('input', {bubbles:true})); el.dispatchEvent(new Event('change', {bubbles:true})); }; const todos = (sel) => [...document.querySelectorAll(sel)].map(x => x.textContent.replace(/\\s+/g, ' ').trim()); return { listo: txt('.as-yo__marcar'), mes: txt('.as-mes-nav b'), cifras: todos('.cifra'), ademas: txt('.cifras + .medio'), tachados: todos('.tabla .as-antes'), permiso: todos('.tabla tbody tr').filter(x => x.includes('Permiso')) };"
+ },
+ {
+  "nombre": "as23-ct-dr",
+  "ruta": "asistencia",
+  "tomas": 1,
+  "antes": "const pon = (sel, v) => { const el = document.querySelector(sel); if (!el) throw new Error('no está: ' + sel); el.value = v; el.dispatchEvent(new Event('input', {bubbles:true})); el.dispatchEvent(new Event('change', {bubbles:true})); }; const todos = (sel) => [...document.querySelectorAll(sel)].map(x => x.textContent.replace(/\\s+/g, ' ').trim()); C.acciones['as-reloj']({dataset:{valor:'16:30'}}); await pausa(250); C.miembro('dr').rol = 'contador'; await como('dr'); ",
+  "revisar": "const pon = (sel, v) => { const el = document.querySelector(sel); if (!el) throw new Error('no está: ' + sel); el.value = v; el.dispatchEvent(new Event('input', {bubbles:true})); el.dispatchEvent(new Event('change', {bubbles:true})); }; const todos = (sel) => [...document.querySelectorAll(sel)].map(x => x.textContent.replace(/\\s+/g, ' ').trim()); return { titulo: txt('h1'), tabs: document.querySelectorAll('.pestanas').length, boton: txt('.as-marcar'), acciones: todos('.enc__acciones .btn'), avisos: C.avisosAsistencia() };"
+ },
+ {
+  "nombre": "as24-ct-jq",
+  "ruta": "asistencia",
+  "tomas": 1,
+  "antes": "const pon = (sel, v) => { const el = document.querySelector(sel); if (!el) throw new Error('no está: ' + sel); el.value = v; el.dispatchEvent(new Event('input', {bubbles:true})); el.dispatchEvent(new Event('change', {bubbles:true})); }; const todos = (sel) => [...document.querySelectorAll(sel)].map(x => x.textContent.replace(/\\s+/g, ' ').trim()); C.miembro('jq').rol = 'contador'; await como('jq'); ",
+  "revisar": "const pon = (sel, v) => { const el = document.querySelector(sel); if (!el) throw new Error('no está: ' + sel); el.value = v; el.dispatchEvent(new Event('input', {bubbles:true})); el.dispatchEvent(new Event('change', {bubbles:true})); }; const todos = (sel) => [...document.querySelectorAll(sel)].map(x => x.textContent.replace(/\\s+/g, ' ').trim()); return { titulo: txt('h1'), vacio: txt('.vacio'), botones: document.querySelectorAll('#contenido .btn').length, avisos: C.avisosAsistencia() };"
+ },
+ {
+  "nombre": "as25-rq-real",
+  "ruta": "asistencia",
+  "tomas": 1,
+  "revisar": "const pon = (sel, v) => { const el = document.querySelector(sel); if (!el) throw new Error('no está: ' + sel); el.value = v; el.dispatchEvent(new Event('input', {bubbles:true})); el.dispatchEvent(new Event('change', {bubbles:true})); }; const todos = (sel) => [...document.querySelectorAll(sel)].map(x => x.textContent.replace(/\\s+/g, ' ').trim()); return { hora: txt('.as-reloj-maqueta'), cifras: todos('.cifra') };"
+ },
+ {
+  "nombre": "ho01-rq-gam",
+  "ruta": "horarios",
+  "tomas": 2,
+  "antes": "const pon = (sel, v) => { const el = document.querySelector(sel); if (!el) throw new Error('no está: ' + sel); el.value = v; el.dispatchEvent(new Event('input', {bubbles:true})); el.dispatchEvent(new Event('change', {bubbles:true})); }; const todos = (sel) => [...document.querySelectorAll(sel)].map(x => x.textContent.replace(/\\s+/g, ' ').trim()); C.acciones['as-reloj']({dataset:{valor:'16:30'}}); await pausa(250); ",
+  "revisar": "const pon = (sel, v) => { const el = document.querySelector(sel); if (!el) throw new Error('no está: ' + sel); el.value = v; el.dispatchEvent(new Event('input', {bubbles:true})); el.dispatchEvent(new Event('change', {bubbles:true})); }; const todos = (sel) => [...document.querySelectorAll(sel)].map(x => x.textContent.replace(/\\s+/g, ' ').trim()); return { titulo: txt('h1'), acciones: todos('.enc__acciones .btn'), h2: txt('.as-controles h2'), avisado: txt('.as-controles .estado'), avisos: todos('.aviso'), filas: document.querySelectorAll('.as-sem tbody tr').length, horas: todos('.as-sem tbody .as-sem__horas'), pie: todos('.as-sem tfoot td'), botones: document.querySelectorAll('button.as-turno').length, leyenda: todos('.as-leyenda > span') };"
+ },
+ {
+  "nombre": "ho02-rq-gam-prox",
+  "ruta": "horarios",
+  "tomas": 2,
+  "antes": "const pon = (sel, v) => { const el = document.querySelector(sel); if (!el) throw new Error('no está: ' + sel); el.value = v; el.dispatchEvent(new Event('input', {bubbles:true})); el.dispatchEvent(new Event('change', {bubbles:true})); }; const todos = (sel) => [...document.querySelectorAll(sel)].map(x => x.textContent.replace(/\\s+/g, ' ').trim()); C.acciones['as-reloj']({dataset:{valor:'16:30'}}); await pausa(250); await clic(porTexto('.segmento button', 'La próxima'));",
+  "revisar": "const pon = (sel, v) => { const el = document.querySelector(sel); if (!el) throw new Error('no está: ' + sel); el.value = v; el.dispatchEvent(new Event('input', {bubbles:true})); el.dispatchEvent(new Event('change', {bubbles:true})); }; const todos = (sel) => [...document.querySelectorAll(sel)].map(x => x.textContent.replace(/\\s+/g, ' ').trim()); return { h2: txt('.as-controles h2'), avisado: txt('.as-controles .estado'), avisos: todos('.aviso'), horas: todos('.as-sem tbody .as-sem__horas'), feriados: todos('.as-sem thead small') };"
+ },
+ {
+  "nombre": "ho03-rq-oli-prox",
+  "ruta": "horarios",
+  "tomas": 2,
+  "antes": "const pon = (sel, v) => { const el = document.querySelector(sel); if (!el) throw new Error('no está: ' + sel); el.value = v; el.dispatchEvent(new Event('input', {bubbles:true})); el.dispatchEvent(new Event('change', {bubbles:true})); }; const todos = (sel) => [...document.querySelectorAll(sel)].map(x => x.textContent.replace(/\\s+/g, ' ').trim()); C.acciones['as-reloj']({dataset:{valor:'16:30'}}); await pausa(250); await clic(porTexto('.segmento button', 'La próxima')); await clic(porTexto('.chip', 'Los Olivos'));",
+  "revisar": "const pon = (sel, v) => { const el = document.querySelector(sel); if (!el) throw new Error('no está: ' + sel); el.value = v; el.dispatchEvent(new Event('input', {bubbles:true})); el.dispatchEvent(new Event('change', {bubbles:true})); }; const todos = (sel) => [...document.querySelectorAll(sel)].map(x => x.textContent.replace(/\\s+/g, ' ').trim()); const r = { avisos: todos('.aviso'), celdas: todos('.as-sem tbody tr:first-child .as-turno'), avisar: !!document.querySelector('[data-accion=\"ho-avisar\"]') }; await clic('.aviso-fila [data-accion=\"ho-copiar\"]', 500); r.toast = txt('.toast'); r.despues = todos('.aviso'); r.celdasAf = todos('.as-sem tbody tr:nth-child(2) .as-turno'); r.celdasMh = todos('.as-sem tbody tr:first-child .as-turno'); r.avisar2 = !!document.querySelector('[data-accion=\"ho-avisar\"]'); return r;"
+ },
+ {
+  "nombre": "ho04-rq-celda",
+  "ruta": "horarios",
+  "tomas": 1,
+  "antes": "const pon = (sel, v) => { const el = document.querySelector(sel); if (!el) throw new Error('no está: ' + sel); el.value = v; el.dispatchEvent(new Event('input', {bubbles:true})); el.dispatchEvent(new Event('change', {bubbles:true})); }; const todos = (sel) => [...document.querySelectorAll(sel)].map(x => x.textContent.replace(/\\s+/g, ' ').trim()); C.acciones['as-reloj']({dataset:{valor:'16:30'}}); await pausa(250); await clic(porTexto('.segmento button', 'La próxima')); await clic('button.as-turno[data-t=\"dr\"][data-n=\"9\"]');",
+  "revisar": "const pon = (sel, v) => { const el = document.querySelector(sel); if (!el) throw new Error('no está: ' + sel); el.value = v; el.dispatchEvent(new Event('input', {bubbles:true})); el.dispatchEvent(new Event('change', {bubbles:true})); }; const todos = (sel) => [...document.querySelectorAll(sel)].map(x => x.textContent.replace(/\\s+/g, ' ').trim()); const r = { menu: todos('.menu button'), titulo: txt('.menu__titulo') }; await clic(porTexto('.menu button', 'Descanso'), 500); r.toast = txt('.toast'); r.avisos = todos('.aviso'); r.horasDr = txt('.as-sem tbody tr:first-child .as-sem__horas'); document.querySelector('.toast button').click(); await pausa(400); r.trasDeshacer = txt('.as-sem tbody tr:first-child .as-sem__horas'); return r;"
+ },
+ {
+  "nombre": "ho05-rq-avisar",
+  "ruta": "horarios",
+  "tomas": 1,
+  "antes": "const pon = (sel, v) => { const el = document.querySelector(sel); if (!el) throw new Error('no está: ' + sel); el.value = v; el.dispatchEvent(new Event('input', {bubbles:true})); el.dispatchEvent(new Event('change', {bubbles:true})); }; const todos = (sel) => [...document.querySelectorAll(sel)].map(x => x.textContent.replace(/\\s+/g, ' ').trim()); C.acciones['as-reloj']({dataset:{valor:'16:30'}}); await pausa(250); await clic(porTexto('.segmento button', 'La próxima')); await clic('[data-accion=\"ho-avisar\"]');",
+  "revisar": "const pon = (sel, v) => { const el = document.querySelector(sel); if (!el) throw new Error('no está: ' + sel); el.value = v; el.dispatchEvent(new Event('input', {bubbles:true})); el.dispatchEvent(new Event('change', {bubbles:true})); }; const todos = (sel) => [...document.querySelectorAll(sel)].map(x => x.textContent.replace(/\\s+/g, ' ').trim()); const r = { titulo: txt('#panel-titulo'), chips: todos('#ho-avisar .chip'), rotulo: txt('#ho-avisar .campo__rotulo'), mensaje: document.querySelector('.globo-msg').textContent, boton: txt('#ho-avisar-btn') }; await clic(porTexto('#ho-avisar .chip', 'Carlos')); r.boton2 = txt('#ho-avisar-btn'); await clic('#ho-avisar-btn', 500); r.toast = txt('.toast'); r.avisado = txt('.as-controles .estado'); return r;"
+ },
+ {
+  "nombre": "ho06-rq-avisar-cambio",
+  "ruta": "horarios",
+  "tomas": 1,
+  "antes": "const pon = (sel, v) => { const el = document.querySelector(sel); if (!el) throw new Error('no está: ' + sel); el.value = v; el.dispatchEvent(new Event('input', {bubbles:true})); el.dispatchEvent(new Event('change', {bubbles:true})); }; const todos = (sel) => [...document.querySelectorAll(sel)].map(x => x.textContent.replace(/\\s+/g, ' ').trim()); C.acciones['as-reloj']({dataset:{valor:'16:30'}}); await pausa(250); await clic('button.as-turno[data-t=\"lc\"][data-n=\"1\"]'); await clic(porTexto('.menu button', 'Tarde'), 500);",
+  "revisar": "const pon = (sel, v) => { const el = document.querySelector(sel); if (!el) throw new Error('no está: ' + sel); el.value = v; el.dispatchEvent(new Event('input', {bubbles:true})); el.dispatchEvent(new Event('change', {bubbles:true})); }; const todos = (sel) => [...document.querySelectorAll(sel)].map(x => x.textContent.replace(/\\s+/g, ' ').trim()); return { toast: txt('.toast'), avisos: todos('.aviso') };"
+ },
+ {
+  "nombre": "ho07-rq-turnos",
+  "ruta": "horarios",
+  "tomas": 2,
+  "antes": "const pon = (sel, v) => { const el = document.querySelector(sel); if (!el) throw new Error('no está: ' + sel); el.value = v; el.dispatchEvent(new Event('input', {bubbles:true})); el.dispatchEvent(new Event('change', {bubbles:true})); }; const todos = (sel) => [...document.querySelectorAll(sel)].map(x => x.textContent.replace(/\\s+/g, ' ').trim()); C.acciones['as-reloj']({dataset:{valor:'16:30'}}); await pausa(250); await clic('[data-accion=\"ho-turnos\"]');",
+  "revisar": "const pon = (sel, v) => { const el = document.querySelector(sel); if (!el) throw new Error('no está: ' + sel); el.value = v; el.dispatchEvent(new Event('input', {bubbles:true})); el.dispatchEvent(new Event('change', {bubbles:true})); }; const todos = (sel) => [...document.querySelectorAll(sel)].map(x => x.textContent.replace(/\\s+/g, ' ').trim()); const r = { fichas: todos('.as-turno-ed legend') }; await clic('[data-accion=\"ho-turno-nuevo\"]'); const f = document.querySelector('#ho-turnos .as-turno-ed:last-child'); const set = (c, v) => { const x = f.querySelector('[data-c=\"' + c + '\"]'); x.value = v; }; set('nombre', 'Partido'); set('de', '09:00'); set('a', '18:00'); set('refrigerio', '30'); await clic('[data-accion=\"ho-turnos-guardar\"]'); r.error1 = txt('#ho-turnos-error'); set('refrigerio', '120'); await clic('[data-accion=\"ho-turnos-guardar\"]'); r.error2 = txt('#ho-turnos-error'); set('refrigerioDe', '13:00'); await clic('[data-accion=\"ho-turnos-guardar\"]', 500); r.toast = txt('.toast'); r.leyenda = todos('.as-leyenda > span'); return r;"
+ },
+ {
+  "nombre": "ho08-rq-turnos-panel",
+  "ruta": "horarios",
+  "tomas": 2,
+  "antes": "const pon = (sel, v) => { const el = document.querySelector(sel); if (!el) throw new Error('no está: ' + sel); el.value = v; el.dispatchEvent(new Event('input', {bubbles:true})); el.dispatchEvent(new Event('change', {bubbles:true})); }; const todos = (sel) => [...document.querySelectorAll(sel)].map(x => x.textContent.replace(/\\s+/g, ' ').trim()); C.acciones['as-reloj']({dataset:{valor:'16:30'}}); await pausa(250); await clic('[data-accion=\"ho-turnos\"]');",
+  "revisar": "const pon = (sel, v) => { const el = document.querySelector(sel); if (!el) throw new Error('no está: ' + sel); el.value = v; el.dispatchEvent(new Event('input', {bubbles:true})); el.dispatchEvent(new Event('change', {bubbles:true})); }; const todos = (sel) => [...document.querySelectorAll(sel)].map(x => x.textContent.replace(/\\s+/g, ' ').trim()); return { n: document.querySelectorAll('.as-turno-ed').length };"
+ },
+ {
+  "nombre": "ho09-dr",
+  "ruta": "horarios",
+  "tomas": 1,
+  "antes": "const pon = (sel, v) => { const el = document.querySelector(sel); if (!el) throw new Error('no está: ' + sel); el.value = v; el.dispatchEvent(new Event('input', {bubbles:true})); el.dispatchEvent(new Event('change', {bubbles:true})); }; const todos = (sel) => [...document.querySelectorAll(sel)].map(x => x.textContent.replace(/\\s+/g, ' ').trim()); C.acciones['as-reloj']({dataset:{valor:'16:30'}}); await pausa(250); await como('dr');",
+  "revisar": "const pon = (sel, v) => { const el = document.querySelector(sel); if (!el) throw new Error('no está: ' + sel); el.value = v; el.dispatchEvent(new Event('input', {bubbles:true})); el.dispatchEvent(new Event('change', {bubbles:true})); }; const todos = (sel) => [...document.querySelectorAll(sel)].map(x => x.textContent.replace(/\\s+/g, ' ').trim()); return { acciones: todos('.enc__acciones .btn'), sedes: todos('.chips .chip'), h2: txt('.as-controles h2'), mio: document.querySelectorAll('.hechos').length, botones: document.querySelectorAll('button.as-turno').length };"
+ },
+ {
+  "nombre": "ho10-lc",
+  "ruta": "horarios",
+  "tomas": 2,
+  "antes": "const pon = (sel, v) => { const el = document.querySelector(sel); if (!el) throw new Error('no está: ' + sel); el.value = v; el.dispatchEvent(new Event('input', {bubbles:true})); el.dispatchEvent(new Event('change', {bubbles:true})); }; const todos = (sel) => [...document.querySelectorAll(sel)].map(x => x.textContent.replace(/\\s+/g, ' ').trim()); C.acciones['as-reloj']({dataset:{valor:'16:30'}}); await pausa(250); await como('lc');",
+  "revisar": "const pon = (sel, v) => { const el = document.querySelector(sel); if (!el) throw new Error('no está: ' + sel); el.value = v; el.dispatchEvent(new Event('input', {bubbles:true})); el.dispatchEvent(new Event('change', {bubbles:true})); }; const todos = (sel) => [...document.querySelectorAll(sel)].map(x => x.textContent.replace(/\\s+/g, ' ').trim()); return { bajada: txt('.enc__bajada'), acciones: todos('.enc__acciones .btn'), tarjetas: todos('.dos-col h2'), semana: todos('.dos-col .tarjeta:first-child .hechos li'), prox: todos('.dos-col .tarjeta:last-child .hechos li'), botones: document.querySelectorAll('button.as-turno').length, celdas: document.querySelectorAll('span.as-turno').length, sedes: todos('.chips .chip'), avisos: todos('.aviso') };"
+ },
+ {
+  "nombre": "ho11-ct-jq",
+  "ruta": "horarios",
+  "tomas": 1,
+  "antes": "const pon = (sel, v) => { const el = document.querySelector(sel); if (!el) throw new Error('no está: ' + sel); el.value = v; el.dispatchEvent(new Event('input', {bubbles:true})); el.dispatchEvent(new Event('change', {bubbles:true})); }; const todos = (sel) => [...document.querySelectorAll(sel)].map(x => x.textContent.replace(/\\s+/g, ' ').trim()); C.miembro('jq').rol = 'contador'; await como('jq'); ",
+  "revisar": "const pon = (sel, v) => { const el = document.querySelector(sel); if (!el) throw new Error('no está: ' + sel); el.value = v; el.dispatchEvent(new Event('input', {bubbles:true})); el.dispatchEvent(new Event('change', {bubbles:true})); }; const todos = (sel) => [...document.querySelectorAll(sel)].map(x => x.textContent.replace(/\\s+/g, ' ').trim()); return { vacio: txt('.vacio') };"
+ },
+ {
+  "nombre": "ho12-ct-dr",
+  "ruta": "horarios",
+  "tomas": 1,
+  "antes": "const pon = (sel, v) => { const el = document.querySelector(sel); if (!el) throw new Error('no está: ' + sel); el.value = v; el.dispatchEvent(new Event('input', {bubbles:true})); el.dispatchEvent(new Event('change', {bubbles:true})); }; const todos = (sel) => [...document.querySelectorAll(sel)].map(x => x.textContent.replace(/\\s+/g, ' ').trim()); C.acciones['as-reloj']({dataset:{valor:'16:30'}}); await pausa(250); C.miembro('dr').rol = 'contador'; await como('dr'); ",
+  "revisar": "const pon = (sel, v) => { const el = document.querySelector(sel); if (!el) throw new Error('no está: ' + sel); el.value = v; el.dispatchEvent(new Event('input', {bubbles:true})); el.dispatchEvent(new Event('change', {bubbles:true})); }; const todos = (sel) => [...document.querySelectorAll(sel)].map(x => x.textContent.replace(/\\s+/g, ' ').trim()); return { acciones: todos('.enc__acciones .btn'), tarjetas: todos('.dos-col h2'), botones: document.querySelectorAll('button.as-turno').length };"
+ },
+ {
+  "nombre": "va01-rq-pedidos",
+  "ruta": "vacaciones",
+  "tomas": 2,
+  "antes": "const pon = (sel, v) => { const el = document.querySelector(sel); if (!el) throw new Error('no está: ' + sel); el.value = v; el.dispatchEvent(new Event('input', {bubbles:true})); el.dispatchEvent(new Event('change', {bubbles:true})); }; const todos = (sel) => [...document.querySelectorAll(sel)].map(x => x.textContent.replace(/\\s+/g, ' ').trim()); C.acciones['as-reloj']({dataset:{valor:'16:30'}}); await pausa(250); ",
+  "revisar": "const pon = (sel, v) => { const el = document.querySelector(sel); if (!el) throw new Error('no está: ' + sel); el.value = v; el.dispatchEvent(new Event('input', {bubbles:true})); el.dispatchEvent(new Event('change', {bubbles:true})); }; const todos = (sel) => [...document.querySelectorAll(sel)].map(x => x.textContent.replace(/\\s+/g, ' ').trim()); return { titulo: txt('h1'), tabs: todos('.pestanas [role=tab]'), chips: todos('.chips .chip'), tarjetas: todos('.as-sol'), accion: txt('.enc__acciones .btn') };"
+ },
+ {
+  "nombre": "va02-rq-aprobar",
+  "ruta": "vacaciones",
+  "tomas": 1,
+  "antes": "const pon = (sel, v) => { const el = document.querySelector(sel); if (!el) throw new Error('no está: ' + sel); el.value = v; el.dispatchEvent(new Event('input', {bubbles:true})); el.dispatchEvent(new Event('change', {bubbles:true})); }; const todos = (sel) => [...document.querySelectorAll(sel)].map(x => x.textContent.replace(/\\s+/g, ' ').trim()); C.acciones['as-reloj']({dataset:{valor:'16:30'}}); await pausa(250); await clic(porTexto('.as-sol', 'Lucía').querySelector('[data-accion=\"va-aprobar\"]'), 500);",
+  "revisar": "const pon = (sel, v) => { const el = document.querySelector(sel); if (!el) throw new Error('no está: ' + sel); el.value = v; el.dispatchEvent(new Event('input', {bubbles:true})); el.dispatchEvent(new Event('change', {bubbles:true})); }; const todos = (sel) => [...document.querySelectorAll(sel)].map(x => x.textContent.replace(/\\s+/g, ' ').trim()); const r = { toast: txt('.toast'), chips: todos('.chips .chip'), quedan: document.querySelectorAll('.as-sol').length, avisos: C.avisosAsistencia().map(a => a.titulo) }; r.resumen = C.resumenAsistencia('lc', 2026, 11); location.hash = 'horarios'; await pausa(500); await clic(porTexto('.segmento button', 'La próxima')); r.celda = txt('.as-sem tbody tr:nth-child(2) td:nth-of-type(5)'); return r;"
+ },
+ {
+  "nombre": "va03-rq-rechazar",
+  "ruta": "vacaciones",
+  "tomas": 1,
+  "antes": "const pon = (sel, v) => { const el = document.querySelector(sel); if (!el) throw new Error('no está: ' + sel); el.value = v; el.dispatchEvent(new Event('input', {bubbles:true})); el.dispatchEvent(new Event('change', {bubbles:true})); }; const todos = (sel) => [...document.querySelectorAll(sel)].map(x => x.textContent.replace(/\\s+/g, ' ').trim()); C.acciones['as-reloj']({dataset:{valor:'16:30'}}); await pausa(250); await clic(porTexto('.as-sol', 'Diego').querySelector('[data-accion=\"va-rechazar\"]')); window.__d = txt('.dialogo'); await clic('#va-resp-ok'); window.__e = txt('#va-resp-error');",
+  "revisar": "const pon = (sel, v) => { const el = document.querySelector(sel); if (!el) throw new Error('no está: ' + sel); el.value = v; el.dispatchEvent(new Event('input', {bubbles:true})); el.dispatchEvent(new Event('change', {bubbles:true})); }; const todos = (sel) => [...document.querySelectorAll(sel)].map(x => x.textContent.replace(/\\s+/g, ' ').trim()); const r = { dialogo: window.__d, error: window.__e }; pon('#va-resp', 'En enero cerramos inventario. Mejor en febrero.'); await clic('#va-resp-ok', 500); r.toast = txt('.toast'); await clic(porTexto('.chip', 'Rechazadas')); r.cerradas = todos('.as-sol'); return r;"
+ },
+ {
+  "nombre": "va04-rq-aprobadas",
+  "ruta": "vacaciones",
+  "tomas": 3,
+  "antes": "const pon = (sel, v) => { const el = document.querySelector(sel); if (!el) throw new Error('no está: ' + sel); el.value = v; el.dispatchEvent(new Event('input', {bubbles:true})); el.dispatchEvent(new Event('change', {bubbles:true})); }; const todos = (sel) => [...document.querySelectorAll(sel)].map(x => x.textContent.replace(/\\s+/g, ' ').trim()); C.acciones['as-reloj']({dataset:{valor:'16:30'}}); await pausa(250); await clic(porTexto('.chip', 'Aprobadas'));",
+  "revisar": "const pon = (sel, v) => { const el = document.querySelector(sel); if (!el) throw new Error('no está: ' + sel); el.value = v; el.dispatchEvent(new Event('input', {bubbles:true})); el.dispatchEvent(new Event('change', {bubbles:true})); }; const todos = (sel) => [...document.querySelectorAll(sel)].map(x => x.textContent.replace(/\\s+/g, ' ').trim()); return { n: document.querySelectorAll('.as-sol').length, anular: todos('.as-sol').filter(x => x.includes('Anular')).length, adjunto: todos('.as-adjunto') };"
+ },
+ {
+  "nombre": "va05-rq-anular",
+  "ruta": "vacaciones",
+  "tomas": 1,
+  "antes": "const pon = (sel, v) => { const el = document.querySelector(sel); if (!el) throw new Error('no está: ' + sel); el.value = v; el.dispatchEvent(new Event('input', {bubbles:true})); el.dispatchEvent(new Event('change', {bubbles:true})); }; const todos = (sel) => [...document.querySelectorAll(sel)].map(x => x.textContent.replace(/\\s+/g, ' ').trim()); C.acciones['as-reloj']({dataset:{valor:'16:30'}}); await pausa(250); await clic(porTexto('.chip', 'Aprobadas')); await clic('[data-accion=\"va-anular\"]'); pon('#va-resp', 'Milagros pidió cambiar la fecha.'); await clic('#va-resp-ok', 500);",
+  "revisar": "const pon = (sel, v) => { const el = document.querySelector(sel); if (!el) throw new Error('no está: ' + sel); el.value = v; el.dispatchEvent(new Event('input', {bubbles:true})); el.dispatchEvent(new Event('change', {bubbles:true})); }; const todos = (sel) => [...document.querySelectorAll(sel)].map(x => x.textContent.replace(/\\s+/g, ' ').trim()); const r = { toast: txt('.toast'), saldoMh: null }; await clic('#tab-va-saldos'); r.saldoMh = todos('.tabla tbody tr').filter(x => x.includes('Milagros')); return r;"
+ },
+ {
+  "nombre": "va06-rq-saldos",
+  "ruta": "vacaciones",
+  "tomas": 1,
+  "antes": "const pon = (sel, v) => { const el = document.querySelector(sel); if (!el) throw new Error('no está: ' + sel); el.value = v; el.dispatchEvent(new Event('input', {bubbles:true})); el.dispatchEvent(new Event('change', {bubbles:true})); }; const todos = (sel) => [...document.querySelectorAll(sel)].map(x => x.textContent.replace(/\\s+/g, ' ').trim()); C.acciones['as-reloj']({dataset:{valor:'16:30'}}); await pausa(250); await clic('#tab-va-saldos');",
+  "revisar": "const pon = (sel, v) => { const el = document.querySelector(sel); if (!el) throw new Error('no está: ' + sel); el.value = v; el.dispatchEvent(new Event('input', {bubbles:true})); el.dispatchEvent(new Event('change', {bubbles:true})); }; const todos = (sel) => [...document.querySelectorAll(sel)].map(x => x.textContent.replace(/\\s+/g, ' ').trim()); return { filas: todos('.tabla tbody tr'), nota: txt('.tabla-caja + p') };"
+ },
+ {
+  "nombre": "va07-rq-fuera",
+  "ruta": "vacaciones",
+  "tomas": 1,
+  "antes": "const pon = (sel, v) => { const el = document.querySelector(sel); if (!el) throw new Error('no está: ' + sel); el.value = v; el.dispatchEvent(new Event('input', {bubbles:true})); el.dispatchEvent(new Event('change', {bubbles:true})); }; const todos = (sel) => [...document.querySelectorAll(sel)].map(x => x.textContent.replace(/\\s+/g, ' ').trim()); C.acciones['as-reloj']({dataset:{valor:'16:30'}}); await pausa(250); await clic('#tab-va-fuera');",
+  "revisar": "const pon = (sel, v) => { const el = document.querySelector(sel); if (!el) throw new Error('no está: ' + sel); el.value = v; el.dispatchEvent(new Event('input', {bubbles:true})); el.dispatchEvent(new Event('change', {bubbles:true})); }; const todos = (sel) => [...document.querySelectorAll(sel)].map(x => x.textContent.replace(/\\s+/g, ' ').trim()); return { semanas: todos('.as-linea__semanas span'), filas: document.querySelectorAll('.as-linea__pista').length, barras: [...document.querySelectorAll('.as-linea__barra')].map(b => b.className + ' ' + b.style.gridColumn + ' ' + Math.round(b.getBoundingClientRect().width)), lista: todos('.lista-simple .as-fila') };"
+ },
+ {
+  "nombre": "va08-rq-registrar",
+  "ruta": "vacaciones",
+  "tomas": 2,
+  "antes": "const pon = (sel, v) => { const el = document.querySelector(sel); if (!el) throw new Error('no está: ' + sel); el.value = v; el.dispatchEvent(new Event('input', {bubbles:true})); el.dispatchEvent(new Event('change', {bubbles:true})); }; const todos = (sel) => [...document.querySelectorAll(sel)].map(x => x.textContent.replace(/\\s+/g, ' ').trim()); C.acciones['as-reloj']({dataset:{valor:'16:30'}}); await pausa(250); await clic('[data-accion=\"va-pedir\"]');",
+  "revisar": "const pon = (sel, v) => { const el = document.querySelector(sel); if (!el) throw new Error('no está: ' + sel); el.value = v; el.dispatchEvent(new Event('input', {bubbles:true})); el.dispatchEvent(new Event('change', {bubbles:true})); }; const todos = (sel) => [...document.querySelectorAll(sel)].map(x => x.textContent.replace(/\\s+/g, ' ').trim()); const r = { titulo: txt('#panel-titulo'), quien: [...document.querySelectorAll('#va-t option')].map(o => o.textContent), tipos: todos('.opcion b'), resumen: txt('#va-resumen'), boton: txt('#va-enviar') }; pon('#va-t', 'af'); await clic('[data-accion=\"va-tipo\"][data-valor=\"medico\"]'); await clic('[data-accion=\"va-adjuntar\"]'); pon('#va-desde', '2026-12-05'); pon('#va-hasta', '2026-12-06'); pon('#va-motivo', 'Faringitis.'); await pausa(200); r.resumen2 = txt('#va-resumen'); r.adjunto = txt('.as-adjunto'); window.__r = r;"
+ },
+ {
+  "nombre": "va09-rq-registrar-enviar",
+  "ruta": "vacaciones",
+  "tomas": 1,
+  "antes": "const pon = (sel, v) => { const el = document.querySelector(sel); if (!el) throw new Error('no está: ' + sel); el.value = v; el.dispatchEvent(new Event('input', {bubbles:true})); el.dispatchEvent(new Event('change', {bubbles:true})); }; const todos = (sel) => [...document.querySelectorAll(sel)].map(x => x.textContent.replace(/\\s+/g, ' ').trim()); C.acciones['as-reloj']({dataset:{valor:'16:30'}}); await pausa(250); await clic('[data-accion=\"va-pedir\"]'); pon('#va-t', 'af'); await clic('[data-accion=\"va-tipo\"][data-valor=\"medico\"]'); await clic('[data-accion=\"va-adjuntar\"]'); pon('#va-desde', '2026-12-05'); pon('#va-hasta', '2026-12-06'); pon('#va-motivo', 'Faringitis.'); await clic('#va-enviar', 500);",
+  "revisar": "const pon = (sel, v) => { const el = document.querySelector(sel); if (!el) throw new Error('no está: ' + sel); el.value = v; el.dispatchEvent(new Event('input', {bubbles:true})); el.dispatchEvent(new Event('change', {bubbles:true})); }; const todos = (sel) => [...document.querySelectorAll(sel)].map(x => x.textContent.replace(/\\s+/g, ' ').trim()); return { toast: txt('.toast'), filtro: txt('.chip[aria-pressed=true]'), primera: txt('.as-sol'), hoyAf: (function () { location.hash = 'asistencia'; return 1; })() };"
+ },
+ {
+  "nombre": "va10-rq-choque",
+  "ruta": "vacaciones",
+  "tomas": 1,
+  "antes": "const pon = (sel, v) => { const el = document.querySelector(sel); if (!el) throw new Error('no está: ' + sel); el.value = v; el.dispatchEvent(new Event('input', {bubbles:true})); el.dispatchEvent(new Event('change', {bubbles:true})); }; const todos = (sel) => [...document.querySelectorAll(sel)].map(x => x.textContent.replace(/\\s+/g, ' ').trim()); C.acciones['as-reloj']({dataset:{valor:'16:30'}}); await pausa(250); await clic('[data-accion=\"va-pedir\"]'); pon('#va-t', 'mh'); pon('#va-desde', '2026-12-08'); pon('#va-hasta', '2026-12-10'); await clic('#va-enviar');",
+  "revisar": "const pon = (sel, v) => { const el = document.querySelector(sel); if (!el) throw new Error('no está: ' + sel); el.value = v; el.dispatchEvent(new Event('input', {bubbles:true})); el.dispatchEvent(new Event('change', {bubbles:true})); }; const todos = (sel) => [...document.querySelectorAll(sel)].map(x => x.textContent.replace(/\\s+/g, ' ').trim()); return { resumen: txt('#va-resumen'), error: txt('#va-error') };"
+ },
+ {
+  "nombre": "va11-dr-pedidos",
+  "ruta": "vacaciones",
+  "tomas": 1,
+  "antes": "const pon = (sel, v) => { const el = document.querySelector(sel); if (!el) throw new Error('no está: ' + sel); el.value = v; el.dispatchEvent(new Event('input', {bubbles:true})); el.dispatchEvent(new Event('change', {bubbles:true})); }; const todos = (sel) => [...document.querySelectorAll(sel)].map(x => x.textContent.replace(/\\s+/g, ' ').trim()); C.acciones['as-reloj']({dataset:{valor:'16:30'}}); await pausa(250); await como('dr');",
+  "revisar": "const pon = (sel, v) => { const el = document.querySelector(sel); if (!el) throw new Error('no está: ' + sel); el.value = v; el.dispatchEvent(new Event('input', {bubbles:true})); el.dispatchEvent(new Event('change', {bubbles:true})); }; const todos = (sel) => [...document.querySelectorAll(sel)].map(x => x.textContent.replace(/\\s+/g, ' ').trim()); return { tabs: todos('.pestanas [role=tab]'), tarjetas: todos('.as-sol'), aprobar: document.querySelectorAll('[data-accion=\"va-aprobar\"]').length, accion: txt('.enc__acciones .btn'), avisos: C.avisosAsistencia().map(a => a.titulo + ' | ' + a.texto) };"
+ },
+ {
+  "nombre": "va12-dr-mias",
+  "ruta": "vacaciones",
+  "tomas": 2,
+  "antes": "const pon = (sel, v) => { const el = document.querySelector(sel); if (!el) throw new Error('no está: ' + sel); el.value = v; el.dispatchEvent(new Event('input', {bubbles:true})); el.dispatchEvent(new Event('change', {bubbles:true})); }; const todos = (sel) => [...document.querySelectorAll(sel)].map(x => x.textContent.replace(/\\s+/g, ' ').trim()); C.acciones['as-reloj']({dataset:{valor:'16:30'}}); await pausa(250); await como('dr'); await clic('#tab-va-mias');",
+  "revisar": "const pon = (sel, v) => { const el = document.querySelector(sel); if (!el) throw new Error('no está: ' + sel); el.value = v; el.dispatchEvent(new Event('input', {bubbles:true})); el.dispatchEvent(new Event('change', {bubbles:true})); }; const todos = (sel) => [...document.querySelectorAll(sel)].map(x => x.textContent.replace(/\\s+/g, ' ').trim()); const r = { cifras: todos('.cifra'), tarjetas: todos('.as-sol') }; await clic('[data-accion=\"va-pedir\"]'); r.quien = [...document.querySelectorAll('#va-t option')].map(o => o.textContent); r.resumen = txt('#va-resumen'); r.boton = txt('#va-enviar'); return r;"
+ },
+ {
+  "nombre": "va13-lc-mias",
+  "ruta": "vacaciones",
+  "tomas": 2,
+  "antes": "const pon = (sel, v) => { const el = document.querySelector(sel); if (!el) throw new Error('no está: ' + sel); el.value = v; el.dispatchEvent(new Event('input', {bubbles:true})); el.dispatchEvent(new Event('change', {bubbles:true})); }; const todos = (sel) => [...document.querySelectorAll(sel)].map(x => x.textContent.replace(/\\s+/g, ' ').trim()); C.acciones['as-reloj']({dataset:{valor:'16:30'}}); await pausa(250); await como('lc');",
+  "revisar": "const pon = (sel, v) => { const el = document.querySelector(sel); if (!el) throw new Error('no está: ' + sel); el.value = v; el.dispatchEvent(new Event('input', {bubbles:true})); el.dispatchEvent(new Event('change', {bubbles:true})); }; const todos = (sel) => [...document.querySelectorAll(sel)].map(x => x.textContent.replace(/\\s+/g, ' ').trim()); const r = { titulo: txt('h1'), tabs: document.querySelectorAll('.pestanas').length, cifras: todos('.cifra'), tarjetas: todos('.as-sol'), accion: txt('.enc__acciones .btn') }; await clic('[data-accion=\"va-retirar\"]', 500); r.toast = txt('.toast'); r.despues = todos('.as-sol .estado'); return r;"
+ },
+ {
+  "nombre": "va14-lc-pedir",
+  "ruta": "vacaciones",
+  "tomas": 1,
+  "antes": "const pon = (sel, v) => { const el = document.querySelector(sel); if (!el) throw new Error('no está: ' + sel); el.value = v; el.dispatchEvent(new Event('input', {bubbles:true})); el.dispatchEvent(new Event('change', {bubbles:true})); }; const todos = (sel) => [...document.querySelectorAll(sel)].map(x => x.textContent.replace(/\\s+/g, ' ').trim()); C.acciones['as-reloj']({dataset:{valor:'16:30'}}); await pausa(250); await como('lc'); await clic('[data-accion=\"va-pedir\"]');",
+  "revisar": "const pon = (sel, v) => { const el = document.querySelector(sel); if (!el) throw new Error('no está: ' + sel); el.value = v; el.dispatchEvent(new Event('input', {bubbles:true})); el.dispatchEvent(new Event('change', {bubbles:true})); }; const todos = (sel) => [...document.querySelectorAll(sel)].map(x => x.textContent.replace(/\\s+/g, ' ').trim()); const r = { titulo: txt('#panel-titulo'), quien: !!document.getElementById('va-t'), resumen: txt('#va-resumen'), boton: txt('#va-enviar') }; await clic('[data-accion=\"va-tipo\"][data-valor=\"permiso-pago\"]'); await clic('[data-accion=\"va-unidad\"][data-valor=\"horas\"]'); pon('#va-desde', '2026-12-15'); pon('#va-de', '10:00'); pon('#va-a', '12:30'); await clic('#va-enviar'); r.error = txt('#va-error'); pon('#va-motivo', 'Reunión en el colegio de mi hermano.'); r.resumen2 = txt('#va-resumen'); await clic('#va-enviar', 500); r.toast = txt('.toast'); r.primera = txt('.as-sol'); return r;"
+ },
+ {
+  "nombre": "va15-lc-pedir-panel",
+  "ruta": "vacaciones",
+  "tomas": 2,
+  "antes": "const pon = (sel, v) => { const el = document.querySelector(sel); if (!el) throw new Error('no está: ' + sel); el.value = v; el.dispatchEvent(new Event('input', {bubbles:true})); el.dispatchEvent(new Event('change', {bubbles:true})); }; const todos = (sel) => [...document.querySelectorAll(sel)].map(x => x.textContent.replace(/\\s+/g, ' ').trim()); C.acciones['as-reloj']({dataset:{valor:'16:30'}}); await pausa(250); await como('lc'); await clic('[data-accion=\"va-pedir\"]'); await clic('[data-accion=\"va-tipo\"][data-valor=\"permiso-sin-pago\"]'); await clic('[data-accion=\"va-unidad\"][data-valor=\"horas\"]');",
+  "revisar": "const pon = (sel, v) => { const el = document.querySelector(sel); if (!el) throw new Error('no está: ' + sel); el.value = v; el.dispatchEvent(new Event('input', {bubbles:true})); el.dispatchEvent(new Event('change', {bubbles:true})); }; const todos = (sel) => [...document.querySelectorAll(sel)].map(x => x.textContent.replace(/\\s+/g, ' ').trim()); return { campos: todos('#va-form label'), resumen: txt('#va-resumen') };"
+ },
+ {
+  "nombre": "va16-lc-pasado",
+  "ruta": "vacaciones",
+  "tomas": 1,
+  "antes": "const pon = (sel, v) => { const el = document.querySelector(sel); if (!el) throw new Error('no está: ' + sel); el.value = v; el.dispatchEvent(new Event('input', {bubbles:true})); el.dispatchEvent(new Event('change', {bubbles:true})); }; const todos = (sel) => [...document.querySelectorAll(sel)].map(x => x.textContent.replace(/\\s+/g, ' ').trim()); C.acciones['as-reloj']({dataset:{valor:'16:30'}}); await pausa(250); await como('lc'); await clic('[data-accion=\"va-pedir\"]'); pon('#va-desde', '2026-12-01'); pon('#va-hasta', '2026-12-02'); await clic('#va-enviar');",
+  "revisar": "const pon = (sel, v) => { const el = document.querySelector(sel); if (!el) throw new Error('no está: ' + sel); el.value = v; el.dispatchEvent(new Event('input', {bubbles:true})); el.dispatchEvent(new Event('change', {bubbles:true})); }; const todos = (sel) => [...document.querySelectorAll(sel)].map(x => x.textContent.replace(/\\s+/g, ' ').trim()); return { error: txt('#va-error') };"
+ },
+ {
+  "nombre": "va17-ct-jq",
+  "ruta": "vacaciones",
+  "tomas": 1,
+  "antes": "const pon = (sel, v) => { const el = document.querySelector(sel); if (!el) throw new Error('no está: ' + sel); el.value = v; el.dispatchEvent(new Event('input', {bubbles:true})); el.dispatchEvent(new Event('change', {bubbles:true})); }; const todos = (sel) => [...document.querySelectorAll(sel)].map(x => x.textContent.replace(/\\s+/g, ' ').trim()); C.miembro('jq').rol = 'contador'; await como('jq'); ",
+  "revisar": "const pon = (sel, v) => { const el = document.querySelector(sel); if (!el) throw new Error('no está: ' + sel); el.value = v; el.dispatchEvent(new Event('input', {bubbles:true})); el.dispatchEvent(new Event('change', {bubbles:true})); }; const todos = (sel) => [...document.querySelectorAll(sel)].map(x => x.textContent.replace(/\\s+/g, ' ').trim()); return { vacio: txt('.vacio'), avisos: C.avisosAsistencia() };"
+ },
+ {
+  "nombre": "va18-ct-dr",
+  "ruta": "vacaciones",
+  "tomas": 1,
+  "antes": "const pon = (sel, v) => { const el = document.querySelector(sel); if (!el) throw new Error('no está: ' + sel); el.value = v; el.dispatchEvent(new Event('input', {bubbles:true})); el.dispatchEvent(new Event('change', {bubbles:true})); }; const todos = (sel) => [...document.querySelectorAll(sel)].map(x => x.textContent.replace(/\\s+/g, ' ').trim()); C.acciones['as-reloj']({dataset:{valor:'16:30'}}); await pausa(250); C.miembro('dr').rol = 'contador'; await como('dr'); ",
+  "revisar": "const pon = (sel, v) => { const el = document.querySelector(sel); if (!el) throw new Error('no está: ' + sel); el.value = v; el.dispatchEvent(new Event('input', {bubbles:true})); el.dispatchEvent(new Event('change', {bubbles:true})); }; const todos = (sel) => [...document.querySelectorAll(sel)].map(x => x.textContent.replace(/\\s+/g, ' ').trim()); return { tabs: document.querySelectorAll('.pestanas').length, cifras: todos('.cifra'), accion: txt('.enc__acciones .btn'), aprobar: document.querySelectorAll('[data-accion=\"va-aprobar\"]').length };"
+ },
+ {
+  "nombre": "av01-avisos",
+  "ruta": "inicio",
+  "tomas": 1,
+  "antes": "const pon = (sel, v) => { const el = document.querySelector(sel); if (!el) throw new Error('no está: ' + sel); el.value = v; el.dispatchEvent(new Event('input', {bubbles:true})); el.dispatchEvent(new Event('change', {bubbles:true})); }; const todos = (sel) => [...document.querySelectorAll(sel)].map(x => x.textContent.replace(/\\s+/g, ' ').trim()); C.acciones['as-reloj']({dataset:{valor:'16:30'}}); await pausa(250); ",
+  "revisar": "const pon = (sel, v) => { const el = document.querySelector(sel); if (!el) throw new Error('no está: ' + sel); el.value = v; el.dispatchEvent(new Event('input', {bubbles:true})); el.dispatchEvent(new Event('change', {bubbles:true})); }; const todos = (sel) => [...document.querySelectorAll(sel)].map(x => x.textContent.replace(/\\s+/g, ' ').trim()); const r = { rq: C.avisosAsistencia() }; await como('dr'); r.dr = C.avisosAsistencia(); await como('lc'); r.lc = C.avisosAsistencia(); return r;"
+ },
+ {
+  "nombre": "av02-inicio-rq",
+  "ruta": "inicio",
+  "tomas": 2,
+  "antes": "const pon = (sel, v) => { const el = document.querySelector(sel); if (!el) throw new Error('no está: ' + sel); el.value = v; el.dispatchEvent(new Event('input', {bubbles:true})); el.dispatchEvent(new Event('change', {bubbles:true})); }; const todos = (sel) => [...document.querySelectorAll(sel)].map(x => x.textContent.replace(/\\s+/g, ' ').trim()); await como('rq'); C.acciones['as-reloj']({dataset:{valor:'16:30'}}); await pausa(250); C.resolver(); await pausa(400); { const b = document.querySelector('[data-accion=\"abrir-grupo\"][data-tipo=\"_otras\"]'); if (b) await clic(b); }",
+  "revisar": "const pon = (sel, v) => { const el = document.querySelector(sel); if (!el) throw new Error('no está: ' + sel); el.value = v; el.dispatchEvent(new Event('input', {bubbles:true})); el.dispatchEvent(new Event('change', {bubbles:true})); }; const todos = (sel) => [...document.querySelectorAll(sel)].map(x => x.textContent.replace(/\\s+/g, ' ').trim()); return { conAsistencia: document.querySelector('#app').innerText.split('\\n').filter(x => /pedidos de vacaciones|no marcó su salida|no tiene horario|avisos? más/.test(x)).slice(0, 8) };"
+ },
+ {
+  "nombre": "av03-menu",
+  "ruta": "asistencia",
+  "tomas": 1,
+  "antes": "const pon = (sel, v) => { const el = document.querySelector(sel); if (!el) throw new Error('no está: ' + sel); el.value = v; el.dispatchEvent(new Event('input', {bubbles:true})); el.dispatchEvent(new Event('change', {bubbles:true})); }; const todos = (sel) => [...document.querySelectorAll(sel)].map(x => x.textContent.replace(/\\s+/g, ' ').trim()); C.acciones['as-reloj']({dataset:{valor:'16:30'}}); await pausa(250); ",
+  "revisar": "const pon = (sel, v) => { const el = document.querySelector(sel); if (!el) throw new Error('no está: ' + sel); el.value = v; el.dispatchEvent(new Event('input', {bubbles:true})); el.dispatchEvent(new Event('change', {bubbles:true})); }; const todos = (sel) => [...document.querySelectorAll(sel)].map(x => x.textContent.replace(/\\s+/g, ' ').trim()); return { menu: [...document.querySelectorAll('.nav a')].filter(a => /asistencia|horarios|vacaciones/.test(a.getAttribute('href'))).map(a => a.textContent.trim() + (a.getAttribute('aria-current') ? ' *' : '')) };"
+ },
+ {
+  "nombre": "av04-plan-basico",
+  "ruta": "asistencia",
+  "tomas": 1,
+  "antes": "const pon = (sel, v) => { const el = document.querySelector(sel); if (!el) throw new Error('no está: ' + sel); el.value = v; el.dispatchEvent(new Event('input', {bubbles:true})); el.dispatchEvent(new Event('change', {bubbles:true})); }; const todos = (sel) => [...document.querySelectorAll(sel)].map(x => x.textContent.replace(/\\s+/g, ' ').trim()); C.E.negocioDatos.plan = 'p1'; C.guardar(); C.resolver(); await pausa(300);",
+  "revisar": "const pon = (sel, v) => { const el = document.querySelector(sel); if (!el) throw new Error('no está: ' + sel); el.value = v; el.dispatchEvent(new Event('input', {bubbles:true})); el.dispatchEvent(new Event('change', {bubbles:true})); }; const todos = (sel) => [...document.querySelectorAll(sel)].map(x => x.textContent.replace(/\\s+/g, ' ').trim()); return { titulo: txt('h1'), avisos: C.avisosAsistencia() };"
+ },
+ {
+  "nombre": "ce01-lc-mia",
+  "ruta": "asistencia",
+  "tomas": 3,
+  "antes": "const pon = (sel, v) => { const el = document.querySelector(sel); if (!el) throw new Error('no está: ' + sel); el.value = v; el.dispatchEvent(new Event('input', {bubbles:true})); el.dispatchEvent(new Event('change', {bubbles:true})); }; const todos = (sel) => [...document.querySelectorAll(sel)].map(x => x.textContent.replace(/\\s+/g, ' ').trim()); C.acciones['as-reloj']({dataset:{valor:'08:50'}}); await pausa(250); await como('lc');",
+  "revisar": "const pon = (sel, v) => { const el = document.querySelector(sel); if (!el) throw new Error('no está: ' + sel); el.value = v; el.dispatchEvent(new Event('input', {bubbles:true})); el.dispatchEvent(new Event('change', {bubbles:true})); }; const todos = (sel) => [...document.querySelectorAll(sel)].map(x => x.textContent.replace(/\\s+/g, ' ').trim()); return { boton: txt('.as-marcar'), filas: document.querySelectorAll('.fila-movil').length };",
+  "w": 390,
+  "h": 844
+ },
+ {
+  "nombre": "ce02-lc-pin",
+  "ruta": "asistencia",
+  "tomas": 1,
+  "antes": "const pon = (sel, v) => { const el = document.querySelector(sel); if (!el) throw new Error('no está: ' + sel); el.value = v; el.dispatchEvent(new Event('input', {bubbles:true})); el.dispatchEvent(new Event('change', {bubbles:true})); }; const todos = (sel) => [...document.querySelectorAll(sel)].map(x => x.textContent.replace(/\\s+/g, ' ').trim()); C.acciones['as-reloj']({dataset:{valor:'08:50'}}); await pausa(250); await como('lc'); await clic('.as-marcar'); await clic('[data-tecla=\"1\"]', 60); await clic('[data-tecla=\"2\"]', 60);",
+  "revisar": "const pon = (sel, v) => { const el = document.querySelector(sel); if (!el) throw new Error('no está: ' + sel); el.value = v; el.dispatchEvent(new Event('input', {bubbles:true})); el.dispatchEvent(new Event('change', {bubbles:true})); }; const todos = (sel) => [...document.querySelectorAll(sel)].map(x => x.textContent.replace(/\\s+/g, ' ').trim()); return { puntos: document.querySelectorAll('.pin-puntos .lleno').length };",
+  "w": 390,
+  "h": 844
+ },
+ {
+  "nombre": "ce03-rq-hoy",
+  "ruta": "asistencia",
+  "tomas": 3,
+  "antes": "const pon = (sel, v) => { const el = document.querySelector(sel); if (!el) throw new Error('no está: ' + sel); el.value = v; el.dispatchEvent(new Event('input', {bubbles:true})); el.dispatchEvent(new Event('change', {bubbles:true})); }; const todos = (sel) => [...document.querySelectorAll(sel)].map(x => x.textContent.replace(/\\s+/g, ' ').trim()); C.acciones['as-reloj']({dataset:{valor:'16:30'}}); await pausa(250); ",
+  "revisar": "const pon = (sel, v) => { const el = document.querySelector(sel); if (!el) throw new Error('no está: ' + sel); el.value = v; el.dispatchEvent(new Event('input', {bubbles:true})); el.dispatchEvent(new Event('change', {bubbles:true})); }; const todos = (sel) => [...document.querySelectorAll(sel)].map(x => x.textContent.replace(/\\s+/g, ' ').trim()); return { cifras: todos('.cifra').length };",
+  "w": 390,
+  "h": 844
+ },
+ {
+  "nombre": "ce04-rq-mes",
+  "ruta": "asistencia",
+  "tomas": 4,
+  "antes": "const pon = (sel, v) => { const el = document.querySelector(sel); if (!el) throw new Error('no está: ' + sel); el.value = v; el.dispatchEvent(new Event('input', {bubbles:true})); el.dispatchEvent(new Event('change', {bubbles:true})); }; const todos = (sel) => [...document.querySelectorAll(sel)].map(x => x.textContent.replace(/\\s+/g, ' ').trim()); C.acciones['as-reloj']({dataset:{valor:'16:30'}}); await pausa(250); await clic('#tab-as-mes');",
+  "revisar": "const pon = (sel, v) => { const el = document.querySelector(sel); if (!el) throw new Error('no está: ' + sel); el.value = v; el.dispatchEvent(new Event('input', {bubbles:true})); el.dispatchEvent(new Event('change', {bubbles:true})); }; const todos = (sel) => [...document.querySelectorAll(sel)].map(x => x.textContent.replace(/\\s+/g, ' ').trim()); return { tarjetas: document.querySelectorAll('.as-mes-tarjeta').length, ancho: getComputedStyle(document.querySelector('.as-mes-ancho')).display, celdas: document.querySelectorAll('.as-cal .as-c').length };",
+  "w": 390,
+  "h": 844
+ },
+ {
+  "nombre": "ce05-rq-mes-dia",
+  "ruta": "asistencia",
+  "tomas": 1,
+  "antes": "const pon = (sel, v) => { const el = document.querySelector(sel); if (!el) throw new Error('no está: ' + sel); el.value = v; el.dispatchEvent(new Event('input', {bubbles:true})); el.dispatchEvent(new Event('change', {bubbles:true})); }; const todos = (sel) => [...document.querySelectorAll(sel)].map(x => x.textContent.replace(/\\s+/g, ' ').trim()); C.acciones['as-reloj']({dataset:{valor:'16:30'}}); await pausa(250); await clic('#tab-as-mes'); await clic('.as-cal [data-accion=\"as-dia\"][data-t=\"lc\"][data-n=\"-3\"]');",
+  "revisar": "const pon = (sel, v) => { const el = document.querySelector(sel); if (!el) throw new Error('no está: ' + sel); el.value = v; el.dispatchEvent(new Event('input', {bubbles:true})); el.dispatchEvent(new Event('change', {bubbles:true})); }; const todos = (sel) => [...document.querySelectorAll(sel)].map(x => x.textContent.replace(/\\s+/g, ' ').trim()); return { burbuja: txt('.burbuja') };",
+  "w": 390,
+  "h": 844
+ },
+ {
+  "nombre": "ce06-rq-correcciones",
+  "ruta": "asistencia",
+  "tomas": 2,
+  "antes": "const pon = (sel, v) => { const el = document.querySelector(sel); if (!el) throw new Error('no está: ' + sel); el.value = v; el.dispatchEvent(new Event('input', {bubbles:true})); el.dispatchEvent(new Event('change', {bubbles:true})); }; const todos = (sel) => [...document.querySelectorAll(sel)].map(x => x.textContent.replace(/\\s+/g, ' ').trim()); C.acciones['as-reloj']({dataset:{valor:'16:30'}}); await pausa(250); await clic('#tab-as-correcciones');",
+  "revisar": "const pon = (sel, v) => { const el = document.querySelector(sel); if (!el) throw new Error('no está: ' + sel); el.value = v; el.dispatchEvent(new Event('input', {bubbles:true})); el.dispatchEvent(new Event('change', {bubbles:true})); }; const todos = (sel) => [...document.querySelectorAll(sel)].map(x => x.textContent.replace(/\\s+/g, ' ').trim()); return { n: document.querySelectorAll('.as-corr').length };",
+  "w": 390,
+  "h": 844
+ },
+ {
+  "nombre": "ce07-rq-corregir",
+  "ruta": "asistencia",
+  "tomas": 2,
+  "antes": "const pon = (sel, v) => { const el = document.querySelector(sel); if (!el) throw new Error('no está: ' + sel); el.value = v; el.dispatchEvent(new Event('input', {bubbles:true})); el.dispatchEvent(new Event('change', {bubbles:true})); }; const todos = (sel) => [...document.querySelectorAll(sel)].map(x => x.textContent.replace(/\\s+/g, ' ').trim()); C.acciones['as-reloj']({dataset:{valor:'16:30'}}); await pausa(250); await clic('.aviso-fila [data-accion=\"as-corregir\"]');",
+  "revisar": "const pon = (sel, v) => { const el = document.querySelector(sel); if (!el) throw new Error('no está: ' + sel); el.value = v; el.dispatchEvent(new Event('input', {bubbles:true})); el.dispatchEvent(new Event('change', {bubbles:true})); }; const todos = (sel) => [...document.querySelectorAll(sel)].map(x => x.textContent.replace(/\\s+/g, ' ').trim()); return { titulo: txt('#panel-titulo') };",
+  "w": 390,
+  "h": 844
+ },
+ {
+  "nombre": "ce08-rq-registro",
+  "ruta": "asistencia",
+  "tomas": 3,
+  "antes": "const pon = (sel, v) => { const el = document.querySelector(sel); if (!el) throw new Error('no está: ' + sel); el.value = v; el.dispatchEvent(new Event('input', {bubbles:true})); el.dispatchEvent(new Event('change', {bubbles:true})); }; const todos = (sel) => [...document.querySelectorAll(sel)].map(x => x.textContent.replace(/\\s+/g, ' ').trim()); C.acciones['as-reloj']({dataset:{valor:'16:30'}}); await pausa(250); await clic('#tab-as-registro');",
+  "revisar": "const pon = (sel, v) => { const el = document.querySelector(sel); if (!el) throw new Error('no está: ' + sel); el.value = v; el.dispatchEvent(new Event('input', {bubbles:true})); el.dispatchEvent(new Event('change', {bubbles:true})); }; const todos = (sel) => [...document.querySelectorAll(sel)].map(x => x.textContent.replace(/\\s+/g, ' ').trim()); return { filas: document.querySelectorAll('.fila-movil').length };",
+  "w": 390,
+  "h": 844
+ },
+ {
+  "nombre": "ce09-rq-kiosco",
+  "ruta": "asistencia",
+  "tomas": 1,
+  "antes": "const pon = (sel, v) => { const el = document.querySelector(sel); if (!el) throw new Error('no está: ' + sel); el.value = v; el.dispatchEvent(new Event('input', {bubbles:true})); el.dispatchEvent(new Event('change', {bubbles:true})); }; const todos = (sel) => [...document.querySelectorAll(sel)].map(x => x.textContent.replace(/\\s+/g, ' ').trim()); C.acciones['as-reloj']({dataset:{valor:'11:20'}}); await pausa(250); await clic('[data-accion=\"as-kiosco\"]');",
+  "revisar": "const pon = (sel, v) => { const el = document.querySelector(sel); if (!el) throw new Error('no está: ' + sel); el.value = v; el.dispatchEvent(new Event('input', {bubbles:true})); el.dispatchEvent(new Event('change', {bubbles:true})); }; const todos = (sel) => [...document.querySelectorAll(sel)].map(x => x.textContent.replace(/\\s+/g, ' ').trim()); return { gente: todos('.pdv-persona') };",
+  "w": 390,
+  "h": 844
+ },
+ {
+  "nombre": "ce10-rq-horarios",
+  "ruta": "horarios",
+  "tomas": 3,
+  "antes": "const pon = (sel, v) => { const el = document.querySelector(sel); if (!el) throw new Error('no está: ' + sel); el.value = v; el.dispatchEvent(new Event('input', {bubbles:true})); el.dispatchEvent(new Event('change', {bubbles:true})); }; const todos = (sel) => [...document.querySelectorAll(sel)].map(x => x.textContent.replace(/\\s+/g, ' ').trim()); C.acciones['as-reloj']({dataset:{valor:'16:30'}}); await pausa(250); ",
+  "revisar": "const pon = (sel, v) => { const el = document.querySelector(sel); if (!el) throw new Error('no está: ' + sel); el.value = v; el.dispatchEvent(new Event('input', {bubbles:true})); el.dispatchEvent(new Event('change', {bubbles:true})); }; const todos = (sel) => [...document.querySelectorAll(sel)].map(x => x.textContent.replace(/\\s+/g, ' ').trim()); return { anchos: [...document.querySelectorAll('.as-sem thead th')].map(th => Math.round(th.getBoundingClientRect().width)), tabla: Math.round(document.querySelector('.as-sem').getBoundingClientRect().width), caja: Math.round(document.querySelector('.tabla-caja').getBoundingClientRect().width) };",
+  "w": 390,
+  "h": 844
+ },
+ {
+  "nombre": "ce11-rq-horarios-prox",
+  "ruta": "horarios",
+  "tomas": 3,
+  "antes": "const pon = (sel, v) => { const el = document.querySelector(sel); if (!el) throw new Error('no está: ' + sel); el.value = v; el.dispatchEvent(new Event('input', {bubbles:true})); el.dispatchEvent(new Event('change', {bubbles:true})); }; const todos = (sel) => [...document.querySelectorAll(sel)].map(x => x.textContent.replace(/\\s+/g, ' ').trim()); C.acciones['as-reloj']({dataset:{valor:'16:30'}}); await pausa(250); await clic(porTexto('.segmento button', 'La próxima'));",
+  "revisar": "const pon = (sel, v) => { const el = document.querySelector(sel); if (!el) throw new Error('no está: ' + sel); el.value = v; el.dispatchEvent(new Event('input', {bubbles:true})); el.dispatchEvent(new Event('change', {bubbles:true})); }; const todos = (sel) => [...document.querySelectorAll(sel)].map(x => x.textContent.replace(/\\s+/g, ' ').trim()); return { avisos: todos('.aviso').length };",
+  "w": 390,
+  "h": 844
+ },
+ {
+  "nombre": "ce12-rq-horarios-menu",
+  "ruta": "horarios",
+  "tomas": 1,
+  "antes": "const pon = (sel, v) => { const el = document.querySelector(sel); if (!el) throw new Error('no está: ' + sel); el.value = v; el.dispatchEvent(new Event('input', {bubbles:true})); el.dispatchEvent(new Event('change', {bubbles:true})); }; const todos = (sel) => [...document.querySelectorAll(sel)].map(x => x.textContent.replace(/\\s+/g, ' ').trim()); C.acciones['as-reloj']({dataset:{valor:'16:30'}}); await pausa(250); await clic(porTexto('.segmento button', 'La próxima')); document.querySelector('button.as-turno[data-t=\"lc\"][data-n=\"5\"]').scrollIntoView({ block: 'center' }); await clic('button.as-turno[data-t=\"lc\"][data-n=\"5\"]');",
+  "revisar": "const pon = (sel, v) => { const el = document.querySelector(sel); if (!el) throw new Error('no está: ' + sel); el.value = v; el.dispatchEvent(new Event('input', {bubbles:true})); el.dispatchEvent(new Event('change', {bubbles:true})); }; const todos = (sel) => [...document.querySelectorAll(sel)].map(x => x.textContent.replace(/\\s+/g, ' ').trim()); return { menu: todos('.menu button') };",
+  "w": 390,
+  "h": 844
+ },
+ {
+  "nombre": "ce13-rq-avisar",
+  "ruta": "horarios",
+  "tomas": 2,
+  "antes": "const pon = (sel, v) => { const el = document.querySelector(sel); if (!el) throw new Error('no está: ' + sel); el.value = v; el.dispatchEvent(new Event('input', {bubbles:true})); el.dispatchEvent(new Event('change', {bubbles:true})); }; const todos = (sel) => [...document.querySelectorAll(sel)].map(x => x.textContent.replace(/\\s+/g, ' ').trim()); C.acciones['as-reloj']({dataset:{valor:'16:30'}}); await pausa(250); await clic('[data-accion=\"ho-avisar\"]');",
+  "revisar": "const pon = (sel, v) => { const el = document.querySelector(sel); if (!el) throw new Error('no está: ' + sel); el.value = v; el.dispatchEvent(new Event('input', {bubbles:true})); el.dispatchEvent(new Event('change', {bubbles:true})); }; const todos = (sel) => [...document.querySelectorAll(sel)].map(x => x.textContent.replace(/\\s+/g, ' ').trim()); return { boton: txt('#ho-avisar-btn') };",
+  "w": 390,
+  "h": 844
+ },
+ {
+  "nombre": "ce14-rq-turnos",
+  "ruta": "horarios",
+  "tomas": 3,
+  "antes": "const pon = (sel, v) => { const el = document.querySelector(sel); if (!el) throw new Error('no está: ' + sel); el.value = v; el.dispatchEvent(new Event('input', {bubbles:true})); el.dispatchEvent(new Event('change', {bubbles:true})); }; const todos = (sel) => [...document.querySelectorAll(sel)].map(x => x.textContent.replace(/\\s+/g, ' ').trim()); C.acciones['as-reloj']({dataset:{valor:'16:30'}}); await pausa(250); await clic('[data-accion=\"ho-turnos\"]');",
+  "revisar": "const pon = (sel, v) => { const el = document.querySelector(sel); if (!el) throw new Error('no está: ' + sel); el.value = v; el.dispatchEvent(new Event('input', {bubbles:true})); el.dispatchEvent(new Event('change', {bubbles:true})); }; const todos = (sel) => [...document.querySelectorAll(sel)].map(x => x.textContent.replace(/\\s+/g, ' ').trim()); return { n: document.querySelectorAll('.as-turno-ed').length };",
+  "w": 390,
+  "h": 844
+ },
+ {
+  "nombre": "ce15-lc-horarios",
+  "ruta": "horarios",
+  "tomas": 3,
+  "antes": "const pon = (sel, v) => { const el = document.querySelector(sel); if (!el) throw new Error('no está: ' + sel); el.value = v; el.dispatchEvent(new Event('input', {bubbles:true})); el.dispatchEvent(new Event('change', {bubbles:true})); }; const todos = (sel) => [...document.querySelectorAll(sel)].map(x => x.textContent.replace(/\\s+/g, ' ').trim()); C.acciones['as-reloj']({dataset:{valor:'16:30'}}); await pausa(250); await como('lc');",
+  "revisar": "const pon = (sel, v) => { const el = document.querySelector(sel); if (!el) throw new Error('no está: ' + sel); el.value = v; el.dispatchEvent(new Event('input', {bubbles:true})); el.dispatchEvent(new Event('change', {bubbles:true})); }; const todos = (sel) => [...document.querySelectorAll(sel)].map(x => x.textContent.replace(/\\s+/g, ' ').trim()); return { tarjetas: todos('.dos-col h2') };",
+  "w": 390,
+  "h": 844
+ },
+ {
+  "nombre": "ce16-rq-pedidos",
+  "ruta": "vacaciones",
+  "tomas": 3,
+  "antes": "const pon = (sel, v) => { const el = document.querySelector(sel); if (!el) throw new Error('no está: ' + sel); el.value = v; el.dispatchEvent(new Event('input', {bubbles:true})); el.dispatchEvent(new Event('change', {bubbles:true})); }; const todos = (sel) => [...document.querySelectorAll(sel)].map(x => x.textContent.replace(/\\s+/g, ' ').trim()); C.acciones['as-reloj']({dataset:{valor:'16:30'}}); await pausa(250); ",
+  "revisar": "const pon = (sel, v) => { const el = document.querySelector(sel); if (!el) throw new Error('no está: ' + sel); el.value = v; el.dispatchEvent(new Event('input', {bubbles:true})); el.dispatchEvent(new Event('change', {bubbles:true})); }; const todos = (sel) => [...document.querySelectorAll(sel)].map(x => x.textContent.replace(/\\s+/g, ' ').trim()); return { n: document.querySelectorAll('.as-sol').length };",
+  "w": 390,
+  "h": 844
+ },
+ {
+  "nombre": "ce17-rq-saldos",
+  "ruta": "vacaciones",
+  "tomas": 2,
+  "antes": "const pon = (sel, v) => { const el = document.querySelector(sel); if (!el) throw new Error('no está: ' + sel); el.value = v; el.dispatchEvent(new Event('input', {bubbles:true})); el.dispatchEvent(new Event('change', {bubbles:true})); }; const todos = (sel) => [...document.querySelectorAll(sel)].map(x => x.textContent.replace(/\\s+/g, ' ').trim()); C.acciones['as-reloj']({dataset:{valor:'16:30'}}); await pausa(250); await clic('#tab-va-saldos');",
+  "revisar": "const pon = (sel, v) => { const el = document.querySelector(sel); if (!el) throw new Error('no está: ' + sel); el.value = v; el.dispatchEvent(new Event('input', {bubbles:true})); el.dispatchEvent(new Event('change', {bubbles:true})); }; const todos = (sel) => [...document.querySelectorAll(sel)].map(x => x.textContent.replace(/\\s+/g, ' ').trim()); return { filas: document.querySelectorAll('.fila-movil').length };",
+  "w": 390,
+  "h": 844
+ },
+ {
+  "nombre": "ce18-rq-fuera",
+  "ruta": "vacaciones",
+  "tomas": 2,
+  "antes": "const pon = (sel, v) => { const el = document.querySelector(sel); if (!el) throw new Error('no está: ' + sel); el.value = v; el.dispatchEvent(new Event('input', {bubbles:true})); el.dispatchEvent(new Event('change', {bubbles:true})); }; const todos = (sel) => [...document.querySelectorAll(sel)].map(x => x.textContent.replace(/\\s+/g, ' ').trim()); C.acciones['as-reloj']({dataset:{valor:'16:30'}}); await pausa(250); await clic('#tab-va-fuera');",
+  "revisar": "const pon = (sel, v) => { const el = document.querySelector(sel); if (!el) throw new Error('no está: ' + sel); el.value = v; el.dispatchEvent(new Event('input', {bubbles:true})); el.dispatchEvent(new Event('change', {bubbles:true})); }; const todos = (sel) => [...document.querySelectorAll(sel)].map(x => x.textContent.replace(/\\s+/g, ' ').trim()); return { filas: document.querySelectorAll('.as-linea__pista').length };",
+  "w": 390,
+  "h": 844
+ },
+ {
+  "nombre": "ce19-lc-mias",
+  "ruta": "vacaciones",
+  "tomas": 3,
+  "antes": "const pon = (sel, v) => { const el = document.querySelector(sel); if (!el) throw new Error('no está: ' + sel); el.value = v; el.dispatchEvent(new Event('input', {bubbles:true})); el.dispatchEvent(new Event('change', {bubbles:true})); }; const todos = (sel) => [...document.querySelectorAll(sel)].map(x => x.textContent.replace(/\\s+/g, ' ').trim()); C.acciones['as-reloj']({dataset:{valor:'16:30'}}); await pausa(250); await como('lc');",
+  "revisar": "const pon = (sel, v) => { const el = document.querySelector(sel); if (!el) throw new Error('no está: ' + sel); el.value = v; el.dispatchEvent(new Event('input', {bubbles:true})); el.dispatchEvent(new Event('change', {bubbles:true})); }; const todos = (sel) => [...document.querySelectorAll(sel)].map(x => x.textContent.replace(/\\s+/g, ' ').trim()); return { cifras: todos('.cifra').length };",
+  "w": 390,
+  "h": 844
+ },
+ {
+  "nombre": "ce20-lc-pedir",
+  "ruta": "vacaciones",
+  "tomas": 3,
+  "antes": "const pon = (sel, v) => { const el = document.querySelector(sel); if (!el) throw new Error('no está: ' + sel); el.value = v; el.dispatchEvent(new Event('input', {bubbles:true})); el.dispatchEvent(new Event('change', {bubbles:true})); }; const todos = (sel) => [...document.querySelectorAll(sel)].map(x => x.textContent.replace(/\\s+/g, ' ').trim()); C.acciones['as-reloj']({dataset:{valor:'16:30'}}); await pausa(250); await como('lc'); await clic('[data-accion=\"va-pedir\"]');",
+  "revisar": "const pon = (sel, v) => { const el = document.querySelector(sel); if (!el) throw new Error('no está: ' + sel); el.value = v; el.dispatchEvent(new Event('input', {bubbles:true})); el.dispatchEvent(new Event('change', {bubbles:true})); }; const todos = (sel) => [...document.querySelectorAll(sel)].map(x => x.textContent.replace(/\\s+/g, ' ').trim()); return { resumen: txt('#va-resumen') };",
+  "w": 390,
+  "h": 844
+ },
+ {
+  "nombre": "ce21-rq-rechazar",
+  "ruta": "vacaciones",
+  "tomas": 1,
+  "antes": "const pon = (sel, v) => { const el = document.querySelector(sel); if (!el) throw new Error('no está: ' + sel); el.value = v; el.dispatchEvent(new Event('input', {bubbles:true})); el.dispatchEvent(new Event('change', {bubbles:true})); }; const todos = (sel) => [...document.querySelectorAll(sel)].map(x => x.textContent.replace(/\\s+/g, ' ').trim()); C.acciones['as-reloj']({dataset:{valor:'16:30'}}); await pausa(250); await clic('[data-accion=\"va-rechazar\"]');",
+  "revisar": "const pon = (sel, v) => { const el = document.querySelector(sel); if (!el) throw new Error('no está: ' + sel); el.value = v; el.dispatchEvent(new Event('input', {bubbles:true})); el.dispatchEvent(new Event('change', {bubbles:true})); }; const todos = (sel) => [...document.querySelectorAll(sel)].map(x => x.textContent.replace(/\\s+/g, ' ').trim()); return { dialogo: !!document.querySelector('.dialogo') };",
+  "w": 390,
+  "h": 844
+ },
+ {
+  "nombre": "ce22-jq-vacio",
+  "ruta": "asistencia",
+  "tomas": 1,
+  "antes": "const pon = (sel, v) => { const el = document.querySelector(sel); if (!el) throw new Error('no está: ' + sel); el.value = v; el.dispatchEvent(new Event('input', {bubbles:true})); el.dispatchEvent(new Event('change', {bubbles:true})); }; const todos = (sel) => [...document.querySelectorAll(sel)].map(x => x.textContent.replace(/\\s+/g, ' ').trim()); C.miembro('jq').rol = 'contador'; await como('jq'); ",
+  "revisar": "const pon = (sel, v) => { const el = document.querySelector(sel); if (!el) throw new Error('no está: ' + sel); el.value = v; el.dispatchEvent(new Event('input', {bubbles:true})); el.dispatchEvent(new Event('change', {bubbles:true})); }; const todos = (sel) => [...document.querySelectorAll(sel)].map(x => x.textContent.replace(/\\s+/g, ' ').trim()); return { vacio: txt('.vacio') };",
+  "w": 390,
+  "h": 844
+ },
+ {
+  "nombre": "os01-rq-mes",
+  "ruta": "asistencia",
+  "tomas": 1,
+  "antes": "const pon = (sel, v) => { const el = document.querySelector(sel); if (!el) throw new Error('no está: ' + sel); el.value = v; el.dispatchEvent(new Event('input', {bubbles:true})); el.dispatchEvent(new Event('change', {bubbles:true})); }; const todos = (sel) => [...document.querySelectorAll(sel)].map(x => x.textContent.replace(/\\s+/g, ' ').trim()); C.acciones['as-reloj']({dataset:{valor:'16:30'}}); await pausa(250); await clic('#tab-as-mes'); await clic('[data-accion=\"as-mes\"][data-valor=\"-1\"]');",
+  "revisar": "const pon = (sel, v) => { const el = document.querySelector(sel); if (!el) throw new Error('no está: ' + sel); el.value = v; el.dispatchEvent(new Event('input', {bubbles:true})); el.dispatchEvent(new Event('change', {bubbles:true})); }; const todos = (sel) => [...document.querySelectorAll(sel)].map(x => x.textContent.replace(/\\s+/g, ' ').trim()); return { mes: txt('.as-mes-nav b') };",
+  "oscuro": true
+ },
+ {
+  "nombre": "os02-rq-hoy",
+  "ruta": "asistencia",
+  "tomas": 1,
+  "antes": "const pon = (sel, v) => { const el = document.querySelector(sel); if (!el) throw new Error('no está: ' + sel); el.value = v; el.dispatchEvent(new Event('input', {bubbles:true})); el.dispatchEvent(new Event('change', {bubbles:true})); }; const todos = (sel) => [...document.querySelectorAll(sel)].map(x => x.textContent.replace(/\\s+/g, ' ').trim()); C.acciones['as-reloj']({dataset:{valor:'16:30'}}); await pausa(250); ",
+  "revisar": "const pon = (sel, v) => { const el = document.querySelector(sel); if (!el) throw new Error('no está: ' + sel); el.value = v; el.dispatchEvent(new Event('input', {bubbles:true})); el.dispatchEvent(new Event('change', {bubbles:true})); }; const todos = (sel) => [...document.querySelectorAll(sel)].map(x => x.textContent.replace(/\\s+/g, ' ').trim()); return { n: document.querySelectorAll('.as-fila').length };",
+  "oscuro": true
+ },
+ {
+  "nombre": "os03-lc-mia",
+  "ruta": "asistencia",
+  "tomas": 1,
+  "antes": "const pon = (sel, v) => { const el = document.querySelector(sel); if (!el) throw new Error('no está: ' + sel); el.value = v; el.dispatchEvent(new Event('input', {bubbles:true})); el.dispatchEvent(new Event('change', {bubbles:true})); }; const todos = (sel) => [...document.querySelectorAll(sel)].map(x => x.textContent.replace(/\\s+/g, ' ').trim()); C.acciones['as-reloj']({dataset:{valor:'13:30'}}); await pausa(250); await como('lc');",
+  "revisar": "const pon = (sel, v) => { const el = document.querySelector(sel); if (!el) throw new Error('no está: ' + sel); el.value = v; el.dispatchEvent(new Event('input', {bubbles:true})); el.dispatchEvent(new Event('change', {bubbles:true})); }; const todos = (sel) => [...document.querySelectorAll(sel)].map(x => x.textContent.replace(/\\s+/g, ' ').trim()); return { boton: txt('.as-marcar') };",
+  "oscuro": true
+ },
+ {
+  "nombre": "os04-rq-horarios",
+  "ruta": "horarios",
+  "tomas": 1,
+  "antes": "const pon = (sel, v) => { const el = document.querySelector(sel); if (!el) throw new Error('no está: ' + sel); el.value = v; el.dispatchEvent(new Event('input', {bubbles:true})); el.dispatchEvent(new Event('change', {bubbles:true})); }; const todos = (sel) => [...document.querySelectorAll(sel)].map(x => x.textContent.replace(/\\s+/g, ' ').trim()); C.acciones['as-reloj']({dataset:{valor:'16:30'}}); await pausa(250); await clic(porTexto('.segmento button', 'La próxima'));",
+  "revisar": "const pon = (sel, v) => { const el = document.querySelector(sel); if (!el) throw new Error('no está: ' + sel); el.value = v; el.dispatchEvent(new Event('input', {bubbles:true})); el.dispatchEvent(new Event('change', {bubbles:true})); }; const todos = (sel) => [...document.querySelectorAll(sel)].map(x => x.textContent.replace(/\\s+/g, ' ').trim()); return { avisos: todos('.aviso').length };",
+  "oscuro": true
+ },
+ {
+  "nombre": "os05-rq-pedidos",
+  "ruta": "vacaciones",
+  "tomas": 1,
+  "antes": "const pon = (sel, v) => { const el = document.querySelector(sel); if (!el) throw new Error('no está: ' + sel); el.value = v; el.dispatchEvent(new Event('input', {bubbles:true})); el.dispatchEvent(new Event('change', {bubbles:true})); }; const todos = (sel) => [...document.querySelectorAll(sel)].map(x => x.textContent.replace(/\\s+/g, ' ').trim()); C.acciones['as-reloj']({dataset:{valor:'16:30'}}); await pausa(250); ",
+  "revisar": "const pon = (sel, v) => { const el = document.querySelector(sel); if (!el) throw new Error('no está: ' + sel); el.value = v; el.dispatchEvent(new Event('input', {bubbles:true})); el.dispatchEvent(new Event('change', {bubbles:true})); }; const todos = (sel) => [...document.querySelectorAll(sel)].map(x => x.textContent.replace(/\\s+/g, ' ').trim()); return { n: document.querySelectorAll('.as-sol').length };",
+  "oscuro": true
+ },
+ {
+  "nombre": "os06-rq-fuera",
+  "ruta": "vacaciones",
+  "tomas": 1,
+  "antes": "const pon = (sel, v) => { const el = document.querySelector(sel); if (!el) throw new Error('no está: ' + sel); el.value = v; el.dispatchEvent(new Event('input', {bubbles:true})); el.dispatchEvent(new Event('change', {bubbles:true})); }; const todos = (sel) => [...document.querySelectorAll(sel)].map(x => x.textContent.replace(/\\s+/g, ' ').trim()); C.acciones['as-reloj']({dataset:{valor:'16:30'}}); await pausa(250); await clic('#tab-va-fuera');",
+  "revisar": "const pon = (sel, v) => { const el = document.querySelector(sel); if (!el) throw new Error('no está: ' + sel); el.value = v; el.dispatchEvent(new Event('input', {bubbles:true})); el.dispatchEvent(new Event('change', {bubbles:true})); }; const todos = (sel) => [...document.querySelectorAll(sel)].map(x => x.textContent.replace(/\\s+/g, ' ').trim()); return { n: document.querySelectorAll('.as-linea__barra').length };",
+  "oscuro": true
+ },
+ {
+  "nombre": "os07-cel-mes",
+  "ruta": "asistencia",
+  "tomas": 2,
+  "antes": "const pon = (sel, v) => { const el = document.querySelector(sel); if (!el) throw new Error('no está: ' + sel); el.value = v; el.dispatchEvent(new Event('input', {bubbles:true})); el.dispatchEvent(new Event('change', {bubbles:true})); }; const todos = (sel) => [...document.querySelectorAll(sel)].map(x => x.textContent.replace(/\\s+/g, ' ').trim()); C.acciones['as-reloj']({dataset:{valor:'16:30'}}); await pausa(250); await clic('#tab-as-mes');",
+  "revisar": "const pon = (sel, v) => { const el = document.querySelector(sel); if (!el) throw new Error('no está: ' + sel); el.value = v; el.dispatchEvent(new Event('input', {bubbles:true})); el.dispatchEvent(new Event('change', {bubbles:true})); }; const todos = (sel) => [...document.querySelectorAll(sel)].map(x => x.textContent.replace(/\\s+/g, ' ').trim()); return { n: document.querySelectorAll('.as-mes-tarjeta').length };",
+  "oscuro": true,
+  "w": 390,
+  "h": 844
+ },
+ {
+  "nombre": "os08-cel-horarios",
+  "ruta": "horarios",
+  "tomas": 2,
+  "antes": "const pon = (sel, v) => { const el = document.querySelector(sel); if (!el) throw new Error('no está: ' + sel); el.value = v; el.dispatchEvent(new Event('input', {bubbles:true})); el.dispatchEvent(new Event('change', {bubbles:true})); }; const todos = (sel) => [...document.querySelectorAll(sel)].map(x => x.textContent.replace(/\\s+/g, ' ').trim()); C.acciones['as-reloj']({dataset:{valor:'16:30'}}); await pausa(250); ",
+  "revisar": "const pon = (sel, v) => { const el = document.querySelector(sel); if (!el) throw new Error('no está: ' + sel); el.value = v; el.dispatchEvent(new Event('input', {bubbles:true})); el.dispatchEvent(new Event('change', {bubbles:true})); }; const todos = (sel) => [...document.querySelectorAll(sel)].map(x => x.textContent.replace(/\\s+/g, ' ').trim()); return { n: document.querySelectorAll('.as-turno').length };",
+  "oscuro": true,
+  "w": 390,
+  "h": 844
+ },
+ {
+  "nombre": "os09-cel-lc",
+  "ruta": "asistencia",
+  "tomas": 1,
+  "antes": "const pon = (sel, v) => { const el = document.querySelector(sel); if (!el) throw new Error('no está: ' + sel); el.value = v; el.dispatchEvent(new Event('input', {bubbles:true})); el.dispatchEvent(new Event('change', {bubbles:true})); }; const todos = (sel) => [...document.querySelectorAll(sel)].map(x => x.textContent.replace(/\\s+/g, ' ').trim()); C.acciones['as-reloj']({dataset:{valor:'08:50'}}); await pausa(250); await como('lc');",
+  "revisar": "const pon = (sel, v) => { const el = document.querySelector(sel); if (!el) throw new Error('no está: ' + sel); el.value = v; el.dispatchEvent(new Event('input', {bubbles:true})); el.dispatchEvent(new Event('change', {bubbles:true})); }; const todos = (sel) => [...document.querySelectorAll(sel)].map(x => x.textContent.replace(/\\s+/g, ' ').trim()); return { boton: txt('.as-marcar') };",
+  "oscuro": true,
+  "w": 390,
+  "h": 844
+ },
+ {
+  "nombre": "me01-1024-mes",
+  "ruta": "asistencia",
+  "tomas": 2,
+  "antes": "const pon = (sel, v) => { const el = document.querySelector(sel); if (!el) throw new Error('no está: ' + sel); el.value = v; el.dispatchEvent(new Event('input', {bubbles:true})); el.dispatchEvent(new Event('change', {bubbles:true})); }; const todos = (sel) => [...document.querySelectorAll(sel)].map(x => x.textContent.replace(/\\s+/g, ' ').trim()); C.acciones['as-reloj']({dataset:{valor:'16:30'}}); await pausa(250); await clic('#tab-as-mes');",
+  "revisar": "const pon = (sel, v) => { const el = document.querySelector(sel); if (!el) throw new Error('no está: ' + sel); el.value = v; el.dispatchEvent(new Event('input', {bubbles:true})); el.dispatchEvent(new Event('change', {bubbles:true})); }; const todos = (sel) => [...document.querySelectorAll(sel)].map(x => x.textContent.replace(/\\s+/g, ' ').trim()); return { ancho: getComputedStyle(document.querySelector('.as-mes-ancho')).display };",
+  "w": 1024,
+  "h": 768
+ },
+ {
+  "nombre": "me02-1024-horarios",
+  "ruta": "horarios",
+  "tomas": 2,
+  "antes": "const pon = (sel, v) => { const el = document.querySelector(sel); if (!el) throw new Error('no está: ' + sel); el.value = v; el.dispatchEvent(new Event('input', {bubbles:true})); el.dispatchEvent(new Event('change', {bubbles:true})); }; const todos = (sel) => [...document.querySelectorAll(sel)].map(x => x.textContent.replace(/\\s+/g, ' ').trim()); C.acciones['as-reloj']({dataset:{valor:'16:30'}}); await pausa(250); await clic(porTexto('.segmento button', 'La próxima'));",
+  "revisar": "const pon = (sel, v) => { const el = document.querySelector(sel); if (!el) throw new Error('no está: ' + sel); el.value = v; el.dispatchEvent(new Event('input', {bubbles:true})); el.dispatchEvent(new Event('change', {bubbles:true})); }; const todos = (sel) => [...document.querySelectorAll(sel)].map(x => x.textContent.replace(/\\s+/g, ' ').trim()); return { n: document.querySelectorAll('.as-turno').length };",
+  "w": 1024,
+  "h": 768
+ },
+ {
+  "nombre": "me03-1024-hoy",
+  "ruta": "asistencia",
+  "tomas": 1,
+  "antes": "const pon = (sel, v) => { const el = document.querySelector(sel); if (!el) throw new Error('no está: ' + sel); el.value = v; el.dispatchEvent(new Event('input', {bubbles:true})); el.dispatchEvent(new Event('change', {bubbles:true})); }; const todos = (sel) => [...document.querySelectorAll(sel)].map(x => x.textContent.replace(/\\s+/g, ' ').trim()); C.acciones['as-reloj']({dataset:{valor:'16:30'}}); await pausa(250); ",
+  "revisar": "const pon = (sel, v) => { const el = document.querySelector(sel); if (!el) throw new Error('no está: ' + sel); el.value = v; el.dispatchEvent(new Event('input', {bubbles:true})); el.dispatchEvent(new Event('change', {bubbles:true})); }; const todos = (sel) => [...document.querySelectorAll(sel)].map(x => x.textContent.replace(/\\s+/g, ' ').trim()); return { n: document.querySelectorAll('.as-fila').length };",
+  "w": 1024,
+  "h": 768
+ },
+ {
+  "nombre": "me04-1024-pedidos",
+  "ruta": "vacaciones",
+  "tomas": 1,
+  "antes": "const pon = (sel, v) => { const el = document.querySelector(sel); if (!el) throw new Error('no está: ' + sel); el.value = v; el.dispatchEvent(new Event('input', {bubbles:true})); el.dispatchEvent(new Event('change', {bubbles:true})); }; const todos = (sel) => [...document.querySelectorAll(sel)].map(x => x.textContent.replace(/\\s+/g, ' ').trim()); C.acciones['as-reloj']({dataset:{valor:'16:30'}}); await pausa(250); ",
+  "revisar": "const pon = (sel, v) => { const el = document.querySelector(sel); if (!el) throw new Error('no está: ' + sel); el.value = v; el.dispatchEvent(new Event('input', {bubbles:true})); el.dispatchEvent(new Event('change', {bubbles:true})); }; const todos = (sel) => [...document.querySelectorAll(sel)].map(x => x.textContent.replace(/\\s+/g, ' ').trim()); return { n: document.querySelectorAll('.as-sol').length };",
+  "w": 1024,
+  "h": 768
+ }
+]

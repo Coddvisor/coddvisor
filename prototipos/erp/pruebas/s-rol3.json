@@ -1,0 +1,140 @@
+[
+ {
+  "nombre": "r3-guias-pro",
+  "ruta": "guias",
+  "tomas": 2,
+  "revisar": "return [...document.querySelectorAll('tbody tr')].map(x => x.textContent.replace(/\\s+/g, ' ').trim().slice(0, 110));"
+ },
+ {
+  "nombre": "r3-guias-pre",
+  "ruta": "inicio",
+  "antes": "C.E.negocioDatos.plan = 'p3'; C.guardar(); C.resolver(); await pausa(300); C.ir('guias'); await pausa(500);",
+  "tomas": 2,
+  "revisar": "return [...document.querySelectorAll('tbody tr')].map(x => x.textContent.replace(/\\s+/g, ' ').trim().slice(0, 110));"
+ },
+ {
+  "nombre": "r3-traslados-pre",
+  "ruta": "inicio",
+  "antes": "C.E.negocioDatos.plan = 'p3'; C.guardar(); C.resolver(); await pausa(300); C.ir('traslados'); await pausa(500);",
+  "revisar": "return [...document.querySelectorAll('tbody tr')].map(x => x.textContent.replace(/\\s+/g, ' ').trim().slice(0, 110));"
+ },
+ {
+  "nombre": "r3-tras-T-0010",
+  "ruta": "inicio",
+  "antes": "C.E.negocioDatos.plan = 'p3'; C.guardar(); C.resolver(); await pausa(300); C.ir('traslado-T-0010'); await pausa(500);",
+  "revisar": "const a = document.querySelector('aside a.mono'); return { guia: a ? a.textContent + ' -> ' + a.getAttribute('href') : txt('aside .tarjeta'), pasos: [...document.querySelectorAll('.o4-tiempo li')].map(x => x.textContent.replace(/\\s+/g, ' ').trim()), aviso: txt('.aviso') };"
+ },
+ {
+  "nombre": "r3-guia-de-T-0010",
+  "ruta": "inicio",
+  "antes": "C.E.negocioDatos.plan = 'p3'; C.guardar(); C.resolver(); await pausa(300); const g = C.guias().find(x => x.traslado === 'T-0010'); C.ir('guia-' + g.id); await pausa(500);",
+  "tomas": 2,
+  "revisar": "return { h1: txt('h1'), bajada: txt('.encabezado__bajada, .encabezado p') , ficha: [...document.querySelectorAll('.o2-ficha dt')].map((d, i) => d.textContent + ': ' + d.nextElementSibling.textContent.replace(/\\s+/g, ' ').trim()).slice(0, 9) };"
+ },
+ {
+  "nombre": "r3-tras-T-0011",
+  "ruta": "inicio",
+  "antes": "C.E.negocioDatos.plan = 'p3'; C.guardar(); C.resolver(); await pausa(300); C.ir('traslado-T-0011'); await pausa(500);",
+  "revisar": "const a = document.querySelector('aside a.mono'); return { guia: a ? a.textContent + ' -> ' + a.getAttribute('href') : txt('aside .tarjeta'), pasos: [...document.querySelectorAll('.o4-tiempo li')].map(x => x.textContent.replace(/\\s+/g, ' ').trim()), aviso: txt('.aviso') };"
+ },
+ {
+  "nombre": "r3-guia-de-T-0011",
+  "ruta": "inicio",
+  "antes": "C.E.negocioDatos.plan = 'p3'; C.guardar(); C.resolver(); await pausa(300); const g = C.guias().find(x => x.traslado === 'T-0011'); C.ir('guia-' + g.id); await pausa(500);",
+  "tomas": 2,
+  "revisar": "return { h1: txt('h1'), bajada: txt('.encabezado__bajada, .encabezado p') , ficha: [...document.querySelectorAll('.o2-ficha dt')].map((d, i) => d.textContent + ': ' + d.nextElementSibling.textContent.replace(/\\s+/g, ' ').trim()).slice(0, 9) };"
+ },
+ {
+  "nombre": "r3-tras-T-0012",
+  "ruta": "inicio",
+  "antes": "C.E.negocioDatos.plan = 'p3'; C.guardar(); C.resolver(); await pausa(300); C.ir('traslado-T-0012'); await pausa(500);",
+  "revisar": "const a = document.querySelector('aside a.mono'); return { guia: a ? a.textContent + ' -> ' + a.getAttribute('href') : txt('aside .tarjeta'), pasos: [...document.querySelectorAll('.o4-tiempo li')].map(x => x.textContent.replace(/\\s+/g, ' ').trim()), aviso: txt('.aviso') };"
+ },
+ {
+  "nombre": "r3-guia-de-T-0012",
+  "ruta": "inicio",
+  "antes": "C.E.negocioDatos.plan = 'p3'; C.guardar(); C.resolver(); await pausa(300); const g = C.guias().find(x => x.traslado === 'T-0012'); C.ir('guia-' + g.id); await pausa(500);",
+  "tomas": 2,
+  "revisar": "return { h1: txt('h1'), bajada: txt('.encabezado__bajada, .encabezado p') , ficha: [...document.querySelectorAll('.o2-ficha dt')].map((d, i) => d.textContent + ': ' + d.nextElementSibling.textContent.replace(/\\s+/g, ' ').trim()).slice(0, 9) };"
+ },
+ {
+  "nombre": "r3-tras-T-0013",
+  "ruta": "inicio",
+  "antes": "C.E.negocioDatos.plan = 'p3'; C.guardar(); C.resolver(); await pausa(300); C.ir('traslado-T-0013'); await pausa(500);",
+  "revisar": "const a = document.querySelector('aside a.mono'); return { guia: a ? a.textContent + ' -> ' + a.getAttribute('href') : txt('aside .tarjeta'), pasos: [...document.querySelectorAll('.o4-tiempo li')].map(x => x.textContent.replace(/\\s+/g, ' ').trim()), aviso: txt('.aviso') };"
+ },
+ {
+  "nombre": "r3-guia-de-T-0013",
+  "ruta": "inicio",
+  "antes": "C.E.negocioDatos.plan = 'p3'; C.guardar(); C.resolver(); await pausa(300); const g = C.guias().find(x => x.traslado === 'T-0013'); C.ir('guia-' + g.id); await pausa(500);",
+  "tomas": 2,
+  "revisar": "return { h1: txt('h1'), bajada: txt('.encabezado__bajada, .encabezado p') , ficha: [...document.querySelectorAll('.o2-ficha dt')].map((d, i) => d.textContent + ': ' + d.nextElementSibling.textContent.replace(/\\s+/g, ' ').trim()).slice(0, 9) };"
+ },
+ {
+  "nombre": "r3-tras-T-0014",
+  "ruta": "inicio",
+  "antes": "C.E.negocioDatos.plan = 'p3'; C.guardar(); C.resolver(); await pausa(300); C.ir('traslado-T-0014'); await pausa(500);",
+  "revisar": "const a = document.querySelector('aside a.mono'); return { guia: a ? a.textContent + ' -> ' + a.getAttribute('href') : txt('aside .tarjeta'), pasos: [...document.querySelectorAll('.o4-tiempo li')].map(x => x.textContent.replace(/\\s+/g, ' ').trim()), aviso: txt('.aviso') };"
+ },
+ {
+  "nombre": "r3-guia-de-T-0014",
+  "ruta": "inicio",
+  "antes": "C.E.negocioDatos.plan = 'p3'; C.guardar(); C.resolver(); await pausa(300); const g = C.guias().find(x => x.traslado === 'T-0014'); C.ir('guia-' + g.id); await pausa(500);",
+  "tomas": 2,
+  "revisar": "return { h1: txt('h1'), bajada: txt('.encabezado__bajada, .encabezado p') , ficha: [...document.querySelectorAll('.o2-ficha dt')].map((d, i) => d.textContent + ': ' + d.nextElementSibling.textContent.replace(/\\s+/g, ' ').trim()).slice(0, 9) };"
+ },
+ {
+  "nombre": "r3-tras-T-0015",
+  "ruta": "inicio",
+  "antes": "C.E.negocioDatos.plan = 'p3'; C.guardar(); C.resolver(); await pausa(300); C.ir('traslado-T-0015'); await pausa(500);",
+  "revisar": "const a = document.querySelector('aside a.mono'); return { guia: a ? a.textContent + ' -> ' + a.getAttribute('href') : txt('aside .tarjeta'), pasos: [...document.querySelectorAll('.o4-tiempo li')].map(x => x.textContent.replace(/\\s+/g, ' ').trim()), aviso: txt('.aviso') };"
+ },
+ {
+  "nombre": "r3-guia-de-T-0015",
+  "ruta": "inicio",
+  "antes": "C.E.negocioDatos.plan = 'p3'; C.guardar(); C.resolver(); await pausa(300); const g = C.guias().find(x => x.traslado === 'T-0015'); C.ir('guia-' + g.id); await pausa(500);",
+  "tomas": 2,
+  "revisar": "return { h1: txt('h1'), bajada: txt('.encabezado__bajada, .encabezado p') , ficha: [...document.querySelectorAll('.o2-ficha dt')].map((d, i) => d.textContent + ': ' + d.nextElementSibling.textContent.replace(/\\s+/g, ' ').trim()).slice(0, 9) };"
+ },
+ {
+  "nombre": "r3-guia-pro-traslado",
+  "ruta": "inicio",
+  "antes": "const g = C.guias().find(x => x.traslado === 'T-0012'); C.ir('guia-' + g.id); await pausa(400); await clic(document.querySelector('.o2-ficha a[href^=\"#traslado-\"]'), 600);",
+  "revisar": "return { ruta: location.hash, h1: txt('h1'), candado: txt('.vacio') };"
+ },
+ {
+  "nombre": "r3-guias-pre-cel",
+  "ruta": "inicio",
+  "w": 390,
+  "h": 844,
+  "antes": "C.E.negocioDatos.plan = 'p3'; C.guardar(); C.resolver(); await pausa(300); C.ir('guias'); await pausa(500);",
+  "tomas": 2
+ },
+ {
+  "nombre": "r3-guia-feria-cel",
+  "ruta": "inicio",
+  "w": 390,
+  "h": 844,
+  "antes": "C.E.negocioDatos.plan = 'p3'; C.guardar(); C.resolver(); await pausa(300); const g = C.guias().find(x => x.traslado === 'T-0011'); C.ir('guia-' + g.id); await pausa(500);",
+  "tomas": 2
+ },
+ {
+  "nombre": "r3-tras-cel",
+  "ruta": "inicio",
+  "w": 390,
+  "h": 844,
+  "antes": "C.E.negocioDatos.plan = 'p3'; C.guardar(); C.resolver(); await pausa(300); C.ir('traslado-T-0015'); await pausa(500);",
+  "tomas": 2
+ },
+ {
+  "nombre": "r3-cont",
+  "ruta": "inicio",
+  "revisar": "return { cont: C.E.o2 ? C.E.o2.cont : null, n: C.guias().length, cont2: C.E.o2.cont, ids: C.guias().map(g => g.id.slice(-2) + ' ' + g.motivo + ' ' + (g.traslado || g.venta || '') + ' ' + C.fecha(g.fecha)) };"
+ },
+ {
+  "nombre": "r3-nueva-traslado",
+  "ruta": "inicio",
+  "antes": "C.E.negocioDatos.plan = 'p3'; C.guardar(); C.resolver(); await pausa(300); C.ir('traslado-T-0016'); await pausa(500);",
+  "revisar": "return { h1: txt('h1'), guia: txt('aside .tarjeta') };"
+ }
+]

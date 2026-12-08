@@ -1,0 +1,613 @@
+[
+ {
+  "nombre": "pc-lista",
+  "ruta": "ventas",
+  "w": 1440,
+  "h": 900
+ },
+ {
+  "nombre": "pc-clic-ventas",
+  "ruta": "inicio",
+  "antes": "await clic('.lateral a[href=\"#venta-nueva\"]', 700);",
+  "w": 1440,
+  "h": 900
+ },
+ {
+  "nombre": "pc1280-lista",
+  "ruta": "ventas",
+  "w": 1280,
+  "h": 800
+ },
+ {
+  "nombre": "tab-lista",
+  "ruta": "ventas",
+  "w": 820,
+  "h": 1000
+ },
+ {
+  "nombre": "cel-lista",
+  "ruta": "ventas",
+  "w": 390,
+  "h": 844
+ },
+ {
+  "nombre": "cel-tab-ventas",
+  "ruta": "inicio",
+  "antes": "await clic('.pestanas-celular a[href=\"#venta-nueva\"]', 700);",
+  "w": 390,
+  "h": 844
+ },
+ {
+  "nombre": "cel-mas",
+  "ruta": "inicio",
+  "antes": "await clic('[data-accion=\"mas-celular\"]', 700);",
+  "w": 390,
+  "h": 844
+ },
+ {
+  "nombre": "pc-pdv-700",
+  "ruta": "venta-nueva",
+  "antes": "C.E.borradores.venta = {cliente:'publico', comp:'boleta', vendedor:'rq', nota:'', lineas:[{p:'casaca-denim', v:'M|azul', cant:3, precio:139, costo:68},{p:'botin-chelsea', v:'38|negro', cant:2, precio:189, costo:90}]}; C.guardar(); C.resolver(); await w(500);",
+  "w": 1440,
+  "h": 900
+ },
+ {
+  "nombre": "pc-pdv-700-cobrar",
+  "ruta": "venta-nueva",
+  "antes": "C.E.borradores.venta = {cliente:'publico', comp:'boleta', vendedor:'rq', nota:'', lineas:[{p:'casaca-denim', v:'M|azul', cant:3, precio:139, costo:68},{p:'botin-chelsea', v:'38|negro', cant:2, precio:189, costo:90}]}; C.guardar(); C.resolver(); await w(500); await clic('#pdv-pie [data-accion=\"pdv-cobrar\"]', 700);",
+  "w": 1440,
+  "h": 900
+ },
+ {
+  "nombre": "pc-compra",
+  "ruta": "compra-nueva",
+  "w": 1440,
+  "h": 900
+ },
+ {
+  "nombre": "pc-ajustes-comp",
+  "ruta": "ajustes-comprobantes",
+  "w": 1440,
+  "h": 900
+ },
+ {
+  "nombre": "cel-pdv-700",
+  "ruta": "venta-nueva",
+  "antes": "C.E.borradores.venta = {cliente:'publico', comp:'boleta', vendedor:'rq', nota:'', lineas:[{p:'casaca-denim', v:'M|azul', cant:3, precio:139, costo:68},{p:'botin-chelsea', v:'38|negro', cant:2, precio:189, costo:90}]}; C.guardar(); C.resolver(); await w(500); await clic('#pdv-pie-cel [data-accion=\"pdv-ver-venta\"]', 400);",
+  "w": 390,
+  "h": 844
+ },
+ {
+  "nombre": "cel-abrir-ruc",
+  "ruta": "abrir-preguntas",
+  "w": 390,
+  "h": 844
+ },
+ {
+  "nombre": "cel-compra",
+  "ruta": "compra-nueva",
+  "w": 390,
+  "h": 844
+ },
+ {
+  "nombre": "pc1440",
+  "ruta": "venta-nueva",
+  "antes": "C.E.borradores.venta = {cliente:'publico', comp:'boleta', vendedor:'rq', nota:'', lineas:[{p:'polo-basico', v:'M|negro', cant:2, precio:29.9, costo:12.5}]}; C.guardar(); C.resolver(); await w(500);",
+  "w": 1440,
+  "h": 900
+ },
+ {
+  "nombre": "pc1280",
+  "ruta": "venta-nueva",
+  "w": 1280,
+  "h": 800
+ },
+ {
+  "nombre": "tab820",
+  "ruta": "venta-nueva",
+  "w": 820,
+  "h": 1000
+ },
+ {
+  "nombre": "cel390",
+  "ruta": "venta-nueva",
+  "antes": "C.E.borradores.venta = {cliente:'publico', comp:'factura', vendedor:'rq', nota:'', lineas:[{p:'polo-basico', v:'M|negro', cant:2, precio:29.9, costo:12.5}]}; C.guardar(); C.resolver(); await w(500); await clic('#pdv-pie-cel [data-accion=\"pdv-ver-venta\"]', 400);",
+  "w": 390,
+  "h": 844
+ },
+ {
+  "nombre": "01-inicio-1440",
+  "ruta": "inicio",
+  "w": 1440,
+  "h": 900,
+  "tomas": 2
+ },
+ {
+  "nombre": "02-inicio-390",
+  "ruta": "inicio",
+  "w": 390,
+  "h": 844,
+  "tomas": 2
+ },
+ {
+  "nombre": "03-resolver-1440",
+  "ruta": "inicio",
+  "antes": "await clic('[data-accion=\"resolver-caso\"][data-id=\"pr-B001-00000510\"]', 400);",
+  "w": 1440,
+  "h": 900
+ },
+ {
+  "nombre": "04-ajustes-1440",
+  "ruta": "ajustes",
+  "w": 1440,
+  "h": 900
+ },
+ {
+  "nombre": "05-reglas-1440",
+  "ruta": "ajustes-reglas",
+  "w": 1440,
+  "h": 900,
+  "tomas": 3
+ },
+ {
+  "nombre": "06-reglas-390",
+  "ruta": "ajustes-reglas",
+  "w": 390,
+  "h": 844,
+  "tomas": 2
+ },
+ {
+  "nombre": "07-regla-panel-1440",
+  "ruta": "ajustes-reglas",
+  "antes": "await clic('[data-accion=\"cambiar-regla\"][data-id=\"tope-vendedor\"]', 400);",
+  "w": 1440,
+  "h": 900
+ },
+ {
+  "nombre": "08-regla-opcion-390",
+  "ruta": "ajustes-reglas",
+  "antes": "await clic('[data-accion=\"cambiar-regla\"][data-id=\"pasar-tope\"]', 400);",
+  "w": 390,
+  "h": 844
+ },
+ {
+  "nombre": "09-pdv-talonario-1440",
+  "ruta": "venta-nueva",
+  "antes": "C.E.pdv.modo='talonario'; C.E.reglas['talonario-numero'].valor=true; C.E.borradores.venta = {cliente:'publico', comp:'boleta', vendedor:'lc', nota:'', lineas:[{p:'polo-basico', v:'M|negro', cant:2, precio:29.9, costo:12.5}]}; C.guardar(); C.resolver(); await w(500);",
+  "w": 1440,
+  "h": 900
+ },
+ {
+  "nombre": "10-pdv-sinruc-1280",
+  "ruta": "venta-nueva",
+  "antes": "C.E.pdv.modo='sin-ruc'; C.guardar(); C.resolver(); await w(500);",
+  "w": 1280,
+  "h": 800
+ },
+ {
+  "nombre": "11-pdv-piso-390",
+  "ruta": "venta-nueva",
+  "antes": "C.E.pdv.piso=true; C.E.borradores.venta = {cliente:'publico', comp:'boleta', vendedor:'lc', nota:'', lineas:[{p:'polo-basico', v:'M|negro', cant:1, precio:29.9, costo:12.5}]}; C.guardar(); C.resolver(); await w(500);",
+  "w": 390,
+  "h": 844
+ },
+ {
+  "nombre": "12-autorizar-1440",
+  "ruta": "venta-nueva",
+  "antes": "C.autorizar({accion:'dar 20 % de descuento', regla:'pasar-tope', quien:'lc', alOk:function(){}}); await w(300);",
+  "w": 1440,
+  "h": 900
+ },
+ {
+  "nombre": "13-cobro-yape-1440",
+  "ruta": "venta-nueva",
+  "antes": "C.abrirCobro({total: 250, titulo:'Cobrar S/ 250.00', cliente:'publico', alConfirmar:function(){}}); await w(300); await clic('[data-medio=\"yape\"]');",
+  "w": 1440,
+  "h": 900
+ },
+ {
+  "nombre": "14-cobro-repetido-390",
+  "ruta": "venta-nueva",
+  "antes": "C.abrirCobro({total: 120, titulo:'Cobrar S/ 120.00', cliente:'publico', alConfirmar:function(){}}); await w(300); await clic('[data-medio=\"yape\"]'); await escribir('#operacion', '804512'); await clic('#confirmar-cobro');",
+  "w": 390,
+  "h": 844
+ },
+ {
+  "nombre": "15-cierre-ciego-390",
+  "ruta": "cobros-dinero",
+  "antes": "C.cerrarCaja('caja-oli', {quien:'lc'}); await w(300); await escribir('#k-contado', '100'); await clic('#ok-cierre');",
+  "w": 390,
+  "h": 844
+ },
+ {
+  "nombre": "16-cierre-tolerancia-1440",
+  "ruta": "cobros-dinero",
+  "antes": "C.cerrarCaja('caja-gam'); await w(300); await escribir('#k-contado', String((C.saldoLugar('caja-gam') - 0.3).toFixed(2)));",
+  "w": 1440,
+  "h": 900
+ },
+ {
+  "nombre": "17-abrir-caja-1440",
+  "ruta": "cobros-dinero",
+  "antes": "C.abrirCaja('caja-gam'); await w(300);",
+  "w": 1440,
+  "h": 900
+ },
+ {
+  "nombre": "18-venta-pagada-1440",
+  "ruta": "venta-ejemplo-pagada",
+  "w": 1440,
+  "h": 900
+ },
+ {
+  "nombre": "19-venta-talonario-1280",
+  "ruta": "inicio",
+  "antes": "var v = C.E.ventas[C.E.ventas.length-3]; v.comp='talonario'; v.talonario='001-000123'; C.guardar(); C.ir('venta-' + v.id); await w(600);",
+  "w": 1280,
+  "h": 800
+ },
+ {
+  "nombre": "20-devolver-1440",
+  "ruta": "venta-ejemplo-pagada",
+  "antes": "await w(400); await clic('[data-accion=\"menu-venta\"]'); await clic(porTexto('#capas button', 'Devolver o cambiar'), 400); await clic('[data-d=\"1\"]');",
+  "w": 1440,
+  "h": 900
+ },
+ {
+  "nombre": "21-devolver-dinero-390",
+  "ruta": "venta-ejemplo-pagada",
+  "antes": "await w(400); await clic('[data-accion=\"menu-venta\"]'); await clic(porTexto('#capas button', 'Devolver o cambiar'), 400); await clic('[data-d=\"1\"]'); await clic('[data-modo=\"dinero\"]');",
+  "w": 390,
+  "h": 844
+ },
+ {
+  "nombre": "22-corregir-cobro-1440",
+  "ruta": "venta-ejemplo-pagada",
+  "antes": "await w(400); await clic('[data-accion=\"menu-venta\"]'); await clic(porTexto('#capas button', 'Corregir'), 400);",
+  "w": 1440,
+  "h": 900
+ },
+ {
+  "nombre": "23-roles-1440",
+  "ruta": "roles",
+  "w": 1440,
+  "h": 900
+ },
+ {
+  "nombre": "24-reglas-820",
+  "ruta": "ajustes-reglas",
+  "w": 820,
+  "h": 1000
+ },
+ {
+  "nombre": "25-inicio-820",
+  "ruta": "inicio",
+  "w": 820,
+  "h": 1000
+ },
+ {
+  "nombre": "09b-pdv-talonario-1440",
+  "ruta": "venta-nueva",
+  "antes": "C.E.pdv.modo='talonario'; C.E.reglas['talonario-numero'].valor=true; C.E.borradores.venta = {cliente:'publico', comp:'boleta', vendedor:'lc', nota:'', lineas:[{p:'polo-basico', v:'M|negro', cant:2, precio:29.9, costo:12.5}]}; C.guardar(); C.resolver(); await w(500);",
+  "w": 1440,
+  "h": 900
+ },
+ {
+  "nombre": "11b-pdv-piso-390",
+  "ruta": "venta-nueva",
+  "antes": "C.E.pdv.piso=true; C.E.borradores.venta = {cliente:'publico', comp:'boleta', vendedor:'lc', nota:'', lineas:[{p:'polo-basico', v:'M|negro', cant:1, precio:29.9, costo:12.5}]}; C.guardar(); C.resolver(); await w(500);",
+  "w": 390,
+  "h": 844
+ },
+ {
+  "nombre": "15b-cierre-ciego-390",
+  "ruta": "cobros-dinero",
+  "antes": "C.cerrarCaja('caja-oli', {quien:'lc'}); await w(300); await escribir('#k-contado', '100'); await clic('#ok-cierre');",
+  "w": 390,
+  "h": 844
+ },
+ {
+  "nombre": "15c-cierre-ciego-2-390",
+  "ruta": "cobros-dinero",
+  "antes": "C.cerrarCaja('caja-oli', {quien:'lc'}); await w(300); await escribir('#k-contado', '100'); await clic('#ok-cierre'); await clic('#ok-cierre');",
+  "w": 390,
+  "h": 844
+ },
+ {
+  "nombre": "16b-cierre-tolerancia-1440",
+  "ruta": "cobros-dinero",
+  "antes": "C.cerrarCaja('caja-gam'); await w(300); await escribir('#k-contado', String((C.saldoLugar('caja-gam') - 0.3).toFixed(2)));",
+  "w": 1440,
+  "h": 900
+ },
+ {
+  "nombre": "21b-devolver-dinero-390",
+  "ruta": "venta-ejemplo-pagada",
+  "antes": "await w(400); await clic('[data-accion=\"menu-venta\"]'); await clic(porTexto('#capas button', 'Devolver o cambiar'), 400); await clic('[data-d=\"1\"]'); await clic('[data-modo=\"dinero\"]');",
+  "w": 390,
+  "h": 844
+ },
+ {
+  "nombre": "22b-corregir-cobro-1440",
+  "ruta": "venta-ejemplo-pagada",
+  "antes": "await w(400); await clic('[data-accion=\"menu-venta\"]'); await clic(porTexto('#capas button', 'Corregir'), 400);",
+  "w": 1440,
+  "h": 900
+ },
+ {
+  "nombre": "26-corregido-1440",
+  "ruta": "venta-ejemplo-pagada",
+  "antes": "await w(400); await clic('[data-accion=\"menu-venta\"]'); await clic(porTexto('#capas button', 'Corregir'), 400); await escribir('#cc-op', '777123'); await clic('#ok-cc', 600);",
+  "w": 1440,
+  "h": 900,
+  "tomas": 2
+ },
+ {
+  "nombre": "27-resuelto-1440",
+  "ruta": "inicio",
+  "antes": "await clic('[data-accion=\"resolver-caso\"][data-id=\"pr-B001-00000510\"]', 400); await escribir('#res-motivo', 'Estaba en la vitrina'); await clic('#ok-res', 600); await clic('[data-accion=\"ver-resueltos\"]', 400);",
+  "w": 1440,
+  "h": 900
+ },
+ {
+  "nombre": "28-anular-vendedora-1440",
+  "ruta": "venta-ejemplo-pagada",
+  "antes": "C.E.sesion.persona='lc'; C.guardar(); await w(400); await clic('[data-accion=\"menu-venta\"]'); await clic(porTexto('#capas button', 'Anular'), 400); await escribir('#motivo-anular', 'Se cobró dos veces'); await clic('[data-accion=\"anular-ok\"]', 500);",
+  "w": 1440,
+  "h": 900
+ },
+ {
+  "nombre": "29-regla-guardada-1440",
+  "ruta": "ajustes-reglas",
+  "antes": "await clic('[data-accion=\"cambiar-regla\"][data-id=\"tope-vendedor\"]', 400); await escribir('#rg-valor', '15'); await clic('#form-regla [type=submit], .panel__pie [type=submit]', 600);",
+  "w": 1440,
+  "h": 900
+ },
+ {
+  "nombre": "30-reglas-encargado-390",
+  "ruta": "ajustes-reglas",
+  "antes": "C.E.sesion.persona='dr'; C.guardar(); C.resolver(); await w(400);",
+  "w": 390,
+  "h": 844
+ },
+ {
+  "nombre": "31-inicio-oscuro-1440",
+  "ruta": "inicio",
+  "oscuro": true,
+  "w": 1440,
+  "h": 900
+ },
+ {
+  "nombre": "32-cobro-saldo-1440",
+  "ruta": "venta-nueva",
+  "antes": "C.abrirCobro({total: 120, titulo:'Cobrar S/ 120.00', cliente:'publico', alConfirmar:function(){}}); await w(300); await clic('[data-medio=\"credito\"]');",
+  "w": 1440,
+  "h": 900
+ },
+ {
+  "nombre": "01-reglas-duena",
+  "ruta": "ajustes-reglas",
+  "w": 1440,
+  "h": 900,
+  "revisar": "return { cambiar: document.querySelectorAll('[data-accion=\"cambiar-regla\"]').length, candado: document.body.textContent.includes('Solo quien es dueño del negocio cambia'), anular: [...document.querySelectorAll('.fila-ajuste, .regla, div')].map(d => d.textContent).find(t => t.includes('Anular una venta') && t.length < 120) };"
+ },
+ {
+  "nombre": "02-reglas-encargado",
+  "ruta": "ajustes-reglas",
+  "w": 1440,
+  "h": 900,
+  "antes": "await como('dr');",
+  "revisar": "return { cambiar: document.querySelectorAll('[data-accion=\"cambiar-regla\"]').length, candado: document.body.textContent.includes('Solo quien es dueño del negocio cambia') };"
+ },
+ {
+  "nombre": "03-roles-1440",
+  "ruta": "roles",
+  "w": 1440,
+  "h": 900,
+  "tomas": 3,
+  "revisar": "const filas = [...document.querySelectorAll('.tabla-permisos tbody tr:not(.grupo)')]; return { filas: filas.length, reservado: (filas.find(f => f.textContent.includes('reserva al dueño')) || {}).textContent, ajustes: (filas.find(f => f.textContent.includes('situación tributaria')) || {}).textContent };"
+ },
+ {
+  "nombre": "04-roles-390",
+  "ruta": "roles",
+  "w": 390,
+  "h": 844,
+  "tomas": 3
+ },
+ {
+  "nombre": "05-persona-vendedora",
+  "ruta": "persona-lc",
+  "w": 1440,
+  "h": 900,
+  "revisar": "return [...document.querySelectorAll('.campo__nota')].map(n => n.textContent).filter(t => t.includes('sesión'));"
+ },
+ {
+  "nombre": "06-persona-encargado",
+  "ruta": "persona-dr",
+  "w": 1440,
+  "h": 900,
+  "revisar": "return [...document.querySelectorAll('.campo__nota')].map(n => n.textContent).filter(t => t.includes('sesión'));"
+ },
+ {
+  "nombre": "07-invitar",
+  "ruta": "equipo",
+  "w": 1440,
+  "h": 900,
+  "antes": "C.invitar({}); await pausa(400);",
+  "revisar": "const marcado = document.querySelector('[data-rol][aria-checked=\"true\"]').dataset.rol; const sinAviso = txt('#aviso-dueno'); await clic('[data-rol=\"dueno\"]'); return { marcado, sinAviso, conAviso: txt('#aviso-dueno') };"
+ },
+ {
+  "nombre": "08-cambiar-rol-unica-duena",
+  "ruta": "equipo",
+  "w": 1440,
+  "h": 900,
+  "antes": "C.acciones['cambiar-rol']({ dataset: { id: 'rq' } }); await pausa(400); await clic('[data-rol=\"vendedor\"]'); await clic('[data-sede]'); await clic('#ok-rol');",
+  "revisar": "return txt('#rol-error');"
+ },
+ {
+  "nombre": "09-crear-rol",
+  "ruta": "roles",
+  "w": 1440,
+  "h": 900,
+  "antes": "C.acciones['crear-rol'](); await pausa(400);",
+  "revisar": "return { bases: [...document.querySelectorAll('[data-base]')].map(b => b.textContent + (b.getAttribute('aria-checked') === 'true' ? ' (marcado)' : '')), apagados: [...document.querySelectorAll('[data-permiso]:disabled')].map(c => c.dataset.permiso + (c.checked ? ' marcado' : '')), marcados: [...document.querySelectorAll('[data-permiso]:checked')].map(c => c.dataset.permiso) };"
+ },
+ {
+  "nombre": "10-crear-rol-desde-contador",
+  "ruta": "roles",
+  "w": 1440,
+  "h": 900,
+  "antes": "C.acciones['crear-rol'](); await pausa(400); await clic('[data-base=\"contador\"]');",
+  "revisar": "return { apagados: [...document.querySelectorAll('[data-permiso]:disabled')].map(c => c.dataset.permiso + (c.checked ? ' marcado' : '')), marcados: [...document.querySelectorAll('[data-permiso]:checked')].map(c => c.dataset.permiso) };"
+ },
+ {
+  "nombre": "11-reportes-contador",
+  "ruta": "reportes",
+  "w": 1440,
+  "h": 900,
+  "revisar": "return [...document.querySelectorAll('a, button')].map(b => b.textContent.trim()).filter(t => t.includes('contador'));"
+ },
+ {
+  "nombre": "12-pedir-borrar",
+  "ruta": "ajustes-privacidad",
+  "w": 1440,
+  "h": 900,
+  "antes": "C.acciones['pedir-borrar'](); await pausa(400);",
+  "revisar": "return txt('#capas .aviso.error');"
+ },
+ {
+  "nombre": "13-autorizar-vendedora-390",
+  "ruta": "venta-nueva",
+  "w": 390,
+  "h": 844,
+  "antes": "await como('lc'); C.autorizar({ accion: 'anular una venta', regla: 'anular', quien: 'lc', alOk: function () {} }); await pausa(400);",
+  "revisar": "return { frase: txt('#pin-autoriza p.medio'), gente: [...document.querySelectorAll('#pin-autoriza .pdv-persona b')].map(b => b.textContent) };"
+ },
+ {
+  "nombre": "14-autorizar-reservado",
+  "ruta": "venta-nueva",
+  "w": 1440,
+  "h": 900,
+  "antes": "await como('lc'); C.E.reglas = C.E.reglas || {}; C.E.reglas['anular'] = { valor: 'autorizar-reservado' }; C.autorizar({ accion: 'anular una venta', regla: 'anular', quien: 'lc', alOk: function () {} }); await pausa(400);",
+  "revisar": "return { frase: txt('#pin-autoriza p.medio'), gente: [...document.querySelectorAll('#pin-autoriza .pdv-persona b')].map(b => b.textContent), regla: C.textoRegla(C.reglaDef('anular'), C.regla('anular')) };"
+ },
+ {
+  "nombre": "15-topes-y-permisos",
+  "ruta": "inicio",
+  "w": 1440,
+  "h": 900,
+  "revisar": "const r = {}; ['dueno','encargado','vendedor','contador'].forEach(id => { r[id] = { tope: C.topeDescuento(id), ajustes: C.puede(id,'ajustes'), autorizar: C.puede(id,'autorizar'), reservado: C.puede(id,'autorizar-reservado') }; }); r.imprescindibles = C.imprescindibles(null); r.regimen = C.textoRegla(C.reglaDef('aviso-regimen'), C.regla('aviso-regimen')); r.anular = C.textoRegla(C.reglaDef('anular'), C.regla('anular')); return r;"
+ },
+ {
+  "nombre": "16-perdido-encargado",
+  "ruta": "inicio",
+  "w": 1440,
+  "h": 900,
+  "antes": "await como('dr'); const b = document.querySelector('[data-accion=\"resolver-caso\"]'); if (b) { await clic(b, 400); const p = document.querySelector('[data-op=\"perdido\"]'); if (p) await clic(p); }",
+  "revisar": "return { hayCaso: !!document.querySelector('#res-pin'), hayPerdido: !!document.querySelector('[data-op=\"perdido\"]'), nota: txt('#res-pin') };"
+ },
+ {
+  "nombre": "17-perdido-duena",
+  "ruta": "inicio",
+  "w": 1440,
+  "h": 900,
+  "antes": "const b = document.querySelector('[data-accion=\"resolver-caso\"]'); if (b) { await clic(b, 400); const p = document.querySelector('[data-op=\"perdido\"]'); if (p) await clic(p); }",
+  "revisar": "return { hayCaso: !!document.querySelector('#res-pin'), hayPerdido: !!document.querySelector('[data-op=\"perdido\"]'), nota: txt('#res-pin') };"
+ },
+ {
+  "nombre": "18-anular-vendedora",
+  "ruta": "ventas",
+  "w": 1440,
+  "h": 900,
+  "antes": "await como('lc'); await clic('[data-accion=\"abrir-venta\"]', 500); await clic('[data-accion=\"menu-venta\"]', 300); const it = [...document.querySelectorAll('[role=\"menuitem\"], .menu button')].find(b => /Anular/.test(b.textContent)); if (it) await clic(it, 500);",
+  "revisar": "return [...document.querySelectorAll('#capas p')].map(p => p.textContent).filter(t => t.includes('Anular se hace'));"
+ },
+ {
+  "nombre": "19-anular-encargado",
+  "ruta": "ventas",
+  "w": 1440,
+  "h": 900,
+  "antes": "await como('dr'); await clic('[data-accion=\"abrir-venta\"]', 500); await clic('[data-accion=\"menu-venta\"]', 300); const it = [...document.querySelectorAll('[role=\"menuitem\"], .menu button')].find(b => /Anular/.test(b.textContent)); if (it) await clic(it, 500);",
+  "revisar": "return { nota: [...document.querySelectorAll('#capas p')].map(p => p.textContent).filter(t => t.includes('Anular se hace')), dialogo: !!document.querySelector('#capas [data-accion=\"anular-ok\"]') };"
+ },
+ {
+  "nombre": "16-perdido-encargado",
+  "ruta": "inicio",
+  "w": 1440,
+  "h": 900,
+  "antes": "await como('dr'); for (const b of [...document.querySelectorAll('[data-accion=\"resolver-caso\"]')]) { await clic(b, 400); const p = document.querySelector('[data-op=\"perdido\"]'); if (p) { await clic(p); break; } C.cerrarTodo(); await pausa(200); }",
+  "revisar": "const nota = txt('#res-pin'); document.querySelector('#res-motivo').value = 'No llegó'; await clic('#ok-res', 500); return { nota, frase: txt('#pin-autoriza p.medio'), gente: [...document.querySelectorAll('#pin-autoriza .pdv-persona b')].map(b => b.textContent), porque: txt('#pin-autoriza p.suave') };"
+ },
+ {
+  "nombre": "17-perdido-duena",
+  "ruta": "inicio",
+  "w": 1440,
+  "h": 900,
+  "antes": "for (const b of [...document.querySelectorAll('[data-accion=\"resolver-caso\"]')]) { await clic(b, 400); const p = document.querySelector('[data-op=\"perdido\"]'); if (p) { await clic(p); break; } C.cerrarTodo(); await pausa(200); }",
+  "revisar": "return { nota: txt('#res-pin'), hayPerdido: !!document.querySelector('[data-op=\"perdido\"][aria-checked=\"true\"]') };"
+ },
+ {
+  "nombre": "e01-roles-1440-cursor",
+  "ruta": "roles",
+  "w": 1440,
+  "h": 900,
+  "antes": "const b = [...document.querySelectorAll('.explica-dato')].find(x => x.textContent === 'Hasta su tope' && x.closest('td').cellIndex === 3); b.scrollIntoView({ block: 'center' }); await pausa(300); b.dispatchEvent(new MouseEvent('mouseover', { bubbles: true })); await pausa(200);",
+  "revisar": "const celdas = [...document.querySelectorAll('.tabla-permisos td.cen')]; const conTexto = celdas.filter(c => !c.querySelector('.marca-si, .marca-no')); return { textos: conTexto.length, sinGlobo: conTexto.filter(c => !c.querySelector('[data-explica]')).map(c => c.textContent), globo: txt('#explica'), visible: !document.getElementById('explica').hidden, todos: [...document.querySelectorAll('[data-explica]')].map(b => b.textContent + ' => ' + b.dataset.explica) };"
+ },
+ {
+  "nombre": "e02-roles-390-toque",
+  "ruta": "roles",
+  "w": 390,
+  "h": 844,
+  "antes": "const b = [...document.querySelectorAll('.explica-dato')].find(x => x.textContent === 'Según la regla'); b.scrollIntoView({ block: 'center' }); await pausa(400); b.click(); await pausa(250);",
+  "revisar": "const g = document.getElementById('explica').getBoundingClientRect(); return { globo: txt('#explica'), visible: !document.getElementById('explica').hidden, izq: Math.round(g.left), der: Math.round(g.right), ancho: document.documentElement.clientWidth };"
+ },
+ {
+  "nombre": "e03-roles-390-tocar-fuera",
+  "ruta": "roles",
+  "w": 390,
+  "h": 844,
+  "antes": "const b = document.querySelector('.explica-dato'); b.scrollIntoView({ block: 'center' }); await pausa(400); b.click(); await pausa(200); document.querySelector('h1, h2').dispatchEvent(new PointerEvent('pointerdown', { bubbles: true })); await pausa(200);",
+  "revisar": "return { oculto: document.getElementById('explica').hidden };"
+ },
+ {
+  "nombre": "e04-teclado",
+  "ruta": "roles",
+  "w": 1440,
+  "h": 900,
+  "antes": "const b = document.querySelector('.explica-dato'); b.focus(); await pausa(200);",
+  "revisar": "const antes = !document.getElementById('explica').hidden; const desc = document.getElementById(document.activeElement.getAttribute('aria-describedby')).textContent; document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })); await pausa(100); return { sale: antes, describe: desc, conEscape: document.getElementById('explica').hidden, rol: document.getElementById('explica').getAttribute('role') };"
+ },
+ {
+  "nombre": "e05-roles-oscuro",
+  "ruta": "roles",
+  "w": 1440,
+  "h": 900,
+  "oscuro": true,
+  "antes": "const b = [...document.querySelectorAll('.explica-dato')].find(x => x.textContent.startsWith('Sí, pero')); b.scrollIntoView({ block: 'center' }); await pausa(300); b.dispatchEvent(new MouseEvent('mouseover', { bubbles: true })); await pausa(200);"
+ },
+ {
+  "nombre": "e06-persona-vendedora-1440",
+  "ruta": "persona-lc",
+  "w": 1440,
+  "h": 900,
+  "antes": "const d = document.querySelector('details'); if (d) d.open = true; await pausa(200); const b = document.querySelector('.permisos-lista .explica-dato'); if (b) { b.scrollIntoView({ block: 'center' }); await pausa(300); b.dispatchEvent(new MouseEvent('mouseover', { bubbles: true })); await pausa(200); }",
+  "revisar": "return { datos: [...document.querySelectorAll('.permisos-lista .explica-dato')].map(b => b.textContent), globo: txt('#explica') };"
+ },
+ {
+  "nombre": "e07-persona-encargado-390",
+  "ruta": "persona-dr",
+  "w": 390,
+  "h": 844,
+  "antes": "const d = document.querySelector('details'); if (d) d.open = true; await pausa(200); const b = document.querySelector('.permisos-lista .explica-dato'); if (b) { b.scrollIntoView({ block: 'center' }); await pausa(300); b.click(); await pausa(200); }",
+  "revisar": "return { datos: [...document.querySelectorAll('.permisos-lista .explica-dato')].map(b => b.textContent), globo: txt('#explica') };"
+ },
+ {
+  "nombre": "e08-cambia-con-la-regla",
+  "ruta": "roles",
+  "w": 1440,
+  "h": 900,
+  "antes": "C.E.reglas = C.E.reglas || {}; C.E.reglas['tope-vendedor'] = { valor: 0.15 }; C.E.reglas['pasar-tope'] = { valor: 'autorizar-reservado' }; C.E.reglas['cajero-esperado'] = { valor: true }; C.resolver(); await pausa(400);",
+  "revisar": "return [...document.querySelectorAll('[data-explica]')].filter(b => b.closest('td').cellIndex === 3).map(b => b.dataset.explica);"
+ }
+]

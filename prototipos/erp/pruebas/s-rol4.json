@@ -1,0 +1,185 @@
+[
+ {
+  "nombre": "r4-lc-atributo-frena",
+  "ruta": "inicio",
+  "antes": "C.E.negocioDatos.plan = 'p3'; C.guardar(); await como('lc'); C.ir('atributos'); await pausa(650);",
+  "revisar": "const hay = (a) => !!document.querySelector('#contenido [data-accion=\"' + a + '\"]'); const candado = () => { const v = document.querySelector('#contenido .vacio'); return !!v && /no está en su rol/.test(v.textContent); }; const aviso = () => { const a = document.querySelector('.aviso-flotante, .tostada, [role=status]'); return a ? a.textContent.replace(/\\s+/g, ' ').trim().slice(0, 110) : null; }; const c = document.querySelector('#contenido [data-accion=\"editar-atributo\"]'); c.click(); await pausa(400); return { tarjeta: !!c, panel: !!document.querySelector('#capas .panel'), nuevo: hay('nuevo-atributo'), aviso: document.body.textContent.includes('Esto no está en su rol') };"
+ },
+ {
+  "nombre": "r4-lc-equipo-candado",
+  "ruta": "inicio",
+  "antes": "C.E.negocioDatos.plan = 'p3'; C.guardar(); await como('lc'); C.ir('equipo'); await pausa(650);",
+  "revisar": "const hay = (a) => !!document.querySelector('#contenido [data-accion=\"' + a + '\"]'); const candado = () => { const v = document.querySelector('#contenido .vacio'); return !!v && /no está en su rol/.test(v.textContent); }; const aviso = () => { const a = document.querySelector('.aviso-flotante, .tostada, [role=status]'); return a ? a.textContent.replace(/\\s+/g, ' ').trim().slice(0, 110) : null; }; return { candado: candado(), boton: txt('#contenido .vacio .btn') };"
+ },
+ {
+  "nombre": "r4-lc-su-ficha",
+  "ruta": "inicio",
+  "antes": "C.E.negocioDatos.plan = 'p3'; C.guardar(); await como('lc'); C.ir('persona-lc'); await pausa(650);",
+  "revisar": "const hay = (a) => !!document.querySelector('#contenido [data-accion=\"' + a + '\"]'); const candado = () => { const v = document.querySelector('#contenido .vacio'); return !!v && /no está en su rol/.test(v.textContent); }; const aviso = () => { const a = document.querySelector('.aviso-flotante, .tostada, [role=status]'); return a ? a.textContent.replace(/\\s+/g, ' ').trim().slice(0, 110) : null; }; return { candado: candado(), titulo: txt('#contenido h1'), volver: txt('#contenido .volver, #contenido .enc a'), cambiarRol: hay('cambiar-rol'), menu: hay('menu-miembro') };"
+ },
+ {
+  "nombre": "r4-lc-ficha-de-otro",
+  "ruta": "inicio",
+  "antes": "C.E.negocioDatos.plan = 'p3'; C.guardar(); await como('lc'); C.ir('persona-jq'); await pausa(650);",
+  "revisar": "const hay = (a) => !!document.querySelector('#contenido [data-accion=\"' + a + '\"]'); const candado = () => { const v = document.querySelector('#contenido .vacio'); return !!v && /no está en su rol/.test(v.textContent); }; const aviso = () => { const a = document.querySelector('.aviso-flotante, .tostada, [role=status]'); return a ? a.textContent.replace(/\\s+/g, ' ').trim().slice(0, 110) : null; }; return { candado: candado() };"
+ },
+ {
+  "nombre": "r4-lc-soporte",
+  "ruta": "inicio",
+  "antes": "C.E.negocioDatos.plan = 'p3'; C.guardar(); await como('lc'); C.ir('soporte'); await pausa(650);",
+  "revisar": "const hay = (a) => !!document.querySelector('#contenido [data-accion=\"' + a + '\"]'); const candado = () => { const v = document.querySelector('#contenido .vacio'); return !!v && /no está en su rol/.test(v.textContent); }; const aviso = () => { const a = document.querySelector('.aviso-flotante, .tostada, [role=status]'); return a ? a.textContent.replace(/\\s+/g, ' ').trim().slice(0, 110) : null; }; return { candado: candado(), boton: txt('#contenido .vacio .btn') };"
+ },
+ {
+  "nombre": "r4-lc-guia-nueva",
+  "ruta": "inicio",
+  "antes": "C.E.negocioDatos.plan = 'p3'; C.guardar(); await como('lc'); C.ir('guia-nueva'); await pausa(650);",
+  "revisar": "const hay = (a) => !!document.querySelector('#contenido [data-accion=\"' + a + '\"]'); const candado = () => { const v = document.querySelector('#contenido .vacio'); return !!v && /no está en su rol/.test(v.textContent); }; const aviso = () => { const a = document.querySelector('.aviso-flotante, .tostada, [role=status]'); return a ? a.textContent.replace(/\\s+/g, ' ').trim().slice(0, 110) : null; }; return { candado: candado(), emitir: hay('o2-g-emitir') };"
+ },
+ {
+  "nombre": "r4-lc-menu-producto",
+  "ruta": "inicio",
+  "antes": "C.E.negocioDatos.plan = 'p3'; C.guardar(); await como('lc'); C.ir('producto-polo-basico'); await pausa(650); document.querySelector('#contenido [data-accion=\"menu-prod\"]').click(); await pausa(350);",
+  "revisar": "const hay = (a) => !!document.querySelector('#contenido [data-accion=\"' + a + '\"]'); const candado = () => { const v = document.querySelector('#contenido .vacio'); return !!v && /no está en su rol/.test(v.textContent); }; const aviso = () => { const a = document.querySelector('.aviso-flotante, .tostada, [role=status]'); return a ? a.textContent.replace(/\\s+/g, ' ').trim().slice(0, 110) : null; }; return [...document.querySelectorAll('#capas .menu button')].map(x => x.textContent.trim());"
+ },
+ {
+  "nombre": "r4-lc-ventas",
+  "ruta": "inicio",
+  "antes": "C.E.negocioDatos.plan = 'p3'; C.guardar(); await como('lc'); C.ir('ventas'); await pausa(650);",
+  "revisar": "const hay = (a) => !!document.querySelector('#contenido [data-accion=\"' + a + '\"]'); const candado = () => { const v = document.querySelector('#contenido .vacio'); return !!v && /no está en su rol/.test(v.textContent); }; const aviso = () => { const a = document.querySelector('.aviso-flotante, .tostada, [role=status]'); return a ? a.textContent.replace(/\\s+/g, ' ').trim().slice(0, 110) : null; }; return { exportar: hay('exportar-ventas'), vender: !!document.querySelector('#contenido a[href=\"#venta-nueva\"]') };"
+ },
+ {
+  "nombre": "r4-ct-guias",
+  "ruta": "inicio",
+  "antes": "C.E.negocioDatos.plan = 'p3'; C.guardar(); C.miembro('dr').rol = 'contador'; await como('dr'); C.ir('guias'); await pausa(650);",
+  "revisar": "const hay = (a) => !!document.querySelector('#contenido [data-accion=\"' + a + '\"]'); const candado = () => { const v = document.querySelector('#contenido .vacio'); return !!v && /no está en su rol/.test(v.textContent); }; const aviso = () => { const a = document.querySelector('.aviso-flotante, .tostada, [role=status]'); return a ? a.textContent.replace(/\\s+/g, ' ').trim().slice(0, 110) : null; }; return { nueva: !!document.querySelector('#contenido a[href=\"#guia-nueva\"]') };"
+ },
+ {
+  "nombre": "r4-ct-guia-nueva",
+  "ruta": "inicio",
+  "antes": "C.E.negocioDatos.plan = 'p3'; C.guardar(); C.miembro('dr').rol = 'contador'; await como('dr'); C.ir('guia-nueva'); await pausa(650);",
+  "revisar": "const hay = (a) => !!document.querySelector('#contenido [data-accion=\"' + a + '\"]'); const candado = () => { const v = document.querySelector('#contenido .vacio'); return !!v && /no está en su rol/.test(v.textContent); }; const aviso = () => { const a = document.querySelector('.aviso-flotante, .tostada, [role=status]'); return a ? a.textContent.replace(/\\s+/g, ' ').trim().slice(0, 110) : null; }; return { candado: candado(), texto: txt('#contenido .vacio p') };"
+ },
+ {
+  "nombre": "r4-ct-guia-de-venta",
+  "ruta": "inicio",
+  "antes": "C.E.negocioDatos.plan = 'p3'; C.guardar(); C.miembro('dr').rol = 'contador'; await como('dr'); C.ir('guia-nueva-venta-F001-00000041'); await pausa(650);",
+  "revisar": "const hay = (a) => !!document.querySelector('#contenido [data-accion=\"' + a + '\"]'); const candado = () => { const v = document.querySelector('#contenido .vacio'); return !!v && /no está en su rol/.test(v.textContent); }; const aviso = () => { const a = document.querySelector('.aviso-flotante, .tostada, [role=status]'); return a ? a.textContent.replace(/\\s+/g, ' ').trim().slice(0, 110) : null; }; return { candado: candado() };"
+ },
+ {
+  "nombre": "r4-ct-cliente",
+  "ruta": "inicio",
+  "antes": "C.E.negocioDatos.plan = 'p3'; C.guardar(); C.miembro('dr').rol = 'contador'; await como('dr'); C.ir('cliente-carmen'); await pausa(650);",
+  "revisar": "const hay = (a) => !!document.querySelector('#contenido [data-accion=\"' + a + '\"]'); const candado = () => { const v = document.querySelector('#contenido .vacio'); return !!v && /no está en su rol/.test(v.textContent); }; const aviso = () => { const a = document.querySelector('.aviso-flotante, .tostada, [role=status]'); return a ? a.textContent.replace(/\\s+/g, ' ').trim().slice(0, 110) : null; }; return { cobrar: hay('registrar-cobro'), recordar: hay('recordar-cobro'), vender: hay('vender-a'), whatsapp: hay('whatsapp-tercero') };"
+ },
+ {
+  "nombre": "r4-ct-boton-colado",
+  "ruta": "inicio",
+  "antes": "C.E.negocioDatos.plan = 'p3'; C.guardar(); C.miembro('dr').rol = 'contador'; await como('dr'); C.ir('clientes'); await pausa(650);",
+  "revisar": "const hay = (a) => !!document.querySelector('#contenido [data-accion=\"' + a + '\"]'); const candado = () => { const v = document.querySelector('#contenido .vacio'); return !!v && /no está en su rol/.test(v.textContent); }; const aviso = () => { const a = document.querySelector('.aviso-flotante, .tostada, [role=status]'); return a ? a.textContent.replace(/\\s+/g, ' ').trim().slice(0, 110) : null; }; const c = document.getElementById('contenido'); c.insertAdjacentHTML('beforeend', '<button class=\"btn\" id=\"colado\" data-accion=\"nuevo-cliente\">x</button><div id=\"fila\" data-accion=\"nuevo-cliente\">fila</div>'); await pausa(100); const quedo = !!document.getElementById('colado'); document.getElementById('fila').click(); await pausa(400); return { botonQuedo: quedo, filaQueda: !!document.getElementById('fila'), panel: !!document.querySelector('#capas .panel'), aviso: document.body.textContent.includes('Esto no está en su rol. Lo hace quien tiene el permiso «Vender y cobrar».') };"
+ },
+ {
+  "nombre": "r4-ct-venta",
+  "ruta": "inicio",
+  "antes": "C.E.negocioDatos.plan = 'p3'; C.guardar(); C.miembro('dr').rol = 'contador'; await como('dr'); C.ir('venta-ejemplo-credito'); await pausa(650);",
+  "revisar": "const hay = (a) => !!document.querySelector('#contenido [data-accion=\"' + a + '\"]'); const candado = () => { const v = document.querySelector('#contenido .vacio'); return !!v && /no está en su rol/.test(v.textContent); }; const aviso = () => { const a = document.querySelector('.aviso-flotante, .tostada, [role=status]'); return a ? a.textContent.replace(/\\s+/g, ' ').trim().slice(0, 110) : null; }; return { menu: hay('menu-venta'), cobrar: hay('registrar-cobro'), imprimir: hay('imprimir-venta') };"
+ },
+ {
+  "nombre": "r4-ct-comprobantes",
+  "ruta": "inicio",
+  "antes": "C.E.negocioDatos.plan = 'p3'; C.guardar(); C.miembro('dr').rol = 'contador'; await como('dr'); C.ir('comprobantes'); await pausa(650);",
+  "revisar": "const hay = (a) => !!document.querySelector('#contenido [data-accion=\"' + a + '\"]'); const candado = () => { const v = document.querySelector('#contenido .vacio'); return !!v && /no está en su rol/.test(v.textContent); }; const aviso = () => { const a = document.querySelector('.aviso-flotante, .tostada, [role=status]'); return a ? a.textContent.replace(/\\s+/g, ' ').trim().slice(0, 110) : null; }; return { nota: hay('o2-nota-mano'), corregir: hay('o2-corregir'), reenviar: hay('o2-reenviar'), filas: document.querySelectorAll('#contenido tbody tr').length };"
+ },
+ {
+  "nombre": "r4-dr-equipo",
+  "ruta": "inicio",
+  "antes": "C.E.negocioDatos.plan = 'p3'; C.guardar(); await como('dr'); C.ir('equipo'); await pausa(650);",
+  "revisar": "const hay = (a) => !!document.querySelector('#contenido [data-accion=\"' + a + '\"]'); const candado = () => { const v = document.querySelector('#contenido .vacio'); return !!v && /no está en su rol/.test(v.textContent); }; const aviso = () => { const a = document.querySelector('.aviso-flotante, .tostada, [role=status]'); return a ? a.textContent.replace(/\\s+/g, ' ').trim().slice(0, 110) : null; }; return { candado: candado(), invitar: hay('invitar'), menus: document.querySelectorAll('#contenido [data-accion=\"menu-miembro\"]').length };"
+ },
+ {
+  "nombre": "r4-dr-roles",
+  "ruta": "inicio",
+  "antes": "C.E.negocioDatos.plan = 'p3'; C.guardar(); await como('dr'); C.ir('roles'); await pausa(650);",
+  "revisar": "const hay = (a) => !!document.querySelector('#contenido [data-accion=\"' + a + '\"]'); const candado = () => { const v = document.querySelector('#contenido .vacio'); return !!v && /no está en su rol/.test(v.textContent); }; const aviso = () => { const a = document.querySelector('.aviso-flotante, .tostada, [role=status]'); return a ? a.textContent.replace(/\\s+/g, ' ').trim().slice(0, 110) : null; }; return { crear: hay('crear-rol') };"
+ },
+ {
+  "nombre": "r4-dr-soporte",
+  "ruta": "inicio",
+  "antes": "C.E.negocioDatos.plan = 'p3'; C.guardar(); await como('dr'); C.ir('soporte'); await pausa(650);",
+  "revisar": "const hay = (a) => !!document.querySelector('#contenido [data-accion=\"' + a + '\"]'); const candado = () => { const v = document.querySelector('#contenido .vacio'); return !!v && /no está en su rol/.test(v.textContent); }; const aviso = () => { const a = document.querySelector('.aviso-flotante, .tostada, [role=status]'); return a ? a.textContent.replace(/\\s+/g, ' ').trim().slice(0, 110) : null; }; return { candado: candado(), texto: txt('#contenido .vacio p') };"
+ },
+ {
+  "nombre": "r4-dr-compra",
+  "ruta": "inicio",
+  "antes": "C.E.negocioDatos.plan = 'p3'; C.guardar(); await como('dr'); C.ir('compra-ejemplo-recibir'); await pausa(650);",
+  "revisar": "const hay = (a) => !!document.querySelector('#contenido [data-accion=\"' + a + '\"]'); const candado = () => { const v = document.querySelector('#contenido .vacio'); return !!v && /no está en su rol/.test(v.textContent); }; const aviso = () => { const a = document.querySelector('.aviso-flotante, .tostada, [role=status]'); return a ? a.textContent.replace(/\\s+/g, ' ').trim().slice(0, 110) : null; }; return { confirmar: hay('confirmar-llegada'), pagar: hay('pagar-compra') };"
+ },
+ {
+  "nombre": "r4-rq-equipo",
+  "ruta": "inicio",
+  "antes": "C.E.negocioDatos.plan = 'p3'; C.guardar(); C.ir('equipo'); await pausa(650);",
+  "revisar": "const hay = (a) => !!document.querySelector('#contenido [data-accion=\"' + a + '\"]'); const candado = () => { const v = document.querySelector('#contenido .vacio'); return !!v && /no está en su rol/.test(v.textContent); }; const aviso = () => { const a = document.querySelector('.aviso-flotante, .tostada, [role=status]'); return a ? a.textContent.replace(/\\s+/g, ' ').trim().slice(0, 110) : null; }; return { candado: candado(), invitar: hay('invitar') };"
+ },
+ {
+  "nombre": "r4-rq-roles",
+  "ruta": "inicio",
+  "antes": "C.E.negocioDatos.plan = 'p3'; C.guardar(); C.ir('roles'); await pausa(650);",
+  "revisar": "const hay = (a) => !!document.querySelector('#contenido [data-accion=\"' + a + '\"]'); const candado = () => { const v = document.querySelector('#contenido .vacio'); return !!v && /no está en su rol/.test(v.textContent); }; const aviso = () => { const a = document.querySelector('.aviso-flotante, .tostada, [role=status]'); return a ? a.textContent.replace(/\\s+/g, ' ').trim().slice(0, 110) : null; }; return { crear: hay('crear-rol') };"
+ },
+ {
+  "nombre": "r4-rq-soporte",
+  "ruta": "inicio",
+  "antes": "C.E.negocioDatos.plan = 'p3'; C.guardar(); C.ir('soporte'); await pausa(650);",
+  "revisar": "const hay = (a) => !!document.querySelector('#contenido [data-accion=\"' + a + '\"]'); const candado = () => { const v = document.querySelector('#contenido .vacio'); return !!v && /no está en su rol/.test(v.textContent); }; const aviso = () => { const a = document.querySelector('.aviso-flotante, .tostada, [role=status]'); return a ? a.textContent.replace(/\\s+/g, ' ').trim().slice(0, 110) : null; }; return { candado: candado(), si: hay('soporte-si') };"
+ },
+ {
+  "nombre": "r4-rq-ventas",
+  "ruta": "inicio",
+  "antes": "C.E.negocioDatos.plan = 'p3'; C.guardar(); C.ir('ventas'); await pausa(650);",
+  "revisar": "const hay = (a) => !!document.querySelector('#contenido [data-accion=\"' + a + '\"]'); const candado = () => { const v = document.querySelector('#contenido .vacio'); return !!v && /no está en su rol/.test(v.textContent); }; const aviso = () => { const a = document.querySelector('.aviso-flotante, .tostada, [role=status]'); return a ? a.textContent.replace(/\\s+/g, ' ').trim().slice(0, 110) : null; }; return { exportar: hay('exportar-ventas') };"
+ },
+ {
+  "nombre": "r4-rq-venta",
+  "ruta": "inicio",
+  "antes": "C.E.negocioDatos.plan = 'p3'; C.guardar(); C.ir('venta-ejemplo-credito'); await pausa(650);",
+  "revisar": "const hay = (a) => !!document.querySelector('#contenido [data-accion=\"' + a + '\"]'); const candado = () => { const v = document.querySelector('#contenido .vacio'); return !!v && /no está en su rol/.test(v.textContent); }; const aviso = () => { const a = document.querySelector('.aviso-flotante, .tostada, [role=status]'); return a ? a.textContent.replace(/\\s+/g, ' ').trim().slice(0, 110) : null; }; return { menu: hay('menu-venta'), cobrar: hay('registrar-cobro') };"
+ },
+ {
+  "nombre": "r4-rq-compra",
+  "ruta": "inicio",
+  "antes": "C.E.negocioDatos.plan = 'p3'; C.guardar(); C.ir('compra-ejemplo-recibir'); await pausa(650);",
+  "revisar": "const hay = (a) => !!document.querySelector('#contenido [data-accion=\"' + a + '\"]'); const candado = () => { const v = document.querySelector('#contenido .vacio'); return !!v && /no está en su rol/.test(v.textContent); }; const aviso = () => { const a = document.querySelector('.aviso-flotante, .tostada, [role=status]'); return a ? a.textContent.replace(/\\s+/g, ' ').trim().slice(0, 110) : null; }; return { confirmar: hay('confirmar-llegada'), pagar: hay('pagar-compra') };"
+ },
+ {
+  "nombre": "r4-rq-debe",
+  "ruta": "inicio",
+  "antes": "C.E.negocioDatos.plan = 'p3'; C.guardar(); C.ir('cobros-debe'); await pausa(650);",
+  "revisar": "const hay = (a) => !!document.querySelector('#contenido [data-accion=\"' + a + '\"]'); const candado = () => { const v = document.querySelector('#contenido .vacio'); return !!v && /no está en su rol/.test(v.textContent); }; const aviso = () => { const a = document.querySelector('.aviso-flotante, .tostada, [role=status]'); return a ? a.textContent.replace(/\\s+/g, ' ').trim().slice(0, 110) : null; }; return { pagar: hay('pagar-compra'), exportar: hay('exportar-cobros') };"
+ },
+ {
+  "nombre": "r4-jq-roles",
+  "ruta": "inicio",
+  "antes": "C.E.negocioDatos.plan = 'p3'; C.guardar(); await como('jq'); C.ir('roles'); await pausa(650);",
+  "revisar": "const hay = (a) => !!document.querySelector('#contenido [data-accion=\"' + a + '\"]'); const candado = () => { const v = document.querySelector('#contenido .vacio'); return !!v && /no está en su rol/.test(v.textContent); }; const aviso = () => { const a = document.querySelector('.aviso-flotante, .tostada, [role=status]'); return a ? a.textContent.replace(/\\s+/g, ' ').trim().slice(0, 110) : null; }; return { crear: hay('crear-rol') };"
+ },
+ {
+  "nombre": "r4-lc-equipo-cel",
+  "ruta": "inicio",
+  "antes": "C.E.negocioDatos.plan = 'p3'; C.guardar(); await como('lc'); C.ir('equipo'); await pausa(650);",
+  "revisar": "const hay = (a) => !!document.querySelector('#contenido [data-accion=\"' + a + '\"]'); const candado = () => { const v = document.querySelector('#contenido .vacio'); return !!v && /no está en su rol/.test(v.textContent); }; const aviso = () => { const a = document.querySelector('.aviso-flotante, .tostada, [role=status]'); return a ? a.textContent.replace(/\\s+/g, ' ').trim().slice(0, 110) : null; }; return { candado: candado() };",
+  "w": 390,
+  "h": 844
+ },
+ {
+  "nombre": "r4-lc-equipo-osc",
+  "ruta": "inicio",
+  "antes": "C.E.negocioDatos.plan = 'p3'; C.guardar(); await como('lc'); C.ir('equipo'); await pausa(650);",
+  "revisar": "const hay = (a) => !!document.querySelector('#contenido [data-accion=\"' + a + '\"]'); const candado = () => { const v = document.querySelector('#contenido .vacio'); return !!v && /no está en su rol/.test(v.textContent); }; const aviso = () => { const a = document.querySelector('.aviso-flotante, .tostada, [role=status]'); return a ? a.textContent.replace(/\\s+/g, ' ').trim().slice(0, 110) : null; }; return { candado: candado() };",
+  "oscuro": true
+ },
+ {
+  "nombre": "r4-ct-menu-vacio",
+  "ruta": "inicio",
+  "antes": "C.E.negocioDatos.plan = 'p3'; C.guardar(); C.miembro('dr').rol = 'contador'; await como('dr'); C.ir('producto-polo-basico'); await pausa(650); C.menu(document.querySelector('#contenido h1'), [{ titulo: 'Prueba' }, { t: 'Vender', accion: 'vender-a', fn: function () {} }, '-', { t: 'Pasar', accion: 'pasar-stock', fn: function () {} }]); await pausa(350);",
+  "revisar": "const hay = (a) => !!document.querySelector('#contenido [data-accion=\"' + a + '\"]'); const candado = () => { const v = document.querySelector('#contenido .vacio'); return !!v && /no está en su rol/.test(v.textContent); }; const aviso = () => { const a = document.querySelector('.aviso-flotante, .tostada, [role=status]'); return a ? a.textContent.replace(/\\s+/g, ' ').trim().slice(0, 110) : null; }; return { menu: !!document.querySelector('#capas .menu'), aviso: document.body.textContent.includes('Aquí no hay nada que su rol pueda hacer.') };"
+ }
+]

@@ -1,0 +1,14 @@
+[
+ {"nombre":"n01-inicio","ruta":"inicio"},
+ {"nombre":"n02-ventas","ruta":"ventas"},
+ {"nombre":"n03-productos","ruta":"productos"},
+ {"nombre":"n04-atributos","ruta":"atributos"},
+ {"nombre":"n05-cerrar-grupo","ruta":"inicio","antes":"await clic('.nav-grupo[data-id=ventas]'); await clic('.nav-grupo[data-id=productos]');","revisar":"return [...document.querySelectorAll('.nav-principal > *')].map(x => x.textContent.trim() + (x.getAttribute('aria-expanded')||'')).join(' | ')"},
+ {"nombre":"n06-angosta","ruta":"productos","w":1100,"h":800,"antes":"await clic('.nav-grupo[data-id=productos]');","revisar":"return txt('#capas .menu')"},
+ {"nombre":"n07-angosta-ir","ruta":"productos","w":1100,"h":800,"antes":"await clic('.nav-grupo[data-id=ventas]'); await clic(porTexto('#capas .menu button','Ventas hechas'), 600);","revisar":"return location.hash + ' ' + document.querySelector('.nav-grupo.dentro').dataset.id"},
+ {"nombre":"n08-cel-mas","ruta":"inicio","w":390,"h":844,"antes":"await clic('[data-accion=mas-celular]');","tomas":2},
+ {"nombre":"n09-reportes","ruta":"reportes"},
+ {"nombre":"n10-oscuro","ruta":"venta-nueva","oscuro":true},
+ {"nombre":"n11-vendedor","ruta":"inicio","antes":"await como('lc');"},
+ {"nombre":"n12-baja","ruta":"productos","w":1280,"h":620}
+]

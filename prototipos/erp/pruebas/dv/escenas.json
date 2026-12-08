@@ -1,0 +1,296 @@
+[
+ {
+  "nombre": "dv01-dinero",
+  "ruta": "cobros-dinero",
+  "tomas": 2,
+  "revisar": "const banco = txt('.lugares .lugar:last-child') || ''; const com = C.comisionesTarjeta(C.HOY); const filas = [...document.querySelectorAll('.tabla tbody tr')].map(r => r.textContent.replace(/\\s+/g, ' ').trim()).filter(t => t.includes('Comisión de tarjeta')); return { ok: banco.includes('Hoy pagó S/ 15.67 de comisión') && com.length === 3 && filas.length === 3, banco, total: txt('.total-dinero b'), filas };"
+ },
+ {
+  "nombre": "dv02-cobro-tarjeta",
+  "ruta": "venta-B001-00000498",
+  "antes": "await clic('[data-accion=\"registrar-cobro\"]', 500); await clic('#capas [data-medio=\"tarjeta\"]', 400);",
+  "revisar": "const nota = txt('#detalle-medio') || ''; const v = C.venta('B001-00000498'), falta = C.porCobrar(v), b0 = C.saldoLugar('banco'), n0 = C.comisionesTarjeta(C.HOY).length; await clic('#confirmar-cobro', 600); const c = v.cobros[v.cobros.length - 1], sube = Math.round((C.saldoLugar('banco') - b0) * 100) / 100; const ficha = [...document.querySelectorAll('#contenido .suave.chico')].map(x => x.textContent.replace(/\\s+/g, ' ')).filter(t => t.includes('Comisión')); return { ok: nota.includes('El banco se queda con 3.99%: S/ 9.52. Le llega S/ 229.18.') && c.comision === 0.0399 && C.comisionesTarjeta(C.HOY).length === n0 + 1 && sube === 229.18 && ficha.some(t => t.includes('S/ 9.52. Va a sus gastos.')), nota, sube, ficha };"
+ },
+ {
+  "nombre": "dv03-ficha-comision",
+  "ruta": "venta-B001-00000522",
+  "revisar": "const t = document.querySelector('#contenido').textContent.replace(/\\s+/g, ' '); return { ok: t.includes('Comisión del banco, 3.99%: S/ 9.69. Va a sus gastos.') };"
+ },
+ {
+  "nombre": "dv04-cierre-entero",
+  "ruta": "venta-B001-00000477",
+  "tomas": 2,
+  "antes": "await clic('[data-accion=\"registrar-cobro\"]', 500); await clic('#capas [data-medio=\"plin\"]', 400); if (document.querySelector('#operacion')) await escribir('#operacion', '739140'); await clic('#confirmar-cobro', 600); location.hash = '#cobros-dinero'; await pausa(600); await clic('[data-accion=\"cerrar-caja\"][data-id=\"caja-gam\"]', 600); await escribir('#k-contado', String(C.saldoLugar('caja-gam'))); await clic('#capas [data-bil=\"yape\"] [data-bil-r=\"si\"]', 200); await clic('#capas [data-bil=\"plin\"] [data-bil-r=\"no\"]', 200); await escribir('#k-bil-plin', 'Falta un pago de S/ 35'); document.querySelector('#capas .dv-billeteras').scrollIntoView({ block: 'center' }); await pausa(300); ",
+  "revisar": "const sec = txt('#capas .dv-billeteras'); await clic('#ok-cierre', 600); const x = C.E.dinero.cierres[C.E.dinero.cierres.length - 1]; const b = {}; (x.billeteras || []).forEach(k => b[k.medio] = [k.monto, k.cobros, k.respuesta, k.nota]); const fila = [...document.querySelectorAll('.fila-ajuste')].map(f => f.textContent.replace(/\\s+/g, ' ')).find(t => t.includes('Plin')); return { ok: x.caja === 'caja-gam' && b.yape && b.yape[2] === 'si' && b.plin && b.plin[0] === 113.9 && b.plin[2] === 'no' && b.plin[3] === 'Falta un pago de S/ 35' && (txt('.toast') || '').includes('Plin no cuadró: quedó anotado.') && !C.E.dinero.cajas['caja-gam'].abierta && !!fila && fila.includes('Yape: lo vio en su aplicativo. Plin: no cuadró con su aplicativo («Falta un pago de S/ 35»)'), sec, b, toast: txt('.toast'), fila };"
+ },
+ {
+  "nombre": "dv05-dia-con-billeteras",
+  "ruta": "venta-B001-00000477",
+  "antes": "await clic('[data-accion=\"registrar-cobro\"]', 500); await clic('#capas [data-medio=\"plin\"]', 400); if (document.querySelector('#operacion')) await escribir('#operacion', '739140'); await clic('#confirmar-cobro', 600); location.hash = '#cobros-dinero'; await pausa(600); await clic('[data-accion=\"cerrar-caja\"][data-id=\"caja-gam\"]', 600); await escribir('#k-contado', String(C.saldoLugar('caja-gam'))); await clic('#capas [data-bil=\"yape\"] [data-bil-r=\"si\"]', 200); await clic('#capas [data-bil=\"plin\"] [data-bil-r=\"no\"]', 200); await escribir('#k-bil-plin', 'Falta un pago de S/ 35'); await clic('#ok-cierre', 600); location.hash = '#dia-0-gam'; await pausa(700);",
+  "revisar": "const fila = [...document.querySelectorAll('.tabla tbody tr')].map(r => r.textContent.replace(/\\s+/g, ' ').trim()).find(t => t.includes('Caja de Gamarra')); return { ok: !!fila && fila.includes('Yape: lo vio en su aplicativo') && fila.includes('Plin: no cuadró con su aplicativo («Falta un pago de S/ 35»)'), fila };"
+ },
+ {
+  "nombre": "dv06-regla-apagada",
+  "ruta": "ajustes-reglas",
+  "antes": "await clic('[data-accion=\"cambiar-regla\"][data-id=\"caja-billeteras\"]', 500); await clic(porTexto('#capas [role=\"radio\"]', 'No'), 200); await clic('#capas button[type=\"submit\"]', 600); location.hash = '#cobros-dinero'; await pausa(600); await clic('[data-accion=\"cerrar-caja\"][data-id=\"caja-gam\"]', 600); ",
+  "revisar": "const sin = !document.querySelector('#capas .dv-billeteras'); await escribir('#k-contado', String(C.saldoLugar('caja-gam'))); await clic('#ok-cierre', 600); const x = C.E.dinero.cierres[C.E.dinero.cierres.length - 1]; return { ok: C.regla('caja-billeteras') === false && sin && x.caja === 'caja-gam' && x.billeteras === null && (txt('.toast') || '') === 'Cerró la caja. Cuadró al céntimo.Deshacer', regla: C.regla('caja-billeteras'), billeteras: x.billeteras, toast: txt('.toast') };"
+ },
+ {
+  "nombre": "dv07-ajustes-regla",
+  "ruta": "ajustes-reglas",
+  "antes": "const f = [...document.querySelectorAll('.fila-ajuste.regla')].find(x => x.textContent.includes('Yape y Plin en la caja')); f.scrollIntoView({ block: 'center' }); await pausa(200);",
+  "revisar": "const f = [...document.querySelectorAll('.fila-ajuste.regla')].find(x => x.textContent.includes('Yape y Plin en la caja')); const t = f ? f.textContent.replace(/\\s+/g, ' ').trim() : ''; return { ok: t.includes('Llevar el saldo de Yape y Plin en la caja') && t.includes('Propuesta') && t.includes('Sí'), t };"
+ },
+ {
+  "nombre": "dv08-panel-por-entregar",
+  "ruta": "venta-B001-00000525",
+  "antes": "await clic('[data-accion=\"menu-venta\"]', 300); await clic(porTexto('#capas .menu [role=\"menuitem\"]', 'Queda por entregar'), 500); ",
+  "revisar": "const chips = [...document.querySelectorAll('#capas [data-pe-dias]')].map(b => b.textContent + (b.getAttribute('aria-pressed') === 'true' ? '*' : '')); return { ok: txt('#panel-titulo') === 'Queda por entregar' && chips.join('|') === 'Hoy|Mañana*|En 3 días|En 7 días' && document.querySelector('#pe-dia').value === '2026-12-05', chips, dia: document.querySelector('#pe-dia').value };"
+ },
+ {
+  "nombre": "dv09-ficha-por-entregar",
+  "ruta": "venta-B001-00000525",
+  "antes": "await clic('[data-accion=\"menu-venta\"]', 300); await clic(porTexto('#capas .menu [role=\"menuitem\"]', 'Queda por entregar'), 500); await clic('#capas [data-pe-dias=\"3\"]', 200); await escribir('#pe-nota', 'Lo recoge su hermana Ana'); await clic('#pe-ok', 600); ",
+  "revisar": "const v = C.venta('B001-00000525'), pe = v.porEntregar; return { ok: !!pe && pe.situacion === 'pendiente' && C.diasHasta(pe.vuelve) === 3 && pe.nota === 'Lo recoge su hermana Ana' && pe.quien === 'rq' && (txt('.toast') || '').includes('Queda por entregar. Viene el 7 de diciembre.') && (txt('.dv-entrega') || '').includes('Viene el 7 de diciembre') && C.E.ventas.filter(x => x.porEntregar && x.porEntregar.situacion === 'pendiente').length === 3, toast: txt('.toast'), tarjeta: txt('.dv-entrega'), hist: v.historial[v.historial.length - 1].texto };"
+ },
+ {
+  "nombre": "dv09b-lista-tres",
+  "ruta": "venta-B001-00000525",
+  "antes": "await clic('[data-accion=\"menu-venta\"]', 300); await clic(porTexto('#capas .menu [role=\"menuitem\"]', 'Queda por entregar'), 500); await clic('#capas [data-pe-dias=\"3\"]', 200); await escribir('#pe-nota', 'Lo recoge su hermana Ana'); await clic('#pe-ok', 600); location.hash = '#ventas-por-entregar'; await pausa(600);",
+  "revisar": "const chip = [...document.querySelectorAll('#ventas-chips .chip')].find(c => c.textContent.includes('Por entregar')); const filas = [...document.querySelectorAll('.tabla tbody tr')].map(r => r.textContent.replace(/\\s+/g, ' ').trim()); return { ok: chip.getAttribute('aria-pressed') === 'true' && chip.textContent.replace(/\\s+/g, '') === 'Porentregar3' && filas.length === 3 && filas[2].includes('B001-00000525') && filas[2].includes('Por entregar: viene el 7 de diciembre'), chip: chip.textContent, filas };"
+ },
+ {
+  "nombre": "dv10-deshacer",
+  "ruta": "venta-B001-00000525",
+  "antes": "await clic('[data-accion=\"menu-venta\"]', 300); await clic(porTexto('#capas .menu [role=\"menuitem\"]', 'Queda por entregar'), 500); await clic('#capas [data-pe-dias=\"3\"]', 200); await escribir('#pe-nota', 'Lo recoge su hermana Ana'); await clic('#pe-ok', 600); window.__n = C.venta('B001-00000525').historial.length; await clic('.toast button', 500);",
+  "revisar": "const v = C.venta('B001-00000525'); return { ok: !v.porEntregar && v.historial.length === window.__n - 1 && !document.querySelector('.dv-entrega'), pe: v.porEntregar || null, hist: v.historial.length };"
+ },
+ {
+  "nombre": "dv11-recogio-panel",
+  "ruta": "venta-B001-00000487",
+  "antes": "await clic('[data-accion=\"pe-recogio\"]', 500);",
+  "revisar": "const ops = [...document.querySelectorAll('#pe-entrego option')].map(o => o.value + (o.selected ? '*' : '')); return { ok: txt('#panel-titulo') === 'Ya lo recogió' && ops.includes('rq*') && ops.includes('dr') && ops.includes('lc'), ops, texto: txt('#capas .panel__cuerpo p') };"
+ },
+ {
+  "nombre": "dv12-recogio-hecho",
+  "ruta": "venta-B001-00000487",
+  "antes": "await clic('[data-accion=\"pe-recogio\"]', 500); document.querySelector('#pe-entrego').value = 'lc'; await escribir('#pe-quien', 'su hermana Ana'); await clic('#pe-entregar', 600); document.querySelector('.dv-entrega').scrollIntoView({ block: 'center' }); await pausa(250);",
+  "revisar": "const v = C.venta('B001-00000487'), pe = v.porEntregar, t = txt('.dv-entrega') || ''; return { ok: pe.situacion === 'entregada' && pe.entrego === 'lc' && pe.recogio === 'su hermana Ana' && t.includes('Lo recogió su hermana Ana') && t.includes('Entregó Lucía Cáceres') && C.avisosPorEntregar().length === 0, tarjeta: t, toast: txt('.toast') };"
+ },
+ {
+  "nombre": "dv13-cambiar-dia",
+  "ruta": "venta-B001-00000500",
+  "antes": "await clic('[data-accion=\"pe-fecha\"]', 500);",
+  "revisar": "const t = txt('#panel-titulo'), d = document.querySelector('#pe-dia'); d.value = '2027-03-30'; d.dispatchEvent(new Event('input', { bubbles: true })); await clic('#pe-ok', 300); const error = txt('#pe-error'); d.value = '2026-12-14'; d.dispatchEvent(new Event('input', { bubbles: true })); await clic('#pe-ok', 600); const pe = C.venta('B001-00000500').porEntregar; return { ok: t === 'Cambiar el día en que viene' && error === 'Elija un día de hoy a 60 días más.' && C.diasHasta(pe.vuelve) === 10 && (txt('.toast') || '').includes('Guardó el día: viene el 14 de diciembre.'), t, error, toast: txt('.toast'), nota: pe.nota };"
+ },
+ {
+  "nombre": "dv14-inicio-aviso",
+  "ruta": "inicio",
+  "antes": "const b = document.querySelector('[data-accion=\"abrir-grupo\"][data-tipo=\"_otras\"]'); if (b && b.getAttribute('aria-expanded') === 'false') await clic(b, 500); const el = [...document.querySelectorAll('#contenido .tarea')].find(x => x.textContent.includes('Falta entregar la compra')); if (el) el.scrollIntoView({ block: 'center' }); await pausa(250);",
+  "revisar": "const el = [...document.querySelectorAll('#contenido .tarea')].find(x => x.textContent.includes('Falta entregar la compra')); return { ok: !!el && el.textContent.includes('Juana Mamani') && el.getAttribute('href') === '#venta-B001-00000487', texto: el ? el.textContent.replace(/\\s+/g, ' ').trim() : null };"
+ },
+ {
+  "nombre": "dv15-ventas-por-entregar",
+  "ruta": "ventas-por-entregar",
+  "revisar": "const chip = [...document.querySelectorAll('#ventas-chips .chip')].find(c => c.textContent.includes('Por entregar')); const filas = [...document.querySelectorAll('.tabla tbody tr')].map(r => r.textContent.replace(/\\s+/g, ' ').trim()); const v = C.venta('B001-00000487'), l = v.lineas[0]; return { ok: chip.getAttribute('aria-pressed') === 'true' && chip.textContent.replace(/\\s+/g, '') === 'Porentregar2' && filas.length === 2 && filas[0].includes('Por entregar: debía venir ayer') && filas[1].includes('Por entregar: viene el 6 de diciembre') && C.porEntregarDe(l.p, l.v, 'gam') >= l.cant && C.porEntregarDe(l.p, l.v, 'oli') === 0, filas, gam: C.porEntregarDe(l.p, l.v, 'gam') };"
+ },
+ {
+  "nombre": "dv16-ventas-1024",
+  "ruta": "ventas",
+  "w": 1024,
+  "h": 768,
+  "revisar": "const th = [...document.querySelectorAll('.tabla thead th')].map(x => x.textContent.trim()); const tabla = document.querySelector('.tabla'), caja = tabla.closest('.tabla-scroll') || tabla.parentElement; return { ok: th.includes('Ante SUNAT') && !!document.querySelector('td.dv-col-sunat'), th, anchoTabla: tabla.scrollWidth, anchoCaja: caja.clientWidth };"
+ },
+ {
+  "nombre": "dv17-cierre-1024",
+  "ruta": "cobros-dinero",
+  "w": 1024,
+  "h": 768,
+  "antes": "await clic('[data-accion=\"cerrar-caja\"][data-id=\"caja-gam\"]', 600); await clic('#capas [data-bil=\"yape\"] [data-bil-r=\"no\"]', 300); document.querySelector('#capas .dv-billeteras').scrollIntoView({ block: 'center' }); await pausa(300); ",
+  "revisar": "const nota = document.querySelector('#capas [data-bil=\"yape\"] .dv-bil-nota'), s = txt('#capas .dv-billeteras') || ''; return { ok: !!nota && !nota.hidden && document.activeElement.id === 'k-bil-yape' && s.includes('Con Plin no se cobró nada en este turno.'), sec: s };"
+ },
+ {
+  "nombre": "dv18-dinero-1024",
+  "ruta": "cobros-dinero",
+  "w": 1024,
+  "h": 768,
+  "tomas": 2,
+  "revisar": "return { ok: (txt('.lugares .lugar:last-child') || '').includes('Hoy pagó S/ 15.67 de comisión'), banco: txt('.lugares .lugar:last-child') };"
+ },
+ {
+  "nombre": "dv19-dr-cierre",
+  "ruta": "cobros-dinero",
+  "antes": "await como('dr'); await clic('[data-accion=\"cerrar-caja\"][data-id=\"caja-gam\"]', 600); document.querySelector('#capas .dv-billeteras').scrollIntoView({ block: 'center' }); await pausa(300); ",
+  "revisar": "const s = txt('#capas .dv-billeteras') || ''; return { ok: s.includes('Yape: S/ 268.80') && s.includes('2 cobros, 1 por confirmar') && s.includes('Compare con su aplicativo') && !!document.querySelector('#capas .vuelto'), sec: s };"
+ },
+ {
+  "nombre": "dv20-dr-cobro-tarjeta",
+  "ruta": "venta-B001-00000498",
+  "antes": "await como('dr'); await clic('[data-accion=\"registrar-cobro\"]', 500); await clic('#capas [data-medio=\"tarjeta\"]', 400);",
+  "revisar": "const nota = txt('#detalle-medio') || ''; await clic('#confirmar-cobro', 600); const v = C.venta('B001-00000498'), c = v.cobros[v.cobros.length - 1]; return { ok: nota.includes('El banco se queda con 3.99%') && c.comision === 0.0399 && document.querySelector('#contenido').textContent.replace(/\\s+/g, ' ').includes('Comisión del banco, 3.99%: S/ 9.52') && C.comisionesTarjeta(C.HOY).some(g => g.venta === v.id), nota };"
+ },
+ {
+  "nombre": "dv21-lc-cierre-oli",
+  "ruta": "cobros-dinero",
+  "antes": "await como('lc'); await clic('[data-accion=\"cerrar-caja\"][data-id=\"caja-oli\"]', 600); document.querySelector('#capas .dv-billeteras').scrollIntoView({ block: 'center' }); await pausa(300); ",
+  "revisar": "const s = txt('#capas .dv-billeteras') || ''; return { ok: s.includes('Yape: S/ 278.00') && !s.includes('Compare con su aplicativo') && !document.querySelector('#capas .vuelto'), sec: s };"
+ },
+ {
+  "nombre": "dv22-lc-cierra-oli",
+  "ruta": "cobros-dinero",
+  "antes": "await como('lc'); await clic('[data-accion=\"cerrar-caja\"][data-id=\"caja-oli\"]', 600); await escribir('#k-contado', String(C.saldoLugar('caja-oli'))); await clic('#capas [data-bil=\"yape\"] [data-bil-r=\"si\"]', 200); await clic('#ok-cierre', 600);",
+  "revisar": "const x = C.E.dinero.cierres[C.E.dinero.cierres.length - 1]; return { ok: x.caja === 'caja-oli' && x.aCiegas && x.billeteras.find(b => b.medio === 'yape').respuesta === 'si' && (txt('.toast') || '').includes('Cerró la caja. El encargado revisa la cuenta.'), toast: txt('.toast'), bil: x.billeteras };"
+ },
+ {
+  "nombre": "dv23-lc-ventas",
+  "ruta": "ventas-por-entregar",
+  "antes": "await como('lc');",
+  "revisar": "const filas = document.querySelectorAll('.tabla tbody tr').length; return { ok: filas === 2 && C.avisosPorEntregar().length === 1, filas, avisos: C.avisosPorEntregar().map(a => a.titulo) };"
+ },
+ {
+  "nombre": "dv24-lc-ficha",
+  "ruta": "venta-B001-00000500",
+  "antes": "await como('lc');",
+  "revisar": "return { ok: !!document.querySelector('[data-accion=\"pe-recogio\"]') && !!document.querySelector('[data-accion=\"pe-fecha\"]') && (txt('.dv-entrega') || '').includes('Viene el 6 de diciembre'), tarjeta: txt('.dv-entrega') };"
+ },
+ {
+  "nombre": "dv25-lc-cobro-tarjeta",
+  "ruta": "venta-B001-00000514",
+  "antes": "await como('lc'); await clic('[data-accion=\"registrar-cobro\"]', 500); await clic('#capas [data-medio=\"tarjeta\"]', 400);",
+  "revisar": "const nota = txt('#detalle-medio') || ''; return { ok: nota.includes('Cobre con su equipo de tarjetas') && !nota.includes('El banco se queda'), nota };"
+ },
+ {
+  "nombre": "dv26-contador-ficha",
+  "ruta": "venta-B001-00000487",
+  "antes": "C.miembro('dr').rol = 'contador'; await como('dr'); ",
+  "revisar": "return { ok: !document.querySelector('[data-accion=\"pe-recogio\"]') && !document.querySelector('[data-accion=\"pe-fecha\"]') && (txt('.dv-entrega') || '').includes('Debía venir ayer') && C.avisosPorEntregar().length === 0, tarjeta: txt('.dv-entrega') };"
+ },
+ {
+  "nombre": "dv27-contador-dinero",
+  "ruta": "cobros-dinero",
+  "antes": "C.miembro('dr').rol = 'contador'; await como('dr'); ",
+  "revisar": "return { ok: (txt('.lugares .lugar:last-child') || '').includes('Hoy pagó S/ 15.67 de comisión') && !document.querySelector('[data-accion=\"cerrar-caja\"]'), banco: txt('.lugares .lugar:last-child') };"
+ },
+ {
+  "nombre": "dv28-contador-ficha-tarjeta",
+  "ruta": "venta-B001-00000522",
+  "antes": "C.miembro('dr').rol = 'contador'; await como('dr'); ",
+  "revisar": "const t = document.querySelector('#contenido').textContent.replace(/\\s+/g, ' '); return { ok: t.includes('Comisión del banco, 3.99%: S/ 9.69. Va a sus gastos.') && !document.querySelector('[data-accion=\"menu-venta\"]'), menu: !!document.querySelector('[data-accion=\"menu-venta\"]') };"
+ },
+ {
+  "nombre": "dv29-cel-ventas",
+  "ruta": "ventas-por-entregar",
+  "w": 390,
+  "h": 844,
+  "revisar": "const filas = [...document.querySelectorAll('a.fila-movil')].map(x => x.textContent.replace(/\\s+/g, ' ').trim()); return { ok: filas.length === 2 && filas.every(f => f.includes('Por entregar')), filas };"
+ },
+ {
+  "nombre": "dv30-cel-ventas-hoy",
+  "ruta": "ventas",
+  "w": 390,
+  "h": 844,
+  "revisar": "const filas = [...document.querySelectorAll('a.fila-movil')].map(x => x.textContent.replace(/\\s+/g, ' ').trim()); return { ok: filas.some(f => f.includes('Por enviar') || f.includes('En cola')), filas: filas.slice(0, 5) };"
+ },
+ {
+  "nombre": "dv31-cel-ficha",
+  "ruta": "venta-B001-00000487",
+  "w": 390,
+  "h": 844,
+  "tomas": 2,
+  "revisar": "return { ok: (txt('.dv-entrega') || '').includes('Debía venir ayer') && !!document.querySelector('[data-accion=\"pe-recogio\"]'), tarjeta: txt('.dv-entrega') };"
+ },
+ {
+  "nombre": "dv32-cel-panel-pe",
+  "ruta": "venta-B001-00000525",
+  "w": 390,
+  "h": 844,
+  "antes": "await clic('[data-accion=\"menu-venta\"]', 300); await clic(porTexto('#capas .menu [role=\"menuitem\"]', 'Queda por entregar'), 500); ",
+  "revisar": "return { ok: txt('#panel-titulo') === 'Queda por entregar' && document.querySelectorAll('#capas [data-pe-dias]').length === 4, titulo: txt('#panel-titulo') };"
+ },
+ {
+  "nombre": "dv33-cel-cierre",
+  "ruta": "venta-B001-00000477",
+  "w": 390,
+  "h": 844,
+  "antes": "await clic('[data-accion=\"registrar-cobro\"]', 500); await clic('#capas [data-medio=\"plin\"]', 400); if (document.querySelector('#operacion')) await escribir('#operacion', '739140'); await clic('#confirmar-cobro', 600); location.hash = '#cobros-dinero'; await pausa(600); await clic('[data-accion=\"cerrar-caja\"][data-id=\"caja-gam\"]', 600); await clic('#capas [data-bil=\"plin\"] [data-bil-r=\"no\"]', 300); document.querySelector('#capas .dv-billeteras').scrollIntoView({ block: 'center' }); await pausa(300); ",
+  "revisar": "const s = txt('#capas .dv-billeteras') || ''; return { ok: s.includes('Yape: S/ 268.80') && s.includes('Plin: S/ 113.90') && !document.querySelector('#capas [data-bil=\"plin\"] .dv-bil-nota').hidden, sec: s };"
+ },
+ {
+  "nombre": "dv34-cel-dinero",
+  "ruta": "cobros-dinero",
+  "w": 390,
+  "h": 844,
+  "tomas": 3,
+  "revisar": "return { ok: (txt('.lugares .lugar:last-child') || '').includes('Hoy pagó S/ 15.67 de comisión'), banco: txt('.lugares .lugar:last-child') };"
+ },
+ {
+  "nombre": "dv35-oscuro-ficha",
+  "ruta": "venta-B001-00000487",
+  "oscuro": true,
+  "revisar": "return { ok: (txt('.dv-entrega') || '').includes('Debía venir ayer'), tema: document.documentElement.dataset.tema || document.documentElement.className };"
+ },
+ {
+  "nombre": "dv36-oscuro-cierre",
+  "ruta": "venta-B001-00000477",
+  "oscuro": true,
+  "antes": "await clic('[data-accion=\"registrar-cobro\"]', 500); await clic('#capas [data-medio=\"plin\"]', 400); if (document.querySelector('#operacion')) await escribir('#operacion', '739140'); await clic('#confirmar-cobro', 600); location.hash = '#cobros-dinero'; await pausa(600); await clic('[data-accion=\"cerrar-caja\"][data-id=\"caja-gam\"]', 600); await escribir('#k-contado', String(C.saldoLugar('caja-gam'))); await clic('#capas [data-bil=\"yape\"] [data-bil-r=\"si\"]', 200); await clic('#capas [data-bil=\"plin\"] [data-bil-r=\"no\"]', 200); await escribir('#k-bil-plin', 'Falta un pago de S/ 35'); document.querySelector('#capas .dv-billeteras').scrollIntoView({ block: 'center' }); await pausa(300); ",
+  "revisar": "return { ok: (txt('#capas .dv-billeteras') || '').includes('Plin: S/ 113.90'), sec: txt('#capas .dv-billeteras') };"
+ },
+ {
+  "nombre": "dv37-oscuro-ventas",
+  "ruta": "ventas",
+  "oscuro": true,
+  "revisar": "return { ok: !!document.querySelector('td.dv-col-sunat .estado'), sunat: [...document.querySelectorAll('td.dv-col-sunat')].slice(0, 3).map(x => x.textContent.trim()) };"
+ },
+ {
+  "nombre": "dv38-oscuro-dinero",
+  "ruta": "cobros-dinero",
+  "oscuro": true,
+  "tomas": 2,
+  "revisar": "return { ok: (txt('.lugares .lugar:last-child') || '').includes('Hoy pagó S/ 15.67 de comisión'), banco: txt('.lugares .lugar:last-child') };"
+ },
+ {
+  "nombre": "dv38b-cel-oscuro-ficha",
+  "ruta": "venta-B001-00000500",
+  "w": 390,
+  "h": 844,
+  "oscuro": true,
+  "revisar": "return { ok: (txt('.dv-entrega') || '').includes('Viene el 6 de diciembre'), tarjeta: txt('.dv-entrega') };"
+ },
+ {
+  "nombre": "dv39-regla-cliente-deuda",
+  "ruta": "venta-B001-00000514",
+  "antes": "C.E.reglas['comision-tarjeta-cliente'] = { valor: true, desde: C.ahora(), quien: 'rq' }; C.guardar(); await clic('[data-accion=\"registrar-cobro\"]', 500); await clic('#capas [data-medio=\"tarjeta\"]', 400);",
+  "revisar": "const nota = txt('#detalle-medio') || ''; await clic('#confirmar-cobro', 600); const v = C.venta('B001-00000514'), k = C.comisionDeCobro(v.cobros[v.cobros.length - 1]); const vv = C.venta('B001-00000521'), n0 = C.comisionesTarjeta(C.HOY).length; vv.cobros.push({ medio: 'tarjeta', monto: 10.4, cargo: 0.4, comision: 0.0399, fecha: C.ahora() }); const k2 = C.comisionDeCobro(vv.cobros[vv.cobros.length - 1]), n1 = C.comisionesTarjeta(C.HOY).length; return { ok: C.reglaComisionCliente() && nota.includes('El banco se queda con 3.99%') && !!k && !k.cliente && k.monto === 6.34 && !!k2 && k2.cliente && n1 === n0, nota, k, k2 };"
+ },
+ {
+  "nombre": "dv40-regla-cliente-pdv",
+  "ruta": "ventas",
+  "antes": "C.E.reglas['comision-tarjeta-cliente'] = { valor: true, desde: C.ahora(), quien: 'rq' }; C.guardar(); C.abrirCobro({ total: 100, titulo: 'Cobrar S/ 100.00', cliente: 'publico', alConfirmar: function () {} }); await pausa(400); await clic('#capas [data-medio=\"tarjeta\"]', 400);",
+  "revisar": "const nota = txt('#detalle-medio') || ''; return { ok: nota.includes('Cobre con su equipo de tarjetas') && !nota.includes('El banco se queda'), nota };"
+ },
+ {
+  "nombre": "dv41-corregir-cobro",
+  "ruta": "venta-B001-00000521",
+  "antes": "window.__b0 = C.saldoLugar('banco'); await clic('[data-accion=\"menu-venta\"]', 300); await clic(porTexto('#capas .menu [role=\"menuitem\"]', 'Corregir cómo le pagaron'), 500); const s = document.querySelector('#cc-nuevo'); s.value = 'efectivo'; s.dispatchEvent(new Event('change', { bubbles: true })); await pausa(200); await clic('#ok-cc', 600);",
+  "revisar": "const d = Math.round((C.saldoLugar('banco') - window.__b0) * 100) / 100; const dev = C.comisionesTarjeta(C.HOY).filter(g => g.venta === 'B001-00000521'); const t = document.querySelector('#contenido').textContent.replace(/\\s+/g, ' '); return { ok: d === -67.11 && dev.length === 2 && dev.some(g => g.devuelta) && dev.some(g => g.anulado && !g.devuelta) && t.includes('Devuelve la comisión del banco: S/ 2.79.'), d, dev: dev.map(g => [g.monto, g.devuelta, g.nota]) };"
+ },
+ {
+  "nombre": "dv42-abrir-desde-pdv",
+  "ruta": "ventas",
+  "antes": "window.__r = [C.abrirPorEntregar('B001-00000498'), C.abrirPorEntregar('B001-00000525')]; await pausa(400);",
+  "revisar": "return { ok: window.__r[0] === false && window.__r[1] === true && txt('#panel-titulo') === 'Queda por entregar', r: window.__r };"
+ },
+ {
+  "nombre": "dv43-lc-sin-saldos",
+  "ruta": "cobros-dinero",
+  "antes": "await como('lc');",
+  "revisar": "return { ok: !document.querySelector('.dv-comision') && !document.querySelector('.total-dinero'), comision: !!document.querySelector('.dv-comision') };"
+ },
+ {
+  "nombre": "dv44-varias-prendas",
+  "ruta": "ventas",
+  "antes": "const v = C.E.ventas.filter(x => !x.anulada && !x.porEntregar && C.porCobrar(x) <= 0.005 && C.cobrado(x) > 0 && x.cliente !== 'publico' && !(x.devoluciones || []).length && x.lineas.length >= 2)[0]; window.__id = v.id; location.hash = '#venta-' + v.id; await pausa(600); await clic('[data-accion=\"menu-venta\"]', 300); await clic(porTexto('#capas .menu [role=\"menuitem\"]', 'Queda por entregar'), 500); await clic('#pe-ok', 600);",
+  "revisar": "const v = C.venta(window.__id), n = v.lineas.reduce((a, l) => a + (l.cargo ? 0 : l.cant), 0), l0 = v.lineas[0], t = txt('.dv-entrega') || ''; return { ok: n >= 2 && t.includes('Las ' + n + ' prendas ya salieron del stock') && C.porEntregarDe(l0.p, l0.v, v.sede) >= l0.cant && C.porEntregarDe(l0.p, l0.v, v.sede === 'gam' ? 'oli' : 'gam') === 0, id: v.id, n, t };"
+ }
+]

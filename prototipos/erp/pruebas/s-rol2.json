@@ -1,0 +1,218 @@
+[
+ {
+  "nombre": "r2-compras-rq",
+  "ruta": "compras",
+  "antes": "await pausa(50);",
+  "revisar": "return { boton: !!porTexto('.encabezado a, .encabezado button, header a', 'Registrar'), chips: [...document.querySelectorAll('#compras-chips .chip')].map(x => x.textContent.trim()), cifras: [...document.querySelectorAll('.cifras .rotulo')].map(x => x.textContent), estados: [...new Set([...document.querySelectorAll('tbody td:last-child')].map(x => x.textContent.trim()))].slice(0, 8), crear: !!document.querySelector('[data-accion=menu-crear]') };"
+ },
+ {
+  "nombre": "r2-compra-nueva-rq",
+  "ruta": "compras",
+  "antes": "await pausa(50); C.ir('compra-nueva'); await pausa(500);",
+  "revisar": "return { candado: txt('.vacio h2, .vacio b, .vacio__titulo') || txt('.vacio'), form: !!document.querySelector('#guardado') };"
+ },
+ {
+  "nombre": "r2-proveedores-rq",
+  "ruta": "proveedores",
+  "antes": "await pausa(50);",
+  "revisar": "return { cifras: [...document.querySelectorAll('.cifras .rotulo')].map(x => x.textContent), th: [...document.querySelectorAll('thead th')].map(x => x.textContent) };"
+ },
+ {
+  "nombre": "r2-proveedor-rq",
+  "ruta": "proveedores",
+  "antes": "await pausa(50); const p = C.proveedores().map(x => ({ p: x, cu: C.cuentaProveedor(x.id) })).find(x => x.cu.debe > 0 && !x.p.extranjero && !x.p.taller).p; C.ir('proveedor-' + p.id); await pausa(500);",
+  "revisar": "return { cifras: [...document.querySelectorAll('.cifras .rotulo')].map(x => x.textContent), pestanas: [...document.querySelectorAll('[role=tab]')].map(x => x.textContent.trim() + (x.getAttribute('aria-selected') === 'true' ? '*' : '')), aviso: txt('.aviso-fila'), boton: [...document.querySelectorAll('.encabezado .btn, .encabezado a.btn')].map(x => x.textContent.trim()), montos: [...document.querySelectorAll('#prov-pestana .fila-movil__monto')].slice(0, 3).map(x => x.textContent) };"
+ },
+ {
+  "nombre": "r2-producto-rq",
+  "ruta": "productos",
+  "antes": "await pausa(50); const p = C.E.productos.find(x => x.activo); C.ir('producto-' + p.id); await pausa(500);",
+  "revisar": "return { botones: [...document.querySelectorAll('.encabezado .btn')].map(x => x.textContent.trim()) };"
+ },
+ {
+  "nombre": "r2-compras-dr",
+  "ruta": "compras",
+  "antes": "await como('dr');",
+  "revisar": "return { boton: !!porTexto('.encabezado a, .encabezado button, header a', 'Registrar'), chips: [...document.querySelectorAll('#compras-chips .chip')].map(x => x.textContent.trim()), cifras: [...document.querySelectorAll('.cifras .rotulo')].map(x => x.textContent), estados: [...new Set([...document.querySelectorAll('tbody td:last-child')].map(x => x.textContent.trim()))].slice(0, 8), crear: !!document.querySelector('[data-accion=menu-crear]') };"
+ },
+ {
+  "nombre": "r2-compra-nueva-dr",
+  "ruta": "compras",
+  "antes": "await como('dr'); C.ir('compra-nueva'); await pausa(500);",
+  "revisar": "return { candado: txt('.vacio h2, .vacio b, .vacio__titulo') || txt('.vacio'), form: !!document.querySelector('#guardado') };"
+ },
+ {
+  "nombre": "r2-proveedores-dr",
+  "ruta": "proveedores",
+  "antes": "await como('dr');",
+  "revisar": "return { cifras: [...document.querySelectorAll('.cifras .rotulo')].map(x => x.textContent), th: [...document.querySelectorAll('thead th')].map(x => x.textContent) };"
+ },
+ {
+  "nombre": "r2-proveedor-dr",
+  "ruta": "proveedores",
+  "antes": "await como('dr'); const p = C.proveedores().map(x => ({ p: x, cu: C.cuentaProveedor(x.id) })).find(x => x.cu.debe > 0 && !x.p.extranjero && !x.p.taller).p; C.ir('proveedor-' + p.id); await pausa(500);",
+  "revisar": "return { cifras: [...document.querySelectorAll('.cifras .rotulo')].map(x => x.textContent), pestanas: [...document.querySelectorAll('[role=tab]')].map(x => x.textContent.trim() + (x.getAttribute('aria-selected') === 'true' ? '*' : '')), aviso: txt('.aviso-fila'), boton: [...document.querySelectorAll('.encabezado .btn, .encabezado a.btn')].map(x => x.textContent.trim()), montos: [...document.querySelectorAll('#prov-pestana .fila-movil__monto')].slice(0, 3).map(x => x.textContent) };"
+ },
+ {
+  "nombre": "r2-producto-dr",
+  "ruta": "productos",
+  "antes": "await como('dr'); const p = C.E.productos.find(x => x.activo); C.ir('producto-' + p.id); await pausa(500);",
+  "revisar": "return { botones: [...document.querySelectorAll('.encabezado .btn')].map(x => x.textContent.trim()) };"
+ },
+ {
+  "nombre": "r2-compras-lc",
+  "ruta": "compras",
+  "antes": "await como('lc');",
+  "revisar": "return { boton: !!porTexto('.encabezado a, .encabezado button, header a', 'Registrar'), chips: [...document.querySelectorAll('#compras-chips .chip')].map(x => x.textContent.trim()), cifras: [...document.querySelectorAll('.cifras .rotulo')].map(x => x.textContent), estados: [...new Set([...document.querySelectorAll('tbody td:last-child')].map(x => x.textContent.trim()))].slice(0, 8), crear: !!document.querySelector('[data-accion=menu-crear]') };"
+ },
+ {
+  "nombre": "r2-compra-nueva-lc",
+  "ruta": "compras",
+  "antes": "await como('lc'); C.ir('compra-nueva'); await pausa(500);",
+  "revisar": "return { candado: txt('.vacio h2, .vacio b, .vacio__titulo') || txt('.vacio'), form: !!document.querySelector('#guardado') };"
+ },
+ {
+  "nombre": "r2-proveedores-lc",
+  "ruta": "proveedores",
+  "antes": "await como('lc');",
+  "revisar": "return { cifras: [...document.querySelectorAll('.cifras .rotulo')].map(x => x.textContent), th: [...document.querySelectorAll('thead th')].map(x => x.textContent) };"
+ },
+ {
+  "nombre": "r2-proveedor-lc",
+  "ruta": "proveedores",
+  "antes": "await como('lc'); const p = C.proveedores().map(x => ({ p: x, cu: C.cuentaProveedor(x.id) })).find(x => x.cu.debe > 0 && !x.p.extranjero && !x.p.taller).p; C.ir('proveedor-' + p.id); await pausa(500);",
+  "revisar": "return { cifras: [...document.querySelectorAll('.cifras .rotulo')].map(x => x.textContent), pestanas: [...document.querySelectorAll('[role=tab]')].map(x => x.textContent.trim() + (x.getAttribute('aria-selected') === 'true' ? '*' : '')), aviso: txt('.aviso-fila'), boton: [...document.querySelectorAll('.encabezado .btn, .encabezado a.btn')].map(x => x.textContent.trim()), montos: [...document.querySelectorAll('#prov-pestana .fila-movil__monto')].slice(0, 3).map(x => x.textContent) };"
+ },
+ {
+  "nombre": "r2-producto-lc",
+  "ruta": "productos",
+  "antes": "await como('lc'); const p = C.E.productos.find(x => x.activo); C.ir('producto-' + p.id); await pausa(500);",
+  "revisar": "return { botones: [...document.querySelectorAll('.encabezado .btn')].map(x => x.textContent.trim()) };"
+ },
+ {
+  "nombre": "r2-compras-cont",
+  "ruta": "compras",
+  "antes": "C.miembro('dr').rol = 'contador'; await como('dr');",
+  "revisar": "return { boton: !!porTexto('.encabezado a, .encabezado button, header a', 'Registrar'), chips: [...document.querySelectorAll('#compras-chips .chip')].map(x => x.textContent.trim()), cifras: [...document.querySelectorAll('.cifras .rotulo')].map(x => x.textContent), estados: [...new Set([...document.querySelectorAll('tbody td:last-child')].map(x => x.textContent.trim()))].slice(0, 8), crear: !!document.querySelector('[data-accion=menu-crear]') };"
+ },
+ {
+  "nombre": "r2-compra-nueva-cont",
+  "ruta": "compras",
+  "antes": "C.miembro('dr').rol = 'contador'; await como('dr'); C.ir('compra-nueva'); await pausa(500);",
+  "revisar": "return { candado: txt('.vacio h2, .vacio b, .vacio__titulo') || txt('.vacio'), form: !!document.querySelector('#guardado') };"
+ },
+ {
+  "nombre": "r2-proveedores-cont",
+  "ruta": "proveedores",
+  "antes": "C.miembro('dr').rol = 'contador'; await como('dr');",
+  "revisar": "return { cifras: [...document.querySelectorAll('.cifras .rotulo')].map(x => x.textContent), th: [...document.querySelectorAll('thead th')].map(x => x.textContent) };"
+ },
+ {
+  "nombre": "r2-proveedor-cont",
+  "ruta": "proveedores",
+  "antes": "C.miembro('dr').rol = 'contador'; await como('dr'); const p = C.proveedores().map(x => ({ p: x, cu: C.cuentaProveedor(x.id) })).find(x => x.cu.debe > 0 && !x.p.extranjero && !x.p.taller).p; C.ir('proveedor-' + p.id); await pausa(500);",
+  "revisar": "return { cifras: [...document.querySelectorAll('.cifras .rotulo')].map(x => x.textContent), pestanas: [...document.querySelectorAll('[role=tab]')].map(x => x.textContent.trim() + (x.getAttribute('aria-selected') === 'true' ? '*' : '')), aviso: txt('.aviso-fila'), boton: [...document.querySelectorAll('.encabezado .btn, .encabezado a.btn')].map(x => x.textContent.trim()), montos: [...document.querySelectorAll('#prov-pestana .fila-movil__monto')].slice(0, 3).map(x => x.textContent) };"
+ },
+ {
+  "nombre": "r2-producto-cont",
+  "ruta": "productos",
+  "antes": "C.miembro('dr').rol = 'contador'; await como('dr'); const p = C.E.productos.find(x => x.activo); C.ir('producto-' + p.id); await pausa(500);",
+  "revisar": "return { botones: [...document.querySelectorAll('.encabezado .btn')].map(x => x.textContent.trim()) };"
+ },
+ {
+  "nombre": "r2-crear-dr",
+  "ruta": "inicio",
+  "antes": "await como('dr'); const b = document.querySelector('[data-accion=menu-crear]'); if (b) await clic(b, 400);",
+  "revisar": "return [...document.querySelectorAll('#capas [role=menuitem], #capas .menu button')].map(x => x.textContent.trim());"
+ },
+ {
+  "nombre": "r2-paleta-dr",
+  "ruta": "inicio",
+  "antes": "await como('dr'); await clic('[data-accion=paleta]', 500);",
+  "revisar": "return [...document.querySelectorAll('#capas [role=option], #capas .paleta__item, #capas .paleta button')].map(x => x.textContent.trim()).slice(0, 10);"
+ },
+ {
+  "nombre": "r2-compras-dr-cel",
+  "ruta": "compras",
+  "w": 390,
+  "h": 844,
+  "antes": "await como('dr');"
+ },
+ {
+  "nombre": "r2-proveedor-dr-cel",
+  "ruta": "proveedores",
+  "w": 390,
+  "h": 844,
+  "antes": "await como('dr'); const p = C.proveedores().map(x => ({ p: x, cu: C.cuentaProveedor(x.id) })).find(x => x.cu.debe > 0 && !x.p.extranjero && !x.p.taller).p; C.ir('proveedor-' + p.id); await pausa(500);"
+ },
+ {
+  "nombre": "r2-crear-lc",
+  "ruta": "inicio",
+  "antes": "await como('lc'); const b = document.querySelector('[data-accion=menu-crear]'); if (b) await clic(b, 400);",
+  "revisar": "return [...document.querySelectorAll('#capas [role=menuitem], #capas .menu button')].map(x => x.textContent.trim());"
+ },
+ {
+  "nombre": "r2-paleta-lc",
+  "ruta": "inicio",
+  "antes": "await como('lc'); await clic('[data-accion=paleta]', 500);",
+  "revisar": "return [...document.querySelectorAll('#capas [role=option], #capas .paleta__item, #capas .paleta button')].map(x => x.textContent.trim()).slice(0, 10);"
+ },
+ {
+  "nombre": "r2-compras-lc-cel",
+  "ruta": "compras",
+  "w": 390,
+  "h": 844,
+  "antes": "await como('lc');"
+ },
+ {
+  "nombre": "r2-proveedor-lc-cel",
+  "ruta": "proveedores",
+  "w": 390,
+  "h": 844,
+  "antes": "await como('lc'); const p = C.proveedores().map(x => ({ p: x, cu: C.cuentaProveedor(x.id) })).find(x => x.cu.debe > 0 && !x.p.extranjero && !x.p.taller).p; C.ir('proveedor-' + p.id); await pausa(500);"
+ },
+ {
+  "nombre": "r2-crear-cont",
+  "ruta": "inicio",
+  "antes": "C.miembro('dr').rol = 'contador'; await como('dr'); const b = document.querySelector('[data-accion=menu-crear]'); if (b) await clic(b, 400);",
+  "revisar": "return [...document.querySelectorAll('#capas [role=menuitem], #capas .menu button')].map(x => x.textContent.trim());"
+ },
+ {
+  "nombre": "r2-paleta-cont",
+  "ruta": "inicio",
+  "antes": "C.miembro('dr').rol = 'contador'; await como('dr'); await clic('[data-accion=paleta]', 500);",
+  "revisar": "return [...document.querySelectorAll('#capas [role=option], #capas .paleta__item, #capas .paleta button')].map(x => x.textContent.trim()).slice(0, 10);"
+ },
+ {
+  "nombre": "r2-compras-cont-cel",
+  "ruta": "compras",
+  "w": 390,
+  "h": 844,
+  "antes": "C.miembro('dr').rol = 'contador'; await como('dr');"
+ },
+ {
+  "nombre": "r2-proveedor-cont-cel",
+  "ruta": "proveedores",
+  "w": 390,
+  "h": 844,
+  "antes": "C.miembro('dr').rol = 'contador'; await como('dr'); const p = C.proveedores().map(x => ({ p: x, cu: C.cuentaProveedor(x.id) })).find(x => x.cu.debe > 0 && !x.p.extranjero && !x.p.taller).p; C.ir('proveedor-' + p.id); await pausa(500);"
+ },
+ {
+  "nombre": "r2-comprar-mas-lc",
+  "ruta": "productos",
+  "antes": "await como('lc'); const p = C.E.productos.find(x => x.activo); C.comprarMas(p.id); await pausa(500);",
+  "revisar": "return { ruta: location.hash, candado: txt('.vacio') };"
+ },
+ {
+  "nombre": "r2-importacion-lc",
+  "ruta": "compras",
+  "antes": "C.E.negocioDatos.plan = 'p3'; C.guardar(); await como('lc'); C.ir('importacion-nueva'); await pausa(500);",
+  "revisar": "return txt('.vacio');"
+ },
+ {
+  "nombre": "r2-compra-detalle-dr",
+  "ruta": "compras",
+  "antes": "await como('dr'); const c = C.E.compras.find(x => !x.anulada && C.porPagar(x) > 0 && !x.importacion); C.ir('compra-' + c.id); await pausa(500);",
+  "revisar": "return { estado: txt('.encabezado .estado'), botones: [...document.querySelectorAll('.encabezado .btn, .encabezado .btn-ico')].map(x => x.textContent.trim() || x.getAttribute('aria-label')) };"
+ }
+]

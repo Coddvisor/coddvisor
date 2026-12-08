@@ -1,0 +1,622 @@
+[
+ {
+  "nombre": "pe-campos",
+  "ruta": "ajustes-campos",
+  "antes": "C.E.negocioDatos.plan='p3'; C.guardar(); C.resolver(); await pausa(300);",
+  "tomas": 2,
+  "revisar": "const ch = document.querySelector('.pe-fichas'); return { fichas: [...document.querySelectorAll('[data-accion=\"pe-ficha\"]')].map((b) => b.textContent.trim()), seVenTodas: ch.scrollWidth <= ch.clientWidth + 1, filas: [...document.querySelectorAll('.pe-campo b')].map((b) => b.textContent.trim()), cuenta: txt('.pe-cuenta .medio'), sunat: txt('.aviso.info span') };"
+ },
+ {
+  "nombre": "pe-campos-compra",
+  "ruta": "ajustes-campos",
+  "antes": "C.E.negocioDatos.plan='p3'; C.guardar(); C.resolver(); await pausa(300);await clic('[data-accion=\"pe-ficha\"][data-id=\"compra\"]');",
+  "revisar": "return { vacio: txt('.vacio h2'), boton: !!document.querySelector('.vacio [data-accion=\"pe-campo-nuevo\"]'), ideas: [...document.querySelectorAll('[data-accion=\"pe-campo-idea\"]')].map((b) => b.textContent.trim()) };"
+ },
+ {
+  "nombre": "pe-campos-venta",
+  "ruta": "ajustes-campos",
+  "antes": "C.E.negocioDatos.plan='p3'; C.guardar(); C.resolver(); await pausa(300);await clic('[data-accion=\"pe-ficha\"][data-id=\"venta\"]');",
+  "revisar": "return { filas: [...document.querySelectorAll('.pe-campo .fila-ajuste__texto')].map((b) => b.textContent.replace(/\\s+/g, ' ').trim()) };"
+ },
+ {
+  "nombre": "pe-campo-nuevo",
+  "ruta": "ajustes-campos",
+  "tomas": 2,
+  "antes": "C.E.negocioDatos.plan='p3'; C.guardar(); C.resolver(); await pausa(300);await clic('[data-accion=\"pe-campo-nuevo\"]'); await escribir('#pe-c-nombre', 'Largo de manga'); await clic('[data-accion=\"pe-campo-tipo\"][data-id=\"lista\"]'); await escribir('#pe-c-opciones', 'Corta\\nTres cuartos\\nLarga'); await clic('[data-accion=\"pe-campo-lugar\"][data-id=\"impreso\"]');",
+  "revisar": "return { titulo: txt('#panel-titulo'), previa: txt('#pe-previa label'), opciones: [...document.querySelectorAll('#pe-previa option')].map((o) => o.textContent), tambien: txt('#pe-previa p') };"
+ },
+ {
+  "nombre": "pe-campo-guardar",
+  "ruta": "ajustes-campos",
+  "antes": "C.E.negocioDatos.plan='p3'; C.guardar(); C.resolver(); await pausa(300);await clic('[data-accion=\"pe-campo-nuevo\"]'); await escribir('#pe-c-nombre', 'Largo de manga'); await clic('[data-accion=\"pe-campo-tipo\"][data-id=\"lista\"]'); await escribir('#pe-c-opciones', 'Corta\\nTres cuartos\\nLarga'); await clic('[data-accion=\"pe-campo-lugar\"][data-id=\"impreso\"]'); await clic('.panel__pie [type=submit]', 600);",
+  "revisar": "const c = C.aMedida().campos.find((x) => x.nombre === 'Largo de manga'); return { panel: !!document.querySelector('.panel'), filas: [...document.querySelectorAll('.pe-campo b')].map((b) => b.textContent.trim()), cuenta: txt('.pe-cuenta .medio'), aviso: txt('.toast span'), deshacer: txt('.toast button'), guardado: c && { tipo: c.tipo, opciones: c.opciones, ve: c.ve, estado: c.estado }, historia: C.aMedida().historial[0].texto, enAjustes: (C.E.historialAjustes || [])[0] && C.E.historialAjustes[0].texto, paraOtros: C.camposDe('producto', 'impreso').map((x) => x.nombre) };"
+ },
+ {
+  "nombre": "pe-campo-deshacer",
+  "ruta": "ajustes-campos",
+  "antes": "C.E.negocioDatos.plan='p3'; C.guardar(); C.resolver(); await pausa(300);await clic('[data-accion=\"pe-campo-nuevo\"]'); await escribir('#pe-c-nombre', 'Largo de manga'); await clic('.panel__pie [type=submit]', 600); window.__antes = document.querySelectorAll('.pe-campo').length; await clic('.toast button', 500);",
+  "revisar": "return { antes: window.__antes, ahora: document.querySelectorAll('.pe-campo').length, sigue: C.aMedida().campos.some((x) => x.nombre === 'Largo de manga'), historia: C.aMedida().historial.slice(0, 2).map((h) => h.texto) };"
+ },
+ {
+  "nombre": "pe-campo-errores",
+  "ruta": "ajustes-campos",
+  "antes": "C.E.negocioDatos.plan='p3'; C.guardar(); C.resolver(); await pausa(300);window.__r = {}; await clic('[data-accion=\"pe-campo-nuevo\"]'); await clic('.panel__pie [type=submit]'); __r.vacio = txt('#pe-c-nombre-msg'); await escribir('#pe-c-nombre', 'Precio'); await clic('.panel__pie [type=submit]'); __r.reservado = txt('#pe-c-nombre-msg'); await escribir('#pe-c-nombre', 'Ubicación en la tienda'); await clic('.panel__pie [type=submit]'); __r.repetido = txt('#pe-c-nombre-msg'); await escribir('#pe-c-nombre', 'marca del fabricante'); await clic('.panel__pie [type=submit]'); __r.apagado = txt('#pe-c-nombre-msg'); await escribir('#pe-c-nombre', 'Largo de manga'); await clic('[data-accion=\"pe-campo-tipo\"][data-id=\"lista\"]'); await escribir('#pe-c-opciones', 'Corta'); await clic('.panel__pie [type=submit]'); __r.opciones = txt('#pe-c-opciones-msg');",
+  "revisar": "return Object.assign({ sigueAbierto: !!document.querySelector('.panel'), invalido: document.querySelector('#pe-c-opciones').getAttribute('aria-invalid') }, window.__r);"
+ },
+ {
+  "nombre": "pe-campo-cambiar",
+  "ruta": "ajustes-campos",
+  "tomas": 2,
+  "antes": "C.E.negocioDatos.plan='p3'; C.guardar(); C.resolver(); await pausa(300);await clic('[data-accion=\"pe-campo-cambiar\"][data-id=\"c2\"]');",
+  "revisar": "return { titulo: txt('#panel-titulo'), tipoFijo: txt('.panel .aviso.info span'), nombre: document.querySelector('#pe-c-nombre').value, opciones: document.querySelector('#pe-c-opciones').value.split('\\n') };"
+ },
+ {
+  "nombre": "pe-campo-renombrar",
+  "ruta": "ajustes-campos",
+  "antes": "C.E.negocioDatos.plan='p3'; C.guardar(); C.resolver(); await pausa(300);await clic('[data-accion=\"pe-campo-cambiar\"][data-id=\"c1\"]'); await escribir('#pe-c-nombre', 'Ubicación en el almacén'); await clic('[data-accion=\"pe-campo-lugar\"][data-id=\"reportes\"]'); await clic('.panel__pie [type=submit]', 600);",
+  "revisar": "const c = C.aMedida().campos.find((x) => x.id === 'c1'); return { nombre: c.nombre, ve: c.ve, fila: txt('.pe-campo .fila-ajuste__texto'), aviso: txt('.toast span') };"
+ },
+ {
+  "nombre": "pe-campo-mover",
+  "ruta": "ajustes-campos",
+  "antes": "C.E.negocioDatos.plan='p3'; C.guardar(); C.resolver(); await pausa(300);window.__antes = [...document.querySelectorAll('.pe-campo b')].map((b) => b.textContent.trim()); await clic('[data-accion=\"pe-campo-mover\"][data-id=\"c3\"][data-d=\"-1\"]', 500);",
+  "revisar": "return { antes: window.__antes, ahora: [...document.querySelectorAll('.pe-campo b')].map((b) => b.textContent.trim()), aviso: txt('.toast span'), paraOtros: C.camposDe('producto').map((x) => x.nombre), primeroSinSubir: document.querySelector('[data-accion=\"pe-campo-mover\"][data-d=\"-1\"]').disabled };"
+ },
+ {
+  "nombre": "pe-campo-apagar",
+  "ruta": "ajustes-campos",
+  "antes": "C.E.negocioDatos.plan='p3'; C.guardar(); C.resolver(); await pausa(300);{ const t = document.querySelector('[data-cambio=\"pe-campo-activo\"][data-id=\"c1\"]'); if (!t) throw new Error('no está: [data-cambio=\"pe-campo-activo\"][data-id=\"c1\"]'); t.checked = false; t.dispatchEvent(new Event('change', { bubbles: true })); await pausa(400); }",
+  "revisar": "const c = C.aMedida().campos.find((x) => x.id === 'c1'); return { estado: c.estado, usado: c.usado, fila: [...document.querySelectorAll('.pe-campo')].map((f) => f.textContent.replace(/\\s+/g, ' ').trim()).find((t) => t.indexOf('Ubicación') === 0), aviso: txt('.toast span'), cuenta: txt('.pe-cuenta .medio'), paraOtros: C.camposDe('producto').map((x) => x.nombre) };"
+ },
+ {
+  "nombre": "pe-campo-apagar-deshacer",
+  "ruta": "ajustes-campos",
+  "antes": "C.E.negocioDatos.plan='p3'; C.guardar(); C.resolver(); await pausa(300);{ const t = document.querySelector('[data-cambio=\"pe-campo-activo\"][data-id=\"c1\"]'); if (!t) throw new Error('no está: [data-cambio=\"pe-campo-activo\"][data-id=\"c1\"]'); t.checked = false; t.dispatchEvent(new Event('change', { bubbles: true })); await pausa(400); }await clic('.toast button', 500);",
+  "revisar": "return { estado: C.aMedida().campos.find((x) => x.id === 'c1').estado, cuenta: txt('.pe-cuenta .medio') };"
+ },
+ {
+  "nombre": "pe-campo-prender",
+  "ruta": "ajustes-campos",
+  "antes": "C.E.negocioDatos.plan='p3'; C.guardar(); C.resolver(); await pausa(300);{ const t = document.querySelector('[data-cambio=\"pe-campo-activo\"][data-id=\"c4\"]'); if (!t) throw new Error('no está: [data-cambio=\"pe-campo-activo\"][data-id=\"c4\"]'); t.checked = true; t.dispatchEvent(new Event('change', { bubbles: true })); await pausa(400); }",
+  "revisar": "return { estado: C.aMedida().campos.find((x) => x.id === 'c4').estado, ultimo: [...document.querySelectorAll('.pe-campo:not(.pe-campo--apagado) b')].map((b) => b.textContent.trim()).pop(), aviso: txt('.toast span'), cuenta: txt('.pe-cuenta .medio') };"
+ },
+ {
+  "nombre": "pe-campo-tope",
+  "ruta": "ajustes-campos",
+  "antes": "C.E.negocioDatos.plan='p3'; C.guardar(); C.resolver(); await pausa(300);window.MAQUETA.camposTope = 3; C.resolver(); await pausa(300); await clic('[data-accion=\"pe-campo-nuevo\"]'); window.__r = { nuevo: txt('.toast span'), panel: !!document.querySelector('.panel') }; { const t = document.querySelector('[data-cambio=\"pe-campo-activo\"][data-id=\"c4\"]'); if (!t) throw new Error('no está: [data-cambio=\"pe-campo-activo\"][data-id=\"c4\"]'); t.checked = true; t.dispatchEvent(new Event('change', { bubbles: true })); await pausa(400); }",
+  "revisar": "return Object.assign(window.__r, { prender: txt('.toast span'), c4: C.aMedida().campos.find((x) => x.id === 'c4').estado, interruptor: document.querySelector('[data-cambio=\"pe-campo-activo\"][data-id=\"c4\"]').checked, cuenta: txt('.pe-cuenta .medio') });"
+ },
+ {
+  "nombre": "pe-campo-idea",
+  "ruta": "ajustes-campos",
+  "antes": "C.E.negocioDatos.plan='p3'; C.guardar(); C.resolver(); await pausa(300);await clic('[data-accion=\"pe-campo-idea\"][data-i=\"1\"]');",
+  "revisar": "return { titulo: txt('#panel-titulo'), nombre: document.querySelector('#pe-c-nombre').value, tipo: (document.querySelector('[data-accion=\"pe-campo-tipo\"][aria-checked=\"true\"]') || {}).textContent, previa: !!document.querySelector('#pe-previa input[type=date]') };"
+ },
+ {
+  "nombre": "pe-ver-ficha",
+  "ruta": "ajustes-campos",
+  "antes": "C.E.negocioDatos.plan='p3'; C.guardar(); C.resolver(); await pausa(300);await clic('[data-accion=\"pe-ver-ficha\"]');",
+  "revisar": "return { titulo: txt('#panel-titulo'), campos: [...document.querySelectorAll('.panel .pe-ficha label, .panel .pe-ficha .campo__rotulo')].map((l) => l.textContent.trim()) };"
+ },
+ {
+  "nombre": "pe-ver-ficha-cliente",
+  "ruta": "ajustes-campos",
+  "antes": "C.E.negocioDatos.plan='p3'; C.guardar(); C.resolver(); await pausa(300);await clic('[data-accion=\"pe-ficha\"][data-id=\"cliente\"]'); await clic('[data-accion=\"pe-ver-ficha\"]');",
+  "revisar": "return { titulo: txt('#panel-titulo'), valores: [...document.querySelectorAll('.panel .pe-ficha select, .panel .pe-ficha input')].map((c) => c.value) };"
+ },
+ {
+  "nombre": "pe-ver-ficha-prueba",
+  "ruta": "ajustes-campos",
+  "tomas": 1,
+  "antes": "C.E.negocioDatos.plan='p3'; C.guardar(); C.resolver(); await pausa(300);await clic('[data-accion=\"pe-ficha\"][data-id=\"cliente\"]'); window.__peAntes = JSON.stringify(C.aMedida().valores.cliente); await clic('[data-accion=\"pe-ver-ficha\"]'); const c = document.querySelector('.panel .pe-ficha select'); c.selectedIndex = c.options.length - 1; c.dispatchEvent(new Event('change', { bubbles: true })); await pausa(200);",
+  "revisar": "return { elegido: document.querySelector('.panel .pe-ficha select').value, seGuardo: JSON.stringify(C.aMedida().valores.cliente) !== window.__peAntes };"
+ },
+ {
+  "nombre": "pe-parche-producto",
+  "ruta": "productos",
+  "tomas": 2,
+  "antes": "C.E.negocioDatos.plan='p3'; C.guardar(); C.resolver(); await pausa(300);const p = C.E.productos[0]; const cs = C.camposDe('producto'); C.aMedida().valores.producto = Object.assign({}, C.aMedida().valores.producto, { [p.id]: { [cs[0].id]: 'Pared del fondo, segunda repisa' } }); C.guardar(); location.hash = 'producto-' + p.id; await pausa(500); await clic('#tab-prod-datos'); await pausa(300); const nota = [...document.querySelectorAll('#prod-pestana p.suave')].find((x) => /se guarda solo/.test(x.textContent)); nota.insertAdjacentHTML('beforebegin', C.camposFichaHTML('producto', p.id, { soloVer: !C.yoPuedo('productos') })); await pausa(200);",
+  "revisar": "const f = document.querySelector('#prod-pestana .pe-ficha'); return { suelta: f.classList.contains('pe-ficha--en'), borde: getComputedStyle(f).borderTopStyle, campos: [...f.querySelectorAll('label, .campo__rotulo')].map((l) => l.textContent.trim()), primero: f.querySelector('input').value };"
+ },
+ {
+  "nombre": "pe-c-parche-producto",
+  "ruta": "productos",
+  "w": 390,
+  "h": 844,
+  "tomas": 2,
+  "antes": "C.E.negocioDatos.plan='p3'; C.guardar(); C.resolver(); await pausa(300);const p = C.E.productos[0]; location.hash = 'producto-' + p.id; await pausa(500); await clic('#tab-prod-datos'); await pausa(300); const nota = [...document.querySelectorAll('#prod-pestana p.suave')].find((x) => /se guarda solo/.test(x.textContent)); nota.insertAdjacentHTML('beforebegin', C.camposFichaHTML('producto', p.id, { soloVer: !C.yoPuedo('productos') })); nota.scrollIntoView({ block: 'end' }); await pausa(200);",
+  "revisar": "return { ancho: document.querySelector('#prod-pestana .pe-ficha').getBoundingClientRect().width };"
+ },
+ {
+  "nombre": "pe-campos-modulo-apagado",
+  "ruta": "ajustes-campos",
+  "antes": "C.E.negocioDatos.plan='p3'; C.guardar(); C.resolver(); await pausa(300);C.E.modulosApagados = Object.assign({}, C.E.modulosApagados, { [C.moduloDeRuta('personal').id]: true }); C.guardar(); C.resolver(); await pausa(300);",
+  "revisar": "return { modulo: C.moduloDeRuta('personal').id, fichas: [...document.querySelectorAll('[data-accion=\"pe-ficha\"]')].map((b) => b.textContent.trim()) };"
+ },
+ {
+  "nombre": "pe-docs",
+  "ruta": "ajustes-plantillas",
+  "antes": "C.E.negocioDatos.plan='p3'; C.guardar(); C.resolver(); await pausa(300);",
+  "tomas": 2,
+  "revisar": "return { docs: [...document.querySelectorAll('.pe-doc')].map((d) => d.querySelector('.pe-doc__texto > b').textContent + ': ' + d.querySelector('.pe-doc__pie').textContent.trim()), color: txt('.pe-marca__color .rotulo'), subir: txt('.pe-marca__logo label') };"
+ },
+ {
+  "nombre": "pe-docs-modulo-apagado",
+  "ruta": "ajustes-plantillas",
+  "antes": "C.E.negocioDatos.plan='p3'; C.guardar(); C.resolver(); await pausa(300);C.E.modulosApagados = Object.assign({}, C.E.modulosApagados, { [C.moduloDeRuta('cotizaciones').id]: true }); C.guardar(); C.resolver(); await pausa(300);",
+  "revisar": "const r = { docs: [...document.querySelectorAll('.pe-doc__texto > b')].map((b) => b.textContent) }; location.hash = 'ajustes-plantilla-cotizacion'; await pausa(500); r.abrirla = document.title; return r;"
+ },
+ {
+  "nombre": "pe-doc-cotizacion",
+  "ruta": "ajustes-plantilla-cotizacion",
+  "antes": "C.E.negocioDatos.plan='p3'; C.guardar(); C.resolver(); await pausa(300);",
+  "tomas": 2,
+  "revisar": "return { titulo: document.title, resumen: txt('#pe-resumen'), sedes: [...document.querySelectorAll('[data-accion=\"pe-doc-sede\"]')].map((b) => b.textContent), fabrica: !document.querySelector('[data-accion=\"pe-doc-fabrica\"]').disabled, lienzo: (() => { const l = document.getElementById('pe-lienzo'), h = l && l.querySelector('.pe-hoja'); if (!l || !h) return null; const r = h.getBoundingClientRect(); return { zoom: +h.style.zoom, ancho: Math.round(r.width), lienzo: l.clientWidth, alto: Math.round(r.height), cabeAlto: Math.round(r.height) <= l.clientHeight }; })() };"
+ },
+ {
+  "nombre": "pe-doc-ticket",
+  "ruta": "ajustes-plantilla-ticket",
+  "antes": "C.E.negocioDatos.plan='p3'; C.guardar(); C.resolver(); await pausa(300);",
+  "tomas": 2,
+  "revisar": "return { papel: !!document.querySelector('#pe-vista .pe-ticket'), sinPapel: !document.querySelector('[data-accion=\"pe-doc-papel\"]'), nota: txt('.pe-grupo .suave.chico'), fijos: [...document.querySelectorAll('.pe-fijos li')].map((l) => l.textContent), lienzo: (() => { const l = document.getElementById('pe-lienzo'), h = l && l.querySelector('.pe-hoja'); if (!l || !h) return null; const r = h.getBoundingClientRect(); return { zoom: +h.style.zoom, ancho: Math.round(r.width), lienzo: l.clientWidth, alto: Math.round(r.height), cabeAlto: Math.round(r.height) <= l.clientHeight }; })() };"
+ },
+ {
+  "nombre": "pe-doc-comprobante",
+  "ruta": "ajustes-plantilla-comprobante",
+  "tomas": 3,
+  "antes": "C.E.negocioDatos.plan='p3'; C.guardar(); C.resolver(); await pausa(300);{ const t = document.querySelector('[data-cambio=\"pe-doc-marcar\"]'); if (!t) throw new Error('no está: [data-cambio=\"pe-doc-marcar\"]'); t.checked = true; t.dispatchEvent(new Event('change', { bubbles: true })); await pausa(400); }",
+  "revisar": "return { marcados: document.querySelectorAll('#pe-vista .pe-fijo').length, rucFijo: [...document.querySelectorAll('.pe-grupo .etiqueta')].map((x) => x.textContent.trim()), nota: [...document.querySelectorAll('.pe-grupo p.suave')].map((p) => p.textContent).pop(), letras: txt('.pe-h-letras'), leyenda: txt('.pe-h-qr span') };"
+ },
+ {
+  "nombre": "pe-doc-comprobante-factura",
+  "ruta": "ajustes-plantilla-comprobante",
+  "antes": "C.E.negocioDatos.plan='p3'; C.guardar(); C.resolver(); await pausa(300);await clic('[data-accion=\"pe-doc-como\"][data-id=\"factura\"]');",
+  "revisar": "return { tipo: txt('.pe-h-tipo b'), numero: txt('.pe-h-num'), cliente: txt('.pe-h-datos dd') };"
+ },
+ {
+  "nombre": "pe-doc-guia",
+  "ruta": "ajustes-plantilla-guia",
+  "antes": "C.E.negocioDatos.plan='p3'; C.guardar(); C.resolver(); await pausa(300);",
+  "revisar": "return { tipo: txt('.pe-h-tipo b'), papeles: [...document.querySelectorAll('[data-accion=\"pe-doc-papel\"]')].map((b) => b.textContent) };"
+ },
+ {
+  "nombre": "pe-doc-guia-ticket",
+  "ruta": "ajustes-plantilla-guia",
+  "antes": "C.E.negocioDatos.plan='p3'; C.guardar(); C.resolver(); await pausa(300);await clic('[data-accion=\"pe-doc-papel\"][data-id=\"ticket\"]', 500);",
+  "revisar": "return { ticket: !!document.querySelector('#pe-vista .pe-ticket'), aviso: txt('.toast span'), resumen: txt('#pe-resumen') };"
+ },
+ {
+  "nombre": "pe-doc-vale",
+  "ruta": "ajustes-plantilla-vale",
+  "antes": "C.E.negocioDatos.plan='p3'; C.guardar(); C.resolver(); await pausa(300);",
+  "revisar": "return { saldo: txt('.pe-t-saldo'), barras: !!document.querySelector('.pe-t-barras svg') };"
+ },
+ {
+  "nombre": "pe-doc-pago",
+  "ruta": "ajustes-plantilla-pago",
+  "antes": "C.E.negocioDatos.plan='p3'; C.guardar(); C.resolver(); await pausa(300);",
+  "tomas": 2,
+  "revisar": "return { mes: txt('.pe-h-num'), recibe: txt('.pe-h-totales'), fijos: document.querySelectorAll('.pe-fijos li').length, nota: [...document.querySelectorAll('.pe-grupo p.suave')].map((p) => p.textContent).pop() };"
+ },
+ {
+  "nombre": "pe-doc-orden",
+  "ruta": "ajustes-plantilla-orden",
+  "antes": "C.E.negocioDatos.plan='p3'; C.guardar(); C.resolver(); await pausa(300);",
+  "revisar": "return { tipo: txt('.pe-h-tipo b'), total: txt('.pe-h-totales'), entregar: txt('.pe-h-meta') };"
+ },
+ {
+  "nombre": "pe-doc-no-existe",
+  "ruta": "ajustes-plantilla-factura-de-otro",
+  "antes": "C.E.negocioDatos.plan='p3'; C.guardar(); C.resolver(); await pausa(300);",
+  "revisar": "return { titulo: document.title };"
+ },
+ {
+  "nombre": "pe-doc-logo",
+  "ruta": "ajustes-plantilla-cotizacion",
+  "antes": "C.E.negocioDatos.plan='p3'; C.guardar(); C.resolver(); await pausa(300);window.__r = {}; { const t = document.querySelector('[data-cambio=\"pe-doc-logo\"]'); if (!t) throw new Error('no está: [data-cambio=\"pe-doc-logo\"]'); t.checked = false; t.dispatchEvent(new Event('change', { bubbles: true })); await pausa(400); } __r.sinLogo = !document.querySelector('#pe-vista .pe-logo'); __r.aviso = txt('.toast span'); __r.resumen = txt('#pe-resumen'); __r.sinTamano = !document.querySelector('[data-accion=\"pe-doc-tam\"]'); await clic('.toast button', 500);",
+  "revisar": "return Object.assign(window.__r, { vuelveLogo: !!document.querySelector('#pe-vista .pe-logo'), resumenDespues: txt('#pe-resumen'), historia: C.aMedida().historial.slice(0, 2).map((h) => h.texto) });"
+ },
+ {
+  "nombre": "pe-doc-logo-grande",
+  "ruta": "ajustes-plantilla-cotizacion",
+  "antes": "C.E.negocioDatos.plan='p3'; C.guardar(); C.resolver(); await pausa(300);await clic('[data-accion=\"pe-doc-tam\"][data-id=\"g\"]', 500);",
+  "revisar": "return { clase: document.querySelector('#pe-vista .pe-logo').className, alto: document.querySelector('#pe-vista .pe-logo').offsetHeight, aviso: txt('.toast span') };"
+ },
+ {
+  "nombre": "pe-doc-papel-ticket",
+  "ruta": "ajustes-plantilla-cotizacion",
+  "antes": "C.E.negocioDatos.plan='p3'; C.guardar(); C.resolver(); await pausa(300);await clic('[data-accion=\"pe-doc-papel\"][data-id=\"ticket\"]', 500);",
+  "revisar": "return { ticket: !!document.querySelector('#pe-vista .pe-ticket'), sinColor: !document.querySelector('[data-accion=\"pe-doc-color\"]'), nota: [...document.querySelectorAll('.pe-grupo p.suave')].map((p) => p.textContent)[0], aviso: txt('.toast span') };"
+ },
+ {
+  "nombre": "pe-doc-color",
+  "ruta": "ajustes-plantilla-cotizacion",
+  "antes": "C.E.negocioDatos.plan='p3'; C.guardar(); C.resolver(); await pausa(300);await clic('[data-accion=\"pe-doc-color\"][data-id=\"azul\"]', 500);",
+  "revisar": "return { marca: document.querySelector('#pe-vista .pe-hoja').style.getPropertyValue('--pe-marca'), rotulo: [...document.querySelectorAll('.pe-grupo__sub .campo__rotulo')].map((x) => x.textContent), aviso: txt('.toast span') };"
+ },
+ {
+  "nombre": "pe-doc-dato",
+  "ruta": "ajustes-plantilla-cotizacion",
+  "antes": "C.E.negocioDatos.plan='p3'; C.guardar(); C.resolver(); await pausa(300);const foco = document.querySelector('[data-accion=\"pe-doc-dato\"][data-id=\"correo\"]'); await clic(foco);",
+  "revisar": "return { correo: txt('.pe-h-negdatos').indexOf('ventas@modakilla.ejemplo') >= 0, pulsado: document.querySelector('[data-accion=\"pe-doc-dato\"][data-id=\"correo\"]').getAttribute('aria-pressed'), aviso: txt('.toast span') };"
+ },
+ {
+  "nombre": "pe-doc-opcion",
+  "ruta": "ajustes-plantilla-cotizacion",
+  "antes": "C.E.negocioDatos.plan='p3'; C.guardar(); C.resolver(); await pausa(300);{ const t = document.querySelector('[data-cambio=\"pe-doc-opcion\"][data-id=\"firma\"]'); if (!t) throw new Error('no está: [data-cambio=\"pe-doc-opcion\"][data-id=\"firma\"]'); t.checked = true; t.dispatchEvent(new Event('change', { bubbles: true })); await pausa(400); }",
+  "revisar": "return { firma: txt('#pe-vista .pe-h-firma'), aviso: txt('.toast span'), resumen: txt('#pe-resumen') };"
+ },
+ {
+  "nombre": "pe-doc-pie",
+  "ruta": "ajustes-plantilla-cotizacion",
+  "tomas": 2,
+  "antes": "C.E.negocioDatos.plan='p3'; C.guardar(); C.resolver(); await pausa(300);window.__r = {}; await escribir('#pe-pie-condiciones', 'Precios en soles, con IGV. Válido solo en la tienda.'); __r.alInstante = txt('#pe-vista .pe-h-pies'); __r.historiaAntes = C.aMedida().historial[0].texto; document.querySelector('#pe-pie-condiciones').dispatchEvent(new Event('change', { bubbles: true })); await pausa(400);",
+  "revisar": "return Object.assign(window.__r, { historia: C.aMedida().historial[0].texto, aviso: txt('.toast span'), deshacer: txt('.toast button'), guardado: C.plantillaDoc('cotizacion')['texto.condiciones'] });"
+ },
+ {
+  "nombre": "pe-doc-pie-deshacer",
+  "ruta": "ajustes-plantilla-cotizacion",
+  "antes": "C.E.negocioDatos.plan='p3'; C.guardar(); C.resolver(); await pausa(300);await escribir('#pe-pie-condiciones', 'Otro texto del pie.'); document.querySelector('#pe-pie-condiciones').dispatchEvent(new Event('change', { bubbles: true })); await pausa(400); await clic('.toast button', 500);",
+  "revisar": "return { texto: document.querySelector('#pe-pie-condiciones').value, papel: txt('#pe-vista .pe-h-pies') };"
+ },
+ {
+  "nombre": "pe-doc-pie-apagar",
+  "ruta": "ajustes-plantilla-ticket",
+  "antes": "C.E.negocioDatos.plan='p3'; C.guardar(); C.resolver(); await pausa(300);{ const t = document.querySelector('[data-cambio=\"pe-doc-pie\"][data-id=\"cambios\"]'); if (!t) throw new Error('no está: [data-cambio=\"pe-doc-pie\"][data-id=\"cambios\"]'); t.checked = false; t.dispatchEvent(new Event('change', { bubbles: true })); await pausa(400); }",
+  "revisar": "return { pies: txt('#pe-vista .pe-t-pies'), cajaOculta: document.querySelector('#pe-pie-cambios').closest('.pe-pie__texto').hidden, aviso: txt('.toast span') };"
+ },
+ {
+  "nombre": "pe-doc-sede",
+  "ruta": "ajustes-plantilla-cotizacion",
+  "antes": "C.E.negocioDatos.plan='p3'; C.guardar(); C.resolver(); await pausa(300);await clic('[data-accion=\"pe-doc-sede\"][data-id=\"oli\"]', 500);",
+  "revisar": "return { nota: txt('#pe-sede-nota'), contacto: txt('#pe-vista .pe-h-pies'), direccion: txt('.pe-h-negdatos'), fabrica: !document.querySelector('[data-accion=\"pe-doc-fabrica\"]').disabled };"
+ },
+ {
+  "nombre": "pe-doc-sede-cambio",
+  "ruta": "ajustes-plantilla-cotizacion",
+  "antes": "C.E.negocioDatos.plan='p3'; C.guardar(); C.resolver(); await pausa(300);window.__r = {}; await clic('[data-accion=\"pe-doc-sede\"][data-id=\"gam\"]', 500); __r.notaAntes = txt('#pe-sede-nota'); { const t = document.querySelector('[data-cambio=\"pe-doc-logo\"]'); if (!t) throw new Error('no está: [data-cambio=\"pe-doc-logo\"]'); t.checked = false; t.dispatchEvent(new Event('change', { bubbles: true })); await pausa(400); } __r.aviso = txt('.toast span'); __r.nota = txt('#pe-sede-nota'); await clic('[data-accion=\"pe-doc-sede\"][data-id=\"todas\"]', 500);",
+  "revisar": "return Object.assign(window.__r, { enTodasHayLogo: !!document.querySelector('#pe-vista .pe-logo'), notaTodas: txt('#pe-sede-nota'), gamarra: C.plantillaDoc('cotizacion', 'gam').logo, olivos: C.plantillaDoc('cotizacion', 'oli').logo });"
+ },
+ {
+  "nombre": "pe-doc-fabrica-todas",
+  "ruta": "ajustes-plantilla-cotizacion",
+  "antes": "C.E.negocioDatos.plan='p3'; C.guardar(); C.resolver(); await pausa(300);await clic('[data-accion=\"pe-doc-fabrica\"]', 500);",
+  "revisar": "return { resumen: txt('#pe-resumen'), nota: txt('#pe-sede-nota'), boton: document.querySelector('[data-accion=\"pe-doc-fabrica\"]').disabled, codigo: C.plantillaDoc('cotizacion')['op.codigo'], olivos: C.plantillaDoc('cotizacion', 'oli')['texto.contacto'], aviso: txt('.toast span') };"
+ },
+ {
+  "nombre": "pe-doc-fabrica-sede",
+  "ruta": "ajustes-plantilla-cotizacion",
+  "antes": "C.E.negocioDatos.plan='p3'; C.guardar(); C.resolver(); await pausa(300);await clic('[data-accion=\"pe-doc-sede\"][data-id=\"oli\"]', 500); await clic('[data-accion=\"pe-doc-fabrica\"]', 500);",
+  "revisar": "const f = C.plantillaDoc('cotizacion', 'oli'); return { olivosCodigo: f['op.codigo'], olivosContacto: f['texto.contacto'], todasCodigo: C.plantillaDoc('cotizacion')['op.codigo'], boton: document.querySelector('[data-accion=\"pe-doc-fabrica\"]').disabled, nota: txt('#pe-sede-nota'), aviso: txt('.toast span'), tablaSinCodigo: [...document.querySelectorAll('#pe-vista th')].map((t) => t.textContent).indexOf('Código') < 0 };"
+ },
+ {
+  "nombre": "pe-doc-fabrica-sede-deshacer",
+  "ruta": "ajustes-plantilla-cotizacion",
+  "antes": "C.E.negocioDatos.plan='p3'; C.guardar(); C.resolver(); await pausa(300);await clic('[data-accion=\"pe-doc-sede\"][data-id=\"oli\"]', 500); await clic('[data-accion=\"pe-doc-fabrica\"]', 500); await clic('.toast button', 500);",
+  "revisar": "const f = C.plantillaDoc('cotizacion', 'oli'); return { olivosCodigo: f['op.codigo'], olivosContacto: f['texto.contacto'], nota: txt('#pe-sede-nota') };"
+ },
+ {
+  "nombre": "pe-doc-igualar",
+  "ruta": "ajustes-plantilla-cotizacion",
+  "antes": "C.E.negocioDatos.plan='p3'; C.guardar(); C.resolver(); await pausa(300);await clic('[data-accion=\"pe-doc-sede\"][data-id=\"oli\"]', 500); await clic('[data-accion=\"pe-doc-igualar\"]', 500);",
+  "revisar": "return { olivosContacto: C.plantillaDoc('cotizacion', 'oli')['texto.contacto'], nota: txt('#pe-sede-nota'), aviso: txt('.toast span') };"
+ },
+ {
+  "nombre": "pe-doc-prueba",
+  "ruta": "ajustes-plantilla-ticket",
+  "antes": "C.E.negocioDatos.plan='p3'; C.guardar(); C.resolver(); await pausa(300);await clic('[data-accion=\"pe-doc-prueba\"]');",
+  "revisar": "return { aviso: txt('.toast span') };"
+ },
+ {
+  "nombre": "pe-marca-color",
+  "ruta": "ajustes-plantillas",
+  "antes": "C.E.negocioDatos.plan='p3'; C.guardar(); C.resolver(); await pausa(300);await clic('[data-accion=\"pe-marca-color\"][data-id=\"azul\"]', 500);",
+  "revisar": "return { color: txt('.pe-marca__color .rotulo'), mini: document.querySelector('.pe-doc__mini .pe-hoja').style.getPropertyValue('--pe-marca'), aviso: txt('.toast span') };"
+ },
+ {
+  "nombre": "pe-marca-logo",
+  "ruta": "ajustes-plantillas",
+  "tomas": 2,
+  "antes": "C.E.negocioDatos.plan='p3'; C.guardar(); C.resolver(); await pausa(300);{\n  const cv = document.createElement('canvas'); cv.width = 360; cv.height = 120;\n  const g = cv.getContext('2d'); g.fillStyle = '#6E1F2E'; g.beginPath(); g.arc(60, 60, 56, 0, 7); g.fill();\n  g.fillStyle = '#fff'; g.font = 'bold 52px sans-serif'; g.fillText('MK', 22, 78);\n  g.fillStyle = '#6E1F2E'; g.font = 'bold 56px serif'; g.fillText('Killa', 132, 80);\n  const blob = await new Promise((r) => cv.toBlob(r, 'image/png'));\n  const inp = document.querySelector('#pe-logo-archivo'); if (!inp) throw new Error('no está el campo del logo');\n  const dt = new DataTransfer(); dt.items.add(new File([blob], 'logo.png', { type: 'image/png' })); inp.files = dt.files;\n  inp.dispatchEvent(new Event('change', { bubbles: true })); await pausa(900);\n}",
+  "revisar": "return { enMarca: !!document.querySelector('.pe-marca img.pe-logo--img'), enMinis: document.querySelectorAll('.pe-doc__mini img.pe-logo--img').length, boton: txt('.pe-marca__logo label'), quitar: !!document.querySelector('[data-accion=\"pe-marca-logo-quitar\"]'), aviso: txt('.toast span'), pesa: Math.round(C.aMedida().marca.logo.length / 1024) + ' KB' };"
+ },
+ {
+  "nombre": "pe-marca-logo-doc",
+  "ruta": "ajustes-plantillas",
+  "antes": "C.E.negocioDatos.plan='p3'; C.guardar(); C.resolver(); await pausa(300);{\n  const cv = document.createElement('canvas'); cv.width = 360; cv.height = 120;\n  const g = cv.getContext('2d'); g.fillStyle = '#6E1F2E'; g.beginPath(); g.arc(60, 60, 56, 0, 7); g.fill();\n  g.fillStyle = '#fff'; g.font = 'bold 52px sans-serif'; g.fillText('MK', 22, 78);\n  g.fillStyle = '#6E1F2E'; g.font = 'bold 56px serif'; g.fillText('Killa', 132, 80);\n  const blob = await new Promise((r) => cv.toBlob(r, 'image/png'));\n  const inp = document.querySelector('#pe-logo-archivo'); if (!inp) throw new Error('no está el campo del logo');\n  const dt = new DataTransfer(); dt.items.add(new File([blob], 'logo.png', { type: 'image/png' })); inp.files = dt.files;\n  inp.dispatchEvent(new Event('change', { bubbles: true })); await pausa(900);\n} location.hash = 'ajustes-plantilla-cotizacion'; await pausa(600);",
+  "revisar": "const i = document.querySelector('#pe-vista img.pe-logo--img'); return { img: !!i, alto: i && i.offsetHeight, ancho: i && i.offsetWidth };"
+ },
+ {
+  "nombre": "pe-marca-logo-ticket",
+  "ruta": "ajustes-plantillas",
+  "antes": "C.E.negocioDatos.plan='p3'; C.guardar(); C.resolver(); await pausa(300);{\n  const cv = document.createElement('canvas'); cv.width = 360; cv.height = 120;\n  const g = cv.getContext('2d'); g.fillStyle = '#6E1F2E'; g.beginPath(); g.arc(60, 60, 56, 0, 7); g.fill();\n  g.fillStyle = '#fff'; g.font = 'bold 52px sans-serif'; g.fillText('MK', 22, 78);\n  g.fillStyle = '#6E1F2E'; g.font = 'bold 56px serif'; g.fillText('Killa', 132, 80);\n  const blob = await new Promise((r) => cv.toBlob(r, 'image/png'));\n  const inp = document.querySelector('#pe-logo-archivo'); if (!inp) throw new Error('no está el campo del logo');\n  const dt = new DataTransfer(); dt.items.add(new File([blob], 'logo.png', { type: 'image/png' })); inp.files = dt.files;\n  inp.dispatchEvent(new Event('change', { bubbles: true })); await pausa(900);\n} location.hash = 'ajustes-plantilla-ticket'; await pausa(600);",
+  "revisar": "const i = document.querySelector('#pe-vista img.pe-logo--img'); return { img: !!i, filtro: i && getComputedStyle(i).filter };"
+ },
+ {
+  "nombre": "pe-marca-logo-quitar",
+  "ruta": "ajustes-plantillas",
+  "antes": "C.E.negocioDatos.plan='p3'; C.guardar(); C.resolver(); await pausa(300);{\n  const cv = document.createElement('canvas'); cv.width = 360; cv.height = 120;\n  const g = cv.getContext('2d'); g.fillStyle = '#6E1F2E'; g.beginPath(); g.arc(60, 60, 56, 0, 7); g.fill();\n  g.fillStyle = '#fff'; g.font = 'bold 52px sans-serif'; g.fillText('MK', 22, 78);\n  g.fillStyle = '#6E1F2E'; g.font = 'bold 56px serif'; g.fillText('Killa', 132, 80);\n  const blob = await new Promise((r) => cv.toBlob(r, 'image/png'));\n  const inp = document.querySelector('#pe-logo-archivo'); if (!inp) throw new Error('no está el campo del logo');\n  const dt = new DataTransfer(); dt.items.add(new File([blob], 'logo.png', { type: 'image/png' })); inp.files = dt.files;\n  inp.dispatchEvent(new Event('change', { bubbles: true })); await pausa(900);\n} await clic('[data-accion=\"pe-marca-logo-quitar\"]', 500);",
+  "revisar": "return { iniciales: txt('.pe-marca .pe-logo'), boton: txt('.pe-marca__logo label'), aviso: txt('.toast span') };"
+ },
+ {
+  "nombre": "pe-marca-logo-no-imagen",
+  "ruta": "ajustes-plantillas",
+  "antes": "C.E.negocioDatos.plan='p3'; C.guardar(); C.resolver(); await pausa(300);const inp = document.querySelector('#pe-logo-archivo'); const dt = new DataTransfer(); dt.items.add(new File(['hola'], 'nota.txt', { type: 'text/plain' })); inp.files = dt.files; inp.dispatchEvent(new Event('change', { bubbles: true })); await pausa(400);",
+  "revisar": "return { aviso: txt('.toast span'), logo: C.aMedida().marca.logo };"
+ },
+ {
+  "nombre": "pe-rol-jq-campos",
+  "ruta": "ajustes-campos",
+  "antes": "C.E.negocioDatos.plan='p3'; C.guardar(); C.resolver(); await pausa(300);await como('jq');",
+  "revisar": "return { puede: C.yoPuedo('ajustes'), titulo: document.title, soloVer: !!document.querySelector('.pagina > .aviso.info'), botonesQueCambian: [...document.querySelectorAll('.btn[data-accion^=\"pe-campo\"], .btn[data-accion=\"pe-doc-fabrica\"], .enlace[data-accion^=\"pe-campo\"], #pe-logo-archivo, [data-accion=\"pe-campo-mover\"], [data-accion=\"pe-campo-idea\"]')].length, interruptoresVivos: [...document.querySelectorAll('.interruptor input:not([disabled])')].filter((i) => !i.matches('[data-cambio=\"pe-doc-marcar\"]')).length, textosVivos: document.querySelectorAll('.pe-pie__texto textarea:not([disabled])').length };"
+ },
+ {
+  "nombre": "pe-rol-jq-plantillas",
+  "ruta": "ajustes-plantillas",
+  "antes": "C.E.negocioDatos.plan='p3'; C.guardar(); C.resolver(); await pausa(300);await como('jq');",
+  "revisar": "return { puede: C.yoPuedo('ajustes'), titulo: document.title, soloVer: !!document.querySelector('.pagina > .aviso.info'), botonesQueCambian: [...document.querySelectorAll('.btn[data-accion^=\"pe-campo\"], .btn[data-accion=\"pe-doc-fabrica\"], .enlace[data-accion^=\"pe-campo\"], #pe-logo-archivo, [data-accion=\"pe-campo-mover\"], [data-accion=\"pe-campo-idea\"]')].length, interruptoresVivos: [...document.querySelectorAll('.interruptor input:not([disabled])')].filter((i) => !i.matches('[data-cambio=\"pe-doc-marcar\"]')).length, textosVivos: document.querySelectorAll('.pe-pie__texto textarea:not([disabled])').length };"
+ },
+ {
+  "nombre": "pe-rol-jq-plantilla-cotizacion",
+  "ruta": "ajustes-plantilla-cotizacion",
+  "antes": "C.E.negocioDatos.plan='p3'; C.guardar(); C.resolver(); await pausa(300);await como('jq');",
+  "revisar": "return { puede: C.yoPuedo('ajustes'), titulo: document.title, soloVer: !!document.querySelector('.pagina > .aviso.info'), botonesQueCambian: [...document.querySelectorAll('.btn[data-accion^=\"pe-campo\"], .btn[data-accion=\"pe-doc-fabrica\"], .enlace[data-accion^=\"pe-campo\"], #pe-logo-archivo, [data-accion=\"pe-campo-mover\"], [data-accion=\"pe-campo-idea\"]')].length, interruptoresVivos: [...document.querySelectorAll('.interruptor input:not([disabled])')].filter((i) => !i.matches('[data-cambio=\"pe-doc-marcar\"]')).length, textosVivos: document.querySelectorAll('.pe-pie__texto textarea:not([disabled])').length };"
+ },
+ {
+  "nombre": "pe-rol-dr-campos",
+  "ruta": "ajustes-campos",
+  "antes": "C.E.negocioDatos.plan='p3'; C.guardar(); C.resolver(); await pausa(300);await como('dr');",
+  "revisar": "return { puede: C.yoPuedo('ajustes'), titulo: document.title, soloVer: !!document.querySelector('.pagina > .aviso.info'), botonesQueCambian: [...document.querySelectorAll('.btn[data-accion^=\"pe-campo\"], .btn[data-accion=\"pe-doc-fabrica\"], .enlace[data-accion^=\"pe-campo\"], #pe-logo-archivo, [data-accion=\"pe-campo-mover\"], [data-accion=\"pe-campo-idea\"]')].length, interruptoresVivos: [...document.querySelectorAll('.interruptor input:not([disabled])')].filter((i) => !i.matches('[data-cambio=\"pe-doc-marcar\"]')).length, textosVivos: document.querySelectorAll('.pe-pie__texto textarea:not([disabled])').length };"
+ },
+ {
+  "nombre": "pe-rol-dr-plantillas",
+  "ruta": "ajustes-plantillas",
+  "antes": "C.E.negocioDatos.plan='p3'; C.guardar(); C.resolver(); await pausa(300);await como('dr');",
+  "revisar": "return { puede: C.yoPuedo('ajustes'), titulo: document.title, soloVer: !!document.querySelector('.pagina > .aviso.info'), botonesQueCambian: [...document.querySelectorAll('.btn[data-accion^=\"pe-campo\"], .btn[data-accion=\"pe-doc-fabrica\"], .enlace[data-accion^=\"pe-campo\"], #pe-logo-archivo, [data-accion=\"pe-campo-mover\"], [data-accion=\"pe-campo-idea\"]')].length, interruptoresVivos: [...document.querySelectorAll('.interruptor input:not([disabled])')].filter((i) => !i.matches('[data-cambio=\"pe-doc-marcar\"]')).length, textosVivos: document.querySelectorAll('.pe-pie__texto textarea:not([disabled])').length };"
+ },
+ {
+  "nombre": "pe-rol-dr-plantilla-cotizacion",
+  "ruta": "ajustes-plantilla-cotizacion",
+  "antes": "C.E.negocioDatos.plan='p3'; C.guardar(); C.resolver(); await pausa(300);await como('dr');",
+  "revisar": "return { puede: C.yoPuedo('ajustes'), titulo: document.title, soloVer: !!document.querySelector('.pagina > .aviso.info'), botonesQueCambian: [...document.querySelectorAll('.btn[data-accion^=\"pe-campo\"], .btn[data-accion=\"pe-doc-fabrica\"], .enlace[data-accion^=\"pe-campo\"], #pe-logo-archivo, [data-accion=\"pe-campo-mover\"], [data-accion=\"pe-campo-idea\"]')].length, interruptoresVivos: [...document.querySelectorAll('.interruptor input:not([disabled])')].filter((i) => !i.matches('[data-cambio=\"pe-doc-marcar\"]')).length, textosVivos: document.querySelectorAll('.pe-pie__texto textarea:not([disabled])').length };"
+ },
+ {
+  "nombre": "pe-rol-lc-campos",
+  "ruta": "ajustes-campos",
+  "antes": "C.E.negocioDatos.plan='p3'; C.guardar(); C.resolver(); await pausa(300);await como('lc');",
+  "revisar": "return { puede: C.yoPuedo('ajustes'), titulo: document.title, soloVer: !!document.querySelector('.pagina > .aviso.info'), botonesQueCambian: [...document.querySelectorAll('.btn[data-accion^=\"pe-campo\"], .btn[data-accion=\"pe-doc-fabrica\"], .enlace[data-accion^=\"pe-campo\"], #pe-logo-archivo, [data-accion=\"pe-campo-mover\"], [data-accion=\"pe-campo-idea\"]')].length, interruptoresVivos: [...document.querySelectorAll('.interruptor input:not([disabled])')].filter((i) => !i.matches('[data-cambio=\"pe-doc-marcar\"]')).length, textosVivos: document.querySelectorAll('.pe-pie__texto textarea:not([disabled])').length };"
+ },
+ {
+  "nombre": "pe-rol-lc-plantillas",
+  "ruta": "ajustes-plantillas",
+  "antes": "C.E.negocioDatos.plan='p3'; C.guardar(); C.resolver(); await pausa(300);await como('lc');",
+  "revisar": "return { puede: C.yoPuedo('ajustes'), titulo: document.title, soloVer: !!document.querySelector('.pagina > .aviso.info'), botonesQueCambian: [...document.querySelectorAll('.btn[data-accion^=\"pe-campo\"], .btn[data-accion=\"pe-doc-fabrica\"], .enlace[data-accion^=\"pe-campo\"], #pe-logo-archivo, [data-accion=\"pe-campo-mover\"], [data-accion=\"pe-campo-idea\"]')].length, interruptoresVivos: [...document.querySelectorAll('.interruptor input:not([disabled])')].filter((i) => !i.matches('[data-cambio=\"pe-doc-marcar\"]')).length, textosVivos: document.querySelectorAll('.pe-pie__texto textarea:not([disabled])').length };"
+ },
+ {
+  "nombre": "pe-rol-lc-plantilla-cotizacion",
+  "ruta": "ajustes-plantilla-cotizacion",
+  "antes": "C.E.negocioDatos.plan='p3'; C.guardar(); C.resolver(); await pausa(300);await como('lc');",
+  "revisar": "return { puede: C.yoPuedo('ajustes'), titulo: document.title, soloVer: !!document.querySelector('.pagina > .aviso.info'), botonesQueCambian: [...document.querySelectorAll('.btn[data-accion^=\"pe-campo\"], .btn[data-accion=\"pe-doc-fabrica\"], .enlace[data-accion^=\"pe-campo\"], #pe-logo-archivo, [data-accion=\"pe-campo-mover\"], [data-accion=\"pe-campo-idea\"]')].length, interruptoresVivos: [...document.querySelectorAll('.interruptor input:not([disabled])')].filter((i) => !i.matches('[data-cambio=\"pe-doc-marcar\"]')).length, textosVivos: document.querySelectorAll('.pe-pie__texto textarea:not([disabled])').length };"
+ },
+ {
+  "nombre": "pe-rol-contador-campos",
+  "ruta": "ajustes-campos",
+  "antes": "C.E.negocioDatos.plan='p3'; C.guardar(); C.resolver(); await pausa(300);C.miembro('dr').rol = 'contador'; await como('dr');",
+  "revisar": "return { puede: C.yoPuedo('ajustes'), titulo: document.title, soloVer: !!document.querySelector('.pagina > .aviso.info'), botonesQueCambian: [...document.querySelectorAll('.btn[data-accion^=\"pe-campo\"], .btn[data-accion=\"pe-doc-fabrica\"], .enlace[data-accion^=\"pe-campo\"], #pe-logo-archivo, [data-accion=\"pe-campo-mover\"], [data-accion=\"pe-campo-idea\"]')].length, interruptoresVivos: [...document.querySelectorAll('.interruptor input:not([disabled])')].filter((i) => !i.matches('[data-cambio=\"pe-doc-marcar\"]')).length, textosVivos: document.querySelectorAll('.pe-pie__texto textarea:not([disabled])').length };"
+ },
+ {
+  "nombre": "pe-rol-contador-plantillas",
+  "ruta": "ajustes-plantillas",
+  "antes": "C.E.negocioDatos.plan='p3'; C.guardar(); C.resolver(); await pausa(300);C.miembro('dr').rol = 'contador'; await como('dr');",
+  "revisar": "return { puede: C.yoPuedo('ajustes'), titulo: document.title, soloVer: !!document.querySelector('.pagina > .aviso.info'), botonesQueCambian: [...document.querySelectorAll('.btn[data-accion^=\"pe-campo\"], .btn[data-accion=\"pe-doc-fabrica\"], .enlace[data-accion^=\"pe-campo\"], #pe-logo-archivo, [data-accion=\"pe-campo-mover\"], [data-accion=\"pe-campo-idea\"]')].length, interruptoresVivos: [...document.querySelectorAll('.interruptor input:not([disabled])')].filter((i) => !i.matches('[data-cambio=\"pe-doc-marcar\"]')).length, textosVivos: document.querySelectorAll('.pe-pie__texto textarea:not([disabled])').length };"
+ },
+ {
+  "nombre": "pe-rol-contador-plantilla-cotizacion",
+  "ruta": "ajustes-plantilla-cotizacion",
+  "antes": "C.E.negocioDatos.plan='p3'; C.guardar(); C.resolver(); await pausa(300);C.miembro('dr').rol = 'contador'; await como('dr');",
+  "revisar": "return { puede: C.yoPuedo('ajustes'), titulo: document.title, soloVer: !!document.querySelector('.pagina > .aviso.info'), botonesQueCambian: [...document.querySelectorAll('.btn[data-accion^=\"pe-campo\"], .btn[data-accion=\"pe-doc-fabrica\"], .enlace[data-accion^=\"pe-campo\"], #pe-logo-archivo, [data-accion=\"pe-campo-mover\"], [data-accion=\"pe-campo-idea\"]')].length, interruptoresVivos: [...document.querySelectorAll('.interruptor input:not([disabled])')].filter((i) => !i.matches('[data-cambio=\"pe-doc-marcar\"]')).length, textosVivos: document.querySelectorAll('.pe-pie__texto textarea:not([disabled])').length };"
+ },
+ {
+  "nombre": "pe-rol-lc-toca",
+  "ruta": "ajustes-plantilla-cotizacion",
+  "antes": "C.E.negocioDatos.plan='p3'; C.guardar(); C.resolver(); await pausa(300);await como('lc');await clic('[data-accion=\"pe-doc-dato\"][data-id=\"correo\"]'); window.__r = { aviso: txt('.toast span') }; await clic('[data-accion=\"pe-doc-color\"][data-id=\"azul\"]');",
+  "revisar": "return Object.assign(window.__r, { aviso2: txt('.toast span'), correo: C.plantillaDoc('cotizacion')['dato.correo'], color: C.plantillaDoc('cotizacion').color, cambios: C.aMedida().historial.length });"
+ },
+ {
+  "nombre": "pe-rol-dr-marca",
+  "ruta": "ajustes-plantillas",
+  "antes": "C.E.negocioDatos.plan='p3'; C.guardar(); C.resolver(); await pausa(300);await como('dr');await clic('[data-accion=\"pe-marca-color\"][data-id=\"azul\"]');",
+  "revisar": "return { aviso: txt('.toast span'), color: C.aMedida().marca.color, subir: !!document.querySelector('#pe-logo-archivo'), otro: document.querySelector('[data-cambio=\"pe-marca-otro\"]').disabled };"
+ },
+ {
+  "nombre": "pe-plan-p1-campos",
+  "ruta": "ajustes-campos",
+  "antes": "C.E.negocioDatos.plan='p1'; C.guardar(); C.resolver(); await pausa(300);",
+  "revisar": "return { plan: C.plan().nombre, candado: txt('.sin-plan h2'), probar: !!document.querySelector('[data-accion=\"plan-probar\"]'), otros: C.camposDe('producto').length, vista: C.plantillaDoc('cotizacion')['op.codigo'] };"
+ },
+ {
+  "nombre": "pe-plan-p1-plantillas",
+  "ruta": "ajustes-plantillas",
+  "antes": "C.E.negocioDatos.plan='p1'; C.guardar(); C.resolver(); await pausa(300);",
+  "revisar": "return { plan: C.plan().nombre, candado: txt('.sin-plan h2'), probar: !!document.querySelector('[data-accion=\"plan-probar\"]'), otros: C.camposDe('producto').length, vista: C.plantillaDoc('cotizacion')['op.codigo'] };"
+ },
+ {
+  "nombre": "pe-plan-p1-plantilla-cotizacion",
+  "ruta": "ajustes-plantilla-cotizacion",
+  "antes": "C.E.negocioDatos.plan='p1'; C.guardar(); C.resolver(); await pausa(300);",
+  "revisar": "return { plan: C.plan().nombre, candado: txt('.sin-plan h2'), probar: !!document.querySelector('[data-accion=\"plan-probar\"]'), otros: C.camposDe('producto').length, vista: C.plantillaDoc('cotizacion')['op.codigo'] };"
+ },
+ {
+  "nombre": "pe-plan-p2-campos",
+  "ruta": "ajustes-campos",
+  "antes": "C.E.negocioDatos.plan='p2'; C.guardar(); C.resolver(); await pausa(300);",
+  "revisar": "return { plan: C.plan().nombre, candado: txt('.sin-plan h2'), probar: !!document.querySelector('[data-accion=\"plan-probar\"]'), otros: C.camposDe('producto').length, vista: C.plantillaDoc('cotizacion')['op.codigo'] };"
+ },
+ {
+  "nombre": "pe-plan-p2-plantillas",
+  "ruta": "ajustes-plantillas",
+  "antes": "C.E.negocioDatos.plan='p2'; C.guardar(); C.resolver(); await pausa(300);",
+  "revisar": "return { plan: C.plan().nombre, candado: txt('.sin-plan h2'), probar: !!document.querySelector('[data-accion=\"plan-probar\"]'), otros: C.camposDe('producto').length, vista: C.plantillaDoc('cotizacion')['op.codigo'] };"
+ },
+ {
+  "nombre": "pe-plan-p2-plantilla-cotizacion",
+  "ruta": "ajustes-plantilla-cotizacion",
+  "antes": "C.E.negocioDatos.plan='p2'; C.guardar(); C.resolver(); await pausa(300);",
+  "revisar": "return { plan: C.plan().nombre, candado: txt('.sin-plan h2'), probar: !!document.querySelector('[data-accion=\"plan-probar\"]'), otros: C.camposDe('producto').length, vista: C.plantillaDoc('cotizacion')['op.codigo'] };"
+ },
+ {
+  "nombre": "pe-c-campos",
+  "ruta": "ajustes-campos",
+  "antes": "C.E.negocioDatos.plan='p3'; C.guardar(); C.resolver(); await pausa(300);",
+  "w": 390,
+  "h": 844,
+  "tomas": 3,
+  "revisar": "const ch = document.querySelector('.pe-fichas'); return { desliza: getComputedStyle(ch).overflowX, renglon: getComputedStyle(ch).flexWrap };"
+ },
+ {
+  "nombre": "pe-c-campo-nuevo",
+  "ruta": "ajustes-campos",
+  "w": 390,
+  "h": 844,
+  "tomas": 3,
+  "antes": "C.E.negocioDatos.plan='p3'; C.guardar(); C.resolver(); await pausa(300);await clic('[data-accion=\"pe-campo-nuevo\"]'); await escribir('#pe-c-nombre', 'Talla de calzado'); await clic('[data-accion=\"pe-campo-tipo\"][data-id=\"numero\"]'); await clic('[data-accion=\"pe-campo-lugar\"][data-id=\"lista\"]');",
+  "revisar": "return { previa: txt('#pe-previa label'), tipo: txt('#pe-c-tipo-n') };"
+ },
+ {
+  "nombre": "pe-c-docs",
+  "ruta": "ajustes-plantillas",
+  "antes": "C.E.negocioDatos.plan='p3'; C.guardar(); C.resolver(); await pausa(300);",
+  "w": 390,
+  "h": 844,
+  "tomas": 3
+ },
+ {
+  "nombre": "pe-c-doc-op",
+  "ruta": "ajustes-plantilla-cotizacion",
+  "antes": "C.E.negocioDatos.plan='p3'; C.guardar(); C.resolver(); await pausa(300);",
+  "w": 390,
+  "h": 844,
+  "tomas": 4,
+  "revisar": "return { pestana: txt('.solo-cel [aria-pressed=\"true\"]'), vistaOculta: getComputedStyle(document.querySelector('.pe-editor__vista')).display };"
+ },
+ {
+  "nombre": "pe-c-doc-vista",
+  "ruta": "ajustes-plantilla-cotizacion",
+  "w": 390,
+  "h": 844,
+  "tomas": 2,
+  "antes": "C.E.negocioDatos.plan='p3'; C.guardar(); C.resolver(); await pausa(300);await clic('[data-accion=\"pe-doc-cel\"][data-id=\"vista\"]', 500);",
+  "revisar": "return { opOcultas: getComputedStyle(document.querySelector('.pe-editor__op')).display, lienzo: (() => { const l = document.getElementById('pe-lienzo'), h = l && l.querySelector('.pe-hoja'); if (!l || !h) return null; const r = h.getBoundingClientRect(); return { zoom: +h.style.zoom, ancho: Math.round(r.width), lienzo: l.clientWidth, alto: Math.round(r.height), cabeAlto: Math.round(r.height) <= l.clientHeight }; })(), pagina: document.querySelector('.pagina').clientWidth };"
+ },
+ {
+  "nombre": "pe-c-doc-cambio-vista",
+  "ruta": "ajustes-plantilla-cotizacion",
+  "w": 390,
+  "h": 844,
+  "antes": "C.E.negocioDatos.plan='p3'; C.guardar(); C.resolver(); await pausa(300);{ const t = document.querySelector('[data-cambio=\"pe-doc-logo\"]'); if (!t) throw new Error('no está: [data-cambio=\"pe-doc-logo\"]'); t.checked = false; t.dispatchEvent(new Event('change', { bubbles: true })); await pausa(400); }await clic('[data-accion=\"pe-doc-cel\"][data-id=\"vista\"]', 500);",
+  "revisar": "return { sinLogo: !document.querySelector('#pe-vista .pe-logo'), lienzo: (() => { const l = document.getElementById('pe-lienzo'), h = l && l.querySelector('.pe-hoja'); if (!l || !h) return null; const r = h.getBoundingClientRect(); return { zoom: +h.style.zoom, ancho: Math.round(r.width), lienzo: l.clientWidth, alto: Math.round(r.height), cabeAlto: Math.round(r.height) <= l.clientHeight }; })() };"
+ },
+ {
+  "nombre": "pe-c-doc-ticket-vista",
+  "ruta": "ajustes-plantilla-ticket",
+  "w": 390,
+  "h": 844,
+  "tomas": 2,
+  "antes": "C.E.negocioDatos.plan='p3'; C.guardar(); C.resolver(); await pausa(300);await clic('[data-accion=\"pe-doc-cel\"][data-id=\"vista\"]', 500);",
+  "revisar": "return { lienzo: (() => { const l = document.getElementById('pe-lienzo'), h = l && l.querySelector('.pe-hoja'); if (!l || !h) return null; const r = h.getBoundingClientRect(); return { zoom: +h.style.zoom, ancho: Math.round(r.width), lienzo: l.clientWidth, alto: Math.round(r.height), cabeAlto: Math.round(r.height) <= l.clientHeight }; })() };"
+ },
+ {
+  "nombre": "pe-c-doc-comprobante-vista",
+  "ruta": "ajustes-plantilla-comprobante",
+  "w": 390,
+  "h": 844,
+  "antes": "C.E.negocioDatos.plan='p3'; C.guardar(); C.resolver(); await pausa(300);{ const t = document.querySelector('[data-cambio=\"pe-doc-marcar\"]'); if (!t) throw new Error('no está: [data-cambio=\"pe-doc-marcar\"]'); t.checked = true; t.dispatchEvent(new Event('change', { bubbles: true })); await pausa(400); }await clic('[data-accion=\"pe-doc-cel\"][data-id=\"vista\"]', 500);",
+  "revisar": "return { marcados: document.querySelectorAll('#pe-vista .pe-fijo').length, lienzo: (() => { const l = document.getElementById('pe-lienzo'), h = l && l.querySelector('.pe-hoja'); if (!l || !h) return null; const r = h.getBoundingClientRect(); return { zoom: +h.style.zoom, ancho: Math.round(r.width), lienzo: l.clientWidth, alto: Math.round(r.height), cabeAlto: Math.round(r.height) <= l.clientHeight }; })() };"
+ },
+ {
+  "nombre": "pe-c-marca-logo",
+  "ruta": "ajustes-plantillas",
+  "antes": "C.E.negocioDatos.plan='p3'; C.guardar(); C.resolver(); await pausa(300);{\n  const cv = document.createElement('canvas'); cv.width = 360; cv.height = 120;\n  const g = cv.getContext('2d'); g.fillStyle = '#6E1F2E'; g.beginPath(); g.arc(60, 60, 56, 0, 7); g.fill();\n  g.fillStyle = '#fff'; g.font = 'bold 52px sans-serif'; g.fillText('MK', 22, 78);\n  g.fillStyle = '#6E1F2E'; g.font = 'bold 56px serif'; g.fillText('Killa', 132, 80);\n  const blob = await new Promise((r) => cv.toBlob(r, 'image/png'));\n  const inp = document.querySelector('#pe-logo-archivo'); if (!inp) throw new Error('no está el campo del logo');\n  const dt = new DataTransfer(); dt.items.add(new File([blob], 'logo.png', { type: 'image/png' })); inp.files = dt.files;\n  inp.dispatchEvent(new Event('change', { bubbles: true })); await pausa(900);\n}",
+  "w": 390,
+  "h": 844,
+  "revisar": "const q = document.querySelector('.pe-marca__quien'), t = q.querySelector('.fila-ajuste__texto'), c = document.querySelector('.pe-marca__color'); return { columna: getComputedStyle(q).flexDirection, altoTexto: Math.round(t.getBoundingClientRect().height), hueco: Math.round(c.getBoundingClientRect().top - q.getBoundingClientRect().bottom) };"
+ },
+ {
+  "nombre": "pe-c-rol-lc-doc",
+  "ruta": "ajustes-plantilla-pago",
+  "antes": "C.E.negocioDatos.plan='p3'; C.guardar(); C.resolver(); await pausa(300);await como('lc');",
+  "w": 390,
+  "h": 844,
+  "tomas": 2
+ },
+ {
+  "nombre": "pe-o-campos",
+  "ruta": "ajustes-campos",
+  "antes": "C.E.negocioDatos.plan='p3'; C.guardar(); C.resolver(); await pausa(300);",
+  "oscuro": true
+ },
+ {
+  "nombre": "pe-o-campo-nuevo",
+  "ruta": "ajustes-campos",
+  "oscuro": true,
+  "tomas": 2,
+  "antes": "C.E.negocioDatos.plan='p3'; C.guardar(); C.resolver(); await pausa(300);await clic('[data-accion=\"pe-campo-nuevo\"]'); await escribir('#pe-c-nombre', 'Para regalo'); await clic('[data-accion=\"pe-campo-tipo\"][data-id=\"si-no\"]');"
+ },
+ {
+  "nombre": "pe-o-docs",
+  "ruta": "ajustes-plantillas",
+  "antes": "C.E.negocioDatos.plan='p3'; C.guardar(); C.resolver(); await pausa(300);",
+  "oscuro": true
+ },
+ {
+  "nombre": "pe-o-doc-comprobante",
+  "ruta": "ajustes-plantilla-comprobante",
+  "antes": "C.E.negocioDatos.plan='p3'; C.guardar(); C.resolver(); await pausa(300);{ const t = document.querySelector('[data-cambio=\"pe-doc-marcar\"]'); if (!t) throw new Error('no está: [data-cambio=\"pe-doc-marcar\"]'); t.checked = true; t.dispatchEvent(new Event('change', { bubbles: true })); await pausa(400); }",
+  "oscuro": true,
+  "tomas": 3
+ },
+ {
+  "nombre": "pe-o-doc-ticket",
+  "ruta": "ajustes-plantilla-ticket",
+  "antes": "C.E.negocioDatos.plan='p3'; C.guardar(); C.resolver(); await pausa(300);",
+  "oscuro": true
+ },
+ {
+  "nombre": "pe-o-c-doc-vista",
+  "ruta": "ajustes-plantilla-cotizacion",
+  "oscuro": true,
+  "w": 390,
+  "h": 844,
+  "antes": "C.E.negocioDatos.plan='p3'; C.guardar(); C.resolver(); await pausa(300);await clic('[data-accion=\"pe-doc-cel\"][data-id=\"vista\"]', 500);"
+ },
+ {
+  "nombre": "pe-o-marca-logo",
+  "ruta": "ajustes-plantillas",
+  "oscuro": true,
+  "antes": "C.E.negocioDatos.plan='p3'; C.guardar(); C.resolver(); await pausa(300);{\n  const cv = document.createElement('canvas'); cv.width = 360; cv.height = 120;\n  const g = cv.getContext('2d'); g.fillStyle = '#6E1F2E'; g.beginPath(); g.arc(60, 60, 56, 0, 7); g.fill();\n  g.fillStyle = '#fff'; g.font = 'bold 52px sans-serif'; g.fillText('MK', 22, 78);\n  g.fillStyle = '#6E1F2E'; g.font = 'bold 56px serif'; g.fillText('Killa', 132, 80);\n  const blob = await new Promise((r) => cv.toBlob(r, 'image/png'));\n  const inp = document.querySelector('#pe-logo-archivo'); if (!inp) throw new Error('no está el campo del logo');\n  const dt = new DataTransfer(); dt.items.add(new File([blob], 'logo.png', { type: 'image/png' })); inp.files = dt.files;\n  inp.dispatchEvent(new Event('change', { bubbles: true })); await pausa(900);\n}"
+ },
+ {
+  "nombre": "pe-m-campos",
+  "ruta": "ajustes-campos",
+  "antes": "C.E.negocioDatos.plan='p3'; C.guardar(); C.resolver(); await pausa(300);",
+  "w": 1024,
+  "h": 768,
+  "revisar": "const ch = document.querySelector('.pe-fichas'); return { seVenTodas: ch.scrollWidth <= ch.clientWidth + 1 };"
+ },
+ {
+  "nombre": "pe-m-docs",
+  "ruta": "ajustes-plantillas",
+  "antes": "C.E.negocioDatos.plan='p3'; C.guardar(); C.resolver(); await pausa(300);",
+  "w": 1024,
+  "h": 768
+ },
+ {
+  "nombre": "pe-m-doc-cotizacion",
+  "ruta": "ajustes-plantilla-cotizacion",
+  "antes": "C.E.negocioDatos.plan='p3'; C.guardar(); C.resolver(); await pausa(300);",
+  "w": 1024,
+  "h": 768,
+  "tomas": 2,
+  "revisar": "return { lienzo: (() => { const l = document.getElementById('pe-lienzo'), h = l && l.querySelector('.pe-hoja'); if (!l || !h) return null; const r = h.getBoundingClientRect(); return { zoom: +h.style.zoom, ancho: Math.round(r.width), lienzo: l.clientWidth, alto: Math.round(r.height), cabeAlto: Math.round(r.height) <= l.clientHeight }; })() };"
+ }
+]
