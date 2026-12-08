@@ -1,48 +1,78 @@
 // El gancho «plan antes del código» (.claude/hooks/plan.mjs y plan-reglas.ts):
 // una sesión de Claude no escribe en aplicaciones/, paquetes/ ni modulos/ sin
-// una función en curso cuyo plan ya está unido a main, o una salida declarada
+// un plan en curso ya unido a main, o una salida declarada en su rama
 // (arquitectura/propuestas/siete-fases-antes-del-codigo.md). Las reglas son
-// código puro; el corredor lee git y los archivos.
+// código puro; el corredor lee los archivos y git.
 
 import { execFileSync, spawnSync } from "node:child_process";
-import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it } from "vitest";
 import {
   type AmbientePlan,
+  CANDADO,
   CERRADAS,
   decidirPlan,
+  enCarpetaCerrada,
+  leerPlan,
   MARCA,
   REVISORES,
 } from "../.claude/hooks/plan-reglas.ts";
 
 const RAIZ = fileURLToPath(new URL("../", import.meta.url));
 const leerJson = (ruta: string): unknown => JSON.parse(readFileSync(path.join(RAIZ, ruta), "utf8"));
-// --- Plan antes del código (las siete fases, arquitectura/funciones/LEEME.md) ---
 
-const COPIA_PLAN = "/trabajo/coddvisor";
+const COPIA = "/trabajo/coddvisor";
 const LEEME_FUNCIONES = "arquitectura/funciones/LEEME.md";
-const FUNCION = "2026-12-09-cobro-parcial";
-const PLAN_COMPLETO = ["especificacion.md", "plan.md", "tareas.md"].map(
-  (archivo) => `arquitectura/funciones/${FUNCION}/${archivo}`,
-);
+const FUNCION = "arquitectura/funciones/2026-12-09-cobro-parcial";
+const RONDA = "arquitectura/talento/rondas/r8";
+const HOY = "2026-12-10";
+const RAMA = "claude/cobro-parcial";
+
+const tareasEnMain = (...hechas: number[]) =>
+  [1, 2, 3]
+    .map((n) => `- [${hechas.includes(n) ? "x" : " "}] T${n} Algo. Cumple: X. Hecho cuando: pasa.`)
+    .join("\n");
+
+const PLAN_EN_MAIN: Record<string, string> = {
+  [`${FUNCION}/especificacion.md`]: "# Cobro parcial",
+  [`${FUNCION}/plan.md`]: "# Plan",
+  [`${FUNCION}/tareas.md`]: tareasEnMain(1),
+  [`${RONDA}/alcance.md`]: "# R8",
+  [`${RONDA}/plan.md`]: "# Plan",
+  [`${RONDA}/tareas.md`]: "- [ ] **T1** Qué se hace. Cumple: X. Hecho cuando: pasa.",
+  [CANDADO]: '{ "encendido": "2026-12-08", "transicion_hasta": "2026-12-22" }',
+};
 
 function ambientePlan(
-  opciones: { marca?: string | null; enMain?: readonly string[]; esCoddvisor?: boolean } = {},
+  opciones: {
+    marca?: string | null;
+    enMain?: Record<string, string>;
+    esCoddvisor?: boolean;
+    rama?: string | null;
+    hoy?: string;
+  } = {},
 ): AmbientePlan {
-  const { marca = null, enMain = [], esCoddvisor = true } = opciones;
+  const {
+    marca = null,
+    enMain = PLAN_EN_MAIN,
+    esCoddvisor = true,
+    rama = RAMA,
+    hoy = HOY,
+  } = opciones;
   return {
-    raizDe: (dir) => (dir === COPIA_PLAN || dir.startsWith(`${COPIA_PLAN}/`) ? COPIA_PLAN : null),
+    raizDe: (dir) => (dir === COPIA || dir.startsWith(`${COPIA}/`) ? COPIA : null),
     real: (ruta) => ruta,
     leer: (ruta) => {
-      if (ruta === path.join(COPIA_PLAN, MARCA)) return marca;
-      if (ruta === path.join(COPIA_PLAN, LEEME_FUNCIONES))
-        return esCoddvisor ? "# Las funciones" : null;
+      if (ruta === path.join(COPIA, MARCA)) return marca;
+      if (ruta === path.join(COPIA, LEEME_FUNCIONES)) return esCoddvisor ? "# Las funciones" : null;
       return null;
     },
-    enMain: (raiz, ruta) => raiz === COPIA_PLAN && enMain.includes(ruta),
+    leerEnMain: (raiz, ruta) => (raiz === COPIA ? (enMain[ruta] ?? null) : null),
+    rama: () => rama,
+    hoy: () => hoy,
   };
 }
 
@@ -50,31 +80,33 @@ const escribir = (ruta: string, tool_name = "Write", extra: Record<string, unkno
   hook_event_name: "PreToolUse",
   tool_name,
   tool_input: tool_name === "NotebookEdit" ? { notebook_path: ruta } : { file_path: ruta },
-  cwd: COPIA_PLAN,
+  cwd: COPIA,
   ...extra,
 });
 
-const marcaFuncion = JSON.stringify({ funcion: FUNCION, tareas: ["T1"], autor: "FA" });
-const marcaSalida = JSON.stringify({
-  salida: "arreglo",
-  motivo: "El total no sumaba el descuento",
-  autor: "FA",
-});
+const marcaPlan = (plan = FUNCION, tareas = ["T2"]) =>
+  JSON.stringify({ plan, tareas, autor: "FA" });
+const marcaSalida = (salida = "arreglo", rama = RAMA) =>
+  JSON.stringify({ salida, motivo: "El total no sumaba el descuento", autor: "FA", rama });
+
+const decide = (ruta: string, opciones: Parameters<typeof ambientePlan>[0] = {}, extra = {}) =>
+  decidirPlan(escribir(ruta, "Write", extra), ambientePlan(opciones));
+const motivo = (r: ReturnType<typeof decidirPlan>) => (r.decision === "negar" ? r.motivo : "");
 
 describe("plan antes del código: el gancho", () => {
-  it("sin una función en curso, niega escribir en las carpetas cerradas y dice el camino", () => {
+  it("sin un plan en curso, niega escribir en las carpetas cerradas y dice el camino", () => {
     for (const carpeta of CERRADAS) {
-      const r = decidirPlan(escribir(`${COPIA_PLAN}/${carpeta}nucleo/x.ts`), ambientePlan());
+      const r = decide(`${COPIA}/${carpeta}nucleo/x.ts`);
       expect(r.decision, carpeta).toBe("negar");
-      expect(r.decision === "negar" && r.motivo).toContain("/especificar");
-      expect(r.decision === "negar" && r.motivo).toContain("/implementar");
+      expect(motivo(r)).toContain("/especificar");
+      expect(motivo(r)).toContain("/implementar");
     }
   });
 
   it("niega con Edit, Write, MultiEdit y NotebookEdit", () => {
     for (const herramienta of ["Edit", "Write", "MultiEdit", "NotebookEdit"]) {
       expect(
-        decidirPlan(escribir(`${COPIA_PLAN}/modulos/x.ts`, herramienta), ambientePlan()).decision,
+        decidirPlan(escribir(`${COPIA}/modulos/x.ts`, herramienta), ambientePlan()).decision,
         herramienta,
       ).toBe("negar");
     }
@@ -82,74 +114,102 @@ describe("plan antes del código: el gancho", () => {
 
   it("deja escribir fuera de las carpetas cerradas: las fases 2 a 5, herramientas, la pared y sistema", () => {
     for (const ruta of [
-      `arquitectura/funciones/${FUNCION}/especificacion.md`,
+      `${FUNCION}/especificacion.md`,
+      `${RONDA}/alcance.md`,
       "arquitectura/requerimientos/RF-VEN.md",
       "herramientas/x.ts",
       ".claude/skills/x/SKILL.md",
       "sistema/src/x.ts",
     ]) {
-      expect(decidirPlan(escribir(`${COPIA_PLAN}/${ruta}`), ambientePlan()).decision, ruta).toBe(
-        "seguir",
-      );
+      expect(decide(`${COPIA}/${ruta}`).decision, ruta).toBe("seguir");
     }
   });
 
   it("no mira las herramientas que no escriben archivos: la terminal la frena GitHub", () => {
     for (const herramienta of ["Read", "Bash", "Grep", "Glob"]) {
       expect(
-        decidirPlan(escribir(`${COPIA_PLAN}/modulos/x.ts`, herramienta), ambientePlan()).decision,
+        decidirPlan(escribir(`${COPIA}/modulos/x.ts`, herramienta), ambientePlan()).decision,
         herramienta,
       ).toBe("seguir");
     }
   });
 
-  it("con la función en curso y su plan completo en main, deja escribir", () => {
-    const r = decidirPlan(
-      escribir(`${COPIA_PLAN}/modulos/ventas/cobro.ts`),
-      ambientePlan({ marca: marcaFuncion, enMain: PLAN_COMPLETO }),
+  it("con una función en curso, su plan completo en main y una tarea pendiente, deja escribir", () => {
+    expect(decide(`${COPIA}/modulos/ventas/cobro.ts`, { marca: marcaPlan() }).decision).toBe(
+      "seguir",
     );
-    expect(r.decision).toBe("seguir");
+  });
+
+  it("acepta también una ronda de Talento como plan", () => {
+    expect(
+      decide(`${COPIA}/aplicaciones/talento/x.ts`, { marca: marcaPlan(RONDA, ["T1"]) }).decision,
+    ).toBe("seguir");
   });
 
   it("si al plan le falta un archivo en main, niega y dice que falta unirlo o traer main", () => {
-    const r = decidirPlan(
-      escribir(`${COPIA_PLAN}/modulos/ventas/cobro.ts`),
-      ambientePlan({ marca: marcaFuncion, enMain: PLAN_COMPLETO.slice(0, 2) }),
-    );
+    const { [`${FUNCION}/tareas.md`]: _, ...sinTareas } = PLAN_EN_MAIN;
+    const r = decide(`${COPIA}/modulos/x.ts`, { marca: marcaPlan(), enMain: sinTareas });
     expect(r.decision).toBe("negar");
-    expect(r.decision === "negar" && r.motivo).toContain("git fetch");
-    expect(r.decision === "negar" && r.motivo).toContain("administrador");
+    expect(motivo(r)).toContain("git fetch");
+    expect(motivo(r)).toContain("administrador");
   });
 
-  it("una función en curso con un nombre que no es de carpeta (por ejemplo, con ..) se niega", () => {
-    const marca = JSON.stringify({ funcion: "../..", tareas: ["T1"], autor: "FA" });
-    expect(
-      decidirPlan(
-        escribir(`${COPIA_PLAN}/modulos/x.ts`),
-        ambientePlan({ marca, enMain: PLAN_COMPLETO }),
-      ).decision,
-    ).toBe("negar");
+  it("si las tareas en curso ya están hechas en main, niega: la marca venció", () => {
+    const r = decide(`${COPIA}/modulos/x.ts`, { marca: marcaPlan(FUNCION, ["T1"]) });
+    expect(r.decision).toBe("negar");
+    expect(motivo(r)).toContain("ya están hechas");
   });
 
-  it("con una salida declarada, deja escribir: la comprueba GitHub", () => {
-    expect(
-      decidirPlan(escribir(`${COPIA_PLAN}/modulos/x.ts`), ambientePlan({ marca: marcaSalida }))
-        .decision,
-    ).toBe("seguir");
+  it("una tarea que no está en el plan se niega", () => {
+    expect(decide(`${COPIA}/modulos/x.ts`, { marca: marcaPlan(FUNCION, ["T9"]) }).decision).toBe(
+      "negar",
+    );
+  });
+
+  it("un plan que no es una carpeta de funciones ni de rondas se niega (también la plantilla)", () => {
+    for (const plan of [
+      "../..",
+      "arquitectura/funciones/cobro",
+      "arquitectura/talento/rondas/plantilla",
+      "modulos/x",
+    ]) {
+      expect(decide(`${COPIA}/modulos/x.ts`, { marca: marcaPlan(plan) }).decision, plan).toBe(
+        "negar",
+      );
+    }
+  });
+
+  it("con una salida declarada en esta rama, deja escribir: la comprueba GitHub", () => {
+    expect(decide(`${COPIA}/modulos/x.ts`, { marca: marcaSalida() }).decision).toBe("seguir");
+  });
+
+  it("una salida declarada en otra rama no vale en esta", () => {
+    const r = decide(`${COPIA}/modulos/x.ts`, { marca: marcaSalida("arreglo", "claude/otra") });
+    expect(r.decision).toBe("negar");
+    expect(decide(`${COPIA}/modulos/x.ts`, { marca: marcaSalida(), rama: null }).decision).toBe(
+      "negar",
+    );
+  });
+
+  it("la salida de la transición vale hasta el día que dice candado.json en main", () => {
+    const marca = marcaSalida("empezado antes del candado");
+    expect(decide(`${COPIA}/modulos/x.ts`, { marca, hoy: "2026-12-22" }).decision).toBe("seguir");
+    expect(decide(`${COPIA}/modulos/x.ts`, { marca, hoy: "2026-12-23" }).decision).toBe("negar");
+    const { [CANDADO]: _, ...sinCandado } = PLAN_EN_MAIN;
+    expect(decide(`${COPIA}/modulos/x.ts`, { marca, enMain: sinCandado }).decision).toBe("negar");
   });
 
   it("una marca que no se entiende se niega", () => {
     for (const marca of [
       "no es json",
       "{}",
-      JSON.stringify({ salida: "porque sí", motivo: "x", autor: "FA" }),
-      JSON.stringify({ salida: "arreglo", motivo: "", autor: "FA" }),
-      JSON.stringify({ funcion: FUNCION, tareas: [], autor: "FA" }),
+      JSON.stringify({ salida: "porque sí", motivo: "x", autor: "FA", rama: RAMA }),
+      JSON.stringify({ salida: "arreglo", motivo: "", autor: "FA", rama: RAMA }),
+      JSON.stringify({ salida: "arreglo", motivo: "x", autor: "FA" }),
+      JSON.stringify({ plan: FUNCION, tareas: [], autor: "FA" }),
+      JSON.stringify({ plan: FUNCION, tareas: ["T2"], autor: "fa" }),
     ]) {
-      expect(
-        decidirPlan(escribir(`${COPIA_PLAN}/modulos/x.ts`), ambientePlan({ marca })).decision,
-        marca,
-      ).toBe("negar");
+      expect(decide(`${COPIA}/modulos/x.ts`, { marca }).decision, marca).toBe("negar");
     }
   });
 
@@ -157,40 +217,40 @@ describe("plan antes del código: el gancho", () => {
     for (const ruta of [
       "modulos/x.ts",
       "herramientas/../modulos/x.ts",
-      `${COPIA_PLAN}/MODULOS/caja/x.ts`,
-      `${COPIA_PLAN}/Paquetes/x.ts`,
+      `${COPIA}/MODULOS/caja/x.ts`,
+      `${COPIA}/Paquetes/x.ts`,
     ]) {
-      expect(decidirPlan(escribir(ruta), ambientePlan()).decision, ruta).toBe("negar");
+      expect(decide(ruta).decision, ruta).toBe("negar");
     }
   });
 
-  it("deja escribir a los revisores de la revisión adversaria, que demuestran hallazgos con pruebas", () => {
+  it("los revisores de la revisión adversaria, como subagentes, solo escriben pruebas", () => {
     for (const agente of REVISORES) {
-      expect(
-        decidirPlan(
-          escribir(`${COPIA_PLAN}/modulos/x.test.ts`, "Write", { agent_type: agente }),
-          ambientePlan(),
-        ).decision,
-        agente,
-      ).toBe("seguir");
+      const subagente = { agent_type: agente, agent_id: "a1" };
+      expect(decide(`${COPIA}/modulos/ventas/cobro.test.ts`, {}, subagente).decision, agente).toBe(
+        "seguir",
+      );
+      expect(decide(`${COPIA}/modulos/ventas/cobro.ts`, {}, subagente).decision, agente).toBe(
+        "negar",
+      );
     }
+  });
+
+  it("un revisor sin agent_id (una sesión entera abierta con --agent) no es un subagente: se niega", () => {
+    expect(decide(`${COPIA}/modulos/x.test.ts`, {}, { agent_type: REVISORES[0] }).decision).toBe(
+      "negar",
+    );
     expect(
-      decidirPlan(
-        escribir(`${COPIA_PLAN}/modulos/x.ts`, "Write", { agent_type: "Explore" }),
-        ambientePlan(),
-      ).decision,
+      decide(`${COPIA}/modulos/x.test.ts`, {}, { agent_type: "Explore", agent_id: "a1" }).decision,
     ).toBe("negar");
   });
 
   it("en otro repositorio (sin arquitectura/funciones/LEEME.md) no se mete", () => {
-    expect(
-      decidirPlan(escribir(`${COPIA_PLAN}/modulos/x.ts`), ambientePlan({ esCoddvisor: false }))
-        .decision,
-    ).toBe("seguir");
+    expect(decide(`${COPIA}/modulos/x.ts`, { esCoddvisor: false }).decision).toBe("seguir");
   });
 
   it("fuera de un repositorio no se mete", () => {
-    expect(decidirPlan(escribir("/tmp/modulos/x.ts"), ambientePlan()).decision).toBe("seguir");
+    expect(decide("/tmp/modulos/x.ts").decision).toBe("seguir");
   });
 
   it("una entrada que no se entiende se niega", () => {
@@ -198,10 +258,35 @@ describe("plan antes del código: el gancho", () => {
       null,
       "texto",
       { tool_name: "Write" },
-      { tool_name: "Write", tool_input: {}, cwd: COPIA_PLAN },
+      { tool_name: "Write", tool_input: {}, cwd: COPIA },
     ]) {
       expect(decidirPlan(entrada, ambientePlan()).decision, JSON.stringify(entrada)).toBe("negar");
     }
+  });
+});
+
+describe("plan antes del código: lo que comparten el gancho y GitHub", () => {
+  it("una ruta está en una carpeta cerrada sin importar las mayúsculas", () => {
+    expect(enCarpetaCerrada("modulos/x.ts")).toBe(true);
+    expect(enCarpetaCerrada("Modulos/x.ts")).toBe(true);
+    expect(enCarpetaCerrada("APLICACIONES/talento/a.ts")).toBe(true);
+    expect(enCarpetaCerrada("herramientas/modulos/x.ts")).toBe(false);
+    expect(enCarpetaCerrada("modulos")).toBe(false);
+  });
+
+  it("reconoce los dos tipos de plan y sus archivos", () => {
+    expect(leerPlan(`${FUNCION}/`)?.archivos).toEqual([
+      `${FUNCION}/especificacion.md`,
+      `${FUNCION}/plan.md`,
+      `${FUNCION}/tareas.md`,
+    ]);
+    expect(leerPlan(RONDA)?.archivos).toEqual([
+      `${RONDA}/alcance.md`,
+      `${RONDA}/plan.md`,
+      `${RONDA}/tareas.md`,
+    ]);
+    expect(leerPlan("arquitectura/talento/rondas/plantilla")).toBeNull();
+    expect(leerPlan("arquitectura/funciones/../../x")).toBeNull();
   });
 });
 
@@ -227,19 +312,25 @@ describe("plan antes del código: el ajuste y el corredor", () => {
   });
 
   // Una copia de Coddvisor de mentira, en un repositorio git propio: así la
-  // prueba no depende de si quien la corre tiene una función en curso.
+  // prueba no depende de si quien la corre tiene un plan en curso.
+  const copias: string[] = [];
+  afterEach(() => {
+    for (const dir of copias.splice(0)) rmSync(dir, { recursive: true, force: true });
+  });
   function copiaDePrueba(): string {
     const dir = mkdtempSync(path.join(tmpdir(), "plan-gancho-"));
-    execFileSync("git", ["init", "-q", dir]);
+    copias.push(dir);
+    execFileSync("git", ["init", "-q", "-b", RAMA, dir]);
     mkdirSync(path.join(dir, "arquitectura", "funciones"), { recursive: true });
     writeFileSync(path.join(dir, LEEME_FUNCIONES), "# Las funciones\n");
     return dir;
   }
 
-  const correrPlan = (entrada: string) =>
+  const correrPlan = (entrada: string, env: NodeJS.ProcessEnv = process.env) =>
     spawnSync(process.execPath, [path.join(RAIZ, ".claude/hooks/plan.mjs")], {
       input: entrada,
       encoding: "utf8",
+      env,
     });
   const escribirEn = (cwd: string, ruta: string) =>
     JSON.stringify({
@@ -253,25 +344,32 @@ describe("plan antes del código: el ajuste y el corredor", () => {
     expect(correrPlan("no es json").status).toBe(2);
   });
 
-  it("sin función en curso, niega un archivo nuevo en una carpeta que todavía no existe", () => {
+  it("sin plan en curso, niega un archivo nuevo en una carpeta que todavía no existe", () => {
     const copia = copiaDePrueba();
     const r = correrPlan(escribirEn(copia, path.join(copia, "modulos/caja/nuevo.ts")));
     expect(r.status).toBe(2);
     expect(r.stderr).toContain("Plan antes del código");
   });
 
-  it("con una salida declarada en la copia, deja escribir", () => {
+  it("aunque git no se pueda usar, encuentra la copia y niega", () => {
     const copia = copiaDePrueba();
-    writeFileSync(path.join(copia, MARCA), marcaSalida);
+    const r = correrPlan(escribirEn(copia, path.join(copia, "modulos/caja/nuevo.ts")), {
+      ...process.env,
+      PATH: "/no-existe",
+    });
+    expect(r.status).toBe(2);
+  });
+
+  it("con una salida declarada en la rama de la copia, deja escribir", () => {
+    const copia = copiaDePrueba();
+    writeFileSync(path.join(copia, MARCA), marcaSalida());
     const r = correrPlan(escribirEn(copia, path.join(copia, "modulos/caja/nuevo.ts")));
     expect([r.status, r.stderr]).toEqual([0, ""]);
   });
 
   it("deja escribir la especificación de una función", () => {
     const copia = copiaDePrueba();
-    const r = correrPlan(
-      escribirEn(copia, path.join(copia, `arquitectura/funciones/${FUNCION}/especificacion.md`)),
-    );
+    const r = correrPlan(escribirEn(copia, path.join(copia, `${FUNCION}/especificacion.md`)));
     expect([r.status, r.stderr]).toEqual([0, ""]);
   });
 });

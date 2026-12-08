@@ -369,3 +369,25 @@ Son decisiones que se pueden corregir al aprobarla:
 El nombre exacto de los archivos de la herramienta de forma y del flujo, cómo se
 leen las cabeceras y las tareas, los textos de los mensajes (con la skill
 `textos`) y la forma de cada `SKILL.md`, siguiendo las del repositorio.
+
+## Después de la revisión independiente (8-dic-2026)
+
+Una revisión independiente intentó saltarse el candado. Lo que encontró se
+arregló antes de abrir las solicitudes, cada arreglo con su prueba:
+
+- **La revisión de GitHub corre con el código de `main`** (`pull_request_target`),
+  no con el de la solicitud: antes, una solicitud podía cambiar el flujo o las
+  reglas y ponerse en verde sola. Además, con código, una solicitud no puede
+  tocar el candado (su flujo, sus reglas ni `candado.json`).
+- **Una tarea de varias líneas** se marca igual para `pnpm funciones` y para
+  GitHub: las dos leen las tareas con la misma función.
+- **`Plan:` ata el código a su plan:** la solicitud marca como hechas tareas
+  de ese plan, y no cambia ni crea especificaciones o planes.
+- **Dependabot y el lanzamiento a mano** pasan solo si no cambian código.
+- **El gancho:** los revisores escriben solo pruebas y solo como subagentes; la
+  marca vence cuando sus tareas están hechas en `main`; una salida vale solo
+  en su rama; si git falla, niega.
+- **Talento:** el mismo 8-dic se unieron las rondas de Talento
+  (`arquitectura/talento/rondas/`). Por decisión de la persona, el candado
+  acepta ese plan igual que una función. Unificar los dos formatos queda como
+  trabajo aparte.

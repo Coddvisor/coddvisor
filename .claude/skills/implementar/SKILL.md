@@ -12,9 +12,11 @@ una salida declarada.
 
 ## 1. Traiga main y encuentre el plan
 
-Corra `git fetch origin main`. Pregunte qué función se implementa si no está
-claro. Compruebe que `arquitectura/funciones/<carpeta>/` tiene
-`especificacion.md`, `plan.md` y `tareas.md` en `origin/main`
+Corra `git fetch origin main`. Pregunte qué plan se implementa si no está
+claro. Un plan es una función, `arquitectura/funciones/<carpeta>/` con
+`especificacion.md`, `plan.md` y `tareas.md`, o una ronda de Talento,
+`arquitectura/talento/rondas/<ronda>/` con `alcance.md`, `plan.md` y
+`tareas.md`. Compruebe que sus tres archivos están en `origin/main`
 (`git cat-file -e origin/main:<ruta>`).
 
 - **Si no están:** no escriba código. Si la solicitud del plan está abierta,
@@ -40,11 +42,15 @@ otra persona, para que nadie haga la misma dos veces.
 ## 3. Deje la marca
 
 Escriba `.funcion-en-curso.json` en la raíz de la copia de trabajo (git lo
-ignora), exactamente con esta forma:
+ignora), exactamente con esta forma, con la carpeta del plan y las tareas
+elegidas:
 
 ```json
-{ "funcion": "2026-12-09-cobro-parcial", "tareas": ["T3", "T4"], "autor": "FA" }
+{ "plan": "arquitectura/funciones/2026-12-09-cobro-parcial", "tareas": ["T3", "T4"], "autor": "FA" }
 ```
+
+La marca vence sola: cuando las tareas que nombra ya están hechas en `main`, el
+gancho vuelve a cerrar el código.
 
 ## 4. Cada tarea, en orden
 
@@ -74,16 +80,18 @@ es, y su motivo en una frase:
 
 - **arreglo:** arreglar un error. Lleva una prueba que lo reproduce y falla
   antes del arreglo.
-- **dependencias:** solo `package.json` y `pnpm-lock.yaml`.
+- **dependencias:** solo `package.json`, `pnpm-lock.yaml` y
+  `pnpm-workspace.yaml`.
 - **ordenar:** cambia cómo está escrito el código, no lo que hace.
 - **empezado antes del candado:** solo mientras dure la transición de
-  `arquitectura/funciones/candado.json`, en una rama con commits de antes del
-  encendido.
+  `arquitectura/funciones/candado.json`, en una rama con commits del día del
+  encendido o de antes.
 
-Deje la marca con esa forma:
+Deje la marca con esa forma, con la rama actual (`git branch --show-current`):
+la salida vale solo en esa rama.
 
 ```json
-{ "salida": "arreglo", "motivo": "El total no sumaba el descuento", "autor": "FA" }
+{ "salida": "arreglo", "motivo": "El total no sumaba el descuento", "autor": "FA", "rama": "claude/arreglo-total" }
 ```
 
 La solicitud la dice en una línea propia: `Sin plan: arreglo. <motivo>` (o

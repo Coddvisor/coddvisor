@@ -1,33 +1,36 @@
 // La revisión de GitHub «Plan antes del código»: una solicitud que cambia
 // código de aplicaciones/, paquetes/ o modulos/ nombra su plan, ya unido a
-// main, o una salida a la vista. El porqué:
+// main, y marca como hechas tareas suyas; o una salida a la vista. El porqué:
 // arquitectura/propuestas/siete-fases-antes-del-codigo.md.
 //
 // Contrato (lo que promete y lo que asume):
 //   - Promete: pasa o frena, con un motivo en palabras de quien abre la
 //     solicitud. No juzga si el plan es bueno ni si «ordenar» de verdad no
 //     cambia lo que hace el código: eso lo ve quien aprueba.
-//   - Asume: la descripción tal como la manda GitHub (texto de cualquiera: se
-//     lee como datos, nunca como orden), los archivos cambiados respecto de la
-//     base, la base para buscar el plan, y las fechas AAAA-MM-DD.
+//   - Asume: corre con el código de main (pull_request_target), nunca con el de
+//     la solicitud; recibe la descripción tal como la manda GitHub (texto de
+//     cualquiera: se lee como datos), los archivos cambiados (sin juntar los que
+//     cambian de nombre), y cómo leer un archivo en la base y en la solicitud.
 //
 // Código puro: plan-en-la-solicitud.mjs lee el evento y git y le pasa lo que
 // encontró.
 
-import { CERRADAS } from "../.claude/hooks/plan-reglas.ts";
-
-export interface Candado {
-  /** El día en que se encendió el candado. Una rama con commits de ese día o de antes entra en la transición. */
-  readonly encendido: string;
-  /** El último día en que vale la salida «empezado antes del candado». */
-  readonly transicionHasta: string;
-}
+import {
+  CANDADO,
+  type Candado,
+  CERRADAS_EN_PALABRAS,
+  enCarpetaCerrada,
+  enCarpetaDePlan,
+  leerPlan,
+  PRUEBA,
+} from "../.claude/hooks/plan-reglas.ts";
+import { leerCasillas, sinCasillas } from "./funciones.ts";
 
 export interface Solicitud {
-  /** Quién la abrió en GitHub (dependabot[bot] pasa). */
+  /** Quién la abrió en GitHub. */
   readonly autor: string;
   readonly cuerpo: string;
-  /** Las rutas que cambia, relativas a la raíz. */
+  /** Las rutas que cambia, relativas a la raíz. Un archivo que cambia de nombre trae las dos. */
   readonly cambiados: readonly string[];
   /** Hoy, AAAA-MM-DD. */
   readonly hoy: string;
@@ -36,13 +39,10 @@ export interface Solicitud {
 }
 
 export interface Base {
-  /** Si la ruta existe en la base de la solicitud (main). */
-  readonly tieneArchivo: (ruta: string) => boolean;
-  /** Las líneas que la solicitud quita y agrega en un archivo, en orden. */
-  readonly cambiosDe: (ruta: string) => {
-    readonly quitadas: readonly string[];
-    readonly agregadas: readonly string[];
-  };
+  /** El texto de la ruta en la base de la solicitud (main), o null. */
+  readonly leerEnBase: (ruta: string) => string | null;
+  /** El texto de la ruta en la solicitud, o null. */
+  readonly leerEnCabeza: (ruta: string) => string | null;
 }
 
 export interface Resultado {
@@ -50,45 +50,37 @@ export interface Resultado {
   readonly motivo: string;
 }
 
+/**
+ * Lo que hace cumplir el candado. Con código, una solicitud no lo cambia: un
+ * cambio al candado va en su propia solicitud, a la vista. Lo que termina en
+ * «/» es una carpeta entera.
+ */
+export const PROTEGIDOS = [
+  ".github/workflows/",
+  "herramientas/plan-en-la-solicitud.ts",
+  "herramientas/plan-en-la-solicitud.mjs",
+  "herramientas/funciones.ts",
+  ".claude/hooks/plan-reglas.ts",
+  ".claude/hooks/plan.mjs",
+  CANDADO,
+] as const;
+
 const DEPENDABOT = "dependabot[bot]";
-const CARPETA_DE_FUNCION = /^\d{4}-\d{2}-\d{2}-[a-z0-9]+(?:-[a-z0-9]+)*$/;
-const ARCHIVOS_DEL_PLAN = ["especificacion.md", "plan.md", "tareas.md"] as const;
-const LINEA_PLAN = /^Plan:\s*arquitectura\/funciones\/(\S+?)\/?\s*$/gm;
+const LINEA_PLAN = /^Plan:\s*(\S+?)\/?\s*$/gm;
 const LINEA_SALIDA = /^Sin plan:\s*(arreglo|dependencias|ordenar)\.(.*)$/gm;
 const LINEA_TRANSICION = /^Sin plan:\s*empezado antes del candado\.?\s*$/m;
-const PRUEBA = /\.(?:test|spec)\.[cm]?[jt]sx?$/;
 const HECHA = / \(hecha por [A-Z]{2,3}, \d{4}-\d{2}-\d{2}\)$/;
 const RAMA_DE_REA = /^rea\/al-dia-/;
 
 const COMO = [
   "Escriba en la descripción, en una línea propia, una de estas:",
-  "- Plan: arquitectura/funciones/<carpeta> (el plan ya unido a main; una línea por plan)",
+  "- Plan: arquitectura/funciones/<carpeta> o Plan: arquitectura/talento/rondas/<ronda> (el plan ya unido a main; una línea por plan, y la solicitud marca como hechas sus tareas)",
   "- Sin plan: arreglo. <motivo> (con una prueba que reproduce el error)",
-  "- Sin plan: dependencias. <motivo> (solo package.json y pnpm-lock.yaml)",
+  "- Sin plan: dependencias. <motivo> (solo package.json, pnpm-lock.yaml y pnpm-workspace.yaml)",
   "- Sin plan: ordenar. <motivo> (no cambia lo que hace el código)",
   "- Sin plan: empezado antes del candado (solo durante la transición)",
   "Si la función no tiene plan, empiece con /especificar (arquitectura/funciones/LEEME.md).",
 ].join("\n");
-
-function esFecha(texto: unknown): texto is string {
-  if (typeof texto !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(texto)) return false;
-  const dia = new Date(`${texto}T00:00:00Z`);
-  return !Number.isNaN(dia.getTime()) && dia.toISOString().slice(0, 10) === texto;
-}
-
-export function leerCandado(texto: string): Candado {
-  const datos: unknown = JSON.parse(texto);
-  const { encendido, transicion_hasta } = (
-    typeof datos === "object" && datos !== null ? datos : {}
-  ) as Record<string, unknown>;
-  if (!esFecha(encendido) || !esFecha(transicion_hasta))
-    throw new Error(
-      'candado.json: se espera { "encendido": "AAAA-MM-DD", "transicion_hasta": "AAAA-MM-DD" }.',
-    );
-  if (transicion_hasta < encendido)
-    throw new Error("candado.json: la transición no puede terminar antes del encendido.");
-  return { encendido, transicionHasta: transicion_hasta };
-}
 
 const pasa = (motivo: string): Resultado => ({ pasa: true, motivo });
 const frena = (motivo: string): Resultado => ({ pasa: false, motivo });
@@ -98,34 +90,72 @@ function limpiar(cuerpo: string): string {
   return cuerpo.replace(/\r\n?/g, "\n").replace(/<!--[\s\S]*?-->/g, "");
 }
 
-/** Por qué un plan no vale, o null si vale. */
-function faltaDelPlan(carpeta: string, s: Solicitud, base: Base): string | null {
-  if (!CARPETA_DE_FUNCION.test(carpeta))
-    return `«${carpeta}» no es el nombre de una carpeta de función (AAAA-MM-DD-nombre).`;
-  const raiz = `arquitectura/funciones/${carpeta}/`;
-  const faltan = ARCHIVOS_DEL_PLAN.filter((archivo) => !base.tieneArchivo(`${raiz}${archivo}`));
-  if (faltan.length > 0)
-    return `el plan ${raiz} no está completo en main (falta ${faltan.join(", ")}). Primero se une la solicitud del plan.`;
-  const tocados = s.cambiados.filter(
-    (ruta) => ruta.startsWith(raiz) && ruta !== `${raiz}tareas.md`,
+function esProtegido(ruta: string): boolean {
+  return PROTEGIDOS.some((p) => (p.endsWith("/") ? ruta.startsWith(p) : ruta === p));
+}
+
+function soloDependencias(cambiados: readonly string[]): boolean {
+  return cambiados.every(
+    (ruta) =>
+      ruta === "pnpm-lock.yaml" ||
+      ruta === "pnpm-workspace.yaml" ||
+      ruta === "package.json" ||
+      ruta.endsWith("/package.json"),
   );
-  if (tocados.length > 0)
-    return `esta solicitud cambia ${tocados.join(", ")}. Un cambio al plan va en su propia solicitud, antes del código (/especificar en modo cambio).`;
-  if (s.cambiados.includes(`${raiz}tareas.md`)) {
-    const { quitadas, agregadas } = base.cambiosDe(`${raiz}tareas.md`);
-    const soloMarca =
-      quitadas.length === agregadas.length &&
-      quitadas.every((quitada, i) => {
-        const agregada = agregadas[i] ?? "";
-        return (
-          quitada.startsWith("- [ ] ") &&
-          HECHA.test(agregada) &&
-          agregada.replace(HECHA, "") === quitada.replace("- [ ] ", "- [x] ")
-        );
-      });
-    if (!soloMarca)
-      return `en ${raiz}tareas.md solo se marcan tareas como hechas: «- [ ]» pasa a «- [x]» y se agrega «(hecha por XX, AAAA-MM-DD)», sin cambiar el texto.`;
+}
+
+/**
+ * Cuántas tareas marca la solicitud como hechas, o null si cambia algo más:
+ * una tarea solo pasa de «- [ ]» a «- [x]», con o sin «(hecha por XX,
+ * AAAA-MM-DD)» al final; todo lo demás queda igual. Lee las tareas con la misma
+ * función que pnpm funciones.
+ */
+function tareasMarcadas(enLaBase: string, enLaCabeza: string): number | null {
+  const antes = leerCasillas(enLaBase);
+  const despues = leerCasillas(enLaCabeza);
+  if (antes.length !== despues.length) return null;
+  if (sinCasillas(enLaBase).join("\n") !== sinCasillas(enLaCabeza).join("\n")) return null;
+  let marcadas = 0;
+  for (const [i, antesDe] of antes.entries()) {
+    const despuesDe = despues[i];
+    if (despuesDe === undefined) return null;
+    if ("ilegible" in antesDe || "ilegible" in despuesDe) {
+      if (
+        !(
+          "ilegible" in antesDe &&
+          "ilegible" in despuesDe &&
+          antesDe.ilegible === despuesDe.ilegible
+        )
+      )
+        return null;
+      continue;
+    }
+    if (antesDe.hecha === despuesDe.hecha && antesDe.texto === despuesDe.texto) continue;
+    const mismoTexto =
+      despuesDe.texto === antesDe.texto || despuesDe.texto.replace(HECHA, "") === antesDe.texto;
+    if (!antesDe.hecha && despuesDe.hecha && mismoTexto) marcadas += 1;
+    else return null;
   }
+  return marcadas;
+}
+
+/** Por qué un plan no vale para esta solicitud, o null si vale. */
+function faltaDelPlan(ruta: string, s: Solicitud, base: Base): string | null {
+  const plan = leerPlan(ruta);
+  if (plan === null)
+    return `«${ruta}» no es la carpeta de un plan (arquitectura/funciones/AAAA-MM-DD-nombre o arquitectura/talento/rondas/<ronda>).`;
+  const faltan = plan.archivos.filter((archivo) => base.leerEnBase(archivo) === null);
+  if (faltan.length > 0)
+    return `el plan ${plan.carpeta} no está completo en main (falta ${faltan.join(", ")}). Primero se une la solicitud del plan.`;
+  const enLaBase = base.leerEnBase(plan.tareas) ?? "";
+  const enLaCabeza = s.cambiados.includes(plan.tareas)
+    ? (base.leerEnCabeza(plan.tareas) ?? "")
+    : enLaBase;
+  const marcadas = tareasMarcadas(enLaBase, enLaCabeza);
+  if (marcadas === null)
+    return `en ${plan.tareas} solo se marcan tareas como hechas: «- [ ]» pasa a «- [x]» y se agrega «(hecha por XX, AAAA-MM-DD)» al final de la tarea, sin cambiar nada más.`;
+  if (marcadas === 0)
+    return `esta solicitud no marca ninguna tarea de ${plan.tareas} como hecha. El código de un plan avanza alguna de sus tareas (/implementar).`;
   return null;
 }
 
@@ -134,24 +164,30 @@ function faltaDeLaSalida(tipo: string, motivo: string, s: Solicitud): string | n
   if (motivo.trim() === "") return `«Sin plan: ${tipo}.» lleva su motivo en la misma línea.`;
   if (
     tipo === "arreglo" &&
-    !s.cambiados.some((ruta) => CERRADAS.some((c) => ruta.startsWith(c)) && PRUEBA.test(ruta))
+    !s.cambiados.some((ruta) => enCarpetaCerrada(ruta) && PRUEBA.test(ruta))
   )
-    return "un arreglo lleva la prueba que reproduce el error (un archivo .test o .spec en el código que cambia).";
-  if (
-    tipo === "dependencias" &&
-    !s.cambiados.every(
-      (ruta) =>
-        ruta === "pnpm-lock.yaml" || ruta === "package.json" || ruta.endsWith("/package.json"),
-    )
-  )
-    return "«dependencias» solo cambia package.json y pnpm-lock.yaml.";
+    return "un arreglo lleva la prueba que reproduce el error (un archivo .test, .spec o .e2e en el código que cambia).";
+  if (tipo === "dependencias" && !soloDependencias(s.cambiados))
+    return "«dependencias» solo cambia package.json, pnpm-lock.yaml y pnpm-workspace.yaml.";
   return null;
 }
 
 export function revisarSolicitud(s: Solicitud, base: Base, candado: Candado): Resultado {
-  if (!s.cambiados.some((ruta) => CERRADAS.some((c) => ruta.startsWith(c))))
-    return pasa("No cambia código de aplicaciones/, paquetes/ ni modulos/.");
-  if (s.autor === DEPENDABOT) return pasa("La abrió Dependabot.");
+  if (!s.cambiados.some(enCarpetaCerrada))
+    return pasa(`No cambia código de ${CERRADAS_EN_PALABRAS}.`);
+
+  const protegidos = s.cambiados.filter(esProtegido);
+  if (protegidos.length > 0)
+    return frena(
+      `Esta solicitud cambia código y también el candado (${protegidos.join(", ")}). Un cambio al candado va en su propia solicitud, a la vista.`,
+    );
+
+  if (s.autor === DEPENDABOT)
+    return soloDependencias(s.cambiados)
+      ? pasa("La abrió Dependabot y solo cambia dependencias.")
+      : frena(
+          "La abrió Dependabot, pero cambia más que package.json, pnpm-lock.yaml y pnpm-workspace.yaml.",
+        );
 
   const cuerpo = limpiar(s.cuerpo);
   const planes = [...cuerpo.matchAll(LINEA_PLAN)].map((m) => m[1] ?? "");
@@ -160,8 +196,21 @@ export function revisarSolicitud(s: Solicitud, base: Base, candado: Candado): Re
     motivo: m[2] ?? "",
   }));
   const transicion = LINEA_TRANSICION.test(cuerpo);
-  const faltas: string[] = [];
 
+  // Con código, ninguna especificación, alcance o plan cambia ni nace aquí: van
+  // en su propia solicitud. Solo se marcan las tareas de los planes nombrados.
+  const tareasNombradas = new Set(
+    planes.map((p) => leerPlan(p)?.tareas).filter((t) => t !== undefined),
+  );
+  const deOtroPlan = s.cambiados.filter(
+    (ruta) => enCarpetaDePlan(ruta) && !tareasNombradas.has(ruta),
+  );
+  if (deOtroPlan.length > 0)
+    return frena(
+      `Esta solicitud cambia código y también ${deOtroPlan.join(", ")}. Una especificación, un alcance o un plan nuevo o cambiado va en su propia solicitud, antes del código (/especificar).`,
+    );
+
+  const faltas: string[] = [];
   if (planes.length > 0) {
     const faltasDelPlan = planes
       .map((p) => faltaDelPlan(p, s, base))
@@ -192,11 +241,18 @@ export function revisarSolicitud(s: Solicitud, base: Base, candado: Candado): Re
   return frena(`${faltas.map((f) => `- ${f}`).join("\n")}\n\n${COMO}`);
 }
 
-/** Lanzada a mano (sin solicitud): solo pasa en la rama que abre «REA al día», que no cambia código. */
-export function sinSolicitud(rama: string): Resultado {
-  if (RAMA_DE_REA.test(rama))
-    return pasa("Lanzada a mano para «REA al día», que no cambia código.");
-  return frena(
-    "Esta revisión se lanza a mano solo para «REA al día». En cualquier otra rama corre sola con la solicitud.",
-  );
+/**
+ * Lanzada a mano (sin solicitud): solo pasa en la rama que abre «REA al día», y
+ * solo si esa rama no cambia código. En cualquier otra corre sola con la solicitud.
+ */
+export function sinSolicitud(rama: string, cambiados: readonly string[]): Resultado {
+  if (!RAMA_DE_REA.test(rama))
+    return frena(
+      "Esta revisión se lanza a mano solo para «REA al día». En cualquier otra rama corre sola con la solicitud.",
+    );
+  if (cambiados.some(enCarpetaCerrada))
+    return frena(
+      `La rama ${rama} cambia código de ${CERRADAS_EN_PALABRAS}: necesita su solicitud y su plan.`,
+    );
+  return pasa("Lanzada a mano para «REA al día», que no cambia código.");
 }

@@ -35,7 +35,17 @@ function existente(ruta) {
 }
 
 const ambiente = {
-  raizDe: (dir) => git(existente(dir), ["rev-parse", "--show-toplevel"])?.trim() || null,
+  // La carpeta de arriba que tiene .git (una carpeta, o un archivo en una copia
+  // de trabajo). Sin git: si git falla, igual se sabe qué copia es, y el gancho niega.
+  raizDe: (dir) => {
+    let actual = existente(dir);
+    for (;;) {
+      if (existsSync(path.join(actual, ".git"))) return actual;
+      const arriba = path.dirname(actual);
+      if (arriba === actual) return null;
+      actual = arriba;
+    }
+  },
   // Los enlaces resueltos y las mayúsculas del disco en lo que existe; lo que
   // falta se agrega tal cual.
   real: (ruta) => {
@@ -55,7 +65,9 @@ const ambiente = {
       return null;
     }
   },
-  enMain: (raiz, ruta) => git(raiz, ["cat-file", "-e", `origin/main:${ruta}`]) !== null,
+  leerEnMain: (raiz, ruta) => git(raiz, ["show", `origin/main:${ruta}`]),
+  rama: (raiz) => git(raiz, ["branch", "--show-current"])?.trim() || null,
+  hoy: () => new Date().toISOString().slice(0, 10),
 };
 
 function negar(motivo) {

@@ -124,20 +124,31 @@ Una carpeta solo con su especificación es válida: es una función en camino.
 Desde el 8-dic-2026, el código del monorepo nuevo espera a su plan, con dos
 capas. Cada una cubre lo que la otra no ve.
 
+Un plan es una función de esta carpeta o una ronda de Talento
+(`../talento/rondas/<ronda>/`, con `alcance.md`, `plan.md` y `tareas.md`). El
+candado les pide lo mismo a los dos: el plan completo en `main` antes del
+código.
+
 - **En la sesión, el gancho «plan antes del código»**
   (`../../.claude/hooks/plan-reglas.ts`). Antes de que Claude escriba en
-  `aplicaciones/`, `paquetes/` o `modulos/`, pide que la copia tenga una
-  función en curso con su plan completo en `origin/main`, o una salida
-  declarada. Las deja `/implementar` en `.funcion-en-curso.json`, en la raíz
-  de la copia (git lo ignora). Lo que se escribe con la terminal no lo ve: es
-  una red, no el muro.
+  `aplicaciones/`, `paquetes/` o `modulos/`, pide que la copia tenga un plan
+  en curso, completo en `origin/main` y con alguna de sus tareas en curso
+  todavía pendiente en `main`, o una salida declarada en la rama actual. Las
+  deja `/implementar` en `.funcion-en-curso.json`, en la raíz de la copia (git
+  lo ignora), y `/validar` la borra. Los subagentes de la revisión adversaria
+  pueden escribir pruebas, no código. Si no puede leer `main`, niega. Lo que se
+  escribe con la terminal no lo ve: es una red, no el muro.
 - **En GitHub, la revisión «Plan antes del código»**
   (`../../herramientas/plan-en-la-solicitud.ts`), obligatoria para unir a
-  `main`. Una solicitud que cambia código de esas carpetas dice en su
-  descripción, en una línea propia, `Plan: arquitectura/funciones/<carpeta>`
-  (el plan completo ya en `main`; una línea por plan). Esa solicitud no cambia
-  la especificación ni el plan, y en `tareas.md` solo marca tareas como
-  hechas.
+  `main`. Corre con el código de `main`, no con el de la solicitud, así una
+  solicitud no puede apagarla. Una solicitud que cambia código de esas
+  carpetas dice en su descripción, en una línea propia,
+  `Plan: arquitectura/funciones/<carpeta>` o
+  `Plan: arquitectura/talento/rondas/<ronda>` (el plan completo ya en `main`;
+  una línea por plan) y marca como hechas tareas de ese plan. Esa solicitud no
+  cambia ni crea ninguna especificación, alcance o plan, en `tareas.md` solo
+  marca tareas, y no toca el candado (su flujo, sus reglas ni `candado.json`):
+  cada uno de esos cambios va en su propia solicitud.
 
 ### Las salidas
 
@@ -145,12 +156,14 @@ Lo que no necesita las siete fases se dice a la vista, con su motivo:
 
 | Línea en la descripción | Cuándo | Lo que comprueba la revisión |
 |---|---|---|
-| `Sin plan: arreglo. <motivo>` | Arreglar un error | Que cambie o agregue una prueba (`.test` o `.spec`) en el código |
-| `Sin plan: dependencias. <motivo>` | Actualizar dependencias | Que solo cambien `package.json` y `pnpm-lock.yaml` |
+| `Sin plan: arreglo. <motivo>` | Arreglar un error | Que cambie o agregue una prueba (`.test`, `.spec` o `.e2e`) en el código |
+| `Sin plan: dependencias. <motivo>` | Actualizar dependencias | Que solo cambien `package.json`, `pnpm-lock.yaml` y `pnpm-workspace.yaml` |
 | `Sin plan: ordenar. <motivo>` | Ordenar código sin cambiar lo que hace | Nada: lo comprueba quien aprueba |
 | `Sin plan: empezado antes del candado` | Una rama que ya existía | Que su commit más antiguo sea del día del encendido o de antes, y que la transición siga |
 
-Las solicitudes de Dependabot pasan solas. Las salidas se cuentan con la
+Las solicitudes de Dependabot pasan solas si solo cambian dependencias.
+Lanzada a mano, la revisión solo pasa en la rama de «REA al día» y si esa rama
+no cambia código. Las salidas se cuentan con la
 búsqueda de GitHub `is:pr is:merged "Sin plan:"`: si dejan de ser la
 excepción, se revisa esta regla.
 

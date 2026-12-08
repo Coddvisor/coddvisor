@@ -1,8 +1,14 @@
 # Plan antes del código: una solicitud que cambia código de aplicaciones/,
-# paquetes/ o modulos/ nombra su plan, ya unido a main, o una salida a la vista
-# (arquitectura/funciones/LEEME.md y
+# paquetes/ o modulos/ nombra su plan, ya unido a main, y marca tareas suyas
+# como hechas; o una salida a la vista (arquitectura/funciones/LEEME.md y
 # arquitectura/propuestas/siete-fases-antes-del-codigo.md). Las reglas están en
 # herramientas/plan-en-la-solicitud.ts, con su prueba.
+#
+# Corre con pull_request_target: con el flujo y el código de main, no con los
+# de la solicitud. Así una solicitud no puede apagar ni cambiar la revisión que
+# la juzga. Es seguro porque nunca corre nada de la solicitud: su programa trae
+# los commits de la solicitud solo como datos (git fetch, diff, show), sin
+# secretos y con permiso solo de lectura.
 #
 # Corre en toda solicitud, también cuando se edita su descripción, y tarda
 # segundos: no instala dependencias. Es obligatoria en main (la marca un
@@ -13,18 +19,20 @@
 name: Plan antes del código
 
 on:
-  pull_request:
+  pull_request_target:
     types: [opened, synchronize, reopened, edited]
   # Para la solicitud que abre «REA al día» (rea-al-dia.yml): GitHub no arranca
   # esta revisión en una solicitud que abre un flujo. A mano solo pasa en esa
-  # rama.
+  # rama, y solo si no cambia código.
   workflow_dispatch:
 
 permissions:
   contents: read
 
+# Una corrida por solicitud: con pull_request_target, github.ref es main, y sin
+# el número todas las solicitudes se cancelarían entre sí.
 concurrency:
-  group: plan-antes-del-codigo-${{ github.ref }}
+  group: plan-antes-del-codigo-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: true
 
 jobs:
@@ -34,7 +42,8 @@ jobs:
     timeout-minutes: 5
     steps:
       # Las acciones van fijadas a una versión exacta por su huella, como en
-      # cimientos.yml. Con toda la historia, para comparar con la base.
+      # cimientos.yml. Sin decir qué copiar: con pull_request_target es main;
+      # lanzada a mano, la rama que se lanzó. Con toda la historia, para comparar.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false

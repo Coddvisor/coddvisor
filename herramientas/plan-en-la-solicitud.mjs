@@ -1,19 +1,19 @@
 // La revisión «Plan antes del código», tal como la corre GitHub
-// (.github/workflows/plan-antes-del-codigo.yml). Lee el evento de la solicitud
-// y git, y se los pasa a plan-en-la-solicitud.ts, que decide. Sale con 1 si
-// frena.
+// (.github/workflows/plan-antes-del-codigo.yml, con pull_request_target: este
+// programa es el de main, no el de la solicitud). Lee el evento y git, y se los
+// pasa a plan-en-la-solicitud.ts, que decide. Sale con 1 si frena.
 //
-// La descripción de la solicitud es texto de cualquiera: se lee del archivo del
-// evento y se trata como datos. Nada de ella llega a una orden.
+// La solicitud se trae solo como datos (git fetch, diff, show): nada de ella se
+// corre. Su descripción es texto de cualquiera: se lee del archivo del evento.
 
 import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 
-const { leerCandado, revisarSolicitud, sinSolicitud } = await import("./plan-en-la-solicitud.ts");
+const { CANDADO, leerCandado } = await import("../.claude/hooks/plan-reglas.ts");
+const { revisarSolicitud, sinSolicitud } = await import("./plan-en-la-solicitud.ts");
 
 const raiz = fileURLToPath(new URL("../", import.meta.url));
-const CANDADO = "arquitectura/funciones/candado.json";
 
 const git = (args) =>
   execFileSync("git", ["-C", raiz, ...args], {
@@ -21,14 +21,19 @@ const git = (args) =>
     stdio: ["ignore", "pipe", "pipe"],
     maxBuffer: 64 * 1024 * 1024,
   });
-const existe = (args) => {
+const leerEn = (commit, ruta) => {
   try {
-    git(args);
-    return true;
+    return git(["show", `${commit}:${ruta}`]);
   } catch {
-    return false;
+    return null;
   }
 };
+// Sin juntar los cambios de nombre: un archivo que sale de una carpeta cerrada
+// también cuenta, con su nombre viejo.
+const cambiadosEntre = (desde, hasta) =>
+  git(["diff", "--name-only", "--no-renames", "-z", `${desde}...${hasta}`])
+    .split("\0")
+    .filter(Boolean);
 
 function responder({ pasa, motivo }) {
   if (pasa) {
@@ -44,13 +49,22 @@ const evento = rutaDelEvento ? JSON.parse(readFileSync(rutaDelEvento, "utf8")) :
 const pr = evento?.pull_request;
 
 if (!pr) {
-  responder(sinSolicitud(process.env.GITHUB_REF_NAME ?? ""));
+  // Lanzada a mano: lo que la rama cambia respecto de main.
+  responder(sinSolicitud(process.env.GITHUB_REF_NAME ?? "", cambiadosEntre("origin/main", "HEAD")));
 } else {
+  const numero = Number(pr.number);
+  if (!Number.isInteger(numero) || numero <= 0)
+    throw new Error("El evento no trae el número de la solicitud.");
+  // Los commits de la solicitud, como datos.
+  git([
+    "fetch",
+    "--no-tags",
+    "--quiet",
+    "origin",
+    `+refs/pull/${numero}/head:refs/remotes/solicitud/cabeza`,
+  ]);
   const base = pr.base.sha;
   const cabeza = pr.head.sha;
-  const cambiados = git(["diff", "--name-only", "-z", `${base}...${cabeza}`])
-    .split("\0")
-    .filter(Boolean);
   // El día de autor del commit más antiguo de la rama: se conserva si la rama
   // se rebasa después del encendido.
   const primerCommit =
@@ -58,33 +72,19 @@ if (!pr) {
       .split("\n")
       .find(Boolean) ?? null;
   // El candado se lee de main: una solicitud no se alarga la transición sola.
-  // Antes de que exista en main (la solicitud que lo trae), se lee el de la rama.
   const candado = leerCandado(
-    existe(["cat-file", "-e", `${base}:${CANDADO}`])
-      ? git(["show", `${base}:${CANDADO}`])
-      : readFileSync(new URL(`../${CANDADO}`, import.meta.url), "utf8"),
+    leerEn(base, CANDADO) ?? readFileSync(new URL(`../${CANDADO}`, import.meta.url), "utf8"),
   );
-  const cambiosDe = (ruta) => {
-    const lineas = git(["diff", "-U0", `${base}...${cabeza}`, "--", ruta]).split("\n");
-    return {
-      quitadas: lineas
-        .filter((l) => l.startsWith("-") && !l.startsWith("---"))
-        .map((l) => l.slice(1)),
-      agregadas: lineas
-        .filter((l) => l.startsWith("+") && !l.startsWith("+++"))
-        .map((l) => l.slice(1)),
-    };
-  };
   responder(
     revisarSolicitud(
       {
         autor: pr.user?.login ?? "",
         cuerpo: pr.body ?? "",
-        cambiados,
+        cambiados: cambiadosEntre(base, cabeza),
         hoy: new Date().toISOString().slice(0, 10),
         primerCommit,
       },
-      { tieneArchivo: (ruta) => existe(["cat-file", "-e", `${base}:${ruta}`]), cambiosDe },
+      { leerEnBase: (ruta) => leerEn(base, ruta), leerEnCabeza: (ruta) => leerEn(cabeza, ruta) },
       candado,
     ),
   );
