@@ -12,7 +12,11 @@ import type {
   DatosDelAviso,
   ResultadoDePublicar,
 } from "@coddvisor/empleo/contratos";
-import { LIMITES_DE_OPCION } from "@coddvisor/empleo/contratos";
+import {
+  HORAS_DE_UN_DIA,
+  horasCabenEnLosDias,
+  LIMITES_DE_OPCION,
+} from "@coddvisor/empleo/contratos";
 import type { MiNegocio, MisPermisos } from "@coddvisor/identidad/contratos";
 import { texto } from "@coddvisor/textos";
 import {
@@ -42,15 +46,17 @@ interface OpcionEnPantalla {
   sueldo: string;
   unidad: string;
   horas: string;
+  dias: string;
   personas: string;
 }
-type CampoDeOpcion = "sueldo" | "unidad" | "horasPorSemana" | "personas";
+type CampoDeOpcion = "sueldo" | "unidad" | "horasPorSemana" | "diasPorSemana" | "personas";
 
 const opcionVacia = (unidad: string): OpcionEnPantalla => ({
   clave: crypto.randomUUID(),
   sueldo: "",
   unidad,
   horas: "",
+  dias: "",
   personas: "1",
 });
 
@@ -135,6 +141,7 @@ function Editor({
           sueldo: o.sueldo ?? "",
           unidad: o.unidad ?? unidadInicial,
           horas: o.horasPorSemana?.toString() ?? "",
+          dias: o.diasPorSemana?.toString() ?? "",
           personas: o.personas?.toString() ?? "",
         }))
       : [opcionVacia(unidadInicial)],
@@ -180,8 +187,26 @@ function Editor({
       if (o.sueldo.trim() !== "" && s === null)
         fuera.set(`${i + 1}:sueldo`, texto("talento.editor.sueldo_no_se_entiende"));
       const h = numero(o.horas, `${i + 1}:horasPorSemana`, LIMITES_DE_OPCION.horasPorSemana);
+      const d = numero(o.dias, `${i + 1}:diasPorSemana`, LIMITES_DE_OPCION.diasPorSemana);
       const p = numero(o.personas, `${i + 1}:personas`, LIMITES_DE_OPCION.personas);
-      return { sueldo: s, unidad: o.unidad || null, horasPorSemana: h, personas: p };
+      // Las horas de la semana tienen que caber en sus días.
+      if (h !== null && d !== null && !horasCabenEnLosDias(h, d))
+        fuera.set(
+          `${i + 1}:horasPorSemana`,
+          texto(
+            d === 1
+              ? "talento.editor.horas_de_mas.un_dia"
+              : "talento.editor.horas_de_mas.varios_dias",
+            { dias: String(d), horas: String(HORAS_DE_UN_DIA * d) },
+          ),
+        );
+      return {
+        sueldo: s,
+        unidad: o.unidad || null,
+        horasPorSemana: h,
+        diasPorSemana: d,
+        personas: p,
+      };
     });
     if (vacios.size > 0 || fuera.size > 0) return { datos: null, vacios, fuera };
     return {
@@ -406,11 +431,20 @@ function Editor({
               />
               <CampoDeTexto
                 etiqueta={texto("talento.editor.horas")}
+                ayuda={texto("talento.editor.horas_ayuda")}
                 inputMode="numeric"
                 value={o.horas}
                 onChange={(e) => cambiar(i, "horas", e.currentTarget.value)}
                 error={errorDeOpcion(i, "horasPorSemana")}
                 maxLength={3}
+              />
+              <CampoDeTexto
+                etiqueta={texto("talento.editor.dias")}
+                inputMode="numeric"
+                value={o.dias}
+                onChange={(e) => cambiar(i, "dias", e.currentTarget.value)}
+                error={errorDeOpcion(i, "diasPorSemana")}
+                maxLength={1}
               />
               <CampoDeTexto
                 etiqueta={texto("talento.editor.personas")}

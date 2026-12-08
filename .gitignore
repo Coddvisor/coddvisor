@@ -91,3 +91,7 @@ prototipos/*/*.zip
 # sitio. Desde el 2-dic-2026 el sitio vive en su propio repositorio: aquí no se
 # registra. Se trae con «npm run traer-sitio» dentro de sistema/.
 /web/
+
+# La función en curso de esta copia: la deja /implementar y la lee el gancho
+# «plan antes del código» (.claude/hooks/plan-reglas.ts). Es de cada copia.
+.funcion-en-curso.json

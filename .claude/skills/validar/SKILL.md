@@ -16,7 +16,8 @@ ola dice qué requerimientos tienen una prueba que corrió y pasó.
 
 ## 2. Requisito por requisito
 
-Lea la especificación de la función (`.funcion-en-curso.json` dice cuál) y,
+Lea la especificación (o el alcance, en una ronda de Talento) del plan en curso
+(`.funcion-en-curso.json` dice cuál) y,
 por cada código de «Cumple», muestre:
 
 - qué prueba o pruebas lo nombran;
@@ -56,11 +57,15 @@ Con la especificación cumplida y la verificación en verde, abra la solicitud
 con la plantilla de `.github/pull_request_template.md`, llena, con `gh pr
 create --body-file`:
 
-- una línea propia `Plan: arquitectura/funciones/<carpeta>` (o la línea `Sin
-  plan: …` de la salida que se declaró);
+- en la sección «Plan», una línea propia con la carpeta del plan
+  (`Plan: arquitectura/funciones/<carpeta>` o
+  `Plan: arquitectura/talento/rondas/<ronda>`), o la línea `Sin plan: …` de la
+  salida que se declaró. La solicitud marca como hechas las tareas que hizo,
+  y no cambia la especificación, el alcance ni el plan;
 - en «Cómo se comprobó», lo de los pasos 1 a 3, con lo que no se pudo
   comprobar;
 - en «Revisión independiente», lo que encontró `/revision-adversaria` o «No
   hubo».
 
-Una sesión nunca une ni aprueba: la une un administrador.
+Después de abrirla, borre `.funcion-en-curso.json`: la próxima tarea empieza
+con `/implementar`. Una sesión nunca une ni aprueba: la une un administrador.

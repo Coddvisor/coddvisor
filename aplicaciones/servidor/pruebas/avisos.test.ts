@@ -80,12 +80,14 @@ type Opcion = {
   sueldo: string | null;
   unidad: string | null;
   horasPorSemana: number | null;
+  diasPorSemana: number | null;
   personas: number | null;
 };
 const opcion = (o: Partial<Opcion> = {}): Opcion => ({
   sueldo: "1300.00",
   unidad: "mes",
   horasPorSemana: 48,
+  diasPorSemana: 6,
   personas: 1,
   ...o,
 });
@@ -215,19 +217,174 @@ describe("RF-TAL-03: sueldo y unidad obligatorios, nunca bajo el mínimo", () =>
     expect((await publicar(g, justo)).status).toBe(200);
   });
 
-  // Hueco conocido, por eso «fails»: hoy se publica. La regla de hoy compara
-  // solo la hora (5.13 × 240 = 1,231.20 ≥ 1,230) y no mira las horas por
-  // semana. 40 horas dan un promedio de 4 horas o más al día, y entonces el
-  // total del mes no puede bajar de S/ 1,230 (talento.md, «El mínimo de ley en
-  // cada opción»): 5.13 × 40 = 205.20 a la semana, S/ 889.20 al mes con 52/12
-  // o S/ 879.43 con 30/7; con cualquiera de las dos queda debajo. Cuando llegue
-  // esa regla, esta prueba falla: se le quita el «fails».
-  it.fails("RF-TAL-03: 40 horas por semana a S/ 5.13 la hora, S/ 889.20 al mes, no se publica", async () => {
+  // Con un promedio de 4 horas o más al día, el total del mes no baja del
+  // mínimo (talento.md, «El mínimo de ley en cada opción»). El total cuenta las
+  // jornadas trabajadas más la de descanso, que también se paga (DL 713), y
+  // pasa la semana al mes con 30/7. 40 horas en 5 días son 8 horas al día y 6
+  // jornadas pagadas: 5.13 × 8 × 6 × 30/7 = S/ 1,055.31.
+  it("RF-TAL-03: 40 horas en 5 días a S/ 5.13 la hora quedan bajo el mínimo del mes y no se publican", async () => {
     const g = await negocioQuePublica();
-    const id = await guardar(g, [opcion({ sueldo: "5.13", unidad: "hora", horasPorSemana: 40 })]);
+    const id = await guardar(g, [
+      opcion({ sueldo: "5.13", unidad: "hora", horasPorSemana: 40, diasPorSemana: 5 }),
+    ]);
     const r = await publicar(g, id);
     expect(r.status).toBe(422);
+    expect(await problema(r)).toMatchObject({
+      clave: "talento.errores.bajo_el_minimo",
+      detalle: ["1"],
+    });
+  });
+
+  it("RF-TAL-03: 40 horas en 5 días: S/ 5.97 la hora no se publica; S/ 5.98 sí", async () => {
+    const g = await negocioQuePublica();
+    // 5.97 × 8 × 6 × 30/7 = 1,228.11; 5.98 × 8 × 6 × 30/7 = 1,230.17.
+    const bajo = await guardar(g, [
+      opcion({ sueldo: "5.97", unidad: "hora", horasPorSemana: 40, diasPorSemana: 5 }),
+    ]);
+    expect((await publicar(g, bajo)).status).toBe(422);
+    const justo = await guardar(g, [
+      opcion({ sueldo: "5.98", unidad: "hora", horasPorSemana: 40, diasPorSemana: 5 }),
+    ]);
+    expect((await publicar(g, justo)).status).toBe(200);
+  });
+
+  it("RF-TAL-03: por día y 5 días a la semana, S/ 47.83 no se publica; S/ 47.84 sí", async () => {
+    const g = await negocioQuePublica();
+    // 6 jornadas pagadas: 47.83 × 6 × 30/7 = 1,229.91; 47.84 × 6 × 30/7 = 1,230.17.
+    const bajo = await guardar(g, [
+      opcion({ sueldo: "47.83", unidad: "dia", horasPorSemana: 40, diasPorSemana: 5 }),
+    ]);
+    const r = await publicar(g, bajo);
+    expect(r.status).toBe(422);
     expect((await problema(r)).clave).toBe("talento.errores.bajo_el_minimo");
+    const justo = await guardar(g, [
+      opcion({ sueldo: "47.84", unidad: "dia", horasPorSemana: 40, diasPorSemana: 5 }),
+    ]);
+    expect((await publicar(g, justo)).status).toBe(200);
+  });
+
+  it("RF-TAL-03: el mínimo completo empieza justo en 4 horas al día: 20 horas en 5 días sí lo piden, 19 no", async () => {
+    const g = await negocioQuePublica();
+    // 19 horas en 5 días son 3.8 al día: rige solo la hora, y S/ 5.13 alcanza.
+    const debajo = await guardar(g, [
+      opcion({ sueldo: "5.13", unidad: "hora", horasPorSemana: 19, diasPorSemana: 5 }),
+    ]);
+    expect((await publicar(g, debajo)).status).toBe(200);
+    // 20 horas en 5 días son 4 al día: 5.13 × 4 × 6 × 30/7 = 527.66, debajo.
+    const justo = await guardar(g, [
+      opcion({ sueldo: "5.13", unidad: "hora", horasPorSemana: 20, diasPorSemana: 5 }),
+    ]);
+    const r = await publicar(g, justo);
+    expect(r.status).toBe(422);
+    expect((await problema(r)).clave).toBe("talento.errores.bajo_el_minimo");
+  });
+
+  // El promedio divide entre la semana laboral de la empresa, 5 o 6 días
+  // (DS 001-96-TR, art. 12; MTPE, informe 136-2018), no entre los días de la
+  // persona. Sin saber la de la empresa: 6 si la opción trabaja 6 días o más,
+  // y 5 si trabaja menos. El descanso se paga en proporción: con 2 días de 5,
+  // 2 × 6/5 jornadas.
+  it("RF-TAL-03: un trabajo de fin de semana, 16 horas en 2 días a S/ 41 el día, no llega a 4 horas de promedio y se publica", async () => {
+    const g = await negocioQuePublica();
+    const id = await guardar(g, [
+      opcion({ sueldo: "41.00", unidad: "dia", horasPorSemana: 16, diasPorSemana: 2 }),
+    ]);
+    expect((await publicar(g, id)).status).toBe(200);
+  });
+
+  it("RF-TAL-03: 20 horas en 2 días llegan a 4 horas de promedio: S/ 11.95 la hora no se publica; S/ 11.96 sí", async () => {
+    const g = await negocioQuePublica();
+    // 20 × 6/5 = 24 horas pagadas: 11.95 × 24 × 30/7 = 1,229.14; 11.96 × 24 × 30/7 = 1,230.17.
+    const bajo = await guardar(g, [
+      opcion({ sueldo: "11.95", unidad: "hora", horasPorSemana: 20, diasPorSemana: 2 }),
+    ]);
+    expect((await publicar(g, bajo)).status).toBe(422);
+    const justo = await guardar(g, [
+      opcion({ sueldo: "11.96", unidad: "hora", horasPorSemana: 20, diasPorSemana: 2 }),
+    ]);
+    expect((await publicar(g, justo)).status).toBe(200);
+  });
+
+  it("RF-TAL-03: con 6 días el promedio divide entre 6: 23 horas no piden el mínimo completo; con 24, S/ 10.24 no y S/ 10.25 sí", async () => {
+    const g = await negocioQuePublica();
+    const debajo = await guardar(g, [
+      opcion({ sueldo: "5.13", unidad: "hora", horasPorSemana: 23, diasPorSemana: 6 }),
+    ]);
+    expect((await publicar(g, debajo)).status).toBe(200);
+    // 24 × 7/6 = 28 horas pagadas: 10.25 × 28 × 30/7 = 1,230 justo.
+    const bajo = await guardar(g, [
+      opcion({ sueldo: "10.24", unidad: "hora", horasPorSemana: 24, diasPorSemana: 6 }),
+    ]);
+    expect((await publicar(g, bajo)).status).toBe(422);
+    const justo = await guardar(g, [
+      opcion({ sueldo: "10.25", unidad: "hora", horasPorSemana: 24, diasPorSemana: 6 }),
+    ]);
+    expect((await publicar(g, justo)).status).toBe(200);
+  });
+
+  it("RF-TAL-03: de varias opciones, el detalle nombra solo la que queda debajo", async () => {
+    const g = await negocioQuePublica();
+    const id = await guardar(g, [
+      opcion(),
+      opcion({ sueldo: "5.13", unidad: "hora", horasPorSemana: 40, diasPorSemana: 5 }),
+    ]);
+    const r = await publicar(g, id);
+    expect(r.status).toBe(422);
+    expect(await problema(r)).toMatchObject({
+      clave: "talento.errores.bajo_el_minimo",
+      detalle: ["2"],
+    });
+  });
+
+  it("RF-TAL-03: una opción sin días por semana no se publica, y se dice qué falta", async () => {
+    const g = await negocioQuePublica();
+    const id = await guardar(g, [opcion({ diasPorSemana: null })]);
+    const r = await publicar(g, id);
+    expect(r.status).toBe(422);
+    expect(await problema(r)).toMatchObject({
+      clave: "talento.errores.opcion_incompleta",
+      detalle: ["1:diasPorSemana"],
+    });
+  });
+
+  it("RF-TAL-03: más horas que las que caben en los días no se guarda", async () => {
+    const g = await negocioQuePublica();
+    const r = await g.n.pedir("/api/talento/avisos", {
+      method: "POST",
+      body: JSON.stringify({
+        id: crypto.randomUUID(),
+        opId: crypto.randomUUID(),
+        establecimientoId: g.localId,
+        oficio: "cocina",
+        puesto: "Ayudante de cocina",
+        tareas: "Picar, lavar y ordenar la cocina.",
+        pideExperiencia: false,
+        // 2 días tienen 48 horas: 49 no caben.
+        opciones: [opcion({ horasPorSemana: 49, diasPorSemana: 2 })],
+      }),
+    });
+    expect(r.status).toBe(400);
+    expect((await problema(r)).clave).toBe("talento.errores.datos_invalidos");
+  });
+
+  it("RF-TAL-03: una semana tiene de 1 a 7 días: 0 u 8 no se guardan", async () => {
+    const g = await negocioQuePublica();
+    for (const dias of [0, 8]) {
+      const r = await g.n.pedir("/api/talento/avisos", {
+        method: "POST",
+        body: JSON.stringify({
+          id: crypto.randomUUID(),
+          opId: crypto.randomUUID(),
+          establecimientoId: g.localId,
+          oficio: "cocina",
+          puesto: "Ayudante de cocina",
+          tareas: "Picar, lavar y ordenar la cocina.",
+          pideExperiencia: false,
+          opciones: [opcion({ diasPorSemana: dias })],
+        }),
+      });
+      expect(r.status, `${dias} días`).toBe(400);
+    }
   });
 
   it("RF-TAL-03: si el mínimo sube después, el aviso publicado sigue igual hasta que se renueve", async () => {
@@ -577,7 +734,14 @@ describe("RF-TAL-07: la lista pública se ve sin cuenta", () => {
         distrito: "San Juan de Lurigancho",
         oficio: "cocina",
         opciones: [
-          { sueldo: "1300.00", moneda: "PEN", unidad: "mes", horasPorSemana: 48, personas: 1 },
+          {
+            sueldo: "1300.00",
+            moneda: "PEN",
+            unidad: "mes",
+            horasPorSemana: 48,
+            diasPorSemana: 6,
+            personas: 1,
+          },
         ],
       }),
     ]);

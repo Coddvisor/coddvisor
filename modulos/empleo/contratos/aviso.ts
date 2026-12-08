@@ -9,29 +9,57 @@ export const Monto = z.string().regex(/^\d{1,12}(\.\d{1,4})?$/);
 /** Los límites de cada número de una opción, con nombre: los usan el contrato y la pantalla. */
 export const LIMITES_DE_OPCION = {
   horasPorSemana: { desde: 1, hasta: 168 },
+  diasPorSemana: { desde: 1, hasta: 7 },
   personas: { desde: 1, hasta: 999 },
 } as const;
 
+/** Las horas de un día: las horas por semana caben en los días que se trabaja. */
+export const HORAS_DE_UN_DIA = 24;
+
+/** Si las horas por semana caben en los días por semana. Sin uno de los dos, todavía no se sabe. */
+export const horasCabenEnLosDias = (
+  horas: number | null,
+  dias: number | null | undefined,
+): boolean =>
+  horas === null || dias === null || dias === undefined || horas <= HORAS_DE_UN_DIA * dias;
+
 /** Una opción como la escribe el negocio. En un borrador puede faltar algo; publicar lo exige todo. */
-export const OpcionParaGuardar = z.object({
-  sueldo: Monto.nullable(),
-  unidad: z
-    .string()
-    .regex(/^[a-z_]+$/)
-    .nullable(),
-  horasPorSemana: z
-    .number()
-    .int()
-    .min(LIMITES_DE_OPCION.horasPorSemana.desde)
-    .max(LIMITES_DE_OPCION.horasPorSemana.hasta)
-    .nullable(),
-  personas: z
-    .number()
-    .int()
-    .min(LIMITES_DE_OPCION.personas.desde)
-    .max(LIMITES_DE_OPCION.personas.hasta)
-    .nullable(),
-});
+export const OpcionParaGuardar = z
+  .object({
+    sueldo: Monto.nullable(),
+    unidad: z
+      .string()
+      .regex(/^[a-z_]+$/)
+      .nullable(),
+    horasPorSemana: z
+      .number()
+      .int()
+      .min(LIMITES_DE_OPCION.horasPorSemana.desde)
+      .max(LIMITES_DE_OPCION.horasPorSemana.hasta)
+      .nullable(),
+    /**
+     * Desde el 8-dic-2026 (RF-TAL-03): cuántos días por semana se trabaja.
+     * Con las horas da el promedio del día, que decide si el total del mes
+     * no puede bajar del mínimo. Opcional para quien guarda como antes;
+     * publicar lo exige.
+     */
+    diasPorSemana: z
+      .number()
+      .int()
+      .min(LIMITES_DE_OPCION.diasPorSemana.desde)
+      .max(LIMITES_DE_OPCION.diasPorSemana.hasta)
+      .nullable()
+      .optional(),
+    personas: z
+      .number()
+      .int()
+      .min(LIMITES_DE_OPCION.personas.desde)
+      .max(LIMITES_DE_OPCION.personas.hasta)
+      .nullable(),
+  })
+  .refine((o) => horasCabenEnLosDias(o.horasPorSemana, o.diasPorSemana), {
+    path: ["horasPorSemana"],
+  });
 export type OpcionParaGuardar = z.infer<typeof OpcionParaGuardar>;
 
 export const DatosDelAviso = z.object({
@@ -75,6 +103,8 @@ export const Opcion = z.object({
   moneda: z.string(),
   unidad: z.string().nullable(),
   horasPorSemana: z.number().int().nullable(),
+  /** Desde el 8-dic-2026. Vacío en un borrador y en lo guardado antes. */
+  diasPorSemana: z.number().int().nullable(),
   personas: z.number().int().nullable(),
 });
 export type Opcion = z.infer<typeof Opcion>;
@@ -117,6 +147,8 @@ export const OpcionPublica = z.object({
   moneda: z.string(),
   unidad: z.string(),
   horasPorSemana: z.number().int(),
+  /** Desde el 8-dic-2026. Vacío solo en lo publicado antes. */
+  diasPorSemana: z.number().int().nullable(),
   personas: z.number().int(),
 });
 

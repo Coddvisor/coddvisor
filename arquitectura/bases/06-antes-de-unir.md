@@ -40,6 +40,9 @@ fundador.)
       fecha va después de la última migración de `main` (CT-01).
 - [ ] Si cambió un vector de un contrato en borrador, está sellado con
       `npm run contratos:sellar`. Publicar uno es un cambio aparte.
+- [ ] La revisión «Plan antes del código» pasa: si la solicitud cambia código
+      de `aplicaciones/`, `paquetes/` o `modulos/`, nombra su plan (`Plan: …`)
+      o su salida (`Sin plan: …`).
 
 ## Lo que responde una persona
 

@@ -573,7 +573,7 @@ describe("RF-TAL-06: un caso de cancelaciones aprobado no aprueba al negocio (re
     const g = await negocioNuevo(db);
     const aviso = crypto.randomUUID();
     const opciones = JSON.stringify([
-      { sueldo: "1300.00", unidad: "mes", horasPorSemana: 48, personas: 1 },
+      { sueldo: "1300.00", unidad: "mes", horasPorSemana: 48, diasPorSemana: 6, personas: 1 },
     ]);
     await enNegocio(db, g, async () => {
       await db.query(

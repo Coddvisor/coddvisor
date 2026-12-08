@@ -95,7 +95,9 @@ async function borrador(page: Page, establecimientoId: string, puesto: string) {
     puesto,
     tareas: "Picar, lavar y ordenar la cocina.",
     pideExperiencia: false,
-    opciones: [{ sueldo: "1300.00", unidad: "mes", horasPorSemana: 48, personas: 1 }],
+    opciones: [
+      { sueldo: "1300.00", unidad: "mes", horasPorSemana: 48, diasPorSemana: 6, personas: 1 },
+    ],
   });
   expect(r.estado, JSON.stringify(r.datos)).toBe(201);
 }

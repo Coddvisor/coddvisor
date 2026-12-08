@@ -18,7 +18,15 @@
         "puesto": "Ayudante de cocina",
         "tareas": "Picar, lavar y preparar las guarniciones del día.",
         "pideExperiencia": false,
-        "opciones": [{ "sueldo": "1300.00", "unidad": "mes", "horasPorSemana": 48, "personas": 1 }]
+        "opciones": [
+          {
+            "sueldo": "1300.00",
+            "unidad": "mes",
+            "horasPorSemana": 48,
+            "diasPorSemana": 6,
+            "personas": 1
+          }
+        ]
       }
     },
     {
@@ -36,7 +44,15 @@
         "puesto": "Vendedora de bodega",
         "tareas": "Atender a los clientes, reponer y ordenar los estantes.",
         "pideExperiencia": false,
-        "opciones": [{ "sueldo": "1230.00", "unidad": "mes", "horasPorSemana": 48, "personas": 1 }]
+        "opciones": [
+          {
+            "sueldo": "1230.00",
+            "unidad": "mes",
+            "horasPorSemana": 48,
+            "diasPorSemana": 6,
+            "personas": 1
+          }
+        ]
       }
     },
     {
@@ -54,7 +70,15 @@
         "puesto": "Ayudante de panadería",
         "tareas": "Amasar, hornear y atender en el mostrador por las mañanas.",
         "pideExperiencia": true,
-        "opciones": [{ "sueldo": "60.00", "unidad": "dia", "horasPorSemana": 36, "personas": 1 }]
+        "opciones": [
+          {
+            "sueldo": "60.00",
+            "unidad": "dia",
+            "horasPorSemana": 36,
+            "diasPorSemana": 6,
+            "personas": 1
+          }
+        ]
       }
     },
     {
@@ -73,8 +97,20 @@
         "tareas": "Atender las mesas, tomar los pedidos y cobrar.",
         "pideExperiencia": false,
         "opciones": [
-          { "sueldo": "1250.00", "unidad": "mes", "horasPorSemana": 48, "personas": 2 },
-          { "sueldo": "8.00", "unidad": "hora", "horasPorSemana": 20, "personas": 1 }
+          {
+            "sueldo": "1250.00",
+            "unidad": "mes",
+            "horasPorSemana": 48,
+            "diasPorSemana": 6,
+            "personas": 2
+          },
+          {
+            "sueldo": "8.00",
+            "unidad": "hora",
+            "horasPorSemana": 20,
+            "diasPorSemana": 6,
+            "personas": 1
+          }
         ]
       }
     },
@@ -93,7 +129,15 @@
         "puesto": "Ayudante de almacén",
         "tareas": "Recibir la mercadería, ordenarla y preparar los pedidos.",
         "pideExperiencia": false,
-        "opciones": [{ "sueldo": "1350.00", "unidad": "mes", "horasPorSemana": 48, "personas": 1 }]
+        "opciones": [
+          {
+            "sueldo": "1350.00",
+            "unidad": "mes",
+            "horasPorSemana": 48,
+            "diasPorSemana": 6,
+            "personas": 1
+          }
+        ]
       }
     }
   ],
