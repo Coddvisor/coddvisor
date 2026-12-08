@@ -350,6 +350,9 @@
     // La «G» de Google, en trazo como los demás íconos: la usan Entrar y «Cómo entra» de Mi cuenta.
     google: '<path d="M21 12.2c0-.7-.1-1.3-.2-1.9H12v3.6h5a4.3 4.3 0 0 1-1.9 2.8v2.3h3a9 9 0 0 0 2.9-6.8"/><path d="M12 21a8.9 8.9 0 0 0 6.2-2.3l-3-2.3a5.6 5.6 0 0 1-8.3-2.9H3.8v2.4A9 9 0 0 0 12 21"/><path d="M6.9 13.5a5.4 5.4 0 0 1 0-3.5V7.6H3.8a9 9 0 0 0 0 8.3z"/><path d="M12 6.6c1.4 0 2.6.5 3.6 1.4l2.7-2.7A9 9 0 0 0 3.8 7.6L6.9 10A5.4 5.4 0 0 1 12 6.6"/>',
     libro: '<path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20V3H6.5A2.5 2.5 0 0 0 4 5.5z"/><path d="M4 19.5A2.5 2.5 0 0 0 6.5 22H20v-5"/>',
+    casa: '<path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V21h14V9.5"/><path d="M10 21v-6h4v6"/>',
+    copiar: '<rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>',
+    puntos: '<circle cx="12" cy="5" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="12" cy="19" r="1"/>',
   };
   function icono(nombre) {
     return '<svg class="icono" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + ICONOS[nombre] + '</svg>';
@@ -864,10 +867,12 @@
   }
   // El saludo para quien ya entró: su nombre, lo nuevo cerca de su casa, sus tres cifras y su postulación más
   // avanzada. Todo sale de sus datos: si no hay nada nuevo cerca, la frase no aparece; sin entrevista, esa cifra tampoco.
+  function saludoDeAhora() {
+    var hora = Math.floor((A.ahoraEnMinutos() % 1440) / 60);
+    return (D.saludos.filter(function (x) { return hora < x.hasta; })[0] || D.saludos[D.saludos.length - 1]).texto;
+  }
   function saludoDelPostulante(per) {
     var T = D.portada.postulante.conCuenta, hoy = E().hoy;
-    var hora = Math.floor((A.ahoraEnMinutos() % 1440) / 60);
-    var saludo = T.saludos.filter(function (x) { return hora < x.hasta; })[0] || T.saludos[T.saludos.length - 1];
     // «Cerca» es a la distancia que dice el dato, desde el distrito de la persona. El trabajo remoto no se
     // cuenta: no está cerca ni lejos, y contarlo haría crecer la cifra sin que haya nada a la vuelta.
     var nuevos = E().avisos.filter(function (a) {
@@ -885,7 +890,7 @@
       (cita ? '<div><b class="cifra">' + h(diaCorto(cita.entrevista.dia)) + '</b><span>' + h(rellenar(T.entrevista, { hora: horaTexto(cita.entrevista.hora) })) + '</span></div>' : '') +
       '<div><b class="cifra">' + guardados + '</b><span>' + h(guardados === 1 ? T.guardadoUno : T.guardados) + '</span></div></div>';
     return {
-      titulo: '<h1>' + h(saludo.texto) + ', <span class="resalte">' + h(per.nombre.split(' ')[0]) + '.</span></h1>',
+      titulo: '<h1>' + h(saludoDeAhora()) + ', <span class="resalte">' + h(per.nombre.split(' ')[0]) + '.</span></h1>',
       bajada: bajada, cifras: cifras, panel: masAvanzada(mias) || tarjetaDeEjemplo(),
     };
   }

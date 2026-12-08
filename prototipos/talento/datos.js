@@ -60,6 +60,9 @@ window.TALENTO_DATOS = {
 
   // Pagar solo cuando se necesita: una publicación más, sin cambiar de plan.
   publicacionSuelta: { precio: 19 },
+  // El saludo de quien ya entró, en los dos lados. Cambia con la hora del reloj del prototipo; «hasta» es la
+  // hora en que deja de valer.
+  saludos: [{ hasta: 12, texto: 'Buenos días' }, { hasta: 19, texto: 'Buenas tardes' }, { hasta: 24, texto: 'Buenas noches' }],
   // La portada habla distinto según quién mira: quien busca trabajo o un negocio.
   // «Talento», en singular, sirve a los dos: el negocio lo busca y la persona lo tiene.
   // El rótulo de cada lado lo dice (decisión del 28-nov-2026).
@@ -68,10 +71,8 @@ window.TALENTO_DATOS = {
       ojo: 'Muestre su talento y consiga trabajo cerca de casa',
       titulo: 'Trabajo cerca de su casa,', resalte: 'con el sueldo a la vista.',
       bajada: 'Cada aviso dice cuánto paga, el horario y en cuántos días le responden. Postular no le cuesta nada.',
-      // Para quien ya entró con su cuenta: el saludo y sus cifras, como la maqueta (prototipos/talento-rediseno).
-      // El saludo cambia con la hora del reloj del prototipo; «hasta» es la hora en que deja de valer.
+      // Para quien ya entró con su cuenta: el saludo (D.saludos) y sus cifras, como la maqueta (prototipos/talento-rediseno).
       conCuenta: {
-        saludos: [{ hasta: 12, texto: 'Buenos días' }, { hasta: 19, texto: 'Buenas tardes' }, { hasta: 24, texto: 'Buenas noches' }],
         nuevosCerca: 'Esta semana hay {n} avisos nuevos cerca de {distrito}.',
         nuevoCerca: 'Esta semana hay 1 aviso nuevo cerca de {distrito}.',
         gratis: 'Postular no le cuesta nada.',
