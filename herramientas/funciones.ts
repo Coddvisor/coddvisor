@@ -13,8 +13,26 @@
 //
 // Código puro: no lee archivos. funciones.mjs los lee y le pasa lo que encontró.
 
-import type { LugarDePlan } from "../.claude/hooks/plan-reglas.ts";
 import type { Archivo } from "./requerimientos.ts";
+
+/**
+ * Un lugar donde vive un plan (la lista está en LUGARES_DE_PLAN, en
+ * .claude/hooks/plan-reglas.ts). Vive aquí, la pieza de abajo, para que el
+ * gancho la use sin que esta revisión dependa del gancho.
+ */
+export interface LugarDePlan {
+  /** La carpeta de los planes, con «/» al final. */
+  readonly raiz: string;
+  /**
+   * La forma del nombre de la carpeta de un plan. Si tiene el grupo «fecha»,
+   * esa fecha no puede ser futura; si tiene el grupo «numero», no se repite.
+   */
+  readonly nombre: RegExp;
+  /** La forma del nombre, en palabras, para los mensajes. */
+  readonly forma: string;
+  /** Lo que va arriba de las carpetas de los planes. */
+  readonly arriba: readonly string[];
+}
 
 export interface Integrante {
   readonly iniciales: string;

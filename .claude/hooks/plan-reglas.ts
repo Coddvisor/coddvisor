@@ -21,7 +21,9 @@
 // lo que encontró. El porqué: arquitectura/propuestas/siete-fases-antes-del-codigo.md.
 
 import path from "node:path";
-import { leerCasillas, numeroDeTarea } from "../../herramientas/funciones.ts";
+import { type LugarDePlan, leerCasillas, numeroDeTarea } from "../../herramientas/funciones.ts";
+
+export type { LugarDePlan };
 
 /** Las carpetas del código del monorepo nuevo, que esperan a su plan. */
 export const CERRADAS = ["aplicaciones/", "paquetes/", "modulos/"] as const;
@@ -42,20 +44,6 @@ export const CERRADAS_EN_PALABRAS = `${CERRADAS.slice(0, -1).join(", ")} o ${CER
  * aprueba lo dice su LEEME. Lo que un lugar necesita entra al formato común
  * para los dos, o no entra.
  */
-export interface LugarDePlan {
-  /** La carpeta de los planes, con «/» al final. */
-  readonly raiz: string;
-  /**
-   * La forma del nombre de la carpeta de un plan. Si tiene el grupo «fecha»,
-   * esa fecha no puede ser futura; si tiene el grupo «numero», no se repite.
-   */
-  readonly nombre: RegExp;
-  /** La forma del nombre, en palabras, para los mensajes. */
-  readonly forma: string;
-  /** Lo que va arriba de las carpetas de los planes. */
-  readonly arriba: readonly string[];
-}
-
 /** Los lugares de los planes. La leen el gancho, la revisión de GitHub y pnpm funciones. */
 export const LUGARES_DE_PLAN: readonly LugarDePlan[] = [
   {
