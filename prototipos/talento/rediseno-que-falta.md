@@ -22,11 +22,11 @@ Todo se une a la rama de integración `claude/talento-rediseno-produccion`, no a
 | 2b | La página del aviso y postular, como panel encima del aviso | En la integración (#268 y #271) |
 | 2c, primera parte | Mis postulaciones | En la integración (#278) |
 | 2c, segunda parte | Una postulación: el camino, la conversación, la cita, la reserva, la opinión, dónde es y lo que envió | En la integración (#280, con #278) |
-| 2c, tercera parte | Dentro de una postulación: «Usted quedó», el primer día, la oferta y el trabajo con su valoración | Solicitud #282 contra la integración |
-| 2c, cuarta parte | Mi camino, Guardados, Novedades, Mi cuenta y Entrar | Solicitud #283, apilada sobre #282 |
-| 2c, la última | Mi perfil | Solicitud apilada sobre #283 |
-| **Publicar** | **Una sola solicitud de la integración a `main`** | **Lo que sigue: cuando la fundadora una las partes de la 2c** |
-| 3 | Las pantallas del negocio | Hasta entonces, el negocio ve sus pantallas viejas dentro del marco nuevo |
+| 2c, tercera parte | Dentro de una postulación: «Usted quedó», el primer día, la oferta y el trabajo con su valoración | En la integración (#282) |
+| 2c, cuarta parte | Mi camino, Guardados, Novedades, Mi cuenta y Entrar | Unida (#283), pero a la rama de #282: llega a `main` con la publicación |
+| 2c, la última | Mi perfil | Unida (#285), pero a la rama de #283: llega a `main` con la publicación |
+| **Publicar** | **Una sola solicitud a `main`, desde `claude/talento-publicar`: la integración, #283, #285 y `main`** | **Abierta el 8-dic-2026. La une la fundadora** |
+| 3 | Las pantallas del negocio | Lo que sigue después de publicar. Hasta entonces, el negocio ve sus pantallas viejas dentro del marco nuevo |
 | 4 | Lo nuevo de producto: varias sedes con revisión, la página pública del negocio, el cartel con QR | Cada uno con su propia decisión |
 
 ## Cómo se hace idéntica una pantalla
@@ -34,7 +34,10 @@ Todo se une a la rama de integración `claude/talento-rediseno-produccion`, no a
 Así se hicieron la 2a y la 2b. La 2c sigue la misma receta.
 
 1. **La rama.** Nace de `origin/claude/talento-rediseno-produccion` y su solicitud va contra esa
-   rama. La une la fundadora: una sesión no puede unir.
+   rama. La une la fundadora: una sesión no puede unir. Mejor no apilar solicitudes. Si una va
+   encima de otra, su base es la rama de la de abajo: al unir la de abajo, cambie la base de la de
+   arriba a la integración antes de unirla. Si no, se une a la rama de la de abajo y no llega a la
+   integración. Pasó con #283 y #285, y la publicación tuvo que traerlas aparte.
 2. **Mirar antes.** Desde `sistema/`, corra la red de pantallas
    (`node --test herramientas/pantallas-de-talento.test.mjs`) y las capturas lado a lado
    (`node herramientas/comparar-talento.mjs capturas <carpeta fuera del repo> postulaciones,postulacion`).
@@ -241,10 +244,11 @@ Todo arreglo urgente a producción se trae también a la integración.
 
 Abra una sesión nueva en este repositorio y pegue esto:
 
-> La etapa 2c del rediseño de Talento está completa. Lea `prototipos/talento/rediseno-que-falta.md`.
-> Cuando la fundadora haya unido a `claude/talento-rediseno-produccion` todas las partes de la 2c,
-> ponga la integración al día con `main` y abra la solicitud de la integración a `main`, con las
-> capturas lado a lado de cada pantalla de quien busca trabajo, a 1280 y a 360.
+> Las pantallas de quien busca trabajo del rediseño de Talento van en la solicitud de publicación,
+> desde `claude/talento-publicar`. Lea `prototipos/talento/rediseno-que-falta.md`. Cuando la
+> fundadora la haya unido a `main`, ponga la integración `claude/talento-rediseno-produccion` al día
+> con `main` con una solicitud (como #264) y empiece la etapa 3, las pantallas del negocio, con la
+> receta de esta página.
 
-Al terminar la 2c, la solicitud de la integración a `main` la abre la sesión, pero la une la
-fundadora, porque publica el sitio.
+La etapa 3 se une a la integración y se publica igual: la solicitud a `main` la abre la sesión,
+pero la une la fundadora, porque publica el sitio.
