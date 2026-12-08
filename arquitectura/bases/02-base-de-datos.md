@@ -715,23 +715,46 @@ terminados. A cambio:
   en marcha: subir de versión es una migración nueva.
 - El candado de las migraciones (`paquetes/base/candado.ts`) deja de revisar
   lo que va entre las marcas solo en la migración de ese proveedor
-  (`MIGRACIONES_DE_PROVEEDOR`; hoy `20261211100000_trabajos.sql`). En
-  cualquier otra migración, las marcas no valen y todo se revisa. Y dentro
-  del bloque, a cualquier profundidad de cuerpos, se sigue revisando toda
-  sentencia que nombre un esquema que no sea el del proveedor ni
-  `pg_catalog`, o que toque permisos, roles, el camino de búsqueda o
-  `session_replication_role`.
+  (`MIGRACIONES_DE_PROVEEDOR`; hoy `20261211100000_trabajos.sql`), y solo en
+  su primer bloque: un segundo bloque es una falta y se revisa como lo
+  nuestro. En cualquier otra migración, las marcas no valen y todo se
+  revisa. Dentro del bloque, a cualquier profundidad de cuerpos, se sigue
+  revisando toda sentencia que:
+  - nombre un esquema que no sea el del proveedor ni `pg_catalog`, también
+    entre comillas dobles;
+  - escriba, cambie, cree, borre o vacíe un objeto sin esquema (lo resuelve
+    el camino de búsqueda y puede ser de otro) o de otro esquema, revisando
+    cada nombre de la lista de un `DROP` o un `TRUNCATE`;
+  - toque permisos, roles, el camino de búsqueda o
+    `session_replication_role`.
+
+  Un `EXECUTE` solo vale con un texto fijo (`'…'` o `format('…', …)` sin
+  `%s`), cuyo SQL se revisa igual, o con una función del propio esquema del
+  proveedor; cualquier otro `EXECUTE` arma su SQL en el momento y es una
+  falta.
 - Nada de un negocio ni de una persona vive ahí: un trabajo lleva solo ids.
 - El verificador (`paquetes/base/verificador.ts`) no le pide nuestras reglas
-  (`ESQUEMAS_DE_PROVEEDOR`) y a cambio revisa cuatro cosas: que el esquema,
-  sus tablas, sus funciones y sus tipos no se den a ningún rol que no sea
-  `coddvisor_trabajos` o su dueño (tampoco a PUBLIC); que no haya en él una
-  tabla ni una función que no esté en `OBJETOS_DE_PROVEEDOR`, la lista de lo
-  que crea la herramienta (sin contar sus particiones), que una prueba compara
-  con lo que crea la versión instalada; que toda función `security definer`
-  del esquema deje vacío su `search_path`; y que ninguna columna del esquema
-  diga guardar datos de una persona (`[personal]` o `[sensible]` en su
-  comentario). Un esquema que no está en la lista cumple todas las reglas.
+  (`ESQUEMAS_DE_PROVEEDOR`) y a cambio revisa:
+  - que el esquema, sus tablas, sus funciones y sus tipos no se den a ningún
+    rol que no sea `coddvisor_trabajos` o su dueño (tampoco a PUBLIC);
+  - que `coddvisor_trabajos` no reciba el rol de nadie, y que ningún rol que
+    herede o pueda tomar `coddvisor_trabajos` herede o tome además otro rol
+    de la aplicación (`coddvisor_*`). La pertenencia que PostgreSQL da a
+    quien creó el rol, solo para administrarlo, no cuenta;
+  - que en él no haya nada que no esté en `OBJETOS_DE_PROVEEDOR`, la lista de
+    lo que crea la herramienta: cada relación de cualquier clase (tablas,
+    vistas, secuencias, tipos compuestos; sin los índices, que van con su
+    tabla, ni las particiones de una relación suya), cada función por su
+    firma completa (nombre y argumentos) y cada disparador. Una prueba
+    (`aplicaciones/servidor/pruebas/trabajos-sql.test.ts`) aplica el SQL de
+    construcción de la versión instalada en una base vacía y compara lo que
+    queda con la lista;
+  - que toda función `security definer` del esquema deje vacío su
+    `search_path`;
+  - y que ninguna columna del esquema diga guardar datos de una persona
+    (`[personal]` o `[sensible]` en su comentario).
+
+  Un esquema que no está en la lista cumple todas las reglas.
 
 Agregar un esquema a la lista es cambiar la lista y esta página en la misma
 solicitud, con su porqué, y lo aprueba un administrador.
