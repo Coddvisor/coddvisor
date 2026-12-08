@@ -3,7 +3,7 @@
 // «empleado», «vacante» ni de un «no» que juzga a la persona. La regla y sus
 // porqués están en arquitectura/bases/04-experiencia.md (EX-01 y EX-15) y en
 // .claude/skills/textos/SKILL.md; la decisión de Talento, en
-// arquitectura/propuestas/talento-su-proximo-paso.md.
+// arquitectura/talento/propuestas/talento-su-proximo-paso.md.
 //
 // Lee los textos visibles de los prototipos de Talento: las cadenas entre
 // comillas y las plantillas del código, y el texto y los atributos que se leen
