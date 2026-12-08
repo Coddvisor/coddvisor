@@ -7,6 +7,7 @@ import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const { codigosDeLasBases, leerEquipo, revisarFunciones } = await import("./funciones.ts");
+const { LUGARES_DE_PLAN } = await import("../.claude/hooks/plan-reglas.ts");
 const { CARPETAS, esDeUnModulo, leerRequerimientos } = await import("./requerimientos.ts");
 
 const raiz = fileURLToPath(new URL("../", import.meta.url));
@@ -15,8 +16,6 @@ const leer = (ruta) => readFileSync(ruta, "utf8");
 
 // macOS deja .DS_Store en cada carpeta que abre el Finder. Git ya lo ignora.
 const DEL_SISTEMA = new Set([".DS_Store"]);
-// Lo que va arriba de las carpetas de las funciones.
-const DE_ARRIBA = new Set(["LEEME.md", "equipo.json", "candado.json"]);
 
 const faltas = [];
 
@@ -49,44 +48,54 @@ const codigos = new Set([
   ...codigosDeLasBases(bases),
 ]);
 
-// Las funciones: una carpeta por función; arriba, solo lo de DE_ARRIBA.
-const carpetas = [];
-for (const entrada of existsSync(carpeta) ? readdirSync(carpeta, { withFileTypes: true }) : []) {
-  if (DEL_SISTEMA.has(entrada.name)) continue;
-  if (!entrada.isDirectory()) {
-    if (!DE_ARRIBA.has(entrada.name))
-      faltas.push(
-        `arquitectura/funciones/${entrada.name}: aquí arriba solo van LEEME.md, equipo.json, candado.json y una carpeta por función`,
-      );
-    continue;
+// Los planes: una carpeta por plan, en cada lugar (las funciones y las rondas de
+// Talento). Arriba de las carpetas, solo lo que dice cada lugar.
+const leerLugar = (lugar) => {
+  const dirLugar = join(raiz, lugar.raiz);
+  const carpetasDelLugar = [];
+  for (const entrada of existsSync(dirLugar)
+    ? readdirSync(dirLugar, { withFileTypes: true })
+    : []) {
+    if (DEL_SISTEMA.has(entrada.name)) continue;
+    if (!entrada.isDirectory()) {
+      if (!lugar.arriba.includes(entrada.name))
+        faltas.push(
+          `${lugar.raiz}${entrada.name}: aquí arriba solo van ${lugar.arriba.join(", ")} y una carpeta por plan`,
+        );
+      continue;
+    }
+    const dir = join(dirLugar, entrada.name);
+    carpetasDelLugar.push({
+      nombre: entrada.name,
+      archivos: readdirSync(dir, { withFileTypes: true })
+        .filter((e) => !DEL_SISTEMA.has(e.name))
+        .map((e) => ({
+          ruta: e.isFile() ? e.name : `${e.name}/`,
+          texto: e.isFile() ? leer(join(dir, e.name)) : "",
+        })),
+    });
   }
-  const dir = join(carpeta, entrada.name);
-  carpetas.push({
-    nombre: entrada.name,
-    archivos: readdirSync(dir, { withFileTypes: true })
-      .filter((e) => !DEL_SISTEMA.has(e.name))
-      .map((e) => ({
-        ruta: e.isFile() ? e.name : `${e.name}/`,
-        texto: e.isFile() ? leer(join(dir, e.name)) : "",
-      })),
-  });
-}
+  return carpetasDelLugar;
+};
+const porLugar = LUGARES_DE_PLAN.map((lugar) => ({ lugar, carpetas: leerLugar(lugar) }));
+const revisadas = porLugar.reduce((total, { carpetas }) => total + carpetas.length, 0);
 
 // El día más adelantado de la Tierra (UTC+14), como requerimientos.mjs: una
 // fecha escrita hoy en cualquier país no queda «en el futuro».
 const hoy = new Date(Date.now() + 14 * 60 * 60 * 1000).toISOString().slice(0, 10);
 
-faltas.push(...revisarFunciones(carpetas, equipo, codigos, hoy));
+for (const { lugar, carpetas } of porLugar)
+  faltas.push(...revisarFunciones(lugar, carpetas, equipo, codigos, hoy));
 
 if (faltas.length > 0) {
   console.error(
-    `\nLas funciones (arquitectura/funciones/LEEME.md) tienen ${faltas.length} falta${faltas.length === 1 ? "" : "s"}:\n`,
+    `\nLos planes (arquitectura/funciones/LEEME.md) tienen ${faltas.length} falta${faltas.length === 1 ? "" : "s"}:\n`,
   );
   for (const falta of faltas) console.error(`- ${falta}`);
   console.error("");
   process.exitCode = 1;
 } else {
   console.log(
-    `Funciones: ${carpetas.length} revisada${carpetas.length === 1 ? "" : "s"}, sin faltas.`,
+    `Planes: ${revisadas} revisado${revisadas === 1 ? "" : "s"} (funciones y rondas), sin faltas.`,
   );
 }

@@ -36,27 +36,50 @@ export function enCarpetaCerrada(ruta: string): boolean {
 export const CERRADAS_EN_PALABRAS = `${CERRADAS.slice(0, -1).join(", ")} o ${CERRADAS.at(-1)}`;
 
 /**
- * Los dos tipos de plan que abren el código: una función del sistema
- * (arquitectura/funciones/) y una ronda de Talento (arquitectura/talento/rondas/).
- * Cada uno con sus documentos y su lista de tareas.
+ * Un lugar donde vive un plan. Un solo formato, dos lugares: las funciones del
+ * sistema y las rondas de Talento (arquitectura/propuestas/un-solo-formato-de-plan.md).
+ * Cada lugar dice solo cómo se llama su carpeta y qué va arriba de ella; quién
+ * aprueba lo dice su LEEME. Lo que un lugar necesita entra al formato común
+ * para los dos, o no entra.
  */
-export const TIPOS_DE_PLAN = [
+export interface LugarDePlan {
+  /** La carpeta de los planes, con «/» al final. */
+  readonly raiz: string;
+  /**
+   * La forma del nombre de la carpeta de un plan. Si tiene el grupo «fecha»,
+   * esa fecha no puede ser futura; si tiene el grupo «numero», no se repite.
+   */
+  readonly nombre: RegExp;
+  /** La forma del nombre, en palabras, para los mensajes. */
+  readonly forma: string;
+  /** Lo que va arriba de las carpetas de los planes. */
+  readonly arriba: readonly string[];
+}
+
+/** Los lugares de los planes. La leen el gancho, la revisión de GitHub y pnpm funciones. */
+export const LUGARES_DE_PLAN: readonly LugarDePlan[] = [
   {
     raiz: "arquitectura/funciones/",
-    nombre: /^\d{4}-\d{2}-\d{2}-[a-z0-9]+(?:-[a-z0-9]+)*$/,
-    documentos: ["especificacion.md", "plan.md"],
+    nombre: /^(?<fecha>\d{4}-\d{2}-\d{2})-[a-z0-9]+(?:-[a-z0-9]+)*$/,
+    forma: "AAAA-MM-DD-nombre-corto",
+    arriba: ["LEEME.md", "equipo.json", "candado.json"],
   },
   {
     raiz: "arquitectura/talento/rondas/",
-    nombre: /^(?!plantilla$)[a-z0-9]+(?:-[a-z0-9]+)*$/,
-    documentos: ["alcance.md", "plan.md"],
+    nombre: /^r(?<numero>\d+)(?:-[a-z0-9]+)*$/,
+    forma: "rN-nombre-corto (r9-avisos-sin-discriminar)",
+    arriba: ["LEEME.md"],
   },
-] as const;
+];
+
+/** Los documentos de todo plan, en cualquier lugar; después van sus tareas. */
+export const DOCUMENTOS_DEL_PLAN = ["especificacion.md", "plan.md"] as const;
+export const TAREAS_DEL_PLAN = "tareas.md";
 
 export interface Plan {
   /** La carpeta, sin «/» al final: arquitectura/funciones/2026-12-09-cobro. */
   readonly carpeta: string;
-  /** Sus documentos (especificación o alcance, y plan), con su ruta. */
+  /** Sus documentos (especificación y plan), con su ruta. */
   readonly documentos: readonly string[];
   /** Su lista de tareas, con su ruta. */
   readonly tareas: string;
@@ -67,12 +90,12 @@ export interface Plan {
 /** El plan de una carpeta, o null si no es la carpeta de un plan. */
 export function leerPlan(ruta: string): Plan | null {
   const limpia = ruta.replace(/\/+$/, "");
-  for (const tipo of TIPOS_DE_PLAN) {
-    if (!limpia.startsWith(tipo.raiz)) continue;
-    const nombre = limpia.slice(tipo.raiz.length);
-    if (!tipo.nombre.test(nombre)) return null;
-    const documentos = tipo.documentos.map((d) => `${limpia}/${d}`);
-    const tareas = `${limpia}/tareas.md`;
+  for (const lugar of LUGARES_DE_PLAN) {
+    if (!limpia.startsWith(lugar.raiz)) continue;
+    const nombre = limpia.slice(lugar.raiz.length);
+    if (!lugar.nombre.test(nombre)) return null;
+    const documentos = DOCUMENTOS_DEL_PLAN.map((d) => `${limpia}/${d}`);
+    const tareas = `${limpia}/${TAREAS_DEL_PLAN}`;
     return { carpeta: limpia, documentos, tareas, archivos: [...documentos, tareas] };
   }
   return null;
@@ -80,10 +103,10 @@ export function leerPlan(ruta: string): Plan | null {
 
 /** Si una ruta está dentro de la carpeta de algún plan (también de uno que no existe todavía). */
 export function enCarpetaDePlan(ruta: string): boolean {
-  return TIPOS_DE_PLAN.some((tipo) => {
-    if (!ruta.startsWith(tipo.raiz)) return false;
-    const [nombre, ...resto] = ruta.slice(tipo.raiz.length).split("/");
-    return resto.length > 0 && tipo.nombre.test(nombre ?? "");
+  return LUGARES_DE_PLAN.some((lugar) => {
+    if (!ruta.startsWith(lugar.raiz)) return false;
+    const [nombre, ...resto] = ruta.slice(lugar.raiz.length).split("/");
+    return resto.length > 0 && lugar.nombre.test(nombre ?? "");
   });
 }
 

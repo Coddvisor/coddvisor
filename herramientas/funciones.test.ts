@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { LUGARES_DE_PLAN, type LugarDePlan } from "../.claude/hooks/plan-reglas.ts";
 import {
   type Carpeta,
   codigosDeLasBases,
@@ -30,6 +31,7 @@ function especificacion({
   fecha = "2026-12-09",
   cumple = `${VEN03}, ${BD01}`,
   dudas = "Ninguna.",
+  aprobo = "FA, 2026-12-09" as string | null,
 } = {}): string {
   return [
     "# Cobro parcial",
@@ -37,6 +39,7 @@ function especificacion({
     `Autor: ${autor}`,
     `Fecha: ${fecha}`,
     `Cumple: ${cumple}`,
+    ...(aprobo === null ? [] : [`Aprobó: ${aprobo}`]),
     "",
     "## Para qué",
     "",
@@ -49,8 +52,8 @@ function especificacion({
   ].join("\n");
 }
 
-const plan = (autor = "FA") =>
-  `# Plan: cobro parcial\n\nAutor: ${autor}\nFecha: 2026-12-09\n\n## Lo que se construye\n\nAlgo.\n`;
+const plan = (autor = "FA", aprobo: string | null = "DR, 2026-12-10") =>
+  `# Plan: cobro parcial\n\nAutor: ${autor}\nFecha: 2026-12-09\n${aprobo === null ? "" : `Aprobó: ${aprobo}\n`}\n## Lo que se construye\n\nAlgo.\n`;
 
 function tareas(...items: string[]): string {
   return ["# Tareas: cobro parcial", "", "Autor: FA", "Fecha: 2026-12-09", "", ...items, ""].join(
@@ -65,7 +68,17 @@ function carpeta(nombre: string, archivos: Record<string, string>): Carpeta {
   return { nombre, archivos: Object.entries(archivos).map(([ruta, texto]) => ({ ruta, texto })) };
 }
 
-const revisar = (...carpetas: Carpeta[]) => revisarFunciones(carpetas, EQUIPO, CODIGOS, HOY);
+const lugar = (raiz: string): LugarDePlan => {
+  const encontrado = LUGARES_DE_PLAN.find((l) => l.raiz === raiz);
+  if (!encontrado) throw new Error(`no hay lugar ${raiz}`);
+  return encontrado;
+};
+const FUNCIONES = lugar("arquitectura/funciones/");
+const RONDAS = lugar("arquitectura/talento/rondas/");
+const revisar = (...carpetas: Carpeta[]) =>
+  revisarFunciones(FUNCIONES, carpetas, EQUIPO, CODIGOS, HOY);
+const revisarRondas = (...carpetas: Carpeta[]) =>
+  revisarFunciones(RONDAS, carpetas, EQUIPO, CODIGOS, HOY);
 const NOMBRE = "2026-12-09-cobro-parcial";
 
 describe("la forma de una función (arquitectura/funciones)", () => {
@@ -329,9 +342,104 @@ describe("las casillas de las tareas (las lee también la revisión de GitHub)",
     ).toEqual([]);
   });
 
-  it("lee el número de la tarea en las dos formas: T1 y **T1** (las rondas de Talento)", () => {
+  it("lee el número de la tarea en su única forma, T1, sin negrita", () => {
     expect(numeroDeTarea("T1 Guardar el cobro.")).toBe(1);
-    expect(numeroDeTarea("**T12** Qué se hace.")).toBe(12);
+    expect(numeroDeTarea("T12 Qué se hace.")).toBe(12);
+    expect(numeroDeTarea("**T12** Qué se hace.")).toBeNull();
     expect(numeroDeTarea("Guardar T1")).toBeNull();
+  });
+});
+
+describe("quién aprobó (Aprobó: XX, AAAA-MM-DD)", () => {
+  const completa = (archivos: Record<string, string>) => revisar(carpeta(NOMBRE, archivos));
+
+  it("una especificación en camino no necesita todavía su aprobación", () => {
+    expect(completa({ "especificacion.md": especificacion({ aprobo: null }) })).toEqual([]);
+  });
+
+  it("no hay plan sin la especificación aprobada, ni tareas sin el plan aprobado", () => {
+    const sinAprobar = completa({
+      "especificacion.md": especificacion({ aprobo: null }),
+      "plan.md": plan(),
+    });
+    expect(sinAprobar).toHaveLength(1);
+    expect(sinAprobar[0]).toContain("Aprobó");
+    expect(
+      completa({
+        "especificacion.md": especificacion(),
+        "plan.md": plan("FA", null),
+        "tareas.md": tareas(tarea(1)),
+      }),
+    ).toHaveLength(1);
+    expect(
+      completa({ "especificacion.md": especificacion(), "plan.md": plan("FA", null) }),
+    ).toEqual([]);
+  });
+
+  it("se escribe con iniciales del equipo y un día que ya pasó", () => {
+    for (const aprobo of [
+      "ZZ, 2026-12-09",
+      "FA, 2026-12-11",
+      "FA",
+      "FA 2026-12-09",
+      "Felipe, 2026-12-09",
+    ]) {
+      expect(
+        completa({ "especificacion.md": especificacion({ aprobo }), "plan.md": plan() }),
+        aprobo,
+      ).toHaveLength(1);
+    }
+  });
+});
+
+describe("de qué tarea depende cada una (Necesita:)", () => {
+  const base = { "especificacion.md": especificacion(), "plan.md": plan() };
+  const con = (...lineas: string[]) =>
+    revisar(carpeta(NOMBRE, { ...base, "tareas.md": tareas(...lineas) }));
+  const t = (n: number, necesita = "") =>
+    `- [ ] T${n} Algo.${necesita ? ` Necesita: ${necesita}.` : ""} Cumple: ${VEN03}. Hecho cuando: pasa.`;
+
+  it("es optativa, y nombra solo tareas anteriores que existen", () => {
+    expect(con(t(1), t(2, "T1"), t(3, "T1, T2"))).toEqual([]);
+    expect(con(t(1), t(2), t(3, "T5"))).toHaveLength(1);
+    expect(con(t(1), t(2), t(3, "T3"))).toHaveLength(1);
+    expect(con(t(1), t(2, "la anterior"))).toHaveLength(1);
+  });
+});
+
+describe("las rondas de Talento (arquitectura/talento/rondas)", () => {
+  const ronda = (nombre: string) =>
+    carpeta(nombre, {
+      "especificacion.md": especificacion(),
+      "plan.md": plan(),
+      "tareas.md": tareas(tarea(1)),
+    });
+
+  it("se escriben igual que una función, en su carpeta rN-nombre", () => {
+    expect(revisarRondas(ronda("r9-avisos-sin-discriminar"), ronda("r10"))).toEqual([]);
+  });
+
+  it("el nombre es r, el número y un nombre corto opcional, en minúsculas", () => {
+    for (const nombre of ["R9", "plantilla", "ronda-9", "r9_avisos", "2026-12-09-r9"]) {
+      const faltas = revisarRondas(ronda(nombre));
+      expect(faltas.length, nombre).toBeGreaterThan(0);
+      expect(faltas[0]).toContain(`arquitectura/talento/rondas/${nombre}`);
+      expect(faltas[0]).toContain("rN-nombre");
+    }
+  });
+
+  it("dos rondas no llevan el mismo número", () => {
+    const faltas = revisarRondas(ronda("r9-avisos"), ronda("r9-otra"));
+    expect(faltas).toHaveLength(1);
+    expect(faltas[0]).toContain("r9");
+  });
+
+  it("una ronda con tareas salteadas o sin lo que cumple ya no pasa", () => {
+    const mala = carpeta("r9", {
+      "especificacion.md": especificacion(),
+      "plan.md": plan(),
+      "tareas.md": tareas(tarea(1), `- [ ] T3 Algo. Hecho cuando: pasa.`),
+    });
+    expect(revisarRondas(mala).length).toBeGreaterThan(0);
   });
 });

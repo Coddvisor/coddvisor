@@ -7,7 +7,7 @@ import { readFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
-import { type Candado, leerCandado } from "../.claude/hooks/plan-reglas.ts";
+import { type Candado, LUGARES_DE_PLAN, leerCandado } from "../.claude/hooks/plan-reglas.ts";
 import { revisarFunciones } from "./funciones.ts";
 import {
   type Base,
@@ -18,6 +18,8 @@ import {
 } from "./plan-en-la-solicitud.ts";
 
 const RAIZ = fileURLToPath(new URL("../", import.meta.url));
+const FUNCIONES =
+  LUGARES_DE_PLAN.find((l) => l.raiz === "arquitectura/funciones/") ?? LUGARES_DE_PLAN[0]!;
 const FUNCION = "arquitectura/funciones/2026-12-09-cobro-parcial";
 const RONDA = "arquitectura/talento/rondas/r8";
 const CANDADO: Candado = { encendido: "2026-12-08", transicionHasta: "2026-12-22" };
@@ -34,9 +36,9 @@ const EN_LA_BASE: Record<string, string> = {
   [`${FUNCION}/especificacion.md`]: "# Cobro parcial",
   [`${FUNCION}/plan.md`]: "# Plan",
   [`${FUNCION}/tareas.md`]: TAREAS_EN_LA_BASE,
-  [`${RONDA}/alcance.md`]: "# R8",
+  [`${RONDA}/especificacion.md`]: "# R8",
   [`${RONDA}/plan.md`]: "# Plan",
-  [`${RONDA}/tareas.md`]: "- [ ] **T1** Qué se hace. Cumple: X. Hecho cuando: pasa.\n",
+  [`${RONDA}/tareas.md`]: "- [ ] T1 Qué se hace. Cumple: X. Hecho cuando: pasa.\n",
 };
 
 function base(
@@ -112,15 +114,19 @@ describe("plan antes del código: qué pasa y qué se frena", () => {
     );
     expect(r.pasa, r.motivo).toBe(true);
     const faltas = revisarFunciones(
+      FUNCIONES,
       [
         {
           nombre: "2026-12-09-cobro-parcial",
           archivos: [
             {
               ruta: "especificacion.md",
-              texto: "# C\n\nAutor: FA\nFecha: 2026-12-09\nCumple: XX-01\n",
+              texto: "# C\n\nAutor: FA\nFecha: 2026-12-09\nCumple: XX-01\nAprobó: FA, 2026-12-09\n",
             },
-            { ruta: "plan.md", texto: "# P\n\nAutor: FA\nFecha: 2026-12-09\n" },
+            {
+              ruta: "plan.md",
+              texto: "# P\n\nAutor: FA\nFecha: 2026-12-09\nAprobó: FA, 2026-12-09\n",
+            },
             { ruta: "tareas.md", texto: marcarT2.replaceAll("Cumple: X.", "Cumple: XX-01.") },
           ],
         },
@@ -148,7 +154,8 @@ describe("plan antes del código: qué pasa y qué se frena", () => {
   });
 
   it("acepta una ronda de Talento como plan", () => {
-    const marcada = "- [x] **T1** Qué se hace. Cumple: X. Hecho cuando: pasa.\n";
+    const marcada =
+      "- [x] T1 Qué se hace. Cumple: X. Hecho cuando: pasa. (hecha por FA, 2026-12-10)\n";
     const r = revisar(
       { cuerpo: `Plan: ${RONDA}`, cambiados: ["aplicaciones/talento/a.ts", `${RONDA}/tareas.md`] },
       base(EN_LA_BASE, { [`${RONDA}/tareas.md`]: marcada }),
@@ -165,13 +172,13 @@ describe("plan antes del código: qué pasa y qué se frena", () => {
     }
   });
 
-  it("con código, no se cambia ni se crea ninguna especificación, alcance o plan", () => {
+  it("con código, no se cambia ni se crea ninguna especificación ni plan", () => {
     for (const cambiado of [
       `${FUNCION}/plan.md`,
       `${FUNCION}/especificacion.md`,
       "arquitectura/funciones/2026-12-01-otro/plan.md",
       "arquitectura/funciones/2026-12-10-nuevo/especificacion.md",
-      `${RONDA}/alcance.md`,
+      `${RONDA}/especificacion.md`,
     ]) {
       expect(
         conT1(["modulos/ventas/cobro.ts", `${FUNCION}/tareas.md`, cambiado]).pasa,

@@ -21,6 +21,7 @@ import {
   CERRADAS_EN_PALABRAS,
   enCarpetaCerrada,
   enCarpetaDePlan,
+  LUGARES_DE_PLAN,
   leerPlan,
   PRUEBA,
 } from "../.claude/hooks/plan-reglas.ts";
@@ -72,9 +73,12 @@ const LINEA_TRANSICION = /^Sin plan:\s*empezado antes del candado\.?\s*$/m;
 const HECHA = / \(hecha por [A-Z]{2,3}, \d{4}-\d{2}-\d{2}\)$/;
 const RAMA_DE_REA = /^rea\/al-dia-/;
 
+/** Dónde y con qué nombre vive un plan, de la misma lista que el gancho y pnpm funciones. */
+const FORMAS_DE_PLAN = LUGARES_DE_PLAN.map((lugar) => `${lugar.raiz}${lugar.forma}`).join(" o ");
+
 const COMO = [
   "Escriba en la descripción, en una línea propia, una de estas:",
-  "- Plan: arquitectura/funciones/<carpeta> o Plan: arquitectura/talento/rondas/<ronda> (el plan ya unido a main; una línea por plan, y la solicitud marca como hechas sus tareas)",
+  `- Plan: ${FORMAS_DE_PLAN} (el plan ya unido a main; una línea por plan, y la solicitud marca como hechas sus tareas)`,
   "- Sin plan: arreglo. <motivo> (con una prueba que reproduce el error)",
   "- Sin plan: dependencias. <motivo> (solo package.json, pnpm-lock.yaml y pnpm-workspace.yaml)",
   "- Sin plan: ordenar. <motivo> (no cambia lo que hace el código)",
@@ -142,8 +146,7 @@ function tareasMarcadas(enLaBase: string, enLaCabeza: string): number | null {
 /** Por qué un plan no vale para esta solicitud, o null si vale. */
 function faltaDelPlan(ruta: string, s: Solicitud, base: Base): string | null {
   const plan = leerPlan(ruta);
-  if (plan === null)
-    return `«${ruta}» no es la carpeta de un plan (arquitectura/funciones/AAAA-MM-DD-nombre o arquitectura/talento/rondas/<ronda>).`;
+  if (plan === null) return `«${ruta}» no es la carpeta de un plan (${FORMAS_DE_PLAN}).`;
   const faltan = plan.archivos.filter((archivo) => base.leerEnBase(archivo) === null);
   if (faltan.length > 0)
     return `el plan ${plan.carpeta} no está completo en main (falta ${faltan.join(", ")}). Primero se une la solicitud del plan.`;
