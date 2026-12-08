@@ -85,9 +85,12 @@ Del plano de control:
 | Tabla | Qué guarda |
 |---|---|
 | `control.verificacion_negocio` | Cómo se verificó el RUC del negocio y cuándo. Sin DNI |
-| `control.revision_del_equipo` | La cola del equipo: el primer aviso de cada negocio, el negocio que cancela demasiadas entrevistas aceptadas y los reportes, con su resolución y su segundo paso |
+| `control.revision_del_equipo` | La cola del equipo: el primer aviso de cada negocio, el negocio que cancela demasiadas entrevistas aceptadas, los reportes y el aviso retirado que se vuelve a publicar, con su resolución, su gravedad (la del motivo más grave de sus reportes, para ordenar la cola) y su segundo paso |
 | `control.cancelacion_del_negocio` | Cada entrevista aceptada que un negocio canceló, sin datos de la persona: cuenta las cancelaciones de la política sin recorrer postulaciones, que son de la persona |
-| `control.reporte_de_aviso` | Los reportes, con su motivo de una lista cerrada |
+| `control.reporte_de_aviso` | Los reportes, con su motivo de una lista cerrada (`empleo.motivo_de_reporte`) y el caso de la cola al que se sumaron. Sin IP ni texto libre; la cuenta de quien reportó solo cuenta su tope y se vacía al olvidarla. El equipo nunca la ve |
+| `control.reportes_del_dia` | Los reportes de un aviso pasado el tope del día (`talento.reportes_por_aviso_al_dia`): solo se cuentan por motivo, sin fila propia, para que una avalancha no llene la base; su motivo sube igual la prioridad del caso |
+| `control.reporte_contado_de_cuenta` | De lo que solo se contó pasado el tope del aviso, si vino de una cuenta: solo la cuenta y la hora, para que cuente en el tope de la cuenta (`talento.reportes_por_cuenta_al_dia`). Sin aviso, motivo ni IP; la cuenta se vacía al olvidarla y, pasado el día, con el trabajo `anonimizar_vencidos` |
+| `control.intento_de_revisar_ruc` | Cuándo el trabajo `revisar_ruc` planeó por última vez consultar el RUC de cada negocio: uno cuyo país no tiene consulta, o cuya consulta no responde, va al final de la fila y no tapa a los demás |
 | `control.olvido` | Solo el identificador resumido de cada persona olvidada. Se guarda también fuera de la base, para volver a olvidar después de restaurar una copia |
 
 Lo público (clase `comun`, con un rol de solo lectura):
@@ -180,11 +183,17 @@ Reglas de todas las rutas:
 
 Avisos: `POST /api/talento/avisos`, `PUT /api/talento/avisos/{id}`,
 `POST /api/talento/avisos/{id}/publicar`, `/renovar` y `/cerrar`, y
-`GET /api/talento/avisos`.
+`GET /api/talento/avisos`. La lista y `GET /api/talento/avisos/{id}`
+muestran solo los avisos de los locales donde la cuenta publica o revisa hoy
+(`identidad.locales_con_permiso`): un vendedor no ve ninguno, ni los
+borradores, y un encargado, los de su local (R6).
 
 Público: `GET /api/talento/publico/avisos` (por cursor, con caché en el
 borde), `GET /api/talento/publico/avisos/{id}` y
-`POST /api/talento/publico/avisos/{id}/reportes`.
+`POST /api/talento/publico/avisos/{id}/reportes` (con sesión o sin ella,
+sin caché; un freno por IP en la memoria del servidor, sin guardarla). La
+persona reporta también desde su postulación:
+`POST /api/talento/mis-postulaciones/{id}/reportar`.
 
 Persona: `GET` y `PUT /api/talento/perfil`, `POST /api/talento/postulaciones`,
 `GET /api/talento/mis-postulaciones`, `GET /api/talento/mis-postulaciones/{id}`,
@@ -292,9 +301,15 @@ servidor de Fly en São Paulo.
 - **Queda para después.** Las puertas `security definer` filtran por negocio
   de forma explícita, como segunda barrera, porque en Supabase su dueño salta
   la seguridad por fila. Pasar su dueño a un rol sin esa excepción, para R1 y
-  R2 juntos, es una solicitud propia. También quedan la lista pública por país
-  (hoy hay uno) y el trabajo que cierra los avisos vencidos, que llega con
-  pg-boss en R5.
+  R2 juntos, es una solicitud propia. También queda la lista pública por país
+  (hoy hay uno). No hay un trabajo que cierre los avisos vencidos: se ocultan
+  al leer, sin un trabajo que pueda fallar (decisión D9 del plan de R5). Con
+  pg-boss llegan en R5 dos trabajos: `revisar_ruc` (RF-TAL-04) y
+  `anonimizar_vencidos` (RF-TAL-20). Desde R6, `anonimizar_vencidos` tiene
+  una quinta fase: el correo de las invitaciones vencidas, por la puerta de
+  identidad `identidad.vaciar_invitaciones_vencidas` (empleo no escribe las
+  tablas de identidad), y la vuelta lo cuenta en `invitaciones`. (Cambio del
+  8-dic-2026: antes, cuatro fases.)
 - **Lo que dejó la revisión adversaria de R2.**
   - Un aviso **pausado no se cambia**, como uno publicado: volver a
     publicarlo saca lo que ya estaba publicado, con el nombre público según la
@@ -311,6 +326,38 @@ servidor de Fly en São Paulo.
   - Sin datos del país o del plan, publicar responde que **no está
     disponible** (503), en vez de un error del servidor.
   - Un caso pendiente por aviso, con índice único.
+
+## Los integrantes en las puertas de empleo (R6, 8-dic-2026)
+
+- **La membresía primero.** `empleo.revisar_permiso` mira antes que nada que
+  la membresía de quien actúa siga activa en ese momento
+  (`identidad.membresia_vigente`): si la suspendieron o la dieron de baja,
+  CV042 (404), como a un negocio ajeno. Después el permiso (CV044, 403) y el
+  local (CV043, 404).
+- **Otra vez después de cada espera.** Ninguna puerta traba la membresía: cada
+  una revisa el permiso después de su última espera. Se buscó con grep qué
+  puertas esperaban un candado después de su última revisión: eran dos.
+  `leer_postulaciones` revisa otra vez con el candado de las lecturas del día
+  tomado, antes de anotar la vista, y `cancelar_entrevista_del_negocio`, tras
+  el candado de las cancelaciones. Las demás (`responder`,
+  `proponer_entrevista`, `escribir_mensaje_del_negocio`, `contacto`,
+  `mensajes_del_negocio`, `seguimiento`, `postulaciones_del_aviso`,
+  `publicar_aviso`, `cerrar_aviso`, `guardar_aviso`) ya revisaban después de
+  su espera. Las prueban `pruebas/carreras/integrantes-a-la-vez.test.ts`.
+- **`guardar_aviso` revisa el permiso antes del `op_id`**: repetir una
+  operación ya no responde a quien perdió el permiso.
+- **La postulación propia.** Quien postuló y después se sumó al negocio no la
+  lee ni la toca: `leer_postulaciones`, `responder`, `proponer_entrevista`,
+  `cancelar_entrevista_del_negocio`, `contacto_de_postulacion`,
+  `escribir_mensaje_del_negocio`, `mensajes_del_negocio` y
+  `seguimiento_de_postulacion` responden CV093 (403,
+  `talento.errores.postulacion_propia`) sin gastar una lectura (decisión 6 de
+  R6). Las que traban la postulación lo revisan en
+  `trabar_postulacion_del_negocio`. La lista del aviso
+  (`postulaciones_del_aviso`, `esSuya` en el contrato `PostulacionEnLista`)
+  marca la de quien mira, y nunca dice de quién es otra. (Cambio del
+  8-dic-2026: antes, solo `leer_postulaciones` la frenaba y la lista no la
+  marcaba.)
 
 ## Lo que no hace
 

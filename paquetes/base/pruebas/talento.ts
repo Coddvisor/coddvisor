@@ -33,16 +33,26 @@ export async function sembrarTalento(db: PGlite): Promise<void> {
   `);
 }
 
+/** Lo que se escribe al abrir un negocio: su nombre, su RUC y la dirección de su local. */
+export interface DatosDelNegocio {
+  nombre: string;
+  ruc: string;
+  direccion: string;
+}
+
 /** Un negocio de XA con su dueño principal y su local. */
-export async function negocioNuevo(db: PGlite): Promise<Negocio> {
+export async function negocioNuevo(
+  db: PGlite,
+  datos: DatosDelNegocio = { nombre: "N", ruc: "1", direccion: "D" },
+): Promise<Negocio> {
   const cuenta = await cuentaDePrueba(db);
   await db.exec("begin");
   await comoRol(db, "coddvisor_app");
   await db.query("select portero.abrir_persona($1, $2)", [LLAVE, cuenta]);
   const negocio = (
     await db.query<{ n: string }>(
-      "select identidad.abrir_negocio($1, 'N', '1', 'XA', 'L', 'D', 'Distrito', 'XA-01', 'UTC') as n",
-      [crypto.randomUUID()],
+      "select identidad.abrir_negocio($1, $2, $3, 'XA', 'L', $4, 'Distrito', 'XA-01', 'UTC') as n",
+      [crypto.randomUUID(), datos.nombre, datos.ruc, datos.direccion],
     )
   ).rows[0]?.n as string;
   await db.exec("commit");

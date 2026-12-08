@@ -15,3 +15,13 @@ describe("RF-TAL-14: el respaldo del índice de la entrevista vigente", () => {
     expect(falloDeLaBase({ code: "23505", constraint_name: "otra_unicidad" })).toBeNull();
   });
 });
+
+describe("RF-TAL-20: un cruce con los trabajos de fondo se puede repetir", () => {
+  it("RF-TAL-20: un bloqueo mutuo, un candado que no esperó o una serialización salen 503 intente_de_nuevo", () => {
+    for (const code of ["40P01", "55P03", "40001"])
+      expect(falloDeLaBase({ code }), code).toEqual({
+        status: 503,
+        clave: "talento.errores.intente_de_nuevo",
+      });
+  });
+});

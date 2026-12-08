@@ -12,10 +12,13 @@ import {
   campo,
   confirmacion,
   conversacion,
+  copiarEnlace,
   grupo,
   lineaDeTiempo,
   listaDeDatos,
+  listaDeFilas,
   marco,
+  panelLateral,
   parrafo,
   pastilla,
   pila,
@@ -72,7 +75,21 @@ describe("ui-recetas: solo clases de token", () => {
       confirmacion().raiz(),
       avisoFijo().raiz(),
       conversacion({ propio: true }).burbuja(),
+      listaDeFilas().fila(),
+      panelLateral().raiz(),
+      copiarEnlace().enlace(),
     ])
       assert.isNotEmpty(r);
+  });
+});
+
+describe("ui-recetas: el botón sin clases que se pisan", () => {
+  it("RF-TAL-19: cada variante del botón lleva un solo relleno de los lados (la del enlace no compite con la base)", () => {
+    for (const intent of ["principal", "secundario", "enlace"] as const) {
+      const rellenos = boton({ intent })
+        .split(/\s+/)
+        .filter((c) => /^px-/.test(c));
+      assert.lengthOf(rellenos, 1, `${intent}: ${rellenos.join(" ")}`);
+    }
   });
 });
