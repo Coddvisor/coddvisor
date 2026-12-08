@@ -327,7 +327,7 @@ describe("RF-TAL-14: las cancelaciones llevan al negocio a la cola del equipo (d
     });
     assert.strictEqual(cola.caso?.motivoDeEntrada, "cancelaciones");
     // Las cuatro cancelaciones de aceptadas, con su fecha; la de la propuesta no.
-    assert.strictEqual((cola.caso?.cancelaciones as { veces: number }).veces, 4);
+    assert.strictEqual((cola.caso?.cancelaciones as { veces: number } | undefined)?.veces, 4);
 
     // Cerrar el aviso no retira el caso de cancelaciones.
     await enNegocio(db, c.g, () =>
