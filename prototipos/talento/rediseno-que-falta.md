@@ -19,7 +19,7 @@ Todo se une a la rama de integración `claude/talento-rediseno-produccion`, no a
 | 0 | La red de pantallas (`pantallas-de-talento.test.mjs`) | En `main` (#257) |
 | 1 | El marco: la cabecera, la barra de abajo y el pie | En la integración (#260) |
 | 2a | La portada y la lista de avisos, idénticas | En la integración (#262, #263, #265 y #266) |
-| 2b | La página del aviso y postular, como panel encima del aviso | Solicitud abierta contra la integración, encima de #268 |
+| 2b | La página del aviso y postular, como panel encima del aviso | Solicitud #271 contra la integración, encima de #268 |
 | **2c** | **Mis postulaciones, una postulación, Mi camino, Guardados, Mi perfil, Mi cuenta, Novedades y Entrar** | **Lo que sigue** |
 | Publicar | Una sola solicitud de la integración a `main` | Al terminar la 2c, por decisión de la fundadora |
 | 3 | Las pantallas del negocio | Hasta entonces, el negocio ve sus pantallas viejas dentro del marco nuevo |
