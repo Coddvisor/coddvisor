@@ -41,7 +41,7 @@
 // (arquitectura/bases/06-antes-de-unir.md, «Quién aprueba»).
 
 import { execFileSync } from 'node:child_process';
-import { readFileSync, realpathSync } from 'node:fs';
+import { readdirSync, readFileSync, realpathSync } from 'node:fs';
 import { homedir } from 'node:os';
 import path from 'node:path';
 
@@ -87,6 +87,7 @@ const M = {
   programaDesconocido: (texto) => `la pared no sabe qué programa corre «${texto}»: el nombre sale de una variable o de otra orden. Escriba el nombre del programa.`,
   ilegible: (detalle) => `la pared no pudo leer esta orden (${detalle}). Revise comillas y paréntesis, o escríbala más simple.`,
   profunda: 'la orden tiene demasiadas órdenes dentro de otras para revisarla. Escríbala más directa.',
+  paquetesSinVer: 'la pared no sabe en qué paquetes corre este script: pnpm-workspace.yaml tiene un patrón que no sabe abrir. Córralo en la carpeta del paquete: pnpm -C <carpeta> <script>.',
   sinHerramienta: 'la pared no recibió qué herramienta se quiere usar, así que no puede revisarla.',
   sinOrden: 'la pared no recibió la orden que se quiere correr, así que no puede revisarla.',
   conector: (herramienta, servidor) => `«${herramienta}» (conector ${servidor}) escribe, despliega o compra. En Coddvisor esas herramientas están cerradas: la base real cambia por GitHub, con la aprobación de un administrador del repositorio, y contratar o comprar lo decide un administrador. Siguen abiertas las que solo leen (list_, get_, search_, find_, read_).`,
@@ -128,6 +129,14 @@ export const AMBIENTE = {
   leerArchivo(ruta) {
     try {
       return readFileSync(ruta, 'utf8');
+    } catch {
+      return null;
+    }
+  },
+  // Las carpetas que hay dentro de dir, o null si no se puede leer.
+  carpetas(dir) {
+    try {
+      return readdirSync(dir, { withFileTypes: true }).filter((d) => d.isDirectory()).map((d) => d.name);
     } catch {
       return null;
     }
@@ -1369,11 +1378,20 @@ function revisarScript(nombre, args, estado, ambiente, profundidad) {
   let dir = estado.dir;
   const resto = [];
   let despuesDeGuiones = [];
+  // pnpm corre el script en otros paquetes del espacio de trabajo con --filter
+  // (-F) o -r, y en su raíz con -w (que en pnpm no lleva valor).
+  const donde = { filtros: [], recursivo: false, enLaRaiz: false };
   for (let i = 0; i < args.length; i++) {
     const t = args[i];
     if (t === '--') { despuesDeGuiones = args.slice(i + 1); break; }
     if (['--prefix', '-C', '--dir', '--cwd'].includes(t)) { dir = path.resolve(dir, args[++i] ?? '.'); continue; }
     if (/^--(prefix|dir|cwd)=/.test(t)) { dir = path.resolve(dir, t.slice(t.indexOf('=') + 1)); continue; }
+    if (nombre === 'pnpm') {
+      if (t === '--filter' || t === '-F') { donde.filtros.push(args[++i] ?? ''); continue; }
+      if (t.startsWith('--filter=')) { donde.filtros.push(t.slice('--filter='.length)); continue; }
+      if (t === '-r' || t === '--recursive') { donde.recursivo = true; continue; }
+      if (t === '-w' || t === '--workspace-root') { donde.enLaRaiz = true; continue; }
+    }
     if (['-w', '--workspace', '--filter'].includes(t)) { i++; continue; }
     if (!t.startsWith('-')) resto.push(t);
   }
@@ -1387,23 +1405,114 @@ function revisarScript(nombre, args, estado, ambiente, profundidad) {
   if (!script) return null;
   // Lo que va después del nombre del script se le suma a su orden.
   extras = [...extras, ...despuesDeGuiones];
-  const { contenido, carpeta } = buscarPackageJson(dir, ambiente);
-  if (contenido === null) return null;
-  let scripts;
+  const paquetes = dondeCorre(dir, donde, ambiente);
+  if (paquetes === null) return negar(M.paquetesSinVer);
+  let resultado = null;
+  for (const { contenido, carpeta } of paquetes) {
+    if (contenido === null) continue;
+    let scripts;
+    try {
+      scripts = JSON.parse(contenido).scripts ?? {};
+    } catch {
+      continue;
+    }
+    // npm corre también el pre y el post de cada script.
+    for (const cual of [`pre${script}`, script, `post${script}`]) {
+      if (typeof scripts[cual] !== 'string') continue;
+      const texto = cual === script && extras.length > 0 ? `${scripts[cual]} ${extras.join(' ')}` : scripts[cual];
+      resultado = peor(resultado, revisarOrden(texto, estadoHijo(estado, carpeta), ambiente, profundidad + 1));
+      if (resultado?.decision === 'negar') return resultado;
+    }
+  }
+  return resultado;
+}
+
+// Los package.json donde corre el script: el de la carpeta de la orden o, con
+// --filter, -r o -w de pnpm, los del espacio de trabajo. Un filtro que es el
+// nombre o la carpeta de un paquete elige ese paquete; uno con patrón («*»,
+// «...», «!», «^», «[») los elige todos, raíz incluida: revisar de más no deja
+// pasar nada. -r corre en todos menos la raíz, como pnpm. null si la pared no
+// sabe abrir un patrón de pnpm-workspace.yaml.
+function dondeCorre(dir, { filtros, recursivo, enLaRaiz }, ambiente) {
+  if (filtros.length === 0 && !recursivo && !enLaRaiz) return [buscarPackageJson(dir, ambiente)];
+  const espacio = espacioDeTrabajo(dir, ambiente);
+  if (espacio === null) return [buscarPackageJson(dir, ambiente)];
+  const leer = (carpeta) => ({ carpeta, contenido: ambiente.leerArchivo(path.join(carpeta, 'package.json')) });
+  const raiz = leer(espacio.raiz);
+  if (filtros.length === 0 && !recursivo) return [raiz];
+  const carpetas = carpetasDePaquetes(espacio, ambiente);
+  if (carpetas === null) return null;
+  const paquetes = carpetas.map(leer).filter((p) => p.contenido !== null);
+  const elegidos = new Set(enLaRaiz ? [raiz] : []);
+  if (recursivo && filtros.length === 0) for (const p of paquetes) elegidos.add(p);
+  for (const filtro of filtros) {
+    const todos = [raiz, ...paquetes];
+    if (!/^[\w@./{}-]+$/.test(filtro) || filtro.includes('...')) {
+      for (const p of todos) elegidos.add(p);
+      continue;
+    }
+    const sinLlaves = filtro.replace(/^\{(.*)\}$/, '$1');
+    const esCarpeta = sinLlaves !== filtro || /^\.\.?(\/|$)/.test(filtro);
+    const carpeta = path.resolve(dir, sinLlaves);
+    for (const p of todos) if (esCarpeta ? p.carpeta === carpeta : nombreDelPaquete(p.contenido) === filtro) elegidos.add(p);
+  }
+  return [...elegidos];
+}
+
+const nombreDelPaquete = (contenido) => {
   try {
-    scripts = JSON.parse(contenido).scripts ?? {};
+    return JSON.parse(contenido ?? 'null')?.name ?? null;
   } catch {
     return null;
   }
-  // npm corre también el pre y el post de cada script.
-  let resultado = null;
-  for (const cual of [`pre${script}`, script, `post${script}`]) {
-    if (typeof scripts[cual] !== 'string') continue;
-    const texto = cual === script && extras.length > 0 ? `${scripts[cual]} ${extras.join(' ')}` : scripts[cual];
-    resultado = peor(resultado, revisarOrden(texto, estadoHijo(estado, carpeta), ambiente, profundidad + 1));
-    if (resultado?.decision === 'negar') return resultado;
+};
+
+// La raíz del espacio de trabajo de pnpm (donde está pnpm-workspace.yaml) y sus
+// patrones de paquetes, buscando hacia arriba. null fuera de uno.
+function espacioDeTrabajo(dir, ambiente) {
+  let actual = dir;
+  for (let vuelta = 0; vuelta < 40; vuelta++) {
+    const yaml = ambiente.leerArchivo(path.join(actual, 'pnpm-workspace.yaml'));
+    if (yaml !== null) return { raiz: actual, patrones: patronesDePaquetes(yaml) };
+    const arriba = path.dirname(actual);
+    if (arriba === actual) return null;
+    actual = arriba;
   }
-  return resultado;
+  return null;
+}
+
+// La lista «packages:» de pnpm-workspace.yaml, un patrón por línea.
+function patronesDePaquetes(yaml) {
+  const patrones = [];
+  let dentro = false;
+  for (const linea of yaml.split('\n')) {
+    if (/^packages:\s*$/.test(linea)) { dentro = true; continue; }
+    if (!dentro || /^\s*(#.*)?$/.test(linea)) continue;
+    const item = /^\s+-\s*["']?([^"'#]+?)["']?\s*(#.*)?$/.exec(linea);
+    if (!item) break;
+    patrones.push(item[1].trim());
+  }
+  return patrones;
+}
+
+// Las carpetas de los paquetes: «a/b» es esa carpeta y «a/b/*», cada una de las
+// de a/b. Un patrón que excluye («!a») se salta: revisar de más no deja pasar
+// nada. null si hay otro patrón («**», «a*b») o no se pueden leer las carpetas.
+function carpetasDePaquetes({ raiz, patrones }, ambiente) {
+  const carpetas = [];
+  for (const patron of patrones) {
+    if (patron.startsWith('!')) continue;
+    const tramos = patron.replace(/^\.\//, '').replace(/\/$/, '').split('/');
+    const todas = tramos.at(-1) === '*';
+    const fijos = todas ? tramos.slice(0, -1) : tramos;
+    if (fijos.some((t) => /[*?[\]{}!]/.test(t))) return null;
+    const base = path.join(raiz, ...fijos);
+    if (!todas) { carpetas.push(base); continue; }
+    const hijas = ambiente.carpetas?.(base);
+    if (!hijas) return null;
+    for (const hija of hijas) carpetas.push(path.join(base, hija));
+  }
+  return carpetas;
 }
 
 // npm busca el package.json subiendo de carpeta.
