@@ -523,10 +523,10 @@ describe("RF-TAL-17: reportar un aviso", () => {
         g,
         async () =>
           (
-            await db.query<{ s: string }>("select empleo.publicar_aviso($1, $2) as s", [
-              crypto.randomUUID(),
-              aviso,
-            ])
+            await db.query<{ s: string }>(
+              "select empleo.publicar_aviso($1, $2, (select a.situacion from empleo.aviso a where a.id = $2)) as s",
+              [crypto.randomUUID(), aviso],
+            )
           ).rows[0]?.s,
       );
     assert.strictEqual(await publicar(), "en_revision");

@@ -179,10 +179,10 @@ export async function avisoVisible(
       [crypto.randomUUID(), id, g.local, pideExperiencia, opciones],
     );
     return (
-      await db.query<{ s: string }>("select empleo.publicar_aviso($1, $2) as s", [
-        crypto.randomUUID(),
-        id,
-      ])
+      await db.query<{ s: string }>(
+        "select empleo.publicar_aviso($1, $2, (select a.situacion from empleo.aviso a where a.id = $2)) as s",
+        [crypto.randomUUID(), id],
+      )
     ).rows[0]?.s;
   });
   if (s === "en_revision") {

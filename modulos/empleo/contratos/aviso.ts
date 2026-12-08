@@ -136,6 +136,17 @@ export const AvisoGuardado = z
   .object({ id: z.uuid(), version: z.number().int() })
   .openapi("AvisoGuardado");
 export type AvisoGuardado = z.infer<typeof AvisoGuardado>;
+/**
+ * Publicar, desde la situación en que la persona vio el aviso (RF-TAL-04). Si
+ * ya cambió, no se hace nada y se responde cómo está: un segundo «Publicar otra
+ * vez» no renueva el aviso. Sin `desde`, cuenta la situación que el servidor lee
+ * al recibir el pedido.
+ */
+export const PedidoDePublicar = Operacion.extend({ desde: SituacionDelAviso.optional() }).openapi(
+  "PedidoDePublicar",
+);
+export type PedidoDePublicar = z.infer<typeof PedidoDePublicar>;
+
 export const ResultadoDePublicar = z
   .object({ id: z.uuid(), situacion: SituacionDelAviso })
   .openapi("ResultadoDePublicar");

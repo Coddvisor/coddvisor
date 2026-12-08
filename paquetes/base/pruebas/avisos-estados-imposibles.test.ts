@@ -91,10 +91,10 @@ const guardar = (db: PGlite, g: Negocio, id: string, puesto: string, ops = opcio
   );
 const publicar = async (db: PGlite, id: string) =>
   (
-    await db.query<{ s: string }>("select empleo.publicar_aviso($1, $2) as s", [
-      crypto.randomUUID(),
-      id,
-    ])
+    await db.query<{ s: string }>(
+      "select empleo.publicar_aviso($1, $2, (select a.situacion from empleo.aviso a where a.id = $2)) as s",
+      [crypto.randomUUID(), id],
+    )
   ).rows[0]?.s;
 const cerrar = (db: PGlite, id: string) =>
   db.query("select empleo.cerrar_aviso($1, $2)", [crypto.randomUUID(), id]);
@@ -181,7 +181,11 @@ describe("empleo: estados imposibles del aviso", () => {
       await ruc(db, "activo_y_habido");
       return [
         c,
-        await codigoDeError(db, "select empleo.publicar_aviso($1, $2)", [crypto.randomUUID(), id]),
+        await codigoDeError(
+          db,
+          "select empleo.publicar_aviso($1, $2, (select a.situacion from empleo.aviso a where a.id = $2))",
+          [crypto.randomUUID(), id],
+        ),
       ] as const;
     });
     const fila = (
@@ -210,7 +214,11 @@ describe("empleo: estados imposibles del aviso", () => {
       await ruc(db, "activo_y_habido");
       return [
         c,
-        await codigoDeError(db, "select empleo.publicar_aviso($1, $2)", [crypto.randomUUID(), id]),
+        await codigoDeError(
+          db,
+          "select empleo.publicar_aviso($1, $2, (select a.situacion from empleo.aviso a where a.id = $2))",
+          [crypto.randomUUID(), id],
+        ),
       ] as const;
     });
     const vivas = (
@@ -293,7 +301,11 @@ describe("empleo: estados imposibles del aviso", () => {
       await publicar(db, id);
       await cerrar(db, id);
       await guardar(db, g, id, "Ayudante de cocina, corregido");
-      return codigoDeError(db, "select empleo.publicar_aviso($1, $2)", [crypto.randomUUID(), id]);
+      return codigoDeError(
+        db,
+        "select empleo.publicar_aviso($1, $2, (select a.situacion from empleo.aviso a where a.id = $2))",
+        [crypto.randomUUID(), id],
+      );
     });
     assert.isFalse(
       codigo === "23505",
