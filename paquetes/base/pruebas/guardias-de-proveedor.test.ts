@@ -85,6 +85,73 @@ describe("RNF-PRO-05: las marcas de proveedor solo valen para el SQL del proveed
   });
 });
 
+const delProveedor = (...lineas: string[]) =>
+  revisar({ nombre: "20261211100000_trabajos.sql", sql: entreMarcas(...lineas) }).join("\n");
+
+// La revisión de las correcciones de R5 encontró que, entre las marcas, lo que
+// toca otro esquema todavía se escondía si no lo nombraba como buscaban los
+// patrones del candado.
+describe("RNF-PRO-05: entre las marcas, nada de otro esquema se esconde", () => {
+  it("RNF-PRO-05: un esquema entre comillas dobles se sigue revisando", () => {
+    assert.match(delProveedor('delete from "control".olvido;'), /contiene DELETE/);
+  });
+  it("RNF-PRO-05: la segunda tabla de una lista se sigue revisando (DROP)", () => {
+    assert.match(delProveedor("drop table trabajos.job, control.olvido;"), /contiene DROP/);
+  });
+  it("RNF-PRO-05: la segunda tabla de una lista se sigue revisando (TRUNCATE)", () => {
+    assert.match(delProveedor("truncate trabajos.job, control.olvido;"), /contiene TRUNCATE/);
+  });
+  it("RNF-PRO-05: un nombre sin esquema (lo resuelve el camino de búsqueda) se sigue revisando", () => {
+    assert.match(delProveedor("delete from olvido;"), /contiene DELETE/);
+    assert.match(delProveedor("drop table olvido;"), /contiene DROP/);
+  });
+  it("RNF-PRO-05: lo que va en el texto de un EXECUTE se sigue revisando", () => {
+    assert.match(
+      delProveedor(
+        "create function trabajos.f() returns void language plpgsql as $$ begin execute 'delete from control.olvido'; end $$;",
+      ),
+      /contiene DELETE/,
+    );
+    assert.match(
+      delProveedor(
+        "create function trabajos.f(t text) returns void language plpgsql as $$ begin execute format('DELETE FROM control.%I', t); end $$;",
+      ),
+      /contiene DELETE/,
+    );
+  });
+  it("RNF-PRO-05: un EXECUTE que arma su SQL en el momento es una falta", () => {
+    for (const cuerpo of [
+      "execute 'delete from ' || 'control.olvido'",
+      "execute format('delete from %s', 'control.olvido')",
+      "execute v_sql",
+    ])
+      assert.match(
+        delProveedor(
+          `create function trabajos.f(v_sql text) returns void language plpgsql as $$ begin ${cuerpo}; end $$;`,
+        ),
+        /EXECUTE que arma su SQL en el momento/,
+        cuerpo,
+      );
+  });
+  it("RNF-PRO-05: un ALTER TABLE IF EXISTS de otro esquema se sigue revisando", () => {
+    assert.match(
+      delProveedor(
+        "alter table if exists control.reporte_de_aviso disable trigger solo_vacia_la_cuenta;",
+      ),
+      /DISABLE/,
+    );
+  });
+  it("RNF-PRO-05: vale un solo bloque de proveedor; el segundo se revisa como lo nuestro", () => {
+    const sql = [
+      entreMarcas("delete from trabajos.queue where name = 'x';"),
+      entreMarcas("delete from trabajos.job where name = 'x';"),
+    ].join("");
+    const faltas = revisar({ nombre: "20261211100000_trabajos.sql", sql }).join("\n");
+    assert.match(faltas, /más de un bloque de proveedor/);
+    assert.match(faltas, /contiene DELETE/);
+  });
+});
+
 describe("BD-01 y BD-05: el esquema de proveedor en el verificador", () => {
   it("BD-05: dar trabajos a un rol que no es coddvisor_trabajos (coddvisor_autenticacion) es una falta", async () => {
     await enTransaccion(db, async () => {
