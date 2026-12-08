@@ -9,5 +9,9 @@ export {
 } from "./aplicar.ts";
 export { importe } from "./dominios.ts";
 export { moneda, nucleo } from "./esquema/moneda.ts";
-export type { Consultar } from "./verificador.ts";
-export { OBJETOS_DE_PROVEEDOR, revisarCatalogo } from "./verificador.ts";
+export type { Consultar, ObjetosDeProveedor } from "./verificador.ts";
+export {
+  leerEsquemaDeProveedor,
+  OBJETOS_DE_PROVEEDOR,
+  revisarCatalogo,
+} from "./verificador.ts";

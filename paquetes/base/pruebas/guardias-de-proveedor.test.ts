@@ -136,3 +136,91 @@ describe("BD-01 y BD-05: el esquema de proveedor en el verificador", () => {
     });
   });
 });
+
+// La revisión de las correcciones de R5 encontró que el verificador comparaba
+// las funciones solo por nombre, miraba algunas clases de relación y no las
+// pertenencias de rol ni los disparadores.
+const faltasCon = (sql: string, fn: (faltas: string[]) => void) =>
+  enTransaccion(db, async () => {
+    await db.exec(sql);
+    fn(await revisarCatalogo(consultar));
+  });
+
+describe("BD-01 y BD-05: en trabajos, solo lo que crea pg-boss y solo para coddvisor_trabajos", () => {
+  it("BD-05: una segunda firma de una función de pg-boss (mismo nombre) es una falta", async () => {
+    await faltasCon(
+      `create function trabajos.job_now(p uuid) returns void language sql security definer set search_path = ''
+         as $$ update control.reporte_de_aviso set cuenta_id = null where id = p $$;
+       revoke all on function trabajos.job_now(uuid) from public;
+       grant execute on function trabajos.job_now(uuid) to coddvisor_trabajos;`,
+      (faltas) =>
+        assert.isTrue(
+          faltas.some((f) => f.startsWith("trabajos.job_now")),
+          `una función que pg-boss no crea pasa por llevar el nombre de una suya: ${JSON.stringify(faltas)}`,
+        ),
+    );
+  });
+
+  it("BD-01: una secuencia en trabajos que pg-boss no crea es una falta", async () => {
+    await faltasCon("create sequence trabajos.contador", (faltas) =>
+      assert.isTrue(
+        faltas.some((f) => f.startsWith("trabajos.contador")),
+        JSON.stringify(faltas),
+      ),
+    );
+  });
+
+  it("BD-05: la aplicación no hereda de coddvisor_trabajos (y con eso, el esquema trabajos)", async () => {
+    await faltasCon("grant coddvisor_trabajos to coddvisor_app", (faltas) =>
+      assert.isTrue(
+        faltas.some((f) => f.includes("coddvisor_app") && f.includes("coddvisor_trabajos")),
+        JSON.stringify(faltas),
+      ),
+    );
+  });
+
+  it("BD-05: coddvisor_trabajos no hereda los permisos de la aplicación", async () => {
+    await faltasCon("grant coddvisor_app to coddvisor_trabajos", (faltas) =>
+      assert.isTrue(
+        faltas.some((f) => f.includes("coddvisor_trabajos") && f.includes("coddvisor_app")),
+        JSON.stringify(faltas),
+      ),
+    );
+  });
+
+  it("BD-05: un rol de entrada no hereda coddvisor_trabajos junto con el de la aplicación", async () => {
+    await faltasCon(
+      "create role prueba_doble nologin; grant coddvisor_app to prueba_doble; grant coddvisor_trabajos to prueba_doble",
+      (faltas) =>
+        assert.isTrue(
+          faltas.some((f) => f.startsWith("prueba_doble") && f.includes("coddvisor_trabajos")),
+          JSON.stringify(faltas),
+        ),
+    );
+  });
+
+  it("BD-05: el rol de entrada de los trabajos, que solo hereda coddvisor_trabajos, no es una falta", async () => {
+    await faltasCon(
+      "create role prueba_solo_trabajos nologin; grant coddvisor_trabajos to prueba_solo_trabajos",
+      (faltas) => assert.deepStrictEqual(faltas, []),
+    );
+  });
+
+  it("BD-05: un disparador en una tabla de trabajos que pg-boss no crea es una falta", async () => {
+    await faltasCon(
+      `create trigger puerta after insert on trabajos.queue for each row execute function nucleo.sellar_fila_de_control()`,
+      (faltas) =>
+        assert.isTrue(
+          faltas.some((f) => f.includes("trabajos.queue") && f.includes("puerta")),
+          JSON.stringify(faltas),
+        ),
+    );
+  });
+
+  it("BD-01: la partición de una cola que crea pg-boss (create_queue) no es una falta", async () => {
+    await faltasCon(
+      `select trabajos.create_queue('prueba-del-verificador', '{"policy": "standard", "partition": true}'::jsonb)`,
+      (faltas) => assert.deepStrictEqual(faltas, []),
+    );
+  });
+});
