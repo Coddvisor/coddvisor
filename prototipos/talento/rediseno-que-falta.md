@@ -14,19 +14,22 @@ mejor porque no es invasiva.
 Todo se une a la rama de integración `claude/talento-rediseno-produccion`, no a `main`. Unir a
 `main` publica talento.coddvisor.com, y el público vería un Talento mezclado durante semanas.
 
+El 8-dic-2026 se publicó lo de quien busca trabajo (#286): talento.coddvisor.com muestra la
+versión 7a8ff59. Lo que falta es el negocio, que ve sus pantallas viejas dentro del marco nuevo.
+
 | Etapa | Qué trae | Estado |
 |---|---|---|
 | 0 | La red de pantallas (`pantallas-de-talento.test.mjs`) | En `main` (#257) |
-| 1 | El marco: la cabecera, la barra de abajo y el pie | En la integración (#260) |
-| 2a | La portada y la lista de avisos, idénticas | En la integración (#262, #263, #265 y #266) |
-| 2b | La página del aviso y postular, como panel encima del aviso | En la integración (#268 y #271) |
-| 2c, primera parte | Mis postulaciones | En la integración (#278) |
-| 2c, segunda parte | Una postulación: el camino, la conversación, la cita, la reserva, la opinión, dónde es y lo que envió | En la integración (#280, con #278) |
-| 2c, tercera parte | Dentro de una postulación: «Usted quedó», el primer día, la oferta y el trabajo con su valoración | En la integración (#282) |
-| 2c, cuarta parte | Mi camino, Guardados, Novedades, Mi cuenta y Entrar | Unida (#283), pero a la rama de #282: llega a `main` con la publicación |
-| 2c, la última | Mi perfil | Unida (#285), pero a la rama de #283: llega a `main` con la publicación |
-| **Publicar** | **Una sola solicitud a `main`, desde `claude/talento-publicar`: la integración, #283, #285 y `main`** | **Abierta el 8-dic-2026. La une la fundadora** |
-| 3 | Las pantallas del negocio | Lo que sigue después de publicar. Hasta entonces, el negocio ve sus pantallas viejas dentro del marco nuevo |
+| 1 | El marco: la cabecera, la barra de abajo y el pie | Publicada (#260) |
+| 2a | La portada y la lista de avisos, idénticas | Publicada (#262, #263, #265 y #266) |
+| 2b | La página del aviso y postular, como panel encima del aviso | Publicada (#268 y #271) |
+| 2c, primera parte | Mis postulaciones | Publicada (#278) |
+| 2c, segunda parte | Una postulación: el camino, la conversación, la cita, la reserva, la opinión, dónde es y lo que envió | Publicada (#280, con #278) |
+| 2c, tercera parte | Dentro de una postulación: «Usted quedó», el primer día, la oferta y el trabajo con su valoración | Publicada (#282) |
+| 2c, cuarta parte | Mi camino, Guardados, Novedades, Mi cuenta y Entrar | Publicada (#283, que llegó con #286) |
+| 2c, la última | Mi perfil | Publicada (#285, que llegó con #286) |
+| **Publicar** | **Una sola solicitud a `main`, desde `claude/talento-publicar`: la integración, #283, #285 y `main`** | **Unida el 8-dic-2026 (#286)** |
+| 3 | Las pantallas del negocio | **Lo que sigue** |
 | 4 | Lo nuevo de producto: varias sedes con revisión, la página pública del negocio, el cartel con QR | Cada uno con su propia decisión |
 
 ## Cómo se hace idéntica una pantalla
@@ -244,11 +247,10 @@ Todo arreglo urgente a producción se trae también a la integración.
 
 Abra una sesión nueva en este repositorio y pegue esto:
 
-> Las pantallas de quien busca trabajo del rediseño de Talento van en la solicitud de publicación,
-> desde `claude/talento-publicar`. Lea `prototipos/talento/rediseno-que-falta.md`. Cuando la
-> fundadora la haya unido a `main`, ponga la integración `claude/talento-rediseno-produccion` al día
-> con `main` con una solicitud (como #264) y empiece la etapa 3, las pantallas del negocio, con la
-> receta de esta página.
+> Lo de quien busca trabajo del rediseño de Talento ya está publicado (#286). Lea
+> `prototipos/talento/rediseno-que-falta.md` en la rama `claude/talento-rediseno-produccion`.
+> Revise que esa rama esté al día con `main`; si no, póngala al día con una solicitud (como #264).
+> Después empiece la etapa 3, las pantallas del negocio, con la receta de esta página.
 
 La etapa 3 se une a la integración y se publica igual: la solicitud a `main` la abre la sesión,
 pero la une la fundadora, porque publica el sitio.
