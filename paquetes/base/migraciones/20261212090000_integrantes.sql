@@ -201,6 +201,10 @@ create index alta_permitida_invitacion on control.alta_permitida (invitacion_id)
 create index alta_permitida_invitacion_vencida on control.alta_permitida (vigente_hasta, id)
   where invitacion_id is not null and correo !~ '^(aceptada|cancelada|vencida):';
 create index alta_permitida_negocio on control.alta_permitida (negocio_id) where negocio_id is not null;
+-- Olvidar busca todas las altas de un correo, activas o no (las de sus
+-- invitaciones y la suya): el índice por correo de 20261207130000 deja fuera
+-- las eliminadas.
+create index alta_permitida_por_correo on control.alta_permitida (correo);
 
 -- ---------------------------------------------------------------------------
 -- Los datos de fábrica.

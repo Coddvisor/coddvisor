@@ -395,3 +395,28 @@ describe("RF-TAL-18: a quien está de baja se lo vuelve a invitar", () => {
     assert.strictEqual(visibles, 0, "quien está de baja ve las filas del negocio");
   });
 });
+
+describe("02 crecimiento: olvidar busca las altas de su correo por un índice", () => {
+  it("RF-TAL-16: la consulta de olvidar_cuenta sobre control.alta_permitida usa un índice por correo", async () => {
+    await db.exec("begin");
+    try {
+      await db.exec("set local enable_seqscan = off");
+      const plan = (
+        await db.query<{ "QUERY PLAN": string }>(
+          `explain select a.invitacion_id, a.negocio_id from control.alta_permitida a
+             where a.correo = pg_catalog.lower('x@ejemplo.pe') and a.invitacion_id is not null
+             order by a.negocio_id, a.invitacion_id`,
+        )
+      ).rows
+        .map((r) => r["QUERY PLAN"])
+        .join("\n");
+      assert.match(
+        plan,
+        /Index Cond: \(correo =/,
+        `olvidar recorre todas las altas de invitación del sistema:\n${plan}`,
+      );
+    } finally {
+      await db.exec("rollback");
+    }
+  });
+});
