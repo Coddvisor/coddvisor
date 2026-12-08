@@ -420,3 +420,31 @@ describe("02 crecimiento: olvidar busca las altas de su correo por un índice", 
     }
   });
 });
+
+describe("principio 7: el mismo op_id después de vaciar la invitación", () => {
+  it("RF-TAL-18: repetir invitar con el op_id de una invitación cancelada y otro correo devuelve la original y no invita a nadie nuevo", async () => {
+    // Conducta aceptada: al vaciarse la invitación, su huella deja de llevar el
+    // correo (RNF-PRI-01) y la repetición ya no puede revisar que sea el mismo.
+    const g = await negocioNuevo(db);
+    await conPlan(g);
+    const op = crypto.randomUUID();
+    const primera = await invitarComo(
+      g,
+      g.cuenta,
+      `a-${crypto.randomUUID()}@ejemplo.pe`,
+      "vendedor",
+      g.local,
+      op,
+    );
+    assert.isNull(await cancelar(g, primera.id));
+    const otro = `b-${crypto.randomUUID()}@ejemplo.pe`;
+    const repetida = await invitarComo(g, g.cuenta, otro, "vendedor", g.local, op);
+    assert.deepStrictEqual(repetida, primera, "la invitación original, con su mismo enlace");
+    const n = await db.query<{ n: number }>(
+      "select count(*)::int as n from identidad.invitacion where tenant_id = $1",
+      [g.negocio],
+    );
+    assert.strictEqual(n.rows[0]?.n, 1, "no nace otra invitación");
+    assert.strictEqual(await altasCon(otro), 0, "el otro correo no recibe un alta");
+  });
+});

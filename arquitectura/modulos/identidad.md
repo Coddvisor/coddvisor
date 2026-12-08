@@ -266,8 +266,12 @@ decidió el 8 de diciembre de 2026: integrantes (R6)».
   invitación y el mismo enlace, también después de aceptada (cambio del
   8-dic-2026: antes cambiaba el token). La huella de la operación es una firma
   con el secreto de la base, no un SHA-256 que se pueda probar con un correo
-  adivinado; al vaciarse la invitación, la huella pasa a no llevar el correo, y
-  desde entonces la repetición ya no puede revisar que el correo sea el mismo.
+  adivinado. Mientras la invitación está pendiente, el mismo `op_id` con otros
+  datos es CV051; al vaciarse (aceptada, cancelada o vencida), la huella pasa a
+  no llevar el correo, y desde entonces la repetición ya no puede revisar que
+  el correo sea el mismo: el mismo `op_id` con otro correo, el mismo rol y el
+  mismo local devuelve la invitación original y no invita a nadie. Es el
+  precio, aceptado, de no guardar el correo.
   La aplicación no lee `identidad.invitacion` ni `identidad.operacion`: salen
   solo por sus puertas (02, «Lo que sale solo por una puerta»). Pide `identidad.invitar`, el segundo paso
   de la sesión (02, «Lo grave») y un rol de `identidad.rol_que_se_da`.
