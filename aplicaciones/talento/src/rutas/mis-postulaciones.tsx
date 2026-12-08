@@ -7,7 +7,8 @@
 // (aceptarla o cancelarla; la dirección exacta, solo aceptada y en el local),
 // cuándo vio su celular el negocio, y la conversación, que ella puede
 // silenciar, con el negocio, al que puede bloquear. La entrevista aceptada
-// cuya hora ya pasó se ve realizada: ya no se cancela.
+// cuya hora ya pasó se ve realizada: ya no se cancela. Desde R5 (RF-TAL-17),
+// la persona reporta el aviso desde aquí, aunque ya no esté a la vista.
 import type {
   Catalogos,
   ConversacionSilenciada,
@@ -46,6 +47,7 @@ import { diaYHora, fecha, lista, momento, numero } from "../formato.ts";
 import { operar } from "../operacion.ts";
 import { paisDelCatalogo } from "../pais.ts";
 import { MODALIDAD, PARA_LA_PERSONA, pasoDeLaLinea, TONO } from "../postulaciones.ts";
+import { ReportarAviso } from "../reportar.tsx";
 import { raiz } from "./raiz.tsx";
 
 const ruta = (cursor?: string) =>
@@ -176,7 +178,9 @@ function situacionDeLaEntrevista(e: MiEntrevista): {
     clave:
       e.canceladaPor === "persona"
         ? "talento.entrevista.situacion.cancelada_por_usted"
-        : "talento.entrevista.situacion.cancelada_por_el_negocio",
+        : e.canceladaPor === "coddvisor"
+          ? "talento.entrevista.situacion.cancelada_por_coddvisor"
+          : "talento.entrevista.situacion.cancelada_por_el_negocio",
     tono: "cerrado",
   };
 }
@@ -462,6 +466,11 @@ function Detalle() {
       >
         <Parrafo>{texto("talento.bloquear.texto")}</Parrafo>
       </Confirmacion>
+      <ReportarAviso
+        clave={`reportar-postulacion:${p.id}`}
+        ruta={`/api/talento/mis-postulaciones/${p.id}/reportar`}
+        cat={cat}
+      />
       <EnlaceALaPagina to="/trabajos/$id" params={{ id: p.avisoId }}>
         {texto("talento.mis_postulaciones.ver_aviso")}
       </EnlaceALaPagina>

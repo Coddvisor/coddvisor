@@ -12,3 +12,23 @@ export interface ConsultaDeIdentificadorTributario {
 
 /** Cada país del negocio, con su consulta. Un país sin consulta no publica. */
 export type ConsultasPorPais = Readonly<Record<string, ConsultaDeIdentificadorTributario>>;
+
+/** Los trabajos de fondo de empleo. Sus datos son solo ids, nunca datos de una persona. */
+export type NombreDeTrabajo = "planear_revision_de_ruc" | "revisar_ruc" | "anonimizar_vencidos";
+
+/**
+ * La cola de los trabajos de fondo. empleo no sabe qué la implementa (hoy,
+ * pg-boss en aplicaciones/servidor/src/trabajos.ts): solo encola.
+ */
+export interface ColaDeTrabajos {
+  /**
+   * Encola un trabajo con sus ids. Con unoPorClave, no encola otro mientras
+   * uno con la misma clave espera, se reintenta o corre; en un trabajo con
+   * claveFija, uno corre y, como mucho, otro espera.
+   */
+  encolar(
+    nombre: NombreDeTrabajo,
+    datos: Readonly<Record<string, string>>,
+    opciones?: { readonly unoPorClave?: string },
+  ): Promise<void>;
+}

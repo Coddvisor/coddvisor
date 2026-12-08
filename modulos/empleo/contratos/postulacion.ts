@@ -169,7 +169,8 @@ export type PasoDeLaLinea = z.infer<typeof PasoDeLaLinea>;
 export const EventoDePostulacion = z
   .object({
     hacia: PasoDeLaLinea,
-    quien: z.enum(["persona", "negocio"]),
+    /** coddvisor desde R5: el equipo retiró el aviso y canceló la entrevista. */
+    quien: z.enum(["persona", "negocio", "coddvisor"]),
     motivo: z.string().nullable(),
     ocurridoEn: Fecha,
   })

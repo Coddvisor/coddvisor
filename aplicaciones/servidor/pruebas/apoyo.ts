@@ -22,6 +22,8 @@ export const entornoDePrueba = (base = "postgres://no-se-usa"): Entorno => ({
   SEGUNDO_PASO_LLAVE: `llave-del-segundo-paso-de-prueba-${crypto.randomUUID()}`,
   BASE_DE_DATOS_URL: base,
   BASE_DE_DATOS_URL_AUTENTICACION: base,
+  REPORTES_POR_IP_POR_HORA: 30,
+  CABECERA_DE_LA_IP: "cf-connecting-ip",
   PUERTO: 8787,
 });
 
@@ -38,7 +40,7 @@ export interface Servidor {
  * el Perú sembrado. Las consultas del país y el reloj, si la prueba los pasa.
  */
 export async function servidorEnPGlite(
-  extra: Pick<DependenciasDelServidor, "consultas" | "ahora"> = {},
+  extra: Pick<DependenciasDelServidor, "consultas" | "ahora" | "frenoDeReportes"> = {},
 ): Promise<Servidor & { pg: PGlite }> {
   const entorno = entornoDePrueba();
   const pg = await baseMigrada();

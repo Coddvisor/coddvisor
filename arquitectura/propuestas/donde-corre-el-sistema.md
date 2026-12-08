@@ -367,6 +367,16 @@ caben en los 2 millones, pero se restan de lo que queda para los pedidos.
   servidor prendido todo el día, que es el gasto que se quiere evitar. La regla
   de D11 no cambia: el envío se anota en la transacción de la venta. Cambia la
   herramienta que lo anota.
+  **Reemplazado para Talento** (plan de R5, decisión D10, 7-dic-2026,
+  pendiente de la aprobación de un administrador): el stack del monorepo
+  nuevo (`arquitectura/consultas/stack.json`) eligió pg-boss, y los trabajos
+  de fondo de Talento (`revisar_ruc` y `anonimizar_vencidos`) corren en un
+  proceso de Node aparte, con la misma imagen del servidor
+  (`aplicaciones/servidor/src/arranque-trabajos.ts`), en vez de `pg_cron` y
+  una Edge Function. La lógica vive en funciones SQL; pg-boss solo la
+  programa, la reparte y la reintenta. Su esquema `trabajos` entra por
+  nuestras migraciones (02, «Esquemas de proveedor»). Lo de SUNAT sigue esta
+  página hasta que se decida aparte.
 - **Se descartó** usar los trabajos de fondo de una Edge Function
   (`EdgeRuntime.waitUntil`) para trabajos largos: se cortan cuando el worker
   llega a sus límites.

@@ -3,7 +3,7 @@
 import type { ProblemaDeEmpleo } from "../contratos/problema.ts";
 
 export interface Fallo {
-  readonly status: 400 | 403 | 404 | 409 | 422 | 503;
+  readonly status: 400 | 403 | 404 | 409 | 422 | 429 | 503;
   readonly clave: string;
   readonly detalle?: string[];
 }
@@ -118,6 +118,9 @@ export function falloDeLaBase(e: unknown): Fallo | null {
     case "CV081":
       // La persona bloqueó al negocio: la conversación quedó cerrada para los dos.
       return { status: 409, clave: "talento.errores.conversacion_cerrada_por_bloqueo" };
+    case "CV082":
+      // La cuenta llegó a su tope de reportes del día: el detalle dice cuándo se libera.
+      return con({ status: 429, clave: "talento.errores.tope_de_reportes" });
     case "CV040":
     case "CV041":
       // El país o el plan no tienen el dato con fecha que hace falta: no lo arregla quien publica.
@@ -128,6 +131,13 @@ export function falloDeLaBase(e: unknown): Fallo | null {
       if ((error.constraint_name ?? error.constraint) === "entrevista_una_vigente")
         return { status: 409, clave: "talento.errores.entrevista_vigente" };
       return null;
+    case "40P01":
+    case "55P03":
+    case "40001":
+      // Dos operaciones se cruzaron sobre lo mismo (un bloqueo mutuo, un
+      // candado que no esperó, una serialización): la base deshizo esta y
+      // nada quedó a medias. Se puede repetir con el mismo op_id.
+      return { status: 503, clave: "talento.errores.intente_de_nuevo" };
     default:
       if (typeof error.code === "string" && DATOS_INVALIDOS.has(error.code))
         return { status: 400, clave: "talento.errores.datos_invalidos" };

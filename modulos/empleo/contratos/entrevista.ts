@@ -75,7 +75,8 @@ export const MiEntrevista = z
     local: z.string().nullable(),
     /** La dirección exacta, solo con la entrevista aceptada y en el local (RF-TAL-11). */
     direccion: z.string().nullable(),
-    canceladaPor: z.enum(["persona", "negocio"]).nullable(),
+    /** coddvisor desde R5: el equipo retiró el aviso (RF-TAL-17). */
+    canceladaPor: z.enum(["persona", "negocio", "coddvisor"]).nullable(),
     propuestaEn: Fecha,
     aceptadaEn: Fecha.nullable(),
     canceladaEn: Fecha.nullable(),

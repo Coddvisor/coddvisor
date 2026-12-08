@@ -120,7 +120,15 @@ públicos se pausan en la misma transacción que lo anota. El RUC que empieza
 con 10, el de una persona, nunca sale en lo público, y no se guarda su razón
 social.
 
-**De fábrica.** Nada: es igual en todo negocio.
+Un trabajo de fondo vuelve a consultar el RUC de cada negocio con avisos a
+la vista cuando su última consulta tiene más horas que las de la política. Si
+la consulta no responde, no anota ni pausa nada. Cuando el RUC vuelve a estar
+activo y habido, los avisos pausados no vuelven solos: el negocio los
+reanuda. (Cambio del 7-dic-2026: antes, el RUC solo se consultaba al publicar
+y no había nada de fábrica.)
+
+**De fábrica.** Con fecha, en la política de empleo: las horas entre una
+consulta del RUC y la siguiente (24).
 
 **Casos que cubre su prueba:**
 
@@ -128,6 +136,11 @@ social.
   rechaza y se le dice qué hacer.
 - Dado un negocio con avisos publicados, cuando su RUC pasa a no habido,
   entonces sus avisos públicos se pausan en la misma transacción.
+- Dado un negocio con avisos a la vista y su última consulta más vieja que el
+  plazo, cuando corre el trabajo de fondo y el RUC ya no está activo y
+  habido, entonces la consulta se anota y sus avisos se pausan; el mismo
+  trabajo repetido anota una sola vez, y sin respuesta de la consulta no se
+  pausa nada.
 - Dado un negocio con RUC que empieza con 10, cuando publica, entonces lo
   público muestra la insignia «RUC activo y habido» sin el número ni el nombre
   de la persona.
@@ -406,16 +419,75 @@ volver a olvidar después de restaurar una copia.
 Ola: 5
 
 **La regla.** Cualquiera, con cuenta o sin ella, puede reportar un aviso
-público con un motivo de una lista cerrada. El reporte llega a la cola del
-equipo de Coddvisor (RF-TAL-06).
+público con un motivo de una lista cerrada, sin texto libre. La persona que
+postuló a un aviso también lo reporta desde Mis postulaciones, aunque el aviso
+ya no esté a la vista (por ejemplo, después de bloquear al negocio). El
+reporte llega a la cola del equipo de Coddvisor (RF-TAL-06): un caso pendiente
+por aviso, que suma los reportes. Un reporte solo anota; el equipo lo
+desestima (el aviso sigue a la vista) o retira el aviso con un motivo del
+equipo: deja de mostrarse y sus entrevistas vigentes se cancelan por
+Coddvisor. Si el negocio vuelve a publicar un aviso retirado, espera otra
+vez al equipo, como un primer aviso. «Posible trata» va primero en la cola.
+Nunca se guarda la IP ni se dice al negocio ni al equipo quién reportó.
+(Cambio del 7-dic-2026: antes, la regla solo decía que el reporte llega a la
+cola del equipo con un motivo de una lista cerrada, y no había nada de
+fábrica.)
 
-**De fábrica.** Nada: la lista de motivos se cambia cambiando el
-requerimiento.
+La lista cerrada de motivos (el catálogo de motivos de reporte de empleo,
+decisión D2 de la fundadora y el abogado, 7-dic-2026):
+
+- Le cobran a quien postula.
+- Discrimina (por sexo, edad, origen u otra razón).
+- No es un trabajo.
+- El sueldo o los datos no son los que dice.
+- Pide datos que no debe pedir.
+- Posible trata o explotación (el más grave: va primero).
+
+**De fábrica.** La lista de motivos se cambia cambiando el requerimiento. Con
+fecha, en la política de empleo: los reportes por aviso al día (50: pasado el
+tope, el reporte solo se cuenta), los reportes por cuenta al día (10, que
+suman también los que solo se contaron) y los
+días tras desestimar (7: antes, un reporte se suma al caso desestimado;
+después, si el aviso cambió de versión o si el motivo es más grave que los del
+caso desestimado, abre uno nuevo). Pasado el tope del día, el reporte se
+cuenta por motivo y su motivo sube igual la prioridad del caso; el primer
+reporte de un caso nuevo se guarda siempre. Lo que solo se cuenta no guarda su
+número de operación: repetirlo suma otra vez a la cuenta de ese día, porque
+guardarlo sería una fila por reporte, lo que el tope evita (D3); lo decide la
+fundadora. El servidor frena además, en su memoria y sin guardarla, la IP que
+reporta demasiado.
 
 **Casos que cubre su prueba:**
 
 - Dado un aviso público, cuando alguien lo reporta, entonces el caso aparece
   en la cola del equipo con su motivo.
+- Dados diez reportes del mismo aviso, entonces hay un solo caso pendiente con
+  los diez.
+- Dado el mismo número de operación repetido, entonces no suma otro
+  reporte; con otros datos, se rechaza.
+- Dado un aviso cerrado, vencido o que no existe, cuando se reporta desde la
+  ficha, entonces responde 404.
+- Dado un motivo que no es de la lista, entonces se rechaza.
+- Dada una cuenta que llegó a su tope del día, entonces responde 429 con
+  cuándo se libera.
+- Dado un aviso que pasó su tope del día, entonces el reporte se cuenta sin
+  guardarse, por motivo, y un «posible trata» de más sube el caso al primer
+  lugar.
+- Dado un caso desestimado por un motivo leve, cuando llega uno más grave,
+  entonces abre un caso nuevo.
+- Dado un aviso retirado, cuando el negocio lo vuelve a publicar, entonces
+  espera al equipo antes de volver a lo público, aunque después se haya
+  desestimado otro caso del mismo aviso.
+- Dada una cuenta que reporta avisos que pasaron su tope, entonces esos
+  reportes también suman a su tope del día.
+- Dado un caso de cancelaciones pendiente del mismo aviso, cuando llega un
+  reporte, entonces los dos casos conviven.
+- Dado un caso desestimado, entonces el aviso sigue a la vista; retirado, deja
+  de mostrarse con su motivo y sus entrevistas vigentes quedan canceladas por
+  Coddvisor.
+- Dado un caso, cuando el equipo lo lee, entonces no sabe quién reportó.
+- Dada la persona que bloqueó al negocio, cuando reporta el aviso de su
+  postulación aunque esté cerrado, entonces llega; otra cuenta recibe 404.
 
 ## RF-TAL-18 Integrantes que publican y revisan
 
@@ -451,3 +523,48 @@ salen del catálogo de textos. Ninguna página tiene faltas de accesibilidad.
 - Dado cada página de Talento, cuando se abre, entonces dice «Coddvisor
   Talento», la línea de servicio privado y el enlace al libro de
   reclamaciones, y la revisión de accesibilidad no encuentra faltas.
+
+## RF-TAL-20 Lo que vence se anonimiza
+
+Ola: 5
+
+**La regla.** Un trabajo de fondo vacía lo que ya no hace falta guardar de
+una persona, sin que nadie lo pida: la postulación a un aviso que terminó
+(venció, o se cerró antes) hace más días que los de la política, con sus
+mensajes, sus entrevistas y su historia; la postulación vista de hace más de
+su plazo, que deja de decir cuál era y sigue contando para el negocio; el
+perfil de la cuenta que no entra hace más de su plazo, que se olvida como en
+RF-TAL-16, salvo si es integrante de un negocio o del equipo de Coddvisor; y
+quién reportó, en los casos resueltos hace más de su plazo. Lo que se vacía
+queda vacío, como al olvidar, y los libros no cambian. Si la persona está
+haciendo algo en ese momento, el trabajo la salta y la toma en la vuelta
+siguiente. Correrlo dos veces, o dos a la vez, no vacía nada dos veces.
+
+**De fábrica.** Con fecha y por país, en la política de empleo, pendientes de
+confirmar con el abogado (decisiones D7 y D8): los días para vaciar una
+postulación desde que terminó su aviso (730), los días de una postulación
+vista (730), los días de un perfil sin uso (730) y los días de quién reportó
+en un caso resuelto (180).
+
+**Casos que cubre su prueba:**
+
+- Dada una postulación a un aviso que terminó hace más que el plazo, cuando
+  corre el trabajo, entonces queda vacía con sus mensajes, sus entrevistas y
+  su historia, y una postulación reciente no cambia.
+- Dado un aviso cerrado antes de vencer, entonces el plazo cuenta desde que
+  se cerró.
+- Dado un plazo distinto para un país desde una fecha, entonces vale para los
+  avisos de ese país desde esa fecha.
+- Dada una postulación vista hace más que el plazo, entonces la vista deja de
+  decir cuál era y el negocio la sigue contando.
+- Dado un perfil sin entrar hace más que el plazo, entonces se olvida; si la
+  cuenta es integrante de un negocio o del equipo, o entró hace poco, no.
+- Dado un caso de reportes resuelto hace más que el plazo, entonces ya no
+  dice quién reportó.
+- Dado el trabajo corrido dos veces, o dos a la vez, entonces cada fila se
+  vacía una sola vez.
+- Dada la persona postulando u olvidándose en ese momento, cuando corre el
+  trabajo, entonces la salta sin esperarla y la vacía en la vuelta siguiente,
+  sin tocar lo que acaba de escribir.
+- Dado otro rol que no es el de los trabajos, cuando llama al trabajo,
+  entonces se rechaza.

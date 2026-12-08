@@ -55,6 +55,8 @@ const entorno = {
   BASE_DE_DATOS_URL: "postgres://no-se-usa",
   BASE_DE_DATOS_URL_AUTENTICACION: "postgres://no-se-usa",
   PUERTO,
+  REPORTES_POR_IP_POR_HORA: 30,
+  CABECERA_DE_LA_IP: "cf-connecting-ip",
 };
 // El origen de la prueba es http://localhost: Chromium lo trata como seguro y
 // acepta la cookie __Host- con Secure, igual que en https.

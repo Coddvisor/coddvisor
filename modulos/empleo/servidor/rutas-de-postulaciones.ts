@@ -53,6 +53,7 @@ import {
   type SituacionDePostulacion,
   Toque,
 } from "../contratos/postulacion.ts";
+import { ReportarAviso, ReporteRecibido } from "../contratos/reporte.ts";
 import { ConId, crearContextos, cuerpo, type EnContexto, fecha, json, problema } from "./comun.ts";
 import { conOtraClave, type Fallo, respuesta } from "./problema.ts";
 import type { BaseDeEmpleo, LeerSesion, PorteroDeEmpleo } from "./puertas.ts";
@@ -325,6 +326,20 @@ const rutaBloquear = createRoute({
     403: problema("Sin sesión"),
     404: problema("No es de la persona"),
     409: problema("El op_id se usó con otra postulación"),
+  },
+});
+const rutaReportar = createRoute({
+  method: "post",
+  path: "/api/talento/mis-postulaciones/{id}/reportar",
+  request: { params: ConId, ...cuerpo(ReportarAviso) },
+  responses: {
+    202: json(ReporteRecibido, "Recibido, aunque el aviso ya no esté a la vista (RF-TAL-17)"),
+    400: problema("Datos inválidos o un motivo que no es de la lista"),
+    403: problema("Sin sesión"),
+    404: problema("No es de la persona"),
+    409: problema("El op_id se usó con otros datos"),
+    429: problema("La cuenta llegó a su tope de reportes del día"),
+    503: problema("La política de los reportes no tiene un valor vigente"),
   },
 });
 const rutaSeguimiento = createRoute({
@@ -881,6 +896,27 @@ export function rutasDePostulaciones(d: DependenciasDePostulaciones) {
     });
     if (es(r)) return fallar(r.fallo, DE_LA_POSTULACION);
     return c.json({ id, negocioBloqueado: r.ok }, 200);
+  });
+
+  // --- R5: la persona reporta el aviso de su postulación (RF-TAL-17) ---------
+  app.openapi(rutaReportar, async (c) => {
+    const { id } = c.req.valid("param");
+    const { opId, motivo } = c.req.valid("json");
+    const r = await conPersona(c.req.raw.headers, async (tx) => {
+      const [f] = await tx.consultar<{ r: string | null }>(
+        "select empleo.reportar_desde_postulacion($1, $2, $3) as r",
+        [opId, id, motivo],
+      );
+      if (f?.r !== "recibido")
+        throw new Error("empleo.reportar_desde_postulacion no devolvió recibido");
+      return true as const;
+    });
+    if (es(r))
+      return fallar(r.fallo, {
+        ...DE_LA_POSTULACION,
+        "talento.errores.postular_no_disponible": "talento.errores.reportar_no_disponible",
+      });
+    return c.json({ recibido: r.ok }, 202);
   });
 
   // --- R4: el negocio -------------------------------------------------------
