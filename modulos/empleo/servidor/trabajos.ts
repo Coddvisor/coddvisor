@@ -77,6 +77,8 @@ export interface VueltaDeAnonimizar {
   readonly vistas: number;
   readonly perfiles: number;
   readonly reportes: number;
+  /** Las invitaciones a un negocio que vencieron sin aceptarse y perdieron su correo. */
+  readonly invitaciones: number;
   readonly cursor: string | null;
 }
 
@@ -155,7 +157,7 @@ export function trabajosDeEmpleo(d: DependenciasDeTrabajos): DefinicionDeTrabajo
       // La peor corrida: cada vuelta hasta su statement_timeout, y un margen.
       segundosMaximos: lotes.vueltasDeAnonimizar * SEGUNDOS_POR_TRANSACCION + 60,
       async manejar(datos) {
-        const total = { postulaciones: 0, vistas: 0, perfiles: 0, reportes: 0 };
+        const total = { postulaciones: 0, vistas: 0, perfiles: 0, reportes: 0, invitaciones: 0 };
         // Una corrida que siguió a otra empieza donde aquella dejó las cuentas sin uso.
         let cursor: string | null =
           typeof datos.desde === "string" && UUID.test(datos.desde) ? datos.desde : null;
@@ -180,9 +182,14 @@ export function trabajosDeEmpleo(d: DependenciasDeTrabajos): DefinicionDeTrabajo
           total.vistas += v.vistas;
           total.perfiles += v.perfiles;
           total.reportes += v.reportes;
+          total.invitaciones += v.invitaciones;
           cursor = v.cursor;
           if (!cursor) perfiles = false;
-          if (v.postulaciones + v.vistas + v.perfiles + v.reportes === 0 && !cursor) break;
+          if (
+            v.postulaciones + v.vistas + v.perfiles + v.reportes + v.invitaciones === 0 &&
+            !cursor
+          )
+            break;
         }
         // Se acabaron las vueltas con perfiles por mirar: otra corrida sigue
         // desde ahí, con la misma clave que el cron (espera a que esta termine).
@@ -192,7 +199,7 @@ export function trabajosDeEmpleo(d: DependenciasDeTrabajos): DefinicionDeTrabajo
             { desde: cursor },
             { unoPorClave: CLAVE_DE_ANONIMIZAR },
           );
-        return `vueltas ${vueltas}: ${total.postulaciones} postulaciones, ${total.vistas} vistas, ${total.perfiles} perfiles, ${total.reportes} reportes`;
+        return `vueltas ${vueltas}: ${total.postulaciones} postulaciones, ${total.vistas} vistas, ${total.perfiles} perfiles, ${total.reportes} reportes, ${total.invitaciones} invitaciones`;
       },
     },
   ];

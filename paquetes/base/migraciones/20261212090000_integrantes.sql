@@ -170,9 +170,15 @@ create index invitacion_rol on identidad.invitacion (tenant_id, rol_codigo);
 create unique index operacion_unica on identidad.operacion (tenant_id, op_id) where estado = 'activo';
 
 -- El alta permitida que da una invitación vence con ella.
-alter table control.alta_permitida add column invitacion_id uuid;
-comment on column control.alta_permitida.invitacion_id is 'La invitación que dio esta alta, si la dio una. Sin clave foránea: la invitación es de un negocio y esta tabla no. Se desactiva al aceptar o cancelar.';
+alter table control.alta_permitida add column invitacion_id uuid, add column negocio_id uuid,
+  add constraint alta_permitida_negocio_fkey foreign key (negocio_id) references nucleo.tenant (id) on delete restrict,
+  add constraint alta_permitida_invitacion_con_negocio check ((invitacion_id is null) = (negocio_id is null));
+comment on column control.alta_permitida.invitacion_id is 'La invitación que dio esta alta, si la dio una. Sin clave foránea: la invitación es de un negocio y esta tabla no. Se desactiva al aceptar o cancelar; al vencer, además pierde el correo (identidad.vaciar_invitaciones_vencidas).';
+comment on column control.alta_permitida.negocio_id is 'El negocio de la invitación que dio esta alta, si la dio una: con él, el trabajo que vacía las vencidas abre ese negocio. No se llama tenant_id: esta tabla es del plano de control.';
 create index alta_permitida_invitacion on control.alta_permitida (invitacion_id) where invitacion_id is not null;
+create index alta_permitida_invitacion_vencida on control.alta_permitida (vigente_hasta, id)
+  where invitacion_id is not null and estado = 'activo';
+create index alta_permitida_negocio on control.alta_permitida (negocio_id) where negocio_id is not null;
 
 -- ---------------------------------------------------------------------------
 -- Los datos de fábrica.
@@ -554,8 +560,8 @@ begin
   insert into identidad.invitacion (tenant_id, id, correo, token_resumen, rol_codigo, establecimiento_id, vence_en, invito_membresia_id)
     values (v_tenant, v_id, v_correo, p_token_resumen, p_rol, p_local, v_vence, v_actor);
   -- Si la persona no tiene cuenta, entra con Google por esta alta, que vence con la invitación.
-  insert into control.alta_permitida (id, correo, vigente_desde, vigente_hasta, invitacion_id)
-    values (nucleo.uuid_nuevo(), v_correo, pg_catalog.now(), v_vence, v_id);
+  insert into control.alta_permitida (id, correo, vigente_desde, vigente_hasta, invitacion_id, negocio_id)
+    values (nucleo.uuid_nuevo(), v_correo, pg_catalog.now(), v_vence, v_id, v_tenant);
   perform identidad.anotar_operacion(p_op_id, 'invitar', v_huella, pg_catalog.jsonb_build_object('id', v_id));
   return query select v_id, v_vence;
 end
@@ -1678,3 +1684,217 @@ end
 $$;
 comment on function empleo.postulaciones_del_aviso(uuid, uuid, integer) is 'Las postulaciones de un aviso del negocio abierto (CV043 si no es suyo), para quien puede revisar en su local: hasta 50 por vez desde el cursor, con la situación (realizada si era aceptada y su hora ya pasó), el momento de su última entrevista y si es de quien mira (es_suya: la que postuló antes de sumarse al negocio, que no puede leer ni tocar, CV093), sin datos personales (ni el celular ni la dirección) y sin gastar lecturas. No muestra las retiradas ni las olvidadas.';
 grant execute on function empleo.postulaciones_del_aviso(uuid, uuid, integer) to coddvisor_app;
+
+-- ---------------------------------------------------------------------------
+-- La invitación vencida no guarda el correo (RF-TAL-20): la vacía el trabajo
+-- anonimizar_vencidos, por la puerta de identidad.
+-- ---------------------------------------------------------------------------
+create function identidad.vaciar_invitaciones_vencidas(p_lote integer) returns integer
+  language plpgsql volatile
+  set search_path = ''
+  as $$
+declare
+  v_alta record;
+  v_hechas integer := 0;
+begin
+  if p_lote is null or p_lote < 1 or p_lote > 1000 then
+    raise exception 'El lote va de 1 a 1000' using errcode = '22023';
+  end if;
+  -- Las altas de invitación que siguen activas y ya vencieron, las más viejas
+  -- primero: la de una invitación pendiente que nadie aceptó, o la de una que
+  -- vencer_invitaciones ya dio por vencida al invitar en su negocio.
+  for v_alta in
+    select a.id, a.invitacion_id, a.negocio_id from control.alta_permitida a
+      where a.invitacion_id is not null and a.estado = 'activo' and a.vigente_hasta <= pg_catalog.now()
+      order by a.vigente_hasta, a.id
+      limit p_lote
+  loop
+    -- Primero el candado de los integrantes del negocio, sin esperar (el de
+    -- invitar, aceptar y cancelar); después la fila del alta, sin esperar. Si
+    -- el negocio está invitando o aceptando ahora, queda para la próxima vuelta.
+    continue when not pg_catalog.pg_try_advisory_xact_lock(
+      pg_catalog.hashtextextended('identidad.integrantes|' || v_alta.negocio_id::text, 0));
+    perform 1 from control.alta_permitida a where a.id = v_alta.id and a.estado = 'activo' for update skip locked;
+    continue when not found;
+    -- La invitación es del negocio: se abre solo ese, sin cuenta (sella el sistema).
+    perform nucleo.firmar_contexto(v_alta.negocio_id, null);
+    update identidad.invitacion set situacion = 'vencida', correo = null
+      where tenant_id = v_alta.negocio_id and id = v_alta.invitacion_id
+        and situacion = 'pendiente' and estado = 'activo' and vence_en <= pg_catalog.now();
+    perform nucleo.firmar_contexto(null, null);
+    -- El alta no vale desde que venció: pierde el correo y queda inactiva.
+    update control.alta_permitida set correo = 'vencida:' || id::text, estado = 'inactivo' where id = v_alta.id;
+    v_hechas := v_hechas + 1;
+  end loop;
+  return v_hechas;
+end
+$$;
+comment on function identidad.vaciar_invitaciones_vencidas(integer) is 'Hasta p_lote altas permitidas de invitaciones que vencieron y siguen activas, las más viejas primero: pasa su invitación a vencida y le vacía el correo si seguía pendiente, y cambia el correo del alta por vencida:<id> y la deja inactiva (RF-TAL-20). Prueba el candado de los integrantes del negocio y la fila del alta sin esperar: lo que está ocupado queda para la próxima vuelta. Abre cada negocio sin cuenta y lo cierra. Devuelve cuántas vació. La llama solo empleo.trabajo_anonimizar_vencidos, sin contexto abierto; la aplicación no la ejecuta.';
+
+-- reemplaza: empleo.trabajo_anonimizar_vencidos (20261211110000_empleo_trabajos.sql).
+-- Misma firma. Suma la quinta fase: las invitaciones que vencieron sin
+-- aceptarse pierden su correo y el de su alta permitida
+-- (identidad.vaciar_invitaciones_vencidas), y lo devuelve en «invitaciones».
+-- Antes el correo de una invitación vencida quedaba en su alta para siempre.
+create or replace function empleo.trabajo_anonimizar_vencidos(p_lote integer, p_cursor uuid, p_perfiles boolean default true)
+  returns jsonb
+  language plpgsql volatile
+  security definer
+  set search_path = ''
+  as $$
+declare
+  v_ahora timestamptz := pg_catalog.now();
+  v_fila record;
+  v_cuenta uuid;
+  v_postulaciones integer := 0;
+  v_vistas integer := 0;
+  v_perfiles integer := 0;
+  v_reportes integer := 0;
+  v_invitaciones integer := 0;
+  v_leidas integer := 0;
+  v_cursor uuid;
+  v_hasta timestamptz;
+  v_sin_uso_desde timestamptz;
+  v_leidas_reportes integer;
+  v_cuentas uuid[];
+  v_espera text;
+begin
+  perform empleo.revisar_trabajo();
+  perform empleo.revisar_lote(p_lote);
+  -- Sella como el sistema; la puerta de la clase persona deja ver y vaciar lo de cualquiera.
+  perform nucleo.firmar_contexto(null, null);
+  perform nucleo.abrir_puerta('empleo.anonimizar_vencidos');
+
+  -- 1. Las postulaciones de avisos que terminaron (vencieron, o se cerraron
+  -- antes) hace más que el plazo de su país vigente hoy.
+  -- El plazo más corto de hoy da el rango que sirve con los índices
+  -- (aviso_publicado_vence y aviso_publicado_cerrado); después rige el de cada país.
+  v_hasta := v_ahora - pg_catalog.make_interval(days => empleo.plazo_menor_de_hoy('talento.dias_para_anonimizar_postulacion'));
+  for v_fila in
+    select p.id, p.cuenta_id from empleo.aviso_publicado a
+      join empleo.postulacion p on p.aviso_publicado_id = a.id and p.situacion <> 'olvidada'
+      where (a.vence_en < v_hasta or (a.situacion = 'cerrado' and a.actualizado_en < v_hasta))
+        and least(a.vence_en, case when a.situacion = 'cerrado' then a.actualizado_en end)
+            < v_ahora - pg_catalog.make_interval(days => empleo.politica_de_hoy(a.pais_codigo, 'talento.dias_para_anonimizar_postulacion'))
+      order by p.id
+      limit p_lote
+  loop
+    -- Primero el candado de la persona, sin esperar; después la fila, sin
+    -- esperar. Si la persona hace algo ahora (postular, retirar, olvidarse),
+    -- queda para la próxima vuelta y su fila no queda trabada por esta.
+    if v_fila.cuenta_id is not null and not pg_catalog.pg_try_advisory_xact_lock(
+         pg_catalog.hashtextextended('empleo.persona|' || v_fila.cuenta_id::text, 0)) then
+      continue;
+    end if;
+    perform 1 from empleo.postulacion p where p.id = v_fila.id and p.situacion <> 'olvidada'
+      for update skip locked;
+    continue when not found;
+    perform empleo.vaciar_postulacion(v_fila.id);
+    v_postulaciones := v_postulaciones + 1;
+  end loop;
+
+  -- 2. Las vistas más viejas que el plazo pierden su postulación: la lectura sigue contada.
+  update control.postulacion_vista v set postulacion_id = null
+    where v.id in (
+      select x.id from control.postulacion_vista x
+        join empleo.postulacion p on p.id = x.postulacion_id
+        join empleo.aviso_publicado a on a.id = p.aviso_publicado_id
+        where x.postulacion_id is not null
+          and x.leido_en < v_ahora - pg_catalog.make_interval(days => empleo.plazo_menor_de_hoy('talento.dias_de_vistas'))
+          and x.leido_en < v_ahora - pg_catalog.make_interval(days => empleo.politica_de_hoy(a.pais_codigo, 'talento.dias_de_vistas'))
+        order by x.leido_en
+        limit p_lote
+        for update of x skip locked);
+  get diagnostics v_vistas = row_count;
+
+  -- 3. El perfil sin uso: olvido completo, por el camino de olvidar_persona
+  -- (D8), salvo si es integrante activo de un negocio o del equipo de
+  -- Coddvisor (RF-TAL-20). Una persona no es de un país: rige el plazo de
+  -- todo país. Recorre los perfiles (no todas las cuentas) en orden de
+  -- cuenta, desde el cursor. No anota control.olvido: si una copia vieja
+  -- vuelve, la próxima vuelta lo vence otra vez. Con p_perfiles en falso
+  -- (la corrida ya recorrió todos), no la hace.
+  if p_perfiles then
+    v_sin_uso_desde := v_ahora - pg_catalog.make_interval(days => empleo.politica_de_hoy(null, 'talento.dias_perfil_sin_uso'));
+    v_cuentas := array(select f.cuenta_id from empleo.perfil_postulante f
+                         where f.cuenta_id is not null and (p_cursor is null or f.cuenta_id > p_cursor)
+                         order by f.cuenta_id
+                         limit p_lote);
+    v_leidas := coalesce(pg_catalog.cardinality(v_cuentas), 0);
+    v_cursor := v_cuentas[v_leidas];
+    -- Olvidar a una persona no espera a nadie: si otra operación tiene una
+    -- fila suya (una lectura, una sesión, un reporte en revisión), la espera
+    -- se corta enseguida y la persona queda para la próxima vuelta. Sin esto,
+    -- cada persona así esperaba el lock_timeout del proceso (5 s). Solo en
+    -- esta fase; al terminarla vuelve el de antes.
+    v_espera := pg_catalog.current_setting('lock_timeout');
+    perform pg_catalog.set_config('lock_timeout', '50ms', true);
+    for v_cuenta in select u from identidad.ultima_entrada_antes_de(v_sin_uso_desde, v_cuentas) u loop
+      continue when not pg_catalog.pg_try_advisory_xact_lock(
+        pg_catalog.hashtextextended('empleo.persona|' || v_cuenta::text, 0));
+      -- Con su candado (el que toma también la membresía que nace): si se
+      -- volvió integrante de un negocio o entró mientras corría la vuelta, ya
+      -- no se olvida.
+      continue when identidad.es_integrante(v_cuenta);
+      continue when not exists (select 1 from identidad.ultima_entrada_antes_de(v_sin_uso_desde, array[v_cuenta]));
+      -- Una cuenta del equipo de Coddvisor con su rol vigente no se olvida (CV072): se salta.
+      continue when exists (select 1 from control.equipo_coddvisor e
+                            where e.cuenta_id = v_cuenta and e.estado = 'activo'
+                              and (e.vigente_hasta is null or v_ahora < e.vigente_hasta));
+      begin
+        -- Sus postulaciones, sin esperar a nadie: si otra operación tiene una
+        -- (retirar un aviso, una lectura), la persona queda para la próxima vuelta.
+        perform 1 from empleo.postulacion p where p.cuenta_id = v_cuenta order by p.id for update nowait;
+        perform empleo.olvidar_persona_de(v_cuenta, false);
+        v_perfiles := v_perfiles + 1;
+      exception when lock_not_available or deadlock_detected then
+        -- El punto de guardado se deshizo: nada de esta persona cambió.
+        null;
+      end;
+      -- Olvidar cierra la puerta al terminar: se vuelve a abrir para la siguiente.
+      perform nucleo.abrir_puerta('empleo.anonimizar_vencidos');
+    end loop;
+    perform pg_catalog.set_config('lock_timeout', v_espera, true);
+  end if;
+
+  -- 4. La cuenta de quien reportó, pasado el plazo desde que su caso se resolvió.
+  update control.reporte_de_aviso r set cuenta_id = null
+    where r.id in (
+      select x.id from control.reporte_de_aviso x
+        join control.revision_del_equipo c on c.id = x.revision_id
+        join empleo.aviso_publicado a on a.id = x.aviso_publicado_id
+        where x.cuenta_id is not null and c.situacion <> 'pendiente' and c.resuelto_en is not null
+          and c.resuelto_en < v_ahora - pg_catalog.make_interval(days => empleo.politica_de_hoy(a.pais_codigo, 'talento.dias_de_reportes'))
+        order by x.id
+        limit p_lote
+        for update of x skip locked);
+  get diagnostics v_reportes = row_count;
+  -- Lo que solo se contó con una cuenta: pasado el día, ya no cuenta para su tope.
+  update control.reporte_contado_de_cuenta k set cuenta_id = null
+    where k.id in (
+      select x.id from control.reporte_contado_de_cuenta x
+        where x.cuenta_id is not null and x.reportado_en < v_ahora - interval '1 day'
+        order by x.reportado_en
+        limit p_lote
+        for update of x skip locked);
+  get diagnostics v_leidas_reportes = row_count;
+  v_reportes := v_reportes + v_leidas_reportes;
+
+  -- 5. Las invitaciones que vencieron sin aceptarse: identidad vacía su correo
+  -- y el de su alta permitida, sin esperar a nadie (RF-TAL-20). Empleo no
+  -- escribe las tablas de identidad: llama su puerta.
+  v_invitaciones := identidad.vaciar_invitaciones_vencidas(p_lote);
+
+  perform nucleo.cerrar_puerta();
+  return pg_catalog.jsonb_build_object(
+    'postulaciones', v_postulaciones,
+    'vistas', v_vistas,
+    'perfiles', v_perfiles,
+    'reportes', v_reportes,
+    'invitaciones', v_invitaciones,
+    -- Si se leyó un lote entero de perfiles, la próxima llamada sigue desde aquí;
+    -- vacío, ya se recorrieron todos.
+    'cursor', case when v_leidas = p_lote then v_cursor end);
+end
+$$;
+comment on function empleo.trabajo_anonimizar_vencidos(integer, uuid, boolean) is 'Una vuelta del trabajo anonimizar_vencidos (RF-TAL-20), en este orden y hasta el lote (de 1 a 1000) en cada fase: vacía las postulaciones de avisos que terminaron (vencieron, o se cerraron antes) hace más de talento.dias_para_anonimizar_postulacion (empleo.vaciar_postulacion); quita la postulación de las vistas más viejas que talento.dias_de_vistas (la lectura sigue contada); si p_perfiles, olvida por completo el perfil sin uso por talento.dias_perfil_sin_uso (empleo.olvidar_persona_de, sin anotar control.olvido), recorriendo los perfiles desde el cursor y saltando al integrante activo de un negocio, a quien es del equipo de Coddvisor y a quien volvió a entrar; y vacía la cuenta de los reportes cuyo caso se resolvió hace más de talento.dias_de_reportes y la de lo que solo se contó hace más de un día; y vacía el correo de las invitaciones a un negocio que vencieron sin aceptarse y el de su alta permitida (identidad.vaciar_invitaciones_vencidas). Rige la política vigente hoy del país del aviso (sin una, CV070). Primero prueba el candado de la persona y después la fila, sin esperar; el perfil sin uso, con el candado de la persona tomado, vuelve a mirar si es integrante y su última entrada, y se olvida en un punto de guardado con un lock_timeout de 50 ms: si otra operación tiene algo suyo, la salta enseguida sin deshacer la vuelta. Sella como el sistema. Nunca toca los libros. Devuelve cuántas filas vació por fase (invitaciones, las de la quinta) y el cursor de los perfiles (vacío si no quedan). Solo coddvisor_trabajos sin contexto (CV083).';

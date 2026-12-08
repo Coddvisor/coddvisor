@@ -305,7 +305,11 @@ servidor de Fly en São Paulo.
   (hoy hay uno). No hay un trabajo que cierre los avisos vencidos: se ocultan
   al leer, sin un trabajo que pueda fallar (decisión D9 del plan de R5). Con
   pg-boss llegan en R5 dos trabajos: `revisar_ruc` (RF-TAL-04) y
-  `anonimizar_vencidos` (RF-TAL-20).
+  `anonimizar_vencidos` (RF-TAL-20). Desde R6, `anonimizar_vencidos` tiene
+  una quinta fase: el correo de las invitaciones vencidas, por la puerta de
+  identidad `identidad.vaciar_invitaciones_vencidas` (empleo no escribe las
+  tablas de identidad), y la vuelta lo cuenta en `invitaciones`. (Cambio del
+  8-dic-2026: antes, cuatro fases.)
 - **Lo que dejó la revisión adversaria de R2.**
   - Un aviso **pausado no se cambia**, como uno publicado: volver a
     publicarlo saca lo que ya estaba publicado, con el nombre público según la

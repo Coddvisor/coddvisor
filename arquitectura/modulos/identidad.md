@@ -100,6 +100,7 @@ y sesiones, y eliminar es cambiar el `estado` (RNF-INT-02).
 | `identidad.olvidar_cuenta` | Solo `empleo.olvidar_persona_de`, que la llama al final de olvidar a una persona (al pedir Olvidarme o desde el trabajo `anonimizar_vencidos`), después de vaciar lo de empleo | Vacía el navegador de las sesiones y, si la cuenta nunca fue integrante de un negocio, olvida su identidad. La aplicación no la ejecuta |
 | `identidad.ultima_entrada_antes_de` | Solo `empleo.trabajo_anonimizar_vencidos` (RF-TAL-20), al elegir los perfiles sin uso y otra vez con el candado de la persona tomado | De las cuentas que recibe, las vivas que nacieron antes de la fecha y no entraron ni usaron una sesión desde entonces. Así empleo no lee `control.sesion` |
 | `identidad.es_integrante` | Solo `empleo.trabajo_anonimizar_vencidos` | Si la cuenta tiene hoy una membresía activa en algún negocio: su perfil sin uso no se olvida |
+| `identidad.vaciar_invitaciones_vencidas` | Solo `empleo.trabajo_anonimizar_vencidos`, sin contexto (R6) | Las invitaciones que vencieron sin aceptarse quedan vencidas y sin correo, y su alta permitida, inactiva y sin el correo (RF-TAL-20). Salta sin esperar el negocio que está invitando o aceptando |
 
 Las rutas de `identidad` en el servidor son `/api/auth/*`, `GET /api/cuenta`,
 `POST /api/sesion/negocio`, `POST /api/negocios`, las del segundo paso y las
@@ -266,7 +267,14 @@ decidió el 8 de diciembre de 2026: integrantes (R6)».
 - **Aceptar.** `POST /api/invitaciones/ver` y `/aceptar` con el código que va
   después de `#` (nunca en la dirección, que queda en registros). Un solo uso,
   solo para la cuenta con ese correo; al aceptar se vacía el correo de la
-  invitación y se desactiva el alta. Quien estaba de baja vuelve con la misma
+  invitación y se desactiva el alta. Si vence sin aceptarse, el trabajo
+  `anonimizar_vencidos` de empleo llama a
+  `identidad.vaciar_invitaciones_vencidas`: la invitación queda vencida y sin
+  correo, y su alta, inactiva y con `vencida:<id>` en lugar del correo
+  (RF-TAL-20). El alta guarda el negocio de la invitación
+  (`control.alta_permitida.negocio_id`) para que el trabajo abra solo ese
+  negocio. (Cambio del 8-dic-2026: antes, el correo de una invitación vencida
+  quedaba en su alta permitida.) Quien estaba de baja vuelve con la misma
   membresía y el rol nuevo. El negocio queda activo en la sesión.
 - **Tope.** El derecho del plan `identidad.integrantes_por_negocio` cuenta las
   membresías activas y las invitaciones pendientes (de fábrica: gratis 1,

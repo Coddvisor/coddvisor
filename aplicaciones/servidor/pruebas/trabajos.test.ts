@@ -192,7 +192,7 @@ describe("RF-TAL-20: anonimizar_vencidos", () => {
     expect(de(reciente)?.situacion).not.toBe("olvidada");
     // La segunda corrida no encuentra nada.
     expect(await trabajos().de("anonimizar_vencidos").manejar({}, "x")).toBe(
-      "vueltas 1: 0 postulaciones, 0 vistas, 0 perfiles, 0 reportes",
+      "vueltas 1: 0 postulaciones, 0 vistas, 0 perfiles, 0 reportes, 0 invitaciones",
     );
   });
 });
@@ -252,9 +252,9 @@ describe("RF-TAL-20: la fase de los perfiles no vuelve a empezar en la misma cor
     // Primera vuelta: perfiles hasta el final (cursor vacío) y postulaciones
     // pendientes. Las siguientes: solo postulaciones, hasta que no queda nada.
     const respuestas = [
-      { postulaciones: 1, vistas: 0, perfiles: 1, reportes: 0, cursor: null },
-      { postulaciones: 1, vistas: 0, perfiles: 0, reportes: 0, cursor: null },
-      { postulaciones: 0, vistas: 0, perfiles: 0, reportes: 0, cursor: null },
+      { postulaciones: 1, vistas: 0, perfiles: 1, reportes: 0, invitaciones: 0, cursor: null },
+      { postulaciones: 1, vistas: 0, perfiles: 0, reportes: 0, invitaciones: 0, cursor: null },
+      { postulaciones: 0, vistas: 0, perfiles: 0, reportes: 0, invitaciones: 0, cursor: null },
     ];
     const base: BaseDeEmpleo = {
       async enTransaccion(fn) {

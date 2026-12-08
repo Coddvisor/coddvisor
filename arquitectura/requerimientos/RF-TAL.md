@@ -542,7 +542,10 @@ mensajes, sus entrevistas y su historia; la postulación vista de hace más de
 su plazo, que deja de decir cuál era y sigue contando para el negocio; el
 perfil de la cuenta que no entra hace más de su plazo, que se olvida como en
 RF-TAL-16, salvo si es integrante de un negocio o del equipo de Coddvisor; y
-quién reportó, en los casos resueltos hace más de su plazo. Lo que se vacía
+quién reportó, en los casos resueltos hace más de su plazo. También vacía el
+correo de una invitación a un negocio que venció sin aceptarse, y el de su
+alta permitida, que deja de valer. (Cambio del 8-dic-2026: antes, el correo
+de una invitación vencida quedaba en su alta permitida.) Lo que se vacía
 queda vacío, como al olvidar, y los libros no cambian. Si la persona está
 haciendo algo en ese momento, el trabajo la salta y la toma en la vuelta
 siguiente. Correrlo dos veces, o dos a la vez, no vacía nada dos veces.
@@ -575,3 +578,6 @@ en un caso resuelto (180).
   sin tocar lo que acaba de escribir.
 - Dado otro rol que no es el de los trabajos, cuando llama al trabajo,
   entonces se rechaza.
+- Dada una invitación que venció sin aceptarse, cuando corre el trabajo,
+  entonces queda vencida y sin correo, su alta permitida queda inactiva y sin
+  el correo, y una invitación vigente no cambia.

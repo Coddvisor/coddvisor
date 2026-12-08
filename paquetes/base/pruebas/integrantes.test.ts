@@ -5,7 +5,7 @@
 // se suma al negocio. Lo que pasa a la vez va en las carreras del servidor.
 import type { PGlite } from "@electric-sql/pglite";
 import { afterAll, assert, beforeAll, describe, it } from "vitest";
-import { baseMigrada, codigoDeError, cuentaDePrueba } from "./apoyo.ts";
+import { baseMigrada, codigoDeError, cuentaDePrueba, enTransaccion } from "./apoyo.ts";
 import {
   avisoVisible,
   type Equipo,
@@ -712,5 +712,109 @@ describe("RF-TAL-18: quien postuló y después se suma al negocio no toca su pos
     assert.deepStrictEqual(suya, { [propia]: true, [ajena]: false });
     const deLaDuena = Object.fromEntries((await lista(g.cuenta)).map((f) => [f.id, f.es_suya]));
     assert.deepStrictEqual(deLaDuena, { [propia]: false, [ajena]: false });
+  });
+});
+
+describe("RF-TAL-20: la invitación vencida no guarda el correo", () => {
+  /** Corre fn con el rol de los trabajos y vuelve al dueño de la base, en la transacción en curso. */
+  async function comoTrabajos<T>(fn: () => Promise<T>): Promise<T> {
+    await db.exec("set local role coddvisor_trabajos");
+    try {
+      return await fn();
+    } finally {
+      await db.exec("reset role");
+    }
+  }
+
+  const invitacionYAlta = async (id: string) => {
+    const i = await db.query<{ situacion: string; correo: string | null }>(
+      "select situacion, correo from identidad.invitacion where id = $1",
+      [id],
+    );
+    const a = await db.query<{ estado: string; correo: string }>(
+      "select estado, correo from control.alta_permitida where invitacion_id = $1",
+      [id],
+    );
+    return { invitacion: i.rows[0], alta: a.rows[0] };
+  };
+
+  it("RF-TAL-20: anonimizar_vencidos vacía el correo de la invitación vencida y desactiva su alta; la vigente no la toca", async () => {
+    const g = await negocioNuevo(db);
+    await conPlan(g);
+    const sesion = await sesionConSegundoPaso(g.cuenta);
+    const correoViejo = `vencida-${crypto.randomUUID()}@ejemplo.pe`;
+    const correoNuevo = `vigente-${crypto.randomUUID()}@ejemplo.pe`;
+    const vieja = await invitar(g, sesion, correoViejo, "vendedor", g.local);
+    const nueva = await invitar(g, sesion, correoNuevo, "vendedor", g.local);
+    await enTransaccion(db, async () => {
+      // Como el dueño de la base: la invitación y su alta vencieron ayer.
+      await db.query(
+        "update identidad.invitacion set vence_en = now() - interval '1 day' where id = $1",
+        [vieja.id],
+      );
+      await db.query(
+        `update control.alta_permitida set vigente_desde = now() - interval '8 days',
+           vigente_hasta = now() - interval '1 day' where invitacion_id = $1`,
+        [vieja.id],
+      );
+      const r = await comoTrabajos(
+        async () =>
+          (
+            await db.query<{ r: { invitaciones: number } }>(
+              "select empleo.trabajo_anonimizar_vencidos(500, null) as r",
+            )
+          ).rows[0]?.r,
+      );
+      assert.strictEqual(r?.invitaciones, 1);
+      const v = await invitacionYAlta(vieja.id);
+      assert.deepStrictEqual(v.invitacion, { situacion: "vencida", correo: null });
+      assert.strictEqual(v.alta?.estado, "inactivo");
+      assert.notInclude(v.alta?.correo ?? "", correoViejo);
+      const n = await invitacionYAlta(nueva.id);
+      assert.deepStrictEqual(n.invitacion, { situacion: "pendiente", correo: correoNuevo });
+      assert.deepStrictEqual(n.alta, { estado: "activo", correo: correoNuevo });
+      // La vuelta siguiente no encuentra nada más.
+      const otra = await comoTrabajos(
+        async () =>
+          (
+            await db.query<{ r: { invitaciones: number } }>(
+              "select empleo.trabajo_anonimizar_vencidos(500, null) as r",
+            )
+          ).rows[0]?.r,
+      );
+      assert.strictEqual(otra?.invitaciones, 0);
+    });
+  });
+
+  it("RF-TAL-20: la invitación que ya se dio por vencida al invitar también pierde su alta", async () => {
+    const g = await negocioNuevo(db);
+    await conPlan(g);
+    const sesion = await sesionConSegundoPaso(g.cuenta);
+    const correo = `vencida-${crypto.randomUUID()}@ejemplo.pe`;
+    const vieja = await invitar(g, sesion, correo, "vendedor", g.local);
+    await enTransaccion(db, async () => {
+      // Venció ayer y otra invitación del negocio ya la marcó vencida (vencer_invitaciones).
+      await db.query(
+        "update identidad.invitacion set vence_en = now() - interval '1 day', situacion = 'vencida', correo = null where id = $1",
+        [vieja.id],
+      );
+      await db.query(
+        `update control.alta_permitida set vigente_desde = now() - interval '8 days',
+           vigente_hasta = now() - interval '1 day' where invitacion_id = $1`,
+        [vieja.id],
+      );
+      const r = await comoTrabajos(
+        async () =>
+          (
+            await db.query<{ r: { invitaciones: number } }>(
+              "select empleo.trabajo_anonimizar_vencidos(500, null) as r",
+            )
+          ).rows[0]?.r,
+      );
+      assert.strictEqual(r?.invitaciones, 1);
+      const v = await invitacionYAlta(vieja.id);
+      assert.strictEqual(v.alta?.estado, "inactivo");
+      assert.notInclude(v.alta?.correo ?? "", correo);
+    });
   });
 });
