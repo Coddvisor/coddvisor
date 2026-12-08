@@ -12,3 +12,8 @@ export function monto(valor: string, moneda: string): string {
 export function fecha(iso: string): string {
   return new Intl.DateTimeFormat(IDIOMA, { day: "numeric", month: "long" }).format(new Date(iso));
 }
+
+/** Varios nombres en una frase («Cocina, Caja y Reparto»), con la conjunción del idioma. */
+export function lista(nombres: readonly string[]): string {
+  return new Intl.ListFormat(IDIOMA, { type: "conjunction" }).format(nombres);
+}

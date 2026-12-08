@@ -18,12 +18,22 @@ export const SIN_RED = "identidad.errores.sin_red";
 
 export async function pedir<T>(
   ruta: string,
-  { metodo = "GET", cuerpo }: { metodo?: "GET" | "POST" | "PUT"; cuerpo?: unknown } = {},
+  {
+    metodo = "GET",
+    cuerpo,
+    sinCache = false,
+  }: {
+    metodo?: "GET" | "POST" | "PUT";
+    cuerpo?: unknown;
+    /** Saltar la caché del navegador: lo público se guarda un rato y a veces hace falta lo vigente. */
+    sinCache?: boolean;
+  } = {},
 ): Promise<Respuesta<T>> {
   let r: Response;
   try {
     r = await fetch(ruta, {
       method: metodo,
+      cache: sinCache ? "no-store" : "default",
       credentials: "same-origin",
       headers: cuerpo === undefined ? {} : { "content-type": "application/json" },
       body: cuerpo === undefined ? null : JSON.stringify(cuerpo),

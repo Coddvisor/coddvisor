@@ -62,7 +62,7 @@ export const marco = tv({
   slots: {
     raiz: "min-h-dvh flex flex-col bg-background text-foreground font-sans text-body leading-body",
     cabecera: "bg-card border-b border-border",
-    cabeceraDentro: "mx-auto w-full max-w-(--spacing-column) px-4 py-2 flex flex-col gap-1",
+    cabeceraDentro: "mx-auto w-full max-w-column px-4 py-2 flex flex-col gap-1",
     marca: [
       "inline-flex items-center gap-2 min-h-control self-start rounded-control",
       "text-lead font-medium tracking-title text-foreground no-underline",
@@ -80,10 +80,10 @@ export const marco = tv({
       FOCO,
     ],
     lineaPrivada: "text-small text-muted-foreground",
-    contenido: "mx-auto w-full max-w-(--spacing-column) px-4 py-6 flex-1 flex flex-col gap-6",
+    contenido: "mx-auto w-full max-w-column px-4 py-6 flex-1 flex flex-col gap-6",
     pie: "bg-muted border-t border-border",
     pieDentro:
-      "mx-auto w-full max-w-(--spacing-column) px-4 py-6 flex flex-col gap-2 text-small text-muted-foreground",
+      "mx-auto w-full max-w-column px-4 py-6 flex flex-col gap-2 text-small text-muted-foreground",
     enlacePie: [
       "inline-flex items-center self-start min-h-control rounded-control",
       "text-link underline underline-offset-4",
@@ -96,8 +96,15 @@ export const titulo = tv({
   base: "font-sans font-medium tracking-title text-foreground text-balance",
   variants: {
     nivel: { 1: "text-h1", 2: "text-h2" },
+    // Un título al que la pantalla lleva el foco al abrir algo (una hoja): solo
+    // lo enfoca el programa, así que su anillo se ve con cualquier foco, también
+    // después de un toque o un clic.
+    enfocable: {
+      true: "rounded-control focus:outline-solid focus:outline-(length:--focus-ring-width) focus:outline-offset-(--focus-ring-offset) focus:outline-ring",
+      false: "",
+    },
   },
-  defaultVariants: { nivel: 1 },
+  defaultVariants: { nivel: 1, enfocable: false },
 });
 export type PropsDeTitulo = VariantProps<typeof titulo>;
 
@@ -153,6 +160,8 @@ export const listaDeDatos = tv({
     termino: "text-small text-muted-foreground",
     // Un correo largo se parte donde haga falta, sin guion que parezca suyo.
     valor: "text-body font-medium text-foreground wrap-anywhere",
+    // Un dato que falta: la raya, apagada (EX-19).
+    falta: "text-body text-muted-foreground",
   },
 });
 
@@ -165,3 +174,83 @@ export const pila = tv({
   defaultVariants: { espacio: "medio" },
 });
 export type PropsDePila = VariantProps<typeof pila>;
+
+/** Un área para escribir varias líneas: la forma del campo, con relleno arriba y abajo. */
+export const areaDeTexto = tv({
+  base: [
+    "min-h-control w-full rounded-control border border-border-control bg-card px-3 py-2",
+    "font-sans text-body leading-body text-foreground resize-y",
+    FOCO,
+    "focus-visible:border-ring aria-invalid:border-error",
+  ],
+});
+
+/**
+ * Un grupo de casillas o de opciones con su leyenda (EX-18): cada fila mide lo
+ * que un control y se toca en todo su ancho. La marca va en tinta, nunca en ámbar (EX-08).
+ */
+export const grupo = tv({
+  slots: {
+    raiz: "flex flex-col gap-2 border-0 p-0 m-0 min-w-0",
+    leyenda: "text-body font-medium text-foreground mb-2 p-0",
+    fila: [
+      "flex items-start gap-3 min-h-control py-3 px-3 rounded-control border border-border-control bg-card cursor-pointer",
+      "has-checked:border-foreground has-focus-visible:outline-solid has-focus-visible:outline-(length:--focus-ring-width) has-focus-visible:outline-offset-(--focus-ring-offset) has-focus-visible:outline-ring",
+    ],
+    control: "shrink-0 size-check accent-foreground cursor-pointer focus-visible:outline-none",
+    texto: "text-body leading-body text-foreground",
+    ayuda: "text-small text-muted-foreground",
+    error: "flex items-start gap-2 text-small text-error",
+  },
+});
+
+/** La situación de algo en una pastilla: con ícono y texto, nunca solo con el color (EX-18). */
+export const pastilla = tv({
+  base: [
+    "inline-flex items-center gap-2 self-start rounded-pill px-3 py-1",
+    "text-small leading-small font-medium [&>svg]:size-icon-sm [&>svg]:shrink-0",
+  ],
+  variants: {
+    tono: {
+      espera: "bg-muted text-foreground",
+      correcto: "bg-success-surface text-success",
+      aviso: "bg-warning-surface text-warning",
+      cerrado: "bg-muted text-muted-foreground",
+    },
+  },
+  defaultVariants: { tono: "espera" },
+});
+export type PropsDePastilla = VariantProps<typeof pastilla>;
+
+/** Lo que pasó, en orden: cada paso con su fecha, sobre una línea fina. */
+export const lineaDeTiempo = tv({
+  slots: {
+    raiz: "flex flex-col gap-4 m-0 p-0 list-none",
+    paso: "flex flex-col gap-1 border-l-(length:--line-selected) border-border-strong pl-4",
+    titulo: "text-body font-medium text-foreground",
+    detalle: "text-small text-muted-foreground",
+  },
+});
+
+/**
+ * Una pregunta antes de lo que no se deshace (EX-11): flota sobre la página,
+ * con borde y sin sombra, y la página de atrás queda oscurecida.
+ *
+ * Las medidas salen de variables que existen en la página: max-w-column lee
+ * --size-column e inset-x-gutter lee --space-gutter (los --spacing-*
+ * del tema son solo referencias de Tailwind, no van a la hoja). Al angostarse
+ * la pantalla, queda entre los márgenes de --space-gutter. El velo es la
+ * tinta en claro y el fondo en oscuro, los dos más oscuros que la página, con
+ * la opacidad del token: un número, por eso va en opacity y no en color-mix.
+ */
+export const confirmacion = tv({
+  slots: {
+    raiz: [
+      // Entre los dos márgenes de la página, centrada y con el ancho de la columna como tope.
+      "inset-x-gutter m-auto w-auto max-w-column rounded-panel border border-border bg-card text-foreground p-6",
+      "backdrop:bg-foreground dark:backdrop:bg-background backdrop:opacity-(--opacity-disabled)",
+    ],
+    cuerpo: "flex flex-col gap-4",
+    acciones: "flex flex-col gap-2",
+  },
+});

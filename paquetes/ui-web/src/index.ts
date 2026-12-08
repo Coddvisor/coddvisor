@@ -2,8 +2,18 @@
 // aquí: nunca dibuja un control ni escribe un color, un tamaño o un texto.
 export { AvisoDeError } from "./AvisoDeError.tsx";
 export { Boton, BotonEnlace, Enlace, type PropsDelBoton } from "./Boton.tsx";
-export { CampoDeTexto, type Opcion, Selector } from "./Campos.tsx";
+export {
+  AreaDeTexto,
+  CampoDeTexto,
+  Casilla,
+  Eleccion,
+  GrupoDeCasillas,
+  type Opcion,
+  Selector,
+} from "./Campos.tsx";
 export { type Dato, Formulario, ListaDeDatos, Pila, Tarjeta } from "./Composicion.tsx";
+export { Confirmacion, type PropsDeConfirmacion } from "./Confirmacion.tsx";
+export { LineaDeTiempo, type PasoDelTiempo, Pastilla } from "./Estados.tsx";
 export { IconoEntrar } from "./Iconos.tsx";
 export { type EnlaceDelPie, Marco, type PropsDelMarco } from "./Marco.tsx";
 export { Parrafo, Titulo } from "./Texto.tsx";

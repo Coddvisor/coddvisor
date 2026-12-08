@@ -30,7 +30,7 @@ const registradas = async () =>
   ).rows.map((f) => f.t);
 
 describe("HAB-05 (BD-01): el registro de tablas", () => {
-  it("nace con las tablas del núcleo, las de identidad, configuracion y empleo (ola 5), ni una más", async () => {
+  it("nace con las tablas del núcleo, las de identidad, configuracion y empleo (ola 5, hasta R3 de Talento), ni una más", async () => {
     assert.deepStrictEqual(await registradas(), [
       "configuracion.derecho",
       "configuracion.plan",
@@ -42,6 +42,9 @@ describe("HAB-05 (BD-01): el registro de tablas", () => {
       "control.equipo_coddvisor",
       "control.lectura_del_equipo",
       "control.llave_del_portero",
+      "control.membresia_de_cuenta",
+      "control.olvido",
+      "control.postulacion_vista",
       "control.proveedor_cuenta",
       "control.revision_del_equipo",
       "control.secreto_del_portero",
@@ -54,11 +57,19 @@ describe("HAB-05 (BD-01): el registro de tablas", () => {
       "empleo.aviso_opcion",
       "empleo.aviso_publicado",
       "empleo.aviso_version",
+      "empleo.consentimiento_version",
+      "empleo.motivo_de_respuesta",
       "empleo.motivo_del_equipo",
       "empleo.oficio",
       "empleo.opcion_publicada",
       "empleo.operacion",
+      "empleo.operacion_de_persona",
+      "empleo.perfil_postulante",
+      "empleo.politica",
+      "empleo.postulacion",
+      "empleo.postulacion_evento",
       "empleo.publicacion_usada",
+      "empleo.transicion",
       "empleo.unidad_de_pago",
       "identidad.asignacion",
       "identidad.membresia",

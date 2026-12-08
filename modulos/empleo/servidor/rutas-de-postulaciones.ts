@@ -1,0 +1,508 @@
+// Las rutas de las postulaciones (R3): la persona guarda su perfil, postula,
+// ve en qué va cada postulación, la retira y pide que la olviden (RF-TAL-08,
+// 09, 15 y 16); el negocio ve la lista de un aviso, abre una postulación y la
+// responde con un toque (RF-TAL-10 y 12). Las de la persona abren la cuenta
+// sin negocio; las del negocio, el negocio activo. Las reglas las revisa la
+// base; aquí solo se traduce. Nada se guarda en caché (lo pone la app).
+import { createRoute, OpenAPIHono, z } from "@hono/zod-openapi";
+import { Operacion } from "../contratos/aviso.ts";
+import {
+  type Copia,
+  type EventoDePostulacion,
+  MiPerfil,
+  MiPostulacion,
+  MisPostulaciones,
+  type MotivoDeRespuesta,
+  Olvidada,
+  type PasoDelNegocio,
+  type Perfil,
+  PerfilGuardado,
+  PerfilParaGuardar,
+  PostulacionesDelAviso,
+  PostulacionLeida,
+  PostulacionRetirada,
+  Postulado,
+  Postular,
+  Respondida,
+  type SituacionDePostulacion,
+  Toque,
+} from "../contratos/postulacion.ts";
+import { ConId, crearContextos, cuerpo, type EnContexto, fecha, json, problema } from "./comun.ts";
+import { conOtraClave, type Fallo, respuesta } from "./problema.ts";
+import type { BaseDeEmpleo, LeerSesion, PorteroDeEmpleo } from "./puertas.ts";
+
+const LIMITE = 20;
+const LIMITE_MAXIMO = 50;
+
+const Pagina = {
+  cursor: z.uuid().optional(),
+  limite: z.coerce.number().int().min(1).max(LIMITE_MAXIMO).optional(),
+};
+
+/**
+ * Lo que dice la base de un aviso o de publicar, dicho de una postulación, de
+ * postular, de leer o de revisar. El op_id repetido con otros datos (CV051)
+ * tiene su texto para la persona y para el negocio, sin hablar de un aviso.
+ */
+const REPETIDA = {
+  "talento.errores.operacion_repetida": "talento.errores.pedido_repetido",
+} as const;
+const DE_LA_POSTULACION = {
+  ...REPETIDA,
+  "talento.errores.no_encontrado": "talento.errores.postulacion_no_encontrada",
+} as const;
+const DEL_PERFIL = {
+  ...REPETIDA,
+  "talento.errores.aviso_cambio": "talento.errores.perfil_cambio",
+} as const;
+const DE_POSTULAR = {
+  ...REPETIDA,
+  "talento.errores.publicar_no_disponible": "talento.errores.postular_no_disponible",
+} as const;
+const DE_REVISAR = {
+  ...REPETIDA,
+  "talento.errores.sin_permiso": "talento.errores.sin_permiso_revisar",
+} as const;
+const DE_LEER = {
+  ...DE_REVISAR,
+  ...DE_LA_POSTULACION,
+  "talento.errores.publicar_no_disponible": "talento.errores.leer_no_disponible",
+} as const;
+
+// ---------------------------------------------------------------------------
+// Las rutas, como contrato.
+// ---------------------------------------------------------------------------
+const rutaMiPerfil = createRoute({
+  method: "get",
+  path: "/api/talento/perfil",
+  responses: {
+    200: json(MiPerfil, "El perfil de la persona, o null si todavía no lo tiene"),
+    403: problema("Sin sesión"),
+  },
+});
+const rutaGuardarPerfil = createRoute({
+  method: "put",
+  path: "/api/talento/perfil",
+  request: cuerpo(PerfilParaGuardar),
+  responses: {
+    200: json(PerfilGuardado, "El perfil guardado, con su versión"),
+    400: problema("Datos inválidos o un oficio fuera del catálogo"),
+    403: problema("Sin sesión"),
+    409: problema("El perfil cambió desde que se abrió"),
+  },
+});
+const rutaPostular = createRoute({
+  method: "post",
+  path: "/api/talento/postulaciones",
+  request: cuerpo(Postular),
+  responses: {
+    201: json(Postulado, "La postulación enviada (la misma si el op_id se repite)"),
+    400: problema("Datos inválidos"),
+    403: problema("Sin sesión"),
+    404: problema("El aviso no existe o ya no se muestra"),
+    409: problema(
+      "Ya postuló, el cupo está lleno, el op_id se usó con otros datos, o el aviso o el consentimiento cambiaron (detalle: las versiones vigentes)",
+    ),
+    422: problema("Perfil incompleto, no cumple la edad o es integrante del negocio"),
+    503: problema("Postular no está disponible en ese país"),
+  },
+});
+const rutaMisPostulaciones = createRoute({
+  method: "get",
+  path: "/api/talento/mis-postulaciones",
+  request: {
+    query: z.object({ pais: z.string().regex(/^[A-Z]{2}$/), ...Pagina }),
+  },
+  responses: {
+    200: json(MisPostulaciones, "Las postulaciones de la persona, de a una página, con su cupo"),
+    400: problema("Falta el país, o cursor o límite inválido"),
+    403: problema("Sin sesión"),
+    503: problema("El cupo no tiene un valor vigente en ese país"),
+  },
+});
+const rutaMiPostulacion = createRoute({
+  method: "get",
+  path: "/api/talento/mis-postulaciones/{id}",
+  request: { params: ConId },
+  responses: {
+    200: json(MiPostulacion, "Una postulación con su copia y su línea de tiempo"),
+    403: problema("Sin sesión"),
+    404: problema("No es de la persona"),
+  },
+});
+const rutaRetirar = createRoute({
+  method: "post",
+  path: "/api/talento/mis-postulaciones/{id}/retirar",
+  request: { params: ConId, ...cuerpo(Operacion) },
+  responses: {
+    200: json(PostulacionRetirada, "La postulación retirada"),
+    403: problema("Sin sesión"),
+    404: problema("No es de la persona"),
+    409: problema("Ya no se puede retirar, o el op_id se usó con otra postulación"),
+  },
+});
+const rutaOlvidarme = createRoute({
+  method: "post",
+  path: "/api/talento/olvidarme",
+  request: cuerpo(Operacion),
+  responses: {
+    200: json(Olvidada, "Los datos de Talento quedaron vacíos; dice si la sesión quedó cerrada"),
+    403: problema("Sin sesión"),
+    409: problema("Es del equipo de Coddvisor con su rol vigente: primero se cierra su rol"),
+  },
+});
+const rutaDelAviso = createRoute({
+  method: "get",
+  path: "/api/talento/negocio/avisos/{id}/postulaciones",
+  request: { params: ConId, query: z.object(Pagina) },
+  responses: {
+    200: json(PostulacionesDelAviso, "Las postulaciones del aviso, sin datos personales"),
+    400: problema("Cursor o límite inválido"),
+    403: problema("Sin permiso de revisar en ese local"),
+    404: problema("Sin negocio activo, o el aviso no es del negocio"),
+  },
+});
+// Leer gasta una lectura del día: es un POST con su op_id, nunca un GET que
+// pueda repetir una precarga o un enlace de otro sitio. El servidor revisa el
+// origen, como en toda escritura.
+const rutaLeer = createRoute({
+  method: "post",
+  path: "/api/talento/negocio/postulaciones/{id}/leer",
+  request: { params: ConId, ...cuerpo(Operacion) },
+  responses: {
+    200: json(
+      PostulacionLeida,
+      "La postulación abierta, con los toques y los motivos que puede dar: gasta una lectura del día (el mismo op_id no gasta otra)",
+    ),
+    400: problema("Datos inválidos"),
+    403: problema("Sin permiso de revisar en ese local"),
+    404: problema("No es de un aviso del negocio, o ya no está a la vista"),
+    409: problema("El op_id se usó con otra postulación"),
+    422: problema("Se acabaron las lecturas del día"),
+    503: problema("Abrir postulaciones no está disponible para el negocio"),
+  },
+});
+const rutaResponder = createRoute({
+  method: "post",
+  path: "/api/talento/negocio/postulaciones/{id}/toques",
+  request: { params: ConId, ...cuerpo(Toque) },
+  responses: {
+    200: json(Respondida, "La postulación respondida"),
+    400: problema("Datos inválidos"),
+    403: problema("Sin permiso de revisar en ese local"),
+    404: problema("No es de un aviso del negocio"),
+    409: problema(
+      "Otra persona ya respondió, el paso no se puede, no la leyó, o el op_id se usó con otros datos",
+    ),
+    422: problema("Falta el motivo, o el aviso no lo respalda"),
+  },
+});
+
+// ---------------------------------------------------------------------------
+// Las filas, a sus contratos.
+// ---------------------------------------------------------------------------
+interface FilaDeMiPostulacion {
+  id: string;
+  aviso_publicado_id: string;
+  opcion_publicada_id: string;
+  puesto: string;
+  distrito: string;
+  situacion: SituacionDePostulacion;
+  motivo_codigo: string | null;
+  enviada_en: Date | string;
+  vence_en: Date | string;
+  respondida_en: Date | string | null;
+  ocupa_cupo: boolean;
+}
+interface JsonDeMiPostulacion {
+  id: string;
+  avisoPublicadoId: string;
+  opcionPublicadaId: string;
+  puesto: string;
+  distrito: string;
+  situacion: SituacionDePostulacion;
+  motivo: string | null;
+  copia: Copia | null;
+  enviadaEn: string;
+  venceEn: string;
+  respondidaEn: string | null;
+  ocupaCupo: boolean;
+  sePuedeRetirar: boolean;
+  eventos: EventoDePostulacion[];
+}
+interface FilaDelAviso {
+  id: string;
+  opcion_publicada_id: string;
+  situacion: SituacionDePostulacion;
+  motivo_codigo: string | null;
+  enviada_en: Date | string;
+  vista_primera_en: Date | string | null;
+  respondida_en: Date | string | null;
+  version: number;
+}
+interface FilaLeida {
+  id: string;
+  aviso_publicado_id: string;
+  opcion_publicada_id: string;
+  situacion: SituacionDePostulacion;
+  motivo_codigo: string | null;
+  copia: Copia | null;
+  cumple_la_edad: boolean;
+  enviada_en: Date | string;
+  respondida_en: Date | string | null;
+  version: number;
+  pasos: PasoDelNegocio[];
+  motivos: MotivoDeRespuesta[];
+}
+
+const iso = (v: Date | string): string => new Date(v).toISOString();
+
+/** La página y el cursor de la siguiente: el id de la última, si vino llena. */
+const siguienteDe = <T extends { id: string }>(filas: T[], limite: number) =>
+  filas.length === limite ? (filas.at(-1)?.id ?? null) : null;
+
+const fallar = (f: Fallo, cambios: Readonly<Record<string, string>> = {}) =>
+  respuesta(conOtraClave(f, cambios)) as never;
+
+export interface DependenciasDePostulaciones {
+  readonly base: BaseDeEmpleo;
+  readonly portero: PorteroDeEmpleo;
+  readonly sesion: LeerSesion;
+}
+
+export function rutasDePostulaciones(d: DependenciasDePostulaciones) {
+  const app = new OpenAPIHono({
+    defaultHook: (resultado) => {
+      if (!resultado.success)
+        return respuesta({ status: 400, clave: "talento.errores.datos_invalidos" });
+      return undefined;
+    },
+  });
+  const { conNegocio, conPersona } = crearContextos(d);
+  const es = <T>(r: EnContexto<T>): r is { fallo: Fallo } => "fallo" in r;
+
+  // --- La persona -----------------------------------------------------------
+  app.openapi(rutaMiPerfil, async (c) => {
+    const r = await conPersona(c.req.raw.headers, async (tx) => {
+      const [f] = await tx.consultar<{ perfil: Perfil | null }>(
+        "select empleo.mi_perfil() as perfil",
+      );
+      return f?.perfil ?? null;
+    });
+    if (es(r)) return fallar(r.fallo);
+    return c.json({ perfil: r.ok }, 200);
+  });
+
+  app.openapi(rutaGuardarPerfil, async (c) => {
+    const { opId, version, ...datos } = c.req.valid("json");
+    const r = await conPersona(c.req.raw.headers, async (tx) => {
+      // La base devuelve lo que dejó la primera vez: repetida, la misma versión.
+      const [f] = await tx.consultar<{ guardado: PerfilGuardado | null }>(
+        "select empleo.guardar_perfil($1, $2::text::jsonb, $3::integer) as guardado",
+        [opId, JSON.stringify(datos), version],
+      );
+      if (!f?.guardado) throw new Error("empleo.guardar_perfil no devolvió el perfil");
+      return f.guardado;
+    });
+    if (es(r)) return fallar(r.fallo, DEL_PERFIL);
+    return c.json({ id: r.ok.id, version: r.ok.version }, 200);
+  });
+
+  app.openapi(rutaPostular, async (c) => {
+    const p = c.req.valid("json");
+    const r = await conPersona(c.req.raw.headers, async (tx) => {
+      const [f] = await tx.consultar<{ id: string }>(
+        "select empleo.postular($1, $2, $3, $4) as id",
+        [p.opId, p.opcionId, p.numeroDeVersion, p.consentimiento],
+      );
+      if (!f?.id) throw new Error("empleo.postular no devolvió la postulación");
+      return f.id;
+    });
+    if (es(r)) return fallar(r.fallo, DE_POSTULAR);
+    return c.json({ id: r.ok }, 201);
+  });
+
+  app.openapi(rutaMisPostulaciones, async (c) => {
+    const { pais, cursor, limite = LIMITE } = c.req.valid("query");
+    const r = await conPersona(c.req.raw.headers, async (tx) => {
+      const filas = await tx.consultar<FilaDeMiPostulacion>(
+        "select * from empleo.mis_postulaciones($1, $2)",
+        [cursor ?? null, limite],
+      );
+      const [cupo] = await tx.consultar<{
+        cupo: number;
+        ocupadas: number;
+        se_libera_en: Date | string | null;
+      }>("select * from empleo.mi_cupo($1)", [pais]);
+      return { filas, cupo };
+    });
+    if (es(r)) return fallar(r.fallo);
+    const { filas, cupo } = r.ok;
+    return c.json(
+      {
+        postulaciones: filas.map((f) => ({
+          id: f.id,
+          avisoId: f.aviso_publicado_id,
+          opcionId: f.opcion_publicada_id,
+          puesto: f.puesto,
+          distrito: f.distrito,
+          situacion: f.situacion,
+          motivo: f.motivo_codigo,
+          enviadaEn: iso(f.enviada_en),
+          venceEn: iso(f.vence_en),
+          respondidaEn: fecha(f.respondida_en),
+          ocupaCupo: f.ocupa_cupo,
+        })),
+        siguiente: siguienteDe(filas, limite),
+        cupo: {
+          cupo: cupo?.cupo ?? 0,
+          ocupadas: cupo?.ocupadas ?? 0,
+          seLiberaEn: fecha(cupo?.se_libera_en ?? null),
+        },
+      },
+      200,
+    );
+  });
+
+  app.openapi(rutaMiPostulacion, async (c) => {
+    const { id } = c.req.valid("param");
+    const r = await conPersona(c.req.raw.headers, async (tx) => {
+      const [f] = await tx.consultar<{ p: JsonDeMiPostulacion }>(
+        "select empleo.mi_postulacion($1) as p",
+        [id],
+      );
+      return f?.p ?? null;
+    });
+    if (es(r)) return fallar(r.fallo, DE_LA_POSTULACION);
+    if (!r.ok) return fallar({ status: 404, clave: "talento.errores.postulacion_no_encontrada" });
+    const p = r.ok;
+    return c.json(
+      {
+        id: p.id,
+        avisoId: p.avisoPublicadoId,
+        opcionId: p.opcionPublicadaId,
+        puesto: p.puesto,
+        distrito: p.distrito,
+        situacion: p.situacion,
+        motivo: p.motivo,
+        copia: p.copia,
+        enviadaEn: iso(p.enviadaEn),
+        venceEn: iso(p.venceEn),
+        respondidaEn: fecha(p.respondidaEn),
+        ocupaCupo: p.ocupaCupo,
+        sePuedeRetirar: p.sePuedeRetirar,
+        eventos: p.eventos.map((e) => ({ ...e, ocurridoEn: iso(e.ocurridoEn) })),
+      },
+      200,
+    );
+  });
+
+  app.openapi(rutaRetirar, async (c) => {
+    const { id } = c.req.valid("param");
+    const { opId } = c.req.valid("json");
+    const r = await conPersona(c.req.raw.headers, async (tx) => {
+      const [f] = await tx.consultar<{ situacion: SituacionDePostulacion }>(
+        "select empleo.retirar_postulacion($1, $2) as situacion",
+        [opId, id],
+      );
+      // Sin fila, la base no respondió lo que promete: es un error, no un 200.
+      if (!f?.situacion) throw new Error("empleo.retirar_postulacion no devolvió la situación");
+      return f.situacion;
+    });
+    if (es(r)) return fallar(r.fallo, DE_LA_POSTULACION);
+    return c.json({ id, situacion: r.ok }, 200);
+  });
+
+  app.openapi(rutaOlvidarme, async (c) => {
+    const { opId } = c.req.valid("json");
+    const r = await conPersona(c.req.raw.headers, async (tx) => {
+      // La base dice si olvidó la cuenta: entonces sus sesiones quedaron cerradas.
+      const [f] = await tx.consultar<{ olvidada: boolean }>(
+        "select empleo.olvidar_persona($1) as olvidada",
+        [opId],
+      );
+      return f?.olvidada === true;
+    });
+    if (es(r)) return fallar(r.fallo, REPETIDA);
+    return c.json({ sesionCerrada: r.ok }, 200);
+  });
+
+  // --- El negocio -----------------------------------------------------------
+  app.openapi(rutaDelAviso, async (c) => {
+    const { id } = c.req.valid("param");
+    const { cursor, limite = LIMITE } = c.req.valid("query");
+    const r = await conNegocio(c.req.raw.headers, (tx) =>
+      tx.consultar<FilaDelAviso>("select * from empleo.postulaciones_del_aviso($1, $2, $3)", [
+        id,
+        cursor ?? null,
+        limite,
+      ]),
+    );
+    if (es(r)) return fallar(r.fallo, DE_REVISAR);
+    return c.json(
+      {
+        postulaciones: r.ok.map((f) => ({
+          id: f.id,
+          opcionId: f.opcion_publicada_id,
+          situacion: f.situacion,
+          motivo: f.motivo_codigo,
+          enviadaEn: iso(f.enviada_en),
+          vistaPrimeraEn: fecha(f.vista_primera_en),
+          respondidaEn: fecha(f.respondida_en),
+          version: f.version,
+        })),
+        siguiente: siguienteDe(r.ok, limite),
+      },
+      200,
+    );
+  });
+
+  app.openapi(rutaLeer, async (c) => {
+    const { id } = c.req.valid("param");
+    const { opId } = c.req.valid("json");
+    const r = await conNegocio(c.req.raw.headers, async (tx) => {
+      const [f] = await tx.consultar<FilaLeida>(
+        "select * from empleo.leer_postulaciones($1, array[$2::uuid])",
+        [opId, id],
+      );
+      return f ?? null;
+    });
+    if (es(r)) return fallar(r.fallo, DE_LEER);
+    if (!r.ok) return fallar({ status: 404, clave: "talento.errores.postulacion_no_encontrada" });
+    const f = r.ok;
+    return c.json(
+      {
+        id: f.id,
+        avisoId: f.aviso_publicado_id,
+        opcionId: f.opcion_publicada_id,
+        situacion: f.situacion,
+        motivo: f.motivo_codigo,
+        copia: f.copia,
+        cumpleLaEdad: f.cumple_la_edad,
+        enviadaEn: iso(f.enviada_en),
+        respondidaEn: fecha(f.respondida_en),
+        version: f.version,
+        pasos: f.pasos,
+        motivos: f.motivos,
+      },
+      200,
+    );
+  });
+
+  app.openapi(rutaResponder, async (c) => {
+    const { id } = c.req.valid("param");
+    const t = c.req.valid("json");
+    const r = await conNegocio(c.req.raw.headers, async (tx) => {
+      const [f] = await tx.consultar<{ situacion: SituacionDePostulacion | null }>(
+        "select empleo.responder($1, $2, $3, $4, $5) as situacion",
+        [t.opId, id, t.toque, t.motivo, t.version],
+      );
+      return f?.situacion ?? null;
+    });
+    if (es(r)) return fallar(r.fallo, { ...DE_REVISAR, ...DE_LA_POSTULACION });
+    if (!r.ok) return fallar({ status: 404, clave: "talento.errores.postulacion_no_encontrada" });
+    return c.json({ id, situacion: r.ok }, 200);
+  });
+
+  return app;
+}

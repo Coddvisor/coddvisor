@@ -1,6 +1,6 @@
 // Los campos: la etiqueta siempre a la vista y asociada, la ayuda y el error
 // leídos con el campo, y lo inválido marcado (EX-18).
-import { campo } from "@coddvisor/ui-recetas";
+import { areaDeTexto, campo, grupo } from "@coddvisor/ui-recetas";
 import { type ComponentProps, type ReactNode, useId } from "react";
 import { IconoAlerta } from "./Iconos.tsx";
 
@@ -114,4 +114,147 @@ export function Selector({
       />
     </div>
   );
+}
+
+/** Escribir varias líneas (lo que cuenta de sí, su experiencia). La altura la da rows. */
+export function AreaDeTexto({
+  etiqueta,
+  ayuda,
+  error,
+  ...resto
+}: Comunes & Omit<ComponentProps<"textarea">, "className" | "style" | "id">) {
+  const s = campo();
+  const d = useDescripcion(ayuda, error);
+  return (
+    <div className={s.raiz()}>
+      <label htmlFor={d.id} className={s.etiqueta()}>
+        {etiqueta}
+      </label>
+      <textarea
+        rows={4}
+        {...resto}
+        id={d.id}
+        aria-describedby={d.describe}
+        aria-invalid={error ? true : undefined}
+        className={areaDeTexto()}
+      />
+      <Pie
+        etiqueta={etiqueta}
+        ayuda={ayuda}
+        error={error}
+        idAyuda={d.idAyuda}
+        idError={d.idError}
+      />
+    </div>
+  );
+}
+
+function PieDelGrupo({
+  idAyuda,
+  ayuda,
+  idError,
+  error,
+}: {
+  idAyuda?: string | undefined;
+  ayuda?: ReactNode;
+  idError?: string | undefined;
+  error?: ReactNode;
+}) {
+  const s = grupo();
+  return (
+    <>
+      {ayuda ? (
+        <p id={idAyuda} className={s.ayuda()}>
+          {ayuda}
+        </p>
+      ) : null}
+      {error ? (
+        <p id={idError} className={s.error()}>
+          <IconoAlerta clase="size-icon-md shrink-0" />
+          {error}
+        </p>
+      ) : null}
+    </>
+  );
+}
+
+/** Una casilla sola, como aceptar algo: su texto es la etiqueta y se toca en todo su ancho. */
+export function Casilla({
+  etiqueta,
+  ayuda,
+  error,
+  ...resto
+}: Comunes & Omit<ComponentProps<"input">, "className" | "style" | "id" | "type">) {
+  const s = grupo();
+  const d = useDescripcion(ayuda, error);
+  return (
+    <div className={s.raiz()}>
+      <label htmlFor={d.id} className={s.fila()}>
+        <input
+          {...resto}
+          type="checkbox"
+          id={d.id}
+          aria-describedby={d.describe}
+          aria-invalid={error ? true : undefined}
+          className={s.control()}
+        />
+        <span className={s.texto()}>{etiqueta}</span>
+      </label>
+      <PieDelGrupo idAyuda={d.idAyuda} ayuda={ayuda} idError={d.idError} error={error} />
+    </div>
+  );
+}
+
+interface DelGrupo {
+  readonly leyenda: ReactNode;
+  readonly name: string;
+  readonly opciones: readonly Opcion[];
+  readonly ayuda?: ReactNode;
+  readonly error?: ReactNode;
+}
+
+function Grupo({
+  tipo,
+  leyenda,
+  name,
+  opciones,
+  ayuda,
+  error,
+  elegidas,
+}: DelGrupo & { tipo: "checkbox" | "radio"; elegidas: readonly string[] }) {
+  const s = grupo();
+  const d = useDescripcion(ayuda, error);
+  return (
+    <fieldset className={s.raiz()} aria-describedby={d.describe}>
+      <legend className={s.leyenda()}>{leyenda}</legend>
+      {opciones.map((o, i) => (
+        <label key={o.valor} htmlFor={`${d.id}-${i}`} className={s.fila()}>
+          <input
+            type={tipo}
+            id={`${d.id}-${i}`}
+            name={name}
+            value={o.valor}
+            defaultChecked={elegidas.includes(o.valor)}
+            aria-invalid={error ? true : undefined}
+            className={s.control()}
+          />
+          <span className={s.texto()}>{o.texto}</span>
+        </label>
+      ))}
+      <PieDelGrupo idAyuda={d.idAyuda} ayuda={ayuda} idError={d.idError} error={error} />
+    </fieldset>
+  );
+}
+
+/** Elegir varias de una lista corta (sus oficios): una casilla por opción, con su leyenda. */
+export function GrupoDeCasillas({
+  elegidas = [],
+  ...resto
+}: DelGrupo & { readonly elegidas?: readonly string[] }) {
+  return <Grupo tipo="checkbox" elegidas={elegidas} {...resto} />;
+}
+
+/** Elegir una sola de pocas opciones a la vista (una opción del aviso, un motivo). */
+export function Eleccion({ elegida, ...resto }: DelGrupo & { readonly elegida?: string | null }) {
+  return <Grupo tipo="radio" elegidas={elegida ? [elegida] : []} {...resto} />;
 }

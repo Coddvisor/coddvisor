@@ -188,6 +188,10 @@ Lo legal:
 - RNF-PRI-02, con su constancia y su ensayo de 48 horas, y el protocolo de
   trata.
 - RNF-PRI-04, con su constancia: el flujo de datos fuera del país.
+- Lo que R3 sembró y el abogado confirma: la edad mínima para postular (18),
+  el texto del consentimiento (versión 1, de prueba), los motivos de «Esta
+  vez no» («le faltó experiencia», solo si el aviso la pidió, y «eligió a otra
+  persona») y los 10 días sin respuesta que liberan el cupo.
 
 Lo técnico:
 
@@ -213,6 +217,20 @@ Lo que se contrata y se decide (lo pide un administrador del repositorio):
 - El proveedor de WhatsApp o SMS para confirmar el celular.
 - Quién atiende la cola del equipo, con segundo paso.
 - El CV y su escáner quedan fuera de la ola y no bloquean abrir.
+
+## Lo que se decidió el 7 de diciembre de 2026: postular y leer (R3)
+
+La fundadora aprobó cuatro reglas de la rebanada R3:
+
+1. Ver la lista de postulaciones de un aviso no gasta lecturas: la lista no
+   trae datos personales. Solo abrir una postulación gasta una lectura del día.
+2. Releer la misma postulación el mismo día no gasta otra lectura: cuenta una
+   vez al día, en el día del local del aviso.
+3. Quien retiró su postulación no vuelve a postular al mismo aviso.
+4. Un integrante activo de un negocio no postula a un aviso de ese negocio.
+
+Lo legal que R3 dejó sembrado queda en la lista para abrir, para que lo
+confirme el abogado.
 
 ## Lo que encontró la investigación
 

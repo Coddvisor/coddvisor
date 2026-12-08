@@ -4,7 +4,11 @@
 // Lo que corrió lo deja herramientas/reporter-playwright.ts en .resultados/,
 // para el informe por ola.
 import { defineConfig, devices } from "@playwright/test";
-import { ORIGEN } from "./pruebas-e2e/personas.ts";
+import { puertoDeLaPrueba } from "../../herramientas/puerto-libre.ts";
+
+// Antes de leer el origen: dos copias del repositorio no chocan en el mismo puerto.
+puertoDeLaPrueba("TALENTO_E2E_PUERTO");
+const { ORIGEN } = await import("./pruebas-e2e/personas.ts");
 
 export default defineConfig({
   testDir: "pruebas-e2e",

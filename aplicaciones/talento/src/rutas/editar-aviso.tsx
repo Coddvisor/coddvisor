@@ -53,6 +53,12 @@ const opcionVacia = (unidad: string): OpcionEnPantalla => ({
 
 const EDITABLE: ReadonlySet<Aviso["situacion"]> = new Set(["borrador", "rechazado", "cerrado"]);
 const SE_CIERRA: ReadonlySet<Aviso["situacion"]> = new Set(["publicado", "pausado"]);
+/** Los avisos que ya salieron a la vista: pueden tener quienes postulan. */
+const CON_POSTULACIONES: ReadonlySet<Aviso["situacion"]> = new Set([
+  "publicado",
+  "pausado",
+  "cerrado",
+]);
 
 async function cargar(id: string | null) {
   const [negocio, cat] = await Promise.all([pedir<MiNegocio>("/api/negocio"), catalogos()]);
@@ -289,6 +295,11 @@ function Editor({
             {texto("talento.editor.cerrar")}
           </Boton>
         ) : null}
+        {CON_POSTULACIONES.has(aviso.situacion) ? (
+          <EnlaceALaPagina to="/avisos/$id/postulaciones" params={{ id: aviso.id }}>
+            {texto("talento.postulantes.ver")}
+          </EnlaceALaPagina>
+        ) : null}
         <EnlaceALaPagina to="/avisos">{texto("talento.editor.volver")}</EnlaceALaPagina>
       </>
     );
@@ -418,6 +429,11 @@ function Editor({
           {texto(ocupado === "guardar" ? "talento.editor.guardando" : "talento.editor.guardar")}
         </Boton>
       </Formulario>
+      {aviso && CON_POSTULACIONES.has(aviso.situacion) ? (
+        <EnlaceALaPagina to="/avisos/$id/postulaciones" params={{ id: aviso.id }}>
+          {texto("talento.postulantes.ver")}
+        </EnlaceALaPagina>
+      ) : null}
       <EnlaceALaPagina to="/avisos">{texto("talento.editor.volver")}</EnlaceALaPagina>
     </>
   );

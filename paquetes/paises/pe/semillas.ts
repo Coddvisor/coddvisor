@@ -60,6 +60,15 @@ export const PARAMETROS: readonly ParametroLegal[] = [
     normaFuente:
       "Constitución, art. 25 (jornada de 8 horas) y mes de 30 días para la remuneración diaria; por confirmar con el abogado",
   })),
+  // RF-TAL-08: la edad mínima para postular en Coddvisor Talento. La de la
+  // política de Talento puede pedir más; rige la mayor.
+  {
+    clave: "laboral.edad_minima_para_postular",
+    vigenteDesde: "1984-11-14",
+    tipo: "entero",
+    valor: "18",
+    normaFuente: "Código Civil, art. 42 (mayoría de edad); por confirmar con el abogado",
+  },
 ];
 
 /** Ejecuta un texto SQL con parámetros, con el rol de quien migra. */

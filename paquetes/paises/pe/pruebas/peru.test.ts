@@ -69,6 +69,7 @@ describe("RF-TAL-03: el sueldo mínimo como dato con fecha y norma", () => {
     expect(await vigente("laboral.sueldo_minimo.por_unidad.dia")).toBe("1/30");
     expect(await vigente("laboral.sueldo_minimo.por_unidad.hora")).toBe("1/240");
     expect(await vigente("laboral.sueldo_minimo.por_unidad.semana")).toBe("7/30");
+    expect(await vigente("laboral.edad_minima_para_postular")).toBe("18");
     await expect(
       pg.query(
         "select nucleo.parametro_vigente('PE', 'laboral.sueldo_minimo.mensual', '2024-12-31')",

@@ -1,0 +1,97 @@
+// RF-TAL-16: olvidar a la persona mientras otra operación suya espera el mismo
+// candado (empleo.persona|cuenta). La prueba toma antes el candado, manda
+// primero olvidar y después la otra, y lo suelta cuando las dos esperan: la
+// fila de espera es FIFO, así que olvidar pasa primero, siempre.
+// - Abrir un negocio a la vez: la membresía nueva espera en su disparador
+//   (identidad.copiar_membresia) con la fila ya insertada; olvidar no la ve en
+//   control.membresia_de_cuenta, olvida la identidad, y después la membresía
+//   entra. Queda un dueño principal activo con la cuenta olvidada.
+// - Guardar el perfil por primera vez a la vez: guardar_perfil ya pasó por el
+//   portero; al recibir el candado no vuelve a mirar la cuenta y guarda los
+//   datos personales de una cuenta olvidada.
+// Corre sobre la imagen de Supabase.
+import { type GoogleFalso, iniciarGoogleFalso } from "@coddvisor/identidad/pruebas/google-falso";
+import { RUC_DE_PRUEBA } from "@coddvisor/pais-pe";
+import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
+import { negocioEnPeru } from "../apoyo.ts";
+import { entrar, guardarPerfil, type Persona } from "../postulaciones-apoyo.ts";
+import { type TalentoEnSupabase, talentoEnSupabase } from "./talento-en-supabase.ts";
+
+let google: GoogleFalso;
+let t: TalentoEnSupabase;
+
+beforeAll(async () => {
+  google = await iniciarGoogleFalso();
+  vi.stubGlobal("fetch", google.fetch);
+  t = await talentoEnSupabase(google);
+});
+afterAll(async () => {
+  vi.unstubAllGlobals();
+  await t?.cerrar();
+  await google?.cerrar();
+});
+
+const olvidarme = (p: Persona) =>
+  p.n.pedir("/api/talento/olvidarme", {
+    method: "POST",
+    body: JSON.stringify({ opId: crypto.randomUUID() }),
+  });
+
+/** Olvidar entra primero en la fila del candado de la persona; la otra, después. */
+async function olvidarPrimero(p: Persona, otra: () => Promise<Response>) {
+  const candado = await t.b.dueno.reserve();
+  await candado`begin`;
+  await candado`select pg_advisory_xact_lock(hashtextextended(${`empleo.persona|${p.cuenta}`}, 0))`;
+  const olvido = olvidarme(p);
+  await t.esperarEsperas(1);
+  const segunda = otra();
+  await t.esperarEsperas(2);
+  await candado`commit`;
+  candado.release();
+  return Promise.all([olvido, segunda]);
+}
+
+describe("RF-TAL-16: olvidar mientras nace una membresía", () => {
+  it("RF-TAL-16: abrir un negocio a la vez que se olvida no deja un dueño activo con la cuenta olvidada", async () => {
+    const p = await entrar(t);
+    const [olvido, alta] = await olvidarPrimero(p, () =>
+      p.n.pedir("/api/negocios", {
+        method: "POST",
+        body: JSON.stringify(negocioEnPeru(RUC_DE_PRUEBA.activo)),
+      }),
+    );
+    expect(olvido.status).toBe(200);
+    const [cuenta] = await t.dueno<{ estado: string; nombre: string }>(
+      "select estado, nombre from control.cuenta where id = $1",
+      [p.cuenta],
+    );
+    const [m] = await t.dueno<{ n: number }>(
+      "select count(*)::int as n from control.membresia_de_cuenta where cuenta_id = $1 and situacion_de_la_membresia = 'activa' and estado_de_la_membresia = 'activo'",
+      [p.cuenta],
+    );
+    // O la cuenta sigue (la membresía llegó antes) o no hay negocio (la cuenta ya no abre).
+    const duenoOlvidado = cuenta?.estado === "eliminado" && (m?.n ?? 0) > 0;
+    expect(
+      duenoOlvidado,
+      `negocio ${alta.status} con dueño olvidado: ${JSON.stringify({ cuenta, membresiasActivas: m?.n })}`,
+    ).toBe(false);
+  });
+});
+
+describe("RF-TAL-16: olvidar mientras se guarda el perfil", () => {
+  it("RF-TAL-16: guardar el perfil a la vez que se olvida no deja datos personales de la cuenta olvidada", async () => {
+    const p = await entrar(t);
+    const [olvido, guardado] = await olvidarPrimero(p, () => guardarPerfil(p));
+    expect(olvido.status).toBe(200);
+    const [cuenta] = await t.dueno<{ estado: string }>(
+      "select estado from control.cuenta where id = $1",
+      [p.cuenta],
+    );
+    expect(cuenta?.estado).toBe("eliminado");
+    const perfiles = await t.dueno<{ nombre: string | null; celular: string | null }>(
+      "select nombre, celular from empleo.perfil_postulante where cuenta_id = $1 and estado = 'activo'",
+      [p.cuenta],
+    );
+    expect({ guardado: guardado.status, perfiles }).toMatchObject({ perfiles: [] });
+  });
+});
