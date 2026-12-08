@@ -432,4 +432,135 @@ describe("RF-TAL-17: reportar un aviso", () => {
     const id = await postularComo(db, cuenta, aviso);
     assert.isString(id);
   });
+
+  it("RF-TAL-17: pasado el tope, el motivo se sigue contando y sube la gravedad del caso", async () => {
+    const aviso = await avisoNuevo();
+    await conPolitica("talento.reportes_por_aviso_al_dia", 3, async () => {
+      for (let i = 0; i < 3; i++)
+        assert.isNull(await reportarSinCuenta(aviso, "sueldo_o_datos_distintos"));
+      for (let i = 0; i < 5; i++) assert.isNull(await reportarSinCuenta(aviso, "posible_trata"));
+    });
+    const [caso] = await casoDeReporte(aviso);
+    const fila = (await cola()).find((f) => f.revision_id === caso);
+    assert.strictEqual(fila?.motivo_mas_grave, "posible_trata");
+    assert.strictEqual(fila?.reportes, 8);
+    const c = await leerCaso(caso as string);
+    assert.deepEqual((c.reportes as { motivos: unknown }).motivos, [
+      { motivo: "posible_trata", veces: 5 },
+      { motivo: "sueldo_o_datos_distintos", veces: 3 },
+    ]);
+    assert.strictEqual((c.reportes as { deMas: number }).deMas, 5);
+  });
+
+  it("RF-TAL-17: la cola corta en su límite con el caso más grave primero", async () => {
+    await reportarSinCuenta(await avisoNuevo(), "no_es_un_trabajo");
+    const grave = await avisoNuevo();
+    await reportarSinCuenta(grave, "posible_trata");
+    const [caso] = await casoDeReporte(grave);
+    const primero = await enEquipo(
+      db,
+      t,
+      async () =>
+        (
+          await db.query<{ revision_id: string; gravedad: number }>(
+            "select revision_id, gravedad from empleo.cola_del_equipo(1)",
+          )
+        ).rows,
+    );
+    assert.lengthOf(primero, 1);
+    assert.strictEqual(primero[0]?.gravedad, 3);
+    const g = await db.query<{ gravedad: number }>(
+      "select gravedad from control.revision_del_equipo where id = $1",
+      [caso],
+    );
+    assert.strictEqual(g.rows[0]?.gravedad, 3);
+  });
+
+  it("RF-TAL-17: un motivo más grave que los del caso desestimado abre un caso nuevo", async () => {
+    const aviso = await avisoNuevo();
+    await reportarSinCuenta(aviso, "sueldo_o_datos_distintos");
+    const [caso] = await casoDeReporte(aviso);
+    assert.isNull(await resolver(caso as string, true));
+    // Igual de leve: se suma al desestimado.
+    assert.isNull(await reportarSinCuenta(aviso, "no_es_un_trabajo"));
+    assert.lengthOf(await casoDeReporte(aviso), 0);
+    // Más grave: vuelve a la cola, en un caso nuevo.
+    assert.isNull(await reportarSinCuenta(aviso, "posible_trata"));
+    const [nuevo] = await casoDeReporte(aviso);
+    assert.isString(nuevo);
+    assert.notStrictEqual(nuevo, caso);
+  });
+
+  it("RF-TAL-17: el primer reporte de un caso nuevo se guarda aunque el aviso ya llegó al tope del día", async () => {
+    const aviso = await avisoNuevo();
+    await conPolitica("talento.reportes_por_aviso_al_dia", 1, async () => {
+      assert.isNull(await reportarSinCuenta(aviso, "discrimina"));
+      const [caso] = await casoDeReporte(aviso);
+      assert.isNull(await resolver(caso as string, true));
+      await db.query(
+        "update control.revision_del_equipo set resuelto_en = now() - interval '8 days' where id = $1",
+        [caso],
+      );
+      assert.isNull(await reportarSinCuenta(aviso, "discrimina"));
+    });
+    const [nuevo] = await casoDeReporte(aviso);
+    const n = await db.query<{ n: number }>(
+      "select count(*)::int as n from control.reporte_de_aviso where revision_id = $1",
+      [nuevo],
+    );
+    assert.strictEqual(n.rows[0]?.n, 1);
+  });
+
+  it("RF-TAL-17: un aviso retirado que el negocio vuelve a publicar espera al equipo; cerrarlo retira ese caso", async () => {
+    const g = await negocioNuevo(db);
+    const aviso = await avisoVisible(db, g, t);
+    await reportarSinCuenta(aviso, "posible_trata");
+    const [caso] = await casoDeReporte(aviso);
+    assert.isNull(await resolver(caso as string, false, "no_es_un_trabajo"));
+    const publicar = () =>
+      enNegocio(
+        db,
+        g,
+        async () =>
+          (
+            await db.query<{ s: string }>("select empleo.publicar_aviso($1, $2) as s", [
+              crypto.randomUUID(),
+              aviso,
+            ])
+          ).rows[0]?.s,
+      );
+    assert.strictEqual(await publicar(), "en_revision");
+    const visible = async () =>
+      (
+        await db.query<{ situacion: string }>(
+          "select situacion from empleo.aviso_publicado where id = $1",
+          [aviso],
+        )
+      ).rows[0]?.situacion;
+    assert.notStrictEqual(await visible(), "visible");
+    const vuelta = await db.query<{ id: string }>(
+      "select id from control.revision_del_equipo where aviso_id = $1 and motivo_de_entrada = 'aviso_retirado' and situacion = 'pendiente'",
+      [aviso],
+    );
+    assert.lengthOf(vuelta.rows, 1);
+    // Cerrarlo mientras espera retira ese caso.
+    await enNegocio(db, g, () =>
+      db.query("select empleo.cerrar_aviso($1, $2)", [crypto.randomUUID(), aviso]),
+    );
+    const r = await db.query<{ situacion: string }>(
+      "select situacion from control.revision_del_equipo where id = $1",
+      [vuelta.rows[0]?.id],
+    );
+    assert.strictEqual(r.rows[0]?.situacion, "retirada");
+    // Publicado otra vez y aprobado por el equipo, vuelve a lo público.
+    assert.strictEqual(await publicar(), "en_revision");
+    const [otra] = (
+      await db.query<{ id: string }>(
+        "select id from control.revision_del_equipo where aviso_id = $1 and motivo_de_entrada = 'aviso_retirado' and situacion = 'pendiente'",
+        [aviso],
+      )
+    ).rows;
+    assert.isNull(await resolver(otra?.id as string, true));
+    assert.strictEqual(await visible(), "visible");
+  });
 });

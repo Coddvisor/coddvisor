@@ -11,16 +11,22 @@
 --       sin fila) y un tope por cuenta (talento.reportes_por_cuenta_al_dia,
 --       CV082). El freno por IP vive en la memoria del servidor.
 --   D4. Los reportes después de desestimar se suman al caso resuelto; uno
---       nuevo se abre pasados talento.dias_tras_desestimar días o si el aviso
---       cambió de versión.
+--       nuevo se abre pasados talento.dias_tras_desestimar días, si el aviso
+--       cambió de versión o si llega un motivo más grave que los del caso
+--       desestimado (revisión de base: si no, un reporte leve desestimado
+--       tapaba un «posible trata» por días).
 --   D5. Desde Mis postulaciones reporta la persona con una postulación suya
 --       a ese aviso, aunque ya no sea público.
 --   D6. Retirar el aviso cancela sus entrevistas vigentes (cancelada_por
 --       coddvisor) y desde ese momento el celular no se entrega.
+--   Un aviso retirado que el negocio vuelve a publicar pasa otra vez por el
+--   equipo: entra a la cola como aviso_retirado (revisión de base de R5).
 -- Hallazgo que se corrige: el índice de un caso pendiente era por negocio y
 -- aviso sin mirar el motivo de entrada, así que un caso de cancelaciones y
 -- uno de primer aviso (o un reporte) del mismo aviso chocaban. Ahora es por
 -- negocio, aviso y motivo de entrada.
+-- La cola guarda la gravedad en el caso (la sube cada reporte) y corta en su
+-- límite con un índice, sin leer los reportes de cada caso pendiente.
 -- Error propio nuevo:
 --   CV082  la cuenta llegó al tope de reportes del día (el detalle dice cuándo se libera)
 -- Usa también CV043, CV051, CV054, CV055, CV058 y CV070.
@@ -65,9 +71,9 @@ insert into empleo.motivo_de_reporte (codigo, clave_de_texto, gravedad, orden) v
 -- ---------------------------------------------------------------------------
 alter table control.revision_del_equipo drop constraint revision_del_equipo_entrada_valida;
 alter table control.revision_del_equipo add constraint revision_del_equipo_entrada_valida
-  check (motivo_de_entrada in ('primer_aviso', 'cancelaciones', 'reporte'));
-comment on column control.revision_del_equipo.motivo_de_entrada is 'Por qué entró a la cola: primer_aviso (espera su lectura), cancelaciones (el negocio canceló demasiadas entrevistas aceptadas; el aviso es el de la última) o reporte (alguien reportó el aviso, RF-TAL-17; sus reportes están en control.reporte_de_aviso).';
-comment on column control.revision_del_equipo.aviso_id is 'El aviso que espera (primer_aviso), el de la última entrevista cancelada (cancelaciones) o el reportado (reporte).';
+  check (motivo_de_entrada in ('primer_aviso', 'cancelaciones', 'reporte', 'aviso_retirado'));
+comment on column control.revision_del_equipo.motivo_de_entrada is 'Por qué entró a la cola: primer_aviso (espera su lectura), cancelaciones (el negocio canceló demasiadas entrevistas aceptadas; el aviso es el de la última) reporte (alguien reportó el aviso, RF-TAL-17; sus reportes están en control.reporte_de_aviso) o aviso_retirado (el negocio vuelve a publicar un aviso que el equipo retiró por un reporte: espera su lectura como un primer aviso).';
+comment on column control.revision_del_equipo.aviso_id is 'El aviso que espera (primer_aviso o aviso_retirado), el de la última entrevista cancelada (cancelaciones) o el reportado (reporte).';
 comment on column control.revision_del_equipo.situacion is 'pendiente, aprobada, rechazada o retirada (el negocio cerró el aviso mientras esperaba). En un reporte, aprobada es desestimado (el aviso sigue a la vista) y rechazada es el aviso retirado. Su ciclo de vida, aparte de estado.';
 comment on column control.revision_del_equipo.creado_por is 'Quién publicó el aviso. Vacío en un caso de reporte: nunca dice quién reportó. Lo pone la base.';
 comment on table control.revision_del_equipo is 'La cola del equipo de Coddvisor: el primer aviso de cada negocio espera aquí su lectura (RF-TAL-06, decisión D4), entra el negocio que cancela demasiadas entrevistas aceptadas (RF-TAL-14, decisión 2 del 7-dic-2026) y el aviso reportado (RF-TAL-17). Rechazar lleva un motivo de la lista cerrada. Un caso pendiente por negocio, aviso y motivo de entrada.';
@@ -80,6 +86,20 @@ create unique index revision_del_equipo_una_pendiente_por_motivo
   on control.revision_del_equipo (negocio_id, aviso_id, motivo_de_entrada)
   where situacion = 'pendiente' and estado = 'activo';
 drop index control.revision_del_equipo_una_pendiente;
+
+-- La gravedad del caso, para ordenar la cola sin leer sus reportes: la sube
+-- cada reporte que llega (D1). Con valor fijo, agregarla no reescribe la tabla.
+alter table control.revision_del_equipo add column gravedad smallint not null default 0
+  constraint revision_del_equipo_gravedad_valida check (gravedad >= 0);
+comment on column control.revision_del_equipo.gravedad is 'La gravedad del motivo más grave de sus reportes (empleo.motivo_de_reporte.gravedad), que sube con cada reporte; cero en un caso sin reportes. La cola muestra primero el más grave (D1).';
+
+-- contraer: la cola se ordena por gravedad y después por antigüedad; el
+-- índice viejo (solo antigüedad) ya no le sirve. Se crea el nuevo antes de
+-- quitar el viejo, en la misma transacción.
+create index revision_del_equipo_cola_por_gravedad
+  on control.revision_del_equipo (gravedad desc, creado_en, id)
+  where situacion = 'pendiente' and estado = 'activo';
+drop index control.revision_del_equipo_cola;
 
 -- ---------------------------------------------------------------------------
 -- Los reportes (plano de control): sin IP, sin texto libre, y la cuenta solo
@@ -132,20 +152,23 @@ create table control.reportes_del_dia (
   revision_id uuid not null,
   dia date not null,
   aviso_publicado_id uuid not null,
+  motivo_codigo text not null,
   de_mas integer not null constraint reportes_del_dia_de_mas_valido check (de_mas >= 1),
   creado_en timestamptz not null,
   creado_por uuid,
   actualizado_en timestamptz not null,
   actualizado_por uuid,
   version integer not null,
-  constraint reportes_del_dia_pkey primary key (revision_id, dia),
+  constraint reportes_del_dia_pkey primary key (revision_id, dia, motivo_codigo),
   constraint reportes_del_dia_revision_fkey foreign key (revision_id) references control.revision_del_equipo (id) on delete restrict,
+  constraint reportes_del_dia_motivo_fkey foreign key (motivo_codigo) references empleo.motivo_de_reporte (codigo) on delete restrict,
   constraint reportes_del_dia_aviso_fkey foreign key (aviso_publicado_id) references empleo.aviso_publicado (id) on delete restrict
 );
-comment on table control.reportes_del_dia is 'Los reportes de un aviso que llegaron pasado el tope del día (talento.reportes_por_aviso_al_dia, decisión D3): solo se cuentan, sin motivo, sin cuenta y sin fila propia, para que una avalancha no llene la base. El equipo ve cuántos fueron.';
+comment on table control.reportes_del_dia is 'Los reportes de un aviso que llegaron pasado el tope del día (talento.reportes_por_aviso_al_dia, decisión D3): solo se cuentan por motivo, sin cuenta y sin fila propia, para que una avalancha no llene la base. Su motivo sigue subiendo la gravedad del caso. El equipo ve cuántos fueron. El op_id de lo que solo se cuenta no se guarda: repetirlo suma otra vez (desvío anotado en RF-TAL-17).';
 comment on column control.reportes_del_dia.revision_id is 'El caso al que se sumaron.';
 comment on column control.reportes_del_dia.dia is 'El día (UTC) en que llegaron.';
 comment on column control.reportes_del_dia.aviso_publicado_id is 'El aviso reportado.';
+comment on column control.reportes_del_dia.motivo_codigo is 'El motivo, de empleo.motivo_de_reporte.';
 comment on column control.reportes_del_dia.de_mas is 'Cuántos llegaron pasado el tope ese día.';
 comment on column control.reportes_del_dia.creado_en is 'Cuándo llegó el primero de más. Lo pone la base.';
 comment on column control.reportes_del_dia.creado_por is 'Siempre vacío: se escribe sin cuenta. Lo pone la base.';
@@ -187,10 +210,11 @@ alter table control.reportes_del_dia enable always trigger sello;
 
 create unique index reporte_de_aviso_op_id_unico on control.reporte_de_aviso (op_id);
 create index reporte_de_aviso_del_aviso on control.reporte_de_aviso (aviso_publicado_id, reportado_en);
-create index reporte_de_aviso_de_la_cuenta on control.reporte_de_aviso (cuenta_id, reportado_en);
+create index reporte_de_aviso_de_la_cuenta on control.reporte_de_aviso (cuenta_id, reportado_en)
+  where cuenta_id is not null;
 create index reporte_de_aviso_del_caso on control.reporte_de_aviso (revision_id, motivo_codigo);
 create index reporte_de_aviso_negocio on control.reporte_de_aviso (negocio_id, aviso_publicado_id);
-create index reporte_de_aviso_motivo on control.reporte_de_aviso (motivo_codigo);
+-- Sin índice por motivo: el catálogo no se borra (prohibir_borrado), como nucleo.moneda (BD-07).
 create index reportes_del_dia_aviso on control.reportes_del_dia (aviso_publicado_id, dia);
 
 -- ---------------------------------------------------------------------------
@@ -209,20 +233,6 @@ alter table empleo.politica add constraint politica_reportes_desde_uno
                        'talento.dias_tras_desestimar') or valor >= 1);
 comment on column empleo.politica.clave is 'El nombre del valor: talento.cupo_de_postulaciones, talento.dias_sin_respuesta, talento.edad_minima, talento.dias_maximos_para_entrevista, talento.mensajes_por_dia, talento.horas_celular_despues, talento.cancelaciones_para_revisar, talento.dias_de_cancelaciones, talento.reportes_por_aviso_al_dia, talento.reportes_por_cuenta_al_dia o talento.dias_tras_desestimar.';
 comment on column empleo.politica.valor is 'El valor, un entero: cuántas postulaciones, cuántos días (sin respuesta, de plazo para la entrevista, de la ventana de cancelaciones o tras desestimar un reporte), cuántos años, cuántos mensajes por día, cuántas horas después de la entrevista se ve el celular, cuántas cancelaciones llevan a la cola del equipo o cuántos reportes por aviso y por cuenta en un día.';
-
--- ---------------------------------------------------------------------------
--- D6: Coddvisor cancela las entrevistas de un aviso que retira
--- ---------------------------------------------------------------------------
--- contraer: las reglas de quién cancela se cambian por unas más anchas; toda
--- fila que ya existe las cumple.
-alter table empleo.entrevista drop constraint entrevista_cancelada_por_valida;
-alter table empleo.entrevista add constraint entrevista_cancelada_por_valida
-  check (cancelada_por in ('persona', 'negocio', 'coddvisor'));
-comment on column empleo.entrevista.cancelada_por is 'Quién la canceló: persona, negocio o coddvisor (el equipo retiró el aviso, RF-TAL-17). Vacío mientras está vigente.';
-alter table empleo.postulacion_evento drop constraint postulacion_evento_quien_valido;
-alter table empleo.postulacion_evento add constraint postulacion_evento_quien_valido
-  check (quien in ('persona', 'negocio', 'coddvisor'));
-comment on column empleo.postulacion_evento.quien is 'Quién dio el paso: persona, negocio o coddvisor (el equipo retiró el aviso y canceló la entrevista). Nunca qué integrante.';
 
 -- ---------------------------------------------------------------------------
 -- Reportar (D1 a D5)
@@ -245,11 +255,14 @@ declare
   v_caso control.revision_del_equipo;
   v_version_del_caso integer;
   v_dias integer;
+  v_gravedad smallint;
+  v_nuevo boolean := false;
 begin
   if p_op_id is null or p_aviso is null or p_motivo is null then
     raise exception 'Reportar pide su op_id, el aviso y el motivo' using errcode = '22004';
   end if;
-  if not exists (select 1 from empleo.motivo_de_reporte m where m.codigo = p_motivo and m.estado = 'activo') then
+  select m.gravedad into v_gravedad from empleo.motivo_de_reporte m where m.codigo = p_motivo and m.estado = 'activo';
+  if not found then
     raise exception 'El motivo no es de la lista' using errcode = '22023';
   end if;
   -- El op_id, trabado: repetirlo con lo mismo responde lo mismo sin sumar otro.
@@ -290,8 +303,9 @@ begin
   perform nucleo.firmar_contexto(null, null);
 
   -- El caso: el pendiente del aviso; si no, el último resuelto mientras siga
-  -- valiendo (desestimado hace menos de talento.dias_tras_desestimar días, o
-  -- retirado, y con la misma versión del aviso); si no, uno nuevo.
+  -- valiendo (desestimado hace menos de talento.dias_tras_desestimar días y
+  -- sin un motivo más grave que los suyos, o retirado, y con la misma versión
+  -- del aviso); si no, uno nuevo.
   select * into v_caso from control.revision_del_equipo r
     where r.negocio_id = v_negocio and r.aviso_id = p_aviso and r.motivo_de_entrada = 'reporte'
       and r.situacion = 'pendiente' and r.estado = 'activo';
@@ -304,25 +318,34 @@ begin
       select max(r.numero_de_version) into v_version_del_caso from control.reporte_de_aviso r where r.revision_id = v_caso.id;
       v_dias := empleo.politica_de_hoy(v_publicado.pais_codigo, 'talento.dias_tras_desestimar');
       if v_version_del_caso is distinct from v_publicado.numero_de_version
-         or (v_caso.situacion = 'aprobada' and v_caso.resuelto_en <= pg_catalog.now() - pg_catalog.make_interval(days => v_dias)) then
+         or (v_caso.situacion = 'aprobada'
+             and (v_caso.resuelto_en <= pg_catalog.now() - pg_catalog.make_interval(days => v_dias)
+                  or v_gravedad > v_caso.gravedad)) then
         v_caso := null;
       end if;
     end if;
     if v_caso.id is null then
-      insert into control.revision_del_equipo (id, negocio_id, aviso_id, motivo_de_entrada)
-        values (nucleo.uuid_nuevo(), v_negocio, p_aviso, 'reporte')
+      insert into control.revision_del_equipo (id, negocio_id, aviso_id, motivo_de_entrada, gravedad)
+        values (nucleo.uuid_nuevo(), v_negocio, p_aviso, 'reporte', v_gravedad)
         returning * into v_caso;
+      v_nuevo := true;
     end if;
   end if;
+  -- La gravedad del caso sube con su motivo más grave: así lo ordena la cola.
+  if v_gravedad > v_caso.gravedad then
+    update control.revision_del_equipo set gravedad = v_gravedad where id = v_caso.id;
+  end if;
 
-  -- Pasado el tope del aviso en el día, solo se cuenta (D3).
+  -- Pasado el tope del aviso en el día, solo se cuenta por motivo (D3). El
+  -- primer reporte de un caso nuevo siempre se guarda: el caso dice por qué entró.
   v_tope := empleo.politica_de_hoy(v_publicado.pais_codigo, 'talento.reportes_por_aviso_al_dia');
-  if (select count(*) from control.reporte_de_aviso r
-      where r.aviso_publicado_id = p_aviso
-        and r.reportado_en >= (v_hoy::timestamp at time zone 'UTC')) >= v_tope then
-    insert into control.reportes_del_dia (revision_id, dia, aviso_publicado_id, de_mas)
-      values (v_caso.id, v_hoy, p_aviso, 1)
-      on conflict (revision_id, dia) do update
+  if not v_nuevo
+     and (select count(*) from control.reporte_de_aviso r
+          where r.aviso_publicado_id = p_aviso
+            and r.reportado_en >= (v_hoy::timestamp at time zone 'UTC')) >= v_tope then
+    insert into control.reportes_del_dia (revision_id, dia, aviso_publicado_id, motivo_codigo, de_mas)
+      values (v_caso.id, v_hoy, p_aviso, p_motivo, 1)
+      on conflict (revision_id, dia, motivo_codigo) do update
         set de_mas = control.reportes_del_dia.de_mas + 1;
   else
     insert into control.reporte_de_aviso (id, op_id, aviso_publicado_id, negocio_id, revision_id, motivo_codigo, origen,
@@ -335,7 +358,7 @@ begin
   return 'recibido';
 end
 $$;
-comment on function empleo.anotar_reporte(uuid, uuid, text, uuid, text, boolean) is 'Anota un reporte (RF-TAL-17) con el motivo de la lista (22023 si no), el op_id trabado (lo mismo: recibido sin sumar; otros datos: CV051), el aviso a la vista (o, desde una postulación, aunque ya no lo esté; si no, CV043), el tope de la cuenta en 24 horas (CV082 con cuándo se libera) y el candado del negocio. Se suma al caso pendiente del aviso, o al último resuelto si sigue valiendo (D4), o abre uno; pasado el tope del aviso en el día solo se cuenta. Escribe el caso sin cuenta. Nunca la IP. La llaman solo empleo.reportar_aviso y empleo.reportar_desde_postulacion.';
+comment on function empleo.anotar_reporte(uuid, uuid, text, uuid, text, boolean) is 'Anota un reporte (RF-TAL-17) con el motivo de la lista (22023 si no), el op_id trabado (lo mismo: recibido sin sumar; otros datos: CV051), el aviso a la vista (o, desde una postulación, aunque ya no lo esté; si no, CV043), el tope de la cuenta en 24 horas (CV082 con cuándo se libera) y el candado del negocio. Se suma al caso pendiente del aviso, o al último resuelto si sigue valiendo (D4; un motivo más grave que los del caso desestimado abre uno nuevo), o abre uno, y sube la gravedad del caso; pasado el tope del aviso en el día solo se cuenta por motivo (el primero de un caso nuevo siempre se guarda). Escribe el caso sin cuenta. Nunca la IP. La llaman solo empleo.reportar_aviso y empleo.reportar_desde_postulacion.';
 
 create function empleo.reportar_aviso(p_op_id uuid, p_aviso uuid, p_motivo text) returns text
   language plpgsql volatile
@@ -391,16 +414,19 @@ create function empleo.reportes_del_caso(p_revision uuid) returns jsonb
     select pg_catalog.jsonb_build_object(
       'motivos', coalesce((select pg_catalog.jsonb_agg(pg_catalog.jsonb_build_object('motivo', x.motivo, 'veces', x.veces)
                              order by x.gravedad desc, x.veces desc, x.motivo)
-                           from (select r.motivo_codigo as motivo, m.gravedad, count(*)::integer as veces
-                                   from control.reporte_de_aviso r
-                                   join empleo.motivo_de_reporte m on m.codigo = r.motivo_codigo
-                                  where r.revision_id = p_revision and r.estado = 'activo'
-                                  group by r.motivo_codigo, m.gravedad) x), '[]'::jsonb),
+                           from (select y.motivo, m.gravedad, sum(y.veces)::integer as veces
+                                   from (select r.motivo_codigo as motivo, 1 as veces from control.reporte_de_aviso r
+                                          where r.revision_id = p_revision and r.estado = 'activo'
+                                         union all
+                                         select d.motivo_codigo, d.de_mas from control.reportes_del_dia d
+                                          where d.revision_id = p_revision and d.estado = 'activo') y
+                                   join empleo.motivo_de_reporte m on m.codigo = y.motivo
+                                  group by y.motivo, m.gravedad) x), '[]'::jsonb),
       'primeroEn', (select min(r.reportado_en) from control.reporte_de_aviso r where r.revision_id = p_revision),
       'ultimoEn', (select max(r.reportado_en) from control.reporte_de_aviso r where r.revision_id = p_revision),
       'deMas', coalesce((select sum(d.de_mas)::integer from control.reportes_del_dia d where d.revision_id = p_revision), 0))
   $$;
-comment on function empleo.reportes_del_caso(uuid) is 'Los reportes de un caso de la cola: cuántos por motivo (el más grave primero), cuándo el primero y el último, y cuántos llegaron pasado el tope del día. Nunca quién reportó ni de dónde. La llaman solo las puertas del equipo.';
+comment on function empleo.reportes_del_caso(uuid) is 'Los reportes de un caso de la cola: cuántos por motivo (el más grave primero, contando también los que llegaron pasado el tope), cuándo el primero y el último guardados, y cuántos llegaron pasado el tope del día. Nunca quién reportó ni de dónde. La llaman solo las puertas del equipo.';
 
 -- contraer: empleo.cola_del_equipo cambia lo que devuelve (la gravedad, los
 -- reportes y el motivo más grave): se elimina y se crea en la misma
@@ -421,22 +447,29 @@ begin
   -- abrir ninguno. Entrega solo lo que hace falta para elegir un caso; el
   -- más grave primero (D1: «posible trata» va primero), después el más antiguo.
   perform nucleo.firmar_contexto(null, v_cuenta);
+  -- Primero se eligen los casos con el índice de la cola, cortando en el
+  -- límite; recién después se lee el aviso y se cuentan sus reportes.
   return query
     select r.id, r.motivo_de_entrada, x.puesto, x.distrito, r.creado_en,
-           coalesce(g.gravedad, 0), coalesce(g.reportes, 0), g.motivo
-    from control.revision_del_equipo r
+           r.gravedad::integer, coalesce(g.reportes, 0), g.motivo
+    from (select c.* from control.revision_del_equipo c
+           where c.situacion = 'pendiente' and c.estado = 'activo'
+           order by c.gravedad desc, c.creado_en, c.id
+           limit least(greatest(coalesce(p_limite, 50), 1), 100)) r
     left join lateral (
-      select max(m.gravedad)::integer as gravedad, count(*)::integer as reportes,
+      select sum(y.veces)::integer as reportes,
              (pg_catalog.array_agg(m.codigo order by m.gravedad desc, m.orden))[1] as motivo
-        from control.reporte_de_aviso rp join empleo.motivo_de_reporte m on m.codigo = rp.motivo_codigo
-       where rp.revision_id = r.id and rp.estado = 'activo') g on r.motivo_de_entrada = 'reporte'
+        from (select rp.motivo_codigo, 1 as veces from control.reporte_de_aviso rp
+               where rp.revision_id = r.id and rp.estado = 'activo'
+              union all
+              select d.motivo_codigo, d.de_mas from control.reportes_del_dia d
+               where d.revision_id = r.id and d.estado = 'activo') y
+        join empleo.motivo_de_reporte m on m.codigo = y.motivo_codigo) g on r.motivo_de_entrada = 'reporte'
     cross join lateral empleo.aviso_del_caso(r.negocio_id, r.aviso_id, v_cuenta) x
-    where r.situacion = 'pendiente' and r.estado = 'activo'
-    order by coalesce(g.gravedad, 0) desc, r.creado_en, r.id
-    limit least(greatest(coalesce(p_limite, 50), 1), 100);
+    order by r.gravedad desc, r.creado_en, r.id;
 end
 $$;
-comment on function empleo.cola_del_equipo(integer) is 'Los casos pendientes de la cola del equipo de Coddvisor, hasta 100: primero el de motivo más grave (un caso sin reportes pesa cero), después el más antiguo. De un caso de reporte, cuántos reportes tiene y su motivo más grave; nunca quién reportó. Solo con el equipo abierto (CV052). Anota la lectura antes de entregar.';
+comment on function empleo.cola_del_equipo(integer) is 'Los casos pendientes de la cola del equipo de Coddvisor, hasta 100: primero el de motivo más grave (un caso sin reportes pesa cero), después el más antiguo. De un caso de reporte, cuántos reportes tiene (también los de pasado el tope) y su motivo más grave; nunca quién reportó. Corta en el límite con el índice de la cola antes de leer avisos y reportes. Solo con el equipo abierto (CV052). Anota la lectura antes de entregar.';
 grant execute on function empleo.cola_del_equipo(integer) to coddvisor_app;
 
 -- reemplaza: empleo.leer_caso (20261210120000_correcciones_de_la_revision_r4.sql).
@@ -641,6 +674,199 @@ $$;
 comment on function empleo.resolver_revision(uuid, boolean, text) is 'Aprueba o rechaza un caso de la cola, con su motivo de la lista cerrada al rechazar. En un caso de primer aviso, aprobar saca el aviso al público y deja al negocio aprobado; rechazar lo devuelve con su motivo. Un caso de cancelaciones solo se marca como revisado (aprobar; rechazar, 22023), con el candado empleo.cancelaciones del negocio y la hora del reloj. Un caso de reporte se desestima (aprobar: el aviso sigue a la vista) o retira el aviso (rechazar: queda rechazado con su motivo, deja de mostrarse y sus entrevistas vigentes se cancelan por Coddvisor, con su paso en la línea de tiempo; si el aviso ya no está publicado ni pausado, CV054). Solo con el equipo abierto (CV052). Repetir la misma resolución da lo mismo.';
 
 -- ---------------------------------------------------------------------------
+-- Un aviso retirado vuelve a pasar por el equipo (revisión de base de R5)
+-- ---------------------------------------------------------------------------
+-- reemplaza: empleo.publicar_aviso (20261210110000_decisiones_de_la_entrevista.sql).
+-- Misma firma; un aviso que el equipo retiró por un reporte no vuelve a lo
+-- público sin el equipo, aunque el negocio ya esté aprobado: entra a la cola
+-- como aviso_retirado y espera su lectura, como un primer aviso.
+create or replace function empleo.publicar_aviso(p_op_id uuid, p_aviso_id uuid) returns text
+  language plpgsql volatile
+  security definer
+  set search_path = ''
+  as $$
+declare
+  v_tenant uuid := nucleo.tenant_actual();
+  v_aviso empleo.aviso;
+  v_ruc text;
+  v_persona_natural boolean;
+  v_pais text;
+  v_zona text;
+  v_fecha date;
+  v_cuantas integer;
+  v_tope integer;
+  v_faltan text;
+  v_bajo text;
+  v_minimo nucleo.parametro_legal;
+  v_mes date;
+  v_numero integer;
+  v_retirado boolean;
+begin
+  perform empleo.revisar_contexto();
+  -- Un candado por negocio ordena publicar, anotar el RUC y contar las del mes.
+  perform pg_catalog.pg_advisory_xact_lock(pg_catalog.hashtextextended('empleo.publicaciones|' || v_tenant::text, 0));
+  if empleo.operacion_hecha(p_op_id, 'publicar_aviso', p_aviso_id) then
+    return (select a.situacion from empleo.aviso a where a.tenant_id = v_tenant and a.id = p_aviso_id);
+  end if;
+  select * into v_aviso from empleo.aviso a
+    where a.tenant_id = v_tenant and a.id = p_aviso_id and a.estado = 'activo' for update;
+  if not found then
+    raise exception 'El aviso no existe para esta cuenta' using errcode = 'CV043';
+  end if;
+  perform empleo.revisar_permiso('talento.publicar_avisos', v_aviso.establecimiento_id);
+  if v_aviso.situacion = 'en_revision' then
+    raise exception 'El aviso ya espera la revisión del equipo' using errcode = 'CV045';
+  end if;
+
+  -- RF-TAL-04: solo con el RUC activo y habido, según su última consulta.
+  select v.situacion, v.persona_natural into v_ruc, v_persona_natural from control.verificacion_negocio v
+    where v.negocio_id = v_tenant and v.estado = 'activo'
+    order by v.consultado_en desc, v.id desc limit 1;
+  if v_ruc is distinct from 'activo_y_habido' then
+    raise exception 'El RUC del negocio no está activo y habido' using errcode = 'CV046',
+      detail = coalesce(v_ruc, 'sin_consulta');
+  end if;
+
+  select e.pais_codigo, l.zona_horaria into strict v_pais, v_zona
+    from nucleo.establecimiento l join nucleo.empresa e on e.tenant_id = l.tenant_id and e.id = l.empresa_id
+    where l.tenant_id = v_tenant and l.id = v_aviso.establecimiento_id;
+  v_fecha := (pg_catalog.now() at time zone v_zona)::date;
+
+  -- Pausado por el RUC y todavía vigente: vuelve a mostrarse sin gastar otra publicación.
+  -- No se pudo cambiar mientras estuvo pausado (guardar_aviso), así que lo
+  -- público es lo publicado; vuelve con la insignia y el nombre de la última consulta.
+  if v_aviso.situacion = 'pausado' and v_aviso.vence_en > pg_catalog.now() then
+    update empleo.aviso set situacion = 'publicado' where tenant_id = v_tenant and id = p_aviso_id;
+    update empleo.aviso_publicado p set situacion = 'visible', ruc_activo_y_habido = true,
+        nombre_publico = case when v_persona_natural then null
+                              else (select t.nombre from nucleo.tenant t where t.id = v_tenant) end
+      where p.id = p_aviso_id
+        and p.id in (select d.aviso_publicado_id from control.aviso_publicado_de d where d.negocio_id = v_tenant);
+    perform empleo.anotar_operacion(p_op_id, 'publicar_aviso', p_aviso_id);
+    return 'publicado';
+  end if;
+
+  -- RF-TAL-03: las opciones, enteras, dentro del tope del plan y nunca bajo el mínimo.
+  select count(*) into v_cuantas from empleo.aviso_opcion o
+    where o.tenant_id = v_tenant and o.aviso_id = p_aviso_id and o.estado = 'activo';
+  v_tope := configuracion.derecho_del_negocio('talento.opciones_por_aviso');
+  if v_cuantas = 0 or v_cuantas > v_tope then
+    raise exception 'El aviso tiene % opciones y su plan permite de 1 a %', v_cuantas, v_tope
+      using errcode = 'CV048', detail = v_tope::text;
+  end if;
+  select pg_catalog.string_agg(o.orden::text || ':' || f.campo, ',' order by o.orden, f.campo) into v_faltan
+    from empleo.aviso_opcion o
+    cross join lateral (values ('sueldo', o.sueldo is null), ('unidad', o.unidad_codigo is null),
+                               ('horasPorSemana', o.horas_por_semana is null), ('personas', o.personas is null)) f(campo, falta)
+    where o.tenant_id = v_tenant and o.aviso_id = p_aviso_id and o.estado = 'activo' and f.falta;
+  if v_faltan is not null then
+    raise exception 'A una opción le falta un dato' using errcode = 'CV047', detail = v_faltan;
+  end if;
+  v_minimo := nucleo.parametro_vigente(v_pais, 'laboral.sueldo_minimo.mensual', v_fecha);
+  -- sueldo × denominador ≥ mínimo × numerador: exacto, sin dividir ni redondear.
+  select pg_catalog.string_agg(o.orden::text, ',' order by o.orden) into v_bajo
+    from empleo.aviso_opcion o
+    cross join lateral (select (nucleo.parametro_vigente(v_pais, 'laboral.sueldo_minimo.por_unidad.' || o.unidad_codigo, v_fecha)).valor) f(fraccion)
+    where o.tenant_id = v_tenant and o.aviso_id = p_aviso_id and o.estado = 'activo'
+      and (o.moneda_codigo <> v_minimo.moneda_codigo
+           or o.sueldo::numeric * pg_catalog.split_part(f.fraccion, '/', 2)::numeric
+              < v_minimo.valor::numeric * pg_catalog.split_part(f.fraccion, '/', 1)::numeric);
+  if v_bajo is not null then
+    raise exception 'El sueldo de una opción queda bajo el mínimo vigente' using errcode = 'CV049', detail = v_bajo;
+  end if;
+
+  -- RF-TAL-05: una publicación del mes, contada con el negocio trabado desde el principio.
+  v_mes := pg_catalog.date_trunc('month', v_fecha)::date;
+  if (select count(*) from empleo.publicacion_usada p where p.tenant_id = v_tenant and p.mes = v_mes)
+     >= configuracion.derecho_del_negocio('talento.publicaciones_al_mes') then
+    raise exception 'El negocio ya usó las publicaciones de su plan en el mes' using errcode = 'CV050';
+  end if;
+  insert into empleo.publicacion_usada (tenant_id, id, aviso_id, tipo, mes)
+    values (v_tenant, nucleo.uuid_nuevo(), p_aviso_id,
+            case when v_aviso.publicado_en is null then 'publicacion' else 'renovacion' end, v_mes);
+
+  select coalesce(max(x.numero), 0) + 1 into v_numero from empleo.aviso_version x
+    where x.tenant_id = v_tenant and x.aviso_id = p_aviso_id;
+  insert into empleo.aviso_version (tenant_id, id, aviso_id, numero, contenido)
+    select v_tenant, nucleo.uuid_nuevo(), p_aviso_id, v_numero,
+      pg_catalog.jsonb_build_object('puesto', v_aviso.puesto, 'tareas', v_aviso.tareas,
+        'oficio', v_aviso.oficio_codigo, 'pideExperiencia', v_aviso.pide_experiencia,
+        'opciones', pg_catalog.jsonb_agg(pg_catalog.jsonb_build_object('id', o.id, 'orden', o.orden,
+          'sueldo', o.sueldo::text, 'moneda', o.moneda_codigo, 'unidad', o.unidad_codigo,
+          'horasPorSemana', o.horas_por_semana, 'personas', o.personas) order by o.orden))
+    from empleo.aviso_opcion o where o.tenant_id = v_tenant and o.aviso_id = p_aviso_id and o.estado = 'activo';
+
+  -- RF-TAL-06: mientras el equipo no apruebe un primer aviso del negocio, va a
+  -- su cola. Solo cuenta un caso de primer aviso: uno de cancelaciones aprobado no aprueba al negocio.
+  -- RF-TAL-17: un aviso que el equipo retiró por un reporte vuelve a su cola,
+  -- aunque el negocio ya esté aprobado, hasta que el equipo apruebe esa vuelta.
+  v_retirado := exists (select 1 from control.revision_del_equipo r
+                        where r.negocio_id = v_tenant and r.aviso_id = p_aviso_id and r.motivo_de_entrada = 'reporte'
+                          and r.situacion = 'rechazada' and r.estado = 'activo')
+                and (select r.situacion from control.revision_del_equipo r
+                      where r.negocio_id = v_tenant and r.aviso_id = p_aviso_id
+                        and r.motivo_de_entrada in ('reporte', 'aviso_retirado') and r.situacion <> 'pendiente'
+                        and r.estado = 'activo'
+                      order by r.resuelto_en desc, r.id desc limit 1) is distinct from 'aprobada';
+  if not v_retirado
+     and exists (select 1 from control.revision_del_equipo r
+                 where r.negocio_id = v_tenant and r.motivo_de_entrada = 'primer_aviso' and r.situacion = 'aprobada'
+                   and r.estado = 'activo') then
+    perform empleo.exponer_aviso(p_aviso_id);
+  else
+    update empleo.aviso set situacion = 'en_revision', motivo_del_equipo = null
+      where tenant_id = v_tenant and id = p_aviso_id;
+    insert into control.revision_del_equipo (id, negocio_id, aviso_id, motivo_de_entrada)
+      values (nucleo.uuid_nuevo(), v_tenant, p_aviso_id,
+              case when v_retirado then 'aviso_retirado' else 'primer_aviso' end);
+  end if;
+
+  perform empleo.anotar_operacion(p_op_id, 'publicar_aviso', p_aviso_id);
+  return (select a.situacion from empleo.aviso a where a.tenant_id = v_tenant and a.id = p_aviso_id);
+end
+$$;
+comment on function empleo.publicar_aviso(uuid, uuid) is 'Publica o renueva un aviso del negocio abierto, en una sola transacción: revisa el permiso en su local, el RUC activo y habido, cada opción entera y sobre el mínimo vigente a la fecha del local, y una publicación del mes con el negocio trabado. Anexa la publicación usada y la versión. Mientras el equipo no apruebe un primer aviso del negocio, el aviso espera en su cola; un aviso que el equipo retiró por un reporte (RF-TAL-17) también, como aviso_retirado, hasta que el equipo apruebe su vuelta. El mismo op_id no publica dos veces. Devuelve la situación del aviso.';
+
+-- reemplaza: empleo.cerrar_aviso (20261210110000_decisiones_de_la_entrevista.sql).
+-- Misma firma; cerrar retira también el caso de un aviso retirado que esperaba.
+create or replace function empleo.cerrar_aviso(p_op_id uuid, p_aviso_id uuid) returns text
+  language plpgsql volatile
+  security definer
+  set search_path = ''
+  as $$
+declare
+  v_tenant uuid := nucleo.tenant_actual();
+  v_aviso empleo.aviso;
+begin
+  perform empleo.revisar_contexto();
+  -- El mismo candado que publicar y que la aprobación del equipo: cerrar y
+  -- aprobar a la vez no sacan al público un aviso cerrado.
+  perform pg_catalog.pg_advisory_xact_lock(pg_catalog.hashtextextended('empleo.publicaciones|' || v_tenant::text, 0));
+  if empleo.operacion_hecha(p_op_id, 'cerrar_aviso', p_aviso_id) then
+    return 'cerrado';
+  end if;
+  select * into v_aviso from empleo.aviso a
+    where a.tenant_id = v_tenant and a.id = p_aviso_id and a.estado = 'activo' for update;
+  if not found then
+    raise exception 'El aviso no existe para esta cuenta' using errcode = 'CV043';
+  end if;
+  perform empleo.revisar_permiso('talento.publicar_avisos', v_aviso.establecimiento_id);
+  update empleo.aviso set situacion = 'cerrado' where tenant_id = v_tenant and id = p_aviso_id;
+  -- Si esperaba al equipo, su caso se retira: lo que el equipo lea después no aprueba nada.
+  update control.revision_del_equipo r
+    set situacion = 'retirada', resuelto_por = nucleo.cuenta_actual(), resuelto_en = pg_catalog.now()
+    where r.negocio_id = v_tenant and r.aviso_id = p_aviso_id and r.motivo_de_entrada in ('primer_aviso', 'aviso_retirado')
+      and r.situacion = 'pendiente' and r.estado = 'activo';
+  update empleo.aviso_publicado set situacion = 'cerrado'
+    where id = p_aviso_id
+      and id in (select d.aviso_publicado_id from control.aviso_publicado_de d where d.negocio_id = v_tenant);
+  perform empleo.anotar_operacion(p_op_id, 'cerrar_aviso', p_aviso_id);
+  return 'cerrado';
+end
+$$;
+comment on function empleo.cerrar_aviso(uuid, uuid) is 'Cierra un aviso del negocio abierto: deja de mostrarse en lo público, y si esperaba al equipo su caso de primer aviso o de aviso retirado queda retirado (uno de cancelaciones sigue en la cola). Toma el candado del negocio. El mismo op_id no lo hace dos veces.';
+
+-- ---------------------------------------------------------------------------
 -- Olvidar a la persona vacía también la cuenta de sus reportes
 -- ---------------------------------------------------------------------------
 -- reemplaza: empleo.olvidar_persona (20261210110000_decisiones_de_la_entrevista.sql).
@@ -728,3 +954,19 @@ begin
 end
 $$;
 comment on function empleo.olvidar_persona(uuid) is 'Olvida a la persona abierta por el portero; si es del equipo de Coddvisor con su rol vigente, CV072 y no toca nada. Vacía su perfil, la copia y el celular de sus postulaciones (que quedan olvidadas), sus eventos, sus entrevistas (olvidadas, sin su cuenta), sus conversaciones enteras (también lo que escribió el negocio, y la huella de su texto que el negocio guardó para repetirlo), las veces que se vio su celular, sus silencios y sus bloqueos (sin su cuenta y eliminados), la cuenta de sus reportes (que quedan en su caso), sus operaciones guardadas y las vistas de los negocios, sin tocar los libros ni las lecturas que los negocios gastaron. Sella como el sistema: su cuenta no queda en actualizado_por de nada. Vacía el navegador de sus sesiones. Anota el resumen de su cuenta en control.olvido y, si nunca fue integrante de un negocio, olvida su identidad y el alta de su correo. Devuelve si la cuenta quedó olvidada (y su sesión cerrada). Pide su op_id; se puede repetir.';
+
+-- ---------------------------------------------------------------------------
+-- D6: Coddvisor cancela las entrevistas de un aviso que retira
+-- ---------------------------------------------------------------------------
+-- contraer: las reglas de quién cancela se cambian por unas más anchas; toda
+-- fila que ya existe las cumple. Al final del archivo, porque revisar la
+-- regla traba la tabla entera: cuando tengan muchas filas, irá con «not
+-- valid» y su «validate constraint» en una migración aparte.
+alter table empleo.entrevista drop constraint entrevista_cancelada_por_valida;
+alter table empleo.entrevista add constraint entrevista_cancelada_por_valida
+  check (cancelada_por in ('persona', 'negocio', 'coddvisor'));
+comment on column empleo.entrevista.cancelada_por is 'Quién la canceló: persona, negocio o coddvisor (el equipo retiró el aviso, RF-TAL-17). Vacío mientras está vigente.';
+alter table empleo.postulacion_evento drop constraint postulacion_evento_quien_valido;
+alter table empleo.postulacion_evento add constraint postulacion_evento_quien_valido
+  check (quien in ('persona', 'negocio', 'coddvisor'));
+comment on column empleo.postulacion_evento.quien is 'Quién dio el paso: persona, negocio o coddvisor (el equipo retiró el aviso y canceló la entrevista). Nunca qué integrante.';

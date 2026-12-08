@@ -413,8 +413,9 @@ reporte llega a la cola del equipo de Coddvisor (RF-TAL-06): un caso pendiente
 por aviso, que suma los reportes. Un reporte solo anota; el equipo lo
 desestima (el aviso sigue a la vista) o retira el aviso con un motivo del
 equipo: deja de mostrarse y sus entrevistas vigentes se cancelan por
-Coddvisor. «Posible trata» va primero en la cola. Nunca se guarda la IP ni se
-dice al negocio ni al equipo quién reportó.
+Coddvisor. Si el negocio vuelve a publicar un aviso retirado, espera otra
+vez al equipo, como un primer aviso. «Posible trata» va primero en la cola.
+Nunca se guarda la IP ni se dice al negocio ni al equipo quién reportó.
 
 La lista cerrada de motivos (`empleo.motivo_de_reporte`, decisión D2 de la
 fundadora y el abogado, 7-dic-2026):
@@ -430,9 +431,15 @@ fundadora y el abogado, 7-dic-2026):
 fecha, en `empleo.politica`: `talento.reportes_por_aviso_al_dia` (50: pasado
 el tope, el reporte solo se cuenta), `talento.reportes_por_cuenta_al_dia` (10)
 y `talento.dias_tras_desestimar` (7: antes, un reporte se suma al caso
-desestimado; después, o si el aviso cambió de versión, abre uno nuevo). El
-servidor frena además, en su memoria y sin guardarla, la IP que reporta
-demasiado.
+desestimado; después, si el aviso cambió de versión o si el motivo es más
+grave que los del caso desestimado, abre uno nuevo). Pasado el tope del día,
+el reporte se cuenta por motivo y su motivo sube igual la prioridad del caso;
+el primer reporte de un caso nuevo se guarda siempre. El servidor frena
+además, en su memoria y sin guardarla, la IP que reporta demasiado.
+
+**Pendiente.** Lo que solo se cuenta, pasado el tope del día, no guarda su
+`op_id`: repetirlo suma otra vez a la cuenta de ese día. Guardarlo sería una
+fila por reporte, lo que el tope evita (D3). Lo decide la fundadora.
 
 **Casos que cubre su prueba:**
 
@@ -448,7 +455,12 @@ demasiado.
 - Dada una cuenta que llegó a su tope del día, entonces responde 429 con
   cuándo se libera.
 - Dado un aviso que pasó su tope del día, entonces el reporte se cuenta sin
-  guardarse.
+  guardarse, por motivo, y un «posible trata» de más sube el caso al primer
+  lugar.
+- Dado un caso desestimado por un motivo leve, cuando llega uno más grave,
+  entonces abre un caso nuevo.
+- Dado un aviso retirado, cuando el negocio lo vuelve a publicar, entonces
+  espera al equipo antes de volver a lo público.
 - Dado un caso de cancelaciones pendiente del mismo aviso, cuando llega un
   reporte, entonces los dos casos conviven.
 - Dado un caso desestimado, entonces el aviso sigue a la vista; retirado, deja

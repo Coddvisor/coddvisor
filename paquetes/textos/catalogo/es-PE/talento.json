@@ -226,6 +226,7 @@
   "talento.equipo.motivo_de_entrada.primer_aviso": "Primer aviso del negocio",
   "talento.equipo.motivo_de_entrada.cancelaciones": "El negocio canceló varias entrevistas ya aceptadas",
   "talento.equipo.motivo_de_entrada.reporte": "Alguien reportó el aviso",
+  "talento.equipo.motivo_de_entrada.aviso_retirado": "Vuelve a publicar un aviso que se retiró",
   "talento.equipo.reportes_cuantos": "Reportes",
   "talento.equipo.reportes_mas_grave": "Motivo más grave",
   "talento.equipo.reportes_de_mas": "Reportes después del tope del día",

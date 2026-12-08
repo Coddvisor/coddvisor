@@ -93,6 +93,10 @@ const RESULTADO: Readonly<
     aprobada: "talento.equipo.resuelto_desestimado",
     rechazada: "talento.equipo.resuelto_retirado",
   },
+  aviso_retirado: {
+    aprobada: "talento.equipo.resuelto_aprobado",
+    rechazada: "talento.equipo.resuelto_rechazado",
+  },
 };
 
 function SegundoPaso({
