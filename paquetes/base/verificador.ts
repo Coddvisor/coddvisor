@@ -43,6 +43,8 @@ const TABLAS_DE_CONTROL: readonly string[] = [
   "control.olvido",
   "control.postulacion_vista",
   "control.proveedor_cuenta",
+  "control.reporte_de_aviso",
+  "control.reportes_del_dia",
   "control.revision_del_equipo",
   "control.secreto_del_portero",
   "control.segundo_paso",

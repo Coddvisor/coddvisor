@@ -1098,6 +1098,14 @@ cuenta que lleva al negocio a la cola del equipo sin recorrer sus
 postulaciones, que son de la persona. Su porqué está en `../modulos/empleo.md`.
 Pendiente de la aprobación de un administrador.
 
+Con R5 de Talento (7-dic-2026) entran a la lista de control
+`control.reporte_de_aviso` (ya nombrada con el plan de Talento: cada reporte
+de un aviso, con su motivo de la lista cerrada, sin IP ni texto libre, que
+solo se anexa y cuya cuenta solo se vacía) y `control.reportes_del_dia` (los
+reportes de un aviso que llegaron pasado el tope del día, que solo se
+cuentan, sin motivo ni cuenta). Su porqué está en `../modulos/empleo.md`.
+Pendiente de la aprobación de un administrador.
+
 **BD-17. Los datos personales no dejan rastro en los resúmenes de la base.**
 La base guarda resúmenes de cada columna (los valores más frecuentes, los
 rangos) para planear las consultas, y los guarda mezclando a todos los

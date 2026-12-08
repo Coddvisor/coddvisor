@@ -406,16 +406,57 @@ volver a olvidar después de restaurar una copia.
 Ola: 5
 
 **La regla.** Cualquiera, con cuenta o sin ella, puede reportar un aviso
-público con un motivo de una lista cerrada. El reporte llega a la cola del
-equipo de Coddvisor (RF-TAL-06).
+público con un motivo de una lista cerrada, sin texto libre. La persona que
+postuló a un aviso también lo reporta desde Mis postulaciones, aunque el aviso
+ya no esté a la vista (por ejemplo, después de bloquear al negocio). El
+reporte llega a la cola del equipo de Coddvisor (RF-TAL-06): un caso pendiente
+por aviso, que suma los reportes. Un reporte solo anota; el equipo lo
+desestima (el aviso sigue a la vista) o retira el aviso con un motivo del
+equipo: deja de mostrarse y sus entrevistas vigentes se cancelan por
+Coddvisor. «Posible trata» va primero en la cola. Nunca se guarda la IP ni se
+dice al negocio ni al equipo quién reportó.
 
-**De fábrica.** Nada: la lista de motivos se cambia cambiando el
-requerimiento.
+La lista cerrada de motivos (`empleo.motivo_de_reporte`, decisión D2 de la
+fundadora y el abogado, 7-dic-2026):
+
+- `cobra_a_quien_postula`: le cobran a quien postula.
+- `discrimina`: discrimina (por sexo, edad, origen u otra razón).
+- `no_es_un_trabajo`: no es un trabajo.
+- `sueldo_o_datos_distintos`: el sueldo o los datos no son los que dice.
+- `pide_datos_sensibles`: pide datos que no debe pedir.
+- `posible_trata`: posible trata o explotación (el más grave: va primero).
+
+**De fábrica.** La lista de motivos se cambia cambiando el requerimiento. Con
+fecha, en `empleo.politica`: `talento.reportes_por_aviso_al_dia` (50: pasado
+el tope, el reporte solo se cuenta), `talento.reportes_por_cuenta_al_dia` (10)
+y `talento.dias_tras_desestimar` (7: antes, un reporte se suma al caso
+desestimado; después, o si el aviso cambió de versión, abre uno nuevo). El
+servidor frena además, en su memoria y sin guardarla, la IP que reporta
+demasiado.
 
 **Casos que cubre su prueba:**
 
 - Dado un aviso público, cuando alguien lo reporta, entonces el caso aparece
   en la cola del equipo con su motivo.
+- Dados diez reportes del mismo aviso, entonces hay un solo caso pendiente con
+  los diez.
+- Dado el mismo `op_id` repetido, entonces no suma otro reporte; con otros
+  datos, se rechaza.
+- Dado un aviso cerrado, vencido o que no existe, cuando se reporta desde la
+  ficha, entonces responde 404.
+- Dado un motivo que no es de la lista, entonces se rechaza.
+- Dada una cuenta que llegó a su tope del día, entonces responde 429 con
+  cuándo se libera.
+- Dado un aviso que pasó su tope del día, entonces el reporte se cuenta sin
+  guardarse.
+- Dado un caso de cancelaciones pendiente del mismo aviso, cuando llega un
+  reporte, entonces los dos casos conviven.
+- Dado un caso desestimado, entonces el aviso sigue a la vista; retirado, deja
+  de mostrarse con su motivo y sus entrevistas vigentes quedan canceladas por
+  Coddvisor.
+- Dado un caso, cuando el equipo lo lee, entonces no sabe quién reportó.
+- Dada la persona que bloqueó al negocio, cuando reporta el aviso de su
+  postulación aunque esté cerrado, entonces llega; otra cuenta recibe 404.
 
 ## RF-TAL-18 Integrantes que publican y revisan
 

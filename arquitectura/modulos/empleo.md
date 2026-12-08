@@ -87,7 +87,8 @@ Del plano de control:
 | `control.verificacion_negocio` | Cómo se verificó el RUC del negocio y cuándo. Sin DNI |
 | `control.revision_del_equipo` | La cola del equipo: el primer aviso de cada negocio, el negocio que cancela demasiadas entrevistas aceptadas y los reportes, con su resolución y su segundo paso |
 | `control.cancelacion_del_negocio` | Cada entrevista aceptada que un negocio canceló, sin datos de la persona: cuenta las cancelaciones de la política sin recorrer postulaciones, que son de la persona |
-| `control.reporte_de_aviso` | Los reportes, con su motivo de una lista cerrada |
+| `control.reporte_de_aviso` | Los reportes, con su motivo de una lista cerrada (`empleo.motivo_de_reporte`) y el caso de la cola al que se sumaron. Sin IP ni texto libre; la cuenta de quien reportó solo cuenta su tope y se vacía al olvidarla. El equipo nunca la ve |
+| `control.reportes_del_dia` | Los reportes de un aviso pasado el tope del día (`talento.reportes_por_aviso_al_dia`): solo se cuentan, sin fila propia, para que una avalancha no llene la base |
 | `control.olvido` | Solo el identificador resumido de cada persona olvidada. Se guarda también fuera de la base, para volver a olvidar después de restaurar una copia |
 
 Lo público (clase `comun`, con un rol de solo lectura):
@@ -184,7 +185,10 @@ Avisos: `POST /api/talento/avisos`, `PUT /api/talento/avisos/{id}`,
 
 Público: `GET /api/talento/publico/avisos` (por cursor, con caché en el
 borde), `GET /api/talento/publico/avisos/{id}` y
-`POST /api/talento/publico/avisos/{id}/reportes`.
+`POST /api/talento/publico/avisos/{id}/reportes` (con sesión o sin ella,
+sin caché; un freno por IP en la memoria del servidor, sin guardarla). La
+persona reporta también desde su postulación:
+`POST /api/talento/mis-postulaciones/{id}/reportar`.
 
 Persona: `GET` y `PUT /api/talento/perfil`, `POST /api/talento/postulaciones`,
 `GET /api/talento/mis-postulaciones`, `GET /api/talento/mis-postulaciones/{id}`,
