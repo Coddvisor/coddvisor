@@ -98,6 +98,21 @@ export const CARPETAS = {
   talento: "arquitectura/talento",
 } as const;
 
+/**
+ * Las carpetas donde toda prueba nombra un requerimiento de su módulo. Son las
+ * de Talento, por el principio 1 de su constitución (arquitectura/talento/RF-TAL.md):
+ * nada se construye sin su requerimiento. Una prueba de ahí que no nombra
+ * ninguno frena la verificación aunque su ola esté abierta, y aunque no haya
+ * pasado: lo que falta no es la prueba, es lo que la pidió.
+ */
+export const PIDEN_SU_REQUERIMIENTO: ReadonlyArray<{
+  readonly carpeta: string;
+  readonly modulo: string;
+}> = [
+  { carpeta: "aplicaciones/talento/", modulo: "RF-TAL" },
+  { carpeta: "modulos/empleo/", modulo: "RF-TAL" },
+];
+
 /** Si el nombre es el del archivo de un módulo: RF-TAL.md, RNF-SEG.md. */
 export function esDeUnModulo(nombre: string): boolean {
   return ARCHIVO.test(nombre);
@@ -762,6 +777,7 @@ export function informar(
   }
 
   for (const prueba of pruebas) {
+    const nombrados: string[] = [];
     for (const parecido of normalizar(prueba.nombre).matchAll(PARECIDO)) {
       const texto = parecido[0];
       if (parecido.groups?.alfabeto !== undefined && !OTRO_ALFABETO.test(texto)) continue;
@@ -777,9 +793,16 @@ export function informar(
         faltas.push(
           `${prueba.ruta}: ${texto} se comprueba con una constancia, y una prueba no la reemplaza. Si una prueba automática sí lo puede comprobar, su tercera parte vuelve a «${TERCERA.prueba}», y ese cambio lo aprueba un administrador.`,
         );
-      } else if (prueba.cuenta) {
-        probados.add(texto);
+      } else {
+        nombrados.push(texto);
+        if (prueba.cuenta) probados.add(texto);
       }
+    }
+    const pide = PIDEN_SU_REQUERIMIENTO.find(({ carpeta }) => prueba.ruta.startsWith(carpeta));
+    if (pide !== undefined && !nombrados.some((c) => c.startsWith(`${pide.modulo}-`))) {
+      faltas.push(
+        `${prueba.ruta}: «${prueba.nombre}» no nombra ningún requerimiento de ${pide.modulo}. En ${pide.carpeta} toda prueba cumple uno, con su código en el nombre: lo pide el principio 1 de ${CARPETAS.talento}/RF-TAL.md. Si lo que prueba no está en ningún requerimiento, primero se escribe el requerimiento.`,
+      );
     }
   }
 

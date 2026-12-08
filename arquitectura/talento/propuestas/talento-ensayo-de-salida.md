@@ -22,7 +22,7 @@ ensayo no las repite:
 | Dos negocios no ven nada del otro ni a quien no les postuló | `paquetes/base/pruebas/salida-aislamiento.test.ts` |
 | Ninguna lectura de una postulación sale sin su vista anotada | `paquetes/base/pruebas/salida-vista-anotada.test.ts` |
 | Olvidar a una persona deja vacío lo suyo en todas las tablas del banco y en las operaciones guardadas | `paquetes/base/pruebas/salida-olvidar.test.ts` |
-| Cada RF-TAL tiene su prueba | `herramientas/requerimientos.mjs`, en `pnpm verificar` («Ola 5 … 20 de 20 con prueba») |
+| Cada RF-TAL tiene su prueba | `herramientas/requerimientos.mjs`, en `pnpm verificar` («Ola 5 … 22 de 22 con prueba»: desde el 8-dic-2026 suma RF-TAL-21 y 22, de la constitución) |
 
 Las tres primeras leen las tablas y las funciones del catálogo de la base: una
 tabla o una puerta nueva entra sola en la prueba. Corren en PGlite. Falta la

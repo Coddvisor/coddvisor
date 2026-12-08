@@ -10,8 +10,9 @@ aquí se suma a eso; no lo reemplaza.
 
 ## Por dónde empezar
 
-1. `RF-TAL.md`, en esta carpeta. Arriba están las reglas que valen para todo
-   Talento; después, cada requerimiento con sus casos de prueba.
+1. `RF-TAL.md`, en esta carpeta. Arriba está la constitución: los nueve
+   principios que valen para todo Talento y cómo se comprueba cada uno.
+   Después, cada requerimiento con sus casos de prueba.
 2. `propuestas/`: lo que se decidió y por qué. `propuestas/talento.md` es la
    principal.
 3. `rondas/`: el alcance, el plan y las tareas de cada ronda.
