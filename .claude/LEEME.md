@@ -56,6 +56,17 @@ que se superpone, la arma «Consultar Skills» (`arquitectura/consultas/skills.h
 | `textos` | Cómo habla el sistema y el catálogo de textos por capas |
 | `revision-adversaria` | La revisión de cuatro ángulos con verificador, para cambios de riesgo |
 | `grill-me` y `grilling` | Una entrevista por rondas sobre un plan antes de construirlo: busca primero lo ya decidido y pregunta lo demás con opciones, lo que se gana, lo que se paga y una recomendación. `grill-me` se llama a mano. De terceros (mattpocock/skills, licencia MIT), traducidas (D7): su origen y lo que se cambió están en `grilling/ORIGEN.md` |
+| `constitucion` | Fase 1 de las siete: la página corta que resume las bases y dice qué hace cumplir cada regla |
+| `especificar` | Fase 2: el qué y el porqué de una función, antes de cualquier plan o código. Se carga sola cuando alguien pide construir algo |
+| `aclarar` | Fase 3: revisa la especificación como control de calidad y resuelve cada duda con la persona |
+| `planear` | Fase 4: el plan, con el subagente `arquitecto` y las skills del tema |
+| `tareas` | Fase 5: las tareas en orden, y abre la solicitud del plan |
+| `implementar` | Fase 6: código y pruebas, una tarea a la vez, con el plan ya en `main`; o una de las salidas sin plan |
+| `validar` | Fase 7: cada código con su prueba, el veredicto y la solicitud de código |
+
+Las siete fases, su formato y cómo preguntan están en
+`../arquitectura/funciones/LEEME.md`. Cada fase pregunta primero quién la hace
+(iniciales de `equipo.json`).
 
 Si una skill de terceros choca con las bases o con una skill propia, manda la
 propia. `frontend-design` y `refactoring-ui` no se usan para dar estética:
