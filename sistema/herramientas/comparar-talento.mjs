@@ -27,14 +27,19 @@ const RAIZ = fileURLToPath(new URL('../../', import.meta.url));
 
 /**
  * Cada pantalla y dónde está en las dos: la cuenta de prueba y la ruta de producción, y el rol y la
- * ruta de la maqueta. Sin ruta de la maqueta, la maqueta no tiene esa pantalla.
+ * ruta de la maqueta. Sin ruta de la maqueta, la maqueta no tiene esa pantalla. Si la maqueta abre la
+ * pantalla con un toque y no con una ruta (el panel de postular), «tocarEnMaqueta» dice dónde tocar.
  * Una etapa que rehace una pantalla nueva la suma aquí.
  */
 export const PARES = {
   portada: { cuenta: '', ruta: '/', rol: 'visita', rutaMaqueta: 'avisos' },
   avisos: { cuenta: 'c-post', ruta: '/', rol: 'persona', rutaMaqueta: 'avisos' },
   aviso: { cuenta: 'c-post', ruta: '/aviso/a1', rol: 'persona', rutaMaqueta: 'aviso-a1' },
-  postular: { cuenta: 'c-post', ruta: '/postular/a3', rol: 'persona', rutaMaqueta: 'aviso-a3' },
+  // a8: un aviso abierto al que Carlos todavía no postuló y que no lo frena, en producción y en la maqueta.
+  postular: {
+    cuenta: 'c-post', ruta: '/postular/a8', rol: 'persona', rutaMaqueta: 'aviso-a8',
+    tocarEnMaqueta: '[data-accion="postular"][data-id="a8"]',
+  },
   postulaciones: { cuenta: 'c-post', ruta: '/mis-postulaciones', rol: 'persona', rutaMaqueta: 'postulaciones' },
   postulacion: { cuenta: 'c-post', ruta: '/postulacion/q1', rol: 'persona', rutaMaqueta: 'postulacion-p1' },
   camino: { cuenta: 'c-post', ruta: '/mi-camino', rol: 'persona', rutaMaqueta: 'camino' },
@@ -99,13 +104,16 @@ async function abrirProduccion(nav, origen, { cuenta, ruta }, n) {
 }
 
 /** Abre la pantalla en la maqueta, con su rol y sin la bienvenida. */
-async function abrirMaqueta(nav, origen, { rol, rutaMaqueta }, n) {
+async function abrirMaqueta(nav, origen, { rol, rutaMaqueta, tocarEnMaqueta }, n) {
   await nav.ir(`${origen}/prototipos/talento-rediseno/index.html?n=${n}`);
   await nav.evaluar((r) => {
     localStorage.setItem('talento-maqueta-3', JSON.stringify({ rol: r, bienvenida: false, vista: 'compu', tema: 'claro' }));
   }, rol);
   await nav.ir(`${origen}/prototipos/talento-rediseno/index.html?m=${n}#${rutaMaqueta}`);
   await esperar(1100);
+  if (!tocarEnMaqueta) return;
+  await nav.evaluar((sel) => document.querySelector(sel)?.click(), tocarEnMaqueta);
+  await esperar(700);
 }
 
 /** Recorre la página hasta abajo para que entre todo lo que aparece al bajar, y termina las animaciones. */
@@ -213,7 +221,8 @@ async function estilos(nombre, ancho = '1280') {
         const dentro = document.querySelector(caja) || document;
         const medidas = {};
         for (const sel of sels) {
-          const el = dentro.querySelector(sel);
+          // Un panel o un diálogo puede vivir fuera de la página (el de postular, en la maqueta): se busca también ahí.
+          const el = dentro.querySelector(sel) || document.querySelector(sel);
           if (!el) continue;
           const calculado = getComputedStyle(el);
           medidas[sel] = Object.fromEntries(props.map((p) => [p, calculado.getPropertyValue(p)]));

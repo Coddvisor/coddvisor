@@ -19,22 +19,25 @@ Todo se une a la rama de integración `claude/talento-rediseno-produccion`, no a
 | 0 | La red de pantallas (`pantallas-de-talento.test.mjs`) | En `main` (#257) |
 | 1 | El marco: la cabecera, la barra de abajo y el pie | En la integración (#260) |
 | 2a | La portada y la lista de avisos, idénticas | En la integración (#262, #263, #265 y #266) |
-| **2b** | **La página del aviso y postular** | **Lo que sigue** |
-| 2c | Mis postulaciones, una postulación, Mi camino, Guardados, Mi perfil, Mi cuenta, Novedades y Entrar | Después de la 2b |
+| 2b | La página del aviso y postular, como panel encima del aviso | Solicitud abierta contra la integración, encima de #268 |
+| **2c** | **Mis postulaciones, una postulación, Mi camino, Guardados, Mi perfil, Mi cuenta, Novedades y Entrar** | **Lo que sigue** |
 | Publicar | Una sola solicitud de la integración a `main` | Al terminar la 2c, por decisión de la fundadora |
 | 3 | Las pantallas del negocio | Hasta entonces, el negocio ve sus pantallas viejas dentro del marco nuevo |
 | 4 | Lo nuevo de producto: varias sedes con revisión, la página pública del negocio, el cartel con QR | Cada uno con su propia decisión |
 
 ## Cómo se hace idéntica una pantalla
 
-Así se hizo la 2a. La 2b y la 2c siguen la misma receta.
+Así se hicieron la 2a y la 2b. La 2c sigue la misma receta.
 
 1. **La rama.** Nace de `origin/claude/talento-rediseno-produccion` y su solicitud va contra esa
    rama. La une la fundadora: una sesión no puede unir.
 2. **Mirar antes.** Desde `sistema/`, corra la red de pantallas
    (`node --test herramientas/pantallas-de-talento.test.mjs`) y las capturas lado a lado
-   (`node herramientas/comparar-talento.mjs capturas <carpeta fuera del repo> aviso,postular`).
-   Producción queda a la izquierda y la maqueta a la derecha.
+   (`node herramientas/comparar-talento.mjs capturas <carpeta fuera del repo> postulaciones,postulacion`).
+   Producción queda a la izquierda y la maqueta a la derecha. Cada pantalla está en `PARES`, al
+   principio de la herramienta. La captura es de la página entera: un panel o una barra fija sale
+   donde estaba la ventana, así que un panel se mira mejor en el navegador, a 1280 y a 360. Si la
+   maqueta abre la pantalla con un toque y no con una ruta, `tocarEnMaqueta` dice dónde tocar.
 3. **Los estilos se copian, no se escriben.** Lo rehecho vive dentro de `<div class="vitrina">`.
    `vitrina.css` lleva, entre dos marcas, la copia de las reglas de la maqueta con `.vitrina`
    delante. La escribe `sistema/herramientas/vitrina-de-talento.mjs`. Sume a su lista `CLASES` las
@@ -47,19 +50,22 @@ Así se hizo la 2a. La 2b y la 2c siguen la misma receta.
    pasos y las reglas de postular son los de producción. Los textos nuevos van en `datos.js`.
 5. **Lo viejo se borra.** Las reglas de `estilo.css`, `fluido.css` y `ritmo.css` que ya no usa
    ninguna pantalla se quitan. Las reglas generales que todavía sirven fuera de la vitrina llevan
-   `:where(:not(.vitrina *))`. `node herramientas/comparar-talento.mjs fugas aviso,postular` lista
+   `:where(:not(.vitrina *))`. `node herramientas/comparar-talento.mjs fugas <pantallas>` lista
    las reglas de producción que todavía tocan algo dentro de la vitrina. Cada una sale de ahí o
-   queda como isla a propósito, anotada en la solicitud. Islas de hoy: los temas
-   (`[data-tema]`), `[hidden]`, las sugerencias del lugar (`.predice*`), `.nota` y `.boton*`.
-   También lo son los cuerpos de los bloques del aviso (`.pp-*`, `.dia-trabajo`), y esos los
-   rehace la 2b.
+   queda como isla a propósito, anotada en la solicitud. Islas de hoy: `*` (el tamaño de las
+   cajas), `:focus-visible`, `[hidden]`, los temas (`[data-tema]`), las sugerencias del lugar
+   (`.predice*`), `.nota` y `.boton*`. En el aviso y postular quedan solo las tres primeras. Para
+   hallar las clases que una etapa dejó sin uso, compare las clases de las hojas con las que
+   escribe `app.js` antes y después del cambio: la 2b quitó así unas cincuenta reglas
+   (`.pp-foto`, `.pp-escalera`, `.espejo-foco`, `.ficha-empresa` y otras).
 6. **Medir.** `node herramientas/comparar-talento.mjs estilos aviso` compara los estilos
    calculados de las mismas piezas. Lo único que puede diferir son los datos: el largo de un
    texto y la altura que da.
 7. **El ámbar.** En `sistema/herramientas/ambar-de-talento.test.mjs`, borre de `FALTA_QUITAR` las
    líneas de la etapa a medida que su pantalla deja de usar ámbar. Al terminar la etapa, quite
-   también la etapa de `ETAPAS`. La 2b tiene cinco líneas: los sellos del negocio, las fotos del
-   local, la escalera del puesto, el CV al postular y el botón «Deshacer».
+   también la etapa de `ETAPAS`. La 2c tiene ocho líneas: la luz y los íconos de Entrar, el
+   medidor de postulaciones, el paso de hoy y su latido en el camino de la postulación, la
+   estrella del primer día, las habilidades confirmadas y el ícono del CV y los documentos.
 8. **Las palabras.** `palabras-de-talento.test.mjs` revisa que no aparezcan en pantalla las
    palabras que no van (empleo, vacante, salario, la empresa y las demás de la skill `textos`).
 9. **La red.** Si una pantalla pierde a propósito un enlace o un formulario, vuelva a anotar la red
@@ -83,6 +89,30 @@ Así se hizo la 2a. La 2b y la 2c siguen la misma receta.
 - La franja «¿Tiene un negocio?» se quitó.
 - El ámbar solo va en el gato, el botón principal y el punto de la i.
 
+## Lo que se decidió en la 2b y sigue valiendo
+
+- **Postular es un panel encima del aviso**, como en la maqueta, y conserva su ruta
+  `#/postular/<id>`. Cerrarlo (la x, el velo, Escape o «Cancelar») vuelve a `#/aviso/<id>` sin
+  mover la página y devuelve el foco al botón «Quiero postular». Un diálogo abierto encima del
+  panel se cierra primero. El menú enciende «Avisos» mientras el panel está abierto.
+- **Ya no hay «postular con un toque».** Siempre se abre el panel: la persona ve cómo la verá el
+  negocio antes de enviar.
+- **Las reglas son las de producción.** Las opciones del aviso, las preguntas con «Sí», «No» o
+  «Prefiero contarlo en la entrevista», el CV, los documentos y el mensaje siguen ahí, con las
+  piezas de la maqueta. Un aviso que ya no recibe postulaciones no abre el panel. Si falta algo al
+  enviar, el error se trae a la vista.
+- **La caja que frena va bajo el título.** Lo que impide postular (el cupo lleno, una pausa, un
+  requisito por revisar) va en un `aviso-s` debajo de la cabecera, en la página y en el panel.
+- **Lo que producción sabe y la maqueta no, se queda en el aviso**: la etiqueta del contrato, las
+  filas de la planilla en «Cómo trata a su gente», «Puede postular de N formas», «Dónde queda»,
+  «Conozca a…» (con las piezas de la página del negocio de la maqueta, porque producción no tiene
+  esa página), «Un día de trabajo», lo que dicen quienes postularon, el cuidado y los avisos
+  parecidos.
+- **«Su próximo paso aquí» muestra la escalera solo si está comprobada** con la planilla.
+- **En el celular, el pie del aviso va encima de la barra de abajo**, que producción tiene y la
+  maqueta no.
+- La vitrina no corta una palabra a la mitad salvo que no quepa sola en su línea.
+
 ## Mantener la integración al día
 
 Cada vez que `main` recibe algo, la integración se pone al día con una solicitud que une `main` en
@@ -95,10 +125,12 @@ Todo arreglo urgente a producción se trae también a la integración.
 
 Abra una sesión nueva en este repositorio y pegue esto:
 
-> Siga el rediseño de Talento con la etapa 2b: la página del aviso y postular, idénticas a la
-> maqueta. Lea primero `prototipos/talento/rediseno-que-falta.md` y siga su receta. La rama nace de
-> `origin/claude/talento-rediseno-produccion` y la solicitud va contra esa rama. Empiece por las
-> capturas lado a lado de `aviso` y `postular`.
+> Siga el rediseño de Talento con la etapa 2c: Mis postulaciones, una postulación, Mi camino,
+> Guardados, Mi perfil, Mi cuenta, Novedades y Entrar, idénticas a la maqueta. Lea primero
+> `prototipos/talento/rediseno-que-falta.md` y siga su receta. La rama nace de
+> `origin/claude/talento-rediseno-produccion`, después de que la fundadora una la 2b, y la
+> solicitud va contra esa rama. Empiece por las capturas lado a lado de `postulaciones` y
+> `postulacion`.
 
-Para la 2c, cambie «2b» por «2c» y nombre sus pantallas. Al terminar la 2c, la solicitud de la
-integración a `main` la abre la sesión, pero la une la fundadora, porque publica el sitio.
+Al terminar la 2c, la solicitud de la integración a `main` la abre la sesión, pero la une la
+fundadora, porque publica el sitio.
