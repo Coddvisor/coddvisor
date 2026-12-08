@@ -9,6 +9,7 @@ import { baseMigrada, codigoDeError, cuentaDePrueba } from "./apoyo.ts";
 import {
   avisoVisible,
   type Equipo,
+  enDias,
   enNegocio,
   enPersona,
   equipo,
@@ -17,7 +18,9 @@ import {
   type Negocio,
   negocioNuevo,
   personaConPerfil,
+  postulacionCon,
   postularComo,
+  proponer,
   resumen,
   sembrarTalento,
 } from "./talento.ts";
@@ -630,5 +633,84 @@ describe("RF-TAL-16: quien postuló y después se suma al negocio", () => {
       db.query("select id from empleo.leer_postulaciones(gen_random_uuid(), $1::uuid[])", [[id]]),
     );
     assert.lengthOf(leida.rows, 1);
+  });
+});
+
+/** La cuenta pasa a ser dueña del negocio, escrita como el dueño de la base. */
+async function sumarComoDueno(g: Negocio, cuenta: string): Promise<void> {
+  const m = crypto.randomUUID();
+  await db.query("insert into identidad.membresia (tenant_id, id, cuenta_id) values ($1, $2, $3)", [
+    g.negocio,
+    m,
+    cuenta,
+  ]);
+  await db.query(
+    "insert into identidad.asignacion (tenant_id, id, membresia_id, rol_codigo) values ($1, gen_random_uuid(), $2, 'dueno')",
+    [g.negocio, m],
+  );
+}
+
+describe("RF-TAL-18: quien postuló y después se suma al negocio no toca su postulación", () => {
+  it("RF-TAL-18: responder, proponer, cancelar, ver el celular, escribir, leer la conversación y el seguimiento de la propia: CV093", async () => {
+    const c = await postulacionCon(db, t, "me_interesa");
+    const e = await enNegocio(db, c.g, () => proponer(db, c.id));
+    await sumarComoDueno(c.g, c.cuenta);
+    const v = (
+      await db.query<{ v: number }>("select version as v from empleo.postulacion where id = $1", [
+        c.id,
+      ])
+    ).rows[0]?.v;
+    const ve = (
+      await db.query<{ v: number }>("select version as v from empleo.entrevista where id = $1", [e])
+    ).rows[0]?.v;
+    const puertas: [string, unknown[]][] = [
+      ["select empleo.responder(gen_random_uuid(), $1, 'para_la_proxima', null, $2)", [c.id, v]],
+      [
+        "select empleo.proponer_entrevista(gen_random_uuid(), $1, $2::date, '11:00'::time, 'en_local')",
+        [c.id, enDias(2)],
+      ],
+      ["select empleo.cancelar_entrevista_del_negocio(gen_random_uuid(), $1, $2)", [e, ve]],
+      ["select empleo.contacto_de_postulacion(gen_random_uuid(), $1)", [c.id]],
+      ["select empleo.escribir_mensaje_del_negocio(gen_random_uuid(), $1, 'Hola')", [c.id]],
+      ["select * from empleo.mensajes_del_negocio($1, null, 20)", [c.id]],
+      ["select empleo.seguimiento_de_postulacion($1)", [c.id]],
+    ];
+    for (const [sql, p] of puertas)
+      assert.strictEqual(
+        await falla((fn) => enNegocio(db, c.g, fn, c.cuenta), sql, p),
+        "CV093",
+        sql,
+      );
+    // La dueña de antes la sigue tocando como cualquier otra.
+    const s = await enNegocio(db, c.g, () =>
+      db.query<{ s: { id: string } }>("select empleo.seguimiento_de_postulacion($1) as s", [c.id]),
+    );
+    assert.strictEqual(s.rows[0]?.s.id, c.id);
+  });
+
+  it("RF-TAL-18: la lista del aviso marca la postulación de quien mira, y solo la suya", async () => {
+    const g = await negocioNuevo(db);
+    const aviso = await avisoVisible(db, g, t);
+    const persona = await personaConPerfil(db);
+    const propia = await postularComo(db, persona, aviso);
+    const ajena = await postularComo(db, await personaConPerfil(db), aviso);
+    await sumarComoDueno(g, persona);
+    const lista = (cuenta: string) =>
+      enNegocio(
+        db,
+        g,
+        async () =>
+          (
+            await db.query<{ id: string; es_suya: boolean }>(
+              "select id, es_suya from empleo.postulaciones_del_aviso($1, null, 50) order by id",
+              [aviso],
+            )
+          ).rows,
+        cuenta,
+      );
+    const suya = Object.fromEntries((await lista(persona)).map((f) => [f.id, f.es_suya]));
+    assert.deepStrictEqual(suya, { [propia]: true, [ajena]: false });
+    const deLaDuena = Object.fromEntries((await lista(g.cuenta)).map((f) => [f.id, f.es_suya]));
+    assert.deepStrictEqual(deLaDuena, { [propia]: false, [ajena]: false });
   });
 });

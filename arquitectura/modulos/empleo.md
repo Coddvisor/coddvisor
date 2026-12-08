@@ -343,9 +343,17 @@ servidor de Fly en São Paulo.
 - **`guardar_aviso` revisa el permiso antes del `op_id`**: repetir una
   operación ya no responde a quien perdió el permiso.
 - **La postulación propia.** Quien postuló y después se sumó al negocio no la
-  lee: `leer_postulaciones` responde CV093 (403,
+  lee ni la toca: `leer_postulaciones`, `responder`, `proponer_entrevista`,
+  `cancelar_entrevista_del_negocio`, `contacto_de_postulacion`,
+  `escribir_mensaje_del_negocio`, `mensajes_del_negocio` y
+  `seguimiento_de_postulacion` responden CV093 (403,
   `talento.errores.postulacion_propia`) sin gastar una lectura (decisión 6 de
-  R6). La lista del aviso todavía no la marca.
+  R6). Las que traban la postulación lo revisan en
+  `trabar_postulacion_del_negocio`. La lista del aviso
+  (`postulaciones_del_aviso`, `esSuya` en el contrato `PostulacionEnLista`)
+  marca la de quien mira, y nunca dice de quién es otra. (Cambio del
+  8-dic-2026: antes, solo `leer_postulaciones` la frenaba y la lista no la
+  marcaba.)
 
 ## Lo que no hace
 

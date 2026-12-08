@@ -482,6 +482,7 @@ interface FilaDelAviso {
   version: number;
   entrevista_situacion: SituacionDeEntrevista | null;
   entrevista_en: Date | string | null;
+  es_suya: boolean;
 }
 interface FilaLeida {
   id: string;
@@ -753,6 +754,7 @@ export function rutasDePostulaciones(d: DependenciasDePostulaciones) {
           version: f.version,
           entrevistaSituacion: f.entrevista_situacion,
           entrevistaEn: fecha(f.entrevista_en),
+          esSuya: f.es_suya,
         })),
         siguiente: siguienteDe(r.ok, limite),
       },

@@ -302,8 +302,9 @@ fundadora puede cambiarlos:
 5. **El encargado no invita todavía.** Su fila en `identidad.rol_que_se_da`
    no se siembra en R6: llega con su prueba en la ola 0.
 6. **Quien postuló y después se suma al negocio** no lee su propia
-   postulación (CV093). Falta que la lista la marque. Va a la lista para
-   abrir, para que lo confirme el abogado.
+   postulación ni la toca por ninguna puerta del negocio (CV093), y la lista
+   del aviso se la marca. Va a la lista para abrir, para que lo confirme el
+   abogado.
 
 ## Lo que encontró la investigación
 

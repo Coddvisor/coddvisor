@@ -23,6 +23,7 @@ import {
   personaConPerfil,
   postulada,
   problema,
+  responder,
 } from "./postulaciones-apoyo.ts";
 
 let google: GoogleFalso;
@@ -318,5 +319,54 @@ describe("RF-TAL-18: una suspensión vale desde el pedido siguiente", () => {
     expect(reactivar.status).toBe(403);
     expect((await problema(reactivar)).clave).toBe("identidad.errores.falta_segundo_paso");
     expect((await cambiarSituacion(duena, vendedor.membresiaId, "reactivar")).status).toBe(200);
+  });
+});
+
+describe("RF-TAL-18: quien postuló y después se suma al negocio", () => {
+  it("RF-TAL-18: la lista del aviso le marca su postulación, y responderla o ver su seguimiento da 403", async () => {
+    const duena = await negocio(e);
+    await conPlan(e, duena);
+    const aviso = await avisoVisible(e, duena);
+    const persona = await personaConPerfil(e);
+    const propia = await postulada(e, persona, aviso);
+    const ajena = await postulada(e, await personaConPerfil(e), aviso);
+    // La dueña lee la propia, para que lo que frene sea CV093 y no «no la leyó».
+    const leida = await leer(duena, propia);
+    expect(leida.status, await leida.clone().text()).toBe(200);
+    const { version } = (await leida.json()) as { version: number };
+
+    // La dueña la invita como encargada y ella acepta con la misma sesión.
+    await darSegundoPaso(duena.n);
+    const [fila] = await e.dueno<{ correo: string }>(
+      "select correo from control.cuenta where id = $1",
+      [persona.cuenta],
+    );
+    const r = await invitar(duena, fila?.correo ?? "", "encargado", duena.localId);
+    expect(r.status, await r.clone().text()).toBe(201);
+    const { enlace } = (await r.json()) as { enlace: string };
+    const aceptada = await persona.n.pedir("/api/invitaciones/aceptar", {
+      method: "POST",
+      body: JSON.stringify({ codigo: codigoDelEnlace(enlace) }),
+    });
+    expect(aceptada.status, await aceptada.clone().text()).toBe(200);
+
+    const lista = await persona.n.pedir(`/api/talento/negocio/avisos/${aviso}/postulaciones`);
+    expect(lista.status).toBe(200);
+    const { postulaciones: filas } = (await lista.json()) as {
+      postulaciones: { id: string; esSuya?: boolean }[];
+    };
+    expect(Object.fromEntries(filas.map((f) => [f.id, f.esSuya]))).toEqual({
+      [propia]: true,
+      [ajena]: false,
+    });
+
+    const toque = await responder(persona, propia, "me_interesa", version);
+    expect(toque.status).toBe(403);
+    expect((await problema(toque)).clave).toBe("talento.errores.postulacion_propia");
+    const seguimiento = await persona.n.pedir(
+      `/api/talento/negocio/postulaciones/${propia}/seguimiento`,
+    );
+    expect(seguimiento.status).toBe(403);
+    expect((await problema(seguimiento)).clave).toBe("talento.errores.postulacion_propia");
   });
 });

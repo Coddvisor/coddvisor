@@ -496,7 +496,10 @@ Ola: 5
 **La regla.** El dueño invita a su equipo y le da un rol (RF-NEG-05). El
 encargado publica y revisa solo los avisos de su local, y el vendedor no
 publica. Una baja o una suspensión vale desde el pedido siguiente: el permiso
-se revisa en cada pedido.
+se revisa en cada pedido. Quien postuló a un aviso y después se suma al
+negocio no lee ni toca su propia postulación por ninguna puerta del negocio,
+y la lista del aviso se la marca. (Cambio del 8-dic-2026: antes, la regla no
+decía nada de la postulación propia.)
 
 **De fábrica.** Los permisos de cada rol son los de RF-NEG-05.
 
@@ -507,6 +510,10 @@ se revisa en cada pedido.
 - Dado un vendedor, cuando intenta publicar, entonces se rechaza.
 - Dado un integrante suspendido con la sesión abierta, cuando hace el pedido
   siguiente, entonces recibe 404.
+- Dado un integrante que postuló a un aviso de su negocio, cuando la lee, la
+  responde, propone o cancela una entrevista, ve el celular, escribe o lee la
+  conversación o mira su seguimiento, entonces se rechaza con 403; y la lista
+  del aviso le marca la suya, y solo la suya.
 
 ## RF-TAL-19 Coddvisor Talento en cada página
 

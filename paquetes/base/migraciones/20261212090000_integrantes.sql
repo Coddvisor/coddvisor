@@ -16,7 +16,7 @@
 --   CV090  una puerta de identidad sin una membresía vigente, o lo pedido no es del negocio
 --   CV091  la persona ya es integrante del negocio o ya tiene una invitación pendiente
 --   CV092  ese cambio de situación no se hace, o es sobre la propia membresía
---   CV093  un integrante no lee su propia postulación
+--   CV093  un integrante no lee ni toca su propia postulación
 -- Usa además CV043, CV044, CV051, CV055 y CV057 como empleo.
 -- Orden de los candados: identidad.integrantes|negocio, después la operación
 -- (op_id), la fila de la invitación o de la membresía (for update), la persona
@@ -1468,3 +1468,213 @@ begin
 end
 $$;
 comment on function empleo.cancelar_entrevista_del_negocio(uuid, uuid, integer) is 'El negocio abierto cancela una entrevista vigente de una postulación a un aviso suyo (CV064), con su membresía vigente y el permiso de revisar en el local (CV042, CV044, CV043), revisados después de cada espera, y la versión que vio (CV076 si cambió o ya no está vigente). Una aceptada cuya hora ya pasó ya se hizo: CV077 con ya_paso en el detalle, y no se anota nada. Desde entonces el celular deja de entregarse. Anota el paso en la línea de tiempo. Si la persona ya la había aceptado, con el candado empleo.cancelaciones del negocio la anota en control.cancelacion_del_negocio con la hora del reloj y, con talento.cancelaciones_para_revisar en talento.dias_de_cancelaciones días, deja al negocio en la cola del equipo (empleo.revisar_cancelaciones). El mismo op_id repetido devuelve lo mismo; con otra entrevista, CV051.';
+
+-- ---------------------------------------------------------------------------
+-- La postulación propia: quien postuló y después se sumó al negocio no la toca
+-- por ninguna puerta del negocio, y la lista se la marca (CV093; decisión 6 de
+-- R6, RF-TAL-18).
+-- ---------------------------------------------------------------------------
+-- reemplaza: empleo.trabar_postulacion_del_negocio
+-- (20261210090000_empleo_entrevista_y_conversacion.sql). Misma firma. Antes
+-- trababa cualquier postulación a la vista de un aviso del negocio; ahora
+-- frena con CV093 la de quien actúa. La usan proponer_entrevista,
+-- cancelar_entrevista_del_negocio, contacto_de_postulacion,
+-- escribir_mensaje_del_negocio y mensajes_del_negocio.
+create or replace function empleo.trabar_postulacion_del_negocio(p_tenant uuid, p_postulacion uuid) returns empleo.postulacion
+  language plpgsql volatile
+  set search_path = ''
+  as $$
+declare
+  v_postulacion empleo.postulacion;
+begin
+  select p.* into v_postulacion from empleo.postulacion p
+    where p.id = p_postulacion and p.estado = 'activo' and p.situacion not in ('retirada', 'olvidada')
+      and p.aviso_publicado_id in (select d.aviso_publicado_id from control.aviso_publicado_de d where d.negocio_id = p_tenant)
+    for update;
+  if not found then
+    raise exception 'La postulación no existe para este negocio' using errcode = 'CV064';
+  end if;
+  if v_postulacion.cuenta_id = nucleo.cuenta_actual() then
+    raise exception 'Un integrante no toca su propia postulación' using errcode = 'CV093';
+  end if;
+  return v_postulacion;
+end
+$$;
+comment on function empleo.trabar_postulacion_del_negocio(uuid, uuid) is 'Traba con «for update» una postulación a un aviso del negocio que sigue a la vista (ni retirada ni olvidada), o CV064; si es de quien actúa (postuló y después se sumó al negocio), CV093. Se llama con la puerta firmada abierta; la usan solo las puertas del negocio.';
+
+-- reemplaza: empleo.responder (20261209100000_empleo_postulaciones.sql). Misma
+-- firma. Antes respondía también la postulación de quien actúa; ahora, CV093.
+create or replace function empleo.responder(p_op_id uuid, p_id uuid, p_toque text, p_motivo text, p_version integer) returns text
+  language plpgsql volatile
+  security definer
+  set search_path = ''
+  as $$
+declare
+  v_tenant uuid := nucleo.tenant_actual();
+  v_postulacion empleo.postulacion;
+  v_local uuid;
+  v_transicion empleo.transicion;
+  v_huella text;
+  v_hecha jsonb;
+begin
+  perform empleo.revisar_contexto();
+  if not identidad.tiene_permiso('talento.revisar_postulantes', null) then
+    raise exception 'La cuenta no tiene el permiso talento.revisar_postulantes' using errcode = 'CV044';
+  end if;
+  -- Repetida, responde el toque que dio la primera vez: nunca la situación de
+  -- hoy, que diría si la persona se retiró o pidió que la olviden. La versión
+  -- no entra en la huella: un reenvío manda la misma.
+  v_huella := empleo.huella(pg_catalog.jsonb_build_object('id', p_id, 'toque', p_toque, 'motivo', p_motivo));
+  v_hecha := empleo.operacion_del_negocio_hecha(p_op_id, 'responder', v_huella);
+  if v_hecha is not null then
+    return v_hecha ->> 'situacion';
+  end if;
+  perform nucleo.abrir_puerta('empleo.responder');
+  v_postulacion := empleo.trabar_postulacion_del_negocio(v_tenant, p_id);
+  select a.establecimiento_id into strict v_local from empleo.aviso a
+    where a.tenant_id = v_tenant and a.id = v_postulacion.aviso_publicado_id;
+  perform empleo.revisar_permiso('talento.revisar_postulantes', v_local);
+  -- Se responde sobre lo que se leyó: si otra persona del equipo respondió antes, no lo pisa.
+  if p_version is distinct from v_postulacion.version then
+    raise exception 'Otra persona de su equipo ya respondió' using errcode = 'CV067';
+  end if;
+  select * into v_transicion from empleo.transicion t
+    where t.desde = v_postulacion.situacion and t.hacia = p_toque and t.quien = 'negocio' and t.estado = 'activo';
+  if not found then
+    raise exception 'Ese paso no está en el catálogo' using errcode = 'CV065';
+  end if;
+  if v_transicion.requiere_motivo then
+    -- El motivo vale si está en la lista y lo respalda la versión del aviso que
+    -- aceptó la persona: la misma lista que entrega leer_postulaciones.
+    if p_motivo is null or not empleo.motivos_respaldados(v_tenant, v_postulacion.aviso_publicado_id,
+                                 v_postulacion.numero_de_version_del_aviso)
+                             @> pg_catalog.jsonb_build_array(pg_catalog.jsonb_build_object('codigo', p_motivo)) then
+      raise exception 'Ese paso pide un motivo de la lista que el aviso respalde' using errcode = 'CV066';
+    end if;
+  elsif p_motivo is not null then
+    raise exception 'Ese paso no lleva motivo' using errcode = 'CV066';
+  end if;
+  if not exists (select 1 from control.postulacion_vista v where v.negocio_id = v_tenant and v.postulacion_id = p_id) then
+    raise exception 'El negocio no leyó la postulación' using errcode = 'CV069';
+  end if;
+
+  update empleo.postulacion set situacion = p_toque, motivo_codigo = p_motivo, respondida_en = pg_catalog.now()
+    where id = p_id;
+  insert into empleo.postulacion_evento (id, postulacion_id, cuenta_id, hacia, motivo_codigo, quien, ocurrido_en)
+    values (nucleo.uuid_nuevo(), p_id, v_postulacion.cuenta_id, p_toque, p_motivo, 'negocio', pg_catalog.clock_timestamp());
+  perform nucleo.cerrar_puerta();
+  perform empleo.anotar_operacion_del_negocio(p_op_id, 'responder', p_id, v_huella,
+    pg_catalog.jsonb_build_object('situacion', p_toque));
+  return p_toque;
+end
+$$;
+comment on function empleo.responder(uuid, uuid, text, text, integer) is 'El negocio abierto responde una postulación a un aviso suyo (CV064) con un toque: me_interesa, para_la_proxima o esta_vez_no. Pide el permiso de revisar en el local (CV044), que no sea la de quien responde (CV093), la versión que leyó (CV067), un paso del catálogo (CV065), el motivo que el paso pide y que el aviso respalda (CV066) y haberla leído antes (CV069). Anota el paso en la línea de tiempo de la persona. Responder después de los días sin respuesta vale. El mismo op_id repetido devuelve el toque que dio la primera vez, aunque la persona se haya retirado u olvidado; con otra postulación, otro toque u otro motivo, CV051. Devuelve la situación.';
+
+-- reemplaza: empleo.seguimiento_de_postulacion (20261210120000_correcciones_de_la_revision_r4.sql).
+-- Misma firma. Antes lo entregaba también a quien postuló y después se sumó
+-- al negocio; ahora, CV093.
+create or replace function empleo.seguimiento_de_postulacion(p_id uuid) returns jsonb
+  language plpgsql volatile
+  security definer
+  set search_path = ''
+  as $$
+declare
+  v_tenant uuid := nucleo.tenant_actual();
+  v_postulacion empleo.postulacion;
+  v_local record;
+  v_resultado jsonb;
+begin
+  perform empleo.revisar_contexto();
+  if not identidad.tiene_permiso('talento.revisar_postulantes', null) then
+    raise exception 'La cuenta no tiene el permiso talento.revisar_postulantes' using errcode = 'CV044';
+  end if;
+  perform nucleo.abrir_puerta('empleo.seguimiento_de_postulacion');
+  select p.* into v_postulacion from empleo.postulacion p
+    where p.id = p_id and p.estado = 'activo' and p.situacion not in ('retirada', 'olvidada')
+      and p.aviso_publicado_id in (select d.aviso_publicado_id from control.aviso_publicado_de d where d.negocio_id = v_tenant);
+  if not found then
+    raise exception 'La postulación no existe para este negocio' using errcode = 'CV064';
+  end if;
+  if v_postulacion.cuenta_id = nucleo.cuenta_actual() then
+    raise exception 'Un integrante no toca su propia postulación' using errcode = 'CV093';
+  end if;
+  select * into strict v_local from empleo.local_de_la_postulacion(v_tenant, v_postulacion.aviso_publicado_id);
+  perform empleo.revisar_permiso('talento.revisar_postulantes', v_local.establecimiento_id);
+  -- Sin datos personales: ni la copia, ni el celular, ni la cuenta, ni si la
+  -- persona silenció la conversación. No gasta lecturas.
+  select pg_catalog.jsonb_build_object(
+      'id', v_postulacion.id, 'situacion', v_postulacion.situacion, 'motivo', v_postulacion.motivo_codigo,
+      'version', v_postulacion.version,
+      'entrevista', (select pg_catalog.jsonb_build_object('id', e.id,
+                       'situacion', empleo.situacion_a_la_vista(e.situacion, e.inicia_en), 'modalidad', e.modalidad,
+                       'iniciaEn', e.inicia_en, 'zonaHoraria', v_local.zona_horaria, 'version', e.version,
+                       'propuestaEn', e.propuesta_en, 'aceptadaEn', e.aceptada_en)
+                     from empleo.entrevista e
+                     where e.postulacion_id = v_postulacion.id and e.situacion in ('propuesta', 'aceptada') and e.estado = 'activo'),
+      'eventos', coalesce((select pg_catalog.jsonb_agg(pg_catalog.jsonb_build_object(
+          'hacia', x.hacia, 'quien', x.quien, 'motivo', x.motivo_codigo, 'entrevistaId', x.entrevista_id,
+          'ocurridoEn', x.ocurrido_en)
+          order by x.ocurrido_en, x.id)
+        from empleo.postulacion_evento x
+        where x.postulacion_id = v_postulacion.id and x.estado = 'activo'), '[]'::jsonb))
+    into v_resultado;
+  perform nucleo.cerrar_puerta();
+  return v_resultado;
+end
+$$;
+comment on function empleo.seguimiento_de_postulacion(uuid) is 'Para el negocio abierto, con el permiso de revisar en el local (CV044): en qué va una postulación a un aviso suyo a la vista (CV064) que no es de quien mira (CV093), su entrevista vigente con su modalidad (realizada si era aceptada y su hora ya pasó) y su línea de tiempo, con los pasos de la entrevista y quién los dio. Sin datos personales (ni la copia, ni el celular, ni la cuenta, ni el silencio de la persona) y sin gastar lecturas.';
+
+-- reemplaza: empleo.postulaciones_del_aviso (20261210120000_correcciones_de_la_revision_r4.sql).
+-- Suma la columna es_suya: la postulación de quien mira, que no puede tocar
+-- (CV093). Antes no la marcaba.
+-- contraer: empleo.postulaciones_del_aviso se elimina y se crea en la misma
+-- transacción porque cambia lo que devuelve (suma es_suya); la aplicación
+-- nunca la ve faltar.
+drop function empleo.postulaciones_del_aviso(uuid, uuid, integer);
+create function empleo.postulaciones_del_aviso(p_aviso uuid, p_cursor uuid, p_limite integer)
+  returns table (id uuid, opcion_publicada_id uuid, situacion text, motivo_codigo text, enviada_en timestamptz,
+                 vista_primera_en timestamptz, respondida_en timestamptz, version integer,
+                 entrevista_situacion text, entrevista_en timestamptz, es_suya boolean)
+  language plpgsql volatile
+  security definer
+  set search_path = ''
+  as $$
+#variable_conflict use_column
+declare
+  v_tenant uuid := nucleo.tenant_actual();
+  v_cuenta uuid := nucleo.cuenta_actual();
+  v_local uuid;
+  v_desde timestamptz;
+begin
+  perform empleo.revisar_contexto();
+  select a.establecimiento_id into v_local from empleo.aviso a
+    where a.tenant_id = v_tenant and a.id = p_aviso and a.estado = 'activo';
+  if not found then
+    raise exception 'El aviso no existe para esta cuenta' using errcode = 'CV043';
+  end if;
+  perform empleo.revisar_permiso('talento.revisar_postulantes', v_local);
+  -- Lo público con ese id es de este negocio; si no, no tiene postulaciones suyas.
+  if not exists (select 1 from control.aviso_publicado_de d where d.aviso_publicado_id = p_aviso and d.negocio_id = v_tenant) then
+    return;
+  end if;
+  perform nucleo.abrir_puerta('empleo.postulaciones_del_aviso');
+  if p_cursor is not null then
+    select p.enviada_en into v_desde from empleo.postulacion p where p.id = p_cursor and p.aviso_publicado_id = p_aviso;
+  end if;
+  -- Sin datos personales: sin la copia, sin el celular y sin la cuenta. No gasta
+  -- lecturas. es_suya dice solo si es de quien mira: nunca de quién es otra.
+  return query
+    select p.id, p.opcion_publicada_id, p.situacion, p.motivo_codigo, p.enviada_en, p.vista_primera_en,
+           p.respondida_en, p.version, empleo.situacion_a_la_vista(e.situacion, e.inicia_en), e.inicia_en,
+           coalesce(p.cuenta_id = v_cuenta, false)
+    from empleo.postulacion p
+    left join lateral (select u.situacion, u.inicia_en from empleo.ultima_entrevista(p.id) u) e on true
+    where p.aviso_publicado_id = p_aviso and p.estado = 'activo' and p.situacion not in ('retirada', 'olvidada')
+      and (v_desde is null or (p.enviada_en, p.id) < (v_desde, p_cursor))
+    order by p.enviada_en desc, p.id desc
+    limit least(greatest(coalesce(p_limite, 50), 1), 50);
+  perform nucleo.cerrar_puerta();
+end
+$$;
+comment on function empleo.postulaciones_del_aviso(uuid, uuid, integer) is 'Las postulaciones de un aviso del negocio abierto (CV043 si no es suyo), para quien puede revisar en su local: hasta 50 por vez desde el cursor, con la situación (realizada si era aceptada y su hora ya pasó), el momento de su última entrevista y si es de quien mira (es_suya: la que postuló antes de sumarse al negocio, que no puede leer ni tocar, CV093), sin datos personales (ni el celular ni la dirección) y sin gastar lecturas. No muestra las retiradas ni las olvidadas.';
+grant execute on function empleo.postulaciones_del_aviso(uuid, uuid, integer) to coddvisor_app;
