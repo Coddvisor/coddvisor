@@ -1,0 +1,146 @@
+// Prueba de salida de la ola 5 (07, «Cómo se prueba»): ninguna lectura de una
+// postulación sale sin su vista anotada. Se llama a cada función que la
+// aplicación puede ejecutar, leída del catálogo, con cada id del recorrido:
+// si lo que devuelve trae algo de la persona (su copia, su celular o lo que
+// escribió), esa misma llamada dejó una vista nueva en
+// control.postulacion_vista para ese negocio y esa postulación. Y el equipo
+// de Coddvisor, que no ve postulaciones (D4), no recibe nada de ninguna.
+import type { PGlite } from "@electric-sql/pglite";
+import { afterAll, assert, beforeAll, describe, it } from "vitest";
+import { baseMigrada } from "./apoyo.ts";
+import {
+  comoEquipo,
+  comoNegocio,
+  type DosNegocios,
+  dosNegocios,
+  enCadaLlamada,
+  funcionesDeLaApp,
+  halladas,
+  llamadas,
+  marcasDe,
+} from "./salida.ts";
+import { type Equipo, equipo, sembrarTalento } from "./talento.ts";
+
+let db: PGlite;
+let t: Equipo;
+let r: DosNegocios;
+beforeAll(async () => {
+  db = await baseMigrada();
+  await sembrarTalento(db);
+  t = await equipo(db);
+  r = await dosNegocios(db, t);
+}, 120_000);
+afterAll(async () => {
+  await db.close();
+});
+
+/** Cuántas vistas tiene la postulación para el negocio, contadas como el dueño de la base. */
+async function vistas(negocio: string, postulacion: string): Promise<number> {
+  await db.exec("savepoint contar");
+  try {
+    await db.exec("reset role");
+    const q = await db.query<{ n: number }>(
+      "select count(*)::int as n from control.postulacion_vista where negocio_id = $1 and postulacion_id = $2",
+      [negocio, postulacion],
+    );
+    return q.rows[0]?.n ?? -1;
+  } finally {
+    await db.exec("rollback to savepoint contar");
+  }
+}
+
+/**
+ * Las funciones que leen la copia de una postulación o su celular, cada una
+ * con lo que hace con ellos. Una función nueva que los lea no pasa hasta que
+ * se diga aquí qué hace, y si los entrega a un negocio, la prueba de abajo
+ * exige su vista.
+ */
+const LEEN_LA_COPIA: Readonly<Record<string, string>> = {
+  "empleo.leer_postulaciones": "la entrega al negocio y anota la vista (puerta leer_postulaciones)",
+  "empleo.contacto_de_postulacion":
+    "entrega el celular al negocio y anota la vista (puerta contacto) y empleo.celular_visto",
+  "empleo.postulaciones_del_aviso": "no la entrega: la lista del aviso no trae datos de la persona",
+  "empleo.mi_postulacion": "es de la persona: le muestra su propia copia",
+  "empleo.seguimiento_de_postulacion": "es de la persona: su línea de tiempo",
+  "empleo.postular": "la escribe y devuelve solo el id",
+  "empleo.retirar_postulacion": "la vacía y devuelve solo la situación",
+};
+
+describe("RF-TAL-10: ninguna lectura de una postulación sale sin su vista anotada (salida de la ola 5)", () => {
+  it("RF-TAL-10: cada función que la aplicación ejecuta y lee la copia o el celular dice qué hace con ellos", async () => {
+    const q = await db.query<{ f: string }>(
+      `select distinct n.nspname || '.' || p.proname as f
+         from pg_catalog.pg_proc p join pg_catalog.pg_namespace n on n.oid = p.pronamespace
+        where has_function_privilege('coddvisor_app', p.oid, 'EXECUTE')
+          and n.nspname not in ('pg_catalog', 'information_schema')
+          and (p.prosrc ~ '\\mcopia\\M' or p.prosrc ~ '\\mcelular_enviado\\M')
+        order by 1`,
+    );
+    assert.sameMembers(
+      q.rows.map((f) => f.f),
+      Object.keys(LEEN_LA_COPIA),
+    );
+  });
+
+  it("RF-TAL-10: toda llamada con A abierto que entrega algo de la persona deja una vista nueva de esa postulación", async () => {
+    const casos = [
+      { id: r.sinLeer.id, marcas: marcasDe(r.sinLeer.p) },
+      { id: r.conEntrevista.id, marcas: marcasDe(r.conEntrevista.p, r.conEntrevista.mensaje) },
+    ];
+    // La de la entrevista ya se leyó, pero hoy nadie vio su celular ni su conversación.
+    const puertas = await db.query<{ puerta: string }>(
+      "select distinct puerta from control.postulacion_vista where postulacion_id = $1",
+      [r.conEntrevista.id],
+    );
+    assert.deepEqual(
+      puertas.rows.map((f) => f.puerta),
+      ["leer_postulaciones"],
+    );
+    const firmas = await funcionesDeLaApp(db);
+    const sinVista: string[] = [];
+    const entregaron = new Set<string>();
+    await comoNegocio(db, r.a, async () => {
+      const antes = new Map<string, number>();
+      for (const c of casos) antes.set(c.id, await vistas(r.a.negocio, c.id));
+      await enCadaLlamada(db, llamadas(firmas, r.ids), async (l, salida) => {
+        for (const c of casos) {
+          const vio = halladas(salida, c.marcas);
+          if (vio.length === 0) continue;
+          entregaron.add(l.funcion);
+          if ((await vistas(r.a.negocio, c.id)) <= (antes.get(c.id) ?? 0))
+            sinVista.push(`${l.funcion}(${JSON.stringify(l.params)}) entregó ${vio.join(", ")}`);
+        }
+      });
+    });
+    assert.deepEqual(sinVista, []);
+    // La prueba llega a las tres puertas que entregan algo de la persona.
+    assert.sameMembers(
+      [...entregaron],
+      [
+        "empleo.leer_postulaciones",
+        "empleo.contacto_de_postulacion",
+        "empleo.mensajes_del_negocio",
+      ],
+    );
+  });
+
+  it("RF-TAL-06: el equipo de Coddvisor, con el caso abierto, no recibe nada de ninguna persona", async () => {
+    const marcas = [
+      ...marcasDe(r.sinLeer.p),
+      ...marcasDe(r.conEntrevista.p, r.conEntrevista.mensaje),
+      ...marcasDe(r.deB.p, r.deB.mensaje),
+      ...marcasDe(r.sinPostular),
+    ];
+    const firmas = await funcionesDeLaApp(db);
+    const fugas: string[] = [];
+    const respondieron = await comoEquipo(db, t, () =>
+      enCadaLlamada(db, llamadas(firmas, r.ids), async (l, salida) => {
+        for (const m of halladas(salida, marcas))
+          fugas.push(`${l.funcion}(${JSON.stringify(l.params)}): ${m}`);
+      }),
+    );
+    assert.deepEqual(fugas, []);
+    for (const f of ["empleo.leer_caso", "empleo.cola_del_equipo"])
+      assert.isTrue(respondieron.has(f), `${f} no respondió con el equipo abierto`);
+  });
+});
