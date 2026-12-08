@@ -452,7 +452,7 @@ Ola: 5
 
 **La regla.** Una persona tiene un cupo de postulaciones que esperan
 respuesta. Una postulación ocupa cupo solo en sus primeros 10 días sin
-respuesta. Lo vencido deja de contar al leer, por su fecha de vencimiento,
+respuesta, y mientras su aviso no terminó (RF-TAL-23). (Cambio del 8-dic-2026.) Lo vencido deja de contar al leer, por su fecha de vencimiento,
 sin un trabajo que pueda fallar.
 
 **De fábrica.** El cupo de la persona y los 10 días son datos con fecha que
