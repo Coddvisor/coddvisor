@@ -682,41 +682,20 @@ body.con-barra .flotante { bottom: calc(var(--alto-barra) + var(--espacio-5) + e
   body.con-barra .flotante { bottom: var(--espacio-5); }
 }
 
-/* Los bloques de Mi camino y de la postulación (hasta la etapa 2c). El borde, el radio y la sombra los da .tarjeta;
+/* Los bloques de Mi camino. El borde, el radio y la sombra los da .tarjeta;
    el primero lleva el borde del resalte. */
 .pp-bloque > .ojo { margin-bottom: var(--espacio-3); }
 .pp-bloque h3 { margin: 0 0 var(--espacio-2); }
 .pp-bloque .pp-subtitulo { margin-top: var(--espacio-4); }
 .pp-primero { border-color: var(--resalte); }
 
-/* 3 y 4. Filas de dato y valor. Los montos en la letra de las cifras, sin partirse. */
-.pp-filas { margin: 0; }
-.pp-filas div { display: flex; justify-content: space-between; align-items: baseline; gap: var(--espacio-3); padding: var(--espacio-2) 0; border-bottom: var(--linea) solid var(--borde); }
-.pp-filas div:last-child { border-bottom: 0; }
-.pp-filas dt { color: var(--texto-2); }
-.pp-filas dd { margin: 0; text-align: right; font-weight: var(--peso-medio); }
-.pp-filas dd .cifra { white-space: nowrap; }
+/* ---------- Su próximo paso: el primer día del negocio y Mi camino (talento-su-proximo-paso.md, D) ---------- */
+/* Quien postuló ya ve su postulación entera con las piezas de la maqueta (vitrina.css, etapa 2c). */
 
-/* ---------- Su próximo paso: primer día y Mi camino (talento-su-proximo-paso.md, D) ---------- */
-/* El seguimiento de una postulación ya es el de la maqueta (vitrina.css, etapa 2c). */
-
-/* La celebración: el único momento de fiesta. Cobalto con la franja de la marca arriba; sin botón ámbar. */
-.pp-celebracion { position: relative; overflow: hidden; text-align: center; background: var(--cobalto); color: var(--blanco); border: var(--linea) solid var(--borde); border-radius: var(--radio-grande); padding: var(--espacio-6) var(--espacio-4) var(--espacio-4); }
-.pp-celebracion::before { content: ""; position: absolute; inset: 0 0 auto; height: var(--espacio-1); background: var(--franja); }
-.pp-celebracion h2 { color: var(--blanco); margin: var(--espacio-2) 0; }
-.pp-celebracion p { color: var(--texto-claro-2); }
-.pp-grande { font-size: calc(var(--icono) * 2); line-height: 1; color: var(--ambar); }
-.pp-primer-dia { text-align: left; background: var(--hielo); border-radius: var(--radio); padding: var(--espacio-3); margin-top: var(--espacio-4); }
-.pp-primer-dia .ojo { color: var(--texto-claro-2); }
-.pp-primer-dia .pp-filas dt { color: var(--texto-claro-2); flex: none; }
-.pp-primer-dia .pp-filas dd { color: var(--blanco); }
-.pp-ya-empezo { margin: 0; padding: var(--espacio-3) var(--espacio-4); border-radius: var(--radio); background: var(--hielo); color: var(--tinta); font-weight: var(--peso-medio); }
-
-/* Primer día y semana (6-dic-2026): lo que quedamos, la víspera, la mañana y la llegada.
+/* Primer día y semana (6-dic-2026), como lo lee el negocio hasta la etapa 3: lo que quedaron y la llegada.
    Tono neutro: un «no», una falta o dos versiones nunca van en rojo; solo «llegó» lleva el color de lo correcto. */
 .pp-dia > * + * { margin-top: var(--espacio-3); }
 .pp-dia p { margin-bottom: 0; }
-.pp-dia-ahora { border-color: var(--resalte); background: var(--hielo); }
 .pp-acciones { display: flex; flex-wrap: wrap; gap: var(--espacio-2); }
 .pp-acciones > * { flex: 1 1 auto; min-height: var(--toque); }
 @media (min-width: 40rem) { .pp-acciones > * { flex: 0 0 auto; } }
@@ -734,8 +713,3 @@ body.con-barra .flotante { bottom: calc(var(--alto-barra) + var(--espacio-5) + e
 .pp-cursos li { padding-left: var(--espacio-4); position: relative; }
 .pp-cursos li::before { content: "→"; position: absolute; left: 0; color: var(--resalte); }
 
-/* El movimiento, solo si la persona no pidió menos. */
-@media (prefers-reduced-motion: no-preference) {
-  .pp-grande { animation: pp-aparece .6s var(--curva) both; }
-}
-@keyframes pp-aparece { from { transform: scale(.6); opacity: 0; } }

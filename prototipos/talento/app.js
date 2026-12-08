@@ -2299,33 +2299,170 @@
   }
 
   // ---------- Una postulación, vista por quien postuló ----------
-  // El único momento de celebración: «Usted quedó en {negocio}.» con su primer día. Sin botón ámbar.
-  // Cuando el primer día ya pasó, se recoge en una sola línea.
-  function celebracion(p) {
+  // ---------- Quedó (etapa 2c, tercera parte): lo que quedaron, el primer día, la oferta y su trabajo ----------
+  // La maqueta celebra con el estado «¡Quedó!» y nada más: no hay estrella ni franja oscura. Aquí va una tarjeta con lo
+  // que quedaron, y cada momento del primer día en la suya, con las piezas de la maqueta. El negocio sigue con sus
+  // piezas de antes (primerDiaNegocio, bloqueTrabajo y bloqueOfertaNegocio) hasta la etapa 3.
+  function tarjetaV(titulo, cuerpo) { return '<section class="tarjeta bloque"><h2>' + h(titulo) + '</h2>' + cuerpo + '</section>'; }
+  function botonV(clase, accion, texto, p, extra) { return '<button class="btn ' + clase + '" type="button" data-accion="' + accion + '" data-pid="' + p.id + '"' + (extra || '') + '>' + h(texto) + '</button>'; }
+  function enlaceV(accion, texto, p, extra) { return '<div><button class="enlace chico" type="button" data-accion="' + accion + '" data-pid="' + p.id + '"' + (extra || '') + '>' + h(texto) + '</button></div>'; }
+  function botonesV(html) { return html ? '<div class="fila-botones">' + html + '</div>' : ''; }
+  function lineaV(texto) { return '<p class="medio">' + h(texto) + '</p>'; }
+  function hechoV(texto) { return estadoV('ok', 'checkCirculo', h(texto)); }
+  function datosV(filas, clase) {
+    return '<dl class="datos' + (clase ? ' ' + clase : '') + '">' + filas.filter(function (f) { return f[1]; }).map(function (f) { return '<div class="dato"><dt>' + h(f[0]) + '</dt><dd>' + h(f[1]) + '</dd></div>'; }).join('') + '</dl>';
+  }
+  // Lo que quedaron, en filas: lo mismo que textoAcuerdo cuenta al negocio en una frase.
+  function filasDelAcuerdo(p) {
+    var pd = A.primerDiaDe(p), PD = P2.primerDia;
+    return datosV([
+      [PD.cuando, mayuscula(diaTexto(isoDeDia(pd.dia))) + ', ' + horaTexto(A.horaDelPrimerDia(p))],
+      [UQ.donde, direccionDe(p) + (pd.referencia ? ' (' + pd.referencia + ')' : '')],
+      [PD.pregunte, pd.preguntarPor],
+      [PD.lleve, llevarTexto(pd)],
+      [UQ.horario, pd.horarioSemana ? mayuscula(pd.horarioSemana) : ''],
+      [UQ.sueldo, pd.sueldo ? pd.sueldo + (pd.sueldoLlega ? ', ' + enMinuscula(pd.sueldoLlega) : '') : ''],
+      [UQ.primerPago, pd.primerPago != null ? fecha(pd.primerPago) : ''],
+    ]);
+  }
+  // Quedó: la noticia y lo que quedaron, hasta la hora de entrar. Si el primer día no salió como se esperaba (no
+  // llegó, avisó, no la recibieron), no se celebra: manda la tarjeta del primer día.
+  function quedoV(p) {
     if (p.etapa !== 'contratado') return '';
+    var r = A.relacionDe(p), pd = A.primerDiaDe(p);
+    if (!r || r.estado === 'cerrada' || !pd || A.yaLlego(p)) return '';
+    var enCurso = A.primerDiaEnCurso(p);
+    if (enCurso && (!A.esperaLlegada(p) || A.ahoraEnMinutos() >= A.inicioEnMinutos(p))) return '';
+    var a = A.aviso(p.avisoId), e = A.empresa(a.empresaId), PD = P2.primerDia;
+    var estado = '';
+    if (enCurso) {
+      var nc = A.noCalzaPendiente(p), ultimo = r.acuerdo.noCalza[r.acuerdo.noCalza.length - 1];
+      if (r.acuerdo.confirmadoEl) estado = hechoV(TPD.acuerdoConfirmado);
+      else if (nc) estado = lineaV(rellenar(TPD.acuerdoEnviado, { negocio: e.nombre, plazo: momentoTexto(nc.hasta) }));
+      else estado = (r.acuerdo.corregido ? lineaV(rellenar(TPD.acuerdoCorregido, { negocio: e.nombre })) : ultimo && !ultimo.conNombre ? lineaV(textoAnotadoSinNombre(A.motivoNoCalza(ultimo.motivo).sello, e.nombre)) : '') +
+        botonesV(botonV('btn-1', 'pd-acuerdo-si', TPD.asiQuedamos, p) + botonV('btn-3', 'pd-no-calza', TPD.noCalza, p));
+      // Antes de la víspera, «No podré ir» va aquí; desde la víspera, en la tarjeta del primer día.
+      if (A.ahoraEnMinutos() < A.momentoVispera(p)) estado += enlaceV('pd-no-podre', TPD.noPodreIr, p);
+    }
+    return '<section class="tarjeta bloque"><h2>' + h(rellenar(PD.celebracion, { negocio: e.nombre })) + '</h2>' +
+      '<p class="medio">' + h(rellenar(PD.confirmo, { negocio: e.nombre, puesto: a.titulo.toLowerCase() })) + '</p>' +
+      '<h3>' + h(rellenar(TPD.acuerdoTitulo, { negocio: e.nombre })) + '</h3>' + filasDelAcuerdo(p) + estado + '</section>';
+  }
+  // El primer día, desde la víspera: confirmar que va, llegar y cómo fue. Con las reglas de primeraSemana.
+  function primerDiaV(p) {
+    if (p.etapa !== 'contratado' || !A.primerDiaEnCurso(p)) return '';
+    var r = A.relacionDe(p), l = r.llegada, a = A.aviso(p.avisoId), e = A.empresa(a.empresaId), pd = A.primerDiaDe(p), of = oficio(a.oficio);
+    var ahora = A.ahoraEnMinutos(), ini = A.inicioEnMinutos(p), hora = horaTexto(A.horaDelPrimerDia(p)), espera = A.esperaLlegada(p);
+    var rotulo = espera ? P2.primerDia.rotulo : TPD.rotuloSeguimiento, cuerpo = '', despues = '';
+    var otra = l.reemplazo ? lineaV(rellenar(TPD.ofrecidoAOtra, { negocio: e.nombre })) : '';
+    if (espera && ahora < ini) {
+      // La víspera y la mañana. Antes no hay tarjeta: lo dice «Usted quedó».
+      var enManana = ahora >= A.momentoManana(p);
+      if (!enManana && ahora < A.momentoVispera(p)) return '';
+      cuerpo = '<p>' + h(enManana ? rellenar(TPD.manana, { hora: hora, direccion: direccionDe(p), quien: pd.preguntarPor }) + ((pd.llevar || []).length ? ' ' + rellenar(TPD.mananaLleve, { llevar: llevarTexto(pd) }) : '')
+        : rellenar(TPD.vispera, { negocio: e.nombre, hora: hora, quien: pd.preguntarPor })) + '</p>' +
+        (enManana && pd.acompana ? lineaV(rellenar(TPD.acompana, { acompana: pd.acompana })) : '') +
+        (l.situacion === 'confirmo' ? hechoV(rellenar(TPD.yaConfirmo, { negocio: e.nombre })) + enlaceV('pd-no-podre', TPD.noPodreIr, p)
+          : botonesV(botonV('btn-1', 'pd-voy', TPD.confirmoQueVoy, p) + botonV('btn-3', 'pd-no-podre', TPD.noPodreIr, p)));
+    } else if (espera) {
+      // Desde la hora de inicio: «Ya llegué» le crea al negocio un pendiente de un toque.
+      cuerpo = '<p>' + h(rellenar(TPD.manana, { hora: hora, direccion: direccionDe(p), quien: pd.preguntarPor })) + '</p>' +
+        botonesV(botonV('btn-1', 'pd-ya-llegue', TPD.yaLlegue, p) + (ahora >= ini + PS.minutosDeGracia ? botonV('btn-3', 'pd-no-recibieron', CITA.noMeRecibieron.boton, p) : ''));
+    } else if (l.situacion === 'marco_persona') {
+      cuerpo = lineaV(rellenar(TPD.marcoPersona, { hora: horaTexto(l.persona.hora), negocio: e.nombre, plazo: momentoTexto(l.vence) }));
+    } else if (A.yaLlego(p)) {
+      cuerpo = hechoV(TPD.cumplido) + (l.porSilencio ? lineaV(rellenar(TPD.porSilencio, { negocio: e.nombre })) : l.porPlazo ? lineaV(rellenar(TPD.porPlazo, { dias: PS.diasSinMarcaValeLlego })) : '') +
+        (l.versionPersona ? lineaV(rellenar(TPD.distintoRecibida, { negocio: e.nombre })) : '');
+      var d1 = A.respuestaDia1(p);
+      if (!d1) cuerpo += '<h3>' + h(TPD.dia1Pregunta) + '</h3>' + botonesV(PS.respuestasDia1.map(function (o) {
+        return botonV(o.clave === 'si' ? 'btn-2' : 'btn-3', 'pd-dia1', o.texto, p, ' data-respuesta="' + o.clave + '"');
+      }).join(''));
+      else {
+        var o1 = PS.respuestasDia1.filter(function (x) { return x.clave === d1.respuesta; })[0] || {};
+        cuerpo += d1.respuesta === 'si' ? hechoV(TPD.dia1Gracias) : lineaV(d1.conNombre ? rellenar(TPD.dia1Enviado, { negocio: e.nombre }) : textoAnotadoSinNombre(!!o1.sueldoUHorario, e.nombre));
+      }
+    } else if (l.situacion === 'no_llego') {
+      // La persona responde una vez, dentro del plazo. Su versión queda junto a la del negocio.
+      cuerpo = (l.versionPersona ? lineaV(rellenar(TPD.distinto, { negocio: e.nombre })) + '<p class="chico suave">' + h(TPD.distintoNota) + '</p>'
+        : '<p>' + h(rellenar(TPD.noLlegoPersona, { negocio: e.nombre, plazo: momentoTexto(l.plazoPersona) })) + '</p>' +
+          (A.puedeResponderNoLlego(p) ? botonesV(botonV('btn-1', 'pd-yo-si-fui', TPD.yoSiFui, p) + botonV('btn-3', 'pd-no-recibieron', CITA.noMeRecibieron.boton, p)) : '')) + otra;
+    } else if (l.situacion === 'aviso_a_tiempo' || l.situacion === 'aviso_tarde') {
+      var k = Math.max(0, CITA.emergenciasSinCosto - A.emergenciasUsadas(A.postulante(p.postulanteId)));
+      cuerpo = lineaV(rellenar(l.como === 'gratis' ? TPD.avisoConTiempo : l.como === 'emergencia' ? TPD.avisoEmergencia : TPD.avisoTarde, { negocio: e.nombre, k: k })) +
+        (l.fechaPropuesta && !l.reemplazo ? '<p>' + h(rellenar(TPD.fechaPropuestaPersona, { fecha: fecha(l.fechaPropuesta), negocio: e.nombre })) + '</p>' : '') + otra +
+        botonesV((l.reemplazo ? '' : botonV('btn-2', 'pd-proponer', TPD.proponerFecha, p, ' data-lado="persona"')) + botonV('btn-3', 'pd-dejar', TPD.dejarPuesto, p));
+    } else if (l.situacion === 'no_recibida') {
+      despues = avisosParecidos(a, E().postulaciones.filter(function (x) { return x.postulanteId === p.postulanteId; }).map(function (x) { return x.avisoId; }), true);
+      cuerpo = lineaV(rellenar(despues ? TPD.noRecibidaPersona : TPD.noRecibidaSinAvisos, { oficio: (of ? of.nombre : a.titulo).toLowerCase() }));
+    }
+    return cuerpo ? { html: tarjetaV(rotulo, cuerpo), despues: despues } : '';
+  }
+  // La oferta del puesto, como la lee quien la recibe: lo acordado y un toque para aceptar.
+  function ofertaV(q) {
+    var o = A.ofertaDe(q);
+    if (!o) return '';
+    var a = A.aviso(q.avisoId), e = A.empresa(a.empresaId), pd = o.primerDia, titulo = rellenar(TPD.ofertaTitulo, { negocio: e.nombre });
+    if (o.estado === 'declinada') return tarjetaV(titulo, lineaV(TPD.ofertaDeclinadaPersona));
+    if (o.estado !== 'espera' || A.ahoraEnMinutos() >= o.hasta) return '';
+    return tarjetaV(titulo, '<p>' + h(rellenar(TPD.ofertaCuerpo, { puesto: a.titulo.toLowerCase(), dia: diaTexto(isoDeDia(pd.dia)), hora: horaTexto(pd.hora || D.proximoPaso.horaPrimerDiaPorDefecto), quien: pd.preguntarPor })) + '</p>' +
+      '<p class="chico medio">' + h(rellenar(TPD.ofertaHasta, { plazo: momentoTexto(o.hasta) })) + '</p>' +
+      botonesV(botonV('btn-1', 'oferta-si', TPD.ofertaAcepto, q) + botonV('btn-3', 'oferta-no', TPD.ofertaNo, q)));
+  }
+  // Sus respuestas o las del negocio, en filas.
+  function respuestasV(preguntas, respuestas) { return datosV(preguntas.map(function (q) { return [q.texto, respuestas[q.clave] || UT.sinResponder]; }), 'preguntas'); }
+  // Su trabajo: desde que llega hasta que las dos partes se valoran. Las preguntas van en píldoras, como la opinión.
+  function trabajoV(p) {
     var r = A.relacionDe(p);
-    if (!r || r.estado === 'cerrada') return '';
-    var a = A.aviso(p.avisoId), e = A.empresa(a.empresaId), pd = A.primerDiaDe(p), PD = P2.primerDia;
-    if (!pd) return '';
-    // «Ya empezó» sale con la llegada, no con la fecha (Primer día y semana, 6-dic-2026).
-    if (A.yaLlego(p)) return '<p class="pp-ya-empezo">' + h(rellenar(PD.yaEmpezo, { negocio: e.nombre, fecha: fecha(pd.dia) })) + '</p>';
-    // Si el primer día no salió como se esperaba (no llegó, avisó, no la recibieron), no se celebra. Desde la
-    // mañana del primer día, la celebración se recoge en una línea: arriba va lo que hay que hacer.
-    if (A.primerDiaEnCurso(p) && !A.esperaLlegada(p)) return '';
-    if (A.primerDiaEnCurso(p) && A.ahoraEnMinutos() >= A.momentoManana(p)) return '<p class="pp-ya-empezo">★ ' + h(rellenar(PD.celebracion, { negocio: e.nombre })) + '</p>';
-    var fila = function (t, v) { return v ? '<div><dt>' + h(t) + '</dt><dd>' + h(v) + '</dd></div>' : ''; };
-    return '<section class="pp-celebracion" data-tema="oscuro" aria-labelledby="pp-quedo"><div class="pp-grande" aria-hidden="true">★</div>' +
-      '<h2 id="pp-quedo">' + h(rellenar(PD.celebracion, { negocio: e.nombre })) + '</h2>' +
-      '<p>' + h(rellenar(PD.confirmo, { negocio: e.nombre, puesto: a.titulo.toLowerCase() })) + '</p>' +
-      '<div class="pp-primer-dia"><p class="ojo">' + h(PD.rotulo) + '</p><dl class="pp-filas">' +
-      fila(PD.cuando, mayuscula(cuandoPrimerDia(pd))) + fila(PD.pregunte, pd.preguntarPor) + fila(PD.lleve, unirConY((pd.llevar || []).map(function (x, i) { return i && /^\p{Lu}\p{Ll}/u.test(x) ? x.charAt(0).toLowerCase() + x.slice(1) : x; }))) + fila(PD.llega, pd.sueldoLlega) +
-      '</dl></div></section>';
+    if (!r) return '';
+    // Antes de que llegue, «Usted quedó» y el primer día dicen todo: no hay «empieza aquí» ni salida de un trabajo
+    // que no empezó (para eso están «No podré ir» y «Dejar el puesto»).
+    if (A.primerDiaEnCurso(p) && !A.yaLlego(p)) return '';
+    var a = A.aviso(p.avisoId), e = A.empresa(a.empresaId), V = D.valoracion, n = { negocio: e.nombre };
+    var titulo = rellenar(UT.titulo, n);
+    if (r.estado === 'activa') {
+      return tarjetaV(titulo, '<p>' + h(rellenar(A.yaLlego(p) ? UT.trabaja : UT.empieza, { fecha: fecha(r.inicio) })) + '</p>' +
+        '<p class="chico medio">' + h(UT.cuandoTermine) + '</p>' + botonesV(botonV('btn-3', 'cerrar-trabajo', UT.yaNo, p, ' data-quien="persona"')));
+    }
+    var dias = A.diasDeRelacion(r), mc = motivoDeCierre(r.motivo), ofi = oficio(a.oficio), periodo = { inicio: fecha(r.inicio), fin: fecha(r.fin) };
+    var html = mc.paraLaPersona
+      ? '<p>' + h(textoDeCierre(mc, { negocio: e.nombre, oficio: (ofi ? ofi.nombre : a.titulo).toLowerCase() }, dias)) + '</p><p class="chico suave">' + h(rellenar(UT.periodo, periodo)) + '</p>'
+      : '<p>' + h(rellenar(UT.periodoMotivo, { inicio: periodo.inicio, fin: periodo.fin, dias: dias + (dias === 1 ? ' día' : ' días'), motivo: mc.texto })) + '</p>';
+    if (r.estado === 'pedida') return tarjetaV(titulo, html + '<p class="chico medio">' + h(rellenar(UT.pedida, { negocio: e.nombre, fecha: fecha(r.validaEl) })) + '</p>');
+    if (r.estado === 'disputada') return tarjetaV(titulo, html + cajaV('info', 'info', '<p>' + h(UT.disputada) + '</p>') + botonesV(botonV('btn-3 btn-chico', 'equipo-confirma-cierre', UT.equipoConfirma, p)));
+    // Cerrada: ¿se puede valorar?
+    if (A.motivoSinValoracion(p) === 'corta') return tarjetaV(titulo, html + '<p class="chico medio">' + h(rellenar(UT.corta, { n: V.diasMinimosDeRelacion })) + '</p>');
+    var mia = A.valoracionDe(p.id, 'persona'), suya = A.valoracionDe(p.id, 'negocio');
+    if (!mia) {
+      if (E().hoy > r.ventanaHasta) return tarjetaV(titulo, html + '<p class="chico medio">' + h(rellenar(UT.vencio, { fecha: fecha(r.ventanaHasta) })) + '</p>');
+      return tarjetaV(titulo, html + '<form class="bloque" data-form="valoracion" data-pid="' + p.id + '" data-yo="postulante"><h3>' + h(rellenar(UT.valore, n)) + '</h3>' +
+        '<p class="chico medio">' + h(rellenar(UT.valoreNota, { negocio: e.nombre, fecha: fecha(r.ventanaHasta) })) + '</p>' +
+        D.preguntasDeOpinion.map(function (q) {
+          return '<div class="campo"><span class="rotulo-campo" aria-hidden="true">' + h(q.texto) + '</span><fieldset class="pildoras"><legend>' + h(q.texto) + '</legend>' + q.respuestas.map(function (x) {
+            return '<label><input type="radio" name="' + q.clave + '" value="' + h(x) + '">' + h(x) + '</label>';
+          }).join('') + '</fieldset></div>';
+        }).join('') + '<div class="aviso-s error" data-error hidden></div><div><button class="btn btn-1" type="submit">' + h(UT.enviar) + '</button></div></form>');
+    }
+    var lo = '<h3>' + h(UT.ustedRespondio) + '</h3>' + respuestasV(D.preguntasDeOpinion, mia.respuestas);
+    if (!mia.publicada) {
+      return tarjetaV(titulo, html + cajaV('info', 'reloj', '<p><b>' + h(UT.guardada) + '</b> ' + h(rellenar(UT.guardadaNota, { negocio: e.nombre, fecha: fecha(r.ventanaHasta + 1) })) + '</p>' +
+        (suya ? '' : '<div><button class="btn btn-3 btn-chico" type="button" data-accion="otra-parte-valora" data-pid="' + p.id + '" data-lado="negocio">' + h(rellenar(UT.otraValora, n)) + '</button></div>')) + lo);
+    }
+    if (!suya) return tarjetaV(titulo, html + lo + '<p class="chico medio">' + h(rellenar(UT.noValoro, n)) + '</p>');
+    // El negocio habló de la persona: solo ella lo lee, y puede contestar.
+    return tarjetaV(titulo, html + lo + '<h3>' + h(rellenar(UT.respondio, n)) + '</h3>' + respuestasV(V.preguntasDelNegocio, suya.respuestas) +
+      (suya.mensaje ? cajaV('info', 'chat', '<p><b>' + h(UT.mensaje) + '</b> «' + h(suya.mensaje) + '»</p>') : '') +
+      (suya.replica ? '<p class="chico medio">' + h(rellenar(UT.suRespuesta, { texto: suya.replica.texto })) + '</p>'
+        : '<form class="bloque" data-form="replica" data-vid="' + suya.id + '"><div class="campo"><label for="vrep">' + h(UT.responder) + ' <span class="suave">' + h(UT.opcional) + '</span></label>' +
+          '<textarea class="entrada" id="vrep" name="texto" rows="2" maxlength="' + V.largoTexto + '" placeholder="' + h(UT.responderAyuda) + '"></textarea></div>' +
+          '<div class="aviso-s error" data-error hidden></div><div><button class="btn btn-3" type="submit">' + h(UT.enviarRespuesta) + '</button></div></form>') +
+      '<p class="chico suave">' + h(rellenar(UT.quienVe, n)) + '</p>');
   }
   // ---------- Una postulación (etapa 2c): el camino, la conversación y el aviso, como la maqueta ----------
   // Lo que la maqueta no dibuja y producción sí tiene (la cita con su hora y su código, el lugar exacto, lo que
   // envió, la lista de reserva, su opinión) va con las piezas de la maqueta. El primer día, la oferta y el trabajo
   // siguen como estaban hasta su propia parte de la 2c.
   var UP = MP.una;
+  var UQ = UP.quedo, UT = UP.trabajo;
   function hitosV(x) {
     return '<div class="hitos" role="list" aria-label="' + h(P2.seguimiento.etiqueta) + '">' + x.pasos.map(function (paso, i) {
       var cl = paso.hecha ? ' h' : i === x.ahora ? ' a' : '';
@@ -2418,7 +2555,7 @@
   }
   // Su opinión del negocio, cuando la postulación avanzó y ya se cerró. Si quedó, la valoración va con el trabajo.
   function opinionV(p, e) {
-    if (p.etapa === 'contratado') return piezaVieja(bloqueTrabajo(p, 'postulante'));
+    if (p.etapa === 'contratado') return trabajoV(p);
     if (p.etapa === 'reserva') return '';
     var O = UP.opinion;
     if (p.opinada) return cajaV('ok', 'checkCirculo', '<p>' + h(O.gracias) + '</p>');
@@ -2488,27 +2625,29 @@
     }
     return '';
   }
-  // El primer día, la oferta y el trabajo todavía con sus piezas de antes: los comparte el negocio y se rehacen en su
-  // propia parte de la 2c. Este envoltorio les devuelve el aire que la vitrina les quita, y se va con esa parte.
-  function piezaVieja(html) { return html ? '<div class="pieza-vieja">' + html + '</div>' : ''; }
   function vistaPostulacion(id) {
     var s = sesion();
     var p = A.postulacion(id);
     if (!p || !s.postulante || p.postulanteId !== s.postulante.id) { ir('/mis-postulaciones'); return ''; }
     var a = A.aviso(p.avisoId), e = A.empresa(a.empresaId);
-    // El primer día y la oferta, como estaban. Desde la mañana del primer día, o si no salió como se esperaba, el
-    // primer día va arriba: es lo que hay que hacer de pie en la puerta del negocio. Antes, va en el cuerpo.
-    var pdArriba = A.primerDiaEnCurso(p) && (A.ahoraEnMinutos() >= A.momentoManana(p) || !A.esperaLlegada(p)), pdBloque = piezaVieja(bloquePrimerDia(p, 'postulante'));
-    var cerrada = ['descartado', 'sin_respuesta', 'cerrada', 'reserva', 'sin_decision'].indexOf(p.etapa) !== -1;
+    // Desde la mañana del primer día, o si no salió como se esperaba, el primer día va antes que «Usted quedó»: es lo
+    // que hay que hacer de pie en la puerta del negocio. La oferta de un puesto va arriba: es lo que hay que responder.
+    var pd = primerDiaV(p) || { html: '', despues: '' }, quedo = quedoV(p);
+    var pdArriba = A.primerDiaEnCurso(p) && (A.ahoraEnMinutos() >= A.momentoManana(p) || !A.esperaLlegada(p));
+    // Con una oferta del puesto por responder, la postulación no se lee como cerrada: no van «Esta postulación se
+    // cerró», la lista de reserva ni los avisos parecidos, que dirían lo contrario de la oferta.
+    var o = A.ofertaDe(p), conOferta = !!o && o.estado === 'espera' && A.ahoraEnMinutos() < o.hasta;
+    var cerrada = !conOferta && ['descartado', 'sin_respuesta', 'cerrada', 'reserva', 'sin_decision'].indexOf(p.etapa) !== -1;
+    // Con el trabajo ya terminado, «Dónde es» sobra: su «antes de ir» ya no tiene a dónde ir.
+    var r = p.etapa === 'contratado' && A.relacionDe(p), termino = !!r && r.estado !== 'activa';
     var parecidos = cerrada ? avisosParecidos(a, E().postulaciones.filter(function (x) { return x.postulanteId === p.postulanteId; }).map(function (x) { return x.avisoId; }), true) : '';
     var html = '<div class="vitrina"><div class="pagina">' +
       '<div class="enc"><a class="volver" href="#/mis-postulaciones">' + ic('izq', 'ic-16') + h(MP.titulo) + '</a>' +
       '<div><h1>' + h(a.titulo) + '</h1><p class="enc__bajada"><a class="enlace" href="#/aviso/' + a.id + '">' + h(e.nombre) + '</a>, ' + h(etiquetaDistrito(lugarDe(a).distrito)) + '. ' + estadoDeEtapa(p) + '</p></div></div>' +
-      piezaVieja(celebracion(p) + bloqueOferta(p)) + (pdArriba ? pdBloque : '') +
-      '<div class="dos-col"><div class="bloque">' + citaV(p) + caminoV(p, e, !!parecidos) + (pdArriba ? '' : pdBloque) + reservaV(p, e) + chatV(p, e) + opinionV(p, e) + dondeEsV(p, a, e, s) + '</div>' +
+      '<div class="dos-col"><div class="bloque">' + (pdArriba ? pd.html + quedo : quedo + pd.html) + ofertaV(p) + citaV(p) + (conOferta ? '' : caminoV(p, e, !!parecidos) + reservaV(p, e)) + chatV(p, e) + opinionV(p, e) + (termino ? '' : dondeEsV(p, a, e, s)) + '</div>' +
       '<aside class="pegado">' + elAvisoV(a, e, p) + enviadoV(p) +
       (ABIERTAS.indexOf(p.etapa) !== -1 ? '<button class="enlace enlace-peligro" type="button" data-accion="retirar" data-pid="' + p.id + '">' + h(UP.retirar) + '</button>' : '') + '</aside></div>' +
-      parecidos + '</div></div>';
+      (parecidos || pd.despues) + '</div></div>';
     return { sinMarco: true, html: html, montar: montarPostulacion };
   }
   // Al abrir, la conversación muestra el último mensaje.
@@ -3530,7 +3669,7 @@
     // Mientras el primer día está en curso, su tarjeta va arriba: es lo que el negocio tiene que marcar.
     var pdEnCurso = p.etapa === 'contratado' && A.primerDiaEnCurso(p), antesDeLlegar = pdEnCurso && !A.yaLlego(p);
     return '<div class="pila"><a class="boton-texto" href="#/empresa/aviso/' + a.id + '">← ' + h(a.titulo) + '</a><div class="rejilla-2 lado-al-final"><div class="cuerpo pila">' +
-      (pdEnCurso ? bloquePrimerDia(p, 'empresa') : '') + bloqueOfertaNegocio(p) +
+      (pdEnCurso ? bloquePrimerDia(p) : '') + bloqueOfertaNegocio(p) +
       '<section class="tarjeta">' + (estado ? '<span class="etiqueta etiqueta-marca">' + h(estado.texto) + '</span>' : '') + fichaPostulante(p, per) +
       '<div class="fila separado">' + botones.map(function (b) { return '<button class="' + b[2] + '" type="button" data-accion="gesto" data-gesto="' + b[0] + '" data-pid="' + p.id + '">' + h(b[1]) + '</button>'; }).join('') + '</div>' +
       (p.etapa === 'descartado' && p.motivo ? '<p class="nota">Motivo que recibió: ' + h(A.textoMotivo(p.motivo)) + '.</p>' : '') +
@@ -3538,7 +3677,7 @@
       (p.etapa === 'contratado' ? '<section class="tarjeta"><h2 class="titulo-seccion">' + icono('usuarios') + 'Mi gente de temporada</h2>' + botonMiGente(p) + '</section>' : '') +
       bloqueCitaNegocio(p) +
       bloqueDescarteAnticipado(p) +
-      (p.etapa === 'contratado' ? (pdEnCurso ? '' : bloquePrimerDia(p, 'empresa')) + bloqueTrabajo(p, 'empresa') + (antesDeLlegar ? '' : bloqueConfirmarHabilidades(p, per)) : '') +
+      (p.etapa === 'contratado' ? (pdEnCurso ? '' : bloquePrimerDia(p)) + bloqueTrabajo(p) + (antesDeLlegar ? '' : bloqueConfirmarHabilidades(p, per)) : '') +
       (huboEntrevista && !(p.entrevista && p.entrevista.situacion) ? '<section class="tarjeta"><h2>Solo para su negocio</h2><p class="nota">Esto no se publica ni lo ven otros negocios.</p><span class="rotulo">¿Vino a la entrevista?</span><div class="fila">' +
         [['si', 'Sí vino'], ['no', 'No vino']].map(function (o) { return '<button class="' + (p.nota.asistio === o[0] ? 'boton-2' : 'boton-3') + '" type="button" data-accion="asistio" data-pid="' + p.id + '" data-valor="' + o[0] + '"' + (p.nota.asistio === o[0] ? ' aria-pressed="true"' : '') + '>' + h(o[1]) + '</button>'; }).join('') + '</div></section>' : '') +
       '</div><aside class="lado"><section class="tarjeta"><h2>Conversación</h2>' +
@@ -3711,66 +3850,48 @@
         '<p class="nota" style="margin:var(--espacio-1) 0 0">Solo lo lee ella. No se publica ni lo ven otros negocios.</p></div>' : '') +
       '<div class="error-campo" data-error hidden></div><button class="boton" type="submit">Enviar mi valoración</button></form>';
   }
-  function bloqueTrabajo(p, yo) {
+  // El trabajo como lo lee el negocio. Quien postuló lo ve en trabajoV, con las piezas de la maqueta.
+  function bloqueTrabajo(p) {
     var r = A.relacionDe(p);
     if (!r) return '';
     // Antes de que llegue, la tarjeta del primer día dice todo: no hay «empieza aquí» ni salida de un trabajo
-    // que no empezó (la persona tiene «No podré ir» y «Dejar el puesto»; el negocio, «Ya no va a empezar»).
+    // que no empezó (el negocio tiene «Ya no va a empezar»).
     if (A.primerDiaEnCurso(p) && !A.yaLlego(p)) return '';
-    var a = A.aviso(p.avisoId), e = A.empresa(a.empresaId), per = A.postulante(p.postulanteId), V = D.valoracion;
-    var otro = yo === 'empresa' ? per.nombre : e.nombre;
-    var html = '<section class="tarjeta"><h2>Su trabajo en ' + h(yo === 'empresa' ? 'su negocio' : e.nombre) + '</h2>';
+    var per = A.postulante(p.postulanteId), V = D.valoracion, otro = per.nombre;
+    var html = '<section class="tarjeta"><h2>Su trabajo en su negocio</h2>';
     if (r.estado === 'activa') {
       // Si el primer día todavía no llega, se dice cuándo empieza (la relación empieza ese día).
       var empieza = !A.yaLlego(p);
-      return html + '<p style="margin:0">' + (yo === 'empresa' ? h(per.nombre) + (empieza ? ' empieza' : ' trabaja') : (empieza ? 'Usted empieza' : 'Usted trabaja')) + (empieza ? ' aquí el ' : ' aquí desde el ') + h(fecha(r.inicio)) + '.</p>' +
+      return html + '<p style="margin:0">' + h(per.nombre) + (empieza ? ' empieza aquí el ' : ' trabaja aquí desde el ') + h(fecha(r.inicio)) + '.</p>' +
         '<p class="nota">Cuando termine, las dos partes se valoran. Nadie ve lo que puso la otra parte hasta que las dos terminan.</p>' +
-        '<p><button class="boton-3" type="button" data-accion="cerrar-trabajo" data-pid="' + p.id + '" data-quien="' + (yo === 'empresa' ? 'negocio' : 'persona') + '">' + (yo === 'empresa' ? 'Marcar que terminó' : 'Ya no trabajo aquí') + '</button></p></section>';
+        '<p><button class="boton-3" type="button" data-accion="cerrar-trabajo" data-pid="' + p.id + '" data-quien="negocio">Marcar que terminó</button></p></section>';
     }
-    var dias = A.diasDeRelacion(r);
-    var mc = motivoDeCierre(r.motivo), ofi = oficio(a.oficio);
-    html += yo !== 'empresa' && mc.paraLaPersona
-      ? '<p style="margin:0">' + h(textoDeCierre(mc, { negocio: e.nombre, oficio: (ofi ? ofi.nombre : a.titulo).toLowerCase() }, dias)) + '</p><p class="nota" style="margin:0">Del ' + h(fecha(r.inicio)) + ' al ' + h(fecha(r.fin)) + '.</p>'
-      : '<p style="margin:0">Del ' + h(fecha(r.inicio)) + ' al ' + h(fecha(r.fin)) + ': ' + dias + (dias === 1 ? ' día' : ' días') + '. ' + h(mc.texto) + '.</p>';
-    if (r.estado === 'pedida') {
-      if (yo === 'empresa') return html + '<div class="caja-aviso atencion"><span aria-hidden="true">⏳</span><div><p>' + h(per.nombre) + ' dice que dejó de trabajar aquí. Confirme o dispute antes del ' + h(fecha(r.validaEl)) + '; si no hace nada, el cierre vale.</p>' +
-        '<div class="fila"><button class="boton-2" type="button" data-accion="confirmar-cierre" data-pid="' + p.id + '">Confirmar</button><button class="boton-3" type="button" data-accion="disputar-cierre" data-pid="' + p.id + '">Disputar</button></div></div></div></section>';
-      return html + '<p class="nota">' + h(e.nombre) + ' tiene hasta el ' + h(fecha(r.validaEl)) + ' para disputarlo. Si no lo hace, el cierre vale y podrán valorarse.</p></section>';
-    }
+    var dias = A.diasDeRelacion(r), mc = motivoDeCierre(r.motivo);
+    html += '<p style="margin:0">Del ' + h(fecha(r.inicio)) + ' al ' + h(fecha(r.fin)) + ': ' + dias + (dias === 1 ? ' día' : ' días') + '. ' + h(mc.texto) + '.</p>';
+    if (r.estado === 'pedida') return html + '<div class="caja-aviso atencion"><span aria-hidden="true">⏳</span><div><p>' + h(per.nombre) + ' dice que dejó de trabajar aquí. Confirme o dispute antes del ' + h(fecha(r.validaEl)) + '; si no hace nada, el cierre vale.</p>' +
+      '<div class="fila"><button class="boton-2" type="button" data-accion="confirmar-cierre" data-pid="' + p.id + '">Confirmar</button><button class="boton-3" type="button" data-accion="disputar-cierre" data-pid="' + p.id + '">Disputar</button></div></div></div></section>';
     if (r.estado === 'disputada') {
       return html + '<div class="caja-aviso atencion"><span aria-hidden="true">⚖</span><div><p>El cierre está en disputa. Una persona de Coddvisor lo revisa.</p>' +
         '<p><button class="boton-3" type="button" data-accion="equipo-confirma-cierre" data-pid="' + p.id + '">Prototipo: el equipo confirma el cierre</button></p></div></div></section>';
     }
     // Cerrada: ¿se puede valorar?
-    var motivo = A.motivoSinValoracion(p);
-    if (motivo === 'corta') return html + '<p class="nota">Duró menos de ' + V.diasMinimosDeRelacion + ' días: no se valora. Así nadie inventa valoraciones entre amigos.</p></section>';
-    var lado = yo === 'empresa' ? 'negocio' : 'persona', ladoOtro = yo === 'empresa' ? 'persona' : 'negocio';
-    var mia = A.valoracionDe(p.id, lado), suya = A.valoracionDe(p.id, ladoOtro);
-    var preguntasMias = yo === 'empresa' ? V.preguntasDelNegocio : D.preguntasDeOpinion;
-    var preguntasSuyas = yo === 'empresa' ? D.preguntasDeOpinion : V.preguntasDelNegocio;
+    if (A.motivoSinValoracion(p) === 'corta') return html + '<p class="nota">Duró menos de ' + V.diasMinimosDeRelacion + ' días: no se valora. Así nadie inventa valoraciones entre amigos.</p></section>';
+    var mia = A.valoracionDe(p.id, 'negocio'), suya = A.valoracionDe(p.id, 'persona');
     if (!mia) {
       if (E().hoy > r.ventanaHasta) return html + '<p class="nota">Venció el plazo para valorar (' + h(fecha(r.ventanaHasta)) + ').</p></section>';
-      return html + '<h3>Valore su experiencia con ' + h(otro) + '</h3><p class="nota">Tiene hasta el ' + h(fecha(r.ventanaHasta)) + '. ' + h(otro) + ' no verá lo que usted ponga hasta que valore también o venza el plazo.</p>' + formularioValoracion(p, yo) + '</section>';
+      return html + '<h3>Valore su experiencia con ' + h(otro) + '</h3><p class="nota">Tiene hasta el ' + h(fecha(r.ventanaHasta)) + '. ' + h(otro) + ' no verá lo que usted ponga hasta que valore también o venza el plazo.</p>' + formularioValoracion(p, 'empresa') + '</section>';
     }
     if (!mia.publicada) {
       html += '<div class="caja-aviso info"><span aria-hidden="true">🔒</span><div><p><strong>Su valoración quedó guardada.</strong> Se publica cuando ' + h(otro) + ' valore, o el ' + h(fecha(r.ventanaHasta + 1)) + ' si no lo hace. Hasta entonces nadie la ve.</p>' +
-        (suya ? '' : '<p><button class="boton-3" type="button" data-accion="otra-parte-valora" data-pid="' + p.id + '" data-lado="' + ladoOtro + '">Prototipo: que ' + h(otro) + ' valore ahora</button></p>') + '</div></div>' +
-        '<h3>Lo que usted respondió</h3>' + respuestasEnLista(preguntasMias, mia.respuestas) + (mia.mensaje ? '<p class="nota">Su mensaje: «' + h(mia.mensaje) + '»</p>' : '');
+        (suya ? '' : '<p><button class="boton-3" type="button" data-accion="otra-parte-valora" data-pid="' + p.id + '" data-lado="persona">Prototipo: que ' + h(otro) + ' valore ahora</button></p>') + '</div></div>' +
+        '<h3>Lo que usted respondió</h3>' + respuestasEnLista(V.preguntasDelNegocio, mia.respuestas) + (mia.mensaje ? '<p class="nota">Su mensaje: «' + h(mia.mensaje) + '»</p>' : '');
       return html + '</section>';
     }
-    html += '<h3>Lo que usted respondió</h3>' + respuestasEnLista(preguntasMias, mia.respuestas) + (mia.mensaje ? '<p class="nota">Su mensaje privado: «' + h(mia.mensaje) + '»</p>' : '');
+    html += '<h3>Lo que usted respondió</h3>' + respuestasEnLista(V.preguntasDelNegocio, mia.respuestas) + (mia.mensaje ? '<p class="nota">Su mensaje privado: «' + h(mia.mensaje) + '»</p>' : '');
     if (!suya) return html + '<p class="nota">' + h(otro) + ' no valoró dentro del plazo.</p></section>';
-    html += '<h3>Lo que respondió ' + h(otro) + '</h3>' + respuestasEnLista(preguntasSuyas, suya.respuestas);
-    if (yo === 'postulante') {
-      // El negocio habló de la persona: solo ella lo lee, y puede contestar.
-      if (suya.mensaje) html += '<div class="caja-aviso info"><span aria-hidden="true">✉</span><p><strong>Un mensaje para usted:</strong> «' + h(suya.mensaje) + '»</p></div>';
-      if (suya.replica) html += '<p class="nota">Su respuesta: «' + h(suya.replica.texto) + '»</p>';
-      else html += '<form data-form="replica" data-vid="' + suya.id + '"><div class="campo"><label for="vrep">Su respuesta <span class="nota">(opcional)</span></label><textarea id="vrep" name="texto" rows="2" maxlength="' + V.largoTexto + '" placeholder="Si algo no fue así, cuéntelo."></textarea></div><div class="error-campo" data-error hidden></div><button class="boton-3" type="submit">Enviar mi respuesta</button></form>';
-      html += '<p class="nota">En esta etapa, solo ' + h(e.nombre) + ' y usted ven esta valoración. Sus respuestas sobre el negocio se suman, sin su nombre, a las cifras públicas.</p>';
-    } else {
-      if (suya.replica) html += '<p class="nota">La respuesta de ' + h(per.nombre) + ': «' + h(suya.replica.texto) + '»</p>';
-      html += '<p class="nota">Esto se suma, sin el nombre de ' + h(per.nombre) + ', a las cifras públicas de su negocio. La valoración que usted dio solo la ven ella y usted.</p>';
-    }
+    html += '<h3>Lo que respondió ' + h(otro) + '</h3>' + respuestasEnLista(D.preguntasDeOpinion, suya.respuestas);
+    if (suya.replica) html += '<p class="nota">La respuesta de ' + h(per.nombre) + ': «' + h(suya.replica.texto) + '»</p>';
+    html += '<p class="nota">Esto se suma, sin el nombre de ' + h(per.nombre) + ', a las cifras públicas de su negocio. La valoración que usted dio solo la ven ella y usted.</p>';
     return html + '</section>';
   }
   // Lo que hay por valorar, para el aviso del panel y de «Mis postulaciones».
@@ -3923,73 +4044,10 @@
     if (l.ultimaOferta) return lineaNeutra(rellenar(l.ultimaOferta.estado === 'vencida' ? TPD.ofertaVencida : TPD.ofertaDeclinada, { persona: A.postulante(l.ultimaOferta.postulanteId).nombre }));
     return '';
   }
-  function bloquePrimerDia(p, yo) {
+  // El primer día como lo lee el negocio. Quien postuló lo ve en primerDiaV, con las piezas de la maqueta.
+  function bloquePrimerDia(p) {
     if (p.etapa !== 'contratado' || !A.primerDiaEnCurso(p)) return '';
-    return yo === 'empresa' ? primerDiaNegocio(p) : primerDiaPersona(p);
-  }
-  function primerDiaPersona(p) {
-    var r = A.relacionDe(p), l = r.llegada, a = A.aviso(p.avisoId), e = A.empresa(a.empresaId), pd = A.primerDiaDe(p), of = oficio(a.oficio);
-    var ahora = A.ahoraEnMinutos(), ini = A.inicioEnMinutos(p), antes = ahora < ini, hora = horaTexto(A.horaDelPrimerDia(p));
-    var html = '';
-    var espera = A.esperaLlegada(p);
-    // 1. Lo que quedamos: hasta que empieza.
-    if (espera && antes) {
-      var nc = A.noCalzaPendiente(p), ultimo = r.acuerdo.noCalza[r.acuerdo.noCalza.length - 1];
-      var estadoAcuerdo = '';
-      if (r.acuerdo.confirmadoEl) estadoAcuerdo = lineaNeutra(TPD.acuerdoConfirmado);
-      else if (nc) estadoAcuerdo = lineaNeutra(rellenar(TPD.acuerdoEnviado, { negocio: e.nombre, plazo: momentoTexto(nc.hasta) }));
-      else estadoAcuerdo = (r.acuerdo.corregido ? lineaNeutra(rellenar(TPD.acuerdoCorregido, { negocio: e.nombre })) : ultimo && !ultimo.conNombre ? lineaNeutra(textoAnotadoSinNombre(A.motivoNoCalza(ultimo.motivo).sello, e.nombre)) : '') +
-        '<div class="pp-acciones">' + botonPd('pd-acuerdo-si', TPD.asiQuedamos, 'boton-2', p) + botonPd('pd-no-calza', TPD.noCalza, 'boton-3', p) + '</div>';
-      html += '<section class="tarjeta pp-dia" aria-labelledby="pd-acuerdo-' + p.id + '"><h2 id="pd-acuerdo-' + p.id + '">' + h(rellenar(TPD.acuerdoTitulo, { negocio: e.nombre })) + '</h2>' +
-        '<p>' + h(textoAcuerdo(p, 'postulante')) + '</p>' + estadoAcuerdo + '</section>';
-    }
-    // 2. La víspera y la mañana, o el aviso de que no podrá ir.
-    if (espera && ahora < ini) {
-      var enManana = ahora >= A.momentoManana(p), enVispera = ahora >= A.momentoVispera(p);
-      var texto = enManana ? rellenar(TPD.manana, { hora: hora, direccion: direccionDe(p), quien: pd.preguntarPor }) + ((pd.llevar || []).length ? ' ' + rellenar(TPD.mananaLleve, { llevar: llevarTexto(pd) }) : '')
-        : enVispera ? rellenar(TPD.vispera, { negocio: e.nombre, hora: hora, quien: pd.preguntarPor }) : '';
-      var botones = l.situacion === 'confirmo' ? lineaNeutra(rellenar(TPD.yaConfirmo, { negocio: e.nombre })) + '<div class="pp-acciones">' + botonPd('pd-no-podre', TPD.noPodreIr, 'boton-texto', p) + '</div>'
-        : '<div class="pp-acciones">' + botonPd('pd-voy', TPD.confirmoQueVoy, 'boton-2', p) + botonPd('pd-no-podre', TPD.noPodreIr, 'boton-3', p) + '</div>';
-      if (texto) html += '<section class="tarjeta pp-dia pp-dia-ahora"><p class="ojo">' + h(P2.primerDia.rotulo) + '</p><p>' + h(texto) + '</p>' +
-        (enManana && pd.acompana ? '<p>' + h(rellenar(TPD.acompana, { acompana: pd.acompana })) + '</p>' : '') + botones + '</section>';
-      else html += '<div class="pp-acciones">' + botonPd('pd-no-podre', TPD.noPodreIr, 'boton-texto', p) + '</div>';
-      return html;
-    }
-    var cuerpo = '', rotulo = espera ? P2.primerDia.rotulo : TPD.rotuloSeguimiento, despues = '';
-    var otra = l.reemplazo ? lineaNeutra(rellenar(TPD.ofrecidoAOtra, { negocio: e.nombre })) : '';
-    if (espera) {
-      // 3. Desde la hora de inicio: «Ya llegué» le crea al negocio un pendiente de un toque.
-      cuerpo = '<p>' + h(rellenar(TPD.manana, { hora: hora, direccion: direccionDe(p), quien: pd.preguntarPor })) + '</p>' +
-        '<div class="pp-acciones">' + botonPd('pd-ya-llegue', TPD.yaLlegue, 'boton-2', p) +
-        (ahora >= ini + PS.minutosDeGracia ? botonPd('pd-no-recibieron', CITA.noMeRecibieron.boton, 'boton-3', p) : '') + '</div>';
-    } else if (l.situacion === 'marco_persona') {
-      cuerpo = lineaNeutra(rellenar(TPD.marcoPersona, { hora: horaTexto(l.persona.hora), negocio: e.nombre, plazo: momentoTexto(l.vence) }));
-    } else if (A.yaLlego(p)) {
-      cuerpo = '<p class="pp-cumplido">' + icono('check') + h(TPD.cumplido) + '</p>' + (l.porSilencio ? lineaNeutra(rellenar(TPD.porSilencio, { negocio: e.nombre })) : l.porPlazo ? lineaNeutra(rellenar(TPD.porPlazo, { dias: PS.diasSinMarcaValeLlego })) : '') +
-        (l.versionPersona ? lineaNeutra(rellenar(TPD.distintoRecibida, { negocio: e.nombre })) : '');
-      var d1 = A.respuestaDia1(p);
-      if (!d1) cuerpo += '<h3>' + h(TPD.dia1Pregunta) + '</h3><div class="pp-acciones">' + PS.respuestasDia1.map(function (o) {
-        return '<button class="' + (o.clave === 'si' ? 'boton-2' : 'boton-3') + '" type="button" data-accion="pd-dia1" data-pid="' + p.id + '" data-respuesta="' + o.clave + '">' + h(o.texto) + '</button>';
-      }).join('') + '</div>';
-      else {
-        var o1 = PS.respuestasDia1.filter(function (x) { return x.clave === d1.respuesta; })[0] || {};
-        cuerpo += lineaNeutra(d1.respuesta === 'si' ? TPD.dia1Gracias : d1.conNombre ? rellenar(TPD.dia1Enviado, { negocio: e.nombre }) : textoAnotadoSinNombre(!!o1.sueldoUHorario, e.nombre));
-      }
-    } else if (l.situacion === 'no_llego') {
-      // La persona responde una vez, dentro del plazo. Su versión queda junto a la del negocio.
-      cuerpo = (l.versionPersona ? lineaNeutra(rellenar(TPD.distinto, { negocio: e.nombre })) + '<p class="nota">' + h(TPD.distintoNota) + '</p>'
-        : '<p>' + h(rellenar(TPD.noLlegoPersona, { negocio: e.nombre, plazo: momentoTexto(l.plazoPersona) })) + '</p>' + (A.puedeResponderNoLlego(p) ? '<div class="pp-acciones">' +
-          botonPd('pd-yo-si-fui', TPD.yoSiFui, 'boton-2', p) + botonPd('pd-no-recibieron', CITA.noMeRecibieron.boton, 'boton-3', p) + '</div>' : '')) + otra;
-    } else if (l.situacion === 'aviso_a_tiempo' || l.situacion === 'aviso_tarde') {
-      var k = Math.max(0, CITA.emergenciasSinCosto - A.emergenciasUsadas(A.postulante(p.postulanteId)));
-      cuerpo = lineaNeutra(rellenar(l.como === 'gratis' ? TPD.avisoConTiempo : l.como === 'emergencia' ? TPD.avisoEmergencia : TPD.avisoTarde, { negocio: e.nombre, k: k })) +
-        (l.fechaPropuesta && !l.reemplazo ? '<p>' + h(rellenar(TPD.fechaPropuestaPersona, { fecha: fecha(l.fechaPropuesta), negocio: e.nombre })) + '</p>' : '') + otra +
-        '<div class="pp-acciones">' + (l.reemplazo ? '' : botonPd('pd-proponer', TPD.proponerFecha, 'boton-2', p, ' data-lado="persona"')) + botonPd('pd-dejar', TPD.dejarPuesto, 'boton-3', p) + '</div>';
-    } else if (l.situacion === 'no_recibida') {
-      cuerpo = lineaNeutra(rellenar(TPD.noRecibidaPersona, { oficio: (of ? of.nombre : a.titulo).toLowerCase() }));
-      despues = avisosParecidos(a, E().postulaciones.filter(function (x) { return x.postulanteId === p.postulanteId; }).map(function (x) { return x.avisoId; }));
-    }
-    return cuerpo ? html + '<section class="tarjeta pp-dia"><p class="ojo">' + h(rotulo) + '</p>' + cuerpo + '</section>' + despues : html;
+    return primerDiaNegocio(p);
   }
   function primerDiaNegocio(p) {
     var r = A.relacionDe(p), l = r.llegada, a = A.aviso(p.avisoId), per = A.postulante(p.postulanteId), pd = A.primerDiaDe(p);
@@ -4056,18 +4114,6 @@
     return lineaOferta(l) + '<p>' + h(lista ? TPD.alNegocioNoLlego : TPD.sinReemplazos) + '</p>' + lista +
       (lista && !puede ? '<p class="nota">' + h(rellenar(TPD.ofrecerDesde, { hora: horaTexto(A.hhmm(desde)) })) + '</p>' : '') +
       '<p><a class="boton-texto" href="#/empresa/aviso/' + a.id + '">' + h(TPD.volverAPublicar) + '</a></p>';
-  }
-  // La oferta del puesto, como la lee quien la recibe: lo acordado y un toque para aceptar.
-  function bloqueOferta(q) {
-    var o = A.ofertaDe(q);
-    if (!o) return '';
-    var a = A.aviso(q.avisoId), e = A.empresa(a.empresaId), pd = o.primerDia;
-    var cuerpo = o.estado === 'espera' && A.ahoraEnMinutos() < o.hasta
-      ? '<p>' + h(rellenar(TPD.ofertaCuerpo, { puesto: a.titulo.toLowerCase(), dia: diaTexto(isoDeDia(pd.dia)), hora: horaTexto(pd.hora || D.proximoPaso.horaPrimerDiaPorDefecto), quien: pd.preguntarPor })) + '</p>' +
-        '<p class="nota">' + h(rellenar(TPD.ofertaHasta, { plazo: momentoTexto(o.hasta) })) + '</p>' +
-        '<div class="pp-acciones">' + botonPd('oferta-si', TPD.ofertaAcepto, 'boton-2', q) + botonPd('oferta-no', TPD.ofertaNo, 'boton-3', q) + '</div>'
-      : o.estado === 'declinada' ? lineaNeutra(TPD.ofertaDeclinadaPersona) : '';
-    return cuerpo ? '<section class="tarjeta pp-dia"><h2>' + h(rellenar(TPD.ofertaTitulo, { negocio: e.nombre })) + '</h2>' + cuerpo + '</section>' : '';
   }
   // En la ficha de quien recibió la oferta, el negocio ve en qué va.
   function bloqueOfertaNegocio(q) {
@@ -4664,7 +4710,7 @@
       // Después de un «No llegó» del negocio, es la versión de la persona: no cambia la marca del negocio.
       var respondeNoLlego = A.llegadaDe(p).situacion === 'no_llego';
       A.cambiar(function () { A.noMeRecibieronPrimerDia(p); });
-      render(); flotante(respondeNoLlego ? rellenar(T.distinto, { negocio: e.nombre }) : rellenar(T.noRecibidaPersona, { oficio: (of ? of.nombre : a.titulo).toLowerCase() }), true);
+      render(); flotante(respondeNoLlego ? rellenar(T.distinto, { negocio: e.nombre }) : rellenar(T.noRecibidaSinAvisos, { oficio: (of ? of.nombre : a.titulo).toLowerCase() }), true);
     },
     'pd-recibimos': function (el) {
       var p = A.postulacion(el.getAttribute('data-pid'));
