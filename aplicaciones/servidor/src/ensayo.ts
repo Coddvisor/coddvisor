@@ -249,10 +249,10 @@ export async function sembrarEnsayo(
         n.aviso.pideExperiencia,
         JSON.stringify(n.aviso.opciones),
       ]);
-      const r = await q<{ s: string }>("select empleo.publicar_aviso($1, $2) as s", [
-        idDelEnsayo(`publicar:${n.clave}`),
-        aviso,
-      ]);
+      const r = await q<{ s: string }>(
+        "select empleo.publicar_aviso($1, $2, (select a.situacion from empleo.aviso a where a.id = $2)) as s",
+        [idDelEnsayo(`publicar:${n.clave}`), aviso],
+      );
       return r[0]?.s as string;
     });
     negocios.push({ clave: n.clave, negocio, aviso, situacion });

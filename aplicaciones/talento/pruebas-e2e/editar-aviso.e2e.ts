@@ -99,6 +99,23 @@ const retener = (page: Page) =>
 const soltar = (page: Page) => page.evaluate(() => (window as unknown as Vigilada).soltar());
 const escrituras = (page: Page) => page.evaluate(() => (window as unknown as Vigilada).escrituras);
 
+/**
+ * Retiene la carga de la página de un aviso (su GET) hasta que la prueba la
+ * suelte: así la prueba ve el editor mientras se abre la página del aviso
+ * recién guardado, sin depender de lo rápida que sea la máquina.
+ */
+async function retenerLaPaginaDelAviso(page: Page): Promise<() => void> {
+  let soltarla = () => {};
+  const suelta = new Promise<void>((listo) => {
+    soltarla = listo;
+  });
+  await page.route(/\/api\/talento\/avisos\/[0-9a-f-]{36}$/, async (ruta) => {
+    if (ruta.request().method() === "GET") await suelta;
+    await ruta.fallback();
+  });
+  return soltarla;
+}
+
 /** axe sin faltas, en claro y en oscuro. */
 async function sinFaltas(page: Page, nombre: string) {
   for (const modo of ["light", "dark"] as const) {
@@ -178,8 +195,19 @@ test("RF-TAL-03: el editor hace una cosa a la vez: mientras guarda, «Ir» en un
   await page.getByLabel(texto("talento.editor.horas")).fill("40");
   await page.getByLabel(texto("talento.editor.dias")).fill("5");
   const guardar = page.getByRole("button", { name: texto("talento.editor.guardar") });
+  // Guardado por primera vez, se abre la página del aviso. Mientras carga, el
+  // editor sigue ocupado; al abrir, la página dice que quedó guardado. Antes
+  // el editor se soltaba al guardar y la página, al abrir, borraba el mensaje
+  // y lo que se hubiera tocado mientras tanto.
+  const abrirLaPagina = await retenerLaPaginaDelAviso(page);
   await guardar.click();
-  await expect(page).toHaveURL(/\/avisos\/[0-9a-f-]{36}$/);
+  await expect(page.getByRole("button", { name: texto("talento.editor.guardando") })).toBeVisible();
+  abrirLaPagina();
+  await expect(page).toHaveURL(/\/avisos\/[0-9a-f-]{36}/);
+  await expect(
+    page.getByRole("heading", { name: texto("talento.editor.titulo_editar") }),
+  ).toBeVisible();
+  await expect(page.getByText(texto("talento.editor.guardado"))).toBeVisible();
   await expect(guardar).toBeEnabled();
   const ruta = `/api/talento/avisos/${new URL(page.url()).pathname.split("/").at(-1)}`;
   await vigilarEscrituras(page);

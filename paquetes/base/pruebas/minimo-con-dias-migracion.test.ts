@@ -33,11 +33,17 @@ async function sembrarSemana(db: PGlite): Promise<void> {
   `);
 }
 
+/** Publicar con la puerta de antes de 20261214090000 (dos entradas) o con la de ahora, desde lo que hay. */
+const PUBLICAR_ANTES = "select empleo.publicar_aviso($1, $2) as s";
+const PUBLICAR =
+  "select empleo.publicar_aviso($1, $2, (select a.situacion from empleo.aviso a where a.id = $2)) as s";
+
 /** El primer aviso del negocio, guardado y publicado: espera al equipo. */
 async function aLaCola(
   db: PGlite,
   g: Negocio,
   opciones: unknown[],
+  publicar = PUBLICAR,
 ): Promise<{ aviso: string; revision: string }> {
   const aviso = crypto.randomUUID();
   const s = await enNegocio(db, g, async () => {
@@ -48,12 +54,7 @@ async function aLaCola(
       "select empleo.guardar_aviso($1, $2, $3, 'cocina', 'Ayudante de cocina', 'Tareas', false, $4::jsonb, null)",
       [crypto.randomUUID(), aviso, g.local, JSON.stringify(opciones)],
     );
-    return (
-      await db.query<{ s: string }>("select empleo.publicar_aviso($1, $2) as s", [
-        crypto.randomUUID(),
-        aviso,
-      ])
-    ).rows[0]?.s;
+    return (await db.query<{ s: string }>(publicar, [crypto.randomUUID(), aviso])).rows[0]?.s;
   });
   assert.strictEqual(s, "en_revision", "el primer aviso del negocio espera al equipo");
   const revision = (
@@ -97,9 +98,12 @@ describe("20261213090000: lo público después de la migración", () => {
     await sembrarSemana(db);
     const g = await negocioNuevo(db);
     const t = await equipo(db);
-    const { aviso, revision } = await aLaCola(db, g, [
-      { sueldo: "4.17", unidad: "hora", horasPorSemana: 40, personas: 1 },
-    ]);
+    const { aviso, revision } = await aLaCola(
+      db,
+      g,
+      [{ sueldo: "4.17", unidad: "hora", horasPorSemana: 40, personas: 1 }],
+      PUBLICAR_ANTES,
+    );
 
     await aplicarMigraciones(
       (sql) => db.exec(sql),

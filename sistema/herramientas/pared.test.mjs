@@ -33,6 +33,8 @@ function ambiente({ rama = 'orden/mi-rama', destino = 'origin/orden/mi-rama', ar
       return null;
     },
     leerArchivo: (ruta) => archivos[ruta] ?? null,
+    // Las carpetas que hay dentro de dir, sacadas de los archivos inventados.
+    carpetas: (dir) => [...new Set(Object.keys(archivos).filter((r) => r.startsWith(`${dir}/`)).map((r) => r.slice(dir.length + 1).split('/')).filter((t) => t.length > 1).map((t) => t[0]))],
     variables: {},
     proyecto,
     hogar,
@@ -300,6 +302,30 @@ describe('ve las órdenes escondidas dentro de otras', () => {
     niega('cd repartidor/src && npm run publicar', { archivos: { '/repo/repartidor/package.json': archivos['/repo/repartidor/package.json'] } });
   });
 
+  // pnpm corre un script en otros paquetes con --filter (-F) o -r, y en la raíz
+  // con -w. La pared revisa el script de cada paquete donde corre, no el de la
+  // carpeta donde se escribe la orden.
+  const espacio = {
+    '/repo/pnpm-workspace.yaml': 'packages:\n  - "paquetes/*"\n  - "aplicaciones/*"\n\ncatalog:\n  x: 1\n',
+    '/repo/package.json': JSON.stringify({ name: 'coddvisor', scripts: { candado: 'pnpm --filter @coddvisor/base candado', unir: 'gh pr merge 99999' } }),
+    '/repo/paquetes/base/package.json': JSON.stringify({ name: '@coddvisor/base', scripts: { candado: 'node sellar.ts' } }),
+    '/repo/aplicaciones/sitio/package.json': JSON.stringify({ name: '@coddvisor/sitio', scripts: { publicar: 'wrangler deploy' } }),
+  };
+
+  test('un script de pnpm en otro paquete del espacio de trabajo', () => {
+    niega('pnpm --filter @coddvisor/sitio publicar', { archivos: espacio });
+    niega('pnpm --filter=@coddvisor/sitio run publicar', { archivos: espacio });
+    niega('pnpm -F @coddvisor/sitio publicar', { archivos: espacio });
+    niega('pnpm --filter ./aplicaciones/sitio publicar', { archivos: espacio });
+    niega("pnpm --filter '{aplicaciones/sitio}' publicar", { archivos: espacio });
+    niega("pnpm --filter '@coddvisor/*' publicar", { archivos: espacio });
+    niega("pnpm --filter '...@coddvisor/base' publicar", { archivos: espacio });
+    niega('pnpm -r publicar', { archivos: espacio });
+    niega('pnpm --recursive run publicar', { archivos: espacio });
+    niega('cd paquetes/base && pnpm -w unir', { archivos: espacio });
+  });
+
+
   test('la terminal de la app y el monitor corren órdenes igual que Bash', () => {
     assert.equal(herramienta('mcp__terminal__run_in_terminal', { command: 'gh pr merge 99999', cwd: '/repo' }).decision, 'negar');
     assert.equal(herramienta('Monitor', { command: 'gh pr merge 99999', description: 'x', timeout_ms: 1000 }).decision, 'negar');
@@ -418,6 +444,18 @@ describe('deja pasar el trabajo de todos los días', () => {
   for (const orden of NORMALES) {
     test(orden.replace(/\n/g, '⏎'), () => deja(orden, { archivos: { '/repo/sistema/package.json': JSON.stringify({ scripts: { verificar: 'node herramientas/verificar.mjs' } }), '/repo/package.json': JSON.stringify({ scripts: { verificar: 'npm --prefix sistema run verificar' } }) } }));
   }
+
+  test('pnpm candado, que pasa el script a su paquete con --filter', () => {
+    const archivos = {
+      '/repo/pnpm-workspace.yaml': 'packages:\n  - "paquetes/*"\n',
+      '/repo/package.json': JSON.stringify({ name: 'coddvisor', scripts: { candado: 'pnpm --filter @coddvisor/base candado' } }),
+      '/repo/paquetes/base/package.json': JSON.stringify({ name: '@coddvisor/base', scripts: { candado: 'node sellar.ts' } }),
+    };
+    deja('pnpm candado', { archivos });
+    deja('pnpm --filter @coddvisor/base candado', { archivos });
+    deja('pnpm -F @coddvisor/base run candado', { archivos });
+    deja('pnpm -r candado', { archivos });
+  });
 
   test('las herramientas que no corren órdenes ni llegan afuera', () => {
     for (const nombre of ['Read', 'Edit', 'Write', 'Grep', 'Glob', 'WebFetch', 'Agent']) {

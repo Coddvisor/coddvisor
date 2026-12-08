@@ -284,6 +284,16 @@ servidor de Fly en São Paulo.
 - **Dos publicaciones a la vez** se ordenan con un candado por negocio
   (`pg_advisory_xact_lock`) antes de contar las del mes. La prueba de carrera
   corre sobre PostgreSQL 17 (`pruebas/carreras/publicar-a-la-vez.test.ts`).
+- **Se publica desde lo que vio la persona.** Publicar hace una cosa según
+  cómo esté el aviso: un borrador se publica, uno pausado vuelve sin gastar y
+  uno publicado se renueva. Por eso el pedido dice `desde`, la situación en
+  que la persona vio el aviso, y `empleo.publicar_aviso(op, aviso, desde)` no
+  hace nada si ya cambió: responde cómo está. Sin `desde`, la ruta usa la
+  situación que lee al recibir el pedido, antes de consultar el RUC. Así un
+  segundo «Publicar otra vez» no renueva un aviso que otro ya volvió a
+  mostrar (RF-TAL-04; carrera en
+  `pruebas/carreras/publicar-otra-vez-a-la-vez.test.ts`). (Cambio del
+  8-dic-2026.)
 - **El equipo de Coddvisor entra con Google y un código de app (TOTP).** Lo
   decidió la fundadora el 7-dic-2026. El secreto se guarda cifrado
   (AES-256-GCM, atado a la cuenta, con `SEGUNDO_PASO_LLAVE`); el servidor
@@ -355,8 +365,10 @@ servidor de Fly en São Paulo.
   `mensajes_del_negocio`, `seguimiento`, `postulaciones_del_aviso`,
   `publicar_aviso`, `cerrar_aviso`, `guardar_aviso`) ya revisaban después de
   su espera. Las prueban `pruebas/carreras/integrantes-a-la-vez.test.ts`.
-- **`guardar_aviso` revisa el permiso antes del `op_id`**: repetir una
-  operación ya no responde a quien perdió el permiso.
+- **`guardar_aviso` y `publicar_aviso` revisan el permiso antes del
+  `op_id`**: repetir una operación ya no responde a quien perdió el permiso.
+  `publicar_aviso` lo hace desde el 8-dic-2026
+  (`paquetes/base/pruebas/publicar-desde-lo-que-vio.test.ts`).
 - **La postulación propia.** Quien postuló y después se sumó al negocio no la
   lee ni la toca: `leer_postulaciones`, `responder`, `proponer_entrevista`,
   `cancelar_entrevista_del_negocio`, `contacto_de_postulacion`,

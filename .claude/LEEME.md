@@ -167,6 +167,10 @@ Las notas de investigación que citan las skills están en
   `CLAUDE_CONFIG_DIR`). También con su nombre de archivo (`claude.exe`), desde
   `node` o detrás de `screen`, `script` o los atajos de zsh.
 
+Un script de `package.json` se revisa por lo que corre, en el paquete donde
+corre: con `--filter` (`-F`), `-r` o `-w` de pnpm, en los paquetes del espacio
+de trabajo que elige. Un filtro con patrón los revisa todos.
+
 Lo que no puede saber, lo niega cuando podría ser algo de lo de arriba: una
 orden, una rama o una dirección que sale de una variable o de lo que imprime
 otra orden. Lo que no sabe leer, también. Si el gancho falla o no arranca,

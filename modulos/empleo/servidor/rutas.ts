@@ -16,6 +16,7 @@ import {
   ListaPublica,
   MisAvisos,
   Operacion,
+  PedidoDePublicar,
   ResultadoDePublicar,
 } from "../contratos/aviso.ts";
 import { Caso, Cola, Resolver, Resuelto } from "../contratos/equipo.ts";
@@ -128,9 +129,12 @@ const rutaCambiar = createRoute({
 const rutaPublicar = createRoute({
   method: "post",
   path: "/api/talento/avisos/{id}/publicar",
-  request: { params: ConId, ...cuerpo(Operacion) },
+  request: { params: ConId, ...cuerpo(PedidoDePublicar) },
   responses: {
-    200: json(ResultadoDePublicar, "Publicado, o en la cola del equipo"),
+    200: json(
+      ResultadoDePublicar,
+      "Publicado, en la cola del equipo, o como estaba si ya no estaba como se vio",
+    ),
     403: problema("Sin permiso"),
     404: problema("No es del negocio"),
     409: problema("Ya espera la revisión"),
@@ -538,21 +542,24 @@ export function rutasDeEmpleo(d: DependenciasDeEmpleo) {
 
   app.openapi(rutaPublicar, async (c) => {
     const { id } = c.req.valid("param");
-    const { opId } = c.req.valid("json");
+    const pedido = c.req.valid("json");
+    const { opId } = pedido;
     // 1. El identificador tributario del negocio y su país. Antes de gastar una
-    // consulta: el permiso de publicar, y si este op_id ya se hizo (un reintento
-    // no vuelve a consultar; publicar_aviso devuelve lo que resultó).
+    // consulta: el permiso de publicar, si este op_id ya se hizo (un reintento
+    // no vuelve a consultar; publicar_aviso devuelve lo que resultó) y en qué
+    // situación está el aviso.
     const empresa = await conNegocio(c.req.raw.headers, async (tx) => {
       const [e] = await tx.consultar<{
         identificador_tributario: string;
         pais_codigo: string;
         establecimiento_id: string;
+        situacion: ResultadoDePublicarSituacion;
         hecha: boolean;
         ahora: string;
       }>(
         // La hora de la consulta la da el reloj de la base, el mismo que compara
         // anotar_verificacion: un reloj del servidor adelantado no desordena consultas.
-        `select e.identificador_tributario, e.pais_codigo, a.establecimiento_id,
+        `select e.identificador_tributario, e.pais_codigo, a.establecimiento_id, a.situacion,
                 to_char(clock_timestamp() at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"') as ahora,
                 exists (select 1 from empleo.operacion o
                          where o.tenant_id = a.tenant_id and o.op_id = $2) as hecha
@@ -570,7 +577,19 @@ export function rutasDeEmpleo(d: DependenciasDeEmpleo) {
     });
     if ("fallo" in empresa) return respuesta(empresa.fallo) as never;
     if (empresa.ok === null) return respuesta(NO_ENCONTRADO) as never;
-    const { identificador_tributario: ruc, pais_codigo: pais, hecha, ahora } = empresa.ok;
+    const {
+      identificador_tributario: ruc,
+      pais_codigo: pais,
+      situacion,
+      hecha,
+      ahora,
+    } = empresa.ok;
+    // RF-TAL-04: se publica desde lo que vio la persona; si no lo dice, desde lo
+    // que se lee ahora. Si ya no está así (otra pestaña o la encargada lo volvió
+    // a mostrar), no se consulta ni se toca nada: se responde cómo está. La base
+    // lo vuelve a comparar con el candado tomado, por si cambia mientras tanto.
+    const desde = pedido.desde ?? situacion;
+    if (!hecha && situacion !== desde) return c.json({ id, situacion }, 200);
     if (!hecha) {
       // 2. La consulta del país, fuera de la transacción: no traba la base mientras espera.
       // Si falla o no responde, no se publica.
@@ -596,8 +615,8 @@ export function rutasDeEmpleo(d: DependenciasDeEmpleo) {
     // 4. Publicar, en una sola transacción.
     const r = await conNegocio(c.req.raw.headers, async (tx) => {
       const [f] = await tx.consultar<{ situacion: ResultadoDePublicarSituacion }>(
-        "select empleo.publicar_aviso($1, $2) as situacion",
-        [opId, id],
+        "select empleo.publicar_aviso($1, $2, $3) as situacion",
+        [opId, id, desde],
       );
       return f?.situacion ?? null;
     });
