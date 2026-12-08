@@ -1,6 +1,7 @@
-// Las rutas de identidad: quién soy, abrir mi negocio, elegir el negocio activo,
-// ver lo que el negocio activo sabe de sí, el segundo paso y los integrantes. Cada una, en una transacción que
-// abre el portero; lo ajeno responde 404, nunca 403.
+// Las rutas de identidad: quién soy, abrir mi negocio, elegir el negocio
+// activo, ver lo que el negocio activo sabe de sí, el segundo paso y los
+// integrantes. Cada una, en una transacción que abre el portero; lo ajeno
+// responde 404, nunca 403.
 import { createRoute, OpenAPIHono, z } from "@hono/zod-openapi";
 import { CuentaActual } from "../contratos/cuenta.ts";
 import { AbrirNegocio, ElegirNegocio, MiNegocio, NegocioAbierto } from "../contratos/negocio.ts";
