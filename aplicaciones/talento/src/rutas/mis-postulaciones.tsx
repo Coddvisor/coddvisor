@@ -2,16 +2,26 @@
 // de la persona y cuándo se libera un lugar; y cada postulación, con su línea
 // de tiempo, el motivo si el negocio lo dio, lo que envió y «Retirar», que
 // pregunta antes porque no se deshace. Sin sesión, a entrar.
+//
+// Desde R4 (RF-TAL-11, 13 y 14), cada postulación trae además su entrevista
+// (aceptarla o cancelarla; la dirección exacta, solo aceptada y en el local),
+// cuándo vio su celular el negocio, y la conversación, que ella puede
+// silenciar, con el negocio, al que puede bloquear.
 import type {
   Catalogos,
+  ConversacionSilenciada,
+  EntrevistaCambiada,
+  MiEntrevista,
   MiPostulacion,
   MisPostulaciones,
+  NegocioBloqueado,
   PostulacionRetirada,
 } from "@coddvisor/empleo/contratos";
 import { texto } from "@coddvisor/textos";
 import {
   AvisoDeError,
   Boton,
+  Casilla,
   Confirmacion,
   LineaDeTiempo,
   ListaDeDatos,
@@ -24,11 +34,17 @@ import { createRoute, notFound, redirect, useRouter } from "@tanstack/react-rout
 import { useState } from "react";
 import { pedir } from "../api.ts";
 import { catalogos, nombre } from "../catalogos.ts";
+import {
+  ConversacionDeLaPostulacion,
+  type PrimeraPagina,
+  primeraPagina as primerosMensajes,
+} from "../conversacion.tsx";
 import { BotonALaPagina, EnlaceALaPagina } from "../enlaces.ts";
-import { fecha, lista } from "../formato.ts";
+import { textoDelFallo } from "../fallo.ts";
+import { diaYHora, fecha, lista, momento } from "../formato.ts";
 import { operar } from "../operacion.ts";
 import { paisDelCatalogo } from "../pais.ts";
-import { EN_LA_LINEA, PARA_LA_PERSONA, TONO } from "../postulaciones.ts";
+import { MODALIDAD, PARA_LA_PERSONA, pasoDeLaLinea, TONO } from "../postulaciones.ts";
 import { raiz } from "./raiz.tsx";
 
 const ruta = (cursor?: string) =>
@@ -133,28 +149,87 @@ export const misPostulaciones = createRoute({
   component: Lista,
 });
 
+/** Lo que se pregunta antes de hacerlo, porque no se deshace. */
+type Pregunta = "retirar" | "cancelar" | "bloquear";
+
+/** Las situaciones desde las que ya hubo o puede haber conversación. */
+const CON_CONVERSACION = new Set(["me_interesa", "para_la_proxima", "esta_vez_no"]);
+
+const rutaDeMensajes = (id: string) => `/api/talento/mis-postulaciones/${id}/mensajes`;
+
 function Detalle() {
-  const { postulacion: p, cat } = miPostulacion.useLoaderData();
+  const { postulacion: p, cat, mensajes } = miPostulacion.useLoaderData();
   const router = useRouter();
-  const [preguntando, setPreguntando] = useState(false);
-  const [retirando, setRetirando] = useState(false);
+  const [preguntando, setPreguntando] = useState<Pregunta | null>(null);
+  const [ocupado, setOcupado] = useState<Pregunta | "aceptar" | "silenciar" | null>(null);
   const [error, setError] = useState<string | null>(null);
 
-  async function retirar() {
-    setRetirando(true);
+  /** Una operación de la persona: al terminar bien, la página se vuelve a leer. */
+  async function hacer<T>(
+    que: Pregunta | "aceptar" | "silenciar",
+    clave: string,
+    ruta: string,
+    cuerpo: Record<string, unknown>,
+  ) {
+    setOcupado(que);
     setError(null);
-    const r = await operar<PostulacionRetirada>(
+    const r = await operar<T>(clave, ruta, { cuerpo });
+    setOcupado(null);
+    if (!r.ok) return setError(textoDelFallo(r));
+    setPreguntando(null);
+    await router.invalidate();
+  }
+
+  const retirar = () =>
+    hacer<PostulacionRetirada>(
+      "retirar",
       `retirar:${p.id}`,
       `/api/talento/mis-postulaciones/${p.id}/retirar`,
       {},
     );
-    setRetirando(false);
-    if (!r.ok) return setError(texto(r.clave));
-    setPreguntando(false);
-    await router.invalidate();
-  }
+  const bloquear = () =>
+    hacer<NegocioBloqueado>(
+      "bloquear",
+      `bloquear:${p.id}`,
+      `/api/talento/mis-postulaciones/${p.id}/bloquear`,
+      {},
+    );
+  const silenciar = (silenciada: boolean) =>
+    hacer<ConversacionSilenciada>(
+      "silenciar",
+      `silenciar:${p.id}`,
+      `/api/talento/mis-postulaciones/${p.id}/silenciar`,
+      { silenciada },
+    );
+  const aceptar = (e: MiEntrevista) =>
+    hacer<EntrevistaCambiada>(
+      "aceptar",
+      `aceptar:${e.id}`,
+      `/api/talento/entrevistas/${e.id}/aceptar`,
+      {
+        version: e.version,
+      },
+    );
+  const cancelar = (e: MiEntrevista) =>
+    hacer<EntrevistaCambiada>(
+      "cancelar",
+      `cancelar:${e.id}`,
+      `/api/talento/entrevistas/${e.id}/cancelar`,
+      {
+        version: e.version,
+      },
+    );
+
+  const volver = () => {
+    setPreguntando(null);
+    setError(null);
+  };
 
   const copia = p.copia;
+  const e = p.entrevista && p.entrevista.situacion !== "olvidada" ? p.entrevista : null;
+  const vigente = e && (e.situacion === "propuesta" || e.situacion === "aceptada") ? e : null;
+  const conConversacion = CON_CONVERSACION.has(p.situacion);
+  const escribible = p.situacion === "me_interesa" && !p.negocioBloqueado;
   return (
     <>
       <Titulo>{p.puesto}</Titulo>
@@ -164,6 +239,133 @@ function Detalle() {
           {texto("talento.mis_postulaciones.responde_hasta", { fecha: fecha(p.venceEn) })}
         </Parrafo>
       ) : null}
+      {error && !preguntando ? <AvisoDeError>{error}</AvisoDeError> : null}
+      {e ? (
+        <Tarjeta titulo={texto("talento.entrevista.titulo")}>
+          <Pastilla
+            tono={
+              e.situacion === "aceptada"
+                ? "correcto"
+                : e.situacion === "propuesta"
+                  ? "espera"
+                  : "cerrado"
+            }
+          >
+            {texto(
+              e.situacion === "aceptada"
+                ? "talento.entrevista.situacion.aceptada"
+                : e.situacion === "propuesta"
+                  ? "talento.entrevista.situacion.propuesta"
+                  : e.canceladaPor === "persona"
+                    ? "talento.entrevista.situacion.cancelada_por_usted"
+                    : "talento.entrevista.situacion.cancelada_por_el_negocio",
+            )}
+          </Pastilla>
+          <ListaDeDatos
+            datos={[
+              {
+                etiqueta: texto("talento.entrevista.cuando"),
+                valor: diaYHora(e.iniciaEn, e.zonaHoraria),
+              },
+              { etiqueta: texto("talento.entrevista.como"), valor: texto(MODALIDAD[e.modalidad]) },
+              { etiqueta: texto("talento.publico.distrito"), valor: e.distrito },
+              { etiqueta: texto("talento.entrevista.local"), valor: e.local },
+              ...(e.situacion === "aceptada" && e.modalidad === "en_local"
+                ? [{ etiqueta: texto("talento.entrevista.direccion"), valor: e.direccion }]
+                : []),
+            ]}
+          />
+          {vigente ? (
+            <Parrafo tono="suave">
+              {texto(
+                vigente.modalidad === "por_llamada"
+                  ? "talento.entrevista.le_llaman"
+                  : vigente.situacion === "propuesta"
+                    ? "talento.entrevista.direccion_al_aceptar"
+                    : "talento.entrevista.hora_del_local",
+              )}
+            </Parrafo>
+          ) : null}
+          {vigente?.situacion === "propuesta" ? (
+            <Parrafo tono="suave">{texto("talento.entrevista.celular_al_aceptar")}</Parrafo>
+          ) : null}
+          {vigente?.situacion === "propuesta" ? (
+            <Boton
+              intent="principal"
+              ancho="completo"
+              cargando={ocupado === "aceptar"}
+              disabled={ocupado !== null}
+              onClick={() => void aceptar(vigente)}
+            >
+              {texto("talento.entrevista.aceptar")}
+            </Boton>
+          ) : null}
+          {vigente ? (
+            <Boton
+              intent="secundario"
+              ancho="completo"
+              disabled={ocupado !== null}
+              onClick={() => setPreguntando("cancelar")}
+            >
+              {texto("talento.entrevista.cancelar")}
+            </Boton>
+          ) : null}
+        </Tarjeta>
+      ) : null}
+      {p.celularVistoVeces > 0 || e?.aceptadaEn ? (
+        <Tarjeta titulo={texto("talento.celular_visto.titulo")}>
+          <Parrafo>
+            {p.celularVistoVeces === 0
+              ? texto("talento.celular_visto.ninguna")
+              : p.celularVistoVeces === 1
+                ? texto("talento.celular_visto.una")
+                : texto("talento.celular_visto.veces", { veces: String(p.celularVistoVeces) })}
+          </Parrafo>
+          {p.celularVistoEn.length > 0 ? (
+            <LineaDeTiempo
+              nombre={texto("talento.celular_visto.ultimas")}
+              pasos={p.celularVistoEn.map((v) => ({ titulo: momento(v) }))}
+            />
+          ) : null}
+          <Parrafo tono="suave">{texto("talento.celular_visto.texto")}</Parrafo>
+        </Tarjeta>
+      ) : null}
+      {conConversacion ? (
+        <Tarjeta titulo={texto("talento.conversacion.titulo")}>
+          <ConversacionDeLaPostulacion
+            ruta={rutaDeMensajes(p.id)}
+            lado="persona"
+            inicial={mensajes}
+            nombre={texto("talento.conversacion.titulo")}
+            escribible={escribible}
+          />
+          {escribible ? null : (
+            <Parrafo tono="suave">
+              {texto(
+                p.negocioBloqueado ? "talento.bloquear.hecho" : "talento.conversacion.cerrada",
+              )}
+            </Parrafo>
+          )}
+          {p.negocioBloqueado ? null : (
+            <>
+              <Casilla
+                etiqueta={texto("talento.conversacion.silenciar")}
+                ayuda={texto("talento.conversacion.silenciar_ayuda")}
+                checked={p.silenciada}
+                disabled={ocupado !== null}
+                onChange={(ev) => void silenciar(ev.currentTarget.checked)}
+              />
+              <Boton
+                intent="enlace"
+                disabled={ocupado !== null}
+                onClick={() => setPreguntando("bloquear")}
+              >
+                {texto("talento.bloquear.boton")}
+              </Boton>
+            </>
+          )}
+        </Tarjeta>
+      ) : null}
       {p.motivo ? (
         <Tarjeta titulo={texto("talento.mis_postulaciones.motivo")}>
           <Parrafo>{nombre(cat.motivosDeRespuesta, p.motivo)}</Parrafo>
@@ -172,9 +374,9 @@ function Detalle() {
       <Tarjeta titulo={texto("talento.mis_postulaciones.que_paso")}>
         <LineaDeTiempo
           nombre={texto("talento.mis_postulaciones.que_paso")}
-          pasos={p.eventos.map((e) => ({
-            titulo: texto(EN_LA_LINEA[e.hacia]),
-            detalle: fecha(e.ocurridoEn),
+          pasos={p.eventos.map((ev) => ({
+            titulo: texto(pasoDeLaLinea(ev, "persona")),
+            detalle: fecha(ev.ocurridoEn),
           }))}
         />
       </Tarjeta>
@@ -196,26 +398,46 @@ function Detalle() {
           <Parrafo tono="suave">{texto("talento.mis_postulaciones.sin_datos")}</Parrafo>
         )}
       </Tarjeta>
-      {error && !preguntando ? <AvisoDeError>{error}</AvisoDeError> : null}
       {p.sePuedeRetirar ? (
-        <Boton intent="secundario" ancho="completo" onClick={() => setPreguntando(true)}>
+        <Boton intent="secundario" ancho="completo" onClick={() => setPreguntando("retirar")}>
           {texto("talento.mis_postulaciones.retirar")}
         </Boton>
       ) : null}
       <Confirmacion
-        abierta={preguntando}
+        abierta={preguntando === "retirar"}
         titulo={texto("talento.mis_postulaciones.retirar_titulo")}
         confirmar={texto("talento.mis_postulaciones.retirar_si")}
         volver={texto("talento.mis_postulaciones.volver_sin_cambios")}
         alConfirmar={retirar}
-        alVolver={() => {
-          setPreguntando(false);
-          setError(null);
-        }}
-        cargando={retirando}
+        alVolver={volver}
+        cargando={ocupado === "retirar"}
         error={error ?? undefined}
       >
         <Parrafo>{texto("talento.mis_postulaciones.retirar_texto")}</Parrafo>
+      </Confirmacion>
+      <Confirmacion
+        abierta={preguntando === "cancelar" && vigente !== null}
+        titulo={texto("talento.entrevista.cancelar_titulo")}
+        confirmar={texto("talento.entrevista.cancelar_si")}
+        volver={texto("talento.mis_postulaciones.volver_sin_cambios")}
+        alConfirmar={() => vigente && void cancelar(vigente)}
+        alVolver={volver}
+        cargando={ocupado === "cancelar"}
+        error={error ?? undefined}
+      >
+        <Parrafo>{texto("talento.entrevista.cancelar_texto")}</Parrafo>
+      </Confirmacion>
+      <Confirmacion
+        abierta={preguntando === "bloquear"}
+        titulo={texto("talento.bloquear.titulo")}
+        confirmar={texto("talento.bloquear.si")}
+        volver={texto("talento.mis_postulaciones.volver_sin_cambios")}
+        alConfirmar={bloquear}
+        alVolver={volver}
+        cargando={ocupado === "bloquear"}
+        error={error ?? undefined}
+      >
+        <Parrafo>{texto("talento.bloquear.texto")}</Parrafo>
       </Confirmacion>
       <EnlaceALaPagina to="/trabajos/$id" params={{ id: p.avisoId }}>
         {texto("talento.mis_postulaciones.ver_aviso")}
@@ -230,17 +452,21 @@ function Detalle() {
 export const miPostulacion = createRoute({
   getParentRoute: () => raiz,
   path: "/mis-postulaciones/$id",
-  loader: async ({ params }): Promise<{ postulacion: MiPostulacion; cat: Catalogos }> => {
-    const [r, cat] = await Promise.all([
-      pedir<MiPostulacion>(`/api/talento/mis-postulaciones/${params.id}`),
+  loader: async ({
+    params,
+  }): Promise<{ postulacion: MiPostulacion; cat: Catalogos; mensajes: PrimeraPagina }> => {
+    // Siempre lo vigente: la entrevista y el celular cambian del otro lado.
+    const [r, cat, mensajes] = await Promise.all([
+      pedir<MiPostulacion>(`/api/talento/mis-postulaciones/${params.id}`, { sinCache: true }),
       catalogos(),
+      primerosMensajes(rutaDeMensajes(params.id)),
     ]);
     if (!r.ok) {
       if (r.estado === 404) throw notFound();
       if (r.estado === 401 || r.estado === 403) throw redirect({ to: "/entrar" });
       throw new Error(r.clave);
     }
-    return { postulacion: r.datos, cat };
+    return { postulacion: r.datos, cat, mensajes };
   },
   component: Detalle,
 });

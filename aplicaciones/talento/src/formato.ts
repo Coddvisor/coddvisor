@@ -17,3 +17,35 @@ export function fecha(iso: string): string {
 export function lista(nombres: readonly string[]): string {
   return new Intl.ListFormat(IDIOMA, { type: "conjunction" }).format(nombres);
 }
+
+/**
+ * El día y la hora de una entrevista, en el huso del local («martes, 9 de
+ * diciembre, 10:30»): es la hora a la que la persona tiene que estar allá.
+ */
+export function diaYHora(iso: string, zonaHoraria: string): string {
+  return new Intl.DateTimeFormat(IDIOMA, {
+    weekday: "long",
+    day: "numeric",
+    month: "long",
+    hour: "2-digit",
+    minute: "2-digit",
+    timeZone: zonaHoraria,
+  }).format(new Date(iso));
+}
+
+/** Cuándo pasó algo (un mensaje, una vez que vieron su celular): el día y la hora de quien mira. */
+export function momento(iso: string): string {
+  return new Intl.DateTimeFormat(IDIOMA, {
+    day: "numeric",
+    month: "long",
+    hour: "2-digit",
+    minute: "2-digit",
+  }).format(new Date(iso));
+}
+
+/** Hoy, como AAAA-MM-DD, para el primer día que se puede elegir en un campo de fecha. */
+export function hoy(): string {
+  const d = new Date();
+  const dos = (n: number) => String(n).padStart(2, "0");
+  return `${d.getFullYear()}-${dos(d.getMonth() + 1)}-${dos(d.getDate())}`;
+}

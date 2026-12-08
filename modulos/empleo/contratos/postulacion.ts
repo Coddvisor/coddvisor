@@ -163,11 +163,11 @@ export type PasoDeLaLinea = z.infer<typeof PasoDeLaLinea>;
 
 /**
  * Un paso de la línea de tiempo de la persona: las situaciones de su
- * postulación. Los pasos de la entrevista los dice MiPostulacion.entrevista.
+ * postulación y los pasos de su entrevista (propuesta, aceptada, cancelada).
  */
 export const EventoDePostulacion = z
   .object({
-    hacia: SituacionDePostulacion,
+    hacia: PasoDeLaLinea,
     quien: z.enum(["persona", "negocio"]),
     motivo: z.string().nullable(),
     ocurridoEn: Fecha,

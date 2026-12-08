@@ -93,12 +93,17 @@ describe("RF-TAL-14: proponer, aceptar y cancelar la entrevista", () => {
     ]);
     expect(seg.eventos.at(-1)?.entrevistaId).toBe(entrevista);
 
-    // La persona ve su entrevista aparte; su línea de tiempo dice las situaciones.
+    // La persona ve su entrevista y su línea de tiempo dice también los pasos de la entrevista.
     const detalle = (await (await p.n.pedir(`/api/talento/mis-postulaciones/${id}`)).json()) as {
       eventos: { hacia: string }[];
       entrevista: { situacion: string } | null;
     };
-    expect(detalle.eventos.map((x) => x.hacia)).toEqual(["enviada", "me_interesa"]);
+    expect(detalle.eventos.map((x) => x.hacia)).toEqual([
+      "enviada",
+      "me_interesa",
+      "entrevista_propuesta",
+      "entrevista_aceptada",
+    ]);
     expect(detalle.entrevista?.situacion).toBe("aceptada");
 
     // La lista del negocio dice la situación y el momento de la entrevista.

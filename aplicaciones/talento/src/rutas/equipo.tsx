@@ -2,7 +2,13 @@
 // código de su app (el segundo paso, obligatorio), después la cola de los
 // primeros avisos y cada caso, para aprobarlo o no publicarlo con un motivo de
 // la lista. Quien no es del equipo no ve nada.
-import type { Caso, Catalogos, Cola } from "@coddvisor/empleo/contratos";
+import {
+  type Caso,
+  type Catalogos,
+  CLAVE_DEL_MOTIVO_DE_ENTRADA,
+  type Cola,
+  type MotivoDeEntrada,
+} from "@coddvisor/empleo/contratos";
 import { texto } from "@coddvisor/textos";
 import {
   AvisoDeError,
@@ -24,11 +30,13 @@ import { fecha } from "../formato.ts";
 import { resumenDeOpcion } from "../opciones.ts";
 import { raiz } from "./raiz.tsx";
 
-const MOTIVOS_DE_ENTRADA: Readonly<Record<string, string>> = {
-  primer_aviso: "talento.equipo.motivo_de_entrada.primer_aviso",
-};
+/** Por qué entró el caso: el texto de su motivo, desde el contrato; uno que no conoce, el del primer aviso. */
 const motivoDeEntrada = (m: string) =>
-  texto(MOTIVOS_DE_ENTRADA[m] ?? "talento.equipo.motivo_de_entrada.primer_aviso");
+  texto(
+    CLAVE_DEL_MOTIVO_DE_ENTRADA[
+      Object.hasOwn(CLAVE_DEL_MOTIVO_DE_ENTRADA, m) ? (m as MotivoDeEntrada) : "primer_aviso"
+    ],
+  );
 
 type Estado =
   | { paso: "fuera" }
@@ -208,6 +216,10 @@ function CasoDelEquipo() {
       <Tarjeta>
         <ListaDeDatos
           datos={[
+            {
+              etiqueta: texto("talento.equipo.por_que_entro"),
+              valor: motivoDeEntrada(caso.motivoDeEntrada),
+            },
             { etiqueta: texto("talento.publico.negocio"), valor: caso.negocio },
             { etiqueta: texto("talento.publico.distrito"), valor: caso.distrito },
             { etiqueta: texto("talento.publico.oficio"), valor: nombre(cat.oficios, caso.oficio) },

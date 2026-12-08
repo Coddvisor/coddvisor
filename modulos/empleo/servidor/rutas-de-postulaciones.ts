@@ -50,7 +50,7 @@ import {
   Postular,
   Respondida,
   Seguimiento,
-  SituacionDePostulacion,
+  type SituacionDePostulacion,
   Toque,
 } from "../contratos/postulacion.ts";
 import { ConId, crearContextos, cuerpo, type EnContexto, fecha, json, problema } from "./comun.ts";
@@ -662,10 +662,8 @@ export function rutasDePostulaciones(d: DependenciasDePostulaciones) {
         respondidaEn: fecha(p.respondidaEn),
         ocupaCupo: p.ocupaCupo,
         sePuedeRetirar: p.sePuedeRetirar,
-        // La línea de la persona dice las situaciones; la entrevista va aparte.
-        eventos: p.eventos
-          .filter((e) => SituacionDePostulacion.safeParse(e.hacia).success)
-          .map((e) => ({ ...e, ocurridoEn: iso(e.ocurridoEn) })),
+        // La línea de la persona dice las situaciones y los pasos de su entrevista.
+        eventos: p.eventos.map((e) => ({ ...e, ocurridoEn: iso(e.ocurridoEn) })),
         entrevista: miEntrevista(p.entrevista),
         celularVistoEn: p.celularVistoEn.map(iso),
         celularVistoVeces: p.celularVistoVeces,
