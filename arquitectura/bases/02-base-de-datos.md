@@ -422,6 +422,21 @@ negocio pide los dos pasos aunque se tenga el permiso.
   volver a entrar con Google antes de inscribir, los códigos de respaldo y la
   recuperación de la cuenta.
 
+**En el monorepo nuevo, lo grave da acceso; quitarlo no espera** (cambio del
+8-dic-2026, Talento R6, decisión 1 de `../propuestas/talento.md`, aplicada con
+la recomendación). Lo que da acceso con un permiso grave (invitar, cambiar el
+rol de un integrante, reactivarlo) pide el segundo paso dado en la sesión que
+hace el pedido: la misma app de códigos del equipo de Coddvisor
+(`control.segundo_paso`, `control.segundo_paso_dado`), que ahora puede anotar
+cualquier cuenta. Sin él, CV088. Lo que quita acceso (suspender y dar de baja)
+**no** lo pide: es lo que se hace en una emergencia, con el teléfono perdido o
+la app sin anotar, y no abre nada a nadie. Una sola entrada pregunta,
+`identidad.exigir_permiso(permiso, local, en_todo, sesion, da_acceso)`, y el
+segundo paso lo mira solo si `da_acceso` y el permiso es grave. Cuántas horas
+vale el segundo paso, cuántos códigos equivocados aguanta y cuántos minutos se
+bloquea son datos de `identidad.regla` (para el equipo, los de su fila). Lo de
+arriba (aal2, CV224) es del sistema de `sistema/`.
+
 ## Las puertas de la comunidad
 
 Las tablas comunes (el perfil y su proyección desde la etapa 1; lo publicado,
@@ -857,6 +872,14 @@ no pueden saltarse la seguridad por fila. Además:
   escribe una puerta, y nadie por su clase. Las de identidad las escriben las
   puertas de `coddvisor_identidad`, que la aplicación ejecuta con la firma del
   servicio. (Cambio del 26-nov-2026, tramo 2a de la identidad.)
+- Lo que sale solo por una puerta: una tabla de custodia que guarda lo que no
+  debe leer cualquier integrante (el correo de una invitación, el resumen de su
+  token, la huella firmada de lo pedido) no se lee directo, ni la aplicación ni
+  el rol de los libros. Sale solo por la puerta de su módulo que pide el
+  permiso. Hoy son `identidad.invitacion` e `identidad.operacion`; la lista
+  cerrada vive en el verificador (`CUSTODIA_SIN_LECTURA`) y se cambia con su
+  porqué aquí. (Cambio del 8-dic-2026, revisión adversaria de Talento R6: una
+  vendedora leía con un select los correos invitados.)
 - Una tabla común, la aplicación solo la lee y el rol de los libros no la toca.
   La escriben las puertas de su módulo, y nadie por su clase. (Cambio del
   27-nov-2026, etapa 1 de la comunidad.)

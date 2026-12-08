@@ -203,6 +203,8 @@ export function conDecimales(monto: string | null, decimales: number): string | 
     : `${entero}.${fraccion.padEnd(decimales, "0").slice(0, decimales)}`;
 }
 
+// Solo los avisos de los locales donde la cuenta publica o revisa hoy: un
+// vendedor no ve ninguno, y un encargado, los de su local (RF-TAL-18).
 const SELECT_AVISO = `
   select a.id, a.establecimiento_id, a.oficio_codigo, a.puesto, a.tareas, a.pide_experiencia,
          a.situacion, a.version, a.motivo_del_equipo, a.publicado_en, a.vence_en,
@@ -211,7 +213,10 @@ const SELECT_AVISO = `
              'decimales', o.moneda_decimales, 'unidad', o.unidad_codigo,
              'horasPorSemana', o.horas_por_semana, 'personas', o.personas) order by o.orden)
           from empleo.aviso_opcion o where o.aviso_id = a.id and o.estado = 'activo') as opciones
-  from empleo.aviso a where a.estado = 'activo'`;
+  from empleo.aviso a where a.estado = 'activo'
+    and a.establecimiento_id in (
+      select identidad.locales_con_permiso('talento.publicar_avisos')
+      union select identidad.locales_con_permiso('talento.revisar_postulantes'))`;
 
 function aAviso(f: FilaDeAviso): Aviso {
   return {

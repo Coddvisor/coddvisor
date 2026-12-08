@@ -496,7 +496,10 @@ Ola: 5
 **La regla.** El dueño invita a su equipo y le da un rol (RF-NEG-05). El
 encargado publica y revisa solo los avisos de su local, y el vendedor no
 publica. Una baja o una suspensión vale desde el pedido siguiente: el permiso
-se revisa en cada pedido.
+se revisa en cada pedido. Quien postuló a un aviso y después se suma al
+negocio no lee ni toca su propia postulación por ninguna puerta del negocio,
+y la lista del aviso se la marca. (Cambio del 8-dic-2026: antes, la regla no
+decía nada de la postulación propia.)
 
 **De fábrica.** Los permisos de cada rol son los de RF-NEG-05.
 
@@ -507,6 +510,10 @@ se revisa en cada pedido.
 - Dado un vendedor, cuando intenta publicar, entonces se rechaza.
 - Dado un integrante suspendido con la sesión abierta, cuando hace el pedido
   siguiente, entonces recibe 404.
+- Dado un integrante que postuló a un aviso de su negocio, cuando la lee, la
+  responde, propone o cancela una entrevista, ve el celular, escribe o lee la
+  conversación o mira su seguimiento, entonces se rechaza con 403; y la lista
+  del aviso le marca la suya, y solo la suya.
 
 ## RF-TAL-19 Coddvisor Talento en cada página
 
@@ -535,7 +542,10 @@ mensajes, sus entrevistas y su historia; la postulación vista de hace más de
 su plazo, que deja de decir cuál era y sigue contando para el negocio; el
 perfil de la cuenta que no entra hace más de su plazo, que se olvida como en
 RF-TAL-16, salvo si es integrante de un negocio o del equipo de Coddvisor; y
-quién reportó, en los casos resueltos hace más de su plazo. Lo que se vacía
+quién reportó, en los casos resueltos hace más de su plazo. También vacía el
+correo de una invitación a un negocio que venció sin aceptarse, y el de su
+alta permitida, que deja de valer. (Cambio del 8-dic-2026: antes, el correo
+de una invitación vencida quedaba en su alta permitida.) Lo que se vacía
 queda vacío, como al olvidar, y los libros no cambian. Si la persona está
 haciendo algo en ese momento, el trabajo la salta y la toma en la vuelta
 siguiente. Correrlo dos veces, o dos a la vez, no vacía nada dos veces.
@@ -568,3 +578,6 @@ en un caso resuelto (180).
   sin tocar lo que acaba de escribir.
 - Dado otro rol que no es el de los trabajos, cuando llama al trabajo,
   entonces se rechaza.
+- Dada una invitación que venció sin aceptarse, cuando corre el trabajo,
+  entonces queda vencida y sin correo, su alta permitida queda inactiva y sin
+  el correo, y una invitación vigente no cambia.

@@ -183,7 +183,10 @@ Reglas de todas las rutas:
 
 Avisos: `POST /api/talento/avisos`, `PUT /api/talento/avisos/{id}`,
 `POST /api/talento/avisos/{id}/publicar`, `/renovar` y `/cerrar`, y
-`GET /api/talento/avisos`.
+`GET /api/talento/avisos`. La lista y `GET /api/talento/avisos/{id}`
+muestran solo los avisos de los locales donde la cuenta publica o revisa hoy
+(`identidad.locales_con_permiso`): un vendedor no ve ninguno, ni los
+borradores, y un encargado, los de su local (R6).
 
 Público: `GET /api/talento/publico/avisos` (por cursor, con caché en el
 borde), `GET /api/talento/publico/avisos/{id}` y
@@ -302,7 +305,11 @@ servidor de Fly en São Paulo.
   (hoy hay uno). No hay un trabajo que cierre los avisos vencidos: se ocultan
   al leer, sin un trabajo que pueda fallar (decisión D9 del plan de R5). Con
   pg-boss llegan en R5 dos trabajos: `revisar_ruc` (RF-TAL-04) y
-  `anonimizar_vencidos` (RF-TAL-20).
+  `anonimizar_vencidos` (RF-TAL-20). Desde R6, `anonimizar_vencidos` tiene
+  una quinta fase: el correo de las invitaciones vencidas, por la puerta de
+  identidad `identidad.vaciar_invitaciones_vencidas` (empleo no escribe las
+  tablas de identidad), y la vuelta lo cuenta en `invitaciones`. (Cambio del
+  8-dic-2026: antes, cuatro fases.)
 - **Lo que dejó la revisión adversaria de R2.**
   - Un aviso **pausado no se cambia**, como uno publicado: volver a
     publicarlo saca lo que ya estaba publicado, con el nombre público según la
@@ -319,6 +326,38 @@ servidor de Fly en São Paulo.
   - Sin datos del país o del plan, publicar responde que **no está
     disponible** (503), en vez de un error del servidor.
   - Un caso pendiente por aviso, con índice único.
+
+## Los integrantes en las puertas de empleo (R6, 8-dic-2026)
+
+- **La membresía primero.** `empleo.revisar_permiso` mira antes que nada que
+  la membresía de quien actúa siga activa en ese momento
+  (`identidad.membresia_vigente`): si la suspendieron o la dieron de baja,
+  CV042 (404), como a un negocio ajeno. Después el permiso (CV044, 403) y el
+  local (CV043, 404).
+- **Otra vez después de cada espera.** Ninguna puerta traba la membresía: cada
+  una revisa el permiso después de su última espera. Se buscó con grep qué
+  puertas esperaban un candado después de su última revisión: eran dos.
+  `leer_postulaciones` revisa otra vez con el candado de las lecturas del día
+  tomado, antes de anotar la vista, y `cancelar_entrevista_del_negocio`, tras
+  el candado de las cancelaciones. Las demás (`responder`,
+  `proponer_entrevista`, `escribir_mensaje_del_negocio`, `contacto`,
+  `mensajes_del_negocio`, `seguimiento`, `postulaciones_del_aviso`,
+  `publicar_aviso`, `cerrar_aviso`, `guardar_aviso`) ya revisaban después de
+  su espera. Las prueban `pruebas/carreras/integrantes-a-la-vez.test.ts`.
+- **`guardar_aviso` revisa el permiso antes del `op_id`**: repetir una
+  operación ya no responde a quien perdió el permiso.
+- **La postulación propia.** Quien postuló y después se sumó al negocio no la
+  lee ni la toca: `leer_postulaciones`, `responder`, `proponer_entrevista`,
+  `cancelar_entrevista_del_negocio`, `contacto_de_postulacion`,
+  `escribir_mensaje_del_negocio`, `mensajes_del_negocio` y
+  `seguimiento_de_postulacion` responden CV093 (403,
+  `talento.errores.postulacion_propia`) sin gastar una lectura (decisión 6 de
+  R6). Las que traban la postulación lo revisan en
+  `trabar_postulacion_del_negocio`. La lista del aviso
+  (`postulaciones_del_aviso`, `esSuya` en el contrato `PostulacionEnLista`)
+  marca la de quien mira, y nunca dice de quién es otra. (Cambio del
+  8-dic-2026: antes, solo `leer_postulaciones` la frenaba y la lista no la
+  marcaba.)
 
 ## Lo que no hace
 

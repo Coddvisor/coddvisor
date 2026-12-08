@@ -224,6 +224,12 @@ export const PostulacionEnLista = z
     entrevistaSituacion: SituacionDeEntrevista.nullable(),
     /** El día y la hora de su última entrevista. */
     entrevistaEn: Fecha.nullable(),
+    /**
+     * Si es de quien mira: la que postuló antes de sumarse al negocio. No la
+     * puede leer ni tocar (403, talento.errores.postulacion_propia). Nunca dice
+     * de quién es otra. El servidor siempre lo manda.
+     */
+    esSuya: z.boolean().optional(),
   })
   .openapi("PostulacionEnLista");
 export type PostulacionEnLista = z.infer<typeof PostulacionEnLista>;

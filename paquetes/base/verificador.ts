@@ -121,6 +121,12 @@ const PERMISOS: Readonly<Record<string, Readonly<Record<string, string>>>> = {
   control: { coddvisor_app: "", coddvisor_libros: "" },
   persona: { coddvisor_app: "SELECT", coddvisor_libros: "" },
 };
+// La lista cerrada de las tablas de custodia que la aplicación y el rol de los
+// libros no leen directo: guardan lo que sale solo por una puerta que pide su
+// permiso (el correo de una invitación, el resumen de su token, la huella de
+// lo pedido). Para agregar una se cambia la lista con su porqué en
+// 02-base-de-datos.md («Lo que sale solo por una puerta»).
+const CUSTODIA_SIN_LECTURA: readonly string[] = ["identidad.invitacion", "identidad.operacion"];
 // BD-16: la lista cerrada del plano de control. Una tabla de clase control que
 // no figura aquí es una falta; para agregar una se cambia la lista con su
 // porqué en 02-base-de-datos.md, y lo aprueba un administrador.
@@ -230,7 +236,10 @@ export async function revisarCatalogo(consultar: Consultar): Promise<string[]> {
                       where x.grantee = (select oid from pg_roles where rolname = r.rol)), '') as tiene
      ${registradas} cross join (values ('coddvisor_app'), ('coddvisor_libros')) r(rol)`,
   )) {
-    const debe = PERMISOS[f.clase]?.[f.rol] ?? "";
+    const debe =
+      f.clase === "custodia" && CUSTODIA_SIN_LECTURA.includes(f.donde)
+        ? ""
+        : (PERMISOS[f.clase]?.[f.rol] ?? "");
     if (f.tiene !== debe)
       faltas.push(
         `${f.donde}: ${f.rol} tiene ${f.tiene || "nada"} y su clase le da ${debe || "nada"}`,

@@ -201,6 +201,9 @@ Lo legal:
   los días de quién reportó en un caso resuelto (180) y las horas entre una
   consulta del RUC y la siguiente (24), todos con fecha en la política de
   empleo (RF-TAL-04 y RF-TAL-20).
+- Lo que R6 decidió y el abogado confirma (decisión 6 de R6): que quien
+  postuló y después se sumó al negocio no lea su propia postulación, y si
+  basta con eso o hace falta más (que no responda ni la vea en la lista).
 
 Lo técnico:
 
@@ -274,6 +277,39 @@ La fundadora decidió cinco puntos de la rebanada R4:
 
 El aviso fijo de la conversación va a la lista para abrir, para que lo
 confirme el abogado.
+
+## Lo que se decidió el 8 de diciembre de 2026: integrantes (R6)
+
+Siete puntos de la rebanada R6, aplicados con la recomendación del plan. La
+fundadora puede cambiarlos:
+
+1. **El segundo paso para lo que da acceso.** Invitar, cambiar el rol y
+   reactivar a alguien suspendido piden el segundo paso dado en la sesión, con la misma app de
+   códigos del equipo de Coddvisor. Suspender y dar de baja no lo piden:
+   quitan acceso y son lo que se hace en una emergencia. Se cambió
+   `02-base-de-datos.md`, «Lo grave», en la misma solicitud.
+2. **La invitación es un enlace.** De un solo uso, atado al correo invitado,
+   con un alta permitida que vence con la invitación (7 días,
+   `identidad.dias_de_la_invitacion`). Se comparte copiándolo o por WhatsApp:
+   no hay proveedor de correo.
+3. **El tope es un derecho del plan.** `identidad.integrantes_por_negocio`
+   cuenta las membresías activas y las invitaciones pendientes. De fábrica,
+   del prototipo: gratis 1 (solo la dueña), contrata seguido 3, varios locales 10.
+4. **Sumar un local.** Una puerta mínima, `identidad.agregar_local`, y
+   `POST /api/negocio/locales`, solo para quien administra todo el negocio
+   (hoy, el dueño): el panel «Sumar un local» del prototipo. Todavía no tiene
+   un tope por plan.
+5. **El encargado no invita todavía.** Su fila en `identidad.rol_que_se_da`
+   no se siembra en R6: llega con su prueba en la ola 0.
+6. **Quien postuló y después se suma al negocio** no lee su propia
+   postulación ni la toca por ninguna puerta del negocio (CV093), y la lista
+   del aviso se la marca. Va a la lista para abrir, para que lo confirme el
+   abogado.
+7. **A quien está de baja no se lo reactiva: se lo invita de nuevo.** Lo
+   decidió la fundadora con la revisión adversaria de R6. Reactivar o cambiar
+   el rol de alguien de baja responde que hay que invitarlo
+   (`identidad.errores.de_baja_se_invita`, 409). Al aceptar la invitación
+   nueva vuelve con la misma membresía y el rol nuevo.
 
 ## Lo que encontró la investigación
 
@@ -1618,11 +1654,13 @@ En este orden. Lo que puede cambiar la estructura va primero.
    del equipo a trabajar fuera de un negocio, porque hoy el soporte entra a un
    negocio solo para leer y el acceso de emergencia no existe
    (02-base-de-datos.md).
-10. **Sumar personas al equipo del negocio.** Los 3 o 10 revisores de los
-    planes, y «sumar a su equipo» a quien se contrata, usan
-    `identidad.invitar`. Esa puerta pide antes la fase 2 del segundo paso
-    para lo grave (02-base-de-datos.md). Hasta entonces revisa postulantes
-    solo el dueño, que es lo que trae el plan gratis.
+10. **Sumar personas al equipo del negocio.** Resuelto en R6 (8-dic-2026):
+    los 3 o 10 revisores de los planes, y «sumar a su equipo» a quien se
+    contrata, usan `identidad.invitar`, que pide el segundo paso de la sesión
+    con la misma app de códigos del equipo de Coddvisor (02-base-de-datos.md,
+    «Lo grave»). Suspender y dar de baja no lo piden. Ver «Lo que se decidió
+    el 8 de diciembre de 2026: integrantes (R6)». Queda pendiente que el
+    abogado confirme la decisión 6.
 11. **Cómo se confirma el celular del negocio.** Decidido el 30-nov-2026,
     por la vía casi gratuita. El dueño toca un botón, su WhatsApp abre un
     mensaje ya escrito con un código de esa sesión y lo envía al número de

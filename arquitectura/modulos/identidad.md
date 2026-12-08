@@ -68,14 +68,17 @@ De `identidad`:
 | `identidad.rol`, `identidad.permiso`, `identidad.permiso_de_rol` | `catalogo` | Los cuatro roles de fábrica y sus permisos, con los dos de Talento (RF-NEG-05). El código pregunta por el permiso, nunca por el rol |
 | `identidad.membresia` | `custodia` | La cuenta en un negocio. Su ciclo de vida (invitada, activa, suspendida, de baja) va en `situacion`. Un índice único parcial impide dos dueños principales, y un disparador diferido impide cero (RF-NEG-04) |
 | `identidad.asignacion` | `custodia` | Qué rol tiene cada membresía, en todo el negocio o en un local. Es custodia para que la aplicación no se dé a sí misma el rol de dueño: la escriben solo las puertas de identidad |
-| `identidad.invitacion` | `negocio` | Las invitaciones a sumarse a un negocio, con el token guardado resumido, su correo y su vencimiento |
+| `identidad.invitacion` | `custodia` | Las invitaciones a sumarse a un negocio, con el token guardado resumido, su correo (solo mientras está pendiente) y su vencimiento. Es custodia, no `negocio`: la escriben solo las puertas de identidad (R6) |
+| `identidad.operacion` | `custodia` | Cada operación de identidad ya hecha en un negocio, por su `op_id`, con la huella de lo pedido y lo que respondió, sin datos de personas (R6) |
+| `identidad.rol_que_se_da` | `catalogo` | Qué rol da cada rol al invitar o cambiar un rol (RF-NEG-05). De fábrica, el dueño da los cuatro; el de dueño, solo el principal (R6) |
+| `identidad.regla` | `catalogo` | Las reglas de identidad iguales en todo negocio, como números: días de la invitación, horas del segundo paso, intentos y minutos de bloqueo (R6) |
 | `identidad.entrada` | `libro` | Quién entró a qué negocio y cuándo, solo con identificadores |
 | `identidad.entrada_red` | `negocio` | La IP de cada entrada, fuera del libro y con plazo, para poder borrarla al vencer sin tocar el libro |
 | `control.alta_de_negocio` | `control` | Cada alta de negocio ya hecha, por cuenta y `op_id`, con solo el negocio que abrió: repetirla devuelve lo mismo. Reemplaza a `identidad.operacion` para el alta: antes del alta no hay negocio al que la fila pueda pertenecer |
 | `control.llave_del_portero` | `control` | El resumen sha256 de la llave del servidor. La llave misma nunca entra a la base |
 
-`identidad.invitacion`, `identidad.entrada` y `identidad.entrada_red` no
-nacen en R1: llegan con la rebanada que las usa.
+`identidad.entrada` y `identidad.entrada_red` no nacen todavía: llegan con la
+rebanada que las usa. `identidad.invitacion` nació en R6.
 
 Toda tabla se registra con `nucleo.preparar_tabla` y lleva su `estado`
 (BD-18). Nadie borra: un disparador rechaza `delete` en las tablas de cuentas
@@ -89,15 +92,19 @@ y sesiones, y eliminar es cambiar el `estado` (RNF-INT-02).
 | `portero.abrir_persona` | El servidor, firmado, al empezar cada pedido de lo propio de una persona | Fija la cuenta de la transacción para la seguridad por fila de la clase `persona`, sin abrir ningún negocio |
 | `identidad.abrir_negocio` | El servidor, en la ruta que abre el negocio | Crea el negocio, la empresa, el local y la membresía del dueño principal, y anota el rubro y el plan en `configuracion`. Con su `op_id` |
 | `identidad.quedan_duenos` | Las puertas que quitan o ceden | Dice si el negocio sigue con un dueño principal |
-| `identidad.invitar`, `identidad.aceptar_invitacion`, `identidad.cambiar_rol`, `identidad.ceder_principal` | El servidor, con el negocio abierto y el permiso revisado | Las altas, los cambios de rol y la cesión del principal (RF-TAL-18, rebanada R6) |
+| `identidad.invitar`, `identidad.cancelar_invitacion`, `identidad.cambiar_rol`, `identidad.cambiar_situacion`, `identidad.agregar_local` | El servidor, con el negocio abierto. Cada una revisa el permiso con `identidad.exigir_permiso` | Invitar con un rol, cancelar, cambiar el rol, suspender, reactivar o dar de baja, y sumar un local (RF-TAL-18, R6). Ver «Integrantes (R6)» |
+| `identidad.ver_invitacion`, `identidad.aceptar_invitacion` | El servidor, con la persona abierta, sin negocio | Mirar y aceptar la invitación del enlace (R6) |
+| `identidad.membresia_vigente`, `identidad.locales_con_permiso`, `identidad.mis_permisos`, `identidad.roles_que_doy`, `identidad.integrantes`, `identidad.invitaciones_pendientes` | El servidor y las puertas de otros módulos | Lo que se lee: la membresía activa de este momento, dónde vale un permiso, los permisos y roles que da la cuenta, y la lista del equipo (R6) |
+| `identidad.ceder_principal` | Todavía no existe | La cesión del principal (RF-NEG-04). Pendiente |
 | `identidad.puede` | Las rutas y las puertas de otros módulos | Si la membresía activa tiene un permiso, en todo el negocio o en un local |
 | `identidad.olvidar_cuenta` | Solo `empleo.olvidar_persona_de`, que la llama al final de olvidar a una persona (al pedir Olvidarme o desde el trabajo `anonimizar_vencidos`), después de vaciar lo de empleo | Vacía el navegador de las sesiones y, si la cuenta nunca fue integrante de un negocio, olvida su identidad. La aplicación no la ejecuta |
 | `identidad.ultima_entrada_antes_de` | Solo `empleo.trabajo_anonimizar_vencidos` (RF-TAL-20), al elegir los perfiles sin uso y otra vez con el candado de la persona tomado | De las cuentas que recibe, las vivas que nacieron antes de la fecha y no entraron ni usaron una sesión desde entonces. Así empleo no lee `control.sesion` |
 | `identidad.es_integrante` | Solo `empleo.trabajo_anonimizar_vencidos` | Si la cuenta tiene hoy una membresía activa en algún negocio: su perfil sin uso no se olvida |
+| `identidad.vaciar_invitaciones_vencidas` | Solo `empleo.trabajo_anonimizar_vencidos`, sin contexto (R6) | Las invitaciones que vencieron sin aceptarse quedan vencidas y sin correo, y su alta permitida, inactiva y sin el correo (RF-TAL-20). Salta sin esperar el negocio que está invitando o aceptando |
 
 Las rutas de `identidad` en el servidor son `/api/auth/*`, `GET /api/cuenta`,
-`POST /api/sesion/negocio`, `POST /api/negocios` y las de integrantes e
-invitaciones. Las reglas de todas las rutas están en `empleo.md`, «Las rutas».
+`POST /api/sesion/negocio`, `POST /api/negocios`, las del segundo paso y las
+de integrantes e invitaciones («Integrantes (R6)»). Las reglas de todas las rutas están en `empleo.md`, «Las rutas».
 
 ## Entrar: Better Auth solo para entrar
 
@@ -241,6 +248,98 @@ equipo (`intentos_del_segundo_paso`, de 3 a 10, de fábrica 5;
 `minutos_de_bloqueo`, de 1 a 1440, de fábrica 15). Mientras dura, la ruta
 responde 429 con `identidad.errores.demasiados_codigos`, aunque el código sea
 bueno. Un código correcto vuelve a cero la cuenta de intentos.
+
+## Integrantes (R6, 8-dic-2026)
+
+La dueña suma a su equipo con un rol, en todo el negocio o en un local
+(RF-TAL-18). Las decisiones están en `../propuestas/talento.md`, «Lo que se
+decidió el 8 de diciembre de 2026: integrantes (R6)».
+
+- **Invitar.** `POST /api/negocio/invitaciones` con el correo, el rol y el
+  local si el rol es de un local (`identidad.rol.alcance`). La base saca el
+  token del `op_id` y de su secreto (`identidad.token_de_invitacion`), guarda
+  solo su SHA-256 y el servidor devuelve el enlace
+  `{origen}/invitacion#{negocio}.{token}`, para copiar o mandar por WhatsApp:
+  no hay proveedor de correo. La invitación crea un alta permitida del correo
+  que vence con ella (`identidad.dias_de_la_invitacion`, de fábrica 7): la
+  persona entra con Google sin otra alta. Repetir el `op_id` devuelve la misma
+  invitación y el mismo enlace, también después de aceptada (cambio del
+  8-dic-2026: antes cambiaba el token). La huella de la operación es una firma
+  con el secreto de la base, no un SHA-256 que se pueda probar con un correo
+  adivinado. Mientras la invitación está pendiente, el mismo `op_id` con otros
+  datos es CV051; al vaciarse (aceptada, cancelada o vencida), la huella pasa a
+  no llevar el correo, y desde entonces la repetición ya no puede revisar que
+  el correo sea el mismo: el mismo `op_id` con otro correo, el mismo rol y el
+  mismo local devuelve la invitación original y no invita a nadie. Es el
+  precio, aceptado, de no guardar el correo.
+  La aplicación no lee `identidad.invitacion` ni `identidad.operacion`: salen
+  solo por sus puertas (02, «Lo que sale solo por una puerta»). Pide `identidad.invitar`, el segundo paso
+  de la sesión (02, «Lo grave») y un rol de `identidad.rol_que_se_da`.
+- **Aceptar.** `POST /api/invitaciones/ver` y `/aceptar` con el código que va
+  después de `#` (nunca en la dirección, que queda en registros). Un solo uso,
+  solo para la cuenta con ese correo; al aceptar o cancelar se vacía el correo
+  de la invitación, y su alta queda inactiva y con `aceptada:<id>` o
+  `cancelada:<id>` en lugar del correo. Al aceptar, la base revisa otra vez que
+  quien invitó siga activo, pueda dar ese rol y tenga todavía
+  `identidad.invitar` en el local de la invitación (sin local, en todo el
+  negocio) (si no, CV085) y que el tope del
+  plan alcance (CV084). Si la persona está ocupada en otra operación de empleo,
+  aceptar no espera: responde «intente de nuevo» (503). Repetir aceptar cuando
+  ya no es integrante responde CV085 y no deja el negocio abierto en la sesión. Si vence sin aceptarse, el trabajo
+  `anonimizar_vencidos` de empleo llama a
+  `identidad.vaciar_invitaciones_vencidas`: la invitación queda vencida y sin
+  correo, y su alta, inactiva y con `vencida:<id>` en lugar del correo
+  (RF-TAL-20). El trabajo también encuentra las invitaciones pendientes y
+  vencidas cuya alta ya no está activa. Olvidar a una persona vence y vacía
+  sus invitaciones pendientes (RF-TAL-16). El alta guarda el negocio de la invitación
+  (`control.alta_permitida.negocio_id`) para que el trabajo abra solo ese
+  negocio. (Cambio del 8-dic-2026: antes, el correo de una invitación vencida
+  quedaba en su alta permitida.) Quien estaba de baja vuelve, al aceptar una
+  invitación nueva, con la misma membresía y el rol nuevo. El negocio queda activo en la sesión.
+- **Tope.** El derecho del plan `identidad.integrantes_por_negocio` cuenta las
+  membresías activas y las invitaciones pendientes (de fábrica: gratis 1,
+  contrata seguido 3, varios locales 10). CV084. Se revisa al invitar y otra
+  vez al aceptar, con la hora del momento (`clock_timestamp`).
+- **Cambiar el rol, suspender, reactivar, dar de baja.** Con
+  `identidad.administrar`, sobre la versión que vio la pantalla (CV057).
+  Cambiar el rol archiva el de antes (sus sellos dicen quién y cuándo) y sube
+  la versión de la membresía. Dar de baja archiva sus roles. A quien está de
+  baja no se lo reactiva ni se le cambia el rol: se lo invita de nuevo (CV092
+  con el detalle `de_baja`, 409 con `identidad.errores.de_baja_se_invita`).
+  (Cambio del 8-dic-2026: antes se lo reactivaba sin rol.) Suspender o dar de
+  baja a alguien cancela las invitaciones que dejó pendientes. Una invitación
+  a dueño solo la cancela el principal (CV089). Nadie se cambia a sí mismo por estas puertas
+  (CV092); al principal no se lo toca; a otro dueño, solo el principal (CV089,
+  RF-NEG-04). Una suspensión vale desde el pedido siguiente: el portero relee
+  la membresía en cada uno, y las puertas de empleo la revisan otra vez después
+  de cada espera.
+- **Sumar un local.** `POST /api/negocio/locales`, con `identidad.administrar`
+  en todo el negocio (hoy, solo el dueño). No pide el segundo paso: no da
+  acceso.
+- **El segundo paso de cualquier cuenta.** `GET /api/cuenta/segundo-paso`,
+  `POST /api/cuenta/segundo-paso/app` y `POST /api/cuenta/segundo-paso`: la
+  misma app de códigos del equipo, con las horas, intentos y minutos de
+  `identidad.regla` (las del equipo siguen en su fila).
+- **Qué puede la cuenta.** `GET /api/negocio/permisos`: sus permisos (en todo
+  el negocio o en qué locales), los roles que da, si es el principal y si dio
+  el segundo paso. Para esconder lo que no puede; quien decide es la base.
+- **Orden de los candados.** `identidad.integrantes|negocio`, la operación,
+  la fila de la invitación o la membresía, la persona (`empleo.persona|cuenta`,
+  en el disparador) y al final `principal|negocio`. Aceptar toma primero, sin
+  esperar, el de la persona (`pg_try_advisory_xact_lock`) y después el del
+  negocio: así no se cruza con el trabajo de empleo, que los toma en ese orden.
+  Entre una invitación y su alta permitida, todos toman primero la fila de la
+  invitación y después la del alta: `identidad.olvidar_cuenta` y las puertas
+  esperando, y `identidad.vaciar_invitaciones_vencidas` sin esperar nunca
+  (`for update skip locked` en las dos; lo ocupado queda para la próxima
+  vuelta). (Cambio del 8-dic-2026: el trabajo tomaba el alta antes que la
+  invitación y se trababa con olvidar, 40P01.) Olvidar encuentra las altas de
+  su correo por el índice `alta_permitida_por_correo`.
+- **Errores nuevos.** CV084 tope (422), CV085 la invitación ya no vale (410),
+  CV086 otro correo (403), CV087 un rol que no da (403), CV088 falta el
+  segundo paso (403), CV089 solo el principal (403), CV090 sin membresía o no
+  es del negocio (404), CV091 ya es integrante (409), CV092 un paso que no se
+  hace o la propia (409).
 
 ## Lo que no hace
 
