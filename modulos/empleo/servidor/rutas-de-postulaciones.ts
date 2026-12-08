@@ -100,9 +100,12 @@ const DE_LA_ENTREVISTA = {
   ...REPETIDA,
   "talento.errores.no_encontrado": "talento.errores.entrevista_no_encontrada",
 } as const;
-/** La política de R4 sin valor vigente (CV070) no la arregla quien escribe. */
+/**
+ * La política de R4 sin valor vigente (CV070, que la base dice con la clave de
+ * postular) no la arregla quien propone, escribe o pide el celular.
+ */
 const NO_DISPONIBLE = {
-  "talento.errores.publicar_no_disponible": "talento.errores.entrevista_no_disponible",
+  "talento.errores.postular_no_disponible": "talento.errores.entrevista_no_disponible",
 } as const;
 /** Lo del negocio en R4: un aviso pausado, cerrado o ajeno es una postulación que no está. */
 const DEL_NEGOCIO = { ...DE_REVISAR, ...DE_LA_POSTULACION, ...NO_DISPONIBLE } as const;
@@ -267,6 +270,7 @@ const rutaCancelarMia = createRoute({
     409: problema(
       "La entrevista cambió o ya no está vigente, o el op_id se usó con otra entrevista",
     ),
+    422: problema("La entrevista ya pasó"),
   },
 });
 const rutaMisMensajes = createRoute({
@@ -289,7 +293,9 @@ const rutaEscribirMio = createRoute({
     400: problema("Vacío o más largo que el límite"),
     403: problema("Sin sesión"),
     404: problema("No es de la persona"),
-    409: problema("La postulación no está en Me interesa, o el op_id se usó con otros datos"),
+    409: problema(
+      "La postulación no está en Me interesa, la persona bloqueó al negocio, o el op_id se usó con otros datos",
+    ),
     422: problema("Ya escribió los mensajes del día (detalle: el tope)"),
     503: problema("La conversación no está disponible"),
   },
@@ -365,6 +371,8 @@ const rutaCancelarDelNegocio = createRoute({
     409: problema(
       "La entrevista cambió o ya no está vigente, o el op_id se usó con otra entrevista",
     ),
+    422: problema("La entrevista aceptada ya pasó: no se cancela"),
+    503: problema("Las entrevistas no están disponibles"),
   },
 });
 // El celular es un POST con su op_id, como leer: queda anotado, nunca lo
@@ -379,8 +387,9 @@ const rutaContacto = createRoute({
     403: problema("Sin permiso de revisar en ese local"),
     404: problema("No es de un aviso del negocio"),
     409: problema(
-      "Sin una entrevista aceptada, pasadas las horas de la política después de su hora, o el op_id se usó con otra postulación",
+      "Sin una entrevista aceptada, con el aviso pausado o cerrado, pasadas las horas de la política después de su hora, o el op_id se usó con otra postulación",
     ),
+    503: problema("Ver el celular no está disponible"),
   },
 });
 const rutaMensajesDelNegocio = createRoute({

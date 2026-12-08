@@ -102,7 +102,10 @@ export function falloDeLaBase(e: unknown): Fallo | null {
     case "CV076":
       return { status: 409, clave: "talento.errores.entrevista_cambio" };
     case "CV077":
-      // El detalle dice los días del plazo de la política.
+      // Aceptar o cancelar una entrevista cuya hora ya pasó: el detalle es ya_paso.
+      if (detalle?.[0] === "ya_paso")
+        return { status: 422, clave: "talento.errores.entrevista_ya_paso" };
+      // Proponer fuera del plazo: el detalle dice los días del plazo de la política.
       return con({ status: 422, clave: "talento.errores.entrevista_fuera_de_plazo" });
     case "CV078":
       // El detalle dice el tope de mensajes del día.
@@ -112,6 +115,9 @@ export function falloDeLaBase(e: unknown): Fallo | null {
     case "CV080":
       // La persona bloqueó al negocio: no le escribe ni le propone entrevistas.
       return { status: 409, clave: "talento.errores.no_recibe_del_negocio" };
+    case "CV081":
+      // La persona bloqueó al negocio: la conversación quedó cerrada para los dos.
+      return { status: 409, clave: "talento.errores.conversacion_cerrada_por_bloqueo" };
     case "CV040":
     case "CV041":
       // El país o el plan no tienen el dato con fecha que hace falta: no lo arregla quien publica.

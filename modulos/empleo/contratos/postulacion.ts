@@ -157,6 +157,7 @@ export const PasoDeLaLinea = z.enum([
   ...SituacionDePostulacion.options,
   "entrevista_propuesta",
   "entrevista_aceptada",
+  "entrevista_realizada",
   "entrevista_cancelada",
 ]);
 export type PasoDeLaLinea = z.infer<typeof PasoDeLaLinea>;

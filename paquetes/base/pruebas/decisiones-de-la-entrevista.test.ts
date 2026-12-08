@@ -229,7 +229,8 @@ describe("RF-TAL-11: el celular, con ventana y rastro (decisión 2)", () => {
     assert.deepStrictEqual((await miPostulacion(c)).celularVistoEn, []);
     const op = crypto.randomUUID();
     for (let i = 0; i < 3; i++) {
-      // Dos con el mismo op_id y una con otro: el reintento no es otra vista.
+      // Dos con el mismo op_id y una con otro: cada entrega es una vista, también
+      // la del reintento (decisión 2: cada vez que el negocio lo ve queda anotado).
       const r = await enNegocio(
         db,
         c.g,
@@ -244,8 +245,8 @@ describe("RF-TAL-11: el celular, con ventana y rastro (decisión 2)", () => {
       assert.strictEqual(r, PERFIL_COMPLETO.celular);
     }
     const p = await miPostulacion(c);
-    assert.lengthOf(p.celularVistoEn as string[], 2);
-    assert.strictEqual(p.celularVistoVeces, 2);
+    assert.lengthOf(p.celularVistoEn as string[], 3);
+    assert.strictEqual(p.celularVistoVeces, 3);
     assert.notInclude(JSON.stringify(p), c.g.cuenta);
     const columnas = await db.query<{ c: string }>(
       "select attname as c from pg_attribute where attrelid = 'empleo.celular_visto'::regclass and attnum > 0 and not attisdropped",
@@ -325,6 +326,8 @@ describe("RF-TAL-14: las cancelaciones llevan al negocio a la cola del equipo (d
       motivo_de_entrada: "cancelaciones",
     });
     assert.strictEqual(cola.caso?.motivoDeEntrada, "cancelaciones");
+    // Las cuatro cancelaciones de aceptadas, con su fecha; la de la propuesta no.
+    assert.strictEqual((cola.caso?.cancelaciones as { veces: number }).veces, 4);
 
     // Cerrar el aviso no retira el caso de cancelaciones.
     await enNegocio(db, c.g, () =>

@@ -1,13 +1,23 @@
 // Los contratos de la entrevista (RF-TAL-14) y del celular que libera
 // (RF-TAL-11): el negocio la propone desde Me interesa, en el local del aviso
 // o por llamada, la persona la acepta o la cancela, y el negocio la cancela.
-// Aceptada, el negocio puede pedir el celular (hasta unas horas después de la
-// entrevista) y, si es en el local, la persona ve la dirección exacta.
+// Aceptada, el negocio puede pedir el celular (hasta las horas de la política
+// después de la entrevista) y, si es en el local, la persona ve la dirección exacta.
 import { z } from "@hono/zod-openapi";
 
 const Fecha = z.string();
 
-export const SituacionDeEntrevista = z.enum(["propuesta", "aceptada", "cancelada", "olvidada"]);
+/**
+ * realizada: la persona la aceptó y su hora ya pasó. Ya no se acepta ni se
+ * cancela, y no impide proponer la siguiente.
+ */
+export const SituacionDeEntrevista = z.enum([
+  "propuesta",
+  "aceptada",
+  "realizada",
+  "cancelada",
+  "olvidada",
+]);
 export type SituacionDeEntrevista = z.infer<typeof SituacionDeEntrevista>;
 
 /**
@@ -69,6 +79,11 @@ export const MiEntrevista = z
     propuestaEn: Fecha,
     aceptadaEn: Fecha.nullable(),
     canceladaEn: Fecha.nullable(),
+    /**
+     * Cuántas horas después de la entrevista ve el negocio su celular: la
+     * política vigente al aceptar, o la de hoy si todavía no aceptó. null sin política.
+     */
+    horasCelularDespues: z.number().int().min(1).nullable(),
   })
   .openapi("MiEntrevista");
 export type MiEntrevista = z.infer<typeof MiEntrevista>;

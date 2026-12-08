@@ -40,6 +40,13 @@ export const Caso = z
     tareas: z.string(),
     oficio: z.string(),
     pideExperiencia: z.boolean(),
+    /**
+     * Un caso de cancelaciones: cuántas entrevistas ya aceptadas canceló el
+     * negocio en la ventana del caso, y cuándo. null en otro caso.
+     */
+    cancelaciones: z
+      .object({ veces: z.number().int().min(0), fechas: z.array(z.string()) })
+      .nullable(),
     opciones: z.array(
       z.object({
         orden: z.number().int(),
