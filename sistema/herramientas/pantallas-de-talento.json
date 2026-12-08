@@ -282,7 +282,7 @@
     "enlaces": ["#/perfil?volver","#/postulacion/:id"]
   },
   "c-post /perfil": {
-    "acciones": ["descargar-cv-pdf","olvidar-confirmacion","pedir-companero","quitar-cv","quitar-doc","quitar-experiencia","sumar-experiencia","ver-cv","ver-cv-pdf","ver-doc"],
+    "acciones": ["descargar-cv-pdf","ficha","olvidar-confirmacion","pedir-companero","quitar-cv","quitar-doc","quitar-experiencia","sumar-experiencia","ver-cv","ver-cv-pdf","ver-doc"],
     "formularios": ["perfil"],
     "enlaces": []
   },

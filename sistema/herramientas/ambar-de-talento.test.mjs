@@ -37,7 +37,7 @@ const RAIZ = fileURLToPath(new URL('../../', import.meta.url));
 const CARPETAS = ['prototipos/talento', 'prototipos/talento-rediseno'];
 
 /** Las etapas del rediseño que todavía no llegan (la 2a y la 2b ya están en la rama de integración). */
-const ETAPAS = ['2c', '3', '4'];
+const ETAPAS = ['3', '4'];
 
 const BOTON = 'el botón principal y su filete';
 const FRANJA = 'la franja de la marca, que mezcla ámbar y celeste';
@@ -81,9 +81,9 @@ export const PERMITIDO = {
  */
 export const FALTA_QUITAR = {
   'prototipos/talento/estilo.css': {
-    '.archivo-cv > .icono': { etapa: '2c', donde: 'el CV y los documentos en la postulación y en Mi perfil' },
-    '.medidor.agotado span': { etapa: '2c', donde: 'el medidor de Mi perfil cuando se llena; después lo usa el de publicaciones del negocio (etapa 3)' },
-    '.confirmacion': { etapa: '2c', donde: 'las habilidades confirmadas en Mi perfil y en la ficha de quien postula' },
+    '.archivo-cv > .icono': { etapa: '3', donde: 'el CV y los documentos en la ficha de quien postula' },
+    '.medidor.agotado span': { etapa: '3', donde: 'el medidor de publicaciones del negocio cuando se llena' },
+    '.confirmacion': { etapa: '3', donde: 'las habilidades confirmadas en la ficha de quien postula' },
     '.respuesta .icono': { etapa: '3', donde: 'la ficha del negocio en Datos del negocio' },
     'input[type=range]': { etapa: '3', donde: 'la calculadora de Planes' },
     'input[type=range][data-calculadora]::-webkit-slider-runnable-track': { etapa: '3', donde: 'la calculadora de Planes' },
