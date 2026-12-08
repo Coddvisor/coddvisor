@@ -2,9 +2,11 @@
 export {
   areaDeTexto,
   avisoDeError,
+  avisoFijo,
   boton,
   campo,
   confirmacion,
+  conversacion,
   grupo,
   lineaDeTiempo,
   listaDeDatos,
