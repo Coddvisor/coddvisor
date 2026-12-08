@@ -7,7 +7,6 @@ import type {
   MiPostulacion,
   MisPostulaciones,
   PostulacionRetirada,
-  SituacionDePostulacion,
 } from "@coddvisor/empleo/contratos";
 import { texto } from "@coddvisor/textos";
 import {
@@ -27,17 +26,10 @@ import { pedir } from "../api.ts";
 import { catalogos, nombre } from "../catalogos.ts";
 import { BotonALaPagina, EnlaceALaPagina } from "../enlaces.ts";
 import { fecha, lista } from "../formato.ts";
+import { operar } from "../operacion.ts";
 import { paisDelCatalogo } from "../pais.ts";
 import { EN_LA_LINEA, PARA_LA_PERSONA, TONO } from "../postulaciones.ts";
 import { raiz } from "./raiz.tsx";
-
-/** Desde dónde la persona todavía puede retirarla (el catálogo de pasos de la base). */
-const SE_RETIRA: ReadonlySet<SituacionDePostulacion> = new Set([
-  "enviada",
-  "me_interesa",
-  "para_la_proxima",
-  "esta_vez_no",
-]);
 
 const ruta = (cursor?: string) =>
   `/api/talento/mis-postulaciones?pais=${encodeURIComponent(paisDelCatalogo())}${
@@ -151,10 +143,11 @@ function Detalle() {
   async function retirar() {
     setRetirando(true);
     setError(null);
-    const r = await pedir<PostulacionRetirada>(`/api/talento/mis-postulaciones/${p.id}/retirar`, {
-      metodo: "POST",
-      cuerpo: { opId: crypto.randomUUID() },
-    });
+    const r = await operar<PostulacionRetirada>(
+      `retirar:${p.id}`,
+      `/api/talento/mis-postulaciones/${p.id}/retirar`,
+      {},
+    );
     setRetirando(false);
     if (!r.ok) return setError(texto(r.clave));
     setPreguntando(false);
@@ -189,22 +182,22 @@ function Detalle() {
         {copia ? (
           <ListaDeDatos
             datos={[
-              { etiqueta: texto("talento.copia.nombre"), valor: copia.nombre ?? "" },
-              { etiqueta: texto("talento.publico.distrito"), valor: copia.distrito ?? "" },
+              { etiqueta: texto("talento.copia.nombre"), valor: copia.nombre },
+              { etiqueta: texto("talento.publico.distrito"), valor: copia.distrito },
               {
                 etiqueta: texto("talento.copia.oficios"),
                 valor: lista(copia.oficios.map((o) => nombre(cat.oficios, o))),
               },
-              { etiqueta: texto("talento.publico.experiencia"), valor: copia.experiencia ?? "" },
-              { etiqueta: texto("talento.copia.presentacion"), valor: copia.presentacion ?? "" },
-            ].filter((d) => d.valor !== "")}
+              { etiqueta: texto("talento.publico.experiencia"), valor: copia.experiencia },
+              { etiqueta: texto("talento.copia.presentacion"), valor: copia.presentacion },
+            ]}
           />
         ) : (
           <Parrafo tono="suave">{texto("talento.mis_postulaciones.sin_datos")}</Parrafo>
         )}
       </Tarjeta>
       {error && !preguntando ? <AvisoDeError>{error}</AvisoDeError> : null}
-      {SE_RETIRA.has(p.situacion) ? (
+      {p.sePuedeRetirar ? (
         <Boton intent="secundario" ancho="completo" onClick={() => setPreguntando(true)}>
           {texto("talento.mis_postulaciones.retirar")}
         </Boton>

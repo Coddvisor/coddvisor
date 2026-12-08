@@ -18,12 +18,13 @@ import {
   Titulo,
 } from "@coddvisor/ui-web";
 import { createRoute, notFound, useRouter } from "@tanstack/react-router";
-import { type FormEvent, useRef, useState } from "react";
+import { type FormEvent, useEffect, useRef, useState } from "react";
 import { pedir } from "../api.ts";
 import { catalogos, nombre } from "../catalogos.ts";
 import { EnlaceALaPagina } from "../enlaces.ts";
 import { fecha } from "../formato.ts";
 import { detalleDeOpcion, resumenDeOpcion, sueldoDeOpcion } from "../opciones.ts";
+import { operar } from "../operacion.ts";
 import { miPerfil, perfilCompleto } from "./perfil.tsx";
 import { raiz } from "./raiz.tsx";
 
@@ -141,15 +142,36 @@ const SALIDA: Readonly<Record<string, "perfil" | "postulaciones">> = {
   "talento.errores.cupo_lleno": "postulaciones",
 };
 
+/**
+ * Lo vigente, según el servidor, cuando el aviso o el consentimiento cambiaron
+ * (CV062: [versión del aviso, versión del consentimiento]). La ficha y los
+ * catálogos se guardan un rato en el navegador: al volver a pedirlos, se pide
+ * sin caché, y el siguiente intento lleva estas versiones aunque lo guardado
+ * todavía no las tenga.
+ */
+interface Vigente {
+  readonly numeroDeVersion: number;
+  readonly consentimiento: number;
+}
+let pedirSinCache = false;
+
+function vigenteDelDetalle(detalle: readonly string[] | undefined): Vigente | null {
+  const [aviso, consentimiento] = (detalle ?? []).map(Number);
+  return Number.isInteger(aviso) && Number.isInteger(consentimiento)
+    ? { numeroDeVersion: aviso as number, consentimiento: consentimiento as number }
+    : null;
+}
+
 /** Postular: la hoja que se abre en la misma ficha, sin perder el aviso de vista. */
 function Postular({ ficha: a, cat }: { ficha: FichaPublica; cat: Catalogos }) {
   const router = useRouter();
   const [abierta, setAbierta] = useState(false);
+  const [vigente, setVigente] = useState<Vigente | null>(null);
   const [revisando, setRevisando] = useState(false);
   const [enviando, setEnviando] = useState(false);
   const [error, setError] = useState<{ texto: string; salida?: string } | null>(null);
   const [faltan, setFaltan] = useState<ReadonlySet<"opcion" | "acepto">>(new Set());
-  const titulo = useRef<HTMLDivElement>(null);
+  const titulo = useRef<HTMLHeadingElement>(null);
   const unaSola = a.opciones.length === 1 ? (a.opciones[0]?.id ?? null) : null;
 
   async function abrir() {
@@ -167,8 +189,15 @@ function Postular({ ficha: a, cat }: { ficha: FichaPublica; cat: Catalogos }) {
     }
     setRevisando(false);
     setAbierta(true);
-    requestAnimationFrame(() => titulo.current?.focus());
   }
+
+  // Abierta, la hoja se lleva a la vista y el foco cae en su título, con su anillo.
+  useEffect(() => {
+    if (!abierta) return;
+    const t = titulo.current;
+    t?.scrollIntoView({ block: "start" });
+    t?.focus({ preventScroll: true });
+  }, [abierta]);
 
   async function enviar(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -188,13 +217,11 @@ function Postular({ ficha: a, cat }: { ficha: FichaPublica; cat: Catalogos }) {
       return;
     }
     setEnviando(true);
-    const r = await pedir<Postulado>("/api/talento/postulaciones", {
-      metodo: "POST",
+    const r = await operar<Postulado>(`postular:${a.id}`, "/api/talento/postulaciones", {
       cuerpo: {
-        opId: crypto.randomUUID(),
         opcionId,
-        numeroDeVersion: a.numeroDeVersion,
-        consentimiento: cat.consentimiento.numero,
+        numeroDeVersion: Math.max(a.numeroDeVersion, vigente?.numeroDeVersion ?? 0),
+        consentimiento: Math.max(cat.consentimiento.numero, vigente?.consentimiento ?? 0),
       },
     });
     setEnviando(false);
@@ -213,8 +240,12 @@ function Postular({ ficha: a, cat }: { ficha: FichaPublica; cat: Catalogos }) {
           : texto(r.clave),
       ...(salida ? { salida } : {}),
     });
-    // El aviso o el consentimiento cambiaron: se vuelve a leer la ficha.
-    if (r.clave === "talento.errores.postular_cambio") await router.invalidate();
+    // El aviso o el consentimiento cambiaron: se vuelve a leer la ficha, sin caché.
+    if (r.clave === "talento.errores.postular_cambio") {
+      setVigente(vigenteDelDetalle(r.detalle));
+      pedirSinCache = true;
+      await router.invalidate();
+    }
   }
 
   const aviso = error ? (
@@ -244,13 +275,11 @@ function Postular({ ficha: a, cat }: { ficha: FichaPublica; cat: Catalogos }) {
     );
 
   return (
-    <Tarjeta>
-      <div ref={titulo} tabIndex={-1}>
-        <Titulo nivel={2}>{texto("talento.postular.titulo")}</Titulo>
-      </div>
+    <Tarjeta titulo={texto("talento.postular.titulo")} refDelTitulo={titulo}>
       {cat.consentimiento ? (
         <Formulario onSubmit={enviar}>
           <Eleccion
+            key={a.numeroDeVersion}
             leyenda={texto("talento.postular.opcion")}
             name="opcion"
             elegida={unaSola}
@@ -258,6 +287,7 @@ function Postular({ ficha: a, cat }: { ficha: FichaPublica; cat: Catalogos }) {
             error={faltan.has("opcion") ? texto("talento.postular.elija_opcion") : undefined}
           />
           <Casilla
+            key={cat.consentimiento.numero}
             name="acepto"
             etiqueta={texto(cat.consentimiento.clave)}
             error={faltan.has("acepto") ? texto("talento.postular.acepte") : undefined}
@@ -281,9 +311,11 @@ export const ficha = createRoute({
   getParentRoute: () => raiz,
   path: "/trabajos/$id",
   loader: async ({ params }) => {
+    const sinCache = pedirSinCache;
+    pedirSinCache = false;
     const [r, cat] = await Promise.all([
-      pedir<FichaPublica>(`/api/talento/publico/avisos/${params.id}`),
-      catalogos(),
+      pedir<FichaPublica>(`/api/talento/publico/avisos/${params.id}`, { sinCache }),
+      catalogos({ sinCache }),
     ]);
     if (!r.ok) {
       if (r.estado === 404) throw notFound();

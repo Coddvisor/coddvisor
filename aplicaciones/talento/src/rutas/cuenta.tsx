@@ -10,6 +10,8 @@ import { createRoute, redirect, useRouter } from "@tanstack/react-router";
 import { useState } from "react";
 import { pedir } from "../api.ts";
 import { BotonALaPagina, EnlaceALaPagina } from "../enlaces.ts";
+import { olvidarOperaciones, operar } from "../operacion.ts";
+import { olvidarBorrador } from "./perfil.tsx";
 import { raiz } from "./raiz.tsx";
 
 /** La cuenta que entró, o a entrar si no hay sesión. */
@@ -46,14 +48,16 @@ function Cuenta() {
   async function olvidarme() {
     setOlvidando(true);
     setErrorAlOlvidar(null);
-    const r = await pedir<Olvidada>("/api/talento/olvidarme", {
-      metodo: "POST",
-      cuerpo: { opId: crypto.randomUUID() },
-    });
+    const r = await operar<Olvidada>("olvidarme", "/api/talento/olvidarme", {});
     setOlvidando(false);
     // CV072: es del equipo de Coddvisor; se dice dentro de la pregunta, que sigue abierta.
     if (!r.ok) return setErrorAlOlvidar(texto(r.clave));
     setPreguntando(false);
+    // Nada de lo olvidado queda en la memoria de la página: ni el borrador del
+    // perfil ni lo que el enrutador guardó (el perfil, las postulaciones).
+    olvidarBorrador();
+    olvidarOperaciones();
+    await router.invalidate();
     if (r.datos.sesionCerrada) return void (await router.navigate({ to: "/" }));
     setOlvidada(true);
   }
@@ -61,6 +65,8 @@ function Cuenta() {
   async function salir() {
     setSaliendo(true);
     await pedir("/api/auth/sign-out", { metodo: "POST", cuerpo: {} });
+    olvidarBorrador();
+    olvidarOperaciones();
     await router.invalidate();
     await router.navigate({ to: "/" });
   }

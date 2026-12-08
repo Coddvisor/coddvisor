@@ -2,6 +2,9 @@
 // Se guarda a medias; postular lo pide completo (nombre, fecha de nacimiento,
 // distrito y celular). Lleva la versión que se vio: si cambió en otra pestaña,
 // no la pisa. Si llegó desde un aviso, al completarlo vuelve a él.
+// Lo escrito no se pierde al salir y volver (EX-12): queda un borrador en la
+// memoria de la página mientras dure, nunca en el navegador (son datos
+// personales). Se borra al guardar, al salir de la cuenta y al olvidarla.
 import type {
   Catalogos,
   MiPerfil,
@@ -9,7 +12,7 @@ import type {
   PerfilGuardado,
   PerfilParaGuardar,
 } from "@coddvisor/empleo/contratos";
-import { LIMITES_DEL_PERFIL } from "@coddvisor/empleo/contratos";
+import { CELULAR, LIMITES_DEL_PERFIL } from "@coddvisor/empleo/contratos";
 import { texto } from "@coddvisor/textos";
 import {
   AreaDeTexto,
@@ -26,6 +29,7 @@ import { useState } from "react";
 import { pedir } from "../api.ts";
 import { catalogos } from "../catalogos.ts";
 import { EnlaceALaPagina } from "../enlaces.ts";
+import { operar } from "../operacion.ts";
 import { raiz } from "./raiz.tsx";
 
 /** Lo que postular pide del perfil, por el nombre de su campo. */
@@ -47,11 +51,62 @@ export async function miPerfil(): Promise<Perfil | null> {
 const celular = (v: string) => v.replace(/[\s\-().]/g, "");
 const vacioANull = (v: string) => (v.trim() === "" ? null : v.trim());
 
+/** Lo que la persona escribió y todavía no guardó, con la versión del perfil que veía. */
+interface Borrador {
+  readonly version: number | null;
+  readonly valores: Readonly<Record<(typeof CAMPOS)[number], string>>;
+  readonly oficios: readonly string[];
+}
+const CAMPOS = [
+  "nombre",
+  "fechaNacimiento",
+  "distrito",
+  "celular",
+  "presentacion",
+  "experiencia",
+] as const;
+
+/** En la memoria de la página: un recargo o cerrar la pestaña lo borran, y nada queda en el navegador. */
+let borrador: Borrador | null = null;
+
+/** Al salir de la cuenta o al olvidarla: no queda nada escrito de ella. */
+export function olvidarBorrador() {
+  borrador = null;
+}
+
+function leerFormulario(form: HTMLFormElement, version: number | null): Borrador {
+  const f = new FormData(form);
+  const valores = Object.fromEntries(CAMPOS.map((c) => [c, String(f.get(c) ?? "")])) as Record<
+    (typeof CAMPOS)[number],
+    string
+  >;
+  return { version, valores, oficios: f.getAll("oficios").map(String) };
+}
+
+function desdeElPerfil(p: Perfil | null): Borrador {
+  return {
+    version: p?.version ?? null,
+    valores: {
+      nombre: p?.nombre ?? "",
+      fechaNacimiento: p?.fechaNacimiento ?? "",
+      distrito: p?.distrito ?? "",
+      celular: p?.celular ?? "",
+      presentacion: p?.presentacion ?? "",
+      experiencia: p?.experiencia ?? "",
+    },
+    oficios: p?.oficios ?? [],
+  };
+}
+
 function PaginaDelPerfil() {
   const { perfil, cat } = perfil_.useLoaderData();
   const { aviso } = perfil_.useSearch();
   const router = useRouter();
-  const [version, setVersion] = useState<number | null>(perfil?.version ?? null);
+  // Lo que se muestra: el borrador si quedó uno, o el perfil guardado. El
+  // borrador lleva la versión que se veía al escribirlo: si el perfil cambió
+  // en otra pestaña, guardar lo dice en vez de pisarlo.
+  const [inicial] = useState(() => borrador ?? desdeElPerfil(perfil));
+  const [version, setVersion] = useState<number | null>(inicial.version);
   const [faltan, setFaltan] = useState<ReadonlySet<string>>(new Set());
   const [celularMalo, setCelularMalo] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -76,14 +131,14 @@ function PaginaDelPerfil() {
     setError(null);
     setGuardado(false);
     setFaltan(new Set());
-    const malo = datos.celular !== null && !/^\+?\d{6,15}$/.test(datos.celular);
+    const malo = datos.celular !== null && !CELULAR.forma.test(datos.celular);
     setCelularMalo(malo);
     if (malo) return enfocarError(form);
 
     setGuardando(true);
-    const r = await pedir<PerfilGuardado>("/api/talento/perfil", {
+    const r = await operar<PerfilGuardado>("perfil", "/api/talento/perfil", {
       metodo: "PUT",
-      cuerpo: { ...datos, opId: crypto.randomUUID(), version },
+      cuerpo: { ...datos, version },
     });
     setGuardando(false);
     if (!r.ok) {
@@ -93,6 +148,7 @@ function PaginaDelPerfil() {
       return enfocarError(form);
     }
     setVersion(r.datos.version);
+    borrador = null;
     // Si vino a postular y ya está completo, vuelve al aviso; si no, marca lo que falta.
     const falta = new Set(PARA_POSTULAR.filter((c) => datos[c] === null));
     if (aviso && falta.size === 0)
@@ -112,6 +168,9 @@ function PaginaDelPerfil() {
       <Titulo>{texto("talento.perfil.titulo")}</Titulo>
       <Parrafo>{texto("talento.perfil.texto")}</Parrafo>
       <Formulario
+        onChange={(e) => {
+          borrador = leerFormulario(e.currentTarget, version);
+        }}
         onSubmit={(e) => {
           e.preventDefault();
           void guardar(e.currentTarget);
@@ -121,7 +180,7 @@ function PaginaDelPerfil() {
           name="nombre"
           etiqueta={texto("talento.perfil.nombre")}
           autoComplete="name"
-          defaultValue={perfil?.nombre ?? ""}
+          defaultValue={inicial.valores.nombre}
           maxLength={LIMITES_DEL_PERFIL.nombre}
           error={falta("nombre")}
         />
@@ -131,14 +190,14 @@ function PaginaDelPerfil() {
           etiqueta={texto("talento.perfil.fecha_nacimiento")}
           ayuda={texto("talento.perfil.fecha_nacimiento_ayuda")}
           autoComplete="bday"
-          defaultValue={perfil?.fechaNacimiento ?? ""}
+          defaultValue={inicial.valores.fechaNacimiento}
           error={falta("fechaNacimiento")}
         />
         <CampoDeTexto
           name="distrito"
           etiqueta={texto("talento.perfil.distrito")}
           ayuda={texto("talento.perfil.distrito_ayuda")}
-          defaultValue={perfil?.distrito ?? ""}
+          defaultValue={inicial.valores.distrito}
           maxLength={LIMITES_DEL_PERFIL.distrito}
           error={falta("distrito")}
         />
@@ -149,32 +208,33 @@ function PaginaDelPerfil() {
           etiqueta={texto("talento.perfil.celular")}
           ayuda={texto("talento.perfil.celular_ayuda")}
           autoComplete="tel"
-          defaultValue={perfil?.celular ?? ""}
-          maxLength={20}
+          defaultValue={inicial.valores.celular}
+          maxLength={CELULAR.largoAlEscribir}
           error={celularMalo ? texto("talento.perfil.celular_no_vale") : falta("celular")}
         />
         <GrupoDeCasillas
           leyenda={texto("talento.perfil.oficios")}
           name="oficios"
           opciones={cat.oficios.map((o) => ({ valor: o.codigo, texto: texto(o.clave) }))}
-          elegidas={perfil?.oficios ?? []}
+          elegidas={inicial.oficios}
         />
         <AreaDeTexto
           name="presentacion"
           etiqueta={texto("talento.perfil.presentacion")}
           ayuda={texto("talento.perfil.presentacion_ayuda")}
-          defaultValue={perfil?.presentacion ?? ""}
+          defaultValue={inicial.valores.presentacion}
           maxLength={LIMITES_DEL_PERFIL.presentacion}
         />
         <AreaDeTexto
           name="experiencia"
           etiqueta={texto("talento.perfil.experiencia")}
           ayuda={texto("talento.perfil.experiencia_ayuda")}
-          defaultValue={perfil?.experiencia ?? ""}
+          defaultValue={inicial.valores.experiencia}
           maxLength={LIMITES_DEL_PERFIL.experiencia}
         />
         {error ? <AvisoDeError>{error}</AvisoDeError> : null}
-        {faltan.size > 0 ? <AvisoDeError>{texto("talento.perfil.faltan")}</AvisoDeError> : null}
+        {/* Guardó bien: no es un error. Lo que falta lo marca cada campo, y el foco va al primero. */}
+        {faltan.size > 0 ? <Parrafo>{texto("talento.perfil.faltan")}</Parrafo> : null}
         {guardado && faltan.size === 0 ? (
           <Parrafo>{texto("talento.perfil.guardado")}</Parrafo>
         ) : null}

@@ -2,6 +2,7 @@
 // perfil y postula desde la ficha (RF-TAL-08), el negocio abre y responde
 // (RF-TAL-12), y la persona retira su postulación y pide que la olviden
 // (RF-TAL-09 y 16). Cada página nueva, sin faltas de axe en claro y en oscuro.
+// También el foco: el de la hoja de postular y el de la pregunta de retirar.
 //
 // Lo que no es de la pantalla que se prueba se prepara por las rutas del
 // servidor, desde la misma página y con su sesión: el aviso del negocio, su
@@ -297,9 +298,30 @@ test("RF-TAL-08: una persona arma su perfil desde el aviso y postula", async ({
   await expect(page.getByLabel(texto("talento.perfil.celular"))).toBeFocused();
   await page.getByLabel(texto("talento.perfil.celular")).fill("");
   await page.getByRole("button", { name: texto("talento.perfil.guardar") }).click();
-  await expect(page.getByRole("alert")).toHaveText(texto("talento.perfil.faltan"));
+  // Guardó bien: el aviso no es un error, va sin rojo.
+  await expect(page.getByText(texto("talento.perfil.faltan"))).toBeVisible();
+  await expect(page.getByRole("alert")).toHaveCount(0);
   await expect(page.getByLabel(texto("talento.perfil.fecha_nacimiento"))).toBeFocused();
   await revisar(page, "perfil-faltan");
+
+  // Lo escrito y no guardado no se pierde al salir y volver (EX-12): queda en la
+  // memoria de la página, nunca en el navegador.
+  await page.getByLabel(texto("talento.perfil.distrito")).fill(PERFIL.distrito);
+  await page.getByRole("link", { name: texto("talento.perfil.volver_al_aviso") }).click();
+  await expect(page).toHaveURL(new RegExp(`/trabajos/${aviso}$`));
+  await page.getByRole("button", { name: texto("talento.postular.boton") }).click();
+  await expect(page).toHaveURL(new RegExp(`/perfil\\?aviso=${aviso}$`));
+  await expect(page.getByLabel(texto("talento.perfil.distrito"))).toHaveValue(PERFIL.distrito);
+  await expect(page.getByLabel(texto("talento.perfil.nombre"))).toHaveValue(PERFIL.nombre);
+  // El enrutador guarda dónde quedó la página (scrollRestoration); lo escrito, nunca.
+  const guardado = await page.evaluate(() =>
+    [localStorage, sessionStorage].flatMap((a) =>
+      Array.from({ length: a.length }, (_, i) => a.getItem(a.key(i) ?? "") ?? ""),
+    ),
+  );
+  expect(guardado.filter((v) => v.includes(PERFIL.distrito) || v.includes(PERFIL.nombre))).toEqual(
+    [],
+  );
 
   // Completo, vuelve al aviso. El celular se perdona con espacios (EX-13).
   await page.getByLabel(texto("talento.perfil.fecha_nacimiento")).fill(PERFIL.fechaNacimiento);
@@ -310,9 +332,13 @@ test("RF-TAL-08: una persona arma su perfil desde el aviso y postula", async ({
   await page.getByRole("button", { name: texto("talento.perfil.guardar") }).click();
   await expect(page).toHaveURL(new RegExp(`/trabajos/${aviso}$`));
 
-  // 3. La hoja de postular: elegir una opción y aceptar el consentimiento vigente.
+  // 3. La hoja de postular: se lleva a la vista, con el foco en su título y su anillo.
   await page.getByRole("button", { name: texto("talento.postular.boton") }).click();
-  await expect(page.getByRole("heading", { name: texto("talento.postular.titulo") })).toBeVisible();
+  const tituloDeLaHoja = page.getByRole("heading", { name: texto("talento.postular.titulo") });
+  await expect(tituloDeLaHoja).toBeFocused();
+  await expect(tituloDeLaHoja).toBeInViewport();
+  expect(await tituloDeLaHoja.evaluate((e) => getComputedStyle(e).outlineStyle)).not.toBe("none");
+  // Elegir una opción y aceptar el consentimiento vigente.
   await page.getByRole("button", { name: texto("talento.postular.enviar") }).click();
   await expect(page.getByText(texto("talento.postular.elija_opcion"))).toBeVisible();
   await expect(page.getByText(texto("talento.postular.acepte"))).toBeVisible();
@@ -378,9 +404,16 @@ test("RF-TAL-12: el negocio ve la lista sin datos personales, abre una postulaci
   await expect(page.getByText(PERFIL.nombre)).toBeVisible();
   await expect(page.getByText(PERFIL.celular)).toHaveCount(0);
   await expect(page.getByText(PERFIL.fechaNacimiento)).toHaveCount(0);
+  // La página nombra el puesto.
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Cocinera de turno noche");
   await revisar(page, "postulacion-del-negocio");
 
-  // 3. «Esta vez no» pide un motivo de la lista.
+  // 3. «Esta vez no» pide un motivo de la lista, y se puede cerrar sin responder.
+  await page.getByRole("button", { name: texto("talento.postulante.esta_vez_no") }).click();
+  await page.getByRole("button", { name: texto("talento.postulante.cancelar") }).click();
+  await expect(
+    page.getByRole("button", { name: texto("talento.postulante.enviar_no") }),
+  ).toHaveCount(0);
   await page.getByRole("button", { name: texto("talento.postulante.esta_vez_no") }).click();
   await page.getByRole("button", { name: texto("talento.postulante.enviar_no") }).click();
   await expect(page.getByText(texto("talento.postulante.elija_motivo"))).toBeVisible();
@@ -408,29 +441,51 @@ test("RF-TAL-09 y RF-TAL-16: la persona retira su postulación con confirmación
 }) => {
   test.setTimeout(120_000);
   const persona = perfilDe(PERSONAS.personaRetirar);
+  const delEquipo = perfilDe(PERSONAS.equipoRetirar);
   const aviso = await avisoVisible(
     browser,
     page,
     perfilDe(PERSONAS.duenaRetirar),
-    perfilDe(PERSONAS.equipoRetirar),
+    delEquipo,
     "Ayudante de limpieza",
   );
   await salir(page);
   const id = await postulaPorLasRutas(browser, persona, aviso);
 
-  // 1. Retirar pregunta antes; «Volver» no cambia nada.
+  // 1. Retirar pregunta antes, con el foco en «Volver», que no cambia nada. Al
+  // cerrarla, por Escape o por «Volver», el foco vuelve a «Retirar».
   await entrarComo(page, persona);
   await page.goto(`/mis-postulaciones/${id}`);
-  await page.getByRole("button", { name: texto("talento.mis_postulaciones.retirar") }).click();
+  const retirar = page.getByRole("button", { name: texto("talento.mis_postulaciones.retirar") });
+  await retirar.click();
   const pregunta = page.getByRole("dialog", {
     name: texto("talento.mis_postulaciones.retirar_titulo"),
   });
+  const volver = pregunta.getByRole("button", {
+    name: texto("talento.mis_postulaciones.volver_sin_cambios"),
+  });
   await expect(pregunta).toContainText(texto("talento.mis_postulaciones.retirar_texto"));
+  await expect(volver).toBeFocused();
+  // Con ancho tope y la página de atrás oscurecida.
+  const medidas = await pregunta.evaluate((d) => ({
+    ancho: d.getBoundingClientRect().width,
+    pantalla: window.innerWidth,
+    velo: getComputedStyle(d, "::backdrop").backgroundColor,
+    opacidad: getComputedStyle(d, "::backdrop").opacity,
+  }));
+  expect(medidas.ancho).toBeLessThan(medidas.pantalla);
+  expect(medidas.velo).not.toMatch(/^(rgba\(0, 0, 0, 0\)|transparent)$/);
+  expect(Number(medidas.opacidad)).toBeGreaterThan(0);
+  expect(Number(medidas.opacidad)).toBeLessThan(1);
   await revisar(page, "retirar");
-  await pregunta
-    .getByRole("button", { name: texto("talento.mis_postulaciones.volver_sin_cambios") })
-    .click();
+  await page.keyboard.press("Escape");
   await expect(pregunta).toHaveCount(0);
+  await expect(retirar).toBeFocused();
+  await retirar.click();
+  await expect(volver).toBeFocused();
+  await volver.click();
+  await expect(pregunta).toHaveCount(0);
+  await expect(retirar).toBeFocused();
   await expect(page.getByText(texto("talento.situacion_persona.enviada"))).toBeVisible();
 
   // 2. Confirmada: queda retirada, sin sus datos, y ya no ofrece retirarla.
@@ -458,4 +513,16 @@ test("RF-TAL-09 y RF-TAL-16: la persona retira su postulación con confirmación
   await expect(page).toHaveURL(`${ORIGEN}/`);
   await page.goto("/cuenta");
   await expect(page).toHaveURL(/\/entrar$/);
+
+  // 4. Quien es del equipo de Coddvisor no se olvida desde aquí (CV072): se
+  // dice dentro de la pregunta, que sigue abierta, y nada cambia.
+  await entrarComo(page, delEquipo);
+  await page.getByRole("button", { name: texto("talento.olvidarme.boton") }).click();
+  await olvidar.getByRole("button", { name: texto("talento.olvidarme.si") }).click();
+  await expect(olvidar.getByRole("alert")).toHaveText(texto("talento.errores.equipo_no_se_olvida"));
+  await expect(page).toHaveURL(/\/cuenta$/);
+  await olvidar
+    .getByRole("button", { name: texto("talento.mis_postulaciones.volver_sin_cambios") })
+    .click();
+  await expect(page.getByRole("button", { name: texto("talento.olvidarme.boton") })).toBeFocused();
 });

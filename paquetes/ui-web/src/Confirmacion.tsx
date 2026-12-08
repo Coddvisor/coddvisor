@@ -1,9 +1,15 @@
 // Preguntar antes de lo que no se deshace (EX-11): retirar una postulación,
-// olvidar la cuenta. Es el diálogo del navegador: atrapa el foco, se cierra
-// con Escape y devuelve el foco a lo que lo abrió. Solo existe mientras está
-// abierto. Sin sombra (EX-17): lo separa su borde y la página apagada.
+// olvidar la cuenta. Es el diálogo del navegador: atrapa el foco y se cierra
+// con Escape. Solo existe mientras está abierto. Sin sombra (EX-17): lo separa
+// su borde y la página oscurecida.
+//
+// El foco: al abrir va a «Volver», que no hace nada que no se deshaga; al
+// cerrar, por Escape o por «Volver», vuelve a lo que lo abrió. El diálogo se
+// cierra en el efecto de diseño, mientras sigue en la página: si React ya lo
+// hubiera sacado, el navegador no sabría a dónde devolver el foco y quedaría
+// en el cuerpo de la página. Por eso además se devuelve a mano.
 import { confirmacion } from "@coddvisor/ui-recetas";
-import { type ReactNode, useEffect, useId, useRef } from "react";
+import { type ReactNode, useId, useLayoutEffect, useRef } from "react";
 import { AvisoDeError } from "./AvisoDeError.tsx";
 import { Boton } from "./Boton.tsx";
 import { Titulo } from "./Texto.tsx";
@@ -37,11 +43,18 @@ function Abierta({
   error,
 }: Omit<PropsDeConfirmacion, "abierta">) {
   const ref = useRef<HTMLDialogElement>(null);
+  const volverRef = useRef<HTMLButtonElement>(null);
   const id = useId();
-  useEffect(() => {
+  useLayoutEffect(() => {
     const d = ref.current;
+    const quienAbrio =
+      document.activeElement instanceof HTMLElement ? document.activeElement : null;
     if (d && !d.open) d.showModal();
-    return () => d?.close();
+    volverRef.current?.focus();
+    return () => {
+      d?.close();
+      if (quienAbrio?.isConnected) quienAbrio.focus();
+    };
   }, []);
   const s = confirmacion();
   return (
@@ -64,7 +77,14 @@ function Abierta({
           <Boton intent="secundario" ancho="completo" cargando={cargando} onClick={alConfirmar}>
             {confirmar}
           </Boton>
-          <Boton intent="enlace" ancho="completo" disabled={cargando} onClick={alVolver}>
+          <Boton
+            ref={volverRef}
+            intent="enlace"
+            ancho="completo"
+            disabled={cargando}
+            autoFocus
+            onClick={alVolver}
+          >
             {volver}
           </Boton>
         </div>

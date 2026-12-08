@@ -20,6 +20,16 @@ export const LIMITES_DEL_PERFIL = {
   oficios: 10,
 } as const;
 
+/**
+ * El celular: cómo se guarda (solo números, con un + al inicio si lo tiene) y
+ * cuánto se deja escribir en el campo, con los espacios y guiones que la
+ * pantalla perdona antes de guardarlo (EX-13). Lo usan el contrato y la pantalla.
+ */
+export const CELULAR = {
+  forma: /^\+?\d{6,15}$/,
+  largoAlEscribir: 20,
+} as const;
+
 /** El perfil como lo escribe la persona. Puede guardarse a medias; postular lo pide completo. */
 export const PerfilParaGuardar = z
   .object({
@@ -31,10 +41,7 @@ export const PerfilParaGuardar = z
     fechaNacimiento: z.iso.date().nullable(),
     distrito: z.string().trim().max(LIMITES_DEL_PERFIL.distrito).nullable(),
     /** Solo números, con un + al inicio si lo tiene; se entrega recién en R4. */
-    celular: z
-      .string()
-      .regex(/^\+?\d{6,15}$/)
-      .nullable(),
+    celular: z.string().regex(CELULAR.forma).nullable(),
     presentacion: z.string().trim().max(LIMITES_DEL_PERFIL.presentacion).nullable(),
     /** Del catálogo, sin repetir. */
     oficios: z

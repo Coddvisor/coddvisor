@@ -1,7 +1,7 @@
 // Quienes postulan a un aviso del negocio (RF-TAL-10 y 12). La lista no trae
 // datos personales y verla no gasta lecturas; abrir una sí, y la pantalla lo
-// dice antes. Abierta, se responde con uno de tres toques: «Me interesa»,
-// «Para la próxima» o «Esta vez no», con un motivo de la lista.
+// dice antes. Abierta, se responde con los toques que da el servidor (hoy «Me
+// interesa», «Para la próxima» o «Esta vez no», con un motivo de la lista).
 import type {
   Aviso,
   Catalogos,
@@ -28,7 +28,8 @@ import { pedir, type Respuesta } from "../api.ts";
 import { catalogos, nombre } from "../catalogos.ts";
 import { EnlaceALaPagina } from "../enlaces.ts";
 import { fecha, lista } from "../formato.ts";
-import { PARA_EL_NEGOCIO, TONO } from "../postulaciones.ts";
+import { operar } from "../operacion.ts";
+import { PARA_EL_NEGOCIO, TONO, TOQUES } from "../postulaciones.ts";
 import { raiz } from "./raiz.tsx";
 
 /** Un fallo que la pantalla dice con su propio texto, sin salir de la página. */
@@ -144,16 +145,15 @@ export const postulacionesDelAviso = createRoute({
   component: Lista,
 });
 
-/** Los toques del negocio sobre una postulación que espera respuesta. */
-type ToqueDelNegocio = "me_interesa" | "para_la_proxima" | "esta_vez_no";
+/** Lo que se está haciendo: qué toque se envía, o a cuál se le está eligiendo motivo. */
+type Toque = PostulacionLeida["pasos"][number]["toque"];
 
 function Detalle() {
   const datos = postulacion.useLoaderData();
   const router = useRouter();
-  const [situacion, setSituacion] = useState(datos.leida?.situacion ?? null);
-  const [diciendoNo, setDiciendoNo] = useState(false);
+  const [pidiendoMotivo, setPidiendoMotivo] = useState<Toque | null>(null);
   const [faltaMotivo, setFaltaMotivo] = useState(false);
-  const [ocupado, setOcupado] = useState<ToqueDelNegocio | null>(null);
+  const [ocupado, setOcupado] = useState<Toque | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [respondida, setRespondida] = useState(false);
 
@@ -166,33 +166,36 @@ function Detalle() {
       </>
     );
   const p = datos.leida;
-  const { cat, pideExperiencia } = datos;
-  // Un motivo que pide algo del aviso solo vale si el aviso lo pide (la base lo revisa otra vez).
-  const motivos = cat.motivosDeRespuesta.filter(
-    (m) =>
-      m.requiereDelAviso === null || (m.requiereDelAviso === "pide_experiencia" && pideExperiencia),
-  );
+  const { cat, puesto } = datos;
+  // Qué toques hay y si piden motivo lo dice el servidor, desde el catálogo de
+  // pasos y la versión del aviso que aceptó la persona: la pantalla no lo decide.
+  const pasos = p.pasos.filter((paso) => TOQUES[paso.toque] !== undefined);
+  const principal = pasos.find((paso) => !paso.requiereMotivo)?.toque;
 
-  async function responder(toque: ToqueDelNegocio, motivo: string | null) {
+  async function responder(toque: Toque, motivo: string | null) {
     setOcupado(toque);
     setError(null);
-    const r = await pedir<Respondida>(`/api/talento/negocio/postulaciones/${p.id}/toques`, {
-      metodo: "POST",
-      cuerpo: { opId: crypto.randomUUID(), toque, motivo, version: p.version },
-    });
+    const r = await operar<Respondida>(
+      `responder:${p.id}`,
+      `/api/talento/negocio/postulaciones/${p.id}/toques`,
+      { cuerpo: { toque, motivo, version: p.version } },
+    );
     setOcupado(null);
     if (!r.ok) {
       if (r.clave === "talento.errores.sin_sesion")
         return void (await router.navigate({ to: "/entrar" }));
       return setError(texto(r.clave));
     }
-    setSituacion(r.datos.situacion);
-    setDiciendoNo(false);
+    setPidiendoMotivo(null);
     setRespondida(true);
+    // La situación nueva y los toques que quedan los dice el servidor: se vuelve a
+    // leer la postulación (releerla hoy no gasta otra lectura).
+    await router.invalidate();
   }
 
-  function enviarNo(e: FormEvent<HTMLFormElement>) {
+  function enviarConMotivo(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
+    if (!pidiendoMotivo) return;
     const form = e.currentTarget;
     const motivo = String(new FormData(form).get("motivo") ?? "");
     setFaltaMotivo(motivo === "");
@@ -200,28 +203,30 @@ function Detalle() {
       return void requestAnimationFrame(() =>
         form.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus(),
       );
-    void responder("esta_vez_no", motivo);
+    void responder(pidiendoMotivo, motivo);
   }
 
   const copia = p.copia;
-  const actual = situacion ?? p.situacion;
   return (
     <>
-      <Titulo>{texto("talento.postulantes.tarjeta", { fecha: fecha(p.enviadaEn) })}</Titulo>
-      <Pastilla tono={TONO[actual]}>{texto(PARA_EL_NEGOCIO[actual])}</Pastilla>
+      <Titulo>{puesto ?? texto("talento.postulantes.titulo")}</Titulo>
+      <Parrafo tono="suave">
+        {texto("talento.postulantes.tarjeta", { fecha: fecha(p.enviadaEn) })}
+      </Parrafo>
+      <Pastilla tono={TONO[p.situacion]}>{texto(PARA_EL_NEGOCIO[p.situacion])}</Pastilla>
       <Tarjeta>
         {copia ? (
           <ListaDeDatos
             datos={[
-              { etiqueta: texto("talento.copia.nombre"), valor: copia.nombre ?? "" },
-              { etiqueta: texto("talento.publico.distrito"), valor: copia.distrito ?? "" },
+              { etiqueta: texto("talento.copia.nombre"), valor: copia.nombre },
+              { etiqueta: texto("talento.publico.distrito"), valor: copia.distrito },
               {
                 etiqueta: texto("talento.copia.oficios"),
                 valor: lista(copia.oficios.map((o) => nombre(cat.oficios, o))),
               },
-              { etiqueta: texto("talento.publico.experiencia"), valor: copia.experiencia ?? "" },
-              { etiqueta: texto("talento.copia.presentacion"), valor: copia.presentacion ?? "" },
-            ].filter((d) => d.valor !== "")}
+              { etiqueta: texto("talento.publico.experiencia"), valor: copia.experiencia },
+              { etiqueta: texto("talento.copia.presentacion"), valor: copia.presentacion },
+            ]}
           />
         ) : (
           <Parrafo tono="suave">{texto("talento.postulante.sin_datos")}</Parrafo>
@@ -231,56 +236,56 @@ function Detalle() {
         )}
       </Tarjeta>
       {respondida ? <Parrafo>{texto("talento.postulante.respondida")}</Parrafo> : null}
-      {actual === "enviada" ? (
+      {pasos.length > 0 ? (
         <Tarjeta titulo={texto("talento.postulante.responder")}>
           <Parrafo tono="suave">{texto("talento.postulante.responder_texto")}</Parrafo>
           {error ? <AvisoDeError>{error}</AvisoDeError> : null}
           <Pila>
-            <Boton
-              intent="principal"
-              ancho="completo"
-              cargando={ocupado === "me_interesa"}
-              disabled={ocupado !== null}
-              onClick={() => responder("me_interesa", null)}
-            >
-              {texto("talento.postulante.me_interesa")}
-            </Boton>
-            <Boton
-              intent="secundario"
-              ancho="completo"
-              cargando={ocupado === "para_la_proxima"}
-              disabled={ocupado !== null}
-              onClick={() => responder("para_la_proxima", null)}
-            >
-              {texto("talento.postulante.para_la_proxima")}
-            </Boton>
-            {diciendoNo ? (
-              <Formulario onSubmit={enviarNo}>
-                <Eleccion
-                  leyenda={texto("talento.postulante.motivo")}
-                  name="motivo"
-                  opciones={motivos.map((m) => ({ valor: m.codigo, texto: texto(m.clave) }))}
-                  error={faltaMotivo ? texto("talento.postulante.elija_motivo") : undefined}
-                />
+            {pasos.map((paso) =>
+              paso.requiereMotivo && pidiendoMotivo === paso.toque ? (
+                <Formulario key={paso.toque} onSubmit={enviarConMotivo}>
+                  <Eleccion
+                    leyenda={texto("talento.postulante.motivo")}
+                    name="motivo"
+                    opciones={p.motivos.map((m) => ({ valor: m.codigo, texto: texto(m.clave) }))}
+                    error={faltaMotivo ? texto("talento.postulante.elija_motivo") : undefined}
+                  />
+                  <Boton
+                    type="submit"
+                    intent="secundario"
+                    ancho="completo"
+                    cargando={ocupado === paso.toque}
+                    disabled={ocupado !== null}
+                  >
+                    {texto("talento.postulante.enviar_no")}
+                  </Boton>
+                  <Boton
+                    intent="enlace"
+                    disabled={ocupado !== null}
+                    onClick={() => {
+                      setPidiendoMotivo(null);
+                      setFaltaMotivo(false);
+                    }}
+                  >
+                    {texto("talento.postulante.cancelar")}
+                  </Boton>
+                </Formulario>
+              ) : (
                 <Boton
-                  type="submit"
-                  intent="secundario"
+                  key={paso.toque}
+                  intent={paso.toque === principal ? "principal" : "secundario"}
                   ancho="completo"
-                  cargando={ocupado === "esta_vez_no"}
+                  cargando={ocupado === paso.toque}
                   disabled={ocupado !== null}
+                  onClick={() =>
+                    paso.requiereMotivo
+                      ? setPidiendoMotivo(paso.toque)
+                      : void responder(paso.toque, null)
+                  }
                 >
-                  {texto("talento.postulante.enviar_no")}
+                  {texto(TOQUES[paso.toque] as string)}
                 </Boton>
-              </Formulario>
-            ) : (
-              <Boton
-                intent="secundario"
-                ancho="completo"
-                disabled={ocupado !== null}
-                onClick={() => setDiciendoNo(true)}
-              >
-                {texto("talento.postulante.esta_vez_no")}
-              </Boton>
+              ),
             )}
           </Pila>
         </Tarjeta>
@@ -300,15 +305,17 @@ export const postulacion = createRoute({
   loader: async ({
     params,
   }): Promise<
-    | { leida: PostulacionLeida; cat: Catalogos; pideExperiencia: boolean; fallo: null }
+    | { leida: PostulacionLeida; cat: Catalogos; puesto: string | null; fallo: null }
     | { leida: null; fallo: Fallo }
   > => {
     // Abrirla gasta una lectura del día: la lista lo dijo antes de llegar aquí.
+    // El op_id se reusa si la red falló, para no gastar dos (operacion.ts).
     const [r, cat] = await Promise.all([
-      pedir<PostulacionLeida>(`/api/talento/negocio/postulaciones/${params.id}/leer`, {
-        metodo: "POST",
-        cuerpo: { opId: crypto.randomUUID() },
-      }),
+      operar<PostulacionLeida>(
+        `leer:${params.id}`,
+        `/api/talento/negocio/postulaciones/${params.id}/leer`,
+        {},
+      ),
       catalogos(),
     ]);
     if (!r.ok) {
@@ -317,13 +324,9 @@ export const postulacion = createRoute({
       if (r.estado === 422 || r.estado === 403) return { leida: null, fallo: r };
       throw new Error(r.clave);
     }
+    // El puesto nombra la página; si no llega, la página se nombra igual.
     const aviso = await pedir<Aviso>(`/api/talento/avisos/${r.datos.avisoId}`);
-    return {
-      leida: r.datos,
-      cat,
-      pideExperiencia: aviso.ok ? aviso.datos.pideExperiencia : false,
-      fallo: null,
-    };
+    return { leida: r.datos, cat, puesto: aviso.ok ? aviso.datos.puesto : null, fallo: null };
   },
   component: Detalle,
 });

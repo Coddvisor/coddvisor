@@ -41,3 +41,14 @@ export const TONO: Readonly<Record<SituacionDePostulacion, "espera" | "correcto"
   retirada: "cerrado",
   olvidada: "cerrado",
 };
+
+/**
+ * Cómo se dice cada toque del negocio. Qué toques hay y si piden motivo lo
+ * dice el servidor (PostulacionLeida.pasos), desde el catálogo de pasos: aquí
+ * solo vive su texto. Un toque sin texto no se muestra: nunca se ve un código.
+ */
+export const TOQUES: Readonly<Record<string, string>> = {
+  me_interesa: "talento.postulante.me_interesa",
+  para_la_proxima: "talento.postulante.para_la_proxima",
+  esta_vez_no: "talento.postulante.esta_vez_no",
+};
