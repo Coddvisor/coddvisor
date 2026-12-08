@@ -8,13 +8,21 @@ import { createHmac, randomBytes } from "node:crypto";
 export interface FrenoPorIp {
   /** Si la IP puede reportar otra vez en esta hora. Cuenta el intento. */
   permitir(ip: string | null): boolean;
+  /** Cuántas IP lleva en la memoria (nunca más que el techo). */
+  llavesEnMemoria(): number;
 }
 
 const HORA = 3_600_000;
 /** Más llaves que esto en memoria y se limpian las de horas pasadas. */
 const LIMPIAR_DESDE = 10_000;
+/** El techo duro de llaves en memoria: lo que sobra se va, de la más vieja a la más nueva. */
+export const TECHO_DE_LLAVES = 100_000;
 
-export function crearFrenoPorIp(porHora: number, ahora: () => number = Date.now): FrenoPorIp {
+export function crearFrenoPorIp(
+  porHora: number,
+  ahora: () => number = Date.now,
+  techo: number = TECHO_DE_LLAVES,
+): FrenoPorIp {
   const sal = randomBytes(32);
   const cuentas = new Map<string, { hora: number; veces: number }>();
   return {
@@ -23,15 +31,24 @@ export function crearFrenoPorIp(porHora: number, ahora: () => number = Date.now)
       const llave = createHmac("sha256", sal)
         .update(ip ?? "")
         .digest("base64url");
-      if (cuentas.size > LIMPIAR_DESDE)
+      if (cuentas.size > Math.min(LIMPIAR_DESDE, techo))
         for (const [k, v] of cuentas) if (v.hora !== hora) cuentas.delete(k);
       const c = cuentas.get(llave);
       if (!c || c.hora !== hora) {
+        // Con muchas IP distintas en la misma hora, la memoria no crece sin
+        // fin: se olvida la llave más vieja (el Map guarda el orden de entrada).
+        if (!c)
+          while (cuentas.size >= techo) {
+            const vieja = cuentas.keys().next().value;
+            if (vieja === undefined) break;
+            cuentas.delete(vieja);
+          }
         cuentas.set(llave, { hora, veces: 1 });
         return true;
       }
       c.veces += 1;
       return c.veces <= porHora;
     },
+    llavesEnMemoria: () => cuentas.size,
   };
 }

@@ -47,6 +47,18 @@ const Esquema = z.object({
     (v) => (v === "" || v === undefined ? undefined : v),
     z.coerce.number().int().min(1).max(10_000).default(30),
   ),
+  /**
+   * El encabezado del que se lee la IP de quien reporta: el que pone el
+   * borde de confianza delante del servidor (hoy, el de Cloudflare). Si el
+   * servidor queda detrás de otro borde, se cambia aquí, no en el código.
+   */
+  CABECERA_DE_LA_IP: z.preprocess(
+    (v) => (v === "" || v === undefined ? undefined : v),
+    z
+      .string()
+      .regex(/^[a-z0-9-]{1,64}$/)
+      .default("cf-connecting-ip"),
+  ),
   PUERTO: z.preprocess(
     (v) => (v === "" || v === undefined ? undefined : v),
     z.coerce.number().int().min(1).max(65535).default(8787),

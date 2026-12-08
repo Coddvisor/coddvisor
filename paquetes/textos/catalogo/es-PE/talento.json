@@ -139,6 +139,7 @@
   "talento.errores.tope_de_reportes": "Hoy ya envió varios reportes. Podrá enviar otro desde el {fecha}.",
   "talento.errores.demasiados_reportes": "Llegaron muchos reportes desde su conexión. Inténtelo de nuevo en una hora.",
   "talento.errores.reportar_no_disponible": "Por ahora no podemos recibir reportes. Inténtelo de nuevo más tarde.",
+  "talento.errores.intente_de_nuevo": "Hubo mucho movimiento a la vez y no se guardó nada. Inténtelo de nuevo en unos segundos.",
   "talento.motivos.experiencia": "Buscamos a alguien con experiencia en el puesto.",
   "talento.motivos.otra_persona": "Elegimos a otra persona para el puesto.",
   "talento.consentimiento.v1": "Acepto que el negocio vea mi nombre, mi distrito, mis oficios y lo que cuento de mí, solo para este aviso.",

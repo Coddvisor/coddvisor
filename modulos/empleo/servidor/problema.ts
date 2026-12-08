@@ -131,6 +131,13 @@ export function falloDeLaBase(e: unknown): Fallo | null {
       if ((error.constraint_name ?? error.constraint) === "entrevista_una_vigente")
         return { status: 409, clave: "talento.errores.entrevista_vigente" };
       return null;
+    case "40P01":
+    case "55P03":
+    case "40001":
+      // Dos operaciones se cruzaron sobre lo mismo (un bloqueo mutuo, un
+      // candado que no esperó, una serialización): la base deshizo esta y
+      // nada quedó a medias. Se puede repetir con el mismo op_id.
+      return { status: 503, clave: "talento.errores.intente_de_nuevo" };
     default:
       if (typeof error.code === "string" && DATOS_INVALIDOS.has(error.code))
         return { status: 400, clave: "talento.errores.datos_invalidos" };

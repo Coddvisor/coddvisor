@@ -45,4 +45,15 @@ describe("RNF-SEG-02: las llaves vienen del entorno", () => {
     expect(mensaje).not.toContain(completo.PORTERO_LLAVE);
     expect(mensaje).not.toContain("corto");
   });
+
+  it("RF-TAL-17: el encabezado de la IP de quien reporta viene del entorno, con el del borde de hoy por defecto", () => {
+    const { CABECERA_DE_LA_IP: _sin, ...completo } = comoTexto(entornoDePrueba());
+    expect(leerEntorno(completo).CABECERA_DE_LA_IP).toBe("cf-connecting-ip");
+    expect(
+      leerEntorno({ ...completo, CABECERA_DE_LA_IP: "x-ip-del-borde" }).CABECERA_DE_LA_IP,
+    ).toBe("x-ip-del-borde");
+    expect(() => leerEntorno({ ...completo, CABECERA_DE_LA_IP: "no vale: esto" })).toThrow(
+      "CABECERA_DE_LA_IP",
+    );
+  });
 });

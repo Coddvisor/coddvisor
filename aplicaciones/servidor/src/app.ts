@@ -97,7 +97,17 @@ export function crearApp({
     }),
   );
   const sesion = lectorDeSesion(auth);
-  app.route("/", rutasDeEmpleo({ base: conexion, portero, sesion, consultas, frenoDeReportes }));
+  app.route(
+    "/",
+    rutasDeEmpleo({
+      base: conexion,
+      portero,
+      sesion,
+      consultas,
+      frenoDeReportes,
+      cabeceraDeLaIp: entorno.CABECERA_DE_LA_IP,
+    }),
+  );
 
   app.notFound(() => respuestaDeProblema(404, "identidad.errores.no_encontrado"));
   // Un error de quien pide (un cuerpo que no es JSON, por ejemplo) es 400, no

@@ -2,7 +2,7 @@
 // pública (con sesión o sin ella, sin caché y con el freno por IP en la
 // memoria) y desde Mis postulaciones; el equipo ve el caso con sus reportes
 // por motivo, nunca quién reportó, y lo desestima o retira el aviso.
-import { crearFrenoPorIp } from "@coddvisor/empleo/servidor";
+import { crearFrenoPorIp, rutasDeEmpleo } from "@coddvisor/empleo/servidor";
 import { type GoogleFalso, iniciarGoogleFalso } from "@coddvisor/identidad/pruebas/google-falso";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { Navegador } from "./apoyo.ts";
@@ -259,5 +259,81 @@ describe("RF-TAL-17: el freno por IP", () => {
     expect(freno.permitir("192.0.2.9")).toBe(false);
     ahora += 3_600_000;
     expect(freno.permitir("192.0.2.9")).toBe(true);
+  });
+
+  it("RF-TAL-17: con muchas IP distintas en la misma hora, la memoria del freno no pasa de su techo", () => {
+    const freno = crearFrenoPorIp(1, () => Date.UTC(2026, 11, 7, 10, 0, 0), 50);
+    for (let i = 0; i < 500; i++) expect(freno.permitir(`198.51.100.${i}`)).toBe(true);
+    expect(freno.llavesEnMemoria()).toBeLessThanOrEqual(50);
+    // La más reciente sigue contada.
+    expect(freno.permitir("198.51.100.499")).toBe(false);
+  });
+
+  it("RF-TAL-17: la IP sale del encabezado de confianza que da el entorno, no de uno fijo", async () => {
+    const vistas: (string | null)[] = [];
+    const freno = {
+      permitir: (ip: string | null) => {
+        vistas.push(ip);
+        return false;
+      },
+      llavesEnMemoria: () => 0,
+    };
+    const app = rutasDeEmpleo({
+      base: { enTransaccion: () => Promise.reject(new Error("no debe llegar a la base")) },
+      portero: {
+        abrirPersona: async () => true,
+        abrirNegocio: async () => true,
+        abrirEquipo: async () => true,
+      },
+      sesion: async () => null,
+      consultas: {},
+      frenoDeReportes: freno,
+      cabeceraDeLaIp: "x-ip-del-borde",
+    });
+    const r = await app.request(`/api/talento/publico/avisos/${crypto.randomUUID()}/reportes`, {
+      method: "POST",
+      headers: {
+        "content-type": "application/json",
+        "cf-connecting-ip": "192.0.2.1",
+        "x-ip-del-borde": "203.0.113.50",
+      },
+      body: JSON.stringify({ opId: crypto.randomUUID(), motivo: "discrimina" }),
+    });
+    expect(r.status).toBe(429);
+    expect(vistas).toEqual(["203.0.113.50"]);
+  });
+});
+
+describe("RF-TAL-17: una sesión de una cuenta que no está activa no reporta", () => {
+  it("RF-TAL-17: si la cuenta de la sesión no abre, responde 403 sin_sesion y no reporta", async () => {
+    const consultas: string[] = [];
+    const app = rutasDeEmpleo({
+      base: {
+        enTransaccion: (fn) =>
+          fn({
+            consultar: async (q: string) => {
+              consultas.push(q);
+              return [];
+            },
+          }),
+      },
+      portero: {
+        abrirPersona: async () => false,
+        abrirNegocio: async () => true,
+        abrirEquipo: async () => true,
+      },
+      sesion: async () => ({ cuenta: crypto.randomUUID(), sesion: "s", negocioActivo: null }),
+      consultas: {},
+      frenoDeReportes: crearFrenoPorIp(30),
+      cabeceraDeLaIp: "cf-connecting-ip",
+    });
+    const r = await app.request(`/api/talento/publico/avisos/${crypto.randomUUID()}/reportes`, {
+      method: "POST",
+      headers: { "content-type": "application/json", "cf-connecting-ip": "192.0.2.1" },
+      body: JSON.stringify({ opId: crypto.randomUUID(), motivo: "discrimina" }),
+    });
+    expect(r.status).toBe(403);
+    expect(((await r.json()) as { clave: string }).clave).toBe("talento.errores.sin_sesion");
+    expect(consultas).toEqual([]);
   });
 });

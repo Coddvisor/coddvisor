@@ -21,8 +21,8 @@ import {
 import { Caso, Cola, Resolver, Resuelto } from "../contratos/equipo.ts";
 import type { ConsultasPorPais } from "../contratos/puertos.ts";
 import { ReportarAviso, ReporteRecibido } from "../contratos/reporte.ts";
-import { ConId, crearContextos, cuerpo, fecha, json, problema } from "./comun.ts";
-import { crearFrenoPorIp, type FrenoPorIp } from "./freno.ts";
+import { ConId, crearContextos, cuerpo, fecha, json, problema, SIN_SESION } from "./comun.ts";
+import type { FrenoPorIp } from "./freno.ts";
 import { falloDeLaBase, NO_ENCONTRADO, respuesta } from "./problema.ts";
 import type { BaseDeEmpleo, LeerSesion, PorteroDeEmpleo, Transaccion } from "./puertas.ts";
 import { rutasDePostulaciones } from "./rutas-de-postulaciones.ts";
@@ -35,12 +35,11 @@ export interface DependenciasDeEmpleo {
   readonly consultas: ConsultasPorPais;
   /** Cuántos segundos puede guardar el borde lo público. */
   readonly segundosEnElBorde?: number;
-  /** El freno por IP de los reportes. Si falta, uno de REPORTES_POR_IP_POR_HORA por hora. */
-  readonly frenoDeReportes?: FrenoPorIp;
+  /** El freno por IP de los reportes, con el tope que da el entorno del servidor. */
+  readonly frenoDeReportes: FrenoPorIp;
+  /** El encabezado de confianza del que sale la IP de quien reporta (lo da el entorno). */
+  readonly cabeceraDeLaIp: string;
 }
-
-/** El tope técnico del freno por IP si el servidor no da otro. */
-export const REPORTES_POR_IP_POR_HORA = 30;
 
 const LIMITE_PUBLICO = 20;
 const LIMITE_MAXIMO = 50;
@@ -80,6 +79,7 @@ const rutaReportar = createRoute({
   responses: {
     202: json(ReporteRecibido, "Recibido. No dice si se sumó a un caso"),
     400: problema("Datos inválidos o un motivo que no es de la lista"),
+    403: problema("La sesión es de una cuenta que no está activa"),
     404: problema("El aviso no está a la vista"),
     409: problema("El op_id se usó con otros datos"),
     429: problema("Demasiados reportes de esta cuenta o de esta conexión"),
@@ -270,7 +270,7 @@ export function rutasDeEmpleo(d: DependenciasDeEmpleo) {
   const publico = { "cache-control": `public, max-age=${borde}, s-maxage=${borde}` } as const;
 
   const { conNegocio, conEquipo } = crearContextos(d);
-  const freno = d.frenoDeReportes ?? crearFrenoPorIp(REPORTES_POR_IP_POR_HORA);
+  const freno = d.frenoDeReportes;
   /** Lo que responde reportar no va a la caché, aunque viva bajo /publico. */
   const sinCache = (r: Response): Response => {
     r.headers.set("cache-control", "private, no-store");
@@ -430,25 +430,30 @@ export function rutasDeEmpleo(d: DependenciasDeEmpleo) {
     const { id } = c.req.valid("param");
     const { opId, motivo } = c.req.valid("json");
     // La IP solo se usa aquí, en memoria: nunca se guarda ni se anota.
-    if (!freno.permitir(c.req.header("cf-connecting-ip") ?? null))
+    if (!freno.permitir(c.req.header(d.cabeceraDeLaIp) ?? null))
       return sinCache(
         respuesta({ status: 429, clave: "talento.errores.demasiados_reportes" }),
       ) as never;
     // Con sesión, reporta con su cuenta (su tope y su candado); sin sesión, sin cuenta.
     const s = await d.sesion(c.req.raw.headers);
     try {
-      await d.base.enTransaccion(async (tx) => {
-        if (s) await d.portero.abrirPersona(tx, s.cuenta);
+      const negado = await d.base.enTransaccion(async (tx) => {
+        // Una cuenta que no está activa no reporta, ni con su cuenta ni sin
+        // ella: responde como conPersona.
+        if (s && !(await d.portero.abrirPersona(tx, s.cuenta))) return SIN_SESION;
         const [f] = await tx.consultar<{ r: string }>(
           "select empleo.reportar_aviso($1, $2, $3) as r",
           [opId, id, motivo],
         );
         if (f?.r !== "recibido") throw new Error("empleo.reportar_aviso no devolvió recibido");
+        return null;
       });
+      if (negado) return sinCache(respuesta(negado)) as never;
     } catch (e) {
       const fallo = falloDeLaBase(e);
       if (!fallo) throw e;
-      if (fallo.status === 503)
+      // Sin política vigente (CV070), el texto dice que no se reciben reportes.
+      if (fallo.clave === "talento.errores.postular_no_disponible")
         return sinCache(
           respuesta({ status: 503, clave: "talento.errores.reportar_no_disponible" }),
         ) as never;
