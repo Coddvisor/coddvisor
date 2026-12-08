@@ -476,6 +476,119 @@ describe("Revisión adversaria R4: las funciones internas no las ejecuta la apli
   });
 });
 
+const pasosCancelada = async (e: string) =>
+  (
+    await db.query<{ n: number }>(
+      "select count(*)::int as n from empleo.postulacion_evento where entrevista_id = $1 and hacia = 'entrevista_cancelada'",
+      [e],
+    )
+  ).rows[0]?.n;
+
+describe("Revisión de base R4: retirar o bloquear no cancelan la entrevista que ya pasó", () => {
+  it("RF-TAL-14: retirar la postulación no cancela una entrevista aceptada que ya ocurrió", async () => {
+    const c = await postulacionCon(db, t);
+    const e = await aceptadaQuePaso(c, 2);
+    await enPersona(db, c.cuenta, () =>
+      db.query("select empleo.retirar_postulacion($1, $2)", [crypto.randomUUID(), c.id]),
+    );
+    assert.notStrictEqual(
+      (await entrevista(db, e)).situacion,
+      "cancelada",
+      "una entrevista que ya ocurrió no se cancela (CV077 ya_paso en cancelar_mi_entrevista)",
+    );
+    assert.strictEqual((await entrevista(db, e)).situacion, "realizada");
+    assert.strictEqual(
+      await pasosCancelada(e),
+      0,
+      "la línea de tiempo no debería decir que la persona la canceló",
+    );
+  });
+
+  it("RF-TAL-14: bloquear al negocio no cancela una entrevista aceptada que ya ocurrió", async () => {
+    const c = await postulacionCon(db, t);
+    const e = await aceptadaQuePaso(c, 2);
+    await enPersona(db, c.cuenta, () =>
+      db.query("select empleo.bloquear_negocio($1, $2)", [crypto.randomUUID(), c.id]),
+    );
+    assert.notStrictEqual((await entrevista(db, e)).situacion, "cancelada");
+    assert.strictEqual(await pasosCancelada(e), 0);
+  });
+});
+
+describe("Revisión de base R4: el caso cuenta con los días vigentes cuando entró", () => {
+  it("RF-TAL-14: el caso dice las cancelaciones que lo trajeron aunque después cambien los días de la política", async () => {
+    const c = await postulacionCon(db, t);
+    // Dos cancelaciones de hace 10 y 5 días (anotadas en el libro como las
+    // anota cancelar_entrevista_del_negocio) y la tercera, hoy, por la puerta.
+    for (let i = 0; i < 3; i++) {
+      const x = i === 0 ? c : await otraDelMismoAviso(c);
+      const e = await enNegocio(db, x.g, () => proponer(db, x.id));
+      await enPersona(db, x.cuenta, () => aceptar(db, e));
+      if (i < 2) {
+        await db.query(
+          "insert into control.cancelacion_del_negocio (entrevista_id, negocio_id, cancelada_en) values ($1, $2, now() - make_interval(days => $3))",
+          [e, c.g.negocio, i === 0 ? 10 : 5],
+        );
+        continue;
+      }
+      const v = (await entrevista(db, e)).version;
+      assert.isNull(
+        await enNegocio(db, x.g, () =>
+          codigoDeError(db, "select empleo.cancelar_entrevista_del_negocio($1, $2, $3)", [
+            crypto.randomUUID(),
+            e,
+            v,
+          ]),
+        ),
+      );
+    }
+    const [caso] = (
+      await db.query<{ id: string }>(
+        "select id from control.revision_del_equipo where negocio_id = $1 and motivo_de_entrada = 'cancelaciones'",
+        [c.g.negocio],
+      )
+    ).rows;
+    assert.isDefined(caso, "tres cancelaciones dejan un caso");
+    // El caso entró hace dos días (la política del día del cambio no lo alcanza).
+    // El sello no deja cambiar creado_en: se apaga solo para este update.
+    await db.exec("alter table control.revision_del_equipo disable trigger sello");
+    try {
+      await db.query(
+        "update control.revision_del_equipo set creado_en = now() - interval '2 days' where id = $1",
+        [caso?.id],
+      );
+    } finally {
+      await db.exec("alter table control.revision_del_equipo enable always trigger sello");
+    }
+    // Desde hoy la política cuenta 1 día; el caso entró con 30.
+    await db.query(
+      "insert into empleo.politica (id, pais_codigo, clave, vigente_desde, valor, fuente) values (gen_random_uuid(), 'XA', 'talento.dias_de_cancelaciones', (now() at time zone 'UTC')::date, 1, 'prueba de hallazgo')",
+    );
+    try {
+      const leido = await enEquipo(
+        db,
+        t,
+        async () =>
+          (
+            await db.query<{ c: Record<string, unknown> }>("select empleo.leer_caso($1) as c", [
+              caso?.id,
+            ])
+          ).rows[0]?.c,
+      );
+      const cancelaciones = leido?.cancelaciones as { veces: number };
+      assert.strictEqual(
+        cancelaciones.veces,
+        3,
+        "el caso debería contar con la política vigente cuando entró, no con la de hoy",
+      );
+    } finally {
+      await db
+        .query("delete from empleo.politica where fuente = 'prueba de hallazgo'")
+        .catch(() => undefined);
+    }
+  });
+});
+
 /** Otra persona que postula al mismo aviso, leída y en Me interesa. */
 async function otraDelMismoAviso(c: Caso): Promise<Caso> {
   const cuenta = await personaConPerfil(db);

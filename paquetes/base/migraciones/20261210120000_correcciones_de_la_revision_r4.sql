@@ -16,6 +16,9 @@
 --       celular no sale (CV079).
 --   CR4. Un caso de cancelaciones dice cuántas y cuándo; solo se marca como revisado.
 --   CR6. Si la persona bloqueó al negocio, la conversación se cierra para los dos.
+--   Revisión de base: retirar y bloquear dejan realizada (no cancelada) una
+--   aceptada cuya hora ya pasó, y el caso de cancelaciones cuenta con los días
+--   de la política vigente cuando entró.
 -- Error propio nuevo:
 --   CV081  la persona bloqueó al negocio: tampoco ella le escribe
 -- Usa también CV043, CV044, CV051, CV058, CV064, CV070, CV074, CV075, CV076,
@@ -606,11 +609,12 @@ begin
     values (nucleo.uuid_nuevo(), v_cuenta, p_revision, 'caso');
   perform nucleo.firmar_contexto(v_caso.negocio_id, v_cuenta);
   -- Las cancelaciones que lo trajeron: desde la revisión de cancelaciones
-  -- anterior (o los días de la política antes de que entrara) hasta que se
+  -- anterior (o los días de la política vigente al entrar) hasta que se
   -- resolvió (o hasta hoy). Solo las fechas: ni la persona ni la entrevista.
   if v_caso.motivo_de_entrada = 'cancelaciones' then
-    v_dias := empleo.politica_de_hoy((select a.pais_codigo from empleo.aviso_publicado a where a.id = v_caso.aviso_id),
-      'talento.dias_de_cancelaciones');
+    -- Los días vigentes cuando entró el caso: un cambio después no cambia lo que lo trajo.
+    v_dias := empleo.politica_vigente((select a.pais_codigo from empleo.aviso_publicado a where a.id = v_caso.aviso_id),
+      'talento.dias_de_cancelaciones', (v_caso.creado_en at time zone 'UTC')::date);
     select greatest(v_caso.creado_en - pg_catalog.make_interval(days => v_dias),
                     coalesce(max(r.resuelto_en), '-infinity'::timestamptz))
       into v_desde
@@ -653,7 +657,8 @@ comment on function empleo.leer_caso(uuid) is 'Un caso de la cola del equipo: el
 -- ---------------------------------------------------------------------------
 -- reemplaza: empleo.retirar_postulacion (20261210100000_retirar_vacia_mensajes.sql).
 -- Misma firma; además vacía la huella del texto que el negocio guardó para
--- repetir sus mensajes de esa postulación, como al olvidar.
+-- repetir sus mensajes de esa postulación, como al olvidar, y una aceptada
+-- cuya hora ya pasó queda realizada, no cancelada (revisión de base).
 create or replace function empleo.retirar_postulacion(p_op_id uuid, p_id uuid) returns text
   language plpgsql volatile
   security definer
@@ -666,6 +671,7 @@ declare
   v_huella text := empleo.huella(pg_catalog.jsonb_build_object('id', p_id));
   v_hecha jsonb;
   v_entrevista uuid;
+  v_pasada record;
   v_negocio uuid;
 begin
   perform empleo.trabar_persona_viva(v_cuenta);
@@ -682,6 +688,15 @@ begin
                  where t.desde = v_postulacion.situacion and t.hacia = 'retirada' and t.quien = 'persona' and t.estado = 'activo') then
     raise exception 'La postulación no se puede retirar en su situación' using errcode = 'CV065';
   end if;
+  -- Una aceptada cuya hora ya pasó se hizo: queda realizada, no cancelada.
+  for v_pasada in
+    update empleo.entrevista set situacion = 'realizada'
+      where postulacion_id = p_id and cuenta_id = v_cuenta and situacion = 'aceptada' and inicia_en <= pg_catalog.now()
+      returning id, inicia_en
+  loop
+    insert into empleo.postulacion_evento (id, postulacion_id, cuenta_id, hacia, quien, ocurrido_en, entrevista_id)
+      values (nucleo.uuid_nuevo(), p_id, v_cuenta, 'entrevista_realizada', 'persona', v_pasada.inicia_en, v_pasada.id);
+  end loop;
   -- La entrevista vigente se cancela por la persona: el negocio lo ve y deja de recibir su celular.
   update empleo.entrevista set situacion = 'cancelada', cancelada_por = 'persona', cancelada_en = pg_catalog.now()
     where postulacion_id = p_id and cuenta_id = v_cuenta and situacion in ('propuesta', 'aceptada')
@@ -723,7 +738,7 @@ begin
   return 'retirada';
 end
 $$;
-comment on function empleo.retirar_postulacion(uuid, uuid) is 'La persona abierta por el portero retira una postulación suya (otra no existe para ella: CV043), si el catálogo lo permite (CV065). Cancela su entrevista vigente, por la persona, vacía la copia, el celular y los mensajes de los dos lados (sin texto ni cuenta), y la huella del texto que cada lado guardó para repetir sus mensajes, y anota los pasos. El negocio deja de verla y la conversación se cierra. Con el candado tomado, la cuenta tiene que seguir activa (CV058). El mismo op_id repetido devuelve lo mismo; con otra postulación, CV051.';
+comment on function empleo.retirar_postulacion(uuid, uuid) is 'La persona abierta por el portero retira una postulación suya (otra no existe para ella: CV043), si el catálogo lo permite (CV065). Cancela su entrevista vigente, por la persona (una aceptada cuya hora ya pasó queda realizada), vacía la copia, el celular y los mensajes de los dos lados (sin texto ni cuenta), y la huella del texto que cada lado guardó para repetir sus mensajes, y anota los pasos. El negocio deja de verla y la conversación se cierra. Con el candado tomado, la cuenta tiene que seguir activa (CV058). El mismo op_id repetido devuelve lo mismo; con otra postulación, CV051.';
 
 -- reemplaza: empleo.escribir_mi_mensaje (20261210090000_empleo_entrevista_y_conversacion.sql).
 -- Misma firma; si la persona bloqueó al negocio, la conversación quedó cerrada (CV081).
@@ -775,3 +790,67 @@ begin
 end
 $$;
 comment on function empleo.escribir_mi_mensaje(uuid, uuid, text) is 'La persona abierta por el portero escribe en la conversación de una postulación suya (CV043 si no lo es), solo en Me interesa (CV074; retirada tampoco), si no bloqueó al negocio (CV081: la conversación quedó cerrada para los dos), de 1 a 1000 caracteres (22023) y hasta el tope del día del local de talento.mensajes_por_dia (CV078). Con el candado tomado, la cuenta tiene que seguir activa (CV058). El mismo op_id repetido devuelve el mismo mensaje; con otros datos, CV051. Devuelve su id.';
+
+-- reemplaza: empleo.bloquear_negocio (20261210110000_decisiones_de_la_entrevista.sql).
+-- Misma firma; una aceptada cuya hora ya pasó se hizo: queda realizada, no
+-- cancelada por la persona (revisión de base).
+create or replace function empleo.bloquear_negocio(p_op_id uuid, p_postulacion uuid) returns text
+  language plpgsql volatile
+  security definer
+  set search_path = ''
+  as $$
+declare
+  v_cuenta uuid := empleo.revisar_persona();
+  v_huella text := empleo.huella(pg_catalog.jsonb_build_object('postulacion', p_postulacion));
+  v_aviso uuid;
+  v_negocio uuid;
+  v_ids uuid[];
+  v_entrevista record;
+begin
+  perform empleo.trabar_persona_viva(v_cuenta);
+  if empleo.operacion_de_persona_hecha(v_cuenta, p_op_id, 'bloquear_negocio', v_huella) is not null then
+    return 'bloqueado';
+  end if;
+  select p.aviso_publicado_id into v_aviso from empleo.postulacion p
+    where p.id = p_postulacion and p.cuenta_id = v_cuenta and p.estado = 'activo';
+  if not found then
+    raise exception 'La postulación no existe para esta cuenta' using errcode = 'CV043';
+  end if;
+  select d.negocio_id into strict v_negocio from control.aviso_publicado_de d where d.aviso_publicado_id = v_aviso;
+  -- Sus postulaciones a ese negocio, trabadas en orden de id: una propuesta o
+  -- un mensaje del negocio a la vez espera o ya terminó, y después ve el bloqueo.
+  v_ids := array(select p.id from empleo.postulacion p
+                   join control.aviso_publicado_de d on d.aviso_publicado_id = p.aviso_publicado_id
+                  where p.cuenta_id = v_cuenta and d.negocio_id = v_negocio
+                  order by p.id for update of p);
+  insert into empleo.bloqueo (id, cuenta_id, negocio_id, postulacion_id, bloqueado_en)
+    values (nucleo.uuid_nuevo(), v_cuenta, v_negocio, p_postulacion, pg_catalog.now())
+    on conflict (cuenta_id, negocio_id) where estado = 'activo' and cuenta_id is not null do nothing;
+  -- Una aceptada cuya hora ya pasó se hizo: queda realizada, con la hora de la entrevista.
+  for v_entrevista in
+    update empleo.entrevista e set situacion = 'realizada'
+      where e.postulacion_id = any(v_ids) and e.cuenta_id = v_cuenta and e.situacion = 'aceptada'
+        and e.inicia_en <= pg_catalog.now()
+      returning e.id, e.postulacion_id, e.inicia_en
+  loop
+    insert into empleo.postulacion_evento (id, postulacion_id, cuenta_id, hacia, quien, ocurrido_en, entrevista_id)
+      values (nucleo.uuid_nuevo(), v_entrevista.postulacion_id, v_cuenta, 'entrevista_realizada', 'persona',
+              v_entrevista.inicia_en, v_entrevista.id);
+  end loop;
+  -- La entrevista vigente con ese negocio se cancela por ella: el negocio lo
+  -- ve como una cancelación de la persona y deja de recibir su celular.
+  for v_entrevista in
+    update empleo.entrevista e set situacion = 'cancelada', cancelada_por = 'persona', cancelada_en = pg_catalog.now()
+      where e.postulacion_id = any(v_ids) and e.cuenta_id = v_cuenta and e.situacion in ('propuesta', 'aceptada')
+      returning e.id, e.postulacion_id
+  loop
+    insert into empleo.postulacion_evento (id, postulacion_id, cuenta_id, hacia, quien, ocurrido_en, entrevista_id)
+      values (nucleo.uuid_nuevo(), v_entrevista.postulacion_id, v_cuenta, 'entrevista_cancelada', 'persona',
+              pg_catalog.clock_timestamp(), v_entrevista.id);
+  end loop;
+  perform empleo.anotar_operacion_de_persona(v_cuenta, p_op_id, 'bloquear_negocio', p_postulacion, v_huella,
+    pg_catalog.jsonb_build_object('situacion', 'bloqueado'));
+  return 'bloqueado';
+end
+$$;
+comment on function empleo.bloquear_negocio(uuid, uuid) is 'La persona abierta por el portero bloquea al negocio del aviso de una postulación suya (CV043 si no lo es): desde entonces el negocio no le escribe ni le propone entrevistas (CV080), ella tampoco le escribe (CV081), y su entrevista vigente con él se cancela por ella (una aceptada cuya hora ya pasó queda realizada) y se anota en la línea de tiempo. Bloquear otra vez no cambia nada. Con el candado tomado, la cuenta tiene que seguir activa (CV058). El mismo op_id repetido devuelve lo mismo; con otra postulación, CV051. Reportar al negocio llega con RF-TAL-17.';
