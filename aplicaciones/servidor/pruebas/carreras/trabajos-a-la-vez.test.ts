@@ -9,6 +9,11 @@
 // - RF-TAL-04: el mismo revisar_ruc dos veces a la vez anota una sola consulta.
 // - pg-boss de punta a punta: encola, corre, reintenta y no deja dos iguales
 //   por clave (política exclusive), sin tocar el esquema.
+import {
+  CLAVE_DE_ANONIMIZAR,
+  LOTES_POR_DEFECTO,
+  SEGUNDOS_POR_TRANSACCION,
+} from "@coddvisor/empleo/servidor";
 import { type GoogleFalso, iniciarGoogleFalso } from "@coddvisor/identidad/pruebas/google-falso";
 import { consultaFalsaDelRuc, RUC_DE_PRUEBA } from "@coddvisor/pais-pe";
 import type postgres from "postgres";
@@ -299,6 +304,19 @@ describe("RNF-PRO-05: pg-boss de punta a punta, sin tocar el esquema", () => {
     const programados = (await trabajos.boss.getSchedules()).map((s) => s.name).sort();
     expect(programados).toEqual(["anonimizar_vencidos", "planear_revision_de_ruc"]);
     expect(errores).toEqual([]);
+  });
+
+  it("RF-TAL-20: anonimizar_vencidos corre uno a la vez con una sola clave, y pg-boss no lo da por perdido antes de su peor corrida", async () => {
+    const cola = await trabajos.boss.getQueue("anonimizar_vencidos");
+    const lotes = LOTES_POR_DEFECTO;
+    expect(cola?.policy).toBe("stately");
+    expect(cola?.expireInSeconds).toBeGreaterThan(
+      lotes.vueltasDeAnonimizar * SEGUNDOS_POR_TRANSACCION,
+    );
+    const programado = (await trabajos.boss.getSchedules()).find(
+      (s) => s.name === "anonimizar_vencidos",
+    );
+    expect(programado?.options).toMatchObject({ singletonKey: CLAVE_DE_ANONIMIZAR });
   });
 
   it("RF-TAL-04: revisar_ruc encolado corre y pausa los avisos de un RUC que dejó de estar activo", async () => {

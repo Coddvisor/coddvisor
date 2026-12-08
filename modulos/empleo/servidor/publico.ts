@@ -16,4 +16,9 @@ export type {
   LotesDeTrabajos,
   VueltaDeAnonimizar,
 } from "./trabajos.ts";
-export { LOTES_POR_DEFECTO, trabajosDeEmpleo } from "./trabajos.ts";
+export {
+  CLAVE_DE_ANONIMIZAR,
+  LOTES_POR_DEFECTO,
+  SEGUNDOS_POR_TRANSACCION,
+  trabajosDeEmpleo,
+} from "./trabajos.ts";

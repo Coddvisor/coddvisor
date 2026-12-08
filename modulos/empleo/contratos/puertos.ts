@@ -23,7 +23,8 @@ export type NombreDeTrabajo = "planear_revision_de_ruc" | "revisar_ruc" | "anoni
 export interface ColaDeTrabajos {
   /**
    * Encola un trabajo con sus ids. Con unoPorClave, no encola otro mientras
-   * uno con la misma clave espera, se reintenta o corre.
+   * uno con la misma clave espera, se reintenta o corre; en un trabajo con
+   * claveFija, uno corre y, como mucho, otro espera.
    */
   encolar(
     nombre: NombreDeTrabajo,

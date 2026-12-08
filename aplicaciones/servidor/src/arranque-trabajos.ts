@@ -18,4 +18,8 @@ export async function arrancarTrabajos(
   return trabajos;
 }
 
-if (import.meta.main) await arrancarTrabajos();
+if (import.meta.main)
+  await arrancarTrabajos().catch((e: unknown) => {
+    console.error("Los trabajos no arrancaron:", e);
+    process.exit(1);
+  });

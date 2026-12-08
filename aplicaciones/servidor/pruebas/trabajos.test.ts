@@ -18,7 +18,6 @@ import { leerEntornoDeTrabajos, lotesDelEntorno } from "../src/trabajos.ts";
 import {
   avisoVisible,
   type Escenario,
-  entrar,
   escenarioEnPGlite,
   negocio,
   personaConPerfil,
@@ -198,12 +197,15 @@ describe("RF-TAL-20: anonimizar_vencidos", () => {
   });
 });
 
-describe("RF-TAL-20: el perfil sin uso llega aunque tenga muchas cuentas delante", () => {
-  it("RF-TAL-20: si se acaban las vueltas con cuentas por mirar, otra corrida sigue desde ahí y el perfil se olvida", async () => {
-    // Tres cuentas viejas sin perfil delante, en orden de id, y la del perfil detrás.
-    const delante = [await entrar(e), await entrar(e), await entrar(e)];
-    const p = await personaConPerfil(e);
-    const cuentas = [...delante, p].map((x) => x.cuenta);
+describe("RF-TAL-20: el perfil sin uso llega aunque tenga muchos perfiles delante", () => {
+  it("RF-TAL-20: si se acaban las vueltas con perfiles por mirar, otra corrida con la misma clave sigue desde ahí y todos se olvidan", async () => {
+    const personas = [
+      await personaConPerfil(e),
+      await personaConPerfil(e),
+      await personaConPerfil(e),
+      await personaConPerfil(e),
+    ];
+    const cuentas = personas.map((x) => x.cuenta);
     await e.dueno("alter table control.cuenta disable trigger user");
     await e.dueno("alter table control.sesion disable trigger user");
     try {
@@ -230,16 +232,49 @@ describe("RF-TAL-20: el perfil sin uso llega aunque tenga muchas cuentas delante
     for (let i = 0; i < 20 && t.encolados.length > 0; i++) {
       const sigue = t.encolados.shift();
       expect(sigue?.nombre).toBe("anonimizar_vencidos");
-      expect(sigue?.clave).toBe(sigue?.datos.desde);
+      // La misma clave que el cron: nunca corren dos a la vez.
+      expect(sigue?.clave).toBe("anonimizar_vencidos");
       siguientes += 1;
       await anonimizar.manejar(sigue?.datos ?? {}, "x");
     }
     expect(siguientes).toBeGreaterThan(0);
     const [f] = await e.dueno<{ n: number }>(
-      "select count(*)::int as n from empleo.perfil_postulante where cuenta_id = $1",
-      [p.cuenta],
+      "select count(*)::int as n from empleo.perfil_postulante where cuenta_id = any($1::uuid[])",
+      [cuentas],
     );
     expect(f?.n).toBe(0);
+  });
+});
+
+describe("RF-TAL-20: la fase de los perfiles no vuelve a empezar en la misma corrida", () => {
+  it("RF-TAL-20: cuando el cursor de los perfiles se acaba, las vueltas siguientes solo hacen las otras fases", async () => {
+    const llamadas: unknown[][] = [];
+    // Primera vuelta: perfiles hasta el final (cursor vacío) y postulaciones
+    // pendientes. Las siguientes: solo postulaciones, hasta que no queda nada.
+    const respuestas = [
+      { postulaciones: 1, vistas: 0, perfiles: 1, reportes: 0, cursor: null },
+      { postulaciones: 1, vistas: 0, perfiles: 0, reportes: 0, cursor: null },
+      { postulaciones: 0, vistas: 0, perfiles: 0, reportes: 0, cursor: null },
+    ];
+    const base: BaseDeEmpleo = {
+      async enTransaccion(fn) {
+        return fn({
+          consultar: async (_q, p = []) => {
+            llamadas.push([...p]);
+            return [{ r: respuestas[llamadas.length - 1] }] as never[];
+          },
+        });
+      },
+    };
+    const lista = trabajosDeEmpleo({
+      base,
+      consultas: {},
+      cola: { encolar: async () => {} },
+      lotes: { negociosPorRevisar: 1, anonimizarPorVuelta: 10, vueltasDeAnonimizar: 5 },
+    });
+    const anonimizar = lista.find((t) => t.nombre === "anonimizar_vencidos") as DefinicionDeTrabajo;
+    await anonimizar.manejar({}, "x");
+    expect(llamadas.map((p) => p[2])).toEqual([true, false, false]);
   });
 });
 

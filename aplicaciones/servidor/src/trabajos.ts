@@ -17,6 +17,7 @@ import {
   type DefinicionDeTrabajo,
   LOTES_POR_DEFECTO,
   type LotesDeTrabajos,
+  SEGUNDOS_POR_TRANSACCION,
   trabajosDeEmpleo,
 } from "@coddvisor/empleo/servidor";
 import { PgBoss } from "pg-boss";
@@ -71,6 +72,9 @@ export function baseDeTrabajos(sql: postgres.Sql): BaseDeEmpleo {
         await tx.unsafe("set local role coddvisor_trabajos");
         // Un trabajo no espera mucho a la aplicación: si falla, pg-boss lo reintenta.
         await tx.unsafe("set local lock_timeout = '5s'");
+        // Ninguna transacción pasa de este tope: con él se calcula cuánto
+        // puede durar una corrida antes de que pg-boss la dé por perdida.
+        await tx.unsafe(`set local statement_timeout = '${SEGUNDOS_POR_TRANSACCION}s'`);
         return fn({
           async consultar<F>(q: string, params: readonly unknown[] = []) {
             return (await tx.unsafe(q, [...params] as never[])) as unknown as F[];
@@ -138,19 +142,32 @@ export async function iniciarTrabajos(o: OpcionesDeTrabajos): Promise<Trabajos> 
     lotes: o.lotes,
   });
   for (const t of definiciones) {
-    await boss.createQueue(t.nombre, {
-      // Una por clave a la vez, esperando, reintentándose o corriendo.
-      policy: t.unoPorClave ? "exclusive" : "standard",
+    const opciones = {
       retryLimit: t.reintentos,
       retryDelay: o.esperaEntreReintentos ?? 30,
       retryBackoff: true,
-    });
+      ...(t.segundosMaximos ? { expireInSeconds: t.segundosMaximos } : {}),
+    };
+    // Con clave fija, uno corre y otro puede esperar (stately): así una
+    // corrida encola la siguiente. Con clave por encolado, uno por clave a la
+    // vez, esperando, reintentándose o corriendo (exclusive).
+    const policy = t.claveFija ? "stately" : t.unoPorClave ? "exclusive" : "standard";
+    // createQueue no toca una cola que ya existe: updateQueue le pone las
+    // opciones de hoy (la política no se puede cambiar después).
+    await boss.createQueue(t.nombre, { policy, ...opciones });
+    await boss.updateQueue(t.nombre, opciones);
     await boss.work<Record<string, unknown>, string>(
       t.nombre,
       { pollingIntervalSeconds: o.mirarCadaSegundos ?? 2 },
       async ([job]) => (job ? t.manejar(job.data ?? {}, job.id) : "vacío"),
     );
-    if (t.cada && o.programar !== false) await boss.schedule(t.nombre, t.cada, {}, { tz: "UTC" });
+    if (t.cada && o.programar !== false)
+      await boss.schedule(
+        t.nombre,
+        t.cada,
+        {},
+        { tz: "UTC", ...(t.claveFija ? { singletonKey: t.claveFija } : {}) },
+      );
   }
   return {
     boss,

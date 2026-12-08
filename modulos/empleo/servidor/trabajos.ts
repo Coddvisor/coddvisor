@@ -26,6 +26,16 @@ export interface LotesDeTrabajos {
   readonly vueltasDeAnonimizar: number;
 }
 
+/**
+ * Lo más que dura una transacción de un trabajo (su statement_timeout): con
+ * ella se calcula cuánto puede durar una corrida antes de que pg-boss la dé
+ * por perdida.
+ */
+export const SEGUNDOS_POR_TRANSACCION = 60;
+
+/** La clave única de anonimizar_vencidos: el cron y sus continuaciones nunca corren a la vez. */
+export const CLAVE_DE_ANONIMIZAR = "anonimizar_vencidos";
+
 export const LOTES_POR_DEFECTO: LotesDeTrabajos = {
   negociosPorRevisar: 200,
   anonimizarPorVuelta: 500,
@@ -49,6 +59,14 @@ export interface DefinicionDeTrabajo {
   readonly reintentos: number;
   /** Uno por clave a la vez (la del encolado): no hay dos iguales esperando ni corriendo. */
   readonly unoPorClave: boolean;
+  /**
+   * Una sola clave para todo el trabajo: la del cron y la de lo que el
+   * trabajo encola de sí mismo. Corre uno a la vez, y otro puede esperar
+   * mientras tanto (para que una corrida encole la siguiente).
+   */
+  readonly claveFija?: string;
+  /** Cuántos segundos puede durar una corrida antes de que se dé por perdida y se reintente. */
+  readonly segundosMaximos?: number;
   /** Lo que hace. id es el del trabajo: el mismo en cada reintento. */
   manejar(datos: Readonly<Record<string, unknown>>, id: string): Promise<string>;
 }
@@ -133,20 +151,27 @@ export function trabajosDeEmpleo(d: DependenciasDeTrabajos): DefinicionDeTrabajo
       cada: "30 * * * *",
       reintentos: 3,
       unoPorClave: true,
+      claveFija: CLAVE_DE_ANONIMIZAR,
+      // La peor corrida: cada vuelta hasta su statement_timeout, y un margen.
+      segundosMaximos: lotes.vueltasDeAnonimizar * SEGUNDOS_POR_TRANSACCION + 60,
       async manejar(datos) {
         const total = { postulaciones: 0, vistas: 0, perfiles: 0, reportes: 0 };
         // Una corrida que siguió a otra empieza donde aquella dejó las cuentas sin uso.
         let cursor: string | null =
           typeof datos.desde === "string" && UUID.test(datos.desde) ? datos.desde : null;
         let vueltas = 0;
+        // Cuando la fase de los perfiles recorrió todos, no vuelve a empezar
+        // en esta corrida aunque las otras fases sigan con trabajo.
+        let perfiles = true;
         // Cada vuelta, su propia transacción: lo hecho queda aunque la siguiente falle.
         while (vueltas < lotes.vueltasDeAnonimizar) {
           vueltas += 1;
           const desde: string | null = cursor;
+          const conPerfiles = perfiles;
           const filas: { r: VueltaDeAnonimizar }[] = await d.base.enTransaccion((tx) =>
             tx.consultar<{ r: VueltaDeAnonimizar }>(
-              "select empleo.trabajo_anonimizar_vencidos($1, $2) as r",
-              [lotes.anonimizarPorVuelta, desde],
+              "select empleo.trabajo_anonimizar_vencidos($1, $2, $3) as r",
+              [lotes.anonimizarPorVuelta, desde, conPerfiles],
             ),
           );
           const v: VueltaDeAnonimizar | undefined = filas[0]?.r;
@@ -156,12 +181,17 @@ export function trabajosDeEmpleo(d: DependenciasDeTrabajos): DefinicionDeTrabajo
           total.perfiles += v.perfiles;
           total.reportes += v.reportes;
           cursor = v.cursor;
+          if (!cursor) perfiles = false;
           if (v.postulaciones + v.vistas + v.perfiles + v.reportes === 0 && !cursor) break;
         }
-        // Se acabaron las vueltas con cuentas por mirar: otra corrida sigue
-        // desde ahí, para que las de más adelante también lleguen a su plazo.
+        // Se acabaron las vueltas con perfiles por mirar: otra corrida sigue
+        // desde ahí, con la misma clave que el cron (espera a que esta termine).
         if (cursor)
-          await d.cola.encolar("anonimizar_vencidos", { desde: cursor }, { unoPorClave: cursor });
+          await d.cola.encolar(
+            "anonimizar_vencidos",
+            { desde: cursor },
+            { unoPorClave: CLAVE_DE_ANONIMIZAR },
+          );
         return `vueltas ${vueltas}: ${total.postulaciones} postulaciones, ${total.vistas} vistas, ${total.perfiles} perfiles, ${total.reportes} reportes`;
       },
     },
