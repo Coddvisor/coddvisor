@@ -12,9 +12,9 @@
 -- parámetros del país (paquetes/paises/pe/semillas.ts); con qué crece cada
 -- unidad de pago, un dato de su catálogo. Debajo del umbral rige solo la
 -- conversión por unidad, como antes. Lo explica
--- arquitectura/propuestas/talento.md, «El mínimo de ley en cada opción». Solo
--- agrega. Sin errores propios nuevos: lo que falta es CV047 (diasPorSemana) y
--- lo que queda debajo, CV049.
+-- arquitectura/talento/propuestas/talento.md, «El mínimo de ley en cada
+-- opción». Solo agrega. Sin errores propios nuevos: lo que falta es CV047
+-- (diasPorSemana) y lo que queda debajo, CV049.
 -- Corre en una sola transacción, la del aplicador.
 set local lock_timeout = '1s';
 set local statement_timeout = '30s';
