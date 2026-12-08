@@ -43,7 +43,8 @@ pagina-angosta volver aviso-s info espejo persona-f doble dato datos bloque__enc
 mapa-escala opcion-sede caminos
 enc enc__bajada enc__acciones barra-meta tarjeta-plana lista fila-p fila-p__fin sigue hitos-mini
 dos-col pegado hitos hito hito__punto chat chat__msgs chat__escribir plantillas mio sistema enlace-peligro fila-botones
-fila-c cuadro grande soltar encima trabajos trabajo doc doc__acc lista-sedes sede-fila__nom pagina-entrar o-sep fila-ayuda fila-boton avatar-56 como error-campo rejilla-2`.split(/\s+/));
+fila-c cuadro grande soltar encima trabajos trabajo doc doc__acc lista-sedes sede-fila__nom pagina-entrar o-sep fila-ayuda fila-boton avatar-56 como error-campo rejilla-2
+acciones accion principal cifras cifra-c pendiente mini-cifras tabla-caja tabla-scroll tabla num der cuenta-t menu menu__titulo`.split(/\s+/));
 
 // Las reglas de base de la maqueta que no llevan clase: van con su selector de producción.
 const BASE = new Map([
@@ -64,7 +65,7 @@ const BASE = new Map([
 // declara dos con el mismo nombre, vale la primera: la segunda («aparece» con
 // rebote) es la entrada de la tarjeta flotante, que la vitrina no copia, y el
 // velo de los paneles necesita el fundido de la primera.
-const ANIMACIONES = { flota: 'v-flota', respira: 'v-respira', aparece: 'v-aparece', entraDerecha: 'v-entra-derecha', saleDerecha: 'v-sale-derecha', entraAbajo: 'v-entra-abajo' };
+const ANIMACIONES = { flota: 'v-flota', respira: 'v-respira', aparece: 'v-aparece', baja: 'v-baja', entraDerecha: 'v-entra-derecha', saleDerecha: 'v-sale-derecha', entraAbajo: 'v-entra-abajo' };
 
 // Lo que es del armazón de la maqueta (su marco, su franja de prueba, su cabecera) no se copia.
 const DEL_ARMAZON = /#app|#fuera|#marco|#capas|#escenario|body|html|\.shell-v|\.cab-v|\.pie-v|\.tabs-cel|\.prueba/;

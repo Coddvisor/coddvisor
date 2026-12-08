@@ -27,6 +27,7 @@
 .vitrina .ic-16 { width: 16px; height: 16px; }
 .vitrina .ic-24 { width: 24px; height: 24px; }
 .vitrina .oculto { position: absolute !important; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.vitrina .num { font-variant-numeric: tabular-nums; white-space: nowrap; }
 .vitrina .suave { color: var(--texto-3); }
 .vitrina .medio { color: var(--texto-2); }
 .vitrina .chico { font-size: var(--t-small); }
@@ -114,6 +115,12 @@
 .vitrina a.tarjeta, .vitrina button.tarjeta { color: inherit; text-decoration: none; text-align: left; cursor: pointer; transition: transform 120ms var(--ease), border-color var(--m-out) var(--ease), box-shadow var(--m-out) var(--ease); }
 .vitrina a.tarjeta:hover, .vitrina button.tarjeta:hover { transform: translateY(-2px); border-color: color-mix(in srgb, var(--tinta) 16%, var(--borde)); box-shadow: var(--sombra-hover); transition-duration: 180ms; }
 .vitrina a.tarjeta:active, .vitrina button.tarjeta:active { transform: scale(.99); }
+.vitrina .cifras { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); border: 1px solid var(--borde); border-radius: var(--r-card); background: var(--tarjeta); overflow: hidden; box-shadow: var(--sombra-reposo); }
+.vitrina .cifra-c { padding: var(--s-4) var(--s-5); display: flex; flex-direction: column; gap: 4px; border-left: 1px solid var(--borde); }
+.vitrina .cifra-c:first-child { border-left: 0; }
+.vitrina .cifra-c b { font-size: var(--t-cifra); font-weight: 500; line-height: 1.2; }
+.vitrina .cifra-c .estado { margin-top: 2px; }
+.vitrina .cifra-c .enlace { margin-top: auto; font-size: var(--t-small); }
 .vitrina .dos-col { display: grid; grid-template-columns: minmax(0, 1fr) 360px; gap: var(--s-5); align-items: start; }
 .vitrina .pegado { position: sticky; top: var(--bajo-cabecera); display: flex; flex-direction: column; gap: var(--s-4); }
 .vitrina .lista > * + * { border-top: 1px solid var(--borde); }
@@ -252,8 +259,35 @@
 .vitrina .dato { display: grid; grid-template-columns: 140px minmax(0, 1fr); gap: var(--s-3); padding: var(--s-2) 0; font-size: 15px; }
 .vitrina .dato dt { color: var(--texto-3); font-size: var(--t-small); }
 .vitrina .dato dd { margin: 0; }
+.vitrina .tabla-caja { background: var(--tarjeta); border: 1px solid var(--borde); border-radius: var(--r-card); overflow: hidden; box-shadow: var(--sombra-reposo); }
+.vitrina .tabla-scroll { overflow-x: auto; }
+.vitrina .tabla { width: 100%; border-collapse: separate; border-spacing: 0; font-size: var(--t-small); }
+.vitrina .tabla th { height: 44px; padding: 0 var(--s-3); text-align: left; font-size: var(--t-label); font-weight: 500; color: var(--texto-3); border-bottom: 1px solid var(--borde); white-space: nowrap; }
+.vitrina .tabla td { height: var(--alto-fila); padding: var(--s-2) var(--s-3); border-bottom: 1px solid var(--borde); vertical-align: middle; }
+.vitrina .tabla th:first-child, .vitrina .tabla td:first-child { padding-left: var(--s-5); }
+.vitrina .tabla .der { text-align: right; }
+.vitrina .tabla .doble { display: flex; flex-direction: column; line-height: 1.35; }
+.vitrina .tabla .doble a { color: var(--tinta); font-weight: 500; text-decoration: none; }
+.vitrina .tabla .doble a:hover { text-decoration: underline; text-underline-offset: 3px; }
+.vitrina .tabla .doble span { color: var(--texto-3); font-size: var(--t-label); }
 .vitrina .persona-f { display: flex; align-items: center; gap: var(--s-3); }
+.vitrina .acciones { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--s-3); }
+.vitrina .accion { display: flex; align-items: center; gap: var(--s-3); min-height: 76px; padding: var(--s-3) var(--s-4); border-radius: var(--r-card); }
+.vitrina .accion .cuadro { width: 40px; height: 40px; border-radius: 10px; display: grid; place-items: center; background: var(--superficie); color: var(--tinta); flex: none; }
+.vitrina .accion.principal { background: var(--boton); color: var(--boton-texto); border-color: transparent; box-shadow: inset 0 calc(var(--filete) * -1) 0 var(--ambar-tostado); }
+.vitrina .accion.principal .cuadro { background: color-mix(in srgb, var(--blanco) 35%, transparent); color: var(--cobalto); }
+.vitrina .accion b { font-weight: 500; }
+.vitrina .pendiente { display: grid; grid-template-columns: 40px minmax(0, 1fr) auto; gap: var(--s-3); align-items: center; padding: var(--s-4) var(--s-5); }
+.vitrina .pendiente .cuadro { width: 40px; height: 40px; border-radius: 10px; display: grid; place-items: center; background: var(--superficie); }
+.vitrina .pendiente .cuadro.aviso { background: var(--aviso-fondo); color: var(--aviso); }
+.vitrina .pendiente b { font-weight: 500; }
+.vitrina .pendiente p { font-size: var(--t-small); color: var(--texto-2); }
 .vitrina .velo { position: absolute; inset: 0; background: var(--velo); animation: v-aparece var(--m-panel) var(--ease); }
+.vitrina .menu { position: absolute; min-width: 230px; max-width: 320px; padding: var(--s-2); border-radius: var(--r-panel); background: var(--tarjeta); border: 1px solid var(--borde); box-shadow: var(--sombra-flota); display: flex; flex-direction: column; gap: 2px; animation: v-baja var(--m-panel) var(--ease); max-height: 70%; overflow: auto; }
+.vitrina .menu button, .vitrina .menu a { display: flex; align-items: center; gap: var(--s-3); min-height: 44px; padding: 0 var(--s-3); border: 0; border-radius: var(--r-control); background: transparent; cursor: pointer; text-align: left; color: var(--tinta); text-decoration: none; font-size: 15px; }
+.vitrina .menu button:hover, .vitrina .menu a:hover, .vitrina .menu button:focus-visible { background: var(--fila-hover); outline: none; }
+.vitrina .menu .menu__titulo { padding: var(--s-2) var(--s-3) var(--s-1); font-size: var(--t-label); color: var(--texto-3); font-weight: 500; }
+.vitrina .menu hr { border: 0; height: 1px; background: var(--borde); margin: var(--s-1) 0; }
 .vitrina .panel { position: absolute; top: 0; right: 0; bottom: 0; width: min(560px, 100%); background: var(--fondo); border-left: 1px solid var(--borde); box-shadow: var(--sombra-flota); display: flex; flex-direction: column; animation: v-entra-derecha var(--m-panel) var(--ease); font-family: var(--f-texto); }
 .vitrina .panel.cerrando { animation: v-sale-derecha var(--m-cerrar) var(--ease) forwards; }
 .vitrina .panel__enc { display: flex; align-items: center; gap: var(--s-3); padding: var(--s-3) var(--s-3) var(--s-3) var(--s-5); border-bottom: 1px solid var(--borde); min-height: 64px; }
@@ -274,6 +308,7 @@
 .vitrina .casilla input:disabled, .vitrina .casilla input:disabled + span { opacity: .45; cursor: not-allowed; }
 .vitrina .o-sep { display: flex; align-items: center; gap: var(--s-3); color: var(--texto-3); font-size: var(--t-small); }
 .vitrina .o-sep::before, .vitrina .o-sep::after { content: ""; flex: 1; height: 1px; background: var(--borde); }
+.vitrina .cuenta-t { font-family: var(--f-cifra); font-variant-numeric: tabular-nums; font-weight: 500; font-size: 17px; }
 .vitrina .fila-c { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: var(--s-3); align-items: center; padding: var(--s-4) var(--s-5); }
 .vitrina .fila-c b { font-weight: 500; }
 .vitrina .fila-c .cuadro { width: 40px; height: 40px; border-radius: 10px; display: grid; place-items: center; background: var(--superficie); color: var(--texto-2); }
@@ -297,7 +332,12 @@
 .vitrina .datos .dato + .dato { border-top: 1px solid var(--borde); }
 .vitrina .det-lado { position: sticky; top: var(--bajo-cabecera); max-height: calc(100vh - 200px); overflow: auto; border: 1px solid var(--borde); border-radius: var(--r-card); background: var(--tarjeta); padding: var(--s-5) var(--s-5) 0; }
 .vitrina .det-lado .pie-det { background: var(--tarjeta); margin: 0 calc(var(--s-5) * -1); padding: var(--s-3) var(--s-5); }
+.vitrina .mini-cifras { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--s-2); }
+.vitrina .mini-cifras div { display: flex; flex-direction: column; gap: 2px; padding: var(--s-3); border-radius: var(--r-panel); background: var(--superficie); }
+.vitrina .mini-cifras b { font-size: 22px; font-weight: 500; }
+.vitrina .mini-cifras span { font-size: var(--t-label); color: var(--texto-3); }
 @keyframes v-aparece { from { opacity: 0; } }
+@keyframes v-baja { from { opacity: 0; translate: 0 -4px; } }
 @keyframes v-entra-derecha { from { opacity: .4; translate: 24px 0; } }
 @keyframes v-sale-derecha { to { opacity: 0; translate: 24px 0; } }
 @keyframes v-entra-abajo { from { translate: 0 40px; opacity: .6; } }
@@ -306,6 +346,7 @@
   .vitrina .banda-v__dentro { padding: var(--s-6) var(--s-5) var(--s-5); }
   .vitrina .dos-col { grid-template-columns: minmax(0, 1fr) 320px; }
   .vitrina .maestro { grid-template-columns: minmax(0, 360px) minmax(0, 1fr); }
+  .vitrina .acciones { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 @media (max-width: 979px) {
   .vitrina .dos-col, .vitrina .maestro { grid-template-columns: minmax(0, 1fr); }
@@ -325,7 +366,14 @@
   .vitrina .buscador { grid-template-columns: minmax(0, 1fr); }
   .vitrina .cifras-v { gap: var(--s-4); }
   .vitrina .cifras-v b { font-size: 20px; }
+  .vitrina .cifras { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .vitrina .cifra-c { padding: var(--s-3) var(--s-4); border-top: 1px solid var(--borde); }
+  .vitrina .cifra-c:nth-child(odd) { border-left: 0; }
+  .vitrina .cifra-c:nth-child(-n+2) { border-top: 0; }
+  .vitrina .cifra-c b { font-size: 22px; }
   .vitrina .rejilla-2 { grid-template-columns: minmax(0, 1fr); }
+  .vitrina .acciones { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .vitrina .accion { flex-direction: column; align-items: flex-start; min-height: 96px; }
   .vitrina .fotos { height: 170px; }
   .vitrina .foto:not(:first-child) span { display: none; }
   .vitrina .escalera.grande { grid-template-columns: minmax(0, 1fr); }
@@ -334,6 +382,8 @@
   .vitrina .fila-c > :last-child { grid-column: 2; justify-self: start; }
   .vitrina .fila-p { grid-template-columns: minmax(0, 1fr); }
   .vitrina .fila-p__fin { flex-direction: row; flex-wrap: wrap; align-items: center; justify-content: space-between; }
+  .vitrina .mini-cifras b { font-size: 18px; }
+  .vitrina .tabla th:first-child, .vitrina .tabla td:first-child { padding-left: var(--s-4); }
   .vitrina .ocultar-cel { display: none !important; }
   .vitrina .dato { grid-template-columns: minmax(0, 1fr); gap: 0; }
   .vitrina .panel { width: 100%; animation-name: v-entra-abajo; }
@@ -468,3 +518,19 @@ body.con-barra .vitrina .pie-det { bottom: calc(var(--alto-barra) + env(safe-are
 /* Mi perfil (etapa 2c). Un lugar que se llena después (el CV, los trabajos anteriores) no deja un hueco
    mientras está vacío: en la maqueta siempre trae algo. */
 .vitrina .bloque > div:empty { display: none; }
+/* El inicio del negocio y Mis avisos (etapa 3a). Sin el cartel (llega en la etapa 4), las acciones son dos o tres:
+   se reparten la fila. Con dos columnas, si quedan impares, «Publicar» ocupa la fila entera. */
+.vitrina .acciones { grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); }
+@media (max-width: 1199px) {
+  .vitrina .acciones { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-auto-flow: row; }
+  .vitrina .acciones > :first-child:nth-last-child(odd) { grid-column: 1 / -1; }
+}
+/* La columna de «Por resolver» lleva también a su gente, que en la maqueta tiene su propia pantalla (etapa 4). */
+.vitrina .columna-v { display: grid; gap: var(--s-6); align-content: start; }
+/* En el celular, «postularon» no cabe entero en su cifra chica: la maqueta lo deja entrar en el relleno de la
+   caja y la regla de arriba lo partiría en dos. Los rótulos de estas cifras son palabras del catálogo, cortas. */
+.vitrina .mini-cifras span { overflow-wrap: normal; }
+/* El menú de cada aviso es un popover del navegador, como el de la cuenta: fijo sobre la ventana, junto a su
+   botón (app.js lo ubica). La maqueta lo crea al abrirlo; aquí ya está en la fila y, cerrado, no se ve. */
+.vitrina .menu[popover] { position: fixed; inset: auto; margin: 0; }
+.vitrina .menu[popover]:not(:popover-open) { display: none; }

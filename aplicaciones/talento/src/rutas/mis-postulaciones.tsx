@@ -198,7 +198,12 @@ function Detalle() {
   const errorDe = (que: Accion) => (fallo?.que === que ? fallo.texto : null);
   const tituloDeLaEntrevista = useRef<HTMLHeadingElement>(null);
 
-  /** Una operación de la persona: al terminar bien, la página se vuelve a leer. */
+  /**
+   * Una operación de la persona: al terminar bien, la página se vuelve a leer.
+   * Sigue ocupada hasta que llega lo nuevo: mientras tanto, ningún botón manda
+   * otro pedido. Sin `sync`, el enrutador vuelve a leer por detrás y la espera
+   * termina antes.
+   */
   async function hacer<T>(
     que: Accion,
     clave: string,
@@ -207,13 +212,16 @@ function Detalle() {
   ) {
     setOcupado(que);
     setFallo(null);
-    const r = await operar<T>(clave, ruta, { cuerpo });
-    setOcupado(null);
-    if (!r.ok) return setFallo({ que, texto: textoDelFallo(r) });
-    setPreguntando(null);
-    await router.invalidate();
-    // El botón que se tocó ya no está: el foco va al título de la entrevista, no se pierde.
-    if (que === "aceptar" || que === "cancelar") tituloDeLaEntrevista.current?.focus();
+    try {
+      const r = await operar<T>(clave, ruta, { cuerpo });
+      if (!r.ok) return setFallo({ que, texto: textoDelFallo(r) });
+      setPreguntando(null);
+      await router.invalidate({ sync: true });
+      // El botón que se tocó ya no está: el foco va al título de la entrevista, no se pierde.
+      if (que === "aceptar" || que === "cancelar") tituloDeLaEntrevista.current?.focus();
+    } finally {
+      setOcupado(null);
+    }
   }
 
   const retirar = () =>

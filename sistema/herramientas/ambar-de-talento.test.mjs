@@ -64,6 +64,7 @@ export const PERMITIDO = {
     '.vitrina { --franja }': FRANJA,
     '.vitrina [data-tema] { --franja }': FRANJA,
     '.vitrina .btn-1': BOTON,
+    '.vitrina .accion.principal': BOTON,
   },
   'prototipos/talento-rediseno/estilo.css': {
     ':root { --franja }': FRANJA,
@@ -82,7 +83,7 @@ export const PERMITIDO = {
 export const FALTA_QUITAR = {
   'prototipos/talento/estilo.css': {
     '.archivo-cv > .icono': { etapa: '3', donde: 'el CV y los documentos en la ficha de quien postula' },
-    '.medidor.agotado span': { etapa: '3', donde: 'el medidor de publicaciones del negocio cuando se llena' },
+    '.medidor.agotado span': { etapa: '3', donde: 'el medidor de Planes y de Mi equipo cuando se llena' },
     '.confirmacion': { etapa: '3', donde: 'las habilidades confirmadas en la ficha de quien postula' },
     '.respuesta .icono': { etapa: '3', donde: 'la ficha del negocio en Datos del negocio' },
     'input[type=range]': { etapa: '3', donde: 'la calculadora de Planes' },
@@ -103,9 +104,9 @@ export const FALTA_QUITAR = {
     '.menu-sitio-producto': { etapa: '4', donde: 'la muestra del menú del sitio (#/sitio)' },
   },
   'prototipos/talento/ritmo.css': {
-    '.cifras > .cifra-tile:nth-child(4n + 1) .cifra-tile-nombre .icono': { etapa: '3', donde: 'las cifras del panel del negocio y de Pagos' },
-    ':root[data-tema="claro"] .cifras > .cifra-tile:nth-child(4n + 3)': { etapa: '3', donde: 'las cifras del panel del negocio y de Pagos' },
-    ':root[data-tema="claro"] .cifras > .cifra-tile:nth-child(4n + 3) .cifra-tile-nombre .icono': { etapa: '3', donde: 'las cifras del panel del negocio y de Pagos' },
+    '.cifras > .cifra-tile:nth-child(4n + 1) .cifra-tile-nombre .icono': { etapa: '3', donde: 'las cifras de Pagos y de un aviso' },
+    ':root[data-tema="claro"] .cifras > .cifra-tile:nth-child(4n + 3)': { etapa: '3', donde: 'las cifras de Pagos y de un aviso' },
+    ':root[data-tema="claro"] .cifras > .cifra-tile:nth-child(4n + 3) .cifra-tile-nombre .icono': { etapa: '3', donde: 'las cifras de Pagos y de un aviso' },
     '.plan-recomendado': { etapa: '3', donde: 'el borde del plan recomendado en Planes' },
   },
   'prototipos/talento-rediseno/estilo.css': {
