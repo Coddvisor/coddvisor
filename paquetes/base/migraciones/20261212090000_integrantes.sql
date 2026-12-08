@@ -15,14 +15,20 @@
 --   CV089  solo el dueño principal da, quita o toca el rol de dueño (RF-NEG-04)
 --   CV090  una puerta de identidad sin una membresía vigente, o lo pedido no es del negocio
 --   CV091  la persona ya es integrante del negocio o ya tiene una invitación pendiente
---   CV092  ese cambio de situación no se hace, o es sobre la propia membresía
+--   CV092  ese cambio de situación no se hace, o es sobre la propia membresía;
+--          con «de_baja» en el detalle, a quien está de baja se lo vuelve a invitar
 --   CV093  un integrante no lee ni toca su propia postulación
 -- Usa además CV043, CV044, CV051, CV055 y CV057 como empleo.
 -- Orden de los candados: identidad.integrantes|negocio, después la operación
 -- (op_id), la fila de la invitación o de la membresía (for update), la persona
 -- (empleo.persona|cuenta, en el disparador que copia la membresía) y al final
--- el principal|negocio. Las puertas de empleo no traban la membresía: revisan
--- el permiso otra vez después de cada espera.
+-- el principal|negocio. Aceptar prueba antes el de la persona que acepta, sin
+-- esperar: si lo tiene otra operación (olvidarla, el trabajo
+-- anonimizar_vencidos), responde «intente de nuevo» sin haber trabado el
+-- negocio. Olvidar a una persona, con su candado, toma las filas de sus
+-- invitaciones pendientes sin pasar por el de los integrantes. Las puertas de
+-- empleo no traban la membresía: revisan el permiso otra vez después de cada
+-- espera.
 -- Corre en una sola transacción, la del aplicador.
 set local lock_timeout = '1s';
 set local statement_timeout = '30s';
@@ -106,11 +112,11 @@ create table identidad.invitacion (
   constraint invitacion_creado_por_fkey foreign key (creado_por) references control.cuenta (id) on delete restrict,
   constraint invitacion_actualizado_por_fkey foreign key (actualizado_por) references control.cuenta (id) on delete restrict
 );
-comment on table identidad.invitacion is 'Las invitaciones a sumarse a un negocio con un rol (RF-TAL-18). Es custodia: la escriben solo las puertas de identidad. El enlace se muestra una vez; aquí queda su resumen.';
+comment on table identidad.invitacion is 'Las invitaciones a sumarse a un negocio con un rol (RF-TAL-18). Es custodia: la escriben y la leen solo las puertas de identidad (la aplicación no la lee directo). Aquí queda el resumen del token del enlace, nunca el token.';
 comment on column identidad.invitacion.tenant_id is 'El negocio.';
 comment on column identidad.invitacion.id is 'UUIDv7.';
-comment on column identidad.invitacion.correo is '[personal] El correo invitado, en minúsculas. Solo mientras está pendiente: se vacía al aceptar, cancelar o vencer.';
-comment on column identidad.invitacion.token_resumen is 'SHA-256 en hexadecimal del token del enlace. Nunca el token en claro.';
+comment on column identidad.invitacion.correo is '[personal] El correo invitado, en minúsculas. Solo mientras está pendiente: se vacía al aceptar, cancelar o vencer, y al olvidar a la persona.';
+comment on column identidad.invitacion.token_resumen is 'SHA-256 en hexadecimal del token del enlace, que la base deriva del op_id con su secreto (identidad.token_de_invitacion). Nunca el token en claro.';
 comment on column identidad.invitacion.rol_codigo is 'El rol que da al aceptar.';
 comment on column identidad.invitacion.establecimiento_id is 'El local donde vale el rol. Vacío: en todo el negocio.';
 comment on column identidad.invitacion.vence_en is 'Hasta cuándo se puede aceptar (identidad.dias_de_la_invitacion). El alta permitida del correo vence a la misma hora.';
@@ -142,12 +148,12 @@ create table identidad.operacion (
   constraint operacion_creado_por_fkey foreign key (creado_por) references control.cuenta (id) on delete restrict,
   constraint operacion_actualizado_por_fkey foreign key (actualizado_por) references control.cuenta (id) on delete restrict
 );
-comment on table identidad.operacion is 'Cada operación de identidad ya hecha en un negocio, por su op_id: repetirla responde lo mismo (principio 7). Guarda solo la huella de lo pedido y lo que respondió, sin datos de personas.';
+comment on table identidad.operacion is 'Cada operación de identidad ya hecha en un negocio, por su op_id: repetirla responde lo mismo (principio 7). Guarda la huella de lo pedido, firmada con el secreto de la base, y lo que respondió, sin datos de personas. La leen solo las puertas de identidad.';
 comment on column identidad.operacion.tenant_id is 'El negocio.';
 comment on column identidad.operacion.id is 'UUIDv7.';
 comment on column identidad.operacion.op_id is 'El número de la operación, que manda el cliente.';
 comment on column identidad.operacion.tipo is 'Qué operación: invitar, cancelar_invitacion, cambiar_rol, cambiar_situacion o agregar_local.';
-comment on column identidad.operacion.huella is 'SHA-256 de lo pedido: el mismo op_id con otros datos es CV051.';
+comment on column identidad.operacion.huella is '[personal] La huella de lo pedido, firmada con el secreto de la base (identidad.huella): el mismo op_id con otros datos es CV051. La de invitar lleva el correo mientras la invitación está pendiente; al vaciarla, pasa a la huella sin el correo.';
 comment on column identidad.operacion.resultado is 'Lo que respondió: identificadores y versiones, nunca un correo.';
 comment on column identidad.operacion.creado_en is 'Cuándo se hizo. Lo pone la base.';
 comment on column identidad.operacion.creado_por is 'Quién la hizo. Lo pone la base.';
@@ -155,10 +161,18 @@ comment on column identidad.operacion.actualizado_en is 'Cuándo cambió por úl
 comment on column identidad.operacion.actualizado_por is 'Quién la cambió por última vez. Lo pone la base.';
 comment on column identidad.operacion.version is 'Sube en cada cambio. La pone la base.';
 
+alter table identidad.operacion alter column huella set statistics 0;
+
 select nucleo.preparar_tabla('identidad.invitacion', 'custodia');
 select nucleo.preparar_tabla('identidad.operacion', 'custodia');
 select nucleo.prohibir_borrado('identidad.invitacion');
 select nucleo.prohibir_borrado('identidad.operacion');
+-- El correo, el resumen del token y la huella no se leen con un select
+-- directo: salen solo por las puertas de identidad, que piden su permiso
+-- (invitaciones_pendientes, integrantes). La custodia da lectura a la
+-- aplicación; estas dos, no.
+revoke select on table identidad.invitacion from coddvisor_app, coddvisor_libros;
+revoke select on table identidad.operacion from coddvisor_app, coddvisor_libros;
 
 create unique index invitacion_token on identidad.invitacion (tenant_id, token_resumen);
 create index invitacion_pendiente on identidad.invitacion (tenant_id, vence_en) where situacion = 'pendiente' and estado = 'activo';
@@ -168,16 +182,19 @@ create index invitacion_membresia on identidad.invitacion (tenant_id, membresia_
 create index invitacion_cuenta on identidad.invitacion (tenant_id, cuenta_que_acepto);
 create index invitacion_rol on identidad.invitacion (tenant_id, rol_codigo);
 create unique index operacion_unica on identidad.operacion (tenant_id, op_id) where estado = 'activo';
+create index operacion_de_invitar on identidad.operacion (tenant_id, (resultado ->> 'id')) where tipo = 'invitar';
 
 -- El alta permitida que da una invitación vence con ella.
 alter table control.alta_permitida add column invitacion_id uuid, add column negocio_id uuid,
   add constraint alta_permitida_negocio_fkey foreign key (negocio_id) references nucleo.tenant (id) on delete restrict,
   add constraint alta_permitida_invitacion_con_negocio check ((invitacion_id is null) = (negocio_id is null));
-comment on column control.alta_permitida.invitacion_id is 'La invitación que dio esta alta, si la dio una. Sin clave foránea: la invitación es de un negocio y esta tabla no. Se desactiva al aceptar o cancelar; al vencer, además pierde el correo (identidad.vaciar_invitaciones_vencidas).';
+comment on column control.alta_permitida.invitacion_id is 'La invitación que dio esta alta, si la dio una. Sin clave foránea: la invitación es de un negocio y esta tabla no. Al aceptar, cancelar o vencer la invitación, o al olvidar a la persona, el alta se desactiva y su correo pasa a aceptada:<id>, cancelada:<id> o vencida:<id> (identidad.olvidar_correo_de_invitacion).';
 comment on column control.alta_permitida.negocio_id is 'El negocio de la invitación que dio esta alta, si la dio una: con él, el trabajo que vacía las vencidas abre ese negocio. No se llama tenant_id: esta tabla es del plano de control.';
 create index alta_permitida_invitacion on control.alta_permitida (invitacion_id) where invitacion_id is not null;
+-- Las altas de invitación que todavía guardan un correo: el trabajo vacía las
+-- que vencieron, activas o no.
 create index alta_permitida_invitacion_vencida on control.alta_permitida (vigente_hasta, id)
-  where invitacion_id is not null and estado = 'activo';
+  where invitacion_id is not null and correo !~ '^(aceptada|cancelada|vencida):';
 create index alta_permitida_negocio on control.alta_permitida (negocio_id) where negocio_id is not null;
 
 -- ---------------------------------------------------------------------------
@@ -345,12 +362,18 @@ $$;
 comment on function identidad.exigir_permiso(text, uuid, boolean, uuid, boolean) is 'La pregunta del permiso de las puertas de identidad. Sin membresía vigente, CV090; sin el permiso (o sin él en todo el negocio, si se pide), CV044; con el permiso solo en otro local, CV043; para lo que da acceso con un permiso grave, sin el segundo paso de la sesión, CV088. Devuelve la membresía de quien actúa.';
 
 create function identidad.huella(p_pedido jsonb) returns text
-  language sql immutable
+  language sql stable
   set search_path = ''
-  as $$ select pg_catalog.encode(pg_catalog.sha256(pg_catalog.convert_to(p_pedido::text, 'UTF8')), 'hex') $$;
-comment on function identidad.huella(jsonb) is 'La huella (SHA-256) de lo pedido en una operación.';
+  as $$ select nucleo.firma_del_contexto('identidad.huella|' || p_pedido::text) $$;
+comment on function identidad.huella(jsonb) is 'La huella de lo pedido en una operación, firmada con el secreto de la base: con una lista de correos y sin el secreto no se confirma a quién se invitó.';
 
-create function identidad.operacion_hecha(p_op_id uuid, p_tipo text, p_huella text) returns jsonb
+create function identidad.token_de_invitacion(p_tenant uuid, p_op_id uuid) returns text
+  language sql stable
+  set search_path = ''
+  as $$ select nucleo.firma_del_contexto('identidad.invitacion|' || p_tenant::text || '|' || p_op_id::text) $$;
+comment on function identidad.token_de_invitacion(uuid, uuid) is 'El token del enlace de la invitación con ese op_id en ese negocio, derivado con el secreto de la base: repetir invitar con el mismo op_id da el mismo enlace sin guardarlo en claro. Sin el secreto no se adivina.';
+
+create function identidad.operacion_hecha(p_op_id uuid, p_tipo text, p_huella text, p_huella_vaciada text default null) returns jsonb
   language plpgsql volatile
   set search_path = ''
   as $$
@@ -369,13 +392,13 @@ begin
   if not found then
     return null;
   end if;
-  if v_tipo <> p_tipo or v_huella <> p_huella then
+  if v_tipo <> p_tipo or (v_huella <> p_huella and v_huella is distinct from p_huella_vaciada) then
     raise exception 'El op_id % ya se usó con otros datos', p_op_id using errcode = 'CV051';
   end if;
   return v_resultado;
 end
 $$;
-comment on function identidad.operacion_hecha(uuid, text, text) is 'Lo que respondió la operación con ese op_id en el negocio abierto, o vacío si no se hizo. Traba el op_id hasta el final de la transacción. El mismo op_id con otros datos es CV051.';
+comment on function identidad.operacion_hecha(uuid, text, text, text) is 'Lo que respondió la operación con ese op_id en el negocio abierto, o vacío si no se hizo. Traba el op_id hasta el final de la transacción. El mismo op_id con otros datos es CV051; vale también la huella sin datos personales que queda al vaciarlos (p_huella_vaciada).';
 
 create function identidad.anotar_operacion(p_op_id uuid, p_tipo text, p_huella text, p_resultado jsonb) returns void
   language sql volatile
@@ -392,15 +415,47 @@ create function identidad.trabar_integrantes(p_tenant uuid) returns void
   as $$ select pg_catalog.pg_advisory_xact_lock(pg_catalog.hashtextextended('identidad.integrantes|' || p_tenant::text, 0)) $$;
 comment on function identidad.trabar_integrantes(uuid) is 'El primer candado de toda puerta que suma, quita o cambia integrantes de un negocio: invitar, aceptar, cancelar, cambiar el rol y la situación van en fila.';
 
-create function identidad.vencer_invitaciones() returns void
-  language sql volatile
+create function identidad.olvidar_correo_de_invitacion(p_invitacion uuid, p_marcador text) returns void
+  language plpgsql volatile
   set search_path = ''
   as $$
+begin
+  if p_marcador is null or p_marcador not in ('aceptada', 'cancelada', 'vencida') then
+    raise exception 'El marcador % no existe', p_marcador using errcode = '22023';
+  end if;
+  -- El alta no admite un correo vacío: pasa a un marcador que no es el correo.
+  update control.alta_permitida
+     set correo = p_marcador || ':' || id::text,
+         estado = case when estado = 'activo' then 'inactivo' else estado end
+   where invitacion_id = p_invitacion and correo !~ '^(aceptada|cancelada|vencida):';
+  -- La huella de invitar deja de llevar el correo: queda la del rol y el local.
+  update identidad.operacion o
+     set huella = identidad.huella(pg_catalog.jsonb_build_object('rol', i.rol_codigo, 'local', i.establecimiento_id))
+    from identidad.invitacion i
+   where i.tenant_id = nucleo.tenant_actual() and i.id = p_invitacion
+     and o.tenant_id = i.tenant_id and o.tipo = 'invitar' and o.resultado ->> 'id' = p_invitacion::text;
+end
+$$;
+comment on function identidad.olvidar_correo_de_invitacion(uuid, text) is 'Lo que queda del correo de una invitación que dejó de estar pendiente (RF-TAL-20): su alta permitida pasa a <marcador>:<id> y queda inactiva, y la huella de la operación invitar pasa a la que no lleva el correo. La invitación misma la vacía quien llama. Con el negocio de la invitación abierto.';
+
+create function identidad.vencer_invitaciones() returns void
+  language plpgsql volatile
+  set search_path = ''
+  as $$
+declare
+  v_id uuid;
+begin
+  for v_id in
     update identidad.invitacion set situacion = 'vencida', correo = null
     where tenant_id = nucleo.tenant_actual() and situacion = 'pendiente' and estado = 'activo'
-      and vence_en <= pg_catalog.now()
-  $$;
-comment on function identidad.vencer_invitaciones() is 'Pasa a vencidas las invitaciones del negocio abierto cuyo plazo terminó, y vacía su correo.';
+      and vence_en <= pg_catalog.clock_timestamp()
+    returning id
+  loop
+    perform identidad.olvidar_correo_de_invitacion(v_id, 'vencida');
+  end loop;
+end
+$$;
+comment on function identidad.vencer_invitaciones() is 'Pasa a vencidas las invitaciones del negocio abierto cuyo plazo terminó, vacía su correo y el de su alta (identidad.olvidar_correo_de_invitacion).';
 
 create function identidad.revisar_tope(p_suman integer) returns void
   language plpgsql volatile
@@ -415,14 +470,14 @@ begin
           where m.tenant_id = v_tenant and m.situacion = 'activa' and m.estado = 'activo')
        + (select count(*) from identidad.invitacion i
           where i.tenant_id = v_tenant and i.situacion = 'pendiente' and i.estado = 'activo'
-            and i.vence_en > pg_catalog.now())
+            and i.vence_en > pg_catalog.clock_timestamp())
     into v_hay;
   if v_hay + p_suman > v_tope then
     raise exception 'El negocio llegó al tope de integrantes de su plan' using errcode = 'CV084', detail = v_tope::text;
   end if;
 end
 $$;
-comment on function identidad.revisar_tope(integer) is 'Frena (CV084, con el tope en el detalle) si las membresías activas más las invitaciones pendientes del negocio abierto, con las que suman, pasan de identidad.integrantes_por_negocio de su plan. Se llama con el candado de los integrantes tomado.';
+comment on function identidad.revisar_tope(integer) is 'Frena (CV084, con el tope en el detalle) si las membresías activas más las invitaciones pendientes del negocio abierto, con las que suman, pasan de identidad.integrantes_por_negocio de su plan. Se llama con el candado de los integrantes tomado, y mira el reloj (clock_timestamp), no la hora en que empezó la transacción.';
 
 create function identidad.es_principal(p_membresia uuid) returns boolean
   language sql stable
@@ -433,6 +488,21 @@ create function identidad.es_principal(p_membresia uuid) returns boolean
                      and m.principal and m.situacion = 'activa' and m.estado = 'activo')
   $$;
 comment on function identidad.es_principal(uuid) is 'Si la membresía es la del dueño principal activo del negocio abierto.';
+
+create function identidad.puede_dar(p_actor uuid, p_rol text) returns boolean
+  language sql stable
+  set search_path = ''
+  as $$
+    select exists (select 1 from identidad.membresia m
+                   where m.tenant_id = nucleo.tenant_actual() and m.id = p_actor
+                     and m.situacion = 'activa' and m.estado = 'activo')
+       and exists (select 1 from identidad.asignacion a
+                   join identidad.rol_que_se_da q on q.rol_codigo = a.rol_codigo and q.rol_dado = p_rol and q.estado = 'activo'
+                   where a.tenant_id = nucleo.tenant_actual() and a.membresia_id = p_actor and a.estado = 'activo')
+       and (identidad.es_principal(p_actor)
+            or not exists (select 1 from identidad.rol r where r.codigo = p_rol and r.lo_maneja_solo_el_principal))
+  $$;
+comment on function identidad.puede_dar(uuid, text) is 'Si la membresía sigue activa y hoy puede dar ese rol: algún rol suyo lo da (identidad.rol_que_se_da) y, si lo maneja solo el principal, lo es. Con ella aceptar revisa que quien invitó todavía pueda dar el acceso.';
 
 create function identidad.revisar_rol_que_doy(p_actor uuid, p_rol text, p_local uuid) returns void
   language plpgsql stable
@@ -503,8 +573,8 @@ comment on function identidad.revisar_sobre(uuid, identidad.membresia) is 'Que q
 -- ---------------------------------------------------------------------------
 -- Invitar, ver, aceptar y cancelar.
 -- ---------------------------------------------------------------------------
-create function identidad.invitar(p_op_id uuid, p_sesion uuid, p_correo text, p_token_resumen text, p_rol text, p_local uuid)
-  returns table (id uuid, vence_en timestamptz)
+create function identidad.invitar(p_op_id uuid, p_sesion uuid, p_correo text, p_rol text, p_local uuid)
+  returns table (id uuid, vence_en timestamptz, token text)
   language plpgsql volatile
   security definer
   set search_path = ''
@@ -518,30 +588,23 @@ declare
   v_actor uuid;
   v_id uuid;
   v_vence timestamptz;
+  v_token text;
 begin
   perform identidad.revisar_contexto();
   if v_correo is null or v_correo !~ '^[^@\s]+@[^@\s]+\.[^@\s]+$' or pg_catalog.length(v_correo) > 254 then
     raise exception 'El correo no es válido' using errcode = '22023';
   end if;
-  if p_token_resumen is null or p_token_resumen !~ '^[0-9a-f]{64}$' then
-    raise exception 'El token va resumido' using errcode = '22023';
-  end if;
   perform identidad.trabar_integrantes(v_tenant);
   v_huella := identidad.huella(pg_catalog.jsonb_build_object('correo', v_correo, 'rol', p_rol, 'local', p_local));
-  v_hecha := identidad.operacion_hecha(p_op_id, 'invitar', v_huella);
+  -- Si la invitación ya se vació, su huella ya no lleva el correo: vale la del rol y el local.
+  v_hecha := identidad.operacion_hecha(p_op_id, 'invitar', v_huella,
+    identidad.huella(pg_catalog.jsonb_build_object('rol', p_rol, 'local', p_local)));
   v_actor := identidad.exigir_permiso('identidad.invitar', p_local, p_local is null, p_sesion, true);
+  -- El token sale del op_id y del secreto de la base: el mismo op_id da el mismo enlace.
+  v_token := identidad.token_de_invitacion(v_tenant, p_op_id);
   if v_hecha is not null then
-    -- Repetida: la misma invitación, con el enlace nuevo. El de antes se perdió
-    -- con la respuesta; deja de valer.
-    v_id := (v_hecha ->> 'id')::uuid;
-    update identidad.invitacion i set token_resumen = p_token_resumen
-      where i.tenant_id = v_tenant and i.id = v_id and i.situacion = 'pendiente' and i.estado = 'activo'
-        and i.vence_en > pg_catalog.now()
-      returning i.vence_en into v_vence;
-    if not found then
-      raise exception 'La invitación ya no está pendiente' using errcode = 'CV085';
-    end if;
-    return query select v_id, v_vence;
+    -- Repetida (a la vez o después, aunque ya se haya aceptado): lo mismo que respondió.
+    return query select (v_hecha ->> 'id')::uuid, (v_hecha ->> 'venceEn')::timestamptz, v_token;
     return;
   end if;
   perform identidad.revisar_rol_que_doy(v_actor, p_rol, p_local);
@@ -558,16 +621,18 @@ begin
   v_id := nucleo.uuid_nuevo();
   v_vence := pg_catalog.now() + pg_catalog.make_interval(days => identidad.regla_de('identidad.dias_de_la_invitacion'));
   insert into identidad.invitacion (tenant_id, id, correo, token_resumen, rol_codigo, establecimiento_id, vence_en, invito_membresia_id)
-    values (v_tenant, v_id, v_correo, p_token_resumen, p_rol, p_local, v_vence, v_actor);
+    values (v_tenant, v_id, v_correo, pg_catalog.encode(pg_catalog.sha256(pg_catalog.convert_to(v_token, 'UTF8')), 'hex'),
+            p_rol, p_local, v_vence, v_actor);
   -- Si la persona no tiene cuenta, entra con Google por esta alta, que vence con la invitación.
   insert into control.alta_permitida (id, correo, vigente_desde, vigente_hasta, invitacion_id, negocio_id)
     values (nucleo.uuid_nuevo(), v_correo, pg_catalog.now(), v_vence, v_id, v_tenant);
-  perform identidad.anotar_operacion(p_op_id, 'invitar', v_huella, pg_catalog.jsonb_build_object('id', v_id));
-  return query select v_id, v_vence;
+  perform identidad.anotar_operacion(p_op_id, 'invitar', v_huella,
+    pg_catalog.jsonb_build_object('id', v_id, 'venceEn', v_vence));
+  return query select v_id, v_vence, v_token;
 end
 $$;
-comment on function identidad.invitar(uuid, uuid, text, text, text, uuid) is 'La cuenta con identidad.invitar en el negocio abierto, con su segundo paso en esta sesión (CV088), invita un correo con un rol que puede dar (CV087, CV089) y su local si lo pide (22023). Frena a quien ya es integrante o ya está invitado (CV091) y el tope de integrantes del plan (CV084). Anota el alta permitida del correo hasta que venza. El token llega resumido. El mismo op_id devuelve la misma invitación con el enlace nuevo; con otros datos, CV051.';
-grant execute on function identidad.invitar(uuid, uuid, text, text, text, uuid) to coddvisor_app;
+comment on function identidad.invitar(uuid, uuid, text, text, uuid) is 'La cuenta con identidad.invitar en el negocio abierto, con su segundo paso en esta sesión (CV088), invita un correo con un rol que puede dar (CV087, CV089) y su local si lo pide (22023). Frena a quien ya es integrante o ya está invitado (CV091) y el tope de integrantes del plan (CV084). Anota el alta permitida del correo hasta que venza. Devuelve el token del enlace, que la base deriva del op_id con su secreto (identidad.token_de_invitacion) y guarda solo resumido. El mismo op_id, a la vez o después (aunque ya se haya aceptado o cancelado), devuelve lo mismo, con el mismo enlace; con otros datos, CV051.';
+grant execute on function identidad.invitar(uuid, uuid, text, text, uuid) to coddvisor_app;
 
 create function identidad.cancelar_invitacion(p_op_id uuid, p_invitacion uuid) returns void
   language plpgsql volatile
@@ -579,6 +644,7 @@ declare
   v_huella text := identidad.huella(pg_catalog.jsonb_build_object('invitacion', p_invitacion));
   v_hecha jsonb;
   v_invitacion identidad.invitacion;
+  v_actor uuid;
 begin
   perform identidad.revisar_contexto();
   perform identidad.trabar_integrantes(v_tenant);
@@ -589,8 +655,13 @@ begin
     perform identidad.exigir_permiso('identidad.invitar', null, false, null, false);
     raise exception 'La invitación no existe para esta cuenta' using errcode = 'CV090';
   end if;
-  perform identidad.exigir_permiso('identidad.invitar', v_invitacion.establecimiento_id,
-                                   v_invitacion.establecimiento_id is null, null, false);
+  v_actor := identidad.exigir_permiso('identidad.invitar', v_invitacion.establecimiento_id,
+                                      v_invitacion.establecimiento_id is null, null, false);
+  -- La invitación con un rol que maneja solo el principal la cancela solo él (RF-NEG-04).
+  if exists (select 1 from identidad.rol r where r.codigo = v_invitacion.rol_codigo and r.lo_maneja_solo_el_principal)
+     and not identidad.es_principal(v_actor) then
+    raise exception 'Solo el dueño principal cancela una invitación con el rol %', v_invitacion.rol_codigo using errcode = 'CV089';
+  end if;
   if v_hecha is not null then
     return;
   end if;
@@ -599,11 +670,11 @@ begin
   end if;
   update identidad.invitacion set situacion = 'cancelada', correo = null
     where tenant_id = v_tenant and id = p_invitacion;
-  update control.alta_permitida set estado = 'inactivo' where invitacion_id = p_invitacion and estado = 'activo';
+  perform identidad.olvidar_correo_de_invitacion(p_invitacion, 'cancelada');
   perform identidad.anotar_operacion(p_op_id, 'cancelar_invitacion', v_huella, '{}'::jsonb);
 end
 $$;
-comment on function identidad.cancelar_invitacion(uuid, uuid) is 'La cuenta con identidad.invitar en el lugar de la invitación la cancela si sigue pendiente (CV085 si no), vacía su correo y desactiva su alta permitida. No da acceso: no pide el segundo paso. El mismo op_id no la cancela dos veces.';
+comment on function identidad.cancelar_invitacion(uuid, uuid) is 'La cuenta con identidad.invitar en el lugar de la invitación la cancela si sigue pendiente (CV085 si no); la de un rol que maneja solo el principal, solo él (CV089). Vacía su correo, el de su alta permitida (que queda inactiva con cancelada:<id>) y la huella de invitar. No da acceso: no pide el segundo paso. El mismo op_id no la cancela dos veces.';
 grant execute on function identidad.cancelar_invitacion(uuid, uuid) to coddvisor_app;
 
 create function identidad.ver_invitacion(p_negocio uuid, p_token_resumen text)
@@ -669,6 +740,12 @@ begin
   if pg_catalog.current_setting('transaction_isolation') <> 'read committed' then
     raise exception 'Identidad corre en read committed' using errcode = 'CV055';
   end if;
+  -- Primero la persona, sin esperar: si otra operación la tiene (olvidarla, el
+  -- trabajo anonimizar_vencidos), «intente de nuevo» antes de trabar el negocio,
+  -- para que suspender o invitar en ese negocio no esperen por ella.
+  if not pg_catalog.pg_try_advisory_xact_lock(pg_catalog.hashtextextended('empleo.persona|' || v_cuenta::text, 0)) then
+    raise exception 'La persona está ocupada en otra operación' using errcode = '55P03';
+  end if;
   perform nucleo.firmar_contexto(p_negocio, v_cuenta);
   perform identidad.trabar_integrantes(p_negocio);
   select i.* into v_invitacion from identidad.invitacion i
@@ -678,16 +755,32 @@ begin
   if not found then
     raise exception 'La invitación no existe' using errcode = 'CV090';
   end if;
-  -- Repetida por la misma cuenta: la misma membresía.
+  -- Repetida por la misma cuenta: la misma membresía, si sigue activa. Si ya no
+  -- (suspendida o de baja), el enlace ya no vale y el negocio no queda abierto.
   if v_invitacion.situacion = 'aceptada' and v_invitacion.cuenta_que_acepto = v_cuenta then
-    return v_invitacion.membresia_id;
+    if exists (select 1 from identidad.membresia m
+               where m.tenant_id = p_negocio and m.id = v_invitacion.membresia_id
+                 and m.situacion = 'activa' and m.estado = 'activo') then
+      return v_invitacion.membresia_id;
+    end if;
+    perform nucleo.firmar_contexto(null, v_cuenta);
+    raise exception 'La invitación ya no vale' using errcode = 'CV085';
   end if;
-  if v_invitacion.situacion <> 'pendiente' or v_invitacion.vence_en <= pg_catalog.now() then
+  -- Con el candado tomado, el reloj: la invitación pudo vencer mientras se esperaba.
+  if v_invitacion.situacion <> 'pendiente' or v_invitacion.vence_en <= pg_catalog.clock_timestamp() then
     raise exception 'La invitación ya no vale' using errcode = 'CV085';
   end if;
   if v_invitacion.correo is distinct from (select c.correo from control.cuenta c where c.id = v_cuenta and c.estado = 'activo') then
     raise exception 'La invitación es para otro correo' using errcode = 'CV086';
   end if;
+  -- Quien invitó tiene que poder dar ese acceso todavía: suspendido, de baja o
+  -- con otro rol, su enlace ya no vale.
+  if not identidad.puede_dar(v_invitacion.invito_membresia_id, v_invitacion.rol_codigo) then
+    raise exception 'Quien invitó ya no da ese rol' using errcode = 'CV085';
+  end if;
+  -- El plan pudo cambiar desde que se invitó: el tope otra vez, con el candado
+  -- tomado (esta invitación ya cuenta: pasa de pendiente a membresía).
+  perform identidad.revisar_tope(0);
 
   select m.* into v_membresia from identidad.membresia m
     where m.tenant_id = p_negocio and m.cuenta_id = v_cuenta and m.estado <> 'eliminado' for update;
@@ -707,11 +800,11 @@ begin
     values (p_negocio, nucleo.uuid_nuevo(), v_id, v_invitacion.rol_codigo, v_invitacion.establecimiento_id);
   update identidad.invitacion set situacion = 'aceptada', correo = null, cuenta_que_acepto = v_cuenta, membresia_id = v_id
     where tenant_id = p_negocio and id = v_invitacion.id;
-  update control.alta_permitida set estado = 'inactivo' where invitacion_id = v_invitacion.id and estado = 'activo';
+  perform identidad.olvidar_correo_de_invitacion(v_invitacion.id, 'aceptada');
   return v_id;
 end
 $$;
-comment on function identidad.aceptar_invitacion(uuid, text) is 'La cuenta abierta acepta la invitación de su enlace, si sigue pendiente (CV085) y es para su correo (CV086): nace su membresía activa con el rol y el local de la invitación, o vuelve la suya si estaba de baja (si está activa o suspendida, CV091). Vacía el correo de la invitación y desactiva su alta. Repetirla con la misma cuenta devuelve la misma membresía. Deja abierto ese negocio, como abrir_negocio; el portero lo revisa otra vez en cada pedido.';
+comment on function identidad.aceptar_invitacion(uuid, text) is 'La cuenta abierta acepta la invitación de su enlace, si sigue pendiente y vigente al reloj (CV085), es para su correo (CV086), quien invitó sigue activo y todavía da ese rol (identidad.puede_dar; si no, CV085) y el plan la admite (CV084): nace su membresía activa con el rol y el local de la invitación, o vuelve la suya si estaba de baja (si está activa o suspendida, CV091). Vacía el correo de la invitación, el de su alta (aceptada:<id>) y la huella de invitar. Repetirla con la misma cuenta devuelve la misma membresía si sigue activa; si no, CV085 sin dejar el negocio abierto. Prueba primero el candado de la persona sin esperar (55P03 si está ocupado: «intente de nuevo»). Deja abierto ese negocio, como abrir_negocio; el portero lo revisa otra vez en cada pedido.';
 grant execute on function identidad.aceptar_invitacion(uuid, text) to coddvisor_app;
 
 -- ---------------------------------------------------------------------------
@@ -748,7 +841,7 @@ begin
   end if;
   perform identidad.revisar_sobre(v_actor, v_membresia);
   if v_membresia.situacion = 'de_baja' then
-    raise exception 'A quien está de baja se lo vuelve a invitar' using errcode = 'CV092';
+    raise exception 'A quien está de baja se lo vuelve a invitar' using errcode = 'CV092', detail = 'de_baja';
   end if;
   if p_version is distinct from v_membresia.version then
     raise exception 'El integrante cambió desde que se abrió' using errcode = 'CV057';
@@ -783,6 +876,7 @@ declare
   v_membresia identidad.membresia;
   v_version integer;
   v_da_acceso boolean := p_hacia = 'activa';
+  v_invitacion uuid;
 begin
   perform identidad.revisar_contexto();
   if p_hacia is null or p_hacia not in ('activa', 'suspendida', 'de_baja') then
@@ -804,11 +898,16 @@ begin
     return (v_hecha ->> 'version')::integer;
   end if;
   perform identidad.revisar_sobre(v_actor, v_membresia);
+  -- De baja no se vuelve por esta puerta: se le invita otra vez, con su correo
+  -- y el rol que se le dé (talento.integrantes.baja_texto).
+  if v_membresia.situacion = 'de_baja' then
+    raise exception 'A quien está de baja se lo vuelve a invitar' using errcode = 'CV092', detail = 'de_baja';
+  end if;
   if p_version is distinct from v_membresia.version then
     raise exception 'El integrante cambió desde que se abrió' using errcode = 'CV057';
   end if;
   if (v_membresia.situacion, p_hacia) not in (('activa', 'suspendida'), ('activa', 'de_baja'),
-      ('suspendida', 'activa'), ('suspendida', 'de_baja'), ('de_baja', 'activa')) then
+      ('suspendida', 'activa'), ('suspendida', 'de_baja')) then
     raise exception 'De % no se pasa a %', v_membresia.situacion, p_hacia using errcode = 'CV092';
   end if;
   if v_da_acceso then
@@ -821,11 +920,26 @@ begin
   end if;
   update identidad.membresia set situacion = p_hacia where tenant_id = v_tenant and id = p_membresia
     returning version into v_version;
+  -- Quien queda suspendido o de baja ya no da acceso: sus invitaciones
+  -- pendientes se cancelan, con su correo y el de sus altas.
+  if p_hacia in ('suspendida', 'de_baja') then
+    for v_invitacion in
+      select i.id from identidad.invitacion i
+      where i.tenant_id = v_tenant and i.invito_membresia_id = p_membresia
+        and i.situacion = 'pendiente' and i.estado = 'activo'
+      order by i.id
+      for update
+    loop
+      update identidad.invitacion set situacion = 'cancelada', correo = null
+        where tenant_id = v_tenant and id = v_invitacion;
+      perform identidad.olvidar_correo_de_invitacion(v_invitacion, 'cancelada');
+    end loop;
+  end if;
   perform identidad.anotar_operacion(p_op_id, 'cambiar_situacion', v_huella, pg_catalog.jsonb_build_object('version', v_version));
   return v_version;
 end
 $$;
-comment on function identidad.cambiar_situacion(uuid, uuid, uuid, integer, text) is 'La cuenta con identidad.administrar suspende, reactiva o da de baja a otro integrante, sobre la versión que vio (CV057). Suspender y dar de baja no piden el segundo paso; reactivar sí (CV088) y cuenta en el tope del plan (CV084). Dar de baja archiva sus roles. Nunca la propia ni la del principal; a otro dueño, solo el principal. Un paso que no está en la lista es CV092. Vale desde el pedido siguiente: el portero revisa la membresía en cada uno. Devuelve la versión nueva.';
+comment on function identidad.cambiar_situacion(uuid, uuid, uuid, integer, text) is 'La cuenta con identidad.administrar suspende, reactiva (solo a quien está suspendido) o da de baja a otro integrante, sobre la versión que vio (CV057). Suspender y dar de baja no piden el segundo paso y cancelan sus invitaciones pendientes; reactivar pide el segundo paso (CV088) y cuenta en el tope del plan (CV084). Dar de baja archiva sus roles; a quien está de baja no se lo reactiva: se le invita otra vez (CV092 con de_baja en el detalle). Nunca la propia ni la del principal; a otro dueño, solo el principal. Un paso que no está en la lista es CV092. Vale desde el pedido siguiente: el portero revisa la membresía en cada uno. Devuelve la versión nueva.';
 grant execute on function identidad.cambiar_situacion(uuid, uuid, uuid, integer, text) to coddvisor_app;
 
 -- ---------------------------------------------------------------------------
@@ -1700,12 +1814,14 @@ begin
   if p_lote is null or p_lote < 1 or p_lote > 1000 then
     raise exception 'El lote va de 1 a 1000' using errcode = '22023';
   end if;
-  -- Las altas de invitación que siguen activas y ya vencieron, las más viejas
-  -- primero: la de una invitación pendiente que nadie aceptó, o la de una que
-  -- vencer_invitaciones ya dio por vencida al invitar en su negocio.
+  -- Las altas de invitación que ya vencieron y todavía guardan un correo, las
+  -- más viejas primero, activas o no: la de una invitación pendiente que nadie
+  -- aceptó, la de una que vencer_invitaciones dio por vencida, o una que quedó
+  -- inactiva con su invitación todavía pendiente.
   for v_alta in
     select a.id, a.invitacion_id, a.negocio_id from control.alta_permitida a
-      where a.invitacion_id is not null and a.estado = 'activo' and a.vigente_hasta <= pg_catalog.now()
+      where a.invitacion_id is not null and a.correo !~ '^(aceptada|cancelada|vencida):'
+        and a.vigente_hasta <= pg_catalog.now()
       order by a.vigente_hasta, a.id
       limit p_lote
   loop
@@ -1714,22 +1830,91 @@ begin
     -- el negocio está invitando o aceptando ahora, queda para la próxima vuelta.
     continue when not pg_catalog.pg_try_advisory_xact_lock(
       pg_catalog.hashtextextended('identidad.integrantes|' || v_alta.negocio_id::text, 0));
-    perform 1 from control.alta_permitida a where a.id = v_alta.id and a.estado = 'activo' for update skip locked;
+    perform 1 from control.alta_permitida a where a.id = v_alta.id for update skip locked;
     continue when not found;
     -- La invitación es del negocio: se abre solo ese, sin cuenta (sella el sistema).
     perform nucleo.firmar_contexto(v_alta.negocio_id, null);
     update identidad.invitacion set situacion = 'vencida', correo = null
       where tenant_id = v_alta.negocio_id and id = v_alta.invitacion_id
         and situacion = 'pendiente' and estado = 'activo' and vence_en <= pg_catalog.now();
+    -- El alta no vale desde que venció: pierde el correo y queda inactiva, y la
+    -- huella de invitar deja de llevarlo.
+    perform identidad.olvidar_correo_de_invitacion(v_alta.invitacion_id, 'vencida');
     perform nucleo.firmar_contexto(null, null);
-    -- El alta no vale desde que venció: pierde el correo y queda inactiva.
-    update control.alta_permitida set correo = 'vencida:' || id::text, estado = 'inactivo' where id = v_alta.id;
     v_hechas := v_hechas + 1;
   end loop;
   return v_hechas;
 end
 $$;
-comment on function identidad.vaciar_invitaciones_vencidas(integer) is 'Hasta p_lote altas permitidas de invitaciones que vencieron y siguen activas, las más viejas primero: pasa su invitación a vencida y le vacía el correo si seguía pendiente, y cambia el correo del alta por vencida:<id> y la deja inactiva (RF-TAL-20). Prueba el candado de los integrantes del negocio y la fila del alta sin esperar: lo que está ocupado queda para la próxima vuelta. Abre cada negocio sin cuenta y lo cierra. Devuelve cuántas vació. La llama solo empleo.trabajo_anonimizar_vencidos, sin contexto abierto; la aplicación no la ejecuta.';
+comment on function identidad.vaciar_invitaciones_vencidas(integer) is 'Hasta p_lote altas permitidas de invitaciones que vencieron y todavía guardan un correo, activas o no, las más viejas primero: pasa su invitación a vencida y le vacía el correo si seguía pendiente, cambia el correo del alta por vencida:<id> y la deja inactiva, y quita el correo de la huella de invitar (RF-TAL-20). Prueba el candado de los integrantes del negocio y la fila del alta sin esperar: lo que está ocupado queda para la próxima vuelta. Abre cada negocio sin cuenta y lo cierra. Devuelve cuántas vació. La llama solo empleo.trabajo_anonimizar_vencidos, sin contexto abierto; la aplicación no la ejecuta.';
+
+-- reemplaza: identidad.olvidar_cuenta (20261209100000_empleo_postulaciones.sql,
+-- su comentario en 20261211110000_empleo_trabajos.sql). Misma firma. Antes, el
+-- correo de una invitación pendiente a la persona quedaba en la invitación, y
+-- su alta pasaba a eliminada, donde el trabajo ya no la encontraba; ahora sus
+-- invitaciones pendientes, en cualquier negocio, pasan a vencidas sin correo,
+-- sea o no integrante de algún negocio.
+create or replace function identidad.olvidar_cuenta(p_cuenta uuid) returns boolean
+  language plpgsql volatile
+  security definer
+  set search_path = ''
+  as $$
+declare
+  v_correo text;
+  v_contexto record;
+  v_alta record;
+begin
+  if p_cuenta is null then
+    raise exception 'Olvidar pide la cuenta' using errcode = '22004';
+  end if;
+  -- Sus sesiones no guardan el navegador ni el aparato, sea o no integrante.
+  -- La IP ya nunca se guarda en la sesión (sesion_sin_ip).
+  update control.sesion set agente = null where cuenta_id = p_cuenta and agente is not null;
+  select c.correo into v_correo from control.cuenta c where c.id = p_cuenta and c.estado <> 'eliminado';
+  -- Sus invitaciones pendientes no la nombran en ningún libro: se vencen y se
+  -- vacían, en cada negocio (abierto solo para eso, sin cuenta). Se encuentran
+  -- por sus altas, que son del plano de control. Con el candado de la persona
+  -- tomado: aceptar lo prueba antes de trabar la invitación.
+  if v_correo is not null then
+    select c.tenant, c.cuenta into v_contexto from nucleo.contexto_firmado() c;
+    for v_alta in
+      select a.invitacion_id, a.negocio_id from control.alta_permitida a
+        where a.correo = pg_catalog.lower(v_correo) and a.invitacion_id is not null
+        order by a.negocio_id, a.invitacion_id
+    loop
+      perform nucleo.firmar_contexto(v_alta.negocio_id, null);
+      update identidad.invitacion set situacion = 'vencida', correo = null
+        where tenant_id = v_alta.negocio_id and id = v_alta.invitacion_id
+          and situacion = 'pendiente' and estado = 'activo';
+      perform identidad.olvidar_correo_de_invitacion(v_alta.invitacion_id, 'vencida');
+    end loop;
+    perform nucleo.firmar_contexto(v_contexto.tenant, v_contexto.cuenta);
+  end if;
+  -- Quien es o fue integrante de un negocio (activa, suspendida o de baja)
+  -- sigue con su nombre y su correo: los libros del negocio lo nombran. Una
+  -- invitación que no aceptó no la nombra en ningún libro. Se lee con el
+  -- candado de la persona tomado: una membresía que nace a la vez espera, y al
+  -- seguir ve la cuenta olvidada (CV073).
+  if exists (select 1 from control.membresia_de_cuenta m
+             where m.cuenta_id = p_cuenta and m.situacion_de_la_membresia in ('activa', 'suspendida', 'de_baja')) then
+    return false;
+  end if;
+  if v_correo is null then
+    return true;
+  end if;
+  -- El alta permitida de su correo tampoco lo guarda: su correo no admite
+  -- vacío, así que se cambia por un marcador que no es el correo, y el alta
+  -- queda eliminada (volver a entrar pide un alta nueva).
+  update control.alta_permitida set correo = 'olvidado:' || id::text, estado = 'eliminado' where correo = v_correo;
+  update control.cuenta set nombre = '', correo = 'olvidado:' || id::text, imagen = null, estado = 'eliminado'
+    where id = p_cuenta;
+  update control.proveedor_cuenta set id_en_proveedor = 'olvidado:' || id::text, estado = 'eliminado'
+    where cuenta_id = p_cuenta;
+  update control.sesion set estado = 'eliminado' where cuenta_id = p_cuenta and estado <> 'eliminado';
+  return true;
+end
+$$;
+comment on function identidad.olvidar_cuenta(uuid) is 'Vacía el navegador de las sesiones de la cuenta, vence y vacía sus invitaciones pendientes en todo negocio (con su alta y la huella de invitar, identidad.olvidar_correo_de_invitacion) y, si nunca fue integrante de un negocio (activa, suspendida o de baja; una invitación sin aceptar no cuenta), olvida su identidad: vacía su nombre, su correo y su imagen, cambia su identificador en el proveedor y el correo de su alta permitida por olvidado:<id>, y cierra sus sesiones. Con una membresía, conserva su nombre y su correo, que los libros del negocio nombran. Devuelve si la cuenta quedó olvidada. La llama solo empleo.olvidar_persona_de (olvidarme y el trabajo anonimizar_vencidos), con el candado de la persona; la aplicación no la ejecuta.';
 
 -- reemplaza: empleo.trabajo_anonimizar_vencidos (20261211110000_empleo_trabajos.sql).
 -- Misma firma. Suma la quinta fase: las invitaciones que vencieron sin

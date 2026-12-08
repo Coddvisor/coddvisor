@@ -76,7 +76,7 @@ interface Invitacion {
   token: string;
 }
 
-/** El dueño invita un correo con un rol; devuelve el id y el token en claro. */
+/** El dueño invita un correo con un rol; devuelve el id y el token del enlace, que da la base. */
 async function invitar(
   g: Negocio,
   sesion: string,
@@ -84,19 +84,17 @@ async function invitar(
   rol: string,
   local: string | null = null,
   op: string = crypto.randomUUID(),
-  token: string = crypto.randomUUID(),
 ): Promise<Invitacion> {
   const r = await enNegocio(db, g, () =>
-    db.query<{ id: string }>("select id from identidad.invitar($1, $2, $3, $4, $5, $6)", [
+    db.query<Invitacion>("select id, token from identidad.invitar($1, $2, $3, $4, $5)", [
       op,
       sesion,
       correo,
-      resumen(token),
       rol,
       local,
     ]),
   );
-  return { id: r.rows[0]?.id as string, token };
+  return r.rows[0] as Invitacion;
 }
 
 /** La cuenta acepta la invitación con su token, como persona abierta. */
@@ -295,8 +293,8 @@ describe("RF-TAL-18: invitar y aceptar", () => {
     const llamar = (correo: string) =>
       falla(
         (fn) => enNegocio(db, g, fn),
-        "select identidad.invitar(gen_random_uuid(), $1, $2, $3, 'vendedor', $4)",
-        [sesion, correo, resumen(crypto.randomUUID()), g.local],
+        "select identidad.invitar(gen_random_uuid(), $1, $2, 'vendedor', $3)",
+        [sesion, correo, g.local],
       );
     assert.strictEqual(await llamar("una@example.com"), "CV084");
     await conPlan(g);
@@ -313,35 +311,50 @@ describe("RF-TAL-18: invitar y aceptar", () => {
     assert.strictEqual(
       await falla(
         (fn) => enNegocio(db, g, fn),
-        "select identidad.invitar(gen_random_uuid(), $1, 'x@example.com', $2, 'vendedor', $3)",
-        [sinPaso, resumen("t"), g.local],
+        "select identidad.invitar(gen_random_uuid(), $1, 'x@example.com', 'vendedor', $2)",
+        [sinPaso, g.local],
       ),
       "CV088",
     );
   });
 
-  it("RF-TAL-18: el mismo op_id no invita dos veces y cambia el enlace por el nuevo", async () => {
+  it("RF-TAL-18: el mismo op_id no invita dos veces y devuelve el mismo enlace", async () => {
     const g = await negocioNuevo(db);
     await conPlan(g);
     const sesion = await sesionConSegundoPaso(g.cuenta);
     const op = crypto.randomUUID();
     const a = await invitar(g, sesion, "repetida@example.com", "vendedor", g.local, op);
     const b = await invitar(g, sesion, "repetida@example.com", "vendedor", g.local, op);
-    assert.strictEqual(a.id, b.id);
+    assert.deepStrictEqual(b, a);
     const filas = await db.query<{ n: number }>(
       "select count(*)::int as n from identidad.invitacion where tenant_id = $1",
       [g.negocio],
     );
     assert.strictEqual(filas.rows[0]?.n, 1);
-    // El primer enlace ya no vale; el segundo, sí.
-    const cuenta = await cuentaDePrueba(db, "repetida@example.com");
-    const codigo = await falla(
-      (fn) => enPersona(db, cuenta, fn),
-      "select identidad.aceptar_invitacion($1, $2)",
-      [g.negocio, resumen(a.token)],
+    // El enlace vale; el token no se guarda en claro.
+    const guardado = await db.query<{ t: string }>(
+      "select token_resumen as t from identidad.invitacion where id = $1",
+      [a.id],
     );
-    assert.strictEqual(codigo, "CV090");
-    assert.isString(await aceptar(cuenta, g, b.token));
+    assert.strictEqual(guardado.rows[0]?.t, resumen(a.token));
+    // Con otro correo, el mismo op_id es CV051.
+    const otros = (correo: string, rol: string) =>
+      falla((fn) => enNegocio(db, g, fn), "select identidad.invitar($1, $2, $3, $4, $5)", [
+        op,
+        sesion,
+        correo,
+        rol,
+        g.local,
+      ]);
+    assert.strictEqual(await otros("otra@example.com", "vendedor"), "CV051");
+    const cuenta = await cuentaDePrueba(db, "repetida@example.com");
+    assert.isString(await aceptar(cuenta, g, a.token));
+    // Aceptada, la huella ya no lleva el correo: repetir da lo mismo, y con otro rol, CV051.
+    assert.deepStrictEqual(
+      await invitar(g, sesion, "repetida@example.com", "vendedor", g.local, op),
+      a,
+    );
+    assert.strictEqual(await otros("repetida@example.com", "encargado"), "CV051");
   });
 
   it("RF-TAL-18: el enlace vale una vez, solo para el correo invitado, y el correo se vacía al aceptar", async () => {
@@ -397,8 +410,8 @@ describe("RF-TAL-18: invitar y aceptar", () => {
       await db.query("select portero.abrir_negocio($1, $2, $3)", [LLAVE, g.cuenta, g.negocio]);
       const codigo = await codigoDeError(
         db,
-        "select identidad.invitar(gen_random_uuid(), $1, 'contadora@example.com', $2, 'contador', null)",
-        [sesion, resumen("t")],
+        "select identidad.invitar(gen_random_uuid(), $1, 'contadora@example.com', 'contador', null)",
+        [sesion],
       );
       assert.strictEqual(codigo, "CV087");
     } finally {
@@ -417,8 +430,8 @@ describe("RF-TAL-18: invitar y aceptar", () => {
       assert.strictEqual(
         await falla(
           (fn) => enNegocio(db, g, fn),
-          "select identidad.invitar(gen_random_uuid(), $1, 'x@example.com', $2, $3, $4)",
-          [sesion, resumen(crypto.randomUUID()), rol, local],
+          "select identidad.invitar(gen_random_uuid(), $1, 'x@example.com', $2, $3)",
+          [sesion, rol, local],
         ),
         "22023",
       );
@@ -436,8 +449,8 @@ describe("RF-NEG-04: varios dueños y un dueño principal", () => {
     assert.strictEqual(
       await falla(
         comoSocio,
-        "select identidad.invitar(gen_random_uuid(), $1, 'duena@example.com', $2, 'dueno', null)",
-        [sesion, resumen("t")],
+        "select identidad.invitar(gen_random_uuid(), $1, 'duena@example.com', 'dueno', null)",
+        [sesion],
       ),
       "CV089",
     );
@@ -538,7 +551,7 @@ describe("RF-TAL-18: suspender, reactivar y dar de baja", () => {
     assert.isTrue(await tienePermiso(g, vendedor, "talento.publicar_avisos", g.local));
   });
 
-  it("RF-TAL-18: dar de baja archiva sus roles; reactivarlo no se los devuelve", async () => {
+  it("RF-TAL-18: dar de baja archiva sus roles, y a quien está de baja no se lo reactiva", async () => {
     const g = await negocioNuevo(db);
     await conPlan(g);
     const encargada = await integrante(db, g, "encargado");
@@ -555,16 +568,17 @@ describe("RF-TAL-18: suspender, reactivar y dar de baja", () => {
       [g.negocio, m.id],
     );
     assert.strictEqual(activas.rows[0]?.n, 0);
+    // No se la reactiva: se la invita otra vez (CV092 con de_baja en el detalle).
     m = await membresiaDe(g, encargada);
-    await enNegocio(db, g, () =>
-      db.query("select identidad.cambiar_situacion(gen_random_uuid(), $1, $2, $3, 'activa')", [
-        sesion,
-        m.id,
-        m.version,
-      ]),
+    assert.strictEqual(
+      await falla(
+        (fn) => enNegocio(db, g, fn),
+        "select identidad.cambiar_situacion(gen_random_uuid(), $1, $2, $3, 'activa')",
+        [sesion, m.id, m.version],
+      ),
+      "CV092",
     );
-    assert.strictEqual((await membresiaDe(g, encargada)).situacion, "activa");
-    assert.isFalse(await tienePermiso(g, encargada, "talento.publicar_avisos", null));
+    assert.strictEqual((await membresiaDe(g, encargada)).situacion, "de_baja");
   });
 
   it("RF-TAL-18: cambiar sobre una versión vieja no pisa lo que otro cambió (CV057)", async () => {
