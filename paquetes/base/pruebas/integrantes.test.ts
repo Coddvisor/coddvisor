@@ -1,0 +1,634 @@
+// Talento R6: integrantes que publican y revisan (RF-TAL-18, RF-NEG-05 y
+// RF-NEG-04). Los permisos de fábrica, la membresía vigente en cada puerta de
+// empleo, los locales donde vale un permiso, invitar y aceptar, cambiar el rol,
+// suspender, reactivar y dar de baja, y la postulación propia de quien después
+// se suma al negocio. Lo que pasa a la vez va en las carreras del servidor.
+import type { PGlite } from "@electric-sql/pglite";
+import { afterAll, assert, beforeAll, describe, it } from "vitest";
+import { baseMigrada, codigoDeError, cuentaDePrueba } from "./apoyo.ts";
+import {
+  avisoVisible,
+  type Equipo,
+  enNegocio,
+  enPersona,
+  equipo,
+  integrante,
+  LLAVE,
+  type Negocio,
+  negocioNuevo,
+  personaConPerfil,
+  postularComo,
+  resumen,
+  sembrarTalento,
+} from "./talento.ts";
+
+let db: PGlite;
+let t: Equipo;
+beforeAll(async () => {
+  db = await baseMigrada();
+  await sembrarTalento(db);
+  t = await equipo(db);
+});
+afterAll(async () => {
+  await db.close();
+});
+
+/** Una sesión de la cuenta, con su segundo paso dado y vigente. */
+async function sesionConSegundoPaso(cuenta: string, dado = true): Promise<string> {
+  const sesion = crypto.randomUUID();
+  await db.query(
+    "insert into control.sesion (id, cuenta_id, token_resumido, vence_en) values ($1, $2, $3, now() + interval '1 hour')",
+    [sesion, cuenta, resumen(sesion)],
+  );
+  if (dado)
+    await db.query(
+      "insert into control.segundo_paso_dado (id, cuenta_id, sesion_id, vence_en) values (gen_random_uuid(), $1, $2, now() + interval '1 hour')",
+      [cuenta, sesion],
+    );
+  return sesion;
+}
+
+/** El negocio pasa al plan intermedio: tres integrantes. */
+async function conPlan(g: Negocio, plan = "contrata_seguido"): Promise<void> {
+  await db.query(
+    "insert into configuracion.plan_del_negocio (tenant_id, id, plan_codigo, vigente_desde) values ($1, gen_random_uuid(), $2, now() - interval '1 minute')",
+    [g.negocio, plan],
+  );
+}
+
+/** Un segundo local del negocio, escrito como el dueño de la base. */
+async function otroLocal(g: Negocio): Promise<string> {
+  const id = crypto.randomUUID();
+  await db.query(
+    `insert into nucleo.establecimiento (tenant_id, id, empresa_id, nombre, direccion, distrito, zona_horaria)
+       select tenant_id, $2, empresa_id, 'Segundo local', 'Calle 2', 'Distrito 2', 'UTC'
+       from nucleo.establecimiento where tenant_id = $1 and id = $3`,
+    [g.negocio, id, g.local],
+  );
+  return id;
+}
+
+interface Invitacion {
+  id: string;
+  token: string;
+}
+
+/** El dueño invita un correo con un rol; devuelve el id y el token en claro. */
+async function invitar(
+  g: Negocio,
+  sesion: string,
+  correo: string,
+  rol: string,
+  local: string | null = null,
+  op: string = crypto.randomUUID(),
+  token: string = crypto.randomUUID(),
+): Promise<Invitacion> {
+  const r = await enNegocio(db, g, () =>
+    db.query<{ id: string }>("select id from identidad.invitar($1, $2, $3, $4, $5, $6)", [
+      op,
+      sesion,
+      correo,
+      resumen(token),
+      rol,
+      local,
+    ]),
+  );
+  return { id: r.rows[0]?.id as string, token };
+}
+
+/** La cuenta acepta la invitación con su token, como persona abierta. */
+function aceptar(cuenta: string, g: Negocio, token: string): Promise<string> {
+  return enPersona(db, cuenta, async () => {
+    const r = await db.query<{ m: string }>("select identidad.aceptar_invitacion($1, $2) as m", [
+      g.negocio,
+      resumen(token),
+    ]);
+    return r.rows[0]?.m as string;
+  });
+}
+
+/** El código de error de una sentencia dentro del contexto que abre fn. */
+async function falla(
+  abrir: (fn: () => Promise<unknown>) => Promise<unknown>,
+  sql: string,
+  p: unknown[],
+) {
+  let codigo: string | null = null;
+  await abrir(async () => {
+    codigo = await codigoDeError(db, sql, p);
+  });
+  return codigo;
+}
+
+const correoDe = async (cuenta: string) =>
+  (await db.query<{ c: string }>("select correo as c from control.cuenta where id = $1", [cuenta]))
+    .rows[0]?.c as string;
+
+const membresiaDe = async (g: Negocio, cuenta: string) =>
+  (
+    await db.query<{ id: string; version: number; situacion: string }>(
+      "select id, version, situacion from identidad.membresia where tenant_id = $1 and cuenta_id = $2",
+      [g.negocio, cuenta],
+    )
+  ).rows[0] as { id: string; version: number; situacion: string };
+
+const tienePermiso = (g: Negocio, cuenta: string, permiso: string, local: string | null) =>
+  enNegocio(
+    db,
+    g,
+    async () =>
+      (
+        await db.query<{ ok: boolean }>("select identidad.tiene_permiso($1, $2) as ok", [
+          permiso,
+          local,
+        ])
+      ).rows[0]?.ok,
+    cuenta,
+  );
+
+describe("RF-NEG-05: los permisos de fábrica", () => {
+  it("RF-NEG-05: el dueño invita y administra en todo el negocio; el encargado publica y revisa en su local; vendedor y contador, nada", async () => {
+    const r = await db.query<{ rol: string; permiso: string; solo: boolean }>(
+      `select rol_codigo as rol, permiso_codigo as permiso, solo_su_local as solo
+         from identidad.permiso_de_rol where estado = 'activo' order by 1, 2`,
+    );
+    assert.deepStrictEqual(r.rows, [
+      { rol: "dueno", permiso: "identidad.administrar", solo: false },
+      { rol: "dueno", permiso: "identidad.invitar", solo: false },
+      { rol: "dueno", permiso: "talento.publicar_avisos", solo: false },
+      { rol: "dueno", permiso: "talento.revisar_postulantes", solo: false },
+      { rol: "encargado", permiso: "talento.publicar_avisos", solo: true },
+      { rol: "encargado", permiso: "talento.revisar_postulantes", solo: true },
+    ]);
+    const graves = await db.query<{ codigo: string }>(
+      "select codigo from identidad.permiso where es_grave and estado = 'activo' order by 1",
+    );
+    assert.deepStrictEqual(
+      graves.rows.map((f) => f.codigo),
+      ["identidad.administrar", "identidad.invitar"],
+    );
+  });
+
+  it("RF-NEG-05: qué rol da cada rol es un dato; el dueño da los cuatro y solo el principal da el de dueño", async () => {
+    const r = await db.query<{ quien: string; da: string }>(
+      "select rol_codigo as quien, rol_dado as da from identidad.rol_que_se_da where estado = 'activo' order by 1, 2",
+    );
+    assert.deepStrictEqual(r.rows, [
+      { quien: "dueno", da: "contador" },
+      { quien: "dueno", da: "dueno" },
+      { quien: "dueno", da: "encargado" },
+      { quien: "dueno", da: "vendedor" },
+    ]);
+    const solo = await db.query<{ codigo: string }>(
+      "select codigo from identidad.rol where lo_maneja_solo_el_principal and estado = 'activo'",
+    );
+    assert.deepStrictEqual(
+      solo.rows.map((f) => f.codigo),
+      ["dueno"],
+    );
+  });
+});
+
+describe("RF-TAL-18: la membresía se revisa en cada puerta", () => {
+  it("RF-TAL-18: un integrante suspendido dentro de la transacción recibe CV042, como un negocio que no es suyo", async () => {
+    const g = await negocioNuevo(db);
+    const socio = await integrante(db, g, "dueno");
+    const codigo = await falla(
+      (fn) =>
+        enNegocio(
+          db,
+          g,
+          async () => {
+            await db.exec("reset role");
+            await db.query(
+              "update identidad.membresia set situacion = 'suspendida' where tenant_id = $1 and cuenta_id = $2",
+              [g.negocio, socio],
+            );
+            await db.exec("set local role coddvisor_app");
+            await fn();
+            await db.exec("reset role");
+            await db.query(
+              "update identidad.membresia set situacion = 'activa' where tenant_id = $1 and cuenta_id = $2",
+              [g.negocio, socio],
+            );
+            await db.exec("set local role coddvisor_app");
+          },
+          socio,
+        ),
+      "select empleo.revisar_permiso('talento.publicar_avisos', $1)",
+      [g.local],
+    );
+    assert.strictEqual(codigo, "CV042");
+  });
+
+  it("RF-TAL-18: sin el permiso, CV044; con el permiso solo en otro local, CV043", async () => {
+    const g = await negocioNuevo(db);
+    const vendedor = await integrante(db, g, "vendedor");
+    assert.strictEqual(
+      await falla(
+        (fn) => enNegocio(db, g, fn, vendedor),
+        "select empleo.revisar_permiso('talento.publicar_avisos', $1)",
+        [g.local],
+      ),
+      "CV044",
+    );
+    const otro = await otroLocal(g);
+    const encargada = await cuentaDePrueba(db);
+    const m = crypto.randomUUID();
+    await db.query(
+      "insert into identidad.membresia (tenant_id, id, cuenta_id) values ($1, $2, $3)",
+      [g.negocio, m, encargada],
+    );
+    await db.query(
+      "insert into identidad.asignacion (tenant_id, id, membresia_id, rol_codigo, establecimiento_id) values ($1, gen_random_uuid(), $2, 'encargado', $3)",
+      [g.negocio, m, otro],
+    );
+    assert.strictEqual(
+      await falla(
+        (fn) => enNegocio(db, g, fn, encargada),
+        "select empleo.revisar_permiso('talento.revisar_postulantes', $1)",
+        [g.local],
+      ),
+      "CV043",
+    );
+  });
+
+  it("RF-TAL-18: los locales donde vale un permiso: el dueño, todos; la encargada, el suyo; el vendedor, ninguno", async () => {
+    const g = await negocioNuevo(db);
+    const otro = await otroLocal(g);
+    const vendedor = await integrante(db, g, "vendedor");
+    const encargada = await cuentaDePrueba(db);
+    const m = crypto.randomUUID();
+    await db.query(
+      "insert into identidad.membresia (tenant_id, id, cuenta_id) values ($1, $2, $3)",
+      [g.negocio, m, encargada],
+    );
+    await db.query(
+      "insert into identidad.asignacion (tenant_id, id, membresia_id, rol_codigo, establecimiento_id) values ($1, gen_random_uuid(), $2, 'encargado', $3)",
+      [g.negocio, m, otro],
+    );
+    const locales = (cuenta: string) =>
+      enNegocio(
+        db,
+        g,
+        async () =>
+          (
+            await db.query<{ l: string }>(
+              "select l from identidad.locales_con_permiso('talento.revisar_postulantes') l order by 1",
+            )
+          ).rows.map((f) => f.l),
+        cuenta,
+      );
+    assert.sameMembers(await locales(g.cuenta), [g.local, otro]);
+    assert.deepStrictEqual(await locales(encargada), [otro]);
+    assert.deepStrictEqual(await locales(vendedor), []);
+  });
+});
+
+describe("RF-TAL-18: invitar y aceptar", () => {
+  it("RF-TAL-18: el tope de integrantes es un derecho del plan: en el gratis solo el dueño; en el intermedio, tres", async () => {
+    const g = await negocioNuevo(db);
+    const sesion = await sesionConSegundoPaso(g.cuenta);
+    const llamar = (correo: string) =>
+      falla(
+        (fn) => enNegocio(db, g, fn),
+        "select identidad.invitar(gen_random_uuid(), $1, $2, $3, 'vendedor', $4)",
+        [sesion, correo, resumen(crypto.randomUUID()), g.local],
+      );
+    assert.strictEqual(await llamar("una@example.com"), "CV084");
+    await conPlan(g);
+    assert.isNull(await llamar("una@example.com"));
+    assert.isNull(await llamar("dos@example.com"));
+    // La dueña, más dos invitaciones pendientes: tres. La cuarta, no.
+    assert.strictEqual(await llamar("tres@example.com"), "CV084");
+  });
+
+  it("RF-TAL-18: invitar pide el segundo paso dado en esta sesión (CV088)", async () => {
+    const g = await negocioNuevo(db);
+    await conPlan(g);
+    const sinPaso = await sesionConSegundoPaso(g.cuenta, false);
+    assert.strictEqual(
+      await falla(
+        (fn) => enNegocio(db, g, fn),
+        "select identidad.invitar(gen_random_uuid(), $1, 'x@example.com', $2, 'vendedor', $3)",
+        [sinPaso, resumen("t"), g.local],
+      ),
+      "CV088",
+    );
+  });
+
+  it("RF-TAL-18: el mismo op_id no invita dos veces y cambia el enlace por el nuevo", async () => {
+    const g = await negocioNuevo(db);
+    await conPlan(g);
+    const sesion = await sesionConSegundoPaso(g.cuenta);
+    const op = crypto.randomUUID();
+    const a = await invitar(g, sesion, "repetida@example.com", "vendedor", g.local, op);
+    const b = await invitar(g, sesion, "repetida@example.com", "vendedor", g.local, op);
+    assert.strictEqual(a.id, b.id);
+    const filas = await db.query<{ n: number }>(
+      "select count(*)::int as n from identidad.invitacion where tenant_id = $1",
+      [g.negocio],
+    );
+    assert.strictEqual(filas.rows[0]?.n, 1);
+    // El primer enlace ya no vale; el segundo, sí.
+    const cuenta = await cuentaDePrueba(db, "repetida@example.com");
+    const codigo = await falla(
+      (fn) => enPersona(db, cuenta, fn),
+      "select identidad.aceptar_invitacion($1, $2)",
+      [g.negocio, resumen(a.token)],
+    );
+    assert.strictEqual(codigo, "CV090");
+    assert.isString(await aceptar(cuenta, g, b.token));
+  });
+
+  it("RF-TAL-18: el enlace vale una vez, solo para el correo invitado, y el correo se vacía al aceptar", async () => {
+    const g = await negocioNuevo(db);
+    await conPlan(g);
+    const sesion = await sesionConSegundoPaso(g.cuenta);
+    const inv = await invitar(g, sesion, "Invitada@Example.com", "encargado", g.local);
+    // El alta permitida nace con la invitación y vence con ella.
+    const alta = await db.query<{ hasta: Date | null }>(
+      "select vigente_hasta as hasta from control.alta_permitida where invitacion_id = $1",
+      [inv.id],
+    );
+    assert.isNotNull(alta.rows[0]?.hasta);
+
+    const otra = await cuentaDePrueba(db);
+    assert.strictEqual(
+      await falla((fn) => enPersona(db, otra, fn), "select identidad.aceptar_invitacion($1, $2)", [
+        g.negocio,
+        resumen(inv.token),
+      ]),
+      "CV086",
+    );
+    const invitada = await cuentaDePrueba(db, "invitada@example.com");
+    const m = await aceptar(invitada, g, inv.token);
+    // Repetirlo con la misma cuenta devuelve la misma membresía.
+    assert.strictEqual(await aceptar(invitada, g, inv.token), m);
+    const fila = await db.query<{ correo: string | null; situacion: string }>(
+      "select correo, situacion from identidad.invitacion where id = $1",
+      [inv.id],
+    );
+    assert.deepStrictEqual(fila.rows[0], { correo: null, situacion: "aceptada" });
+    assert.isTrue(await tienePermiso(g, invitada, "talento.revisar_postulantes", g.local));
+    // Otra cuenta con el mismo correo no lo usa otra vez.
+    assert.strictEqual(
+      await falla((fn) => enPersona(db, otra, fn), "select identidad.aceptar_invitacion($1, $2)", [
+        g.negocio,
+        resumen(inv.token),
+      ]),
+      "CV085",
+    );
+  });
+
+  it("RF-NEG-05: el rol que se da sale del catálogo: sin su fila, CV087", async () => {
+    const g = await negocioNuevo(db);
+    await conPlan(g);
+    const sesion = await sesionConSegundoPaso(g.cuenta);
+    await db.exec("begin");
+    try {
+      await db.query(
+        "update identidad.rol_que_se_da set estado = 'inactivo' where rol_codigo = 'dueno' and rol_dado = 'contador'",
+      );
+      await db.exec("set local role coddvisor_app");
+      await db.query("select portero.abrir_negocio($1, $2, $3)", [LLAVE, g.cuenta, g.negocio]);
+      const codigo = await codigoDeError(
+        db,
+        "select identidad.invitar(gen_random_uuid(), $1, 'contadora@example.com', $2, 'contador', null)",
+        [sesion, resumen("t")],
+      );
+      assert.strictEqual(codigo, "CV087");
+    } finally {
+      await db.exec("rollback");
+    }
+  });
+
+  it("RF-NEG-05: un rol de un local pide su local, y uno de todo el negocio no lleva local", async () => {
+    const g = await negocioNuevo(db);
+    await conPlan(g);
+    const sesion = await sesionConSegundoPaso(g.cuenta);
+    for (const [rol, local] of [
+      ["encargado", null],
+      ["contador", g.local],
+    ] as const)
+      assert.strictEqual(
+        await falla(
+          (fn) => enNegocio(db, g, fn),
+          "select identidad.invitar(gen_random_uuid(), $1, 'x@example.com', $2, $3, $4)",
+          [sesion, resumen(crypto.randomUUID()), rol, local],
+        ),
+        "22023",
+      );
+  });
+});
+
+describe("RF-NEG-04: varios dueños y un dueño principal", () => {
+  it("RF-NEG-04: un dueño que no es el principal no da el rol de dueño ni toca a otro dueño (CV089)", async () => {
+    const g = await negocioNuevo(db);
+    await conPlan(g);
+    const socio = await integrante(db, g, "dueno");
+    const otroSocio = await integrante(db, g, "dueno");
+    const sesion = await sesionConSegundoPaso(socio);
+    const comoSocio = (fn: () => Promise<unknown>) => enNegocio(db, g, fn, socio);
+    assert.strictEqual(
+      await falla(
+        comoSocio,
+        "select identidad.invitar(gen_random_uuid(), $1, 'duena@example.com', $2, 'dueno', null)",
+        [sesion, resumen("t")],
+      ),
+      "CV089",
+    );
+    const m = await membresiaDe(g, otroSocio);
+    assert.strictEqual(
+      await falla(
+        comoSocio,
+        "select identidad.cambiar_situacion(gen_random_uuid(), $1, $2, $3, 'suspendida')",
+        [sesion, m.id, m.version],
+      ),
+      "CV089",
+    );
+    const principal = await membresiaDe(g, g.cuenta);
+    assert.strictEqual(
+      await falla(
+        comoSocio,
+        "select identidad.cambiar_situacion(gen_random_uuid(), $1, $2, $3, 'de_baja')",
+        [sesion, principal.id, principal.version],
+      ),
+      "CV089",
+    );
+  });
+
+  it("RF-NEG-04: el principal le cambia el rol a otro dueño, y queda anotado quién y cuándo", async () => {
+    const g = await negocioNuevo(db);
+    const socio = await integrante(db, g, "dueno");
+    const sesion = await sesionConSegundoPaso(g.cuenta);
+    const m = await membresiaDe(g, socio);
+    await enNegocio(db, g, () =>
+      db.query("select identidad.cambiar_rol(gen_random_uuid(), $1, $2, $3, 'vendedor', $4)", [
+        sesion,
+        m.id,
+        m.version,
+        g.local,
+      ]),
+    );
+    const roles = await db.query<{ rol: string; estado: string; por: string }>(
+      "select rol_codigo as rol, estado, actualizado_por as por from identidad.asignacion where tenant_id = $1 and membresia_id = $2 order by creado_en",
+      [g.negocio, m.id],
+    );
+    assert.deepStrictEqual(
+      roles.rows.map((f) => [f.rol, f.estado, f.por]),
+      [
+        ["dueno", "eliminado", g.cuenta],
+        ["vendedor", "activo", g.cuenta],
+      ],
+    );
+    assert.isFalse(await tienePermiso(g, socio, "identidad.invitar", null));
+  });
+
+  it("RF-NEG-04: nadie actúa sobre su propia membresía por estas puertas (CV092)", async () => {
+    const g = await negocioNuevo(db);
+    const sesion = await sesionConSegundoPaso(g.cuenta);
+    const yo = await membresiaDe(g, g.cuenta);
+    assert.strictEqual(
+      await falla(
+        (fn) => enNegocio(db, g, fn),
+        "select identidad.cambiar_situacion(gen_random_uuid(), $1, $2, $3, 'suspendida')",
+        [sesion, yo.id, yo.version],
+      ),
+      "CV092",
+    );
+  });
+});
+
+describe("RF-TAL-18: suspender, reactivar y dar de baja", () => {
+  it("RF-TAL-18: suspender no pide el segundo paso; reactivar sí, y vuelve con su rol", async () => {
+    const g = await negocioNuevo(db);
+    await conPlan(g);
+    const vendedor = await integrante(db, g, "encargado");
+    const sinPaso = await sesionConSegundoPaso(g.cuenta, false);
+    let m = await membresiaDe(g, vendedor);
+    await enNegocio(db, g, () =>
+      db.query("select identidad.cambiar_situacion(gen_random_uuid(), $1, $2, $3, 'suspendida')", [
+        sinPaso,
+        m.id,
+        m.version,
+      ]),
+    );
+    m = await membresiaDe(g, vendedor);
+    assert.strictEqual(m.situacion, "suspendida");
+    assert.strictEqual(
+      await falla(
+        (fn) => enNegocio(db, g, fn),
+        "select identidad.cambiar_situacion(gen_random_uuid(), $1, $2, $3, 'activa')",
+        [sinPaso, m.id, m.version],
+      ),
+      "CV088",
+    );
+    const conPaso = await sesionConSegundoPaso(g.cuenta);
+    await enNegocio(db, g, () =>
+      db.query("select identidad.cambiar_situacion(gen_random_uuid(), $1, $2, $3, 'activa')", [
+        conPaso,
+        m.id,
+        m.version,
+      ]),
+    );
+    assert.isTrue(await tienePermiso(g, vendedor, "talento.publicar_avisos", g.local));
+  });
+
+  it("RF-TAL-18: dar de baja archiva sus roles; reactivarlo no se los devuelve", async () => {
+    const g = await negocioNuevo(db);
+    await conPlan(g);
+    const encargada = await integrante(db, g, "encargado");
+    const sesion = await sesionConSegundoPaso(g.cuenta);
+    let m = await membresiaDe(g, encargada);
+    await enNegocio(db, g, () =>
+      db.query("select identidad.cambiar_situacion(gen_random_uuid(), null, $1, $2, 'de_baja')", [
+        m.id,
+        m.version,
+      ]),
+    );
+    const activas = await db.query<{ n: number }>(
+      "select count(*)::int as n from identidad.asignacion where tenant_id = $1 and membresia_id = $2 and estado = 'activo'",
+      [g.negocio, m.id],
+    );
+    assert.strictEqual(activas.rows[0]?.n, 0);
+    m = await membresiaDe(g, encargada);
+    await enNegocio(db, g, () =>
+      db.query("select identidad.cambiar_situacion(gen_random_uuid(), $1, $2, $3, 'activa')", [
+        sesion,
+        m.id,
+        m.version,
+      ]),
+    );
+    assert.strictEqual((await membresiaDe(g, encargada)).situacion, "activa");
+    assert.isFalse(await tienePermiso(g, encargada, "talento.publicar_avisos", null));
+  });
+
+  it("RF-TAL-18: cambiar sobre una versión vieja no pisa lo que otro cambió (CV057)", async () => {
+    const g = await negocioNuevo(db);
+    const vendedor = await integrante(db, g, "vendedor");
+    const m = await membresiaDe(g, vendedor);
+    await enNegocio(db, g, () =>
+      db.query(
+        "select identidad.cambiar_situacion(gen_random_uuid(), null, $1, $2, 'suspendida')",
+        [m.id, m.version],
+      ),
+    );
+    assert.strictEqual(
+      await falla(
+        (fn) => enNegocio(db, g, fn),
+        "select identidad.cambiar_situacion(gen_random_uuid(), null, $1, $2, 'de_baja')",
+        [m.id, m.version],
+      ),
+      "CV057",
+    );
+  });
+
+  it("RF-TAL-18: una baja de un negocio se vuelve a invitar y vuelve con el rol nuevo", async () => {
+    const g = await negocioNuevo(db);
+    await conPlan(g);
+    const sesion = await sesionConSegundoPaso(g.cuenta);
+    const vendedor = await integrante(db, g, "vendedor");
+    const m = await membresiaDe(g, vendedor);
+    await enNegocio(db, g, () =>
+      db.query("select identidad.cambiar_situacion(gen_random_uuid(), null, $1, $2, 'de_baja')", [
+        m.id,
+        m.version,
+      ]),
+    );
+    const inv = await invitar(g, sesion, await correoDe(vendedor), "encargado", g.local);
+    assert.strictEqual(await aceptar(vendedor, g, inv.token), m.id);
+    assert.isTrue(await tienePermiso(g, vendedor, "talento.publicar_avisos", g.local));
+  });
+});
+
+describe("RF-TAL-16: quien postuló y después se suma al negocio", () => {
+  it("RF-TAL-16: leer_postulaciones no le entrega su propia postulación (CV093)", async () => {
+    const g = await negocioNuevo(db);
+    const aviso = await avisoVisible(db, g, t);
+    const persona = await personaConPerfil(db);
+    const id = await postularComo(db, persona, aviso);
+    const m = crypto.randomUUID();
+    await db.query(
+      "insert into identidad.membresia (tenant_id, id, cuenta_id) values ($1, $2, $3)",
+      [g.negocio, m, persona],
+    );
+    await db.query(
+      "insert into identidad.asignacion (tenant_id, id, membresia_id, rol_codigo) values ($1, gen_random_uuid(), $2, 'dueno')",
+      [g.negocio, m],
+    );
+    assert.strictEqual(
+      await falla(
+        (fn) => enNegocio(db, g, fn, persona),
+        "select * from empleo.leer_postulaciones(gen_random_uuid(), $1::uuid[])",
+        [[id]],
+      ),
+      "CV093",
+    );
+    // La dueña la lee como cualquier otra.
+    const leida = await enNegocio(db, g, () =>
+      db.query("select id from empleo.leer_postulaciones(gen_random_uuid(), $1::uuid[])", [[id]]),
+    );
+    assert.lengthOf(leida.rows, 1);
+  });
+});
