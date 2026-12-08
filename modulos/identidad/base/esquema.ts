@@ -69,7 +69,8 @@ export const altaPermitida = control.table("alta_permitida", {
   vigenteDesde: timestamp("vigente_desde", { withTimezone: true }).notNull(),
   vigenteHasta: timestamp("vigente_hasta", { withTimezone: true }),
   estado,
-  creadoEn: timestamp("creado_en", { withTimezone: true }).notNull().defaultNow(),
+  // Con sus sellos desde que olvidar la edita (20261209100000_empleo_postulaciones.sql).
+  ...cuandoCambia,
 });
 
 export const esquema = { cuenta, proveedorCuenta, sesion, verificacion, altaPermitida };

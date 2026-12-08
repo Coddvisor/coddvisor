@@ -15,9 +15,9 @@
 // - PERMITIDO: donde la marca deja el ámbar, con su motivo.
 // - FALTA_QUITAR: el ámbar que todavía está fuera de la regla, con la etapa
 //   del rediseño que rehace esa pantalla y lo quita. El rediseño llega a
-//   producción por etapas (prototipos/talento/LEEME.md): la 2b trae el aviso y
-//   postular; la 2c, las demás pantallas de quien busca trabajo; la 3, las del
-//   negocio; la 4, lo nuevo de producto.
+//   producción por etapas (prototipos/talento/LEEME.md): la 2c trae las demás
+//   pantallas de quien busca trabajo; la 3, las del negocio; la 4, lo nuevo de
+//   producto.
 //
 // Falla si aparece ámbar en una regla que no está en ninguna lista, y falla si
 // una regla de FALTA_QUITAR ya no usa ámbar: así la lista solo se achica.
@@ -36,8 +36,8 @@ const RAIZ = fileURLToPath(new URL('../../', import.meta.url));
 /** Las carpetas cuyas hojas de estilo se revisan. */
 const CARPETAS = ['prototipos/talento', 'prototipos/talento-rediseno'];
 
-/** Las etapas del rediseño que todavía no llegan (la 2a ya está en la rama de integración). */
-const ETAPAS = ['2b', '2c', '3', '4'];
+/** Las etapas del rediseño que todavía no llegan (la 2a y la 2b ya están en la rama de integración). */
+const ETAPAS = ['2c', '3', '4'];
 
 const BOTON = 'el botón principal y su filete';
 const FRANJA = 'la franja de la marca, que mezcla ámbar y celeste';
@@ -81,11 +81,7 @@ export const PERMITIDO = {
  */
 export const FALTA_QUITAR = {
   'prototipos/talento/estilo.css': {
-    '.sellos .sello .icono': { etapa: '2b', donde: 'los sellos del negocio en la página del aviso' },
-    '.pp-foto:last-child:not(:first-child)': { etapa: '2b', donde: 'las fotos del local en la página del aviso' },
-    '.pp-siguiente .pp-punto': { etapa: '2b', donde: 'la escalera del puesto en la página del aviso' },
-    '.archivo-cv > .icono': { etapa: '2b', donde: 'el CV y los documentos al postular, en la postulación y en Mi perfil' },
-    '.flotante button': { etapa: '2b', donde: 'el botón «Deshacer» del mensaje flotante, en las dos partes' },
+    '.archivo-cv > .icono': { etapa: '2c', donde: 'el CV y los documentos en la postulación y en Mi perfil' },
     '.entrar-ventajas::before': { etapa: '2c', donde: 'la luz de la pantalla Entrar' },
     '.entrar-ventajas li .icono': { etapa: '2c', donde: 'los íconos de la pantalla Entrar' },
     '.medidor.agotado span': { etapa: '2c', donde: 'el medidor de postulaciones y el de Mi perfil cuando se llenan' },
@@ -118,7 +114,8 @@ export const FALTA_QUITAR = {
     '.plan-recomendado': { etapa: '3', donde: 'el borde del plan recomendado en Planes' },
   },
   'prototipos/talento-rediseno/estilo.css': {
-    '.mapa-pin path': { etapa: '2b', donde: 'el alfiler del mapa en la página del aviso de la maqueta' },
+    // Quien busca trabajo ve la zona sin alfiler; el alfiler del local solo lo ve el negocio.
+    '.mapa-pin path': { etapa: '3', donde: 'el alfiler del local en el mapa de la sede, en la maqueta del negocio' },
     '.tarjeta-filete': { etapa: '3', donde: 'la tarjeta del sistema de gestión en la maqueta del negocio' },
   },
 };

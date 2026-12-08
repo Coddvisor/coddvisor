@@ -1,0 +1,332 @@
+// Quienes postulan a un aviso del negocio (RF-TAL-10 y 12). La lista no trae
+// datos personales y verla no gasta lecturas; abrir una sí, y la pantalla lo
+// dice antes. Abierta, se responde con los toques que da el servidor (hoy «Me
+// interesa», «Para la próxima» o «Esta vez no», con un motivo de la lista).
+import type {
+  Aviso,
+  Catalogos,
+  PostulacionesDelAviso,
+  PostulacionLeida,
+  Respondida,
+} from "@coddvisor/empleo/contratos";
+import { texto } from "@coddvisor/textos";
+import {
+  AvisoDeError,
+  Boton,
+  Eleccion,
+  Formulario,
+  ListaDeDatos,
+  Parrafo,
+  Pastilla,
+  Pila,
+  Tarjeta,
+  Titulo,
+} from "@coddvisor/ui-web";
+import { createRoute, notFound, redirect, useRouter } from "@tanstack/react-router";
+import { type FormEvent, useState } from "react";
+import { pedir, type Respuesta } from "../api.ts";
+import { catalogos, nombre } from "../catalogos.ts";
+import { EnlaceALaPagina } from "../enlaces.ts";
+import { fecha, lista } from "../formato.ts";
+import { operar } from "../operacion.ts";
+import { PARA_EL_NEGOCIO, TONO, TOQUES } from "../postulaciones.ts";
+import { raiz } from "./raiz.tsx";
+
+/** Un fallo que la pantalla dice con su propio texto, sin salir de la página. */
+type Fallo = { readonly clave: string; readonly detalle?: readonly string[] };
+
+/** Lo que el negocio no puede arreglar desde aquí: a entrar, o a su cuenta si no tiene negocio. */
+function aOtraPagina(r: Respuesta<unknown> & { ok: false }): never | void {
+  if (r.estado === 401 || r.clave === "talento.errores.sin_sesion")
+    throw redirect({ to: "/entrar" });
+  if (r.estado === 404) throw notFound();
+}
+
+const textoDelFallo = (f: Fallo) =>
+  f.clave === "talento.errores.sin_lecturas"
+    ? texto(f.clave, { tope: f.detalle?.[0] ?? "" })
+    : texto(f.clave);
+
+const rutaDeLaLista = (aviso: string, cursor?: string) =>
+  `/api/talento/negocio/avisos/${aviso}/postulaciones${
+    cursor ? `?cursor=${encodeURIComponent(cursor)}` : ""
+  }`;
+
+function Lista() {
+  const datos = postulacionesDelAviso.useLoaderData();
+  const { id } = postulacionesDelAviso.useParams();
+  const [filas, setFilas] = useState(datos.pagina?.postulaciones ?? []);
+  const [siguiente, setSiguiente] = useState(datos.pagina?.siguiente ?? null);
+  const [cargando, setCargando] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  // Al volver a la página, el enrutador puede traer los datos de nuevo: la lista empieza otra vez.
+  const [desde, setDesde] = useState(datos);
+  if (desde !== datos) {
+    setDesde(datos);
+    setFilas(datos.pagina?.postulaciones ?? []);
+    setSiguiente(datos.pagina?.siguiente ?? null);
+  }
+
+  async function mas() {
+    if (!siguiente) return;
+    setCargando(true);
+    const r = await pedir<PostulacionesDelAviso>(rutaDeLaLista(id, siguiente));
+    setCargando(false);
+    if (!r.ok) return setError(texto(r.clave));
+    setFilas((f) => [...f, ...r.datos.postulaciones]);
+    setSiguiente(r.datos.siguiente);
+  }
+
+  return (
+    <>
+      <Titulo>{texto("talento.postulantes.titulo")}</Titulo>
+      <Parrafo tono="suave">{datos.aviso.puesto}</Parrafo>
+      {datos.fallo ? (
+        <AvisoDeError>{textoDelFallo(datos.fallo)}</AvisoDeError>
+      ) : filas.length === 0 ? (
+        <Tarjeta>
+          <Parrafo>{texto("talento.postulantes.vacio")}</Parrafo>
+        </Tarjeta>
+      ) : (
+        <>
+          <Parrafo>{texto("talento.postulantes.texto")}</Parrafo>
+          {filas.map((p) => (
+            <Tarjeta
+              key={p.id}
+              titulo={texto("talento.postulantes.tarjeta", { fecha: fecha(p.enviadaEn) })}
+            >
+              <Pastilla tono={TONO[p.situacion]}>{texto(PARA_EL_NEGOCIO[p.situacion])}</Pastilla>
+              <Parrafo tono="suave">
+                {p.vistaPrimeraEn
+                  ? texto("talento.postulantes.abierta", { fecha: fecha(p.vistaPrimeraEn) })
+                  : texto("talento.postulantes.gasta")}
+              </Parrafo>
+              <EnlaceALaPagina to="/postulaciones/$id" params={{ id: p.id }}>
+                {texto("talento.postulantes.abrir")}
+              </EnlaceALaPagina>
+            </Tarjeta>
+          ))}
+        </>
+      )}
+      {error ? <AvisoDeError>{error}</AvisoDeError> : null}
+      {siguiente ? (
+        <Boton intent="secundario" ancho="completo" cargando={cargando} onClick={mas}>
+          {texto("talento.postulantes.mas")}
+        </Boton>
+      ) : null}
+      <EnlaceALaPagina to="/avisos/$id" params={{ id }}>
+        {texto("talento.postulantes.volver")}
+      </EnlaceALaPagina>
+    </>
+  );
+}
+
+export const postulacionesDelAviso = createRoute({
+  getParentRoute: () => raiz,
+  path: "/avisos/$id/postulaciones",
+  loader: async ({
+    params,
+  }): Promise<{ aviso: Aviso; pagina: PostulacionesDelAviso | null; fallo: Fallo | null }> => {
+    const [aviso, pagina] = await Promise.all([
+      pedir<Aviso>(`/api/talento/avisos/${params.id}`),
+      pedir<PostulacionesDelAviso>(rutaDeLaLista(params.id)),
+    ]);
+    if (!aviso.ok) {
+      aOtraPagina(aviso);
+      if (aviso.estado === 403) throw redirect({ to: "/entrar" });
+      throw new Error(aviso.clave);
+    }
+    if (pagina.ok) return { aviso: aviso.datos, pagina: pagina.datos, fallo: null };
+    aOtraPagina(pagina);
+    // Sin permiso de revisar en ese local: se dice en la página, no es un error de ella.
+    if (pagina.estado === 403) return { aviso: aviso.datos, pagina: null, fallo: pagina };
+    throw new Error(pagina.clave);
+  },
+  component: Lista,
+});
+
+/** Lo que se está haciendo: qué toque se envía, o a cuál se le está eligiendo motivo. */
+type Toque = PostulacionLeida["pasos"][number]["toque"];
+
+function Detalle() {
+  const datos = postulacion.useLoaderData();
+  const router = useRouter();
+  const [pidiendoMotivo, setPidiendoMotivo] = useState<Toque | null>(null);
+  const [faltaMotivo, setFaltaMotivo] = useState(false);
+  const [ocupado, setOcupado] = useState<Toque | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [respondida, setRespondida] = useState(false);
+
+  if (!datos.leida)
+    return (
+      <>
+        <Titulo>{texto("talento.postulantes.titulo")}</Titulo>
+        <AvisoDeError>{textoDelFallo(datos.fallo)}</AvisoDeError>
+        <EnlaceALaPagina to="/avisos">{texto("talento.avisos.titulo")}</EnlaceALaPagina>
+      </>
+    );
+  const p = datos.leida;
+  const { cat, puesto } = datos;
+  // Qué toques hay y si piden motivo lo dice el servidor, desde el catálogo de
+  // pasos y la versión del aviso que aceptó la persona: la pantalla no lo decide.
+  const pasos = p.pasos.filter((paso) => TOQUES[paso.toque] !== undefined);
+  const principal = pasos.find((paso) => !paso.requiereMotivo)?.toque;
+
+  async function responder(toque: Toque, motivo: string | null) {
+    setOcupado(toque);
+    setError(null);
+    const r = await operar<Respondida>(
+      `responder:${p.id}`,
+      `/api/talento/negocio/postulaciones/${p.id}/toques`,
+      { cuerpo: { toque, motivo, version: p.version } },
+    );
+    setOcupado(null);
+    if (!r.ok) {
+      if (r.clave === "talento.errores.sin_sesion")
+        return void (await router.navigate({ to: "/entrar" }));
+      return setError(texto(r.clave));
+    }
+    setPidiendoMotivo(null);
+    setRespondida(true);
+    // La situación nueva y los toques que quedan los dice el servidor: se vuelve a
+    // leer la postulación (releerla hoy no gasta otra lectura).
+    await router.invalidate();
+  }
+
+  function enviarConMotivo(e: FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    if (!pidiendoMotivo) return;
+    const form = e.currentTarget;
+    const motivo = String(new FormData(form).get("motivo") ?? "");
+    setFaltaMotivo(motivo === "");
+    if (motivo === "")
+      return void requestAnimationFrame(() =>
+        form.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus(),
+      );
+    void responder(pidiendoMotivo, motivo);
+  }
+
+  const copia = p.copia;
+  return (
+    <>
+      <Titulo>{puesto ?? texto("talento.postulantes.titulo")}</Titulo>
+      <Parrafo tono="suave">
+        {texto("talento.postulantes.tarjeta", { fecha: fecha(p.enviadaEn) })}
+      </Parrafo>
+      <Pastilla tono={TONO[p.situacion]}>{texto(PARA_EL_NEGOCIO[p.situacion])}</Pastilla>
+      <Tarjeta>
+        {copia ? (
+          <ListaDeDatos
+            datos={[
+              { etiqueta: texto("talento.copia.nombre"), valor: copia.nombre },
+              { etiqueta: texto("talento.publico.distrito"), valor: copia.distrito },
+              {
+                etiqueta: texto("talento.copia.oficios"),
+                valor: lista(copia.oficios.map((o) => nombre(cat.oficios, o))),
+              },
+              { etiqueta: texto("talento.publico.experiencia"), valor: copia.experiencia },
+              { etiqueta: texto("talento.copia.presentacion"), valor: copia.presentacion },
+            ]}
+          />
+        ) : (
+          <Parrafo tono="suave">{texto("talento.postulante.sin_datos")}</Parrafo>
+        )}
+        {p.cumpleLaEdad ? null : (
+          <Pastilla tono="aviso">{texto("talento.postulante.no_cumple_edad")}</Pastilla>
+        )}
+      </Tarjeta>
+      {respondida ? <Parrafo>{texto("talento.postulante.respondida")}</Parrafo> : null}
+      {pasos.length > 0 ? (
+        <Tarjeta titulo={texto("talento.postulante.responder")}>
+          <Parrafo tono="suave">{texto("talento.postulante.responder_texto")}</Parrafo>
+          {error ? <AvisoDeError>{error}</AvisoDeError> : null}
+          <Pila>
+            {pasos.map((paso) =>
+              paso.requiereMotivo && pidiendoMotivo === paso.toque ? (
+                <Formulario key={paso.toque} onSubmit={enviarConMotivo}>
+                  <Eleccion
+                    leyenda={texto("talento.postulante.motivo")}
+                    name="motivo"
+                    opciones={p.motivos.map((m) => ({ valor: m.codigo, texto: texto(m.clave) }))}
+                    error={faltaMotivo ? texto("talento.postulante.elija_motivo") : undefined}
+                  />
+                  <Boton
+                    type="submit"
+                    intent="secundario"
+                    ancho="completo"
+                    cargando={ocupado === paso.toque}
+                    disabled={ocupado !== null}
+                  >
+                    {texto("talento.postulante.enviar_no")}
+                  </Boton>
+                  <Boton
+                    intent="enlace"
+                    disabled={ocupado !== null}
+                    onClick={() => {
+                      setPidiendoMotivo(null);
+                      setFaltaMotivo(false);
+                    }}
+                  >
+                    {texto("talento.postulante.cancelar")}
+                  </Boton>
+                </Formulario>
+              ) : (
+                <Boton
+                  key={paso.toque}
+                  intent={paso.toque === principal ? "principal" : "secundario"}
+                  ancho="completo"
+                  cargando={ocupado === paso.toque}
+                  disabled={ocupado !== null}
+                  onClick={() =>
+                    paso.requiereMotivo
+                      ? setPidiendoMotivo(paso.toque)
+                      : void responder(paso.toque, null)
+                  }
+                >
+                  {texto(TOQUES[paso.toque] as string)}
+                </Boton>
+              ),
+            )}
+          </Pila>
+        </Tarjeta>
+      ) : error ? (
+        <AvisoDeError>{error}</AvisoDeError>
+      ) : null}
+      <EnlaceALaPagina to="/avisos/$id/postulaciones" params={{ id: p.avisoId }}>
+        {texto("talento.postulante.volver")}
+      </EnlaceALaPagina>
+    </>
+  );
+}
+
+export const postulacion = createRoute({
+  getParentRoute: () => raiz,
+  path: "/postulaciones/$id",
+  loader: async ({
+    params,
+  }): Promise<
+    | { leida: PostulacionLeida; cat: Catalogos; puesto: string | null; fallo: null }
+    | { leida: null; fallo: Fallo }
+  > => {
+    // Abrirla gasta una lectura del día: la lista lo dijo antes de llegar aquí.
+    // El op_id se reusa si la red falló, para no gastar dos (operacion.ts).
+    const [r, cat] = await Promise.all([
+      operar<PostulacionLeida>(
+        `leer:${params.id}`,
+        `/api/talento/negocio/postulaciones/${params.id}/leer`,
+        {},
+      ),
+      catalogos(),
+    ]);
+    if (!r.ok) {
+      aOtraPagina(r);
+      // Sin lecturas hoy o sin permiso: se dice en la página.
+      if (r.estado === 422 || r.estado === 403) return { leida: null, fallo: r };
+      throw new Error(r.clave);
+    }
+    // El puesto nombra la página; si no llega, la página se nombra igual.
+    const aviso = await pedir<Aviso>(`/api/talento/avisos/${r.datos.avisoId}`);
+    return { leida: r.datos, cat, puesto: aviso.ok ? aviso.datos.puesto : null, fallo: null };
+  },
+  component: Detalle,
+});

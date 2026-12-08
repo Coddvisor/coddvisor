@@ -180,7 +180,7 @@ p:where(:not(.vitrina *)) { margin: 0 0 var(--espacio-3); }
 .boton-texto { display: inline-flex; align-items: center; gap: var(--espacio-1); background: none; border: 0; color: var(--enlace); font: inherit; font-weight: var(--peso-medio); text-decoration: underline; text-underline-offset: 0.2em; cursor: pointer; min-height: var(--toque); padding: 0 var(--espacio-1); }
 
 /* ---------- Tarjetas y etiquetas ---------- */
-.tarjeta { background: var(--tarjeta); border: var(--linea) solid var(--borde); border-radius: var(--radio-grande); padding: var(--espacio-5); box-shadow: var(--sombra-suave); }
+.tarjeta:where(:not(.vitrina *)) { background: var(--tarjeta); border: var(--linea) solid var(--borde); border-radius: var(--radio-grande); padding: var(--espacio-5); box-shadow: var(--sombra-suave); }
 .tarjeta-enlace { display: block; color: inherit; text-decoration: none; transition: transform .35s var(--curva), box-shadow .35s var(--curva), border-color .2s; }
 .tarjeta-enlace:hover { transform: translateY(-3px); border-color: var(--resalte); box-shadow: var(--sombra-tarjeta); }
 .etiqueta:where(:not(.vitrina *)) { display: inline-flex; align-items: center; gap: var(--espacio-1); padding: 3px var(--espacio-3); border-radius: var(--radio-pildora); background: var(--superficie); color: var(--texto-2); font-size: var(--tamano-chico); line-height: 1.4; }
@@ -216,7 +216,6 @@ p:where(:not(.vitrina *)) { margin: 0 0 var(--espacio-3); }
 
 /* La tarjeta de ejemplo del héroe, como el panel del sitio: franja arriba y resplandor ámbar. */
 /* Con su cuenta, el panel es su postulación de verdad y lleva a ella. */
-
 
 .aviso-cabeza { display: flex; align-items: center; gap: var(--espacio-3); }
 .aviso-empresa { flex: 1; min-width: 0; }
@@ -289,7 +288,6 @@ input[type=range] { width: 100%; accent-color: var(--ambar); min-height: var(--t
 .pasos { display: flex; gap: var(--espacio-2); margin: var(--espacio-3) 0 var(--espacio-4); list-style: none; padding: 0; }
 .pasos li { flex: 1; height: 6px; border-radius: var(--radio-pildora); background: var(--borde); }
 .pasos li.hecho { background: var(--ambar); }
-
 
 /* ---------- Chat ---------- */
 .chat { display: flex; flex-direction: column; gap: var(--espacio-2); margin: var(--espacio-3) 0; }
@@ -404,7 +402,8 @@ input[type=range] { width: 100%; accent-color: var(--ambar); min-height: var(--t
 
 /* ---------- Aviso flotante y franja de prueba ---------- */
 .flotante { position: fixed; left: 50%; transform: translateX(-50%); bottom: var(--espacio-5); z-index: 20; background: var(--cobalto); color: var(--blanco); border-radius: 16px; padding: var(--espacio-2) var(--espacio-4); display: flex; gap: var(--espacio-4); align-items: center; width: max-content; max-width: calc(100% - var(--espacio-6)); box-shadow: var(--sombra-honda); }
-.flotante button { flex-shrink: 0; white-space: nowrap; background: none; border: 0; color: var(--ambar); font: inherit; font-weight: var(--peso-fuerte); cursor: pointer; min-height: var(--toque); }
+/* «Deshacer» va en blanco sobre un velo claro, como en la maqueta: el ámbar queda para el botón principal. */
+.flotante button { flex-shrink: 0; white-space: nowrap; background: color-mix(in srgb, var(--blanco) 14%, transparent); border: 0; border-radius: var(--radio); padding: 0 var(--espacio-3); color: var(--blanco); font: inherit; font-weight: var(--peso-fuerte); cursor: pointer; min-height: var(--toque); }
 /* La franja del modo de prueba va arriba y no flota: nunca tapa un botón. */
 .modo-prueba { background: var(--superficie); border-bottom: var(--linea) solid var(--borde-fuerte); font-size: var(--tamano-chico); }
 .modo-prueba-dentro { padding: var(--espacio-1) var(--margen-lateral); display: flex; gap: var(--espacio-2); align-items: center; flex-wrap: wrap; }
@@ -512,11 +511,6 @@ input[type=range][data-calculadora]:focus-visible::-webkit-slider-thumb { box-sh
 .pila-chica > * + * { margin-top: var(--espacio-2); }
 .opcion-aviso { display: grid; gap: var(--espacio-2); padding: var(--espacio-3); border-radius: 12px; background: var(--superficie); }
 .opcion-aviso .fila { margin: 0; }
-.opcion-elegir { position: relative; display: flex; gap: var(--espacio-3); align-items: flex-start; margin: 0; font-weight: var(--peso-normal); cursor: pointer; border-radius: 14px; border: 2px solid transparent; }
-.opcion-elegir > input { margin: var(--espacio-4) 0 0 var(--espacio-3); flex: none; width: 20px; height: 20px; accent-color: var(--cobalto); }
-.opcion-elegir > .opcion-aviso { flex: 1; min-width: 0; }
-.opcion-elegir:has(input:checked) { border-color: var(--cobalto); }
-.opcion-elegir.cerrada { cursor: not-allowed; opacity: .6; }
 .opcion-editor { border-left: 4px solid var(--hielo); }
 
 /* Lo que dice la ley del pago de una opción, mientras se escribe. */
@@ -553,29 +547,27 @@ details.nota ul { margin: var(--espacio-2) 0 0; padding-left: var(--espacio-5); 
 .visor-doc { display: block; max-width: 100%; max-height: 70vh; margin: 0 auto; border-radius: 14px; border: var(--linea) solid var(--borde); }
 
 /* Postular: lo que se envía, con casilla, vista previa y un resumen. */
-.envio-bloque .envio-sub { font-size: 1rem; margin: var(--espacio-4) 0 var(--espacio-2); display: flex; align-items: center; gap: var(--espacio-2); }
 .archivo-cv.envio { transition: border-color .15s, background-color .15s; }
 .archivo-cv.envio + .archivo-cv.envio { margin-top: var(--espacio-2); }
 .envio-check { width: 24px; height: 24px; flex: none; accent-color: var(--azul-real); cursor: pointer; margin: 0; }
 .archivo-cv.envio:has(.envio-check:checked) { border-color: var(--azul-real); background: var(--hielo); }
-.envio-vacio { margin: 0; padding: var(--espacio-3) var(--espacio-4); border: var(--linea) dashed var(--borde-fuerte); border-radius: 14px; }
 .resumen-envio { margin-top: var(--espacio-4); padding: var(--espacio-3) var(--espacio-4); border-radius: 14px; background: var(--hielo); border: var(--linea) solid var(--borde); }
 .resumen-envio ul { margin: 0; padding: 0; list-style: none; display: grid; gap: var(--espacio-2); }
 .resumen-envio li { display: flex; gap: var(--espacio-2); align-items: flex-start; }
 .resumen-envio li .icono { flex: none; margin-top: 3px; color: var(--azul-real); }
 
 /* Mi negocio: el mapa de la zona, la tabla de quién ve qué y el cuidado de una casa */
-.mapa { width: 100%; height: auto; display: block; border-radius: 12px; }
-.mapa-fondo { fill: var(--superficie); }
-.mapa-calles line { stroke: var(--borde-fuerte); stroke-width: 7; stroke-linecap: round; opacity: .55; }
-.mapa-zona { fill: var(--grafico); fill-opacity: .2; stroke: var(--grafico); stroke-width: 2.5; stroke-dasharray: 7 5; }
+.mapa:where(:not(.vitrina *)) { width: 100%; height: auto; display: block; border-radius: 12px; }
+.mapa-fondo:where(:not(.vitrina *)) { fill: var(--superficie); }
+.mapa-calles:where(:not(.vitrina *)) line { stroke: var(--borde-fuerte); stroke-width: 7; stroke-linecap: round; opacity: .55; }
+.mapa-zona:where(:not(.vitrina *)) { fill: var(--grafico); fill-opacity: .2; stroke: var(--grafico); stroke-width: 2.5; stroke-dasharray: 7 5; }
 .mapa-pin path { fill: var(--grafico); }
 .mapa-pin circle { fill: var(--tarjeta); }
 .mapa-pin.propio path { fill: var(--grafico-hoy); }
-.mapa-escala line { stroke: var(--tinta); stroke-width: 2; }
-.mapa-escala text { fill: var(--tinta); font-size: 11px; }
-.zona-caja { display: grid; gap: var(--espacio-3); grid-template-columns: minmax(0, 1fr); margin-top: var(--espacio-3); }
-@media (min-width: 720px) { .zona-caja { grid-template-columns: minmax(0, 20rem) minmax(0, 1fr); align-items: center; } }
+.mapa-escala:where(:not(.vitrina *)) line { stroke: var(--tinta); stroke-width: 2; }
+.mapa-escala:where(:not(.vitrina *)) text { fill: var(--tinta); font-size: 11px; }
+.zona-caja:where(:not(.vitrina *)) { display: grid; gap: var(--espacio-3); grid-template-columns: minmax(0, 1fr); margin-top: var(--espacio-3); }
+@media (min-width: 720px) { .zona-caja:where(:not(.vitrina *)) { grid-template-columns: minmax(0, 20rem) minmax(0, 1fr); align-items: center; } }
 .tabla-ve { display: grid; font-size: .9rem; }
 .tabla-ve-fila { display: grid; grid-template-columns: minmax(0, 2fr) repeat(3, minmax(0, 1fr)); gap: var(--espacio-2); align-items: center; padding: var(--espacio-2) 0; border-top: 1px solid var(--borde); }
 .tabla-ve-fila.cabeza-ve { border-top: 0; font-weight: 600; font-size: .8rem; }
@@ -632,7 +624,6 @@ details.nota ul { margin: var(--espacio-2) 0 0; padding-left: var(--espacio-5); 
 /* Guardado: el corazón lleno, en el color de los enlaces. Sin ámbar, que es solo del gato, del botón principal y del punto de la i. */
 .boton-icono.guardar.activo { background: var(--hielo); border-color: var(--resalte); color: var(--resalte); }
 .boton-icono.guardar.activo .icono { fill: currentColor; }
-.aviso-acciones-fijas { gap: var(--espacio-2); flex: none; }
 .recientes { display: flex; flex-wrap: wrap; align-items: center; gap: var(--espacio-2); margin-top: var(--espacio-3); }
 .recientes .nota { color: var(--texto-claro-2, inherit); }
 .lista-limpia { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--espacio-2); }
@@ -641,19 +632,8 @@ details.nota ul { margin: var(--espacio-2) 0 0; padding-left: var(--espacio-5); 
 .cifras.cifras-cuatro { grid-template-columns: repeat(auto-fit, minmax(9.5rem, 1fr)); }
 
 /* ---------- Postular con criterio (talento-postular-con-criterio-y-sellos.md) ---------- */
-.espejo { border-color: var(--resalte); }
-.espejo-foco { font-size: var(--tamano-subtitulo); font-weight: var(--peso-fuerte); color: var(--tinta); margin: 0 0 var(--espacio-2); }
 .foco-postulante { display: flex; gap: var(--espacio-2); align-items: flex-start; margin: var(--espacio-2) 0; padding: var(--espacio-2) var(--espacio-3); border-radius: var(--radio); background: var(--hielo); color: var(--boton-2-texto); font-weight: var(--peso-medio); }
 .foco-postulante .icono { flex: none; margin-top: 2px; }
-.ficha-empresa > summary { cursor: pointer; list-style-position: outside; min-height: var(--toque); }
-.ficha-empresa h3 { margin-top: var(--espacio-4); }
-.espejo-negocio li { display: flex; gap: var(--espacio-2); align-items: flex-start; }
-.espejo-negocio .icono { flex: none; margin-top: 3px; color: var(--azul-real); }
-.dia-trabajo { display: grid; grid-template-columns: max-content 1fr; gap: var(--espacio-1) var(--espacio-3); margin: 0; }
-.dia-trabajo dt { font-weight: var(--peso-medio); color: var(--texto-2); }
-.dia-trabajo dd { margin: 0; }
-@media (max-width: 480px) { .dia-trabajo { grid-template-columns: 1fr; } .dia-trabajo dd { margin-bottom: var(--espacio-2); } }
-.espejo .icono, .ficha-empresa .etiqueta .icono { margin-right: var(--espacio-1); }
 .tres-gestos .gesto { text-align: center; font-size: var(--tamano-chico); padding: var(--espacio-2); }
 .gesto.estrella { color: var(--ambar-tostado); border-color: var(--ambar); }
 .sangria { margin-left: var(--espacio-5); }
@@ -664,16 +644,13 @@ details.nota ul { margin: var(--espacio-2) 0 0; padding-left: var(--espacio-5); 
 .codigo-llegada { margin: var(--espacio-3) 0; padding: var(--espacio-3); border: var(--linea) dashed var(--borde); border-radius: 12px; text-align: center; }
 .codigo-llegada strong { display: block; font-family: var(--letra-cifras); font-size: 2rem; letter-spacing: .3em; font-variant-numeric: tabular-nums; }
 .cita .chips { gap: var(--espacio-2); }
-fieldset.campo { border: 0; padding: 0; margin-inline: 0; min-width: 0; }
-fieldset.campo > legend { padding: 0; margin-bottom: var(--espacio-2); }
+fieldset.campo:where(:not(.vitrina *)) { border: 0; padding: 0; margin-inline: 0; min-width: 0; }
+fieldset.campo:where(:not(.vitrina *)) > legend { padding: 0; margin-bottom: var(--espacio-2); }
 
 /* ---------- Los compromisos y los Sellos Talento (punto 5) ---------- */
-.fila-sellos { margin-bottom: var(--espacio-3); }
-.fila-sellos h4 { margin: 0 0 var(--espacio-2); font-size: var(--tamano-texto); }
-.sellos, .compromisos, .avance-sellos { display: grid; gap: var(--espacio-2); }
-.sellos .sello, .compromisos li, .avance-sellos li { display: flex; gap: var(--espacio-2); align-items: flex-start; }
-.sellos .sello > span, .avance-sellos li > span { display: grid; }
-.sellos .sello .icono { flex-shrink: 0; width: 28px; height: 28px; padding: 5px; border-radius: 50%; background: var(--ambar); color: var(--cobalto); }
+.compromisos, .avance-sellos { display: grid; gap: var(--espacio-2); }
+.compromisos li, .avance-sellos li { display: flex; gap: var(--espacio-2); align-items: flex-start; }
+.avance-sellos li > span { display: grid; }
 
 /* ---------- Para usted, habilidades confirmadas y Mi gente (parte 5) ---------- */
 .con-razon { display: grid; gap: var(--espacio-1); align-content: start; }
@@ -687,14 +664,6 @@ fieldset.campo > legend { padding: 0; margin-bottom: var(--espacio-2); }
    pisar las clases que ya existen aquí. Colores por su papel; medidas de sistema/diseno/medidas.css. */
 
 /* ¿Qué busca hoy? Una sola pregunta arriba de la lista. */
-
-/* La tarjeta: el pago, el puesto y su próximo paso. El borde, el radio y la sombra los da .tarjeta. */
-.pp-diferencia { display: flex; flex-wrap: wrap; gap: var(--espacio-1); align-items: center; font-size: var(--tamano-chico); color: var(--correcto); }
-.pp-solo-usted { color: var(--texto-3); }
-.pp-claro { font-size: var(--tamano-chico); background: var(--superficie); border-radius: var(--radio); padding: var(--espacio-2) var(--espacio-3); color: var(--texto-2); }
-.pp-paso { display: flex; gap: var(--espacio-2); align-items: flex-start; margin-top: auto; padding-top: var(--espacio-3); border-top: var(--linea) solid var(--borde); font-size: var(--tamano-chico); color: var(--texto-2); }
-.pp-paso b { color: var(--tinta); font-weight: var(--peso-medio); }
-.pp-marca { flex: none; width: 1.4em; height: 1.4em; border-radius: 50%; display: grid; place-items: center; background: var(--hielo); color: var(--resalte); font-size: 0.8em; }
 
 /* ---------- La lista de avisos, como la maqueta (prototipos/talento-rediseno) ----------
    El tipo de puesto queda a la vista; los demás filtros, en «Más filtros». En la computadora, el aviso
@@ -725,35 +694,12 @@ body.con-barra .flotante { bottom: calc(var(--alto-barra) + var(--espacio-5) + e
   body.con-barra .flotante { bottom: var(--espacio-5); }
 }
 
-/* El aviso en seis bloques. El borde, el radio y la sombra los da .tarjeta; el primero lleva el borde del resalte. */
+/* Los bloques de Mi camino y de la postulación (hasta la etapa 2c). El borde, el radio y la sombra los da .tarjeta;
+   el primero lleva el borde del resalte. */
 .pp-bloque > .ojo { margin-bottom: var(--espacio-3); }
 .pp-bloque h3 { margin: 0 0 var(--espacio-2); }
 .pp-bloque .pp-subtitulo { margin-top: var(--espacio-4); }
 .pp-primero { border-color: var(--resalte); }
-.pp-cuenta { margin: var(--espacio-3) 0 0; }
-
-/* Las fotos del local, con su fecha. Mientras no haya fotos reales, un degradado de la marca. */
-.pp-fotos { --alto-foto: 84px; display: grid; grid-template-columns: 2fr 1fr; gap: var(--espacio-1); margin: 0 0 var(--espacio-4); }
-.pp-fotos:has(> :only-child) { grid-template-columns: 1fr; }
-/* --alto-foto (84 px), el doble más el espacio y una vez y media sola: medida propia de este componente. */
-.pp-foto { border-radius: var(--radio); min-height: var(--alto-foto); display: flex; align-items: flex-end; padding: var(--espacio-2); font-size: var(--tamano-rotulo); line-height: 1.3; color: var(--blanco); background: linear-gradient(160deg, var(--azul-real), var(--cobalto)); }
-.pp-foto:first-child { grid-row: span 2; min-height: calc(2 * var(--alto-foto) + var(--espacio-1)); background: linear-gradient(160deg, var(--celeste-oscuro), var(--cobalto)); }
-.pp-foto:only-child { grid-row: auto; min-height: calc(var(--alto-foto) * 1.5); }
-.pp-foto:last-child:not(:first-child) { background: linear-gradient(160deg, var(--ambar-tostado), var(--cobalto)); }
-
-/* 1. La escalera: dónde entra y a qué puede pasar. El punto mide un ícono; la línea va por su centro. */
-.pp-escalera { list-style: none; margin: 0 0 var(--espacio-3); padding: 0; }
-.pp-escalon { position: relative; padding: 0 0 var(--espacio-4) calc(var(--icono) + var(--espacio-3)); }
-.pp-escalon::before { content: ""; position: absolute; left: calc(var(--icono) / 2 - 1px); top: calc(var(--icono) + 2px); bottom: 0; width: 2px; background: var(--borde); }
-.pp-escalon:last-child { padding-bottom: 0; }
-.pp-escalon:last-child::before { display: none; }
-.pp-punto { position: absolute; left: 0; top: 2px; width: var(--icono); height: var(--icono); border-radius: 50%; border: 2px solid var(--borde-fuerte); background: var(--tarjeta); }
-.pp-aqui .pp-punto { border-color: var(--resalte); background: var(--resalte); }
-.pp-siguiente .pp-punto { border-color: var(--ambar); }
-.pp-nombre { font-weight: var(--peso-fuerte); }
-.pp-detalle { font-size: var(--tamano-chico); color: var(--texto-2); }
-.pp-prueba { display: flex; gap: var(--espacio-2); margin: 0; font-size: var(--tamano-chico); color: var(--correcto); background: var(--correcto-fondo); border-radius: var(--radio); padding: var(--espacio-2) var(--espacio-3); }
-.pp-prueba.pp-sin-dato { color: var(--texto-2); background: var(--superficie); }
 
 /* 3 y 4. Filas de dato y valor. Los montos en la letra de las cifras, sin partirse. */
 .pp-filas { margin: 0; }
@@ -761,28 +707,7 @@ body.con-barra .flotante { bottom: calc(var(--alto-barra) + var(--espacio-5) + e
 .pp-filas div:last-child { border-bottom: 0; }
 .pp-filas dt { color: var(--texto-2); }
 .pp-filas dd { margin: 0; text-align: right; font-weight: var(--peso-medio); }
-.pp-filas dd .cifra, .pp-nombre .cifra { white-space: nowrap; }
-
-/* 6. Lo que piden: lo que ya tiene y lo que sigue, con su «Ya lo tengo». */
-.pp-requisitos { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--espacio-2); }
-.pp-requisitos li { display: flex; flex-wrap: wrap; gap: var(--espacio-2); align-items: center; }
-.pp-marca-req { flex: none; width: 1.2em; color: var(--resalte); }
-.pp-lo-tiene .pp-marca-req { color: var(--correcto); }
-.pp-req-texto { flex: 1 1 10rem; }
-
-/* El negocio, plegado después de los seis bloques. */
-.pp-negocio-ficha > summary { cursor: pointer; min-height: var(--toque); display: flex; flex-wrap: wrap; align-items: center; gap: var(--espacio-2); }
-.pp-negocio-ficha > summary h2 { margin: 0; }
-.pp-negocio-ficha h3 { margin-top: var(--espacio-4); }
-
-/* La acción. En el celular, lo que dice en qué está va arriba y el único botón ámbar queda fijo sobre la barra.
-   En la computadora, todo va arriba del lado. */
-.pp-accion { position: sticky; z-index: 5; bottom: calc(var(--toque) + var(--espacio-3) + var(--espacio-2) + env(safe-area-inset-bottom)); background: var(--fondo); border-radius: var(--radio-grande); padding: var(--espacio-2); margin-inline: calc(var(--espacio-2) * -1); }
-.pp-accion-pc { display: none; }
-@media (min-width: 60rem) {
-  .pp-accion, .pp-accion-celular { display: none; }
-  .pp-accion-pc { display: block; }
-}
+.pp-filas dd .cifra { white-space: nowrap; }
 
 /* ---------- Su próximo paso: seguimiento, primer día y Mi camino (talento-su-proximo-paso.md, D) ---------- */
 /* El seguimiento, como un pedido en camino. El hito mide un ícono más su aire; la línea pasa por su centro. */

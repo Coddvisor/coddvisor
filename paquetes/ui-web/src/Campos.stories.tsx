@@ -1,6 +1,13 @@
-// Los campos: con ayuda, con error y el selector.
+// Los campos: con ayuda, con error, el selector, el área de texto, la casilla y los grupos.
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { CampoDeTexto, Selector } from "./Campos.tsx";
+import {
+  AreaDeTexto,
+  CampoDeTexto,
+  Casilla,
+  Eleccion,
+  GrupoDeCasillas,
+  Selector,
+} from "./Campos.tsx";
 
 const meta: Meta<typeof CampoDeTexto> = {
   title: "Campos/CampoDeTexto",
@@ -24,5 +31,27 @@ export const UnSelector: StoryObj<typeof Selector> = {
         { valor: "UTC", texto: "UTC" },
       ]}
     />
+  ),
+};
+export const UnArea: StoryObj<typeof AreaDeTexto> = {
+  render: () => <AreaDeTexto etiqueta="Su experiencia" ayuda="Dónde trabajó y cuánto tiempo." />,
+};
+export const UnaCasilla: StoryObj<typeof Casilla> = {
+  render: () => (
+    <Casilla etiqueta="Acepto que el negocio vea mis datos." error="Marque la casilla." />
+  ),
+};
+const OFICIOS = [
+  { valor: "cocina", texto: "Cocina" },
+  { valor: "caja", texto: "Caja" },
+];
+export const UnGrupoDeCasillas: StoryObj<typeof GrupoDeCasillas> = {
+  render: () => (
+    <GrupoDeCasillas leyenda="Sus oficios" name="oficios" opciones={OFICIOS} elegidas={["caja"]} />
+  ),
+};
+export const UnaEleccion: StoryObj<typeof Eleccion> = {
+  render: () => (
+    <Eleccion leyenda="Elija una opción" name="opcion" opciones={OFICIOS} error="Elija una." />
   ),
 };

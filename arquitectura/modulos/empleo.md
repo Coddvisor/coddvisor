@@ -119,9 +119,40 @@ relación laboral, el descarte anticipado, el primer día y el CV.
 | `empleo.responder` | Un integrante con permiso para revisar | Los tres toques, solo por las transiciones del catálogo y con un motivo que el aviso respalda |
 | `empleo.escribir_mensaje` | La persona o un integrante | Desde Me interesa, con el aviso de no escribir datos sensibles |
 | `empleo.proponer_entrevista`, `empleo.aceptar_entrevista`, `empleo.cancelar_entrevista` | El negocio y la persona | Una cita vigente por postulación. Al aceptar se liberan el celular y la dirección |
-| `empleo.olvidar_persona` | La persona, o el equipo al descubrir a un menor | Vacía todo lo suyo en las tablas de la persona y en las operaciones guardadas, deja el identificador resumido en `control.olvido` y no toca los libros. Se puede repetir |
+| `empleo.olvidar_persona` | La persona, o el equipo al descubrir a un menor | Vacía todo lo suyo en las tablas de la persona y en las operaciones guardadas, y el navegador de sus sesiones; deja el identificador resumido en `control.olvido` y no toca los libros. Se puede repetir. Ver «Olvidarme: integrantes y equipo», abajo |
 | `empleo.reportar_aviso` | Cualquiera | Deja el caso en la cola del equipo |
 | `empleo.resolver_revision` | Una persona de `control.equipo_coddvisor`, con segundo paso | Aprueba o rechaza, con su motivo. Cada lectura queda anotada. No ve postulaciones salvo las de un aviso reportado |
+
+### Olvidarme: integrantes y equipo
+
+Se decidió en la revisión de base de R3 (RF-TAL-08 y RF-TAL-16):
+
+- **Quien es o fue integrante de un negocio** (membresía `activa`,
+  `suspendida` o `de_baja`; una invitación que no aceptó no cuenta) olvida todo lo de Talento: su perfil, la copia y el celular de sus
+  postulaciones, sus eventos, sus operaciones guardadas, las vistas de los
+  negocios y el navegador de sus sesiones. Conserva el nombre y el correo de su
+  cuenta, porque los libros del negocio la nombran.
+- **Quien nunca fue integrante** olvida, además, su identidad: su nombre, su
+  correo, su imagen, su identificador en el proveedor y el correo de su alta
+  permitida (que pasa a `olvidado:<id>` y queda `eliminado`), y se cierran sus
+  sesiones.
+- **Olvidar sella como el sistema.** Mientras olvida, el contexto se firma sin
+  cuenta: ninguna fila que toca (las vistas de los negocios, sus sesiones, su
+  cuenta, su alta) queda con la cuenta olvidada en `actualizado_por`.
+- **Postular se le niega a un integrante activo o suspendido** del negocio del
+  aviso (CV071): membresía `activa` o `suspendida` y fila `activo`. Quien fue
+  integrante y está de baja postula como cualquier persona.
+- **Una membresía no nace para una cuenta olvidada o eliminada** (CV073): el
+  disparador que la copia, con el candado de la persona tomado, vuelve a leer
+  la cuenta. Guardar el perfil, postular y retirar, con el candado tomado,
+  revisan que la cuenta siga activa (CV058).
+- **Una cuenta del equipo de Coddvisor con su rol vigente** (o por empezar) no
+  se olvida: `empleo.olvidar_persona` responde CV072 y no toca nada, porque lo
+  que revisó la nombra. Primero se cierra su rol en `control.equipo_coddvisor`.
+- Olvidar, postular y el disparador que copia cada membresía en
+  `control.membresia_de_cuenta` toman el mismo candado de la persona. Olvidar y
+  `empleo.leer_postulaciones` traban las postulaciones en orden de id antes de
+  tocarlas: una vista nunca queda apuntando a una persona ya olvidada.
 
 pg-boss queda solo para `revisar_ruc` y `anonimizar_vencidos`, con argumentos
 que son solo identificadores.
@@ -132,7 +163,11 @@ Reglas de todas las rutas:
 
 - La sesión de Better Auth y el negocio activo salen de la sesión.
 - El portero se abre en cada pedido.
-- Todo pasa en una transacción, y toda escritura lleva `op_id`, también el PUT.
+- Todo pasa en una transacción, y toda escritura lleva `op_id`, también el PUT,
+  olvidarme y leer una postulación (que gasta una lectura del día: es un POST,
+  nunca un GET). El mismo `op_id` repetido responde lo mismo que la primera
+  vez (la base guarda la huella de lo pedido y lo que respondió); con otros
+  datos, CV051.
 - Los errores van como problem+json con una clave de texto.
 - Lo ajeno responde 404, nunca 403.
 - Todo lo que no es `/publico` responde `Cache-Control: private, no-store`.
@@ -153,7 +188,7 @@ Persona: `GET` y `PUT /api/talento/perfil`, `POST /api/talento/postulaciones`,
 `POST /api/talento/olvidarme`.
 
 Negocio que revisa: `GET /api/talento/negocio/avisos/{id}/postulaciones`,
-`GET /api/talento/negocio/postulaciones/{id}` (anota la vista),
+`POST /api/talento/negocio/postulaciones/{id}/leer` (con `op_id`; anota la vista),
 `POST /api/talento/negocio/postulaciones/{id}/toques`, `GET` y
 `POST /api/talento/negocio/postulaciones/{id}/mensajes`,
 `POST /api/talento/negocio/postulaciones/{id}/entrevistas` y

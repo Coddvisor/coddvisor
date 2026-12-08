@@ -11,6 +11,8 @@ export interface BaseDeEmpleo {
 }
 
 export interface PorteroDeEmpleo {
+  /** Abre la cuenta sin negocio. Falso si la cuenta no está activa. */
+  abrirPersona(tx: Transaccion, cuenta: string): Promise<boolean>;
   abrirNegocio(tx: Transaccion, cuenta: string, negocio: string): Promise<boolean>;
   /** Abre al equipo de Coddvisor solo si la sesión dio su segundo paso y sigue vigente. */
   abrirEquipo(tx: Transaccion, cuenta: string, sesion: string): Promise<boolean>;

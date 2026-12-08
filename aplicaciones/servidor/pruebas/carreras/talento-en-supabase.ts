@@ -1,0 +1,58 @@
+// Lo que comparten las carreras de las postulaciones (R3): la app entera sobre
+// la imagen de Supabase, con el Perú sembrado, como escenario de
+// postulaciones-apoyo.ts, y una espera hasta que n conexiones esperan un
+// candado. Cada prueba fuerza el orden: toma antes el mismo candado que las
+// rutas y lo suelta cuando las dos esperan.
+import type { GoogleFalso } from "@coddvisor/identidad/pruebas/google-falso";
+import { consultaFalsaDelRuc, sembrarPeru } from "@coddvisor/pais-pe";
+import { crearApp } from "../../src/app.ts";
+import { type Conexion, conexionPostgres } from "../../src/conexion.ts";
+import { entornoDePrueba } from "../apoyo.ts";
+import type { Escenario } from "../postulaciones-apoyo.ts";
+import { type BaseDeSupabase, baseDeSupabase } from "./supabase.ts";
+
+export interface TalentoEnSupabase extends Escenario {
+  readonly b: BaseDeSupabase;
+  cerrar(): Promise<void>;
+  /** Espera a que n conexiones distintas esperen un candado. */
+  esperarEsperas(n: number): Promise<void>;
+}
+
+export async function talentoEnSupabase(google: GoogleFalso): Promise<TalentoEnSupabase> {
+  const entorno = entornoDePrueba();
+  const b = await baseDeSupabase(entorno);
+  await sembrarPeru((q, v) => b.dueno.unsafe(q, v as never[]));
+  const url = `postgres://prueba_servidor:prueba@${b.base}`;
+  const urlAutenticacion = `postgres://prueba_autenticacion:prueba@${b.base}`;
+  const conexion: Conexion = await conexionPostgres(url, urlAutenticacion);
+  const app = crearApp({
+    entorno: {
+      ...entorno,
+      BASE_DE_DATOS_URL: url,
+      BASE_DE_DATOS_URL_AUTENTICACION: urlAutenticacion,
+    },
+    conexion,
+    consultas: { PE: consultaFalsaDelRuc() },
+  });
+  return {
+    app,
+    google,
+    b,
+    dueno: async <T>(sql: string, params: unknown[] = []) =>
+      (await b.dueno.unsafe(sql, params as never[])) as unknown as T[],
+    async esperarEsperas(n: number) {
+      for (let i = 0; i < 400; i++) {
+        const [f] = await b.dueno<{ n: number }[]>`
+          select count(distinct pid)::int as n from pg_locks where not granted`;
+        if ((f?.n ?? 0) >= n) return;
+        await new Promise((r) => setTimeout(r, 25));
+      }
+      throw new Error(`No llegaron ${n} esperas`);
+    },
+    async cerrar() {
+      await conexion.cerrar();
+      await b.dueno.end();
+      await b.contenedor.stop();
+    },
+  };
+}

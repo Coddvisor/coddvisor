@@ -3,9 +3,11 @@
 // migraciones y con el Google falso de las pruebas de identidad. Solo para
 // pruebas: nunca se despliega, nunca usa una credencial real.
 //
-// Además de /api, atiende dos rutas que solo existen aquí, para que la prueba
-// maneje al Google falso: /__prueba/codigo (el código de un solo uso de un
-// perfil) y /__prueba/google-caido (Google deja de responder).
+// Además de /api, atiende rutas que solo existen aquí: dos para que la prueba
+// maneje al Google falso, /__prueba/codigo (el código de un solo uso de un
+// perfil) y /__prueba/google-caido (Google deja de responder), y
+// /__prueba/equipo, que suma una cuenta de prueba al equipo de Coddvisor, lo
+// que en la vida real hace el equipo fuera del servidor.
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { baseMigrada } from "@coddvisor/base/pruebas";
@@ -74,6 +76,21 @@ app.post("/__prueba/codigo", async (c) =>
 app.post("/__prueba/google-caido", async (c) => {
   google.caido = ((await c.req.json()) as { caido: boolean }).caido;
   return c.json({ caido: google.caido });
+});
+app.post("/__prueba/equipo", async (c) => {
+  const { correo } = (await c.req.json()) as { correo: string };
+  // Solo las personas inventadas de la prueba, y como dueño de la base de prueba.
+  if (!Object.values(PERSONAS).some((p) => p.correo === correo)) return c.json({}, 400);
+  await pg.exec("reset role");
+  try {
+    await pg.query(
+      "insert into control.equipo_coddvisor (id, cuenta_id, rol_del_equipo, vigente_desde) select nucleo.uuid_nuevo(), id, 'revisor', now() - interval '1 minute' from control.cuenta where correo = $1",
+      [correo],
+    );
+  } finally {
+    await pg.exec("set role coddvisor_autenticacion");
+  }
+  return c.json({ correo });
 });
 app.all("/api/*", (c) => api.fetch(c.req.raw));
 app.use("/assets/*", serveStatic({ root: DIST }));
