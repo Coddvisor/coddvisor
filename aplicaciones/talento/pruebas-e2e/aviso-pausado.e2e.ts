@@ -2,8 +2,10 @@
 // aviso a la vista deja de figurar activo y habido, y el aviso se pausa. La
 // dueña lo abre y toca «Publicar otra vez». Mientras el RUC siga igual, o si la
 // consulta no responde, la pantalla le dice qué hacer y el aviso sigue pausado.
-// Con el RUC al día, el mismo botón lo vuelve a poner a la vista. La página del
-// aviso pausado, con su error, sin faltas de axe en claro y en oscuro.
+// Con el RUC al día, el mismo botón lo vuelve a poner a la vista. Una cosa a la
+// vez: mientras publica o cierra, y hasta que la página muestra lo nuevo, ningún
+// botón manda otro pedido. La página del aviso pausado, con su error, sin faltas
+// de axe en claro y en oscuro.
 //
 // Lo que no es de la pantalla se prepara por las rutas del servidor, como en
 // postular.e2e.ts: el aviso, su aprobación por el equipo y lo que responde la
@@ -14,6 +16,7 @@ import { codigoDelPaso, deBase32, pasoDe } from "@coddvisor/identidad/servidor";
 import { RUC_DE_PRUEBA } from "@coddvisor/pais-pe";
 import { texto } from "@coddvisor/textos";
 import { type Browser, expect, type Page, test } from "@playwright/test";
+import { aLaMano, retenerLaLectura } from "./mientras-carga.ts";
 import { ORIGEN, PERSONAS } from "./personas.ts";
 
 interface Perfil {
@@ -260,10 +263,32 @@ test("RF-TAL-04: la dueña vuelve a publicar su aviso pausado cuando su RUC vuel
   await expect(cerrar).toBeDisabled();
   await expect(cerrar).not.toHaveAttribute("aria-busy");
   await cerrar.click({ force: true });
+  //    Publicado, la página vuelve a leer el aviso y pasa a «Mis avisos». Mientras
+  //    tanto, los dos botones siguen esperando: ninguno se puede tocar otra vez.
+  const aviso = new RegExp(`${ruta}$`);
+  const relecturaAlPublicar = await retenerLaLectura(page, aviso);
   soltarPublicar();
+  await relecturaAlPublicar.llego;
+  expect(
+    await aLaMano(page, ["talento.editor.publicar_otra_vez", "talento.editor.cerrar"]),
+  ).toEqual([0, 0]);
+  relecturaAlPublicar.soltar();
   await expect(page).toHaveURL(/\/avisos$/);
   expect(escrituras).toEqual([`${ruta}/cerrar`, `${ruta}/publicar`]);
   expect((await api<{ situacion: string }>(page, ruta)).datos.situacion).toBe("publicado");
   const ficha = await api(page, `/api/talento/publico/avisos/${id}`);
   expect(ficha.estado).toBe(200);
+
+  // 8. A la vista, la dueña lo cierra. Mientras la página vuelve a leer el aviso,
+  //    «Cerrar» sigue cerrando: no se toca dos veces. Cerrado, se puede cambiar.
+  await page.goto(`/avisos/${id}`);
+  await expect(cerrar).toBeEnabled();
+  const relecturaAlCerrar = await retenerLaLectura(page, aviso);
+  await cerrar.click();
+  await relecturaAlCerrar.llego;
+  expect(await aLaMano(page, ["talento.editor.cerrar"])).toEqual([0]);
+  relecturaAlCerrar.soltar();
+  await expect(page.getByRole("button", { name: texto("talento.editor.publicar") })).toBeVisible();
+  expect(escrituras).toEqual([`${ruta}/cerrar`, `${ruta}/publicar`, `${ruta}/cerrar`]);
+  expect((await api<{ situacion: string }>(page, ruta)).datos.situacion).toBe("cerrado");
 });

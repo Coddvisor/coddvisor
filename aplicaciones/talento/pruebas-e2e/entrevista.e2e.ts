@@ -13,6 +13,7 @@ import { codigoDelPaso, deBase32, pasoDe } from "@coddvisor/identidad/servidor";
 import { RUC_DE_PRUEBA } from "@coddvisor/pais-pe";
 import { texto } from "@coddvisor/textos";
 import { type Browser, expect, type Page, test } from "@playwright/test";
+import { aLaMano, retenerLaLectura } from "./mientras-carga.ts";
 import { ORIGEN, PERSONAS } from "./personas.ts";
 
 interface Perfil {
@@ -330,7 +331,18 @@ test("RF-TAL-14: el negocio invita a entrevista en el local, la persona acepta y
   await revisar(ella, "entrevista-por-aceptar");
 
   // 4. Acepta: ahora ve la dirección exacta, y que el negocio todavía no vio su celular.
+  //    Mientras la página vuelve a leer su postulación, los botones de la
+  //    entrevista siguen esperando: no se acepta dos veces.
+  const suPostulacion = await retenerLaLectura(
+    ella,
+    /\/api\/talento\/mis-postulaciones\/[0-9a-f-]{36}$/,
+  );
   await suEntrevista.getByRole("button", { name: texto("talento.entrevista.aceptar") }).click();
+  await suPostulacion.llego;
+  expect(
+    await aLaMano(suEntrevista, ["talento.entrevista.aceptar", "talento.entrevista.cancelar"]),
+  ).toEqual([0, 0]);
+  suPostulacion.soltar();
   await expect(
     suEntrevista.getByText(texto("talento.entrevista.situacion.aceptada")),
   ).toBeVisible();

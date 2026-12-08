@@ -222,35 +222,41 @@ function Postular({ ficha: a, cat }: { ficha: FichaPublica; cat: Catalogos }) {
       );
       return;
     }
+    // Sigue enviando hasta que la página termina de cambiar o de volver a leerse:
+    // mientras tanto, el botón no manda una segunda postulación.
     setEnviando(true);
-    const r = await operar<Postulado>(`postular:${a.id}`, "/api/talento/postulaciones", {
-      cuerpo: {
-        opcionId,
-        numeroDeVersion: Math.max(a.numeroDeVersion, vigente?.numeroDeVersion ?? 0),
-        consentimiento: Math.max(cat.consentimiento.numero, vigente?.consentimiento ?? 0),
-      },
-    });
-    setEnviando(false);
-    if (r.ok)
-      return void (await router.navigate({
-        to: "/mis-postulaciones/$id",
-        params: { id: r.datos.id },
-      }));
-    if (r.clave === "talento.errores.sin_sesion")
-      return void (await router.navigate({ to: "/entrar" }));
-    const salida = SALIDA[r.clave];
-    setError({
-      texto:
-        r.clave === "talento.errores.cupo_lleno" && r.detalle?.[0]
-          ? texto(r.clave, { fecha: fecha(r.detalle[0]) })
-          : texto(r.clave),
-      ...(salida ? { salida } : {}),
-    });
-    // El aviso o el consentimiento cambiaron: se vuelve a leer la ficha, sin caché.
-    if (r.clave === "talento.errores.postular_cambio") {
-      setVigente(vigenteDelDetalle(r.detalle));
-      pedirSinCache = true;
-      await router.invalidate();
+    try {
+      const r = await operar<Postulado>(`postular:${a.id}`, "/api/talento/postulaciones", {
+        cuerpo: {
+          opcionId,
+          numeroDeVersion: Math.max(a.numeroDeVersion, vigente?.numeroDeVersion ?? 0),
+          consentimiento: Math.max(cat.consentimiento.numero, vigente?.consentimiento ?? 0),
+        },
+      });
+      if (r.ok)
+        return void (await router.navigate({
+          to: "/mis-postulaciones/$id",
+          params: { id: r.datos.id },
+        }));
+      if (r.clave === "talento.errores.sin_sesion")
+        return void (await router.navigate({ to: "/entrar" }));
+      const salida = SALIDA[r.clave];
+      setError({
+        texto:
+          r.clave === "talento.errores.cupo_lleno" && r.detalle?.[0]
+            ? texto(r.clave, { fecha: fecha(r.detalle[0]) })
+            : texto(r.clave),
+        ...(salida ? { salida } : {}),
+      });
+      // El aviso o el consentimiento cambiaron: se vuelve a leer la ficha, sin caché.
+      // Sin `sync`, el enrutador la vuelve a leer por detrás y la espera termina antes.
+      if (r.clave === "talento.errores.postular_cambio") {
+        setVigente(vigenteDelDetalle(r.detalle));
+        pedirSinCache = true;
+        await router.invalidate({ sync: true });
+      }
+    } finally {
+      setEnviando(false);
     }
   }
 

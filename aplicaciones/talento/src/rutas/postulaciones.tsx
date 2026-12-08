@@ -228,22 +228,27 @@ function Detalle() {
   async function responder(toque: Toque, motivo: string | null) {
     setOcupado(toque);
     setError(null);
-    const r = await operar<Respondida>(
-      `responder:${p.id}`,
-      `/api/talento/negocio/postulaciones/${p.id}/toques`,
-      { cuerpo: { toque, motivo, version: p.version } },
-    );
-    setOcupado(null);
-    if (!r.ok) {
-      if (r.clave === "talento.errores.sin_sesion")
-        return void (await router.navigate({ to: "/entrar" }));
-      return setError(texto(r.clave));
+    try {
+      const r = await operar<Respondida>(
+        `responder:${p.id}`,
+        `/api/talento/negocio/postulaciones/${p.id}/toques`,
+        { cuerpo: { toque, motivo, version: p.version } },
+      );
+      if (!r.ok) {
+        if (r.clave === "talento.errores.sin_sesion")
+          return void (await router.navigate({ to: "/entrar" }));
+        return setError(texto(r.clave));
+      }
+      setPidiendoMotivo(null);
+      setRespondida(true);
+      // La situación nueva y los toques que quedan los dice el servidor: se vuelve a
+      // leer la postulación (releerla hoy no gasta otra lectura). Hasta que llega,
+      // las respuestas esperan: ninguna sale con la versión de antes. Sin `sync`,
+      // el enrutador vuelve a leer por detrás y la espera termina antes.
+      await router.invalidate({ sync: true });
+    } finally {
+      setOcupado(null);
     }
-    setPidiendoMotivo(null);
-    setRespondida(true);
-    // La situación nueva y los toques que quedan los dice el servidor: se vuelve a
-    // leer la postulación (releerla hoy no gasta otra lectura).
-    await router.invalidate();
   }
 
   function enviarConMotivo(e: FormEvent<HTMLFormElement>) {

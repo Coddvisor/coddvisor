@@ -293,29 +293,38 @@ function Editor({
 
   // El servidor vuelve a consultar el RUC: si está activo y habido, el aviso vuelve
   // a la vista sin gastar otra publicación; si no, o si la consulta no responde,
-  // sigue pausado y el error dice qué hacer.
+  // sigue pausado y el error dice qué hacer. Sigue ocupado hasta que la página
+  // termina de cambiar: mientras tanto, ni este botón ni «Cerrar» se tocan otra vez.
   async function publicarOtraVez() {
     setOcupado("publicar");
     setError(null);
-    const r = await pedir<ResultadoDePublicar>(`/api/talento/avisos/${id}/publicar`, {
-      metodo: "POST",
-      cuerpo: { opId: opOtraVez },
-    });
-    setOcupado(null);
-    if (!r.ok) return setError(texto(r.clave));
-    await router.invalidate();
-    await router.navigate({ to: "/avisos" });
+    try {
+      const r = await pedir<ResultadoDePublicar>(`/api/talento/avisos/${id}/publicar`, {
+        metodo: "POST",
+        cuerpo: { opId: opOtraVez },
+      });
+      if (!r.ok) return setError(texto(r.clave));
+      await router.invalidate();
+      await router.navigate({ to: "/avisos" });
+    } finally {
+      setOcupado(null);
+    }
   }
 
+  // Sigue ocupado hasta que la página muestra el aviso cerrado. Sin `sync`, el
+  // enrutador vuelve a leer por detrás y la espera termina antes de que llegue.
   async function cerrar() {
     setOcupado("cerrar");
-    const r = await pedir(`/api/talento/avisos/${id}/cerrar`, {
-      metodo: "POST",
-      cuerpo: { opId: crypto.randomUUID() },
-    });
-    setOcupado(null);
-    if (!r.ok) return setError(texto(r.clave));
-    await router.invalidate();
+    try {
+      const r = await pedir(`/api/talento/avisos/${id}/cerrar`, {
+        metodo: "POST",
+        cuerpo: { opId: crypto.randomUUID() },
+      });
+      if (!r.ok) return setError(texto(r.clave));
+      await router.invalidate({ sync: true });
+    } finally {
+      setOcupado(null);
+    }
   }
 
   const falta = (campo: string) =>
