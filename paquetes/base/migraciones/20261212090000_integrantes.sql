@@ -870,6 +870,7 @@ grant execute on function identidad.integrantes(timestamptz, uuid, integer) to c
 create function identidad.invitaciones_pendientes()
   returns table (id uuid, correo text, rol_codigo text, rol_clave text, establecimiento_id uuid, vence_en timestamptz)
   language plpgsql stable
+  security definer
   set search_path = ''
   as $$
 #variable_conflict use_column
@@ -896,6 +897,7 @@ grant execute on function identidad.invitaciones_pendientes() to coddvisor_app;
 create function identidad.roles_que_doy()
   returns table (codigo text, clave text, alcance text)
   language plpgsql stable
+  security definer
   set search_path = ''
   as $$
 #variable_conflict use_column
@@ -906,13 +908,15 @@ begin
     raise exception 'Sin una membresía vigente en el negocio' using errcode = 'CV090';
   end if;
   return query
-    select distinct r.codigo, r.clave_de_texto, r.alcance, r.orden
-    from identidad.asignacion a
-    join identidad.rol_que_se_da q on q.rol_codigo = a.rol_codigo and q.estado = 'activo'
-    join identidad.rol r on r.codigo = q.rol_dado and r.estado = 'activo'
-    where a.tenant_id = nucleo.tenant_actual() and a.membresia_id = v_actor and a.estado = 'activo'
+    select r.codigo, r.clave_de_texto, r.alcance
+    from identidad.rol r
+    where r.estado = 'activo'
       and (not r.lo_maneja_solo_el_principal or identidad.es_principal(v_actor))
-    order by r.orden;
+      and exists (select 1 from identidad.asignacion a
+                  join identidad.rol_que_se_da q on q.rol_codigo = a.rol_codigo and q.rol_dado = r.codigo
+                    and q.estado = 'activo'
+                  where a.tenant_id = nucleo.tenant_actual() and a.membresia_id = v_actor and a.estado = 'activo')
+    order by r.orden, r.codigo;
 end
 $$;
 comment on function identidad.roles_que_doy() is 'Los roles que la cuenta abierta puede dar hoy en el negocio abierto, con su clave de texto y si llevan local. Para la pantalla; quien decide sigue siendo cada puerta.';
