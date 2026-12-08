@@ -248,15 +248,16 @@ begin
   if v_local.situacion_del_aviso <> 'publicado' then
     raise exception 'El aviso no está publicado' using errcode = 'CV043';
   end if;
-  -- Con la postulación trabada: bloquear a la vez espera o ya terminó.
-  if empleo.negocio_bloqueado(v_postulacion.cuenta_id, v_tenant) then
-    raise exception 'La persona no recibe propuestas de este negocio' using errcode = 'CV080';
-  end if;
   if v_postulacion.situacion <> 'me_interesa' then
     raise exception 'La postulación no está en Me interesa' using errcode = 'CV074';
   end if;
   if (empleo.entrevista_vigente(p_postulacion)).id is not null then
     raise exception 'La postulación ya tiene una entrevista vigente' using errcode = 'CV075';
+  end if;
+  -- Con la postulación trabada: bloquear a la vez espera o ya terminó. Después
+  -- de CV074 y CV075, para que una postulación fuera de Me interesa no delate el bloqueo.
+  if empleo.negocio_bloqueado(v_postulacion.cuenta_id, v_tenant) then
+    raise exception 'La persona no recibe propuestas de este negocio' using errcode = 'CV080';
   end if;
   -- El día y la hora son los del local del aviso, también por llamada.
   v_dias := empleo.politica_de_hoy(v_local.pais_codigo, 'talento.dias_maximos_para_entrevista');
@@ -277,7 +278,7 @@ begin
   return v_id;
 end
 $$;
-comment on function empleo.proponer_entrevista(uuid, uuid, date, time, text) is 'El negocio abierto propone una entrevista en_local (el local del aviso) o por_llamada (22023 si es otra), el día y la hora dados en el huso del local. Pide el permiso de revisar en el local (CV044), una postulación a un aviso suyo a la vista (CV064) de un aviso publicado (pausado o cerrado: CV043), de una persona que no bloqueó al negocio (CV080), en Me interesa (CV074), sin otra entrevista vigente (CV075), y un momento que no haya pasado ni quede más allá de los días de talento.dias_maximos_para_entrevista (CV077, con los días en el detalle; sin política, CV070). Anota el paso en la línea de tiempo. El mismo op_id repetido devuelve la misma entrevista; con otros datos, CV051. Devuelve su id.';
+comment on function empleo.proponer_entrevista(uuid, uuid, date, time, text) is 'El negocio abierto propone una entrevista en_local (el local del aviso) o por_llamada (22023 si es otra), el día y la hora dados en el huso del local. Pide el permiso de revisar en el local (CV044), una postulación a un aviso suyo a la vista (CV064) de un aviso publicado (pausado o cerrado: CV043), en Me interesa (CV074), sin otra entrevista vigente (CV075), de una persona que no bloqueó al negocio (CV080), y un momento que no haya pasado ni quede más allá de los días de talento.dias_maximos_para_entrevista (CV077, con los días en el detalle; sin política, CV070). Anota el paso en la línea de tiempo. El mismo op_id repetido devuelve la misma entrevista; con otros datos, CV051. Devuelve su id.';
 grant execute on function empleo.proponer_entrevista(uuid, uuid, date, time, text) to coddvisor_app;
 
 -- reemplaza: empleo.seguimiento_de_postulacion (20261210090000_empleo_entrevista_y_conversacion.sql).
@@ -412,17 +413,18 @@ begin
     raise exception 'La postulación no tiene una entrevista aceptada' using errcode = 'CV079';
   end if;
   perform empleo.anotar_vista_sin_cupo(v_tenant, p_postulacion, v_local.zona_horaria, 'contacto');
-  -- Cada vez, para que la persona vea cuándo lo vio el negocio.
-  insert into empleo.celular_visto (id, postulacion_id, cuenta_id, visto_en)
-    values (nucleo.uuid_nuevo(), p_postulacion, v_postulacion.cuenta_id, pg_catalog.clock_timestamp());
+  -- Cada vez que lo pide (con otro op_id), para que la persona vea cuándo lo
+  -- vio el negocio. Un reintento del mismo op_id no es otra vista.
   if not v_repetida then
+    insert into empleo.celular_visto (id, postulacion_id, cuenta_id, visto_en)
+      values (nucleo.uuid_nuevo(), p_postulacion, v_postulacion.cuenta_id, pg_catalog.clock_timestamp());
     perform empleo.anotar_operacion_del_negocio(p_op_id, 'contacto', p_postulacion, v_huella, '{}'::jsonb);
   end if;
   perform nucleo.cerrar_puerta();
   return v_postulacion.celular_enviado;
 end
 $$;
-comment on function empleo.contacto_de_postulacion(uuid, uuid) is 'El celular que envió la persona, para el negocio abierto, solo con una entrevista aceptada y vigente, y hasta talento.horas_celular_despues horas después de su hora (CV079 si no; cancelada, deja de entregarse en el acto). Pide el permiso de revisar en el local (CV044) y una postulación a un aviso suyo a la vista (CV064). Anota cada entrega en empleo.celular_visto, que la persona ve, y la lectura del negocio (puerta contacto) una vez por día, sin gastar lecturas. El mismo op_id repetido no anota otra operación; con otra postulación, CV051. Es la única puerta que entrega el celular (RF-TAL-11).';
+comment on function empleo.contacto_de_postulacion(uuid, uuid) is 'El celular que envió la persona, para el negocio abierto, solo con una entrevista aceptada y vigente, y hasta talento.horas_celular_despues horas después de su hora (CV079 si no; cancelada, deja de entregarse en el acto). Pide el permiso de revisar en el local (CV044) y una postulación a un aviso suyo a la vista (CV064). Anota cada pedido (un op_id nuevo) en empleo.celular_visto, que la persona ve, y la lectura del negocio (puerta contacto) una vez por día, sin gastar lecturas. El mismo op_id repetido no anota otra operación; con otra postulación, CV051. Es la única puerta que entrega el celular (RF-TAL-11).';
 
 -- reemplaza: empleo.cancelar_entrevista_del_negocio (20261210090000_empleo_entrevista_y_conversacion.sql).
 -- Misma firma; cancelar una aceptada se anota en control.cancelacion_del_negocio
@@ -537,7 +539,8 @@ $$;
 comment on function empleo.cerrar_aviso(uuid, uuid) is 'Cierra un aviso del negocio abierto: deja de mostrarse en lo público, y si esperaba al equipo su caso de primer aviso queda retirado (uno de cancelaciones sigue en la cola). Toma el candado del negocio. El mismo op_id no lo hace dos veces.';
 
 -- reemplaza: empleo.resolver_revision (20261208110000_equipo_de_coddvisor.sql).
--- Misma firma; un caso de cancelaciones solo se resuelve (aprobada: el equipo
+-- Misma firma; un caso de cancelaciones toma también el candado
+-- empleo.cancelaciones del negocio y solo se resuelve (aprobada: el equipo
 -- lo revisó y el negocio sigue; rechazada: con su motivo): no toca avisos.
 create or replace function empleo.resolver_revision(p_revision uuid, p_aprobar boolean, p_motivo text) returns text
   language plpgsql volatile
@@ -549,14 +552,21 @@ declare
   v_caso control.revision_del_equipo;
   v_decision text := case when p_aprobar then 'aprobada' else 'rechazada' end;
   v_negocio uuid;
+  v_motivo_de_entrada text;
 begin
   -- Primero el candado del negocio (el de publicar, cerrar y anotar el RUC),
   -- después el caso: el mismo orden que las puertas del negocio.
-  select r.negocio_id into v_negocio from control.revision_del_equipo r where r.id = p_revision and r.estado = 'activo';
+  select r.negocio_id, r.motivo_de_entrada into v_negocio, v_motivo_de_entrada
+    from control.revision_del_equipo r where r.id = p_revision and r.estado = 'activo';
   if not found then
     raise exception 'El caso no existe' using errcode = 'CV043';
   end if;
   perform pg_catalog.pg_advisory_xact_lock(pg_catalog.hashtextextended('empleo.publicaciones|' || v_negocio::text, 0));
+  -- Un caso de cancelaciones, además, con el candado que cuenta las
+  -- cancelaciones: una a la vez no cuenta las que este caso ya revisó.
+  if v_motivo_de_entrada = 'cancelaciones' then
+    perform pg_catalog.pg_advisory_xact_lock(pg_catalog.hashtextextended('empleo.cancelaciones|' || v_negocio::text, 0));
+  end if;
   select * into strict v_caso from control.revision_del_equipo r where r.id = p_revision for update;
   -- Repetir la misma resolución da lo mismo; otra, no.
   if v_caso.situacion <> 'pendiente' then
@@ -636,12 +646,13 @@ begin
   v_postulacion := empleo.trabar_postulacion_del_negocio(v_tenant, p_postulacion);
   select * into strict v_local from empleo.local_de_la_postulacion(v_tenant, v_postulacion.aviso_publicado_id);
   perform empleo.revisar_permiso('talento.revisar_postulantes', v_local.establecimiento_id);
-  -- Con la postulación trabada: bloquear a la vez espera o ya terminó.
-  if empleo.negocio_bloqueado(v_postulacion.cuenta_id, v_tenant) then
-    raise exception 'La persona no recibe mensajes de este negocio' using errcode = 'CV080';
-  end if;
   if v_postulacion.situacion <> 'me_interesa' then
     raise exception 'La postulación no está en Me interesa' using errcode = 'CV074';
+  end if;
+  -- Con la postulación trabada: bloquear a la vez espera o ya terminó. Después
+  -- de CV074, para que una postulación fuera de Me interesa no delate el bloqueo.
+  if empleo.negocio_bloqueado(v_postulacion.cuenta_id, v_tenant) then
+    raise exception 'La persona no recibe mensajes de este negocio' using errcode = 'CV080';
   end if;
   perform empleo.revisar_tope_de_mensajes(p_postulacion, 'negocio', v_local.pais_codigo, v_local.zona_horaria);
   v_id := nucleo.uuid_nuevo();
@@ -653,7 +664,7 @@ begin
   return v_id;
 end
 $$;
-comment on function empleo.escribir_mensaje_del_negocio(uuid, uuid, text) is 'El negocio abierto escribe en la conversación de una postulación a un aviso suyo a la vista (CV064), con el permiso de revisar en el local (CV044), si la persona no lo bloqueó (CV080), solo en Me interesa (CV074), de 1 a 1000 caracteres (22023) y hasta el freno del día de talento.mensajes_por_dia (CV078). Nunca sabe si la persona silenció la conversación. El mismo op_id repetido devuelve el mismo mensaje; con otros datos, CV051. Devuelve su id.';
+comment on function empleo.escribir_mensaje_del_negocio(uuid, uuid, text) is 'El negocio abierto escribe en la conversación de una postulación a un aviso suyo a la vista (CV064), con el permiso de revisar en el local (CV044), solo en Me interesa (CV074), si la persona no lo bloqueó (CV080), de 1 a 1000 caracteres (22023) y hasta el freno del día de talento.mensajes_por_dia (CV078). Nunca sabe si la persona silenció la conversación. El mismo op_id repetido devuelve el mismo mensaje; con otros datos, CV051. Devuelve su id.';
 
 create function empleo.silenciar_conversacion(p_op_id uuid, p_postulacion uuid, p_silenciada boolean) returns boolean
   language plpgsql volatile
@@ -763,10 +774,14 @@ begin
                                 where t.desde = p.situacion and t.hacia = 'retirada' and t.quien = 'persona'
                                   and t.estado = 'activo'),
       'entrevistaSituacion', e.situacion, 'entrevistaEn', e.inicia_en,
-      'celularVistoEn', coalesce((select pg_catalog.jsonb_agg(v.visto_en order by v.visto_en, v.id)
-                                  from empleo.celular_visto v
-                                  where v.postulacion_id = p.id and v.cuenta_id = v_cuenta and v.estado = 'activo'),
+      -- Las últimas 20 veces, en orden, y cuántas fueron en total.
+      'celularVistoEn', coalesce((select pg_catalog.jsonb_agg(u.visto_en order by u.visto_en, u.id)
+                                  from (select v.visto_en, v.id from empleo.celular_visto v
+                                        where v.postulacion_id = p.id and v.cuenta_id = v_cuenta and v.estado = 'activo'
+                                        order by v.visto_en desc, v.id desc limit 20) u),
                                  '[]'::jsonb),
+      'celularVistoVeces', (select count(*) from empleo.celular_visto v
+                            where v.postulacion_id = p.id and v.cuenta_id = v_cuenta and v.estado = 'activo'),
       'silenciada', coalesce((select s.silenciada from empleo.silencio s
                               where s.postulacion_id = p.id and s.cuenta_id = v_cuenta and s.estado = 'activo'), false),
       'negocioBloqueado', empleo.negocio_bloqueado(v_cuenta, d.negocio_id),
@@ -788,7 +803,7 @@ begin
   return v_resultado;
 end
 $$;
-comment on function empleo.mi_postulacion(uuid) is 'Una postulación de la persona abierta por el portero, con su copia, su motivo, si se puede retirar (del catálogo empleo.transicion), la situación y el momento de su última entrevista, cada vez que el negocio vio su celular, si silenció la conversación, si bloqueó al negocio y su línea de tiempo. La de otra persona no existe para ella (CV043). Nunca el número de la cuenta ni qué integrante vio el celular.';
+comment on function empleo.mi_postulacion(uuid) is 'Una postulación de la persona abierta por el portero, con su copia, su motivo, si se puede retirar (del catálogo empleo.transicion), la situación y el momento de su última entrevista, las últimas 20 veces que el negocio vio su celular y cuántas fueron, si silenció la conversación, si bloqueó al negocio y su línea de tiempo. La de otra persona no existe para ella (CV043). Nunca el número de la cuenta ni qué integrante vio el celular.';
 
 -- reemplaza: empleo.olvidar_persona (20261210090000_empleo_entrevista_y_conversacion.sql).
 -- Misma firma; además vacía las veces que se vio su celular, sus silencios y
@@ -901,3 +916,142 @@ alter table empleo.politica add constraint politica_celular_y_cancelaciones_desd
          or valor >= 1);
 comment on column empleo.politica.clave is 'El nombre del valor: talento.cupo_de_postulaciones, talento.dias_sin_respuesta, talento.edad_minima, talento.dias_maximos_para_entrevista, talento.mensajes_por_dia, talento.horas_celular_despues, talento.cancelaciones_para_revisar o talento.dias_de_cancelaciones.';
 comment on column empleo.politica.valor is 'El valor, un entero: cuántas postulaciones, cuántos días (sin respuesta, de plazo para la entrevista o de la ventana de cancelaciones), cuántos años, cuántos mensajes por día, cuántas horas después de la entrevista se ve el celular o cuántas cancelaciones llevan a la cola del equipo.';
+
+-- ---------------------------------------------------------------------------
+-- reemplaza: empleo.publicar_aviso (20261208100000_empleo_avisos.sql).
+-- Misma firma; el negocio queda aprobado solo por un caso de primer aviso
+-- aprobado, no por uno de cancelaciones (revisión de base de R4).
+-- ---------------------------------------------------------------------------
+create or replace function empleo.publicar_aviso(p_op_id uuid, p_aviso_id uuid) returns text
+  language plpgsql volatile
+  security definer
+  set search_path = ''
+  as $$
+declare
+  v_tenant uuid := nucleo.tenant_actual();
+  v_aviso empleo.aviso;
+  v_ruc text;
+  v_persona_natural boolean;
+  v_pais text;
+  v_zona text;
+  v_fecha date;
+  v_cuantas integer;
+  v_tope integer;
+  v_faltan text;
+  v_bajo text;
+  v_minimo nucleo.parametro_legal;
+  v_mes date;
+  v_numero integer;
+begin
+  perform empleo.revisar_contexto();
+  -- Un candado por negocio ordena publicar, anotar el RUC y contar las del mes.
+  perform pg_catalog.pg_advisory_xact_lock(pg_catalog.hashtextextended('empleo.publicaciones|' || v_tenant::text, 0));
+  if empleo.operacion_hecha(p_op_id, 'publicar_aviso', p_aviso_id) then
+    return (select a.situacion from empleo.aviso a where a.tenant_id = v_tenant and a.id = p_aviso_id);
+  end if;
+  select * into v_aviso from empleo.aviso a
+    where a.tenant_id = v_tenant and a.id = p_aviso_id and a.estado = 'activo' for update;
+  if not found then
+    raise exception 'El aviso no existe para esta cuenta' using errcode = 'CV043';
+  end if;
+  perform empleo.revisar_permiso('talento.publicar_avisos', v_aviso.establecimiento_id);
+  if v_aviso.situacion = 'en_revision' then
+    raise exception 'El aviso ya espera la revisión del equipo' using errcode = 'CV045';
+  end if;
+
+  -- RF-TAL-04: solo con el RUC activo y habido, según su última consulta.
+  select v.situacion, v.persona_natural into v_ruc, v_persona_natural from control.verificacion_negocio v
+    where v.negocio_id = v_tenant and v.estado = 'activo'
+    order by v.consultado_en desc, v.id desc limit 1;
+  if v_ruc is distinct from 'activo_y_habido' then
+    raise exception 'El RUC del negocio no está activo y habido' using errcode = 'CV046',
+      detail = coalesce(v_ruc, 'sin_consulta');
+  end if;
+
+  select e.pais_codigo, l.zona_horaria into strict v_pais, v_zona
+    from nucleo.establecimiento l join nucleo.empresa e on e.tenant_id = l.tenant_id and e.id = l.empresa_id
+    where l.tenant_id = v_tenant and l.id = v_aviso.establecimiento_id;
+  v_fecha := (pg_catalog.now() at time zone v_zona)::date;
+
+  -- Pausado por el RUC y todavía vigente: vuelve a mostrarse sin gastar otra publicación.
+  -- No se pudo cambiar mientras estuvo pausado (guardar_aviso), así que lo
+  -- público es lo publicado; vuelve con la insignia y el nombre de la última consulta.
+  if v_aviso.situacion = 'pausado' and v_aviso.vence_en > pg_catalog.now() then
+    update empleo.aviso set situacion = 'publicado' where tenant_id = v_tenant and id = p_aviso_id;
+    update empleo.aviso_publicado p set situacion = 'visible', ruc_activo_y_habido = true,
+        nombre_publico = case when v_persona_natural then null
+                              else (select t.nombre from nucleo.tenant t where t.id = v_tenant) end
+      where p.id = p_aviso_id
+        and p.id in (select d.aviso_publicado_id from control.aviso_publicado_de d where d.negocio_id = v_tenant);
+    perform empleo.anotar_operacion(p_op_id, 'publicar_aviso', p_aviso_id);
+    return 'publicado';
+  end if;
+
+  -- RF-TAL-03: las opciones, enteras, dentro del tope del plan y nunca bajo el mínimo.
+  select count(*) into v_cuantas from empleo.aviso_opcion o
+    where o.tenant_id = v_tenant and o.aviso_id = p_aviso_id and o.estado = 'activo';
+  v_tope := configuracion.derecho_del_negocio('talento.opciones_por_aviso');
+  if v_cuantas = 0 or v_cuantas > v_tope then
+    raise exception 'El aviso tiene % opciones y su plan permite de 1 a %', v_cuantas, v_tope
+      using errcode = 'CV048', detail = v_tope::text;
+  end if;
+  select pg_catalog.string_agg(o.orden::text || ':' || f.campo, ',' order by o.orden, f.campo) into v_faltan
+    from empleo.aviso_opcion o
+    cross join lateral (values ('sueldo', o.sueldo is null), ('unidad', o.unidad_codigo is null),
+                               ('horasPorSemana', o.horas_por_semana is null), ('personas', o.personas is null)) f(campo, falta)
+    where o.tenant_id = v_tenant and o.aviso_id = p_aviso_id and o.estado = 'activo' and f.falta;
+  if v_faltan is not null then
+    raise exception 'A una opción le falta un dato' using errcode = 'CV047', detail = v_faltan;
+  end if;
+  v_minimo := nucleo.parametro_vigente(v_pais, 'laboral.sueldo_minimo.mensual', v_fecha);
+  -- sueldo × denominador ≥ mínimo × numerador: exacto, sin dividir ni redondear.
+  select pg_catalog.string_agg(o.orden::text, ',' order by o.orden) into v_bajo
+    from empleo.aviso_opcion o
+    cross join lateral (select (nucleo.parametro_vigente(v_pais, 'laboral.sueldo_minimo.por_unidad.' || o.unidad_codigo, v_fecha)).valor) f(fraccion)
+    where o.tenant_id = v_tenant and o.aviso_id = p_aviso_id and o.estado = 'activo'
+      and (o.moneda_codigo <> v_minimo.moneda_codigo
+           or o.sueldo::numeric * pg_catalog.split_part(f.fraccion, '/', 2)::numeric
+              < v_minimo.valor::numeric * pg_catalog.split_part(f.fraccion, '/', 1)::numeric);
+  if v_bajo is not null then
+    raise exception 'El sueldo de una opción queda bajo el mínimo vigente' using errcode = 'CV049', detail = v_bajo;
+  end if;
+
+  -- RF-TAL-05: una publicación del mes, contada con el negocio trabado desde el principio.
+  v_mes := pg_catalog.date_trunc('month', v_fecha)::date;
+  if (select count(*) from empleo.publicacion_usada p where p.tenant_id = v_tenant and p.mes = v_mes)
+     >= configuracion.derecho_del_negocio('talento.publicaciones_al_mes') then
+    raise exception 'El negocio ya usó las publicaciones de su plan en el mes' using errcode = 'CV050';
+  end if;
+  insert into empleo.publicacion_usada (tenant_id, id, aviso_id, tipo, mes)
+    values (v_tenant, nucleo.uuid_nuevo(), p_aviso_id,
+            case when v_aviso.publicado_en is null then 'publicacion' else 'renovacion' end, v_mes);
+
+  select coalesce(max(x.numero), 0) + 1 into v_numero from empleo.aviso_version x
+    where x.tenant_id = v_tenant and x.aviso_id = p_aviso_id;
+  insert into empleo.aviso_version (tenant_id, id, aviso_id, numero, contenido)
+    select v_tenant, nucleo.uuid_nuevo(), p_aviso_id, v_numero,
+      pg_catalog.jsonb_build_object('puesto', v_aviso.puesto, 'tareas', v_aviso.tareas,
+        'oficio', v_aviso.oficio_codigo, 'pideExperiencia', v_aviso.pide_experiencia,
+        'opciones', pg_catalog.jsonb_agg(pg_catalog.jsonb_build_object('id', o.id, 'orden', o.orden,
+          'sueldo', o.sueldo::text, 'moneda', o.moneda_codigo, 'unidad', o.unidad_codigo,
+          'horasPorSemana', o.horas_por_semana, 'personas', o.personas) order by o.orden))
+    from empleo.aviso_opcion o where o.tenant_id = v_tenant and o.aviso_id = p_aviso_id and o.estado = 'activo';
+
+  -- RF-TAL-06: mientras el equipo no apruebe un primer aviso del negocio, va a
+  -- su cola. Solo cuenta un caso de primer aviso: uno de cancelaciones aprobado no aprueba al negocio.
+  if exists (select 1 from control.revision_del_equipo r
+             where r.negocio_id = v_tenant and r.motivo_de_entrada = 'primer_aviso' and r.situacion = 'aprobada'
+               and r.estado = 'activo') then
+    perform empleo.exponer_aviso(p_aviso_id);
+  else
+    update empleo.aviso set situacion = 'en_revision', motivo_del_equipo = null
+      where tenant_id = v_tenant and id = p_aviso_id;
+    insert into control.revision_del_equipo (id, negocio_id, aviso_id, motivo_de_entrada)
+      values (nucleo.uuid_nuevo(), v_tenant, p_aviso_id, 'primer_aviso');
+  end if;
+
+  perform empleo.anotar_operacion(p_op_id, 'publicar_aviso', p_aviso_id);
+  return (select a.situacion from empleo.aviso a where a.tenant_id = v_tenant and a.id = p_aviso_id);
+end
+$$;
+comment on function empleo.publicar_aviso(uuid, uuid) is 'Publica o renueva un aviso del negocio abierto, en una sola transacción: revisa el permiso en su local, el RUC activo y habido, cada opción entera y sobre el mínimo vigente a la fecha del local, y una publicación del mes con el negocio trabado. Anexa la publicación usada y la versión. Mientras el equipo no apruebe un primer aviso del negocio, el aviso espera en su cola. El mismo op_id no publica dos veces. Devuelve la situación del aviso.';

@@ -183,8 +183,10 @@ export const MiPostulacion = MiPostulacionEnLista.extend({
   eventos: z.array(EventoDePostulacion),
   /** Su última entrevista, o null; la dirección, solo aceptada y en el local (RF-TAL-11 y 14). */
   entrevista: MiEntrevista.nullable(),
-  /** Cada vez que el negocio vio su celular, en orden; nunca quién lo vio. */
+  /** Las últimas veces que el negocio vio su celular (hasta 20), en orden; nunca quién lo vio. */
   celularVistoEn: z.array(Fecha),
+  /** Cuántas veces lo vio en total. */
+  celularVistoVeces: z.number().int().min(0),
   /** Si silenció las notificaciones de la conversación. */
   silenciada: z.boolean(),
   /** Si bloqueó al negocio del aviso. */

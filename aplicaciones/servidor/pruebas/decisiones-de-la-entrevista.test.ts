@@ -46,6 +46,7 @@ beforeEach(async () => {
 interface MiPostulacionVista {
   entrevista: { modalidad: string; situacion: string; direccion: string | null } | null;
   celularVistoEn: string[];
+  celularVistoVeces: number;
   silenciada: boolean;
   negocioBloqueado: boolean;
 }
@@ -117,6 +118,7 @@ describe("RF-TAL-11: el rastro del celular, por las rutas", () => {
     }
     const vista = await miPostulacion(c);
     expect(vista.celularVistoEn).toHaveLength(2);
+    expect(vista.celularVistoVeces).toBe(2);
     for (const v of vista.celularVistoEn) expect(new Date(v).toISOString()).toBe(v);
     expect(JSON.stringify(vista)).not.toContain(c.g.cuenta);
   });

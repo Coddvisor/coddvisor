@@ -8,6 +8,7 @@ import { afterAll, assert, beforeAll, describe, it } from "vitest";
 import { baseMigrada, codigoDeError } from "./apoyo.ts";
 import {
   aceptar,
+  avisoVisible,
   type Caso,
   type Equipo,
   enDias,
@@ -17,6 +18,7 @@ import {
   entrevista,
   equipo,
   leer,
+  negocioNuevo,
   PERFIL_COMPLETO,
   personaConPerfil,
   postulacionCon,
@@ -227,7 +229,7 @@ describe("RF-TAL-11: el celular, con ventana y rastro (decisión 2)", () => {
     assert.deepStrictEqual((await miPostulacion(c)).celularVistoEn, []);
     const op = crypto.randomUUID();
     for (let i = 0; i < 3; i++) {
-      // Dos con el mismo op_id y una con otro: las tres entregas quedan.
+      // Dos con el mismo op_id y una con otro: el reintento no es otra vista.
       const r = await enNegocio(
         db,
         c.g,
@@ -242,7 +244,8 @@ describe("RF-TAL-11: el celular, con ventana y rastro (decisión 2)", () => {
       assert.strictEqual(r, PERFIL_COMPLETO.celular);
     }
     const p = await miPostulacion(c);
-    assert.lengthOf(p.celularVistoEn as string[], 3);
+    assert.lengthOf(p.celularVistoEn as string[], 2);
+    assert.strictEqual(p.celularVistoVeces, 2);
     assert.notInclude(JSON.stringify(p), c.g.cuenta);
     const columnas = await db.query<{ c: string }>(
       "select attname as c from pg_attribute where attrelid = 'empleo.celular_visto'::regclass and attnum > 0 and not attisdropped",
@@ -261,6 +264,30 @@ describe("RF-TAL-11: el celular, con ventana y rastro (decisión 2)", () => {
     await cancelarDelNegocio(c, e);
     assert.strictEqual(await contacto(c), "CV079");
     assert.lengthOf((await miPostulacion(c)).celularVistoEn as string[], 1);
+  });
+});
+
+describe("RF-TAL-11: el rastro del celular tiene límite (revisión de base)", () => {
+  it("RF-TAL-11: la persona recibe las últimas 20 veces que se vio su celular y cuántas fueron", async () => {
+    const c = await postulacionCon(db, t);
+    const e = await enNegocio(db, c.g, () => proponer(db, c.id));
+    await enPersona(db, c.cuenta, () => aceptar(db, e));
+    await enNegocio(db, c.g, async () => {
+      for (let i = 0; i < 25; i++)
+        await db.query("select empleo.contacto_de_postulacion($1, $2)", [
+          crypto.randomUUID(),
+          c.id,
+        ]);
+    });
+    const p = await miPostulacion(c);
+    const vistas = p.celularVistoEn as string[];
+    assert.lengthOf(vistas, 20);
+    assert.strictEqual(p.celularVistoVeces, 25);
+    assert.deepStrictEqual(
+      vistas,
+      [...vistas].sort((a, b) => Date.parse(a) - Date.parse(b)),
+      "en orden",
+    );
   });
 });
 
@@ -519,5 +546,82 @@ describe("RF-TAL-16: olvidar vacía el rastro del celular, los silencios y los b
       assert.strictEqual(r.rows[0]?.n, 1, tabla);
       assert.strictEqual(r.rows[0]?.vivas, 0, tabla);
     }
+  });
+});
+
+describe("RF-TAL-13: el bloqueo no se delata fuera de Me interesa (revisión de base)", () => {
+  it("RF-TAL-13: en otra postulación de la misma persona que no está en Me interesa, el negocio recibe CV074, no CV080", async () => {
+    const c = await postulacionCon(db, t);
+    const otroAviso = await avisoVisible(db, c.g, t);
+    const id = await postularComo(db, c.cuenta, otroAviso);
+    await enNegocio(db, c.g, () => leer(db, [id]));
+    await enPersona(db, c.cuenta, () =>
+      db.query("select empleo.bloquear_negocio($1, $2)", [crypto.randomUUID(), c.id]),
+    );
+    const otra = { ...c, aviso: otroAviso, id };
+    assert.strictEqual(await escribeNegocio(otra), "CV074");
+    assert.strictEqual(await intentarProponer(otra), "CV074");
+    assert.strictEqual(await escribeNegocio(c), "CV080");
+  });
+});
+
+describe("RF-TAL-06: un caso de cancelaciones aprobado no aprueba al negocio (revisión de base)", () => {
+  it("RF-TAL-06: con solo un caso de cancelaciones aprobado, el primer aviso del negocio va a la cola", async () => {
+    const g = await negocioNuevo(db);
+    const aviso = crypto.randomUUID();
+    const opciones = JSON.stringify([
+      { sueldo: "1300.00", unidad: "mes", horasPorSemana: 48, personas: 1 },
+    ]);
+    await enNegocio(db, g, async () => {
+      await db.query(
+        "select empleo.anotar_verificacion((select e.identificador_tributario from nucleo.empresa e where e.tenant_id = nucleo.tenant_actual()), 'activo_y_habido', false, 'prueba', now())",
+      );
+      await db.query(
+        "select empleo.guardar_aviso($1, $2, $3, 'cocina', 'Ayudante de cocina', 'Tareas', false, $4::jsonb, null)",
+        [crypto.randomUUID(), aviso, g.local, opciones],
+      );
+    });
+    // Un estado que hoy no se alcanza: se deja a mano para la prueba.
+    await db.query(
+      "insert into control.revision_del_equipo (id, negocio_id, aviso_id, motivo_de_entrada, situacion, resuelto_por, resuelto_en) values (gen_random_uuid(), $1, $2, 'cancelaciones', 'aprobada', $3, now())",
+      [g.negocio, aviso, t.cuenta],
+    );
+    const s = await enNegocio(
+      db,
+      g,
+      async () =>
+        (
+          await db.query<{ s: string }>("select empleo.publicar_aviso($1, $2) as s", [
+            crypto.randomUUID(),
+            aviso,
+          ])
+        ).rows[0]?.s,
+    );
+    assert.strictEqual(s, "en_revision");
+  });
+});
+
+describe("RF-TAL-14: resolver un caso de cancelaciones toma el candado que las cuenta (revisión de base)", () => {
+  it("RF-TAL-14: resolver un caso de cancelaciones toma también el candado empleo.cancelaciones del negocio", async () => {
+    const c = await postulacionCon(db, t);
+    for (const x of [c, await otraDelMismoAviso(c), await otraDelMismoAviso(c)])
+      await aceptadaYCancelada(x);
+    const caso = (await casosDeCancelaciones(c.g.negocio))[0]?.id;
+    assert.isString(caso);
+    const llave = await db.query<{ k: string }>(
+      "select hashtextextended('empleo.cancelaciones|' || $1::text, 0)::text as k",
+      [c.g.negocio],
+    );
+    const tomado = await enEquipo(db, t, async () => {
+      await db.query("select empleo.resolver_revision($1, true, null)", [caso]);
+      const r = await db.query<{ n: number }>(
+        `select count(*)::int as n from pg_locks
+          where locktype = 'advisory' and pid = pg_backend_pid()
+            and ((classid::bigint << 32) | objid::bigint) = $1::bigint`,
+        [llave.rows[0]?.k],
+      );
+      return r.rows[0]?.n;
+    });
+    assert.strictEqual(tomado, 1);
   });
 });

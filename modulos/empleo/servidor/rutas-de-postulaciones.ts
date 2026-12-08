@@ -443,6 +443,7 @@ interface JsonDeMiPostulacion {
   sePuedeRetirar: boolean;
   eventos: EventoDePostulacion[];
   celularVistoEn: string[];
+  celularVistoVeces: number;
   silenciada: boolean;
   negocioBloqueado: boolean;
 }
@@ -667,6 +668,7 @@ export function rutasDePostulaciones(d: DependenciasDePostulaciones) {
           .map((e) => ({ ...e, ocurridoEn: iso(e.ocurridoEn) })),
         entrevista: miEntrevista(p.entrevista),
         celularVistoEn: p.celularVistoEn.map(iso),
+        celularVistoVeces: p.celularVistoVeces,
         silenciada: p.silenciada,
         negocioBloqueado: p.negocioBloqueado,
       },
