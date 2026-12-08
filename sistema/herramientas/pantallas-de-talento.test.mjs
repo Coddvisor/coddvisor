@@ -61,12 +61,21 @@ const RUTAS_FIJAS = [
   '/guardados',
   '/configuracion',
   '/empresa',
+  '/empresa/avisos',
+  '/empresa/postulantes',
   '/empresa/datos',
   '/empresa/pagos',
   '/empresa/equipo',
   '/empresa/publicar',
   '/empresa/planes',
 ];
+
+// Las rutas que son un atajo: no tienen pantalla propia y llevan a otra. «Postulantes», en la barra
+// del negocio, abre el tablero del aviso con más gente esperando (o Mis avisos, si no tiene ninguno).
+// La red las abre como a las demás y comprueba que lleguen adonde prometen.
+const ATAJOS = {
+  '/empresa/postulantes': /^\/empresa\/(aviso\/[^/]+|avisos)$/,
+};
 
 /** Corre en la página antes que Talento: el reloj queda fijo. */
 const RELOJ_FIJO = `(() => {
@@ -296,7 +305,8 @@ describe('la red de pantallas de Talento', () => {
     const tabla = app.slice(app.indexOf('var rutas = ['), app.indexOf('];', app.indexOf('var rutas = [')));
     const rutas = [...tabla.matchAll(/\[\/(\^.*?\$)\/, (\w+)\]/g)].map(([, fuente, vista]) => ({ patron: new RegExp(fuente), vista }));
     assert.ok(rutas.length >= RUTAS_FIJAS.length, 'no se pudo leer la tabla de rutas de app.js');
-    const abiertas = pasos.filter((p) => p.encontrada && p.llega === p.ruta).map((p) => p.ruta);
+    const llegaBien = (p) => p.llega === p.ruta || Boolean(ATAJOS[p.ruta]?.test(p.llega));
+    const abiertas = pasos.filter((p) => p.encontrada && llegaBien(p)).map((p) => p.ruta);
     const sinAbrir = rutas.filter((r) => !abiertas.some((a) => r.patron.test(a))).map((r) => `${r.patron.source} (${r.vista})`);
     assert.deepEqual(sinAbrir, []);
   });

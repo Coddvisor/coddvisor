@@ -32,7 +32,7 @@ publicación es chica y fácil de revertir. La rama de integración quedó retir
 | 2c, cuarta parte | Mi camino, Guardados, Novedades, Mi cuenta y Entrar | Publicada (#283, que llegó con #286) |
 | 2c, la última | Mi perfil | Publicada (#285, que llegó con #286) |
 | **Publicar** | **Una sola solicitud a `main`, desde `claude/talento-publicar`: la integración, #283, #285 y `main`** | **Unida el 8-dic-2026 (#286)** |
-| 3a | Del negocio: el inicio, Mis avisos y la barra | **En curso** |
+| 3a | Del negocio: el inicio, Mis avisos y la barra | En revisión: su solicitud a `main` |
 | 3b | Los postulantes de un aviso: la lista y la ficha lado a lado, y las columnas como segunda vista | Después de la 3a |
 | 3c | Una persona, del lado del negocio: la ficha, la cita, la conversación, el primer día, la oferta, el trabajo y su valoración | Después de la 3b |
 | 3d | Publicar un aviso: una pantalla con la vista previa al lado | Después de la 3c |
@@ -250,6 +250,12 @@ Así se hicieron la 2a, la 2b y la 2c. La etapa 3 sigue la misma receta, salvo l
   negocio y el cartel con QR. Van a la etapa 4, cada uno con su decisión.
 - **Las etapas de una postulación son las de producción**, con «Para la próxima», que la maqueta
   no tiene. Las piezas son las de la maqueta.
+- **En la 3a**, sin el cartel, el inicio tiene dos o tres acciones y se reparten la fila; a la
+  derecha va «Lo que lograron sus avisos» en vez de «De dónde llega su gente», que cuenta el
+  cartel. Su gente sigue en el inicio, debajo de «Por resolver», hasta que la etapa 4 traiga Mi
+  gente como pantalla. Los sellos y lo que opinan quienes postulan pasaron a Mi negocio.
+  «Postulantes», en la barra, es un atajo (`#/empresa/postulantes`): abre el tablero del aviso
+  con más gente esperando. La red de pantallas lo anota en `ATAJOS`.
 
 ## Para empezar en otra sesión
 
