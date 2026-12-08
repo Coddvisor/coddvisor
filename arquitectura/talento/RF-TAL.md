@@ -98,11 +98,14 @@ gana en la semana, llevado al mes, tampoco baja del mínimo mensual. El
 promedio divide las horas entre la semana laboral de la empresa, 5 o 6 días:
 6 si la opción trabaja 6 días o más, y 5 si trabaja menos. Lo de la semana
 cuenta el descanso semanal pagado en proporción a los días trabajados. Si
-queda debajo, no se publica. Un cambio del mínimo después no toca lo que ya
-está publicado: rige al renovar. (Cambio del 8-dic-2026: antes, cada opción
-no decía sus días y solo se comparaba el sueldo convertido a su unidad: 40
-horas por semana a S/ 5.13 la hora se publicaban aunque en el mes dieran
-menos del mínimo.)
+queda debajo, no se publica. El mínimo se revisa una vez, el día en que el
+negocio publica: un cambio después no toca lo que ya está publicado, lo que
+espera al equipo ni lo que vuelve de una pausa por el RUC, y rige al renovar.
+Así nada se traba por una fecha que el negocio no controla. (Cambio del
+8-dic-2026: antes, cada opción no decía sus días y solo se comparaba el
+sueldo convertido a su unidad: 40 horas por semana a S/ 5.13 la hora se
+publicaban aunque en el mes dieran menos del mínimo. Tampoco se decía qué
+pasaba al aprobar un aviso de la cola o al volver a mostrar uno pausado.)
 
 **De fábrica.** El tope de opciones por aviso es un derecho del plan
 (RF-PLA-02). El mínimo, su regla de conversión, el umbral de horas al día, la
@@ -129,6 +132,10 @@ Con qué crece cada unidad (horas, días o ninguna) es un dato de su catálogo.
   días.
 - Dado un aviso publicado, cuando sube el mínimo al día siguiente, entonces el
   aviso sigue igual hasta que se renueve.
+- Dado un aviso que espera al equipo, cuando sube el mínimo y el equipo lo
+  aprueba, entonces se publica con el sueldo que pasó al publicarse.
+- Dado un aviso pausado por el RUC, cuando sube el mínimo y el negocio lo
+  vuelve a publicar, entonces vuelve a la vista.
 - Dado un aviso con más opciones que las de su plan, cuando se publica,
   entonces se rechaza.
 

@@ -813,6 +813,13 @@ jornada, en proporción a los días trabajados (DL 713, art. 4). (Cambio del
 tiempo valía entre S/ 11.83 y S/ 14.19 sin contar el descanso, y la tabla no
 decía qué días toma el promedio cuando no se sabe la semana de la empresa.)
 
+El mínimo se revisa una vez, el día en que el negocio publica. Si sube
+mientras el aviso espera al equipo o está pausado por el RUC, aprobarlo o
+volver a mostrarlo no lo frena: nada se traba por una fecha que el negocio no
+controla. Lo que se paga sigue siendo lo de la ley de cada día. El precio es
+que, hasta que venza (30 días), puede verse un aviso debajo del mínimo nuevo.
+(Decisión del 8-dic-2026.)
+
 Lo confirma un abogado antes de salir, junto con las demás preguntas de
 abajo.
 

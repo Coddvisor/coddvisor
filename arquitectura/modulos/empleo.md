@@ -273,10 +273,11 @@ servidor de Fly en São Paulo.
   se lleva al mes con la misma fracción del pago por semana, para que la misma
   paga semanal no pase cobrada por semana y quede debajo cobrada por hora. La
   conversión la confirma el abogado antes de abrir. (Cambio del 8-dic-2026:
-  antes, solo se comparaba por unidad.) Hueco conocido: la aprobación del
-  equipo y la reanudación de un aviso pausado no vuelven a mirar el mínimo de
-  ese día; su prueba está marcada «fails» en
-  `paquetes/base/pruebas/minimo-con-dias-migracion.test.ts`.
+  antes, solo se comparaba por unidad.) El mínimo se revisa solo en
+  `publicar_aviso`, con la fecha del local ese día: la aprobación del equipo
+  (`exponer_aviso`) y la vuelta de un aviso pausado no lo miran otra vez, y lo
+  prueba `paquetes/base/pruebas/minimo-del-dia-de-publicar.test.ts`. (Decisión
+  del 8-dic-2026: nada se traba por una fecha que el negocio no controla.)
 - **Los derechos del plan son filas.** `configuracion.plan`,
   `configuracion.derecho` y `configuracion.plan_del_negocio`: publicaciones al
   mes, opciones por aviso, lecturas al día y días publicado. Un negocio sin

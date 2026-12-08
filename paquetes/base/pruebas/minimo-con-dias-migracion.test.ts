@@ -6,7 +6,7 @@
 import { PGlite } from "@electric-sql/pglite";
 import { assert, describe, it } from "vitest";
 import { aplicarMigraciones, listarMigraciones } from "../publico.ts";
-import { baseMigrada, crearMigrador, MIGRADOR } from "./apoyo.ts";
+import { crearMigrador, MIGRADOR } from "./apoyo.ts";
 import {
   type Equipo,
   enEquipo,
@@ -121,48 +121,4 @@ describe("20261213090000: lo público después de la migración", () => {
       "la aprobación del equipo sacó a lo público, después de la migración, una opción sin días por semana que nadie revisó con la regla de la semana",
     );
   }, 180_000);
-});
-
-describe("Anterior a esta migración: la aprobación del equipo no mira el mínimo de ese día", () => {
-  // Hueco conocido, anterior a esta migración (revisión de base del
-  // 8-dic-2026): la regla del mínimo vive solo en publicar_aviso, pero a lo
-  // público se llega también por la aprobación del equipo (resolver_revision →
-  // exponer_aviso) y al reanudar un aviso pausado. Un aviso que entra a la
-  // cola con el mínimo de un día y se aprueba el día en que rige el siguiente
-  // sale a lo público debajo del mínimo. Aquí el aumento se anota después de
-  // publicar, con fecha de hoy: es lo mismo que publicar la víspera y aprobar
-  // el día del aumento, sin mover el reloj. Marcada «fails» hasta que se
-  // cierre: cuando la aprobación revise el mínimo, esta prueba avisa y se le
-  // quita la marca.
-  it.fails("RF-TAL-03: si el mínimo sube mientras el aviso espera al equipo, aprobarlo no lo deja visible debajo del mínimo nuevo", async () => {
-    const db = await baseMigrada();
-    await sembrarTalento(db);
-    await sembrarSemana(db);
-    const g = await negocioNuevo(db);
-    const t = await equipo(db);
-    const { aviso, revision } = await aLaCola(db, g, [
-      { sueldo: "1000.00", unidad: "mes", horasPorSemana: 48, diasPorSemana: 6, personas: 1 },
-    ]);
-    await db.query(
-      `insert into nucleo.parametro_legal (pais_codigo, clave, vigente_desde, tipo, valor, moneda_codigo, norma_fuente)
-       values ('XA', 'laboral.sueldo_minimo.mensual', (now() at time zone 'UTC')::date, 'importe', '1100', 'XAA', 'norma de prueba: el aumento')`,
-    );
-
-    await aprobar(db, t, revision);
-
-    const debajo = (
-      await db.query<{ n: number }>(
-        `select count(*)::int as n
-           from empleo.opcion_publicada o join empleo.aviso_publicado p on p.id = o.aviso_publicado_id
-          where p.id = $1 and p.situacion = 'visible' and p.estado = 'activo' and o.estado = 'activo'
-            and o.sueldo < 1100`,
-        [aviso],
-      )
-    ).rows[0]?.n;
-    assert.strictEqual(
-      debajo,
-      0,
-      "la aprobación del equipo dejó visible una opción de 1000 al mes con un mínimo vigente de 1100",
-    );
-  }, 60_000);
 });

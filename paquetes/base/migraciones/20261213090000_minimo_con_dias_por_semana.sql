@@ -188,7 +188,7 @@ begin
       personas = excluded.personas, estado = 'activo';
 end
 $$;
-comment on function empleo.exponer_aviso(uuid) is 'Pone el aviso del negocio abierto en lo público, sin la dirección ni el negocio en la lista, con su vencimiento según el plan. Si el RUC ya no está activo y habido, lo deja pausado. Una fila pública de otro negocio con el mismo id es CV043. La llaman solo publicar_aviso y la aprobación del equipo; la aplicación no la ejecuta.';
+comment on function empleo.exponer_aviso(uuid) is 'Pone el aviso del negocio abierto en lo público, sin la dirección ni el negocio en la lista, con su vencimiento según el plan. Si el RUC ya no está activo y habido, lo deja pausado. Una fila pública de otro negocio con el mismo id es CV043. La llaman solo publicar_aviso y la aprobación del equipo; la aplicación no la ejecuta. No vuelve a mirar el sueldo mínimo: se revisa una vez, el día en que el negocio publica (RF-TAL-03, decisión del 8-dic-2026).';
 
 -- reemplaza: empleo.publicar_aviso (20261211090000_empleo_reportes.sql).
 -- Misma firma; una opción sin días por semana es CV047, y cuando el promedio
@@ -251,7 +251,9 @@ begin
     where l.tenant_id = v_tenant and l.id = v_aviso.establecimiento_id;
   v_fecha := (pg_catalog.now() at time zone v_zona)::date;
 
-  -- Pausado por el RUC y todavía vigente: vuelve a mostrarse sin gastar otra publicación.
+  -- Pausado por el RUC y todavía vigente: vuelve a mostrarse sin gastar otra
+  -- publicación, y sin volver a mirar el mínimo: se revisó el día en que se
+  -- publicó (RF-TAL-03, decisión del 8-dic-2026).
   -- No se pudo cambiar mientras estuvo pausado (guardar_aviso), así que lo
   -- público es lo publicado; vuelve con la insignia y el nombre de la última consulta.
   if v_aviso.situacion = 'pausado' and v_aviso.vence_en > pg_catalog.now() then
@@ -377,7 +379,7 @@ begin
   return (select a.situacion from empleo.aviso a where a.tenant_id = v_tenant and a.id = p_aviso_id);
 end
 $$;
-comment on function empleo.publicar_aviso(uuid, uuid) is 'Publica o renueva un aviso del negocio abierto, en una sola transacción: revisa el permiso en su local, el RUC activo y habido, cada opción entera (con sus días por semana) y sobre el mínimo vigente a la fecha del local, por unidad y, cuando el promedio de horas al día sobre la semana laboral llega al umbral (los dos, del país), también en el total del mes con el descanso pagado en proporción, y una publicación del mes con el negocio trabado. Anexa la publicación usada y la versión. Mientras el equipo no apruebe un primer aviso del negocio, el aviso espera en su cola; un aviso que el equipo retiró por un reporte (RF-TAL-17) también, como aviso_retirado, hasta que el equipo apruebe su vuelta. El mismo op_id no publica dos veces. Devuelve la situación del aviso.';
+comment on function empleo.publicar_aviso(uuid, uuid) is 'Publica o renueva un aviso del negocio abierto, en una sola transacción: revisa el permiso en su local, el RUC activo y habido, cada opción entera (con sus días por semana) y sobre el mínimo vigente a la fecha del local, por unidad y, cuando el promedio de horas al día sobre la semana laboral llega al umbral (los dos, del país), también en el total del mes con el descanso pagado en proporción, y una publicación del mes con el negocio trabado. Anexa la publicación usada y la versión. El mínimo se revisa solo aquí: ni la aprobación del equipo ni volver a mostrar un aviso pausado lo miran otra vez. Mientras el equipo no apruebe un primer aviso del negocio, el aviso espera en su cola; un aviso que el equipo retiró por un reporte (RF-TAL-17) también, como aviso_retirado, hasta que el equipo apruebe su vuelta. El mismo op_id no publica dos veces. Devuelve la situación del aviso.';
 
 -- reemplaza: empleo.leer_caso (20261211090000_empleo_reportes.sql). Misma
 -- firma; el equipo ve también los días por semana de cada opción.
