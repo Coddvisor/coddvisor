@@ -18,12 +18,18 @@
 //     rehízo solo debe tomar las reglas de la maqueta; lo que salga aquí es una isla a propósito
 //     (anótela en la solicitud) o una regla que falta dejar fuera con :where(:not(.vitrina *)).
 
+import { readFileSync } from 'node:fs';
 import { mkdir, writeFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 
 import { abrirChrome, servirCarpeta } from './navegador-de-prueba.mjs';
 
 const RAIZ = fileURLToPath(new URL('../../', import.meta.url));
+// La clave con que la maqueta guarda su estado. Sube de número cuando cambia la forma de sus datos,
+// así que se lee de la maqueta: escrita aquí, quedaba vieja y la bienvenida tapaba cada captura.
+const CLAVE_MAQUETA = /'(talento-maqueta-\d+)'/.exec(
+  readFileSync(`${RAIZ}prototipos/talento-rediseno/nucleo.js`, 'utf8'),
+)?.[1];
 
 /**
  * Cada pantalla y dónde está en las dos: la cuenta de prueba y la ruta de producción, y el rol y la
@@ -53,6 +59,8 @@ export const PARES = {
   entrar: { cuenta: '', ruta: '/entrar/postulante', rol: 'visita', rutaMaqueta: 'entrar' },
   negocio: { cuenta: 'c-emp', ruta: '/', rol: 'negocio', rutaMaqueta: 'avisos' },
   'datos-del-negocio': { cuenta: 'c-emp', ruta: '/empresa/datos', rol: 'negocio', rutaMaqueta: '' },
+  'inicio-del-negocio': { cuenta: 'c-emp', ruta: '/empresa', rol: 'negocio', rutaMaqueta: 'panel' },
+  'mis-avisos': { cuenta: 'c-emp', ruta: '/empresa/avisos', rol: 'negocio', rutaMaqueta: 'mis-avisos' },
 };
 
 /** Las dos ventanas de siempre: un celular chico y una computadora. */
@@ -109,9 +117,13 @@ async function abrirProduccion(nav, origen, { cuenta, ruta }, n) {
 /** Abre la pantalla en la maqueta, con su rol y sin la bienvenida. */
 async function abrirMaqueta(nav, origen, { rol, rutaMaqueta, tocarEnMaqueta }, n) {
   await nav.ir(`${origen}/prototipos/talento-rediseno/index.html?n=${n}`);
-  await nav.evaluar((r) => {
-    localStorage.setItem('talento-maqueta-3', JSON.stringify({ rol: r, bienvenida: false, vista: 'compu', tema: 'claro' }));
-  }, rol);
+  if (!CLAVE_MAQUETA) throw new Error('No encontré la clave de la maqueta en prototipos/talento-rediseno/nucleo.js.');
+  await nav.evaluar(
+    ([clave, r]) => {
+      localStorage.setItem(clave, JSON.stringify({ rol: r, bienvenida: false, vista: 'compu', tema: 'claro' }));
+    },
+    [CLAVE_MAQUETA, rol],
+  );
   await nav.ir(`${origen}/prototipos/talento-rediseno/index.html?m=${n}#${rutaMaqueta}`);
   await esperar(1100);
   if (!tocarEnMaqueta) return;
