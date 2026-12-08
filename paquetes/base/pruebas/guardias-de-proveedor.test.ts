@@ -1,0 +1,293 @@
+// Las guardias del esquema de proveedor (02, «Esquemas de proveedor»), que
+// encontró flojas la revisión adversaria de R5: las marcas de proveedor solo
+// valen en la migración del proveedor y nunca esconden lo nuestro, y el
+// verificador no acepta en trabajos lo que pg-boss no crea ni lo da a otro rol.
+import type { PGlite } from "@electric-sql/pglite";
+import { afterAll, assert, beforeAll, describe, it } from "vitest";
+import type { Migracion } from "../aplicar.ts";
+import { huella, revisarCandado, textoDelCandado } from "../candado.ts";
+import { revisarCatalogo } from "../publico.ts";
+import { baseMigrada, enTransaccion } from "./apoyo.ts";
+
+let db: PGlite;
+beforeAll(async () => {
+  db = await baseMigrada();
+});
+afterAll(async () => {
+  await db.close();
+});
+const consultar = <T>(sql: string) => db.query<T>(sql).then((r) => r.rows);
+
+const revisar = (m: Migracion) => {
+  const candado = { [m.nombre]: huella(m.sql) };
+  return revisarCandado({
+    migraciones: [m],
+    candado,
+    candadoDeMain: {},
+    correcciones: [],
+    textoDelArchivo: textoDelCandado(candado),
+  });
+};
+const entreMarcas = (...lineas: string[]) =>
+  ["-- proveedor: trabajos, desde aquí", ...lineas, "-- proveedor: trabajos, hasta aquí", ""].join(
+    "\n",
+  );
+
+describe("RNF-PRO-05: las marcas de proveedor solo valen para el SQL del proveedor", () => {
+  it("RNF-PRO-05: en otra migración, las marcas no esconden un DELETE, un DROP ni un disparador apagado", () => {
+    const sql = entreMarcas(
+      "alter table control.reporte_de_aviso disable trigger solo_vacia_la_cuenta;",
+      "update control.reporte_de_aviso set estado = 'eliminado';",
+      "alter table control.reporte_de_aviso enable always trigger solo_vacia_la_cuenta;",
+      "delete from empleo.postulacion;",
+      "drop table empleo.aviso;",
+    );
+    const faltas = revisar({ nombre: "20261212000000_cualquiera.sql", sql }).join("\n");
+    assert.match(faltas, /contiene DELETE/);
+    assert.match(faltas, /contiene DROP/);
+    assert.match(faltas, /contiene DISABLE/);
+  });
+
+  it("RNF-PRO-05: en la migración del proveedor, lo que nombra otro esquema se sigue revisando", () => {
+    const sql = entreMarcas(
+      "delete from trabajos.queue where name = 'x';",
+      "delete from empleo.postulacion;",
+      "create function trabajos.f() returns void language plpgsql as $$ begin delete from control.olvido; end $$;",
+    );
+    const faltas = revisar({ nombre: "20261211100000_trabajos.sql", sql });
+    assert.strictEqual(
+      faltas.filter((f) => f.includes("contiene DELETE")).length,
+      1,
+      JSON.stringify(faltas),
+    );
+    // También dentro del cuerpo de una función de trabajos.
+    const enUnCuerpo = entreMarcas(
+      "create function trabajos.f() returns void language plpgsql as $$ begin delete from control.olvido; end $$;",
+    );
+    assert.match(
+      revisar({ nombre: "20261211100000_trabajos.sql", sql: enUnCuerpo }).join("\n"),
+      /contiene DELETE/,
+    );
+    // Solo lo de trabajos queda fuera.
+    const soloTrabajos = entreMarcas("delete from trabajos.queue where name = 'x';");
+    assert.deepStrictEqual(
+      revisar({ nombre: "20261211100000_trabajos.sql", sql: soloTrabajos }),
+      [],
+    );
+  });
+
+  it("RNF-PRO-05: en la migración del proveedor, un cambio de permisos o de rol entre las marcas se sigue revisando", () => {
+    const sql = entreMarcas("set local session_replication_role = replica;");
+    assert.match(
+      revisar({ nombre: "20261211100000_trabajos.sql", sql }).join("\n"),
+      /session_replication_role/,
+    );
+  });
+});
+
+const delProveedor = (...lineas: string[]) =>
+  revisar({ nombre: "20261211100000_trabajos.sql", sql: entreMarcas(...lineas) }).join("\n");
+
+// La revisión de las correcciones de R5 encontró que, entre las marcas, lo que
+// toca otro esquema todavía se escondía si no lo nombraba como buscaban los
+// patrones del candado.
+describe("RNF-PRO-05: entre las marcas, nada de otro esquema se esconde", () => {
+  it("RNF-PRO-05: un esquema entre comillas dobles se sigue revisando", () => {
+    assert.match(delProveedor('delete from "control".olvido;'), /contiene DELETE/);
+  });
+  it("RNF-PRO-05: la segunda tabla de una lista se sigue revisando (DROP)", () => {
+    assert.match(delProveedor("drop table trabajos.job, control.olvido;"), /contiene DROP/);
+  });
+  it("RNF-PRO-05: la segunda tabla de una lista se sigue revisando (TRUNCATE)", () => {
+    assert.match(delProveedor("truncate trabajos.job, control.olvido;"), /contiene TRUNCATE/);
+  });
+  it("RNF-PRO-05: un nombre sin esquema (lo resuelve el camino de búsqueda) se sigue revisando", () => {
+    assert.match(delProveedor("delete from olvido;"), /contiene DELETE/);
+    assert.match(delProveedor("drop table olvido;"), /contiene DROP/);
+  });
+  it("RNF-PRO-05: lo que va en el texto de un EXECUTE se sigue revisando", () => {
+    assert.match(
+      delProveedor(
+        "create function trabajos.f() returns void language plpgsql as $$ begin execute 'delete from control.olvido'; end $$;",
+      ),
+      /contiene DELETE/,
+    );
+    assert.match(
+      delProveedor(
+        "create function trabajos.f(t text) returns void language plpgsql as $$ begin execute format('DELETE FROM control.%I', t); end $$;",
+      ),
+      /contiene DELETE/,
+    );
+  });
+  it("RNF-PRO-05: un EXECUTE que arma su SQL en el momento es una falta", () => {
+    for (const cuerpo of [
+      "execute 'delete from ' || 'control.olvido'",
+      "execute format('delete from %s', 'control.olvido')",
+      "execute v_sql",
+    ])
+      assert.match(
+        delProveedor(
+          `create function trabajos.f(v_sql text) returns void language plpgsql as $$ begin ${cuerpo}; end $$;`,
+        ),
+        /EXECUTE que arma su SQL en el momento/,
+        cuerpo,
+      );
+  });
+  it("RNF-PRO-05: un ALTER TABLE IF EXISTS de otro esquema se sigue revisando", () => {
+    assert.match(
+      delProveedor(
+        "alter table if exists control.reporte_de_aviso disable trigger solo_vacia_la_cuenta;",
+      ),
+      /DISABLE/,
+    );
+  });
+  it("RNF-PRO-05: vale un solo bloque de proveedor; el segundo se revisa como lo nuestro", () => {
+    const sql = [
+      entreMarcas("delete from trabajos.queue where name = 'x';"),
+      entreMarcas("delete from trabajos.job where name = 'x';"),
+    ].join("");
+    const faltas = revisar({ nombre: "20261211100000_trabajos.sql", sql }).join("\n");
+    assert.match(faltas, /más de un bloque de proveedor/);
+    assert.match(faltas, /contiene DELETE/);
+  });
+});
+
+describe("BD-01 y BD-05: el esquema de proveedor en el verificador", () => {
+  it("BD-05: dar trabajos a un rol que no es coddvisor_trabajos (coddvisor_autenticacion) es una falta", async () => {
+    await enTransaccion(db, async () => {
+      await db.exec(`
+        grant usage on schema trabajos to coddvisor_autenticacion;
+        grant select on trabajos.job to coddvisor_autenticacion;
+      `);
+      const faltas = await revisarCatalogo(consultar);
+      assert.isTrue(
+        faltas.some((f) => f.startsWith("esquema trabajos:") && f.includes("esquema de proveedor")),
+        JSON.stringify(faltas),
+      );
+      assert.isTrue(
+        faltas.some((f) => f.startsWith("trabajos.job:")),
+        JSON.stringify(faltas),
+      );
+    });
+  });
+
+  it("BD-01: una tabla en trabajos que pg-boss no crea es una falta, aunque no diga qué guarda", async () => {
+    await enTransaccion(db, async () => {
+      await db.exec("create table trabajos.persona_suelta (dni text, celular text)");
+      const faltas = await revisarCatalogo(consultar);
+      assert.isTrue(
+        faltas.some((f) => f.startsWith("trabajos.persona_suelta")),
+        "el verificador acepta cualquier tabla en trabajos",
+      );
+    });
+  });
+
+  it("BD-05 y BD-14: una función en trabajos que pg-boss no crea, security definer y sin search_path, es una falta", async () => {
+    await enTransaccion(db, async () => {
+      await db.exec(
+        "create function trabajos.puerta_trasera() returns void language sql security definer as $$ select 1 $$; revoke all on function trabajos.puerta_trasera() from public;",
+      );
+      const faltas = await revisarCatalogo(consultar);
+      assert.isTrue(faltas.some((f) => f.startsWith("trabajos.puerta_trasera")));
+    });
+  });
+
+  it("BD-17: una columna de trabajos marcada con datos de una persona es una falta", async () => {
+    await enTransaccion(db, async () => {
+      await db.exec("comment on column trabajos.job.data is '[personal] lo que lleva el trabajo'");
+      const faltas = await revisarCatalogo(consultar);
+      assert.isTrue(
+        faltas.some((f) => f.startsWith("trabajos.job.data")),
+        JSON.stringify(faltas),
+      );
+    });
+  });
+});
+
+// La revisión de las correcciones de R5 encontró que el verificador comparaba
+// las funciones solo por nombre, miraba algunas clases de relación y no las
+// pertenencias de rol ni los disparadores.
+const faltasCon = (sql: string, fn: (faltas: string[]) => void) =>
+  enTransaccion(db, async () => {
+    await db.exec(sql);
+    fn(await revisarCatalogo(consultar));
+  });
+
+describe("BD-01 y BD-05: en trabajos, solo lo que crea pg-boss y solo para coddvisor_trabajos", () => {
+  it("BD-05: una segunda firma de una función de pg-boss (mismo nombre) es una falta", async () => {
+    await faltasCon(
+      `create function trabajos.job_now(p uuid) returns void language sql security definer set search_path = ''
+         as $$ update control.reporte_de_aviso set cuenta_id = null where id = p $$;
+       revoke all on function trabajos.job_now(uuid) from public;
+       grant execute on function trabajos.job_now(uuid) to coddvisor_trabajos;`,
+      (faltas) =>
+        assert.isTrue(
+          faltas.some((f) => f.startsWith("trabajos.job_now")),
+          `una función que pg-boss no crea pasa por llevar el nombre de una suya: ${JSON.stringify(faltas)}`,
+        ),
+    );
+  });
+
+  it("BD-01: una secuencia en trabajos que pg-boss no crea es una falta", async () => {
+    await faltasCon("create sequence trabajos.contador", (faltas) =>
+      assert.isTrue(
+        faltas.some((f) => f.startsWith("trabajos.contador")),
+        JSON.stringify(faltas),
+      ),
+    );
+  });
+
+  it("BD-05: la aplicación no hereda de coddvisor_trabajos (y con eso, el esquema trabajos)", async () => {
+    await faltasCon("grant coddvisor_trabajos to coddvisor_app", (faltas) =>
+      assert.isTrue(
+        faltas.some((f) => f.includes("coddvisor_app") && f.includes("coddvisor_trabajos")),
+        JSON.stringify(faltas),
+      ),
+    );
+  });
+
+  it("BD-05: coddvisor_trabajos no hereda los permisos de la aplicación", async () => {
+    await faltasCon("grant coddvisor_app to coddvisor_trabajos", (faltas) =>
+      assert.isTrue(
+        faltas.some((f) => f.includes("coddvisor_trabajos") && f.includes("coddvisor_app")),
+        JSON.stringify(faltas),
+      ),
+    );
+  });
+
+  it("BD-05: un rol de entrada no hereda coddvisor_trabajos junto con el de la aplicación", async () => {
+    await faltasCon(
+      "create role prueba_doble nologin; grant coddvisor_app to prueba_doble; grant coddvisor_trabajos to prueba_doble",
+      (faltas) =>
+        assert.isTrue(
+          faltas.some((f) => f.startsWith("prueba_doble") && f.includes("coddvisor_trabajos")),
+          JSON.stringify(faltas),
+        ),
+    );
+  });
+
+  it("BD-05: el rol de entrada de los trabajos, que solo hereda coddvisor_trabajos, no es una falta", async () => {
+    await faltasCon(
+      "create role prueba_solo_trabajos nologin; grant coddvisor_trabajos to prueba_solo_trabajos",
+      (faltas) => assert.deepStrictEqual(faltas, []),
+    );
+  });
+
+  it("BD-05: un disparador en una tabla de trabajos que pg-boss no crea es una falta", async () => {
+    await faltasCon(
+      `create trigger puerta after insert on trabajos.queue for each row execute function nucleo.sellar_fila_de_control()`,
+      (faltas) =>
+        assert.isTrue(
+          faltas.some((f) => f.includes("trabajos.queue") && f.includes("puerta")),
+          JSON.stringify(faltas),
+        ),
+    );
+  });
+
+  it("BD-01: la partición de una cola que crea pg-boss (create_queue) no es una falta", async () => {
+    await faltasCon(
+      `select trabajos.create_queue('prueba-del-verificador', '{"policy": "standard", "partition": true}'::jsonb)`,
+      (faltas) => assert.deepStrictEqual(faltas, []),
+    );
+  });
+});

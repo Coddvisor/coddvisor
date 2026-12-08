@@ -2,7 +2,9 @@
 // persona y una o más opciones con su sueldo, cada cuánto paga, sus horas y
 // cuántas personas busca. «Publicar» guarda y publica; si falta un dato o un
 // sueldo queda bajo el mínimo, la pantalla marca la opción. El id del aviso y
-// cada op_id nacen aquí: reintentar no guarda ni publica dos veces.
+// cada op_id nacen aquí: reintentar no guarda ni publica dos veces. Solo se
+// ofrece lo que el rol deja en el local del aviso (RF-TAL-18): publicar en los
+// locales donde publica, ver a quienes postulan donde revisa.
 import type {
   Aviso,
   AvisoGuardado,
@@ -11,7 +13,7 @@ import type {
   ResultadoDePublicar,
 } from "@coddvisor/empleo/contratos";
 import { LIMITES_DE_OPCION } from "@coddvisor/empleo/contratos";
-import type { MiNegocio } from "@coddvisor/identidad/contratos";
+import type { MiNegocio, MisPermisos } from "@coddvisor/identidad/contratos";
 import { texto } from "@coddvisor/textos";
 import {
   AvisoDeError,
@@ -25,11 +27,12 @@ import {
   Tarjeta,
   Titulo,
 } from "@coddvisor/ui-web";
-import { createRoute, redirect, useRouter } from "@tanstack/react-router";
+import { createRoute, notFound, redirect, useRouter } from "@tanstack/react-router";
 import { useState } from "react";
 import { pedir, SIN_RED } from "../api.ts";
 import { catalogos, nombre } from "../catalogos.ts";
 import { EnlaceALaPagina } from "../enlaces.ts";
+import { misPermisos, puede, sinNegocio } from "../negocio.ts";
 import { resumenDeOpcion } from "../opciones.ts";
 import { notaDelAviso, SITUACIONES } from "./avisos.tsx";
 import { raiz } from "./raiz.tsx";
@@ -64,19 +67,21 @@ async function cargar(id: string | null) {
   const [negocio, cat] = await Promise.all([pedir<MiNegocio>("/api/negocio"), catalogos()]);
   if (!negocio.ok) {
     if (negocio.estado === 401) throw redirect({ to: "/entrar" });
-    if (negocio.estado === 404) throw redirect({ to: "/cuenta" });
+    if (negocio.estado === 404) return sinNegocio();
     throw new Error(negocio.clave);
   }
+  const permisos = await misPermisos();
   let aviso: Aviso | null = null;
   if (id) {
     const r = await pedir<Aviso>(`/api/talento/avisos/${id}`);
     if (!r.ok) {
       if (r.estado === 403) throw redirect({ to: "/entrar" });
+      if (r.estado === 404) throw notFound();
       throw new Error(r.clave);
     }
     aviso = r.datos;
   }
-  return { negocio: negocio.datos, catalogos: cat, aviso };
+  return { negocio: negocio.datos, catalogos: cat, aviso, permisos };
 }
 
 /** Un número entero escrito por la persona, o null si está vacío o no es número. */
@@ -100,14 +105,26 @@ const sueldo = (v: string): string | null => {
 };
 
 function Editor({
-  negocio,
+  negocio: todoElNegocio,
   catalogos: cat,
   aviso,
+  permisos,
 }: {
   negocio: MiNegocio;
   catalogos: Catalogos;
   aviso: Aviso | null;
+  permisos: MisPermisos;
 }) {
+  // Los locales donde puede publicar: solo esos se ofrecen.
+  const negocio = {
+    ...todoElNegocio,
+    locales: todoElNegocio.locales.filter((l) => puede(permisos, "talento.publicar_avisos", l.id)),
+  };
+  const publica = aviso
+    ? puede(permisos, "talento.publicar_avisos", aviso.establecimientoId)
+    : negocio.locales.length > 0;
+  const revisa =
+    aviso !== null && puede(permisos, "talento.revisar_postulantes", aviso.establecimientoId);
   const router = useRouter();
   const [id] = useState(() => aviso?.id ?? crypto.randomUUID());
   const unidadInicial = cat.unidades.at(-1)?.codigo ?? "";
@@ -264,7 +281,8 @@ function Editor({
       : falta(`${i + 1}:${campo}`));
 
   // Publicado, en revisión o pausado: se ve tal cual; para cambiarlo, se cierra.
-  if (aviso && !EDITABLE.has(aviso.situacion)) {
+  // Sin permiso de publicar en su local, también se ve tal cual.
+  if (aviso && (!EDITABLE.has(aviso.situacion) || !publica)) {
     const nota = notaDelAviso(aviso);
     return (
       <>
@@ -290,12 +308,12 @@ function Editor({
           {nota ? <Parrafo tono="suave">{nota}</Parrafo> : null}
         </Tarjeta>
         {error ? <AvisoDeError>{error}</AvisoDeError> : null}
-        {SE_CIERRA.has(aviso.situacion) ? (
+        {publica && SE_CIERRA.has(aviso.situacion) ? (
           <Boton intent="secundario" ancho="completo" cargando={ocupado !== null} onClick={cerrar}>
             {texto("talento.editor.cerrar")}
           </Boton>
         ) : null}
-        {CON_POSTULACIONES.has(aviso.situacion) ? (
+        {revisa && CON_POSTULACIONES.has(aviso.situacion) ? (
           <EnlaceALaPagina to="/avisos/$id/postulaciones" params={{ id: aviso.id }}>
             {texto("talento.postulantes.ver")}
           </EnlaceALaPagina>
@@ -304,6 +322,16 @@ function Editor({
       </>
     );
   }
+
+  // Un aviso nuevo, sin un local donde pueda publicar: se dice, sin formulario.
+  if (!publica)
+    return (
+      <>
+        <Titulo>{texto("talento.editor.titulo_nuevo")}</Titulo>
+        <AvisoDeError>{texto("talento.errores.sin_permiso")}</AvisoDeError>
+        <EnlaceALaPagina to="/avisos">{texto("talento.editor.volver")}</EnlaceALaPagina>
+      </>
+    );
 
   const unidades = cat.unidades.map((u) => ({ valor: u.codigo, texto: texto(u.clave) }));
   return (
@@ -429,7 +457,7 @@ function Editor({
           {texto(ocupado === "guardar" ? "talento.editor.guardando" : "talento.editor.guardar")}
         </Boton>
       </Formulario>
-      {aviso && CON_POSTULACIONES.has(aviso.situacion) ? (
+      {aviso && revisa && CON_POSTULACIONES.has(aviso.situacion) ? (
         <EnlaceALaPagina to="/avisos/$id/postulaciones" params={{ id: aviso.id }}>
           {texto("talento.postulantes.ver")}
         </EnlaceALaPagina>

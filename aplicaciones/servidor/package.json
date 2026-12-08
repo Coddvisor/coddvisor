@@ -6,12 +6,15 @@
   "exports": {
     ".": "./src/app.ts",
     "./conexion": "./src/conexion.ts",
-    "./talento": "./src/talento.ts"
+    "./talento": "./src/talento.ts",
+    "./trabajos": "./src/trabajos.ts"
   },
   "scripts": {
     "tipos": "tsc",
     "pruebas": "vitest run",
-    "arrancar": "node src/arranque.ts"
+    "arrancar": "node src/arranque.ts",
+    "arrancar-trabajos": "node src/arranque-trabajos.ts",
+    "sembrar-ensayo": "node src/sembrar-ensayo.ts"
   },
   "dependencies": {
     "@coddvisor/empleo": "workspace:*",
@@ -20,6 +23,7 @@
     "@hono/zod-openapi": "catalog:",
     "drizzle-orm": "catalog:",
     "hono": "catalog:",
+    "pg-boss": "catalog:",
     "postgres": "catalog:",
     "zod": "catalog:"
   },

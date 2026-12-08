@@ -8,7 +8,7 @@ import { texto } from "@coddvisor/textos";
 import { AvisoDeError, Boton, IconoEntrar, Parrafo, Titulo } from "@coddvisor/ui-web";
 import { createRoute } from "@tanstack/react-router";
 import { useState } from "react";
-import { pedir } from "../api.ts";
+import { entrarConGoogle } from "../google.ts";
 import { raiz } from "./raiz.tsx";
 
 function Entrar() {
@@ -21,21 +21,8 @@ function Entrar() {
   async function irAGoogle() {
     setYendo(true);
     setClave(null);
-    const r = await pedir<{ url?: unknown }>("/api/auth/sign-in/social", {
-      metodo: "POST",
-      cuerpo: {
-        provider: "google",
-        callbackURL: "/cuenta",
-        errorCallbackURL: "/entrar",
-        disableRedirect: true,
-      },
-    });
-    if (r.ok && typeof r.datos?.url === "string") {
-      window.location.assign(r.datos.url);
-      return;
-    }
-    // Sin red lo dice así; lo demás es nuestro, no de Google.
-    setClave(r.ok ? claveDelErrorAlEntrar(null) : r.clave);
+    const clave = await entrarConGoogle("/cuenta");
+    setClave(clave);
     setYendo(false);
   }
 

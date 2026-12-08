@@ -1,0 +1,167 @@
+{
+  "comentario": "Los datos inventados del ensayo de salida de la ola 5 (arquitectura/propuestas/talento-ensayo-de-salida.md). Ningún negocio, persona, RUC, celular ni correo es real: los RUC empiezan con 99, que ningún RUC del Perú usa; los celulares, con 900 0000; los correos son del dominio de ejemplo example.com (RFC 2606). Los siembra src/sembrar-ensayo.ts, solo en una base marcada de prueba.",
+  "pais": "PE",
+  "zonaHoraria": "America/Lima",
+  "negocios": [
+    {
+      "clave": "uno",
+      "nombre": "Pollería Ensayo Uno",
+      "ruc": "99000000001",
+      "dueno": { "nombre": "Dueña de Ensayo Uno", "correo": "ensayo-negocio-1@example.com" },
+      "local": {
+        "nombre": "Local principal",
+        "direccion": "Calle Inventada 101",
+        "distrito": "San Juan de Lurigancho"
+      },
+      "aviso": {
+        "oficio": "cocina",
+        "puesto": "Ayudante de cocina",
+        "tareas": "Picar, lavar y preparar las guarniciones del día.",
+        "pideExperiencia": false,
+        "opciones": [{ "sueldo": "1300.00", "unidad": "mes", "horasPorSemana": 48, "personas": 1 }]
+      }
+    },
+    {
+      "clave": "dos",
+      "nombre": "Bodega Ensayo Dos",
+      "ruc": "99000000002",
+      "dueno": { "nombre": "Dueño de Ensayo Dos", "correo": "ensayo-negocio-2@example.com" },
+      "local": {
+        "nombre": "Local principal",
+        "direccion": "Jirón Inventado 202",
+        "distrito": "Comas"
+      },
+      "aviso": {
+        "oficio": "tienda",
+        "puesto": "Vendedora de bodega",
+        "tareas": "Atender a los clientes, reponer y ordenar los estantes.",
+        "pideExperiencia": false,
+        "opciones": [{ "sueldo": "1200.00", "unidad": "mes", "horasPorSemana": 48, "personas": 1 }]
+      }
+    },
+    {
+      "clave": "tres",
+      "nombre": "Panadería Ensayo Tres",
+      "ruc": "99000000003",
+      "dueno": { "nombre": "Dueña de Ensayo Tres", "correo": "ensayo-negocio-3@example.com" },
+      "local": {
+        "nombre": "Local principal",
+        "direccion": "Avenida Inventada 303",
+        "distrito": "Villa El Salvador"
+      },
+      "aviso": {
+        "oficio": "panaderia",
+        "puesto": "Ayudante de panadería",
+        "tareas": "Amasar, hornear y atender en el mostrador por las mañanas.",
+        "pideExperiencia": true,
+        "opciones": [{ "sueldo": "60.00", "unidad": "dia", "horasPorSemana": 36, "personas": 1 }]
+      }
+    },
+    {
+      "clave": "cuatro",
+      "nombre": "Restaurante Ensayo Cuatro",
+      "ruc": "99000000004",
+      "dueno": { "nombre": "Dueño de Ensayo Cuatro", "correo": "ensayo-negocio-4@example.com" },
+      "local": {
+        "nombre": "Local principal",
+        "direccion": "Pasaje Inventado 404",
+        "distrito": "Los Olivos"
+      },
+      "aviso": {
+        "oficio": "mesas",
+        "puesto": "Mozo o moza",
+        "tareas": "Atender las mesas, tomar los pedidos y cobrar.",
+        "pideExperiencia": false,
+        "opciones": [
+          { "sueldo": "1250.00", "unidad": "mes", "horasPorSemana": 48, "personas": 2 },
+          { "sueldo": "8.00", "unidad": "hora", "horasPorSemana": 20, "personas": 1 }
+        ]
+      }
+    },
+    {
+      "clave": "cinco",
+      "nombre": "Ferretería Ensayo Cinco",
+      "ruc": "99000000005",
+      "dueno": { "nombre": "Dueña de Ensayo Cinco", "correo": "ensayo-negocio-5@example.com" },
+      "local": {
+        "nombre": "Local principal",
+        "direccion": "Calle Inventada 505",
+        "distrito": "Ate"
+      },
+      "aviso": {
+        "oficio": "almacen",
+        "puesto": "Ayudante de almacén",
+        "tareas": "Recibir la mercadería, ordenarla y preparar los pedidos.",
+        "pideExperiencia": false,
+        "opciones": [{ "sueldo": "1350.00", "unidad": "mes", "horasPorSemana": 48, "personas": 1 }]
+      }
+    }
+  ],
+  "personas": [
+    {
+      "clave": "uno",
+      "correo": "ensayo-persona-1@example.com",
+      "perfil": {
+        "nombre": "Persona de Ensayo Uno",
+        "fechaNacimiento": "1998-03-15",
+        "distrito": "San Juan de Lurigancho",
+        "celular": "900000001",
+        "presentacion": "Trabajé en la cocina de un restaurante familiar.",
+        "oficios": ["cocina", "mesas"],
+        "experiencia": "Un año en cocina"
+      }
+    },
+    {
+      "clave": "dos",
+      "correo": "ensayo-persona-2@example.com",
+      "perfil": {
+        "nombre": "Persona de Ensayo Dos",
+        "fechaNacimiento": "2001-07-02",
+        "distrito": "Comas",
+        "celular": "900000002",
+        "presentacion": "Busco mi primer trabajo en una tienda.",
+        "oficios": ["tienda", "caja"],
+        "experiencia": "Sin experiencia"
+      }
+    },
+    {
+      "clave": "tres",
+      "correo": "ensayo-persona-3@example.com",
+      "perfil": {
+        "nombre": "Persona de Ensayo Tres",
+        "fechaNacimiento": "1990-11-20",
+        "distrito": "Villa El Salvador",
+        "celular": "900000003",
+        "presentacion": "Hice pan en la panadería de mi barrio.",
+        "oficios": ["panaderia"],
+        "experiencia": "Tres años en panadería"
+      }
+    },
+    {
+      "clave": "cuatro",
+      "correo": "ensayo-persona-4@example.com",
+      "perfil": {
+        "nombre": "Persona de Ensayo Cuatro",
+        "fechaNacimiento": "1995-05-09",
+        "distrito": "Los Olivos",
+        "celular": "900000004",
+        "presentacion": "Atendí mesas los fines de semana.",
+        "oficios": ["mesas", "caja"],
+        "experiencia": "Dos años atendiendo mesas"
+      }
+    },
+    {
+      "clave": "cinco",
+      "correo": "ensayo-persona-5@example.com",
+      "perfil": {
+        "nombre": "Persona de Ensayo Cinco",
+        "fechaNacimiento": "1987-01-30",
+        "distrito": "Ate",
+        "celular": "900000005",
+        "presentacion": "Trabajé en el almacén de una distribuidora.",
+        "oficios": ["almacen", "reparto"],
+        "experiencia": "Cuatro años en almacén"
+      }
+    }
+  ]
+}

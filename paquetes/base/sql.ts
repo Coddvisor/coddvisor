@@ -8,6 +8,8 @@ export interface Lectura {
   readonly codigo: string;
   /** Las sentencias de primer nivel, ya limpias y sin el ; final. Las vacías no aparecen. */
   readonly sentencias: readonly string[];
+  /** Cada sentencia de primer nivel tal cual, con sus textos y comentarios, en el mismo orden que sentencias. */
+  readonly crudas: readonly string[];
   /** El contenido de cada cuerpo $…$, tal cual, para leerlo a su vez. */
   readonly cuerpos: readonly string[];
   /** Los comentarios de línea que empiezan una línea (salvo espacios), fuera de textos y cuerpos. */
@@ -22,6 +24,8 @@ export function leerSql(sql: string): Lectura {
   let codigo = "";
   const cuerpos: string[] = [];
   const comentariosDeLinea: string[] = [];
+  const crudasTodas: string[] = [];
+  let inicio = 0;
   let i = 0;
   const n = sql.length;
   while (i < n) {
@@ -94,15 +98,24 @@ export function leerSql(sql: string): Lectura {
         i += 1;
       }
     } else {
+      if (c === ";") {
+        crudasTodas.push(sql.slice(inicio, i));
+        inicio = i + 1;
+      }
       codigo += c;
       i += 1;
     }
   }
-  const sentencias = codigo
-    .split(";")
-    .map((s) => s.trim())
-    .filter((s) => s !== "");
-  return { codigo, sentencias, cuerpos, comentariosDeLinea };
+  crudasTodas.push(sql.slice(inicio));
+  const todas = codigo.split(";").map((s) => s.trim());
+  const sentencias: string[] = [];
+  const crudas: string[] = [];
+  todas.forEach((s, k) => {
+    if (s === "") return;
+    sentencias.push(s);
+    crudas.push(crudasTodas[k] ?? "");
+  });
+  return { codigo, sentencias, crudas, comentariosDeLinea, cuerpos };
 }
 
 /** El código de un archivo y el de todos sus cuerpos, a cualquier profundidad. */
