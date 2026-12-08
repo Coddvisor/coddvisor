@@ -31,7 +31,8 @@
     { v: 'medio', t: 'Medio tiempo', ic: 'reloj' },
     { v: 'dia', t: 'Pago por día', ic: 'moneda' },
   ];
-  const mensual = (a) => (a.pago.por === 'dia' ? a.pago.min * 26 : a.pago.por === 'hora' ? a.pago.min * 208 : a.pago.min);
+  // Lo que da al mes, para filtrar y ordenar: la misma cuenta que el mínimo legal (C.alMes).
+  const mensual = (a) => C.alMes(a.pago.min, a.pago.por, a.horasSemana, a.dias);
   const km = (a) => D.kmDesdeCasa[C.lugar(a).distrito] ?? 30;
   function filtrar(f = C.E.filtro) {
     const E = C.E, cerca = D.distritosCerca[E.persona.distrito] || [];
@@ -80,11 +81,11 @@
   // ---------- El aviso en seis bloques ----------
   const bloque = (icono, titulo, cuerpo) => `<section class="bl">${ic(icono)}<div><h3>${titulo}</h3>${cuerpo}</div></section>`;
   function llevaACasa(a) {
-    const p = a.pago, h = a.horas || 8;
+    const p = a.pago, h = a.horasSemana || 48, d = a.dias || 6, alDia = h / d;
     let t;
     if (p.subvencion) t = `<p>${soles(p.min)} de subvención al mes. La subvención de prácticas no tiene descuento de pensión.</p>`;
     else if (p.por === 'mes') { const d = p.min * D.pension; t = `<p>Si gana ${soles(p.min)}, se descuentan ${soles(d)} para su pensión en la ONP (13 %). <b>Recibe unos ${soles(p.min - d)} al mes.</b> Con una AFP, el descuento es parecido.</p>`; }
-    else if (p.por === 'dia') t = `<p>${soles(p.min)} por un día de ${h} horas: ${soles(p.min / h)} por hora. Pregunte en la entrevista cómo se paga su aporte a la pensión.</p>`;
+    else if (p.por === 'dia') t = `<p>${Number.isInteger(alDia) ? `${soles(p.min)} por un día de ${alDia} horas: ${soles(p.min / alDia)} por hora.` : `${soles(p.min)} por día, con ${C.jornada(h, d)}.`} Pregunte en la entrevista cómo se paga su aporte a la pensión.</p>`;
     else t = `<p>${soles(p.min)} por hora.</p>`;
     if (a.noche) t += '<p class="chico medio">Incluye el 35 % adicional que la ley pide para el trabajo de noche.</p>';
     if (a.beneficios.length) t += `<div class="etiquetas">${a.beneficios.map((x) => `<span class="etiqueta">${ic('check')}${esc(x)}</span>`).join('')}</div>`;
@@ -145,7 +146,7 @@
         <a class="neg-mini" href="#negocio-${n.id}"><span class="avatar avatar-40">${C.iniciales(n.corto)}</span><span><b>${esc(n.nombre)}</b><small>${esc(n.rubro)}, ${esc(C.lugar(a).distrito)}${n.ruc ? ', RUC verificado' : ''}</small></span></a>
         <${H}>${esc(a.puesto)}</${H}>
         ${a.resumen ? `<p class="det__resumen">${esc(a.resumen)}</p>` : ''}
-        <p class="medio">${esc(a.turno)}. ${esc(a.horario)}.</p>
+        <p class="medio">${esc(a.turno)}. ${esc(a.horario)}.${a.horasSemana ? ` ${C.jornada(a.horasSemana, a.dias)}.` : ''}</p>
         <div class="det__pago"><b class="cifra">${C.pagoLargo(a)}</b></div>
         <div class="etiquetas">${etq.join('')}</div>
         ${compacto ? `<a class="enlace chico" href="#aviso-${a.id}">Ver el aviso completo${ic('der', 'ic-16')}</a>` : ''}
@@ -655,7 +656,7 @@
           <div class="campo"><label for="mf-donde">Distrito</label><select class="entrada" id="mf-donde" name="donde"><option value="">Toda Lima</option>${distritos.map((d) => `<option${d === f.donde ? ' selected' : ''}>${d}</option>`).join('')}</select></div>
           <div class="campo"><span class="rotulo-campo">Jornada</span>${C.pildoras('jornada', [{ v: '', t: 'Todas' }, { v: 'Tiempo completo', t: 'Tiempo completo' }, { v: 'Medio tiempo', t: 'Medio tiempo' }, { v: 'Por días', t: 'Por días' }], f.jornada, { leyenda: 'Jornada' })}</div>
           <div class="campo"><span class="rotulo-campo">Publicado</span>${C.pildoras('dias', [{ v: '', t: 'Cualquier día' }, { v: '3', t: 'Últimos 3 días' }, { v: '7', t: 'Última semana' }], f.dias, { leyenda: 'Publicado' })}</div>
-          <div class="campo"><label for="mf-pago">Pago mínimo al mes</label><div class="prefijo"><span>S/</span><input class="entrada" id="mf-pago" name="pagoMin" inputmode="numeric" value="${esc(f.pagoMin)}" placeholder="${D.minimo.mensual}"></div><p class="ayuda">Los pagos por día se cuentan como 26 días al mes.</p></div>
+          <div class="campo"><label for="mf-pago">Pago mínimo al mes</label><div class="prefijo"><span>S/</span><input class="entrada" id="mf-pago" name="pagoMin" inputmode="numeric" value="${esc(f.pagoMin)}" placeholder="${D.minimo.mensual}"></div><p class="ayuda">Los pagos por día y por hora se cuentan con los días y las horas de cada aviso.</p></div>
         </form>`,
         pie: '<button class="btn btn-3" data-accion="limpiar-filtros">Quitar los filtros</button><button class="btn btn-1" type="submit" form="form-filtros">Ver avisos</button>',
       });
