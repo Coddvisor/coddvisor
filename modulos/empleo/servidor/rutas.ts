@@ -211,7 +211,8 @@ const SELECT_AVISO = `
          (select json_agg(json_build_object(
              'orden', o.orden, 'sueldo', o.sueldo::text, 'moneda', o.moneda_codigo,
              'decimales', o.moneda_decimales, 'unidad', o.unidad_codigo,
-             'horasPorSemana', o.horas_por_semana, 'personas', o.personas) order by o.orden)
+             'horasPorSemana', o.horas_por_semana, 'diasPorSemana', o.dias_por_semana,
+             'personas', o.personas) order by o.orden)
           from empleo.aviso_opcion o where o.aviso_id = a.id and o.estado = 'activo') as opciones
   from empleo.aviso a where a.estado = 'activo'
     and a.establecimiento_id in (
@@ -244,6 +245,7 @@ const opcionesJson = (opciones: DatosDelAviso["opciones"]) =>
       sueldo: o.sueldo,
       unidad: o.unidad,
       horasPorSemana: o.horasPorSemana,
+      diasPorSemana: o.diasPorSemana ?? null,
       personas: o.personas,
     })),
   );
@@ -332,6 +334,7 @@ export function rutasDeEmpleo(d: DependenciasDeEmpleo) {
           moneda: string;
           unidad: string;
           horasPorSemana: number;
+          diasPorSemana: number | null;
           personas: number;
         }[];
       }>(
@@ -339,7 +342,7 @@ export function rutasDeEmpleo(d: DependenciasDeEmpleo) {
                 to_char(p.publicado_en at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"') as cursor_en,
                 coalesce((select json_agg(json_build_object('sueldo', o.sueldo::text, 'decimales', o.moneda_decimales,
                     'moneda', o.moneda_codigo, 'unidad', o.unidad_codigo, 'horasPorSemana', o.horas_por_semana,
-                    'personas', o.personas) order by o.orden)
+                    'diasPorSemana', o.dias_por_semana, 'personas', o.personas) order by o.orden)
                   from empleo.opcion_publicada o where o.aviso_publicado_id = p.id and o.estado = 'activo'), '[]') as opciones
            from empleo.aviso_publicado p
           where p.situacion = 'visible' and p.estado = 'activo' and p.vence_en > now()
@@ -393,6 +396,7 @@ export function rutasDeEmpleo(d: DependenciasDeEmpleo) {
           moneda: string;
           unidad: string;
           horasPorSemana: number;
+          diasPorSemana: number | null;
           personas: number;
         }[];
       }>(
@@ -400,7 +404,7 @@ export function rutasDeEmpleo(d: DependenciasDeEmpleo) {
                 p.ruc_activo_y_habido, p.numero_de_version, p.publicado_en, p.vence_en,
                 coalesce((select json_agg(json_build_object('id', o.id, 'sueldo', o.sueldo::text, 'decimales', o.moneda_decimales,
                     'moneda', o.moneda_codigo, 'unidad', o.unidad_codigo, 'horasPorSemana', o.horas_por_semana,
-                    'personas', o.personas) order by o.orden)
+                    'diasPorSemana', o.dias_por_semana, 'personas', o.personas) order by o.orden)
                   from empleo.opcion_publicada o where o.aviso_publicado_id = p.id and o.estado = 'activo'), '[]') as opciones
            from empleo.aviso_publicado p
           where p.id = $1 and p.situacion = 'visible' and p.estado = 'activo' and p.vence_en > now()`,

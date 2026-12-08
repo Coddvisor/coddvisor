@@ -80,12 +80,14 @@ type Opcion = {
   sueldo: string | null;
   unidad: string | null;
   horasPorSemana: number | null;
+  diasPorSemana: number | null;
   personas: number | null;
 };
 const opcion = (o: Partial<Opcion> = {}): Opcion => ({
   sueldo: "1300.00",
   unidad: "mes",
   horasPorSemana: 48,
+  diasPorSemana: 6,
   personas: 1,
   ...o,
 });

@@ -122,8 +122,8 @@ async function avisoVisible(
     tareas: "Picar, lavar y ordenar la cocina.",
     pideExperiencia: false,
     opciones: [
-      { sueldo: "1300.00", unidad: "mes", horasPorSemana: 48, personas: 1 },
-      { sueldo: "60.00", unidad: "dia", horasPorSemana: 24, personas: 2 },
+      { sueldo: "1300.00", unidad: "mes", horasPorSemana: 48, diasPorSemana: 6, personas: 1 },
+      { sueldo: "60.00", unidad: "dia", horasPorSemana: 24, diasPorSemana: 6, personas: 2 },
     ],
   });
   expect(guardado.estado, JSON.stringify(guardado.datos)).toBe(201);

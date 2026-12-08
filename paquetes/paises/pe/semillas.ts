@@ -70,6 +70,51 @@ export const PARAMETROS: readonly ParametroLegal[] = [
     normaFuente:
       "Constitución, art. 25 (jornada de 8 horas) y mes de 30 días para la remuneración diaria; por confirmar con el abogado",
   })),
+  // RF-TAL-03: con un promedio de 4 horas o más al día, lo que se gana en la
+  // semana, llevado al mes con la fracción de la semana, no baja del mínimo
+  // mensual. El promedio son las horas por semana entre los días por semana
+  // de la opción. Con menos, rige solo la conversión por unidad.
+  {
+    clave: "laboral.sueldo_minimo.completo_desde_horas_al_dia",
+    vigenteDesde: "1993-12-31",
+    tipo: "entero",
+    valor: "4",
+    normaFuente:
+      "Tribunal de SUNAFIL, resolución 942-2022, y Casación 18749-2016 (con 4 horas o más al día en promedio corresponde el mínimo completo); misma fecha de referencia que la conversión por unidad; por confirmar con el abogado",
+  },
+  // RF-TAL-03: el promedio del día divide las horas de la semana entre 5 o 6
+  // días, los de la semana laboral de la empresa, no los que trabaja la
+  // persona. Coddvisor no sabe la semana de la empresa: con 6 días o más en
+  // la opción usa 6; con menos, 5, que protege a la persona (el mínimo
+  // completo empieza en 20 horas por semana en vez de 24).
+  {
+    clave: "laboral.semana_laboral.dias_minimos",
+    vigenteDesde: "1996-01-26",
+    tipo: "entero",
+    valor: "5",
+    normaFuente:
+      "DS 001-96-TR, art. 12 (la jornada semanal se divide entre 6 o 5 días, según corresponda) y MTPE, informe 136-2018 (son los días de la semana laboral de la empresa); por confirmar con el abogado",
+  },
+  {
+    clave: "laboral.semana_laboral.dias_maximos",
+    vigenteDesde: "1996-01-26",
+    tipo: "entero",
+    valor: "6",
+    normaFuente:
+      "DS 001-96-TR, art. 12 (la jornada semanal se divide entre 6 o 5 días, según corresponda) y MTPE, informe 136-2018 (son los días de la semana laboral de la empresa); por confirmar con el abogado",
+  },
+  // RF-TAL-03: quien cobra por día o por hora también cobra su día de
+  // descanso de la semana, como una jornada más, en proporción a los días que
+  // trabajó de la semana laboral. Por eso S/ 41 al día, seis días a la semana,
+  // son S/ 1,230 al mes: siete jornadas pagadas por semana.
+  {
+    clave: "laboral.descanso_semanal.jornadas_pagadas",
+    vigenteDesde: "1991-11-08",
+    tipo: "entero",
+    valor: "1",
+    normaFuente:
+      "Decreto Legislativo 713, art. 1 (24 horas seguidas de descanso cada semana) y art. 4 (se paga como una jornada ordinaria, en proporción a los días trabajados); por confirmar con el abogado",
+  },
   // RF-TAL-08: la edad mínima para postular en Coddvisor Talento. La de la
   // política de Talento puede pedir más; rige la mayor.
   {

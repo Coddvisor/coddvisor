@@ -105,4 +105,45 @@ describe("RF-TAL-03: el sueldo mínimo como dato con fecha y norma", () => {
       norma: "DS 015-2026-TR, art. 1",
     });
   });
+
+  it("RF-TAL-03: desde 4 horas al día en promedio rige el mínimo completo, y ese umbral es un dato con su norma", async () => {
+    const pg = await baseMigrada();
+    await sembrarPeru((q, v) => pg.query(q, [...v]));
+    const { rows } = await pg.query<{ tipo: string; valor: string; norma: string }>(
+      `select p.tipo, p.valor, p.norma_fuente as norma
+         from nucleo.parametro_vigente('PE', 'laboral.sueldo_minimo.completo_desde_horas_al_dia', '2026-10-01') p`,
+    );
+    expect(rows[0]?.tipo).toBe("entero");
+    expect(rows[0]?.valor).toBe("4");
+    expect(rows[0]?.norma).toMatch(/942-2022/);
+    expect(rows[0]?.norma).toMatch(/18749-2016/);
+  });
+
+  it("RF-TAL-03: la semana paga un día de descanso, y ese día es un dato con su norma", async () => {
+    const pg = await baseMigrada();
+    await sembrarPeru((q, v) => pg.query(q, [...v]));
+    const { rows } = await pg.query<{ tipo: string; valor: string; norma: string }>(
+      `select p.tipo, p.valor, p.norma_fuente as norma
+         from nucleo.parametro_vigente('PE', 'laboral.descanso_semanal.jornadas_pagadas', '2026-10-01') p`,
+    );
+    expect(rows[0]?.tipo).toBe("entero");
+    expect(rows[0]?.valor).toBe("1");
+    expect(rows[0]?.norma).toMatch(/713/);
+  });
+
+  it("RF-TAL-03: el promedio del día divide la semana entre 5 o 6 días, y los dos son datos con su norma", async () => {
+    const pg = await baseMigrada();
+    await sembrarPeru((q, v) => pg.query(q, [...v]));
+    const { rows } = await pg.query<{ clave: string; tipo: string; valor: string; norma: string }>(
+      `select c.clave, p.tipo, p.valor, p.norma_fuente as norma
+         from (values ('laboral.semana_laboral.dias_minimos'), ('laboral.semana_laboral.dias_maximos')) c(clave)
+         cross join lateral nucleo.parametro_vigente('PE', c.clave, '2026-10-01') p
+        order by c.clave desc`,
+    );
+    expect(rows.map((r) => [r.clave, r.tipo, r.valor])).toEqual([
+      ["laboral.semana_laboral.dias_minimos", "entero", "5"],
+      ["laboral.semana_laboral.dias_maximos", "entero", "6"],
+    ]);
+    for (const r of rows) expect(r.norma).toMatch(/001-96-TR/);
+  });
 });

@@ -82,7 +82,9 @@ describe("RF-TAL-05: dos publicaciones a la vez", () => {
           puesto: "Cajera o cajero",
           tareas: "Cobrar y cuadrar la caja.",
           pideExperiencia: false,
-          opciones: [{ sueldo: "1300.00", unidad: "mes", horasPorSemana: 48, personas: 1 }],
+          opciones: [
+            { sueldo: "1300.00", unidad: "mes", horasPorSemana: 48, diasPorSemana: 6, personas: 1 },
+          ],
         }),
       });
       expect(r.status).toBe(201);

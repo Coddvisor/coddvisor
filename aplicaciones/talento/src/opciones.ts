@@ -1,5 +1,5 @@
 // Cómo se dice una opción de sueldo en una frase: el monto con su unidad («S/ 1,300.00
-// al mes») y las horas con las personas que busca, con su plural. Las frases son del
+// al mes») y las horas, los días y las personas que busca, con su plural. Las frases son del
 // catálogo, con huecos; nunca se arman pegando pedazos.
 import type { Opcion } from "@coddvisor/empleo/contratos";
 import { existe, IDIOMA, texto } from "@coddvisor/textos";
@@ -15,10 +15,18 @@ const EN_FRASE: Readonly<Record<string, string>> = {
   mes: "talento.unidades_en_frase.mes",
 };
 const PERSONAS = {
-  una: "talento.publico.horas_y_personas.una",
-  varias: "talento.publico.horas_y_personas.varias",
+  una: "talento.publico.jornada_y_personas.una",
+  varias: "talento.publico.jornada_y_personas.varias",
 } as const;
-type DeOpcion = Pick<Opcion, "sueldo" | "moneda" | "unidad" | "horasPorSemana" | "personas">;
+const DIAS = {
+  una: "talento.publico.jornada.un_dia",
+  varias: "talento.publico.jornada.varios_dias",
+} as const;
+type DeOpcion = Pick<Opcion, "sueldo" | "moneda" | "unidad" | "horasPorSemana" | "personas"> & {
+  /** Vacío en lo guardado o publicado antes de que se pidiera. */
+  readonly diasPorSemana?: number | null;
+};
+const forma = (n: number) => (PLURAL.select(n) === "one" ? "una" : "varias");
 
 /** «S/ 1,300.00 al mes», o null si falta el sueldo o la unidad. */
 export function sueldoDeOpcion(o: DeOpcion): string | null {
@@ -30,16 +38,17 @@ export function sueldoDeOpcion(o: DeOpcion): string | null {
   });
 }
 
-/** «48 horas por semana, para 2 personas», o null si faltan las horas. */
+/** «48 horas por semana, en 6 días, para 2 personas», o null si faltan las horas. */
 export function detalleDeOpcion(o: DeOpcion): string | null {
   if (o.horasPorSemana === null) return null;
   const horas = String(o.horasPorSemana);
-  if (o.personas === null) return texto("talento.publico.horas", { horas });
-  const forma = PLURAL.select(o.personas) === "one" ? "una" : "varias";
-  return texto(PERSONAS[forma], {
-    horas,
-    personas: String(o.personas),
-  });
+  const dias = o.diasPorSemana ?? null;
+  const jornada =
+    dias === null
+      ? texto("talento.publico.horas", { horas })
+      : texto(DIAS[forma(dias)], { horas, dias: String(dias) });
+  if (o.personas === null) return jornada;
+  return texto(PERSONAS[forma(o.personas)], { jornada, personas: String(o.personas) });
 }
 
 /** La opción entera en una frase, con lo que tenga. Vacía si no tiene nada. */

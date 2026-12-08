@@ -196,7 +196,9 @@ describe("RF-TAL-18: el encargado y el vendedor en Talento", () => {
         puesto: "Ayudante",
         tareas: "Ayudar.",
         pideExperiencia: false,
-        opciones: [{ sueldo: "1300.00", unidad: "mes", horasPorSemana: 48, personas: 1 }],
+        opciones: [
+          { sueldo: "1300.00", unidad: "mes", horasPorSemana: 48, diasPorSemana: 6, personas: 1 },
+        ],
       }),
     });
     expect(crear.status).toBe(403);
@@ -212,7 +214,9 @@ describe("RF-TAL-18: el encargado y el vendedor en Talento", () => {
         puesto: "Ayudante",
         tareas: "Ayudar.",
         pideExperiencia: false,
-        opciones: [{ sueldo: "1300.00", unidad: "mes", horasPorSemana: 48, personas: 1 }],
+        opciones: [
+          { sueldo: "1300.00", unidad: "mes", horasPorSemana: 48, diasPorSemana: 6, personas: 1 },
+        ],
       }),
     });
     expect(guardado.status).toBe(201);
@@ -252,7 +256,9 @@ describe("RF-TAL-18: el encargado y el vendedor en Talento", () => {
         puesto: "Cocinero",
         tareas: "Cocinar.",
         pideExperiencia: false,
-        opciones: [{ sueldo: "1300.00", unidad: "mes", horasPorSemana: 48, personas: 1 }],
+        opciones: [
+          { sueldo: "1300.00", unidad: "mes", horasPorSemana: 48, diasPorSemana: 6, personas: 1 },
+        ],
       }),
     });
     expect(r.status, await r.clone().text()).toBe(201);

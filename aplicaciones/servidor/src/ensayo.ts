@@ -42,6 +42,7 @@ const Opcion = z.object({
   sueldo: z.string(),
   unidad: z.string(),
   horasPorSemana: z.number().int(),
+  diasPorSemana: z.number().int(),
   personas: z.number().int(),
 });
 
