@@ -4,7 +4,7 @@ Estado: **decidida el 30-nov-2026** (las cuatro recomendaciones de «Lo que se d
 Completa la sección «Verificación del negocio» y «El lugar y las opciones del
 aviso» de [talento.md](talento.md), y es la pareja de
 «Mi perfil» (el lado de quien busca trabajo, que se trabaja en otra rama). El prototipo con estos cambios está en
-[`prototipos/talento/`](../../prototipos/talento/LEEME.md). No es código del
+[`prototipos/talento/`](../../../prototipos/talento/LEEME.md). No es código del
 sistema ni contratación de nada.
 
 Como manda el proyecto, aquí no se nombra ni se compara a otras empresas: se
@@ -223,4 +223,4 @@ dudosas.** Lo demás es ajuste.
    datos.
 
 Todo esto es una hipótesis hasta probarla con cinco dueños, como pide
-[04-experiencia.md](../bases/04-experiencia.md).
+[04-experiencia.md](../../bases/04-experiencia.md).

@@ -4,7 +4,7 @@ Estado: **propuesta para decisión del fundador**. Fecha: 1-dic-2026.
 Completa «Los planes» de [talento.md](talento.md). El prototipo trae los planes
 con sus derechos, los cuatro medios de pago con sus estados, el historial de
 pagos, el equipo y datos de prueba para cinco negocios
-([`prototipos/talento/`](../../prototipos/talento/LEEME.md), paso 19). No es
+([`prototipos/talento/`](../../../prototipos/talento/LEEME.md), paso 19). No es
 código del sistema ni contratación de nada. Como manda el proyecto, aquí no se
 nombra a otras empresas; Yape y Plin se nombran porque son medios de pago que
 el negocio usa.

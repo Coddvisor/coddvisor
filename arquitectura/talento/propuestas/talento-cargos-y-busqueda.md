@@ -2,7 +2,7 @@
 
 Estado: **propuesta para decisión del fundador**. Fecha: 1-dic-2026.
 Completa [talento.md](talento.md). El prototipo lo muestra
-([`prototipos/talento/`](../../prototipos/talento/LEEME.md), paso 20). No es
+([`prototipos/talento/`](../../../prototipos/talento/LEEME.md), paso 20). No es
 código del sistema.
 
 ## Qué se construyó

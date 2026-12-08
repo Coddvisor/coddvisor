@@ -26,7 +26,7 @@ programador. Las reglas de fondo están en `arquitectura/bases/04-experiencia.md
 ## Una idea, una palabra, en tres capas
 
 Decidido por la fundadora el 6-dic-2026 (EX-01 y EX-15; el detalle, en
-`arquitectura/propuestas/talento-su-proximo-paso.md`):
+`arquitectura/talento/propuestas/talento-su-proximo-paso.md`):
 
 - **Buscar** (títulos, buscador, lo que se comparte): la palabra que la gente
   escribe, «trabajo», «puesto».

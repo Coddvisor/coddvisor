@@ -1,5 +1,5 @@
 // Los datos inventados del ensayo de salida de la ola 5
-// (arquitectura/propuestas/talento-ensayo-de-salida.md): cinco negocios, cada
+// (arquitectura/talento/propuestas/talento-ensayo-de-salida.md): cinco negocios, cada
 // uno con su dueño, su local y su primer aviso, y cinco personas con su
 // perfil. Se siembran por las puertas de la aplicación, con el portero, como
 // lo haría el servidor; solo las cuentas y su alta se escriben como el dueño

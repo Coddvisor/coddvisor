@@ -22,7 +22,7 @@ window.TALENTO_DATOS = {
   // cada mes; un plan pagado dura 30 días desde que se paga. Ver y hablar con los
   // postulantes no se cuenta ni se cobra en ningún plan. Los precios son de ejemplo, con
   // IGV incluido, para probar con dueños: los decide el fundador.
-  // Por qué estas cifras (arquitectura/propuestas/talento.md, «Los planes»): el precio por
+  // Por qué estas cifras (arquitectura/talento/propuestas/talento.md, «Los planes»): el precio por
   // publicación baja con el volumen (S/ 19 suelta, S/ 4.08 en Contrata seguido, S/ 3.30 en
   // Varias sedes) y cada plan conviene desde unas 3 publicaciones sueltas.
   planes: [
@@ -136,7 +136,7 @@ window.TALENTO_DATOS = {
   // Los plazos de la ley del trabajo, con su norma, con el mismo molde que sueldoMinimo (en el sistema
   // real, nucleo.parametro_legal con vigencia). Se separan de los plazos del producto
   // (proximoPaso.primeraSemana). Los marcados «porConfirmar» los revisa un abogado antes de salir
-  // (arquitectura/propuestas/talento-primer-dia-y-semana.md, «Lo legal pendiente»).
+  // (arquitectura/talento/propuestas/talento-primer-dia-y-semana.md, «Lo legal pendiente»).
   leyDelTrabajo: {
     revisado: '6 de diciembre de 2026',
     periodoDePrueba: { meses: 3, diasPorMes: 30, norma: 'TUO DL 728, art. 10' },
@@ -149,7 +149,7 @@ window.TALENTO_DATOS = {
   // mensual en ese horario se puede comparar con el mínimo; si no (por horas, fines de
   // semana), se compara el pago por hora o por día. «avisarBajoElMinimo»: a medio tiempo se
   // permite el proporcional, pero si son 4 horas o más al día SUNAFIL ha pedido el mínimo
-  // completo. Lo confirma un abogado antes de salir (arquitectura/propuestas/talento.md).
+  // completo. Lo confirma un abogado antes de salir (arquitectura/talento/propuestas/talento.md).
   horasPorJornada: {
     'Tiempo completo': { horas: 8, porMes: true },
     'Por turnos': { horas: 8, porMes: true },
@@ -374,7 +374,7 @@ window.TALENTO_DATOS = {
   },
 
   // El pie de cada página. Los enlaces a los textos del sitio son los reales; los términos de Talento se
-  // suman cuando existan (arquitectura/propuestas/talento-terminos-privacidad-y-libro.md).
+  // suman cuando existan (arquitectura/talento/propuestas/talento-terminos-privacidad-y-libro.md).
   pie: {
     frase: 'Trabajo cerca de usted, con el sueldo a la vista.',
     enlaces: [
@@ -776,7 +776,7 @@ window.TALENTO_DATOS = {
   ],
 
   // La valoración de quien trabajó con un negocio, en las dos direcciones (fase 1 de
-  // arquitectura/propuestas/talento-valoracion.md). Preguntas cerradas sobre hechos; la
+  // arquitectura/talento/propuestas/talento-valoracion.md). Preguntas cerradas sobre hechos; la
   // persona valora al negocio con las preguntas de opinión de arriba. Ver el prototipo:
   // nadie ve lo que puso la otra parte hasta que las dos valoran o vence el plazo (doble ciego).
   valoracion: {
@@ -851,7 +851,7 @@ window.TALENTO_DATOS = {
     },
   },
 
-  // Postular con criterio (arquitectura/propuestas/talento-postular-con-criterio-y-sellos.md,
+  // Postular con criterio (arquitectura/talento/propuestas/talento-postular-con-criterio-y-sellos.md,
   // decidida el 3-dic-2026). Son datos por país: en el módulo real, ajustes con su vigencia.
   // El reloj del prototipo cuenta días enteros: las 48 horas son 2 días.
   criterio: {
@@ -1028,7 +1028,7 @@ window.TALENTO_DATOS = {
     alertaCanal: 'Ojo: esta conversación quiere pasar a otra aplicación o a un enlace. Hasta conocer el local y a la persona, siga por aquí. Si le piden plata o datos, no siga y repórtelo.',
     alertaEstafa: 'Ojo: un trabajo serio nunca le pide plata para postular o empezar. Si le piden pagar algo, repórtelo.',
   },
-  // ---------- Su próximo paso, con pruebas (arquitectura/propuestas/talento-su-proximo-paso.md, 5 y 6-dic-2026) ----------
+  // ---------- Su próximo paso, con pruebas (arquitectura/talento/propuestas/talento-su-proximo-paso.md, 5 y 6-dic-2026) ----------
   // Lo que el aviso promete se comprueba con la planilla que el negocio lleva en Coddvisor (la «libreta»).
   // Son constantes con nombre: en el sistema real serán ajustes con vigencia.
   proximoPaso: {
@@ -1224,7 +1224,7 @@ window.TALENTO_DATOS = {
       datos: 'Son suyos. Usted decide quién los ve.',
       verPerfil: 'Mi perfil',
     },
-    // ---------- Primer día y semana, Entrega 1 (arquitectura/propuestas/talento-primer-dia-y-semana.md, 6-dic-2026) ----------
+    // ---------- Primer día y semana, Entrega 1 (arquitectura/talento/propuestas/talento-primer-dia-y-semana.md, 6-dic-2026) ----------
     // «El acuerdo de los dos»: lo acordado por escrito, la víspera, la mañana y la llegada, con reemplazo a
     // la mano. La llegada la marca el negocio; la persona tiene voz: marca «Ya llegué», y si el negocio no
     // responde en criterio.cita.horasParaDisputar, vale como llegó. Avisar tarde reusa las reglas de la cita

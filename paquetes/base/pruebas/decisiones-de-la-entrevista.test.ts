@@ -1,5 +1,5 @@
 // Las decisiones de la fundadora del 7-dic-2026 sobre R4 de Talento
-// (arquitectura/propuestas/talento.md): la modalidad de la entrevista, el
+// (arquitectura/talento/propuestas/talento.md): la modalidad de la entrevista, el
 // celular con ventana y rastro, las cancelaciones que llevan al negocio a la
 // cola del equipo, el freno de 180 mensajes, silenciar y bloquear, y que con
 // el aviso pausado o cerrado no se propone.

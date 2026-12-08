@@ -1,0 +1,55 @@
+# Coddvisor Talento: instrucciones para toda sesión de trabajo
+
+En este repositorio viven dos productos: el sistema de gestión para negocios y
+Talento, la bolsa de trabajo de talento.coddvisor.com. Esta carpeta reúne todo
+lo escrito de Talento. Léala antes de tocar cualquier parte de Talento, sea
+código o documento.
+
+Talento cumple el `CLAUDE.md` de la raíz y las bases de `../bases/`. Lo de
+aquí se suma a eso; no lo reemplaza.
+
+## Por dónde empezar
+
+1. `RF-TAL.md`, en esta carpeta. Arriba están las reglas que valen para todo
+   Talento; después, cada requerimiento con sus casos de prueba.
+2. `propuestas/`: lo que se decidió y por qué. `propuestas/talento.md` es la
+   principal.
+3. `rondas/`: el alcance, el plan y las tareas de cada ronda.
+4. La maqueta `prototipos/talento-rediseno/`: el diseño que aprobó la
+   fundadora el 7-dic-2026. Toda pantalla parte de ella. Si producción
+   resuelve algo distinto, la maqueta cambia también, para que no haya dos
+   diseños.
+
+## Qué es de Talento
+
+| Qué | Dónde |
+|---|---|
+| Requerimientos y sus casos de prueba | `RF-TAL.md` |
+| Decisiones y su porqué | `propuestas/` |
+| Alcance, plan y tareas de cada ronda | `rondas/` |
+| La web | `aplicaciones/talento/` |
+| El módulo: avisos, postulaciones y la cola del equipo | `modulos/empleo/`, explicado en `../modulos/empleo.md` |
+| Las rutas del servidor | `aplicaciones/servidor/src/talento.ts` |
+| Los textos | `paquetes/textos/catalogo/es-PE/talento.json` |
+| Las tablas | el esquema `empleo`, en las migraciones de `paquetes/base/migraciones/` |
+| El diseño aprobado | `prototipos/talento-rediseno/` |
+| La publicación de talento.coddvisor.com | `.github/workflows/desplegar-talento.yml` |
+
+`../modulos/empleo.md` se queda junto a los demás módulos: todo módulo se
+explica en `../modulos/`, y así lo esperan la skill `modulo` y el subagente
+`arquitecto`.
+
+## Qué se comparte con el sistema
+
+Talento usa los cimientos del sistema: las cuentas y los roles
+(`modulos/identidad`), la base y su núcleo (`paquetes/base`,
+`paquetes/nucleo`), el servidor, los componentes (`paquetes/ui-web`) y los
+colores (`paquetes/tokens`). Un cambio en un cimiento se piensa para los dos
+productos, porque los dos lo sienten.
+
+## Dónde estaban antes
+
+Hasta el 8-dic-2026, `RF-TAL.md` vivía en `../requerimientos/` y las
+propuestas de Talento en `../propuestas/`, con el mismo nombre de archivo. Las
+migraciones selladas los citan con esa ruta y no se editan (BD-15): busque el
+archivo por su nombre.

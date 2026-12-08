@@ -2,7 +2,9 @@ import { readdirSync, readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import {
   type Archivo,
+  CARPETAS,
   type Constancia,
+  esDeUnModulo,
   informar,
   leerConstancias,
   leerOlas,
@@ -1092,18 +1094,46 @@ describe("RNF-PRO-08: informar", () => {
   });
 });
 
+describe("qué archivo es el de un módulo", () => {
+  it("lo es el que tiene nombre de requerimientos, y nada más", () => {
+    expect(["RF-TAL.md", "RNF-SEG.md"].filter(esDeUnModulo)).toEqual(["RF-TAL.md", "RNF-SEG.md"]);
+    for (const nombre of ["CLAUDE.md", "LEEME.md", "propuestas", "rf-tal.md", "RF-TAL-01.md"]) {
+      expect(esDeUnModulo(nombre), nombre).toBe(false);
+    }
+  });
+});
+
 describe("la carpeta de verdad", () => {
-  const carpeta = new URL("../arquitectura/requerimientos/", import.meta.url);
-  const archivos: Archivo[] = readdirSync(carpeta)
-    .filter(
-      (nombre) => !["LEEME.md", "olas.json", "constancias.json", ".DS_Store"].includes(nombre),
-    )
-    .map((nombre) => ({ ruta: nombre, texto: readFileSync(new URL(nombre, carpeta), "utf8") }));
+  const raiz = new URL("../", import.meta.url);
+  const carpeta = new URL(`${CARPETAS.sistema}/`, raiz);
+  const deTalento = new URL(`${CARPETAS.talento}/`, raiz);
+  const archivos: Archivo[] = [
+    ...readdirSync(carpeta)
+      .filter(
+        (nombre) => !["LEEME.md", "olas.json", "constancias.json", ".DS_Store"].includes(nombre),
+      )
+      .map((nombre) => ({ ruta: nombre, texto: readFileSync(new URL(nombre, carpeta), "utf8") })),
+    // En la carpeta de Talento conviven sus demás documentos: se leen solo los
+    // archivos con nombre de requerimientos, como en requerimientos.mjs.
+    ...readdirSync(deTalento)
+      .filter(esDeUnModulo)
+      .map((nombre) => ({
+        ruta: `${CARPETAS.talento}/${nombre}`,
+        texto: readFileSync(new URL(nombre, deTalento), "utf8"),
+      })),
+  ];
 
   it("se lee sin faltas, y cada requerimiento tiene ola", () => {
     const leidos = leerRequerimientos(archivos);
     expect(leidos.faltas).toEqual([]);
     expect(leidos.requerimientos.length).toBeGreaterThan(0);
+  });
+
+  it("los de Talento se leen desde su propia carpeta", () => {
+    const leidos = leerRequerimientos(archivos);
+    const tal01 = leidos.requerimientos.find((r) => r.codigo === codigo("RF", "TAL", "01"));
+    expect(tal01?.ruta).toBe(`${CARPETAS.talento}/RF-TAL.md`);
+    expect(readdirSync(carpeta)).not.toContain("RF-TAL.md");
   });
 
   it("su olas.json se lee", () => {
