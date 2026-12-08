@@ -162,7 +162,12 @@ describe("RF-TAL-18: invitaciones a la vez", () => {
     await t.esperarEsperas(2);
     await c.soltar();
     const [aceptar, cancelar] = await ambas;
-    expect([aceptar.status, cancelar.status].sort()).toEqual([200, 410]);
+    // Gana aceptar (200, y cancelar ve que ya no está pendiente: 410) o gana
+    // cancelar (204, y aceptar ve que ya no vale: 410).
+    expect([
+      [200, 410],
+      [204, 410],
+    ]).toContainEqual([aceptar.status, cancelar.status].sort());
     const [fila] = await t.dueno<{ situacion: string }>(
       "select situacion from identidad.invitacion where id = $1",
       [invitacion],
@@ -210,7 +215,7 @@ describe("RF-TAL-18: invitaciones a la vez", () => {
     expect((await problema(segunda)).clave).toBe("identidad.errores.integrante_cambio");
   });
 
-  it("RF-TAL-16: aceptar mientras la cuenta se olvida: no nace la membresía y la invitación sigue pendiente", async () => {
+  it("RF-TAL-16: aceptar mientras la cuenta se olvida no espera, y después no nace la membresía y la invitación sigue pendiente", async () => {
     const duena = await negocio(t);
     await conPlan(t, duena);
     await darSegundoPaso(duena.n);
@@ -225,17 +230,21 @@ describe("RF-TAL-18: invitaciones a la vez", () => {
     const c = await tomar("select pg_advisory_xact_lock(hashtextextended($1, 0))", [
       `empleo.persona|${cuenta}`,
     ]);
-    const aceptar = n.pedir("/api/invitaciones/aceptar", {
-      method: "POST",
-      body: JSON.stringify({ codigo: codigoDelEnlace(enlace) }),
-    });
-    await t.esperarEsperas(1);
-    // Mientras espera, la cuenta se olvida y queda eliminada.
+    const aceptar = () =>
+      n.pedir("/api/invitaciones/aceptar", {
+        method: "POST",
+        body: JSON.stringify({ codigo: codigoDelEnlace(enlace) }),
+      });
+    // Aceptar no espera a la persona ocupada: pide intentar de nuevo.
+    const ocupada = await aceptar();
+    expect(ocupada.status).toBe(503);
+    expect((await problema(ocupada)).clave).toBe("identidad.errores.intente_de_nuevo");
+    // Mientras tanto, la cuenta se olvida y queda eliminada.
     await c.candado.unsafe("update control.cuenta set estado = 'eliminado' where id = $1", [
       cuenta,
     ]);
     await c.soltar();
-    expect((await aceptar).status).toBe(404);
+    expect((await aceptar()).status).toBe(404);
     const membresias = await t.dueno<{ n: number }>(
       "select count(*)::int as n from identidad.membresia where tenant_id = $1 and cuenta_id = $2",
       [duena.negocioId, cuenta],

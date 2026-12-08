@@ -3,7 +3,7 @@
 // aceptar una invitación, cambiar el rol o la situación de un integrante y
 // sumar un local. Quien decide es la base: cada ruta abre el negocio activo con
 // el portero y llama a su puerta. Lo ajeno responde 404, nunca 403.
-import { createHash, randomBytes } from "node:crypto";
+import { createHash } from "node:crypto";
 import { createRoute, OpenAPIHono, z } from "@hono/zod-openapi";
 import {
   CambiarRol,
@@ -78,7 +78,10 @@ export function falloDeIdentidad(e: unknown): Fallo | null {
     case "CV091":
       return { status: 409, clave: "identidad.errores.ya_es_integrante" };
     case "CV092":
-      return { status: 409, clave: "identidad.errores.paso_no_permitido" };
+      // A quien está de baja no se lo reactiva ni se le cambia el rol: se lo invita otra vez.
+      return (e as { detail?: unknown }).detail === "de_baja"
+        ? { status: 409, clave: "identidad.errores.de_baja_se_invita" }
+        : { status: 409, clave: "identidad.errores.paso_no_permitido" };
     case "CV038":
     case "22023":
     case "22004":
@@ -144,13 +147,15 @@ const rutaInvitar = createRoute({
   path: "/api/negocio/invitaciones",
   request: cuerpo(Invitar),
   responses: {
-    201: json(InvitacionHecha, "La invitación, con su enlace; el mismo op_id da otro enlace"),
+    201: json(
+      InvitacionHecha,
+      "La invitación, con su enlace; el mismo op_id da lo mismo, con el mismo enlace",
+    ),
     400: problema("Datos inválidos, o un rol de un local sin su local"),
     401: problema("Sin sesión"),
     403: problema("Sin permiso, sin el segundo paso de esta sesión o un rol que no da"),
     404: problema("Sin negocio activo, o el local no es suyo"),
     409: problema("Ya es integrante o ya tiene una invitación, o el op_id con otros datos"),
-    410: problema("La invitación del op_id ya no está pendiente"),
     422: problema("El negocio llegó al tope de integrantes de su plan"),
   },
 });
@@ -161,7 +166,7 @@ const rutaCancelar = createRoute({
   responses: {
     204: { description: "La invitación quedó cancelada" },
     401: problema("Sin sesión"),
-    403: problema("Sin permiso de invitar"),
+    403: problema("Sin permiso de invitar, o una invitación de dueño y no es el principal"),
     404: problema("La invitación no es del negocio activo"),
     410: problema("La invitación ya no está pendiente"),
   },
@@ -188,7 +193,11 @@ const rutaAceptar = createRoute({
     403: problema("Es para otro correo"),
     404: problema("La invitación no existe, o la cuenta ya no está activa"),
     409: problema("Ya es integrante del negocio"),
-    410: problema("Venció, se canceló o ya se usó"),
+    410: problema(
+      "Venció, se canceló, ya se usó, quien invitó ya no da ese rol, o la repite quien ya no está activo",
+    ),
+    422: problema("El negocio llegó al tope de integrantes de su plan"),
+    503: problema("La cuenta está en otra operación: intente de nuevo"),
   },
 });
 const rutaRol = createRoute({
@@ -213,7 +222,9 @@ const rutaSituacion = createRoute({
     401: problema("Sin sesión"),
     403: problema("Sin permiso, solo el principal, o reactivar sin el segundo paso"),
     404: problema("El integrante no es del negocio activo"),
-    409: problema("Cambió desde que se abrió, es la propia o ese paso no se hace"),
+    409: problema(
+      "Cambió desde que se abrió, es la propia, ese paso no se hace o está de baja (se la invita otra vez)",
+    ),
     422: problema("Reactivar pasaría el tope de integrantes del plan"),
   },
 });
@@ -233,21 +244,37 @@ const rutaSumarLocal = createRoute({
 const iso = (v: Date | string) => new Date(v).toISOString();
 const resumen = (token: string) => createHash("sha256").update(token).digest("hex");
 
-/** El cursor de la lista: la fecha y el id del último, en base64url. */
-const cursorDe = (creado: Date | string, id: string) =>
-  Buffer.from(`${iso(creado)}|${id}`).toString("base64url");
+/**
+ * El cursor de la lista: la fecha (con sus microsegundos, como la escribe la
+ * base: Date los perdería) y el id del último, en base64url.
+ */
+const cursorDe = (creado: string, id: string) =>
+  Buffer.from(`${creado}|${id}`).toString("base64url");
 function leerCursor(cursor: string | undefined): [string, string] | [null, null] | undefined {
   if (!cursor) return [null, null];
   const [fecha, id] = Buffer.from(cursor, "base64url").toString().split("|");
-  if (!fecha || !id || Number.isNaN(Date.parse(fecha)) || !/^[0-9a-f-]{36}$/.test(id))
+  if (
+    !fecha ||
+    !id ||
+    !/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d{1,6})?Z$/.test(fecha) ||
+    Number.isNaN(Date.parse(fecha)) ||
+    !/^[0-9a-f-]{36}$/.test(id)
+  )
     return undefined;
   return [fecha, id];
 }
 
+/**
+ * El token de la base (64 cifras hexadecimales, 32 bytes) va en el enlace en
+ * base64url, más corto; la base guarda el resumen del token como ella lo da.
+ */
+const alEnlace = (token: string) => Buffer.from(token, "hex").toString("base64url");
+const delEnlace = (texto: string) => Buffer.from(texto, "base64url").toString("hex");
+
 /** El negocio y el token resumido del código del enlace. */
 function delCodigo(codigo: string): { negocio: string; token: string } {
   const [negocio = "", token = ""] = codigo.split(".");
-  return { negocio, token: resumen(token) };
+  return { negocio, token: resumen(delEnlace(token)) };
 }
 
 type Resultado<T> = { ok: T } | { fallo: Fallo };
@@ -343,8 +370,12 @@ export function rutasDeIntegrantes(d: DependenciasDeIntegrantes) {
         es_usted: boolean;
         version: number;
         roles: { codigo: string; clave: string; localId: string | null }[];
-        creado_en: Date | string;
-      }>("select * from identidad.integrantes($1, $2, $3)", [desde[0], desde[1], limite]);
+        cursor_en: string;
+      }>(
+        `select *, to_char(creado_en at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"') as cursor_en
+           from identidad.integrantes($1, $2, $3)`,
+        [desde[0], desde[1], limite],
+      );
       const invitaciones =
         cursor === undefined
           ? await tx.consultar<{
@@ -380,7 +411,7 @@ export function rutasDeIntegrantes(d: DependenciasDeIntegrantes) {
           rol: { codigo: i.rol_codigo, clave: i.rol_clave, localId: i.establecimiento_id },
           venceEn: iso(i.vence_en),
         })),
-        siguiente: filas.length === limite && ultimo ? cursorDe(ultimo.creado_en, ultimo.id) : null,
+        siguiente: filas.length === limite && ultimo ? cursorDe(ultimo.cursor_en, ultimo.id) : null,
       },
       200,
     );
@@ -388,12 +419,12 @@ export function rutasDeIntegrantes(d: DependenciasDeIntegrantes) {
 
   app.openapi(rutaInvitar, async (c) => {
     const pedido = c.req.valid("json");
-    // El token va solo en el enlace; la base guarda su resumen.
-    const token = randomBytes(32).toString("base64url");
+    // El token lo deriva la base del op_id con su secreto y guarda solo su
+    // resumen: el mismo op_id da el mismo enlace. Va solo en el enlace.
     const r = await enNegocio(c.req.raw.headers, async (tx, s) => {
-      const [f] = await tx.consultar<{ id: string; vence_en: Date | string }>(
-        "select id, vence_en from identidad.invitar($1, $2, $3, $4, $5, $6)",
-        [pedido.opId, s.sesion, pedido.correo, resumen(token), pedido.rol, pedido.localId],
+      const [f] = await tx.consultar<{ id: string; vence_en: Date | string; token: string }>(
+        "select id, vence_en, token from identidad.invitar($1, $2, $3, $4, $5)",
+        [pedido.opId, s.sesion, pedido.correo, pedido.rol, pedido.localId],
       );
       return { f, negocio: s.negocioActivo ?? "" };
     });
@@ -402,7 +433,7 @@ export function rutasDeIntegrantes(d: DependenciasDeIntegrantes) {
     return c.json(
       {
         id: r.ok.f.id,
-        enlace: `${d.origen}/invitacion#${r.ok.negocio}.${token}`,
+        enlace: `${d.origen}/invitacion#${r.ok.negocio}.${alEnlace(r.ok.f.token)}`,
         venceEn: iso(r.ok.f.vence_en),
       },
       201,

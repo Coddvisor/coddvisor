@@ -256,34 +256,53 @@ La dueña suma a su equipo con un rol, en todo el negocio o en un local
 decidió el 8 de diciembre de 2026: integrantes (R6)».
 
 - **Invitar.** `POST /api/negocio/invitaciones` con el correo, el rol y el
-  local si el rol es de un local (`identidad.rol.alcance`). El servidor crea un
-  token de 32 bytes, guarda su SHA-256 y devuelve una vez el enlace
+  local si el rol es de un local (`identidad.rol.alcance`). La base saca el
+  token del `op_id` y de su secreto (`identidad.token_de_invitacion`), guarda
+  solo su SHA-256 y el servidor devuelve el enlace
   `{origen}/invitacion#{negocio}.{token}`, para copiar o mandar por WhatsApp:
   no hay proveedor de correo. La invitación crea un alta permitida del correo
   que vence con ella (`identidad.dias_de_la_invitacion`, de fábrica 7): la
-  persona entra con Google sin otra alta. Repetir el `op_id` cambia el token
-  (el enlace de antes deja de valer). Pide `identidad.invitar`, el segundo paso
+  persona entra con Google sin otra alta. Repetir el `op_id` devuelve la misma
+  invitación y el mismo enlace, también después de aceptada (cambio del
+  8-dic-2026: antes cambiaba el token). La huella de la operación es una firma
+  con el secreto de la base, no un SHA-256 que se pueda probar con un correo
+  adivinado; al vaciarse la invitación, la huella pasa a no llevar el correo, y
+  desde entonces la repetición ya no puede revisar que el correo sea el mismo.
+  La aplicación no lee `identidad.invitacion` ni `identidad.operacion`: salen
+  solo por sus puertas (02, «Lo que sale solo por una puerta»). Pide `identidad.invitar`, el segundo paso
   de la sesión (02, «Lo grave») y un rol de `identidad.rol_que_se_da`.
 - **Aceptar.** `POST /api/invitaciones/ver` y `/aceptar` con el código que va
   después de `#` (nunca en la dirección, que queda en registros). Un solo uso,
-  solo para la cuenta con ese correo; al aceptar se vacía el correo de la
-  invitación y se desactiva el alta. Si vence sin aceptarse, el trabajo
+  solo para la cuenta con ese correo; al aceptar o cancelar se vacía el correo
+  de la invitación, y su alta queda inactiva y con `aceptada:<id>` o
+  `cancelada:<id>` en lugar del correo. Al aceptar, la base revisa otra vez que
+  quien invitó siga activo y pueda dar ese rol (si no, CV085) y que el tope del
+  plan alcance (CV084). Si la persona está ocupada en otra operación de empleo,
+  aceptar no espera: responde «intente de nuevo» (503). Repetir aceptar cuando
+  ya no es integrante responde CV085 y no deja el negocio abierto en la sesión. Si vence sin aceptarse, el trabajo
   `anonimizar_vencidos` de empleo llama a
   `identidad.vaciar_invitaciones_vencidas`: la invitación queda vencida y sin
   correo, y su alta, inactiva y con `vencida:<id>` en lugar del correo
-  (RF-TAL-20). El alta guarda el negocio de la invitación
+  (RF-TAL-20). El trabajo también encuentra las invitaciones pendientes y
+  vencidas cuya alta ya no está activa. Olvidar a una persona vence y vacía
+  sus invitaciones pendientes (RF-TAL-16). El alta guarda el negocio de la invitación
   (`control.alta_permitida.negocio_id`) para que el trabajo abra solo ese
   negocio. (Cambio del 8-dic-2026: antes, el correo de una invitación vencida
-  quedaba en su alta permitida.) Quien estaba de baja vuelve con la misma
-  membresía y el rol nuevo. El negocio queda activo en la sesión.
+  quedaba en su alta permitida.) Quien estaba de baja vuelve, al aceptar una
+  invitación nueva, con la misma membresía y el rol nuevo. El negocio queda activo en la sesión.
 - **Tope.** El derecho del plan `identidad.integrantes_por_negocio` cuenta las
   membresías activas y las invitaciones pendientes (de fábrica: gratis 1,
-  contrata seguido 3, varias sedes 10). CV084.
+  contrata seguido 3, varios locales 10). CV084. Se revisa al invitar y otra
+  vez al aceptar, con la hora del momento (`clock_timestamp`).
 - **Cambiar el rol, suspender, reactivar, dar de baja.** Con
   `identidad.administrar`, sobre la versión que vio la pantalla (CV057).
   Cambiar el rol archiva el de antes (sus sellos dicen quién y cuándo) y sube
-  la versión de la membresía. Dar de baja archiva sus roles: si se la
-  reactiva, vuelve sin rol. Nadie se cambia a sí mismo por estas puertas
+  la versión de la membresía. Dar de baja archiva sus roles. A quien está de
+  baja no se lo reactiva ni se le cambia el rol: se lo invita de nuevo (CV092
+  con el detalle `de_baja`, 409 con `identidad.errores.de_baja_se_invita`).
+  (Cambio del 8-dic-2026: antes se lo reactivaba sin rol.) Suspender o dar de
+  baja a alguien cancela las invitaciones que dejó pendientes. Una invitación
+  a dueño solo la cancela el principal (CV089). Nadie se cambia a sí mismo por estas puertas
   (CV092); al principal no se lo toca; a otro dueño, solo el principal (CV089,
   RF-NEG-04). Una suspensión vale desde el pedido siguiente: el portero relee
   la membresía en cada uno, y las puertas de empleo la revisan otra vez después
@@ -300,7 +319,9 @@ decidió el 8 de diciembre de 2026: integrantes (R6)».
   el segundo paso. Para esconder lo que no puede; quien decide es la base.
 - **Orden de los candados.** `identidad.integrantes|negocio`, la operación,
   la fila de la invitación o la membresía, la persona (`empleo.persona|cuenta`,
-  en el disparador) y al final `principal|negocio`.
+  en el disparador) y al final `principal|negocio`. Aceptar toma primero, sin
+  esperar, el de la persona (`pg_try_advisory_xact_lock`) y después el del
+  negocio: así no se cruza con el trabajo de empleo, que los toma en ese orden.
 - **Errores nuevos.** CV084 tope (422), CV085 la invitación ya no vale (410),
   CV086 otro correo (403), CV087 un rol que no da (403), CV088 falta el
   segundo paso (403), CV089 solo el principal (403), CV090 sin membresía o no
