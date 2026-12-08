@@ -27,7 +27,6 @@ create table empleo.entrevista (
   postulacion_id uuid not null,
   cuenta_id uuid,
   inicia_en timestamptz not null,
-  membresia_id uuid not null,
   situacion text not null default 'propuesta'
     constraint entrevista_situacion_valida check (situacion in ('propuesta', 'aceptada', 'cancelada', 'olvidada')),
   cancelada_por text constraint entrevista_cancelada_por_valida check (cancelada_por in ('persona', 'negocio')),
@@ -49,12 +48,11 @@ create table empleo.entrevista (
     and (olvidado_en is null or cuenta_id is null)),
   constraint entrevista_cuenta_presente check (olvidado_en is not null or cuenta_id is not null)
 );
-comment on table empleo.entrevista is 'Las entrevistas de una postulación (RF-TAL-14): el negocio la propone desde Me interesa, en el local del aviso, y la persona la acepta o la cancela. Una sola vigente (propuesta o aceptada) por postulación: entrevista_una_vigente. Aceptada, libera el celular al negocio y la dirección a la persona (RF-TAL-11). La escriben solo las puertas de empleo.';
+comment on table empleo.entrevista is 'Las entrevistas de una postulación (RF-TAL-14): el negocio la propone desde Me interesa, en el local del aviso, y la persona la acepta o la cancela. Una sola vigente (propuesta o aceptada) por postulación: entrevista_una_vigente. Aceptada, libera el celular al negocio y la dirección a la persona (RF-TAL-11). La escriben solo las puertas de empleo. Qué integrante la propuso o la canceló no va aquí, donde la persona lee: queda en empleo.operacion del negocio (creado_por y resultado_id).';
 comment on column empleo.entrevista.id is 'UUIDv7.';
 comment on column empleo.entrevista.postulacion_id is 'La postulación.';
 comment on column empleo.entrevista.cuenta_id is 'La cuenta de quien postuló (no la de quien la propuso): así la persona la ve. Vacía al olvidarla.';
 comment on column empleo.entrevista.inicia_en is 'El día y la hora de la entrevista, en el huso del local del aviso.';
-comment on column empleo.entrevista.membresia_id is 'La membresía del integrante que la propuso (identidad.membresia, del negocio del aviso). Nunca la ve la persona. Sin clave foránea: identidad es otro módulo (05, regla 2).';
 comment on column empleo.entrevista.situacion is 'propuesta, aceptada, cancelada u olvidada. Su ciclo de vida, aparte de estado.';
 comment on column empleo.entrevista.cancelada_por is 'Quién la canceló: persona o negocio. Vacío mientras está vigente.';
 comment on column empleo.entrevista.propuesta_en is 'Cuándo la propuso el negocio.';
@@ -70,7 +68,6 @@ create table empleo.mensaje (
   postulacion_id uuid not null,
   cuenta_id uuid,
   quien text not null constraint mensaje_quien_valido check (quien in ('persona', 'negocio')),
-  membresia_id uuid,
   texto text constraint mensaje_texto_largo
     check (texto is null or (pg_catalog.btrim(texto) <> '' and pg_catalog.char_length(texto) <= 1000)),
   escrito_en timestamptz not null,
@@ -81,17 +78,15 @@ create table empleo.mensaje (
   constraint mensaje_pkey primary key (id),
   constraint mensaje_postulacion_fkey foreign key (postulacion_id) references empleo.postulacion (id) on delete restrict,
   constraint mensaje_cuenta_fkey foreign key (cuenta_id) references control.cuenta (id) on delete restrict,
-  constraint mensaje_quien_y_membresia check ((quien = 'negocio') = (membresia_id is not null)),
   constraint mensaje_texto_presente check (texto is not null or olvidado_en is not null),
   constraint mensaje_olvido check (olvidado_en is null or (texto is null and cuenta_id is null)),
   constraint mensaje_cuenta_presente check (olvidado_en is not null or cuenta_id is not null)
 );
-comment on table empleo.mensaje is 'La conversación de una postulación entre la persona y el negocio, desde Me interesa (RF-TAL-13). Sin búsqueda: ningún índice ni puerta mira el texto. No es un libro: se vacía al olvidar a la persona, también lo que escribió el negocio.';
+comment on table empleo.mensaje is 'La conversación de una postulación entre la persona y el negocio, desde Me interesa (RF-TAL-13). Sin búsqueda: ningún índice ni puerta mira el texto. No es un libro: se vacía al olvidar a la persona, también lo que escribió el negocio. Qué integrante escribió no va aquí, donde la persona lee: queda en empleo.operacion del negocio (creado_por y resultado_id).';
 comment on column empleo.mensaje.id is 'UUIDv7.';
 comment on column empleo.mensaje.postulacion_id is 'La postulación de la conversación.';
 comment on column empleo.mensaje.cuenta_id is 'La cuenta de quien postuló, en todo mensaje (también en los del negocio): así la persona ve su conversación. Vacía al olvidarla.';
 comment on column empleo.mensaje.quien is 'Quién lo escribió: persona o negocio.';
-comment on column empleo.mensaje.membresia_id is 'La membresía del integrante que lo escribió, si lo escribió el negocio. Nunca la ve la persona. Sin clave foránea: identidad es otro módulo (05, regla 2).';
 comment on column empleo.mensaje.texto is '[personal] Lo que se escribió, de 1 a 1000 caracteres. Vacío al olvidar a la persona.';
 comment on column empleo.mensaje.escrito_en is 'Cuándo se escribió. Ordena la conversación y cuenta el tope del día.';
 comment on column empleo.mensaje.olvidado_en is 'Cuándo se olvidó a la persona. Desde entonces el texto queda vacío.';
@@ -113,36 +108,6 @@ create index entrevista_de_la_postulacion on empleo.entrevista (postulacion_id, 
 -- índice: ni sobre el texto (sin búsqueda) ni por cuenta (se llega por la
 -- postulación, y una cuenta no se borra).
 create index mensaje_de_la_postulacion on empleo.mensaje (postulacion_id, escrito_en, id);
-
--- ---------------------------------------------------------------------------
--- La línea de tiempo nombra la entrevista de cada paso de entrevista.
--- ---------------------------------------------------------------------------
-alter table empleo.postulacion_evento
-  add column entrevista_id uuid,
-  add constraint postulacion_evento_entrevista_fkey foreign key (entrevista_id) references empleo.entrevista (id) on delete restrict,
-  add constraint postulacion_evento_hacia_valido check (hacia in ('enviada', 'me_interesa', 'para_la_proxima', 'esta_vez_no',
-    'retirada', 'olvidada', 'entrevista_propuesta', 'entrevista_aceptada', 'entrevista_cancelada')),
-  add constraint postulacion_evento_entrevista_presente check ((hacia like 'entrevista\_%') = (entrevista_id is not null));
-comment on column empleo.postulacion_evento.entrevista_id is 'La entrevista, si el paso es de una entrevista (propuesta, aceptada o cancelada).';
-comment on column empleo.postulacion_evento.hacia is 'La situación a la que llegó la postulación, o el paso de su entrevista: entrevista_propuesta, entrevista_aceptada o entrevista_cancelada.';
-create index postulacion_evento_entrevista on empleo.postulacion_evento (entrevista_id) where entrevista_id is not null;
-
--- ---------------------------------------------------------------------------
--- Las vistas del negocio anotan también el celular y la conversación.
--- ---------------------------------------------------------------------------
--- contraer: la regla de las puertas se cambia por una más ancha, con contacto
--- y conversacion; toda fila que ya existe la cumple y nada deja de valer.
-alter table control.postulacion_vista drop constraint postulacion_vista_puerta_valida;
-alter table control.postulacion_vista add constraint postulacion_vista_puerta_valida
-  check (puerta in ('leer_postulaciones', 'contacto', 'conversacion'));
--- El celular y la conversación no gastan lecturas: se anotan una vez por día.
-alter table control.postulacion_vista add constraint postulacion_vista_sin_cupo_fuera_de_leer
-  check (puerta = 'leer_postulaciones' or not gasta_cupo);
-comment on column control.postulacion_vista.puerta is 'Por qué puerta leyó: leer_postulaciones (la copia), contacto (el celular, con la entrevista aceptada) o conversacion (los mensajes). Solo leer_postulaciones gasta lecturas.';
--- Leer el celular o la conversación queda una vez por día, por negocio y por
--- postulación. Releer con leer_postulaciones sigue anotando cada vez (R3).
-create unique index postulacion_vista_una_por_dia on control.postulacion_vista (negocio_id, postulacion_id, fecha_local, puerta)
-  where puerta in ('contacto', 'conversacion');
 
 comment on column empleo.operacion.tipo is 'Qué operación fue: guardar_aviso, publicar_aviso, cerrar_aviso, leer_postulaciones, responder, proponer_entrevista, cancelar_entrevista, contacto o escribir_mensaje.';
 comment on column empleo.operacion_de_persona.tipo is 'Qué operación fue: guardar_perfil, postular, retirar_postulacion, aceptar_entrevista, cancelar_entrevista o escribir_mensaje.';
@@ -181,33 +146,6 @@ create function empleo.local_de_la_postulacion(p_tenant uuid, p_aviso uuid,
     where a.tenant_id = p_tenant and a.id = p_aviso
   $$;
 comment on function empleo.local_de_la_postulacion(uuid, uuid) is 'El local del aviso de una postulación, su huso horario, la situación del aviso del negocio y el país del aviso público. Se llama con el negocio abierto.';
-
-create function empleo.anotar_vista_sin_cupo(p_tenant uuid, p_postulacion uuid, p_zona text, p_puerta text) returns void
-  language sql volatile
-  set search_path = ''
-  as $$
-    insert into control.postulacion_vista (id, negocio_id, postulacion_id, membresia_id, leido_en, fecha_local, gasta_cupo, puerta)
-      select nucleo.uuid_nuevo(), p_tenant, p_postulacion, m.id, pg_catalog.now(),
-             (pg_catalog.now() at time zone p_zona)::date, false, p_puerta
-      from identidad.membresia m
-      where m.tenant_id = p_tenant and m.cuenta_id = nucleo.cuenta_actual() and m.situacion = 'activa' and m.estado = 'activo'
-    on conflict (negocio_id, postulacion_id, fecha_local, puerta) where puerta in ('contacto', 'conversacion') do nothing
-  $$;
-comment on function empleo.anotar_vista_sin_cupo(uuid, uuid, text, text) is 'Anota que el negocio leyó el celular (contacto) o la conversación de una postulación, una vez por día del local y sin gastar lecturas, con la membresía de quien lee. La usan solo las puertas de R4 del negocio.';
-
-create function empleo.membresia_que_actua(p_tenant uuid) returns uuid
-  language plpgsql stable
-  set search_path = ''
-  as $$
-declare
-  v_membresia uuid;
-begin
-  select m.id into strict v_membresia from identidad.membresia m
-    where m.tenant_id = p_tenant and m.cuenta_id = nucleo.cuenta_actual() and m.situacion = 'activa' and m.estado = 'activo';
-  return v_membresia;
-end
-$$;
-comment on function empleo.membresia_que_actua(uuid) is 'La membresía activa de la cuenta abierta en el negocio abierto: la que firma una entrevista o un mensaje del negocio.';
 
 create function empleo.entrevista_vigente(p_postulacion uuid) returns empleo.entrevista
   language sql stable
@@ -344,9 +282,8 @@ begin
   end if;
 
   v_id := nucleo.uuid_nuevo();
-  insert into empleo.entrevista (id, postulacion_id, cuenta_id, inicia_en, membresia_id, situacion, propuesta_en)
-    values (v_id, p_postulacion, v_postulacion.cuenta_id, v_inicia, empleo.membresia_que_actua(v_tenant), 'propuesta',
-            pg_catalog.now());
+  insert into empleo.entrevista (id, postulacion_id, cuenta_id, inicia_en, situacion, propuesta_en)
+    values (v_id, p_postulacion, v_postulacion.cuenta_id, v_inicia, 'propuesta', pg_catalog.now());
   insert into empleo.postulacion_evento (id, postulacion_id, cuenta_id, hacia, quien, ocurrido_en, entrevista_id)
     values (nucleo.uuid_nuevo(), p_postulacion, v_postulacion.cuenta_id, 'entrevista_propuesta', 'negocio',
             pg_catalog.clock_timestamp(), v_id);
@@ -431,7 +368,9 @@ begin
   v_postulacion := empleo.trabar_postulacion_del_negocio(v_tenant, p_postulacion);
   select * into strict v_local from empleo.local_de_la_postulacion(v_tenant, v_postulacion.aviso_publicado_id);
   perform empleo.revisar_permiso('talento.revisar_postulantes', v_local.establecimiento_id);
-  if (empleo.entrevista_vigente(p_postulacion)).situacion is distinct from 'aceptada' then
+  -- Fuera de Me interesa (si el catálogo llegara a dejar salir), tampoco.
+  if v_postulacion.situacion <> 'me_interesa'
+     or (empleo.entrevista_vigente(p_postulacion)).situacion is distinct from 'aceptada' then
     raise exception 'La postulación no tiene una entrevista aceptada' using errcode = 'CV079';
   end if;
   perform empleo.anotar_vista_sin_cupo(v_tenant, p_postulacion, v_local.zona_horaria, 'contacto');
@@ -532,6 +471,10 @@ begin
     return 'aceptada';
   end if;
   v_entrevista := empleo.trabar_mi_entrevista(v_cuenta, p_entrevista);
+  if not exists (select 1 from empleo.postulacion p
+                 where p.id = v_entrevista.postulacion_id and p.cuenta_id = v_cuenta and p.situacion = 'me_interesa') then
+    raise exception 'La postulación no está en Me interesa' using errcode = 'CV074';
+  end if;
   if v_entrevista.situacion <> 'propuesta' or p_version is distinct from v_entrevista.version then
     raise exception 'La entrevista cambió desde que se abrió' using errcode = 'CV076';
   end if;
@@ -657,9 +600,8 @@ begin
   end if;
   perform empleo.revisar_tope_de_mensajes(p_postulacion, 'negocio', v_local.pais_codigo, v_local.zona_horaria);
   v_id := nucleo.uuid_nuevo();
-  insert into empleo.mensaje (id, postulacion_id, cuenta_id, quien, membresia_id, texto, escrito_en)
-    values (v_id, p_postulacion, v_postulacion.cuenta_id, 'negocio', empleo.membresia_que_actua(v_tenant), v_texto,
-            pg_catalog.clock_timestamp());
+  insert into empleo.mensaje (id, postulacion_id, cuenta_id, quien, texto, escrito_en)
+    values (v_id, p_postulacion, v_postulacion.cuenta_id, 'negocio', v_texto, pg_catalog.clock_timestamp());
   perform nucleo.cerrar_puerta();
   perform empleo.anotar_operacion_del_negocio(p_op_id, 'escribir_mensaje', v_id, v_huella,
     pg_catalog.jsonb_build_object('id', v_id));
@@ -856,6 +798,7 @@ declare
   v_cuenta uuid := empleo.revisar_persona();
   v_tenant uuid := nucleo.tenant_actual();
   v_ids uuid[];
+  v_negocio uuid;
   v_olvidada boolean;
 begin
   -- Olvidar se puede repetir sin daño: el op_id no se guarda (lo que lo
@@ -891,6 +834,20 @@ begin
   update empleo.entrevista set cuenta_id = null, situacion = 'olvidada', olvidado_en = pg_catalog.now(),
       estado = 'eliminado'
     where postulacion_id = any(v_ids);
+  -- Lo que el negocio guardó para repetir sus mensajes lleva la huella de su
+  -- texto: se vacía también, abriendo cada negocio solo para eso. Repetir ese
+  -- op_id después da CV051.
+  for v_negocio in
+    select distinct d.negocio_id from empleo.postulacion p
+      join control.aviso_publicado_de d on d.aviso_publicado_id = p.aviso_publicado_id
+      where p.id = any(v_ids) order by 1
+  loop
+    perform nucleo.firmar_contexto(v_negocio, null);
+    update empleo.operacion o set huella = null, resultado = null
+      where o.tenant_id = v_negocio and o.tipo = 'escribir_mensaje'
+        and o.resultado_id in (select m.id from empleo.mensaje m where m.postulacion_id = any(v_ids) and m.quien = 'negocio');
+  end loop;
+  perform nucleo.firmar_contexto(v_tenant, null);
   update empleo.postulacion set copia = null, celular_enviado = null, cuenta_id = null, situacion = 'olvidada',
       olvidado_en = pg_catalog.now()
     where id = any(v_ids) and cuenta_id = v_cuenta;
@@ -910,7 +867,7 @@ begin
   return v_olvidada;
 end
 $$;
-comment on function empleo.olvidar_persona(uuid) is 'Olvida a la persona abierta por el portero; si es del equipo de Coddvisor con su rol vigente, CV072 y no toca nada. Vacía su perfil, la copia y el celular de sus postulaciones (que quedan olvidadas), sus eventos, sus entrevistas (olvidadas, sin su cuenta), sus conversaciones enteras (también lo que escribió el negocio), sus operaciones guardadas y las vistas de los negocios, sin tocar los libros ni las lecturas que los negocios gastaron. Sella como el sistema: su cuenta no queda en actualizado_por de nada. Vacía el navegador de sus sesiones. Anota el resumen de su cuenta en control.olvido y, si nunca fue integrante de un negocio, olvida su identidad y el alta de su correo. Devuelve si la cuenta quedó olvidada (y su sesión cerrada). Pide su op_id; se puede repetir.';
+comment on function empleo.olvidar_persona(uuid) is 'Olvida a la persona abierta por el portero; si es del equipo de Coddvisor con su rol vigente, CV072 y no toca nada. Vacía su perfil, la copia y el celular de sus postulaciones (que quedan olvidadas), sus eventos, sus entrevistas (olvidadas, sin su cuenta), sus conversaciones enteras (también lo que escribió el negocio, y la huella de su texto que el negocio guardó para repetirlo), sus operaciones guardadas y las vistas de los negocios, sin tocar los libros ni las lecturas que los negocios gastaron. Sella como el sistema: su cuenta no queda en actualizado_por de nada. Vacía el navegador de sus sesiones. Anota el resumen de su cuenta en control.olvido y, si nunca fue integrante de un negocio, olvida su identidad y el alta de su correo. Devuelve si la cuenta quedó olvidada (y su sesión cerrada). Pide su op_id; se puede repetir.';
 
 -- reemplaza: empleo.mi_postulacion (20261209100000_empleo_postulaciones.sql).
 -- Misma firma y mismo tipo (jsonb); además dice la situación y el momento de
@@ -1009,3 +966,59 @@ grant execute on function empleo.postulaciones_del_aviso(uuid, uuid, integer) to
 insert into empleo.politica (id, pais_codigo, clave, vigente_desde, valor, fuente) values
   (nucleo.uuid_nuevo(), null, 'talento.dias_maximos_para_entrevista', '2026-01-01', 30, 'RF-TAL-14 y plan de R4 de Talento (7-dic-2026)'),
   (nucleo.uuid_nuevo(), null, 'talento.mensajes_por_dia', '2026-01-01', 50, 'RF-TAL-13 y plan de R4 de Talento (7-dic-2026), decisión 7');
+
+-- ---------------------------------------------------------------------------
+-- Lo que cambia en tablas que ya existen, al final: sus candados se toman lo
+-- más tarde posible y duran solo hasta el commit. Las tablas de R3 todavía no
+-- llegaron a una base con datos; cuando lleguen, un cambio así sobre ellas va
+-- con «not valid» y su «validate» aparte, y el índice con «concurrently».
+-- ---------------------------------------------------------------------------
+-- La línea de tiempo nombra la entrevista de cada paso de entrevista.
+-- ---------------------------------------------------------------------------
+alter table empleo.postulacion_evento
+  add column entrevista_id uuid,
+  add constraint postulacion_evento_entrevista_fkey foreign key (entrevista_id) references empleo.entrevista (id) on delete restrict,
+  add constraint postulacion_evento_hacia_valido check (hacia in ('enviada', 'me_interesa', 'para_la_proxima', 'esta_vez_no',
+    'retirada', 'olvidada', 'entrevista_propuesta', 'entrevista_aceptada', 'entrevista_cancelada')),
+  add constraint postulacion_evento_entrevista_presente check ((hacia like 'entrevista\_%') = (entrevista_id is not null));
+comment on column empleo.postulacion_evento.entrevista_id is 'La entrevista, si el paso es de una entrevista (propuesta, aceptada o cancelada).';
+comment on column empleo.postulacion_evento.hacia is 'La situación a la que llegó la postulación, o el paso de su entrevista: entrevista_propuesta, entrevista_aceptada o entrevista_cancelada.';
+create index postulacion_evento_entrevista on empleo.postulacion_evento (entrevista_id) where entrevista_id is not null;
+
+-- ---------------------------------------------------------------------------
+-- Las vistas del negocio anotan también el celular y la conversación.
+-- ---------------------------------------------------------------------------
+-- contraer: la regla de las puertas se cambia por una más ancha, con contacto
+-- y conversacion; toda fila que ya existe la cumple y nada deja de valer.
+alter table control.postulacion_vista drop constraint postulacion_vista_puerta_valida;
+alter table control.postulacion_vista add constraint postulacion_vista_puerta_valida
+  check (puerta in ('leer_postulaciones', 'contacto', 'conversacion'));
+-- El celular y la conversación no gastan lecturas: se anotan una vez por día.
+alter table control.postulacion_vista add constraint postulacion_vista_sin_cupo_fuera_de_leer
+  check (puerta = 'leer_postulaciones' or not gasta_cupo);
+comment on column control.postulacion_vista.puerta is 'Por qué puerta leyó: leer_postulaciones (la copia), contacto (el celular, con la entrevista aceptada) o conversacion (los mensajes). Solo leer_postulaciones gasta lecturas.';
+-- Leer el celular o la conversación queda una vez por día, por negocio y por
+-- postulación. Releer con leer_postulaciones sigue anotando cada vez (R3).
+create unique index postulacion_vista_una_por_dia on control.postulacion_vista (negocio_id, postulacion_id, fecha_local, puerta)
+  where puerta in ('contacto', 'conversacion');
+
+create function empleo.anotar_vista_sin_cupo(p_tenant uuid, p_postulacion uuid, p_zona text, p_puerta text) returns void
+  language sql volatile
+  set search_path = ''
+  as $$
+    insert into control.postulacion_vista (id, negocio_id, postulacion_id, membresia_id, leido_en, fecha_local, gasta_cupo, puerta)
+      select nucleo.uuid_nuevo(), p_tenant, p_postulacion, m.id, pg_catalog.now(),
+             (pg_catalog.now() at time zone p_zona)::date, false, p_puerta
+      from identidad.membresia m
+      where m.tenant_id = p_tenant and m.cuenta_id = nucleo.cuenta_actual() and m.situacion = 'activa' and m.estado = 'activo'
+    on conflict (negocio_id, postulacion_id, fecha_local, puerta) where puerta in ('contacto', 'conversacion') do nothing
+  $$;
+comment on function empleo.anotar_vista_sin_cupo(uuid, uuid, text, text) is 'Anota que el negocio leyó el celular (contacto) o la conversación de una postulación, una vez por día del local y sin gastar lecturas, con la membresía de quien lee. La usan solo las puertas de R4 del negocio.';
+
+
+-- La política: las dos claves nuevas no valen cero (una entrevista sin plazo
+-- o una conversación cerrada sin decirlo).
+alter table empleo.politica add constraint politica_entrevista_y_mensajes_desde_uno
+  check (clave not in ('talento.dias_maximos_para_entrevista', 'talento.mensajes_por_dia') or valor >= 1);
+comment on column empleo.politica.clave is 'El nombre del valor: talento.cupo_de_postulaciones, talento.dias_sin_respuesta, talento.edad_minima, talento.dias_maximos_para_entrevista o talento.mensajes_por_dia.';
+comment on column empleo.politica.valor is 'El valor, un entero: cuántas postulaciones, cuántos días (sin respuesta, o de plazo para la entrevista), cuántos años o cuántos mensajes por día.';

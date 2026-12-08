@@ -4,7 +4,7 @@
 // dirección del local solo por empleo.mi_entrevista, con la entrevista aceptada.
 import type { PGlite } from "@electric-sql/pglite";
 import { afterAll, assert, beforeAll, describe, it } from "vitest";
-import { baseMigrada, codigoDeError } from "./apoyo.ts";
+import { baseMigrada, codigoDeError, comoRol } from "./apoyo.ts";
 import {
   aceptar,
   type Caso,
@@ -13,6 +13,7 @@ import {
   enPersona,
   entrevista,
   equipo,
+  LLAVE,
   PERFIL_COMPLETO,
   postulacionCon,
   proponer,
@@ -154,5 +155,27 @@ describe("RF-TAL-11: el celular y la dirección, solo con la entrevista aceptada
       ]),
     );
     assert.strictEqual(r, "CV064");
+  });
+
+  it("RF-TAL-11: fuera de Me interesa el celular no sale, aunque el catálogo llegara a dejar salir", async () => {
+    const c = await postulacionCon(db, t);
+    const e = await enNegocio(db, c.g, () => proponer(db, c.id));
+    await enPersona(db, c.cuenta, () => aceptar(db, e));
+    // Un paso que hoy no está en el catálogo, solo dentro de esta transacción.
+    await db.exec("begin");
+    try {
+      await db.query(
+        "insert into empleo.transicion (desde, hacia, quien, requiere_motivo) values ('me_interesa', 'para_la_proxima', 'negocio', false)",
+      );
+      await comoRol(db, "coddvisor_app");
+      await db.query("select portero.abrir_negocio($1, $2, $3)", [LLAVE, c.g.cuenta, c.g.negocio]);
+      const v = (await db.query<{ v: number }>("select empleo.seguimiento_de_postulacion($1) ->> 'version' as v", [c.id]))
+        .rows[0]?.v;
+      await db.query("select empleo.responder($1, $2, 'para_la_proxima', null, $3)", [crypto.randomUUID(), c.id, v]);
+      const r = await codigoDeError(db, "select empleo.contacto_de_postulacion($1, $2)", [crypto.randomUUID(), c.id]);
+      assert.strictEqual(r, "CV079");
+    } finally {
+      await db.exec("rollback");
+    }
   });
 });

@@ -66,8 +66,8 @@ describe("RF-TAL-14: una entrevista vigente por postulación", () => {
     await db.exec("begin");
     const directo = await codigoDeError(
       db,
-      `insert into empleo.entrevista (id, postulacion_id, cuenta_id, inicia_en, membresia_id, situacion, propuesta_en)
-       select gen_random_uuid(), e.postulacion_id, e.cuenta_id, e.inicia_en + interval '1 day', e.membresia_id, 'propuesta', now()
+      `insert into empleo.entrevista (id, postulacion_id, cuenta_id, inicia_en, situacion, propuesta_en)
+       select gen_random_uuid(), e.postulacion_id, e.cuenta_id, e.inicia_en + interval '1 day', 'propuesta', now()
          from empleo.entrevista e where e.id = $1`,
       [e],
     );
@@ -296,5 +296,21 @@ describe("RF-TAL-14: una entrevista vigente por postulación", () => {
     );
     assert.strictEqual(lista?.entrevista_situacion, "propuesta");
     assert.isNotNull(lista?.entrevista_en);
+  });
+
+  it("RF-TAL-14: qué integrante propuso o escribió no queda en las tablas que lee la persona, ni la política acepta cero", async () => {
+    const r = await db.query<{ t: string }>(
+      `select c.relname as t from pg_attribute a join pg_class c on c.oid = a.attrelid
+        where c.relnamespace = 'empleo'::regnamespace and c.relname in ('entrevista', 'mensaje')
+          and a.attname = 'membresia_id' and not a.attisdropped`,
+    );
+    assert.deepStrictEqual(r.rows, []);
+    await db.exec("begin");
+    const cero = await codigoDeError(
+      db,
+      "insert into empleo.politica (id, pais_codigo, clave, vigente_desde, valor, fuente) values (gen_random_uuid(), 'XA', 'talento.mensajes_por_dia', '2026-01-02', 0, 'prueba')",
+    );
+    await db.exec("rollback");
+    assert.strictEqual(cero, "23514");
   });
 });

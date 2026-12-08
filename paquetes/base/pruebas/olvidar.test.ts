@@ -316,4 +316,24 @@ describe("RF-TAL-16: olvidarme", () => {
     );
     assert.strictEqual(contacto, "CV064");
   });
+
+  it("RF-TAL-16: tampoco queda la huella del texto que el negocio guardó para repetir su mensaje", async () => {
+    const c = await postulacionCon(db, t);
+    const texto = "La esperamos el lunes en el local";
+    const op = crypto.randomUUID();
+    await enNegocio(db, c.g, () =>
+      db.query("select empleo.escribir_mensaje_del_negocio($1, $2, $3)", [op, c.id, texto]),
+    );
+    await olvidar(c.cuenta);
+    const h = await db.query<{ huella: string | null; resultado: unknown }>(
+      "select huella, resultado from empleo.operacion where tenant_id = $1 and op_id = $2",
+      [c.g.negocio, op],
+    );
+    assert.deepStrictEqual(h.rows, [{ huella: null, resultado: null }]);
+    // Repetir el op_id ya no dice si el texto era ese.
+    const repetir = await enNegocio(db, c.g, () =>
+      codigoDeError(db, "select empleo.escribir_mensaje_del_negocio($1, $2, $3)", [op, c.id, texto]),
+    );
+    assert.strictEqual(repetir, "CV051");
+  });
 });
