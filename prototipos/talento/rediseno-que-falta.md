@@ -23,9 +23,9 @@ Todo se une a la rama de integración `claude/talento-rediseno-produccion`, no a
 | 2c, primera parte | Mis postulaciones | En la integración (#278) |
 | 2c, segunda parte | Una postulación: el camino, la conversación, la cita, la reserva, la opinión, dónde es y lo que envió | En la integración (#280, con #278) |
 | 2c, tercera parte | Dentro de una postulación: «Usted quedó», el primer día, la oferta y el trabajo con su valoración | Solicitud #282 contra la integración |
-| 2c, cuarta parte | Mi camino, Guardados, Novedades, Mi cuenta y Entrar | Solicitud apilada sobre #282 |
-| **2c, la última** | **Mi perfil** | **Lo que sigue** |
-| Publicar | Una sola solicitud de la integración a `main` | Al terminar la 2c, por decisión de la fundadora |
+| 2c, cuarta parte | Mi camino, Guardados, Novedades, Mi cuenta y Entrar | Solicitud #283, apilada sobre #282 |
+| 2c, la última | Mi perfil | Solicitud apilada sobre #283 |
+| **Publicar** | **Una sola solicitud de la integración a `main`** | **Lo que sigue: cuando la fundadora una las partes de la 2c** |
 | 3 | Las pantallas del negocio | Hasta entonces, el negocio ve sus pantallas viejas dentro del marco nuevo |
 | 4 | Lo nuevo de producto: varias sedes con revisión, la página pública del negocio, el cartel con QR | Cada uno con su propia decisión |
 
@@ -68,11 +68,9 @@ Así se hicieron la 2a y la 2b. La 2c sigue la misma receta.
    texto y la altura que da.
 7. **El ámbar.** En `sistema/herramientas/ambar-de-talento.test.mjs`, borre de `FALTA_QUITAR` las
    líneas de la etapa a medida que su pantalla deja de usar ámbar. Al terminar la etapa, quite
-   también la etapa de `ETAPAS`. A la 2c le quedan tres líneas: el medidor de Mi perfil, las
-   habilidades confirmadas (en Mi perfil y en la ficha de quien postula) y el ícono del CV y los
-   documentos.
-   El medidor lo usa también el negocio: cuando Mi perfil deje de usarlo, su línea pasa a la
-   etapa 3.
+   también la etapa de `ETAPAS`. La 2c ya no tiene líneas: el medidor, las habilidades
+   confirmadas y el ícono del CV y los documentos que quedan con ámbar los usa solo el negocio, y
+   pasaron a la etapa 3.
 8. **Las palabras.** `palabras-de-talento.test.mjs` revisa que no aparezcan en pantalla las
    palabras que no van (empleo, vacante, salario, la empresa y las demás de la skill `textos`).
 9. **La red.** Si una pantalla pierde a propósito un enlace o un formulario, vuelva a anotar la red
@@ -207,6 +205,30 @@ Así se hicieron la 2a y la 2b. La 2c sigue la misma receta.
 - **El diálogo para elegir la cuenta de Google** sigue con sus piezas de antes, como los demás
   diálogos de producción.
 
+## Lo que se decidió en Mi perfil y sigue valiendo
+
+- **El orden es el de la maqueta** y los datos, los de producción: sus datos; qué trabajo busca
+  (fichas con el tope de producción, el buscador para el resto, estudios y experiencia en dos
+  listas y el trabajo propio); dónde trabajó antes; cuándo y dónde puede trabajar; lo que sabe
+  hacer; lo que confirmaron; documentos; CV; sueldo anterior.
+- **«Lo que ya tiene» de la maqueta es «Lo que sabe hacer» de producción**: las habilidades de sus
+  trabajos, en casillas. Lo que un negocio confirmó lleva su nombre debajo, como promete la
+  maqueta. «Lo que ya confirmaron de usted» es el mismo bloque de Mi camino, más pedir a un
+  compañero en un `details.como`.
+- **Cuándo puede, el horario que busca y los lugares** van juntos en «Cuándo y dónde puede
+  trabajar», en fichas. Ya no se pliegan en «Para destacar»: la maqueta no pliega nada.
+- **Un documento se sube con lo que es y cuándo vence**, como en la maqueta, uno a la vez. «Vence
+  el» sale solo para lo que vence. Ya no se adivina el tipo por el nombre del archivo ni se cambia
+  después: si se eligió mal, se quita y se sube otra vez.
+- **El sueldo anterior sigue siendo para comparar**, con su permiso: el negocio no lo ve
+  (Ley 29733). La maqueta lo muestra a los negocios; producción no.
+- **Al costado, «Así le ven los negocios»** (el resumen de la maqueta) y la barra de «Perfil
+  completo» con el botón de guardar. La vista previa del CV y la ficha entera como la ve el negocio
+  ya no están en el perfil: la ficha la ve el negocio al revisar, y «Su CV en PDF, sin costo» se
+  ve y se descarga desde la sección del CV.
+- **El error al guardar va junto al botón**, que en la computadora queda a la derecha y no al pie
+  del formulario.
+
 ## Mantener la integración al día
 
 Cada vez que `main` recibe algo, la integración se pone al día con una solicitud que une `main` en
@@ -219,10 +241,10 @@ Todo arreglo urgente a producción se trae también a la integración.
 
 Abra una sesión nueva en este repositorio y pegue esto:
 
-> Siga el rediseño de Talento con lo último de la etapa 2c: Mi perfil, idéntica a la maqueta.
-> Lea primero `prototipos/talento/rediseno-que-falta.md` y siga su receta. La rama nace de
-> `origin/claude/talento-rediseno-produccion`, después de que la fundadora una las partes
-> anteriores, y la solicitud va contra esa rama. Al terminar, la 2c está completa y se publica.
+> La etapa 2c del rediseño de Talento está completa. Lea `prototipos/talento/rediseno-que-falta.md`.
+> Cuando la fundadora haya unido a `claude/talento-rediseno-produccion` todas las partes de la 2c,
+> ponga la integración al día con `main` y abra la solicitud de la integración a `main`, con las
+> capturas lado a lado de cada pantalla de quien busca trabajo, a 1280 y a 360.
 
 Al terminar la 2c, la solicitud de la integración a `main` la abre la sesión, pero la une la
 fundadora, porque publica el sitio.
