@@ -31,4 +31,7 @@ export const PERSONAS = {
   // R5: el reporte de un aviso, desde la ficha y sin cuenta, y quien del equipo lo revisa.
   duenaReporte: { correo: "duena-reportada@example.com", nombre: "Dueña de Prueba" },
   equipoReporte: { correo: "equipo-de-reportes@example.com", nombre: "Equipo de Prueba" },
+  // R6: la dueña que suma un local e invita, y la encargada de ese local.
+  duenaEquipo: { correo: "duena-con-equipo@example.com", nombre: "Dueña de Prueba" },
+  encargadaEquipo: { correo: "encargada-de-local@example.com", nombre: "Encargada de Prueba" },
 } as const;

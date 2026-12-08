@@ -6,8 +6,9 @@
 // Además de /api, atiende rutas que solo existen aquí: dos para que la prueba
 // maneje al Google falso, /__prueba/codigo (el código de un solo uso de un
 // perfil) y /__prueba/google-caido (Google deja de responder), y
-// /__prueba/equipo, que suma una cuenta de prueba al equipo de Coddvisor, lo
-// que en la vida real hace el equipo fuera del servidor.
+// /__prueba/equipo, que suma una cuenta de prueba al equipo de Coddvisor, y
+// /__prueba/plan, que pasa el negocio de una dueña de prueba a otro plan: lo
+// que en la vida real hacen el equipo y quien cobra, fuera del servidor.
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { baseMigrada } from "@coddvisor/base/pruebas";
@@ -93,6 +94,21 @@ app.post("/__prueba/equipo", async (c) => {
     await pg.exec("set role coddvisor_autenticacion");
   }
   return c.json({ correo });
+});
+app.post("/__prueba/plan", async (c) => {
+  const { correo, plan } = (await c.req.json()) as { correo: string; plan: string };
+  // Solo el negocio donde una persona inventada de la prueba es la principal.
+  if (!Object.values(PERSONAS).some((p) => p.correo === correo)) return c.json({}, 400);
+  await pg.exec("reset role");
+  try {
+    await pg.query(
+      "insert into configuracion.plan_del_negocio (tenant_id, id, plan_codigo, vigente_desde) select m.tenant_id, nucleo.uuid_nuevo(), $2, now() - interval '1 minute' from identidad.membresia m join control.cuenta c on c.id = m.cuenta_id where c.correo = $1 and m.principal",
+      [correo, plan],
+    );
+  } finally {
+    await pg.exec("set role coddvisor_autenticacion");
+  }
+  return c.json({ correo, plan });
 });
 app.all("/api/*", (c) => api.fetch(c.req.raw));
 app.use("/assets/*", serveStatic({ root: DIST }));
