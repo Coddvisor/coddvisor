@@ -42,7 +42,7 @@ comunes en `encargos/brief-comun.md`, `brief-d.md` y `brief-g.md`.
 | `cx` | Compras desde XML y pedidos del equipo | `compras.js`, `gestion.js` | Sin escenas todavía. Había hecho la parte del XML y empezaba la de pedidos internos |
 | `cl` | Clientes, pedidos sin atender y vehículos | `clientes.js`, `canales.js`, `emitir.js` | 79 escenas, corriendo las tandas viejas |
 | `se` | Tarjeta de sellos para clientes | `fidelidad.js` | Recién empezaba. Iba a sumar un grupo y un mensaje de campaña solo para los sellos |
-| `yp` | Aviso de pagos por Yape y Plin | `automatizar.js` | Sin escenas. Debe entregar `C.esperarPagoCelular` y un parche corto para `pdv.js` |
+| `yp` | Aviso de pagos por Yape y Plin | `automatizar.js` | Sin escenas. Dejó los datos (`D.avisosCelular`), la regla «Cerrar la venta sola cuando llega el pago exacto» y el permiso de `integracion-celular`. Faltan `celular()`, `tarjetaCelular()`, esa pantalla, `C.esperarPagoCelular`, `C.avisosPagosCelular` y el parche corto para `pdv.js`. Su tarjeta en Integraciones está apagada con `listo: false` en `D.avisosCelular`, porque sin esas funciones rompía la pantalla: se prende cuando estén |
 
 Para cada uno: leer su encargo, leer sus archivos para ver qué hizo, terminarlo
 o recortarlo, correr su tanda, revisar las capturas en computadora, celular y

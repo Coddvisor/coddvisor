@@ -225,11 +225,14 @@
       // El horario de tienda, si el negocio no dice el suyo (asistencia.js lo pone en D.atencionSedes)
       horario: { de: '09:00', a: '20:00' },
       // Con la regla «Cerrar la venta sola», cuánto se ve «Llegó» antes de cerrarla
-      cierreMs: 1200
+      cierreMs: 1200,
+      // A medio camino: la tarjeta sale en Integraciones cuando estén celular(), tarjetaCelular() y la pantalla
+      // «integracion-celular». Lo que falta está en prototipos/erp/pruebas/PENDIENTES.md, encargo «yp»
+      listo: false
     }
   });
   var YP = D.avisosCelular;
-  IN.tipos.push({ id: 'celular', icono: 'smartphone', t: 'Avisos de pago en su celular', propuesto: true, detalle: true,
+  if (YP.listo) IN.tipos.push({ id: 'celular', icono: 'smartphone', t: 'Avisos de pago en su celular', propuesto: true, detalle: true,
     d: 'Cuando un cliente le paga por Yape o Plin, la caja lo sabe al instante: el celular del negocio le pasa el aviso.' });
   // Propuesta: reglas que se tomaron de la referencia
   (function (grupo, items) {
@@ -1282,7 +1285,7 @@
     var n = llavesActivas().length, m = avisosVivos().filter(function (a) { return a.situacion === 'activo'; }).length;
     return n + m ? { t: 'En uso', tono: 'ok', ic: 'circle-check' } : { t: 'Sin usar', tono: 'neutro', ic: 'plug' };
   }
-  function conectadas() { return ['contador', 'hojas', 'otro-sistema'].filter(function (id) { return estadoIn(id).tono === 'ok'; }).length + (celular().conectado ? 1 : 0); }
+  function conectadas() { return ['contador', 'hojas', 'otro-sistema'].filter(function (id) { return estadoIn(id).tono === 'ok'; }).length + (YP.listo && celular().conectado ? 1 : 0); }
   function listoIn(texto, f, icono) {
     C.guardar(); C.cerrarTodo(); repintar();
     C.aviso(texto, { icono: icono || 'circle-check', boton: 'Deshacer', fn: function () { C.E.integrar = C.copia(f.integrar); C.guardar(); C.cerrarTodo(); repintar(); } });
@@ -1317,7 +1320,7 @@
         '<p class="medio">' + e(t.d) + '</p><ul class="hechos">' + hechos + '</ul><div class="in-tarjeta__pie">' + pie + '</div></article>';
     }).join('');
     // Los cambios del celular del negocio van con los demás, del más nuevo al más viejo
-    var cambios = x.cambios.concat(celular().cambios).sort(function (a, b) { return b.fecha - a.fecha; });
+    var cambios = x.cambios.concat(YP.listo ? celular().cambios : []).sort(function (a, b) { return b.fecha - a.fecha; });
     // Del mismo ancho que Ajustes: las tarjetas de dos en dos y los cambios debajo, alineados
     var html = '<div class="pagina pagina-estrecha">' +
       C.encabezado({ volver: ['ajustes', 'Ajustes'], titulo: 'Integraciones', bajada: 'Conecte Coddvisor con lo que usa afuera. Usted decide qué sale de su negocio.' }) +
