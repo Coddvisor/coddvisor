@@ -9,8 +9,8 @@
   const MARCA = (C.MARCA = '../../marca/');
   // v2 (7-dic-2026): el aviso trae resumen, lo que hará y lo que ofrece; el perfil, documentos y trabajos anteriores.
   // Cambiar la clave empieza de cero a quien ya había probado la maqueta, en vez de mezclar datos de dos versiones.
-  // Sube de número cuando cambia la forma de los datos (la 3 trae las sedes): así lo guardado por una versión anterior no rompe esta.
-  const CLAVE = 'talento-maqueta-3';
+  // Sube de número cuando cambia la forma de los datos (la 3 trae las sedes; la 4, las horas y los días por semana de cada aviso): así lo guardado por una versión anterior no rompe esta.
+  const CLAVE = 'talento-maqueta-4';
 
   // ---------- Ayudantes ----------
   const ESC = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
@@ -43,15 +43,33 @@
   C.diasHasta = (iso) => { const [y, m, d] = iso.split('-').map(Number); return Math.round((new Date(y, m - 1, d) - HOY) / 86400000); };
   C.hace = (n) => (n === 0 ? 'Hoy' : n === 1 ? 'Ayer' : `Hace ${n} días`);
   C.vence = (n) => (n <= 0 ? 'Vence hoy' : n === 1 ? 'Vence mañana' : `Vence en ${n} días`);
-  // El mínimo legal de un aviso: por mes y por día se prorratea por las horas; de noche, 35 % más.
-  C.minimo = (por, horas = 8, noche = false) => {
-    const m = D.minimo;
-    let v = (m.mensual * Math.min(horas || m.horas, m.horas)) / m.horas;
-    if (por === 'dia') v = v / m.dias;
-    if (por === 'hora') v = m.mensual / m.dias / m.horas;
-    if (noche) v = v * (1 + m.nocturno);
-    return Math.round(v * 100) / 100;
+  // Lo que da un pago en un mes, con la cuenta de RF-TAL-03. Al mes, el pago. Por hora o por día,
+  // lo de la semana (las horas o los días) llevado al mes con 30/7; si el promedio llega a 4 horas
+  // al día sobre la semana laboral D (los días del aviso, entre 5 y 6), con el día de descanso
+  // pagado: × (D + 1) / D. La usan el mínimo y el filtro por pago, para que los dos digan lo mismo.
+  const laSemana = (dias) => Math.min(Math.max(dias, D.minimo.semana.desde), D.minimo.semana.hasta);
+  const conDescanso = (horasSemana, dias) => horasSemana >= D.minimo.umbral * laSemana(dias);
+  C.alMes = (sueldo, por, horasSemana = 48, dias = 6) => {
+    const m = D.minimo, f = m.fraccionSemana, d = laSemana(dias);
+    const cantidad = por === 'hora' ? horasSemana : por === 'dia' ? dias : 0;
+    if (!cantidad) return sueldo;
+    return (sueldo * cantidad * f.b * (conDescanso(horasSemana, dias) ? (d + m.descanso) / d : 1)) / f.a;
   };
+  // El mínimo legal de un aviso, con la regla de producción (RF-TAL-03). Por unidad: al mes, el
+  // mínimo; por día, 1/30; por hora, 1/240. Con media jornada o más al día, lo que da en el mes
+  // (C.alMes) tampoco baja del mínimo mensual. De noche, 35 % más. Se redondea hacia arriba al
+  // céntimo: es el pago más bajo que se puede publicar.
+  C.minimo = (por, horasSemana = 48, dias = 6, noche = false) => {
+    const m = D.minimo;
+    let v = por === 'dia' ? m.mensual / m.dias : por === 'hora' ? m.mensual / m.dias / m.horas : m.mensual;
+    if (conDescanso(horasSemana, dias)) v = Math.max(v, m.mensual / C.alMes(1, por, horasSemana, dias));
+    if (noche) v = v * (1 + m.nocturno);
+    return Math.ceil(Math.round(v * 1e6) / 1e4) / 100;
+  };
+  // Las horas y los días de la semana, como los dice producción: «40 horas por semana, en 5 días».
+  C.jornada = (horasSemana, dias) => `${horasSemana} ${horasSemana === 1 ? 'hora' : 'horas'} por semana, en ${dias} ${dias === 1 ? 'día' : 'días'}`;
+  // Las horas caben en los días: un día tiene 24.
+  C.horasCaben = (horasSemana, dias) => horasSemana <= 24 * dias;
   C.neg = (id) => D.negocios.find((n) => n.id === id);
   C.aviso = (id) => C.E.avisos.find((a) => a.id === id);
   // ---------- Sedes y mapa ----------
@@ -110,7 +128,7 @@
   // ---------- Estado: se guarda en este navegador ----------
   const copia = (x) => JSON.parse(JSON.stringify(x));
   // El aviso en blanco de «Publicar». Un solo lugar: lo usan el estado inicial y el aviso recién publicado.
-  C.borradorVacio = () => ({ puesto: '', turno: '', tipo: 'oficio', personas: 1, resumen: '', funciones: '', requisitos: [], preguntas: ['', ''], por: 'mes', min: '', max: '', noche: false, horario: '', horas: 8, jornada: 'Tiempo completo', sede: '', modalidad: 'Presencial', beneficios: [] });
+  C.borradorVacio = () => ({ puesto: '', turno: '', tipo: 'oficio', personas: 1, resumen: '', funciones: '', requisitos: [], preguntas: ['', ''], por: 'mes', min: '', max: '', noche: false, horario: '', horasSemana: '48', dias: '6', jornada: 'Tiempo completo', sede: '', modalidad: 'Presencial', beneficios: [] });
   function inicial() {
     return {
       rol: 'visita', tema: 'claro', vista: 'compu', bienvenida: true, despues: '',
@@ -219,7 +237,7 @@
         : [['panel', 'Inicio'], ['mis-avisos', 'Mis avisos'], ['postulantes-a1', 'Postulantes'], ['mi-gente', 'Mi gente'], ['planes', 'Planes']]);
     const inicio = INICIO[E.rol];
     const fin = E.rol === 'visita' ? `<a class="btn btn-2 btn-chico" href="#entrar">${C.ic('usuario')}<span>Entrar</span></a>`
-      : E.rol === 'negocio' ? `${campana()}<a class="btn btn-2 btn-chico btn-publicar" href="#publicar">${C.ic('mas')}<span>Publicar</span></a>${yo()}` : `${campana()}${yo()}`;
+      : E.rol === 'negocio' ? `${campana()}<a class="btn btn-2 btn-chico btn-publicar" href="#publicar" aria-label="Publicar un aviso">${C.ic('mas')}<span>Publicar</span></a>${yo()}` : `${campana()}${yo()}`;
     return `<div class="shell-v">
       <div class="rollo" data-rollo>
         <header class="cab-v" data-tema="oscuro">

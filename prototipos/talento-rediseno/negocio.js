@@ -234,7 +234,7 @@
     const s = C.sede(b.sede);
     return s && s.negocio === D.negocioSesion && s.estado !== 'eliminado' && !s.revision ? s.id : C.sedes(D.negocioSesion).find((x) => x.principal).id;
   };
-  const aFake = (b) => ({ id: 'borrador', sede: sedeElegida(b), negocio: D.negocioSesion, puesto: b.puesto.trim() || 'Nombre del puesto', turno: b.turno.trim() || b.jornada, jornada: b.jornada, pago: { min: +b.min || 0, ...(+b.max ? { max: +b.max } : {}), por: b.por }, horario: b.horario.trim() || 'Horario por definir', sinExperiencia: !b.requisitos.some((r) => /año|mes|experiencia/i.test(r)), hace: 0, vence: 30, noche: b.noche, requisitos: b.requisitos, resumen: b.resumen.trim(), funciones: tareas(b.funciones), beneficios: b.beneficios });
+  const aFake = (b) => ({ id: 'borrador', sede: sedeElegida(b), negocio: D.negocioSesion, puesto: b.puesto.trim() || 'Nombre del puesto', turno: b.turno.trim() || b.jornada, jornada: b.jornada, pago: { min: +b.min || 0, ...(+b.max ? { max: +b.max } : {}), por: b.por }, horario: b.horario.trim() || 'Horario por definir', sinExperiencia: !b.requisitos.some((r) => /año|mes|experiencia/i.test(r)), hace: 0, vence: 30, horasSemana: +b.horasSemana || 48, dias: +b.dias || 6, noche: b.noche, requisitos: b.requisitos, resumen: b.resumen.trim(), funciones: tareas(b.funciones), beneficios: b.beneficios });
   // Las tareas se escriben una por línea; se guardan como lista, sin líneas vacías y hasta seis.
   const tareas = (txt) => txt.split('\n').map((x) => x.trim()).filter(Boolean).slice(0, 6);
   const PEDIDOS = (t) => D.pedidosDePago.filter((x) => C.norm(t).includes(C.norm(x)));
@@ -243,12 +243,21 @@
     if (!r.querySelector('#form-pub')) return;
     const b = C.E.borrador;
     r.querySelector('#pub-prev').innerHTML = C.tarjetaAviso(aFake(b));
-    const min = C.minimo(b.por, +b.horas, b.noche), v = parseFloat(b.min);
-    const de = `${b.horas} ${+b.horas === 1 ? 'hora' : 'horas'} al día${b.noche ? ' de noche' : ''}`;
+    // Las horas y los días de la semana deciden el mínimo: sin ellos, o si no caben, no hay mínimo que mostrar.
+    const h = +b.horasSemana, d = +b.dias, v = parseFloat(b.min);
+    const jornadaBien = Number.isInteger(h) && h >= 1 && Number.isInteger(d) && d >= 1 && d <= 7;
     let m;
-    if (!b.min) m = `<div class="aviso-s info">${ic('info')}<span>El mínimo legal para ${de} es <b>${soles(min)} ${C.POR[b.por]}</b>, desde el ${D.minimo.desde}.</span></div>`;
-    else if (v < min) m = `<div class="aviso-s error" id="err-min">${ic('alerta')}<span>${soles(v)} es menos que el mínimo legal para ${de}: <b>${soles(min)} ${C.POR[b.por]}</b>. Suba el pago a ${soles(min)} o más.</span></div>`;
-    else m = `<div class="aviso-s ok">${ic('checkCirculo')}<span>Cumple el mínimo legal: ${soles(min)} ${C.POR[b.por]} para ${de}.</span></div>`;
+    if (!jornadaBien) m = `<div class="aviso-s info">${ic('info')}<span>Escriba las horas y los días de la semana para ver el mínimo legal.</span></div>`;
+    else if (!C.horasCaben(h, d)) m = `<div class="aviso-s error" id="err-horas">${ic('alerta')}<span>En ${d} ${d === 1 ? 'día' : 'días'} caben hasta ${24 * d} horas.</span></div>`;
+    else {
+      const min = C.minimo(b.por, h, d, b.noche);
+      const de = `${C.jornada(h, d)}${b.noche ? ', de noche' : ''}`;
+      // Si el mes sube el mínimo de la hora o del día, se dice por qué, con las palabras de producción.
+      const porElMes = min > C.minimo(b.por, 0, d, b.noche) ? ' Con media jornada o más al día, lo que paga en el mes tampoco puede bajar del sueldo mínimo mensual.' : '';
+      if (!b.min) m = `<div class="aviso-s info">${ic('info')}<span>Con ${de}, el mínimo legal es <b>${soles(min)} ${C.POR[b.por]}</b>, desde el ${D.minimo.desde}.${porElMes}</span></div>`;
+      else if (v < min) m = `<div class="aviso-s error" id="err-min">${ic('alerta')}<span>${soles(v)} es menos que el mínimo legal con ${de}: <b>${soles(min)} ${C.POR[b.por]}</b>. Suba el pago a ${soles(min)} o más.${porElMes}</span></div>`;
+      else m = `<div class="aviso-s ok">${ic('checkCirculo')}<span>Cumple el mínimo legal: ${soles(min)} ${C.POR[b.por]} con ${de}.</span></div>`;
+    }
     r.querySelector('#pub-min').innerHTML = m;
     const ref = D.sueldoReferencia[b.puesto.trim()];
     r.querySelector('#pub-ref').innerHTML = ref && b.por === 'mes'
@@ -293,14 +302,15 @@
               <div class="paso__enc"><span class="paso__num">2</span><h2>El pago y el horario</h2></div>
               <div class="campo"><span class="rotulo-campo">Cómo paga</span>${C.pildoras('por', [{ v: 'mes', t: 'Al mes' }, { v: 'dia', t: 'Por día' }, { v: 'hora', t: 'Por hora' }], b.por, { leyenda: 'Cómo paga', cambio: 'borr-radio' })}</div>
               <div class="rejilla-2">
-                <div class="campo"><label for="pb-min">Desde</label><div class="prefijo"><span>S/</span><input class="entrada" id="pb-min" inputmode="decimal" data-entrada="borr" data-k="min" value="${esc(b.min)}" placeholder="${C.minimo(b.por, +b.horas, b.noche)}"></div></div>
+                ${campo('horasSemana', 'Horas por semana', 'inputmode="numeric" maxlength="3"', 'Sume las horas de toda la semana, por ejemplo 48.')}
+                ${campo('dias', 'Días por semana', 'inputmode="numeric" maxlength="1"')}
+              </div>
+              <div class="rejilla-2">
+                <div class="campo"><label for="pb-min">Desde</label><div class="prefijo"><span>S/</span><input class="entrada" id="pb-min" inputmode="decimal" data-entrada="borr" data-k="min" value="${esc(b.min)}" placeholder="${C.minimo(b.por, +b.horasSemana || 48, +b.dias || 6, b.noche)}"></div></div>
                 <div class="campo"><label for="pb-max">Hasta <span class="suave">(opcional)</span></label><div class="prefijo"><span>S/</span><input class="entrada" id="pb-max" inputmode="decimal" data-entrada="borr" data-k="max" value="${esc(b.max)}"></div></div>
               </div>
               <div id="pub-min"></div><div id="pub-ref"></div>
-              <div class="rejilla-2">
-                <div class="campo"><label for="pb-jornada">Jornada</label><select class="entrada" id="pb-jornada" data-cambio="borr-select" data-k="jornada">${['Tiempo completo', 'Medio tiempo', 'Por días', 'Prácticas'].map((x) => `<option${x === b.jornada ? ' selected' : ''}>${x}</option>`).join('')}</select></div>
-                <div class="campo"><label for="pb-horas">Horas al día</label><select class="entrada" id="pb-horas" data-cambio="borr-select" data-k="horas">${[4, 5, 6, 7, 8].map((x) => `<option value="${x}"${x === +b.horas ? ' selected' : ''}>${x} horas</option>`).join('')}</select></div>
-              </div>
+              <div class="campo"><label for="pb-jornada">Jornada</label><select class="entrada" id="pb-jornada" data-cambio="borr-select" data-k="jornada">${['Tiempo completo', 'Medio tiempo', 'Por días', 'Prácticas'].map((x) => `<option${x === b.jornada ? ' selected' : ''}>${x}</option>`).join('')}</select></div>
               ${campo('horario', 'Horario', 'placeholder="Por ejemplo: de 4:00 a 12:00, de lunes a sábado"')}
               <label class="casilla"><input type="checkbox" data-cambio="borr-check" data-k="noche"${b.noche ? ' checked' : ''}><span>Es de noche, entre las 22:00 y las 6:00<br><span class="chico suave">La ley pide 35 % más sobre el mínimo.</span></span></label>
             </section>
@@ -347,7 +357,7 @@
     E.avisos.push({
       id, sede: sedeElegida(b), negocio: D.negocioSesion, puesto: b.puesto.trim(), turno: b.turno.trim() || b.jornada, area: b.puesto.trim(), tipo: b.tipo, jornada: b.jornada,
       pago: { min: +b.min, ...(+b.max ? { max: +b.max } : {}), por: b.por }, horario: b.horario.trim(), modalidad: b.modalidad || 'Presencial',
-      sinExperiencia: !b.requisitos.some((r) => /año|mes|experiencia/i.test(r)), personas: +b.personas || 1, hace: 0, vence: 30, horas: +b.horas, noche: b.noche,
+      sinExperiencia: !b.requisitos.some((r) => /año|mes|experiencia/i.test(r)), personas: +b.personas || 1, hace: 0, vence: 30, horasSemana: +b.horasSemana, dias: +b.dias, noche: b.noche,
       resumen: b.resumen.trim(), funciones: tareas(b.funciones), beneficios: [...b.beneficios],
       requisitos: [...b.requisitos], preguntas: b.preguntas.filter((x) => x.trim()), cifras: { vistas: 0, postulan: 0 },
     });
@@ -621,7 +631,7 @@
     },
     duplicar: (el) => {
       const a = C.aviso(el.dataset.id), E = C.E;
-      E.borrador = { ...C.borradorVacio(), sede: a.sede, puesto: a.puesto, turno: a.turno, tipo: a.tipo, personas: a.personas, resumen: a.resumen || '', funciones: (a.funciones || []).join('\n'), requisitos: [...a.requisitos], preguntas: [...a.preguntas, '', ''].slice(0, 2), por: a.pago.por, min: String(a.pago.min), max: a.pago.max ? String(a.pago.max) : '', noche: !!a.noche, horario: a.horario, horas: a.horas || 8, jornada: a.jornada, distrito: C.neg(a.negocio).distrito, modalidad: a.modalidad, beneficios: [...(a.beneficios || [])] };
+      E.borrador = { ...C.borradorVacio(), sede: a.sede, puesto: a.puesto, turno: a.turno, tipo: a.tipo, personas: a.personas, resumen: a.resumen || '', funciones: (a.funciones || []).join('\n'), requisitos: [...a.requisitos], preguntas: [...a.preguntas, '', ''].slice(0, 2), por: a.pago.por, min: String(a.pago.min), max: a.pago.max ? String(a.pago.max) : '', noche: !!a.noche, horario: a.horario, horasSemana: String(a.horasSemana || 48), dias: String(a.dias || 6), jornada: a.jornada, distrito: C.neg(a.negocio).distrito, modalidad: a.modalidad, beneficios: [...(a.beneficios || [])] };
       C.ir('publicar'); C.toast('Copiamos el aviso. Revíselo y publíquelo.');
     },
     'cerrar-aviso': (el) => {
@@ -701,9 +711,9 @@
     },
     'contratar-si': (el) => {
       const E = C.E, p = q(el.dataset.id), a = C.aviso('a1'), c = C.capaArriba();
-      const v = parseFloat(c.querySelector('#ct-sueldo').value.replace(',', '')), min = C.minimo(a.pago.por, a.horas, a.noche);
+      const v = parseFloat(c.querySelector('#ct-sueldo').value.replace(',', '')), min = C.minimo(a.pago.por, a.horasSemana, a.dias, a.noche);
       const err = c.querySelector('#ct-err');
-      if (!(v >= min)) { err.hidden = false; err.innerHTML = `${ic('alerta', 'ic-16')}No puede ser menos de ${soles(min)} al mes, el mínimo desde el ${D.minimo.desde}.`; c.querySelector('#ct-sueldo').setAttribute('aria-invalid', 'true'); c.querySelector('#ct-sueldo').focus(); return; }
+      if (!(v >= min)) { err.hidden = false; err.innerHTML = `${ic('alerta', 'ic-16')}No puede ser menos de ${soles(min)} ${C.POR[a.pago.por]}, el mínimo desde el ${D.minimo.desde}.`; c.querySelector('#ct-sueldo').setAttribute('aria-invalid', 'true'); c.querySelector('#ct-sueldo').focus(); return; }
       const dia = c.querySelector('#ct-dia').value, hora = c.querySelector('#ct-hora').value;
       p.etapa = 'contratado'; p.primerDia = `${dia.toLowerCase()}, ${hora}`;
       E.miGente.unshift({ nombre: p.nombre, inicial: p.inicial, grupo: 'gente', d: `Empieza el ${dia.toLowerCase()} como ${a.puesto.toLowerCase()}.`, acepto: 'Hasta diciembre de 2027' });
@@ -887,7 +897,11 @@
       const E = C.E, b = E.borrador, errores = [];
       const marcar = (id) => { const i = document.getElementById(id); i?.setAttribute('aria-invalid', 'true'); errores.push(i); };
       if (!b.puesto.trim()) marcar('pb-puesto');
-      if (!b.min || parseFloat(b.min) < C.minimo(b.por, +b.horas, b.noche)) marcar('pb-min');
+      const h = +b.horasSemana, d = +b.dias;
+      const horasBien = Number.isInteger(h) && h >= 1, diasBien = Number.isInteger(d) && d >= 1 && d <= 7;
+      if (!horasBien || (diasBien && !C.horasCaben(h, d))) marcar('pb-horasSemana');
+      if (!diasBien) marcar('pb-dias');
+      if (!b.min || !horasBien || !diasBien || parseFloat(b.min) < C.minimo(b.por, h, d, b.noche)) marcar('pb-min');
       if (!b.horario.trim()) marcar('pb-horario');
       if (PEDIDOS(`${b.puesto} ${b.turno} ${b.extra} ${b.requisitos.join(' ')} ${b.preguntas.join(' ')}`).length) marcar('pb-extra');
       if (errores.length) { errores[0]?.focus(); C.toast('Revise lo marcado en rojo antes de publicar.', { icono: 'alerta' }); return; }
@@ -934,7 +948,7 @@
     },
     publicar: {
       mejora: ['Una sola pantalla en tres pasos, con el aviso armándose a la derecha mientras escribe.', 'El resumen, las tareas y los beneficios se escriben aquí y salen igual en el aviso.'],
-      nuevo: ['Elegir en qué sede se trabajará, con su mapa y sus datos a la vista. Una sede nueva espera su revisión.', 'El sueldo de referencia de la zona.', 'El mínimo legal se calcula solo: por mes, por día, por hora, por horas al día y de noche.', 'La revisión de frases que excluyen, con su cambio sugerido.', 'Freno a cualquier pedido de pago a quien postula.', 'Si se acabaron las publicaciones, ofrece pagar solo esa o cambiar de plan.'],
+      nuevo: ['Elegir en qué sede se trabajará, con su mapa y sus datos a la vista. Una sede nueva espera su revisión.', 'El sueldo de referencia de la zona.', 'El mínimo legal se calcula solo, como en producción: por mes, por día y por hora; con 4 horas o más al día en promedio, también lo del mes; y de noche.', 'La revisión de frases que excluyen, con su cambio sugerido.', 'Freno a cualquier pedido de pago a quien postula.', 'Si se acabaron las publicaciones, ofrece pagar solo esa o cambiar de plan.'],
       decidir: ['Las frases que se frenan: las confirma un abogado antes de salir.'],
     },
     'mi-gente': {

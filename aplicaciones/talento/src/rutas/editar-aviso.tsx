@@ -511,7 +511,15 @@ function Editor({
         </Boton>
         {error ? <AvisoDeError>{error}</AvisoDeError> : null}
         {aviso_ ? <Parrafo>{aviso_}</Parrafo> : null}
-        <Boton type="submit" intent="principal" ancho="completo" cargando={ocupado === "publicar"}>
+        {/* Una cosa a la vez: mientras guarda o publica, los dos esperan. «Publicar»
+            es el botón del formulario, y la tecla «Ir» de un campo lo toca. */}
+        <Boton
+          type="submit"
+          intent="principal"
+          ancho="completo"
+          cargando={ocupado === "publicar"}
+          disabled={ocupado !== null}
+        >
           {texto(ocupado === "publicar" ? "talento.editor.publicando" : "talento.editor.publicar")}
         </Boton>
         <Boton
@@ -519,6 +527,7 @@ function Editor({
           intent="secundario"
           ancho="completo"
           cargando={ocupado === "guardar"}
+          disabled={ocupado !== null}
           onClick={(e) => {
             const form = e.currentTarget.form;
             if (form) void guardar(form, false);

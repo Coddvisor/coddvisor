@@ -44,6 +44,61 @@ async function entrarComo(page: Page, correo: string, nombre: string) {
   await expect(page).toHaveURL(/\/cuenta$/);
 }
 
+/** Abre su negocio con el RUC activo de prueba y vuelve a su cuenta. */
+async function abrirNegocio(page: Page, razonSocial: string) {
+  await page.getByRole("link", { name: texto("talento.cuenta.abrir_negocio") }).click();
+  await page.getByLabel(texto("talento.abrir.ruc")).fill(RUC_DE_PRUEBA.activo);
+  await page.getByLabel(texto("talento.abrir.razon_social")).fill(razonSocial);
+  await page.getByLabel(texto("talento.abrir.direccion")).fill("Calle de Prueba 123");
+  await page.getByLabel(texto("talento.abrir.distrito")).fill("San Juan de Lurigancho");
+  await page.getByRole("button", { name: texto("talento.abrir.enviar") }).click();
+  await expect(
+    page.getByRole("region", { name: texto("talento.cuenta.su_negocio") }),
+  ).toBeVisible();
+}
+
+/** Lo que la página anota de cada pedido que escribe un aviso. */
+interface Vigilada {
+  escrituras: string[];
+  retener: boolean;
+  soltar: () => void;
+}
+
+/**
+ * Anota en la página cada pedido que escribe un aviso, en el momento en que
+ * sale. Con `retener`, el próximo espera hasta `soltar`: así la prueba actúa
+ * mientras el editor espera, sin depender de lo rápida que sea la máquina.
+ */
+async function vigilarEscrituras(page: Page) {
+  await page.evaluate(() => {
+    const w = window as unknown as Vigilada;
+    const original = window.fetch;
+    w.escrituras = [];
+    w.retener = false;
+    w.soltar = () => {};
+    window.fetch = async (entrada, opciones) => {
+      const metodo = opciones?.method ?? "GET";
+      const ruta = String(entrada);
+      if (metodo !== "GET" && ruta.startsWith("/api/talento/avisos")) {
+        w.escrituras.push(`${metodo} ${ruta}`);
+        if (w.retener) {
+          w.retener = false;
+          await new Promise<void>((listo) => {
+            w.soltar = listo;
+          });
+        }
+      }
+      return original(entrada, opciones);
+    };
+  });
+}
+const retener = (page: Page) =>
+  page.evaluate(() => {
+    (window as unknown as Vigilada).retener = true;
+  });
+const soltar = (page: Page) => page.evaluate(() => (window as unknown as Vigilada).soltar());
+const escrituras = (page: Page) => page.evaluate(() => (window as unknown as Vigilada).escrituras);
+
 /** axe sin faltas, en claro y en oscuro. */
 async function sinFaltas(page: Page, nombre: string) {
   for (const modo of ["light", "dark"] as const) {
@@ -68,15 +123,7 @@ test("RF-TAL-03: en el editor, 40 horas en 5 días a S/ 5.13 la hora quedan bajo
   test.setTimeout(120_000);
   const { correo, nombre } = PERSONAS.duenaEditor;
   await entrarComo(page, correo, nombre);
-  await page.getByRole("link", { name: texto("talento.cuenta.abrir_negocio") }).click();
-  await page.getByLabel(texto("talento.abrir.ruc")).fill(RUC_DE_PRUEBA.activo);
-  await page.getByLabel(texto("talento.abrir.razon_social")).fill("Bodega del Editor S.A.C.");
-  await page.getByLabel(texto("talento.abrir.direccion")).fill("Calle de Prueba 123");
-  await page.getByLabel(texto("talento.abrir.distrito")).fill("San Juan de Lurigancho");
-  await page.getByRole("button", { name: texto("talento.abrir.enviar") }).click();
-  await expect(
-    page.getByRole("region", { name: texto("talento.cuenta.su_negocio") }),
-  ).toBeVisible();
+  await abrirNegocio(page, "Bodega del Editor S.A.C.");
 
   // 1. La opción por hora, con más horas de las que caben en 2 días: lo dice la pantalla.
   await page.goto("/avisos/nuevo");
@@ -109,4 +156,54 @@ test("RF-TAL-03: en el editor, 40 horas en 5 días a S/ 5.13 la hora quedan bajo
   await publicar.click();
   await expect(page).toHaveURL(/\/avisos$/);
   await expect(page.getByText("Ayudante de bodega")).toBeVisible();
+});
+
+test("RF-TAL-03: el editor hace una cosa a la vez: mientras guarda, «Ir» en un campo no publica, y mientras publica, guardar no hace nada", async ({
+  page,
+}) => {
+  test.setTimeout(120_000);
+  const { correo, nombre } = PERSONAS.duenaEditorOcupado;
+  await entrarComo(page, correo, nombre);
+  await abrirNegocio(page, "Bodega del Editor Ocupado S.A.C.");
+
+  // Un aviso que se puede publicar, guardado una vez: desde aquí, cada pedido
+  // lleva la versión del aviso.
+  await page.goto("/avisos/nuevo");
+  const puesto = page.getByLabel(texto("talento.editor.puesto"));
+  await puesto.fill("Ayudante de almacén");
+  await page.getByLabel(texto("talento.editor.sueldo")).fill("5.98");
+  await page.getByLabel(texto("talento.editor.unidad")).selectOption({
+    label: texto("talento.unidades.hora"),
+  });
+  await page.getByLabel(texto("talento.editor.horas")).fill("40");
+  await page.getByLabel(texto("talento.editor.dias")).fill("5");
+  const guardar = page.getByRole("button", { name: texto("talento.editor.guardar") });
+  await guardar.click();
+  await expect(page).toHaveURL(/\/avisos\/[0-9a-f-]{36}$/);
+  await expect(guardar).toBeEnabled();
+  const ruta = `/api/talento/avisos/${new URL(page.url()).pathname.split("/").at(-1)}`;
+  await vigilarEscrituras(page);
+
+  // 1. Mientras guarda, la tecla «Ir» del teclado (Enter) en un campo no manda a publicar.
+  await retener(page);
+  await guardar.click();
+  await expect(page.getByRole("button", { name: texto("talento.editor.guardando") })).toBeVisible();
+  await puesto.press("Enter");
+  expect(await escrituras(page)).toEqual([`PUT ${ruta}`]);
+  await soltar(page);
+  await expect(page.getByText(texto("talento.editor.guardado"))).toBeVisible();
+
+  // 2. Mientras publica, tocar «Guardar sin publicar» no hace nada.
+  await retener(page);
+  await page.getByRole("button", { name: texto("talento.editor.publicar") }).click();
+  await expect(
+    page.getByRole("button", { name: texto("talento.editor.publicando") }),
+  ).toBeVisible();
+  await guardar.click({ force: true });
+  expect(await escrituras(page)).toEqual([`PUT ${ruta}`, `PUT ${ruta}`]);
+  await soltar(page);
+
+  // Se guardó dos veces, cada una cuando se pidió, y se publicó una sola.
+  await expect(page).toHaveURL(/\/avisos$/);
+  expect(await escrituras(page)).toEqual([`PUT ${ruta}`, `PUT ${ruta}`, `POST ${ruta}/publicar`]);
 });
