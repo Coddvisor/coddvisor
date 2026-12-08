@@ -31,7 +31,7 @@ import {
   Tarjeta,
   Titulo,
 } from "@coddvisor/ui-web";
-import { createRoute, notFound, redirect, useRouter } from "@tanstack/react-router";
+import { createRoute, notFound, redirect, useLocation, useRouter } from "@tanstack/react-router";
 import { useState } from "react";
 import { pedir, SIN_RED } from "../api.ts";
 import { catalogos, nombre } from "../catalogos.ts";
@@ -40,6 +40,13 @@ import { misPermisos, puede, sinNegocio } from "../negocio.ts";
 import { resumenDeOpcion } from "../opciones.ts";
 import { notaDelAviso, SITUACIONES } from "./avisos.tsx";
 import { raiz } from "./raiz.tsx";
+
+declare module "@tanstack/react-router" {
+  interface HistoryState {
+    /** El aviso nuevo se acaba de guardar: su página, al abrirse, lo dice. */
+    avisoGuardado?: boolean;
+  }
+}
 
 interface OpcionEnPantalla {
   readonly clave: string;
@@ -153,7 +160,11 @@ function Editor({
   const [malos, setMalos] = useState<ReadonlyMap<string, string>>(new Map());
   const [bajo, setBajo] = useState<ReadonlySet<number>>(new Set());
   const [error, setError] = useState<string | null>(null);
-  const [aviso_, setAviso] = useState<string | null>(null);
+  // Recién creado en el editor de antes, que acaba de pasar a esta página.
+  const recienGuardado = useLocation({ select: (l) => l.state.avisoGuardado === true });
+  const [aviso_, setAviso] = useState<string | null>(() =>
+    recienGuardado ? texto("talento.editor.guardado") : null,
+  );
   const [ocupado, setOcupado] = useState<"guardar" | "publicar" | "cerrar" | null>(null);
   // La versión que se vio: cambiar el aviso la manda, para no pisar lo que otro guardó.
   const [version, setVersion] = useState<number | null>(aviso?.version ?? null);
@@ -257,9 +268,19 @@ function Editor({
     if (!guardado.ok) return fallo(guardado, form);
     setVersion(guardado.datos.version);
     if (!publicar) {
+      // Un aviso nuevo se sigue editando en su página, que monta otro editor.
+      // Este sigue ocupado hasta que aquel lo reemplace: lo que se toque
+      // mientras esa página carga no se pierde ni sale dos veces. Que quedó
+      // guardado lo dice aquel.
+      if (!aviso)
+        return void (await router.navigate({
+          to: "/avisos/$id",
+          params: { id },
+          replace: true,
+          state: { avisoGuardado: true },
+        }));
       setOcupado(null);
       setAviso(texto("talento.editor.guardado"));
-      if (!aviso) await router.navigate({ to: "/avisos/$id", params: { id }, replace: true });
       return;
     }
     const r = await pedir<ResultadoDePublicar>(`/api/talento/avisos/${id}/publicar`, {
