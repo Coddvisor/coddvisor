@@ -178,6 +178,34 @@ comment on column control.reportes_del_dia.version is 'Sube en cada cambio. La p
 select nucleo.preparar_tabla('control.reportes_del_dia', 'control');
 select nucleo.prohibir_borrado('control.reportes_del_dia');
 
+-- Lo que solo se cuenta, si vino de una cuenta, deja la cuenta y la hora: sin
+-- eso, pasado el tope del aviso, la cuenta reportaba sin su propio tope
+-- (revisión adversaria de R5). Sin el aviso ni el motivo: eso va en
+-- reportes_del_dia. Son pocas filas: cada cuenta llega a su tope del día.
+create table control.reporte_contado_de_cuenta (
+  id uuid not null,
+  cuenta_id uuid,
+  reportado_en timestamptz not null,
+  creado_en timestamptz not null,
+  creado_por uuid,
+  actualizado_en timestamptz not null,
+  actualizado_por uuid,
+  version integer not null,
+  constraint reporte_contado_de_cuenta_pkey primary key (id),
+  constraint reporte_contado_de_cuenta_cuenta_fkey foreign key (cuenta_id) references control.cuenta (id) on delete restrict
+);
+comment on table control.reporte_contado_de_cuenta is 'Cada reporte con cuenta que llegó pasado el tope del aviso (RF-TAL-17): solo se contó en control.reportes_del_dia, y aquí queda su cuenta y su hora para que cuente en el tope de la cuenta (talento.reportes_por_cuenta_al_dia). Sin el aviso, sin el motivo y nunca la IP. Solo se anexa; lo único que cambia es la cuenta, que se vacía al olvidar a la persona o cuando ya pasó el día que cuenta.';
+comment on column control.reporte_contado_de_cuenta.id is 'UUIDv7.';
+comment on column control.reporte_contado_de_cuenta.cuenta_id is 'La cuenta que reportó. Vacía si se olvidó a la persona o si ya pasó el día que cuenta para su tope. El equipo nunca la ve.';
+comment on column control.reporte_contado_de_cuenta.reportado_en is 'Cuándo reportó.';
+comment on column control.reporte_contado_de_cuenta.creado_en is 'Cuándo se anotó. Lo pone la base.';
+comment on column control.reporte_contado_de_cuenta.creado_por is 'Siempre vacío: la puerta lo escribe sin cuenta. Lo pone la base.';
+comment on column control.reporte_contado_de_cuenta.actualizado_en is 'Cuándo cambió (solo al vaciar la cuenta). Lo pone la base.';
+comment on column control.reporte_contado_de_cuenta.actualizado_por is 'Siempre vacío: se vacía como el sistema. Lo pone la base.';
+comment on column control.reporte_contado_de_cuenta.version is 'Sube en cada cambio. La pone la base.';
+select nucleo.preparar_tabla('control.reporte_contado_de_cuenta', 'control');
+select nucleo.prohibir_borrado('control.reporte_contado_de_cuenta');
+
 -- Un reporte solo se anexa: lo único que cambia es su cuenta, que se vacía.
 create function empleo.reporte_solo_vacia_la_cuenta() returns trigger
   language plpgsql
@@ -200,7 +228,27 @@ create trigger solo_vacia_la_cuenta before update on control.reporte_de_aviso
   for each row execute function empleo.reporte_solo_vacia_la_cuenta();
 alter table control.reporte_de_aviso enable always trigger solo_vacia_la_cuenta;
 
+create function empleo.reporte_contado_solo_vacia_la_cuenta() returns trigger
+  language plpgsql
+  set search_path = ''
+  as $$
+begin
+  if new.cuenta_id is null and old.cuenta_id is not null
+     and (new.id, new.reportado_en, new.estado) is not distinct from (old.id, old.reportado_en, old.estado) then
+    return new;
+  end if;
+  raise exception 'Un reporte contado solo se anexa: lo único que cambia es su cuenta, que se vacía' using errcode = 'CV002';
+end
+$$;
+comment on function empleo.reporte_contado_solo_vacia_la_cuenta() is 'Frena todo cambio de control.reporte_contado_de_cuenta que no sea vaciar su cuenta (al olvidar a la persona, o pasado el día que cuenta para su tope).';
+create trigger solo_vacia_la_cuenta before update on control.reporte_contado_de_cuenta
+  for each row execute function empleo.reporte_contado_solo_vacia_la_cuenta();
+alter table control.reporte_contado_de_cuenta enable always trigger solo_vacia_la_cuenta;
+
 -- Los sellos los pone la base (BD-09).
+create trigger sello before insert or update on control.reporte_contado_de_cuenta
+  for each row execute function nucleo.sellar_fila_de_control();
+alter table control.reporte_contado_de_cuenta enable always trigger sello;
 create trigger sello before insert or update on control.reporte_de_aviso
   for each row execute function nucleo.sellar_fila_de_control();
 alter table control.reporte_de_aviso enable always trigger sello;
@@ -216,6 +264,11 @@ create index reporte_de_aviso_del_caso on control.reporte_de_aviso (revision_id,
 create index reporte_de_aviso_negocio on control.reporte_de_aviso (negocio_id, aviso_publicado_id);
 -- Sin índice por motivo: el catálogo no se borra (prohibir_borrado), como nucleo.moneda (BD-07).
 create index reportes_del_dia_aviso on control.reportes_del_dia (aviso_publicado_id, dia);
+create index reporte_contado_de_la_cuenta on control.reporte_contado_de_cuenta (cuenta_id, reportado_en)
+  where cuenta_id is not null;
+-- El trabajo anonimizar_vencidos vacía la cuenta pasado el día (RF-TAL-20).
+create index reporte_contado_con_cuenta on control.reporte_contado_de_cuenta (reportado_en)
+  where cuenta_id is not null;
 
 -- ---------------------------------------------------------------------------
 -- La política de los reportes, con fecha (D3 y D4)
@@ -283,13 +336,18 @@ begin
   end if;
   select d.negocio_id into strict v_negocio from control.aviso_publicado_de d where d.aviso_publicado_id = p_aviso;
 
-  -- El tope de la cuenta: en las últimas 24 horas; el detalle dice cuándo se libera.
+  -- El tope de la cuenta: en las últimas 24 horas, lo guardado y lo que solo
+  -- se contó pasado el tope del aviso; el detalle dice cuándo se libera.
   if p_cuenta is not null then
     v_tope := empleo.politica_de_hoy(v_publicado.pais_codigo, 'talento.reportes_por_cuenta_al_dia');
     select min(x.reportado_en) into v_primero from (
-      select r.reportado_en from control.reporte_de_aviso r
-        where r.cuenta_id = p_cuenta and r.reportado_en > pg_catalog.now() - interval '1 day'
-        order by r.reportado_en desc limit v_tope) x
+      select y.reportado_en from (
+        select r.reportado_en from control.reporte_de_aviso r
+          where r.cuenta_id = p_cuenta and r.reportado_en > pg_catalog.now() - interval '1 day'
+        union all
+        select k.reportado_en from control.reporte_contado_de_cuenta k
+          where k.cuenta_id = p_cuenta and k.reportado_en > pg_catalog.now() - interval '1 day') y
+        order by y.reportado_en desc limit v_tope) x
       having count(*) >= v_tope;
     if v_primero is not null then
       raise exception 'La cuenta llegó al tope de reportes del día' using errcode = 'CV082',
@@ -347,6 +405,11 @@ begin
       values (v_caso.id, v_hoy, p_aviso, p_motivo, 1)
       on conflict (revision_id, dia, motivo_codigo) do update
         set de_mas = control.reportes_del_dia.de_mas + 1;
+    -- Con cuenta, su cuenta y su hora quedan para su tope del día.
+    if p_cuenta is not null then
+      insert into control.reporte_contado_de_cuenta (id, cuenta_id, reportado_en)
+        values (nucleo.uuid_nuevo(), p_cuenta, pg_catalog.clock_timestamp());
+    end if;
   else
     insert into control.reporte_de_aviso (id, op_id, aviso_publicado_id, negocio_id, revision_id, motivo_codigo, origen,
         numero_de_version, cuenta_id, reportado_en)
@@ -358,7 +421,7 @@ begin
   return 'recibido';
 end
 $$;
-comment on function empleo.anotar_reporte(uuid, uuid, text, uuid, text, boolean) is 'Anota un reporte (RF-TAL-17) con el motivo de la lista (22023 si no), el op_id trabado (lo mismo: recibido sin sumar; otros datos: CV051), el aviso a la vista (o, desde una postulación, aunque ya no lo esté; si no, CV043), el tope de la cuenta en 24 horas (CV082 con cuándo se libera) y el candado del negocio. Se suma al caso pendiente del aviso, o al último resuelto si sigue valiendo (D4; un motivo más grave que los del caso desestimado abre uno nuevo), o abre uno, y sube la gravedad del caso; pasado el tope del aviso en el día solo se cuenta por motivo (el primero de un caso nuevo siempre se guarda). Escribe el caso sin cuenta. Nunca la IP. La llaman solo empleo.reportar_aviso y empleo.reportar_desde_postulacion.';
+comment on function empleo.anotar_reporte(uuid, uuid, text, uuid, text, boolean) is 'Anota un reporte (RF-TAL-17) con el motivo de la lista (22023 si no), el op_id trabado (lo mismo: recibido sin sumar; otros datos: CV051), el aviso a la vista (o, desde una postulación, aunque ya no lo esté; si no, CV043), el tope de la cuenta en 24 horas, también con lo que solo se contó (CV082 con cuándo se libera), y el candado del negocio. Se suma al caso pendiente del aviso, o al último resuelto si sigue valiendo (D4; un motivo más grave que los del caso desestimado abre uno nuevo), o abre uno, y sube la gravedad del caso; pasado el tope del aviso en el día solo se cuenta por motivo (el primero de un caso nuevo siempre se guarda), y si vino de una cuenta deja su cuenta y su hora en control.reporte_contado_de_cuenta. Escribe el caso sin cuenta. Nunca la IP. La llaman solo empleo.reportar_aviso y empleo.reportar_desde_postulacion.';
 
 create function empleo.reportar_aviso(p_op_id uuid, p_aviso uuid, p_motivo text) returns text
   language plpgsql volatile
@@ -800,14 +863,16 @@ begin
   -- su cola. Solo cuenta un caso de primer aviso: uno de cancelaciones aprobado no aprueba al negocio.
   -- RF-TAL-17: un aviso que el equipo retiró por un reporte vuelve a su cola,
   -- aunque el negocio ya esté aprobado, hasta que el equipo apruebe esa vuelta.
-  v_retirado := exists (select 1 from control.revision_del_equipo r
-                        where r.negocio_id = v_tenant and r.aviso_id = p_aviso_id and r.motivo_de_entrada = 'reporte'
-                          and r.situacion = 'rechazada' and r.estado = 'activo')
-                and (select r.situacion from control.revision_del_equipo r
-                      where r.negocio_id = v_tenant and r.aviso_id = p_aviso_id
-                        and r.motivo_de_entrada in ('reporte', 'aviso_retirado') and r.situacion <> 'pendiente'
-                        and r.estado = 'activo'
-                      order by r.resuelto_en desc, r.id desc limit 1) is distinct from 'aprobada';
+  -- Cada retiro pide su propia vuelta aprobada (un aviso retirado no vuelve a
+  -- la vista sin una, así que no hay dos retiros sin una vuelta entre ellos):
+  -- desestimar otro reporte después no cuenta como vuelta aprobada (revisión
+  -- adversaria de R5).
+  v_retirado := (select count(*) from control.revision_del_equipo r
+                  where r.negocio_id = v_tenant and r.aviso_id = p_aviso_id and r.motivo_de_entrada = 'reporte'
+                    and r.situacion = 'rechazada' and r.estado = 'activo')
+                > (select count(*) from control.revision_del_equipo r
+                    where r.negocio_id = v_tenant and r.aviso_id = p_aviso_id and r.motivo_de_entrada = 'aviso_retirado'
+                      and r.situacion = 'aprobada' and r.estado = 'activo');
   if not v_retirado
      and exists (select 1 from control.revision_del_equipo r
                  where r.negocio_id = v_tenant and r.motivo_de_entrada = 'primer_aviso' and r.situacion = 'aprobada'
@@ -918,8 +983,9 @@ begin
     where postulacion_id = any(v_ids);
   update empleo.bloqueo set cuenta_id = null, olvidado_en = pg_catalog.now(), estado = 'eliminado'
     where cuenta_id = v_cuenta;
-  -- Sus reportes quedan en su caso, sin su cuenta.
+  -- Sus reportes quedan en su caso, sin su cuenta, y lo que solo se contó, sin su cuenta.
   update control.reporte_de_aviso set cuenta_id = null where cuenta_id = v_cuenta;
+  update control.reporte_contado_de_cuenta set cuenta_id = null where cuenta_id = v_cuenta;
   -- Lo que el negocio guardó para repetir sus mensajes lleva la huella de su
   -- texto: se vacía también, abriendo cada negocio solo para eso. Repetir ese
   -- op_id después da CV051.

@@ -89,6 +89,8 @@ Del plano de control:
 | `control.cancelacion_del_negocio` | Cada entrevista aceptada que un negocio canceló, sin datos de la persona: cuenta las cancelaciones de la política sin recorrer postulaciones, que son de la persona |
 | `control.reporte_de_aviso` | Los reportes, con su motivo de una lista cerrada (`empleo.motivo_de_reporte`) y el caso de la cola al que se sumaron. Sin IP ni texto libre; la cuenta de quien reportó solo cuenta su tope y se vacía al olvidarla. El equipo nunca la ve |
 | `control.reportes_del_dia` | Los reportes de un aviso pasado el tope del día (`talento.reportes_por_aviso_al_dia`): solo se cuentan por motivo, sin fila propia, para que una avalancha no llene la base; su motivo sube igual la prioridad del caso |
+| `control.reporte_contado_de_cuenta` | De lo que solo se contó pasado el tope del aviso, si vino de una cuenta: solo la cuenta y la hora, para que cuente en el tope de la cuenta (`talento.reportes_por_cuenta_al_dia`). Sin aviso, motivo ni IP; la cuenta se vacía al olvidarla y, pasado el día, con el trabajo `anonimizar_vencidos` |
+| `control.intento_de_revisar_ruc` | Cuándo el trabajo `revisar_ruc` planeó por última vez consultar el RUC de cada negocio: uno cuyo país no tiene consulta, o cuya consulta no responde, va al final de la fila y no tapa a los demás |
 | `control.olvido` | Solo el identificador resumido de cada persona olvidada. Se guarda también fuera de la base, para volver a olvidar después de restaurar una copia |
 
 Lo público (clase `comun`, con un rol de solo lectura):

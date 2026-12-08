@@ -260,6 +260,37 @@ describe("RF-TAL-04: el trabajo revisar_ruc", () => {
       assert.notInclude(planeados, sinAvisos.negocio);
     });
   });
+
+  it("RF-TAL-04: un negocio que no se pudo consultar no tapa a los demás en la vuelta siguiente", async () => {
+    const uno = await negocioNuevo(db);
+    await avisoVisible(db, uno, t);
+    const otro = await negocioNuevo(db);
+    await avisoVisible(db, otro, t);
+    await enTransaccion(db, async () => {
+      await db.exec("alter table control.verificacion_negocio disable trigger inmutable");
+      // Todo lo demás, reciente: solo estos dos esperan, y uno espera más.
+      await db.query("update control.verificacion_negocio set consultado_en = now()");
+      await db.query(
+        "update control.verificacion_negocio set consultado_en = now() - interval '30 hours' where negocio_id = $1",
+        [uno.negocio],
+      );
+      await db.query(
+        "update control.verificacion_negocio set consultado_en = now() - interval '26 hours' where negocio_id = $1",
+        [otro.negocio],
+      );
+      await db.exec("alter table control.verificacion_negocio enable always trigger inmutable");
+      const planear = () =>
+        comoTrabajos(async () =>
+          (
+            await db.query<{ n: string }>("select n from empleo.trabajo_negocios_por_revisar(1) n")
+          ).rows.map((f) => f.n),
+        );
+      // La primera vuelta toma el de la consulta más vieja; su consulta no
+      // responde y no anota nada. La siguiente toma al otro.
+      assert.deepStrictEqual(await planear(), [uno.negocio]);
+      assert.deepStrictEqual(await planear(), [otro.negocio]);
+    });
+  });
 });
 
 // ---------------------------------------------------------------------------
@@ -391,7 +422,7 @@ describe("RF-TAL-20: lo que vence se anonimiza", () => {
     });
   });
 
-  it("RF-TAL-20: un perfil sin uso se olvida entero, con las reglas de los integrantes", async () => {
+  it("RF-TAL-20: un perfil sin uso se olvida entero; el de un integrante de un negocio o del equipo, no", async () => {
     const sola = await personaConPerfil(db);
     const g = await negocioNuevo(db);
     await enPersona(db, g.cuenta, () => guardarPerfil(db));
@@ -408,7 +439,7 @@ describe("RF-TAL-20: lo que vence se anonimiza", () => {
         "select count(*)::int as n from control.olvido",
       );
       const v = await anonimizarTodo();
-      assert.strictEqual(v.perfiles, 2);
+      assert.strictEqual(v.perfiles, 1);
       const perfil = (cuenta: string) =>
         db
           .query<{ n: number }>(
@@ -417,7 +448,8 @@ describe("RF-TAL-20: lo que vence se anonimiza", () => {
           )
           .then((r) => r.rows[0]?.n);
       assert.strictEqual(await perfil(sola), 0);
-      assert.strictEqual(await perfil(g.cuenta), 0);
+      // El dueño de un negocio es integrante: su perfil sigue (RF-TAL-20).
+      assert.strictEqual(await perfil(g.cuenta), 1);
       assert.strictEqual(await perfil(delEquipo.cuenta), 1);
       assert.strictEqual(await perfil(activa), 1);
       const estado = (cuenta: string) =>
@@ -427,7 +459,7 @@ describe("RF-TAL-20: lo que vence se anonimiza", () => {
             [cuenta],
           )
           .then((r) => r.rows[0]);
-      // Sin membresías, su identidad se olvida; el dueño de un negocio conserva su nombre.
+      // Sin membresías, su identidad se olvida; el dueño de un negocio, ni se toca.
       assert.strictEqual((await estado(sola))?.estado, "eliminado");
       assert.deepStrictEqual(await estado(g.cuenta), {
         estado: "activo",

@@ -13,8 +13,12 @@
 --     talento.dias_para_anonimizar_postulacion, la postulación de las vistas
 --     más viejas que talento.dias_de_vistas (la lectura sigue contada), el
 --     perfil sin uso por talento.dias_perfil_sin_uso (olvido completo, por el
---     camino de olvidar_persona y sus reglas de integrantes) y la cuenta de
---     los reportes resueltos hace más de talento.dias_de_reportes.
+--     camino de olvidar_persona, salvo el de un integrante activo de un
+--     negocio o del equipo de Coddvisor) y la cuenta de los reportes
+--     resueltos hace más de talento.dias_de_reportes.
+--   Cada negocio que revisar_ruc planea queda anotado con la hora en
+--   control.intento_de_revisar_ruc: el que no se puede consultar no tapa a
+--   los demás.
 -- No hay un trabajo que cierre los avisos vencidos: se ocultan al leer (D9).
 -- Las funciones de los trabajos se llaman empleo.trabajo_*, son las únicas
 -- que ejecuta coddvisor_trabajos y sellan como el sistema (sin cuenta), como
@@ -23,10 +27,18 @@
 -- Error propio nuevo:
 --   CV083  una función de los trabajos se llamó fuera de su rol o con un contexto abierto
 -- Usa también CV043 y CV070.
--- El orden de los candados: el de la fila (for update skip locked, en orden
--- de id) y después, sin esperar, el de la persona (pg_try_advisory_xact_lock
--- de empleo.persona|cuenta): si otra operación de la persona lo tiene, esa
--- fila queda para la próxima vuelta. El del negocio, como publicar.
+-- El orden de los candados, sin esperar nunca por otra operación:
+--   - Primero el de la persona (pg_try_advisory_xact_lock de
+--     empleo.persona|cuenta) y después la fila (for update skip locked, en
+--     orden de id): si otra operación de la persona o de la fila los tiene,
+--     esa fila queda para la próxima vuelta.
+--   - El perfil sin uso, además, con el candado de la persona tomado: vuelve a
+--     mirar su última entrada, y traba todas sus postulaciones con «nowait»
+--     dentro de un punto de guardado. Si una está trabada (retirar un aviso,
+--     una lectura del negocio), o si algo espera más que lock_timeout o se
+--     traba (deadlock), el punto de guardado se deshace y la persona queda
+--     para la próxima vuelta, sin deshacer la vuelta entera.
+--   - El del negocio, como publicar.
 -- Corre en una sola transacción, la del aplicador.
 set local lock_timeout = '1s';
 set local statement_timeout = '30s';
@@ -65,25 +77,34 @@ create index operacion_resultado on empleo.operacion (tenant_id, resultado_id);
 create index postulacion_sin_olvidar on empleo.postulacion (aviso_publicado_id) where situacion <> 'olvidada';
 create index postulacion_vista_leida on control.postulacion_vista (leido_en) where postulacion_id is not null;
 create index sesion_de_la_cuenta on control.sesion (cuenta_id, actualizado_en);
+create index membresia_de_cuenta_activa on control.membresia_de_cuenta (cuenta_id)
+  where situacion_de_la_membresia = 'activa';
 create index reporte_de_aviso_del_caso_con_cuenta on control.reporte_de_aviso (revision_id) where cuenta_id is not null;
 
 -- ---------------------------------------------------------------------------
--- La puerta de identidad: qué cuentas no entran desde una fecha
+-- Las puertas de identidad: quién no entra desde una fecha y quién es integrante
 -- ---------------------------------------------------------------------------
-create function identidad.ultima_entrada_antes_de(p_fecha timestamptz, p_cursor uuid, p_lote integer)
+create function identidad.ultima_entrada_antes_de(p_fecha timestamptz, p_cuentas uuid[])
   returns setof uuid
   language sql stable
   set search_path = ''
   as $$
     select c.id from control.cuenta c
-      where c.estado <> 'eliminado' and c.creado_en < p_fecha
-        and (p_cursor is null or c.id > p_cursor)
+      where c.id = any(p_cuentas) and c.estado <> 'eliminado' and c.creado_en < p_fecha
         and not exists (select 1 from control.sesion s
                         where s.cuenta_id = c.id and greatest(s.creado_en, s.actualizado_en) >= p_fecha)
       order by c.id
-      limit p_lote
   $$;
-comment on function identidad.ultima_entrada_antes_de(timestamptz, uuid, integer) is 'Las cuentas vivas que nacieron antes de la fecha y no entraron ni usaron una sesión desde entonces, en orden de id, después del cursor (vacío: desde el principio) y hasta el lote. Es la puerta de identidad para saber qué perfiles no se usan (RF-TAL-20): empleo no lee control.sesion. La llama solo empleo.trabajo_anonimizar_vencidos; la aplicación no la ejecuta.';
+comment on function identidad.ultima_entrada_antes_de(timestamptz, uuid[]) is 'De las cuentas dadas, las vivas que nacieron antes de la fecha y no entraron ni usaron una sesión desde entonces, en orden de id. Es la puerta de identidad para saber qué perfiles no se usan (RF-TAL-20): empleo no lee control.sesion. La llama solo empleo.trabajo_anonimizar_vencidos (antes de olvidar, otra vez con el candado de la persona tomado); la aplicación no la ejecuta.';
+
+create function identidad.es_integrante(p_cuenta uuid) returns boolean
+  language sql stable
+  set search_path = ''
+  as $$
+    select exists (select 1 from control.membresia_de_cuenta m
+                   where m.cuenta_id = p_cuenta and m.situacion_de_la_membresia = 'activa')
+  $$;
+comment on function identidad.es_integrante(uuid) is 'Si la cuenta tiene hoy una membresía activa en algún negocio. La llama empleo.trabajo_anonimizar_vencidos: el perfil sin uso de un integrante no se olvida (RF-TAL-20). La aplicación no la ejecuta.';
 
 -- ---------------------------------------------------------------------------
 -- Quién llama a un trabajo
@@ -131,15 +152,49 @@ comment on function empleo.revisar_lote(integer) is 'Frena con 22023 un lote de 
 -- ---------------------------------------------------------------------------
 -- revisar_ruc (RF-TAL-04)
 -- ---------------------------------------------------------------------------
+-- Cuándo se planeó por última vez revisar el RUC de cada negocio. Un negocio
+-- que no se puede revisar (su país no tiene consulta, o la consulta no
+-- responde) no anota ninguna consulta: sin esto, quedaba primero en cada
+-- vuelta y tapaba a los demás (revisión de R5).
+create table control.intento_de_revisar_ruc (
+  negocio_id uuid not null,
+  intentado_en timestamptz not null,
+  creado_en timestamptz not null,
+  creado_por uuid,
+  actualizado_en timestamptz not null,
+  actualizado_por uuid,
+  version integer not null,
+  constraint intento_de_revisar_ruc_pkey primary key (negocio_id),
+  constraint intento_de_revisar_ruc_negocio_fkey foreign key (negocio_id) references nucleo.tenant (id) on delete restrict
+);
+comment on table control.intento_de_revisar_ruc is 'Cuándo el trabajo revisar_ruc planeó por última vez consultar el RUC de cada negocio (RF-TAL-04), haya respondido o no la consulta. Ordena la vuelta siguiente: el negocio que no se pudo consultar va después de los que esperan, y no los tapa. Una fila por negocio, que se actualiza. Sin datos de una persona.';
+comment on column control.intento_de_revisar_ruc.negocio_id is 'El negocio. No se llama tenant_id: esta tabla es del plano de control.';
+comment on column control.intento_de_revisar_ruc.intentado_en is 'Cuándo se planeó la última consulta.';
+comment on column control.intento_de_revisar_ruc.creado_en is 'Cuándo se planeó la primera. Lo pone la base.';
+comment on column control.intento_de_revisar_ruc.creado_por is 'Siempre vacío: la escribe el trabajo, sin cuenta. Lo pone la base.';
+comment on column control.intento_de_revisar_ruc.actualizado_en is 'Cuándo cambió. Lo pone la base.';
+comment on column control.intento_de_revisar_ruc.actualizado_por is 'Siempre vacío: la escribe el trabajo, sin cuenta. Lo pone la base.';
+comment on column control.intento_de_revisar_ruc.version is 'Sube en cada cambio. La pone la base.';
+select nucleo.preparar_tabla('control.intento_de_revisar_ruc', 'control');
+select nucleo.prohibir_borrado('control.intento_de_revisar_ruc');
+create trigger sello before insert or update on control.intento_de_revisar_ruc
+  for each row execute function nucleo.sellar_fila_de_control();
+alter table control.intento_de_revisar_ruc enable always trigger sello;
+
 create function empleo.trabajo_negocios_por_revisar(p_lote integer) returns setof uuid
-  language plpgsql stable
+  language plpgsql volatile
   security definer
   set search_path = ''
   as $$
+declare
+  v_negocios uuid[];
 begin
   perform empleo.revisar_trabajo();
   perform empleo.revisar_lote(p_lote);
-  return query
+  perform nucleo.firmar_contexto(null, null);
+  -- Primero el que hace más que no se consulta ni se intenta: uno que no se
+  -- puede consultar queda al final de la fila hasta que le toque otra vez.
+  v_negocios := array(
     with vistos as (
       select distinct d.negocio_id, p.pais_codigo
         from empleo.aviso_publicado p
@@ -149,14 +204,19 @@ begin
     select v.negocio_id from vistos v
       cross join lateral (select max(r.consultado_en) as ultima from control.verificacion_negocio r
                           where r.negocio_id = v.negocio_id and r.estado = 'activo') u
+      left join control.intento_de_revisar_ruc i on i.negocio_id = v.negocio_id
       where u.ultima is null
          or u.ultima < pg_catalog.now()
                        - pg_catalog.make_interval(hours => empleo.politica_de_hoy(v.pais_codigo, 'talento.horas_entre_revisiones_de_ruc'))
-      order by u.ultima nulls first, v.negocio_id
-      limit p_lote;
+      order by greatest(u.ultima, i.intentado_en) nulls first, v.negocio_id
+      limit p_lote);
+  insert into control.intento_de_revisar_ruc (negocio_id, intentado_en)
+    select n, pg_catalog.now() from pg_catalog.unnest(v_negocios) n
+    on conflict (negocio_id) do update set intentado_en = excluded.intentado_en;
+  return query select n from pg_catalog.unnest(v_negocios) with ordinality x(n, o) order by o;
 end
 $$;
-comment on function empleo.trabajo_negocios_por_revisar(integer) is 'Los negocios con avisos a la vista y sin vencer cuya última consulta del RUC es más vieja que talento.horas_entre_revisiones_de_ruc de su país, vigente hoy (sin una, CV070): primero el de la consulta más vieja, hasta el lote (de 1 a 1000). Solo coddvisor_trabajos sin contexto (CV083).';
+comment on function empleo.trabajo_negocios_por_revisar(integer) is 'Los negocios con avisos a la vista y sin vencer cuya última consulta del RUC es más vieja que talento.horas_entre_revisiones_de_ruc de su país, vigente hoy (sin una, CV070): primero el que hace más que no se consulta ni se intenta, hasta el lote (de 1 a 1000). Anota el intento de cada uno en control.intento_de_revisar_ruc: uno que no se puede consultar no tapa a los demás. Solo coddvisor_trabajos sin contexto (CV083).';
 grant execute on function empleo.trabajo_negocios_por_revisar(integer) to coddvisor_trabajos;
 
 create function empleo.trabajo_ruc_de(p_negocio uuid, out pais_codigo text, out identificador text, out consultado_en timestamptz)
@@ -220,7 +280,8 @@ grant execute on function empleo.trabajo_anotar_verificacion(uuid, uuid, text, t
 -- ---------------------------------------------------------------------------
 -- anonimizar_vencidos (RF-TAL-20)
 -- ---------------------------------------------------------------------------
-create function empleo.trabajo_anonimizar_vencidos(p_lote integer, p_cursor uuid) returns jsonb
+create function empleo.trabajo_anonimizar_vencidos(p_lote integer, p_cursor uuid, p_perfiles boolean default true)
+  returns jsonb
   language plpgsql volatile
   security definer
   set search_path = ''
@@ -236,6 +297,9 @@ declare
   v_leidas integer := 0;
   v_cursor uuid;
   v_hasta timestamptz;
+  v_sin_uso_desde timestamptz;
+  v_leidas_reportes integer;
+  v_cuentas uuid[];
 begin
   perform empleo.revisar_trabajo();
   perform empleo.revisar_lote(p_lote);
@@ -286,28 +350,44 @@ begin
   get diagnostics v_vistas = row_count;
 
   -- 3. El perfil sin uso: olvido completo, por el camino de olvidar_persona
-  -- (D8), con sus reglas de integrantes. Una persona no es de un país: rige
-  -- el plazo de todo país. No anota control.olvido: si una copia vieja
-  -- vuelve, la próxima vuelta lo vence otra vez.
-  for v_cuenta in
-    select u from identidad.ultima_entrada_antes_de(
-      v_ahora - pg_catalog.make_interval(days => empleo.politica_de_hoy(null, 'talento.dias_perfil_sin_uso')),
-      p_cursor, p_lote) u
-  loop
-    v_leidas := v_leidas + 1;
-    v_cursor := v_cuenta;
-    continue when not exists (select 1 from empleo.perfil_postulante f where f.cuenta_id = v_cuenta);
-    -- Una cuenta del equipo de Coddvisor con su rol vigente no se olvida (CV072): se salta.
-    continue when exists (select 1 from control.equipo_coddvisor e
-                          where e.cuenta_id = v_cuenta and e.estado = 'activo'
-                            and (e.vigente_hasta is null or v_ahora < e.vigente_hasta));
-    continue when not pg_catalog.pg_try_advisory_xact_lock(
-      pg_catalog.hashtextextended('empleo.persona|' || v_cuenta::text, 0));
-    perform empleo.olvidar_persona_de(v_cuenta, false);
-    -- Olvidar cierra la puerta al terminar: se vuelve a abrir para la siguiente.
-    perform nucleo.abrir_puerta('empleo.anonimizar_vencidos');
-    v_perfiles := v_perfiles + 1;
-  end loop;
+  -- (D8), salvo si es integrante activo de un negocio o del equipo de
+  -- Coddvisor (RF-TAL-20). Una persona no es de un país: rige el plazo de
+  -- todo país. Recorre los perfiles (no todas las cuentas) en orden de
+  -- cuenta, desde el cursor. No anota control.olvido: si una copia vieja
+  -- vuelve, la próxima vuelta lo vence otra vez. Con p_perfiles en falso
+  -- (la corrida ya recorrió todos), no la hace.
+  if p_perfiles then
+    v_sin_uso_desde := v_ahora - pg_catalog.make_interval(days => empleo.politica_de_hoy(null, 'talento.dias_perfil_sin_uso'));
+    v_cuentas := array(select f.cuenta_id from empleo.perfil_postulante f
+                         where f.cuenta_id is not null and (p_cursor is null or f.cuenta_id > p_cursor)
+                         order by f.cuenta_id
+                         limit p_lote);
+    v_leidas := coalesce(pg_catalog.cardinality(v_cuentas), 0);
+    v_cursor := v_cuentas[v_leidas];
+    for v_cuenta in select u from identidad.ultima_entrada_antes_de(v_sin_uso_desde, v_cuentas) u loop
+      continue when identidad.es_integrante(v_cuenta);
+      -- Una cuenta del equipo de Coddvisor con su rol vigente no se olvida (CV072): se salta.
+      continue when exists (select 1 from control.equipo_coddvisor e
+                            where e.cuenta_id = v_cuenta and e.estado = 'activo'
+                              and (e.vigente_hasta is null or v_ahora < e.vigente_hasta));
+      continue when not pg_catalog.pg_try_advisory_xact_lock(
+        pg_catalog.hashtextextended('empleo.persona|' || v_cuenta::text, 0));
+      -- Con su candado: si entró mientras corría la vuelta, ya no está sin uso.
+      continue when not exists (select 1 from identidad.ultima_entrada_antes_de(v_sin_uso_desde, array[v_cuenta]));
+      begin
+        -- Sus postulaciones, sin esperar a nadie: si otra operación tiene una
+        -- (retirar un aviso, una lectura), la persona queda para la próxima vuelta.
+        perform 1 from empleo.postulacion p where p.cuenta_id = v_cuenta order by p.id for update nowait;
+        perform empleo.olvidar_persona_de(v_cuenta, false);
+        v_perfiles := v_perfiles + 1;
+      exception when lock_not_available or deadlock_detected then
+        -- El punto de guardado se deshizo: nada de esta persona cambió.
+        null;
+      end;
+      -- Olvidar cierra la puerta al terminar: se vuelve a abrir para la siguiente.
+      perform nucleo.abrir_puerta('empleo.anonimizar_vencidos');
+    end loop;
+  end if;
 
   -- 4. La cuenta de quien reportó, pasado el plazo desde que su caso se resolvió.
   update control.reporte_de_aviso r set cuenta_id = null
@@ -321,6 +401,16 @@ begin
         limit p_lote
         for update of x skip locked);
   get diagnostics v_reportes = row_count;
+  -- Lo que solo se contó con una cuenta: pasado el día, ya no cuenta para su tope.
+  update control.reporte_contado_de_cuenta k set cuenta_id = null
+    where k.id in (
+      select x.id from control.reporte_contado_de_cuenta x
+        where x.cuenta_id is not null and x.reportado_en < v_ahora - interval '1 day'
+        order by x.reportado_en
+        limit p_lote
+        for update of x skip locked);
+  get diagnostics v_leidas_reportes = row_count;
+  v_reportes := v_reportes + v_leidas_reportes;
 
   perform nucleo.cerrar_puerta();
   return pg_catalog.jsonb_build_object(
@@ -328,12 +418,13 @@ begin
     'vistas', v_vistas,
     'perfiles', v_perfiles,
     'reportes', v_reportes,
-    -- Si se leyó un lote entero de cuentas sin uso, la próxima llamada sigue desde aquí.
+    -- Si se leyó un lote entero de perfiles, la próxima llamada sigue desde aquí;
+    -- vacío, ya se recorrieron todos.
     'cursor', case when v_leidas = p_lote then v_cursor end);
 end
 $$;
-comment on function empleo.trabajo_anonimizar_vencidos(integer, uuid) is 'Una vuelta del trabajo anonimizar_vencidos (RF-TAL-20), en este orden y hasta el lote (de 1 a 1000) en cada fase: vacía las postulaciones de avisos que terminaron (vencieron, o se cerraron antes) hace más de talento.dias_para_anonimizar_postulacion (empleo.vaciar_postulacion); quita la postulación de las vistas más viejas que talento.dias_de_vistas (la lectura sigue contada); olvida por completo el perfil sin uso por talento.dias_perfil_sin_uso (empleo.olvidar_persona_de, sin anotar control.olvido, saltando a quien es del equipo de Coddvisor), desde el cursor; y vacía la cuenta de los reportes cuyo caso se resolvió hace más de talento.dias_de_reportes. Rige la política vigente hoy del país del aviso (sin una, CV070). Primero prueba el candado de la persona y después la fila, los dos sin esperar: si otra operación los tiene, la salta y no traba nada suyo. Sella como el sistema. Nunca toca los libros. Devuelve cuántas filas vació por fase y el cursor de las cuentas sin uso (vacío si no quedan). Solo coddvisor_trabajos sin contexto (CV083).';
-grant execute on function empleo.trabajo_anonimizar_vencidos(integer, uuid) to coddvisor_trabajos;
+comment on function empleo.trabajo_anonimizar_vencidos(integer, uuid, boolean) is 'Una vuelta del trabajo anonimizar_vencidos (RF-TAL-20), en este orden y hasta el lote (de 1 a 1000) en cada fase: vacía las postulaciones de avisos que terminaron (vencieron, o se cerraron antes) hace más de talento.dias_para_anonimizar_postulacion (empleo.vaciar_postulacion); quita la postulación de las vistas más viejas que talento.dias_de_vistas (la lectura sigue contada); si p_perfiles, olvida por completo el perfil sin uso por talento.dias_perfil_sin_uso (empleo.olvidar_persona_de, sin anotar control.olvido), recorriendo los perfiles desde el cursor y saltando al integrante activo de un negocio, a quien es del equipo de Coddvisor y a quien volvió a entrar; y vacía la cuenta de los reportes cuyo caso se resolvió hace más de talento.dias_de_reportes y la de lo que solo se contó hace más de un día. Rige la política vigente hoy del país del aviso (sin una, CV070). Primero prueba el candado de la persona y después la fila, sin esperar; el perfil sin uso traba sus postulaciones con nowait en un punto de guardado: si otra operación tiene algo suyo, la salta sin deshacer la vuelta. Sella como el sistema. Nunca toca los libros. Devuelve cuántas filas vació por fase y el cursor de los perfiles (vacío si no quedan). Solo coddvisor_trabajos sin contexto (CV083).';
+grant execute on function empleo.trabajo_anonimizar_vencidos(integer, uuid, boolean) to coddvisor_trabajos;
 
 -- identidad.olvidar_cuenta ahora la llama empleo.olvidar_persona_de (olvidarme y el perfil sin uso).
 comment on function identidad.olvidar_cuenta(uuid) is 'Vacía el navegador de las sesiones de la cuenta y, si nunca fue integrante de un negocio (activa, suspendida o de baja; una invitación sin aceptar no cuenta), olvida su identidad: vacía su nombre, su correo y su imagen, cambia su identificador en el proveedor y el correo de su alta permitida por olvidado:<id>, y cierra sus sesiones. Con una membresía, conserva su nombre y su correo, que los libros del negocio nombran. Devuelve si la cuenta quedó olvidada. La llama solo empleo.olvidar_persona_de (olvidarme y el trabajo anonimizar_vencidos), con el candado de la persona; la aplicación no la ejecuta.';

@@ -1,5 +1,5 @@
--- El módulo empleo (ola 5, rebanada R5, segunda parte): ordena sin cambiar lo
--- que hace. Saca de las puertas de la aplicación el núcleo que van a usar
+-- El módulo empleo (ola 5, rebanada R5, segunda parte): sobre todo ordena
+-- (salvo lo que se dice abajo de vaciar_postulacion). Saca de las puertas de la aplicación el núcleo que van a usar
 -- también los trabajos de fondo (revisar_ruc y anonimizar_vencidos), que no
 -- tienen una cuenta ni un negocio abiertos por el portero:
 --   empleo.anotar_verificacion_de: anotar lo que dijo la consulta del RUC de
@@ -7,8 +7,11 @@
 --     llama empleo.anotar_verificacion con el negocio abierto.
 --   empleo.vaciar_postulacion: vaciar una postulación (su copia, su celular,
 --     su cuenta, su línea de tiempo, su conversación, sus entrevistas, las
---     veces que se vio el celular, el silencio y la huella de los mensajes del
---     negocio). La llama empleo.olvidar_persona por cada postulación.
+--     veces que se vio el celular, el silencio, el bloqueo hecho desde ella,
+--     las operaciones guardadas de la persona que la nombran y la huella de
+--     los mensajes del negocio). La llama empleo.olvidar_persona por cada
+--     postulación. Además de ordenar, desde la revisión adversaria de R5
+--     vacía el bloqueo y esas operaciones, que dejaban ligada la cuenta.
 --   empleo.olvidar_persona_de: olvidar a una persona por su cuenta. La llama
 --     empleo.olvidar_persona con la persona abierta.
 -- Ninguna se da a la aplicación: las llaman otras funciones de empleo.
@@ -25,6 +28,10 @@ set local statement_timeout = '30s';
 alter table control.verificacion_negocio add column trabajo_id uuid;
 comment on column control.verificacion_negocio.trabajo_id is 'El trabajo de fondo que hizo la consulta (revisar_ruc), si la hizo uno: un trabajo que se reintenta no la anota dos veces. Vacío cuando la consulta la hizo el servidor al publicar.';
 alter table control.verificacion_negocio add constraint verificacion_negocio_trabajo_unico unique (trabajo_id);
+
+-- Vaciar una postulación busca las operaciones de la persona que la nombran.
+create index operacion_de_persona_resultado on empleo.operacion_de_persona (resultado_id)
+  where cuenta_id is not null;
 
 create function empleo.anotar_verificacion_de(
   p_negocio uuid,
@@ -132,13 +139,24 @@ begin
         and o.resultado_id in (select m.id from empleo.mensaje m where m.postulacion_id = p_id and m.quien = 'negocio');
     perform nucleo.firmar_contexto(v_contexto.tenant, v_contexto.cuenta);
   end if;
+  -- El bloqueo hecho desde esta postulación y las operaciones guardadas de la
+  -- persona que apuntan a ella, a sus mensajes o a sus entrevistas: sin eso,
+  -- su cuenta y la huella de lo que escribió la volvían a ligar a la
+  -- postulación vaciada (revisión adversaria de R5).
+  update empleo.bloqueo set cuenta_id = null, olvidado_en = pg_catalog.now(), estado = 'eliminado'
+    where postulacion_id = p_id and cuenta_id is not null;
+  update empleo.operacion_de_persona o set cuenta_id = null, huella = null, resultado = null, estado = 'eliminado'
+    where o.cuenta_id is not null
+      and (o.resultado_id = p_id
+           or o.resultado_id in (select m.id from empleo.mensaje m where m.postulacion_id = p_id)
+           or o.resultado_id in (select e.id from empleo.entrevista e where e.postulacion_id = p_id));
   update empleo.postulacion set copia = null, celular_enviado = null, cuenta_id = null, situacion = 'olvidada',
       olvidado_en = pg_catalog.now()
     where id = p_id;
   update empleo.postulacion_evento set cuenta_id = null, estado = 'eliminado' where postulacion_id = p_id;
 end
 $$;
-comment on function empleo.vaciar_postulacion(uuid) is 'Vacía una postulación: su copia, su celular y su cuenta (queda olvidada), su línea de tiempo, su conversación entera, sus entrevistas, las veces que el negocio vio el celular, su silencio y la huella de los mensajes del negocio en sus operaciones. No toca los libros, ni las lecturas del negocio, ni los bloqueos, los reportes o el perfil de la persona. Pide la puerta de la clase persona abierta y la postulación trabada; vuelve al contexto de quien llamó. La llaman empleo.olvidar_persona_de y el trabajo anonimizar_vencidos; la aplicación no la ejecuta.';
+comment on function empleo.vaciar_postulacion(uuid) is 'Vacía una postulación: su copia, su celular y su cuenta (queda olvidada), su línea de tiempo, su conversación entera, sus entrevistas, las veces que el negocio vio el celular, su silencio, el bloqueo hecho desde ella (que deja de valer), las operaciones guardadas de la persona que apuntan a ella, a sus mensajes o a sus entrevistas (sin cuenta, huella ni resultado) y la huella de los mensajes del negocio en sus operaciones. No toca los libros, ni las lecturas del negocio, ni los reportes o el perfil de la persona. Pide la puerta de la clase persona abierta y la postulación trabada; vuelve al contexto de quien llamó. La llaman empleo.olvidar_persona_de y el trabajo anonimizar_vencidos; la aplicación no la ejecuta.';
 
 -- ---------------------------------------------------------------------------
 -- Olvidar a una persona por su cuenta
@@ -174,8 +192,9 @@ begin
   -- A quién bloqueó.
   update empleo.bloqueo set cuenta_id = null, olvidado_en = pg_catalog.now(), estado = 'eliminado'
     where cuenta_id = p_cuenta;
-  -- Sus reportes quedan en su caso, sin su cuenta.
+  -- Sus reportes quedan en su caso, sin su cuenta, y lo que solo se contó, sin su cuenta.
   update control.reporte_de_aviso set cuenta_id = null where cuenta_id = p_cuenta;
+  update control.reporte_contado_de_cuenta set cuenta_id = null where cuenta_id = p_cuenta;
   foreach v_id in array v_ids loop
     perform empleo.vaciar_postulacion(v_id);
   end loop;

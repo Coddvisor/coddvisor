@@ -1127,7 +1127,13 @@ de un aviso, con su motivo de la lista cerrada, sin IP ni texto libre, que
 solo se anexa y cuya cuenta solo se vacía) y `control.reportes_del_dia` (los
 reportes de un aviso que llegaron pasado el tope del día, que solo se
 cuentan por motivo, sin cuenta). Su porqué está en `../modulos/empleo.md`.
-Pendiente de la aprobación de un administrador.
+Pendiente de la aprobación de un administrador. Con la revisión adversaria
+de R5 entran además `control.reporte_contado_de_cuenta` (la cuenta y la hora
+de lo que solo se contó, para que cuente en el tope de la cuenta, y que se
+vacía pasado el día) y `control.intento_de_revisar_ruc` (cuándo el trabajo
+planeó por última vez consultar el RUC de cada negocio, para que uno que no
+se puede consultar no tape a los demás). Pendiente de la aprobación de un
+administrador.
 
 **BD-17. Los datos personales no dejan rastro en los resúmenes de la base.**
 La base guarda resúmenes de cada columna (los valores más frecuentes, los
