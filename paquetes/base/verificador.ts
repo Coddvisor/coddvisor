@@ -40,6 +40,7 @@ export const OBJETOS_DE_PROVEEDOR: Readonly<
       "bam",
       "instance",
       "job",
+      "job_common",
       "job_dependency",
       "queue",
       "queue_stats",

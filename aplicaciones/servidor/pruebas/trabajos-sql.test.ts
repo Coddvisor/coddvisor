@@ -2,7 +2,7 @@
 // de la versión instalada, tal cual (02, «Esquemas de proveedor»): si alguien
 // sube pg-boss sin una migración nueva, o edita su SQL a mano, esta prueba frena.
 import { readFile } from "node:fs/promises";
-import { CARPETA_DE_MIGRACIONES } from "@coddvisor/base";
+import { CARPETA_DE_MIGRACIONES, OBJETOS_DE_PROVEEDOR } from "@coddvisor/base";
 import { getConstructionPlans } from "pg-boss";
 import { assert, describe, it } from "vitest";
 
@@ -46,5 +46,16 @@ describe("RNF-PRO-05: el esquema de pg-boss entra por nuestras migraciones", () 
       "utf8",
     );
     assert.match(catalogo, /\n {2}pg-boss: 12\.40\.0\n/);
+  });
+
+  it("RNF-PRO-05: la lista de lo que pg-boss crea en el verificador es la de su SQL de construcción", () => {
+    const sql = getConstructionPlans("trabajos");
+    const nombres = (re: RegExp) => [...new Set([...sql.matchAll(re)].map((m) => m[1]))].sort();
+    const tablas = nombres(/CREATE (?:UNLOGGED )?TABLE (?:IF NOT EXISTS )?trabajos\.(\w+)/gi);
+    const funciones = nombres(/CREATE (?:OR REPLACE )?FUNCTION trabajos\.(\w+)/gi);
+    assert.isNotEmpty(tablas);
+    assert.isNotEmpty(funciones);
+    assert.deepStrictEqual(tablas, [...(OBJETOS_DE_PROVEEDOR.trabajos?.tablas ?? [])].sort());
+    assert.deepStrictEqual(funciones, [...(OBJETOS_DE_PROVEEDOR.trabajos?.funciones ?? [])].sort());
   });
 });
