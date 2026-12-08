@@ -510,8 +510,9 @@ negocio. Un trabajo de menos de 7 días se cuenta en días, no en «1 semanas».
 
 Para probarlo, empiece con «Empezar de cero»:
 
-- **Postular en un toque.** Como Carlos, abra «Ayudante de ferretería, medio tiempo»
-  (no hace preguntas) y toque «Postular en un toque». Dura unos segundos el «Deshacer».
+- **Postular sin salir del aviso.** Como Carlos, abra «Ayudante de ferretería, medio tiempo»
+  y toque «Quiero postular». Se abre un panel encima del aviso con lo que verá el negocio.
+  Desde la etapa 2b del rediseño ya no hay «Postular en un toque»: siempre se abre el panel.
 - **Responde rápido.** La panadería de Rosa lleva la etiqueta; las demás muestran su cifra.
 - **Su CV en PDF.** En «Mi perfil», a la derecha: «Verlo» y «Descargar».
 - **Para volver a llamar.** Como Rosa, abra una postulación y toque «Guardar para volver a

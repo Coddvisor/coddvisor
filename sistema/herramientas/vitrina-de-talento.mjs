@@ -38,7 +38,9 @@ estado neutro error sello-mini banda-v banda-v__dentro portada-v portada-v__reji
 flota__cuerpo flota__pago flota__pie msg pasos-h h a cifras-v que-busca filtros-fila resultado maestro lista-av av av__pago av__puesto
 av__resumen av__neg av__meta av__senal av__acc det det__cab det__pago det__resumen fotos foto dibujo pie-det fin det-lado neg-mini vacio ojo
 con-sello sello-franja ocultar-cel solo-cel lejos campo rotulo-campo ayuda prefijo casilla bloque bloques bl escalera req tareas sellos
-fichas-casillas panel panel__enc panel__cuerpo panel__pie velo cerrando rejilla-av`.split(/\s+/));
+fichas-casillas panel panel__enc panel__cuerpo panel__pie velo cerrando rejilla-av
+pagina-angosta volver aviso-s info espejo persona-f doble dato datos bloque__enc zona-caja mapa mapa-fondo mapa-calles mapa-zona
+mapa-escala opcion-sede caminos`.split(/\s+/));
 
 // Las reglas de base de la maqueta que no llevan clase: van con su selector de producción.
 const BASE = new Map([
