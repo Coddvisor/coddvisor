@@ -44,6 +44,19 @@ async function entrarComo(page: Page, correo: string, nombre: string) {
   await expect(page).toHaveURL(/\/cuenta$/);
 }
 
+/** Abre su negocio con el RUC activo de prueba y vuelve a su cuenta. */
+async function abrirNegocio(page: Page, razonSocial: string) {
+  await page.getByRole("link", { name: texto("talento.cuenta.abrir_negocio") }).click();
+  await page.getByLabel(texto("talento.abrir.ruc")).fill(RUC_DE_PRUEBA.activo);
+  await page.getByLabel(texto("talento.abrir.razon_social")).fill(razonSocial);
+  await page.getByLabel(texto("talento.abrir.direccion")).fill("Calle de Prueba 123");
+  await page.getByLabel(texto("talento.abrir.distrito")).fill("San Juan de Lurigancho");
+  await page.getByRole("button", { name: texto("talento.abrir.enviar") }).click();
+  await expect(
+    page.getByRole("region", { name: texto("talento.cuenta.su_negocio") }),
+  ).toBeVisible();
+}
+
 /** axe sin faltas, en claro y en oscuro. */
 async function sinFaltas(page: Page, nombre: string) {
   for (const modo of ["light", "dark"] as const) {
@@ -68,15 +81,7 @@ test("RF-TAL-03: en el editor, 40 horas en 5 días a S/ 5.13 la hora quedan bajo
   test.setTimeout(120_000);
   const { correo, nombre } = PERSONAS.duenaEditor;
   await entrarComo(page, correo, nombre);
-  await page.getByRole("link", { name: texto("talento.cuenta.abrir_negocio") }).click();
-  await page.getByLabel(texto("talento.abrir.ruc")).fill(RUC_DE_PRUEBA.activo);
-  await page.getByLabel(texto("talento.abrir.razon_social")).fill("Bodega del Editor S.A.C.");
-  await page.getByLabel(texto("talento.abrir.direccion")).fill("Calle de Prueba 123");
-  await page.getByLabel(texto("talento.abrir.distrito")).fill("San Juan de Lurigancho");
-  await page.getByRole("button", { name: texto("talento.abrir.enviar") }).click();
-  await expect(
-    page.getByRole("region", { name: texto("talento.cuenta.su_negocio") }),
-  ).toBeVisible();
+  await abrirNegocio(page, "Bodega del Editor S.A.C.");
 
   // 1. La opción por hora, con más horas de las que caben en 2 días: lo dice la pantalla.
   await page.goto("/avisos/nuevo");
