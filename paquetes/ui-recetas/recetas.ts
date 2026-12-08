@@ -296,3 +296,62 @@ export const conversacion = tv({
   },
   defaultVariants: { propio: false },
 });
+
+/**
+ * Una lista de filas (EX-08): una cosa por fila, con su nombre, sus datos en
+ * el texto apagado, su situación y, si tiene, lo que se hace con ella. En el
+ * teléfono, una columna; en la web ancha, la acción va a la derecha. Las filas
+ * se separan con una línea fina, dentro del papel de la tarjeta.
+ */
+export const listaDeFilas = tv({
+  slots: {
+    raiz: [
+      "flex flex-col m-0 p-0 list-none rounded-card border border-border bg-card",
+      "shadow-[inset_0_var(--line-width)_0_var(--card-highlight)]",
+    ],
+    fila: [
+      "flex flex-col gap-3 px-4 py-4 border-b border-border last:border-b-0",
+      "desktop:flex-row desktop:items-center desktop:justify-between",
+    ],
+    cuerpo: "flex flex-col gap-1 min-w-0",
+    titulo: "text-body font-medium text-foreground wrap-anywhere",
+    detalle: "text-small leading-small text-muted-foreground wrap-anywhere",
+    pie: "flex flex-col gap-2 desktop:flex-row desktop:items-center desktop:shrink-0",
+  },
+});
+
+/**
+ * Un panel lateral (EX-08): se abre sobre la página para ver o cambiar una
+ * cosa sin salir de la lista. En el teléfono ocupa la pantalla; en la web
+ * ancha, el costado derecho con el ancho de la columna. Sin sombra (EX-17): lo
+ * separa su borde y la página oscurecida. Entra bajando lo que dice el token y
+ * en el tiempo de abrir un panel; con «reducir movimiento», solo aparece.
+ */
+export const panelLateral = tv({
+  slots: {
+    raiz: [
+      "fixed inset-y-0 right-0 left-auto m-0 h-dvh max-h-dvh w-full max-w-column p-0",
+      "border-l border-border bg-card text-foreground",
+      "transition-[opacity,translate] duration-(--duration-panel-open) ease-ui",
+      "starting:open:opacity-0 motion-safe:starting:open:-translate-y-(--motion-panel-drop)",
+      "backdrop:bg-foreground dark:backdrop:bg-background backdrop:opacity-(--opacity-disabled)",
+    ],
+    cabecera: "flex items-start justify-between gap-4 border-b border-border px-4 py-4",
+    cuerpo: "flex flex-col gap-6 px-4 py-6 overflow-y-auto",
+  },
+});
+
+/**
+ * Un enlace para mandar a otra persona: el enlace entero a la vista, para
+ * leerlo, y debajo cómo mandarlo. Lo copiado se dice con ícono y texto (EX-18).
+ */
+export const copiarEnlace = tv({
+  slots: {
+    raiz: "flex flex-col gap-3",
+    etiqueta: "text-small text-muted-foreground",
+    enlace:
+      "rounded-control border border-border-control bg-muted px-3 py-3 font-mono text-small leading-small text-foreground wrap-anywhere select-all",
+    acciones: "flex flex-col gap-2",
+    hecho: "flex items-center gap-2 text-small text-success [&>svg]:size-icon-sm [&>svg]:shrink-0",
+  },
+});

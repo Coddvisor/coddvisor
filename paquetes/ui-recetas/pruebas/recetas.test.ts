@@ -12,10 +12,13 @@ import {
   campo,
   confirmacion,
   conversacion,
+  copiarEnlace,
   grupo,
   lineaDeTiempo,
   listaDeDatos,
+  listaDeFilas,
   marco,
+  panelLateral,
   parrafo,
   pastilla,
   pila,
@@ -72,6 +75,9 @@ describe("ui-recetas: solo clases de token", () => {
       confirmacion().raiz(),
       avisoFijo().raiz(),
       conversacion({ propio: true }).burbuja(),
+      listaDeFilas().fila(),
+      panelLateral().raiz(),
+      copiarEnlace().enlace(),
     ])
       assert.isNotEmpty(r);
   });

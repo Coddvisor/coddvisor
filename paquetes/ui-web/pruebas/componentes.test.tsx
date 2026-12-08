@@ -4,7 +4,7 @@
 // aplicaciones/talento.
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { confirmacion, marco } from "@coddvisor/ui-recetas";
+import { confirmacion, marco, panelLateral } from "@coddvisor/ui-recetas";
 import { renderToStaticMarkup } from "react-dom/server";
 import { assert, describe, it } from "vitest";
 import * as catalogo from "../src/index.ts";
@@ -17,12 +17,15 @@ import {
   Casilla,
   Confirmacion,
   Conversacion,
+  CopiarEnlace,
   Eleccion,
   GrupoDeCasillas,
   IconoEntrar,
   LineaDeTiempo,
   ListaDeDatos,
+  ListaDeFilas,
   Marco,
+  PanelLateral,
   Pastilla,
   Selector,
   Tarjeta,
@@ -399,6 +402,76 @@ describe("ui-web: los componentes del catálogo", () => {
     assert.include(h, `for="${id}"`);
     assert.match(h, /<textarea[^>]*maxLength="1000"|<textarea[^>]*maxlength="1000"/);
     assert.match(h, /<button[^>]*type="submit"[^>]*>.*Enviar/s);
+    assert.notInclude(h, "bg-primary");
+  });
+
+  it("RF-TAL-18: la lista de filas es una lista nombrada, una fila por cosa, con su situación y su acción", () => {
+    const h = html(
+      <ListaDeFilas
+        nombre="Personas de su equipo"
+        filas={[
+          {
+            id: "a",
+            titulo: "Lucía",
+            detalles: ["lucia@example.com", "Encargado en Comas"],
+            estado: <Pastilla tono="correcto">Con acceso</Pastilla>,
+            accion: <Boton>Abrir</Boton>,
+          },
+          { id: "b", titulo: "Rosa" },
+        ]}
+      />,
+    );
+    assert.match(h, /<ul[^>]*aria-label="Personas de su equipo"/);
+    assert.lengthOf([...h.matchAll(/<li/g)], 2);
+    assert.match(
+      h,
+      /<li[^>]*>.*Lucía.*lucia@example.com.*Encargado en Comas.*Con acceso.*Abrir.*<\/li>/s,
+    );
+    assert.notInclude(h, "bg-primary");
+  });
+
+  it("RF-TAL-18: el panel lateral solo existe abierto, nombrado por su título, con «Cerrar» y sin botón ámbar ni sombra", () => {
+    const props = { titulo: "Invitar a alguien", cerrar: "Cerrar", alCerrar: () => {} };
+    assert.strictEqual(
+      html(
+        <PanelLateral abierto={false} {...props}>
+          <p>Texto</p>
+        </PanelLateral>,
+      ),
+      "",
+    );
+    const h = html(
+      <PanelLateral abierto {...props}>
+        <p>Texto</p>
+      </PanelLateral>,
+    );
+    const id = /<dialog[^>]*aria-labelledby="([^"]+)"/.exec(h)?.[1];
+    assert.isString(id);
+    assert.match(h, new RegExp(`<h2[^>]*id="${id}"[^>]*>Invitar a alguien</h2>`));
+    assert.match(h, /<button[^>]*>Cerrar<\/button>/);
+    assert.notInclude(h, "bg-primary");
+    assert.notMatch(panelLateral().raiz(), /(?:^|\s)shadow-/);
+    assert.include(panelLateral().raiz(), "max-w-column");
+  });
+
+  it("RF-TAL-18: copiar un enlace lo deja entero a la vista, con «Copiar», la otra forma de mandarlo y dónde se anuncia lo copiado", () => {
+    const h = html(
+      <CopiarEnlace
+        etiqueta="Enlace de la invitación"
+        enlace="https://talento.example/invitacion#abc.def"
+        copiar="Copiar el enlace"
+        copiado="Enlace copiado"
+        compartir={{ texto: "Enviar por WhatsApp", href: "https://wa.me/?text=hola" }}
+      />,
+    );
+    assert.include(h, "https://talento.example/invitacion#abc.def");
+    assert.match(h, /<button[^>]*>.*Copiar el enlace<\/button>/s);
+    assert.match(
+      h,
+      /<a[^>]*href="https:\/\/wa.me\/\?text=hola"[^>]*target="_blank"[^>]*rel="noopener noreferrer"/,
+    );
+    assert.match(h, /role="status"/);
+    assert.notInclude(h, "Enlace copiado");
     assert.notInclude(h, "bg-primary");
   });
 });
