@@ -348,7 +348,7 @@ export async function dosNegocios(db: PGlite, t: Equipo): Promise<DosNegocios> {
       jsonb: {
         p_datos: JSON.stringify(PERFIL_COMPLETO),
         p_opciones: JSON.stringify([
-          { sueldo: "1300.00", unidad: "mes", horasPorSemana: 48, personas: 1 },
+          { sueldo: "1300.00", unidad: "mes", horasPorSemana: 48, diasPorSemana: 6, personas: 1 },
         ]),
       },
     },

@@ -10,7 +10,7 @@ import { baseMigrada, codigoDeError, comoRol, cuentaDePrueba } from "./apoyo.ts"
 const LLAVE = `llave-de-prueba-${crypto.randomUUID()}`;
 const resumen = (t: string) => createHash("sha256").update(t).digest("hex");
 const opciones = (sueldo: string) =>
-  JSON.stringify([{ sueldo, unidad: "mes", horasPorSemana: 48, personas: 1 }]);
+  JSON.stringify([{ sueldo, unidad: "mes", horasPorSemana: 48, diasPorSemana: 6, personas: 1 }]);
 
 interface Negocio {
   negocio: string;

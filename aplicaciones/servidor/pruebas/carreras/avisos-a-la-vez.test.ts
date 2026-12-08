@@ -102,7 +102,7 @@ const datos = (g: Negocio, puesto: string, sueldo = "1300.00") => ({
   puesto,
   tareas: "Picar, lavar y ordenar la cocina.",
   pideExperiencia: false,
-  opciones: [{ sueldo, unidad: "mes", horasPorSemana: 48, personas: 1 }],
+  opciones: [{ sueldo, unidad: "mes", horasPorSemana: 48, diasPorSemana: 6, personas: 1 }],
 });
 
 async function guardar(g: Negocio, puesto = "Ayudante de cocina") {

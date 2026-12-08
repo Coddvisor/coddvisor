@@ -168,7 +168,7 @@ export async function avisoVisible(
 ): Promise<string> {
   const id = crypto.randomUUID();
   const opciones = JSON.stringify([
-    { sueldo: "1300.00", unidad: "mes", horasPorSemana: 48, personas: 1 },
+    { sueldo: "1300.00", unidad: "mes", horasPorSemana: 48, diasPorSemana: 6, personas: 1 },
   ]);
   const s = await enNegocio(db, g, async () => {
     await db.query(

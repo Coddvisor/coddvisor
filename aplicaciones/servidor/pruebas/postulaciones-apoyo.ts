@@ -142,7 +142,9 @@ export async function avisoVisible(
       puesto: "Ayudante de cocina",
       tareas: "Picar, lavar y ordenar la cocina.",
       pideExperiencia,
-      opciones: [{ sueldo: "1300.00", unidad: "mes", horasPorSemana: 48, personas: 1 }],
+      opciones: [
+        { sueldo: "1300.00", unidad: "mes", horasPorSemana: 48, diasPorSemana: 6, personas: 1 },
+      ],
     }),
   });
   expect(guardado.status, await guardado.clone().text()).toBe(201);

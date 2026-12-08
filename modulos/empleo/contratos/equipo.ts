@@ -70,6 +70,8 @@ export const Caso = z
         moneda: z.string(),
         unidad: z.string().nullable(),
         horasPorSemana: z.number().int().nullable(),
+        /** Desde el 8-dic-2026. Vacío en lo guardado antes. */
+        diasPorSemana: z.number().int().nullable(),
         personas: z.number().int().nullable(),
       }),
     ),

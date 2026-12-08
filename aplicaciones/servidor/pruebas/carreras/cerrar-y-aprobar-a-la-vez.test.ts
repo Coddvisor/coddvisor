@@ -73,7 +73,7 @@ describe("RF-TAL-06: cerrar y aprobar a la vez", () => {
       await tx`select portero.abrir_negocio(${LLAVE}, ${duena}, ${negocio})`;
       await tx`select empleo.anotar_verificacion((select e.identificador_tributario from nucleo.empresa e where e.tenant_id = nucleo.tenant_actual()), 'activo_y_habido', false, 'prueba', now())`;
       await tx`select empleo.guardar_aviso(${crypto.randomUUID()}, ${aviso}, ${local?.id as string}, 'cocina', 'Ayudante', 'Tareas', false,
-        ${JSON.stringify([{ sueldo: "1300.00", unidad: "mes", horasPorSemana: 48, personas: 1 }])}::text::jsonb, null)`;
+        ${JSON.stringify([{ sueldo: "1300.00", unidad: "mes", horasPorSemana: 48, diasPorSemana: 6, personas: 1 }])}::text::jsonb, null)`;
       await tx`select empleo.publicar_aviso(${crypto.randomUUID()}, ${aviso})`;
     });
     const [rev] = await b.dueno<{ id: string }[]>`
