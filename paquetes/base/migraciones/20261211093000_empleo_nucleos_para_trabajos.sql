@@ -7,17 +7,24 @@
 --     llama empleo.anotar_verificacion con el negocio abierto.
 --   empleo.vaciar_postulacion: vaciar una postulación (su copia, su celular,
 --     su cuenta, su línea de tiempo, su conversación, sus entrevistas, las
---     veces que se vio el celular, el silencio, el bloqueo hecho desde ella,
---     las operaciones guardadas de la persona que la nombran y la huella de
---     los mensajes del negocio). La llama empleo.olvidar_persona por cada
---     postulación. Además de ordenar, desde la revisión adversaria de R5
---     vacía el bloqueo y esas operaciones, que dejaban ligada la cuenta.
+--     veces que se vio el celular, el silencio, el lazo del bloqueo hecho
+--     desde ella, las operaciones guardadas de la persona que la nombran y la
+--     huella de los mensajes del negocio). La llama empleo.olvidar_persona por
+--     cada postulación. Además de ordenar, desde la revisión adversaria de R5
+--     corta el lazo del bloqueo con ella y vacía esas operaciones, que
+--     dejaban ligada la cuenta. El bloqueo sigue valiendo para la persona y
+--     el negocio (RF-TAL-13): solo pierde la postulación vaciada.
 --   empleo.olvidar_persona_de: olvidar a una persona por su cuenta. La llama
 --     empleo.olvidar_persona con la persona abierta.
 -- Ninguna se da a la aplicación: las llaman otras funciones de empleo.
 -- Prepara además la columna trabajo_id de control.verificacion_negocio, que
 -- todo lo que ya existe deja vacía: un trabajo que se reintenta no anota dos
 -- veces (la usa la migración siguiente).
+-- contraer: empleo.bloqueo.postulacion_id deja de ser obligatoria (drop not
+-- null). Un bloqueo vale para la persona y el negocio (RF-TAL-13), no para la
+-- postulación desde la que se hizo: cuando el trabajo anonimizar_vencidos
+-- vacía esa postulación, el bloqueo la pierde y sigue vigente. Si no, o
+-- quedaba ligada a la cuenta o el bloqueo dejaba de valer.
 -- Corre en una sola transacción, la del aplicador.
 set local lock_timeout = '1s';
 set local statement_timeout = '30s';
@@ -28,6 +35,10 @@ set local statement_timeout = '30s';
 alter table control.verificacion_negocio add column trabajo_id uuid;
 comment on column control.verificacion_negocio.trabajo_id is 'El trabajo de fondo que hizo la consulta (revisar_ruc), si la hizo uno: un trabajo que se reintenta no la anota dos veces. Vacío cuando la consulta la hizo el servidor al publicar.';
 alter table control.verificacion_negocio add constraint verificacion_negocio_trabajo_unico unique (trabajo_id);
+
+-- El bloqueo pierde la postulación vaciada y sigue valiendo.
+alter table empleo.bloqueo alter column postulacion_id drop not null;
+comment on column empleo.bloqueo.postulacion_id is 'La postulación desde la que bloqueó. Vacía cuando esa postulación se vació (empleo.vaciar_postulacion): el bloqueo sigue valiendo para la persona y el negocio.';
 
 -- Vaciar una postulación busca las operaciones de la persona que la nombran.
 create index operacion_de_persona_resultado on empleo.operacion_de_persona (resultado_id)
@@ -139,12 +150,15 @@ begin
         and o.resultado_id in (select m.id from empleo.mensaje m where m.postulacion_id = p_id and m.quien = 'negocio');
     perform nucleo.firmar_contexto(v_contexto.tenant, v_contexto.cuenta);
   end if;
-  -- El bloqueo hecho desde esta postulación y las operaciones guardadas de la
-  -- persona que apuntan a ella, a sus mensajes o a sus entrevistas: sin eso,
-  -- su cuenta y la huella de lo que escribió la volvían a ligar a la
-  -- postulación vaciada (revisión adversaria de R5).
-  update empleo.bloqueo set cuenta_id = null, olvidado_en = pg_catalog.now(), estado = 'eliminado'
-    where postulacion_id = p_id and cuenta_id is not null;
+  -- El bloqueo hecho desde esta postulación pierde la postulación y sigue
+  -- valiendo para la persona y el negocio (RF-TAL-13): la cuenta queda en el
+  -- bloqueo, no ligada a la postulación vaciada. Olvidar a la persona entera
+  -- (olvidar_persona_de) vacía antes la cuenta de sus bloqueos, que ya no
+  -- ligan a nadie y conservan su postulación. Las operaciones guardadas
+  -- de la persona que apuntan a la postulación, a sus mensajes o a sus
+  -- entrevistas se vacían: su cuenta y la huella de lo que escribió la
+  -- volvían a ligar a la postulación vaciada (revisión adversaria de R5).
+  update empleo.bloqueo set postulacion_id = null where postulacion_id = p_id and cuenta_id is not null;
   update empleo.operacion_de_persona o set cuenta_id = null, huella = null, resultado = null, estado = 'eliminado'
     where o.cuenta_id is not null
       and (o.resultado_id = p_id
@@ -156,7 +170,7 @@ begin
   update empleo.postulacion_evento set cuenta_id = null, estado = 'eliminado' where postulacion_id = p_id;
 end
 $$;
-comment on function empleo.vaciar_postulacion(uuid) is 'Vacía una postulación: su copia, su celular y su cuenta (queda olvidada), su línea de tiempo, su conversación entera, sus entrevistas, las veces que el negocio vio el celular, su silencio, el bloqueo hecho desde ella (que deja de valer), las operaciones guardadas de la persona que apuntan a ella, a sus mensajes o a sus entrevistas (sin cuenta, huella ni resultado) y la huella de los mensajes del negocio en sus operaciones. No toca los libros, ni las lecturas del negocio, ni los reportes o el perfil de la persona. Pide la puerta de la clase persona abierta y la postulación trabada; vuelve al contexto de quien llamó. La llaman empleo.olvidar_persona_de y el trabajo anonimizar_vencidos; la aplicación no la ejecuta.';
+comment on function empleo.vaciar_postulacion(uuid) is 'Vacía una postulación: su copia, su celular y su cuenta (queda olvidada), su línea de tiempo, su conversación entera, sus entrevistas, las veces que el negocio vio el celular, su silencio, la postulación del bloqueo hecho desde ella (el bloqueo sigue valiendo para la persona y el negocio), las operaciones guardadas de la persona que apuntan a ella, a sus mensajes o a sus entrevistas (sin cuenta, huella ni resultado) y la huella de los mensajes del negocio en sus operaciones. No toca los libros, ni las lecturas del negocio, ni los reportes o el perfil de la persona. Pide la puerta de la clase persona abierta y la postulación trabada; vuelve al contexto de quien llamó. La llaman empleo.olvidar_persona_de y el trabajo anonimizar_vencidos; la aplicación no la ejecuta.';
 
 -- ---------------------------------------------------------------------------
 -- Olvidar a una persona por su cuenta

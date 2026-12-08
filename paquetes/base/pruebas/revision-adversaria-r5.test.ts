@@ -1,5 +1,5 @@
-// Lo que encontró la revisión adversaria de R5 de Talento (RF-TAL-17 y
-// RF-TAL-20), en la base: estados que nunca deberían ocurrir. Cada prueba
+// Lo que encontró la revisión adversaria de R5 de Talento (RF-TAL-13,
+// RF-TAL-17 y RF-TAL-20), y después la revisión de sus correcciones, en la base: estados que nunca deberían ocurrir. Cada prueba
 // falló antes de su corrección.
 import type { PGlite } from "@electric-sql/pglite";
 import { afterAll, assert, beforeAll, describe, it } from "vitest";
@@ -12,10 +12,12 @@ import {
   enPersona,
   equipo,
   guardarPerfil,
+  leer,
   negocioNuevo,
   personaConPerfil,
   postulacionCon,
   postularComo,
+  responder,
   sembrarTalento,
 } from "./talento.ts";
 
@@ -283,5 +285,59 @@ describe("RF-TAL-20: lo que el trabajo anonimizar_vencidos no debe dejar ni toca
       ])
         assert.strictEqual(await codigoDeError(db, sql), "42501", sql);
     });
+  });
+});
+
+describe("RF-TAL-13 y RF-TAL-20: vaciar una postulación vieja no deshace el bloqueo de la persona", () => {
+  it("RF-TAL-13: dado un bloqueo hecho desde una postulación que el trabajo vació, el negocio sigue sin poder escribirle en otra postulación vigente (CV080)", async () => {
+    const g = await negocioNuevo(db);
+    const viejo = await avisoVisible(db, g, t);
+    const vigente = await avisoVisible(db, g, t);
+    const persona = await personaConPerfil(db);
+    const p1 = await postularComo(db, persona, viejo);
+    const p2 = await postularComo(db, persona, vigente);
+    await enNegocio(db, g, async () => {
+      await leer(db, [p1, p2]);
+      await responder(db, p1, "me_interesa");
+      await responder(db, p2, "me_interesa");
+    });
+    // La persona bloquea al negocio desde la primera postulación.
+    await enPersona(db, persona, () =>
+      db.query("select empleo.bloquear_negocio($1, $2)", [crypto.randomUUID(), p1]),
+    );
+    const escribir = () =>
+      enNegocio(db, g, () =>
+        codigoDeError(db, "select empleo.escribir_mensaje_del_negocio($1, $2, 'Hola de nuevo')", [
+          crypto.randomUUID(),
+          p2,
+        ]),
+      );
+    assert.strictEqual(await escribir(), "CV080", "el bloqueo no valía antes del trabajo");
+    // El primer aviso terminó hace dos años: el trabajo vacía su postulación (y confirma).
+    await avisoTerminoHace(viejo, 731);
+    await db.exec("begin");
+    try {
+      await anonimizarTodo();
+      await db.exec("commit");
+    } catch (e) {
+      await db.exec("rollback");
+      throw e;
+    }
+    const p = await db.query<{ situacion: string }>(
+      "select situacion from empleo.postulacion where id = $1",
+      [p1],
+    );
+    assert.strictEqual(p.rows[0]?.situacion, "olvidada");
+    // La persona no pidió desbloquear: el negocio no le escribe.
+    assert.strictEqual(
+      await escribir(),
+      "CV080",
+      "vaciar la postulación vieja deshizo el bloqueo: el negocio vuelve a escribirle",
+    );
+    const b = await db.query<{ cuenta: boolean; postulacion: string | null; estado: string }>(
+      "select cuenta_id = $1 as cuenta, postulacion_id as postulacion, estado from empleo.bloqueo where negocio_id = $2",
+      [persona, g.negocio],
+    );
+    assert.deepStrictEqual(b.rows, [{ cuenta: true, postulacion: null, estado: "activo" }]);
   });
 });
