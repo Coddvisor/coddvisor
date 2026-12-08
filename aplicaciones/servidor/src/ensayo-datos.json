@@ -1,5 +1,5 @@
 {
-  "comentario": "Los datos inventados del ensayo de salida de la ola 5 (arquitectura/propuestas/talento-ensayo-de-salida.md). Ningún negocio, persona, RUC, celular ni correo es real: los RUC empiezan con 99, que ningún RUC del Perú usa; los celulares, con 900 0000; los correos son del dominio de ejemplo example.com (RFC 2606). Los siembra src/sembrar-ensayo.ts, solo en una base marcada de prueba.",
+  "comentario": "Los datos inventados del ensayo de salida de la ola 5 (arquitectura/talento/propuestas/talento-ensayo-de-salida.md). Ningún negocio, persona, RUC, celular ni correo es real: los RUC empiezan con 99, que ningún RUC del Perú usa; los celulares, con 900 0000; los correos son del dominio de ejemplo example.com (RFC 2606). Los siembra src/sembrar-ensayo.ts, solo en una base marcada de prueba.",
   "pais": "PE",
   "zonaHoraria": "America/Lima",
   "negocios": [

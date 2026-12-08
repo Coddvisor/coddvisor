@@ -6,7 +6,7 @@ rondas con tres alternativas por pregunta. Los importes y porcentajes son
 seguros espera la opinión de un abogado (al final).
 
 Trae un prototipo para mirar y tocar a 375 px:
-[`prototipos/talento-proximo-paso/`](../../prototipos/talento-proximo-paso/LEEME.md).
+[`prototipos/talento-proximo-paso/`](../../../prototipos/talento-proximo-paso/LEEME.md).
 
 Completa [talento.md](talento.md),
 [talento-postular-con-criterio-y-sellos.md](talento-postular-con-criterio-y-sellos.md)

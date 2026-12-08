@@ -476,7 +476,7 @@ casos.
 - **La bandeja se sigue llamando «Avisos»** hasta que se decida su nombre. El
   6-dic-2026, EX-15 pasó de «aviso» a «pendiente» y se aplica a lo que pide una
   decisión; en Talento, «aviso» quedó para la publicación y sus notificaciones
-  son «novedades» (`talento-su-proximo-paso.md`). Si Comunidad cambia el
+  son «novedades» (`../talento/propuestas/talento-su-proximo-paso.md`). Si Comunidad cambia el
   nombre de su bandeja, se decide aparte.
 - **Lo propio no es novedad**: su respuesta no le avisa a ella. La base lo
   separa por sus perfiles, nunca por el lazo de lo sin firma (sección 5).

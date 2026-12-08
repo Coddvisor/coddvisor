@@ -177,6 +177,7 @@ describe("verificar al terminar: cuándo corre", () => {
       // Las leen las pruebas de paquetes/tokens y herramientas/requerimientos.
       "marca/colores.css",
       "arquitectura/requerimientos/olas.json",
+      "arquitectura/talento/RF-TAL.md",
     ]) {
       expect(planearVerificar(terminar(), ambienteVerificar(["arquitectura/x.md", ruta]))).toEqual({
         accion: "correr",
@@ -190,6 +191,7 @@ describe("verificar al terminar: cuándo corre", () => {
       "sistema/package.json",
       "sistema/herramientas/verificar.mjs",
       "arquitectura/bases/04-experiencia.md",
+      "arquitectura/talento/propuestas/talento.md",
       "marca/identidad-de-marca.html",
       ".claude/hooks/pared-reglas.mjs",
       ".claude/skills/grill-me/SKILL.md",

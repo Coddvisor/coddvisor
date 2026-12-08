@@ -46,7 +46,7 @@ solo en la palabra: la persona hace la acción y lo que se nombra es suyo.
 «Empleado» nunca se muestra: la gente del negocio es «integrante» de fábrica, y
 el negocio puede elegir otro término del catálogo. Una prueba revisa las
 palabras que no van en pantalla. (Cambio del 6-dic-2026, decisión de la
-fundadora; el detalle está en `../propuestas/talento-su-proximo-paso.md`.)
+fundadora; el detalle está en `../talento/propuestas/talento-su-proximo-paso.md`.)
 
 **EX-02. Frases cortas, una idea por frase.** Ninguna pasa de veinticinco
 palabras. Un término técnico se explica la primera vez que aparece. Donde la

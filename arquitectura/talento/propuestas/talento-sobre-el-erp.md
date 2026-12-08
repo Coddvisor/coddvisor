@@ -4,7 +4,7 @@ Estado: **propuesta para decisión del fundador**. Fecha: 30-nov-2026.
 Responde al pedido de construir la bolsa de empleo tomando como base lo que se
 quiere hacer para el ERP. No es código, migración ni contratación. Antes de
 construir hay que aprobarla y escribir la página del módulo `empleo`
-([05-modulos.md](../bases/05-modulos.md), «Cuándo nace un módulo nuevo»).
+([05-modulos.md](../../bases/05-modulos.md), «Cuándo nace un módulo nuevo»).
 
 Se leyó el documento «Requerimientos de Coddvisor» (ocho pestañas, leído el
 30-nov-2026) y `main` en `8cf5291`. El documento tiene fecha de 25-nov y el
@@ -41,7 +41,7 @@ stock ni contabilidad.
 
 Un módulo, `empleo`, con las tablas que ya están en `talento.md` y las de las
 propuestas posteriores, cada una en la clase que le toca
-([02-base-de-datos.md](../bases/02-base-de-datos.md)):
+([02-base-de-datos.md](../../bases/02-base-de-datos.md)):
 
 - `negocio`: el aviso y sus opciones.
 - `custodia`: la verificación del negocio, la postulación y la relación laboral

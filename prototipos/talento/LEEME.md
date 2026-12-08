@@ -3,7 +3,7 @@
 Una bolsa de trabajo gratis, vista desde los dos lados: quien busca trabajo y
 quien busca personal. Sirve para probar el flujo con personas antes de aprobar
 el módulo. La propuesta está en
-[arquitectura/propuestas/talento.md](../../arquitectura/propuestas/talento.md).
+[arquitectura/talento/propuestas/talento.md](../../arquitectura/talento/propuestas/talento.md).
 
 **No es el sistema.** No toca la base y vive fuera de `sistema/` y del sitio.
 Los datos son de ejemplo y se guardan solo en el navegador de quien lo abre. Los
@@ -153,7 +153,7 @@ Arriba de todo está la franja «Prototipo con datos de ejemplo»:
 ## Lo decidido el 1-dic-2026, ya en el prototipo
 
 Al unir las dos versiones de Talento, la fundadora decidió cuatro puntos
-([talento.md](../../arquitectura/propuestas/talento.md), «Una sola versión»).
+([talento.md](../../arquitectura/talento/propuestas/talento.md), «Una sola versión»).
 El prototipo los sigue así:
 
 - **Entrar.** Solo con Google. El enlace al correo se quitó.
@@ -171,7 +171,7 @@ El prototipo los sigue así:
 ## Lo decidido el 3-dic-2026: postular con criterio y los sellos
 
 La propuesta
-[talento-postular-con-criterio-y-sellos.md](../../arquitectura/propuestas/talento-postular-con-criterio-y-sellos.md)
+[talento-postular-con-criterio-y-sellos.md](../../arquitectura/talento/propuestas/talento-postular-con-criterio-y-sellos.md)
 ya está en el prototipo, con datos de ejemplo: los cupos, el foco y el espejo
 al postular, la ficha de la empresa, los tres toques del negocio con su
 motivo, la pausa y el descarte anticipado, la cita que elige la persona, los
@@ -291,7 +291,7 @@ el prototipo empieza con los datos de ejemplo de nuevo.
     días y la valoración que dio se publica sola. Abra a Sara (sigue
     trabajando): «Marcar que terminó» con un día a los 10 de empezar y vea que
     una relación de menos de 30 días no se valora.
-    Es la fase 1 de [talento-valoracion.md](../../arquitectura/propuestas/talento-valoracion.md):
+    Es la fase 1 de [talento-valoracion.md](../../arquitectura/talento/propuestas/talento-valoracion.md):
     nada de esto se ve en otros negocios todavía.
 18. **La campana de avisos.** Como Carlos, la campana de arriba muestra 1
     pendiente (valorar al minimercado) y 3 novedades sin leer. Ábrala: «Para
@@ -304,7 +304,7 @@ el prototipo empieza con los datos de ejemplo de nuevo.
     30-nov-2026): el perfil ya no pregunta por WhatsApp y el negocio no ve el
     celular de la persona.
 19. **Planes, pagos y equipo.** En «Ver como» hay cinco negocios, cada uno en
-    una situación (ver `arquitectura/propuestas/talento-planes-y-pagos.md`):
+    una situación (ver `arquitectura/talento/propuestas/talento-planes-y-pagos.md`):
     - **Rosa (gratis):** abra un aviso en «Mis avisos» y vea que las cifras del
       aviso están bloqueadas, con el plan que las incluye. En «Planes», la
       tabla «Qué incluye cada plan». Compre «Contrata seguido»: pruebe la
@@ -322,7 +322,7 @@ el prototipo empieza con los datos de ejemplo de nuevo.
     Lo que ningún plan cobra: ver y hablar con todos los postulantes.
 
 20. **Buscar, guardar y configurar (quien busca trabajo).** Detalle en
-    `arquitectura/propuestas/talento-cargos-y-busqueda.md`.
+    `arquitectura/talento/propuestas/talento-cargos-y-busqueda.md`.
     - **Escribir y que prediga.** En la portada escriba «caj»: salen puestos
       (Caja, Cajero de banco...) con su área; vacío, salen los 10 más pedidos y
       sus últimas búsquedas. Lo mismo al elegir sus trabajos en «Mi perfil» y,
@@ -402,7 +402,7 @@ el prototipo empieza con los datos de ejemplo de nuevo.
 
 ### Su próximo paso, con pruebas (6-dic-2026)
 
-El diseño está en `arquitectura/propuestas/talento-su-proximo-paso.md`. Abra el
+El diseño está en `arquitectura/talento/propuestas/talento-su-proximo-paso.md`. Abra el
 prototipo con el ancho de un celular (375 px), pulse «Empezar de cero» y elija
 «Ver como: Carlos». Si el navegador guardó los archivos viejos, recargue sin
 caché: la memoria del prototipo pasó a la versión 10.
@@ -445,7 +445,7 @@ caché: la memoria del prototipo pasó a la versión 10.
 
 ### Primer día y semana, Entrega 1 (6-dic-2026)
 
-El diseño está en `arquitectura/propuestas/talento-primer-dia-y-semana.md`. La
+El diseño está en `arquitectura/talento/propuestas/talento-primer-dia-y-semana.md`. La
 memoria del prototipo pasó a la versión 11: lo que ya tenía guardado se
 conserva y los trabajos de antes quedan como «llegó». En el panel de arriba
 hay dos selectores nuevos. «Caso de primer día» siembra un caso desde cero y

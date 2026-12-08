@@ -29,6 +29,11 @@ lee una copia suya en `web/` (`npm run traer-sitio` dentro de `sistema/`) para
 las pruebas de los acuerdos con el sitio
 (`arquitectura/propuestas/sitio-en-su-repositorio.md`).
 
+Talento (talento.coddvisor.com) vive en este repositorio, con todo lo escrito
+en su propia carpeta: `arquitectura/talento/`. Antes de tocar algo de
+Talento, lea su `CLAUDE.md`. Comparte con el sistema las cuentas, la base, el
+servidor y los componentes. (Cambio del 8-dic-2026.)
+
 ## Antes de escribir código
 
 Lea `arquitectura/bases/`. Son siete páginas con lo que se decidió y cómo se

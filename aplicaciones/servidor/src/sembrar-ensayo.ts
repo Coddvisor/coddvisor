@@ -1,5 +1,5 @@
 // Siembra los datos inventados del ensayo de salida de la ola 5 en un entorno
-// de prueba (arquitectura/propuestas/talento-ensayo-de-salida.md):
+// de prueba (arquitectura/talento/propuestas/talento-ensayo-de-salida.md):
 //
 //   pnpm --filter @coddvisor/servidor sembrar-ensayo             cinco negocios y cinco personas
 //   pnpm --filter @coddvisor/servidor sembrar-ensayo --postular  además, cada persona postula a cada aviso a la vista

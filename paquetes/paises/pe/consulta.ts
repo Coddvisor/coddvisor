@@ -1,6 +1,6 @@
 // La consulta del RUC: si está activo y habido. La consulta real (el padrón de
 // la SUNAT) llega cuando se decida dónde vive el padrón, que es condición para
-// abrir (arquitectura/propuestas/talento.md, lista para abrir). Mientras tanto
+// abrir (arquitectura/talento/propuestas/talento.md, lista para abrir). Mientras tanto
 // el servidor usa la falsa, con RUC de prueba que nadie tiene.
 //
 // La forma de la respuesta es la del puerto ConsultaDeIdentificadorTributario

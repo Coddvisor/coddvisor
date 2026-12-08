@@ -1,12 +1,12 @@
 # Propuesta: Coddvisor Talento, la bolsa de trabajo gratis
 
 Estado: **propuesta para aprobar**. Trae un prototipo navegable en
-[`prototipos/talento/`](../../prototipos/talento/LEEME.md). No es código del
+[`prototipos/talento/`](../../../prototipos/talento/LEEME.md). No es código del
 sistema, migración ni contratación. No entra en el primer alcance
-([07-primer-alcance.md](../bases/07-primer-alcance.md)): para construirla hay
+([07-primer-alcance.md](../../bases/07-primer-alcance.md)): para construirla hay
 que aprobar esta página y la página del módulo `empleo`,
 [talento-modulo-empleo.md](talento-modulo-empleo.md)
-([05-modulos.md](../bases/05-modulos.md), «Cuándo nace un módulo nuevo»).
+([05-modulos.md](../../bases/05-modulos.md), «Cuándo nace un módulo nuevo»).
 
 ## La idea en una frase
 
@@ -119,7 +119,7 @@ tres elementos y el aviso de seis bloques) y cómo gana dinero Talento con el
 ERP: gratis hasta llenar la zona, créditos de urgencia como puente y pagar los
 sueldos con Coddvisor como motor. Está en
 [talento-su-proximo-paso.md](talento-su-proximo-paso.md), con un prototipo
-corto en [`prototipos/talento-proximo-paso/`](../../prototipos/talento-proximo-paso/LEEME.md).
+corto en [`prototipos/talento-proximo-paso/`](../../../prototipos/talento-proximo-paso/LEEME.md).
 Cambia «Los planes» de esta página: los tres avisos gratis al mes pasan a
 «gratis hasta llenar la zona», y los importes de esa sección quedan como
 hipótesis hasta el piloto.
@@ -142,9 +142,9 @@ reemplazo) se decidieron el mismo día: están en
 
 Coddvisor Talento se construye de verdad en el monorepo nuevo, como la **ola
 5**. El número la nombra, no la ordena: va después de la ola 0 y antes de la
-ola 1, y corre con la ola 0 abierta (`../bases/07-primer-alcance.md`). Lo que
-pide está en `../requerimientos/RF-TAL.md`, y sus módulos, en
-`../modulos/identidad.md` y `../modulos/empleo.md`.
+ola 1, y corre con la ola 0 abierta (`../../bases/07-primer-alcance.md`). Lo que
+pide está en `../RF-TAL.md`, y sus módulos, en
+`../../modulos/identidad.md` y `../../modulos/empleo.md`.
 
 La fundadora decidió cuatro cosas:
 
@@ -225,7 +225,7 @@ Lo técnico:
 - El inventario de dónde quedan datos de una persona: tablas, registros,
   trabajos, copias y la puerta.
 - La puerta `coddvisor-talento` construida (su diseño está en
-  `../modulos/empleo.md`).
+  `../../modulos/empleo.md`).
 - DMARC.
 - Cambiar `desplegar-talento.yml` para publicar el producto en lugar del
   prototipo.
@@ -646,7 +646,7 @@ Es la promesa, y el sitio la puede repetir:
 - El orden de la lista. Nadie paga por salir arriba. Cobrar por «destacar» un
   aviso rompería el orden justo (primero el RUC activo y habido, después el más
   nuevo). También chocaría con lo que decidió la comunidad: nadie paga por
-  aparecer (decisión N3, [comunidad.md](comunidad.md)).
+  aparecer (decisión N3, [../../propuestas/comunidad.md](../../propuestas/comunidad.md)).
 
 Cobrarle a la empresa no choca con la prohibición de cobrarle al buscador de
 empleo (DS 020-2012-TR). Igual, el abogado lo confirma junto con la pregunta
@@ -656,7 +656,7 @@ incluido, y cada pago lleva su comprobante.
 ## Las calificaciones: hechos, no culpables
 
 Siguen el mismo principio que la comunidad
-([comunidad-riesgos-legales.md](comunidad-riesgos-legales.md)): hechos, no
+([../../propuestas/comunidad-riesgos-legales.md](../../propuestas/comunidad-riesgos-legales.md)): hechos, no
 culpables, y nada de texto libre en la primera versión.
 
 - **Solo opina quien tuvo una relación real** por Coddvisor: la empresa le
@@ -1067,7 +1067,7 @@ una puerta, nunca abriéndole la tabla.
 
 **El negocio que publica es un negocio de Coddvisor.** Al publicar su primer
 aviso, el negocio se abre con `identidad.abrir_negocio` y la prueba de que es
-una persona, como cualquier negocio (comunidad-etapa-2.md, sección 2).
+una persona, como cualquier negocio (../../propuestas/comunidad-etapa-2.md, sección 2).
 
 DECIDÍ: el negocio que publica es un negocio de Coddvisor.
 DESCARTÉ: una ficha de empresa propia de Talento. Quienes revisan postulantes
@@ -1390,13 +1390,13 @@ no hace falta una cola ni una memoria especial. Lo que sí cuesta:
 
 - El plan de Workers trae 10 millones de pedidos al mes para toda la cuenta.
   La comunidad calcula por su lado unas 430 000 páginas al día, unos 13
-  millones al mes (comunidad-etapa-2.md, sección 1). Con los 9 millones de
+  millones al mes (../../propuestas/comunidad-etapa-2.md, sección 1). Con los 9 millones de
   Talento son unos 22 millones, y los 12 millones de más cuestan unos 3,6 USD
   al mes, a 0,30 USD el millón.
 - Un aviso con 40 visitas al día se pide una vez cada 36 minutos, así que los
   60 segundos de memoria no lo ayudan: casi toda visita llega a São Paulo. El
   plan Pro trae 2 millones de llamadas a la función al mes
-  ([donde-corre-el-sistema.md](donde-corre-el-sistema.md)); Supabase no dice
+  ([../../propuestas/donde-corre-el-sistema.md](../../propuestas/donde-corre-el-sistema.md)); Supabase no dice
   si es por proyecto o por organización. Lo que pase de eso cuesta 2 USD por
   millón, contando también
   las llamadas que terminan en error
@@ -1617,7 +1617,7 @@ En este orden. Lo que puede cambiar la estructura va primero.
 5. **Antes de la primera tabla con datos de personas, lo que pide la ley.**
    Talento usa la cuenta de Coddvisor, y esa cuenta todavía no tiene su aviso
    de privacidad ni sus condiciones del servicio
-   ([banco-de-datos-personales.md](banco-de-datos-personales.md), sección 9).
+   ([../../propuestas/banco-de-datos-personales.md](../../propuestas/banco-de-datos-personales.md), sección 9).
    Sin ellos Talento no puede recibir su primer perfil real. Van antes: ese
    aviso y esas condiciones, las condiciones para negocios con su cláusula de
    encargo, el banco de postulantes inscrito, el procedimiento de 48 horas si
@@ -1692,7 +1692,7 @@ En este orden. Lo que puede cambiar la estructura va primero.
     confirme sus reglas, y los profesionales, al final. El día en que abra,
     el menú del sitio suma «Coddvisor Talento» (`web/src/datos/navegacion.ts`).
 13. **Ordenar la relación con «Oportunidades»** de la comunidad
-    ([comunidad.md](comunidad.md)), que hoy incluye ofertas de trabajo. La
+    ([../../propuestas/comunidad.md](../../propuestas/comunidad.md)), que hoy incluye ofertas de trabajo. La
     propuesta es que el trabajo viva en Talento, y que «Oportunidades» enlace
     ahí.
 14. **Confirmar los plazos y topes** de la tabla de reglas, y los nuevos:

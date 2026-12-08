@@ -209,7 +209,7 @@ puntaje visible. Por eso se construye por fases, y la primera ya sirve.
 ## Cómo se decide si funciona
 
 Es una hipótesis hasta probarla con cinco negocios y cinco personas, como pide
-[04-experiencia.md](../bases/04-experiencia.md). Se mide:
+[04-experiencia.md](../../bases/04-experiencia.md). Se mide:
 - Qué parte de las contrataciones cerradas recibe las dos valoraciones. Si es
   menos de la mitad, el cierre es demasiado pesado.
 - Cuántas respuestas son «A veces» o «No», y cuántas se reportan.

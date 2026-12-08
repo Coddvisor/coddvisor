@@ -5,12 +5,12 @@ y `../bases/05-modulos.md`, «Cuándo nace un módulo nuevo». Es el `identidad`
 del monorepo nuevo (`modulos/identidad/`). Sale de
 `../propuestas/identidad-y-membresia.md`, que sigue valiendo en lo que no
 cambia aquí, y del plan para construir Coddvisor Talento como la ola 5
-(`../propuestas/talento.md`, «Lo que se decidió el 6 de diciembre de 2026:
+(`../talento/propuestas/talento.md`, «Lo que se decidió el 6 de diciembre de 2026:
 construir Talento de verdad»). El `identidad` de `sistema/` sigue igual hasta
 que este lo reemplace.
 
 Nace con la rebanada R1 de la ola 5. Lo que pide está en
-`../requerimientos/RF-TAL.md` (RF-TAL-01, 02 y 18) y en
+`../talento/RF-TAL.md` (RF-TAL-01, 02 y 18) y en
 `../requerimientos/RF-NEG.md` (RF-NEG-01, 03, 04 y 05).
 
 ## Qué resuelve
@@ -252,7 +252,7 @@ bueno. Un código correcto vuelve a cero la cuenta de intentos.
 ## Integrantes (R6, 8-dic-2026)
 
 La dueña suma a su equipo con un rol, en todo el negocio o en un local
-(RF-TAL-18). Las decisiones están en `../propuestas/talento.md`, «Lo que se
+(RF-TAL-18). Las decisiones están en `../talento/propuestas/talento.md`, «Lo que se
 decidió el 8 de diciembre de 2026: integrantes (R6)».
 
 - **Invitar.** `POST /api/negocio/invitaciones` con el correo, el rol y el
