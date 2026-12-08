@@ -6,6 +6,8 @@
   const D = window.D;
   const { esc, ic, soles } = C;
   const misAvisos = () => C.E.avisos.filter((a) => a.negocio === D.negocioSesion);
+  // Abierto es todo lo que no se cerró: el pausado por el RUC también, porque vuelve al regularizarlo.
+  const abierto = (a) => a.estado !== 'cerrado';
   const deAviso = (id) => C.E.postulantes.filter((x) => x.aviso === id);
   const q = (id) => C.E.postulantes.find((x) => x.id === id);
   const primero = (s) => String(s).split(' ')[0];
@@ -18,7 +20,10 @@
   };
   const conReq = (p, a) => a.requisitos.filter((r) => p.tiene.includes(r)).length;
   const plan = () => D.planes.find((p) => p.clave === C.E.plan);
-  const estadoAviso = (a) => (a.estado === 'cerrado' ? C.estado('neutro', 'x', 'Cerrado') : a.vence <= 5 ? C.estado('aviso', 'reloj', C.vence(a.vence)) : C.estado('ok', 'checkCirculo', 'Abierto'));
+  // Cerrado lo cierra el negocio; pausado, el RUC que dejó de figurar activo y habido (RF-TAL-04).
+  const ESTADO_AVISO = { cerrado: ['neutro', 'x', 'Cerrado'], pausado: ['aviso', 'alerta', 'Pausado'] };
+  const estadoAviso = (a) => (a.estado ? C.estado(...ESTADO_AVISO[a.estado]) : a.vence <= 5 ? C.estado('aviso', 'reloj', C.vence(a.vence)) : C.estado('ok', 'checkCirculo', 'Abierto'));
+  const PAUSADO = 'Está pausado porque su RUC dejó de figurar activo y habido. Al regularizarlo, publíquelo otra vez.';
 
   // ---------- Inicio ----------
   function pendientes() {
@@ -35,7 +40,7 @@
     return out;
   }
   C.V.panel = () => {
-    const E = C.E, n = C.neg(D.negocioSesion), abiertos = misAvisos().filter((a) => !a.estado);
+    const E = C.E, n = C.neg(D.negocioSesion), abiertos = misAvisos().filter(abierto);
     const nuevos = E.postulantes.filter((x) => x.etapa === 'nuevo').length;
     const cita = E.postulantes.find((x) => x.etapa === 'entrevista');
     const quedan = plan().publicaciones - E.usadas;
@@ -82,14 +87,14 @@
       <td><div class="doble"><a href="#postulantes-${a.id}">${esc(a.puesto)}</a><span>${C.sedes(a.negocio).length > 1 ? `${esc(C.lugar(a).nombre)}. ` : ''}${esc(a.turno)}. ${C.pagoLargo(a)}</span></div></td>
       <td><div class="doble"><span class="cuenta-t">${total}</span><span>${nuevos ? `${nuevos} ${nuevos === 1 ? 'nuevo' : 'nuevos'}` : 'Sin nuevos'}</span></div></td>
       <td class="ocultar-cel num">${C.num(a.cifras.vistas)}</td>
-      <td class="ocultar-cel">${a.estado ? '<span class="suave">—</span>' : `<span class="nw">${C.mayus(C.fecha(a.vence))}</span>`}</td>
+      <td class="ocultar-cel">${a.estado === 'cerrado' ? '<span class="suave">—</span>' : `<span class="nw">${C.mayus(C.fecha(a.vence))}</span>`}</td>
       <td>${estadoAviso(a)}</td>
       <td class="der"><button class="btn-ico" data-accion="menu-aviso" data-id="${a.id}" aria-label="Opciones de ${esc(a.puesto)}" aria-haspopup="menu">${ic('puntos')}</button></td>
     </tr>`;
   };
   C.V['mis-avisos'] = () => {
     const E = C.E, todos = misAvisos(), p = plan();
-    const g = { abiertos: todos.filter((a) => !a.estado), vencer: todos.filter((a) => !a.estado && a.vence <= 5), cerrados: todos.filter((a) => a.estado === 'cerrado'), todos };
+    const g = { abiertos: todos.filter(abierto), vencer: todos.filter((a) => !a.estado && a.vence <= 5), cerrados: todos.filter((a) => a.estado === 'cerrado'), todos };
     const lista = g[E.filtroAv] || g.abiertos;
     return {
       titulo: 'Mis avisos', corto: 'Mis avisos',
@@ -190,6 +195,7 @@
           <div><h1>${esc(a.puesto)}</h1><p class="enc__bajada">${esc(a.turno)}. ${qs.length} postulantes, ${nuevos.length} ${nuevos.length === 1 ? 'nuevo' : 'nuevos'}.${limite != null ? ` Tiene hasta el ${C.fecha(limite)} para responder a los nuevos.` : ''}</p></div>
           <div class="enc__acciones"><div class="seg seg-grande" role="group" aria-label="Cómo ver"><button type="button" data-accion="modo-bandeja" data-v="lista" aria-pressed="${modo === 'lista'}">${ic('lista', 'ic-16')}Lista</button><button type="button" data-accion="modo-bandeja" data-v="columnas" aria-pressed="${modo === 'columnas'}">${ic('columnas', 'ic-16')}Columnas</button></div>
           <a class="btn btn-3 btn-chico" href="#aviso-${a.id}">${ic('ojo')}Ver el aviso</a></div></div>
+        ${a.estado === 'pausado' ? `<div class="aviso-s">${ic('alerta')}<span>${PAUSADO}</span></div><div><button type="button" class="btn btn-1" data-accion="publicar-otra-vez" data-id="${a.id}">Publicar otra vez</button></div>` : ''}
         ${modo === 'columnas' ? columnas : bandeja}
       </div>`,
       despues: (r) => { const m = r.querySelector('#msgs-q'); if (m) m.scrollTop = m.scrollHeight; },
@@ -372,7 +378,7 @@
 
   // ---------- Mi negocio ----------
   const COMO = { responde: 'Responda en 3 días o menos durante un mes.', puestos: 'Que la mitad de sus avisos terminen en una contratación.', citas: 'Reciba a la hora a 9 de cada 10 personas citadas.', planilla: 'Que 3 personas confirmen que estuvieron en planilla desde el inicio.', sueldo: 'Que 3 personas confirmen que se cumplieron sueldo y horario.', capacita: 'Que 3 personas confirmen que aprendieron o subieron de puesto.' };
-  const abiertosEn = (s) => C.E.avisos.filter((a) => a.sede === s.id && !a.estado).length;
+  const abiertosEn = (s) => C.E.avisos.filter((a) => a.sede === s.id && abierto(a)).length;
   const filaSede = (s) => {
     const t = C.tipoLocal(s.tipoLocal), k = abiertosEn(s);
     return `<div class="fila-c sede-fila"><span class="cuadro">${ic('pin')}</span>
@@ -596,16 +602,21 @@
   Object.assign(C.A, {
     'ir-pestana': (el) => { C.E.pestanaQ = el.dataset.v; C.E.bandeja = 'lista'; C.ir('postulantes-a1'); },
     'cita-ok': (el) => { const p = q(el.dataset.id); p.citaOk = true; C.render(); C.toast(`Entrevista confirmada. ${primero(p.nombre)} recibe un recordatorio el día anterior.`); },
+    // Pausado por el RUC: la maqueta da el RUC por regularizado y lo vuelve a mostrar sin gastar otra publicación.
+    'publicar-otra-vez': (el) => { const a = C.aviso(el.dataset.id); delete a.estado; C.render(); C.toast('Su aviso está otra vez a la vista.'); },
+    // Para ver el estado: el RUC del negocio deja de figurar activo y habido, y sus avisos abiertos se pausan.
+    'ver-pausado': () => { misAvisos().filter((a) => !a.estado).forEach((a) => { a.estado = 'pausado'; }); C.E.rol = 'negocio'; C.ir('postulantes-a1'); },
     renovar: (el) => { const a = C.aviso(el.dataset.id), antes = a.vence; a.vence += 30; C.render(); C.toast('Renovado por 30 días más. No gasta una publicación.', { accion: 'Deshacer', fn: () => { a.vence = antes; C.render(); } }); },
     'menu-aviso': (el) => {
       const a = C.aviso(el.dataset.id), d = `data-id="${a.id}"`;
       C.abrirMenu(el, [
+        a.estado === 'pausado' ? C.itemMenu({ t: 'Publicar otra vez', ic: 'subir', accion: 'publicar-otra-vez', datos: d }) : '',
         C.itemMenu({ t: 'Ver a quienes postulan', ic: 'bandeja', ir: 'postulantes-' + a.id }),
         C.itemMenu({ t: 'Ver como lo ven', ic: 'ojo', ir: 'aviso-' + a.id }),
         C.itemMenu({ t: 'Imprimir el cartel', ic: 'qr', accion: 'cartel', datos: d }),
         C.itemMenu({ t: 'Copiar el enlace', ic: 'copiar', accion: 'compartir', datos: d }),
         C.itemMenu({ t: 'Duplicar', ic: 'documento', accion: 'duplicar', datos: d }),
-        ...(a.estado ? [] : [a.vence <= 5 ? C.itemMenu({ t: 'Renovar 30 días', ic: 'reloj', accion: 'renovar', datos: d }) : '', '<hr>', C.itemMenu({ t: 'Cerrar el aviso', ic: 'x', accion: 'cerrar-aviso', datos: d, peligro: true })]),
+        ...(a.estado === 'cerrado' ? [] : [!a.estado && a.vence <= 5 ? C.itemMenu({ t: 'Renovar 30 días', ic: 'reloj', accion: 'renovar', datos: d }) : '', '<hr>', C.itemMenu({ t: 'Cerrar el aviso', ic: 'x', accion: 'cerrar-aviso', datos: d, peligro: true })]),
       ].join(''));
     },
     duplicar: (el) => {
@@ -913,7 +924,7 @@
     },
     'mis-avisos': {
       mejora: ['Tabla con filas de 56 px: aviso, postulantes, vistas, vencimiento y estado.', 'Un menú por fila con todo lo que se hace con un aviso.'],
-      nuevo: ['Imprimir el cartel, copiar el enlace y duplicar.', 'Renovar y cerrar con «Deshacer».', 'El uso del plan arriba, como barra.'],
+      nuevo: ['Imprimir el cartel, copiar el enlace y duplicar.', 'Renovar y cerrar con «Deshacer».', 'El uso del plan arriba, como barra.', 'Pausado por el RUC: el aviso lo dice y ofrece «Publicar otra vez». Se ve en Pantallas, «Un aviso pausado por el RUC».'],
       decidir: ['¿Renovar gasta una publicación del plan? La maqueta dice que no.'],
     },
     postulantes: {
