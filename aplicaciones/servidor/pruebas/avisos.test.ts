@@ -172,21 +172,67 @@ describe("RF-TAL-03: sueldo y unidad obligatorios, nunca bajo el mínimo", () =>
 
   it("RF-TAL-03: una opción por día bajo el mínimo convertido a día no se publica", async () => {
     const g = await negocioQuePublica();
-    // 1130 / 30 = 37,666…: 37,66 queda debajo; 37,67 no.
-    const bajo = await guardar(g, [opcion({ sueldo: "37.66", unidad: "dia" })]);
+    // 1230 / 30 = 41: 40,99 queda debajo; 41,00 no.
+    const bajo = await guardar(g, [opcion({ sueldo: "40.99", unidad: "dia" })]);
     const r = await publicar(g, bajo);
     expect(r.status).toBe(422);
     expect(await problema(r)).toMatchObject({
       clave: "talento.errores.bajo_el_minimo",
       detalle: ["1"],
     });
-    const justo = await guardar(g, [opcion({ sueldo: "37.67", unidad: "dia" })]);
+    const justo = await guardar(g, [opcion({ sueldo: "41.00", unidad: "dia" })]);
     expect((await publicar(g, justo)).status).toBe(200);
+  });
+
+  // El mínimo de hoy es el del DS 015-2026-TR, art. 1: S/ 1,230 al mes desde
+  // el 1-oct-2026. Los S/ 1,300 esperan otro decreto.
+  it("RF-TAL-03: al mes, S/ 1,229.99 queda bajo el mínimo de S/ 1,230 y no se publica; S/ 1,230 se publica", async () => {
+    const g = await negocioQuePublica();
+    const bajo = await guardar(g, [opcion({ sueldo: "1229.99", unidad: "mes" })]);
+    const r = await publicar(g, bajo);
+    expect(r.status).toBe(422);
+    expect(await problema(r)).toMatchObject({
+      clave: "talento.errores.bajo_el_minimo",
+      detalle: ["1"],
+    });
+    const justo = await guardar(g, [opcion({ sueldo: "1230.00", unidad: "mes" })]);
+    expect((await publicar(g, justo)).status).toBe(200);
+  });
+
+  it("RF-TAL-03: por hora, S/ 5.12 queda bajo el mínimo de S/ 5.125 (S/ 1,230 entre 240) y no se publica; S/ 5.13 se publica", async () => {
+    const g = await negocioQuePublica();
+    const bajo = await guardar(g, [opcion({ sueldo: "5.12", unidad: "hora", horasPorSemana: 12 })]);
+    const r = await publicar(g, bajo);
+    expect(r.status).toBe(422);
+    expect(await problema(r)).toMatchObject({
+      clave: "talento.errores.bajo_el_minimo",
+      detalle: ["1"],
+    });
+    // 12 horas por semana: menos de 4 horas al día, donde solo cuenta la hora.
+    const justo = await guardar(g, [
+      opcion({ sueldo: "5.13", unidad: "hora", horasPorSemana: 12 }),
+    ]);
+    expect((await publicar(g, justo)).status).toBe(200);
+  });
+
+  // Hueco conocido, por eso «fails»: hoy se publica. La regla de hoy compara
+  // solo la hora (5.13 × 240 = 1,231.20 ≥ 1,230) y no mira las horas por
+  // semana. 40 horas dan un promedio de 4 horas o más al día, y entonces el
+  // total del mes no puede bajar de S/ 1,230 (talento.md, «El mínimo de ley en
+  // cada opción»): 5.13 × 40 = 205.20 a la semana, S/ 889.20 al mes con 52/12
+  // o S/ 879.43 con 30/7; con cualquiera de las dos queda debajo. Cuando llegue
+  // esa regla, esta prueba falla: se le quita el «fails».
+  it.fails("RF-TAL-03: 40 horas por semana a S/ 5.13 la hora, S/ 889.20 al mes, no se publica", async () => {
+    const g = await negocioQuePublica();
+    const id = await guardar(g, [opcion({ sueldo: "5.13", unidad: "hora", horasPorSemana: 40 })]);
+    const r = await publicar(g, id);
+    expect(r.status).toBe(422);
+    expect((await problema(r)).clave).toBe("talento.errores.bajo_el_minimo");
   });
 
   it("RF-TAL-03: si el mínimo sube después, el aviso publicado sigue igual hasta que se renueve", async () => {
     const g = await negocioQuePublica();
-    const primero = { id: await guardar(g, [opcion({ sueldo: "1130.00" })]) };
+    const primero = { id: await guardar(g, [opcion({ sueldo: "1230.00" })]) };
     expect((await publicar(g, primero.id)).status).toBe(200);
     await aprobarPrimero(g);
     await consultar(
@@ -195,7 +241,7 @@ describe("RF-TAL-03: sueldo y unidad obligatorios, nunca bajo el mínimo", () =>
     const ficha = await anonimo().pedir(`/api/talento/publico/avisos/${primero.id}`);
     expect(ficha.status).toBe(200);
     expect(((await ficha.json()) as { opciones: { sueldo: string }[] }).opciones[0]?.sueldo).toBe(
-      "1130.00",
+      "1230.00",
     );
     // Al renovar rige el mínimo nuevo: cerrado y vuelto a publicar, ya no pasa.
     await g.n.pedir(`/api/talento/avisos/${primero.id}/cerrar`, {

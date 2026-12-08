@@ -65,7 +65,7 @@ describe("RF-TAL-03: el sueldo mínimo como dato con fecha y norma", () => {
           [clave],
         )
       ).rows[0]?.valor;
-    expect(await vigente("laboral.sueldo_minimo.mensual")).toBe("1130");
+    expect(await vigente("laboral.sueldo_minimo.mensual")).toBe("1230");
     expect(await vigente("laboral.sueldo_minimo.por_unidad.dia")).toBe("1/30");
     expect(await vigente("laboral.sueldo_minimo.por_unidad.hora")).toBe("1/240");
     expect(await vigente("laboral.sueldo_minimo.por_unidad.semana")).toBe("7/30");
@@ -75,5 +75,34 @@ describe("RF-TAL-03: el sueldo mínimo como dato con fecha y norma", () => {
         "select nucleo.parametro_vigente('PE', 'laboral.sueldo_minimo.mensual', '2024-12-31')",
       ),
     ).rejects.toMatchObject({ code: "CV040" });
+  });
+
+  it("RF-TAL-03: el mínimo sube a S/ 1,230 el 1-oct-2026 con el DS 015-2026-TR, y antes sigue en S/ 1,130", async () => {
+    const pg = await baseMigrada();
+    await sembrarPeru((q, v) => pg.query(q, [...v]));
+    const mensualAl = async (fecha: string) =>
+      (
+        await pg.query<{ valor: string; moneda: string; norma: string }>(
+          `select p.valor, p.moneda_codigo as moneda, p.norma_fuente as norma
+             from nucleo.parametro_vigente('PE', 'laboral.sueldo_minimo.mensual', $1::date) p`,
+          [fecha],
+        )
+      ).rows[0];
+    // Lo calculado antes del cambio sigue saliendo igual: se consulta con la fecha del hecho.
+    expect(await mensualAl("2025-01-01")).toEqual({
+      valor: "1130",
+      moneda: "PEN",
+      norma: "DS 006-2024-TR",
+    });
+    expect(await mensualAl("2026-09-30")).toEqual({
+      valor: "1130",
+      moneda: "PEN",
+      norma: "DS 006-2024-TR",
+    });
+    expect(await mensualAl("2026-10-01")).toEqual({
+      valor: "1230",
+      moneda: "PEN",
+      norma: "DS 015-2026-TR, art. 1",
+    });
   });
 });
