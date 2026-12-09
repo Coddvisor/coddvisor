@@ -38,9 +38,11 @@ afterAll(async () => {
 });
 
 describe("el servidor en el motor de Supabase", () => {
-  it("RNF-SEG-01: responde su salud", async () => {
+  it("RNF-SEG-01: responde su salud por el repartidor, y 403 a quien llama directo", async () => {
     const r = await new Navegador(motor).pedir("/api/salud");
     expect(r.status, motor.registro()).toBe(200);
+    expect((await motor.directo(`${ORIGEN}/api/salud`)).status).toBe(403);
+    expect((await motor.directo(`${ORIGEN}/api/cuenta`)).status).toBe(403);
   });
 
   it("RNF-SEG-01: con alta permitida, entra con Google y nace la cuenta con su cookie", async () => {

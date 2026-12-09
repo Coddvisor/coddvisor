@@ -6,7 +6,8 @@
 // motor, que agrega lo suyo sin que el de verdad pueda elegirlo.
 import { crearApp, type DependenciasDelServidor } from "../app.ts";
 import { conexionPostgres } from "../conexion.ts";
-import { leerEntorno } from "../entorno.ts";
+import { leerEntornoDelMotor } from "../entorno.ts";
+import { conPuerta } from "../puerta.ts";
 
 /**
  * El nombre de la función en supabase/config.toml. Supabase entrega el pedido
@@ -34,20 +35,25 @@ export function comoLoVeLaApp(pedido: Request, origen: string): Request {
 export type DeLasPruebas = Pick<DependenciasDelServidor, "consultas">;
 
 /**
- * Arma la app con el entorno del motor y devuelve con qué atender cada pedido.
- * Sin una llave, o con una mal puesta, no arranca y dice cuál (entorno.ts).
+ * Arma la app con el entorno del motor y devuelve con qué atender cada pedido:
+ * primero la puerta del repartidor (puerta.ts), después la app. Sin una
+ * llave, o con una mal puesta, no arranca y dice cuál (entorno.ts).
  */
 export async function atenderEnElMotor(
   env: Readonly<Record<string, string | undefined>>,
   deLasPruebas: DeLasPruebas = {},
 ): Promise<(pedido: Request) => Promise<Response>> {
-  const entorno = leerEntorno(env);
+  const entorno = leerEntornoDelMotor(env);
   const conexion = await conexionPostgres(
     entorno.BASE_DE_DATOS_URL,
     entorno.BASE_DE_DATOS_URL_AUTENTICACION,
+    { conexiones: entorno.BASE_DE_DATOS_CONEXIONES },
   );
   const app = crearApp({ entorno, conexion, ...deLasPruebas });
-  return async (pedido) => await app.fetch(comoLoVeLaApp(pedido, entorno.TALENTO_ORIGEN));
+  return conPuerta(
+    entorno.REPARTIDOR_SECRETO,
+    async (pedido) => await app.fetch(comoLoVeLaApp(pedido, entorno.TALENTO_ORIGEN)),
+  );
 }
 
 /** Lo que trae un evento de error del motor, del que se usa solo esto. */
