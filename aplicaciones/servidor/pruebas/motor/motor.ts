@@ -16,11 +16,13 @@ import { configuracionDelMotor } from "../../vite.edge.config.ts";
 import type { QuienAtiende } from "../apoyo.ts";
 
 /**
- * La imagen del motor que trae la CLI de Supabase 3.5.0. El motor de los
- * proyectos alojados lo actualiza Supabase: si una versión nueva rompe algo,
- * esta prueba lo dice al subir esta línea.
+ * La imagen del motor que trae la CLI de Supabase 3.5.0, fijada por su huella
+ * y bajada del registro de GitHub, como la base (carreras/supabase.ts). El
+ * motor de los proyectos alojados lo actualiza Supabase: si una versión nueva
+ * rompe algo, esta prueba lo dice al subir esta línea.
  */
-export const IMAGEN_DEL_MOTOR = "public.ecr.aws/supabase/edge-runtime:v1.74.3";
+export const IMAGEN_DEL_MOTOR =
+  "ghcr.io/supabase/edge-runtime:v1.74.3@sha256:c52405002a890ca9fcf77978671c57f3a988e03174afb277f84ac65bc917013c";
 const PUERTO = 9000;
 /** El secreto que el repartidor de la prueba comparte con la función. */
 const SECRETO_DEL_REPARTIDOR = `secreto-del-repartidor-de-prueba-${crypto.randomUUID()}`;
