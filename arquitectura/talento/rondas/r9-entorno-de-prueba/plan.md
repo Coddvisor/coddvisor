@@ -44,7 +44,7 @@ Lo que encontró el recorrido del código antes de planear:
 | # | Qué | Dónde | Cumple |
 |---|---|---|---|
 | A | El servidor como función de Supabase: un arranque delgado y un solo archivo empaquetado desde el árbol de pnpm, con las mismas versiones que prueba `pnpm-lock.yaml` | `aplicaciones/servidor/src/edge/talento.ts`, `vite.edge.config.ts`, `supabase/config.toml` | RNF-SEG-01, RNF-PRI-04 |
-| B | La puerta del servidor: sin `x-coddvisor-repartidor` responde 403 antes de abrir la base; la IP sale de `x-coddvisor-ip` y solo se cree con el secreto; las conexiones por copia del motor son un dato | `aplicaciones/servidor/src/app.ts`, `entorno.ts` | RNF-SEG-01 |
+| B | La puerta del servidor: sin `x-coddvisor-repartidor` responde 403 antes de abrir la base; la IP sale de `x-coddvisor-ip` y solo se cree con el secreto; las conexiones por copia del motor son un dato | `aplicaciones/servidor/src/puerta.ts`, `src/edge/servir.ts`, `entorno.ts` | RNF-SEG-01 |
 | C | `Buffer` se importa de `node:buffer` (ordenar) | Los tres archivos del hallazgo 2 | RNF-SEG-01 |
 | D | El repartidor que ya existe suma una dirección Talento opcional, con su función, su secreto y `x-region`; el panel pasa a ser opcional. Talento de prueba se despliega como un Worker aparte | `sistema/aplicaciones/repartidor/`, `sistema/herramientas/repartidor/despliegue.ts` | RNF-SEG-01, RNF-PRI-04 |
 | E | La cola en la base: pgmq como esquema de proveedor, con su SQL tal cual y su versión fija, y el esquema `cola`, solo de funciones (`encolar`, `tomar`, `terminar`, `reintentar`, `abandonar`, `hay_pendientes`) | Migración nueva en `paquetes/base/migraciones/`, `paquetes/base/verificador.ts`, `candado.ts` | RF-TAL-04, RF-TAL-20, RNF-PRO-05 |
@@ -107,6 +107,44 @@ No son tareas de código. Van antes de desplegar (solicitud 4):
   tamaño de una función. Si el módulo de cuentas no corre en el motor, la
   salida alquilada pide una tarjeta: contradice lo decidido y **vuelve a la
   fundadora** antes de seguir.
+- Lo que encontró la solicitud 1 (9-dic-2026), probado en la imagen del
+  motor v1.74.3 con los topes del plan gratis [código]:
+  - El motor no trae `Buffer`, `setImmediate` ni `clearImmediate` como
+    globales. El paquete los importa de `node:buffer` y `node:timers` al
+    empezar (`vite.edge.config.ts`).
+  - El `node:net` del motor no implementa la lectura en un búfer propio, y
+    entrega mal la lectura que llena su búfer de 64 KB: llega con los bytes
+    de la siguiente (lo encontró la revisión adversaria). Una respuesta de la
+    base de más de 64 KB terminaba en un 500 o en un pedido colgado con su
+    transacción abierta. En el motor, postgres.js habla por las conexiones de
+    red de Deno: el paquete usa la entrada de postgres.js para Workers
+    (`src/cf.js`), que pide sus conexiones a `cloudflare:sockets`, y
+    `cloudflare:sockets` es `src/edge/enchufes-de-deno.ts`. En Node nada
+    cambia. Se rompe si una versión nueva del motor cambia `Deno.connect` o
+    postgres.js cambia su entrada para Workers: lo atrapa
+    `motor/respuestas-grandes-en-el-motor.test.ts`.
+  - La conexión con la base por TLS (`Deno.startTls`) no se probó: la base de
+    las pruebas no la exige. Lo comprueba T42 en el proyecto real. Si Deno
+    rechaza el certificado de la base de Supabase, el enchufe recibe su
+    certificado raíz, que Supabase publica.
+  - Cada copia del motor abre pocas conexiones, y nada cortaba una espera:
+    dos pedidos frenados en un candado dejaban sin respuesta a todos los
+    negocios de la copia hasta los 150 s. Cada transacción espera un candado
+    a lo más 3 s (`ESPERA_POR_UN_CANDADO`), y postgres.js espera una conexión
+    a lo más 10 s.
+  - Si la base no respondía, Better Auth y better-call anotaban el error
+    entero, con los parámetros de la consulta (el `code_verifier`, el
+    `state`, el identificador de Google, el correo). En el motor ese registro
+    lo guarda Supabase, y olvidar a la persona (RF-TAL-16) no llega ahí. Ahora
+    se anota solo el nombre y el código de cada error
+    (`modulos/identidad/servidor/registro.ts`).
+  - El arranque de verdad y el de las pruebas son el mismo
+    (`arrancarEnElMotor`): sin una llave, la copia no queda viva sin atender
+    y el registro dice cuál.
+  - `AsyncLocalStorage` y AES-GCM de `node:crypto` corren.
+  - El paquete pesa unos 2,9 MB, contra un tope de 20 MB por función
+    [proveedor]. La conexión sobre PGlite vive aparte
+    (`src/conexion-pglite.ts`) para que el paquete no la cargue.
 
 **2. La puerta usa el mismo contrato que el servicio del sistema.**
 - Se decidió: `x-coddvisor-repartidor`, `x-coddvisor-ip` y `x-region`, y 403
@@ -115,6 +153,20 @@ No son tareas de código. Van antes de desplegar (solicitud 4):
   frontera.
 - Se rompe si: alguien llama la dirección de Supabase directo y la revisión
   falta. La prueba de T5 lo cubre y el despliegue lo comprueba (T42).
+- Dónde vive (9-dic-2026, al construir T5): la pone el arranque del motor
+  (`src/edge/servir.ts`) delante de la app, y el entorno del motor exige el
+  secreto (`REPARTIDOR_SECRETO`, solo letras visibles de ASCII, porque viaja
+  en un encabezado) y lee la IP siempre de `x-coddvisor-ip`: en el motor,
+  `CABECERA_DE_LA_IP` no se lee. Sin el secreto, la respuesta usa su propia
+  clave, `identidad.errores.sin_repartidor`, como el servicio del sistema.
+  En Node (las pruebas, el ensayo local, `pnpm arrancar`) no hay repartidor
+  delante, así que no va dentro de `crearApp`: cada prueba en Node cargaría
+  un secreto inventado que no prueba nada. Se rompe si un día el servidor corre en Node
+  detrás del repartidor (la salida alquilada de la decisión 1): ese arranque
+  tendría que poner la misma puerta.
+- El repartidor **reemplaza** el `x-coddvisor-ip` que traiga el pedido, nunca
+  le suma uno: si no, cualquiera elegiría su IP y se saltaría el freno de los
+  reportes. Lo prueba la solicitud 4, junto con la dirección de Talento.
 
 **3. El repartidor que ya existe suma una dirección, y cada entorno se
 despliega aparte.**
@@ -258,6 +310,8 @@ migraciones.**
 Las de la base corren en PGlite. Las carreras y el guion de plataforma corren
 en la imagen de Supabase de la base real (17.12); las carreras que hoy usan
 17.11 pasan a esa imagen. El motor corre en la imagen del motor de Supabase.
+Las dos imágenes van fijadas por su huella y se bajan del registro de GitHub,
+como en el ensayo en Supabase: el de Amazon frena a quien baja sin cuenta.
 
 | Código | Caso | Prueba |
 |---|---|---|
@@ -265,6 +319,10 @@ en la imagen de Supabase de la base real (17.12); las carreras que hoy usan
 | RNF-SEG-01 | Dos negocios en el motor: ninguno ve un aviso, un borrador ni una postulación del otro | `motor/aislamiento-en-el-motor.test.ts` |
 | RNF-SEG-01 | Sin el secreto, o con otro, 403 sin abrir la base; la IP solo se cree con el secreto | `pruebas/puerta.test.ts` |
 | RNF-SEG-01 | El paquete no deja importaciones sueltas, salvo `node:` | `pruebas/empaquetado.test.ts` |
+| RNF-SEG-02 | En el motor, sin una llave o con un secreto que no cabe en un encabezado, no arranca y dice cuál | `pruebas/entorno.test.ts`, `pruebas/servir-en-el-motor.test.ts`, `motor/arranque-sin-llave.test.ts` |
+| RF-TAL-16 | Si la base falla, el registro no guarda datos de la persona, en Node y en el motor | `pruebas/registro-sin-datos.test.ts`, `motor/registro-del-motor.test.ts` |
+| RF-TAL-17 | En el motor, la IP del freno sale siempre del repartidor, aunque el entorno diga otro encabezado | `pruebas/entorno.test.ts`, `pruebas/puerta.test.ts` |
+| RNF-DIS-03 (propuesto) | En el motor, una respuesta de la base de más de 64 KB llega entera; dos pedidos frenados en un candado no dejan sin respuesta a otro negocio | `motor/respuestas-grandes-en-el-motor.test.ts`, `motor/conexiones-por-copia.test.ts` |
 | RNF-SEG-01 | Dos negocios contra la base de prueba real | `pruebas/aislamiento.test.ts` con `BASE_DE_PRUEBA_REAL` |
 | RNF-SEG-01, RNF-PRI-04 | La dirección Talento manda `/api` a su función, con su secreto y `x-region: sa-east-1`; app.coddvisor.com no cambia | `sistema/aplicaciones/repartidor/pruebas/talento.test.ts` |
 | RF-TAL-04 | Una línea de SUNAT da su estado: activo y habido, no habido, de baja, suspendido, y uno desconocido que no publica | `paquetes/paises/pe/pruebas/padron.test.ts` |
@@ -331,8 +389,15 @@ debilita.
   unos 4 200 por hora y el lote topa en 1 000 [código]: es deuda de R5. Con el
   padrón dentro de la base, la revisión puede volverse una sola consulta por
   conjunto. Se anota para abrir.
+- **Cambiar el secreto del repartidor.** `empleo.md` promete rotarlo con dos
+  valores vigentes a la vez, pero la puerta acepta uno, igual que la del
+  servicio del sistema. Hoy, cambiarlo deja 403 a todos hasta que el
+  repartidor y la función tienen el nuevo. No pesa en el ensayo; se decide
+  antes de abrir, para los dos productos.
 - **El freno por IP de los reportes** vive en la memoria de cada copia del
-  motor y no es global. No pesa en el ensayo; se arregla antes de abrir.
+  motor y no es global, y una copia vive a lo más 150 s: el tope por hora
+  vuelve a empezar con cada copia. No pesa en el ensayo; se arregla antes de
+  abrir.
 
 ## Qué no cambia
 

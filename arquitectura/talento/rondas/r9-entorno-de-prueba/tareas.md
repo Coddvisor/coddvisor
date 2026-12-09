@@ -177,8 +177,9 @@ Antes de desplegar, un administrador hace los pasos A1 a A7 del plan.
   que una base real incluye la de prueba; «El entorno» del ensayo de salida
   trae los pasos de verdad; la guía del administrador
   (`aplicaciones/servidor/supabase/LEEME.md`), con cómo reanudar tras una
-  pausa; y el 403 en `empleo.md`. Necesita: T46. Cumple: RNF-PRO-05,
-  RNF-SEG-05. Hecho cuando: `pnpm verificar` pasa.
+  pausa; y, en `empleo.md`, que el servidor corre en Supabase (el 403 ya va
+  en T5). Necesita: T46. Cumple: RNF-PRO-05, RNF-SEG-05. Hecho cuando:
+  `pnpm verificar` pasa.
 
 ## Solicitud 5: la comprobación
 
