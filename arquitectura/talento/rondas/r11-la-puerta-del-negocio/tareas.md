@@ -47,7 +47,15 @@ Si R8 o las solicitudes 5 o 6 de R10 se unieron antes, el cuerpo de
   relleno. Rehace la foto. Necesita: T1, T2. Cumple: RNF-SEG-01. Hecho
   cuando: estas pruebas pasan, T1 y T2 siguen fallando igual, y las de hoy
   pasan sin cambios.
-- [ ] T4 La puerta del negocio, toda junta, porque por partes alguna prueba
+- [ ] T4 La cuenta de cada hija es la de su postulación. Primero sus pruebas:
+  el disparador pone en cada hija la cuenta de su postulación aunque la
+  puerta mande otra; cambiarla da CV001 y vaciarla se puede; olvidar a una
+  persona deja todo vacío, como hoy. Después, en la migración: el disparador
+  de T3 copia también `cuenta_id` en las cuatro hijas, y la migración se
+  detiene si una hija que ya existe tiene otra cuenta que su postulación.
+  Rehace la foto. Necesita: T3. Cumple: RNF-SEG-01. Hecho cuando: estas
+  pruebas pasan, y `olvidar` y `trabajos` pasan sin cambios.
+- [ ] T5 La puerta del negocio, toda junta, porque por partes alguna prueba
   de hoy fallaría. En la migración: `hay_puerta`, `puerta_sin_negocio`,
   `negocio_de_la_puerta`, `abrir_puerta_sin_negocio` y `abrir_puerta`
   reemplazada, por `preparar_puerta` y con sus permisos; las políticas
@@ -55,51 +63,51 @@ Si R8 o las solicitudes 5 o 6 de R10 se unieron antes, el cuerpo de
   `puerta_del_negocio` en las seis; las tres aperturas sin negocio, con
   `-- reemplaza:`. En `verificador.ts`, el texto de las tres políticas. En
   `puertas-sin-datos-de-mas.test.ts`, `it.fails` pasa a `it`. Rehace la
-  foto. Necesita: T3. Cumple: RF-TAL-10, RNF-SEG-01, BD-14. Hecho cuando: T1
+  foto. Necesita: T4. Cumple: RF-TAL-10, RNF-SEG-01, BD-14. Hecho cuando: T1
   y T2 pasan, y pasan sin cambios las pruebas de hoy que nombra el plan
   («Pruebas», última fila).
-- [ ] T5 `resolver_revision` es una puerta del negocio reportado. Primero su
+- [ ] T6 `resolver_revision` es una puerta del negocio reportado. Primero su
   prueba: cancela solo entrevistas del negocio reportado, aunque otra
   postulante tenga entrevistas con otro negocio. Su cuerpo no cambia.
-  Necesita: T4. Cumple: RNF-SEG-01. Hecho cuando: la prueba pasa, y falla si
+  Necesita: T5. Cumple: RNF-SEG-01. Hecho cuando: la prueba pasa, y falla si
   `resolver_revision` abre con `abrir_puerta_sin_negocio`.
-- [ ] T6 Una tabla nueva de la persona nace cerrada a las puertas del
+- [ ] T7 Una tabla nueva de la persona nace cerrada a las puertas del
   negocio. Primero su prueba en `clase-persona.test.ts`: nace con
   `aislamiento` y `puerta_sin_negocio`; una puerta del negocio no ve sus
   filas, una sin negocio sí. Después, en la migración: `preparar_tabla`
   reemplazada, y `nucleo.puerta_abierta()` se quita, con `-- contraer:`.
-  Rehace la foto y el candado. Necesita: T4. Cumple: BD-14. Hecho cuando: la
+  Rehace la foto y el candado. Necesita: T5. Cumple: BD-14. Hecho cuando: la
   prueba pasa y `puerta_abierta` ya no está en la foto.
-- [ ] T7 La lista de aperturas sin negocio en el revisor. Primero sus pruebas
+- [ ] T8 La lista de aperturas sin negocio en el revisor. Primero sus pruebas
   en `adversaria.test.ts`: el revisor señala una cuarta apertura sin negocio,
   un nombre de la lista que ya no abre, una `puerta_del_negocio` para todos o
   con otro texto, otro nombre de política y una `aislamiento` cambiada.
   Después, `APERTURAS_SIN_NEGOCIO` en `verificador.ts`, con tres nombres y un
-  comentario cada uno, y sus reglas. Necesita: T6. Cumple: BD-14. Hecho
+  comentario cada uno, y sus reglas. Necesita: T7. Cumple: BD-14. Hecho
   cuando: las pruebas pasan y la base de hoy no tiene faltas.
-- [ ] T8 La prueba en PostgreSQL 17 de verdad, en
+- [ ] T9 La prueba en PostgreSQL 17 de verdad, en
   `aplicaciones/servidor/pruebas/aislamiento.test.ts`: la puerta sin filtro
   de A no entrega lo de B, y la aplicación no recibe 42501 en su lectura de
-  siempre. Necesita: T6. Cumple: RNF-SEG-01. Hecho cuando: pasa contra la
+  siempre. Necesita: T7. Cumple: RNF-SEG-01. Hecho cuando: pasa contra la
   base de prueba con la imagen de Supabase, y fallaba en `main`.
-- [ ] T9 Lo que cuesta, medido con la función real antes (`main`) y después,
+- [ ] T10 Lo que cuesta, medido con la función real antes (`main`) y después,
   en 200 corridas, p50 y p95: las seis lecturas de «Qué se mide al
   construir» y cuántas veces corren `nucleo.firma_del_contexto` y
-  `nucleo.marca_de_transaccion` por llamada. Necesita: T7. Cumple:
+  `nucleo.marca_de_transaccion` por llamada. Necesita: T8. Cumple:
   RF-TAL-10. Hecho cuando: ningún p95 sube más de 10 % ni de 2 ms, ninguna
   de esas dos funciones corre más veces con más filas, y los números van en
   la descripción de la solicitud. Si no se cumple, se arregla antes de
   seguir.
-- [ ] T10 Lo escrito: en 02, la octava clase y BD-14 dicen las tres
+- [ ] T11 Lo escrito: en 02, la octava clase y BD-14 dicen las tres
   políticas, el negocio en la fila y las tres aperturas sin negocio; en
   `../../../modulos/empleo.md`, «Las puertas, con dueño de su área» deja de
-  nombrar el hueco; una línea en la skill `base-de-datos`. Necesita: T7.
+  nombrar el hueco; una línea en la skill `base-de-datos`. Necesita: T8.
   Cumple: BD-14. Hecho cuando: ninguno de los tres nombra `puerta_abierta`
   ni dice que la puerta firmada ve todo, y `pnpm verificar` pasa.
-- [ ] T11 La revisión: `revisor-de-base` sobre la migración, y
+- [ ] T12 La revisión: `revisor-de-base` sobre la migración, y
   `/revision-adversaria` con `revisor-privacidad`,
   `revisor-estados-imposibles` y `revisor-concurrencia`. Lo confirmado se
-  corrige con su prueba permanente. Necesita: T8, T9, T10. Cumple:
+  corrige con su prueba permanente. Necesita: T9, T10, T11. Cumple:
   RNF-SEG-01, BD-14. Hecho cuando: la descripción de la solicitud tiene su
   sección «Revisión adversaria» con los hallazgos por revisor, los
   confirmados y los corregidos.

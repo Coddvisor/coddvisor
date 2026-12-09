@@ -42,6 +42,13 @@ lo que hace PostgreSQL o un servicio según su documentación;
 6. **`paquetes/base/candado.ts:83` trata como destructivo** un `create policy`
    o un `alter policy` fuera de `preparar_tabla`: la migración lleva
    `-- contraer:`. El código de error CV098 está libre [código].
+7. **Las 15 inserciones en las cuatro tablas hijas** (`mensaje`,
+   `entrevista`, `postulacion_evento`, `celular_visto`) copian a mano la
+   cuenta de la postulación: `v_postulacion.cuenta_id`,
+   `v_entrevista.cuenta_id` o la cuenta firmada de la persona. Nada en la
+   base ata esa cuenta a la de su postulación. `vaciar_postulacion` vacía la
+   cuenta de la postulación (`foto/empleo.sql:4061`) antes que la de su
+   historia (`:4064`) [código].
 
 ### Lo medido
 
@@ -66,7 +73,7 @@ o tres tandas [medido].
 |---|---|---|---|
 | A | Las funciones de la puerta. **Nuevas:** `nucleo.hay_puerta()`, `nucleo.puerta_sin_negocio()`, `nucleo.negocio_de_la_puerta()` y `nucleo.abrir_puerta_sin_negocio(text)`. **Reemplazada:** `nucleo.abrir_puerta(text)`, atada al negocio firmado, que responde CV098 si no lo hay. Las definer pasan por `preparar_puerta` | Migración nueva `paquetes/base/migraciones/<fecha>_puerta_del_negocio.sql` | BD-14, RNF-SEG-01 |
 | B | `nucleo.preparar_tabla` reemplazada: una tabla de la clase persona nace con `aislamiento` (lo propio, solo sin puerta) y `puerta_sin_negocio` para el rol de puertas de su esquema | La misma migración | BD-14 |
-| C | El negocio en la fila: `negocio_id` en `postulacion`, `mensaje`, `entrevista`, `postulacion_evento` y `celular_visto`. Lleva su comentario, sus reglas hacia el dueño del aviso, el disparador que lo pone y el que impide cambiarlo, y se llena en las filas que ya existan | La misma migración | RF-TAL-10, RNF-SEG-01 |
+| C | El negocio en la fila: `negocio_id` en `postulacion`, `mensaje`, `entrevista`, `postulacion_evento` y `celular_visto`. Lleva su comentario, sus reglas hacia el dueño del aviso, el disparador que lo pone y el que impide cambiarlo, y se llena en las filas que ya existan. El mismo disparador pone en las cuatro hijas la cuenta de su postulación | La misma migración | RF-TAL-10, RNF-SEG-01 |
 | D | La política `puerta_del_negocio` en esas cinco y en `bloqueo`: `negocio_id = (select nucleo.negocio_de_la_puerta())` | La misma migración | RF-TAL-10, RNF-SEG-01 |
 | E | `retirar_postulacion`, `olvidar_persona_de` y `trabajo_anonimizar_vencidos` abren con `abrir_puerta_sin_negocio`. No cambia nada más de sus cuerpos. `resolver_revision` no se toca: ya es una puerta del negocio | La misma migración, con `-- reemplaza:` | BD-14 |
 | F | Se quita `nucleo.puerta_abierta()` | La misma migración, con `-- contraer:` | BD-14 |
@@ -244,6 +251,25 @@ ya usa el núcleo, y lo nuevo del núcleo no nombra ningún módulo.
 - **Se rompe si** con tráfico el cambio de las tablas supera `lock_timeout =
   '1s'`. La migración se deshace entera y se reintenta; nunca queda a medias.
 
+**11. La cuenta de cada hija la pone la base, desde su postulación.**
+- **Se decidió:** en las cuatro tablas hijas, el disparador de la decisión 5
+  copia también `cuenta_id` de la postulación, siempre, aunque la puerta
+  mande otra. El disparador `identidad` ya impide cambiarla salvo para
+  vaciarla. Así una hija tiene la cuenta de su postulación o ninguna. La
+  migración revisa las filas que ya existan: si una hija tiene otra cuenta
+  que su postulación, se detiene entera y lo dice. Las puertas siguen
+  mandando la cuenta y la base la reemplaza; quitarla de sus cuerpos queda
+  para cuando cada una cambie por otra razón. Lo decidió FE el 9-dic-2026.
+- **Se descartó:**
+  - Una clave `(postulacion_id, cuenta_id)` hacia la postulación:
+    `vaciar_postulacion` vacía primero la postulación y después su historia,
+    y la clave rechazaría el primer paso. Con `on update cascade`, la base
+    vaciaría las hijas por su cuenta, a escondidas de quien lee la función.
+  - Una ronda propia: otra migración que traba las mismas tablas.
+- **Se rompe si** alguien vacía la cuenta de la postulación y olvida la de
+  sus hijas. La persona sigue viendo esas filas, que son suyas: no le llegan
+  a otra persona.
+
 ## Pruebas
 
 | Código | Caso | Archivo |
@@ -257,6 +283,7 @@ ya usa el núcleo, y lo nuevo del núcleo no nombra ningún módulo.
 | BD-14 | No abren nada: el texto de una puerta de otra transacción, el contexto puesto como puerta ni el formato de antes | ídem |
 | RNF-SEG-01 | La base rechaza una postulación con un negocio que no es el dueño del aviso, y una hija con un negocio distinto del de su postulación. El disparador pone el negocio aunque la puerta mande otro. Cambiar `negocio_id` se rechaza | ídem |
 | RNF-SEG-01, BD-14 | Una puerta que no se cierra no le deja ver nada a la aplicación en una lectura directa | ídem |
+| RNF-SEG-01 | El disparador pone en cada hija la cuenta de su postulación aunque la puerta mande otra; cambiarla da CV001 y vaciarla se puede; olvidar a una persona deja todo vacío, como hoy | `paquetes/base/pruebas/puerta-del-negocio.test.ts` |
 | RNF-SEG-01 | `resolver_revision` cancela solo entrevistas del negocio reportado | `paquetes/base/pruebas/puerta-del-negocio.test.ts` |
 | BD-14 | Una tabla nueva de la persona nace con `aislamiento` y `puerta_sin_negocio`: una puerta del negocio no ve sus filas; una sin negocio, sí | `paquetes/base/pruebas/clase-persona.test.ts` |
 | BD-14 | Solo `coddvisor_puertas_empleo` ejecuta `abrir_puerta_sin_negocio`, `puerta_sin_negocio` y `negocio_de_la_puerta`; la aplicación, solo `hay_puerta` | `paquetes/base/pruebas/puertas-sin-datos-de-mas.test.ts` |

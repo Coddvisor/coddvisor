@@ -75,10 +75,15 @@ La decisión y su porqué: `../../propuestas/talento.md`, «Lo que se decidió e
    millones de postulaciones, `../r8-cerrar-un-aviso/plan.md`). Deja posible,
    sin construirlo, que el negocio vea todas sus conversaciones juntas, que
    lo suyo baje al teléfono y que una tabla se parta por negocio.
-7. **Lo que ve la persona no cambia.** Ninguna respuesta suya trae el negocio
+7. **La cuenta de cada fila es la de su postulación.** El mensaje, la
+   entrevista, la historia y el celular visto toman de la base la cuenta de
+   quien postuló, nunca de la puerta que escribe. Ninguna puerta puede dejar
+   una fila con la cuenta de otra persona, que la vería como suya. Olvidar a
+   una persona sigue vaciando su cuenta en todas.
+8. **Lo que ve la persona no cambia.** Ninguna respuesta suya trae el negocio
    guardado en la fila. Un aviso que no dice su negocio, como el de un RUC de
    persona natural, lo sigue sin decir.
-8. **Lo escrito dice el límite nuevo.** BD-14 y la página de empleo dejan de
+9. **Lo escrito dice el límite nuevo.** BD-14 y la página de empleo dejan de
    nombrar este hueco y nombran las tres aperturas sin negocio.
 
 ## Lo que cumple
@@ -121,6 +126,8 @@ La decisión y su porqué: `../../propuestas/talento.md`, «Lo que se decidió e
   lista.
 - La base rechaza una fila que dice un negocio distinto del dueño de su
   aviso.
+- La base pone en cada fila la cuenta de su postulación, aunque la puerta
+  mande otra, y solo deja cambiarla para vaciarla al olvidar.
 - La revisión de un reporte por el equipo toca solo lo del negocio
   reportado.
 - Las pruebas de las puertas de hoy pasan sin cambiar lo que entregan.
@@ -168,3 +175,10 @@ Ninguna.
   reglas del revisor para cuidar poco: el id no dice el nombre, y solo lo
   tiene de los negocios a los que postuló. Ninguna respuesta suya lo trae.
   FE, 2026-12-09.
+- ¿Atar la cuenta de cada fila a la de su postulación va en esta ronda? Sí:
+  el disparador que copia el negocio desde la postulación copia también la
+  cuenta, en las mismas tablas y la misma migración. Se descartó una clave
+  entre tablas: al olvidar, la base vacía la postulación antes que su
+  historia, y la clave lo rechazaría. Se descartó una ronda propia: otra
+  migración sobre las mismas tablas. Lo notó el arquitecto al planear. FE,
+  2026-12-09.

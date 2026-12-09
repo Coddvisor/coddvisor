@@ -566,7 +566,8 @@ ver lo de todos los negocios mientras está abierta. La fundadora decidió:
    eso cada apertura sin negocio lo dice, y una revisión automática frena la
    que no está en la lista.
 
-Al planear R11, con un análisis de escala, decidió dos puntos más:
+Al planear R11 decidió tres puntos más; los dos primeros, con un análisis
+de escala:
 
 4. **La revisión de un reporte por el equipo es una puerta del negocio
    reportado.** Ya abría con ese negocio firmado. Con cien mil negocios, un
@@ -592,6 +593,14 @@ Al planear R11, con un análisis de escala, decidió dos puntos más:
      ese dato: dos avisos de un RUC de persona natural, que no dicen su
      nombre, se verían como del mismo dueño. Hoy ninguna respuesta a la
      persona lo trae.
+6. **La cuenta de cada fila es la de su postulación.** El mismo disparador
+   que copia el negocio copia la cuenta de quien postuló, y ninguna puerta
+   puede dejar una fila con la cuenta de otra persona. Se descartó una clave
+   entre tablas, porque al olvidar a una persona la base vacía la
+   postulación antes que su historia, y una ronda propia, porque traba otra
+   vez las mismas tablas. **Se rompe si** alguien vacía la cuenta de la
+   postulación y olvida la de sus hijas: la persona sigue viendo filas
+   suyas, sin que le lleguen a otra.
 
 ## Lo que encontró la investigación
 
