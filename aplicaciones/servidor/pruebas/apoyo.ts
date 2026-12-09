@@ -51,13 +51,18 @@ export async function servidorEnPGlite(
   return { app: crearApp({ entorno, conexion, ...extra }), conexion, entorno, pg };
 }
 
+/** Quien atiende los pedidos: la app en Node (app.request) o el motor de Supabase (motor/motor.ts). */
+export interface QuienAtiende {
+  request(url: string, init: RequestInit): Response | Promise<Response>;
+}
+
 /** Un navegador mínimo: guarda las cookies que recibe y manda el origen de Talento. */
 export class Navegador {
   readonly cookies = new Map<string, string>();
   ultimasCookies: string[] = [];
-  private readonly app: Servidor["app"];
+  private readonly app: QuienAtiende;
   private readonly origen: string;
-  constructor(app: Servidor["app"], origen = ORIGEN) {
+  constructor(app: QuienAtiende, origen = ORIGEN) {
     this.app = app;
     this.origen = origen;
   }
