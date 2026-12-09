@@ -2,6 +2,7 @@
 // (RNF-SEG-02). Si falta una o está mal, el servidor no arranca, y el error
 // dice cuál es, nunca su valor.
 import { z } from "zod";
+import { ENCABEZADOS_DEL_REPARTIDOR } from "./puerta.ts";
 
 const secreto = z.string().min(32);
 
@@ -14,16 +15,6 @@ const esOrigen = (v: string) => {
     return false;
   }
 };
-
-/** El encabezado del que se lee la IP de quien reporta, con el que se usa por defecto. */
-const cabeceraDeLaIp = (porDefecto: string) =>
-  z.preprocess(
-    (v) => (v === "" || v === undefined ? undefined : v),
-    z
-      .string()
-      .regex(/^[a-z0-9-]{1,64}$/)
-      .default(porDefecto),
-  );
 
 const Esquema = z.object({
   /** El origen de Talento: https, sin ruta. */
@@ -60,10 +51,16 @@ const Esquema = z.object({
   /**
    * El encabezado del que se lee la IP de quien reporta: el que pone el
    * borde de confianza delante del servidor. Si el servidor queda detrás de
-   * otro borde, se cambia aquí, no en el código. En el motor de Supabase, por
-   * defecto, el del repartidor (EsquemaDelMotor).
+   * otro borde, se cambia aquí, no en el código. En el motor de Supabase no
+   * se elige: es el del repartidor (EsquemaDelMotor).
    */
-  CABECERA_DE_LA_IP: cabeceraDeLaIp("cf-connecting-ip"),
+  CABECERA_DE_LA_IP: z.preprocess(
+    (v) => (v === "" || v === undefined ? undefined : v),
+    z
+      .string()
+      .regex(/^[a-z0-9-]{1,64}$/)
+      .default("cf-connecting-ip"),
+  ),
   /**
    * Cuántas conexiones abre cada uno de los dos grupos de la base (la
    * aplicación y Better Auth) en cada copia del servidor. En el motor corren
@@ -81,20 +78,21 @@ const Esquema = z.object({
 });
 
 /**
- * En el motor de Supabase (R9), además: el secreto que comparte con el
+ * En el motor de Supabase (R9), además, el secreto que comparte con el
  * repartidor de Cloudflare, sin el que la puerta no deja pasar nada
- * (puerta.ts), y la IP de quien reporta, del encabezado que pone el
- * repartidor. La función tiene su propia dirección pública: cf-connecting-ip
- * ahí trae la IP del repartidor, no la de la persona.
- *
- * El secreto viaja en un encabezado: solo letras visibles de ASCII, sin
+ * (puerta.ts). Viaja en un encabezado: solo letras visibles de ASCII, sin
  * espacios. Pegado con un salto de línea al final, nunca llegaría igual, y la
  * puerta respondería 403 a todo, también al repartidor.
+ *
+ * La IP de quien reporta sale siempre del encabezado que pone el repartidor,
+ * que es parte del contrato con él (puerta.ts), y no del entorno. La función
+ * tiene su propia dirección pública: cf-connecting-ip ahí trae la IP del
+ * repartidor, la misma para todos. Así, copiar el entorno de Node al motor no
+ * deja a todos con un solo freno.
  */
-const EsquemaDelMotor = Esquema.extend({
-  REPARTIDOR_SECRETO: secreto.regex(/^[!-~]+$/),
-  CABECERA_DE_LA_IP: cabeceraDeLaIp("x-coddvisor-ip"),
-});
+const EsquemaDelMotor = Esquema.omit({ CABECERA_DE_LA_IP: true })
+  .extend({ REPARTIDOR_SECRETO: secreto.regex(/^[!-~]+$/) })
+  .transform((e) => ({ ...e, CABECERA_DE_LA_IP: ENCABEZADOS_DEL_REPARTIDOR.ip }));
 
 export type Entorno = z.infer<typeof Esquema>;
 export type EntornoDelMotor = z.infer<typeof EsquemaDelMotor>;
