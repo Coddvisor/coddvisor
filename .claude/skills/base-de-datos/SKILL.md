@@ -83,6 +83,12 @@ La plantilla en SQL y en Drizzle está en `references/tabla-nueva.md`.
 - Squawk revisa cada migración. La regla `ban-create-domain-with-constraint`
   choca con los dominios del núcleo: se apaga con su porqué escrito.
 - Nadie ejecuta SQL a mano en una base real.
+- Una puerta (`security definer`) deja el `search_path` vacío y, en la misma
+  migración que la crea, pasa por
+  `select nucleo.preparar_puerta('esquema.funcion(argumentos)')`, que le da
+  como dueño el rol de puertas de su área (BD-14). Ese rol solo tiene los
+  permisos que la puerta usa, dados tabla por tabla en la migración, sin
+  `delete`; la foto los muestra.
 
 ## Sincronización
 
@@ -106,8 +112,10 @@ La plantilla en SQL y en Drizzle está en `references/tabla-nueva.md`.
 - Usar la misma versión que la base real: PGlite 0.4.x es PostgreSQL 17; la
   0.5.x ya es 18 y acepta lo que Supabase rechaza.
 - Las ayudas están en `paquetes/base/pruebas/apoyo.ts`: `baseMigrada()` aplica
-  las migraciones con un rol sin superusuario, como el `postgres` de Supabase;
-  `enTransaccion()` deshace todo al terminar; `comoRol()` y `codigoDeError()`.
+  las migraciones con un rol que, como el `postgres` de Supabase, no es
+  superusuario y se salta la seguridad por fila; las carreras, en la imagen de
+  Supabase, migran con su propio `postgres`. `enTransaccion()` deshace todo al
+  terminar; `comoRol()` y `codigoDeError()`.
 - Concurrencia y cosas de Supabase: Testcontainers con la imagen
   `supabase/postgres` 17.
 - tbls revisa que toda columna tenga comentario, que toda tabla de negocio

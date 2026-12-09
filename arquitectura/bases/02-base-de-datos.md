@@ -1039,10 +1039,34 @@ personales que pide la ley sale de una consulta.
 
 **BD-14. Toda función fija su `search_path`, tiene una sola firma y no corre con permisos de más.**
 Al cambiar la firma de una función, la anterior se elimina en la misma
-migración. Una función que corre con los permisos de su dueño pertenece a un
-rol que no puede saltarse la seguridad por fila, y fija
-`search_path = pg_catalog, pg_temp`: con el esquema temporal nombrado al final,
-ninguna tabla temporal se usa antes que la de verdad.
+migración. Nadie ejecuta una función sin un permiso con nombre: PUBLIC no.
+
+Una puerta es una función que corre con los permisos de su dueño
+(`security definer`). Deja el `search_path` vacío y nombra cada tabla y cada
+función con su esquema: así ninguna tabla temporal ni de otro esquema se usa
+en lugar de la de verdad. (Así lo revisaba ya el verificador; el texto decía
+`pg_catalog, pg_temp`.)
+
+El dueño de una puerta es el rol de puertas de su área:
+`coddvisor_puertas_nucleo` (el núcleo y el portero),
+`coddvisor_puertas_identidad` o `coddvisor_puertas_empleo`. La migración que
+crea la puerta llama a `nucleo.preparar_puerta('esquema.funcion(argumentos)')`,
+que le pone ese dueño y le quita el permiso a PUBLIC; un `create or replace`
+posterior conserva el dueño. El porqué: PostgreSQL decide si una puerta se
+salta la seguridad por fila mirando a su dueño, no a quien la llama, y en
+Supabase migra `postgres`, que se la salta. Con el rol de su área como dueño,
+la seguridad por fila vale también detrás de la puerta, aunque la puerta
+olvide filtrar por negocio.
+
+Un rol de puertas no entra, no se salta la seguridad por fila, no crea roles
+ni objetos, no es dueño de tablas ni de esquemas y no recibe el rol de nadie.
+Ningún rol de la aplicación lo hereda ni lo toma. No borra, no vacía, no
+referencia, no pone disparadores y no cambia un libro: solo lo anexa. Lo que
+cada uno lee, escribe y ejecuta, tabla por tabla, está en la foto del esquema
+(BD-15). Un área nueva suma su rol y su esquema a `preparar_puerta` en la
+migración que la crea. El verificador revisa todo esto en cada
+`pnpm verificar` (`paquetes/base/verificador.ts`). (Cambio del 9-dic-2026, R10
+de Talento.)
 
 **BD-15. Las migraciones llevan fecha, solo agregan y no se editan después de aceptadas.**
 El nombre es `AAAAMMDDHHMMSS_descripcion.sql`. Para quitar algo, primero deja

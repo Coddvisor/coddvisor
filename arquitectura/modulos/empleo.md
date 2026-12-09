@@ -321,9 +321,9 @@ servidor de Fly en São Paulo.
   la lista y la ficha arman su respuesta con columnas nombradas, nunca con la
   fila entera.
 - **Queda para después.** Las puertas `security definer` filtran por negocio
-  de forma explícita, como segunda barrera, porque en Supabase su dueño salta
-  la seguridad por fila. Pasar su dueño a un rol sin esa excepción, para R1 y
-  R2 juntos, es una solicitud propia. También queda la lista pública por país
+  de forma explícita, como segunda barrera. Desde R10 (9-dic-2026) su dueño
+  ya no se salta la seguridad por fila: ver «Las puertas, con dueño de su
+  área», abajo. También queda la lista pública por país
   (hoy hay uno). No hay un trabajo que cierre los avisos vencidos: se ocultan
   al leer, sin un trabajo que pueda fallar (decisión D9 del plan de R5). Con
   pg-boss llegan en R5 dos trabajos: `revisar_ruc` (RF-TAL-04) y
@@ -382,6 +382,34 @@ servidor de Fly en São Paulo.
   marca la de quien mira, y nunca dice de quién es otra. (Cambio del
   8-dic-2026: antes, solo `leer_postulaciones` la frenaba y la lista no la
   marcaba.)
+
+## Las puertas, con dueño de su área (R10, 9-dic-2026)
+
+- **Su dueño es `coddvisor_puertas_empleo`** (BD-14). Hasta R10 las 41
+  puertas de empleo eran del rol que migra, que en Supabase es `postgres` y
+  se salta la seguridad por fila: una puerta que olvidara filtrar por negocio
+  habría dejado ver lo de otro. Ahora el dueño no se la salta, y la seguridad
+  por fila vale también detrás de la puerta. Cada puerta nueva pasa por
+  `nucleo.preparar_puerta` en la migración que la crea.
+- **Lo que su rol toca.** Escribe avisos, postulaciones, mensajes,
+  entrevistas, bloqueos, silencios y lo que revisa el equipo; los dos libros
+  (`empleo.aviso_version` y `empleo.publicacion_usada`) solo los anexa; no
+  borra nada. De cuentas y negocios solo lee: `identidad.membresia`,
+  `control.membresia_de_cuenta`, `control.cuenta`, el plan del negocio y
+  `nucleo.empresa`, `establecimiento`, `tenant`, `moneda` y
+  `parametro_legal`. La lista exacta, tabla por tabla, está en la foto
+  (`paquetes/base/foto/empleo.sql` y las demás).
+- **Lo de identidad, por sus puertas.** Empleo no lee los permisos ni las
+  sesiones: ejecuta `identidad.tiene_permiso`, `es_integrante`,
+  `membresia_vigente`, `ultima_entrada_antes_de`,
+  `vaciar_invitaciones_vencidas` y `olvidar_cuenta`, que son puertas de
+  identidad.
+- **Medido antes del cambio:** con el rol que migra saltándose la seguridad
+  por fila y las puertas todavía a su nombre, ninguna prueba existente
+  fallaba (472 de la base y 282 del servidor). Las puertas ya filtraban por
+  negocio; la seguridad por fila detrás de ellas no era, hasta R10, una
+  segunda red. La prueba que lo muestra está en
+  `paquetes/base/pruebas/salida-aislamiento-controles.test.ts`.
 
 ## Lo que no hace
 
