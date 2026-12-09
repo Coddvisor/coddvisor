@@ -75,11 +75,14 @@ las mismas migraciones y el mismo portero, el mismo dominio de entrada con
 Google y la misma forma de desplegar, con otra base y otras llaves. No se
 ensaya en una computadora del equipo ni en el prototipo.
 
-Hoy ese entorno no existe. Falta, y lo decide y lo pide un administrador del
-repositorio:
+Hoy ese entorno no existe. Lo construye la ronda R9
+(`../rondas/r9-entorno-de-prueba/especificacion.md`), decidida el
+8-dic-2026 (`talento.md`, «dónde corre Talento (R9)»). Lo que hace un
+administrador del repositorio:
 
-- Contratar el proyecto de base de datos y el alojamiento del servidor de
-  prueba (Supabase y Fly, con su tope de gasto), los mismos de producción.
+- Crear el proyecto de la base de prueba en una organización gratis de
+  Supabase aparte, en São Paulo. No se contrata nada: el servidor y los
+  trabajos de fondo corren en ese mismo proyecto.
 - Un subdominio de prueba y su cliente de Google para entrar.
 - Las llaves del entorno de prueba (`PORTERO_LLAVE`, `AUTENTICACION_SECRETO`,
   `SEGUNDO_PASO_LLAVE` y las demás de `aplicaciones/servidor/src/entorno.ts`),
@@ -92,20 +95,16 @@ repositorio:
 - Dar de alta, en `control.equipo_coddvisor`, a quien atiende la cola, con su
   app de códigos.
 - Dar el alta permitida a las diez cuentas de los participantes.
-- **De dónde sale la consulta del RUC.** El servidor de hoy arranca sin
-  consulta (`aplicaciones/servidor/src/arranque.ts`), y sin ella publicar
-  responde «no disponible» a todo dueño. Además, en la forma 2 los dueños
-  escriben un RUC inventado, que una consulta real nunca da por activo y
-  habido. Hay que decidir si el entorno de prueba consulta de verdad (y los
-  dueños de la forma 2 usan un RUC real de un negocio de prueba) o si usa una
-  consulta de ensayo que da por bueno un RUC que empieza con 99.
+- **La consulta del RUC es real** (decidido el 8-dic-2026): el entorno
+  coteja el RUC con el padrón de SUNAT del día. Los dueños de la forma 2
+  escriben un RUC que empieza con 99, que vale solo en una base marcada de
+  prueba (RF-TAL-04).
 
 **La marca, las altas y el SQL a mano.** CLAUDE.md, regla 5, dice que nadie
-ejecuta SQL a mano en una base real. La base de prueba está alojada y
-contratada como la de producción, así que un administrador decide, antes del
-ensayo, si para esta regla cuenta como real. Si cuenta, la marca y las altas
-van por un flujo revisado (una migración o un guion con su prueba) y la regla
-se cambia a la vista. Hasta que lo decida, nadie las pone.
+ejecuta SQL a mano en una base real. La base de prueba cuenta como real
+(decidido el 8-dic-2026): la marca y las altas van por un flujo revisado
+(una migración o un guion con su prueba), que construye R9. Hasta entonces,
+nadie las pone.
 
 ## Los datos inventados del entorno
 

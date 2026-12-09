@@ -178,8 +178,18 @@ activo y habido, los avisos pausados no vuelven solos: el negocio los
 reanuda. (Cambio del 7-dic-2026: antes, el RUC solo se consultaba al publicar
 y no había nada de fábrica.)
 
+En el Perú, la consulta lee el padrón de SUNAT, que se trae solo una vez al
+día. Si el padrón de un día no llega, se usa el último que llegó mientras
+no pase el plazo del país; pasado el plazo, la consulta cuenta como
+que no responde. Un RUC que empieza con 99, que ningún RUC del Perú usa,
+vale como activo y habido solo en una base marcada de prueba: así publican
+los dueños del ensayo con datos inventados. (Cambio del 8-dic-2026, R9:
+antes no había consulta real ni plazo.)
+
 **De fábrica.** Con fecha, en la política de empleo: las horas entre una
-consulta del RUC y la siguiente (24).
+consulta del RUC y la siguiente (24). Con fecha, como dato del país que
+siembra su paquete: los días que puede tener el padrón antes de que la
+consulta cuente como que no responde (3 en el Perú).
 
 **Casos que cubre su prueba:**
 
@@ -202,6 +212,13 @@ consulta del RUC y la siguiente (24).
 - Dado un negocio con RUC que empieza con 10, cuando publica, entonces lo
   público muestra la insignia «RUC activo y habido» sin el número ni el nombre
   de la persona.
+- Dado un padrón que llegó hace más días que el plazo, cuando un negocio
+  publica, entonces la consulta cuenta como que no responde: no publica, la
+  pantalla dice que no está disponible y la revisión de fondo no pausa nada.
+  Con un padrón dentro del plazo, la consulta responde con ese padrón.
+- Dado un RUC que empieza con 99, cuando se publica en una base que no está
+  marcada de prueba, entonces se rechaza como cualquier RUC que no existe; en
+  una base marcada de prueba, publica.
 
 ## RF-TAL-05 Las publicaciones salen del plan
 
