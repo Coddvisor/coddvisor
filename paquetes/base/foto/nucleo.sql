@@ -37,6 +37,7 @@ CREATE TRIGGER sin_vaciar BEFORE TRUNCATE ON nucleo.empresa FOR EACH STATEMENT E
 -- política aislamiento (todo) para public usando (tenant_id = ( SELECT nucleo.tenant_actual() AS tenant_actual)) revisando (tenant_id = ( SELECT nucleo.tenant_actual() AS tenant_actual))
 -- permisos de coddvisor_app: INSERT, SELECT, UPDATE
 -- permisos de coddvisor_libros: SELECT
+-- permisos de coddvisor_puertas_empleo: SELECT
 -- permisos de coddvisor_puertas_identidad: INSERT, SELECT
 
 -- tabla nucleo.establecimiento (clase negocio; seguridad por fila: forzada): Cada local (sede) del negocio: su dirección, su división territorial y su zona horaria. En Talento se llama «local».
@@ -75,6 +76,7 @@ CREATE TRIGGER zona_horaria BEFORE INSERT OR UPDATE OF zona_horaria ON nucleo.es
 -- política aislamiento (todo) para public usando (tenant_id = ( SELECT nucleo.tenant_actual() AS tenant_actual)) revisando (tenant_id = ( SELECT nucleo.tenant_actual() AS tenant_actual))
 -- permisos de coddvisor_app: INSERT, SELECT, UPDATE
 -- permisos de coddvisor_libros: SELECT
+-- permisos de coddvisor_puertas_empleo: SELECT
 -- permisos de coddvisor_puertas_identidad: INSERT, SELECT
 
 -- tabla nucleo.moneda (clase catalogo; seguridad por fila: no): Las monedas con sus decimales. Igual para todos los negocios; solo la cambia una migración. Los decimales de una moneda en uso no cambian: lo impide la clave de cada tabla con importes.
@@ -95,6 +97,7 @@ CREATE UNIQUE INDEX moneda_codigo_decimales_key ON nucleo.moneda USING btree (co
 CREATE UNIQUE INDEX moneda_pkey ON nucleo.moneda USING btree (codigo);
 -- permisos de coddvisor_app: SELECT
 -- permisos de coddvisor_libros: SELECT
+-- permisos de coddvisor_puertas_empleo: SELECT
 
 -- tabla nucleo.parametro_legal (clase catalogo; seguridad por fila: no): Los valores que fija la ley de cada país, con la norma que los sustenta y la fecha desde la que rigen. Se consultan con la fecha del hecho, nunca con hoy. Los siembra el paquete del país.
 create table nucleo.parametro_legal (
@@ -122,6 +125,7 @@ CREATE TRIGGER sin_borrar BEFORE DELETE ON nucleo.parametro_legal FOR EACH ROW E
 CREATE TRIGGER sin_vaciar BEFORE TRUNCATE ON nucleo.parametro_legal FOR EACH STATEMENT EXECUTE FUNCTION nucleo.rechazar_borrado();
 -- permisos de coddvisor_app: SELECT
 -- permisos de coddvisor_libros: SELECT
+-- permisos de coddvisor_puertas_empleo: SELECT
 
 -- tabla nucleo.tabla_registrada (clase control; seguridad por fila: no): Cada tabla del sistema con su clase. Solo se anexa. De aquí leen las herramientas; ninguna lista de tablas se escribe a mano.
 create table nucleo.tabla_registrada (
@@ -167,11 +171,12 @@ CREATE TRIGGER sin_vaciar BEFORE TRUNCATE ON nucleo.tenant FOR EACH STATEMENT EX
 -- política aislamiento (todo) para public usando (id = ( SELECT nucleo.tenant_actual() AS tenant_actual)) revisando (id = ( SELECT nucleo.tenant_actual() AS tenant_actual))
 -- permisos de coddvisor_app: SELECT
 -- permisos de coddvisor_libros: SELECT
+-- permisos de coddvisor_puertas_empleo: SELECT
 -- permisos de coddvisor_puertas_identidad: INSERT, SELECT
 -- permisos de coddvisor_puertas_nucleo: SELECT
 
 -- Abre la puerta firmada en la transacción: mientras está abierta, la política de una tabla de la persona deja ver todas sus filas. Solo la abren las puertas definer de los módulos, que filtran por su cuenta o su negocio en cada consulta y la cierran antes de devolver. La aplicación no la ejecuta.
--- dueño: coddvisor_puertas_nucleo; la ejecutan: solo su dueño
+-- dueño: coddvisor_puertas_nucleo; la ejecutan: coddvisor_puertas_empleo
 CREATE OR REPLACE FUNCTION nucleo.abrir_puerta(p_puerta text)
  RETURNS void
  LANGUAGE plpgsql
@@ -200,7 +205,7 @@ AS $function$ select (nucleo.contexto_firmado()).cuenta $function$
 ;
 
 -- Cierra la puerta firmada. La llaman las puertas definer antes de devolver; si una falla, la transacción o su punto de guardado deshacen la apertura.
--- dueño: migrador; la ejecutan: solo su dueño
+-- dueño: migrador; la ejecutan: coddvisor_puertas_empleo
 CREATE OR REPLACE FUNCTION nucleo.cerrar_puerta()
  RETURNS void
  LANGUAGE sql
@@ -209,7 +214,7 @@ AS $function$ select pg_catalog.set_config('coddvisor.puerta', '', true); $funct
 ;
 
 -- El negocio y la cuenta de la transacción, si su firma cuadra con esta conexión y esta transacción. Si no, los dos vacíos: falla cerrado.
--- dueño: coddvisor_puertas_nucleo; la ejecutan: coddvisor_app, coddvisor_libros, coddvisor_puertas_identidad
+-- dueño: coddvisor_puertas_nucleo; la ejecutan: coddvisor_app, coddvisor_libros, coddvisor_puertas_empleo, coddvisor_puertas_identidad
 CREATE OR REPLACE FUNCTION nucleo.contexto_firmado(OUT tenant uuid, OUT cuenta uuid)
  RETURNS record
  LANGUAGE plpgsql
@@ -278,7 +283,7 @@ AS $function$ select (nucleo.contexto_firmado()).cuenta $function$
 ;
 
 -- La persona del equipo de Coddvisor que abrió el portero en esta transacción, con su segundo paso vigente. Sin eso, NULL: falla cerrado.
--- dueño: coddvisor_puertas_nucleo; la ejecutan: coddvisor_app
+-- dueño: coddvisor_puertas_nucleo; la ejecutan: coddvisor_app, coddvisor_puertas_empleo
 CREATE OR REPLACE FUNCTION nucleo.equipo_actual()
  RETURNS uuid
  LANGUAGE plpgsql
@@ -322,7 +327,7 @@ AS $function$
 ;
 
 -- Fija el negocio y la cuenta de la transacción en curso, firmados. Solo la llama el portero, después de revisar su llave y la membresía; la aplicación no la ejecuta.
--- dueño: coddvisor_puertas_nucleo; la ejecutan: coddvisor_puertas_identidad
+-- dueño: coddvisor_puertas_nucleo; la ejecutan: coddvisor_puertas_empleo, coddvisor_puertas_identidad
 CREATE OR REPLACE FUNCTION nucleo.firmar_contexto(p_tenant uuid, p_cuenta uuid)
  RETURNS void
  LANGUAGE plpgsql
@@ -372,7 +377,7 @@ AS $function$
 ;
 
 -- El parámetro legal que rige en un país a una fecha (la del hecho). Sin una fila vigente, CV040: nada se calcula con un valor que la ley no fija.
--- dueño: migrador; la ejecutan: coddvisor_app, coddvisor_libros
+-- dueño: migrador; la ejecutan: coddvisor_app, coddvisor_libros, coddvisor_puertas_empleo
 CREATE OR REPLACE FUNCTION nucleo.parametro_vigente(p_pais_codigo text, p_clave text, p_fecha date)
  RETURNS nucleo.parametro_legal
  LANGUAGE plpgsql
@@ -851,7 +856,7 @@ AS $function$ select (nucleo.contexto_firmado()).tenant $function$
 ;
 
 -- Un UUIDv7 nuevo: ordenado por tiempo, para que las claves no se dispersen en el índice.
--- dueño: migrador; la ejecutan: coddvisor_app, coddvisor_libros, coddvisor_puertas_identidad
+-- dueño: migrador; la ejecutan: coddvisor_app, coddvisor_libros, coddvisor_puertas_empleo, coddvisor_puertas_identidad
 CREATE OR REPLACE FUNCTION nucleo.uuid_nuevo()
  RETURNS uuid
  LANGUAGE sql

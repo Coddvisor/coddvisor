@@ -2,7 +2,7 @@
 -- La escribe `pnpm foto`; no se ejecuta ni se edita (BD-15).
 
 -- esquema configuracion: El módulo configuracion: los planes y sus derechos, y qué plan tiene cada negocio. No sabe de Talento ni de ventas.
--- permisos del esquema: coddvisor_app: USAGE, coddvisor_libros: USAGE, coddvisor_puertas_identidad: USAGE
+-- permisos del esquema: coddvisor_app: USAGE, coddvisor_libros: USAGE, coddvisor_puertas_empleo: USAGE, coddvisor_puertas_identidad: USAGE
 
 -- tabla configuracion.derecho (clase catalogo; seguridad por fila: no): Lo que trae cada plan, como un número: publicaciones al mes, lecturas al día, opciones por aviso. Lo cambia una migración que aprueba un administrador del repositorio, nunca el negocio.
 create table configuracion.derecho (
@@ -22,6 +22,7 @@ CREATE TRIGGER sin_borrar BEFORE DELETE ON configuracion.derecho FOR EACH ROW EX
 CREATE TRIGGER sin_vaciar BEFORE TRUNCATE ON configuracion.derecho FOR EACH STATEMENT EXECUTE FUNCTION nucleo.rechazar_borrado();
 -- permisos de coddvisor_app: SELECT
 -- permisos de coddvisor_libros: SELECT
+-- permisos de coddvisor_puertas_empleo: SELECT
 -- permisos de coddvisor_puertas_identidad: SELECT
 
 -- tabla configuracion.plan (clase catalogo; seguridad por fila: no): Los planes. Uno es el de fábrica: el que tiene todo negocio que no eligió otro.
@@ -41,6 +42,7 @@ CREATE TRIGGER sin_borrar BEFORE DELETE ON configuracion.plan FOR EACH ROW EXECU
 CREATE TRIGGER sin_vaciar BEFORE TRUNCATE ON configuracion.plan FOR EACH STATEMENT EXECUTE FUNCTION nucleo.rechazar_borrado();
 -- permisos de coddvisor_app: SELECT
 -- permisos de coddvisor_libros: SELECT
+-- permisos de coddvisor_puertas_empleo: SELECT
 -- permisos de coddvisor_puertas_identidad: SELECT
 
 -- tabla configuracion.plan_del_negocio (clase custodia; seguridad por fila: forzada): El plan que tiene cada negocio, con vigencia. Sin una fila vigente, el negocio tiene el plan de fábrica. Es custodia: la escribe solo quien cobra, nunca la aplicación.
@@ -75,10 +77,11 @@ CREATE TRIGGER sin_vaciar BEFORE TRUNCATE ON configuracion.plan_del_negocio FOR 
 -- política aislamiento (todo) para public usando (tenant_id = ( SELECT nucleo.tenant_actual() AS tenant_actual)) revisando (tenant_id = ( SELECT nucleo.tenant_actual() AS tenant_actual))
 -- permisos de coddvisor_app: SELECT
 -- permisos de coddvisor_libros: SELECT
+-- permisos de coddvisor_puertas_empleo: SELECT
 -- permisos de coddvisor_puertas_identidad: SELECT
 
 -- Cuánto trae hoy el plan del negocio abierto de un derecho. Sin plan propio vigente, el de fábrica. Un derecho que el plan no tiene es CV041, nunca un cero escondido.
--- dueño: migrador; la ejecutan: coddvisor_app, coddvisor_puertas_identidad
+-- dueño: migrador; la ejecutan: coddvisor_app, coddvisor_puertas_empleo, coddvisor_puertas_identidad
 CREATE OR REPLACE FUNCTION configuracion.derecho_del_negocio(p_clave text)
  RETURNS integer
  LANGUAGE plpgsql

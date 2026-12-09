@@ -237,3 +237,167 @@ select nucleo.preparar_puerta('identidad.tiene_permiso(text, uuid)');
 select nucleo.preparar_puerta('identidad.ultima_entrada_antes_de(timestamptz, uuid[])');
 select nucleo.preparar_puerta('identidad.vaciar_invitaciones_vencidas(integer)');
 select nucleo.preparar_puerta('identidad.ver_invitacion(uuid, text)');
+
+-- ---------------------------------------------------------------------------
+-- Las puertas de empleo: coddvisor_puertas_empleo. Escriben los avisos, las
+-- postulaciones, los mensajes y las entrevistas, y lo que el equipo de
+-- Coddvisor revisa; de cuentas y negocios solo leen. Lo demás de identidad
+-- lo piden a sus puertas: no leen sus permisos ni sus sesiones.
+-- ---------------------------------------------------------------------------
+grant usage on schema empleo, identidad, control, configuracion to coddvisor_puertas_empleo;
+grant insert, select, update on
+  -- reportes_del_dia e intento_de_revisar_ruc se anotan con on conflict … do update
+  control.intento_de_revisar_ruc,
+  control.postulacion_vista,
+  control.reportes_del_dia,
+  control.reporte_contado_de_cuenta,
+  control.reporte_de_aviso,
+  control.revision_del_equipo,
+  empleo.aviso,
+  empleo.aviso_opcion,
+  empleo.aviso_publicado,
+  empleo.bloqueo,
+  empleo.celular_visto,
+  empleo.entrevista,
+  empleo.mensaje,
+  empleo.opcion_publicada,
+  empleo.operacion,
+  empleo.operacion_de_persona,
+  empleo.perfil_postulante,
+  empleo.postulacion,
+  empleo.postulacion_evento,
+  empleo.silencio
+  to coddvisor_puertas_empleo;
+grant insert, select on
+  control.aviso_publicado_de,
+  control.cancelacion_del_negocio,
+  -- olvidar anota con on conflict (resumen) do nothing, que lee la tabla
+  control.olvido,
+  control.verificacion_negocio,
+  empleo.aviso_version,
+  empleo.publicacion_usada
+  to coddvisor_puertas_empleo;
+grant insert on
+  control.lectura_del_equipo
+  to coddvisor_puertas_empleo;
+grant select on
+  configuracion.derecho,
+  configuracion.plan,
+  configuracion.plan_del_negocio,
+  control.cuenta,
+  control.equipo_coddvisor,
+  control.membresia_de_cuenta,
+  empleo.consentimiento_version,
+  empleo.motivo_de_reporte,
+  empleo.motivo_de_respuesta,
+  empleo.motivo_del_equipo,
+  empleo.oficio,
+  empleo.politica,
+  empleo.transicion,
+  empleo.unidad_de_pago,
+  identidad.membresia,
+  nucleo.empresa,
+  nucleo.establecimiento,
+  nucleo.moneda,
+  nucleo.parametro_legal,
+  nucleo.tenant
+  to coddvisor_puertas_empleo;
+grant execute on function
+  configuracion.derecho_del_negocio(text),
+  empleo.anotar_operacion(uuid,text,uuid),
+  empleo.anotar_operacion_de_persona(uuid,uuid,text,uuid,text,jsonb),
+  empleo.anotar_operacion_del_negocio(uuid,text,uuid,text,jsonb),
+  empleo.anotar_reporte(uuid,uuid,text,uuid,text,boolean),
+  empleo.anotar_verificacion_de(uuid,text,boolean,text,timestamp with time zone,uuid),
+  empleo.anotar_vista_sin_cupo(uuid,uuid,text,text),
+  empleo.consentimiento_vigente(),
+  empleo.cupo_ocupado(uuid,text),
+  empleo.dia_de_cada_postulacion(uuid,uuid[]),
+  empleo.entrevista_vigente(uuid),
+  empleo.horas_celular_despues(text,timestamp with time zone),
+  empleo.huella(jsonb),
+  empleo.inicio_de_hoy(text),
+  empleo.local_de_la_postulacion(uuid,uuid),
+  empleo.motivos_respaldados(uuid,uuid,integer),
+  empleo.negocio_bloqueado(uuid,uuid),
+  empleo.olvidar_persona_de(uuid,boolean),
+  empleo.operacion_de_persona_hecha(uuid,uuid,text,text),
+  empleo.operacion_del_negocio_hecha(uuid,text,text),
+  empleo.operacion_hecha(uuid,text,uuid),
+  empleo.pasos_del_negocio(text),
+  empleo.plazo_menor_de_hoy(text),
+  empleo.politica_de_hoy(text,text),
+  empleo.politica_vigente(text,text,date),
+  empleo.reportes_del_caso(uuid),
+  empleo.revisar_cancelaciones(uuid,uuid,text),
+  empleo.revisar_contexto(),
+  empleo.revisar_equipo(),
+  empleo.revisar_lote(integer),
+  empleo.revisar_permiso(text,uuid),
+  empleo.revisar_persona(),
+  empleo.revisar_tope_de_mensajes(uuid,text,text,text),
+  empleo.revisar_trabajo(),
+  empleo.situacion_a_la_vista(text,timestamp with time zone),
+  empleo.texto_de_mensaje(text),
+  empleo.trabar_mi_entrevista(uuid,uuid),
+  empleo.trabar_persona(uuid),
+  empleo.trabar_persona_viva(uuid),
+  empleo.trabar_postulacion_del_negocio(uuid,uuid),
+  empleo.ultima_entrevista(uuid),
+  empleo.vaciar_postulacion(uuid),
+  identidad.es_integrante(uuid),
+  identidad.membresia_vigente(),
+  identidad.olvidar_cuenta(uuid),
+  identidad.tiene_permiso(text,uuid),
+  identidad.ultima_entrada_antes_de(timestamp with time zone,uuid[]),
+  identidad.vaciar_invitaciones_vencidas(integer),
+  nucleo.abrir_puerta(text),
+  nucleo.cerrar_puerta(),
+  nucleo.contexto_firmado(),
+  nucleo.equipo_actual(),
+  nucleo.firmar_contexto(uuid,uuid),
+  nucleo.parametro_vigente(text,text,date),
+  nucleo.uuid_nuevo()
+  to coddvisor_puertas_empleo;
+
+select nucleo.preparar_puerta('empleo.aceptar_entrevista(uuid,uuid,integer)');
+select nucleo.preparar_puerta('empleo.anotar_verificacion(text,text,boolean,text,timestamp with time zone)');
+select nucleo.preparar_puerta('empleo.aviso_del_caso(uuid,uuid,uuid)');
+select nucleo.preparar_puerta('empleo.bloquear_negocio(uuid,uuid)');
+select nucleo.preparar_puerta('empleo.cancelar_entrevista_del_negocio(uuid,uuid,integer)');
+select nucleo.preparar_puerta('empleo.cancelar_mi_entrevista(uuid,uuid,integer)');
+select nucleo.preparar_puerta('empleo.cerrar_aviso(uuid,uuid)');
+select nucleo.preparar_puerta('empleo.cola_del_equipo(integer)');
+select nucleo.preparar_puerta('empleo.contacto_de_postulacion(uuid,uuid)');
+select nucleo.preparar_puerta('empleo.escribir_mensaje_del_negocio(uuid,uuid,text)');
+select nucleo.preparar_puerta('empleo.escribir_mi_mensaje(uuid,uuid,text)');
+select nucleo.preparar_puerta('empleo.exponer_aviso(uuid)');
+select nucleo.preparar_puerta('empleo.guardar_aviso(uuid,uuid,uuid,text,text,text,boolean,jsonb,integer)');
+select nucleo.preparar_puerta('empleo.guardar_perfil(uuid,jsonb,integer)');
+select nucleo.preparar_puerta('empleo.leer_caso(uuid)');
+select nucleo.preparar_puerta('empleo.leer_postulaciones(uuid,uuid[])');
+select nucleo.preparar_puerta('empleo.lugar_del_aviso(uuid,uuid,uuid,uuid,boolean)');
+select nucleo.preparar_puerta('empleo.mensajes_del_negocio(uuid,uuid,integer)');
+select nucleo.preparar_puerta('empleo.mi_cupo(text)');
+select nucleo.preparar_puerta('empleo.mi_entrevista(uuid)');
+select nucleo.preparar_puerta('empleo.mi_perfil()');
+select nucleo.preparar_puerta('empleo.mi_postulacion(uuid)');
+select nucleo.preparar_puerta('empleo.mis_mensajes(uuid,uuid,integer)');
+select nucleo.preparar_puerta('empleo.mis_postulaciones(uuid,integer)');
+select nucleo.preparar_puerta('empleo.olvidar_persona(uuid)');
+select nucleo.preparar_puerta('empleo.postulaciones_del_aviso(uuid,uuid,integer)');
+select nucleo.preparar_puerta('empleo.postular(uuid,uuid,integer,integer)');
+select nucleo.preparar_puerta('empleo.proponer_entrevista(uuid,uuid,date,time without time zone,text)');
+select nucleo.preparar_puerta('empleo.publicar_aviso(uuid,uuid,text)');
+select nucleo.preparar_puerta('empleo.reportar_aviso(uuid,uuid,text)');
+select nucleo.preparar_puerta('empleo.reportar_desde_postulacion(uuid,uuid,text)');
+select nucleo.preparar_puerta('empleo.resolver_revision(uuid,boolean,text)');
+select nucleo.preparar_puerta('empleo.responder(uuid,uuid,text,text,integer)');
+select nucleo.preparar_puerta('empleo.retirar_postulacion(uuid,uuid)');
+select nucleo.preparar_puerta('empleo.seguimiento_de_postulacion(uuid)');
+select nucleo.preparar_puerta('empleo.silenciar_conversacion(uuid,uuid,boolean)');
+select nucleo.preparar_puerta('empleo.trabajo_anonimizar_vencidos(integer,uuid,boolean)');
+select nucleo.preparar_puerta('empleo.trabajo_anotar_verificacion(uuid,uuid,text,text,boolean,text,timestamp with time zone)');
+select nucleo.preparar_puerta('empleo.trabajo_negocios_por_revisar(integer)');
+select nucleo.preparar_puerta('empleo.trabajo_ruc_de(uuid)');
+select nucleo.preparar_puerta('empleo.zona_del_aviso(uuid,uuid,uuid,uuid)');

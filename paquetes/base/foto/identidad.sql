@@ -2,7 +2,7 @@
 -- La escribe `pnpm foto`; no se ejecuta ni se edita (BD-15).
 
 -- esquema identidad: El módulo identidad: quién entra a cada negocio, con qué rol y en qué local. No sabe de Talento ni de ventas.
--- permisos del esquema: coddvisor_app: USAGE, coddvisor_libros: USAGE, coddvisor_puertas_identidad: USAGE, coddvisor_puertas_nucleo: USAGE
+-- permisos del esquema: coddvisor_app: USAGE, coddvisor_libros: USAGE, coddvisor_puertas_empleo: USAGE, coddvisor_puertas_identidad: USAGE, coddvisor_puertas_nucleo: USAGE
 
 -- tabla identidad.asignacion (clase custodia; seguridad por fila: forzada): Qué rol tiene cada membresía, en todo el negocio o en un local. Es custodia: la escriben solo las puertas de identidad, nunca la aplicación (RF-NEG-05).
 create table identidad.asignacion (
@@ -124,6 +124,7 @@ CREATE TRIGGER sin_vaciar BEFORE TRUNCATE ON identidad.membresia FOR EACH STATEM
 -- política aislamiento (todo) para public usando (tenant_id = ( SELECT nucleo.tenant_actual() AS tenant_actual)) revisando (tenant_id = ( SELECT nucleo.tenant_actual() AS tenant_actual))
 -- permisos de coddvisor_app: SELECT
 -- permisos de coddvisor_libros: SELECT
+-- permisos de coddvisor_puertas_empleo: SELECT
 -- permisos de coddvisor_puertas_identidad: INSERT, SELECT, UPDATE
 -- permisos de coddvisor_puertas_nucleo: SELECT
 
@@ -816,7 +817,7 @@ AS $function$
 ;
 
 -- Si la cuenta tiene hoy una membresía activa en algún negocio. La llama empleo.trabajo_anonimizar_vencidos: el perfil sin uso de un integrante no se olvida (RF-TAL-20). La aplicación no la ejecuta.
--- dueño: coddvisor_puertas_identidad; la ejecutan: solo su dueño
+-- dueño: coddvisor_puertas_identidad; la ejecutan: coddvisor_puertas_empleo
 CREATE OR REPLACE FUNCTION identidad.es_integrante(p_cuenta uuid)
  RETURNS boolean
  LANGUAGE sql
@@ -1029,7 +1030,7 @@ AS $function$
 ;
 
 -- La membresía activa, en este momento, de la cuenta abierta en el negocio abierto. Vacía si ya no está vigente: la puerta responde como a un negocio ajeno.
--- dueño: coddvisor_puertas_identidad; la ejecutan: coddvisor_app
+-- dueño: coddvisor_puertas_identidad; la ejecutan: coddvisor_app, coddvisor_puertas_empleo
 CREATE OR REPLACE FUNCTION identidad.membresia_vigente()
  RETURNS uuid
  LANGUAGE sql
@@ -1151,7 +1152,7 @@ $function$
 ;
 
 -- Vacía el navegador de las sesiones de la cuenta, vence y vacía sus invitaciones pendientes en todo negocio (con su alta y la huella de invitar, identidad.olvidar_correo_de_invitacion) y, si nunca fue integrante de un negocio (activa, suspendida o de baja; una invitación sin aceptar no cuenta), olvida su identidad: vacía su nombre, su correo y su imagen, cambia su identificador en el proveedor y el correo de su alta permitida por olvidado:<id>, y cierra sus sesiones. Con una membresía, conserva su nombre y su correo, que los libros del negocio nombran. Devuelve si la cuenta quedó olvidada. La llama solo empleo.olvidar_persona_de (olvidarme y el trabajo anonimizar_vencidos), con el candado de la persona; la aplicación no la ejecuta.
--- dueño: coddvisor_puertas_identidad; la ejecutan: solo su dueño
+-- dueño: coddvisor_puertas_identidad; la ejecutan: coddvisor_puertas_empleo
 CREATE OR REPLACE FUNCTION identidad.olvidar_cuenta(p_cuenta uuid)
  RETURNS boolean
  LANGUAGE plpgsql
@@ -1536,7 +1537,7 @@ AS $function$
 ;
 
 -- Si la cuenta abierta por el portero tiene hoy el permiso en el negocio abierto. Con un local, el permiso que vale solo en su local (el encargado) cuenta solo en ese local. Sin local, cuenta el permiso en cualquier local.
--- dueño: coddvisor_puertas_identidad; la ejecutan: coddvisor_app
+-- dueño: coddvisor_puertas_identidad; la ejecutan: coddvisor_app, coddvisor_puertas_empleo
 CREATE OR REPLACE FUNCTION identidad.tiene_permiso(p_permiso text, p_establecimiento uuid)
  RETURNS boolean
  LANGUAGE sql
@@ -1594,7 +1595,7 @@ AS $function$ select pg_catalog.pg_advisory_xact_lock(pg_catalog.hashtextextende
 ;
 
 -- De las cuentas dadas, las vivas que nacieron antes de la fecha y no entraron ni usaron una sesión desde entonces, en orden de id. Es la puerta de identidad para saber qué perfiles no se usan (RF-TAL-20): empleo no lee control.sesion. La llama solo empleo.trabajo_anonimizar_vencidos (antes de olvidar, otra vez con el candado de la persona tomado); la aplicación no la ejecuta.
--- dueño: coddvisor_puertas_identidad; la ejecutan: solo su dueño
+-- dueño: coddvisor_puertas_identidad; la ejecutan: coddvisor_puertas_empleo
 CREATE OR REPLACE FUNCTION identidad.ultima_entrada_antes_de(p_fecha timestamp with time zone, p_cuentas uuid[])
  RETURNS SETOF uuid
  LANGUAGE sql
@@ -1610,7 +1611,7 @@ AS $function$
 ;
 
 -- Hasta p_lote altas permitidas de invitaciones que vencieron y todavía guardan un correo, activas o no, las más viejas primero: pasa su invitación a vencida y le vacía el correo si seguía pendiente, cambia el correo del alta por vencida:<id> y la deja inactiva, y quita el correo de la huella de invitar (RF-TAL-20). Prueba el candado de los integrantes del negocio, la fila de la invitación y la del alta, en ese orden y sin esperar (el de olvidar_cuenta y las puertas: la invitación antes que el alta): lo que está ocupado queda para la próxima vuelta. Abre cada negocio sin cuenta y lo cierra. Devuelve cuántas vació. La llama solo empleo.trabajo_anonimizar_vencidos, sin contexto abierto; la aplicación no la ejecuta.
--- dueño: coddvisor_puertas_identidad; la ejecutan: solo su dueño
+-- dueño: coddvisor_puertas_identidad; la ejecutan: coddvisor_puertas_empleo
 CREATE OR REPLACE FUNCTION identidad.vaciar_invitaciones_vencidas(p_lote integer)
  RETURNS integer
  LANGUAGE plpgsql
