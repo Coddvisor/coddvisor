@@ -2,7 +2,7 @@
 -- La escribe `pnpm foto`; no se ejecuta ni se edita (BD-15).
 
 -- esquema empleo: El módulo empleo: los avisos de trabajo de Coddvisor Talento, sus postulaciones y la cola del equipo de Coddvisor. Usa nucleo, identidad y configuracion; nadie lo usa a él.
--- permisos del esquema: coddvisor_app: USAGE, coddvisor_libros: USAGE, coddvisor_trabajos: USAGE
+-- permisos del esquema: coddvisor_app: USAGE, coddvisor_libros: USAGE, coddvisor_puertas_empleo: USAGE, coddvisor_trabajos: USAGE
 
 -- tabla empleo.aviso (clase custodia; seguridad por fila: forzada): El aviso de trabajo del negocio, en su local. Su cara pública es empleo.aviso_publicado, que escribe solo la puerta de publicar.
 create table empleo.aviso (
@@ -46,6 +46,7 @@ CREATE TRIGGER sin_vaciar BEFORE TRUNCATE ON empleo.aviso FOR EACH STATEMENT EXE
 -- política aislamiento (todo) para public usando (tenant_id = ( SELECT nucleo.tenant_actual() AS tenant_actual)) revisando (tenant_id = ( SELECT nucleo.tenant_actual() AS tenant_actual))
 -- permisos de coddvisor_app: SELECT
 -- permisos de coddvisor_libros: SELECT
+-- permisos de coddvisor_puertas_empleo: INSERT, SELECT, UPDATE
 
 -- tabla empleo.aviso_opcion (clase custodia; seguridad por fila: forzada): Cada opción de un aviso: su sueldo bruto, su unidad de pago, sus horas y sus días por semana y cuántas personas busca. En un borrador puede faltar algo; publicar lo exige todo (RF-TAL-03).
 create table empleo.aviso_opcion (
@@ -91,6 +92,7 @@ CREATE TRIGGER sin_vaciar BEFORE TRUNCATE ON empleo.aviso_opcion FOR EACH STATEM
 -- política aislamiento (todo) para public usando (tenant_id = ( SELECT nucleo.tenant_actual() AS tenant_actual)) revisando (tenant_id = ( SELECT nucleo.tenant_actual() AS tenant_actual))
 -- permisos de coddvisor_app: SELECT
 -- permisos de coddvisor_libros: SELECT
+-- permisos de coddvisor_puertas_empleo: INSERT, SELECT, UPDATE
 
 -- tabla empleo.aviso_publicado (clase comun; seguridad por fila: no): La cara pública de un aviso, que se ve sin entrar. No guarda la dirección exacta ni el negocio que lo publica: solo su nombre público, vacío en un RUC de persona natural. Su id es el del aviso.
 create table empleo.aviso_publicado (
@@ -131,6 +133,7 @@ CREATE TRIGGER sello BEFORE INSERT OR UPDATE ON empleo.aviso_publicado FOR EACH 
 CREATE TRIGGER sin_borrar BEFORE DELETE ON empleo.aviso_publicado FOR EACH ROW EXECUTE FUNCTION nucleo.rechazar_borrado();
 CREATE TRIGGER sin_vaciar BEFORE TRUNCATE ON empleo.aviso_publicado FOR EACH STATEMENT EXECUTE FUNCTION nucleo.rechazar_borrado();
 -- permisos de coddvisor_app: SELECT
+-- permisos de coddvisor_puertas_empleo: INSERT, SELECT, UPDATE
 
 -- tabla empleo.aviso_version (clase libro; seguridad por fila: forzada): Cada versión publicada de un aviso, tal como salió: lo que acepta la persona al postular. Libro: solo se anexa.
 create table empleo.aviso_version (
@@ -156,6 +159,7 @@ CREATE TRIGGER sello BEFORE INSERT ON empleo.aviso_version FOR EACH ROW EXECUTE 
 -- política aislamiento (todo) para public usando (tenant_id = ( SELECT nucleo.tenant_actual() AS tenant_actual)) revisando (tenant_id = ( SELECT nucleo.tenant_actual() AS tenant_actual))
 -- permisos de coddvisor_app: SELECT
 -- permisos de coddvisor_libros: INSERT, SELECT
+-- permisos de coddvisor_puertas_empleo: INSERT, SELECT
 
 -- tabla empleo.bloqueo (clase persona; seguridad por fila: forzada): La persona bloqueó a un negocio (RF-TAL-13, decisión 4 del 7-dic-2026): desde entonces el negocio no le escribe ni le propone entrevistas (CV080), y su entrevista vigente con él quedó cancelada por ella. Uno vigente por persona y negocio. Desbloquear y reportar al negocio (RF-TAL-17) llegan después.
 create table empleo.bloqueo (
@@ -188,6 +192,7 @@ CREATE TRIGGER sin_borrar BEFORE DELETE ON empleo.bloqueo FOR EACH ROW EXECUTE F
 CREATE TRIGGER sin_vaciar BEFORE TRUNCATE ON empleo.bloqueo FOR EACH STATEMENT EXECUTE FUNCTION nucleo.rechazar_borrado();
 -- política aislamiento (todo) para public usando ((cuenta_id = ( SELECT nucleo.cuenta_actual() AS cuenta_actual)) OR ( SELECT nucleo.puerta_abierta() AS puerta_abierta)) revisando ((cuenta_id = ( SELECT nucleo.cuenta_actual() AS cuenta_actual)) OR ( SELECT nucleo.puerta_abierta() AS puerta_abierta))
 -- permisos de coddvisor_app: SELECT
+-- permisos de coddvisor_puertas_empleo: INSERT, SELECT, UPDATE
 
 -- tabla empleo.celular_visto (clase persona; seguridad por fila: forzada): Cada vez que el negocio vio el celular de una postulación (RF-TAL-11, decisión 2 del 7-dic-2026): la persona lo ve en Mis postulaciones. Una fila por vez, no una por día. Qué integrante lo vio no va aquí, donde la persona lee: queda en control.postulacion_vista y en empleo.operacion del negocio. La escribe solo empleo.contacto_de_postulacion.
 create table empleo.celular_visto (
@@ -216,6 +221,7 @@ CREATE TRIGGER sin_borrar BEFORE DELETE ON empleo.celular_visto FOR EACH ROW EXE
 CREATE TRIGGER sin_vaciar BEFORE TRUNCATE ON empleo.celular_visto FOR EACH STATEMENT EXECUTE FUNCTION nucleo.rechazar_borrado();
 -- política aislamiento (todo) para public usando ((cuenta_id = ( SELECT nucleo.cuenta_actual() AS cuenta_actual)) OR ( SELECT nucleo.puerta_abierta() AS puerta_abierta)) revisando ((cuenta_id = ( SELECT nucleo.cuenta_actual() AS cuenta_actual)) OR ( SELECT nucleo.puerta_abierta() AS puerta_abierta))
 -- permisos de coddvisor_app: SELECT
+-- permisos de coddvisor_puertas_empleo: INSERT, SELECT, UPDATE
 
 -- tabla empleo.consentimiento_version (clase catalogo; seguridad por fila: no): Cada versión del texto de consentimiento que acepta la persona al postular. Rige la de número más alto ya vigente.
 create table empleo.consentimiento_version (
@@ -233,6 +239,7 @@ CREATE TRIGGER sin_borrar BEFORE DELETE ON empleo.consentimiento_version FOR EAC
 CREATE TRIGGER sin_vaciar BEFORE TRUNCATE ON empleo.consentimiento_version FOR EACH STATEMENT EXECUTE FUNCTION nucleo.rechazar_borrado();
 -- permisos de coddvisor_app: SELECT
 -- permisos de coddvisor_libros: SELECT
+-- permisos de coddvisor_puertas_empleo: SELECT
 
 -- tabla empleo.entrevista (clase persona; seguridad por fila: forzada): Las entrevistas de una postulación (RF-TAL-14): el negocio la propone desde Me interesa, en el local del aviso o por llamada, y la persona la acepta o la cancela. Una sola vigente (propuesta o aceptada) por postulación: entrevista_una_vigente. Aceptada, libera el celular al negocio hasta talento.horas_celular_despues horas después, y la dirección a la persona si es en el local (RF-TAL-11). La escriben solo las puertas de empleo. Qué integrante la propuso o la canceló no va aquí, donde la persona lee: queda en empleo.operacion del negocio (creado_por y resultado_id).
 create table empleo.entrevista (
@@ -275,6 +282,7 @@ CREATE TRIGGER sin_borrar BEFORE DELETE ON empleo.entrevista FOR EACH ROW EXECUT
 CREATE TRIGGER sin_vaciar BEFORE TRUNCATE ON empleo.entrevista FOR EACH STATEMENT EXECUTE FUNCTION nucleo.rechazar_borrado();
 -- política aislamiento (todo) para public usando ((cuenta_id = ( SELECT nucleo.cuenta_actual() AS cuenta_actual)) OR ( SELECT nucleo.puerta_abierta() AS puerta_abierta)) revisando ((cuenta_id = ( SELECT nucleo.cuenta_actual() AS cuenta_actual)) OR ( SELECT nucleo.puerta_abierta() AS puerta_abierta))
 -- permisos de coddvisor_app: SELECT
+-- permisos de coddvisor_puertas_empleo: INSERT, SELECT, UPDATE
 
 -- tabla empleo.mensaje (clase persona; seguridad por fila: forzada): La conversación de una postulación entre la persona y el negocio, desde Me interesa (RF-TAL-13). Sin búsqueda: ningún índice ni puerta mira el texto. No es un libro: se vacía al olvidar a la persona, también lo que escribió el negocio. Qué integrante escribió no va aquí, donde la persona lee: queda en empleo.operacion del negocio (creado_por y resultado_id).
 create table empleo.mensaje (
@@ -307,6 +315,7 @@ CREATE TRIGGER sin_borrar BEFORE DELETE ON empleo.mensaje FOR EACH ROW EXECUTE F
 CREATE TRIGGER sin_vaciar BEFORE TRUNCATE ON empleo.mensaje FOR EACH STATEMENT EXECUTE FUNCTION nucleo.rechazar_borrado();
 -- política aislamiento (todo) para public usando ((cuenta_id = ( SELECT nucleo.cuenta_actual() AS cuenta_actual)) OR ( SELECT nucleo.puerta_abierta() AS puerta_abierta)) revisando ((cuenta_id = ( SELECT nucleo.cuenta_actual() AS cuenta_actual)) OR ( SELECT nucleo.puerta_abierta() AS puerta_abierta))
 -- permisos de coddvisor_app: SELECT
+-- permisos de coddvisor_puertas_empleo: INSERT, SELECT, UPDATE
 
 -- tabla empleo.motivo_de_reporte (clase catalogo; seguridad por fila: no): La lista cerrada de motivos para reportar un aviso (RF-TAL-17, decisión D2 de la fundadora y el abogado). Sin texto libre. Se cambia cambiando el requerimiento.
 create table empleo.motivo_de_reporte (
@@ -326,6 +335,7 @@ CREATE TRIGGER sin_borrar BEFORE DELETE ON empleo.motivo_de_reporte FOR EACH ROW
 CREATE TRIGGER sin_vaciar BEFORE TRUNCATE ON empleo.motivo_de_reporte FOR EACH STATEMENT EXECUTE FUNCTION nucleo.rechazar_borrado();
 -- permisos de coddvisor_app: SELECT
 -- permisos de coddvisor_libros: SELECT
+-- permisos de coddvisor_puertas_empleo: SELECT
 
 -- tabla empleo.motivo_de_respuesta (clase catalogo; seguridad por fila: no): La lista cerrada de motivos de Esta vez no (RF-TAL-12). Los ven solo la persona y ese negocio.
 create table empleo.motivo_de_respuesta (
@@ -345,6 +355,7 @@ CREATE TRIGGER sin_borrar BEFORE DELETE ON empleo.motivo_de_respuesta FOR EACH R
 CREATE TRIGGER sin_vaciar BEFORE TRUNCATE ON empleo.motivo_de_respuesta FOR EACH STATEMENT EXECUTE FUNCTION nucleo.rechazar_borrado();
 -- permisos de coddvisor_app: SELECT
 -- permisos de coddvisor_libros: SELECT
+-- permisos de coddvisor_puertas_empleo: SELECT
 
 -- tabla empleo.motivo_del_equipo (clase catalogo; seguridad por fila: no): La lista cerrada de motivos con que el equipo de Coddvisor rechaza un aviso (RF-TAL-06). Se cambia cambiando el requerimiento.
 create table empleo.motivo_del_equipo (
@@ -362,6 +373,7 @@ CREATE TRIGGER sin_borrar BEFORE DELETE ON empleo.motivo_del_equipo FOR EACH ROW
 CREATE TRIGGER sin_vaciar BEFORE TRUNCATE ON empleo.motivo_del_equipo FOR EACH STATEMENT EXECUTE FUNCTION nucleo.rechazar_borrado();
 -- permisos de coddvisor_app: SELECT
 -- permisos de coddvisor_libros: SELECT
+-- permisos de coddvisor_puertas_empleo: SELECT
 
 -- tabla empleo.oficio (clase catalogo; seguridad por fila: no): Los oficios de un aviso. Su nombre no lleva sexo ni edad: la ley prohíbe discriminar en un aviso.
 create table empleo.oficio (
@@ -379,6 +391,7 @@ CREATE TRIGGER sin_borrar BEFORE DELETE ON empleo.oficio FOR EACH ROW EXECUTE FU
 CREATE TRIGGER sin_vaciar BEFORE TRUNCATE ON empleo.oficio FOR EACH STATEMENT EXECUTE FUNCTION nucleo.rechazar_borrado();
 -- permisos de coddvisor_app: SELECT
 -- permisos de coddvisor_libros: SELECT
+-- permisos de coddvisor_puertas_empleo: SELECT
 
 -- tabla empleo.opcion_publicada (clase comun; seguridad por fila: no): Las opciones de un aviso publicado, con su sueldo, sus horas y sus días por semana a la vista. Su id es el de la opción del aviso.
 create table empleo.opcion_publicada (
@@ -417,6 +430,7 @@ CREATE TRIGGER sello BEFORE INSERT OR UPDATE ON empleo.opcion_publicada FOR EACH
 CREATE TRIGGER sin_borrar BEFORE DELETE ON empleo.opcion_publicada FOR EACH ROW EXECUTE FUNCTION nucleo.rechazar_borrado();
 CREATE TRIGGER sin_vaciar BEFORE TRUNCATE ON empleo.opcion_publicada FOR EACH STATEMENT EXECUTE FUNCTION nucleo.rechazar_borrado();
 -- permisos de coddvisor_app: SELECT
+-- permisos de coddvisor_puertas_empleo: INSERT, SELECT, UPDATE
 
 -- tabla empleo.operacion (clase custodia; seguridad por fila: forzada): Las operaciones del negocio ya hechas, por su op_id: repetir una devuelve lo mismo y no la hace dos veces. Guarda solo el identificador del resultado.
 create table empleo.operacion (
@@ -450,6 +464,7 @@ CREATE TRIGGER sin_vaciar BEFORE TRUNCATE ON empleo.operacion FOR EACH STATEMENT
 -- política aislamiento (todo) para public usando (tenant_id = ( SELECT nucleo.tenant_actual() AS tenant_actual)) revisando (tenant_id = ( SELECT nucleo.tenant_actual() AS tenant_actual))
 -- permisos de coddvisor_app: SELECT
 -- permisos de coddvisor_libros: SELECT
+-- permisos de coddvisor_puertas_empleo: INSERT, SELECT, UPDATE
 
 -- tabla empleo.operacion_de_persona (clase persona; seguridad por fila: forzada): Las operaciones ya hechas por la persona, por su op_id: repetir una devuelve lo mismo que la primera vez (resultado), y con otros datos (otra huella) es CV051. Se vacía al olvidarla.
 create table empleo.operacion_de_persona (
@@ -480,6 +495,7 @@ CREATE TRIGGER sin_borrar BEFORE DELETE ON empleo.operacion_de_persona FOR EACH 
 CREATE TRIGGER sin_vaciar BEFORE TRUNCATE ON empleo.operacion_de_persona FOR EACH STATEMENT EXECUTE FUNCTION nucleo.rechazar_borrado();
 -- política aislamiento (todo) para public usando ((cuenta_id = ( SELECT nucleo.cuenta_actual() AS cuenta_actual)) OR ( SELECT nucleo.puerta_abierta() AS puerta_abierta)) revisando ((cuenta_id = ( SELECT nucleo.cuenta_actual() AS cuenta_actual)) OR ( SELECT nucleo.puerta_abierta() AS puerta_abierta))
 -- permisos de coddvisor_app: SELECT
+-- permisos de coddvisor_puertas_empleo: INSERT, SELECT, UPDATE
 
 -- tabla empleo.perfil_postulante (clase persona; seguridad por fila: forzada): El perfil rápido de quien busca trabajo: uno por cuenta. Ningún negocio lo lee: ve solo la copia que la persona envió al postular (RF-TAL-10).
 create table empleo.perfil_postulante (
@@ -517,6 +533,7 @@ CREATE TRIGGER sin_borrar BEFORE DELETE ON empleo.perfil_postulante FOR EACH ROW
 CREATE TRIGGER sin_vaciar BEFORE TRUNCATE ON empleo.perfil_postulante FOR EACH STATEMENT EXECUTE FUNCTION nucleo.rechazar_borrado();
 -- política aislamiento (todo) para public usando ((cuenta_id = ( SELECT nucleo.cuenta_actual() AS cuenta_actual)) OR ( SELECT nucleo.puerta_abierta() AS puerta_abierta)) revisando ((cuenta_id = ( SELECT nucleo.cuenta_actual() AS cuenta_actual)) OR ( SELECT nucleo.puerta_abierta() AS puerta_abierta))
 -- permisos de coddvisor_app: SELECT
+-- permisos de coddvisor_puertas_empleo: INSERT, SELECT, UPDATE
 
 -- tabla empleo.politica (clase catalogo; seguridad por fila: no): La política de Coddvisor Talento, con fecha: el cupo de la persona, los días que una postulación espera respuesta y la edad mínima propia. No es una ley: la cambia una migración que aprueba un administrador del repositorio. Una fila de un país manda sobre la de todo país.
 create table empleo.politica (
@@ -546,6 +563,7 @@ CREATE TRIGGER sin_borrar BEFORE DELETE ON empleo.politica FOR EACH ROW EXECUTE 
 CREATE TRIGGER sin_vaciar BEFORE TRUNCATE ON empleo.politica FOR EACH STATEMENT EXECUTE FUNCTION nucleo.rechazar_borrado();
 -- permisos de coddvisor_app: SELECT
 -- permisos de coddvisor_libros: SELECT
+-- permisos de coddvisor_puertas_empleo: SELECT
 
 -- tabla empleo.postulacion (clase persona; seguridad por fila: forzada): Una por aviso público y cuenta: la copia de lo que la persona envió, la versión del aviso y la del consentimiento que aceptó, en qué va y hasta cuándo ocupa cupo. Apunta al aviso público, no al del negocio. El negocio la lee solo por empleo.leer_postulaciones.
 create table empleo.postulacion (
@@ -595,6 +613,7 @@ CREATE TRIGGER sin_borrar BEFORE DELETE ON empleo.postulacion FOR EACH ROW EXECU
 CREATE TRIGGER sin_vaciar BEFORE TRUNCATE ON empleo.postulacion FOR EACH STATEMENT EXECUTE FUNCTION nucleo.rechazar_borrado();
 -- política aislamiento (todo) para public usando ((cuenta_id = ( SELECT nucleo.cuenta_actual() AS cuenta_actual)) OR ( SELECT nucleo.puerta_abierta() AS puerta_abierta)) revisando ((cuenta_id = ( SELECT nucleo.cuenta_actual() AS cuenta_actual)) OR ( SELECT nucleo.puerta_abierta() AS puerta_abierta))
 -- permisos de coddvisor_app: SELECT
+-- permisos de coddvisor_puertas_empleo: INSERT, SELECT, UPDATE
 
 -- tabla empleo.postulacion_evento (clase persona; seguridad por fila: forzada): La línea de tiempo de cada postulación: cada paso, quién lo dio y cuándo. No es un libro: se vacía al olvidar a la persona.
 create table empleo.postulacion_evento (
@@ -631,6 +650,7 @@ CREATE TRIGGER sin_borrar BEFORE DELETE ON empleo.postulacion_evento FOR EACH RO
 CREATE TRIGGER sin_vaciar BEFORE TRUNCATE ON empleo.postulacion_evento FOR EACH STATEMENT EXECUTE FUNCTION nucleo.rechazar_borrado();
 -- política aislamiento (todo) para public usando ((cuenta_id = ( SELECT nucleo.cuenta_actual() AS cuenta_actual)) OR ( SELECT nucleo.puerta_abierta() AS puerta_abierta)) revisando ((cuenta_id = ( SELECT nucleo.cuenta_actual() AS cuenta_actual)) OR ( SELECT nucleo.puerta_abierta() AS puerta_abierta))
 -- permisos de coddvisor_app: SELECT
+-- permisos de coddvisor_puertas_empleo: INSERT, SELECT, UPDATE
 
 -- tabla empleo.publicacion_usada (clase libro; seguridad por fila: forzada): Cada publicación o renovación que gastó una publicación del mes (RF-TAL-05). Libro: lo disponible se cuenta, nada se reinicia.
 create table empleo.publicacion_usada (
@@ -658,6 +678,7 @@ CREATE TRIGGER sello BEFORE INSERT ON empleo.publicacion_usada FOR EACH ROW EXEC
 -- política aislamiento (todo) para public usando (tenant_id = ( SELECT nucleo.tenant_actual() AS tenant_actual)) revisando (tenant_id = ( SELECT nucleo.tenant_actual() AS tenant_actual))
 -- permisos de coddvisor_app: SELECT
 -- permisos de coddvisor_libros: INSERT, SELECT
+-- permisos de coddvisor_puertas_empleo: INSERT, SELECT
 
 -- tabla empleo.silencio (clase persona; seguridad por fila: forzada): Si la persona silenció las notificaciones de la conversación de una postulación (RF-TAL-13, decisión 4 del 7-dic-2026). Una fila por postulación. El negocio nunca lo sabe: ninguna puerta suya la lee. Las notificaciones llegan después; hoy solo se guarda y se devuelve.
 create table empleo.silencio (
@@ -686,6 +707,7 @@ CREATE TRIGGER sin_borrar BEFORE DELETE ON empleo.silencio FOR EACH ROW EXECUTE 
 CREATE TRIGGER sin_vaciar BEFORE TRUNCATE ON empleo.silencio FOR EACH STATEMENT EXECUTE FUNCTION nucleo.rechazar_borrado();
 -- política aislamiento (todo) para public usando ((cuenta_id = ( SELECT nucleo.cuenta_actual() AS cuenta_actual)) OR ( SELECT nucleo.puerta_abierta() AS puerta_abierta)) revisando ((cuenta_id = ( SELECT nucleo.cuenta_actual() AS cuenta_actual)) OR ( SELECT nucleo.puerta_abierta() AS puerta_abierta))
 -- permisos de coddvisor_app: SELECT
+-- permisos de coddvisor_puertas_empleo: INSERT, SELECT, UPDATE
 
 -- tabla empleo.transicion (clase catalogo; seguridad por fila: no): Los pasos permitidos de una postulación, y quién puede darlos (RF-TAL-12). Se cambia cambiando el requerimiento.
 create table empleo.transicion (
@@ -704,6 +726,7 @@ CREATE TRIGGER sin_borrar BEFORE DELETE ON empleo.transicion FOR EACH ROW EXECUT
 CREATE TRIGGER sin_vaciar BEFORE TRUNCATE ON empleo.transicion FOR EACH STATEMENT EXECUTE FUNCTION nucleo.rechazar_borrado();
 -- permisos de coddvisor_app: SELECT
 -- permisos de coddvisor_libros: SELECT
+-- permisos de coddvisor_puertas_empleo: SELECT
 
 -- tabla empleo.unidad_de_pago (clase catalogo; seguridad por fila: no): Cómo se paga una opción: por hora, por día, por semana o al mes. Cómo se lleva el sueldo mínimo a cada unidad lo dice el país, en nucleo.parametro_legal (laboral.sueldo_minimo.por_unidad.<codigo>).
 create table empleo.unidad_de_pago (
@@ -723,9 +746,10 @@ CREATE TRIGGER sin_borrar BEFORE DELETE ON empleo.unidad_de_pago FOR EACH ROW EX
 CREATE TRIGGER sin_vaciar BEFORE TRUNCATE ON empleo.unidad_de_pago FOR EACH STATEMENT EXECUTE FUNCTION nucleo.rechazar_borrado();
 -- permisos de coddvisor_app: SELECT
 -- permisos de coddvisor_libros: SELECT
+-- permisos de coddvisor_puertas_empleo: SELECT
 
 -- La persona abierta por el portero acepta una entrevista suya (otra no existe para ella: CV043) de un aviso que sigue publicado (pausado o cerrado: CV043), que sigue propuesta en la versión que vio (CV076) y no pasó (CV077, con ya_paso en el detalle). Desde entonces el negocio recibe su celular y ella la dirección del local (RF-TAL-11). Anota el paso. Con el candado tomado, la cuenta tiene que seguir activa (CV058). El mismo op_id repetido devuelve lo mismo; con otra entrevista, CV051.
--- dueño: migrador; la ejecutan: coddvisor_app
+-- dueño: coddvisor_puertas_empleo; la ejecutan: coddvisor_app
 CREATE OR REPLACE FUNCTION empleo.aceptar_entrevista(p_op_id uuid, p_entrevista uuid, p_version integer)
  RETURNS text
  LANGUAGE plpgsql
@@ -770,7 +794,7 @@ $function$
 ;
 
 -- Anota que la operación con ese op_id ya se hizo, con el aviso que resultó.
--- dueño: migrador; la ejecutan: solo su dueño
+-- dueño: migrador; la ejecutan: coddvisor_puertas_empleo
 CREATE OR REPLACE FUNCTION empleo.anotar_operacion(p_op_id uuid, p_tipo text, p_aviso_id uuid)
  RETURNS void
  LANGUAGE sql
@@ -782,7 +806,7 @@ AS $function$
 ;
 
 -- Anota que la operación de la persona con ese op_id ya se hizo: qué pidió (su huella) y qué respondió.
--- dueño: migrador; la ejecutan: solo su dueño
+-- dueño: migrador; la ejecutan: coddvisor_puertas_empleo
 CREATE OR REPLACE FUNCTION empleo.anotar_operacion_de_persona(p_cuenta uuid, p_op_id uuid, p_tipo text, p_resultado_id uuid, p_huella text, p_resultado jsonb)
  RETURNS void
  LANGUAGE sql
@@ -794,7 +818,7 @@ AS $function$
 ;
 
 -- Anota que la operación del negocio con ese op_id ya se hizo: qué pidió (su huella) y qué respondió.
--- dueño: migrador; la ejecutan: solo su dueño
+-- dueño: migrador; la ejecutan: coddvisor_puertas_empleo
 CREATE OR REPLACE FUNCTION empleo.anotar_operacion_del_negocio(p_op_id uuid, p_tipo text, p_resultado_id uuid, p_huella text, p_resultado jsonb)
  RETURNS void
  LANGUAGE sql
@@ -806,7 +830,7 @@ AS $function$
 ;
 
 -- Anota un reporte (RF-TAL-17) con el motivo de la lista (22023 si no), el op_id trabado (lo mismo: recibido sin sumar; otros datos: CV051), el aviso a la vista (o, desde una postulación, aunque ya no lo esté; si no, CV043), el tope de la cuenta en 24 horas, también con lo que solo se contó (CV082 con cuándo se libera), y el candado del negocio. Se suma al caso pendiente del aviso, o al último resuelto si sigue valiendo (D4; un motivo más grave que los del caso desestimado abre uno nuevo), o abre uno, y sube la gravedad del caso; pasado el tope del aviso en el día solo se cuenta por motivo (el primero de un caso nuevo siempre se guarda), y si vino de una cuenta deja su cuenta y su hora en control.reporte_contado_de_cuenta. Escribe el caso sin cuenta. Nunca la IP. La llaman solo empleo.reportar_aviso y empleo.reportar_desde_postulacion.
--- dueño: migrador; la ejecutan: solo su dueño
+-- dueño: migrador; la ejecutan: coddvisor_puertas_empleo
 CREATE OR REPLACE FUNCTION empleo.anotar_reporte(p_op_id uuid, p_aviso uuid, p_motivo text, p_cuenta uuid, p_origen text, p_solo_visible boolean)
  RETURNS text
  LANGUAGE plpgsql
@@ -940,7 +964,7 @@ $function$
 ;
 
 -- Anota en el negocio abierto lo que dijo la consulta de su RUC (CV043 si el RUC no es el suyo), que hace el servidor con el puerto del país, si la cuenta puede publicar (CV044). Manda la consulta más reciente por su hora, no la que llega última. Si no está activo y habido, pausa sus avisos públicos en la misma transacción, con el candado del negocio. No guarda el RUC ni la razón social.
--- dueño: migrador; la ejecutan: coddvisor_app
+-- dueño: coddvisor_puertas_empleo; la ejecutan: coddvisor_app
 CREATE OR REPLACE FUNCTION empleo.anotar_verificacion(p_identificador text, p_situacion text, p_persona_natural boolean, p_fuente text, p_consultado_en timestamp with time zone)
  RETURNS void
  LANGUAGE plpgsql
@@ -968,7 +992,7 @@ $function$
 ;
 
 -- El núcleo de anotar la consulta del RUC de un negocio (RF-TAL-04), con el candado del negocio: anota lo que dijo (nunca con hora futura) y, si es la consulta más reciente y el RUC no está activo y habido, pausa sus avisos públicos en la misma transacción. Nunca los reanuda. Con el número de un trabajo ya anotado no anota otra vez y devuelve false. Pide el negocio abierto en el contexto (sus avisos son de custodia). La llaman empleo.anotar_verificacion y el trabajo revisar_ruc; la aplicación no la ejecuta.
--- dueño: migrador; la ejecutan: solo su dueño
+-- dueño: migrador; la ejecutan: coddvisor_puertas_empleo
 CREATE OR REPLACE FUNCTION empleo.anotar_verificacion_de(p_negocio uuid, p_situacion text, p_persona_natural boolean, p_fuente text, p_consultado_en timestamp with time zone, p_trabajo_id uuid)
  RETURNS boolean
  LANGUAGE plpgsql
@@ -1002,7 +1026,7 @@ $function$
 ;
 
 -- Anota que el negocio leyó el celular (contacto) o la conversación de una postulación, una vez por día del local y sin gastar lecturas, con la membresía de quien lee. La usan solo las puertas de R4 del negocio.
--- dueño: migrador; la ejecutan: solo su dueño
+-- dueño: migrador; la ejecutan: coddvisor_puertas_empleo
 CREATE OR REPLACE FUNCTION empleo.anotar_vista_sin_cupo(p_tenant uuid, p_postulacion uuid, p_zona text, p_puerta text)
  RETURNS void
  LANGUAGE sql
@@ -1018,7 +1042,7 @@ AS $function$
 ;
 
 -- El puesto y el distrito del aviso de un caso de la cola. Abre ese negocio solo dentro de la llamada. La llaman solo las puertas del equipo; la aplicación no la ejecuta.
--- dueño: migrador; la ejecutan: solo su dueño
+-- dueño: coddvisor_puertas_empleo; la ejecutan: solo su dueño
 CREATE OR REPLACE FUNCTION empleo.aviso_del_caso(p_negocio uuid, p_aviso uuid, p_cuenta uuid)
  RETURNS TABLE(puesto text, distrito text)
  LANGUAGE plpgsql
@@ -1038,7 +1062,7 @@ $function$
 ;
 
 -- La persona abierta por el portero bloquea al negocio del aviso de una postulación suya (CV043 si no lo es): desde entonces el negocio no le escribe ni le propone entrevistas (CV080), ella tampoco le escribe (CV081), y su entrevista vigente con él se cancela por ella (una aceptada cuya hora ya pasó queda realizada) y se anota en la línea de tiempo. Bloquear otra vez no cambia nada. Con el candado tomado, la cuenta tiene que seguir activa (CV058). El mismo op_id repetido devuelve lo mismo; con otra postulación, CV051. Reportar al negocio llega con RF-TAL-17.
--- dueño: migrador; la ejecutan: coddvisor_app
+-- dueño: coddvisor_puertas_empleo; la ejecutan: coddvisor_app
 CREATE OR REPLACE FUNCTION empleo.bloquear_negocio(p_op_id uuid, p_postulacion uuid)
  RETURNS text
  LANGUAGE plpgsql
@@ -1102,7 +1126,7 @@ $function$
 ;
 
 -- El negocio abierto cancela una entrevista vigente de una postulación a un aviso suyo (CV064), con su membresía vigente y el permiso de revisar en el local (CV042, CV044, CV043), revisados después de cada espera, y la versión que vio (CV076 si cambió o ya no está vigente). Una aceptada cuya hora ya pasó ya se hizo: CV077 con ya_paso en el detalle, y no se anota nada. Desde entonces el celular deja de entregarse. Anota el paso en la línea de tiempo. Si la persona ya la había aceptado, con el candado empleo.cancelaciones del negocio la anota en control.cancelacion_del_negocio con la hora del reloj y, con talento.cancelaciones_para_revisar en talento.dias_de_cancelaciones días, deja al negocio en la cola del equipo (empleo.revisar_cancelaciones). El mismo op_id repetido devuelve lo mismo; con otra entrevista, CV051.
--- dueño: migrador; la ejecutan: coddvisor_app
+-- dueño: coddvisor_puertas_empleo; la ejecutan: coddvisor_app
 CREATE OR REPLACE FUNCTION empleo.cancelar_entrevista_del_negocio(p_op_id uuid, p_entrevista uuid, p_version integer)
  RETURNS text
  LANGUAGE plpgsql
@@ -1167,7 +1191,7 @@ $function$
 ;
 
 -- La persona abierta por el portero cancela una entrevista suya (CV043 si no lo es), propuesta o aceptada, en la versión que vio (CV076); una aceptada cuya hora ya pasó ya se hizo (CV077, con ya_paso en el detalle). El negocio lo ve en la línea de tiempo y deja de recibir su celular. Con el candado tomado, la cuenta tiene que seguir activa (CV058). El mismo op_id repetido devuelve lo mismo; con otra entrevista, CV051.
--- dueño: migrador; la ejecutan: coddvisor_app
+-- dueño: coddvisor_puertas_empleo; la ejecutan: coddvisor_app
 CREATE OR REPLACE FUNCTION empleo.cancelar_mi_entrevista(p_op_id uuid, p_entrevista uuid, p_version integer)
  RETURNS text
  LANGUAGE plpgsql
@@ -1203,7 +1227,7 @@ $function$
 ;
 
 -- Cierra un aviso del negocio abierto: deja de mostrarse en lo público, y si esperaba al equipo su caso de primer aviso o de aviso retirado queda retirado (uno de cancelaciones sigue en la cola). Toma el candado del negocio. El mismo op_id no lo hace dos veces.
--- dueño: migrador; la ejecutan: coddvisor_app
+-- dueño: coddvisor_puertas_empleo; la ejecutan: coddvisor_app
 CREATE OR REPLACE FUNCTION empleo.cerrar_aviso(p_op_id uuid, p_aviso_id uuid)
  RETURNS text
  LANGUAGE plpgsql
@@ -1243,7 +1267,7 @@ $function$
 ;
 
 -- Los casos pendientes de la cola del equipo de Coddvisor, hasta 100: primero el de motivo más grave (un caso sin reportes pesa cero), después el más antiguo. De un caso de reporte, cuántos reportes tiene (también los de pasado el tope) y su motivo más grave; nunca quién reportó. Corta en el límite con el índice de la cola antes de leer avisos y reportes. Solo con el equipo abierto (CV052). Anota la lectura antes de entregar.
--- dueño: migrador; la ejecutan: coddvisor_app
+-- dueño: coddvisor_puertas_empleo; la ejecutan: coddvisor_app
 CREATE OR REPLACE FUNCTION empleo.cola_del_equipo(p_limite integer)
  RETURNS TABLE(revision_id uuid, motivo_de_entrada text, puesto text, distrito text, entro_en timestamp with time zone, gravedad integer, reportes integer, motivo_mas_grave text)
  LANGUAGE plpgsql
@@ -1283,7 +1307,7 @@ $function$
 ;
 
 -- El número del texto de consentimiento que se pide hoy. Sin uno vigente, CV070.
--- dueño: migrador; la ejecutan: solo su dueño
+-- dueño: migrador; la ejecutan: coddvisor_puertas_empleo
 CREATE OR REPLACE FUNCTION empleo.consentimiento_vigente()
  RETURNS integer
  LANGUAGE plpgsql
@@ -1304,7 +1328,7 @@ $function$
 ;
 
 -- El celular que envió la persona, para el negocio abierto, solo con una entrevista aceptada y vigente de un aviso publicado, y hasta las horas de talento.horas_celular_despues vigentes el día en que la persona aceptó, contadas desde la hora de la entrevista (CV079 si no; cancelada, deja de entregarse en el acto). Pide el permiso de revisar en el local (CV044) y una postulación a un aviso suyo a la vista (CV064). Anota cada entrega, también la de un op_id repetido, en empleo.celular_visto, que la persona ve, y la lectura del negocio (puerta contacto) una vez por día, sin gastar lecturas. El mismo op_id repetido no anota otra operación; con otra postulación, CV051. Es la única puerta que entrega el celular (RF-TAL-11).
--- dueño: migrador; la ejecutan: coddvisor_app
+-- dueño: coddvisor_puertas_empleo; la ejecutan: coddvisor_app
 CREATE OR REPLACE FUNCTION empleo.contacto_de_postulacion(p_op_id uuid, p_postulacion uuid)
  RETURNS text
  LANGUAGE plpgsql
@@ -1359,7 +1383,7 @@ $function$
 ;
 
 -- Cuántas postulaciones de la cuenta a avisos de ese país ocupan cupo hoy (enviadas y no vencidas: lo vencido deja de contar al leer) y cuándo se libera la primera (RF-TAL-15).
--- dueño: migrador; la ejecutan: solo su dueño
+-- dueño: migrador; la ejecutan: coddvisor_puertas_empleo
 CREATE OR REPLACE FUNCTION empleo.cupo_ocupado(p_cuenta uuid, p_pais_codigo text, OUT ocupadas integer, OUT se_libera_en timestamp with time zone)
  RETURNS record
  LANGUAGE sql
@@ -1374,7 +1398,7 @@ AS $function$
 ;
 
 -- Cada postulación pedida que es del negocio y sigue a la vista, con el día de hoy en el huso de su local y ese local. La usa solo empleo.leer_postulaciones, con la puerta abierta.
--- dueño: migrador; la ejecutan: solo su dueño
+-- dueño: migrador; la ejecutan: coddvisor_puertas_empleo
 CREATE OR REPLACE FUNCTION empleo.dia_de_cada_postulacion(p_tenant uuid, p_ids uuid[])
  RETURNS TABLE(postulacion_id uuid, fecha date, establecimiento_id uuid)
  LANGUAGE sql
@@ -1391,7 +1415,7 @@ AS $function$
 ;
 
 -- La entrevista vigente (propuesta o aceptada) de una postulación, o vacía. Hay una sola: entrevista_una_vigente.
--- dueño: migrador; la ejecutan: solo su dueño
+-- dueño: migrador; la ejecutan: coddvisor_puertas_empleo
 CREATE OR REPLACE FUNCTION empleo.entrevista_vigente(p_postulacion uuid)
  RETURNS empleo.entrevista
  LANGUAGE sql
@@ -1404,7 +1428,7 @@ AS $function$
 ;
 
 -- El negocio abierto escribe en la conversación de una postulación a un aviso suyo a la vista (CV064), con el permiso de revisar en el local (CV044), solo en Me interesa (CV074), si la persona no lo bloqueó (CV080), de 1 a 1000 caracteres (22023) y hasta el freno del día de talento.mensajes_por_dia (CV078). Nunca sabe si la persona silenció la conversación. El mismo op_id repetido devuelve el mismo mensaje; con otros datos, CV051. Devuelve su id.
--- dueño: migrador; la ejecutan: coddvisor_app
+-- dueño: coddvisor_puertas_empleo; la ejecutan: coddvisor_app
 CREATE OR REPLACE FUNCTION empleo.escribir_mensaje_del_negocio(p_op_id uuid, p_postulacion uuid, p_texto text)
  RETURNS uuid
  LANGUAGE plpgsql
@@ -1455,7 +1479,7 @@ $function$
 ;
 
 -- La persona abierta por el portero escribe en la conversación de una postulación suya (CV043 si no lo es), solo en Me interesa (CV074; retirada tampoco), si no bloqueó al negocio (CV081: la conversación quedó cerrada para los dos), de 1 a 1000 caracteres (22023) y hasta el tope del día del local de talento.mensajes_por_dia (CV078). Con el candado tomado, la cuenta tiene que seguir activa (CV058). El mismo op_id repetido devuelve el mismo mensaje; con otros datos, CV051. Devuelve su id.
--- dueño: migrador; la ejecutan: coddvisor_app
+-- dueño: coddvisor_puertas_empleo; la ejecutan: coddvisor_app
 CREATE OR REPLACE FUNCTION empleo.escribir_mi_mensaje(p_op_id uuid, p_postulacion uuid, p_texto text)
  RETURNS uuid
  LANGUAGE plpgsql
@@ -1507,7 +1531,7 @@ $function$
 ;
 
 -- Pone el aviso del negocio abierto en lo público, sin la dirección ni el negocio en la lista, con su vencimiento según el plan. Si el RUC ya no está activo y habido, lo deja pausado. Una fila pública de otro negocio con el mismo id es CV043. La llaman solo publicar_aviso y la aprobación del equipo; la aplicación no la ejecuta.
--- dueño: migrador; la ejecutan: solo su dueño
+-- dueño: coddvisor_puertas_empleo; la ejecutan: solo su dueño
 CREATE OR REPLACE FUNCTION empleo.exponer_aviso(p_aviso_id uuid)
  RETURNS void
  LANGUAGE plpgsql
@@ -1583,7 +1607,7 @@ $function$
 ;
 
 -- Crea o cambia un aviso que no está publicado, pausado ni en revisión, con sus opciones, para quien tiene permiso de publicar en ese local; el permiso se revisa antes que el op_id. Cambiarlo pide la versión que se vio (vacía al crear): si otro lo guardó antes, CV057. Es la única puerta que escribe el aviso vivo: la aplicación solo lo lee. El mismo op_id no lo guarda dos veces.
--- dueño: migrador; la ejecutan: coddvisor_app
+-- dueño: coddvisor_puertas_empleo; la ejecutan: coddvisor_app
 CREATE OR REPLACE FUNCTION empleo.guardar_aviso(p_op_id uuid, p_aviso_id uuid, p_establecimiento uuid, p_oficio text, p_puesto text, p_tareas text, p_pide_experiencia boolean, p_opciones jsonb, p_version integer)
  RETURNS uuid
  LANGUAGE plpgsql
@@ -1670,7 +1694,7 @@ $function$
 ;
 
 -- Crea o cambia el perfil de la persona abierta por el portero (nombre, fechaNacimiento, distrito, celular, presentacion, oficios y experiencia). Cambiarlo pide la versión que se vio (vacía al crear): si cambió, CV057. Los oficios, del catálogo y sin repetir. Con el candado tomado, la cuenta tiene que seguir activa (CV058). Devuelve el id y la versión que dejó; el mismo op_id repetido devuelve lo mismo que la primera vez, y con otros datos es CV051.
--- dueño: migrador; la ejecutan: coddvisor_app
+-- dueño: coddvisor_puertas_empleo; la ejecutan: coddvisor_app
 CREATE OR REPLACE FUNCTION empleo.guardar_perfil(p_op_id uuid, p_datos jsonb, p_version integer)
  RETURNS jsonb
  LANGUAGE plpgsql
@@ -1748,7 +1772,7 @@ $function$
 ;
 
 -- Cuántas horas después de la entrevista ve el negocio el celular: talento.horas_celular_despues vigente el día (UTC) de la aceptación, o hoy si todavía no se aceptó. Sin valor vigente, CV070.
--- dueño: migrador; la ejecutan: solo su dueño
+-- dueño: migrador; la ejecutan: coddvisor_puertas_empleo
 CREATE OR REPLACE FUNCTION empleo.horas_celular_despues(p_pais_codigo text, p_aceptada_en timestamp with time zone)
  RETURNS integer
  LANGUAGE sql
@@ -1761,7 +1785,7 @@ AS $function$
 ;
 
 -- La huella de lo que pide una operación: SHA-256 del jsonb, que ya ordena sus claves. El mismo op_id con otra huella es CV051.
--- dueño: migrador; la ejecutan: solo su dueño
+-- dueño: migrador; la ejecutan: coddvisor_puertas_empleo
 CREATE OR REPLACE FUNCTION empleo.huella(p_pedido jsonb)
  RETURNS text
  LANGUAGE sql
@@ -1771,7 +1795,7 @@ AS $function$ select pg_catalog.encode(pg_catalog.sha256(pg_catalog.convert_to(p
 ;
 
 -- El primer instante del día de hoy en el huso del local: desde ahí cuenta el tope de mensajes del día.
--- dueño: migrador; la ejecutan: solo su dueño
+-- dueño: migrador; la ejecutan: coddvisor_puertas_empleo
 CREATE OR REPLACE FUNCTION empleo.inicio_de_hoy(p_zona text)
  RETURNS timestamp with time zone
  LANGUAGE sql
@@ -1781,7 +1805,7 @@ AS $function$ select pg_catalog.date_trunc('day', pg_catalog.now() at time zone 
 ;
 
 -- Un caso de la cola del equipo: el aviso, sus opciones, el nombre del negocio y el distrito, nunca postulaciones ni la dirección; un caso de cancelaciones dice además cuántas fueron y cuándo, sin la persona ni la entrevista; uno de reporte, cuántos reportes hubo por motivo, el primero, el último y los de más, nunca quién reportó ni de dónde. Solo con el equipo abierto (CV052). Anota la lectura antes de entregar.
--- dueño: migrador; la ejecutan: coddvisor_app
+-- dueño: coddvisor_puertas_empleo; la ejecutan: coddvisor_app
 CREATE OR REPLACE FUNCTION empleo.leer_caso(p_revision uuid)
  RETURNS jsonb
  LANGUAGE plpgsql
@@ -1854,7 +1878,7 @@ $function$
 ;
 
 -- Entrega hasta 20 postulaciones a un negocio abierto, en una sola transacción: revisa la membresía y el permiso de revisar en el local de cada aviso (CV042, CV044, CV043), que todas sean de sus avisos y sigan a la vista (CV064) y que ninguna sea de quien lee (CV093), traba y cuenta las lecturas del día de su plan (CV068, sin entregar ninguna), revisa otra vez la membresía y el permiso con el candado tomado, anota cada vista y recién entrega la copia, si cumple la edad, los toques que el negocio puede dar (empleo.transicion) y los motivos que respalda la versión del aviso que aceptó la persona. Releer la misma el mismo día no gasta otra lectura, y el mismo op_id repetido no gasta ni anota (con otras postulaciones, CV051). Nunca la cuenta, el celular ni la fecha de nacimiento.
--- dueño: migrador; la ejecutan: coddvisor_app
+-- dueño: coddvisor_puertas_empleo; la ejecutan: coddvisor_app
 CREATE OR REPLACE FUNCTION empleo.leer_postulaciones(p_op_id uuid, p_ids uuid[])
  RETURNS TABLE(id uuid, aviso_publicado_id uuid, opcion_publicada_id uuid, situacion text, motivo_codigo text, copia jsonb, cumple_la_edad boolean, enviada_en timestamp with time zone, respondida_en timestamp with time zone, version integer, pasos jsonb, motivos jsonb)
  LANGUAGE plpgsql
@@ -1962,7 +1986,7 @@ $function$
 ;
 
 -- El local del aviso de una postulación, su huso horario, la situación del aviso del negocio y el país del aviso público. Se llama con el negocio abierto.
--- dueño: migrador; la ejecutan: solo su dueño
+-- dueño: migrador; la ejecutan: coddvisor_puertas_empleo
 CREATE OR REPLACE FUNCTION empleo.local_de_la_postulacion(p_tenant uuid, p_aviso uuid, OUT establecimiento_id uuid, OUT zona_horaria text, OUT situacion_del_aviso text, OUT pais_codigo text)
  RETURNS record
  LANGUAGE sql
@@ -1978,7 +2002,7 @@ AS $function$
 ;
 
 -- El nombre del local de un aviso, su huso y, solo si se pide, su dirección exacta, leídos abriendo su negocio solo dentro de la llamada. La llama solo empleo.mi_entrevista, que pide la dirección solo con la entrevista aceptada (RF-TAL-11); la aplicación no la ejecuta.
--- dueño: migrador; la ejecutan: solo su dueño
+-- dueño: coddvisor_puertas_empleo; la ejecutan: solo su dueño
 CREATE OR REPLACE FUNCTION empleo.lugar_del_aviso(p_negocio uuid, p_aviso uuid, p_cuenta uuid, p_tenant_previo uuid, p_con_direccion boolean, OUT nombre text, OUT direccion text, OUT zona_horaria text)
  RETURNS record
  LANGUAGE plpgsql
@@ -1999,7 +2023,7 @@ $function$
 ;
 
 -- La conversación de una postulación a un aviso del negocio abierto que sigue a la vista (CV064), con el permiso de revisar en el local (CV044): hasta 50 mensajes por vez, en orden, después del cursor (el id del último que vio). Sin búsqueda ni filtro por texto, y nunca qué integrante escribió. Anota la lectura (puerta conversacion) una vez por día, sin gastar lecturas.
--- dueño: migrador; la ejecutan: coddvisor_app
+-- dueño: coddvisor_puertas_empleo; la ejecutan: coddvisor_app
 CREATE OR REPLACE FUNCTION empleo.mensajes_del_negocio(p_postulacion uuid, p_despues_de uuid, p_limite integer)
  RETURNS TABLE(id uuid, quien text, texto text, escrito_en timestamp with time zone)
  LANGUAGE plpgsql
@@ -2039,7 +2063,7 @@ $function$
 ;
 
 -- El cupo de postulaciones de la persona abierta por el portero en un país, cuántas de sus postulaciones a avisos de ese país lo ocupan hoy y cuándo se libera el primero (RF-TAL-15). Lee lo mismo que aplica postular: empleo.politica_de_hoy y empleo.cupo_ocupado.
--- dueño: migrador; la ejecutan: coddvisor_app
+-- dueño: coddvisor_puertas_empleo; la ejecutan: coddvisor_app
 CREATE OR REPLACE FUNCTION empleo.mi_cupo(p_pais_codigo text)
  RETURNS TABLE(cupo integer, ocupadas integer, se_libera_en timestamp with time zone)
  LANGUAGE plpgsql
@@ -2057,7 +2081,7 @@ $function$
 ;
 
 -- La última entrevista de una postulación de la persona abierta por el portero (CV043 si la postulación no es suya), o vacío: su situación (realizada si era aceptada y su hora ya pasó), versión y modalidad (la ve antes de aceptar), el día y la hora con el huso del local, el distrito y el nombre del local, la dirección exacta solo si está aceptada o realizada y es en el local, leída al momento (RF-TAL-11), y cuántas horas después ve el negocio su celular (la política vigente al aceptar, o la de hoy; vacío sin política). Nunca quién del negocio la propuso.
--- dueño: migrador; la ejecutan: coddvisor_app
+-- dueño: coddvisor_puertas_empleo; la ejecutan: coddvisor_app
 CREATE OR REPLACE FUNCTION empleo.mi_entrevista(p_postulacion uuid)
  RETURNS jsonb
  LANGUAGE plpgsql
@@ -2110,7 +2134,7 @@ $function$
 ;
 
 -- El perfil de la persona abierta por el portero, con su versión para guardarlo; vacío si no tiene.
--- dueño: migrador; la ejecutan: coddvisor_app
+-- dueño: coddvisor_puertas_empleo; la ejecutan: coddvisor_app
 CREATE OR REPLACE FUNCTION empleo.mi_perfil()
  RETURNS jsonb
  LANGUAGE plpgsql
@@ -2130,7 +2154,7 @@ $function$
 ;
 
 -- Una postulación de la persona abierta por el portero, con su copia, su motivo, si se puede retirar (del catálogo empleo.transicion), la situación y el momento de su última entrevista, las últimas 20 veces que el negocio vio su celular y cuántas fueron, si silenció la conversación, si bloqueó al negocio y su línea de tiempo. La de otra persona no existe para ella (CV043). Nunca el número de la cuenta ni qué integrante vio el celular.
--- dueño: migrador; la ejecutan: coddvisor_app
+-- dueño: coddvisor_puertas_empleo; la ejecutan: coddvisor_app
 CREATE OR REPLACE FUNCTION empleo.mi_postulacion(p_id uuid)
  RETURNS jsonb
  LANGUAGE plpgsql
@@ -2182,7 +2206,7 @@ $function$
 ;
 
 -- La conversación de una postulación de la persona abierta por el portero (CV043 si no es suya): hasta 50 mensajes por vez, en orden, después del cursor. Sin búsqueda ni filtro por texto, y nunca qué integrante del negocio escribió. Retirada, ya no se lee.
--- dueño: migrador; la ejecutan: coddvisor_app
+-- dueño: coddvisor_puertas_empleo; la ejecutan: coddvisor_app
 CREATE OR REPLACE FUNCTION empleo.mis_mensajes(p_postulacion uuid, p_despues_de uuid, p_limite integer)
  RETURNS TABLE(id uuid, quien text, texto text, escrito_en timestamp with time zone)
  LANGUAGE plpgsql
@@ -2220,7 +2244,7 @@ $function$
 ;
 
 -- Las postulaciones de la persona abierta por el portero, las más nuevas primero, hasta 50 por vez desde el cursor (el id de la última que vio): en qué va cada una y si ocupa cupo.
--- dueño: migrador; la ejecutan: coddvisor_app
+-- dueño: coddvisor_puertas_empleo; la ejecutan: coddvisor_app
 CREATE OR REPLACE FUNCTION empleo.mis_postulaciones(p_cursor uuid DEFAULT NULL::uuid, p_limite integer DEFAULT NULL::integer)
  RETURNS TABLE(id uuid, aviso_publicado_id uuid, opcion_publicada_id uuid, puesto text, distrito text, situacion text, motivo_codigo text, enviada_en timestamp with time zone, vence_en timestamp with time zone, respondida_en timestamp with time zone, ocupa_cupo boolean)
  LANGUAGE plpgsql
@@ -2250,7 +2274,7 @@ $function$
 ;
 
 -- Los motivos de Esta vez no que respalda la versión del aviso que aceptó la persona, con la clave de su texto, en su orden. La misma lista revisa responder (CV066).
--- dueño: migrador; la ejecutan: solo su dueño
+-- dueño: migrador; la ejecutan: coddvisor_puertas_empleo
 CREATE OR REPLACE FUNCTION empleo.motivos_respaldados(p_tenant uuid, p_aviso uuid, p_numero integer)
  RETURNS jsonb
  LANGUAGE sql
@@ -2270,7 +2294,7 @@ AS $function$
 ;
 
 -- Si la persona tiene bloqueado al negocio. La llaman las puertas del negocio con la puerta firmada abierta, y mi_postulacion; la aplicación no la ejecuta.
--- dueño: migrador; la ejecutan: solo su dueño
+-- dueño: migrador; la ejecutan: coddvisor_puertas_empleo
 CREATE OR REPLACE FUNCTION empleo.negocio_bloqueado(p_cuenta uuid, p_negocio uuid)
  RETURNS boolean
  LANGUAGE sql
@@ -2283,7 +2307,7 @@ AS $function$
 ;
 
 -- Olvida a la persona abierta por el portero; si es del equipo de Coddvisor con su rol vigente, CV072 y no toca nada. Vacía su perfil, la copia y el celular de sus postulaciones (que quedan olvidadas), sus eventos, sus entrevistas (olvidadas, sin su cuenta), sus conversaciones enteras (también lo que escribió el negocio, y la huella de su texto que el negocio guardó para repetirlo), las veces que se vio su celular, sus silencios y sus bloqueos (sin su cuenta y eliminados), la cuenta de sus reportes (que quedan en su caso), sus operaciones guardadas y las vistas de los negocios, sin tocar los libros ni las lecturas que los negocios gastaron. Sella como el sistema: su cuenta no queda en actualizado_por de nada. Vacía el navegador de sus sesiones. Anota el resumen de su cuenta en control.olvido y, si nunca fue integrante de un negocio, olvida su identidad y el alta de su correo. Devuelve si la cuenta quedó olvidada (y su sesión cerrada). Pide su op_id; se puede repetir.
--- dueño: migrador; la ejecutan: coddvisor_app
+-- dueño: coddvisor_puertas_empleo; la ejecutan: coddvisor_app
 CREATE OR REPLACE FUNCTION empleo.olvidar_persona(p_op_id uuid)
  RETURNS boolean
  LANGUAGE plpgsql
@@ -2304,7 +2328,7 @@ $function$
 ;
 
 -- El núcleo de olvidar a una persona (RF-TAL-16), con su candado: si es del equipo de Coddvisor con su rol vigente, CV072 y no toca nada. Vacía cada postulación suya (empleo.vaciar_postulacion), las vistas de los negocios (la lectura sigue contada), sus bloqueos, la cuenta de sus reportes, su perfil y sus operaciones guardadas, sin tocar los libros. Sella como el sistema y vuelve al contexto de quien llamó. Si se pide, anota el resumen de su cuenta en control.olvido. Olvida su identidad si nunca fue integrante de un negocio (identidad.olvidar_cuenta) y devuelve si quedó olvidada. La llaman empleo.olvidar_persona y el trabajo anonimizar_vencidos; la aplicación no la ejecuta.
--- dueño: migrador; la ejecutan: solo su dueño
+-- dueño: migrador; la ejecutan: coddvisor_puertas_empleo
 CREATE OR REPLACE FUNCTION empleo.olvidar_persona_de(p_cuenta uuid, p_anotar_olvido boolean)
  RETURNS boolean
  LANGUAGE plpgsql
@@ -2364,7 +2388,7 @@ $function$
 ;
 
 -- Lo que respondió la primera vez la operación de la persona con ese op_id, o vacío si no se hizo. Con otro tipo u otros datos (otra huella), CV051. Se llama con el candado de la persona tomado.
--- dueño: migrador; la ejecutan: solo su dueño
+-- dueño: migrador; la ejecutan: coddvisor_puertas_empleo
 CREATE OR REPLACE FUNCTION empleo.operacion_de_persona_hecha(p_cuenta uuid, p_op_id uuid, p_tipo text, p_huella text)
  RETURNS jsonb
  LANGUAGE plpgsql
@@ -2393,7 +2417,7 @@ $function$
 ;
 
 -- Lo que respondió la primera vez la operación del negocio abierto con ese op_id, o vacío si no se hizo. Traba el op_id hasta el final de la transacción. Con otro tipo u otros datos (otra huella), CV051.
--- dueño: migrador; la ejecutan: solo su dueño
+-- dueño: migrador; la ejecutan: coddvisor_puertas_empleo
 CREATE OR REPLACE FUNCTION empleo.operacion_del_negocio_hecha(p_op_id uuid, p_tipo text, p_huella text)
  RETURNS jsonb
  LANGUAGE plpgsql
@@ -2423,7 +2447,7 @@ $function$
 ;
 
 -- Si la operación con ese op_id ya se hizo en el negocio abierto. Traba el op_id hasta el final de la transacción. El mismo op_id con otra operación o con otro aviso es CV051.
--- dueño: migrador; la ejecutan: solo su dueño
+-- dueño: migrador; la ejecutan: coddvisor_puertas_empleo
 CREATE OR REPLACE FUNCTION empleo.operacion_hecha(p_op_id uuid, p_tipo text, p_aviso_id uuid)
  RETURNS boolean
  LANGUAGE plpgsql
@@ -2452,7 +2476,7 @@ $function$
 ;
 
 -- Los toques que el negocio puede dar desde una situación, del catálogo empleo.transicion, y si cada uno pide motivo.
--- dueño: migrador; la ejecutan: solo su dueño
+-- dueño: migrador; la ejecutan: coddvisor_puertas_empleo
 CREATE OR REPLACE FUNCTION empleo.pasos_del_negocio(p_situacion text)
  RETURNS jsonb
  LANGUAGE sql
@@ -2467,7 +2491,7 @@ AS $function$
 ;
 
 -- El valor más chico vigente hoy de una política de empleo en todos los países que la tienen (y la de todo país). Los trabajos lo usan para filtrar por rango con su índice antes de mirar el plazo de cada país.
--- dueño: migrador; la ejecutan: solo su dueño
+-- dueño: migrador; la ejecutan: coddvisor_puertas_empleo
 CREATE OR REPLACE FUNCTION empleo.plazo_menor_de_hoy(p_clave text)
  RETURNS integer
  LANGUAGE sql
@@ -2480,7 +2504,7 @@ AS $function$
 ;
 
 -- El valor de la política de Talento que rige hoy (día de UTC) en un país. La única fuente del cupo y de los días sin respuesta, para mi_cupo y para postular.
--- dueño: migrador; la ejecutan: solo su dueño
+-- dueño: migrador; la ejecutan: coddvisor_puertas_empleo
 CREATE OR REPLACE FUNCTION empleo.politica_de_hoy(p_pais_codigo text, p_clave text)
  RETURNS integer
  LANGUAGE sql
@@ -2490,7 +2514,7 @@ AS $function$ select empleo.politica_vigente(p_pais_codigo, p_clave, (pg_catalog
 ;
 
 -- El valor de la política de Talento que rige en un país a una fecha: el del país si lo tiene, si no el de todo país. Sin uno vigente, CV070.
--- dueño: migrador; la ejecutan: solo su dueño
+-- dueño: migrador; la ejecutan: coddvisor_puertas_empleo
 CREATE OR REPLACE FUNCTION empleo.politica_vigente(p_pais_codigo text, p_clave text, p_fecha date)
  RETURNS integer
  LANGUAGE plpgsql
@@ -2514,7 +2538,7 @@ $function$
 ;
 
 -- Las postulaciones de un aviso del negocio abierto (CV043 si no es suyo), para quien puede revisar en su local: hasta 50 por vez desde el cursor, con la situación (realizada si era aceptada y su hora ya pasó), el momento de su última entrevista y si es de quien mira (es_suya: la que postuló antes de sumarse al negocio, que no puede leer ni tocar, CV093), sin datos personales (ni el celular ni la dirección) y sin gastar lecturas. No muestra las retiradas ni las olvidadas.
--- dueño: migrador; la ejecutan: coddvisor_app
+-- dueño: coddvisor_puertas_empleo; la ejecutan: coddvisor_app
 CREATE OR REPLACE FUNCTION empleo.postulaciones_del_aviso(p_aviso uuid, p_cursor uuid, p_limite integer)
  RETURNS TABLE(id uuid, opcion_publicada_id uuid, situacion text, motivo_codigo text, enviada_en timestamp with time zone, vista_primera_en timestamp with time zone, respondida_en timestamp with time zone, version integer, entrevista_situacion text, entrevista_en timestamp with time zone, es_suya boolean)
  LANGUAGE plpgsql
@@ -2561,7 +2585,7 @@ $function$
 ;
 
 -- La persona abierta por el portero postula a una opción de un aviso visible (CV043), con la versión del aviso y la del consentimiento vigentes (CV062) y su perfil completo (CV063). El detalle de CV062 dice las vigentes: versión del aviso y consentimiento. Revisa la edad mínima a la fecha del local (CV059), que no sea integrante activo o suspendido del negocio (CV071; quien fue integrante, de baja, sí postula), que no haya postulado antes al aviso (CV060) y su cupo en el país del aviso, con la política de hoy (CV061, con cuándo se libera). Guarda la copia sin la fecha de nacimiento, sus versiones y el evento, con el candado de la persona y su cuenta activa (CV058). El mismo op_id repetido devuelve la misma postulación; con otros datos, CV051. Devuelve el id de la postulación.
--- dueño: migrador; la ejecutan: coddvisor_app
+-- dueño: coddvisor_puertas_empleo; la ejecutan: coddvisor_app
 CREATE OR REPLACE FUNCTION empleo.postular(p_op_id uuid, p_opcion uuid, p_numero_de_version integer, p_consentimiento integer)
  RETURNS uuid
  LANGUAGE plpgsql
@@ -2664,7 +2688,7 @@ $function$
 ;
 
 -- El negocio abierto propone una entrevista en_local (el local del aviso) o por_llamada (22023 si es otra), el día y la hora dados en el huso del local. Pide el permiso de revisar en el local (CV044), una postulación a un aviso suyo a la vista (CV064) de un aviso publicado (pausado o cerrado: CV043), en Me interesa (CV074), sin otra entrevista vigente (CV075; una aceptada cuya hora ya pasó queda realizada y no cuenta), de una persona que no bloqueó al negocio (CV080), y un momento que no haya pasado ni quede más allá de los días de talento.dias_maximos_para_entrevista (CV077, con los días en el detalle; sin política, CV070). Anota los pasos en la línea de tiempo. El mismo op_id repetido devuelve la misma entrevista; con otros datos, CV051. Devuelve su id.
--- dueño: migrador; la ejecutan: coddvisor_app
+-- dueño: coddvisor_puertas_empleo; la ejecutan: coddvisor_app
 CREATE OR REPLACE FUNCTION empleo.proponer_entrevista(p_op_id uuid, p_postulacion uuid, p_fecha date, p_hora time without time zone, p_modalidad text)
  RETURNS uuid
  LANGUAGE plpgsql
@@ -2748,7 +2772,7 @@ $function$
 ;
 
 -- Publica, vuelve a mostrar o renueva un aviso del negocio abierto, solo si sigue en la situación en que lo vio la persona (p_desde, RF-TAL-04); si ya cambió, no hace nada, no gasta ni anota la operación y devuelve la situación de ahora, y una situación vacía es 22004. En una sola transacción: revisa el permiso en su local, el RUC activo y habido, cada opción entera (con sus días por semana) y sobre el mínimo vigente a la fecha del local, por unidad y, cuando el promedio de horas al día sobre la semana laboral llega al umbral (los dos, del país), también en el total del mes con el descanso pagado en proporción, y una publicación del mes con el negocio trabado. Anexa la publicación usada y la versión. Mientras el equipo no apruebe un primer aviso del negocio, el aviso espera en su cola; un aviso que el equipo retiró por un reporte (RF-TAL-17) también, como aviso_retirado, hasta que el equipo apruebe su vuelta. El mismo op_id no publica dos veces. Devuelve la situación del aviso.
--- dueño: migrador; la ejecutan: coddvisor_app
+-- dueño: coddvisor_puertas_empleo; la ejecutan: coddvisor_app
 CREATE OR REPLACE FUNCTION empleo.publicar_aviso(p_op_id uuid, p_aviso_id uuid, p_desde text)
  RETURNS text
  LANGUAGE plpgsql
@@ -2948,7 +2972,7 @@ $function$
 ;
 
 -- Cualquiera, con su cuenta abierta por el portero o sin ninguna, reporta un aviso a la vista y sin vencer (CV043 si no) con un motivo de empleo.motivo_de_reporte (22023 si no). Con cuenta, toma su candado y cuenta su tope del día (CV082). Responde recibido sin decir si se sumó a un caso. El mismo op_id con lo mismo responde lo mismo; con otros datos, CV051. Nunca guarda la IP (RF-TAL-17).
--- dueño: migrador; la ejecutan: coddvisor_app
+-- dueño: coddvisor_puertas_empleo; la ejecutan: coddvisor_app
 CREATE OR REPLACE FUNCTION empleo.reportar_aviso(p_op_id uuid, p_aviso uuid, p_motivo text)
  RETURNS text
  LANGUAGE plpgsql
@@ -2971,7 +2995,7 @@ $function$
 ;
 
 -- La persona abierta por el portero reporta el aviso de una postulación suya (CV043 si no lo es), aunque el aviso ya no esté a la vista (decisión D5): por ejemplo, después de bloquear al negocio. Lo demás, como empleo.reportar_aviso.
--- dueño: migrador; la ejecutan: coddvisor_app
+-- dueño: coddvisor_puertas_empleo; la ejecutan: coddvisor_app
 CREATE OR REPLACE FUNCTION empleo.reportar_desde_postulacion(p_op_id uuid, p_postulacion uuid, p_motivo text)
  RETURNS text
  LANGUAGE plpgsql
@@ -3032,7 +3056,7 @@ $function$
 ;
 
 -- Los reportes de un caso de la cola: cuántos por motivo (el más grave primero, contando también los que llegaron pasado el tope), cuándo el primero y el último guardados, y cuántos llegaron pasado el tope del día. Nunca quién reportó ni de dónde. La llaman solo las puertas del equipo.
--- dueño: migrador; la ejecutan: solo su dueño
+-- dueño: migrador; la ejecutan: coddvisor_puertas_empleo
 CREATE OR REPLACE FUNCTION empleo.reportes_del_caso(p_revision uuid)
  RETURNS jsonb
  LANGUAGE sql
@@ -3057,7 +3081,7 @@ AS $function$
 ;
 
 -- Aprueba o rechaza un caso de la cola, con su motivo de la lista cerrada al rechazar. En un caso de primer aviso, aprobar saca el aviso al público y deja al negocio aprobado; rechazar lo devuelve con su motivo. Un caso de cancelaciones solo se marca como revisado (aprobar; rechazar, 22023), con el candado empleo.cancelaciones del negocio y la hora del reloj. Un caso de reporte se desestima (aprobar: el aviso sigue a la vista) o retira el aviso (rechazar: queda rechazado con su motivo, deja de mostrarse y sus entrevistas vigentes se cancelan por Coddvisor, con su paso en la línea de tiempo; si el aviso ya no está publicado ni pausado, CV054). Solo con el equipo abierto (CV052). Repetir la misma resolución da lo mismo.
--- dueño: migrador; la ejecutan: coddvisor_app
+-- dueño: coddvisor_puertas_empleo; la ejecutan: coddvisor_app
 CREATE OR REPLACE FUNCTION empleo.resolver_revision(p_revision uuid, p_aprobar boolean, p_motivo text)
  RETURNS text
  LANGUAGE plpgsql
@@ -3184,7 +3208,7 @@ $function$
 ;
 
 -- El negocio abierto responde una postulación a un aviso suyo (CV064) con un toque: me_interesa, para_la_proxima o esta_vez_no. Pide el permiso de revisar en el local (CV044), que no sea la de quien responde (CV093), la versión que leyó (CV067), un paso del catálogo (CV065), el motivo que el paso pide y que el aviso respalda (CV066) y haberla leído antes (CV069). Anota el paso en la línea de tiempo de la persona. Responder después de los días sin respuesta vale. El mismo op_id repetido devuelve el toque que dio la primera vez, aunque la persona se haya retirado u olvidado; con otra postulación, otro toque u otro motivo, CV051. Devuelve la situación.
--- dueño: migrador; la ejecutan: coddvisor_app
+-- dueño: coddvisor_puertas_empleo; la ejecutan: coddvisor_app
 CREATE OR REPLACE FUNCTION empleo.responder(p_op_id uuid, p_id uuid, p_toque text, p_motivo text, p_version integer)
  RETURNS text
  LANGUAGE plpgsql
@@ -3253,7 +3277,7 @@ $function$
 ;
 
 -- La persona abierta por el portero retira una postulación suya (otra no existe para ella: CV043), si el catálogo lo permite (CV065). Cancela su entrevista vigente, por la persona (una aceptada cuya hora ya pasó queda realizada), vacía la copia, el celular y los mensajes de los dos lados (sin texto ni cuenta), y la huella del texto que cada lado guardó para repetir sus mensajes, y anota los pasos. El negocio deja de verla y la conversación se cierra. Con el candado tomado, la cuenta tiene que seguir activa (CV058). El mismo op_id repetido devuelve lo mismo; con otra postulación, CV051.
--- dueño: migrador; la ejecutan: coddvisor_app
+-- dueño: coddvisor_puertas_empleo; la ejecutan: coddvisor_app
 CREATE OR REPLACE FUNCTION empleo.retirar_postulacion(p_op_id uuid, p_id uuid)
  RETURNS text
  LANGUAGE plpgsql
@@ -3337,7 +3361,7 @@ $function$
 ;
 
 -- Con el candado empleo.cancelaciones del negocio: si canceló talento.cancelaciones_para_revisar entrevistas aceptadas en los últimos talento.dias_de_cancelaciones días (desde la última revisión de cancelaciones resuelta), deja un caso cancelaciones en la cola del equipo, con el aviso de la última, si no tiene uno pendiente. La llama solo empleo.cancelar_entrevista_del_negocio.
--- dueño: migrador; la ejecutan: solo su dueño
+-- dueño: migrador; la ejecutan: coddvisor_puertas_empleo
 CREATE OR REPLACE FUNCTION empleo.revisar_cancelaciones(p_tenant uuid, p_aviso uuid, p_pais_codigo text)
  RETURNS void
  LANGUAGE plpgsql
@@ -3368,7 +3392,7 @@ $function$
 ;
 
 -- Frena (CV042) una puerta de empleo sin una cuenta y un negocio abiertos por el portero, y (CV055) fuera de read committed, donde sus candados no protegen.
--- dueño: migrador; la ejecutan: coddvisor_app
+-- dueño: migrador; la ejecutan: coddvisor_app, coddvisor_puertas_empleo
 CREATE OR REPLACE FUNCTION empleo.revisar_contexto()
  RETURNS void
  LANGUAGE plpgsql
@@ -3388,7 +3412,7 @@ $function$
 ;
 
 -- La persona del equipo abierta por portero.abrir_equipo, o CV052.
--- dueño: migrador; la ejecutan: coddvisor_app
+-- dueño: migrador; la ejecutan: coddvisor_app, coddvisor_puertas_empleo
 CREATE OR REPLACE FUNCTION empleo.revisar_equipo()
  RETURNS uuid
  LANGUAGE plpgsql
@@ -3407,7 +3431,7 @@ $function$
 ;
 
 -- Frena con 22023 un lote de trabajo vacío, menor que 1 o mayor que 1000.
--- dueño: migrador; la ejecutan: solo su dueño
+-- dueño: migrador; la ejecutan: coddvisor_puertas_empleo
 CREATE OR REPLACE FUNCTION empleo.revisar_lote(p_lote integer)
  RETURNS void
  LANGUAGE plpgsql
@@ -3423,7 +3447,7 @@ $function$
 ;
 
 -- Frena a una membresía que ya no está vigente como a un negocio ajeno (CV042, 404), sin el permiso (CV044), y con el permiso solo en otro local como si el aviso no existiera (CV043, 404). Sin local, basta el permiso en algún local. Cada puerta la llama después de su última espera.
--- dueño: migrador; la ejecutan: coddvisor_app
+-- dueño: migrador; la ejecutan: coddvisor_app, coddvisor_puertas_empleo
 CREATE OR REPLACE FUNCTION empleo.revisar_permiso(p_permiso text, p_establecimiento uuid)
  RETURNS void
  LANGUAGE plpgsql
@@ -3446,7 +3470,7 @@ $function$
 ;
 
 -- La cuenta abierta por el portero, o CV058. Fuera de read committed, CV055: el candado de la persona no protegería.
--- dueño: migrador; la ejecutan: solo su dueño
+-- dueño: migrador; la ejecutan: coddvisor_puertas_empleo
 CREATE OR REPLACE FUNCTION empleo.revisar_persona()
  RETURNS uuid
  LANGUAGE plpgsql
@@ -3468,7 +3492,7 @@ $function$
 ;
 
 -- Frena (CV078, con el tope en el detalle) cuando ese lado (persona o negocio) ya escribió en la conversación los mensajes de hoy, en el día del local, que permite la política talento.mensajes_por_dia. Se llama con la postulación trabada.
--- dueño: migrador; la ejecutan: solo su dueño
+-- dueño: migrador; la ejecutan: coddvisor_puertas_empleo
 CREATE OR REPLACE FUNCTION empleo.revisar_tope_de_mensajes(p_postulacion uuid, p_quien text, p_pais_codigo text, p_zona text)
  RETURNS void
  LANGUAGE plpgsql
@@ -3488,7 +3512,7 @@ $function$
 ;
 
 -- Frena con CV083 una función de los trabajos llamada con otro rol que coddvisor_trabajos o con un negocio o una persona abiertos por el portero, y con CV055 fuera de read committed.
--- dueño: migrador; la ejecutan: solo su dueño
+-- dueño: migrador; la ejecutan: coddvisor_puertas_empleo
 CREATE OR REPLACE FUNCTION empleo.revisar_trabajo()
  RETURNS void
  LANGUAGE plpgsql
@@ -3511,7 +3535,7 @@ $function$
 ;
 
 -- Para el negocio abierto, con el permiso de revisar en el local (CV044): en qué va una postulación a un aviso suyo a la vista (CV064) que no es de quien mira (CV093), su entrevista vigente con su modalidad (realizada si era aceptada y su hora ya pasó) y su línea de tiempo, con los pasos de la entrevista y quién los dio. Sin datos personales (ni la copia, ni el celular, ni la cuenta, ni el silencio de la persona) y sin gastar lecturas.
--- dueño: migrador; la ejecutan: coddvisor_app
+-- dueño: coddvisor_puertas_empleo; la ejecutan: coddvisor_app
 CREATE OR REPLACE FUNCTION empleo.seguimiento_de_postulacion(p_id uuid)
  RETURNS jsonb
  LANGUAGE plpgsql
@@ -3565,7 +3589,7 @@ $function$
 ;
 
 -- La persona abierta por el portero silencia (o vuelve a oír) las notificaciones de la conversación de una postulación suya (CV043 si no lo es). El negocio nunca lo sabe. Con el candado tomado, la cuenta tiene que seguir activa (CV058). El mismo op_id repetido devuelve lo mismo; con otros datos, CV051. Devuelve si quedó silenciada.
--- dueño: migrador; la ejecutan: coddvisor_app
+-- dueño: coddvisor_puertas_empleo; la ejecutan: coddvisor_app
 CREATE OR REPLACE FUNCTION empleo.silenciar_conversacion(p_op_id uuid, p_postulacion uuid, p_silenciada boolean)
  RETURNS boolean
  LANGUAGE plpgsql
@@ -3603,7 +3627,7 @@ $function$
 ;
 
 -- La situación de una entrevista como la ven la persona y el negocio: una aceptada cuya hora ya pasó se ve realizada, aunque se anote así recién al proponer la siguiente.
--- dueño: migrador; la ejecutan: solo su dueño
+-- dueño: migrador; la ejecutan: coddvisor_puertas_empleo
 CREATE OR REPLACE FUNCTION empleo.situacion_a_la_vista(p_situacion text, p_inicia_en timestamp with time zone)
  RETURNS text
  LANGUAGE sql
@@ -3615,7 +3639,7 @@ AS $function$
 ;
 
 -- El texto de un mensaje sin espacios a los lados, o 22023 si queda vacío o pasa de 1000 caracteres.
--- dueño: migrador; la ejecutan: solo su dueño
+-- dueño: migrador; la ejecutan: coddvisor_puertas_empleo
 CREATE OR REPLACE FUNCTION empleo.texto_de_mensaje(p_texto text)
  RETURNS text
  LANGUAGE plpgsql
@@ -3634,7 +3658,7 @@ $function$
 ;
 
 -- Una vuelta del trabajo anonimizar_vencidos (RF-TAL-20), en este orden y hasta el lote (de 1 a 1000) en cada fase: vacía las postulaciones de avisos que terminaron (vencieron, o se cerraron antes) hace más de talento.dias_para_anonimizar_postulacion (empleo.vaciar_postulacion); quita la postulación de las vistas más viejas que talento.dias_de_vistas (la lectura sigue contada); si p_perfiles, olvida por completo el perfil sin uso por talento.dias_perfil_sin_uso (empleo.olvidar_persona_de, sin anotar control.olvido), recorriendo los perfiles desde el cursor y saltando al integrante activo de un negocio, a quien es del equipo de Coddvisor y a quien volvió a entrar; y vacía la cuenta de los reportes cuyo caso se resolvió hace más de talento.dias_de_reportes y la de lo que solo se contó hace más de un día; y vacía el correo de las invitaciones a un negocio que vencieron sin aceptarse y el de su alta permitida (identidad.vaciar_invitaciones_vencidas). Rige la política vigente hoy del país del aviso (sin una, CV070). Primero prueba el candado de la persona y después la fila, sin esperar; el perfil sin uso, con el candado de la persona tomado, vuelve a mirar si es integrante y su última entrada, y se olvida en un punto de guardado con un lock_timeout de 50 ms: si otra operación tiene algo suyo, la salta enseguida sin deshacer la vuelta. Sella como el sistema. Nunca toca los libros. Devuelve cuántas filas vació por fase (invitaciones, las de la quinta) y el cursor de los perfiles (vacío si no quedan). Solo coddvisor_trabajos sin contexto (CV083).
--- dueño: migrador; la ejecutan: coddvisor_trabajos
+-- dueño: coddvisor_puertas_empleo; la ejecutan: coddvisor_trabajos
 CREATE OR REPLACE FUNCTION empleo.trabajo_anonimizar_vencidos(p_lote integer, p_cursor uuid, p_perfiles boolean DEFAULT true)
  RETURNS jsonb
  LANGUAGE plpgsql
@@ -3799,7 +3823,7 @@ $function$
 ;
 
 -- El trabajo revisar_ruc anota lo que dijo la consulta del RUC de un negocio (RF-TAL-04), sellando como el sistema: si no es más su RUC, otro_ruc y no anota; si el mismo trabajo ya la anotó (se reintentó), repetida; si no, anotada. Una respuesta vieja queda en el registro pero no manda. Si el RUC no está activo y habido, pausa sus avisos públicos en la misma transacción, con el candado del negocio; nunca los reanuda. Solo coddvisor_trabajos sin contexto (CV083).
--- dueño: migrador; la ejecutan: coddvisor_trabajos
+-- dueño: coddvisor_puertas_empleo; la ejecutan: coddvisor_trabajos
 CREATE OR REPLACE FUNCTION empleo.trabajo_anotar_verificacion(p_trabajo_id uuid, p_negocio uuid, p_ruc text, p_situacion text, p_persona_natural boolean, p_fuente text, p_consultado_en timestamp with time zone)
  RETURNS text
  LANGUAGE plpgsql
@@ -3828,7 +3852,7 @@ $function$
 ;
 
 -- Los negocios con avisos a la vista y sin vencer cuya última consulta del RUC es más vieja que talento.horas_entre_revisiones_de_ruc de su país, vigente hoy (sin una, CV070): primero el que hace más que no se consulta ni se intenta, hasta el lote (de 1 a 1000). Anota el intento de cada uno en control.intento_de_revisar_ruc: uno que no se puede consultar no tapa a los demás. Solo coddvisor_trabajos sin contexto (CV083).
--- dueño: migrador; la ejecutan: coddvisor_trabajos
+-- dueño: coddvisor_puertas_empleo; la ejecutan: coddvisor_trabajos
 CREATE OR REPLACE FUNCTION empleo.trabajo_negocios_por_revisar(p_lote integer)
  RETURNS SETOF uuid
  LANGUAGE plpgsql
@@ -3868,7 +3892,7 @@ $function$
 ;
 
 -- El país y el RUC de un negocio (vacíos si no tiene empresa activa) y la hora de la base antes de consultarlo, para el trabajo revisar_ruc. Solo coddvisor_trabajos sin contexto (CV083).
--- dueño: migrador; la ejecutan: coddvisor_trabajos
+-- dueño: coddvisor_puertas_empleo; la ejecutan: coddvisor_trabajos
 CREATE OR REPLACE FUNCTION empleo.trabajo_ruc_de(p_negocio uuid, OUT pais_codigo text, OUT identificador text, OUT consultado_en timestamp with time zone)
  RETURNS record
  LANGUAGE plpgsql
@@ -3893,7 +3917,7 @@ $function$
 ;
 
 -- Traba la postulación y después la entrevista de la persona, o CV043 si la entrevista no es suya. Se llama con el candado de la persona tomado.
--- dueño: migrador; la ejecutan: solo su dueño
+-- dueño: migrador; la ejecutan: coddvisor_puertas_empleo
 CREATE OR REPLACE FUNCTION empleo.trabar_mi_entrevista(p_cuenta uuid, p_entrevista uuid)
  RETURNS empleo.entrevista
  LANGUAGE plpgsql
@@ -3918,7 +3942,7 @@ $function$
 ;
 
 -- El candado de la persona hasta el final de la transacción: postular, retirar, guardar el perfil y olvidarla van en fila.
--- dueño: migrador; la ejecutan: solo su dueño
+-- dueño: migrador; la ejecutan: coddvisor_puertas_empleo
 CREATE OR REPLACE FUNCTION empleo.trabar_persona(p_cuenta uuid)
  RETURNS void
  LANGUAGE sql
@@ -3927,7 +3951,7 @@ AS $function$ select pg_catalog.pg_advisory_xact_lock(pg_catalog.hashtextextende
 ;
 
 -- Toma el candado de la persona y, con él tomado, revisa que su cuenta siga activa (CV058 si se olvidó mientras esperaba). La usan guardar el perfil, postular y retirar.
--- dueño: migrador; la ejecutan: solo su dueño
+-- dueño: migrador; la ejecutan: coddvisor_puertas_empleo
 CREATE OR REPLACE FUNCTION empleo.trabar_persona_viva(p_cuenta uuid)
  RETURNS void
  LANGUAGE plpgsql
@@ -3945,7 +3969,7 @@ $function$
 ;
 
 -- Traba con «for update» una postulación a un aviso del negocio que sigue a la vista (ni retirada ni olvidada), o CV064; si es de quien actúa (postuló y después se sumó al negocio), CV093. Se llama con la puerta firmada abierta; la usan solo las puertas del negocio.
--- dueño: migrador; la ejecutan: solo su dueño
+-- dueño: migrador; la ejecutan: coddvisor_puertas_empleo
 CREATE OR REPLACE FUNCTION empleo.trabar_postulacion_del_negocio(p_tenant uuid, p_postulacion uuid)
  RETURNS empleo.postulacion
  LANGUAGE plpgsql
@@ -3970,7 +3994,7 @@ $function$
 ;
 
 -- La última entrevista de una postulación, vigente o cancelada, o vacía: la que muestran las listas.
--- dueño: migrador; la ejecutan: solo su dueño
+-- dueño: migrador; la ejecutan: coddvisor_puertas_empleo
 CREATE OR REPLACE FUNCTION empleo.ultima_entrevista(p_postulacion uuid)
  RETURNS empleo.entrevista
  LANGUAGE sql
@@ -3985,7 +4009,7 @@ AS $function$
 ;
 
 -- Vacía una postulación: su copia, su celular y su cuenta (queda olvidada), su línea de tiempo, su conversación entera, sus entrevistas, las veces que el negocio vio el celular, su silencio, la postulación del bloqueo hecho desde ella (el bloqueo sigue valiendo para la persona y el negocio), las operaciones guardadas de la persona que apuntan a ella, a sus mensajes o a sus entrevistas (sin cuenta, huella ni resultado) y la huella de los mensajes del negocio en sus operaciones. No toca los libros, ni las lecturas del negocio, ni los reportes o el perfil de la persona. Pide la puerta de la clase persona abierta y la postulación trabada; vuelve al contexto de quien llamó. La llaman empleo.olvidar_persona_de y el trabajo anonimizar_vencidos; la aplicación no la ejecuta.
--- dueño: migrador; la ejecutan: solo su dueño
+-- dueño: migrador; la ejecutan: coddvisor_puertas_empleo
 CREATE OR REPLACE FUNCTION empleo.vaciar_postulacion(p_id uuid)
  RETURNS void
  LANGUAGE plpgsql
@@ -4043,7 +4067,7 @@ $function$
 ;
 
 -- La zona horaria del local de un aviso, leída abriendo su negocio solo dentro de la llamada. De ella sale la fecha de la edad y de la política. La llama solo empleo.postular; la aplicación no la ejecuta.
--- dueño: migrador; la ejecutan: solo su dueño
+-- dueño: coddvisor_puertas_empleo; la ejecutan: solo su dueño
 CREATE OR REPLACE FUNCTION empleo.zona_del_aviso(p_negocio uuid, p_aviso uuid, p_cuenta uuid, p_tenant_previo uuid)
  RETURNS text
  LANGUAGE plpgsql

@@ -2,7 +2,7 @@
 -- La escribe `pnpm foto`; no se ejecuta ni se edita (BD-15).
 
 -- esquema nucleo: El núcleo: lo que comparten todos los módulos (el dinero, el registro de tablas, los catálogos globales). No conoce módulos, países ni rubros.
--- permisos del esquema: coddvisor_app: USAGE, coddvisor_libros: USAGE
+-- permisos del esquema: coddvisor_app: USAGE, coddvisor_libros: USAGE, coddvisor_puertas_empleo: USAGE, coddvisor_puertas_identidad: USAGE, coddvisor_puertas_nucleo: USAGE
 
 -- dominio importe: Un monto de dinero exacto, hasta 4 decimales (ESCALA_DE_LA_BASE), dentro del tope del Dinero del núcleo. Rechaza lo que no cabe; nunca redondea. Siempre va con moneda_codigo y moneda_decimales en su tabla.
 create domain nucleo.importe as numeric
@@ -37,6 +37,8 @@ CREATE TRIGGER sin_vaciar BEFORE TRUNCATE ON nucleo.empresa FOR EACH STATEMENT E
 -- política aislamiento (todo) para public usando (tenant_id = ( SELECT nucleo.tenant_actual() AS tenant_actual)) revisando (tenant_id = ( SELECT nucleo.tenant_actual() AS tenant_actual))
 -- permisos de coddvisor_app: INSERT, SELECT, UPDATE
 -- permisos de coddvisor_libros: SELECT
+-- permisos de coddvisor_puertas_empleo: SELECT
+-- permisos de coddvisor_puertas_identidad: INSERT, SELECT
 
 -- tabla nucleo.establecimiento (clase negocio; seguridad por fila: forzada): Cada local (sede) del negocio: su dirección, su división territorial y su zona horaria. En Talento se llama «local».
 create table nucleo.establecimiento (
@@ -74,6 +76,8 @@ CREATE TRIGGER zona_horaria BEFORE INSERT OR UPDATE OF zona_horaria ON nucleo.es
 -- política aislamiento (todo) para public usando (tenant_id = ( SELECT nucleo.tenant_actual() AS tenant_actual)) revisando (tenant_id = ( SELECT nucleo.tenant_actual() AS tenant_actual))
 -- permisos de coddvisor_app: INSERT, SELECT, UPDATE
 -- permisos de coddvisor_libros: SELECT
+-- permisos de coddvisor_puertas_empleo: SELECT
+-- permisos de coddvisor_puertas_identidad: INSERT, SELECT
 
 -- tabla nucleo.moneda (clase catalogo; seguridad por fila: no): Las monedas con sus decimales. Igual para todos los negocios; solo la cambia una migración. Los decimales de una moneda en uso no cambian: lo impide la clave de cada tabla con importes.
 create table nucleo.moneda (
@@ -93,6 +97,7 @@ CREATE UNIQUE INDEX moneda_codigo_decimales_key ON nucleo.moneda USING btree (co
 CREATE UNIQUE INDEX moneda_pkey ON nucleo.moneda USING btree (codigo);
 -- permisos de coddvisor_app: SELECT
 -- permisos de coddvisor_libros: SELECT
+-- permisos de coddvisor_puertas_empleo: SELECT
 
 -- tabla nucleo.parametro_legal (clase catalogo; seguridad por fila: no): Los valores que fija la ley de cada país, con la norma que los sustenta y la fecha desde la que rigen. Se consultan con la fecha del hecho, nunca con hoy. Los siembra el paquete del país.
 create table nucleo.parametro_legal (
@@ -120,6 +125,7 @@ CREATE TRIGGER sin_borrar BEFORE DELETE ON nucleo.parametro_legal FOR EACH ROW E
 CREATE TRIGGER sin_vaciar BEFORE TRUNCATE ON nucleo.parametro_legal FOR EACH STATEMENT EXECUTE FUNCTION nucleo.rechazar_borrado();
 -- permisos de coddvisor_app: SELECT
 -- permisos de coddvisor_libros: SELECT
+-- permisos de coddvisor_puertas_empleo: SELECT
 
 -- tabla nucleo.tabla_registrada (clase control; seguridad por fila: no): Cada tabla del sistema con su clase. Solo se anexa. De aquí leen las herramientas; ninguna lista de tablas se escribe a mano.
 create table nucleo.tabla_registrada (
@@ -165,9 +171,12 @@ CREATE TRIGGER sin_vaciar BEFORE TRUNCATE ON nucleo.tenant FOR EACH STATEMENT EX
 -- política aislamiento (todo) para public usando (id = ( SELECT nucleo.tenant_actual() AS tenant_actual)) revisando (id = ( SELECT nucleo.tenant_actual() AS tenant_actual))
 -- permisos de coddvisor_app: SELECT
 -- permisos de coddvisor_libros: SELECT
+-- permisos de coddvisor_puertas_empleo: SELECT
+-- permisos de coddvisor_puertas_identidad: INSERT, SELECT
+-- permisos de coddvisor_puertas_nucleo: SELECT
 
 -- Abre la puerta firmada en la transacción: mientras está abierta, la política de una tabla de la persona deja ver todas sus filas. Solo la abren las puertas definer de los módulos, que filtran por su cuenta o su negocio en cada consulta y la cierran antes de devolver. La aplicación no la ejecuta.
--- dueño: migrador; la ejecutan: solo su dueño
+-- dueño: coddvisor_puertas_nucleo; la ejecutan: coddvisor_puertas_empleo
 CREATE OR REPLACE FUNCTION nucleo.abrir_puerta(p_puerta text)
  RETURNS void
  LANGUAGE plpgsql
@@ -186,7 +195,7 @@ $function$
 ;
 
 -- Quién actúa en la transacción: la cuenta que abrió el portero. De aquí salen creado_por y actualizado_por.
--- dueño: migrador; la ejecutan: coddvisor_app, coddvisor_libros
+-- dueño: migrador; la ejecutan: coddvisor_app, coddvisor_libros, coddvisor_puertas_empleo, coddvisor_puertas_identidad, coddvisor_puertas_nucleo
 CREATE OR REPLACE FUNCTION nucleo.actor_actual()
  RETURNS uuid
  LANGUAGE sql
@@ -196,7 +205,7 @@ AS $function$ select (nucleo.contexto_firmado()).cuenta $function$
 ;
 
 -- Cierra la puerta firmada. La llaman las puertas definer antes de devolver; si una falla, la transacción o su punto de guardado deshacen la apertura.
--- dueño: migrador; la ejecutan: solo su dueño
+-- dueño: migrador; la ejecutan: coddvisor_puertas_empleo
 CREATE OR REPLACE FUNCTION nucleo.cerrar_puerta()
  RETURNS void
  LANGUAGE sql
@@ -205,7 +214,7 @@ AS $function$ select pg_catalog.set_config('coddvisor.puerta', '', true); $funct
 ;
 
 -- El negocio y la cuenta de la transacción, si su firma cuadra con esta conexión y esta transacción. Si no, los dos vacíos: falla cerrado.
--- dueño: migrador; la ejecutan: coddvisor_app, coddvisor_libros
+-- dueño: coddvisor_puertas_nucleo; la ejecutan: coddvisor_app, coddvisor_libros, coddvisor_puertas_empleo, coddvisor_puertas_identidad
 CREATE OR REPLACE FUNCTION nucleo.contexto_firmado(OUT tenant uuid, OUT cuenta uuid)
  RETURNS record
  LANGUAGE plpgsql
@@ -264,7 +273,7 @@ AS $function$
 ;
 
 -- La cuenta de la transacción, que abrió el portero (abrir_persona o abrir_negocio). Sin cuenta abierta, NULL.
--- dueño: migrador; la ejecutan: coddvisor_app, coddvisor_libros
+-- dueño: migrador; la ejecutan: coddvisor_app, coddvisor_libros, coddvisor_puertas_empleo, coddvisor_puertas_identidad, coddvisor_puertas_nucleo
 CREATE OR REPLACE FUNCTION nucleo.cuenta_actual()
  RETURNS uuid
  LANGUAGE sql
@@ -274,7 +283,7 @@ AS $function$ select (nucleo.contexto_firmado()).cuenta $function$
 ;
 
 -- La persona del equipo de Coddvisor que abrió el portero en esta transacción, con su segundo paso vigente. Sin eso, NULL: falla cerrado.
--- dueño: migrador; la ejecutan: coddvisor_app
+-- dueño: coddvisor_puertas_nucleo; la ejecutan: coddvisor_app, coddvisor_puertas_empleo
 CREATE OR REPLACE FUNCTION nucleo.equipo_actual()
  RETURNS uuid
  LANGUAGE plpgsql
@@ -304,7 +313,7 @@ $function$
 ;
 
 -- La firma de un contexto con el secreto de la base. Solo la usan las funciones del contexto; la aplicación no la ejecuta.
--- dueño: migrador; la ejecutan: solo su dueño
+-- dueño: coddvisor_puertas_nucleo; la ejecutan: coddvisor_puertas_identidad
 CREATE OR REPLACE FUNCTION nucleo.firma_del_contexto(p_texto text)
  RETURNS text
  LANGUAGE sql
@@ -318,7 +327,7 @@ AS $function$
 ;
 
 -- Fija el negocio y la cuenta de la transacción en curso, firmados. Solo la llama el portero, después de revisar su llave y la membresía; la aplicación no la ejecuta.
--- dueño: migrador; la ejecutan: solo su dueño
+-- dueño: coddvisor_puertas_nucleo; la ejecutan: coddvisor_puertas_empleo, coddvisor_puertas_identidad
 CREATE OR REPLACE FUNCTION nucleo.firmar_contexto(p_tenant uuid, p_cuenta uuid)
  RETURNS void
  LANGUAGE plpgsql
@@ -336,7 +345,7 @@ $function$
 ;
 
 -- Fija la persona del equipo de Coddvisor de la transacción, firmada. Solo la llama portero.abrir_equipo; la aplicación no la ejecuta.
--- dueño: migrador; la ejecutan: solo su dueño
+-- dueño: coddvisor_puertas_nucleo; la ejecutan: solo su dueño
 CREATE OR REPLACE FUNCTION nucleo.firmar_equipo(p_cuenta uuid)
  RETURNS void
  LANGUAGE plpgsql
@@ -352,7 +361,7 @@ $function$
 ;
 
 -- Qué transacción es esta: la conexión, su identificador virtual (que no se repite dentro de la conexión) y cuándo empezó. Un contexto firmado vale solo en la transacción que lo firmó.
--- dueño: migrador; la ejecutan: solo su dueño
+-- dueño: migrador; la ejecutan: coddvisor_puertas_nucleo
 CREATE OR REPLACE FUNCTION nucleo.marca_de_transaccion()
  RETURNS text
  LANGUAGE sql
@@ -368,7 +377,7 @@ AS $function$
 ;
 
 -- El parámetro legal que rige en un país a una fecha (la del hecho). Sin una fila vigente, CV040: nada se calcula con un valor que la ley no fija.
--- dueño: migrador; la ejecutan: coddvisor_app, coddvisor_libros
+-- dueño: migrador; la ejecutan: coddvisor_app, coddvisor_libros, coddvisor_puertas_empleo
 CREATE OR REPLACE FUNCTION nucleo.parametro_vigente(p_pais_codigo text, p_clave text, p_fecha date)
  RETURNS nucleo.parametro_legal
  LANGUAGE plpgsql
@@ -474,6 +483,43 @@ begin
     execute format('alter table %s add constraint %I foreign key (moneda_codigo, moneda_decimales) references nucleo.moneda (codigo, decimales) on update restrict on delete restrict',
       p_tabla, v_nombre || '_moneda_fkey');
   end if;
+end
+$function$
+;
+
+-- Le da a una puerta (security definer con search_path vacío) el rol de puertas de su área como dueño, y le quita el permiso a PUBLIC. La llama solo quien migra, en la migración que crea la puerta (BD-14).
+-- dueño: migrador; la ejecutan: solo su dueño
+CREATE OR REPLACE FUNCTION nucleo.preparar_puerta(p_funcion regprocedure)
+ RETURNS void
+ LANGUAGE plpgsql
+ SET search_path TO ''
+AS $function$
+declare
+  v_esquema name;
+  v_definer boolean;
+  v_config text[];
+  v_rol name;
+begin
+  select n.nspname, p.prosecdef, p.proconfig
+    into strict v_esquema, v_definer, v_config
+    from pg_catalog.pg_proc p
+    join pg_catalog.pg_namespace n on n.oid = p.pronamespace
+   where p.oid = p_funcion;
+  if not v_definer or not ('search_path=""' = any (coalesce(v_config, '{}'))) then
+    raise exception 'La función % no es una puerta: tiene que ser security definer con el search_path vacío', p_funcion
+      using errcode = 'CV096';
+  end if;
+  v_rol := nucleo.rol_de_puertas(v_esquema);
+  if v_rol is null then
+    raise exception 'El esquema % no tiene rol de puertas', v_esquema using errcode = 'CV097';
+  end if;
+  execute format('revoke execute on function %s from public', p_funcion);
+  -- Cambiar el dueño pide que el nuevo pueda crear en el esquema. Se le da
+  -- solo mientras dura el cambio: con create permanente, una puerta con SQL
+  -- dinámico podría crear objetos.
+  execute format('grant create on schema %I to %I', v_esquema, v_rol);
+  execute format('alter function %s owner to %I', p_funcion, v_rol);
+  execute format('revoke create on schema %I from %I', v_esquema, v_rol);
 end
 $function$
 ;
@@ -622,7 +668,7 @@ $function$
 ;
 
 -- Si una puerta definer abrió la puerta firmada en esta transacción. Copiada de otra transacción o escrita a mano, falso: falla cerrado.
--- dueño: migrador; la ejecutan: coddvisor_app
+-- dueño: coddvisor_puertas_nucleo; la ejecutan: coddvisor_app, coddvisor_puertas_empleo
 CREATE OR REPLACE FUNCTION nucleo.puerta_abierta()
  RETURNS boolean
  LANGUAGE plpgsql
@@ -702,6 +748,23 @@ end
 $function$
 ;
 
+-- El rol de puertas dueño de las puertas de un esquema, o vacío si el esquema no tiene. Lo usan nucleo.preparar_puerta y el verificador (BD-14).
+-- dueño: migrador; la ejecutan: solo su dueño
+CREATE OR REPLACE FUNCTION nucleo.rol_de_puertas(p_esquema name)
+ RETURNS name
+ LANGUAGE sql
+ IMMUTABLE
+ SET search_path TO ''
+AS $function$
+  select case p_esquema
+    when 'nucleo' then 'coddvisor_puertas_nucleo'
+    when 'portero' then 'coddvisor_puertas_nucleo'
+    when 'identidad' then 'coddvisor_puertas_identidad'
+    when 'empleo' then 'coddvisor_puertas_empleo'
+  end::name
+$function$
+;
+
 -- Pone quién y cuándo creó y modificó cada fila, y sube version. Lo hace la base: lo que mande la aplicación en esas columnas se pisa.
 -- dueño: migrador; la ejecutan: solo su dueño
 CREATE OR REPLACE FUNCTION nucleo.sellar_fila()
@@ -729,7 +792,7 @@ $function$
 ;
 
 -- Los sellos de una tabla de control que se edita, como nucleo.sellar_fila. Corre como su dueño: el rol de Better Auth no lee el contexto.
--- dueño: migrador; la ejecutan: solo su dueño
+-- dueño: coddvisor_puertas_nucleo; la ejecutan: solo su dueño
 CREATE OR REPLACE FUNCTION nucleo.sellar_fila_de_control()
  RETURNS trigger
  LANGUAGE plpgsql
@@ -793,7 +856,7 @@ $function$
 ;
 
 -- El negocio activo de la transacción, que abrió el portero con su firma. Sin negocio abierto, NULL: no se ve ninguna fila de un negocio.
--- dueño: migrador; la ejecutan: coddvisor_app, coddvisor_libros
+-- dueño: migrador; la ejecutan: coddvisor_app, coddvisor_libros, coddvisor_puertas_empleo, coddvisor_puertas_identidad, coddvisor_puertas_nucleo
 CREATE OR REPLACE FUNCTION nucleo.tenant_actual()
  RETURNS uuid
  LANGUAGE sql
@@ -803,7 +866,7 @@ AS $function$ select (nucleo.contexto_firmado()).tenant $function$
 ;
 
 -- Un UUIDv7 nuevo: ordenado por tiempo, para que las claves no se dispersen en el índice.
--- dueño: migrador; la ejecutan: coddvisor_app, coddvisor_libros
+-- dueño: migrador; la ejecutan: coddvisor_app, coddvisor_libros, coddvisor_puertas_empleo, coddvisor_puertas_identidad
 CREATE OR REPLACE FUNCTION nucleo.uuid_nuevo()
  RETURNS uuid
  LANGUAGE sql

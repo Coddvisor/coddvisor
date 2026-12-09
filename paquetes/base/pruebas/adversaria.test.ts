@@ -322,3 +322,118 @@ describe("HAB-05 (BD-03, BD-04, BD-14, BD-17): lo demás que el verificador revi
     });
   });
 });
+
+describe("BD-14: el verificador revisa los roles de puertas", () => {
+  it("BD-14: una puerta cuyo dueño no es el rol de puertas de su esquema se señala, también si es el de otra área", async () => {
+    await enTransaccion(db, async () => {
+      await db.exec(`
+        create function empleo.sin_dueno() returns int language sql security definer set search_path = '' as 'select 1';
+        comment on function empleo.sin_dueno() is 'x';
+        revoke execute on function empleo.sin_dueno() from public;
+        create function empleo.de_otra_area() returns int language sql security definer set search_path = '' as 'select 1';
+        comment on function empleo.de_otra_area() is 'x';
+        revoke execute on function empleo.de_otra_area() from public;
+        alter function empleo.de_otra_area() owner to coddvisor_puertas_identidad;
+        create function configuracion.sin_area() returns int language sql security definer set search_path = '' as 'select 1';
+        comment on function configuracion.sin_area() is 'x';
+        revoke execute on function configuracion.sin_area() from public;
+      `);
+      const f = await faltas();
+      assert.include(
+        f,
+        "empleo.sin_dueno: es una puerta y su dueño, postgres, no es coddvisor_puertas_empleo, el rol de puertas de su esquema; se prepara con nucleo.preparar_puerta",
+      );
+      assert.include(
+        f,
+        "empleo.de_otra_area: es una puerta y su dueño, coddvisor_puertas_identidad, no es coddvisor_puertas_empleo",
+      );
+      assert.include(f, "configuracion.sin_area: es una puerta en un esquema sin rol de puertas");
+    });
+  });
+
+  it("BD-14: un rol de puertas que entra, se salta la seguridad por fila, crea roles, es dueño de una tabla, crea en un esquema o recibe otro rol se señala", async () => {
+    await enTransaccion(db, async () => {
+      await db.exec(`
+        alter role coddvisor_puertas_empleo login bypassrls createrole;
+        create role prueba_otro nologin;
+        grant prueba_otro to coddvisor_puertas_empleo;
+        create schema prueba;
+        comment on schema prueba is 'x';
+        create table prueba.t (id uuid primary key);
+        alter table prueba.t owner to coddvisor_puertas_nucleo;
+        grant create on schema empleo to coddvisor_puertas_identidad;
+      `);
+      const f = await faltas();
+      assert.include(f, "coddvisor_puertas_empleo: es un rol de puertas con permisos de más");
+      assert.include(
+        f,
+        "coddvisor_puertas_empleo recibe el rol prueba_otro: un rol de puertas no hereda ni toma el rol de nadie",
+      );
+      assert.include(
+        f,
+        "coddvisor_puertas_nucleo es dueño de prueba.t: un rol de puertas no es dueño de tablas ni de esquemas",
+      );
+      assert.include(
+        f,
+        "coddvisor_puertas_identidad puede crear en empleo: un rol de puertas no crea objetos",
+      );
+    });
+  });
+
+  it("BD-14: quien no migra y llega a un rol de puertas (lo hereda, lo toma o lo administra) se señala", async () => {
+    await enTransaccion(db, async () => {
+      await db.exec(`
+        grant coddvisor_puertas_empleo to coddvisor_app;
+        create role prueba_servidor login;
+        grant coddvisor_app to prueba_servidor;
+        grant coddvisor_puertas_nucleo to prueba_servidor;
+        create role prueba_plataforma nologin;
+        grant coddvisor_puertas_identidad to prueba_plataforma with admin true, inherit false, set false;
+      `);
+      const f = await faltas();
+      const regla =
+        "solo quien migra recibe un rol de puertas: quien lo hereda, lo toma o lo administra actúa como dueño de sus puertas";
+      // La aplicación, y con qué entra el servidor por ella o directo.
+      assert.include(f, `coddvisor_app llega a coddvisor_puertas_empleo: ${regla}`);
+      assert.include(f, `prueba_servidor llega a coddvisor_puertas_empleo: ${regla}`);
+      assert.include(f, `prueba_servidor llega a coddvisor_puertas_nucleo: ${regla}`);
+      // Un rol de cualquier nombre (los de la plataforma), aunque solo lo
+      // administre: quien lo administra se lo da a sí mismo.
+      assert.include(f, `prueba_plataforma llega a coddvisor_puertas_identidad: ${regla}`);
+    });
+  });
+
+  it("BD-14: un rol de puertas con un permiso fuera de leer, agregar y cambiar, o que cambia lo que solo se anexa, se señala", async () => {
+    await enTransaccion(db, async () => {
+      await db.exec(`
+        grant delete on empleo.aviso to coddvisor_puertas_empleo;
+        grant truncate on control.sesion to coddvisor_puertas_identidad;
+        grant references (id) on nucleo.tenant to coddvisor_puertas_nucleo;
+        grant trigger on empleo.mensaje to coddvisor_puertas_empleo;
+        grant maintain on empleo.aviso to coddvisor_puertas_empleo;
+        grant update on empleo.aviso_version to coddvisor_puertas_empleo;
+        grant update on control.olvido to coddvisor_puertas_empleo;
+      `);
+      const f = await faltas();
+      const regla =
+        "un rol de puertas sobre una tabla solo lee, agrega y cambia, y lo que solo se anexa no lo cambia";
+      for (const linea of [
+        "empleo.aviso: coddvisor_puertas_empleo tiene DELETE",
+        "control.sesion: coddvisor_puertas_identidad tiene TRUNCATE",
+        "nucleo.tenant.id: coddvisor_puertas_nucleo tiene REFERENCES",
+        "empleo.mensaje: coddvisor_puertas_empleo tiene TRIGGER",
+        // MAINTAIN (PostgreSQL 17) deja trabar la tabla entera.
+        "empleo.aviso: coddvisor_puertas_empleo tiene MAINTAIN",
+        "empleo.aviso_version: coddvisor_puertas_empleo tiene UPDATE en una tabla que solo se anexa",
+        // Una tabla de control que solo se anexa, aunque no sea de clase libro.
+        "control.olvido: coddvisor_puertas_empleo tiene UPDATE en una tabla que solo se anexa",
+      ])
+        assert.include(f, `${linea}: ${regla}`);
+      // control.postulacion_vista se cambia a propósito: su disparador lleva condición.
+      assert.notInclude(
+        f,
+        `control.postulacion_vista: coddvisor_puertas_empleo tiene UPDATE en una tabla que solo se anexa: ${regla}`,
+      );
+    });
+  });
+});

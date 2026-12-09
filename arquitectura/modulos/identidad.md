@@ -341,6 +341,29 @@ decidió el 8 de diciembre de 2026: integrantes (R6)».
   es del negocio (404), CV091 ya es integrante (409), CV092 un paso que no se
   hace o la propia (409).
 
+## Las puertas, con dueño de su área (R10, 9-dic-2026)
+
+- **Su dueño es `coddvisor_puertas_identidad`** (BD-14), un rol que no se
+  salta la seguridad por fila; el del portero y el del núcleo es
+  `coddvisor_puertas_nucleo`. Así la seguridad por fila de identidad vale
+  también detrás de cada puerta, aunque en Supabase migre `postgres`, que se
+  la salta. Las tablas de `control` no la tienen: de la cuenta y de la sesión,
+  el rol del núcleo lee solo las columnas que usa el portero, el de empleo
+  solo `id` y `estado` de la cuenta, y nadie de puertas lee el resumen del
+  token de una sesión.
+- **Cinco funciones pasaron a ser puertas.** `vaciar_invitaciones_vencidas`
+  escribe lo de cuentas y la llama el trabajo de empleo. `tiene_permiso`,
+  `es_integrante`, `membresia_vigente` y `ultima_entrada_antes_de` son las
+  lecturas que empleo le pide a identidad. Como puertas, empleo solo las
+  ejecuta, sin leer `identidad.asignacion`, `identidad.permiso_de_rol` ni
+  `control.sesion`. Todavía lee directo `identidad.membresia` y
+  `control.membresia_de_cuenta` (por ejemplo, `empleo.postular` para CV071). Cambió solo `security definer`: el cuerpo es el mismo, y
+  las que la aplicación no ejecutaba siguen sin ejecutarlas.
+- **Lo que su rol toca.** Escribe cuentas, negocios, integrantes,
+  asignaciones, invitaciones y el segundo paso; no borra nada. Lee el plan del
+  negocio (`configuracion`) y el equipo de Coddvisor. La lista exacta, tabla
+  por tabla, está en la foto (`paquetes/base/foto/`).
+
 ## Lo que no hace
 
 - **No guarda los tokens de Google** ni pide más que el identificador, el

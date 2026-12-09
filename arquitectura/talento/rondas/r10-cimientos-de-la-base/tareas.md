@@ -31,37 +31,37 @@ solicitud, como hizo R9 con su solicitud 1.
 
 ## Solicitud 2: las puertas con el dueño de su área (migración 1)
 
-- [ ] T4 La prueba de control de RNF-SEG-01: con el rol que migra como el
+- [x] T4 La prueba de control de RNF-SEG-01: con el rol que migra como el
   `postgres` de Supabase, una puerta sin filtro cuyo dueño es ese rol deja
   ver otro negocio, y con el rol de su área no. Necesita: T3. Cumple:
   RNF-SEG-01. Hecho cuando: falla porque los roles de área no existen, y la
   solicitud dice cuántas pruebas fallan si el rol que migra se salta la
-  seguridad por fila antes del cambio de dueño.
-- [ ] T5 Los tres roles de puertas, `grant … to current_user` y
+  seguridad por fila antes del cambio de dueño. (hecha por FE, 2026-12-09)
+- [x] T5 Los tres roles de puertas, `grant … to current_user` y
   `nucleo.preparar_puerta`, con CV028 si un rol ya existe con más permisos.
-  Necesita: T4. Cumple: BD-14, RNF-SEG-01. Hecho cuando: T4 pasa.
-- [ ] T6 Las puertas del núcleo y del portero pasan a
+  Necesita: T4. Cumple: BD-14, RNF-SEG-01. Hecho cuando: T4 pasa. (hecha por FE, 2026-12-09)
+- [x] T6 Las puertas del núcleo y del portero pasan a
   `coddvisor_puertas_nucleo`, con sus permisos tabla por tabla. Necesita: T5.
-  Cumple: BD-14, RNF-SEG-01. Hecho cuando: `pnpm verificar` pasa.
-- [ ] T7 Las puertas de cuentas pasan a `coddvisor_puertas_identidad`, y
+  Cumple: BD-14, RNF-SEG-01. Hecho cuando: `pnpm verificar` pasa. (hecha por FE, 2026-12-09)
+- [x] T7 Las puertas de cuentas pasan a `coddvisor_puertas_identidad`, y
   `identidad.vaciar_invitaciones_vencidas` pasa a ser puerta (`-- reemplaza:`).
   Necesita: T6. Cumple: BD-14, RNF-SEG-01. Hecho cuando: `pnpm verificar`
-  pasa.
-- [ ] T8 Las puertas de empleo pasan a `coddvisor_puertas_empleo`, con los
+  pasa. (hecha por FE, 2026-12-09)
+- [x] T8 Las puertas de empleo pasan a `coddvisor_puertas_empleo`, con los
   permisos de ejecutar que pide a las otras áreas. Necesita: T7. Cumple:
   BD-14, RNF-SEG-01. Hecho cuando: `pnpm verificar` pasa y ninguna puerta
-  queda del rol que migra.
-- [ ] T9 El rol que migra en las pruebas se salta la seguridad por fila, en
+  queda del rol que migra. (hecha por FE, 2026-12-09)
+- [x] T9 El rol que migra en las pruebas se salta la seguridad por fila, en
   PGlite, en la imagen de Supabase y en Testcontainers. Necesita: T8.
   Cumple: RNF-SEG-01. Hecho cuando: la suite entera pasa, también las
   carreras, y la solicitud dice si las carreras entran con el `postgres` de
-  la imagen.
-- [ ] T10 Las cuatro pruebas de BD-14 en el revisor, y después sus reglas en
+  la imagen. (hecha por FE, 2026-12-09)
+- [x] T10 Las cuatro pruebas de BD-14 en el revisor, y después sus reglas en
   `verificador.ts`. Necesita: T8. Cumple: BD-14. Hecho cuando: pasan, y la
-  base migrada no tiene faltas.
-- [ ] T11 Los textos: BD-14 en 02, la frase de la skill `base-de-datos` sobre
+  base migrada no tiene faltas. (hecha por FE, 2026-12-09)
+- [x] T11 Los textos: BD-14 en 02, la frase de la skill `base-de-datos` sobre
   el `postgres` de Supabase, `empleo.md` e `identidad.md`. Necesita: T10.
-  Cumple: BD-14. Hecho cuando: el texto dice lo que hace el código.
+  Cumple: BD-14. Hecho cuando: el texto dice lo que hace el código. (hecha por FE, 2026-12-09)
 
 ## Solicitud 3: la base rechaza lo imposible y no deja marcas (migración 2)
 
