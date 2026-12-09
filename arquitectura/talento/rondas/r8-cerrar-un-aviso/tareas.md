@@ -4,7 +4,9 @@ Autor: FE
 Fecha: 2026-12-08
 
 Cinco solicitudes a `main`, una a la vez, en el orden del plan (decisión 11).
-Cada tarea empieza por la prueba que falla y cabe en un commit.
+Cada tarea empieza por la prueba que falla y cabe en un commit. T12 y T23
+nacieron el 9-dic-2026 con la revisión de la base; las que siguen corrieron
+su número.
 
 ## Solicitud 1: la maqueta y el prototipo (talento.coddvisor.com)
 
@@ -40,7 +42,7 @@ Cada tarea empieza por la prueba que falla y cabe en un commit.
   volver a publicar sin gastar y postular otra vez tras un cierre.
 - [ ] T6 Prototipo, la salida de Me interesa (`almacen.js`): Para la próxima y
   Esta vez no después de Me interesa, con su motivo, cancelando la entrevista
-  vigente. Necesita: T4. Cumple: RF-TAL-12.
+  vigente igual que la cancela el negocio. Necesita: T4. Cumple: RF-TAL-12.
   Hecho cuando: una visita de la red responde Esta vez no a alguien en Me
   interesa y su entrevista queda cancelada.
 - [ ] T7 Prototipo, pantallas del negocio (`app.js`, `datos.js`):
@@ -50,8 +52,9 @@ Cada tarea empieza por la prueba que falla y cabe en un commit.
   Hecho cuando: las capturas lado a lado de `comparar-talento.mjs` coinciden
   con la maqueta en el diálogo y en Mis avisos.
 - [ ] T8 Prototipo, pantallas de la persona (`app.js`, `datos.js`): las tres
-  lecturas, lo aceptado frente a lo de ahora, avisos parecidos y retirar lo
-  cerrado. Necesita: T3, T5. Cumple: RF-TAL-23, RF-TAL-08.
+  lecturas, lo aceptado frente a lo de ahora, avisos parecidos y quitar de su
+  lista lo cerrado sin perder volver a postular. Necesita: T3, T5.
+  Cumple: RF-TAL-23, RF-TAL-08.
   Hecho cuando: las capturas lado a lado coinciden con la maqueta en Mis
   postulaciones.
 - [ ] T9 Prototipo, la revisión entera: la red de pantallas anotada de nuevo,
@@ -70,161 +73,212 @@ Cada tarea empieza por la prueba que falla y cabe en un commit.
   Hecho cuando: las dos pruebas nuevas pasan y `revisor-de-base` no deja
   hallazgos abiertos.
 - [ ] T11 Las situaciones `aviso_cerrado` y `aviso_vencido`, sus
-  transiciones (`quien = 'aviso'`, y la persona hacia `retirada`) y
-  `empleo.postulacion_a_la_vista`. Prueba primero: `cupo-al-terminar.test.ts`,
-  «vence solo: se lee terminó su plazo, sin trabajo». Necesita: T10.
-  Cumple: RF-TAL-23.
+  transiciones (`quien = 'aviso'`, que `transicion_quien_valido` admite desde
+  ahora) y `empleo.postulacion_a_la_vista`. Prueba primero:
+  `cupo-al-terminar.test.ts`, «vence solo: se lee terminó su plazo, sin
+  trabajo». Necesita: T10. Cumple: RF-TAL-23.
   Hecho cuando: esa prueba pasa.
-- [ ] T12 El cupo con el fin del aviso: `cupo_ocupado` y `se_libera_en`.
+- [ ] T12 La base hace cumplir los pasos (decisión 12): el disparador
+  `before update of situacion` sobre `empleo.postulacion`, encendido siempre,
+  que exige el par en `empleo.transicion` y el motivo cuando el paso lo pide;
+  los pasos hacia `olvidada` en el catálogo, y `desde` y `hacia` revisados
+  contra la lista de situaciones. Prueba primero:
+  `postulaciones-estados-imposibles.test.ts`, «de Esta vez no a enviada se
+  rechaza en la tabla» y «Esta vez no sin motivo se rechaza». Necesita: T11.
+  Cumple: RF-TAL-12, RF-TAL-23.
+  Hecho cuando: las dos pruebas pasan y todas las de RF-TAL-08 a RF-TAL-16
+  siguen pasando.
+- [ ] T13 El cupo con el fin del aviso: `cupo_ocupado` y `se_libera_en`.
   Prueba primero: `cupo-al-terminar.test.ts`, «vence solo libera el cupo» y
   «fuera del plazo para corregir libera el cupo». Necesita: T11.
   Cumple: RF-TAL-23.
   Hecho cuando: las dos pruebas pasan y las de RF-TAL-15 siguen pasando.
-- [ ] T13 Lo que lee la persona: `mis_postulaciones` y `mi_postulacion`
-  devuelven la lectura a la vista y hasta cuándo se corrige. Prueba primero:
+- [ ] T14 Lo que lee la persona: `mis_postulaciones` y `mi_postulacion`
+  devuelven la lectura a la vista y hasta cuándo se corrige, y calculan si
+  ocupa cupo con `postulacion_a_la_vista`. Prueba primero:
   `cerrar-un-aviso.test.ts`, «la persona ve que el negocio lo está
   corrigiendo». Necesita: T11. Cumple: RF-TAL-23.
   Hecho cuando: esa prueba pasa.
-- [ ] T14 El negocio no le responde a lo que ya se lee cerrado:
-  `responder` da CV094 y `leer_postulaciones` no ofrece toques sobre eso.
+- [ ] T15 El negocio no le responde a lo que ya se lee cerrado:
+  `responder` da CV094, y `leer_postulaciones`, `postulaciones_del_aviso` y
+  `seguimiento_de_postulacion` leen `postulacion_a_la_vista` y no ofrecen
+  toques sobre eso.
   Prueba primero: `cerrar-un-aviso.test.ts`, «lo que ya se lee cerrado no
   recibe respuesta». Necesita: T11. Cumple: RF-TAL-23.
   Hecho cuando: esa prueba pasa.
-- [ ] T15 La salida de Me interesa: `me_interesa → para_la_proxima` y
+- [ ] T16 La salida de Me interesa: `me_interesa → para_la_proxima` y
   `me_interesa → esta_vez_no` para el negocio, con su motivo, y la entrevista
-  vigente cancelada en la misma operación. Prueba primero:
-  `salida-de-me-interesa.test.ts`. Necesita: T14. Cumple: RF-TAL-12.
-  Hecho cuando: esa prueba pasa, y el celular deja de entregarse.
-- [ ] T16 Retirar con lo que vio la persona: `retirar_postulacion(op_id, id,
-  desde)`, también lo cerrado, y su ruta. Prueba primero: «se retira una
-  postulación cerrada» y «si ya cambió, responde cómo está». Necesita: T11.
-  Cumple: RF-TAL-23.
+  vigente cancelada en la misma operación con el núcleo de cancelar: una
+  aceptada que todavía no ocurre se anota en `control.cancelacion_del_negocio`
+  y pasa por `revisar_cancelaciones`, con el candado `empleo.cancelaciones`.
+  Prueba primero: `salida-de-me-interesa.test.ts`, también «Esta vez no
+  sobre una entrevista aceptada cuenta como cancelación; con las de la
+  política, el negocio va a la cola». Necesita: T15, T12.
+  Cumple: RF-TAL-12, RF-TAL-14.
+  Hecho cuando: esas pruebas pasan, y el celular deja de entregarse.
+- [ ] T17 Retirar con lo que vio la persona: `retirar_postulacion(op_id, id,
+  desde)`, con la firma vieja eliminada en la misma migración (BD-14), y su
+  ruta. Lo que ya se lee cerrado conserva su situación: retirarlo vacía la
+  copia y el celular y anota `quitada_en` (columna nueva, nula, con la regla
+  «con `quitada_en`, copia y celular vacíos»), y Mis postulaciones no lo
+  muestra. Prueba primero: «se quita de la lista una postulación cerrada y
+  conserva su situación» y «si ya cambió, responde cómo está».
+  Necesita: T11, T12. Cumple: RF-TAL-23, RF-TAL-08.
   Hecho cuando: las dos pruebas pasan.
-- [ ] T17 `arquitectura/modulos/empleo.md` al día con las columnas, las
-  transiciones y las puertas de esta solicitud. Necesita: T12, T13, T15, T16.
+- [ ] T18 `arquitectura/modulos/empleo.md` al día con las columnas, las
+  transiciones y las puertas de esta solicitud. Necesita: T13, T14, T16, T17.
   Cumple: RF-TAL-23, RF-TAL-12.
   Hecho cuando: `pnpm verificar` pasa.
 
 ## Solicitud 3: la base, cerrar con motivo y corregir
 
-- [ ] T18 Una sola cuenta para la confirmación: `empleo.vista_del_cierre`
-  con el predicado de `postulacion_a_la_vista`. Prueba primero:
-  `cerrar-un-aviso.test.ts`, «la confirmación dice cinco». Necesita: T17.
+- [ ] T19 Una sola cuenta para la confirmación: `empleo.vista_del_cierre`
+  con el predicado de `postulacion_a_la_vista`, que abre y cierra la puerta
+  firmada. Prueba primero:
+  `cerrar-un-aviso.test.ts`, «la confirmación dice cinco». Necesita: T18.
   Cumple: RF-TAL-23.
   Hecho cuando: esa prueba pasa.
-- [ ] T19 `empleo.cerrar_aviso(op_id, aviso, motivo, desde)`: si terminó, las
+- [ ] T20 `empleo.cerrar_aviso(op_id, aviso, motivo, desde)`: si terminó, las
   enviadas pasan a `aviso_cerrado`; si se corrige, fija `corregir_hasta`
   (nunca después del vencimiento). Permiso, después `op_id`, después `desde`.
-  Prueba primero: «cinco pasan y dos siguen», «cerrar para corregir no cambia
-  ninguna» y «el mismo op_id cierra una vez». Necesita: T18.
-  Cumple: RF-TAL-23.
-  Hecho cuando: las tres pruebas pasan.
-- [ ] T20 Terminar lo que se corrige: `cerrar_aviso` con «terminó» sobre un
+  El `op_id` con `operacion_del_negocio_hecha` y su huella {aviso, motivo,
+  desde}, y la respuesta {situacion, avisadas}; la firma vieja se elimina en
+  la misma migración; abre y cierra la puerta firmada. Prueba primero:
+  «cinco pasan y dos siguen», «cerrar para corregir no cambia ninguna», «el
+  mismo op_id cierra una vez y devuelve el mismo número» y «el mismo op_id
+  con otro motivo da CV051». Necesita: T19. Cumple: RF-TAL-23.
+  Hecho cuando: las cuatro pruebas pasan.
+- [ ] T21 Terminar lo que se corrige: `cerrar_aviso` con «terminó» sobre un
   aviso con el plazo abierto vacía `corregir_hasta` y les avisa a las
   enviadas. Prueba primero: «el negocio decide no publicarlo y el cierre llega
-  en ese momento». Necesita: T19. Cumple: RF-TAL-23.
+  en ese momento». Necesita: T20. Cumple: RF-TAL-23.
   Hecho cuando: esa prueba pasa.
-- [ ] T21 Me interesa sigue con el aviso cerrado o vencido:
-  `proponer_entrevista`, `aceptar_entrevista` y `contacto_de_postulacion`.
+- [ ] T22 Me interesa sigue con el aviso cerrado o vencido: una sola regla,
+  `empleo.el_proceso_sigue(negocio, aviso)` (RUC activo y habido en su última
+  revisión, sin retiro del equipo pendiente de vuelta y fuera de revisión),
+  que usan `proponer_entrevista`, `aceptar_entrevista` y
+  `contacto_de_postulacion`; `trabajo_negocios_por_revisar` suma los negocios
+  con Me interesa o una entrevista vigente en avisos que ya no se ven.
   Prueba primero: «con el aviso cerrado, el negocio escribe y propone una
-  entrevista, y llega», y «el pausado por el RUC sigue rechazando».
-  Necesita: T19. Cumple: RF-TAL-23.
-  Hecho cuando: las dos pruebas pasan.
-- [ ] T22 `postular` lee la cara pública trabada (`for share`). Prueba
-  primero: `carreras/postular-y-cerrar-a-la-vez.test.ts`, «la sexta persona
+  entrevista, y llega», «el pausado por el RUC sigue rechazando», «cerrar un
+  aviso pausado no entrega el celular» y «guardar un aviso retirado por el
+  equipo no reabre la entrevista». Necesita: T20.
+  Cumple: RF-TAL-23, RF-TAL-04, RF-TAL-11.
+  Hecho cuando: las cuatro pruebas pasan.
+- [ ] T23 La entrevista recuerda su local (decisión 13): `empleo.entrevista`
+  guarda el local al proponerse (las que ya existen lo toman del aviso en la
+  misma migración), y `mi_entrevista` da la dirección de ese local. Prueba
+  primero: `entrevista.test.ts`, «el aviso cambia de local y la entrevista
+  sigue en el suyo». Necesita: T22. Cumple: RF-TAL-11, RF-TAL-23.
+  Hecho cuando: esa prueba pasa.
+- [ ] T24 `postular` lee la cara pública trabada, solo esa fila
+  (`for share of`), nunca la opción. Prueba primero: `carreras/postular-y-cerrar-a-la-vez.test.ts`, «la sexta persona
   entra al cierre o recibe que el aviso ya no recibe postulaciones».
-  Necesita: T19. Cumple: RF-TAL-23.
+  Necesita: T20. Cumple: RF-TAL-23.
   Hecho cuando: esa prueba pasa sobre PostgreSQL 17.
-- [ ] T23 Las carreras del cierre: `cerrar-a-la-vez`, `retirar-y-cerrar-a-la-vez`
+- [ ] T25 Las carreras del cierre: `cerrar-a-la-vez`, `retirar-y-cerrar-a-la-vez`
   y `responder-y-cerrar-a-la-vez`, en `aplicaciones/servidor/pruebas/carreras/`.
-  Necesita: T19, T20. Cumple: RF-TAL-23, RF-TAL-12.
+  Necesita: T20, T21. Cumple: RF-TAL-23, RF-TAL-12.
   Hecho cuando: las tres pasan sobre PostgreSQL 17.
-- [ ] T24 Las rutas: `GET /api/talento/avisos/{id}/cierre` y
+- [ ] T26 Las rutas: `GET /api/talento/avisos/{id}/cierre` y
   `POST /api/talento/avisos/{id}/cerrar` con motivo y `desde`, y sus contratos.
   Prueba primero: `aplicaciones/servidor/pruebas/cerrar-un-aviso.test.ts`
-  (contratos, permiso por local y sin caché). Necesita: T20. Cumple: RF-TAL-23.
+  (contratos, permiso por local y sin caché). Necesita: T21. Cumple: RF-TAL-23.
   Hecho cuando: esa prueba pasa.
-- [ ] T25 La revisión adversaria de esta solicitud y `empleo.md` al día.
-  Necesita: T21, T22, T23, T24. Cumple: RF-TAL-23.
+- [ ] T27 La revisión adversaria de esta solicitud y `empleo.md` al día.
+  Necesita: T22, T23, T24, T25, T26. Cumple: RF-TAL-23.
   Hecho cuando: `/revision-adversaria` no deja hallazgos confirmados abiertos
   y `pnpm verificar` pasa.
 
 ## Solicitud 4: la base, volver a publicar, volver a postular y lo aceptado
 
-- [ ] T26 `empleo.exponer_aviso_hasta` y `empleo.fijar_lo_que_se_leia`, con
-  `exponer_aviso` como envoltorio. Prueba primero:
-  `avisos-estados-imposibles.test.ts`, «un aviso no vuelve a la vista sin
-  fijar lo que se leía». Necesita: T25. Cumple: RF-TAL-23.
-  Hecho cuando: esa prueba pasa.
-- [ ] T27 `publicar_aviso` con el camino gratis: dentro del plazo para corregir
-  y sin cola del equipo no gasta y conserva `vence_en` y `publicado_en`; fuera
-  de él, renueva y fija lo que se leía. Prueba primero:
-  `volver-a-publicar.test.ts`, «corregido dentro del plazo no gasta» y «fuera
-  del plazo gasta una renovación». Necesita: T26. Cumple: RF-TAL-05, RF-TAL-23.
+- [ ] T28 `empleo.exponer_aviso_hasta` y `empleo.fijar_lo_que_se_leia`, con
+  `exponer_aviso` como envoltorio. Vacía `corregir_hasta` en la misma
+  escritura que vuelve visible el aviso, escribe lo público sin la cuenta de
+  quien publica, y `fijar_lo_que_se_leia` abre y cierra la puerta firmada.
+  Prueba primero: `avisos-estados-imposibles.test.ts`, «un aviso no vuelve a
+  la vista sin fijar lo que se leía», y `aviso-publicado-personal.test.ts`,
+  «lo público no guarda la cuenta de quien publica ni la del equipo».
+  Necesita: T27. Cumple: RF-TAL-23, RF-TAL-04.
   Hecho cuando: las dos pruebas pasan.
-- [ ] T28 Volver a postular: el índice único parcial y CV060 en `postular`.
+- [ ] T29 `publicar_aviso` con el camino gratis: dentro del plazo para corregir
+  y sin cola del equipo no gasta y conserva `vence_en` y `publicado_en`; fuera
+  de él, renueva y fija lo que se leía. Su `op_id` guarda la huella, como las
+  demás puertas. Prueba primero: `volver-a-publicar.test.ts`, «corregido
+  dentro del plazo no gasta», «fuera del plazo gasta una renovación» y «el
+  mismo op_id con otro aviso da CV051». Necesita: T28.
+  Cumple: RF-TAL-05, RF-TAL-23.
+  Hecho cuando: las tres pruebas pasan.
+- [ ] T30 Volver a postular: el índice único parcial y CV060 en `postular`.
   Prueba primero: `volver-a-publicar.test.ts`, «vuelve a postular quien
-  recibió el cierre sin respuesta; a quien le respondieron, no». Necesita: T27.
-  Cumple: RF-TAL-08.
+  recibió el cierre sin respuesta, también si lo quitó de su lista; a quien
+  le respondieron, no». Necesita: T29, T17. Cumple: RF-TAL-08.
   Hecho cuando: esa prueba pasa.
-- [ ] T29 El linaje de cada opción: `linaje_id` en `aviso_opcion` y en
-  `opcion_publicada`, con su propio id en las filas que existen. Prueba
-  primero: `avisos-estados-imposibles.test.ts`, «dos linajes activos iguales
-  en un aviso». Necesita: T25. Cumple: RF-TAL-23.
+- [ ] T31 Cada opción conserva su id (decisión 7): `guardar_aviso` actualiza
+  por id la opción que se queda, marca `eliminado` las que faltan y crea las
+  nuevas, apartando primero todas para cuidar el índice del orden. Toma el
+  candado del negocio antes que el aviso y guarda la huella de su `op_id`.
+  Prueba primero: `avisos-estados-imposibles.test.ts`, «una opción corregida
+  conserva su id», y «el mismo op_id con otro sueldo da CV051».
+  Necesita: T27. Cumple: RF-TAL-23.
+  Hecho cuando: las dos pruebas pasan.
+- [ ] T32 La versión guarda también el distrito (el oficio ya va), y cambian
+  la ruta y el contrato de guardar: cada opción que se queda viaja con su id.
+  Prueba primero: «la versión guarda el distrito del local». Necesita: T31.
+  Cumple: RF-TAL-23.
   Hecho cuando: esa prueba pasa.
-- [ ] T30 `guardar_aviso` recibe de qué opción viene cada una (`vieneDe`), la
-  versión guarda también el oficio y el distrito, y cambian la ruta y el
-  contrato de guardar. Prueba primero: «una opción corregida conserva su
-  linaje». Necesita: T29. Cumple: RF-TAL-23.
-  Hecho cuando: esa prueba pasa.
-- [ ] T31 Lo aceptado frente a lo de ahora en `mi_postulacion`: el puesto, las
-  tareas, el lugar y su opción por linaje, el sueldo como importe con su
+- [ ] T33 Lo aceptado frente a lo de ahora en `mi_postulacion`: el puesto, las
+  tareas, el lugar y su opción por id, el sueldo como importe con su
   moneda, y «su opción ya no está». Prueba primero: `lo-que-acepto.test.ts`
   (sueldo cambiado, tareas cambiadas, opción borrada y opciones reordenadas).
-  Necesita: T30. Cumple: RF-TAL-23.
+  Necesita: T32. Cumple: RF-TAL-23.
   Hecho cuando: las cuatro pruebas pasan.
-- [ ] T32 La carrera `publicar-corregido-a-la-vez`. Necesita: T27.
+- [ ] T34 La carrera `publicar-corregido-a-la-vez`. Necesita: T29.
   Cumple: RF-TAL-05, RF-TAL-23.
   Hecho cuando: pasa sobre PostgreSQL 17, con una sola versión nueva y ninguna
   publicación gastada.
-- [ ] T33 La revisión adversaria de esta solicitud y `empleo.md` al día.
-  Necesita: T28, T31, T32. Cumple: RF-TAL-23, RF-TAL-05, RF-TAL-08.
+- [ ] T35 La revisión adversaria de esta solicitud y `empleo.md` al día.
+  Necesita: T30, T33, T34. Cumple: RF-TAL-23, RF-TAL-05, RF-TAL-08.
   Hecho cuando: `/revision-adversaria` no deja hallazgos confirmados abiertos
   y `pnpm verificar` pasa.
 
 ## Solicitud 5: el servidor y la web
 
-- [ ] T34 Cuántas siguen esperando: `empleo.quienes_esperan` (hasta 50 avisos)
-  y `GET /api/talento/avisos` con `corregirHasta`, `quienesEsperan` y el id de
+- [ ] T36 Cuántas siguen esperando: `empleo.quienes_esperan` (hasta 50
+  avisos, con la puerta firmada abierta y cerrada) y `GET /api/talento/avisos` con `corregirHasta`, `quienesEsperan` y el id de
   cada opción. Prueba primero: «el número baja cuando el negocio responde a
-  Me interesa». Necesita: T33. Cumple: RF-TAL-23, RF-TAL-12.
+  Me interesa». Necesita: T35. Cumple: RF-TAL-23, RF-TAL-12.
   Hecho cuando: esa prueba pasa.
-- [ ] T35 Avisos parecidos: `GET /api/talento/publico/avisos?oficio=`, del
-  mismo oficio en el mismo país, con su copia en el borde por oficio. Prueba
-  primero: «filtra por oficio y no cruza de país». Necesita: T33.
-  Cumple: RF-TAL-23.
-  Hecho cuando: esa prueba pasa.
-- [ ] T36 Web, cerrar (`editar-aviso.tsx`): el motivo, la vista previa que
+- [ ] T37 Avisos parecidos: `GET /api/talento/publico/avisos?oficio=`, del
+  mismo oficio en el mismo país, con su copia en el borde por oficio. La
+  consulta se acota a lo publicado dentro de los días de publicación más
+  largos de la política: lo vencido sigue `visible` en la tabla, y sin ese
+  tope un oficio poco común recorre toda la historia (unos 3,6 millones de
+  avisos en tres años). Prueba primero: «filtra por oficio y no cruza de
+  país». Necesita: T35. Cumple: RF-TAL-23.
+  Hecho cuando: esa prueba pasa y el plan de la consulta usa el tope.
+- [ ] T38 Web, cerrar (`editar-aviso.tsx`): el motivo, la vista previa que
   dice a cuántas y qué leen, el botón que dice lo que hace y el número real
   al terminar, sin «Deshacer»; los textos en `talento.json`. Prueba primero:
-  `pruebas-e2e/cerrar-un-aviso.e2e.ts`. Necesita: T34. Cumple: RF-TAL-23.
+  `pruebas-e2e/cerrar-un-aviso.e2e.ts`. Necesita: T36. Cumple: RF-TAL-23.
   Hecho cuando: la prueba de punta a punta pasa: una persona sin ayuda cierra
   para corregir y lee que nadie recibe nada y que no le cuesta.
-- [ ] T37 Web, Mis avisos (`avisos.tsx`): vencido, corrigiendo hasta,
+- [ ] T39 Web, Mis avisos (`avisos.tsx`): vencido, corrigiendo hasta,
   «Ya no lo voy a publicar» y siguen esperando; las postulaciones se ven si el
-  aviso tiene cara pública, también en borrador. Necesita: T36.
+  aviso tiene cara pública, también en borrador. Necesita: T38.
   Cumple: RF-TAL-23, RF-TAL-12.
   Hecho cuando: su prueba de pantalla muestra cada línea.
-- [ ] T38 Web, la lista del negocio (`postulaciones.tsx`, `postulaciones.ts`):
+- [ ] T40 Web, la lista del negocio (`postulaciones.tsx`, `postulaciones.ts`):
   las dos situaciones nuevas sin toques, y Para la próxima y Esta vez no
-  después de Me interesa. Necesita: T34. Cumple: RF-TAL-12, RF-TAL-23.
+  después de Me interesa. Necesita: T36. Cumple: RF-TAL-12, RF-TAL-23.
   Hecho cuando: su prueba de pantalla responde a alguien en Me interesa.
-- [ ] T39 Web, Mis postulaciones (`mis-postulaciones.tsx`): las tres lecturas,
-  avisos parecidos, lo aceptado frente a lo de ahora y retirar con lo que vio.
-  Necesita: T35. Cumple: RF-TAL-23, RF-TAL-08.
+- [ ] T41 Web, Mis postulaciones (`mis-postulaciones.tsx`): las tres lecturas,
+  avisos parecidos, lo aceptado frente a lo de ahora, retirar con lo que vio
+  y quitar de la lista lo cerrado.
+  Necesita: T37. Cumple: RF-TAL-23, RF-TAL-08.
   Hecho cuando: su prueba de pantalla muestra cada lectura y lo aceptado.
-- [ ] T40 La revisión de pantallas a 375 px en claro y en oscuro, y la sección
-  «Lo que se decidió en R8» en `empleo.md`. Necesita: T37, T38, T39.
+- [ ] T42 La revisión de pantallas a 375 px en claro y en oscuro, y la sección
+  «Lo que se decidió en R8» en `empleo.md`. Necesita: T39, T40, T41.
   Cumple: RF-TAL-23.
   Hecho cuando: `revisor-de-pantallas` no deja hallazgos abiertos y
   `pnpm verificar` pasa.
