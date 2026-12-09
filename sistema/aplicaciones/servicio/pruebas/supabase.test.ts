@@ -35,6 +35,18 @@ import { ENCABEZADO_DE_LA_IP } from "../rutas/ip.ts";
 import { crearCloudflareFalso, TURNSTILE_DE_PRUEBA } from "./turnstile-falso.ts";
 import { esperarLejosDelBorde, topeDe } from "./cupos-de-prueba.ts";
 
+/**
+ * Revisa un error como lo ve el registro del servidor, que escribe su código y el
+ * de su causa, nunca su mensaje. La causa se da entera o por su código.
+ */
+const conCodigo = (codigo: string, causa?: unknown) => (error: unknown): boolean => {
+  assert.equal((error as { code?: unknown }).code, codigo);
+  const deVerdad = (error as { cause?: unknown }).cause;
+  if (typeof causa === "string") assert.equal((deVerdad as { code?: unknown } | undefined)?.code, causa);
+  else if (causa !== undefined) assert.equal(deVerdad, causa);
+  return true;
+};
+
 const ORIGEN = "https://app.ejemplo.test";
 const CLAVE_PUBLICA = "sb_publishable_clave-de-prueba-0123456789";
 const CODIGO_DE_LA_APP = "246810";
@@ -762,5 +774,18 @@ describe("la barrera de altas: «Abra su negocio» con Google", () => {
       method: "POST", headers: { origin: "https://otro.ejemplo.test", "content-type": "application/json" }, body: JSON.stringify({ correo: "x@ejemplo.test" }),
     }));
     assert.equal(ajeno.status, 403);
+  });
+});
+
+describe("cuando Supabase Auth falla", () => {
+  const proveedorQue = (pedir: () => Promise<Response>) => crearProveedorDeSupabase({ direccion: EMISOR, clavePublica: CLAVE_PUBLICA, pedir });
+  const canjear = (pedir: () => Promise<Response>) => async () => await proveedorQue(pedir).canjearGoogle("un-codigo", "un-verificador");
+  it("el error dice que fue Supabase Auth y qué pasó: el registro escribe el código, no el mensaje", async () => {
+    await assert.rejects(canjear(async () => new Response("caído", { status: 503 })), conCodigo("supabase_auth_503"));
+    await assert.rejects(canjear(async () => Response.json({})), conCodigo("supabase_auth_sin_forma"));
+    const sinRed = new TypeError("fetch failed");
+    await assert.rejects(canjear(async () => await Promise.reject(sinRed)), conCodigo("supabase_auth_sin_respuesta", sinRed));
+    const larga = "x".repeat(LIMITES_DEL_SERVICIO.largoMaximoDeLaRespuestaDelProveedor + 1);
+    await assert.rejects(canjear(async () => new Response(larga)), conCodigo("supabase_auth_sin_respuesta", "respuesta_demasiado_larga"));
   });
 });

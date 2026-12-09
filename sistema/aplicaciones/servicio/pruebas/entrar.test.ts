@@ -3,10 +3,14 @@
 // de Supabase y la del portero nacen en cada corrida.
 
 import assert from "node:assert/strict";
+import { createServer } from "node:http";
+import type { AddressInfo } from "node:net";
 import { after, before, describe, it } from "node:test";
+import { paquetePeru } from "#paquetes/pe";
+import type { Configuracion } from "../configuracion.ts";
 import { campoTexto, campoUuid, campoUuidOpcional, type Firmador } from "#modulos/identidad";
 import { ABRIR_LA_TRANSACCION, LIMPIEZA_DE_LA_SESION, prestar, PUNTO_DEL_PEDIDO } from "../base/conexion.ts";
-import { anotarLaApp, negociosDeLaPersona, trabajarEnNegocio, type Piezas } from "../entrar.ts";
+import { anotarLaApp, armarPiezas, negociosDeLaPersona, trabajarEnNegocio, type Piezas } from "../entrar.ts";
 import {
   ahoraS, crearBase, cuerpoDePase, ESPERADO, firmarConHs256, firmarPase, fundar, llaveDelPortero, llaveroDe, nuevaCuenta,
   nuevaLlaveDeSupabase, registrar, sinFirma, uuid7, type Base, type CuentaDePrueba, type NegocioDePrueba,
@@ -241,5 +245,30 @@ describe("una invitación, de pendiente a vendedora", () => {
 
     const r = await trabajarEnNegocio(piezas, pase(ana, { aal: "aal1" }), panaderia.tenant, async (t) => await contexto(t));
     assert.deepEqual(r, { ok: true, value: { tenant: panaderia.tenant, actor: invitacion.membresia, negocios_visibles: panaderia.nombre } });
+  });
+});
+
+describe("las piezas del servicio", () => {
+  it("si el juego de llaves no responde bien, el llavero lo anota en el registro del servicio", async () => {
+    const servidor = createServer((_pedido, respuesta) => { respuesta.writeHead(503).end("caído"); });
+    await new Promise<void>((listo) => { servidor.listen(0, "127.0.0.1", listo); });
+    const llaves = `http://127.0.0.1:${String((servidor.address() as AddressInfo).port)}/jwks`;
+    const configuracion: Configuracion = {
+      origen: "https://app.ejemplo.test",
+      pase: { emisor: "https://cuentas.ejemplo.test/auth/v1", audiencia: "authenticated", direccionDeLasLlaves: llaves },
+      llaveDelPortero: { numero: 1, secreto: new Uint8Array(32) },
+      cuentas: { direccion: "https://cuentas.ejemplo.test/auth/v1", clavePublica: "sb_publishable_clave-de-prueba-0123456789" },
+      captcha: { llaveDelSitio: "0x4AAAAAAAsitio-de-ejemplo", secreto: "0x4AAAAAAAsecreto-de-ejemplo-0123456789" },
+      worker: { secreto: "s".repeat(43) },
+    };
+    const anotados: unknown[] = [];
+    try {
+      const piezas = armarPiezas(configuracion, repartidorDePrueba(db), Date.now, [paquetePeru], (e) => { anotados.push(e); });
+      assert.equal(await piezas.llavero.buscar("una-llave"), null);
+    } finally {
+      servidor.closeAllConnections();
+      await new Promise<void>((listo) => { servidor.close(() => { listo(); }); });
+    }
+    assert.deepEqual(anotados.map((e) => (e as { code?: unknown }).code), ["llaves_del_pase_503"]);
   });
 });
