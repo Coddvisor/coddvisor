@@ -345,14 +345,19 @@ decidió el 8 de diciembre de 2026: integrantes (R6)».
 
 - **Su dueño es `coddvisor_puertas_identidad`** (BD-14), un rol que no se
   salta la seguridad por fila; el del portero y el del núcleo es
-  `coddvisor_puertas_nucleo`. Así la seguridad por fila vale también detrás de
-  cada puerta, aunque en Supabase migre `postgres`, que se la salta.
+  `coddvisor_puertas_nucleo`. Así la seguridad por fila de identidad vale
+  también detrás de cada puerta, aunque en Supabase migre `postgres`, que se
+  la salta. Las tablas de `control` no la tienen: de la cuenta y de la sesión,
+  el rol del núcleo lee solo las columnas que usa el portero, el de empleo
+  solo `id` y `estado` de la cuenta, y nadie de puertas lee el resumen del
+  token de una sesión.
 - **Cinco funciones pasaron a ser puertas.** `vaciar_invitaciones_vencidas`
   escribe lo de cuentas y la llama el trabajo de empleo. `tiene_permiso`,
   `es_integrante`, `membresia_vigente` y `ultima_entrada_antes_de` son las
   lecturas que empleo le pide a identidad. Como puertas, empleo solo las
   ejecuta, sin leer `identidad.asignacion`, `identidad.permiso_de_rol` ni
-  `control.sesion`. Cambió solo `security definer`: el cuerpo es el mismo, y
+  `control.sesion`. Todavía lee directo `identidad.membresia` y
+  `control.membresia_de_cuenta` (por ejemplo, `empleo.postular` para CV071). Cambió solo `security definer`: el cuerpo es el mismo, y
   las que la aplicación no ejecutaba siguen sin ejecutarlas.
 - **Lo que su rol toca.** Escribe cuentas, negocios, integrantes,
   asignaciones, invitaciones y el segundo paso; no borra nada. Lee el plan del

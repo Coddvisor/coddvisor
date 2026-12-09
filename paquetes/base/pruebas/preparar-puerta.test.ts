@@ -116,34 +116,77 @@ describe("BD-14: nucleo.preparar_puerta le da a cada puerta el dueño de su áre
     }));
 });
 
-describe("BD-14: los roles de puertas son del clúster", () => {
-  it("BD-14: si uno ya existe con permisos de más, la migración frena con CV028", async () => {
-    const vacia = await baseVacia();
-    await crearMigrador(vacia);
-    await vacia.exec("create role coddvisor_puertas_empleo login;");
-    let codigo: unknown;
-    try {
-      await aplicarMigraciones((sql) => vacia.exec(sql), await listarMigraciones(), MIGRADOR);
-    } catch (e) {
-      codigo = ((e as Error).cause as { code?: unknown } | undefined)?.code;
-    }
-    assert.strictEqual(codigo, "CV028");
-    await vacia.close();
-  });
+/**
+ * Aplica las migraciones a una base nueva, con `preparar` corrido antes de la
+ * migración que crea los roles de puertas (después de las demás si `despues`
+ * es verdadero, porque un permiso sobre una tabla pide que la tabla exista), y
+ * devuelve el código del error con que frenó, o undefined.
+ */
+async function codigoAlMigrar(preparar: string, despues = false): Promise<unknown> {
+  const vacia = await baseVacia();
+  await crearMigrador(vacia);
+  const todas = await listarMigraciones();
+  const antes = todas.filter((m) => m.nombre < "20261215090000");
+  const resto = todas.filter((m) => m.nombre >= "20261215090000");
+  let codigo: unknown;
+  try {
+    if (despues) await aplicarMigraciones((sql) => vacia.exec(sql), antes, MIGRADOR);
+    await vacia.exec(preparar);
+    await aplicarMigraciones((sql) => vacia.exec(sql), despues ? resto : todas, MIGRADOR);
+  } catch (e) {
+    codigo = ((e as Error).cause as { code?: unknown } | undefined)?.code;
+  }
+  await vacia.close();
+  return codigo;
+}
 
-  it("BD-14: si uno ya existe y recibe el rol de otro, también frena con CV028: heredaría sus permisos", async () => {
-    const vacia = await baseVacia();
-    await crearMigrador(vacia);
-    await vacia.exec(
-      "create role prueba_todopoderoso nologin bypassrls; create role coddvisor_puertas_identidad nologin; grant prueba_todopoderoso to coddvisor_puertas_identidad;",
-    );
-    let codigo: unknown;
-    try {
-      await aplicarMigraciones((sql) => vacia.exec(sql), await listarMigraciones(), MIGRADOR);
-    } catch (e) {
-      codigo = ((e as Error).cause as { code?: unknown } | undefined)?.code;
-    }
-    assert.strictEqual(codigo, "CV028");
-    await vacia.close();
-  });
+describe("BD-14: los roles de puertas son del clúster", () => {
+  it("BD-14: si uno ya existe con permisos de más, la migración frena con CV028", async () =>
+    assert.strictEqual(
+      await codigoAlMigrar("create role coddvisor_puertas_empleo login;"),
+      "CV028",
+    ));
+
+  it("BD-14: si uno ya existe y recibe el rol de otro, también frena con CV028: heredaría sus permisos", async () =>
+    assert.strictEqual(
+      await codigoAlMigrar(
+        "create role prueba_todopoderoso nologin bypassrls; create role coddvisor_puertas_identidad nologin; grant prueba_todopoderoso to coddvisor_puertas_identidad;",
+      ),
+      "CV028",
+    ));
+
+  it("BD-14: si uno ya existe y otro rol que no migra lo recibe, frena con CV028: actuaría como dueño de sus puertas", async () =>
+    assert.strictEqual(
+      await codigoAlMigrar(
+        "create role coddvisor_puertas_empleo nologin; create role prueba_plataforma nologin; grant coddvisor_puertas_empleo to prueba_plataforma;",
+      ),
+      "CV028",
+    ));
+
+  it("BD-14: si uno ya existe con un permiso sobre una tabla de otra área, frena con CV028: ese permiso no se ve en la migración", async () =>
+    assert.strictEqual(
+      await codigoAlMigrar(
+        "create role coddvisor_puertas_empleo nologin; grant select on control.secreto_del_portero to coddvisor_puertas_empleo;",
+        true,
+      ),
+      "CV028",
+    ));
+
+  it("BD-14: si uno ya existe con un permiso por omisión, frena con CV028: llegaría solo a cada tabla nueva", async () =>
+    assert.strictEqual(
+      await codigoAlMigrar(
+        `create role coddvisor_puertas_empleo nologin; alter default privileges for role ${MIGRADOR} grant select on tables to coddvisor_puertas_empleo;`,
+      ),
+      "CV028",
+    ));
+
+  it("BD-14: si ya existen limpios, como los deja esta migración en otra base del clúster, la migración pasa", async () =>
+    assert.isUndefined(
+      await codigoAlMigrar(
+        `set role ${MIGRADOR};
+         create role coddvisor_puertas_nucleo nologin; create role coddvisor_puertas_identidad nologin; create role coddvisor_puertas_empleo nologin;
+         grant coddvisor_puertas_nucleo, coddvisor_puertas_identidad, coddvisor_puertas_empleo to ${MIGRADOR};
+         reset role;`,
+      ),
+    ));
 });

@@ -388,14 +388,25 @@ servidor de Fly en São Paulo.
 - **Su dueño es `coddvisor_puertas_empleo`** (BD-14). Hasta R10 las 41
   puertas de empleo eran del rol que migra, que en Supabase es `postgres` y
   se salta la seguridad por fila: una puerta que olvidara filtrar por negocio
-  habría dejado ver lo de otro. Ahora el dueño no se la salta, y la seguridad
-  por fila vale también detrás de la puerta. Cada puerta nueva pasa por
-  `nucleo.preparar_puerta` en la migración que la crea.
+  habría dejado ver lo de otro. Ahora el dueño no se la salta: en una tabla
+  con seguridad por fila, una puerta que olvida el filtro no recibe lo de
+  otro negocio. Cada puerta nueva pasa por `nucleo.preparar_puerta` en la
+  migración que la crea.
+- **Lo que esa red no cubre**, y cuida el filtro de cada puerta con sus
+  pruebas: las tablas de `control`, que no tienen seguridad por fila, y las
+  nueve puertas del negocio que abren la puerta firmada para leer
+  postulaciones (`leer_postulaciones`, `postulaciones_del_aviso`,
+  `contacto_de_postulacion`, `responder`, `mensajes_del_negocio`,
+  `escribir_mensaje_del_negocio`, `proponer_entrevista`,
+  `cancelar_entrevista_del_negocio` y `seguimiento_de_postulacion`): la
+  puerta firmada no lleva el negocio. La prueba que lo muestra corre como
+  falla esperada en `paquetes/base/pruebas/puertas-sin-datos-de-mas.test.ts`.
 - **Lo que su rol toca.** Escribe avisos, postulaciones, mensajes,
   entrevistas, bloqueos, silencios y lo que revisa el equipo; los dos libros
   (`empleo.aviso_version` y `empleo.publicacion_usada`) solo los anexa; no
   borra nada. De cuentas y negocios solo lee: `identidad.membresia`,
-  `control.membresia_de_cuenta`, `control.cuenta`, el plan del negocio y
+  `control.membresia_de_cuenta`, de `control.cuenta` solo `id` y `estado`
+  (nunca el nombre, el correo ni la imagen), el plan del negocio y
   `nucleo.empresa`, `establecimiento`, `tenant`, `moneda` y
   `parametro_legal`. La lista exacta, tabla por tabla, está en la foto
   (`paquetes/base/foto/empleo.sql` y las demás).

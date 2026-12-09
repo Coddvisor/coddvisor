@@ -86,9 +86,11 @@ La plantilla en SQL y en Drizzle está en `references/tabla-nueva.md`.
 - Una puerta (`security definer`) deja el `search_path` vacío y, en la misma
   migración que la crea, pasa por
   `select nucleo.preparar_puerta('esquema.funcion(argumentos)')`, que le da
-  como dueño el rol de puertas de su área (BD-14). Ese rol solo tiene los
-  permisos que la puerta usa, dados tabla por tabla en la migración, sin
-  `delete`; la foto los muestra.
+  como dueño el rol de puertas de su área (`nucleo.rol_de_puertas`, BD-14).
+  Ese rol solo tiene los permisos que la puerta usa, dados tabla por tabla en
+  la migración: leer, agregar y cambiar, nunca `delete`. De una tabla de
+  `control`, que no tiene seguridad por fila, recibe solo las columnas que
+  lee. La foto los muestra.
 
 ## Sincronización
 

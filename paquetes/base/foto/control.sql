@@ -124,9 +124,12 @@ CREATE TRIGGER sello BEFORE INSERT OR UPDATE ON control.cuenta FOR EACH ROW EXEC
 CREATE TRIGGER sin_borrar BEFORE DELETE ON control.cuenta FOR EACH ROW EXECUTE FUNCTION nucleo.rechazar_borrado();
 CREATE TRIGGER sin_vaciar BEFORE TRUNCATE ON control.cuenta FOR EACH STATEMENT EXECUTE FUNCTION nucleo.rechazar_borrado();
 -- permisos de coddvisor_autenticacion: INSERT, SELECT, UPDATE
--- permisos de coddvisor_puertas_empleo: SELECT
 -- permisos de coddvisor_puertas_identidad: SELECT, UPDATE
--- permisos de coddvisor_puertas_nucleo: SELECT
+-- permisos de coddvisor_puertas_empleo sobre estado: SELECT
+-- permisos de coddvisor_puertas_empleo sobre id: SELECT
+-- permisos de coddvisor_puertas_nucleo sobre estado: SELECT
+-- permisos de coddvisor_puertas_nucleo sobre id: SELECT
+-- permisos de coddvisor_puertas_nucleo sobre situacion: SELECT
 
 -- tabla control.equipo_coddvisor (clase control; seguridad por fila: no): Las personas del equipo de Coddvisor que leen la cola de Talento (decisión D4). No son de ningún negocio y siempre con segundo paso. Se llama así para no confundirla con un integrante de un negocio.
 create table control.equipo_coddvisor (
@@ -566,8 +569,18 @@ CREATE TRIGGER sello BEFORE INSERT OR UPDATE ON control.sesion FOR EACH ROW EXEC
 CREATE TRIGGER sin_borrar BEFORE DELETE ON control.sesion FOR EACH ROW EXECUTE FUNCTION nucleo.rechazar_borrado();
 CREATE TRIGGER sin_vaciar BEFORE TRUNCATE ON control.sesion FOR EACH STATEMENT EXECUTE FUNCTION nucleo.rechazar_borrado();
 -- permisos de coddvisor_autenticacion: INSERT, SELECT, UPDATE
--- permisos de coddvisor_puertas_identidad: SELECT, UPDATE
--- permisos de coddvisor_puertas_nucleo: SELECT
+-- permisos de coddvisor_puertas_identidad: UPDATE
+-- permisos de coddvisor_puertas_identidad sobre actualizado_en: SELECT
+-- permisos de coddvisor_puertas_identidad sobre agente: SELECT
+-- permisos de coddvisor_puertas_identidad sobre creado_en: SELECT
+-- permisos de coddvisor_puertas_identidad sobre cuenta_id: SELECT
+-- permisos de coddvisor_puertas_identidad sobre estado: SELECT
+-- permisos de coddvisor_puertas_identidad sobre id: SELECT
+-- permisos de coddvisor_puertas_identidad sobre vence_en: SELECT
+-- permisos de coddvisor_puertas_nucleo sobre cuenta_id: SELECT
+-- permisos de coddvisor_puertas_nucleo sobre estado: SELECT
+-- permisos de coddvisor_puertas_nucleo sobre id: SELECT
+-- permisos de coddvisor_puertas_nucleo sobre vence_en: SELECT
 
 -- tabla control.verificacion (clase control; seguridad por fila: no): Las verificaciones de entrada con Google: una fila de un solo uso que vence a los 10 minutos. Usarla la deja eliminada.
 create table control.verificacion (

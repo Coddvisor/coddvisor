@@ -30,12 +30,21 @@ begin
     if not exists (select 1 from pg_catalog.pg_roles where rolname = v_rol) then
       execute format('create role %I nologin nosuperuser nobypassrls nocreatedb nocreaterole', v_rol);
     -- De más: entrar, saltarse la seguridad por fila, crear roles o bases,
-    -- replicar, o recibir el rol de otro (heredaría sus permisos).
+    -- replicar, recibir el rol de otro (heredaría sus permisos), dárselo a
+    -- alguien que no es quien migra, o tener ya en esta base un permiso, un
+    -- permiso por omisión o algo suyo (pg_shdepend los anota todos): lo que
+    -- cada rol puede, lo da solo esta migración, a la vista.
     elsif exists (select 1 from pg_catalog.pg_roles r
                   where r.rolname = v_rol
                     and (r.rolsuper or r.rolbypassrls or r.rolcanlogin or r.rolcreatedb or r.rolcreaterole
                          or r.rolreplication
-                         or exists (select 1 from pg_catalog.pg_auth_members a where a.member = r.oid))) then
+                         or exists (select 1 from pg_catalog.pg_auth_members a where a.member = r.oid)
+                         or exists (select 1 from pg_catalog.pg_auth_members a
+                                    where a.roleid = r.oid and a.member <> current_user::regrole)
+                         or exists (select 1 from pg_catalog.pg_shdepend d
+                                    where d.refclassid = 'pg_catalog.pg_authid'::regclass and d.refobjid = r.oid
+                                      and d.dbid in (0, (select oid from pg_catalog.pg_database
+                                                         where datname = pg_catalog.current_database()))))) then
       raise exception 'El rol % ya existe con permisos de más', v_rol using errcode = 'CV028';
     end if;
   end loop;
@@ -51,11 +60,13 @@ comment on role coddvisor_puertas_empleo is 'Dueño de las puertas de empleo (av
 grant coddvisor_puertas_nucleo, coddvisor_puertas_identidad, coddvisor_puertas_empleo to current_user;
 
 -- Lo que piden a todo dueño de puertas la seguridad por fila (sus políticas
--- preguntan el negocio, la cuenta y si hay una puerta abierta) y los sellos
--- de BD-09 (quién escribe).
+-- preguntan el negocio y la cuenta) y los sellos de BD-09 (quién escribe). Si
+-- hay una puerta firmada abierta lo pregunta solo la política de las tablas de
+-- la persona, que son de empleo.
 grant usage on schema nucleo to coddvisor_puertas_nucleo, coddvisor_puertas_identidad, coddvisor_puertas_empleo;
-grant execute on function nucleo.tenant_actual(), nucleo.cuenta_actual(), nucleo.puerta_abierta(), nucleo.actor_actual()
+grant execute on function nucleo.tenant_actual(), nucleo.cuenta_actual(), nucleo.actor_actual()
   to coddvisor_puertas_nucleo, coddvisor_puertas_identidad, coddvisor_puertas_empleo;
+grant execute on function nucleo.puerta_abierta() to coddvisor_puertas_empleo;
 
 -- ---------------------------------------------------------------------------
 -- nucleo.rol_de_puertas: el área de cada esquema, en un solo lugar. La usan
@@ -120,19 +131,21 @@ comment on function nucleo.preparar_puerta(regprocedure) is
 
 -- ---------------------------------------------------------------------------
 -- Las puertas del núcleo y del portero: coddvisor_puertas_nucleo. Leen la
--- llave y el secreto del portero, las sesiones y quién es integrante; no
--- escriben ninguna tabla.
+-- llave y el secreto del portero, si la cuenta y la sesión siguen vivas y
+-- quién es integrante; no escriben ninguna tabla. De la cuenta y la sesión,
+-- que no tienen seguridad por fila, leen solo las columnas que usan: nunca el
+-- nombre, el correo, la imagen, el navegador ni el resumen del token.
 -- ---------------------------------------------------------------------------
 grant usage on schema portero, control, identidad to coddvisor_puertas_nucleo;
 grant select on
-  control.cuenta,
   control.llave_del_portero,
   control.secreto_del_portero,
   control.segundo_paso_dado,
-  control.sesion,
   identidad.membresia,
   nucleo.tenant
   to coddvisor_puertas_nucleo;
+grant select (id, estado, situacion) on control.cuenta to coddvisor_puertas_nucleo;
+grant select (id, cuenta_id, estado, vence_en) on control.sesion to coddvisor_puertas_nucleo;
 grant execute on function
   nucleo.marca_de_transaccion(),
   identidad.es_del_equipo(uuid)
@@ -159,8 +172,8 @@ select nucleo.preparar_puerta('portero.revisar_llave(text)');
 -- reemplaza: identidad.vaciar_invitaciones_vencidas pasa a ser puerta, porque
 -- escribe lo de cuentas y la llama empleo. Las cuatro lecturas que empleo le
 -- pide a identidad (tiene_permiso, es_integrante, membresia_vigente y
--- ultima_entrada_antes_de) también: así empleo las ejecuta sin leer las tablas
--- de cuentas ni las sesiones. Cambia solo security definer; el cuerpo es el
+-- ultima_entrada_antes_de) también: así empleo las ejecuta sin leer los
+-- permisos, las asignaciones ni las sesiones. Cambia solo security definer; el cuerpo es el
 -- mismo, y su search_path ya está vacío.
 alter function identidad.vaciar_invitaciones_vencidas(integer) security definer;
 alter function identidad.tiene_permiso(text, uuid) security definer;
@@ -187,9 +200,12 @@ grant select, insert on
   to coddvisor_puertas_identidad;
 grant select, update on
   control.cuenta,
-  control.proveedor_cuenta,
-  control.sesion
+  control.proveedor_cuenta
   to coddvisor_puertas_identidad;
+-- De la sesión, todo menos el resumen del token, que solo mira el servidor.
+grant update on control.sesion to coddvisor_puertas_identidad;
+grant select (id, cuenta_id, estado, vence_en, agente, creado_en, actualizado_en)
+  on control.sesion to coddvisor_puertas_identidad;
 grant select on
   configuracion.derecho,
   configuracion.plan,
@@ -303,7 +319,6 @@ grant select on
   configuracion.derecho,
   configuracion.plan,
   configuracion.plan_del_negocio,
-  control.cuenta,
   control.equipo_coddvisor,
   control.membresia_de_cuenta,
   empleo.consentimiento_version,
@@ -321,6 +336,10 @@ grant select on
   nucleo.parametro_legal,
   nucleo.tenant
   to coddvisor_puertas_empleo;
+-- De la cuenta, solo si sigue viva (empleo.trabar_persona_viva): nunca el
+-- nombre, el correo ni la imagen, porque control.cuenta no tiene seguridad
+-- por fila.
+grant select (id, estado) on control.cuenta to coddvisor_puertas_empleo;
 grant execute on function
   configuracion.derecho_del_negocio(text),
   empleo.anotar_operacion(uuid,text,uuid),

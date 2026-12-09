@@ -484,43 +484,52 @@ export async function revisarCatalogo(consultar: Consultar): Promise<string[]> {
      order by 1`,
     "un rol de puertas no crea objetos",
   );
+  // Quien recibe un rol de puertas puede actuar como dueño de sus puertas. Lo
+  // recibe solo quien migra (el dueño del esquema nucleo), que lo necesita
+  // para preparar puertas. Cualquier otro que llega a uno, de cualquier forma
+  // (lo hereda, lo toma o lo administra, porque quien lo administra se lo da
+  // a sí mismo) y por cualquier camino, se señala: los roles de la aplicación,
+  // con qué entra el servidor y los de la plataforma.
   await regla(
     `with recursive h(rol, de) as (
        select r.oid, r.oid from pg_roles r
        union
-       select h.rol, a.roleid from h join pg_auth_members a on a.member = h.de
-         where a.inherit_option or a.set_option)
-     -- La aplicación: sus roles y todo rol que hereda o toma uno de ellos (con
-     -- qué entra el servidor, por ejemplo). Quien migra no: recibe los roles
-     -- de la aplicación solo para administrarlos.
-     , app(rol) as (
-       select h.rol from h join pg_roles d on d.oid = h.de
-       where d.rolname like 'coddvisor\\_%' and d.rolname not ${DE_PUERTAS})
-     select r.rolname || ' hereda o toma ' || d.rolname as donde
+       select h.rol, a.roleid from h join pg_auth_members a on a.member = h.de)
+     select r.rolname || ' llega a ' || d.rolname as donde
      from h join pg_roles r on r.oid = h.rol join pg_roles d on d.oid = h.de
-     where h.rol in (select rol from app) and d.rolname ${DE_PUERTAS} order by 1`,
-    "un rol de puertas no se da a la aplicación",
+     where d.rolname ${DE_PUERTAS} and r.rolname not ${DE_PUERTAS} and not r.rolsuper
+       and r.oid <> (select n.nspowner from pg_namespace n where n.nspname = 'nucleo')
+     order by 1`,
+    "solo quien migra recibe un rol de puertas: quien lo hereda, lo toma o lo administra actúa como dueño de sus puertas",
   );
-  // Los permisos que un rol de puertas nunca tiene, por tabla o por columna.
-  // Los demás se leen en la foto del esquema (BD-15), tabla por tabla.
+  // Sobre una tabla, un rol de puertas solo lee, agrega y cambia: es una
+  // lista de lo permitido, para que un permiso nuevo de PostgreSQL (MAINTAIN,
+  // en la 17) no pase callado. Y no cambia lo que solo se anexa: un libro, o
+  // una tabla con el disparador que rechaza todo cambio, sin condición.
+  // Lo demás se lee en la foto del esquema (BD-15), tabla por tabla.
   await regla(
     `select x.donde || ': ' || r.rolname || ' tiene ' || x.permiso
-            || case when x.permiso = 'UPDATE' then ' en un libro' else '' end as donde
+            || case when x.permiso = 'UPDATE' then ' en una tabla que solo se anexa' else '' end as donde
      from (
-       select ${NOMBRE} as donde, a.grantee, a.privilege_type as permiso, coalesce(t.clase = 'libro', false) as libro
+       select c.oid, ${NOMBRE} as donde, a.grantee, a.privilege_type as permiso
        from pg_class c join pg_namespace n on n.oid = c.relnamespace
-       left join nucleo.tabla_registrada t on t.esquema = n.nspname and t.tabla = c.relname
        cross join lateral aclexplode(c.relacl) a where ${PROPIO("n")}
        union all
-       select ${NOMBRE} || '.' || att.attname, a.grantee, a.privilege_type, coalesce(t.clase = 'libro', false)
+       select c.oid, ${NOMBRE} || '.' || att.attname, a.grantee, a.privilege_type
        from pg_attribute att join pg_class c on c.oid = att.attrelid join pg_namespace n on n.oid = c.relnamespace
-       left join nucleo.tabla_registrada t on t.esquema = n.nspname and t.tabla = c.relname
        cross join lateral aclexplode(att.attacl) a where ${PROPIO("n")} and att.attacl is not null
      ) x join pg_roles r on r.oid = x.grantee
+     join pg_class c on c.oid = x.oid join pg_namespace n on n.oid = c.relnamespace
+     left join nucleo.tabla_registrada t on t.esquema = n.nspname and t.tabla = c.relname
      where r.rolname ${DE_PUERTAS}
-       and (x.permiso in ('DELETE', 'TRUNCATE', 'REFERENCES', 'TRIGGER') or (x.permiso = 'UPDATE' and x.libro))
+       and (x.permiso not in ('SELECT', 'INSERT', 'UPDATE')
+            or (x.permiso = 'UPDATE'
+                and (coalesce(t.clase = 'libro', false)
+                     or exists (select 1 from pg_trigger g
+                                where g.tgrelid = c.oid and g.tgqual is null
+                                  and g.tgfoid = 'nucleo.rechazar_cambio_en_libro()'::regprocedure))))
      order by 1`,
-    "un rol de puertas no borra, no vacía, no referencia, no pone disparadores ni cambia un libro",
+    "un rol de puertas sobre una tabla solo lee, agrega y cambia, y lo que solo se anexa no lo cambia",
   );
 
   // Un esquema de proveedor lo usa solo coddvisor_trabajos: ni PUBLIC, ni los

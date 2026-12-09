@@ -380,48 +380,60 @@ describe("BD-14: el verificador revisa los roles de puertas", () => {
     });
   });
 
-  it("BD-14: un rol de la aplicación que hereda o toma un rol de puertas se señala", async () => {
+  it("BD-14: quien no migra y llega a un rol de puertas (lo hereda, lo toma o lo administra) se señala", async () => {
     await enTransaccion(db, async () => {
       await db.exec(`
         grant coddvisor_puertas_empleo to coddvisor_app;
         create role prueba_servidor login;
         grant coddvisor_app to prueba_servidor;
         grant coddvisor_puertas_nucleo to prueba_servidor;
+        create role prueba_plataforma nologin;
+        grant coddvisor_puertas_identidad to prueba_plataforma with admin true, inherit false, set false;
       `);
       const f = await faltas();
-      assert.include(
-        f,
-        "coddvisor_app hereda o toma coddvisor_puertas_empleo: un rol de puertas no se da a la aplicación",
-      );
-      // Con qué entra el servidor tampoco, aunque lo reciba directo.
-      assert.include(
-        f,
-        "prueba_servidor hereda o toma coddvisor_puertas_nucleo: un rol de puertas no se da a la aplicación",
-      );
+      const regla =
+        "solo quien migra recibe un rol de puertas: quien lo hereda, lo toma o lo administra actúa como dueño de sus puertas";
+      // La aplicación, y con qué entra el servidor por ella o directo.
+      assert.include(f, `coddvisor_app llega a coddvisor_puertas_empleo: ${regla}`);
+      assert.include(f, `prueba_servidor llega a coddvisor_puertas_empleo: ${regla}`);
+      assert.include(f, `prueba_servidor llega a coddvisor_puertas_nucleo: ${regla}`);
+      // Un rol de cualquier nombre (los de la plataforma), aunque solo lo
+      // administre: quien lo administra se lo da a sí mismo.
+      assert.include(f, `prueba_plataforma llega a coddvisor_puertas_identidad: ${regla}`);
     });
   });
 
-  it("BD-14: un rol de puertas que borra, vacía, referencia, pone disparadores o cambia un libro se señala", async () => {
+  it("BD-14: un rol de puertas con un permiso fuera de leer, agregar y cambiar, o que cambia lo que solo se anexa, se señala", async () => {
     await enTransaccion(db, async () => {
       await db.exec(`
         grant delete on empleo.aviso to coddvisor_puertas_empleo;
         grant truncate on control.sesion to coddvisor_puertas_identidad;
         grant references (id) on nucleo.tenant to coddvisor_puertas_nucleo;
         grant trigger on empleo.mensaje to coddvisor_puertas_empleo;
+        grant maintain on empleo.aviso to coddvisor_puertas_empleo;
         grant update on empleo.aviso_version to coddvisor_puertas_empleo;
+        grant update on control.olvido to coddvisor_puertas_empleo;
       `);
       const f = await faltas();
+      const regla =
+        "un rol de puertas sobre una tabla solo lee, agrega y cambia, y lo que solo se anexa no lo cambia";
       for (const linea of [
         "empleo.aviso: coddvisor_puertas_empleo tiene DELETE",
         "control.sesion: coddvisor_puertas_identidad tiene TRUNCATE",
         "nucleo.tenant.id: coddvisor_puertas_nucleo tiene REFERENCES",
         "empleo.mensaje: coddvisor_puertas_empleo tiene TRIGGER",
-        "empleo.aviso_version: coddvisor_puertas_empleo tiene UPDATE en un libro",
+        // MAINTAIN (PostgreSQL 17) deja trabar la tabla entera.
+        "empleo.aviso: coddvisor_puertas_empleo tiene MAINTAIN",
+        "empleo.aviso_version: coddvisor_puertas_empleo tiene UPDATE en una tabla que solo se anexa",
+        // Una tabla de control que solo se anexa, aunque no sea de clase libro.
+        "control.olvido: coddvisor_puertas_empleo tiene UPDATE en una tabla que solo se anexa",
       ])
-        assert.include(
-          f,
-          `${linea}: un rol de puertas no borra, no vacía, no referencia, no pone disparadores ni cambia un libro`,
-        );
+        assert.include(f, `${linea}: ${regla}`);
+      // control.postulacion_vista se cambia a propósito: su disparador lleva condición.
+      assert.notInclude(
+        f,
+        `control.postulacion_vista: coddvisor_puertas_empleo tiene UPDATE en una tabla que solo se anexa: ${regla}`,
+      );
     });
   });
 });
