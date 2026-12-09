@@ -97,3 +97,37 @@ end
 $$;
 comment on function nucleo.preparar_puerta(regprocedure) is
   'Le da a una puerta (security definer con search_path vacío) el rol de puertas de su área como dueño, y le quita el permiso a PUBLIC. La llama solo quien migra, en la migración que crea la puerta (BD-14).';
+
+-- ---------------------------------------------------------------------------
+-- Las puertas del núcleo y del portero: coddvisor_puertas_nucleo. Leen la
+-- llave y el secreto del portero, las sesiones y quién es integrante; no
+-- escriben ninguna tabla.
+-- ---------------------------------------------------------------------------
+grant usage on schema portero, control, identidad to coddvisor_puertas_nucleo;
+grant select on
+  control.cuenta,
+  control.llave_del_portero,
+  control.secreto_del_portero,
+  control.segundo_paso_dado,
+  control.sesion,
+  identidad.membresia,
+  nucleo.tenant
+  to coddvisor_puertas_nucleo;
+grant execute on function
+  nucleo.actor_actual(),
+  nucleo.marca_de_transaccion(),
+  identidad.es_del_equipo(uuid)
+  to coddvisor_puertas_nucleo;
+
+select nucleo.preparar_puerta('nucleo.abrir_puerta(text)');
+select nucleo.preparar_puerta('nucleo.contexto_firmado()');
+select nucleo.preparar_puerta('nucleo.equipo_actual()');
+select nucleo.preparar_puerta('nucleo.firma_del_contexto(text)');
+select nucleo.preparar_puerta('nucleo.firmar_contexto(uuid, uuid)');
+select nucleo.preparar_puerta('nucleo.firmar_equipo(uuid)');
+select nucleo.preparar_puerta('nucleo.puerta_abierta()');
+select nucleo.preparar_puerta('nucleo.sellar_fila_de_control()');
+select nucleo.preparar_puerta('portero.abrir_equipo(text, uuid, uuid)');
+select nucleo.preparar_puerta('portero.abrir_negocio(text, uuid, uuid)');
+select nucleo.preparar_puerta('portero.abrir_persona(text, uuid)');
+select nucleo.preparar_puerta('portero.revisar_llave(text)');

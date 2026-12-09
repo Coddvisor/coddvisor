@@ -40,9 +40,9 @@ solicitud, como hizo R9 con su solicitud 1.
 - [x] T5 Los tres roles de puertas, `grant … to current_user` y
   `nucleo.preparar_puerta`, con CV028 si un rol ya existe con más permisos.
   Necesita: T4. Cumple: BD-14, RNF-SEG-01. Hecho cuando: T4 pasa. (hecha por FE, 2026-12-09)
-- [ ] T6 Las puertas del núcleo y del portero pasan a
+- [x] T6 Las puertas del núcleo y del portero pasan a
   `coddvisor_puertas_nucleo`, con sus permisos tabla por tabla. Necesita: T5.
-  Cumple: BD-14, RNF-SEG-01. Hecho cuando: `pnpm verificar` pasa.
+  Cumple: BD-14, RNF-SEG-01. Hecho cuando: `pnpm verificar` pasa. (hecha por FE, 2026-12-09)
 - [ ] T7 Las puertas de cuentas pasan a `coddvisor_puertas_identidad`, y
   `identidad.vaciar_invitaciones_vencidas` pasa a ser puerta (`-- reemplaza:`).
   Necesita: T6. Cumple: BD-14, RNF-SEG-01. Hecho cuando: `pnpm verificar`

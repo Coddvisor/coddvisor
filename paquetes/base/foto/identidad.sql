@@ -2,7 +2,7 @@
 -- La escribe `pnpm foto`; no se ejecuta ni se edita (BD-15).
 
 -- esquema identidad: El módulo identidad: quién entra a cada negocio, con qué rol y en qué local. No sabe de Talento ni de ventas.
--- permisos del esquema: coddvisor_app: USAGE, coddvisor_libros: USAGE
+-- permisos del esquema: coddvisor_app: USAGE, coddvisor_libros: USAGE, coddvisor_puertas_nucleo: USAGE
 
 -- tabla identidad.asignacion (clase custodia; seguridad por fila: forzada): Qué rol tiene cada membresía, en todo el negocio o en un local. Es custodia: la escriben solo las puertas de identidad, nunca la aplicación (RF-NEG-05).
 create table identidad.asignacion (
@@ -123,6 +123,7 @@ CREATE TRIGGER sin_vaciar BEFORE TRUNCATE ON identidad.membresia FOR EACH STATEM
 -- política aislamiento (todo) para public usando (tenant_id = ( SELECT nucleo.tenant_actual() AS tenant_actual)) revisando (tenant_id = ( SELECT nucleo.tenant_actual() AS tenant_actual))
 -- permisos de coddvisor_app: SELECT
 -- permisos de coddvisor_libros: SELECT
+-- permisos de coddvisor_puertas_nucleo: SELECT
 
 -- tabla identidad.operacion (clase custodia; seguridad por fila: forzada): Cada operación de identidad ya hecha en un negocio, por su op_id: repetirla responde lo mismo (principio 7). Guarda la huella de lo pedido, firmada con el secreto de la base, y lo que respondió, sin datos de personas. La leen solo las puertas de identidad.
 create table identidad.operacion (
@@ -793,7 +794,7 @@ $function$
 ;
 
 -- Si la cuenta es hoy del equipo de Coddvisor (control.equipo_coddvisor vigente).
--- dueño: migrador; la ejecutan: solo su dueño
+-- dueño: migrador; la ejecutan: coddvisor_puertas_nucleo
 CREATE OR REPLACE FUNCTION identidad.es_del_equipo(p_cuenta uuid)
  RETURNS boolean
  LANGUAGE sql
