@@ -10,6 +10,15 @@ create role coddvisor_autenticacion nologin inherit nobypassrls;
 -- rol coddvisor_libros
 create role coddvisor_libros nologin inherit nobypassrls;
 
+-- rol coddvisor_puertas_empleo: Dueño de las puertas de empleo (avisos, postulaciones, la cola del equipo). No entra, no se salta la seguridad por fila y solo toca las tablas de empleo.
+create role coddvisor_puertas_empleo nologin inherit nobypassrls;
+
+-- rol coddvisor_puertas_identidad: Dueño de las puertas de identidad (cuentas, negocios, integrantes). No entra, no se salta la seguridad por fila y solo toca las tablas de cuentas.
+create role coddvisor_puertas_identidad nologin inherit nobypassrls;
+
+-- rol coddvisor_puertas_nucleo: Dueño de las puertas del núcleo y del portero. No entra, no se salta la seguridad por fila y solo toca las tablas del núcleo y del portero.
+create role coddvisor_puertas_nucleo nologin inherit nobypassrls;
+
 -- rol coddvisor_trabajos
 create role coddvisor_trabajos nologin inherit nobypassrls;
 
@@ -17,4 +26,10 @@ create role coddvisor_trabajos nologin inherit nobypassrls;
 grant coddvisor_app to migrador with admin option;
 grant coddvisor_autenticacion to migrador with admin option;
 grant coddvisor_libros to migrador with admin option;
+grant coddvisor_puertas_empleo to migrador with admin option;
+grant coddvisor_puertas_empleo to migrador;
+grant coddvisor_puertas_identidad to migrador with admin option;
+grant coddvisor_puertas_identidad to migrador;
+grant coddvisor_puertas_nucleo to migrador with admin option;
+grant coddvisor_puertas_nucleo to migrador;
 grant coddvisor_trabajos to migrador with admin option;

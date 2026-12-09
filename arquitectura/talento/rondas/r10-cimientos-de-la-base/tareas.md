@@ -37,9 +37,9 @@ solicitud, como hizo R9 con su solicitud 1.
   RNF-SEG-01. Hecho cuando: falla porque los roles de área no existen, y la
   solicitud dice cuántas pruebas fallan si el rol que migra se salta la
   seguridad por fila antes del cambio de dueño. (hecha por FE, 2026-12-09)
-- [ ] T5 Los tres roles de puertas, `grant … to current_user` y
+- [x] T5 Los tres roles de puertas, `grant … to current_user` y
   `nucleo.preparar_puerta`, con CV028 si un rol ya existe con más permisos.
-  Necesita: T4. Cumple: BD-14, RNF-SEG-01. Hecho cuando: T4 pasa.
+  Necesita: T4. Cumple: BD-14, RNF-SEG-01. Hecho cuando: T4 pasa. (hecha por FE, 2026-12-09)
 - [ ] T6 Las puertas del núcleo y del portero pasan a
   `coddvisor_puertas_nucleo`, con sus permisos tabla por tabla. Necesita: T5.
   Cumple: BD-14, RNF-SEG-01. Hecho cuando: `pnpm verificar` pasa.

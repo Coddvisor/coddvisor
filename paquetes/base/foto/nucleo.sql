@@ -2,7 +2,7 @@
 -- La escribe `pnpm foto`; no se ejecuta ni se edita (BD-15).
 
 -- esquema nucleo: El núcleo: lo que comparten todos los módulos (el dinero, el registro de tablas, los catálogos globales). No conoce módulos, países ni rubros.
--- permisos del esquema: coddvisor_app: USAGE, coddvisor_libros: USAGE
+-- permisos del esquema: coddvisor_app: USAGE, coddvisor_libros: USAGE, coddvisor_puertas_empleo: USAGE, coddvisor_puertas_identidad: USAGE, coddvisor_puertas_nucleo: USAGE
 
 -- dominio importe: Un monto de dinero exacto, hasta 4 decimales (ESCALA_DE_LA_BASE), dentro del tope del Dinero del núcleo. Rechaza lo que no cabe; nunca redondea. Siempre va con moneda_codigo y moneda_decimales en su tabla.
 create domain nucleo.importe as numeric
@@ -264,7 +264,7 @@ AS $function$
 ;
 
 -- La cuenta de la transacción, que abrió el portero (abrir_persona o abrir_negocio). Sin cuenta abierta, NULL.
--- dueño: migrador; la ejecutan: coddvisor_app, coddvisor_libros
+-- dueño: migrador; la ejecutan: coddvisor_app, coddvisor_libros, coddvisor_puertas_empleo, coddvisor_puertas_identidad, coddvisor_puertas_nucleo
 CREATE OR REPLACE FUNCTION nucleo.cuenta_actual()
  RETURNS uuid
  LANGUAGE sql
@@ -478,6 +478,50 @@ end
 $function$
 ;
 
+-- Le da a una puerta (security definer con search_path vacío) el rol de puertas de su área como dueño, y le quita el permiso a PUBLIC. La llama solo quien migra, en la migración que crea la puerta (BD-14).
+-- dueño: migrador; la ejecutan: solo su dueño
+CREATE OR REPLACE FUNCTION nucleo.preparar_puerta(p_funcion regprocedure)
+ RETURNS void
+ LANGUAGE plpgsql
+ SET search_path TO ''
+AS $function$
+declare
+  v_esquema name;
+  v_definer boolean;
+  v_config text[];
+  v_rol name;
+begin
+  select n.nspname, p.prosecdef, p.proconfig
+    into strict v_esquema, v_definer, v_config
+    from pg_catalog.pg_proc p
+    join pg_catalog.pg_namespace n on n.oid = p.pronamespace
+   where p.oid = p_funcion;
+  if not v_definer or not ('search_path=""' = any (coalesce(v_config, '{}'))) then
+    raise exception 'La función % no es una puerta: tiene que ser security definer con el search_path vacío', p_funcion
+      using errcode = 'CV096';
+  end if;
+  -- El área de cada esquema. Un módulo nuevo con puertas suma su línea aquí,
+  -- en la migración que crea su rol.
+  v_rol := case v_esquema
+    when 'nucleo' then 'coddvisor_puertas_nucleo'
+    when 'portero' then 'coddvisor_puertas_nucleo'
+    when 'identidad' then 'coddvisor_puertas_identidad'
+    when 'empleo' then 'coddvisor_puertas_empleo'
+  end;
+  if v_rol is null then
+    raise exception 'El esquema % no tiene rol de puertas', v_esquema using errcode = 'CV097';
+  end if;
+  execute format('revoke execute on function %s from public', p_funcion);
+  -- Cambiar el dueño pide que el nuevo pueda crear en el esquema. Se le da
+  -- solo mientras dura el cambio: con create permanente, una puerta con SQL
+  -- dinámico podría crear objetos.
+  execute format('grant create on schema %I to %I', v_esquema, v_rol);
+  execute format('alter function %s owner to %I', p_funcion, v_rol);
+  execute format('revoke create on schema %I from %I', v_esquema, v_rol);
+end
+$function$
+;
+
 -- Registra una tabla con su clase y le aplica lo que le toca: seguridad por fila, permisos, sellos, candados, la regla del dinero y su columna estado. Una de la clase persona, además, no se borra. Se llama una vez, en la migración que crea la tabla. Solo la ejecuta quien migra.
 -- dueño: migrador; la ejecutan: solo su dueño
 CREATE OR REPLACE FUNCTION nucleo.preparar_tabla(p_tabla regclass, p_clase text)
@@ -622,7 +666,7 @@ $function$
 ;
 
 -- Si una puerta definer abrió la puerta firmada en esta transacción. Copiada de otra transacción o escrita a mano, falso: falla cerrado.
--- dueño: migrador; la ejecutan: coddvisor_app
+-- dueño: migrador; la ejecutan: coddvisor_app, coddvisor_puertas_empleo, coddvisor_puertas_identidad, coddvisor_puertas_nucleo
 CREATE OR REPLACE FUNCTION nucleo.puerta_abierta()
  RETURNS boolean
  LANGUAGE plpgsql
@@ -793,7 +837,7 @@ $function$
 ;
 
 -- El negocio activo de la transacción, que abrió el portero con su firma. Sin negocio abierto, NULL: no se ve ninguna fila de un negocio.
--- dueño: migrador; la ejecutan: coddvisor_app, coddvisor_libros
+-- dueño: migrador; la ejecutan: coddvisor_app, coddvisor_libros, coddvisor_puertas_empleo, coddvisor_puertas_identidad, coddvisor_puertas_nucleo
 CREATE OR REPLACE FUNCTION nucleo.tenant_actual()
  RETURNS uuid
  LANGUAGE sql
