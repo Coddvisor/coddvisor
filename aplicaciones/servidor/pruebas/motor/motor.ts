@@ -42,13 +42,14 @@ export async function empaquetar(entrada: string) {
 /**
  * El entorno de la función dentro del motor: el de la prueba, con la base por
  * la red de Docker (base:5432), el Google falso por el puerto que
- * Testcontainers abre hacia esta máquina, el secreto del repartidor y la IP
- * del encabezado del repartidor, que es la de por defecto en el motor.
+ * Testcontainers abre hacia esta máquina y el secreto del repartidor. El
+ * resto, como en Node: en el motor, la IP sale siempre del encabezado del
+ * repartidor, aunque el entorno diga otro.
  */
 export function entornoDelMotor(entorno: Entorno, google: GoogleFalso): Record<string, string> {
   const env: Record<string, string> = {};
   for (const [llave, valor] of Object.entries(entorno)) {
-    if (valor === undefined || llave === "CABECERA_DE_LA_IP") continue;
+    if (valor === undefined) continue;
     env[llave] = Array.isArray(valor) ? valor.join(",") : String(valor);
   }
   env.REPARTIDOR_SECRETO = SECRETO_DEL_REPARTIDOR;
