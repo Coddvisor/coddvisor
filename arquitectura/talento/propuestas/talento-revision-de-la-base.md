@@ -307,6 +307,7 @@ hasta la ronda de cimientos, y R8 sigue como está.
    aviso retirado puede empezar de cero con otro. **Recomendación: sí**, un
    solo negocio activo por RUC y país. Quien llegue con un RUC ya usado lee
    que pida a su dueño que lo invite (RF-TAL-18). Toca los dos productos.
+   **Decidido el 9-dic-2026 por la fundadora: sí** (R10, `talento.md`).
 2. **¿Qué lee el negocio cuando el equipo retira su aviso por posible trata?**
    **Recomendación:** sumar «pide datos que no debe pedir» a los motivos del
    equipo, porque el negocio puede corregirlo. Para posible trata, no decirle
@@ -320,3 +321,4 @@ hasta la ronda de cimientos, y R8 sigue como está.
    cimientos antes de migrar»).
 4. **¿El «día» de los reportes es el del calendario del país?**
    **Recomendación: sí**, para los dos topes, como ya cuentan las lecturas.
+   **Decidido el 9-dic-2026 por la fundadora: sí** (R10, `talento.md`).

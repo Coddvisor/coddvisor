@@ -59,7 +59,11 @@ día. Su caja nace cuando el negocio activa vender, aunque use una sola caja, y
 una sede admite varias cajas. En Coddvisor Talento la sede se llama «local».
 (Cambio del 6-dic-2026: la caja nace cuando el negocio activa vender. Una
 tienda lo activa al registrarse en el sistema, y para ella nada cambia. Antes:
-todo negocio nacía con caja.)
+todo negocio nacía con caja.) Un identificador tributario (el RUC en el Perú)
+tiene un solo negocio activo en cada país: quien registra un negocio con uno
+que ya usa otro no abre uno nuevo, y le pide a su dueño que lo invite.
+(Cambio del 9-dic-2026, R10 de Talento: antes, el mismo RUC podía abrir varios
+negocios.)
 
 **De fábrica.** Nada: es igual en toda tienda.
 
@@ -73,6 +77,9 @@ todo negocio nacía con caja.)
   vender.
 - Dado una sede con una caja, cuando el dueño agrega otra, entonces las dos
   cajas venden a la vez sobre el mismo stock.
+- Dado un RUC que ya tiene un negocio activo en el país, cuando otra cuenta
+  registra un negocio con ese RUC, entonces no nace ningún negocio y se le
+  dice que le pida a su dueño que lo invite.
 
 ## RF-NEG-04 Varios dueños y un dueño principal
 

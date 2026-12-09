@@ -201,6 +201,10 @@ Lo legal:
   los días de quién reportó en un caso resuelto (180) y las horas entre una
   consulta del RUC y la siguiente (24), todos con fecha en la política de
   empleo (RF-TAL-04 y RF-TAL-20).
+- Desde cuándo corre el plazo de una postulación a un aviso que se vuelve a
+  publicar. Hoy cuenta desde que termina la última publicación: un aviso que
+  se republica cada mes no vacía nunca las postulaciones de la primera
+  (plan de R10, «Riesgos»).
 - Lo que R6 decidió y el abogado confirma (decisión 6 de R6): que quien
   postuló y después se sumó al negocio no lea su propia postulación, y si
   basta con eso o hace falta más (que no responda ni la vea en la lista).
@@ -221,6 +225,14 @@ Lo técnico:
   la cola y el reloj de la base (R9). Su lógica ya está construida (R5,
   RF-TAL-04 y RF-TAL-20).
 - La partición de `postulacion_vista`.
+- El camino para que el dueño real de un RUC lo reclame si otro lo registró
+  primero: un caso de la cola del equipo, con su pantalla. Desde R10, un RUC
+  tiene un solo negocio, y quien llega primero deja fuera al dueño (decidido
+  el 9-dic-2026, abajo).
+- Decidir si las tablas de control con datos de un negocio (los reportes, las
+  lecturas anotadas, las revisiones del equipo) llevan la seguridad por fila o
+  cambian de clase. Hoy solo las cuida la prueba de salida (decidido el
+  9-dic-2026, abajo).
 - El inventario de dónde quedan datos de una persona: tablas, registros,
   trabajos, copias y la puerta.
 - La puerta `coddvisor-talento` construida (su diseño está en
@@ -481,6 +493,58 @@ de la solicitud 4 de R9**, la que migra la base del entorno de prueba.
 Las preguntas 1, 2 y 4 de la revisión siguen abiertas. La especificación de
 la ronda las vuelve a poner, porque la 1 y la 4 cambian lo que la ronda
 construye.
+
+## Lo que se decidió el 9 de diciembre de 2026: los cimientos de la base (R10)
+
+R10 arregla lo que encontró la revisión de la base antes de que una base real
+reciba datos (`../rondas/r10-cimientos-de-la-base/`). Al aclararla, la
+fundadora decidió dos puntos que siguen después de la ronda:
+
+1. **Un RUC, un negocio.** Un RUC tiene un solo negocio activo en cada país.
+   Quien llega con un RUC que ya usa otro negocio no abre uno nuevo: lee que
+   le pida a su dueño que lo invite (RF-TAL-18). Así nadie multiplica las
+   publicaciones del plan ni vuelve a empezar después de que el equipo le
+   retira un aviso. Vale también para el sistema (RF-NEG-03).
+2. **El «día» de los reportes es el del calendario del país**, para los dos
+   topes de RF-TAL-17, como ya cuentan las lecturas. En el Perú empieza a la
+   medianoche de Lima.
+
+Además confirmó tres deducciones: lo de una persona olvidada queda eliminado
+en todo, también su postulación, y deja de contar en los números del aviso;
+las pruebas de RF-TAL-21 y RF-TAL-22 entran en R10; y partir las lecturas
+anotadas por fecha sigue en «La lista para abrir».
+
+Al planear R10, la fundadora decidió seis puntos más:
+
+3. **Las puertas tienen tres dueños**, uno por área: el núcleo, las cuentas
+   y empleo. Ninguno se salta la seguridad por fila, y ninguno toca lo de
+   otra área sin una función de esa área. Se descartó un dueño único: una
+   puerta de avisos con un error podría leer la llave que firma quién es cada
+   negocio, o hacerse dueña de un negocio ajeno.
+4. **La promesa de R10 se corrige.** Con la base corrida como la real, una
+   puerta sin filtro hace fallar una prueba solo en las tablas con seguridad
+   por fila. Las de control con datos de un negocio solo las cuida la prueba
+   de salida. Si llevan la regla se decide antes de abrir («La lista para
+   abrir»), sin agrandar R10.
+5. **El reclamo del RUC va antes de abrir**, en su propia ronda. Con «un
+   RUC, un negocio», quien registra primero el RUC de una empresa real deja
+   fuera a su dueño, y publica con la insignia «RUC activo y habido». El
+   ensayo usa RUC de sus participantes o inventados.
+6. **Se corrigen los 18 nombres** de los dos productos que no dicen qué
+   guardan, y BD-08 acepta `_desde` y `_hasta` en el instante que abre o
+   cierra una vigencia. Antes de la primera base real cada nombre cuesta una
+   migración; después, dos.
+7. **Los tramos del plan usan btree_gist**, la extensión de PostgreSQL que
+   Supabase ya trae, para que la base misma rechace dos tramos que se cruzan,
+   también si llegan a la vez.
+8. **Lo vaciado a los 730 días queda eliminado**, como lo olvidado, y el
+   aviso deja de contarlo. Un aviso de hace más de dos años deja de mostrar
+   cuántas personas postularon.
+
+Al aprobar el plan, decidió además que la solicitud 4 de R9 espera solo las
+solicitudes de R10 que costarían una reparación con datos: la 1, 2, 3, 4 y 6.
+La 5 (lo vencido) solo agrega, y la 7 (las pruebas de RF-TAL-21 y 22) no
+toca la base.
 
 ## Lo que encontró la investigación
 

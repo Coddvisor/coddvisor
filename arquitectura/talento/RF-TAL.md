@@ -95,7 +95,10 @@ Ola: 5
 por pasos: nacen su empresa, con su RUC, su local, con su dirección y su
 distrito, y su membresía de dueño principal (RF-NEG-03 y RF-NEG-04). Todo
 ocurre entero o no ocurre, y el mismo número de operación no abre dos
-negocios.
+negocios. Un RUC tiene un solo negocio activo en cada país: quien llega con un
+RUC que ya usa otro negocio no abre uno nuevo, y lee que le pida a su dueño
+que lo invite (RF-TAL-18). (Cambio del 9-dic-2026, R10: antes, el mismo RUC
+podía abrir varios negocios.)
 
 **De fábrica.** Nada: es igual en todo negocio.
 
@@ -108,6 +111,9 @@ negocios.
   misma que la primera.
 - Dado que falla un paso del alta, entonces no queda ni la empresa, ni el
   local, ni la membresía.
+- Dado un RUC que ya tiene un negocio activo en el país, cuando otra cuenta
+  abre su negocio con ese RUC para publicar, entonces no nace ningún negocio
+  y lee que le pida a su dueño que lo invite.
 
 ## RF-TAL-03 Sueldo y unidad obligatorios, nunca bajo el mínimo
 
@@ -229,7 +235,9 @@ mes, que se anota en un libro. No gasta volver a publicar un aviso que se cerró
 para corregirlo, dentro del plazo para corregir y antes de su fecha de
 vencimiento, que conserva (RF-TAL-23). (Cambio del 8-dic-2026.) Cuántas trae cada mes es un derecho del plan,
 nunca un ajuste del negocio. Dos publicaciones a la vez no gastan juntas la
-última.
+última. El plan de un negocio va por tramos con fecha, y dos tramos del mismo
+negocio no se cruzan: la base rechaza el segundo. (Cambio del 9-dic-2026, R10:
+antes no lo decía, y si dos tramos se cruzaban la base elegía uno sin avisar.)
 
 **De fábrica.** Las publicaciones al mes de cada plan son filas de derechos
 (RF-PLA-02). Las cambia un administrador del repositorio, no el negocio.
@@ -243,6 +251,10 @@ nunca un ajuste del negocio. Dos publicaciones a la vez no gastan juntas la
 - Dado un aviso cerrado para corregir, cuando se publica otra vez dentro del
   plazo y antes de vencer, entonces no gasta una publicación y conserva su
   fecha de vencimiento; fuera de ese plazo, gasta una renovación.
+- Dado un tramo del plan de todo enero, cuando se guarda otro del 15 de enero
+  al 15 de febrero para el mismo negocio, entonces se rechaza; uno que empieza
+  cuando el otro termina, o el de otro negocio, se guarda.
+- Dados dos tramos que se cruzan, guardados a la vez, entonces queda uno.
 
 ## RF-TAL-06 El equipo de Coddvisor lee el primer aviso
 
@@ -271,6 +283,8 @@ administrador del repositorio, no un negocio.
   reporte, entonces no las recibe.
 - Dado el segundo aviso de un negocio con el primero aprobado, cuando se
   publica, entonces sale sin pasar por la cola.
+- Dado un aviso rechazado sin su motivo, cuando se guarda, entonces la base
+  lo impide, aunque el programa lo intente.
 
 ## RF-TAL-07 La lista pública se ve sin cuenta
 
@@ -280,7 +294,11 @@ Ola: 5
 opciones con su sueldo, el distrito, el oficio y la fecha. Lo público no trae
 la dirección exacta ni dice qué negocio está detrás en su fila: el nombre y
 la insignia salen de la ficha pública. Lo público se puede guardar en el
-borde; todo lo demás responde sin guardarse en ninguna caché.
+borde; todo lo demás responde sin guardarse en ninguna caché. Un aviso
+publicado o pausado siempre tiene su fecha de publicación y la de
+vencimiento, y la lista no recorre lo vencido. (Cambio del 9-dic-2026, R10:
+antes, la base aceptaba un aviso publicado sin fechas, y la lista recorría lo
+vencido cuando una página no se llenaba.)
 
 **De fábrica.** Nada: es igual para todos.
 
@@ -292,6 +310,13 @@ borde; todo lo demás responde sin guardarse en ninguna caché.
   guardarse en ninguna caché.
 - Dado la lista pública, cuando se piden más avisos, entonces llegan por
   cursor y nunca sin límite.
+- Dado un aviso publicado o pausado sin fecha de publicación o de
+  vencimiento, entonces la base no lo guarda, aunque el programa lo intente.
+- Dados miles de avisos vencidos y pocos a la vista, cuando se pide la última
+  página, entonces solo se leen los publicados dentro de los días de
+  publicación más largos de cualquier plan.
+- Dado un aviso publicado con los días más largos de cualquier plan, entonces
+  sigue en la lista hasta su último día.
 
 ## RF-TAL-08 Postular
 
@@ -384,9 +409,15 @@ Ola: 5
 
 **La regla.** El celular de la persona y la dirección exacta del local se
 liberan solo cuando la persona acepta una entrevista. Antes, ninguna puerta
-los entrega, tampoco en un PDF.
+los entrega, tampoco en un PDF. El negocio ve el celular hasta 24 horas
+después de la hora de la entrevista, y deja de verlo en el acto si la
+entrevista se cancela. Cada vez que el negocio ve el celular queda anotado, y
+la persona ve en Mis postulaciones cuándo lo vio. (Cambio del 9-dic-2026,
+R10: la base ya lo hacía desde el 7-dic-2026, decisión 2 de R4, pero la regla
+no lo decía.)
 
-**De fábrica.** Nada: es igual en todo negocio.
+**De fábrica.** Con fecha, en la política de empleo: las horas que el negocio
+ve el celular después de la entrevista (24).
 
 **Casos que cubre su prueba:**
 
@@ -394,6 +425,12 @@ los entrega, tampoco en un PDF.
   entonces no recibe el celular.
 - Dado una entrevista aceptada, entonces el negocio ve el celular y la persona
   ve la dirección exacta del local.
+- Dado una entrevista aceptada, cuando pasan 24 horas de su hora, entonces el
+  negocio ya no ve el celular.
+- Dado una entrevista aceptada que se cancela, entonces el negocio deja de ver
+  el celular en ese momento.
+- Dado que el negocio ve el celular, entonces queda anotado, y la persona ve en
+  Mis postulaciones cuándo lo vio.
 
 ## RF-TAL-12 Me interesa, Para la próxima y Esta vez no
 
@@ -434,9 +471,17 @@ Ola: 5
 el negocio, dentro de Talento. Antes no se puede escribir. Al abrirla, avisa
 que no se escriban datos de salud, el DNI ni la religión. No hay búsqueda
 sobre los mensajes. Los mensajes se vacían al olvidar a la persona. (Decisión
-D2 de la fundadora, del 6-dic-2026: entra al final de la ola.)
+D2 de la fundadora, del 6-dic-2026: entra al final de la ola.) La persona
+puede silenciar la conversación, y el negocio nunca lo sabe. También puede
+bloquear al negocio: desde entonces no le escribe ni le propone entrevistas, y
+su entrevista vigente con él queda cancelada por ella. Los mensajes no tienen
+un tope a la vista, pero un freno contra el abuso corta a cada lado en los
+mensajes del día por postulación, en el día del local. (Cambio del
+9-dic-2026, R10: la base ya lo hacía desde el 7-dic-2026, decisión 4 de R4,
+pero la regla no lo decía.)
 
-**De fábrica.** Nada: es igual en todo negocio.
+**De fábrica.** Con fecha, en la política de empleo: los mensajes por día de
+cada lado en una postulación (180).
 
 **Casos que cubre su prueba:**
 
@@ -445,6 +490,13 @@ D2 de la fundadora, del 6-dic-2026: entra al final de la ola.)
 - Dado una conversación recién abierta, entonces muestra el aviso sobre los
   datos que no se escriben.
 - Dado una persona olvidada, entonces sus mensajes quedan vacíos.
+- Dado un lado que ya escribió los mensajes del día en una postulación, cuando
+  escribe otro, entonces se rechaza.
+- Dado una conversación silenciada, entonces ninguna puerta del negocio deja
+  saberlo.
+- Dado un negocio bloqueado, cuando le escribe a la persona o le propone una
+  entrevista, entonces se rechaza; su entrevista vigente con ella quedó
+  cancelada por ella.
 
 ## RF-TAL-14 Una entrevista vigente por postulación
 
@@ -452,9 +504,16 @@ Ola: 5
 
 **La regla.** El negocio propone una entrevista con día, hora y lugar, y la
 persona la acepta o la cancela. Hay una sola entrevista vigente por
-postulación: para proponer otra, la anterior se cancela.
+postulación: para proponer otra, la anterior se cancela. Al proponerla, el
+negocio elige la modalidad: en el local del aviso o por llamada al celular de
+la persona. Nadie escribe enlaces ni direcciones a mano, y la persona ve la
+modalidad antes de aceptar. Si un negocio cancela 3 entrevistas aceptadas en
+30 días, entra en la cola del equipo de Coddvisor (RF-TAL-06). (Cambio del
+9-dic-2026, R10: la base ya lo hacía desde el 7-dic-2026, decisiones 1 y 2 de
+R4, pero la regla no lo decía.)
 
-**De fábrica.** Nada: es igual en todo negocio.
+**De fábrica.** Con fecha, en la política de empleo: las cancelaciones que
+llevan a la cola (3) y los días en que se cuentan (30).
 
 **Casos que cubre su prueba:**
 
@@ -462,6 +521,10 @@ postulación: para proponer otra, la anterior se cancela.
   la primera, entonces la base lo impide.
 - Dado una entrevista aceptada, cuando la persona la cancela, entonces el
   negocio lo ve en la línea de tiempo.
+- Dado una entrevista propuesta, cuando la persona la lee, entonces ve su
+  modalidad antes de aceptar; en el local, el lugar es el local del aviso.
+- Dado un negocio que canceló 2 entrevistas aceptadas en 30 días, cuando
+  cancela la tercera, entonces entra en la cola del equipo.
 
 ## RF-TAL-15 El cupo de la persona y los 10 días
 
@@ -490,7 +553,9 @@ Ola: 5
 sus postulaciones, sus eventos, sus mensajes, sus vistas, sus operaciones
 guardadas, su nombre, su correo y su identificador de Google. No toca los
 libros. Si la cuenta es integrante de un negocio, se olvida lo de Talento y la
-cuenta sigue. Se puede repetir sin daño, y queda en una lista aparte para
+cuenta sigue. Lo suyo queda eliminado: el negocio ya no lo ve y no cuenta en
+los números del aviso (RF-TAL-21). (Cambio del 9-dic-2026, R10: antes, su
+postulación seguía activa, y sus entrevistas y mensajes pasaban a eliminados.) Se puede repetir sin daño, y queda en una lista aparte para
 volver a olvidar después de restaurar una copia.
 
 **De fábrica.** Nada: es igual para toda persona.
@@ -506,6 +571,8 @@ volver a olvidar después de restaurar una copia.
 - Dado un pedido de olvidar repetido, entonces da lo mismo que uno.
 - Dado una persona olvidada, entonces su identificador resumido queda en la
   lista para volver a olvidar.
+- Dado una persona olvidada, entonces su postulación, sus entrevistas y sus
+  mensajes quedan eliminados, y el aviso deja de contarla.
 
 ## RF-TAL-17 Reportar un aviso
 
@@ -522,6 +589,11 @@ equipo: deja de mostrarse y sus entrevistas vigentes se cancelan por
 Coddvisor. Si el negocio vuelve a publicar un aviso retirado, espera otra
 vez al equipo, como un primer aviso. «Posible trata» va primero en la cola.
 Nunca se guarda la IP ni se dice al negocio ni al equipo quién reportó.
+Reportar no deja marca en el aviso ni en nada que lea el negocio. El caso
+queda escrito con lo que pasó: desestimado, o retirado por el equipo, que no
+se confunde con un aviso que el negocio cerró. (Cambio del 9-dic-2026, R10:
+antes, la base dejaba una marca en la fila del aviso, en su cara pública y en
+el motivo, y guardaba desestimar como «aprobada» y retirar como «rechazada».)
 (Cambio del 7-dic-2026: antes, la regla solo decía que el reporte llega a la
 cola del equipo con un motivo de una lista cerrada, y no había nada de
 fábrica.)
@@ -542,8 +614,11 @@ tope, el reporte solo se cuenta), los reportes por cuenta al día (10, que
 suman también los que solo se contaron) y los
 días tras desestimar (7: antes, un reporte se suma al caso desestimado;
 después, si el aviso cambió de versión o si el motivo es más grave que los del
-caso desestimado, abre uno nuevo). Pasado el tope del día, el reporte se
-cuenta por motivo y su motivo sube igual la prioridad del caso; el primer
+caso desestimado, abre uno nuevo). El día de los dos topes es el del
+calendario del país, como en las lecturas: en el Perú empieza a la medianoche
+de Lima. (Cambio del 9-dic-2026, R10: antes no decía qué día, y la base
+contaba las últimas 24 horas para la cuenta y el día UTC para el aviso.)
+Pasado el tope del día, el reporte se cuenta por motivo y su motivo sube igual la prioridad del caso; el primer
 reporte de un caso nuevo se guarda siempre. Lo que solo se cuenta no guarda su
 número de operación: repetirlo suma otra vez a la cuenta de ese día, porque
 guardarlo sería una fila por reporte, lo que el tope evita (D3); lo decide la
@@ -563,6 +638,8 @@ reporta demasiado.
 - Dado un motivo que no es de la lista, entonces se rechaza.
 - Dada una cuenta que llegó a su tope del día, entonces responde 429 con
   cuándo se libera.
+- Dado un tope del día alcanzado a las 11 de la noche en Lima, cuando pasa la
+  medianoche de Lima, entonces se libera, el de la cuenta y el del aviso.
 - Dado un aviso que pasó su tope del día, entonces el reporte se cuenta sin
   guardarse, por motivo, y un «posible trata» de más sube el caso al primer
   lugar.
@@ -579,6 +656,12 @@ reporta demasiado.
   de mostrarse con su motivo y sus entrevistas vigentes quedan canceladas por
   Coddvisor.
 - Dado un caso, cuando el equipo lo lee, entonces no sabe quién reportó.
+- Dado un reporte, entonces la fila del aviso, su cara pública y el motivo
+  quedan como estaban: nada que lea el negocio cambia.
+- Dado un caso de reportes, cuando el equipo lo desestima, entonces queda
+  desestimado; cuando retira el aviso, queda retirado por el equipo; y un
+  caso que se cerró porque el negocio cerró su aviso no cuenta como retirado
+  por el equipo.
 - Dada la persona que bloqueó al negocio, cuando reporta el aviso de su
   postulación aunque esté cerrado, entonces llega; otra cuenta recibe 404.
 
@@ -639,7 +722,11 @@ quién reportó, en los casos resueltos hace más de su plazo. También vacía e
 correo de una invitación a un negocio que venció sin aceptarse, y el de su
 alta permitida, que deja de valer. (Cambio del 8-dic-2026: antes, el correo
 de una invitación vencida quedaba en su alta permitida.) Lo que se vacía
-queda vacío, como al olvidar, y los libros no cambian. Si la persona está
+queda vacío y eliminado, como al olvidar (RF-TAL-16): el aviso deja de contar
+esa postulación. Los libros no cambian. Cada vuelta lee solo lo que le falta
+vaciar, no toda la historia, y un aviso que se vuelve a publicar se vacía otra
+vez cuando termina. (Cambio del 9-dic-2026, R10: antes, la postulación vaciada
+seguía activa y contaba, y cada vuelta releía todos los avisos terminados.) Si la persona está
 haciendo algo en ese momento, el trabajo la salta y la toma en la vuelta
 siguiente. Correrlo dos veces, o dos a la vez, no vacía nada dos veces.
 
@@ -674,6 +761,12 @@ en un caso resuelto (180).
 - Dada una invitación que venció sin aceptarse, cuando corre el trabajo,
   entonces queda vencida y sin correo, su alta permitida queda inactiva y sin
   el correo, y una invitación vigente no cambia.
+- Dada una postulación vaciada, entonces queda eliminada y el aviso deja de
+  contarla.
+- Dado un aviso que una vuelta ya vació, cuando corre la siguiente, entonces
+  no lo vuelve a leer.
+- Dado un aviso vaciado que se vuelve a publicar, cuando termina otra vez y
+  pasa el plazo, entonces sus postulaciones nuevas se vacían.
 
 ## RF-TAL-21 Nada automático ordena, filtra ni esconde a quien postula
 
