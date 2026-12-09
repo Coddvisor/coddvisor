@@ -44,7 +44,7 @@ Lo que encontró el recorrido del código antes de planear:
 | # | Qué | Dónde | Cumple |
 |---|---|---|---|
 | A | El servidor como función de Supabase: un arranque delgado y un solo archivo empaquetado desde el árbol de pnpm, con las mismas versiones que prueba `pnpm-lock.yaml` | `aplicaciones/servidor/src/edge/talento.ts`, `vite.edge.config.ts`, `supabase/config.toml` | RNF-SEG-01, RNF-PRI-04 |
-| B | La puerta del servidor: sin `x-coddvisor-repartidor` responde 403 antes de abrir la base; la IP sale de `x-coddvisor-ip` y solo se cree con el secreto; las conexiones por copia del motor son un dato | `aplicaciones/servidor/src/app.ts`, `entorno.ts` | RNF-SEG-01 |
+| B | La puerta del servidor: sin `x-coddvisor-repartidor` responde 403 antes de abrir la base; la IP sale de `x-coddvisor-ip` y solo se cree con el secreto; las conexiones por copia del motor son un dato | `aplicaciones/servidor/src/puerta.ts`, `src/edge/servir.ts`, `entorno.ts` | RNF-SEG-01 |
 | C | `Buffer` se importa de `node:buffer` (ordenar) | Los tres archivos del hallazgo 2 | RNF-SEG-01 |
 | D | El repartidor que ya existe suma una dirección Talento opcional, con su función, su secreto y `x-region`; el panel pasa a ser opcional. Talento de prueba se despliega como un Worker aparte | `sistema/aplicaciones/repartidor/`, `sistema/herramientas/repartidor/despliegue.ts` | RNF-SEG-01, RNF-PRI-04 |
 | E | La cola en la base: pgmq como esquema de proveedor, con su SQL tal cual y su versión fija, y el esquema `cola`, solo de funciones (`encolar`, `tomar`, `terminar`, `reintentar`, `abandonar`, `hay_pendientes`) | Migración nueva en `paquetes/base/migraciones/`, `paquetes/base/verificador.ts`, `candado.ts` | RF-TAL-04, RF-TAL-20, RNF-PRO-05 |
@@ -107,6 +107,19 @@ No son tareas de código. Van antes de desplegar (solicitud 4):
   tamaño de una función. Si el módulo de cuentas no corre en el motor, la
   salida alquilada pide una tarjeta: contradice lo decidido y **vuelve a la
   fundadora** antes de seguir.
+- Lo que encontró la solicitud 1 (9-dic-2026), probado en la imagen del
+  motor v1.74.3 con los topes del plan gratis [código]:
+  - El motor no trae `Buffer`, `setImmediate` ni `clearImmediate` como
+    globales. El paquete los importa de `node:buffer` y `node:timers` al
+    empezar (`vite.edge.config.ts`).
+  - El motor no implementa la lectura en un búfer propio de `node:net`, que
+    postgres.js usa si cree estar en Node o en Deno. La conexión va con
+    `onread: false` en Node y en el motor (`src/conexion.ts`); sin eso, la
+    prueba de T1 falla al entrar.
+  - `AsyncLocalStorage` y AES-GCM de `node:crypto` corren.
+  - El paquete pesa unos 2,9 MB, contra un tope de 20 MB por función
+    [proveedor]. La conexión sobre PGlite vive aparte
+    (`src/conexion-pglite.ts`) para que el paquete no la cargue.
 
 **2. La puerta usa el mismo contrato que el servicio del sistema.**
 - Se decidió: `x-coddvisor-repartidor`, `x-coddvisor-ip` y `x-region`, y 403
@@ -115,6 +128,14 @@ No son tareas de código. Van antes de desplegar (solicitud 4):
   frontera.
 - Se rompe si: alguien llama la dirección de Supabase directo y la revisión
   falta. La prueba de T5 lo cubre y el despliegue lo comprueba (T42).
+- Dónde vive (9-dic-2026, al construir T5): la pone el arranque del motor
+  (`src/edge/servir.ts`) delante de la app, y el entorno del motor exige el
+  secreto (`REPARTIDOR_SECRETO`) y lee la IP de `x-coddvisor-ip`. En Node
+  (las pruebas, el ensayo local, `pnpm arrancar`) no hay repartidor delante,
+  así que no va dentro de `crearApp`: cada prueba en Node cargaría un secreto
+  inventado que no prueba nada. Se rompe si un día el servidor corre en Node
+  detrás del repartidor (la salida alquilada de la decisión 1): ese arranque
+  tendría que poner la misma puerta.
 
 **3. El repartidor que ya existe suma una dirección, y cada entorno se
 despliega aparte.**
@@ -258,6 +279,8 @@ migraciones.**
 Las de la base corren en PGlite. Las carreras y el guion de plataforma corren
 en la imagen de Supabase de la base real (17.12); las carreras que hoy usan
 17.11 pasan a esa imagen. El motor corre en la imagen del motor de Supabase.
+Las dos imágenes van fijadas por su huella y se bajan del registro de GitHub,
+como en el ensayo en Supabase: el de Amazon frena a quien baja sin cuenta.
 
 | Código | Caso | Prueba |
 |---|---|---|

@@ -224,7 +224,8 @@ servidor de Fly en São Paulo.
    Vive en los secretos de Cloudflare y de Fly, nunca en el repositorio
    (RNF-SEG-02), y se puede rotar con dos valores vigentes a la vez.
 2. **El servidor rechaza lo que no trae la puerta.** Todo pedido a `/api` sin
-   el secreto, o con uno que no coincide, responde 404 antes de abrir la base.
+   el secreto, o con uno que no coincide, responde 403 antes de abrir la base,
+   como el servicio del sistema (R9, decisión 2).
    Así nadie llega al servidor saltándose la puerta, sus frenos y su caché.
 3. **La cookie.** `__Host-coddvisor-talento`: HttpOnly, Secure, SameSite=Lax,
    `Path=/` y sin `Domain`, así queda atada a talento.coddvisor.com y ningún
