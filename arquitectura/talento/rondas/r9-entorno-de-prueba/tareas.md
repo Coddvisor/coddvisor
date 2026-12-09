@@ -12,31 +12,31 @@ empieza por su prueba.
 - [x] T1 La prueba que falla: el servidor empaquetado en la imagen del motor
   de Supabase, con la base 17.12 y el Google falso. Cumple: RNF-SEG-01.
   Hecho cuando: `motor/entrar-en-el-motor.test.ts` levanta las tres piezas y
-  falla porque el arranque no existe.
+  falla porque el arranque no existe. (hecha por FE, 2026-12-09)
 - [x] T2 Importar `Buffer` de `node:buffer` en los tres archivos que lo usan
   sin importarlo (ordenar). Cumple: RNF-SEG-01. Hecho cuando: `pnpm
-  verificar` pasa sin ningún otro cambio.
+  verificar` pasa sin ningún otro cambio. (hecha por FE, 2026-12-09)
 - [x] T3 El arranque `src/edge/talento.ts`, su empaquetado y
   `supabase/config.toml`. Necesita: T1, T2. Cumple: RNF-SEG-01. Hecho
   cuando: T1 pasa (salud, alta con el Google falso, cookie y perfil; sin
   alta, no nace la cuenta). Si no pasa por una librería, se detiene y vuelve
-  a la fundadora (decisión 1). Pasó: el motor pidió `Buffer`, `setImmediate`
-  y `clearImmediate` de `node:` y `onread: false` en postgres.js (decisión 1,
-  lo que encontró la solicitud 1).
+  a la fundadora (decisión 1). (hecha por FE, 2026-12-09)
 - [x] T4 La prueba del paquete: solo `node:` queda afuera y el tamaño queda
   bajo el tope. Necesita: T3. Cumple: RNF-SEG-01. Hecho cuando:
   `empaquetado.test.ts` pasa, y falla si se agrega una importación suelta.
+  (hecha por FE, 2026-12-09)
 - [x] T5 La puerta, con la prueba primero. Cumple: RNF-SEG-01. Hecho cuando:
   `puerta.test.ts` pasa: 403 sin el secreto, la IP solo con el secreto, y la
-  base no se abre. `empleo.md` dice 403 en el mismo cambio.
+  base no se abre. (hecha por FE, 2026-12-09)
 - [x] T6 Las conexiones por copia del motor como dato del entorno. Cumple:
   RNF-SEG-01. Hecho cuando: `entorno.test.ts` cubre el valor por defecto y
-  el tope.
+  el tope. (hecha por FE, 2026-12-09)
 - [x] T7 Dos negocios en el motor. Necesita: T3, T5. Cumple: RNF-SEG-01.
   Hecho cuando: `motor/aislamiento-en-el-motor.test.ts` pasa.
+  (hecha por FE, 2026-12-09)
 - [x] T8 Las carreras pasan a la imagen de Supabase de la base real (17.12).
   Cumple: RNF-PRO-05. Hecho cuando: `carreras/supabase.ts` usa esa imagen y
-  todas pasan.
+  todas pasan. (hecha por FE, 2026-12-09)
 
 ## Solicitud 2: la cola en la base, y pg-boss se va
 
@@ -177,9 +177,8 @@ Antes de desplegar, un administrador hace los pasos A1 a A7 del plan.
   que una base real incluye la de prueba; «El entorno» del ensayo de salida
   trae los pasos de verdad; la guía del administrador
   (`aplicaciones/servidor/supabase/LEEME.md`), con cómo reanudar tras una
-  pausa; y, en `empleo.md`, que el servidor corre en Supabase (el 403 ya va
-  en T5). Necesita: T46. Cumple: RNF-PRO-05, RNF-SEG-05. Hecho cuando:
-  `pnpm verificar` pasa.
+  pausa; y el 403 en `empleo.md`. Necesita: T46. Cumple: RNF-PRO-05,
+  RNF-SEG-05. Hecho cuando: `pnpm verificar` pasa.
 
 ## Solicitud 5: la comprobación
 
