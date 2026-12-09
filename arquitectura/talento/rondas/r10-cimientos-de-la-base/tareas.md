@@ -31,12 +31,12 @@ solicitud, como hizo R9 con su solicitud 1.
 
 ## Solicitud 2: las puertas con el dueño de su área (migración 1)
 
-- [ ] T4 La prueba de control de RNF-SEG-01: con el rol que migra como el
+- [x] T4 La prueba de control de RNF-SEG-01: con el rol que migra como el
   `postgres` de Supabase, una puerta sin filtro cuyo dueño es ese rol deja
   ver otro negocio, y con el rol de su área no. Necesita: T3. Cumple:
   RNF-SEG-01. Hecho cuando: falla porque los roles de área no existen, y la
   solicitud dice cuántas pruebas fallan si el rol que migra se salta la
-  seguridad por fila antes del cambio de dueño.
+  seguridad por fila antes del cambio de dueño. (hecha por FE, 2026-12-09)
 - [ ] T5 Los tres roles de puertas, `grant … to current_user` y
   `nucleo.preparar_puerta`, con CV028 si un rol ya existe con más permisos.
   Necesita: T4. Cumple: BD-14, RNF-SEG-01. Hecho cuando: T4 pasa.
