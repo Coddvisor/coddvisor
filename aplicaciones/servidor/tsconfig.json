@@ -14,5 +14,5 @@
     "noEmit": true,
     "skipLibCheck": true
   },
-  "include": ["src/**/*.ts", "pruebas/**/*.ts"]
+  "include": ["src/**/*.ts", "pruebas/**/*.ts", "vite.edge.config.ts"]
 }

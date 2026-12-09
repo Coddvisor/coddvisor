@@ -50,6 +50,8 @@ next-env.d.ts
 coverage/
 # Lo que corrió Vitest, para el informe por ola (herramientas/pruebas-corridas.ts)
 .resultados/
+# El paquete del servidor para el motor de Supabase (R9): lo arma `pnpm empaquetar-motor`.
+aplicaciones/servidor/supabase/functions/
 # Storybook construido y lo que deja Playwright (informes, trazas y capturas de
 # una prueba que falló).
 .storybook-construido/

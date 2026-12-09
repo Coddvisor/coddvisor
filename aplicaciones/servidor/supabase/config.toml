@@ -1,0 +1,12 @@
+# La configuración de Supabase para el servidor de Talento (R9). La lee la CLI
+# de Supabase al desplegar la función (T42). Solo dice cómo se arma la
+# función: nadie hace «config push» con este archivo.
+project_id = "coddvisor-talento"
+
+[functions.talento]
+# Talento entra con la cookie de su sesión, no con un pase de Supabase en el
+# encabezado Authorization: la función no lo pide.
+verify_jwt = false
+# El paquete que arma `pnpm empaquetar-motor` (vite.edge.config.ts). No se
+# versiona.
+entrypoint = "./functions/talento/index.js"

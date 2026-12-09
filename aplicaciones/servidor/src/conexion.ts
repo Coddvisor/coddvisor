@@ -23,7 +23,10 @@ export interface Conexion extends BaseDeLaApp {
  * que hereda coddvisor_autenticacion y nada más.
  */
 export async function conexionPostgres(url: string, urlAutenticacion: string): Promise<Conexion> {
-  const opciones = { prepare: false, onnotice: () => {} } as const;
+  // onread: false, porque el motor de Supabase no implementa la lectura en un
+  // búfer propio de node:net, que postgres.js usa si cree estar en Node o en
+  // Deno. En Node no cambia lo que hace: solo lee como cualquier conexión (R9).
+  const opciones = { prepare: false, onread: false, onnotice: () => {} } as const;
   const deAutenticacion = postgres(urlAutenticacion, opciones);
   const deLaApp = postgres(url, opciones);
   return {

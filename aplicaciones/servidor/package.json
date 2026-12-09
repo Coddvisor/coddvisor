@@ -15,7 +15,8 @@
     "pruebas": "vitest run",
     "arrancar": "node src/arranque.ts",
     "arrancar-trabajos": "node src/arranque-trabajos.ts",
-    "sembrar-ensayo": "node src/sembrar-ensayo.ts"
+    "sembrar-ensayo": "node src/sembrar-ensayo.ts",
+    "empaquetar-motor": "vite build --config vite.edge.config.ts"
   },
   "dependencies": {
     "@coddvisor/empleo": "workspace:*",
@@ -37,6 +38,7 @@
     "@types/node": "catalog:",
     "testcontainers": "catalog:",
     "typescript": "catalog:",
+    "vite": "catalog:",
     "vitest": "catalog:"
   }
 }
