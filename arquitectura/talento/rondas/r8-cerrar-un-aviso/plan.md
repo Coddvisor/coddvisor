@@ -28,6 +28,11 @@ caminos por los que el plan aprobado entregaba el celular a un negocio que no
 debía recibirlo, y la fundadora decidió cuatro puntos. El plan ya los trae, y
 la sección «Cambios del 9-dic-2026», al final, dice qué cambió y por qué.
 
+Ese mismo día se aprobó R10 (`../r10-cimientos-de-la-base/`), que arregla la
+base antes de la primera base real. R10 reemplaza funciones que R8 también
+reemplaza y les cambia el nombre a columnas que R8 usa. La decisión 14 dice
+cómo R8 parte de lo que deja R10.
+
 ## Lo que se construye
 
 Todo vive en el módulo `empleo`. No se suma ninguna dependencia entre
@@ -35,7 +40,7 @@ módulos, y la tabla de `../../../bases/05-modulos.md` no cambia.
 
 | # | Qué | Dónde | Cumple |
 |---|---|---|---|
-| A | Dos situaciones nuevas de la postulación, `aviso_cerrado` y `aviso_vencido`, con sus transiciones de `quien = 'aviso'` (la regla `transicion_quien_valido` suma `aviso`), la salida de la persona y una sola regla de lectura, `empleo.postulacion_a_la_vista`. La tabla rechaza todo cambio de situación que el catálogo no permite (decisión 12) | migración nueva en `paquetes/base/migraciones/`, después de `20261214090000` | RF-TAL-23, RF-TAL-12 |
+| A | Dos situaciones nuevas de la postulación, `aviso_cerrado` y `aviso_vencido`, con sus transiciones de `quien = 'aviso'` (la regla `transicion_quien_valido` suma `aviso`), la salida de la persona y una sola regla de lectura, `empleo.postulacion_a_la_vista`. La tabla rechaza todo cambio de situación que el catálogo no permite (decisión 12) | migración nueva en `paquetes/base/migraciones/`, después de la última de R10 (decisión 14) | RF-TAL-23, RF-TAL-12 |
 | B | El cupo cuenta solo lo que se lee como enviado; `se_libera_en` toma el fin del aviso | `empleo.cupo_ocupado` | RF-TAL-23 |
 | C | La salida de Me interesa: `me_interesa → para_la_proxima` y `me_interesa → esta_vez_no` para el negocio, con su motivo; cancela la entrevista vigente en la misma operación, con el mismo núcleo que cancelarla: una aceptada que todavía no ocurre cuenta como cancelación del negocio (decisión 6) | `empleo.transicion`, `empleo.responder` | RF-TAL-12, RF-TAL-14 |
 | D | El negocio no le responde a lo que ya se lee cerrado (error nuevo CV094, «La postulación ya terminó»), y ninguna lectura del negocio ofrece toques sobre eso | `empleo.responder`, `empleo.leer_postulaciones`, `empleo.postulaciones_del_aviso`, `empleo.seguimiento_de_postulacion` | RF-TAL-23 |
@@ -324,6 +329,51 @@ lectura.**
 - Se rompe si: una puerta futura lee el lugar de la entrevista desde el
   aviso. Ana iría a la dirección nueva sin que nadie le avise.
 
+**14. R8 parte de lo que deja R10** (decidió FE, 2026-12-09).
+
+- Se decidió: la solicitud 1 (la maqueta y el prototipo) no toca la base y
+  puede ir cuando quiera. Las solicitudes 2 a 5 empiezan cuando las
+  solicitudes 1 a 6 de R10 estén en `main`, y parten de lo que dejan:
+  - **Las funciones.** Cada función que R8 reemplaza parte de la versión que
+    deja R10: su solicitud 6 reemplaza toda función que usa un nombre viejo.
+    Dos cambios de R10 tienen que seguir en pie. `cerrar_aviso` cierra el
+    caso de la cola del equipo con `cerrada_por_el_negocio`, y una regla ata
+    esa palabra a su motivo de entrada (R10, solicitud 6). Y la escritura de
+    la cara pública, hoy en `exponer_aviso` y desde T28 en
+    `exponer_aviso_hasta`, deja vacío `vaciado_en` al volver a publicar
+    (R10, solicitud 5).
+  - **Los nombres.** R8 usa los nuevos: `lado_que_cancelo` al cancelar con
+    Esta vez no; `requiere_experiencia` y `tiene_ruc_activo_y_habido` en lo
+    público; `fecha_del_mes` al gastar una renovación.
+  - **Lo eliminado no cuenta.** Desde R10, lo vaciado y lo olvidado quedan
+    `eliminado`. `postulacion_a_la_vista`, la vista del cierre, el cierre, el
+    cupo y `quienes_esperan` lo dejan fuera, como los conteos del aviso.
+  - **Las reglas del aviso.** La base rechaza un aviso publicado o pausado
+    sin sus dos fechas, y uno rechazado sin motivo (R10, solicitud 3).
+    Cerrar, corregir y volver a publicar nunca dejan un aviso así.
+  - **Las puertas.** Cada puerta nueva llama a `nucleo.preparar_puerta` en su
+    migración. Lo es también la que cambia de firma (`cerrar_aviso`,
+    `retirar_postulacion`), porque la vieja se elimina. Si una puerta de R8
+    lee o escribe una tabla que ninguna puerta de empleo usaba, su migración
+    le da ese permiso al rol de puertas de empleo, tabla por tabla (R10,
+    solicitud 2).
+  - **La lista acotada.** Avisos parecidos usa
+    `empleo.dias_de_publicacion_mas_largos()` y la consulta que exporta R10
+    (solicitud 5).
+  - **Los códigos.** R8 tiene CV094; R10, CV095 a CV097.
+  - **La foto del esquema.** Cada migración de R8 la rehace (`pnpm foto`), y
+    su solicitud muestra la diferencia.
+- Se descartó: hacer R8 antes y que R10 rehaga lo que deje, como permitía el
+  plan de R10. Las dos rondas reescribirían las mismas funciones dos veces.
+  Además, R10 es la que espera la primera base real (la solicitud 4 de R9):
+  cada cambio de R8 unido antes la atrasaría.
+- Se rompe si: R10 se traba antes de su solicitud 6, y R8 queda parado con
+  ella. La salida es lo que se descartó, y se decide en ese momento. Con
+  este orden, además, la solicitud 4 de R9 puede migrar la base de prueba
+  antes que R8. Entonces el hallazgo de arriba («no llegaron a ninguna base
+  real») deja de valer: las migraciones de R8 corren sobre datos del ensayo
+  y, una vez aplicadas, ya no se corrigen (BD-15).
+
 ## Pruebas
 
 Cada prueba nombra el código y el caso que cubre. Las de la base corren sobre
@@ -399,13 +449,14 @@ Además:
   hoy; `quienes_esperan` recibe como mucho 50 avisos.
 - **Un segundo país.** Solo suma una fila de política. Avisos parecidos
   filtra dentro del país del aviso.
-- **Las puertas en la base real.** Hoy las funciones definer pertenecen a
-  quien migra. En Supabase ese rol se salta la seguridad por fila, y en las
-  pruebas no, así que una consulta que olvida su `where` pasa la prueba y en
-  la base real muestra filas ajenas. Se arregla aparte, antes de la primera
-  base real (la revisión de la base, hallazgo 1). Mientras tanto, cada
-  consulta de R8 filtra por negocio y por cuenta en su `where`, además de
-  abrir la puerta, y la revisión adversaria revisa cada `where`.
+- **Las puertas en la base real.** Desde R10 (solicitud 2, #321), cada
+  puerta es de un rol de su área que no se salta la seguridad por fila, y
+  las pruebas migran con un rol como el de la base real. Una consulta que
+  olvida su `where` falla en las pruebas, salvo sobre las tablas de control,
+  que no tienen seguridad por fila (`../../propuestas/talento.md`, R10,
+  punto 4). Por eso cada consulta de R8 sigue filtrando por negocio y por
+  cuenta en su `where`, además de abrir la puerta, y la revisión adversaria
+  revisa cada `where`.
 - **El rediseño en camino.** Las etapas 3b a 3e tocan el mismo `app.js`.
   Esta ronda va antes, y la etapa siguiente parte de lo que deje.
 
@@ -420,7 +471,8 @@ Además:
   (`el_proceso_sigue`).
 - No nace una situación «contratada».
 - El reloj del anonimizado (RF-TAL-20) sigue igual.
-- `empleo.aviso` no cambia, ni los tipos de `publicacion_usada`.
+- R8 no cambia `empleo.aviso` ni los tipos de `publicacion_usada`: usa los
+  nombres que les deja R10.
 - `empleo.resolver_revision` no se toca: `exponer_aviso` queda como envoltorio
   de `exponer_aviso_hasta`.
 - Nada baja al teléfono.
@@ -464,3 +516,12 @@ se hizo antes de escribir código. Cambió el plan así:
   las demás puertas.
 - **Filas D y M.** Las lecturas que la revisión encontró mirando la
   situación guardada pasan por `postulacion_a_la_vista`.
+
+Después, con R10 aprobada:
+
+- **Decisión 14, nueva.** R8 parte de lo que deja R10: sus solicitudes 2 a 5
+  esperan a las solicitudes 1 a 6 de R10. Lo decidió FE. El plan de R10 ya
+  anotaba lo que toca a R8; aquí queda del lado de quien escribe R8.
+- **Riesgos, las puertas en la base real.** R10 ya les dio dueño (#321). Se
+  queda el filtro en cada `where`, por las tablas de control.
+- **Fila A.** La migración va después de la última de R10.
