@@ -24,10 +24,10 @@ solicitud, como hizo R9 con su solicitud 1.
 - [x] T2 La prueba de la foto, que falla porque no hay foto. Cumple: BD-15.
   Hecho cuando: «BD-15: la foto del esquema dice lo mismo que las
   migraciones» falla por la razón esperada. (hecha por FE, 2026-12-09)
-- [ ] T3 La foto: `foto.ts`, `fotografiar.ts`, `pnpm foto`, los archivos de
+- [x] T3 La foto: `foto.ts`, `fotografiar.ts`, `pnpm foto`, los archivos de
   `paquetes/base/foto/` y su lugar en `pnpm verificar`; un párrafo en BD-15,
   una línea en la skill `base-de-datos` y en 06. Necesita: T1, T2. Cumple:
-  BD-15. Hecho cuando: T2 pasa, y editar una línea de la foto la hace fallar.
+  BD-15. Hecho cuando: T2 pasa, y editar una línea de la foto la hace fallar. (hecha por FE, 2026-12-09)
 
 ## Solicitud 2: las puertas con el dueño de su área (migración 1)
 

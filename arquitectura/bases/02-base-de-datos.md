@@ -1055,6 +1055,20 @@ el portero el negocio que abrió una puerta de identidad. (Cambio del
 26-nov-2026, tramo 2a de la identidad.) `migraciones.candado.json` guarda la
 huella de cada archivo. Nadie ejecuta SQL a mano en producción.
 
+Las migraciones son la historia; la foto del esquema es su resultado.
+`paquetes/base/foto/` tiene un archivo por esquema que dice cómo queda la base
+después de todas las migraciones: cada tabla con sus columnas, reglas,
+índices, disparadores, políticas y permisos, y cada función en su versión
+vigente, con su dueño y quién la ejecuta. Los roles van en `roles.sql`. Para
+saber qué hace hoy una función se lee la foto, no la última migración que la
+reemplazó. La foto no se ejecuta ni se edita: la escribe `pnpm foto` desde una
+base de prueba migrada, y una prueba de `paquetes/base`, dentro de
+`pnpm verificar`, falla si no dice lo mismo que las migraciones. Quien agrega
+una migración rehace la foto en la misma solicitud, y la revisión lee su
+diferencia, que muestra lo que la migración cambió de verdad. Deja fuera los
+esquemas de proveedor y lo que trae una extensión. (Cambio del 9-dic-2026, R10
+de Talento.)
+
 Una migración nueva va después de todas las que `main` ya tiene selladas: la
 fecha y hora de su nombre es posterior a la de la última. El migrador aplica
 en orden de nombre y se niega a aplicar una nueva que va antes de la última

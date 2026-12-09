@@ -13,6 +13,7 @@
     "preparar": "node herramientas/preparar.mjs",
     "formato": "biome check --write",
     "candado": "pnpm --filter @coddvisor/base candado",
+    "foto": "pnpm --filter @coddvisor/base foto",
     "verificar": "node herramientas/preparar.mjs && biome ci && tsc && node herramientas/funciones.mjs && node herramientas/requerimientos.mjs --antes && vitest run && turbo run tipos pruebas e2e && node herramientas/requerimientos.mjs",
     "funciones": "node herramientas/funciones.mjs"
   },

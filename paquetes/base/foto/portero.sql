@@ -1,0 +1,116 @@
+-- La foto del esquema portero: cómo queda después de todas las migraciones.
+-- La escribe `pnpm foto`; no se ejecuta ni se edita (BD-15).
+
+-- esquema portero: La única puerta que abre un negocio o una persona en una transacción, firmada por el servidor con su llave.
+-- permisos del esquema: coddvisor_app: USAGE
+
+-- Abre a la persona del equipo de Coddvisor en la transacción, sin abrir ningún negocio, si hoy es del equipo y dio su segundo paso en esta sesión y sigue vigente. Si no, no abre nada y devuelve falso.
+-- dueño: migrador; la ejecutan: coddvisor_app
+CREATE OR REPLACE FUNCTION portero.abrir_equipo(p_llave text, p_cuenta uuid, p_sesion uuid)
+ RETURNS boolean
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+begin
+  perform portero.revisar_llave(p_llave);
+  perform nucleo.firmar_contexto(null, null);
+  perform nucleo.firmar_equipo(null);
+  if not exists (select 1 from control.cuenta c where c.id = p_cuenta and c.estado = 'activo' and c.situacion = 'activa')
+     or not identidad.es_del_equipo(p_cuenta)
+     or not exists (select 1 from control.segundo_paso_dado d
+                    join control.sesion s on s.id = d.sesion_id
+                    where d.cuenta_id = p_cuenta and d.sesion_id = p_sesion and d.estado = 'activo'
+                      and d.vence_en > pg_catalog.now()
+                      and s.cuenta_id = p_cuenta and s.estado = 'activo' and s.vence_en > pg_catalog.now()) then
+    return false;
+  end if;
+  perform nucleo.firmar_contexto(null, p_cuenta);
+  perform nucleo.firmar_equipo(p_cuenta);
+  return true;
+end
+$function$
+;
+
+-- Abre el negocio en la transacción si la cuenta tiene en este momento una membresía activa en él. Si no, no abre nada y devuelve falso: el pedido responde 404.
+-- dueño: migrador; la ejecutan: coddvisor_app
+CREATE OR REPLACE FUNCTION portero.abrir_negocio(p_llave text, p_cuenta uuid, p_tenant uuid)
+ RETURNS boolean
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+begin
+  perform portero.revisar_llave(p_llave);
+  if p_tenant is null or not exists (select 1 from control.cuenta c
+                 where c.id = p_cuenta and c.estado = 'activo' and c.situacion = 'activa') then
+    perform nucleo.firmar_contexto(null, null);
+    return false;
+  end if;
+  -- Se abre para mirar, con la seguridad por fila de ese negocio, y se cierra
+  -- si la membresía no está vigente en este momento.
+  perform nucleo.firmar_contexto(p_tenant, p_cuenta);
+  if not exists (select 1 from identidad.membresia m
+                 join nucleo.tenant t on t.id = m.tenant_id
+                 where m.tenant_id = p_tenant and m.cuenta_id = p_cuenta
+                   and m.situacion = 'activa' and m.estado = 'activo' and t.estado = 'activo') then
+    perform nucleo.firmar_contexto(null, null);
+    return false;
+  end if;
+  return true;
+end
+$function$
+;
+
+-- Abre la cuenta en la transacción, sin abrir ningún negocio: para lo propio de una persona. Falso si la cuenta no está activa.
+-- dueño: migrador; la ejecutan: coddvisor_app
+CREATE OR REPLACE FUNCTION portero.abrir_persona(p_llave text, p_cuenta uuid)
+ RETURNS boolean
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+begin
+  perform portero.revisar_llave(p_llave);
+  if not exists (select 1 from control.cuenta c
+                 where c.id = p_cuenta and c.estado = 'activo' and c.situacion = 'activa') then
+    perform nucleo.firmar_contexto(null, null);
+    return false;
+  end if;
+  perform nucleo.firmar_contexto(null, p_cuenta);
+  return true;
+end
+$function$
+;
+
+-- Anota el resumen de la llave del servidor. Solo la ejecuta quien despliega (HAB-06), nunca la aplicación.
+-- dueño: migrador; la ejecutan: solo su dueño
+CREATE OR REPLACE FUNCTION portero.poner_llave(p_resumen text)
+ RETURNS void
+ LANGUAGE sql
+ SET search_path TO ''
+AS $function$
+    insert into control.llave_del_portero (id, resumen) values (nucleo.uuid_nuevo(), pg_catalog.lower(p_resumen))
+  $function$
+;
+
+-- Frena (CV035) si la llave no es una vigente del servidor. La usan solo las puertas del portero.
+-- dueño: migrador; la ejecutan: solo su dueño
+CREATE OR REPLACE FUNCTION portero.revisar_llave(p_llave text)
+ RETURNS void
+ LANGUAGE plpgsql
+ STABLE SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+begin
+  if p_llave is null or not exists (
+      select 1 from control.llave_del_portero l
+      where l.estado = 'activo'
+        and l.resumen = pg_catalog.encode(pg_catalog.sha256(pg_catalog.convert_to(p_llave, 'UTF8')), 'hex')
+        and l.vigente_desde <= pg_catalog.now()
+        and (l.vigente_hasta is null or pg_catalog.now() < l.vigente_hasta)) then
+    raise exception 'La llave del portero no es la del servidor' using errcode = 'CV035';
+  end if;
+end
+$function$
+;

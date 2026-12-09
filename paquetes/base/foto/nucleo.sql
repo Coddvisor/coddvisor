@@ -1,0 +1,822 @@
+-- La foto del esquema nucleo: cómo queda después de todas las migraciones.
+-- La escribe `pnpm foto`; no se ejecuta ni se edita (BD-15).
+
+-- esquema nucleo: El núcleo: lo que comparten todos los módulos (el dinero, el registro de tablas, los catálogos globales). No conoce módulos, países ni rubros.
+-- permisos del esquema: coddvisor_app: USAGE, coddvisor_libros: USAGE
+
+-- dominio importe: Un monto de dinero exacto, hasta 4 decimales (ESCALA_DE_LA_BASE), dentro del tope del Dinero del núcleo. Rechaza lo que no cabe; nunca redondea. Siempre va con moneda_codigo y moneda_decimales en su tabla.
+create domain nucleo.importe as numeric
+  constraint importe_exacto CHECK (((VALUE <> 'NaN'::numeric) AND ((VALUE >= '-922337203685477.5807'::numeric) AND (VALUE <= 922337203685477.5807)) AND (scale(VALUE) <= 4)));
+
+-- tabla nucleo.empresa (clase negocio; seguridad por fila: forzada): La empresa del negocio, con su identificador tributario y su país. Cómo se valida el identificador lo dice el paquete del país, no el núcleo.
+create table nucleo.empresa (
+  tenant_id uuid not null,  -- El negocio.
+  id uuid not null,  -- UUIDv7.
+  identificador_tributario text not null (estadísticas 0),  -- [personal] El identificador tributario (el RUC en el Perú), tal como lo valida el paquete del país. El de una persona natural lleva su documento de identidad.
+  pais_codigo text not null,  -- El país, en ISO 3166-1 de dos letras.
+  razon_social text (estadísticas 0),  -- [personal] La razón social que da la consulta del identificador. En una persona natural es su nombre. Vacía hasta consultarla.
+  creado_en timestamp with time zone not null,  -- Cuándo nació. Lo pone la base.
+  creado_por uuid,  -- La cuenta que la creó. Lo pone la base.
+  actualizado_en timestamp with time zone not null,  -- Cuándo cambió por última vez. Lo pone la base.
+  actualizado_por uuid,  -- La cuenta que la cambió por última vez. Lo pone la base.
+  version integer not null,  -- Sube en cada cambio. La pone la base.
+  estado text not null default 'activo'::text  -- activo: se muestra y cuenta en los reportes. inactivo: se muestra y no cuenta. eliminado: no se muestra. La fila nunca se borra.
+);
+-- regla empresa_actualizado_por_fkey: FOREIGN KEY (actualizado_por) REFERENCES control.cuenta(id) ON DELETE RESTRICT
+-- regla empresa_creado_por_fkey: FOREIGN KEY (creado_por) REFERENCES control.cuenta(id) ON DELETE RESTRICT
+-- regla empresa_estado_valido: CHECK ((estado = ANY (ARRAY['activo'::text, 'inactivo'::text, 'eliminado'::text])))
+-- regla empresa_identificador_presente: CHECK ((btrim(identificador_tributario) <> ''::text))
+-- regla empresa_pais_valido: CHECK ((pais_codigo ~ '^[A-Z]{2}$'::text))
+-- regla empresa_pkey: PRIMARY KEY (tenant_id, id)
+-- regla empresa_tenant_fkey: FOREIGN KEY (tenant_id) REFERENCES nucleo.tenant(id) ON DELETE RESTRICT
+CREATE UNIQUE INDEX empresa_pkey ON nucleo.empresa USING btree (tenant_id, id);
+CREATE TRIGGER identidad BEFORE UPDATE OF tenant_id, id ON nucleo.empresa FOR EACH ROW WHEN (((old.tenant_id IS DISTINCT FROM new.tenant_id) OR (old.id IS DISTINCT FROM new.id))) EXECUTE FUNCTION nucleo.rechazar_cambio_de_identidad();
+CREATE TRIGGER sello BEFORE INSERT OR UPDATE ON nucleo.empresa FOR EACH ROW EXECUTE FUNCTION nucleo.sellar_fila();
+CREATE TRIGGER sin_borrar BEFORE DELETE ON nucleo.empresa FOR EACH ROW EXECUTE FUNCTION nucleo.rechazar_borrado();
+CREATE TRIGGER sin_vaciar BEFORE TRUNCATE ON nucleo.empresa FOR EACH STATEMENT EXECUTE FUNCTION nucleo.rechazar_borrado();
+-- política aislamiento (todo) para public usando (tenant_id = ( SELECT nucleo.tenant_actual() AS tenant_actual)) revisando (tenant_id = ( SELECT nucleo.tenant_actual() AS tenant_actual))
+-- permisos de coddvisor_app: INSERT, SELECT, UPDATE
+-- permisos de coddvisor_libros: SELECT
+
+-- tabla nucleo.establecimiento (clase negocio; seguridad por fila: forzada): Cada local (sede) del negocio: su dirección, su división territorial y su zona horaria. En Talento se llama «local».
+create table nucleo.establecimiento (
+  tenant_id uuid not null,  -- El negocio.
+  id uuid not null,  -- UUIDv7.
+  empresa_id uuid not null,  -- La empresa a la que pertenece.
+  nombre text not null,  -- El nombre con que el dueño reconoce el local.
+  direccion text not null (estadísticas 0),  -- [personal] La dirección exacta. Nunca sale en lo público: el local de una microempresa suele ser la casa de la persona.
+  division_territorial text (estadísticas 0),  -- [personal] El código de su división territorial (el ubigeo en el Perú), si se eligió del catálogo del paquete del país. Vacío mientras ese catálogo no llega (R2). Junto con la dirección, dice dónde vive la persona.
+  zona_horaria text not null,  -- La zona horaria IANA del local: de ella sale el día de cada hecho.
+  creado_en timestamp with time zone not null,  -- Cuándo nació. Lo pone la base.
+  creado_por uuid,  -- La cuenta que lo creó. Lo pone la base.
+  actualizado_en timestamp with time zone not null,  -- Cuándo cambió por última vez. Lo pone la base.
+  actualizado_por uuid,  -- La cuenta que lo cambió por última vez. Lo pone la base.
+  version integer not null,  -- Sube en cada cambio. La pone la base.
+  estado text not null default 'activo'::text,  -- activo: se muestra y cuenta en los reportes. inactivo: se muestra y no cuenta. eliminado: no se muestra. La fila nunca se borra.
+  distrito text (estadísticas 0)  -- [personal] El nombre de su distrito, como lo escribe el dueño. Lo público muestra el distrito, nunca la dirección. Junto con la dirección, dice dónde vive la persona.
+);
+-- regla establecimiento_actualizado_por_fkey: FOREIGN KEY (actualizado_por) REFERENCES control.cuenta(id) ON DELETE RESTRICT
+-- regla establecimiento_creado_por_fkey: FOREIGN KEY (creado_por) REFERENCES control.cuenta(id) ON DELETE RESTRICT
+-- regla establecimiento_distrito_presente: CHECK (((distrito IS NULL) OR (btrim(distrito) <> ''::text)))
+-- regla establecimiento_division_territorial_presente: CHECK (((division_territorial IS NULL) OR (btrim(division_territorial) <> ''::text)))
+-- regla establecimiento_empresa_fkey: FOREIGN KEY (tenant_id, empresa_id) REFERENCES nucleo.empresa(tenant_id, id) ON DELETE RESTRICT
+-- regla establecimiento_estado_valido: CHECK ((estado = ANY (ARRAY['activo'::text, 'inactivo'::text, 'eliminado'::text])))
+-- regla establecimiento_lugar_presente: CHECK (((distrito IS NOT NULL) OR (division_territorial IS NOT NULL)))
+-- regla establecimiento_nombre_presente: CHECK ((btrim(nombre) <> ''::text))
+-- regla establecimiento_pkey: PRIMARY KEY (tenant_id, id)
+CREATE INDEX establecimiento_empresa ON nucleo.establecimiento USING btree (tenant_id, empresa_id);
+CREATE UNIQUE INDEX establecimiento_pkey ON nucleo.establecimiento USING btree (tenant_id, id);
+CREATE TRIGGER identidad BEFORE UPDATE OF tenant_id, id ON nucleo.establecimiento FOR EACH ROW WHEN (((old.tenant_id IS DISTINCT FROM new.tenant_id) OR (old.id IS DISTINCT FROM new.id))) EXECUTE FUNCTION nucleo.rechazar_cambio_de_identidad();
+CREATE TRIGGER sello BEFORE INSERT OR UPDATE ON nucleo.establecimiento FOR EACH ROW EXECUTE FUNCTION nucleo.sellar_fila();
+CREATE TRIGGER sin_borrar BEFORE DELETE ON nucleo.establecimiento FOR EACH ROW EXECUTE FUNCTION nucleo.rechazar_borrado();
+CREATE TRIGGER sin_vaciar BEFORE TRUNCATE ON nucleo.establecimiento FOR EACH STATEMENT EXECUTE FUNCTION nucleo.rechazar_borrado();
+CREATE TRIGGER zona_horaria BEFORE INSERT OR UPDATE OF zona_horaria ON nucleo.establecimiento FOR EACH ROW EXECUTE FUNCTION nucleo.revisar_zona_horaria();
+-- política aislamiento (todo) para public usando (tenant_id = ( SELECT nucleo.tenant_actual() AS tenant_actual)) revisando (tenant_id = ( SELECT nucleo.tenant_actual() AS tenant_actual))
+-- permisos de coddvisor_app: INSERT, SELECT, UPDATE
+-- permisos de coddvisor_libros: SELECT
+
+-- tabla nucleo.moneda (clase catalogo; seguridad por fila: no): Las monedas con sus decimales. Igual para todos los negocios; solo la cambia una migración. Los decimales de una moneda en uso no cambian: lo impide la clave de cada tabla con importes.
+create table nucleo.moneda (
+  codigo text not null,  -- Código ISO 4217 de tres letras.
+  simbolo text not null,  -- El símbolo con que se muestra un monto.
+  decimales smallint not null,  -- Cuántos decimales tiene la moneda, de 0 a 4 (el 4 es ESCALA_DE_LA_BASE). Mientras ninguna fila la usa se puede corregir; desde el primer uso, no.
+  creado_en timestamp with time zone not null default now(),  -- Cuándo entró la moneda al catálogo.
+  estado text not null default 'activo'::text  -- activo: se muestra y cuenta en los reportes. inactivo: se muestra y no cuenta. eliminado: no se muestra. La fila nunca se borra.
+);
+-- regla moneda_codigo_decimales_key: UNIQUE (codigo, decimales)
+-- regla moneda_codigo_valido: CHECK ((codigo ~ '^[A-Z]{3}$'::text))
+-- regla moneda_decimales_validos: CHECK (((decimales >= 0) AND (decimales <= 4)))
+-- regla moneda_estado_valido: CHECK ((estado = ANY (ARRAY['activo'::text, 'inactivo'::text, 'eliminado'::text])))
+-- regla moneda_pkey: PRIMARY KEY (codigo)
+-- regla moneda_simbolo_presente: CHECK ((btrim(simbolo) <> ''::text))
+CREATE UNIQUE INDEX moneda_codigo_decimales_key ON nucleo.moneda USING btree (codigo, decimales);
+CREATE UNIQUE INDEX moneda_pkey ON nucleo.moneda USING btree (codigo);
+-- permisos de coddvisor_app: SELECT
+-- permisos de coddvisor_libros: SELECT
+
+-- tabla nucleo.parametro_legal (clase catalogo; seguridad por fila: no): Los valores que fija la ley de cada país, con la norma que los sustenta y la fecha desde la que rigen. Se consultan con la fecha del hecho, nunca con hoy. Los siembra el paquete del país.
+create table nucleo.parametro_legal (
+  pais_codigo text not null,  -- El país cuya ley fija el valor, en ISO 3166-1 de dos letras.
+  clave text not null,  -- El nombre del parámetro, en minúsculas y con puntos: area.concepto (por ejemplo, laboral.sueldo_minimo.mensual).
+  vigente_desde date not null,  -- Primer día en que rige, en la fecha del país. Rige hasta el día anterior a la fila siguiente de la misma clave.
+  tipo text not null,  -- Cómo se lee el valor: importe (con su moneda), fraccion (numerador/denominador, exacta), entero o texto.
+  valor text not null,  -- El valor escrito como texto, para no perder decimales.
+  moneda_codigo text,  -- La moneda del valor cuando es un importe.
+  norma_fuente text not null,  -- La norma que fija el valor, por ejemplo el decreto y su número.
+  creado_en timestamp with time zone not null default now(),  -- Cuándo se cargó la fila.
+  estado text not null default 'activo'::text  -- activo: se muestra y cuenta en los reportes. inactivo: se muestra y no cuenta. eliminado: no se muestra. La fila nunca se borra.
+);
+-- regla parametro_legal_clave_valida: CHECK ((clave ~ '^[a-z][a-z0-9_]*(\.[a-z][a-z0-9_]*)+$'::text))
+-- regla parametro_legal_estado_valido: CHECK ((estado = ANY (ARRAY['activo'::text, 'inactivo'::text, 'eliminado'::text])))
+-- regla parametro_legal_importe_con_moneda: CHECK (((tipo = 'importe'::text) = (moneda_codigo IS NOT NULL)))
+-- regla parametro_legal_moneda_fkey: FOREIGN KEY (moneda_codigo) REFERENCES nucleo.moneda(codigo) ON DELETE RESTRICT
+-- regla parametro_legal_norma_presente: CHECK ((btrim(norma_fuente) <> ''::text))
+-- regla parametro_legal_pais_valido: CHECK ((pais_codigo ~ '^[A-Z]{2}$'::text))
+-- regla parametro_legal_pkey: PRIMARY KEY (pais_codigo, clave, vigente_desde)
+-- regla parametro_legal_tipo_valido: CHECK ((tipo = ANY (ARRAY['importe'::text, 'fraccion'::text, 'entero'::text, 'texto'::text])))
+-- regla parametro_legal_valor_segun_tipo: CHECK ((((tipo = 'importe'::text) AND (valor ~ '^[0-9]+(\.[0-9]{1,4})?$'::text)) OR ((tipo = 'fraccion'::text) AND (valor ~ '^[1-9][0-9]*/[1-9][0-9]*$'::text)) OR ((tipo = 'entero'::text) AND (valor ~ '^-?[0-9]+$'::text)) OR (tipo = 'texto'::text)))
+CREATE UNIQUE INDEX parametro_legal_pkey ON nucleo.parametro_legal USING btree (pais_codigo, clave, vigente_desde);
+CREATE TRIGGER sin_borrar BEFORE DELETE ON nucleo.parametro_legal FOR EACH ROW EXECUTE FUNCTION nucleo.rechazar_borrado();
+CREATE TRIGGER sin_vaciar BEFORE TRUNCATE ON nucleo.parametro_legal FOR EACH STATEMENT EXECUTE FUNCTION nucleo.rechazar_borrado();
+-- permisos de coddvisor_app: SELECT
+-- permisos de coddvisor_libros: SELECT
+
+-- tabla nucleo.tabla_registrada (clase control; seguridad por fila: no): Cada tabla del sistema con su clase. Solo se anexa. De aquí leen las herramientas; ninguna lista de tablas se escribe a mano.
+create table nucleo.tabla_registrada (
+  esquema text not null,  -- El esquema de la tabla: el de su módulo.
+  tabla text not null,  -- El nombre de la tabla, único en todo el sistema.
+  clase text not null,  -- raiz, negocio, libro, custodia, catalogo, control, comun o persona (02, «Las siete clases» y «La octava clase»). Decide aislamiento, permisos, sellos y candados.
+  creado_en timestamp with time zone not null default now(),  -- Cuándo se registró.
+  estado text not null default 'activo'::text  -- activo: se muestra y cuenta en los reportes. inactivo: se muestra y no cuenta. eliminado: no se muestra. La fila nunca se borra.
+);
+-- regla tabla_registrada_clase_valida: CHECK ((clase = ANY (ARRAY['raiz'::text, 'negocio'::text, 'libro'::text, 'custodia'::text, 'catalogo'::text, 'control'::text, 'comun'::text, 'persona'::text])))
+-- regla tabla_registrada_estado_valido: CHECK ((estado = ANY (ARRAY['activo'::text, 'inactivo'::text, 'eliminado'::text])))
+-- regla tabla_registrada_pkey: PRIMARY KEY (esquema, tabla)
+CREATE UNIQUE INDEX tabla_registrada_pkey ON nucleo.tabla_registrada USING btree (esquema, tabla);
+CREATE TRIGGER inmutable BEFORE DELETE OR UPDATE ON nucleo.tabla_registrada FOR EACH ROW EXECUTE FUNCTION nucleo.rechazar_cambio_en_libro();
+CREATE TRIGGER inmutable_al_vaciar BEFORE TRUNCATE ON nucleo.tabla_registrada FOR EACH STATEMENT EXECUTE FUNCTION nucleo.rechazar_cambio_en_libro();
+-- permisos: solo su dueño
+
+-- tabla nucleo.tenant (clase raiz; seguridad por fila: forzada): El negocio: la raíz de todo lo que es de un cliente. Nace con su empresa, su local y su dueño principal (identidad.abrir_negocio).
+create table nucleo.tenant (
+  id uuid not null,  -- UUIDv7. Es el tenant_id de todas las tablas del negocio.
+  nombre text not null (estadísticas 0),  -- [personal] El nombre con que el dueño reconoce su negocio. En una persona natural suele ser el suyo.
+  creado_en timestamp with time zone not null,  -- Cuándo nació. Lo pone la base.
+  creado_por uuid,  -- La cuenta que lo abrió. Lo pone la base.
+  actualizado_en timestamp with time zone not null,  -- Cuándo cambió por última vez. Lo pone la base.
+  actualizado_por uuid,  -- La cuenta que lo cambió por última vez. Lo pone la base.
+  version integer not null,  -- Sube en cada cambio. La pone la base.
+  estado text not null default 'activo'::text  -- activo: se muestra y cuenta en los reportes. inactivo: se muestra y no cuenta. eliminado: no se muestra. La fila nunca se borra.
+);
+-- regla sin_principal: TRIGGER DEFERRABLE INITIALLY DEFERRED
+-- regla sin_principal_al_cambiar: TRIGGER DEFERRABLE INITIALLY DEFERRED
+-- regla tenant_actualizado_por_fkey: FOREIGN KEY (actualizado_por) REFERENCES control.cuenta(id) ON DELETE RESTRICT
+-- regla tenant_creado_por_fkey: FOREIGN KEY (creado_por) REFERENCES control.cuenta(id) ON DELETE RESTRICT
+-- regla tenant_estado_valido: CHECK ((estado = ANY (ARRAY['activo'::text, 'inactivo'::text, 'eliminado'::text])))
+-- regla tenant_nombre_presente: CHECK ((btrim(nombre) <> ''::text))
+-- regla tenant_pkey: PRIMARY KEY (id)
+CREATE UNIQUE INDEX tenant_pkey ON nucleo.tenant USING btree (id);
+CREATE TRIGGER identidad BEFORE UPDATE OF id ON nucleo.tenant FOR EACH ROW WHEN ((old.id IS DISTINCT FROM new.id)) EXECUTE FUNCTION nucleo.rechazar_cambio_de_identidad();
+CREATE TRIGGER sello BEFORE INSERT OR UPDATE ON nucleo.tenant FOR EACH ROW EXECUTE FUNCTION nucleo.sellar_fila();
+CREATE TRIGGER sin_borrar BEFORE DELETE ON nucleo.tenant FOR EACH ROW EXECUTE FUNCTION nucleo.rechazar_borrado();
+CREATE CONSTRAINT TRIGGER sin_principal AFTER INSERT ON nucleo.tenant DEFERRABLE INITIALLY DEFERRED FOR EACH ROW EXECUTE FUNCTION identidad.revisar_principal();
+CREATE CONSTRAINT TRIGGER sin_principal_al_cambiar AFTER UPDATE OF estado ON nucleo.tenant DEFERRABLE INITIALLY DEFERRED FOR EACH ROW EXECUTE FUNCTION identidad.revisar_principal();
+CREATE TRIGGER sin_vaciar BEFORE TRUNCATE ON nucleo.tenant FOR EACH STATEMENT EXECUTE FUNCTION nucleo.rechazar_borrado();
+-- política aislamiento (todo) para public usando (id = ( SELECT nucleo.tenant_actual() AS tenant_actual)) revisando (id = ( SELECT nucleo.tenant_actual() AS tenant_actual))
+-- permisos de coddvisor_app: SELECT
+-- permisos de coddvisor_libros: SELECT
+
+-- Abre la puerta firmada en la transacción: mientras está abierta, la política de una tabla de la persona deja ver todas sus filas. Solo la abren las puertas definer de los módulos, que filtran por su cuenta o su negocio en cada consulta y la cierran antes de devolver. La aplicación no la ejecuta.
+-- dueño: migrador; la ejecutan: solo su dueño
+CREATE OR REPLACE FUNCTION nucleo.abrir_puerta(p_puerta text)
+ RETURNS void
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+declare
+  v_texto text := p_puerta || '|puerta|' || nucleo.marca_de_transaccion();
+begin
+  if p_puerta is null or p_puerta !~ '^[a-z][a-z_]*\.[a-z][a-z_]*$' then
+    raise exception 'Una puerta se nombra modulo.puerta' using errcode = '22023';
+  end if;
+  perform pg_catalog.set_config('coddvisor.puerta', v_texto || '|' || nucleo.firma_del_contexto(v_texto), true);
+end
+$function$
+;
+
+-- Quién actúa en la transacción: la cuenta que abrió el portero. De aquí salen creado_por y actualizado_por.
+-- dueño: migrador; la ejecutan: coddvisor_app, coddvisor_libros
+CREATE OR REPLACE FUNCTION nucleo.actor_actual()
+ RETURNS uuid
+ LANGUAGE sql
+ STABLE PARALLEL RESTRICTED
+ SET search_path TO ''
+AS $function$ select (nucleo.contexto_firmado()).cuenta $function$
+;
+
+-- Cierra la puerta firmada. La llaman las puertas definer antes de devolver; si una falla, la transacción o su punto de guardado deshacen la apertura.
+-- dueño: migrador; la ejecutan: solo su dueño
+CREATE OR REPLACE FUNCTION nucleo.cerrar_puerta()
+ RETURNS void
+ LANGUAGE sql
+ SET search_path TO ''
+AS $function$ select pg_catalog.set_config('coddvisor.puerta', '', true); $function$
+;
+
+-- El negocio y la cuenta de la transacción, si su firma cuadra con esta conexión y esta transacción. Si no, los dos vacíos: falla cerrado.
+-- dueño: migrador; la ejecutan: coddvisor_app, coddvisor_libros
+CREATE OR REPLACE FUNCTION nucleo.contexto_firmado(OUT tenant uuid, OUT cuenta uuid)
+ RETURNS record
+ LANGUAGE plpgsql
+ STABLE SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+declare
+  v_contexto text := pg_catalog.current_setting('coddvisor.contexto', true);
+  v_partes text[];
+  v_texto text;
+begin
+  if v_contexto is null or v_contexto = '' then
+    return;
+  end if;
+  v_partes := pg_catalog.string_to_array(v_contexto, '|');
+  if pg_catalog.array_length(v_partes, 1) <> 4 then
+    return;
+  end if;
+  -- De esta conexión y de esta transacción: copiado de otra, no vale.
+  if v_partes[3] is distinct from nucleo.marca_de_transaccion() then
+    return;
+  end if;
+  v_texto := pg_catalog.array_to_string(v_partes[1:3], '|');
+  if nucleo.firma_del_contexto(v_texto) is distinct from v_partes[4] then
+    return;
+  end if;
+  tenant := nullif(v_partes[1], '')::uuid;
+  cuenta := nullif(v_partes[2], '')::uuid;
+end
+$function$
+;
+
+-- Dice si un tipo es nucleo.importe o lo lleva dentro (dominio, arreglo o tipo compuesto). La usan poner_moneda y el verificador.
+-- dueño: migrador; la ejecutan: solo su dueño
+CREATE OR REPLACE FUNCTION nucleo.contiene_importe(p_tipo oid)
+ RETURNS boolean
+ LANGUAGE sql
+ STABLE
+ SET search_path TO ''
+AS $function$
+    with recursive tipos(oid) as (
+      select p_tipo
+      union
+      select x.siguiente
+      from tipos
+      join pg_catalog.pg_type t on t.oid = tipos.oid
+      cross join lateral (
+        select t.typbasetype as siguiente where t.typbasetype <> 0
+        union all select t.typelem where t.typelem <> 0 and t.typlen = -1
+        union all select a.atttypid from pg_catalog.pg_attribute a
+          where t.typrelid <> 0 and a.attrelid = t.typrelid and a.attnum > 0 and not a.attisdropped
+      ) x
+    )
+    select exists (select 1 from tipos where oid = 'nucleo.importe'::pg_catalog.regtype)
+  $function$
+;
+
+-- La cuenta de la transacción, que abrió el portero (abrir_persona o abrir_negocio). Sin cuenta abierta, NULL.
+-- dueño: migrador; la ejecutan: coddvisor_app, coddvisor_libros
+CREATE OR REPLACE FUNCTION nucleo.cuenta_actual()
+ RETURNS uuid
+ LANGUAGE sql
+ STABLE PARALLEL RESTRICTED
+ SET search_path TO ''
+AS $function$ select (nucleo.contexto_firmado()).cuenta $function$
+;
+
+-- La persona del equipo de Coddvisor que abrió el portero en esta transacción, con su segundo paso vigente. Sin eso, NULL: falla cerrado.
+-- dueño: migrador; la ejecutan: coddvisor_app
+CREATE OR REPLACE FUNCTION nucleo.equipo_actual()
+ RETURNS uuid
+ LANGUAGE plpgsql
+ STABLE SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+declare
+  v_valor text := pg_catalog.current_setting('coddvisor.equipo', true);
+  v_partes text[];
+begin
+  if v_valor is null or v_valor = '' then
+    return null;
+  end if;
+  v_partes := pg_catalog.string_to_array(v_valor, '|');
+  if pg_catalog.array_length(v_partes, 1) <> 4 or v_partes[2] <> 'equipo'
+     or v_partes[3] is distinct from nucleo.marca_de_transaccion()
+     or nucleo.firma_del_contexto(pg_catalog.array_to_string(v_partes[1:3], '|')) is distinct from v_partes[4] then
+    return null;
+  end if;
+  -- La persona del equipo es la misma cuenta que abrió el portero.
+  if nullif(v_partes[1], '')::uuid is distinct from nucleo.cuenta_actual() then
+    return null;
+  end if;
+  return nullif(v_partes[1], '')::uuid;
+end
+$function$
+;
+
+-- La firma de un contexto con el secreto de la base. Solo la usan las funciones del contexto; la aplicación no la ejecuta.
+-- dueño: migrador; la ejecutan: solo su dueño
+CREATE OR REPLACE FUNCTION nucleo.firma_del_contexto(p_texto text)
+ RETURNS text
+ LANGUAGE sql
+ STABLE SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+    select pg_catalog.encode(pg_catalog.sha256(pg_catalog.convert_to(s.valor || '|' || p_texto, 'UTF8')), 'hex')
+    from control.secreto_del_portero s
+    where s.estado = 'activo'
+  $function$
+;
+
+-- Fija el negocio y la cuenta de la transacción en curso, firmados. Solo la llama el portero, después de revisar su llave y la membresía; la aplicación no la ejecuta.
+-- dueño: migrador; la ejecutan: solo su dueño
+CREATE OR REPLACE FUNCTION nucleo.firmar_contexto(p_tenant uuid, p_cuenta uuid)
+ RETURNS void
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+declare
+  v_texto text;
+begin
+  v_texto := coalesce(p_tenant::text, '') || '|' || coalesce(p_cuenta::text, '') || '|'
+    || nucleo.marca_de_transaccion();
+  perform pg_catalog.set_config('coddvisor.contexto', v_texto || '|' || nucleo.firma_del_contexto(v_texto), true);
+end
+$function$
+;
+
+-- Fija la persona del equipo de Coddvisor de la transacción, firmada. Solo la llama portero.abrir_equipo; la aplicación no la ejecuta.
+-- dueño: migrador; la ejecutan: solo su dueño
+CREATE OR REPLACE FUNCTION nucleo.firmar_equipo(p_cuenta uuid)
+ RETURNS void
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+declare
+  v_texto text := coalesce(p_cuenta::text, '') || '|equipo|' || nucleo.marca_de_transaccion();
+begin
+  perform pg_catalog.set_config('coddvisor.equipo', v_texto || '|' || nucleo.firma_del_contexto(v_texto), true);
+end
+$function$
+;
+
+-- Qué transacción es esta: la conexión, su identificador virtual (que no se repite dentro de la conexión) y cuándo empezó. Un contexto firmado vale solo en la transacción que lo firmó.
+-- dueño: migrador; la ejecutan: solo su dueño
+CREATE OR REPLACE FUNCTION nucleo.marca_de_transaccion()
+ RETURNS text
+ LANGUAGE sql
+ STABLE
+ SET search_path TO ''
+AS $function$
+    select pg_catalog.pg_backend_pid()::text || ':'
+      || coalesce((select l.virtualxid from pg_catalog.pg_locks l
+                   where l.locktype = 'virtualxid' and l.pid = pg_catalog.pg_backend_pid() and l.granted
+                   limit 1), '') || ':'
+      || pg_catalog.date_part('epoch', pg_catalog.transaction_timestamp())::text
+  $function$
+;
+
+-- El parámetro legal que rige en un país a una fecha (la del hecho). Sin una fila vigente, CV040: nada se calcula con un valor que la ley no fija.
+-- dueño: migrador; la ejecutan: coddvisor_app, coddvisor_libros
+CREATE OR REPLACE FUNCTION nucleo.parametro_vigente(p_pais_codigo text, p_clave text, p_fecha date)
+ RETURNS nucleo.parametro_legal
+ LANGUAGE plpgsql
+ STABLE
+ SET search_path TO ''
+AS $function$
+declare
+  v_fila nucleo.parametro_legal;
+begin
+  select * into v_fila from nucleo.parametro_legal p
+    where p.pais_codigo = p_pais_codigo and p.clave = p_clave and p.vigente_desde <= p_fecha
+      and p.estado = 'activo'
+    order by p.vigente_desde desc
+    limit 1;
+  if not found then
+    raise exception 'El país % no tiene % a la fecha %', p_pais_codigo, p_clave, p_fecha
+      using errcode = 'CV040';
+  end if;
+  return v_fila;
+end
+$function$
+;
+
+-- Le pone a una tabla su columna estado (BD-18). La llama solo nucleo.preparar_tabla; nadie la escribe a mano.
+-- dueño: migrador; la ejecutan: solo su dueño
+CREATE OR REPLACE FUNCTION nucleo.poner_estado(p_tabla regclass, p_clase text)
+ RETURNS void
+ LANGUAGE plpgsql
+ SET search_path TO ''
+AS $function$
+declare
+  v_nombre text;
+begin
+  select c.relname into strict v_nombre from pg_catalog.pg_class c where c.oid = p_tabla;
+  if p_clase = 'libro' then
+    execute format('alter table %s add column estado text not null default %L constraint %I check (estado = %L)',
+      p_tabla, 'activo', v_nombre || '_estado_valido', 'activo');
+    execute format('comment on column %s.estado is %L', p_tabla,
+      'Siempre activo: un libro solo se anexa. Un error se corrige con un movimiento inverso.');
+  else
+    execute format('alter table %s add column estado text not null default %L constraint %I check (estado in (%L, %L, %L))',
+      p_tabla, 'activo', v_nombre || '_estado_valido', 'activo', 'inactivo', 'eliminado');
+    execute format('comment on column %s.estado is %L', p_tabla,
+      'activo: se muestra y cuenta en los reportes. inactivo: se muestra y no cuenta. eliminado: no se muestra. La fila nunca se borra.');
+  end if;
+end
+$function$
+;
+
+-- Ata cada columna nucleo.importe de una tabla a su moneda: el check de la fracción y la clave hacia nucleo.moneda (codigo, decimales). La llama nucleo.preparar_tabla, y quien migra la vuelve a llamar al agregar un importe a una tabla ya preparada.
+-- dueño: migrador; la ejecutan: solo su dueño
+CREATE OR REPLACE FUNCTION nucleo.poner_moneda(p_tabla regclass)
+ RETURNS void
+ LANGUAGE plpgsql
+ SET search_path TO ''
+AS $function$
+declare
+  v_nombre text;
+  v_columna name;
+  v_restriccion text;
+begin
+  select c.relname into strict v_nombre from pg_catalog.pg_class c where c.oid = p_tabla;
+  -- Un importe va en su propia columna: dentro de un dominio, un arreglo o un
+  -- tipo compuesto esquivaría su check y su moneda.
+  if exists (select 1 from pg_catalog.pg_attribute a
+             where a.attrelid = p_tabla and a.attnum > 0 and not a.attisdropped
+               and a.atttypid <> 'nucleo.importe'::pg_catalog.regtype
+               and nucleo.contiene_importe(a.atttypid)) then
+    raise exception '% guarda un importe dentro de otro tipo: va en una columna nucleo.importe', p_tabla
+      using errcode = 'CV027';
+  end if;
+  if not exists (select 1 from pg_catalog.pg_attribute a
+                 where a.attrelid = p_tabla and a.attnum > 0 and not a.attisdropped
+                   and a.atttypid = 'nucleo.importe'::pg_catalog.regtype) then
+    return;
+  end if;
+  if (select count(*) from pg_catalog.pg_attribute a
+      where a.attrelid = p_tabla and a.attnotnull and not a.attisdropped
+        and ((a.attname = 'moneda_codigo' and a.atttypid = 'pg_catalog.text'::pg_catalog.regtype)
+          or (a.attname = 'moneda_decimales' and a.atttypid = 'pg_catalog.int2'::pg_catalog.regtype))) <> 2 then
+    raise exception '% tiene importes sin moneda_codigo text not null y moneda_decimales smallint not null', p_tabla
+      using errcode = 'CV027';
+  end if;
+  -- Se puede volver a llamar al agregar un importe a una tabla ya preparada:
+  -- pone solo lo que falta.
+  for v_columna in
+    select a.attname from pg_catalog.pg_attribute a
+    where a.attrelid = p_tabla and a.attnum > 0 and not a.attisdropped
+      and a.atttypid = 'nucleo.importe'::pg_catalog.regtype
+    order by a.attnum
+  loop
+    v_restriccion := v_nombre || '_' || v_columna || '_en_su_moneda';
+    if pg_catalog.octet_length(v_restriccion) > 63 then
+      raise exception 'El nombre % pasa de 63 bytes: acorte el de la tabla o el de la columna', v_restriccion
+        using errcode = 'CV027';
+    end if;
+    if not exists (select 1 from pg_catalog.pg_constraint k where k.conrelid = p_tabla and k.conname = v_restriccion) then
+      execute format('alter table %s add constraint %I check (%I = pg_catalog.round(%I, moneda_decimales))',
+        p_tabla, v_restriccion, v_columna, v_columna);
+    end if;
+  end loop;
+  if not exists (select 1 from pg_catalog.pg_constraint k where k.conrelid = p_tabla and k.conname = v_nombre || '_moneda_fkey') then
+    execute format('alter table %s add constraint %I foreign key (moneda_codigo, moneda_decimales) references nucleo.moneda (codigo, decimales) on update restrict on delete restrict',
+      p_tabla, v_nombre || '_moneda_fkey');
+  end if;
+end
+$function$
+;
+
+-- Registra una tabla con su clase y le aplica lo que le toca: seguridad por fila, permisos, sellos, candados, la regla del dinero y su columna estado. Una de la clase persona, además, no se borra. Se llama una vez, en la migración que crea la tabla. Solo la ejecuta quien migra.
+-- dueño: migrador; la ejecutan: solo su dueño
+CREATE OR REPLACE FUNCTION nucleo.preparar_tabla(p_tabla regclass, p_clase text)
+ RETURNS void
+ LANGUAGE plpgsql
+ SET search_path TO ''
+AS $function$
+declare
+  v_esquema text;
+  v_nombre text;
+  v_filtro text;
+  v_tiene_negocio boolean;
+  v_esperada text[];
+  v_sellos text[];
+begin
+  select n.nspname, c.relname into strict v_esquema, v_nombre
+  from pg_catalog.pg_class c
+  join pg_catalog.pg_namespace n on n.oid = c.relnamespace
+  where c.oid = p_tabla;
+
+  if v_esquema = 'public' then
+    raise exception '% vive en public: cada tabla va en el esquema de su módulo', p_tabla
+      using errcode = 'CV026';
+  end if;
+  if exists (select 1 from nucleo.tabla_registrada where esquema = v_esquema and tabla = v_nombre) then
+    raise exception '%.% ya está registrada', v_esquema, v_nombre using errcode = 'CV003';
+  end if;
+  -- Una partición no hereda el disparador de truncate de su madre: hasta que
+  -- la primera tabla particionada traiga su camino, no se prepara ninguna.
+  if exists (select 1 from pg_catalog.pg_class c where c.oid = p_tabla and (c.relkind = 'p' or c.relispartition)) then
+    raise exception '% es particionada: todavía no tiene camino', p_tabla using errcode = 'CV032';
+  end if;
+
+  v_tiene_negocio := exists (select 1 from pg_catalog.pg_attribute a
+    where a.attrelid = p_tabla and a.attname = 'tenant_id' and not a.attisdropped);
+  if v_tiene_negocio and p_clase in ('catalogo', 'comun', 'control', 'persona') then
+    raise exception '% tiene tenant_id: es de un negocio, no de la clase %', p_tabla, p_clase using errcode = 'CV029';
+  end if;
+  -- La clave de cada clase: (tenant_id, id) en las de un negocio, (id) en la raíz y en la persona.
+  v_esperada := case when p_clase in ('negocio', 'libro', 'custodia') then array['tenant_id', 'id']
+                     when p_clase in ('raiz', 'persona') then array['id'] end;
+  if v_esperada is not null and v_esperada is distinct from (
+      select array_agg(a.attname::text order by k.n)
+      from pg_catalog.pg_constraint c
+      cross join lateral unnest(c.conkey) with ordinality as k(attnum, n)
+      join pg_catalog.pg_attribute a on a.attrelid = c.conrelid and a.attnum = k.attnum
+      where c.conrelid = p_tabla and c.contype = 'p') then
+    raise exception 'La clave de % no es (%): es la de la clase %', p_tabla, array_to_string(v_esperada, ', '), p_clase
+      using errcode = 'CV030';
+  end if;
+  -- Los sellos que la base va a llenar (y, en la persona, su cuenta).
+  v_sellos := case when p_clase = 'libro' then array['creado_en', 'creado_por']
+                   when p_clase in ('raiz', 'negocio', 'custodia', 'comun')
+                     then array['creado_en', 'creado_por', 'actualizado_en', 'actualizado_por', 'version']
+                   when p_clase = 'persona' then array['cuenta_id', 'creado_en', 'actualizado_en', 'version'] end;
+  if v_sellos is not null and exists (
+      select 1 from unnest(v_sellos) s(nombre)
+      where not exists (select 1 from pg_catalog.pg_attribute a
+                        where a.attrelid = p_tabla and a.attname = s.nombre and not a.attisdropped)) then
+    raise exception 'A % le faltan sellos: lleva %', p_tabla, array_to_string(v_sellos, ', ') using errcode = 'CV031';
+  end if;
+
+  -- El check del registro rechaza una clase desconocida (23514). Dos llamadas a
+  -- la vez chocan en la clave del registro: la segunda sale con CV003.
+  begin
+    insert into nucleo.tabla_registrada (esquema, tabla, clase) values (v_esquema, v_nombre, p_clase);
+  exception when unique_violation then
+    raise exception '%.% ya está registrada', v_esquema, v_nombre using errcode = 'CV003';
+  end;
+  execute format('revoke all on table %s from public', p_tabla);
+
+  if p_clase in ('raiz', 'negocio', 'libro', 'custodia') then
+    v_filtro := case when p_clase = 'raiz' then 'id' else 'tenant_id' end
+      || ' = (select nucleo.tenant_actual())';
+    execute format('alter table %s enable row level security', p_tabla);
+    execute format('alter table %s force row level security', p_tabla);
+    execute format('create policy aislamiento on %s for all using (%s) with check (%s)', p_tabla, v_filtro, v_filtro);
+  elsif p_clase = 'persona' then
+    v_filtro := 'cuenta_id = (select nucleo.cuenta_actual()) or (select nucleo.puerta_abierta())';
+    execute format('alter table %s enable row level security', p_tabla);
+    execute format('alter table %s force row level security', p_tabla);
+    execute format('create policy aislamiento on %s for all using (%s) with check (%s)', p_tabla, v_filtro, v_filtro);
+  end if;
+
+  case p_clase
+    when 'raiz' then
+      execute format('grant select on table %s to coddvisor_app, coddvisor_libros', p_tabla);
+      execute format('create trigger sello before insert or update on %s for each row execute function nucleo.sellar_fila()', p_tabla);
+      execute format('create trigger identidad before update of id on %s for each row when (old.id is distinct from new.id) execute function nucleo.rechazar_cambio_de_identidad()', p_tabla);
+    when 'negocio' then
+      execute format('grant select, insert, update on table %s to coddvisor_app', p_tabla);
+      execute format('grant select on table %s to coddvisor_libros', p_tabla);
+      execute format('create trigger sello before insert or update on %s for each row execute function nucleo.sellar_fila()', p_tabla);
+      execute format('create trigger identidad before update of tenant_id, id on %s for each row when (old.tenant_id is distinct from new.tenant_id or old.id is distinct from new.id) execute function nucleo.rechazar_cambio_de_identidad()', p_tabla);
+    when 'custodia' then
+      execute format('grant select on table %s to coddvisor_app, coddvisor_libros', p_tabla);
+      execute format('create trigger sello before insert or update on %s for each row execute function nucleo.sellar_fila()', p_tabla);
+      execute format('create trigger identidad before update of tenant_id, id on %s for each row when (old.tenant_id is distinct from new.tenant_id or old.id is distinct from new.id) execute function nucleo.rechazar_cambio_de_identidad()', p_tabla);
+    when 'comun' then
+      execute format('grant select on table %s to coddvisor_app', p_tabla);
+      execute format('create trigger sello before insert or update on %s for each row execute function nucleo.sellar_fila()', p_tabla);
+      execute format('create trigger identidad before update of id on %s for each row when (old.id is distinct from new.id) execute function nucleo.rechazar_cambio_de_identidad()', p_tabla);
+    when 'persona' then
+      execute format('grant select on table %s to coddvisor_app', p_tabla);
+      execute format('create trigger sello before insert or update on %s for each row execute function nucleo.sellar_fila_de_persona()', p_tabla);
+      execute format('create trigger identidad before update of id, cuenta_id on %s for each row when (old.id is distinct from new.id or (new.cuenta_id is not null and old.cuenta_id is distinct from new.cuenta_id)) execute function nucleo.rechazar_cambio_de_identidad()', p_tabla);
+      perform nucleo.prohibir_borrado(p_tabla);
+    when 'libro' then
+      execute format('grant select on table %s to coddvisor_app', p_tabla);
+      execute format('grant select, insert on table %s to coddvisor_libros', p_tabla);
+      execute format('create trigger sello before insert on %s for each row execute function nucleo.sellar_libro()', p_tabla);
+      execute format('create trigger inmutable before update or delete on %s for each row execute function nucleo.rechazar_cambio_en_libro()', p_tabla);
+      execute format('create trigger inmutable_al_vaciar before truncate on %s for each statement execute function nucleo.rechazar_cambio_en_libro()', p_tabla);
+      execute format('alter table %s enable always trigger inmutable', p_tabla);
+      execute format('alter table %s enable always trigger inmutable_al_vaciar', p_tabla);
+    when 'catalogo' then
+      execute format('grant select on table %s to coddvisor_app, coddvisor_libros', p_tabla);
+    when 'control' then
+      null; -- la aplicación no tiene nada en el plano de control
+  end case;
+
+  perform nucleo.poner_moneda(p_tabla);
+  perform nucleo.poner_estado(p_tabla, p_clase);
+end
+$function$
+;
+
+-- Le pone a una tabla los disparadores sin_borrar y sin_vaciar, siempre encendidos. La llama quien migra, después de nucleo.preparar_tabla.
+-- dueño: migrador; la ejecutan: solo su dueño
+CREATE OR REPLACE FUNCTION nucleo.prohibir_borrado(p_tabla regclass)
+ RETURNS void
+ LANGUAGE plpgsql
+ SET search_path TO ''
+AS $function$
+begin
+  execute format('create trigger sin_borrar before delete on %s for each row execute function nucleo.rechazar_borrado()', p_tabla);
+  execute format('create trigger sin_vaciar before truncate on %s for each statement execute function nucleo.rechazar_borrado()', p_tabla);
+  execute format('alter table %s enable always trigger sin_borrar', p_tabla);
+  execute format('alter table %s enable always trigger sin_vaciar', p_tabla);
+end
+$function$
+;
+
+-- Si una puerta definer abrió la puerta firmada en esta transacción. Copiada de otra transacción o escrita a mano, falso: falla cerrado.
+-- dueño: migrador; la ejecutan: coddvisor_app
+CREATE OR REPLACE FUNCTION nucleo.puerta_abierta()
+ RETURNS boolean
+ LANGUAGE plpgsql
+ STABLE SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+declare
+  v_valor text := pg_catalog.current_setting('coddvisor.puerta', true);
+  v_partes text[];
+begin
+  if v_valor is null or v_valor = '' then
+    return false;
+  end if;
+  v_partes := pg_catalog.string_to_array(v_valor, '|');
+  return pg_catalog.array_length(v_partes, 1) = 4 and v_partes[2] = 'puerta'
+    and v_partes[3] is not distinct from nucleo.marca_de_transaccion()
+    and nucleo.firma_del_contexto(pg_catalog.array_to_string(v_partes[1:3], '|')) is not distinct from v_partes[4];
+end
+$function$
+;
+
+-- Frena delete y truncate en una tabla que no es un libro (CV033): eliminar es cambiar su estado.
+-- dueño: migrador; la ejecutan: solo su dueño
+CREATE OR REPLACE FUNCTION nucleo.rechazar_borrado()
+ RETURNS trigger
+ LANGUAGE plpgsql
+ SET search_path TO ''
+AS $function$
+begin
+  raise exception 'En %.% no se borra: eliminar es cambiar estado a eliminado', tg_table_schema, tg_table_name
+    using errcode = 'CV033';
+end
+$function$
+;
+
+-- Frena el cambio de id o de tenant_id de una fila (CV001).
+-- dueño: migrador; la ejecutan: solo su dueño
+CREATE OR REPLACE FUNCTION nucleo.rechazar_cambio_de_identidad()
+ RETURNS trigger
+ LANGUAGE plpgsql
+ SET search_path TO ''
+AS $function$
+begin
+  raise exception 'La identidad de una fila de %.% no cambia', tg_table_schema, tg_table_name
+    using errcode = 'CV001';
+end
+$function$
+;
+
+-- Frena update, delete y truncate en lo que solo se anexa: los libros y el registro de tablas (CV002).
+-- dueño: migrador; la ejecutan: solo su dueño
+CREATE OR REPLACE FUNCTION nucleo.rechazar_cambio_en_libro()
+ RETURNS trigger
+ LANGUAGE plpgsql
+ SET search_path TO ''
+AS $function$
+begin
+  raise exception '%.% solo se anexa: un error se corrige con un movimiento inverso', tg_table_schema, tg_table_name
+    using errcode = 'CV002';
+end
+$function$
+;
+
+-- Frena (CV038) un local cuya zona horaria no es una zona IANA que la base conoce.
+-- dueño: migrador; la ejecutan: solo su dueño
+CREATE OR REPLACE FUNCTION nucleo.revisar_zona_horaria()
+ RETURNS trigger
+ LANGUAGE plpgsql
+ SET search_path TO ''
+AS $function$
+begin
+  if not exists (select 1 from pg_catalog.pg_timezone_names z where z.name = new.zona_horaria) then
+    raise exception 'La zona horaria % no existe', new.zona_horaria using errcode = 'CV038';
+  end if;
+  return new;
+end
+$function$
+;
+
+-- Pone quién y cuándo creó y modificó cada fila, y sube version. Lo hace la base: lo que mande la aplicación en esas columnas se pisa.
+-- dueño: migrador; la ejecutan: solo su dueño
+CREATE OR REPLACE FUNCTION nucleo.sellar_fila()
+ RETURNS trigger
+ LANGUAGE plpgsql
+ SET search_path TO ''
+AS $function$
+begin
+  if tg_op = 'INSERT' then
+    new.creado_en := pg_catalog.now();
+    new.creado_por := nucleo.actor_actual();
+    new.actualizado_en := new.creado_en;
+    new.actualizado_por := new.creado_por;
+    new.version := 1;
+  else
+    new.creado_en := old.creado_en;
+    new.creado_por := old.creado_por;
+    new.actualizado_en := pg_catalog.now();
+    new.actualizado_por := nucleo.actor_actual();
+    new.version := old.version + 1;
+  end if;
+  return new;
+end
+$function$
+;
+
+-- Los sellos de una tabla de control que se edita, como nucleo.sellar_fila. Corre como su dueño: el rol de Better Auth no lee el contexto.
+-- dueño: migrador; la ejecutan: solo su dueño
+CREATE OR REPLACE FUNCTION nucleo.sellar_fila_de_control()
+ RETURNS trigger
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+begin
+  if tg_op = 'INSERT' then
+    new.creado_en := pg_catalog.now();
+    new.creado_por := nucleo.actor_actual();
+    new.actualizado_en := new.creado_en;
+    new.actualizado_por := new.creado_por;
+    new.version := 1;
+  else
+    new.creado_en := old.creado_en;
+    new.creado_por := old.creado_por;
+    new.actualizado_en := pg_catalog.now();
+    new.actualizado_por := nucleo.actor_actual();
+    new.version := old.version + 1;
+  end if;
+  return new;
+end
+$function$
+;
+
+-- Pone cuándo se creó y se modificó una fila de la persona y sube version. Sin creado_por ni actualizado_por: la cuenta de la fila es la de la persona, y al olvidarla se vacía.
+-- dueño: migrador; la ejecutan: solo su dueño
+CREATE OR REPLACE FUNCTION nucleo.sellar_fila_de_persona()
+ RETURNS trigger
+ LANGUAGE plpgsql
+ SET search_path TO ''
+AS $function$
+begin
+  if tg_op = 'INSERT' then
+    new.creado_en := pg_catalog.now();
+    new.actualizado_en := new.creado_en;
+    new.version := 1;
+  else
+    new.creado_en := old.creado_en;
+    new.actualizado_en := pg_catalog.now();
+    new.version := old.version + 1;
+  end if;
+  return new;
+end
+$function$
+;
+
+-- Pone quién y cuándo anexó cada fila de un libro.
+-- dueño: migrador; la ejecutan: solo su dueño
+CREATE OR REPLACE FUNCTION nucleo.sellar_libro()
+ RETURNS trigger
+ LANGUAGE plpgsql
+ SET search_path TO ''
+AS $function$
+begin
+  new.creado_en := pg_catalog.now();
+  new.creado_por := nucleo.actor_actual();
+  return new;
+end
+$function$
+;
+
+-- El negocio activo de la transacción, que abrió el portero con su firma. Sin negocio abierto, NULL: no se ve ninguna fila de un negocio.
+-- dueño: migrador; la ejecutan: coddvisor_app, coddvisor_libros
+CREATE OR REPLACE FUNCTION nucleo.tenant_actual()
+ RETURNS uuid
+ LANGUAGE sql
+ STABLE PARALLEL RESTRICTED
+ SET search_path TO ''
+AS $function$ select (nucleo.contexto_firmado()).tenant $function$
+;
+
+-- Un UUIDv7 nuevo: ordenado por tiempo, para que las claves no se dispersen en el índice.
+-- dueño: migrador; la ejecutan: coddvisor_app, coddvisor_libros
+CREATE OR REPLACE FUNCTION nucleo.uuid_nuevo()
+ RETURNS uuid
+ LANGUAGE sql
+ PARALLEL SAFE
+ SET search_path TO ''
+AS $function$
+    select pg_catalog.encode(
+      pg_catalog.set_bit(pg_catalog.set_bit(
+        overlay(pg_catalog.uuid_send(pg_catalog.gen_random_uuid())
+          placing pg_catalog.substr(pg_catalog.int8send(
+            pg_catalog.floor(pg_catalog.date_part('epoch', pg_catalog.clock_timestamp()) * 1000)::bigint), 3)
+          from 1 for 6),
+        52, 1), 53, 1),
+      'hex')::uuid
+  $function$
+;

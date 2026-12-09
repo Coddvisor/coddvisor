@@ -10,7 +10,8 @@
   "scripts": {
     "tipos": "tsc",
     "pruebas": "vitest run",
-    "candado": "node sellar.ts"
+    "candado": "node sellar.ts",
+    "foto": "node fotografiar.ts"
   },
   "dependencies": {
     "@coddvisor/nucleo": "workspace:*",
