@@ -47,14 +47,14 @@ Si R8 o las solicitudes 5 o 6 de R10 se unieron antes, el cuerpo de
   relleno. Rehace la foto. Necesita: T1, T2. Cumple: RNF-SEG-01. Hecho
   cuando: estas pruebas pasan, T1 y T2 siguen fallando igual, y las de hoy
   pasan sin cambios. (hecha por FE, 2026-12-09)
-- [ ] T4 La cuenta de cada hija es la de su postulación. Primero sus pruebas:
+- [x] T4 La cuenta de cada hija es la de su postulación. Primero sus pruebas:
   el disparador pone en cada hija la cuenta de su postulación aunque la
   puerta mande otra; cambiarla da CV001 y vaciarla se puede; olvidar a una
   persona deja todo vacío, como hoy. Después, en la migración: el disparador
   de T3 copia también `cuenta_id` en las cuatro hijas, y la migración se
   detiene si una hija que ya existe tiene otra cuenta que su postulación.
   Rehace la foto. Necesita: T3. Cumple: RNF-SEG-01. Hecho cuando: estas
-  pruebas pasan, y `olvidar` y `trabajos` pasan sin cambios.
+  pruebas pasan, y `olvidar` y `trabajos` pasan sin cambios. (hecha por FE, 2026-12-09)
 - [ ] T5 La puerta del negocio, toda junta, porque por partes alguna prueba
   de hoy fallaría. En la migración: `hay_puerta`, `puerta_sin_negocio`,
   `negocio_de_la_puerta`, `abrir_puerta_sin_negocio` y `abrir_puerta`

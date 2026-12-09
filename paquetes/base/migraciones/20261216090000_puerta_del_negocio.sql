@@ -6,10 +6,13 @@
 -- y celular_visto). bloqueo ya lo guardaba. Lo pone la base al insertar,
 -- desde el padre, aunque quien inserta mande otro, y no cambia. Dos claves lo
 -- atan al dueño del aviso: una fila no puede decir un negocio que no es el
--- suyo.
+-- suyo. El mismo disparador pone en cada fila que cuelga de una postulación
+-- la cuenta de esa postulación: una fila hija tiene la cuenta de su
+-- postulación o ninguna.
 --
 -- Sin errores propios nuevos: cambiar el negocio de una fila es CV001, como
--- cambiar su id.
+-- cambiar su id; una fila hija que ya existe con otra cuenta que su
+-- postulación frena la migración entera (23514).
 -- Corre en una sola transacción, la del aplicador: aquí no hay begin ni commit.
 set local lock_timeout = '1s';
 
@@ -49,17 +52,18 @@ comment on function empleo.poner_el_negocio_del_aviso() is
   'Pone en una postulación nueva el negocio dueño de su aviso, aunque quien inserta mande otro.';
 revoke all on function empleo.poner_el_negocio_del_aviso() from public;
 
+-- La cuenta también: si la postulación ya se vació, la fila nace sin cuenta.
 create function empleo.poner_lo_de_su_postulacion()
 returns trigger language plpgsql set search_path = '' as $$
 begin
-  select p.negocio_id into new.negocio_id
+  select p.negocio_id, p.cuenta_id into new.negocio_id, new.cuenta_id
     from empleo.postulacion p
    where p.id = new.postulacion_id;
   return new;
 end
 $$;
 comment on function empleo.poner_lo_de_su_postulacion() is
-  'Pone en una fila nueva que cuelga de una postulación el negocio de esa postulación, aunque quien inserta mande otro.';
+  'Pone en una fila nueva que cuelga de una postulación el negocio y la cuenta de esa postulación, aunque quien inserta mande otros.';
 revoke all on function empleo.poner_lo_de_su_postulacion() from public;
 
 create trigger negocio before insert on empleo.postulacion
@@ -72,6 +76,27 @@ create trigger negocio before insert on empleo.postulacion_evento
   for each row execute function empleo.poner_lo_de_su_postulacion();
 create trigger negocio before insert on empleo.celular_visto
   for each row execute function empleo.poner_lo_de_su_postulacion();
+
+-- Lo que ya existe cumple la regla de la cuenta, o la migración no se aplica:
+-- una fila hija con otra cuenta que su postulación se revisa antes, a la
+-- vista, nunca se corrige aquí a escondidas.
+do $$
+declare
+  v_tabla text;
+  v_cuantas bigint;
+begin
+  foreach v_tabla in array array['mensaje', 'entrevista', 'postulacion_evento', 'celular_visto'] loop
+    execute pg_catalog.format(
+      'select count(*) from empleo.%I h join empleo.postulacion p on p.id = h.postulacion_id
+        where h.cuenta_id is not null and h.cuenta_id is distinct from p.cuenta_id', v_tabla)
+      into v_cuantas;
+    if v_cuantas > 0 then
+      raise exception 'empleo.% tiene % filas con otra cuenta que su postulación', v_tabla, v_cuantas
+        using errcode = '23514', hint = 'Se revisan antes de migrar: una fila hija tiene la cuenta de su postulación o ninguna.';
+    end if;
+  end loop;
+end
+$$;
 
 -- El relleno de lo que ya existe. Quien migra se salta la seguridad por fila
 -- y ve todas las filas. Pasa por el disparador de sellos: la fila cambió y su

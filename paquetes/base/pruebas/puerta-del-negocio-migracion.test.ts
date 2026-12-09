@@ -5,9 +5,9 @@
 import type { PGlite } from "@electric-sql/pglite";
 import { afterAll, assert, beforeAll, describe, it } from "vitest";
 import { aplicarMigraciones, listarMigraciones } from "../publico.ts";
-import { baseVacia, crearMigrador, MIGRADOR } from "./apoyo.ts";
-import { dosNegocios } from "./salida.ts";
-import { equipo, sembrarTalento } from "./talento.ts";
+import { baseVacia, crearMigrador, cuentaDePrueba, MIGRADOR } from "./apoyo.ts";
+import { dosNegocios, postulante } from "./salida.ts";
+import { avisoVisible, equipo, negocioNuevo, postularComo, sembrarTalento } from "./talento.ts";
 
 const ESTA = "20261216090000_puerta_del_negocio.sql";
 
@@ -20,29 +20,41 @@ const CON_NEGOCIO = [
   "celular_visto",
 ] as const;
 
-let db: PGlite;
-let antes: Map<string, number>;
-beforeAll(async () => {
+/** Una base con todas las migraciones de antes de esta. */
+async function baseDeAntes(): Promise<PGlite> {
   const todas = await listarMigraciones();
   assert.isTrue(
     todas.some((m) => m.nombre === ESTA),
     `no está ${ESTA}`,
   );
-  db = await baseVacia();
-  await crearMigrador(db);
+  const base = await baseVacia();
+  await crearMigrador(base);
   await aplicarMigraciones(
-    (sql) => db.exec(sql),
+    (sql) => base.exec(sql),
     todas.filter((m) => m.nombre < ESTA),
     MIGRADOR,
   );
-  await sembrarTalento(db);
-  await dosNegocios(db, await equipo(db));
-  antes = await versiones();
+  return base;
+}
+
+/** Aplica esta migración y las que siguen. */
+async function aplicarEsta(base: PGlite): Promise<void> {
+  const todas = await listarMigraciones();
   await aplicarMigraciones(
-    (sql) => db.exec(sql),
+    (sql) => base.exec(sql),
     todas.filter((m) => m.nombre >= ESTA),
     MIGRADOR,
   );
+}
+
+let db: PGlite;
+let antes: Map<string, number>;
+beforeAll(async () => {
+  db = await baseDeAntes();
+  await sembrarTalento(db);
+  await dosNegocios(db, await equipo(db));
+  antes = await versiones();
+  await aplicarEsta(db);
 }, 300_000);
 afterAll(async () => {
   await db.close();
@@ -81,4 +93,41 @@ describe("RNF-SEG-01: la migración llena el negocio de lo que ya existe", () =>
     assert.strictEqual(despues.size, antes.size);
     for (const [fila, v] of antes) assert.strictEqual(despues.get(fila), v + 1, fila);
   });
+});
+
+describe("RNF-SEG-01: la migración no se aplica a medias", () => {
+  it("RNF-SEG-01: si una fila hija tiene otra cuenta que su postulación, la migración no se aplica y no deja nada", async () => {
+    const base = await baseDeAntes();
+    try {
+      await sembrarTalento(base);
+      const g = await negocioNuevo(base);
+      const aviso = await avisoVisible(base, g, await equipo(base));
+      const p = await postulante(base);
+      const id = await postularComo(base, p.cuenta, aviso);
+      const otra = await cuentaDePrueba(base);
+      // Una fila que hoy ninguna puerta escribe: se pone a mano, sin disparadores.
+      await base.exec("begin");
+      await base.exec("set local session_replication_role = replica");
+      await base.query(
+        "update empleo.postulacion_evento set cuenta_id = $2 where postulacion_id = $1",
+        [id, otra],
+      );
+      await base.exec("commit");
+
+      let error: unknown = null;
+      try {
+        await aplicarEsta(base);
+      } catch (e) {
+        error = e;
+      }
+      assert.instanceOf(error, Error, "la migración se aplicó");
+      assert.strictEqual(((error as Error).cause as { code?: string }).code, "23514");
+      const columna = await base.query(
+        "select 1 from pg_catalog.pg_attribute where attrelid = 'empleo.postulacion'::regclass and attname = 'negocio_id'",
+      );
+      assert.isEmpty(columna.rows, "quedó la columna nueva");
+    } finally {
+      await base.close();
+    }
+  }, 300_000);
 });

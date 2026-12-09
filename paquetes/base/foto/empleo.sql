@@ -2570,7 +2570,7 @@ end
 $function$
 ;
 
--- Pone en una fila nueva que cuelga de una postulación el negocio de esa postulación, aunque quien inserta mande otro.
+-- Pone en una fila nueva que cuelga de una postulación el negocio y la cuenta de esa postulación, aunque quien inserta mande otros.
 -- dueño: migrador; la ejecutan: solo su dueño
 CREATE OR REPLACE FUNCTION empleo.poner_lo_de_su_postulacion()
  RETURNS trigger
@@ -2578,7 +2578,7 @@ CREATE OR REPLACE FUNCTION empleo.poner_lo_de_su_postulacion()
  SET search_path TO ''
 AS $function$
 begin
-  select p.negocio_id into new.negocio_id
+  select p.negocio_id, p.cuenta_id into new.negocio_id, new.cuenta_id
     from empleo.postulacion p
    where p.id = new.postulacion_id;
   return new;

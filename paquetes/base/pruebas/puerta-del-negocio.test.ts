@@ -486,3 +486,71 @@ describe("RNF-SEG-01: cada fila dice su negocio, y es el dueño del aviso", () =
     });
   }
 });
+
+/** Una fila de A de la tabla cuya postulación todavía tiene su cuenta, con esa cuenta. */
+async function unaDeAConCuenta(tabla: string): Promise<{ id: string; cuenta: string }> {
+  const f = await db.query<{ id: string; cuenta: string }>(
+    `select h.id, p.cuenta_id as cuenta from empleo.${tabla} h
+       join empleo.postulacion p on p.id = h.postulacion_id
+      where p.negocio_id = $1 and p.cuenta_id is not null
+      order by h.id limit 1`,
+    [r.a.negocio],
+  );
+  assert.isNotEmpty(f.rows, `A no tiene filas con cuenta en ${tabla}: la prueba no prueba nada`);
+  return f.rows[0] as { id: string; cuenta: string };
+}
+
+describe("RNF-SEG-01: la cuenta de cada fila es la de su postulación", () => {
+  for (const tabla of HIJAS) {
+    it(`RNF-SEG-01: en empleo.${tabla}, la base pone la cuenta de su postulación aunque se mande otra`, async () => {
+      const de = await unaDeAConCuenta(tabla);
+      const fila = await enTransaccion(db, async () => {
+        const sql = await copia(tabla, { cuenta_id: uuid(r.sinPostular.cuenta) });
+        return (await db.query<{ cuenta_id: string | null }>(sql, [de.id])).rows[0];
+      });
+      assert.strictEqual(fila?.cuenta_id, de.cuenta);
+    });
+  }
+
+  it("RNF-SEG-01: la cuenta de una fila hija no cambia (CV001), y vaciarla se puede", async () => {
+    const de = await unaDeAConCuenta("postulacion_evento");
+    await enTransaccion(db, async () => {
+      assert.strictEqual(
+        await codigoDeError(
+          db,
+          "update empleo.postulacion_evento set cuenta_id = $2 where id = $1",
+          [de.id, r.sinPostular.cuenta],
+        ),
+        "CV001",
+      );
+      const vacia = await db.query<{ cuenta_id: string | null }>(
+        "update empleo.postulacion_evento set cuenta_id = null where id = $1 returning cuenta_id",
+        [de.id],
+      );
+      assert.isNull(vacia.rows[0]?.cuenta_id);
+    });
+  });
+
+  it("RF-TAL-16: olvidar a una persona deja vacía la cuenta de su postulación y de todo lo que cuelga de ella, como hoy", async () => {
+    const quedan = await comoPersona(db, r.conEntrevista.p.cuenta, async () => {
+      await db.query("select empleo.olvidar_persona(gen_random_uuid())");
+      await db.exec("reset role");
+      const filas = await db.query<{ tabla: string; con_cuenta: number; todas: number }>(
+        `select x.tabla, count(*) filter (where x.cuenta_id is not null)::int as con_cuenta, count(*)::int as todas
+           from (select 'postulacion' as tabla, cuenta_id from empleo.postulacion where id = $1
+                 union all select 'mensaje', cuenta_id from empleo.mensaje where postulacion_id = $1
+                 union all select 'entrevista', cuenta_id from empleo.entrevista where postulacion_id = $1
+                 union all select 'postulacion_evento', cuenta_id from empleo.postulacion_evento where postulacion_id = $1
+                 union all select 'celular_visto', cuenta_id from empleo.celular_visto where postulacion_id = $1) x
+          group by x.tabla order by x.tabla`,
+        [r.conEntrevista.id],
+      );
+      return filas.rows;
+    });
+    assert.deepEqual(
+      quedan.map((f) => f.tabla),
+      ["celular_visto", "entrevista", "mensaje", "postulacion", "postulacion_evento"],
+    );
+    for (const f of quedan) assert.strictEqual(f.con_cuenta, 0, `${f.tabla} guarda la cuenta`);
+  });
+});
