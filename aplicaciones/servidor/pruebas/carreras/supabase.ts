@@ -1,9 +1,9 @@
 // Lo que comparten las pruebas de carreras: la imagen de Supabase (PostgreSQL
-// 17, la de la base real) en Docker, migrada por un rol sin superusuario, con
-// la llave del portero puesta y un rol de entrada para el servidor.
+// 17, la de la base real) en Docker, migrada por su «postgres» como la base
+// real (sin superusuario, se salta la seguridad por fila), con la llave del
+// portero puesta y un rol de entrada para el servidor.
 import { createHash } from "node:crypto";
 import { aplicarMigraciones, listarMigraciones } from "@coddvisor/base";
-import { MIGRADOR, sqlDelMigrador } from "@coddvisor/base/pruebas";
 import postgres from "postgres";
 import {
   GenericContainer,
@@ -45,10 +45,10 @@ export interface BaseDeSupabase {
 }
 
 /**
- * Levanta la imagen de Supabase, aplica las migraciones con un rol sin
- * superusuario, pone la llave del portero y crea los dos roles de entrada del
- * servidor: prueba_servidor (coddvisor_app) y prueba_autenticacion
- * (coddvisor_autenticacion).
+ * Levanta la imagen de Supabase, aplica las migraciones con su «postgres»
+ * (entra desde fuera del contenedor y migra, medido en R10 T9), pone la llave
+ * del portero y crea los dos roles de entrada del servidor: prueba_servidor
+ * (coddvisor_app) y prueba_autenticacion (coddvisor_autenticacion).
  */
 export async function baseDeSupabase(
   entorno: Entorno,
@@ -64,13 +64,12 @@ export async function baseDeSupabase(
   const contenedor = await imagen.start();
   const base = `${contenedor.getHost()}:${contenedor.getMappedPort(5432)}/postgres`;
   const dueno = await conectar(`postgres://supabase_admin:postgres@${base}`);
-  await dueno.unsafe(sqlDelMigrador("postgres", "prueba"));
-  const migrar = postgres(`postgres://${MIGRADOR}:prueba@${base}`, {
+  const migrar = postgres(`postgres://postgres:postgres@${base}`, {
     prepare: false,
     max: 1,
     onnotice: () => {},
   });
-  await aplicarMigraciones((sql) => migrar.unsafe(sql), await listarMigraciones(), MIGRADOR);
+  await aplicarMigraciones((sql) => migrar.unsafe(sql), await listarMigraciones(), "postgres");
   await migrar.end();
   await dueno.unsafe("select portero.poner_llave($1)", [
     createHash("sha256").update(entorno.PORTERO_LLAVE).digest("hex"),

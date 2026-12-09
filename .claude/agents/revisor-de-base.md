@@ -26,6 +26,10 @@ migración o stream nuevo o cambiado, busque:
    índice, consultas sin límite.
 6. **Claridad.** Columnas sin comentario, datos personales sin marcar ni
    `set statistics 0`.
+7. **Permisos.** Lea las líneas de permisos en la diferencia de la foto
+   (`paquetes/base/foto/`): cada permiso nuevo de un rol lo usa una función de
+   verdad. Un rol de puertas con más de lo que tocan sus puertas, o una puerta
+   que no pasó por `nucleo.preparar_puerta` (BD-14), es un hallazgo.
 
 Corra Squawk y tbls si están. Para cada hallazgo escriba una prueba que falla:
 con PGlite 0.4.x (PostgreSQL 17) y `set local role` a un rol de la aplicación,

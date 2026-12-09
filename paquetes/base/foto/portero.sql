@@ -2,10 +2,10 @@
 -- La escribe `pnpm foto`; no se ejecuta ni se edita (BD-15).
 
 -- esquema portero: La única puerta que abre un negocio o una persona en una transacción, firmada por el servidor con su llave.
--- permisos del esquema: coddvisor_app: USAGE
+-- permisos del esquema: coddvisor_app: USAGE, coddvisor_puertas_nucleo: USAGE
 
 -- Abre a la persona del equipo de Coddvisor en la transacción, sin abrir ningún negocio, si hoy es del equipo y dio su segundo paso en esta sesión y sigue vigente. Si no, no abre nada y devuelve falso.
--- dueño: migrador; la ejecutan: coddvisor_app
+-- dueño: coddvisor_puertas_nucleo; la ejecutan: coddvisor_app
 CREATE OR REPLACE FUNCTION portero.abrir_equipo(p_llave text, p_cuenta uuid, p_sesion uuid)
  RETURNS boolean
  LANGUAGE plpgsql
@@ -33,7 +33,7 @@ $function$
 ;
 
 -- Abre el negocio en la transacción si la cuenta tiene en este momento una membresía activa en él. Si no, no abre nada y devuelve falso: el pedido responde 404.
--- dueño: migrador; la ejecutan: coddvisor_app
+-- dueño: coddvisor_puertas_nucleo; la ejecutan: coddvisor_app
 CREATE OR REPLACE FUNCTION portero.abrir_negocio(p_llave text, p_cuenta uuid, p_tenant uuid)
  RETURNS boolean
  LANGUAGE plpgsql
@@ -63,7 +63,7 @@ $function$
 ;
 
 -- Abre la cuenta en la transacción, sin abrir ningún negocio: para lo propio de una persona. Falso si la cuenta no está activa.
--- dueño: migrador; la ejecutan: coddvisor_app
+-- dueño: coddvisor_puertas_nucleo; la ejecutan: coddvisor_app
 CREATE OR REPLACE FUNCTION portero.abrir_persona(p_llave text, p_cuenta uuid)
  RETURNS boolean
  LANGUAGE plpgsql
@@ -95,7 +95,7 @@ AS $function$
 ;
 
 -- Frena (CV035) si la llave no es una vigente del servidor. La usan solo las puertas del portero.
--- dueño: migrador; la ejecutan: solo su dueño
+-- dueño: coddvisor_puertas_nucleo; la ejecutan: solo su dueño
 CREATE OR REPLACE FUNCTION portero.revisar_llave(p_llave text)
  RETURNS void
  LANGUAGE plpgsql

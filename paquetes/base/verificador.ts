@@ -433,6 +433,105 @@ export async function revisarCatalogo(consultar: Consultar): Promise<string[]> {
     "un rol de la aplicación no es dueño de nada",
   );
 
+  // BD-14: cada puerta (security definer) tiene por dueño el rol de puertas
+  // de su área, que nucleo.preparar_puerta le pone. PostgreSQL mira si la
+  // puerta se salta la seguridad por fila contra su dueño: con un rol de
+  // puertas, la seguridad por fila vale también detrás de la puerta, aunque
+  // quien migra se la salte, como el «postgres» de Supabase. Por eso un rol de
+  // puertas no se la salta (ni hereda de nadie), no entra, no crea, no es
+  // dueño de tablas ni de esquemas, no se le da a la aplicación y no borra.
+  const DE_PUERTAS = `like 'coddvisor\\_puertas\\_%'`;
+  // El rol de su área sale de nucleo.rol_de_puertas, la misma que usa
+  // preparar_puerta: el mapa de esquemas a roles vive en un solo lugar.
+  for (const f of await consultar<{ donde: string; dueno: string; debe: string | null }>(
+    `select n.nspname || '.' || p.proname as donde, r.rolname as dueno, nucleo.rol_de_puertas(n.nspname) as debe
+     from pg_proc p join pg_namespace n on n.oid = p.pronamespace join pg_roles r on r.oid = p.proowner
+     where ${PROPIO("n")} and p.prosecdef and r.rolname is distinct from nucleo.rol_de_puertas(n.nspname)
+     order by 1`,
+  )) {
+    faltas.push(
+      f.debe === null
+        ? `${f.donde}: es una puerta en un esquema sin rol de puertas; ese rol se crea antes, con nucleo.rol_de_puertas`
+        : `${f.donde}: es una puerta y su dueño, ${f.dueno}, no es ${f.debe}, el rol de puertas de su esquema; se prepara con nucleo.preparar_puerta`,
+    );
+  }
+  await regla(
+    `select rolname as donde from pg_roles where rolname ${DE_PUERTAS}
+       and (rolsuper or rolbypassrls or rolcanlogin or rolcreaterole or rolcreatedb or rolreplication)
+     order by 1`,
+    "es un rol de puertas con permisos de más",
+  );
+  await regla(
+    `select r.rolname || ' recibe el rol ' || g.rolname as donde from pg_auth_members a
+       join pg_roles r on r.oid = a.member join pg_roles g on g.oid = a.roleid
+     where r.rolname ${DE_PUERTAS} order by 1`,
+    "un rol de puertas no hereda ni toma el rol de nadie",
+  );
+  await regla(
+    `select r.rolname || ' es dueño de ' || x.objeto as donde from (
+       select c.relowner as dueno, ${NOMBRE} as objeto from pg_class c join pg_namespace n on n.oid = c.relnamespace
+         where c.relkind in ('r', 'p', 'v', 'm', 'f', 'S')
+       union all select n.nspowner, n.nspname from pg_namespace n
+     ) x join pg_roles r on r.oid = x.dueno where r.rolname ${DE_PUERTAS} order by 1`,
+    "un rol de puertas no es dueño de tablas ni de esquemas",
+  );
+  await regla(
+    `select r.rolname || ' puede crear en ' || n.nspname as donde from pg_roles r cross join pg_namespace n
+       where r.rolname ${DE_PUERTAS} and ${PROPIO("n")} and has_schema_privilege(r.oid, n.oid, 'CREATE')
+     union all
+     select r.rolname || ' puede crear en la base ' || current_database() from pg_roles r
+       where r.rolname ${DE_PUERTAS} and has_database_privilege(r.oid, current_database(), 'CREATE')
+     order by 1`,
+    "un rol de puertas no crea objetos",
+  );
+  // Quien recibe un rol de puertas puede actuar como dueño de sus puertas. Lo
+  // recibe solo quien migra (el dueño del esquema nucleo), que lo necesita
+  // para preparar puertas. Cualquier otro que llega a uno, de cualquier forma
+  // (lo hereda, lo toma o lo administra, porque quien lo administra se lo da
+  // a sí mismo) y por cualquier camino, se señala: los roles de la aplicación,
+  // con qué entra el servidor y los de la plataforma.
+  await regla(
+    `with recursive h(rol, de) as (
+       select r.oid, r.oid from pg_roles r
+       union
+       select h.rol, a.roleid from h join pg_auth_members a on a.member = h.de)
+     select r.rolname || ' llega a ' || d.rolname as donde
+     from h join pg_roles r on r.oid = h.rol join pg_roles d on d.oid = h.de
+     where d.rolname ${DE_PUERTAS} and r.rolname not ${DE_PUERTAS} and not r.rolsuper
+       and r.oid <> (select n.nspowner from pg_namespace n where n.nspname = 'nucleo')
+     order by 1`,
+    "solo quien migra recibe un rol de puertas: quien lo hereda, lo toma o lo administra actúa como dueño de sus puertas",
+  );
+  // Sobre una tabla, un rol de puertas solo lee, agrega y cambia: es una
+  // lista de lo permitido, para que un permiso nuevo de PostgreSQL (MAINTAIN,
+  // en la 17) no pase callado. Y no cambia lo que solo se anexa: un libro, o
+  // una tabla con el disparador que rechaza todo cambio, sin condición.
+  // Lo demás se lee en la foto del esquema (BD-15), tabla por tabla.
+  await regla(
+    `select x.donde || ': ' || r.rolname || ' tiene ' || x.permiso
+            || case when x.permiso = 'UPDATE' then ' en una tabla que solo se anexa' else '' end as donde
+     from (
+       select c.oid, ${NOMBRE} as donde, a.grantee, a.privilege_type as permiso
+       from pg_class c join pg_namespace n on n.oid = c.relnamespace
+       cross join lateral aclexplode(c.relacl) a where ${PROPIO("n")}
+       union all
+       select c.oid, ${NOMBRE} || '.' || att.attname, a.grantee, a.privilege_type
+       from pg_attribute att join pg_class c on c.oid = att.attrelid join pg_namespace n on n.oid = c.relnamespace
+       cross join lateral aclexplode(att.attacl) a where ${PROPIO("n")} and att.attacl is not null
+     ) x join pg_roles r on r.oid = x.grantee
+     join pg_class c on c.oid = x.oid join pg_namespace n on n.oid = c.relnamespace
+     left join nucleo.tabla_registrada t on t.esquema = n.nspname and t.tabla = c.relname
+     where r.rolname ${DE_PUERTAS}
+       and (x.permiso not in ('SELECT', 'INSERT', 'UPDATE')
+            or (x.permiso = 'UPDATE'
+                and (coalesce(t.clase = 'libro', false)
+                     or exists (select 1 from pg_trigger g
+                                where g.tgrelid = c.oid and g.tgqual is null
+                                  and g.tgfoid = 'nucleo.rechazar_cambio_en_libro()'::regprocedure))))
+     order by 1`,
+    "un rol de puertas sobre una tabla solo lee, agrega y cambia, y lo que solo se anexa no lo cambia",
+  );
+
   // Un esquema de proveedor lo usa solo coddvisor_trabajos: ni PUBLIC, ni los
   // roles de la aplicación, ni ningún otro rol que no sea el dueño. Ni el
   // esquema, ni sus tablas, ni sus funciones, ni sus tipos.

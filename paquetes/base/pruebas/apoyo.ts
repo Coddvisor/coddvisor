@@ -9,7 +9,11 @@ import { PGlite } from "@electric-sql/pglite";
 import { btree_gist } from "@electric-sql/pglite/contrib/btree_gist";
 import { aplicarMigraciones, listarMigraciones } from "../publico.ts";
 
-/** El rol que aplica las migraciones en las pruebas. Como el «postgres» de Supabase, no es superusuario. */
+/**
+ * El rol que aplica las migraciones en las pruebas. Como el «postgres» de
+ * Supabase, no es superusuario y se salta la seguridad por fila: así una puerta
+ * que quedara a su nombre se la saltaría también, como en la base real (BD-14).
+ */
 export const MIGRADOR = "prueba_migrador";
 
 /**
@@ -22,13 +26,14 @@ export async function baseVacia(copia?: Blob): Promise<PGlite> {
 }
 
 /**
- * Lo que crea el rol que migra, en PGlite o en un PostgreSQL de verdad
- * (Testcontainers o la imagen de Supabase). `base` es la base donde puede
- * crear esquemas; `clave`, la contraseña con que entra, si entra por la red.
+ * Lo que crea el rol que migra, en PGlite o en Testcontainers: con los
+ * permisos del «postgres» de Supabase que importan aquí (crea roles, se salta
+ * la seguridad por fila y no es superusuario). Las carreras, en la imagen de
+ * Supabase, migran con su propio «postgres». `base` es la base donde puede
+ * crear esquemas.
  */
-export function sqlDelMigrador(base: string, clave?: string): string {
-  const entra = clave === undefined ? "login" : `login password '${clave}'`;
-  return `create role ${MIGRADOR} ${entra} createrole nosuperuser nobypassrls; grant create on database ${base} to ${MIGRADOR};`;
+export function sqlDelMigrador(base: string): string {
+  return `create role ${MIGRADOR} login createrole nosuperuser bypassrls; grant create on database ${base} to ${MIGRADOR};`;
 }
 
 /**

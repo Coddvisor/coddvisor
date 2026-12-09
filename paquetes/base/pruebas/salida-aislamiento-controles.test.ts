@@ -4,9 +4,14 @@
 // respuesta, en el texto de un error, con el nombre del equipo de B y en una
 // función que no devuelve nada pero escribe en lo de B. Cada función de
 // prueba se crea, se barre y se quita.
+//
+// El último control mide la distancia entre la prueba y la base real: en
+// Supabase migra «postgres», que se salta la seguridad por fila, y PostgreSQL
+// mira ese permiso contra el dueño de la puerta, no contra quien la llama. El
+// rol que migra en las pruebas también se la salta (apoyo.ts).
 import type { PGlite } from "@electric-sql/pglite";
 import { afterAll, assert, beforeAll, describe, it } from "vitest";
-import { baseMigrada } from "./apoyo.ts";
+import { baseMigrada, MIGRADOR } from "./apoyo.ts";
 import {
   BARRIDO,
   comoNegocio,
@@ -124,6 +129,55 @@ describe("RNF-SEG-01: el barrido de salida reconoce lo de B y nota una fuga pues
         fugas.some((f) => f.includes(r.b.local) && f.endsWith("cambió lo de B")),
         "el barrido no notó que la función cambió el local de B",
       );
+    },
+    BARRIDO,
+  );
+});
+
+describe("RNF-SEG-01: una puerta se salta la seguridad por fila solo si su dueño se la salta", () => {
+  it(
+    "RNF-SEG-01: con el rol que migra como el postgres de Supabase, una puerta sin filtro cuyo dueño es ese rol deja ver otro negocio; con el rol de su área, no",
+    async () => {
+      const nombre = "empleo.control_dueno";
+      const firma = `${nombre}(uuid)`;
+      const barrer = async () => {
+        const firmas = (await funcionesDeLaApp(db)).filter((f) => f.funcion === nombre);
+        assert.lengthOf(firmas, 1, "el barrido no ve la función de prueba");
+        return fugasDeB(db, r, { tipo: "negocio", g: r.a }, firmas);
+      };
+      // La puerta la crea el rol que migra, como en la base real, y no filtra
+      // por negocio: confía en la seguridad por fila.
+      await db.exec(`set role ${MIGRADOR}`);
+      try {
+        await db.exec(
+          `create function ${nombre}(p_id uuid) returns text language sql security definer
+           set search_path = '' as $$
+           select po.copia ->> 'nombre' from empleo.postulacion po where po.id = p_id
+         $$`,
+        );
+      } finally {
+        await db.exec("reset role");
+      }
+      await db.exec(`grant execute on function ${firma} to coddvisor_app`);
+      try {
+        const conElQueMigra = await barrer();
+        assert.isTrue(
+          conElQueMigra.fugas.some((f) => f.endsWith(r.deB.p.nombre)),
+          "con el rol que migra como dueño, la puerta no dejó ver a la postulante de B",
+        );
+
+        // La misma puerta, con el rol de su área como dueño: ese rol lee la
+        // tabla, pero no se salta la seguridad por fila.
+        await db.exec(`alter function ${firma} owner to coddvisor_puertas_empleo`);
+        const conSuArea = await barrer();
+        assert.isTrue(
+          conSuArea.respondieron.has(nombre),
+          "con el rol de su área, la puerta no respondió",
+        );
+        assert.deepEqual(conSuArea.fugas, []);
+      } finally {
+        await db.exec(`drop function if exists ${firma}`);
+      }
     },
     BARRIDO,
   );

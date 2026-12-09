@@ -1044,6 +1044,37 @@ rol que no puede saltarse la seguridad por fila, y fija
 `search_path = pg_catalog, pg_temp`: con el esquema temporal nombrado al final,
 ninguna tabla temporal se usa antes que la de verdad.
 
+En el monorepo nuevo (cambio del 9-dic-2026, R10 de Talento), nadie ejecuta
+una función sin un permiso con nombre: PUBLIC no. Una puerta es una función
+que corre con los permisos de su dueño (`security definer`). Deja el
+`search_path` vacío y nombra cada tabla y cada función con su esquema, con el
+mismo fin; así lo revisa el verificador de `paquetes/base` desde el principio.
+
+El dueño de una puerta es el rol de puertas de su área:
+`coddvisor_puertas_nucleo` (el núcleo y el portero),
+`coddvisor_puertas_identidad` o `coddvisor_puertas_empleo`. El área de cada
+esquema la dice `nucleo.rol_de_puertas`, en un solo lugar. La migración que
+crea la puerta llama a `nucleo.preparar_puerta('esquema.funcion(argumentos)')`,
+que le pone ese dueño y le quita el permiso a PUBLIC; un `create or replace`
+posterior conserva el dueño. El porqué: PostgreSQL decide si una puerta se
+salta la seguridad por fila mirando a su dueño, no a quien la llama, y en
+Supabase migra `postgres`, que se la salta. Con el rol de su área como dueño,
+una puerta que olvida filtrar por negocio no recibe las filas de otro en una
+tabla con seguridad por fila. Esa red tiene dos huecos que cuida el código de
+cada puerta y sus pruebas: las tablas del esquema `control` no tienen
+seguridad por fila, y una puerta que firma el contexto de otro negocio, o que
+abre la puerta firmada, pasa como ese negocio o como esa persona. Por eso de
+`control` cada rol recibe solo las columnas que usa.
+
+Un rol de puertas no entra, no se salta la seguridad por fila, no crea roles
+ni objetos, no es dueño de tablas ni de esquemas y no recibe el rol de nadie.
+Ningún rol de la aplicación lo hereda, lo toma ni lo administra. Sobre una
+tabla solo lee, agrega y cambia, y un libro solo lo anexa. Lo que cada uno
+lee, escribe y ejecuta, tabla por tabla, está en la foto del esquema (BD-15).
+Un área nueva suma su línea a `nucleo.rol_de_puertas` en la migración que crea
+su rol. El verificador revisa todo esto en cada `pnpm verificar`
+(`paquetes/base/verificador.ts`).
+
 **BD-15. Las migraciones llevan fecha, solo agregan y no se editan después de aceptadas.**
 El nombre es `AAAAMMDDHHMMSS_descripcion.sql`. Para quitar algo, primero deja
 de usarse en el programa y después se quita en una migración aparte que
