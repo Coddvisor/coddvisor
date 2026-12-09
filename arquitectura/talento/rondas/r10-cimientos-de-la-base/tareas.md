@@ -21,9 +21,9 @@ solicitud, como hizo R9 con su solicitud 1.
   ahí (ordenar). Cumple: RNF-SEG-01. Hecho cuando: `pnpm verificar` pasa
   igual, `create role prueba_migrador` aparece en un solo lugar, y la
   solicitud dice si la copia guardada de PGlite abre sin cargar btree_gist. (hecha por FE, 2026-12-09)
-- [ ] T2 La prueba de la foto, que falla porque no hay foto. Cumple: BD-15.
+- [x] T2 La prueba de la foto, que falla porque no hay foto. Cumple: BD-15.
   Hecho cuando: «BD-15: la foto del esquema dice lo mismo que las
-  migraciones» falla por la razón esperada.
+  migraciones» falla por la razón esperada. (hecha por FE, 2026-12-09)
 - [ ] T3 La foto: `foto.ts`, `fotografiar.ts`, `pnpm foto`, los archivos de
   `paquetes/base/foto/` y su lugar en `pnpm verificar`; un párrafo en BD-15,
   una línea en la skill `base-de-datos` y en 06. Necesita: T1, T2. Cumple:
