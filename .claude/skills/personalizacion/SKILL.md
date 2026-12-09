@@ -26,7 +26,7 @@ Elegir primero la capa. Cada una tiene su forma de guardar y de validar.
 | Reglas | Umbrales de aprobación, precios por condición | Tabla de decisión con operadores de una lista cerrada |
 | Roles | Qué permisos tiene cada rol | Roles como datos; los permisos los define el código |
 | Módulos | Qué funciones tiene encendidas | Derechos del plan, con excepciones por negocio |
-| Comprobantes | Logo, pie, orden y campos opcionales | Plantilla declarativa en bloques |
+| Comprobantes y etiquetas | Logo, pie, orden y campos opcionales; qué lleva la etiqueta de una prenda, con qué letra y de qué tamaño (EX-28) | Plantilla declarativa en bloques |
 | Banderas | Nada: son temporales, para liberar por anillos | Tabla de banderas, se retiran al terminar |
 
 El detalle de cada capa está en `references/capas.md`.
@@ -79,6 +79,15 @@ rama por cliente.
 
 - Cada rubro trae su plantilla con buenos valores por defecto: la mayoría de
   los negocios no debería configurar nada para empezar (EX-13).
+- **Una traba viene apagada.** Lo que espera a otra persona (su autorización,
+  su aprobación o su PIN) es una regla de la tienda, y su valor de fábrica es
+  no pedirla: se hace y queda anotado, a nombre de quien lo hizo. El dueño
+  prende las que quiere (EX-27). No son trabas, y no se apagan: lo de «Lo que
+  no se vuelve configurable»; lo que cuida la cuenta y sus aparatos, como el
+  código que llega al correo o el aparato que se marcó como perdido; la
+  confirmación antes de enviar un mensaje, mover dinero o emitir un
+  comprobante (EX-11); y el cierre de una caja que está a nombre de otra
+  persona (EX-24). (Cambio del 9-dic-2026.)
 - Lo avanzado queda plegado.
 - Topes por plan: campos propios buscables, roles por negocio, vistas.
 - Se mide qué ajustes se usan de verdad; los que nadie usa se retiran.

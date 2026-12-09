@@ -254,6 +254,10 @@ Solo lo que React Native puede dibujar: cajas flex, bordes, radios, texto y SVG.
   `paquetes/tema-negocio`, en claro y en oscuro.
 - Todo lo que se toca, 44 o más; lo principal, 48. La barra de abajo nunca tapa
   lo último de la pantalla.
+- La barra de abajo marca siempre una pestaña, y solo una: la del grupo de la
+  pantalla o, si su grupo no tiene pestaña o la pantalla no tiene fila
+  (Ajustes, Ayuda), «Más». Una pantalla que ocupa todo, como la caja, no
+  lleva la barra. (Cambio del 9-dic-2026: EX-26.)
 - Se anima solo transformación y opacidad.
 
 ## Las letras: Geist y Geist Mono (D10)

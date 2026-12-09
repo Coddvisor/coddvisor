@@ -362,18 +362,19 @@
       { grupo: 'Descuentos y permisos', items: [
         { id: 'tope-vendedor', t: 'Tope de descuento del vendedor', d: 'Hasta ahí descuenta sin pedir nada.', tipo: 'pct', fabrica: 0.1, req: 'RF-VEN-03' },
         // EX-27 (9-dic-2026): las trabas vienen apagadas de fábrica («No se pide, queda anotado») y el dueño las prende.
-        // Son propuesta: RF-REG-01 dice que de fábrica piden el PIN del encargado
-        { id: 'pasar-tope', t: 'Pasar el tope de descuento', tipo: 'opcion', fabrica: 'no', req: 'RF-VEN-04', propuesto: true,
+        // Desde ese día lo dicen también sus requerimientos (RF-VEN-04, RF-REV-04 y la tabla de RF-REG-01): por eso
+        // estas cuatro ya no llevan «propuesto». Las demás trabas lo siguen llevando: su requerimiento no las confirma
+        { id: 'pasar-tope', t: 'Pasar el tope de descuento', tipo: 'opcion', fabrica: 'no', req: 'RF-VEN-04',
           opciones: [['autorizar', 'Con el PIN del encargado', 'Con el visto bueno del encargado'], ['autorizar-reservado', 'Con el PIN del dueño', 'Con el visto bueno del dueño'], ['no', 'No se pide, queda anotado']] },
-        { id: 'anular', t: 'Anular una venta', tipo: 'opcion', fabrica: 'no', req: 'RF-VEN-04', propuesto: true,
+        { id: 'anular', t: 'Anular una venta', tipo: 'opcion', fabrica: 'no', req: 'RF-VEN-04',
           opciones: [['autorizar', 'Con el PIN del encargado', 'Con el visto bueno del encargado'], ['autorizar-reservado', 'Con el PIN del dueño', 'Con el visto bueno del dueño'], ['no', 'No se pide, queda anotado']] },
         { id: 'vendedor-costo', t: 'El vendedor ve el costo y la ganancia', tipo: 'si-no', fabrica: false, req: 'RF-NEG-05' } ] },
       { grupo: 'Cambios y devoluciones', items: [
         { id: 'plazo-cambios', t: 'Plazo para cambios', d: 'Fuera de plazo, el sistema lo avisa.', tipo: 'dias', fabrica: 7, req: 'RF-REV-04' },
         // EX-27: lo que pide un cambio fuera de plazo es una regla aparte, apagada de fábrica como toda traba
-        { id: 'cambio-fuera-plazo', t: 'Aceptar un cambio fuera de plazo', d: 'Un cambio o una devolución después del plazo.', tipo: 'opcion', fabrica: 'no', req: 'RF-REV-04', propuesto: true,
+        { id: 'cambio-fuera-plazo', t: 'Aceptar un cambio fuera de plazo', d: 'Un cambio o una devolución después del plazo.', tipo: 'opcion', fabrica: 'no', req: 'RF-REV-04',
           opciones: [['autorizar', 'Con el PIN del encargado', 'Con el visto bueno del encargado'], ['autorizar-reservado', 'Con el PIN del dueño', 'Con el visto bueno del dueño'], ['no', 'No se pide, queda anotado']] },
-        { id: 'devolver-dinero', t: 'Devolver dinero', tipo: 'opcion', fabrica: 'no', req: 'RF-REV-04', propuesto: true,
+        { id: 'devolver-dinero', t: 'Devolver dinero', tipo: 'opcion', fabrica: 'no', req: 'RF-REV-04',
           opciones: [['autorizar', 'Con el PIN del encargado', 'Con el visto bueno del encargado'], ['autorizar-reservado', 'Con el PIN del dueño', 'Con el visto bueno del dueño'], ['no', 'No se pide, queda anotado'], ['nunca', 'Esta tienda no devuelve dinero']] } ] },
       { grupo: 'Stock', items: [
         { id: 'sin-stock', t: 'Vender una prenda que el sistema dice que no hay', d: 'Por ejemplo, si la tiene en la mano.', tipo: 'opcion', fabrica: 'aviso', req: 'RF-CAT-10',

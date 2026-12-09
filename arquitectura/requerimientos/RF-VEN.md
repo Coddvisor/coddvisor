@@ -46,7 +46,10 @@ venta.
 Ola: 1
 
 **La regla.** Quien vende puede dar un descuento hasta el tope de su rol.
-Pasarlo pide la autorización de RF-VEN-04.
+Pasarlo sigue la regla de RF-VEN-04: de fábrica se hace y queda anotado, y si
+el dueño la prende, pide autorización. (Cambio del 9-dic-2026, a pedido de la
+fundadora: antes decía «Pasarlo pide la autorización de RF-VEN-04», que dejó
+de valer cuando RF-VEN-04 pasó a no pedir nada de fábrica.)
 
 **De fábrica.** El tope del vendedor es 10 %. El dueño lo cambia en el panel de
 reglas (RF-REG-01).
@@ -64,22 +67,31 @@ Ola: 1
 
 **La regla.** Cuatro acciones pueden pedir autorización: pasar el tope de
 descuento, anular, dejar saldo por cobrar y devolver. Para cada una, el dueño
-elige si se pide clave y de quién. Si elige no pedirla, no se pide, pero la
-acción queda registrada igual.
+elige si se pide y de quién: del encargado de sede o del dueño. Si elige no
+pedirla, no se pide, pero la acción queda registrada igual, a nombre de quien
+la hizo. Quien autoriza lo hace en la misma caja: toca su nombre o, si la
+tienda pide el PIN de quien autoriza, pone su PIN. (Cambio del 9-dic-2026, a
+pedido de la fundadora: antes, pasar el tope de descuento y anular pedían
+desde el primer día el PIN del encargado de sede, y toda autorización era con
+PIN. Ahora ninguna se pide hasta que el dueño la prende, como dice EX-27 en
+`../bases/04-experiencia.md`.)
 
-**De fábrica.** Pasar el tope de descuento y anular piden el PIN del encargado
-de sede, en la misma caja. Dejar saldo por cobrar no pide permiso (RF-VEN-07).
-Que devolver dinero pida el PIN del encargado sigue propuesto (RF-REV-04). El
-dueño cambia cada una en el panel de reglas (RF-REG-01).
+**De fábrica.** Ninguna de las cuatro pide autorización, y el PIN de quien
+autoriza está apagado. Dejar saldo por cobrar sigue sin pedir permiso
+(RF-VEN-07). El dueño prende cada una en el panel de reglas (RF-REG-01).
 
 **Casos que cubre su prueba:**
 
-- Dado la regla de fábrica, cuando un vendedor anula, entonces el encargado pone
-  su PIN en la misma caja y la anulación queda a nombre de los dos.
-- Dado que el dueño apagó la autorización para anular, entonces el vendedor
-  anula sin clave y la anulación queda registrada con su nombre.
-- Dado que el dueño exige su propia clave para devolver dinero, entonces nadie
-  más puede autorizar una devolución.
+- Dado la regla de fábrica, cuando un vendedor anula, entonces anula sin pedir
+  nada y la anulación queda registrada con su nombre.
+- Dado que el dueño prendió la autorización del encargado para anular, cuando
+  un vendedor anula, entonces el encargado toca su nombre en la misma caja y
+  la anulación queda a nombre de los dos.
+- Dado que el dueño prendió además el PIN de quien autoriza, cuando un vendedor
+  anula, entonces el encargado pone su PIN en la misma caja y la anulación
+  queda a nombre de los dos.
+- Dado que el dueño exige su propia autorización para devolver dinero, entonces
+  nadie más puede autorizar una devolución.
 - Nadie puede autorizar su propia acción, salvo que el dueño haya apagado la
   autorización para esa acción.
 

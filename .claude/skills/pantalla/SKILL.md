@@ -17,6 +17,20 @@ fondo están en `arquitectura/bases/04-experiencia.md`.
 3. ¿Cuál es la única acción principal (EX-10)?
 4. ¿Qué puede personalizar el negocio aquí? Columnas y filtros guardados,
    términos propios, campos propios. Ver la skill `personalizacion`.
+5. ¿Dónde vive en el menú? En una sola fila, dentro del grupo cuyo nombre la
+   describe, y con un solo nombre: el de su fila es el de su título, la
+   pestaña del navegador, el buscador y la ayuda (EX-22, EX-25). El menú marca
+   dónde está la persona, en la web y en el teléfono (EX-26).
+6. ¿Algo espera a otra persona? Una autorización, una aprobación o un PIN es
+   una traba: se pide solo si la regla de la tienda la prendió, y de fábrica
+   viene apagada (EX-27). La pantalla lee la regla: nunca la da por prendida
+   ni la promete en un texto. No son trabas, y siguen: lo que cuida la cuenta
+   y sus aparatos, la confirmación antes de enviar, mover dinero o emitir
+   (EX-11) y el cierre de una caja que está a nombre de otra persona. Lo que
+   le toca a otra persona sigue a la vista y dice a quién le toca (EX-24).
+
+(Cambio del 9-dic-2026: las preguntas 5 y 6 salen de EX-22 a EX-27, que
+nacieron en la maqueta del ERP, `prototipos/erp/`.)
 
 ## Dónde va
 
@@ -48,6 +62,15 @@ del módulo, nunca su base ni su servidor.
 - **Densidad.** En el teléfono, una columna y una decisión. En el escritorio,
   listas densas con acciones sobre varias filas.
 - **Lo reversible no pregunta:** se hace y se ofrece deshacer (EX-11).
+- **Menú.** Una pestaña separa lo que ya está en la pantalla: nunca lleva a
+  otra fila del menú. El «…» no repite las filas de su grupo. Ni el menú ni el
+  buscador ofrecen lo que el rol o el plan no trae (EX-22).
+- **Dinero.** El resumen de un turno o de un día va por medio de pago, con
+  cuántas ventas y cuánto suma cada uno. Lo que no es venta va aparte, con su
+  motivo (EX-23).
+- **Lo que arma la tienda,** como la etiqueta de una prenda: la vista previa es
+  a escala y cambia con cada cambio, y lo que no entra se avisa ahí mismo, sin
+  bloquear (EX-28). Lo que se puede elegir es un dato: skill `personalizacion`.
 
 ## Lo que nunca
 
@@ -55,6 +78,9 @@ del módulo, nunca su base ni su servidor.
 - `className` que cambie la forma de un componente del catálogo.
 - Leer la base o el servidor de un módulo desde una pantalla.
 - Una lista sin límite.
+- Dos filas del menú para el mismo lugar, o dos nombres para una pantalla (EX-22).
+- Un PIN, una autorización o una aprobación que la regla de la tienda no
+  prendió (EX-27). Lo que la pregunta 6 dice que no es traba sigue igual.
 
 ## Antes de darla por terminada
 

@@ -246,8 +246,9 @@ la maqueta se pudieran desactivar en la configuración:
 
 - En «Reglas de su tienda», el grupo «El PIN», después de «La caja», trae
   tres reglas de sí o no: `pin-vende`, `pin-autoriza` y `pin-asistencia`. Las
-  tres vinieron en «Sí» hasta el cambio que sigue, y llevan la marca
-  «Propuesta». La de la asistencia sale solo si el plan la trae.
+  tres vinieron en «Sí» hasta el cambio que sigue, y llevaron la marca
+  «Propuesta»; desde el cambio del final del día, solo la de la asistencia la
+  lleva. La de la asistencia sale solo si el plan la trae.
 - Sin PIN, se toca el nombre y basta: para cambiar quién vende, para autorizar
   lo que pide una regla (un descuento, una salida de dinero, un saldo), para
   cerrar la caja de otra persona (EX-24) y para marcar asistencia. Lo hecho
@@ -269,8 +270,9 @@ la maqueta se pudieran desactivar en la configuración:
 lo que pide confirmación viniera desactivado de fábrica y se pudiera activar en
 la configuración, y eligió apagarlo todo, también fuera de la caja:
 
-- Cada traba es una regla de «Reglas de su tienda», con la marca «Propuesta»,
-  y viene apagada: lo que haría falta autorizar se hace y queda anotado. En la
+- Cada traba es una regla de «Reglas de su tienda» y viene apagada: lo que
+  haría falta autorizar se hace y queda anotado. Todas llevaban la marca
+  «Propuesta»; desde el cambio del final del día, seis ya no la llevan. En la
   caja: `pasar-tope`, `anular`, `regalo`, `devolver-dinero`,
   `cambio-fuera-plazo` (nueva) y `salida-autoriza`. En la tienda:
   `separar-decide`, `vale-a-mano` y `conteo-aprueba`, que suman la opción
@@ -457,6 +459,39 @@ ninguna que falle. Una primera corrida de la tarde se cortó a medio camino,
 porque los últimos arreglos llegaron con ella en marcha; la que cuenta es
 esta, sobre el código terminado.
 
+**El 9-dic, al final: los requerimientos y el set dicen lo mismo que la
+maqueta.** La fundadora pidió que lo subido quedara de acuerdo con la maqueta,
+para que quien construya una función con las siete fases construya lo que ella
+muestra. Decidió que las trabas vienen apagadas de fábrica, como están aquí:
+
+- Cambiaron cuatro requerimientos, cada uno con su nota. RF-NEG-07: quien
+  vende toca su nombre, y el PIN se pide si el dueño lo prende. RF-VEN-04:
+  ninguna de sus cuatro acciones pide autorización hasta que el dueño la
+  prende, y quien autoriza toca su nombre o pone su PIN. RF-REV-04: devolver
+  dinero y aceptar un cambio fuera de plazo se hacen y quedan anotados. Y la
+  tabla de RF-REG-01: esas filas dicen «No se pide, queda anotado», y suma
+  aceptar un cambio fuera de plazo y los dos PIN de la caja. Y una frase de
+  RF-VEN-03, que decía que pasar el tope pide autorización, ahora sigue a
+  RF-VEN-04.
+- Una revisión independiente leyó el cambio y encontró siete puntos, todos de
+  texto: una frase de RF-VEN-03, un caso que faltaba en RF-REV-04, dos casos
+  ambiguos, tres textos de `.claude/` y una nota vieja de este archivo. Se
+  arreglaron. Lo que ya estaba antes del cambio quedó en «Lo que hay que
+  decidir con la fundadora».
+- Las seis reglas que esos requerimientos confirman ya no llevan la marca
+  «Propuesta» (`CONFIRMADAS`, en `tr/trabas.js`). `tr-reglas`,
+  `tr-caja-reglas` y `pn-reglas` piden ahora las dos cosas: sin marca las
+  confirmadas y con marca las demás. Las tres fallaron antes del cambio y
+  pasan después.
+- El set de `.claude/` conoce EX-22 a EX-28: el revisor de pantallas y las
+  skills `pantalla`, `textos`, `personalizacion` y `design-taste-frontend`.
+- Se corrieron las 62 tandas que tocan el cambio, 10 a la vez: 1,361 escenas
+  de `tr`, `pn`, `sc`, `et`, `cl`, `dv`, `pv`, `sp`, `ux`, `yp`, `todo`,
+  `s-c1` y las seis de roles. Ninguna con problemas, ninguna revisión que
+  devuelva `ok: false` y ningún perfil de Chrome sin borrar. La corrida
+  completa no se repitió: las demás pruebas no leen la marca ni abren
+  «Reglas de su tienda».
+
 **Las pruebas del cierre** (8-dic), antes de las aprobaciones nuevas:
 
 - La corrida completa: `final.sh`, las 54 tandas de siempre, 1,677 escenas,
@@ -514,10 +549,13 @@ esta, sobre el código terminado.
   (por ejemplo, las comisiones con el Básico). Falta darle a cada permiso de
   `D.permisos` la función del plan que gobierna y no mostrarlo sin ella, como
   ya hacen las reglas de la tienda.
-- Las reglas EX-22 a EX-28 todavía no están en el set de `.claude/`: el skill
-  `pantalla`, el revisor de pantallas (que dice «las veintiuna reglas») y el
-  ejemplo del skill `textos`, que nombra «Cobros y pagos». Tocar `.claude/`
-  pide permiso antes.
+- El documento «Requerimientos de Coddvisor», que es privado, todavía dice
+  lo de antes en RF-NEG-07, RF-VEN-04, RF-REV-04 y RF-REG-01. Después de
+  unir, lo corrige quien hizo el cambio
+  (`arquitectura/requerimientos/LEEME.md`, «Cómo se cambia un requerimiento»).
+- Las skills de las fases (`especificar`, `planear` y las demás) todavía no
+  mandan a mirar la maqueta antes de escribir una función que ella ya
+  muestra. Tocar `.claude/` pide permiso antes, y ese permiso no se pidió.
 - `C.movimientosDinero` (`nucleo.js`) cuenta los cobros de una venta anulada:
   anular no anota la devolución del dinero. Después de anular, «Debería haber»
   y el cierre no calzan con «Ventas del turno», que deja fuera la venta.
@@ -555,6 +593,9 @@ esta, sobre el código terminado.
     uno debajo del otro.
   - En «Ya le respondieron», quien pide ve también lo que retiró, aunque nadie
     le respondió.
+- La ayuda dice que anular una venta «solo lo hace quien tiene permiso para
+  anular», pero ese permiso no existe: la ficha de la venta ofrece «Anular la
+  venta» a todos. Lo encontró la revisión independiente del 9-dic.
 
 ## Lo que hay que decidir con la fundadora
 
@@ -598,16 +639,45 @@ Cada sección «(propuesta)» del LEEME dice lo suyo. Las que más pesan:
   dónde, por ejemplo en «Ventas y ganancia».
 - **El tope de nueve filas por grupo** (EX-25) es una propuesta. Personal
   está justo en nueve con el Premium: una pantalla más ahí obliga a partirlo.
-- **Las trabas apagadas** (EX-27) son una propuesta. Si se aprueban, cambian
-  cuatro requerimientos: RF-NEG-07, que dice «De fábrica. Nada: es igual en
-  toda tienda»; RF-VEN-04, que de fábrica pide el PIN del encargado para
-  pasar el tope de descuento y para anular; RF-REV-04, que propone el PIN del
-  encargado para devolver dinero; y la tabla de RF-REG-01, que cambia esas
-  tres filas y suma las reglas nuevas (las tres del PIN y aceptar un cambio
-  fuera de plazo). Lo demás era propuesta de la maqueta. Falta decidir si
-  alguna traba debería venir prendida igual, por ejemplo devolver dinero, y
-  si los tres PIN se apagan juntos o cada uno por su lado, como en la
-  maqueta.
+- **Las trabas que siguen siendo propuesta.** El 9-dic la fundadora decidió
+  que las trabas vienen apagadas, como en la maqueta: ninguna viene prendida,
+  tampoco devolver dinero, y cada PIN se prende por su lado. Con eso
+  cambiaron RF-NEG-07, RF-VEN-04, RF-REV-04 y la tabla de RF-REG-01. Las
+  otras trece siguen siendo propuesta de la maqueta, porque ningún
+  requerimiento las confirma: dar una prenda de regalo, sacar dinero de la
+  caja, un gasto grande, dar más días a una separación, el vale a mano,
+  aprobar un conteo, ajustar el stock sin esperar a otro, los puntos a mano,
+  cancelar un pedido pagado, las prendas perdidas de un traslado, dar por
+  perdido un cobro, la nota de crédito a mano y el PIN para marcar
+  asistencia. Falta decidir cuáles entran a una ola, cada una con su
+  requerimiento.
+- **Dos requerimientos que todavía dicen lo contrario de la maqueta en una
+  traba.** RF-NEG-05 dice que el encargado no aprueba el ajuste de stock que
+  él mismo propuso; en la maqueta, con la regla de fábrica, lo ajusta sin
+  esperar a nadie. Un caso de RF-VEN-11 pide que dar por perdido un cobro
+  quede «con autor, motivo y autorización»; en la maqueta, de fábrica, queda
+  con autor y motivo, y la autorización se pide si el dueño la prende. Falta
+  decidir si esos dos cambian como los otros cuatro. La tabla de RF-NEG-05
+  dice además «Dar descuento: hasta su tope», que se lee como un límite,
+  cuando de fábrica pasarlo se hace y queda anotado.
+- **Quien ya puede autorizar, ¿necesita a otra persona?** RF-VEN-04 dice que
+  nadie autoriza su propia acción. En la maqueta, con la regla prendida,
+  quien ya tiene el permiso anula, devuelve dinero o acepta un cambio fuera
+  de plazo sin pedir nada a nadie, y queda solo a su nombre. Para dejar un
+  saldo por cobrar, en cambio, la caja siempre busca a otra persona, también
+  si quien vende es el dueño. Son dos formas en la misma maqueta: falta
+  decidir cuál vale y dejar las cuatro acciones iguales. Con RF-VEN-04 tal
+  como está, un dueño que trabaja solo y exige su propia autorización para
+  devolver dinero no podría devolverlo.
+- **El PIN apagado y el diseño de identidad.** La propuesta
+  `arquitectura/propuestas/identidad-y-membresia.md`, todavía «propuesta para
+  aprobar», dice que cambiar de vendedor es tocar su nombre y marcar su PIN,
+  y que el sello guarda que el autor llegó «por la caja con PIN». Y en
+  `arquitectura/bases/02-base-de-datos.md`, el libro `identidad.entrada`
+  conoce `contrasena`, `google`, `pin`, `soporte` y `automatico`. Con el
+  RF-NEG-07 nuevo, de fábrica se toca el nombre y basta. Falta decidir qué
+  guarda el sello cuando no hubo PIN, antes de construir la caja. Esos dos
+  documentos no se tocaron.
 - **Quien solo vende cierra un conteo.** Con las trabas apagadas, quien
   cuenta aprueba las diferencias y el stock cambia, aunque sea la vendedora.
   Un ajuste de stock suyo, en cambio, queda propuesto, porque ajustar pide un
@@ -630,6 +700,101 @@ Cada sección «(propuesta)» del LEEME dice lo suyo. Las que más pesan:
   todo, «Imprimir» manda etiquetas en blanco. Lo marcó la revisión
   independiente de las etiquetas. Falta decidir si «Etiquetas» repite esos
   avisos y si un diseño puede quedar sin nada.
+
+## La maqueta frente a los requerimientos
+
+El 9-dic se comparó la maqueta con los 95 requerimientos de
+`arquitectura/requerimientos/`, uno por uno y leyendo el código, sin correr
+nada. Resultado: 45 coinciden, 22 no se pueden ver en una maqueta (son de la
+base, del servidor o de cómo se trabaja) y 28 se apartan en algún caso. Quien
+construya una función con las siete fases parte del requerimiento. Donde la
+maqueta hace otra cosa, primero se decide cuál de los dos cambia.
+
+**Ya estaba anotado**, en el LEEME o más arriba: RNF-INT-02 y RNF-INT-03 (el
+«Deshacer» y el costo promedio, que son simulados), RF-CAJ-04 (el «Deshacer»
+de un cierre), RF-REV-01 (anular no anota la salida del dinero), RF-REV-02
+(el cambio es solo por otra talla o color al mismo precio), RF-NEG-08 (el
+encargado también marca un aparato como perdido), RF-CON-01 (los asientos,
+que son propuesta), el traslado con sobrante de RF-CAT-07 y el tope del
+encargado de RF-NEG-05.
+
+**Lo que toca una traba** está en «Lo que hay que decidir con la fundadora»:
+RF-NEG-05, RF-VEN-11 y un caso de RF-VEN-04.
+
+**Lo que no tenía nota**, con su ola:
+
+- **RF-CAJ-06 (ola 1), la pantalla de quien atiende una caja abierta.** No
+  está: hay un solo Inicio para todos. Faltan lo cobrado hoy en esa caja,
+  «Registrar gasto» junto a «Vender» y las tarjetas de una cifra.
+- **RF-REP-04 (ola 1), las cifras del día.** Pide una cifra grande con su
+  comparación de la semana pasada, las siete barras en su tarjeta y «Hoy,
+  Semana, Mes». La maqueta muestra cuatro cifras juntas, «Hoy, Ayer,
+  Anteayer» y «Últimos 7 días» o «30 días».
+- **RF-REP-05 (ola 1), la meta del mes.** Pide una meta de todo el negocio,
+  que el dueño pone en el panel de reglas, y su tarjeta en la caja abierta.
+  La maqueta tiene metas por sede y por vendedor en su pantalla, que el plan
+  trae o no. Por eso tampoco están las dos reglas de la meta de RF-REG-01.
+- **RF-CAT-11 (ola 1), lo que se está acabando.** Pide una tarjeta con
+  cuántas tallas y colores se acaban en esa sede, y que el número se cambie
+  o se apague en el panel de reglas. La maqueta cuenta productos, suma todas
+  las sedes, cambia el número en «Avisos y mensajes» y no lo apaga.
+- **RF-REP-01 (ola 1), la ganancia.** Fuera del reporte, una prenda sin
+  costo cuenta como ganancia entera. Y «Completar el costo» escribe el costo
+  en las prendas ya vendidas, cuando el requerimiento pide que la venta
+  conserve el suyo.
+- **RF-VEN-07 (ola 1), el saldo por cobrar.** Pide cobrarlo en uno o varios
+  pagos. «Registrar cobro» cobra siempre todo lo que falta.
+- **RF-VEN-06 (ola 1), el cobro por confirmar.** Solo Yape tiene monto desde
+  el que el cobro queda por confirmar: un medio nuevo no lo pregunta. Y el
+  cobro entra a «Por resolver» al vender, no cuando el pago no llega.
+- **RF-VEN-08 y RF-REV-05 (ola 1), corregir un cobro.** «Corregir cómo le
+  pagaron» guarda quién, pero no pide el motivo. RF-VEN-08 lo pide y
+  RF-REV-05 no: los dos requerimientos no dicen lo mismo.
+- **RF-REV-05 (ola 1), parece un error.** En «El día, caja por caja» y en
+  «Su turno», un cobro corregido se suma dos veces: el original y su
+  reemplazo. La lista de cada medio y «Su caja» sí lo descuentan.
+- **RF-CAT-03 (ola 0), cargar la hoja.** Pide no guardar nada hasta corregir
+  las filas con error. La maqueta deja «Cargar sin esas filas».
+- **RF-CAT-04 (ola 1), buscar en la caja.** Busca en el nombre, el código y
+  la categoría, no en el color: «polo neg» no encuentra el polo negro.
+- **RF-CAT-07 (ola 0 y 1), el stock negativo.** Pide que solo exista por una
+  venta sin stock con su aviso. Aquí también puede quedar por un cambio de
+  talla y por las ventas tardías de un aparato marcado como perdido.
+- **RF-CAT-08 (ola 1), todo cambio de stock es un movimiento.** «Sí había:
+  corregir el stock», en «Por resolver», deja el stock en cero sin
+  movimiento. El cambio por otra talla tampoco sale en los movimientos.
+- **RF-CAT-09 (ola 1), el reparto del lote.** Lo que no entra parejo va a
+  las últimas prendas; el requerimiento, desde el 5-dic, lo pone en la
+  primera. La suma es la misma.
+- **RF-CAT-10 (ola 1), la venta sin stock.** Con la regla en «Pide
+  autorización», no se pide al leer el código de barras ni al subir la
+  cantidad con «+».
+- **RF-NEG-01 (ola 0), entrar con Google.** Pide que nazca el negocio al
+  entrar. La maqueta manda a «Abra su negocio», que pide antes el correo y
+  sus preguntas, como el sistema de hoy.
+- **RF-NEG-05 (ola 0), la tabla de permisos.** «Confirmar un cobro» y «Ver
+  costo y ganancia» dicen «Según la regla» y esa regla no existe. Lo que le
+  deben al negocio es un permiso, no una regla del panel. Y el encargado
+  invita a cualquier sede.
+- **RF-NEG-11 (ola 0), soporte.** Además de «Solo ver» ofrece «Ver y
+  corregir», las horas son 24, 48 o 72, y los accesos anteriores no listan
+  lo que soporte abrió.
+- **RF-TRI-01, RF-TRI-03 y RF-TRI-04.** Coinciden, con tres huecos. En
+  Ajustes, el negocio sin RUC lo escribe sin el asistente. Imprimir varias
+  ventas, los vales, los recordatorios y las cotizaciones no miran el modo
+  sin RUC. Y un pedido que pasa a venta no pide el número de talonario.
+- **RNF-REN-01 (ola 1), la venta en tres toques.** Una prenda con talla y
+  color toma cuatro: la prenda, su talla y color, «Cobrar» y «Confirmar
+  cobro».
+- **RNF-USA-01 (ola 0), las palabras.** El menú dice «Bancos y
+  conciliación»; la tabla de EX-01 pide «Cuadrar con el banco».
+- **RNF-PRI-05 (ola 1), lo que no ve cualquiera.** «Separaciones» muestra
+  adelantos y saldos sin mirar el permiso de ver deudas. La caja muestra
+  cuánto debe el cliente de su límite, sin permiso y sin dejar registro.
+- **RNF-DIS-03 frente a RF-NEG-01 y RF-NEG-02.** El primero dice que, si
+  Google se cae, se entra con «correo y código»; los otros dos, con correo y
+  contraseña, que es lo que hace la maqueta. Es una diferencia entre
+  requerimientos.
 
 ## Para cerrar
 

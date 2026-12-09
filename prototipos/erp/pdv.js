@@ -95,15 +95,16 @@
   /* EX-27 (9-dic-2026, a pedido de la fundadora): el PIN lo pide la tienda que lo quiere. Cada momento en que se pide
      es una regla, y las tres van juntas, después de «La caja». De fábrica no se pide, como toda traba: el dueño lo
      prende. Sin PIN se toca el nombre y basta (C.conPin, nucleo.js). La de la asistencia sale solo si el plan la trae y
-     su módulo está prendido («ruta», ajustes.js). Son propuesta: RF-NEG-07 dice que el PIN de la caja es igual en toda
-     tienda */
+     su módulo está prendido («ruta», ajustes.js). Desde ese día lo dicen también RF-NEG-07 (cambiar quién vende) y
+     RF-VEN-04 (quien autoriza): esas dos ya no llevan «propuesto». La de la asistencia no tiene requerimiento todavía,
+     y lo sigue llevando */
   if (!D.reglas.some(function (g) { return g.grupo === 'El PIN'; })) {
     var trasCaja = D.reglas.findIndex(function (g) { return g.grupo === 'La caja'; });
     D.reglas.splice(trasCaja < 0 ? D.reglas.length : trasCaja + 1, 0, { grupo: 'El PIN', items: [] });
   }
   sumarReglas('El PIN', [
-    { id: 'pin-vende', t: 'Pedir el PIN para cambiar quién vende', d: 'En una caja que usan varias personas. Sin PIN, cada quien toca su nombre y vende.', tipo: 'si-no', fabrica: false, req: 'RF-NEG-07', propuesto: true },
-    { id: 'pin-autoriza', t: 'Pedir el PIN de quien autoriza', d: 'Cuando una regla pide una autorización, como pasar el tope de descuento. Sin PIN, quien autoriza toca su nombre.', tipo: 'si-no', fabrica: false, req: 'RF-VEN-04', propuesto: true },
+    { id: 'pin-vende', t: 'Pedir el PIN para cambiar quién vende', d: 'En una caja que usan varias personas. Sin PIN, cada quien toca su nombre y vende.', tipo: 'si-no', fabrica: false, req: 'RF-NEG-07' },
+    { id: 'pin-autoriza', t: 'Pedir el PIN de quien autoriza', d: 'Cuando una regla pide una autorización, como pasar el tope de descuento. Sin PIN, quien autoriza toca su nombre.', tipo: 'si-no', fabrica: false, req: 'RF-VEN-04' },
     { id: 'pin-asistencia', t: 'Pedir el PIN para marcar asistencia', d: 'Al marcar la entrada y la salida. Sin PIN, cada quien toca su nombre.', tipo: 'si-no', fabrica: false, ruta: 'asistencia', propuesto: true }
   ]);
   // «Siempre boleta» sale de los comprobantes que no piden RUC (D.comprobantes): no se escribe en el programa

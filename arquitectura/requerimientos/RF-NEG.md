@@ -159,19 +159,27 @@ propuesto: falta aprobarlo.
 
 Ola: 0
 
-**La regla.** En una caja que usan varias personas, quien vende entra con su
-clave de caja (PIN) y la venta queda a su nombre, sin cerrar la sesión de la
-caja.
+**La regla.** En una caja que usan varias personas, quien vende dice quién es
+y la venta queda a su nombre, sin cerrar la sesión de la caja. Si la tienda
+pide la clave de caja (PIN), entra con su PIN; si no la pide, toca su nombre y
+basta. (Cambio del 9-dic-2026, a pedido de la fundadora: antes, quien vendía
+entraba siempre con su PIN, igual en toda tienda. El PIN pasa a ser una regla
+que cada tienda prende, como dice EX-27 en `../bases/04-experiencia.md`.)
 
-**De fábrica.** Nada: es igual en toda tienda.
+**De fábrica.** No se pide el PIN: quien vende toca su nombre. El dueño lo
+prende en el panel de reglas (RF-REG-01), y desde ese momento se pide.
 
 **Casos que cubre su prueba:**
 
-- Dado una caja abierta por un cajero, cuando un vendedor pone su PIN para
-  vender, entonces la venta queda a nombre del vendedor y la caja sigue abierta
-  a nombre del cajero.
-- Dado tres PIN equivocados seguidos, cuando alguien intenta un cuarto, entonces
-  el sistema espera un minuto y avisa al encargado de sede.
+- Dado la regla de fábrica y una caja abierta por un cajero, cuando un vendedor
+  toca su nombre para vender, entonces la venta queda a nombre del vendedor y
+  la caja sigue abierta a nombre del cajero.
+- Dado que el dueño prendió el PIN para cambiar quién vende, cuando un vendedor
+  pone su PIN para vender, entonces la venta queda a nombre del vendedor y la
+  caja sigue abierta a nombre del cajero.
+- Dado que la tienda pide el PIN para cambiar quién vende y alguien lo puso mal
+  tres veces seguidas, cuando intenta un cuarto, entonces el sistema espera un
+  minuto y avisa al encargado de sede.
 
 ## RF-NEG-08 Vincular y desconectar un aparato
 
