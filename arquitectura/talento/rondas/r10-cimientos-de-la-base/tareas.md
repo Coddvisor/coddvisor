@@ -43,10 +43,10 @@ solicitud, como hizo R9 con su solicitud 1.
 - [x] T6 Las puertas del núcleo y del portero pasan a
   `coddvisor_puertas_nucleo`, con sus permisos tabla por tabla. Necesita: T5.
   Cumple: BD-14, RNF-SEG-01. Hecho cuando: `pnpm verificar` pasa. (hecha por FE, 2026-12-09)
-- [ ] T7 Las puertas de cuentas pasan a `coddvisor_puertas_identidad`, y
+- [x] T7 Las puertas de cuentas pasan a `coddvisor_puertas_identidad`, y
   `identidad.vaciar_invitaciones_vencidas` pasa a ser puerta (`-- reemplaza:`).
   Necesita: T6. Cumple: BD-14, RNF-SEG-01. Hecho cuando: `pnpm verificar`
-  pasa.
+  pasa. (hecha por FE, 2026-12-09)
 - [ ] T8 Las puertas de empleo pasan a `coddvisor_puertas_empleo`, con los
   permisos de ejecutar que pide a las otras áreas. Necesita: T7. Cumple:
   BD-14, RNF-SEG-01. Hecho cuando: `pnpm verificar` pasa y ninguna puerta

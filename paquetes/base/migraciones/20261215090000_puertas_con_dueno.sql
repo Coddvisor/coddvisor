@@ -45,10 +45,11 @@ comment on role coddvisor_puertas_empleo is 'Dueño de las puertas de empleo (av
 -- reemplazarlas con create or replace sin cambiarles el dueño.
 grant coddvisor_puertas_nucleo, coddvisor_puertas_identidad, coddvisor_puertas_empleo to current_user;
 
--- Lo que pide la seguridad por fila a todo dueño de puertas: sus políticas
--- preguntan el negocio, la cuenta y si hay una puerta abierta.
+-- Lo que piden a todo dueño de puertas la seguridad por fila (sus políticas
+-- preguntan el negocio, la cuenta y si hay una puerta abierta) y los sellos
+-- de BD-09 (quién escribe).
 grant usage on schema nucleo to coddvisor_puertas_nucleo, coddvisor_puertas_identidad, coddvisor_puertas_empleo;
-grant execute on function nucleo.tenant_actual(), nucleo.cuenta_actual(), nucleo.puerta_abierta()
+grant execute on function nucleo.tenant_actual(), nucleo.cuenta_actual(), nucleo.puerta_abierta(), nucleo.actor_actual()
   to coddvisor_puertas_nucleo, coddvisor_puertas_identidad, coddvisor_puertas_empleo;
 
 -- ---------------------------------------------------------------------------
@@ -114,7 +115,6 @@ grant select on
   nucleo.tenant
   to coddvisor_puertas_nucleo;
 grant execute on function
-  nucleo.actor_actual(),
   nucleo.marca_de_transaccion(),
   identidad.es_del_equipo(uuid)
   to coddvisor_puertas_nucleo;
@@ -131,3 +131,109 @@ select nucleo.preparar_puerta('portero.abrir_equipo(text, uuid, uuid)');
 select nucleo.preparar_puerta('portero.abrir_negocio(text, uuid, uuid)');
 select nucleo.preparar_puerta('portero.abrir_persona(text, uuid)');
 select nucleo.preparar_puerta('portero.revisar_llave(text)');
+
+-- ---------------------------------------------------------------------------
+-- Las puertas de identidad: coddvisor_puertas_identidad. Escriben las
+-- cuentas, los negocios y sus integrantes; leen el plan del negocio por
+-- configuracion.derecho_del_negocio.
+-- ---------------------------------------------------------------------------
+-- reemplaza: identidad.vaciar_invitaciones_vencidas pasa a ser puerta, porque
+-- escribe lo de cuentas y la llama empleo. Las cuatro lecturas que empleo le
+-- pide a identidad (tiene_permiso, es_integrante, membresia_vigente y
+-- ultima_entrada_antes_de) también: así empleo las ejecuta sin leer las tablas
+-- de cuentas ni las sesiones. Cambia solo security definer; el cuerpo es el
+-- mismo, y su search_path ya está vacío.
+alter function identidad.vaciar_invitaciones_vencidas(integer) security definer;
+alter function identidad.tiene_permiso(text, uuid) security definer;
+alter function identidad.es_integrante(uuid) security definer;
+alter function identidad.membresia_vigente() security definer;
+alter function identidad.ultima_entrada_antes_de(timestamptz, uuid[]) security definer;
+
+grant usage on schema identidad, control, configuracion to coddvisor_puertas_identidad;
+grant select, insert, update on
+  control.alta_permitida,
+  control.membresia_de_cuenta,
+  control.segundo_paso,
+  identidad.asignacion,
+  identidad.invitacion,
+  identidad.membresia,
+  identidad.operacion
+  to coddvisor_puertas_identidad;
+grant select, insert on
+  control.alta_de_negocio,
+  control.segundo_paso_dado,
+  nucleo.empresa,
+  nucleo.establecimiento,
+  nucleo.tenant
+  to coddvisor_puertas_identidad;
+grant select, update on
+  control.cuenta,
+  control.proveedor_cuenta,
+  control.sesion
+  to coddvisor_puertas_identidad;
+grant select on
+  configuracion.derecho,
+  configuracion.plan,
+  configuracion.plan_del_negocio,
+  control.equipo_coddvisor,
+  identidad.permiso,
+  identidad.permiso_de_rol,
+  identidad.regla,
+  identidad.rol,
+  identidad.rol_que_se_da
+  to coddvisor_puertas_identidad;
+grant execute on function
+  configuracion.derecho_del_negocio(text),
+  identidad.anotar_operacion(uuid, text, text, jsonb),
+  identidad.es_principal(uuid),
+  identidad.exigir_permiso(text, uuid, boolean, uuid, boolean),
+  identidad.huella(jsonb),
+  identidad.olvidar_correo_de_invitacion(uuid, text),
+  identidad.operacion_hecha(uuid, text, text, text),
+  identidad.puede_dar(uuid, text, uuid),
+  identidad.quedan_duenos(uuid),
+  identidad.regla_de(text),
+  identidad.revisar_contexto(),
+  identidad.revisar_rol_que_doy(uuid, text, uuid),
+  identidad.revisar_sobre(uuid, identidad.membresia),
+  identidad.revisar_tope(integer),
+  identidad.tiene_permiso_en_todo(text),
+  identidad.token_de_invitacion(uuid, uuid),
+  identidad.trabar_integrantes(uuid),
+  identidad.vencer_invitaciones(),
+  nucleo.contexto_firmado(),
+  nucleo.firma_del_contexto(text),
+  nucleo.firmar_contexto(uuid, uuid),
+  nucleo.uuid_nuevo()
+  to coddvisor_puertas_identidad;
+
+select nucleo.preparar_puerta('identidad.abrir_negocio(uuid, text, text, text, text, text, text, text, text)');
+select nucleo.preparar_puerta('identidad.aceptar_invitacion(uuid, text)');
+select nucleo.preparar_puerta('identidad.agregar_local(uuid, text, text, text, text, text)');
+select nucleo.preparar_puerta('identidad.ajuste_del_segundo_paso(uuid)');
+select nucleo.preparar_puerta('identidad.anotar_mi_segundo_paso(text)');
+select nucleo.preparar_puerta('identidad.anotar_segundo_paso(text)');
+select nucleo.preparar_puerta('identidad.cambiar_rol(uuid, uuid, uuid, integer, text, uuid)');
+select nucleo.preparar_puerta('identidad.cambiar_situacion(uuid, uuid, uuid, integer, text)');
+select nucleo.preparar_puerta('identidad.cancelar_invitacion(uuid, uuid)');
+select nucleo.preparar_puerta('identidad.codigo_equivocado()');
+select nucleo.preparar_puerta('identidad.copiar_membresia()');
+select nucleo.preparar_puerta('identidad.dar_mi_segundo_paso(uuid, bigint)');
+select nucleo.preparar_puerta('identidad.dar_segundo_paso(uuid, bigint)');
+select nucleo.preparar_puerta('identidad.es_del_equipo(uuid)');
+select nucleo.preparar_puerta('identidad.es_integrante(uuid)');
+select nucleo.preparar_puerta('identidad.integrantes(timestamptz, uuid, integer)');
+select nucleo.preparar_puerta('identidad.invitaciones_pendientes()');
+select nucleo.preparar_puerta('identidad.invitar(uuid, uuid, text, text, uuid)');
+select nucleo.preparar_puerta('identidad.membresia_vigente()');
+select nucleo.preparar_puerta('identidad.mi_codigo_equivocado()');
+select nucleo.preparar_puerta('identidad.mi_segundo_paso()');
+select nucleo.preparar_puerta('identidad.olvidar_cuenta(uuid)');
+select nucleo.preparar_puerta('identidad.revisar_alta_de_cuenta()');
+select nucleo.preparar_puerta('identidad.roles_que_doy()');
+select nucleo.preparar_puerta('identidad.segundo_paso_de_la_cuenta()');
+select nucleo.preparar_puerta('identidad.segundo_paso_vigente(uuid)');
+select nucleo.preparar_puerta('identidad.tiene_permiso(text, uuid)');
+select nucleo.preparar_puerta('identidad.ultima_entrada_antes_de(timestamptz, uuid[])');
+select nucleo.preparar_puerta('identidad.vaciar_invitaciones_vencidas(integer)');
+select nucleo.preparar_puerta('identidad.ver_invitacion(uuid, text)');

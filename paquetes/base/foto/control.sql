@@ -2,7 +2,7 @@
 -- La escribe `pnpm foto`; no se ejecuta ni se edita (BD-15).
 
 -- esquema control: El plano de control: cuentas, sesiones y lo que no es de ningún negocio. La aplicación no lo lee; Better Auth lee y escribe solo sus tablas, con coddvisor_autenticacion.
--- permisos del esquema: coddvisor_autenticacion: USAGE, coddvisor_puertas_nucleo: USAGE
+-- permisos del esquema: coddvisor_autenticacion: USAGE, coddvisor_puertas_identidad: USAGE, coddvisor_puertas_nucleo: USAGE
 
 -- tabla control.alta_de_negocio (clase control; seguridad por fila: no): Cada negocio abierto, con la operación (op_id) de la cuenta que lo abrió: repetirla devuelve el mismo negocio (RF-TAL-02). Solo guarda identificadores.
 create table control.alta_de_negocio (
@@ -22,7 +22,7 @@ CREATE UNIQUE INDEX alta_de_negocio_pkey ON control.alta_de_negocio USING btree 
 CREATE UNIQUE INDEX alta_de_negocio_unica ON control.alta_de_negocio USING btree (cuenta_id, op_id);
 CREATE TRIGGER sin_borrar BEFORE DELETE ON control.alta_de_negocio FOR EACH ROW EXECUTE FUNCTION nucleo.rechazar_borrado();
 CREATE TRIGGER sin_vaciar BEFORE TRUNCATE ON control.alta_de_negocio FOR EACH STATEMENT EXECUTE FUNCTION nucleo.rechazar_borrado();
--- permisos: solo su dueño
+-- permisos de coddvisor_puertas_identidad: INSERT, SELECT
 
 -- tabla control.alta_permitida (clase control; seguridad por fila: no): Quién puede crear una cuenta, con vigencia. Sin un alta vigente a la fecha y con el correo verificado, no nace la cuenta (RF-TAL-01).
 create table control.alta_permitida (
@@ -57,6 +57,7 @@ CREATE TRIGGER sello BEFORE INSERT OR UPDATE ON control.alta_permitida FOR EACH 
 CREATE TRIGGER sin_borrar BEFORE DELETE ON control.alta_permitida FOR EACH ROW EXECUTE FUNCTION nucleo.rechazar_borrado();
 CREATE TRIGGER sin_vaciar BEFORE TRUNCATE ON control.alta_permitida FOR EACH STATEMENT EXECUTE FUNCTION nucleo.rechazar_borrado();
 -- permisos de coddvisor_autenticacion: SELECT
+-- permisos de coddvisor_puertas_identidad: INSERT, SELECT, UPDATE
 
 -- tabla control.aviso_publicado_de (clase control; seguridad por fila: no): De qué negocio es cada aviso público. La escribe la primera vez que se expone y no cambia. Solo la leen las puertas de empleo.
 create table control.aviso_publicado_de (
@@ -123,6 +124,7 @@ CREATE TRIGGER sello BEFORE INSERT OR UPDATE ON control.cuenta FOR EACH ROW EXEC
 CREATE TRIGGER sin_borrar BEFORE DELETE ON control.cuenta FOR EACH ROW EXECUTE FUNCTION nucleo.rechazar_borrado();
 CREATE TRIGGER sin_vaciar BEFORE TRUNCATE ON control.cuenta FOR EACH STATEMENT EXECUTE FUNCTION nucleo.rechazar_borrado();
 -- permisos de coddvisor_autenticacion: INSERT, SELECT, UPDATE
+-- permisos de coddvisor_puertas_identidad: SELECT, UPDATE
 -- permisos de coddvisor_puertas_nucleo: SELECT
 
 -- tabla control.equipo_coddvisor (clase control; seguridad por fila: no): Las personas del equipo de Coddvisor que leen la cola de Talento (decisión D4). No son de ningún negocio y siempre con segundo paso. Se llama así para no confundirla con un integrante de un negocio.
@@ -152,7 +154,7 @@ CREATE INDEX equipo_coddvisor_cuenta ON control.equipo_coddvisor USING btree (cu
 CREATE UNIQUE INDEX equipo_coddvisor_pkey ON control.equipo_coddvisor USING btree (id);
 CREATE TRIGGER sin_borrar BEFORE DELETE ON control.equipo_coddvisor FOR EACH ROW EXECUTE FUNCTION nucleo.rechazar_borrado();
 CREATE TRIGGER sin_vaciar BEFORE TRUNCATE ON control.equipo_coddvisor FOR EACH STATEMENT EXECUTE FUNCTION nucleo.rechazar_borrado();
--- permisos: solo su dueño
+-- permisos de coddvisor_puertas_identidad: SELECT
 
 -- tabla control.intento_de_revisar_ruc (clase control; seguridad por fila: no): Cuándo el trabajo revisar_ruc planeó por última vez consultar el RUC de cada negocio (RF-TAL-04), haya respondido o no la consulta. Ordena la vuelta siguiente: el negocio que no se pudo consultar va después de los que esperan, y no los tapa. Una fila por negocio, que se actualiza. Sin datos de una persona.
 create table control.intento_de_revisar_ruc (
@@ -239,7 +241,7 @@ CREATE UNIQUE INDEX membresia_de_cuenta_pkey ON control.membresia_de_cuenta USIN
 CREATE TRIGGER sello BEFORE INSERT OR UPDATE ON control.membresia_de_cuenta FOR EACH ROW EXECUTE FUNCTION nucleo.sellar_fila_de_control();
 CREATE TRIGGER sin_borrar BEFORE DELETE ON control.membresia_de_cuenta FOR EACH ROW EXECUTE FUNCTION nucleo.rechazar_borrado();
 CREATE TRIGGER sin_vaciar BEFORE TRUNCATE ON control.membresia_de_cuenta FOR EACH STATEMENT EXECUTE FUNCTION nucleo.rechazar_borrado();
--- permisos: solo su dueño
+-- permisos de coddvisor_puertas_identidad: INSERT, SELECT, UPDATE
 
 -- tabla control.olvido (clase control; seguridad por fila: no): Cada persona olvidada, solo por el resumen (SHA-256) del id de su cuenta, para volver a olvidarla después de restaurar una copia (RF-TAL-16). Se guarda también fuera de la base. Solo se anexa.
 create table control.olvido (
@@ -325,6 +327,7 @@ CREATE TRIGGER sello BEFORE INSERT OR UPDATE ON control.proveedor_cuenta FOR EAC
 CREATE TRIGGER sin_borrar BEFORE DELETE ON control.proveedor_cuenta FOR EACH ROW EXECUTE FUNCTION nucleo.rechazar_borrado();
 CREATE TRIGGER sin_vaciar BEFORE TRUNCATE ON control.proveedor_cuenta FOR EACH STATEMENT EXECUTE FUNCTION nucleo.rechazar_borrado();
 -- permisos de coddvisor_autenticacion: INSERT, SELECT, UPDATE
+-- permisos de coddvisor_puertas_identidad: SELECT, UPDATE
 
 -- tabla control.reporte_contado_de_cuenta (clase control; seguridad por fila: no): Cada reporte con cuenta que llegó pasado el tope del aviso (RF-TAL-17): solo se contó en control.reportes_del_dia, y aquí queda su cuenta y su hora para que cuente en el tope de la cuenta (talento.reportes_por_cuenta_al_dia). Sin el aviso, sin el motivo y nunca la IP. Solo se anexa; lo único que cambia es la cuenta, que se vacía al olvidar a la persona o cuando ya pasó el día que cuenta.
 create table control.reporte_contado_de_cuenta (
@@ -503,7 +506,7 @@ CREATE UNIQUE INDEX segundo_paso_uno_por_cuenta ON control.segundo_paso USING bt
 CREATE TRIGGER sello BEFORE INSERT OR UPDATE ON control.segundo_paso FOR EACH ROW EXECUTE FUNCTION nucleo.sellar_fila_de_control();
 CREATE TRIGGER sin_borrar BEFORE DELETE ON control.segundo_paso FOR EACH ROW EXECUTE FUNCTION nucleo.rechazar_borrado();
 CREATE TRIGGER sin_vaciar BEFORE TRUNCATE ON control.segundo_paso FOR EACH STATEMENT EXECUTE FUNCTION nucleo.rechazar_borrado();
--- permisos: solo su dueño
+-- permisos de coddvisor_puertas_identidad: INSERT, SELECT, UPDATE
 
 -- tabla control.segundo_paso_dado (clase control; seguridad por fila: no): Cada vez que una cuenta dio su código en una sesión, y hasta cuándo vale. Solo se anexa.
 create table control.segundo_paso_dado (
@@ -524,6 +527,7 @@ CREATE INDEX segundo_paso_dado_sesion ON control.segundo_paso_dado USING btree (
 CREATE TRIGGER inmutable BEFORE UPDATE ON control.segundo_paso_dado FOR EACH ROW EXECUTE FUNCTION nucleo.rechazar_cambio_en_libro();
 CREATE TRIGGER sin_borrar BEFORE DELETE ON control.segundo_paso_dado FOR EACH ROW EXECUTE FUNCTION nucleo.rechazar_borrado();
 CREATE TRIGGER sin_vaciar BEFORE TRUNCATE ON control.segundo_paso_dado FOR EACH STATEMENT EXECUTE FUNCTION nucleo.rechazar_borrado();
+-- permisos de coddvisor_puertas_identidad: INSERT, SELECT
 -- permisos de coddvisor_puertas_nucleo: SELECT
 
 -- tabla control.sesion (clase control; seguridad por fila: no): Las sesiones. El token se guarda resumido (SHA-256): con la base en la mano no se abre una sesión. Cerrar una sesión es cambiar su estado.
@@ -559,6 +563,7 @@ CREATE TRIGGER sello BEFORE INSERT OR UPDATE ON control.sesion FOR EACH ROW EXEC
 CREATE TRIGGER sin_borrar BEFORE DELETE ON control.sesion FOR EACH ROW EXECUTE FUNCTION nucleo.rechazar_borrado();
 CREATE TRIGGER sin_vaciar BEFORE TRUNCATE ON control.sesion FOR EACH STATEMENT EXECUTE FUNCTION nucleo.rechazar_borrado();
 -- permisos de coddvisor_autenticacion: INSERT, SELECT, UPDATE
+-- permisos de coddvisor_puertas_identidad: SELECT, UPDATE
 -- permisos de coddvisor_puertas_nucleo: SELECT
 
 -- tabla control.verificacion (clase control; seguridad por fila: no): Las verificaciones de entrada con Google: una fila de un solo uso que vence a los 10 minutos. Usarla la deja eliminada.

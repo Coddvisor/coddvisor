@@ -2,7 +2,7 @@
 -- La escribe `pnpm foto`; no se ejecuta ni se edita (BD-15).
 
 -- esquema identidad: El módulo identidad: quién entra a cada negocio, con qué rol y en qué local. No sabe de Talento ni de ventas.
--- permisos del esquema: coddvisor_app: USAGE, coddvisor_libros: USAGE, coddvisor_puertas_nucleo: USAGE
+-- permisos del esquema: coddvisor_app: USAGE, coddvisor_libros: USAGE, coddvisor_puertas_identidad: USAGE, coddvisor_puertas_nucleo: USAGE
 
 -- tabla identidad.asignacion (clase custodia; seguridad por fila: forzada): Qué rol tiene cada membresía, en todo el negocio o en un local. Es custodia: la escriben solo las puertas de identidad, nunca la aplicación (RF-NEG-05).
 create table identidad.asignacion (
@@ -38,6 +38,7 @@ CREATE TRIGGER sin_vaciar BEFORE TRUNCATE ON identidad.asignacion FOR EACH STATE
 -- política aislamiento (todo) para public usando (tenant_id = ( SELECT nucleo.tenant_actual() AS tenant_actual)) revisando (tenant_id = ( SELECT nucleo.tenant_actual() AS tenant_actual))
 -- permisos de coddvisor_app: SELECT
 -- permisos de coddvisor_libros: SELECT
+-- permisos de coddvisor_puertas_identidad: INSERT, SELECT, UPDATE
 
 -- tabla identidad.invitacion (clase custodia; seguridad por fila: forzada): Las invitaciones a sumarse a un negocio con un rol (RF-TAL-18). Es custodia: la escriben y la leen solo las puertas de identidad (la aplicación no la lee directo). Aquí queda el resumen del token del enlace, nunca el token.
 create table identidad.invitacion (
@@ -86,7 +87,7 @@ CREATE TRIGGER sello BEFORE INSERT OR UPDATE ON identidad.invitacion FOR EACH RO
 CREATE TRIGGER sin_borrar BEFORE DELETE ON identidad.invitacion FOR EACH ROW EXECUTE FUNCTION nucleo.rechazar_borrado();
 CREATE TRIGGER sin_vaciar BEFORE TRUNCATE ON identidad.invitacion FOR EACH STATEMENT EXECUTE FUNCTION nucleo.rechazar_borrado();
 -- política aislamiento (todo) para public usando (tenant_id = ( SELECT nucleo.tenant_actual() AS tenant_actual)) revisando (tenant_id = ( SELECT nucleo.tenant_actual() AS tenant_actual))
--- permisos: solo su dueño
+-- permisos de coddvisor_puertas_identidad: INSERT, SELECT, UPDATE
 
 -- tabla identidad.membresia (clase custodia; seguridad por fila: forzada): La cuenta en un negocio. Un negocio tiene siempre un solo dueño principal activo (RF-NEG-04).
 create table identidad.membresia (
@@ -123,6 +124,7 @@ CREATE TRIGGER sin_vaciar BEFORE TRUNCATE ON identidad.membresia FOR EACH STATEM
 -- política aislamiento (todo) para public usando (tenant_id = ( SELECT nucleo.tenant_actual() AS tenant_actual)) revisando (tenant_id = ( SELECT nucleo.tenant_actual() AS tenant_actual))
 -- permisos de coddvisor_app: SELECT
 -- permisos de coddvisor_libros: SELECT
+-- permisos de coddvisor_puertas_identidad: INSERT, SELECT, UPDATE
 -- permisos de coddvisor_puertas_nucleo: SELECT
 
 -- tabla identidad.operacion (clase custodia; seguridad por fila: forzada): Cada operación de identidad ya hecha en un negocio, por su op_id: repetirla responde lo mismo (principio 7). Guarda la huella de lo pedido, firmada con el secreto de la base, y lo que respondió, sin datos de personas. La leen solo las puertas de identidad.
@@ -155,7 +157,7 @@ CREATE TRIGGER sello BEFORE INSERT OR UPDATE ON identidad.operacion FOR EACH ROW
 CREATE TRIGGER sin_borrar BEFORE DELETE ON identidad.operacion FOR EACH ROW EXECUTE FUNCTION nucleo.rechazar_borrado();
 CREATE TRIGGER sin_vaciar BEFORE TRUNCATE ON identidad.operacion FOR EACH STATEMENT EXECUTE FUNCTION nucleo.rechazar_borrado();
 -- política aislamiento (todo) para public usando (tenant_id = ( SELECT nucleo.tenant_actual() AS tenant_actual)) revisando (tenant_id = ( SELECT nucleo.tenant_actual() AS tenant_actual))
--- permisos: solo su dueño
+-- permisos de coddvisor_puertas_identidad: INSERT, SELECT, UPDATE
 
 -- tabla identidad.permiso (clase catalogo; seguridad por fila: no): Lo que se puede hacer, por su código: modulo.accion.
 create table identidad.permiso (
@@ -171,6 +173,7 @@ create table identidad.permiso (
 CREATE UNIQUE INDEX permiso_pkey ON identidad.permiso USING btree (codigo);
 -- permisos de coddvisor_app: SELECT
 -- permisos de coddvisor_libros: SELECT
+-- permisos de coddvisor_puertas_identidad: SELECT
 
 -- tabla identidad.permiso_de_rol (clase catalogo; seguridad por fila: no): Qué permisos trae cada rol de fábrica.
 create table identidad.permiso_de_rol (
@@ -187,6 +190,7 @@ create table identidad.permiso_de_rol (
 CREATE UNIQUE INDEX permiso_de_rol_pkey ON identidad.permiso_de_rol USING btree (rol_codigo, permiso_codigo);
 -- permisos de coddvisor_app: SELECT
 -- permisos de coddvisor_libros: SELECT
+-- permisos de coddvisor_puertas_identidad: SELECT
 
 -- tabla identidad.regla (clase catalogo; seguridad por fila: no): Las reglas de identidad que son iguales en todo negocio, como números: cuántos días vale una invitación, cuántas horas vale el segundo paso. Las cambia una migración que aprueba un administrador.
 create table identidad.regla (
@@ -204,6 +208,7 @@ CREATE TRIGGER sin_borrar BEFORE DELETE ON identidad.regla FOR EACH ROW EXECUTE 
 CREATE TRIGGER sin_vaciar BEFORE TRUNCATE ON identidad.regla FOR EACH STATEMENT EXECUTE FUNCTION nucleo.rechazar_borrado();
 -- permisos de coddvisor_app: SELECT
 -- permisos de coddvisor_libros: SELECT
+-- permisos de coddvisor_puertas_identidad: SELECT
 
 -- tabla identidad.rol (clase catalogo; seguridad por fila: no): Los roles de fábrica. Un negocio no inventa roles en la ola 5.
 create table identidad.rol (
@@ -222,6 +227,7 @@ create table identidad.rol (
 CREATE UNIQUE INDEX rol_pkey ON identidad.rol USING btree (codigo);
 -- permisos de coddvisor_app: SELECT
 -- permisos de coddvisor_libros: SELECT
+-- permisos de coddvisor_puertas_identidad: SELECT
 
 -- tabla identidad.rol_que_se_da (clase catalogo; seguridad por fila: no): Qué rol puede dar cada rol al invitar o al cambiar el rol de un integrante (RF-NEG-05). Un dato: el código nunca pregunta por el nombre del rol.
 create table identidad.rol_que_se_da (
@@ -240,9 +246,10 @@ CREATE TRIGGER sin_borrar BEFORE DELETE ON identidad.rol_que_se_da FOR EACH ROW 
 CREATE TRIGGER sin_vaciar BEFORE TRUNCATE ON identidad.rol_que_se_da FOR EACH STATEMENT EXECUTE FUNCTION nucleo.rechazar_borrado();
 -- permisos de coddvisor_app: SELECT
 -- permisos de coddvisor_libros: SELECT
+-- permisos de coddvisor_puertas_identidad: SELECT
 
 -- Abre un negocio para la cuenta abierta por el portero: el negocio, su empresa, su local (con el nombre de su distrito y, si lo hay, su código) y su membresía de dueño principal, enteros o nada. El mismo op_id devuelve el mismo negocio, abierto, solo si la cuenta sigue con una membresía activa en él y el negocio sigue activo; si no, CV037 y no abre nada.
--- dueño: migrador; la ejecutan: coddvisor_app
+-- dueño: coddvisor_puertas_identidad; la ejecutan: coddvisor_app
 CREATE OR REPLACE FUNCTION identidad.abrir_negocio(p_op_id uuid, p_nombre text, p_identificador_tributario text, p_pais_codigo text, p_local_nombre text, p_local_direccion text, p_distrito text, p_division_territorial text, p_zona_horaria text)
  RETURNS uuid
  LANGUAGE plpgsql
@@ -301,7 +308,7 @@ $function$
 ;
 
 -- La cuenta abierta acepta la invitación de su enlace, si sigue pendiente y vigente al reloj (CV085), es para su correo (CV086), quien invitó sigue activo y todavía da ese rol con identidad.invitar en ese local (identidad.puede_dar; si no, CV085) y el plan la admite (CV084): nace su membresía activa con el rol y el local de la invitación, o vuelve la suya si estaba de baja (si está activa o suspendida, CV091). Vacía el correo de la invitación, el de su alta (aceptada:<id>) y la huella de invitar. Repetirla con la misma cuenta devuelve la misma membresía si sigue activa; si no, CV085 sin dejar el negocio abierto. Prueba primero el candado de la persona sin esperar (55P03 si está ocupado: «intente de nuevo»). Deja abierto ese negocio, como abrir_negocio; el portero lo revisa otra vez en cada pedido.
--- dueño: migrador; la ejecutan: coddvisor_app
+-- dueño: coddvisor_puertas_identidad; la ejecutan: coddvisor_app
 CREATE OR REPLACE FUNCTION identidad.aceptar_invitacion(p_negocio uuid, p_token_resumen text)
  RETURNS uuid
  LANGUAGE plpgsql
@@ -388,7 +395,7 @@ $function$
 ;
 
 -- La cuenta con identidad.administrar en todo el negocio suma un local a la primera empresa del negocio abierto. La zona horaria la revisa la tabla (CV038). No da acceso: no pide el segundo paso. El mismo op_id devuelve el mismo local.
--- dueño: migrador; la ejecutan: coddvisor_app
+-- dueño: coddvisor_puertas_identidad; la ejecutan: coddvisor_app
 CREATE OR REPLACE FUNCTION identidad.agregar_local(p_op_id uuid, p_nombre text, p_direccion text, p_distrito text, p_division_territorial text, p_zona_horaria text)
  RETURNS uuid
  LANGUAGE plpgsql
@@ -425,7 +432,7 @@ $function$
 ;
 
 -- Cuántas horas vale el segundo paso, cuántos códigos equivocados aguanta y cuántos minutos se bloquea, para la cuenta: los de su fila del equipo de Coddvisor si es del equipo, o los de identidad.regla.
--- dueño: migrador; la ejecutan: solo su dueño
+-- dueño: coddvisor_puertas_identidad; la ejecutan: solo su dueño
 CREATE OR REPLACE FUNCTION identidad.ajuste_del_segundo_paso(p_cuenta uuid, OUT horas integer, OUT intentos integer, OUT minutos integer)
  RETURNS record
  LANGUAGE plpgsql
@@ -446,7 +453,7 @@ $function$
 ;
 
 -- Anota el secreto cifrado de la app de códigos de la cuenta abierta, pendiente de confirmar. Una ya activa no se cambia desde la aplicación (CV053); bloqueada, tampoco (CV056).
--- dueño: migrador; la ejecutan: coddvisor_app
+-- dueño: coddvisor_puertas_identidad; la ejecutan: coddvisor_app
 CREATE OR REPLACE FUNCTION identidad.anotar_mi_segundo_paso(p_secreto_cifrado text)
  RETURNS void
  LANGUAGE plpgsql
@@ -474,7 +481,7 @@ $function$
 ;
 
 -- Anota que la operación con ese op_id ya se hizo y lo que respondió.
--- dueño: migrador; la ejecutan: solo su dueño
+-- dueño: migrador; la ejecutan: coddvisor_puertas_identidad
 CREATE OR REPLACE FUNCTION identidad.anotar_operacion(p_op_id uuid, p_tipo text, p_huella text, p_resultado jsonb)
  RETURNS void
  LANGUAGE sql
@@ -486,7 +493,7 @@ AS $function$
 ;
 
 -- Anota el secreto cifrado de la app de códigos de la persona del equipo abierta, pendiente de confirmar. Uno ya activo no se cambia desde la aplicación (CV053).
--- dueño: migrador; la ejecutan: coddvisor_app
+-- dueño: coddvisor_puertas_identidad; la ejecutan: coddvisor_app
 CREATE OR REPLACE FUNCTION identidad.anotar_segundo_paso(p_secreto_cifrado text)
  RETURNS void
  LANGUAGE plpgsql
@@ -505,7 +512,7 @@ $function$
 ;
 
 -- La cuenta con identidad.administrar, con su segundo paso en esta sesión (CV088), le da a otro integrante un rol que puede dar (CV087, CV089) en lugar del que tenía, sobre la versión que vio (CV057). Nunca la propia ni la del principal; a otro dueño, solo el principal (revisar_sobre). Devuelve la versión nueva de la membresía. El mismo op_id devuelve lo mismo.
--- dueño: migrador; la ejecutan: coddvisor_app
+-- dueño: coddvisor_puertas_identidad; la ejecutan: coddvisor_app
 CREATE OR REPLACE FUNCTION identidad.cambiar_rol(p_op_id uuid, p_sesion uuid, p_membresia uuid, p_version integer, p_rol text, p_local uuid)
  RETURNS integer
  LANGUAGE plpgsql
@@ -558,7 +565,7 @@ $function$
 ;
 
 -- La cuenta con identidad.administrar suspende, reactiva (solo a quien está suspendido) o da de baja a otro integrante, sobre la versión que vio (CV057). Suspender y dar de baja no piden el segundo paso y cancelan sus invitaciones pendientes; reactivar pide el segundo paso (CV088) y cuenta en el tope del plan (CV084). Dar de baja archiva sus roles; a quien está de baja no se lo reactiva: se le invita otra vez (CV092 con de_baja en el detalle). Nunca la propia ni la del principal; a otro dueño, solo el principal. Un paso que no está en la lista es CV092. Vale desde el pedido siguiente: el portero revisa la membresía en cada uno. Devuelve la versión nueva.
--- dueño: migrador; la ejecutan: coddvisor_app
+-- dueño: coddvisor_puertas_identidad; la ejecutan: coddvisor_app
 CREATE OR REPLACE FUNCTION identidad.cambiar_situacion(p_op_id uuid, p_sesion uuid, p_membresia uuid, p_version integer, p_hacia text)
  RETURNS integer
  LANGUAGE plpgsql
@@ -639,7 +646,7 @@ $function$
 ;
 
 -- La cuenta con identidad.invitar en el lugar de la invitación la cancela si sigue pendiente (CV085 si no); la de un rol que maneja solo el principal, solo él (CV089). Vacía su correo, el de su alta permitida (que queda inactiva con cancelada:<id>) y la huella de invitar. No da acceso: no pide el segundo paso. El mismo op_id no la cancela dos veces.
--- dueño: migrador; la ejecutan: coddvisor_app
+-- dueño: coddvisor_puertas_identidad; la ejecutan: coddvisor_app
 CREATE OR REPLACE FUNCTION identidad.cancelar_invitacion(p_op_id uuid, p_invitacion uuid)
  RETURNS void
  LANGUAGE plpgsql
@@ -684,7 +691,7 @@ $function$
 ;
 
 -- Cuenta un código equivocado de la persona del equipo abierta. Al llegar al tope de su fila del equipo, bloquea la app de códigos por sus minutos de bloqueo. Devuelve si quedó bloqueada.
--- dueño: migrador; la ejecutan: coddvisor_app
+-- dueño: coddvisor_puertas_identidad; la ejecutan: coddvisor_app
 CREATE OR REPLACE FUNCTION identidad.codigo_equivocado()
  RETURNS boolean
  LANGUAGE plpgsql
@@ -703,7 +710,7 @@ $function$
 ;
 
 -- Copia cada membresía, al nacer y al cambiar, en control.membresia_de_cuenta, en la misma transacción y con el candado de la persona (empleo.persona|<cuenta>) que toman postular y olvidar. Con el candado tomado, rechaza (CV073) una membresía que nace o pasa a una cuenta olvidada o eliminada.
--- dueño: migrador; la ejecutan: solo su dueño
+-- dueño: coddvisor_puertas_identidad; la ejecutan: solo su dueño
 CREATE OR REPLACE FUNCTION identidad.copiar_membresia()
  RETURNS trigger
  LANGUAGE plpgsql
@@ -740,7 +747,7 @@ $function$
 ;
 
 -- Anota que la cuenta abierta dio un código válido en su sesión (el servidor lo revisó): confirma la app si estaba pendiente y abre el segundo paso por las horas de su ajuste. Un paso igual o anterior al último usado es CV053.
--- dueño: migrador; la ejecutan: coddvisor_app
+-- dueño: coddvisor_puertas_identidad; la ejecutan: coddvisor_app
 CREATE OR REPLACE FUNCTION identidad.dar_mi_segundo_paso(p_sesion uuid, p_paso bigint)
  RETURNS void
  LANGUAGE plpgsql
@@ -775,7 +782,7 @@ $function$
 ;
 
 -- Anota que la persona del equipo dio un código válido en su sesión (el servidor lo revisó): confirma la app si estaba pendiente y abre el segundo paso por las horas de su fila del equipo. Un paso igual o anterior al último usado es CV053.
--- dueño: migrador; la ejecutan: coddvisor_app
+-- dueño: coddvisor_puertas_identidad; la ejecutan: coddvisor_app
 CREATE OR REPLACE FUNCTION identidad.dar_segundo_paso(p_sesion uuid, p_paso bigint)
  RETURNS void
  LANGUAGE plpgsql
@@ -794,7 +801,7 @@ $function$
 ;
 
 -- Si la cuenta es hoy del equipo de Coddvisor (control.equipo_coddvisor vigente).
--- dueño: migrador; la ejecutan: coddvisor_puertas_nucleo
+-- dueño: coddvisor_puertas_identidad; la ejecutan: coddvisor_puertas_nucleo
 CREATE OR REPLACE FUNCTION identidad.es_del_equipo(p_cuenta uuid)
  RETURNS boolean
  LANGUAGE sql
@@ -809,11 +816,11 @@ AS $function$
 ;
 
 -- Si la cuenta tiene hoy una membresía activa en algún negocio. La llama empleo.trabajo_anonimizar_vencidos: el perfil sin uso de un integrante no se olvida (RF-TAL-20). La aplicación no la ejecuta.
--- dueño: migrador; la ejecutan: solo su dueño
+-- dueño: coddvisor_puertas_identidad; la ejecutan: solo su dueño
 CREATE OR REPLACE FUNCTION identidad.es_integrante(p_cuenta uuid)
  RETURNS boolean
  LANGUAGE sql
- STABLE
+ STABLE SECURITY DEFINER
  SET search_path TO ''
 AS $function$
     select exists (select 1 from control.membresia_de_cuenta m
@@ -822,7 +829,7 @@ AS $function$
 ;
 
 -- Si la membresía es la del dueño principal activo del negocio abierto.
--- dueño: migrador; la ejecutan: solo su dueño
+-- dueño: migrador; la ejecutan: coddvisor_puertas_identidad
 CREATE OR REPLACE FUNCTION identidad.es_principal(p_membresia uuid)
  RETURNS boolean
  LANGUAGE sql
@@ -836,7 +843,7 @@ AS $function$
 ;
 
 -- La pregunta del permiso de las puertas de identidad. Sin membresía vigente, CV090; sin el permiso (o sin él en todo el negocio, si se pide), CV044; con el permiso solo en otro local, CV043; para lo que da acceso con un permiso grave, sin el segundo paso de la sesión, CV088. Devuelve la membresía de quien actúa.
--- dueño: migrador; la ejecutan: solo su dueño
+-- dueño: migrador; la ejecutan: coddvisor_puertas_identidad
 CREATE OR REPLACE FUNCTION identidad.exigir_permiso(p_permiso text, p_local uuid, p_en_todo boolean, p_sesion uuid, p_da_acceso boolean)
  RETURNS uuid
  LANGUAGE plpgsql
@@ -866,7 +873,7 @@ $function$
 ;
 
 -- La huella de lo pedido en una operación, firmada con el secreto de la base: con una lista de correos y sin el secreto no se confirma a quién se invitó.
--- dueño: migrador; la ejecutan: solo su dueño
+-- dueño: migrador; la ejecutan: coddvisor_puertas_identidad
 CREATE OR REPLACE FUNCTION identidad.huella(p_pedido jsonb)
  RETURNS text
  LANGUAGE sql
@@ -876,7 +883,7 @@ AS $function$ select nucleo.firma_del_contexto('identidad.huella|' || p_pedido::
 ;
 
 -- Los integrantes del negocio abierto, de a una página por cursor (de 1 a 50): su nombre y correo, su situación, si es el principal o quien pide, su versión y sus roles con su clave de texto y su local. Solo para quien invita o administra (CV044).
--- dueño: migrador; la ejecutan: coddvisor_app
+-- dueño: coddvisor_puertas_identidad; la ejecutan: coddvisor_app
 CREATE OR REPLACE FUNCTION identidad.integrantes(p_despues_de timestamp with time zone, p_despues_id uuid, p_limite integer)
  RETURNS TABLE(id uuid, cuenta_id uuid, nombre text, correo text, situacion text, principal boolean, es_usted boolean, version integer, roles jsonb, creado_en timestamp with time zone)
  LANGUAGE plpgsql
@@ -918,7 +925,7 @@ $function$
 ;
 
 -- Las invitaciones pendientes y vigentes del negocio abierto, con su correo, su rol y su local. Solo para quien invita o administra (CV044). Pocas: las limita el tope de integrantes.
--- dueño: migrador; la ejecutan: coddvisor_app
+-- dueño: coddvisor_puertas_identidad; la ejecutan: coddvisor_app
 CREATE OR REPLACE FUNCTION identidad.invitaciones_pendientes()
  RETURNS TABLE(id uuid, correo text, rol_codigo text, rol_clave text, establecimiento_id uuid, vence_en timestamp with time zone)
  LANGUAGE plpgsql
@@ -946,7 +953,7 @@ $function$
 ;
 
 -- La cuenta con identidad.invitar en el negocio abierto, con su segundo paso en esta sesión (CV088), invita un correo con un rol que puede dar (CV087, CV089) y su local si lo pide (22023). Frena a quien ya es integrante o ya está invitado (CV091) y el tope de integrantes del plan (CV084). Anota el alta permitida del correo hasta que venza. Devuelve el token del enlace, que la base deriva del op_id con su secreto (identidad.token_de_invitacion) y guarda solo resumido. El mismo op_id, a la vez o después (aunque ya se haya aceptado o cancelado), devuelve lo mismo, con el mismo enlace; con otros datos, CV051 mientras la invitación está pendiente. Ya vaciada (aceptada, cancelada o vencida), su huella no lleva el correo: el mismo op_id con otro correo y el mismo rol y local devuelve la invitación original y no invita a nadie (el precio de no guardar el correo).
--- dueño: migrador; la ejecutan: coddvisor_app
+-- dueño: coddvisor_puertas_identidad; la ejecutan: coddvisor_app
 CREATE OR REPLACE FUNCTION identidad.invitar(p_op_id uuid, p_sesion uuid, p_correo text, p_rol text, p_local uuid)
  RETURNS TABLE(id uuid, vence_en timestamp with time zone, token text)
  LANGUAGE plpgsql
@@ -1022,11 +1029,11 @@ AS $function$
 ;
 
 -- La membresía activa, en este momento, de la cuenta abierta en el negocio abierto. Vacía si ya no está vigente: la puerta responde como a un negocio ajeno.
--- dueño: migrador; la ejecutan: coddvisor_app
+-- dueño: coddvisor_puertas_identidad; la ejecutan: coddvisor_app
 CREATE OR REPLACE FUNCTION identidad.membresia_vigente()
  RETURNS uuid
  LANGUAGE sql
- STABLE
+ STABLE SECURITY DEFINER
  SET search_path TO ''
 AS $function$
     select m.id from identidad.membresia m
@@ -1037,7 +1044,7 @@ AS $function$
 ;
 
 -- Cuenta un código equivocado de la cuenta abierta. Al llegar al tope de su ajuste, bloquea la app de códigos por sus minutos. Devuelve si quedó bloqueada.
--- dueño: migrador; la ejecutan: coddvisor_app
+-- dueño: coddvisor_puertas_identidad; la ejecutan: coddvisor_app
 CREATE OR REPLACE FUNCTION identidad.mi_codigo_equivocado()
  RETURNS boolean
  LANGUAGE plpgsql
@@ -1066,7 +1073,7 @@ $function$
 ;
 
 -- La app de códigos de la cuenta abierta: su situación, su secreto cifrado, su último paso usado y si está bloqueada por códigos equivocados.
--- dueño: migrador; la ejecutan: coddvisor_app
+-- dueño: coddvisor_puertas_identidad; la ejecutan: coddvisor_app
 CREATE OR REPLACE FUNCTION identidad.mi_segundo_paso(OUT situacion text, OUT secreto_cifrado text, OUT ultimo_paso bigint, OUT bloqueada boolean)
  RETURNS record
  LANGUAGE plpgsql
@@ -1118,7 +1125,7 @@ $function$
 ;
 
 -- Lo que queda del correo de una invitación que dejó de estar pendiente (RF-TAL-20): su alta permitida pasa a <marcador>:<id> y queda inactiva, y la huella de la operación invitar pasa a la que no lleva el correo. La invitación misma la vacía quien llama. Con el negocio de la invitación abierto.
--- dueño: migrador; la ejecutan: solo su dueño
+-- dueño: migrador; la ejecutan: coddvisor_puertas_identidad
 CREATE OR REPLACE FUNCTION identidad.olvidar_correo_de_invitacion(p_invitacion uuid, p_marcador text)
  RETURNS void
  LANGUAGE plpgsql
@@ -1144,7 +1151,7 @@ $function$
 ;
 
 -- Vacía el navegador de las sesiones de la cuenta, vence y vacía sus invitaciones pendientes en todo negocio (con su alta y la huella de invitar, identidad.olvidar_correo_de_invitacion) y, si nunca fue integrante de un negocio (activa, suspendida o de baja; una invitación sin aceptar no cuenta), olvida su identidad: vacía su nombre, su correo y su imagen, cambia su identificador en el proveedor y el correo de su alta permitida por olvidado:<id>, y cierra sus sesiones. Con una membresía, conserva su nombre y su correo, que los libros del negocio nombran. Devuelve si la cuenta quedó olvidada. La llama solo empleo.olvidar_persona_de (olvidarme y el trabajo anonimizar_vencidos), con el candado de la persona; la aplicación no la ejecuta.
--- dueño: migrador; la ejecutan: solo su dueño
+-- dueño: coddvisor_puertas_identidad; la ejecutan: solo su dueño
 CREATE OR REPLACE FUNCTION identidad.olvidar_cuenta(p_cuenta uuid)
  RETURNS boolean
  LANGUAGE plpgsql
@@ -1209,7 +1216,7 @@ $function$
 ;
 
 -- Lo que respondió la operación con ese op_id en el negocio abierto, o vacío si no se hizo. Traba el op_id hasta el final de la transacción. El mismo op_id con otros datos es CV051; vale también la huella sin datos personales que queda al vaciarlos (p_huella_vaciada).
--- dueño: migrador; la ejecutan: solo su dueño
+-- dueño: migrador; la ejecutan: coddvisor_puertas_identidad
 CREATE OR REPLACE FUNCTION identidad.operacion_hecha(p_op_id uuid, p_tipo text, p_huella text, p_huella_vaciada text DEFAULT NULL::text)
  RETURNS jsonb
  LANGUAGE plpgsql
@@ -1239,7 +1246,7 @@ $function$
 ;
 
 -- Si la membresía sigue activa y hoy puede dar ese rol en ese local: tiene identidad.invitar en el local (sin local, en todo el negocio), algún rol suyo lo da (identidad.rol_que_se_da) y, si lo maneja solo el principal, lo es. Con ella aceptar revisa que quien invitó todavía pueda dar el acceso.
--- dueño: migrador; la ejecutan: solo su dueño
+-- dueño: migrador; la ejecutan: coddvisor_puertas_identidad
 CREATE OR REPLACE FUNCTION identidad.puede_dar(p_actor uuid, p_rol text, p_local uuid)
  RETURNS boolean
  LANGUAGE sql
@@ -1266,7 +1273,7 @@ AS $function$
 ;
 
 -- Si el negocio sigue con su dueño principal: la membresía principal activa, con su asignación activa del rol dueno en todo el negocio. La usan la revisión del final de la transacción y las puertas que quitan o ceden.
--- dueño: migrador; la ejecutan: coddvisor_app
+-- dueño: migrador; la ejecutan: coddvisor_app, coddvisor_puertas_identidad
 CREATE OR REPLACE FUNCTION identidad.quedan_duenos(p_tenant uuid)
  RETURNS boolean
  LANGUAGE sql
@@ -1281,7 +1288,7 @@ AS $function$
 ;
 
 -- El valor de una regla de identidad. Una regla que falta es CV041, nunca un número escondido.
--- dueño: migrador; la ejecutan: solo su dueño
+-- dueño: migrador; la ejecutan: coddvisor_puertas_identidad
 CREATE OR REPLACE FUNCTION identidad.regla_de(p_clave text)
  RETURNS integer
  LANGUAGE plpgsql
@@ -1301,7 +1308,7 @@ $function$
 ;
 
 -- Frena (CV039) una cuenta que nace sin un alta permitida vigente para su correo (RF-TAL-01).
--- dueño: migrador; la ejecutan: solo su dueño
+-- dueño: coddvisor_puertas_identidad; la ejecutan: solo su dueño
 CREATE OR REPLACE FUNCTION identidad.revisar_alta_de_cuenta()
  RETURNS trigger
  LANGUAGE plpgsql
@@ -1321,7 +1328,7 @@ $function$
 ;
 
 -- Frena (CV090) una puerta de identidad sin una cuenta y un negocio abiertos por el portero, y (CV055) fuera de read committed, donde sus candados no protegen.
--- dueño: migrador; la ejecutan: solo su dueño
+-- dueño: migrador; la ejecutan: coddvisor_puertas_identidad
 CREATE OR REPLACE FUNCTION identidad.revisar_contexto()
  RETURNS void
  LANGUAGE plpgsql
@@ -1365,7 +1372,7 @@ $function$
 ;
 
 -- Que el rol exista y lleve local solo si es de un local (22023), que el local sea del negocio (CV043), que algún rol de quien actúa lo dé según identidad.rol_que_se_da (CV087) y, si lo maneja solo el principal, que quien actúa lo sea (CV089).
--- dueño: migrador; la ejecutan: solo su dueño
+-- dueño: migrador; la ejecutan: coddvisor_puertas_identidad
 CREATE OR REPLACE FUNCTION identidad.revisar_rol_que_doy(p_actor uuid, p_rol text, p_local uuid)
  RETURNS void
  LANGUAGE plpgsql
@@ -1401,7 +1408,7 @@ $function$
 ;
 
 -- Que quien actúa pueda tocar esa membresía: nunca la propia (CV092) ni la del principal (CV089); la de otro dueño, solo el principal (CV089); y con identidad.administrar en el lugar de cada rol que tiene (CV044 en todo el negocio, CV043 en otro local).
--- dueño: migrador; la ejecutan: solo su dueño
+-- dueño: migrador; la ejecutan: coddvisor_puertas_identidad
 CREATE OR REPLACE FUNCTION identidad.revisar_sobre(p_actor uuid, p_membresia identidad.membresia)
  RETURNS void
  LANGUAGE plpgsql
@@ -1439,7 +1446,7 @@ $function$
 ;
 
 -- Frena (CV084, con el tope en el detalle) si las membresías activas más las invitaciones pendientes del negocio abierto, con las que suman, pasan de identidad.integrantes_por_negocio de su plan. Se llama con el candado de los integrantes tomado, y mira el reloj (clock_timestamp), no la hora en que empezó la transacción.
--- dueño: migrador; la ejecutan: solo su dueño
+-- dueño: migrador; la ejecutan: coddvisor_puertas_identidad
 CREATE OR REPLACE FUNCTION identidad.revisar_tope(p_suman integer)
  RETURNS void
  LANGUAGE plpgsql
@@ -1464,7 +1471,7 @@ $function$
 ;
 
 -- Los roles que la cuenta abierta puede dar hoy en el negocio abierto, con su clave de texto y si llevan local. Para la pantalla; quien decide sigue siendo cada puerta.
--- dueño: migrador; la ejecutan: coddvisor_app
+-- dueño: coddvisor_puertas_identidad; la ejecutan: coddvisor_app
 CREATE OR REPLACE FUNCTION identidad.roles_que_doy()
  RETURNS TABLE(codigo text, clave text, alcance text)
  LANGUAGE plpgsql
@@ -1493,7 +1500,7 @@ $function$
 ;
 
 -- La app de códigos de la persona del equipo abierta: su situación, su secreto cifrado, su último paso usado y si está bloqueada por códigos equivocados. Solo para el equipo (CV052).
--- dueño: migrador; la ejecutan: coddvisor_app
+-- dueño: coddvisor_puertas_identidad; la ejecutan: coddvisor_app
 CREATE OR REPLACE FUNCTION identidad.segundo_paso_de_la_cuenta(OUT situacion text, OUT secreto_cifrado text, OUT ultimo_paso bigint, OUT bloqueada boolean)
  RETURNS record
  LANGUAGE plpgsql
@@ -1512,7 +1519,7 @@ $function$
 ;
 
 -- Si la cuenta abierta dio su segundo paso en esa sesión suya y sigue vigente.
--- dueño: migrador; la ejecutan: coddvisor_app
+-- dueño: coddvisor_puertas_identidad; la ejecutan: coddvisor_app
 CREATE OR REPLACE FUNCTION identidad.segundo_paso_vigente(p_sesion uuid)
  RETURNS boolean
  LANGUAGE sql
@@ -1529,11 +1536,11 @@ AS $function$
 ;
 
 -- Si la cuenta abierta por el portero tiene hoy el permiso en el negocio abierto. Con un local, el permiso que vale solo en su local (el encargado) cuenta solo en ese local. Sin local, cuenta el permiso en cualquier local.
--- dueño: migrador; la ejecutan: coddvisor_app
+-- dueño: coddvisor_puertas_identidad; la ejecutan: coddvisor_app
 CREATE OR REPLACE FUNCTION identidad.tiene_permiso(p_permiso text, p_establecimiento uuid)
  RETURNS boolean
  LANGUAGE sql
- STABLE
+ STABLE SECURITY DEFINER
  SET search_path TO ''
 AS $function$
     select exists (
@@ -1549,7 +1556,7 @@ AS $function$
 ;
 
 -- Si la cuenta abierta tiene hoy el permiso en todo el negocio, no solo en un local.
--- dueño: migrador; la ejecutan: solo su dueño
+-- dueño: migrador; la ejecutan: coddvisor_puertas_identidad
 CREATE OR REPLACE FUNCTION identidad.tiene_permiso_en_todo(p_permiso text)
  RETURNS boolean
  LANGUAGE sql
@@ -1568,7 +1575,7 @@ AS $function$
 ;
 
 -- El token del enlace de la invitación con ese op_id en ese negocio, derivado con el secreto de la base: repetir invitar con el mismo op_id da el mismo enlace sin guardarlo en claro. Sin el secreto no se adivina.
--- dueño: migrador; la ejecutan: solo su dueño
+-- dueño: migrador; la ejecutan: coddvisor_puertas_identidad
 CREATE OR REPLACE FUNCTION identidad.token_de_invitacion(p_tenant uuid, p_op_id uuid)
  RETURNS text
  LANGUAGE sql
@@ -1578,7 +1585,7 @@ AS $function$ select nucleo.firma_del_contexto('identidad.invitacion|' || p_tena
 ;
 
 -- El primer candado de toda puerta que suma, quita o cambia integrantes de un negocio: invitar, aceptar, cancelar, cambiar el rol y la situación van en fila.
--- dueño: migrador; la ejecutan: solo su dueño
+-- dueño: migrador; la ejecutan: coddvisor_puertas_identidad
 CREATE OR REPLACE FUNCTION identidad.trabar_integrantes(p_tenant uuid)
  RETURNS void
  LANGUAGE sql
@@ -1587,11 +1594,11 @@ AS $function$ select pg_catalog.pg_advisory_xact_lock(pg_catalog.hashtextextende
 ;
 
 -- De las cuentas dadas, las vivas que nacieron antes de la fecha y no entraron ni usaron una sesión desde entonces, en orden de id. Es la puerta de identidad para saber qué perfiles no se usan (RF-TAL-20): empleo no lee control.sesion. La llama solo empleo.trabajo_anonimizar_vencidos (antes de olvidar, otra vez con el candado de la persona tomado); la aplicación no la ejecuta.
--- dueño: migrador; la ejecutan: solo su dueño
+-- dueño: coddvisor_puertas_identidad; la ejecutan: solo su dueño
 CREATE OR REPLACE FUNCTION identidad.ultima_entrada_antes_de(p_fecha timestamp with time zone, p_cuentas uuid[])
  RETURNS SETOF uuid
  LANGUAGE sql
- STABLE
+ STABLE SECURITY DEFINER
  SET search_path TO ''
 AS $function$
     select c.id from control.cuenta c
@@ -1603,10 +1610,11 @@ AS $function$
 ;
 
 -- Hasta p_lote altas permitidas de invitaciones que vencieron y todavía guardan un correo, activas o no, las más viejas primero: pasa su invitación a vencida y le vacía el correo si seguía pendiente, cambia el correo del alta por vencida:<id> y la deja inactiva, y quita el correo de la huella de invitar (RF-TAL-20). Prueba el candado de los integrantes del negocio, la fila de la invitación y la del alta, en ese orden y sin esperar (el de olvidar_cuenta y las puertas: la invitación antes que el alta): lo que está ocupado queda para la próxima vuelta. Abre cada negocio sin cuenta y lo cierra. Devuelve cuántas vació. La llama solo empleo.trabajo_anonimizar_vencidos, sin contexto abierto; la aplicación no la ejecuta.
--- dueño: migrador; la ejecutan: solo su dueño
+-- dueño: coddvisor_puertas_identidad; la ejecutan: solo su dueño
 CREATE OR REPLACE FUNCTION identidad.vaciar_invitaciones_vencidas(p_lote integer)
  RETURNS integer
  LANGUAGE plpgsql
+ SECURITY DEFINER
  SET search_path TO ''
 AS $function$
 declare
@@ -1666,7 +1674,7 @@ $function$
 ;
 
 -- Pasa a vencidas las invitaciones del negocio abierto cuyo plazo terminó, vacía su correo y el de su alta (identidad.olvidar_correo_de_invitacion).
--- dueño: migrador; la ejecutan: solo su dueño
+-- dueño: migrador; la ejecutan: coddvisor_puertas_identidad
 CREATE OR REPLACE FUNCTION identidad.vencer_invitaciones()
  RETURNS void
  LANGUAGE plpgsql
@@ -1688,7 +1696,7 @@ $function$
 ;
 
 -- La cuenta abierta (sin negocio) mira la invitación de su enlace: el nombre del negocio, el rol, el local y hasta cuándo vale. No existe, CV090; venció, se canceló o la usó otra cuenta, CV085; es para otro correo, CV086. No deja el negocio abierto.
--- dueño: migrador; la ejecutan: coddvisor_app
+-- dueño: coddvisor_puertas_identidad; la ejecutan: coddvisor_app
 CREATE OR REPLACE FUNCTION identidad.ver_invitacion(p_negocio uuid, p_token_resumen text)
  RETURNS TABLE(negocio text, rol_codigo text, rol_clave text, local text, vence_en timestamp with time zone, situacion text)
  LANGUAGE plpgsql
