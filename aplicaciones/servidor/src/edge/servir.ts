@@ -24,11 +24,15 @@ export const NOMBRE_DE_LA_FUNCION = "talento";
 export function comoLoVeLaApp(pedido: Request, origen: string): Request {
   const url = new URL(pedido.url);
   const prefijo = `/${NOMBRE_DE_LA_FUNCION}`;
-  const camino =
+  // El camino y la consulta se ponen sobre el origen, no se resuelven contra
+  // él: «//otro.example/...» resuelto sería otra dirección.
+  const visto = new URL(origen);
+  visto.pathname =
     url.pathname === prefijo || url.pathname.startsWith(`${prefijo}/`)
       ? url.pathname.slice(prefijo.length) || "/"
       : url.pathname;
-  return new Request(new URL(`${camino}${url.search}`, origen), pedido);
+  visto.search = url.search;
+  return new Request(visto, pedido);
 }
 
 /** Lo que el arranque de las pruebas puede agregar. El de verdad no pasa nada. */
