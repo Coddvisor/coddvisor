@@ -21,6 +21,13 @@ cuatro hallazgos de más peso se comprobaron a mano:
   (`empleo.guardar_aviso`). Después de corregir, nada dice cuál era «la
   opción que eligió».
 
+El 9-dic-2026, antes de escribir código, se revisó la base entera contra los
+requerimientos y contra este plan
+(`../../propuestas/talento-revision-de-la-base.md`). Esa revisión encontró dos
+caminos por los que el plan aprobado entregaba el celular a un negocio que no
+debía recibirlo, y la fundadora decidió cuatro puntos. El plan ya los trae, y
+la sección «Cambios del 9-dic-2026», al final, dice qué cambió y por qué.
+
 ## Lo que se construye
 
 Todo vive en el módulo `empleo`. No se suma ninguna dependencia entre
@@ -28,21 +35,22 @@ módulos, y la tabla de `../../../bases/05-modulos.md` no cambia.
 
 | # | Qué | Dónde | Cumple |
 |---|---|---|---|
-| A | Dos situaciones nuevas de la postulación, `aviso_cerrado` y `aviso_vencido`, con sus transiciones de `quien = 'aviso'`, la salida de la persona (`→ retirada`) y una sola regla de lectura, `empleo.postulacion_a_la_vista` | migración nueva en `paquetes/base/migraciones/`, después de `20261214090000` | RF-TAL-23 |
+| A | Dos situaciones nuevas de la postulación, `aviso_cerrado` y `aviso_vencido`, con sus transiciones de `quien = 'aviso'` (la regla `transicion_quien_valido` suma `aviso`), la salida de la persona y una sola regla de lectura, `empleo.postulacion_a_la_vista`. La tabla rechaza todo cambio de situación que el catálogo no permite (decisión 12) | migración nueva en `paquetes/base/migraciones/`, después de `20261214090000` | RF-TAL-23, RF-TAL-12 |
 | B | El cupo cuenta solo lo que se lee como enviado; `se_libera_en` toma el fin del aviso | `empleo.cupo_ocupado` | RF-TAL-23 |
-| C | La salida de Me interesa: `me_interesa → para_la_proxima` y `me_interesa → esta_vez_no` para el negocio, con su motivo; cancela la entrevista vigente en la misma operación | `empleo.transicion`, `empleo.responder` | RF-TAL-12 |
-| D | El negocio no le responde a lo que ya se lee cerrado (error nuevo CV094, «La postulación ya terminó»), y `leer_postulaciones` no ofrece toques sobre eso | `empleo.responder`, `empleo.leer_postulaciones` | RF-TAL-23 |
-| E | Retirar con lo que vio la persona (`p_desde`), también lo cerrado | `empleo.retirar_postulacion` y su ruta | RF-TAL-23 |
+| C | La salida de Me interesa: `me_interesa → para_la_proxima` y `me_interesa → esta_vez_no` para el negocio, con su motivo; cancela la entrevista vigente en la misma operación, con el mismo núcleo que cancelarla: una aceptada que todavía no ocurre cuenta como cancelación del negocio (decisión 6) | `empleo.transicion`, `empleo.responder` | RF-TAL-12, RF-TAL-14 |
+| D | El negocio no le responde a lo que ya se lee cerrado (error nuevo CV094, «La postulación ya terminó»), y ninguna lectura del negocio ofrece toques sobre eso | `empleo.responder`, `empleo.leer_postulaciones`, `empleo.postulaciones_del_aviso`, `empleo.seguimiento_de_postulacion` | RF-TAL-23 |
+| E | Retirar con lo que vio la persona (`p_desde`). Lo que ya se lee cerrado conserva su situación: retirarlo vacía la copia y el celular y lo quita de su lista (`quitada_en`), y puede volver a postular (decisión 5) | `empleo.retirar_postulacion` y su ruta, columna `empleo.postulacion.quitada_en` | RF-TAL-23, RF-TAL-08 |
 | F | La política `talento.dias_para_corregir` (10, todo país, con fecha) y la columna `aviso_publicado.corregir_hasta` con sus reglas | `empleo.politica`, `empleo.aviso_publicado` | RF-TAL-23 |
-| G | La vista previa y el cierre con motivo: `empleo.vista_del_cierre` y `empleo.cerrar_aviso(op_id, aviso, motivo, desde)`, que también termina un aviso que se corrige | base, y `GET /api/talento/avisos/{id}/cierre`, `POST /api/talento/avisos/{id}/cerrar` en `modulos/empleo/servidor/rutas.ts` | RF-TAL-23 |
-| H | Me interesa sigue con el aviso cerrado o vencido: proponer y aceptar una entrevista, entregar el celular y conversar | `empleo.proponer_entrevista`, `empleo.aceptar_entrevista`, `empleo.contacto_de_postulacion` | RF-TAL-23 |
-| I | `postular` traba el aviso público para leerlo (`for share`), y el índice único deja volver a postular a quien recibió el cierre sin respuesta | `empleo.postular`, índice `postulacion_una_por_aviso` | RF-TAL-08, RF-TAL-23 |
-| J | Volver a publicar dentro del plazo no gasta y conserva sus fechas; fuera de él, es una renovación que fija lo que se leía cerrado | `empleo.publicar_aviso`, `empleo.exponer_aviso_hasta`, `empleo.fijar_lo_que_se_leia` | RF-TAL-05, RF-TAL-23 |
-| K | Lo aceptado frente a lo de ahora: cada opción lleva su `linaje_id`, el editor manda de qué opción viene cada una, y la versión guarda también el lugar | `empleo.aviso_opcion`, `empleo.opcion_publicada`, `empleo.guardar_aviso`, `empleo.aviso_version`, `empleo.mi_postulacion` | RF-TAL-23 |
+| G | La vista previa y el cierre con motivo: `empleo.vista_del_cierre` y `empleo.cerrar_aviso(op_id, aviso, motivo, desde)`, que también termina un aviso que se corrige. El `op_id` guarda su huella y su respuesta (decisión 8) | base, y `GET /api/talento/avisos/{id}/cierre`, `POST /api/talento/avisos/{id}/cerrar` en `modulos/empleo/servidor/rutas.ts` | RF-TAL-23 |
+| H | Me interesa sigue con el aviso cerrado o vencido: proponer y aceptar una entrevista, entregar el celular y conversar. Lo decide una sola regla, `empleo.el_proceso_sigue`, que mira el RUC y el retiro por el equipo, no solo la situación del aviso (decisión 6). El trabajo que revisa el RUC suma los negocios con Me interesa o una entrevista vigente en avisos que ya no se ven | `empleo.el_proceso_sigue`, `empleo.proponer_entrevista`, `empleo.aceptar_entrevista`, `empleo.contacto_de_postulacion`, `empleo.trabajo_negocios_por_revisar` | RF-TAL-23, RF-TAL-04, RF-TAL-11 |
+| I | `postular` traba solo la fila del aviso público para leerlo (`for share of`), y el índice único deja volver a postular a quien recibió el cierre sin respuesta | `empleo.postular`, índice `postulacion_una_por_aviso` | RF-TAL-08, RF-TAL-23 |
+| J | Volver a publicar dentro del plazo no gasta y conserva sus fechas; fuera de él, es una renovación que fija lo que se leía cerrado. Lo público se escribe sin la cuenta de quien publica, y `publicar_aviso` guarda la huella de su `op_id` | `empleo.publicar_aviso`, `empleo.exponer_aviso_hasta`, `empleo.fijar_lo_que_se_leia` | RF-TAL-05, RF-TAL-23, RF-TAL-04 |
+| K | Lo aceptado frente a lo de ahora: cada opción conserva su id al corregir, y la versión guarda también el distrito (el oficio ya va). `guardar_aviso` toma el candado del negocio antes que el aviso y guarda la huella de su `op_id` (decisiones 7 y 9) | `empleo.guardar_aviso`, `empleo.aviso_version`, `empleo.mi_postulacion` | RF-TAL-23 |
 | L | Cuántas siguen esperando, por aviso, para Mis avisos | `empleo.quienes_esperan` | RF-TAL-12, RF-TAL-23 |
-| M | Las lecturas de la persona en Mis postulaciones y avisos parecidos (mismo oficio, mismo país) | `empleo.mis_postulaciones`, `empleo.mi_postulacion`, `GET /api/talento/publico/avisos?oficio=` | RF-TAL-23 |
+| M | Las lecturas de la persona en Mis postulaciones y avisos parecidos (mismo oficio, mismo país). Si ocupa cupo se calcula con `postulacion_a_la_vista`, y lo quitado de su lista no se muestra | `empleo.mis_postulaciones`, `empleo.mi_postulacion`, `GET /api/talento/publico/avisos?oficio=` | RF-TAL-23 |
 | N | Los contratos y la web: cerrar con motivo y confirmación, Mis avisos, Mis postulaciones, la lista del negocio y los textos | `modulos/empleo/contratos/`, `aplicaciones/talento/src/rutas/` (`editar-aviso.tsx`, `avisos.tsx`, `mis-postulaciones.tsx`), `aplicaciones/talento/src/postulaciones.ts`, `paquetes/textos/catalogo/es-PE/talento.json` | RF-TAL-23, RF-TAL-12 |
 | O | La maqueta y el prototipo, que es lo que publica talento.coddvisor.com | `prototipos/talento-rediseno/` (`negocio.js`, `persona.js`), `prototipos/talento/` (`app.js`, `almacen.js`, `datos.js`) | RF-TAL-23, RF-TAL-12, RF-TAL-05, RF-TAL-08 |
+| P | La entrevista recuerda su local: lo guarda al proponerse, y la dirección que recibe la persona sale de ahí, no del local que el aviso tenga ahora | `empleo.entrevista`, `empleo.proponer_entrevista`, `empleo.mi_entrevista` | RF-TAL-11, RF-TAL-23 |
 
 Al teléfono no baja nada: los streams de empleo siguen vacíos. El negocio no
 personaliza nada de esta ronda: el plazo para corregir es una política de
@@ -127,50 +135,92 @@ lectura.**
   no y lo retirado siguen bloqueando (R3, decisión 3). Fijar lo que se leía
   ocurre en la misma transacción que vuelve visible el aviso: cuando
   `postular` lo ve visible, lo anterior ya está escrito.
+- Retirar lo que ya se lee cerrado no lo vuelve `retirada` (FE, 9-dic-2026).
+  Cómo terminó el proceso y si la persona lo guarda en su lista son dos
+  hechos distintos. Retirar vacía la copia y el celular, anota
+  `quitada_en` y conserva `aviso_cerrado` o `aviso_vencido`; Mis
+  postulaciones no muestra lo quitado. La regla de la tabla:
+  con `quitada_en`, la copia y el celular están vacíos. Lo que se lee
+  cerrado por la hora (todavía `enviada`) se escribe primero como
+  `aviso_vencido` o `aviso_cerrado` y después se quita, en la misma
+  operación.
 - Se descartó: un número de «vuelta» en la clave. Pide numerar las
-  publicaciones y cambiar todas las lecturas.
+  publicaciones y cambiar todas las lecturas. Se descartó también que
+  retirar lo cerrado fuera `retirada`: Ana perdería volver a postular
+  (RF-TAL-08) solo por limpiar su lista.
 - Se rompe si: el aviso se muestra sin `exponer_aviso_hasta`, igual que en
-  la decisión 1.
+  la decisión 1, o una lectura de la persona olvida filtrar `quitada_en`.
 
 **6. Me interesa sigue, y tiene salida.**
 
-- Se decidió: `proponer_entrevista` y `contacto_de_postulacion` aceptan el
-  aviso del negocio publicado, cerrado o en borrador (el que se corrige), y
-  lo rechazan pausado por el RUC, rechazado o en revisión, como hoy.
-  `aceptar_entrevista` acepta la cara pública visible o cerrada. La
-  conversación no tenía bloqueo y sigue igual. El catálogo suma
-  `me_interesa → para_la_proxima` y `me_interesa → esta_vez_no` para el
-  negocio; responder así cancela la entrevista vigente en la misma
-  operación, y con ella deja de entregarse el celular (RF-TAL-11).
-- Se descartó: dejar Me interesa sin salida y mostrar igual «siguen
-  esperando». Sería un número que el negocio nunca puede bajar, y quienes no
-  quedaron esperarían para siempre.
-- Se rompe si: una puerta futura cierra la cara pública sin cancelar las
-  entrevistas, como hoy hace bien el retiro por el equipo.
+- Se decidió: una sola regla, `empleo.el_proceso_sigue(negocio, aviso)`,
+  decide si el negocio puede proponer, si la persona puede aceptar y si sale
+  el celular. Pide tres cosas: que la última revisión del RUC diga activo y
+  habido, que el aviso no esté retirado por el equipo (la misma cuenta que
+  hoy hace `publicar_aviso`: retiros contra vueltas aprobadas) y que no esté
+  en revisión. La usan `proponer_entrevista`, `aceptar_entrevista` y
+  `contacto_de_postulacion`. El trabajo que revisa el RUC suma los negocios
+  con Me interesa o con una entrevista vigente en avisos que ya no se ven:
+  si no, el RUC de un aviso cerrado no se volvería a revisar. La
+  conversación no tenía bloqueo y sigue igual.
+- El catálogo suma `me_interesa → para_la_proxima` y
+  `me_interesa → esta_vez_no` para el negocio. Responder así cancela la
+  entrevista vigente con el mismo núcleo que cancelarla, y con ella deja de
+  entregarse el celular (RF-TAL-11). Una entrevista aceptada que todavía no
+  ocurre cuenta como cancelación del negocio, y con las de la política lleva
+  al negocio a la cola del equipo (RF-TAL-14; FE, 9-dic-2026). Una aceptada
+  cuya hora ya pasó queda `realizada`, no cancelada, como hoy.
+- Se descartó: mirar solo la situación del aviso, como decía este plan el
+  8-dic. La situación pierde su historia: cerrar un aviso pausado por el RUC
+  lo deja `cerrado`, y guardar uno retirado por el equipo lo deja en
+  `borrador`. Con esa regla, el negocio de un aviso retirado por posible
+  trata recibía el celular con solo guardarlo. Se descartó también dejar Me
+  interesa sin salida y mostrar igual «siguen esperando»: sería un número
+  que el negocio nunca puede bajar.
+- Se rompe si: una puerta futura entrega el celular o la dirección sin
+  `el_proceso_sigue`, o cierra la cara pública sin cancelar las entrevistas,
+  como hoy hace bien el retiro por el equipo.
 
-**7. Lo aceptado se compara por versión y por linaje.**
+**7. Lo aceptado se compara por versión y por el id de la opción.**
 
 - Se decidió: lo aceptado es la versión que la persona aceptó
   (`numero_de_version_del_aviso` en `aviso_version`, que es un libro); lo de
   ahora, la última versión. Se comparan el puesto, las tareas, el lugar y su
-  opción. Cada opción lleva un `linaje_id` que no cambia al corregir: el
-  editor manda de qué opción viene cada una (`vieneDe`), y las filas que ya
-  existen toman su propio id. Desde R8 la versión guarda también el lugar
-  (oficio y distrito). El sueldo se compara como importe con su moneda, nunca
-  como texto. Si su opción ya no está, se le dice.
-- Se descartó: emparejar las opciones por su orden. Si el negocio borra la
-  primera opción, quien eligió la primera vería el sueldo de otra: una
-  mentira sobre el sueldo. Se descartó también copiar la opción a la
-  postulación, que duplica un importe fuera del libro del negocio.
-- Se rompe si: el editor no manda `vieneDe`. La persona leería «su opción ya
-  no está» sin que sea cierto. La prueba de la web lo cubre.
+  opción. Cada opción conserva su id al corregir (FE, 9-dic-2026): el editor
+  manda el id de cada opción que se queda, `guardar_aviso` la actualiza por
+  ese id, marca `eliminado` las que faltan y crea las nuevas. Una opción que
+  vuelve de `eliminado` vuelve con su id, como ya hace `exponer_aviso`. El
+  índice único del orden se cuida como hoy: primero se apartan todas y
+  después se escriben en su orden. Desde R8 la versión guarda también el
+  distrito; el oficio ya iba. El sueldo se compara como importe con su
+  moneda, nunca como texto. Si su opción ya no está, se le dice.
+- Se descartó: un `linaje_id` aparte, como decía este plan el 8-dic. Eran
+  dos números para lo mismo, dos columnas, un índice y una tarea, y dos
+  verdades que mantener iguales. Se descartó también emparejar las opciones
+  por su orden: si el negocio borra la primera, quien eligió la primera
+  vería el sueldo de otra, una mentira sobre el sueldo. Y copiar la opción a
+  la postulación, que duplica un importe fuera del libro del negocio.
+- Se rompe si: el editor no manda el id de una opción que se queda. La
+  persona leería «su opción ya no está» sin que sea cierto. La prueba de la
+  web lo cubre.
 
 **8. Una sola consulta cuenta para la confirmación y para el cierre.**
 
 - Se decidió: el mismo predicado, `postulacion_a_la_vista(...) = 'enviada'`,
   sirve a `vista_del_cierre` para contar y a `cerrar_aviso` para trabar y
   actualizar. `avisadas` es el número de filas que cambió la actualización:
-  va en el mensaje final y se guarda con el `op_id`.
+  va en el mensaje final y se guarda con el `op_id`. Para eso `cerrar_aviso`
+  deja `operacion_hecha` y usa `operacion_del_negocio_hecha` y
+  `anotar_operacion_del_negocio`, con la huella {aviso, motivo, desde} y la
+  respuesta {situacion, avisadas}: el reintento devuelve el mismo número, y
+  el mismo `op_id` con otro motivo da CV051. La firma vieja,
+  `cerrar_aviso(uuid, uuid)`, se elimina en la misma migración (BD-14).
+- Las cuatro funciones que leen o escriben postulaciones del lado del
+  negocio (`vista_del_cierre`, `cerrar_aviso`, `quienes_esperan` y
+  `fijar_lo_que_se_leia`) abren y cierran la puerta firmada
+  (`nucleo.abrir_puerta`), como las otras trece que ya lo hacen. Sin ella,
+  la seguridad por fila de la clase persona les muestra cero filas sin dar
+  error: el cierre no avisaría a nadie.
 - Se descartó: mandar el número que vio el negocio y rechazar el cierre si no
   coincide. Una sexta persona que postula en esos segundos haría fallar el
   cierre, y lo correcto es avisarle a ella también.
@@ -191,6 +241,18 @@ lectura.**
   postular) y su postulación. `cerrar_aviso` revisa primero el permiso,
   después el `op_id` y después lo que vio el negocio (`desde`), el orden que
   R6 ya puso en las demás puertas.
+- Tres reglas que la revisión de la base encontró sin escribir:
+  - Quien toma la fila del aviso o la cara pública, tomó antes el candado
+    del negocio. `guardar_aviso` hoy toma el `op_id` y después el aviso sin
+    ese candado; desde R8 lo toma primero. `anotar_verificacion_de` toma la
+    cara pública antes que el aviso, y no se traba porque ya tiene el
+    candado del negocio.
+  - `postular` traba solo la fila del aviso público (`for share of`), nunca
+    la opción: `exponer_aviso` escribe el aviso y después las opciones, y
+    trabarlas al revés en `postular` se cruza con publicar.
+  - `responder`, `proponer_entrevista` y `contacto_de_postulacion` leen el
+    aviso sin trabarlo después de trabar la postulación. Si lo trabaran,
+    chocarían con `cerrar_aviso`, que traba primero la cara pública.
 - Cada carrera:
   - Dos cierres a la vez quedan en fila. El segundo encuentra el aviso
     cerrado y responde `yaEstaba`; además la actualización solo toca las
@@ -229,6 +291,39 @@ lectura.**
 - Se rompe si: una etapa del rediseño (3b a 3e) toca `prototipos/talento/app.js`
   al mismo tiempo. Se ordenan: R8 va antes de 3b.
 
+**12. La base hace cumplir los pasos de la postulación.**
+
+- Se decidió (FE, 9-dic-2026): un disparador `before update of situacion`
+  sobre `empleo.postulacion`, encendido siempre, rechaza todo cambio cuyo
+  par (de, hacia) no esté en `empleo.transicion`, y el paso que pide motivo
+  sin motivo. Pasar a `olvidada` sigue siendo de la puerta de olvidar, y el
+  catálogo suma esos pasos para que también pasen por la regla. `desde` y `hacia` del catálogo se revisan contra la
+  lista de situaciones, y `transicion_quien_valido` suma `aviso`. Va en la
+  primera migración de R8, antes de cualquier puerta nueva.
+- Los números: hoy 19 sentencias en 8 archivos cambian la situación de una
+  postulación, y solo `responder` y `retirar_postulacion` la comparan con el
+  catálogo. R8 suma cuatro puertas que la escriben. El disparador lee una
+  fila de un catálogo de unas 20 filas por cada cambio: no se nota ni con un
+  aviso de 5 000 postulaciones.
+- Se descartó: que cada puerta lo revise, como hasta hoy. Cada puerta nueva
+  sería otro lugar donde puede nacer un estado imposible, como pasar de Esta
+  vez no a Esperando respuesta, y ninguna prueba de la tabla lo vería.
+- Se rompe si: alguien apaga el disparador para una carga «rápida». Está
+  encendido siempre, y la prueba de estados imposibles intenta el paso
+  prohibido directo en la tabla.
+
+**13. La entrevista recuerda su local.**
+
+- Se decidió: `empleo.entrevista` guarda el local al proponerse, y
+  `mi_entrevista` da la dirección de ese local, no la del que el aviso tenga
+  ahora. Las entrevistas que ya existen lo toman del aviso en la misma
+  migración.
+- Se descartó: impedir que guardar cambie el local mientras haya una
+  entrevista vigente. Ataría corregir el aviso a cada cita, y R8 vuelve
+  normal corregir con entrevistas en curso.
+- Se rompe si: una puerta futura lee el lugar de la entrevista desde el
+  aviso. Ana iría a la dirección nueva sin que nadie le avise.
+
 ## Pruebas
 
 Cada prueba nombra el código y el caso que cubre. Las de la base corren sobre
@@ -253,12 +348,19 @@ PGlite; las carreras, sobre PostgreSQL 17.
 | RF-TAL-05 | Corregido dentro del plazo no gasta; fuera de él, gasta una renovación | `volver-a-publicar.test.ts` |
 | RF-TAL-08 | Vuelve a postular quien recibió el cierre sin respuesta; a quien le respondieron, no | `volver-a-publicar.test.ts` |
 | RF-TAL-12 | Me interesa pasa a Para la próxima o Esta vez no, con su motivo, y su entrevista vigente se cancela | `paquetes/base/pruebas/salida-de-me-interesa.test.ts` y `aplicaciones/servidor/pruebas/carreras/responder-y-cerrar-a-la-vez.test.ts` |
+| RF-TAL-14 | Esta vez no sobre una entrevista aceptada que todavía no ocurre cuenta como cancelación; con las de la política, el negocio va a la cola | `salida-de-me-interesa.test.ts` |
+| RF-TAL-12 | Un paso que el catálogo no permite, o Esta vez no sin motivo, se rechaza escrito directo en la tabla | `paquetes/base/pruebas/postulaciones-estados-imposibles.test.ts` |
+| RF-TAL-11 | Cerrar un aviso pausado por el RUC no entrega el celular; guardar uno retirado por el equipo no reabre la entrevista | `cerrar-un-aviso.test.ts` |
+| RF-TAL-11 | El aviso cambia de local y la entrevista sigue en el suyo | `paquetes/base/pruebas/entrevista.test.ts` |
+| RF-TAL-08 | Quien quitó de su lista lo que se leía cerrado vuelve a postular si el aviso vuelve | `volver-a-publicar.test.ts` |
+| RF-TAL-23 | El mismo `op_id` del cierre devuelve el mismo número de avisadas; con otro motivo, CV051 | `cerrar-un-aviso.test.ts` |
+| RF-TAL-04 | Lo público no guarda la cuenta de quien publica ni la del equipo que aprobó | `paquetes/base/pruebas/aviso-publicado-personal.test.ts` |
 
 Además:
 
 - `paquetes/base/pruebas/avisos-estados-imposibles.test.ts` suma: un plazo
-  para corregir en un aviso visible, un plazo que pasa del vencimiento, dos
-  linajes activos iguales en un aviso, y un aviso que vuelve a la vista sin
+  para corregir en un aviso visible, un plazo que pasa del vencimiento, una
+  opción corregida que pierde su id, y un aviso que vuelve a la vista sin
   fijar lo que se leía.
 - `aplicaciones/servidor/pruebas/cerrar-un-aviso.test.ts`: los contratos de
   la vista previa y del cierre, el permiso por local (RF-TAL-18), que la
@@ -297,6 +399,13 @@ Además:
   hoy; `quienes_esperan` recibe como mucho 50 avisos.
 - **Un segundo país.** Solo suma una fila de política. Avisos parecidos
   filtra dentro del país del aviso.
+- **Las puertas en la base real.** Hoy las funciones definer pertenecen a
+  quien migra. En Supabase ese rol se salta la seguridad por fila, y en las
+  pruebas no, así que una consulta que olvida su `where` pasa la prueba y en
+  la base real muestra filas ajenas. Se arregla aparte, antes de la primera
+  base real (la revisión de la base, hallazgo 1). Mientras tanto, cada
+  consulta de R8 filtra por negocio y por cuenta en su `where`, además de
+  abrir la puerta, y la revisión adversaria revisa cada `where`.
 - **El rediseño en camino.** Las etapas 3b a 3e tocan el mismo `app.js`.
   Esta ronda va antes, y la etapa siguiente parte de lo que deje.
 
@@ -307,7 +416,8 @@ Además:
   postulaciones se leen «terminó su plazo» cuando el aviso vence, como
   cualquiera. Queda para una ronda propia.
 - El aviso pausado por el RUC sigue igual: no se propone entrevista, no se
-  acepta y no se entrega el celular.
+  acepta y no se entrega el celular, aunque después se cierre
+  (`el_proceso_sigue`).
 - No nace una situación «contratada».
 - El reloj del anonimizado (RF-TAL-20) sigue igual.
 - `empleo.aviso` no cambia, ni los tipos de `publicacion_usada`.
@@ -326,3 +436,31 @@ Además:
   en la web.
 - `/revision-adversaria` en la solicitud del cierre y en la de volver a
   publicar: tocan tablas, permisos, datos personales y carreras.
+
+## Cambios del 9-dic-2026
+
+La revisión de la base (`../../propuestas/talento-revision-de-la-base.md`)
+se hizo antes de escribir código. Cambió el plan así:
+
+- **Decisión 6, cerrado el hueco del celular.** El plan del 8-dic miraba solo
+  la situación del aviso. Cerrar un aviso pausado por el RUC y guardar uno
+  retirado por el equipo le devolvían el celular al negocio. Ahora decide
+  `el_proceso_sigue`, y el trabajo del RUC sigue revisando esos negocios.
+- **Decisión 6, Esta vez no sobre una entrevista aceptada** cuenta como
+  cancelación del negocio. Lo decidió FE.
+- **Decisión 5, retirar lo que se lee cerrado** lo quita de la lista y
+  conserva su situación, para que la persona pueda volver a postular. Lo
+  decidió FE.
+- **Decisión 7, la opción conserva su id.** Se quita `linaje_id`, con su
+  columna en dos tablas, su índice y su tarea. Lo decidió FE.
+- **Decisión 12, nueva.** La base hace cumplir los pasos del catálogo. Lo
+  decidió FE.
+- **Decisión 13, nueva.** La entrevista recuerda su local.
+- **Decisión 8.** El cierre guarda la huella y la respuesta de su `op_id`, y
+  las cuatro funciones nuevas abren la puerta firmada.
+- **Decisión 9.** Se suman tres reglas de candados.
+- **Filas J y K.** Lo público se escribe sin la cuenta de quien publica, y
+  `publicar_aviso` y `guardar_aviso` guardan la huella de su `op_id`, como
+  las demás puertas.
+- **Filas D y M.** Las lecturas que la revisión encontró mirando la
+  situación guardada pasan por `postulacion_a_la_vista`.

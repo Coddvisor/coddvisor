@@ -190,3 +190,10 @@ Ninguna: se aclararon el 8-dic-2026.
   - lo que la persona ya leyó como cerrado no recibe respuesta después;
   - la persona retira cualquier postulación, también una cerrada (RF-TAL-09);
   - avisos parecidos son los del mismo oficio en el mismo país.
+- ¿Si la persona retira lo que ya leyó como cerrado, puede volver a postular
+  cuando el aviso vuelve? Sí: retirar lo quita de su lista y borra su copia y
+  su celular, pero no le quita lo que promete RF-TAL-08. FE, 2026-12-09.
+- ¿Si el negocio responde Esta vez no o Para la próxima a alguien con una
+  entrevista aceptada que todavía no ocurre? La entrevista se cancela y
+  cuenta como cancelación del negocio, igual que si la cancelara
+  (RF-TAL-14). FE, 2026-12-09.

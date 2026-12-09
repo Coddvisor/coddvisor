@@ -370,6 +370,30 @@ fundadora decidió once puntos (RF-TAL-23):
     a publicarlo, «Ya no lo voy a publicar» le responde a quien esperaba en
     ese momento, sin hacerlo esperar el plazo entero.
 
+## Lo que se decidió el 9 de diciembre de 2026: R8 después de revisar la base
+
+Antes de escribir el código de R8 se revisó la base entera contra los
+requerimientos y contra el plan
+([talento-revision-de-la-base.md](talento-revision-de-la-base.md)). La
+revisión encontró que el plan aprobado le devolvía el celular de quien postuló
+a un negocio que no debía recibirlo: al de un aviso pausado por el RUC que
+después cerraba, y al de un aviso retirado por el equipo que después
+guardaba. Eso se corrigió sin preguntar, porque el plan ya decía que esos
+avisos no entregan el celular. La fundadora decidió cuatro puntos:
+
+1. **Retirar lo que ya se cerró no quita volver a postular.** Si Ana limpia
+   su lista retirando lo que leyó como cerrado, igual puede postular cuando
+   el aviso vuelve (RF-TAL-08). Retirar borra su copia y su celular.
+2. **«Esta vez no» sobre una entrevista aceptada es una cancelación.** Si
+   el negocio responde así a alguien con una entrevista aceptada que todavía
+   no ocurre, la entrevista se cancela y cuenta como cancelación del negocio
+   (RF-TAL-14). Si no, sería una puerta para cancelar sin que se note.
+3. **Cada opción del aviso conserva su número al corregir.** Así Ana ve su
+   opción de antes y la de ahora sin un dato aparte que la una.
+4. **La base misma rechaza un paso no permitido** de la postulación, como
+   volver de «Esta vez no» a «Esperando respuesta». Hoy hay 19 lugares que
+   cambian ese estado y solo dos lo revisaban.
+
 ## Lo que encontró la investigación
 
 Se revisaron las bolsas de trabajo del Perú y de otros países, sus precios, sus
