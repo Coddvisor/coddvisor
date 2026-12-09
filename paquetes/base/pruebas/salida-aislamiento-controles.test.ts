@@ -7,7 +7,8 @@
 //
 // El último control mide la distancia entre la prueba y la base real: en
 // Supabase migra «postgres», que se salta la seguridad por fila, y PostgreSQL
-// mira ese permiso contra el dueño de la puerta, no contra quien la llama.
+// mira ese permiso contra el dueño de la puerta, no contra quien la llama. El
+// rol que migra en las pruebas también se la salta (apoyo.ts).
 import type { PGlite } from "@electric-sql/pglite";
 import { afterAll, assert, beforeAll, describe, it } from "vitest";
 import { baseMigrada, MIGRADOR } from "./apoyo.ts";
@@ -146,7 +147,6 @@ describe("RNF-SEG-01: una puerta se salta la seguridad por fila solo si su dueñ
       };
       // La puerta la crea el rol que migra, como en la base real, y no filtra
       // por negocio: confía en la seguridad por fila.
-      await db.exec(`alter role ${MIGRADOR} bypassrls`);
       await db.exec(`set role ${MIGRADOR}`);
       try {
         await db.exec(
@@ -166,12 +166,9 @@ describe("RNF-SEG-01: una puerta se salta la seguridad por fila solo si su dueñ
           "con el rol que migra como dueño, la puerta no dejó ver a la postulante de B",
         );
 
-        // La misma puerta, con el rol de su área como dueño: ese rol puede
-        // leer la tabla, pero no se salta la seguridad por fila.
+        // La misma puerta, con el rol de su área como dueño: ese rol lee la
+        // tabla, pero no se salta la seguridad por fila.
         await db.exec(`alter function ${firma} owner to coddvisor_puertas_empleo`);
-        await db.exec(
-          "grant usage on schema empleo to coddvisor_puertas_empleo; grant select on empleo.postulacion to coddvisor_puertas_empleo",
-        );
         const conSuArea = await barrer();
         assert.isTrue(
           conSuArea.respondieron.has(nombre),
@@ -180,7 +177,6 @@ describe("RNF-SEG-01: una puerta se salta la seguridad por fila solo si su dueñ
         assert.deepEqual(conSuArea.fugas, []);
       } finally {
         await db.exec(`drop function if exists ${firma}`);
-        await db.exec(`alter role ${MIGRADOR} nobypassrls`);
       }
     },
     BARRIDO,

@@ -51,11 +51,11 @@ solicitud, como hizo R9 con su solicitud 1.
   permisos de ejecutar que pide a las otras áreas. Necesita: T7. Cumple:
   BD-14, RNF-SEG-01. Hecho cuando: `pnpm verificar` pasa y ninguna puerta
   queda del rol que migra. (hecha por FE, 2026-12-09)
-- [ ] T9 El rol que migra en las pruebas se salta la seguridad por fila, en
+- [x] T9 El rol que migra en las pruebas se salta la seguridad por fila, en
   PGlite, en la imagen de Supabase y en Testcontainers. Necesita: T8.
   Cumple: RNF-SEG-01. Hecho cuando: la suite entera pasa, también las
   carreras, y la solicitud dice si las carreras entran con el `postgres` de
-  la imagen.
+  la imagen. (hecha por FE, 2026-12-09)
 - [ ] T10 Las cuatro pruebas de BD-14 en el revisor, y después sus reglas en
   `verificador.ts`. Necesita: T8. Cumple: BD-14. Hecho cuando: pasan, y la
   base migrada no tiene faltas.
