@@ -17,7 +17,7 @@ Si R8 o las solicitudes 5 o 6 de R10 se unieron antes, el cuerpo de
 `trabajo_anonimizar_vencidos` se copian de la foto de `main`, no de este plan
 (el plan, «Con R8 y R10»).
 
-- [ ] T1 Las pruebas de lectura de la puerta del negocio, en
+- [x] T1 Las pruebas de lectura de la puerta del negocio, en
   `paquetes/base/pruebas/puerta-del-negocio.test.ts`, que fallan: una puerta
   de A sin filtro lee de `postulacion`, `mensaje`, `entrevista`,
   `postulacion_evento` y `celular_visto` solo lo de A, con una postulación
@@ -25,7 +25,7 @@ Si R8 o las solicitudes 5 o 6 de R10 se unieron antes, el cuerpo de
   postulación a B ni su conversación; la puerta de A no ve perfiles,
   silencios, operaciones ni el bloqueo a B, y sí el bloqueo a A. Cumple:
   RF-TAL-10, RNF-SEG-01. Hecho cuando: las pruebas corren y fallan porque
-  la puerta de A ve lo de B, y el resto de `pnpm verificar` pasa.
+  la puerta de A ve lo de B, y el resto de `pnpm verificar` pasa. (hecha por FE, 2026-12-09)
 - [ ] T2 Las pruebas de la apertura, que fallan: con la puerta de A abierta
   se firma B y no ve nada; otra apertura con B ve solo lo de B; sin negocio y
   después con A, solo lo de A; abrir sin negocio firmado da CV098 y no deja
