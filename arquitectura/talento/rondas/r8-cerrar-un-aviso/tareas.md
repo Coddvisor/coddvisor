@@ -10,24 +10,24 @@ su número.
 
 ## Solicitud 1: la maqueta y el prototipo (talento.coddvisor.com)
 
-- [ ] T1 Maqueta, cerrar desde el negocio (`prototipos/talento-rediseno/negocio.js`):
+- [x] T1 Maqueta, cerrar desde el negocio (`prototipos/talento-rediseno/negocio.js`):
   el diálogo pregunta el motivo con dos respuestas, cuenta solo a quienes
   siguen sin respuesta, dice que Me interesa sigue, y en el modo corregir dice
   que nadie recibe nada, hasta qué día tiene y que no le cuesta. Sin
   «Deshacer». Cumple: RF-TAL-23.
   Hecho cuando: la maqueta muestra el diálogo en los dos motivos, con los
-  textos de la especificación, y ningún «Deshacer» al cerrar.
-- [ ] T2 Maqueta, Mis avisos y Me interesa: «Venció el {fecha}», «Lo está
+  textos de la especificación, y ningún «Deshacer» al cerrar. (hecha por FE, 2026-12-09)
+- [x] T2 Maqueta, Mis avisos y Me interesa: «Venció el {fecha}», «Lo está
   corrigiendo: publíquelo antes del {fecha} y no gasta», «Ya no lo voy a
   publicar», «{n} siguen esperando su respuesta», y Para la próxima y Esta vez
   no después de Me interesa. Necesita: T1. Cumple: RF-TAL-23, RF-TAL-12, RF-TAL-05.
-  Hecho cuando: cada línea se ve en un aviso de muestra de cada caso.
-- [ ] T3 Maqueta, lado de la persona (`prototipos/talento-rediseno/persona.js`):
+  Hecho cuando: cada línea se ve en un aviso de muestra de cada caso. (hecha por FE, 2026-12-09)
+- [x] T3 Maqueta, lado de la persona (`prototipos/talento-rediseno/persona.js`):
   «El negocio cerró este aviso», «Este aviso terminó su plazo», «El negocio
   está corrigiendo este aviso», lo aceptado frente a lo de ahora, avisos
   parecidos, retirar también lo cerrado y postular otra vez.
   Cumple: RF-TAL-23, RF-TAL-08.
-  Hecho cuando: cada lectura se ve en una postulación de muestra.
+  Hecho cuando: cada lectura se ve en una postulación de muestra. (hecha por FE, 2026-12-09)
 - [ ] T4 Prototipo, la lectura por la hora (`prototipos/talento/almacen.js`):
   la postulación sin respuesta de un aviso vencido o fuera del plazo para
   corregir se lee terminada y no ocupa cupo, sin nada que corra.

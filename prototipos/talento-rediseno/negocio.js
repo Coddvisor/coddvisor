@@ -6,8 +6,9 @@
   const D = window.D;
   const { esc, ic, soles } = C;
   const misAvisos = () => C.E.avisos.filter((a) => a.negocio === D.negocioSesion);
-  // Abierto es todo lo que no se cerró: el pausado por el RUC también, porque vuelve al regularizarlo.
-  const abierto = (a) => a.estado !== 'cerrado';
+  // Abierto es lo que recibe postulaciones, y el pausado por el RUC, que vuelve al regularizarlo. No lo son el
+  // cerrado, el vencido ni el que se corrige (RF-TAL-23).
+  const abierto = (a) => !a.estado || a.estado === 'pausado';
   const deAviso = (id) => C.E.postulantes.filter((x) => x.aviso === id);
   const q = (id) => C.E.postulantes.find((x) => x.id === id);
   const primero = (s) => String(s).split(' ')[0];
@@ -20,9 +21,24 @@
   };
   const conReq = (p, a) => a.requisitos.filter((r) => p.tiene.includes(r)).length;
   const plan = () => D.planes.find((p) => p.clave === C.E.plan);
-  // Cerrado lo cierra el negocio; pausado, el RUC que dejó de figurar activo y habido (RF-TAL-04).
+  // Cerrado lo cierra el negocio; pausado, el RUC que dejó de figurar activo y habido (RF-TAL-04); corrigiendo, el
+  // negocio lo cerró para corregirlo y lo publica sin gastar hasta corregirHasta; vencido pasó su fecha (RF-TAL-23).
   const ESTADO_AVISO = { cerrado: ['neutro', 'x', 'Cerrado'], pausado: ['aviso', 'alerta', 'Pausado'] };
-  const estadoAviso = (a) => (a.estado ? C.estado(...ESTADO_AVISO[a.estado]) : a.vence <= 5 ? C.estado('aviso', 'reloj', C.vence(a.vence)) : C.estado('ok', 'checkCirculo', 'Abierto'));
+  const estadoAviso = (a) => {
+    if (a.estado === 'vencido') return C.estado('neutro', 'reloj', `Venció el ${C.fecha(a.vence)}`);
+    if (a.estado === 'corrigiendo') return `<div class="doble">${C.estado('aviso', 'nota', 'Lo está corrigiendo')}<span>Publíquelo antes del ${C.fecha(a.corregirHasta)} y no gasta.</span></div>`;
+    return a.estado ? C.estado(...ESTADO_AVISO[a.estado]) : a.vence <= 5 ? C.estado('aviso', 'reloj', C.vence(a.vence)) : C.estado('ok', 'checkCirculo', 'Abierto');
+  };
+  // Quienes siguen sin respuesta: a quienes les llega el cierre. La confirmación y el cierre cuentan con esta misma
+  // consulta, así que el número que se ve antes es el que se avisa. Solo el aviso a1 tiene postulantes en la maqueta:
+  // los demás dicen cuántos en sus cifras.
+  const sinRespuestaDe = (a) => (a.id === 'a1' ? deAviso(a.id).filter((x) => x.etapa === 'nuevo') : []);
+  const sinRespuesta = (a) => (a.id === 'a1' ? sinRespuestaDe(a).length : a.cifras.sinRespuesta || 0);
+  // Quienes siguen esperando su respuesta en un aviso que ya no recibe postulaciones: los de Le interesa y Entrevista,
+  // y mientras se corrige, también los nuevos. Baja cada vez que el negocio responde (RF-TAL-12).
+  const enProceso = (a) => (a.id === 'a1' ? deAviso(a.id).filter((x) => ['interesa', 'entrevista'].includes(x.etapa)).length : a.cifras.esperan || 0);
+  const esperan = (a) => (a.estado === 'corrigiendo' ? enProceso(a) + sinRespuesta(a) : enProceso(a));
+  const hastaCorregir = (a) => Math.min(D.diasParaCorregir, a.vence);
   const PAUSADO = 'Está pausado porque su RUC dejó de figurar activo y habido. Al regularizarlo, publíquelo otra vez.';
 
   // ---------- Inicio ----------
@@ -82,10 +98,11 @@
   const filaAviso = (a) => {
     const E = C.E, qs = deAviso(a.id);
     const total = a.id === 'a1' ? qs.length : a.cifras.postulan;
-    const nuevos = a.id === 'a1' ? qs.filter((x) => x.etapa === 'nuevo').length : 0;
+    const nuevos = sinRespuesta(a), sigue = esperan(a);
+    const linea = abierto(a) ? (nuevos ? `${nuevos} ${nuevos === 1 ? 'nuevo' : 'nuevos'}` : 'Sin nuevos') : sigue ? `${sigue} ${sigue === 1 ? 'sigue' : 'siguen'} esperando su respuesta` : 'Nadie espera su respuesta';
     return `<tr>
       <td><div class="doble"><a href="#postulantes-${a.id}">${esc(a.puesto)}</a><span>${C.sedes(a.negocio).length > 1 ? `${esc(C.lugar(a).nombre)}. ` : ''}${esc(a.turno)}. ${C.pagoLargo(a)}</span></div></td>
-      <td><div class="doble"><span class="cuenta-t">${total}</span><span>${nuevos ? `${nuevos} ${nuevos === 1 ? 'nuevo' : 'nuevos'}` : 'Sin nuevos'}</span></div></td>
+      <td><div class="doble"><span class="cuenta-t">${total}</span><span>${linea}</span></div></td>
       <td class="ocultar-cel num">${C.num(a.cifras.vistas)}</td>
       <td class="ocultar-cel">${a.estado === 'cerrado' ? '<span class="suave">—</span>' : `<span class="nw">${C.mayus(C.fecha(a.vence))}</span>`}</td>
       <td>${estadoAviso(a)}</td>
@@ -94,7 +111,7 @@
   };
   C.V['mis-avisos'] = () => {
     const E = C.E, todos = misAvisos(), p = plan();
-    const g = { abiertos: todos.filter(abierto), vencer: todos.filter((a) => !a.estado && a.vence <= 5), cerrados: todos.filter((a) => a.estado === 'cerrado'), todos };
+    const g = { abiertos: todos.filter(abierto), vencer: todos.filter((a) => !a.estado && a.vence <= 5), cerrados: todos.filter((a) => !abierto(a)), todos };
     const lista = g[E.filtroAv] || g.abiertos;
     return {
       titulo: 'Mis avisos', corto: 'Mis avisos',
@@ -127,6 +144,9 @@
         <div class="tres"><button class="btn btn-3" data-accion="no-sigue" data-id="${p.id}">${ic('x')}No sigue</button><button class="btn btn-2" data-accion="invitar" data-id="${p.id}">${ic('reloj')}Cambiar la cita</button><button class="btn btn-1" data-accion="contratar" data-id="${p.id}">${ic('check')}Contratar</button></div>`;
     } else if (p.etapa === 'contratado') {
       acciones = `<div class="aviso-s ok">${ic('checkCirculo')}<span><b>Empieza el ${esc(p.primerDia)}.</b> Ese día toca su alta en planilla (T-Registro): Coddvisor se lo recuerda en la mañana.</span></div>`;
+    } else if (p.cerro) {
+      // Lo que la persona ya leyó como cerrado queda cerrado: el negocio no le responde después (RF-TAL-23).
+      acciones = `<div class="aviso-s info">${ic('info')}<span><b>No sigue en este aviso.</b> Le avisamos que cerró el aviso, con avisos parecidos para seguir buscando.</span></div>`;
     } else {
       const m = D.motivos.find((x) => x.texto === p.motivo) || D.motivos[3];
       acciones = `<div class="aviso-s info">${ic('info')}<span><b>No sigue en este aviso.</b> Le dijimos: «${esc(m.persona.replace('{requisito}', 'un requisito del aviso'))}»</span></div><div><button class="btn btn-3" data-accion="reconsiderar" data-id="${p.id}">${ic('deshacer')}Volver a considerar</button></div>`;
@@ -196,6 +216,8 @@
           <div class="enc__acciones"><div class="seg seg-grande" role="group" aria-label="Cómo ver"><button type="button" data-accion="modo-bandeja" data-v="lista" aria-pressed="${modo === 'lista'}">${ic('lista', 'ic-16')}Lista</button><button type="button" data-accion="modo-bandeja" data-v="columnas" aria-pressed="${modo === 'columnas'}">${ic('columnas', 'ic-16')}Columnas</button></div>
           <a class="btn btn-3 btn-chico" href="#aviso-${a.id}">${ic('ojo')}Ver el aviso</a></div></div>
         ${a.estado === 'pausado' ? `<div class="aviso-s">${ic('alerta')}<span>${PAUSADO}</span></div><div><button type="button" class="btn btn-1" data-accion="publicar-otra-vez" data-id="${a.id}">Publicar otra vez</button></div>` : ''}
+        ${a.estado === 'cerrado' || a.estado === 'vencido' ? `<div class="aviso-s info">${ic('info')}<span>${a.estado === 'cerrado' ? 'Cerró este aviso.' : `Este aviso venció el ${C.fecha(a.vence)}.`} Quienes le interesan siguen: puede conversar, invitar a una entrevista y responder.</span></div>` : ''}
+        ${a.estado === 'corrigiendo' ? `<div class="aviso-s">${ic('nota')}<span>Lo está corrigiendo: publíquelo antes del ${C.fecha(a.corregirHasta)} y no gasta. Nadie recibió nada.</span></div><div><button type="button" class="btn btn-1" data-accion="corregir-aviso" data-id="${a.id}">Corregir y publicar</button></div>` : ''}
         ${modo === 'columnas' ? columnas : bandeja}
       </div>`,
       despues: (r) => { const m = r.querySelector('#msgs-q'); if (m) m.scrollTop = m.scrollHeight; },
@@ -208,9 +230,12 @@
     const uno = ps.length === 1 ? ps[0] : null;
     const faltan = uno ? a.requisitos.filter((r) => !uno.tiene.includes(r)) : a.requisitos;
     const elegido = faltan.length && uno ? 'requisito' : 'otra';
+    // Responder a quien ya tiene entrevista la cancela, igual que si el negocio la cancelara (RF-TAL-14).
+    const citas = ps.filter((x) => x.etapa === 'entrevista');
     C.abrirDialogo({
       titulo: uno ? `Responder a ${uno.nombre}` : `Responder a ${ps.length} personas`,
       cuerpo: `<p class="medio">Elija el motivo. ${uno ? 'La persona lee' : 'Cada persona lee'} el hecho y un paso que puede dar, nunca un juicio sobre ella.</p>
+        ${citas.length ? `<div class="aviso-s">${ic('calendario')}<span>${uno ? `Su entrevista del ${esc(uno.cita.charAt(0).toLowerCase() + uno.cita.slice(1))} se cancela` : `${citas.length === 1 ? 'Una entrevista se cancela' : `${citas.length} entrevistas se cancelan`}`} y cuenta como cancelada por usted.</span></div>` : ''}
         <fieldset class="opciones" data-cambio="motivo-q"><legend class="oculto">Motivo</legend>${D.motivos.map((m) => `<label class="casilla"><input type="radio" name="motivo" value="${m.clave}"${m.clave === elegido ? ' checked' : ''}${m.clave === 'requisito' && (!faltan.length || !uno) ? ' disabled' : ''}><span>${esc(m.texto)}</span></label>`).join('')}</fieldset>
         <div class="campo" id="campo-req" hidden><label for="req-q">¿Cuál requisito?</label><select class="entrada" id="req-q" data-cambio="motivo-q">${faltan.map((r) => `<option>${esc(r)}</option>`).join('')}</select></div>
         <div class="tarjeta lee"><span class="rotulo">Lo que ${uno ? `leerá ${esc(primero(uno.nombre))}` : 'leerán'}</span><p id="lee-q"></p></div>
@@ -274,12 +299,13 @@
   }
   C.V.publicar = () => {
     const E = C.E, b = E.borrador, p = plan(), quedan = p.publicaciones - E.usadas;
+    const corrige = b.corrige ? C.aviso(b.corrige) : null;
     const sug = [...new Set([...b.requisitos, ...E.avisos.flatMap((a) => a.requisitos)])].slice(0, 12);
     const campo = (k, label, extra = '', ayuda = '') => `<div class="campo"><label for="pb-${k}">${label}</label><input class="entrada" id="pb-${k}" data-entrada="borr" data-k="${k}" value="${esc(b[k])}" ${extra}>${ayuda ? `<p class="ayuda">${ayuda}</p>` : ''}</div>`;
     return {
       titulo: 'Publicar un aviso', corto: 'Publicar',
       html: `<div class="pagina">
-        <div class="enc"><a class="volver" href="#mis-avisos">${ic('izq', 'ic-16')}Mis avisos</a><div><h1>Publicar un aviso</h1><p class="enc__bajada">Tres pasos en una pantalla. A la derecha ve el aviso como lo verán.</p></div></div>
+        <div class="enc"><a class="volver" href="#mis-avisos">${ic('izq', 'ic-16')}Mis avisos</a><div><h1>${corrige ? 'Corregir el aviso' : 'Publicar un aviso'}</h1><p class="enc__bajada">${corrige ? `Publíquelo antes del ${C.fecha(corrige.corregirHasta)} y no gasta una publicación. Sigue venciendo el ${C.fecha(corrige.vence)}.` : 'Tres pasos en una pantalla. A la derecha ve el aviso como lo verán.'}</p></div></div>
         <div class="dos-col">
           <form id="form-pub" class="bloque" data-enviar="publicar" novalidate>
             <section class="tarjeta paso">
@@ -333,8 +359,8 @@
           <aside class="pegado">
             <section class="tarjeta bloque"><h3>Así se verá</h3><div id="pub-prev" inert></div></section>
             <section class="tarjeta bloque"><h3>Antes de publicar</h3><div class="lista-chequeo" id="pub-chequeo"></div>
-              <p class="chico medio">${quedan > 0 ? `Le quedan ${quedan} ${quedan === 1 ? 'publicación' : 'publicaciones'} ${p.precio ? 'de su plan' : 'gratis'} en diciembre.` : `Ya usó las ${p.publicaciones} de diciembre. Esta cuesta ${soles(D.publicacionSuelta)}.`}</p>
-              <button class="btn btn-1 btn-ancho" type="submit" form="form-pub">Publicar el aviso</button>
+              <p class="chico medio">${corrige ? 'Es una corrección: no gasta una publicación.' : quedan > 0 ? `Le quedan ${quedan} ${quedan === 1 ? 'publicación' : 'publicaciones'} ${p.precio ? 'de su plan' : 'gratis'} en diciembre.` : `Ya usó las ${p.publicaciones} de diciembre. Esta cuesta ${soles(D.publicacionSuelta)}.`}</p>
+              <button class="btn btn-1 btn-ancho" type="submit" form="form-pub">${corrige ? 'Publicar la corrección' : 'Publicar el aviso'}</button>
               <button class="btn btn-3 btn-ancho" type="button" data-accion="borrador-guardar">Guardar borrador</button></section>
           </aside>
         </div></div>`,
@@ -351,16 +377,30 @@
       <p class="chico medio nota-ico">${ic('escudo', 'ic-16')}<span>Quien postula ve ${esc(s.distrito)}${s.punto ? ` y una zona de ${t.radio} m` : ''}. La dirección y la referencia, solo quien usted invite a una entrevista.</span></p>
     </div>`;
   }
+  // Lo que el borrador dice del puesto. Lo usan el aviso nuevo y la corrección.
+  const datosDelBorrador = (b) => ({
+    sede: sedeElegida(b), puesto: b.puesto.trim(), turno: b.turno.trim() || b.jornada, tipo: b.tipo, jornada: b.jornada,
+    pago: { min: +b.min, ...(+b.max ? { max: +b.max } : {}), por: b.por }, horario: b.horario.trim(), modalidad: b.modalidad || 'Presencial',
+    sinExperiencia: !b.requisitos.some((r) => /año|mes|experiencia/i.test(r)), personas: +b.personas || 1, horasSemana: +b.horasSemana, dias: +b.dias, noche: b.noche,
+    resumen: b.resumen.trim(), funciones: tareas(b.funciones), beneficios: [...b.beneficios],
+    requisitos: [...b.requisitos], preguntas: b.preguntas.filter((x) => x.trim()),
+  });
+  // Publicar lo corregido dentro del plazo no gasta y conserva su fecha de vencimiento: corregir no alarga el
+  // aviso gratis. Quien esperaba sigue esperando (RF-TAL-05, RF-TAL-23).
+  function publicarCorreccion(a) {
+    const E = C.E;
+    Object.assign(a, datosDelBorrador(E.borrador));
+    delete a.estado; delete a.corregirHasta;
+    E.borrador = C.borradorVacio();
+    C.cerrarTodo();
+    E.filtroAv = 'abiertos';
+    C.ir('mis-avisos');
+    C.toast(`Su aviso está otra vez a la vista. No gastó una publicación y vence el ${C.fecha(a.vence)}.`);
+  }
   function crearAviso(pagado) {
     const E = C.E, b = E.borrador;
     const id = 'a' + (100 + E.avisos.length);
-    E.avisos.push({
-      id, sede: sedeElegida(b), negocio: D.negocioSesion, puesto: b.puesto.trim(), turno: b.turno.trim() || b.jornada, area: b.puesto.trim(), tipo: b.tipo, jornada: b.jornada,
-      pago: { min: +b.min, ...(+b.max ? { max: +b.max } : {}), por: b.por }, horario: b.horario.trim(), modalidad: b.modalidad || 'Presencial',
-      sinExperiencia: !b.requisitos.some((r) => /año|mes|experiencia/i.test(r)), personas: +b.personas || 1, hace: 0, vence: 30, horasSemana: +b.horasSemana, dias: +b.dias, noche: b.noche,
-      resumen: b.resumen.trim(), funciones: tareas(b.funciones), beneficios: [...b.beneficios],
-      requisitos: [...b.requisitos], preguntas: b.preguntas.filter((x) => x.trim()), cifras: { vistas: 0, postulan: 0 },
-    });
+    E.avisos.push({ id, negocio: D.negocioSesion, ...datosDelBorrador(b), area: b.puesto.trim(), hace: 0, vence: 30, cifras: { vistas: 0, postulan: 0 } });
     if (pagado) E.pagos.unshift({ fecha: '7 de diciembre', que: `Publicación suelta: ${b.puesto.trim()}`, medio: 'Yape', monto: D.publicacionSuelta, estado: 'Pagado', comprobante: 'Boleta B001-00000043' });
     else E.usadas++;
     E.borrador = C.borradorVacio();
@@ -608,6 +648,38 @@
     dibujarQR(document.getElementById('qr'), 'https://' + url);
   };
 
+  // El borrador que sale de un aviso: para duplicarlo o para corregirlo.
+  const borradorDe = (a) => ({ ...C.borradorVacio(), sede: a.sede, puesto: a.puesto, turno: a.turno, tipo: a.tipo, personas: a.personas, resumen: a.resumen || '', funciones: (a.funciones || []).join('\n'), requisitos: [...a.requisitos], preguntas: [...a.preguntas, '', ''].slice(0, 2), por: a.pago.por, min: String(a.pago.min), max: a.pago.max ? String(a.pago.max) : '', noche: !!a.noche, horario: a.horario, horasSemana: String(a.horasSemana || 48), dias: String(a.dias || 6), jornada: a.jornada, distrito: C.neg(a.negocio).distrito, modalidad: a.modalidad, beneficios: [...(a.beneficios || [])] });
+
+  // ---------- Cerrar un aviso (RF-TAL-23) ----------
+  // Cerrar pregunta por qué. Si ya terminó, a quien sigue sin respuesta le llega «El negocio cerró este aviso», sin el
+  // motivo. Si lo va a corregir, no le llega nada a nadie y tiene unos días para publicarlo otra vez sin gastar.
+  // Quien está en Le interesa o Entrevista sigue su proceso en los dos casos.
+  const MOTIVOS_CIERRE = [{ v: 'termino', t: 'Ya encontré a alguien o ya no lo necesito' }, { v: 'corregir', t: 'Lo voy a corregir' }];
+  const botonCierre = (a, motivo) => (motivo === 'corregir' ? 'Cerrar para corregir' : sinRespuesta(a) ? 'Cerrar y avisar' : 'Cerrar el aviso');
+  function lecturaCierre(a, motivo) {
+    const n = sinRespuesta(a), m = enProceso(a);
+    const siguen = m ? `<div class="aviso-s info">${ic('estrella')}<span><b>${m === 1 ? 'La persona que le interesa sigue' : `Las ${m} personas que le interesan siguen`}.</b> Puede conversar, invitar a una entrevista y responder como hasta hoy.</span></div>` : '';
+    if (motivo === 'corregir') {
+      const hasta = hastaCorregir(a);
+      return `<div class="aviso-s ok">${ic('checkCirculo')}<span><b>Nadie recibe nada.</b>${n ? ` ${n === 1 ? 'La persona que espera respuesta lee' : `Las ${n} personas que esperan respuesta leen`} «El negocio está corrigiendo este aviso».` : ''}</span></div>
+        <p>Tiene hasta el <b>${C.fecha(hasta)}</b> para publicarlo otra vez${hasta === a.vence ? ', el día en que vence' : ''}. Si lo publica antes, no gasta una publicación${hasta === a.vence ? '' : ` y sigue venciendo el ${C.fecha(a.vence)}`}.</p>
+        ${siguen}<p class="chico medio">Si no lo publica a tiempo, quienes esperan leen que el aviso se cerró.</p>`;
+    }
+    return `${n ? `<div class="tarjeta lee"><span class="rotulo">Lo que ${n === 1 ? 'leerá la persona que sigue sin respuesta' : `leerán las ${n} personas que siguen sin respuesta`}</span><p>«El negocio cerró este aviso.» Con avisos parecidos para seguir buscando.</p></div>` : '<p class="medio">Nadie sigue sin respuesta: el cierre no le llega a nadie.</p>'}
+      ${siguen}<p class="chico medio">El aviso deja de recibir postulaciones. Cerrar no se deshace: si lo necesita otra vez, lo publica de nuevo.</p>`;
+  }
+  // fijo: «Ya no lo voy a publicar», para el aviso que se corrige. Ahí no hay nada que elegir: termina.
+  function dialogoCierre(a, fijo) {
+    const motivo = fijo || 'termino';
+    C.abrirDialogo({
+      titulo: fijo ? `¿Ya no va a publicar «${a.puesto}»?` : `¿Cerrar «${a.puesto}»?`,
+      cuerpo: `${fijo ? '' : `<p class="medio">¿Por qué lo cierra?</p><fieldset class="opciones" data-cambio="motivo-cierre"><legend class="oculto">Por qué lo cierra</legend>${MOTIVOS_CIERRE.map((x) => `<label class="casilla"><input type="radio" name="motivo-c" value="${x.v}"${x.v === motivo ? ' checked' : ''}><span>${x.t}</span></label>`).join('')}</fieldset>`}
+        <div id="cierre-lee" data-id="${a.id}">${lecturaCierre(a, motivo)}</div>`,
+      pie: `<button class="btn btn-3" data-accion="cerrar">Volver</button><button class="btn btn-1" id="cierre-si" data-accion="cerrar-aviso-si" data-id="${a.id}" data-motivo="${motivo}">${botonCierre(a, motivo)}</button>`,
+    });
+  }
+
   // ---------- Acciones ----------
   Object.assign(C.A, {
     'ir-pestana': (el) => { C.E.pestanaQ = el.dataset.v; C.E.bandeja = 'lista'; C.ir('postulantes-a1'); },
@@ -621,29 +693,64 @@
       const a = C.aviso(el.dataset.id), d = `data-id="${a.id}"`;
       C.abrirMenu(el, [
         a.estado === 'pausado' ? C.itemMenu({ t: 'Publicar otra vez', ic: 'subir', accion: 'publicar-otra-vez', datos: d }) : '',
+        a.estado === 'corrigiendo' ? C.itemMenu({ t: 'Corregir y publicar', ic: 'nota', accion: 'corregir-aviso', datos: d }) : '',
+        a.estado === 'cerrado' || a.estado === 'vencido' ? C.itemMenu({ t: 'Publicar otra vez', ic: 'subir', accion: 'volver-a-publicar', datos: d }) : '',
         C.itemMenu({ t: 'Ver a quienes postulan', ic: 'bandeja', ir: 'postulantes-' + a.id }),
         C.itemMenu({ t: 'Ver como lo ven', ic: 'ojo', ir: 'aviso-' + a.id }),
         C.itemMenu({ t: 'Imprimir el cartel', ic: 'qr', accion: 'cartel', datos: d }),
         C.itemMenu({ t: 'Copiar el enlace', ic: 'copiar', accion: 'compartir', datos: d }),
         C.itemMenu({ t: 'Duplicar', ic: 'documento', accion: 'duplicar', datos: d }),
-        ...(a.estado === 'cerrado' ? [] : [!a.estado && a.vence <= 5 ? C.itemMenu({ t: 'Renovar 30 días', ic: 'reloj', accion: 'renovar', datos: d }) : '', '<hr>', C.itemMenu({ t: 'Cerrar el aviso', ic: 'x', accion: 'cerrar-aviso', datos: d, peligro: true })]),
+        ...(abierto(a) ? [!a.estado && a.vence <= 5 ? C.itemMenu({ t: 'Renovar 30 días', ic: 'reloj', accion: 'renovar', datos: d }) : '', '<hr>', C.itemMenu({ t: 'Cerrar el aviso', ic: 'x', accion: 'cerrar-aviso', datos: d, peligro: true })]
+          : a.estado === 'corrigiendo' ? ['<hr>', C.itemMenu({ t: 'Ya no lo voy a publicar', ic: 'x', accion: 'terminar-correccion', datos: d, peligro: true })] : []),
       ].join(''));
     },
     duplicar: (el) => {
-      const a = C.aviso(el.dataset.id), E = C.E;
-      E.borrador = { ...C.borradorVacio(), sede: a.sede, puesto: a.puesto, turno: a.turno, tipo: a.tipo, personas: a.personas, resumen: a.resumen || '', funciones: (a.funciones || []).join('\n'), requisitos: [...a.requisitos], preguntas: [...a.preguntas, '', ''].slice(0, 2), por: a.pago.por, min: String(a.pago.min), max: a.pago.max ? String(a.pago.max) : '', noche: !!a.noche, horario: a.horario, horasSemana: String(a.horasSemana || 48), dias: String(a.dias || 6), jornada: a.jornada, distrito: C.neg(a.negocio).distrito, modalidad: a.modalidad, beneficios: [...(a.beneficios || [])] };
+      C.E.borrador = borradorDe(C.aviso(el.dataset.id));
       C.ir('publicar'); C.toast('Copiamos el aviso. Revíselo y publíquelo.');
     },
-    'cerrar-aviso': (el) => {
-      const a = C.aviso(el.dataset.id), esperan = deAviso(a.id).filter((x) => ['nuevo', 'interesa'].includes(x.etapa)).length;
+    'corregir-aviso': (el) => { const a = C.aviso(el.dataset.id); C.E.borrador = { ...borradorDe(a), corrige: a.id }; C.cerrarTodo(); C.ir('publicar'); },
+    'cerrar-aviso': (el) => dialogoCierre(C.aviso(el.dataset.id)),
+    'terminar-correccion': (el) => dialogoCierre(C.aviso(el.dataset.id), 'termino'),
+    // Cerrar no se deshace: si el negocio se equivocó, lo publica otra vez (RF-TAL-23). Si el aviso ya no está para
+    // cerrarse (se cerró en otra pestaña, o se tocó dos veces), no se cierra ni se avisa otra vez.
+    'cerrar-aviso-si': (el) => {
+      const a = C.aviso(el.dataset.id), motivo = el.dataset.motivo;
+      if (motivo === 'corregir' ? !abierto(a) : !(abierto(a) || a.estado === 'corrigiendo')) { C.cerrarTodo(); C.render(); return; }
+      if (motivo === 'corregir') {
+        a.estado = 'corrigiendo'; a.corregirHasta = hastaCorregir(a);
+        C.E.borrador = { ...borradorDe(a), corrige: a.id };
+        C.cerrarTodo(); C.ir('publicar');
+        C.toast(`Lo cerró para corregir. Publíquelo antes del ${C.fecha(a.corregirHasta)} y no gasta.`);
+        return;
+      }
+      const avisadas = sinRespuesta(a);
+      sinRespuestaDe(a).forEach((x) => { x.etapa = 'no'; x.cerro = true; delete x.motivo; });
+      a.estado = 'cerrado'; delete a.corregirHasta; a.cifras.sinRespuesta = 0;
+      if (C.E.borrador.corrige === a.id) C.E.borrador = C.borradorVacio();
+      C.cerrarTodo(); C.render();
+      C.toast(avisadas ? `Aviso cerrado. Les avisamos a ${avisadas} ${avisadas === 1 ? 'persona' : 'personas'}.` : 'Aviso cerrado.');
+    },
+    // Publicar otra vez un aviso que terminó es una renovación: gasta una publicación. Lo que se leía cerrado queda
+    // cerrado; quien lo recibió sin respuesta puede postular otra vez (RF-TAL-08, RF-TAL-23).
+    'volver-a-publicar': (el) => {
+      const a = C.aviso(el.dataset.id), quedan = plan().publicaciones - C.E.usadas;
       C.abrirDialogo({
-        titulo: `¿Cerrar «${a.puesto}»?`,
-        cuerpo: `<div class="campo"><span class="rotulo-campo">¿Por qué lo cierra?</span>${C.pildoras('motivo-c', [{ v: 'contrate', t: 'Ya contraté' }, { v: 'nonecesito', t: 'Ya no necesito' }, { v: 'cambio', t: 'Lo voy a cambiar' }], 'contrate', { leyenda: 'Motivo' })}</div>
-          ${esperan ? `<label class="casilla"><input type="checkbox" checked><span>Avisar a las ${esperan} personas que siguen esperando<br><span class="chico suave">Reciben: «El negocio cerró este aviso. Mire avisos parecidos cerca de usted.»</span></span></label>` : ''}`,
-        pie: `<button class="btn btn-3" data-accion="cerrar">Volver</button><button class="btn btn-1" data-accion="cerrar-aviso-si" data-id="${a.id}">Cerrar el aviso</button>`,
+        titulo: `¿Publicar otra vez «${a.puesto}»?`,
+        cuerpo: `<p>Vuelve a la vista por 30 días y ${quedan > 0 ? 'usa una publicación de su plan' : `cuesta ${soles(D.publicacionSuelta)}`}.</p>
+          <p class="chico medio">Quienes ya leyeron que el aviso se cerró no vuelven a esperar. Si postularon sin respuesta, pueden postular otra vez.</p>`,
+        pie: `<button class="btn btn-3" data-accion="cerrar">Volver</button><button class="btn btn-1" data-accion="volver-a-publicar-si" data-id="${a.id}">Publicar otra vez</button>`,
       });
     },
-    'cerrar-aviso-si': (el) => { const a = C.aviso(el.dataset.id); a.estado = 'cerrado'; C.cerrar(); C.render(); C.toast('Aviso cerrado.', { accion: 'Deshacer', fn: () => { delete a.estado; C.render(); } }); },
+    'volver-a-publicar-si': (el) => {
+      const E = C.E, a = C.aviso(el.dataset.id);
+      if (a.estado !== 'cerrado' && a.estado !== 'vencido') { C.cerrarTodo(); C.render(); return; }
+      if (E.usadas < plan().publicaciones) E.usadas++;
+      else E.pagos.unshift({ fecha: '7 de diciembre', que: `Publicación suelta: ${a.puesto}`, medio: 'Yape', monto: D.publicacionSuelta, estado: 'Pagado', comprobante: 'Boleta B001-00000044' });
+      sinRespuestaDe(a).forEach((x) => { x.etapa = 'no'; x.cerro = true; });
+      delete a.estado; a.vence = 30; a.hace = 0; a.cifras.sinRespuesta = 0;
+      C.cerrarTodo(); C.render();
+      C.toast('Su aviso está otra vez a la vista por 30 días.');
+    },
     'pestana-q': (el) => { C.E.pestanaQ = el.dataset.v; C.E.elegidosQ = []; C.render(); },
     'pestana-lista': (el) => { C.E.pestanaQ = el.dataset.v; C.E.bandeja = 'lista'; C.render(); },
     'modo-bandeja': (el) => { C.E.bandeja = el.dataset.v; C.render(); },
@@ -840,6 +947,11 @@
     'elegir-todos': (el) => { const E = C.E, a = C.aviso(C.leer().param) || C.aviso('a1'), qs = deAviso(a.id); E.elegidosQ = el.checked ? (E.pestanaQ === 'todos' ? qs : qs.filter((x) => x.etapa === E.pestanaQ)).map((x) => x.id) : []; C.render(); },
     'orden-q': (el) => { C.E.ordenQ = el.value; C.render(); },
     'motivo-q': () => actualizarLee(),
+    'motivo-cierre': (el, e) => {
+      const c = C.capaArriba(), caja = c.querySelector('#cierre-lee'), a = C.aviso(caja.dataset.id), b = c.querySelector('#cierre-si');
+      caja.innerHTML = lecturaCierre(a, e.target.value);
+      b.dataset.motivo = e.target.value; b.textContent = botonCierre(a, e.target.value);
+    },
     'borr-radio': (el, e) => { C.E.borrador[e.target.name] = e.target.value; actualizarPublicar(); C.guardar(); },
     'borr-select': (el) => { C.E.borrador[el.dataset.k] = el.value; actualizarPublicar(); C.guardar(); },
     'borr-check': (el) => { C.E.borrador[el.dataset.k] = el.checked; actualizarPublicar(); C.guardar(); },
@@ -905,6 +1017,8 @@
       if (!b.horario.trim()) marcar('pb-horario');
       if (PEDIDOS(`${b.puesto} ${b.turno} ${b.extra} ${b.requisitos.join(' ')} ${b.preguntas.join(' ')}`).length) marcar('pb-extra');
       if (errores.length) { errores[0]?.focus(); C.toast('Revise lo marcado en rojo antes de publicar.', { icono: 'alerta' }); return; }
+      const corrige = b.corrige && C.aviso(b.corrige);
+      if (corrige && corrige.estado === 'corrigiendo') { publicarCorreccion(corrige); return; }
       const p = plan();
       if (E.usadas >= p.publicaciones) {
         C.abrirDialogo({
@@ -938,7 +1052,7 @@
     },
     'mis-avisos': {
       mejora: ['Tabla con filas de 56 px: aviso, postulantes, vistas, vencimiento y estado.', 'Un menú por fila con todo lo que se hace con un aviso.'],
-      nuevo: ['Imprimir el cartel, copiar el enlace y duplicar.', 'Renovar y cerrar con «Deshacer».', 'El uso del plan arriba, como barra.', 'Pausado por el RUC: el aviso lo dice y ofrece «Publicar otra vez». Se ve en Pantallas, «Un aviso pausado por el RUC».'],
+      nuevo: ['Imprimir el cartel, copiar el enlace y duplicar.', 'Renovar con «Deshacer».', 'Cerrar pregunta por qué. Si ya terminó, avisa solo a quien sigue sin respuesta; si lo va a corregir, no avisa a nadie y lo publica sin gastar antes de su plazo. No se deshace.', 'Lo que no recibe postulaciones dice cuántas personas siguen esperando su respuesta.', 'El uso del plan arriba, como barra.', 'Pausado por el RUC: el aviso lo dice y ofrece «Publicar otra vez». Se ve en Pantallas, «Un aviso pausado por el RUC».'],
       decidir: ['¿Renovar gasta una publicación del plan? La maqueta dice que no.'],
     },
     postulantes: {

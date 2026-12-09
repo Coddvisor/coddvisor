@@ -20,6 +20,7 @@ window.D = {
   plazoRespuesta: 10, // días que tiene el negocio para responder cada postulación
   diasParaDecidir: 5, // tras ♥, el negocio cita, contrata o decide
   cupo: 12, // postulaciones abiertas a la vez
+  diasParaCorregir: 10, // días para volver a publicar sin gastar un aviso cerrado para corregir; nunca pasa de su vencimiento
 
   sellos: {
     responde: { nombre: 'Responde a tiempo', icono: 'rayo', base: 'Responde en {dias} días en promedio' },
@@ -175,6 +176,53 @@ window.D = {
       turno: 'Tiempo completo', area: 'Contabilidad', tipo: 'tecnico', jornada: 'Tiempo completo',
       pago: { min: 1800, max: 2200, por: 'mes' }, horario: 'De 9:00 a 18:00, de lunes a viernes', modalidad: 'Híbrido', sinExperiencia: false,
       personas: 1, hace: 8, vence: 22, horasSemana: 40, dias: 5, requisitos: ['Técnico en contabilidad titulado', 'Declaraciones mensuales a SUNAT'], preguntas: [], cifras: { vistas: 133, postulan: 9 } },
+    // Avisos que terminaron o se corrigen (RF-TAL-23). estado: cerrado lo cerró el negocio porque ya terminó;
+    // vencido pasó su fecha; corrigiendo lo cerró para corregirlo y corregirHasta dice cuántos días le quedan para
+    // publicarlo sin gastar (nunca pasa de su vencimiento). esperan: quienes siguen en Le interesa o Entrevista;
+    // sinRespuesta: quienes postularon y no tienen respuesta.
+    // Los de Trigo Dorado se ven en Mis avisos de Rosa; los demás, en las postulaciones de Carlos.
+    { id: 'a11', sede: 's1', negocio: 'trigo', puesto: 'Ayudante de pastelería', estado: 'vencido',
+      resumen: 'Para decorar tortas y armar las bandejas de dulces de la vitrina.',
+      funciones: ['Decorar tortas con el maestro pastelero', 'Armar las bandejas de la vitrina'], beneficios: ['Desayuno en el turno'],
+      turno: 'Turno de mañana', area: 'Panadería', tipo: 'oficio', jornada: 'Tiempo completo',
+      pago: { min: 1300, por: 'mes' }, horario: 'De 7:00 a 15:00, de lunes a sábado', modalidad: 'Presencial', sinExperiencia: true,
+      personas: 1, hace: 34, vence: -4, horasSemana: 48, dias: 6, requisitos: ['Carné de sanidad vigente'], preguntas: [], cifras: { vistas: 140, postulan: 6, esperan: 1 } },
+    { id: 'a12', sede: 's2', negocio: 'trigo', puesto: 'Limpieza del local', estado: 'corrigiendo', corregirHasta: 7,
+      resumen: 'Para dejar limpia la tienda antes de abrir y al cerrar.',
+      funciones: ['Limpiar el piso y las vitrinas', 'Sacar la basura al cerrar'], beneficios: ['Uniforme sin costo'],
+      turno: 'Medio tiempo', area: 'Limpieza', tipo: 'oficio', jornada: 'Medio tiempo',
+      pago: { min: 41, por: 'dia' }, horario: 'De 6:00 a 10:00, de lunes a sábado', modalidad: 'Presencial', sinExperiencia: true,
+      personas: 1, hace: 12, vence: 18, horasSemana: 24, dias: 6, requisitos: [], preguntas: [], cifras: { vistas: 61, postulan: 3, esperan: 1, sinRespuesta: 2 } },
+    { id: 'a13', sede: 's1', negocio: 'trigo', puesto: 'Reparto de pan en triciclo', estado: 'cerrado',
+      resumen: 'Para llevar el pan de la mañana a las bodegas del barrio.',
+      funciones: ['Cargar el triciclo con los pedidos', 'Entregar en las bodegas y cobrar'], beneficios: ['Desayuno en el turno'],
+      turno: 'Turno de madrugada', area: 'Reparto', tipo: 'oficio', jornada: 'Medio tiempo',
+      pago: { min: 45, por: 'dia' }, horario: 'De 5:00 a 9:00, de lunes a sábado', modalidad: 'Presencial', sinExperiencia: true,
+      personas: 1, hace: 20, vence: 10, horasSemana: 24, dias: 6, requisitos: ['Conocer las calles de Los Olivos'], preguntas: [], cifras: { vistas: 88, postulan: 5, esperan: 2 } },
+    { id: 'a14', sede: 's7', negocio: 'norte', puesto: 'Reparto de pedidos', estado: 'cerrado',
+      resumen: 'Para llevar los pedidos del almuerzo a las oficinas cercanas.',
+      funciones: ['Recoger los pedidos en cocina', 'Entregarlos a tiempo y cobrar'], beneficios: ['Almuerzo en el turno'],
+      turno: 'Mediodía', area: 'Reparto', tipo: 'oficio', jornada: 'Medio tiempo',
+      pago: { min: 50, por: 'dia' }, horario: 'De 11:00 a 15:00, de lunes a sábado', modalidad: 'Presencial', sinExperiencia: true,
+      personas: 1, hace: 15, vence: 15, horasSemana: 24, dias: 6, requisitos: ['Bicicleta propia'], preguntas: [], cifras: { vistas: 70, postulan: 4 } },
+    { id: 'a15', sede: 's6', negocio: 'brasa', puesto: 'Lavado de vajilla',
+      resumen: 'Para tener lista la vajilla en las horas de más clientes.',
+      funciones: ['Lavar y ordenar la vajilla', 'Dejar limpia la cocina al cerrar'], beneficios: ['Cena en el turno'],
+      turno: 'Turno de tarde', area: 'Cocina', tipo: 'oficio', jornada: 'Tiempo completo',
+      pago: { min: 1230, por: 'mes' }, horario: 'De 15:00 a 23:00, de martes a domingo', modalidad: 'Presencial', sinExperiencia: true,
+      personas: 1, hace: 1, vence: 29, horasSemana: 48, dias: 6, requisitos: ['Carné de sanidad vigente'], preguntas: [], cifras: { vistas: 12, postulan: 1 } },
+    { id: 'a16', sede: 's4', negocio: 'pancho', puesto: 'Almacén y despacho', estado: 'corrigiendo', corregirHasta: 7,
+      resumen: 'Para recibir la mercadería y preparar los pedidos del día.',
+      funciones: ['Recibir y contar la mercadería', 'Preparar los pedidos para el reparto'], beneficios: ['Pago quincenal'],
+      turno: 'Turno de mañana', area: 'Almacén', tipo: 'oficio', jornada: 'Tiempo completo',
+      pago: { min: 1350, por: 'mes' }, horario: 'De 7:00 a 15:00, de lunes a sábado', modalidad: 'Presencial', sinExperiencia: true,
+      personas: 1, hace: 10, vence: 20, horasSemana: 48, dias: 6, requisitos: ['Cargar hasta 20 kilos'], preguntas: [], cifras: { vistas: 54, postulan: 3 } },
+    { id: 'a17', sede: 's5', negocio: 'pancho', puesto: 'Reposición de góndolas',
+      resumen: 'Para dejar las góndolas llenas antes de abrir.',
+      funciones: ['Reponer los productos antes de abrir', 'Revisar las fechas de vencimiento'], beneficios: ['Pago quincenal'],
+      turno: 'Turno de madrugada', area: 'Almacén', tipo: 'oficio', jornada: 'Tiempo completo', noche: true,
+      pago: { min: 1700, por: 'mes' }, horario: 'De 4:00 a 12:00, de lunes a sábado', modalidad: 'Presencial', sinExperiencia: true,
+      personas: 1, hace: 5, vence: 25, horasSemana: 48, dias: 6, requisitos: [], preguntas: [], cifras: { vistas: 39, postulan: 2 } },
   ],
 
   tipos: [
@@ -204,6 +252,15 @@ window.D = {
     { id: 'p4', aviso: 'a7', etapa: 'cerrada', hace: 11, cierre: 'Buscaban más tiempo en caja.', paso: 'Mire los avisos que aceptan personas sin experiencia.', chat: [] },
     { id: 'p5', aviso: 'a9', etapa: 'entrevista', hace: 6, vista: 5, cita: 'Miércoles 9 de diciembre, 11:30', sigue: 'Su entrevista es el miércoles 9 a las 11:30. Lleve su DNI.',
       chat: [{ de: 'negocio', t: 'Le esperamos el miércoles a las 11:30. Pregunte por Elena.', h: 'Ayer, 17:40' }] },
+    // Lo que se lee cuando el aviso terminó o se corrige (RF-TAL-23). La que sigue sin respuesta se lee con su aviso:
+    // p6, a14 cerrado por el negocio; p8, a16 en corrección. fin: lo que ya se leyó cerrado y queda así aunque el
+    // aviso vuelva (p7: a15 venció y el negocio lo publicó otra vez). acepto: lo que aceptó al postular, si el
+    // negocio lo cambió después al corregirlo (p9).
+    { id: 'p6', aviso: 'a14', etapa: 'enviada', hace: 9, sigue: 'Le responden a más tardar el 8 de diciembre.', chat: [] },
+    { id: 'p7', aviso: 'a15', etapa: 'vista', hace: 26, vista: 22, fin: 'vencio', sigue: '', chat: [] },
+    { id: 'p8', aviso: 'a16', etapa: 'vista', hace: 4, vista: 3, sigue: 'Le responden a más tardar el 13 de diciembre.', chat: [] },
+    { id: 'p9', aviso: 'a17', etapa: 'enviada', hace: 3, sigue: 'Le responden a más tardar el 14 de diciembre.', chat: [],
+      acepto: { turno: 'Turno de mañana', horario: 'De 7:00 a 15:00, de lunes a sábado', pago: { min: 1300, por: 'mes' } } },
   ],
   abiertasOtras: 1, // postulaciones abiertas que no salen en la lista de ejemplo
   guardados: ['a6', 'a8'],

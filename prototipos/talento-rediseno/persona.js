@@ -5,6 +5,10 @@
   'use strict';
   const D = window.D;
   const { esc, ic, soles } = C;
+  // La postulación que cuenta para un aviso. La que se cerró sin respuesta porque el aviso terminó no cuenta: si el
+  // aviso se publica otra vez, puede postular de nuevo (RF-TAL-08). A quien el negocio ya respondió, no.
+  const suPostulacion = (aid) => C.E.postulaciones.find((x) => x.aviso === aid && !['cerro', 'vencio'].includes(C.lectura(x)));
+  const abierto = (a) => !a.estado && a.vence >= 0;
 
   // ---------- Dibujos del local: planos, en los colores de marca ----------
   C.dibujo = (texto) => {
@@ -59,7 +63,7 @@
   // ---------- La tarjeta de un aviso ----------
   C.tarjetaAviso = (a, { sel = false } = {}) => {
     const E = C.E, n = C.neg(a.negocio), p = C.pagoCorto(a);
-    const post = E.rol === 'persona' && E.postulaciones.find((x) => x.aviso === a.id && x.etapa !== 'cerrada');
+    const post = E.rol === 'persona' && suPostulacion(a.id);
     const guardado = E.guardados.includes(a.id);
     const senal = [];
     if (a.sinExperiencia) senal.push(`<span class="etiqueta ok">${ic('check')}Sin experiencia</span>`);
@@ -119,7 +123,7 @@
   }
   C.detalle = (a, compacto = false) => {
     const E = C.E, n = C.neg(a.negocio), rol = E.rol;
-    const post = rol === 'persona' ? E.postulaciones.find((p) => p.aviso === a.id && p.etapa !== 'cerrada') : null;
+    const post = rol === 'persona' ? suPostulacion(a.id) : null;
     const H = compacto ? 'h2' : 'h1';
     const etq = [`<span class="etiqueta">${ic('reloj')}${esc(a.jornada)}</span>`, `<span class="etiqueta">${ic('pin')}${esc(a.modalidad)}</span>`];
     if (a.sinExperiencia) etq.push(`<span class="etiqueta ok">${ic('check')}Sin experiencia</span>`);
@@ -134,7 +138,10 @@
       : `<p>Es nuevo en Talento y aún no tiene promedio.</p><p class="chico medio">Igual tiene ${D.plazoRespuesta} días para responderle. Si no lo hace, la postulación se cierra sola y le avisamos.</p>`;
     let accion;
     if (rol === 'negocio') accion = `<p class="chico medio">Así ven su aviso quienes buscan trabajo.</p><div class="fin"><a class="btn btn-3" href="#postulantes-${a.id}">Ver a quienes postulan</a></div>`;
-    else accion = `<p class="chico medio ocultar-cel">${post ? C.estado('marca', 'enviar', 'Ya postuló a este aviso') : 'Postular no le cuesta nada.'}</p>
+    else if (!abierto(a)) {
+      const mia = E.postulaciones.find((x) => x.aviso === a.id);
+      accion = `<p class="chico medio">${a.estado === 'corrigiendo' ? 'El negocio está corrigiendo este aviso. Vuelve a recibir postulaciones cuando lo publique.' : 'Este aviso ya no recibe postulaciones.'}</p>${mia ? `<div class="fin"><a class="btn btn-2" href="#postulacion-${mia.id}">Ver mi postulación</a></div>` : ''}`;
+    } else accion = `<p class="chico medio ocultar-cel">${post ? C.estado('marca', 'enviar', 'Ya postuló a este aviso') : 'Postular no le cuesta nada.'}</p>
       <div class="fin">
         <button class="btn-ico" data-accion="guardar" data-id="${a.id}" aria-pressed="${guardado}" aria-label="${guardado ? 'Quitar de guardados' : 'Guardar el aviso'}">${ic('corazon')}</button>
         <button class="btn-ico" data-accion="compartir" data-id="${a.id}" aria-label="Compartir el aviso">${ic('compartir')}</button>
@@ -267,7 +274,20 @@
     entrevista: ['ok', 'calendario', 'Tiene entrevista', 3],
     quedo: ['ok', 'checkCirculo', '¡Quedó!', 4],
     cerrada: ['neutro', 'x', 'Cerrada', -1],
+    cerro: ['neutro', 'x', 'El aviso se cerró', -1],
+    vencio: ['neutro', 'reloj', 'Terminó su plazo', -1],
   };
+  // Lo que cambió del aviso entre lo que aceptó al postular y lo que dice ahora (RF-TAL-23).
+  const CAMBIABLE = [['puesto', 'Puesto'], ['turno', 'Turno'], ['horario', 'Horario'], ['pago', 'Sueldo']];
+  const cambios = (p) => {
+    if (!p.acepto) return [];
+    const a = C.aviso(p.aviso), texto = (x, k) => (k === 'pago' ? C.pagoLargo(x) : x[k]);
+    return CAMBIABLE.filter(([k]) => k in p.acepto).map(([k, que]) => ({ que, antes: texto({ ...a, noche: false, ...p.acepto }, k), ahora: texto(a, k) })).filter((c) => c.antes !== c.ahora);
+  };
+  const corrigiendo = (p) => ['enviada', 'vista'].includes(C.lectura(p)) && C.aviso(p.aviso).estado === 'corrigiendo';
+  // El aviso que terminó volvió a publicarse y la persona todavía no postula de nuevo.
+  const puedeOtraVez = (p) => ['cerro', 'vencio'].includes(C.lectura(p)) && abierto(C.aviso(p.aviso)) && !suPostulacion(p.aviso);
+  const LEE = { cerro: 'El negocio cerró este aviso.', vencio: 'Este aviso terminó su plazo.' };
   const hitosMini = (k) => {
     if (k < 0) return '';
     let s = '<span class="hitos-mini" aria-hidden="true">';
@@ -281,10 +301,10 @@
   const HITOS = ['Enviada', 'Vista', 'Le interesa', 'Entrevista', 'Respuesta'];
   C.tarjetaFlotante = (persona) => {
     const E = C.E;
-    const abiertas = persona ? E.postulaciones.filter((p) => ETAPA[p.etapa][3] >= 0) : [];
-    const real = abiertas.length ? abiertas.reduce((m, p) => (ETAPA[p.etapa][3] > ETAPA[m.etapa][3] ? p : m)) : null;
+    const abiertas = persona ? C.abiertas().filter((p) => ETAPA[C.lectura(p)][3] >= 0) : [];
+    const real = abiertas.length ? abiertas.reduce((m, p) => (ETAPA[C.lectura(p)][3] > ETAPA[C.lectura(m)][3] ? p : m)) : null;
     const p = real || { aviso: 'a1', etapa: 'interesa', chat: [{ de: 'negocio', t: 'Hola, gracias por postular. ¿Podría venir a conocernos el jueves?' }] };
-    const a = C.aviso(p.aviso), n = C.neg(a.negocio), [cl, icono, txt, k] = ETAPA[p.etapa], pg = C.pagoCorto(a);
+    const a = C.aviso(p.aviso), n = C.neg(a.negocio), [cl, icono, txt, k] = ETAPA[C.lectura(p)], pg = C.pagoCorto(a);
     const pasos = HITOS.map((t, i) => `<li class="${i < k ? 'h' : i === k ? 'a' : ''}"><i>${i < k ? ic('check') : ''}</i><span>${t}</span></li>`).join('');
     const msg = [...p.chat].reverse().find((m) => m.de === 'negocio');
     const pie = p.cita ? `${ic('calendario', 'ic-16')}<span>Su entrevista: <b>${esc(p.cita)}</b></span>`
@@ -303,16 +323,25 @@
       ? `<a class="flota" href="#postulacion-${p.id}" data-tema="${E.tema}">${cuerpo}</a>`
       : `<div class="flota" aria-hidden="true" data-tema="${E.tema}">${cuerpo}</div>`;
   };
+  const siguePost = (p) => {
+    const lee = C.lectura(p);
+    if (lee === 'cerrada') return `${esc(p.cierre)} ${esc(p.paso || '')}`;
+    if (LEE[lee]) return `${LEE[lee]} ${puedeOtraVez(p) ? 'Lo publicaron otra vez: puede postular de nuevo.' : 'Le mostramos avisos parecidos.'}`;
+    if (corrigiendo(p)) return '<b>El negocio está corrigiendo este aviso.</b> Usted sigue esperando: no tiene que hacer nada.';
+    if (cambios(p).length) return '<b>El negocio cambió el aviso.</b> Mire qué cambió de lo que usted aceptó.';
+    return `<b>Lo que sigue:</b> ${esc(p.sigue)}`;
+  };
   const filaPost = (p) => {
-    const a = C.aviso(p.aviso), n = C.neg(a.negocio), [cl, icono, txt, k] = ETAPA[p.etapa];
+    const a = C.aviso(p.aviso), n = C.neg(a.negocio), [cl, icono, txt, k] = ETAPA[C.lectura(p)];
     return `<a class="fila-p" href="#postulacion-${p.id}">
       <div><b>${esc(a.puesto)}</b><p class="chico medio">${esc(n.nombre)}, ${esc(C.lugar(a).distrito)}. Postuló ${C.hace(p.hace).toLowerCase()}.</p></div>
       <div class="fila-p__fin">${C.estado(cl, icono, txt)}${hitosMini(k)}</div>
-      <p class="sigue">${p.etapa === 'cerrada' ? `${esc(p.cierre)} ${esc(p.paso || '')}` : `<b>Lo que sigue:</b> ${esc(p.sigue)}`}</p></a>`;
+      <p class="sigue">${siguePost(p)}</p></a>`;
   };
   C.V.postulaciones = () => {
     const E = C.E, ab = C.abiertas(), f = E.filtroP;
-    const grupos = { abiertas: ab, entrevista: E.postulaciones.filter((p) => p.etapa === 'entrevista'), cerradas: E.postulaciones.filter((p) => p.etapa === 'cerrada'), todas: E.postulaciones };
+    const mias = E.postulaciones.filter((p) => !p.quitada);
+    const grupos = { abiertas: ab, entrevista: mias.filter((p) => p.etapa === 'entrevista'), cerradas: mias.filter((p) => ['cerrada', 'cerro', 'vencio'].includes(C.lectura(p))), todas: mias };
     const lista = [...grupos[f]].sort((a, b) => a.hace - b.hace);
     const ya = new Set(E.postulaciones.map((p) => p.aviso));
     const cerca = D.distritosCerca[E.persona.distrito] || [];
@@ -332,24 +361,38 @@
 
   C.V.postulacion = (id) => {
     const E = C.E, p = E.postulaciones.find((x) => x.id === id) || E.postulaciones[0];
-    const a = C.aviso(p.aviso), n = C.neg(a.negocio), k = ETAPA[p.etapa][3];
+    const a = C.aviso(p.aviso), n = C.neg(a.negocio), k = ETAPA[C.lectura(p)][3];
     const hito = (i, titulo, texto) => `<div class="hito ${i < k ? 'h' : i === k ? 'a' : ''}"><span class="hito__punto">${i < k ? ic('check') : ''}</span><div><b>${titulo}</b><p class="suave">${texto}</p></div></div>`;
-    const camino = p.etapa === 'cerrada'
-      ? `<section class="tarjeta bloque"><h2>Esta postulación se cerró</h2><p><b>Lo que pasó.</b> ${esc(p.cierre)}</p>${p.paso ? `<p><b>Lo que puede hacer.</b> ${esc(p.paso)}</p>` : ''}<div><button class="btn btn-2" data-accion="ver-sinexp">${ic('buscar')}Ver avisos sin experiencia</button></div></section>`
-      : `<section class="tarjeta bloque"><h2>Dónde va su postulación</h2><div class="hitos">
+    const lee = C.lectura(p), cb = cambios(p);
+    const hitos = `<section class="tarjeta bloque"><h2>Dónde va su postulación</h2><div class="hitos">
           ${hito(0, 'Enviada', `${C.mayus(C.fecha(-p.hace))}.`)}
           ${hito(1, 'Vista', p.vista != null ? `El negocio la vio ${C.hace(p.vista).toLowerCase()}.` : 'Todavía no la abren. Le avisamos cuando pase.')}
           ${hito(2, 'Le interesa', k >= 2 ? 'Marcó que le interesa su perfil.' : 'Si le interesa, se lo avisamos aquí y en su celular.')}
           ${hito(3, 'Entrevista', p.cita ? esc(p.cita) + '.' : 'Si le invitan, verá aquí el día y la hora.')}
           ${hito(4, 'Respuesta', `A más tardar el ${C.fecha(D.plazoRespuesta - p.hace)}.`)}
         </div></section>`;
+    const parecidos = E.avisos.filter((x) => abierto(x) && x.id !== a.id && x.area === a.area && !suPostulacion(x.id)).slice(0, 2);
+    const terminada = `<section class="tarjeta bloque"><h2>${LEE[lee] ? LEE[lee].slice(0, -1) : ''}</h2>
+        <p>${lee === 'cerro' ? 'Lo cerró antes de responderle.' : 'Venció antes de que el negocio le respondiera.'} No es una respuesta sobre usted. Ya no ocupa uno de sus ${D.cupo} lugares.</p>
+        ${puedeOtraVez(p) ? `<div class="aviso-s info">${ic('info')}<span><b>El negocio publicó este aviso otra vez.</b> Puede postular de nuevo. Lo de antes queda en su historia.</span></div><div><a class="btn btn-1" href="#aviso-${a.id}">Postular otra vez</a></div>` : ''}</section>
+      <section class="bloque"><div><h2>Avisos parecidos</h2><p class="chico medio">Del mismo oficio, para seguir buscando.</p></div>
+        ${parecidos.length ? `<div class="rejilla-av">${parecidos.map((x) => C.tarjetaAviso(x)).join('')}</div>` : `<p>Hoy no hay otros de ${esc(a.area.toLowerCase())}. <a class="enlace" href="#avisos">Ver todos los avisos</a></p>`}</section>`;
+    const corrige = corrigiendo(p)
+      ? `<div class="aviso-s">${ic('nota')}<span><b>El negocio está corrigiendo este aviso.</b> Usted sigue esperando su respuesta: no tiene que hacer nada. Si no lo publica antes del ${C.fecha(a.corregirHasta)}, le avisamos aquí.</span></div>` : '';
+    const ladoALado = cb.length
+      ? `<section class="tarjeta bloque"><h2>El negocio cambió el aviso</h2><p>Lo corrigió después de que usted postuló. Sigue esperando su respuesta sin hacer nada. Si ya no le sirve, puede retirarse.</p>
+        <div class="tabla-caja"><div class="tabla-scroll"><table class="tabla"><thead><tr><th><span class="oculto">Qué cambió</span></th><th>Lo que aceptó</th><th>Lo que dice ahora</th></tr></thead>
+        <tbody>${cb.map((c) => `<tr><th scope="row">${c.que}</th><td>${esc(c.antes)}</td><td><b>${esc(c.ahora)}</b></td></tr>`).join('')}</tbody></table></div></div></section>` : '';
+    const camino = lee === 'cerrada'
+      ? `<section class="tarjeta bloque"><h2>Esta postulación se cerró</h2><p><b>Lo que pasó.</b> ${esc(p.cierre)}</p>${p.paso ? `<p><b>Lo que puede hacer.</b> ${esc(p.paso)}</p>` : ''}<div><button class="btn btn-2" data-accion="ver-sinexp">${ic('buscar')}Ver avisos sin experiencia</button></div></section>`
+      : LEE[lee] ? terminada : corrige + ladoALado + hitos;
     const msgs = p.chat.map((m) => `<div class="msg ${m.de === 'yo' ? 'mio' : ''}">${esc(m.t)}<small>${m.de === 'yo' ? 'Usted' : esc(n.duena.split(' ')[0])}, ${esc(m.h)}</small></div>`).join('')
       || '<p class="chico suave">Todavía no hay mensajes. Si el negocio le escribe, lo verá aquí y en su celular.</p>';
     const chat = `<section class="tarjeta bloque chat">
         <h2>Conversación con ${esc(n.duena)}</h2>
         <div class="aviso-s">${ic('escudo')}<span><b>Nunca pague para postular ni para empezar.</b> Ningún negocio puede pedirle dinero. Si se lo piden, <button class="enlace" data-accion="reportar">repórtelo</button>.</span></div>
         <div class="chat__msgs" id="msgs">${msgs}</div>
-        ${p.etapa === 'cerrada' ? '' : `<div class="plantillas">${['Gracias, ahí estaré.', '¿Podemos cambiar la hora?', 'Tengo una pregunta sobre el horario.'].map((t) => `<button type="button" class="ficha-t" data-accion="plantilla-p" data-t="${esc(t)}">${esc(t)}</button>`).join('')}</div>
+        ${C.TERMINADAS.includes(lee) ? '' : `<div class="plantillas">${['Gracias, ahí estaré.', '¿Podemos cambiar la hora?', 'Tengo una pregunta sobre el horario.'].map((t) => `<button type="button" class="ficha-t" data-accion="plantilla-p" data-t="${esc(t)}">${esc(t)}</button>`).join('')}</div>
         <form class="chat__escribir" data-enviar="mensaje-p" data-id="${p.id}"><label class="oculto" for="msg-p">Su mensaje</label><input class="entrada" id="msg-p" name="t" placeholder="Escriba su mensaje" autocomplete="off"><button class="btn btn-2" type="submit" aria-label="Enviar">${ic('enviar')}</button></form>`}
       </section>`;
     const citaT = p.etapa === 'entrevista'
@@ -359,13 +402,13 @@
       titulo: a.puesto, corto: 'Postulación',
       html: `<div class="pagina">
         <div class="enc"><a class="volver" href="#postulaciones">${ic('izq', 'ic-16')}Mis postulaciones</a>
-          <div><h1>${esc(a.puesto)}</h1><p class="enc__bajada"><a class="enlace" href="#negocio-${n.id}">${esc(n.nombre)}</a>, ${esc(C.lugar(a).distrito)}. ${C.estado(...ETAPA[p.etapa].slice(0, 3))}</p></div></div>
+          <div><h1>${esc(a.puesto)}</h1><p class="enc__bajada"><a class="enlace" href="#negocio-${n.id}">${esc(n.nombre)}</a>, ${esc(C.lugar(a).distrito)}. ${C.estado(...ETAPA[C.lectura(p)].slice(0, 3))}</p></div></div>
         <div class="dos-col">
           <div class="bloque">${camino}${chat}</div>
           <aside class="pegado">
             ${citaT}
             <section class="tarjeta bloque"><h3>El aviso</h3><p class="cifra" style="font-size:20px">${C.pagoLargo(a)}</p><p class="chico medio">${esc(a.horario)}.</p><a class="enlace chico" href="#aviso-${a.id}">Ver el aviso${ic('der', 'ic-16')}</a></section>
-            ${p.etapa === 'cerrada' ? '' : `<button class="enlace enlace-peligro" data-accion="retirar" data-id="${p.id}">Retirar mi postulación</button>`}
+            ${lee === 'quedo' || p.quitada ? '' : C.TERMINADAS.includes(lee) ? `<button class="enlace enlace-peligro" data-accion="quitar-p" data-id="${p.id}">Quitar de mi lista</button>` : `<button class="enlace enlace-peligro" data-accion="retirar" data-id="${p.id}">Retirar mi postulación</button>`}
           </aside>
         </div></div>`,
       despues: (r) => { const m = r.querySelector('#msgs'); if (m) m.scrollTop = m.scrollHeight; },
@@ -694,6 +737,16 @@
       C.cerrar(); C.render();
       C.toast('Retiró su postulación.', { accion: 'Deshacer', fn: () => { Object.assign(p, antes); C.render(); } });
     },
+    // Quitar de su lista lo que ya terminó (RF-TAL-09). No le quita volver a postular si el aviso vuelve (RF-TAL-08).
+    'quitar-p': (el) => {
+      const p = C.E.postulaciones.find((x) => x.id === el.dataset.id);
+      C.abrirDialogo({
+        titulo: '¿Quitarla de su lista?',
+        cuerpo: `<p class="medio">Borramos la copia de lo que envió y su celular.${['cerro', 'vencio'].includes(C.lectura(p)) ? ' Si el aviso se publica otra vez, puede postular de nuevo.' : ''}</p>`,
+        pie: `<button class="btn btn-3" data-accion="cerrar">Volver</button><button class="btn btn-1" data-accion="quitar-p-si" data-id="${p.id}">Quitar de mi lista</button>`,
+      });
+    },
+    'quitar-p-si': (el) => { C.E.postulaciones.find((x) => x.id === el.dataset.id).quitada = true; C.cerrar(); C.ir('postulaciones'); C.toast('La quitamos de su lista.'); },
     'ver-sinexp': () => { const f = C.E.filtro; if (!f.atajos.includes('sinexp')) f.atajos.push('sinexp'); C.ir('avisos'); },
     curso: () => C.toast('En la maqueta no se abre el curso.', { icono: 'info' }),
     'valorar-negocio': () => {
@@ -810,12 +863,12 @@
     },
     postulaciones: {
       mejora: ['Cada fila dice el estado con ícono y palabra, y «Lo que sigue» con fecha.', 'El cupo de 12 se ve como barra.'],
-      nuevo: ['Cinco hitos iguales para todas: Enviada, Vista, Le interesa, Entrevista y Respuesta.', '«Para usted» dice por qué se le muestra cada aviso.'],
+      nuevo: ['Cinco hitos iguales para todas: Enviada, Vista, Le interesa, Entrevista y Respuesta.', '«Para usted» dice por qué se le muestra cada aviso.', 'Si el aviso terminó sin respuesta, lo dice sin juicio y libera su lugar: «El negocio cerró este aviso» o «Este aviso terminó su plazo».'],
       decidir: ['¿Las postulaciones cerradas se esconden después de 30 días?'],
     },
     postulacion: {
       mejora: ['Una sola pantalla con el camino, la conversación y la cita.'],
-      nuevo: ['Confirmar la entrevista con un toque, o proponer otro día.', 'Una advertencia fija contra pedidos de dinero, con «Reportar».', 'Retirar la postulación, con «Deshacer».'],
+      nuevo: ['Confirmar la entrevista con un toque, o proponer otro día.', 'Una advertencia fija contra pedidos de dinero, con «Reportar».', 'Retirar la postulación, con «Deshacer».', 'Si el aviso terminó: avisos parecidos, postular otra vez si vuelve y quitarla de su lista.', 'Si el negocio corrigió el aviso, lo que aceptó y lo que dice ahora, lado a lado.'],
       decidir: ['¿El negocio ve el motivo cuando la persona retira? Hoy, no.'],
     },
     camino: {
