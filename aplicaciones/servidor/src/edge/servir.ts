@@ -4,6 +4,7 @@
 // pedido a la misma app que prueban las pruebas en Node. La lógica no vive
 // aquí. La usan el arranque de verdad (talento.ts) y el de las pruebas del
 // motor, que agrega lo suyo sin que el de verdad pueda elegirlo.
+import { resumenDelFallo } from "@coddvisor/identidad/servidor";
 import { crearApp, type DependenciasDelServidor } from "../app.ts";
 import { conexionPostgres } from "../conexion.ts";
 import { leerEntornoDelMotor } from "../entorno.ts";
@@ -58,6 +59,32 @@ export async function atenderEnElMotor(
     entorno.REPARTIDOR_SECRETO,
     async (pedido) => await app.fetch(comoLoVeLaApp(pedido, entorno.TALENTO_ORIGEN)),
   );
+}
+
+/** Lo poco del motor que usa el arranque. Así el tipo se revisa sin los tipos de Deno. */
+export interface MotorQueSeUsa {
+  readonly env: { toObject(): Record<string, string> };
+  serve(atender: (pedido: Request) => Promise<Response>): unknown;
+}
+
+/**
+ * El arranque entero, el mismo para el de verdad (talento.ts) y el de las
+ * pruebas del motor. Primero lee el entorno y arma la app: si falta una
+ * llave, el arranque falla y el motor responde que la función no arrancó, con
+ * la llave en el registro. Recién con la app armada se atienden los fallos
+ * sin atender: antes, ese oyente se tragaba el error del arranque y la copia
+ * quedaba viva sin atender nada (revisión adversaria de R9).
+ */
+export async function arrancarEnElMotor(
+  motor: MotorQueSeUsa,
+  avisos: AvisosDelMotor,
+  deLasPruebas: DeLasPruebas = {},
+): Promise<void> {
+  const atender = await atenderEnElMotor(motor.env.toObject(), deLasPruebas);
+  noCaerPorUnFallo(avisos, (error) => {
+    console.error(`fallo sin atender: ${resumenDelFallo(error)}`);
+  });
+  motor.serve(atender);
 }
 
 /** Lo que trae un evento de error del motor, del que se usa solo esto. */
