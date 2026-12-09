@@ -30,7 +30,7 @@
  * Asume: lo llama la ruta de la copia (rutas.ts), que responde cuando termina; la
  * espera el reloj del repartidor, nunca una persona.
  */
-import { leerConTope } from "#modulos/identidad";
+import { esperarRespuestaDe, falloDeAfuera, leerConTope } from "#modulos/identidad";
 import type { Firmador } from "#modulos/identidad";
 import {
   apartarDeGuia, copiasEnCirculacion, quitarDeGuia, recibirDeGuia, tambienDeGuia, terminarLaCopia, tomarLaCopia, type PreguntaDelSitio,
@@ -124,6 +124,9 @@ const NO_SE_ACEPTA: ReadonlySet<string> = new Set(["CV312", "CV327"]);
 const codigoDe = (error: unknown): string => (typeof error === "object" && error !== null && "code" in error && typeof error.code === "string" ? error.code : "");
 
 /** Un fallo de la lista del sitio: corta la copia sin terminarla. */
+/** El sitio en los códigos de sus fallos: sitio_503, sitio_sin_respuesta. Lo que no tiene forma es una ListaSinForma. */
+const SITIO = "sitio";
+
 class ListaSinForma extends Error {
   override readonly name = "ListaSinForma";
 }
@@ -352,15 +355,18 @@ export async function copiarLasGuias(o: OpcionesDeLaCopia): Promise<ResultadoDeL
   }
 
   async function pedirPagina(despuesDe: string | null): Promise<unknown> {
-    const respuesta = await pedir(new Request(`${o.sitio.direccion}${FUNCION_DEL_SITIO}`, {
-      method: "POST",
-      headers: { apikey: o.sitio.clavePublica, accept: TIPO_JSON, "content-type": TIPO_JSON },
-      body: JSON.stringify({ p_despues: despuesDe, p_cambiadas_desde: desde }),
-      redirect: "error",
-      signal: AbortSignal.timeout(LIMITES_DE_LA_COPIA.esperaPorPaginaMs),
-    }));
-    const bytes = await leerConTope(respuesta, LIMITES_DE_LA_COPIA.largoMaximoDeUnaPagina, "El sitio mandó una página más larga de lo admitido.");
-    if (!respuesta.ok) throw new Error(`El sitio respondió ${String(respuesta.status)} al pedir la lista.`);
+    const { ok, estado, bytes } = await esperarRespuestaDe(SITIO, async () => {
+      const respuesta = await pedir(new Request(`${o.sitio.direccion}${FUNCION_DEL_SITIO}`, {
+        method: "POST",
+        headers: { apikey: o.sitio.clavePublica, accept: TIPO_JSON, "content-type": TIPO_JSON },
+        body: JSON.stringify({ p_despues: despuesDe, p_cambiadas_desde: desde }),
+        redirect: "error",
+        signal: AbortSignal.timeout(LIMITES_DE_LA_COPIA.esperaPorPaginaMs),
+      }));
+      const leidos = await leerConTope(respuesta, LIMITES_DE_LA_COPIA.largoMaximoDeUnaPagina, "El sitio mandó una página más larga de lo admitido.");
+      return { ok: respuesta.ok, estado: respuesta.status, bytes: leidos };
+    });
+    if (!ok) throw falloDeAfuera(SITIO, estado, `El sitio respondió ${String(estado)} al pedir la lista.`);
     try {
       return JSON.parse(UTF8.decode(bytes)) as unknown;
     } catch {

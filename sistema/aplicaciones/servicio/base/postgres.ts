@@ -58,6 +58,7 @@
  *   avisan entre sí.
  */
 import postgres from "postgres";
+import { falloDeAfuera, FALLOS_DE_AFUERA } from "#modulos/identidad";
 import type { Fila, Parametro } from "#nucleo";
 import { LIMITES_DEL_SERVICIO, type DireccionDeLaBase } from "../configuracion.ts";
 import type { ConexionDeLaBase, Repartidor } from "./conexion.ts";
@@ -158,6 +159,11 @@ const SIN_TURNO = "No hubo a tiempo una conexión libre con la base.";
 const ORDEN_VENCIDA = "La base no respondió a tiempo.";
 const CORTADA = "La conexión con la base se cortó.";
 
+/** La base en los códigos de sus fallos: el registro del servidor escribe el código, no el mensaje. */
+const BASE = "base";
+/** Lo que le pasa solo a la base, además de no responder a tiempo (sin_respuesta). */
+const FALLOS_DE_LA_BASE = { sinTurno: "sin_turno", cortada: "cortada" } as const;
+
 /** Lo que lanza el vigía cuando el juego se retira mientras se espera: no es un error, el pedido espera en el nuevo. */
 const SE_RETIRO = Symbol("el juego se retiró");
 
@@ -230,7 +236,7 @@ export function crearRepartidorDePostgres(direccion: DireccionDeLaBase, opciones
           despertar(motivo);
         };
       });
-      if (fin === "tope") throw new Error(SIN_TURNO);
+      if (fin === "tope") throw falloDeAfuera(BASE, FALLOS_DE_LA_BASE.sinTurno, SIN_TURNO);
       if (fin === "retiro") throw SE_RETIRO;
     };
     try {
@@ -264,7 +270,7 @@ export function crearRepartidorDePostgres(direccion: DireccionDeLaBase, opciones
       // Una conexión reservada que se cortó deja esperando para siempre a la
       // orden siguiente: desde el primer error que no viene de la base (un corte
       // o un tope vencido), no se le manda nada más y vuelve rota.
-      if (cortada) throw new Error(CORTADA);
+      if (cortada) throw falloDeAfuera(BASE, FALLOS_DE_LA_BASE.cortada, CORTADA);
       const aviso = { respondida: false, vencida: false, despertar: (): void => undefined };
       const responder = async (): Promise<readonly Fila[]> => {
         try {
@@ -294,11 +300,11 @@ export function crearRepartidorDePostgres(direccion: DireccionDeLaBase, opciones
       };
       try {
         const [filas] = await Promise.all([responder(), vigilar()]);
-        if (aviso.vencida) throw new Error(ORDEN_VENCIDA);
+        if (aviso.vencida) throw falloDeAfuera(BASE, FALLOS_DE_AFUERA.sinRespuesta, ORDEN_VENCIDA);
         return filas;
       } catch (error) {
         if (!(error instanceof postgres.PostgresError)) cortada = true;
-        if (aviso.vencida) throw new Error(ORDEN_VENCIDA);
+        if (aviso.vencida) throw falloDeAfuera(BASE, FALLOS_DE_AFUERA.sinRespuesta, ORDEN_VENCIDA);
         throw error;
       }
     };

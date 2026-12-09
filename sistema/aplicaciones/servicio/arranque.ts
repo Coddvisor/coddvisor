@@ -45,7 +45,7 @@ export function arrancarElServicio(opciones: OpcionesDelArranque): Manejador {
   if (!comunidad.ok) opciones.anotarFallo?.(new Error(`La comunidad no se atiende. Revise su entorno:\n  - ${comunidad.error.join("\n  - ")}`));
   const deLaComunidad = comunidad.ok ? comunidad.value : null;
   const reloj = opciones.reloj ?? Date.now;
-  const piezas = armarPiezas(configuracion, opciones.repartidor, reloj, opciones.paquetes);
+  const piezas = armarPiezas(configuracion, opciones.repartidor, reloj, opciones.paquetes, opciones.anotarFallo);
   const proveedor = crearProveedorDeSupabase({
     direccion: configuracion.cuentas.direccion,
     clavePublica: configuracion.cuentas.clavePublica,

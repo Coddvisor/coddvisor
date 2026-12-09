@@ -22,7 +22,7 @@
  * Cloudflare no responde o responde sin forma, se lanza un error: la ruta
  * responde «interno» y queda en el registro, nunca deja pasar.
  */
-import { leerConTope } from "#modulos/identidad";
+import { esperarRespuestaDe, falloDeAfuera, FALLOS_DE_AFUERA, leerConTope } from "#modulos/identidad";
 import { LIMITES_DEL_SERVICIO } from "../configuracion.ts";
 
 /**
@@ -68,26 +68,32 @@ export interface OpcionesDeTurnstile {
 
 const UTF8 = new TextDecoder("utf-8", { fatal: true });
 
+/** Turnstile en los códigos de sus fallos: turnstile_503, turnstile_sin_forma, turnstile_sin_respuesta. */
+const TURNSTILE = "turnstile";
+
 export function crearVerificadorDeTurnstile(opciones: OpcionesDeTurnstile): VerificarCaptcha {
   const pedir = opciones.pedir ?? (async (pedido: Request) => await fetch(pedido));
   return async (prueba, ip, accion) => {
-    const respuesta = await pedir(new Request(DIRECCION_DE_SITEVERIFY, {
-      method: "POST",
-      headers: { "content-type": "application/json", accept: "application/json" },
-      redirect: "error",
-      signal: AbortSignal.timeout(LIMITES_DEL_SERVICIO.esperaAlVerificadorDeCaptchaMs),
-      body: JSON.stringify({ secret: opciones.secreto, response: prueba, ...(ip === null ? {} : { remoteip: ip }) }),
-    }));
-    const bytes = await leerConTope(respuesta, LIMITES_DEL_SERVICIO.largoMaximoDeLaRespuestaDelCaptcha, "Turnstile respondió más de lo admitido.");
-    if (!respuesta.ok) throw new Error(`Turnstile respondió ${String(respuesta.status)} al revisar una prueba.`);
+    const { ok, estado, bytes } = await esperarRespuestaDe(TURNSTILE, async () => {
+      const respuesta = await pedir(new Request(DIRECCION_DE_SITEVERIFY, {
+        method: "POST",
+        headers: { "content-type": "application/json", accept: "application/json" },
+        redirect: "error",
+        signal: AbortSignal.timeout(LIMITES_DEL_SERVICIO.esperaAlVerificadorDeCaptchaMs),
+        body: JSON.stringify({ secret: opciones.secreto, response: prueba, ...(ip === null ? {} : { remoteip: ip }) }),
+      }));
+      const leidos = await leerConTope(respuesta, LIMITES_DEL_SERVICIO.largoMaximoDeLaRespuestaDelCaptcha, "Turnstile respondió más de lo admitido.");
+      return { ok: respuesta.ok, estado: respuesta.status, bytes: leidos };
+    });
+    if (!ok) throw falloDeAfuera(TURNSTILE, estado, `Turnstile respondió ${String(estado)} al revisar una prueba.`);
     let cuerpo: unknown;
     try {
       cuerpo = JSON.parse(UTF8.decode(bytes));
-    } catch {
-      throw new Error("Turnstile respondió algo que no es JSON.");
+    } catch (error) {
+      throw falloDeAfuera(TURNSTILE, FALLOS_DE_AFUERA.sinForma, "Turnstile respondió algo que no es JSON.", error);
     }
     if (typeof cuerpo !== "object" || cuerpo === null || typeof (cuerpo as Record<string, unknown>)["success"] !== "boolean") {
-      throw new Error("Turnstile respondió sin «success».");
+      throw falloDeAfuera(TURNSTILE, FALLOS_DE_AFUERA.sinForma, "Turnstile respondió sin «success».");
     }
     const r = cuerpo as Record<string, unknown>;
     if (r["success"] !== true) return false;

@@ -67,7 +67,7 @@
  * día que el factor viaje en la sesión del servicio.
  */
 import { err, esUuid, ok, type Result } from "#nucleo";
-import { deBase64url, leerConTope } from "#modulos/identidad";
+import { deBase64url, esperarRespuestaDe, falloDeAfuera, FALLOS_DE_AFUERA, leerConTope } from "#modulos/identidad";
 import { LIMITES_DEL_SERVICIO } from "../configuracion.ts";
 import { ProveedorOcupado, PruebaDePersonaRechazada } from "../rutas/cuentas.ts";
 import type {
@@ -181,9 +181,9 @@ function entradaDe(cuerpo: unknown): EntradaDelProveedor {
   const c = objeto(cuerpo);
   const pase = textoLleno(c?.["access_token"]);
   const renovacion = textoLleno(c?.["refresh_token"]);
-  if (pase === null || renovacion === null) throw new Error("Supabase Auth devolvió una sesión sin pase o sin renovación.");
+  if (pase === null || renovacion === null) throw sinForma("Supabase Auth devolvió una sesión sin pase o sin renovación.");
   const nivel = nivelDelPase(pase);
-  if (nivel === null) throw new Error("Supabase Auth devolvió un pase sin nivel (aal).");
+  if (nivel === null) throw sinForma("Supabase Auth devolvió un pase sin nivel (aal).");
   const tieneApp = tieneSegundoPaso(objeto(c?.["user"]));
   return { sesion: { pase, renovacion }, tieneApp, faltaSegundoPaso: nivel === SIN_SEGUNDO_PASO && tieneApp };
 }
@@ -203,9 +203,15 @@ function codigoDelError(r: Respuesta): string | null {
   return textoLleno(objeto(r.cuerpo)?.["error_code"]);
 }
 
+/** Supabase Auth en los códigos de sus fallos: supabase_auth_503, supabase_auth_sin_forma, supabase_auth_sin_respuesta. */
+const SUPABASE_AUTH = "supabase_auth";
+
+/** Supabase Auth respondió, pero no con lo que promete. */
+const sinForma = (mensaje: string): Error => falloDeAfuera(SUPABASE_AUTH, FALLOS_DE_AFUERA.sinForma, mensaje);
+
 function exigirBien(r: Respuesta, que: string): void {
   if (r.estado === PIDE_ESPERAR) throw new ProveedorOcupado(que);
-  if (r.estado >= DESDE_ERROR_DEL_PEDIDO) throw new Error(`Supabase Auth respondió ${String(r.estado)} al ${que}.`);
+  if (r.estado >= DESDE_ERROR_DEL_PEDIDO) throw falloDeAfuera(SUPABASE_AUTH, r.estado, `Supabase Auth respondió ${String(r.estado)} al ${que}.`);
 }
 
 export function crearProveedorDeSupabase(opciones: OpcionesDeSupabase): ProveedorDeCuentas {
@@ -216,21 +222,23 @@ export function crearProveedorDeSupabase(opciones: OpcionesDeSupabase): Proveedo
     const encabezados = new Headers({ apikey: opciones.clavePublica, accept: TIPO_JSON });
     if (pase !== undefined) encabezados.set("authorization", `Bearer ${pase}`);
     if (cuerpo !== undefined) encabezados.set("content-type", TIPO_JSON);
-    const respuesta = await pedir(new Request(`${base}${ruta}`, {
-      method: metodo,
-      headers: encabezados,
-      redirect: "error",
-      signal: AbortSignal.timeout(LIMITES_DEL_SERVICIO.esperaAlProveedorDeCuentasMs),
-      ...(cuerpo === undefined ? {} : { body: JSON.stringify(cuerpo) }),
-    }));
-    const bytes = await leerConTope(respuesta, tope, "Supabase Auth respondió más de lo admitido.");
-    if (bytes.length === 0) return { estado: respuesta.status, cuerpo: null };
+    const { estado, bytes } = await esperarRespuestaDe(SUPABASE_AUTH, async () => {
+      const respuesta = await pedir(new Request(`${base}${ruta}`, {
+        method: metodo,
+        headers: encabezados,
+        redirect: "error",
+        signal: AbortSignal.timeout(LIMITES_DEL_SERVICIO.esperaAlProveedorDeCuentasMs),
+        ...(cuerpo === undefined ? {} : { body: JSON.stringify(cuerpo) }),
+      }));
+      return { estado: respuesta.status, bytes: await leerConTope(respuesta, tope, "Supabase Auth respondió más de lo admitido.") };
+    });
+    if (bytes.length === 0) return { estado, cuerpo: null };
     try {
       const leido: unknown = JSON.parse(UTF8.decode(bytes));
-      return { estado: respuesta.status, cuerpo: leido };
+      return { estado, cuerpo: leido };
     } catch {
       // Un 4xx sin JSON sigue siendo un «no»; un 2xx sin JSON no tiene forma de sesión y falla al leerlo.
-      return { estado: respuesta.status, cuerpo: null };
+      return { estado, cuerpo: null };
     }
   }
 
@@ -263,7 +271,7 @@ export function crearProveedorDeSupabase(opciones: OpcionesDeSupabase): Proveedo
     if (esUnNo(desafio)) return null;
     exigirBien(desafio, "pedir el desafío del segundo paso");
     const desafioId = textoLleno(objeto(desafio.cuerpo)?.["id"]);
-    if (desafioId === null) throw new Error("Supabase Auth devolvió un desafío sin id.");
+    if (desafioId === null) throw sinForma("Supabase Auth devolvió un desafío sin id.");
     const verificado = await llamar(`${ruta}/verify`, "POST", { challenge_id: desafioId, code: codigo }, pase);
     if (esUnNo(verificado)) return null;
     exigirBien(verificado, "verificar el código");
@@ -323,7 +331,7 @@ export function crearProveedorDeSupabase(opciones: OpcionesDeSupabase): Proveedo
       const factor = textoLleno(c?.["id"]);
       const enlace = textoLleno(totp?.["uri"]);
       const secreto = textoLleno(totp?.["secret"]);
-      if (factor === null || !esUuid(factor) || enlace === null || secreto === null) throw new Error("Supabase Auth devolvió una inscripción sin id, enlace o secreto.");
+      if (factor === null || !esUuid(factor) || enlace === null || secreto === null) throw sinForma("Supabase Auth devolvió una inscripción sin id, enlace o secreto.");
       return ok({ factor, enlace, secreto });
     },
 
@@ -354,7 +362,7 @@ export function crearProveedorDeSupabase(opciones: OpcionesDeSupabase): Proveedo
       if (esUnNo(renovada)) return;
       exigirBien(renovada, "renovar la sesión para cerrarla");
       const pase = textoLleno(objeto(renovada.cuerpo)?.["access_token"]);
-      if (pase === null) throw new Error("Supabase Auth devolvió una sesión sin pase.");
+      if (pase === null) throw sinForma("Supabase Auth devolvió una sesión sin pase.");
       const otraVez = await llamar("/logout?scope=local", "POST", undefined, pase);
       if (!esUnNo(otraVez)) exigirBien(otraVez, "cerrar la sesión");
     },
@@ -375,7 +383,7 @@ export function crearProveedorDeSupabase(opciones: OpcionesDeSupabase): Proveedo
       const correo = textoLleno(usuario?.["email"]);
       const confirmado = textoLleno(usuario?.["email_confirmed_at"]);
       if (id === null || !esUuid(id) || correo === null || confirmado === null) {
-        throw new Error("Supabase Auth devolvió la cuenta nueva sin id o sin un correo confirmado.");
+        throw sinForma("Supabase Auth devolvió la cuenta nueva sin id o sin un correo confirmado.");
       }
       // El nombre que da Google (full_name o name). Si no viene, el correo: la persona lo cambia después.
       const nombre = textoLleno(datos?.["full_name"]) ?? textoLleno(datos?.["name"]) ?? correo;

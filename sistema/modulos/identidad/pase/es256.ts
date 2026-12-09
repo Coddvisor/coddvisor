@@ -125,12 +125,18 @@ export interface OpcionesDelLlavero {
   readonly pedir: () => Promise<unknown>;
   /** La hora en milisegundos. */
   readonly reloj: () => number;
+  /**
+   * Recibe lo que falló al pedir el juego, para el registro del servidor. Sin
+   * esto, un juego que no se puede leer no se ve hasta que vencen las llaves y
+   * ningún pase entra.
+   */
+  readonly anotar?: (error: unknown) => void;
 }
 
 /**
  * Guarda el juego de llaves y lo vuelve a pedir cuando vence o cuando llega un
  * kid desconocido, como mucho una vez por freno. Si pedirlo falla, o llega algo
- * que no es un juego, sigue con las llaves que tenía, pero solo hasta
+ * que no es un juego, lo anota y sigue con las llaves que tenía, pero solo hasta
  * LIMITES.edadMaximaDeLasLlavesMs desde la última lectura buena: pasado eso no
  * devuelve ninguna. Mientras se pide, los demás esperan a ese mismo pedido.
  */
@@ -153,13 +159,16 @@ export function crearLlavero(opciones: OpcionesDelLlavero): Llavero {
     pedidoEn = opciones.reloj();
     try {
       const nuevas = await llavesDelJuego(await opciones.pedir());
-      if (nuevas !== null) {
+      if (nuevas === null) {
+        opciones.anotar?.(falloDeAfuera(LLAVES_DEL_PASE, FALLOS_DE_AFUERA.sinForma, "El juego de llaves no tiene la forma de un juego."));
+      } else {
         llaves = nuevas;
         leidasEn = opciones.reloj();
         frescasHasta = leidasEn + LIMITES.vigenciaDeLasLlavesMs;
       }
-    } catch {
+    } catch (error) {
       // Se queda con las que tenía. El freno impide reintentar en cada pedido.
+      opciones.anotar?.(error);
     } finally {
       pidiendo = false;
       for (const listo of esperando.splice(0)) listo();
@@ -178,21 +187,66 @@ export function crearLlavero(opciones: OpcionesDelLlavero): Llavero {
   };
 }
 
+/** El juego de llaves en los códigos de sus fallos: llaves_del_pase_503, llaves_del_pase_sin_forma. */
+const LLAVES_DEL_PASE = "llaves_del_pase";
+
 /** Pide el juego de llaves públicas a su dirección, con tiempo de espera y tope de largo. */
 export async function pedirJuegoDeLlaves(direccion: string): Promise<unknown> {
-  const respuesta = await fetch(direccion, {
+  const respuesta = await esperarRespuestaDe(LLAVES_DEL_PASE, async () => await fetch(direccion, {
     signal: AbortSignal.timeout(LIMITES.esperaAlPedirLlavesMs),
     redirect: "error",
     headers: { accept: "application/json" },
+  }));
+  if (!respuesta.ok) throw falloDeAfuera(LLAVES_DEL_PASE, respuesta.status, `El juego de llaves respondió ${String(respuesta.status)}.`);
+  const bytes = await esperarRespuestaDe(LLAVES_DEL_PASE, async () => {
+    const declarado = Number(respuesta.headers.get("content-length") ?? "0");
+    if (declarado > LIMITES.largoMaximoDelJuegoDeLlaves) throw demasiadoLarga(DEMASIADO_LARGO);
+    return await leerConTope(respuesta, LIMITES.largoMaximoDelJuegoDeLlaves);
   });
-  if (!respuesta.ok) throw new Error(`El juego de llaves respondió ${String(respuesta.status)}.`);
-  const declarado = Number(respuesta.headers.get("content-length") ?? "0");
-  if (declarado > LIMITES.largoMaximoDelJuegoDeLlaves) throw new Error(DEMASIADO_LARGO);
-  const juego: unknown = JSON.parse(UTF8.decode(await leerConTope(respuesta, LIMITES.largoMaximoDelJuegoDeLlaves)));
-  return juego;
+  try {
+    return JSON.parse(UTF8.decode(bytes)) as unknown;
+  } catch (error) {
+    throw falloDeAfuera(LLAVES_DEL_PASE, FALLOS_DE_AFUERA.sinForma, "El juego de llaves no es JSON.", error);
+  }
 }
 
 const DEMASIADO_LARGO = "El juego de llaves es más largo de lo admitido.";
+
+/**
+ * Lo que le pasó a un servicio de afuera, además de responder con un estado de
+ * error (que va con su número: supabase_auth_503).
+ */
+export const FALLOS_DE_AFUERA = {
+  /** No llegó una respuesta entera: no contestó a tiempo, se cortó o mandó más de lo admitido. Su causa dice cuál. */
+  sinRespuesta: "sin_respuesta",
+  /** Respondió, pero no con lo que promete. */
+  sinForma: "sin_forma",
+} as const;
+
+/** El código del error de leerConTope cuando lo leído pasa el tope. */
+export const RESPUESTA_DEMASIADO_LARGA = "respuesta_demasiado_larga";
+
+const demasiadoLarga = (aviso: string): Error => Object.assign(new Error(aviso), { code: RESPUESTA_DEMASIADO_LARGA });
+
+/**
+ * Un fallo al hablar con un servicio de afuera (Supabase Auth, Turnstile, el
+ * sitio, el juego de llaves, la base), con el código «<servicio>_<qué pasó>» y su
+ * causa. El registro del servidor escribe los códigos del fallo y de su causa,
+ * nunca el mensaje, porque un mensaje puede repetir lo que escribió una persona:
+ * el código es lo que dice, en el registro, qué servicio falló y cómo.
+ */
+export function falloDeAfuera(servicio: string, que: string | number, mensaje: string, causa?: unknown): Error {
+  return Object.assign(new Error(mensaje, { cause: causa }), { code: `${servicio}_${String(que)}` });
+}
+
+/** Espera lo que pide o lee de un servicio de afuera. Si falla, el error dice que ese servicio no respondió entero, con la causa. */
+export async function esperarRespuestaDe<T>(servicio: string, paso: () => Promise<T>): Promise<T> {
+  try {
+    return await paso();
+  } catch (error) {
+    throw falloDeAfuera(servicio, FALLOS_DE_AFUERA.sinRespuesta, `${servicio}: no llegó una respuesta entera.`, error);
+  }
+}
 
 /** Lee el cuerpo de una respuesta (o de un pedido) por partes y corta apenas pasa el tope, sin guardar el resto. */
 export async function leerConTope(mensaje: { readonly body: ReadableStream<Uint8Array> | null }, tope: number, aviso = DEMASIADO_LARGO): Promise<Bytes> {
@@ -206,7 +260,7 @@ export async function leerConTope(mensaje: { readonly body: ReadableStream<Uint8
     largo += value.byteLength;
     if (largo > tope) {
       await lector.cancel();
-      throw new Error(aviso);
+      throw demasiadoLarga(aviso);
     }
     partes.push(value);
   }

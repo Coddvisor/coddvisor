@@ -9,7 +9,10 @@
  * criptografía es WebCrypto y los bytes son Uint8Array (regla PO-01).
  */
 export type { AfirmacionesDelPase, EsperadoDelPase, Nivel, RechazoDeLaCuenta, RechazoDelPase } from "./dominio/pase.ts";
-export { crearLlavero, leerConTope, pedirJuegoDeLlaves, verificarPase, type Llavero, type OpcionesDelLlavero } from "./pase/es256.ts";
+export {
+  crearLlavero, esperarRespuestaDe, falloDeAfuera, FALLOS_DE_AFUERA, leerConTope, pedirJuegoDeLlaves, RESPUESTA_DEMASIADO_LARGA, verificarPase,
+  type Llavero, type OpcionesDelLlavero,
+} from "./pase/es256.ts";
 export { abrirNegocioNuevo, anotarAvisoDePrivacidad, detallarRubro, permitirAlta, registrarCuenta, type AvisoDeLaCuenta, type CuentaNueva, type DetalleDelRubro, type PermisoDeAlta, type IdsDelNegocioNuevo, type NegocioNuevo, type RechazoAlAbrirUnNegocio, type RechazoAlDetallarElRubro } from "./abrir.ts";
 export { campoEntero, campoEntero64, campoEntero64Opcional, campoTexto, campoTextoOpcional, campoUuid, campoUuidOpcional, crearFirmador, mensajeDeFirma, type FirmaDelServicio, type Firmador, type LlaveDelPortero } from "./firma/mensaje.ts";
 export { abrirNegocio, anotarSegundoPaso, cerrarSesion, leerCuenta, listarNegocios, type Cuenta, type EstadoDelAcceso, type NegocioAbierto, type NegocioDeLaCuenta, type PaginaDeNegocios, type RechazoAlAbrir } from "./entrar.ts";
