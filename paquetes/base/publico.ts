@@ -11,6 +11,7 @@ export { importe } from "./dominios.ts";
 export { moneda, nucleo } from "./esquema/moneda.ts";
 export type { Consultar, ObjetosDeProveedor } from "./verificador.ts";
 export {
+  APERTURAS_SIN_NEGOCIO,
   leerEsquemaDeProveedor,
   OBJETOS_DE_PROVEEDOR,
   revisarCatalogo,

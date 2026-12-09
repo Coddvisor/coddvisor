@@ -102,6 +102,22 @@ export async function leerEsquemaDeProveedor(
   };
 }
 
+/**
+ * Las puertas que abren la puerta firmada sin negocio (BD-14; R11 de
+ * Talento): ven lo de una persona en todos los negocios a la vez. Cada una
+ * dice por qué no puede ser del negocio. Una puerta más que abre sin negocio
+ * se agrega aquí, con su porqué, en la misma solicitud; un nombre que ya no
+ * abre sin negocio se quita.
+ */
+export const APERTURAS_SIN_NEGOCIO: Readonly<Record<string, string>> = {
+  "empleo.retirar_postulacion":
+    "la persona retira su postulación a cualquier negocio: lee su postulación sin saber de qué negocio es, y después firma ese negocio para vaciarla",
+  "empleo.olvidar_persona_de":
+    "olvidar a una persona vacía lo suyo en todos los negocios a los que postuló",
+  "empleo.trabajo_anonimizar_vencidos":
+    "el trabajo de cada noche vacía las postulaciones vencidas de todos los negocios",
+};
+
 // Los esquemas del propio PostgreSQL y los de proveedor. Los de Supabase
 // (auth, storage y los demás) se suman aquí cuando las pruebas corran contra
 // su imagen.
@@ -482,6 +498,28 @@ export async function revisarCatalogo(consultar: Consultar): Promise<string[]> {
         : `${f.donde}: es una puerta y su dueño, ${f.dueno}, no es ${f.debe}, el rol de puertas de su esquema; se prepara con nucleo.preparar_puerta`,
     );
   }
+  // BD-14 (R11 de Talento): abre la puerta sin negocio solo una puerta de la
+  // lista. Se busca la palabra en el cuerpo de cada función, con o sin el
+  // esquema: una función con nucleo en su search_path la llamaría sin él.
+  // Una puerta del negocio abre con nucleo.abrir_puerta, que ata la puerta a
+  // su negocio.
+  const abreSinNegocio = `p.prosrc ~ '\\mabrir_puerta_sin_negocio\\M'`;
+  const aperturas = Object.keys(APERTURAS_SIN_NEGOCIO)
+    .map((x) => `'${x}'`)
+    .join(", ");
+  await regla(
+    `select n.nspname || '.' || p.proname as donde from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+     where ${PROPIO("n")} and ${abreSinNegocio} and n.nspname || '.' || p.proname not in (${aperturas})
+     order by 1`,
+    "abre la puerta sin negocio y no está en APERTURAS_SIN_NEGOCIO del verificador; una puerta del negocio abre con nucleo.abrir_puerta",
+  );
+  await regla(
+    `select x.nombre as donde from unnest(array[${aperturas}]) as x(nombre)
+     where not exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+                       where n.nspname || '.' || p.proname = x.nombre and ${abreSinNegocio})
+     order by 1`,
+    "está en APERTURAS_SIN_NEGOCIO del verificador y ya no abre la puerta sin negocio; se quita de la lista",
+  );
   await regla(
     `select rolname as donde from pg_roles where rolname ${DE_PUERTAS}
        and (rolsuper or rolbypassrls or rolcanlogin or rolcreaterole or rolcreatedb or rolreplication)

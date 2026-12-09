@@ -82,13 +82,13 @@ Si R8 o las solicitudes 5 o 6 de R10 se unieron antes, el cuerpo de
   Rehace la foto y el candado. Necesita: T5. Cumple: BD-14. Hecho cuando: la
   prueba pasa y `puerta_abierta` ya no está en la foto. La prueba y
   `preparar_tabla` llegaron en T5; aquí queda quitar `puerta_abierta`. (hecha por FE, 2026-12-09)
-- [ ] T8 La lista de aperturas sin negocio en el revisor. Primero sus pruebas
+- [x] T8 La lista de aperturas sin negocio en el revisor. Primero sus pruebas
   en `adversaria.test.ts`: el revisor señala una cuarta apertura sin negocio,
   un nombre de la lista que ya no abre, una `puerta_del_negocio` para todos o
   con otro texto, otro nombre de política y una `aislamiento` cambiada.
   Después, `APERTURAS_SIN_NEGOCIO` en `verificador.ts`, con tres nombres y un
   comentario cada uno, y sus reglas. Necesita: T7. Cumple: BD-14. Hecho
-  cuando: las pruebas pasan y la base de hoy no tiene faltas.
+  cuando: las pruebas pasan y la base de hoy no tiene faltas. (hecha por FE, 2026-12-09)
 - [ ] T9 La prueba en PostgreSQL 17 de verdad, en
   `aplicaciones/servidor/pruebas/aislamiento.test.ts`: la puerta sin filtro
   de A no entrega lo de B, y la aplicación no recibe 42501 en su lectura de
