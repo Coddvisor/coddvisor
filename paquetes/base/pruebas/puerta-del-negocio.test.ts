@@ -373,3 +373,116 @@ describe("BD-14: quién ejecuta las funciones de la puerta", () => {
     },
   );
 });
+
+/** Las cuatro tablas que cuelgan de una postulación y usan las puertas del negocio. */
+const HIJAS = ["mensaje", "entrevista", "postulacion_evento", "celular_visto"] as const;
+
+/**
+ * Lo que se cambia al copiar una fila de A para que la copia sea válida: otra
+ * cuenta en la postulación (una por aviso y cuenta) y una entrevista que ya
+ * no está vigente (una vigente por postulación).
+ */
+const PARA_COPIAR: Readonly<Record<string, Record<string, string>>> = {
+  entrevista: {
+    situacion: "'cancelada'",
+    cancelada_por: "'negocio'",
+    cancelada_en: "pg_catalog.now()",
+  },
+};
+
+/**
+ * El insert de una fila nueva copiada de la fila $1 de la tabla, con otro id y
+ * las columnas cambiadas por las expresiones dadas. Devuelve su negocio y su
+ * cuenta. Corre sin la seguridad por fila: prueba lo que hace la base, no la puerta.
+ */
+async function copia(tabla: string, cambios: Record<string, string>): Promise<string> {
+  const columnas = (
+    await db.query<{ c: string }>(
+      `select a.attname as c from pg_catalog.pg_attribute a
+        where a.attrelid = $1::regclass and a.attnum > 0 and not a.attisdropped order by a.attnum`,
+      [`empleo.${tabla}`],
+    )
+  ).rows.map((x) => x.c);
+  const todos = { ...PARA_COPIAR[tabla], ...cambios };
+  const valores = columnas.map((c) => (c === "id" ? "gen_random_uuid()" : (todos[c] ?? c)));
+  return `insert into empleo.${tabla} (${columnas.join(", ")})
+          select ${valores.join(", ")} from empleo.${tabla} where id = $1
+          returning negocio_id, cuenta_id`;
+}
+
+/** Una fila de A de la tabla. */
+async function unaDeA(tabla: string): Promise<string> {
+  const deA = await delNegocio(tabla, r.a.negocio);
+  assert.isNotEmpty(deA, `A no tiene filas en ${tabla}: la prueba no prueba nada`);
+  return deA[0] as string;
+}
+
+const uuid = (id: string) => `'${id}'::uuid`;
+
+describe("RNF-SEG-01: cada fila dice su negocio, y es el dueño del aviso", () => {
+  it("RNF-SEG-01: cada postulación y cada fila que cuelga de ella guardan el negocio del dueño del aviso", async () => {
+    for (const tabla of ["postulacion", ...HIJAS]) {
+      const desde =
+        tabla === "postulacion"
+          ? "empleo.postulacion h join empleo.postulacion p on p.id = h.id"
+          : `empleo.${tabla} h join empleo.postulacion p on p.id = h.postulacion_id`;
+      const r2 = await db.query<{ mal: number; todas: number }>(
+        `select count(*) filter (where h.negocio_id is distinct from d.negocio_id)::int as mal, count(*)::int as todas
+           from ${desde} join control.aviso_publicado_de d on d.aviso_publicado_id = p.aviso_publicado_id`,
+      );
+      assert.isAbove(r2.rows[0]?.todas ?? 0, 0, `no hay filas en ${tabla}`);
+      assert.strictEqual(r2.rows[0]?.mal, 0, `${tabla} tiene filas con otro negocio`);
+    }
+  });
+
+  for (const tabla of ["postulacion", ...HIJAS]) {
+    it(`RNF-SEG-01: en empleo.${tabla}, la base pone el negocio de ${tabla === "postulacion" ? "su aviso" : "su postulación"} aunque se mande otro`, async () => {
+      const de = await unaDeA(tabla);
+      const cambios: Record<string, string> = { negocio_id: uuid(r.b.negocio) };
+      if (tabla === "postulacion") cambios.cuenta_id = uuid(r.sinPostular.cuenta);
+      const fila = await enTransaccion(db, async () => {
+        const x = await db.query<{ negocio_id: string }>(await copia(tabla, cambios), [de]);
+        return x.rows[0];
+      });
+      assert.strictEqual(fila?.negocio_id, r.a.negocio);
+    });
+  }
+
+  it("RNF-SEG-01: sin el disparador, la base rechaza una postulación con un negocio que no es el dueño del aviso", async () => {
+    const de = await unaDeA("postulacion");
+    const sql = await copia("postulacion", {
+      negocio_id: uuid(r.b.negocio),
+      cuenta_id: uuid(r.sinPostular.cuenta),
+    });
+    await enTransaccion(db, async () => {
+      await db.exec("alter table empleo.postulacion disable trigger negocio");
+      assert.strictEqual(await codigoDeError(db, sql, [de]), "23503");
+    });
+  });
+
+  for (const tabla of HIJAS) {
+    it(`RNF-SEG-01: sin el disparador, la base rechaza en empleo.${tabla} un negocio distinto del de su postulación`, async () => {
+      const de = await unaDeA(tabla);
+      const sql = await copia(tabla, { negocio_id: uuid(r.b.negocio) });
+      await enTransaccion(db, async () => {
+        await db.exec(`alter table empleo.${tabla} disable trigger negocio`);
+        assert.strictEqual(await codigoDeError(db, sql, [de]), "23503");
+      });
+    });
+  }
+
+  for (const tabla of DEL_NEGOCIO) {
+    it(`RNF-SEG-01: el negocio de una fila de empleo.${tabla} no cambia (CV001)`, async () => {
+      const de = await unaDeA(tabla);
+      await enTransaccion(db, async () => {
+        assert.strictEqual(
+          await codigoDeError(db, `update empleo.${tabla} set negocio_id = $2 where id = $1`, [
+            de,
+            r.b.negocio,
+          ]),
+          "CV001",
+        );
+      });
+    });
+  }
+});

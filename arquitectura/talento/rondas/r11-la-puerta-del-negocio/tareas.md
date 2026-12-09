@@ -36,7 +36,7 @@ Si R8 o las solicitudes 5 o 6 de R10 se unieron antes, el cuerpo de
   `puerta_sin_negocio` y `negocio_de_la_puerta`, y la aplicación solo
   `hay_puerta`. Cumple: BD-14, RNF-SEG-01. Hecho cuando: fallan por la razón
   esperada (CV098 no existe, la puerta sigue viendo todo), y el resto pasa. (hecha por FE, 2026-12-09)
-- [ ] T3 El negocio en la fila: primero sus pruebas (la base rechaza una
+- [x] T3 El negocio en la fila: primero sus pruebas (la base rechaza una
   postulación con un negocio que no es el dueño del aviso y una hija con un
   negocio distinto del de su postulación; el disparador pone el negocio
   aunque la puerta mande otro; cambiar `negocio_id` da CV001). Después, en la
@@ -46,7 +46,7 @@ Si R8 o las solicitudes 5 o 6 de R10 se unieron antes, el cuerpo de
   `negocio` y el disparador `identidad` con `negocio_id`, después del
   relleno. Rehace la foto. Necesita: T1, T2. Cumple: RNF-SEG-01. Hecho
   cuando: estas pruebas pasan, T1 y T2 siguen fallando igual, y las de hoy
-  pasan sin cambios.
+  pasan sin cambios. (hecha por FE, 2026-12-09)
 - [ ] T4 La cuenta de cada hija es la de su postulación. Primero sus pruebas:
   el disparador pone en cada hija la cuenta de su postulación aunque la
   puerta mande otra; cambiarla da CV001 y vaciarla se puede; olvidar a una

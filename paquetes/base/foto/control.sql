@@ -69,8 +69,10 @@ create table control.aviso_publicado_de (
 -- regla aviso_publicado_de_aviso_fkey: FOREIGN KEY (negocio_id, aviso_publicado_id) REFERENCES empleo.aviso(tenant_id, id) ON DELETE RESTRICT
 -- regla aviso_publicado_de_estado_valido: CHECK ((estado = ANY (ARRAY['activo'::text, 'inactivo'::text, 'eliminado'::text])))
 -- regla aviso_publicado_de_pkey: PRIMARY KEY (aviso_publicado_id)
+-- regla aviso_publicado_de_y_su_negocio: UNIQUE (aviso_publicado_id, negocio_id)
 CREATE INDEX aviso_publicado_de_negocio ON control.aviso_publicado_de USING btree (negocio_id, aviso_publicado_id);
 CREATE UNIQUE INDEX aviso_publicado_de_pkey ON control.aviso_publicado_de USING btree (aviso_publicado_id);
+CREATE UNIQUE INDEX aviso_publicado_de_y_su_negocio ON control.aviso_publicado_de USING btree (aviso_publicado_id, negocio_id);
 CREATE TRIGGER inmutable BEFORE UPDATE ON control.aviso_publicado_de FOR EACH ROW EXECUTE FUNCTION nucleo.rechazar_cambio_en_libro();
 CREATE TRIGGER sin_borrar BEFORE DELETE ON control.aviso_publicado_de FOR EACH ROW EXECUTE FUNCTION nucleo.rechazar_borrado();
 CREATE TRIGGER sin_vaciar BEFORE TRUNCATE ON control.aviso_publicado_de FOR EACH STATEMENT EXECUTE FUNCTION nucleo.rechazar_borrado();
