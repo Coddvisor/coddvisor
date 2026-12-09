@@ -162,11 +162,19 @@ prueba `cm` revisa que siempre haya una pestaña marcada, y solo una.
 **Las trabas vienen apagadas** (EX-27, cambio del 9-dic-2026, a pedido de la
 fundadora). Una traba es lo que espera a otra persona antes de hacerse: su
 autorización en la caja, su aprobación o su PIN. Cada una es una regla de
-«Reglas de su tienda», con la marca «Propuesta», y viene apagada de fábrica:
-lo que haría falta autorizar se hace y queda anotado a nombre de quien lo
-hizo. El dueño prende las que quiere. En la caja: pasar el tope de descuento,
-anular una venta, dar una prenda de regalo, devolver dinero, aceptar un cambio
-fuera de plazo y sacar dinero. En la tienda: dar más días a una separación o
+«Reglas de su tienda» y viene apagada de fábrica: lo que haría falta
+autorizar se hace y queda anotado a nombre de quien lo hizo. El dueño prende
+las que quiere. Desde ese mismo día lo piden también los requerimientos:
+RF-NEG-07, RF-VEN-04, RF-REV-04 y la tabla de RF-REG-01. Las seis reglas que
+ellos confirman ya no llevan la marca «Propuesta»: pasar el tope de
+descuento, anular una venta, devolver dinero, aceptar un cambio fuera de
+plazo, el PIN para cambiar quién vende y el PIN de quien autoriza. Las otras
+trece la siguen llevando. Casi ninguna tiene requerimiento todavía; dos tocan
+uno que aún dice lo contrario y espera decisión: quién ajusta el stock sin
+esperar a otro (RF-NEG-05) y dar por perdido un cobro (RF-VEN-11). Estas son
+todas las trabas. En la caja: pasar el tope de descuento, anular una venta,
+dar una prenda de regalo, devolver dinero, aceptar un cambio fuera de plazo y
+sacar dinero. En la tienda: dar más días a una separación o
 decidir su adelanto, crear o anular un vale a mano y aprobar un conteo; y
 quién ajusta el stock sin esperar a otro, que de fábrica es todo el que puede
 ajustar stock. En otras pantallas: anotar un gasto grande, sumar o quitar

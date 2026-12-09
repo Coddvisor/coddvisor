@@ -691,7 +691,8 @@
 
   /* ---------- Autorizar solo si hace falta ----------
      Quien ya puede autorizar no se pide permiso a sí mismo; con la regla en «no»
-     tampoco se pide. Si no, lo autoriza otra persona con su PIN (RF-VEN-04). */
+     tampoco se pide. Si no, lo autoriza otra persona: toca su nombre o, si la tienda pide el PIN de quien
+     autoriza, pone su PIN (RF-VEN-04). */
   function basta(valor) {
     var m = C.miembro(C.E.sesion.persona);
     return valor === 'no' || !!(m && C.puede(m.rol, valor));

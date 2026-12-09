@@ -61,6 +61,11 @@ banderas, comprobantes, sin conexión.
   en el servidor y en el teléfono. CEL para JavaScript (`@bufbuild/cel`) espera
   a su versión 1.0.
 - El negocio nunca escribe expresiones: un editor guiado arma el JSON.
+- Una regla que hace esperar a otra persona (su autorización, su aprobación o
+  su PIN) nace apagada: de fábrica no se pide, y lo hecho queda anotado a
+  nombre de quien lo hizo. Solo ofrece las opciones que le piden algo a
+  alguien, y la que su dueño devuelve al valor de fábrica vuelve a seguir a la
+  fábrica (EX-27). (Cambio del 9-dic-2026.)
 
 ## Roles
 
@@ -88,6 +93,12 @@ banderas, comprobantes, sin conexión.
   en la app.
 - No se usan motores de plantillas de texto (Liquid, Handlebars) para lo que
   escribe el negocio: tuvieron fallas graves en 2026.
+- La etiqueta de una prenda la arma la tienda (EX-28): qué lleva, en qué
+  orden, con qué letra y de qué tamaño. Nace con diseños de fábrica que
+  imprimen bien sin tocar nada. Lo que puede llevar, sus letras, sus tamaños,
+  sus topes y los diseños de fábrica son datos. Lo que cambia con cada prenda
+  va en un renglón y se corta: nunca saca de la etiqueta lo que lee la caja.
+  (Cambio del 9-dic-2026.)
 
 ## Sin conexión
 

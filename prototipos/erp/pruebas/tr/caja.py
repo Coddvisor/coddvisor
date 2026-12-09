@@ -72,8 +72,10 @@ def agregar(escena):
         escena(nombre, TRC + '\n' + antes, revisar, ruta=ruta, **extra)
 
     # ---------- Las reglas de la zona ----------
-    # Las seis trabas vienen en «No se pide, queda anotado», con la etiqueta «Propuesta». «Aceptar un cambio fuera de
-    # plazo» es una regla nueva, justo después del plazo, y el plazo ya no promete una autorización
+    # Las seis trabas vienen en «No se pide, queda anotado». Las cuatro que su requerimiento confirma desde el
+    # 9-dic-2026 (TR.CONFIRMADAS: RF-VEN-04 y RF-REV-04) ya no llevan la etiqueta «Propuesta»; el regalo y la salida de
+    # dinero, que no tienen requerimiento, sí. «Aceptar un cambio fuera de plazo» es una regla nueva, justo después del
+    # plazo, y el plazo ya no promete una autorización
     caja('tr-caja-reglas', r'''
 await como('rq'); await SC.plan('p4'); await SC.ir('ajustes-reglas');
 ''', r'''
@@ -83,8 +85,9 @@ const mal = [], defs = {}, filas = {};
 ids.forEach(id => {
   const d = C.reglaDef(id), f = TR.fila(id); defs[id] = d; filas[id] = f;
   if (!d) { mal.push(id + ': no existe'); return; }
-  if (d.fabrica !== 'no' || !d.propuesto) mal.push(id + ': ' + JSON.stringify({ fabrica: d.fabrica, propuesto: d.propuesto }));
-  if (!f || f.valor !== 'No se pide, queda anotado' || f.nota !== 'Como viene de fábrica' || !f.propuesta) mal.push(id + ' en pantalla: ' + JSON.stringify(f));
+  const propuesta = TR.CONFIRMADAS.indexOf(id) < 0;
+  if (d.fabrica !== 'no' || !!d.propuesto !== propuesta) mal.push(id + ': ' + JSON.stringify({ fabrica: d.fabrica, propuesto: d.propuesto }));
+  if (!f || f.valor !== 'No se pide, queda anotado' || f.nota !== 'Como viene de fábrica' || f.propuesta !== propuesta) mal.push(id + ' en pantalla: ' + JSON.stringify(f));
 });
 const igual = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 ['pasar-tope', 'anular', 'regalo', 'salida-autoriza'].forEach(id => { if (defs[id] && !igual(defs[id].opciones, PIN_O_NO)) mal.push(id + ': opciones ' + JSON.stringify(defs[id].opciones)); });

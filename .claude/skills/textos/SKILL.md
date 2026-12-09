@@ -7,7 +7,7 @@ description: Escribe y revisa lo que lee la persona en Coddvisor (botones, menú
 
 El sistema habla como el dueño del negocio, no como un contador ni como un
 programador. Las reglas de fondo están en `arquitectura/bases/04-experiencia.md`
-(EX-01 a EX-04 y EX-19).
+(EX-01 a EX-04 y EX-19; para el nombre de cada pantalla, EX-22).
 
 ## Cómo habla
 
@@ -15,10 +15,21 @@ programador. Las reglas de fondo están en `arquitectura/bases/04-experiencia.md
 - Primero la palabra común; después, si hace falta, la del contador:
   «Lo que le deben», no «Cuentas por cobrar».
 - Frases cortas, una idea por frase, ninguna de más de 25 palabras.
-- El menú usa la palabra del negocio («Ventas», «Cobros y pagos»); los botones,
-  un verbo («Cobrar», «Guardar»).
+- El menú usa la palabra del negocio («Ventas», «Le deben»); los botones, un
+  verbo («Cobrar», «Guardar»). (Cambio del 9-dic-2026: el ejemplo decía
+  «Cobros y pagos», una fila que se quitó por EX-22.)
+- Una pantalla, un nombre: su fila del menú, su título, la pestaña del
+  navegador, el buscador y la ayuda la llaman igual. El buscador encuentra por
+  otras palabras («cobrar», «caja»), pero muestra el nombre de la fila. Si la
+  persona solo ve lo suyo, el nombre lo dice: «Mi contrato», «Su turno»
+  (EX-22).
+- Un grupo del menú nombra un solo trabajo, con una palabra del negocio. Cada
+  fila se entiende con el nombre de su grupo delante: «Inventario, Traslados»
+  (EX-25).
 - Un error dice qué pasó y qué hacer, sin culpa y sin código:
   «No hay internet. La venta quedó guardada y se enviará sola.»
+- Ningún texto promete lo que no va a pasar. Si la tienda no prendió una
+  traba, la pantalla no dice «pide autorización» ni nombra el PIN (EX-27).
 - Sin el punto medio «·» como separador.
 - No nombra, no compara ni pone de ejemplo a otra empresa. Sí se puede nombrar
   una plataforma o un medio de pago para explicar cómo usarlo (Yape, WhatsApp).
