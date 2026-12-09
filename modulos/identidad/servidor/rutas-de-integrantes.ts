@@ -3,6 +3,7 @@
 // aceptar una invitación, cambiar el rol o la situación de un integrante y
 // sumar un local. Quien decide es la base: cada ruta abre el negocio activo con
 // el portero y llama a su puerta. Lo ajeno responde 404, nunca 403.
+import { Buffer } from "node:buffer";
 import { createHash } from "node:crypto";
 import { createRoute, OpenAPIHono, z } from "@hono/zod-openapi";
 import {
