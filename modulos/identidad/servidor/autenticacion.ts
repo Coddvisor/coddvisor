@@ -10,6 +10,7 @@ import { sql } from "drizzle-orm";
 import { esquema } from "../base/esquema.ts";
 import { puedeDarseDeAlta } from "../dominio/alta.ts";
 import { enUnPedido, envolver, type Transaccion } from "./adaptador.ts";
+import { registroSinDatos } from "./registro.ts";
 
 /**
  * Lo que pone la aplicación que monta identidad: identidad no sabe de Talento
@@ -107,8 +108,13 @@ export function crearAutenticacion(o: OpcionesDeAutenticacion) {
     trustedOrigins: [...o.aplicacion.origenesDeConfianza],
     database,
     emailAndPassword: { enabled: false },
-    // Un error de la entrada vuelve a la pantalla de entrar de la aplicación, con su código.
-    onAPIError: { errorURL: o.aplicacion.urlDeError },
+    // Un error de la entrada vuelve a la pantalla de entrar de la aplicación,
+    // con su código. Un fallo que no es de la entrada (la base que no
+    // responde) sigue hasta la app, que responde sin anotar nada: Better Auth
+    // y better-call anotarían el error entero, con los datos de la consulta
+    // (registro.ts).
+    onAPIError: { errorURL: o.aplicacion.urlDeError, throw: true },
+    logger: { log: registroSinDatos },
     advanced: {
       // La revisión del esquema de Better Auth pide columnas para los tokens,
       // que control.proveedor_cuenta no tiene a propósito. El esquema lo

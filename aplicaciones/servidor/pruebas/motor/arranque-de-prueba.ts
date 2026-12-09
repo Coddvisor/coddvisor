@@ -4,13 +4,9 @@
 // afuera del motor, y el RUC lo responde la consulta falsa del Perú. Lo
 // empaqueta motor.ts con la configuración de vite.edge.config.ts.
 import { fetchHaciaGoogleFalso } from "@coddvisor/identidad/pruebas/desvio-a-google";
+import { resumenDelFallo } from "@coddvisor/identidad/servidor";
 import { consultaFalsaDelRuc } from "@coddvisor/pais-pe";
-import {
-  type AvisosDelMotor,
-  atenderEnElMotor,
-  noCaerPorUnFallo,
-  resumenDelFallo,
-} from "../../src/edge/servir.ts";
+import { type AvisosDelMotor, atenderEnElMotor, noCaerPorUnFallo } from "../../src/edge/servir.ts";
 
 declare const Deno: {
   readonly env: { toObject(): Record<string, string> };

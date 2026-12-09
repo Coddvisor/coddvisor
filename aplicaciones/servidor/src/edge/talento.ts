@@ -1,12 +1,8 @@
 // El arranque del servidor de Talento como función de Supabase (R9). Lee el
 // entorno del motor y atiende cada pedido con servir.ts. Nada más: lo que se
 // prueba vive allá. El paquete lo arma vite.edge.config.ts.
-import {
-  type AvisosDelMotor,
-  atenderEnElMotor,
-  noCaerPorUnFallo,
-  resumenDelFallo,
-} from "./servir.ts";
+import { resumenDelFallo } from "@coddvisor/identidad/servidor";
+import { type AvisosDelMotor, atenderEnElMotor, noCaerPorUnFallo } from "./servir.ts";
 
 /** Lo poco del motor que se usa. Así el tipo se revisa sin los tipos de Deno. */
 interface MotorQueSeUsa {

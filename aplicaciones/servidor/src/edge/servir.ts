@@ -75,8 +75,8 @@ export interface AvisosDelMotor {
  * En el motor, como en Deno, una promesa rechazada que nadie esperó termina la
  * copia de la función con todos sus pedidos en curso. Una conexión a la base
  * que se cae puede dejar una así. Se anota y la copia sigue, como en el
- * servicio del sistema. Solo se anota el nombre del error: su mensaje puede
- * traer la consulta con sus datos.
+ * servicio del sistema. Solo se anota el resumen del error (resumenDelFallo
+ * de identidad): su mensaje puede traer la consulta con sus datos.
  */
 export function noCaerPorUnFallo(avisos: AvisosDelMotor, anotar: (error: unknown) => void): void {
   avisos.addEventListener("unhandledrejection", (evento) => {
@@ -87,13 +87,4 @@ export function noCaerPorUnFallo(avisos: AvisosDelMotor, anotar: (error: unknown
     evento.preventDefault();
     anotar(evento.error);
   });
-}
-
-/** Lo que se anota de un fallo: el nombre y el código, nunca el mensaje ni los datos. */
-export function resumenDelFallo(error: unknown): string {
-  if (error instanceof Error) {
-    const codigo = (error as { code?: unknown }).code;
-    return typeof codigo === "string" ? `${error.name} ${codigo}` : error.name;
-  }
-  return typeof error;
 }
