@@ -1,0 +1,360 @@
+# R9 El entorno de prueba de Talento: el plan
+
+Autor: FE
+Fecha: 2026-12-08
+Aprobó: FE, 2026-12-09
+
+La especificación: `especificacion.md`, en esta carpeta. La decisión de dónde
+corre Talento: `../../propuestas/talento.md`, «dónde corre Talento (R9)».
+Cada dato lleva cómo se sabe: **[código]**, leído en el repositorio;
+**[proveedor]**, de la documentación de Supabase, SUNAT, Google o GitHub, que
+se confirma al construir; **[estimado]**, una cuenta propia.
+
+Lo que encontró el recorrido del código antes de planear:
+
+1. El repartidor que existe es `sistema/aplicaciones/repartidor/`, el de
+   app.coddvisor.com. talento.coddvisor.com es otro Worker, que solo publica
+   los archivos del prototipo [código].
+2. Cuatro archivos no corren tal cual en el motor de Supabase: usan `Buffer`
+   sin importarlo (`modulos/empleo/servidor/rutas.ts`,
+   `modulos/identidad/servidor/segundo-paso.ts`, `rutas-de-integrantes.ts`)
+   [código].
+3. Solo un trabajo encola a otro: `planear_revision_de_ruc` encola un
+   `revisar_ruc` por negocio y `anonimizar_vencidos` se encola a sí mismo con
+   su cursor (`modulos/empleo/servidor/trabajos.ts`) [código].
+4. El monorepo no tiene todavía una herramienta que migre una base real ni un
+   registro de lo aplicado (`paquetes/base/aplicar.ts`: «llega aparte»).
+   `migraciones.yml` solo aplica `sistema/` [código].
+5. Ninguna migración usa extensiones: las pruebas corren en PGlite y en
+   `postgres:17.12`, donde no existen pgmq, pg_cron ni pg_net [código].
+6. La siembra del ensayo da por bueno el RUC 99 sin consultar
+   (`aplicaciones/servidor/src/ensayo.ts:235`). Con la consulta real, la
+   revisión de las 24 horas lo pausaría al día siguiente [código].
+7. El servidor no revisa hoy el secreto del repartidor; `empleo.md` diseña un
+   404 y el servicio del sistema responde 403 [código].
+8. Las copias son semanales, no de cada noche (`copias-de-respaldo.yml`)
+   [código].
+9. Las dos historias de migraciones, la de `sistema/` y la del monorepo,
+   crean los mismos esquemas (`nucleo`, `control`, `identidad`, `portero`,
+   `configuracion`) [código]. Talento no puede entrar a la base de
+   producción del sistema mientras convivan (ver «Riesgos»).
+
+## Lo que se construye
+
+| # | Qué | Dónde | Cumple |
+|---|---|---|---|
+| A | El servidor como función de Supabase: un arranque delgado y un solo archivo empaquetado desde el árbol de pnpm, con las mismas versiones que prueba `pnpm-lock.yaml` | `aplicaciones/servidor/src/edge/talento.ts`, `vite.edge.config.ts`, `supabase/config.toml` | RNF-SEG-01, RNF-PRI-04 |
+| B | La puerta del servidor: sin `x-coddvisor-repartidor` responde 403 antes de abrir la base; la IP sale de `x-coddvisor-ip` y solo se cree con el secreto; las conexiones por copia del motor son un dato | `aplicaciones/servidor/src/app.ts`, `entorno.ts` | RNF-SEG-01 |
+| C | `Buffer` se importa de `node:buffer` (ordenar) | Los tres archivos del hallazgo 2 | RNF-SEG-01 |
+| D | El repartidor que ya existe suma una dirección Talento opcional, con su función, su secreto y `x-region`; el panel pasa a ser opcional. Talento de prueba se despliega como un Worker aparte | `sistema/aplicaciones/repartidor/`, `sistema/herramientas/repartidor/despliegue.ts` | RNF-SEG-01, RNF-PRI-04 |
+| E | La cola en la base: pgmq como esquema de proveedor, con su SQL tal cual y su versión fija, y el esquema `cola`, solo de funciones (`encolar`, `tomar`, `terminar`, `reintentar`, `abandonar`, `hay_pendientes`) | Migración nueva en `paquetes/base/migraciones/`, `paquetes/base/verificador.ts`, `candado.ts` | RF-TAL-04, RF-TAL-20, RNF-PRO-05 |
+| F | El trabajador sobre `cola.*`, sin tocar el puerto `ColaDeTrabajos`, y su arranque como función `trabajos`, con su propio secreto | `aplicaciones/servidor/src/trabajos.ts` (se reescribe), `src/edge/trabajos.ts` | RF-TAL-04, RF-TAL-20 |
+| G | El reloj: un guion de plataforma prende pg_cron y pg_net, guarda en Vault la dirección y el secreto de `trabajos`, programa las horas que ya declara `trabajosDeEmpleo().cada`, despierta cada 5 minutos solo si hay pendientes y limpia cada semana su registro | `aplicaciones/servidor/src/programar-trabajos.ts` | RF-TAL-04, RF-TAL-20, RNF-PRO-05, RNF-PRI-04 |
+| H | pg-boss se va: una migración `-- contraer:` quita el esquema `trabajos`; el rol `coddvisor_trabajos` sigue | Migración nueva, `pnpm-workspace.yaml`, `aplicaciones/servidor/package.json` | RNF-PRO-05 |
+| I | El padrón en la base: `control.padron_bloque` y `control.padron_carga` (clase `control`), el rol `coddvisor_padron`, las funciones de carga y `situacion_en_padron`, y `nucleo.es_base_de_prueba()` | Migración nueva; `ensayo.ts` lee la marca con esa función | RF-TAL-04, RNF-PRI-04 |
+| J | Lo del Perú: leer una línea de SUNAT, su tramo, su número y su estado en 2 bits; los días que vale el padrón como dato del país con fecha; la consulta como implementación de `ConsultaDeIdentificadorTributario`, con la regla de los 99 | `paquetes/paises/pe/padron.ts`, `consulta-del-padron.ts` | RF-TAL-04 |
+| K | La carga de cada día y la vigía: la cola sin pendientes viejos, el vaciado reciente, el tamaño de la base y el padrón vigente | `aplicaciones/servidor/src/cargar-padron.ts`, `medir-padron.ts`, `.github/workflows/padron-sunat.yml` | RF-TAL-04, RF-TAL-20 |
+| L | La herramienta que migra una base real del monorepo, con su registro de huellas, «solo mirar» y la siembra del Perú; un entorno de GitHub nuevo, `talento-prueba` | Migración `control.migracion_aplicada`, `paquetes/base/migrar.ts`, `.github/workflows/migraciones-talento.yml` | RNF-PRO-05 |
+| M | El despliegue de la web, las dos funciones, sus secretos y el Worker; se niega si el proyecto no está en sa-east-1 | `.github/workflows/desplegar-talento-prueba.yml` | RNF-PRI-04, RNF-SEG-01 |
+| N | Preparar la base de prueba por un flujo revisado: la marca, las altas, quién atiende la cola, las claves de los roles de entrada y la llave del portero; se niega si el proyecto no es el de prueba | `aplicaciones/servidor/src/preparar-entorno-de-prueba.ts`, `.github/workflows/preparar-talento-prueba.yml` | RNF-PRO-05, RNF-SEG-05 |
+| O | La copia de cada noche, cifrada y restaurada en una base aparte, sin los datos del padrón ni de su carga | `sistema/herramientas/copias/configuracion.mjs`, `.github/workflows/copias-de-respaldo.yml` | RNF-PRI-04 |
+| P | El asistente de IA solo lee: el conector de Supabase va con `--read-only` y la referencia del proyecto de prueba, y una prueba lo exige | `.mcp.json`, `.claude/settings.json`, `herramientas/conector-solo-lectura.test.ts` | RNF-SEG-05 |
+| Q | Dos negocios en el motor y contra la base de prueba real | `aplicaciones/servidor/pruebas/motor/`, `pruebas/aislamiento.test.ts` | RNF-SEG-01 |
+| R | Los documentos (T20, T32 y T47) | `arquitectura/`, `CLAUDE.md`, `.claude/` | RNF-PRO-05, RF-TAL-04, RNF-SEG-05 |
+
+**Módulos.** `empleo` no cambia ni suma dependencias. El padrón (por
+`pais_codigo` y tramo) y el esquema `cola` son infraestructura de
+`paquetes/base`, como `portero`: el núcleo guarda bits sin saber de qué país
+son. Lo del Perú vive solo en `paquetes/paises/pe`, y lo conecta
+`aplicaciones/servidor`, como pide `empleo.md`. Al teléfono no baja nada y el
+negocio no personaliza nada: la regla del RUC es de confianza y de ley.
+
+### Lo que hace un administrador
+
+No son tareas de código. Van antes de desplegar (solicitud 4):
+
+- A1. Crear la organización gratis y el proyecto `coddvisor-talento-prueba`
+  en sa-east-1. Conviene que sea de otra cuenta de Supabase, para que su
+  llave no alcance producción.
+- A2. Crear el entorno de GitHub `talento-prueba`, solo para `main`, con sus
+  variables (la referencia del proyecto, el origen, la región) y sus secretos
+  (la llave de Supabase, la conexión para migrar en modo sesión, la llave de
+  Cloudflare, el cliente de Google, los correos del ensayo y el de la cola).
+- A3. El subdominio de prueba en Cloudflare.
+- A4. El cliente de Google publicado, solo con `openid`, `email` y `profile`,
+  con su origen y su regreso en el subdominio de prueba.
+- A5. Elegir las diez cuentas y a quien atiende la cola. No entran al
+  repositorio.
+- A6. Un integrante de solo lectura en la organización gratis, que crea la
+  llave del conector de IA.
+- A7. La conexión de la copia en el entorno `copias`.
+- A8. Mirar el panel la primera semana, por si avisa una pausa.
+- A9. Revisar el cobro del mes siguiente.
+
+## Decisiones
+
+**1. Primero, el módulo de cuentas en el motor, probado en cada cambio.**
+- Se decidió: la prueba que abre la ronda levanta en Docker la imagen del
+  motor de Supabase, la base 17.12 migrada y el Google falso que ya existe
+  (`modulos/identidad/pruebas/google-falso.ts`). El servidor se empaqueta en
+  un solo archivo; solo quedan afuera los módulos `node:`.
+- Se descartó: el `deno.json` y el candado de Deno del servicio del sistema.
+  Ese servicio tiene una sola librería; este servidor tiene siete, y Deno las
+  resolvería con otras versiones que las probadas. Se descartó también
+  probar recién en el proyecto real: no se repetiría en cada cambio.
+- Se rompe si: el motor no trae algo que usan las librerías (`Buffer`,
+  `AsyncLocalStorage`, AES-GCM de `node:crypto`) o el paquete pasa el tope de
+  tamaño de una función. Si el módulo de cuentas no corre en el motor, la
+  salida alquilada pide una tarjeta: contradice lo decidido y **vuelve a la
+  fundadora** antes de seguir.
+
+**2. La puerta usa el mismo contrato que el servicio del sistema.**
+- Se decidió: `x-coddvisor-repartidor`, `x-coddvisor-ip` y `x-region`, y 403
+  sin el secreto, antes de abrir la base. `empleo.md` pasa a decir 403.
+- Se descartó: el 404 de `empleo.md`: serían dos respuestas para la misma
+  frontera.
+- Se rompe si: alguien llama la dirección de Supabase directo y la revisión
+  falta. La prueba de T5 lo cubre y el despliegue lo comprueba (T42).
+
+**3. El repartidor que ya existe suma una dirección, y cada entorno se
+despliega aparte.**
+- Se decidió: el mismo código, con una dirección Talento opcional, como se
+  sumó la comunidad. Talento de prueba es un Worker aparte con sus variables.
+  Lo eligió la fundadora el 9-dic-2026, sabiendo que toca el código que hoy
+  sirve a app.coddvisor.com.
+- Se descartó: un repartidor nuevo en el monorepo, que serían dos para el
+  mismo contrato. Y sumar Talento de prueba al Worker de app.coddvisor.com:
+  una configuración de prueba quedaría dentro de producción.
+- Se rompe si: volver opcional el panel cambia lo que hace app.coddvisor.com.
+  Sus pruebas de hoy pasan sin tocarlas (T36, T37).
+
+**4. Los trabajos siguen la decisión 4 de
+`../../../propuestas/donde-corre-el-sistema.md`: la cola de la base, y el
+reloj que despierta la función `trabajos`.**
+- Se decidió: pgmq, pg_cron y pg_net despiertan la función `trabajos`, que
+  corre los manejadores de TypeScript por lotes. `trabajosDeEmpleo` está
+  escrito contra el puerto `ColaDeTrabajos`, y la consulta va por país en
+  TypeScript (`ConsultasPorPais`). pg_net es asíncrono y puede perder su
+  respuesta: nada depende de ella, la verdad está en la cola y en las tablas.
+  Una función gratis dura 150 s como máximo [proveedor]: cada corrida tiene
+  100 s, la visibilidad de un mensaje es de 180 s y anonimizar hace una vuelta
+  por mensaje; la peor vuelta tarda 60 s [código]. `cola.encolar` toma un
+  candado por clave para cumplir `unoPorClave`, que pgmq no trae.
+- Se descartó: que pg_cron llame funciones SQL que lo hagan todo. Un segundo
+  país con consulta por internet no tendría dónde correr, y la orquestación
+  ya probada se reescribiría en SQL.
+- Se rompe si: el SQL de pgmq no se instala en PGlite o no pasa el candado.
+  La salida es una cola propia de unas 80 líneas detrás de las mismas
+  funciones `cola.*`, con el mismo contrato, y se vuelve al plan antes de
+  seguir (T11). O si pg_net deja de despertar y nadie se entera: la vigía de
+  cada día falla y GitHub avisa por correo.
+
+**5. Lo que un trabajo encola se anota al terminarlo, en la misma
+transacción que lo borra.**
+- Se decidió: `cola.terminar(mensaje, siguientes)` borra el mensaje y encola
+  lo que pidió el trabajo, todo o nada. Con pg-boss, `planear` podía quedar
+  encolado a medias.
+- Se descartó: encolar mientras corre: con la clave única, la continuación
+  de anonimizar chocaría con su propio mensaje.
+- Se rompe si: un trabajo llega a encolar cientos de miles de mensajes en una
+  transacción. Hoy el lote tope es 1 000 [código].
+
+**6. De pg-boss se quita el esquema; quedan su rol y su migración.**
+- Se decidió: una migración `-- contraer:` quita el esquema `trabajos`.
+  `coddvisor_trabajos` sigue, porque lo usan las funciones `empleo.trabajo_*`
+  (CV083). `20261211100000_trabajos.sql` no se toca, y el candado la sigue
+  reconociendo por una lista histórica.
+- Se descartó: dejar el esquema vacío, un proveedor que nadie usa y que se
+  revisa para siempre. Y corregir la migración sellada: BD-15 solo lo
+  permite si no se puede aplicar.
+- Se rompe si: alguna base real ya tuviera trabajos de pg-boss. No hay
+  ninguna: el monorepo todavía no migró una base real [código].
+
+**7. El padrón es un mapa de 2 bits por número de RUC, en bloques de 8 KB
+por prefijo.**
+- Se decidió: el RUC se lee como prefijo, 8 cifras y dígito; el dígito se
+  revisa antes de consultar. Cada prefijo tiene 10⁸ números posibles; a 2
+  bits, un prefijo entero pesa 25 MB. Cada bloque cubre 32 768 números y solo
+  se guardan los que tienen algún RUC. Los 4 estados: no existe, activo y
+  habido, activo y no habido, de baja o no activo. Un estado que el paquete
+  no conoce nunca publica, y la carga lo cuenta. Tamaño: unos 36 MB, y 72 MB
+  como máximo mientras la base limpia las versiones viejas [estimado]. Leer
+  un RUC es abrir un bloque: menos de 1 ms [estimado]. La carga corre en
+  GitHub Actions, gratis en un repositorio público [proveedor], con el rol
+  `coddvisor_padron`, que solo ejecuta las funciones de carga; sube solo los
+  bloques que cambiaron.
+- Se descartó: una fila por RUC (unos 0,9 GB [estimado], no cabe en 500 MB);
+  guardar solo los activos (siguen siendo millones de filas y no distingue
+  de baja de no habido); guardarlo fuera de la base (una puerta más); y
+  cargarlo desde una función (2 s de cálculo no alcanzan para 1 GB).
+- Se rompe si: SUNAT no deja bajar el padrón desde fuera del Perú, cambia su
+  formato o alguien lo altera en el camino. La medición de T21 va antes de
+  construir, y las cotas de la carga (filas dentro de ±5 % de la anterior,
+  RUC conocidos presentes) frenan un archivo raro.
+
+**8. Lo que dura el padrón se anota con cada carga, y el puerto no cambia.**
+- Se decidió: cada carga anota hasta cuándo vale: la fecha del padrón más
+  los días del país (3), un dato con fecha que siembra el paquete del Perú en
+  la base, como el sueldo mínimo, y que la carga lee. Pasado ese día,
+  `situacion_en_padron` no responde: el puerto devuelve `null`, publicar dice
+  «no disponible» y la revisión no pausa nada.
+- Se descartó: ponerlo en la política de empleo. La consulta tendría que
+  leer tablas de empleo, o el puerto devolver la fecha, y eso es cambiar su
+  contrato.
+- Se rompe si: Talento quiere un plazo distinto del de otro producto para el
+  mismo padrón. Entonces el puerto suma la fecha, en una versión nueva.
+
+**9. Los 99 se resuelven en el paquete del Perú, con la marca de la base.**
+- Se decidió: si el RUC empieza con 99, la consulta pregunta
+  `nucleo.es_base_de_prueba()`, que lee la marca de la base y nunca la de la
+  sesión, como ya hace `ensayo.ts` [código]. Con la marca, activo y habido;
+  sin ella, no existe. La revisión de las 24 horas pasa por la misma
+  consulta.
+- Se descartó: ponerlo en el SQL del padrón (el núcleo sabría de un prefijo
+  del Perú) o dejarlo solo en la siembra (hallazgo 6).
+- Se rompe si: la marca llega a producción. Solo la pone el flujo de N, que
+  se niega si el proyecto no es el de prueba.
+
+**10. La copia no lleva los datos del padrón ni los de su carga.**
+- Se decidió: al restaurar, la consulta no responde y no pausa nada hasta la
+  carga siguiente.
+- Se descartó: copiar el padrón, que SUNAT vuelve a dar; y copiar solo la
+  carga: diría «padrón vigente» con los bloques vacíos, todo RUC saldría «no
+  existe» y la revisión pausaría todos los avisos.
+- Se rompe si: alguien excluye solo los bloques. La prueba de la copia lo
+  cubre.
+
+**11. La base de prueba se migra con la herramienta del monorepo y su propio
+entorno de GitHub.**
+- Se decidió: `paquetes/base/migrar.ts` y el entorno `talento-prueba`.
+- Se descartó: el migrador de `sistema/`, que lee otras migraciones y otro
+  candado; y el entorno `base-real`: un secreto de prueba al lado de los de
+  producción hace que un nombre mal puesto migre la base equivocada.
+- Se rompe si: alguien copia el secreto de un entorno al otro. El migrador se
+  niega ante una base que trae las migraciones del sistema.
+
+**12. Lo que solo existe en Supabase va en un guion de plataforma, no en
+migraciones.**
+- Se decidió: pg_cron, pg_net, Vault, la marca y las altas van en guiones con
+  su prueba sobre la imagen de Supabase.
+- Se descartó: migraciones con «si existe la extensión»: lo probado en PGlite
+  no sería lo que corre. Y prender las extensiones a mano en el panel: no se
+  repite al restaurar.
+- Se rompe si: el dueño de la base del proyecto gratis no puede crear
+  pg_cron. Entonces queda como paso del administrador, en la guía.
+
+**13. RNF-SEG-01 se prueba en dos capas.**
+- Se decidió: dos negocios en el motor, con el Google falso (T7), y la
+  prueba de aislamiento contra la base de prueba real, con el mismo código
+  (T46).
+- Se descartó: entrar con Google de verdad en una prueba automática, que
+  Google no permite; y fabricar sesiones con la llave del módulo de cuentas,
+  una puerta trasera que se podría copiar a producción.
+- Se rompe si: el repartidor de conexiones real se comporta distinto que la
+  imagen. La prueba contra la base real lo cubre.
+
+## Pruebas
+
+Las de la base corren en PGlite. Las carreras y el guion de plataforma corren
+en la imagen de Supabase de la base real (17.12); las carreras que hoy usan
+17.11 pasan a esa imagen. El motor corre en la imagen del motor de Supabase.
+
+| Código | Caso | Prueba |
+|---|---|---|
+| RNF-SEG-01 | El servidor empaquetado arranca en el motor; con alta permitida entra con Google y recibe su cookie; sin alta, no nace la cuenta | `aplicaciones/servidor/pruebas/motor/entrar-en-el-motor.test.ts` |
+| RNF-SEG-01 | Dos negocios en el motor: ninguno ve un aviso, un borrador ni una postulación del otro | `motor/aislamiento-en-el-motor.test.ts` |
+| RNF-SEG-01 | Sin el secreto, o con otro, 403 sin abrir la base; la IP solo se cree con el secreto | `pruebas/puerta.test.ts` |
+| RNF-SEG-01 | El paquete no deja importaciones sueltas, salvo `node:` | `pruebas/empaquetado.test.ts` |
+| RNF-SEG-01 | Dos negocios contra la base de prueba real | `pruebas/aislamiento.test.ts` con `BASE_DE_PRUEBA_REAL` |
+| RNF-SEG-01, RNF-PRI-04 | La dirección Talento manda `/api` a su función, con su secreto y `x-region: sa-east-1`; app.coddvisor.com no cambia | `sistema/aplicaciones/repartidor/pruebas/talento.test.ts` |
+| RF-TAL-04 | Una línea de SUNAT da su estado: activo y habido, no habido, de baja, suspendido, y uno desconocido que no publica | `paquetes/paises/pe/pruebas/padron.test.ts` |
+| RF-TAL-04 | El RUC 99 está activo en una base marcada y no existe en una sin marca; la marca puesta en la sesión no vale | `paquetes/paises/pe/pruebas/consulta-del-padron.test.ts`, `paquetes/base/pruebas/base-de-prueba.test.ts` |
+| RF-TAL-04 | Con el padrón vigente, un RUC activo publica; uno de baja no publica y la respuesta dice qué hacer; pasados los 3 días, «no disponible» | `aplicaciones/servidor/pruebas/padron.test.ts` |
+| RF-TAL-04 | `revisar_ruc` con el padrón: si pasó a baja, pausa; con el padrón vencido, no anota ni pausa; repetido, anota una vez | `pruebas/trabajos.test.ts` |
+| RF-TAL-04 | La carga: el mismo archivo dos veces no cambia nada; cortada a mitad, la siguiente la termina; un archivo fuera de cotas no carga | `pruebas/cargar-padron.test.ts`, con una muestra inventada |
+| RF-TAL-04 | Publicar mientras se carga un bloque lee el viejo o el nuevo, nunca uno a medias; dos cargas a la vez: una se niega | `pruebas/carreras/padron-a-la-vez.test.ts` |
+| RF-TAL-04 | La aplicación no lee las tablas del padrón; el rol del padrón solo carga | `paquetes/base/pruebas/padron-permisos.test.ts` |
+| RF-TAL-04, RF-TAL-20 | La cola: una clave no se encola dos veces mientras espera o corre; `terminar` borra y encola en una transacción; el reintento lleva el mismo id; se abandona después de 3 | `paquetes/base/pruebas/cola.test.ts` |
+| RF-TAL-04, RF-TAL-20 | Los casos de hoy de pg-boss, uno por uno, sobre la cola | `pruebas/carreras/trabajos-a-la-vez.test.ts` |
+| RF-TAL-20 | Anonimizar sigue desde su cursor en el mensaje siguiente, dentro del tiempo de la corrida | `pruebas/trabajos.test.ts` |
+| RF-TAL-04, RF-TAL-20, RNF-PRI-04 | El guion deja cuatro tareas con su hora; repetido, no duplica; sin pendientes no despierta; con pendientes, despierta con `x-region` | `pruebas/carreras/programar-trabajos.test.ts` |
+| RF-TAL-04, RF-TAL-20 | La función `trabajos` en el motor: sin su secreto, 403; con él, toma lo pendiente y termina a tiempo | `motor/trabajos-en-el-motor.test.ts` |
+| RNF-PRO-05 | El migrador aplica en orden y la segunda vez no aplica nada; se niega ante una huella distinta, una migración fuera de orden y la base del sistema | `paquetes/base/pruebas/migrar.test.ts` |
+| RNF-PRO-05 | El bloque de pgmq tiene la huella de su versión y deja solo lo que lista el verificador | `paquetes/base/pruebas/pgmq-sql.test.ts` |
+| RNF-PRO-05 | Después de todas las migraciones no queda el esquema `trabajos`, y `coddvisor_trabajos` conserva solo sus permisos | `paquetes/base/pruebas/sin-pg-boss.test.ts` |
+| RNF-PRO-05 | El candado sigue revisando el bloque sellado de pg-boss | `paquetes/base/pruebas/guardias-de-proveedor.test.ts` |
+| RNF-PRO-05 | Preparar el entorno pone la marca solo en el proyecto de prueba; repetido, no duplica las altas | `pruebas/preparar-entorno.test.ts` |
+| RNF-SEG-05 | Todo conector de Supabase lleva `--read-only` y la referencia del proyecto, y las herramientas que escriben están negadas | `herramientas/conector-solo-lectura.test.ts` |
+| RNF-PRI-04 | El despliegue se niega si el proyecto no está en sa-east-1 | `pruebas/region.test.ts` |
+
+`trabajos-sql.test.ts` y el bloque «pg-boss de punta a punta» se borran **a la
+vista**, en la misma solicitud que trae sus casos sobre la cola: ninguno se
+debilita.
+
+## Riesgos
+
+- **Dos a la vez.** Dos despertares no toman el mismo mensaje: la
+  visibilidad y el `skip locked` de pgmq [proveedor]. El mismo `revisar_ruc`
+  dos veces anota una sola, porque lleva el id del trabajo [código].
+  Anonimizar salta filas trabadas, como ya hace [código]. Hay una sola carga
+  «en curso» por país. Publicar mientras se carga lee el bloque viejo o el
+  nuevo, porque cada bloque es una fila.
+- **SUNAT caído.** Vale el último padrón por 3 días. Después, publicar dice
+  «no disponible» y la revisión no pausa nada. GitHub avisa por correo de la
+  corrida fallida. No se pierde ningún dato.
+- **Supabase caído.** Cae todo el entorno. El repartidor responde 503 y no la
+  página de Cloudflare. No se pierde nada en curso: la cola y las tablas
+  guardan el estado.
+- **La pausa de 7 días.** No se sabe si el reloj de la base cuenta como uso.
+  La carga y la vigía tocan la base cada día, y la primera semana se mira el
+  panel (A8). Si se pausa, un administrador la reanuda desde el panel; si
+  pasa durante una sesión del ensayo, la sesión se repite.
+- **El tope de 500 MB.** Padrón 72 MB como máximo, registro del reloj unos
+  2,5 MB, datos del ensayo de pocos MB y lo propio de Supabase, que se mide
+  [estimado]. La vigía falla al pasar 350 MB.
+- **Los límites del plan gratis.** 500 000 llamadas a funciones al mes: se
+  usarían unas 1 500 de `trabajos` y menos de 50 000 del ensayo. 5 GB de
+  salida: treinta copias de menos de 20 MB son unos 600 MB [estimado].
+- **Una persona sin ayuda.** Google en modo de prueba muestra una advertencia
+  de app no verificada que asusta: el cliente se publica con lo básico, y la
+  entrada la limita el alta permitida, que ya existe. El subdominio dice
+  «prueba» y se ve igual que producción.
+- **La base de producción de Talento.** El servidor y los trabajos no suman
+  un pago, pero la base sí es una pregunta abierta. Las dos historias de
+  migraciones crean los mismos esquemas (hallazgo 9), así que Talento no
+  puede vivir en la base del sistema mientras convivan. Antes de abrir se
+  elige: un segundo proyecto en el plan Pro (unos USD 10 al mes
+  [proveedor], por confirmar en la factura) o esperar a que el monorepo
+  reemplace al sistema en su base. Va a «La lista para abrir». No frena esta
+  ronda.
+- **Escala.** Con 100 000 negocios con avisos, revisar cada 24 horas pide
+  unos 4 200 por hora y el lote topa en 1 000 [código]: es deuda de R5. Con el
+  padrón dentro de la base, la revisión puede volverse una sola consulta por
+  conjunto. Se anota para abrir.
+- **El freno por IP de los reportes** vive en la memoria de cada copia del
+  motor y no es global. No pesa en el ensayo; se arregla antes de abrir.
+
+## Qué no cambia
+
+- talento.coddvisor.com sigue publicando el prototipo, y app.coddvisor.com y
+  su Worker siguen igual.
+- No cambian `modulos/empleo/servidor/trabajos.ts`, `ColaDeTrabajos`,
+  `ConsultaDeIdentificadorTributario`, las funciones `empleo.trabajo_*` ni sus
+  plazos (24 horas, 730 y 180 días). Ninguna tabla de `empleo` cambia.
+- `coddvisor_trabajos` y CV083 siguen. El punto 6 de la decisión 4 («cada
+  paso pasa por el portero con la llave `trabajos`») se cumple con ese rol.
+- Nada baja al teléfono.
+- Siguen fuera la recuperación al minuto (RNF-SEG-04), WhatsApp y SMS, la
+  caché del borde para lo público y el sistema de hoy.
+
+## Skills y revisores
+
+- Skills: `base-de-datos` (pgmq, `cola`, el padrón, el registro de
+  migraciones y la de contraer), `ruta-de-api` (la puerta y la salud),
+  `personalizacion` (para confirmar que nada se vuelve ajuste del negocio) y
+  `textos`, si nace un mensaje.
+- Subagentes: `revisor-de-base` en cada migración y `revisor-concurrencia` en
+  la cola y en el padrón.
+- `/revision-adversaria` en cuatro solicitudes: la puerta, la cola, el padrón
+  (datos personales y confianza) y la de preparar y migrar, que escriben en
+  una base real.

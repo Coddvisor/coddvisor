@@ -1,10 +1,28 @@
 {
   "$schema": "https://turborepo.com/schema.json",
+  "globalDependencies": [
+    ".nvmrc",
+    "pnpm-workspace.yaml",
+    "herramientas/pruebas-corridas.ts",
+    "herramientas/reporter-playwright.ts",
+    "herramientas/puerto-libre.ts",
+    "marca/**"
+  ],
+  "globalEnv": ["VERSION_DE_NODE", "ImageOS", "ImageVersion"],
   "tasks": {
     "tipos": {
       "dependsOn": ["^tipos"]
     },
     "pruebas": {
+      "dependsOn": ["^tipos", "^pruebas"],
+      "outputs": [".resultados/*.json", "!.resultados/*-e2e.json"]
+    },
+    "@coddvisor/base#pruebas": {
+      "dependsOn": ["^tipos", "^pruebas"],
+      "outputs": [".resultados/*.json", "!.resultados/*-e2e.json"],
+      "env": ["CANDADO_DE_MAIN"]
+    },
+    "@coddvisor/textos#pruebas": {
       "dependsOn": ["^tipos", "^pruebas"],
       "cache": false
     },
@@ -14,7 +32,7 @@
     },
     "e2e": {
       "dependsOn": ["construir", "^pruebas"],
-      "cache": false
+      "outputs": [".resultados/*-e2e.json"]
     }
   }
 }

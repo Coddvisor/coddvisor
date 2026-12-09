@@ -1,6 +1,6 @@
 {
   "titulo": "El stack de Coddvisor",
-  "actualizado": "2026-12-05",
+  "actualizado": "2026-12-08",
   "fuentes": [
     "arquitectura/research_notes/investigacion-del-stack-indice.md, sección 4",
     "arquitectura/research_notes/mapa-del-stack-2026-12-01.html",
@@ -274,14 +274,13 @@
           "fase": "F2"
         },
         {
-          "nombre": "pg-boss",
-          "version": "12.40.0",
-          "para": "Trabajos en cola: SUNAT, WhatsApp, avisos; hoy, revisar el RUC y anonimizar lo vencido de Talento",
+          "nombre": "La cola y el reloj de la base (pgmq y pg_cron)",
+          "para": "Trabajos de fondo en pasos cortos: SUNAT, WhatsApp, avisos; hoy, revisar el RUC y anonimizar lo vencido de Talento (desde el 8-dic-2026; antes, pg-boss)",
           "fase": "F2"
         },
         {
-          "nombre": "Fly.io",
-          "para": "Donde vive el servidor, en São Paulo",
+          "nombre": "Edge Functions de Supabase",
+          "para": "Donde corre el servidor, en São Paulo, detrás del Worker de Cloudflare (desde el 8-dic-2026; antes, Fly.io)",
           "fase": "F2"
         },
         {

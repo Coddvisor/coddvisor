@@ -667,13 +667,13 @@ export function leerResultados(
   const demas = nombres.filter((n) => !esperados.includes(n));
   if (demas.length > 0) {
     throw new Error(
-      `.resultados/ tiene ${demas.map((n) => `${n}.json`).join(", ")}, que no dejó ninguna corrida de las pruebas. Ahí solo escribe herramientas/pruebas-corridas.ts: «pnpm verificar» vacía la carpeta antes de empezar.`,
+      `.resultados/ tiene ${demas.map((n) => `${n}.json`).join(", ")}, que no dejó ninguna corrida de las pruebas. Ahí solo escriben herramientas/pruebas-corridas.ts y reporter-playwright.ts, o la memoria de Turbo: «pnpm verificar» vacía esas carpetas antes de empezar.`,
     );
   }
   const faltan = esperados.filter((e) => !nombres.includes(e));
   if (faltan.length > 0) {
     throw new Error(
-      `Faltan los resultados de ${faltan.map((n) => `${n}.json`).join(", ")} en .resultados/. Los deja Vitest al correr, con herramientas/pruebas-corridas.ts: corra «pnpm verificar», y revise que la configuración de Vitest de esa carpeta lo tenga entre sus reporters.`,
+      `Faltan los resultados de ${faltan.map((n) => `${n}.json`).join(", ")} en el .resultados/ de su carpeta. Los deja Vitest al correr, con herramientas/pruebas-corridas.ts (Playwright, con reporter-playwright.ts), o la memoria de Turbo cuando repite esas pruebas: corra «pnpm verificar», y revise que la configuración de esa carpeta lo tenga entre sus reporters y que turbo.json guarde .resultados/ en las «outputs» de su tarea.`,
     );
   }
   return archivos.flatMap((archivo) => {

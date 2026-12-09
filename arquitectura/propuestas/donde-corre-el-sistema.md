@@ -377,6 +377,11 @@ caben en los 2 millones, pero se restan de lo que queda para los pedidos.
   programa, la reparte y la reintenta. Su esquema `trabajos` entra por
   nuestras migraciones (02, «Esquemas de proveedor»). Lo de SUNAT sigue esta
   página hasta que se decida aparte.
+  **Vuelve a esta decisión** (8-dic-2026, la fundadora, R9 de Talento): los
+  trabajos de Talento corren como dice este punto, y D10 queda reemplazada.
+  El servidor del monorepo nuevo también corre como una Edge Function
+  (decisión 3), en vez de un servidor alquilado
+  (`../talento/propuestas/talento.md`, «dónde corre Talento (R9)»).
 - **Se descartó** usar los trabajos de fondo de una Edge Function
   (`EdgeRuntime.waitUntil`) para trabajos largos: se cortan cuando el worker
   llega a sus límites.

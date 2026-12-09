@@ -212,15 +212,14 @@ Lo técnico:
   participa, las dos formas, el entorno de prueba, las tareas, cómo se mide y
   qué se anota. Sus cuatro pruebas automáticas ya corren con cada cambio, en
   PGlite; la parte de RNF-SEG-01 en un proyecto real va en la línea de abajo.
-  Antes del ensayo, decidir de dónde sale la consulta del RUC en el entorno de
-  prueba y si su base cuenta como real para el SQL a mano (lo dice la guía).
+  Su entorno de prueba es la ronda R9 (decidido el 8-dic-2026, arriba).
 - HAB-01 y HAB-06.
 - RNF-SEG-04: la restauración ensayada, y olvidar de nuevo después de
   restaurar.
 - RNF-SEG-01 en un proyecto real.
 - `anonimizar_vencidos` y `revisar_ruc` corriendo en el proyecto real, con
-  su proceso y su credencial (`BASE_DE_DATOS_URL_TRABAJOS`); los dos ya
-  están construidos (R5, RF-TAL-04 y RF-TAL-20).
+  la cola y el reloj de la base (R9). Su lógica ya está construida (R5,
+  RF-TAL-04 y RF-TAL-20).
 - La partición de `postulacion_vista`.
 - El inventario de dónde quedan datos de una persona: tablas, registros,
   trabajos, copias y la puerta.
@@ -232,9 +231,17 @@ Lo técnico:
 
 Lo que se contrata y se decide (lo pide un administrador del repositorio):
 
-- Contratar Supabase y Fly, con su tope de gasto.
-- Dónde vive el padrón de SUNAT (unos 1 GB), sin las razones sociales de
-  RUC 10.
+- Nada que contratar para el servidor ni los trabajos: corren en el plan Pro
+  que ya se paga (R9, decidido el 8-dic-2026). El proyecto gratis del
+  entorno de prueba lo crea un administrador.
+- Dónde vive la base de producción de Talento. No puede entrar a la base
+  del sistema mientras convivan las dos historias de migraciones, porque
+  crean los mismos esquemas (`nucleo`, `control`, `identidad`, `portero`).
+  Se elige entre un segundo proyecto en el plan Pro (unos USD 10 al mes, por
+  confirmar en la factura) y esperar a que el monorepo reemplace al sistema
+  en su base (plan de R9, «Riesgos»).
+- El padrón de SUNAT vive en la base, guardado solo con lo que responde la
+  consulta (R9, decidido el 8-dic-2026).
 - El proveedor de WhatsApp o SMS para confirmar el celular.
 - Quién atiende la cola del equipo, con segundo paso.
 - El CV y su escáner quedan fuera de la ola y no bloquean abrir.
@@ -369,6 +376,59 @@ fundadora decidió once puntos (RF-TAL-23):
 11. **Lo que se corrige se puede terminar.** Si el negocio decide no volver
     a publicarlo, «Ya no lo voy a publicar» le responde a quien esperaba en
     ese momento, sin hacerlo esperar el plazo entero.
+
+## Lo que se decidió el 8 de diciembre de 2026: dónde corre Talento (R9)
+
+Hasta R8, los documentos se contradecían. El 26-nov-2026 se decidió que el
+sistema corre sin un servidor alquilado y sin gasto nuevo
+(`../../propuestas/donde-corre-el-sistema.md`). Después, el stack del
+monorepo nuevo eligió un servidor de Node alquilado aparte, y la lista para
+abrir de abajo decía «contratar Supabase y Fly». La fundadora pidió revisar
+qué conviene sin perjudicar lo que ya corre y sin cobros extras, y decidió
+seis puntos (la ronda que los construye:
+`../rondas/r9-entorno-de-prueba/especificacion.md`):
+
+1. **Talento corre en lo que Coddvisor ya paga, como el sistema de hoy.**
+   El servidor es una función de Supabase en São Paulo, detrás del
+   repartidor de Cloudflare que ya existe. En producción, el servidor y los
+   trabajos caben en el plan Pro que ya se paga; no se contrata un servidor
+   aparte ni se registra una tarjeta nueva. Así hay una sola forma de correr
+   un servidor en Coddvisor. El código se sigue escribiendo y probando en
+   Node. La base de producción de Talento es otra pregunta, que sigue
+   abierta en la lista para abrir.
+   - Se descartó un proyecto de base pagado aparte (unos USD 10 al mes) con el
+     servidor alquilado (gratis hasta USD 5 al mes, pero con tarjeta y sin
+     tope: al pasarse, cobra solo). Cobra desde el primer mes y deja dos
+     formas de correr un servidor. Se descartaron también los alojamientos
+     gratis: ninguno está en São Paulo sin recuperar las máquinas con poco
+     uso, y los motores en el borde de la red no garantizan correr junto a la
+     base.
+   - Se rompe si el módulo de cuentas no arranca en el motor de Supabase.
+     Es lo primero que se prueba en R9; si falla, solo el servidor pasa al
+     plan gratis del servidor alquilado, con una alerta de gasto.
+2. **Los trabajos de fondo dejan el proceso encendido.** `revisar_ruc` y
+   `anonimizar_vencidos` corren como dice la decisión 4 de
+   `../../propuestas/donde-corre-el-sistema.md`: una cola en la base, un
+   reloj de la base que despierta los trabajos y pasos cortos que guardan
+   dónde quedaron. Reemplaza la decisión D10 del plan de R5, que esperaba
+   la aprobación de un administrador.
+3. **El entorno de prueba vive en un proyecto gratis de Supabase**, en una
+   organización aparte y en São Paulo. Cuesta USD 0: tiene un tope de
+   500 MB, se pausa tras 7 días sin uso y no hace copias solo, así que usa la
+   copia cifrada de cada noche. Lo crea un administrador. Sirve también para
+   las pruebas pendientes del sistema en un proyecto real.
+4. **La consulta del RUC es real**, contra el padrón de SUNAT, que se trae
+   solo una vez al día. Del padrón se guarda solo si el RUC existe, si está
+   activo y si está habido: ni nombres ni direcciones. Un RUC que empieza con
+   10 lleva el DNI de su dueño, así que lo guardado entra al inventario de
+   datos personales. Si el padrón no llega, se usa el último hasta 3 días
+   (RF-TAL-04).
+5. **La base de prueba cuenta como real.** Nadie escribe en ella a mano: la
+   marca de prueba y las altas van por un flujo revisado. Un asistente de IA
+   solo la lee.
+6. **Los RUC que empiezan con 99 valen solo en una base marcada de prueba.**
+   Ningún RUC del Perú empieza así. Con ellos publican los dueños del ensayo
+   que usan datos inventados; la base real los rechaza siempre (RF-TAL-04).
 
 ## Lo que se decidió el 9 de diciembre de 2026: R8 después de revisar la base
 
