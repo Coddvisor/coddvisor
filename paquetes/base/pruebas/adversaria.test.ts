@@ -322,3 +322,82 @@ describe("HAB-05 (BD-03, BD-04, BD-14, BD-17): lo demás que el verificador revi
     });
   });
 });
+
+describe("BD-14: el verificador revisa los roles de puertas", () => {
+  it("BD-14: una puerta cuyo dueño no es un rol de puertas se señala", async () => {
+    await enTransaccion(db, async () => {
+      await db.exec(`
+        create function empleo.sin_dueno() returns int language sql security definer set search_path = '' as 'select 1';
+        comment on function empleo.sin_dueno() is 'x';
+        revoke execute on function empleo.sin_dueno() from public;
+      `);
+      assert.include(
+        await faltas(),
+        "empleo.sin_dueno: es una puerta y su dueño, postgres, no es un rol de puertas; se prepara con nucleo.preparar_puerta",
+      );
+    });
+  });
+
+  it("BD-14: un rol de puertas que entra, se salta la seguridad por fila, crea roles, es dueño de una tabla, crea en un esquema o recibe otro rol se señala", async () => {
+    await enTransaccion(db, async () => {
+      await db.exec(`
+        alter role coddvisor_puertas_empleo login bypassrls createrole;
+        create role prueba_otro nologin;
+        grant prueba_otro to coddvisor_puertas_empleo;
+        create schema prueba;
+        comment on schema prueba is 'x';
+        create table prueba.t (id uuid primary key);
+        alter table prueba.t owner to coddvisor_puertas_nucleo;
+        grant create on schema empleo to coddvisor_puertas_identidad;
+      `);
+      const f = await faltas();
+      assert.include(f, "coddvisor_puertas_empleo: es un rol de puertas con permisos de más");
+      assert.include(
+        f,
+        "coddvisor_puertas_empleo recibe el rol prueba_otro: un rol de puertas no hereda ni toma el rol de nadie",
+      );
+      assert.include(
+        f,
+        "coddvisor_puertas_nucleo es dueño de prueba.t: un rol de puertas no es dueño de tablas ni de esquemas",
+      );
+      assert.include(
+        f,
+        "coddvisor_puertas_identidad puede crear en empleo: un rol de puertas no crea objetos",
+      );
+    });
+  });
+
+  it("BD-14: un rol de la aplicación que hereda o toma un rol de puertas se señala", async () => {
+    await enTransaccion(db, async () => {
+      await db.exec("grant coddvisor_puertas_empleo to coddvisor_app;");
+      assert.include(
+        await faltas(),
+        "coddvisor_app hereda o toma coddvisor_puertas_empleo: un rol de puertas no se da a la aplicación",
+      );
+    });
+  });
+
+  it("BD-14: un rol de puertas que borra, vacía, referencia, pone disparadores o cambia un libro se señala", async () => {
+    await enTransaccion(db, async () => {
+      await db.exec(`
+        grant delete on empleo.aviso to coddvisor_puertas_empleo;
+        grant truncate on control.sesion to coddvisor_puertas_identidad;
+        grant references (id) on nucleo.tenant to coddvisor_puertas_nucleo;
+        grant trigger on empleo.mensaje to coddvisor_puertas_empleo;
+        grant update on empleo.aviso_version to coddvisor_puertas_empleo;
+      `);
+      const f = await faltas();
+      for (const linea of [
+        "empleo.aviso: coddvisor_puertas_empleo tiene DELETE",
+        "control.sesion: coddvisor_puertas_identidad tiene TRUNCATE",
+        "nucleo.tenant.id: coddvisor_puertas_nucleo tiene REFERENCES",
+        "empleo.mensaje: coddvisor_puertas_empleo tiene TRIGGER",
+        "empleo.aviso_version: coddvisor_puertas_empleo tiene UPDATE en un libro",
+      ])
+        assert.include(
+          f,
+          `${linea}: un rol de puertas no borra, no vacía, no referencia, no pone disparadores ni cambia un libro`,
+        );
+    });
+  });
+});
