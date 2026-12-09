@@ -447,9 +447,12 @@ Los 20 códigos de «Cumple» tienen fila.
 
 ### Lo que se sabe solo al construir
 
+Cada dato lo dice la descripción de la solicitud que lo mide, y el plan lo
+recoge después, en su propia solicitud (`../../../funciones/LEEME.md`).
+
 1. Cuántas pruebas fallan hoy si el rol que migra se salta la seguridad por
    fila, o sea, cuánto filtraría la base real. Se mide en T4, antes del
-   cambio de dueño, y se anota aquí.
+   cambio de dueño.
 2. Si `coddvisor_app` necesita permiso sobre `extensions` para escribir en
    `plan_del_negocio` con la exclusión. Se ve en T14.
 3. Si la copia guardada de PGlite abre sin cargar btree_gist. Se ve en T1.

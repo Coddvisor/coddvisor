@@ -9,15 +9,18 @@ espera a que estén unidas la 1, 2, 3, 4 y 6; la 5 y la 7 pueden ir antes o
 después (el plan, «Con R8 y R9»). La 7 no toca la base y puede abrirse junto
 con la 1. Cada tarea empieza por su prueba, y un commit ordena o cambia lo
 que hace, nunca los dos. Cada migración pasa por `revisor-de-base`, toma la
-fecha que sigue a la última de `main` y rehace la foto.
+fecha que sigue a la última de `main` y rehace la foto. Lo que una tarea
+averigua (las cinco de «Lo que se sabe solo al construir») lo dice la
+descripción de su solicitud, y el plan lo recoge después, en su propia
+solicitud, como hizo R9 con su solicitud 1.
 
 ## Solicitud 1: la foto y un solo lugar para la base de prueba
 
 - [ ] T1 Un solo lugar crea la base de prueba: el rol que migra y la PGlite,
   con btree_gist cargado; las carreras y la prueba de aislamiento lo toman de
   ahí (ordenar). Cumple: RNF-SEG-01. Hecho cuando: `pnpm verificar` pasa
-  igual, `create role prueba_migrador` aparece en un solo lugar, y se anota en
-  el plan si la copia guardada de PGlite abre sin cargar btree_gist.
+  igual, `create role prueba_migrador` aparece en un solo lugar, y la
+  solicitud dice si la copia guardada de PGlite abre sin cargar btree_gist.
 - [ ] T2 La prueba de la foto, que falla porque no hay foto. Cumple: BD-15.
   Hecho cuando: «BD-15: la foto del esquema dice lo mismo que las
   migraciones» falla por la razón esperada.
@@ -31,8 +34,8 @@ fecha que sigue a la última de `main` y rehace la foto.
 - [ ] T4 La prueba de control de RNF-SEG-01: con el rol que migra como el
   `postgres` de Supabase, una puerta sin filtro cuyo dueño es ese rol deja
   ver otro negocio, y con el rol de su área no. Necesita: T3. Cumple:
-  RNF-SEG-01. Hecho cuando: falla porque los roles de área no existen, y el
-  plan anota cuántas pruebas fallan si el rol que migra se salta la
+  RNF-SEG-01. Hecho cuando: falla porque los roles de área no existen, y la
+  solicitud dice cuántas pruebas fallan si el rol que migra se salta la
   seguridad por fila antes del cambio de dueño.
 - [ ] T5 Los tres roles de puertas, `grant … to current_user` y
   `nucleo.preparar_puerta`, con CV028 si un rol ya existe con más permisos.
@@ -51,8 +54,8 @@ fecha que sigue a la última de `main` y rehace la foto.
 - [ ] T9 El rol que migra en las pruebas se salta la seguridad por fila, en
   PGlite, en la imagen de Supabase y en Testcontainers. Necesita: T8.
   Cumple: RNF-SEG-01. Hecho cuando: la suite entera pasa, también las
-  carreras, y el plan anota si las carreras entran con el `postgres` de la
-  imagen.
+  carreras, y la solicitud dice si las carreras entran con el `postgres` de
+  la imagen.
 - [ ] T10 Las cuatro pruebas de BD-14 en el revisor, y después sus reglas en
   `verificador.ts`. Necesita: T8. Cumple: BD-14. Hecho cuando: pasan, y la
   base migrada no tiene faltas.
@@ -74,16 +77,16 @@ fecha que sigue a la última de `main` y rehace la foto.
   lista en el revisor, y se quita `plan_del_negocio_uno_abierto`
   (`-- contraer:`). Pruebas primero: las tres de RF-TAL-05 y la de carreras.
   Necesita: T11. Cumple: RF-TAL-05. Hecho cuando: pasan en PGlite y en la
-  imagen de Supabase, y el plan anota si `coddvisor_app` necesita permiso
-  sobre `extensions`.
+  imagen de Supabase, y la solicitud dice si `coddvisor_app` necesita
+  permiso sobre `extensions`.
 - [ ] T15 El índice de `empleo.mensaje.cuenta_id`, y la prueba de índices
   alcanza a las tablas de persona. Necesita: T11. Cumple: BD-11. Hecho
   cuando: la prueba falla con `empleo.mensaje.cuenta_id` y pasa con el
   índice.
 - [ ] T16 La marca de dato personal y sin estadísticas en las dos cuentas de
   quien reporta. Necesita: T11. Cumple: BD-13. Hecho cuando: la prueba de
-  datos personales pasa, y el plan anota si pide la marca en otras columnas
-  `cuenta_id`.
+  datos personales pasa, y la solicitud dice si pide la marca en otras
+  columnas `cuenta_id`.
 
 ## Solicitud 4: un RUC, un negocio (migración 3)
 
