@@ -235,7 +235,9 @@ mes, que se anota en un libro. No gasta volver a publicar un aviso que se cerró
 para corregirlo, dentro del plazo para corregir y antes de su fecha de
 vencimiento, que conserva (RF-TAL-23). (Cambio del 8-dic-2026.) Cuántas trae cada mes es un derecho del plan,
 nunca un ajuste del negocio. Dos publicaciones a la vez no gastan juntas la
-última.
+última. El plan de un negocio va por tramos con fecha, y dos tramos del mismo
+negocio no se cruzan: la base rechaza el segundo. (Cambio del 9-dic-2026, R10:
+antes no lo decía, y si dos tramos se cruzaban la base elegía uno sin avisar.)
 
 **De fábrica.** Las publicaciones al mes de cada plan son filas de derechos
 (RF-PLA-02). Las cambia un administrador del repositorio, no el negocio.
@@ -249,6 +251,10 @@ nunca un ajuste del negocio. Dos publicaciones a la vez no gastan juntas la
 - Dado un aviso cerrado para corregir, cuando se publica otra vez dentro del
   plazo y antes de vencer, entonces no gasta una publicación y conserva su
   fecha de vencimiento; fuera de ese plazo, gasta una renovación.
+- Dado un tramo del plan de todo enero, cuando se guarda otro del 15 de enero
+  al 15 de febrero para el mismo negocio, entonces se rechaza; uno que empieza
+  cuando el otro termina, o el de otro negocio, se guarda.
+- Dados dos tramos que se cruzan, guardados a la vez, entonces queda uno.
 
 ## RF-TAL-06 El equipo de Coddvisor lee el primer aviso
 
@@ -288,7 +294,11 @@ Ola: 5
 opciones con su sueldo, el distrito, el oficio y la fecha. Lo público no trae
 la dirección exacta ni dice qué negocio está detrás en su fila: el nombre y
 la insignia salen de la ficha pública. Lo público se puede guardar en el
-borde; todo lo demás responde sin guardarse en ninguna caché.
+borde; todo lo demás responde sin guardarse en ninguna caché. Un aviso
+publicado o pausado siempre tiene su fecha de publicación y la de
+vencimiento, y la lista no recorre lo vencido. (Cambio del 9-dic-2026, R10:
+antes, la base aceptaba un aviso publicado sin fechas, y la lista recorría lo
+vencido cuando una página no se llenaba.)
 
 **De fábrica.** Nada: es igual para todos.
 
@@ -300,6 +310,13 @@ borde; todo lo demás responde sin guardarse en ninguna caché.
   guardarse en ninguna caché.
 - Dado la lista pública, cuando se piden más avisos, entonces llegan por
   cursor y nunca sin límite.
+- Dado un aviso publicado o pausado sin fecha de publicación o de
+  vencimiento, entonces la base no lo guarda, aunque el programa lo intente.
+- Dados miles de avisos vencidos y pocos a la vista, cuando se pide la última
+  página, entonces solo se leen los publicados dentro de los días de
+  publicación más largos de cualquier plan.
+- Dado un aviso publicado con los días más largos de cualquier plan, entonces
+  sigue en la lista hasta su último día.
 
 ## RF-TAL-08 Postular
 
@@ -572,6 +589,11 @@ equipo: deja de mostrarse y sus entrevistas vigentes se cancelan por
 Coddvisor. Si el negocio vuelve a publicar un aviso retirado, espera otra
 vez al equipo, como un primer aviso. «Posible trata» va primero en la cola.
 Nunca se guarda la IP ni se dice al negocio ni al equipo quién reportó.
+Reportar no deja marca en el aviso ni en nada que lea el negocio. El caso
+queda escrito con lo que pasó: desestimado, o retirado por el equipo, que no
+se confunde con un aviso que el negocio cerró. (Cambio del 9-dic-2026, R10:
+antes, la base dejaba una marca en la fila del aviso, en su cara pública y en
+el motivo, y guardaba desestimar como «aprobada» y retirar como «rechazada».)
 (Cambio del 7-dic-2026: antes, la regla solo decía que el reporte llega a la
 cola del equipo con un motivo de una lista cerrada, y no había nada de
 fábrica.)
@@ -634,6 +656,12 @@ reporta demasiado.
   de mostrarse con su motivo y sus entrevistas vigentes quedan canceladas por
   Coddvisor.
 - Dado un caso, cuando el equipo lo lee, entonces no sabe quién reportó.
+- Dado un reporte, entonces la fila del aviso, su cara pública y el motivo
+  quedan como estaban: nada que lea el negocio cambia.
+- Dado un caso de reportes, cuando el equipo lo desestima, entonces queda
+  desestimado; cuando retira el aviso, queda retirado por el equipo; y un
+  caso que se cerró porque el negocio cerró su aviso no cuenta como retirado
+  por el equipo.
 - Dada la persona que bloqueó al negocio, cuando reporta el aviso de su
   postulación aunque esté cerrado, entonces llega; otra cuenta recibe 404.
 
@@ -694,7 +722,11 @@ quién reportó, en los casos resueltos hace más de su plazo. También vacía e
 correo de una invitación a un negocio que venció sin aceptarse, y el de su
 alta permitida, que deja de valer. (Cambio del 8-dic-2026: antes, el correo
 de una invitación vencida quedaba en su alta permitida.) Lo que se vacía
-queda vacío, como al olvidar, y los libros no cambian. Si la persona está
+queda vacío y eliminado, como al olvidar (RF-TAL-16): el aviso deja de contar
+esa postulación. Los libros no cambian. Cada vuelta lee solo lo que le falta
+vaciar, no toda la historia, y un aviso que se vuelve a publicar se vacía otra
+vez cuando termina. (Cambio del 9-dic-2026, R10: antes, la postulación vaciada
+seguía activa y contaba, y cada vuelta releía todos los avisos terminados.) Si la persona está
 haciendo algo en ese momento, el trabajo la salta y la toma en la vuelta
 siguiente. Correrlo dos veces, o dos a la vez, no vacía nada dos veces.
 
@@ -729,6 +761,12 @@ en un caso resuelto (180).
 - Dada una invitación que venció sin aceptarse, cuando corre el trabajo,
   entonces queda vencida y sin correo, su alta permitida queda inactiva y sin
   el correo, y una invitación vigente no cambia.
+- Dada una postulación vaciada, entonces queda eliminada y el aviso deja de
+  contarla.
+- Dado un aviso que una vuelta ya vació, cuando corre la siguiente, entonces
+  no lo vuelve a leer.
+- Dado un aviso vaciado que se vuelve a publicar, cuando termina otra vez y
+  pasa el plazo, entonces sus postulaciones nuevas se vacían.
 
 ## RF-TAL-21 Nada automático ordena, filtra ni esconde a quien postula
 

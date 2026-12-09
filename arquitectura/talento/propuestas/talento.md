@@ -221,6 +221,14 @@ Lo técnico:
   la cola y el reloj de la base (R9). Su lógica ya está construida (R5,
   RF-TAL-04 y RF-TAL-20).
 - La partición de `postulacion_vista`.
+- El camino para que el dueño real de un RUC lo reclame si otro lo registró
+  primero: un caso de la cola del equipo, con su pantalla. Desde R10, un RUC
+  tiene un solo negocio, y quien llega primero deja fuera al dueño (decidido
+  el 9-dic-2026, abajo).
+- Decidir si las tablas de control con datos de un negocio (los reportes, las
+  lecturas anotadas, las revisiones del equipo) llevan la seguridad por fila o
+  cambian de clase. Hoy solo las cuida la prueba de salida (decidido el
+  9-dic-2026, abajo).
 - El inventario de dónde quedan datos de una persona: tablas, registros,
   trabajos, copias y la puerta.
 - La puerta `coddvisor-talento` construida (su diseño está en
@@ -473,6 +481,33 @@ Además confirmó tres deducciones: lo de una persona olvidada queda eliminado
 en todo, también su postulación, y deja de contar en los números del aviso;
 las pruebas de RF-TAL-21 y RF-TAL-22 entran en R10; y partir las lecturas
 anotadas por fecha sigue en «La lista para abrir».
+
+Al planear R10, la fundadora decidió seis puntos más:
+
+3. **Las puertas tienen tres dueños**, uno por área: el núcleo, las cuentas
+   y empleo. Ninguno se salta la seguridad por fila, y ninguno toca lo de
+   otra área sin una función de esa área. Se descartó un dueño único: una
+   puerta de avisos con un error podría leer la llave que firma quién es cada
+   negocio, o hacerse dueña de un negocio ajeno.
+4. **La promesa de R10 se corrige.** Con la base corrida como la real, una
+   puerta sin filtro hace fallar una prueba solo en las tablas con seguridad
+   por fila. Las de control con datos de un negocio solo las cuida la prueba
+   de salida. Si llevan la regla se decide antes de abrir («La lista para
+   abrir»), sin agrandar R10.
+5. **El reclamo del RUC va antes de abrir**, en su propia ronda. Con «un
+   RUC, un negocio», quien registra primero el RUC de una empresa real deja
+   fuera a su dueño, y publica con la insignia «RUC activo y habido». El
+   ensayo usa RUC de sus participantes o inventados.
+6. **Se corrigen los 18 nombres** de los dos productos que no dicen qué
+   guardan, y BD-08 acepta `_desde` y `_hasta` en el instante que abre o
+   cierra una vigencia. Antes de la primera base real cada nombre cuesta una
+   migración; después, dos.
+7. **Los tramos del plan usan btree_gist**, la extensión de PostgreSQL que
+   Supabase ya trae, para que la base misma rechace dos tramos que se cruzan,
+   también si llegan a la vez.
+8. **Lo vaciado a los 730 días queda eliminado**, como lo olvidado, y el
+   aviso deja de contarlo. Un aviso de hace más de dos años deja de mostrar
+   cuántas personas postularon.
 
 ## Lo que encontró la investigación
 

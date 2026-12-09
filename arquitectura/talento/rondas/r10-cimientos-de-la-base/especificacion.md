@@ -46,11 +46,14 @@ aclararla, en la misma propuesta: «los cimientos de la base (R10)».
 
 1. **Las puertas no se saltan la regla de cada uno.** Cada función que
    atiende a un negocio o a una persona corre con un permiso que no puede
-   saltarse la seguridad por fila, también en la base real (BD-14). Las
-   pruebas corren la base como correrá la base real: si una consulta olvida
-   su filtro, la prueba falla. Una revisión automática lo exige a toda puerta
-   nueva, también a las de R8. Vale para los dos productos, porque las
-   cuentas son de los dos.
+   saltarse la seguridad por fila, también en la base real (BD-14). Cada área
+   tiene el suyo: el núcleo, las cuentas y empleo, y ninguna toca lo de otra
+   sin una función de esa área. Las pruebas corren la base como correrá la
+   base real: en una tabla con seguridad por fila, si una consulta olvida su
+   filtro, la prueba falla. En las demás (las de control, las comunes y los
+   catálogos), la red sigue siendo la prueba de salida. Una revisión
+   automática lo exige a toda puerta nueva, también a las de R8. Vale para los
+   dos productos, porque las cuentas son de los dos.
 2. **La base rechaza un aviso imposible**, aunque el programa se equivoque:
    un aviso rechazado sin su motivo (RF-TAL-06), y uno publicado o pausado
    sin fecha de publicación o de vencimiento.
@@ -72,13 +75,16 @@ aclararla, en la misma propuesta: «los cimientos de la base (R10)».
    - toda relación con una persona tiene su índice, y la prueba de índices
      también revisa lo de las personas (BD-11);
    - la cuenta de quien reporta lleva la marca de dato personal (BD-13);
-   - los nombres que no dicen qué guardan se corrigen (BD-08): los sí o no
-     con su prefijo, las fechas con `fecha_`, y quién canceló una entrevista
-     con un nombre que no se confunda con una cuenta. Hoy es cambiar un
-     nombre; con datos, cada cambio pide dos migraciones;
+   - los nombres que no dicen qué guardan se corrigen (BD-08), los 18 de los
+     dos productos: los sí o no con su prefijo, las fechas con `fecha_`, y
+     quién canceló una entrevista con un nombre que no se confunda con una
+     cuenta. BD-08 acepta además `_desde` y `_hasta` en el instante que abre
+     o cierra una vigencia. Hoy es cambiar un nombre; con datos, cada cambio
+     pide dos migraciones;
    - una persona olvidada queda escrita de una sola manera en todo lo suyo
      (RF-TAL-16): hoy su postulación sigue `activo` y sus entrevistas y
-     mensajes pasan a `eliminado`.
+     mensajes pasan a `eliminado`. Lo mismo vale para la postulación que el
+     vaciado de lo vencido deja vacía (RF-TAL-20).
 7. **La cola del equipo usa sus palabras** (RF-TAL-17). Desestimar un reporte
    se guarda como desestimado, y retirar el aviso, como retirado por el
    equipo. Hoy se guardan al revés, como «aprobada» y «rechazada», y
@@ -92,7 +98,9 @@ aclararla, en la misma propuesta: «los cimientos de la base (R10)».
    Así nadie multiplica las publicaciones del plan (RF-TAL-05) ni vuelve a
    empezar con otro negocio después de que el equipo le retira un aviso.
    Quien llega con un RUC que ya usa otro negocio lee que le pida a su dueño
-   que lo invite (RF-TAL-18). Toca los dos productos.
+   que lo invite (RF-TAL-18). Toca los dos productos. Si quien lo registró
+   primero no es de esa empresa, el dueño real necesita reclamarlo: ese
+   camino va antes de abrir, en su propia ronda.
 10. **RF-TAL escribe cada regla que la base hace cumplir**, con su caso y su
     prueba. Hoy la base las cumple y sus pruebas existen, pero quien lee solo
     RF-TAL no sabe que están:
@@ -150,6 +158,15 @@ aclararla, en la misma propuesta: «los cimientos de la base (R10)».
   15). Lo trae R8.
 - **Juntar las 22 migraciones en una sola.** Se descartó: rompe «una
   migración unida no se edita» (BD-15), y la foto da la misma lectura.
+- **El reclamo del RUC por su dueño real** (punto 9). Hoy nadie comprueba
+  que quien registra un RUC sea de esa empresa, y con esta ronda quien llega
+  primero deja fuera al dueño. Va antes de abrir, en su propia ronda («La
+  lista para abrir»). Mientras tanto, el ensayo usa RUC de sus participantes
+  o inventados, y un reclamo se resuelve fuera del sistema.
+- **La seguridad por fila en las tablas de control con datos de un
+  negocio** (los reportes, las lecturas anotadas, las revisiones del
+  equipo). Ahí la única red es la prueba de salida. Si llevan la regla o
+  cambian de clase se decide aparte, antes de abrir («La lista para abrir»).
 - **Lo que el plan de R9 deja para antes de abrir**: la escala de la revisión
   del RUC, cambiar el secreto del repartidor y el freno por IP de los
   reportes.
@@ -157,7 +174,8 @@ aclararla, en la misma propuesta: «los cimientos de la base (R10)».
 ## Terminado cuando
 
 - Con la base corrida como la real, una prueba falla si una puerta olvida el
-  filtro de su negocio o de su persona, y pasa con todas las puertas de hoy.
+  filtro de su negocio o de su persona en una tabla con seguridad por fila, y
+  pasa con todas las puertas de hoy.
 - La revisión automática frena una puerta nueva que puede saltarse la
   seguridad por fila, y una relación que deja ver un reporte en el aviso.
 - La base rechaza un aviso imposible y dos tramos cruzados del plan, aunque
@@ -191,3 +209,17 @@ Ninguna: se aclararon el 9-dic-2026.
     cierra;
   - partir las lecturas anotadas queda fuera, por lo que dice «Fuera de
     alcance».
+- Al planear, FE decidió el 2026-12-09:
+  - las puertas tienen tres dueños, uno por área (núcleo, cuentas y empleo),
+    y no uno solo: así una puerta de avisos con un error no lee la llave que
+    firma quién es cada negocio ni se hace dueña de uno ajeno;
+  - la promesa del punto 1 vale para las tablas con seguridad por fila, y se
+    corrige aquí. Si las tablas de control con datos de un negocio llevan la
+    regla se decide aparte, antes de abrir;
+  - el reclamo del RUC por su dueño real va antes de abrir, en su propia
+    ronda;
+  - se corrigen los 18 nombres de los dos productos, y BD-08 acepta las
+    vigencias;
+  - los tramos del plan usan la extensión btree_gist, que Supabase ya trae;
+  - el vaciado a los 730 días deja la postulación `eliminado`, como el
+    olvido, y el aviso deja de contarla.
