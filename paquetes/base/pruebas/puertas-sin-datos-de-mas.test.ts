@@ -53,11 +53,10 @@ async function barrerPuerta(ddl: string, firma: string): Promise<string[]> {
 }
 
 describe("BD-14: la seguridad por fila detrás de una puerta de empleo que olvida el filtro por negocio", () => {
-  // Hueco conocido, que BD-14 nombra: la puerta firmada no lleva el negocio,
-  // y la política de las tablas de la persona la deja pasar. Lo cuida hoy el
-  // filtro de cada puerta. Cuando la puerta firmada exija que el aviso sea del
-  // negocio abierto, esta prueba pasa y it.fails lo avisa: se cambia a it.
-  it.fails(
+  // Era un hueco conocido hasta R11 de Talento: la puerta firmada no llevaba
+  // el negocio. Desde R11, la puerta del negocio ve solo las filas de su
+  // negocio, y el filtro de cada puerta es la primera barrera, no la única.
+  it(
     "BD-14: una puerta del negocio que abre la puerta firmada (como las 9 puertas del negocio que leen postulaciones) y olvida el filtro no deja ver a la postulante de B",
     async () => {
       const fugas = await barrerPuerta(

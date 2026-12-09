@@ -209,23 +209,50 @@ export async function revisarCatalogo(consultar: Consultar): Promise<string[]> {
                 and pg_get_expr(p.polwithcheck, p.polrelid) = '(' || e.filtro)`,
     "su política de aislamiento no es la de su clase",
   );
-  // La clase persona: lo de una persona lo ve su cuenta, o una puerta firmada
-  // mientras corre (20261209090000_clase_persona.sql).
-  const filtroDePersona =
-    "((cuenta_id = ( SELECT nucleo.cuenta_actual() AS cuenta_actual)) OR ( SELECT nucleo.puerta_abierta() AS puerta_abierta))";
+  // La clase persona (02, «La octava clase»; R11 de Talento). Lo de una
+  // persona lo ve su cuenta, y solo sin ninguna puerta escrita (aislamiento,
+  // para todos). Una puerta firmada lo deja ver solo al rol de las puertas de
+  // su esquema: la sin negocio, todo (puerta_sin_negocio); la del negocio,
+  // las filas de su negocio (puerta_del_negocio, solo en las tablas que
+  // guardan su negocio). Ninguna otra política.
+  const aislamientoDePersona =
+    "((NOT ( SELECT nucleo.hay_puerta() AS hay_puerta)) AND (cuenta_id = ( SELECT nucleo.cuenta_actual() AS cuenta_actual)))";
+  const puertaSinNegocio = "( SELECT nucleo.puerta_sin_negocio() AS puerta_sin_negocio)";
+  const puertaDelNegocio =
+    "(negocio_id = ( SELECT nucleo.negocio_de_la_puerta() AS negocio_de_la_puerta))";
+  /** Una política de la tabla c con ese nombre, para todo, permisiva, para esos roles y con ese texto. */
+  const politica = (nombre: string, roles: string, texto: string) =>
+    `exists (select 1 from pg_policy p
+       where p.polrelid = c.oid and p.polname = '${nombre}' and p.polcmd = '*' and p.polpermissive
+         and p.polroles = ${roles} and pg_get_expr(p.polqual, p.polrelid) = '${texto}'
+         and pg_get_expr(p.polwithcheck, p.polrelid) = '${texto}')`;
+  const rolDePuertas = `array[(select r.oid from pg_roles r where r.rolname = nucleo.rol_de_puertas(n.nspname))]::oid[]`;
   await regla(
     `select ${NOMBRE} as donde ${registradas}
      where t.clase = 'persona'
-       and not (c.relrowsecurity and c.relforcerowsecurity and exists (select 1 from pg_policy p
-         where p.polrelid = c.oid and p.polname = 'aislamiento' and p.polcmd = '*' and p.polpermissive
-           and p.polroles = '{0}' and pg_get_expr(p.polqual, p.polrelid) = '${filtroDePersona}'
-           and pg_get_expr(p.polwithcheck, p.polrelid) = '${filtroDePersona}'))`,
+       and not (c.relrowsecurity and c.relforcerowsecurity and ${politica("aislamiento", "'{0}'", aislamientoDePersona)})`,
     "no tiene la seguridad por fila forzada con la política de la clase persona",
+  );
+  await regla(
+    `select ${NOMBRE} as donde ${registradas}
+     where t.clase = 'persona' and nucleo.rol_de_puertas(n.nspname) is not null
+       and not ${politica("puerta_sin_negocio", rolDePuertas, puertaSinNegocio)}`,
+    "no tiene la política puerta_sin_negocio de la clase persona, solo para el rol de las puertas de su esquema",
+  );
+  await regla(
+    `select ${NOMBRE} as donde ${registradas}
+     join pg_policy p on p.polrelid = c.oid and p.polname = 'puerta_del_negocio'
+     where t.clase = 'persona' and not ${politica("puerta_del_negocio", rolDePuertas, puertaDelNegocio)}`,
+    "su política puerta_del_negocio no es la de la clase persona: solo para el rol de las puertas de su esquema, con el negocio de la fila",
   );
   for (const f of await consultar<{ donde: string; otras: string }>(
     `select ${NOMBRE} as donde, string_agg(p.polname, ', ' order by p.polname) as otras
      from pg_policy p join pg_class c on c.oid = p.polrelid join pg_namespace n on n.oid = c.relnamespace
-     where p.polname <> 'aislamiento' and ${PROPIO("n")} group by 1`,
+     left join nucleo.tabla_registrada t on t.esquema = n.nspname and t.tabla = c.relname
+     where ${PROPIO("n")}
+       and p.polname <> 'aislamiento'
+       and not (t.clase = 'persona' and p.polname in ('puerta_sin_negocio', 'puerta_del_negocio'))
+     group by 1`,
   )) {
     faltas.push(`${f.donde}: tiene políticas de más (${f.otras})`);
   }

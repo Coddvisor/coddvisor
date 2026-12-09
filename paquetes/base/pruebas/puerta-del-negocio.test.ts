@@ -30,10 +30,6 @@ import {
   sembrarTalento,
 } from "./talento.ts";
 
-// Hasta que la migración de R11 cierre el hueco, estas pruebas fallan como se
-// espera (tareas T1 y T2). La tarea T5 cambia it.fails por it.
-const hastaR11 = it.fails;
-
 let db: PGlite;
 let t: Equipo;
 let r: DosNegocios;
@@ -151,15 +147,19 @@ beforeAll(async () => {
      set search_path = '' as $$ select p.id from empleo.postulacion p $$`,
     "empleo.prueba_leer()",
   );
-  // Abre la puerta y no la cierra.
+  // Abre la puerta, del negocio o sin negocio, y no la cierra.
   await puertaDePrueba(
-    `create function empleo.prueba_sin_cerrar() returns text language plpgsql security definer
-     set search_path = '' as $$
+    `create function empleo.prueba_sin_cerrar(p_sin_negocio boolean) returns text language plpgsql
+     security definer set search_path = '' as $$
      begin
-       perform nucleo.abrir_puerta('empleo.prueba_sin_cerrar');
+       if p_sin_negocio then
+         perform nucleo.abrir_puerta_sin_negocio('empleo.prueba_sin_cerrar');
+       else
+         perform nucleo.abrir_puerta('empleo.prueba_sin_cerrar');
+       end if;
        return pg_catalog.current_setting('coddvisor.puerta', true);
      end $$`,
-    "empleo.prueba_sin_cerrar()",
+    "empleo.prueba_sin_cerrar(boolean)",
   );
 }, 180_000);
 afterAll(async () => {
@@ -195,7 +195,7 @@ function loQueVe(tabla: string, cuenta = r.a.cuenta): Promise<string[]> {
 
 describe("RF-TAL-10: la puerta de un negocio que olvida su filtro recibe solo lo de ese negocio", () => {
   for (const tabla of DEL_NEGOCIO) {
-    hastaR11(`RF-TAL-10: de empleo.${tabla}, la puerta de A recibe solo lo de A`, async () => {
+    it(`RF-TAL-10: de empleo.${tabla}, la puerta de A recibe solo lo de A`, async () => {
       const deA = await delNegocio(tabla, r.a.negocio);
       const deB = await delNegocio(tabla, r.b.negocio);
       assert.isNotEmpty(deA, `A no tiene filas en ${tabla}: la prueba no prueba nada`);
@@ -215,89 +215,74 @@ describe("RF-TAL-10: la puerta de un negocio que olvida su filtro recibe solo lo
   });
 
   for (const tabla of SOLO_DE_LA_PERSONA) {
-    hastaR11(`RNF-SEG-01: de empleo.${tabla}, la puerta de A no recibe nada`, async () => {
+    it(`RNF-SEG-01: de empleo.${tabla}, la puerta de A no recibe nada`, async () => {
       const todas = await ids(`select id from empleo.${tabla}`);
       assert.isNotEmpty(todas, `no hay filas en ${tabla}: la prueba no prueba nada`);
       assert.deepEqual(await loQueVe(tabla), []);
     });
   }
 
-  hastaR11(
-    "RNF-SEG-01: la puerta de A ve el bloqueo de una persona a A, y no su bloqueo a B",
-    async () => {
-      const vistos = await loQueVe("bloqueo");
-      assert.deepEqual(vistos, await delNegocio("bloqueo", r.a.negocio));
-      for (const id of await delNegocio("bloqueo", r.b.negocio)) assert.notInclude(vistos, id);
-    },
-  );
+  it("RNF-SEG-01: la puerta de A ve el bloqueo de una persona a A, y no su bloqueo a B", async () => {
+    const vistos = await loQueVe("bloqueo");
+    assert.deepEqual(vistos, await delNegocio("bloqueo", r.a.negocio));
+    for (const id of await delNegocio("bloqueo", r.b.negocio)) assert.notInclude(vistos, id);
+  });
 });
 
 describe("RF-TAL-10: dentro del negocio, solo el negocio", () => {
-  hastaR11(
-    "RF-TAL-10: Rosa, integrante de A que postuló a B, no ve por la puerta de A su postulación a B ni su conversación con B",
-    async () => {
-      const postulaciones = await loQueVe("postulacion", rosa.p.cuenta);
-      assert.notInclude(postulaciones, rosa.id);
-      assert.deepEqual(postulaciones, await delNegocio("postulacion", r.a.negocio));
-      const suyos = await ids("select id from empleo.mensaje where postulacion_id = $1", [rosa.id]);
-      assert.isNotEmpty(suyos);
-      const mensajes = await loQueVe("mensaje", rosa.p.cuenta);
-      for (const id of suyos) assert.notInclude(mensajes, id);
-    },
-  );
+  it("RF-TAL-10: Rosa, integrante de A que postuló a B, no ve por la puerta de A su postulación a B ni su conversación con B", async () => {
+    const postulaciones = await loQueVe("postulacion", rosa.p.cuenta);
+    assert.notInclude(postulaciones, rosa.id);
+    assert.deepEqual(postulaciones, await delNegocio("postulacion", r.a.negocio));
+    const suyos = await ids("select id from empleo.mensaje where postulacion_id = $1", [rosa.id]);
+    assert.isNotEmpty(suyos);
+    const mensajes = await loQueVe("mensaje", rosa.p.cuenta);
+    for (const id of suyos) assert.notInclude(mensajes, id);
+  });
 });
 
 describe("RNF-SEG-01: la puerta vale para el negocio con que se abrió", () => {
-  hastaR11(
-    "RNF-SEG-01: con la puerta de A abierta se firma B, y la puerta ya no deja ver nada",
-    async () => {
-      const vistas = await comoNegocio(db, r.a, () =>
-        ids("select x as id from empleo.prueba_cambiar($1, false) x", [r.b.negocio]),
-      );
-      assert.deepEqual(vistas, []);
-    },
-  );
+  it("RNF-SEG-01: con la puerta de A abierta se firma B, y la puerta ya no deja ver nada", async () => {
+    const vistas = await comoNegocio(db, r.a, () =>
+      ids("select x as id from empleo.prueba_cambiar($1, false) x", [r.b.negocio]),
+    );
+    assert.deepEqual(vistas, []);
+  });
 
-  hastaR11(
-    "RNF-SEG-01: si se vuelve a abrir con B firmado, manda la última apertura: solo lo de B",
-    async () => {
-      const vistas = await comoNegocio(db, r.a, () =>
-        ids("select x as id from empleo.prueba_cambiar($1, true) x", [r.b.negocio]),
-      );
-      assert.deepEqual(vistas, await delNegocio("postulacion", r.b.negocio));
-    },
-  );
+  it("RNF-SEG-01: si se vuelve a abrir con B firmado, manda la última apertura: solo lo de B", async () => {
+    const vistas = await comoNegocio(db, r.a, () =>
+      ids("select x as id from empleo.prueba_cambiar($1, true) x", [r.b.negocio]),
+    );
+    assert.deepEqual(vistas, await delNegocio("postulacion", r.b.negocio));
+  });
 
-  hastaR11("RNF-SEG-01: abrir sin negocio y después para A deja ver solo lo de A", async () => {
+  it("RNF-SEG-01: abrir sin negocio y después para A deja ver solo lo de A", async () => {
     const vistas = await comoPersona(db, r.sinPostular.cuenta, () =>
       ids("select x as id from empleo.prueba_sin_y_con($1) x", [r.a.negocio]),
     );
     assert.deepEqual(vistas, await delNegocio("postulacion", r.a.negocio));
   });
 
-  hastaR11(
-    "RNF-SEG-01: abrir para un negocio sin negocio firmado da CV098 y no deja nada abierto",
-    async () => {
-      await comoPersona(db, r.sinLeer.p.cuenta, async () => {
-        assert.strictEqual(
-          await codigoDeError(db, "select empleo.prueba_ver('postulacion')"),
-          "CV098",
-        );
-        const puerta = await db.query<{ v: string | null }>(
-          "select pg_catalog.current_setting('coddvisor.puerta', true) as v",
-        );
-        assert.include(["", null], puerta.rows[0]?.v ?? null);
-        // Sin puerta, la persona sigue viendo lo suyo.
-        assert.deepEqual(await ids("select id from empleo.postulacion"), [r.sinLeer.id]);
-      });
-    },
-  );
+  it("RNF-SEG-01: abrir para un negocio sin negocio firmado da CV098 y no deja nada abierto", async () => {
+    await comoPersona(db, r.sinLeer.p.cuenta, async () => {
+      assert.strictEqual(
+        await codigoDeError(db, "select empleo.prueba_ver('postulacion')"),
+        "CV098",
+      );
+      const puerta = await db.query<{ v: string | null }>(
+        "select pg_catalog.current_setting('coddvisor.puerta', true) as v",
+      );
+      assert.include(["", null], puerta.rows[0]?.v ?? null);
+      // Sin puerta, la persona sigue viendo lo suyo.
+      assert.deepEqual(await ids("select id from empleo.postulacion"), [r.sinLeer.id]);
+    });
+  });
 });
 
 describe("BD-14: lo que no es una apertura no abre", () => {
   it("BD-14: el texto de una puerta de otra transacción no abre nada", async () => {
     const copiada = await comoNegocio(db, r.a, async () => {
-      const v = await db.query<{ v: string }>("select empleo.prueba_sin_cerrar() as v");
+      const v = await db.query<{ v: string }>("select empleo.prueba_sin_cerrar(false) as v");
       return v.rows[0]?.v as string;
     });
     assert.isNotEmpty(copiada);
@@ -318,7 +303,7 @@ describe("BD-14: lo que no es una apertura no abre", () => {
     assert.deepEqual(vistas, []);
   });
 
-  hastaR11("BD-14: una puerta con el formato de antes, bien firmada, no abre nada", async () => {
+  it("BD-14: una puerta con el formato de antes, bien firmada, no abre nada", async () => {
     const vistas = await enTransaccion(db, async () => {
       // Como la escribía nucleo.abrir_puerta hasta R10: nombre|puerta|marca|firma.
       await comoRol(db, "coddvisor_app");
@@ -335,24 +320,28 @@ describe("BD-14: lo que no es una apertura no abre", () => {
     assert.deepEqual(vistas, []);
   });
 
-  hastaR11(
-    "RNF-SEG-01: una puerta que no se cierra no le deja ver nada a la aplicación en una lectura directa",
-    async () => {
-      const vistas = await comoPersona(db, r.sinLeer.p.cuenta, async () => {
-        await db.query("select empleo.prueba_sin_cerrar()");
-        return ids("select id from empleo.postulacion");
-      });
-      assert.deepEqual(vistas, []);
-    },
-  );
+  for (const sinNegocio of [false, true]) {
+    it(`RNF-SEG-01: una puerta ${sinNegocio ? "sin negocio" : "del negocio"} que no se cierra no le deja ver nada a la aplicación en una lectura directa`, async () => {
+      // Rosa, integrante de A, con A abierto: sin puerta ve lo suyo.
+      const { antes, despues } = await comoNegocio(
+        db,
+        { ...r.a, cuenta: rosa.p.cuenta },
+        async () => {
+          const antes = await ids("select id from empleo.postulacion");
+          await db.query("select empleo.prueba_sin_cerrar($1)", [sinNegocio]);
+          return { antes, despues: await ids("select id from empleo.postulacion") };
+        },
+      );
+      assert.deepEqual(antes, [rosa.id]);
+      assert.deepEqual(despues, []);
+    });
+  }
 });
 
 describe("BD-14: quién ejecuta las funciones de la puerta", () => {
-  hastaR11(
-    "BD-14: solo el rol de empleo abre sin negocio y pregunta por la puerta; la aplicación solo pregunta si hay una",
-    async () => {
-      const r2 = await db.query<{ rol: string; funcion: string }>(
-        `select x.rol, x.funcion from (values ('coddvisor_app'), ('coddvisor_libros'),
+  it("BD-14: solo el rol de empleo abre sin negocio y pregunta por la puerta; la aplicación solo pregunta si hay una", async () => {
+    const r2 = await db.query<{ rol: string; funcion: string }>(
+      `select x.rol, x.funcion from (values ('coddvisor_app'), ('coddvisor_libros'),
               ('coddvisor_puertas_identidad'), ('coddvisor_puertas_empleo')) as r(rol)
          cross join lateral (values (r.rol, 'nucleo.abrir_puerta_sin_negocio(text)'),
                                     (r.rol, 'nucleo.puerta_sin_negocio()'),
@@ -361,17 +350,16 @@ describe("BD-14: quién ejecuta las funciones de la puerta", () => {
                                     (r.rol, 'nucleo.abrir_puerta(text)')) as x(rol, funcion)
         where pg_catalog.has_function_privilege(x.rol, x.funcion, 'execute')
         order by 1, 2`,
-      );
-      assert.deepEqual(r2.rows, [
-        { rol: "coddvisor_app", funcion: "nucleo.hay_puerta()" },
-        { rol: "coddvisor_puertas_empleo", funcion: "nucleo.abrir_puerta(text)" },
-        { rol: "coddvisor_puertas_empleo", funcion: "nucleo.abrir_puerta_sin_negocio(text)" },
-        { rol: "coddvisor_puertas_empleo", funcion: "nucleo.hay_puerta()" },
-        { rol: "coddvisor_puertas_empleo", funcion: "nucleo.negocio_de_la_puerta()" },
-        { rol: "coddvisor_puertas_empleo", funcion: "nucleo.puerta_sin_negocio()" },
-      ]);
-    },
-  );
+    );
+    assert.deepEqual(r2.rows, [
+      { rol: "coddvisor_app", funcion: "nucleo.hay_puerta()" },
+      { rol: "coddvisor_puertas_empleo", funcion: "nucleo.abrir_puerta(text)" },
+      { rol: "coddvisor_puertas_empleo", funcion: "nucleo.abrir_puerta_sin_negocio(text)" },
+      { rol: "coddvisor_puertas_empleo", funcion: "nucleo.hay_puerta()" },
+      { rol: "coddvisor_puertas_empleo", funcion: "nucleo.negocio_de_la_puerta()" },
+      { rol: "coddvisor_puertas_empleo", funcion: "nucleo.puerta_sin_negocio()" },
+    ]);
+  });
 });
 
 /** Las cuatro tablas que cuelgan de una postulación y usan las puertas del negocio. */

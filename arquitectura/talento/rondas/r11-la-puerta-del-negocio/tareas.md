@@ -55,7 +55,7 @@ Si R8 o las solicitudes 5 o 6 de R10 se unieron antes, el cuerpo de
   detiene si una hija que ya existe tiene otra cuenta que su postulación.
   Rehace la foto. Necesita: T3. Cumple: RNF-SEG-01. Hecho cuando: estas
   pruebas pasan, y `olvidar` y `trabajos` pasan sin cambios. (hecha por FE, 2026-12-09)
-- [ ] T5 La puerta del negocio, toda junta, porque por partes alguna prueba
+- [x] T5 La puerta del negocio, toda junta, porque por partes alguna prueba
   de hoy fallaría. En la migración: `hay_puerta`, `puerta_sin_negocio`,
   `negocio_de_la_puerta`, `abrir_puerta_sin_negocio` y `abrir_puerta`
   reemplazada, por `preparar_puerta` y con sus permisos; las políticas
@@ -65,7 +65,10 @@ Si R8 o las solicitudes 5 o 6 de R10 se unieron antes, el cuerpo de
   `puertas-sin-datos-de-mas.test.ts`, `it.fails` pasa a `it`. Rehace la
   foto. Necesita: T4. Cumple: RF-TAL-10, RNF-SEG-01, BD-14. Hecho cuando: T1
   y T2 pasan, y pasan sin cambios las pruebas de hoy que nombra el plan
-  («Pruebas», última fila).
+  («Pruebas», última fila). Se sumó aquí, desde T7, `preparar_tabla`
+  reemplazada con su prueba en `clase-persona.test.ts`: el texto nuevo de
+  `aislamiento` en el revisor rechaza una tabla de la persona que nace con
+  la política de antes, y `sellos-y-candados-de-talento.test.ts` fallaba. (hecha por FE, 2026-12-09)
 - [ ] T6 `resolver_revision` es una puerta del negocio reportado. Primero su
   prueba: cancela solo entrevistas del negocio reportado, aunque otra
   postulante tenga entrevistas con otro negocio. Su cuerpo no cambia.
@@ -77,7 +80,8 @@ Si R8 o las solicitudes 5 o 6 de R10 se unieron antes, el cuerpo de
   filas, una sin negocio sí. Después, en la migración: `preparar_tabla`
   reemplazada, y `nucleo.puerta_abierta()` se quita, con `-- contraer:`.
   Rehace la foto y el candado. Necesita: T5. Cumple: BD-14. Hecho cuando: la
-  prueba pasa y `puerta_abierta` ya no está en la foto.
+  prueba pasa y `puerta_abierta` ya no está en la foto. La prueba y
+  `preparar_tabla` llegaron en T5; aquí queda quitar `puerta_abierta`.
 - [ ] T8 La lista de aperturas sin negocio en el revisor. Primero sus pruebas
   en `adversaria.test.ts`: el revisor señala una cuarta apertura sin negocio,
   un nombre de la lista que ya no abre, una `puerta_del_negocio` para todos o
