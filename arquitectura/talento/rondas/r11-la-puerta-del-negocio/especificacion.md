@@ -23,8 +23,9 @@ negocios. Después de esta ronda, la base misma se lo impide, y una prueba lo
 nota antes de unir el cambio.
 
 El código empieza cuando la solicitud 2 de R10 esté unida a `main`, porque
-esta ronda cambia lo que ella deja. No repara datos: puede unirse antes o
-después de que la solicitud 4 de R9 migre la base de prueba.
+esta ronda cambia lo que ella deja (se unió el 9-dic-2026). Puede unirse antes
+o después de que la solicitud 4 de R9 migre la base de prueba: si ya hay
+filas, la misma migración completa el negocio de cada una, sin perder nada.
 
 La decisión y su porqué: `../../propuestas/talento.md`, «Lo que se decidió el
 9 de diciembre de 2026: la puerta del negocio solo abre lo suyo (R11)».
@@ -49,7 +50,7 @@ La decisión y su porqué: `../../propuestas/talento.md`, «Lo que se decidió e
    persona ve además si bloqueó a ese negocio, porque con eso se le impide
    escribirle o proponerle una entrevista. Nada más: ni su perfil, ni los
    otros negocios que bloqueó, ni lo que silenció, ni sus operaciones. Las
-   nueve puertas del negocio de hoy entregan lo mismo que hoy.
+   puertas del negocio de hoy entregan lo mismo que hoy.
 2. **Dentro del negocio, solo el negocio.** Quien usa una puerta del negocio
    actúa como el negocio, no como persona. Si Rosa es dueña de una bodega y
    también postuló a la Panadería Trigo Dorado, una puerta de la bodega nunca
@@ -57,21 +58,28 @@ La decisión y su porqué: `../../propuestas/talento.md`, «Lo que se decidió e
 3. **La puerta vale para el negocio con que se abrió.** Si dentro de la misma
    operación el negocio firmado cambia, la puerta deja de valer. Si se abre
    dos veces, manda la última apertura.
-4. **Abrir sin negocio es la excepción, y está escrita.** Hoy cuatro
-   aperturas no son de un negocio: la revisión de un reporte por el equipo,
-   retirar una postulación, olvidar a una persona y anonimizar lo vencido.
-   Siguen viendo todo lo de la persona, como hoy. Cada una dice al abrir que
-   es sin negocio, y una revisión automática frena una quinta que no esté en
-   la lista.
+4. **Abrir sin negocio es la excepción, y está escrita.** Tres aperturas no
+   son de un negocio: retirar una postulación, olvidar a una persona y
+   anonimizar lo vencido. Siguen viendo todo lo de la persona, como hoy. Cada
+   una dice al abrir que es sin negocio, y una revisión automática frena una
+   cuarta que no esté en la lista. La revisión de un reporte por el equipo
+   pasa a ser una puerta del negocio del aviso reportado: ya abre con ese
+   negocio firmado, y desde ahora solo toca lo de ese negocio.
 5. **Una apertura que no dice para quién es no abre.** Si una puerta pide
    abrir para un negocio y la conexión no trae un negocio firmado, la base la
    rechaza. No abre todo por defecto.
-6. **Leer lo propio cuesta lo mismo que hoy.** Con el volumen de tres años
-   (unos 36 millones de postulaciones, `../r8-cerrar-un-aviso/plan.md`),
-   comprobar que cada fila es del negocio no hace más lenta la lectura de un
-   aviso. El plan lo mide.
-7. **Lo escrito dice el límite nuevo.** BD-14 y la página de empleo dejan de
-   nombrar este hueco y nombran las cuatro aperturas sin negocio.
+6. **Cada fila dice de qué negocio es.** La postulación y lo que usa de ella
+   guardan el negocio del aviso, y la base no deja que digan otro. Así la
+   regla compara un dato de la misma fila, como todas las del sistema, y leer
+   lo propio cuesta lo mismo que hoy con el volumen de tres años (unos 36
+   millones de postulaciones, `../r8-cerrar-un-aviso/plan.md`). Deja posible,
+   sin construirlo, que el negocio vea todas sus conversaciones juntas, que
+   lo suyo baje al teléfono y que una tabla se parta por negocio.
+7. **Lo que ve la persona no cambia.** Ninguna respuesta suya trae el negocio
+   guardado en la fila. Un aviso que no dice su negocio, como el de un RUC de
+   persona natural, lo sigue sin decir.
+8. **Lo escrito dice el límite nuevo.** BD-14 y la página de empleo dejan de
+   nombrar este hueco y nombran las tres aperturas sin negocio.
 
 ## Lo que cumple
 
@@ -84,10 +92,12 @@ La decisión y su porqué: `../../propuestas/talento.md`, «Lo que se decidió e
 
 ## Fuera de alcance
 
-- **Atar las cuatro aperturas sin negocio a un aviso o a una persona.** Se
+- **Atar las tres aperturas sin negocio a un aviso o a una persona.** Se
   descartó al especificar: cambia trabajos delicados, como olvidar y
   anonimizar, y agranda la ronda. Siguen cuidadas por su propio filtro y por
   sus pruebas.
+- **La bandeja del negocio, lo que baja al teléfono y partir tablas.** Esta
+  ronda los deja posibles; cada uno llega con su propia ronda.
 - **La seguridad por fila en las tablas de control** (los reportes, las
   lecturas anotadas, las cuentas, los integrantes). Sigue en «La lista para
   abrir», como la dejó R10.
@@ -109,6 +119,10 @@ La decisión y su porqué: `../../propuestas/talento.md`, «Lo que se decidió e
   negocio firmado.
 - La revisión automática frena una apertura sin negocio que no está en la
   lista.
+- La base rechaza una fila que dice un negocio distinto del dueño de su
+  aviso.
+- La revisión de un reporte por el equipo toca solo lo del negocio
+  reportado.
 - Las pruebas de las puertas de hoy pasan sin cambiar lo que entregan.
 - Con el volumen de tres años, la lectura de las postulaciones de un aviso
   cuesta lo mismo que hoy, medido.
@@ -139,3 +153,18 @@ Ninguna.
 - ¿Dónde vive la lista de las aperturas sin negocio? En la revisión
   automática, como las demás reglas de BD-14. No es un dato del negocio: no
   varía por cliente, país ni plan. FE, 2026-12-09.
+- ¿La revisión de un reporte por el equipo abre sin negocio? No: ya abre con
+  el negocio del aviso reportado firmado, así que pasa a ser una puerta de ese
+  negocio y la lista queda en tres. Con cien mil negocios, un error en ella
+  toca a lo más el negocio reportado. Lo encontró el plan. FE, 2026-12-09.
+- ¿Cómo sabe la base de qué negocio es cada fila? Cada fila lo guarda, atado
+  por la base al dueño del aviso. Se descartó preguntarlo al dueño del aviso
+  en cada lectura: cuesta más por lectura, sería la única regla del sistema
+  que cruza tablas, y cambiar de idea con 280 millones de filas cuesta horas
+  de relleno. Hoy, sin datos reales, cuesta una migración. El análisis y lo
+  medido, en el plan. FE, 2026-12-09.
+- ¿La base le oculta a la persona el negocio guardado en sus filas? No. La
+  clase persona le deja leer su fila entera, y ocultar una columna cambia dos
+  reglas del revisor para cuidar poco: el id no dice el nombre, y solo lo
+  tiene de los negocios a los que postuló. Ninguna respuesta suya lo trae.
+  FE, 2026-12-09.

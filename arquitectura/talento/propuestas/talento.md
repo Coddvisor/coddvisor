@@ -555,16 +555,43 @@ ver lo de todos los negocios mientras está abierta. La fundadora decidió:
 1. **Se cierra en su propia ronda, R11** (`../rondas/r11-la-puerta-del-negocio/`).
    Se descartó cambiar la especificación de R10: tiene solicitudes en curso,
    y reabrirla las frena hasta unir el cambio.
-2. **La puerta de un negocio abre solo lo de ese negocio.** Las cuatro
-   aperturas que no son de un negocio (la revisión del equipo, retirar una
-   postulación, olvidar a una persona y anonimizar lo vencido) siguen viendo
-   todo, y lo escrito lo dice. Se descartó atar también esas cuatro a un
-   aviso o a una persona: cambia los trabajos de olvidar y anonimizar, y
-   agranda la ronda. Se descartó no cambiar la base: el hueco llegaba a la
-   base real, con la prueba de salida como única red.
-3. **Se rompe si** una quinta puerta abre sin negocio y nadie lo nota. Por
+2. **La puerta de un negocio abre solo lo de ese negocio.** Las tres
+   aperturas que no son de un negocio (retirar una postulación, olvidar a una
+   persona y anonimizar lo vencido) siguen viendo todo, y lo escrito lo dice.
+   Se descartó atar también esas tres a un aviso o a una persona: cambia los
+   trabajos de olvidar y anonimizar, y agranda la ronda. Se descartó no
+   cambiar la base: el hueco llegaba a la base real, con la prueba de salida
+   como única red.
+3. **Se rompe si** una cuarta puerta abre sin negocio y nadie lo nota. Por
    eso cada apertura sin negocio lo dice, y una revisión automática frena la
    que no está en la lista.
+
+Al planear R11, con un análisis de escala, decidió dos puntos más:
+
+4. **La revisión de un reporte por el equipo es una puerta del negocio
+   reportado.** Ya abría con ese negocio firmado. Con cien mil negocios, un
+   error en ella toca a lo más ese negocio, no a todos, y deja listo que el
+   equipo vea las postulaciones del aviso reportado cuando haga falta
+   (RF-TAL-06).
+5. **Cada fila de la postulación guarda su negocio**, atado por la base al
+   dueño del aviso, y la regla compara ese dato de la fila. Medido con la
+   décima parte del volumen de tres años, cuesta lo mismo que hoy.
+   - **Se descartó** preguntar al dueño del aviso en cada lectura: cuesta de
+     0,05 a 5 ms más por lectura, sería la única regla del sistema que cruza
+     tablas, y la de los mensajes dependería en silencio de la de las
+     postulaciones.
+   - **Por qué ahora.** Sin datos reales cuesta una migración. Con los 280
+     millones de filas de R8, agregarlo cuesta horas de relleno por tandas.
+     Es el mismo razonamiento de los 18 nombres de R10.
+   - **Lo que deja posible:** la bandeja con todas las conversaciones del
+     negocio, que lo suyo baje al teléfono (la sincronización reparte mejor
+     con la clave en la fila) y partir una tabla por negocio.
+   - **Lo que cuesta:** unos 16 bytes por fila, cerca de 4,5 GB con el
+     volumen de R8, un 6 % del total.
+   - **Se rompe si** una pantalla de la persona agrupa sus postulaciones por
+     ese dato: dos avisos de un RUC de persona natural, que no dicen su
+     nombre, se verían como del mismo dueño. Hoy ninguna respuesta a la
+     persona lo trae.
 
 ## Lo que encontró la investigación
 
