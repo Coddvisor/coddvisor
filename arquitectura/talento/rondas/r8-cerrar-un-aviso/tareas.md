@@ -14,58 +14,58 @@ lo que dejan (decisión 14 del plan).
 
 ## Solicitud 1: la maqueta y el prototipo (talento.coddvisor.com)
 
-- [ ] T1 Maqueta, cerrar desde el negocio (`prototipos/talento-rediseno/negocio.js`):
+- [x] T1 Maqueta, cerrar desde el negocio (`prototipos/talento-rediseno/negocio.js`):
   el diálogo pregunta el motivo con dos respuestas, cuenta solo a quienes
   siguen sin respuesta, dice que Me interesa sigue, y en el modo corregir dice
   que nadie recibe nada, hasta qué día tiene y que no le cuesta. Sin
   «Deshacer». Cumple: RF-TAL-23.
   Hecho cuando: la maqueta muestra el diálogo en los dos motivos, con los
-  textos de la especificación, y ningún «Deshacer» al cerrar.
-- [ ] T2 Maqueta, Mis avisos y Me interesa: «Venció el {fecha}», «Lo está
+  textos de la especificación, y ningún «Deshacer» al cerrar. (hecha por FE, 2026-12-09)
+- [x] T2 Maqueta, Mis avisos y Me interesa: «Venció el {fecha}», «Lo está
   corrigiendo: publíquelo antes del {fecha} y no gasta», «Ya no lo voy a
   publicar», «{n} siguen esperando su respuesta», y Para la próxima y Esta vez
   no después de Me interesa. Necesita: T1. Cumple: RF-TAL-23, RF-TAL-12, RF-TAL-05.
-  Hecho cuando: cada línea se ve en un aviso de muestra de cada caso.
-- [ ] T3 Maqueta, lado de la persona (`prototipos/talento-rediseno/persona.js`):
+  Hecho cuando: cada línea se ve en un aviso de muestra de cada caso. (hecha por FE, 2026-12-09)
+- [x] T3 Maqueta, lado de la persona (`prototipos/talento-rediseno/persona.js`):
   «El negocio cerró este aviso», «Este aviso terminó su plazo», «El negocio
   está corrigiendo este aviso», lo aceptado frente a lo de ahora, avisos
   parecidos, retirar también lo cerrado y postular otra vez.
   Cumple: RF-TAL-23, RF-TAL-08.
-  Hecho cuando: cada lectura se ve en una postulación de muestra.
-- [ ] T4 Prototipo, la lectura por la hora (`prototipos/talento/almacen.js`):
+  Hecho cuando: cada lectura se ve en una postulación de muestra. (hecha por FE, 2026-12-09)
+- [x] T4 Prototipo, la lectura por la hora (`prototipos/talento/almacen.js`):
   la postulación sin respuesta de un aviso vencido o fuera del plazo para
   corregir se lee terminada y no ocupa cupo, sin nada que corra.
   `D.parametros.diasParaCorregir: 10`. Cumple: RF-TAL-23.
   Hecho cuando: con el reloj movido, la red de pantallas visita una
-  postulación «terminó su plazo» y el cupo de esa persona baja.
-- [ ] T5 Prototipo, cerrar y volver a publicar (`almacen.js`): cerrar por
+  postulación «terminó su plazo» y el cupo de esa persona baja. (hecha por FE, 2026-12-09)
+- [x] T5 Prototipo, cerrar y volver a publicar (`almacen.js`): cerrar por
   motivo, terminar lo que se corrige, volver a publicar gratis dentro del
   plazo conservando sus fechas, renovar fuera de él fijando lo que se leía, y
   volver a postular. Necesita: T4. Cumple: RF-TAL-23, RF-TAL-05, RF-TAL-08.
   Hecho cuando: una visita nueva de la red recorre cerrar para corregir,
-  volver a publicar sin gastar y postular otra vez tras un cierre.
-- [ ] T6 Prototipo, la salida de Me interesa (`almacen.js`): Para la próxima y
+  volver a publicar sin gastar y postular otra vez tras un cierre. (hecha por FE, 2026-12-09)
+- [x] T6 Prototipo, la salida de Me interesa (`almacen.js`): Para la próxima y
   Esta vez no después de Me interesa, con su motivo, cancelando la entrevista
   vigente igual que la cancela el negocio. Necesita: T4. Cumple: RF-TAL-12.
   Hecho cuando: una visita de la red responde Esta vez no a alguien en Me
-  interesa y su entrevista queda cancelada.
-- [ ] T7 Prototipo, pantallas del negocio (`app.js`, `datos.js`):
+  interesa y su entrevista queda cancelada. (hecha por FE, 2026-12-09)
+- [x] T7 Prototipo, pantallas del negocio (`app.js`, `datos.js`):
   `confirmarCierre` pide el motivo, `siguenEnElAviso` cuenta solo a quienes no
   tienen respuesta, el aviso sale sin «Deshacer», y Mis avisos muestra las
   líneas de T2. Necesita: T2, T5, T6. Cumple: RF-TAL-23, RF-TAL-12.
   Hecho cuando: las capturas lado a lado de `comparar-talento.mjs` coinciden
-  con la maqueta en el diálogo y en Mis avisos.
-- [ ] T8 Prototipo, pantallas de la persona (`app.js`, `datos.js`): las tres
+  con la maqueta en el diálogo y en Mis avisos. (hecha por FE, 2026-12-09)
+- [x] T8 Prototipo, pantallas de la persona (`app.js`, `datos.js`): las tres
   lecturas, lo aceptado frente a lo de ahora, avisos parecidos y quitar de su
   lista lo cerrado sin perder volver a postular. Necesita: T3, T5.
   Cumple: RF-TAL-23, RF-TAL-08.
   Hecho cuando: las capturas lado a lado coinciden con la maqueta en Mis
-  postulaciones.
-- [ ] T9 Prototipo, la revisión entera: la red de pantallas anotada de nuevo,
+  postulaciones. (hecha por FE, 2026-12-09)
+- [x] T9 Prototipo, la revisión entera: la red de pantallas anotada de nuevo,
   las palabras, el ámbar y `prototipos/talento/rediseno-que-falta.md` al día.
   Necesita: T7, T8. Cumple: RF-TAL-23.
   Hecho cuando: `npm run verificar` en `sistema/` y `pnpm verificar` en la raíz
-  pasan.
+  pasan. (hecha por FE, 2026-12-09)
 
 ## Solicitud 2: la base, lo que se lee y la salida de Me interesa
 

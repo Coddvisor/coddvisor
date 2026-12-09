@@ -44,7 +44,8 @@ mapa-escala opcion-sede caminos
 enc enc__bajada enc__acciones barra-meta tarjeta-plana lista fila-p fila-p__fin sigue hitos-mini
 dos-col pegado hitos hito hito__punto chat chat__msgs chat__escribir plantillas mio sistema enlace-peligro fila-botones
 fila-c cuadro grande soltar encima trabajos trabajo doc doc__acc lista-sedes sede-fila__nom pagina-entrar o-sep fila-ayuda fila-boton avatar-56 como error-campo rejilla-2
-acciones accion principal cifras cifra-c pendiente mini-cifras tabla-caja tabla-scroll tabla num der cuenta-t menu menu__titulo`.split(/\s+/));
+acciones accion principal cifras cifra-c pendiente mini-cifras tabla-caja tabla-scroll tabla num der cuenta-t menu menu__titulo
+dialogo opciones lee`.split(/\s+/));
 
 // Las reglas de base de la maqueta que no llevan clase: van con su selector de producción.
 const BASE = new Map([
