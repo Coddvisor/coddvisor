@@ -127,9 +127,10 @@ T21 puede ir a la par de la solicitud 1.
 
 ## Solicitud 4: el entorno alojado
 
-Empieza cuando la ronda de cimientos está unida a `main`, porque esta
-solicitud migra la primera base real (decidido el 9-dic-2026; el plan, en
-«Riesgos»). Antes de desplegar, un administrador hace los pasos A1 a A7 del
+Empieza cuando están unidas a `main` las solicitudes 1, 2, 3, 4 y 6 de la
+ronda de cimientos (R10), porque esta solicitud migra la primera base real
+(decidido el 9-dic-2026; el plan, en «Riesgos»). Las solicitudes 5 y 7 de R10
+no hace falta esperarlas: la 5 solo agrega y la 7 no toca la base. Antes de desplegar, un administrador hace los pasos A1 a A7 del
 plan.
 
 - [ ] T33 La prueba que falla, y la migración del registro de migraciones

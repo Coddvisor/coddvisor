@@ -537,6 +537,11 @@ Al planear R10, la fundadora decidió seis puntos más:
    aviso deja de contarlo. Un aviso de hace más de dos años deja de mostrar
    cuántas personas postularon.
 
+Al aprobar el plan, decidió además que la solicitud 4 de R9 espera solo las
+solicitudes de R10 que costarían una reparación con datos: la 1, 2, 3, 4 y 6.
+La 5 (lo vencido) solo agrega, y la 7 (las pruebas de RF-TAL-21 y 22) no
+toca la base.
+
 ## Lo que encontró la investigación
 
 Se revisaron las bolsas de trabajo del Perú y de otros países, sus precios, sus

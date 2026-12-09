@@ -185,7 +185,10 @@ aclararla, en la misma propuesta: «los cimientos de la base (R10)».
 - La foto del esquema está en el repositorio, y su prueba falla si no
   coincide con las migraciones.
 - El informe por ola dice que RF-TAL-21 y RF-TAL-22 tienen su prueba.
-- Todo está unido antes de que la solicitud 4 de R9 migre la base de prueba.
+- Lo que costaría una reparación con datos está unido antes de que la
+  solicitud 4 de R9 migre la base de prueba: todo, salvo el tope de lo
+  vencido (solo agrega) y las pruebas de RF-TAL-21 y RF-TAL-22 (no tocan la
+  base), que pueden ir antes o después.
 
 ## Dudas
 
@@ -222,4 +225,7 @@ Ninguna: se aclararon el 9-dic-2026.
     vigencias;
   - los tramos del plan usan la extensión btree_gist, que Supabase ya trae;
   - el vaciado a los 730 días deja la postulación `eliminado`, como el
-    olvido, y el aviso deja de contarla.
+    olvido, y el aviso deja de contarla;
+  - al aprobar el plan: la solicitud 4 de R9 espera solo lo que costaría una
+    reparación con datos (las solicitudes 1, 2, 3, 4 y 6 de esta ronda), y no
+    lo vencido ni las pruebas de RF-TAL-21 y RF-TAL-22.

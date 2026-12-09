@@ -2,6 +2,7 @@
 
 Autor: FE
 Fecha: 2026-12-09
+Aprobó: FE, 2026-12-09
 
 La especificación: `especificacion.md`, en esta carpeta. Lo que decidió la
 fundadora al aclararla y al planearla: `../../propuestas/talento.md`, «los
@@ -438,8 +439,11 @@ Los 20 códigos de «Cumple» tienen fila.
 - **R9, solicitud 3**: usa `persona_natural`, que pasa a `es_persona_natural`,
   y sus puertas nuevas nacen con `preparar_puerta`.
 - **R9, solicitud 4**: migra con `postgres`, que puede darse los roles de
-  puertas con `grant … to current_user` [medido en la imagen]. Espera a que
-  R10 esté unida.
+  puertas con `grant … to current_user` [medido en la imagen]. Espera a las
+  solicitudes 1, 2, 3, 4 y 6 de R10, las que costarían una reparación con
+  datos (decidió FE al aprobar el plan, 2026-12-09). La 5 solo agrega una
+  columna, reemplaza funciones y rehace dos índices sobre pocas filas; la 7
+  no toca la base. Pueden ir antes o después.
 
 ### Lo que se sabe solo al construir
 

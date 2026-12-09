@@ -352,9 +352,10 @@ debilita.
 ## Riesgos
 
 - **Migrar antes de los cimientos.** La solicitud 4 migra la primera base
-  real. Empieza cuando la ronda de cimientos está unida a `main` (decidido
-  el 9-dic-2026, `../../propuestas/talento.md`, «los cimientos antes de
-  migrar»). Si se migra antes, los arreglos 1 y 3 de la revisión de la base
+  real. Empieza cuando están unidas a `main` las solicitudes 1, 2, 3, 4 y 6
+  de la ronda de cimientos (decidido el 9-dic-2026,
+  `../../propuestas/talento.md`, «los cimientos antes de migrar» y «los
+  cimientos de la base (R10)»). Si se migra antes, los arreglos 1 y 3 de la revisión de la base
   piden reparar una base con datos. Las solicitudes 1 a 3 no esperan.
 - **Dos a la vez.** Dos despertares no toman el mismo mensaje: la
   visibilidad y el `skip locked` de pgmq [proveedor]. El mismo `revisar_ruc`
