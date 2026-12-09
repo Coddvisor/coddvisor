@@ -6,7 +6,7 @@ cd "$(dirname "$0")"
 unset ANTES
 export PUERTO0=9480
 l=""
-for x in as au ba co ct fi ga ge in pe pl ta ux ay pv dv pr tp cx cl se yp; do
+for x in as au ba co ct fi ga ge in pe pl ta ux ay pv dv pr tp cx cl se yp sp cm sc; do
   [ -f $x/escenas.json ] && cp $x/escenas.json m-$x.json && l="$l m-$x.json"
 done
 set -- $l

@@ -94,7 +94,7 @@
     }
   });
   // El sueldo es un dato sensible: lo ve quien tiene el permiso, y cada consulta queda anotada (RNF-PRI-05)
-  D.datosSensibles.push({ id: 'sueldo', plural: 'Sueldos', icono: 'banknote', permiso: 'ver-sueldos', de: 'trabajador',
+  D.datosSensibles.push({ id: 'sueldo', plural: 'Sueldos', icono: 'banknote', permiso: 'ver-sueldos', de: 'trabajador', ruta: 'personal',
     uno: 'El sueldo de {n}', todos: 'Los sueldos de todo su personal', varias: 'los sueldos de {n} personas' });
 
   /* ======================== El estado ======================== */

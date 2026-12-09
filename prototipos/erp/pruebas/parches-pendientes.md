@@ -1,5 +1,9 @@
 # Parches pendientes (aplicar cuando el dueño del archivo termine)
 
+**Aplicados todos el 8 de diciembre de 2026**, al integrar los encargos. Se guarda
+como historia: lo que falta está en `PENDIENTES.md`. La pregunta de si el
+contador descarga todo o solo los reportes sigue abierta en el LEEME.
+
 ## nucleo.js (hoy es del ayudante ux): «whatsApp» en la pantalla del candado (informe de control)
 - Cambiar `e(x.t.charAt(0).toLowerCase() + x.t.slice(1))`
 - por `e(/^\S*[A-ZÁÉÍÓÚÑ]\S*[A-ZÁÉÍÓÚÑ]/.test(x.t) ? x.t : x.t.charAt(0).toLowerCase() + x.t.slice(1))`

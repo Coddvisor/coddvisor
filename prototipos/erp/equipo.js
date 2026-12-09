@@ -448,14 +448,16 @@
   C.ruta('roles', function () {
     var roles = C.roles().filter(function (r) { return r.estado !== 'eliminado'; });
     var cuantos = function (r) { return C.E.equipo.filter(function (m) { return m.rol === r.id && m.situacion !== 'baja'; }).length; };
+    // Crear un rol y cambiar uno propio salen solo si el plan trae los roles a medida (D.funcionRoles)
+    var aMedida = C.tieneFuncion(D.funcionRoles);
     var html = '<div class="pagina">' +
       C.encabezado({ titulo: 'Roles y permisos',
         bajada: 'Cada tienda nace con estos cuatro roles. Lo marcado con ' + C.ic('shield-check', 'ic-16 en-linea') + ' pide un código que llega a su correo. Pase el cursor por un texto, o tóquelo, para ver qué significa.',
-        acciones: '<button class="btn btn-2" data-accion="crear-rol">' + C.ic(C.tieneFuncion(D.funcionRoles) ? 'plus' : 'lock') + 'Crear un rol</button>' }) +
+        acciones: aMedida ? '<button class="btn btn-2" data-accion="crear-rol">' + C.ic('plus') + 'Crear un rol</button>' : '' }) +
       '<div class="roles-tarjetas">' + roles.map(function (r) {
         return '<section class="tarjeta rol-tarjeta"><div class="rol-cab"><span class="tarea__ico">' + C.ic(r.icono || 'user') + '</span><div><h2>' + e(r.nombre) + '</h2><span class="suave chico">' + C.cuenta(cuantos(r), 'persona', 'personas') + (r.propio ? ', hecho a medida' : '') + '</span></div></div>' +
           '<p class="medio chico">' + e(r.texto) + '</p>' +
-          (r.propio ? '<button class="enlace chico" data-accion="editar-rol" data-id="' + e(r.id) + '">Cambiar este rol</button>' : '') + '</section>';
+          (r.propio && aMedida ? '<button class="enlace chico" data-accion="editar-rol" data-id="' + e(r.id) + '">Cambiar este rol</button>' : '') + '</section>';
       }).join('') + '</div>' +
       '<div class="tabla-caja"><div class="tabla-scroll"><table class="tabla tabla-permisos"><thead><tr><th>Qué puede hacer</th>' +
         roles.map(function (r) { return '<th class="cen">' + e(r.nombre) + '</th>'; }).join('') + '</tr></thead><tbody>' +
@@ -470,7 +472,7 @@
               }).join('') + '</tr>';
           }).join('');
         }).join('') + '</tbody></table></div></div>' +
-      (veRegistro() ? '<a class="enlace chico" href="#consultas">' + C.ic('eye', 'ic-16') + 'Ver quién abrió deudas, adelantos y comisiones</a>' : '') +
+      (veRegistro() ? '<a class="enlace chico" href="#consultas">' + C.ic('eye', 'ic-16') + 'Ver quién abrió ' + e(nombrados('plural')) + '</a>' : '') +
       '<section class="tarjeta bloque"><h2>Roles que pone Coddvisor</h2><p class="medio chico">Usted no los da ni los quita. Los mostramos para que sepa quién más puede tocar su negocio.</p>' +
         '<div class="lista-simple">' + D.rolesSistema.map(function (r) { return '<div class="fila-ajuste"><span><b>' + e(r.nombre) + '</b><span class="suave chico">' + e(r.texto) + '</span></span></div>'; }).join('') +
         '</div><a class="enlace chico" href="#soporte">Ver quién de soporte entró y cuándo</a></section>' +
@@ -529,19 +531,12 @@
       }
     });
   }
-  // Armar un rol propio es una función del plan (D.funcionRoles). Quien no la tiene ve desde qué plan viene;
-  // los roles a medida que ya tenía siguen funcionando.
+  /* Armar un rol propio y cambiarlo es una función del plan (D.funcionRoles). Sin ella no se ofrece ni se
+     menciona: los planes se comparan solo en Ajustes, «Su plan» (cambio del 8-dic-2026). Los roles a medida
+     que ya tenía son datos: siguen a la vista y siguen funcionando, sin el botón para cambiarlos. */
   D.funcionRoles = 'roles-medida';
-  function sinRolesAMedida() {
-    var f = D.funcionesPlan.find(function (x) { return x.id === D.funcionRoles; }), con = C.planCon(f.id), puede = C.yoPuedo('ajustes');
-    C.panel({ titulo: f.t, html: '<div class="sin-plan" style="padding:0"><span class="sin-plan__ico">' + C.ic('lock', 'ic-28') + '</span>' +
-      '<h3>Esto viene con el plan ' + e(con.nombre) + '</h3><p class="medio">' + e(f.d) + '</p>' +
-      '<p class="suave">Hoy tiene el plan ' + e(C.plan().nombre) + ', con los cuatro roles de fábrica.</p>' +
-      (puede ? '<div class="botones"><a class="btn btn-principal" href="#ajustes-plan-cambiar">Ver los planes</a></div>'
-        : '<p class="aviso info">' + C.ic('info') + '<span>El plan lo cambia quien administra el negocio.</span></p>') + '</div>' });
-  }
-  C.acciones['crear-rol'] = function () { if (C.tieneFuncion(D.funcionRoles)) panelRol(null); else sinRolesAMedida(); };
-  C.acciones['editar-rol'] = function (el) { panelRol(C.rol(el.dataset.id)); };
+  C.acciones['crear-rol'] = function () { if (C.tieneFuncion(D.funcionRoles)) panelRol(null); };
+  C.acciones['editar-rol'] = function (el) { if (C.tieneFuncion(D.funcionRoles)) panelRol(C.rol(el.dataset.id)); };
 
   /* ---------- Quién vio qué: los datos sensibles (RNF-PRI-05, ola 1) ----------
      La deuda y el adelanto de un cliente y la comisión de un vendedor son datos
@@ -553,12 +548,18 @@
   Object.assign(window.MAQUETA, {
     // Lo que se trata como dato sensible. «permiso»: quién lo ve. «de»: de quién es el dato.
     // «uno», «todos» y «varias»: cómo se dice en el registro; {n} es el nombre o la cantidad.
+    // «ruta»: la pantalla de la función que produce el dato. Si el plan no la trae, el dato no se nombra ni se
+    // ofrece (cambio del 8-dic-2026); lo que ya quedó anotado sigue en el registro. Sin «ruta», viene siempre.
+    // «una», «las» y «deQuien»: cómo se nombra en las frases del registro («una deuda, un adelanto o una comisión»)
     datosSensibles: [
       { id: 'deuda', plural: 'Deudas', icono: 'hand-coins', permiso: 'ver-deudas', de: 'cliente',
+        una: 'una deuda', las: 'las deudas', deQuien: 'de sus clientes',
         uno: 'La deuda de {n}', todos: 'Las deudas de todos sus clientes', varias: 'las deudas de {n} clientes' },
-      { id: 'adelanto', plural: 'Adelantos', icono: 'wallet', permiso: 'ver-deudas', de: 'cliente',
+      { id: 'adelanto', plural: 'Adelantos', icono: 'wallet', permiso: 'ver-deudas', de: 'cliente', ruta: 'separaciones',
+        una: 'un adelanto', las: 'los adelantos', deQuien: 'de sus clientes',
         uno: 'El adelanto de {n}', todos: 'Los adelantos de todos sus clientes', varias: 'los adelantos de {n} clientes' },
-      { id: 'comision', plural: 'Comisiones', icono: 'percent', permiso: 'comisiones', de: 'persona',
+      { id: 'comision', plural: 'Comisiones', icono: 'percent', permiso: 'comisiones', de: 'persona', ruta: 'comisiones',
+        una: 'una comisión', las: 'las comisiones', deQuien: 'de su equipo',
         uno: 'La comisión de {n}', todos: 'Las comisiones de todo su equipo', varias: 'las comisiones de {n} personas' }
     ],
     // El registro de consultas. RNF-PRI-05 pide anotar quién miró y cuándo; estos números son propuesta.
@@ -571,7 +572,7 @@
       [0, '10:12', 'dr', 'deuda', 'carmen', 'Ficha del cliente'],
       [0, '09:41', 'lc', 'deuda', 'juana', 'Al cobrar una venta'],
       [0, '08:20', 'rq', 'comision', 'todos', 'Comisiones'],
-      [0, '08:14', 'rq', 'deuda', 'todos', 'Cobros y pagos'],
+      [0, '08:14', 'rq', 'deuda', 'todos', 'Le deben'],
       [-1, '19:58', 'dr', 'deuda', 'ayni', 'Ficha del cliente'],
       [-1, '19:55', 'dr', 'deuda', 'ramirez', 'Ficha del cliente'],
       [-1, '19:51', 'dr', 'deuda', 'luis', 'Ficha del cliente'],
@@ -586,7 +587,7 @@
       [-4, '20:05', 'rq', 'comision', 'todos', 'Comisiones'],
       [-6, '18:02', 'lc', 'adelanto', 'milagros', 'Al cobrar la separación S-0009'],
       [-6, '12:30', 'dr', 'deuda', 'luis', 'Ficha del cliente'],
-      [-8, '09:15', 'jq', 'deuda', 'todos', 'Cobros y pagos'],
+      [-8, '09:15', 'jq', 'deuda', 'todos', 'Le deben'],
       [-9, '17:44', 'lc', 'adelanto', 'carmen', 'Al cobrar la separación S-0008'],
       [-12, '10:40', 'rq', 'deuda', 'ayni', 'Ficha del cliente'],
       [-12, '10:38', 'rq', 'deuda', 'todos', 'Clientes'],
@@ -600,8 +601,23 @@
   });
   var vistaQ = { que: 'todo', quien: 'todas', n: 0 };
   function minus(t) { return t.charAt(0).toLowerCase() + t.slice(1); }
-  function enLista(xs) { return xs.length > 1 ? xs.slice(0, -1).join(', ') + ' y ' + xs[xs.length - 1] : (xs[0] || ''); }
+  function enLista(xs, y) { return xs.length > 1 ? xs.slice(0, -1).join(', ') + ' ' + (y || 'y') + ' ' + xs[xs.length - 1] : (xs[0] || ''); }
+  function mayus(t) { return t.charAt(0).toUpperCase() + t.slice(1); }
   function sensible(id) { return D.datosSensibles.find(function (t) { return t.id === id; }) || D.datosSensibles[0]; }
+  // Si el negocio tiene hoy la función que produce ese dato: su plan la trae y está prendida (D.datosSensibles, «ruta»)
+  function vivo(t) { return !t.ruta || (C.existeRuta(t.ruta) && !C.rutaSinPlan(t.ruta) && !C.moduloApagado(t.ruta)); }
+  // Los datos que nombran las frases del registro: los que dicen cómo se nombran y que el negocio tiene hoy.
+  // «Las deudas y los adelantos de sus clientes y las comisiones de su equipo», o solo «Las deudas de sus clientes»
+  function nombrados(campo, y) { return enLista(D.datosSensibles.filter(function (t) { return t.una && vivo(t); }).map(function (t) { return campo === 'plural' ? minus(t.plural) : t[campo]; }), y); }
+  function delicadosTxt() {
+    var grupos = [];
+    D.datosSensibles.filter(function (t) { return t.una && vivo(t); }).forEach(function (t) {
+      var g = grupos.find(function (x) { return x.de === t.deQuien; });
+      if (!g) grupos.push(g = { de: t.deQuien, l: [] });
+      g.l.push(t.las);
+    });
+    return mayus(enLista(grupos.map(function (g) { return enLista(g.l) + ' ' + g.de; })));
+  }
   // El registro nace con las consultas de ejemplo; «Empezar de cero» lo vuelve a sembrar
   function registro() {
     var E = C.E;
@@ -701,15 +717,17 @@
     return '<section class="tarjeta bloque" aria-labelledby="t-delicados"><h2 id="t-delicados">Datos delicados que abrió</h2>' +
       (l.length ? '<ul class="hechos">' + ver.map(function (x) { return '<li><span class="num suave chico">' + C.diaHora(x.fecha) + '</span><span>' + e(fraseConsulta(x)) + '</span></li>'; }).join('') + '</ul>' +
           '<button type="button" class="enlace chico" data-accion="consultas-de" data-id="' + e(m.id) + '">' + C.ic('list', 'ic-16') + (l.length > ver.length ? 'Ver las ' + l.length + ' de los últimos ' + D.consultas.dias + ' días' : 'Verlas en el registro') + '</button>'
-        : '<p class="medio chico">No abrió deudas, adelantos ni comisiones en los últimos ' + D.consultas.dias + ' días.</p>') +
-      (vende ? C.quienVioHTML('comision', m.id, 'Quién vio su comisión') : '') +
-      '<p class="campo__nota">Las deudas, los adelantos y las comisiones son datos delicados: queda anotado quién los abre.</p></section>';
+        : '<p class="medio chico">No abrió ' + e(nombrados('plural', 'ni')) + ' en los últimos ' + D.consultas.dias + ' días.</p>') +
+      // Quién vio su comisión, solo si el negocio lleva comisiones hoy
+      (vende && vivo(sensible('comision')) ? C.quienVioHTML('comision', m.id, 'Quién vio su comisión') : '') +
+      '<p class="campo__nota">' + e(mayus(nombrados('las'))) + ' son datos delicados: queda anotado quién los abre.</p></section>';
   }
 
   // Quién tiene hoy cada permiso de estos datos, con nombre. Así el dueño no tiene que cruzar la tabla de roles con su equipo
+  // Solo los permisos de los datos que el negocio tiene hoy (vivo)
   function quienPuedeHTML() {
     var ids = [];
-    D.datosSensibles.forEach(function (t) { if (ids.indexOf(t.permiso) < 0) ids.push(t.permiso); });
+    D.datosSensibles.filter(vivo).forEach(function (t) { if (ids.indexOf(t.permiso) < 0) ids.push(t.permiso); });
     ids.push(D.consultas.permiso);
     var activos = C.E.equipo.filter(function (m) { return m.situacion === 'activa'; });
     return '<section class="tarjeta bloque" aria-labelledby="t-qv-puede"><h2 id="t-qv-puede">Quién puede ver estos datos</h2><div class="lista-simple">' + ids.map(function (id) {
@@ -724,7 +742,7 @@
     var cfg = D.consultas;
     if (!veRegistro()) {
       C.pantalla({ titulo: 'Quién vio qué', activo: 'equipo', html: '<div class="pagina">' + C.encabezado({ volver: volverEquipo(), titulo: 'Quién vio qué' }) +
-        '<div class="tabla-caja">' + C.vacio({ icono: 'lock', titulo: 'Este registro lo ve ' + C.permisoDef(cfg.permiso).quien, texto: 'Aquí queda anotado quién abre una deuda, un adelanto o una comisión, y cuándo.' }) + '</div></div>' });
+        '<div class="tabla-caja">' + C.vacio({ icono: 'lock', titulo: 'Este registro lo ve ' + C.permisoDef(cfg.permiso).quien, texto: 'Aquí queda anotado quién abre ' + nombrados('una', 'o') + ', y cuándo.' }) + '</div></div>' });
       return;
     }
     var todas = recientes(), cuenta = {}, top = null, porPersona = {}, mas = null;
@@ -737,7 +755,7 @@
     });
     var html = '<div class="pagina">' +
       C.encabezado({ volver: volverEquipo(), titulo: 'Quién vio qué',
-        bajada: 'Las deudas y los adelantos de sus clientes y las comisiones de su equipo son datos delicados. Cada vez que alguien los abre, queda anotado aquí con su nombre y la hora. Nadie puede cambiarlo ni borrarlo.',
+        bajada: e(delicadosTxt()) + ' son datos delicados. Cada vez que alguien los abre, queda anotado aquí con su nombre y la hora. Nadie puede cambiarlo ni borrarlo.',
         acciones: C.yoPuedo('exportar') ? '<button class="btn btn-2" data-accion="consultas-descargar">' + C.ic('download') + 'Descargar</button>' : '' }) +
       avisoRafaga(true) +
       '<section class="cifras" aria-label="Resumen de los últimos ' + cfg.dias + ' días">' +
@@ -746,7 +764,7 @@
         '<div class="cifra"><span class="rotulo">Lo más abierto</span><b class="b7-texto">' + (top ? e(fraseConsulta(top.x)) : 'Nada todavía') + '</b>' + (top ? '<span class="suave chico">' + C.cuenta(cuenta[top.k], 'vez', 'veces') + '</span>' : '') + '</div>' +
       '</section>' +
       '<div class="dos-col"><div class="bloque" id="qv-registro"></div><aside class="pegado">' + quienPuedeHTML() + '</aside></div>' +
-      '<p class="suave chico">Aquí ve los últimos ' + cfg.dias + ' días. El registro se guarda ' + cfg.guardaMeses + ' meses. Lo que cada persona mira de sí misma, como su propia comisión, no se anota. <span class="etiqueta">Propuesta</span></p>' +
+      '<p class="suave chico">Aquí ve los últimos ' + cfg.dias + ' días. El registro se guarda ' + cfg.guardaMeses + ' meses. Lo que cada persona mira de sí misma' + (vivo(sensible('comision')) ? ', como su propia comisión,' : '') + ' no se anota. <span class="etiqueta">Propuesta</span></p>' +
       '</div>';
     C.pantalla({ titulo: 'Quién vio qué', activo: 'equipo', html: html });
     pintarRegistro();
@@ -765,19 +783,24 @@
     };
     var html = '<div class="chips chips-desliza" role="group" aria-label="Qué abrieron">' +
         chip('consultas-que', 'todo', 'Todo', vistaQ.que === 'todo', todas.length) +
-        D.datosSensibles.map(function (t) { return chip('consultas-que', t.id, t.plural, vistaQ.que === t.id, todas.filter(function (x) { return x.que === t.id; }).length); }).join('') + '</div>' +
+        // Un tipo sale si el negocio lo tiene hoy o si ya quedó algo suyo anotado: lo registrado no se esconde
+        D.datosSensibles.filter(function (t) { return vivo(t) || todas.some(function (x) { return x.que === t.id; }); }).map(function (t) {
+          return chip('consultas-que', t.id, t.plural, vistaQ.que === t.id, todas.filter(function (x) { return x.que === t.id; }).length); }).join('') + '</div>' +
       '<div class="chips chips-desliza" role="group" aria-label="Quién los abrió">' +
         chip('consultas-quien', 'todas', 'Todas las personas', vistaQ.quien === 'todas') +
         gente.map(function (id) { return chip('consultas-quien', id, C.persona(id).corto + (id === yo ? ' (usted)' : ''), vistaQ.quien === id); }).join('') + '</div>';
     if (!lista.length) {
       var filtrado = vistaQ.que !== 'todo' || vistaQ.quien !== 'todas';
       html += '<div class="tabla-caja">' + C.vacio({ icono: 'eye', titulo: filtrado ? 'No hay consultas con ese filtro' : 'Nadie abrió estos datos',
-        texto: filtrado ? 'Pruebe con otra persona o con todo.' : 'Cuando alguien abra una deuda, un adelanto o una comisión, queda anotado aquí.',
+        texto: filtrado ? 'Pruebe con otra persona o con todo.' : 'Cuando alguien abra ' + nombrados('una', 'o') + ', queda anotado aquí.',
         boton: filtrado ? '<button class="btn btn-2" data-accion="consultas-todo">Ver todo</button>' : '' }) + '</div>';
     } else {
       html += '<div class="tabla-caja lista-cel"><div class="tabla-scroll"><table class="tabla"><thead><tr><th>Cuándo</th><th>Quién</th><th>Qué abrió y desde dónde</th></tr></thead><tbody>' +
         ver.map(function (x) {
+          // La fila lleva al dato solo si quien mira abre esa pantalla (C.abre). Si el plan ya no la trae, como la
+          // ficha del trabajador de un sueldo, la consulta sigue en el registro como texto
           var p = C.persona(x.quien), m = C.miembro(x.quien), t = sensible(x.que), r = rutaDelDato(x);
+          if (r && !C.abre(r)) r = '';
           return '<tr><td class="num nw">' + C.diaHora(x.fecha) + '</td>' +
             '<td class="nw"><div class="persona-celda"><span class="avatar">' + e(p.iniciales) + '</span><div class="doble"><a class="fila-enlace" href="#persona-' + e(x.quien) + '">' + e(p.nombre) + '</a><span>' + e(m ? C.nombreRol(m.rol, m.id) : '') + (x.quien === yo ? ' (usted)' : '') + '</span></div></div></td>' +
             '<td><div class="b7-que">' + C.ic(t.icono, 'ic-16') + '<div class="doble">' + (r ? '<a class="fila-enlace" href="#' + e(r) + '">' + e(fraseConsulta(x)) + '</a>' : '<b class="peso">' + e(fraseConsulta(x)) + '</b>') +

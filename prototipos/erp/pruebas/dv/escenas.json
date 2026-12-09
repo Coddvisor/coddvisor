@@ -261,7 +261,7 @@
   "nombre": "dv39-regla-cliente-deuda",
   "ruta": "venta-B001-00000514",
   "antes": "C.E.reglas['comision-tarjeta-cliente'] = { valor: true, desde: C.ahora(), quien: 'rq' }; C.guardar(); await clic('[data-accion=\"registrar-cobro\"]', 500); await clic('#capas [data-medio=\"tarjeta\"]', 400);",
-  "revisar": "const nota = txt('#detalle-medio') || ''; await clic('#confirmar-cobro', 600); const v = C.venta('B001-00000514'), k = C.comisionDeCobro(v.cobros[v.cobros.length - 1]); const vv = C.venta('B001-00000521'), n0 = C.comisionesTarjeta(C.HOY).length; vv.cobros.push({ medio: 'tarjeta', monto: 10.4, cargo: 0.4, comision: 0.0399, fecha: C.ahora() }); const k2 = C.comisionDeCobro(vv.cobros[vv.cobros.length - 1]), n1 = C.comisionesTarjeta(C.HOY).length; return { ok: C.reglaComisionCliente() && nota.includes('El banco se queda con 3.99%') && !!k && !k.cliente && k.monto === 6.34 && !!k2 && k2.cliente && n1 === n0, nota, k, k2 };"
+  "revisar": "const nota = txt('#detalle-medio') || ''; await clic('#confirmar-cobro', 600); const v = C.venta('B001-00000514'), k = C.comisionDeCobro(v.cobros[v.cobros.length - 1]); const vv = C.venta('B001-00000521'), n0 = C.comisionesTarjeta(C.HOY).length; vv.cobros.push({ medio: 'tarjeta', monto: 10.4, cargo: 0.4, comision: 0.0399, fecha: C.ahora() }); const k2 = C.comisionDeCobro(vv.cobros[vv.cobros.length - 1]), lista = C.comisionesTarjeta(C.HOY), n1 = lista.length, g = lista.find(x => x.venta === 'B001-00000521' && x.recargo === 0.4); return { ok: C.reglaComisionCliente() && nota.includes('El banco se queda con 3.99%') && !!k && !k.cliente && k.monto === 6.34 && !!k2 && k2.cliente && k2.monto === 0.41 && n1 === n0 + 1 && !!g && g.monto === 0.41 && g.tipoId === 'comisiones-banco', nota, k, k2, g };"
  },
  {
   "nombre": "dv40-regla-cliente-pdv",
@@ -292,5 +292,201 @@
   "ruta": "ventas",
   "antes": "const v = C.E.ventas.filter(x => !x.anulada && !x.porEntregar && C.porCobrar(x) <= 0.005 && C.cobrado(x) > 0 && x.cliente !== 'publico' && !(x.devoluciones || []).length && x.lineas.length >= 2)[0]; window.__id = v.id; location.hash = '#venta-' + v.id; await pausa(600); await clic('[data-accion=\"menu-venta\"]', 300); await clic(porTexto('#capas .menu [role=\"menuitem\"]', 'Queda por entregar'), 500); await clic('#pe-ok', 600);",
   "revisar": "const v = C.venta(window.__id), n = v.lineas.reduce((a, l) => a + (l.cargo ? 0 : l.cant), 0), l0 = v.lineas[0], t = txt('.dv-entrega') || ''; return { ok: n >= 2 && t.includes('Las ' + n + ' prendas ya salieron del stock') && C.porEntregarDe(l0.p, l0.v, v.sede) >= l0.cant && C.porEntregarDe(l0.p, l0.v, v.sede === 'gam' ? 'oli' : 'gam') === 0, id: v.id, n, t };"
+ },
+ {
+  "nombre": "dv45-al-pintar-cobro",
+  "ruta": "venta-B001-00000514",
+  "antes": "window.__h = []; window.__off = C.alPintarCobro(function (el, c) { window.__h.push({ total: c.total, medio: c.medio, monto: c.monto, medio2: c.medio2, monto2: c.monto2, cliente: c.cliente, quien: c.quien, sinCredito: c.sinCredito, hay: !!el.querySelector('#confirmar-cobro') }); }); await clic('[data-accion=\"registrar-cobro\"]', 500); await clic('#capas [data-medio=\"tarjeta\"]', 400);",
+  "revisar": "const h = window.__h, n1 = h.length, u = h[n1 - 1]; window.__off(); const ef = document.querySelector('#capas [data-medio=\"efectivo\"]'); if (ef) { ef.click(); await pausa(300); } const n2 = window.__h.length, v = C.venta('B001-00000514'); return { ok: n1 >= 2 && n2 === n1 && h[0].sinCredito === true && h[0].hay && u.medio === 'tarjeta' && Math.abs(u.total - C.porCobrar(v)) < 0.01 && u.monto === u.total && u.medio2 === null && u.monto2 === 0 && u.cliente === v.cliente && typeof C.alPintarCobro(null) === 'function', n1, n2, h };"
+ },
+ {
+  "nombre": "dv46-al-pintar-pdv",
+  "ruta": "ventas",
+  "antes": "window.__h = []; C.alPintarCobro(function (el, c) { window.__h.push(c); }); C.abrirCobro({ total: 100, titulo: 'Cobrar S/ 100.00', cliente: 'publico', quien: 'lc', alConfirmar: function () {} }); await pausa(400);",
+  "revisar": "const h = window.__h, u = h[h.length - 1]; return { ok: h.length >= 1 && u.total === 100 && u.monto === 100 && u.sinCredito === false && u.quien === 'lc' && u.cliente === 'publico' && u.titulo === 'Cobrar S/ 100.00', h };"
+ },
+ {
+  "nombre": "dv47-ficha-cargo",
+  "ruta": "venta-B001-00000516",
+  "antes": "const v = C.venta('B001-00000516'), pm = C.producto('medias-pack'); if (!C.E.productos.some(p => p.id === 'cargo-tarjeta')) C.E.productos.push({ id: 'cargo-tarjeta', nombre: 'Comisión por pagar con tarjeta', codigo: 'CARGO-TARJETA', cat: 'accesorios', precio: 0, costo: 0, ejes: [], datos: {}, stock: {}, precios: {}, activo: false, servicio: true, creado: C.ahora() }); v.lineas.push({ p: 'medias-pack', v: 'negro', cant: 1, precio: 0, costo: pm.costo || 8, manual: true, base: 19.9, regalo: { motivo: 'Por su cumpleaños', valor: 19.9, quien: v.vendedor, autorizo: 'dr' } }); v.lineas.push({ p: 'cargo-tarjeta', v: '', cant: 1, precio: 6.34, costo: 0, desc: 0, cargo: true }); v.cargoTarjeta = { monto: 6.34, pct: 0.0399, medios: ['tarjeta'] }; v.cobros = [{ medio: 'tarjeta', monto: 165.34, cargo: 6.34, comision: 0.0399, fecha: v.fecha, quien: v.vendedor }]; C.guardar(); C.resolver(); await pausa(500); ",
+  "revisar": "const D = window.MAQUETA, fila = document.querySelector('tr.dv-cargo'), t = document.querySelector('#contenido').textContent.replace(/\\s+/g, ' '); const g = C.comisionesTarjeta(C.HOY).find(x => x.venta === 'B001-00000516'), m = C.movimientosDinero(C.HOY).find(x => x.comision && x.ruta === 'venta-B001-00000516'); return { ok: !!fila && !fila.querySelector('a') && fila.textContent.includes('3.99% de lo que pagó con tarjeta') && document.querySelectorAll('.tabla-doc tbody a.prod').length === 2 && t.includes('Comisión del banco, 3.99%: S/ 6.60. Va a sus gastos. El cliente pagó S/ 6.34 de recargo.') && !!g && g.monto === 6.6 && g.recargo === 6.34 && g.tipoId === 'comisiones-banco' && g.cat === 'Comisiones del banco y la tarjeta' && !!m && m.monto === -6.6 && D.tiposGasto.filter(x => /omisi/i.test(x.nombre)).length === 1 && D.tiposGasto.some(x => x.id === 'comisiones-banco'), fila: fila && fila.textContent.replace(/\\s+/g, ' '), g, m: m && [m.monto, m.texto, m.cat] };"
+ },
+ {
+  "nombre": "dv48-devolucion-sin-cargo",
+  "ruta": "venta-B001-00000516",
+  "antes": "const v = C.venta('B001-00000516'), pm = C.producto('medias-pack'); if (!C.E.productos.some(p => p.id === 'cargo-tarjeta')) C.E.productos.push({ id: 'cargo-tarjeta', nombre: 'Comisión por pagar con tarjeta', codigo: 'CARGO-TARJETA', cat: 'accesorios', precio: 0, costo: 0, ejes: [], datos: {}, stock: {}, precios: {}, activo: false, servicio: true, creado: C.ahora() }); v.lineas.push({ p: 'medias-pack', v: 'negro', cant: 1, precio: 0, costo: pm.costo || 8, manual: true, base: 19.9, regalo: { motivo: 'Por su cumpleaños', valor: 19.9, quien: v.vendedor, autorizo: 'dr' } }); v.lineas.push({ p: 'cargo-tarjeta', v: '', cant: 1, precio: 6.34, costo: 0, desc: 0, cargo: true }); v.cargoTarjeta = { monto: 6.34, pct: 0.0399, medios: ['tarjeta'] }; v.cobros = [{ medio: 'tarjeta', monto: 165.34, cargo: 6.34, comision: 0.0399, fecha: v.fecha, quien: v.vendedor }]; C.guardar(); C.resolver(); await pausa(500); await clic('[data-accion=\"menu-venta\"]', 300); await clic(porTexto('#capas .menu [role=\"menuitem\"]', 'Devolver o cambiar'), 500);",
+  "revisar": "const v = C.venta('B001-00000516'), k = v.lineas.length - 1; return { ok: !!document.querySelector('#capas [data-ci=\"0\"]') && !document.querySelector('#capas [data-ci=\"' + k + '\"]') && !(txt('#capas') || '').includes('Comisión por pagar con tarjeta'), k };"
+ },
+ {
+  "nombre": "dv49-papel-regalo",
+  "ruta": "venta-B001-00000516",
+  "antes": "const v = C.venta('B001-00000516'), pm = C.producto('medias-pack'); if (!C.E.productos.some(p => p.id === 'cargo-tarjeta')) C.E.productos.push({ id: 'cargo-tarjeta', nombre: 'Comisión por pagar con tarjeta', codigo: 'CARGO-TARJETA', cat: 'accesorios', precio: 0, costo: 0, ejes: [], datos: {}, stock: {}, precios: {}, activo: false, servicio: true, creado: C.ahora() }); v.lineas.push({ p: 'medias-pack', v: 'negro', cant: 1, precio: 0, costo: pm.costo || 8, manual: true, base: 19.9, regalo: { motivo: 'Por su cumpleaños', valor: 19.9, quien: v.vendedor, autorizo: 'dr' } }); v.lineas.push({ p: 'cargo-tarjeta', v: '', cant: 1, precio: 6.34, costo: 0, desc: 0, cargo: true }); v.cargoTarjeta = { monto: 6.34, pct: 0.0399, medios: ['tarjeta'] }; v.cobros = [{ medio: 'tarjeta', monto: 165.34, cargo: 6.34, comision: 0.0399, fecha: v.fecha, quien: v.vendedor }]; C.guardar(); C.resolver(); await pausa(500); document.querySelector('.papel').scrollIntoView({ block: 'center' }); await pausa(300);",
+  "revisar": "const p = txt('.papel') || '', t = txt('.tabla-doc') || ''; return { ok: p.includes('Regalo, valor S/ 19.90') && t.includes('De regalo: Por su cumpleaños, vale S/ 19.90') && p.includes('Comisión por pagar con tarjeta'), p, t };"
+ },
+ {
+  "nombre": "dv50-cel-ficha-cargo",
+  "ruta": "venta-B001-00000516",
+  "w": 390,
+  "h": 844,
+  "tomas": 3,
+  "antes": "const v = C.venta('B001-00000516'), pm = C.producto('medias-pack'); if (!C.E.productos.some(p => p.id === 'cargo-tarjeta')) C.E.productos.push({ id: 'cargo-tarjeta', nombre: 'Comisión por pagar con tarjeta', codigo: 'CARGO-TARJETA', cat: 'accesorios', precio: 0, costo: 0, ejes: [], datos: {}, stock: {}, precios: {}, activo: false, servicio: true, creado: C.ahora() }); v.lineas.push({ p: 'medias-pack', v: 'negro', cant: 1, precio: 0, costo: pm.costo || 8, manual: true, base: 19.9, regalo: { motivo: 'Por su cumpleaños', valor: 19.9, quien: v.vendedor, autorizo: 'dr' } }); v.lineas.push({ p: 'cargo-tarjeta', v: '', cant: 1, precio: 6.34, costo: 0, desc: 0, cargo: true }); v.cargoTarjeta = { monto: 6.34, pct: 0.0399, medios: ['tarjeta'] }; v.cobros = [{ medio: 'tarjeta', monto: 165.34, cargo: 6.34, comision: 0.0399, fecha: v.fecha, quien: v.vendedor }]; C.guardar(); C.resolver(); await pausa(500); ",
+  "revisar": "return { ok: !!document.querySelector('tr.dv-cargo') && (txt('.tabla-doc') || '').includes('De regalo: Por su cumpleaños') };"
+ },
+ {
+  "nombre": "dv51-oscuro-ficha-cargo",
+  "ruta": "venta-B001-00000516",
+  "oscuro": true,
+  "antes": "const v = C.venta('B001-00000516'), pm = C.producto('medias-pack'); if (!C.E.productos.some(p => p.id === 'cargo-tarjeta')) C.E.productos.push({ id: 'cargo-tarjeta', nombre: 'Comisión por pagar con tarjeta', codigo: 'CARGO-TARJETA', cat: 'accesorios', precio: 0, costo: 0, ejes: [], datos: {}, stock: {}, precios: {}, activo: false, servicio: true, creado: C.ahora() }); v.lineas.push({ p: 'medias-pack', v: 'negro', cant: 1, precio: 0, costo: pm.costo || 8, manual: true, base: 19.9, regalo: { motivo: 'Por su cumpleaños', valor: 19.9, quien: v.vendedor, autorizo: 'dr' } }); v.lineas.push({ p: 'cargo-tarjeta', v: '', cant: 1, precio: 6.34, costo: 0, desc: 0, cargo: true }); v.cargoTarjeta = { monto: 6.34, pct: 0.0399, medios: ['tarjeta'] }; v.cobros = [{ medio: 'tarjeta', monto: 165.34, cargo: 6.34, comision: 0.0399, fecha: v.fecha, quien: v.vendedor }]; C.guardar(); C.resolver(); await pausa(500); ",
+  "revisar": "return { ok: !!document.querySelector('tr.dv-cargo') };"
+ },
+ {
+  "nombre": "dv52-contador-ficha-cargo",
+  "ruta": "venta-B001-00000516",
+  "antes": "const v = C.venta('B001-00000516'), pm = C.producto('medias-pack'); if (!C.E.productos.some(p => p.id === 'cargo-tarjeta')) C.E.productos.push({ id: 'cargo-tarjeta', nombre: 'Comisión por pagar con tarjeta', codigo: 'CARGO-TARJETA', cat: 'accesorios', precio: 0, costo: 0, ejes: [], datos: {}, stock: {}, precios: {}, activo: false, servicio: true, creado: C.ahora() }); v.lineas.push({ p: 'medias-pack', v: 'negro', cant: 1, precio: 0, costo: pm.costo || 8, manual: true, base: 19.9, regalo: { motivo: 'Por su cumpleaños', valor: 19.9, quien: v.vendedor, autorizo: 'dr' } }); v.lineas.push({ p: 'cargo-tarjeta', v: '', cant: 1, precio: 6.34, costo: 0, desc: 0, cargo: true }); v.cargoTarjeta = { monto: 6.34, pct: 0.0399, medios: ['tarjeta'] }; v.cobros = [{ medio: 'tarjeta', monto: 165.34, cargo: 6.34, comision: 0.0399, fecha: v.fecha, quien: v.vendedor }]; C.guardar(); C.resolver(); await pausa(500); C.miembro('dr').rol = 'contador'; await como('dr'); ",
+  "revisar": "return { ok: !!document.querySelector('tr.dv-cargo') && !document.querySelector('[data-accion=\"whatsapp-venta\"]') && !document.querySelector('[data-accion=\"menu-venta\"]') && !C.puedeAccion('enviar-comprobante') && !C.puedeAccion('anular-ok') && !C.puedeAccion('completar-nota') && (txt('#contenido') || '').includes('El cliente pagó S/ 6.34 de recargo.') };"
+ },
+ {
+  "nombre": "dv53-lc-enviar-comprobante",
+  "ruta": "venta-B001-00000516",
+  "antes": "await como('lc'); ",
+  "revisar": "const b = document.querySelector('[data-accion=\"whatsapp-venta\"]'); if (b) { b.click(); await pausa(400); } const e2 = document.querySelector('#capas [data-accion=\"enviar-comprobante\"]'); if (e2) { e2.click(); await pausa(500); } const v = C.venta('B001-00000516'); return { ok: !!b && !!e2 && v.historial.some(x => x.texto === 'Comprobante enviado por WhatsApp' && x.quien === 'lc'), toast: txt('.toast') };"
+ },
+ {
+  "nombre": "dv54-campos-lc",
+  "ruta": "venta-B001-00000516",
+  "antes": "C.E.negocioDatos.plan = 'p3'; C.guardar(); C.resolver(); await pausa(400); await como('lc'); document.querySelector('[aria-labelledby=\"t-vpropios\"]').scrollIntoView({ block: 'center' }); await pausa(300);",
+  "revisar": "const s = document.querySelector('#pe-v-c10'), c = document.querySelector('#pe-v-c9'), dis = s.disabled; s.value = 'Envío a domicilio'; s.dispatchEvent(new Event('change', { bubbles: true })); c.checked = true; c.dispatchEvent(new Event('change', { bubbles: true })); await pausa(200); C.resolver(); await pausa(400); return { ok: txt('#t-vpropios') === 'Más datos' && !dis && C.valorCampo('venta', 'B001-00000516', 'c10') === 'Envío a domicilio' && C.valorCampo('venta', 'B001-00000516', 'c9') === true && document.querySelector('#pe-v-c10').value === 'Envío a domicilio' && document.querySelector('#pe-v-c9').checked, v: [C.valorCampo('venta', 'B001-00000516', 'c10'), C.valorCampo('venta', 'B001-00000516', 'c9')] };"
+ },
+ {
+  "nombre": "dv55-campos-contador",
+  "ruta": "venta-B001-00000516",
+  "antes": "C.E.negocioDatos.plan = 'p3'; C.guardar(); C.resolver(); await pausa(400); C.miembro('dr').rol = 'contador'; await como('dr'); document.querySelector('[aria-labelledby=\"t-vpropios\"]').scrollIntoView({ block: 'center' }); await pausa(300);",
+  "revisar": "const s = document.querySelector('#pe-v-c10'), c = document.querySelector('#pe-v-c9'); return { ok: !!s && s.disabled && !!c && c.disabled };"
+ },
+ {
+  "nombre": "dv56-campos-plan-pro",
+  "ruta": "venta-B001-00000516",
+  "revisar": "return { ok: C.E.negocioDatos.plan === 'p2' && !document.querySelector('#t-vpropios') && !document.querySelector('#pe-v-c10') };"
+ },
+ {
+  "nombre": "dv57-campos-1024",
+  "ruta": "venta-B001-00000516",
+  "w": 1024,
+  "h": 768,
+  "tomas": 2,
+  "antes": "C.E.negocioDatos.plan = 'p3'; C.guardar(); C.resolver(); await pausa(400); document.querySelector('[aria-labelledby=\"t-vpropios\"]').scrollIntoView({ block: 'center' }); await pausa(300);",
+  "revisar": "return { ok: !!document.querySelector('#pe-v-c10') };"
+ },
+ {
+  "nombre": "dv57b-cel-campos",
+  "ruta": "venta-B001-00000516",
+  "w": 390,
+  "h": 844,
+  "antes": "C.E.negocioDatos.plan = 'p3'; C.guardar(); C.resolver(); await pausa(400); await como('lc'); document.querySelector('[aria-labelledby=\"t-vpropios\"]').scrollIntoView({ block: 'center' }); await pausa(300);",
+  "revisar": "return { ok: !!document.querySelector('#pe-v-c10') };"
+ },
+ {
+  "nombre": "dv58-cierre-descartadas",
+  "ruta": "cobros-dinero",
+  "antes": "const P = C.E.pdv || (C.E.pdv = { espera: [], red: true, porSubir: 0, modo: 'electronica', piso: false }), h = C.ahora(); P.descartadas = [{ id: 'desc-t1', hora: h - 600000, caja: 'caja-gam', quien: 'dr', por: 'corte', venta: { cliente: 'publico', vendedor: 'lc', armando: { sesion: 's0', hora: h - 900000, quien: 'lc' }, lineas: [{ p: 'casaca-denim', v: 'M|celeste', cant: 1, precio: 139, desc: 0 }, { p: 'medias-pack', v: 'negro', cant: 2, precio: 19.9, desc: 0 }] } }, { id: 'desc-t2', hora: h - 300000, caja: 'caja-oli', quien: 'lc', por: 'corte', venta: { cliente: 'publico', vendedor: 'lc', armando: { sesion: 's0', hora: h - 400000, quien: 'lc' }, lineas: [{ p: 'polo-basico', v: 'L|marino', cant: 1, precio: 26.9, desc: 0 }] } }]; C.guardar(); C.resolver(); await pausa(400); await clic('[data-accion=\"cerrar-caja\"][data-id=\"caja-gam\"]', 600); document.querySelector('#capas .dv-descartadas').scrollIntoView({ block: 'center' }); await pausa(300); ",
+  "revisar": "const s = txt('#capas .dv-descartadas') || ''; await escribir('#k-contado', String(C.saldoLugar('caja-gam'))); await clic('#ok-cierre', 700); const x = C.E.dinero.cierres[C.E.dinero.cierres.length - 1]; const fila = [...document.querySelectorAll('.fila-ajuste')].map(f => f.textContent.replace(/\\s+/g, ' ')).find(t => t.includes('Se descartó')); return { ok: s.includes('Se descartó 1 venta que quedó a medias.') && s.includes('No movió el stock ni la caja.') && s.includes('3 productos, S/ 178.80') && s.includes('La armaba Lucía a las') && s.includes('La descartó Diego a las') && s.includes('después de un corte') && !s.includes('26.90') && x.caja === 'caja-gam' && x.descartadas.length === 1 && x.descartadas[0].total === 178.8 && x.descartadas[0].armaba === 'lc' && x.descartadas[0].quien === 'dr' && !!fila && fila.includes('Se descartó 1 venta a medias, de S/ 178.80'), s, fila, d: x.descartadas };"
+ },
+ {
+  "nombre": "dv59-dia-descartadas",
+  "ruta": "dia-0-gam",
+  "antes": "const P = C.E.pdv || (C.E.pdv = { espera: [], red: true, porSubir: 0, modo: 'electronica', piso: false }), h = C.ahora(); P.descartadas = [{ id: 'desc-t1', hora: h - 600000, caja: 'caja-gam', quien: 'dr', por: 'corte', venta: { cliente: 'publico', vendedor: 'lc', armando: { sesion: 's0', hora: h - 900000, quien: 'lc' }, lineas: [{ p: 'casaca-denim', v: 'M|celeste', cant: 1, precio: 139, desc: 0 }, { p: 'medias-pack', v: 'negro', cant: 2, precio: 19.9, desc: 0 }] } }, { id: 'desc-t2', hora: h - 300000, caja: 'caja-oli', quien: 'lc', por: 'corte', venta: { cliente: 'publico', vendedor: 'lc', armando: { sesion: 's0', hora: h - 400000, quien: 'lc' }, lineas: [{ p: 'polo-basico', v: 'L|marino', cant: 1, precio: 26.9, desc: 0 }] } }]; C.guardar(); C.resolver(); await pausa(400); ",
+  "revisar": "const t = document.querySelector('#contenido').textContent.replace(/\\s+/g, ' '); return { ok: t.includes('Se descartó 1 venta a medias, de S/ 178.80'), t: t.slice(0, 600) };"
+ },
+ {
+  "nombre": "dv60-lc-cierre-descartadas",
+  "ruta": "cobros-dinero",
+  "antes": "const P = C.E.pdv || (C.E.pdv = { espera: [], red: true, porSubir: 0, modo: 'electronica', piso: false }), h = C.ahora(); P.descartadas = [{ id: 'desc-t1', hora: h - 600000, caja: 'caja-gam', quien: 'dr', por: 'corte', venta: { cliente: 'publico', vendedor: 'lc', armando: { sesion: 's0', hora: h - 900000, quien: 'lc' }, lineas: [{ p: 'casaca-denim', v: 'M|celeste', cant: 1, precio: 139, desc: 0 }, { p: 'medias-pack', v: 'negro', cant: 2, precio: 19.9, desc: 0 }] } }, { id: 'desc-t2', hora: h - 300000, caja: 'caja-oli', quien: 'lc', por: 'corte', venta: { cliente: 'publico', vendedor: 'lc', armando: { sesion: 's0', hora: h - 400000, quien: 'lc' }, lineas: [{ p: 'polo-basico', v: 'L|marino', cant: 1, precio: 26.9, desc: 0 }] } }]; C.guardar(); C.resolver(); await pausa(400); await como('lc'); await clic('[data-accion=\"cerrar-caja\"][data-id=\"caja-oli\"]', 600); document.querySelector('#capas .dv-descartadas').scrollIntoView({ block: 'center' }); await pausa(300);",
+  "revisar": "const s = txt('#capas .dv-descartadas') || ''; return { ok: s.includes('Lucía la armaba a las') && s.includes('y la descartó a las') && s.includes('1 producto, S/ 26.90') && !s.includes('178.80') && !document.querySelector('#capas .vuelto'), s };"
+ },
+ {
+  "nombre": "dv61-dr-cierre-descartadas",
+  "ruta": "cobros-dinero",
+  "antes": "const P = C.E.pdv || (C.E.pdv = { espera: [], red: true, porSubir: 0, modo: 'electronica', piso: false }), h = C.ahora(); P.descartadas = [{ id: 'desc-t1', hora: h - 600000, caja: 'caja-gam', quien: 'dr', por: 'corte', venta: { cliente: 'publico', vendedor: 'lc', armando: { sesion: 's0', hora: h - 900000, quien: 'lc' }, lineas: [{ p: 'casaca-denim', v: 'M|celeste', cant: 1, precio: 139, desc: 0 }, { p: 'medias-pack', v: 'negro', cant: 2, precio: 19.9, desc: 0 }] } }, { id: 'desc-t2', hora: h - 300000, caja: 'caja-oli', quien: 'lc', por: 'corte', venta: { cliente: 'publico', vendedor: 'lc', armando: { sesion: 's0', hora: h - 400000, quien: 'lc' }, lineas: [{ p: 'polo-basico', v: 'L|marino', cant: 1, precio: 26.9, desc: 0 }] } }]; C.guardar(); C.resolver(); await pausa(400); await como('dr'); await clic('[data-accion=\"cerrar-caja\"][data-id=\"caja-gam\"]', 600); document.querySelector('#capas .dv-descartadas').scrollIntoView({ block: 'center' }); await pausa(300); ",
+  "revisar": "const s = txt('#capas .dv-descartadas') || ''; return { ok: s.includes('3 productos, S/ 178.80') && !!document.querySelector('#capas .vuelto'), s };"
+ },
+ {
+  "nombre": "dv62-cel-cierre-descartadas",
+  "ruta": "cobros-dinero",
+  "w": 390,
+  "h": 844,
+  "antes": "const P = C.E.pdv || (C.E.pdv = { espera: [], red: true, porSubir: 0, modo: 'electronica', piso: false }), h = C.ahora(); P.descartadas = [{ id: 'desc-t1', hora: h - 600000, caja: 'caja-gam', quien: 'dr', por: 'corte', venta: { cliente: 'publico', vendedor: 'lc', armando: { sesion: 's0', hora: h - 900000, quien: 'lc' }, lineas: [{ p: 'casaca-denim', v: 'M|celeste', cant: 1, precio: 139, desc: 0 }, { p: 'medias-pack', v: 'negro', cant: 2, precio: 19.9, desc: 0 }] } }, { id: 'desc-t2', hora: h - 300000, caja: 'caja-oli', quien: 'lc', por: 'corte', venta: { cliente: 'publico', vendedor: 'lc', armando: { sesion: 's0', hora: h - 400000, quien: 'lc' }, lineas: [{ p: 'polo-basico', v: 'L|marino', cant: 1, precio: 26.9, desc: 0 }] } }]; C.guardar(); C.resolver(); await pausa(400); await clic('[data-accion=\"cerrar-caja\"][data-id=\"caja-gam\"]', 600); document.querySelector('#capas .dv-descartadas').scrollIntoView({ block: 'center' }); await pausa(300); ",
+  "revisar": "return { ok: !!document.querySelector('#capas .dv-descartadas') };"
+ },
+ {
+  "nombre": "dv63-oscuro-cierre-descartadas",
+  "ruta": "cobros-dinero",
+  "oscuro": true,
+  "antes": "const P = C.E.pdv || (C.E.pdv = { espera: [], red: true, porSubir: 0, modo: 'electronica', piso: false }), h = C.ahora(); P.descartadas = [{ id: 'desc-t1', hora: h - 600000, caja: 'caja-gam', quien: 'dr', por: 'corte', venta: { cliente: 'publico', vendedor: 'lc', armando: { sesion: 's0', hora: h - 900000, quien: 'lc' }, lineas: [{ p: 'casaca-denim', v: 'M|celeste', cant: 1, precio: 139, desc: 0 }, { p: 'medias-pack', v: 'negro', cant: 2, precio: 19.9, desc: 0 }] } }, { id: 'desc-t2', hora: h - 300000, caja: 'caja-oli', quien: 'lc', por: 'corte', venta: { cliente: 'publico', vendedor: 'lc', armando: { sesion: 's0', hora: h - 400000, quien: 'lc' }, lineas: [{ p: 'polo-basico', v: 'L|marino', cant: 1, precio: 26.9, desc: 0 }] } }]; C.guardar(); C.resolver(); await pausa(400); await clic('[data-accion=\"cerrar-caja\"][data-id=\"caja-gam\"]', 600); document.querySelector('#capas .dv-descartadas').scrollIntoView({ block: 'center' }); await pausa(300); ",
+  "revisar": "return { ok: !!document.querySelector('#capas .dv-descartadas') };"
+ },
+ {
+  "nombre": "dv64-cierre-sin-descartadas",
+  "ruta": "cobros-dinero",
+  "antes": "await clic('[data-accion=\"cerrar-caja\"][data-id=\"caja-gam\"]', 600);",
+  "revisar": "return { ok: !document.querySelector('#capas .dv-descartadas') && !!document.querySelector('#k-contado') };"
+ },
+ {
+  "nombre": "dv65-cuadrar-banco-premium",
+  "ruta": "cobros-dinero",
+  "antes": "C.E.negocioDatos.plan = 'p3'; C.guardar(); C.resolver(); await pausa(400); await clic('[data-accion=\"cuadrar-banco\"]', 700);",
+  "revisar": "return { ok: location.hash === '#bancos' && !C.rutaSinPlan('bancos'), h: location.hash, t: document.title };"
+ },
+ {
+  "nombre": "dv66-cuadrar-banco-pro",
+  "ruta": "cobros-dinero",
+  "antes": "",
+  "revisar": "const boton = !!document.querySelector('[data-accion=\"cuadrar-banco\"]'); const dato = /banco/i.test(txt('.lugares') || ''); location.hash = 'bancos'; await pausa(500); return { ok: !boton && dato && !!C.rutaSinPlan('bancos') && !!document.querySelector('#contenido .sin-plan') && /plan/i.test(txt('#contenido') || ''), boton, dato, h: location.hash, t: document.title };"
+ },
+ {
+  "nombre": "dv67-basico-por-entregar",
+  "ruta": "ventas-por-entregar",
+  "antes": "C.E.negocioDatos.plan = 'p1'; C.guardar(); C.resolver(); await pausa(400); ",
+  "revisar": "return { ok: C.E.negocioDatos.plan === 'p1' && !C.rutaSinPlan('ventas-por-entregar') && document.title.includes('Ventas'), t: document.title };"
+ },
+ {
+  "nombre": "dv68-basico-dinero",
+  "ruta": "cobros-dinero",
+  "antes": "C.E.negocioDatos.plan = 'p1'; C.guardar(); C.resolver(); await pausa(400); ",
+  "revisar": "const cerrar = !!document.querySelector('[data-accion=\"cerrar-caja\"]'); const boton = !!document.querySelector('[data-accion=\"cuadrar-banco\"]'); return { ok: cerrar && !boton && !!C.rutaSinPlan('bancos'), cerrar, boton };"
+ },
+ {
+  "nombre": "dv69-basico-ficha-cargo",
+  "ruta": "venta-B001-00000516",
+  "antes": "C.E.negocioDatos.plan = 'p1'; C.guardar(); C.resolver(); await pausa(400); const v = C.venta('B001-00000516'), pm = C.producto('medias-pack'); if (!C.E.productos.some(p => p.id === 'cargo-tarjeta')) C.E.productos.push({ id: 'cargo-tarjeta', nombre: 'Comisión por pagar con tarjeta', codigo: 'CARGO-TARJETA', cat: 'accesorios', precio: 0, costo: 0, ejes: [], datos: {}, stock: {}, precios: {}, activo: false, servicio: true, creado: C.ahora() }); v.lineas.push({ p: 'medias-pack', v: 'negro', cant: 1, precio: 0, costo: pm.costo || 8, manual: true, base: 19.9, regalo: { motivo: 'Por su cumpleaños', valor: 19.9, quien: v.vendedor, autorizo: 'dr' } }); v.lineas.push({ p: 'cargo-tarjeta', v: '', cant: 1, precio: 6.34, costo: 0, desc: 0, cargo: true }); v.cargoTarjeta = { monto: 6.34, pct: 0.0399, medios: ['tarjeta'] }; v.cobros = [{ medio: 'tarjeta', monto: 165.34, cargo: 6.34, comision: 0.0399, fecha: v.fecha, quien: v.vendedor }]; C.guardar(); C.resolver(); await pausa(500); ",
+  "revisar": "return { ok: !!document.querySelector('tr.dv-cargo') && !document.querySelector('#t-vpropios') };"
+ },
+ {
+  "nombre": "dv70-permisos",
+  "ruta": "cobros-dinero",
+  "revisar": "const pa = window.MAQUETA.permisosAcciones, r = {}; await como('lc'); r.lc = ['abrir-caja', 'cerrar-caja', 'pasar-dinero', 'dia-revisado', 'whatsapp-venta', 'anular-ok'].map(a => C.puedeAccion(a)); await como('dr'); r.dr = ['abrir-caja', 'cerrar-caja', 'pasar-dinero', 'dia-revisado', 'whatsapp-venta', 'anular-ok'].map(a => C.puedeAccion(a)); C.miembro('dr').rol = 'contador'; await como('dr'); r.ct = ['abrir-caja', 'cerrar-caja', 'pasar-dinero', 'dia-revisado', 'whatsapp-venta', 'anular-ok'].map(a => C.puedeAccion(a)); const boton = !!document.querySelector('[data-accion=\"cerrar-caja\"]'); return { ok: pa['abrir-caja'] === 'caja' && pa['cerrar-caja'] === 'caja' && pa['pasar-dinero'] === 'caja' && pa['dia-revisado'] === 'autorizar' && JSON.stringify(r.lc) === '[true,true,true,false,true,true]' && JSON.stringify(r.dr) === '[true,true,true,true,true,true]' && JSON.stringify(r.ct) === '[false,false,false,false,false,false]' && !boton, r };"
+ },
+ {
+  "nombre": "dv71-dr-por-entregar",
+  "ruta": "ventas-por-entregar",
+  "antes": "await como('dr'); ",
+  "revisar": "return { ok: document.title.includes('Ventas') };"
+ },
+ {
+  "nombre": "dv72-contador-por-entregar",
+  "ruta": "ventas-por-entregar",
+  "antes": "C.miembro('dr').rol = 'contador'; await como('dr'); ",
+  "revisar": "return { ok: document.title.includes('Ventas') && !document.querySelector('[data-accion=\"pe-recogio\"]') };"
+ },
+ {
+  "nombre": "dv73-dr-dia",
+  "ruta": "dia-0-gam",
+  "antes": "await como('dr'); ",
+  "revisar": "return { ok: document.title.includes('El día') && !(txt('#contenido') || '').includes('lo revisa el encargado'), t: document.title };"
+ },
+ {
+  "nombre": "dv74-contador-dia",
+  "ruta": "dia-0-gam",
+  "antes": "C.miembro('dr').rol = 'contador'; await como('dr'); ",
+  "revisar": "return { ok: (txt('#contenido') || '').includes('El día lo revisa el encargado'), t: txt('#contenido') };"
  }
 ]

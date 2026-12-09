@@ -27,7 +27,9 @@
       { id: 'si', t: 'Sí, lo veo', hecho: 'lo vio en su aplicativo', tono: 'ok', ic: 'circle-check' },
       { id: 'no', t: 'No cuadra', hecho: 'no cuadró con su aplicativo', tono: 'error', ic: 'alert' }
     ],
-    // El tipo de gasto donde cae la comisión de la tarjeta: el mismo de Gastos (gastos.js, «comisiones»)
+    // El tipo de gasto donde cae la comisión de la tarjeta: el mismo de las comisiones del banco (gastos.js).
+    // «catComision» es su nombre si Gastos no está cargado
+    tipoComision: 'comisiones-banco',
     catComision: 'Comisiones del banco y la tarjeta',
     // Desde qué día (0 es hoy) los cobros sin su porcentaje guardado llevan la comisión de su medio.
     // Lo de antes de esta propuesta no la trae; lo que se cobra desde ahora guarda su porcentaje
@@ -49,9 +51,12 @@
      un gasto, en el lugar donde entró el cobro: lo que queda en el banco es el
      neto. Nadie la escribe a mano, sale del cobro. El cobro guarda el porcentaje
      de ese momento (ventas.js), así un cambio después no toca lo ya cobrado.
-     Si el cliente la pagó (el punto de venta se la sumó en una línea aparte y lo
-     dejó en el cobro, «cargo»), no es un gasto. Lo dice el cobro, no la regla:
-     una deuda o un adelanto cobrados con tarjeta no le suman nada al cliente.
+     Si el cliente pagó un recargo por la tarjeta (el punto de venta se lo sumó en
+     una línea aparte y lo dejó en el cobro, «cargo»), la comisión igual es un
+     gasto: el banco cobra su porcentaje sobre todo lo que entró, recargo incluido,
+     y el libro del dinero dice lo que de verdad llega al banco. El recargo es una
+     línea más de la venta; cómo se trata lo confirma el contador. Lo dice el
+     cobro, no la regla: una deuda o un adelanto no le suman nada al cliente.
      Una devolución no la devuelve: el banco no la reintegra. Un
      cobro corregido, que no fue con tarjeta, sí: sale otro movimiento que la
      devuelve, y el primero queda a la vista. */
@@ -67,19 +72,26 @@
     if (!tasa) return null;
     return { tasa: tasa, monto: redondo(c.monto * tasa), cliente: pagaCliente(c) };
   };
+  // El tipo de gasto de la comisión: el de Gastos (gastos.js carga después que este archivo), o su nombre
+  function tipoComision() {
+    var t = (D.tiposGasto || []).find(function (x) { return x.id === D.tipoComision; });
+    return { id: D.tipoComision, nombre: t ? t.nombre : D.catComision };
+  }
   // Las comisiones como gastos, para quien las sume (Gastos, los reportes). Cada una:
-  // { id, tipo: 'gasto', fecha, lugar, monto (positivo), cat, nota, quien, sede, venta, medio, tasa, auto: true, devuelta, anulado }
+  // { id, tipo: 'gasto', fecha, lugar, monto (positivo), cat, tipoId, nota, quien, sede, venta, medio, tasa, recargo, auto: true, devuelta, anulado }
+  // «recargo»: lo que pagó el cliente por la tarjeta en ese cobro (0 si no pagó nada); la comisión va igual.
   // «devuelta»: la que vuelve porque se corrigió el cobro. «anulado»: la del cobro corregido (su devuelta la compensa)
   C.comisionesTarjeta = function (desde, hasta) {
-    var r = [];
+    var r = [], tc = tipoComision();
     C.E.ventas.forEach(function (v) {
       (v.cobros || []).forEach(function (c, i) {
         if (c.fecha < (desde || 0) || (hasta != null && c.fecha > hasta)) return;
         var k = C.comisionDeCobro(c);
-        if (!k || k.cliente || Math.abs(k.monto) < 0.005) return;
+        if (!k || Math.abs(k.monto) < 0.005) return;
         r.push({ id: 'com-' + v.id + '-' + i, tipo: 'gasto', fecha: c.fecha + 1, lugar: c.lugar || C.lugarDe(c.medio, v.sede), monto: Math.abs(k.monto),
-          cat: D.catComision, nota: 'Venta ' + v.id + (k.monto < 0 ? ': se corrigió el cobro' : ': ' + pct2(k.tasa) + ' de ' + C.soles(c.monto)),
-          quien: c.quien || v.cobro || v.vendedor, sede: v.sede, venta: v.id, medio: c.medio, tasa: k.tasa, auto: true, devuelta: k.monto < 0, anulado: !!c.corregido });
+          cat: tc.nombre, tipoId: tc.id, nota: 'Venta ' + v.id + (k.monto < 0 ? ': se corrigió el cobro' : ': ' + pct2(k.tasa) + ' de ' + C.soles(c.monto)),
+          quien: c.quien || v.cobro || v.vendedor, sede: v.sede, venta: v.id, medio: c.medio, tasa: k.tasa, recargo: c.cargo > 0 ? c.cargo : 0,
+          auto: true, devuelta: k.monto < 0, anulado: !!c.corregido });
       });
     });
     return r;
@@ -97,7 +109,7 @@
     });
     return r.sort(function (a, b) { return b.fecha - a.fecha; });
   };
-  // Lo que pagó hoy de comisión en un lugar, para la tarjeta de ese lugar en «Su dinero»
+  // Lo que pagó hoy de comisión en un lugar, para la tarjeta de ese lugar en «Cajas y su dinero»
   function comisionHoyHTML(lugar) {
     var l = C.comisionesTarjeta(C.HOY).filter(function (g) { return g.lugar === lugar; });
     if (!l.length) return '';
@@ -105,21 +117,27 @@
     return '<span class="dv-comision chico">' + C.ic('credit-card', 'ic-16') + '<span>Hoy pagó <span class="num">' + C.soles(t) + '</span> de comisión. <span class="etiqueta">Propuesta</span></span></span>';
   }
 
+  /* Tres pantallas, una por cada fila del menú: «Le deben», «Usted debe» y «Cajas y su dinero». Antes eran
+     pestañas de una sola pantalla, «Cobros y pagos», y repetían el menú: dos caminos y tres nombres para el mismo
+     lugar. Una pestaña nunca lleva a otra fila del menú, y el título dice el nombre de su fila (EX-22, 8-dic-2026,
+     a pedido de la fundadora). Las rutas no cambian. [título, fila del menú que se marca] */
+  var PANTALLAS_DINERO = { deben: ['Le deben', 'cobros'], debe: ['Usted debe', 'cobros-debe'], dinero: ['Cajas y su dinero', 'cobros-dinero'] };
   C.ruta('cobros', function () { pintar('deben'); });
   C.ruta(/^cobros-(deben|debe|dinero)$/, function (t) { pintar(t); });
-  C.acciones['pestana-cobros'] = function (v) { C.ir('cobros-' + v); };
 
   function pintar(tab) {
+    // «Usted debe» es una sola: si el plan trae la completa (pagos-proveedores), se abre esa en su lugar
+    if (tab === 'debe' && C.abre('pagos-proveedores')) { location.replace('#pagos-proveedores'); return; }
     // Mover dinero y anotar un gasto es de quien lleva una caja. Quien solo lee (el contador) no los tiene.
     // Exportar una lista que su rol no deja ver tampoco se ofrece.
     var veLista = tab === 'debe' ? C.vePagos() : !C.veSensible || C.veSensible('deuda');
     var acciones = tab === 'dinero'
       ? (C.yoPuedo('caja') ? '<button class="btn btn-2" data-accion="pasar-dinero">' + C.ic('arrow-down-up') + 'Pasar dinero</button><button class="btn btn-2" data-accion="anotar-gasto">' + C.ic('arrow-up-right') + 'Anotar un gasto</button>' : '')
       : (veLista ? '<button class="btn btn-2" data-accion="exportar-cobros">' + C.ic('download') + 'Exportar</button>' : '');
-    var html = '<div class="pagina">' + C.encabezado({ titulo: 'Cobros y pagos', acciones: acciones }) +
-      C.pestanas('cobros', [['deben', 'Le deben'], ['debe', 'Usted debe'], ['dinero', 'Su dinero']], tab) +
+    var p = PANTALLAS_DINERO[tab];
+    var html = '<div class="pagina">' + C.encabezado({ titulo: p[0], acciones: acciones }) +
       '<div class="bloque">' + (tab === 'deben' ? leDeben() : tab === 'debe' ? ustedDebe() : suDinero()) + '</div></div>';
-    C.pantalla({ titulo: 'Cobros y pagos', activo: 'cobros', html: html });
+    C.pantalla({ titulo: p[0], activo: p[1], html: html });
   }
   C.acciones['exportar-cobros'] = function () { C.aviso('Descargamos la lista en una hoja de cálculo.', { icono: 'download' }); };
 
@@ -130,7 +148,7 @@
       var sd = D.datosSensibles.find(function (t) { return t.id === 'deuda'; }), pd = sd && C.permisoDef(sd.permiso);
       return '<div class="tabla-caja">' + C.vacio({ icono: 'lock', titulo: 'Esta lista no está en su rol', texto: 'Cuánto debe cada cliente lo ve quien tiene el permiso «' + (pd ? pd.t : '') + '».' }) + '</div>';
     }
-    if (C.anotarConsulta) C.anotarConsulta('deuda', null, 'Cobros y pagos');
+    if (C.anotarConsulta) C.anotarConsulta('deuda', null, 'Le deben');
     var quienVio = C.quienVioHTML ? C.quienVioHTML('deuda', 'todos', 'Quién vio estas deudas') : '';
     var ventas = C.E.ventas.filter(function (v) { return C.porCobrar(v) > 0; });
     var tramo = function (v) { var d = v.vence ? -C.diasHasta(v.vence) : -1; return d < 0 ? 'aldia' : d <= 7 ? 'poco' : 'mucho'; };
@@ -141,7 +159,7 @@
     var filas = Object.keys(clientes).map(function (id) { return { id: id, cu: C.cuentaCliente(id) }; })
       .sort(function (a, b) { return (b.cu.vencido - a.cu.vencido) || (b.cu.debe - a.cu.debe); });
     var html = '<section class="cifras" aria-label="Lo que le deben, por antigüedad">' +
-      '<div class="cifra"><span class="rotulo">Le deben</span><b>' + C.soles(por.aldia + por.poco + por.mucho) + '</b><span class="suave chico">' + C.cuenta(filas.length, 'cliente', 'clientes') + '</span>' + (quienVio ? '<span class="cifra__enlace">' + quienVio + '</span>' : '') + '</div>' +
+      '<div class="cifra"><span class="rotulo">En total</span><b>' + C.soles(por.aldia + por.poco + por.mucho) + '</b><span class="suave chico">' + C.cuenta(filas.length, 'cliente', 'clientes') + '</span>' + (quienVio ? '<span class="cifra__enlace">' + quienVio + '</span>' : '') + '</div>' +
       '<div class="cifra"><span class="rotulo">Todavía no vence</span><b>' + C.soles(por.aldia) + '</b></div>' +
       '<div class="cifra"><span class="rotulo">Venció hace 1 a 7 días</span><b>' + C.soles(por.poco) + '</b></div>' +
       '<div class="cifra"><span class="rotulo">Venció hace más de 7 días</span><b' + (por.mucho > 0 ? ' class="texto-error"' : '') + '>' + C.soles(por.mucho) + '</b></div></section>';
@@ -167,14 +185,13 @@
     var vencido = suma(compras.filter(function (c) { return C.diasHasta(c.vence) < 0; }), C.porPagar);
     var semana = suma(compras.filter(function (c) { var d = C.diasHasta(c.vence); return d >= 0 && d < SEMANA; }), C.porPagar);
     var total = suma(compras, C.porPagar);
+    // Esta es la «Usted debe» sencilla, con las compras. Cuando el plan trae la completa (pagos-proveedores, con la
+    // aduana, los talleres y la consignación), esa toma su lugar: pintar() la abre y esta no se dibuja (EX-22)
     var html = '<section class="cifras" aria-label="Lo que usted debe">' +
-      '<div class="cifra"><span class="rotulo">Usted debe</span><b>' + C.soles(total) + '</b><span class="suave chico">' + C.cuenta(compras.length, 'compra', 'compras') + '</span></div>' +
+      '<div class="cifra"><span class="rotulo">En total</span><b>' + C.soles(total) + '</b><span class="suave chico">' + C.cuenta(compras.length, 'compra', 'compras') + '</span></div>' +
       '<div class="cifra"><span class="rotulo">Ya venció</span><b' + (vencido > 0 ? ' class="texto-error"' : '') + '>' + C.soles(vencido) + '</b></div>' +
       '<div class="cifra"><span class="rotulo">Vence esta semana</span><b>' + C.soles(semana) + '</b></div>' +
-      '<div class="cifra"><span class="rotulo">Vence después</span><b>' + C.soles(total - vencido - semana) + '</b></div></section>' +
-      // Aquí solo se cuentan las compras. Lo demás que se debe está en «Pagos a proveedores» (compras.js); si no está
-      // cargado, no se ofrece. Tampoco a quien esa pantalla no deja entrar: el permiso es el mismo que pide compras.js
-      (C.deudasProveedores && (!D.permisosPagos || C.yoPuedo(D.permisosPagos.ver)) ? '<p class="medio chico"><a class="enlace" href="#pagos-proveedores">Ver todo lo que debe y pagar varias a la vez</a>: también la aduana, los talleres y la consignación.</p>' : '');
+      '<div class="cifra"><span class="rotulo">Vence después</span><b>' + C.soles(total - vencido - semana) + '</b></div></section>';
     if (!compras.length) return html + '<div class="tabla-caja">' + C.vacio({ icono: 'wallet', titulo: 'No debe nada', texto: 'Cuando compre al crédito, aquí verá qué pagar primero.' }) + '</div>';
     return html + '<div class="tabla-caja lista-simple">' + compras.map(function (c) {
       var p = C.proveedor(c.prov);
@@ -185,29 +202,36 @@
   }
 
   /* ---------- Su dinero ---------- */
+  // Un movimiento lleva a su ficha solo si quien mira la abre (C.abre). Si el plan de hoy no trae esa pantalla,
+  // como la de una feria o un pedido, el movimiento sigue en «Lo de hoy» como dato, sin enlace
+  function rutaQueAbre(m) { return m.ruta && C.abre(m.ruta) ? m.ruta : ''; }
   function suDinero() {
     var E = C.E, total = C.cuantoTiene(), miCaja = C.sede(E.sesion.sede).caja;
     var entra = suma(E.ventas.filter(function (v) { var d = v.vence && C.diasHasta(v.vence); return C.porCobrar(v) > 0 && d >= 0 && d < SEMANA; }), C.porCobrar);
     var sale = suma(E.compras.filter(function (c) { var d = C.diasHasta(c.vence); return C.porPagar(c) > 0 && d >= 0 && d < SEMANA; }), C.porPagar);
     var vencidoSale = suma(E.compras.filter(function (c) { return C.porPagar(c) > 0 && C.diasHasta(c.vence) < 0; }), C.porPagar);
-    var movs = C.movimientosDinero(C.HOY), lista = movs.filter(function (m) { return vista.lugar === 'todos' || m.lugar === vista.lugar; });
+    // Propuesta (8-dic-2026): sin «Ver y cerrar todas las cajas», la caja abierta a nombre de otra persona no sale (C.veoCaja)
+    var movs = C.movimientosDinero(C.HOY), lista = movs.filter(function (m) { return (vista.lugar === 'todos' || m.lugar === vista.lugar) && C.veoCaja(m.lugar); });
     // Quien cuenta su caja a ciegas no ve saldos ni movimientos: abre y cierra su caja, y nada más
     var llevaCaja = C.yoPuedo('caja');
-    var ve = C.veSaldos(), veSemana = ve && C.vePagos() && (!C.veSensible || C.veSensible('deuda')), pe = C.permisoDef('ver-esperado');
-    var html = (ve ? '<div class="total-dinero"><span class="rotulo">Cuánto tiene ahora</span><b class="num">' + C.soles(total) + '</b><span class="suave chico">Sumando sus cajas, Yape y el banco. Se mueve con cada cobro, pago y gasto.</span></div>'
+    // «Lo que viene en 7 días» parte del total: también sale solo a quien ve todas las cajas
+    var ve = C.veSaldos(), veSemana = ve && C.vePagos() && (!C.veSensible || C.veSensible('deuda')) && C.veTodasLasCajas(), pe = C.permisoDef('ver-esperado');
+    // El total es todo el dinero del negocio: sale solo a quien ve todas las cajas (C.veTodasLasCajas)
+    var html = (ve ? (C.veTodasLasCajas() ? '<div class="total-dinero"><span class="rotulo">Cuánto tiene ahora</span><b class="num">' + C.soles(total) + '</b><span class="suave chico">Sumando sus cajas, Yape y el banco. Se mueve con cada cobro, pago y gasto.</span></div>' : '')
       : '<p class="aviso info">' + C.ic('lock', 'ic-16') + '<span>' + (C.yoPuedo('caja') ? 'Usted abre y cierra su caja, y la cuenta sin ver lo esperado. ' : '') + 'Cuánto hay en cada lugar lo ve quien tiene el permiso «' + e(pe ? pe.t : '') + '».</span></p>') +
-      '<div class="lugares">' + D.lugaresDinero.map(function (l) {
+      '<div class="lugares">' + D.lugaresDinero.filter(function (l) { return C.veoCaja(l.id); }).map(function (l) {
         var caja = l.tipo === 'caja' ? E.dinero.cajas[l.id] || {} : null, extra = '';
         if (caja) {
           var ultimo = E.dinero.cierres.filter(function (x) { return x.caja === l.id; }).sort(function (a, b) { return b.fecha - a.fecha; })[0];
           // Abre y cierra quien tiene ese permiso. Cómo cuadró el último cierre no lo ve quien cuenta a ciegas
           extra = caja.abierta
             ? '<span class="suave chico">Abierta desde las ' + C.hora(caja.abierta) + ', a nombre de ' + e(C.persona(caja.quien).corto) + '</span>' +
-              (llevaCaja ? '<button class="btn ' + (l.id === miCaja ? 'btn-principal' : 'btn-2') + '" data-accion="cerrar-caja" data-id="' + l.id + '">' + C.ic('calculator') + 'Cerrar la caja</button>' : '')
+              (llevaCaja && C.puedeCerrarCaja(l.id) ? '<button class="btn ' + (l.id === miCaja ? 'btn-principal' : 'btn-2') + '" data-accion="cerrar-caja" data-id="' + l.id + '">' + C.ic('calculator') + 'Cerrar la caja</button>' : '')
             : C.estadoHTML(ve ? estadoCierre(ultimo) : estadoCierre(null)) + (llevaCaja ? '<button class="btn btn-2" data-accion="abrir-caja" data-id="' + l.id + '">' + C.ic('banknote') + 'Abrir la caja</button>' : '');
         } else if (l.tipo === 'banco') {
-          // Propuesta: lo que entró con tarjeta ya llega sin la comisión del banco
-          extra = '<span class="suave chico">' + e(l.detalle) + '</span>' + (ve ? comisionHoyHTML(l.id) + '<button class="enlace chico" data-accion="cuadrar-banco">Cuadrar con el banco</button>' : '');
+          // Propuesta: lo que entró con tarjeta ya llega sin la comisión del banco. «Cuadrar con el banco» lleva a
+          // «Bancos y conciliación» y sale solo si quien mira abre esa pantalla: si el plan no la trae, no se ofrece
+          extra = '<span class="suave chico">' + e(l.detalle) + '</span>' + (ve ? comisionHoyHTML(l.id) + (C.abre('bancos') ? '<button class="enlace chico" data-accion="cuadrar-banco">Cuadrar con el banco</button>' : '') : '');
         } else extra = '<span class="suave chico">' + e(l.detalle || '') + '</span>' + (ve ? comisionHoyHTML(l.id) : '');
         return '<section class="tarjeta lugar"><div class="lugar__cab"><span class="tarea__ico">' + C.ic(l.icono) + '</span><span class="lugar__nombre">' + e(l.nombre) + '</span></div>' +
           (ve ? '<b class="lugar__saldo num">' + C.soles(C.saldoLugar(l.id)) + '</b>' : '') + extra + '</section>';
@@ -225,17 +249,19 @@
         '<dt class="grande">Le quedaría</dt><dd class="grande num">' + C.soles(total + entra - sale - vencidoSale) + '</dd></dl>' +
         '<p class="campo__nota">No cuenta lo que venda en estos días ni sus gastos. Es lo que ya está anotado.</p></section>') +
       (!ve ? '' : '<section class="bloque"><div class="bloque__enc"><h2>Lo de hoy</h2></div>' +
-        '<div class="chips chips-desliza" role="group" aria-label="Lugar">' + [['todos', 'Todos']].concat(D.lugaresDinero.map(function (l) { return [l.id, l.nombre]; })).map(function (x) {
+        '<div class="chips chips-desliza" role="group" aria-label="Lugar">' + [['todos', 'Todos']].concat(D.lugaresDinero.filter(function (l) { return C.veoCaja(l.id); }).map(function (l) { return [l.id, l.nombre]; })).map(function (x) {
           return '<button class="chip" aria-pressed="' + (vista.lugar === x[0]) + '" data-accion="filtro-lugar" data-valor="' + x[0] + '">' + e(x[1]) + '</button>';
         }).join('') + '</div>' +
         (lista.length ? '<div class="tabla-caja lista-cel"><div class="tabla-scroll"><table class="tabla"><thead><tr><th>Hora</th><th>Qué pasó</th><th class="col-ancha">Dónde</th><th class="der">Monto</th></tr></thead><tbody>' +
           lista.slice(0, 40).map(function (m) {
-            return '<tr><td class="num">' + C.hora(m.fecha) + '</td><td><div class="doble">' + (m.ruta ? '<a class="fila-enlace" href="#' + e(m.ruta) + '">' + e(m.texto) + '</a>' : '<span class="peso" style="color:var(--tinta)">' + e(m.texto) + '</span>') + '<span>' + e(m.sub || '') + '</span></div></td>' +
+            var ruta = rutaQueAbre(m);
+            return '<tr><td class="num">' + C.hora(m.fecha) + '</td><td><div class="doble">' + (ruta ? '<a class="fila-enlace" href="#' + e(ruta) + '">' + e(m.texto) + '</a>' : '<span class="peso" style="color:var(--tinta)">' + e(m.texto) + '</span>') + '<span>' + e(m.sub || '') + '</span></div></td>' +
               '<td class="col-ancha">' + e(C.lugar(m.lugar).nombre) + '</td><td class="der num peso ' + (m.monto < 0 ? '' : 'texto-ok') + '">' + (m.monto < 0 ? '−' : '+') + C.soles(Math.abs(m.monto)) + '</td></tr>';
           }).join('') + '</tbody></table></div>' +
           '<div class="filas">' + lista.slice(0, 40).map(function (m) {
-            return '<' + (m.ruta ? 'a href="#' + e(m.ruta) + '"' : 'div') + ' class="fila-movil"><b class="fila-movil__titulo">' + e(m.texto) + '</b><b class="fila-movil__monto num ' + (m.monto < 0 ? '' : 'texto-ok') + '">' + (m.monto < 0 ? '−' : '+') + C.soles(Math.abs(m.monto)) + '</b>' +
-              '<span class="fila-movil__meta suave chico">' + C.hora(m.fecha) + ', ' + e(C.lugar(m.lugar).nombre) + (m.sub ? ', ' + e(m.sub) : '') + '</span></' + (m.ruta ? 'a' : 'div') + '>';
+            var ruta = rutaQueAbre(m);
+            return '<' + (ruta ? 'a href="#' + e(ruta) + '"' : 'div') + ' class="fila-movil"><b class="fila-movil__titulo">' + e(m.texto) + '</b><b class="fila-movil__monto num ' + (m.monto < 0 ? '' : 'texto-ok') + '">' + (m.monto < 0 ? '−' : '+') + C.soles(Math.abs(m.monto)) + '</b>' +
+              '<span class="fila-movil__meta suave chico">' + C.hora(m.fecha) + ', ' + e(C.lugar(m.lugar).nombre) + (m.sub ? ', ' + e(m.sub) : '') + '</span></' + (ruta ? 'a' : 'div') + '>';
           }).join('') + '</div>' + (lista.length > 40 ? '<div class="paginas"><span>Los últimos 40 de ' + lista.length + '</span></div>' : '') + '</div>'
           : '<div class="tabla-caja">' + C.vacio({ icono: 'wallet', titulo: 'Hoy no se movió nada aquí', texto: 'Los cobros, pagos y gastos de hoy aparecen en esta lista.' }) + '</div>') +
       '</section>' +
@@ -244,7 +270,9 @@
           // Lo que se armó y nadie cobró (RF-NEG-09) y lo que quedó por enviar a SUNAT al cerrar (ola 2)
           (x.sinCobrar && x.sinCobrar.length ? '. ' + decididoTxt(x.sinCobrar) : '') + (sunatCierreTxt(x.sunat) ? '. ' + sunatCierreTxt(x.sunat) : '') +
           // Propuesta: qué respondió sobre Yape y Plin. Un cierre de antes de esto no lo trae
-          (billeterasTxt(x.billeteras) ? '. ' + e(billeterasTxt(x.billeteras)) : '') + '</span></span>' + C.estadoHTML(estadoCierre(x)) + '</div>';
+          (billeterasTxt(x.billeteras) ? '. ' + e(billeterasTxt(x.billeteras)) : '') +
+          // Propuesta: las ventas a medias que se descartaron en el turno
+          (descartadasTxt(x.descartadas) ? '. ' + e(descartadasTxt(x.descartadas)) : '') + '</span></span>' + C.estadoHTML(estadoCierre(x)) + '</div>';
       }).join('') + '</div></section>');
     return html;
   }
@@ -308,11 +336,17 @@
       if (f.sinCobrar.length) p.push(f.abierta ? (f.sinCobrar.length === 1 ? 'Hay 1 venta armada sin cobrar' : 'Hay ' + f.sinCobrar.length + ' ventas armadas sin cobrar') : decididoTxt(f.sinCobrar));
       // Propuesta: lo que respondió quien cerró sobre Yape y Plin
       if (f.cierre && billeterasTxt(f.cierre.billeteras)) p.push(billeterasTxt(f.cierre.billeteras));
+      // Propuesta: las ventas a medias que se descartaron. Abierta, las de ahora; cerrada, las que guardó su cierre
+      var desc = f.abierta ? descartadasDe(f.caja.id) : f.cierre ? f.cierre.descartadas : null;
+      if (descartadasTxt(desc)) p.push(descartadasTxt(desc));
+      // Propuesta (8-dic-2026): lo que entró y salió por «Su caja». Abierta, lo de hoy; cerrada, lo que guardó su cierre
+      var es = C.textoEntradasSalidas(f.abierta ? C.entradasYSalidas(f.caja.id, C.HOY) : f.cierre);
+      if (es) p.push(es);
       return p.join('. ');
     };
     var conReparto = d.cajas.filter(function (f) { return f.cobraron; });
     var html = '<div class="pagina">' +
-      C.encabezado({ volver: ['cobros-dinero', 'Su dinero'], titulo: 'El día en ' + s.nombre, bajada: e(C.fechaLarga(C.dia(-n))) + '. ' + C.cuenta(d.cajas.length, 'caja', 'cajas') + ' en esta sede.' }) +
+      C.encabezado({ volver: ['cobros-dinero', 'Cajas y su dinero'], titulo: 'El día en ' + s.nombre, bajada: e(C.fechaLarga(C.dia(-n))) + '. ' + C.cuenta(d.cajas.length, 'caja', 'cajas') + ' en esta sede.' }) +
       '<div class="chips" role="group" aria-label="Qué día">' + [0, 1, 2].map(function (k) {
         return '<a class="chip" href="#dia-' + k + '-' + e(s.id) + '" aria-pressed="' + (k === n) + '"' + (k === n ? ' aria-current="page"' : '') + '>' + nombreDia(k) + '</a>';
       }).join('') + (veo.length > 1 ? '<span class="chips__sep" aria-hidden="true"></span>' + veo.map(function (x) {
@@ -476,6 +510,8 @@
     var ult = C.E.dinero.cierres.filter(function (x) { return x.caja === caja && x.fecha >= C.HOY; }).sort(function (a, b) { return b.fecha - a.fecha; })[0];
     return ult ? ult.fecha + 1 : C.HOY;
   }
+  // «Su caja» del punto de venta (pdv.js) lista lo que entró y salió desde aquí
+  C.inicioTurno = inicioTurno;
   // Lo cobrado con cada billetera en las ventas de esta caja, desde un momento. Un cobro corregido no
   // cuenta: no fue de ese medio. Lo devuelto por la billetera se dice aparte. Un medio apagado sale si cobró
   function billeterasDe(caja, desde) {
@@ -526,6 +562,45 @@
     return p.join('. ');
   }
 
+  /* ---------- Propuesta: las ventas a medias que se descartaron en el turno ----------
+     El punto de venta (pdv.js) recupera la venta que quedó a medias tras un corte; si se descarta, no se
+     borra: queda en C.ventasDescartadas. El cierre dice cuántas hubo y de quién eran, y las guarda para
+     quien lo revisa. No movieron el stock ni la caja, así que no frenan el cierre. */
+  function descartadasDe(caja) {
+    if (typeof C.ventasDescartadas !== 'function') return [];
+    return C.ventasDescartadas(caja, inicioTurno(caja)).map(function (x) {
+      var v = x.venta || {}, ls = v.lineas || [], ar = v.armando || {};
+      return { id: x.id, hora: x.hora, quien: x.quien, armaba: ar.quien || v.vendedor || x.quien, desde: ar.hora || null, corte: x.por === 'corte',
+        unidades: suma(ls, function (l) { return l.cant; }),
+        total: redondo(suma(ls, function (l) { return l.cant * l.precio - (l.desc || 0) - (l.descPromo || 0); })),
+        lineas: ls.slice(0, 2).map(function (l) { var p = C.producto(l.p); return l.cant + ' × ' + (p ? p.nombre : 'un producto'); }).join(', ') +
+          (ls.length > 2 ? ' y ' + C.cuenta(ls.length - 2, 'línea más', 'líneas más') : '') };
+    }).sort(function (a, b) { return a.hora - b.hora; });
+  }
+  // «Rosa la armaba a las 15:10 y la descartó a las 15:20, después de un corte.»
+  function descartadaTxt(x) {
+    var a = C.persona(x.armaba).corto, desde = x.desde ? ' a las ' + C.hora(x.desde) : '';
+    return (x.armaba === x.quien ? a + ' la armaba' + desde + ' y la descartó' : 'La armaba ' + a + desde + '. La descartó ' + C.persona(x.quien).corto) +
+      ' a las ' + C.hora(x.hora) + (x.corte ? ', después de un corte.' : '.');
+  }
+  function descartadasHTML(lista) {
+    if (!lista.length) return '';
+    var una = lista.length === 1;
+    return '<section class="b1-bloque dv-descartadas" aria-labelledby="k-desc">' +
+      '<p class="aviso info">' + C.ic('history', 'ic-16') + '<span><b id="k-desc">' + (una ? 'Se descartó 1 venta que quedó a medias' : 'Se descartaron ' + C.numero(lista.length) + ' ventas que quedaron a medias') + '.</b> ' +
+        (una ? 'No movió el stock ni la caja. Queda anotada' : 'No movieron el stock ni la caja. Quedan anotadas') + ' en el cierre para quien lo revisa. <span class="etiqueta">Propuesta</span></span></p>' +
+      '<div class="lista-simple">' + lista.map(function (x) {
+        return '<div class="fila-ajuste dv-desc"><span class="fila-ajuste__texto"><b>' + C.cuenta(x.unidades, 'producto', 'productos') + ', <span class="num">' + C.soles(x.total) + '</span></b>' +
+          '<span class="suave chico">' + e(descartadaTxt(x)) + '</span>' + (x.lineas ? '<span class="suave chico">' + e(x.lineas) + '</span>' : '') + '</span></div>';
+      }).join('') + '</div></section>';
+  }
+  // Cómo lo cuenta el cierre ya hecho: «Se descartó 1 venta a medias, de S/ 120.00»
+  function descartadasTxt(lista) {
+    if (!lista || !lista.length) return '';
+    var t = redondo(suma(lista, function (x) { return x.total; }));
+    return (lista.length === 1 ? 'Se descartó 1 venta a medias, de ' : 'Se descartaron ' + C.numero(lista.length) + ' ventas a medias, de ') + C.soles(t) + (lista.length === 1 ? '' : ' en total');
+  }
+
   /* ---------- Cerrar la caja: contar y cuadrar (RF-CAJ-04) ----------
      Quien no ve lo esperado cuenta a ciegas: así no ajusta la cuenta a lo que
      dice el sistema. La diferencia siempre queda anotada; hasta la tolerancia de
@@ -533,13 +608,60 @@
   function veEsperado(quien) {
     return C.veEsperado(quien);
   }
+  /* Propuesta (8-dic-2026), permiso «Ver y cerrar todas las cajas» («cajas-todas»). Sin él, quien lleva caja ve la
+     abierta a su nombre y las cerradas de sus sedes, que puede abrir: una caja abierta a nombre de otra persona no sale
+     en su lista. Sí vende en ella y anota lo que entra o sale, con su PIN («Su caja», pdv.js). Si la quiere cerrar, la
+     cierra ahí mismo quien la abrió, o quien puede cerrar todas, con su PIN (EX-24, quienCierra) */
+  function cajasTodas(m) { return !!m && C.puede(m.rol, 'cajas-todas'); }
+  C.puedeCerrarCaja = function (id, quien) {
+    var m = C.miembro(quien || C.E.sesion.persona), c = (C.E.dinero.cajas || {})[id] || {};
+    return !!m && C.puede(m.rol, 'caja') && (!c.abierta || c.quien === m.id || cajasTodas(m));
+  };
+  // Quien no lleva caja (el contador) o tiene el permiso ve todas. Solo a quien las ve todas le sale el total del dinero
+  // del negocio: lo que no ve no puede contar en lo que se le muestra (suDinero)
+  C.veTodasLasCajas = function (quien) {
+    var m = C.miembro(quien || C.E.sesion.persona);
+    return !m || !C.puede(m.rol, 'caja') || cajasTodas(m);
+  };
+  C.veoCaja = function (id, quien) {
+    var m = C.miembro(quien || C.E.sesion.persona), c = (C.E.dinero.cajas || {})[id] || {}, sede = C.sedeDeCaja(id);
+    if (!sede || C.veTodasLasCajas(quien)) return true;
+    return c.abierta ? c.quien === m.id : m.sedes === 'todas' || m.sedes.indexOf(sede) >= 0;
+  };
+  /* EX-24 (8-dic-2026): cerrar una caja abierta a nombre de otra persona. La cierra quien la abrió, que va primero, o
+     quien tiene «Ver y cerrar todas las cajas» en esa sede, con su PIN en esta caja. Nadie la cierra por otra persona:
+     el cierre queda a nombre de quien puso su PIN, y lo ve como esa persona (a ciegas o no) */
+  function quienCierra(id, quien) {
+    var ab = C.E.dinero.cajas[id], sede = C.sedeDeCaja(id), n = C.lugar(id).nombre, nombre = n.charAt(0).toLowerCase() + n.slice(1);
+    var suyo = C.persona(ab.quien).corto, pt = C.permisoDef('cajas-todas');
+    var gente = C.E.equipo.filter(function (m) {
+      return m.situacion === 'activa' && m.id !== quien && C.puedeCerrarCaja(id, m.id) && (!sede || m.sedes === 'todas' || m.sedes.indexOf(sede) >= 0);
+    }).sort(function (x, y) { return (y.id === ab.quien ? 1 : 0) - (x.id === ab.quien ? 1 : 0); });
+    C.autorizar({ quien: quien, gente: gente, accion: 'cerrar la ' + nombre, titulo: 'Cerrar la ' + nombre,
+      texto: 'Está a nombre de ' + suyo + ' desde las ' + C.hora(ab.abierta) + '. La cierra ' + suyo + ', o quien tiene el permiso «' + (pt ? pt.t : '') + '», con su PIN aquí mismo.',
+      textoPin: 'Cierra la ' + nombre + '. El cierre queda a su nombre.',
+      nadie: 'Nadie más puede cerrarla ahora. La cierra ' + suyo + ' cuando vuelva.',
+      porque: 'Al cerrarla termina el turno de ' + suyo + '. Quien siga vendiendo la abre a su nombre.',
+      alOk: function (x) { C.cerrarCaja(id, { quien: x }); } });
+  }
   C.cerrarCaja = function (id, opts) {
     var E = C.E, l = C.lugar(id), quien = (opts && opts.quien) || E.sesion.persona, ve = veEsperado(quien);
+    if (!C.puedeCerrarCaja(id, quien)) {
+      var ab = E.dinero.cajas[id] || {}, otro = ab.abierta && ab.quien ? C.persona(ab.quien).corto : '', pt = C.permisoDef(otro ? 'cajas-todas' : 'caja');
+      // EX-24: quien lleva caja y la encuentra a nombre de otra persona no se queda sin salida: la cierra ahí esa persona
+      var mq = C.miembro(quien);
+      if (otro && mq && C.puede(mq.rol, 'caja') && C.autorizar) { quienCierra(id, quien); return; }
+      C.aviso(otro ? 'La ' + l.nombre.charAt(0).toLowerCase() + l.nombre.slice(1) + ' está abierta a nombre de ' + otro + '. La cierra ' + otro + ' o quien tiene el permiso «' + (pt ? pt.t : '') + '».'
+        : 'Cerrar la caja lo hace quien tiene el permiso «' + (pt ? pt.t : '') + '».', { icono: 'lock', ms: 5000 });
+      return;
+    }
     var hoy = C.movimientosDinero(C.HOY).filter(function (m) { return m.lugar === id; });
     var esperado = C.saldoLugar(id), tol = C.regla('tolerancia'), intentos = 0;
     var grupo = function (fn) { return redondo(suma(hoy.filter(fn), function (m) { return m.monto; })); };
     var cobros = grupo(function (m) { return m.tipo === 'cobro'; }), devol = grupo(function (m) { return m.tipo === 'devolucion'; });
     var gastos = grupo(function (m) { return m.tipo === 'gasto' || m.tipo === 'pago'; }), pases = grupo(function (m) { return m.tipo === 'pase' || m.tipo === 'ajuste'; });
+    // Propuesta (8-dic-2026): lo que entró o salió desde «Su caja», sin ser venta, gasto ni pase
+    var entradas = grupo(function (m) { return m.tipo === 'entrada'; }), salidas = grupo(function (m) { return m.tipo === 'salida' || m.tipo === 'retiro'; });
     var est = { contado: NaN, billetes: {}, decide: {}, bil: {} };
     // Lo anotado sin internet y sin completar no movió la caja: el cierre lo muestra pendiente (RF-VEN-10)
     var notas = C.notasDeCaja(id);
@@ -548,17 +670,21 @@
     // Propuesta: lo cobrado con Yape y Plin en este turno, si la tienda lo lleva en la caja
     var bil = C.regla('caja-billeteras') ? billeterasDe(id, inicioTurno(id)) : null;
     if (bil && !bil.length) bil = null; // la tienda no tiene billeteras prendidas: no hay nada que mirar
+    // Propuesta: las ventas a medias que se descartaron en este turno (si el punto de venta las anota)
+    var descartadas = descartadasDe(id);
     var panel = C.panel({
       titulo: 'Cerrar la ' + l.nombre.charAt(0).toLowerCase() + l.nombre.slice(1),
       html: (notas.length ? '<div class="aviso">' + C.ic('pencil', 'ic-16') + '<span><b>' + (notas.length === 1 ? 'Queda 1 nota sin completar' : 'Quedan ' + notas.length + ' notas sin completar') + '.</b> ' +
           notas.map(function (x) { return e(C.tipoNota(x.nota).t) + ': ' + e(C.resumenNota(x).charAt(0).toLowerCase() + C.resumenNota(x).slice(1)) + '.'; }).join(' ') +
           ' No movió la caja: si entregó o devolvió dinero, la cuenta puede no cuadrar. Puede cerrar igual; la nota queda pendiente.</span></div>' : '') +
-        sunatHTML(sunat) + sinCobrarHTML(sinCobrar) +
+        sunatHTML(sunat) + sinCobrarHTML(sinCobrar) + descartadasHTML(descartadas) +
         (ve
         ? '<div class="vuelto"><span class="medio">Debería haber</span><b class="num">' + C.soles(esperado) + '</b></div>' +
           '<dl class="resumen-filas">' +
             '<dt>Empezó el día con</dt><dd class="num">' + C.soles(l.saldo) + '</dd>' +
             '<dt>Cobros en efectivo</dt><dd class="num">+' + C.soles(cobros) + '</dd>' +
+            (entradas ? '<dt>Entradas</dt><dd class="num">+' + C.soles(entradas) + '</dd>' : '') +
+            (salidas ? '<dt>Salidas</dt><dd class="num">−' + C.soles(-salidas) + '</dd>' : '') +
             (devol ? '<dt>Devoluciones</dt><dd class="num">−' + C.soles(-devol) + '</dd>' : '') +
             (gastos ? '<dt>Gastos y pagos</dt><dd class="num">−' + C.soles(-gastos) + '</dd>' : '') +
             (pases ? '<dt>Pasó a otro lugar o recibió</dt><dd class="num">' + (pases < 0 ? '−' : '+') + C.soles(Math.abs(pases)) + '</dd>' : '') + '</dl>' +
@@ -651,7 +777,11 @@
             return { medio: x.medio, monto: x.monto, cobros: x.cobros, porConfirmar: x.porConfirmar, devuelto: x.devuelto, respuesta: r, nota: r === 'no' && inp ? inp.value.trim() : '' };
           }) : null;
           E.dinero.cierres.push({ caja: id, fecha: ahora, abrio: (E.dinero.cajas[id] || {}).abierta, esperado: esperado, contado: est.contado, nota: nota, quien: quien, aCiegas: !ve, notas: notas.length,
-            sinCobrar: noCobradas, cobraron: reparto, sunat: sunat ? { pendientes: sunat.pendientes, rechazados: sunat.rechazados } : null, billeteras: billeteras });
+            sinCobrar: noCobradas, cobraron: reparto, sunat: sunat ? { pendientes: sunat.pendientes, rechazados: sunat.rechazados } : null, billeteras: billeteras,
+            // Propuesta (8-dic-2026): lo que entró y salió por «Su caja», para el día de la sede
+            entradas: entradas, salidas: redondo(-salidas),
+            // Propuesta: la venta descartada sigue entera en el punto de venta; aquí basta con saber cuál fue
+            descartadas: descartadas.map(function (x) { return { id: x.id, hora: x.hora, quien: x.quien, armaba: x.armaba, unidades: x.unidades, total: x.total }; }) });
           E.dinero.cajas[id] = { abierta: null, cerrada: ahora, quien: quien };
           if (fueraDe(d)) (E.porResolver = E.porResolver || []).push({ id: 'pr-' + ahora + '-cierre', tipo: 'cierre', fecha: ahora, caja: id, monto: d, quien: quien, texto: nota });
           C.guardar(); C.cerrarTodo(); C.resolver();
@@ -784,6 +914,11 @@
       document.getElementById('contenido').scrollTop = y;
       var b = document.querySelector('[data-accion="filtro-lugar"][data-valor="' + vista.lugar + '"]'); if (b) b.focus({ preventScroll: true });
     },
-    'cuadrar-banco': function () { C.aviso('Llega pronto: suba el extracto del banco y marcamos lo que cuadra.', { icono: 'landmark' }); }
+    // Lleva a «Bancos y conciliación». El botón se dibuja solo si quien mira abre esa pantalla (C.abre); si quedó
+    // a la vista de un dibujo anterior y el plan ya no la trae, no hace nada: lo que el plan no trae no se ofrece
+    'cuadrar-banco': function () { if (C.abre('bancos')) C.ir('bancos'); }
   });
+  // Abre, cierra y pasa dinero quien lleva la caja; da el día por revisado quien autoriza. Son las mismas
+  // condiciones con que se dibujan los botones: así tampoco se ejecutan si un botón quedó a la vista
+  Object.assign(D.permisosAcciones, { 'abrir-caja': 'caja', 'cerrar-caja': 'caja', 'pasar-dinero': 'caja', 'dia-revisado': 'autorizar' });
 })();

@@ -13,7 +13,11 @@
    - RF-CAT-08 y RF-NEG-05: el ajuste de stock queda propuesto y lo aprueba o lo
      rechaza otra persona (pantalla «stock-ajustes»).
    - RF-CAT-09: el costo se corrige con motivo y deja su historia.
-   - RF-CAT-03: «costo por completar» y la misma hoja subida dos veces. */
+   - RF-CAT-03: «costo por completar» y la misma hoja subida dos veces.
+   Lo que el plan no trae no aparece (8-dic-2026): sin las promociones no sale el
+   precio por mayor; sin «Cambiar precios en lote», ni el enlace ni las casillas
+   del catálogo; y los enlaces a pantallas que el plan no trae no salen. Los
+   datos se siguen viendo. Los planes se comparan solo en Ajustes, «Su plan». */
 
 (function () {
   'use strict';
@@ -288,6 +292,11 @@
   var POR_COMPLETAR = '<span class="estado aviso">' + C.ic('alert') + '<span>Costo por completar</span></span>';
   // El precio por mayor que se quitó sigue anotado, con su estado: nada se borra
   function mayorDe(p) { return p.mayor && p.mayor.estado !== 'inactivo' ? p.mayor : null; }
+  /* Lo que el plan no trae no aparece (cambio del 8-dic-2026). Un enlace a otra pantalla sale solo si esa pantalla se
+     abre: existe, viene con el plan, su módulo está prendido y el rol la ve (C.abre). Si no, el dato se sigue viendo y
+     el enlace no sale, sin candado. «dondeVer» es el enlace suelto; «entreParentesis», el que cierra una frase */
+  function dondeVer(ruta, html) { return C.abre(ruta) ? '<a class="enlace" href="#' + e(ruta) + '">' + html + '</a>' : ''; }
+  function entreParentesis(ruta, t) { return C.abre(ruta) ? ' (<a href="#' + e(ruta) + '">' + e(t) + '</a>)' : ''; }
 
   /* ---------- El código de barras de fábrica (RF-CAT-05) ---------- */
   function barrasFab(p, clave) { return (p.barrasFabrica || {})[clave] || ''; }
@@ -378,7 +387,8 @@
   function pasa(p, g) {
     // Propuesta: lo que se unió a otro producto ya no sale en el catálogo; su ficha sigue a mano desde el que se quedó
     if (p.estado === 'eliminado') return false;
-    if (g === 'inactivos') return !p.activo;
+    // Un servicio que usa la caja (la comisión de la tarjeta, pdv.js) vive desactivado entre los productos: no es una prenda
+    if (g === 'inactivos') return !p.activo && !p.servicio;
     if (!p.activo) return false;
     if (g === 'poco') return hayPoco(p);
     if (g === 'sin-costo') return sinCosto(p);
@@ -407,11 +417,13 @@
     var f = C.E.filtros.productos;
     var opt = function (v, t) { return '<option value="' + v + '"' + (f.orden === v ? ' selected' : '') + '>' + e(t) + '</option>'; };
     var html = '<div class="pagina">' +
-      C.encabezado({ titulo: 'Productos', acciones: !puedeCrear() ? '' :
+      // El título es el nombre de su fila del menú, «Catálogo» (EX-22)
+      C.encabezado({ titulo: 'Catálogo', acciones: !puedeCrear() ? '' :
         '<a class="btn btn-2" href="#importar">' + C.ic('sheet') + '<span class="solo-compu">Cargar desde hoja de cálculo</span><span class="solo-cel">Cargar</span></a>' +
         '<a class="btn btn-principal" href="#producto-nuevo">' + C.ic('plus') + 'Crear producto</a>' }) +
       avisoPropuestos(C.ajustesPorAprobar()) +
-      '<div class="chips chips-desliza" id="prod-chips" role="group" aria-label="Filtros guardados"></div>' +
+      // Propuesta: en la computadora los filtros bajan de renglón y se ven todos, también «Desactivados» (estilo.css, pr-chips)
+      '<div class="chips chips-desliza pr-chips" id="prod-chips" role="group" aria-label="Filtros guardados"></div>' +
       '<div class="filtros">' +
         '<div class="campo"><label for="fp-q">Buscar productos</label><div class="control-ico">' + C.ic('search') +
           '<input class="control" id="fp-q" data-entrada="f-prod" data-campo="q" value="' + e(f.q) + '" placeholder="Nombre, código o código de barras"></div></div>' +
@@ -422,7 +434,7 @@
       '</div>' +
       '<div id="prod-res" class="bloque"></div>' +
     '</div>';
-    C.pantalla({ titulo: 'Productos', activo: 'productos', html: html });
+    C.pantalla({ titulo: 'Catálogo', activo: 'productos', html: html });
     pintarCatalogo();
   });
 
@@ -499,10 +511,11 @@
         '<span class="pr-paginas">' + loteListaHTML() + '<button class="enlace" data-accion="exportar-prod">' + C.ic('download', 'ic-16') + 'Exportar esta lista</button></span></div>' +
     '</div>';
   }
-  // Propuesta: cambiar los precios de toda la lista que se ve. Sin la función en el plan, la opción sale con su candado
+  /* Propuesta: cambiar los precios de toda la lista que se ve. Lo que el plan no trae no aparece (cambio del
+     8-dic-2026): sin la función «precios-lote» no sale este enlace, ni las casillas ni la barra de los elegidos
+     («conSel», arriba). Los planes se comparan solo en Ajustes, «Su plan» */
   function loteListaHTML() {
-    if (!puedeCrear()) return '';
-    if (!C.tieneFuncion('precios-lote')) return '<span class="pr-candado">' + C.ic('lock', 'ic-16') + '<span>Cambiar precios en lote. <a href="#ajustes-plan-cambiar">Viene con el plan ' + e(C.planCon('precios-lote').nombre) + '</a></span></span>';
+    if (!puedeCrear() || !C.tieneFuncion('precios-lote')) return '';
     return '<button class="enlace" data-accion="pr-lote-lista">' + C.ic('percent', 'ic-16') + 'Cambiar precios de esta lista</button>';
   }
 
@@ -527,6 +540,13 @@
   C.ruta(/^producto-(.+)$/, function (id) {
     var p = C.producto(id);
     if (!p) { C.rutas['no-existe'](); return; }
+    // Un servicio que cobra la caja (la comisión de la tarjeta, pdv.js) no es una prenda: no tiene stock ni se activa
+    if (p.servicio) {
+      C.pantalla({ titulo: p.nombre, activo: 'productos', html: '<div class="pagina">' + C.encabezado({ volver: ['productos', 'Productos'], titulo: p.nombre }) +
+        '<div class="tarjeta-plana">' + C.vacio({ icono: 'info', titulo: 'Es un servicio de la caja, no una prenda', texto: 'No tiene stock ni sale en el catálogo. La caja lo suma sola a la venta cuando corresponde.',
+          boton: '<a class="btn btn-2" href="#productos">Ver productos</a>' }) + '</div></div>' });
+      return;
+    }
     if (fichaId !== id) { vista = { pestana: 'stock', sede: 'todas', mov: 'todas', movN: 30 }; fichaId = id; }
     var g = C.ganancia(p.precio, p.costo), total = C.stockTotal(p), est = estadoStock(p);
     var sedesCon = D.sedes.filter(function (s) { return C.stockTotal(p, s.id) > 0; }).length;
@@ -600,8 +620,9 @@
   // El total de arriba no cambia: lo separado está dentro de él y lo de las ferias, fuera.
   function otrosLugaresHTML(p, sede) {
     var ped = porPedidos(p, null, sede), fer = enFerias(p, null);
-    return (ped ? '<p class="aviso info">' + C.ic('inbox', 'ic-16') + '<span><b>Separado por pedidos: ' + C.prendas(ped) + '.</b> ' + (ped === 1 ? 'Sigue' : 'Siguen') + ' en el stock de la sede hasta que el pedido se entregue. <a class="enlace" href="#pedidos">Ver los pedidos</a></span></p>' : '') +
-      (fer ? '<p class="aviso info">' + C.ic('tent', 'ic-16') + '<span><b>En ferias: ' + C.prendas(fer) + '.</b> ' + (fer === 1 ? 'Salió' : 'Salieron') + ' de sus sedes y no se ' + (fer === 1 ? 'cuenta' : 'cuentan') + ' en el stock de arriba. <a class="enlace" href="#ferias">Ver las ferias</a></span></p>' : '');
+    // Lo separado y lo que está en ferias se sigue contando aunque el plan ya no traiga los canales; solo el enlace se va
+    return (ped ? '<p class="aviso info">' + C.ic('inbox', 'ic-16') + '<span><b>Separado por pedidos: ' + C.prendas(ped) + '.</b> ' + (ped === 1 ? 'Sigue' : 'Siguen') + ' en el stock de la sede hasta que el pedido se entregue. ' + dondeVer('pedidos', 'Ver los pedidos') + '</span></p>' : '') +
+      (fer ? '<p class="aviso info">' + C.ic('tent', 'ic-16') + '<span><b>En ferias: ' + C.prendas(fer) + '.</b> ' + (fer === 1 ? 'Salió' : 'Salieron') + ' de sus sedes y no se ' + (fer === 1 ? 'cuenta' : 'cuentan') + ' en el stock de arriba. ' + dondeVer('ferias', 'Ver las ferias') + '</span></p>' : '');
   }
   // RF-CAT-08: lo propuesto que espera a otra persona, en el catálogo y en la ficha de cada producto.
   // Quien no ajusta stock ve solo lo que propuso él
@@ -620,15 +641,21 @@
     if (!C.separacionesCon) return '';
     var ss = C.separacionesCon(p.id, null, sede), n = C.reservado(p, null, sede);
     if (!ss.length) return '';
+    // El nombre del cliente lleva a su separación solo si el plan trae las separaciones; si no, queda como texto
     return '<p class="aviso info">' + C.ic('lock', 'ic-16') + '<span>' + (n === 1 ? '1 prenda está separada' : n + ' prendas están separadas') + ' para ' + ss.map(function (s) {
-      return '<a class="enlace" href="#separacion-' + e(s.id) + '">' + e(C.cliente(s.cliente).nombre.split(' ')[0]) + '</a>';
+      var quien = e(C.cliente(s.cliente).nombre.split(' ')[0]);
+      return C.abre('separacion-' + s.id) ? '<a class="enlace" href="#separacion-' + e(s.id) + '">' + quien + '</a>' : quien;
     }).join(', ') + '. Siguen en el stock, pero la caja no las vende a otro cliente.</span></p>';
   }
 
   function pPrecios(p) {
     var ve = veCosto(), puede = C.yoPuedo('productos'), g = ve ? C.ganancia(p.precio, p.costo) : null;
     var distintos = Object.keys(p.precios || {}).length;
-    return '<div class="dos-col c1-precios"><div class="bloque">' +
+    // El costado: el precio por mayor y las promociones solo salen si el plan las trae, y «Cómo se calcula», con el
+    // costo. Si no queda nada, la pestaña va en una sola columna y no deja un hueco a la derecha
+    var lado = mayorHTML(p) + promosHTML(p) +
+      (!ve ? '' : '<section class="tarjeta bloque"><h2>Cómo se calcula</h2><p class="medio" style="margin:0">Lo que gana es el precio menos lo que le cuesta. El costo sale del promedio de sus compras: si la última vez pagó más, el costo sube un poco.</p></section>');
+    return '<div' + (lado ? ' class="dos-col c1-precios"' : '') + '><div class="bloque">' +
       (puede ? '' : soloLeeHTML('Usted ve los precios. Los cambia', 'productos')) +
       '<section class="tarjeta bloque"><h2>Precio de venta</h2><div class="fila-campos">' +
         '<div class="campo"><label for="pp-precio">Precio</label><input class="control control-monto" id="pp-precio" inputmode="decimal" value="' + e(C.soles(p.precio)) + '" data-cambio="prod-precio" data-id="' + p.id + '" data-campo="precio"' + (puede ? '' : ' disabled') + '><span class="campo__nota">Con IGV incluido.</span></div>' +
@@ -645,9 +672,7 @@
         C.matriz({ p: p, valor: function (k) { return (p.precios || {})[k]; }, entrada: 'precio-var', attrs: 'data-id="' + p.id + '"', leer: !puede, totales: false, decimal: true,
           placeholder: C.numero(p.precio), formato: function (n) { return n.toFixed(2); } }) +
       '</section>' : '') + (ve ? costosHTML(p) : '') + historiaPrecioHTML(p) +
-      '</div><aside class="bloque">' + mayorHTML(p) + promosHTML(p) +
-        (!ve ? '' : '<section class="tarjeta bloque"><h2>Cómo se calcula</h2><p class="medio" style="margin:0">Lo que gana es el precio menos lo que le cuesta. El costo sale del promedio de sus compras: si la última vez pagó más, el costo sube un poco.</p></section>') +
-      '</aside></div>';
+      '</div>' + (lado ? '<aside class="bloque">' + lado + '</aside>' : '') + '</div>';
   }
 
   /* Propuesta: el precio mínimo del producto (C.precioMinimo). La caja lo pide si la regla «Precio mínimo por producto»
@@ -680,10 +705,11 @@
     '</section>';
   }
 
-  // Ola 3: el precio por mayor de este producto (viene con las promociones del plan)
+  /* Ola 3: el precio por mayor de este producto. Viene con las promociones del plan, y lo que el plan no trae no
+     aparece (cambio del 8-dic-2026): sin ellas no sale esta sección, ni candado ni enlace a los planes. El precio
+     por mayor que el producto ya tenía queda guardado como está; la caja no lo aplica (tienda.js, C.mejorPrecio) */
   function mayorHTML(p) {
-    if (!C.tieneFuncion('promos')) return '<section class="tarjeta bloque"><h2>Precio por mayor</h2><p class="medio" style="margin:0">' + C.ic('lock', 'ic-16') + ' Viene con las promociones, que no están en su plan.</p>' +
-      '<a class="enlace" href="#ajustes-plan-cambiar">' + C.ic('arrow-right', 'ic-16') + 'Ver los planes</a></section>';
+    if (!C.tieneFuncion('promos')) return '';
     var m = mayorDe(p), quitado = p.mayor && !m ? p.mayor : null, puede = C.yoPuedo('productos');
     if (!puede) return '<section class="tarjeta bloque"><h2>Precio por mayor</h2><p class="medio" style="margin:0">' + (m ? 'Desde ' + C.prendas(m.desde) + ' del mismo modelo, ' + C.soles(m.precio) + ' cada una.' : 'Este producto no tiene precio por mayor.') + '</p></section>';
     return '<section class="tarjeta bloque"><div class="bloque__enc"><h2>Precio por mayor</h2>' + (m ? '<span class="etiqueta">Activo</span>' : '') + '</div>' +
@@ -718,7 +744,7 @@
     if (!ps.length) return '';
     return '<section class="tarjeta bloque"><h2>Promociones</h2><div>' + ps.map(function (pr) {
       return '<div class="fila-ajuste"><span class="fila-ajuste__texto"><b>' + e(pr.nombre) + '</b><span class="suave chico">' + e(C.estadoPromo(pr).t) + '</span></span></div>';
-    }).join('') + '</div><a class="enlace" href="#promociones">' + C.ic('tag', 'ic-16') + 'Ver las promociones</a></section>';
+    }).join('') + '</div>' + dondeVer('promociones', C.ic('tag', 'ic-16') + 'Ver las promociones') + '</section>';
   }
 
   /* Los movimientos de stock: de un producto (su ficha) o de toda la tienda («Movimientos de stock», propuesta).
@@ -726,7 +752,8 @@
      ficha (ventas y compras); «doc» lleva a lo que lo originó, también cuando lo dejó otro módulo */
   function movimientosDe(soloId) {
     var lista = [], prov = function (c) { return C.proveedor(c.prov).nombre.split(' ').slice(0, 2).join(' '); };
-    var es = function (id) { return !soloId || id === soloId; };
+    // Un servicio que vende la caja (la comisión de la tarjeta, pdv.js) no tiene stock: su línea no es un movimiento
+    var es = function (id) { var p = C.producto(id); return (!soloId || id === soloId) && !(p && p.servicio); };
     var enHistorial = function (x, empieza) { return (x.historial || []).filter(function (h) { return String(h.texto).indexOf(empieza) === 0; }).pop() || null; };
     C.E.ventas.forEach(function (v) {
       v.lineas.forEach(function (l) {
@@ -818,7 +845,8 @@
       (lista.length ? '<div class="tabla-caja"><div class="tabla-scroll"><table class="tabla"><thead><tr><th>Fecha</th><th>Qué pasó</th><th>Talla y color</th><th>Sede</th><th class="der">Cantidad</th></tr></thead><tbody>' +
         lista.slice(0, vista.movN).map(function (m) {
           return '<tr><td class="num" style="font-size:var(--t-small)">' + C.fecha(m.fecha) + ' ' + C.hora(m.fecha) + '</td>' +
-            '<td>' + (m.enlace ? '<a href="#' + m.enlace + '">' + e(m.texto) + '</a>' : e(m.texto)) + '</td>' +
+            // La compra importada lleva a su importación («doc»): sin esa pantalla en el plan, el movimiento queda sin enlace
+            '<td>' + (m.enlace && C.abre(m.doc || m.enlace) ? '<a href="#' + m.enlace + '">' + e(m.texto) + '</a>' : e(m.texto)) + '</td>' +
             '<td>' + e(C.etiquetaVariante(p, m.clave) || 'Única') + '</td><td>' + e(C.sede(m.sede).nombre) + '</td>' +
             '<td class="der num peso" style="color:' + (m.cant > 0 ? 'var(--correcto)' : 'var(--tinta)') + '">' + (m.cant > 0 ? '+' : '−') + C.numero(Math.abs(m.cant)) + '</td></tr>';
         }).join('') + '</tbody></table></div>' +
@@ -830,18 +858,22 @@
   }
 
   function pDatos(p) {
-    var descr = C.E.atributos.filter(function (a) { return !a.separa; });
+    // Los datos los cambia quien tiene el permiso de productos; los demás los ven, como los precios
+    var descr = C.E.atributos.filter(function (a) { return !a.separa; }), puede = C.yoPuedo('productos'), no = puede ? '' : ' disabled';
     return '<div class="dos-col dos-col-par"><div class="bloque">' +
       '<section class="tarjeta bloque"><h2>Datos del producto</h2>' +
-        '<div class="campo"><label for="pd-nombre">Nombre</label><input class="control" id="pd-nombre" value="' + e(p.nombre) + '" data-cambio="prod-dato" data-id="' + p.id + '" data-campo="nombre"></div>' +
-        '<div class="fila-campos"><div class="campo"><label for="pd-cat">Categoría</label><select class="control" id="pd-cat" data-cambio="prod-dato" data-id="' + p.id + '" data-campo="cat">' +
+        (puede ? '' : soloLeeHTML('Usted ve los datos. Los cambia', 'productos')) +
+        '<div class="campo"><label for="pd-nombre">Nombre</label><input class="control" id="pd-nombre" value="' + e(p.nombre) + '" data-cambio="prod-dato" data-id="' + p.id + '" data-campo="nombre"' + no + '></div>' +
+        '<div class="fila-campos"><div class="campo"><label for="pd-cat">Categoría</label><select class="control" id="pd-cat" data-cambio="prod-dato" data-id="' + p.id + '" data-campo="cat"' + no + '>' +
           D.categorias.map(function (c) { return '<option value="' + c.id + '"' + (p.cat === c.id ? ' selected' : '') + '>' + e(c.nombre) + '</option>'; }).join('') + '</select></div>' +
-          '<div class="campo"><label for="pd-codigo">Código</label><input class="control mono" id="pd-codigo" value="' + e(p.codigo) + '" data-cambio="prod-dato" data-id="' + p.id + '" data-campo="codigo"></div></div>' +
+          '<div class="campo"><label for="pd-codigo">Código</label><input class="control mono" id="pd-codigo" value="' + e(p.codigo) + '" data-cambio="prod-dato" data-id="' + p.id + '" data-campo="codigo"' + no + '></div></div>' +
         '<div class="fila-campos">' + descr.map(function (a) {
-          return '<div class="campo"><label for="pd-' + a.id + '">' + e(a.nombre) + '</label><select class="control" id="pd-' + a.id + '" data-cambio="prod-desc" data-id="' + p.id + '" data-a="' + a.id + '"><option value="">Sin elegir</option>' +
+          return '<div class="campo"><label for="pd-' + a.id + '">' + e(a.nombre) + '</label><select class="control" id="pd-' + a.id + '" data-cambio="prod-desc" data-id="' + p.id + '" data-a="' + a.id + '"' + no + '><option value="">Sin elegir</option>' +
             a.valores.filter(function (v) { return v.activo || (p.datos && p.datos[a.id] === v.nombre); }).map(function (v) { return '<option' + (p.datos && p.datos[a.id] === v.nombre ? ' selected' : '') + '>' + e(v.nombre) + '</option>'; }).join('') + '</select></div>';
         }).join('') + '</div>' +
-        '<p class="suave chico" style="margin:0">Cada cambio se guarda solo.</p>' +
+        // Propuesta: los campos a su medida de la ficha del producto (personalizar.js). Quien no cambia productos solo los ve
+        (C.camposFichaHTML ? C.camposFichaHTML('producto', p.id, { soloVer: !puede }) : '') +
+        (puede ? '<p class="suave chico" style="margin:0">Cada cambio se guarda solo.</p>' : '') +
         // Propuesta: los productos repetidos que se unieron a este
         (unidosA(p).length ? '<p class="suave chico" style="margin:0">Se le ' + (unidosA(p).length === 1 ? 'unió ' : 'unieron ') + unidosA(p).map(function (x) { return '<a href="#producto-' + e(x.id) + '">' + e(x.nombre) + '</a>'; }).join(', ') +
           '. Sus etiquetas siguen sirviendo en la caja.</p>' : '') +
@@ -883,7 +915,7 @@
     var conColor = p.ejes.some(function (x) { return C.atributo(x.a).tipo === 'color'; });
     var sube = puede && p.ejes.length < 2;
     return '<section class="tarjeta bloque"><div class="bloque__enc"><h2>Tallas y colores</h2>' +
-        (p.ejes.length ? '<button class="btn btn-2" data-accion="agregar-valor-prod" data-id="' + p.id + '">' + C.ic('plus') + 'Agregar</button>' : '') + '</div>' +
+        (p.ejes.length && puede ? '<button class="btn btn-2" data-accion="agregar-valor-prod" data-id="' + p.id + '">' + C.ic('plus') + 'Agregar</button>' : '') + '</div>' +
       (p.ejes.length ? p.ejes.map(function (eje) {
           return '<div class="bloque" style="gap:8px"><span class="rotulo">' + e(C.atributo(eje.a).nombre) + '</span><div class="valores">' + eje.v.map(function (v) { return '<span class="valor">' + C.valorHTML(eje.a, v) + '</span>'; }).join('') + '</div></div>';
         }).join('') : '<p class="medio" style="margin:0">Es uno solo: no lleva talla ni color.</p>') +
@@ -1123,6 +1155,7 @@
       C.guardar();
     },
     'prod-dato': function (el) {
+      if (!C.yoPuedo('productos')) { C.resolver(); return; }
       var p = C.producto(el.dataset.id), campo = el.dataset.campo, antes = p[campo], v = el.value.trim();
       if (!v) { el.value = antes; return; }
       p[campo] = campo === 'codigo' ? v.toUpperCase() : v;
@@ -1130,6 +1163,7 @@
       C.aviso('Guardado.', { boton: 'Deshacer', fn: function () { p[campo] = antes; C.guardar(); C.resolver(); } });
     },
     'prod-desc': function (el) {
+      if (!C.yoPuedo('productos')) { C.resolver(); return; }
       var p = C.producto(el.dataset.id);
       p.datos = p.datos || {};
       if (el.value) p.datos[el.dataset.a] = el.value; else delete p.datos[el.dataset.a];
@@ -1533,10 +1567,11 @@
   function pendientesNivel(p) {
     var l = [], sep = C.reservado ? C.reservado(p) : 0, ped = porPedidos(p), fer = enFerias(p);
     var comp = C.E.compras.filter(function (c) { return !c.anulada && c.ingreso === 'pendiente' && c.lineas.some(function (x) { return x.p === p.id; }); }).length;
-    if (comp) l.push((comp === 1 ? 'una compra por recibir' : comp + ' compras por recibir') + ' (<a href="#compras">Compras</a>)');
-    if (sep) l.push(C.prendas(sep) + (sep === 1 ? ' separada' : ' separadas') + ' para un cliente (<a href="#separaciones">Separaciones</a>)');
-    if (ped) l.push(C.prendas(ped) + ' en pedidos por entregar (<a href="#pedidos">Pedidos</a>)');
-    if (fer) l.push(C.prendas(fer) + ' en una feria (<a href="#ferias">Ferias</a>)');
+    // Lo que espera se dice siempre; el enlace a su pantalla, solo si el plan la trae
+    if (comp) l.push((comp === 1 ? 'una compra por recibir' : comp + ' compras por recibir') + entreParentesis('compras', 'Compras'));
+    if (sep) l.push(C.prendas(sep) + (sep === 1 ? ' separada' : ' separadas') + ' para un cliente' + entreParentesis('separaciones', 'Separaciones'));
+    if (ped) l.push(C.prendas(ped) + ' en pedidos por entregar' + entreParentesis('pedidos', 'Pedidos'));
+    if (fer) l.push(C.prendas(fer) + ' en una feria' + entreParentesis('ferias', 'Ferias'));
     return l;
   }
   C.ruta(/^nivel-(.+)$/, function (id) {
@@ -2581,7 +2616,8 @@
     return corto.length && corto.every(function (w) { return largo.indexOf(w) >= 0; }) ? 'Tienen casi el mismo nombre.' : '';
   }
   function parecidos() {
-    var x = S(), l = C.E.productos.filter(function (p) { return p.estado !== 'eliminado'; }), pares = [];
+    // El servicio escondido de la caja no es una prenda: no se une con nada
+    var x = S(), l = C.E.productos.filter(function (p) { return p.estado !== 'eliminado' && !p.servicio; }), pares = [];
     for (var i = 0; i < l.length; i++) for (var j = i + 1; j < l.length; j++) {
       var k = [l[i].id, l[j].id].sort().join('|'), por = x.noSon.indexOf(k) < 0 ? porQueRepetidos(l[i], l[j]) : '';
       if (por) pares.push({ a: l[i], b: l[j], por: por, clave: k });
@@ -2618,7 +2654,7 @@
     if (faltan.length) return '<b>' + e(queda.nombre) + ' no tiene ' + e(faltan.map(function (v) { return C.etiquetaVariante(sale, v.clave) || 'ese modelo sin talla ni color'; }).join(', ')) + '.</b> ' +
       'Agréguelo en sus datos o elija que se quede el otro.';
     var esperan = pendientesNivel(sale), aj = C.ajustesPorAprobar().filter(function (a) { return a.p === sale.id; }).length;
-    if (aj) esperan.push((aj === 1 ? 'un ajuste' : aj + ' ajustes') + ' por aprobar (<a href="#stock-ajustes">Ajustes de stock</a>)');
+    if (aj) esperan.push((aj === 1 ? 'un ajuste' : aj + ' ajustes') + ' por aprobar' + entreParentesis('stock-ajustes', 'Ajustes de stock'));
     return esperan.length ? '<b>Todavía no se puede unir.</b> ' + e(sale.nombre) + ' tiene ' + esperan.join(', ') + '. Termine eso primero.' : '';
   }
   function abrirUnir(a, b) {
@@ -2821,6 +2857,8 @@
   Object.assign(D.permisosAcciones, {
     'pr-lote-elegidos': 'productos', 'pr-lote-lista': 'productos', 'pl-aplicar': 'productos', 'pl-cancelar': 'productos',
     'pr-unir': 'productos', 'pr-no-son': 'productos', 'pr-otro-codigo': 'productos', 'pr-quitar-codigo': 'productos', 'pr-foto-quitar': 'productos',
+    // Sumar tallas o colores a un producto: el núcleo quita el botón a quien no tiene el permiso y frena el clic
+    'agregar-valor-prod': 'productos',
     'mv-exportar': 'exportar'
   });
   Object.assign(D.permisosRutas, {

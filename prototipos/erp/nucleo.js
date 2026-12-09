@@ -39,6 +39,16 @@
     var t = C.norm(texto);
     return C.norm(q).split(/\s+/).filter(Boolean).every(function (p) { return t.indexOf(p) >= 0; });
   };
+  /* Un nombre dentro de una frase: «Separaciones y vales» se lee «… le suma: separaciones y vales».
+     Baja la primera letra solo si la primera palabra tiene una sola mayúscula: «WhatsApp» y «SUNAT»
+     quedan como están. Un nombre que empieza con un nombre propio de una sola mayúscula (una marca, un
+     lugar) lo dice su dato con «nombrePropio: true», y tampoco se baja: aquí no se escribe ningún
+     nombre. «x»: el texto, o el dato que lleva su nombre en «t» (una función del plan, por ejemplo) */
+  C.enFrase = function (x) {
+    var dato = !!x && typeof x === 'object', t = String((dato ? x.t : x) || '');
+    if (dato && x.nombrePropio) return t;
+    return /^[A-ZÁÉÍÓÚÑ][^A-ZÁÉÍÓÚÑ\s]*(\s|$)/.test(t) ? t.charAt(0).toLowerCase() + t.slice(1) : t;
+  };
 
   /* ---------- Formatos: los escribe el formateador del idioma y el país (EX-19) ---------- */
   var fSoles = new Intl.NumberFormat(D.idioma, { style: 'currency', currency: D.moneda });
@@ -481,7 +491,8 @@
     (v.devoluciones || []).forEach(function (d) { var l = v.lineas[d.linea]; if (l) g -= d.cant * (l.precio - (l.costo || 0)); else if (d.tipo === 'nota') g -= d.monto; });
     return g;
   };
-  C.prendasVenta = function (v) { return v.lineas.reduce(function (a, l) { return a + l.cant; }, 0); };
+  // El recargo por pagar con tarjeta (l.cargo) es una línea de la venta, no una prenda
+  C.prendasVenta = function (v) { return v.lineas.reduce(function (a, l) { return a + (l.cargo ? 0 : l.cant); }, 0); };
   // Una sola frase por documento (EX-08)
   C.estadoVenta = function (v) {
     if (v.anulada) return { t: 'Anulada', tono: 'neutro', ic: 'ban' };
@@ -546,8 +557,44 @@
         r.push({ fecha: m.fecha, lugar: m.de, monto: -m.monto, tipo: 'pase', texto: 'Pasó a ' + C.lugar(m.a).nombre, sub: m.nota, quien: m.quien, mov: m });
         r.push({ fecha: m.fecha, lugar: m.a, monto: m.monto, tipo: 'pase', texto: 'Llegó de ' + C.lugar(m.de).nombre, sub: m.nota, quien: m.quien, mov: m });
       }
+      // Propuesta (8-dic-2026), «Su caja» del punto de venta: dinero que entra a la caja desde afuera del negocio, o que
+      // sale de ella sin ser un gasto ni un pase. «entrada» suma; «salida» y «retiro» (se lo llevó el dueño) restan
+      if (m.tipo === 'entrada' || m.tipo === 'salida' || m.tipo === 'retiro') {
+        var mo = C.motivoCaja(m);
+        r.push({ fecha: m.fecha, lugar: m.lugar, monto: m.tipo === 'entrada' ? m.monto : -m.monto, tipo: m.tipo, texto: C.fraseMovCaja(m), sub: mo && mo.nota ? '' : m.nota, quien: m.quien, mov: m });
+      }
     });
     return r.sort(function (a, b) { return b.fecha - a.fecha; });
+  };
+  // El motivo de una entrada o una salida de «Su caja» (D.motivosCaja), o null si ya no está en los datos
+  C.motivoCaja = function (m) {
+    var l = (D.motivosCaja || {})[m.tipo === 'entrada' ? 'entrada' : 'salida'] || [];
+    return l.find(function (x) { return x.id === m.motivo; }) || null;
+  };
+  // «Entrada: sencillo para el vuelto», «Salida: se lo llevó Rosa». Con «Otro», la frase es la nota de quien lo anotó
+  C.fraseMovCaja = function (m) {
+    var mo = C.motivoCaja(m) || {}, quien = m.persona ? C.persona(m.persona).corto : '';
+    var f = mo.nota && m.nota ? m.nota : mo.frase ? mo.frase.replace('{persona}', quien) : mo.t || m.nota || '';
+    return (m.tipo === 'entrada' ? 'Entrada' : 'Salida') + (f ? ': ' + f.charAt(0).toLowerCase() + f.slice(1) : ' de dinero');
+  };
+  // Cuánto entró y cuánto salió de una caja desde un momento, aparte de las ventas, los gastos y los pases
+  C.entradasYSalidas = function (caja, desde) {
+    var x = { entradas: 0, salidas: 0 };
+    C.movimientosDinero(desde).forEach(function (m) {
+      if (m.lugar !== caja) return;
+      if (m.tipo === 'entrada') x.entradas += m.monto;
+      if (m.tipo === 'salida' || m.tipo === 'retiro') x.salidas -= m.monto;
+    });
+    x.entradas = Math.round(x.entradas * 100) / 100; x.salidas = Math.round(x.salidas * 100) / 100;
+    return x;
+  };
+  // «Entradas de S/ 50.00 y salidas de S/ 120.00», o solo una de las dos, o nada
+  C.textoEntradasSalidas = function (x) {
+    var p = [];
+    if (x && x.entradas) p.push('entradas de ' + C.soles(x.entradas));
+    if (x && x.salidas) p.push('salidas de ' + C.soles(x.salidas));
+    var t = p.join(' y ');
+    return t ? t.charAt(0).toUpperCase() + t.slice(1) : '';
   };
   C.saldoLugar = function (id) {
     var base = C.lugar(id).saldo || 0;
@@ -691,10 +738,15 @@
     return !pide.negocio || (!!m && C.rol(m.rol).ambito === 'negocio');
   };
   C.puedeAccion = function (accion) { return C.cumple((D.permisosAcciones || {})[accion]); };
+  // Quién lo hace, en una frase. Con «alguno» nombra todos los permisos que sirven: «A», «B» o «C»
   C.textoSinPermiso = function (pide) {
     while (pide && pide.accion) pide = D.permisosAcciones[pide.accion];
-    var d = pide ? C.permisoDef(typeof pide === 'string' ? pide : pide.alguno ? pide.alguno[0] : pide.permiso) : null;
-    return 'Lo hace quien tiene el permiso «' + (d ? d.t : '') + '»' + (pide && pide.negocio ? ' en todo el negocio' : '') + '.';
+    var ids = !pide ? [] : typeof pide === 'string' ? [pide] : pide.alguno ? pide.alguno : [pide.permiso];
+    var ts = ids.map(function (id) { var d = C.permisoDef(id); return d ? '«' + d.t + '»' : ''; })
+      .filter(function (t, i, l) { return t && l.indexOf(t) === i; });
+    if (!ts.length) return 'Lo hace quien tiene el permiso para esto.';
+    var lista = ts.length > 1 ? ts.slice(0, -1).join(', ') + ' o ' + ts[ts.length - 1] : ts[0];
+    return 'Lo hace quien tiene el permiso ' + lista + (pide && pide.negocio ? ' en todo el negocio' : '') + '.';
   };
   C.rutaSinPermiso = function (h) {
     var R = D.permisosRutas || {};
@@ -821,9 +873,11 @@
         if (m) { fn = C.patrones[i][1]; arg = m[1]; break; }
       }
     }
-    var apagado = fn ? C.moduloApagado(h) : null;
-    var sin = fn && !apagado ? C.rutaSinPlan(h) : null, sinPermiso = fn && !apagado && !sin ? C.rutaSinPermiso(h) : null;
-    if (apagado) C.pantallaModuloApagado(apagado, h); else if (sin) C.pantallaSinPlan(sin, h); else if (sinPermiso) C.pantallaSinPermiso(sinPermiso.pide, sinPermiso); else (fn || C.rutas['no-existe'])(arg);
+    // Primero el plan: si no trae la pantalla, decir «módulo apagado» invitaría a prender algo que Módulos no
+    // lista (solo trae lo del plan). Después el módulo y al final el rol
+    var sin = fn ? C.rutaSinPlan(h) : null;
+    var apagado = fn && !sin ? C.moduloApagado(h) : null, sinPermiso = fn && !sin && !apagado ? C.rutaSinPermiso(h) : null;
+    if (sin) C.pantallaSinPlan(sin, h); else if (apagado) C.pantallaModuloApagado(apagado, h); else if (sinPermiso) C.pantallaSinPermiso(sinPermiso.pide, sinPermiso); else (fn || C.rutas['no-existe'])(arg);
     var cont = document.getElementById('contenido');
     if (cont) cont.scrollTop = 0;
     C.moverMarcas(document, true);
@@ -848,7 +902,7 @@
   var NAV = [
     { h: 'inicio', i: 'house', t: 'Inicio' },
     { g: 'ventas', i: 'store', t: 'Ventas', abierto: true, sub: [
-      { h: 'venta-nueva', i: 'store', t: 'Punto de venta' }, { h: 'ventas', i: 'receipt', t: 'Ventas hechas' },
+      { h: 'venta-nueva', i: 'store', t: 'Punto de venta', pide: 'vender' }, { h: 'ventas', i: 'receipt', t: 'Ventas hechas' },
       { h: 'cotizaciones', de: 'cotizacion-', i: 'sheet', t: 'Cotizaciones' },
       { h: 'separaciones', de: 'separacion-', i: 'hand-coins', t: 'Separaciones' }, { h: 'vales', de: 'vale-', i: 'credit-card', t: 'Vales' },
       { h: 'pedidos', de: 'pedido-', i: 'inbox', t: 'Pedidos' }, { h: 'comprobantes', de: 'nota-', i: 'file-text', t: 'Comprobantes' }] },
@@ -856,12 +910,12 @@
       { h: 'compras', i: 'shopping-bag', t: 'Compras hechas' }, { h: 'ordenes-compra', de: 'oc-', i: 'package-check', t: 'Órdenes de compra' },
       { h: 'pedidos-internos', de: 'pedido-interno-', i: 'inbox', t: 'Pedidos de su equipo' },
       { h: 'reposicion', i: 'trending-up', t: 'Reposición' },
-      { h: 'confeccion', de: 'orden-', i: 'shirt', t: 'Confección' }, { h: 'consignaciones', de: 'consignacion-', i: 'box', t: 'Consignación' },
-      { h: 'pagos-proveedores', i: 'banknote', t: 'Pagos a proveedores' }] },
+      // Lo que debe a sus proveedores está en Dinero, «Usted debe»: un solo lugar para pagar (EX-22)
+      { h: 'confeccion', de: 'orden-', i: 'shirt', t: 'Confección' }, { h: 'consignaciones', de: 'consignacion-', i: 'box', t: 'Consignación' }] },
     { g: 'productos', i: 'package', t: 'Productos', sub: [
       { h: 'productos', i: 'layers', t: 'Catálogo' }, { h: 'atributos', i: 'sliders', t: 'Atributos' },
       { h: 'promociones', de: 'promocion-', i: 'tag', t: 'Promociones' }, { h: 'etiquetas', i: 'barcode', t: 'Etiquetas' },
-      { h: 'conteos', de: 'conteo-', i: 'calculator', t: 'Conteos' }, { h: 'stock-ajustes', i: 'history', t: 'Ajustes de stock' },
+      { h: 'conteos', de: 'conteo-', i: 'calculator', t: 'Conteos' }, { h: 'stock-ajustes', i: 'history', t: 'Ajustes de stock', claves: 'por aprobar resueltos' },
       { h: 'movimientos', i: 'list', t: 'Movimientos de stock' },
       { h: 'traslados', de: 'traslado-', i: 'arrow-down-up', t: 'Traslados' },
       { h: 'guias', de: 'guia-', i: 'truck', t: 'Guías de remisión' }, { h: 'vehiculos', i: 'car', t: 'Vehículos y conductores' }] },
@@ -869,16 +923,30 @@
       { h: 'canales', i: 'message', t: 'WhatsApp e Instagram' }, { h: 'tienda-en-linea', i: 'store', t: 'Tienda en línea' },
       { h: 'ferias', de: 'feria-', i: 'map-pin', t: 'Ferias' }] },
     { g: 'clientes', i: 'users', t: 'Clientes', propio: true, sub: [
-      { h: 'clientes', i: 'users', t: 'Clientes y proveedores' }, { h: 'puntos', i: 'ticket', t: 'Programa de puntos' },
+      { h: 'clientes', i: 'users', t: 'Clientes y proveedores' },
+      // El nombre dice con qué premia hoy el negocio (fidelidad.js): «Programa de puntos» o «Tarjeta de sellos»
+      { h: 'puntos', i: 'ticket', get t() { return C.modoFidelidad && C.modoFidelidad() === 'sellos' ? 'Tarjeta de sellos' : 'Programa de puntos'; } },
       { h: 'campanas', de: 'campana-', i: 'send', t: 'Campañas' }] },
+    /* Dinero: una fila por cada cosa. Antes «Cobros y pagos» y «Cajas y su dinero» abrían la misma pantalla con
+       tres pestañas: dos caminos y tres nombres para un solo lugar. Ninguna pestaña lleva a otra fila del menú
+       (EX-22, 8-dic-2026, a pedido de la fundadora). «puede»: la fila sale solo si quien mira ve esa lista.
+       «cede»: la fila le da su lugar a esa otra pantalla cuando se abre. Así «Usted debe» es una sola: la sencilla,
+       o la completa cuando el plan la trae */
     { g: 'dinero', i: 'wallet', t: 'Dinero', sub: [
-      { h: 'cobros', i: 'wallet', t: 'Cobros y pagos' }, { h: 'cobros-dinero', i: 'landmark', t: 'Cajas y su dinero' }, { h: 'gastos', i: 'banknote', t: 'Gastos' }, { h: 'flujo-de-caja', i: 'trending-up', t: 'Flujo de caja' },
+      { h: 'cobros', de: 'cobros-deben', i: 'arrow-down-left', t: 'Le deben', claves: 'cobros cobrar deudas clientes', puede: function () { return !C.veSensible || C.veSensible('deuda'); } },
+      { h: 'cobros-debe', i: 'arrow-up-right', t: 'Usted debe', claves: 'pagos pagar proveedores deudas', cede: 'pagos-proveedores', puede: function () { return C.vePagos(); } },
+      { h: 'pagos-proveedores', i: 'arrow-up-right', t: 'Usted debe', claves: 'pagos a proveedores pagar deudas programados constancias', puede: function () { return C.vePagos(); } },
+      { h: 'cobros-dinero', i: 'landmark', t: 'Cajas y su dinero', claves: 'caja abrir cerrar efectivo yape banco su dinero pasar' }, { h: 'gastos', i: 'banknote', t: 'Gastos' }, { h: 'flujo-de-caja', i: 'trending-up', t: 'Flujo de caja' },
       { h: 'bancos', de: 'conciliacion-', i: 'credit-card', t: 'Bancos y conciliación' }] },
+    /* Reportes: cada fila es su pantalla, sin pestañas que lleven a las otras (EX-22). Quien no ve los reportes de
+       la tienda ve solo su turno: una fila, con ese nombre, y no dos que abren lo mismo */
     { g: 'reportes', i: 'chart', t: 'Reportes', sub: [
-      { h: 'reportes', i: 'chart', t: 'Ventas y ganancia' }, { h: 'reportes-dia', i: 'calendar', t: 'El día, caja por caja' },
+      { h: 'reportes', i: 'chart', t: 'Ventas y ganancia', claves: 'reportes', pide: 'reportes' },
+      { h: 'reportes-dia', i: 'calendar', get t() { return C.yoPuedo('reportes') ? 'El día, caja por caja' : 'Su turno'; } },
       { h: 'reportes-inventario', i: 'package', t: 'Inventario' }, { h: 'reportes-compras', i: 'shopping-bag', t: 'Compras' },
       { h: 'reportes-clientes', i: 'users', t: 'Clientes' }, { h: 'metas', i: 'trending-up', t: 'Metas de venta' },
-      { h: 'comisiones', i: 'hand-coins', t: 'Comisiones' }, { h: 'reportes-asientos', i: 'sheet', t: 'Asientos para su contador' }] },
+      { h: 'comisiones', i: 'hand-coins', t: 'Comisiones' },
+      { h: 'reportes-asientos', i: 'sheet', t: 'Asientos para su contador', puede: function () { return C.yoPuedo('reportes') && C.yoPuedo('ver-ganancia'); } }] },
     /* Su gente, en un solo lugar: quién entra al sistema y qué puede hacer, y el control de su
        personal. «pide»: la fila sale solo para quien cumple ese permiso. «propio»: si al grupo le
        queda una sola fila, sale con el nombre de esa fila y no con el del grupo. */
@@ -886,7 +954,7 @@
       { h: 'equipo', de: 'persona-', i: 'users', t: 'Su equipo' }, { h: 'roles', i: 'key-round', t: 'Roles y permisos', pide: 'equipo' },
       { h: 'personal', de: 'trabajador-', i: 'user', t: 'Trabajadores' }, { h: 'asistencia', i: 'clock', t: 'Asistencia' }, { h: 'horarios', i: 'calendar', t: 'Horarios' },
       { h: 'vacaciones', i: 'calendar-clock', t: 'Vacaciones y permisos' }, { h: 'adelantos', i: 'hand-coins', t: 'Adelantos y préstamos' },
-      { h: 'contratos', de: 'contrato-', i: 'file-text', t: 'Contratos' }, { h: 'planilla', de: 'planilla-', i: 'banknote', t: 'Planilla' }] },
+      { h: 'contratos', de: 'contrato-', i: 'file-text', get t() { return C.veContratos && !C.veContratos() ? 'Mi contrato' : 'Contratos'; } }, { h: 'planilla', de: 'planilla-', i: 'banknote', t: 'Planilla' }] },
     { g: 'control', i: 'shield-check', t: 'Control', propio: true, sub: [
       { h: 'aprobaciones', i: 'circle-check', t: 'Aprobaciones' }, { h: 'bitacora', i: 'history', t: 'Historial de cambios' },
       { h: 'reclamos', de: 'reclamo-', i: 'message', t: 'Libro de Reclamaciones' }, { h: 'vencimientos', i: 'calendar-clock', t: 'Vencimientos' }] }
@@ -895,24 +963,40 @@
   var navMarcada = '';
   // Una pantalla existe si tiene su ruta, con nombre o por patrón («cobros-dinero»)
   C.existeRuta = function (h) { return !!C.rutas[h] || C.patrones.some(function (p) { return p[0].test(h); }); };
-  // Una fila del menú sale si su pantalla existe, su módulo está prendido y el rol la puede abrir
-  function existe(h) { return C.existeRuta(h) && !C.moduloApagado(h) && !C.rutaSinPermiso(h); }
-  function sale(y) { return existe(y.h) && (!y.pide || C.cumple(y.pide)); }
+  /* Una fila del menú sale si su pantalla existe, su plan la trae, su módulo está prendido y el rol
+     la puede abrir. Lo que el plan no trae no aparece: ni fila, ni candado. Los planes se comparan en
+     un solo lugar, Ajustes, «Su plan» (cambio del 8-dic-2026, a pedido de la fundadora). */
+  function existe(h) { return C.existeRuta(h) && !C.rutaSinPlan(h) && !C.moduloApagado(h) && !C.rutaSinPermiso(h); }
+  function sale(y) { return existe(y.h) && (!y.pide || C.cumple(y.pide)) && (!y.puede || y.puede()) && !(y.cede && existe(y.cede)); }
+  // Para todas las pantallas: si quien mira puede abrir una ruta. Lo que no se abre no se ofrece
+  C.abre = existe;
+  // Las filas que el menú le muestra hoy a quien mira, con su nombre y su grupo. La prueba «cm» revisa con ellas
+  // que cada lugar tenga un solo camino y un solo nombre (EX-22)
+  C.filasMenu = function () {
+    var l = [];
+    NAV.forEach(function (x) { (x.sub || [x]).forEach(function (y) { if (sale(y)) l.push({ h: y.h, t: y.t, grupo: x.sub ? x.t : '' }); }); });
+    return l;
+  };
   // Qué entrada del menú es la de esta pantalla: primero su ruta, después lo que la pantalla dice
   function marcada(a) {
     var r = C.actual(), todas = [], porRuta = null, porActivo = null;
     NAV.forEach(function (x) { if (x.sub) x.sub.forEach(function (y) { todas.push(y); }); else todas.push(x); });
-    todas.forEach(function (x) { if (x.h === r || (!porRuta && x.de && r.indexOf(x.de) === 0)) porRuta = x; if (!porActivo && x.h === a) porActivo = x; });
+    // Si dos entradas calzan por el comienzo («pedido-» y «pedido-interno-»), manda la más larga
+    todas.forEach(function (x) {
+      if (x.h === r || (x.de && r.indexOf(x.de) === 0 && (!porRuta || (porRuta.h !== r && x.de.length > (porRuta.de || '').length)))) porRuta = x;
+      if (!porActivo && x.h === a) porActivo = x;
+    });
     if (porRuta) return porRuta.h;
     if (porActivo) return porActivo.h;
     var g = NAV.find(function (x) { return x.g === a; });
     return g ? g.sub[0].h : '';
   }
+  // La primera pantalla de un grupo que su rol abre (la pestaña del celular lleva ahí)
+  function primeraDe(g) { var x = NAV.find(function (n) { return n.g === g; }), s = x && x.sub.filter(sale)[0]; return s ? s.h : g; }
   // El grupo del menú al que pertenece una entrada
   function grupoDe(h) { var g = NAV.find(function (x) { return x.sub && x.sub.some(function (y) { return y.h === h; }); }); return g ? g.g : ''; }
-  function navItem(href, icono, texto, activo, candado) {
-    return '<a href="#' + href + '"' + (activo ? ' aria-current="page"' : '') + ' title="' + e(texto) + (candado ? ': no está en su plan' : '') + '">' + C.ic(icono) + '<span>' + e(texto) + '</span>' +
-      (candado ? C.ic('lock', 'ic-16 nav__candado') : '') + '</a>';
+  function navItem(href, icono, texto, activo) {
+    return '<a href="#' + href + '"' + (activo ? ' aria-current="page"' : '') + ' title="' + e(texto) + '">' + C.ic(icono) + '<span>' + e(texto) + '</span></a>';
   }
   C.pantalla = function (o) {
     document.title = 'Coddvisor | ' + o.titulo;
@@ -926,13 +1010,13 @@
       if (!x.sub) return sale(x) ? navItem(x.h, x.i, x.t, m === x.h) : '';
       var sub = x.sub.filter(sale);
       if (!sub.length) return '';
-      if (sub.length === 1) return x.propio ? navItem(sub[0].h, sub[0].i, sub[0].t, m === sub[0].h, C.rutaSinPlan(sub[0].h)) : navItem(sub[0].h, x.i, x.t, m === sub[0].h);
+      if (sub.length === 1) return x.propio ? navItem(sub[0].h, sub[0].i, sub[0].t, m === sub[0].h) : navItem(sub[0].h, x.i, x.t, m === sub[0].h);
       var dentro = sub.some(function (y) { return y.h === m; });
       // Un grupo se abre solo si la pantalla que se ve es suya. El que viene abierto de fábrica
       // cede su lugar cuando la pantalla es de otro grupo: así el menú no crece más que la ventana.
       var abierto = dentro || (pref[x.g] != null ? pref[x.g] : !!x.abierto && !enOtro);
       return '<button class="nav-grupo' + (dentro ? ' dentro' : '') + '" data-accion="nav-grupo" data-id="' + x.g + '" aria-expanded="' + abierto + '" title="' + e(x.t) + '">' + C.ic(x.i) + '<span>' + e(x.t) + '</span>' + C.ic('chevron-down', 'ic-16 chev') + '</button>' +
-        (abierto ? '<div class="sub">' + sub.map(function (y) { return navItem(y.h, y.i, y.t, m === y.h, C.rutaSinPlan && C.rutaSinPlan(y.h)); }).join('') + '</div>' : '');
+        (abierto ? '<div class="sub">' + sub.map(function (y) { return navItem(y.h, y.i, y.t, m === y.h); }).join('') + '</div>' : '');
     }).join('');
     var html =
       '<div class="shell">' +
@@ -957,8 +1041,8 @@
       '</header>' +
       '<main class="contenido" id="contenido">' + o.html + '</main>' +
       '<nav class="pestanas-celular" aria-label="Secciones">' +
-        tab('inicio', 'house', 'Inicio', m === 'inicio') + tab('venta-nueva', 'store', 'Ventas', grupoDe(m) === 'ventas') +
-        tab('compras', 'shopping-bag', 'Compras', grupoDe(m) === 'compras') + tab('productos', 'package', 'Productos', grupoDe(m) === 'productos') +
+        tab('inicio', 'house', 'Inicio', m === 'inicio') + tab(primeraDe('ventas'), 'store', 'Ventas', grupoDe(m) === 'ventas') +
+        tab(primeraDe('compras'), 'shopping-bag', 'Compras', grupoDe(m) === 'compras') + tab('productos', 'package', 'Productos', grupoDe(m) === 'productos') +
         '<button data-accion="mas-celular">' + C.ic('menu') + '<span>Más</span></button>' +
       '</nav>' +
       '</div>';
@@ -975,7 +1059,8 @@
     function tab(h, i, t, act) { return '<a href="#' + h + '"' + (act ? ' aria-current="page"' : '') + '>' + C.ic(i) + '<span>' + e(t) + '</span></a>'; }
   };
   /* Una pantalla que el plan de hoy no trae: dice qué es, desde qué plan viene y cómo probarla.
-     Nada se esconde: lo que ya hizo con esa función sigue guardado. */
+     Ninguna fila, botón ni enlace lleva aquí: se llega solo con un enlace directo, como un marcador o
+     una pantalla de una prueba gratis que terminó. Lo que ya hizo con esa función sigue guardado. */
   C.pantallaSinPlan = function (f, h) {
     if (!f || !f.id) f = C.funcionDeRuta(h);
     if (!f) { (C.rutas[h] || C.rutas['no-existe'])(); return; }
@@ -990,7 +1075,8 @@
         '<h2>Esto viene con el plan ' + e(con.nombre) + '</h2>' +
         '<p class="medio">' + e(f.d || '') + '</p>' +
         '<p class="suave">Hoy tiene el plan ' + e(plan.nombre) + '. El plan ' + e(con.nombre) + ' lo trae' + precio + '.' +
-          (otras.length ? ' También le suma: ' + otras.map(function (x) { return e(x.t.charAt(0).toLowerCase() + x.t.slice(1)); }).join('; ') + '.' : '') + '</p>' +
+          // Cada nombre, en minúscula dentro de la frase, salvo «WhatsApp», «SUNAT» o un nombre propio (C.enFrase)
+          (otras.length ? ' También le suma: ' + otras.map(function (x) { return e(C.enFrase(x)); }).join('; ') + '.' : '') + '</p>' +
         (puede
           ? '<div class="botones">' +
               (probar ? '<button class="btn btn-principal" data-accion="plan-probar" data-id="' + con.id + '" data-volver="' + e(h) + '">' + C.ic('layers') + 'Probarlo ' + con.prueba + ' días gratis</button>' : '') +
@@ -1198,28 +1284,27 @@
         { g: 'Acciones', t: 'Registrar una compra', d: 'Ingresar mercadería', icono: 'shopping-bag', puede: function () { return C.puedeComprar(); }, fn: function () { C.ir('compra-nueva'); } },
         { g: 'Acciones', t: 'Crear un producto', d: 'Con sus tallas y colores', icono: 'package', permiso: 'productos', fn: function () { C.ir('producto-nuevo'); } },
         { g: 'Acciones', t: 'Cargar productos desde una hoja de cálculo', d: 'Importar', icono: 'sheet', permiso: 'productos', fn: function () { C.ir('importar'); } },
-        { g: 'Acciones', t: 'Ver lo que le deben', d: 'Ventas por cobrar', icono: 'hand-coins', puede: function () { return !C.veSensible || C.veSensible('deuda'); }, fn: function () { E.filtros.ventas.guardado = 'porcobrar'; C.ir('ventas'); } },
+        { g: 'Acciones', t: 'Ver lo que le deben', d: 'Le deben', icono: 'hand-coins', puede: function () { return !C.veSensible || C.veSensible('deuda'); }, fn: function () { C.ir('cobros'); } },
         { g: 'Acciones', t: 'Ver lo que se está acabando', d: 'Productos', icono: 'alert', fn: function () { E.filtros.productos.guardado = 'poco'; C.ir('productos'); } },
-        { g: 'Ir a', t: 'Inicio', icono: 'house', fn: function () { C.ir('inicio'); } },
-        { g: 'Ir a', t: 'Ventas', d: 'Punto de venta', icono: 'store', permiso: 'vender', fn: function () { C.ir('venta-nueva'); } },
-        { g: 'Ir a', t: 'Ventas hechas', d: 'Por cobrar, anuladas, exportar', icono: 'receipt', fn: function () { C.ir('ventas'); } },
-        { g: 'Ir a', t: 'Compras', icono: 'shopping-bag', fn: function () { C.ir('compras'); } },
-        { g: 'Ir a', t: 'Productos', icono: 'layers', fn: function () { C.ir('productos'); } },
-        { g: 'Ir a', t: 'Atributos: tallas, colores y más', icono: 'sliders', fn: function () { C.ir('atributos'); } },
-        { g: 'Ir a', t: 'Ajustes de stock', d: 'Por aprobar y resueltos', icono: 'clock', fn: function () { C.ir('stock-ajustes'); } },
-        { g: 'Ir a', t: 'Clientes y proveedores', icono: 'users', fn: function () { C.ir('clientes'); } },
-        { g: 'Ir a', t: 'Cobros y pagos', icono: 'wallet', fn: function () { C.ir('cobros'); } },
-        { g: 'Ir a', t: 'Su dinero: cajas, Yape y banco', icono: 'banknote', fn: function () { C.ir('cobros-dinero'); } },
-        { g: 'Ir a', t: 'Reportes', icono: 'chart', fn: function () { C.ir('reportes'); } },
-        { g: 'Ir a', t: 'Su equipo', icono: 'users', fn: function () { C.ir('equipo'); } },
-        { g: 'Ir a', t: 'Roles y permisos', icono: 'shield-check', fn: function () { C.ir('roles'); } },
-        { g: 'Ir a', t: 'Ajustes', icono: 'settings', fn: function () { C.ir('ajustes'); } },
-        { g: 'Ir a', t: 'Reglas de su tienda', d: 'Topes, autorizaciones, la caja', icono: 'sliders', fn: function () { C.ir('ajustes-reglas'); } },
+        { g: 'Ir a', t: 'Inicio', icono: 'house', h: 'inicio', fn: function () { C.ir('inicio'); } },
+        // «Ir a» usa el mismo nombre que el menú: un lugar, un nombre (EX-22). «d» y «claves» ayudan a encontrarlo.
+        // «h»: el lugar al que lleva. Sale solo si ese lugar se le abre a quien busca, como su fila del menú
+        { g: 'Ir a', t: 'Punto de venta', d: 'Vender', claves: 'ventas caja cobrar', icono: 'store', permiso: 'vender', h: 'venta-nueva', fn: function () { C.ir('venta-nueva'); } },
+        { g: 'Ir a', t: 'Ventas hechas', d: 'Por cobrar, anuladas, exportar', icono: 'receipt', h: 'ventas', fn: function () { C.ir('ventas'); } },
+        { g: 'Ir a', t: 'Compras hechas', d: 'Compras', icono: 'shopping-bag', h: 'compras', fn: function () { C.ir('compras'); } },
+        { g: 'Ir a', t: 'Catálogo', d: 'Productos', icono: 'layers', h: 'productos', fn: function () { C.ir('productos'); } },
+        { g: 'Ir a', t: 'Atributos: tallas, colores y más', icono: 'sliders', h: 'atributos', fn: function () { C.ir('atributos'); } },
+        { g: 'Ir a', t: 'Clientes y proveedores', icono: 'users', h: 'clientes', fn: function () { C.ir('clientes'); } },
+        { g: 'Ir a', t: 'Ajustes', icono: 'settings', h: 'ajustes', fn: function () { C.ir('ajustes'); } },
+        { g: 'Ir a', t: 'Reglas de su tienda', d: 'Topes, autorizaciones, la caja', icono: 'sliders', h: 'ajustes-reglas', fn: function () { C.ir('ajustes-reglas'); } },
         { g: 'Acciones', t: 'Invitar a una persona', d: 'Su equipo', icono: 'user-plus', permiso: 'equipo', fn: function () { C.ir('equipo'); setTimeout(function () { C.invitar(); }, 150); } },
         { g: 'Acciones', t: 'Cerrar la caja', d: 'Contar y cuadrar', icono: 'calculator', permiso: 'caja', fn: function () { C.ir('cobros-dinero'); setTimeout(function () { C.cerrarCaja(C.sede(E.sesion.sede).caja); }, 150); } },
-        { g: 'Acciones', t: 'Anotar un gasto', d: 'Su dinero', icono: 'arrow-up-right', permiso: 'caja', fn: function () { C.ir('cobros-dinero'); setTimeout(function () { C.anotarGasto(); }, 150); } },
+        { g: 'Acciones', t: 'Anotar un gasto', d: 'Cajas y su dinero', icono: 'arrow-up-right', permiso: 'caja', fn: function () { C.ir('cobros-dinero'); setTimeout(function () { C.anotarGasto(); }, 150); } },
         { g: 'Acciones', t: oscuro ? 'Cambiar a modo claro' : 'Cambiar a modo oscuro', icono: oscuro ? 'sun' : 'moon', fn: function () { C.tema(); } }
-      ].concat(aSuGusto(), delMenu());
+      ].concat(aSuGusto(), delMenu()).filter(function (a, i, l) {
+        // «Ir a» lleva una sola vez a cada lugar (EX-22): si una fila del menú ya está escrita arriba, no se suma
+        return a.g !== 'Ir a' || !a.h || l.findIndex(function (b) { return b.g === 'Ir a' && b.h === a.h; }) === i;
+      });
     }
     /* Propuesta (ola 1): su pantalla a su gusto. «claves»: otras palabras con que se busca, que no se muestran */
     function aSuGusto() {
@@ -1229,27 +1314,31 @@
         { g: 'Acciones', t: 'Tamaño de letra', d: 'Hoy: ' + C.letra().t.toLowerCase(), claves: 'letra grande chica agrandar achicar zoom ver mejor', icono: C.iconoLetra(), fn: function () { C.elegirLetra(); } }
       ].concat(ayuda ? [{ g: 'Acciones', t: 'Cómo se usa esta pantalla', d: ayuda.titulo || '', claves: 'ayuda video explicar', icono: 'help', fn: function () { C.ayudaPantalla(); } }] : []);
     }
+    function seAbre(h) { var y = filaNav(h); return y ? sale(y) : C.abre(h); }
     // Las demás pantallas del menú: salen las que existen y cuyo módulo está prendido
     function delMenu() {
-      var ya = ['inicio', 'venta-nueva', 'ventas', 'compras', 'productos', 'atributos', 'clientes', 'cobros', 'reportes'], out = [];
+      var ya = ['inicio', 'venta-nueva', 'ventas', 'compras', 'productos', 'atributos', 'clientes'], out = [];
       NAV.forEach(function (x) {
         (x.sub || []).forEach(function (y) {
           if (ya.indexOf(y.h) >= 0 || !sale(y)) return;
-          out.push({ g: 'Ir a', t: y.t, d: x.t, icono: y.i, fn: function () { C.ir(y.h); } });
+          out.push({ g: 'Ir a', t: y.t, d: x.t, claves: y.claves, icono: y.i, h: y.h, fn: function () { C.ir(y.h); } });
         });
       });
-      if (C.rutas['ajustes-modulos']) out.push({ g: 'Ir a', t: 'Módulos', d: 'Prender y apagar lo que usa', icono: 'grid', fn: function () { C.ir('ajustes-modulos'); } });
+      if (C.rutas['ajustes-modulos']) out.push({ g: 'Ir a', t: 'Módulos', d: 'Prender y apagar lo que usa', icono: 'grid', h: 'ajustes-modulos', fn: function () { C.ir('ajustes-modulos'); } });
+      if (C.rutas['novedades']) out.push({ g: 'Ir a', t: 'Novedades del sistema', d: 'Lo nuevo de cada mes', icono: 'bell', h: 'novedades', fn: function () { C.ir('novedades'); } });
       return out;
     }
     function buscar(q) {
       var res = [];
-      // «permiso»: la acción solo se ofrece a quien lo tiene
-      var acc = acciones().filter(function (a) { return (!a.permiso || C.yoPuedo(a.permiso)) && (!a.puede || a.puede()); });
+      // «permiso»: la acción solo se ofrece a quien lo tiene. «h»: el lugar sale si se le abre, con las mismas reglas
+      // que su fila del menú (el plan, el módulo, el rol); lo que no se abre no se ofrece
+      var acc = acciones().filter(function (a) { return (!a.permiso || C.yoPuedo(a.permiso)) && (!a.puede || a.puede()) && (!a.h || seAbre(a.h)); });
       if (!q) {
         res = acc.filter(function (a) { return a.g === 'Acciones'; }).slice(0, 6).concat(acc.filter(function (a) { return a.g === 'Ir a'; }));
       } else {
         res = acc.filter(function (a) { return C.coincide(a.t + ' ' + (a.d || '') + ' ' + a.g + ' ' + (a.claves || ''), q); });
-        E.productos.filter(function (p) { return C.coincide(p.nombre + ' ' + p.codigo + ' ' + C.categoria(p.cat).nombre, q) || !!(C.varianteDeBarras && (C.varianteDeBarras(q) || {}).p === p); }).slice(0, 6).forEach(function (p) {
+        var porCodigoBarras = C.varianteDeBarras ? C.varianteDeBarras(q) : null;
+        E.productos.filter(function (p) { return !p.servicio && p.estado !== 'eliminado' && (C.coincide(p.nombre + ' ' + p.codigo + ' ' + C.categoria(p.cat).nombre, q) || !!(porCodigoBarras && porCodigoBarras.p === p)); }).slice(0, 6).forEach(function (p) {
           res.push({ g: 'Productos', t: p.nombre, d: C.numero(C.stockTotal(p)) + ' en stock', html: C.mini(p), fn: function () { C.ir('producto-' + p.id); } });
         });
         C.clientes().filter(function (c) { return c.id !== 'publico' && C.coincide(c.nombre, q); }).slice(0, 4).forEach(function (c) {
@@ -1332,7 +1421,8 @@
   document.documentElement.style.setProperty('--monto-tapado', JSON.stringify(SIMBOLO + ' ••••'));
   /* Donde el símbolo no es dinero del negocio y se deja a la vista: los billetes para contar la caja, o
      lo que un módulo marque con data-monto-visible. Al revés, un número sin símbolo que sí es dinero
-     (el eje de un gráfico) se marca con data-monto y también se tapa. */
+     (el eje de un gráfico) se marca con data-monto, sin valor, y también se tapa. Con valor
+     (data-monto="50") es otra cosa: un módulo guarda ahí una cifra (un botón de «La mitad») y no se tapa entero. */
   C.montosVisibles = '[data-monto-visible], .billete';
   var NO_TAPAR = 'script, style, textarea, select, option, noscript, template, svg, [contenteditable], .monto';
   var tapando = false;
@@ -1383,10 +1473,10 @@
     var planes = textos.filter(function (x) { RE_MONTO.lastIndex = 0; return RE_MONTO.test(x.nodeValue); })
       .map(function (x) { return [x, /flex|grid/.test(getComputedStyle(x.parentNode).display)]; });
     planes.forEach(function (x) { envolverTexto(x[0], x[1]); });
-    // Lo que un módulo marcó con data-monto se tapa entero, aunque no lleve el símbolo
+    // Lo que un módulo marcó con data-monto (sin valor) se tapa entero, aunque no lleve el símbolo
     if (base.querySelectorAll) {
-      var marcados = [].slice.call(base.querySelectorAll('[data-monto]'));
-      if (base.matches('[data-monto]')) marcados.unshift(base);
+      var marcados = [].slice.call(base.querySelectorAll('[data-monto=""]'));
+      if (base.matches('[data-monto=""]')) marcados.unshift(base);
       marcados.forEach(function (el) {
         if (el.namespaceURI !== 'http://www.w3.org/1999/xhtml' || saltar(el)) return;
         var w2 = document.createTreeWalker(el, NodeFilter.SHOW_TEXT, { acceptNode: function (t) {
@@ -1513,13 +1603,15 @@
     NAV.forEach(function (x) { (x.sub || [x]).forEach(function (y) { if (!r && y.h === h) r = y; }); });
     return r;
   }
+  // El nombre de una pantalla del menú, para quien la nombre fuera del menú (EX-22). '' si no está en el menú
+  C.nombreDe = function (h) { var y = filaNav(h); return y ? y.t : ''; };
   C.ayudaPantalla = function (h) {
     h = h == null || h === '' ? C.actual() : h;
     var A = C.ayudaDe(h);
     if (!A) return;
     var frases = (A.frases || []).filter(Boolean);
-    // Lo relacionado: solo lo que existe, está prendido y su rol puede abrir. Lo que su plan no trae, con candado
-    var ver = (A.ver || []).filter(function (x) { return x && x[0] && x[0] !== h && C.existeRuta(x[0]) && !C.moduloApagado(x[0]) && !C.rutaSinPermiso(x[0]); });
+    // Lo relacionado: solo lo que existe, su plan trae, está prendido y su rol puede abrir
+    var ver = (A.ver || []).filter(function (x) { return x && x[0] && x[0] !== h && C.abre(x[0]); });
     C.panel({ titulo: A.titulo || 'Cómo se usa', html:
       (frases.length ? '<ol class="ayuda-frases">' + frases.map(function (f, i) {
         return '<li><span class="ayuda-frases__n" aria-hidden="true">' + (i + 1) + '</span><span>' + e(f) + '</span></li>';
@@ -1527,9 +1619,10 @@
       (A.video ? '<button type="button" class="tarjeta ayuda-video" data-accion="ayuda-video" data-ruta="' + e(h) + '">' +
         '<span class="ayuda-video__play">' + C.ic('play') + '</span><span class="ayuda-video__texto"><b>Ver el video (1 minuto)</b><span class="suave chico">' + e(A.video) + '</span></span></button>' : '') +
       (ver.length ? '<div class="bloque ayuda-ver"><h3 class="rotulo">Vea también</h3><div class="opciones">' + ver.map(function (x) {
+        // Una pantalla del menú se nombra como en el menú: un lugar, un nombre (EX-22). El texto de la ayuda
+        // queda para las pantallas que no están en el menú (una ficha, un formulario)
         var fila = filaNav(x[0]);
-        return '<a class="opcion" href="#' + e(x[0]) + '">' + C.ic(fila ? fila.i : 'arrow-right') + '<span>' + e(x[1]) + '</span>' +
-          (C.rutaSinPlan(x[0]) ? C.ic('lock', 'ic-16 suave') : '') + '</a>';
+        return '<a class="opcion" href="#' + e(x[0]) + '">' + C.ic(fila ? fila.i : 'arrow-right') + '<span>' + e(fila ? fila.t : x[1]) + '</span></a>';
       }).join('') + '</div></div>' : '') });
   };
 
@@ -1540,7 +1633,7 @@
     'ayuda-video': function (el) {
       var A = C.ayudaDe(el.dataset.ruta), v = A && String(A.video || '').trim();
       if (!v) return;
-      C.aviso('En el sistema real se abre un video de un minuto: ' + v.charAt(0).toLowerCase() + v.slice(1), { icono: 'play' });
+      C.aviso('En el sistema real se abre un video de un minuto: ' + C.enFrase(v), { icono: 'play' });
     }
   });
 
@@ -1572,7 +1665,7 @@
     ['venta-nueva', 'Ventas: punto de venta'], ['ventas', 'Ventas hechas'], ['venta-ejemplo-pagada', 'Una venta pagada'], ['venta-ejemplo-credito', 'Una venta por cobrar'], '-',
     ['compras', 'Compras'], ['compra-nueva', 'Registrar compra'], ['compra-ejemplo-recibir', 'Una compra por recibir'], '-',
     ['productos', 'Productos'], ['producto-polo-basico', 'Un producto con tallas y colores'], ['producto-nuevo', 'Crear producto'], ['atributos', 'Atributos'], ['importar', 'Cargar desde hoja de cálculo'], ['stock-ajustes', 'Ajustes de stock por aprobar'], ['nivel-correa-cuero', 'Separar un producto con stock'], '-',
-    ['clientes', 'Clientes'], ['cliente-carmen', 'Un cliente que debe'], ['proveedores', 'Proveedores'], ['cobros-deben', 'Cobros y pagos'], ['cobros-dinero', 'Su dinero y la caja'], ['reportes', 'Reportes'], ['reportes-dia', 'Reportes: el día'], ['reportes-asientos', 'Reportes: para su contador'], '-',
+    ['clientes', 'Clientes'], ['cliente-carmen', 'Un cliente que debe'], ['proveedores', 'Proveedores'], ['cobros-deben', 'Le deben'], ['cobros-debe', 'Usted debe'], ['cobros-dinero', 'Cajas y su dinero'], ['reportes', 'Ventas y ganancia'], ['reportes-dia', 'El día, caja por caja'], ['reportes-asientos', 'Asientos para su contador'], '-',
     ['equipo', 'Su equipo'], ['persona-lc', 'Una persona del equipo'], ['persona-jq', 'Otro dueño'], ['roles', 'Roles y permisos'], ['consultas', 'Quién vio qué'], ['soporte', 'Soporte pide permiso'], ['seguridad', 'Su cuenta y seguridad'], '-',
     ['ajustes', 'Ajustes'], ['ajustes-plan', 'Su plan'], ['ajustes-plan-cambiar', 'Cambiar de plan'], ['ajustes-sedes', 'Sedes y cajas'], ['ajustes-datos', 'Sus datos'], ['ajustes-reglas', 'Reglas de su tienda'], ['ajustes-avisos', 'Avisos y mensajes'], ['ayuda', 'Ayuda'], ['privacidad', 'Privacidad'], '-',
     ['abrir', 'Abra su negocio'], ['abrir-preguntas', 'Las cuatro preguntas'], ['abrir-listo', 'Su negocio está listo'],
@@ -1584,7 +1677,7 @@
     ['conteos', 'Conteos'], ['reposicion', 'Reposición'], ['comisiones', 'Comisiones'],
     { titulo: 'Ola 4: canales y abastecimiento' },
     ['canales', 'WhatsApp e Instagram'], ['pedidos', 'Pedidos'], ['tienda-en-linea', 'Tienda en línea'], ['ferias', 'Ferias'], ['traslados', 'Traslados'],
-    ['traslado-nuevo', 'Nuevo traslado'], ['confeccion', 'Confección'], ['consignaciones', 'Consignación'], ['importacion-nueva', 'Nueva importación'], ['pagos-proveedores', 'Pagos a proveedores'],
+    ['traslado-nuevo', 'Nuevo traslado'], ['confeccion', 'Confección'], ['consignaciones', 'Consignación'], ['importacion-nueva', 'Nueva importación'],
     { titulo: 'Gestión y personal (propuesta)' },
     ['ajustes-modulos', 'Módulos: prender y apagar'], ['ajustes-plan-cambiar', 'Los planes'],
     ['cotizaciones', 'Cotizaciones'], ['cotizacion-nueva', 'Nueva cotización'], ['ordenes-compra', 'Órdenes de compra'], ['oc-nueva', 'Nueva orden de compra'],
@@ -1595,10 +1688,10 @@
     ['planilla', 'Planilla'], ['planilla-2026-11', 'La planilla de un mes'], ['boleta-pago-2026-11-lc', 'Una boleta de pago'],
     ['reportes-inventario', 'Reporte de inventario'], ['reportes-compras', 'Reporte de compras'], ['reportes-clientes', 'Reporte de clientes'], ['metas', 'Metas de venta'],
     ['aprobaciones', 'Aprobaciones a distancia'], ['bitacora', 'Historial de cambios'],
-    ['ajustes-campos', 'Campos a su medida'], ['ajustes-plantillas', 'Sus documentos'], ['automatizaciones', 'Automatizaciones'], ['integraciones', 'Integraciones'],
-    ['puntos', 'Programa de puntos'], ['campanas', 'Campañas'], ['bancos', 'Bancos y conciliación'], ['adelantos', 'Adelantos y préstamos'], ['contratos', 'Contratos'],
+    ['ajustes-campos', 'Campos a su medida'], ['ajustes-plantillas', 'Sus documentos'], ['automatizaciones', 'Automatizaciones'], ['integraciones', 'Integraciones'], ['integracion-celular', 'Avisos de pago en su celular'],
+    ['puntos', 'Programa de puntos o tarjeta de sellos'], ['campanas', 'Campañas'], ['bancos', 'Bancos y conciliación'], ['adelantos', 'Adelantos y préstamos'], ['contratos', 'Contratos'],
     { titulo: 'Más opciones (propuesta)' },
-    ['movimientos', 'Movimientos de stock'], ['pedidos-internos', 'Pedidos de su equipo'], ['vehiculos', 'Vehículos y conductores'], ['novedades', 'Novedades del sistema']
+    ['movimientos', 'Movimientos de stock'], ['precios-lote', 'Cambiar precios en lote'], ['pedidos-internos', 'Pedidos de su equipo'], ['vehiculos', 'Vehículos y conductores'], ['novedades', 'Novedades del sistema']
   ];
   C.rutas['venta-ejemplo-pagada'] = function () {
     var v = E.ventas.slice().reverse().find(function (x) { return C.estadoVenta(x).t === 'Pagada' && x.lineas.length > 1; });
@@ -1643,8 +1736,9 @@
         } };
       });
       C.menu(el, [{ titulo: 'Ver la maqueta como' }].concat(como, ['-', { titulo: 'Ver la maqueta con el plan' }], conPlan, ['-', { titulo: 'Ir a una pantalla' }], PANTALLAS.filter(function (p) {
-        // Una pantalla que todavía no existe no sale en el índice
-        return p === '-' || p.titulo || C.rutas[p[0]] || C.patrones.some(function (x) { return x[0].test(p[0]); });
+        // Una pantalla que todavía no existe no sale en el índice, ni una que el plan de hoy no trae: la maqueta
+        // muestra lo mismo que vería ese negocio (8-dic-2026). Para verla, se cambia de plan aquí arriba
+        return p === '-' || p.titulo || ((C.rutas[p[0]] || C.patrones.some(function (x) { return x[0].test(p[0]); })) && !C.rutaSinPlan(p[0]));
       }).map(function (p) {
         return p === '-' || p.titulo ? p : { t: p[1], marca: C.actual() === p[0], fn: function () { C.ir(p[0]); } };
       })), 'der');
@@ -1654,8 +1748,8 @@
       // Con el menú angosto, de solo íconos, las pantallas del grupo salen al lado
       if (rotulo && getComputedStyle(rotulo).display === 'none') {
         var g = NAV.find(function (x) { return x.g === id; }), abierto = el.getAttribute('aria-expanded');
-        C.menu(el, [{ titulo: g.t }].concat(g.sub.filter(function (y) { return C.rutas[y.h]; }).map(function (y) {
-          return { t: y.t + (C.rutaSinPlan(y.h) ? ', no está en su plan' : ''), icono: y.i, marca: y.h === navMarcada, fn: function () { C.ir(y.h); } };
+        C.menu(el, [{ titulo: g.t }].concat(g.sub.filter(sale).map(function (y) {
+          return { t: y.t, icono: y.i, marca: y.h === navMarcada, fn: function () { C.ir(y.h); } };
         })), 'lado');
         el.setAttribute('aria-expanded', abierto);
         return;
@@ -1714,9 +1808,10 @@
     },
     'mas-celular': function () {
       var oscuro = E.pref.tema === 'oscuro';
-      var fila = function (h, i, t) { return '<a class="opcion" href="#' + h + '" style="border-width:1px">' + C.ic(i) + '<span style="flex:1">' + e(t) + '</span>' + (C.rutaSinPlan(h) ? C.ic('lock', 'ic-16 suave') : '') + '</a>'; };
-      // Lo que ya está en la barra de abajo no se repite. Un grupo con una sola pantalla sale suelto
-      var enBarra = ['inicio', 'venta-nueva', 'compras', 'productos'], con = [], sueltos = [];
+      var fila = function (h, i, t) { return '<a class="opcion" href="#' + h + '" style="border-width:1px">' + C.ic(i) + '<span style="flex:1">' + e(t) + '</span></a>'; };
+      // Lo que ya está en la barra de abajo no se repite (EX-22). La barra lleva a la primera fila que la persona ve
+      // de Ventas y de Compras, como dibuja C.pantalla. Un grupo con una sola pantalla sale suelto
+      var enBarra = ['inicio', primeraDe('ventas'), primeraDe('compras'), 'productos'], con = [], sueltos = [];
       NAV.forEach(function (x) {
         var ex = (x.sub || [x]).filter(sale);
         if (!ex.length) return;
@@ -1768,17 +1863,23 @@
   function sobra(el) {
     if (!el.matches || !el.matches('.btn[data-accion], .btn-ico[data-accion], .enlace[data-accion], a.btn[href^="#"]')) return false;
     if (el.dataset.accion) return !C.puedeAccion(el.dataset.accion);
-    // Un botón que lleva a una pantalla que el rol no trae, o a un módulo apagado, tampoco sale
+    // Un botón que lleva a una pantalla que el rol o el plan no traen, o a un módulo apagado, tampoco sale
     var h = el.getAttribute('href').slice(1);
-    return !!C.rutaSinPermiso(h) || !!C.moduloApagado(h);
+    return !!C.rutaSinPermiso(h) || !!C.moduloApagado(h) || !!C.rutaSinPlan(h);
+  }
+  // Quita el botón. Si el rol no trae ninguno de los botones del pie de un panel, el pie vacío tampoco sale
+  function quitarBoton(el) {
+    var pie = el.parentElement && el.parentElement.closest('.panel__pie');
+    el.remove();
+    if (pie && !pie.querySelector('*') && !pie.textContent.trim()) pie.hidden = true;
   }
   new MutationObserver(function (cambios) {
     if (!C.E || !C.E.sesion || !C.E.sesion.persona) return;
     cambios.forEach(function (c) {
       Array.prototype.forEach.call(c.addedNodes, function (n) {
         if (n.nodeType !== 1) return;
-        if (sobra(n)) { n.remove(); return; }
-        Array.prototype.forEach.call(n.querySelectorAll('[data-accion], a.btn[href^="#"]'), function (x) { if (sobra(x)) x.remove(); });
+        if (sobra(n)) { quitarBoton(n); return; }
+        Array.prototype.forEach.call(n.querySelectorAll('[data-accion], a.btn[href^="#"]'), function (x) { if (sobra(x)) quitarBoton(x); });
       });
     });
   }).observe(document.documentElement, { childList: true, subtree: true });

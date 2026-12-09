@@ -1,0 +1,608 @@
+[
+ {
+  "nombre": "cx01-tira-pro",
+  "ruta": "compra-nueva",
+  "revisar": "return { tira: txt('#c-xml'), boton: !!document.querySelector('#c-xml [data-accion=\"c-xml\"]'), plan: C.plan().nombre };"
+ },
+ {
+  "nombre": "cx02-tira-basico",
+  "ruta": "inicio",
+  "antes": "C.E.negocioDatos.plan = 'p1'; C.guardar(); C.resolver(); await pausa(350); C.ir('compra-nueva'); await pausa(500);",
+  "revisar": "const r = { titulo: document.title, tira: txt('#c-xml'), enlace: (document.querySelector('#c-xml a') || {}).getAttribute ? document.querySelector('#c-xml a').getAttribute('href') : null, boton: !!document.querySelector('#c-xml [data-accion=\"c-xml\"]') }; const antes = /con el plan|Subir el XML/i.test(txt('#contenido') || ''); C.acciones['c-xml'](); await pausa(400); r.panel = txt('#capas .panel'); r.ver = (document.querySelector('#capas a.btn') || {}).textContent || null; r.planTxt = antes || /con el plan/i.test(txt('#capas') || ''); r.ok = C.E.negocioDatos.plan === 'p1' && r.titulo === 'Coddvisor | Registrar compra' && !r.tira && !r.enlace && !r.boton && !r.panel && !r.ver && !r.planTxt; return r;"
+ },
+ {
+  "nombre": "cx03-xml-subir",
+  "ruta": "compra-nueva",
+  "antes": "await clic('[data-accion=\"c-xml\"]', 500);",
+  "revisar": "return { titulo: txt('#capas .panel h2, #capas .panel__titulo'), soltar: !!document.querySelector('#cx-soltar'), pie: txt('#cx-pie') };"
+ },
+ {
+  "nombre": "cx04-xml-leida",
+  "ruta": "compra-nueva",
+  "tomas": 3,
+  "antes": "await clic('[data-accion=\"c-xml\"]', 450); await clic('#cx-ejemplo', 600);",
+  "revisar": "return { prov: txt('.cx-fact__prov'), estado: txt('.cx-fact__enc .estado'), resumen: txt('#cx-cuerpo .resumen-filas'), cuantas: txt('#cx-t-lin'), faltan: txt('#cx-cuerpo .bloque__enc .chico'), lineas: [...document.querySelectorAll('.cx-linea')].map(li => [li.querySelector('.cx-linea__dice b').textContent, li.classList.contains('cx-linea--falta') ? 'falta' : 'lista', ((li.querySelector('.cx-linea__es .estado') || {}).textContent || '').trim(), ((li.querySelector('.cx-linea__es .prod__texto') || {}).textContent || '').replace(/\\s+/g, ' ').trim()]), llenar: document.querySelector('#cx-llenar').getAttribute('aria-disabled'), total: txt('#cx-cuerpo .grande.num') };"
+ },
+ {
+  "nombre": "cx05-xml-falta-enlazar",
+  "ruta": "compra-nueva",
+  "antes": "await clic('[data-accion=\"c-xml\"]', 450); await clic('#cx-ejemplo', 600); await clic('#cx-llenar', 500);",
+  "revisar": "return { aviso: (() => { const t = [...document.querySelectorAll('.toast')].pop(); return t ? t.textContent.replace(/\\s+/g, ' ').trim() : null; })(), sigue: !!document.querySelector('#cx-cuerpo'), foco: document.activeElement && document.activeElement.textContent.trim(), borrador: !!(C.E.borradores.compra && C.E.borradores.compra.xml) };"
+ },
+ {
+  "nombre": "cx06-xml-enlazar-panel",
+  "ruta": "compra-nueva",
+  "antes": "await clic('[data-accion=\"c-xml\"]', 450); await clic('#cx-ejemplo', 600); await clic('#cx-l-6 [data-accion=\"c-xml-enlazar\"]', 600);",
+  "revisar": "return { dice: txt('.cx-dice'), rotulo: txt('#cx-res .rotulo'), opciones: [...document.querySelectorAll('#cx-res [data-p]')].map(x => x.dataset.p) };"
+ },
+ {
+  "nombre": "cx07-xml-enlazar-falta-color",
+  "ruta": "compra-nueva",
+  "antes": "await clic('[data-accion=\"c-xml\"]', 450); await clic('#cx-ejemplo', 600); await clic('#cx-l-6 [data-accion=\"c-xml-enlazar\"]', 600); await escribir('#cx-q', 'botín', 350); await clic('#cx-res [data-p=\"botin-chelsea\"]', 350); await clic('#cx-enlazar', 400);",
+  "revisar": "return { error: txt('#cx-error'), elegidas: [...document.querySelectorAll('#cx-var [aria-pressed=\"true\"]')].map(x => x.textContent.trim()) };"
+ },
+ {
+  "nombre": "cx08-xml-crear-panel",
+  "ruta": "compra-nueva",
+  "antes": "await clic('[data-accion=\"c-xml\"]', 450); await clic('#cx-ejemplo', 600); await clic('#cx-l-5 [data-accion=\"c-xml-crear\"]', 600);",
+  "revisar": "return { nombre: document.querySelector('#pr-nombre').value, boton: txt('#pr-crear'), molde: txt('#capas [data-molde][aria-checked=\"true\"]') };"
+ },
+ {
+  "nombre": "cx09-xml-todas-enlazadas",
+  "ruta": "compra-nueva",
+  "tomas": 3,
+  "antes": "await clic('[data-accion=\"c-xml\"]', 450); await clic('#cx-ejemplo', 600); await clic('#cx-l-5 [data-accion=\"c-xml-crear\"]', 550); await escribir('#pr-precio', '129.90'); await clic('#pr-crear', 650); await clic('#cx-l-6 [data-accion=\"c-xml-enlazar\"]', 550); await escribir('#cx-q', 'sandalia', 350); await clic('#cx-res [data-p=\"sandalia-cuero\"]', 350); for (const f of document.querySelectorAll('#cx-var .elegir-variante__fila')) { if (!f.querySelector('[aria-pressed=\"true\"]')) await clic(f.querySelector('[data-eje]'), 150); } await clic('#cx-enlazar', 600);",
+  "revisar": "const p = C.E.productos.find(x => /mocasin/i.test(x.nombre)); return { faltan: txt('#cx-cuerpo .bloque__enc .chico'), lineas: [...document.querySelectorAll('.cx-linea')].map(li => [li.querySelector('.cx-linea__dice b').textContent, li.classList.contains('cx-linea--falta') ? 'falta' : 'lista', ((li.querySelector('.cx-linea__es .estado') || {}).textContent || '').trim(), ((li.querySelector('.cx-linea__es .prod__texto') || {}).textContent || '').replace(/\\s+/g, ' ').trim()]), llenar: document.querySelector('#cx-llenar').getAttribute('aria-disabled'), creado: p ? [p.id, p.nombre, p.precio, p.ejes.map(e => e.a)] : null };"
+ },
+ {
+  "nombre": "cx10-xml-llenar",
+  "ruta": "compra-nueva",
+  "tomas": 2,
+  "antes": "await clic('[data-accion=\"c-xml\"]', 450); await clic('#cx-ejemplo', 600); await clic('#cx-l-5 [data-accion=\"c-xml-crear\"]', 550); await escribir('#pr-precio', '129.90'); await clic('#pr-crear', 650); await clic('#cx-l-6 [data-accion=\"c-xml-enlazar\"]', 550); await escribir('#cx-q', 'sandalia', 350); await clic('#cx-res [data-p=\"sandalia-cuero\"]', 350); for (const f of document.querySelectorAll('#cx-var .elegir-variante__fila')) { if (!f.querySelector('[aria-pressed=\"true\"]')) await clic(f.querySelector('[data-eje]'), 150); } await clic('#cx-enlazar', 600); await clic('#cx-llenar', 900);",
+  "revisar": "const b = C.E.borradores.compra; const t = Math.round(b.lineas.reduce((a, l) => a + (l.total || 0), 0) * 100) / 100; return { ruta: C.actual(), tira: txt('#c-xml'), prov: b.prov, comp: b.comp, serie: b.serie, fecha: b.fecha, pago: b.pago, plazo: b.plazo, lineas: b.lineas.map(l => [l.p, l.cant, l.total]), total: t, prendas: b.lineas.reduce((a, l) => a + Object.values(l.cant).reduce((x, y) => x + y, 0), 0), xml: b.xml, aviso: (() => { const t = [...document.querySelectorAll('.toast')].pop(); return t ? t.textContent.replace(/\\s+/g, ' ').trim() : null; })(), memoria: Object.keys(C.E.xmlCompras.enlaces).length };"
+ },
+ {
+  "nombre": "cx11-xml-guardar",
+  "ruta": "compra-nueva",
+  "tomas": 2,
+  "antes": "await clic('[data-accion=\"c-xml\"]', 450); await clic('#cx-ejemplo', 600); await clic('#cx-l-5 [data-accion=\"c-xml-crear\"]', 550); await escribir('#pr-precio', '129.90'); await clic('#pr-crear', 650); await clic('#cx-l-6 [data-accion=\"c-xml-enlazar\"]', 550); await escribir('#cx-q', 'sandalia', 350); await clic('#cx-res [data-p=\"sandalia-cuero\"]', 350); for (const f of document.querySelectorAll('#cx-var .elegir-variante__fila')) { if (!f.querySelector('[aria-pressed=\"true\"]')) await clic(f.querySelector('[data-eje]'), 150); } await clic('#cx-enlazar', 600); await clic('#cx-llenar', 900); await clic(document.querySelector('#c-resumen [data-accion=\"guardar-compra\"]') || document.querySelector('[data-accion=\"guardar-compra\"]'), 900);",
+  "revisar": "const c = C.E.compras[0]; return { ruta: C.actual(), id: c.id, prov: c.prov, serie: c.serie, total: Math.round(C.totalCompra(c) * 100) / 100, igv: txt('aside .resumen-filas'), xml: c.xml, historial: c.historial.map(h => h.texto), problema: txt('#c-resumen .aviso, #c-resumen .estado') };"
+ },
+ {
+  "nombre": "cx12-xml-repetida",
+  "ruta": "compra-nueva",
+  "antes": "await clic('[data-accion=\"c-xml\"]', 450); await clic('#cx-ejemplo', 600); await clic('#cx-l-5 [data-accion=\"c-xml-crear\"]', 550); await escribir('#pr-precio', '129.90'); await clic('#pr-crear', 650); await clic('#cx-l-6 [data-accion=\"c-xml-enlazar\"]', 550); await escribir('#cx-q', 'sandalia', 350); await clic('#cx-res [data-p=\"sandalia-cuero\"]', 350); for (const f of document.querySelectorAll('#cx-var .elegir-variante__fila')) { if (!f.querySelector('[aria-pressed=\"true\"]')) await clic(f.querySelector('[data-eje]'), 150); } await clic('#cx-enlazar', 600); await clic('#cx-llenar', 900); await clic(document.querySelector('#c-resumen [data-accion=\"guardar-compra\"]') || document.querySelector('[data-accion=\"guardar-compra\"]'), 900); window.__n = C.E.compras.length; C.ir('compra-nueva'); await pausa(600); await clic('[data-accion=\"c-xml\"]', 450); await clic('#cx-ejemplo', 600);",
+  "revisar": "return { titulo: txt('#cx-t-rep'), texto: txt('#cx-cuerpo .aviso'), nada: txt('#cx-cuerpo p.medio'), pie: txt('#cx-pie'), ver: (document.querySelector('#cx-pie a') || {}).getAttribute ? document.querySelector('#cx-pie a').getAttribute('href') : null, compras: [window.__n, C.E.compras.length], borrador: C.E.borradores.compra && C.E.borradores.compra.lineas.length };"
+ },
+ {
+  "nombre": "cx13-xml-deshacer",
+  "ruta": "compra-nueva",
+  "antes": "await clic('[data-accion=\"c-xml\"]', 450); await clic('#cx-ejemplo', 600); window.__m = Object.keys(C.E.xmlCompras.enlaces).length; await clic('#cx-l-5 [data-accion=\"c-xml-crear\"]', 550); await escribir('#pr-precio', '129.90'); await clic('#pr-crear', 650); await clic('#cx-l-6 [data-accion=\"c-xml-enlazar\"]', 550); await escribir('#cx-q', 'sandalia', 350); await clic('#cx-res [data-p=\"sandalia-cuero\"]', 350); for (const f of document.querySelectorAll('#cx-var .elegir-variante__fila')) { if (!f.querySelector('[aria-pressed=\"true\"]')) await clic(f.querySelector('[data-eje]'), 150); } await clic('#cx-enlazar', 600); await clic('#cx-llenar', 900); window.__b = !!C.E.borradores.compra; await clic([...document.querySelectorAll('.toast button')].pop(), 600);",
+  "revisar": "return { antes: window.__b, despues: C.E.borradores.compra ? C.E.borradores.compra.lineas.length : null, memoria: [window.__m, Object.keys(C.E.xmlCompras.enlaces).length], tira: txt('#c-xml') };"
+ },
+ {
+  "nombre": "cx14-xml-proveedor-nuevo",
+  "ruta": "compra-nueva",
+  "tomas": 2,
+  "antes": "window.MAQUETA.proveedores.find(x => x.id === 'norte').ruc = '20999999991'; await clic('[data-accion=\"c-xml\"]', 450); await clic('#cx-ejemplo', 600);",
+  "revisar": "const r = { prov: txt('.cx-fact__prov'), estado: txt('.cx-fact__enc .estado'), info: txt('#cx-cuerpo .aviso.info'), lineas: [...document.querySelectorAll('.cx-linea')].map(li => [li.querySelector('.cx-linea__dice b').textContent, li.classList.contains('cx-linea--falta') ? 'falta' : 'lista', ((li.querySelector('.cx-linea__es .estado') || {}).textContent || '').trim(), ((li.querySelector('.cx-linea__es .prod__texto') || {}).textContent || '').replace(/\\s+/g, ' ').trim()]) }; await clic('#cx-l-5 [data-accion=\"c-xml-crear\"]', 550); await escribir('#pr-precio', '129.90'); await clic('#pr-crear', 650); await clic('#cx-l-6 [data-accion=\"c-xml-enlazar\"]', 550); await escribir('#cx-q', 'sandalia', 350); await clic('#cx-res [data-p=\"sandalia-cuero\"]', 350); for (const f of document.querySelectorAll('#cx-var .elegir-variante__fila')) { if (!f.querySelector('[aria-pressed=\"true\"]')) await clic(f.querySelector('[data-eje]'), 150); } await clic('#cx-enlazar', 600); await clic('#cx-llenar', 900); const b = C.E.borradores.compra, n = C.E.proveedoresNuevos[C.E.proveedoresNuevos.length - 1]; r.nuevo = n ? [n.id === b.prov, n.nombre, n.ruc] : null; r.cuantos = C.E.proveedoresNuevos.length; await clic([...document.querySelectorAll('.toast button')].pop(), 600); r.trasDeshacer = C.E.proveedoresNuevos.length; return r;"
+ },
+ {
+  "nombre": "cx20-llegada-escaneo",
+  "ruta": "compra-c8",
+  "tomas": 2,
+  "antes": "await clic('[data-accion=\"confirmar-llegada\"]', 600); const q = C.barras(C.producto('polo-basico'), 'M|negro'); await escribir('#l-lector', q, 400); await clic('#l-camara', 350); await clic('#l-camara', 350);",
+  "revisar": "const r = { modo: txt('#l-modo'), ok: txt('#ok-llegada'), celdas: [...document.querySelectorAll('#capas .celda-input[data-l]')].filter(x => x.value).map(x => x.dataset.l + ' ' + x.dataset.clave + ' = ' + x.value), pidio: C.prendasCompra(C.compra('c8')) }; const l = document.querySelector('#l-lector'); l.value = '1234567890123'; l.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true })); await pausa(300); r.desconocido = (() => { const t = [...document.querySelectorAll('.toast')].pop(); return t ? t.textContent.replace(/\\s+/g, ' ').trim() : null; })(); await escribir('#l-lector', '7750001340010', 300); r.otraPrenda = (() => { const t = [...document.querySelectorAll('.toast')].pop(); return t ? t.textContent.replace(/\\s+/g, ' ').trim() : null; })(); return r;"
+ },
+ {
+  "nombre": "cx21-llegada-volver",
+  "ruta": "compra-c8",
+  "antes": "await clic('[data-accion=\"confirmar-llegada\"]', 600); const q = C.barras(C.producto('polo-basico'), 'M|negro'); await escribir('#l-lector', q, 400); await clic('#l-camara', 350); await clic('#l-camara', 350); await clic('#l-volver', 400);",
+  "revisar": "const t = [...document.querySelectorAll('#capas .celda-input[data-l]')].reduce((a, x) => a + (+x.value || 0), 0); return { modo: txt('#l-modo'), ok: txt('#ok-llegada'), suma: t, pidio: C.prendasCompra(C.compra('c8')) };"
+ },
+ {
+  "nombre": "cx22-llegada-confirmar",
+  "ruta": "compra-c8",
+  "antes": "window.__sd = C.compra('c8').sede || C.E.sesion.sede; window.__s = C.stockTotal(C.producto('polo-basico'), window.__sd); await clic('[data-accion=\"confirmar-llegada\"]', 600); const q = C.barras(C.producto('polo-basico'), 'M|negro'); await escribir('#l-lector', q, 400); await clic('#l-camara', 350); await clic('#l-camara', 350); await clic('#ok-llegada', 800);",
+  "revisar": "const c = C.compra('c8'); const r = { ingreso: c.ingreso, ult: c.historial[c.historial.length - 1].texto, sede: window.__sd, stock: [window.__s, C.stockTotal(C.producto('polo-basico'), window.__sd)], aviso: (() => { const t = [...document.querySelectorAll('.toast')].pop(); return t ? t.textContent.replace(/\\s+/g, ' ').trim() : null; })(), gana: txt('.ganancia') }; await clic([...document.querySelectorAll('.toast button')].pop(), 600); const d = C.compra('c8'); r.deshecho = [d.ingreso, C.stockTotal(C.producto('polo-basico'), window.__sd), d.historial.length]; return r;"
+ },
+ {
+  "nombre": "cx23-llegada-camara-todo",
+  "ruta": "compra-c8",
+  "antes": "await clic('[data-accion=\"confirmar-llegada\"]', 600);",
+  "revisar": "for (let i = 0; i < 85; i++) document.querySelector('#l-camara').click(); await pausa(400); const r = { modo: txt('#l-modo'), ok: txt('#ok-llegada') }; document.querySelector('#l-camara').click(); await pausa(300); r.aviso = (() => { const t = [...document.querySelectorAll('.toast')].pop(); return t ? t.textContent.replace(/\\s+/g, ' ').trim() : null; })(); return r;"
+ },
+ {
+  "nombre": "cx30-compra-campos-p3",
+  "ruta": "inicio",
+  "tomas": 2,
+  "antes": "C.E.negocioDatos.plan = 'p3'; C.guardar(); C.resolver(); await pausa(350); const am = C.aMedida(); const n0 = am.campos.length; am.campos.push({ id: 'c90', ficha: 'compra', nombre: 'Guía de remisión', tipo: 'texto', opciones: [], obligatorio: false, ve: { lista: false, impreso: false, reportes: false }, estado: 'activo', orden: n0, usado: 0, creado: C.ahora(), quien: 'rq' }); am.campos.push({ id: 'c91', ficha: 'compra', nombre: 'Quién la recibió', tipo: 'lista', opciones: ['Rosa', 'Diego', 'Lucía'], obligatorio: false, ve: { lista: false, impreso: false, reportes: false }, estado: 'activo', orden: n0 + 1, usado: 0, creado: C.ahora(), quien: 'rq' }); am.campos.push({ id: 'c92', ficha: 'compra', nombre: 'Llegó con su guía', tipo: 'si-no', opciones: [], obligatorio: false, ve: { lista: false, impreso: false, reportes: false }, estado: 'activo', orden: n0 + 2, usado: 0, creado: C.ahora(), quien: 'rq' }); C.guardar(); C.ir('compra-c8'); await pausa(600); const cambio = (sel, v) => { const el = document.querySelector(sel); if (el.type === 'checkbox') el.checked = v; else el.value = v; el.dispatchEvent(new Event('change', { bubbles: true })); }; cambio('#pe-v-c90', 'T001-004512'); cambio('#pe-v-c91', 'Diego'); cambio('#pe-v-c92', true); await pausa(200); C.resolver(); await pausa(500);",
+  "revisar": "return { titulo: txt('#t-cpropios'), guardado: [C.valorCampo('compra', 'c8', 'c90'), C.valorCampo('compra', 'c8', 'c91'), C.valorCampo('compra', 'c8', 'c92')], pantalla: [document.querySelector('#pe-v-c90').value, document.querySelector('#pe-v-c91').value, document.querySelector('#pe-v-c92').checked], quieto: !!document.querySelector('#pe-v-c90').disabled, otra: C.valorCampo('compra', 'c1', 'c90') || null };"
+ },
+ {
+  "nombre": "cx31-compra-campos-borrar",
+  "ruta": "inicio",
+  "antes": "C.E.negocioDatos.plan = 'p3'; C.guardar(); C.resolver(); await pausa(350); const am = C.aMedida(); const n0 = am.campos.length; am.campos.push({ id: 'c90', ficha: 'compra', nombre: 'Guía de remisión', tipo: 'texto', opciones: [], obligatorio: false, ve: { lista: false, impreso: false, reportes: false }, estado: 'activo', orden: n0, usado: 0, creado: C.ahora(), quien: 'rq' }); am.campos.push({ id: 'c91', ficha: 'compra', nombre: 'Quién la recibió', tipo: 'lista', opciones: ['Rosa', 'Diego', 'Lucía'], obligatorio: false, ve: { lista: false, impreso: false, reportes: false }, estado: 'activo', orden: n0 + 1, usado: 0, creado: C.ahora(), quien: 'rq' }); am.campos.push({ id: 'c92', ficha: 'compra', nombre: 'Llegó con su guía', tipo: 'si-no', opciones: [], obligatorio: false, ve: { lista: false, impreso: false, reportes: false }, estado: 'activo', orden: n0 + 2, usado: 0, creado: C.ahora(), quien: 'rq' }); C.guardar(); C.ir('compra-c8'); await pausa(600); const cambio = (sel, v) => { const el = document.querySelector(sel); if (el.type === 'checkbox') el.checked = v; else el.value = v; el.dispatchEvent(new Event('change', { bubbles: true })); }; cambio('#pe-v-c90', 'T001-004512'); await pausa(150); cambio('#pe-v-c90', '   '); await pausa(150);",
+  "revisar": "return { vacio: C.valorCampo('compra', 'c8', 'c90') === undefined };"
+ },
+ {
+  "nombre": "cx32-compra-campos-pro",
+  "ruta": "inicio",
+  "antes": "const am = C.aMedida(); const n0 = am.campos.length; am.campos.push({ id: 'c90', ficha: 'compra', nombre: 'Guía de remisión', tipo: 'texto', opciones: [], obligatorio: false, ve: { lista: false, impreso: false, reportes: false }, estado: 'activo', orden: n0, usado: 0, creado: C.ahora(), quien: 'rq' }); am.campos.push({ id: 'c91', ficha: 'compra', nombre: 'Quién la recibió', tipo: 'lista', opciones: ['Rosa', 'Diego', 'Lucía'], obligatorio: false, ve: { lista: false, impreso: false, reportes: false }, estado: 'activo', orden: n0 + 1, usado: 0, creado: C.ahora(), quien: 'rq' }); am.campos.push({ id: 'c92', ficha: 'compra', nombre: 'Llegó con su guía', tipo: 'si-no', opciones: [], obligatorio: false, ve: { lista: false, impreso: false, reportes: false }, estado: 'activo', orden: n0 + 2, usado: 0, creado: C.ahora(), quien: 'rq' }); C.guardar(); C.ir('compra-c8'); await pausa(500);",
+  "revisar": "return { plan: C.plan().nombre, tarjeta: !!document.getElementById('t-cpropios'), campo: !!document.getElementById('pe-v-c90') };"
+ },
+ {
+  "nombre": "cx33-compra-campos-dr",
+  "ruta": "inicio",
+  "antes": "C.E.negocioDatos.plan = 'p3'; C.guardar(); C.resolver(); await pausa(350); const am = C.aMedida(); const n0 = am.campos.length; am.campos.push({ id: 'c90', ficha: 'compra', nombre: 'Guía de remisión', tipo: 'texto', opciones: [], obligatorio: false, ve: { lista: false, impreso: false, reportes: false }, estado: 'activo', orden: n0, usado: 0, creado: C.ahora(), quien: 'rq' }); am.campos.push({ id: 'c91', ficha: 'compra', nombre: 'Quién la recibió', tipo: 'lista', opciones: ['Rosa', 'Diego', 'Lucía'], obligatorio: false, ve: { lista: false, impreso: false, reportes: false }, estado: 'activo', orden: n0 + 1, usado: 0, creado: C.ahora(), quien: 'rq' }); am.campos.push({ id: 'c92', ficha: 'compra', nombre: 'Llegó con su guía', tipo: 'si-no', opciones: [], obligatorio: false, ve: { lista: false, impreso: false, reportes: false }, estado: 'activo', orden: n0 + 2, usado: 0, creado: C.ahora(), quien: 'rq' }); C.guardar(); await como('dr'); C.ir('compra-c8'); await pausa(500);",
+  "revisar": "return { titulo: txt('#contenido h1'), tarjeta: !!document.getElementById('t-cpropios'), quieto: document.querySelector('#pe-v-c90') ? document.querySelector('#pe-v-c90').disabled : null };"
+ },
+ {
+  "nombre": "cx34-compra-campos-contador",
+  "ruta": "inicio",
+  "tomas": 2,
+  "antes": "C.E.negocioDatos.plan = 'p3'; C.guardar(); C.resolver(); await pausa(350); const am = C.aMedida(); const n0 = am.campos.length; am.campos.push({ id: 'c90', ficha: 'compra', nombre: 'Guía de remisión', tipo: 'texto', opciones: [], obligatorio: false, ve: { lista: false, impreso: false, reportes: false }, estado: 'activo', orden: n0, usado: 0, creado: C.ahora(), quien: 'rq' }); am.campos.push({ id: 'c91', ficha: 'compra', nombre: 'Quién la recibió', tipo: 'lista', opciones: ['Rosa', 'Diego', 'Lucía'], obligatorio: false, ve: { lista: false, impreso: false, reportes: false }, estado: 'activo', orden: n0 + 1, usado: 0, creado: C.ahora(), quien: 'rq' }); am.campos.push({ id: 'c92', ficha: 'compra', nombre: 'Llegó con su guía', tipo: 'si-no', opciones: [], obligatorio: false, ve: { lista: false, impreso: false, reportes: false }, estado: 'activo', orden: n0 + 2, usado: 0, creado: C.ahora(), quien: 'rq' }); C.guardar(); C.aMedida().valores.compra = { c8: { c90: 'T001-004512', c92: true } }; C.guardar(); C.miembro('dr').rol = 'contador'; await como('dr'); C.ir('compra-c8'); await pausa(500);",
+  "revisar": "const t = document.getElementById('t-cpropios'), s = t ? t.closest('section') : null; return { titulo: txt('#contenido h1'), nota: s && s.querySelector('.suave') ? s.querySelector('.suave').textContent.replace(/\\s+/g, ' ').trim() : null, tarjeta: !!t, quietos: [...document.querySelectorAll('[data-cambio=\"pe-valor\"]')].map(x => x.disabled), valor: document.querySelector('#pe-v-c90') ? document.querySelector('#pe-v-c90').value : null };"
+ },
+ {
+  "nombre": "cx35-compra-campos-lc",
+  "ruta": "inicio",
+  "antes": "C.E.negocioDatos.plan = 'p3'; C.guardar(); C.resolver(); await pausa(350); const am = C.aMedida(); const n0 = am.campos.length; am.campos.push({ id: 'c90', ficha: 'compra', nombre: 'Guía de remisión', tipo: 'texto', opciones: [], obligatorio: false, ve: { lista: false, impreso: false, reportes: false }, estado: 'activo', orden: n0, usado: 0, creado: C.ahora(), quien: 'rq' }); am.campos.push({ id: 'c91', ficha: 'compra', nombre: 'Quién la recibió', tipo: 'lista', opciones: ['Rosa', 'Diego', 'Lucía'], obligatorio: false, ve: { lista: false, impreso: false, reportes: false }, estado: 'activo', orden: n0 + 1, usado: 0, creado: C.ahora(), quien: 'rq' }); am.campos.push({ id: 'c92', ficha: 'compra', nombre: 'Llegó con su guía', tipo: 'si-no', opciones: [], obligatorio: false, ve: { lista: false, impreso: false, reportes: false }, estado: 'activo', orden: n0 + 2, usado: 0, creado: C.ahora(), quien: 'rq' }); C.guardar(); await como('lc'); C.ir('compra-c8'); await pausa(500);",
+  "revisar": "const t = document.getElementById('t-cpropios'), s = t ? t.closest('section') : null; return { titulo: txt('#contenido h1'), nota: s && s.querySelector('.suave') ? s.querySelector('.suave').textContent.replace(/\\s+/g, ' ').trim() : null, tarjeta: !!t, quietos: [...document.querySelectorAll('[data-cambio=\"pe-valor\"]')].map(x => x.disabled) };"
+ },
+ {
+  "nombre": "cx36-vence-al-dia",
+  "ruta": "inicio",
+  "revisar": "const c = C.compra('c9'), v0 = c.vence; c.vence = 0; const r = C.venceAlDia(c); const s = C.E.compras.find(x => !x.cuotas && !x.importada), sv = s.vence; const r2 = C.venceAlDia(s); return { tipo: typeof C.venceAlDia, devuelve: String(r), igual: c.vence === v0, vence: C.fecha(c.vence), cuotas: c.cuotas.map(q => [q.t, C.fecha(q.vence), q.monto]), pagado: C.pagado(c), sinCuotas: [String(r2), s.vence === sv] };"
+ },
+ {
+  "nombre": "cx50-pi-lista-rq",
+  "ruta": "pedidos-internos",
+  "tomas": 2,
+  "revisar": "return { cifras: [...document.querySelectorAll('.cifra')].map(x => x.textContent.replace(/\\s+/g, ' ').trim()), grupos: txt('#t-pigrupos') && [...document.querySelectorAll('[aria-labelledby=\"t-pigrupos\"] .fila-ajuste')].map(x => x.textContent.replace(/\\s+/g, ' ').trim()), chips: txt('#pi-chips'), filas: [...document.querySelectorAll('#pi-res tbody tr')].map(x => x.querySelector('.fila-enlace').textContent + ' ' + x.querySelector('.celda-estado').textContent.trim()), boton: [...document.querySelectorAll('.enc__acciones .btn, .enc__acciones a.btn')].map(x => x.textContent.trim()) };"
+ },
+ {
+  "nombre": "cx51-pi-ficha-pedido",
+  "ruta": "pedido-interno-PI-0005",
+  "tomas": 2,
+  "revisar": "return { estado: txt('.enc .estado'), botones: [...document.querySelectorAll('.enc__acciones .btn, .enc__acciones a.btn')].map(x => x.textContent.trim()), pasos: txt('[aria-label=\"Por dónde va el pedido\"]'), hay: [...document.querySelectorAll('.cx-hay-tabla tbody tr')].map(x => x.textContent.replace(/\\s+/g, ' ').trim()), aside: txt('.dos-col aside') };"
+ },
+ {
+  "nombre": "cx52-pi-ficha-aprobado",
+  "ruta": "pedido-interno-PI-0004",
+  "revisar": "return { estado: txt('.enc .estado'), botones: [...document.querySelectorAll('.enc__acciones .btn, .enc__acciones a.btn')].map(x => x.textContent.trim()), aviso: txt('.aviso.info') };"
+ },
+ {
+  "nombre": "cx53-pi-ficha-en-orden",
+  "ruta": "pedido-interno-PI-0001",
+  "revisar": "return { estado: txt('.enc .estado'), botones: [...document.querySelectorAll('.enc__acciones .btn, .enc__acciones a.btn')].map(x => x.textContent.trim()), aviso: txt('.aviso.info'), ver: (document.querySelector('.enc__acciones a') || {}).getAttribute ? document.querySelector('.enc__acciones a').getAttribute('href') : null };"
+ },
+ {
+  "nombre": "cx54-pi-ficha-otra-sede",
+  "ruta": "pedido-interno-PI-0003",
+  "revisar": "return { estado: txt('.enc .estado'), botones: [...document.querySelectorAll('.enc__acciones .btn, .enc__acciones a.btn')].map(x => x.textContent.trim()), aviso: txt('.aviso.info'), motivo: txt('.cx-porque') };"
+ },
+ {
+  "nombre": "cx55-pi-ficha-rechazado",
+  "ruta": "pedido-interno-PI-0002",
+  "revisar": "return { estado: txt('.enc .estado'), botones: [...document.querySelectorAll('.enc__acciones .btn, .enc__acciones a.btn')].map(x => x.textContent.trim()), aviso: txt('.dos-col .aviso'), pasos: !!document.querySelector('[aria-label=\"Por dónde va el pedido\"]') };"
+ },
+ {
+  "nombre": "cx56-pi-aprobar-orden",
+  "ruta": "pedido-interno-PI-0005",
+  "tomas": 2,
+  "antes": "await clic('[data-accion=\"pi-aprobar\"]', 600); window.__e = txt('.enc .estado'); window.__b = [...document.querySelectorAll('.enc__acciones .btn, .enc__acciones a.btn')].map(x => x.textContent.trim()); await clic('[data-accion=\"pi-orden\"]', 900); window.__oc = { ruta: C.actual(), lineas: C.E.borradores.oc.lineas.map(l => [l.p, l.cant]), pedidos: C.E.borradores.oc.pedidos, prov: C.E.borradores.oc.prov, sede: C.E.borradores.oc.sede }; await clic(document.querySelector('[data-accion=\"o-guardar\"]'), 900);",
+  "revisar": "const o = C.ordenCompra(C.actual().replace('oc-', '')); return { aprobado: window.__e, botones: window.__b, borrador: window.__oc, ruta: C.actual(), oc: o && [o.id, o.prov, o.sede, o.situacion, o.lineas.map(l => [l.p, l.cant]), o.historial[0].texto], pedidos: ['PI-0004', 'PI-0005'].map(id => { const x = C.pedidoInterno(id); return [id, C.estadoPedidoInterno(x).t, x.oc, x.historial[x.historial.length - 1].texto]; }), tarjeta: txt('.cx-pis') };"
+ },
+ {
+  "nombre": "cx57-pi-aprobar-deshacer",
+  "ruta": "pedido-interno-PI-0005",
+  "antes": "await clic('[data-accion=\"pi-aprobar\"]', 600); window.__e = txt('.enc .estado'); window.__t = (() => { const t = [...document.querySelectorAll('.toast')].pop(); return t ? t.textContent.replace(/\\s+/g, ' ').trim() : null; })(); await clic([...document.querySelectorAll('.toast button')].pop(), 600);",
+  "revisar": "const x = C.pedidoInterno('PI-0005'); return { aprobado: window.__e, aviso: window.__t, ahora: txt('.enc .estado'), situacion: x.situacion, historial: x.historial.length, resolvio: x.resolvio || null };"
+ },
+ {
+  "nombre": "cx58-pi-rechazar",
+  "ruta": "pedido-interno-PI-0006",
+  "antes": "await clic('[data-accion=\"pi-rechazar\"]', 500);",
+  "revisar": "const r = { dialogo: txt('#capas .dialogo') }; await clic(porTexto('#capas [data-m]', 'El proveedor ya no lo trae'), 150); await clic('#ge-motivo-ok', 600); const x = C.pedidoInterno('PI-0006'); r.estado = txt('.enc .estado'); r.aviso = txt('.dos-col .aviso'); r.ult = x.historial[x.historial.length - 1].texto; r.motivo = x.resolvio.motivo; await clic([...document.querySelectorAll('.toast button')].pop(), 600); r.deshecho = [C.pedidoInterno('PI-0006').situacion, C.pedidoInterno('PI-0006').historial.length]; return r;"
+ },
+ {
+  "nombre": "cx59-pi-otra-sede",
+  "ruta": "pedido-interno-PI-0005",
+  "antes": "await clic('[data-accion=\"pi-otra-sede\"]', 500);",
+  "revisar": "const r = { dialogo: txt('#capas .dialogo') }; await clic('#pi-sede-ok', 700); const x = C.pedidoInterno('PI-0005'); r.estado = txt('.enc .estado'); r.botones = [...document.querySelectorAll('.enc__acciones .btn, .enc__acciones a.btn')].map(x => x.textContent.trim()); r.de = x.de; await clic('[data-accion=\"pi-traslado\"]', 800); const t = C.E.borradores.traslado; r.ruta = C.actual(); r.traslado = t && [t.de, t.a, t.motivo, t.lineas.map(l => [l.p, l.cant]), t.pedidosInternos]; r.aviso = (() => { const t = [...document.querySelectorAll('.toast')].pop(); return t ? t.textContent.replace(/\\s+/g, ' ').trim() : null; })(); return r;"
+ },
+ {
+  "nombre": "cx60-pi-traslado-guardar",
+  "ruta": "pedido-interno-PI-0003",
+  "antes": "await clic('[data-accion=\"pi-traslado\"]', 800); await clic(document.querySelector('[data-accion=\"tr-guardar\"]'), 900); window.__r = C.actual(); C.ir('pedido-interno-PI-0003'); await pausa(600);",
+  "revisar": "const x = C.pedidoInterno('PI-0003'); return { trasGuardar: window.__r, traslado: x.traslado || null, ult: x.historial[x.historial.length - 1].texto, estado: txt('.enc .estado'), botones: [...document.querySelectorAll('.enc__acciones .btn, .enc__acciones a.btn')].map(x => x.textContent.trim()), aviso: txt('.aviso.info') };"
+ },
+ {
+  "nombre": "cx61-pi-lc-lista",
+  "ruta": "inicio",
+  "antes": "await como('lc'); C.ir('pedidos-internos'); await pausa(500);",
+  "revisar": "return { cifras: document.querySelectorAll('.cifra').length, filas: [...document.querySelectorAll('#pi-res tbody tr')].map(x => x.querySelector('.fila-enlace').textContent + ' ' + x.querySelector('.celda-estado').textContent.trim()), botones: [...document.querySelectorAll('.enc__acciones .btn, .enc__acciones a.btn')].map(x => x.textContent.trim()), bajada: txt('.enc__bajada') };"
+ },
+ {
+  "nombre": "cx62-pi-lc-pedir-panel",
+  "ruta": "inicio",
+  "tomas": 2,
+  "antes": "await como('lc'); C.ir('pedidos-internos'); await pausa(500); await clic('[data-accion=\"pi-nuevo\"]', 600); await escribir('#pi-buscar', 'polo', 350); await clic('#pi-sug .sugerencia', 500);",
+  "revisar": "return { sede: (document.querySelector('#pi-sede') || {}).value, elegido: txt('.cx-elegido'), ya: txt('#pi-ya'), hay: [...document.querySelectorAll('#pi-mat .cx-hay')].slice(0, 4).map(x => x.textContent), motivo: txt('#pi-mot [aria-checked=\"true\"]') };"
+ },
+ {
+  "nombre": "cx63-pi-lc-pedir-enviar",
+  "ruta": "inicio",
+  "tomas": 2,
+  "antes": "await como('lc'); C.ir('pedidos-internos'); await pausa(500); await clic('[data-accion=\"pi-nuevo\"]', 600); await clic('#pi-ok', 300); window.__e1 = txt('#pi-buscar-msg'); await escribir('#pi-buscar', 'jean', 350); await clic('#pi-sug .sugerencia', 500); await clic('#pi-ok', 300); window.__e2 = txt('#pi-cant-msg'); const c = document.querySelector('#pi-mat .celda-input'); c.value = '4'; c.dispatchEvent(new Event('input', { bubbles: true })); await clic(porTexto('#pi-mot [data-m]', 'Un cliente lo encargó'), 150); document.querySelector('#pi-nota').value = 'Lo pidió una clienta para el viernes.'; await clic('#pi-ok', 800);",
+  "revisar": "const x = C.pedidoInterno('PI-0007'); const r = { errores: [window.__e1, window.__e2], ruta: C.actual(), pedido: x && [x.p, x.cant, x.sede, x.pidio, x.motivo, x.nota, x.situacion], estado: txt('.enc .estado'), botones: [...document.querySelectorAll('.enc__acciones .btn, .enc__acciones a.btn')].map(x => x.textContent.trim()), aviso: (() => { const t = [...document.querySelectorAll('.toast')].pop(); return t ? t.textContent.replace(/\\s+/g, ' ').trim() : null; })() }; await como('rq'); r.avisosRq = C.avisosPedidosInternos().map(a => a.id + ': ' + a.titulo); return r;"
+ },
+ {
+  "nombre": "cx64-pi-lc-retirar",
+  "ruta": "inicio",
+  "antes": "await como('lc'); C.ir('pedido-interno-PI-0006'); await pausa(500); window.__b = [...document.querySelectorAll('.enc__acciones .btn, .enc__acciones a.btn')].map(x => x.textContent.trim()); await clic('[data-accion=\"pi-retirar\"]', 600);",
+  "revisar": "const r = { antes: window.__b, estado: txt('.enc .estado'), aviso: txt('.dos-col .aviso'), botones: [...document.querySelectorAll('.enc__acciones .btn, .enc__acciones a.btn')].map(x => x.textContent.trim()) }; await clic([...document.querySelectorAll('.toast button')].pop(), 600); r.deshecho = C.pedidoInterno('PI-0006').situacion; return r;"
+ },
+ {
+  "nombre": "cx65-pi-dr-lista",
+  "ruta": "inicio",
+  "tomas": 2,
+  "antes": "await como('dr'); C.ir('pedidos-internos'); await pausa(500);",
+  "revisar": "return { cifras: [...document.querySelectorAll('.cifra')].map(x => x.textContent.replace(/\\s+/g, ' ').trim()), filas: [...document.querySelectorAll('#pi-res tbody tr')].map(x => x.querySelector('.fila-enlace').textContent + ' ' + x.querySelector('.celda-estado').textContent.trim()), grupos: [...document.querySelectorAll('[aria-labelledby=\"t-pigrupos\"] .fila-ajuste')].map(x => x.textContent.replace(/\\s+/g, ' ').trim()), botones: [...document.querySelectorAll('.enc__acciones .btn, .enc__acciones a.btn')].map(x => x.textContent.trim()) };"
+ },
+ {
+  "nombre": "cx66-pi-dr-propio",
+  "ruta": "inicio",
+  "antes": "await como('dr'); C.ir('pedido-interno-PI-0004'); await pausa(500);",
+  "revisar": "return { estado: txt('.enc .estado'), botones: [...document.querySelectorAll('.enc__acciones .btn, .enc__acciones a.btn')].map(x => x.textContent.trim()), aside: txt('.dos-col aside') };"
+ },
+ {
+  "nombre": "cx74-pi-ficha-ajena",
+  "ruta": "inicio",
+  "tomas": 1,
+  "antes": "await como('lc'); C.ir('pedido-interno-PI-0004'); await pausa(500); window.__lc = { h1: txt('#contenido h1'), vacio: txt('#contenido .vacio') }; await como('dr'); C.ir('pedido-interno-PI-0006'); await pausa(500);",
+  "revisar": "return { lc: window.__lc, dr: { h1: txt('#contenido h1'), vacio: txt('#contenido .vacio'), volver: !!document.querySelector('#contenido a[href=\"#pedidos-internos\"]') }, existe: C.pedidoInterno('PI-0006') ? C.pedidoInterno('PI-0006').sede : null };"
+ },
+ {
+  "nombre": "cx67-pi-contador",
+  "ruta": "inicio",
+  "antes": "C.miembro('dr').rol = 'contador'; await como('dr'); C.ir('pedidos-internos'); await pausa(500); window.__l = { h1: txt('#contenido h1'), vacio: txt('#contenido .vacio, #contenido .sin-plan') }; C.ir('pedido-interno-PI-0005'); await pausa(500);",
+  "revisar": "return { lista: window.__l, ficha: { h1: txt('#contenido h1'), vacio: txt('#contenido .vacio, #contenido .sin-plan') }, avisos: C.avisosPedidosInternos(), menu: !!document.querySelector('nav a[href=\"#pedidos-internos\"]') };"
+ },
+ {
+  "nombre": "cx68-pi-basico",
+  "ruta": "inicio",
+  "antes": "C.E.negocioDatos.plan = 'p1'; C.guardar(); C.resolver(); await pausa(350); C.ir('pedidos-internos'); await pausa(500); window.__l = { h1: txt('#contenido h1'), texto: txt('#contenido .sin-plan, #contenido .vacio') }; C.ir('pedido-interno-PI-0005'); await pausa(500);",
+  "revisar": "return { lista: window.__l, ficha: { h1: txt('#contenido h1'), texto: txt('#contenido .sin-plan, #contenido .vacio') }, avisos: C.avisosPedidosInternos() };"
+ },
+ {
+  "nombre": "cx69-pi-filtros",
+  "ruta": "pedidos-internos",
+  "antes": "await clic(porTexto('#pi-chips .chip', 'Aprobados'), 300); window.__a = [...document.querySelectorAll('#pi-res tbody .fila-enlace')].map(x => x.textContent); await clic(porTexto('#pi-chips .chip', 'Todos'), 300); await escribir('#pi-q', 'jean', 300); window.__q = [...document.querySelectorAll('#pi-res tbody .fila-enlace')].map(x => x.textContent); await escribir('#pi-q', 'zzz', 300);",
+  "revisar": "return { aprobados: window.__a, jean: window.__q, nada: txt('#pi-res .vacio') };"
+ },
+ {
+  "nombre": "cx70-pi-vacio",
+  "ruta": "inicio",
+  "antes": "C.pedidoInterno('x'); C.E.pedidosInternos.lista = []; C.guardar(); C.ir('pedidos-internos'); await pausa(500); window.__rq = txt('#pi-res .vacio'); await como('lc'); C.ir('pedidos-internos'); await pausa(500);",
+  "revisar": "return { rq: window.__rq, lc: txt('#pi-res .vacio'), boton: txt('#pi-res .vacio .btn'), avisos: C.avisosPedidosInternos() };"
+ },
+ {
+  "nombre": "cx71-pi-avisos-roles",
+  "ruta": "inicio",
+  "revisar": "const F = ['id', 'tono', 'icono', 'titulo', 'texto', 'ruta', 'boton']; const ver = () => { const a = C.avisosPedidosInternos(); return { n: a.length, forma: a.every(x => F.every(k => k in x) && Object.keys(x).length === F.length), abren: a.every(x => !C.rutaSinPermiso(x.ruta) && !C.rutaSinPlan(x.ruta)), ids: a.map(x => x.id + ' [' + x.tono + '] ' + x.titulo + ': ' + x.texto) }; }; const r = { rq: ver() }; await como('dr'); r.dr = ver(); await como('lc'); r.lc = ver(); C.miembro('dr').rol = 'contador'; await como('dr'); r.contador = ver(); return r;"
+ },
+ {
+  "nombre": "cx72-inicio-rq",
+  "ruta": "inicio",
+  "tomas": 2,
+  "antes": "const v = document.querySelector('[data-accion=\"abrir-grupo\"][data-tipo=\"_otras\"]'); if (v) await clic(v, 500);",
+  "revisar": "return [...document.querySelectorAll('.tarea, .tareas > *, .dialogo li, dialog li')].map(x => x.textContent.replace(/\\s+/g, ' ').trim()).filter(t => /equipo|pide/i.test(t));"
+ },
+ {
+  "nombre": "cx73-inicio-lc",
+  "ruta": "inicio",
+  "tomas": 2,
+  "antes": "await como('lc');",
+  "revisar": "return [...document.querySelectorAll('.tarea, .tareas > *')].map(x => x.textContent.replace(/\\s+/g, ' ').trim()).filter(t => /pedido|Hay /i.test(t));"
+ },
+ {
+  "nombre": "cx80-rutas-roles",
+  "ruta": "inicio",
+  "revisar": "const visita = async () => { const o = {}; for (const r of ['compra-nueva', 'compra-c8', 'compra-c1', 'pedidos-internos', 'pedido-interno-PI-0005', 'pedido-interno-PI-0004', 'oc-OC-0006']) { C.ir(r); await pausa(350); o[r] = [txt('#contenido h1'), !!document.querySelector('#contenido .sin-plan'), /Esto no está en su rol/.test((document.querySelector('#contenido') || {}).textContent || ''), /No encontramos esa página/.test(document.body.textContent)].join(' | '); } return o; }; const r = { rq: await visita() }; await como('dr'); r.dr = await visita(); await como('lc'); r.lc = await visita(); C.miembro('dr').rol = 'contador'; await como('dr'); r.contador = await visita(); return r;"
+ },
+ {
+  "nombre": "cx81-rutas-basico",
+  "ruta": "inicio",
+  "antes": "C.E.negocioDatos.plan = 'p1'; C.guardar(); C.resolver(); await pausa(350);",
+  "revisar": "const visita = async () => { const o = {}; for (const r of ['compra-nueva', 'compra-c8', 'compra-c1', 'pedidos-internos', 'pedido-interno-PI-0005', 'pedido-interno-PI-0004', 'oc-OC-0006']) { C.ir(r); await pausa(350); o[r] = [txt('#contenido h1'), !!document.querySelector('#contenido .sin-plan'), /Esto no está en su rol/.test((document.querySelector('#contenido') || {}).textContent || ''), /No encontramos esa página/.test(document.body.textContent)].join(' | '); } return o; }; const r = { rq: await visita() }; await como('dr'); r.dr = await visita(); await como('lc'); r.lc = await visita(); return r;"
+ },
+ {
+  "nombre": "cx82-rutas-premium",
+  "ruta": "inicio",
+  "antes": "C.E.negocioDatos.plan = 'p3'; C.guardar(); C.resolver(); await pausa(350);",
+  "revisar": "const visita = async () => { const o = {}; for (const r of ['compra-nueva', 'compra-c8', 'compra-c1', 'pedidos-internos', 'pedido-interno-PI-0005', 'pedido-interno-PI-0004', 'oc-OC-0006']) { C.ir(r); await pausa(350); o[r] = [txt('#contenido h1'), !!document.querySelector('#contenido .sin-plan'), /Esto no está en su rol/.test((document.querySelector('#contenido') || {}).textContent || ''), /No encontramos esa página/.test(document.body.textContent)].join(' | '); } return o; }; const r = { rq: await visita() }; C.miembro('dr').rol = 'contador'; await como('dr'); r.contador = await visita(); return r;"
+ },
+ {
+  "nombre": "cxm01-compra-nueva",
+  "ruta": "compra-nueva",
+  "tomas": 2,
+  "w": 390,
+  "h": 844
+ },
+ {
+  "nombre": "cxm02-xml-leida",
+  "ruta": "compra-nueva",
+  "tomas": 4,
+  "w": 390,
+  "h": 844,
+  "antes": "await clic('[data-accion=\"c-xml\"]', 450); await clic('#cx-ejemplo', 600);"
+ },
+ {
+  "nombre": "cxm03-xml-enlazar",
+  "ruta": "compra-nueva",
+  "tomas": 2,
+  "w": 390,
+  "h": 844,
+  "antes": "await clic('[data-accion=\"c-xml\"]', 450); await clic('#cx-ejemplo', 600); await clic('#cx-l-6 [data-accion=\"c-xml-enlazar\"]', 600); await escribir('#cx-q', 'sandalia', 350); await clic('#cx-res [data-p=\"sandalia-cuero\"]', 400);"
+ },
+ {
+  "nombre": "cxm04-xml-llena",
+  "ruta": "compra-nueva",
+  "tomas": 3,
+  "w": 390,
+  "h": 844,
+  "antes": "await clic('[data-accion=\"c-xml\"]', 450); await clic('#cx-ejemplo', 600); await clic('#cx-l-5 [data-accion=\"c-xml-crear\"]', 550); await escribir('#pr-precio', '129.90'); await clic('#pr-crear', 650); await clic('#cx-l-6 [data-accion=\"c-xml-enlazar\"]', 550); await escribir('#cx-q', 'sandalia', 350); await clic('#cx-res [data-p=\"sandalia-cuero\"]', 350); for (const f of document.querySelectorAll('#cx-var .elegir-variante__fila')) { if (!f.querySelector('[aria-pressed=\"true\"]')) await clic(f.querySelector('[data-eje]'), 150); } await clic('#cx-enlazar', 600); await clic('#cx-llenar', 900);"
+ },
+ {
+  "nombre": "cxm05-xml-repetida",
+  "ruta": "compra-nueva",
+  "w": 390,
+  "h": 844,
+  "antes": "await clic('[data-accion=\"c-xml\"]', 450); await clic('#cx-ejemplo', 600); await clic('#cx-l-5 [data-accion=\"c-xml-crear\"]', 550); await escribir('#pr-precio', '129.90'); await clic('#pr-crear', 650); await clic('#cx-l-6 [data-accion=\"c-xml-enlazar\"]', 550); await escribir('#cx-q', 'sandalia', 350); await clic('#cx-res [data-p=\"sandalia-cuero\"]', 350); for (const f of document.querySelectorAll('#cx-var .elegir-variante__fila')) { if (!f.querySelector('[aria-pressed=\"true\"]')) await clic(f.querySelector('[data-eje]'), 150); } await clic('#cx-enlazar', 600); await clic('#cx-llenar', 900); await clic(document.querySelector('#c-resumen [data-accion=\"guardar-compra\"]') || document.querySelector('[data-accion=\"guardar-compra\"]'), 900); C.ir('compra-nueva'); await pausa(600); await clic('[data-accion=\"c-xml\"]', 450); await clic('#cx-ejemplo', 600);"
+ },
+ {
+  "nombre": "cxm06-tira-basico",
+  "ruta": "inicio",
+  "w": 390,
+  "h": 844,
+  "antes": "C.E.negocioDatos.plan = 'p1'; C.guardar(); C.resolver(); await pausa(350); C.ir('compra-nueva'); await pausa(500);"
+ },
+ {
+  "nombre": "cxm07-llegada-escaneo",
+  "ruta": "compra-c8",
+  "tomas": 3,
+  "w": 390,
+  "h": 844,
+  "antes": "await clic('[data-accion=\"confirmar-llegada\"]', 600); const q = C.barras(C.producto('polo-basico'), 'M|negro'); await escribir('#l-lector', q, 400); await clic('#l-camara', 350); await clic('#l-camara', 350);"
+ },
+ {
+  "nombre": "cxm08-compra-campos",
+  "ruta": "inicio",
+  "tomas": 4,
+  "w": 390,
+  "h": 844,
+  "antes": "C.E.negocioDatos.plan = 'p3'; C.guardar(); C.resolver(); await pausa(350); const am = C.aMedida(); const n0 = am.campos.length; am.campos.push({ id: 'c90', ficha: 'compra', nombre: 'Guía de remisión', tipo: 'texto', opciones: [], obligatorio: false, ve: { lista: false, impreso: false, reportes: false }, estado: 'activo', orden: n0, usado: 0, creado: C.ahora(), quien: 'rq' }); am.campos.push({ id: 'c91', ficha: 'compra', nombre: 'Quién la recibió', tipo: 'lista', opciones: ['Rosa', 'Diego', 'Lucía'], obligatorio: false, ve: { lista: false, impreso: false, reportes: false }, estado: 'activo', orden: n0 + 1, usado: 0, creado: C.ahora(), quien: 'rq' }); am.campos.push({ id: 'c92', ficha: 'compra', nombre: 'Llegó con su guía', tipo: 'si-no', opciones: [], obligatorio: false, ve: { lista: false, impreso: false, reportes: false }, estado: 'activo', orden: n0 + 2, usado: 0, creado: C.ahora(), quien: 'rq' }); C.guardar(); C.aMedida().valores.compra = { c8: { c90: 'T001-004512', c91: 'Diego', c92: true } }; C.guardar(); C.ir('compra-c8'); await pausa(600);"
+ },
+ {
+  "nombre": "cxm09-pi-lista",
+  "ruta": "pedidos-internos",
+  "tomas": 2,
+  "w": 390,
+  "h": 844
+ },
+ {
+  "nombre": "cxm10-pi-ficha",
+  "ruta": "pedido-interno-PI-0005",
+  "tomas": 4,
+  "w": 390,
+  "h": 844
+ },
+ {
+  "nombre": "cxm11-pi-pedir",
+  "ruta": "inicio",
+  "tomas": 3,
+  "w": 390,
+  "h": 844,
+  "antes": "await como('lc'); C.ir('pedidos-internos'); await pausa(500); await clic('[data-accion=\"pi-nuevo\"]', 600); await escribir('#pi-buscar', 'polo', 350); await clic('#pi-sug .sugerencia', 500);"
+ },
+ {
+  "nombre": "cxm12-pi-otra-sede",
+  "ruta": "pedido-interno-PI-0005",
+  "w": 390,
+  "h": 844,
+  "antes": "await clic('[data-accion=\"pi-otra-sede\"]', 500);"
+ },
+ {
+  "nombre": "cxm13-pi-rechazar",
+  "ruta": "pedido-interno-PI-0006",
+  "w": 390,
+  "h": 844,
+  "antes": "await clic('[data-accion=\"pi-rechazar\"]', 500);"
+ },
+ {
+  "nombre": "cxm14-pi-basico",
+  "ruta": "inicio",
+  "w": 390,
+  "h": 844,
+  "antes": "C.E.negocioDatos.plan = 'p1'; C.guardar(); C.resolver(); await pausa(350); C.ir('pedidos-internos'); await pausa(500);"
+ },
+ {
+  "nombre": "cxm15-oc-con-pedidos",
+  "ruta": "pedido-interno-PI-0005",
+  "tomas": 4,
+  "w": 390,
+  "h": 844,
+  "antes": "await clic('[data-accion=\"pi-aprobar\"]', 600); await clic('[data-accion=\"pi-orden\"]', 900); await clic(document.querySelector('[data-accion=\"o-guardar\"]'), 900);"
+ },
+ {
+  "nombre": "cxt01-xml-leida",
+  "ruta": "compra-nueva",
+  "tomas": 2,
+  "w": 1024,
+  "h": 768,
+  "antes": "await clic('[data-accion=\"c-xml\"]', 450); await clic('#cx-ejemplo', 600);"
+ },
+ {
+  "nombre": "cxt02-pi-lista",
+  "ruta": "pedidos-internos",
+  "tomas": 2,
+  "w": 1024,
+  "h": 768
+ },
+ {
+  "nombre": "cxt03-pi-ficha",
+  "ruta": "pedido-interno-PI-0005",
+  "tomas": 2,
+  "w": 1024,
+  "h": 768
+ },
+ {
+  "nombre": "cxt04-compra-campos",
+  "ruta": "inicio",
+  "tomas": 2,
+  "w": 1024,
+  "h": 768,
+  "antes": "C.E.negocioDatos.plan = 'p3'; C.guardar(); C.resolver(); await pausa(350); const am = C.aMedida(); const n0 = am.campos.length; am.campos.push({ id: 'c90', ficha: 'compra', nombre: 'Guía de remisión', tipo: 'texto', opciones: [], obligatorio: false, ve: { lista: false, impreso: false, reportes: false }, estado: 'activo', orden: n0, usado: 0, creado: C.ahora(), quien: 'rq' }); am.campos.push({ id: 'c91', ficha: 'compra', nombre: 'Quién la recibió', tipo: 'lista', opciones: ['Rosa', 'Diego', 'Lucía'], obligatorio: false, ve: { lista: false, impreso: false, reportes: false }, estado: 'activo', orden: n0 + 1, usado: 0, creado: C.ahora(), quien: 'rq' }); am.campos.push({ id: 'c92', ficha: 'compra', nombre: 'Llegó con su guía', tipo: 'si-no', opciones: [], obligatorio: false, ve: { lista: false, impreso: false, reportes: false }, estado: 'activo', orden: n0 + 2, usado: 0, creado: C.ahora(), quien: 'rq' }); C.guardar(); C.aMedida().valores.compra = { c8: { c90: 'T001-004512', c91: 'Diego', c92: true } }; C.guardar(); C.ir('compra-c8'); await pausa(600);"
+ },
+ {
+  "nombre": "cxt05-llegada-escaneo",
+  "ruta": "compra-c8",
+  "tomas": 2,
+  "w": 1024,
+  "h": 768,
+  "antes": "await clic('[data-accion=\"confirmar-llegada\"]', 600); const q = C.barras(C.producto('polo-basico'), 'M|negro'); await escribir('#l-lector', q, 400); await clic('#l-camara', 350); await clic('#l-camara', 350);"
+ },
+ {
+  "nombre": "cxo01-xml-leida",
+  "ruta": "compra-nueva",
+  "tomas": 2,
+  "oscuro": true,
+  "antes": "await clic('[data-accion=\"c-xml\"]', 450); await clic('#cx-ejemplo', 600);"
+ },
+ {
+  "nombre": "cxo02-xml-todas",
+  "ruta": "compra-nueva",
+  "tomas": 2,
+  "oscuro": true,
+  "antes": "await clic('[data-accion=\"c-xml\"]', 450); await clic('#cx-ejemplo', 600); await clic('#cx-l-5 [data-accion=\"c-xml-crear\"]', 550); await escribir('#pr-precio', '129.90'); await clic('#pr-crear', 650); await clic('#cx-l-6 [data-accion=\"c-xml-enlazar\"]', 550); await escribir('#cx-q', 'sandalia', 350); await clic('#cx-res [data-p=\"sandalia-cuero\"]', 350); for (const f of document.querySelectorAll('#cx-var .elegir-variante__fila')) { if (!f.querySelector('[aria-pressed=\"true\"]')) await clic(f.querySelector('[data-eje]'), 150); } await clic('#cx-enlazar', 600);"
+ },
+ {
+  "nombre": "cxo03-pi-lista",
+  "ruta": "pedidos-internos",
+  "oscuro": true
+ },
+ {
+  "nombre": "cxo04-pi-ficha",
+  "ruta": "pedido-interno-PI-0005",
+  "tomas": 2,
+  "oscuro": true
+ },
+ {
+  "nombre": "cxo05-llegada-escaneo",
+  "ruta": "compra-c8",
+  "oscuro": true,
+  "antes": "await clic('[data-accion=\"confirmar-llegada\"]', 600); const q = C.barras(C.producto('polo-basico'), 'M|negro'); await escribir('#l-lector', q, 400); await clic('#l-camara', 350); await clic('#l-camara', 350);"
+ },
+ {
+  "nombre": "cxo06-compra-campos",
+  "ruta": "inicio",
+  "oscuro": true,
+  "antes": "C.E.negocioDatos.plan = 'p3'; C.guardar(); C.resolver(); await pausa(350); const am = C.aMedida(); const n0 = am.campos.length; am.campos.push({ id: 'c90', ficha: 'compra', nombre: 'Guía de remisión', tipo: 'texto', opciones: [], obligatorio: false, ve: { lista: false, impreso: false, reportes: false }, estado: 'activo', orden: n0, usado: 0, creado: C.ahora(), quien: 'rq' }); am.campos.push({ id: 'c91', ficha: 'compra', nombre: 'Quién la recibió', tipo: 'lista', opciones: ['Rosa', 'Diego', 'Lucía'], obligatorio: false, ve: { lista: false, impreso: false, reportes: false }, estado: 'activo', orden: n0 + 1, usado: 0, creado: C.ahora(), quien: 'rq' }); am.campos.push({ id: 'c92', ficha: 'compra', nombre: 'Llegó con su guía', tipo: 'si-no', opciones: [], obligatorio: false, ve: { lista: false, impreso: false, reportes: false }, estado: 'activo', orden: n0 + 2, usado: 0, creado: C.ahora(), quien: 'rq' }); C.guardar(); C.aMedida().valores.compra = { c8: { c90: 'T001-004512', c91: 'Diego', c92: true } }; C.guardar(); C.ir('compra-c8'); await pausa(600);"
+ },
+ {
+  "nombre": "cxo07-tira-basico",
+  "ruta": "inicio",
+  "oscuro": true,
+  "antes": "C.E.negocioDatos.plan = 'p1'; C.guardar(); C.resolver(); await pausa(350); C.ir('compra-nueva'); await pausa(500);"
+ },
+ {
+  "nombre": "cxo08-pi-pedir",
+  "ruta": "inicio",
+  "oscuro": true,
+  "antes": "await como('lc'); C.ir('pedidos-internos'); await pausa(500); await clic('[data-accion=\"pi-nuevo\"]', 600); await escribir('#pi-buscar', 'polo', 350); await clic('#pi-sug .sugerencia', 500);"
+ },
+ {
+  "nombre": "cxr-lc-compras",
+  "ruta": "compras",
+  "antes": "C.E.negocioDatos.plan='p2'; C.guardar(); C.resolver(); await pausa(300); await como('lc'); await pausa(200);",
+  "revisar": "var t = function (x) { return x ? x.textContent.replace(/\\s+/g, ' ').trim() : ''; }; var b = document.querySelector('#app .vacio a'); return { ok: /no está en su rol/i.test(t(document.querySelector('#app'))) && !!b && b.hash === '#pedidos-internos', h1: t(document.querySelector('#app h1')), texto: t(document.querySelector('#app .vacio')), boton: b ? b.hash : null };"
+ },
+ {
+  "nombre": "cxr-lc-compras-basico",
+  "ruta": "compras",
+  "antes": "C.E.negocioDatos.plan='p1'; C.guardar(); C.resolver(); await pausa(300); await como('lc'); await pausa(200);",
+  "revisar": "var t = function (x) { return x ? x.textContent.replace(/\\s+/g, ' ').trim() : ''; }; var b = document.querySelector('#app .vacio a'); return { ok: /no está en su rol/i.test(t(document.querySelector('#app'))) && !b, texto: t(document.querySelector('#app .vacio')) };"
+ },
+ {
+  "nombre": "cxr-lc-compra",
+  "ruta": "inicio",
+  "antes": "C.E.negocioDatos.plan='p2'; C.guardar(); C.resolver(); await pausa(300); await como('lc'); await pausa(200);var c0 = C.E.compras.find(function (c) { return !c.anulada && !c.importada; }); location.hash = 'compra-' + c0.id; await pausa(500);",
+  "revisar": "var t = function (x) { return x ? x.textContent.replace(/\\s+/g, ' ').trim() : ''; }; return { ok: /no está en su rol/i.test(t(document.querySelector('#app'))) && !/S\\/ /.test(t(document.querySelector('#contenido'))), ruta: C.actual(), texto: t(document.querySelector('#app .vacio')) };"
+ },
+ {
+  "nombre": "cxr-lc-compra-nueva",
+  "ruta": "compra-nueva",
+  "antes": "C.E.negocioDatos.plan='p2'; C.guardar(); C.resolver(); await pausa(300); await como('lc'); await pausa(200);",
+  "revisar": "var t = function (x) { return x ? x.textContent.replace(/\\s+/g, ' ').trim() : ''; }; var b = document.querySelector('#app .vacio a'); return { ok: !!b && b.hash === '#pedidos-internos', texto: t(document.querySelector('#app .vacio')), boton: b ? b.hash : null };"
+ },
+ {
+  "nombre": "cxr-lc-menu",
+  "ruta": "pedidos-internos",
+  "antes": "C.E.negocioDatos.plan='p2'; C.guardar(); C.resolver(); await pausa(300); await como('lc'); await pausa(200);",
+  "revisar": "var t = function (x) { return x ? x.textContent.replace(/\\s+/g, ' ').trim() : ''; }; var filas = [].map.call(document.querySelectorAll('.lateral a[href]'), function (a) { return a.hash; }); return { ok: filas.indexOf('#compras') < 0 && filas.indexOf('#pedidos-internos') >= 0, compras: filas.filter(function (h) { return /compra|pedidos-internos|reposicion|proveedores/.test(h); }) };"
+ },
+ {
+  "nombre": "cxr-lc-tab-cel",
+  "ruta": "inicio",
+  "w": 390,
+  "h": 844,
+  "antes": "C.E.negocioDatos.plan='p2'; C.guardar(); C.resolver(); await pausa(300); await como('lc'); await pausa(200);",
+  "revisar": "var t = function (x) { return x ? x.textContent.replace(/\\s+/g, ' ').trim() : ''; }; var tabs = [].map.call(document.querySelectorAll('.pestanas-celular a'), function (a) { return t(a) + ' ' + a.hash; }); return { ok: tabs.some(function (x) { return x === 'Compras #pedidos-internos'; }), tabs: tabs };"
+ },
+ {
+  "nombre": "cxr-lc-buscador",
+  "ruta": "inicio",
+  "antes": "C.E.negocioDatos.plan='p2'; C.guardar(); C.resolver(); await pausa(300); await como('lc'); await pausa(200);await clic('[data-accion=\"paleta\"]', 400);",
+  "revisar": "var t = function (x) { return x ? x.textContent.replace(/\\s+/g, ' ').trim() : ''; }; var ir = [].map.call(document.querySelectorAll('#capas [role=\"option\"], #capas .paleta__item, #capas li'), t); return { ok: !ir.some(function (x) { return /^Compras$|^ComprasIr a$|Ir a.*Compras$/.test(x); }), n: ir.length, ir: ir.filter(function (x) { return /Compra/.test(x); }) };"
+ },
+ {
+  "nombre": "cxr-lc-proveedor",
+  "ruta": "inicio",
+  "antes": "C.E.negocioDatos.plan='p2'; C.guardar(); C.resolver(); await pausa(300); await como('lc'); await pausa(200);var pr = C.E.compras.find(function (c) { return !c.anulada; }).prov; location.hash = 'proveedor-' + pr; await pausa(500); var b = document.querySelector('[data-grupo=\"proveedor\"][data-valor=\"compras\"]'); if (b) { b.click(); await pausa(400); }",
+  "revisar": "var t = function (x) { return x ? x.textContent.replace(/\\s+/g, ' ').trim() : ''; }; var filas = document.querySelectorAll('#prov-pestana .fila-movil'); return { ok: filas.length > 0 && !document.querySelector('#prov-pestana a[href^=\"#compra-\"]'), filas: filas.length, ruta: C.actual() };"
+ },
+ {
+  "nombre": "cxr-dr-compras",
+  "ruta": "compras",
+  "antes": "C.E.negocioDatos.plan='p2'; C.guardar(); C.resolver(); await pausa(300); await como('dr'); await pausa(200);",
+  "revisar": "var t = function (x) { return x ? x.textContent.replace(/\\s+/g, ' ').trim() : ''; }; return { ok: !/no está en su rol/i.test(t(document.querySelector('#app'))), h1: t(document.querySelector('#app h1')) };"
+ },
+ {
+  "nombre": "cxr-contador-compra",
+  "ruta": "inicio",
+  "antes": "C.E.negocioDatos.plan='p2'; C.guardar(); C.resolver(); await pausa(300); C.miembro('dr').rol = 'contador'; await como('dr'); await pausa(200);var c0 = C.E.compras.find(function (c) { return !c.anulada && !c.importada; }); location.hash = 'compra-' + c0.id; await pausa(500);",
+  "revisar": "var t = function (x) { return x ? x.textContent.replace(/\\s+/g, ' ').trim() : ''; }; return { ok: !/no está en su rol/i.test(t(document.querySelector('#app'))), h1: t(document.querySelector('#app h1')) };"
+ },
+ {
+  "nombre": "cxr-rq-tab-cel",
+  "ruta": "inicio",
+  "w": 390,
+  "h": 844,
+  "antes": "C.E.negocioDatos.plan='p2'; C.guardar(); C.resolver(); await pausa(300); ",
+  "revisar": "var t = function (x) { return x ? x.textContent.replace(/\\s+/g, ' ').trim() : ''; }; var tabs = [].map.call(document.querySelectorAll('.pestanas-celular a'), function (a) { return t(a) + ' ' + a.hash; }); return { ok: tabs.some(function (x) { return x === 'Compras #compras'; }), tabs: tabs };"
+ },
+ {
+  "nombre": "cxr-lc-pagos-proveedores",
+  "ruta": "pagos-proveedores",
+  "antes": "C.E.negocioDatos.plan='p2'; C.guardar(); C.resolver(); await pausa(300); await como('lc'); await pausa(200);",
+  "revisar": "var t = function (x) { return x ? x.textContent.replace(/\\s+/g, ' ').trim() : ''; }; var c = t(document.querySelector('#contenido')); return { ok: /no está en su rol/i.test(c) && !/S\\/ [0-9]/.test(c), texto: t(document.querySelector('#app .vacio')) };"
+ },
+ {
+  "nombre": "cxr-lc-reposicion",
+  "ruta": "reposicion",
+  "antes": "C.E.negocioDatos.plan='p2'; C.guardar(); C.resolver(); await pausa(300); await como('lc'); await pausa(200);",
+  "revisar": "var t = function (x) { return x ? x.textContent.replace(/\\s+/g, ' ').trim() : ''; }; var c = t(document.querySelector('#contenido')); return { ok: /no está en su rol/i.test(c) && !/S\\/ [0-9]/.test(c), texto: t(document.querySelector('#app .vacio')) };"
+ }
+]

@@ -153,7 +153,7 @@
   "nombre": "r4-rq-debe",
   "ruta": "inicio",
   "antes": "C.E.negocioDatos.plan = 'p3'; C.guardar(); C.ir('cobros-debe'); await pausa(650);",
-  "revisar": "const hay = (a) => !!document.querySelector('#contenido [data-accion=\"' + a + '\"]'); const candado = () => { const v = document.querySelector('#contenido .vacio'); return !!v && /no está en su rol/.test(v.textContent); }; const aviso = () => { const a = document.querySelector('.aviso-flotante, .tostada, [role=status]'); return a ? a.textContent.replace(/\\s+/g, ' ').trim().slice(0, 110) : null; }; return { pagar: hay('pagar-compra'), exportar: hay('exportar-cobros') };"
+  "revisar": "const hay = (a) => !!document.querySelector('#contenido [data-accion=\"' + a + '\"]'); const candado = () => { const v = document.querySelector('#contenido .vacio'); return !!v && /no está en su rol/.test(v.textContent); }; const aviso = () => { const a = document.querySelector('.aviso-flotante, .tostada, [role=status]'); return a ? a.textContent.replace(/\\s+/g, ' ').trim().slice(0, 110) : null; }; const pagar = hay('pagar-compra') || hay('pp-pagar'), exportar = hay('exportar-cobros') || hay('pp-exportar'); return { ok: pagar && exportar && location.hash === '#pagos-proveedores' && txt('#contenido h1') === 'Usted debe', en: location.hash, h1: txt('#contenido h1'), pagar, exportar };"
  },
  {
   "nombre": "r4-jq-roles",

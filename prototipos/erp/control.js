@@ -1,10 +1,15 @@
 /* Coddvisor ERP, maqueta: aprobaciones a distancia e historial de cambios.
    Propuesta: no está en las olas 0 a 4 ni tiene requerimiento escrito.
-   Aprobaciones: lo que hoy pide un PIN en persona también se puede pedir a
-   distancia. Quien necesita el visto bueno lo pide desde su caja y quien
-   autoriza lo resuelve desde su celular, con un toque. Qué pide visto bueno,
-   desde cuánto y de quién son reglas del negocio: viven abajo, en MAQUETA, o
-   donde la regla ya existe («Reglas de su tienda», Gastos), y aquí solo se
+   Aprobaciones: lo que no tiene a un cliente esperando (una compra, un gasto
+   o un ajuste de stock grandes) se pide a distancia. Quien necesita el visto
+   bueno lo pide con «Pedir un visto bueno» y quien autoriza lo resuelve desde
+   su celular, con un toque. Lo del mostrador (un descuento sobre el tope,
+   anular una venta, devolver dinero) no se pide a distancia: el cliente no
+   espera a quien no está. Ahí mandan el tope de cada vendedor y, sobre el
+   tope, el PIN en persona, como dice «Reglas de su tienda». Un cambio de
+   prenda no pide permiso. Lo decidió la fundadora el 8-dic-2026.
+   Qué pide visto bueno, desde cuánto y de quién son reglas del negocio: viven
+   abajo, en MAQUETA, o donde la regla ya existe (Gastos), y aquí solo se
    muestran con su enlace.
    Historial de cambios: quién cambió qué y cuándo en todo el negocio. Solo se
    lee y solo se anexa. Junta lo que el sistema ya anota (los cambios de
@@ -16,7 +21,7 @@
 (function () {
   'use strict';
   var C = window.C, e = C.e, D = window.MAQUETA;
-  var VERSION = 1;
+  var VERSION = 2;                      // 2 (8-dic-2026): sin lo del mostrador
   var PROPUESTA = ' <span class="etiqueta">Propuesta</span>';
   var MIN = 60000;
 
@@ -41,17 +46,10 @@
          la solicitud sale en rojo. «hace»: el permiso de quien puede pedirlo.
          Si la regla ya existe, no se copia: «reglaTienda» y «reglaTope» son reglas de «Reglas de su tienda»,
          y «ajena» lee el tope que ya puso otra pantalla. Lo demás es regla nueva, con su «tope» (0 es
-         siempre) y su «quien» de fábrica. */
+         siempre) y su «quien» de fábrica.
+         Lo del mostrador no va aquí: un descuento, una anulación o una devolución tienen a un cliente
+         esperando y se autorizan con el PIN en persona (C.autorizar, en pdv.js). */
       tipos: [
-        { id: 'descuento', t: 'Un descuento sobre el tope', frase: 'descontar {cuanto}', icono: 'percent', unidad: 'pct', enCaja: true, demora: 10,
-          reglaTienda: 'pasar-tope', reglaTope: 'tope-vendedor', hace: 'descuento', d: 'Cuando el vendedor quiere descontar más de lo que deja su tope.',
-          pregunta: '¿Cuánto descuento?', ejemplo: 'Casaca denim, talla M' },
-        { id: 'anular', t: 'Anular una venta', frase: 'anular una venta de {cuanto}', icono: 'ban', unidad: 'monto', enCaja: true, demora: 10,
-          reglaTienda: 'anular', hace: 'vender', d: 'La venta queda en la lista, marcada como anulada.',
-          pregunta: '¿De cuánto es la venta?', ejemplo: 'La boleta de la clienta que pagó dos veces' },
-        { id: 'devolver', t: 'Devolver sin comprobante', frase: 'devolver {cuanto} sin comprobante', icono: 'undo', unidad: 'monto', enCaja: true, demora: 15,
-          tope: 0, quien: 'autorizar', hace: 'vender', d: 'Cuando el cliente no trae su boleta ni su factura.',
-          pregunta: '¿Cuánto devuelve?', ejemplo: 'Polo básico, talla M' },
         { id: 'ajuste', t: 'Un ajuste de stock grande', frase: 'ajustar {cuanto} de stock', icono: 'package', unidad: 'prendas', demora: 1440,
           tope: 10, quien: 'autorizar-reservado', hace: { alguno: ['stock', 'vender'] }, d: 'Sumar o restar muchas prendas de una sola vez.',
           pregunta: '¿Cuántas prendas?', ejemplo: 'Medias deportivas, blanco',
@@ -70,23 +68,23 @@
          «{p}» y «{prov}» se llenan con el nombre del producto o del proveedor. «precio»: el antes y el
          después salen del precio de hoy del producto. */
       ejemplos: [
-        { tipo: 'descuento', quien: 'lc', sede: 'gam', caja: 'caja-gam', hace: 6, valor: 0.25, p: 'casaca-denim', precio: true, que: '{p}, talla M, para Carmen Flores', nota: 'Se lleva tres y es clienta de siempre.' },
-        { tipo: 'devolver', quien: 'lc', sede: 'gam', caja: 'caja-gam', hace: 21, valor: 29.9, p: 'polo-basico', que: '{p}, talla M, negro', nota: 'La clienta perdió su boleta. El polo tiene nuestra etiqueta.' },
         { tipo: 'compra', quien: 'dr', sede: 'gam', hace: 130, valor: 3480, prov: 'pachacutec', que: 'A {prov}: 60 casacas para la campaña de Navidad', nota: 'El proveedor separa la tela hasta mañana.' },
         { tipo: 'ajuste', quien: 'lc', sede: 'oli', cuando: [-1, '19:40'], valor: 12, p: 'medias-pack', que: '{p}, blanco', antes: '20 prendas', despues: '8 prendas', nota: 'Se mojaron en el depósito.' },
         { tipo: 'gasto', quien: 'lc', sede: 'oli', caja: 'caja-oli', cuando: [-1, '18:30'], valor: 380, que: 'Arreglo de la cerradura de la puerta', nota: 'El cerrajero cobra al terminar.' }
       ],
       // Solicitudes de ejemplo ya resueltas. «resolvio»: cómo quedó, quién, en cuántos minutos, motivo y nota
       resueltasEjemplo: [
-        { tipo: 'descuento', quien: 'lc', sede: 'gam', caja: 'caja-gam', hace: 95, valor: 0.15, p: 'jean-slim', precio: true, que: '{p}, talla 30', resolvio: ['aprobado', 'dr', 2] },
-        { tipo: 'descuento', quien: 'lc', sede: 'gam', caja: 'caja-gam', cuando: [-1, '11:42'], valor: 0.15, p: 'zapatilla-urbana', precio: true, que: '{p}, talla 40', resolvio: ['aprobado', 'dr', 1] },
-        { tipo: 'descuento', quien: 'lc', sede: 'oli', caja: 'caja-oli', cuando: [-1, '16:05'], valor: 0.2, p: 'botin-chelsea', precio: true, que: '{p}, talla 38', resolvio: ['rechazado', 'rq', 9, 'Es demasiado'] },
+        { tipo: 'gasto', quien: 'lc', sede: 'oli', caja: 'caja-oli', cuando: [-1, '12:05'], valor: 320, que: 'Bolsas con el logo para la campaña', resolvio: ['aprobado', 'rq', 18] },
+        { tipo: 'gasto', quien: 'lc', sede: 'gam', caja: 'caja-gam', cuando: [-4, '18:20'], valor: 340, que: 'Repuesto de la máquina de etiquetas', resolvio: ['retirado', 'lc', 12] },
         { tipo: 'gasto', quien: 'dr', sede: 'gam', caja: 'caja-gam', cuando: [-2, '10:15'], valor: 450, que: 'Arreglo del letrero de la entrada', resolvio: ['aprobado', 'jq', 34] },
-        { tipo: 'devolver', quien: 'lc', sede: 'oli', caja: 'caja-oli', cuando: [-3, '17:30'], valor: 64.9, p: 'blusa-lino', que: '{p}, talla S', nota: 'La compró la semana pasada y no guardó su boleta.', resolvio: ['aprobado', 'rq', 6] },
-        { tipo: 'descuento', quien: 'lc', sede: 'gam', caja: 'caja-gam', cuando: [-4, '18:20'], valor: 0.12, p: 'casaca-denim', precio: true, que: '{p}, talla L', resolvio: ['retirado', 'lc', 3] },
         { tipo: 'compra', quien: 'dr', sede: 'gam', cuando: [-5, '09:20'], valor: 4150, prov: 'andinos', que: 'A {prov}: reposición de jeans y polos', resolvio: ['aprobado', 'rq', 72] },
         { tipo: 'ajuste', quien: 'lc', sede: 'oli', cuando: [-6, '13:10'], valor: 11, p: 'polo-basico', que: '{p}, talla M, negro', antes: '15 prendas', despues: '4 prendas', nota: 'No las encuentro en el depósito.',
-          resolvio: ['rechazado', 'jq', 190, 'Falta un dato', 'Cuente de nuevo con otra persona.'] }
+          resolvio: ['rechazado', 'jq', 190, 'Falta un dato', 'Cuente de nuevo con otra persona.'] },
+        { tipo: 'ajuste', quien: 'dr', sede: 'gam', cuando: [-3, '17:50'], valor: 14, p: 'polera-capucha', que: '{p}, talla L, gris', antes: '26 prendas', despues: '12 prendas', nota: 'Llegaron con la costura abierta.', resolvio: ['aprobado', 'rq', 26] },
+        { tipo: 'gasto', quien: 'lc', sede: 'oli', caja: 'caja-oli', cuando: [-7, '16:30'], valor: 360, que: 'Pintura para el probador', resolvio: ['aprobado', 'rq', 22] },
+        { tipo: 'gasto', quien: 'dr', sede: 'gam', caja: 'caja-gam', cuando: [-9, '13:15'], valor: 520, que: 'Mantenimiento del aire acondicionado', resolvio: ['aprobado', 'jq', 64] },
+        { tipo: 'compra', quien: 'dr', sede: 'gam', cuando: [-10, '09:45'], valor: 3200, prov: 'andinos', que: 'A {prov}: 120 packs de medias para la campaña', resolvio: ['aprobado', 'jq', 48] },
+        { tipo: 'compra', quien: 'dr', sede: 'gam', cuando: [-12, '11:00'], valor: 5600, prov: 'pachacutec', que: 'A {prov}: reposición de casacas', resolvio: ['aprobado', 'rq', 85] }
       ]
     },
     // Cómo quedó una solicitud. «espera» no se resuelve: es la que todavía no tiene respuesta
@@ -144,7 +142,7 @@
      (precios, stock, cajas y comprobantes, y solo de sus sedes). */
   Object.assign(D.permisosRutas, {
     'aprobaciones': { pide: { alguno: ['autorizar', 'ajustes', 'vender', 'caja', 'stock'] }, titulo: 'Aprobaciones', activo: 'aprobaciones',
-      texto: 'Aquí se pide y se da el visto bueno de un descuento grande, una anulación o una compra cara.', boton: ['inicio', 'Ir al inicio'] },
+      texto: 'Aquí se pide y se da el visto bueno de una compra, un gasto o un ajuste de stock grandes.', boton: ['inicio', 'Ir al inicio'] },
     'bitacora': { pide: { alguno: ['reportes', 'ajustes'] }, titulo: 'Historial de cambios', activo: 'bitacora',
       texto: 'Aquí queda quién cambió un precio, un stock, una regla o un permiso, y cuándo.', boton: ['inicio', 'Ir al inicio'] }
   });
@@ -224,7 +222,7 @@
   /* ======================== El estado ======================== */
   function S() { var E = C.E; if (!E.control || E.control.v !== VERSION) { E.control = sembrar(); C.guardar(); } return E.control; }
   function sembrar() {
-    var A = D.aprobaciones, E = C.E, ahora = C.ahora();
+    var A = D.aprobaciones, ahora = C.ahora();
     var est = { v: VERSION, siguiente: 1, solicitudes: [], reglas: {}, hechos: [] };
     var cuando = function (x) { return x.cuando ? C.dia(x.cuando[0], x.cuando[1]) : ahora - (x.hace || 0) * MIN; };
     // Las reglas que el dueño ya cambió, con su renglón en el historial
@@ -247,16 +245,6 @@
     A.resueltasEjemplo.forEach(function (x) {
       var f = cuando(x), r = x.resolvio;
       lista.push(armar(x, f, { situacion: r[0], quien: r[1], fecha: f + r[2] * MIN, motivo: r[3] || '', nota: r[4] || '' }));
-    });
-    // Las ventas que ya se anularon con el visto bueno de otra persona: la solicitud sale de la venta misma
-    E.ventas.forEach(function (v) {
-      if (!v.anulada || !v.anuladaEl) return;
-      var h = (v.historial || []).filter(function (x) { return /^Anulada/.test(x.texto); }).pop();
-      if (!h || h.quien === v.vendedor || !C.miembro(v.vendedor)) return;
-      var tc = C.tipoComp(v.comp);
-      lista.push(armar({ tipo: 'anular', quien: v.vendedor, sede: v.sede, caja: C.sede(v.sede).caja, valor: C.totalVenta(v), que: (tc ? tc.nombre : 'Venta') + ' ' + C.numeroVenta(v),
-        nota: mayus(h.texto.replace(/^Anulada:?\s*/, '')) + '.', pide: A.quienes[0].id, ruta: 'venta-' + v.id, rutaTxt: 'Ver la venta' },
-        v.anuladaEl - 4 * MIN, { situacion: 'aprobado', quien: h.quien, fecha: v.anuladaEl, motivo: '', nota: '' }));
     });
     A.ejemplos.forEach(function (x) { lista.push(armar(x, cuando(x), null)); });
     lista.sort(function (a, b) { return a.fecha - b.fecha; }).forEach(function (p) {
@@ -315,6 +303,8 @@
 
   /* Para las demás pantallas. C.pedirAprobacion({ tipo | regla, valor, que, antes, despues, nota, sede, caja,
      ruta, rutaTxt }) crea la solicitud y la devuelve; devuelve null si eso hoy no se pide a distancia.
+     Lo del mostrador nunca se pide a distancia. Hoy ninguna pantalla la llama: se pide con «Pedir un visto
+     bueno», y falta que Gastos, Compras y los ajustes de stock la ofrezcan solos.
      C.aprobacion(id) dice cómo va. C.avisosAprobaciones() es lo que Inicio muestra a quien aprueba. */
   // Sin la función en el plan, o con el módulo apagado, no se pide nada a distancia: sigue el PIN en persona
   function hayAprobaciones() { return !C.rutaSinPlan('aprobaciones') && !C.moduloApagado('aprobaciones'); }
@@ -384,7 +374,7 @@
       '<div class="tabla-caja tareas">' + otras.map(filaSolicitud).join('') + '</div></section>';
     if (!mias.length && !otras.length) html += '<div class="tabla-caja">' + C.vacio({ icono: 'circle-check',
       titulo: a ? 'Nada espera su visto bueno' : 'No tiene solicitudes en espera',
-      texto: a ? 'Cuando alguien de su equipo pida un descuento grande, una anulación o una compra cara, sale aquí y en su Inicio.' : 'Cuando pida un visto bueno, aquí ve si ya se lo dieron.',
+      texto: a ? 'Cuando alguien de su equipo pida el visto bueno de una compra, un gasto o un ajuste de stock grandes, sale aquí y en su Inicio.' : 'Cuando pida un visto bueno, aquí ve si ya se lo dieron.',
       boton: pedir }) + '</div>';
     // Quien pidió ve aquí mismo lo que ya le respondieron
     if (!a) {
@@ -594,7 +584,7 @@
       if (!p || p.situacion !== 'espera' || p.quien !== yo()) { pintarApr(); return; }
       resolver(p, 'retirado');
     },
-    // Pedir un visto bueno a mano. En la caja, la venta lo pide sola cuando topa con una regla
+    // Pedir un visto bueno a mano. Lo del mostrador no está aquí: se autoriza con el PIN en persona
     'apr-pedir': function () {
       var tipos = tiposQuePido(), A = D.aprobaciones, sede = C.E.sesion.sede, elegido = tipos[0];
       if (!elegido) { C.aviso('Hoy nada de lo que usted hace pide un visto bueno.', { icono: 'info' }); return; }

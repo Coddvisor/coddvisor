@@ -210,9 +210,12 @@
   function esFeria(l) { return String(l).indexOf('feria-') === 0; }
   function feria(id) { return o4().ferias.find(function (f) { return f.id === id; }); }
   function nombreLugar(l) { if (esFeria(l)) { var f = feria(l.slice(6)); return f ? f.nombre : 'Feria'; } return C.sede(l).nombre; }
+  // Las ferias son del plan que trae los canales: sin él no se ofrecen como destino. El traslado que ya sale de
+  // una feria la conserva («incluir»), para que lo ya registrado se pueda terminar
+  function hayFerias() { return !C.rutaSinPlan('ferias') && !C.moduloApagado('ferias'); }
   function lugaresStock(incluir) {
     return D.sedes.map(function (s) { return { id: s.id, nombre: 'Sede ' + s.nombre }; })
-      .concat(o4().ferias.filter(function (f) { return !f.cerrada || ('feria-' + f.id) === incluir; }).map(function (f) { return { id: 'feria-' + f.id, nombre: f.nombre, feria: true }; }));
+      .concat(o4().ferias.filter(function (f) { return ('feria-' + f.id) === incluir || (hayFerias() && !f.cerrada); }).map(function (f) { return { id: 'feria-' + f.id, nombre: f.nombre, feria: true }; }));
   }
   function stockEn(l, p, clave) {
     if (esFeria(l)) { var f = feria(l.slice(6)); return f ? ((f.stock[p.id] || {})[clave] || 0) : 0; }
@@ -338,7 +341,7 @@
         lineas: v.lineas.map(function (l) { return { p: l.p, v: l.v, cant: l.cant, precio: l.precio }; }), sede: v.sede,
         entrega: ent,
         estado: i === 0 ? 'enviado' : 'entregado', separado: { fecha: v.fecha - HORA, quien: v.vendedor }, pidioPago: { fecha: v.fecha - HORA, como: 'yape' },
-        // El cliente pagó la venta y el envío juntos: el envío entra a «Su dinero» como un cobro aparte
+        // El cliente pagó la venta y el envío juntos: el envío entra a «Cajas y su dinero» como un cobro aparte
         pago: { medio: v.cobros[0].medio, fecha: v.fecha, monto: redondo(C.totalVenta(v) + (ent.costo || 0)), operacion: v.cobros[0].operacion }, venta: v.id,
         envio: i === 0 ? { fecha: v.fecha + HORA, lleva: 'Motorizado de confianza', llega: C.dia(0, '18:00'), quien: v.vendedor } : null,
         entregado: i === 0 ? null : v.fecha + 3 * HORA,
@@ -1731,7 +1734,7 @@
     var lista = x.traslados.filter(function (t) { return vistaTr.filtro === 'todos' || t.estado === vistaTr.filtro; });
     var porMi = x.traslados.filter(function (t) { return t.estado === 'camino' && puedeRecibir(t); });
     var html = '<div class="pagina">' +
-      C.encabezado({ titulo: 'Traslados', bajada: '<span class="medio">La mercadería que pasa de una sede a otra, o a una feria. Cada traslado dice quién lo envió y quién lo recibió.</span>',
+      C.encabezado({ titulo: 'Traslados', bajada: '<span class="medio">La mercadería que pasa de una sede a otra' + (hayFerias() ? ', o a una feria' : '') + '. Cada traslado dice quién lo envió y quién lo recibió.</span>',
         acciones: (puede ? '<a class="btn btn-principal" href="#traslado-nuevo">' + C.ic('plus') + 'Nuevo traslado</a>' : '') }) +
       (porMi.length ? '<div class="aviso info aviso-fila">' + C.ic('truck', 'ic-16') + '<span><b>' + (porMi.length === 1 ? 'Un traslado viene' : porMi.length + ' traslados vienen') + ' en camino.</b> Cuando llegue, cuente las prendas y confirme.</span><a class="btn btn-2" href="#traslado-' + e(porMi[0].id) + '">Recibir ' + e(porMi[0].id) + '</a></div>' : '') +
       '<div class="chips chips-desliza" role="group" aria-label="Estado">' + FILTROS_T.map(function (f) {

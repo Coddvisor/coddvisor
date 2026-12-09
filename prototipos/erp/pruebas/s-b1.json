@@ -115,13 +115,13 @@
  {
   "nombre": "b1-07-pdv-lc",
   "ruta": "venta-nueva",
-  "antes": "\n  const p1 = C.producto('polo-basico');\n  C.E.pdv.piso = true; C.E.borradores.venta = { cliente: 'publico', comp: 'boleta', vendedor: 'lc', lineas: [{ p: p1.id, v: 'M|negro', cant: 1, precio: p1.precio, costo: p1.costo }], nota: '' };\n  C.guardar(); C.resolver(); await pausa(600);\n  C.acciones['pdv-enviar'](); await pausa(400); await clic('[data-cerrar-envio]', 300);\n  C.E.pdv.piso = false; C.guardar(); C.resolver(); await pausa(600);\n  await clic('[data-accion=pdv-menu]', 300); await clic(porTexto('#capas .menu button', 'Cerrar la caja'), 500);",
+  "antes": "\n  C.E.dinero.cajas['caja-gam'].quien = 'lc';\n  const p1 = C.producto('polo-basico');\n  C.E.pdv.piso = true; C.E.borradores.venta = { cliente: 'publico', comp: 'boleta', vendedor: 'lc', lineas: [{ p: p1.id, v: 'M|negro', cant: 1, precio: p1.precio, costo: p1.costo }], nota: '' };\n  C.guardar(); C.resolver(); await pausa(600);\n  C.acciones['pdv-enviar'](); await pausa(400); await clic('[data-cerrar-envio]', 300);\n  C.E.pdv.piso = false; C.guardar(); C.resolver(); await pausa(600);\n  await clic('[data-accion=pdv-menu]', 300); await clic(porTexto('#capas .menu button', 'Cerrar la caja'), 500);",
   "revisar": "return { ciego: ({ esperado: /Debería haber/.test(txt('#capas .panel__cuerpo')), reparto: !!document.querySelector('#capas .b1-reparto, #capas #k-reparto'), ganancia: /ganancia|costo/i.test(txt('#capas .panel__cuerpo')) }), item: txt('#capas .b1-espera'), espera: C.E.pdv.espera.map(x => [x.id.slice(0, 5), x.nombre, x.caja]) }"
  },
  {
   "nombre": "b1-07-pdv-ir-a-cobrar",
   "ruta": "venta-nueva",
-  "antes": "\n  const p1 = C.producto('polo-basico');\n  C.E.pdv.piso = true; C.E.borradores.venta = { cliente: 'publico', comp: 'boleta', vendedor: 'lc', lineas: [{ p: p1.id, v: 'M|negro', cant: 1, precio: p1.precio, costo: p1.costo }], nota: '' };\n  C.guardar(); C.resolver(); await pausa(600);\n  C.acciones['pdv-enviar'](); await pausa(400); await clic('[data-cerrar-envio]', 300);\n  C.E.pdv.piso = false; C.guardar(); C.resolver(); await pausa(600);\n  await clic('[data-accion=pdv-menu]', 300); await clic(porTexto('#capas .menu button', 'Cerrar la caja'), 500);await clic('#k-ir-pdv', 600);",
+  "antes": "\n  C.E.dinero.cajas['caja-gam'].quien = 'lc';\n  const p1 = C.producto('polo-basico');\n  C.E.pdv.piso = true; C.E.borradores.venta = { cliente: 'publico', comp: 'boleta', vendedor: 'lc', lineas: [{ p: p1.id, v: 'M|negro', cant: 1, precio: p1.precio, costo: p1.costo }], nota: '' };\n  C.guardar(); C.resolver(); await pausa(600);\n  C.acciones['pdv-enviar'](); await pausa(400); await clic('[data-cerrar-envio]', 300);\n  C.E.pdv.piso = false; C.guardar(); C.resolver(); await pausa(600);\n  await clic('[data-accion=pdv-menu]', 300); await clic(porTexto('#capas .menu button', 'Cerrar la caja'), 500);await clic('#k-ir-pdv', 600);",
   "revisar": "return { ruta: C.actual(), panel: !!document.querySelector('#capas .panel'), toast: txt('.toast'), enEspera: txt('#pdv-espera') }"
  },
  {
@@ -222,14 +222,14 @@
  {
   "nombre": "b1-13-debe-rq-compu",
   "ruta": "cobros-debe",
-  "revisar": "const a = document.querySelector('a[href=\"#pagos-proveedores\"]'); return a && a.closest('p').textContent"
+  "revisar": "const fila = document.querySelector('.nav-principal a[href=\"#pagos-proveedores\"]'); const r = { ruta: C.actual(), h1: txt('h1'), titulo: document.title, primera: txt('.cifras .cifra .rotulo'), fila: fila && fila.textContent.trim(), filaMarcada: txt('.nav-principal a[aria-current=\"page\"]'), sencilla: !!document.querySelector('.nav-principal a[href=\"#cobros-debe\"]'), porPagar: !!document.querySelector('#pp-res') }; r.ok = r.ruta === 'pagos-proveedores' && r.h1 === 'Usted debe' && r.titulo === 'Coddvisor | Usted debe' && r.primera === 'En total' && r.fila === 'Usted debe' && r.filaMarcada === 'Usted debe' && !r.sencilla && r.porPagar; return r;"
  },
  {
   "nombre": "b1-13-debe-rq-cel",
   "ruta": "cobros-debe",
   "w": 390,
   "h": 844,
-  "revisar": "return !!document.querySelector('a[href=\"#pagos-proveedores\"]')"
+  "revisar": "const r = { ruta: C.actual(), h1: txt('h1'), primera: txt('.cifras .cifra .rotulo') }; r.ok = r.ruta === 'pagos-proveedores' && r.h1 === 'Usted debe' && r.primera === 'En total'; return r;"
  },
  {
   "nombre": "b1-13-debe-rq-cel-oscuro",
@@ -242,19 +242,19 @@
   "nombre": "b1-13-debe-dr",
   "ruta": "cobros-dinero",
   "antes": "await como('dr'); C.ir('cobros-debe'); await pausa(500);",
-  "revisar": "return { enlace: !!document.querySelector('a[href=\"#pagos-proveedores\"]'), puede: C.yoPuedo(MAQUETA.permisosPagos.ver), titulo: txt('h1') }"
+  "revisar": "const r = { enlace: !!document.querySelector('a[href=\"#pagos-proveedores\"]'), puede: C.yoPuedo(MAQUETA.permisosPagos.ver), titulo: txt('h1'), fila: C.filasMenu().some(f => f.t === 'Usted debe') }; r.ok = !r.enlace && !r.puede && r.titulo === 'Usted debe' && !r.fila; return r;"
  },
  {
   "nombre": "b1-13-debe-clic",
-  "ruta": "cobros-debe",
-  "antes": "await clic('a[href=\"#pagos-proveedores\"]', 700);",
-  "revisar": "return { ruta: C.actual(), titulo: txt('h1') }"
+  "ruta": "cobros",
+  "antes": "await clic('.nav-principal a[href=\"#pagos-proveedores\"]', 700);",
+  "revisar": "const r = { ruta: C.actual(), titulo: txt('h1'), fila: txt('.nav-principal a[aria-current=\"page\"]') }; r.ok = r.ruta === 'pagos-proveedores' && r.titulo === 'Usted debe' && r.fila === 'Usted debe'; return r;"
  },
  {
   "nombre": "b1-13-debe-sin-compras-js",
   "ruta": "cobros-dinero",
-  "antes": "delete C.deudasProveedores; C.ir('cobros-debe'); await pausa(500);",
-  "revisar": "return { enlace: !!document.querySelector('a[href=\"#pagos-proveedores\"]'), titulo: txt('h1') }"
+  "antes": "delete C.deudasProveedores; delete C.rutas['pagos-proveedores']; C.ir('cobros-debe'); await pausa(500);",
+  "revisar": "const r = { enlace: !!document.querySelector('a[href=\"#pagos-proveedores\"]'), titulo: txt('h1'), ruta: C.actual(), primera: txt('.cifras .cifra .rotulo'), fila: txt('.nav-principal a[aria-current=\"page\"]') }; r.ok = !r.enlace && r.titulo === 'Usted debe' && r.ruta === 'cobros-debe' && r.primera === 'En total' && r.fila === 'Usted debe'; return r;"
  },
  {
   "nombre": "b1-14-foco-con-espera",

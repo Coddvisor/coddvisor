@@ -27,8 +27,9 @@
       { id: 'arreglos', nombre: 'Arreglos', icono: 'settings' },
       { id: 'impuestos', nombre: 'Impuestos', icono: 'landmark' },
       { id: 'sueldos', nombre: 'Sueldos', icono: 'users', fijo: true, alias: ['Sueldos y propinas'] },
-      // Lo que cobran el banco (bancos.js, al conciliar) y la tarjeta (el cobro con tarjeta) se junta aquí
-      { id: 'comisiones', nombre: 'Comisiones del banco y la tarjeta', icono: 'percent', alias: ['Comisiones del banco', 'Comisión del banco', 'Comisiones de la tarjeta', 'Comisión de la tarjeta', 'Comisiones de tarjeta'] },
+      // Una sola categoría para lo que cobran el banco (bancos.js, al conciliar) y la tarjeta (cada cobro, dinero.js).
+      // El id no es «comisiones»: esas son las de los vendedores. Lo anotado con ese id viejo se junta aquí por su nombre
+      { id: 'comisiones-banco', nombre: 'Comisiones del banco y la tarjeta', icono: 'percent', alias: ['Comisiones del banco', 'Comisión del banco', 'Comisiones de la tarjeta', 'Comisión de la tarjeta', 'Comisiones de tarjeta'] },
       { id: 'otros', nombre: 'Otros', icono: 'tag', resto: true, alias: ['Otro'] }
     ],
     // Con qué papel se sustenta un gasto. «sin»: no hay papel
@@ -258,7 +259,9 @@
     var s = S(), cambio = false, l = C.E.dinero.mov.filter(function (m) { return m.tipo === 'gasto'; });
     l.forEach(function (m) { if (!m.id) { m.id = 'g' + (s.sig++); cambio = true; } });
     if (cambio) C.guardar();
-    return l;
+    // La comisión de la tarjeta (dinero.js) también es un gasto: sale aquí, pero no se guarda ni se anula aquí.
+    // Si se corrigió el cobro, ya no es un gasto
+    return l.concat(C.comisionesTarjeta ? C.comisionesTarjeta(0).filter(function (g) { return !g.devuelta && !g.anulado; }) : []);
   }
   function gasto(id) { return todos().find(function (m) { return m.id === id; }); }
   function vivo(m) { return !m.anulado; }
@@ -401,6 +404,19 @@
     if (!C.tieneFuncion('gastos') || C.moduloApagado('gastos')) { if (anotar0) anotar0(); return; }
     abrirAnotar({});
   };
+  /* Propuesta (8-dic-2026), «Su caja» del punto de venta (pdv.js): una salida de dinero que es un gasto se anota igual
+     que aquí, con estos tipos y su número, y sale en Gastos. Sin el plan o con el módulo apagado no hay nada: la caja
+     usa la lista básica de siempre (D.gastos). «tope»: desde cuánto este panel pide el PIN de quien autoriza. */
+  C.gastosDeCaja = function () {
+    if (!C.tieneFuncion('gastos') || C.moduloApagado('gastos')) return null;
+    var s = S();
+    return { tipos: tipos().map(function (t) { return { id: t.id, nombre: t.nombre }; }), tope: s.tope,
+      nuevo: function (o) {
+        var t = tipoPorId(o.tipo);
+        return { tipo: 'gasto', id: 'g' + (s.sig++), fecha: o.fecha, lugar: o.lugar, monto: redondo(o.monto), cat: t.nombre, tipoId: t.id, nota: o.nota || '', quien: o.quien,
+          sede: C.sedeDeCaja(o.lugar) || '', comp: 'ninguno', numero: '', foto: '' };
+      } };
+  };
 
   /* ======================== Un gasto, y anularlo ======================== */
   function verGasto(id) {
@@ -408,7 +424,9 @@
     if (!m) return;
     var f = m.fijo ? fijo(m.fijo) : null;
     var filas = [['Cuándo', C.diaHora(m.fecha)], ['En qué', e(nombreTipo(m))], ['Sede', e(nombreSede(sedeDe(m)))], ['Salió de', e(C.lugar(m.lugar).nombre)],
-      ['Comprobante', e(textoComp(m))], ['Lo anotó', e(C.persona(m.quien).nombre)]];
+      // La comisión de la tarjeta se anota sola al cobrar: dice quién cobró y lleva a su venta
+      ['Comprobante', e(textoComp(m))], [m.auto ? 'Cobró la venta' : 'Lo anotó', e(C.persona(m.quien).nombre)]];
+    if (m.auto && m.venta) filas.push(['Venta', '<a href="#venta-' + e(m.venta) + '" class="mono">' + e(m.venta) + '</a>']);
     if (m.autorizo) filas.push(['Lo autorizó', e(C.persona(m.autorizo).nombre) + ', con su PIN']);
     if (f) filas.push(['Gasto fijo', e(f.nombre) + ', ' + e(mesDe(m.periodo))]);
     C.panel({
@@ -419,8 +437,9 @@
         (m.nota ? '<p>' + e(m.nota) + '</p>' : '') +
         '<dl class="resumen-filas resumen-izq">' + filas.map(function (x) { return '<dt>' + x[0] + '</dt><dd>' + x[1] + '</dd>'; }).join('') + '</dl>' +
         (m.foto ? '<figure class="ga-foto"><div class="ga-foto__papel" aria-hidden="true">' + C.ic('receipt', 'ic-28') + '<i></i><i></i><i></i></div><figcaption class="suave chico">Foto del comprobante: <span class="mono">' + e(m.foto) + '</span></figcaption></figure>'
+          : m.auto ? '<p class="suave chico">Se anotó sola al cobrar con tarjeta: el banco la descuenta de lo que le deposita. No se anula aquí; si se corrige el cobro de la venta, deja de contar.</p>'
           : '<p class="suave chico">No tiene foto del comprobante.</p>'),
-      pie: !m.anulado && C.puedeAccion('ga-anular') ? '<button class="btn btn-2" data-accion="ga-anular" data-id="' + e(m.id) + '">' + C.ic('ban') + 'Anular este gasto</button>' : ''
+      pie: !m.anulado && !m.auto && C.puedeAccion('ga-anular') ? '<button class="btn btn-2" data-accion="ga-anular" data-id="' + e(m.id) + '">' + C.ic('ban') + 'Anular este gasto</button>' : ''
     });
   }
   function anular(id) {
@@ -622,7 +641,7 @@
     var svg = '<svg width="' + W + '" height="' + H + '" viewBox="0 0 ' + W + ' ' + H + '" aria-hidden="true">';
     for (var i = 0; i <= 4; i++) {
       var yy = Math.round(y(esc.paso * i)) + 0.5;
-      svg += '<line x1="' + m.l + '" x2="' + (W - m.r) + '" y1="' + yy + '" y2="' + yy + '" class="g-reja"/><text x="' + (m.l - 8) + '" y="' + (yy + 4) + '" class="g-eje" text-anchor="end">' + corto(esc.paso * i) + '</text>';
+      svg += '<line x1="' + m.l + '" x2="' + (W - m.r) + '" y1="' + yy + '" y2="' + yy + '" class="g-reja"/><text x="' + (m.l - 8) + '" y="' + (yy + 4) + '" class="g-eje" text-anchor="end" data-monto>' + corto(esc.paso * i) + '</text>';
     }
     datos.forEach(function (x, k) {
       var cx = m.l + banda * k + banda / 2;
@@ -897,7 +916,7 @@
     var svg = '<svg width="' + W + '" height="' + H + '" viewBox="0 0 ' + W + ' ' + H + '" aria-hidden="true">';
     for (var i = -abajo; i <= arriba; i++) {
       var yy = Math.round(y(esc.paso * i)) + 0.5;
-      svg += '<line x1="' + m.l + '" x2="' + (W - m.r) + '" y1="' + yy + '" y2="' + yy + '" class="' + (i === 0 && abajo ? 'g-reja fc-cero' : 'g-reja') + '"/><text x="' + (m.l - 8) + '" y="' + (yy + 4) + '" class="g-eje" text-anchor="end">' + corto(esc.paso * i) + '</text>';
+      svg += '<line x1="' + m.l + '" x2="' + (W - m.r) + '" y1="' + yy + '" y2="' + yy + '" class="' + (i === 0 && abajo ? 'g-reja fc-cero' : 'g-reja') + '"/><text x="' + (m.l - 8) + '" y="' + (yy + 4) + '" class="g-eje" text-anchor="end" data-monto>' + corto(esc.paso * i) + '</text>';
     }
     // El colchón: una raya de referencia sobre el mismo eje, detrás de las columnas
     var yc = Math.round(y(f.colchon)) + 0.5;
@@ -926,7 +945,7 @@
     var svg = '<svg width="' + W + '" height="' + H + '" viewBox="0 0 ' + W + ' ' + H + '" aria-hidden="true">';
     for (var i = -abajo; i <= arriba; i++) {
       var yy = Math.round(y(esc.paso * i)) + 0.5;
-      svg += '<line x1="' + m.l + '" x2="' + (W - m.r) + '" y1="' + yy + '" y2="' + yy + '" class="' + (i === 0 ? 'g-reja fc-cero' : 'g-reja') + '"/><text x="' + (m.l - 8) + '" y="' + (yy + 4) + '" class="g-eje" text-anchor="end">' + corto(esc.paso * Math.abs(i)) + '</text>';
+      svg += '<line x1="' + m.l + '" x2="' + (W - m.r) + '" y1="' + yy + '" y2="' + yy + '" class="' + (i === 0 ? 'g-reja fc-cero' : 'g-reja') + '"/><text x="' + (m.l - 8) + '" y="' + (yy + 4) + '" class="g-eje" text-anchor="end" data-monto>' + corto(esc.paso * Math.abs(i)) + '</text>';
     }
     datos.forEach(function (x, k) {
       var cx = m.l + banda * k + banda / 2;

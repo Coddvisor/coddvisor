@@ -136,24 +136,36 @@
   }
 
   /* Las importaciones tienen su pestaña dentro de Compras (ola 4), con su lista y su botón.
-     Qué función del plan la abre lo dice D.funcionesPlan para «importacion-»: si el plan de hoy
-     no la trae, la pestaña se ve con candado y lleva a la página del plan. Nunca se esconde. */
+     Qué función del plan la abre lo dice D.funcionesPlan para «importacion-». Lo que el plan de hoy
+     no trae no aparece (cambio del 8-dic-2026): sin esa función, o con su módulo apagado, Compras
+     queda sin pestañas y las importaciones que ya registró siguen en su lista, como filas sin
+     enlace. Los planes se comparan solo en Ajustes, «Su plan». */
   var vistaLista = 'compras';
-  function sinImportar() { var f = C.funcionDeRuta('importacion-nueva'); return !!f && !C.tieneFuncion(f.id); }
+  function abreImportar() { return C.abre('importacion-nueva'); }
+  /* Cada fila lleva a la ficha de su compra o de su importación. La importación que el plan de hoy no
+     trae queda como dato: se ve con lo que costó y cómo va, sin enlace, sin clic y sin aspecto de enlace */
+  function abreCompra(c) { return C.abre(rutaCompra(c)); }
+  function filaCompra(c) { return abreCompra(c) ? '<tr class="clic" data-accion="abrir-compra" data-id="' + e(c.id) + '">' : '<tr>'; }
+  function nombreCompra(c, nombre) { return abreCompra(c) ? '<a class="fila-enlace" href="#' + rutaCompra(c) + '">' + nombre + '</a>' : '<b class="peso">' + nombre + '</b>'; }
+  function filaMovil(c, dentro) { return abreCompra(c) ? '<a class="fila-movil" href="#' + rutaCompra(c) + '">' + dentro + '</a>' : '<div class="fila-movil">' + dentro + '</div>'; }
   // Registrar, copiar o anular una compra lo hace quien ingresa mercadería. Los demás ven la lista
   function puedeComprar() { return C.puedeComprar(); }
   function sinPermisoComprar(titulo) {
     var d = C.permisoDef(D.permisoComprar);
     C.pantalla({ titulo: titulo, activo: 'compras', html: '<div class="pagina">' + C.encabezado({ volver: ['compras', 'Compras'], titulo: titulo }) +
       '<div class="tarjeta-plana">' + C.vacio({ icono: 'lock', titulo: 'Esto no está en su rol', texto: 'Lo hace quien tiene el permiso «' + (d ? d.t : '') + '». Si ve que algo se está acabando, avíselo a quien hace las compras.',
-        boton: '<a class="btn btn-2" href="#compras">Ver compras</a>' }) + '</div></div>' });
+        boton: !C.rutaSinPermiso('compras') ? '<a class="btn btn-2" href="#compras">Ver compras</a>'
+          : C.puedePedirMercaderia() ? '<a class="btn btn-2" href="#pedidos-internos">Pedidos de su equipo</a>' : '' }) + '</div></div>' });
   }
   function guardados() { return GUARDADOS.filter(function (g) { return C.vePagos() || (g[0] !== 'porpagar' && g[0] !== 'pagadas'); }); }
-  function pestanasLista(candado) {
-    var t = C.pestanas('compras', [['compras', 'Compras'], ['importaciones', 'Importaciones']], vistaLista);
-    // El candado va después de la palabra, como en el menú
-    return candado ? t.replace(/(data-valor="importaciones")>([^<]*)</, function (m, a, b) { return a + ' title="Importaciones: no está en su plan">' + b + C.ic('lock', 'ic-16 c3-candado') + '<'; }) : t;
+  // Sin importaciones no hay pestañas: una sola no se elige
+  function pestanasLista() {
+    return abreImportar() ? C.pestanas('compras', [['compras', 'Compras'], ['importaciones', 'Importaciones']], vistaLista) : '';
   }
+  /* Compras hechas no lleva «…» (EX-22): Confección y Consignación ya son filas de Compras en el menú, al lado,
+     y «Registrar importación» es el botón ámbar de la pestaña Importaciones */
+  // «Ver vencimientos» lleva a «Usted debe» solo si el plan la trae y el rol la abre. Lo que debe se ve igual
+  function verVencimientos() { return C.abre('pagos-proveedores') ? '<a class="enlace cifra__enlace" href="#pagos-proveedores">Ver vencimientos</a>' : ''; }
   function importaciones() {
     var q = C.E.filtros.compras.q;
     return C.E.compras.filter(function (c) {
@@ -169,24 +181,25 @@
   function pintar() { if (vistaLista === 'importaciones') pintarImportaciones(); else pintarLista(); }
 
   C.ruta('compras', function () {
-    var f = C.E.filtros.compras, candado = sinImportar();
+    var f = C.E.filtros.compras, conImp = abreImportar();
     if (!C.vePagos() && (f.guardado === 'porpagar' || f.guardado === 'pagadas')) f.guardado = 'todas';
-    if (candado && vistaLista === 'importaciones') vistaLista = 'compras';
+    // La pestaña que quedó elegida vuelve a «Compras» si hoy no hay importaciones (por ejemplo, terminó la prueba gratis)
+    if (!conImp && vistaLista === 'importaciones') vistaLista = 'compras';
     var imp = vistaLista === 'importaciones';
     var html = '<div class="pagina">' +
-      C.encabezado({ titulo: 'Compras', acciones:
+      // El título es el nombre de su fila del menú, «Compras hechas» (EX-22). Lo que debe se paga en Dinero, «Usted debe»
+      C.encabezado({ titulo: 'Compras hechas', acciones:
         '<button class="btn btn-2" data-accion="exportar-compras">' + C.ic('download') + 'Exportar</button>' +
-        (C.yoPuedo(D.permisosPagos.ver) ? '<a class="btn btn-2" href="#pagos-proveedores">' + C.ic('wallet') + 'Pagos</a>' : '') +
-        '<button class="btn-ico btn-mas" data-accion="menu-compras" aria-haspopup="menu" aria-label="Más acciones">' + C.ic('ellipsis') + '</button>' +
+        (C.abre('pagos-proveedores') ? '<a class="btn btn-2" href="#pagos-proveedores">' + C.ic('wallet') + 'Ver lo que debe</a>' : '') +
         (!puedeComprar() ? '' : imp ? '<a class="btn btn-principal" href="#importacion-nueva">' + C.ic('plus') + 'Registrar importación</a>'
           : '<a class="btn btn-principal" href="#compra-nueva">' + C.ic('plus') + 'Registrar compra</a>') }) +
-      pestanasLista(candado) +
+      pestanasLista() +
       (imp ? '' : '<div class="chips chips-desliza" id="compras-chips" role="group" aria-label="Filtros guardados"></div>') +
       '<div class="filtros"><div class="campo"><label for="fc-q">' + (imp ? 'Buscar en importaciones' : 'Buscar en compras') + '</label><div class="control-ico">' + C.ic('search') +
         '<input class="control" id="fc-q" data-entrada="f-compras" value="' + e(f.q) + '" placeholder="' + (imp ? 'Proveedor, factura o producto' : 'Proveedor, comprobante o producto') + '"></div></div></div>' +
-      '<div id="compras-res" class="bloque" role="tabpanel"></div>' +
+      '<div id="compras-res" class="bloque"' + (conImp ? ' role="tabpanel"' : '') + '></div>' +
     '</div>';
-    C.pantalla({ titulo: imp ? 'Importaciones' : 'Compras', activo: 'compras', html: html });
+    C.pantalla({ titulo: imp ? 'Compras hechas: importaciones' : 'Compras hechas', activo: 'compras', html: html });
     pintar();
   });
 
@@ -206,7 +219,7 @@
     var html = '<section class="cifras" aria-label="Resumen">' +
       '<div class="cifra"><span class="rotulo">En camino</span><b>' + C.cuenta(camino.length, 'importación', 'importaciones') + '</b></div>' +
       '<div class="cifra"><span class="rotulo">Por recibir</span><b>' + C.prendas(sumar(camino, C.prendasCompra)) + '</b></div>' +
-      (C.vePagos() ? '<div class="cifra"><span class="rotulo">Falta pagar</span><b>' + C.soles(debe) + '</b><a class="enlace cifra__enlace" href="#pagos-proveedores">Ver vencimientos</a></div>' : '') +
+      (C.vePagos() ? '<div class="cifra"><span class="rotulo">Falta pagar</span><b>' + C.soles(debe) + '</b>' + verVencimientos() + '</div>' : '') +
       (ver ? '<div class="cifra"><span class="rotulo">Puesto en su tienda</span><b>' + C.soles(sumar(vivas, function (c) { return C.costoImportacion(c).total; })) + '</b></div>' : '') +
     '</section>';
     if (!lista.length) {
@@ -220,8 +233,8 @@
       '<th>Proveedor</th><th>Fecha</th><th>Productos</th><th class="der">Prendas</th><th class="der">' + (ver ? 'Puesto en su tienda' : 'En fábrica') + '</th><th>Dónde está</th></tr></thead><tbody>' +
       lista.map(function (c) {
         var prov = C.proveedor(c.prov);
-        return '<tr class="clic" data-accion="abrir-compra" data-id="' + e(c.id) + '">' +
-          '<td><div class="doble"><a class="fila-enlace" href="#' + rutaCompra(c) + '">' + e(prov.nombre) + '</a><span>' + comprobante(c) + (prov.pais ? ', ' + e(prov.pais) : '') + '</span></div></td>' +
+        return filaCompra(c) +
+          '<td><div class="doble">' + nombreCompra(c, e(prov.nombre)) + '<span>' + comprobante(c) + (prov.pais ? ', ' + e(prov.pais) : '') + '</span></div></td>' +
           '<td class="num" style="font-size:var(--t-small)">' + C.fecha(c.fecha) + '</td>' +
           '<td>' + e(textoProductos(c)) + '</td>' +
           '<td class="der num">' + C.numero(C.prendasCompra(c)) + '</td>' +
@@ -229,8 +242,8 @@
           '<td style="min-width:200px">' + C.estadoHTML(estadoImportacion(c)) + '</td></tr>';
       }).join('') + '</tbody></table></div>' +
       '<div class="filas">' + lista.map(function (c) {
-        return '<a class="fila-movil" href="#' + rutaCompra(c) + '"><b class="fila-movil__titulo">' + e(C.proveedor(c.prov).nombre) + '</b><b class="fila-movil__monto num">' + monto(c) + '</b>' +
-          '<span class="fila-movil__estado">' + C.estadoHTML(estadoImportacion(c)) + '</span><span class="fila-movil__meta suave chico">' + C.fecha(c.fecha) + ', ' + C.prendas(C.prendasCompra(c)) + '</span></a>';
+        return filaMovil(c, '<b class="fila-movil__titulo">' + e(C.proveedor(c.prov).nombre) + '</b><b class="fila-movil__monto num">' + monto(c) + '</b>' +
+          '<span class="fila-movil__estado">' + C.estadoHTML(estadoImportacion(c)) + '</span><span class="fila-movil__meta suave chico">' + C.fecha(c.fecha) + ', ' + C.prendas(C.prendasCompra(c)) + '</span>');
       }).join('') + '</div>' +
       '<div class="paginas"><span>' + C.cuenta(lista.length, 'importación', 'importaciones') + '</span></div>' +
     '</div>';
@@ -252,7 +265,7 @@
     var html = '<section class="cifras" aria-label="Resumen">' +
       '<div class="cifra"><span class="rotulo">Total comprado</span><b>' + C.soles(suma(C.totalCompra)) + '</b></div>' +
       '<div class="cifra"><span class="rotulo">Prendas</span><b>' + C.numero(suma(C.prendasCompra)) + '</b></div>' +
-      (C.vePagos() ? '<div class="cifra"><span class="rotulo">Falta pagar</span><b>' + C.soles(suma(C.porPagar)) + '</b><a class="enlace cifra__enlace" href="#pagos-proveedores">Ver vencimientos</a></div>' : '') +
+      (C.vePagos() ? '<div class="cifra"><span class="rotulo">Falta pagar</span><b>' + C.soles(suma(C.porPagar)) + '</b>' + verVencimientos() + '</div>' : '') +
       '<div class="cifra"><span class="rotulo">Por recibir</span><b>' + C.numero(recibir) + (recibir === 1 ? ' prenda' : ' prendas') + '</b></div>' +
     '</section>';
     if (!lista.length) {
@@ -264,8 +277,8 @@
     html += '<div class="tabla-caja lista-cel"><div class="tabla-scroll"><table class="tabla"><thead><tr>' +
       '<th>Proveedor</th><th>Fecha</th><th>Productos</th><th class="der">Prendas</th><th class="der">Total</th><th>Estado</th></tr></thead><tbody>' +
       lista.map(function (c) {
-        return '<tr class="clic" data-accion="abrir-compra" data-id="' + c.id + '">' +
-          '<td><div class="doble"><a class="fila-enlace" href="#' + rutaCompra(c) + '">' + e(C.proveedor(c.prov).nombre) + '</a><span>' + comprobante(c) + (c.importada ? ', importada' : '') + '</span></div></td>' +
+        return filaCompra(c) +
+          '<td><div class="doble">' + nombreCompra(c, e(C.proveedor(c.prov).nombre)) + '<span>' + comprobante(c) + (c.importada ? ', importada' : '') + '</span></div></td>' +
           '<td class="num" style="font-size:var(--t-small)">' + C.fecha(c.fecha) + '</td>' +
           '<td>' + e(textoProductos(c)) + '</td>' +
           '<td class="der num">' + C.numero(C.prendasCompra(c)) + '</td>' +
@@ -273,8 +286,8 @@
           '<td style="min-width:200px">' + C.estadoHTML(C.estadoCompra(c)) + '</td></tr>';
       }).join('') + '</tbody></table></div>' +
       '<div class="filas">' + lista.map(function (c) {
-        return '<a class="fila-movil" href="#' + rutaCompra(c) + '"><b class="fila-movil__titulo">' + e(C.proveedor(c.prov).nombre) + '</b><b class="fila-movil__monto num">' + C.soles(C.totalCompra(c)) + '</b>' +
-          '<span class="fila-movil__estado">' + C.estadoHTML(C.estadoCompra(c)) + '</span><span class="fila-movil__meta suave chico">' + C.fecha(c.fecha) + ', ' + C.prendas(C.prendasCompra(c)) + (c.importada ? ', importada' : '') + '</span></a>';
+        return filaMovil(c, '<b class="fila-movil__titulo">' + e(C.proveedor(c.prov).nombre) + '</b><b class="fila-movil__monto num">' + C.soles(C.totalCompra(c)) + '</b>' +
+          '<span class="fila-movil__estado">' + C.estadoHTML(C.estadoCompra(c)) + '</span><span class="fila-movil__meta suave chico">' + C.fecha(c.fecha) + ', ' + C.prendas(C.prendasCompra(c)) + (c.importada ? ', importada' : '') + '</span>');
       }).join('') + '</div>' +
       '<div class="paginas"><span>' + C.numero(lista.length) + (lista.length === 1 ? ' compra' : ' compras') + '</span></div>' +
     '</div>';
@@ -284,19 +297,16 @@
   Object.assign(C.acciones, {
     'guardado-compras': function (el) { C.E.filtros.compras.guardado = el.dataset.valor; C.guardar(); pintarLista(); },
     'f-compras': function (el) { C.E.filtros.compras.q = el.value; C.guardar(); pintar(); },
-    // La pestaña de importaciones con candado lleva a la página del plan, que dice desde cuál viene
+    // Sin importaciones la pestaña no sale; si algo la pide igual, queda la lista de compras
     'pestana-compras': function (v) {
-      if (v === 'importaciones' && sinImportar()) { C.ir('importacion-nueva'); return; }
-      vistaLista = v; C.resolver();
+      vistaLista = v === 'importaciones' && !abreImportar() ? 'compras' : v;
+      C.resolver();
     },
     'quitar-filtros-compras': function () { C.E.filtros.compras.guardado = 'todas'; C.E.filtros.compras.q = ''; C.guardar(); C.resolver(); },
-    'abrir-compra': function (el, ev) { if (ev.target.closest('a, button')) return; C.ir(rutaCompra(C.compra(el.dataset.id))); },
-    'menu-compras': function (el) {
-      C.menu(el, [
-        puedeComprar() && { t: 'Registrar importación', icono: 'globe', fn: function () { C.ir('importacion-nueva'); } },
-        { t: 'Confección en talleres', icono: 'scissors', fn: function () { C.ir('confeccion'); } },
-        { t: 'Consignaciones', icono: 'handshake', fn: function () { C.ir('consignaciones'); } }
-      ].filter(Boolean), 'der');
+    'abrir-compra': function (el, ev) {
+      var c = C.compra(el.dataset.id);
+      if (ev.target.closest('a, button') || !c || !abreCompra(c)) return;
+      C.ir(rutaCompra(c));
     },
     'exportar-compras': function () {
       C.aviso('Se armó la hoja con ' + (vistaLista === 'importaciones' ? C.cuenta(importaciones().length, 'importación', 'importaciones') : C.cuenta(filtradas().length, 'compra', 'compras')) + '. En el sistema real se descarga.', { icono: 'download' });
@@ -397,8 +407,8 @@
       C.encabezado({ volver: ['compras', 'Compras'], titulo: 'Registrar compra',
         bajada: '<span class="guardado" id="guardado">' + C.ic('cloud-check', 'ic-16') + 'Borrador guardado en este equipo</span>' }) +
       '<div class="dos-col"><div class="bloque">' +
-        // Propuesta: la compra desde el XML de la factura (más abajo, en este archivo)
-        '<div id="c-xml">' + xmlTiraHTML() + '</div>' +
+        // Propuesta: la compra desde el XML de la factura (más abajo, en este archivo). Sin la función en el plan, no sale
+        (tieneXml() ? '<div id="c-xml">' + xmlTiraHTML() + '</div>' : '') +
         '<section class="tarjeta bloque" aria-labelledby="t-prov"><h2 id="t-prov">Proveedor y comprobante</h2>' +
           '<div class="fila-campos">' +
             '<div class="campo"><label for="c-prov">Proveedor</label><select class="control" id="c-prov" data-cambio="compra-campo" data-campo="prov"' + (b.prov ? '' : ' data-foco') + '>' +
@@ -807,7 +817,8 @@
      su código de barras, por el código del proveedor (si ya se enlazó antes) o
      por el nombre; las que no reconoce piden «Enlazar con…» o «Crear producto».
      Si la factura ya se registró, lo dice antes de crear nada. Sin la función,
-     la opción sale con su candado y el plan que la trae.
+     la opción no aparece y la compra se registra a mano (cambio del 8-dic-2026:
+     los planes se comparan solo en Ajustes, «Su plan»).
      ====================================================================== */
   Object.assign(D, {
     // La función del plan que trae esta opción (D.funcionesPlan, en datos.js)
@@ -854,7 +865,8 @@
     var f = D.xmlCompraEjemplo, m = D.moneda, cur = ' currencyID="' + m + '"', valor = 0, igv = 0;
     var dos = function (n) { return n.toFixed(2); };
     var lineas = f.lineas.map(function (l, i) {
-      var v = r2c(l.cantidad * l.precio / (1 + D.igv)), t = r2c(v * D.igv);
+      // El IGV de cada línea es lo que va del valor de venta al precio con IGV: así la línea suma justo cantidad por precio
+      var v = r2c(l.cantidad * l.precio / (1 + D.igv)), t = r2c(l.cantidad * l.precio - v);
       valor = r2c(valor + v); igv = r2c(igv + t);
       return '<cac:InvoiceLine><cbc:ID>' + (i + 1) + '</cbc:ID><cbc:InvoicedQuantity unitCode="NIU">' + l.cantidad + '</cbc:InvoicedQuantity>' +
         '<cbc:LineExtensionAmount' + cur + '>' + dos(v) + '</cbc:LineExtensionAmount>' +
@@ -971,15 +983,10 @@
   };
   var xmlVista = null, xmlPanel = null;
   function tieneXml() { return C.tieneFuncion(D.funcionXmlCompras); }
-  function verPlanes() { return !C.rutaSinPermiso('ajustes-plan-cambiar'); }
+  // La tira sale solo con la función en el plan. Sin ella no hay tira ni candado: la compra se llena a mano
   function xmlTiraHTML() {
     var b = borrador();
-    if (!tieneXml()) {
-      var con = C.planCon(D.funcionXmlCompras);
-      return '<section class="tarjeta cx-tira" aria-label="Subir el XML de su factura"><span class="tarea__ico">' + C.ic('lock') + '</span>' +
-        '<span class="cx-tira__texto"><b>Subir el XML de su factura</b><span class="suave chico">Viene con el plan ' + e(con ? con.nombre : '') + '. La compra se llena sola con la factura de su proveedor.</span></span>' +
-        (verPlanes() ? '<a class="enlace" href="#ajustes-plan-cambiar">Ver los planes</a>' : '<span class="suave chico">El plan lo cambia quien administra el negocio.</span>') + '</section>';
-    }
+    if (!tieneXml()) return '';
     if (b.xml) return '<section class="tarjeta cx-tira cx-tira--lista" aria-label="La factura de esta compra"><span class="tarea__ico">' + C.ic('file-code') + '</span>' +
       '<span class="cx-tira__texto"><b>Se llenó con el XML de la factura <span class="mono">' + e(b.xml.serie) + '</span></b><span class="suave chico">Revise lo que llegó y guarde la compra.</span></span>' +
       '<button class="btn btn-2" data-accion="c-xml">' + C.ic('upload') + 'Subir otro XML</button></section>';
@@ -987,16 +994,9 @@
       '<span class="cx-tira__texto"><b>¿Le llegó la factura electrónica?</b><span class="suave chico">Con su XML llenamos el proveedor, la serie y cada prenda con su costo.</span></span>' +
       '<button class="btn btn-2" data-accion="c-xml">' + C.ic('upload') + 'Subir el XML de su factura</button></section>';
   }
-  // Sin la función del plan: qué es, desde qué plan viene y dónde ver los planes
-  function sinPlanXml() {
-    var f = D.funcionesPlan.find(function (x) { return x.id === D.funcionXmlCompras; }) || {}, con = C.planCon(D.funcionXmlCompras);
-    C.panel({ titulo: 'Subir el XML de su factura', html: '<div class="sin-plan" style="padding:0"><span class="sin-plan__ico">' + C.ic('lock', 'ic-28') + '</span>' +
-      '<h3>Viene con el plan ' + e(con ? con.nombre : '') + '</h3><p class="medio">' + e(f.d || '') + '</p><p class="suave">Hoy tiene el plan ' + e(C.plan().nombre) + '. Puede registrar la compra a mano.</p>' +
-      (verPlanes() ? '<div class="botones"><a class="btn btn-principal" href="#ajustes-plan-cambiar">Ver los planes</a></div>'
-        : '<p class="aviso info">' + C.ic('info') + '<span>El plan lo cambia quien administra el negocio.</span></p>') + '</div>' });
-  }
+  // Sin la función no se abre nada: la tira no sale, y si algo pide subir el XML igual, no pasa nada
   function abrirXml() {
-    if (!tieneXml()) { sinPlanXml(); return; }
+    if (!tieneXml()) return;
     xmlVista = null;
     xmlPanel = C.panel({ titulo: 'La factura de su proveedor', html: '<div id="cx-cuerpo" class="bloque"></div>', pie: '<div id="cx-pie" class="cx-pie"></div>',
       alMontar: function (el) {
@@ -1325,6 +1325,8 @@
     var igvXml = !!c.xml && c.comp === 'Factura' && Math.abs(total - c.xml.total) < 0.005;
     if (igvXml) igv = c.xml.igv;
     var entraron = prendasEntraron(c);
+    // Los datos propios del negocio («Campos a su medida», personalizar.js): los escribe quien compra; los demás, solo los ven
+    var propios = (C.camposFichaHTML ? C.camposFichaHTML('compra', c.id, { soloVer: !C.yoPuedo(D.permisoComprar) }) : '');
     // «Imprimir etiquetas»: de lo que ya entró al stock, una etiqueta por prenda (tienda.js)
     var acciones = (c.ingreso === 'hecho' && !c.anulada && C.etiquetasDe ? '<button class="btn btn-2" data-accion="compra-etiquetas" data-id="' + c.id + '">' + C.ic('barcode') + 'Imprimir etiquetas</button>' : '') +
       (falta > 0 && puedePagar() ? '<button class="btn ' + (pend ? 'btn-2' : 'btn-principal') + '" data-accion="pagar-compra" data-id="' + c.id + '">' + C.ic('banknote') + 'Pagar</button>' : '') +
@@ -1378,6 +1380,8 @@
         '</section>' +
         '<section class="tarjeta bloque"><h2>Proveedor</h2><p style="margin:0">' + e(prov.nombre) + '<br><span class="suave chico">RUC ' + e(prov.ruc) + '</span></p>' +
           '<button class="enlace" data-accion="compras-de" data-prov="' + c.prov + '" style="align-self:flex-start">Ver todas sus compras</button></section>' +
+        (propios ? '<section class="tarjeta bloque" aria-labelledby="t-cpropios"><h2 id="t-cpropios">Más datos</h2>' +
+          (C.yoPuedo(D.permisoComprar) ? '' : '<p class="suave chico" style="margin:0">' + e(C.textoSinPermiso(D.permisoComprar)) + '</p>') + propios + '</section>' : '') +
         (c.ingreso === 'hecho' && !c.anulada ? '<div class="ganancia">' + C.ic('package') + '<span>' + (entraron === 1 ? '1 prenda entró' : C.numero(entraron) + ' prendas entraron') + ' al stock de ' + e(C.sede(c.sede).nombre) + (c.fechaIngreso ? ' el ' + C.fecha(c.fechaIngreso) : '') + '.</span></div>' : '') +
       '</aside></div></div>';
     C.pantalla({ titulo: prov.nombre, activo: 'compras', html: html });
@@ -1409,6 +1413,8 @@
   });
 
   C.abrirPago = function (c) { abrirPago(c); };
+  // La compra en cuotas vence con la primera cuota que falta. La usa bancos.js al anotar un pago desde el extracto
+  C.venceAlDia = function (c) { return venceAlDia(c); };
   function abrirPago(c) {
     // Paga quien tiene el permiso, igual que en «Pagos a proveedores»
     if (!puedePagar()) { C.aviso('No tiene permiso para pagar a proveedores. Pídaselo a quien lleva los pagos.', { icono: 'lock' }); return; }
@@ -1645,6 +1651,29 @@
     importacionNueva: { adelanto: 0.3, saldoDias: 30, llegaDias: 45 },
     // El nombre de la moneda en que se importa, en plural y en singular, para los textos
     monedaImportacion: { nombre: 'dólares', unidad: 'dólar' }
+  });
+  /* Compras hechas y la ficha de cada compra llevan el costo de cada prenda: las abre quien ve costos o quien
+     compra (propuesta). Quien solo vende no ve costos, como dice su rol, y sigue lo que pidió en «Pedidos de su
+     equipo». Registrar una compra o una importación lo dice su propia pantalla. Las rutas exactas van primero */
+  var VER_COMPRAS = { alguno: ['ver-ganancia', D.permisoComprar] };
+  C.puedePedirMercaderia = function () {
+    var h = 'pedidos-internos';
+    return C.existeRuta(h) && !C.rutaSinPlan(h) && !C.moduloApagado(h) && !C.rutaSinPermiso(h);
+  };
+  function sinVerCompras(titulo, pide, activo) {
+    return { pide: pide || VER_COMPRAS, titulo: titulo, activo: activo || 'compras',
+      get texto() { return C.puedePedirMercaderia() ? 'Lo que necesite para su sede, pídalo en «Pedidos de su equipo».' : 'Si ve que algo se está acabando, avíselo a quien hace las compras.'; },
+      get boton() { return C.puedePedirMercaderia() ? ['pedidos-internos', 'Pedidos de su equipo'] : null; } };
+  }
+  Object.assign(D.permisosRutas, {
+    'compra-nueva': { pide: null },
+    'importacion-nueva': { pide: null },
+    'compras': sinVerCompras('Compras hechas'),
+    'compra-': sinVerCompras('Una compra'),
+    'importacion-': sinVerCompras('Una importación'),
+    // Las dos ya se cerraban en su pantalla; así tampoco salen en el menú de quien no las abre
+    'reposicion': sinVerCompras('Reposición', D.permisoComprar, 'reposicion'),
+    'pagos-proveedores': { pide: D.permisosPagos.ver, titulo: 'Usted debe', activo: 'pagos-proveedores', texto: 'Muestra lo que el negocio debe a sus proveedores.' }
   });
   // Las acciones de comprar y de pagar piden esos mismos permisos (D.permisosAcciones, en datos.js)
   ['nuevo-proveedor', 'comprar-a', 'importar-a', 'comprar-mas', 'guardar-compra', 'imp-guardar'].forEach(function (a) { D.permisosAcciones[a] = D.permisoComprar; });
@@ -1906,11 +1935,13 @@
   C.verConstancia = verConstancia;
 
   /* ======================== Pagos a proveedores (ola 4) ======================== */
-  // Lo que vence agrupado en el tiempo, las cuotas, pagar varios a la vez, los pagos programados y las constancias
+  // Lo que vence agrupado en el tiempo, las cuotas, pagar varios a la vez, los pagos programados y las constancias.
+  // En el menú es «Usted debe», en Dinero: la versión completa de esa misma pantalla, que toma su lugar cuando el plan
+  // la trae. Un lugar, un nombre (EX-22, 8-dic-2026): antes también salía en Compras y repetía lo que debe
   var vistaPagos = 'debe', elegidas = {};
   C.ruta('pagos-proveedores', function () {
     if (!C.yoPuedo(D.permisosPagos.ver)) {
-      C.pantalla({ titulo: 'Pagos a proveedores', activo: 'compras', html: '<div class="pagina">' + C.encabezado({ volver: ['compras', 'Compras'], titulo: 'Pagos a proveedores' }) +
+      C.pantalla({ titulo: 'Usted debe', activo: 'pagos-proveedores', html: '<div class="pagina">' + C.encabezado({ titulo: 'Usted debe' }) +
         '<div class="tarjeta-plana">' + C.vacio({ icono: 'lock', titulo: 'No tiene permiso para ver esta pantalla', texto: 'Muestra lo que el negocio debe. La ve quien tiene permiso de ver costos y ganancia.' }) + '</div></div>' });
       return;
     }
@@ -1919,25 +1950,28 @@
     var semana = sumar(ds.filter(function (d) { return tramo(d.vence) === 'semana'; }), function (d) { return d.monto; });
     var prog = x.programados.filter(function (p) { return esActivo(p); });
     var html = '<div class="pagina">' +
-      C.encabezado({ volver: ['compras', 'Compras'], titulo: 'Pagos a proveedores', bajada: '<span class="medio">Lo que debe, cuándo vence y desde dónde lo paga.</span>',
+      C.encabezado({ titulo: 'Usted debe', bajada: '<span class="medio">Lo que debe, cuándo vence y desde dónde lo paga.</span>',
         acciones: '<button class="btn btn-2" data-accion="pp-exportar">' + C.ic('download') + 'Exportar</button>' }) +
       '<section class="cifras" aria-label="Resumen">' +
-        '<div class="cifra"><span class="rotulo">Usted debe</span><b>' + C.soles(total) + '</b><span class="suave chico">' + C.cuenta(ds.length, 'pago', 'pagos') + '</span></div>' +
+        '<div class="cifra"><span class="rotulo">En total</span><b>' + C.soles(total) + '</b><span class="suave chico">' + C.cuenta(ds.length, 'pago', 'pagos') + '</span></div>' +
         '<div class="cifra"><span class="rotulo">Ya venció</span><b' + (vencido > 0 ? ' class="texto-error"' : '') + '>' + C.soles(vencido) + '</b></div>' +
         '<div class="cifra"><span class="rotulo">Vence esta semana</span><b>' + C.soles(semana) + '</b></div>' +
         '<div class="cifra"><span class="rotulo">Programado</span><b>' + C.cuenta(prog.length, 'pago', 'pagos') + '</b></div></section>' +
       C.pestanas('pagos', [['debe', 'Por pagar'], ['programados', 'Programados'], ['constancias', 'Constancias']], vistaPagos) +
       '<div id="pp-res" class="bloque" role="tabpanel"></div></div>';
-    C.pantalla({ titulo: 'Pagos a proveedores', activo: 'compras', html: html });
+    C.pantalla({ titulo: 'Usted debe', activo: 'pagos-proveedores', html: html });
     pintarPagos();
   });
 
+  /* Lo que debe se ve siempre, porque es su dinero. El nombre lleva a la compra, la importación, la orden o la
+     consignación solo si el plan de hoy trae esa pantalla y el rol la abre; si no, queda como dato, sin enlace */
   function filaDeuda(d, pagar) {
-    var pp = programadoDe(d.clave), venc = C.diasHasta(d.vence) < 0;
+    var pp = programadoDe(d.clave), venc = C.diasHasta(d.vence) < 0, ref = '<span class="suave chico">' + C.sinCorte(e(d.ref)) + '</span>';
     return '<div class="o4-fila-pago' + (elegidas[d.clave] ? ' elegida' : '') + '">' +
       (pagar ? C.casilla('data-cambio="pp-elegir" data-clave="' + e(d.clave) + '"' + (elegidas[d.clave] ? ' checked' : ''), 'Elegir ' + d.nombre + ', ' + d.ref) : '') +
       '<span class="tarea__ico' + (venc ? ' tono-error' : '') + '">' + C.ic(d.icono) + '</span>' +
-      '<a class="o4-fila-pago__texto" href="#' + e(d.ruta) + '"><b>' + e(d.nombre) + '</b><span class="suave chico">' + C.sinCorte(e(d.ref)) + '</span></a>' +
+      (C.abre(d.ruta) ? '<a class="o4-fila-pago__texto" href="#' + e(d.ruta) + '"><b>' + e(d.nombre) + '</b>' + ref + '</a>'
+        : '<span class="o4-fila-pago__texto"><span class="peso">' + e(d.nombre) + '</span>' + ref + '</span>') +
       '<b class="num o4-fila-pago__monto">' + C.soles(d.monto) + '</b>' +
       '<span class="o4-fila-pago__pie"><span class="o4-fila-pago__cuando">' + C.estadoHTML({ t: C.cuando(d.vence, 'Vence', 'Venció'), tono: venc ? 'error' : 'neutro', ic: venc ? 'alert' : 'clock' }) +
         (pp ? '<span class="etiqueta">' + C.ic('calendar', 'ic-16') + 'Programado: ' + e(C.diaMes(pp.fecha)) + '</span>' : '') + '</span>' +

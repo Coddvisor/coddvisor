@@ -22,7 +22,7 @@
   --t-card: 18px; --t-h2: 22px; --t-h1: 32px; --t-cifra: 28px;
 
   --alto-control: 48px; --alto-chip: 40px; --alto-fila: 52px;
-  --ancho-lateral: 248px; --alto-barra: 72px;
+  --ancho-lateral: 276px; --alto-barra: 72px;
 
   --m-in: 150ms; --m-out: 120ms; --m-press: 90ms; --m-panel: 200ms;
   --m-cerrar: 120ms; --m-slide: 240ms;
@@ -187,6 +187,8 @@ kbd {
   transition: border-color var(--m-out) var(--ease);
 }
 .control:hover { border-color: var(--borde-control-hover); }
+/* Un campo que no se puede cambiar se ve apagado, en todas las pantallas */
+.control:disabled { background-color: var(--superficie); color: var(--texto-2); border-color: var(--borde); cursor: not-allowed; }
 .control:focus, .control:focus-visible { outline: none; border-color: var(--enlace); box-shadow: 0 0 0 1px var(--enlace), 0 0 0 5px var(--halo); }
 .control[aria-invalid="true"] { border-color: var(--error); }
 .control::placeholder { color: var(--texto-3); opacity: 1; }
@@ -330,7 +332,6 @@ select.control {
 /* Dentro de un panel largo, las cifras no se encogen ni se cortan */
 .panel__cuerpo > .cifras { flex: none; }
 .nav a span, .nav button.nav-grupo span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.nav__candado { margin-left: auto; color: var(--texto-3); flex: none; }
 .nav .chev { margin-left: auto; transition: transform var(--m-panel) var(--ease); }
 .nav button[aria-expanded="false"] .chev { transform: rotate(-90deg); }
 .lateral__pie { margin-top: auto; display: flex; flex-direction: column; gap: 2px; padding-top: var(--s-3); border-top: 1px solid var(--borde); }
@@ -1244,6 +1245,13 @@ a.tarjeta.ajuste { display: flex; align-items: flex-start; gap: var(--s-3); padd
 .pdv-caja { display: flex; flex-direction: column; gap: 2px; }
 .pdv-caja b { font-weight: 500; font-size: var(--t-lead); line-height: 1.2; }
 .pdv-caja .estado { font-size: var(--t-label); }
+/* Propuesta (8-dic-2026): el nombre de la caja es un botón que abre «Su caja» */
+button.pdv-caja { align-items: flex-start; min-width: 0; padding: var(--s-1) var(--s-2); margin-left: calc(-1 * var(--s-2)); border: 0; border-radius: var(--r-control); background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+button.pdv-caja:hover { background: var(--menu-hover); }
+.sc-botones .btn { flex: 1 1 150px; }
+/* Las ventas del turno: el medio, debajo cuántas ventas lo usaron y, a la derecha, cuánto suman (como .b1-reparto) */
+.sc-ventas dt { color: var(--tinta); }
+.sc-ventas dt span { display: block; color: var(--texto-3); }
 .pdv-barra__fin { margin-left: auto; display: flex; align-items: center; gap: var(--s-2); }
 .pdv-sinred { display: inline-flex; align-items: center; min-height: 40px; padding: 0 var(--s-3); border-radius: 999px; background: var(--aviso-fondo); }
 .btn .cuenta { min-width: 22px; height: 22px; padding: 0 6px; border-radius: 999px; display: inline-grid; place-items: center; font-size: 12px; background: var(--tarjeta); color: var(--tinta); }
@@ -1473,7 +1481,6 @@ a.chip { text-decoration: none; }
 .sin-plan__ico { width: 56px; height: 56px; border-radius: var(--r-card); display: grid; place-items: center; background: var(--superficie); color: var(--texto-2); }
 .sin-plan p { max-width: 62ch; }
 .sin-plan .botones { margin-top: var(--s-2); }
-.nav .sub a .nav__candado { display: block; }
 @container app (max-width: 759px) {
   .sin-plan { padding: var(--s-5); }
   .sin-plan .botones { width: 100%; }
@@ -1518,6 +1525,9 @@ a.chip { text-decoration: none; }
 /* El número de un documento en la tabla: abre su panel, se ve como el enlace de una fila */
 .o2-num { background: none; border: 0; padding: 0; font: inherit; color: var(--tinta); font-weight: 500; cursor: pointer; text-align: left; }
 .o2-num:hover { text-decoration: underline; text-underline-offset: 3px; }
+/* Una guía que el plan ya no trae: el mismo número, sin enlace (8-dic-2026) */
+.o2-num--dato { cursor: default; }
+.o2-num--dato:hover { text-decoration: none; }
 .o2-sub { display: block; margin-top: 2px; }
 /* El plazo de SUNAT cuando queda poco: en ámbar (RNF-DIS-03) */
 .o2-cerca { color: var(--aviso); font-weight: 500; }
@@ -1922,8 +1932,6 @@ p.b5-estado { display: flex; }
 .c3-cambio td { padding: var(--s-2) 0; border-top: 1px solid var(--borde); vertical-align: top; line-height: 1.4; }
 .c3-cambio .der { padding-left: var(--s-3); text-align: right; white-space: nowrap; }
 .c3-cambio td > span { display: block; }
-/* Compras: la pestaña de Importaciones cuando el plan no la trae lleva su candado */
-.c3-candado { display: inline-block; margin-left: 6px; vertical-align: -3px; color: var(--texto-3); }
 /* Clientes (RNF-PRI-05): el renglón que le dice a quien no tiene el permiso por qué no ve la deuda */
 .c3-porque { display: flex; align-items: flex-start; gap: var(--s-2); margin: 0; font-size: var(--t-small); line-height: 1.4; color: var(--texto-2); }
 .c3-porque .ic { flex: none; margin-top: 1px; color: var(--texto-3); }
@@ -2927,6 +2935,11 @@ p > .inf-propuesta, .campo__nota > .inf-propuesta { margin-left: var(--s-1); }
 .dv-entrega p { margin: 0; }
 .dv-entrega__nota { display: flex; align-items: flex-start; gap: var(--s-2); color: var(--tinta); }
 .dv-entrega__nota > .ic { flex: none; margin-top: 2px; color: var(--texto-2); }
+/* El recargo por pagar con tarjeta en la ficha: no es un producto, su miniatura es un ícono sin color */
+.dv-cargo .mini { --c: var(--borde); color: var(--texto-2); }
+/* Al cerrar la caja: las ventas a medias que se descartaron en el turno */
+.dv-descartadas .aviso .etiqueta { height: 22px; padding: 0 8px; font-size: 12px; vertical-align: 1px; }
+.dv-desc { min-height: 0; padding: var(--s-2) 0; }
 @container app (max-width: 759px) {
   /* Las dos respuestas entran en un renglón, debajo de la billetera */
   .dv-bil .segmento button { padding: 0 var(--s-2); }
@@ -2959,8 +2972,8 @@ p > .inf-propuesta, .campo__nota > .inf-propuesta { margin-left: var(--s-1); }
   [data-montos="ocultos"] .monto[data-tapa] > .monto__cifra {
     position: absolute; left: 0; top: 0; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap;
   }
-  /* En un gráfico, el número que un módulo marcó con data-monto se esfuma */
-  [data-montos="ocultos"] svg [data-monto] { filter: blur(5px); }
+  /* En un gráfico, el número que un módulo marcó con data-monto (sin valor) se esfuma */
+  [data-montos="ocultos"] svg [data-monto=""] { filter: blur(5px); }
 }
 /* El botón que tapa los montos se ve prendido mientras están tapados */
 .btn-2[data-accion="montos"][data-tapados] { background: var(--tinta); color: var(--fondo); }
@@ -2969,6 +2982,16 @@ p > .inf-propuesta, .campo__nota > .inf-propuesta { margin-left: var(--s-1); }
 @container app (max-width: 979px) {
   .barra__montos { width: var(--alto-control); padding: 0; }
   .barra__montos span { display: none; }
+}
+/* En el celular, con la letra agrandada, la barra de abajo de la caja pasa a dos renglones si no entra en
+   uno: «Cobrar S/ …» queda entero, abajo y a lo ancho, al alcance del pulgar */
+@container app (max-width: 759px) {
+  [data-letra] .pdv .pdv-pie-cel.pie-doc { flex-wrap: wrap; }
+  [data-letra] .pdv-pie-cel > .btn { flex: 1 1 auto; }
+  /* Una fila con ícono (Ajustes y las demás): su texto se queda al lado del ícono y no baja a su propio
+     renglón, con cualquier tamaño de letra y también en un celular angosto. Así lo de abajo de la fila,
+     corrido 48px (el ícono y su espacio), cae justo bajo el texto */
+  .fila-ajuste > .tarea__ico + span, .fila-ajuste > .tarea__ico + .fila-ajuste__texto { flex-basis: 0; }
 }
 /* Los cuatro tamaños de letra, cada uno entero en su botón */
 .segmento-letra button { white-space: nowrap; }
@@ -2999,6 +3022,15 @@ p > .inf-propuesta, .campo__nota > .inf-propuesta { margin-left: var(--s-1); }
   .enc-con-ayuda > .enc__ayuda, .enc-con-ayuda.enc-con-volver > .enc__ayuda { grid-column: 2; grid-row: 1; margin-right: calc(-1 * var(--s-2)); }
   .enc-con-ayuda > h1, .enc-con-ayuda.enc-con-volver > h1 { grid-row: 2; }
   .enc-con-ayuda.enc-con-acciones > .enc__acciones, .enc-con-ayuda.enc-con-volver > .enc__acciones { grid-column: 2; grid-row: 2; }
+}
+/* Con la letra agrandada, en una pantalla con botones «Cómo se usa» sube al renglón de «volver», como
+   cuando el ancho no alcanza: el título y sus botones se quedan con su renglón y el título no se parte */
+@container app (min-width: 980px) {
+  [data-letra] .enc-con-ayuda.enc-con-acciones { grid-template-columns: minmax(0, 1fr) auto; }
+  [data-letra] .enc-con-ayuda.enc-con-acciones > .enc__volver { grid-column: 1; grid-row: 1; }
+  [data-letra] .enc-con-ayuda.enc-con-acciones > .enc__ayuda { grid-column: 2; grid-row: 1; margin-right: calc(-1 * var(--s-2)); }
+  [data-letra] .enc-con-ayuda.enc-con-acciones > h1 { grid-row: 2; }
+  [data-letra] .enc-con-ayuda.enc-con-acciones > .enc__acciones { grid-column: 2; grid-row: 2; }
 }
 @container app (max-width: 759px) {
   .enc-con-ayuda, .enc-con-ayuda.enc-con-acciones { grid-template-columns: minmax(0, 1fr) auto; }
@@ -3110,6 +3142,9 @@ p > .inf-propuesta, .campo__nota > .inf-propuesta { margin-left: var(--s-1); }
 .chip.cl-chip-mal:not([aria-pressed="true"]) { color: var(--error); border-color: color-mix(in srgb, var(--error) 40%, var(--borde)); }
 .cl-lic:empty { display: none; }
 .cl-registro { display: block; font-weight: 400; }
+/* Datos: sus campos a su medida, en su propia tarjeta debajo del formulario */
+.cl-propios { margin-top: var(--s-4); }
+.cl-propios__nota { margin: 0; }
 @container app (max-width: 759px) {
   .cl-gustos__filas { grid-template-columns: minmax(0, 1fr); gap: var(--s-1) 0; }
   .cl-gustos__filas dd + dt { margin-top: var(--s-3); }
@@ -3155,6 +3190,16 @@ p > .inf-propuesta, .campo__nota > .inf-propuesta { margin-left: var(--s-1); }
 .pv-recupera__lineas li > span:first-child { min-width: 0; overflow-wrap: anywhere; color: var(--tinta); }
 .pv-recupera__lineas li > .num { flex: none; }
 .pv-botones .btn { flex: 1 1 160px; }
+/* «Usar un vale» y «Usar puntos», en una fila debajo de los totales */
+.pv-usar { display: flex; align-items: center; flex-wrap: wrap; gap: var(--s-1) var(--s-5); }
+.pv-usar-puntos { white-space: nowrap; }
+.pdv-vale.pv-puntos { font-variant-numeric: tabular-nums; }
+/* «Usar puntos»: cuántos tiene, grande, y cuánto valen */
+.pv-puntos-saldo { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; padding: var(--s-4); border-radius: var(--r-panel); background: var(--superficie); }
+.pv-puntos-saldo b { font-size: var(--t-cifra); font-weight: 500; line-height: 1.15; letter-spacing: -0.02em; color: var(--tinta); }
+/* Al cobrar: los puntos que puede usar, y la espera del aviso del celular (la dibuja automatizar.js) */
+.pv-puntos-pista .enlace { font-size: inherit; }
+.pv-celular:empty { display: none; }
 @container app (max-width: 759px) {
   .pv-qr { grid-template-columns: minmax(0, 1fr); justify-items: center; text-align: center; }
   .pv-qr__texto { align-items: center; }
@@ -3181,10 +3226,10 @@ p > .inf-propuesta, .campo__nota > .inf-propuesta { margin-left: var(--s-1); }
 }
 
 /* ---------- Propuesta: precios en lote y movimientos ---------- */
-/* Catálogo: al pie de la tabla, «Cambiar precios de esta lista» (o su candado) junto a «Exportar» */
+/* Catálogo: al pie de la tabla, «Cambiar precios de esta lista» junto a «Exportar» */
 .pr-paginas { display: inline-flex; align-items: center; justify-content: flex-end; gap: var(--s-2) var(--s-5); flex-wrap: wrap; }
-.pr-candado { display: inline-flex; align-items: flex-start; gap: 6px; color: var(--texto-3); }
-.pr-candado .ic { margin-top: 1px; }
+/* Los filtros del catálogo: en la computadora bajan de renglón y se ven todos; en el celular se deslizan */
+.pr-chips.chips-desliza { flex-wrap: wrap; overflow-x: visible; }
 /* Productos que parecen repetidos: los dos lado a lado y, abajo, por qué y qué hacer */
 .pr-par { display: flex; flex-direction: column; gap: var(--s-4); }
 .pr-par__prods { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--s-3); }
@@ -3220,6 +3265,7 @@ p > .inf-propuesta, .campo__nota > .inf-propuesta { margin-left: var(--s-1); }
   .pr-lote__lotes { order: 2; }
 }
 @container app (max-width: 759px) {
+  .pr-chips.chips-desliza { flex-wrap: nowrap; overflow-x: auto; }
   .pr-par__prods { grid-template-columns: minmax(0, 1fr); }
   .pr-par__pie .botones { width: 100%; }
   .pr-paginas { justify-content: flex-start; }
@@ -3248,14 +3294,6 @@ p > .inf-propuesta, .campo__nota > .inf-propuesta { margin-left: var(--s-1); }
 .tp-cupon-venta > .ic { color: var(--correcto); flex: none; }
 .tp-cupon-venta > span { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
 .tp-cupon-venta b { font-weight: 500; }
-/* Lo que viene con otro plan: se ve, con su candado, y no se elige */
-.opcion.tp-opcion-candado { cursor: default; border-style: dashed; background: var(--superficie); align-items: flex-start; }
-.opcion.tp-opcion-candado:hover { border-color: var(--borde-control); }
-.opcion.tp-opcion-candado > .ic { color: var(--texto-3); flex: none; margin-top: 2px; }
-.opcion.tp-opcion-candado .enlace { margin-top: var(--s-1); }
-.tp-candado { display: flex; align-items: center; gap: var(--s-1); margin: 0; }
-.tp-candado .ic { flex: none; }
-.sin-plan.tp-sin-plan { padding: 0; }
 /* El certificado de regalo impreso: para quién, de parte de quién y su mensaje */
 .tp-cert-para { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: var(--s-3); }
 .tp-cert-para > span { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
@@ -3264,4 +3302,63 @@ p > .inf-propuesta, .campo__nota > .inf-propuesta { margin-left: var(--s-1); }
 @container app (max-width: 759px) {
   .tp-cupon, .tp-cupon__codigo { max-width: none; }
   .tp-cupon-venta { padding: var(--s-3); }
+}
+
+/* ---------- Propuesta: aviso de pagos por Yape y Plin ---------- */
+/* En la caja: «Esperando el pago de S/ …» y, cuando llega el aviso, «Llegó S/ … de …» */
+.yp-caja:empty { display: none; }
+.yp-espera {
+  display: flex; align-items: center; gap: var(--s-3); flex-wrap: wrap; padding: var(--s-3) var(--s-4);
+  border: 1px solid var(--borde); border-radius: var(--r-panel); background: var(--superficie); color: var(--tinta);
+}
+.yp-espera > .tarea__ico { flex: none; }
+.yp-espera__texto { display: flex; flex-direction: column; gap: 2px; flex: 1 1 200px; min-width: 0; line-height: 1.4; }
+.yp-espera__texto b { font-weight: 500; }
+.yp-espera__acciones { display: flex; align-items: center; gap: var(--s-2) var(--s-4); flex-wrap: wrap; margin-left: auto; }
+.yp-llego { border-color: transparent; background: var(--correcto-fondo); }
+.yp-sin-senal { border-color: transparent; background: var(--aviso-fondo); }
+/* El punto que late mientras espera. Con «reducir movimiento» se queda quieto */
+.yp-espera__punto { flex: none; width: 12px; height: 12px; margin: 0 var(--s-2); border-radius: 50%; background: var(--grafico); animation: yp-late 1.6s ease-in-out infinite; }
+@keyframes yp-late { 0%, 100% { opacity: 1; transform: scale(1); } 50% { opacity: .35; transform: scale(.7); } }
+/* Conectar: el código que se escribe en la app */
+.yp-codigo {
+  display: block; padding: var(--s-3); border: 1px dashed var(--borde-fuerte); border-radius: var(--r-control); background: var(--superficie);
+  font-size: var(--t-lead); letter-spacing: 0.12em; text-align: center; color: var(--tinta);
+}
+@container app (max-width: 759px) {
+  .yp-espera { padding: var(--s-3); }
+  .yp-espera__acciones { margin-left: 0; width: 100%; }
+  .yp-espera__acciones > .btn { flex: 1 1 100%; }
+}
+
+/* ---------- Propuesta: tarjeta de sellos ---------- */
+/* Un sello: un círculo con borde, o lleno con el ámbar del botón principal. El último lleva el regalo */
+.se-sellos { display: inline-flex; flex-wrap: wrap; gap: 4px; max-width: calc(10 * 20px + 9 * 4px); vertical-align: middle; }
+.se-sello {
+  flex: none; width: 20px; height: 20px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center;
+  border: 1.5px solid var(--borde-control); background: transparent; color: var(--texto-3);
+}
+.se-sello .ic { width: 12px; height: 12px; }
+.se-sello.lleno { border-color: var(--boton); background: var(--boton); color: var(--boton-texto); }
+.se-sello.premio:not(.lleno) { border-style: dashed; }
+/* La tarjeta grande, como la vería el cliente: cinco sellos por renglón */
+.se-sellos-grande { gap: var(--s-2); max-width: calc(5 * 40px + 4 * var(--s-2)); }
+.se-sellos-grande .se-sello { width: 40px; height: 40px; border-width: 2px; }
+.se-sellos-grande .se-sello .ic { width: 20px; height: 20px; }
+.se-tarjeta { display: flex; flex-direction: column; gap: var(--s-4); padding: var(--s-4); border: 1px solid var(--borde); border-radius: var(--r-panel); background: var(--superficie); }
+.se-tarjeta__enc, .se-tarjeta__pie { display: flex; justify-content: space-between; align-items: baseline; gap: var(--s-2) var(--s-3); flex-wrap: wrap; }
+.se-tarjeta__enc b { font-weight: 500; color: var(--tinta); overflow-wrap: anywhere; }
+.se-tarjeta__enc span, .se-tarjeta__pie { font-size: var(--t-small); color: var(--texto-2); }
+/* En la lista y en la ficha: los sellos, «5 de 8» y su estado en una línea */
+.se-celda { display: flex; align-items: center; gap: var(--s-2) var(--s-3); flex-wrap: wrap; }
+.fila-movil .se-sellos { margin-top: 2px; }
+/* El bloque de la ficha del cliente: su tarjeta o sus puntos, en dos renglones */
+.se-ficha > p { margin: 0; line-height: 1.45; }
+/* Cómo premia el negocio: sin permiso se ve cuál es, sin poder cambiarla */
+.se-modo .segmento button:disabled { cursor: not-allowed; }
+.se-modo .segmento button:disabled:not([aria-checked="true"]) { opacity: .6; }
+@container app (max-width: 759px) {
+  .se-modo .segmento { width: 100%; }
+  .se-modo .segmento button { flex: 1; justify-content: center; }
+  .se-sellos-grande .se-sello { width: 36px; height: 36px; }
 }

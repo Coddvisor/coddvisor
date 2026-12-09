@@ -197,7 +197,9 @@
   });
   Object.assign(D.permisosAcciones, {
     'flota-nuevo': { accion: 'o2-g-emitir' }, 'flota-cambiar': { accion: 'o2-g-emitir' }, 'flota-guardar': { accion: 'o2-g-emitir' },
-    'flota-baja': { accion: 'o2-g-emitir' }, 'flota-volver': { accion: 'o2-g-emitir' }
+    'flota-baja': { accion: 'o2-g-emitir' }, 'flota-volver': { accion: 'o2-g-emitir' },
+    // En la guía nueva: elegir lo anotado
+    'flota-g-vehiculo': { accion: 'o2-g-emitir' }, 'flota-g-conductor': { accion: 'o2-g-emitir' }
   });
 
   /* ======================== El estado ======================== */
@@ -699,12 +701,15 @@
     return '<div class="fila-ajuste"><span class="tarea__ico' + (tono ? ' ' + tono : '') + '">' + C.ic(ic) + '</span><span class="fila-ajuste__texto"><b>' + titulo + '</b>' +
       (texto ? '<span class="suave chico">' + texto + '</span>' : '') + '</span>' + (fin ? '<span class="fila-ajuste__fin">' + fin + '</span>' : '') + '</div>';
   }
+  /* Una guía de remisión que su plan no trae sigue en la lista como dato, sin enlace: lo que el plan
+     no trae no aparece, pero lo que ya se emitió no se esconde (8-dic-2026) */
+  function seAbre(d) { return d.clase !== 'guia' || C.abre('guia-' + d.id); }
   function atencionHTML() {
     var ds = docs(), filas = [];
     ds.filter(sinCorregir).forEach(function (d) {
       var x = envioDe(d.id), r = x && respuesta(x.respuesta);
       filas.push(fila('alert', 'tono-error', e(nombreTipo(d.tipo)) + ' <span class="mono">' + e(d.id) + '</span> rechazada', e(r ? r.t : 'SUNAT no la aceptó.') + ' ' + e(d.quien) + ', ' + C.diaHora(d.fecha).toLowerCase() + '.',
-        d.clase === 'venta' && r && r.arreglo ? '<button class="btn btn-principal" data-accion="o2-corregir" data-id="' + e(d.id) + '">' + C.ic('pencil') + 'Corregir</button>' : '<button class="btn btn-2" data-accion="o2-doc" data-id="' + e(d.id) + '">Ver qué pasó</button>'));
+        d.clase === 'venta' && r && r.arreglo ? '<button class="btn btn-principal" data-accion="o2-corregir" data-id="' + e(d.id) + '">' + C.ic('pencil') + 'Corregir</button>' : seAbre(d) ? '<button class="btn btn-2" data-accion="o2-doc" data-id="' + e(d.id) + '">Ver qué pasó</button>' : ''));
     });
     var pe = ds.filter(function (d) { return d.estado === 'por-enviar'; });
     if (pe.length) {
@@ -760,7 +765,8 @@
     if (s.pestana === 'bajas') { cont.innerHTML = bajasHTML(); return; }
     var f = filtro(), opt = function (val, txt, act) { return '<option value="' + val + '"' + (act === val ? ' selected' : '') + '>' + e(txt) + '</option>'; };
     var tipos = D.comprobantes.filter(function (c) { return c.electronico; }).map(function (c) { return [c.id, c.nombre]; })
-      .concat(D.documentosSunat.map(function (d) { return [d.id, d.nombre]; }));
+      // La guía se ofrece como filtro si su plan la trae o si ya hay guías emitidas (lo emitido no se esconde)
+      .concat(D.documentosSunat.filter(function (d) { return d.id !== 'guia' || C.abre('guias') || S().guias.length; }).map(function (d) { return [d.id, d.nombre]; }));
     cont.innerHTML = '<div class="chips chips-desliza" id="o2-chips" role="group" aria-label="Estado ante SUNAT"></div>' +
       '<div class="filtros o2-filtros">' +
         '<div class="campo"><label for="o2-q">Buscar</label><div class="control-ico">' + C.ic('search') +
@@ -793,16 +799,18 @@
     var desde = (f.pagina - 1) * POR_PAGINA, pag = lista.slice(desde, desde + POR_PAGINA);
     res.innerHTML = '<div class="tabla-caja lista-cel"><div class="tabla-scroll"><table class="tabla"><thead><tr><th>Número</th><th>Fecha</th><th>Cliente o destino</th><th class="der">Total</th><th>Ante SUNAT</th></tr></thead><tbody>' +
       pag.map(function (d) {
-        return '<tr class="clic" data-accion="o2-doc" data-id="' + e(d.id) + '">' +
-          '<td><div class="doble"><button class="o2-num mono" data-accion="o2-doc" data-id="' + e(d.id) + '">' + e(d.id) + '</button><span>' + e(nombreTipo(d.tipo)) + '</span></div></td>' +
+        var ab = seAbre(d);
+        return '<tr' + (ab ? ' class="clic" data-accion="o2-doc" data-id="' + e(d.id) + '"' : '') + '>' +
+          '<td><div class="doble">' + (ab ? '<button class="o2-num mono" data-accion="o2-doc" data-id="' + e(d.id) + '">' + e(d.id) + '</button>' : '<span class="o2-num o2-num--dato mono">' + e(d.id) + '</span>') + '<span>' + e(nombreTipo(d.tipo)) + '</span></div></td>' +
           '<td><div class="doble"><span class="num" style="color:var(--tinta);font-size:var(--t-small)">' + C.diaCorto(d.fecha) + '</span><span class="num">' + C.hora(d.fecha) + '</span></div></td>' +
           '<td>' + e(d.quien) + '</td>' +
           '<td class="der num peso">' + (d.total == null ? '' : monto(d.total)) + '</td>' +
           '<td class="celda-estado">' + estadoHTML(d.estado, d.id) + extraEstado(d) + '</td></tr>';
       }).join('') + '</tbody></table></div>' +
       '<div class="filas">' + pag.map(function (d) {
-        return '<a class="fila-movil" href="#comprobantes" data-accion="o2-doc" data-id="' + e(d.id) + '"><b class="fila-movil__titulo">' + e(d.quien) + '</b><b class="fila-movil__monto num">' + (d.total == null ? '' : monto(d.total)) + '</b>' +
-          '<span class="fila-movil__estado">' + estadoHTML(d.estado, d.id) + plazoLista(d) + '</span><span class="fila-movil__meta suave chico">' + e(nombreTipo(d.tipo)) + ' <span class="mono">' + e(d.id) + '</span>, ' + C.diaHora(d.fecha) + '</span></a>';
+        var ab = seAbre(d), tag = ab ? 'a' : 'div';
+        return '<' + tag + ' class="fila-movil"' + (ab ? ' href="#comprobantes" data-accion="o2-doc" data-id="' + e(d.id) + '"' : '') + '><b class="fila-movil__titulo">' + e(d.quien) + '</b><b class="fila-movil__monto num">' + (d.total == null ? '' : monto(d.total)) + '</b>' +
+          '<span class="fila-movil__estado">' + estadoHTML(d.estado, d.id) + plazoLista(d) + '</span><span class="fila-movil__meta suave chico">' + e(nombreTipo(d.tipo)) + ' <span class="mono">' + e(d.id) + '</span>, ' + C.diaHora(d.fecha) + '</span></' + tag + '>';
       }).join('') + '</div>' +
       '<div class="paginas"><span>' + C.numero(desde + 1) + ' a ' + C.numero(desde + pag.length) + ' de ' + C.numero(lista.length) + '</span>' +
         '<span style="display:flex;gap:4px">' +
@@ -887,7 +895,7 @@
     var d = docs().find(function (x) { return x.id === id; });
     if (!d) return;
     if (d.clase === 'nota') { C.ir('nota-' + id); return; }
-    if (d.clase === 'guia') { C.ir('guia-' + id); return; }
+    if (d.clase === 'guia') { if (seAbre(d)) C.ir('guia-' + id); return; }
     var v = C.venta(d.venta), x = envioDe(id) || {}, r = respuesta(x.respuesta), def = defEstado(d.estado), cli = C.cliente(v.cliente), b = bajaDe(id), c = corregido(id);
     var doc = cli.ruc ? 'RUC ' + cli.ruc : cli.dni ? 'DNI ' + (x.dato && r && r.arreglo === 'dni' ? x.dato : cli.dni) : '';
     var pie = '';

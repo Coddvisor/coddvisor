@@ -495,5 +495,414 @@
   "h": 844,
   "antes": "\nconst sinPlan = Object.keys(C.rutas).find((r) => C.rutaSinPlan(r) && !C.moduloApagado(r)) || 'reportes';\nwindow.MAQUETA.ayudaPantallas = {\n  'inicio': { titulo: 'Cómo se usa el inicio', frases: ['Arriba ve cuánto vendió hoy y cuánto tiene en caja.', 'Lo que no puede esperar sale primero, con su botón.', 'Toque una cifra para ver su detalle.'], video: 'Cómo leer su inicio en un minuto.', ver: [['ventas', 'Ventas hechas'], ['cobros', 'Cobros y pagos'], ['reportes', 'Reportes']] },\n  'ventas': { titulo: 'Cómo se usan las ventas hechas', frases: ['Busque una venta por cliente, número o producto.', 'Los filtros guardados le dan lo de siempre en un toque.', 'Toque una venta para ver su comprobante y cobrarla.'], video: 'Cómo buscar una venta y cobrar lo que le deben.', ver: [['venta-nueva', 'Vender'], ['cobros', 'Cobros y pagos'], ['nada-por-aqui', 'No existe'], [sinPlan, 'Lo que su plan no trae'], ['ventas', 'Esta misma']] },\n  'venta-': { titulo: 'Cómo se usa una venta', frases: ['Arriba ve si está cobrada y su comprobante.', 'Para devolver o cambiar, use el botón de arriba.', 'Todo lo que pasó con la venta queda abajo, con quién lo hizo.'], video: 'Cómo cobrar, cambiar o anular una venta.', ver: [['ventas', 'Ventas hechas'], ['cobros', 'Cobros y pagos']] },\n  'cobros': { titulo: 'Cómo se usan los cobros y pagos', frases: ['Lo que le deben y lo que debe, en dos columnas.', 'Toque una deuda para cobrarla o pagarla.', 'Su dinero dice cuánto tiene en cada caja.'], video: 'Cómo cobrar una deuda y pagar a un proveedor.', ver: [['cobros-dinero', 'Su dinero'], ['ventas', 'Ventas hechas']] },\n  'reportes': { titulo: 'Cómo se usan los reportes', frases: ['Elija el periodo arriba.', 'Cada gráfico responde una pregunta.', 'Toque una barra para ver el detalle.'], video: 'Cómo leer lo que vendió y lo que ganó.', ver: [['ventas', 'Ventas hechas']] }\n};\nC.resolver(); await pausa(300); C.paleta(); await pausa(150); await escribir('#paleta-q', 'montos', 200);",
   "revisar": "return [...document.querySelectorAll('.paleta__item')].map((b) => b.textContent.trim());"
+ },
+ {
+  "nombre": "c-candado-nombres",
+  "ruta": "planilla",
+  "w": 1440,
+  "h": 900,
+  "antes": "const D = window.MAQUETA; const p3 = D.planes.find((p) => p.id === 'p3');\nD.funcionesPlan.push({ id: 'prueba-propio', t: 'Yape y Plin en su caja', d: 'Prueba.', nombrePropio: true, rutas: [] }, { id: 'prueba-sin-dato', t: 'Yape y Plin sin el dato', d: 'Prueba.', rutas: [] });\np3.funciones.push('prueba-propio', 'prueba-sin-dato'); C.resolver(); await pausa(400);",
+  "revisar": "const p = [...document.querySelectorAll('.sin-plan p.suave')].map((x) => x.textContent.trim());\nreturn { h2: txt('.sin-plan h2'), frase: p[0], pruebas: { comun: C.enFrase('Separaciones y vales'), sola: C.enFrase('Automatizaciones'), marca: C.enFrase('WhatsApp, Instagram y tienda en línea'), sigla: C.enFrase('SUNAT al día'), tilde: C.enFrase('Él decide'), una: C.enFrase('A tiempo'), propio: C.enFrase({ t: 'Yape en su caja', nombrePropio: true }), sinDato: C.enFrase({ t: 'Yape en su caja' }), video: C.enFrase('Cómo cobrar una deuda.'), vacio: C.enFrase(''), nulo: C.enFrase(null) } };"
+ },
+ {
+  "nombre": "c-candado-cel-p1",
+  "ruta": "cotizaciones",
+  "w": 390,
+  "h": 844,
+  "tomas": 2,
+  "antes": "C.E.negocioDatos.plan = 'p1'; C.guardar(); C.resolver(); await pausa(300);",
+  "revisar": "const p = [...document.querySelectorAll('.sin-plan p.suave')].map((x) => x.textContent.trim());\nreturn { ruta: C.actual(), h2: txt('.sin-plan h2'), frase: p[0], botones: [...document.querySelectorAll('.sin-plan .btn')].map((b) => b.textContent.trim()), apretados: [...document.querySelectorAll('#app .btn, #app h1, #app h2')].filter((x) => x.scrollWidth > x.clientWidth + 1).length };"
+ },
+ {
+  "nombre": "c-candado-1024-osc-lc",
+  "ruta": "planilla",
+  "w": 1024,
+  "h": 768,
+  "oscuro": true,
+  "antes": "await como('lc');",
+  "revisar": "const p = [...document.querySelectorAll('.sin-plan p')].map((x) => x.textContent.trim());\nreturn { ruta: C.actual(), h2: txt('.sin-plan h2'), frases: p, botones: document.querySelectorAll('.sin-plan .btn').length };"
+ },
+ {
+  "nombre": "s-permiso-lc",
+  "ruta": "vencimientos",
+  "w": 1440,
+  "h": 900,
+  "antes": "await como('lc');",
+  "revisar": "\nconst b = document.createElement('button'); b.dataset.accion = 'ta-costo'; b.textContent = 'prueba'; document.getElementById('contenido').append(b); b.click(); await pausa(250);\nconst aviso = txt('.toast span'); b.remove();\nreturn { ruta: C.actual(), pantalla: txt('#contenido .vacio p'), aviso, pruebas: [\n  C.textoSinPermiso({ alguno: ['ajustes', 'reclamos'] }),\n  C.textoSinPermiso('vender'),\n  C.textoSinPermiso({ permiso: 'ajustes', negocio: true }),\n  C.textoSinPermiso({ accion: 'ta-costo' }),\n  C.textoSinPermiso({ alguno: ['vender', 'vender', 'no-existe'] }),\n  C.textoSinPermiso({ alguno: ['no-existe'] }),\n  C.textoSinPermiso(null),\n  C.textoSinPermiso({ alguno: ['autorizar', 'ajustes', 'vender', 'caja', 'stock'] })\n] };\n"
+ },
+ {
+  "nombre": "s-permiso-cel-lc",
+  "ruta": "vencimientos",
+  "w": 390,
+  "h": 844,
+  "antes": "await como('lc');",
+  "revisar": "return { ruta: C.actual(), pantalla: txt('#contenido .vacio p'), apretados: [...document.querySelectorAll('#app .btn, #app h1, #app h2')].filter((x) => x.scrollWidth > x.clientWidth + 1).length };"
+ },
+ {
+  "nombre": "s-permiso-contador",
+  "ruta": "aprobaciones",
+  "w": 1440,
+  "h": 900,
+  "antes": "C.miembro('dr').rol = 'contador'; await como('dr');",
+  "revisar": "return { ruta: C.actual(), pantalla: txt('#contenido .vacio p'), costo: C.puedeAccion('ta-costo') };"
+ },
+ {
+  "nombre": "j-ajustes-sedes-cel",
+  "ruta": "ajustes-sedes",
+  "w": 390,
+  "h": 844,
+  "tomas": 2,
+  "antes": "",
+  "revisar": "\nconst medir = () => [...document.querySelectorAll('#contenido .fila-ajuste')].filter((f) => !f.classList.contains('fila-interruptor') && f.querySelector(':scope > .tarea__ico') && f.querySelector(':scope > .fila-ajuste__fin')).map((f) => {\n  const tx = f.querySelector(':scope > .fila-ajuste__texto, :scope > .tarea__ico + span').getBoundingClientRect();\n  const fin = f.querySelector(':scope > .fila-ajuste__fin');\n  const rg = document.createRange(); rg.selectNodeContents(fin);\n  const pri = [...rg.getClientRects()].find((r) => r.width) || fin.getBoundingClientRect();\n  const ico = f.querySelector(':scope > .tarea__ico').getBoundingClientRect(), jc = getComputedStyle(fin).justifyContent;\n  const fr = fin.getBoundingClientRect(), abajo = fr.top >= tx.bottom - 1, dif = Math.round((pri.left - tx.left) * 10) / 10;\n  // Lo que va a la derecha a propósito (repartido, al final, o un solo interruptor) no cuenta\n  const aLaDerecha = /between|end|right/.test(jc) || (fin.children.length === 1 && Math.abs(pri.right - fr.right) <= 2);\n  // Mal: el texto bajó a su renglón, bajo el ícono, o lo de abajo no cae bajo el texto\n  return { t: ((f.querySelector('b') || {}).textContent || '').slice(0, 30), abajo, dif, bajoIcono: tx.top >= ico.bottom - 1, mal: tx.top >= ico.bottom - 1 || (abajo && Math.abs(dif) > 1 && !aLaDerecha) };\n});\nconst m = medir(); return { ruta: C.actual(), n: m.length, abajo: m.filter((x) => x.abajo).length, malos: m.filter((x) => x.mal), muestra: m.slice(0, 4) };"
+ },
+ {
+  "nombre": "j-ajustes-plan-cel",
+  "ruta": "ajustes-plan",
+  "w": 390,
+  "h": 844,
+  "tomas": 2,
+  "antes": "",
+  "revisar": "\nconst medir = () => [...document.querySelectorAll('#contenido .fila-ajuste')].filter((f) => !f.classList.contains('fila-interruptor') && f.querySelector(':scope > .tarea__ico') && f.querySelector(':scope > .fila-ajuste__fin')).map((f) => {\n  const tx = f.querySelector(':scope > .fila-ajuste__texto, :scope > .tarea__ico + span').getBoundingClientRect();\n  const fin = f.querySelector(':scope > .fila-ajuste__fin');\n  const rg = document.createRange(); rg.selectNodeContents(fin);\n  const pri = [...rg.getClientRects()].find((r) => r.width) || fin.getBoundingClientRect();\n  const ico = f.querySelector(':scope > .tarea__ico').getBoundingClientRect(), jc = getComputedStyle(fin).justifyContent;\n  const fr = fin.getBoundingClientRect(), abajo = fr.top >= tx.bottom - 1, dif = Math.round((pri.left - tx.left) * 10) / 10;\n  // Lo que va a la derecha a propósito (repartido, al final, o un solo interruptor) no cuenta\n  const aLaDerecha = /between|end|right/.test(jc) || (fin.children.length === 1 && Math.abs(pri.right - fr.right) <= 2);\n  // Mal: el texto bajó a su renglón, bajo el ícono, o lo de abajo no cae bajo el texto\n  return { t: ((f.querySelector('b') || {}).textContent || '').slice(0, 30), abajo, dif, bajoIcono: tx.top >= ico.bottom - 1, mal: tx.top >= ico.bottom - 1 || (abajo && Math.abs(dif) > 1 && !aLaDerecha) };\n});\nconst m = medir(); return { ruta: C.actual(), n: m.length, abajo: m.filter((x) => x.abajo).length, malos: m.filter((x) => x.mal), muestra: m.slice(0, 4) };"
+ },
+ {
+  "nombre": "j-ajustes-sedes-cel-max",
+  "ruta": "ajustes-sedes",
+  "w": 390,
+  "h": 844,
+  "tomas": 2,
+  "antes": "C.ponerLetra('la-mas-grande'); await pausa(300); C.cerrarTodo(); const xa = document.querySelector('.toast'); if (xa) xa.remove();",
+  "revisar": "\nconst medir = () => [...document.querySelectorAll('#contenido .fila-ajuste')].filter((f) => !f.classList.contains('fila-interruptor') && f.querySelector(':scope > .tarea__ico') && f.querySelector(':scope > .fila-ajuste__fin')).map((f) => {\n  const tx = f.querySelector(':scope > .fila-ajuste__texto, :scope > .tarea__ico + span').getBoundingClientRect();\n  const fin = f.querySelector(':scope > .fila-ajuste__fin');\n  const rg = document.createRange(); rg.selectNodeContents(fin);\n  const pri = [...rg.getClientRects()].find((r) => r.width) || fin.getBoundingClientRect();\n  const ico = f.querySelector(':scope > .tarea__ico').getBoundingClientRect(), jc = getComputedStyle(fin).justifyContent;\n  const fr = fin.getBoundingClientRect(), abajo = fr.top >= tx.bottom - 1, dif = Math.round((pri.left - tx.left) * 10) / 10;\n  // Lo que va a la derecha a propósito (repartido, al final, o un solo interruptor) no cuenta\n  const aLaDerecha = /between|end|right/.test(jc) || (fin.children.length === 1 && Math.abs(pri.right - fr.right) <= 2);\n  // Mal: el texto bajó a su renglón, bajo el ícono, o lo de abajo no cae bajo el texto\n  return { t: ((f.querySelector('b') || {}).textContent || '').slice(0, 30), abajo, dif, bajoIcono: tx.top >= ico.bottom - 1, mal: tx.top >= ico.bottom - 1 || (abajo && Math.abs(dif) > 1 && !aLaDerecha) };\n});\nconst m = medir(); return { ruta: C.actual(), n: m.length, abajo: m.filter((x) => x.abajo).length, malos: m.filter((x) => x.mal), muestra: m.slice(0, 4) };"
+ },
+ {
+  "nombre": "j-ajustes-barrido-cel",
+  "ruta": "ajustes",
+  "w": 390,
+  "h": 844,
+  "revisar": "\nconst medir = () => [...document.querySelectorAll('#contenido .fila-ajuste')].filter((f) => !f.classList.contains('fila-interruptor') && f.querySelector(':scope > .tarea__ico') && f.querySelector(':scope > .fila-ajuste__fin')).map((f) => {\n  const tx = f.querySelector(':scope > .fila-ajuste__texto, :scope > .tarea__ico + span').getBoundingClientRect();\n  const fin = f.querySelector(':scope > .fila-ajuste__fin');\n  const rg = document.createRange(); rg.selectNodeContents(fin);\n  const pri = [...rg.getClientRects()].find((r) => r.width) || fin.getBoundingClientRect();\n  const ico = f.querySelector(':scope > .tarea__ico').getBoundingClientRect(), jc = getComputedStyle(fin).justifyContent;\n  const fr = fin.getBoundingClientRect(), abajo = fr.top >= tx.bottom - 1, dif = Math.round((pri.left - tx.left) * 10) / 10;\n  // Lo que va a la derecha a propósito (repartido, al final, o un solo interruptor) no cuenta\n  const aLaDerecha = /between|end|right/.test(jc) || (fin.children.length === 1 && Math.abs(pri.right - fr.right) <= 2);\n  // Mal: el texto bajó a su renglón, bajo el ícono, o lo de abajo no cae bajo el texto\n  return { t: ((f.querySelector('b') || {}).textContent || '').slice(0, 30), abajo, dif, bajoIcono: tx.top >= ico.bottom - 1, mal: tx.top >= ico.bottom - 1 || (abajo && Math.abs(dif) > 1 && !aLaDerecha) };\n});\nconst out = {};\nfor (const r of ['ajustes-negocio', 'ajustes-plan', 'ajustes-sedes', 'ajustes-modulos', 'ajustes-avisos', 'ajustes-reglas', 'ajustes-dinero', 'ajustes-comprobantes', 'ajustes-datos', 'ajustes-privacidad', 'ajustes-tiquetera']) {\n  location.hash = '#' + r; await pausa(450);\n  const m = medir(); out[r + (C.actual() === r ? '' : '>' + C.actual())] = { n: m.length, abajo: m.filter((x) => x.abajo).length, malos: m.filter((x) => x.mal).map((x) => x.t + ' ' + x.dif) };\n}\nreturn out;"
+ },
+ {
+  "nombre": "j-ajustes-barrido-cel-max",
+  "ruta": "ajustes",
+  "w": 390,
+  "h": 844,
+  "antes": "C.ponerLetra('la-mas-grande'); await pausa(300); C.cerrarTodo(); const xa = document.querySelector('.toast'); if (xa) xa.remove();",
+  "revisar": "\nconst medir = () => [...document.querySelectorAll('#contenido .fila-ajuste')].filter((f) => !f.classList.contains('fila-interruptor') && f.querySelector(':scope > .tarea__ico') && f.querySelector(':scope > .fila-ajuste__fin')).map((f) => {\n  const tx = f.querySelector(':scope > .fila-ajuste__texto, :scope > .tarea__ico + span').getBoundingClientRect();\n  const fin = f.querySelector(':scope > .fila-ajuste__fin');\n  const rg = document.createRange(); rg.selectNodeContents(fin);\n  const pri = [...rg.getClientRects()].find((r) => r.width) || fin.getBoundingClientRect();\n  const ico = f.querySelector(':scope > .tarea__ico').getBoundingClientRect(), jc = getComputedStyle(fin).justifyContent;\n  const fr = fin.getBoundingClientRect(), abajo = fr.top >= tx.bottom - 1, dif = Math.round((pri.left - tx.left) * 10) / 10;\n  // Lo que va a la derecha a propósito (repartido, al final, o un solo interruptor) no cuenta\n  const aLaDerecha = /between|end|right/.test(jc) || (fin.children.length === 1 && Math.abs(pri.right - fr.right) <= 2);\n  // Mal: el texto bajó a su renglón, bajo el ícono, o lo de abajo no cae bajo el texto\n  return { t: ((f.querySelector('b') || {}).textContent || '').slice(0, 30), abajo, dif, bajoIcono: tx.top >= ico.bottom - 1, mal: tx.top >= ico.bottom - 1 || (abajo && Math.abs(dif) > 1 && !aLaDerecha) };\n});\nconst out = {};\nfor (const r of ['ajustes-negocio', 'ajustes-plan', 'ajustes-sedes', 'ajustes-modulos', 'ajustes-avisos', 'ajustes-reglas', 'ajustes-dinero', 'ajustes-comprobantes', 'ajustes-datos', 'ajustes-privacidad', 'ajustes-tiquetera']) {\n  location.hash = '#' + r; await pausa(450);\n  const m = medir(); out[r + (C.actual() === r ? '' : '>' + C.actual())] = { n: m.length, abajo: m.filter((x) => x.abajo).length, malos: m.filter((x) => x.mal).map((x) => x.t + ' ' + x.dif) };\n}\nreturn out;"
+ },
+ {
+  "nombre": "j-filas-barrido-cel",
+  "ruta": "inicio",
+  "w": 390,
+  "h": 844,
+  "antes": "C.E.negocioDatos.plan = 'p3'; C.guardar(); C.resolver(); await pausa(300); C.ponerLetra('mas-grande'); await pausa(300); C.cerrarTodo(); const xa = document.querySelector('.toast'); if (xa) xa.remove();",
+  "revisar": "\nconst medir = () => [...document.querySelectorAll('#contenido .fila-ajuste')].filter((f) => !f.classList.contains('fila-interruptor') && f.querySelector(':scope > .tarea__ico') && f.querySelector(':scope > .fila-ajuste__fin')).map((f) => {\n  const tx = f.querySelector(':scope > .fila-ajuste__texto, :scope > .tarea__ico + span').getBoundingClientRect();\n  const fin = f.querySelector(':scope > .fila-ajuste__fin');\n  const rg = document.createRange(); rg.selectNodeContents(fin);\n  const pri = [...rg.getClientRects()].find((r) => r.width) || fin.getBoundingClientRect();\n  const ico = f.querySelector(':scope > .tarea__ico').getBoundingClientRect(), jc = getComputedStyle(fin).justifyContent;\n  const fr = fin.getBoundingClientRect(), abajo = fr.top >= tx.bottom - 1, dif = Math.round((pri.left - tx.left) * 10) / 10;\n  // Lo que va a la derecha a propósito (repartido, al final, o un solo interruptor) no cuenta\n  const aLaDerecha = /between|end|right/.test(jc) || (fin.children.length === 1 && Math.abs(pri.right - fr.right) <= 2);\n  // Mal: el texto bajó a su renglón, bajo el ícono, o lo de abajo no cae bajo el texto\n  return { t: ((f.querySelector('b') || {}).textContent || '').slice(0, 30), abajo, dif, bajoIcono: tx.top >= ico.bottom - 1, mal: tx.top >= ico.bottom - 1 || (abajo && Math.abs(dif) > 1 && !aLaDerecha) };\n});\nconst fuera = /^(entrar|codigo|clave-nueva|negocios|abrir|olvide|no-existe|ayuda-entrar|privacidad|libro-reclamaciones|pronto-)/;\nconst rutas = Object.keys(C.rutas).filter((r) => !fuera.test(r));\nconst malos = {}; let filas = 0, abajo = 0, bajoIcono = 0;\nfor (const r of rutas) {\n  location.hash = '#' + r; await pausa(90);\n  const m = medir(); filas += m.length; abajo += m.filter((x) => x.abajo).length; bajoIcono += m.filter((x) => x.bajoIcono).length;\n  const mm = m.filter((x) => x.mal); if (mm.length) malos[r] = mm.slice(0, 3).map((x) => x.t + ' ' + x.dif);\n}\nreturn { rutas: rutas.length, filas, abajo, bajoIcono, malos };"
+ },
+ {
+  "nombre": "j-filas-barrido-cel-max",
+  "ruta": "inicio",
+  "w": 390,
+  "h": 844,
+  "antes": "C.E.negocioDatos.plan = 'p3'; C.guardar(); C.resolver(); await pausa(300); C.ponerLetra('la-mas-grande'); await pausa(300); C.cerrarTodo(); const xa = document.querySelector('.toast'); if (xa) xa.remove();",
+  "revisar": "\nconst medir = () => [...document.querySelectorAll('#contenido .fila-ajuste')].filter((f) => !f.classList.contains('fila-interruptor') && f.querySelector(':scope > .tarea__ico') && f.querySelector(':scope > .fila-ajuste__fin')).map((f) => {\n  const tx = f.querySelector(':scope > .fila-ajuste__texto, :scope > .tarea__ico + span').getBoundingClientRect();\n  const fin = f.querySelector(':scope > .fila-ajuste__fin');\n  const rg = document.createRange(); rg.selectNodeContents(fin);\n  const pri = [...rg.getClientRects()].find((r) => r.width) || fin.getBoundingClientRect();\n  const ico = f.querySelector(':scope > .tarea__ico').getBoundingClientRect(), jc = getComputedStyle(fin).justifyContent;\n  const fr = fin.getBoundingClientRect(), abajo = fr.top >= tx.bottom - 1, dif = Math.round((pri.left - tx.left) * 10) / 10;\n  // Lo que va a la derecha a propósito (repartido, al final, o un solo interruptor) no cuenta\n  const aLaDerecha = /between|end|right/.test(jc) || (fin.children.length === 1 && Math.abs(pri.right - fr.right) <= 2);\n  // Mal: el texto bajó a su renglón, bajo el ícono, o lo de abajo no cae bajo el texto\n  return { t: ((f.querySelector('b') || {}).textContent || '').slice(0, 30), abajo, dif, bajoIcono: tx.top >= ico.bottom - 1, mal: tx.top >= ico.bottom - 1 || (abajo && Math.abs(dif) > 1 && !aLaDerecha) };\n});\nconst fuera = /^(entrar|codigo|clave-nueva|negocios|abrir|olvide|no-existe|ayuda-entrar|privacidad|libro-reclamaciones|pronto-)/;\nconst rutas = Object.keys(C.rutas).filter((r) => !fuera.test(r));\nconst malos = {}; let filas = 0, abajo = 0, bajoIcono = 0;\nfor (const r of rutas) {\n  location.hash = '#' + r; await pausa(90);\n  const m = medir(); filas += m.length; abajo += m.filter((x) => x.abajo).length; bajoIcono += m.filter((x) => x.bajoIcono).length;\n  const mm = m.filter((x) => x.mal); if (mm.length) malos[r] = mm.slice(0, 3).map((x) => x.t + ' ' + x.dif);\n}\nreturn { rutas: rutas.length, filas, abajo, bajoIcono, malos };"
+ },
+ {
+  "nombre": "r-inicio",
+  "ruta": "inicio",
+  "w": 1440,
+  "h": 900,
+  "antes": "await clic('#app [data-accion=\"ayuda-pantalla\"]', 600);",
+  "revisar": "\nconst pan = document.querySelector('#capas .panel');\nconst panel = pan ? { titulo: (pan.querySelector('h2') || {}).textContent, frases: [...pan.querySelectorAll('.ayuda-frases li')].map((x) => x.textContent.trim()), video: (pan.querySelector('.ayuda-video .suave') || {}).textContent || null, ver: [...pan.querySelectorAll('.ayuda-ver a')].map((x) => x.getAttribute('href') + (x.querySelectorAll('svg').length > 1 ? ' (candado)' : '')), cabe: (() => { const r = pan.getBoundingClientRect(); return r.left >= 0 && r.right <= innerWidth + 1; })() } : null;\nreturn panel;"
+ },
+ {
+  "nombre": "r-cel-venta",
+  "ruta": "venta-ejemplo-pagada",
+  "w": 390,
+  "h": 844,
+  "antes": "await pausa(500); await clic('#app [data-accion=\"ayuda-pantalla\"]', 600);",
+  "revisar": "\nconst pan = document.querySelector('#capas .panel');\nconst panel = pan ? { titulo: (pan.querySelector('h2') || {}).textContent, frases: [...pan.querySelectorAll('.ayuda-frases li')].map((x) => x.textContent.trim()), video: (pan.querySelector('.ayuda-video .suave') || {}).textContent || null, ver: [...pan.querySelectorAll('.ayuda-ver a')].map((x) => x.getAttribute('href') + (x.querySelectorAll('svg').length > 1 ? ' (candado)' : '')), cabe: (() => { const r = pan.getBoundingClientRect(); return r.left >= 0 && r.right <= innerWidth + 1; })() } : null;\nreturn { ruta: C.actual(), ...panel };"
+ },
+ {
+  "nombre": "r-video",
+  "ruta": "cobros",
+  "w": 1440,
+  "h": 900,
+  "antes": "await clic('#app [data-accion=\"ayuda-pantalla\"]', 600); await clic('#capas .ayuda-video', 400);",
+  "revisar": "return { aviso: txt('.toast span') };"
+ },
+ {
+  "nombre": "r-osc-productos",
+  "ruta": "productos",
+  "w": 1440,
+  "h": 900,
+  "oscuro": true,
+  "antes": "await clic('#app [data-accion=\"ayuda-pantalla\"]', 600);",
+  "revisar": "\nconst pan = document.querySelector('#capas .panel');\nconst panel = pan ? { titulo: (pan.querySelector('h2') || {}).textContent, frases: [...pan.querySelectorAll('.ayuda-frases li')].map((x) => x.textContent.trim()), video: (pan.querySelector('.ayuda-video .suave') || {}).textContent || null, ver: [...pan.querySelectorAll('.ayuda-ver a')].map((x) => x.getAttribute('href') + (x.querySelectorAll('svg').length > 1 ? ' (candado)' : '')), cabe: (() => { const r = pan.getBoundingClientRect(); return r.left >= 0 && r.right <= innerWidth + 1; })() } : null;\nreturn panel;"
+ },
+ {
+  "nombre": "r-cel-max-gastos",
+  "ruta": "gastos",
+  "w": 390,
+  "h": 844,
+  "antes": "C.ponerLetra('la-mas-grande'); await pausa(300); C.cerrarTodo(); const xa = document.querySelector('.toast'); if (xa) xa.remove(); await clic('#app [data-accion=\"ayuda-pantalla\"]', 600);",
+  "revisar": "\nconst pan = document.querySelector('#capas .panel');\nconst panel = pan ? { titulo: (pan.querySelector('h2') || {}).textContent, frases: [...pan.querySelectorAll('.ayuda-frases li')].map((x) => x.textContent.trim()), video: (pan.querySelector('.ayuda-video .suave') || {}).textContent || null, ver: [...pan.querySelectorAll('.ayuda-ver a')].map((x) => x.getAttribute('href') + (x.querySelectorAll('svg').length > 1 ? ' (candado)' : '')), cabe: (() => { const r = pan.getBoundingClientRect(); return r.left >= 0 && r.right <= innerWidth + 1; })() } : null;\nreturn panel;"
+ },
+ {
+  "nombre": "d-barrido",
+  "ruta": "inicio",
+  "w": 1440,
+  "h": 900,
+  "antes": "C.E.negocioDatos.plan = 'p3'; C.guardar(); C.resolver(); await pausa(300); C.taparMontos(true); C.ponerLetra('mas-grande'); await pausa(300); C.cerrarTodo(); await pausa(100); const xa = document.querySelector('.toast'); if (xa) xa.remove();",
+  "revisar": "const rutas = ['inicio', 'ventas', 'venta-nueva', 'compras', 'productos', 'clientes', 'cobros-dinero', 'reportes', 'gastos', 'equipo', 'ajustes', 'promociones', 'reclamos', 'metas', 'cotizaciones', 'personal', 'contratos', 'aprobaciones', 'asistencia', 'comprobantes', 'canales', 'planilla', 'puntos', 'bancos', 'automatizaciones', 'ajustes-campos', 'novedades'];\nconst re = /S\\/\\s?[-−]?\\d/; const out = [];\nfor (const r of rutas) {\n  location.hash = '#' + r; await pausa(550);\n  const xa = document.querySelector('.toast'); if (xa) xa.remove();\n  let sueltos = 0; const tw = document.createTreeWalker(document.getElementById('app'), NodeFilter.SHOW_TEXT);\n  for (let t = tw.nextNode(); t; t = tw.nextNode()) { if (!re.test(t.nodeValue)) continue; const p = t.parentElement; if (p.closest('.monto, [data-monto-visible], .billete, script, style, textarea, select, option, svg')) continue; const rr = p.getBoundingClientRect(); if (rr.width && rr.height) sueltos++; }\n  out.push(r + ': ' + [C.actual() === r ? '' : '>' + C.actual(), (txt('#app h1') || '(sin h1)'), 'ayuda ' + document.querySelectorAll('#app [data-accion=\"ayuda-pantalla\"]').length, 'tapados ' + document.querySelectorAll('#app .monto[data-tapa]').length, 'sueltos ' + sueltos, document.querySelector('.sin-plan') ? 'CANDADO' : '', /No encontramos esa página/.test(document.body.textContent) ? 'SIN PAGINA' : ''].filter(Boolean).join(' | '));\n}\nreturn out;"
+ },
+ {
+  "nombre": "d-compras",
+  "ruta": "compras",
+  "w": 1440,
+  "h": 900,
+  "antes": "C.taparMontos(true); C.ponerLetra('mas-grande'); await pausa(300); C.cerrarTodo(); await pausa(100); const xa = document.querySelector('.toast'); if (xa) xa.remove();",
+  "revisar": "\nconst re = /S\\/\\s?[-−]?\\d/;\nconst sueltos = [];\nfor (const raiz of [document.getElementById('app'), document.getElementById('capas')]) {\n  const tw = document.createTreeWalker(raiz, NodeFilter.SHOW_TEXT);\n  for (let t = tw.nextNode(); t; t = tw.nextNode()) {\n    if (!re.test(t.nodeValue)) continue;\n    const p = t.parentElement;\n    if (p.closest('.monto, [data-monto-visible], .billete, script, style, textarea, select, option, svg')) continue;\n    const r = p.getBoundingClientRect();\n    if (!r.width || !r.height) continue;\n    sueltos.push(t.nodeValue.replace(/\\s+/g, ' ').trim().slice(0, 50));\n  }\n}\nconst apretados = [...document.querySelectorAll('#app .btn, #capas .btn, #app h1')].filter((x) => x.getBoundingClientRect().width && x.scrollWidth > x.clientWidth + 1).map((x) => x.textContent.replace(/\\s+/g, ' ').trim().slice(0, 28));\nconst tapa = { ruta: C.actual(), h1: txt('#app h1'), ocultos: document.documentElement.dataset.montos || '', letra: document.documentElement.dataset.letra || 'normal', tapados: document.querySelectorAll('.monto[data-tapa]').length, nSueltos: sueltos.length, sueltos: sueltos.slice(0, 5), apretados, ayuda: document.querySelectorAll('#app [data-accion=\"ayuda-pantalla\"]').length };\nreturn tapa;"
+ },
+ {
+  "nombre": "d-cel-productos",
+  "ruta": "productos",
+  "w": 390,
+  "h": 844,
+  "antes": "C.taparMontos(true); C.ponerLetra('mas-grande'); await pausa(300); C.cerrarTodo(); await pausa(100); const xa = document.querySelector('.toast'); if (xa) xa.remove();",
+  "revisar": "\nconst re = /S\\/\\s?[-−]?\\d/;\nconst sueltos = [];\nfor (const raiz of [document.getElementById('app'), document.getElementById('capas')]) {\n  const tw = document.createTreeWalker(raiz, NodeFilter.SHOW_TEXT);\n  for (let t = tw.nextNode(); t; t = tw.nextNode()) {\n    if (!re.test(t.nodeValue)) continue;\n    const p = t.parentElement;\n    if (p.closest('.monto, [data-monto-visible], .billete, script, style, textarea, select, option, svg')) continue;\n    const r = p.getBoundingClientRect();\n    if (!r.width || !r.height) continue;\n    sueltos.push(t.nodeValue.replace(/\\s+/g, ' ').trim().slice(0, 50));\n  }\n}\nconst apretados = [...document.querySelectorAll('#app .btn, #capas .btn, #app h1')].filter((x) => x.getBoundingClientRect().width && x.scrollWidth > x.clientWidth + 1).map((x) => x.textContent.replace(/\\s+/g, ' ').trim().slice(0, 28));\nconst tapa = { ruta: C.actual(), h1: txt('#app h1'), ocultos: document.documentElement.dataset.montos || '', letra: document.documentElement.dataset.letra || 'normal', tapados: document.querySelectorAll('.monto[data-tapa]').length, nSueltos: sueltos.length, sueltos: sueltos.slice(0, 5), apretados, ayuda: document.querySelectorAll('#app [data-accion=\"ayuda-pantalla\"]').length };\nreturn tapa;"
+ },
+ {
+  "nombre": "d-1024-clientes",
+  "ruta": "clientes",
+  "w": 1024,
+  "h": 768,
+  "antes": "C.taparMontos(true); C.ponerLetra('mas-grande'); await pausa(300); C.cerrarTodo(); await pausa(100); const xa = document.querySelector('.toast'); if (xa) xa.remove();",
+  "revisar": "\nconst re = /S\\/\\s?[-−]?\\d/;\nconst sueltos = [];\nfor (const raiz of [document.getElementById('app'), document.getElementById('capas')]) {\n  const tw = document.createTreeWalker(raiz, NodeFilter.SHOW_TEXT);\n  for (let t = tw.nextNode(); t; t = tw.nextNode()) {\n    if (!re.test(t.nodeValue)) continue;\n    const p = t.parentElement;\n    if (p.closest('.monto, [data-monto-visible], .billete, script, style, textarea, select, option, svg')) continue;\n    const r = p.getBoundingClientRect();\n    if (!r.width || !r.height) continue;\n    sueltos.push(t.nodeValue.replace(/\\s+/g, ' ').trim().slice(0, 50));\n  }\n}\nconst apretados = [...document.querySelectorAll('#app .btn, #capas .btn, #app h1')].filter((x) => x.getBoundingClientRect().width && x.scrollWidth > x.clientWidth + 1).map((x) => x.textContent.replace(/\\s+/g, ' ').trim().slice(0, 28));\nconst tapa = { ruta: C.actual(), h1: txt('#app h1'), ocultos: document.documentElement.dataset.montos || '', letra: document.documentElement.dataset.letra || 'normal', tapados: document.querySelectorAll('.monto[data-tapa]').length, nSueltos: sueltos.length, sueltos: sueltos.slice(0, 5), apretados, ayuda: document.querySelectorAll('#app [data-accion=\"ayuda-pantalla\"]').length };\nreturn tapa;"
+ },
+ {
+  "nombre": "d-osc-dinero",
+  "ruta": "cobros-dinero",
+  "w": 1440,
+  "h": 900,
+  "antes": "C.taparMontos(true); C.ponerLetra('mas-grande'); await pausa(300); C.cerrarTodo(); await pausa(100); const xa = document.querySelector('.toast'); if (xa) xa.remove();",
+  "revisar": "\nconst re = /S\\/\\s?[-−]?\\d/;\nconst sueltos = [];\nfor (const raiz of [document.getElementById('app'), document.getElementById('capas')]) {\n  const tw = document.createTreeWalker(raiz, NodeFilter.SHOW_TEXT);\n  for (let t = tw.nextNode(); t; t = tw.nextNode()) {\n    if (!re.test(t.nodeValue)) continue;\n    const p = t.parentElement;\n    if (p.closest('.monto, [data-monto-visible], .billete, script, style, textarea, select, option, svg')) continue;\n    const r = p.getBoundingClientRect();\n    if (!r.width || !r.height) continue;\n    sueltos.push(t.nodeValue.replace(/\\s+/g, ' ').trim().slice(0, 50));\n  }\n}\nconst apretados = [...document.querySelectorAll('#app .btn, #capas .btn, #app h1')].filter((x) => x.getBoundingClientRect().width && x.scrollWidth > x.clientWidth + 1).map((x) => x.textContent.replace(/\\s+/g, ' ').trim().slice(0, 28));\nconst tapa = { ruta: C.actual(), h1: txt('#app h1'), ocultos: document.documentElement.dataset.montos || '', letra: document.documentElement.dataset.letra || 'normal', tapados: document.querySelectorAll('.monto[data-tapa]').length, nSueltos: sueltos.length, sueltos: sueltos.slice(0, 5), apretados, ayuda: document.querySelectorAll('#app [data-accion=\"ayuda-pantalla\"]').length };\nreturn tapa;",
+  "oscuro": true
+ },
+ {
+  "nombre": "d-cel-gastos",
+  "ruta": "gastos",
+  "w": 390,
+  "h": 844,
+  "antes": "C.taparMontos(true); C.ponerLetra('mas-grande'); await pausa(300); C.cerrarTodo(); await pausa(100); const xa = document.querySelector('.toast'); if (xa) xa.remove();",
+  "revisar": "\nconst re = /S\\/\\s?[-−]?\\d/;\nconst sueltos = [];\nfor (const raiz of [document.getElementById('app'), document.getElementById('capas')]) {\n  const tw = document.createTreeWalker(raiz, NodeFilter.SHOW_TEXT);\n  for (let t = tw.nextNode(); t; t = tw.nextNode()) {\n    if (!re.test(t.nodeValue)) continue;\n    const p = t.parentElement;\n    if (p.closest('.monto, [data-monto-visible], .billete, script, style, textarea, select, option, svg')) continue;\n    const r = p.getBoundingClientRect();\n    if (!r.width || !r.height) continue;\n    sueltos.push(t.nodeValue.replace(/\\s+/g, ' ').trim().slice(0, 50));\n  }\n}\nconst apretados = [...document.querySelectorAll('#app .btn, #capas .btn, #app h1')].filter((x) => x.getBoundingClientRect().width && x.scrollWidth > x.clientWidth + 1).map((x) => x.textContent.replace(/\\s+/g, ' ').trim().slice(0, 28));\nconst tapa = { ruta: C.actual(), h1: txt('#app h1'), ocultos: document.documentElement.dataset.montos || '', letra: document.documentElement.dataset.letra || 'normal', tapados: document.querySelectorAll('.monto[data-tapa]').length, nSueltos: sueltos.length, sueltos: sueltos.slice(0, 5), apretados, ayuda: document.querySelectorAll('#app [data-accion=\"ayuda-pantalla\"]').length };\nreturn tapa;"
+ },
+ {
+  "nombre": "d-1024-reportes",
+  "ruta": "reportes",
+  "w": 1024,
+  "h": 768,
+  "antes": "C.taparMontos(true); C.ponerLetra('mas-grande'); await pausa(300); C.cerrarTodo(); await pausa(100); const xa = document.querySelector('.toast'); if (xa) xa.remove();",
+  "revisar": "\nconst re = /S\\/\\s?[-−]?\\d/;\nconst sueltos = [];\nfor (const raiz of [document.getElementById('app'), document.getElementById('capas')]) {\n  const tw = document.createTreeWalker(raiz, NodeFilter.SHOW_TEXT);\n  for (let t = tw.nextNode(); t; t = tw.nextNode()) {\n    if (!re.test(t.nodeValue)) continue;\n    const p = t.parentElement;\n    if (p.closest('.monto, [data-monto-visible], .billete, script, style, textarea, select, option, svg')) continue;\n    const r = p.getBoundingClientRect();\n    if (!r.width || !r.height) continue;\n    sueltos.push(t.nodeValue.replace(/\\s+/g, ' ').trim().slice(0, 50));\n  }\n}\nconst apretados = [...document.querySelectorAll('#app .btn, #capas .btn, #app h1')].filter((x) => x.getBoundingClientRect().width && x.scrollWidth > x.clientWidth + 1).map((x) => x.textContent.replace(/\\s+/g, ' ').trim().slice(0, 28));\nconst tapa = { ruta: C.actual(), h1: txt('#app h1'), ocultos: document.documentElement.dataset.montos || '', letra: document.documentElement.dataset.letra || 'normal', tapados: document.querySelectorAll('.monto[data-tapa]').length, nSueltos: sueltos.length, sueltos: sueltos.slice(0, 5), apretados, ayuda: document.querySelectorAll('#app [data-accion=\"ayuda-pantalla\"]').length };\nreturn tapa;"
+ },
+ {
+  "nombre": "d-equipo",
+  "ruta": "equipo",
+  "w": 1440,
+  "h": 900,
+  "antes": "C.taparMontos(true); C.ponerLetra('mas-grande'); await pausa(300); C.cerrarTodo(); await pausa(100); const xa = document.querySelector('.toast'); if (xa) xa.remove();",
+  "revisar": "\nconst re = /S\\/\\s?[-−]?\\d/;\nconst sueltos = [];\nfor (const raiz of [document.getElementById('app'), document.getElementById('capas')]) {\n  const tw = document.createTreeWalker(raiz, NodeFilter.SHOW_TEXT);\n  for (let t = tw.nextNode(); t; t = tw.nextNode()) {\n    if (!re.test(t.nodeValue)) continue;\n    const p = t.parentElement;\n    if (p.closest('.monto, [data-monto-visible], .billete, script, style, textarea, select, option, svg')) continue;\n    const r = p.getBoundingClientRect();\n    if (!r.width || !r.height) continue;\n    sueltos.push(t.nodeValue.replace(/\\s+/g, ' ').trim().slice(0, 50));\n  }\n}\nconst apretados = [...document.querySelectorAll('#app .btn, #capas .btn, #app h1')].filter((x) => x.getBoundingClientRect().width && x.scrollWidth > x.clientWidth + 1).map((x) => x.textContent.replace(/\\s+/g, ' ').trim().slice(0, 28));\nconst tapa = { ruta: C.actual(), h1: txt('#app h1'), ocultos: document.documentElement.dataset.montos || '', letra: document.documentElement.dataset.letra || 'normal', tapados: document.querySelectorAll('.monto[data-tapa]').length, nSueltos: sueltos.length, sueltos: sueltos.slice(0, 5), apretados, ayuda: document.querySelectorAll('#app [data-accion=\"ayuda-pantalla\"]').length };\nreturn tapa;"
+ },
+ {
+  "nombre": "d-cel-promociones",
+  "ruta": "promociones",
+  "w": 390,
+  "h": 844,
+  "antes": "C.taparMontos(true); C.ponerLetra('mas-grande'); await pausa(300); C.cerrarTodo(); await pausa(100); const xa = document.querySelector('.toast'); if (xa) xa.remove();",
+  "revisar": "\nconst re = /S\\/\\s?[-−]?\\d/;\nconst sueltos = [];\nfor (const raiz of [document.getElementById('app'), document.getElementById('capas')]) {\n  const tw = document.createTreeWalker(raiz, NodeFilter.SHOW_TEXT);\n  for (let t = tw.nextNode(); t; t = tw.nextNode()) {\n    if (!re.test(t.nodeValue)) continue;\n    const p = t.parentElement;\n    if (p.closest('.monto, [data-monto-visible], .billete, script, style, textarea, select, option, svg')) continue;\n    const r = p.getBoundingClientRect();\n    if (!r.width || !r.height) continue;\n    sueltos.push(t.nodeValue.replace(/\\s+/g, ' ').trim().slice(0, 50));\n  }\n}\nconst apretados = [...document.querySelectorAll('#app .btn, #capas .btn, #app h1')].filter((x) => x.getBoundingClientRect().width && x.scrollWidth > x.clientWidth + 1).map((x) => x.textContent.replace(/\\s+/g, ' ').trim().slice(0, 28));\nconst tapa = { ruta: C.actual(), h1: txt('#app h1'), ocultos: document.documentElement.dataset.montos || '', letra: document.documentElement.dataset.letra || 'normal', tapados: document.querySelectorAll('.monto[data-tapa]').length, nSueltos: sueltos.length, sueltos: sueltos.slice(0, 5), apretados, ayuda: document.querySelectorAll('#app [data-accion=\"ayuda-pantalla\"]').length };\nreturn tapa;"
+ },
+ {
+  "nombre": "d-metas",
+  "ruta": "metas",
+  "w": 1440,
+  "h": 900,
+  "antes": "C.taparMontos(true); C.ponerLetra('mas-grande'); await pausa(300); C.cerrarTodo(); await pausa(100); const xa = document.querySelector('.toast'); if (xa) xa.remove();",
+  "revisar": "\nconst re = /S\\/\\s?[-−]?\\d/;\nconst sueltos = [];\nfor (const raiz of [document.getElementById('app'), document.getElementById('capas')]) {\n  const tw = document.createTreeWalker(raiz, NodeFilter.SHOW_TEXT);\n  for (let t = tw.nextNode(); t; t = tw.nextNode()) {\n    if (!re.test(t.nodeValue)) continue;\n    const p = t.parentElement;\n    if (p.closest('.monto, [data-monto-visible], .billete, script, style, textarea, select, option, svg')) continue;\n    const r = p.getBoundingClientRect();\n    if (!r.width || !r.height) continue;\n    sueltos.push(t.nodeValue.replace(/\\s+/g, ' ').trim().slice(0, 50));\n  }\n}\nconst apretados = [...document.querySelectorAll('#app .btn, #capas .btn, #app h1')].filter((x) => x.getBoundingClientRect().width && x.scrollWidth > x.clientWidth + 1).map((x) => x.textContent.replace(/\\s+/g, ' ').trim().slice(0, 28));\nconst tapa = { ruta: C.actual(), h1: txt('#app h1'), ocultos: document.documentElement.dataset.montos || '', letra: document.documentElement.dataset.letra || 'normal', tapados: document.querySelectorAll('.monto[data-tapa]').length, nSueltos: sueltos.length, sueltos: sueltos.slice(0, 5), apretados, ayuda: document.querySelectorAll('#app [data-accion=\"ayuda-pantalla\"]').length };\nreturn tapa;"
+ },
+ {
+  "nombre": "d-cel-osc-cotizaciones",
+  "ruta": "cotizaciones",
+  "w": 390,
+  "h": 844,
+  "antes": "C.taparMontos(true); C.ponerLetra('mas-grande'); await pausa(300); C.cerrarTodo(); await pausa(100); const xa = document.querySelector('.toast'); if (xa) xa.remove();",
+  "revisar": "\nconst re = /S\\/\\s?[-−]?\\d/;\nconst sueltos = [];\nfor (const raiz of [document.getElementById('app'), document.getElementById('capas')]) {\n  const tw = document.createTreeWalker(raiz, NodeFilter.SHOW_TEXT);\n  for (let t = tw.nextNode(); t; t = tw.nextNode()) {\n    if (!re.test(t.nodeValue)) continue;\n    const p = t.parentElement;\n    if (p.closest('.monto, [data-monto-visible], .billete, script, style, textarea, select, option, svg')) continue;\n    const r = p.getBoundingClientRect();\n    if (!r.width || !r.height) continue;\n    sueltos.push(t.nodeValue.replace(/\\s+/g, ' ').trim().slice(0, 50));\n  }\n}\nconst apretados = [...document.querySelectorAll('#app .btn, #capas .btn, #app h1')].filter((x) => x.getBoundingClientRect().width && x.scrollWidth > x.clientWidth + 1).map((x) => x.textContent.replace(/\\s+/g, ' ').trim().slice(0, 28));\nconst tapa = { ruta: C.actual(), h1: txt('#app h1'), ocultos: document.documentElement.dataset.montos || '', letra: document.documentElement.dataset.letra || 'normal', tapados: document.querySelectorAll('.monto[data-tapa]').length, nSueltos: sueltos.length, sueltos: sueltos.slice(0, 5), apretados, ayuda: document.querySelectorAll('#app [data-accion=\"ayuda-pantalla\"]').length };\nreturn tapa;",
+  "oscuro": true
+ },
+ {
+  "nombre": "d-personal",
+  "ruta": "personal",
+  "w": 1440,
+  "h": 900,
+  "antes": "C.taparMontos(true); C.ponerLetra('mas-grande'); await pausa(300); C.cerrarTodo(); await pausa(100); const xa = document.querySelector('.toast'); if (xa) xa.remove();",
+  "revisar": "\nconst re = /S\\/\\s?[-−]?\\d/;\nconst sueltos = [];\nfor (const raiz of [document.getElementById('app'), document.getElementById('capas')]) {\n  const tw = document.createTreeWalker(raiz, NodeFilter.SHOW_TEXT);\n  for (let t = tw.nextNode(); t; t = tw.nextNode()) {\n    if (!re.test(t.nodeValue)) continue;\n    const p = t.parentElement;\n    if (p.closest('.monto, [data-monto-visible], .billete, script, style, textarea, select, option, svg')) continue;\n    const r = p.getBoundingClientRect();\n    if (!r.width || !r.height) continue;\n    sueltos.push(t.nodeValue.replace(/\\s+/g, ' ').trim().slice(0, 50));\n  }\n}\nconst apretados = [...document.querySelectorAll('#app .btn, #capas .btn, #app h1')].filter((x) => x.getBoundingClientRect().width && x.scrollWidth > x.clientWidth + 1).map((x) => x.textContent.replace(/\\s+/g, ' ').trim().slice(0, 28));\nconst tapa = { ruta: C.actual(), h1: txt('#app h1'), ocultos: document.documentElement.dataset.montos || '', letra: document.documentElement.dataset.letra || 'normal', tapados: document.querySelectorAll('.monto[data-tapa]').length, nSueltos: sueltos.length, sueltos: sueltos.slice(0, 5), apretados, ayuda: document.querySelectorAll('#app [data-accion=\"ayuda-pantalla\"]').length };\nreturn tapa;"
+ },
+ {
+  "nombre": "d-planilla-p3",
+  "ruta": "planilla",
+  "w": 1440,
+  "h": 900,
+  "antes": "C.E.negocioDatos.plan = 'p3'; C.guardar(); C.resolver(); await pausa(300); C.taparMontos(true); C.ponerLetra('mas-grande'); await pausa(300); C.cerrarTodo(); await pausa(100); const xa = document.querySelector('.toast'); if (xa) xa.remove();",
+  "revisar": "\nconst re = /S\\/\\s?[-−]?\\d/;\nconst sueltos = [];\nfor (const raiz of [document.getElementById('app'), document.getElementById('capas')]) {\n  const tw = document.createTreeWalker(raiz, NodeFilter.SHOW_TEXT);\n  for (let t = tw.nextNode(); t; t = tw.nextNode()) {\n    if (!re.test(t.nodeValue)) continue;\n    const p = t.parentElement;\n    if (p.closest('.monto, [data-monto-visible], .billete, script, style, textarea, select, option, svg')) continue;\n    const r = p.getBoundingClientRect();\n    if (!r.width || !r.height) continue;\n    sueltos.push(t.nodeValue.replace(/\\s+/g, ' ').trim().slice(0, 50));\n  }\n}\nconst apretados = [...document.querySelectorAll('#app .btn, #capas .btn, #app h1')].filter((x) => x.getBoundingClientRect().width && x.scrollWidth > x.clientWidth + 1).map((x) => x.textContent.replace(/\\s+/g, ' ').trim().slice(0, 28));\nconst tapa = { ruta: C.actual(), h1: txt('#app h1'), ocultos: document.documentElement.dataset.montos || '', letra: document.documentElement.dataset.letra || 'normal', tapados: document.querySelectorAll('.monto[data-tapa]').length, nSueltos: sueltos.length, sueltos: sueltos.slice(0, 5), apretados, ayuda: document.querySelectorAll('#app [data-accion=\"ayuda-pantalla\"]').length };\nreturn tapa;"
+ },
+ {
+  "nombre": "d-cel-puntos-p3",
+  "ruta": "puntos",
+  "w": 390,
+  "h": 844,
+  "antes": "C.E.negocioDatos.plan = 'p3'; C.guardar(); C.resolver(); await pausa(300); C.taparMontos(true); C.ponerLetra('mas-grande'); await pausa(300); C.cerrarTodo(); await pausa(100); const xa = document.querySelector('.toast'); if (xa) xa.remove();",
+  "revisar": "\nconst re = /S\\/\\s?[-−]?\\d/;\nconst sueltos = [];\nfor (const raiz of [document.getElementById('app'), document.getElementById('capas')]) {\n  const tw = document.createTreeWalker(raiz, NodeFilter.SHOW_TEXT);\n  for (let t = tw.nextNode(); t; t = tw.nextNode()) {\n    if (!re.test(t.nodeValue)) continue;\n    const p = t.parentElement;\n    if (p.closest('.monto, [data-monto-visible], .billete, script, style, textarea, select, option, svg')) continue;\n    const r = p.getBoundingClientRect();\n    if (!r.width || !r.height) continue;\n    sueltos.push(t.nodeValue.replace(/\\s+/g, ' ').trim().slice(0, 50));\n  }\n}\nconst apretados = [...document.querySelectorAll('#app .btn, #capas .btn, #app h1')].filter((x) => x.getBoundingClientRect().width && x.scrollWidth > x.clientWidth + 1).map((x) => x.textContent.replace(/\\s+/g, ' ').trim().slice(0, 28));\nconst tapa = { ruta: C.actual(), h1: txt('#app h1'), ocultos: document.documentElement.dataset.montos || '', letra: document.documentElement.dataset.letra || 'normal', tapados: document.querySelectorAll('.monto[data-tapa]').length, nSueltos: sueltos.length, sueltos: sueltos.slice(0, 5), apretados, ayuda: document.querySelectorAll('#app [data-accion=\"ayuda-pantalla\"]').length };\nreturn tapa;"
+ },
+ {
+  "nombre": "d-p1-inicio",
+  "ruta": "inicio",
+  "w": 1440,
+  "h": 900,
+  "antes": "C.E.negocioDatos.plan = 'p1'; C.guardar(); C.resolver(); await pausa(300); C.taparMontos(true); C.ponerLetra('grande'); await pausa(300); C.cerrarTodo(); await pausa(100); const xa = document.querySelector('.toast'); if (xa) xa.remove();",
+  "revisar": "\nconst re = /S\\/\\s?[-−]?\\d/;\nconst sueltos = [];\nfor (const raiz of [document.getElementById('app'), document.getElementById('capas')]) {\n  const tw = document.createTreeWalker(raiz, NodeFilter.SHOW_TEXT);\n  for (let t = tw.nextNode(); t; t = tw.nextNode()) {\n    if (!re.test(t.nodeValue)) continue;\n    const p = t.parentElement;\n    if (p.closest('.monto, [data-monto-visible], .billete, script, style, textarea, select, option, svg')) continue;\n    const r = p.getBoundingClientRect();\n    if (!r.width || !r.height) continue;\n    sueltos.push(t.nodeValue.replace(/\\s+/g, ' ').trim().slice(0, 50));\n  }\n}\nconst apretados = [...document.querySelectorAll('#app .btn, #capas .btn, #app h1')].filter((x) => x.getBoundingClientRect().width && x.scrollWidth > x.clientWidth + 1).map((x) => x.textContent.replace(/\\s+/g, ' ').trim().slice(0, 28));\nconst tapa = { ruta: C.actual(), h1: txt('#app h1'), ocultos: document.documentElement.dataset.montos || '', letra: document.documentElement.dataset.letra || 'normal', tapados: document.querySelectorAll('.monto[data-tapa]').length, nSueltos: sueltos.length, sueltos: sueltos.slice(0, 5), apretados, ayuda: document.querySelectorAll('#app [data-accion=\"ayuda-pantalla\"]').length };\nreturn { ...tapa, candadosMenu: document.querySelectorAll('.lateral .nav__candado').length };"
+ },
+ {
+  "nombre": "d-p1-cel-ventas",
+  "ruta": "ventas",
+  "w": 390,
+  "h": 844,
+  "antes": "C.E.negocioDatos.plan = 'p1'; C.guardar(); C.resolver(); await pausa(300); C.taparMontos(true); C.ponerLetra('grande'); await pausa(300); C.cerrarTodo(); await pausa(100); const xa = document.querySelector('.toast'); if (xa) xa.remove();",
+  "revisar": "\nconst re = /S\\/\\s?[-−]?\\d/;\nconst sueltos = [];\nfor (const raiz of [document.getElementById('app'), document.getElementById('capas')]) {\n  const tw = document.createTreeWalker(raiz, NodeFilter.SHOW_TEXT);\n  for (let t = tw.nextNode(); t; t = tw.nextNode()) {\n    if (!re.test(t.nodeValue)) continue;\n    const p = t.parentElement;\n    if (p.closest('.monto, [data-monto-visible], .billete, script, style, textarea, select, option, svg')) continue;\n    const r = p.getBoundingClientRect();\n    if (!r.width || !r.height) continue;\n    sueltos.push(t.nodeValue.replace(/\\s+/g, ' ').trim().slice(0, 50));\n  }\n}\nconst apretados = [...document.querySelectorAll('#app .btn, #capas .btn, #app h1')].filter((x) => x.getBoundingClientRect().width && x.scrollWidth > x.clientWidth + 1).map((x) => x.textContent.replace(/\\s+/g, ' ').trim().slice(0, 28));\nconst tapa = { ruta: C.actual(), h1: txt('#app h1'), ocultos: document.documentElement.dataset.montos || '', letra: document.documentElement.dataset.letra || 'normal', tapados: document.querySelectorAll('.monto[data-tapa]').length, nSueltos: sueltos.length, sueltos: sueltos.slice(0, 5), apretados, ayuda: document.querySelectorAll('#app [data-accion=\"ayuda-pantalla\"]').length };\nreturn tapa;"
+ },
+ {
+  "nombre": "l-cel-pdv-normal-pie",
+  "ruta": "venta-nueva",
+  "w": 390,
+  "h": 844,
+  "antes": "C.cerrarTodo(); for (const id of ['polo-basico', 'vestido-floral']) { const t = document.querySelector('[data-accion=\"pdv-prod\"][data-id=\"' + id + '\"]'); if (t) { t.click(); await pausa(400); } const op = document.querySelector('#capas .pdv-celda:not(.pdv-celda--sin), #capas .vchip:not(.vchip--sin)'); if (op) { op.click(); await pausa(400); } } C.cerrarTodo(); await pausa(300); const xa = document.querySelector('.toast'); if (xa) xa.remove();",
+  "revisar": "const b = [...document.querySelectorAll('#pdv-pie-cel .btn')].filter((x) => x.getBoundingClientRect().width).map((x) => { const r = x.getBoundingClientRect(); return { t: x.textContent.replace(/\\s+/g, ' ').trim(), arriba: Math.round(r.top), ancho: Math.round(r.width), sw: x.scrollWidth, cw: x.clientWidth }; });\nreturn { letra: document.documentElement.dataset.letra || 'normal', botones: b, apretados: b.filter((x) => x.sw > x.cw + 1).length };"
+ },
+ {
+  "nombre": "l-cel-pdv-grande-pie",
+  "ruta": "venta-nueva",
+  "w": 390,
+  "h": 844,
+  "antes": "C.ponerLetra('grande'); await pausa(300); C.cerrarTodo(); for (const id of ['polo-basico', 'vestido-floral']) { const t = document.querySelector('[data-accion=\"pdv-prod\"][data-id=\"' + id + '\"]'); if (t) { t.click(); await pausa(400); } const op = document.querySelector('#capas .pdv-celda:not(.pdv-celda--sin), #capas .vchip:not(.vchip--sin)'); if (op) { op.click(); await pausa(400); } } C.cerrarTodo(); await pausa(300); const xa = document.querySelector('.toast'); if (xa) xa.remove();",
+  "revisar": "const b = [...document.querySelectorAll('#pdv-pie-cel .btn')].filter((x) => x.getBoundingClientRect().width).map((x) => { const r = x.getBoundingClientRect(); return { t: x.textContent.replace(/\\s+/g, ' ').trim(), arriba: Math.round(r.top), ancho: Math.round(r.width), sw: x.scrollWidth, cw: x.clientWidth }; });\nreturn { letra: document.documentElement.dataset.letra || 'normal', botones: b, apretados: b.filter((x) => x.sw > x.cw + 1).length };"
+ },
+ {
+  "nombre": "l-cel-pdv-max-pie",
+  "ruta": "venta-nueva",
+  "w": 390,
+  "h": 844,
+  "antes": "C.ponerLetra('la-mas-grande'); await pausa(300); C.cerrarTodo(); for (const id of ['polo-basico', 'vestido-floral']) { const t = document.querySelector('[data-accion=\"pdv-prod\"][data-id=\"' + id + '\"]'); if (t) { t.click(); await pausa(400); } const op = document.querySelector('#capas .pdv-celda:not(.pdv-celda--sin), #capas .vchip:not(.vchip--sin)'); if (op) { op.click(); await pausa(400); } } C.cerrarTodo(); await pausa(300); const xa = document.querySelector('.toast'); if (xa) xa.remove();",
+  "revisar": "const b = [...document.querySelectorAll('#pdv-pie-cel .btn')].filter((x) => x.getBoundingClientRect().width).map((x) => { const r = x.getBoundingClientRect(); return { t: x.textContent.replace(/\\s+/g, ' ').trim(), arriba: Math.round(r.top), ancho: Math.round(r.width), sw: x.scrollWidth, cw: x.clientWidth }; });\nreturn { letra: document.documentElement.dataset.letra || 'normal', botones: b, apretados: b.filter((x) => x.sw > x.cw + 1).length };"
+ },
+ {
+  "nombre": "l-cel-pdv-max-venta",
+  "ruta": "venta-nueva",
+  "w": 390,
+  "h": 844,
+  "tomas": 2,
+  "antes": "C.ponerLetra('la-mas-grande'); await pausa(300); C.cerrarTodo(); for (const id of ['polo-basico', 'vestido-floral']) { const t = document.querySelector('[data-accion=\"pdv-prod\"][data-id=\"' + id + '\"]'); if (t) { t.click(); await pausa(400); } const op = document.querySelector('#capas .pdv-celda:not(.pdv-celda--sin), #capas .vchip:not(.vchip--sin)'); if (op) { op.click(); await pausa(400); } } C.cerrarTodo(); await pausa(300); await clic('#pdv-pie-cel [data-accion=\"pdv-ver-venta\"]', 600); const xa = document.querySelector('.toast'); if (xa) xa.remove(); const v = document.querySelector('.pdv-venta'); if (v) { const s = [...v.querySelectorAll('*')].find((n) => n.scrollHeight > n.clientHeight + 4 && /auto|scroll/.test(getComputedStyle(n).overflowY)); if (s) s.scrollTop = s.scrollHeight; } await pausa(200);",
+  "revisar": "const b = [...document.querySelectorAll('.pdv-venta .btn, .pdv-venta button')].filter((x) => x.getBoundingClientRect().width).map((x) => ({ t: x.textContent.replace(/\\s+/g, ' ').trim().slice(0, 30), sw: x.scrollWidth, cw: x.clientWidth }));\nreturn { ver: document.getElementById('pdv').classList.contains('ver-venta'), botones: b.filter((x) => /Cobrar|espera|Separar/.test(x.t)), apretados: b.filter((x) => x.sw > x.cw + 1) };"
+ },
+ {
+  "nombre": "t-separar-fichas",
+  "ruta": "venta-nueva",
+  "w": 1440,
+  "h": 900,
+  "antes": "C.cerrarTodo(); for (const id of ['polo-basico', 'vestido-floral']) { const t = document.querySelector('[data-accion=\"pdv-prod\"][data-id=\"' + id + '\"]'); if (t) { t.click(); await pausa(400); } const op = document.querySelector('#capas .pdv-celda:not(.pdv-celda--sin), #capas .vchip:not(.vchip--sin)'); if (op) { op.click(); await pausa(400); } } C.cerrarTodo(); await pausa(300); C.taparMontos(true); await pausa(250); const xa = document.querySelector('.toast'); if (xa) xa.remove(); await clic('[data-accion=\"pdv-separar\"]', 600);",
+  "revisar": "\nconst fichas = [...document.querySelectorAll('#capas .sep-chips .chip[data-monto]')];\nconst antes = fichas.map((c) => ({ valor: c.dataset.monto, envuelto: !!c.querySelector('.monto[data-tapa]'), tapaEntera: getComputedStyle(c, '::before').content, seVe: (() => { const k = c.cloneNode(true), orig = [...c.querySelectorAll('.monto[data-tapa]')]; [...k.querySelectorAll('.monto[data-tapa]')].forEach((m, i) => { m.textContent = getComputedStyle(orig[i], '::before').content.replace(/\\s*\\/\\s*\"\"$/, '').replace(/^\"|\"$/g, ''); }); return k.textContent.replace(/\\s+/g, ' ').trim(); })() }));\nif (fichas[1]) { fichas[1].click(); await pausa(200); }\nreturn { ocultos: C.montosOcultos(), fichas: antes, adelanto: (document.querySelector('#sp-adelanto') || {}).value || null };\n"
+ },
+ {
+  "nombre": "t-cel-separar-fichas",
+  "ruta": "venta-nueva",
+  "w": 390,
+  "h": 844,
+  "tomas": 2,
+  "antes": "C.cerrarTodo(); for (const id of ['polo-basico', 'vestido-floral']) { const t = document.querySelector('[data-accion=\"pdv-prod\"][data-id=\"' + id + '\"]'); if (t) { t.click(); await pausa(400); } const op = document.querySelector('#capas .pdv-celda:not(.pdv-celda--sin), #capas .vchip:not(.vchip--sin)'); if (op) { op.click(); await pausa(400); } } C.cerrarTodo(); await pausa(300); C.taparMontos(true); await pausa(250); const xa = document.querySelector('.toast'); if (xa) xa.remove(); await clic('#pdv-pie-cel [data-accion=\"pdv-ver-venta\"]', 600); await clic('.pdv-venta [data-accion=\"pdv-separar\"]', 600);",
+  "revisar": "\nconst fichas = [...document.querySelectorAll('#capas .sep-chips .chip[data-monto]')];\nconst antes = fichas.map((c) => ({ valor: c.dataset.monto, envuelto: !!c.querySelector('.monto[data-tapa]'), tapaEntera: getComputedStyle(c, '::before').content, seVe: (() => { const k = c.cloneNode(true), orig = [...c.querySelectorAll('.monto[data-tapa]')]; [...k.querySelectorAll('.monto[data-tapa]')].forEach((m, i) => { m.textContent = getComputedStyle(orig[i], '::before').content.replace(/\\s*\\/\\s*\"\"$/, '').replace(/^\"|\"$/g, ''); }); return k.textContent.replace(/\\s+/g, ' ').trim(); })() }));\nif (fichas[1]) { fichas[1].click(); await pausa(200); }\nreturn { ocultos: C.montosOcultos(), fichas: antes, adelanto: (document.querySelector('#sp-adelanto') || {}).value || null };\n"
+ },
+ {
+  "nombre": "l-titulos-barrido-mg",
+  "ruta": "inicio",
+  "w": 1440,
+  "h": 900,
+  "antes": "C.E.negocioDatos.plan = 'p3'; C.guardar(); C.resolver(); await pausa(300); C.ponerLetra('mas-grande'); await pausa(300); C.cerrarTodo(); const xa = document.querySelector('.toast'); if (xa) xa.remove();",
+  "revisar": "\nconst fuera = /^(entrar|codigo|clave-nueva|negocios|abrir|olvide|no-existe|ayuda-entrar|privacidad|libro-reclamaciones|pronto-)/;\nconst rutas = Object.keys(C.rutas).filter((r) => !fuera.test(r));\nconst out = { letra: document.documentElement.dataset.letra || 'normal', partidos: [] };\nfor (const r of rutas) {\n  location.hash = '#' + r; await pausa(110);\n  const h = document.querySelector('#contenido .enc > h1, #contenido h1');\n  if (!h) continue;\n  const lh = parseFloat(getComputedStyle(h).lineHeight) || 30, n = Math.round(h.getBoundingClientRect().height / (lh * (C.escala ? C.escala() : 1)));\n  const enc = h.closest('.enc');\n  if (n >= 2) out.partidos.push(r + ' (' + h.textContent.trim().slice(0, 30) + ', ' + n + ' renglones' + (enc && enc.classList.contains('enc-con-ayuda') ? ', con ayuda' : '') + (enc && enc.classList.contains('enc-con-acciones') ? ', con botones' : '') + ')');\n}\nout.n = out.partidos.length;\nreturn out;\n"
+ },
+ {
+  "nombre": "l-1440-equipo-mg",
+  "ruta": "equipo",
+  "w": 1440,
+  "h": 900,
+  "antes": "C.E.negocioDatos.plan = 'p3'; C.guardar(); C.resolver(); await pausa(300); C.ponerLetra('mas-grande'); await pausa(300); C.cerrarTodo(); const xa = document.querySelector('.toast'); if (xa) xa.remove();",
+  "revisar": "\nconst enc = document.querySelector('#contenido .enc'), h = enc && enc.querySelector('h1'), a = enc && enc.querySelector('.enc__ayuda'), v = enc && enc.querySelector('.enc__volver'), ac = enc && enc.querySelector('.enc__acciones');\nconst R = (x) => { if (!x) return null; const r = x.getBoundingClientRect(); return [Math.round(r.left), Math.round(r.top), Math.round(r.right), Math.round(r.bottom)]; };\nconst lh = h ? parseFloat(getComputedStyle(h).lineHeight) * C.escala() : 1;\nreturn { ruta: C.actual(), clase: enc && enc.className, h1: R(h), renglones: h ? Math.round(h.getBoundingClientRect().height / lh) : null, ayuda: R(a), volver: R(v), acciones: R(ac) };\n"
+ },
+ {
+  "nombre": "l-1440-venta-volver-mg",
+  "ruta": "venta-ejemplo-credito",
+  "w": 1440,
+  "h": 900,
+  "antes": "C.E.negocioDatos.plan = 'p3'; C.guardar(); C.resolver(); await pausa(300); C.ponerLetra('mas-grande'); await pausa(300); C.cerrarTodo(); const xa = document.querySelector('.toast'); if (xa) xa.remove();",
+  "revisar": "\nconst enc = document.querySelector('#contenido .enc'), h = enc && enc.querySelector('h1'), a = enc && enc.querySelector('.enc__ayuda'), v = enc && enc.querySelector('.enc__volver'), ac = enc && enc.querySelector('.enc__acciones');\nconst R = (x) => { if (!x) return null; const r = x.getBoundingClientRect(); return [Math.round(r.left), Math.round(r.top), Math.round(r.right), Math.round(r.bottom)]; };\nconst lh = h ? parseFloat(getComputedStyle(h).lineHeight) * C.escala() : 1;\nreturn { ruta: C.actual(), clase: enc && enc.className, h1: R(h), renglones: h ? Math.round(h.getBoundingClientRect().height / lh) : null, ayuda: R(a), volver: R(v), acciones: R(ac) };\n"
+ },
+ {
+  "nombre": "p-buscar-escondidos",
+  "ruta": "inicio",
+  "w": 1440,
+  "h": 900,
+  "antes": "const E = C.E, p0 = E.productos.find((p) => !p.servicio && p.estado !== 'eliminado');\nE.productos.push(Object.assign({}, p0, { id: 'prueba-servicio', nombre: 'Comisión de prueba escondida', codigo: 'PRUEBA-SERV', servicio: true, activo: false }));\nE.productos.push(Object.assign({}, p0, { id: 'prueba-unido', nombre: 'Polo unido de prueba', codigo: 'PRUEBA-UNIDO', estado: 'eliminado', unidoA: p0.id }));\nC.guardar(); C.paleta(); await pausa(150); await escribir('#paleta-q', 'de prueba', 300);",
+  "revisar": "const items = () => [...document.querySelectorAll('.paleta__item')].map((b) => b.textContent.replace(/\\s+/g, ' ').trim());\nconst escondidos = items().filter((t) => /Comisión de prueba escondida|Polo unido de prueba/.test(t));\nconst p0 = C.E.productos.find((p) => !p.servicio && p.estado !== 'eliminado');\nawait escribir('#paleta-q', p0.nombre, 300); const porNombre = items().filter((t) => t.includes(p0.nombre)).length;\nconst cod = C.barras ? C.barras(p0, C.variantes(p0)[0].clave) : null; let porCodigo = null;\nif (cod) { await escribir('#paleta-q', cod, 300); porCodigo = items().filter((t) => t.includes(p0.nombre)).length; }\nreturn { escondidos, porNombre, cod, porCodigo };"
+ },
+ {
+  "nombre": "p-pantallas-precios-lote",
+  "ruta": "inicio",
+  "w": 1440,
+  "h": 900,
+  "antes": "await clic('[data-accion=\"menu-pantallas\"]', 400);",
+  "revisar": "const bs = [...document.querySelectorAll('#capas .menu button')]; const i = bs.findIndex((b) => b.textContent.trim() === 'Cambiar precios en lote');\nconst antes = i > 0 ? bs[i - 1].textContent.trim() : null, despues = i >= 0 && bs[i + 1] ? bs[i + 1].textContent.trim() : null;\nif (i >= 0) { bs[i].click(); await pausa(500); }\nreturn { esta: i >= 0, antes, despues, ruta: C.actual(), titulo: txt('#app h1') };"
+ },
+ {
+  "nombre": "n-menu-pedido-interno",
+  "ruta": "inicio",
+  "w": 1440,
+  "h": 900,
+  "revisar": "\nconst marca = () => { const m = document.querySelector('.lateral a[aria-current=\"page\"]'); return m ? m.textContent.replace(/\\s+/g, ' ').trim() + ' (' + m.getAttribute('href') + (m.querySelector('.nav__candado') ? ', con candado' : '') + ')' : null; };\nlocation.hash = '#pedidos-internos'; await pausa(600);\nconst a1 = document.querySelector('#contenido a[href^=\"#pedido-interno-\"]'), h1 = a1 ? a1.getAttribute('href').slice(1) : null;\nif (h1) { location.hash = '#' + h1; await pausa(600); }\nconst interno = { ruta: C.actual(), marca: marca() };\nC.E.negocioDatos.plan = 'p3'; C.guardar(); C.resolver(); await pausa(300);\nlocation.hash = '#pedidos'; await pausa(600);\nconst a2 = [...document.querySelectorAll('#contenido a[href^=\"#pedido-\"]')].find((x) => !x.getAttribute('href').startsWith('#pedido-interno-')), h2 = a2 ? a2.getAttribute('href').slice(1) : null;\nif (h2) { location.hash = '#' + h2; await pausa(600); }\nconst pedidoP3 = { ruta: C.actual(), marca: marca() };\nC.E.negocioDatos.plan = 'p2'; C.guardar(); C.resolver(); await pausa(500);\nconst pedidoP2 = { ruta: C.actual(), marca: marca(), candado: !!document.querySelector('.sin-plan') };\nlocation.hash = '#reclamos'; await pausa(500);\nconst a3 = document.querySelector('#contenido a[href^=\"#reclamo-\"]'), h3 = a3 ? a3.getAttribute('href').slice(1) : null;\nif (h3) { location.hash = '#' + h3; await pausa(600); }\nconst reclamo = { ruta: C.actual(), marca: marca() };\nlocation.hash = '#pedidos-internos'; await pausa(500);\nconst lista = { ruta: C.actual(), marca: marca() };\nreturn { interno, pedidoP3, pedidoP2, reclamo, lista };\n"
+ },
+ {
+  "nombre": "n-prendas-sin-recargo",
+  "ruta": "inicio",
+  "w": 1440,
+  "h": 900,
+  "revisar": "\nconst v = C.E.ventas.find((x) => x.lineas.length && !x.lineas.some((l) => l.cargo));\nconst antes = C.prendasVenta(v);\nv.lineas.push({ p: v.lineas[0].p, v: v.lineas[0].v, cant: 1, precio: 3.9, costo: 0, cargo: true });\nconst conRecargo = C.prendasVenta(v);\nv.lineas.push(Object.assign({}, v.lineas[0], { cant: 2 }));\nconst conDosMas = C.prendasVenta(v);\nreturn { venta: v.id, antes, conRecargo, conDosMas, bien: conRecargo === antes && conDosMas === antes + 2 };\n"
+ },
+ {
+  "nombre": "p-buscar-novedades",
+  "ruta": "inicio",
+  "w": 1440,
+  "h": 900,
+  "antes": "C.paleta(); await pausa(200);",
+  "revisar": "\nconst items = () => [...document.querySelectorAll('.paleta__item')].map((b) => b.textContent.replace(/\\s+/g, ' ').trim());\nconst vacio = items().filter((t) => t.includes('Novedades del sistema')).length;\nawait escribir('#paleta-q', 'novedades', 300);\nconst lista = items(), veces = lista.filter((t) => t.includes('Novedades del sistema')).length;\nconst b = [...document.querySelectorAll('.paleta__item')].find((x) => x.textContent.includes('Novedades del sistema'));\nif (b) { b.click(); await pausa(600); }\nreturn { vacio, veces, primero: lista[0] || null, ruta: C.actual(), titulo: txt('#app h1') };\n"
+ },
+ {
+  "nombre": "t-separar-boton-cel",
+  "ruta": "venta-nueva",
+  "w": 390,
+  "h": 844,
+  "tomas": 2,
+  "antes": "C.cerrarTodo(); for (const id of ['polo-basico', 'vestido-floral']) { const t = document.querySelector('[data-accion=\"pdv-prod\"][data-id=\"' + id + '\"]'); if (t) { t.click(); await pausa(400); } const op = document.querySelector('#capas .pdv-celda:not(.pdv-celda--sin), #capas .vchip:not(.vchip--sin)'); if (op) { op.click(); await pausa(400); } } C.cerrarTodo(); await pausa(300); C.taparMontos(true); await pausa(250); const xa = document.querySelector('.toast'); if (xa) xa.remove(); await clic('#pdv-pie-cel [data-accion=\"pdv-ver-venta\"]', 600); await clic('.pdv-venta [data-accion=\"pdv-separar\"]', 600);",
+  "revisar": "var b = document.querySelector('#sp-ok'); var r = b ? b.getBoundingClientRect() : null; return { boton: b ? b.innerText.replace(/\\s+/g, ' ').trim() : null, ancho: r ? Math.round(r.width) : 0, scroll: b ? b.scrollWidth - b.clientWidth : -1, ok: !!b && b.scrollWidth <= b.clientWidth + 1 };"
+ },
+ {
+  "nombre": "t-separar-boton-compu",
+  "ruta": "venta-nueva",
+  "w": 1440,
+  "h": 900,
+  "tomas": 2,
+  "antes": "C.cerrarTodo(); for (const id of ['polo-basico', 'vestido-floral']) { const t = document.querySelector('[data-accion=\"pdv-prod\"][data-id=\"' + id + '\"]'); if (t) { t.click(); await pausa(400); } const op = document.querySelector('#capas .pdv-celda:not(.pdv-celda--sin), #capas .vchip:not(.vchip--sin)'); if (op) { op.click(); await pausa(400); } } C.cerrarTodo(); await pausa(300); C.taparMontos(true); await pausa(250); const xa = document.querySelector('.toast'); if (xa) xa.remove(); await clic('#pdv-pie-cel [data-accion=\"pdv-ver-venta\"]', 600); await clic('.pdv-venta [data-accion=\"pdv-separar\"]', 600);",
+  "revisar": "var b = document.querySelector('#sp-ok'); var r = b ? b.getBoundingClientRect() : null; return { boton: b ? b.innerText.replace(/\\s+/g, ' ').trim() : null, ancho: r ? Math.round(r.width) : 0, scroll: b ? b.scrollWidth - b.clientWidth : -1, ok: !!b && b.scrollWidth <= b.clientWidth + 1 };"
  }
 ]

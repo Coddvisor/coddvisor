@@ -32,6 +32,7 @@
  {
   "nombre": "f-ferias",
   "ruta": "ferias",
+  "antes": "C.E.negocioDatos.plan='p3'; C.guardar(); C.resolver(); await pausa(400);",
   "revisar": "const a=document.querySelector('.nav-principal [aria-current=page]'); const r=a&&a.getBoundingClientRect(), R=document.querySelector('.nav-principal').getBoundingClientRect(); return a ? [a.textContent.trim(), r.top>=R.top && r.bottom<=R.bottom, [...document.querySelectorAll('.nav-grupo[aria-expanded=true]')].map(x=>x.textContent.trim())] : null;"
  },
  {

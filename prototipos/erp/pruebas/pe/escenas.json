@@ -115,7 +115,7 @@
   "nombre": "pe-parche-producto",
   "ruta": "productos",
   "tomas": 2,
-  "antes": "C.E.negocioDatos.plan='p3'; C.guardar(); C.resolver(); await pausa(300);const p = C.E.productos[0]; const cs = C.camposDe('producto'); C.aMedida().valores.producto = Object.assign({}, C.aMedida().valores.producto, { [p.id]: { [cs[0].id]: 'Pared del fondo, segunda repisa' } }); C.guardar(); location.hash = 'producto-' + p.id; await pausa(500); await clic('#tab-prod-datos'); await pausa(300); const nota = [...document.querySelectorAll('#prod-pestana p.suave')].find((x) => /se guarda solo/.test(x.textContent)); nota.insertAdjacentHTML('beforebegin', C.camposFichaHTML('producto', p.id, { soloVer: !C.yoPuedo('productos') })); await pausa(200);",
+  "antes": "C.E.negocioDatos.plan='p3'; C.guardar(); C.resolver(); await pausa(300);const p = C.E.productos[0]; const cs = C.camposDe('producto'); C.aMedida().valores.producto = Object.assign({}, C.aMedida().valores.producto, { [p.id]: { [cs[0].id]: 'Pared del fondo, segunda repisa' } }); C.guardar(); location.hash = 'producto-' + p.id; await pausa(500); await clic('#tab-prod-datos'); await pausa(300); await pausa(200);",
   "revisar": "const f = document.querySelector('#prod-pestana .pe-ficha'); return { suelta: f.classList.contains('pe-ficha--en'), borde: getComputedStyle(f).borderTopStyle, campos: [...f.querySelectorAll('label, .campo__rotulo')].map((l) => l.textContent.trim()), primero: f.querySelector('input').value };"
  },
  {
@@ -124,7 +124,7 @@
   "w": 390,
   "h": 844,
   "tomas": 2,
-  "antes": "C.E.negocioDatos.plan='p3'; C.guardar(); C.resolver(); await pausa(300);const p = C.E.productos[0]; location.hash = 'producto-' + p.id; await pausa(500); await clic('#tab-prod-datos'); await pausa(300); const nota = [...document.querySelectorAll('#prod-pestana p.suave')].find((x) => /se guarda solo/.test(x.textContent)); nota.insertAdjacentHTML('beforebegin', C.camposFichaHTML('producto', p.id, { soloVer: !C.yoPuedo('productos') })); nota.scrollIntoView({ block: 'end' }); await pausa(200);",
+  "antes": "C.E.negocioDatos.plan='p3'; C.guardar(); C.resolver(); await pausa(300);const p = C.E.productos[0]; location.hash = 'producto-' + p.id; await pausa(500); await clic('#tab-prod-datos'); await pausa(300); const nota = [...document.querySelectorAll('#prod-pestana p.suave')].find((x) => /se guarda solo/.test(x.textContent)); nota.scrollIntoView({ block: 'end' }); await pausa(200);",
   "revisar": "return { ancho: document.querySelector('#prod-pestana .pe-ficha').getBoundingClientRect().width };"
  },
  {

@@ -1,10 +1,12 @@
 // Toma capturas a tamaño real de la maqueta con Chrome sin ventana (CDP).
 // Uso: node capturar.mjs escenas.json carpeta-salida
 import { spawn } from 'node:child_process';
-import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
+import { readFileSync, writeFileSync, mkdirSync, rmSync, existsSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
-// El perfil de Chrome de cada puerto vive junto a este archivo (el repositorio lo ignora)
+// El perfil de Chrome de cada puerto vive junto a este archivo (el repositorio lo ignora). Pesa unos 160 MB y se borra
+// al terminar, también si la corrida se cae o la interrumpen: sin borrarlos, las tandas llenaron el disco (8-dic-2026).
 const AQUI = fileURLToPath(new URL('.', import.meta.url));
+const PERFIL = AQUI + 'chrome-perfil' + (process.env.PUERTO ? '-' + process.env.PUERTO : '');
 
 const [, , archivoEscenas, salida] = process.argv;
 const escenas = JSON.parse(readFileSync(archivoEscenas, 'utf8'));
@@ -15,19 +17,41 @@ const PUERTO = +(process.env.PUERTO || 9333);
 
 const chrome = spawn('/Applications/Google Chrome.app/Contents/MacOS/Google Chrome', [
   '--headless=new', `--remote-debugging-port=${PUERTO}`,
-  '--user-data-dir=' + AQUI + 'chrome-perfil' + (process.env.PUERTO ? '-' + process.env.PUERTO : ''),
+  '--user-data-dir=' + PERFIL,
   '--no-first-run', '--no-default-browser-check', '--hide-scrollbars', '--disable-extensions',
   'about:blank'
 ], { stdio: 'ignore' });
 
 const espera = (ms) => new Promise((r) => setTimeout(r, ms));
+let ws;
+// Cierra Chrome, espera a que salga y borra su perfil; después termina con «codigo». Corre una sola vez, la llame el
+// final de la corrida, un error que nadie atrapó o una señal (Ctrl+C, kill). Sin esto, una corrida que se caía dejaba
+// Chrome vivo y su perfil en el disco. Un «kill -9» no deja limpiar: ese perfil lo borra la próxima corrida del mismo puerto.
+let cerrando = null;
+const cerrar = (codigo) => cerrando || (cerrando = (async () => {
+  try { ws?.close(); } catch { /* ya estaba cerrado */ }
+  if (chrome.exitCode === null && chrome.signalCode === null) {
+    const salio = new Promise((r) => chrome.once('exit', r));
+    chrome.kill();
+    if (!(await Promise.race([salio.then(() => true), espera(5000).then(() => false)]))) { chrome.kill('SIGKILL'); await Promise.race([salio, espera(2000)]); }
+  }
+  // Chrome puede escribir un último archivo mientras se borra: se reintenta
+  for (let i = 0; i < 3 && existsSync(PERFIL); i++) {
+    try { rmSync(PERFIL, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 }); } catch (err) { if (i === 2) console.error('No se pudo borrar el perfil de Chrome:', PERFIL, err.message); }
+    if (existsSync(PERFIL)) await espera(500);
+  }
+  process.exit(codigo);
+})());
+process.on('uncaughtException', (err) => { console.error(err); cerrar(1); });
+process.on('unhandledRejection', (err) => { console.error(err); cerrar(1); });
+for (const [senal, codigo] of [['SIGINT', 130], ['SIGTERM', 143], ['SIGHUP', 129]]) process.on(senal, () => cerrar(codigo));
 let lista;
 for (let i = 0; i < 50; i++) {
   try { lista = await (await fetch(`http://127.0.0.1:${PUERTO}/json/list`)).json(); if (lista.length) break; } catch { /* aún no */ }
   await espera(200);
 }
 const pagina = lista.find((t) => t.type === 'page');
-const ws = new WebSocket(pagina.webSocketDebuggerUrl);
+ws = new WebSocket(pagina.webSocketDebuggerUrl);
 await new Promise((r) => ws.addEventListener('open', r, { once: true }));
 let n = 0; const pendientes = new Map(); const errores = []; let fallosRed = 0;
 ws.addEventListener('message', (ev) => {
@@ -112,5 +136,4 @@ writeFileSync(`${salida}/informe.json`, JSON.stringify(informe, null, 1));
 console.log(JSON.stringify(informe.filter((i) => i.errores.length || (i.fuera && i.fuera.length) || i.sinPagina || i.vacia), null, 1));
 for (const i of informe) if (i.revision !== undefined) console.log(i.escena, '=>', JSON.stringify(i.revision));
 console.log('escenas:', informe.length);
-ws.close(); chrome.kill();
-process.exit(0);
+await cerrar(0);
