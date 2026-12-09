@@ -285,11 +285,11 @@ Se escriben primero las nuevas, que fallan; después la migración; al final,
   cambiar políticas, columnas y funciones. Se salta la seguridad por fila, así
   que el relleno ve todas las filas.
 - **Con R8 y R10.** La fecha de la migración la fija CT-01. Quien se una
-  segundo entre R11 y las solicitudes 5 y 6 de R10 copia de la foto de `main`
-  los cuerpos de `retirar_postulacion` y `trabajo_anonimizar_vencidos`. Si
-  copia el viejo, se nota: CV098 y la lista que envejece. Las 4 de R8 abren
-  con su negocio firmado, y sus inserciones reciben el negocio del
-  disparador.
+  segundo entre R11, R8 y las solicitudes 5 y 6 de R10 copia de la foto de
+  `main` los cuerpos de `retirar_postulacion` (R8 le cambia la firma) y
+  `trabajo_anonimizar_vencidos`. Si copia el viejo, se nota: CV098 y la lista
+  que envejece. Las 4 de R8 abren con su negocio firmado, y sus inserciones
+  reciben el negocio del disparador.
 - **Una persona sin ayuda.** No cambia nada a la vista. Si una puerta falla
   cerrado, responde CV064, «la postulación no existe», y las pruebas de hoy lo
   cubren.

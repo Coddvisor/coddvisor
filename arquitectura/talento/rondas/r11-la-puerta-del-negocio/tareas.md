@@ -12,9 +12,10 @@ edita hasta que se une, nunca después. Cada tarea que la toca rehace la foto,
 y cada commit deja `pnpm verificar` en verde. Cada tarea empieza por su
 prueba, y un commit ordena o cambia lo que hace, nunca los dos.
 
-Si las solicitudes 5 o 6 de R10 se unieron antes, el cuerpo de
-`retirar_postulacion` y `trabajo_anonimizar_vencidos` se copia de la foto de
-`main`, no de este plan (el plan, «Con R8 y R10»).
+Si R8 o las solicitudes 5 o 6 de R10 se unieron antes, el cuerpo de
+`retirar_postulacion` (R8 le cambia la firma) y el de
+`trabajo_anonimizar_vencidos` se copian de la foto de `main`, no de este plan
+(el plan, «Con R8 y R10»).
 
 - [ ] T1 Las pruebas de lectura de la puerta del negocio, en
   `paquetes/base/pruebas/puerta-del-negocio.test.ts`, que fallan: una puerta
