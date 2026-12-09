@@ -15,7 +15,8 @@ import path from "node:path";
 import { after, before, describe, it } from "node:test";
 import { fileURLToPath } from "node:url";
 import { randomBytes } from "node:crypto";
-import { ENCABEZADOS_DEL_WORKER, VARIABLES } from "#aplicaciones/servicio";
+import { inspect } from "node:util";
+import { crearRepartidorDePostgres, ENCABEZADOS_DEL_WORKER, exigirLaBase, prestar, VARIABLES } from "#aplicaciones/servicio";
 import { crearBase, llaveDelPortero, type Base } from "../../../../modulos/identidad/pruebas/apoyo.ts";
 import { abrirServidorDeLaBase, type ServidorDeLaBase } from "../../../../aplicaciones/servicio/pruebas/servidor-de-la-base.ts";
 
@@ -157,6 +158,38 @@ describe("la función de Supabase", () => {
       assert.ok(evitado, tipo);
     }
     assert.deepEqual(fallos.splice(antes).map((e) => (e as Error).message).sort(), ["de prueba: error", "de prueba: unhandledrejection"]);
+  });
+
+  it("lo que anota en su registro no lleva lo que escribió la persona, aunque la base lo repita en su error", async () => {
+    // Errores de verdad de la base, por el controlador de verdad: un valor que no
+    // es un uuid vuelve entero en el mensaje, y uno que no es JSON, en el detalle y
+    // en dónde falló.
+    const escrito = "QuispeHuaman@ejemplo.test";
+    const repartidor = crearRepartidorDePostgres(exigirLaBase(ENTORNO));
+    const errores: unknown[] = [];
+    for (const orden of ["select $1::uuid as x", "select ($1::text)::jsonb as x"]) {
+      try {
+        await prestar(repartidor, async (t) => await t.consultar(orden, [escrito]));
+      } catch (error) {
+        errores.push(error);
+      }
+    }
+    await repartidor.cerrar();
+    // La base sí lo repite: sin eso, esta prueba no probaría nada.
+    assert.equal(errores.length, 2);
+    for (const error of errores) assert.ok(inspect(error).includes("QuispeHuaman"), inspect(error));
+    // Le llegan a la función como promesas rechazadas que nadie esperó.
+    const rechazo = avisos.find((a) => a.tipo === "unhandledrejection");
+    assert.ok(rechazo);
+    const antes = fallos.length;
+    for (const error of errores) rechazo.atender({ reason: error, preventDefault: () => undefined });
+    const anotado = fallos.splice(antes).map((f) => (typeof f === "string" ? f : inspect(f)));
+    assert.equal(anotado.length, 2);
+    for (const linea of anotado) {
+      assert.ok(!linea.includes("QuispeHuaman"), linea);
+      // Lo que sí queda: qué clase de fallo fue.
+      assert.match(linea, /PostgresError 22P02/);
+    }
   });
 
   it("quitar el nombre de la función conserva el método, los encabezados y el cuerpo", async () => {
