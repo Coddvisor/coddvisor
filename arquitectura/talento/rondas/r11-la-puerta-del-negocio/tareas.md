@@ -69,11 +69,11 @@ Si R8 o las solicitudes 5 o 6 de R10 se unieron antes, el cuerpo de
   reemplazada con su prueba en `clase-persona.test.ts`: el texto nuevo de
   `aislamiento` en el revisor rechaza una tabla de la persona que nace con
   la política de antes, y `sellos-y-candados-de-talento.test.ts` fallaba. (hecha por FE, 2026-12-09)
-- [ ] T6 `resolver_revision` es una puerta del negocio reportado. Primero su
+- [x] T6 `resolver_revision` es una puerta del negocio reportado. Primero su
   prueba: cancela solo entrevistas del negocio reportado, aunque otra
   postulante tenga entrevistas con otro negocio. Su cuerpo no cambia.
   Necesita: T5. Cumple: RNF-SEG-01. Hecho cuando: la prueba pasa, y falla si
-  `resolver_revision` abre con `abrir_puerta_sin_negocio`.
+  `resolver_revision` abre con `abrir_puerta_sin_negocio`. (hecha por FE, 2026-12-09)
 - [ ] T7 Una tabla nueva de la persona nace cerrada a las puertas del
   negocio. Primero su prueba en `clase-persona.test.ts`: nace con
   `aislamiento` y `puerta_sin_negocio`; una puerta del negocio no ve sus

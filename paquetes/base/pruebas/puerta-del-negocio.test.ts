@@ -279,6 +279,121 @@ describe("RNF-SEG-01: la puerta vale para el negocio con que se abrió", () => {
   });
 });
 
+/**
+ * El equipo retira el aviso reportado de B. Un disparador de prueba anota la
+ * puerta abierta en cada entrevista que se cambia. Devuelve la resolución, lo
+ * anotado y las entrevistas de A y de B antes y después. Con sinNegocio,
+ * resolver_revision se cambia antes por una que abre sin negocio: el control.
+ */
+async function retirarElAvisoDeB(sinNegocio = false) {
+  const entrevistas = async () =>
+    (
+      await db.query<{ id: string; negocio: string; situacion: string }>(
+        `select e.id, e.negocio_id as negocio, e.situacion from empleo.entrevista e
+          where e.negocio_id in ($1, $2) order by e.id`,
+        [r.a.negocio, r.b.negocio],
+      )
+    ).rows;
+  await db.exec("begin");
+  try {
+    const antes = await entrevistas();
+    await comoRol(db, MIGRADOR);
+    await db.exec(`
+      create function empleo.prueba_anotar_puerta() returns trigger language plpgsql
+      set search_path = '' as $$
+      declare
+        v text[] := pg_catalog.string_to_array(pg_catalog.current_setting('coddvisor.puerta', true), '|');
+      begin
+        perform pg_catalog.set_config('prueba.puertas',
+          coalesce(pg_catalog.current_setting('prueba.puertas', true), '') || coalesce(v[2], '') || '|'
+            || coalesce(v[3], '') || ';', true);
+        return null;
+      end $$;
+      create trigger prueba_anotar_puerta after update on empleo.entrevista
+        for each row execute function empleo.prueba_anotar_puerta();
+    `);
+    if (sinNegocio) {
+      const def = (
+        await db.query<{ d: string }>(
+          "select pg_get_functiondef('empleo.resolver_revision(uuid, boolean, text)'::regprocedure) as d",
+        )
+      ).rows[0]?.d as string;
+      const abre = "nucleo.abrir_puerta('empleo.resolver_revision')";
+      assert.include(def, abre);
+      await db.exec(
+        def.replace(abre, "nucleo.abrir_puerta_sin_negocio('empleo.resolver_revision')"),
+      );
+    }
+    await comoRol(db, "coddvisor_app");
+    await db.query("select portero.abrir_equipo($1, $2, $3)", [LLAVE, t.cuenta, t.sesion]);
+    const resolucion = (
+      await db.query<{ r: string }>(
+        "select empleo.resolver_revision($1, false, 'no_es_un_trabajo') as r",
+        [r.caso],
+      )
+    ).rows[0]?.r;
+    const anotadas = (
+      await db.query<{ p: string | null }>(
+        "select pg_catalog.current_setting('prueba.puertas', true) as p",
+      )
+    ).rows[0]?.p;
+    await db.exec("reset role");
+    return {
+      resolucion,
+      puertas: (anotadas ?? "").split(";").filter((x) => x !== ""),
+      antes,
+      despues: await entrevistas(),
+    };
+  } finally {
+    await db.exec("rollback");
+  }
+}
+
+describe("RNF-SEG-01: resolver_revision es una puerta del negocio reportado", () => {
+  it("RNF-SEG-01: retirar el aviso reportado cancela solo las entrevistas del negocio reportado, con la puerta de ese negocio, aunque otras postulantes tengan entrevistas con otro negocio", async () => {
+    const { resolucion, puertas, antes, despues } = await retirarElAvisoDeB();
+    assert.strictEqual(resolucion, "rechazada");
+    const vigentes = antes.filter(
+      (e) => e.negocio === r.b.negocio && ["propuesta", "aceptada"].includes(e.situacion),
+    );
+    assert.isAtLeast(
+      vigentes.length,
+      2,
+      "control de la prueba: B no tiene entrevistas que cancelar",
+    );
+    assert.isNotEmpty(
+      antes.filter(
+        (e) => e.negocio === r.a.negocio && ["propuesta", "aceptada"].includes(e.situacion),
+      ),
+      "control de la prueba: A no tiene entrevistas vigentes",
+    );
+    // Las de A, igual que antes; las vigentes de B, canceladas.
+    assert.deepEqual(
+      despues.filter((e) => e.negocio === r.a.negocio),
+      antes.filter((e) => e.negocio === r.a.negocio),
+    );
+    const ids = new Set(vigentes.map((e) => e.id));
+    assert.deepEqual(
+      despues.filter((e) => ids.has(e.id)).map((e) => e.situacion),
+      vigentes.map(() => "cancelada"),
+    );
+    // Cada entrevista que cambió, con la puerta del negocio reportado abierta.
+    assert.deepEqual(
+      puertas,
+      vigentes.map(() => `del_negocio|${r.b.negocio}`),
+    );
+  });
+
+  it("control de la prueba: si resolver_revision abriera sin negocio, el disparador lo anotaría", async () => {
+    const { puertas } = await retirarElAvisoDeB(true);
+    assert.isNotEmpty(puertas);
+    assert.deepEqual(
+      puertas,
+      puertas.map(() => "sin_negocio|"),
+    );
+  });
+});
+
 describe("BD-14: lo que no es una apertura no abre", () => {
   it("BD-14: el texto de una puerta de otra transacción no abre nada", async () => {
     const copiada = await comoNegocio(db, r.a, async () => {
