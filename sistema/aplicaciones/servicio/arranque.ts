@@ -29,11 +29,18 @@ export interface OpcionesDelArranque {
   readonly pedirAlProveedor?: (pedido: Request) => Promise<Response>;
   /** Quien le hace los pedidos a Cloudflare Turnstile (siteverify). Por omisión, fetch. */
   readonly pedirAlCaptcha?: (pedido: Request) => Promise<Response>;
-  /** Recibe lo que falla adentro, para el registro del servidor. */
+  /**
+   * Recibe lo que falla adentro, entero, para el registro del servidor. Quien lo
+   * escribe en el registro escribe solo resumenDelFallo(error): el fallo entero
+   * trae lo que escribió la persona (registro.ts).
+   */
   readonly anotarFallo?: (error: unknown) => void;
   /** Quien le hace los pedidos a la base del sitio, para la copia de las guías. Por omisión, fetch. */
   readonly pedirAlSitio?: (pedido: Request) => Promise<Response>;
 }
+
+/** El código del aviso que deja el arranque cuando lo de la comunidad está mal escrito: es lo que se ve en el registro. */
+export const CODIGO_DE_LA_COMUNIDAD_SIN_ENTORNO = "comunidad_sin_entorno";
 
 /** El manejador del servicio, o un error que dice qué variable revisar: sin su entorno completo no arranca. */
 export function arrancarElServicio(opciones: OpcionesDelArranque): Manejador {
@@ -42,7 +49,8 @@ export function arrancarElServicio(opciones: OpcionesDelArranque): Manejador {
   // comunidad no se atiende y queda en el registro, pero el /api de los negocios
   // arranca igual.
   const comunidad = leerLaComunidad(opciones.entorno);
-  if (!comunidad.ok) opciones.anotarFallo?.(new Error(`La comunidad no se atiende. Revise su entorno:\n  - ${comunidad.error.join("\n  - ")}`));
+  // El registro escribe el código, no el mensaje (registro.ts): el código dice qué revisar.
+  if (!comunidad.ok) opciones.anotarFallo?.(Object.assign(new Error(`La comunidad no se atiende. Revise su entorno:\n  - ${comunidad.error.join("\n  - ")}`), { code: CODIGO_DE_LA_COMUNIDAD_SIN_ENTORNO }));
   const deLaComunidad = comunidad.ok ? comunidad.value : null;
   const reloj = opciones.reloj ?? Date.now;
   const piezas = armarPiezas(configuracion, opciones.repartidor, reloj, opciones.paquetes);

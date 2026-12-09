@@ -6,6 +6,7 @@
  * (supabase/functions/servicio/index.ts), que entra por arrancarElServicio.
  */
 export { arrancarElServicio, type OpcionesDelArranque } from "./arranque.ts";
+export { resumenDelFallo } from "./registro.ts";
 export { crearProveedorDeSupabase, type OpcionesDeSupabase } from "./proveedor/supabase.ts";
 export { prestar, type ConexionDeLaBase, type Repartidor } from "./base/conexion.ts";
 export { crearRepartidorDePostgres, type OpcionesDelRepartidor } from "./base/postgres.ts";

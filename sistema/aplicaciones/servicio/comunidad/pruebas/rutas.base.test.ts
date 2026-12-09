@@ -9,7 +9,7 @@ import { leerCursor, TOPE_DEL_INSTANTE_US } from "#modulos/comunidad";
 import { uuid7, type Persona } from "../../../../modulos/comunidad/pruebas/apoyo.ts";
 import { DEL_SITIO } from "../paginas.ts";
 import { TEXTOS } from "../textos.ts";
-import { crearLaComunidad, ENCABEZADO_DEL_TIPO, LIMITES_DE_LAS_PAGINAS, registroSinDatos } from "../rutas.ts";
+import { crearLaComunidad, ENCABEZADO_DEL_TIPO, LIMITES_DE_LAS_PAGINAS } from "../rutas.ts";
 import { montarLaComunidad, ORIGENES_DE_PRUEBA, type MontajeDeLaComunidad } from "./montaje.ts";
 
 let m: MontajeDeLaComunidad;
@@ -320,7 +320,9 @@ describe("con la comunidad cerrada", () => {
 });
 
 describe("cuando algo falla adentro", () => {
-  it("la persona ve una página de error, y el registro recibe el código y el mensaje, sin los datos de la base", async () => {
+  // Que el registro no lleve los datos de la base lo prueban aplicaciones/servicio/pruebas/registro.test.ts
+  // y la función (supabase/functions/servicio/pruebas/index.test.ts): el que escribe el registro resume.
+  it("la persona ve una página de error, y el fallo llega entero a quien escribe el registro", async () => {
     const fallo = Object.assign(new Error("new row violates check constraint"), { code: "23514", detail: "Failing row contains (texto secreto, cuenta)", where: "comunidad.publicar" });
     const fallos: unknown[] = [];
     const rota = crearLaComunidad({
@@ -335,10 +337,6 @@ describe("cuando algo falla adentro", () => {
     assert.equal(r.status, 500);
     assert.ok((await texto(r)).includes("Algo falló de nuestro lado"));
     assert.ok(fallos.length >= 1);
-    for (const f of fallos) {
-      assert.deepEqual(f, { nombre: "Error", codigo: "23514", mensaje: "new row violates check constraint" });
-      assert.ok(!JSON.stringify(f).includes("secreto"));
-    }
-    assert.deepEqual(registroSinDatos("texto"), { nombre: "string", codigo: null, mensaje: "" });
+    for (const f of fallos) assert.equal(f, fallo);
   });
 });

@@ -86,7 +86,7 @@ export interface OpcionesDeLaComunidad {
   readonly idioma?: string;
   /** La hora en milisegundos. Por omisión, el reloj del sistema. */
   readonly reloj?: () => number;
-  /** Recibe lo que falló adentro, ya sin los datos (registroSinDatos). */
+  /** Recibe lo que falló adentro, entero: quien escribe el registro lo resume sin los datos (aplicaciones/servicio/registro.ts). */
   readonly anotarFallo?: (error: unknown) => void;
   /** La base del sitio, de donde se copian las preguntas de las guías. Sin ella, no se copian. */
   readonly copia?: { readonly direccion: string; readonly clavePublica: string } | null;
@@ -98,19 +98,6 @@ export type AtenderLaComunidad = (pedido: Request) => Promise<Response>;
 
 /** Si un camino del servicio es de la comunidad. */
 export const esDeLaComunidad = (camino: string): boolean => camino === PREFIJO_DE_LA_COMUNIDAD || camino.startsWith(`${PREFIJO_DE_LA_COMUNIDAD}/`);
-
-/**
- * Lo que va al registro de un fallo: su clase, su código y su mensaje. Nunca el
- * detalle de la base (DETAIL puede traer una fila entera, con un texto y una
- * cuenta), ni la consulta, ni sus parámetros.
- */
-export function registroSinDatos(error: unknown): { readonly nombre: string; readonly codigo: string | null; readonly mensaje: string } {
-  if (typeof error !== "object" || error === null) return { nombre: typeof error, codigo: null, mensaje: "" };
-  const nombre = error instanceof Error ? error.name : "objeto";
-  const codigo = "code" in error && typeof error.code === "string" ? error.code : null;
-  const mensaje = error instanceof Error ? error.message : "";
-  return { nombre, codigo, mensaje };
-}
 
 const ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 const CODIGO_DE_ESPACIO = /^[a-z0-9]+([_-][a-z0-9]+)*$/;
@@ -217,7 +204,7 @@ export function crearLaComunidad(opciones: OpcionesDeLaComunidad): AtenderLaComu
   const textos = opciones.textos ?? TEXTOS;
   const idioma = opciones.idioma ?? IDIOMA;
   const reloj = opciones.reloj ?? Date.now;
-  const anotar = (error: unknown): void => { opciones.anotarFallo?.(registroSinDatos(error)); };
+  const anotar = (error: unknown): void => { opciones.anotarFallo?.(error); };
   let proximaTandaMs = 0;
 
   /** La copia de las guías, entera: la responde cuando termina. Solo con POST; sin la base del sitio, no existe. */

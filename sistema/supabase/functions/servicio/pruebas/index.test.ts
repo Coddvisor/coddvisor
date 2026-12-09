@@ -16,7 +16,10 @@ import { after, before, describe, it } from "node:test";
 import { fileURLToPath } from "node:url";
 import { randomBytes } from "node:crypto";
 import { inspect } from "node:util";
-import { crearRepartidorDePostgres, ENCABEZADOS_DEL_WORKER, exigirLaBase, prestar, VARIABLES } from "#aplicaciones/servicio";
+import { arrancarElServicio, crearRepartidorDePostgres, ENCABEZADOS_DEL_WORKER, exigirLaBase, prestar, resumenDelFallo, VARIABLES } from "#aplicaciones/servicio";
+import { paquetePeru } from "#paquetes/pe";
+import { CODIGO_DE_LA_COMUNIDAD_SIN_ENTORNO } from "../../../../aplicaciones/servicio/arranque.ts";
+import { VARIABLES_DE_LA_COMUNIDAD } from "../../../../aplicaciones/servicio/configuracion.ts";
 import { crearBase, llaveDelPortero, type Base } from "../../../../modulos/identidad/pruebas/apoyo.ts";
 import { abrirServidorDeLaBase, type ServidorDeLaBase } from "../../../../aplicaciones/servicio/pruebas/servidor-de-la-base.ts";
 
@@ -153,11 +156,12 @@ describe("la función de Supabase", () => {
     const antes = fallos.length;
     for (const { tipo, atender: a } of avisos) {
       let evitado = false;
-      const fallo = new Error(`de prueba: ${tipo}`);
+      const fallo = Object.assign(new Error(`de prueba: ${tipo}`), { code: `de_prueba_${tipo}` });
       a({ reason: fallo, error: fallo, preventDefault: () => { evitado = true; } });
       assert.ok(evitado, tipo);
     }
-    assert.deepEqual(fallos.splice(antes).map((e) => (e as Error).message).sort(), ["de prueba: error", "de prueba: unhandledrejection"]);
+    // Lo que se escribe es el resumen: la clase y el código, sin el mensaje.
+    assert.deepEqual(fallos.splice(antes).sort(), ["Error de_prueba_error", "Error de_prueba_unhandledrejection"]);
   });
 
   it("lo que anota en su registro no lleva lo que escribió la persona, aunque la base lo repita en su error", async () => {
@@ -190,6 +194,17 @@ describe("la función de Supabase", () => {
       // Lo que sí queda: qué clase de fallo fue.
       assert.match(linea, /PostgresError 22P02/);
     }
+  });
+
+  it("si lo de la comunidad está mal escrito, el arranque lo anota con un código que dice qué revisar", () => {
+    const anotados: unknown[] = [];
+    arrancarElServicio({
+      entorno: { ...ENTORNO, [VARIABLES_DE_LA_COMUNIDAD.pais]: "peru" },
+      repartidor: { sesionPropia: true, sacar: async () => await Promise.reject(new Error("no se usa")), devolver: async () => { await Promise.resolve(); } },
+      paquetes: [paquetePeru],
+      anotarFallo: (e) => { anotados.push(e); },
+    });
+    assert.deepEqual(anotados.map((e) => resumenDelFallo(e)), [`Error ${CODIGO_DE_LA_COMUNIDAD_SIN_ENTORNO}`]);
   });
 
   it("quitar el nombre de la función conserva el método, los encabezados y el cuerpo", async () => {

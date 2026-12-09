@@ -13,7 +13,7 @@
  * por el encabezado x-region (sa-east-1), que pone delante el Worker de
  * Cloudflare (supabase.com/docs/guides/functions/regional-invocation).
  */
-import { arrancarElServicio, crearRepartidorDePostgres, exigirLaBase } from "../../../aplicaciones/servicio/publico.ts";
+import { arrancarElServicio, crearRepartidorDePostgres, exigirLaBase, resumenDelFallo } from "../../../aplicaciones/servicio/publico.ts";
 import { paquetePeru } from "../../../paquetes/pe/publico.ts";
 
 /** Lo poco de Deno que se usa. Así el tipo se revisa también sin los tipos de Deno instalados. */
@@ -51,7 +51,12 @@ export function sinElNombreDeLaFuncion(pedido: Request): Request {
 }
 
 const entorno = Deno.env.toObject();
-const anotarFallo = (error: unknown): void => { console.error(error); };
+/**
+ * El registro de la función: solo el resumen de cada fallo, con nombres y
+ * códigos. El fallo entero trae lo que escribió la persona
+ * (aplicaciones/servicio/registro.ts).
+ */
+const anotarFallo = (error: unknown): void => { console.error(resumenDelFallo(error)); };
 
 /**
  * Por defecto, en Deno, una promesa rechazada que nadie esperó o un error que
