@@ -44,25 +44,33 @@ La decisión y su porqué: `../../propuestas/talento.md`, «Lo que se decidió e
 
 1. **La puerta de un negocio abre solo lo de ese negocio.** Cuando una puerta
    abre la puerta firmada para un negocio, la base le deja ver solo las
-   postulaciones a los avisos de ese negocio y lo que cuelga de ellas: la
-   conversación, las entrevistas, su historia y el celular que vio. Nada más
-   de la persona: ni su perfil, ni a quién bloqueó, ni lo que silenció, ni
-   sus operaciones. Las nueve puertas del negocio de hoy entregan lo mismo que
-   hoy.
-2. **Abrir sin negocio es la excepción, y está escrita.** Hoy cuatro
+   postulaciones a los avisos de ese negocio y lo que usan de ellas: la
+   conversación, las entrevistas, su historia y el celular que vio. De la
+   persona ve además si bloqueó a ese negocio, porque con eso se le impide
+   escribirle o proponerle una entrevista. Nada más: ni su perfil, ni los
+   otros negocios que bloqueó, ni lo que silenció, ni sus operaciones. Las
+   nueve puertas del negocio de hoy entregan lo mismo que hoy.
+2. **Dentro del negocio, solo el negocio.** Quien usa una puerta del negocio
+   actúa como el negocio, no como persona. Si Rosa es dueña de una bodega y
+   también postuló a la Panadería Trigo Dorado, una puerta de la bodega nunca
+   le muestra su postulación a la panadería, aunque olvide su filtro.
+3. **La puerta vale para el negocio con que se abrió.** Si dentro de la misma
+   operación el negocio firmado cambia, la puerta deja de valer. Si se abre
+   dos veces, manda la última apertura.
+4. **Abrir sin negocio es la excepción, y está escrita.** Hoy cuatro
    aperturas no son de un negocio: la revisión de un reporte por el equipo,
    retirar una postulación, olvidar a una persona y anonimizar lo vencido.
    Siguen viendo todo lo de la persona, como hoy. Cada una dice al abrir que
    es sin negocio, y una revisión automática frena una quinta que no esté en
    la lista.
-3. **Una apertura que no dice para quién es no abre.** Si una puerta pide
+5. **Una apertura que no dice para quién es no abre.** Si una puerta pide
    abrir para un negocio y la conexión no trae un negocio firmado, la base la
    rechaza. No abre todo por defecto.
-4. **Leer lo propio cuesta lo mismo que hoy.** Con el volumen de tres años
+6. **Leer lo propio cuesta lo mismo que hoy.** Con el volumen de tres años
    (unos 36 millones de postulaciones, `../r8-cerrar-un-aviso/plan.md`),
    comprobar que cada fila es del negocio no hace más lenta la lectura de un
    aviso. El plan lo mide.
-5. **Lo escrito dice el límite nuevo.** BD-14 y la página de empleo dejan de
+7. **Lo escrito dice el límite nuevo.** BD-14 y la página de empleo dejan de
    nombrar este hueco y nombran las cuatro aperturas sin negocio.
 
 ## Lo que cumple
@@ -93,8 +101,10 @@ La decisión y su porqué: `../../propuestas/talento.md`, «Lo que se decidió e
 - Con la base corrida como la real, una puerta del negocio que olvida el
   filtro de su negocio recibe solo lo de sus avisos. La prueba que R10 dejó
   como falla esperada pasa como prueba normal.
-- Una puerta del negocio no ve el perfil, los bloqueos, los silencios ni las
-  operaciones de la persona.
+- Una puerta del negocio no ve el perfil, los bloqueos a otros negocios, los
+  silencios ni las operaciones de la persona, ni lo propio de quien la usa.
+- Una puerta abierta para un negocio deja de valer si el negocio firmado
+  cambia.
 - La base rechaza una apertura para un negocio cuando la conexión no trae un
   negocio firmado.
 - La revisión automática frena una apertura sin negocio que no está en la
@@ -109,3 +119,23 @@ La decisión y su porqué: `../../propuestas/talento.md`, «Lo que se decidió e
 Ninguna.
 
 ## Aclaraciones
+
+- ¿Dentro de una puerta del negocio, quien la usa ve también lo propio (su
+  postulación a otro negocio)? No: dentro del negocio actúa solo como el
+  negocio. FE, 2026-12-09.
+- ¿Una puerta del negocio ve los bloqueos de la persona? Solo si bloqueó a
+  ese negocio: dos puertas lo revisan antes de escribirle o proponerle una
+  entrevista, y deben entregar lo mismo que hoy. Los demás, no. Lo dice el
+  código de hoy; corregido al aclarar. FE, 2026-12-09.
+- ¿Y sus silencios? No: ninguna puerta del negocio los usa, y un rol de
+  puertas tiene solo lo que usan sus puertas (BD-14). FE, 2026-12-09.
+- ¿La puerta vale para el negocio de cuando se abrió o para el del momento?
+  Para el de cuando se abrió, y solo mientras siga firmado: si cambia, deja
+  de valer. Si se abre dos veces, manda la última. Falla cerrado, como el
+  contexto firmado. FE, 2026-12-09.
+- ¿Una persona olvidada sigue en las postulaciones del negocio? Igual que
+  hoy: su postulación sigue siendo del aviso, sin su cuenta, y el negocio la
+  ve como hoy. FE, 2026-12-09.
+- ¿Dónde vive la lista de las aperturas sin negocio? En la revisión
+  automática, como las demás reglas de BD-14. No es un dato del negocio: no
+  varía por cliente, país ni plan. FE, 2026-12-09.
