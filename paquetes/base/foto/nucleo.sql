@@ -758,29 +758,6 @@ end
 $function$
 ;
 
--- Si una puerta definer abrió la puerta firmada en esta transacción. Copiada de otra transacción o escrita a mano, falso: falla cerrado.
--- dueño: coddvisor_puertas_nucleo; la ejecutan: coddvisor_app, coddvisor_puertas_empleo
-CREATE OR REPLACE FUNCTION nucleo.puerta_abierta()
- RETURNS boolean
- LANGUAGE plpgsql
- STABLE SECURITY DEFINER
- SET search_path TO ''
-AS $function$
-declare
-  v_valor text := pg_catalog.current_setting('coddvisor.puerta', true);
-  v_partes text[];
-begin
-  if v_valor is null or v_valor = '' then
-    return false;
-  end if;
-  v_partes := pg_catalog.string_to_array(v_valor, '|');
-  return pg_catalog.array_length(v_partes, 1) = 4 and v_partes[2] = 'puerta'
-    and v_partes[3] is not distinct from nucleo.marca_de_transaccion()
-    and nucleo.firma_del_contexto(pg_catalog.array_to_string(v_partes[1:3], '|')) is not distinct from v_partes[4];
-end
-$function$
-;
-
 -- Si una puerta de la lista sin negocio abrió la puerta firmada en esta transacción. Copiada de otra transacción, escrita a mano o de otra clase, falso. La usa la política puerta_sin_negocio de las tablas de la persona.
 -- dueño: coddvisor_puertas_nucleo; la ejecutan: coddvisor_puertas_empleo
 CREATE OR REPLACE FUNCTION nucleo.puerta_sin_negocio()

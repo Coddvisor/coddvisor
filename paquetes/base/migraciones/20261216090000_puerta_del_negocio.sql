@@ -755,3 +755,13 @@ begin
   perform nucleo.poner_estado(p_tabla, p_clase);
 end
 $$;
+
+-- ---------------------------------------------------------------------------
+-- 5. La pregunta de antes se quita.
+-- ---------------------------------------------------------------------------
+-- contraer: nucleo.puerta_abierta() deja de existir. Desde esta migración
+-- ninguna política ni función la nombra: aislamiento ya no la usa,
+-- preparar_tabla tampoco, y la puerta se lee con puerta_sin_negocio y
+-- negocio_de_la_puerta. Si algo la nombrara, el drop sin cascade frenaría
+-- la migración.
+drop function nucleo.puerta_abierta();

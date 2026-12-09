@@ -126,16 +126,21 @@ describe("BD-14: un rol de puertas no lee datos personales que sus puertas no le
     assert.deepEqual(r2.rows, []);
   });
 
-  it("BD-14: solo el rol de empleo pregunta si hay una puerta firmada abierta: la usan solo las tablas de la persona", async () => {
+  it("BD-14: solo el rol de empleo pregunta por la puerta firmada: la usan solo las tablas de la persona, y la pregunta de antes de R11 ya no existe", async () => {
     const r3 = await db.query<{ rol: string }>(
-      `select r.rolname as rol from pg_catalog.pg_roles r
+      `select distinct r.rolname as rol from pg_catalog.pg_roles r
+         cross join (values ('nucleo.puerta_sin_negocio()'), ('nucleo.negocio_de_la_puerta()')) as f(firma)
         where r.rolname like 'coddvisor\\_puertas\\_%' and r.rolname <> 'coddvisor_puertas_nucleo'
-          and pg_catalog.has_function_privilege(r.oid, 'nucleo.puerta_abierta()', 'execute')
+          and pg_catalog.has_function_privilege(r.oid, f.firma, 'execute')
         order by 1`,
     );
     assert.deepEqual(
       r3.rows.map((x) => x.rol),
       ["coddvisor_puertas_empleo"],
     );
+    const vieja = await db.query<{ f: string | null }>(
+      "select pg_catalog.to_regprocedure('nucleo.puerta_abierta()')::text as f",
+    );
+    assert.isNull(vieja.rows[0]?.f, "nucleo.puerta_abierta() sigue en la base");
   });
 });

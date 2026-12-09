@@ -74,14 +74,14 @@ Si R8 o las solicitudes 5 o 6 de R10 se unieron antes, el cuerpo de
   postulante tenga entrevistas con otro negocio. Su cuerpo no cambia.
   Necesita: T5. Cumple: RNF-SEG-01. Hecho cuando: la prueba pasa, y falla si
   `resolver_revision` abre con `abrir_puerta_sin_negocio`. (hecha por FE, 2026-12-09)
-- [ ] T7 Una tabla nueva de la persona nace cerrada a las puertas del
+- [x] T7 Una tabla nueva de la persona nace cerrada a las puertas del
   negocio. Primero su prueba en `clase-persona.test.ts`: nace con
   `aislamiento` y `puerta_sin_negocio`; una puerta del negocio no ve sus
   filas, una sin negocio sí. Después, en la migración: `preparar_tabla`
   reemplazada, y `nucleo.puerta_abierta()` se quita, con `-- contraer:`.
   Rehace la foto y el candado. Necesita: T5. Cumple: BD-14. Hecho cuando: la
   prueba pasa y `puerta_abierta` ya no está en la foto. La prueba y
-  `preparar_tabla` llegaron en T5; aquí queda quitar `puerta_abierta`.
+  `preparar_tabla` llegaron en T5; aquí queda quitar `puerta_abierta`. (hecha por FE, 2026-12-09)
 - [ ] T8 La lista de aperturas sin negocio en el revisor. Primero sus pruebas
   en `adversaria.test.ts`: el revisor señala una cuarta apertura sin negocio,
   un nombre de la lista que ya no abre, una `puerta_del_negocio` para todos o
