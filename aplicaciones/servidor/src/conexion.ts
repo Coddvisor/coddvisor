@@ -29,12 +29,11 @@ export async function conexionPostgres(
   urlAutenticacion: string,
   { conexiones }: { conexiones?: number } = {},
 ): Promise<Conexion> {
-  // onread: false, porque el motor de Supabase no implementa la lectura en un
-  // búfer propio de node:net, que postgres.js usa si cree estar en Node o en
-  // Deno. En Node no cambia lo que hace: solo lee como cualquier conexión (R9).
+  // En el motor de Supabase, postgres.js no lee por node:net sino por las
+  // conexiones de Deno (src/edge/enchufes-de-deno.ts): eso lo decide el
+  // paquete del motor, no este archivo.
   const opciones = {
     prepare: false,
-    onread: false,
     onnotice: () => {},
     ...(conexiones === undefined ? {} : { max: conexiones }),
   } as const;

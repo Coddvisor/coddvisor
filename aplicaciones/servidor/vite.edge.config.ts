@@ -3,7 +3,8 @@
 // prueban las pruebas. Solo quedan afuera los módulos node:, que el motor trae.
 // Lo publica `pnpm empaquetar-motor`; las pruebas del motor arman el suyo con
 // configuracionDelMotor, la misma configuración.
-import { builtinModules } from "node:module";
+import { builtinModules, createRequire } from "node:module";
+import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { defineConfig, type InlineConfig, type Plugin } from "vite";
 
@@ -38,6 +39,22 @@ const modulosDeNode: Plugin = {
 
 const raiz = fileURLToPath(new URL(".", import.meta.url));
 
+/**
+ * En el motor, postgres.js habla con la base por las conexiones de Deno y no
+ * por node:net, que entrega mal una lectura de 64 KB (src/edge/enchufes-de-deno.ts).
+ * Para eso se usa la entrada de postgres.js para Cloudflare Workers (su
+ * condición workerd), que pide las conexiones a cloudflare:sockets, y
+ * cloudflare:sockets es enchufes-de-deno.ts. Solo cambia postgres.js: las
+ * demás librerías se arman igual que antes.
+ */
+const conexionesDelMotor = [
+  {
+    find: /^postgres$/,
+    replacement: join(dirname(createRequire(import.meta.url).resolve("postgres")), "cf.js"),
+  },
+  { find: /^cloudflare:sockets$/, replacement: join(raiz, "src/edge/enchufes-de-deno.ts") },
+];
+
 /** La configuración del paquete: entrada es el arranque; carpeta, donde queda index.js. */
 export function configuracionDelMotor(entrada: string, carpeta: string): InlineConfig {
   return {
@@ -45,6 +62,7 @@ export function configuracionDelMotor(entrada: string, carpeta: string): InlineC
     root: raiz,
     logLevel: "warn",
     plugins: [modulosDeNode],
+    resolve: { alias: conexionesDelMotor },
     ssr: { noExternal: true, target: "node" },
     build: {
       ssr: entrada,
