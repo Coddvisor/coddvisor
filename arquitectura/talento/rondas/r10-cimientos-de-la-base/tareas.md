@@ -16,11 +16,11 @@ solicitud, como hizo R9 con su solicitud 1.
 
 ## Solicitud 1: la foto y un solo lugar para la base de prueba
 
-- [ ] T1 Un solo lugar crea la base de prueba: el rol que migra y la PGlite,
+- [x] T1 Un solo lugar crea la base de prueba: el rol que migra y la PGlite,
   con btree_gist cargado; las carreras y la prueba de aislamiento lo toman de
   ahí (ordenar). Cumple: RNF-SEG-01. Hecho cuando: `pnpm verificar` pasa
   igual, `create role prueba_migrador` aparece en un solo lugar, y la
-  solicitud dice si la copia guardada de PGlite abre sin cargar btree_gist.
+  solicitud dice si la copia guardada de PGlite abre sin cargar btree_gist. (hecha por FE, 2026-12-09)
 - [ ] T2 La prueba de la foto, que falla porque no hay foto. Cumple: BD-15.
   Hecho cuando: «BD-15: la foto del esquema dice lo mismo que las
   migraciones» falla por la razón esperada.

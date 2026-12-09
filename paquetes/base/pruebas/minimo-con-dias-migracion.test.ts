@@ -3,10 +3,10 @@
 // puerta de antes y aprobar con la de ahora. Corre con PGlite 0.4
 // (PostgreSQL 17) y cambia a coddvisor_app para todo lo que hace la
 // aplicación; el equipo entra con su portero.
-import { PGlite } from "@electric-sql/pglite";
+import type { PGlite } from "@electric-sql/pglite";
 import { assert, describe, it } from "vitest";
 import { aplicarMigraciones, listarMigraciones } from "../publico.ts";
-import { baseMigrada, crearMigrador, MIGRADOR } from "./apoyo.ts";
+import { baseMigrada, baseVacia, crearMigrador, MIGRADOR } from "./apoyo.ts";
 import {
   type Equipo,
   enEquipo,
@@ -87,7 +87,7 @@ describe("20261213090000: lo público después de la migración", () => {
   // con 6, 4.17 × 40 × 7 × 30 = 35 028 < 1000 × 7 × 6.
   it("RF-TAL-03: un aviso que esperaba al equipo antes de la migración no sale a lo público sin sus días por semana", async () => {
     const todas = await listarMigraciones();
-    const db = await PGlite.create();
+    const db = await baseVacia();
     await crearMigrador(db);
     await aplicarMigraciones(
       (sql) => db.exec(sql),

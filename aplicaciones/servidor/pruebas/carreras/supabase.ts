@@ -3,6 +3,7 @@
 // la llave del portero puesta y un rol de entrada para el servidor.
 import { createHash } from "node:crypto";
 import { aplicarMigraciones, listarMigraciones } from "@coddvisor/base";
+import { MIGRADOR, sqlDelMigrador } from "@coddvisor/base/pruebas";
 import postgres from "postgres";
 import {
   GenericContainer,
@@ -63,19 +64,13 @@ export async function baseDeSupabase(
   const contenedor = await imagen.start();
   const base = `${contenedor.getHost()}:${contenedor.getMappedPort(5432)}/postgres`;
   const dueno = await conectar(`postgres://supabase_admin:postgres@${base}`);
-  await dueno.unsafe(
-    "create role prueba_migrador login password 'prueba' createrole nosuperuser nobypassrls; grant create on database postgres to prueba_migrador",
-  );
-  const migrar = postgres(`postgres://prueba_migrador:prueba@${base}`, {
+  await dueno.unsafe(sqlDelMigrador("postgres", "prueba"));
+  const migrar = postgres(`postgres://${MIGRADOR}:prueba@${base}`, {
     prepare: false,
     max: 1,
     onnotice: () => {},
   });
-  await aplicarMigraciones(
-    (sql) => migrar.unsafe(sql),
-    await listarMigraciones(),
-    "prueba_migrador",
-  );
+  await aplicarMigraciones((sql) => migrar.unsafe(sql), await listarMigraciones(), MIGRADOR);
   await migrar.end();
   await dueno.unsafe("select portero.poner_llave($1)", [
     createHash("sha256").update(entorno.PORTERO_LLAVE).digest("hex"),

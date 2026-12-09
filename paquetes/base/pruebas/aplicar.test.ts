@@ -1,14 +1,13 @@
 // El aplicador de migraciones: un archivo, una transacción, en orden por nombre.
-import { PGlite } from "@electric-sql/pglite";
 import { assert, describe, it } from "vitest";
 import { aplicarMigraciones, type Migracion, revisarNombres } from "../publico.ts";
-import { crearMigrador, MIGRADOR } from "./apoyo.ts";
+import { baseVacia, crearMigrador, MIGRADOR } from "./apoyo.ts";
 
 const m = (nombre: string, sql: string): Migracion => ({ nombre, sql });
 
 describe("HAB-05: las migraciones se aplican enteras o no se aplican", () => {
   it("un archivo que falla a la mitad no deja nada a medias", async () => {
-    const db = await PGlite.create();
+    const db = await baseVacia();
     await crearMigrador(db);
     let error: unknown;
     try {
@@ -27,7 +26,7 @@ describe("HAB-05: las migraciones se aplican enteras o no se aplican", () => {
   });
 
   it("aplica en orden por nombre, sin importar el orden en que llegan", async () => {
-    const db = await PGlite.create();
+    const db = await baseVacia();
     await crearMigrador(db);
     await aplicarMigraciones(
       (sql) => db.exec(sql),

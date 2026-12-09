@@ -2,10 +2,10 @@
 // correr las migraciones en cada archivo. Esta prueba exige que esa copia sea
 // la misma base que deja migrar desde cero: mismos objetos, mismos permisos,
 // mismas filas de fábrica y el mismo registro de migraciones.
-import { PGlite } from "@electric-sql/pglite";
+import type { PGlite } from "@electric-sql/pglite";
 import { afterAll, assert, beforeAll, describe, it } from "vitest";
 import { aplicarMigraciones, listarMigraciones } from "../publico.ts";
-import { baseMigrada, crearMigrador, MIGRADOR } from "./apoyo.ts";
+import { baseMigrada, baseVacia, crearMigrador, MIGRADOR } from "./apoyo.ts";
 
 const FOTO = `
   select 'objeto' as clase, n.nspname || '.' || c.relname || ':' || c.relkind::text as que,
@@ -33,7 +33,7 @@ describe("HAB-05: la base de las pruebas sale de una copia ya migrada", () => {
   let deCero: PGlite;
   let copia: PGlite;
   beforeAll(async () => {
-    deCero = await PGlite.create();
+    deCero = await baseVacia();
     await crearMigrador(deCero);
     await aplicarMigraciones((sql) => deCero.exec(sql), await listarMigraciones(), MIGRADOR);
     copia = await baseMigrada();
