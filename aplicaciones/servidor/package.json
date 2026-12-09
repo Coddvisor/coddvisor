@@ -6,6 +6,7 @@
   "exports": {
     ".": "./src/app.ts",
     "./conexion": "./src/conexion.ts",
+    "./conexion-pglite": "./src/conexion-pglite.ts",
     "./talento": "./src/talento.ts",
     "./trabajos": "./src/trabajos.ts"
   },

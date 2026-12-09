@@ -26,7 +26,7 @@ import {
   sembrarPeru,
 } from "@coddvisor/pais-pe";
 import { crearApp } from "@coddvisor/servidor";
-import { conexionPGlite } from "@coddvisor/servidor/conexion";
+import { conexionPGlite } from "@coddvisor/servidor/conexion-pglite";
 import { entradaDeTalento } from "@coddvisor/servidor/talento";
 import { serve } from "@hono/node-server";
 import { serveStatic } from "@hono/node-server/serve-static";

@@ -7,7 +7,8 @@ import { CLIENTE, type GoogleFalso, type Perfil } from "@coddvisor/identidad/pru
 import { sembrarPeru } from "@coddvisor/pais-pe";
 import type { PGlite } from "@electric-sql/pglite";
 import { crearApp, type DependenciasDelServidor } from "../src/app.ts";
-import { type Conexion, conexionPGlite } from "../src/conexion.ts";
+import type { Conexion } from "../src/conexion.ts";
+import { conexionPGlite } from "../src/conexion-pglite.ts";
 import type { Entorno } from "../src/entorno.ts";
 
 export const ORIGEN = "https://talento.coddvisor.test";
