@@ -53,12 +53,18 @@ export interface Piezas {
 /** `cursor_invalido`: el «después de» de una página no es el id de un negocio. Llega del pedido, así que se revisa. */
 export type RechazoAlEntrar = RechazoDelPase | RechazoDeLaCuenta | RechazoAlAbrir | "cursor_invalido";
 
-/** Arma las piezas con la configuración del entorno y un repartidor de conexiones. */
-export function armarPiezas(configuracion: Configuracion, repartidor: Repartidor, reloj: () => number, paquetes: readonly PaqueteDePais[]): Piezas {
+/**
+ * Arma las piezas con la configuración del entorno y un repartidor de conexiones.
+ * anotarFallo recibe lo que falla sin que nadie lo pida (renovar el juego de llaves).
+ */
+export function armarPiezas(
+  configuracion: Configuracion, repartidor: Repartidor, reloj: () => number, paquetes: readonly PaqueteDePais[],
+  anotarFallo: (error: unknown) => void = () => undefined,
+): Piezas {
   const direccion = configuracion.pase.direccionDeLasLlaves;
   return {
     repartidor,
-    llavero: crearLlavero({ pedir: async () => await pedirJuegoDeLlaves(direccion), reloj }),
+    llavero: crearLlavero({ pedir: async () => await pedirJuegoDeLlaves(direccion), reloj, anotar: anotarFallo }),
     esperado: { emisor: configuracion.pase.emisor, audiencia: configuracion.pase.audiencia, toleranciaS: LIMITES_DE_IDENTIDAD.toleranciaDelRelojDelPaseS },
     firmar: crearFirmador(configuracion.llaveDelPortero, reloj),
     reloj,

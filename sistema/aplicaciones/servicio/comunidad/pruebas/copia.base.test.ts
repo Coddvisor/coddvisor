@@ -191,8 +191,17 @@ describe("la copia de las guías", () => {
     assert.equal((await copiada(cuarta.id))?.texto, cuarta.texto);
     const corteDespues = await c.comoQuienMigra(async (t) => (await t.consultar(`select liviano_hasta_en::text as c from comunidad.copia_de_las_guias`, []))[0]?.["c"]);
     assert.equal(corteDespues, corteAntes);
-    assert.equal(fallos.length, 1);
+    // El registro escribe el código, no el mensaje: el código dice que fue el sitio.
+    assert.deepEqual(codigos(), ["sitio_503"]);
     cuarta.publicada = true;
+  });
+
+  it("si el sitio no responde, la copia se corta y el registro dice que fue el sitio, con la causa", async () => {
+    await pasaLaHora();
+    const sinRed = new TypeError("fetch failed");
+    assert.deepEqual(await copiar(async () => await Promise.reject(sinRed)), { estado: "cortada", motivo: "el_sitio_fallo" });
+    assert.deepEqual(codigos(), ["sitio_sin_respuesta"]);
+    assert.equal((fallos[0] as { cause?: unknown }).cause, sinRed);
   });
 
   it("una lista vacía no quita nada", async () => {

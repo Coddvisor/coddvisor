@@ -4,11 +4,25 @@
 // cambiado después de firmar, vencido, de otro emisor o audiencia, anónimo.
 
 import assert from "node:assert/strict";
+import { createServer } from "node:http";
+import type { AddressInfo } from "node:net";
 import { describe, it } from "node:test";
-import { crearLlavero, LIMITES_DE_IDENTIDAD, verificarPase } from "#modulos/identidad";
+import { crearLlavero, LIMITES_DE_IDENTIDAD, pedirJuegoDeLlaves, verificarPase } from "#modulos/identidad";
 import { revisarAfirmaciones, revisarCuenta, revisarEncabezado } from "../dominio/pase.ts";
 import { desdeBase64url, leerConTope, llavesDelJuego } from "../pase/es256.ts";
 import { ahoraS, cuerpoDePase, ESPERADO, firmarConHs256, firmarPase, llaveroDe, nuevaLlaveDeSupabase, sinFirma, uuid7 } from "./apoyo.ts";
+
+/**
+ * Revisa un error como lo ve el registro del servidor, que escribe su código y el
+ * de su causa, nunca su mensaje. La causa se da entera o por su código.
+ */
+const conCodigo = (codigo: string, causa?: unknown) => (error: unknown): boolean => {
+  assert.equal((error as { code?: unknown }).code, codigo);
+  const deVerdad = (error as { cause?: unknown }).cause;
+  if (typeof causa === "string") assert.equal((deVerdad as { code?: unknown } | undefined)?.code, causa);
+  else if (causa !== undefined) assert.equal(deVerdad, causa);
+  return true;
+};
 
 const llave = nuevaLlaveDeSupabase();
 const otra = nuevaLlaveDeSupabase();
@@ -215,5 +229,47 @@ describe("las piezas puras", () => {
     assert.deepEqual(revisarCuenta({ estado: "activa", pasesRevocadosEnS: 1000, sesionCerrada: false }, pase), { ok: true, value: true });
     assert.deepEqual(revisarCuenta({ estado: "activa", pasesRevocadosEnS: null, sesionCerrada: false }, pase), { ok: true, value: true });
     assert.deepEqual(revisarCuenta({ estado: "activa", pasesRevocadosEnS: null, sesionCerrada: true }, pase), { ok: false, error: "sesion_cerrada" });
+  });
+});
+
+describe("cuando el juego de llaves falla", () => {
+  it("el llavero lo anota en el registro, y sigue con las llaves que tenía", async () => {
+    let ahora = 0;
+    let responder: () => Promise<unknown> = async () => await Promise.resolve({ keys: [llave.jwk] });
+    const anotados: unknown[] = [];
+    const l = crearLlavero({ pedir: async () => await responder(), reloj: () => ahora, anotar: (e) => { anotados.push(e); } });
+    assert.ok(await l.buscar(llave.kid));
+    assert.deepEqual(anotados, []);
+    const sinRed = new Error("sin red");
+    responder = async () => await Promise.reject(sinRed);
+    ahora += LIMITES_DE_IDENTIDAD.vigenciaDeLasLlavesMs;
+    assert.ok(await l.buscar(llave.kid));
+    assert.deepEqual(anotados, [sinRed]);
+    // Un juego con otra forma también se anota, con un código que dice qué pasó.
+    responder = async () => await Promise.resolve({ keys: "no es una lista" });
+    ahora += LIMITES_DE_IDENTIDAD.frenoParaPedirLlavesMs;
+    await l.buscar(llave.kid);
+    assert.equal(anotados.length, 2);
+    conCodigo("llaves_del_pase_sin_forma")(anotados[1]);
+  });
+
+  it("el error dice que fue el juego de llaves y qué pasó: el registro escribe el código, no el mensaje", async () => {
+    const servidor = createServer((pedido, respuesta) => {
+      if (pedido.url === "/caido") respuesta.writeHead(503).end("caído");
+      else if (pedido.url === "/sin-forma") respuesta.writeHead(200, { "content-type": "application/json" }).end("<html>");
+      else respuesta.writeHead(200, { "content-type": "application/json" }).end("x".repeat(LIMITES_DE_IDENTIDAD.largoMaximoDelJuegoDeLlaves + 1));
+    });
+    await new Promise<void>((listo) => { servidor.listen(0, "127.0.0.1", listo); });
+    const base = `http://127.0.0.1:${String((servidor.address() as AddressInfo).port)}`;
+    try {
+      await assert.rejects(pedirJuegoDeLlaves(`${base}/caido`), conCodigo("llaves_del_pase_503"));
+      await assert.rejects(pedirJuegoDeLlaves(`${base}/sin-forma`), conCodigo("llaves_del_pase_sin_forma"));
+      await assert.rejects(pedirJuegoDeLlaves(`${base}/larga`), conCodigo("llaves_del_pase_sin_respuesta", "respuesta_demasiado_larga"));
+    } finally {
+      servidor.closeAllConnections();
+      await new Promise<void>((listo) => { servidor.close(() => { listo(); }); });
+    }
+    // Con el servidor cerrado, nadie responde.
+    await assert.rejects(pedirJuegoDeLlaves(`${base}/caido`), conCodigo("llaves_del_pase_sin_respuesta"));
   });
 });

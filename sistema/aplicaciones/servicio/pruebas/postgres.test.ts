@@ -187,7 +187,8 @@ describe("el repartidor de Postgres, detrás de un repartidor en modo transacci�
     const repartidor = nuevoRepartidor({ esperaPorUnaConexionS: 0.3 });
     // Las cuatro conexiones, sacadas sin usar: la base en memoria atiende una transacción a la vez.
     const ocupadas = await Promise.all(Array.from({ length: 4 }, async () => await repartidor.sacar()));
-    await assert.rejects(prestar(repartidor, async (t) => await t.consultar("select 1", [])), /conexión libre/);
+    // El registro escribe el código, no el mensaje: el código dice que fue la base, y qué le pasó.
+    await assert.rejects(prestar(repartidor, async (t) => await t.consultar("select 1", [])), { code: "base_sin_turno", message: /conexión libre/ });
     for (const c of ocupadas) await repartidor.devolver(c, true);
     // La copia sigue sirviendo: lo que llegó tarde se soltó.
     assert.deepEqual(await prestar(repartidor, async (t) => (await t.consultar("select 2 as dos", []))[0]), { dos: 2 });
@@ -197,9 +198,17 @@ describe("el repartidor de Postgres, detrás de un repartidor en modo transacci�
     const repartidor = nuevoRepartidor({ esperaPorUnaOrdenS: 0.3 });
     await prestar(repartidor, async (t) => await t.consultar("select 1", []));
     const conexionesAntes = servidor.conexiones();
-    await assert.rejects(prestar(repartidor, async (t) => await t.consultar("select pg_sleep(1)", [])), /no respondió a tiempo/);
+    await assert.rejects(prestar(repartidor, async (t) => await t.consultar("select pg_sleep(1)", [])), { code: "base_sin_respuesta", message: /no respondió a tiempo/ });
     assert.deepEqual(await prestar(repartidor, async (t) => (await t.consultar("select 3 as tres", []))[0]), { tres: 3 });
     assert.ok(servidor.conexiones() > conexionesAntes, "la de la orden vencida no se volvió a prestar");
+  });
+
+  it("una conexión que no respondió no manda nada más, y lo que se le pide falla diciendo que se cortó", async () => {
+    const repartidor = nuevoRepartidor({ esperaPorUnaOrdenS: 0.3 });
+    const conexion = await repartidor.sacar();
+    await assert.rejects(conexion.consultar("select pg_sleep(1)", []), { code: "base_sin_respuesta" });
+    await assert.rejects(conexion.consultar("select 1", []), { code: "base_cortada", message: /se cortó/ });
+    await repartidor.devolver(conexion, false);
   });
 
   it("lo que el controlador leería del entorno no cambia nada: PGDEBUG no deja a la vista la consulta ni sus parámetros", async () => {

@@ -6,12 +6,25 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { describe, it } from "node:test";
 import { ACCIONES_DEL_CAPTCHA, crearVerificadorDeTurnstile } from "../proveedor/turnstile.ts";
+import { LIMITES_DEL_SERVICIO } from "../configuracion.ts";
 
 const DOMINIO = "app.ejemplo.test";
 const SECRETO = "0x4AAAAAAAsecreto-de-ejemplo-0123456789";
 
 /** Un siteverify que responde siempre `respuesta`. */
 const responde = (respuesta: unknown) => async (): Promise<Response> => Response.json(respuesta);
+
+/**
+ * Revisa un error como lo ve el registro del servidor, que escribe su código y el
+ * de su causa, nunca su mensaje. La causa se da entera o por su código.
+ */
+const conCodigo = (codigo: string, causa?: unknown) => (error: unknown): boolean => {
+  assert.equal((error as { code?: unknown }).code, codigo);
+  const deVerdad = (error as { cause?: unknown }).cause;
+  if (typeof causa === "string") assert.equal((deVerdad as { code?: unknown } | undefined)?.code, causa);
+  else if (causa !== undefined) assert.equal(deVerdad, causa);
+  return true;
+};
 
 describe("el verificador de Turnstile", () => {
   const accion = ACCIONES_DEL_CAPTCHA.abrirConGoogle;
@@ -35,6 +48,16 @@ describe("el verificador de Turnstile", () => {
   it("una respuesta sin forma es un error, nunca un sí", async () => {
     const verificar = crearVerificadorDeTurnstile({ secreto: SECRETO, dominio: DOMINIO, pedir: responde({ hostname: DOMINIO }) });
     await assert.rejects(async () => await verificar("una prueba", null, accion));
+  });
+  it("si Turnstile falla, el error dice que fue Turnstile y qué pasó: el registro escribe el código, no el mensaje", async () => {
+    const con = (pedir: () => Promise<Response>) => async () => await crearVerificadorDeTurnstile({ secreto: SECRETO, dominio: DOMINIO, pedir })("una prueba", null, accion);
+    await assert.rejects(con(async () => new Response("caído", { status: 503 })), conCodigo("turnstile_503"));
+    await assert.rejects(con(async () => new Response("<html>")), conCodigo("turnstile_sin_forma"));
+    await assert.rejects(con(responde({ hostname: DOMINIO })), conCodigo("turnstile_sin_forma"));
+    const sinRed = new DOMException("Se acabó el tiempo.", "TimeoutError");
+    await assert.rejects(con(async () => await Promise.reject(sinRed)), conCodigo("turnstile_sin_respuesta", sinRed));
+    const larga = "x".repeat(LIMITES_DEL_SERVICIO.largoMaximoDeLaRespuestaDelCaptcha + 1);
+    await assert.rejects(con(async () => new Response(larga)), conCodigo("turnstile_sin_respuesta", "respuesta_demasiado_larga"));
   });
 });
 
