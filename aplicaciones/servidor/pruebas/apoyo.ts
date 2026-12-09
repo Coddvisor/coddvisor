@@ -7,7 +7,8 @@ import { CLIENTE, type GoogleFalso, type Perfil } from "@coddvisor/identidad/pru
 import { sembrarPeru } from "@coddvisor/pais-pe";
 import type { PGlite } from "@electric-sql/pglite";
 import { crearApp, type DependenciasDelServidor } from "../src/app.ts";
-import { type Conexion, conexionPGlite } from "../src/conexion.ts";
+import type { Conexion } from "../src/conexion.ts";
+import { conexionPGlite } from "../src/conexion-pglite.ts";
 import type { Entorno } from "../src/entorno.ts";
 
 export const ORIGEN = "https://talento.coddvisor.test";
@@ -24,6 +25,7 @@ export const entornoDePrueba = (base = "postgres://no-se-usa"): Entorno => ({
   BASE_DE_DATOS_URL_AUTENTICACION: base,
   REPORTES_POR_IP_POR_HORA: 30,
   CABECERA_DE_LA_IP: "cf-connecting-ip",
+  BASE_DE_DATOS_CONEXIONES: 2,
   PUERTO: 8787,
 });
 
@@ -50,13 +52,18 @@ export async function servidorEnPGlite(
   return { app: crearApp({ entorno, conexion, ...extra }), conexion, entorno, pg };
 }
 
+/** Quien atiende los pedidos: la app en Node (app.request) o el motor de Supabase (motor/motor.ts). */
+export interface QuienAtiende {
+  request(url: string, init: RequestInit): Response | Promise<Response>;
+}
+
 /** Un navegador mínimo: guarda las cookies que recibe y manda el origen de Talento. */
 export class Navegador {
   readonly cookies = new Map<string, string>();
   ultimasCookies: string[] = [];
-  private readonly app: Servidor["app"];
+  private readonly app: QuienAtiende;
   private readonly origen: string;
-  constructor(app: Servidor["app"], origen = ORIGEN) {
+  constructor(app: QuienAtiende, origen = ORIGEN) {
     this.app = app;
     this.origen = origen;
   }

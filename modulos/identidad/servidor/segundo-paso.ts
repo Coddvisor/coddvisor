@@ -2,6 +2,7 @@
 // además un código de una app (TOTP, RFC 6238). El secreto se guarda cifrado
 // con una llave del entorno (AES-256-GCM, atado a la cuenta); el código lo
 // revisa el servidor, y la base anota el paso usado para que no valga dos veces.
+import { Buffer } from "node:buffer";
 import {
   createCipheriv,
   createDecipheriv,

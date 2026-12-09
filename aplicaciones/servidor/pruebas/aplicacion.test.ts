@@ -5,7 +5,7 @@
 import { baseMigrada } from "@coddvisor/base/pruebas";
 import { describe, expect, it } from "vitest";
 import { crearApp } from "../src/app.ts";
-import { conexionPGlite } from "../src/conexion.ts";
+import { conexionPGlite } from "../src/conexion-pglite.ts";
 import { leerEntorno } from "../src/entorno.ts";
 import { entradaDeTalento } from "../src/talento.ts";
 import { COOKIE, entornoDePrueba, Navegador, ORIGEN } from "./apoyo.ts";

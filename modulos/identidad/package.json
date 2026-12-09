@@ -10,7 +10,8 @@
     "./dominio": "./dominio/publico.ts",
     "./base": "./base/esquema.ts",
     "./servidor": "./servidor/publico.ts",
-    "./pruebas/google-falso": "./pruebas/google-falso.ts"
+    "./pruebas/google-falso": "./pruebas/google-falso.ts",
+    "./pruebas/desvio-a-google": "./pruebas/desvio-a-google.ts"
   },
   "scripts": {
     "tipos": "tsc",

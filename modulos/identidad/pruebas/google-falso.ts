@@ -6,6 +6,7 @@
 import { createServer, type Server } from "node:http";
 import type { AddressInfo } from "node:net";
 import { exportJWK, generateKeyPair, SignJWT } from "jose";
+import { fetchHaciaGoogleFalso } from "./desvio-a-google.ts";
 
 export interface Perfil {
   sub: string;
@@ -89,22 +90,7 @@ export async function iniciarGoogleFalso(): Promise<GoogleFalso> {
   await new Promise<void>((r) => servidor.listen(0, "127.0.0.1", r));
   const url = `http://127.0.0.1:${(servidor.address() as AddressInfo).port}`;
 
-  const fetchReal = globalThis.fetch;
-  const fetchFalso: typeof fetch = (entrada, init) => {
-    const original = entrada instanceof Request ? entrada.url : String(entrada);
-    const u = new URL(original);
-    if (
-      u.hostname === "oauth2.googleapis.com" ||
-      u.hostname === "www.googleapis.com" ||
-      u.hostname === "accounts.google.com"
-    ) {
-      const destino = `${url}${u.pathname}${u.search}`;
-      return entrada instanceof Request
-        ? fetchReal(new Request(destino, entrada), init)
-        : fetchReal(destino, init);
-    }
-    return fetchReal(entrada, init);
-  };
+  const fetchFalso = fetchHaciaGoogleFalso(url, globalThis.fetch);
 
   return {
     url,

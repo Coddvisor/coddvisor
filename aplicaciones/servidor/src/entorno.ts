@@ -2,6 +2,7 @@
 // (RNF-SEG-02). Si falta una o está mal, el servidor no arranca, y el error
 // dice cuál es, nunca su valor.
 import { z } from "zod";
+import { ENCABEZADOS_DEL_REPARTIDOR } from "./puerta.ts";
 
 const secreto = z.string().min(32);
 
@@ -49,8 +50,9 @@ const Esquema = z.object({
   ),
   /**
    * El encabezado del que se lee la IP de quien reporta: el que pone el
-   * borde de confianza delante del servidor (hoy, el de Cloudflare). Si el
-   * servidor queda detrás de otro borde, se cambia aquí, no en el código.
+   * borde de confianza delante del servidor. Si el servidor queda detrás de
+   * otro borde, se cambia aquí, no en el código. En el motor de Supabase no
+   * se elige: es el del repartidor (EsquemaDelMotor).
    */
   CABECERA_DE_LA_IP: z.preprocess(
     (v) => (v === "" || v === undefined ? undefined : v),
@@ -59,17 +61,58 @@ const Esquema = z.object({
       .regex(/^[a-z0-9-]{1,64}$/)
       .default("cf-connecting-ip"),
   ),
+  /**
+   * Cuántas conexiones abre cada uno de los dos grupos de la base (la
+   * aplicación y Better Auth) en cada copia del servidor. En el motor corren
+   * muchas copias a la vez, y cada una cuenta contra el repartidor de
+   * conexiones de Supabase: por eso pocas (R9, T6).
+   */
+  BASE_DE_DATOS_CONEXIONES: z.preprocess(
+    (v) => (v === "" || v === undefined ? undefined : v),
+    z.coerce.number().int().min(1).max(20).default(2),
+  ),
   PUERTO: z.preprocess(
     (v) => (v === "" || v === undefined ? undefined : v),
     z.coerce.number().int().min(1).max(65535).default(8787),
   ),
 });
 
-export type Entorno = z.infer<typeof Esquema>;
+/**
+ * En el motor de Supabase (R9), además, el secreto que comparte con el
+ * repartidor de Cloudflare, sin el que la puerta no deja pasar nada
+ * (puerta.ts). Viaja en un encabezado: solo letras visibles de ASCII, sin
+ * espacios. Pegado con un salto de línea al final, nunca llegaría igual, y la
+ * puerta respondería 403 a todo, también al repartidor.
+ *
+ * La IP de quien reporta sale siempre del encabezado que pone el repartidor,
+ * que es parte del contrato con él (puerta.ts), y no del entorno. La función
+ * tiene su propia dirección pública: cf-connecting-ip ahí trae la IP del
+ * repartidor, la misma para todos. Así, copiar el entorno de Node al motor no
+ * deja a todos con un solo freno.
+ */
+const EsquemaDelMotor = Esquema.omit({ CABECERA_DE_LA_IP: true })
+  .extend({ REPARTIDOR_SECRETO: secreto.regex(/^[!-~]+$/) })
+  .transform((e) => ({ ...e, CABECERA_DE_LA_IP: ENCABEZADOS_DEL_REPARTIDOR.ip }));
 
-export function leerEntorno(env: Readonly<Record<string, string | undefined>>): Entorno {
-  const r = Esquema.safeParse(env);
+export type Entorno = z.infer<typeof Esquema>;
+export type EntornoDelMotor = z.infer<typeof EsquemaDelMotor>;
+
+function leer<E extends z.ZodType>(
+  esquema: E,
+  env: Readonly<Record<string, string | undefined>>,
+): z.infer<E> {
+  const r = esquema.safeParse(env);
   if (r.success) return r.data;
   const llaves = [...new Set(r.error.issues.map((i) => String(i.path[0])))].sort();
   throw new Error(`El servidor no arranca: falta o está mal ${llaves.join(", ")}`);
+}
+
+export function leerEntorno(env: Readonly<Record<string, string | undefined>>): Entorno {
+  return leer(Esquema, env);
+}
+
+export function leerEntornoDelMotor(
+  env: Readonly<Record<string, string | undefined>>,
+): EntornoDelMotor {
+  return leer(EsquemaDelMotor, env);
 }

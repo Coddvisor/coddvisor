@@ -12,7 +12,14 @@ import {
 } from "testcontainers";
 import type { Entorno } from "../../src/entorno.ts";
 
-export const IMAGEN = "public.ecr.aws/supabase/postgres:17.11.0.011";
+/**
+ * La versión de la base real, la misma que el ensayo en Supabase y las copias
+ * de respaldo (.github/workflows/ensayo-en-supabase.yml): fijada por su
+ * huella y bajada del registro de GitHub, que no frena a quien baja sin cuenta
+ * como el de Amazon (R9, T8).
+ */
+export const IMAGEN =
+  "ghcr.io/supabase/postgres:17.12.0.005@sha256:df59ef0172dec80053ea186542ba12c8719bb5ca38abbecffd6b7cd6b4075994";
 
 export async function conectar(url: string): Promise<postgres.Sql> {
   for (let i = 0; i < 60; i++) {

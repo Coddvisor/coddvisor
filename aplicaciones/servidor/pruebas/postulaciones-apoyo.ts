@@ -15,12 +15,14 @@ import {
   negocioEnPeru,
   perfil,
   permitirAlta,
+  type QuienAtiende,
   type Servidor,
   servidorEnPGlite,
 } from "./apoyo.ts";
 
 export interface Escenario {
-  readonly app: Servidor["app"];
+  /** Quien atiende: la app en Node o el motor de Supabase (motor/motor.ts). */
+  readonly app: QuienAtiende;
   readonly google: GoogleFalso;
   /** Corre SQL como el dueño de la base y devuelve las filas. */
   readonly dueno: <T>(sql: string, params?: unknown[]) => Promise<T[]>;

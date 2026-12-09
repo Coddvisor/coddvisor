@@ -7,6 +7,16 @@ export interface Transaccion {
   consultar<T>(sql: string, params?: readonly unknown[]): Promise<T[]>;
 }
 
+/**
+ * Lo más que espera la transacción de un pedido por un candado que tiene
+ * otra (una migración que traba una tabla). Pasado eso, el pedido falla y
+ * suelta su conexión: en el motor cada copia tiene pocas, y dos pedidos
+ * esperando sin plazo dejaban sin atender a todos los negocios de la copia
+ * (revisión adversaria de R9). El pedido se puede repetir sin daño (op_id).
+ * Las migraciones esperan 1 s por el suyo.
+ */
+export const ESPERA_POR_UN_CANDADO = "3s";
+
 /** Lo que el servidor sabe hacer con la base: todo en una transacción. */
 export interface BaseDeLaApp {
   enTransaccion<T>(fn: (tx: Transaccion) => Promise<T>): Promise<T>;

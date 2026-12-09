@@ -4,6 +4,7 @@
 // portero; lo ajeno responde 404. Las postulaciones (R3) están en
 // rutas-de-postulaciones.ts y se montan aquí. Desde R5, cualquiera reporta un
 // aviso desde su ficha (RF-TAL-17), con un freno por IP en la memoria.
+import { Buffer } from "node:buffer";
 import { createRoute, OpenAPIHono, z } from "@hono/zod-openapi";
 import {
   Aviso,
