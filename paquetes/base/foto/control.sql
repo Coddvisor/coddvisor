@@ -1,0 +1,609 @@
+-- La foto del esquema control: cómo queda después de todas las migraciones.
+-- La escribe `pnpm foto`; no se ejecuta ni se edita (BD-15).
+
+-- esquema control: El plano de control: cuentas, sesiones y lo que no es de ningún negocio. La aplicación no lo lee; Better Auth lee y escribe solo sus tablas, con coddvisor_autenticacion.
+-- permisos del esquema: coddvisor_autenticacion: USAGE
+
+-- tabla control.alta_de_negocio (clase control; seguridad por fila: no): Cada negocio abierto, con la operación (op_id) de la cuenta que lo abrió: repetirla devuelve el mismo negocio (RF-TAL-02). Solo guarda identificadores.
+create table control.alta_de_negocio (
+  id uuid not null,  -- UUIDv7.
+  cuenta_id uuid not null,  -- La cuenta que abrió el negocio.
+  op_id uuid not null,  -- El número de la operación, que manda el cliente.
+  negocio_id uuid not null,  -- El negocio que nació. No se llama tenant_id: esta tabla no es de un negocio, es del plano de control.
+  creado_en timestamp with time zone not null default now(),  -- Cuándo se abrió.
+  estado text not null default 'activo'::text  -- activo: se muestra y cuenta en los reportes. inactivo: se muestra y no cuenta. eliminado: no se muestra. La fila nunca se borra.
+);
+-- regla alta_de_negocio_cuenta_fkey: FOREIGN KEY (cuenta_id) REFERENCES control.cuenta(id) ON DELETE RESTRICT
+-- regla alta_de_negocio_estado_valido: CHECK ((estado = ANY (ARRAY['activo'::text, 'inactivo'::text, 'eliminado'::text])))
+-- regla alta_de_negocio_negocio_fkey: FOREIGN KEY (negocio_id) REFERENCES nucleo.tenant(id) ON DELETE RESTRICT
+-- regla alta_de_negocio_pkey: PRIMARY KEY (id)
+-- regla alta_de_negocio_unica: UNIQUE (cuenta_id, op_id)
+CREATE UNIQUE INDEX alta_de_negocio_pkey ON control.alta_de_negocio USING btree (id);
+CREATE UNIQUE INDEX alta_de_negocio_unica ON control.alta_de_negocio USING btree (cuenta_id, op_id);
+CREATE TRIGGER sin_borrar BEFORE DELETE ON control.alta_de_negocio FOR EACH ROW EXECUTE FUNCTION nucleo.rechazar_borrado();
+CREATE TRIGGER sin_vaciar BEFORE TRUNCATE ON control.alta_de_negocio FOR EACH STATEMENT EXECUTE FUNCTION nucleo.rechazar_borrado();
+-- permisos: solo su dueño
+
+-- tabla control.alta_permitida (clase control; seguridad por fila: no): Quién puede crear una cuenta, con vigencia. Sin un alta vigente a la fecha y con el correo verificado, no nace la cuenta (RF-TAL-01).
+create table control.alta_permitida (
+  id uuid not null,  -- UUIDv7.
+  correo text not null (estadísticas 0),  -- [personal] El correo permitido, en minúsculas.
+  vigente_desde timestamp with time zone not null,  -- Desde cuándo vale.
+  vigente_hasta timestamp with time zone,  -- Hasta cuándo vale, sin incluirlo. Vacío: sin fin.
+  creado_en timestamp with time zone not null default now(),  -- Cuándo se anotó.
+  estado text not null default 'activo'::text,  -- activo: se muestra y cuenta en los reportes. inactivo: se muestra y no cuenta. eliminado: no se muestra. La fila nunca se borra.
+  creado_por uuid,  -- Quién la anotó, si actuó una cuenta abierta por el portero. Vacío cuando la anota el equipo fuera del servidor. Lo pone la base.
+  actualizado_en timestamp with time zone not null default now(),  -- Cuándo cambió por última vez (al olvidar a la persona). Lo pone la base.
+  actualizado_por uuid,  -- Quién la cambió por última vez. Vacío al olvidar: olvidar sella como el sistema. Lo pone la base.
+  version integer not null default 1,  -- Sube en cada cambio. La pone la base.
+  invitacion_id uuid,  -- La invitación que dio esta alta, si la dio una. Sin clave foránea: la invitación es de un negocio y esta tabla no. Al aceptar, cancelar o vencer la invitación, o al olvidar a la persona, el alta se desactiva y su correo pasa a aceptada:<id>, cancelada:<id> o vencida:<id> (identidad.olvidar_correo_de_invitacion).
+  negocio_id uuid  -- El negocio de la invitación que dio esta alta, si la dio una: con él, el trabajo que vacía las vencidas abre ese negocio. No se llama tenant_id: esta tabla es del plano de control.
+);
+-- regla alta_permitida_actualizado_por_fkey: FOREIGN KEY (actualizado_por) REFERENCES control.cuenta(id) ON DELETE RESTRICT
+-- regla alta_permitida_correo_en_minusculas: CHECK ((correo = lower(correo)))
+-- regla alta_permitida_creado_por_fkey: FOREIGN KEY (creado_por) REFERENCES control.cuenta(id) ON DELETE RESTRICT
+-- regla alta_permitida_estado_valido: CHECK ((estado = ANY (ARRAY['activo'::text, 'inactivo'::text, 'eliminado'::text])))
+-- regla alta_permitida_invitacion_con_negocio: CHECK (((invitacion_id IS NULL) = (negocio_id IS NULL)))
+-- regla alta_permitida_negocio_fkey: FOREIGN KEY (negocio_id) REFERENCES nucleo.tenant(id) ON DELETE RESTRICT
+-- regla alta_permitida_pkey: PRIMARY KEY (id)
+-- regla alta_permitida_vigencia: CHECK (((vigente_hasta IS NULL) OR (vigente_hasta > vigente_desde)))
+CREATE INDEX alta_permitida_correo ON control.alta_permitida USING btree (correo) WHERE (estado <> 'eliminado'::text);
+CREATE INDEX alta_permitida_invitacion ON control.alta_permitida USING btree (invitacion_id) WHERE (invitacion_id IS NOT NULL);
+CREATE INDEX alta_permitida_invitacion_vencida ON control.alta_permitida USING btree (vigente_hasta, id) WHERE ((invitacion_id IS NOT NULL) AND (correo !~ '^(aceptada|cancelada|vencida):'::text));
+CREATE INDEX alta_permitida_negocio ON control.alta_permitida USING btree (negocio_id) WHERE (negocio_id IS NOT NULL);
+CREATE UNIQUE INDEX alta_permitida_pkey ON control.alta_permitida USING btree (id);
+CREATE INDEX alta_permitida_por_correo ON control.alta_permitida USING btree (correo);
+CREATE TRIGGER sello BEFORE INSERT OR UPDATE ON control.alta_permitida FOR EACH ROW EXECUTE FUNCTION nucleo.sellar_fila_de_control();
+CREATE TRIGGER sin_borrar BEFORE DELETE ON control.alta_permitida FOR EACH ROW EXECUTE FUNCTION nucleo.rechazar_borrado();
+CREATE TRIGGER sin_vaciar BEFORE TRUNCATE ON control.alta_permitida FOR EACH STATEMENT EXECUTE FUNCTION nucleo.rechazar_borrado();
+-- permisos de coddvisor_autenticacion: SELECT
+
+-- tabla control.aviso_publicado_de (clase control; seguridad por fila: no): De qué negocio es cada aviso público. La escribe la primera vez que se expone y no cambia. Solo la leen las puertas de empleo.
+create table control.aviso_publicado_de (
+  aviso_publicado_id uuid not null,  -- El id del aviso público, que es el del aviso.
+  negocio_id uuid not null,  -- El negocio dueño del aviso. No se llama tenant_id: esta tabla es del plano de control.
+  creado_en timestamp with time zone not null default now(),  -- Cuándo se expuso por primera vez.
+  estado text not null default 'activo'::text  -- activo: se muestra y cuenta en los reportes. inactivo: se muestra y no cuenta. eliminado: no se muestra. La fila nunca se borra.
+);
+-- regla aviso_publicado_de_aviso_fkey: FOREIGN KEY (negocio_id, aviso_publicado_id) REFERENCES empleo.aviso(tenant_id, id) ON DELETE RESTRICT
+-- regla aviso_publicado_de_estado_valido: CHECK ((estado = ANY (ARRAY['activo'::text, 'inactivo'::text, 'eliminado'::text])))
+-- regla aviso_publicado_de_pkey: PRIMARY KEY (aviso_publicado_id)
+CREATE INDEX aviso_publicado_de_negocio ON control.aviso_publicado_de USING btree (negocio_id, aviso_publicado_id);
+CREATE UNIQUE INDEX aviso_publicado_de_pkey ON control.aviso_publicado_de USING btree (aviso_publicado_id);
+CREATE TRIGGER inmutable BEFORE UPDATE ON control.aviso_publicado_de FOR EACH ROW EXECUTE FUNCTION nucleo.rechazar_cambio_en_libro();
+CREATE TRIGGER sin_borrar BEFORE DELETE ON control.aviso_publicado_de FOR EACH ROW EXECUTE FUNCTION nucleo.rechazar_borrado();
+CREATE TRIGGER sin_vaciar BEFORE TRUNCATE ON control.aviso_publicado_de FOR EACH STATEMENT EXECUTE FUNCTION nucleo.rechazar_borrado();
+-- permisos: solo su dueño
+
+-- tabla control.cancelacion_del_negocio (clase control; seguridad por fila: no): Cada entrevista ya aceptada que un negocio canceló (RF-TAL-14, decisión 2 del 7-dic-2026): de aquí sale la cuenta que lleva al negocio a la cola del equipo. Solo se anexa. Sin datos de la persona.
+create table control.cancelacion_del_negocio (
+  entrevista_id uuid not null,  -- La entrevista cancelada.
+  negocio_id uuid not null,  -- El negocio que la canceló. No se llama tenant_id: esta tabla es del plano de control.
+  cancelada_en timestamp with time zone not null,  -- Cuándo la canceló.
+  creado_en timestamp with time zone not null default now(),  -- Cuándo se anotó.
+  estado text not null default 'activo'::text  -- activo: se muestra y cuenta en los reportes. inactivo: se muestra y no cuenta. eliminado: no se muestra. La fila nunca se borra.
+);
+-- regla cancelacion_del_negocio_entrevista_fkey: FOREIGN KEY (entrevista_id) REFERENCES empleo.entrevista(id) ON DELETE RESTRICT
+-- regla cancelacion_del_negocio_estado_valido: CHECK ((estado = ANY (ARRAY['activo'::text, 'inactivo'::text, 'eliminado'::text])))
+-- regla cancelacion_del_negocio_negocio_fkey: FOREIGN KEY (negocio_id) REFERENCES nucleo.tenant(id) ON DELETE RESTRICT
+-- regla cancelacion_del_negocio_pkey: PRIMARY KEY (entrevista_id)
+CREATE UNIQUE INDEX cancelacion_del_negocio_pkey ON control.cancelacion_del_negocio USING btree (entrevista_id);
+CREATE INDEX cancelacion_del_negocio_ventana ON control.cancelacion_del_negocio USING btree (negocio_id, cancelada_en);
+CREATE TRIGGER inmutable BEFORE UPDATE ON control.cancelacion_del_negocio FOR EACH ROW EXECUTE FUNCTION nucleo.rechazar_cambio_en_libro();
+CREATE TRIGGER sin_borrar BEFORE DELETE ON control.cancelacion_del_negocio FOR EACH ROW EXECUTE FUNCTION nucleo.rechazar_borrado();
+CREATE TRIGGER sin_vaciar BEFORE TRUNCATE ON control.cancelacion_del_negocio FOR EACH STATEMENT EXECUTE FUNCTION nucleo.rechazar_borrado();
+-- permisos: solo su dueño
+
+-- tabla control.cuenta (clase control; seguridad por fila: no): La persona: una sola cuenta para todo Coddvisor. No guarda su identificador en el proveedor ni sus tokens. Es parte del núcleo: toda tabla puede apuntarle.
+create table control.cuenta (
+  id uuid not null,  -- UUIDv7 que crea el servidor.
+  nombre text not null (estadísticas 0),  -- [personal] El nombre que da el proveedor.
+  correo text not null (estadísticas 0),  -- [personal] El correo que da el proveedor, en minúsculas. No identifica a la persona: la identifica control.proveedor_cuenta.
+  correo_verificado boolean not null,  -- Si el proveedor dice que el correo está verificado. Sin eso no nace la cuenta: lo exige la base.
+  imagen text (estadísticas 0),  -- [personal] La dirección de la foto que da el proveedor.
+  situacion text not null default 'activa'::text,  -- activa: puede entrar. suspendida: el portero no le abre nada. Su ciclo de vida, aparte de estado.
+  creado_en timestamp with time zone not null default now(),  -- Cuándo nació. Lo pone la base.
+  actualizado_en timestamp with time zone not null default now(),  -- Cuándo cambió por última vez. Lo pone la base.
+  estado text not null default 'activo'::text,  -- activo: se muestra y cuenta en los reportes. inactivo: se muestra y no cuenta. eliminado: no se muestra. La fila nunca se borra.
+  creado_por uuid,  -- Quién la creó, si actuó una cuenta abierta por el portero. Vacío cuando escribe Better Auth. Lo pone la base.
+  actualizado_por uuid,  -- Quién la cambió por última vez, si actuó una cuenta abierta por el portero. Lo pone la base.
+  version integer not null default 1  -- Sube en cada cambio. La pone la base.
+);
+-- regla cuenta_actualizado_por_fkey: FOREIGN KEY (actualizado_por) REFERENCES control.cuenta(id) ON DELETE RESTRICT
+-- regla cuenta_correo_en_minusculas: CHECK ((correo = lower(correo)))
+-- regla cuenta_correo_verificado: CHECK (correo_verificado)
+-- regla cuenta_creado_por_fkey: FOREIGN KEY (creado_por) REFERENCES control.cuenta(id) ON DELETE RESTRICT
+-- regla cuenta_estado_valido: CHECK ((estado = ANY (ARRAY['activo'::text, 'inactivo'::text, 'eliminado'::text])))
+-- regla cuenta_pkey: PRIMARY KEY (id)
+-- regla cuenta_situacion_valida: CHECK ((situacion = ANY (ARRAY['activa'::text, 'suspendida'::text])))
+CREATE UNIQUE INDEX cuenta_correo_vivo ON control.cuenta USING btree (correo) WHERE (estado <> 'eliminado'::text);
+CREATE UNIQUE INDEX cuenta_pkey ON control.cuenta USING btree (id);
+CREATE TRIGGER alta_vigente BEFORE INSERT ON control.cuenta FOR EACH ROW EXECUTE FUNCTION identidad.revisar_alta_de_cuenta();
+CREATE TRIGGER sello BEFORE INSERT OR UPDATE ON control.cuenta FOR EACH ROW EXECUTE FUNCTION nucleo.sellar_fila_de_control();
+CREATE TRIGGER sin_borrar BEFORE DELETE ON control.cuenta FOR EACH ROW EXECUTE FUNCTION nucleo.rechazar_borrado();
+CREATE TRIGGER sin_vaciar BEFORE TRUNCATE ON control.cuenta FOR EACH STATEMENT EXECUTE FUNCTION nucleo.rechazar_borrado();
+-- permisos de coddvisor_autenticacion: INSERT, SELECT, UPDATE
+
+-- tabla control.equipo_coddvisor (clase control; seguridad por fila: no): Las personas del equipo de Coddvisor que leen la cola de Talento (decisión D4). No son de ningún negocio y siempre con segundo paso. Se llama así para no confundirla con un integrante de un negocio.
+create table control.equipo_coddvisor (
+  id uuid not null,  -- UUIDv7.
+  cuenta_id uuid not null,  -- La cuenta de la persona del equipo.
+  rol_del_equipo text not null,  -- Qué hace en el equipo. Hoy solo revisor.
+  exige_segundo_paso boolean not null default true,  -- Siempre verdadero: nadie del equipo entra sin segundo paso.
+  vigente_desde timestamp with time zone not null,  -- Desde cuándo vale.
+  vigente_hasta timestamp with time zone,  -- Hasta cuándo vale, sin incluirlo. Vacío: sin fin.
+  creado_en timestamp with time zone not null default now(),  -- Cuándo se anotó.
+  estado text not null default 'activo'::text,  -- activo: se muestra y cuenta en los reportes. inactivo: se muestra y no cuenta. eliminado: no se muestra. La fila nunca se borra.
+  horas_del_segundo_paso smallint not null default 12,  -- Cuántas horas vale el segundo paso dado en una sesión. Después, pide el código otra vez.
+  intentos_del_segundo_paso smallint not null default 5,  -- Cuántos códigos equivocados seguidos se aceptan antes de bloquear la app de códigos un rato.
+  minutos_de_bloqueo smallint not null default 15  -- Por cuántos minutos se bloquea la app de códigos al llegar al tope de códigos equivocados.
+);
+-- regla equipo_coddvisor_con_segundo_paso: CHECK (exige_segundo_paso)
+-- regla equipo_coddvisor_cuenta_fkey: FOREIGN KEY (cuenta_id) REFERENCES control.cuenta(id) ON DELETE RESTRICT
+-- regla equipo_coddvisor_estado_valido: CHECK ((estado = ANY (ARRAY['activo'::text, 'inactivo'::text, 'eliminado'::text])))
+-- regla equipo_coddvisor_horas_validas: CHECK (((horas_del_segundo_paso >= 1) AND (horas_del_segundo_paso <= 24)))
+-- regla equipo_coddvisor_intentos_validos: CHECK (((intentos_del_segundo_paso >= 3) AND (intentos_del_segundo_paso <= 10)))
+-- regla equipo_coddvisor_minutos_de_bloqueo_validos: CHECK (((minutos_de_bloqueo >= 1) AND (minutos_de_bloqueo <= 1440)))
+-- regla equipo_coddvisor_pkey: PRIMARY KEY (id)
+-- regla equipo_coddvisor_rol_valido: CHECK ((rol_del_equipo = 'revisor'::text))
+-- regla equipo_coddvisor_vigencia: CHECK (((vigente_hasta IS NULL) OR (vigente_hasta > vigente_desde)))
+CREATE INDEX equipo_coddvisor_cuenta ON control.equipo_coddvisor USING btree (cuenta_id);
+CREATE UNIQUE INDEX equipo_coddvisor_pkey ON control.equipo_coddvisor USING btree (id);
+CREATE TRIGGER sin_borrar BEFORE DELETE ON control.equipo_coddvisor FOR EACH ROW EXECUTE FUNCTION nucleo.rechazar_borrado();
+CREATE TRIGGER sin_vaciar BEFORE TRUNCATE ON control.equipo_coddvisor FOR EACH STATEMENT EXECUTE FUNCTION nucleo.rechazar_borrado();
+-- permisos: solo su dueño
+
+-- tabla control.intento_de_revisar_ruc (clase control; seguridad por fila: no): Cuándo el trabajo revisar_ruc planeó por última vez consultar el RUC de cada negocio (RF-TAL-04), haya respondido o no la consulta. Ordena la vuelta siguiente: el negocio que no se pudo consultar va después de los que esperan, y no los tapa. Una fila por negocio, que se actualiza. Sin datos de una persona.
+create table control.intento_de_revisar_ruc (
+  negocio_id uuid not null,  -- El negocio. No se llama tenant_id: esta tabla es del plano de control.
+  intentado_en timestamp with time zone not null,  -- Cuándo se planeó la última consulta.
+  creado_en timestamp with time zone not null,  -- Cuándo se planeó la primera. Lo pone la base.
+  creado_por uuid,  -- Siempre vacío: la escribe el trabajo, sin cuenta. Lo pone la base.
+  actualizado_en timestamp with time zone not null,  -- Cuándo cambió. Lo pone la base.
+  actualizado_por uuid,  -- Siempre vacío: la escribe el trabajo, sin cuenta. Lo pone la base.
+  version integer not null,  -- Sube en cada cambio. La pone la base.
+  estado text not null default 'activo'::text  -- activo: se muestra y cuenta en los reportes. inactivo: se muestra y no cuenta. eliminado: no se muestra. La fila nunca se borra.
+);
+-- regla intento_de_revisar_ruc_estado_valido: CHECK ((estado = ANY (ARRAY['activo'::text, 'inactivo'::text, 'eliminado'::text])))
+-- regla intento_de_revisar_ruc_negocio_fkey: FOREIGN KEY (negocio_id) REFERENCES nucleo.tenant(id) ON DELETE RESTRICT
+-- regla intento_de_revisar_ruc_pkey: PRIMARY KEY (negocio_id)
+CREATE UNIQUE INDEX intento_de_revisar_ruc_pkey ON control.intento_de_revisar_ruc USING btree (negocio_id);
+CREATE TRIGGER sello BEFORE INSERT OR UPDATE ON control.intento_de_revisar_ruc FOR EACH ROW EXECUTE FUNCTION nucleo.sellar_fila_de_control();
+CREATE TRIGGER sin_borrar BEFORE DELETE ON control.intento_de_revisar_ruc FOR EACH ROW EXECUTE FUNCTION nucleo.rechazar_borrado();
+CREATE TRIGGER sin_vaciar BEFORE TRUNCATE ON control.intento_de_revisar_ruc FOR EACH STATEMENT EXECUTE FUNCTION nucleo.rechazar_borrado();
+-- permisos: solo su dueño
+
+-- tabla control.lectura_del_equipo (clase control; seguridad por fila: no): Cada lectura del equipo de Coddvisor: quién, cuándo y por qué puerta (RF-TAL-06). Solo se anexa; la escribe la misma puerta que entrega, antes de entregar.
+create table control.lectura_del_equipo (
+  id uuid not null,  -- UUIDv7.
+  cuenta_id uuid not null,  -- Quién leyó.
+  revision_id uuid,  -- El caso que leyó. Vacío cuando leyó la cola.
+  puerta text not null,  -- Por qué puerta: cola (la lista) o caso (un aviso con su negocio).
+  creado_en timestamp with time zone not null default now(),  -- Cuándo leyó.
+  estado text not null default 'activo'::text  -- activo: se muestra y cuenta en los reportes. inactivo: se muestra y no cuenta. eliminado: no se muestra. La fila nunca se borra.
+);
+-- regla lectura_del_equipo_caso_con_revision: CHECK (((puerta = 'caso'::text) = (revision_id IS NOT NULL)))
+-- regla lectura_del_equipo_cuenta_fkey: FOREIGN KEY (cuenta_id) REFERENCES control.cuenta(id) ON DELETE RESTRICT
+-- regla lectura_del_equipo_estado_valido: CHECK ((estado = ANY (ARRAY['activo'::text, 'inactivo'::text, 'eliminado'::text])))
+-- regla lectura_del_equipo_pkey: PRIMARY KEY (id)
+-- regla lectura_del_equipo_puerta_valida: CHECK ((puerta = ANY (ARRAY['cola'::text, 'caso'::text])))
+-- regla lectura_del_equipo_revision_fkey: FOREIGN KEY (revision_id) REFERENCES control.revision_del_equipo(id) ON DELETE RESTRICT
+CREATE INDEX lectura_del_equipo_cuenta ON control.lectura_del_equipo USING btree (cuenta_id, creado_en);
+CREATE UNIQUE INDEX lectura_del_equipo_pkey ON control.lectura_del_equipo USING btree (id);
+CREATE INDEX lectura_del_equipo_revision ON control.lectura_del_equipo USING btree (revision_id);
+CREATE TRIGGER inmutable BEFORE UPDATE ON control.lectura_del_equipo FOR EACH ROW EXECUTE FUNCTION nucleo.rechazar_cambio_en_libro();
+CREATE TRIGGER sin_borrar BEFORE DELETE ON control.lectura_del_equipo FOR EACH ROW EXECUTE FUNCTION nucleo.rechazar_borrado();
+CREATE TRIGGER sin_vaciar BEFORE TRUNCATE ON control.lectura_del_equipo FOR EACH STATEMENT EXECUTE FUNCTION nucleo.rechazar_borrado();
+-- permisos: solo su dueño
+
+-- tabla control.llave_del_portero (clase control; seguridad por fila: no): El resumen (SHA-256) de la llave con que el servidor abre el portero. La llave vive en el entorno del servidor, nunca en el repositorio ni en la base.
+create table control.llave_del_portero (
+  id uuid not null,  -- UUIDv7.
+  resumen text not null,  -- SHA-256 en hexadecimal de la llave.
+  vigente_desde timestamp with time zone not null default now(),  -- Desde cuándo vale.
+  vigente_hasta timestamp with time zone,  -- Hasta cuándo vale, sin incluirlo. Vacío: sin fin. Dos vigentes a la vez permiten cambiar la llave sin cortar el servicio.
+  creado_en timestamp with time zone not null default now(),  -- Cuándo se anotó.
+  estado text not null default 'activo'::text  -- activo: se muestra y cuenta en los reportes. inactivo: se muestra y no cuenta. eliminado: no se muestra. La fila nunca se borra.
+);
+-- regla llave_del_portero_es_resumen: CHECK ((resumen ~ '^[0-9a-f]{64}$'::text))
+-- regla llave_del_portero_estado_valido: CHECK ((estado = ANY (ARRAY['activo'::text, 'inactivo'::text, 'eliminado'::text])))
+-- regla llave_del_portero_pkey: PRIMARY KEY (id)
+CREATE UNIQUE INDEX llave_del_portero_pkey ON control.llave_del_portero USING btree (id);
+CREATE TRIGGER sin_borrar BEFORE DELETE ON control.llave_del_portero FOR EACH ROW EXECUTE FUNCTION nucleo.rechazar_borrado();
+CREATE TRIGGER sin_vaciar BEFORE TRUNCATE ON control.llave_del_portero FOR EACH STATEMENT EXECUTE FUNCTION nucleo.rechazar_borrado();
+-- permisos: solo su dueño
+
+-- tabla control.membresia_de_cuenta (clase control; seguridad por fila: no): El índice de en qué negocios tiene membresía cada cuenta, copia de identidad.membresia que escribe su disparador en la misma transacción. Existe porque identidad.membresia esconde, por la seguridad por fila, las membresías de otros negocios: así una puerta sabe si una cuenta es integrante sin abrir cada negocio.
+create table control.membresia_de_cuenta (
+  negocio_id uuid not null,  -- El negocio. No se llama tenant_id: esta tabla es del plano de control.
+  membresia_id uuid not null,  -- La membresía (identidad.membresia). Sin clave foránea: identidad es otro módulo (05, regla 2); la escribe su disparador en la misma transacción.
+  cuenta_id uuid not null,  -- La cuenta.
+  situacion_de_la_membresia text not null,  -- Copia de identidad.membresia.situacion.
+  estado_de_la_membresia text not null,  -- Copia de identidad.membresia.estado.
+  creado_en timestamp with time zone not null default now(),  -- Cuándo se copió por primera vez. Lo pone la base.
+  creado_por uuid,  -- Quién creó la membresía, si actuó una cuenta abierta por el portero. Lo pone la base.
+  actualizado_en timestamp with time zone not null default now(),  -- Cuándo se copió por última vez. Lo pone la base.
+  actualizado_por uuid,  -- Quién cambió la membresía por última vez, si actuó una cuenta abierta por el portero. Lo pone la base.
+  version integer not null default 1,  -- Sube en cada cambio. La pone la base.
+  estado text not null default 'activo'::text  -- activo: se muestra y cuenta en los reportes. inactivo: se muestra y no cuenta. eliminado: no se muestra. La fila nunca se borra.
+);
+-- regla membresia_de_cuenta_actualizado_por_fkey: FOREIGN KEY (actualizado_por) REFERENCES control.cuenta(id) ON DELETE RESTRICT
+-- regla membresia_de_cuenta_creado_por_fkey: FOREIGN KEY (creado_por) REFERENCES control.cuenta(id) ON DELETE RESTRICT
+-- regla membresia_de_cuenta_cuenta_fkey: FOREIGN KEY (cuenta_id) REFERENCES control.cuenta(id) ON DELETE RESTRICT
+-- regla membresia_de_cuenta_estado_valido: CHECK ((estado = ANY (ARRAY['activo'::text, 'inactivo'::text, 'eliminado'::text])))
+-- regla membresia_de_cuenta_pkey: PRIMARY KEY (negocio_id, membresia_id)
+CREATE INDEX membresia_de_cuenta_activa ON control.membresia_de_cuenta USING btree (cuenta_id) WHERE (situacion_de_la_membresia = 'activa'::text);
+CREATE INDEX membresia_de_cuenta_cuenta ON control.membresia_de_cuenta USING btree (cuenta_id);
+CREATE UNIQUE INDEX membresia_de_cuenta_pkey ON control.membresia_de_cuenta USING btree (negocio_id, membresia_id);
+CREATE TRIGGER sello BEFORE INSERT OR UPDATE ON control.membresia_de_cuenta FOR EACH ROW EXECUTE FUNCTION nucleo.sellar_fila_de_control();
+CREATE TRIGGER sin_borrar BEFORE DELETE ON control.membresia_de_cuenta FOR EACH ROW EXECUTE FUNCTION nucleo.rechazar_borrado();
+CREATE TRIGGER sin_vaciar BEFORE TRUNCATE ON control.membresia_de_cuenta FOR EACH STATEMENT EXECUTE FUNCTION nucleo.rechazar_borrado();
+-- permisos: solo su dueño
+
+-- tabla control.olvido (clase control; seguridad por fila: no): Cada persona olvidada, solo por el resumen (SHA-256) del id de su cuenta, para volver a olvidarla después de restaurar una copia (RF-TAL-16). Se guarda también fuera de la base. Solo se anexa.
+create table control.olvido (
+  id uuid not null,  -- UUIDv7.
+  resumen text not null,  -- SHA-256 en hexadecimal del id de la cuenta olvidada.
+  olvidado_en timestamp with time zone not null default now(),  -- Cuándo se olvidó por primera vez.
+  creado_en timestamp with time zone not null default now(),  -- Cuándo se anotó.
+  estado text not null default 'activo'::text  -- activo: se muestra y cuenta en los reportes. inactivo: se muestra y no cuenta. eliminado: no se muestra. La fila nunca se borra.
+);
+-- regla olvido_es_resumen: CHECK ((resumen ~ '^[0-9a-f]{64}$'::text))
+-- regla olvido_estado_valido: CHECK ((estado = ANY (ARRAY['activo'::text, 'inactivo'::text, 'eliminado'::text])))
+-- regla olvido_pkey: PRIMARY KEY (id)
+-- regla olvido_resumen_key: UNIQUE (resumen)
+CREATE UNIQUE INDEX olvido_pkey ON control.olvido USING btree (id);
+CREATE UNIQUE INDEX olvido_resumen_key ON control.olvido USING btree (resumen);
+CREATE TRIGGER inmutable BEFORE UPDATE ON control.olvido FOR EACH ROW EXECUTE FUNCTION nucleo.rechazar_cambio_en_libro();
+CREATE TRIGGER sin_borrar BEFORE DELETE ON control.olvido FOR EACH ROW EXECUTE FUNCTION nucleo.rechazar_borrado();
+CREATE TRIGGER sin_vaciar BEFORE TRUNCATE ON control.olvido FOR EACH STATEMENT EXECUTE FUNCTION nucleo.rechazar_borrado();
+-- permisos: solo su dueño
+
+-- tabla control.postulacion_vista (clase control; seguridad por fila: no): Cada lectura de una postulación por un negocio: quién, cuándo, por qué puerta y si gastó una lectura del día (RF-TAL-10). La escribe la puerta antes de entregar. Se anexa, y lo único que se edita es vaciar la postulación al olvidar a la persona: la lectura sigue contada. Lleva sus sellos (BD-09).
+create table control.postulacion_vista (
+  id uuid not null,  -- UUIDv7.
+  negocio_id uuid not null,  -- El negocio que leyó. No se llama tenant_id: esta tabla es del plano de control.
+  postulacion_id uuid,  -- La postulación leída. Vacía al olvidar a la persona.
+  membresia_id uuid not null,  -- La membresía del integrante que leyó (identidad.membresia, del mismo negocio). Sin clave foránea: identidad es otro módulo (05, regla 2); la toma la puerta de la membresía activa de quien lee.
+  leido_en timestamp with time zone not null,  -- Cuándo leyó.
+  fecha_local date not null,  -- El día de la lectura en el huso horario del local del aviso: el de las lecturas del día.
+  gasta_cupo boolean not null,  -- Si gastó una lectura del día. Releer la misma postulación el mismo día no gasta otra.
+  puerta text not null,  -- Por qué puerta leyó: leer_postulaciones (la copia), contacto (el celular, con la entrevista aceptada) o conversacion (los mensajes). Solo leer_postulaciones gasta lecturas.
+  creado_en timestamp with time zone not null default now(),  -- Cuándo se anotó. Lo pone la base.
+  creado_por uuid,  -- Quién la anotó: la cuenta abierta por el portero. Lo pone la base.
+  actualizado_en timestamp with time zone not null default now(),  -- Cuándo cambió por última vez (al olvidar a la persona). Lo pone la base.
+  actualizado_por uuid,  -- Quién la cambió por última vez: la cuenta abierta por el portero. Vacío al olvidar a la persona: olvidar sella como el sistema. Lo pone la base.
+  version integer not null default 1,  -- Sube en cada cambio. La pone la base.
+  estado text not null default 'activo'::text  -- activo: se muestra y cuenta en los reportes. inactivo: se muestra y no cuenta. eliminado: no se muestra. La fila nunca se borra.
+);
+-- regla postulacion_vista_actualizado_por_fkey: FOREIGN KEY (actualizado_por) REFERENCES control.cuenta(id) ON DELETE RESTRICT
+-- regla postulacion_vista_creado_por_fkey: FOREIGN KEY (creado_por) REFERENCES control.cuenta(id) ON DELETE RESTRICT
+-- regla postulacion_vista_estado_valido: CHECK ((estado = ANY (ARRAY['activo'::text, 'inactivo'::text, 'eliminado'::text])))
+-- regla postulacion_vista_negocio_fkey: FOREIGN KEY (negocio_id) REFERENCES nucleo.tenant(id) ON DELETE RESTRICT
+-- regla postulacion_vista_pkey: PRIMARY KEY (id)
+-- regla postulacion_vista_postulacion_fkey: FOREIGN KEY (postulacion_id) REFERENCES empleo.postulacion(id) ON DELETE RESTRICT
+-- regla postulacion_vista_puerta_valida: CHECK ((puerta = ANY (ARRAY['leer_postulaciones'::text, 'contacto'::text, 'conversacion'::text])))
+-- regla postulacion_vista_sin_cupo_fuera_de_leer: CHECK (((puerta = 'leer_postulaciones'::text) OR (NOT gasta_cupo)))
+CREATE INDEX postulacion_vista_del_dia ON control.postulacion_vista USING btree (negocio_id, fecha_local) WHERE gasta_cupo;
+CREATE INDEX postulacion_vista_leida ON control.postulacion_vista USING btree (leido_en) WHERE (postulacion_id IS NOT NULL);
+CREATE INDEX postulacion_vista_membresia ON control.postulacion_vista USING btree (negocio_id, membresia_id);
+CREATE UNIQUE INDEX postulacion_vista_pkey ON control.postulacion_vista USING btree (id);
+CREATE INDEX postulacion_vista_postulacion ON control.postulacion_vista USING btree (postulacion_id);
+CREATE UNIQUE INDEX postulacion_vista_una_por_dia ON control.postulacion_vista USING btree (negocio_id, postulacion_id, fecha_local, puerta) WHERE (puerta = ANY (ARRAY['contacto'::text, 'conversacion'::text]));
+CREATE UNIQUE INDEX postulacion_vista_una_que_gasta ON control.postulacion_vista USING btree (negocio_id, postulacion_id, fecha_local) WHERE gasta_cupo;
+CREATE TRIGGER inmutable BEFORE UPDATE ON control.postulacion_vista FOR EACH ROW WHEN (((new.postulacion_id IS NOT NULL) OR (((((((((new.id IS DISTINCT FROM old.id) OR (new.negocio_id IS DISTINCT FROM old.negocio_id)) OR (new.membresia_id IS DISTINCT FROM old.membresia_id)) OR (new.leido_en IS DISTINCT FROM old.leido_en)) OR (new.fecha_local IS DISTINCT FROM old.fecha_local)) OR (new.gasta_cupo IS DISTINCT FROM old.gasta_cupo)) OR (new.puerta IS DISTINCT FROM old.puerta)) OR (new.estado IS DISTINCT FROM old.estado)) OR (new.creado_en IS DISTINCT FROM old.creado_en)))) EXECUTE FUNCTION nucleo.rechazar_cambio_en_libro();
+CREATE TRIGGER sello BEFORE INSERT OR UPDATE ON control.postulacion_vista FOR EACH ROW EXECUTE FUNCTION nucleo.sellar_fila_de_control();
+CREATE TRIGGER sin_borrar BEFORE DELETE ON control.postulacion_vista FOR EACH ROW EXECUTE FUNCTION nucleo.rechazar_borrado();
+CREATE TRIGGER sin_vaciar BEFORE TRUNCATE ON control.postulacion_vista FOR EACH STATEMENT EXECUTE FUNCTION nucleo.rechazar_borrado();
+-- permisos: solo su dueño
+
+-- tabla control.proveedor_cuenta (clase control; seguridad por fila: no): La cuenta en cada proveedor. A la persona se la reconoce por (proveedor, id_en_proveedor), nunca por el correo. No tiene columnas para los tokens del proveedor, a propósito.
+create table control.proveedor_cuenta (
+  id uuid not null,  -- UUIDv7 que crea el servidor.
+  cuenta_id uuid not null,  -- La cuenta de Coddvisor.
+  proveedor text not null,  -- El proveedor: google.
+  id_en_proveedor text not null (estadísticas 0),  -- [personal] El identificador de la persona en el proveedor (el sub de Google).
+  alcance text,  -- Lo que se pidió al proveedor: openid, email y profile.
+  creado_en timestamp with time zone not null default now(),  -- Cuándo nació. Lo pone la base.
+  actualizado_en timestamp with time zone not null default now(),  -- Cuándo cambió por última vez. Lo pone la base.
+  estado text not null default 'activo'::text,  -- activo: se muestra y cuenta en los reportes. inactivo: se muestra y no cuenta. eliminado: no se muestra. La fila nunca se borra.
+  creado_por uuid,  -- Quién la creó, si actuó una cuenta abierta por el portero. Vacío cuando escribe Better Auth. Lo pone la base.
+  actualizado_por uuid,  -- Quién la cambió por última vez, si actuó una cuenta abierta por el portero. Lo pone la base.
+  version integer not null default 1  -- Sube en cada cambio. La pone la base.
+);
+-- regla proveedor_cuenta_actualizado_por_fkey: FOREIGN KEY (actualizado_por) REFERENCES control.cuenta(id) ON DELETE RESTRICT
+-- regla proveedor_cuenta_creado_por_fkey: FOREIGN KEY (creado_por) REFERENCES control.cuenta(id) ON DELETE RESTRICT
+-- regla proveedor_cuenta_cuenta_fkey: FOREIGN KEY (cuenta_id) REFERENCES control.cuenta(id) ON DELETE RESTRICT
+-- regla proveedor_cuenta_estado_valido: CHECK ((estado = ANY (ARRAY['activo'::text, 'inactivo'::text, 'eliminado'::text])))
+-- regla proveedor_cuenta_pkey: PRIMARY KEY (id)
+-- regla proveedor_cuenta_unica: UNIQUE (proveedor, id_en_proveedor)
+CREATE INDEX proveedor_cuenta_cuenta ON control.proveedor_cuenta USING btree (cuenta_id);
+CREATE UNIQUE INDEX proveedor_cuenta_pkey ON control.proveedor_cuenta USING btree (id);
+CREATE UNIQUE INDEX proveedor_cuenta_unica ON control.proveedor_cuenta USING btree (proveedor, id_en_proveedor);
+CREATE TRIGGER sello BEFORE INSERT OR UPDATE ON control.proveedor_cuenta FOR EACH ROW EXECUTE FUNCTION nucleo.sellar_fila_de_control();
+CREATE TRIGGER sin_borrar BEFORE DELETE ON control.proveedor_cuenta FOR EACH ROW EXECUTE FUNCTION nucleo.rechazar_borrado();
+CREATE TRIGGER sin_vaciar BEFORE TRUNCATE ON control.proveedor_cuenta FOR EACH STATEMENT EXECUTE FUNCTION nucleo.rechazar_borrado();
+-- permisos de coddvisor_autenticacion: INSERT, SELECT, UPDATE
+
+-- tabla control.reporte_contado_de_cuenta (clase control; seguridad por fila: no): Cada reporte con cuenta que llegó pasado el tope del aviso (RF-TAL-17): solo se contó en control.reportes_del_dia, y aquí queda su cuenta y su hora para que cuente en el tope de la cuenta (talento.reportes_por_cuenta_al_dia). Sin el aviso, sin el motivo y nunca la IP. Solo se anexa; lo único que cambia es la cuenta, que se vacía al olvidar a la persona o cuando ya pasó el día que cuenta.
+create table control.reporte_contado_de_cuenta (
+  id uuid not null,  -- UUIDv7.
+  cuenta_id uuid,  -- La cuenta que reportó. Vacía si se olvidó a la persona o si ya pasó el día que cuenta para su tope. El equipo nunca la ve.
+  reportado_en timestamp with time zone not null,  -- Cuándo reportó.
+  creado_en timestamp with time zone not null,  -- Cuándo se anotó. Lo pone la base.
+  creado_por uuid,  -- Siempre vacío: la puerta lo escribe sin cuenta. Lo pone la base.
+  actualizado_en timestamp with time zone not null,  -- Cuándo cambió (solo al vaciar la cuenta). Lo pone la base.
+  actualizado_por uuid,  -- Siempre vacío: se vacía como el sistema. Lo pone la base.
+  version integer not null,  -- Sube en cada cambio. La pone la base.
+  estado text not null default 'activo'::text  -- activo: se muestra y cuenta en los reportes. inactivo: se muestra y no cuenta. eliminado: no se muestra. La fila nunca se borra.
+);
+-- regla reporte_contado_de_cuenta_cuenta_fkey: FOREIGN KEY (cuenta_id) REFERENCES control.cuenta(id) ON DELETE RESTRICT
+-- regla reporte_contado_de_cuenta_estado_valido: CHECK ((estado = ANY (ARRAY['activo'::text, 'inactivo'::text, 'eliminado'::text])))
+-- regla reporte_contado_de_cuenta_pkey: PRIMARY KEY (id)
+CREATE INDEX reporte_contado_con_cuenta ON control.reporte_contado_de_cuenta USING btree (reportado_en) WHERE (cuenta_id IS NOT NULL);
+CREATE UNIQUE INDEX reporte_contado_de_cuenta_pkey ON control.reporte_contado_de_cuenta USING btree (id);
+CREATE INDEX reporte_contado_de_la_cuenta ON control.reporte_contado_de_cuenta USING btree (cuenta_id, reportado_en) WHERE (cuenta_id IS NOT NULL);
+CREATE TRIGGER sello BEFORE INSERT OR UPDATE ON control.reporte_contado_de_cuenta FOR EACH ROW EXECUTE FUNCTION nucleo.sellar_fila_de_control();
+CREATE TRIGGER sin_borrar BEFORE DELETE ON control.reporte_contado_de_cuenta FOR EACH ROW EXECUTE FUNCTION nucleo.rechazar_borrado();
+CREATE TRIGGER sin_vaciar BEFORE TRUNCATE ON control.reporte_contado_de_cuenta FOR EACH STATEMENT EXECUTE FUNCTION nucleo.rechazar_borrado();
+CREATE TRIGGER solo_vacia_la_cuenta BEFORE UPDATE ON control.reporte_contado_de_cuenta FOR EACH ROW EXECUTE FUNCTION empleo.reporte_contado_solo_vacia_la_cuenta();
+-- permisos: solo su dueño
+
+-- tabla control.reporte_de_aviso (clase control; seguridad por fila: no): Cada reporte de un aviso (RF-TAL-17): el motivo de la lista cerrada, de dónde vino y el caso de la cola al que se sumó. Nunca la IP ni un texto libre. Solo se anexa; lo único que cambia es la cuenta, que se vacía al olvidar a la persona. El equipo ve cuántos hubo por motivo, nunca quién reportó.
+create table control.reporte_de_aviso (
+  id uuid not null,  -- UUIDv7.
+  op_id uuid not null,  -- El número de la operación, que manda quien reporta: repetirlo con lo mismo responde lo mismo y no suma otro reporte; con otros datos, CV051.
+  aviso_publicado_id uuid not null,  -- El aviso público reportado.
+  negocio_id uuid not null,  -- El negocio del aviso. No se llama tenant_id: esta tabla es del plano de control.
+  revision_id uuid not null,  -- El caso de la cola del equipo al que se sumó.
+  motivo_codigo text not null,  -- El motivo, de empleo.motivo_de_reporte.
+  origen text not null,  -- De dónde vino: ficha (la ficha pública, con cuenta o sin ella) o postulacion (Mis postulaciones, decisión D5).
+  numero_de_version integer not null,  -- La versión publicada del aviso que se reportó: si el aviso cambia de versión, un reporte después de desestimar abre un caso nuevo (D4).
+  cuenta_id uuid,  -- La cuenta de quien reportó, si entró. Vacía si reportó sin entrar o si se olvidó a la persona. Cuenta el tope por cuenta (talento.reportes_por_cuenta_al_dia); el equipo nunca la ve.
+  reportado_en timestamp with time zone not null,  -- Cuándo reportó.
+  creado_en timestamp with time zone not null,  -- Cuándo se anotó. Lo pone la base.
+  creado_por uuid,  -- Siempre vacío: la puerta lo escribe sin cuenta, para que nunca diga quién reportó. Lo pone la base.
+  actualizado_en timestamp with time zone not null,  -- Cuándo cambió (solo al vaciar la cuenta). Lo pone la base.
+  actualizado_por uuid,  -- Siempre vacío: olvidar sella como el sistema. Lo pone la base.
+  version integer not null,  -- Sube en cada cambio. La pone la base.
+  estado text not null default 'activo'::text  -- activo: se muestra y cuenta en los reportes. inactivo: se muestra y no cuenta. eliminado: no se muestra. La fila nunca se borra.
+);
+-- regla reporte_de_aviso_aviso_fkey: FOREIGN KEY (negocio_id, aviso_publicado_id) REFERENCES empleo.aviso(tenant_id, id) ON DELETE RESTRICT
+-- regla reporte_de_aviso_cuenta_fkey: FOREIGN KEY (cuenta_id) REFERENCES control.cuenta(id) ON DELETE RESTRICT
+-- regla reporte_de_aviso_estado_valido: CHECK ((estado = ANY (ARRAY['activo'::text, 'inactivo'::text, 'eliminado'::text])))
+-- regla reporte_de_aviso_motivo_fkey: FOREIGN KEY (motivo_codigo) REFERENCES empleo.motivo_de_reporte(codigo) ON DELETE RESTRICT
+-- regla reporte_de_aviso_origen_valido: CHECK ((origen = ANY (ARRAY['ficha'::text, 'postulacion'::text])))
+-- regla reporte_de_aviso_pkey: PRIMARY KEY (id)
+-- regla reporte_de_aviso_publicado_fkey: FOREIGN KEY (aviso_publicado_id) REFERENCES empleo.aviso_publicado(id) ON DELETE RESTRICT
+-- regla reporte_de_aviso_revision_fkey: FOREIGN KEY (revision_id) REFERENCES control.revision_del_equipo(id) ON DELETE RESTRICT
+-- regla reporte_de_aviso_version_valida: CHECK ((numero_de_version >= 1))
+CREATE INDEX reporte_de_aviso_de_la_cuenta ON control.reporte_de_aviso USING btree (cuenta_id, reportado_en) WHERE (cuenta_id IS NOT NULL);
+CREATE INDEX reporte_de_aviso_del_aviso ON control.reporte_de_aviso USING btree (aviso_publicado_id, reportado_en);
+CREATE INDEX reporte_de_aviso_del_caso ON control.reporte_de_aviso USING btree (revision_id, motivo_codigo);
+CREATE INDEX reporte_de_aviso_del_caso_con_cuenta ON control.reporte_de_aviso USING btree (revision_id) WHERE (cuenta_id IS NOT NULL);
+CREATE INDEX reporte_de_aviso_negocio ON control.reporte_de_aviso USING btree (negocio_id, aviso_publicado_id);
+CREATE UNIQUE INDEX reporte_de_aviso_op_id_unico ON control.reporte_de_aviso USING btree (op_id);
+CREATE UNIQUE INDEX reporte_de_aviso_pkey ON control.reporte_de_aviso USING btree (id);
+CREATE TRIGGER sello BEFORE INSERT OR UPDATE ON control.reporte_de_aviso FOR EACH ROW EXECUTE FUNCTION nucleo.sellar_fila_de_control();
+CREATE TRIGGER sin_borrar BEFORE DELETE ON control.reporte_de_aviso FOR EACH ROW EXECUTE FUNCTION nucleo.rechazar_borrado();
+CREATE TRIGGER sin_vaciar BEFORE TRUNCATE ON control.reporte_de_aviso FOR EACH STATEMENT EXECUTE FUNCTION nucleo.rechazar_borrado();
+CREATE TRIGGER solo_vacia_la_cuenta BEFORE UPDATE ON control.reporte_de_aviso FOR EACH ROW EXECUTE FUNCTION empleo.reporte_solo_vacia_la_cuenta();
+-- permisos: solo su dueño
+
+-- tabla control.reportes_del_dia (clase control; seguridad por fila: no): Los reportes de un aviso que llegaron pasado el tope del día (talento.reportes_por_aviso_al_dia, decisión D3): solo se cuentan por motivo, sin cuenta y sin fila propia, para que una avalancha no llene la base. Su motivo sigue subiendo la gravedad del caso. El equipo ve cuántos fueron. El op_id de lo que solo se cuenta no se guarda: repetirlo suma otra vez (desvío anotado en RF-TAL-17).
+create table control.reportes_del_dia (
+  revision_id uuid not null,  -- El caso al que se sumaron.
+  dia date not null,  -- El día (UTC) en que llegaron.
+  aviso_publicado_id uuid not null,  -- El aviso reportado.
+  motivo_codigo text not null,  -- El motivo, de empleo.motivo_de_reporte.
+  de_mas integer not null,  -- Cuántos llegaron pasado el tope ese día.
+  creado_en timestamp with time zone not null,  -- Cuándo llegó el primero de más. Lo pone la base.
+  creado_por uuid,  -- Siempre vacío: se escribe sin cuenta. Lo pone la base.
+  actualizado_en timestamp with time zone not null,  -- Cuándo llegó el último de más. Lo pone la base.
+  actualizado_por uuid,  -- Siempre vacío: se escribe sin cuenta. Lo pone la base.
+  version integer not null,  -- Sube en cada cambio. La pone la base.
+  estado text not null default 'activo'::text  -- activo: se muestra y cuenta en los reportes. inactivo: se muestra y no cuenta. eliminado: no se muestra. La fila nunca se borra.
+);
+-- regla reportes_del_dia_aviso_fkey: FOREIGN KEY (aviso_publicado_id) REFERENCES empleo.aviso_publicado(id) ON DELETE RESTRICT
+-- regla reportes_del_dia_de_mas_valido: CHECK ((de_mas >= 1))
+-- regla reportes_del_dia_estado_valido: CHECK ((estado = ANY (ARRAY['activo'::text, 'inactivo'::text, 'eliminado'::text])))
+-- regla reportes_del_dia_motivo_fkey: FOREIGN KEY (motivo_codigo) REFERENCES empleo.motivo_de_reporte(codigo) ON DELETE RESTRICT
+-- regla reportes_del_dia_pkey: PRIMARY KEY (revision_id, dia, motivo_codigo)
+-- regla reportes_del_dia_revision_fkey: FOREIGN KEY (revision_id) REFERENCES control.revision_del_equipo(id) ON DELETE RESTRICT
+CREATE INDEX reportes_del_dia_aviso ON control.reportes_del_dia USING btree (aviso_publicado_id, dia);
+CREATE UNIQUE INDEX reportes_del_dia_pkey ON control.reportes_del_dia USING btree (revision_id, dia, motivo_codigo);
+CREATE TRIGGER sello BEFORE INSERT OR UPDATE ON control.reportes_del_dia FOR EACH ROW EXECUTE FUNCTION nucleo.sellar_fila_de_control();
+CREATE TRIGGER sin_borrar BEFORE DELETE ON control.reportes_del_dia FOR EACH ROW EXECUTE FUNCTION nucleo.rechazar_borrado();
+CREATE TRIGGER sin_vaciar BEFORE TRUNCATE ON control.reportes_del_dia FOR EACH STATEMENT EXECUTE FUNCTION nucleo.rechazar_borrado();
+-- permisos: solo su dueño
+
+-- tabla control.revision_del_equipo (clase control; seguridad por fila: no): La cola del equipo de Coddvisor: el primer aviso de cada negocio espera aquí su lectura (RF-TAL-06, decisión D4), entra el negocio que cancela demasiadas entrevistas aceptadas (RF-TAL-14, decisión 2 del 7-dic-2026) y el aviso reportado (RF-TAL-17). Rechazar lleva un motivo de la lista cerrada. Un caso pendiente por negocio, aviso y motivo de entrada.
+create table control.revision_del_equipo (
+  id uuid not null,  -- UUIDv7.
+  negocio_id uuid not null,  -- El negocio del aviso.
+  aviso_id uuid not null,  -- El aviso que espera (primer_aviso o aviso_retirado), el de la última entrevista cancelada (cancelaciones) o el reportado (reporte).
+  motivo_de_entrada text not null,  -- Por qué entró a la cola: primer_aviso (espera su lectura), cancelaciones (el negocio canceló demasiadas entrevistas aceptadas; el aviso es el de la última) reporte (alguien reportó el aviso, RF-TAL-17; sus reportes están en control.reporte_de_aviso) o aviso_retirado (el negocio vuelve a publicar un aviso que el equipo retiró por un reporte: espera su lectura como un primer aviso).
+  situacion text not null default 'pendiente'::text,  -- pendiente, aprobada, rechazada o retirada (el negocio cerró el aviso mientras esperaba). En un reporte, aprobada es desestimado (el aviso sigue a la vista) y rechazada es el aviso retirado. Su ciclo de vida, aparte de estado.
+  motivo_codigo text,  -- El motivo del rechazo, de la lista cerrada. Vacío si no se rechazó.
+  resuelto_por uuid,  -- La cuenta del equipo que la resolvió.
+  resuelto_en timestamp with time zone,  -- Cuándo se resolvió.
+  creado_en timestamp with time zone not null,  -- Cuándo entró a la cola. Lo pone la base.
+  creado_por uuid,  -- Quién publicó el aviso. Vacío en un caso de reporte: nunca dice quién reportó. Lo pone la base.
+  actualizado_en timestamp with time zone not null,  -- Cuándo cambió por última vez. Lo pone la base.
+  actualizado_por uuid,  -- Quién la cambió por última vez. Lo pone la base.
+  version integer not null,  -- Sube en cada cambio. La pone la base.
+  estado text not null default 'activo'::text,  -- activo: se muestra y cuenta en los reportes. inactivo: se muestra y no cuenta. eliminado: no se muestra. La fila nunca se borra.
+  gravedad smallint not null default 0  -- La gravedad del motivo más grave de sus reportes (empleo.motivo_de_reporte.gravedad), que sube con cada reporte; cero en un caso sin reportes. La cola muestra primero el más grave (D1).
+);
+-- regla revision_del_equipo_actualizado_por_fkey: FOREIGN KEY (actualizado_por) REFERENCES control.cuenta(id) ON DELETE RESTRICT
+-- regla revision_del_equipo_aviso_fkey: FOREIGN KEY (negocio_id, aviso_id) REFERENCES empleo.aviso(tenant_id, id) ON DELETE RESTRICT
+-- regla revision_del_equipo_creado_por_fkey: FOREIGN KEY (creado_por) REFERENCES control.cuenta(id) ON DELETE RESTRICT
+-- regla revision_del_equipo_entrada_valida: CHECK ((motivo_de_entrada = ANY (ARRAY['primer_aviso'::text, 'cancelaciones'::text, 'reporte'::text, 'aviso_retirado'::text])))
+-- regla revision_del_equipo_estado_valido: CHECK ((estado = ANY (ARRAY['activo'::text, 'inactivo'::text, 'eliminado'::text])))
+-- regla revision_del_equipo_gravedad_valida: CHECK ((gravedad >= 0))
+-- regla revision_del_equipo_pkey: PRIMARY KEY (id)
+-- regla revision_del_equipo_resolucion: CHECK ((((situacion = 'pendiente'::text) AND (resuelto_por IS NULL) AND (resuelto_en IS NULL) AND (motivo_codigo IS NULL)) OR ((situacion = 'aprobada'::text) AND (resuelto_por IS NOT NULL) AND (resuelto_en IS NOT NULL) AND (motivo_codigo IS NULL)) OR ((situacion = 'rechazada'::text) AND (resuelto_por IS NOT NULL) AND (resuelto_en IS NOT NULL) AND (motivo_codigo IS NOT NULL)) OR ((situacion = 'retirada'::text) AND (resuelto_en IS NOT NULL) AND (motivo_codigo IS NULL))))
+-- regla revision_del_equipo_resuelto_por_fkey: FOREIGN KEY (resuelto_por) REFERENCES control.cuenta(id) ON DELETE RESTRICT
+-- regla revision_del_equipo_situacion_valida: CHECK ((situacion = ANY (ARRAY['pendiente'::text, 'aprobada'::text, 'rechazada'::text, 'retirada'::text])))
+CREATE INDEX revision_del_equipo_aviso ON control.revision_del_equipo USING btree (negocio_id, aviso_id);
+CREATE UNIQUE INDEX revision_del_equipo_cancelaciones_pendiente ON control.revision_del_equipo USING btree (negocio_id) WHERE ((motivo_de_entrada = 'cancelaciones'::text) AND (situacion = 'pendiente'::text) AND (estado = 'activo'::text));
+CREATE INDEX revision_del_equipo_cancelaciones_resueltas ON control.revision_del_equipo USING btree (negocio_id, resuelto_en) WHERE ((motivo_de_entrada = 'cancelaciones'::text) AND (situacion <> 'pendiente'::text));
+CREATE INDEX revision_del_equipo_cola_por_gravedad ON control.revision_del_equipo USING btree (gravedad DESC, creado_en, id) WHERE ((situacion = 'pendiente'::text) AND (estado = 'activo'::text));
+CREATE UNIQUE INDEX revision_del_equipo_pkey ON control.revision_del_equipo USING btree (id);
+CREATE UNIQUE INDEX revision_del_equipo_una_pendiente_por_motivo ON control.revision_del_equipo USING btree (negocio_id, aviso_id, motivo_de_entrada) WHERE ((situacion = 'pendiente'::text) AND (estado = 'activo'::text));
+CREATE TRIGGER sello BEFORE INSERT OR UPDATE ON control.revision_del_equipo FOR EACH ROW EXECUTE FUNCTION nucleo.sellar_fila_de_control();
+CREATE TRIGGER sin_borrar BEFORE DELETE ON control.revision_del_equipo FOR EACH ROW EXECUTE FUNCTION nucleo.rechazar_borrado();
+CREATE TRIGGER sin_vaciar BEFORE TRUNCATE ON control.revision_del_equipo FOR EACH STATEMENT EXECUTE FUNCTION nucleo.rechazar_borrado();
+-- permisos: solo su dueño
+
+-- tabla control.secreto_del_portero (clase control; seguridad por fila: no): El secreto con que la base firma el contexto de cada transacción. Lo crea la base al migrar, nunca sale de ella y nadie lo lee: solo las funciones del contexto.
+create table control.secreto_del_portero (
+  id uuid not null,  -- UUIDv7.
+  valor text not null,  -- El secreto, al azar. Una sola fila activa.
+  creado_en timestamp with time zone not null default now(),  -- Cuándo se creó.
+  estado text not null default 'activo'::text  -- activo: se muestra y cuenta en los reportes. inactivo: se muestra y no cuenta. eliminado: no se muestra. La fila nunca se borra.
+);
+-- regla secreto_del_portero_estado_valido: CHECK ((estado = ANY (ARRAY['activo'::text, 'inactivo'::text, 'eliminado'::text])))
+-- regla secreto_del_portero_pkey: PRIMARY KEY (id)
+-- regla secreto_del_portero_valor_largo: CHECK ((length(valor) >= 64))
+CREATE UNIQUE INDEX secreto_del_portero_pkey ON control.secreto_del_portero USING btree (id);
+CREATE UNIQUE INDEX secreto_del_portero_uno ON control.secreto_del_portero USING btree ((true)) WHERE (estado = 'activo'::text);
+CREATE TRIGGER sin_borrar BEFORE DELETE ON control.secreto_del_portero FOR EACH ROW EXECUTE FUNCTION nucleo.rechazar_borrado();
+CREATE TRIGGER sin_vaciar BEFORE TRUNCATE ON control.secreto_del_portero FOR EACH STATEMENT EXECUTE FUNCTION nucleo.rechazar_borrado();
+-- permisos: solo su dueño
+
+-- tabla control.segundo_paso (clase control; seguridad por fila: no): La app de códigos de cada cuenta que la anotó: obligatoria para el equipo de Coddvisor, y para lo que da acceso en un negocio (invitar, cambiar el rol, reactivar). El secreto lo cifra el servidor con su llave: con la base en la mano no se generan códigos.
+create table control.segundo_paso (
+  id uuid not null,  -- UUIDv7.
+  cuenta_id uuid not null,  -- La cuenta de la persona del equipo.
+  secreto_cifrado text not null (estadísticas 0),  -- [sensible] El secreto de la app de códigos, cifrado con la llave del servidor (AES-256-GCM). Nunca en claro.
+  situacion text not null default 'pendiente'::text,  -- pendiente (se anotó y falta confirmarlo con un código) o activo.
+  ultimo_paso bigint not null default 0,  -- El último paso de 30 segundos que se usó: un código no sirve dos veces.
+  intentos_fallidos smallint not null default 0,  -- Códigos equivocados seguidos desde el último bueno o el último bloqueo.
+  bloqueado_hasta timestamp with time zone,  -- Hasta cuándo no se acepta ningún código, ni el bueno. Vacío si no está bloqueada.
+  creado_en timestamp with time zone not null,  -- Cuándo se anotó. Lo pone la base.
+  creado_por uuid,  -- Quién lo anotó. Lo pone la base.
+  actualizado_en timestamp with time zone not null,  -- Cuándo cambió por última vez. Lo pone la base.
+  actualizado_por uuid,  -- Quién lo cambió por última vez. Lo pone la base.
+  version integer not null,  -- Sube en cada cambio. La pone la base.
+  estado text not null default 'activo'::text  -- activo: se muestra y cuenta en los reportes. inactivo: se muestra y no cuenta. eliminado: no se muestra. La fila nunca se borra.
+);
+-- regla segundo_paso_actualizado_por_fkey: FOREIGN KEY (actualizado_por) REFERENCES control.cuenta(id) ON DELETE RESTRICT
+-- regla segundo_paso_creado_por_fkey: FOREIGN KEY (creado_por) REFERENCES control.cuenta(id) ON DELETE RESTRICT
+-- regla segundo_paso_cuenta_fkey: FOREIGN KEY (cuenta_id) REFERENCES control.cuenta(id) ON DELETE RESTRICT
+-- regla segundo_paso_estado_valido: CHECK ((estado = ANY (ARRAY['activo'::text, 'inactivo'::text, 'eliminado'::text])))
+-- regla segundo_paso_intentos_validos: CHECK ((intentos_fallidos >= 0))
+-- regla segundo_paso_pkey: PRIMARY KEY (id)
+-- regla segundo_paso_secreto_presente: CHECK ((btrim(secreto_cifrado) <> ''::text))
+-- regla segundo_paso_situacion_valida: CHECK ((situacion = ANY (ARRAY['pendiente'::text, 'activo'::text])))
+-- regla segundo_paso_ultimo_paso_valido: CHECK ((ultimo_paso >= 0))
+CREATE UNIQUE INDEX segundo_paso_pkey ON control.segundo_paso USING btree (id);
+CREATE UNIQUE INDEX segundo_paso_uno_por_cuenta ON control.segundo_paso USING btree (cuenta_id) WHERE (estado = 'activo'::text);
+CREATE TRIGGER sello BEFORE INSERT OR UPDATE ON control.segundo_paso FOR EACH ROW EXECUTE FUNCTION nucleo.sellar_fila_de_control();
+CREATE TRIGGER sin_borrar BEFORE DELETE ON control.segundo_paso FOR EACH ROW EXECUTE FUNCTION nucleo.rechazar_borrado();
+CREATE TRIGGER sin_vaciar BEFORE TRUNCATE ON control.segundo_paso FOR EACH STATEMENT EXECUTE FUNCTION nucleo.rechazar_borrado();
+-- permisos: solo su dueño
+
+-- tabla control.segundo_paso_dado (clase control; seguridad por fila: no): Cada vez que una cuenta dio su código en una sesión, y hasta cuándo vale. Solo se anexa.
+create table control.segundo_paso_dado (
+  id uuid not null,  -- UUIDv7.
+  cuenta_id uuid not null,  -- La cuenta.
+  sesion_id uuid not null,  -- La sesión donde lo dio. En otra sesión no vale.
+  vence_en timestamp with time zone not null,  -- Hasta cuándo vale.
+  creado_en timestamp with time zone not null default now(),  -- Cuándo lo dio.
+  estado text not null default 'activo'::text  -- activo: se muestra y cuenta en los reportes. inactivo: se muestra y no cuenta. eliminado: no se muestra. La fila nunca se borra.
+);
+-- regla segundo_paso_dado_cuenta_fkey: FOREIGN KEY (cuenta_id) REFERENCES control.cuenta(id) ON DELETE RESTRICT
+-- regla segundo_paso_dado_estado_valido: CHECK ((estado = ANY (ARRAY['activo'::text, 'inactivo'::text, 'eliminado'::text])))
+-- regla segundo_paso_dado_pkey: PRIMARY KEY (id)
+-- regla segundo_paso_dado_sesion_fkey: FOREIGN KEY (sesion_id) REFERENCES control.sesion(id) ON DELETE RESTRICT
+CREATE INDEX segundo_paso_dado_cuenta ON control.segundo_paso_dado USING btree (cuenta_id);
+CREATE UNIQUE INDEX segundo_paso_dado_pkey ON control.segundo_paso_dado USING btree (id);
+CREATE INDEX segundo_paso_dado_sesion ON control.segundo_paso_dado USING btree (sesion_id, vence_en);
+CREATE TRIGGER inmutable BEFORE UPDATE ON control.segundo_paso_dado FOR EACH ROW EXECUTE FUNCTION nucleo.rechazar_cambio_en_libro();
+CREATE TRIGGER sin_borrar BEFORE DELETE ON control.segundo_paso_dado FOR EACH ROW EXECUTE FUNCTION nucleo.rechazar_borrado();
+CREATE TRIGGER sin_vaciar BEFORE TRUNCATE ON control.segundo_paso_dado FOR EACH STATEMENT EXECUTE FUNCTION nucleo.rechazar_borrado();
+-- permisos: solo su dueño
+
+-- tabla control.sesion (clase control; seguridad por fila: no): Las sesiones. El token se guarda resumido (SHA-256): con la base en la mano no se abre una sesión. Cerrar una sesión es cambiar su estado.
+create table control.sesion (
+  id uuid not null,  -- UUIDv7 que crea el servidor.
+  cuenta_id uuid not null,  -- La cuenta de la sesión.
+  token_resumido text not null,  -- SHA-256 en hexadecimal del token de la cookie. Nunca el token en claro.
+  vence_en timestamp with time zone not null,  -- Cuándo vence.
+  negocio_activo uuid,  -- El negocio que la persona eligió. El portero revisa en cada pedido que su membresía siga vigente; esto solo dice cuál pidió.
+  direccion_ip text,  -- Siempre vacía: la IP va en identidad.entrada_red, con plazo y fuera de esta tabla.
+  agente text (estadísticas 0),  -- [personal] El navegador que abrió la sesión: liga un equipo a una persona.
+  creado_en timestamp with time zone not null default now(),  -- Cuándo nació. Lo pone la base.
+  actualizado_en timestamp with time zone not null default now(),  -- Cuándo cambió por última vez. Lo pone la base.
+  estado text not null default 'activo'::text,  -- activo: se muestra y cuenta en los reportes. inactivo: se muestra y no cuenta. eliminado: no se muestra. La fila nunca se borra.
+  creado_por uuid,  -- Quién la creó, si actuó una cuenta abierta por el portero. Vacío cuando escribe Better Auth. Lo pone la base.
+  actualizado_por uuid,  -- Quién la cambió por última vez, si actuó una cuenta abierta por el portero. Lo pone la base.
+  version integer not null default 1  -- Sube en cada cambio. La pone la base.
+);
+-- regla sesion_actualizado_por_fkey: FOREIGN KEY (actualizado_por) REFERENCES control.cuenta(id) ON DELETE RESTRICT
+-- regla sesion_creado_por_fkey: FOREIGN KEY (creado_por) REFERENCES control.cuenta(id) ON DELETE RESTRICT
+-- regla sesion_cuenta_fkey: FOREIGN KEY (cuenta_id) REFERENCES control.cuenta(id) ON DELETE RESTRICT
+-- regla sesion_estado_valido: CHECK ((estado = ANY (ARRAY['activo'::text, 'inactivo'::text, 'eliminado'::text])))
+-- regla sesion_negocio_activo_fkey: FOREIGN KEY (negocio_activo) REFERENCES nucleo.tenant(id) ON DELETE RESTRICT
+-- regla sesion_pkey: PRIMARY KEY (id)
+-- regla sesion_sin_ip: CHECK ((direccion_ip IS NULL))
+-- regla sesion_token_es_resumen: CHECK ((token_resumido ~ '^[0-9a-f]{64}$'::text))
+-- regla sesion_token_resumido_key: UNIQUE (token_resumido)
+CREATE INDEX sesion_de_la_cuenta ON control.sesion USING btree (cuenta_id, actualizado_en);
+CREATE UNIQUE INDEX sesion_pkey ON control.sesion USING btree (id);
+CREATE UNIQUE INDEX sesion_token_resumido_key ON control.sesion USING btree (token_resumido);
+CREATE INDEX sesion_vigente ON control.sesion USING btree (cuenta_id, vence_en) WHERE (estado <> 'eliminado'::text);
+CREATE TRIGGER sello BEFORE INSERT OR UPDATE ON control.sesion FOR EACH ROW EXECUTE FUNCTION nucleo.sellar_fila_de_control();
+CREATE TRIGGER sin_borrar BEFORE DELETE ON control.sesion FOR EACH ROW EXECUTE FUNCTION nucleo.rechazar_borrado();
+CREATE TRIGGER sin_vaciar BEFORE TRUNCATE ON control.sesion FOR EACH STATEMENT EXECUTE FUNCTION nucleo.rechazar_borrado();
+-- permisos de coddvisor_autenticacion: INSERT, SELECT, UPDATE
+
+-- tabla control.verificacion (clase control; seguridad por fila: no): Las verificaciones de entrada con Google: una fila de un solo uso que vence a los 10 minutos. Usarla la deja eliminada.
+create table control.verificacion (
+  id uuid not null,  -- UUIDv7 que crea el servidor.
+  identificador text not null,  -- El state de la entrada, resumido.
+  valor text not null,  -- Lo que Better Auth guarda con el state, en claro: incluye el code_verifier de PKCE. Aceptado (identidad.md): sin el code del regreso de Google no sirve, se usa una vez y vence a los 10 minutos.
+  vence_en timestamp with time zone not null,  -- Cuándo vence.
+  creado_en timestamp with time zone not null default now(),  -- Cuándo nació. Lo pone la base.
+  actualizado_en timestamp with time zone not null default now(),  -- Cuándo cambió por última vez. Lo pone la base.
+  estado text not null default 'activo'::text,  -- activo: se muestra y cuenta en los reportes. inactivo: se muestra y no cuenta. eliminado: no se muestra. La fila nunca se borra.
+  creado_por uuid,  -- Quién la creó, si actuó una cuenta abierta por el portero. Vacío cuando escribe Better Auth. Lo pone la base.
+  actualizado_por uuid,  -- Quién la cambió por última vez, si actuó una cuenta abierta por el portero. Lo pone la base.
+  version integer not null default 1  -- Sube en cada cambio. La pone la base.
+);
+-- regla verificacion_actualizado_por_fkey: FOREIGN KEY (actualizado_por) REFERENCES control.cuenta(id) ON DELETE RESTRICT
+-- regla verificacion_creado_por_fkey: FOREIGN KEY (creado_por) REFERENCES control.cuenta(id) ON DELETE RESTRICT
+-- regla verificacion_estado_valido: CHECK ((estado = ANY (ARRAY['activo'::text, 'inactivo'::text, 'eliminado'::text])))
+-- regla verificacion_pkey: PRIMARY KEY (id)
+CREATE INDEX verificacion_identificador ON control.verificacion USING btree (identificador) WHERE (estado <> 'eliminado'::text);
+CREATE UNIQUE INDEX verificacion_pkey ON control.verificacion USING btree (id);
+CREATE TRIGGER sello BEFORE INSERT OR UPDATE ON control.verificacion FOR EACH ROW EXECUTE FUNCTION nucleo.sellar_fila_de_control();
+CREATE TRIGGER sin_borrar BEFORE DELETE ON control.verificacion FOR EACH ROW EXECUTE FUNCTION nucleo.rechazar_borrado();
+CREATE TRIGGER sin_vaciar BEFORE TRUNCATE ON control.verificacion FOR EACH STATEMENT EXECUTE FUNCTION nucleo.rechazar_borrado();
+-- permisos de coddvisor_autenticacion: INSERT, SELECT, UPDATE
+
+-- tabla control.verificacion_negocio (clase control; seguridad por fila: no): Cada consulta del RUC de un negocio y lo que dijo. Sin DNI ni razón social: solo la situación y si es de una persona natural. La última manda. Solo se anexa.
+create table control.verificacion_negocio (
+  id uuid not null,  -- UUIDv7.
+  negocio_id uuid not null,  -- El negocio. No se llama tenant_id: esta tabla es del plano de control.
+  situacion text not null,  -- activo_y_habido, no_habido, de_baja o no_existe, según la consulta del paquete del país.
+  persona_natural boolean not null,  -- Si el RUC es de una persona natural (RUC 10): lo público no muestra su nombre.
+  fuente text not null,  -- De dónde salió la respuesta (la consulta del padrón, o la de prueba).
+  consultado_en timestamp with time zone not null default now(),  -- Cuándo se hizo la consulta (lo dice el servidor, nunca en el futuro). Manda la más reciente, no la que llegó última.
+  estado text not null default 'activo'::text,  -- activo: se muestra y cuenta en los reportes. inactivo: se muestra y no cuenta. eliminado: no se muestra. La fila nunca se borra.
+  trabajo_id uuid  -- El trabajo de fondo que hizo la consulta (revisar_ruc), si la hizo uno: un trabajo que se reintenta no la anota dos veces. Vacío cuando la consulta la hizo el servidor al publicar.
+);
+-- regla verificacion_negocio_estado_valido: CHECK ((estado = ANY (ARRAY['activo'::text, 'inactivo'::text, 'eliminado'::text])))
+-- regla verificacion_negocio_fuente_presente: CHECK ((btrim(fuente) <> ''::text))
+-- regla verificacion_negocio_negocio_fkey: FOREIGN KEY (negocio_id) REFERENCES nucleo.tenant(id) ON DELETE RESTRICT
+-- regla verificacion_negocio_pkey: PRIMARY KEY (id)
+-- regla verificacion_negocio_situacion_valida: CHECK ((situacion = ANY (ARRAY['activo_y_habido'::text, 'no_habido'::text, 'de_baja'::text, 'no_existe'::text])))
+-- regla verificacion_negocio_trabajo_unico: UNIQUE (trabajo_id)
+CREATE UNIQUE INDEX verificacion_negocio_pkey ON control.verificacion_negocio USING btree (id);
+CREATE UNIQUE INDEX verificacion_negocio_trabajo_unico ON control.verificacion_negocio USING btree (trabajo_id);
+CREATE INDEX verificacion_negocio_ultima ON control.verificacion_negocio USING btree (negocio_id, consultado_en DESC);
+CREATE TRIGGER inmutable BEFORE UPDATE ON control.verificacion_negocio FOR EACH ROW EXECUTE FUNCTION nucleo.rechazar_cambio_en_libro();
+CREATE TRIGGER sin_borrar BEFORE DELETE ON control.verificacion_negocio FOR EACH ROW EXECUTE FUNCTION nucleo.rechazar_borrado();
+CREATE TRIGGER sin_vaciar BEFORE TRUNCATE ON control.verificacion_negocio FOR EACH STATEMENT EXECUTE FUNCTION nucleo.rechazar_borrado();
+-- permisos: solo su dueño

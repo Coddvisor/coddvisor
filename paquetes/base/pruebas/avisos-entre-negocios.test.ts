@@ -6,10 +6,10 @@
 // Corre con PGlite (PostgreSQL 17) y cambia a coddvisor_app para todo lo que
 // hace la aplicación.
 import { createHash } from "node:crypto";
-import { PGlite } from "@electric-sql/pglite";
+import type { PGlite } from "@electric-sql/pglite";
 import { afterAll, assert, beforeAll, describe, it } from "vitest";
 import { aplicarMigraciones, listarMigraciones } from "../publico.ts";
-import { baseMigrada, codigoDeError, comoRol, cuentaDePrueba } from "./apoyo.ts";
+import { baseMigrada, baseVacia, codigoDeError, comoRol, cuentaDePrueba } from "./apoyo.ts";
 
 const LLAVE = `llave-de-prueba-${crypto.randomUUID()}`;
 const resumen = (t: string) => createHash("sha256").update(t).digest("hex");
@@ -283,7 +283,7 @@ describe("empleo entre negocios, con el dueño de las funciones como el postgres
   let db: PGlite;
   let t: { cuenta: string; sesion: string };
   beforeAll(async () => {
-    db = await PGlite.create();
+    db = await baseVacia();
     await db.exec(
       "create role migrador_como_supabase login createrole nosuperuser bypassrls; grant create on database postgres to migrador_como_supabase;",
     );

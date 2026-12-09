@@ -52,8 +52,9 @@ cuántos se corrigieron y cuáles se descartaron, con su motivo. Si no hubo, esc
       fijos, candados, reglas de la base y pruebas).
 - [ ] `pnpm verificar` pasa en la raíz (el monorepo nuevo: formato, tipos,
       valores fijos, pruebas y el informe por ola de los requerimientos).
-- [ ] Si hay una migración nueva, está sellada con `npm run candado` y su
-      fecha va después de la última migración de `main` (CT-01).
+- [ ] Si hay una migración nueva, está sellada con `npm run candado`, su
+      fecha va después de la última migración de `main` (CT-01) y la foto
+      del esquema está rehecha con `pnpm foto` (BD-15).
 - [ ] Si cambió un vector de un contrato en borrador, está sellado con
       `npm run contratos:sellar`. Publicar uno es un cambio aparte.
 - [ ] La revisión «Plan antes del código» pasa: si la solicitud cambia código

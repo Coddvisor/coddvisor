@@ -66,7 +66,9 @@ La plantilla en SQL y en Drizzle está en `references/tabla-nueva.md`.
 
 - Hoy las migraciones de `paquetes/base` se escriben a mano en SQL, con el
   nombre `AAAAMMDDHHMMSS_descripcion.sql` de BD-15, y se sellan con
-  `pnpm candado`. drizzle-kit entra con la primera tabla de un módulo; entonces
+  `pnpm candado`. Después, `pnpm foto` rehace la foto del esquema
+  (`paquetes/base/foto/`, BD-15): para saber cómo está hoy una tabla o qué
+  hace una función, se lee la foto, no la cadena de migraciones. drizzle-kit entra con la primera tabla de un módulo; entonces
   genera tablas, columnas, índices y claves, y lo que no genera va en una
   migración `--custom`: dominios, `comment on`, `force row level security`,
   disparadores, restricciones de exclusión y la llamada a `preparar_tabla`.

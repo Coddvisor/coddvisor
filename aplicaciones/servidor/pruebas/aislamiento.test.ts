@@ -4,6 +4,7 @@
 // correr en un proyecto real (plan de la ola 5, sección 2).
 import { createHash } from "node:crypto";
 import { aplicarMigraciones, listarMigraciones } from "@coddvisor/base";
+import { MIGRADOR, sqlDelMigrador } from "@coddvisor/base/pruebas";
 import { type GoogleFalso, iniciarGoogleFalso } from "@coddvisor/identidad/pruebas/google-falso";
 import { PostgreSqlContainer, type StartedPostgreSqlContainer } from "@testcontainers/postgresql";
 import postgres from "postgres";
@@ -26,19 +27,13 @@ beforeAll(async () => {
   contenedor = await new PostgreSqlContainer(IMAGEN).start();
   dueno = postgres(contenedor.getConnectionUri(), { prepare: false, onnotice: () => {} });
   // Quien migra, como el «postgres» de Supabase: sin superusuario.
-  await dueno.unsafe(
-    "create role prueba_migrador login createrole nosuperuser nobypassrls; grant create on database test to prueba_migrador",
-  );
+  await dueno.unsafe(sqlDelMigrador("test"));
   const migrar = postgres(contenedor.getConnectionUri(), {
     prepare: false,
     max: 1,
     onnotice: () => {},
   });
-  await aplicarMigraciones(
-    (sql) => migrar.unsafe(sql),
-    await listarMigraciones(),
-    "prueba_migrador",
-  );
+  await aplicarMigraciones((sql) => migrar.unsafe(sql), await listarMigraciones(), MIGRADOR);
   await migrar.end();
   const entorno = entornoDePrueba();
   await dueno.unsafe("select portero.poner_llave($1)", [

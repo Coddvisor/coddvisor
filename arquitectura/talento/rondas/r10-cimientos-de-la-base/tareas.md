@@ -16,18 +16,18 @@ solicitud, como hizo R9 con su solicitud 1.
 
 ## Solicitud 1: la foto y un solo lugar para la base de prueba
 
-- [ ] T1 Un solo lugar crea la base de prueba: el rol que migra y la PGlite,
+- [x] T1 Un solo lugar crea la base de prueba: el rol que migra y la PGlite,
   con btree_gist cargado; las carreras y la prueba de aislamiento lo toman de
   ahí (ordenar). Cumple: RNF-SEG-01. Hecho cuando: `pnpm verificar` pasa
   igual, `create role prueba_migrador` aparece en un solo lugar, y la
-  solicitud dice si la copia guardada de PGlite abre sin cargar btree_gist.
-- [ ] T2 La prueba de la foto, que falla porque no hay foto. Cumple: BD-15.
+  solicitud dice si la copia guardada de PGlite abre sin cargar btree_gist. (hecha por FE, 2026-12-09)
+- [x] T2 La prueba de la foto, que falla porque no hay foto. Cumple: BD-15.
   Hecho cuando: «BD-15: la foto del esquema dice lo mismo que las
-  migraciones» falla por la razón esperada.
-- [ ] T3 La foto: `foto.ts`, `fotografiar.ts`, `pnpm foto`, los archivos de
+  migraciones» falla por la razón esperada. (hecha por FE, 2026-12-09)
+- [x] T3 La foto: `foto.ts`, `fotografiar.ts`, `pnpm foto`, los archivos de
   `paquetes/base/foto/` y su lugar en `pnpm verificar`; un párrafo en BD-15,
   una línea en la skill `base-de-datos` y en 06. Necesita: T1, T2. Cumple:
-  BD-15. Hecho cuando: T2 pasa, y editar una línea de la foto la hace fallar.
+  BD-15. Hecho cuando: T2 pasa, y editar una línea de la foto la hace fallar. (hecha por FE, 2026-12-09)
 
 ## Solicitud 2: las puertas con el dueño de su área (migración 1)
 

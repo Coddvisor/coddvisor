@@ -3,10 +3,10 @@
 // la seguridad por fila (apoyo.ts, «como el postgres de Supabase»), e
 // identidad.membresia la tiene forzada: la migración deja de forzarla solo para
 // copiarlas (revisión de base de R3).
-import { PGlite } from "@electric-sql/pglite";
+import type { PGlite } from "@electric-sql/pglite";
 import { afterAll, assert, beforeAll, describe, it } from "vitest";
 import { aplicarMigraciones, listarMigraciones } from "../publico.ts";
-import { crearMigrador, MIGRADOR } from "./apoyo.ts";
+import { baseVacia, crearMigrador, MIGRADOR } from "./apoyo.ts";
 import { enPersona, type Negocio, negocioNuevo, sembrarTalento } from "./talento.ts";
 
 const R3 = "20261209100000_empleo_postulaciones.sql";
@@ -14,7 +14,7 @@ let db: PGlite;
 let g: Negocio;
 beforeAll(async () => {
   const todas = await listarMigraciones();
-  db = await PGlite.create();
+  db = await baseVacia();
   await crearMigrador(db);
   await aplicarMigraciones(
     (sql) => db.exec(sql),

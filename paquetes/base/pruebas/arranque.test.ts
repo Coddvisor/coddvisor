@@ -1,9 +1,9 @@
 // La base de las pruebas es la misma de Supabase, y la migración se aplica sin
 // superusuario, como en la base real.
-import { PGlite } from "@electric-sql/pglite";
+import type { PGlite } from "@electric-sql/pglite";
 import { afterAll, assert, beforeAll, describe, it } from "vitest";
 import { aplicarMigraciones, listarMigraciones } from "../publico.ts";
-import { baseMigrada, crearMigrador, MIGRADOR } from "./apoyo.ts";
+import { baseMigrada, baseVacia, crearMigrador, MIGRADOR } from "./apoyo.ts";
 
 describe("HAB-05: la base de las pruebas", () => {
   let db: PGlite;
@@ -44,7 +44,7 @@ describe("HAB-05: la base de las pruebas", () => {
 
 describe("HAB-05: los roles son del clúster", () => {
   it("si ya existen sin permisos de más, la migración pasa", async () => {
-    const db = await PGlite.create();
+    const db = await baseVacia();
     await crearMigrador(db);
     await db.exec("create role coddvisor_app nologin; create role coddvisor_libros nologin;");
     await aplicarMigraciones((sql) => db.exec(sql), await listarMigraciones(), MIGRADOR);
@@ -52,7 +52,7 @@ describe("HAB-05: los roles son del clúster", () => {
   });
 
   it("si uno ya existe con permisos de más, frena con CV028", async () => {
-    const db = await PGlite.create();
+    const db = await baseVacia();
     await crearMigrador(db);
     await db.exec("create role coddvisor_app nologin bypassrls;");
     let codigo: unknown;

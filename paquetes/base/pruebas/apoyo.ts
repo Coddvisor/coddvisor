@@ -6,10 +6,30 @@ import { mkdir, readFile, rename, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { PGlite } from "@electric-sql/pglite";
+import { btree_gist } from "@electric-sql/pglite/contrib/btree_gist";
 import { aplicarMigraciones, listarMigraciones } from "../publico.ts";
 
 /** El rol que aplica las migraciones en las pruebas. Como el «postgres» de Supabase, no es superusuario. */
 export const MIGRADOR = "prueba_migrador";
+
+/**
+ * El único lugar que crea una base de prueba en PGlite, vacía o desde una
+ * copia guardada. Carga las extensiones que la base real ya trae (btree_gist,
+ * en Supabase), para que ninguna prueba arme su base de otra forma.
+ */
+export async function baseVacia(copia?: Blob): Promise<PGlite> {
+  return PGlite.create({ extensions: { btree_gist }, ...(copia ? { loadDataDir: copia } : {}) });
+}
+
+/**
+ * Lo que crea el rol que migra, en PGlite o en un PostgreSQL de verdad
+ * (Testcontainers o la imagen de Supabase). `base` es la base donde puede
+ * crear esquemas; `clave`, la contraseña con que entra, si entra por la red.
+ */
+export function sqlDelMigrador(base: string, clave?: string): string {
+  const entra = clave === undefined ? "login" : `login password '${clave}'`;
+  return `create role ${MIGRADOR} ${entra} createrole nosuperuser nobypassrls; grant create on database ${base} to ${MIGRADOR};`;
+}
 
 /**
  * Una base nueva con todas las migraciones aplicadas por un rol sin superusuario.
@@ -26,9 +46,9 @@ export async function baseMigrada(): Promise<PGlite> {
   const migraciones = await listarMigraciones();
   const archivo = join(tmpdir(), "coddvisor-pruebas", `base-${await huella(migraciones)}.tar.gz`);
   const guardada = await readFile(archivo).catch(() => null);
-  if (guardada) return PGlite.create({ loadDataDir: new Blob([guardada]) });
+  if (guardada) return baseVacia(new Blob([guardada]));
 
-  const db = await PGlite.create();
+  const db = await baseVacia();
   await crearMigrador(db);
   await aplicarMigraciones((sql) => db.exec(sql), migraciones, MIGRADOR);
   const copia = Buffer.from(await (await db.dumpDataDir("gzip")).arrayBuffer());
@@ -53,9 +73,7 @@ async function huella(migraciones: readonly { nombre: string; sql: string }[]): 
 }
 
 export async function crearMigrador(db: PGlite): Promise<void> {
-  await db.exec(
-    `create role ${MIGRADOR} login createrole nosuperuser nobypassrls; grant create on database postgres to ${MIGRADOR};`,
-  );
+  await db.exec(sqlDelMigrador("postgres"));
 }
 
 /** Corre fn dentro de una transacción que siempre se deshace: cada prueba deja la base como estaba. */
