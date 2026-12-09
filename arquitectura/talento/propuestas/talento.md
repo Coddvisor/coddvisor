@@ -546,6 +546,26 @@ solicitudes de R10 que costarían una reparación con datos: la 1, 2, 3, 4 y 6.
 La 5 (lo vencido) solo agrega, y la 7 (las pruebas de RF-TAL-21 y 22) no
 toca la base.
 
+## Lo que se decidió el 9 de diciembre de 2026: la puerta del negocio solo abre lo suyo (R11)
+
+La revisión adversaria de la solicitud 2 de R10 demostró que la puerta
+firmada, el permiso con que una puerta del negocio lee lo de la persona, deja
+ver lo de todos los negocios mientras está abierta. La fundadora decidió:
+
+1. **Se cierra en su propia ronda, R11** (`../rondas/r11-la-puerta-del-negocio/`).
+   Se descartó cambiar la especificación de R10: tiene solicitudes en curso,
+   y reabrirla las frena hasta unir el cambio.
+2. **La puerta de un negocio abre solo lo de ese negocio.** Las cuatro
+   aperturas que no son de un negocio (la revisión del equipo, retirar una
+   postulación, olvidar a una persona y anonimizar lo vencido) siguen viendo
+   todo, y lo escrito lo dice. Se descartó atar también esas cuatro a un
+   aviso o a una persona: cambia los trabajos de olvidar y anonimizar, y
+   agranda la ronda. Se descartó no cambiar la base: el hueco llegaba a la
+   base real, con la prueba de salida como única red.
+3. **Se rompe si** una quinta puerta abre sin negocio y nadie lo nota. Por
+   eso cada apertura sin negocio lo dice, y una revisión automática frena la
+   que no está en la lista.
+
 ## Lo que encontró la investigación
 
 Se revisaron las bolsas de trabajo del Perú y de otros países, sus precios, sus

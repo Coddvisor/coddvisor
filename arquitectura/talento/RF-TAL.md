@@ -402,6 +402,8 @@ puede anotar la vista, no se entrega.
   la fecha de nacimiento.
 - Dado el rol del servidor, cuando consulta la tabla de postulaciones
   directamente, entonces la base no se lo permite.
+- Dado una puerta del negocio que olvida filtrar por su negocio, cuando lee
+  postulaciones, entonces la base le entrega solo las de sus avisos (R11).
 
 ## RF-TAL-11 El celular y la dirección, solo con la entrevista aceptada
 
