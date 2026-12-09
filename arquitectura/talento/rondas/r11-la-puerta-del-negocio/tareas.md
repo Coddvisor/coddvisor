@@ -26,7 +26,7 @@ Si R8 o las solicitudes 5 o 6 de R10 se unieron antes, el cuerpo de
   silencios, operaciones ni el bloqueo a B, y sí el bloqueo a A. Cumple:
   RF-TAL-10, RNF-SEG-01. Hecho cuando: las pruebas corren y fallan porque
   la puerta de A ve lo de B, y el resto de `pnpm verificar` pasa. (hecha por FE, 2026-12-09)
-- [ ] T2 Las pruebas de la apertura, que fallan: con la puerta de A abierta
+- [x] T2 Las pruebas de la apertura, que fallan: con la puerta de A abierta
   se firma B y no ve nada; otra apertura con B ve solo lo de B; sin negocio y
   después con A, solo lo de A; abrir sin negocio firmado da CV098 y no deja
   nada abierto; no abren el texto de otra transacción, el contexto puesto
@@ -35,7 +35,7 @@ Si R8 o las solicitudes 5 o 6 de R10 se unieron antes, el cuerpo de
   `coddvisor_puertas_empleo` ejecuta `abrir_puerta_sin_negocio`,
   `puerta_sin_negocio` y `negocio_de_la_puerta`, y la aplicación solo
   `hay_puerta`. Cumple: BD-14, RNF-SEG-01. Hecho cuando: fallan por la razón
-  esperada (CV098 no existe, la puerta sigue viendo todo), y el resto pasa.
+  esperada (CV098 no existe, la puerta sigue viendo todo), y el resto pasa. (hecha por FE, 2026-12-09)
 - [ ] T3 El negocio en la fila: primero sus pruebas (la base rechaza una
   postulación con un negocio que no es el dueño del aviso y una hija con un
   negocio distinto del de su postulación; el disparador pone el negocio

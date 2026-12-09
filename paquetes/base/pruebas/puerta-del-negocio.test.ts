@@ -10,9 +10,10 @@
 // la base.
 import type { PGlite } from "@electric-sql/pglite";
 import { afterAll, assert, beforeAll, describe, it } from "vitest";
-import { baseMigrada, MIGRADOR } from "./apoyo.ts";
+import { baseMigrada, codigoDeError, comoRol, enTransaccion, MIGRADOR } from "./apoyo.ts";
 import {
   comoNegocio,
+  comoPersona,
   type DosNegocios,
   dosNegocios,
   hastaLaEntrevista,
@@ -24,12 +25,13 @@ import {
   enNegocio,
   enPersona,
   equipo,
+  LLAVE,
   postularComo,
   sembrarTalento,
 } from "./talento.ts";
 
 // Hasta que la migración de R11 cierre el hueco, estas pruebas fallan como se
-// espera (tarea T1). La tarea T5 cambia it.fails por it.
+// espera (tareas T1 y T2). La tarea T5 cambia it.fails por it.
 const hastaR11 = it.fails;
 
 let db: PGlite;
@@ -115,6 +117,50 @@ beforeAll(async () => {
      end $$`,
     "empleo.prueba_ver(text)",
   );
+  // Abre la puerta, firma otro negocio y, si se pide, vuelve a abrirla.
+  await puertaDePrueba(
+    `create function empleo.prueba_cambiar(p_otro uuid, p_reabrir boolean) returns setof uuid language plpgsql
+     security definer set search_path = '' as $$
+     begin
+       perform nucleo.abrir_puerta('empleo.prueba_cambiar');
+       perform nucleo.firmar_contexto(p_otro, null);
+       if p_reabrir then
+         perform nucleo.abrir_puerta('empleo.prueba_cambiar');
+       end if;
+       return query select p.id from empleo.postulacion p;
+       perform nucleo.cerrar_puerta();
+     end $$`,
+    "empleo.prueba_cambiar(uuid,boolean)",
+  );
+  // Abre sin negocio, firma un negocio y abre para él: manda la última apertura.
+  await puertaDePrueba(
+    `create function empleo.prueba_sin_y_con(p_negocio uuid) returns setof uuid language plpgsql
+     security definer set search_path = '' as $$
+     begin
+       perform nucleo.abrir_puerta_sin_negocio('empleo.prueba_sin_y_con');
+       perform nucleo.firmar_contexto(p_negocio, null);
+       perform nucleo.abrir_puerta('empleo.prueba_sin_y_con');
+       return query select p.id from empleo.postulacion p;
+       perform nucleo.cerrar_puerta();
+     end $$`,
+    "empleo.prueba_sin_y_con(uuid)",
+  );
+  // Lee sin abrir: lo que deja la puerta que ya esté escrita en la transacción.
+  await puertaDePrueba(
+    `create function empleo.prueba_leer() returns setof uuid language sql security definer
+     set search_path = '' as $$ select p.id from empleo.postulacion p $$`,
+    "empleo.prueba_leer()",
+  );
+  // Abre la puerta y no la cierra.
+  await puertaDePrueba(
+    `create function empleo.prueba_sin_cerrar() returns text language plpgsql security definer
+     set search_path = '' as $$
+     begin
+       perform nucleo.abrir_puerta('empleo.prueba_sin_cerrar');
+       return pg_catalog.current_setting('coddvisor.puerta', true);
+     end $$`,
+    "empleo.prueba_sin_cerrar()",
+  );
 }, 180_000);
 afterAll(async () => {
   await db.close();
@@ -197,6 +243,133 @@ describe("RF-TAL-10: dentro del negocio, solo el negocio", () => {
       assert.isNotEmpty(suyos);
       const mensajes = await loQueVe("mensaje", rosa.p.cuenta);
       for (const id of suyos) assert.notInclude(mensajes, id);
+    },
+  );
+});
+
+describe("RNF-SEG-01: la puerta vale para el negocio con que se abrió", () => {
+  hastaR11(
+    "RNF-SEG-01: con la puerta de A abierta se firma B, y la puerta ya no deja ver nada",
+    async () => {
+      const vistas = await comoNegocio(db, r.a, () =>
+        ids("select x as id from empleo.prueba_cambiar($1, false) x", [r.b.negocio]),
+      );
+      assert.deepEqual(vistas, []);
+    },
+  );
+
+  hastaR11(
+    "RNF-SEG-01: si se vuelve a abrir con B firmado, manda la última apertura: solo lo de B",
+    async () => {
+      const vistas = await comoNegocio(db, r.a, () =>
+        ids("select x as id from empleo.prueba_cambiar($1, true) x", [r.b.negocio]),
+      );
+      assert.deepEqual(vistas, await delNegocio("postulacion", r.b.negocio));
+    },
+  );
+
+  hastaR11("RNF-SEG-01: abrir sin negocio y después para A deja ver solo lo de A", async () => {
+    const vistas = await comoPersona(db, r.sinPostular.cuenta, () =>
+      ids("select x as id from empleo.prueba_sin_y_con($1) x", [r.a.negocio]),
+    );
+    assert.deepEqual(vistas, await delNegocio("postulacion", r.a.negocio));
+  });
+
+  hastaR11(
+    "RNF-SEG-01: abrir para un negocio sin negocio firmado da CV098 y no deja nada abierto",
+    async () => {
+      await comoPersona(db, r.sinLeer.p.cuenta, async () => {
+        assert.strictEqual(
+          await codigoDeError(db, "select empleo.prueba_ver('postulacion')"),
+          "CV098",
+        );
+        const puerta = await db.query<{ v: string | null }>(
+          "select pg_catalog.current_setting('coddvisor.puerta', true) as v",
+        );
+        assert.include(["", null], puerta.rows[0]?.v ?? null);
+        // Sin puerta, la persona sigue viendo lo suyo.
+        assert.deepEqual(await ids("select id from empleo.postulacion"), [r.sinLeer.id]);
+      });
+    },
+  );
+});
+
+describe("BD-14: lo que no es una apertura no abre", () => {
+  it("BD-14: el texto de una puerta de otra transacción no abre nada", async () => {
+    const copiada = await comoNegocio(db, r.a, async () => {
+      const v = await db.query<{ v: string }>("select empleo.prueba_sin_cerrar() as v");
+      return v.rows[0]?.v as string;
+    });
+    assert.isNotEmpty(copiada);
+    const vistas = await comoNegocio(db, r.a, async () => {
+      await db.query("select pg_catalog.set_config('coddvisor.puerta', $1, true)", [copiada]);
+      return ids("select x as id from empleo.prueba_leer() x");
+    });
+    assert.deepEqual(vistas, []);
+  });
+
+  it("BD-14: el contexto firmado puesto como puerta no abre nada", async () => {
+    const vistas = await comoNegocio(db, r.a, async () => {
+      await db.query(
+        "select pg_catalog.set_config('coddvisor.puerta', pg_catalog.current_setting('coddvisor.contexto'), true)",
+      );
+      return ids("select x as id from empleo.prueba_leer() x");
+    });
+    assert.deepEqual(vistas, []);
+  });
+
+  hastaR11("BD-14: una puerta con el formato de antes, bien firmada, no abre nada", async () => {
+    const vistas = await enTransaccion(db, async () => {
+      // Como la escribía nucleo.abrir_puerta hasta R10: nombre|puerta|marca|firma.
+      await comoRol(db, "coddvisor_app");
+      await db.query("select portero.abrir_negocio($1, $2, $3)", [LLAVE, r.a.cuenta, r.a.negocio]);
+      await db.exec("reset role");
+      await db.query(
+        `select pg_catalog.set_config('coddvisor.puerta',
+           x.texto || '|' || nucleo.firma_del_contexto(x.texto), true)
+           from (select 'empleo.prueba_leer|puerta|' || nucleo.marca_de_transaccion() as texto) x`,
+      );
+      await comoRol(db, "coddvisor_app");
+      return ids("select x as id from empleo.prueba_leer() x");
+    });
+    assert.deepEqual(vistas, []);
+  });
+
+  hastaR11(
+    "RNF-SEG-01: una puerta que no se cierra no le deja ver nada a la aplicación en una lectura directa",
+    async () => {
+      const vistas = await comoPersona(db, r.sinLeer.p.cuenta, async () => {
+        await db.query("select empleo.prueba_sin_cerrar()");
+        return ids("select id from empleo.postulacion");
+      });
+      assert.deepEqual(vistas, []);
+    },
+  );
+});
+
+describe("BD-14: quién ejecuta las funciones de la puerta", () => {
+  hastaR11(
+    "BD-14: solo el rol de empleo abre sin negocio y pregunta por la puerta; la aplicación solo pregunta si hay una",
+    async () => {
+      const r2 = await db.query<{ rol: string; funcion: string }>(
+        `select x.rol, x.funcion from (values ('coddvisor_app'), ('coddvisor_libros'),
+              ('coddvisor_puertas_identidad'), ('coddvisor_puertas_empleo')) as r(rol)
+         cross join lateral (values (r.rol, 'nucleo.abrir_puerta_sin_negocio(text)'),
+                                    (r.rol, 'nucleo.puerta_sin_negocio()'),
+                                    (r.rol, 'nucleo.negocio_de_la_puerta()'),
+                                    (r.rol, 'nucleo.hay_puerta()'),
+                                    (r.rol, 'nucleo.abrir_puerta(text)')) as x(rol, funcion)
+        where pg_catalog.has_function_privilege(x.rol, x.funcion, 'execute')
+        order by 1, 2`,
+      );
+      assert.deepEqual(r2.rows, [
+        { rol: "coddvisor_app", funcion: "nucleo.hay_puerta()" },
+        { rol: "coddvisor_puertas_empleo", funcion: "nucleo.abrir_puerta(text)" },
+        { rol: "coddvisor_puertas_empleo", funcion: "nucleo.abrir_puerta_sin_negocio(text)" },
+        { rol: "coddvisor_puertas_empleo", funcion: "nucleo.hay_puerta()" },
+        { rol: "coddvisor_puertas_empleo", funcion: "nucleo.negocio_de_la_puerta()" },
+        { rol: "coddvisor_puertas_empleo", funcion: "nucleo.puerta_sin_negocio()" },
+      ]);
     },
   );
 });
