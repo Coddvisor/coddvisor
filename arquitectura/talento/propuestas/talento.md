@@ -201,6 +201,10 @@ Lo legal:
   los días de quién reportó en un caso resuelto (180) y las horas entre una
   consulta del RUC y la siguiente (24), todos con fecha en la política de
   empleo (RF-TAL-04 y RF-TAL-20).
+- Desde cuándo corre el plazo de una postulación a un aviso que se vuelve a
+  publicar. Hoy cuenta desde que termina la última publicación: un aviso que
+  se republica cada mes no vacía nunca las postulaciones de la primera
+  (plan de R10, «Riesgos»).
 - Lo que R6 decidió y el abogado confirma (decisión 6 de R6): que quien
   postuló y después se sumó al negocio no lea su propia postulación, y si
   basta con eso o hace falta más (que no responda ni la vea en la lista).

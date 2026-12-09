@@ -419,8 +419,8 @@ Los 20 códigos de «Cumple» tienen fila.
   pública con un `vence_en` nuevo, y las postulaciones de la primera
   publicación esperan a que venza la última. Un aviso que se republica cada
   mes no se vacía nunca. Es un hueco de RF-TAL-20 que existía antes de esta
-  ronda; se anota para el abogado (los plazos de conservación) y no se
-  cierra aquí.
+  ronda; queda en «La lista para abrir», con los plazos de conservación que
+  responde el abogado, y no se cierra aquí.
 
 ### Con R8 y R9
 
