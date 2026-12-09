@@ -462,6 +462,34 @@ avisos no entregan el celular. La fundadora decidió cuatro puntos:
    volver de «Esta vez no» a «Esperando respuesta». Hoy hay 19 lugares que
    cambian ese estado y solo dos lo revisaban.
 
+## Lo que se decidió el 9 de diciembre de 2026: los cimientos antes de migrar
+
+La revisión de la base
+([talento-revision-de-la-base.md](talento-revision-de-la-base.md)) encontró
+seis arreglos que conviene hacer antes de que una base real reciba datos. La
+fundadora decidió el orden: **una ronda de cimientos se une a `main` antes
+de la solicitud 4 de R9**, la que migra la base del entorno de prueba.
+
+- **Qué lleva.** Los arreglos 1 a 6 de la revisión, la foto del esquema, los
+  nombres de la cola y los casos que faltan en `../RF-TAL.md`. Su número y
+  su alcance exacto los pone su especificación.
+- **Qué no espera.** R8 y las solicitudes 1 a 3 de R9 siguen como están,
+  porque ninguna migra una base real.
+- **Por qué.** Ninguna migración llegó todavía a una base real. Hoy, cada
+  arreglo cuesta una migración nueva. Con la base de prueba migrada, los
+  arreglos 1 y 3 piden reparar una base que ya tiene datos, quizá de
+  personas reales (la forma 1 del ensayo de salida).
+- **Se descartó** que cada arreglo entre con la ronda que lo toque. Así, los
+  arreglos 1 a 5 llegarían cuando alguna ronda pase cerca, quizá después de
+  abrir.
+- **Se rompe si** la solicitud 4 de R9 migra la base de prueba antes de unir
+  la ronda. Desde ese día, el arreglo 1 pide una reparación con datos
+  adentro, y mientras tanto las pruebas no ven una fuga entre negocios.
+
+Las preguntas 1, 2 y 4 de la revisión siguen abiertas. La especificación de
+la ronda las vuelve a poner, porque la 1 y la 4 cambian lo que la ronda
+construye.
+
 ## Lo que se decidió el 9 de diciembre de 2026: los cimientos de la base (R10)
 
 R10 arregla lo que encontró la revisión de la base antes de que una base real

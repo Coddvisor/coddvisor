@@ -317,6 +317,8 @@ hasta la ronda de cimientos, y R8 sigue como está.
    **Recomendación: sí**, con los arreglos 1 a 6, la foto del esquema, los
    nombres de la cola y los casos que faltan en RF-TAL. R8 y las solicitudes
    1 a 3 de R9 no esperan.
+   **Decidido el 9-dic-2026 por la fundadora: sí** (`talento.md`, «los
+   cimientos antes de migrar»).
 4. **¿El «día» de los reportes es el del calendario del país?**
    **Recomendación: sí**, para los dos topes, como ya cuentan las lecturas.
    **Decidido el 9-dic-2026 por la fundadora: sí** (R10, `talento.md`).

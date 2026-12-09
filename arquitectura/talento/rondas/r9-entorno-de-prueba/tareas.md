@@ -127,7 +127,10 @@ T21 puede ir a la par de la solicitud 1.
 
 ## Solicitud 4: el entorno alojado
 
-Antes de desplegar, un administrador hace los pasos A1 a A7 del plan.
+Empieza cuando la ronda de cimientos está unida a `main`, porque esta
+solicitud migra la primera base real (decidido el 9-dic-2026; el plan, en
+«Riesgos»). Antes de desplegar, un administrador hace los pasos A1 a A7 del
+plan.
 
 - [ ] T33 La prueba que falla, y la migración del registro de migraciones
   aplicadas. Cumple: RNF-PRO-05. Hecho cuando: `migrar.test.ts` falla solo
