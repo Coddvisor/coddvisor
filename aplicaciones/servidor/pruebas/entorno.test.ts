@@ -2,6 +2,7 @@
 import { describe, expect, it } from "vitest";
 import { arrancar } from "../src/arranque.ts";
 import { leerEntorno, leerEntornoDelMotor } from "../src/entorno.ts";
+import { ENCABEZADOS_DEL_REPARTIDOR } from "../src/puerta.ts";
 import { entornoDePrueba } from "./apoyo.ts";
 
 const comoTexto = (e: ReturnType<typeof entornoDePrueba>) =>
@@ -91,10 +92,30 @@ describe("RNF-SEG-01: el entorno del servidor en el motor de Supabase (R9)", () 
     expect(leerEntorno(sinSecreto).TALENTO_ORIGEN).toBe(entornoDePrueba().TALENTO_ORIGEN);
   });
 
-  it("RF-TAL-17: en el motor, la IP de quien reporta sale por defecto del encabezado que pone el repartidor", () => {
-    expect(leerEntornoDelMotor(delMotor()).CABECERA_DE_LA_IP).toBe("x-coddvisor-ip");
-    expect(
-      leerEntornoDelMotor({ ...delMotor(), CABECERA_DE_LA_IP: "x-otro-borde" }).CABECERA_DE_LA_IP,
-    ).toBe("x-otro-borde");
+  it("RF-TAL-17: en el motor, la IP de quien reporta sale siempre del encabezado que pone el repartidor", () => {
+    // Revisión adversaria de R9: con el entorno de Node copiado al motor
+    // (cf-connecting-ip), el freno contaría a todos con la IP del repartidor.
+    for (const otro of [undefined, "cf-connecting-ip", "x-otro-borde"])
+      expect(
+        leerEntornoDelMotor({ ...delMotor(), CABECERA_DE_LA_IP: otro }).CABECERA_DE_LA_IP,
+        String(otro),
+      ).toBe(ENCABEZADOS_DEL_REPARTIDOR.ip);
+  });
+
+  it("RNF-SEG-02: en el motor, un secreto que no cabe tal cual en un encabezado no deja arrancar", () => {
+    // Revisión adversaria de R9: un secreto pegado con un espacio o un salto
+    // de línea a los lados nunca llega igual en un encabezado, y la puerta
+    // respondía 403 a todo, también al repartidor.
+    const S = "secreto-del-repartidor-de-prueba-0123456789";
+    for (const malo of [`${S} `, ` ${S}`, `${S}\n`, `${S}\r\n`, " ".repeat(40), "€".repeat(32)]) {
+      let mensaje = "";
+      try {
+        leerEntornoDelMotor({ ...delMotor(), REPARTIDOR_SECRETO: malo });
+      } catch (e) {
+        mensaje = (e as Error).message;
+      }
+      expect(mensaje, JSON.stringify(malo)).toContain("REPARTIDOR_SECRETO");
+      expect(mensaje).not.toContain(S);
+    }
   });
 });

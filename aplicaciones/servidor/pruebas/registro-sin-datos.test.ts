@@ -1,0 +1,178 @@
+// RF-TAL-16: lo que el servidor escribe en su registro cuando la base falla
+// no lleva datos de la persona. En el motor de Supabase ese registro lo guarda
+// Supabase, y olvidar a una persona no llega hasta ahí. Lo encontró la
+// revisión adversaria de R9: Better Auth y better-call escribían en la consola
+// el error de drizzle entero, y su mensaje trae los parámetros de la consulta
+// (el correo, el nombre, el identificador de Google, el code_verifier de PKCE).
+import { createServer, type Server } from "node:net";
+import { inspect } from "node:util";
+import { baseMigrada } from "@coddvisor/base/pruebas";
+import { esquema } from "@coddvisor/identidad/base";
+import { type GoogleFalso, iniciarGoogleFalso } from "@coddvisor/identidad/pruebas/google-falso";
+import type { PGlite } from "@electric-sql/pglite";
+import { drizzle as drizzlePGlite } from "drizzle-orm/pglite";
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { crearApp } from "../src/app.ts";
+import { conexionPGlite } from "../src/conexion-pglite.ts";
+import { atenderEnElMotor } from "../src/edge/servir.ts";
+import { ENCABEZADOS_DEL_REPARTIDOR } from "../src/puerta.ts";
+import { entornoDePrueba, Navegador, ORIGEN, perfil, permitirAlta, resumen } from "./apoyo.ts";
+
+const SECRETO = "secreto-del-repartidor-de-prueba-0123456789abcdef";
+let google: GoogleFalso;
+let registro: string[] = [];
+
+/** Lo que llega a la consola, como lo escribiría el motor en su registro. */
+const elRegistro = () => registro.join("\n");
+
+beforeAll(async () => {
+  google = await iniciarGoogleFalso();
+  vi.stubGlobal("fetch", google.fetch);
+});
+afterAll(async () => {
+  vi.unstubAllGlobals();
+  await google.cerrar();
+});
+beforeEach(() => {
+  registro = [];
+  for (const m of ["error", "warn", "log", "info", "debug"] as const)
+    vi.spyOn(console, m).mockImplementation((...a: unknown[]) => {
+      registro.push(a.map((x) => (typeof x === "string" ? x : inspect(x, { depth: 8 }))).join(" "));
+    });
+});
+afterEach(() => {
+  vi.mocked(console.error).mockRestore();
+  vi.mocked(console.warn).mockRestore();
+  vi.mocked(console.log).mockRestore();
+  vi.mocked(console.info).mockRestore();
+  vi.mocked(console.debug).mockRestore();
+});
+
+/** El pase de Google (id_token) de una persona, como lo firma el Google falso. */
+async function paseDeGoogle(p: ReturnType<typeof perfil>): Promise<string> {
+  const r = await google.fetch("https://oauth2.googleapis.com/token", {
+    method: "POST",
+    body: new URLSearchParams({ code: google.codigoPara(p) }),
+  });
+  return ((await r.json()) as { id_token: string }).id_token;
+}
+
+describe("con la base caída, en el arranque del motor", () => {
+  // La base no responde: corta cada conexión, como un proyecto que se
+  // reinicia, un repartidor de conexiones lleno o una caída de red.
+  let base: Server;
+  let atender: (pedido: Request) => Promise<Response>;
+
+  beforeAll(async () => {
+    base = createServer((s) => s.destroy());
+    await new Promise<void>((r) => base.listen(0, "127.0.0.1", r));
+    const puerto = (base.address() as { port: number }).port;
+    const env: Record<string, string> = {};
+    for (const [k, v] of Object.entries(entornoDePrueba())) env[k] = String(v);
+    env.BASE_DE_DATOS_URL = `postgres://servidor:clave@127.0.0.1:${puerto}/postgres`;
+    env.BASE_DE_DATOS_URL_AUTENTICACION = `postgres://autenticacion:clave@127.0.0.1:${puerto}/postgres`;
+    env.REPARTIDOR_SECRETO = SECRETO;
+    atender = await atenderEnElMotor(env);
+  });
+  afterAll(async () => {
+    await new Promise((r) => base.close(r));
+  });
+
+  const pedir = (camino: string, cuerpo: unknown) =>
+    atender(
+      new Request(`http://motor.interno/talento${camino}`, {
+        method: "POST",
+        headers: {
+          origin: ORIGEN,
+          "content-type": "application/json",
+          [ENCABEZADOS_DEL_REPARTIDOR.secreto]: SECRETO,
+        },
+        body: JSON.stringify(cuerpo),
+      }),
+    );
+
+  it("RF-TAL-16: pedir la entrada no deja en el registro el code_verifier de PKCE ni el state", async () => {
+    const r = await pedir("/api/auth/sign-in/social", {
+      provider: "google",
+      callbackURL: "/",
+      disableRedirect: true,
+    });
+    expect(r.status).toBe(500);
+    expect(elRegistro()).not.toMatch(/codeVerifier/);
+    expect(elRegistro()).not.toMatch(/oauthState/);
+  });
+
+  it("RF-TAL-16: entrar con el pase de Google no deja en el registro el identificador de la persona en Google", async () => {
+    const p = perfil();
+    const r = await pedir("/api/auth/sign-in/social", {
+      provider: "google",
+      callbackURL: "/",
+      idToken: { token: await paseDeGoogle(p) },
+    });
+    expect(r.status).toBeGreaterThanOrEqual(300);
+    // control.proveedor_cuenta.id_en_proveedor: «[personal] El identificador
+    // de la persona en el proveedor (el sub de Google)».
+    expect(elRegistro()).not.toContain(p.sub);
+  });
+});
+
+describe("con la conexión cortada al crear la cuenta", () => {
+  // La base corta la conexión (57P01, como al reiniciarse) justo en la
+  // consulta que crea la cuenta: el resto anda.
+  let pg: PGlite;
+  let app: ReturnType<typeof crearApp>;
+
+  /** El cliente de PGlite de Better Auth, que corta la conexión en las consultas que calzan. */
+  function queCortaEn<C extends object>(cliente: C, patron: RegExp): C {
+    return new Proxy(cliente, {
+      get(t, k) {
+        const v = Reflect.get(t, k, t) as unknown;
+        if (typeof v !== "function") return v;
+        if (k === "query")
+          return async (sql: string, ...resto: unknown[]) => {
+            if (patron.test(sql))
+              throw Object.assign(
+                new Error("terminating connection due to administrator command"),
+                { code: "57P01" },
+              );
+            return await (v as (...a: unknown[]) => Promise<unknown>).call(t, sql, ...resto);
+          };
+        if (k === "transaction")
+          return (fn: (tx: object) => unknown) =>
+            (v as (f: (tx: object) => unknown) => unknown).call(t, (tx: object) =>
+              fn(queCortaEn(tx, patron)),
+            );
+        return (v as (...a: unknown[]) => unknown).bind(t);
+      },
+    });
+  }
+
+  beforeAll(async () => {
+    const entorno = entornoDePrueba();
+    pg = await baseMigrada();
+    await pg.query("select portero.poner_llave($1)", [resumen(entorno.PORTERO_LLAVE)]);
+    const conexion = await conexionPGlite(pg);
+    app = crearApp({
+      entorno,
+      conexion: {
+        ...conexion,
+        autenticacion: drizzlePGlite({
+          client: queCortaEn(pg, /^insert into "control"\."cuenta"/),
+          schema: esquema,
+        }),
+      },
+    });
+  });
+
+  it("RF-TAL-16: entrar no deja en el registro el correo, el nombre ni la foto de la persona", async () => {
+    const p = perfil({ name: "Rosa Quispe Mamani" });
+    await pg.exec("reset role");
+    await permitirAlta((q, v) => pg.query(q, v), p.email);
+    await pg.exec("set role coddvisor_autenticacion");
+    const r = await new Navegador(app).entrar(google, p);
+    expect(r.status).toBe(302);
+    expect(elRegistro()).not.toContain(p.email);
+    expect(elRegistro()).not.toContain(p.name);
+    expect(elRegistro()).not.toContain("example.invalid/foto.png");
+  });
+});

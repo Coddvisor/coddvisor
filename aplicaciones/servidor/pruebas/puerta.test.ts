@@ -80,3 +80,62 @@ describe("la puerta del servidor en el motor", () => {
     expect(conexiones).toBeGreaterThan(0);
   });
 });
+
+describe("lo que responde la puerta", () => {
+  const clave = async (r: Response) => ((await r.json()) as { clave: string }).clave;
+
+  it("sin el secreto, la puerta dice con su propia clave que falló de nuestro lado", async () => {
+    // Revisión adversaria de R9: con el secreto desfasado entre el
+    // repartidor y la función, la persona ya está en Talento. «Vuelva a
+    // Coddvisor Talento» (otro_origen) no le dice qué pasó ni qué hacer, y en
+    // el registro no se distinguía de la revisión del origen.
+    const sinSecreto = await atender(pedido("/api/cuenta"));
+    const deOtroOrigen = await atender(
+      pedido(
+        "/api/auth/sign-in/social",
+        {
+          [ENCABEZADOS_DEL_REPARTIDOR.secreto]: SECRETO,
+          origin: "https://otro-sitio.example",
+        },
+        "POST",
+      ),
+    );
+    expect([sinSecreto.status, deOtroOrigen.status]).toEqual([403, 403]);
+    expect(await clave(sinSecreto)).toBe("identidad.errores.sin_repartidor");
+    expect(await clave(deOtroOrigen)).toBe("identidad.errores.otro_origen");
+  });
+
+  it("RF-TAL-17: detrás del repartidor, cada persona tiene su propio freno, aunque el entorno sea el de Node", async () => {
+    // Revisión adversaria de R9: el entorno de Node trae
+    // CABECERA_DE_LA_IP=cf-connecting-ip, que en el motor es la IP del
+    // repartidor, la misma para todos: tras el tope, nadie más reportaba.
+    const env: Record<string, string> = {};
+    for (const [k, v] of Object.entries(entornoDePrueba())) env[k] = String(v);
+    const puerto = (base.address() as { port: number }).port;
+    env.BASE_DE_DATOS_URL = `postgres://servidor:clave@127.0.0.1:${puerto}/postgres`;
+    env.BASE_DE_DATOS_URL_AUTENTICACION = `postgres://autenticacion:clave@127.0.0.1:${puerto}/postgres`;
+    env.REPARTIDOR_SECRETO = SECRETO;
+    env.REPORTES_POR_IP_POR_HORA = "1";
+    const conFreno = await atenderEnElMotor(env);
+    const reportar = (ip: string) =>
+      conFreno(
+        new Request(
+          `http://motor.interno/talento/api/talento/publico/avisos/${crypto.randomUUID()}/reportes`,
+          {
+            method: "POST",
+            headers: {
+              origin: ORIGEN,
+              "content-type": "application/json",
+              [ENCABEZADOS_DEL_REPARTIDOR.secreto]: SECRETO,
+              [ENCABEZADOS_DEL_REPARTIDOR.ip]: ip,
+              "cf-connecting-ip": "2a06:98c0:3600::103",
+            },
+            body: JSON.stringify({ opId: crypto.randomUUID(), motivo: "engano" }),
+          },
+        ),
+      );
+    await reportar("203.0.113.7");
+    expect((await reportar("198.51.100.9")).status).not.toBe(429);
+    expect((await reportar("203.0.113.7")).status).toBe(429);
+  });
+});
