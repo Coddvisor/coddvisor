@@ -86,9 +86,13 @@ const Esquema = z.object({
  * (puerta.ts), y la IP de quien reporta, del encabezado que pone el
  * repartidor. La función tiene su propia dirección pública: cf-connecting-ip
  * ahí trae la IP del repartidor, no la de la persona.
+ *
+ * El secreto viaja en un encabezado: solo letras visibles de ASCII, sin
+ * espacios. Pegado con un salto de línea al final, nunca llegaría igual, y la
+ * puerta respondería 403 a todo, también al repartidor.
  */
 const EsquemaDelMotor = Esquema.extend({
-  REPARTIDOR_SECRETO: secreto,
+  REPARTIDOR_SECRETO: secreto.regex(/^[!-~]+$/),
   CABECERA_DE_LA_IP: cabeceraDeLaIp("x-coddvisor-ip"),
 });
 
