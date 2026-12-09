@@ -6,7 +6,8 @@
    atiende a otro cliente y, sin internet, la caja sigue vendiendo: guarda en
    el aparato y sube sola al volver (arquitectura, D12 y D13).
    Sigue los requerimientos de la ola 1 (arquitectura/requerimientos): el tope
-   de descuento y la anulación piden el PIN de otra persona (RF-VEN-03 y 04),
+   de descuento y la anulación piden la autorización de otra persona si la
+   tienda prende esas reglas, que vienen apagadas (RF-VEN-03 y 04, EX-27),
    lo que el sistema da sin stock se vende con aviso (RF-CAT-10), el vendedor
    del piso arma la venta en su celular y la cobra la caja (RF-NEG-09), y lo
    que se entrega al cliente depende de la situación tributaria (RF-TRI-03).
@@ -60,27 +61,23 @@
   D.permisosAcciones['pdv-puntos'] = { accion: 'pt-canjear' };
   D.permisosAcciones['pdv-sin-puntos'] = { accion: 'pt-canjear' };
   // Propuesta: reglas que se tomaron de la referencia (el molde de la cuarta tanda, para varios grupos)
-  var misReglas = [];
-  function sumarReglas(grupo, items) {
-    var g = D.reglas.find(function (x) { return x.grupo === grupo; });
-    if (!g) { g = { grupo: grupo, items: [] }; D.reglas.push(g); }
-    items.forEach(function (it) { misReglas.push(it.id); if (!g.items.some(function (y) { return y.id === it.id; })) g.items.push(it); });
-  }
-  var PIN_O_NO = [['autorizar', 'Con el PIN del encargado'], ['autorizar-reservado', 'Con el PIN del dueño'], ['no', 'No se pide, queda anotado']];
+  var sumarReglas = C.sumarReglas;
+  var PIN_O_NO = [['autorizar', 'Con el PIN del encargado', 'Con el visto bueno del encargado'], ['autorizar-reservado', 'Con el PIN del dueño', 'Con el visto bueno del dueño'], ['no', 'No se pide, queda anotado']];
   sumarReglas('Cobros', [
     { id: 'qr-yape', t: 'Mostrar el QR de Yape al cobrar', d: 'Con Yape o Plin, la caja muestra el QR del negocio con el monto para que el cliente lo escanee.', tipo: 'si-no', fabrica: true, propuesto: true },
     { id: 'comision-tarjeta-cliente', t: 'Cobrar la comisión de tarjeta al cliente', d: 'Lo que cobra el banco va en una línea aparte. Avíseselo al cliente antes de cobrar.', tipo: 'si-no', fabrica: false, propuesto: true },
     { id: 'recordar-vuelto', t: 'Recordar el vuelto en efectivo', d: 'Al terminar, el vuelto sale grande y se repite en el aviso de la venta.', tipo: 'si-no', fabrica: true, propuesto: true }
   ]);
   sumarReglas('Descuentos y permisos', [
-    // De fábrica, «Sí, queda anotado»: bajar el precio es otra forma de descontar, y el tope de descuento del rol
-    // («Tope de descuento del vendedor» y «Pasar el tope de descuento») ya pide el PIN cuando lo pasa (editarLinea).
-    // Las otras dos opciones piden el PIN para cualquier cambio de precio, también para subirlo.
-    { id: 'vendedor-precio', t: 'El vendedor cambia el precio en el punto de venta', d: 'Bajar el precio cuenta como descuento: si pasa el tope de su rol, se pide el PIN igual.', tipo: 'opcion', fabrica: 'libre', propuesto: true,
-      opciones: [['libre', 'Sí, queda anotado'], ['autorizar', 'No, pide el PIN del encargado'], ['autorizar-reservado', 'No, pide el PIN del dueño']] },
-    { id: 'precio-minimo', t: 'Precio mínimo por producto', d: 'Debajo del mínimo de cada producto no se vende sin un PIN.', tipo: 'opcion', fabrica: 'no', propuesto: true,
-      opciones: [['no', 'Apagado'], ['autorizar', 'Con el PIN del encargado'], ['autorizar-reservado', 'Con el PIN del dueño']] },
-    { id: 'regalo', t: 'Dar una prenda de regalo', d: 'Sale a precio 0, descuenta el stock y queda con su motivo.', tipo: 'opcion', fabrica: 'autorizar', propuesto: true, opciones: PIN_O_NO }
+    // De fábrica, «Sí, queda anotado»: bajar el precio es otra forma de descontar, y qué pasa cuando pasa el tope de
+    // su rol ya lo dice «Pasar el tope de descuento» (editarLinea), que de fábrica no pide nada (EX-27).
+    // Las otras dos opciones piden la autorización para cualquier cambio de precio, también para subirlo.
+    { id: 'vendedor-precio', t: 'El vendedor cambia el precio en el punto de venta', d: 'Bajar el precio cuenta como descuento: si pasa el tope de su rol, vale la regla «' + C.reglaDef('pasar-tope').t + '».', tipo: 'opcion', fabrica: 'libre', propuesto: true,
+      opciones: [['libre', 'Sí, queda anotado'], ['autorizar', 'No, pide el PIN del encargado', 'No, pide el visto bueno del encargado'], ['autorizar-reservado', 'No, pide el PIN del dueño', 'No, pide el visto bueno del dueño']] },
+    { id: 'precio-minimo', t: 'Precio mínimo por producto', d: 'Debajo del mínimo de cada producto no se vende sin autorización.', tipo: 'opcion', fabrica: 'no', propuesto: true,
+      opciones: [['no', 'Apagado'], ['autorizar', 'Con el PIN del encargado', 'Con el visto bueno del encargado'], ['autorizar-reservado', 'Con el PIN del dueño', 'Con el visto bueno del dueño']] },
+    // EX-27 (9-dic-2026): como toda traba, viene apagada y el dueño la prende
+    { id: 'regalo', t: 'Dar una prenda de regalo', d: 'Sale a precio 0, descuenta el stock y queda con su motivo.', tipo: 'opcion', fabrica: 'no', propuesto: true, opciones: PIN_O_NO }
   ]);
   sumarReglas('Stock', [
     { id: 'stock-otras-sedes', t: 'Ver el stock de otras sedes al vender', d: 'Al elegir la talla y el color, la caja dice cuántas hay en sus otras sedes.', tipo: 'si-no', fabrica: true, propuesto: true }
@@ -88,9 +85,26 @@
   sumarReglas('La caja', [
     { id: 'solo-caja-abierta', t: 'Vender solo con la caja abierta', d: 'Si está cerrada, la caja ofrece abrirla. Si no, se vende igual y el efectivo no entra a un turno.', tipo: 'si-no', fabrica: true, propuesto: true },
     // Propuesta (8-dic-2026), «Su caja»: sacar dinero de la caja desde un monto pide el PIN de otra persona. Nadie autoriza
-    // lo suyo, y quien ya tiene ese permiso no se lo pide a nadie, como con los descuentos
-    { id: 'salida-autoriza', t: 'Sacar dinero de la caja', d: 'Para una salida de dinero desde el monto de abajo. Quien tiene ese permiso no pide nada.', tipo: 'opcion', fabrica: 'autorizar', propuesto: true, opciones: PIN_O_NO },
-    { id: 'salida-desde', t: 'Desde cuánto una salida de dinero pide el PIN', d: 'Una menor sale sin pedir nada y queda anotada igual, con su nombre.', tipo: 'monto', fabrica: 100, propuesto: true }
+    // lo suyo, y quien ya tiene ese permiso no se lo pide a nadie, como con los descuentos. Desde el 9-dic-2026 viene
+    // apagada, como toda traba (EX-27): el dueño la prende, y el monto de abajo vale desde ese momento
+    { id: 'salida-autoriza', t: 'Sacar dinero de la caja', d: 'Para una salida de dinero desde el monto de abajo. Si se pide, quien puede autorizarla no pide nada.', tipo: 'opcion', fabrica: 'no', propuesto: true, opciones: PIN_O_NO },
+    // El monto no promete una autorización: con la regla de arriba apagada, como viene de fábrica, nadie la pide. Dice
+    // desde cuánto una salida es grande, como en Gastos, y qué pasa con ella lo dice «Sacar dinero de la caja»
+    { id: 'salida-desde', t: 'Desde cuánto una salida de dinero es grande', d: 'Qué pasa con una salida grande lo dice la regla «Sacar dinero de la caja». Una menor sale sin pedir nada y queda anotada igual, con su nombre.', tipo: 'monto', fabrica: 100, propuesto: true }
+  ]);
+  /* EX-27 (9-dic-2026, a pedido de la fundadora): el PIN lo pide la tienda que lo quiere. Cada momento en que se pide
+     es una regla, y las tres van juntas, después de «La caja». De fábrica no se pide, como toda traba: el dueño lo
+     prende. Sin PIN se toca el nombre y basta (C.conPin, nucleo.js). La de la asistencia sale solo si el plan la trae y
+     su módulo está prendido («ruta», ajustes.js). Son propuesta: RF-NEG-07 dice que el PIN de la caja es igual en toda
+     tienda */
+  if (!D.reglas.some(function (g) { return g.grupo === 'El PIN'; })) {
+    var trasCaja = D.reglas.findIndex(function (g) { return g.grupo === 'La caja'; });
+    D.reglas.splice(trasCaja < 0 ? D.reglas.length : trasCaja + 1, 0, { grupo: 'El PIN', items: [] });
+  }
+  sumarReglas('El PIN', [
+    { id: 'pin-vende', t: 'Pedir el PIN para cambiar quién vende', d: 'En una caja que usan varias personas. Sin PIN, cada quien toca su nombre y vende.', tipo: 'si-no', fabrica: false, req: 'RF-NEG-07', propuesto: true },
+    { id: 'pin-autoriza', t: 'Pedir el PIN de quien autoriza', d: 'Cuando una regla pide una autorización, como pasar el tope de descuento. Sin PIN, quien autoriza toca su nombre.', tipo: 'si-no', fabrica: false, req: 'RF-VEN-04', propuesto: true },
+    { id: 'pin-asistencia', t: 'Pedir el PIN para marcar asistencia', d: 'Al marcar la entrada y la salida. Sin PIN, cada quien toca su nombre.', tipo: 'si-no', fabrica: false, ruta: 'asistencia', propuesto: true }
   ]);
   // «Siempre boleta» sale de los comprobantes que no piden RUC (D.comprobantes): no se escribe en el programa
   var sinRuc = D.comprobantes.filter(function (c) { return c.electronico && !c.pideRuc; });
@@ -110,20 +124,6 @@
       get: function () { return (C.E && C.regla('nombre-publico')) || base; },
       set: function (v) { base = v; } });
   })();
-  // Si los datos se guardaron antes de que existieran estas reglas, se suman con su valor de fábrica, como al sembrar.
-  // Así «Deshacer» en Ajustes siempre encuentra el valor de antes.
-  // Una regla que nadie cambió («quien: 'fabrica'») sigue al valor de fábrica de hoy: «El vendedor cambia el precio» pasó
-  // de pedir el PIN a «Sí, queda anotado», y los datos guardados antes de ese cambio lo toman solos.
-  document.addEventListener('DOMContentLoaded', function () {
-    var E = C.E, n = 0;
-    if (!E || !E.reglas) return;
-    misReglas.forEach(function (id) {
-      var def = C.reglaDef(id), r = E.reglas[id];
-      if (!r) { E.reglas[id] = { valor: def.fabrica, desde: C.dia(-400, '09:00'), quien: 'fabrica' }; n++; }
-      else if (r.quien === 'fabrica' && r.valor !== def.fabrica) { r.valor = def.fabrica; n++; }
-    });
-    if (n) C.guardar();
-  });
 
   /* ---------- El estado de la caja ---------- */
   function pdv() {
@@ -643,11 +643,14 @@
         (l.promo && !l.manual ? '<p class="medio chico">' + C.ic('tag', 'ic-16') + ' ' + C.notaPrecio(l) + '. Si cambia el precio, la promoción se quita de esta prenda.</p>' : '') +
         (l.manual ? '<button class="enlace" id="ln-auto" style="align-self:flex-start">' + C.ic('undo', 'ic-16') + 'Volver al precio de la caja</button>' : '') +
         '<p class="suave chico">El precio de la lista es ' + C.soles(lista) + '. Si lo cambia, queda anotado quién lo cambió.' +
-          // Bajar el precio cuenta para el tope igual que un descuento (vea «baja», abajo)
-          (tope != null ? ' ' + e(C.persona(b.vendedor).corto) + ' puede bajar hasta ' + C.pct(tope) + ' sin pedir nada, con el precio o con el descuento; más que eso, ' + e(C.textoRegla(C.reglaDef('pasar-tope'), C.regla('pasar-tope')).charAt(0).toLowerCase() + C.textoRegla(C.reglaDef('pasar-tope'), C.regla('pasar-tope')).slice(1)) + '.' : '') +
+          // Bajar el precio cuenta para el tope igual que un descuento (vea «baja», abajo). Con la regla «Pasar el tope de
+          // descuento» apagada, como viene de fábrica (EX-27), no se pide nada y el texto no promete una autorización
+          (tope == null ? '' : C.regla('pasar-tope') === 'no'
+            ? ' Si ' + e(C.persona(b.vendedor).corto) + ' pasa su tope de ' + C.pct(tope) + ', con el precio o con el descuento, queda anotado a su nombre.'
+            : ' ' + e(C.persona(b.vendedor).corto) + ' puede bajar hasta ' + C.pct(tope) + ' sin pedir nada, con el precio o con el descuento; más que eso, ' + e(C.textoRegla(C.reglaDef('pasar-tope'), C.regla('pasar-tope')).charAt(0).toLowerCase() + C.textoRegla(C.reglaDef('pasar-tope'), C.regla('pasar-tope')).slice(1)) + '.') +
           // Propuesta: lo que piden las reglas «El vendedor cambia el precio…» y «Precio mínimo por producto»
-          (pidePin(vp, b.vendedor) ? ' Para cambiar el precio, ' + e(C.permisoDef(vp).quien) + ' pone su PIN.' : '') +
-          (min != null ? ' No baja de ' + C.soles(min) + (pidePin(pm, b.vendedor) ? ' sin un PIN' : '') + '.' : '') + '</p>' +
+          (pidePin(vp, b.vendedor) ? ' Para cambiar el precio, ' + e(C.permisoDef(vp).quien) + ' ' + C.ponePin() + '.' : '') +
+          (min != null ? ' No baja de ' + C.soles(min) + (pidePin(pm, b.vendedor) ? ' sin ' + (C.conPin('autoriza') ? 'un PIN' : 'un visto bueno') : '') + '.' : '') + '</p>' +
         '<div id="ln-error"></div>' +
         '<button class="enlace pv-enlace-izq" id="ln-regalo">' + C.ic('package', 'ic-16') + 'Va de regalo</button>' +
         '<button class="enlace" id="ln-quitar" style="align-self:flex-start">' + C.ic('x', 'ic-16') + 'Quitar de la venta</button>',
@@ -663,6 +666,9 @@
           // Un precio que ya se autorizó sigue valiendo mientras no cambie
           var yaPrecio = !!l.autorizo && (l.autorizoPor || []).indexOf('precio') >= 0 && Math.abs(precio - l.precio) < 0.004;
           function aplicar(autorizo, que) {
+            // La prenda que vino de una cotización deja de contar como cotizada cuando aquí le cambian el precio o el
+            // descuento: desde ahí se mide como cualquier prenda de la caja (vea «Pasó su tope», en guardarVenta)
+            if (l.cotizada && (Math.abs(precio - l.precio) > 0.004 || Math.abs(desc - (l.desc || 0)) > 0.004)) delete l.cotizada;
             l.precio = Math.round(precio * 100) / 100; l.desc = Math.round(desc * 100) / 100 || 0;
             if (Math.abs(l.precio - auto) > 0.004) l.manual = true; else delete l.manual;
             if (yaPrecio && l.manual && que.indexOf('precio') < 0) que = que.concat('precio');
@@ -716,7 +722,7 @@
           return '<button type="button" class="chip" role="radio" aria-checked="false" aria-pressed="false" data-motivo="' + e(t) + '">' + e(t) + '</button>'; }).join('') + '</div></div>' +
         '<div class="campo"><label for="rg-otro">Otro motivo</label><input class="control" id="rg-otro" autocomplete="off" placeholder="Por ejemplo, trajo a una amiga"><div id="rg-error"></div></div>' +
         '<p class="aviso info">' + C.ic('file-text', 'ic-16') + '<span>Sale a ' + C.soles(0) + ' y descuenta el stock. En el comprobante va como regalo, con su valor. <span class="etiqueta">Propuesta</span></span></p>' +
-        '<p class="suave chico">' + (pin ? 'Para darla, ' + e(C.permisoDef(regla).quien) + ' pone su PIN. Lo pide la regla «' + e(C.reglaDef('regalo').t) + '».'
+        '<p class="suave chico">' + (pin ? 'Para darla, ' + e(C.permisoDef(regla).quien) + ' ' + C.ponePin() + '. Lo pide la regla «' + e(C.reglaDef('regalo').t) + '».'
           : 'Queda anotada con su motivo, a nombre de ' + e(C.persona(b.vendedor).corto) + '.') + '</p>',
       pie: '<button class="btn btn-2" data-accion="cerrar-capa">Cancelar</button><button class="btn btn-principal" id="rg-ok">' + C.ic(pin ? 'key-round' : 'package') + (pin ? 'Pedir autorización' : 'Dar de regalo') + '</button>',
       alMontar: function (el) {
@@ -881,15 +887,16 @@
   // «excluir»: más personas que no pueden autorizar, por ejemplo todas las que contaron un conteo.
   // «gente»: quiénes pueden, cuando no lo dice un permiso sino el caso, como cerrar una caja abierta a nombre de otra
   // persona (EX-24, C.cerrarCaja en dinero.js). Con ella van «titulo», «texto», «textoPin» y «nadie», que dicen qué se hace
+  // Sin PIN (EX-27, regla «Pedir el PIN de quien autoriza»), quien autoriza toca su nombre y basta
   C.autorizar = function (o) {
-    var valor = o.valor || C.regla(o.regla), sede = C.E.sesion.sede;
+    var valor = o.valor || C.regla(o.regla), sede = C.E.sesion.sede, sinPin = !C.conPin('autoriza');
     if (!o.gente && valor === 'no') { o.alOk(null); return; }
     var gente = o.gente || C.autorizadores(sede, o.quien, valor).filter(function (m) { return C.puede(m.rol, valor) && (!o.excluir || o.excluir.indexOf(m.id) < 0); });
     var dlg = C.dialogo('<div class="dialogo__cuerpo" id="pin-autoriza"></div>', 'dialogo-chico pdv-dialogo'), caja = dlg.querySelector('#pin-autoriza'), t = null;
     function lista() {
       if (t) t.parar(); t = null;
       caja.innerHTML = '<div class="bloque__enc"><h2 tabindex="-1">' + e(o.titulo || 'Hace falta una autorización') + '</h2><button class="btn-ico" data-accion="cerrar-capa" aria-label="Cerrar">' + C.ic('x') + '</button></div>' +
-        '<p class="medio">' + e(o.texto || 'Para ' + o.accion + ', ' + C.permisoDef(valor).quien + ' pone su PIN en esta caja. Queda a nombre de los dos.') + '</p>' +
+        '<p class="medio">' + e(o.texto || 'Para ' + o.accion + ', ' + C.permisoDef(valor).quien + (sinPin ? ' toca su nombre' : ' pone su PIN') + ' en esta caja. Queda a nombre de los dos.') + '</p>' +
         (gente.length ? '<div class="pdv-gente">' + gente.map(function (m) {
           var p = C.persona(m.id);
           return '<button class="pdv-persona" data-id="' + e(m.id) + '"><span class="avatar">' + e(p.iniciales) + '</span><span class="prod__texto"><b>' + e(p.nombre) + '</b><span>' + e(C.nombreRol(m.rol, m.id)) + '</span></span></button>';
@@ -901,6 +908,7 @@
       var per = ev.target.closest('.pdv-persona');
       if (per) {
         var m = C.miembro(per.dataset.id), p = C.persona(m.id);
+        if (sinPin) { C.cerrar(); o.alOk(m.id); return; }
         t = tecladoPin(caja, m, { volver: true, titulo: p.corto + ', ponga su PIN', texto: o.textoPin || 'Autoriza ' + o.accion + '.', alOk: function (id) { C.cerrar(); o.alOk(id); } });
         return;
       }
@@ -910,16 +918,16 @@
     lista();
   };
 
-  /* ---------- Quién vende: entra con su PIN ---------- */
+  /* ---------- Quién vende: entra con su PIN, o toca su nombre si la tienda no lo pide (EX-27) ---------- */
   function cambiarQuien() {
-    var gente = C.E.equipo.filter(puedeVenderAqui);
+    var gente = C.E.equipo.filter(puedeVenderAqui), conPin = C.conPin('vende');
     var el = C.dialogo('<div class="dialogo__cuerpo" id="pin-caja"></div>', 'dialogo-chico pdv-dialogo'), caja = el.querySelector('#pin-caja'), t = null;
     function lista() {
       if (t) t.parar(); t = null;
       caja.innerHTML = '<div class="bloque__enc"><h2 tabindex="-1">¿Quién vende ahora?</h2><button class="btn-ico" data-accion="cerrar-capa" aria-label="Cerrar">' + C.ic('x') + '</button></div>' +
-        '<p class="medio chico">Cada venta queda con el nombre de quien atendió y de quien cobró. Quien vende entra con su PIN de esta caja; la caja sigue abierta a nombre de quien la abrió.</p>' +
+        '<p class="medio chico">Cada venta queda con el nombre de quien atendió y de quien cobró. ' + (conPin ? 'Quien vende entra con su PIN de esta caja' : 'Quien vende toca su nombre') + '; la caja sigue abierta a nombre de quien la abrió.</p>' +
         '<div class="pdv-gente">' + gente.map(function (m) {
-          var p = C.persona(m.id), bloq = m.pin && m.pin[cajaId()] === 'bloqueado';
+          var p = C.persona(m.id), bloq = conPin && m.pin && m.pin[cajaId()] === 'bloqueado';
           return '<button class="pdv-persona" data-id="' + e(m.id) + '"' + (m.id === borrador().vendedor ? ' aria-current="true"' : '') + '><span class="avatar">' + e(p.iniciales) + '</span>' +
             '<span class="prod__texto"><b>' + e(p.nombre) + '</b><span>' + (bloq ? C.estadoHTML({ t: 'PIN en pausa', tono: 'error', ic: 'lock' }) : m.id === borrador().vendedor ? 'Vende ahora' : e(C.nombreRol(m.rol, m.id))) + '</span></span></button>';
         }).join('') + '</div>';
@@ -929,10 +937,12 @@
       var per = ev.target.closest('.pdv-persona');
       if (per) {
         var m = C.miembro(per.dataset.id), p = C.persona(m.id);
-        t = tecladoPin(caja, m, { volver: true, alOk: function (id) {
+        var vende = function (id) {
           var b = borrador(); b.vendedor = id; pdv().vende = id; C.guardar();
           C.cerrar(); pintarBarra(); C.aviso('Ahora vende ' + p.corto + '. Sus ventas quedan con su nombre.', { icono: 'user' });
-        } });
+        };
+        if (!conPin) { vende(m.id); return; }
+        t = tecladoPin(caja, m, { volver: true, alOk: vende });
         return;
       }
       if (ev.target.closest('[data-volver]')) lista();
@@ -1079,7 +1089,7 @@
         '<dt>Su límite' + (propio ? '' : ', el de su tienda') + '</dt><dd class="num">' + C.soles(lim) + '</dd>' +
       '</dl>' +
       '<p class="aviso">' + C.ic('alert', 'ic-16') + '<span>Pasa su límite por ' + C.soles(r2(queda - lim)) + '. ' +
-        (modo === 'permiso' ? 'Para dejarle el saldo, alguien que puede autorizarlo pone su PIN.' : 'Puede dejarle el saldo igual o cobrarle una parte ahora.') + '</span></p>' +
+        (modo === 'permiso' ? 'Para dejarle el saldo, alguien que puede autorizarlo ' + C.ponePin() + '.' : 'Puede dejarle el saldo igual o cobrarle una parte ahora.') + '</span></p>' +
       '<p class="suave chico">Lo pide la regla «' + e(C.reglaDef('limite-saldo').t) + '». La cambia el dueño en Ajustes.</p>' +
       '<div class="botones"><button class="btn btn-2" id="lim-volver">Cobrarle una parte</button>' +
         '<button class="btn btn-principal" id="lim-ok" style="flex:1">' + C.ic(modo === 'permiso' ? 'key-round' : 'hand-coins') + (modo === 'permiso' ? 'Pedir autorización' : 'Dejarle el saldo igual') + '</button></div>' +
@@ -1327,8 +1337,9 @@
         // Propuesta: qué se autorizó en la línea y la prenda de regalo, con su motivo y su valor
         if (l.autorizoPor) x.autorizoPor = l.autorizoPor.slice();
         if (l.regalo) x.regalo = C.copia(l.regalo);
-        // Regla «El vendedor cambia el precio», «Sí, queda anotado»: el precio de la caja que se cambió
-        if (l.manual && !l.regalo) x.precioAntes = l.auto != null ? l.auto : C.precioVar(C.producto(l.p), l.v);
+        // Regla «El vendedor cambia el precio», «Sí, queda anotado»: el precio de la caja que se cambió. La prenda que
+        // viene de una cotización trae su precio cotizado: cuenta como cambiado solo si allá lo cambiaron a mano
+        if (l.manual && !l.regalo && !(l.cotizada && !l.cotizada.aMano)) x.precioAntes = l.auto != null ? l.auto : C.precioVar(C.producto(l.p), l.v);
         return x;
       }) });
     // Propuesta, regla «Cobrar la comisión de tarjeta al cliente»: la comisión va en su propia línea
@@ -1365,6 +1376,24 @@
       var por = l.autorizoPor || ['tope'], solo = por.length === 1 && por[0] === 'tope';
       var que = por.map(function (x) { return x === 'precio' ? 'Cambio de precio' : x === 'minimo' ? 'Precio debajo del mínimo' : 'Descuento sobre el tope'; });
       v.historial.push({ fecha: v.fecha, texto: que.join(' y ') + (solo ? '' : ' en ' + C.producto(l.p).nombre) + ', autorizado por ' + C.persona(l.autorizo).nombre, quien: b.vendedor });
+    });
+    // «Queda anotado a su nombre» (EX-27): si una prenda pasa el tope de quien vende y nadie lo autorizó, porque la regla
+    // «Pasar el tope de descuento» no lo pide, el historial lo dice con las dos cifras. Cuenta lo que se puso a mano y se
+    // mide como en el panel de la línea: contra el precio de la lista, con la venta como se cobra. Lo que la caja baja
+    // sola (una promoción, el precio por mayor) no cuenta. La prenda que viene de una cotización y nadie cambió aquí
+    // trae el descuento que le cotizaron: no se le anota a quien vende. Si al cotizar alguien pasó su tope, se dice
+    // una sola vez, con el nombre y el tope de esa persona, la venda quien la venda
+    var mt = C.miembro(b.vendedor), tope = mt ? C.topeDescuento(mt.rol) : null, dichos = [];
+    b.lineas.forEach(function (l) {
+      if (l.regalo || (l.autorizo && (l.autorizoPor || ['tope']).indexOf('tope') >= 0)) return;
+      var paso = l.cotizada ? l.cotizada.paso : { quien: b.vendedor, tope: tope };
+      if (!paso || paso.tope == null) return;
+      var baja = l.cotizada ? l.cotizada.desc : l.manual || l.desc > 0 ? 1 - (l.precio * l.cant - (l.desc || 0)) / (C.precioVar(C.producto(l.p), l.v) * l.cant) : 0;
+      if (!(baja > paso.tope + 0.0005)) return;
+      var texto = 'Pasó su tope de ' + fPct2.format(paso.tope) + ': descuento de ' + fPct2.format(baja) + ' en ' + (l.cotizada && b.cotizacion ? 'la cotización ' + b.cotizacion : C.producto(l.p).nombre);
+      if (dichos.indexOf(texto) >= 0) return;
+      dichos.push(texto);
+      v.historial.push({ fecha: v.fecha, texto: texto, quien: paso.quien });
     });
     // Un precio cambiado sin PIN queda anotado con las dos cifras y a nombre de quien vendió
     v.lineas.forEach(function (l) {
@@ -1642,7 +1671,8 @@
      cerrar todas, con su PIN aquí mismo, y el cierre queda a su nombre (EX-24, lo preguntó la fundadora el 8-dic-2026).
      Quien cuenta a ciegas (C.veEsperado) ve lo suyo: sus ventas, con su total, y lo que anotó; nunca lo que debería haber
      ni lo de otras personas en esa caja. Una salida nunca saca más de lo que hay y,
-     desde el monto de la regla «Desde cuánto una salida de dinero pide el PIN», pide el PIN de otra persona. Los motivos
+     desde el monto de la regla «Desde cuánto una salida de dinero es grande», pide lo que diga la regla «Sacar
+     dinero de la caja», que viene apagada (EX-27). Los motivos
      son datos (D.motivosCaja). Viene con cualquier plan: solo los tipos de gasto dependen de que el plan traiga Gastos
      (C.gastosDeCaja, gastos.js). El libro solo se anexa: «Deshacer», en el aviso, quita lo recién anotado, como en
      «Pasar dinero»; después, un error se corrige con el movimiento contrario. */
@@ -1745,7 +1775,7 @@
           : '<p class="medio chico">' + (a.ve ? 'Todavía no entró ni salió dinero en este turno.' : 'Usted no anotó entradas ni salidas en este turno.') + '</p>') + '</section>';
     var ciego = ab && !a.ve ? '<p class="campo__nota">Aquí ve lo suyo: sus ventas y lo que anotó usted. Lo que debería haber lo revisa el encargado al cerrar.</p>' : '';
     // A nombre de otra persona: «Cerrar la caja» sigue abajo, y aquí se dice quién la cierra (EX-24)
-    var quienCierra = cierra && !suya ? '<p class="campo__nota">La cierra ' + e(nombreDe(ab.quien)) + ', que la abrió, o quien tiene el permiso «' + e(pt ? pt.t : '') + '». Pone su PIN aquí mismo, al tocar «Cerrar la caja».</p>' : '';
+    var quienCierra = cierra && !suya ? '<p class="campo__nota">La cierra ' + e(nombreDe(ab.quien)) + ', que la abrió, o quien tiene el permiso «' + e(pt ? pt.t : '') + '». ' + (C.conPin('autoriza') ? 'Pone su PIN' : 'Lo hace') + ' aquí mismo, al tocar «Cerrar la caja».</p>' : '';
     C.panel({
       titulo: 'Su caja',
       html: '<div id="sc-panel" class="bloque">' + cab + datos + debe + botones + ventas + turno + ciego + quienCierra + '</div>',
@@ -1804,7 +1834,7 @@
     var motivos = D.motivosCaja[lado].filter(function (mo) { return !mo.a || otrosLugares(id, mo.a).length; });
     var motivoDe = function (x) { return motivos.find(function (mo) { return mo.id === x; }) || null; };
     var desde = +C.regla('salida-desde'), vs = C.regla('salida-autoriza'), pv = C.permisoDef(vs);
-    var notaPin = !entra && pv && pidePin(vs, a.id) ? '<span class="campo__nota">Desde ' + C.soles(desde) + ' pide el PIN ' + e(pv.quien.replace(/^el /, 'del ').replace(/^(?!del )/, 'de ')) + '.</span>' : '';
+    var notaPin = !entra && pv && pidePin(vs, a.id) ? '<span class="campo__nota">Desde ' + C.soles(desde) + ' pide ' + C.elPin() + ' ' + e(pv.quien.replace(/^el /, 'del ').replace(/^(?!del )/, 'de ')) + '.</span>' : '';
     C.panel({
       titulo: entra ? 'Entrada de dinero' : 'Salida de dinero',
       html: '<p class="medio chico">' + (entra ? 'Entra a la ' : 'Sale de la ') + e(nombreCaja()) + '. Queda a nombre de ' + e(C.persona(a.id).nombre) + ', con la hora.</p>' +
@@ -1879,10 +1909,12 @@
             } });
           };
           if (entra) { hacer(null); return; }
-          // Desde el monto de la regla, y un gasto desde el tope de Gastos, piden el PIN de otra persona: uno solo
+          // Desde el monto de la regla, y un gasto de más del monto de Gastos, piden la autorización de otra persona
+          // si su regla está prendida (de fábrica ninguna lo está: EX-27). Si piden las dos, se autoriza una sola vez
           var pedir = [];
           if (cuanto >= desde && pidePin(vs, a.id)) pedir.push({ valor: vs, porque: 'Una salida desde ' + C.soles(desde) + ' pide una autorización: lo dice la regla «' + C.reglaDef('salida-autoriza').t + '». La cambia el dueño en Ajustes.' });
-          if (mo.tipo === 'gasto' && gas && cuanto > gas.tope && pidePin('autorizar', a.id)) pedir.push({ valor: 'autorizar', porque: 'Un gasto de más de ' + C.soles(gas.tope) + ' pide una autorización. El tope lo cambia el dueño en Gastos.' });
+          var vg = gas ? C.regla(gas.regla) : 'no';
+          if (mo.tipo === 'gasto' && gas && cuanto > gas.tope && pidePin(vg, a.id)) pedir.push({ valor: vg, porque: 'Un gasto de más de ' + C.soles(gas.tope) + ' pide una autorización: lo dice la regla «' + C.reglaDef(gas.regla).t + '». El dueño cambia la regla en Ajustes y el monto en Gastos.' });
           if (!pedir.length) { hacer(null); return; }
           C.autorizar({ accion: 'sacar ' + C.soles(cuanto) + ' de la ' + nombreCaja(), regla: 'salida-autoriza', quien: a.id, alOk: hacer,
             valor: pedir.some(function (x) { return x.valor === 'autorizar-reservado'; }) ? 'autorizar-reservado' : 'autorizar',

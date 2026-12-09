@@ -461,7 +461,8 @@
       l.push({ tono: '', icono: 'file-text', titulo: 'Falta: ' + minus(def.nombre), texto: def.porContrato && docsDe(t, def.id).length ? 'Falta el de su último contrato o renovación.' : def.texto,
         botonHTML: boton('ta-adjuntar', 'upload', 'Adjuntar', ' data-doc="' + def.id + '"') });
     });
-    if (activo(t) && t.pin === 'pendiente') {
+    // Sin PIN para marcar (EX-27), no hay PIN que darle
+    if (activo(t) && t.pin === 'pendiente' && C.conPin('asistencia')) {
       l.push({ tono: '', icono: 'key-round', titulo: 'Dele su PIN para marcar asistencia', texto: 'Con su PIN marca su entrada y su salida en la tienda.', botonHTML: boton('ta-pin', 'check', 'Ya se lo di') });
     }
     return l;
@@ -1013,7 +1014,7 @@
         '<div class="bloque"><h3>Lo que falta hacer ' + e(cuando) + '</h3><ol class="primeros-pasos">' +
           paso('alert', 'Regístrelo en el T-Registro', 'Se hace ' + plazoAltaTexto() + (n < 0 ? ': si todavía no lo hizo, hágalo hoy' : '') + '. Sin ese registro hay multa.') +
           paso('file-text', 'Firme el contrato', 'Con la firma de los dos. Guarde una copia en su ficha.') +
-          paso('key-round', 'Dele su PIN para marcar asistencia', 'Con su PIN marca su entrada y su salida en la tienda.') +
+          (C.conPin('asistencia') ? paso('key-round', 'Dele su PIN para marcar asistencia', 'Con su PIN marca su entrada y su salida en la tienda.') : '') +
           (a.hijos ? paso('users', 'Pídale la declaración de asignación familiar', docDef('asignacion').texto) : '') +
         '</ol><p class="campo__nota">Todo esto queda en su ficha como pendiente, con un botón para marcarlo cuando esté hecho.</p></div>';
     }

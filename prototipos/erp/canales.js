@@ -45,8 +45,6 @@
     separarHoras: 48,
     // Por qué se cancela un pedido
     motivosCancelar: ['El cliente ya no lo quiere', 'No pagó a tiempo', 'No tenemos la talla o el color', 'Otro'],
-    // Cancelar un pedido que ya está pagado obliga a devolver dinero: qué permiso lo autoriza. Propuesta.
-    cancelarPagadoPide: 'autorizar',
     // Los mensajes que arma el sistema. {cliente}, {monto}, {yape}, {enlace} y {negocio} se llenan solos.
     // Son dos para pedir el pago: uno para Yape y otro para el enlace de pago. El negocio cambia los dos.
     plantillaPagoYape: 'Hola {cliente}, le saluda {negocio}. Su pedido suma {monto}. Puede pagar por Yape al {yape}. Apenas nos llegue, se lo preparamos.',
@@ -86,12 +84,13 @@
     // Quién recibe un traslado: quien tiene «permiso», o quien trabaja en el lugar que lo recibe y
     // tiene «oDeLaSede». Así la vendedora de una sede sin encargado también recibe. Propuesta.
     recibirTraslado: { permiso: 'trasladar', oDeLaSede: 'vender' },
-    // Qué pasó con lo que faltó al recibir un traslado. «pide»: el permiso que hace falta para
-    // decirlo; quien no lo tiene pide el PIN de quien sí. Dar mercadería por perdida: propuesta.
+    // Qué pasó con lo que faltó al recibir un traslado. «regla»: la regla de la tienda que dice si
+    // esa opción pide la autorización de otra persona (EX-27: de fábrica no la pide). Dar mercadería
+    // por perdida: propuesta.
     diferenciasTraslado: [
       { id: 'aparecio', t: 'Apareció después', d: 'Entra al stock de {a}' },
       { id: 'origen', t: 'Nunca salió', d: 'Vuelve al stock de {de}' },
-      { id: 'perdida', t: 'Se perdió', d: 'Queda anotada como pérdida', pide: 'autorizar-reservado' }
+      { id: 'perdida', t: 'Se perdió', d: 'Queda anotada como pérdida', regla: 'traslado-perdida' }
     ],
     // Lo que llegó de más (o en otra talla) ya entró al destino al recibir: al resolver la
     // diferencia se descuenta del origen, porque salió y no quedó anotado. Propuesta.
@@ -158,6 +157,21 @@
     tipo: 'opcion', opciones: [[15, '15 minutos'], [30, '30 minutos'], [60, '1 hora'], [120, '2 horas']], fabrica: 30, propuesto: true,
     // La pantalla de la que depende: si su plan o su módulo no la tienen, la regla no hace falta
     ruta: 'pedidos' }]);
+
+  /* EX-27 (9-dic-2026, a pedido de la fundadora): cancelar un pedido ya pagado y dar por perdidas las prendas de un
+     traslado piden la autorización de otra persona solo si el dueño prende su regla en «Reglas de su tienda». De
+     fábrica no se pide, como toda traba: queda igual a nombre de quien lo hizo. Quien ya tiene el permiso que pide la
+     regla no le pide nada a nadie. Cada una sale solo si el plan trae su pantalla («ruta») */
+  var PIN_O_NO = [['autorizar', 'Con el PIN del encargado', 'Con el visto bueno del encargado'], ['autorizar-reservado', 'Con el PIN del dueño', 'Con el visto bueno del dueño'], ['no', 'No se pide, queda anotado']];
+  C.sumarReglas('Pedidos', [
+    { id: 'cancelar-pagado', t: 'Cancelar un pedido que ya está pagado', d: 'Hay que devolverle el dinero al cliente. Si se pide, quien puede autorizarlo no pide nada.', tipo: 'opcion', fabrica: 'no', propuesto: true, ruta: 'pedidos', opciones: PIN_O_NO }
+  ]);
+  C.sumarReglas('Stock', [
+    { id: 'traslado-perdida', t: 'Dar por perdidas las prendas de un traslado', d: 'Las que salieron de una sede y no llegaron a la otra.', tipo: 'opcion', fabrica: 'no', propuesto: true, ruta: 'traslados', opciones: PIN_O_NO }
+  ]);
+  // Lo que pide hoy una regla de estas a quien hace la acción: el permiso de quien la autoriza, o null si no pide nada
+  // (la regla en «no», o quien la hace ya tiene ese permiso)
+  function pideRegla(id) { var v = C.regla(id); return v && v !== 'no' && !C.yoPuedo(v) ? v : null; }
 
   /* ---------- Piezas que se repiten ---------- */
   function suma(l, fn) { return l.reduce(function (a, x, i) { return a + fn(x, i); }, 0); }
@@ -979,10 +993,10 @@
         var antes = foto(); p.separado = null; p.estado = 'nuevo'; nota(p, 'Liberó las prendas separadas');
         listo('Liberó las prendas: ya se pueden vender.', antes, 'undo');
       } });
-      // Cancelar uno ya pagado obliga a devolver el dinero: lo autoriza quien tiene el permiso, con su PIN
+      // Cancelar uno ya pagado obliga a devolver el dinero: si alguien más lo autoriza lo dice la regla «Cancelar un
+      // pedido que ya está pagado», que de fábrica no lo pide
       if (!p.venta) items.push('-', { t: 'Cancelar el pedido', icono: 'ban', fn: function () {
-        var pide = D.cancelarPagadoPide;
-        if (p.pago && pide && !C.yoPuedo(pide)) C.autorizar({ accion: 'cancelar el pedido ' + p.id + ', que ya está pagado', porque: 'Hay que devolverle ' + C.soles(pagadoPed(p)) + ' al cliente.', valor: pide, quien: C.E.sesion.persona, alOk: function (id) { cancelar(p, id); } });
+        if (p.pago && pideRegla('cancelar-pagado')) C.autorizar({ accion: 'cancelar el pedido ' + p.id + ', que ya está pagado', porque: 'Hay que devolverle ' + C.soles(pagadoPed(p)) + ' al cliente.', regla: 'cancelar-pagado', quien: C.E.sesion.persona, alOk: function (id) { cancelar(p, id); } });
         else cancelar(p);
       } });
       if (!items.length) items.push({ t: 'Ver la venta', icono: 'receipt', fn: function () { C.ir('venta-' + p.venta); } });
@@ -1755,7 +1769,7 @@
             '<span class="fila-movil__estado">' + C.estadoHTML(estadoTr(t)) + '</span><span class="fila-movil__meta suave chico"><span class="mono">' + e(t.id) + '</span>, ' + C.diaHora(t.preparo.fecha).toLowerCase() + '</span></a>';
         }).join('') + '</div><div class="paginas"><span>' + C.cuenta(lista.length, 'traslado', 'traslados') + '</span></div></div>';
     html += '</div>';
-    C.pantalla({ titulo: 'Traslados', activo: 'productos', html: html });
+    C.pantalla({ titulo: 'Traslados', activo: 'traslados', html: html });
   });
 
   /* ---------- Nuevo traslado ---------- */
@@ -1776,7 +1790,7 @@
   }
   C.ruta('traslado-nuevo', function () {
     if (!C.yoPuedo('trasladar')) {
-      C.pantalla({ titulo: 'Nuevo traslado', activo: 'productos', html: '<div class="pagina">' + C.encabezado({ volver: ['traslados', 'Traslados'], titulo: 'Nuevo traslado' }) +
+      C.pantalla({ titulo: 'Nuevo traslado', activo: 'traslados', html: '<div class="pagina">' + C.encabezado({ volver: ['traslados', 'Traslados'], titulo: 'Nuevo traslado' }) +
         '<div class="tarjeta-plana">' + C.vacio({ icono: 'lock', titulo: 'Usted recibe traslados, no los arma', texto: 'Para armar uno hace falta ' + elPermiso('trasladar') + '. Cuando la mercadería llegue a su sede, usted la cuenta y la recibe.' }) + '</div></div>' });
       return;
     }
@@ -1795,7 +1809,7 @@
           '<div id="tr-lineas" class="bloque o4-lineas"></div></section>' +
       '</div><aside class="pegado bloque" id="tr-resumen" aria-label="Resumen del traslado"></aside></div></div>' +
       '<div class="pie-doc solo-cel" id="tr-pie"></div>';
-    C.pantalla({ titulo: 'Nuevo traslado', activo: 'productos', html: html });
+    C.pantalla({ titulo: 'Nuevo traslado', activo: 'traslados', html: html });
     pintarLineasTr(); pintarResumenTr();
     buscador(document.getElementById('tr-buscar'), document.getElementById('tr-sug'), function (p) {
       var bb = borradorTr(), i = bb.lineas.findIndex(function (l) { return l.p === p.id; });
@@ -1940,7 +1954,7 @@
             (puede && (t.estado === 'preparado' || t.estado === 'camino') ? guia : '')) + '</section>' +
         '<section class="tarjeta bloque"><h2>Resumen</h2><dl class="resumen-filas"><dt>Sale de</dt><dd>' + e(nombreLugar(t.de)) + '</dd><dt>Llega a</dt><dd>' + e(nombreLugar(t.a)) + '</dd><dt>Enviadas</dt><dd class="num">' + C.numero(n) + '</dd>' +
           (llego != null ? '<dt>Llegaron</dt><dd class="num' + (llego !== n ? ' texto-error' : '') + '">' + C.numero(llego) + '</dd>' : '') + '</dl></section></aside></div></div>';
-    C.pantalla({ titulo: 'Traslado ' + t.id, activo: 'productos', html: html });
+    C.pantalla({ titulo: 'Traslado ' + t.id, activo: 'traslados', html: html });
   });
   // La guía de un traslado la emite «Guías» (emitir.js) y la guarda con el número del traslado: aquí solo se busca.
   // Una guía deshecha ya no está en esa lista; si hay una rechazada y otra que vale, cuenta la que vale.
@@ -2038,8 +2052,8 @@
         titulo: 'Resolver la diferencia',
         html: '<p class="medio" style="margin:0">' + e(textoDif(t)) + (dif.faltan.length ? ' ¿Qué pasó con lo que faltó?' : '') + '</p>' +
           (dif.faltan.length ? '<div class="opciones opciones-regla" role="radiogroup" aria-label="Qué pasó con lo que faltó">' + D.diferenciasTraslado.map(function (d, i) {
-            var pin = d.pide && !C.yoPuedo(d.pide) ? '. Pide el PIN ' + ('de ' + C.permisoDef(d.pide).quien).replace(/^de el /, 'del ') : '';
-            return '<button type="button" class="opcion opcion-alta" role="radio" aria-checked="' + (i === 0) + '" data-v="' + d.id + '"><span><b class="peso">' + e(d.t) + '</b>' + (d.pide ? ' ' + PROP : '') + '<br><span class="suave chico">' + e(lugaresTr(d.d, t) + pin) + '</span></span></button>'; }).join('') + '</div>' : '') +
+            var pide = d.regla && pideRegla(d.regla), pin = pide ? '. Pide ' + C.elPin() + ' ' + ('de ' + C.permisoDef(pide).quien).replace(/^de el /, 'del ') : '';
+            return '<button type="button" class="opcion opcion-alta" role="radio" aria-checked="' + (i === 0) + '" data-v="' + d.id + '"><span><b class="peso">' + e(d.t) + '</b>' + (d.regla ? ' ' + PROP : '') + '<br><span class="suave chico">' + e(lugaresTr(d.d, t) + pin) + '</span></span></button>'; }).join('') + '</div>' : '') +
           (dif.sobran.length ? '<p class="aviso info">' + C.ic('info', 'ic-16') + '<span><b>' + e(D.sobraTraslado.t) + '.</b> ' + e(lugaresTr(D.sobraTraslado.d, t)) + '. ' + PROP + '</span></p>' : '') +
           '<div class="campo"><label for="tres-nota">Nota (si quiere)</label><input class="control" id="tres-nota" placeholder="Por ejemplo: estaba en otra caja"></div>',
         pie: '<button class="btn btn-principal" id="tres-ok">' + C.ic('check') + 'Guardar</button>',
@@ -2057,9 +2071,9 @@
               t.resuelto = { como: como, sobro: dif.sobran.length > 0, fecha: C.ahora(), quien: C.E.sesion.persona, autorizo: autorizo || null, nota: nota };
               listo('Resolvió la diferencia del traslado ' + t.id + '.', antes, 'circle-check');
             }
-            // Dar mercadería por perdida lo decide quien tiene el permiso de esa opción: si no es usted, pone su PIN
-            var pide = (D.diferenciasTraslado.find(function (d) { return d.id === como; }) || {}).pide;
-            if (pide && !C.yoPuedo(pide)) { C.autorizar({ accion: 'dar por perdidas las prendas del traslado ' + t.id, porque: 'Dar mercadería por perdida lo decide ' + C.permisoDef(pide).quien + '.', valor: pide, quien: C.E.sesion.persona, alOk: guardar }); return; }
+            // Si la opción elegida tiene su regla y la regla lo pide (de fábrica no), lo autoriza alguien más
+            var regla = (D.diferenciasTraslado.find(function (d) { return d.id === como; }) || {}).regla, pide = regla && pideRegla(regla);
+            if (pide) { C.autorizar({ accion: 'dar por perdidas las prendas del traslado ' + t.id, porque: 'Dar mercadería por perdida lo decide ' + C.permisoDef(pide).quien + '.', regla: regla, quien: C.E.sesion.persona, alOk: guardar }); return; }
             guardar(null);
           });
         }

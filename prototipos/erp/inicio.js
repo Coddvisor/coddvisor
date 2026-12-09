@@ -118,6 +118,21 @@
      Debajo van, en un renglón por tema, las cosas de las olas 2 a 4 que se
      deciden en su propia pantalla (vea «Lo que espera en otra pantalla»). */
   function veResolver() { return C.yoPuedo('autorizar'); }
+  /* EX-27 (9-dic-2026, a pedido de la fundadora): dar por perdido un cobro que no llegó, un saldo que el cliente no va
+     a pagar o la diferencia de un cierre pide la autorización de otra persona solo si el dueño prende esta regla en
+     «Reglas de su tienda». De fábrica no se pide, como toda traba: queda igual a nombre de quien lo resolvió. Quien ya
+     tiene el permiso que pide la regla no le pide nada a nadie. Por eso la regla no ofrece «del encargado»: «Por
+     resolver» lo ve quien puede autorizar (veResolver), y esa opción no le pediría nada a nadie. Este archivo carga
+     antes que pdv.js: por eso define sus opciones */
+  var PIN_O_NO = [['autorizar-reservado', 'Con el PIN del dueño', 'Con el visto bueno del dueño'], ['no', 'No se pide, queda anotado']];
+  C.sumarReglas('Cobros', [
+    { id: 'dar-por-perdido', t: 'Dar por perdido un cobro o un saldo', d: 'Un pago que no llegó o un saldo que el cliente no va a pagar.', tipo: 'opcion', fabrica: 'no', propuesto: true, opciones: PIN_O_NO }
+  ]);
+  /* Lo que decide el dueño («decide» en el tipo del caso, como un aparato desconectado) no es una traba: cuida la cuenta
+     y sus aparatos, y no se apaga (EX-27). Con el PIN prendido, quien no tiene ese permiso lo prepara y el dueño pone su
+     PIN en persona. Con el PIN apagado no se autoriza tocando un nombre en la pantalla de otra persona: se decide desde
+     la cuenta de quien tiene el permiso, y los demás ven el caso sin poder resolverlo */
+  function soloLoVe(T) { return !!T.decide && !C.yoPuedo(T.decide) && !C.conPin('autoriza'); }
   function casos() {
     // Una nota guardada sin internet todavía no llegó: está solo en la caja que la anotó.
     // Un caso de un tipo que esta pantalla no conoce no se dibuja.
@@ -143,7 +158,8 @@
     /* Dos cobros con el mismo número de operación (RF-VEN-06 y RF-VEN-11). Quien lo resuelve
        mira en la billetera cuántos pagos llegaron. Si llegaron los dos, uno se anotó mal: dice
        cuál y escribe el número correcto. Si llegó uno solo, dice cuál no llegó y ese cobro se
-       da por perdido, con la autorización del dueño, sin tocar la venta. */
+       da por perdido, sin tocar la venta (si lo autoriza alguien más lo dice la regla
+       «Dar por perdido un cobro o un saldo»). */
     'operacion': {
       icono: 'copy', tono: 'error', nombre: ['número de operación repetido', 'números de operación repetidos'],
       titulo: function (x) { return 'Dos cobros por ' + C.medio(x.medio).nombre + ' con el mismo número de operación'; },
@@ -247,7 +263,7 @@
   }
   function elPrimero(lista, fecha) { return lista.slice().sort(function (a, b) { return fecha(a) - fecha(b); })[0]; }
   // Si la regla de la tienda pide un permiso que la persona no tiene, el renglón dice quién pone su PIN
-  function conPin(regla) { var v = C.regla(regla), d = v && C.permisoDef(v); return d && !C.yoPuedo(v) ? ' Lo autoriza ' + d.quien + ' con su PIN.' : ''; }
+  function conPin(regla) { var v = C.regla(regla), d = v && C.permisoDef(v); return d && !C.yoPuedo(v) ? ' Lo autoriza ' + d.quien + (C.conPin('autoriza') ? ' con su PIN.' : '.') : ''; }
   function otras() {
     var r = [], yo = C.E.sesion.persona;
     // Ola 2, emitir.js: lo que SUNAT rechazó y lo que se hizo sin internet y falta enviar
@@ -272,12 +288,14 @@
         titulo: 'Decida el adelanto de ' + C.numero(sp.length) + ' separaciones vencidas',
         texto: 'Suman ' + C.soles(sp.reduce(function (a, k) { return a + adelanto(k); }, 0)) + '. La más antigua ' + C.cuando(s0.vence, 'vence', 'venció') + '.' + conPin('separar-decide') });
     }
-    // Ola 3, tienda.js: conteos terminados que esperan que otra persona apruebe sus diferencias
+    // Ola 3, tienda.js: conteos terminados que esperan que alguien apruebe sus diferencias. Si lo aprueba otra persona
+    // lo dice la regla «conteo-aprueba»: apagada (así viene, EX-27), quien contó aprueba lo suyo
     if (C.conteosPorAprobar && abre('conteos')) {
       var ct = C.conteosPorAprobar(), fin = function (k) { return k.fin || k.inicio; }, k0 = ct.length && elPrimero(ct, fin);
+      var ajeno = k0 && k0.quien === yo && C.regla('conteo-aprueba') !== 'no';
       if (ct.length === 1) r.push({ icono: 'calculator', tono: 'aviso', ruta: 'conteo-' + k0.id, verbo: 'Revisar',
-        titulo: k0.quien === yo ? 'Su conteo de ' + C.sede(k0.sede).nombre + ' espera aprobación' : 'Apruebe el conteo de ' + C.persona(k0.quien).corto + ' en ' + C.sede(k0.sede).nombre,
-        texto: k0.quien === yo ? 'Lo aprueba otra persona con su PIN. El stock no cambia hasta entonces.'
+        titulo: ajeno ? 'Su conteo de ' + C.sede(k0.sede).nombre + ' espera aprobación' : k0.quien === yo ? 'Apruebe su conteo de ' + C.sede(k0.sede).nombre : 'Apruebe el conteo de ' + C.persona(k0.quien).corto + ' en ' + C.sede(k0.sede).nombre,
+        texto: ajeno ? 'Lo aprueba otra persona' + (C.conPin('autoriza') ? ' con su PIN' : '') + '. El stock no cambia hasta entonces.'
           : 'Lo terminó ' + cuandoFue(fin(k0)) + '. El stock no cambia hasta que lo apruebe.' + conPin('conteo-aprueba') });
       else if (ct.length) r.push({ icono: 'calculator', tono: 'aviso', ruta: 'conteos', verbo: 'Ver conteos',
         titulo: 'Apruebe ' + C.numero(ct.length) + ' conteos',
@@ -287,7 +305,8 @@
     if (C.ajustesPorAprobar) {
       var aj = C.ajustesPorAprobar().filter(function (a) { return C.puedoAprobarAjuste(a); }), a0 = aj.length && elPrimero(aj, function (a) { return a.fecha; });
       if (aj.length) r.push({ icono: 'clock', tono: 'aviso', ruta: 'stock-ajustes', verbo: 'Revisar',
-        titulo: aj.length === 1 ? 'Apruebe o rechace un ajuste de stock de ' + C.persona(a0.quien).corto : 'Apruebe o rechace ' + C.numero(aj.length) + ' ajustes de stock',
+        // Lo que uno mismo propuso se aprueba o se retira, no se rechaza: lo ve quien ajusta sin esperar a otro (EX-27)
+        titulo: aj.length === 1 ? (a0.quien === yo ? 'Apruebe o retire su ajuste de stock' : 'Apruebe o rechace un ajuste de stock de ' + C.persona(a0.quien).corto) : 'Apruebe o rechace ' + C.numero(aj.length) + ' ajustes de stock',
         texto: (aj.length === 1 ? C.textoAjustePropuesto(a0) + '. ' : 'El más antiguo se propuso ' + cuandoFue(a0.fecha) + '. ') + 'El stock no cambia hasta que lo resuelva.' });
     }
     /* Ola 4, canales.js: todavía no expone una función que diga qué espera. Se lee su estado
@@ -382,12 +401,13 @@
     C.aviso('Listo. Si vuelve a pasar, le avisamos otra vez.', { icono: 'check', boton: 'Deshacer', fn: function () { delete E.avisosLeidos[id]; C.guardar(); C.resolver(); } });
   };
 
-  // Un caso: se resuelve aquí. «dentro»: va debajo del renglón que junta los de su tipo, sin repetir el ícono
+  // Un caso: se resuelve aquí. «dentro»: va debajo del renglón que junta los de su tipo, sin repetir el ícono.
+  // El botón dice lo que hace: «Ver» para quien solo lo ve (soloLoVe)
   function casoHTML(x, dentro) {
     var T = TIPOS[x.tipo];
     return '<div class="tarea' + (dentro ? ' b2-dentro' : '') + '">' + (dentro ? '' : '<span class="tarea__ico' + (T.tono ? ' tono-' + T.tono : '') + '">' + C.ic(T.icono) + '</span>') +
       '<div class="tarea__texto"><b>' + e(T.titulo(x)) + '</b><span class="medio chico">' + C.sinCorte(e(T.texto(x))) + '</span></div>' +
-      '<span class="tarea__botones">' + (T.extra ? T.extra(x) : '') + '<button class="btn btn-2" data-accion="resolver-caso" data-id="' + e(x.id) + '">Resolver</button></span></div>';
+      '<span class="tarea__botones">' + (T.extra ? T.extra(x) : '') + '<button class="btn btn-2" data-accion="resolver-caso" data-id="' + e(x.id) + '">' + (soloLoVe(T) ? 'Ver' : 'Resolver') + '</button></span></div>';
   }
   /* Con varios casos del mismo tipo, van juntos en un renglón que dice cuántos son y, si
      llevan monto, cuánto suman; se abre para resolverlos uno por uno. Así la lista no se
@@ -445,11 +465,18 @@
   };
   C.acciones['resolver-caso'] = function (el) {
     var x = casos().find(function (k) { return k.id === el.dataset.id; }), T = TIPOS[x.tipo], op = T.opciones[0][0];
+    var cabeza = '<div class="tarea" style="padding:0"><span class="tarea__ico' + (T.tono ? ' tono-' + T.tono : '') + '">' + C.ic(T.icono) + '</span><div class="tarea__texto"><b>' + e(T.titulo(x)) + '</b><span class="medio chico">' + e(T.texto(x)) + '</span></div></div>';
+    // Quien solo lo ve: el caso y quién lo decide. Sin nada que llenar ni «Resolver», y sin tocar el nombre de nadie
+    if (soloLoVe(T)) {
+      C.panel({ titulo: 'Por resolver', html: cabeza + '<p class="aviso info" id="res-pin">' + C.ic('lock', 'ic-16') + '<span>' +
+        e('Esto lo decide ' + C.permisoDef(T.decide).quien + ', desde su propia cuenta. Usted puede verlo y avisarle.') + '</span></p>' });
+      return;
+    }
     // «est»: lo que el caso pregunta además del motivo, como qué cobro y qué número
     var est = {};
     C.panel({
       titulo: 'Resolver',
-      html: '<div class="tarea" style="padding:0"><span class="tarea__ico' + (T.tono ? ' tono-' + T.tono : '') + '">' + C.ic(T.icono) + '</span><div class="tarea__texto"><b>' + e(T.titulo(x)) + '</b><span class="medio chico">' + e(T.texto(x)) + '</span></div></div>' +
+      html: cabeza +
         '<div class="campo"><span class="campo__rotulo" id="r-res">¿Qué pasó?</span><div class="opciones opciones-regla" role="radiogroup" aria-labelledby="r-res">' + T.opciones.map(function (o, i) {
           return '<button type="button" class="opcion opcion-alta" role="radio" aria-checked="' + (i === 0) + '" data-op="' + o[0] + '">' + e(o[1]) + '</button>';
         }).join('') + '</div></div>' +
@@ -460,8 +487,11 @@
       pie: '<button class="btn btn-2" data-accion="cerrar-capa">Cancelar</button><button class="btn btn-principal" id="ok-res">' + C.ic('check') + 'Resolver</button>',
       alMontar: function (p) {
         var pin = p.querySelector('#res-pin'), caja = p.querySelector('#res-pide');
-        var pide = function () { return T.decide || (op === 'perdido' ? 'autorizar-reservado' : null); };
-        var nota = function () { pin.textContent = pide() && !C.yoPuedo(pide()) ? (T.decide ? 'Esto lo decide el dueño con su PIN.' : 'Dar por perdido lo autoriza el dueño con su PIN.') : ''; };
+        // Lo que pide resolverlo: el permiso del tipo («decide»), o para dar algo por perdido, lo que diga la regla «Dar
+        // por perdido un cobro o un saldo» (de fábrica nada: EX-27)
+        var perdido = function () { var v = C.regla('dar-por-perdido'); return v && v !== 'no' ? v : null; };
+        var pide = function () { return T.decide || (op === 'perdido' ? perdido() : null); };
+        var nota = function () { var v = pide(), d = v && C.permisoDef(v); pin.textContent = v && !C.yoPuedo(v) ? (T.decide ? 'Esto lo decide el dueño' : 'Dar por perdido lo autoriza ' + (d ? d.quien : 'el dueño')) + (C.conPin('autoriza') ? ' con su PIN.' : '.') : ''; };
         var pintar = function () { if (caja) caja.innerHTML = T.pide(x, op, est); };
         var error = function (campo, texto) {
           var c = p.querySelector('#res-' + campo), m = p.querySelector('#res-' + campo + '-msg');
@@ -499,7 +529,7 @@
           if (!motivo) { error('motivo', 'Escriba el motivo. Queda en el historial.'); inp.focus(); return; }
           var monto = T.monto ? T.monto(x, est) : x.monto;
           var seguir = function (autorizo) { resolver(x, op, motivo, autorizo, est); };
-          if (pide() && !C.yoPuedo(pide())) C.autorizar({ accion: T.decide ? 'decidir qué pasa con estas ventas' : 'dar por perdido ' + C.soles(Math.abs(monto || 0)), porque: T.decide ? 'Lo decide el dueño.' : 'Dar algo por perdido lo decide el dueño.', valor: pide(), quien: C.E.sesion.persona, alOk: seguir });
+          if (pide() && !C.yoPuedo(pide())) C.autorizar({ accion: T.decide ? 'decidir qué pasa con estas ventas' : 'dar por perdido ' + C.soles(Math.abs(monto || 0)), porque: T.decide ? 'Lo decide el dueño.' : 'Dar algo por perdido lo decide ' + C.permisoDef(pide()).quien + '.', valor: pide(), quien: C.E.sesion.persona, alOk: seguir });
           else seguir(null);
         });
       }

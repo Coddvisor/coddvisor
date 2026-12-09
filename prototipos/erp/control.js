@@ -21,7 +21,7 @@
 (function () {
   'use strict';
   var C = window.C, e = C.e, D = window.MAQUETA;
-  var VERSION = 2;                      // 2 (8-dic-2026): sin lo del mostrador
+  var VERSION = 3;                      // 2 (8-dic-2026): sin lo del mostrador. 3 (9-dic-2026): apagadas de fábrica
   var PROPUESTA = ' <span class="etiqueta">Propuesta</span>';
   var MIN = 60000;
 
@@ -45,8 +45,9 @@
          «enCaja»: alguien espera en el mostrador, va primero en la lista. «demora»: minutos tras los que
          la solicitud sale en rojo. «hace»: el permiso de quien puede pedirlo.
          Si la regla ya existe, no se copia: «reglaTienda» y «reglaTope» son reglas de «Reglas de su tienda»,
-         y «ajena» lee el tope que ya puso otra pantalla. Lo demás es regla nueva, con su «tope» (0 es
-         siempre) y su «quien» de fábrica.
+         y «ajena» lee el tope que ya puso otra pantalla («regla»: la de la tienda que dice si en persona se
+         pide). Lo demás es regla nueva, con su «tope» (0 es siempre) y su «quien» de fábrica.
+         Todas vienen apagadas de fábrica (EX-27, 9-dic-2026): el dueño las prende.
          Lo del mostrador no va aquí: un descuento, una anulación o una devolución tienen a un cliente
          esperando y se autorizan con el PIN en persona (C.autorizar, en pdv.js). */
       tipos: [
@@ -60,10 +61,15 @@
         { id: 'gasto', t: 'Un gasto sobre un monto', frase: 'gastar {cuanto}', icono: 'banknote', unidad: 'monto', demora: 720,
           tope: 300, quien: 'autorizar', hace: 'caja', d: 'Dinero que sale de la caja o del banco.',
           pregunta: '¿De cuánto es el gasto?', ejemplo: 'Arreglo de la cerradura',
-          ajena: { fn: 'gastos', campo: 'tope', ruta: 'gastos', t: 'Gastos' } }
+          ajena: { fn: 'gastos', campo: 'tope', ruta: 'gastos', t: 'Gastos', regla: 'gasto-autoriza' } }
       ],
-      // Reglas que el dueño ya cambió en los datos de ejemplo: desde cuándo y quién
-      reglasEjemplo: { compra: { tope: 3000, cuando: [-14, '11:20'], por: 'rq' } },
+      // Reglas que el dueño ya cambió en los datos de ejemplo: desde cuándo y quién. La tienda de ejemplo prendió las
+      // tres hace dos semanas (de fábrica vienen apagadas), y por eso tiene solicitudes y su historial
+      reglasEjemplo: {
+        ajuste: { activa: true, cuando: [-15, '10:05'], por: 'rq' },
+        gasto: { activa: true, cuando: [-15, '10:07'], por: 'rq' },
+        compra: { activa: true, tope: 3000, cuando: [-14, '11:20'], por: 'rq' }
+      },
       /* Solicitudes de ejemplo que esperan. «hace»: minutos antes de ahora; «cuando»: día y hora.
          «{p}» y «{prov}» se llenan con el nombre del producto o del proveedor. «precio»: el antes y el
          después salen del precio de hoy del producto. */
@@ -205,19 +211,26 @@
     try { var v = C[a.fn]()[a.campo]; return typeof v === 'number' ? v : null; } catch (err) { return null; }
   }
   /* Cómo está hoy la regla de un tipo. «origen»: tienda (vive en «Reglas de su tienda»), ajena (el tope
-     lo pone otra pantalla) o propia (regla nueva, de aquí). «prendida»: en las dos primeras, si se puede
-     pedir a distancia; en la propia, si la regla está prendida. «activa»: se puede pedir por aquí. */
+     lo pone otra pantalla) o propia (regla nueva, de aquí). «pide»: si hoy se pide en persona. «prendida»:
+     en la propia, si la regla está prendida; en las otras, si se puede pedir a distancia. De fábrica viene
+     apagada, como toda traba (EX-27). «activa»: se puede pedir por aquí. */
   function reglaDe(t, reglas) {
-    var r = (reglas || S().reglas)[t.id] || {}, prendida = r.activa == null ? true : r.activa;
+    var r = (reglas || S().reglas)[t.id] || {}, prendida = !!r.activa;
     if (t.reglaTienda) {
       var v = C.regla(t.reglaTienda), pide = D.aprobaciones.quienes.some(function (q) { return q.id === v; });
       return { origen: 'tienda', pide: pide, prendida: prendida, activa: pide && prendida, quien: pide ? v : '', tope: t.reglaTope ? (C.regla(t.reglaTope) || 0) : 0 };
     }
     var aj = topeAjeno(t);
-    if (aj != null) return { origen: 'ajena', pide: true, prendida: prendida, activa: prendida, quien: t.quien, tope: aj };
+    if (aj != null) {
+      // En persona se pide si la regla de la tienda lo pide; si esa regla no existe, como antes: siempre
+      var rt = t.ajena.regla && C.reglaDef(t.ajena.regla) ? C.regla(t.ajena.regla) : null, enPersona = rt !== 'no';
+      return { origen: 'ajena', pide: enPersona, prendida: prendida, activa: prendida, quien: rt && enPersona ? rt : t.quien, tope: aj, desde: r.desde, por: r.por };
+    }
     return { origen: 'propia', pide: prendida, prendida: prendida, activa: prendida, quien: r.quien || t.quien, tope: r.tope == null ? t.tope : r.tope, desde: r.desde, por: r.por };
   }
   function resumenRegla(t, r) { return r.prendida ? topeTxt(t, r.tope) + ', ' + minus(quienDef(r.quien).t) : 'Apagada'; }
+  // La regla se prende y se apaga aquí, como una regla nueva: la propia, y la ajena cuando en persona no se pide
+  function deAqui(r) { return r.origen === 'propia' || (r.origen === 'ajena' && !r.pide); }
 
   /* ======================== El estado ======================== */
   function S() { var E = C.E; if (!E.control || E.control.v !== VERSION) { E.control = sembrar(); C.guardar(); } return E.control; }
@@ -228,9 +241,11 @@
     // Las reglas que el dueño ya cambió, con su renglón en el historial
     Object.keys(A.reglasEjemplo).forEach(function (k) {
       var r = A.reglasEjemplo[k], t = tipo(k), f = C.dia(r.cuando[0], r.cuando[1]), antes = reglaDe(t, {});
-      est.reglas[k] = { tope: r.tope, desde: f, por: r.por };
-      est.hechos.push({ fecha: f, quien: r.por, aparato: aparatoDe(r.por), sede: null, tema: 'regla', que: 'Cambió la regla de aprobación «' + t.t + '»',
-        antes: resumenRegla(t, antes), despues: resumenRegla(t, reglaDe(t, est.reglas)), accion: 'apr-ver-reglas', ruta: 'aprobaciones', rutaTxt: 'Ver las reglas' });
+      est.reglas[k] = { tope: r.tope, activa: r.activa, desde: f, por: r.por };
+      var despues = reglaDe(t, est.reglas);
+      est.hechos.push({ fecha: f, quien: r.por, aparato: aparatoDe(r.por), sede: null, tema: 'regla',
+        que: (!antes.prendida && despues.prendida ? 'Prendió' : 'Cambió') + ' la regla de aprobación «' + t.t + '»',
+        antes: resumenRegla(t, antes), despues: resumenRegla(t, despues), accion: 'apr-ver-reglas', ruta: 'aprobaciones', rutaTxt: 'Ver las reglas' });
     });
     // Las solicitudes
     var armar = function (x, fecha, resolvio) {
@@ -428,38 +443,42 @@
   }
 
   function filaRegla(t, cambia) {
-    var r = reglaDe(t), def = t.reglaTienda && C.reglaDef(t.reglaTienda), nueva = r.origen === 'propia';
+    var r = reglaDe(t), def = t.reglaTienda && C.reglaDef(t.reglaTienda), nueva = deAqui(r);
     var valor, sub, pie = '';
     if (r.origen === 'tienda') {
       valor = r.pide ? topeTxt(t, r.tope) : 'Hoy no pide permiso';
       sub = def ? C.textoRegla(def, C.regla(def.id)) : '';
       if (abre('ajustes-reglas')) pie = '<a class="enlace chico" href="#ajustes-reglas">' + C.ic('sliders', 'ic-16') + 'Se cambia en «Reglas de su tienda»</a>';
-    } else if (r.origen === 'ajena') {
+    } else if (!nueva) {
+      // La ajena que también se pide en persona: el tope y quién lo aprueba los pone la otra pantalla
       valor = topeTxt(t, r.tope);
       sub = 'Lo aprueba ' + minus(quienDef(r.quien).t);
       if (abre(t.ajena.ruta)) pie = '<a class="enlace chico" href="#' + e(t.ajena.ruta) + '">' + C.ic('sliders', 'ic-16') + 'Se cambia en «' + e(t.ajena.t) + '»</a>';
     } else {
       valor = r.prendida ? topeTxt(t, r.tope) : 'Apagada';
       sub = r.prendida ? 'Lo aprueba ' + minus(quienDef(r.quien).t) : 'Hoy no pide visto bueno';
-      if (t.tambien && abre(t.tambien.ruta)) pie = '<a class="enlace chico" href="#' + e(t.tambien.ruta) + '">' + C.ic('package', 'ic-16') + e(t.tambien.t) + '</a>';
+      if (r.origen === 'ajena') { if (abre(t.ajena.ruta)) pie = '<a class="enlace chico" href="#' + e(t.ajena.ruta) + '">' + C.ic('sliders', 'ic-16') + 'El monto se cambia en «' + e(t.ajena.t) + '»</a>'; }
+      else if (t.tambien && abre(t.tambien.ruta)) pie = '<a class="enlace chico" href="#' + e(t.tambien.ruta) + '">' + C.ic('package', 'ic-16') + e(t.tambien.t) + '</a>';
     }
     var puedeMover = cambia && (nueva || r.pide);
     return '<div class="fila-ajuste regla co-regla' + (r.activa ? '' : ' co-regla--apagada') + '"><span class="tarea__ico">' + C.ic(t.icono) + '</span>' +
       '<span class="fila-ajuste__texto"><b>' + e(t.t) + '</b><span class="suave chico">' + e(t.d) + '</span>' + pie + '</span>' +
       '<span class="fila-ajuste__fin"><span class="regla__valor"><b>' + e(valor) + '</b><span class="suave chico">' + e(sub) + '</span>' +
         (nueva ? '<span class="suave chico">' + (r.por ? 'Desde el ' + C.fecha(r.desde) + ', ' + e(nombre(r.por)) : 'Como viene de fábrica') + '</span>' : '') + '</span>' +
-        '<label class="interruptor co-llave"><input type="checkbox" data-cambio="apr-regla-activa" data-id="' + e(t.id) + '"' + (r.prendida && r.pide ? ' checked' : '') + (puedeMover ? '' : ' disabled') +
+        '<label class="interruptor co-llave"><input type="checkbox" data-cambio="apr-regla-activa" data-id="' + e(t.id) + '"' + (r.activa ? ' checked' : '') + (puedeMover ? '' : ' disabled') +
           ' aria-label="' + e((nueva ? 'Pedir visto bueno para: ' : 'Pedir a distancia: ') + t.t) + '"><span class="pista"></span>' + (nueva ? '' : '<span class="chico medio">A distancia</span>') + '</label>' +
-        (nueva && cambia ? '<button class="btn btn-2" data-accion="apr-regla-cambiar" data-id="' + e(t.id) + '" aria-label="Cambiar la regla: ' + e(t.t) + '">' + C.ic('pencil') + 'Cambiar</button>' : '') +
+        (r.origen === 'propia' && cambia ? '<button class="btn btn-2" data-accion="apr-regla-cambiar" data-id="' + e(t.id) + '" aria-label="Cambiar la regla: ' + e(t.t) + '">' + C.ic('pencil') + 'Cambiar</button>' : '') +
       '</span></div>';
   }
+  // En persona se autoriza con PIN o, si la tienda lo apagó, tocando el nombre (EX-27)
+  function enPersona() { return C.conPin('autoriza') ? 'con PIN, en persona' : 'en persona'; }
   function cuerpoReglas() {
-    var cambia = C.yoPuedo('ajustes'), ya = [], nuevas = [];
-    D.aprobaciones.tipos.forEach(function (t) { (reglaDe(t).origen === 'propia' ? nuevas : ya).push(t); });
+    var cambia = C.yoPuedo('ajustes'), ya = [], nuevas = [], pin = C.conPin('autoriza');
+    D.aprobaciones.tipos.forEach(function (t) { (deAqui(reglaDe(t)) ? nuevas : ya).push(t); });
     var fila = function (t) { return filaRegla(t, cambia); };
     return (cambia ? '' : '<p class="aviso info">' + C.ic('lock', 'ic-16') + '<span>Solo quien es dueño del negocio cambia estas reglas. Usted puede verlas.</span></p>') +
-      (ya.length ? '<section class="bloque" aria-labelledby="t-apr-ya"><div><h2 id="t-apr-ya">Ya piden un PIN en su tienda</h2>' +
-        '<p class="medio chico">En persona sigue valiendo el PIN. Con «A distancia» prendido, también se pueden pedir cuando quien autoriza no está.</p></div>' +
+      (ya.length ? '<section class="bloque" aria-labelledby="t-apr-ya"><div><h2 id="t-apr-ya">Ya piden ' + (pin ? 'un PIN' : 'un visto bueno') + ' en su tienda</h2>' +
+        '<p class="medio chico">' + (pin ? 'En persona sigue valiendo el PIN.' : 'En persona, quien autoriza toca su nombre en la caja.') + ' Con «A distancia» prendido, también se pueden pedir cuando quien autoriza no está.</p></div>' +
         '<div class="tarjeta-plana lista-simple">' + ya.map(fila).join('') + '</div></section>' : '') +
       (nuevas.length ? '<section class="bloque" aria-labelledby="t-apr-nuevas"><div><h2 id="t-apr-nuevas">Reglas nuevas' + PROPUESTA + '</h2>' +
         '<p class="medio chico">Usted decide desde cuánto piden visto bueno y quién lo da.</p></div>' +
@@ -625,18 +644,18 @@
     },
     // Prender o apagar: en una regla nueva, la regla; en una que ya existe, pedirla a distancia
     'apr-regla-activa': function (el) {
-      var t = tipo(el.dataset.id), s = S(), antes = reglaDe(t), nueva = antes.origen === 'propia';
+      var t = tipo(el.dataset.id), s = S(), antes = reglaDe(t), nueva = deAqui(antes);
       if (!C.yoPuedo('ajustes')) { el.checked = !el.checked; C.aviso('Esto no está en su rol. ' + C.textoSinPermiso('ajustes'), { icono: 'lock' }); return; }
-      var guardado = s.reglas[t.id] ? C.copia(s.reglas[t.id]) : null, prende = el.checked;
+      var guardado = s.reglas[t.id] ? C.copia(s.reglas[t.id]) : null, prende = el.checked, ambos = C.conPin('autoriza') ? 'Con PIN o a distancia' : 'En persona o a distancia';
       var poner = function (si) {
         s.reglas[t.id] = Object.assign({}, s.reglas[t.id], { activa: si }, nueva ? { desde: C.ahora(), por: yo() } : {});
         anotar(nueva ? { que: (si ? 'Prendió' : 'Apagó') + ' la regla de aprobación «' + t.t + '»', antes: si ? 'Apagada' : resumenRegla(t, antes), despues: si ? resumenRegla(t, reglaDe(t)) : 'Apagada' }
-          : { que: (si ? 'Prendió' : 'Apagó') + ' pedir a distancia «' + t.t + '»', antes: si ? 'Solo con PIN, en persona' : 'Con PIN o a distancia', despues: si ? 'Con PIN o a distancia' : 'Solo con PIN, en persona' });
+          : { que: (si ? 'Prendió' : 'Apagó') + ' pedir a distancia «' + t.t + '»', antes: si ? 'Solo ' + enPersona() : ambos, despues: si ? ambos : 'Solo ' + enPersona() });
       };
       poner(prende);
       C.guardar(); pintarApr();
       C.aviso(nueva ? (prende ? 'Prendimos la regla. Vale desde ahora.' : 'Apagamos la regla. Lo que ya se pidió sigue en espera.')
-        : (prende ? 'Listo. Ya se puede pedir a distancia.' : 'Listo. Solo se autoriza con PIN, en persona.'), { icono: 'sliders', boton: 'Deshacer', fn: function () {
+        : (prende ? 'Listo. Ya se puede pedir a distancia.' : 'Listo. Solo se autoriza ' + enPersona() + '.'), { icono: 'sliders', boton: 'Deshacer', fn: function () {
         poner(!prende);
         if (guardado) s.reglas[t.id] = guardado; else delete s.reglas[t.id];
         C.guardar(); pintarApr();

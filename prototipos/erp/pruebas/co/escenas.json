@@ -156,14 +156,14 @@
  {
   "nombre": "apr-reglas",
   "ruta": "aprobaciones",
-  "antes": "if (C.E._usada || C.E.sesion.persona !== 'rq') { C.reiniciar(); C.resolver(); await pausa(400); } C.E._usada = true; C.guardar(); await clic('#tab-apr-reglas');",
+  "antes": "/* EX-27: traba prendida */ (function (v) { for (var k in v) C.E.reglas[k] = { valor: v[k], desde: C.ahora(), quien: 'rq' }; C.guardar(); C.resolver(); })({\"gasto-autoriza\": \"autorizar\"});\nif (C.E._usada || C.E.sesion.persona !== 'rq') { C.reiniciar(); C.resolver(); await pausa(400); } C.E._usada = true; C.guardar(); await clic('#tab-apr-reglas');",
   "tomas": 2,
   "revisar": "return { reglas: [...document.querySelectorAll('.co-regla')].map(f => f.textContent.replace(/\\s+/g,' ').slice(0, 150)), cambiar: document.querySelectorAll('[data-accion=apr-regla-cambiar]').length, llaves: [...document.querySelectorAll('[data-cambio=apr-regla-activa]')].map(c => c.dataset.id + ':' + c.checked + ':' + c.disabled) };"
  },
  {
   "nombre": "apr-reglas-oscuro",
   "ruta": "aprobaciones",
-  "antes": "if (C.E._usada || C.E.sesion.persona !== 'rq') { C.reiniciar(); C.resolver(); await pausa(400); } C.E._usada = true; C.guardar(); await clic('#tab-apr-reglas');",
+  "antes": "/* EX-27: traba prendida */ (function (v) { for (var k in v) C.E.reglas[k] = { valor: v[k], desde: C.ahora(), quien: 'rq' }; C.guardar(); C.resolver(); })({\"gasto-autoriza\": \"autorizar\"});\nif (C.E._usada || C.E.sesion.persona !== 'rq') { C.reiniciar(); C.resolver(); await pausa(400); } C.E._usada = true; C.guardar(); await clic('#tab-apr-reglas');",
   "oscuro": true
  },
  {
@@ -171,7 +171,7 @@
   "ruta": "aprobaciones",
   "w": 390,
   "h": 844,
-  "antes": "if (C.E._usada || C.E.sesion.persona !== 'rq') { C.reiniciar(); C.resolver(); await pausa(400); } C.E._usada = true; C.guardar(); await clic('#tab-apr-reglas');",
+  "antes": "/* EX-27: traba prendida */ (function (v) { for (var k in v) C.E.reglas[k] = { valor: v[k], desde: C.ahora(), quien: 'rq' }; C.guardar(); C.resolver(); })({\"gasto-autoriza\": \"autorizar\"});\nif (C.E._usada || C.E.sesion.persona !== 'rq') { C.reiniciar(); C.resolver(); await pausa(400); } C.E._usada = true; C.guardar(); await clic('#tab-apr-reglas');",
   "tomas": 3
  },
  {
@@ -196,7 +196,7 @@
  {
   "nombre": "apr-regla-apagar",
   "ruta": "aprobaciones",
-  "antes": "if (C.E._usada || C.E.sesion.persona !== 'rq') { C.reiniciar(); C.resolver(); await pausa(400); } C.E._usada = true; C.guardar(); await clic('#tab-apr-reglas'); await clic('[data-cambio=apr-regla-activa][data-id=ajuste]');",
+  "antes": "/* EX-27: traba prendida */ (function (v) { for (var k in v) C.E.reglas[k] = { valor: v[k], desde: C.ahora(), quien: 'rq' }; C.guardar(); C.resolver(); })({\"gasto-autoriza\": \"autorizar\"});\nif (C.E._usada || C.E.sesion.persona !== 'rq') { C.reiniciar(); C.resolver(); await pausa(400); } C.E._usada = true; C.guardar(); await clic('#tab-apr-reglas'); await clic('[data-cambio=apr-regla-activa][data-id=ajuste]');",
   "revisar": "const r = { aviso: txt('.toast span'), fila: (porTexto('.co-regla', 'Un ajuste de stock') || {}).textContent, hecho: C.E.control.hechos.slice(-1)[0].que }; await clic('[data-cambio=apr-regla-activa][data-id=gasto]'); r.aviso2 = txt('.toast span'); r.hecho2 = C.E.control.hechos.slice(-1)[0]; r.pideLc = (await (async () => { await como('lc'); return [...document.querySelectorAll('.co-regla')].length; })()); r.botonLc = !!document.querySelector('[data-accion=apr-pedir]'); r.ok = /Un ajuste de stock grande/.test(r.hecho) && /Un gasto sobre un monto/.test(r.hecho2.que) && !r.botonLc; return r;"
  },
  {

@@ -239,8 +239,10 @@
           return '<li><span class="num suave chico">' + C.diaHora(h.fecha) + '</span><a href="#' + e(h.ruta) + '">' + e(h.t) + '</a></li>'; }).join('') + '</ul></section>' : '') +
       '</div>' +
       '<div class="bloque">' +
-        (vende && m.situacion === 'activa' ? '<section class="tarjeta bloque"><h2>PIN de caja</h2>' +
-          '<p class="medio chico">Con su PIN de 6 números cambia de turno en la caja, también sin internet. Coddvisor no lo muestra a nadie: si lo olvida, crea otro con internet.</p>' +
+        // Sin PIN para vender ni para autorizar (EX-27), la caja no usa el PIN y la sección no sale
+        (vende && m.situacion === 'activa' && (C.conPin('vende') || C.conPin('autoriza')) ? '<section class="tarjeta bloque"><h2>PIN de caja</h2>' +
+          // Si la tienda no pide el PIN para cambiar quién vende (EX-27), el PIN sirve para autorizar: no promete el turno
+          '<p class="medio chico">Con su PIN de 6 números ' + (C.conPin('vende') ? 'cambia de turno' : 'autoriza lo que le toca') + ' en la caja, también sin internet. Coddvisor no lo muestra a nadie: si lo olvida, crea otro con internet.</p>' +
           '<div class="lista-simple">' + cajas.map(function (c) {
             var est = (m.pin || {})[c.id];
             var t = est === 'listo' ? { t: 'Listo', tono: 'ok', ic: 'circle-check' } : est === 'bloqueado' ? { t: 'Bloqueado: falló 5 veces', tono: 'error', ic: 'lock' } : { t: 'Todavía no lo crea', tono: 'neutro', ic: 'clock' };

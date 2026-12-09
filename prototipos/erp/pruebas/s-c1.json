@@ -127,7 +127,7 @@
  {
   "nombre": "c1-24-encargado-propone",
   "ruta": "producto-polo-basico",
-  "antes": "const cambiar = async (sel, v) => { const el = typeof sel === 'string' ? document.querySelector(sel) : sel; if (!el) throw new Error('no está: ' + sel); el.focus(); el.value = v; el.dispatchEvent(new Event('input', { bubbles: true })); el.dispatchEvent(new Event('change', { bubbles: true })); await pausa(350); }; const ver = (sel) => { const el = typeof sel === 'string' ? document.querySelector(sel) : sel; if (el) el.scrollIntoView({ block: 'center' }); }; await como('dr'); await clic('.enc [data-accion=ajustar-stock]'); await escribir('#aj-cuenta', '1');",
+  "antes": "/* EX-27: traba prendida */ (function (v) { for (var k in v) C.E.reglas[k] = { valor: v[k], desde: C.ahora(), quien: 'rq' }; C.guardar(); C.resolver(); })({\"ajuste-directo\": \"autorizar-reservado\"});\nconst cambiar = async (sel, v) => { const el = typeof sel === 'string' ? document.querySelector(sel) : sel; if (!el) throw new Error('no está: ' + sel); el.focus(); el.value = v; el.dispatchEvent(new Event('input', { bubbles: true })); el.dispatchEvent(new Event('change', { bubbles: true })); await pausa(350); }; const ver = (sel) => { const el = typeof sel === 'string' ? document.querySelector(sel) : sel; if (el) el.scrollIntoView({ block: 'center' }); }; await como('dr'); await clic('.enc [data-accion=ajustar-stock]'); await escribir('#aj-cuenta', '1');",
   "revisar": "return { titulo: txt('#panel-titulo'), quien: txt('#aj-quien'), sedes: txt('#aj-sede') };"
  },
  {

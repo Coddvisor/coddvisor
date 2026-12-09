@@ -83,8 +83,6 @@
     saleEnSegundos: 8,
     // Qué comprobantes se dan de baja en la lista del día (el resumen diario); los demás, al momento.
     bajaPorLista: ['boleta'],
-    // Qué permiso autoriza una nota de crédito a mano (los de D.permisos). Propuesta.
-    autorizaNota: 'nota-credito',
     // Si el servicio de emisión no responde, cada cuántos minutos se reintenta solo. Propuesta.
     reintentoMinutos: 5,
     // Solo en la maqueta: el servicio de emisión vuelve en este reintento automático, para ver
@@ -201,6 +199,15 @@
     // En la guía nueva: elegir lo anotado
     'flota-g-vehiculo': { accion: 'o2-g-emitir' }, 'flota-g-conductor': { accion: 'o2-g-emitir' }
   });
+
+  /* EX-27 (9-dic-2026, a pedido de la fundadora): una nota de crédito a mano pide la autorización de otra persona solo
+     si el dueño prende esta regla en «Reglas de su tienda». De fábrica no se pide, como toda traba: la nota queda igual
+     a nombre de quien la emitió. Quien ya tiene el permiso que pide la regla no le pide nada a nadie. Las notas que
+     salen solas al devolver o anular siguen las reglas de esas acciones. Sale solo si el plan trae los comprobantes */
+  C.sumarReglas('Comprobantes y régimen', [
+    { id: 'nota-a-mano', t: 'Emitir una nota de crédito a mano', d: 'Baja lo vendido. Si se pide, quien puede autorizarla no pide nada.', tipo: 'opcion', fabrica: 'no', propuesto: true, ruta: 'comprobantes',
+      opciones: [['nota-credito', 'Con el PIN del encargado', 'Con el visto bueno del encargado'], ['autorizar-reservado', 'Con el PIN del dueño', 'Con el visto bueno del dueño'], ['no', 'No se pide, queda anotado']] }
+  ]);
 
   /* ======================== El estado ======================== */
   function esElec(v) { var t = v && C.tipoComp(v.comp); return !!(t && t.electronico); }
@@ -1017,7 +1024,8 @@
           '<span class="campo__nota">Hasta ' + C.soles(k.max) + '.</span><div class="campo__msg" id="o2-nm-monto-msg" aria-live="polite"></div></div>' +
         (k.mot.pideDetalle ? '<div class="campo"><label for="o2-nm-det">Detalle</label><input class="control" id="o2-nm-det" maxlength="80" value="' + e(st.detalle) + '" placeholder="Por ejemplo: se cobró la bolsa"></div>' : '') +
         '<div id="o2-nm-dinero"></div>' +
-        (basta(D.autorizaNota) ? '' : '<p class="aviso info">' + C.ic('key-round', 'ic-16') + '<span>Una nota de crédito baja lo vendido: la autoriza ' + e(C.permisoDef(D.autorizaNota).quien) + ' con su PIN.' + PROPUESTA + '</span></p>');
+        // La nota de quién la autoriza sale solo si a quien la emite se lo van a pedir (regla «nota-a-mano»)
+        (basta(C.regla('nota-a-mano')) ? '' : '<p class="aviso info">' + C.ic('key-round', 'ic-16') + '<span>Una nota de crédito baja lo vendido: la autoriza ' + e(C.permisoDef(C.regla('nota-a-mano')).quien) + (C.conPin('autoriza') ? ' con su PIN.' : '.') + PROPUESTA + '</span></p>');
       var inp = cont.querySelector('#o2-nm-monto');
       inp.addEventListener('input', function () { var n = C.leerMonto(inp.value); st.monto = isNaN(n) ? 0 : n; inp.removeAttribute('aria-invalid'); cont.querySelector('#o2-nm-monto-msg').innerHTML = ''; dinero(); });
       inp.addEventListener('change', function () { if (st.monto) inp.value = C.soles(st.monto); });
@@ -1057,13 +1065,16 @@
         return;
       }
       if (k.mot.pideDetalle && !st.detalle.trim()) { var det = raiz.querySelector('#o2-nm-det'); det.setAttribute('aria-invalid', 'true'); det.focus(); det.placeholder = 'Escriba el motivo'; return; }
-      var pasos = [{ accion: 'emitir una nota de crédito por ' + C.soles(st.monto), valor: D.autorizaNota, porque: 'Una nota de crédito baja lo vendido. Por eso se autoriza.' }];
+      var pasos = [{ accion: 'emitir una nota de crédito por ' + C.soles(st.monto), regla: 'nota-a-mano', porque: 'Una nota de crédito baja lo vendido. Por eso se autoriza.' }];
       if (k.aDev > 0) pasos.push({ accion: 'devolver ' + C.soles(k.aDev), regla: 'devolver-dinero' });
-      C.enCadena(pasos, function (autorizo) {
+      // Cada autorización con su persona (C.enCadena, ventas.js): la nota dice quién autorizó emitirla, y quién autorizó
+      // devolver el dinero queda dicho aparte, en la nota y en la venta. Un paso que no pidió nada no nombra a nadie
+      C.enCadena(pasos, function (ultimo, por) {
         var antes = C.copia(v), f = C.ahora(), lin = k.mot.aMano === 'linea' ? [{ linea: st.linea, cant: 0, monto: st.monto }] : [];
-        var n = C.emitirNota({ venta: v, motivo: st.motivo, monto: st.monto, lineas: lin, dinero: k.aDev > 0 ? { medio: st.medio, monto: k.aDev } : null, deuda: k.baja, detalle: st.detalle.trim(), autorizo: autorizo });
+        var n = C.emitirNota({ venta: v, motivo: st.motivo, monto: st.monto, lineas: lin, dinero: k.aDev > 0 ? { medio: st.medio, monto: k.aDev } : null, deuda: k.baja, detalle: st.detalle.trim(), autorizo: por['nota-a-mano'] || null });
         v.devoluciones.push({ linea: null, cant: 0, monto: redondo(st.monto), motivo: k.mot.t, fecha: f, tipo: 'nota', nota: n.id });
         if (k.aDev > 0) v.cobros.push({ medio: st.medio, monto: -k.aDev, fecha: f, tipo: 'devolucion' });
+        if (por['devolver-dinero']) [n, v].forEach(function (x) { x.historial.push({ fecha: f, texto: 'La devolución de dinero la autorizó ' + C.persona(por['devolver-dinero']).nombre, quien: C.E.sesion.persona }); });
         C.guardar(); C.cerrarTodo(); C.resolver();
         C.aviso('Se emitió la nota de crédito ' + n.id + ' por ' + C.soles(st.monto) + '. Sale sola a SUNAT en unos segundos.', { icono: 'file-minus', boton: 'Deshacer', fn: function () {
           if (!C.quitarNota(n.id)) { yaSalio(); return; }
@@ -1190,7 +1201,7 @@
       C.encabezado({ titulo: 'Guías de remisión', acciones: '<a class="btn btn-2" href="#comprobantes">' + C.ic('file-text') + 'Comprobantes</a><a class="btn btn-principal" href="#guia-nueva">' + C.ic('plus') + 'Nueva guía</a>',
         bajada: 'La guía acompaña la mercadería cuando sale de una sede. Se envía sola a SUNAT.' }) +
       chips + cuerpo + '</div>';
-    C.pantalla({ titulo: 'Guías de remisión', activo: 'productos', html: html });
+    C.pantalla({ titulo: 'Guías de remisión', activo: 'guias', html: html });
   });
   Object.assign(C.acciones, {
     'o2-g-filtro': function (el) { S().guiasFiltro = el.dataset.valor; C.guardar(); C.resolver(); },

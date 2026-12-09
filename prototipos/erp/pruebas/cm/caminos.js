@@ -13,7 +13,14 @@
         recibe C.menu y busca en cada opción a qué pantalla va (C.ir).
    - buscador: en «Ir a», cada lugar sale una vez, con el nombre de su fila del menú, y no abre una pantalla
      que dice que no está en su rol.
-   - ayuda: «Vea también» nombra cada pantalla del menú como el menú. */
+   - ayuda: «Vea también» nombra cada pantalla del menú como el menú.
+   - grupos: ningún grupo del menú pasa de nueve filas para quien mira (EX-25, 9-dic-2026: Productos llegó a diez
+     filas, con el catálogo y también todo lo del stock). Que cada fila sea del trabajo de su grupo no lo ve esta
+     prueba: lo ve el revisor, leyendo la fila con el nombre del grupo delante.
+   - barra: en el celular, la barra de abajo marca dónde está usted, como el menú de la computadora (EX-26,
+     9-dic-2026: Traslados pasó a Inventario y la barra se quedó sin ninguna pestaña marcada). Marca la pestaña
+     que se llama como el grupo de la fila marcada; si ese grupo no tiene pestaña, o la pantalla no tiene fila
+     (Ajustes, Ayuda), marca «Más». Siempre una, y solo una. */
 window.CM = (function () {
   function pausa(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
   // Sin tildes, sin mayúsculas y sin espacios de más: «Catálogo» y «catalogo» son el mismo nombre
@@ -123,5 +130,39 @@ window.CM = (function () {
     return fin(malas, { enlaces: vistas });
   }
 
-  return { menu: menu, buscador: buscador, ayuda: ayuda };
+  // EX-25: más de nueve filas ya no se leen de un vistazo. El tope es la regla, no un dato del negocio
+  var TOPE_FILAS = 9;
+  function grupos() {
+    var malas = [], por = {};
+    C.filasMenu().forEach(function (x) { if (x.grupo) (por[x.grupo] = por[x.grupo] || []).push(x.t); });
+    var cuantas = Object.keys(por).map(function (g) { return g + ' ' + por[g].length; });
+    Object.keys(por).forEach(function (g) {
+      if (por[g].length > TOPE_FILAS) malas.push('«' + g + '» tiene ' + por[g].length + ' filas, más de ' + TOPE_FILAS + ': ' + por[g].join(', '));
+    });
+    return fin(malas, { grupos: cuantas });
+  }
+
+  // EX-26: lo que la barra del celular marca en la pantalla que se ve. Devuelve la lista de lo que está mal
+  function pestanas() { return [].slice.call(document.querySelectorAll('.pestanas-celular a, .pestanas-celular button')); }
+  function barraAqui(r) {
+    var tabs = pestanas(), marcadas = tabs.filter(function (b) { return b.hasAttribute('aria-current'); });
+    var fila = marcada(), f = C.filasMenu().find(function (x) { return x.h === fila; }), grupo = f ? (f.grupo || f.t) : '';
+    var suya = tabs.find(function (b) { return b.tagName === 'A' && norm(b.textContent) === norm(grupo); });
+    var espera = suya ? suya.textContent.trim() : 'Más', nombres = marcadas.map(function (b) { return b.textContent.trim(); });
+    if (marcadas.length !== 1) return [r + ': la barra marca ' + marcadas.length + ' pestañas' + (nombres.length ? ' (' + nombres.join(', ') + ')' : '') + ' y la pantalla es de «' + espera + '»'];
+    if (nombres[0] !== espera) return [r + ': la barra marca «' + nombres[0] + '» y la pantalla es de «' + espera + '»'];
+    return [];
+  }
+  // Cada fila del menú y, si se piden, otras pantallas: lo que se abre desde «Más» y la ficha de algo de cada grupo.
+  // Una pantalla que ocupa todo, como la caja del punto de venta, no tiene la barra: no hay qué marcar, y se nombra
+  async function barra(extra) {
+    var malas = [], sinBarra = [], rutas = C.filasMenu().map(function (x) { return x.h; }).concat(extra || []);
+    for (var i = 0; i < rutas.length; i++) {
+      await abrir(rutas[i]);
+      if (!pestanas().length) sinBarra.push(rutas[i]); else malas = malas.concat(barraAqui(rutas[i]));
+    }
+    return fin(malas, { pantallas: rutas.length, sinBarra: sinBarra });
+  }
+
+  return { menu: menu, buscador: buscador, ayuda: ayuda, grupos: grupos, barra: barra, barraAqui: barraAqui };
 })();

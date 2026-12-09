@@ -143,13 +143,13 @@
  {
   "nombre": "g-lc-anota",
   "ruta": "gastos",
-  "antes": "\n  await como('lc'); const r = window.__r = {};\n  await clic('[data-accion=ga-anotar]', 500);\n  r.lugares = [...document.querySelectorAll('#g-de option')].map(o => o.textContent.trim()); r.notaTope = txt('#capas .campo__nota');\n  await escribir('#g-monto', '18'); await clic('[data-cat=transporte]', 150); await clic('#ok-gasto', 600);\n  r.toast = (document.querySelector('.toast') ? document.querySelector('.toast').textContent.replace(/\\s+/g, ' ').trim() : null); r.pin = !!document.querySelector('#pin-autoriza');\n  r.misGastos = document.querySelectorAll('#contenido [data-accion=ga-ver]').length;",
+  "antes": "/* EX-27: traba prendida */ (function (v) { for (var k in v) C.E.reglas[k] = { valor: v[k], desde: C.ahora(), quien: 'rq' }; C.guardar(); C.resolver(); })({\"gasto-autoriza\": \"autorizar\", \"pin-autoriza\": true});\n\n  await como('lc'); const r = window.__r = {};\n  await clic('[data-accion=ga-anotar]', 500);\n  r.lugares = [...document.querySelectorAll('#g-de option')].map(o => o.textContent.trim()); r.notaTope = txt('#capas .campo__nota');\n  await escribir('#g-monto', '18'); await clic('[data-cat=transporte]', 150); await clic('#ok-gasto', 600);\n  r.toast = (document.querySelector('.toast') ? document.querySelector('.toast').textContent.replace(/\\s+/g, ' ').trim() : null); r.pin = !!document.querySelector('#pin-autoriza');\n  r.misGastos = document.querySelectorAll('#contenido [data-accion=ga-ver]').length;",
   "revisar": "return window.__r;"
  },
  {
   "nombre": "g-lc-tope",
   "ruta": "gastos",
-  "antes": "\n  await como('lc'); const r = window.__r = {};\n  r.movs = C.E.dinero.mov.length;\n  await clic('[data-accion=ga-anotar]', 500);\n  await escribir('#g-monto', '350'); await clic('[data-cat=arreglos]', 150); await clic('#ok-gasto', 600);\n  r.pideAutorizacion = txt('#pin-autoriza h2'); r.texto = txt('#pin-autoriza .medio'); r.quienes = [...document.querySelectorAll('#pin-autoriza .pdv-persona')].map(b => b.dataset.id);\n  r.sinGuardar = C.E.dinero.mov.length === r.movs;",
+  "antes": "/* EX-27: traba prendida */ (function (v) { for (var k in v) C.E.reglas[k] = { valor: v[k], desde: C.ahora(), quien: 'rq' }; C.guardar(); C.resolver(); })({\"gasto-autoriza\": \"autorizar\", \"pin-autoriza\": true});\n\n  await como('lc'); const r = window.__r = {};\n  r.movs = C.E.dinero.mov.length;\n  await clic('[data-accion=ga-anotar]', 500);\n  await escribir('#g-monto', '350'); await clic('[data-cat=arreglos]', 150); await clic('#ok-gasto', 600);\n  r.pideAutorizacion = txt('#pin-autoriza h2'); r.texto = txt('#pin-autoriza .medio'); r.quienes = [...document.querySelectorAll('#pin-autoriza .pdv-persona')].map(b => b.dataset.id);\n  r.sinGuardar = C.E.dinero.mov.length === r.movs;",
   "revisar": "const r = window.__r; await clic('#pin-autoriza .pdv-persona[data-id=\"dr\"]', 450); for (const t of '123456') await clic('#pin-autoriza [data-tecla=\"' + t + '\"]', 120); await pausa(700);\n  const m = C.E.dinero.mov[C.E.dinero.mov.length - 1]; r.guardado = C.E.dinero.mov.length === r.movs + 1; r.mov = { monto: m.monto, quien: m.quien, autorizo: m.autorizo, cat: m.cat };\n  r.toast = (document.querySelector('.toast') ? document.querySelector('.toast').textContent.replace(/\\s+/g, ' ').trim() : null); r.capas = document.querySelectorAll('#capas > *').length; return r;"
  },
  {
@@ -157,7 +157,7 @@
   "ruta": "gastos",
   "w": 390,
   "h": 844,
-  "antes": "await como('lc'); await clic('[data-accion=ga-anotar]', 500); await escribir('#g-monto', '350'); await clic('[data-cat=arreglos]', 150); await clic('#ok-gasto', 600); await clic('#pin-autoriza .pdv-persona[data-id=\"dr\"]', 450);"
+  "antes": "/* EX-27: traba prendida */ (function (v) { for (var k in v) C.E.reglas[k] = { valor: v[k], desde: C.ahora(), quien: 'rq' }; C.guardar(); C.resolver(); })({\"gasto-autoriza\": \"autorizar\", \"pin-autoriza\": true});\nawait como('lc'); await clic('[data-accion=ga-anotar]', 500); await escribir('#g-monto', '350'); await clic('[data-cat=arreglos]', 150); await clic('#ok-gasto', 600); await clic('#pin-autoriza .pdv-persona[data-id=\"dr\"]', 450);"
  },
  {
   "nombre": "g-dr",
