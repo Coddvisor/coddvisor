@@ -408,6 +408,19 @@
   function bc() { var E = C.E; if (!E.borradores.cotizacion) E.borradores.cotizacion = cotVacia(); return E.borradores.cotizacion; }
   function topeYo() { var m = C.miembro(yo()); return m ? C.topeDescuento(m.rol) : null; }
   function pasaTope(b) { var t = topeYo(); return t != null && (b.descPct || 0) > t + 0.0005; }
+  // Pasar el tope pide una autorización solo si la tienda prendió la regla «Pasar el tope de descuento», que viene
+  // apagada de fábrica (EX-27). Apagada, el descuento se guarda a nombre de quien cotiza, sin pedir nada
+  function pideTope(b) { return pasaTope(b) && C.regla('pasar-tope') !== 'no'; }
+  // «Queda anotado a su nombre» (EX-27): si pasar el tope no pidió una autorización, el historial de la cotización lo
+  // dice, con las dos cifras y a nombre de quien cotiza. Guardarla otra vez con el mismo descuento no lo repite
+  var fPct2 = new Intl.NumberFormat(D.idioma, { style: 'percent', maximumFractionDigits: 2 }), PASO_TOPE = 'Pasó su tope de ';
+  function anotarTope(q, cuando) {
+    var texto = PASO_TOPE + fPct2.format(topeYo()) + ': descuento de ' + fPct2.format(q.descPct) + ' en la cotización';
+    var ya = q.historial.filter(function (h) { return String(h.texto).indexOf(PASO_TOPE) === 0; }).pop();
+    if (!ya || ya.texto !== texto || ya.quien !== yo()) q.historial.push({ fecha: cuando, texto: texto, quien: yo() });
+    // Quién pasó su tope, y cuál era: la venta que nazca de esta cotización lo dice con ese nombre, la venda quien la venda
+    q.pasoTope = { quien: yo(), tope: topeYo() };
+  }
   function problemaQ(b) {
     if (!b.cliente) return ['Elija el cliente.', 'q-elegir'];
     if (!b.lineas.length) return ['Agregue las prendas que le cotiza.', 'q-buscar'];
@@ -537,9 +550,10 @@
     var t = topeYo();
     if (t == null) return '';
     var regla = C.textoRegla(C.reglaDef('pasar-tope'), C.regla('pasar-tope'));
-    if (pasaTope(b)) return b.autorizo
-      ? '<p class="estado ok">' + C.ic('shield-check') + '<span>Autorizó ' + e(C.persona(b.autorizo).nombre) + '. Queda a nombre de los dos.</span></p>'
-      : '<p class="estado aviso">' + C.ic('alert') + '<span>Pasa su tope de ' + C.pct(t) + '. Al guardar se pide la autorización.</span></p>';
+    if (pasaTope(b) && b.autorizo) return '<p class="estado ok">' + C.ic('shield-check') + '<span>Autorizó ' + e(C.persona(b.autorizo).nombre) + '. Queda a nombre de los dos.</span></p>';
+    // Con la regla apagada, como viene de fábrica (EX-27), no se pide nada: la nota no promete una autorización
+    if (C.regla('pasar-tope') === 'no') return '<p class="campo__nota">' + (pasaTope(b) ? 'Pasa su tope de ' + C.pct(t) + ': queda anotado a su nombre.' : 'Si pasa su tope de ' + C.pct(t) + ', queda anotado a su nombre.') + '</p>';
+    if (pasaTope(b)) return '<p class="estado aviso">' + C.ic('alert') + '<span>Pasa su tope de ' + C.pct(t) + '. Al guardar se pide la autorización.</span></p>';
     return '<p class="campo__nota">Usted descuenta hasta ' + C.pct(t) + ' sin pedir nada. Para dar más: ' + e(regla.charAt(0).toLowerCase() + regla.slice(1)) + '.</p>';
   }
   function pintarQResumen() {
@@ -588,12 +602,15 @@
         q = Object.assign({ id: numero('cot'), vendedor: yo(), sede: sedeYo(), fecha: ahora, situacion: 'borrador', vence: null, historial: [{ fecha: ahora, texto: 'Creada', quien: yo() }] }, datos);
         s.cotizaciones.unshift(q);
       }
+      // Vale quien la guarda al final, como con la autorización: si ahora nadie pasa su tope, la marca de antes se va
+      delete q.pasoTope;
       if (q.autorizo) q.historial.push({ fecha: ahora, texto: 'Descuento de ' + C.pct(q.descPct) + ' sobre el tope, autorizado por ' + C.persona(q.autorizo).nombre, quien: yo() });
+      else if (pasaTope(b)) anotarTope(q, ahora);
       C.E.borradores.cotizacion = null;
       C.guardar();
       alOk(q);
     }
-    if (pasaTope(b) && !b.autorizo) {
+    if (pideTope(b) && !b.autorizo) {
       C.autorizar({ accion: 'un descuento de ' + C.pct(b.descPct) + ' en la cotización', regla: 'pasar-tope', quien: yo(), alOk: function (id) { b.autorizo = id; seguir(); } });
       return;
     }
@@ -606,15 +623,17 @@
     C.E.borradores.cotizacion = null;
     if (b.id || !b.cliente || !prendasCot(b)) return '';
     var q = Object.assign({ id: numero('cot'), vendedor: yo(), sede: sedeYo(), fecha: C.ahora(), situacion: 'borrador', vence: null, historial: [{ fecha: C.ahora(), texto: 'Creada', quien: yo() }] },
-      { cliente: b.cliente, celular: b.celular || '', validez: b.validez, descPct: pasaTope(b) && !b.autorizo ? 0 : b.descPct || 0, autorizo: b.autorizo || null, pago: b.pago, entrega: b.entrega, nota: b.nota || '',
+      { cliente: b.cliente, celular: b.celular || '', validez: b.validez, descPct: pideTope(b) && !b.autorizo ? 0 : b.descPct || 0, autorizo: b.autorizo || null, pago: b.pago, entrega: b.entrega, nota: b.nota || '',
         lineas: b.lineas.filter(function (l) { return suma(l.cant) > 0; }).map(function (l) { return { p: l.p, cant: C.copia(l.cant), precio: l.precio, base: l.base, manual: l.manual, promo: l.promo }; }) });
+    // Se guardó sola con un descuento sobre el tope que nadie autorizó: queda dicho igual que al guardarla a mano
+    if (pasaTope(b) && q.descPct && !q.autorizo) anotarTope(q, q.fecha);
     S().cotizaciones.unshift(q);
     return ' La que tenía a medias quedó guardada como ' + q.id + '.';
   }
   // Carga una cotización en el formulario. «copia»: nace una nueva con los precios de hoy
   function cargarQ(q, copia) {
     var extra = soltarBorrador();
-    C.E.borradores.cotizacion = { id: copia ? null : q.id, cliente: q.cliente, celular: q.celular || '', descPct: copia && pasaTopeDe(q) ? 0 : q.descPct || 0, autorizo: copia ? null : q.autorizo || null,
+    C.E.borradores.cotizacion = { id: copia ? null : q.id, cliente: q.cliente, celular: q.celular || '', descPct: copia && pasaTopeDe(q) && C.regla('pasar-tope') !== 'no' ? 0 : q.descPct || 0, autorizo: copia ? null : q.autorizo || null,
       validez: q.validez || D.cotizacion.validez, pago: q.pago, entrega: q.entrega, nota: q.nota || '',
       lineas: q.lineas.map(function (l) { var x = { p: l.p, cant: C.copia(l.cant), precio: l.precio }; if (l.manual && !copia) x.manual = true; return x; }) };
     C.guardar();
@@ -826,7 +845,10 @@
         });
         // El precio cotizado se respeta: la caja no lo cambia por una promoción ni por el precio por mayor de hoy.
         // Quien cobra puede volver al precio de la caja en cada prenda si hoy le conviene más al cliente
-        partes.forEach(function (x) { lineas.push({ p: p.id, v: x.v, cant: x.cant, precio: l.precio, costo: p.costo, manual: true }); });
+        // «cotizada» le dice a la caja que la prenda viene de aquí: con qué descuento se cotizó, si su precio se cambió a
+        // mano y quién pasó su tope al cotizar, si alguien lo pasó. Al cobrar, la caja no le anota a quien vende lo que
+        // puso la cotización (pdv.js, guardarVenta)
+        partes.forEach(function (x) { lineas.push({ p: p.id, v: x.v, cant: x.cant, precio: l.precio, costo: p.costo, manual: true, cotizada: { desc: q.descPct || 0, aMano: !!l.manual, paso: q.pasoTope ? C.copia(q.pasoTope) : null } }); });
       });
       // El descuento de la cotización se reparte entre las líneas; la última se lleva el redondeo
       if (q.descPct) {

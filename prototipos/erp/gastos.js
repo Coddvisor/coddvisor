@@ -39,7 +39,8 @@
     // Por qué se anula un gasto. El gasto queda en la lista, marcado como anulado
     motivosAnularGasto: ['Se anotó dos veces', 'El monto estaba mal', 'No era un gasto del negocio', 'Otro motivo'],
     /* Las reglas de gastos y del flujo de caja (propuesta). Las tres primeras las cambia el dueño en la pantalla.
-       «tope»: desde cuántos soles un gasto pide el PIN de quien autoriza. «avisoDias»: con cuántos días de
+       «tope»: desde cuántos soles un gasto es grande; si la regla «Anotar un gasto grande» está prendida, pide la
+       autorización de otra persona (EX-27: de fábrica no la pide). «avisoDias»: con cuántos días de
        anticipación avisa un gasto fijo. «colchon»: lo mínimo que el dueño quiere tener siempre, en soles.
        «semanas»: cuántas semanas mira el flujo. «semanasBase»: con cuántas semanas pasadas se estima lo que
        venderá. «meses»: cuántos meses compara el gráfico de gastos. */
@@ -107,6 +108,18 @@
     'flujo-de-caja': { pide: 'ver-ganancia', titulo: 'Flujo de caja', activo: 'flujo-de-caja',
       texto: 'Cuánto dinero tendrá el negocio en las próximas semanas lo ve quien ve la ganancia.', boton: ['gastos', 'Ir a Gastos'] }
   });
+
+  /* EX-27 (9-dic-2026, a pedido de la fundadora): un gasto de más del monto de «Ajustes de gastos» pide la autorización
+     de otra persona solo si el dueño prende esta regla en «Reglas de su tienda». De fábrica no se pide, como toda traba,
+     y el gasto queda igual a nombre de quien lo anotó. Quien ya tiene el permiso que pide la regla no le pide nada a
+     nadie. El monto sigue en «Ajustes de gastos» (C.gastos().tope). Sale solo si el plan trae Gastos («ruta») */
+  var PIN_O_NO = [['autorizar', 'Con el PIN del encargado', 'Con el visto bueno del encargado'], ['autorizar-reservado', 'Con el PIN del dueño', 'Con el visto bueno del dueño'], ['no', 'No se pide, queda anotado']];
+  C.sumarReglas('La caja', [
+    { id: 'gasto-autoriza', t: 'Anotar un gasto grande', d: 'Un gasto de más del monto que se pone en Gastos. Si se pide, quien puede autorizarlo no pide nada.', tipo: 'opcion', fabrica: 'no', propuesto: true, ruta: 'gastos', opciones: PIN_O_NO }
+  ]);
+  // Lo que pide hoy un gasto grande a quien lo anota: el permiso de quien lo autoriza, o null si no pide nada (la regla
+  // en «no», o quien anota ya tiene ese permiso)
+  function pideGasto() { var v = C.regla('gasto-autoriza'); return v && v !== 'no' && !C.yoPuedo(v) ? v : null; }
 
   /* ======================== Fechas y formatos ======================== */
   var fMes = new Intl.DateTimeFormat(D.idioma, { month: 'long' }), fMesCorto = new Intl.DateTimeFormat(D.idioma, { month: 'short' });
@@ -335,12 +348,13 @@
     var hay = function (id) { return lugares.some(function (l) { return l.id === id; }); };
     var de = f && hay(f.lugar) ? f.lugar : hay(cajaMia) ? cajaMia : lugares[0].id;
     var est = { tipo: f ? f.tipo : '', comp: f ? f.comp : 'ninguno', foto: '' };
-    var pin = C.permisoDef('autorizar');
+    // La nota de un gasto grande sale solo si a quien anota se lo van a pedir (regla «Anotar un gasto grande»)
+    var pide = pideGasto(), pin = pide && C.permisoDef(pide);
     C.panel({
       titulo: f ? 'Pagar un gasto fijo' : 'Anotar un gasto',
       html: (f ? '<p class="aviso info">' + C.ic('calendar-clock', 'ic-16') + '<span><b>' + e(f.nombre) + '</b>, ' + e(mesDe(venceFijo(f).p)) + '. Confirme cuánto pagó y de dónde salió.</span></p>' : '') +
         '<div class="campo"><label for="g-monto">¿Cuánto gastó?</label><input class="control control-monto" id="g-monto" inputmode="decimal" data-foco placeholder="0.00" value="' + (f ? f.monto.toFixed(2) : '') + '"><div id="g-error"></div>' +
-          (C.yoPuedo('autorizar') ? '' : '<span class="campo__nota">Un gasto de más de ' + C.soles(s.tope) + ' pide el PIN ' + e(pin ? pin.quien.replace(/^el /, 'del ').replace(/^(?!del )/, 'de ') : 'de quien autoriza') + '. <span class="etiqueta">Propuesta</span></span>') + '</div>' +
+          (pide ? '<span class="campo__nota">Un gasto de más de ' + C.soles(s.tope) + ' pide ' + C.elPin() + ' ' + e(pin ? pin.quien.replace(/^el /, 'del ').replace(/^(?!del )/, 'de ') : 'de quien autoriza') + '. <span class="etiqueta">Propuesta</span></span>' : '') + '</div>' +
         '<div class="campo"><span class="campo__rotulo" id="r-cat">¿En qué?</span><div class="chips" role="radiogroup" aria-labelledby="r-cat">' +
           tipos().map(function (t) { return '<button type="button" class="chip" role="radio" aria-pressed="' + (t.id === est.tipo) + '" aria-checked="' + (t.id === est.tipo) + '" data-cat="' + e(t.id) + '">' + e(t.nombre) + '</button>'; }).join('') + '</div><div id="g-error-tipo"></div></div>' +
         '<div class="campo"><label for="g-de">¿De dónde salió?</label><select class="control" id="g-de">' + opcionesLugar(de, lugares, true) + '</select></div>' +
@@ -388,10 +402,11 @@
               (C.veSaldos() ? ' En ' + C.lugar(lugar).nombre + ' quedan ' + C.soles(C.saldoLugar(lugar)) + '.' : ''),
               { boton: 'Deshacer', fn: function () { var i = C.E.dinero.mov.indexOf(m); if (i >= 0) C.E.dinero.mov.splice(i, 1); C.guardar(); C.resolver(); } });
           };
-          // Por encima del tope, quien no autoriza pide el PIN de quien sí
-          if (cuanto > s.tope && !C.yoPuedo('autorizar') && typeof C.autorizar === 'function') {
-            C.autorizar({ accion: 'anotar un gasto de ' + C.soles(cuanto), valor: 'autorizar', quien: yo,
-              porque: 'Un gasto de más de ' + C.soles(s.tope) + ' pide una autorización. El tope lo cambia el dueño en Gastos.', alOk: hacer });
+          // Por encima del monto, si la regla «Anotar un gasto grande» lo pide, quien no tiene ese permiso pide la
+          // autorización de quien sí (EX-27: de fábrica no se pide y el gasto queda a su nombre)
+          if (cuanto > s.tope && pideGasto() && typeof C.autorizar === 'function') {
+            C.autorizar({ accion: 'anotar un gasto de ' + C.soles(cuanto), regla: 'gasto-autoriza', quien: yo,
+              porque: 'Un gasto de más de ' + C.soles(s.tope) + ' pide una autorización: lo dice la regla «' + C.reglaDef('gasto-autoriza').t + '». El dueño cambia la regla en Ajustes y el monto en Gastos.', alOk: hacer });
           } else hacer(null);
         });
       }
@@ -406,11 +421,13 @@
   };
   /* Propuesta (8-dic-2026), «Su caja» del punto de venta (pdv.js): una salida de dinero que es un gasto se anota igual
      que aquí, con estos tipos y su número, y sale en Gastos. Sin el plan o con el módulo apagado no hay nada: la caja
-     usa la lista básica de siempre (D.gastos). «tope»: desde cuánto este panel pide el PIN de quien autoriza. */
+     usa la lista básica de siempre (D.gastos). «tope»: desde cuánto un gasto es grande; lo que pide un gasto grande lo
+     dice la regla «Anotar un gasto grande» (gasto-autoriza), que de fábrica no pide nada. */
   C.gastosDeCaja = function () {
     if (!C.tieneFuncion('gastos') || C.moduloApagado('gastos')) return null;
     var s = S();
-    return { tipos: tipos().map(function (t) { return { id: t.id, nombre: t.nombre }; }), tope: s.tope,
+    // «regla»: la que dice si un gasto de más del monto pide la autorización de otra persona (de fábrica, no: EX-27)
+    return { tipos: tipos().map(function (t) { return { id: t.id, nombre: t.nombre }; }), tope: s.tope, regla: 'gasto-autoriza',
       nuevo: function (o) {
         var t = tipoPorId(o.tipo);
         return { tipo: 'gasto', id: 'g' + (s.sig++), fecha: o.fecha, lugar: o.lugar, monto: redondo(o.monto), cat: t.nombre, tipoId: t.id, nota: o.nota || '', quien: o.quien,
@@ -427,7 +444,8 @@
       // La comisión de la tarjeta se anota sola al cobrar: dice quién cobró y lleva a su venta
       ['Comprobante', e(textoComp(m))], [m.auto ? 'Cobró la venta' : 'Lo anotó', e(C.persona(m.quien).nombre)]];
     if (m.auto && m.venta) filas.push(['Venta', '<a href="#venta-' + e(m.venta) + '" class="mono">' + e(m.venta) + '</a>']);
-    if (m.autorizo) filas.push(['Lo autorizó', e(C.persona(m.autorizo).nombre) + ', con su PIN']);
+    // Con PIN o tocando su nombre (EX-27): el gasto guarda quién autorizó, no cómo
+    if (m.autorizo) filas.push(['Lo autorizó', e(C.persona(m.autorizo).nombre)]);
     if (f) filas.push(['Gasto fijo', e(f.nombre) + ', ' + e(mesDe(m.periodo))]);
     C.panel({
       titulo: 'Un gasto',
@@ -516,11 +534,17 @@
 
   /* ======================== Ajustes de gastos: el tope, el aviso y los tipos ======================== */
   function abrirAjustes() {
-    var s = S(), pin = C.permisoDef('autorizar'), propios = C.copia(s.tiposPropios);
+    var s = S(), propios = C.copia(s.tiposPropios);
+    // El monto vive aquí; si un gasto grande pide una autorización, y de quién, lo dice la regla «Anotar un gasto grande».
+    // Apagada (así viene de fábrica), la nota no promete nada: dice dónde se prende
+    var regla = C.regla('gasto-autoriza'), pin = regla && regla !== 'no' ? C.permisoDef(regla) : null;
+    var reglas = C.rutaSinPermiso('ajustes-reglas') ? 'Reglas de su tienda' : '<a href="#ajustes-reglas">Reglas de su tienda</a>';
     C.panel({
       titulo: 'Ajustes de gastos',
-      html: '<div class="campo"><label for="ga-tope">Desde cuánto un gasto pide un PIN</label><input class="control control-monto" id="ga-tope" inputmode="decimal" value="' + s.tope.toFixed(2) + '">' +
-          '<span class="campo__nota">Un gasto de más de este monto lo autoriza ' + e(pin ? pin.quien : 'quien autoriza') + ' con su PIN. <span class="etiqueta">Propuesta</span></span><div id="ga-error-tope"></div></div>' +
+      html: '<div class="campo"><label for="ga-tope">' + (pin ? 'Desde cuánto un gasto pide ' + (C.conPin('autoriza') ? 'un PIN' : 'un visto bueno') : 'Desde cuánto un gasto es grande') + '</label><input class="control control-monto" id="ga-tope" inputmode="decimal" value="' + s.tope.toFixed(2) + '">' +
+          '<span class="campo__nota">' + (pin ? 'Un gasto de más de este monto lo autoriza ' + e(pin.quien) + (C.conPin('autoriza') ? ' con su PIN' : '') + '.'
+            : 'Hoy un gasto grande no pide nada: queda a nombre de quien lo anotó. Eso lo cambia la regla «' + e(C.reglaDef('gasto-autoriza').t) + '», en ' + reglas + '.') +
+          ' <span class="etiqueta">Propuesta</span></span><div id="ga-error-tope"></div></div>' +
         '<div class="campo"><label for="ga-dias">Avisar de un gasto fijo cuántos días antes</label><input class="control control-auto" id="ga-dias" inputmode="numeric" value="' + s.avisoDias + '">' +
           '<span class="campo__nota">El aviso sale en Inicio y arriba de esta pantalla. <span class="etiqueta">Propuesta</span></span><div id="ga-error-dias"></div></div>' +
         '<div class="campo"><span class="campo__rotulo">Sus tipos de gasto</span><div class="tabla-caja lista-simple" id="ga-tipos"></div></div>' +

@@ -85,7 +85,7 @@
 "ruta": "venta-nueva",
 "w": 1440,
 "h": 900,
-"antes": "C.E.reglas=C.E.reglas||{}; C.E.reglas['limite-saldo']={valor:'permiso'}; C.E.borradores.venta={cliente:'juana',comp:'boleta',vendedor:'rq',nota:'',lineas:[{p:'botin-chelsea',v:C.variantes(C.producto('botin-chelsea'))[0].clave,cant:3,precio:189.9,costo:80}]}; C.guardar(); C.resolver(); await pausa(500); await clic('[data-accion=\"pdv-cobrar\"]', 600); await clic('[data-medio=\"credito\"]', 400); await clic('#confirmar-cobro', 700); await clic('#lim-ok', 700);",
+"antes": "/* EX-27: traba prendida */ (function (v) { for (var k in v) C.E.reglas[k] = { valor: v[k], desde: C.ahora(), quien: 'rq' }; C.guardar(); C.resolver(); })({\"pin-autoriza\": true});\nC.E.reglas=C.E.reglas||{}; C.E.reglas['limite-saldo']={valor:'permiso'}; C.E.borradores.venta={cliente:'juana',comp:'boleta',vendedor:'rq',nota:'',lineas:[{p:'botin-chelsea',v:C.variantes(C.producto('botin-chelsea'))[0].clave,cant:3,precio:189.9,costo:80}]}; C.guardar(); C.resolver(); await pausa(500); await clic('[data-accion=\"pdv-cobrar\"]', 600); await clic('[data-medio=\"credito\"]', 400); await clic('#confirmar-cobro', 700); await clic('#lim-ok', 700);",
 "revisar": "return {titulo: txt('#capas h2'), texto: txt('#capas')};"
 },
 {

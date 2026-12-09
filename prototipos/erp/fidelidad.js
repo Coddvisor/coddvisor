@@ -40,8 +40,9 @@
       limites: { porSol: [0.1, 20], valor: [0.01, 5], minimo: [1, 100000] },
       // Desde cuántos días antes de vencer un cliente sale en «Por perder», y desde cuántos lo avisa Inicio
       porPerderDias: 30, urgenteDias: 7,
-      // Un ajuste a mano lo autoriza quien tiene este permiso; el tope es por ajuste, en puntos
-      ajustePide: 'autorizar-reservado', ajusteTope: 5000,
+      // Un ajuste a mano: el tope es por ajuste, en puntos. Si alguien más lo autoriza lo dice la regla «Sumar o quitar
+      // puntos o sellos a mano» (puntos-a-mano), que de fábrica no lo pide (EX-27)
+      ajusteTope: 5000,
       motivosAjuste: ['Compra que no quedó a su nombre', 'Regalo por su cumpleaños', 'Compensar un reclamo', 'Corregir un error', 'Otro motivo'],
       // Los niveles de fábrica. «desde»: soles comprados en «meses» meses. «mas»: cuántos puntos más gana (0.5 es 50% más)
       niveles: [{ id: 'frecuente', nombre: 'Cliente frecuente', desde: 1500, meses: 12, mas: 0.5, estado: 'activo' }],
@@ -219,7 +220,7 @@
       porDia: 1,
       // A quién le «falta poco»: cuántos sellos le faltan como máximo
       faltaPoco: 1,
-      // Dar o quitar sellos a mano: hasta cuántos de una vez. Lo autoriza quien diga D.fidelidad.ajustePide
+      // Dar o quitar sellos a mano: hasta cuántos de una vez. Si alguien más lo autoriza lo dice la regla puntos-a-mano
       ajusteTope: 10,
       motivosAjuste: ['Compra que no quedó a su nombre', 'Venía de su tarjeta de cartón', 'Compensar un reclamo', 'Corregir un error', 'Otro motivo']
     },
@@ -239,7 +240,7 @@
 
   /* ======================== Quién puede qué ======================== */
   // La lista de puntos la ve quien abre «Clientes». Canjea quien vende; un ajuste a mano lo empieza
-  // quien vende o autoriza, y lo autoriza quien diga D.fidelidad.ajustePide. Las reglas, los niveles
+  // quien vende o autoriza, y si alguien más lo autoriza lo dice la regla puntos-a-mano. Las reglas, los niveles
   // y prender o pausar el programa: quien cambia los ajustes del negocio.
   // Las campañas las ve quien crea promociones o ve los reportes; las crea y envía quien crea promociones.
   Object.assign(D.permisosAcciones, {
@@ -254,7 +255,7 @@
     'cm-var': 'promociones', 'cm-adjunto': 'promociones', 'cm-monto': 'promociones', 'cm-promo': 'promociones', 'cm-cuando': 'promociones',
     'cm-fecha': 'promociones', 'cm-hora': 'promociones', 'cm-nombre': 'promociones',
     // La tarjeta de sellos. Propuesta: la forma de premiar y sus reglas, quien cambia los ajustes; dar o quitar
-    // sellos, como un ajuste de puntos (lo autoriza quien diga D.fidelidad.ajustePide); entregar el regalo, quien vende
+    // sellos, como un ajuste de puntos (con la misma regla, puntos-a-mano); entregar el regalo, quien vende
     'se-modo': 'ajustes', 'se-regla': 'ajustes',
     'se-ajustar': { alguno: ['vender', 'autorizar'] }, 'se-regalo': 'vender'
   });
@@ -272,6 +273,19 @@
     'campanas': sinCampanas(),
     'campana-': sinCampanas()
   });
+
+  /* EX-27 (9-dic-2026, a pedido de la fundadora): sumar o quitar puntos o sellos a mano, sin una compra detrás, pide la
+     autorización de otra persona solo si el dueño prende esta regla en «Reglas de su tienda». De fábrica no se pide,
+     como toda traba: el ajuste queda igual a nombre de quien lo hizo. Quien ya tiene el permiso que pide la regla no le
+     pide nada a nadie. Los vales que regala una campaña van por otra regla (vale-a-mano). Sale solo si el plan trae
+     los puntos («ruta») */
+  var PIN_O_NO = [['autorizar', 'Con el PIN del encargado', 'Con el visto bueno del encargado'], ['autorizar-reservado', 'Con el PIN del dueño', 'Con el visto bueno del dueño'], ['no', 'No se pide, queda anotado']];
+  C.sumarReglas('Puntos y sellos', [
+    { id: 'puntos-a-mano', t: 'Sumar o quitar puntos o sellos a mano', d: 'Sin una compra detrás, como para corregir un error.', tipo: 'opcion', fabrica: 'no', propuesto: true, ruta: 'puntos', opciones: PIN_O_NO }
+  ]);
+  // Lo que pide hoy un ajuste a mano a quien lo hace: el permiso de quien lo autoriza, o null si no pide nada (la
+  // regla en «no», o quien lo hace ya tiene ese permiso)
+  function pideAjuste() { var v = C.regla('puntos-a-mano'); return v && v !== 'no' && !C.yoPuedo(v) ? v : null; }
 
   /* ======================== Ayudas ======================== */
   function r2(n) { return Math.round(n * 100) / 100; }
@@ -1080,7 +1094,7 @@
   function panelAjuste(id) {
     var f = S(), F = D.fidelidad, cu = cuentas(), l = todas(cu).sort(function (a, b) { return a.c.nombre.localeCompare(b.c.nombre); });
     if (!l.length) { C.aviso('Todavía no tiene clientes con ficha.', { icono: 'user' }); return; }
-    var pide = !C.yoPuedo(F.ajustePide), def = C.permisoDef(F.ajustePide), suma = true;
+    var pide = pideAjuste(), def = pide && C.permisoDef(pide), suma = true;
     C.panel({
       titulo: 'Ajustar puntos a mano',
       html: campo('aj-cli', 'Cliente', '<select class="control" id="aj-cli">' + l.map(function (y) { return opt(y.id, y.c.nombre + ': ' + pts(y.saldo), id || l[0].id); }).join('') + '</select>') +
@@ -1090,7 +1104,7 @@
         campo('aj-motivo', 'Motivo', '<select class="control" id="aj-motivo">' + F.motivosAjuste.map(function (m) { return opt(m, m, ''); }).join('') + '</select>') +
         campo('aj-nota', 'Nota', '<input class="control" id="aj-nota" autocomplete="off" placeholder="Opcional">') +
         '<p class="aviso info">' + C.ic('info', 'ic-16') + '<span>No borra nada: queda como un movimiento nuevo con su nombre.' +
-          (pide ? ' Lo autoriza con su PIN ' + e(def ? def.quien : 'el dueño') + '.' : '') + PROPUESTA + '</span></p>',
+          (pide ? ' Lo autoriza ' + (C.conPin('autoriza') ? 'con su PIN ' : '') + e(def ? def.quien : 'el dueño') + '.' : '') + PROPUESTA + '</span></p>',
       pie: '<button class="btn btn-principal" id="aj-ok">' + C.ic('check') + 'Guardar el ajuste</button>',
       alMontar: function (el) {
         var sel = el.querySelector('#aj-cli'), inp = el.querySelector('#aj-pts'), mot = el.querySelector('#aj-motivo');
@@ -1123,8 +1137,7 @@
           if (!pide) { aplicar(null); return; }
           if (typeof C.autorizar !== 'function') { C.aviso('Un ajuste de puntos lo autoriza ' + (def ? def.quien : 'el dueño') + '.', { icono: 'lock' }); return; }
           C.cerrarTodo();
-          C.autorizar({ accion: (suma ? 'sumar ' : 'quitar ') + pts(n) + ' a ' + x.c.nombre, valor: F.ajustePide, quien: yo(),
-            porque: 'Un ajuste de puntos a mano siempre lo autoriza alguien más. Queda a nombre de los dos.', alOk: aplicar });
+          C.autorizar({ accion: (suma ? 'sumar ' : 'quitar ') + pts(n) + ' a ' + x.c.nombre, regla: 'puntos-a-mano', quien: yo(), alOk: aplicar });
         });
         pintar();
       }
@@ -1321,12 +1334,12 @@
         '<button class="btn btn-2" data-accion="se-ajustar" data-id="' + e(id) + '">' + C.ic('sliders') + 'Dar o quitar sellos</button>'
     });
   }
-  /* Dar o quitar sellos a mano: un movimiento nuevo con su motivo, como un ajuste de puntos. Lo
-     autoriza con su PIN quien diga D.fidelidad.ajustePide. Quitar no pasa de los sellos de su tarjeta */
+  /* Dar o quitar sellos a mano: un movimiento nuevo con su motivo, como un ajuste de puntos. Si alguien
+     más lo autoriza lo dice la misma regla, puntos-a-mano. Quitar no pasa de los sellos de su tarjeta */
   function panelAjusteSello(id) {
-    var f = S(), F = D.fidelidad, Q = D.sellos, ts = tarjetas(), l = todas(ts).sort(function (a, b) { return a.c.nombre.localeCompare(b.c.nombre); });
+    var f = S(), Q = D.sellos, ts = tarjetas(), l = todas(ts).sort(function (a, b) { return a.c.nombre.localeCompare(b.c.nombre); });
     if (!l.length) { C.aviso('Todavía no tiene clientes con ficha.', { icono: 'user' }); return; }
-    var pide = !C.yoPuedo(F.ajustePide), def = C.permisoDef(F.ajustePide), suma = true;
+    var pide = pideAjuste(), def = pide && C.permisoDef(pide), suma = true;
     C.panel({
       titulo: 'Dar o quitar sellos',
       html: campo('sa-cli', 'Cliente', '<select class="control" id="sa-cli">' + l.map(function (y) { return opt(y.id, y.c.nombre + ': ' + y.sellos + ' de ' + y.llena, id || l[0].id); }).join('') + '</select>') +
@@ -1337,7 +1350,7 @@
         campo('sa-motivo', 'Motivo', '<select class="control" id="sa-motivo">' + Q.motivosAjuste.map(function (m) { return opt(m, m, ''); }).join('') + '</select>') +
         campo('sa-nota', 'Nota', '<input class="control" id="sa-nota" autocomplete="off" placeholder="Opcional">') +
         '<p class="aviso info">' + C.ic('info', 'ic-16') + '<span>No borra nada: queda como un movimiento nuevo con su nombre.' +
-          (pide ? ' Lo autoriza con su PIN ' + e(def ? def.quien : 'el dueño') + '.' : '') + PROPUESTA + '</span></p>',
+          (pide ? ' Lo autoriza ' + (C.conPin('autoriza') ? 'con su PIN ' : '') + e(def ? def.quien : 'el dueño') + '.' : '') + PROPUESTA + '</span></p>',
       pie: '<button class="btn btn-principal" id="sa-ok">' + C.ic('check') + 'Guardar</button>',
       alMontar: function (el) {
         var sel = el.querySelector('#sa-cli'), inp = el.querySelector('#sa-n'), mot = el.querySelector('#sa-motivo');
@@ -1376,8 +1389,7 @@
           if (!pide) { aplicar(null); return; }
           if (typeof C.autorizar !== 'function') { C.aviso('Dar o quitar sellos lo autoriza ' + (def ? def.quien : 'el dueño') + '.', { icono: 'lock' }); return; }
           C.cerrarTodo();
-          C.autorizar({ accion: (suma ? 'darle ' : 'quitarle ') + sellosTxt(n) + ' a ' + x.c.nombre, valor: F.ajustePide, quien: yo(),
-            porque: 'Dar o quitar sellos a mano siempre lo autoriza alguien más. Queda a nombre de los dos.', alOk: aplicar });
+          C.autorizar({ accion: (suma ? 'darle ' : 'quitarle ') + sellosTxt(n) + ' a ' + x.c.nombre, regla: 'puntos-a-mano', quien: yo(), alOk: aplicar });
         });
         pintar();
       }

@@ -1,19 +1,24 @@
 # La prueba «sc»: «Su caja» en el punto de venta, que pidió la fundadora el 8-dic-2026. Al tocar el nombre de la
 # caja se ve solo esa caja: sus ventas del turno, por medio de pago; se anota el dinero que entra o sale aparte de las
 # ventas, y la cierra quien la abrió o quien tiene «Ver y cerrar todas las cajas». Quien lleva caja igual ve «Cerrar la
-# caja»: si está a nombre de otra persona, esa persona la cierra ahí con su PIN (EX-24). Las ayudas están en su-caja.js.
+# caja»: si está a nombre de otra persona, esa persona la cierra ahí, con su PIN si la tienda lo prende (EX-24 y EX-27).
+# Las ayudas están en su-caja.js.
 # Genera escenas.json.
 # Uso, desde prototipos/erp/pruebas: python3 sc/generar.py
 import json, os
 
 AQUI = os.path.dirname(os.path.abspath(__file__))
 SC = open(os.path.join(AQUI, 'su-caja.js'), encoding='utf-8').read()
+TR = open(os.path.join(AQUI, '..', 'tr', 'trabas.js'), encoding='utf-8').read()
 
 esc = []
 
 
-def escena(nombre, antes, revisar, ruta='venta-nueva', **extra):
-    e = {'nombre': nombre, 'ruta': ruta, 'antes': SC + '\n' + antes, 'revisar': revisar}
+# Desde el 9-dic-2026 las trabas y el PIN vienen apagados (EX-27, prueba tr). La escena que prueba uno prendido lo
+# prende primero, como lo haría el dueño: «prender» nombra las reglas (TR.prender, tr/trabas.js)
+def escena(nombre, antes, revisar, ruta='venta-nueva', prender=None, **extra):
+    pre = SC + '\n' + (TR + '\nTR.prender(' + json.dumps(prender) + ');\n' if prender else '')
+    e = {'nombre': nombre, 'ruta': ruta, 'antes': pre + antes, 'revisar': revisar}
     e.update(extra)
     esc.append(e)
 
@@ -22,21 +27,25 @@ CEL = {'w': 390, 'h': 844}
 
 # ---------- Por dónde se entra ----------
 # Lucía cuenta a ciegas y vende en la caja de Gamarra, que abrió Diego: ve lo suyo, sin totales. Ve «Cerrar la caja» y
-# el panel le dice que la cierra Diego con su PIN (EX-24)
-escena('sc-lc-cabecera', r'''
+# el panel le dice que la cierra Diego ahí mismo (EX-24). De fábrica no se pide el PIN (EX-27): «Lo hace aquí mismo»;
+# con el PIN prendido, «Pone su PIN aquí mismo»
+ANTES_CABECERA = r'''
 await SC.quien('lc'); await SC.abrir();
-''', r'''
+'''
+CABECERA = r'''
 const p = document.getElementById('sc-panel'), t = SC.texto(), b = document.getElementById('pdv-caja');
 const r = { titulo: SC.titulo(), vuelto: !!document.querySelector('#sc-panel .vuelto'), debe: /Debería haber/.test(t),
   entrada: !!document.querySelector('#sc-entrada'), salida: !!document.querySelector('#sc-salida'), cerrar: !!document.querySelector('#sc-cerrar'),
-  laCierra: /La cierra Diego, que la abrió, o quien tiene el permiso «Ver y cerrar todas las cajas»\. Pone su PIN aquí mismo, al tocar «Cerrar la caja»\./.test(t), vacio: /Usted no anotó entradas ni salidas en este turno/.test(t), taxi: /Taxi/.test(t),
+  laCierra: /La cierra Diego, que la abrió, o quien tiene el permiso «Ver y cerrar todas las cajas»\. {QUIEN} aquí mismo, al tocar «Cerrar la caja»\./.test(t), vacio: /Usted no anotó entradas ni salidas en este turno/.test(t), taxi: /Taxi/.test(t),
   nombre: /A nombre de\s*Diego/.test(t), vende: /Vende ahora\s*Lucía Cáceres/.test(t), popup: b && b.getAttribute('aria-haspopup'), etiqueta: b && b.getAttribute('aria-label'),
   movs: SC.limpio(document.querySelector('#sc-t-movs')), ventas: (SC.ventas() || {}).titulo, nota: /Aquí ve lo suyo: sus ventas y lo que anotó usted\./.test(t) };
 r.etiquetaPanel = document.querySelector('#capas .panel').getAttribute('aria-labelledby');
 r.ok = !!p && r.titulo === 'Su caja' && r.etiquetaPanel === 'sc-titulo' && !r.vuelto && !r.debe && r.entrada && r.salida && r.cerrar && r.laCierra && r.vacio && !r.taxi && r.nombre
   && r.vende && r.popup === 'dialog' && /Diego/.test(r.etiqueta || '') && r.movs === 'Entradas y salidas de dinero' && r.ventas === 'Sus ventas del turno' && r.nota;
 return r;
-''')
+'''
+escena('sc-lc-cabecera', ANTES_CABECERA, CABECERA.replace('{QUIEN}', 'Lo hace'))
+escena('sc-lc-cabecera-pin', ANTES_CABECERA, CABECERA.replace('{QUIEN}', 'Pone su PIN'), prender=['pin-autoriza'])
 
 escena('sc-lc-menu', r'''
 await SC.quien('lc'); window.__items = await SC.menu();
@@ -158,10 +167,14 @@ r.ok = !!(x.corr && x.dev && x.anul && x.debe) && bien(rq, dRq) && bien(lc, dLc)
 return r;
 ''')
 
-# Un turno nuevo empieza sin ventas: Diego cierra la caja y la vuelve a abrir. Lucía lee que ella no tiene
+# Un turno nuevo empieza sin ventas: Diego cierra la caja y la vuelve a abrir. Lucía lee que ella no tiene.
+# La maqueta vive el 4-dic con la hora de la computadora, y las ventas de ejemplo de ese día en Gamarra van de
+# 09:44 a 15:47: cerrar «ahora» en la mañana dejaba las de la tarde dentro del turno nuevo, y la escena fallaba
+# antes de las 15:47 (9-dic-2026). Diego cierra a las 20:00, después de la última venta, como se cierra un día
 escena('sc-ventas-vacio', r'''
 await SC.quien('dr'); await SC.abrir();
 window.__x = { antes: SC.ventas() };
+C.ahora = function () { return C.dia(0, '20:00'); };
 await SC.toque('#sc-cerrar', 700);
 await SC.poner('#k-contado', String(C.saldoLugar('caja-gam')));
 await SC.toque('#ok-cierre', 900);
@@ -263,7 +276,8 @@ r.ok = r.plan === 'p1' && !r.gastos && x.tipos.join('|') === MAQUETA.gastos.join
 return r;
 ''')
 
-# Desde S/ 100, la regla pide el PIN de otra persona: Lucía no se autoriza a sí misma y la salida queda con quien autorizó
+# Con la regla prendida, desde S/ 100 se pide el PIN de otra persona: Lucía no se autoriza a sí misma y la salida queda
+# con quien autorizó
 escena('sc-lc-salida-pin', r'''
 await SC.quien('lc'); await SC.abrir(); SC.antes();
 await SC.mover('salida', { monto: '150', motivo: 'retiro', persona: 'rq' });
@@ -277,7 +291,7 @@ r.ok = /Hace falta una autorización/.test(x.dlg) && /sacar S\/ 150\.00 de la ca
   && r.n === 1 && m.tipo === 'retiro' && m.autorizo === 'dr' && m.persona === 'rq' && m.cuenta === 'retiro' && r.dCaja === -150
   && f.some(t => /Salida: se lo llevó Rosa/.test(t) && /Lo autorizó Diego/.test(t));
 return r;
-''')
+''', prender=['salida-autoriza', 'pin-autoriza'])
 
 # Por debajo del monto no pide nada; con la regla en «No se pide» tampoco, y queda anotada igual
 escena('sc-lc-salida-sin-pin', r'''
@@ -400,7 +414,7 @@ r.ok = r.items.some(x => /Cerrar la caja/.test(x)) && r.titulo === 'Cerrar la ca
   && r.texto && r.turno && !r.panel0 && r.cierre === 'Cerrar la caja de Gamarra' && r.ve
   && C.E.dinero.cierres.length === r.cierres0 + 1 && c.quien === 'dr' && c.caja === 'caja-gam' && !c.aCiegas && !k.abierta && k.quien === 'dr' && r.vende === 'lc' && r.abrir;
 return r;
-''')
+''', prender=['pin-autoriza'])
 
 # Con un PIN equivocado no se cierra nada: sigue abierta a nombre de Diego
 escena('sc-lc-cierra-pin-mal', r'''
@@ -414,7 +428,7 @@ const k = C.E.dinero.cajas['caja-gam'];
 const r = { error: /Ese PIN no es/.test(SC.texto()), panel: !!document.querySelector('#ok-cierre'), cierres: C.E.dinero.cierres.length, abierta: !!k.abierta, nombre: k.quien };
 r.ok = r.error && !r.panel && r.cierres === window.__c0 && r.abierta && r.nombre === 'dr';
 return r;
-''')
+''', prender=['pin-autoriza'])
 
 # Quien no la abrió y no puede cerrar todas no sale: con la caja a nombre de Rosa y Diego como vendedor, Diego no está
 escena('sc-lc-cierra-solo-quien-puede', r'''
@@ -553,19 +567,21 @@ r.ok = /Lo que puso el dueño/.test(r.aporte) && /Propuesta/.test(r.aporte) && /
 return r;
 ''')
 
-# Las reglas nuevas en Ajustes, con lo que viene de fábrica, y el permiso en «Roles y permisos»
+# Las reglas nuevas en Ajustes, con lo que viene de fábrica, y el permiso en «Roles y permisos». Desde el 9-dic-2026,
+# sacar dinero viene en «No se pide, queda anotado»: las trabas vienen apagadas (EX-27). Por eso la segunda ya no
+# promete una autorización en su nombre: dice desde cuánto una salida «es grande», y qué pasa con ella lo dice la primera
 escena('sc-ajustes', r'''
 await SC.ir('ajustes-reglas');
 ''', r'''
 const t = SC.limpio(document.getElementById('contenido'));
-const r = { sale: /Sacar dinero de la caja/.test(t), desde: /Desde cuánto una salida de dinero pide el PIN/.test(t), fabrica: [C.regla('salida-autoriza'), +C.regla('salida-desde')] };
+const r = { sale: /Sacar dinero de la caja/.test(t), desde: /Desde cuánto una salida de dinero es grande/.test(t) && !/Desde cuánto una salida de dinero pide autorización/.test(t), fabrica: [C.regla('salida-autoriza'), +C.regla('salida-desde')] };
 await SC.ir('roles'); const t2 = SC.limpio(document.getElementById('contenido'));
 r.permiso = /Ver y cerrar todas las cajas/.test(t2); r.solo = /Solo la suya/.test(t2);
 // Su lugar: en «Vender y la caja», justo después de «Ver lo esperado antes de contar la caja», antes de las otras propuestas
 const filas = [...document.querySelectorAll('.tabla-permisos tbody tr')].map(f => f.classList.contains('grupo') ? '#' + SC.limpio(f) : SC.limpio(f.querySelector('td')));
 const i = filas.findIndex(x => /^Ver y cerrar todas las cajas/.test(x));
 r.anterior = filas[i - 1]; r.grupo = filas.slice(0, i).filter(x => x[0] === '#').pop();
-r.ok = r.sale && r.desde && r.fabrica[0] === 'autorizar' && r.fabrica[1] === 100 && r.permiso && r.solo
+r.ok = r.sale && r.desde && r.fabrica[0] === 'no' && r.fabrica[1] === 100 && r.permiso && r.solo
   && /^Ver lo esperado antes de contar la caja/.test(r.anterior || '') && r.grupo === '#Vender y la caja';
 return r;
 ''', ruta='ajustes-reglas')

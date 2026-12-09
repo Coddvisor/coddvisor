@@ -702,9 +702,15 @@
     if (basta(o.valor || C.regla(o.regla))) { o.alOk(null); return; }
     C.autorizar(Object.assign({ quien: C.E.sesion.persona }, o));
   }
-  function enCadena(pasos, alFin, quien) {
-    if (!pasos.length) { alFin(quien || null); return; }
-    autorizarSiHace(Object.assign({}, pasos[0], { alOk: function (id) { enCadena(pasos.slice(1), alFin, id || quien); } }));
+  // Varias autorizaciones seguidas, cada una con su persona: «por» dice quién autorizó cada regla, y un paso que no
+  // pidió nada no nombra a nadie. «quien» es la última persona que autorizó, para lo que guarda un solo nombre
+  function enCadena(pasos, alFin, quien, por) {
+    por = por || {};
+    if (!pasos.length) { alFin(quien || null, por); return; }
+    autorizarSiHace(Object.assign({}, pasos[0], { alOk: function (id) {
+      if (id) por[pasos[0].regla] = id;
+      enCadena(pasos.slice(1), alFin, id || quien, por);
+    } }));
   }
   C.enCadena = enCadena;
 
@@ -714,7 +720,8 @@
      solo si la tienda trabaja con vales (C.crearVale), si su plan los trae
      (8-dic-2026: lo que el plan no trae no aparece) y no pide PIN: tiene
      una devolución detrás, como dice la regla «vale-a-mano». Fuera de plazo
-     sí lo pide, igual que el cambio o el dinero. */
+     pide lo que diga la regla «Aceptar un cambio fuera de plazo», igual que
+     el cambio o el dinero: de fábrica, nada (EX-27). */
   function abrirDevolucion(v, nota) {
     var devPorLinea = {};
     (v.devoluciones || []).forEach(function (d) { devPorLinea[d.linea] = (devPorLinea[d.linea] || 0) + d.cant; });
@@ -722,6 +729,9 @@
     var cant = v.lineas.map(function () { return 0; }), nueva = {};
     var cobrado = Math.max(0, C.cobrado(v)), pagado = cobrado > 0.005;
     var plazo = C.regla('plazo-cambios'), dias = -C.diasHasta(v.fecha), fuera = dias > plazo;
+    // Fuera de plazo, si a quien atiende le piden una autorización: lo dice la regla «Aceptar un cambio fuera de
+    // plazo», que viene apagada de fábrica (EX-27). Apagada, el aviso no la promete
+    var pideFuera = fuera && pidePermiso('cambio-fuera-plazo');
     var sinDinero = C.regla('devolver-dinero') === 'nunca';
     // Ola 3: un vale por lo que pagó, también en la tienda que no devuelve dinero
     var conVale = pagado && typeof C.crearVale === 'function' && !C.rutaSinPlan('vales');
@@ -747,7 +757,8 @@
     function notaSunat(si) { return si && C.necesitaNota && C.necesitaNota(v) ? '<p class="campo__nota o2-con">' + C.ic('file-minus', 'ic-16') + '<span>Se emite una nota de crédito por ' + C.soles(monto()) + ' y se envía sola a SUNAT.</span></p>' : ''; }
     var panel = C.panel({
       titulo: nota ? 'Completar la nota' : 'Devolver o cambiar',
-      html: (nota ? bandaNota(nota) : '') + (fuera ? '<p class="aviso">' + C.ic('clock', 'ic-16') + '<span>Esta venta es del ' + C.fecha(v.fecha) + ': pasó el plazo de ' + C.cuenta(plazo, 'día', 'días') + ' para cambios. Puede seguir si lo autoriza el encargado o el dueño.</span></p>' : '') +
+      html: (nota ? bandaNota(nota) : '') + (fuera ? '<p class="aviso">' + C.ic('clock', 'ic-16') + '<span>Esta venta es del ' + C.fecha(v.fecha) + ': pasó el plazo de ' + C.cuenta(plazo, 'día', 'días') + ' para cambios. ' +
+          (pideFuera ? 'Puede seguir ' + e(comoRegla('cambio-fuera-plazo')) + '.' : 'Puede seguir: queda anotado en la venta.') + '</span></p>' : '') +
         '<p class="medio">Elija qué trae el cliente. Vuelve al stock de la sede ' + e(C.sede(v.sede).nombre) + '.</p>' +
         '<div class="tarjeta-plana lista-simple">' + v.lineas.map(function (l, i) {
           var p = C.producto(l.p), max = l.cant - (devPorLinea[i] || 0);
@@ -816,15 +827,17 @@
           if (this.getAttribute('aria-disabled') === 'true') return;
           var motivo = el.querySelector('#motivo-dev').value, medio = el.querySelector('#medio-dev') ? el.querySelector('#medio-dev').value : 'efectivo';
           var pasos = [];
-          if (fuera) pasos.push({ accion: 'aceptar un cambio fuera de plazo', regla: 'plazo-cambios', valor: 'autorizar' });
+          if (fuera) pasos.push({ accion: 'aceptar un cambio fuera de plazo', regla: 'cambio-fuera-plazo' });
           if (modo === 'dinero' && pagado && aDevolver() > 0) pasos.push({ accion: 'devolver ' + C.soles(aDevolver()), regla: 'devolver-dinero' });
-          enCadena(pasos, function (autorizo) { aplicar(motivo, medio, autorizo); });
+          enCadena(pasos, function (autorizo, por) { aplicar(motivo, medio, autorizo, por); });
         });
         if (modo === 'dinero') el.querySelector('#motivo-dev').selectedIndex = 2;
         pintar();
       }
     });
-    function aplicar(motivo, medio, autorizo) {
+    // «autorizo» es la última persona que autorizó, para lo que guarda un solo nombre (el vale, la nota sin internet y
+    // la nota de crédito). «por» dice quién autorizó cada cosa, para el historial de la venta
+    function aplicar(motivo, medio, autorizo, por) {
       var antes = C.copia(v), stockAntes = {}, prendas = 0, total = 0, f = C.ahora();
       var resolverAntes = C.copia(C.E.porResolver || []), resueltosAntes = C.copia(C.E.resueltos || []);
       var guardarStock = function (p, clave) { var k = p.id + '#' + clave; if (!(k in stockAntes)) stockAntes[k] = C.copia(p.stock[clave] || {}); };
@@ -853,8 +866,11 @@
       if (vale) v.cobros.push({ medio: 'vale', monto: -vale.monto, fecha: f, tipo: 'devolucion', vale: vale.id });
       if (modo !== 'cambio') v.historial.push({ fecha: f, texto: 'Devolvieron ' + C.cuenta(prendas, 'prenda', 'prendas') + ': ' + motivo.toLowerCase() + (dinero ? '. Se devolvió ' + C.soles(dinero) + (medio === 'efectivo' ? ' en efectivo' : ' por ' + C.medio(medio).nombre) : '') +
         (vale ? '. Se dio el vale ' + vale.codigo + ' por ' + C.soles(vale.monto) : ''), quien: C.E.sesion.persona });
-      if (fuera) v.historial.push({ fecha: f, texto: 'Fuera del plazo de ' + C.cuenta(plazo, 'día', 'días') + (autorizo ? ', autorizado por ' + C.persona(autorizo).nombre : ''), quien: C.E.sesion.persona });
-      else if (autorizo) v.historial.push({ fecha: f, texto: 'La devolución de dinero la autorizó ' + C.persona(autorizo).nombre, quien: C.E.sesion.persona });
+      // Cada autorización con su persona: quién aceptó el cambio fuera de plazo y quién autorizó devolver el dinero. Lo
+      // que no pidió nada (EX-27) no nombra a nadie
+      var autPlazo = por['cambio-fuera-plazo'], autDinero = por['devolver-dinero'];
+      if (fuera) v.historial.push({ fecha: f, texto: 'Fuera del plazo de ' + C.cuenta(plazo, 'día', 'días') + (autPlazo ? ', autorizado por ' + C.persona(autPlazo).nombre : ''), quien: C.E.sesion.persona });
+      if (autDinero) v.historial.push({ fecha: f, texto: 'La devolución de dinero la autorizó ' + C.persona(autDinero).nombre, quien: C.E.sesion.persona });
       if (nota) {
         v.historial.push({ fecha: f, texto: 'Completó la nota que anotó ' + C.persona(nota.quien).nombre + ' sin internet, ' + C.diaHora(nota.fecha).toLowerCase(), quien: C.E.sesion.persona });
         cerrarNota(nota, modo === 'cambio' ? 'Completada como cambio' : 'Completada como devolución', autorizo);

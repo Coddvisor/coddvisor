@@ -638,7 +638,8 @@
       return m.situacion === 'activa' && m.id !== quien && C.puedeCerrarCaja(id, m.id) && (!sede || m.sedes === 'todas' || m.sedes.indexOf(sede) >= 0);
     }).sort(function (x, y) { return (y.id === ab.quien ? 1 : 0) - (x.id === ab.quien ? 1 : 0); });
     C.autorizar({ quien: quien, gente: gente, accion: 'cerrar la ' + nombre, titulo: 'Cerrar la ' + nombre,
-      texto: 'Está a nombre de ' + suyo + ' desde las ' + C.hora(ab.abierta) + '. La cierra ' + suyo + ', o quien tiene el permiso «' + (pt ? pt.t : '') + '», con su PIN aquí mismo.',
+      // Sin PIN (EX-27), quien la cierra toca su nombre y basta
+      texto: 'Está a nombre de ' + suyo + ' desde las ' + C.hora(ab.abierta) + '. La cierra ' + suyo + ', o quien tiene el permiso «' + (pt ? pt.t : '') + '», ' + (C.conPin('autoriza') ? 'con su PIN' : 'tocando su nombre') + ' aquí mismo.',
       textoPin: 'Cierra la ' + nombre + '. El cierre queda a su nombre.',
       nadie: 'Nadie más puede cerrarla ahora. La cierra ' + suyo + ' cuando vuelva.',
       porque: 'Al cerrarla termina el turno de ' + suyo + '. Quien siga vendiendo la abre a su nombre.',
@@ -826,7 +827,7 @@
           '<span class="campo__nota">Cuente el efectivo antes de empezar. El último cierre dejó ' + C.soles(hay) + '; si cuenta otra cosa, queda anotado.</span><div id="ab-error"></div></div>' +
         '<div class="campo"><label for="ab-quien">¿A nombre de quién?</label><select class="control" id="ab-quien">' + gente.map(function (m) {
           return '<option value="' + m.id + '"' + (m.id === yo ? ' selected' : '') + '>' + e(C.persona(m.id).nombre) + ', ' + e(C.nombreRol(m.rol, m.id).toLowerCase()) + '</option>'; }).join('') + '</select>' +
-          '<span class="campo__nota">La caja queda a su nombre hasta que la cierre. Los demás venden con su PIN.</span></div>' +
+          '<span class="campo__nota">La caja queda a su nombre hasta que la cierre. Los demás venden ' + (C.conPin('vende') ? 'con su PIN' : 'a su nombre') + '.</span></div>' +
         (pasa ? '<p class="aviso info">' + C.ic('info', 'ic-16') + '<span>Su plan incluye ' + C.cuenta(cupo, 'caja', 'cajas') + ' a la vez y ya ' + (C.cajasAbiertas().length === 1 ? 'hay 1 abierta' : 'hay ' + C.cajasAbiertas().length + ' abiertas') + '. Puede abrirla igual: ' + (C.yoPuedo('ajustes') ? 'lo verá en su plan' : 'le avisamos al dueño') + ' y no se corta nada.</span></p>' : ''),
       pie: '<button class="btn btn-2" data-accion="cerrar-capa">Cancelar</button><button class="btn btn-principal" id="ok-abrir">' + C.ic('banknote') + 'Abrir la caja</button>',
       alMontar: function (el) {

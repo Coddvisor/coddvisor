@@ -22,7 +22,7 @@
       { id: 'lleva-paga', t: 'Lleva varias y paga menos', d: 'Por ejemplo, lleva 3 y paga 2.', icono: 'layers', campos: ['en', 'lleva'] },
       { id: 'precio-especial', t: 'Precio especial', d: 'Un producto a un precio fijo por unos días.', icono: 'tag', campos: ['producto', 'precio'] }
     ],
-    // Por qué se crea un vale a mano: siempre con autorización (regla «vale-a-mano»)
+    // Por qué se crea un vale a mano. Si pide autorización, lo dice la regla «vale-a-mano» (de fábrica no: EX-27)
     motivosVale: ['Compensar un reclamo', 'Regalo a un buen cliente', 'Cambio sin la prenda a mano', 'Otro motivo'],
     // Por qué se anula una separación antes de su fecha
     motivosAnularSeparacion: ['El cliente ya no la quiere', 'Se separó por error', 'Otro motivo'],
@@ -105,23 +105,28 @@
   // Las reglas de esta ola. Salen solas en Ajustes, «Reglas de su tienda», y el dueño las cambia.
   // «funcion»: la función del plan que trae lo que la regla gobierna (D.funcionesPlan). Sin ella la regla no
   // tiene nada que gobernar, y Ajustes no debería mostrarla (lo que el plan no trae no aparece)
+  // EX-27 (9-dic-2026, a pedido de la fundadora): las trabas de esta ola (decidir el adelanto, el vale a mano y aprobar
+  // un conteo) vienen apagadas de fábrica, en «No se pide, queda anotado», y el dueño las prende aquí. Lo hecho queda
+  // igual a nombre de quien lo hizo
   var REGLAS_OLA3 = [
     { grupo: 'Separaciones y vales', items: [
       { id: 'separar-adelanto', funcion: 'separar', t: 'Adelanto mínimo para separar', d: 'Una parte del total de las prendas que se separan.', tipo: 'pct', fabrica: 0.3, req: 'Ola 3', propuesto: true },
       { id: 'separar-plazo', funcion: 'separar', t: 'Plazo máximo para recoger lo separado', d: 'Hasta esa fecha las prendas no se venden a otro cliente.', tipo: 'dias', fabrica: 15, req: 'Ola 3', propuesto: true },
       { id: 'separar-aviso', funcion: 'separar', t: 'Cuándo una separación vence pronto', d: 'Desde esos días antes, sale en la lista para recordarle al cliente.', tipo: 'dias', fabrica: 3, req: 'Ola 3', propuesto: true },
-      { id: 'separar-vencida', funcion: 'separar', t: 'Qué se propone si no la recoge a tiempo', d: 'Las prendas vuelven a la venta. Quien autoriza decide el adelanto.', tipo: 'opcion', fabrica: 'vale', req: 'Ola 3', propuesto: true,
+      { id: 'separar-vencida', funcion: 'separar', t: 'Qué se propone si no la recoge a tiempo', d: 'Las prendas vuelven a la venta. Quien decide el adelanto puede elegir otra cosa.', tipo: 'opcion', fabrica: 'vale', req: 'Ola 3', propuesto: true,
         opciones: [['vale', 'Se le da un vale por el adelanto'], ['devolver', 'Se le devuelve el adelanto'], ['queda', 'El adelanto queda para la tienda']] },
-      { id: 'separar-decide', funcion: 'separar', t: 'Dar más días o decidir el adelanto', tipo: 'opcion', fabrica: 'autorizar', req: 'Ola 3', propuesto: true,
-        opciones: [['autorizar', 'Con el PIN del encargado'], ['autorizar-reservado', 'Con el PIN del dueño']] },
+      { id: 'separar-decide', funcion: 'separar', t: 'Dar más días o decidir el adelanto', tipo: 'opcion', fabrica: 'no', req: 'Ola 3', propuesto: true,
+        opciones: [['autorizar', 'Con el PIN del encargado', 'Con el visto bueno del encargado'], ['autorizar-reservado', 'Con el PIN del dueño', 'Con el visto bueno del dueño'], ['no', 'No se pide, queda anotado']] },
       { id: 'vale-vigencia', funcion: 'separar', t: 'Cuánto dura un vale', d: 'Desde el día en que se crea.', tipo: 'dias', fabrica: 90, req: 'Ola 3', propuesto: true },
       { id: 'vale-aviso', funcion: 'separar', t: 'Cuándo un vale vence pronto', d: 'Desde esos días antes, sale en la lista para recordarle al cliente.', tipo: 'dias', fabrica: 30, req: 'Ola 3', propuesto: true },
-      { id: 'vale-a-mano', funcion: 'separar', t: 'Crear o anular un vale a mano', d: 'Un vale sin una devolución ni una separación detrás.', tipo: 'opcion', fabrica: 'autorizar-reservado', req: 'Ola 3', propuesto: true,
-        opciones: [['autorizar', 'Con el PIN del encargado'], ['autorizar-reservado', 'Con el PIN del dueño']] } ] },
+      // Vale también para anular un certificado de regalo (anularCert)
+      { id: 'vale-a-mano', funcion: 'separar', t: 'Crear o anular un vale a mano', d: 'Un vale sin una devolución ni una separación detrás.', tipo: 'opcion', fabrica: 'no', req: 'Ola 3', propuesto: true,
+        opciones: [['autorizar', 'Con el PIN del encargado', 'Con el visto bueno del encargado'], ['autorizar-reservado', 'Con el PIN del dueño', 'Con el visto bueno del dueño'], ['no', 'No se pide, queda anotado']] } ] },
     // «partes»: el título nombra solo lo que el plan trae (ajustes.js, tituloGrupo)
     { grupo: 'Conteos, reposición y comisiones', partes: [['conteos', 'conteos'], ['reposicion', 'reposición'], ['comisiones', 'comisiones']], items: [
-      { id: 'conteo-aprueba', funcion: 'conteos', t: 'Aprobar las diferencias de un conteo', d: 'Quien contó no aprueba su propio conteo.', tipo: 'opcion', fabrica: 'aprobar-conteo', req: 'Ola 3', propuesto: true,
-        opciones: [['aprobar-conteo', 'Con el PIN del encargado'], ['autorizar-reservado', 'Con el PIN del dueño']] },
+      // En «no», quien contó aprueba su propio conteo: el paso de aprobar sigue, porque es el que aplica el conteo
+      { id: 'conteo-aprueba', funcion: 'conteos', t: 'Aprobar las diferencias de un conteo', d: 'Si se pide, quien contó no aprueba su propio conteo.', tipo: 'opcion', fabrica: 'no', req: 'Ola 3', propuesto: true,
+        opciones: [['aprobar-conteo', 'Con el PIN del encargado', 'Con el visto bueno del encargado'], ['autorizar-reservado', 'Con el PIN del dueño', 'Con el visto bueno del dueño'], ['no', 'No se pide, queda anotado']] },
       { id: 'reponer-semanas', funcion: 'reposicion', t: 'Para cuántas semanas de venta se repone', d: 'La reposición sugiere lo que falta para vender ese tiempo.', tipo: 'opcion', fabrica: 4, req: 'Ola 3', propuesto: true,
         opciones: [[2, '2 semanas'], [3, '3 semanas'], [4, '4 semanas'], [6, '6 semanas'], [8, '8 semanas']] },
       { id: 'comision-periodo', funcion: 'comisiones', t: 'Cada cuánto se pagan las comisiones', tipo: 'opcion', fabrica: 'quincena', req: 'Ola 3', propuesto: true,
@@ -202,7 +207,8 @@
   function textoPrenda(l) { var p = C.producto(l.p); return p.nombre + (l.v ? ', ' + C.etiquetaVariante(p, l.v) : ''); }
   function aISO(ms) { var d = new Date(ms); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
   function deISO(s) { var x = String(s).split('-'); return new Date(+x[0], +x[1] - 1, +x[2]).getTime(); }
-  // Quien tiene el permiso que pide la regla lo hace sin PIN; si no, otra persona pone el suyo
+  // Con la regla en «No se pide, queda anotado» (de fábrica en las trabas: EX-27) o con el permiso que pide, lo
+  // hace quien atiende; si no, otra persona lo autoriza (C.autorizar)
   function basta(valor) { var m = C.miembro(C.E.sesion.persona); return valor === 'no' || !!(m && C.puede(m.rol, valor)); }
   function autorizarSiHace(o) {
     var valor = o.valor || C.regla(o.regla);
@@ -218,7 +224,8 @@
   function sembrar(E) {
     var t = { siguiente: { separacion: 11, vale: 1044, conteo: 4, promo: 6 }, separaciones: [], vales: [], promos: [], conteos: [],
       comisiones: { modo: 'vendedor', porVendedor: C.copia(D.comisionesEjemplo.porVendedor), porCategoria: C.copia(D.comisionesEjemplo.porCategoria), ganan: {}, pagos: [] },
-      etiquetas: { tam: 'chica', lleva: { precio: true, variante: true, codigo: true }, items: [] } };
+      // Sus diseños de etiqueta nacen de fábrica en etiquetas.js
+      etiquetas: { items: [] } };
     var prod = function (id) { return E.productos.find(function (p) { return p.id === id; }); };
     function linea(pid, clave, cant, precio) { var p = prod(pid); return { p: pid, v: clave, cant: cant || 1, precio: precio || C.precioVar(p, clave), costo: p.costo, desc: 0 }; }
     function vivas(f) { return E.ventas.filter(function (v) { return !v.anulada && !(v.devoluciones || []).length && v.cobros.length === 1 && v.cobros[0].monto > 0 && f(v); }); }
@@ -611,7 +618,8 @@
   /* ======================== Separaciones con adelanto (ola 3) ========================
      El cliente deja prendas con un adelanto. No se venden a otro hasta su fecha. Al
      recogerlas paga lo que falta y la separación se vuelve una venta. Si no vuelve, las
-     prendas regresan a la venta y quien autoriza decide qué pasa con el adelanto. */
+     prendas regresan a la venta y se decide qué pasa con el adelanto. Si eso pide una
+     autorización, lo dice la regla «separar-decide» (de fábrica no: EX-27). */
   function pagado(s) { return r2(s.pagos.reduce(function (a, x) { return a + x.monto; }, 0)); }
   function totalSep(s) { return totalLineas(s.lineas); }
   function faltaSep(s) { return Math.max(0, r2(totalSep(s) - pagado(s))); }
@@ -1086,7 +1094,8 @@
 
   /* ======================== Vales (ola 3) ========================
      Saldo a favor de un cliente. Nace de una devolución sin dinero, de una separación
-     vencida o a mano con autorización. Se usa como forma de pago en la caja. */
+     vencida o a mano (si pide autorización, lo dice la regla «vale-a-mano»). Se usa como
+     forma de pago en la caja. */
   var vistaV = { filtro: 'vigentes', q: '' };
   // Propuesta: «Certificados de regalo» junta los que se vendieron, en cualquier estado
   var FILTROS_VALE = [['vigentes', 'Vigentes'], ['pronto', 'Vencen pronto'], ['usados', 'Usados'], ['vencidos', 'Vencidos'], ['anulados', 'Anulados'], ['certificados', 'Certificados de regalo'], ['todos', 'Todos']];
@@ -1210,9 +1219,11 @@
   });
   function crearValeAMano() {
     var clientes = C.clientes().filter(function (c) { return c.id !== 'publico'; });
+    // La regla «vale-a-mano» viene apagada de fábrica (EX-27): apagada, el panel no promete una autorización
+    var pide = C.regla('vale-a-mano') !== 'no';
     C.panel({
       titulo: 'Crear un vale',
-      html: '<p class="medio">Para dar saldo a un cliente sin una devolución detrás. ' + e(textoRegla('vale-a-mano')) + '.</p>' +
+      html: '<p class="medio">Para dar saldo a un cliente sin una devolución detrás.' + (pide ? ' ' + e(textoRegla('vale-a-mano')) + '.' : '') + '</p>' +
         campo('vn-cliente', 'Cliente', '<select class="control" id="vn-cliente">' + opt('', 'Elija un cliente', '') + clientes.map(function (c) { return opt(c.id, c.nombre, ''); }).join('') + '</select>') +
         campo('vn-monto', 'Monto', '<input class="control control-monto" id="vn-monto" inputmode="decimal" placeholder="' + e(C.soles(0)) + '">') +
         campo('vn-motivo', 'Motivo', '<select class="control" id="vn-motivo">' + D.motivosVale.map(function (m) { return opt(m, m, ''); }).join('') + '</select>') +
@@ -1223,7 +1234,9 @@
           var cli = el.querySelector('#vn-cliente').value, m = C.leerMonto(el.querySelector('#vn-monto').value), motivo = el.querySelector('#vn-motivo').value;
           if (errorEn(el, 'vn-cliente', !cli ? 'Elija para quién es el vale.' : '') || errorEn(el, 'vn-monto', isNaN(m) || m <= 0 ? 'Escriba el monto del vale, en soles.' : '')) return;
           autorizarSiHace({ accion: 'crear un vale de ' + C.soles(m) + ' para ' + C.cliente(cli).nombre, regla: 'vale-a-mano', alOk: function (aut) {
-            var v = C.crearVale({ cliente: cli, monto: m, origen: { tipo: 'mano', motivo: motivo, autorizo: aut || C.E.sesion.persona } }), t = T();
+            // Con la regla prendida, quien tiene el permiso se autoriza a sí mismo; apagada, nadie autoriza: el vale
+            // queda a nombre de quien lo creó
+            var v = C.crearVale({ cliente: cli, monto: m, origen: { tipo: 'mano', motivo: motivo, autorizo: aut || (pide ? C.E.sesion.persona : undefined) } }), t = T();
             C.cerrarTodo(); C.ir('vale-' + v.id);
             C.aviso('Creó el vale ' + v.codigo + ' por ' + C.soles(v.monto) + '.', { icono: 'ticket', boton: 'Deshacer', fn: function () {
               t.vales.splice(t.vales.indexOf(v), 1); t.siguiente.vale--; C.guardar(); C.ir('vales');
@@ -1282,8 +1295,9 @@
   });
 
   /* ======================== Etiquetas con código de barras (ola 3) ========================
-     Se eligen las prendas por talla y color, cuántas etiquetas de cada una y el tamaño.
-     Cada etiqueta lleva el código de barras que lee la caja. Imprimir es de mentira. */
+     Se eligen las prendas por talla y color, cuántas etiquetas de cada una y con qué etiqueta se imprimen.
+     Qué lleva cada etiqueta, en qué orden y de qué tamaño lo arma la tienda en sus diseños (etiquetas.js).
+     Imprimir es de mentira. */
   var EAN_L = ['0001101', '0011001', '0010011', '0111101', '0100011', '0110001', '0101111', '0111011', '0110111', '0001011'];
   var EAN_G = ['0100111', '0110011', '0011011', '0100001', '0011101', '0111001', '0000101', '0010001', '0001001', '0010111'];
   var EAN_R = ['1110010', '1100110', '1101100', '1000010', '1011100', '1001110', '1010000', '1000100', '1001000', '1110100'];
@@ -1325,9 +1339,9 @@
     C.guardar(); C.ir('etiquetas');
   };
   C.ruta('etiquetas', function () {
-    var E = et(), n = nEtiquetas(), tam = D.tamanosEtiqueta.find(function (x) { return x.id === E.tam; }) || D.tamanosEtiqueta[0];
+    var E = et(), n = nEtiquetas();
     var html = '<div class="pagina">' +
-      C.encabezado({ titulo: 'Etiquetas', bajada: 'Elija las prendas por talla y color, cuántas etiquetas de cada una y el tamaño. Cada etiqueta lleva el código de barras que lee la caja.',
+      C.encabezado({ titulo: 'Etiquetas', bajada: 'Elija las prendas por talla y color, cuántas etiquetas de cada una y con qué etiqueta se imprimen.',
         acciones: '<button class="btn btn-2" data-accion="et-compra" aria-haspopup="menu">' + C.ic('truck') + 'Desde una compra</button>' +
           '<button class="btn btn-principal" data-accion="et-imprimir"' + (n ? '' : ' disabled') + '>' + C.ic('printer') + 'Imprimir ' + C.cuenta(n, 'etiqueta', 'etiquetas') + '</button>' }) +
       '<div class="dos-col"><div class="bloque">' +
@@ -1348,31 +1362,14 @@
           boton: '<button class="btn btn-2" data-accion="et-compra" aria-haspopup="menu">' + C.ic('truck') + 'Desde una compra</button>' }) + '</div>') +
       '</div><aside class="pegado">' +
         '<section class="tarjeta bloque"><h2>Cómo se imprimen</h2>' +
-          '<div class="campo"><span class="campo__rotulo" id="et-tam-rot">Tamaño</span><div class="opciones opciones-lista" role="radiogroup" aria-labelledby="et-tam-rot">' + D.tamanosEtiqueta.map(function (x) {
-            return '<button class="opcion" role="radio" aria-checked="' + (x.id === tam.id) + '" data-accion="et-tam" data-valor="' + x.id + '"><span><b class="peso">' + e(x.t) + '</b> <span class="suave chico">' + e(x.d) + '</span></span></button>';
-          }).join('') + '</div></div>' +
-          '<div class="campo"><span class="campo__rotulo">Qué lleva, además del nombre</span>' +
-            [['precio', 'El precio'], ['variante', 'La talla y el color'], ['codigo', 'El código de barras']].map(function (x) {
-              return '<div class="casilla-fila">' + C.casilla('id="et-' + x[0] + '" data-cambio="et-lleva" data-valor="' + x[0] + '"' + (E.lleva[x[0]] ? ' checked' : ''), x[1]) + '<label for="et-' + x[0] + '">' + e(x[1]) + '</label></div>';
-            }).join('') + '</div>' +
-          '<div class="campo"><span class="campo__rotulo">Vista previa</span><div class="et-previa">' + etiquetaHTML(tam) + '</div></div>' +
+          // Con qué etiqueta: los diseños de la tienda. La lista y el dibujo de la etiqueta están en etiquetas.js
+          C.etiquetasCon() +
+          '<div class="campo"><span class="campo__rotulo">Vista previa</span><div class="et-previa">' + C.etiquetaMuestra() + '</div></div>' +
           // Un solo botón ámbar por pantalla (EX-10): el del encabezado. Este es el mismo, en secundario, junto a la vista previa.
           '<button class="btn btn-2 btn-ancho" data-accion="et-imprimir"' + (n ? '' : ' disabled') + '>' + C.ic('printer') + 'Imprimir ' + C.cuenta(n, 'etiqueta', 'etiquetas') + '</button>' +
         '</section></aside></div></div>';
-    C.pantalla({ titulo: 'Etiquetas', activo: 'etiquetas', html: html });
+    C.pantalla({ titulo: 'Etiquetas', activo: 'etiquetas', html: html, alMontar: C.etiquetasAjustar });
   });
-  // La etiqueta de muestra: la primera prenda elegida, o el producto más vendido
-  function etiquetaHTML(tam) {
-    var E = et(), it = E.items[0], p = it ? C.producto(it.p) : C.E.productos[0];
-    var clave = it ? (Object.keys(it.cant).find(function (k) { return +it.cant[k] > 0; }) || C.variantes(p)[0].clave) : C.variantes(p)[0].clave;
-    var cod = C.barras(p, clave);
-    return '<div class="etq" style="--etq-ancho:' + tam.ancho + ';--etq-alto:' + tam.alto + '" aria-label="Etiqueta de ' + e(p.nombre) + '">' +
-      '<b class="etq__nombre">' + e(p.nombre) + '</b>' +
-      (E.lleva.variante && clave ? '<span class="etq__var">' + e(C.etiquetaVariante(p, clave)) + '</span>' : '') +
-      (E.lleva.precio ? '<b class="etq__precio">' + C.soles(C.precioVar(p, clave)) + '</b>' : '') +
-      (E.lleva.codigo ? '<span class="etq__barras">' + C.barrasSVG(cod) + '<span class="mono">' + e(cod) + '</span></span>' : '') +
-    '</div>';
-  }
   function pintarSugerenciasEt(q) {
     var caja = document.getElementById('et-sug');
     if (!caja) return;
@@ -1414,8 +1411,8 @@
       var sub = Object.keys(it.cant).reduce(function (a, k) { return a + (+it.cant[k] || 0); }, 0), tot = nEtiquetas();
       document.getElementById('et-sub-' + el.dataset.i).textContent = C.cuenta(sub, 'etiqueta', 'etiquetas');
       document.querySelectorAll('[data-accion="et-imprimir"]').forEach(function (b) { b.disabled = !tot; b.innerHTML = C.ic('printer') + 'Imprimir ' + C.cuenta(tot, 'etiqueta', 'etiquetas'); });
-      var tam = D.tamanosEtiqueta.find(function (x) { return x.id === et().tam; }) || D.tamanosEtiqueta[0];
-      document.querySelector('.et-previa').innerHTML = etiquetaHTML(tam);
+      // La etiqueta de muestra es la de la primera prenda con cantidad: se vuelve a dibujar con el diseño en uso
+      document.querySelector('.et-previa').innerHTML = C.etiquetaMuestra(); C.etiquetasAjustar();
       C.guardar();
     },
     'et-quitar': function (el) {
@@ -1435,8 +1432,6 @@
       it.cant = {}; C.guardar(); C.resolver();
       C.aviso('Puso en cero las etiquetas de ' + C.producto(it.p).nombre + '.', { icono: 'x', boton: 'Deshacer', fn: function () { it.cant = antes; C.guardar(); C.resolver(); } });
     },
-    'et-tam': function (el) { et().tam = el.dataset.valor; C.guardar(); C.resolver(); },
-    'et-lleva': function (el) { et().lleva[el.dataset.valor] = el.checked; C.guardar(); C.resolver(); },
     'et-compra': function (el) {
       var compras = C.E.compras.filter(function (c) { return !c.anulada; }).slice(0, 6);
       C.menu(el, [{ titulo: 'Las etiquetas de lo que llegó' }].concat(compras.map(function (c) {
@@ -1447,11 +1442,12 @@
       })), 'der');
     },
     'et-imprimir': function () {
-      var E = et(), n = nEtiquetas(), tam = D.tamanosEtiqueta.find(function (x) { return x.id === E.tam; }) || D.tamanosEtiqueta[0];
+      var E = et(), n = nEtiquetas(), con = C.etiquetaEnUso();
       if (!n) return;
-      E.ultima = { fecha: C.ahora(), n: n, quien: C.E.sesion.persona };
+      E.ultima = { fecha: C.ahora(), n: n, quien: C.E.sesion.persona, diseno: con.id };
       C.guardar();
-      C.aviso('Se mandaron ' + C.cuenta(n, 'etiqueta', 'etiquetas') + ' de ' + tam.d.split(',')[0] + ' a la impresora de etiquetas.', { icono: 'printer', boton: 'Vaciar la lista', ms: 9000, fn: function () {
+      // El aviso dice con qué diseño salieron y de qué tamaño
+      C.aviso('Se mandaron ' + C.cuenta(n, 'etiqueta', 'etiquetas') + ' a la impresora, con el diseño «' + con.nombre + '», de ' + con.medida + '.', { icono: 'printer', boton: 'Vaciar la lista', ms: 9000, fn: function () {
         var antes = E.items; E.items = []; C.guardar(); C.resolver();
         C.aviso('Vació la lista de etiquetas.', { icono: 'x', boton: 'Deshacer', fn: function () { E.items = antes; C.guardar(); C.resolver(); } });
       } });
@@ -2078,7 +2074,8 @@
   /* ======================== Conteo por partes (ola 3) ========================
      Se cuenta una parte de la tienda cada vez: una categoría, una zona o la sede entera.
      Se cuenta sin ver lo que dice el sistema. Lo que no se cuenta queda como está. Las
-     diferencias las aprueba otra persona, con su motivo, según la regla «conteo-aprueba». */
+     diferencias se aprueban con su motivo. Si las aprueba otra persona lo dice la regla
+     «conteo-aprueba»: de fábrica no, y quien contó aprueba lo suyo (EX-27). */
   C.conteo = function (id) { var t = T(); return t ? t.conteos.find(function (k) { return k.id === id; }) : null; };
   function zona(id) { return D.zonas.find(function (z) { return z.id === id; }) || { t: id, productos: [] }; }
   function textoAlcance(a) { return a.tipo === 'categoria' ? C.categoria(a.id).nombre : a.tipo === 'zona' ? zona(a.id).t : 'Toda la sede'; }
@@ -2126,7 +2123,8 @@
           }).join('') + '</div></div>'
         : '<div class="tabla-caja">' + C.vacio({ icono: 'calculator', titulo: 'Todavía no hay conteos', texto: 'Empiece por una parte chica, como la vitrina de calzado. Se cuenta en minutos y no hace falta cerrar la tienda.',
             boton: puedeContar() ? '<button class="btn btn-2" data-accion="ct-nuevo">' + C.ic('plus') + 'Empezar un conteo</button>' : '' }) + '</div>') +
-      '<p class="suave chico">Se cuenta sin ver lo que dice el sistema, para no contar lo que uno espera. Quien cuenta no aprueba su propio conteo.' + PROPUESTA + '</p>' +
+      '<p class="suave chico">Se cuenta sin ver lo que dice el sistema, para no contar lo que uno espera.' +
+        (C.regla('conteo-aprueba') === 'no' ? '' : ' Quien cuenta no aprueba su propio conteo.') + PROPUESTA + '</p>' +
     '</div>';
     C.pantalla({ titulo: 'Conteos', activo: 'conteos', html: html });
   });
@@ -2282,7 +2280,8 @@
         '<div class="campo"><span class="campo__rotulo" id="r-ct-mot">¿Por qué no cuadró?</span><div class="opciones opciones-lista" role="radiogroup" aria-labelledby="r-ct-mot">' + D.motivosConteo.map(function (m, i) {
           return '<button class="opcion" role="radio" aria-checked="' + (i === 0) + '" data-motivo="' + e(m) + '"><span>' + e(m) + '</span></button>';
         }).join('') + '</div></div>' +
-        '<p class="suave chico">' + e(textoRegla('conteo-aprueba')) + '. Quien contó no aprueba su propio conteo.</p>',
+        // Apagada la regla (de fábrica, EX-27), quien contó aprueba lo suyo y la nota no promete otra cosa
+        (C.regla('conteo-aprueba') === 'no' ? '' : '<p class="suave chico">' + e(textoRegla('conteo-aprueba')) + '. Quien contó no aprueba su propio conteo.</p>'),
       pie: '<button class="btn btn-principal" id="ct-ok">' + C.ic('check') + 'Aprobar</button>',
       alMontar: function (el) {
         el.querySelector('[aria-labelledby="r-ct-mot"]').addEventListener('click', function (ev) {
@@ -2295,7 +2294,8 @@
     });
   }
   // Lo esperado de un casillero se lee cuando se cuenta, no al empezar: lo vendido antes de contarlo no da una
-  // diferencia falsa. Y cada persona que cuenta queda anotada: ninguna aprueba sin el PIN de otra.
+  // diferencia falsa. Y cada persona que cuenta queda anotada: con la regla «conteo-aprueba» prendida, ninguna
+  // aprueba su propio conteo.
   function anotarConteo(k, it) {
     if (it.cuenta == null) it.sistema = C.stockVar(C.producto(it.p), it.v, k.sede);
     k.contaron = k.contaron || [k.quien];

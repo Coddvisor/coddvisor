@@ -124,7 +124,7 @@
  {
   "nombre": "fi19-ajuste-pin-encargado",
   "ruta": "puntos",
-  "antes": "C.E.negocioDatos.plan='p3'; C.guardar(); C.resolver(); await pausa(350); await como('dr'); C.acciones['pt-ajustar']({ dataset: { id: 'patricia' } }); await pausa(250); { const s = document.querySelector('#aj-pts'); s.value = '40'; s.dispatchEvent(new Event('input', { bubbles: true })); await pausa(200); } await clic('#aj-ok', 500);",
+  "antes": "/* EX-27: traba prendida */ (function (v) { for (var k in v) C.E.reglas[k] = { valor: v[k], desde: C.ahora(), quien: 'rq' }; C.guardar(); C.resolver(); })({\"puntos-a-mano\": \"autorizar-reservado\", \"pin-autoriza\": true});\nC.E.negocioDatos.plan='p3'; C.guardar(); C.resolver(); await pausa(350); await como('dr'); C.acciones['pt-ajustar']({ dataset: { id: 'patricia' } }); await pausa(250); { const s = document.querySelector('#aj-pts'); s.value = '40'; s.dispatchEvent(new Event('input', { bubbles: true })); await pausa(200); } await clic('#aj-ok', 500);",
   "revisar": "return txt('.dialogo');"
  },
  {
@@ -594,7 +594,7 @@
  {
   "nombre": "fi80-encargado-pin-vale",
   "ruta": "campana-C-0004",
-  "antes": "C.E.negocioDatos.plan='p3'; C.guardar(); C.resolver(); await pausa(350); await como('dr'); await clic('[data-accion=\"cm-ya\"]', 500);",
+  "antes": "/* EX-27: traba prendida */ (function (v) { for (var k in v) C.E.reglas[k] = { valor: v[k], desde: C.ahora(), quien: 'rq' }; C.guardar(); C.resolver(); })({\"vale-a-mano\": \"autorizar-reservado\", \"pin-autoriza\": true});\nC.E.negocioDatos.plan='p3'; C.guardar(); C.resolver(); await pausa(350); await como('dr'); await clic('[data-accion=\"cm-ya\"]', 500);",
   "revisar": "return txt('.dialogo');"
  },
  {

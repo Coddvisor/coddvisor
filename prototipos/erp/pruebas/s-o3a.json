@@ -226,7 +226,7 @@
 "ruta": "conteo-K-0002",
 "w": 1440,
 "h": 900,
-"antes": "await como('dr'); await clic('[data-accion=\"ct-aprobar\"]', 500); await clic('#ct-ok', 700);"
+"antes": "/* EX-27: traba prendida */ (function (v) { for (var k in v) C.E.reglas[k] = { valor: v[k], desde: C.ahora(), quien: 'rq' }; C.guardar(); C.resolver(); })({\"conteo-aprueba\": \"aprobar-conteo\", \"pin-autoriza\": true});\nawait como('dr'); await clic('[data-accion=\"ct-aprobar\"]', 500); await clic('#ct-ok', 700);"
 },
 {
 "nombre": "o3-reposicion",

@@ -198,7 +198,266 @@ vez: las de `final.sh` y `final2.sh` y tres barridos de `gen-nuevo.py`
 escenas) y `ay` (40) se repitieron sin problemas. `npm run verificar`: las
 2,628 pruebas, sin ninguna que falle.
 
-**Las pruebas del cierre**, antes de ese cambio:
+**El 9-dic: Inventario, aparte de Productos.** La fundadora preguntó si los
+conteos, los ajustes y los movimientos de stock, los traslados, las guías de
+remisión y los vehículos debían estar en Productos. Decidió separarlos:
+
+- Productos quedó con lo que se vende: Catálogo, Atributos, Promociones y
+  Etiquetas. El grupo nuevo, Inventario, trae Conteos, Ajustes de stock,
+  Movimientos de stock, Traslados, Guías de remisión y Vehículos y
+  conductores. Su ícono es un almacén (`warehouse`, de Lucide, en
+  `iconos.js`). El menú pasó de nueve a diez grupos.
+- Traslados, Guías de remisión y Ajustes de stock dicen ahora su propia fila
+  en `activo`, que antes decía `productos`. No cambia lo que se marca: la
+  ruta ya mandaba.
+- La regla nueva es EX-25, «Cada grupo del menú es un solo trabajo, y su
+  nombre lo dice», en `arquitectura/bases/04-experiencia.md`. La prueba `cm`
+  suma `grupos`: ningún grupo pasa de nueve filas, con los cuatro planes y
+  cuatro personas. Un control junta otra vez los dos grupos, y la revisión
+  avisa que Productos tiene diez filas, como debe. Suma también Traslados en
+  la computadora, el celular y oscuro, con su fila y su grupo marcados.
+- El LEEME dice dónde está cada pantalla. De paso se corrigieron dos líneas
+  viejas: Ajustes de stock sí tiene fila en el menú, y Traslados viene con el
+  plan Pro, no con cualquiera.
+- La novedad «Un menú más ordenado» nombra ahora a Inventario.
+- La corrida completa, en la mañana: 82 tandas y 3,977 escenas. Solo falló
+  `sc-ventas-vacio`, por la hora y no por el cambio. La maqueta vive el
+  4-dic con la hora de la computadora, y las ventas de ejemplo de ese día en
+  Gamarra van de 09:44 a 15:47. La escena cerraba la caja «ahora», y en la
+  mañana las ventas de la tarde caían en el turno nuevo; pasaba solo después
+  de las 15:47. Ahora Diego cierra a las 20:00, después de la última venta.
+  Un control que hace empezar el turno al comenzar el día hace fallar la
+  escena, como debe. Después, `sc` (45 escenas) y `ay` (40) se repitieron
+  sin problemas, también en la mañana. `npm run verificar`: las 2,628
+  pruebas, sin ninguna que falle.
+
+**El 9-dic: la barra del celular marca dónde está usted.** En Dinero,
+Reportes, Personal, Control, Canales, Clientes e Inventario, la barra de abajo
+no marcaba nada. Ahora marca «Más» cuando la pantalla es de un grupo que está
+dentro de «Más», o de Ajustes o Ayuda:
+
+- La regla nueva es EX-26, «El menú siempre marca dónde está usted, también
+  en el celular». La prueba `cm` abre cada pantalla del menú con cuatro planes
+  y cuatro personas, y revisa que se marque una sola pestaña. Un control quita
+  la marca de «Más» en Traslados, y la revisión avisa, como debe.
+
+**El 9-dic: el PIN se puede apagar.** La fundadora pidió que los PIN que pide
+la maqueta se pudieran desactivar en la configuración:
+
+- En «Reglas de su tienda», el grupo «El PIN», después de «La caja», trae
+  tres reglas de sí o no: `pin-vende`, `pin-autoriza` y `pin-asistencia`. Las
+  tres vinieron en «Sí» hasta el cambio que sigue, y llevan la marca
+  «Propuesta». La de la asistencia sale solo si el plan la trae.
+- Sin PIN, se toca el nombre y basta: para cambiar quién vende, para autorizar
+  lo que pide una regla (un descuento, una salida de dinero, un saldo), para
+  cerrar la caja de otra persona (EX-24) y para marcar asistencia. Lo hecho
+  queda a nombre de quien se tocó. La marca de asistencia guarda
+  `como: 'nombre'` en vez de `'pin'`.
+- Los textos siguen la regla: con el PIN apagado dicen «visto bueno» o
+  «tocando su nombre». Cada opción de regla que dice «Con el PIN del
+  encargado» trae su versión sin PIN, y `C.textoOpcion` (`nucleo.js`) elige.
+  Algunos textos cambiaron para siempre, porque valen con PIN o sin él: el
+  nombre de la regla del monto de una salida de dinero (que después pasó a
+  «Desde cuánto una salida de dinero es grande»), las descripciones de «El vendedor cambia el precio» y «Precio mínimo por
+  producto», lo que hace cada rol en «Roles y permisos» y dos líneas de la
+  ayuda de Asistencia. En el detalle de un gasto, «Lo autorizó» ya no dice
+  «con su PIN».
+- La regla nueva es EX-27, «El PIN lo pide la tienda que lo quiere». La
+  prueba nueva es `pn`.
+
+**El 9-dic: las trabas vienen apagadas.** Después, la fundadora pidió que todo
+lo que pide confirmación viniera desactivado de fábrica y se pudiera activar en
+la configuración, y eligió apagarlo todo, también fuera de la caja:
+
+- Cada traba es una regla de «Reglas de su tienda», con la marca «Propuesta»,
+  y viene apagada: lo que haría falta autorizar se hace y queda anotado. En la
+  caja: `pasar-tope`, `anular`, `regalo`, `devolver-dinero`,
+  `cambio-fuera-plazo` (nueva) y `salida-autoriza`. En la tienda:
+  `separar-decide`, `vale-a-mano` y `conteo-aprueba`, que suman la opción
+  «No se pide, queda anotado». `ajuste-directo` pasa a «Todo el que puede
+  ajustar stock». Fuera de la caja, reglas nuevas en lugar de datos o código
+  fijos: `gasto-autoriza`, `puntos-a-mano`, `cancelar-pagado`,
+  `traslado-perdida`, `dar-por-perdido` y `nota-a-mano`. Las tres del PIN
+  vienen en «No».
+- Las aprobaciones a distancia vienen apagadas (`control.js`, versión 3). La
+  tienda de ejemplo prendió las tres hace dos semanas, y por eso trae
+  solicitudes y en su historial dice «Prendió la regla de aprobación». Un
+  gasto que en persona no pide nada se prende en Aprobaciones, como una regla
+  nueva.
+- Los datos guardados antes se ponen al día solos al arrancar
+  (`C.arrancar`, `nucleo.js`): la regla que nadie cambió toma su valor de
+  fábrica de hoy, y la que el dueño eligió se respeta.
+- No son trabas, y no se apagan: el código del correo, el aparato marcado
+  como perdido, la confirmación antes de enviar, mover dinero o emitir
+  (EX-11) y el cierre de una caja a nombre de otra persona (EX-24).
+- EX-27 pasa a ser «Las trabas las prende la tienda que las quiere». La
+  prueba nueva es `tr`: cada traba apagada, prendida y con PIN, los datos de
+  antes, las aprobaciones y un recorrido de cada pantalla con tres personas
+  donde ningún texto promete una traba apagada.
+- Las pruebas de antes se corrieron enteras con las trabas apagadas: las 82
+  tandas de antes del 9-dic y `pn`. Las escenas que prueban una traba la
+  prenden primero, como lo haría el dueño: son 51, en 15 archivos, y cada
+  una empieza su «antes» con un paso marcado «EX-27: traba prendida» que
+  nombra solo sus trabas. Con ese paso devuelven lo mismo que antes del
+  cambio; sin él, fallan. Ninguna revisión se cambió ni se quitó.
+- Lo que esas pruebas muestran distinto, a propósito, sin el paso: en
+  «Reglas de su tienda» y en Roles salen los valores nuevos de fábrica; el
+  encargado ve «Ajustar stock» en vez de «Proponer un ajuste» y, en su
+  Inicio, «Apruebe su conteo de Gamarra»; Conteos ya no dice «Quien cuenta
+  no aprueba su propio conteo»; y los diálogos dicen «toca su nombre» en
+  vez de «pone su PIN».
+- Tres pruebas de antes quedaron más firmes. `ay-frases` ahora falla si una
+  frase de la ayuda rompe su formato; antes solo lo anotaba, y así se coló
+  una primera frase con dos oraciones en la ayuda de «Reglas de su tienda».
+  `pv-precio-migra-fabrica` y `pv-precio-migra-cambiada` recargan la
+  página, porque la puesta al día de los datos guardados ahora corre al
+  arrancar, y devuelven su veredicto. Y `sp/escenas.json` se volvió a
+  generar: su generador ya daba un comentario distinto.
+- Tres textos y un permiso fijo que unían dos zonas. En «Su caja», una salida
+  que es un gasto grande lee la regla de Gastos (`gasto-autoriza`) y ya no
+  un permiso escrito a mano. En Roles, lo que el encargado puede con el
+  stock y con un conteo dice «Según la regla», y su explicación lee
+  `ajuste-directo` y `conteo-aprueba`; la del descuento dice «Si da más»
+  y lee `pasar-tope`. Y «El vendedor cambia el precio en el punto de
+  venta» remite a «Pasar el tope de descuento» en vez de prometer una
+  autorización.
+
+- Una revisión independiente leyó el cambio de las trabas el mismo día. Dejó
+  nueve hallazgos, con trece puntos. Ocho se arreglaron, cada uno con su
+  escena en `tr`, que falló antes del arreglo:
+  - Pasar el tope de descuento con la traba apagada deja su línea en el
+    historial de la venta, a nombre de quien vende: «Pasó su tope de 10%:
+    descuento de 50% en Polo básico de algodón». Se mide al cobrar, contra
+    el precio de lista; no cuentan las promociones, el precio por mayor, los
+    regalos ni lo que alguien autorizó. La cotización anota lo mismo, y la
+    venta que nace de ella nombra a quien pasó su tope al cotizar, la venda
+    quien la venda (`pdv.js`, `gestion.js`). De paso, esa venta ya no anota
+    un «Cambió el precio» que no ocurrió.
+  - Dos autorizaciones seguidas guardan a cada persona: quien aceptó el
+    cambio fuera de plazo y quien autorizó devolver el dinero. Antes quedaba
+    solo la última (`ventas.js`, `emitir.js`). El vale y la nota de crédito
+    siguen mostrando un solo nombre; el detalle completo queda en el
+    historial de la venta.
+  - «Desde cuánto una salida de dinero es grande» ya no promete una
+    autorización en su nombre: qué pasa con una salida grande lo dice la
+    regla «Sacar dinero de la caja» (`pdv.js`). La escena de antes
+    `sc-ajustes` busca ahora el nombre nuevo y pide que el viejo ya no
+    esté.
+  - El aparato desconectado ya no se decide tocando el nombre de la dueña en
+    la pantalla del encargado. Es una protección del aparato, no una traba:
+    con el PIN apagado, quien no puede decidirlo ve el caso con «Ver» y un
+    panel que dice quién lo decide, y el dueño lo resuelve desde su cuenta.
+    Con el PIN prendido sigue como antes (`inicio.js`).
+  - «Dar por perdido un cobro o un saldo» ya no ofrece la opción del
+    encargado: «Por resolver» solo lo ve quien puede autorizar, y esa opción
+    no le pedía nada a nadie. `traslado-perdida` conserva la suya: con los
+    roles de fábrica tampoco pide, pero sí con un rol a medida que traslade y
+    no autorice.
+  - «Volver al de fábrica» deja la regla siguiendo a la fábrica
+    (`sigueFabrica`, `ajustes.js` y `nucleo.js`): si el valor de fábrica
+    cambia, esa regla cambia con él. Su fila dice «Como viene de fábrica
+    desde el…» y quién la devolvió, y la tarjeta de Ajustes no la cuenta como
+    cambiada. Elegir a mano el valor de fábrica sigue siendo una elección.
+  - Quien ajusta stock sin esperar a otro también aprueba lo que él mismo
+    había propuesto (`productos.js`): «nadie aprueba lo suyo» es una traba y
+    vale solo para quien la regla hace esperar. Su fila dice «Usted ajusta
+    stock sin esperar a otra persona: puede aprobarlo», con «Retirar» y
+    «Aprobar». La ayuda de «Ajustes de stock» y el aviso de Inicio dicen lo
+    mismo que la pantalla: «Apruebe o retire su ajuste de stock».
+  - En Roles, «Aprobar las diferencias de un conteo» dice «Según la regla»
+    también para quien vende: con la regla apagada, quien cuenta cierra su
+    conteo, y la casilla decía que no podía.
+- Cinco puntos de esa revisión quedan como están, con su motivo:
+  - Las aprobaciones a distancia de la tienda de ejemplo siguen prendidas.
+    De fábrica vienen apagadas (`tr-aprobaciones-de-fabrica`); el ejemplo
+    cuenta una tienda que las prendió hace dos semanas, para que la pantalla
+    tenga solicitudes e historial. Ninguna pantalla pide una aprobación por
+    su cuenta: se piden desde Aprobaciones. Apagarlas también en el ejemplo
+    es cambiar `reglasEjemplo` (`control.js`).
+  - El cambio de versión de `control.js` vuelve a sembrar las aprobaciones
+    de quien tenía datos guardados, como ya pasó de la versión 1 a la 2: se
+    pierde lo que se probó en esa pantalla. Es el estado de demostración. En
+    el sistema, una migración conserva lo que el dueño eligió.
+  - En Personal, nadie corrige sus propias marcas ni aprueba su propio
+    pedido de días (`asistencia.js`). No es una traba que pide confirmación:
+    es quién responde un pedido. Queda fijo, y anotado abajo para decidir.
+  - Dos autorizaciones nombran el permiso a mano (`'autorizar'`, al vender
+    sin stock y al pasar el límite de saldo, en `pdv.js`). Ya estaban así, y
+    de fábrica ninguna se pide.
+  - El historial de cambios de ejemplo conserva «Su PIN quedó en pausa en la
+    Caja de Los Olivos», y la ficha de Lucía guarda ese PIN en pausa. Con el
+    PIN apagado ese hecho no pasaría. Se deja porque es el ejemplo de un
+    cambio delicado, y porque al prender el PIN la ficha y el historial
+    cuentan lo mismo.
+
+**El 9-dic: la tienda arma sus etiquetas.** Por último, la fundadora pidió
+que las etiquetas de las prendas fueran configurables: cómo se ven, qué se
+quita o se agrega y el tamaño:
+
+- En «Etiquetas», «Con qué etiqueta» lista los diseños de la tienda y la
+  vista a escala del elegido. Nace con tres de fábrica, uno por cada tamaño
+  de antes, con lo que la etiqueta llevaba hasta hoy. Lo guardado antes (el
+  tamaño y las tres casillas) pasa solo al diseño de ese tamaño, que queda
+  en uso.
+- El diseño es una pantalla hija de «Etiquetas» (`#etiqueta-<id>`, EX-22):
+  su nombre, su tamaño (los tres de la lista u «Otro tamaño» en milímetros),
+  qué lleva y en qué orden, la letra y la negrita de cada cosa, la
+  alineación y un texto propio. Cada cambio se guarda al momento y se
+  deshace desde el aviso. La vista previa avisa si no entra todo o si quitó
+  el código de barras, y no bloquea.
+- Elegir con cuál se imprime es de quien entra a «Etiquetas». Cambiar, crear
+  o eliminar un diseño pide el permiso de crear modelos y precios
+  (`productos`). Un diseño eliminado queda guardado con su estado, y el
+  último no se elimina.
+- Lo que cambia con cada prenda va en un renglón y se corta con puntos
+  suspensivos. Con el nombre en dos renglones, el código de barras se salía
+  de la etiqueta de 30 por 20 milímetros.
+- Todo es dato en `etiquetas.js`: lo que una etiqueta puede llevar, las
+  letras, las alineaciones, los diseños de fábrica, los topes y el tamaño
+  mínimo del código de barras.
+- La regla nueva es EX-28, «La etiqueta la arma la tienda». La prueba nueva
+  es `et` (`et/escenas.json`, `et/etiquetas.js`, `python3 et/generar.py`),
+  con 60 escenas: los diseños de fábrica y que entren en su tamaño, lo
+  guardado de antes, elegir, crear, cambiar (qué lleva, orden, letra, texto,
+  alineación, tamaño propio y sus topes), usar, eliminar y deshacer, los
+  avisos, el permiso, el camino de EX-22 y el buscador. Antes del código
+  fallaron las 55 que había; la número 56 es la del nombre largo, y las
+  cuatro últimas, las de la revisión independiente.
+- Una revisión independiente intentó romper las etiquetas el mismo día. No
+  logró saltarse el permiso ni romperlas con entradas malas o con datos de
+  antes. Reprodujo cinco fallas menores. Cuatro se arreglaron, cada una con
+  su escena, que falló antes del arreglo:
+  - «Deshacer» devuelve solo lo que hizo su cambio. Antes, deshacer un
+    cambio viejo devolvía también con qué diseño se imprimía, aunque la
+    persona hubiera elegido otro después (`et-deshacer-solo-lo-suyo`).
+  - El texto propio a medio escribir se guarda al salir de la pantalla, con
+    su aviso y su «Deshacer». Antes quedaba en memoria sin guardarse: en el
+    celular nadie confirma un campo antes de tocar atrás
+    (`et-texto-al-salir`).
+  - «Volver a como viene de fábrica» queda apagado cuando ya no hay nada por
+    volver, también si otro diseño tomó su nombre de fábrica
+    (`et-fabrica-nombre-tomado`).
+  - Un nombre que solo se distingue de otro por caracteres que no se ven se
+    rechaza como repetido, y esos caracteres no se guardan
+    (`et-nombre-invisible`).
+- La quinta falla es una decisión, y está abajo: «Avisar también donde se
+  imprime».
+- Lo que falta decidir está en el LEEME, «Etiquetas a su medida
+  (propuesta)»: si una sede tiene sus propios diseños, si se avisa por
+  prenda cuando un nombre no entra, y las medidas de verdad, que confirma
+  una impresora.
+
+**La corrida completa del 9-dic**, con todo lo de ese día terminado y 12
+tandas a la vez: 85 tandas y 4,193 escenas, ninguna con problemas y ninguna
+revisión que devuelva `ok: false`. Son las 82 tandas de antes (3,988
+escenas) y las tres de ese día: `tr` (113 escenas), `et` (60) y `pn` (32).
+No quedó ningún perfil de Chrome. `node --check` y `lint.py` quedan en cero.
+`npm run verificar`: las 6 revisiones en orden y las 2,628 pruebas, sin
+ninguna que falle. Una primera corrida de la tarde se cortó a medio camino,
+porque los últimos arreglos llegaron con ella en marcha; la que cuenta es
+esta, sobre el código terminado.
+
+**Las pruebas del cierre** (8-dic), antes de las aprobaciones nuevas:
 
 - La corrida completa: `final.sh`, las 54 tandas de siempre, 1,677 escenas,
   y `final2.sh`, la tanda de cada uno de los 22 módulos, 1,989 escenas.
@@ -255,7 +514,7 @@ escenas) y `ay` (40) se repitieron sin problemas. `npm run verificar`: las
   (por ejemplo, las comisiones con el Básico). Falta darle a cada permiso de
   `D.permisos` la función del plan que gobierna y no mostrarlo sin ella, como
   ya hacen las reglas de la tienda.
-- Las reglas EX-22, EX-23 y EX-24 todavía no están en el set de `.claude/`: el skill
+- Las reglas EX-22 a EX-28 todavía no están en el set de `.claude/`: el skill
   `pantalla`, el revisor de pantallas (que dice «las veintiuna reglas») y el
   ejemplo del skill `textos`, que nombra «Cobros y pagos». Tocar `.claude/`
   pide permiso antes.
@@ -264,11 +523,25 @@ escenas) y `ay` (40) se repitieron sin problemas. `npm run verificar`: las
   y el cierre no calzan con «Ventas del turno», que deja fuera la venta.
 - «Ver la maqueta como» no cambia quién vende en el punto de venta: en los
   datos de ejemplo vende Lucía. Para ver «Su caja» como otra persona se toca
-  «Vende Lucía» y se elige con su PIN (seis números cualesquiera).
+  «Vende Lucía» y se toca su nombre. Si la tienda prendió el PIN, se elige con
+  su PIN (seis números cualesquiera).
 - Ninguna pantalla pide el visto bueno a distancia sola. `C.pedirAprobacion`
   (`control.js`) está lista, pero nadie la llama: hoy se pide con «Pedir un
-  visto bueno». Gastos, sobre su tope, sigue pidiendo el PIN en persona, y
-  Compras no revisa ningún tope.
+  visto bueno». Gastos, sobre su tope, pide en persona lo que diga su regla
+  (de fábrica, nada), y Compras no revisa ningún tope.
+- Los arreglos de la caja del 9-dic encontraron cinco cosas que ya estaban y
+  no se tocaron:
+  - En la cotización, bajar el precio a mano no se mide contra el tope del
+    vendedor, con la traba prendida o apagada: solo cuenta el descuento
+    general.
+  - En una venta que nace de una cotización, «Cambió el precio» sale a nombre
+    de quien vende, aunque lo haya cambiado otra persona al cotizar.
+  - Con la traba prendida, bajar la cantidad después de un descuento que
+    estaba dentro del tope esquiva la autorización. Ahora al menos queda
+    «Pasó su tope» en el historial.
+  - En la cotización, la línea «autorizado por…» se repite en cada guardado.
+  - Con el precio mínimo prendido, el panel dice «No baja de…» también a
+    quien sí puede bajarlo.
 - La revisión de capturas de Aprobaciones del 8-dic dejó cinco detalles que ya
   estaban antes del cambio:
   - En el Inicio de la dueña, los avisos de aprobación quedan después de los
@@ -323,6 +596,40 @@ Cada sección «(propuesta)» del LEEME dice lo suyo. Las que más pesan:
   controla los descuentos es el tope de cada vendedor. Hoy no hay un informe
   de cuánto descontó cada vendedor y a quién: falta decidir si se suma y
   dónde, por ejemplo en «Ventas y ganancia».
+- **El tope de nueve filas por grupo** (EX-25) es una propuesta. Personal
+  está justo en nueve con el Premium: una pantalla más ahí obliga a partirlo.
+- **Las trabas apagadas** (EX-27) son una propuesta. Si se aprueban, cambian
+  cuatro requerimientos: RF-NEG-07, que dice «De fábrica. Nada: es igual en
+  toda tienda»; RF-VEN-04, que de fábrica pide el PIN del encargado para
+  pasar el tope de descuento y para anular; RF-REV-04, que propone el PIN del
+  encargado para devolver dinero; y la tabla de RF-REG-01, que cambia esas
+  tres filas y suma las reglas nuevas (las tres del PIN y aceptar un cambio
+  fuera de plazo). Lo demás era propuesta de la maqueta. Falta decidir si
+  alguna traba debería venir prendida igual, por ejemplo devolver dinero, y
+  si los tres PIN se apagan juntos o cada uno por su lado, como en la
+  maqueta.
+- **Quien solo vende cierra un conteo.** Con las trabas apagadas, quien
+  cuenta aprueba las diferencias y el stock cambia, aunque sea la vendedora.
+  Un ajuste de stock suyo, en cambio, queda propuesto, porque ajustar pide un
+  permiso. La revisión independiente lo marcó: son dos puertas al mismo
+  stock. Falta decidir si cerrar un conteo pide siempre el permiso, con la
+  traba apagada o prendida.
+- **Las aprobaciones a distancia en la tienda de ejemplo.** De fábrica
+  vienen apagadas, pero el ejemplo las trae prendidas para mostrar la
+  pantalla con solicitudes. Falta decidir si el ejemplo también las apaga.
+- **En Personal, lo propio.** Nadie corrige sus marcas ni aprueba su pedido
+  de días, tampoco quien tiene el permiso. Falta decidir si eso es una traba
+  más, con su regla apagada de fábrica, o si queda siempre así.
+- **Con el PIN apagado, autorizar es tocar un nombre.** Una traba prendida
+  sin PIN queda a la palabra de quien está en el mostrador. Falta decidir si
+  al prender una traba la maqueta sugiere prender también el PIN.
+- **Avisar también donde se imprime.** Que un diseño de etiqueta no entra en
+  su tamaño, o que no lleva el código de barras, lo dice hoy solo la pantalla
+  del diseño, que quien solo vende no abre. En «Etiquetas», donde se imprime,
+  se ve la vista previa pero no el aviso; y con un diseño al que se le quitó
+  todo, «Imprimir» manda etiquetas en blanco. Lo marcó la revisión
+  independiente de las etiquetas. Falta decidir si «Etiquetas» repite esos
+  avisos y si un diseño puede quedar sin nada.
 
 ## Para cerrar
 

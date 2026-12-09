@@ -133,11 +133,11 @@
       { id: 'dueno', nombre: 'Dueño', femenino: 'Dueña', icono: 'key-round', ambito: 'negocio', segundoPaso: 'Con correo y contraseña, un código a su correo al entrar y para lo delicado',
         texto: 'Ve y cambia todo: las reglas de la tienda, su equipo y su plan. Da descuentos sin tope.', permisos: '*', imprescindible: true, soloPrincipal: true,
         aviso: 'Un dueño ve y cambia todo: también invita, da roles y da de baja a otros. Déselo solo a alguien de su total confianza.' },
-      { id: 'encargado', nombre: 'Encargado de sede', femenino: 'Encargada de sede', icono: 'store', ambito: 'sedes', segundoPaso: 'Entra con su cuenta y autoriza con su PIN',
-        texto: 'Lleva su sede: autoriza con su PIN, suma personas a su sede y revisa el día de sus cajas. Ve las reglas, pero no las cambia.',
+      { id: 'encargado', nombre: 'Encargado de sede', femenino: 'Encargada de sede', icono: 'store', ambito: 'sedes', segundoPaso: 'Entra con su cuenta y autoriza en la caja',
+        texto: 'Lleva su sede: autoriza en la caja, suma personas a su sede y revisa el día de sus cajas. Ve las reglas, pero no las cambia.',
         permisos: ['vender', 'caja', 'cajas-todas', 'descuento', 'autorizar', 'confirmar-cobro', 'ver-esperado', 'productos', 'stock', 'reportes', 'equipo', 'aparato',
           'nota-credito', 'pedidos', 'promociones', 'aprobar-conteo', 'trasladar', 'ver-deudas', 'asistencia', 'horarios', 'aprobar-permisos', 'reclamos'], copiable: true },
-      { id: 'vendedor', nombre: 'Vendedor o cajero', femenino: 'Vendedora o cajera', icono: 'receipt', ambito: 'sedes', segundoPaso: 'Entra con su cuenta y vende con su PIN',
+      { id: 'vendedor', nombre: 'Vendedor o cajero', femenino: 'Vendedora o cajera', icono: 'receipt', ambito: 'sedes', segundoPaso: 'Entra con su cuenta y vende a su nombre',
         texto: 'Vende y cobra en sus sedes, abre y cierra su caja. No ve costos ni cuánto gana el negocio.', permisos: ['vender', 'caja', 'descuento', 'pedidos'], copiable: true,
         sesion: 'La sesión de un vendedor dura hasta 30 días y se cierra sola tras 7 sin usarla.' },
       { id: 'contador', nombre: 'Contador', femenino: 'Contadora', icono: 'calculator', ambito: 'negocio', segundoPaso: 'Entra con su cuenta. Solo lee',
@@ -168,12 +168,12 @@
           segun: { dueno: 'Sin tope', encargado: 'Hasta su tope', vendedor: 'Hasta su tope' },
           explica: {
             dueno: 'Da el descuento que quiera, sin pedir permiso a nadie.',
-            encargado: 'Descuenta sin pedir nada hasta el tope que usted le fije. Para dar más: {regla:pasar-tope}.',
-            vendedor: 'Descuenta sin pedir nada hasta el {regla:tope-vendedor}. Para dar más: {regla:pasar-tope}. Los dos se cambian en Reglas de su tienda.' } },
+            encargado: 'Descuenta sin pedir nada hasta el tope que usted le fije. Si da más: {regla:pasar-tope}.',
+            vendedor: 'Descuenta sin pedir nada hasta el {regla:tope-vendedor}. Si da más: {regla:pasar-tope}. Los dos se cambian en Reglas de su tienda.' } },
         { id: 'autorizar', t: 'Autorizar descuento, saldo por cobrar, devolución y anulación', quien: 'el encargado o el dueño',
-          que: 'Pone su PIN en la caja cuando otra persona necesita permiso para un descuento mayor, dejar un saldo, devolver dinero o anular. Queda a nombre de los dos.' },
+          que: 'Da su visto bueno en la caja cuando otra persona necesita permiso para un descuento mayor, dejar un saldo, devolver dinero o anular. Queda a nombre de los dos.' },
         { id: 'autorizar-reservado', t: 'Autorizar lo que la tienda reserva al dueño', soloDueno: true, quien: 'el dueño',
-          que: 'Lo que en sus reglas dice «Con el PIN del dueño». Ningún otro rol puede tenerlo.' },
+          que: 'Lo que en sus reglas pide el visto bueno del dueño. Ningún otro rol puede tenerlo.' },
         { id: 'confirmar-cobro', t: 'Confirmar un cobro por confirmar', que: 'Revisa que un Yape o una transferencia llegó de verdad y lo da por cobrado.',
           segun: { vendedor: 'Según la regla' },
           explica: { vendedor: 'Un cobro por Yape desde {regla:yape-confirmar} queda por confirmar hasta que alguien vea que el dinero llegó. Usted decide si el vendedor también puede confirmarlo.' } },
@@ -201,9 +201,10 @@
           segun: { vendedor: 'Alta rápida en la caja' },
           explica: { vendedor: 'No arma la ficha completa de un producto. Si en la caja busca uno que no existe, lo crea con lo justo para venderlo en ese momento; la ficha se completa después.' } },
         { id: 'stock', t: 'Ingresar mercadería y ajustar stock', que: 'Recibe la mercadería que llega y corrige el stock cuando algo falta, sobra o se dañó.',
-          segun: { encargado: 'Sí, pero no aprueba lo que propuso', vendedor: 'Propone' },
+          // EX-27 (9-dic-2026): si lo del encargado espera a otra persona lo dice una regla, que viene apagada
+          segun: { encargado: 'Según la regla', vendedor: 'Propone' },
           explica: {
-            encargado: 'Ingresa mercadería y ajusta el stock. Pero un ajuste que él mismo pide, por ejemplo por una prenda que falta, lo aprueba otra persona. Así nadie tapa un faltante solo.',
+            encargado: 'Ingresa mercadería y ajusta el stock. Usted decide quién ajusta sin esperar a que otra persona lo apruebe. Hoy: {regla:ajuste-directo}. Se cambia en Reglas de su tienda.',
             vendedor: 'Si encuentra una prenda rota o que falta, avisa el ajuste. El stock no cambia hasta que el encargado o el dueño lo aprueba.' } },
         { id: 'ver-ganancia', t: 'Ver costo y ganancia', que: 'Ve cuánto le costó cada prenda y cuánto gana en cada venta y en el negocio.',
           segun: { encargado: 'Según la regla' },
@@ -213,8 +214,11 @@
           que: 'Crea una promoción, la cambia o la apaga. La caja la aplica sola, así que es como cambiar precios por unos días.' },
         { id: 'aprobar-conteo', t: 'Aprobar las diferencias de un conteo', quien: 'el encargado o el dueño', propuesto: true,
           que: 'Cuando un conteo no cuadra con el sistema, decide que el stock quede como se contó y anota por qué.',
-          segun: { encargado: 'No el que él contó' },
-          explica: { encargado: 'Aprueba el conteo que hizo otra persona. El que contó él lo aprueba otro: así nadie tapa un faltante solo.' } },
+          // EX-27 (9-dic-2026): con la regla apagada, quien cuenta aprueba las diferencias, también quien solo vende
+          segun: { encargado: 'Según la regla', vendedor: 'Según la regla' },
+          explica: {
+            encargado: 'Aprueba las diferencias de un conteo. Usted decide si el conteo que hizo él mismo necesita que lo apruebe otra persona. Hoy: {regla:conteo-aprueba}. Se cambia en Reglas de su tienda.',
+            vendedor: 'Cuenta la tienda. Usted decide si las diferencias de un conteo necesitan que las apruebe otra persona. Hoy: {regla:conteo-aprueba}. Se cambia en Reglas de su tienda.' } },
         // Ola 4, «Traslados» y «Ferias»
         { id: 'trasladar', t: 'Trasladar mercadería entre sedes', propuesto: true,
           que: 'Arma un traslado de una sede a otra o a una feria, lo envía y resuelve lo que no llegó.',
@@ -351,21 +355,26 @@
       { grupo: 'Cobros', items: [
         { id: 'yape-confirmar', t: 'Desde cuánto un cobro por Yape queda por confirmar', d: 'Uno menor queda cobrado al registrar. Uno mayor espera que alguien vea que llegó.', tipo: 'monto', fabrica: 200, req: 'RF-VEN-06' },
         { id: 'saldo', t: 'Dejar saldo por cobrar', d: 'Siempre con fecha de pago y sin interés.', tipo: 'opcion', fabrica: 'libre', req: 'RF-VEN-07',
-          opciones: [['libre', 'Sin pedir permiso'], ['autorizar', 'Con el PIN del encargado'], ['autorizar-reservado', 'Con el PIN del dueño']] },
+          opciones: [['libre', 'Sin pedir permiso'], ['autorizar', 'Con el PIN del encargado', 'Con el visto bueno del encargado'], ['autorizar-reservado', 'Con el PIN del dueño', 'Con el visto bueno del dueño']] },
         { id: 'limite-saldo', t: 'Límite de saldo por cliente', d: 'Cuánto puede deber cada cliente, si usted lo pone.', tipo: 'opcion', fabrica: 'no', req: 'RF-VEN-07',
           opciones: [['no', 'Apagado'], ['avisa', 'Avisa si lo pasa'], ['permiso', 'Pide permiso si lo pasa']] },
         { id: 'vendedor-cobra', t: 'El vendedor cobra desde su celular', d: 'Si no, arma la venta en el piso y la cobra la caja.', tipo: 'si-no', fabrica: false, req: 'RF-NEG-09' } ] },
       { grupo: 'Descuentos y permisos', items: [
         { id: 'tope-vendedor', t: 'Tope de descuento del vendedor', d: 'Hasta ahí descuenta sin pedir nada.', tipo: 'pct', fabrica: 0.1, req: 'RF-VEN-03' },
-        { id: 'pasar-tope', t: 'Pasar el tope de descuento', tipo: 'opcion', fabrica: 'autorizar', req: 'RF-VEN-04',
-          opciones: [['autorizar', 'Con el PIN del encargado'], ['autorizar-reservado', 'Con el PIN del dueño'], ['no', 'No se pide, queda anotado']] },
-        { id: 'anular', t: 'Anular una venta', tipo: 'opcion', fabrica: 'autorizar', req: 'RF-VEN-04',
-          opciones: [['autorizar', 'Con el PIN del encargado'], ['autorizar-reservado', 'Con el PIN del dueño'], ['no', 'No se pide, queda anotado']] },
+        // EX-27 (9-dic-2026): las trabas vienen apagadas de fábrica («No se pide, queda anotado») y el dueño las prende.
+        // Son propuesta: RF-REG-01 dice que de fábrica piden el PIN del encargado
+        { id: 'pasar-tope', t: 'Pasar el tope de descuento', tipo: 'opcion', fabrica: 'no', req: 'RF-VEN-04', propuesto: true,
+          opciones: [['autorizar', 'Con el PIN del encargado', 'Con el visto bueno del encargado'], ['autorizar-reservado', 'Con el PIN del dueño', 'Con el visto bueno del dueño'], ['no', 'No se pide, queda anotado']] },
+        { id: 'anular', t: 'Anular una venta', tipo: 'opcion', fabrica: 'no', req: 'RF-VEN-04', propuesto: true,
+          opciones: [['autorizar', 'Con el PIN del encargado', 'Con el visto bueno del encargado'], ['autorizar-reservado', 'Con el PIN del dueño', 'Con el visto bueno del dueño'], ['no', 'No se pide, queda anotado']] },
         { id: 'vendedor-costo', t: 'El vendedor ve el costo y la ganancia', tipo: 'si-no', fabrica: false, req: 'RF-NEG-05' } ] },
       { grupo: 'Cambios y devoluciones', items: [
-        { id: 'plazo-cambios', t: 'Plazo para cambios', d: 'Fuera de plazo, el sistema avisa y pide autorización.', tipo: 'dias', fabrica: 7, req: 'RF-REV-04' },
-        { id: 'devolver-dinero', t: 'Devolver dinero', tipo: 'opcion', fabrica: 'autorizar', req: 'RF-REV-04', propuesto: true,
-          opciones: [['autorizar', 'Con el PIN del encargado'], ['autorizar-reservado', 'Con el PIN del dueño'], ['no', 'No se pide, queda anotado'], ['nunca', 'Esta tienda no devuelve dinero']] } ] },
+        { id: 'plazo-cambios', t: 'Plazo para cambios', d: 'Fuera de plazo, el sistema lo avisa.', tipo: 'dias', fabrica: 7, req: 'RF-REV-04' },
+        // EX-27: lo que pide un cambio fuera de plazo es una regla aparte, apagada de fábrica como toda traba
+        { id: 'cambio-fuera-plazo', t: 'Aceptar un cambio fuera de plazo', d: 'Un cambio o una devolución después del plazo.', tipo: 'opcion', fabrica: 'no', req: 'RF-REV-04', propuesto: true,
+          opciones: [['autorizar', 'Con el PIN del encargado', 'Con el visto bueno del encargado'], ['autorizar-reservado', 'Con el PIN del dueño', 'Con el visto bueno del dueño'], ['no', 'No se pide, queda anotado']] },
+        { id: 'devolver-dinero', t: 'Devolver dinero', tipo: 'opcion', fabrica: 'no', req: 'RF-REV-04', propuesto: true,
+          opciones: [['autorizar', 'Con el PIN del encargado', 'Con el visto bueno del encargado'], ['autorizar-reservado', 'Con el PIN del dueño', 'Con el visto bueno del dueño'], ['no', 'No se pide, queda anotado'], ['nunca', 'Esta tienda no devuelve dinero']] } ] },
       { grupo: 'Stock', items: [
         { id: 'sin-stock', t: 'Vender una prenda que el sistema dice que no hay', d: 'Por ejemplo, si la tiene en la mano.', tipo: 'opcion', fabrica: 'aviso', req: 'RF-CAT-10',
           opciones: [['aviso', 'Se vende y queda un aviso'], ['permiso', 'Pide autorización']] } ] },
@@ -468,7 +477,7 @@
       { id: 'clientes', t: 'Clientes y proveedores', d: 'A quién le vende, a quién le compra y lo que le deben.', rutas: ['clientes'], fijo: true },
       { id: 'cobros', t: 'Caja, cobros y pagos', d: 'Sus cajas, Yape y banco, y el cierre del día.', rutas: ['cobros', 'cobros-'], fijo: true },
       { id: 'reportes', t: 'Reportes de ventas y ganancia', d: 'Cuánto vendió, cuánto ganó y qué se vende más.', rutas: ['reportes', 'reportes-'], fijo: true },
-      { id: 'etiquetas', t: 'Etiquetas con código de barras', d: 'Imprima las etiquetas de sus prendas para vender con la lectora.', rutas: ['etiquetas'] },
+      { id: 'etiquetas', t: 'Etiquetas con código de barras', d: 'Imprima las etiquetas de sus prendas para vender con la lectora.', rutas: ['etiquetas', 'etiqueta-'] },
       { id: 'reclamos', t: 'Libro de Reclamaciones', d: 'Reciba reclamos con un código QR en su mostrador y respóndalos a tiempo.', rutas: ['reclamos', 'reclamo-'] },
       { id: 'vencimientos', t: 'Vencimientos del negocio', d: 'Le avisa antes de que venza su licencia, su certificado de Defensa Civil o su contrato de alquiler.', rutas: ['vencimientos'] }
     ],

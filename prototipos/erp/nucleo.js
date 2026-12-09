@@ -783,13 +783,29 @@
     return null;
   };
   C.regla = function (id) { var r = E.reglas && E.reglas[id]; return r ? r.valor : (C.reglaDef(id) || {}).fabrica; };
+  // Una zona suma sus reglas a un grupo de «Reglas de su tienda», sin repetirlas. El grupo que no existe va al final
+  C.sumarReglas = function (grupo, items) {
+    var g = D.reglas.find(function (x) { return x.grupo === grupo; });
+    if (!g) { g = { grupo: grupo, items: [] }; D.reglas.push(g); }
+    items.forEach(function (it) { if (!g.items.some(function (y) { return y.id === it.id; })) g.items.push(it); });
+  };
+  /* EX-27 (9-dic-2026): el PIN viene apagado de fábrica, como toda traba, y el dueño lo prende en «Reglas de su tienda»,
+     en el grupo «El PIN».
+     «para»: 'vende' (cambiar quién vende), 'autoriza' (quien autoriza lo que pide una regla) o 'asistencia'. Sin PIN se
+     toca el nombre y basta; lo hecho queda igual a nombre de quien se tocó */
+  C.conPin = function (para) { return C.regla('pin-' + para) !== false; };
+  // Lo que hace quien autoriza, dicho con PIN o sin él, para ponerlo dentro de una frase
+  C.ponePin = function () { return C.conPin('autoriza') ? 'pone su PIN' : 'da su visto bueno'; };
+  C.elPin = function () { return C.conPin('autoriza') ? 'el PIN' : 'el visto bueno'; };
+  // Una opción de regla que dice «Con el PIN del encargado» trae, en su tercer lugar, cómo se dice sin PIN
+  C.textoOpcion = function (o) { return o[2] && !C.conPin('autoriza') ? o[2] : o[1]; };
   C.textoRegla = function (def, valor) {
     if (def.tipo === 'monto') return C.soles(valor);
     if (def.tipo === 'pct') return C.pct(valor);
     if (def.tipo === 'dias') return C.cuenta(valor, 'día', 'días');
     if (def.tipo === 'si-no') return valor ? 'Sí' : 'No';
     var o = (def.opciones || []).find(function (x) { return x[0] === valor; });
-    return o ? o[1] : String(valor);
+    return o ? C.textoOpcion(o) : String(valor);
   };
   // El tope de descuento de un rol, si la tienda le fijó uno en sus reglas
   C.topeDescuento = function (rolId) { var t = C.regla('tope-' + rolId); return t == null ? null : t; };
@@ -912,9 +928,14 @@
       { h: 'reposicion', i: 'trending-up', t: 'Reposición' },
       // Lo que debe a sus proveedores está en Dinero, «Usted debe»: un solo lugar para pagar (EX-22)
       { h: 'confeccion', de: 'orden-', i: 'shirt', t: 'Confección' }, { h: 'consignaciones', de: 'consignacion-', i: 'box', t: 'Consignación' }] },
+    /* Cada grupo es un solo trabajo y su nombre lo dice (EX-25, 9-dic-2026, a pedido de la fundadora). Productos
+       es lo que vende; Inventario, dónde está su mercadería y cómo se mueve. Antes Productos llevaba las dos
+       cosas y llegó a diez filas. La guía de remisión va con los traslados: acompaña a la mercadería cuando
+       sale, a otra sede, a un cliente, al proveedor o a una feria */
     { g: 'productos', i: 'package', t: 'Productos', sub: [
       { h: 'productos', i: 'layers', t: 'Catálogo' }, { h: 'atributos', i: 'sliders', t: 'Atributos' },
-      { h: 'promociones', de: 'promocion-', i: 'tag', t: 'Promociones' }, { h: 'etiquetas', i: 'barcode', t: 'Etiquetas' },
+      { h: 'promociones', de: 'promocion-', i: 'tag', t: 'Promociones' }, { h: 'etiquetas', de: 'etiqueta-', i: 'barcode', t: 'Etiquetas', claves: 'diseño de etiqueta tamaño de etiqueta' }] },
+    { g: 'inventario', i: 'warehouse', t: 'Inventario', sub: [
       { h: 'conteos', de: 'conteo-', i: 'calculator', t: 'Conteos' }, { h: 'stock-ajustes', i: 'history', t: 'Ajustes de stock', claves: 'por aprobar resueltos' },
       { h: 'movimientos', i: 'list', t: 'Movimientos de stock' },
       { h: 'traslados', de: 'traslado-', i: 'arrow-down-up', t: 'Traslados' },
@@ -1005,6 +1026,9 @@
     var yo = C.miembro(per.id), miRol = yo ? C.nombreRol(yo.rol, yo.id) : neg.rol;
     var m = marcada(a), pref = E.pref.nav || {};
     navMarcada = m;
+    // La barra del celular marca dónde está usted, como este menú: la pestaña del grupo de la fila marcada (EX-26)
+    var pest = [['inicio', 'house', 'Inicio', m === 'inicio'], [primeraDe('ventas'), 'store', 'Ventas', grupoDe(m) === 'ventas'],
+      [primeraDe('compras'), 'shopping-bag', 'Compras', grupoDe(m) === 'compras'], ['productos', 'package', 'Productos', grupoDe(m) === 'productos']];
     var enOtro = NAV.some(function (x) { return x.sub && x.sub.some(function (y) { return y.h === m; }); });
     var nav = NAV.map(function (x) {
       if (!x.sub) return sale(x) ? navItem(x.h, x.i, x.t, m === x.h) : '';
@@ -1041,9 +1065,10 @@
       '</header>' +
       '<main class="contenido" id="contenido">' + o.html + '</main>' +
       '<nav class="pestanas-celular" aria-label="Secciones">' +
-        tab('inicio', 'house', 'Inicio', m === 'inicio') + tab(primeraDe('ventas'), 'store', 'Ventas', grupoDe(m) === 'ventas') +
-        tab(primeraDe('compras'), 'shopping-bag', 'Compras', grupoDe(m) === 'compras') + tab('productos', 'package', 'Productos', grupoDe(m) === 'productos') +
-        '<button data-accion="mas-celular">' + C.ic('menu') + '<span>Más</span></button>' +
+        pest.map(function (p) { return tab(p[0], p[1], p[2], p[3]); }).join('') +
+        // Lo que no tiene su pestaña se abre desde «Más», y entonces se marca «Más»: siempre hay una marcada (EX-26).
+        // Es «true» y no «page» porque «Más» abre un panel, no una pantalla
+        '<button data-accion="mas-celular"' + (pest.some(function (p) { return p[3]; }) ? '' : ' aria-current="true"') + '>' + C.ic('menu') + '<span>Más</span></button>' +
       '</nav>' +
       '</div>';
     var lat = document.querySelector('#app .nav-principal'), y = lat ? lat.scrollTop : 0;
@@ -1917,8 +1942,30 @@
   window.addEventListener('resize', function () { C.moverMarcas(document, true); });
   window.addEventListener('hashchange', C.resolver);
 
+  /* Los datos guardados antes de que una regla existiera, o antes de que cambiara lo que trae de fábrica: la que falta
+     se suma con su valor de fábrica, como al sembrar, y la que nadie cambió («quien: 'fabrica'») sigue al de hoy. Así
+     las trabas que pasaron a venir apagadas (EX-27, 9-dic-2026) se apagan solas en los datos de antes, lo que el dueño
+     eligió se respeta, y «Deshacer» en Ajustes siempre encuentra el valor anterior. Corre al arrancar, cuando todas
+     las zonas ya sumaron sus reglas y antes de dibujar la primera pantalla.
+     También sigue a la fábrica la regla que su dueño devolvió con «Volver al de fábrica» (ajustes.js): guarda quién la
+     devolvió y cuándo, y «sigueFabrica». La que alguien puso a mano en un valor que coincide con el de fábrica es una
+     elección suya y no se toca */
+  C.reglaSigueFabrica = function (r) { return !!r && (r.quien === 'fabrica' || r.sigueFabrica === true); };
+  function reglasAlDia() {
+    var n = 0;
+    if (!E || !E.reglas) return;
+    D.reglas.forEach(function (g) {
+      g.items.forEach(function (def) {
+        var r = E.reglas[def.id];
+        if (!r) { E.reglas[def.id] = { valor: def.fabrica, desde: C.dia(-400, '09:00'), quien: 'fabrica' }; n++; }
+        else if (C.reglaSigueFabrica(r) && r.valor !== def.fabrica) { r.valor = def.fabrica; n++; }
+      });
+    });
+    if (n) C.guardar();
+  }
   C.arrancar = function () {
     C.cargar();
+    reglasAlDia();
     document.documentElement.setAttribute('data-tema', E.pref.tema);
     C.tema(E.pref.tema);
     C.ver(E.pref.ver);

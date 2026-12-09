@@ -390,8 +390,10 @@
     if (m.vuelve || !tu || !tu.refrigerio) return ['salida'];
     return ahora() < C.dia(0, tu.refrigerioDe || tu.de) + (tu.refrigerio + 60) * MIN ? ['sale', 'salida'] : ['salida', 'sale'];
   }
-  // El teclado del PIN, con las mismas piezas que el del punto de venta
+  // El teclado del PIN, con las mismas piezas que el del punto de venta. Si la tienda no lo pide (regla «Pedir el PIN para
+  // marcar asistencia», EX-27), tocar el nombre basta: se marca sin teclado
   function pedirPin(t, k, alOk) {
+    if (!C.conPin('asistencia')) { alOk(); return; }
     var n = D.asistencia.pinDigitos, pin = '', tm = tipoMarca(k), ceros = new Array(n + 1).join('0');
     var dlg = C.dialogo('<div class="dialogo__cuerpo" id="as-pin"></div>', 'dialogo-chico pdv-dialogo'), el = dlg.querySelector('#as-pin');
     function pintar(msg) {
@@ -428,7 +430,8 @@
     pedirPin(t, k, function () {
       var f = foto(), hora = ahora(), tm = tipoMarca(k);
       materializar(t);
-      S().marcas.push(nueva(t, 0, k, hora));
+      // «como» dice cómo se marcó: con su PIN o, si la tienda no lo pide, tocando su nombre (EX-27)
+      S().marcas.push(nueva(t, 0, k, hora, { como: C.conPin('asistencia') ? 'pin' : 'nombre' }));
       C.guardar(); despues();
       C.aviso(t.corto + ' ' + tm.hecho + ' a las ' + C.hora(hora) + '.', { icono: tm.icono, boton: 'Deshacer', fn: function () { restaurar(f); despues(); } });
     });
@@ -450,7 +453,7 @@
       return;
     }
     kiosco = null;
-    el.innerHTML = '<p class="medio">Sede ' + e(sede.nombre) + '. Toque su nombre y escriba su PIN. Aquí marca también quien no tiene cuenta en el sistema.</p>' +
+    el.innerHTML = '<p class="medio">Sede ' + e(sede.nombre) + '. ' + (C.conPin('asistencia') ? 'Toque su nombre y escriba su PIN' : 'Toque su nombre para marcar') + '. Aquí marca también quien no tiene cuenta en el sistema.</p>' +
       (gente.length ? '<div class="pdv-gente">' + gente.map(function (x) {
         var d = dia(x, 0), p = pasos(x), tm = p.length ? tipoMarca(p[0]) : null, est = estadoDia(d);
         return '<button class="pdv-persona" data-accion="as-kiosco-elegir" data-t="' + x.id + '"' + (tm ? '' : ' disabled') + '><span class="avatar">' + e(x.iniciales) + '</span>' +
@@ -541,7 +544,7 @@
       '<div class="as-yo__marcar">' + (ps.length
         ? '<button class="btn btn-principal as-marcar" data-accion="as-marcar" data-k="' + ps[0] + '">' + C.ic(tipoMarca(ps[0]).icono) + e(tipoMarca(ps[0]).boton) + '</button>' +
           (ps[1] ? '<button class="enlace" data-accion="as-marcar" data-k="' + ps[1] + '">O ' + e(minus(tipoMarca(ps[1]).boton)) + '</button>' : '') +
-          '<span class="suave chico">Se le pide su PIN. Queda con la hora y con la sede donde marca: ' + e(sede.nombre) + '.</span>'
+          '<span class="suave chico">' + (C.conPin('asistencia') ? 'Se le pide su PIN. ' : '') + 'Queda con la hora y con la sede donde marca: ' + e(sede.nombre) + '.</span>'
         : '<p class="aviso ok">' + C.ic('circle-check', 'ic-16') + '<span><b>Listo por hoy.</b> Trabajó ' + dur(d.min) + '.</span></p>') + '</div>' +
       '<ol class="as-pasos" aria-label="Sus marcas de hoy">' + lista.map(function (k) {
         var m = d.m[k.id];
@@ -689,7 +692,7 @@
       (p === 'registro' ? '<button class="btn btn-principal" data-accion="as-descargar">' + C.ic('download') + 'Descargar el mes</button>' : '');
     var cuerpo = p === 'hoy' ? tabHoy() : p === 'mes' ? tabMes() : p === 'correcciones' ? tabCorrecciones() : p === 'registro' ? tabRegistro() : miDia(yo) + miMes(yo);
     C.pantalla({ titulo: titulo, activo: 'asistencia', html: '<div class="pagina">' +
-      C.encabezado({ titulo: titulo, bajada: jefe ? 'Quién llegó, quién falta y qué hay que corregir. Cada quien marca en persona, con su PIN.' : 'Marque su entrada y su salida, y vea cómo va su mes.', acciones: acciones }) +
+      C.encabezado({ titulo: titulo, bajada: jefe ? 'Quién llegó, quién falta y qué hay que corregir. Cada quien marca en persona' + (C.conPin('asistencia') ? ', con su PIN.' : '.') : 'Marque su entrada y su salida, y vea cómo va su mes.', acciones: acciones }) +
       (jefe && yo && p !== 'mia' ? miBarra(yo) : '') + (tabs.length > 1 ? C.pestanas('as', tabs, p) : '') +
       '<div class="bloque"' + (tabs.length > 1 ? ' role="tabpanel"' : '') + '>' + cuerpo + '</div>' + relojHTML() + '</div>' });
   });

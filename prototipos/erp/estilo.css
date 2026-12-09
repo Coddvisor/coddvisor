@@ -807,8 +807,9 @@ a.opcion .ic { color: var(--texto-2); flex: none; }
     color: var(--texto-2); text-decoration: none; font-size: 12px; font-weight: 500; cursor: pointer;
   }
   .pestanas-celular .ic { width: 24px; height: 24px; }
-  .pestanas-celular [aria-current="page"] { color: var(--tinta); }
-  .pestanas-celular [aria-current="page"] .ic { stroke-width: 2.4; }
+  /* La pestaña de donde está usted. «Más» se marca con «true» cuando la pantalla es de uno de sus grupos (EX-26) */
+  .pestanas-celular [aria-current="page"], .pestanas-celular [aria-current="true"] { color: var(--tinta); }
+  .pestanas-celular [aria-current="page"] .ic, .pestanas-celular [aria-current="true"] .ic { stroke-width: 2.4; }
   .pagina { padding: var(--s-4) var(--s-4) var(--s-6); gap: var(--s-4); }
   h1 { font-size: 28px; }
   /* Encabezado: título, bajada y debajo los botones; con tres o más, el ámbar va solo arriba */
@@ -1594,17 +1595,59 @@ svg.barras { display: block; fill: currentColor; }
 .et-item .bloque__enc { align-items: center; }
 .et-item__fin { display: inline-flex; align-items: center; gap: var(--s-2); flex: none; }
 .et-previa { display: grid; place-items: center; padding: var(--s-4); border-radius: var(--r-panel); background: var(--superficie); overflow: hidden; }
+/* La etiqueta la dibuja etiquetas.js con el diseño de la tienda. Su medida y la de su letra vienen en milímetros, y
+   «--etq-mm» dice cuánto ocupa un milímetro en la pantalla. Si a esa escala no entra en su caja, etiquetas.js la
+   achica entera (zoom): no se corta ni se deforma. Lo que lleva no se encoge: si no entra, se sale, y eso es lo que
+   la pantalla mide para avisar */
 .etq {
-  width: calc(var(--etq-ancho) * 5px); height: calc(var(--etq-alto) * 5px); max-width: 100%;
-  display: flex; flex-direction: column; gap: 2px; padding: 8px 10px; overflow: hidden;
-  background: var(--qr-fondo); color: var(--qr); border-radius: 6px; box-shadow: 0 0 0 1px var(--borde);
+  --etq-mm: 5px;
+  width: calc(var(--etq-ancho) * var(--etq-mm)); height: calc(var(--etq-alto) * var(--etq-mm)); flex: none;
+  display: flex; flex-direction: column; gap: calc(var(--etq-entre) * var(--etq-mm)); padding: calc(var(--etq-margen) * var(--etq-mm)) calc(var(--etq-lado) * var(--etq-mm)); overflow: hidden;
+  background: var(--qr-fondo); color: var(--qr); border-radius: 6px; box-shadow: 0 0 0 1px var(--borde); text-align: left;
 }
-.etq__nombre { font-size: 12px; font-weight: 500; line-height: 1.2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.etq__var { font-size: 11px; line-height: 1.2; }
-.etq__precio { font-size: 16px; font-weight: 600; line-height: 1.1; font-variant-numeric: tabular-nums; }
-.etq__barras { margin-top: auto; display: flex; flex-direction: column; align-items: center; gap: 1px; min-height: 0; }
-.etq__barras .barras { width: 100%; height: 100%; min-height: 14px; max-height: 64px; flex: 1; }
-.etq__barras .mono { font-size: 9px; letter-spacing: 0.06em; line-height: 1; }
+.etq--centro { text-align: center; }
+.etq__campo { flex: none; font-size: calc(var(--etq-letra) * var(--etq-mm)); font-weight: 400; line-height: 1.2; overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
+.etq__campo--negrita { font-weight: 600; }
+/* Lo que cambia con cada prenda va en un renglón: un nombre largo se corta con puntos suspensivos y no saca de la etiqueta al código de barras */
+.etq__campo--renglon { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+/* El código de barras ocupa el alto que sobra, hasta su alto más grande. Tiene un ancho y un alto mínimos: menos, la lectora no lo lee (D.barrasEtiqueta) */
+.etq__barras { flex: 1 0 auto; display: flex; flex-direction: column; align-items: center; gap: 1px; font-size: calc(var(--etq-barras-numeros) * var(--etq-mm)); min-width: calc(var(--etq-barras-ancho) * var(--etq-mm)); }
+.etq__barras .barras { width: 100%; flex: 1 1 0; min-height: calc(var(--etq-barras-alto) * var(--etq-mm)); max-height: calc(var(--etq-barras-max) * var(--etq-mm)); }
+.etq__barras .mono { font-size: 1em; letter-spacing: 0.06em; line-height: 1; }
+/* Con qué etiqueta se imprime: los diseños de la tienda, cada uno con su tamaño y lo que lleva */
+.et-diseno__texto { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.et-disenos__pie { gap: var(--s-2) var(--s-4); }
+/* Con muchos diseños la lista se desliza por dentro, para que la vista previa y el botón de imprimir sigan a la vista.
+   El relleno deja sitio al borde de foco de cada opción. En una sola columna la lista va entera */
+.et-disenos { max-height: max(320px, calc(100vh - 580px)); overflow-y: auto; padding: 4px; margin: -4px; }
+@container app (max-width: 979px) { .et-disenos { max-height: none; } }
+/* Un diseño de etiqueta (etiquetas.js): sus opciones a un lado y la etiqueta al otro, que cambia al instante. En el
+   celular la etiqueta va arriba, pegada, y las opciones pasan por debajo: cada cambio se ve sin subir.
+   «--etq-parte»: qué parte del alto de la pantalla se le deja ahí a la etiqueta */
+.etq-editor { display: grid; grid-template-columns: minmax(300px, 420px) minmax(0, 1fr); gap: var(--s-5); align-items: start; }
+.etq-editor__op { display: flex; flex-direction: column; gap: var(--s-3); min-width: 0; }
+.etq-editor__vista { position: sticky; top: 0; display: flex; flex-direction: column; gap: var(--s-2); min-width: 0; }
+.etq-lienzo { display: grid; place-items: center; min-height: 240px; padding: var(--s-5); background: var(--superficie); border-radius: var(--r-card); overflow: hidden; }
+.etq-medidas { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--s-3); padding-top: var(--s-2); }
+.etq-fila + .etq-fila { border-top: 1px solid var(--borde); }
+/* Las flechas y el interruptor van siempre en un renglón: si falta sitio, lo que baja de renglón es el nombre */
+.etq-fila .fila-ajuste__fin { flex-wrap: nowrap; flex: none; }
+.etq-fila > .aviso { margin-bottom: var(--s-3); }
+.etq-suyo { display: flex; flex-direction: column; gap: var(--s-2); padding-bottom: var(--s-3); }
+.etq-como { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-2); padding-bottom: var(--s-3); }
+/* Subir y bajar: dos botones, uno al lado del otro y del tamaño de un dedo (EX-18) */
+.mover.etq-mover { flex-direction: row; gap: 2px; }
+.mover.etq-mover button { width: 40px; height: 40px; border-radius: var(--r-control); }
+.mover.etq-mover button:disabled { opacity: .35; cursor: not-allowed; background: transparent; }
+.etq-pie { display: flex; padding: 0 var(--s-1); }
+/* Las marcas del encabezado de un diseño, una con ícono y otra sin él, quedan a la misma altura */
+.etq-marca { vertical-align: middle; }
+@container app (max-width: 759px) {
+  .etq-editor { grid-template-columns: minmax(0, 1fr); gap: var(--s-3); }
+  .etq-editor__vista { order: -1; z-index: 2; --etq-parte: .34; padding-bottom: var(--s-2); background: var(--fondo); }
+  .etq-editor__vista .pe-vista__enc { min-height: 32px; }
+  .etq-lienzo { min-height: 0; padding: var(--s-3); }
+}
 
 /* Crear promoción: la línea de muestra de la caja */
 .prn-linea { display: flex; align-items: flex-start; justify-content: space-between; gap: var(--s-3); padding: var(--s-3); border-radius: var(--r-control); background: var(--superficie); }

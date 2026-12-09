@@ -390,18 +390,34 @@
           'Desde «…» lo pone en pausa o lo termina antes, y la caja deja de aceptarlo.'],
         video: 'Cómo compartir un cupón por WhatsApp y ver en qué ventas se usó.',
         ver: [['promocion-cupones', 'Cupones'], ['ventas', 'Ventas hechas'], ['promociones', 'Promociones']] },
+      // Cambiar un diseño pide el permiso de crear modelos y precios: a quien no lo tiene no se le nombra ese botón
       'etiquetas': {
         titulo: 'Cómo se usan las etiquetas',
-        frases: ['Le prepara lo que va colgado en cada prenda: precio, talla, color y el código que lee la caja.',
-          'Busque un producto o toque «Desde una compra», y diga cuántas quiere de cada talla y color.',
-          'Elija el tamaño y qué lleva cada una, y mire la vista previa antes de imprimir.'],
-        video: 'Cómo imprimir las etiquetas de lo que llegó en una compra, en el tamaño que usa.',
+        get frases() {
+          return ['Le prepara lo que va colgado en cada prenda: precio, talla, color y el código que lee la caja.',
+            'Busque un producto o toque «Desde una compra», y diga cuántas quiere de cada talla y color.',
+            C.puedeAccion('etq-crear') ? 'Elija con qué etiqueta se imprimen, y con «Cambiar este diseño» decida qué lleva y su tamaño.'
+              : 'Elija con qué etiqueta se imprimen y mire la vista previa antes de imprimir.'];
+        },
+        video: 'Cómo imprimir las etiquetas de lo que llegó en una compra, con el diseño que usa.',
         ver: [['compras', 'Compras hechas'], ['productos', 'Catálogo']] },
+      // El diseño de una etiqueta (etiquetas.js): es hija de «Etiquetas»
+      'etiqueta-': {
+        titulo: 'Cómo se usa el diseño de una etiqueta',
+        frases: ['Aquí decide cómo sale la etiqueta de sus prendas: su tamaño, qué lleva y en qué orden.',
+          'Prenda lo que quiere que lleve, ordénelo con las flechas y mire el cambio en la vista previa.',
+          'Cada cambio se guarda solo, y con «Usar este diseño» sus etiquetas se imprimen así.'],
+        video: 'Cómo armar la etiqueta de sus prendas, con lo que lleva, en su orden y a su tamaño.',
+        ver: [['etiquetas', 'Etiquetas'], ['productos', 'Catálogo']] },
+      // Cambia con la regla «Aprobar las diferencias de un conteo» (EX-27): de fábrica no la aprueba otra persona
       'conteos': {
         titulo: 'Cómo se usan los conteos',
-        frases: ['Le dice si lo que hay en su tienda cuadra con lo que dice el sistema, una parte a la vez.',
-          'Toque «Empezar un conteo» y elija una zona, una categoría o toda la sede.',
-          'Se cuenta sin ver lo que dice el sistema, y quien cuenta no aprueba su propio conteo.'],
+        get frases() {
+          return ['Le dice si lo que hay en su tienda cuadra con lo que dice el sistema, una parte a la vez.',
+            'Toque «Empezar un conteo» y elija una zona, una categoría o toda la sede.',
+            C.regla('conteo-aprueba') === 'no' ? 'Se cuenta sin ver lo que dice el sistema, y al terminar se aprueban las diferencias.'
+              : 'Se cuenta sin ver lo que dice el sistema, y quien cuenta no aprueba su propio conteo.'];
+        },
         video: 'Cómo contar una vitrina con el lector o la cámara y aprobar las diferencias.',
         ver: [['stock-ajustes', 'Ajustes de stock'], ['productos', 'Catálogo'], ['ajustes-reglas', 'Reglas de su tienda']] },
       'conteo-': {
@@ -415,7 +431,8 @@
         titulo: 'Cómo se usan los ajustes de stock',
         frases: ['Le muestra los cambios de stock que propuso su equipo, como una prenda dañada, y esperan aprobación.',
           'Lea el motivo y toque «Aprobar» o «Rechazar»; si rechaza, diga por qué.',
-          'Nadie aprueba lo que propuso; quién ajusta sin esperar se elige en «Reglas de su tienda».'],
+          // Vale con la regla «Quién ajusta el stock sin esperar a que otro lo apruebe» en cualquiera de sus valores (EX-27)
+          'Lo que usted propuso lo aprueba otra persona, salvo que ajuste sin esperar a otro: eso se elige en «Reglas de su tienda».'],
         video: 'Cómo proponer un ajuste desde la ficha de un producto y aprobarlo desde aquí.',
         ver: [['productos', 'Catálogo'], ['conteos', 'Conteos'], ['ajustes-reglas', 'Reglas de su tienda']] },
       'movimientos': {
@@ -726,7 +743,11 @@
         frases: ['Le dice qué rol tiene esta persona, dónde trabaja, lo último que hizo y dónde tiene abierta su sesión.',
           'Para cambiar lo que puede hacer, toque «Cambiar rol o sedes»: le pedirá el código de su correo.',
           'Si perdió su celular, «Cerrar todas sus sesiones» la saca de todos sus aparatos.'],
-        video: 'Cómo cambiar el rol de una persona, desbloquear su PIN de caja y cerrar sus sesiones.',
+        // Sin PIN en la caja (EX-27), la ficha no trae «PIN de caja» y el video no lo nombra
+        get video() {
+          return C.conPin('vende') || C.conPin('autoriza') ? 'Cómo cambiar el rol de una persona, desbloquear su PIN de caja y cerrar sus sesiones.'
+            : 'Cómo cambiar el rol de una persona y cerrar sus sesiones.';
+        },
         ver: [['equipo', 'Su equipo'], ['roles', 'Roles y permisos'], ['consultas', 'Quién vio qué']] },
       // «Crear un rol» viene con los roles a medida (D.funcionRoles, equipo.js): sin ellos no se nombra
       'roles': {
@@ -784,12 +805,15 @@
           'Con el permiso de llevar los datos del personal, cambie sueldo, puesto o contrato en «…»: queda en su historial.'],
         video: 'Cómo adjuntar el contrato firmado, cambiar un sueldo y renovar un contrato que vence.',
         ver: [['personal', 'Trabajadores'], ['asistencia', 'Asistencia'], ['vacaciones', 'Vacaciones y permisos']] },
+      // Cambia con la regla «Pedir el PIN para marcar asistencia» (EX-27): sin PIN, tocar el nombre basta
       'asistencia': {
         titulo: 'Cómo se usa la asistencia',
-        frases: ['Le dice quién llegó hoy, quién llegó tarde, quién falta y qué marca hay que corregir.',
-          'Deje abierto «Marcar en la tienda» en el mostrador: cada persona toca su nombre y escribe su PIN.',
-          'Una marca olvidada se corrige en «Correcciones»: lo hace quien tiene el permiso de corregir la asistencia.'],
-        video: 'Cómo marcar la entrada con el PIN, corregir una salida olvidada y descargar el mes.',
+        get frases() {
+          return ['Le dice quién llegó hoy, quién llegó tarde, quién falta y qué marca hay que corregir.',
+            'Deje abierto «Marcar en la tienda» en el mostrador: cada persona toca su nombre' + (C.conPin('asistencia') ? ' y escribe su PIN.' : ', y queda marcada con la hora.'),
+            'Una marca olvidada se corrige en «Correcciones»: lo hace quien tiene el permiso de corregir la asistencia.'];
+        },
+        get video() { return 'Cómo marcar la entrada' + (C.conPin('asistencia') ? ' con el PIN' : '') + ', corregir una salida olvidada y descargar el mes.'; },
         ver: [['horarios', 'Horarios'], ['vacaciones', 'Vacaciones y permisos'], ['planilla', 'Planilla']] },
       'horarios': {
         titulo: 'Cómo se usan los horarios',
@@ -856,7 +880,7 @@
         titulo: 'Cómo se usan las aprobaciones',
         frases: ['Le dice qué compras, gastos y ajustes de stock grandes esperan su visto bueno.',
           'Revise cada solicitud y toque «Aprobar» o «Rechazar»: quien la pidió se entera al momento.',
-          'En «Reglas» ve qué pide visto bueno, desde cuánto y quién lo da.'],
+          'En «Reglas» prende lo que debe pedir visto bueno, desde cuánto y quién lo da.'],
         video: 'Cómo aprobar desde su celular una compra grande que le pide su encargado.',
         ver: [['ajustes-reglas', 'Reglas de su tienda'], ['bitacora', 'Historial de cambios'], ['stock-ajustes', 'Ajustes de stock']] },
       'bitacora': {
@@ -959,7 +983,7 @@
         ver: [['cobros-dinero', 'Cajas y su dinero'], ['ajustes-sedes', 'Sedes y cajas'], ['reportes-dia', 'El día, caja por caja']] },
       'ajustes-reglas': {
         titulo: 'Cómo se usan las reglas de su tienda',
-        frases: ['Le dice cómo trabaja su tienda: topes de descuento, quién autoriza, cambios y el cierre de caja.',
+        frases: ['Le dice cómo trabaja su tienda: sus topes, sus plazos y lo que pide autorización, que viene apagado.',
           'Toque «Cambiar» en la que quiere ajustar: vale desde ahora y lo que ya pasó no se toca.',
           'Si se arrepiente, abra «Cambiar» otra vez y toque «Volver al de fábrica».'],
         video: 'Cómo cambiar el tope de descuento del vendedor y ver desde cuándo vale.',
@@ -1094,7 +1118,7 @@
           { grupo: 'Su pantalla a su gusto', icono: 'help', t: 'La ayuda de cada pantalla', d: '«Cómo se usa», arriba a la derecha: tres consejos y un video de un minuto.', accion: 'nov-ayuda', boton: 'Verla aquí' },
           { grupo: 'Planes y menú', icono: 'layers', t: 'Planes por escalones', d: 'Lo básico para empezar, más opciones para crecer y todo para varias sedes. Sus datos se quedan.', ruta: 'ajustes-plan-cambiar' },
           { grupo: 'Planes y menú', icono: 'grid', t: 'Prenda y apague lo que usa', d: 'Lo que no usa sale del menú, y lo que ya anotó sigue guardado.', ruta: 'ajustes-modulos' },
-          { grupo: 'Planes y menú', icono: 'menu', t: 'Un menú más ordenado', d: 'Todo lo de su gente va junto en Personal, y los reclamos y los vencimientos, en Control.' },
+          { grupo: 'Planes y menú', icono: 'menu', t: 'Un menú más ordenado', d: 'Su gente va junta en Personal; el stock y los traslados, en Inventario, y los reclamos, en Control.' },
           { grupo: 'Ventas', icono: 'qr-code', t: 'Más opciones en la caja', d: 'El QR de Yape y Plin al cobrar, la prenda de regalo y el stock de sus otras sedes.', ruta: 'venta-nueva' },
           { grupo: 'Ventas', icono: 'smartphone', t: 'Avisos de pago en su celular', d: 'Cuando llega un pago por Yape o Plin, la caja se entera sola.', ruta: 'integracion-celular', de: 'confirmar-yape' },
           { grupo: 'Ventas', icono: 'package', t: 'Ventas por entregar', d: 'Lo que ya le pagaron y su cliente recoge después, con el día en que vuelve.', ruta: 'ventas-por-entregar' },

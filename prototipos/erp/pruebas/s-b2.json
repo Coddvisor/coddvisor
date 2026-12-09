@@ -21,7 +21,7 @@
   "w": 1440,
   "h": 900,
   "tomas": 3,
-  "antes": "await como('dr');",
+  "antes": "/* EX-27: traba prendida */ (function (v) { for (var k in v) C.E.reglas[k] = { valor: v[k], desde: C.ahora(), quien: 'rq' }; C.guardar(); C.resolver(); })({\"conteo-aprueba\": \"aprobar-conteo\", \"pin-autoriza\": true});\nawait como('dr');",
   "revisar": "const s = document.querySelector('#casos-resolver'); return { filas: [...s.querySelectorAll('.tarea')].map(t => (t.matches('a') ? '[enlace ' + t.getAttribute('href') + '] ' : '') + t.querySelector('b').textContent + ' // ' + t.querySelector('.chico').textContent) }"
  },
  {
@@ -87,7 +87,7 @@
   "ruta": "inicio",
   "w": 1440,
   "h": 900,
-  "antes": "await como('dr'); await clic('[data-accion=\"resolver-caso\"][data-id^=\"pr-operacion\"]'); await clic('[data-op=\"perdido\"]'); await clic('[data-cual=\"1\"]'); await escribir('#res-motivo', 'Solo llegó el de S/ 139.80'); window.__pin = txt('#res-pin'); await clic('#ok-res', 600);",
+  "antes": "/* EX-27: traba prendida */ (function (v) { for (var k in v) C.E.reglas[k] = { valor: v[k], desde: C.ahora(), quien: 'rq' }; C.guardar(); C.resolver(); })({\"dar-por-perdido\": \"autorizar-reservado\", \"pin-autoriza\": true});\nawait como('dr'); await clic('[data-accion=\"resolver-caso\"][data-id^=\"pr-operacion\"]'); await clic('[data-op=\"perdido\"]'); await clic('[data-cual=\"1\"]'); await escribir('#res-motivo', 'Solo llegó el de S/ 139.80'); window.__pin = txt('#res-pin'); await clic('#ok-res', 600);",
   "revisar": "return { pin: window.__pin, dialogo: txt('#pin-autoriza p') }"
  },
  {
@@ -136,7 +136,7 @@
   "ruta": "inicio",
   "w": 1440,
   "h": 900,
-  "antes": "const E = C.E; E.porResolver = []; E.ventas.forEach(v => { if (v.vence && C.diasHasta(v.vence) < 0) v.vence = C.dia(5, '23:59'); }); E.reglas['separar-decide'].valor = 'autorizar-reservado'; E.reglas['conteo-aprueba'].valor = 'autorizar-reservado'; C.tienda().conteos.find(k => k.situacion === 'por-aprobar').quien = 'lc'; C.resumenSunat = () => ({ enviados: 2, esperando: 0, pendientes: 1, rechazados: 0 }); await como('dr'); document.getElementById('contenido').scrollTop = 380;",
+  "antes": "/* EX-27: traba prendida */ (function (v) { for (var k in v) C.E.reglas[k] = { valor: v[k], desde: C.ahora(), quien: 'rq' }; C.guardar(); C.resolver(); })({\"pin-autoriza\": true});\nconst E = C.E; E.porResolver = []; E.ventas.forEach(v => { if (v.vence && C.diasHasta(v.vence) < 0) v.vence = C.dia(5, '23:59'); }); E.reglas['separar-decide'].valor = 'autorizar-reservado'; E.reglas['conteo-aprueba'].valor = 'autorizar-reservado'; C.tienda().conteos.find(k => k.situacion === 'por-aprobar').quien = 'lc'; C.resumenSunat = () => ({ enviados: 2, esperando: 0, pendientes: 1, rechazados: 0 }); await como('dr'); document.getElementById('contenido').scrollTop = 380;",
   "revisar": "const s = document.querySelector('#casos-resolver'); return { filas: [...s.querySelectorAll('.tarea')].map(t => t.querySelector('b').textContent + ' // ' + t.querySelector('.chico').textContent) }"
  },
  {

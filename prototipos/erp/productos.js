@@ -126,11 +126,13 @@
     consumo: { n: '656', t: 'Mercadería que usó o regaló la tienda' }
   });
 
-  // RF-NEG-05: el dueño ajusta el stock; el encargado también, pero lo suyo lo aprueba otra persona,
-  // y el vendedor propone. Quién ajusta sin esperar a otro es una regla de la tienda, que guarda el
-  // permiso que hace falta, como las reglas que piden un PIN. Sale sola en «Reglas de su tienda».
+  // RF-NEG-05: quien puede ajustar stock lo ajusta, y quien solo vende lo propone. Quién ajusta sin
+  // esperar a otro es una regla de la tienda, que guarda el permiso que hace falta, como las reglas que
+  // piden un PIN. Sale sola en «Reglas de su tienda». EX-27 (9-dic-2026): viene apagada, en «Todo el que
+  // puede ajustar stock»; con «Solo el dueño», lo del encargado espera a que otra persona lo apruebe.
+  // Quien no tiene el permiso de ajustar stock propone igual: eso es un permiso, no una traba
   var REGLA_AJUSTE = { id: 'ajuste-directo', t: 'Quién ajusta el stock sin esperar a que otro lo apruebe',
-    d: 'El ajuste de los demás queda propuesto: el stock no cambia hasta que otra persona lo aprueba.', tipo: 'opcion', fabrica: 'autorizar-reservado', req: 'RF-NEG-05', propuesto: true,
+    d: 'El ajuste de los demás queda propuesto: el stock no cambia hasta que otra persona lo aprueba.', tipo: 'opcion', fabrica: 'stock', req: 'RF-NEG-05', propuesto: true,
     opciones: [['autorizar-reservado', 'Solo el dueño'], ['stock', 'Todo el que puede ajustar stock']] };
   (function () {
     var g = D.reglas.find(function (x) { return x.grupo === 'Stock'; });
@@ -374,9 +376,10 @@
   function puedeProponer() { return C.yoPuedo('stock') || C.yoPuedo('vender'); }
   // Ajusta sin esperar a otro quien tiene el permiso que dice la regla de la tienda
   function ajustaDirecto() { return C.yoPuedo('stock') && C.yoPuedo(C.regla(REGLA_AJUSTE.id)); }
-  // Aprueba o rechaza quien ajusta stock y trabaja en esa sede. Nadie resuelve lo que propuso
-  C.puedoAprobarAjuste = function (a) { return C.yoPuedo('stock') && a.quien !== yo() && trabajoEn(a.sede); };
-  // Los ajustes que esperan a que otra persona los apruebe, para Inicio y para «Ajustes de stock»
+  // Aprueba o rechaza quien ajusta stock y trabaja en esa sede. Lo que uno mismo propuso lo aprueba solo quien
+  // ajusta sin esperar a otro: «nadie aprueba lo suyo» es una traba, y la prende la regla de la tienda (EX-27)
+  C.puedoAprobarAjuste = function (a) { return C.yoPuedo('stock') && trabajoEn(a.sede) && (a.quien !== yo() || ajustaDirecto()); };
+  // Los ajustes propuestos que todavía esperan aprobación, para Inicio y para «Ajustes de stock»
   C.ajustesPorAprobar = function () { var x = extra(); return x ? x.propuestos.filter(function (a) { return a.situacion === 'propuesto'; }) : []; };
   function propuesto(id) { return extra().propuestos.find(function (a) { return a.id === id; }); }
   // «−1 de Polo básico, M, Negro en Gamarra»
@@ -631,9 +634,11 @@
     lista = puedeProponer() ? misPropuestos(lista) : [];
     if (!lista.length) return '';
     var uno = lista.length === 1, a = lista[0];
+    // A quien ajusta sin esperar a otro no se le dice que lo aprueba otra persona: lo suyo, si espera, lo aprueba él (EX-27)
+    var otra = !ajustaDirecto();
     return '<p class="aviso info aviso-fila">' + C.ic('clock', 'ic-16') + '<span>' +
       (deProducto && uno ? 'Hay un ajuste propuesto: <b>' + e((a.cant > 0 ? '+' : '−') + Math.abs(a.cant) + (a.v ? ' de ' + C.etiquetaVariante(C.producto(a.p), a.v) : '') + ' en ' + C.sede(a.sede).nombre) + '</b>, por ' + e(primero(a.motivo)) + '. Lo propuso ' + e(a.quien === yo() ? 'usted' : C.persona(a.quien).corto) + '.'
-        : uno ? 'Un ajuste de stock espera a que otra persona lo apruebe.' : lista.length + ' ajustes de stock esperan a que otra persona los apruebe.') +
+        : uno ? 'Un ajuste de stock espera ' + (otra ? 'a que otra persona lo apruebe' : 'aprobación') + '.' : lista.length + ' ajustes de stock esperan ' + (otra ? 'a que otra persona los apruebe' : 'aprobación') + '.') +
       ' El stock no cambia hasta entonces.</span><a class="btn btn-2" href="#stock-ajustes">Revisar</a></p>';
   }
   // Ola 3: las prendas separadas siguen en el stock, pero la caja no las vende a otro cliente
@@ -682,7 +687,7 @@
     var min = C.precioMinimo(p.id), r = reglaMinimo(), reglas = C.rutaSinPermiso('ajustes-reglas') ? 'Reglas de su tienda' : '<a href="#ajustes-reglas">Reglas de su tienda</a>';
     return '<div class="campo"><label for="pp-minimo">Precio mínimo</label><input class="control control-monto" id="pp-minimo" inputmode="decimal" autocomplete="off" value="' + (min ? e(C.soles(min)) : '') + '" placeholder="Sin mínimo" data-cambio="prod-minimo" data-id="' + e(p.id) + '"' + (puede ? '' : ' disabled') + '>' +
       '<span class="campo__msg" id="pp-minimo-msg" aria-live="polite"></span>' +
-      '<span class="campo__nota">' + (r == null ? 'No se vende por menos que esto.' : r === 'no' ? 'Hoy la caja no lo pide: se prende en ' + reglas + '.' : 'Por menos, la caja pide un PIN.') + ' <span class="etiqueta">Propuesta</span></span></div>';
+      '<span class="campo__nota">' + (r == null ? 'No se vende por menos que esto.' : r === 'no' ? 'Hoy la caja no lo pide: se prende en ' + reglas + '.' : 'Por menos, la caja pide ' + (C.conPin('autoriza') ? 'un PIN' : 'un visto bueno') + '.') + ' <span class="etiqueta">Propuesta</span></span></div>';
   }
   // Propuesta: cada cambio del precio y del precio mínimo, con el antes, el después, quién y cuándo. Lo programado va arriba
   function historiaPrecioHTML(p) {
@@ -1442,8 +1447,9 @@
   }
 
   /* ======================== Ajustes de stock (RF-CAT-08 y RF-NEG-05, olas 0 y 1) ========================
-     Lo que alguien propuso espera aquí a otra persona que ajuste stock en esa sede: lo aprueba, y recién
-     ahí cambia el stock, o lo rechaza con su motivo. Nadie resuelve lo que propuso. */
+     Lo que alguien propuso espera aquí a quien ajusta stock en esa sede: lo aprueba, y recién ahí cambia
+     el stock, o lo rechaza con su motivo. Lo que uno mismo propuso lo aprueba otra persona, salvo que la
+     regla de la tienda lo deje ajustar sin esperar a otro (EX-27): entonces lo aprueba él, o lo retira. */
   var vistaAj = 'por-aprobar';
   function filaAjuste(a) {
     var p = C.producto(a.p), mio = a.quien === yo(), puede = C.puedoAprobarAjuste(a), r = a.resolvio, pend = a.situacion === 'propuesto';
@@ -1455,16 +1461,20 @@
         '<span class="medio chico">' + e(C.sede(a.sede).nombre) + '. ' + e(a.motivo) + (a.nota ? ': ' + e(a.nota) : '') + '.</span>' +
         '<span class="suave chico">Lo propuso ' + (mio ? 'usted' : e(C.persona(a.quien).nombre)) + ' ' + cuandoFue(a.fecha) + '. ' +
           (pend ? 'Hoy hay ' + C.numero(hoy) + '. Si se aprueba, ' + (hoy + a.cant < 0 ? 'no alcanza: hay menos de lo que el ajuste quita.' : 'queda en ' + C.numero(hoy + a.cant) + '.')
-            : a.situacion === 'aprobado' ? 'Lo aprobó ' + quienCuando(r.quien, r.fecha) + '. El stock pasó de ' + C.numero(a.hay) + ' a ' + C.numero(a.cuenta) + '.'
+            : a.situacion === 'aprobado' ? 'Lo aprobó ' + (mio && r.quien === a.quien ? 'usted ' + cuandoFue(r.fecha) : quienCuando(r.quien, r.fecha)) + '. El stock pasó de ' + C.numero(a.hay) + ' a ' + C.numero(a.cuenta) + '.'
             : a.situacion === 'rechazado' ? 'Lo rechazó ' + quienCuando(r.quien, r.fecha) + ': ' + e(primero(r.motivo)) + (r.nota ? ', ' + e(r.nota) : '') + '. El stock no cambió.'
             : 'Lo retiró ' + cuandoFue(r.fecha) + '. El stock no cambió.') + '</span>' +
-        (pend && mio ? '<span class="estado neutro">' + C.ic('lock') + '<span>Lo propuso usted: lo aprueba otra persona.</span></span>'
+        // Lo propio: quien ajusta sin esperar a otro lo aprueba él; a quien la regla hace esperar, se lo aprueba otra persona.
+        // Si lo que hay no alcanza, «Aprobar» sale apagado y ya lo explica la línea de arriba: no se le dice que puede
+        (pend && mio && puede ? (hoy + a.cant < 0 ? '' : '<span class="estado neutro">' + C.ic('info') + '<span>Usted ajusta stock sin esperar a otra persona: puede aprobarlo.</span></span>')
+          : pend && mio ? '<span class="estado neutro">' + C.ic('lock') + '<span>Lo propuso usted: lo aprueba otra persona.</span></span>'
           : pend && !puede && C.yoPuedo('stock') ? '<span class="estado neutro">' + C.ic('lock') + '<span>Usted no trabaja en ' + e(C.sede(a.sede).nombre) + ': lo aprueba alguien de esa sede.</span></span>' : '') +
       '</div>' +
+      // Lo propio se retira, no se rechaza. «Aprobar» sale en todo lo que la persona puede aprobar, también en lo suyo
       '<span class="tarea__botones">' + (pend
         ? (mio ? '<button class="btn btn-2" data-accion="ajuste-retirar" data-id="' + a.id + '">' + C.ic('undo') + 'Retirar</button>'
-          : puede ? '<button class="btn btn-2" data-accion="ajuste-rechazar" data-id="' + a.id + '" aria-haspopup="dialog">' + C.ic('x') + 'Rechazar</button>' +
-            '<button class="btn btn-principal" data-accion="ajuste-aprobar" data-id="' + a.id + '"' + (hoy + a.cant < 0 ? ' aria-disabled="true"' : '') + '>' + C.ic('check') + 'Aprobar</button>' : '')
+          : puede ? '<button class="btn btn-2" data-accion="ajuste-rechazar" data-id="' + a.id + '" aria-haspopup="dialog">' + C.ic('x') + 'Rechazar</button>' : '') +
+          (puede ? '<button class="btn btn-principal" data-accion="ajuste-aprobar" data-id="' + a.id + '"' + (hoy + a.cant < 0 ? ' aria-disabled="true"' : '') + '>' + C.ic('check') + 'Aprobar</button>' : '')
         : estado) + '</span></div>';
   }
   C.ruta('stock-ajustes', function () {
@@ -1475,9 +1485,12 @@
     var res = mios.filter(function (a) { return a.situacion !== 'propuesto'; }).sort(function (a, b) { return b.resolvio.fecha - a.resolvio.fecha; });
     var lista = vistaAj === 'resueltos' ? res : pend;
     var chip = function (v, t, n) { return '<button class="chip" aria-pressed="' + (vistaAj === v) + '" data-accion="ver-ajustes" data-valor="' + v + '">' + e(t) + (n ? '<span class="cuenta">' + n + '</span>' : '') + '</button>'; };
+    // A quien ajusta sin esperar a otro (de fábrica, todo el que puede ajustar stock: EX-27) no se le promete
+    // que lo suyo espera a otra persona: lo que espera aquí es lo que propusieron los demás
     var html = '<div class="pagina pagina-estrecha">' +
       C.encabezado({ volver: ['productos', 'Productos'], titulo: 'Ajustes de stock',
-        bajada: 'Lo que alguien propuso espera aquí. El stock cambia recién cuando otra persona lo aprueba: nadie aprueba lo que propuso.' }) +
+        bajada: ajustaDirecto() ? 'Lo que alguien propuso espera aquí, y el stock cambia cuando lo aprueba quien ajusta stock en esa sede. Lo que usted ajusta cambia el stock al guardarlo.'
+          : 'Lo que alguien propuso espera aquí. El stock cambia recién cuando otra persona lo aprueba: nadie aprueba lo que propuso.' }) +
       (!puedeProponer() ? '<div class="tabla-caja">' + C.vacio({ icono: 'lock', titulo: 'Usted no ve los ajustes de stock', texto: 'Los ve quien vende o quien ajusta stock. Si lo necesita, pídaselo a quien administra el negocio.' }) + '</div>'
         : '<div class="chips" role="group" aria-label="Qué ajustes ver">' + chip('por-aprobar', 'Por aprobar', pend.length) + chip('resueltos', 'Resueltos') + '</div>' +
           (lista.length ? '<div class="tarjeta-plana tareas">' + lista.map(filaAjuste).join('') + '</div>'
@@ -1487,7 +1500,7 @@
           '<p class="aviso info" style="margin:0">' + C.ic('info', 'ic-16') + '<span>Quién ajusta sin esperar a otro se elige en ' +
             (C.yoPuedo('ajustes') ? '<a href="#ajustes-reglas">Reglas de su tienda</a>' : 'Reglas de su tienda') + '. Hoy: ' + e(primero(C.textoRegla(REGLA_AJUSTE, C.regla(REGLA_AJUSTE.id)))) + '. <span class="etiqueta">Propuesta</span></span></p>') +
     '</div>';
-    C.pantalla({ titulo: 'Ajustes de stock', activo: 'productos', html: html });
+    C.pantalla({ titulo: 'Ajustes de stock', activo: 'stock-ajustes', html: html });
   });
   // Rechazar pide el motivo: quien propuso lo lee en «Resueltos»
   function abrirRechazo(a) {
@@ -1518,7 +1531,7 @@
     'ver-ajustes': function (el) { vistaAj = el.dataset.valor; C.resolver(); },
     'ajuste-aprobar': function (el) {
       var a = propuesto(el.dataset.id), p = C.producto(a.p);
-      // Se pregunta otra vez por el permiso, por si la pantalla quedó abierta: nadie aprueba lo suyo
+      // Se pregunta otra vez por el permiso, por si la pantalla quedó abierta: lo suyo lo aprueba solo quien ajusta sin esperar a otro
       if (!C.puedoAprobarAjuste(a) || a.situacion !== 'propuesto') { C.resolver(); return; }
       var hay = C.stockVar(p, a.v, a.sede), antes = C.copia(p.stock);
       if (hay + a.cant < 0) return;
@@ -1531,7 +1544,8 @@
       C.aviso('Aprobado: ' + textoAjuste(a) + '. El stock quedó en ' + C.numero(a.cuenta) + '.', { boton: 'Deshacer', fn: function () {
         p.stock = antes; C.E.ajustes.splice(C.E.ajustes.indexOf(mov), 1); a.situacion = 'propuesto'; a.resolvio = null; C.guardar(); C.resolver(); } });
     },
-    'ajuste-rechazar': function (el) { var a = propuesto(el.dataset.id); if (C.puedoAprobarAjuste(a) && a.situacion === 'propuesto') abrirRechazo(a); },
+    // Se rechaza lo que propuso otra persona, que lee el motivo en «Resueltos»; lo propio se retira
+    'ajuste-rechazar': function (el) { var a = propuesto(el.dataset.id); if (a.quien !== yo() && C.puedoAprobarAjuste(a) && a.situacion === 'propuesto') abrirRechazo(a); },
     'ajuste-retirar': function (el) {
       var a = propuesto(el.dataset.id);
       if (a.quien !== yo() || a.situacion !== 'propuesto') return;

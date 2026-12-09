@@ -1317,19 +1317,22 @@
     return D.reglas.map(function (g) { return { grupo: g.grupo, titulo: tituloGrupo(g), items: g.items.filter(reglaSale) }; })
       .filter(function (g) { return g.items.length; });
   }
-  // Se cuentan las que se ven en «Reglas de su tienda», para que la tarjeta y la pantalla digan lo mismo
+  // Se cuentan las que se ven en «Reglas de su tienda», para que la tarjeta y la pantalla digan lo mismo. La que su
+  // dueño devolvió con «Volver al de fábrica» sigue a la fábrica (C.reglaSigueFabrica): no es una regla cambiada
   function reglasCambiadas() {
     var r = C.E.reglas || {};
     return gruposReglas().reduce(function (n, g) {
-      return n + g.items.filter(function (def) { return r[def.id] && r[def.id].quien !== 'fabrica'; }).length;
+      return n + g.items.filter(function (def) { return r[def.id] && !C.reglaSigueFabrica(r[def.id]); }).length;
     }, 0);
   }
   function reglasTxt() { return 'Topes de descuento, quién autoriza, desde cuánto se confirma un Yape y cómo se cierra la caja.'; }
   function opcionesRegla(def) { return def.tipo === 'si-no' ? [[true, 'Sí'], [false, 'No']] : def.opciones; }
+  // Debajo del valor: «Como viene de fábrica» si nadie la cambió; quién la cambió y desde cuándo; o, si su dueño la
+  // devolvió con «Volver al de fábrica», que está como viene de fábrica, desde cuándo y quién la devolvió
   function valorRegla(def) {
     var r = (C.E.reglas || {})[def.id] || {}, deFabrica = !r.quien || r.quien === 'fabrica';
     return '<span class="regla__valor"><b' + (opcionesRegla(def) ? '' : ' class="num"') + '>' + e(C.textoRegla(def, C.regla(def.id))) + '</b>' +
-      '<span class="suave chico">' + (deFabrica ? 'Como viene de fábrica' : 'Desde el ' + C.fecha(r.desde) + ', ' + e(C.persona(r.quien).nombre)) + '</span></span>';
+      '<span class="suave chico">' + (deFabrica ? 'Como viene de fábrica' : (C.reglaSigueFabrica(r) ? 'Como viene de fábrica desde el ' : 'Desde el ') + C.fecha(r.desde) + ', ' + e(C.persona(r.quien).nombre)) + '</span></span>';
   }
   C.ruta('ajustes-reglas', function () {
     var cambia = puedeCambiar(), hay = false;
@@ -1355,7 +1358,7 @@
     var pctVer = function (v) { return def.tipo === 'pct' ? Math.round(v * 10000) / 100 : v; };
     var cuerpo = ops
       ? '<div class="campo"><span class="campo__rotulo" id="rg-rot">' + e(def.t) + '</span><div class="opciones opciones-regla" role="radiogroup" aria-labelledby="rg-rot">' + ops.map(function (o, i) {
-          return '<button type="button" class="opcion opcion-alta" role="radio" aria-checked="' + (o[0] === actual) + '" data-i="' + i + '">' + e(o[1]) + '</button>';
+          return '<button type="button" class="opcion opcion-alta" role="radio" aria-checked="' + (o[0] === actual) + '" data-i="' + i + '">' + e(C.textoOpcion(o)) + '</button>';
         }).join('') + '</div>' + (def.d ? '<p class="campo__nota">' + e(def.d) + '</p>' : '') + '</div>'
       : campo('rg-valor', def.t, '<span class="control-pct">' + (def.tipo === 'monto' ? '<span>S/</span>' : '') +
           '<input class="control mono" id="rg-valor" inputmode="decimal" data-foco value="' + e(String(pctVer(actual))) + '">' +
@@ -1368,13 +1371,18 @@
       pie: '<button class="btn btn-2" data-accion="cerrar-capa">Cancelar</button><button class="btn btn-principal" type="submit" form="form-regla">Guardar la regla</button>',
       alMontar: function (p) {
         var radios = p.querySelectorAll('[role="radio"]');
+        // «volvio»: tocó «Volver al de fábrica» y después no eligió ni escribió otra cosa. Al guardar, la regla vuelve a
+        // seguir a la fábrica. Elegir a mano un valor que coincide con el de fábrica no es volver: es su elección
+        var volvio = false;
         var marcar = function (i) { radios.forEach(function (x, j) { x.setAttribute('aria-checked', String(j === i)); }); elegido = ops[i][0]; };
-        radios.forEach(function (b, i) { b.addEventListener('click', function () { marcar(i); }); });
+        radios.forEach(function (b, i) { b.addEventListener('click', function () { marcar(i); volvio = false; }); });
         var fab = p.querySelector('[data-fabrica]');
         if (fab) fab.addEventListener('click', function () {
           if (ops) marcar(ops.findIndex(function (o) { return o[0] === def.fabrica; }));
           else { p.querySelector('#rg-valor').value = pctVer(def.fabrica); errorEn(p, 'rg-valor', ''); }
+          volvio = true;
         });
+        if (!ops) p.querySelector('#rg-valor').addEventListener('input', function () { volvio = false; });
         p.querySelector('#form-regla').addEventListener('submit', function (ev) {
           ev.preventDefault();
           var v = elegido;
@@ -1387,10 +1395,14 @@
             if (errorEn(p, 'rg-valor', msg)) { p.querySelector('#rg-valor').focus(); return; }
             v = def.tipo === 'pct' ? n / 100 : n;
           }
+          // La devuelve a la fábrica: queda con el valor de fábrica tal cual, con quién la devolvió y cuándo, y lo sigue
+          // cuando la fábrica cambie (C.reglaSigueFabrica, en nucleo.js)
+          if (volvio) v = def.fabrica;
           if (v === actual) { C.cerrarTodo(); return; }
           var E = C.E, antes = E.reglas[def.id];
           E.reglas[def.id] = { valor: v, desde: C.ahora(), quien: E.sesion.persona };
-          anotar('Cambió la regla «' + def.t + '»: ' + C.textoRegla(def, v), 'sliders');
+          if (volvio) E.reglas[def.id].sigueFabrica = true;
+          anotar((volvio ? 'Volvió la regla «' + def.t + '» al de fábrica: ' : 'Cambió la regla «' + def.t + '»: ') + C.textoRegla(def, v), 'sliders');
           C.guardar(); C.cerrarTodo(); C.resolver();
           C.aviso('Guardamos la regla. Vale desde ahora.', { icono: 'sliders', boton: 'Deshacer', fn: function () {
             E.reglas[def.id] = antes; anotar('Volvió la regla «' + def.t + '» a ' + C.textoRegla(def, antes.valor), 'undo'); C.guardar(); C.resolver();

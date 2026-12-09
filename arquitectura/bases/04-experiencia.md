@@ -18,7 +18,7 @@ apuntes, y que trabaja desde un teléfono Android modesto con una red lenta.
 Lo que ella entiende, lo entiende todo el mundo. Escribir para el lector
 menos hábil también mejora los resultados del más hábil.
 
-## Veinticuatro reglas
+## Veintiocho reglas
 
 ### Cómo habla
 
@@ -152,6 +152,38 @@ Compras con otro nombre. Quien tiene poca experiencia no sabe cuál usar ni si
 son lo mismo (EX-05). (Regla nueva del 8-dic-2026, a pedido de la fundadora.
 Lleva el número 22 aunque vive aquí, porque los códigos no se renumeran.)
 
+**EX-25. Cada grupo del menú es un solo trabajo, y su nombre lo dice.** Las
+filas de un grupo son parte del trabajo que nombra el grupo. Para saberlo, se
+lee cada fila con el nombre del grupo delante: «Inventario, Traslados» se
+entiende; «Productos, Vehículos y conductores», no. Una pantalla nueva va al
+grupo cuyo nombre la describe. Si ninguno la describe, o el grupo pasaría de
+nueve filas con algún plan, se parte por trabajo. El grupo nuevo lleva una
+palabra del negocio (EX-03). Más de nueve filas ya no se leen de un vistazo
+(EX-05).
+
+En la maqueta, Productos llegó a diez filas. Junto al catálogo, sus
+atributos, las promociones y las etiquetas estaban los conteos, los ajustes y
+los movimientos de stock. También los traslados, las guías de remisión y los
+vehículos. La fundadora preguntó si eso debía estar en Productos. Ahora
+Productos es lo que se vende, e Inventario, dónde está la mercadería y cómo se
+mueve. (Regla nueva del 9-dic-2026, a partir de esa pregunta. Lleva el número
+25 aunque vive aquí, porque los códigos no se renumeran.)
+
+**EX-26. El menú siempre marca dónde está usted, también en el celular.** En
+la computadora se marca la fila de la pantalla y se abre su grupo. En el
+celular, la barra de abajo marca la pestaña de ese grupo. Si el grupo no tiene
+pestaña, o la pantalla no tiene fila (Ajustes, Ayuda), marca «Más». Siempre
+hay una pestaña marcada, y solo una. Una pantalla que ocupa todo, como la caja
+del punto de venta, no lleva la barra.
+
+En la maqueta, la barra del celular solo marcaba Inicio, Ventas, Compras y
+Productos. En Dinero, Reportes, Personal, Control, Canales y Clientes no
+marcaba nada. Cuando Inventario salió de Productos, sus seis pantallas también
+se quedaron sin marca. Quien llegaba desde un aviso o desde el buscador no
+sabía en qué parte estaba. (Regla nueva del 9-dic-2026, a pedido de la
+fundadora. Lleva el número 26 aunque vive aquí, porque los códigos no se
+renumeran.)
+
 **EX-23. El dinero dice cómo entró.** Donde se resumen las ventas de un turno
 o de un día, van por medio de pago: efectivo, Yape, Plin, tarjeta,
 transferencia o vale. Cada medio dice cuántas ventas lo usaron y cuánto
@@ -203,7 +235,8 @@ quien tiene menos estudios recibe peores respuestas de un asistente.
 **EX-24. Lo que le toca a otra persona se pide ahí mismo.** Si una tarea del
 trabajo diario le toca a otra persona en ese momento, no desaparece. Está
 donde se busca, dice a quién le toca y deja que esa persona la haga ahí, con
-su PIN. Lo que un rol nunca hace y lo que el plan no trae siguen sin aparecer.
+su PIN o, si la tienda no lo pide, tocando su nombre (EX-27). Lo que un rol
+nunca hace y lo que el plan no trae siguen sin aparecer.
 
 En la maqueta, Lucía vendía en la caja de Gamarra, que abrió Diego. Buscó
 «Cerrar la caja» en el «…» y no estaba, y nada le decía por qué. La fundadora
@@ -212,6 +245,55 @@ caja. Si la caja está a nombre de otra persona, la cierra esa persona o quien
 puede cerrar todas, con su PIN. El cierre queda a nombre de quien puso su PIN.
 (Regla nueva del 8-dic-2026, a partir de esa pregunta. Lleva el número 24
 aunque vive aquí, porque los códigos no se renumeran.)
+
+**EX-27. Las trabas las prende la tienda que las quiere.** Una traba es lo
+que espera a otra persona antes de hacerse: su autorización en la caja, su
+aprobación o su PIN. Cada traba es una regla de la tienda, en «Reglas de su
+tienda», y viene apagada de fábrica: lo que haría falta autorizar se hace y
+queda anotado, a nombre de quien lo hizo. El dueño prende las que quiere, y
+desde ese momento se piden. Las aprobaciones a distancia también vienen
+apagadas, y se prenden en Aprobaciones. El PIN es una traba más: para cambiar
+quién vende, para autorizar lo que pide otra regla y para marcar asistencia.
+Sin PIN se toca el nombre y basta, y lo hecho queda igual a nombre de quien se
+tocó. Ningún texto promete una traba que no está prendida, y una regla solo
+ofrece las opciones que le piden algo a alguien. La regla que su dueño
+devuelve al valor de fábrica vuelve a seguir a la fábrica. No son trabas, y no
+se apagan: lo que cuida la cuenta y sus aparatos, como el código que llega al
+correo o el aparato que se marcó como perdido; la confirmación antes de enviar
+un mensaje, mover dinero o emitir un comprobante (EX-11); y el cierre de una
+caja que está a nombre de otra persona (EX-24). Lo que no es una traba no se
+autoriza tocando un nombre: sin PIN se decide desde la cuenta de quien tiene
+ese permiso, y los demás solo lo ven.
+
+En la maqueta, el PIN se pedía siempre: al cambiar quién vende, al autorizar
+un descuento o una salida de dinero, al cerrar la caja de otra persona y al
+marcar la entrada. Y muchas tareas esperaban a otra persona: anular una venta,
+devolver dinero, anotar un gasto grande, crear un vale a mano, aprobar un
+conteo. En un negocio donde atienden dos o tres personas de confianza, eso
+sobra desde el primer día. La fundadora pidió primero que el PIN se pudiera
+desactivar en la configuración, y después que todas las trabas vinieran
+desactivadas y se pudieran activar. (Regla nueva del 9-dic-2026, a pedido de
+la fundadora. Lleva el número 27 aunque vive aquí, porque los códigos no se
+renumeran.)
+
+**EX-28. La etiqueta la arma la tienda.** Qué lleva la etiqueta de una
+prenda, en qué orden, con qué letra y de qué tamaño lo decide la tienda, no
+el sistema. Nace con diseños de fábrica que imprimen bien sin tocar nada, y
+la tienda los cambia o crea los suyos. La vista previa es la etiqueta a
+escala: lo que se ve es lo que sale, y cambia al instante con cada cambio. Si
+lo que eligió no entra en el tamaño, o si quitó el código que lee la caja, la
+pantalla lo dice ahí mismo y no bloquea. Lo que cambia con cada prenda va en
+un renglón y se corta con puntos suspensivos: nunca saca de la etiqueta lo
+que lee la caja. Lo que una etiqueta puede llevar, sus letras, sus tamaños,
+sus topes y los diseños de fábrica son datos, no código.
+
+En la maqueta, la etiqueta tenía tres tamaños fijos y tres casillas: precio,
+talla y color, y código. Una tienda que quería su nombre en la etiqueta, el
+precio más grande o un tamaño que no estaba en la lista no tenía cómo. La
+fundadora pidió que las etiquetas de las prendas fueran configurables: cómo
+se ven, qué se quita o se agrega y el tamaño. (Regla nueva del 9-dic-2026, a
+pedido de la fundadora. Lleva el número 28 aunque vive aquí, porque los
+códigos no se renumeran.)
 
 ### Cómo se ve
 
@@ -347,11 +429,46 @@ con usuarios el trato de usted, porque otras aplicaciones peruanas de pagos tute
   (EX-22). La prueba `sp` revisa que lo que el plan no trae no aparezca. Cuando
   el menú llegue a `sistema/` o al monorepo nuevo, su prueba hace las mismas
   revisiones.
+- Desde el 9-dic-2026, la misma prueba `cm` revisa que ningún grupo del menú
+  pase de nueve filas, con cuatro planes y cuatro personas (EX-25). Un control
+  junta otra vez Inventario y Productos, y la revisión tiene que avisar. Que
+  cada fila sea del trabajo de su grupo lo ve el revisor. Para eso lee la fila
+  con el nombre del grupo delante.
+- Desde el 9-dic-2026, la prueba `cm` también abre cada pantalla del menú, con
+  cuatro planes y cuatro personas, y revisa que la barra del celular marque una
+  sola pestaña: la del grupo de la fila marcada, o «Más» (EX-26). Con la dueña
+  revisa además Ajustes, Ayuda y la ficha de algo de cada grupo. Un control
+  quita la marca de «Más» en Traslados, y la revisión tiene que avisar.
+- Desde el 9-dic-2026, la prueba `tr` (`prototipos/erp/pruebas/tr/`) revisa
+  que cada traba venga apagada de fábrica y se pueda prender en «Reglas de su
+  tienda» (EX-27). Recorre cada una sin prepararla: nadie pide autorización y
+  lo hecho queda anotado. Después la prende y la misma acción pide el visto
+  bueno de otra persona, o su PIN si también se prende el PIN. Revisa que los
+  datos guardados antes del cambio apaguen solos lo que nadie tocó, que las
+  aprobaciones a distancia vengan apagadas en una tienda nueva, y recorre cada
+  pantalla del menú con la dueña, el encargado y la vendedora: ninguna promete
+  una traba que no está prendida. En Roles, lo que depende de una regla dice
+  lo que esa regla vale hoy. Las pruebas que prueban una traba la prenden
+  primero, como lo haría el dueño.
+- Desde el 9-dic-2026, la prueba `pn` (`prototipos/erp/pruebas/pn/`) apaga el
+  PIN en sus tres reglas y revisa que tocar el nombre baste: para cambiar quién
+  vende, para autorizar una salida de dinero y un descuento, para cerrar la
+  caja de otra persona y para marcar asistencia. Lo hecho queda a nombre de
+  quien se tocó (EX-27). Con el PIN apagado recorre cada pantalla del menú con
+  la dueña, el encargado y la vendedora, y ninguna lo nombra. Las escenas con
+  el PIN prendido hacen de control: si el teclado dejara de salir, fallan.
+- Desde el 9-dic-2026, la prueba `et` (`prototipos/erp/pruebas/et/`) revisa
+  las etiquetas a medida (EX-28). Los diseños de fábrica entran en su tamaño,
+  y lo guardado antes del cambio pasa a diseños. Elige, crea, cambia, usa y
+  elimina un diseño, y deshace cada cosa. Revisa los avisos de «no entra» y
+  de «sin código de barras», que un nombre largo no saque el código de barras
+  de la etiqueta, el permiso, el camino de EX-22 y el buscador.
 - Desde el 8-dic-2026, la prueba `sc` (`prototipos/erp/pruebas/sc/`) revisa
   «Su caja» en la maqueta. Compara las ventas del turno, medio por medio, con
   las ventas guardadas (EX-23). También revisa que quien lleva caja encuentre
   «Cerrar la caja» aunque la caja esté a nombre de otra persona, y que solo la
-  cierre, con su PIN, quien puede (EX-24).
+  cierre quien puede: toca su nombre, o pone su PIN si la tienda lo pide
+  (EX-24 y EX-27).
 - El catálogo de textos vive en `sistema/diseno/textos/`, un archivo por idioma
   y país, con claves. Una frase con datos lleva sus huecos con nombre
   («{negocio} en Coddvisor»): nunca se arma pegando pedazos.

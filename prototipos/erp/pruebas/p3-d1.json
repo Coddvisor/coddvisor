@@ -75,7 +75,7 @@
  {
   "nombre": "d1-13-cancelar-pagado-pin",
   "ruta": "pedido-P-0025",
-  "antes": "await como('lc'); await clic('[data-accion=ped-menu]', 400); await clic(porTexto('#capas [role=menuitem]', 'Cancelar el pedido'), 600); return 1;",
+  "antes": "/* EX-27: traba prendida */ (function (v) { for (var k in v) C.E.reglas[k] = { valor: v[k], desde: C.ahora(), quien: 'rq' }; C.guardar(); C.resolver(); })({\"cancelar-pagado\": \"autorizar\", \"pin-autoriza\": true});\nawait como('lc'); await clic('[data-accion=ped-menu]', 400); await clic(porTexto('#capas [role=menuitem]', 'Cancelar el pedido'), 600); return 1;",
   "revisar": "return txt('#pin-autoriza');"
  },
  {
@@ -164,12 +164,12 @@
  {
   "nombre": "d1-28-resolver-perdida",
   "ruta": "traslado-T-0013",
-  "antes": "await como('dr'); await clic('[data-accion=tr-resolver]', 600); await clic('#capas [data-v=perdida]', 300); return 1;"
+  "antes": "/* EX-27: traba prendida */ (function (v) { for (var k in v) C.E.reglas[k] = { valor: v[k], desde: C.ahora(), quien: 'rq' }; C.guardar(); C.resolver(); })({\"traslado-perdida\": \"autorizar-reservado\", \"pin-autoriza\": true});\nawait como('dr'); await clic('[data-accion=tr-resolver]', 600); await clic('#capas [data-v=perdida]', 300); return 1;"
  },
  {
   "nombre": "d1-29-resolver-perdida-pin",
   "ruta": "traslado-T-0013",
-  "antes": "await como('dr'); await clic('[data-accion=tr-resolver]', 600); await clic('#capas [data-v=perdida]', 300); await clic('#tres-ok', 700); return 1;",
+  "antes": "/* EX-27: traba prendida */ (function (v) { for (var k in v) C.E.reglas[k] = { valor: v[k], desde: C.ahora(), quien: 'rq' }; C.guardar(); C.resolver(); })({\"traslado-perdida\": \"autorizar-reservado\", \"pin-autoriza\": true});\nawait como('dr'); await clic('[data-accion=tr-resolver]', 600); await clic('#capas [data-v=perdida]', 300); await clic('#tres-ok', 700); return 1;",
   "revisar": "return { pin: txt('#pin-autoriza'), resuelto: C.traslado('T-0013').resuelto };"
  },
  {
@@ -185,7 +185,7 @@
   "h": 844,
   "oscuro": true,
   "tomas": 2,
-  "antes": "await como('dr'); await clic('[data-accion=tr-resolver]', 600); return 1;"
+  "antes": "/* EX-27: traba prendida */ (function (v) { for (var k in v) C.E.reglas[k] = { valor: v[k], desde: C.ahora(), quien: 'rq' }; C.guardar(); C.resolver(); })({\"traslado-perdida\": \"autorizar-reservado\", \"pin-autoriza\": true});\nawait como('dr'); await clic('[data-accion=tr-resolver]', 600); return 1;"
  },
  {
   "nombre": "d1-32-recibir-de-mas",
