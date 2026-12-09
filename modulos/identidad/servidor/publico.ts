@@ -7,7 +7,7 @@ export type {
 } from "./autenticacion.ts";
 export { crearAutenticacion } from "./autenticacion.ts";
 export type { BaseDeLaApp, Portero, Transaccion } from "./portero.ts";
-export { crearPortero } from "./portero.ts";
+export { crearPortero, ESPERA_POR_UN_CANDADO } from "./portero.ts";
 export { respuestaDeProblema } from "./problema.ts";
 export { resumenDelFallo } from "./registro.ts";
 export type { DependenciasDeIdentidad } from "./rutas.ts";

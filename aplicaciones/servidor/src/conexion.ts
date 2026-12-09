@@ -6,7 +6,11 @@
 // repartidor en modo transacción (PgBouncer, el de Supabase), que no la guarda.
 
 import { esquema } from "@coddvisor/identidad/base";
-import type { BaseDeLaApp, Transaccion } from "@coddvisor/identidad/servidor";
+import {
+  type BaseDeLaApp,
+  ESPERA_POR_UN_CANDADO,
+  type Transaccion,
+} from "@coddvisor/identidad/servidor";
 import type { drizzle as drizzlePGlite } from "drizzle-orm/pglite";
 import { drizzle as drizzlePostgres } from "drizzle-orm/postgres-js";
 import postgres from "postgres";
@@ -16,6 +20,14 @@ export interface Conexion extends BaseDeLaApp {
   readonly autenticacion: ReturnType<typeof drizzlePGlite> | ReturnType<typeof drizzlePostgres>;
   cerrar(): Promise<void>;
 }
+
+/**
+ * Lo más que espera un pedido por una conexión libre de su grupo. Con las
+ * esperas por un candado cortas (ESPERA_POR_UN_CANDADO), una conexión se
+ * suelta pronto; si igual no hay, el pedido falla y se puede repetir, en vez
+ * de esperar hasta que el motor corta la copia a los 150 s.
+ */
+const ESPERA_POR_UNA_CONEXION_S = 10;
 
 /**
  * Sobre PostgreSQL: dos grupos de conexiones, cada uno con su credencial.
@@ -35,6 +47,7 @@ export async function conexionPostgres(
   const opciones = {
     prepare: false,
     onnotice: () => {},
+    queue_timeout: ESPERA_POR_UNA_CONEXION_S,
     ...(conexiones === undefined ? {} : { max: conexiones }),
   } as const;
   const deAutenticacion = postgres(urlAutenticacion, opciones);
@@ -44,6 +57,7 @@ export async function conexionPostgres(
     async enTransaccion<T>(fn: (tx: Transaccion) => Promise<T>) {
       const r = await deLaApp.begin(async (tx) => {
         await tx.unsafe("set local role coddvisor_app");
+        await tx.unsafe(`set local lock_timeout = '${ESPERA_POR_UN_CANDADO}'`);
         return fn({
           async consultar<F>(sql: string, params: readonly unknown[] = []) {
             return (await tx.unsafe(sql, [...params] as never[])) as unknown as F[];

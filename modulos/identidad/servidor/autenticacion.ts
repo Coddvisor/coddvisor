@@ -10,6 +10,7 @@ import { sql } from "drizzle-orm";
 import { esquema } from "../base/esquema.ts";
 import { puedeDarseDeAlta } from "../dominio/alta.ts";
 import { enUnPedido, envolver, type Transaccion } from "./adaptador.ts";
+import { ESPERA_POR_UN_CANDADO } from "./portero.ts";
 import { registroSinDatos } from "./registro.ts";
 
 /**
@@ -87,16 +88,17 @@ export function crearAutenticacion(o: OpcionesDeAutenticacion) {
   const transaccion =
     (opciones: Opciones): Transaccion =>
     (cb) =>
-      o.db.transaction((tx: typeof o.db) =>
-        cb(
+      o.db.transaction(async (tx: typeof o.db) => {
+        await tx.execute(sql.raw(`set local lock_timeout = '${ESPERA_POR_UN_CANDADO}'`));
+        return await cb(
           drizzleAdapter(tx, { ...configuracion, transaction: false })(opciones),
           async (clave) => {
             await tx.execute(
               sql`select pg_catalog.pg_advisory_xact_lock(pg_catalog.hashtextextended(${clave}, 0))`,
             );
           },
-        ),
-      );
+        );
+      });
   const database =
     o.envolverAdaptador === false
       ? adaptadorDrizzle
