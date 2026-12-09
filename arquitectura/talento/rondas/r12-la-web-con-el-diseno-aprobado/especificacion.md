@@ -179,7 +179,8 @@ requerimiento. La maqueta se corrige, y el prototipo también donde los tiene:
   alcance o de los cinco puntos donde manda el requerimiento. Cualquiera
   puede repetir esa comparación.
 - **La maqueta, y el prototipo donde los tiene, dicen lo mismo que los cinco
-  requerimientos.**
+  requerimientos.** Una prueba lo revisa, para que un cambio futuro de la
+  maqueta no los vuelva a contradecir.
 - **Nada de lo que la web real hace hoy se pierde.** Sus pruebas de punta a
   punta pasan y comprueban lo mismo que hoy.
 - **Nadie necesita ayuda.** En esas pruebas, una persona postula desde el
