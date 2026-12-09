@@ -10,13 +10,13 @@ create role coddvisor_autenticacion nologin inherit nobypassrls;
 -- rol coddvisor_libros
 create role coddvisor_libros nologin inherit nobypassrls;
 
--- rol coddvisor_puertas_empleo: Dueño de las puertas de empleo (avisos, postulaciones, la cola del equipo). No entra, no se salta la seguridad por fila y solo toca las tablas de empleo.
+-- rol coddvisor_puertas_empleo: Dueño de las puertas de empleo (avisos, postulaciones, la cola del equipo). No entra, no se salta la seguridad por fila y no borra; tiene solo lo que usan sus puertas, tabla por tabla.
 create role coddvisor_puertas_empleo nologin inherit nobypassrls;
 
--- rol coddvisor_puertas_identidad: Dueño de las puertas de identidad (cuentas, negocios, integrantes). No entra, no se salta la seguridad por fila y solo toca las tablas de cuentas.
+-- rol coddvisor_puertas_identidad: Dueño de las puertas de identidad (cuentas, negocios, integrantes). No entra, no se salta la seguridad por fila y no borra; tiene solo lo que usan sus puertas, tabla por tabla.
 create role coddvisor_puertas_identidad nologin inherit nobypassrls;
 
--- rol coddvisor_puertas_nucleo: Dueño de las puertas del núcleo y del portero. No entra, no se salta la seguridad por fila y solo toca las tablas del núcleo y del portero.
+-- rol coddvisor_puertas_nucleo: Dueño de las puertas del núcleo y del portero. No entra, no se salta la seguridad por fila y no borra; solo lee lo que piden el portero y el contexto.
 create role coddvisor_puertas_nucleo nologin inherit nobypassrls;
 
 -- rol coddvisor_trabajos

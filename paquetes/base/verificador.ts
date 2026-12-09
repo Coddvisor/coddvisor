@@ -441,13 +441,18 @@ export async function revisarCatalogo(consultar: Consultar): Promise<string[]> {
   // puertas no se la salta (ni hereda de nadie), no entra, no crea, no es
   // dueño de tablas ni de esquemas, no se le da a la aplicación y no borra.
   const DE_PUERTAS = `like 'coddvisor\\_puertas\\_%'`;
-  for (const f of await consultar<{ donde: string; dueno: string }>(
-    `select n.nspname || '.' || p.proname as donde, r.rolname as dueno
+  // El rol de su área sale de nucleo.rol_de_puertas, la misma que usa
+  // preparar_puerta: el mapa de esquemas a roles vive en un solo lugar.
+  for (const f of await consultar<{ donde: string; dueno: string; debe: string | null }>(
+    `select n.nspname || '.' || p.proname as donde, r.rolname as dueno, nucleo.rol_de_puertas(n.nspname) as debe
      from pg_proc p join pg_namespace n on n.oid = p.pronamespace join pg_roles r on r.oid = p.proowner
-     where ${PROPIO("n")} and p.prosecdef and r.rolname not ${DE_PUERTAS} order by 1`,
+     where ${PROPIO("n")} and p.prosecdef and r.rolname is distinct from nucleo.rol_de_puertas(n.nspname)
+     order by 1`,
   )) {
     faltas.push(
-      `${f.donde}: es una puerta y su dueño, ${f.dueno}, no es un rol de puertas; se prepara con nucleo.preparar_puerta`,
+      f.debe === null
+        ? `${f.donde}: es una puerta en un esquema sin rol de puertas; ese rol se crea antes, con nucleo.rol_de_puertas`
+        : `${f.donde}: es una puerta y su dueño, ${f.dueno}, no es ${f.debe}, el rol de puertas de su esquema; se prepara con nucleo.preparar_puerta`,
     );
   }
   await regla(
@@ -481,13 +486,19 @@ export async function revisarCatalogo(consultar: Consultar): Promise<string[]> {
   );
   await regla(
     `with recursive h(rol, de) as (
-       select r.oid, r.oid from pg_roles r where r.rolname like 'coddvisor\\_%' and r.rolname not ${DE_PUERTAS}
+       select r.oid, r.oid from pg_roles r
        union
        select h.rol, a.roleid from h join pg_auth_members a on a.member = h.de
          where a.inherit_option or a.set_option)
+     -- La aplicación: sus roles y todo rol que hereda o toma uno de ellos (con
+     -- qué entra el servidor, por ejemplo). Quien migra no: recibe los roles
+     -- de la aplicación solo para administrarlos.
+     , app(rol) as (
+       select h.rol from h join pg_roles d on d.oid = h.de
+       where d.rolname like 'coddvisor\\_%' and d.rolname not ${DE_PUERTAS})
      select r.rolname || ' hereda o toma ' || d.rolname as donde
      from h join pg_roles r on r.oid = h.rol join pg_roles d on d.oid = h.de
-     where d.rolname ${DE_PUERTAS} order by 1`,
+     where h.rol in (select rol from app) and d.rolname ${DE_PUERTAS} order by 1`,
     "un rol de puertas no se da a la aplicación",
   );
   // Los permisos que un rol de puertas nunca tiene, por tabla o por columna.

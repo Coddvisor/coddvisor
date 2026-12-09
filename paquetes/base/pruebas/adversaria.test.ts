@@ -324,17 +324,30 @@ describe("HAB-05 (BD-03, BD-04, BD-14, BD-17): lo demás que el verificador revi
 });
 
 describe("BD-14: el verificador revisa los roles de puertas", () => {
-  it("BD-14: una puerta cuyo dueño no es un rol de puertas se señala", async () => {
+  it("BD-14: una puerta cuyo dueño no es el rol de puertas de su esquema se señala, también si es el de otra área", async () => {
     await enTransaccion(db, async () => {
       await db.exec(`
         create function empleo.sin_dueno() returns int language sql security definer set search_path = '' as 'select 1';
         comment on function empleo.sin_dueno() is 'x';
         revoke execute on function empleo.sin_dueno() from public;
+        create function empleo.de_otra_area() returns int language sql security definer set search_path = '' as 'select 1';
+        comment on function empleo.de_otra_area() is 'x';
+        revoke execute on function empleo.de_otra_area() from public;
+        alter function empleo.de_otra_area() owner to coddvisor_puertas_identidad;
+        create function configuracion.sin_area() returns int language sql security definer set search_path = '' as 'select 1';
+        comment on function configuracion.sin_area() is 'x';
+        revoke execute on function configuracion.sin_area() from public;
       `);
+      const f = await faltas();
       assert.include(
-        await faltas(),
-        "empleo.sin_dueno: es una puerta y su dueño, postgres, no es un rol de puertas; se prepara con nucleo.preparar_puerta",
+        f,
+        "empleo.sin_dueno: es una puerta y su dueño, postgres, no es coddvisor_puertas_empleo, el rol de puertas de su esquema; se prepara con nucleo.preparar_puerta",
       );
+      assert.include(
+        f,
+        "empleo.de_otra_area: es una puerta y su dueño, coddvisor_puertas_identidad, no es coddvisor_puertas_empleo",
+      );
+      assert.include(f, "configuracion.sin_area: es una puerta en un esquema sin rol de puertas");
     });
   });
 
@@ -369,10 +382,21 @@ describe("BD-14: el verificador revisa los roles de puertas", () => {
 
   it("BD-14: un rol de la aplicación que hereda o toma un rol de puertas se señala", async () => {
     await enTransaccion(db, async () => {
-      await db.exec("grant coddvisor_puertas_empleo to coddvisor_app;");
+      await db.exec(`
+        grant coddvisor_puertas_empleo to coddvisor_app;
+        create role prueba_servidor login;
+        grant coddvisor_app to prueba_servidor;
+        grant coddvisor_puertas_nucleo to prueba_servidor;
+      `);
+      const f = await faltas();
       assert.include(
-        await faltas(),
+        f,
         "coddvisor_app hereda o toma coddvisor_puertas_empleo: un rol de puertas no se da a la aplicación",
+      );
+      // Con qué entra el servidor tampoco, aunque lo reciba directo.
+      assert.include(
+        f,
+        "prueba_servidor hereda o toma coddvisor_puertas_nucleo: un rol de puertas no se da a la aplicación",
       );
     });
   });

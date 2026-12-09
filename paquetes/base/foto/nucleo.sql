@@ -509,14 +509,7 @@ begin
     raise exception 'La función % no es una puerta: tiene que ser security definer con el search_path vacío', p_funcion
       using errcode = 'CV096';
   end if;
-  -- El área de cada esquema. Un módulo nuevo con puertas suma su línea aquí,
-  -- en la migración que crea su rol.
-  v_rol := case v_esquema
-    when 'nucleo' then 'coddvisor_puertas_nucleo'
-    when 'portero' then 'coddvisor_puertas_nucleo'
-    when 'identidad' then 'coddvisor_puertas_identidad'
-    when 'empleo' then 'coddvisor_puertas_empleo'
-  end;
+  v_rol := nucleo.rol_de_puertas(v_esquema);
   if v_rol is null then
     raise exception 'El esquema % no tiene rol de puertas', v_esquema using errcode = 'CV097';
   end if;
@@ -752,6 +745,23 @@ begin
   end if;
   return new;
 end
+$function$
+;
+
+-- El rol de puertas dueño de las puertas de un esquema, o vacío si el esquema no tiene. Lo usan nucleo.preparar_puerta y el verificador (BD-14).
+-- dueño: migrador; la ejecutan: solo su dueño
+CREATE OR REPLACE FUNCTION nucleo.rol_de_puertas(p_esquema name)
+ RETURNS name
+ LANGUAGE sql
+ IMMUTABLE
+ SET search_path TO ''
+AS $function$
+  select case p_esquema
+    when 'nucleo' then 'coddvisor_puertas_nucleo'
+    when 'portero' then 'coddvisor_puertas_nucleo'
+    when 'identidad' then 'coddvisor_puertas_identidad'
+    when 'empleo' then 'coddvisor_puertas_empleo'
+  end::name
 $function$
 ;
 

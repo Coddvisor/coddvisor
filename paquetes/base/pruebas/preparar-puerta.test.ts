@@ -130,4 +130,20 @@ describe("BD-14: los roles de puertas son del clúster", () => {
     assert.strictEqual(codigo, "CV028");
     await vacia.close();
   });
+
+  it("BD-14: si uno ya existe y recibe el rol de otro, también frena con CV028: heredaría sus permisos", async () => {
+    const vacia = await baseVacia();
+    await crearMigrador(vacia);
+    await vacia.exec(
+      "create role prueba_todopoderoso nologin bypassrls; create role coddvisor_puertas_identidad nologin; grant prueba_todopoderoso to coddvisor_puertas_identidad;",
+    );
+    let codigo: unknown;
+    try {
+      await aplicarMigraciones((sql) => vacia.exec(sql), await listarMigraciones(), MIGRADOR);
+    } catch (e) {
+      codigo = ((e as Error).cause as { code?: unknown } | undefined)?.code;
+    }
+    assert.strictEqual(codigo, "CV028");
+    await vacia.close();
+  });
 });

@@ -7,9 +7,10 @@
 -- función, no contra quien la llama. Mientras las puertas sean de quien
 -- migra, la seguridad por fila no es una segunda red detrás del filtro de
 -- cada puerta. Aquí cada puerta pasa a un rol de su área que no se la salta,
--- no entra y solo tiene permiso sobre las tablas de su área. Lo que un área
--- necesita de otra lo pide por una función de esa área, con un permiso de
--- ejecutar que se ve en esta migración.
+-- no entra, no borra y tiene solo los permisos que usan sus puertas, dados
+-- tabla por tabla en esta migración (la foto los muestra). Lo que un área
+-- escribe de otra lo pide por una puerta de esa área, con un permiso de
+-- ejecutar que se ve aquí.
 --
 -- Errores propios:
 --   CV096  la función no es una puerta: no es security definer o su search_path no está vacío
@@ -28,18 +29,22 @@ begin
   foreach v_rol in array array['coddvisor_puertas_nucleo', 'coddvisor_puertas_identidad', 'coddvisor_puertas_empleo'] loop
     if not exists (select 1 from pg_catalog.pg_roles where rolname = v_rol) then
       execute format('create role %I nologin nosuperuser nobypassrls nocreatedb nocreaterole', v_rol);
-    elsif exists (select 1 from pg_catalog.pg_roles
-                  where rolname = v_rol
-                    and (rolsuper or rolbypassrls or rolcanlogin or rolcreatedb or rolcreaterole)) then
+    -- De más: entrar, saltarse la seguridad por fila, crear roles o bases,
+    -- replicar, o recibir el rol de otro (heredaría sus permisos).
+    elsif exists (select 1 from pg_catalog.pg_roles r
+                  where r.rolname = v_rol
+                    and (r.rolsuper or r.rolbypassrls or r.rolcanlogin or r.rolcreatedb or r.rolcreaterole
+                         or r.rolreplication
+                         or exists (select 1 from pg_catalog.pg_auth_members a where a.member = r.oid))) then
       raise exception 'El rol % ya existe con permisos de más', v_rol using errcode = 'CV028';
     end if;
   end loop;
 end
 $$;
 
-comment on role coddvisor_puertas_nucleo is 'Dueño de las puertas del núcleo y del portero. No entra, no se salta la seguridad por fila y solo toca las tablas del núcleo y del portero.';
-comment on role coddvisor_puertas_identidad is 'Dueño de las puertas de identidad (cuentas, negocios, integrantes). No entra, no se salta la seguridad por fila y solo toca las tablas de cuentas.';
-comment on role coddvisor_puertas_empleo is 'Dueño de las puertas de empleo (avisos, postulaciones, la cola del equipo). No entra, no se salta la seguridad por fila y solo toca las tablas de empleo.';
+comment on role coddvisor_puertas_nucleo is 'Dueño de las puertas del núcleo y del portero. No entra, no se salta la seguridad por fila y no borra; solo lee lo que piden el portero y el contexto.';
+comment on role coddvisor_puertas_identidad is 'Dueño de las puertas de identidad (cuentas, negocios, integrantes). No entra, no se salta la seguridad por fila y no borra; tiene solo lo que usan sus puertas, tabla por tabla.';
+comment on role coddvisor_puertas_empleo is 'Dueño de las puertas de empleo (avisos, postulaciones, la cola del equipo). No entra, no se salta la seguridad por fila y no borra; tiene solo lo que usan sus puertas, tabla por tabla.';
 
 -- Quien migra recibe los tres roles para poder darles sus puertas y, después,
 -- reemplazarlas con create or replace sin cambiarles el dueño.
@@ -51,6 +56,27 @@ grant coddvisor_puertas_nucleo, coddvisor_puertas_identidad, coddvisor_puertas_e
 grant usage on schema nucleo to coddvisor_puertas_nucleo, coddvisor_puertas_identidad, coddvisor_puertas_empleo;
 grant execute on function nucleo.tenant_actual(), nucleo.cuenta_actual(), nucleo.puerta_abierta(), nucleo.actor_actual()
   to coddvisor_puertas_nucleo, coddvisor_puertas_identidad, coddvisor_puertas_empleo;
+
+-- ---------------------------------------------------------------------------
+-- nucleo.rol_de_puertas: el área de cada esquema, en un solo lugar. La usan
+-- preparar_puerta y el verificador. Un módulo nuevo con puertas suma su línea
+-- aquí (con -- reemplaza:), en la migración que crea su rol.
+-- ---------------------------------------------------------------------------
+create function nucleo.rol_de_puertas(p_esquema name)
+returns name
+language sql
+immutable
+set search_path = ''
+as $$
+  select case p_esquema
+    when 'nucleo' then 'coddvisor_puertas_nucleo'
+    when 'portero' then 'coddvisor_puertas_nucleo'
+    when 'identidad' then 'coddvisor_puertas_identidad'
+    when 'empleo' then 'coddvisor_puertas_empleo'
+  end::name
+$$;
+comment on function nucleo.rol_de_puertas(name) is
+  'El rol de puertas dueño de las puertas de un esquema, o vacío si el esquema no tiene. Lo usan nucleo.preparar_puerta y el verificador (BD-14).';
 
 -- ---------------------------------------------------------------------------
 -- nucleo.preparar_puerta: la gemela de nucleo.preparar_tabla. Toda puerta
@@ -76,14 +102,7 @@ begin
     raise exception 'La función % no es una puerta: tiene que ser security definer con el search_path vacío', p_funcion
       using errcode = 'CV096';
   end if;
-  -- El área de cada esquema. Un módulo nuevo con puertas suma su línea aquí,
-  -- en la migración que crea su rol.
-  v_rol := case v_esquema
-    when 'nucleo' then 'coddvisor_puertas_nucleo'
-    when 'portero' then 'coddvisor_puertas_nucleo'
-    when 'identidad' then 'coddvisor_puertas_identidad'
-    when 'empleo' then 'coddvisor_puertas_empleo'
-  end;
+  v_rol := nucleo.rol_de_puertas(v_esquema);
   if v_rol is null then
     raise exception 'El esquema % no tiene rol de puertas', v_esquema using errcode = 'CV097';
   end if;
