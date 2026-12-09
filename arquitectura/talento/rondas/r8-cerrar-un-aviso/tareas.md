@@ -8,6 +8,10 @@ Cada tarea empieza por la prueba que falla y cabe en un commit. T12 y T23
 nacieron el 9-dic-2026 con la revisión de la base; las que siguen corrieron
 su número.
 
+La solicitud 1 no toca la base y puede ir cuando quiera. Las solicitudes 2 a
+5 empiezan cuando las solicitudes 1 a 6 de R10 estén en `main`, y parten de
+lo que dejan (decisión 14 del plan).
+
 ## Solicitud 1: la maqueta y el prototipo (talento.coddvisor.com)
 
 - [ ] T1 Maqueta, cerrar desde el negocio (`prototipos/talento-rediseno/negocio.js`):
@@ -74,7 +78,8 @@ su número.
   hallazgos abiertos.
 - [ ] T11 Las situaciones `aviso_cerrado` y `aviso_vencido`, sus
   transiciones (`quien = 'aviso'`, que `transicion_quien_valido` admite desde
-  ahora) y `empleo.postulacion_a_la_vista`. Prueba primero:
+  ahora) y `empleo.postulacion_a_la_vista`, que deja fuera lo `eliminado`
+  (lo vaciado y lo olvidado, desde R10). Prueba primero:
   `cupo-al-terminar.test.ts`, «vence solo: se lee terminó su plazo, sin
   trabajo». Necesita: T10. Cumple: RF-TAL-23.
   Hecho cuando: esa prueba pasa.
@@ -135,19 +140,23 @@ su número.
 - [ ] T19 Una sola cuenta para la confirmación: `empleo.vista_del_cierre`
   con el predicado de `postulacion_a_la_vista`, que abre y cierra la puerta
   firmada. Prueba primero:
-  `cerrar-un-aviso.test.ts`, «la confirmación dice cinco». Necesita: T18.
-  Cumple: RF-TAL-23.
-  Hecho cuando: esa prueba pasa.
+  `cerrar-un-aviso.test.ts`, «la confirmación dice cinco» y «una
+  postulación eliminada no se cuenta». Necesita: T18. Cumple: RF-TAL-23.
+  Hecho cuando: las dos pruebas pasan.
 - [ ] T20 `empleo.cerrar_aviso(op_id, aviso, motivo, desde)`: si terminó, las
   enviadas pasan a `aviso_cerrado`; si se corrige, fija `corregir_hasta`
   (nunca después del vencimiento). Permiso, después `op_id`, después `desde`.
   El `op_id` con `operacion_del_negocio_hecha` y su huella {aviso, motivo,
   desde}, y la respuesta {situacion, avisadas}; la firma vieja se elimina en
-  la misma migración; abre y cierra la puerta firmada. Prueba primero:
+  la misma migración; abre y cierra la puerta firmada. Parte del
+  `cerrar_aviso` que deja R10, que cierra el caso de la cola del equipo con
+  `cerrada_por_el_negocio`; la firma nueva es una puerta nueva y llama a
+  `nucleo.preparar_puerta`. Prueba primero:
   «cinco pasan y dos siguen», «cerrar para corregir no cambia ninguna», «el
   mismo op_id cierra una vez y devuelve el mismo número» y «el mismo op_id
   con otro motivo da CV051». Necesita: T19. Cumple: RF-TAL-23.
-  Hecho cuando: las cuatro pruebas pasan.
+  Hecho cuando: las cuatro pruebas pasan y las de la cola del equipo de R10
+  siguen pasando.
 - [ ] T21 Terminar lo que se corrige: `cerrar_aviso` con «terminó» sobre un
   aviso con el plazo abierto vacía `corregir_hasta` y les avisa a las
   enviadas. Prueba primero: «el negocio decide no publicarlo y el cierre llega
@@ -196,11 +205,14 @@ su número.
   `exponer_aviso` como envoltorio. Vacía `corregir_hasta` en la misma
   escritura que vuelve visible el aviso, escribe lo público sin la cuenta de
   quien publica, y `fijar_lo_que_se_leia` abre y cierra la puerta firmada.
+  Parte del `exponer_aviso` que deja R10: volver a publicar deja vacío
+  `vaciado_en`.
   Prueba primero: `avisos-estados-imposibles.test.ts`, «un aviso no vuelve a
   la vista sin fijar lo que se leía», y `aviso-publicado-personal.test.ts`,
   «lo público no guarda la cuenta de quien publica ni la del equipo».
   Necesita: T27. Cumple: RF-TAL-23, RF-TAL-04.
-  Hecho cuando: las dos pruebas pasan.
+  Hecho cuando: las dos pruebas pasan y las de RF-TAL-20 de R10 siguen
+  pasando.
 - [ ] T29 `publicar_aviso` con el camino gratis: dentro del plazo para corregir
   y sin cola del equipo no gasta y conserva `vence_en` y `publicado_en`; fuera
   de él, renueva y fija lo que se leía. Su `op_id` guarda la huella, como las
@@ -245,17 +257,18 @@ su número.
 ## Solicitud 5: el servidor y la web
 
 - [ ] T36 Cuántas siguen esperando: `empleo.quienes_esperan` (hasta 50
-  avisos, con la puerta firmada abierta y cerrada) y `GET /api/talento/avisos` con `corregirHasta`, `quienesEsperan` y el id de
+  avisos, con la puerta firmada abierta y cerrada, sin contar lo
+  `eliminado`) y `GET /api/talento/avisos` con `corregirHasta`, `quienesEsperan` y el id de
   cada opción. Prueba primero: «el número baja cuando el negocio responde a
   Me interesa». Necesita: T35. Cumple: RF-TAL-23, RF-TAL-12.
   Hecho cuando: esa prueba pasa.
 - [ ] T37 Avisos parecidos: `GET /api/talento/publico/avisos?oficio=`, del
-  mismo oficio en el mismo país, con su copia en el borde por oficio. La
-  consulta se acota a lo publicado dentro de los días de publicación más
-  largos de la política: lo vencido sigue `visible` en la tabla, y sin ese
-  tope un oficio poco común recorre toda la historia (unos 3,6 millones de
-  avisos en tres años). Prueba primero: «filtra por oficio y no cruza de
-  país». Necesita: T35. Cumple: RF-TAL-23.
+  mismo oficio en el mismo país, con su copia en el borde por oficio. Parte
+  de la consulta acotada que exporta R10 (solicitud 5), con
+  `empleo.dias_de_publicacion_mas_largos()`: lo vencido sigue `visible` en la
+  tabla, y sin ese tope un oficio poco común recorre toda la historia (unos
+  3,6 millones de avisos en tres años). Prueba primero: «filtra por oficio y
+  no cruza de país». Necesita: T35. Cumple: RF-TAL-23.
   Hecho cuando: esa prueba pasa y el plan de la consulta usa el tope.
 - [ ] T38 Web, cerrar (`editar-aviso.tsx`): el motivo, la vista previa que
   dice a cuántas y qué leen, el botón que dice lo que hace y el número real
