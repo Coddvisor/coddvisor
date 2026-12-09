@@ -408,7 +408,7 @@
           <aside class="pegado">
             ${citaT}
             <section class="tarjeta bloque"><h3>El aviso</h3><p class="cifra" style="font-size:20px">${C.pagoLargo(a)}</p><p class="chico medio">${esc(a.horario)}.</p><a class="enlace chico" href="#aviso-${a.id}">Ver el aviso${ic('der', 'ic-16')}</a></section>
-            ${lee === 'quedo' || p.quitada ? '' : C.TERMINADAS.includes(lee) ? `<button class="enlace enlace-peligro" data-accion="quitar-p" data-id="${p.id}">Quitar de mi lista</button>` : `<button class="enlace enlace-peligro" data-accion="retirar" data-id="${p.id}">Retirar mi postulación</button>`}
+            ${lee === 'quedo' || lee === 'cerrada' || p.quitada ? '' : ['cerro', 'vencio'].includes(lee) ? `<button class="enlace enlace-peligro" data-accion="quitar-p" data-id="${p.id}">Quitar de mi lista</button>` : `<button class="enlace enlace-peligro" data-accion="retirar" data-id="${p.id}">Retirar mi postulación</button>`}
           </aside>
         </div></div>`,
       despues: (r) => { const m = r.querySelector('#msgs'); if (m) m.scrollTop = m.scrollHeight; },
