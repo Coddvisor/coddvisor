@@ -1,0 +1,208 @@
+# R12 La web de Talento con el diseño aprobado
+
+Autor: FE
+Fecha: 2026-12-09
+Cumple: RF-TAL-19, EX-08, EX-10, EX-17, EX-18, EX-20, EX-26
+
+## Para qué
+
+El 7-dic-2026 la fundadora aprobó la maqueta del rediseño
+(`prototipos/talento-rediseno/`) como el diseño de Talento. Hoy solo la lleva
+el prototipo que se ve en talento.coddvisor.com. La web real es la que se abre
+al público cuando se cumpla «La lista para abrir». Tiene la letra y los colores
+de la marca, pero otro armado. Todo va en una sola columna angosta, sin menú y
+sin barra de abajo en el celular. Tampoco tiene la lista y el detalle lado a
+lado.
+
+Ejemplo: Rosa, de la Panadería Trigo Dorado, prueba el prototipo con su
+encargado. Revisa a quienes postulan con la lista a la izquierda y la ficha a
+la derecha. El día que Talento abre, entra a la web real y encuentra otra
+pantalla. Lo que aprendió no le sirve, y el diseño aprobado nunca llegó al
+público.
+
+Esta ronda lleva el diseño aprobado a la web real antes de abrir. Cambia cómo
+se ve y cómo se ordena cada pantalla. No cambia lo que hace: ninguna regla de
+Talento cambia, y el servidor entrega lo mismo que hoy.
+
+Las decisiones y su porqué: `../../propuestas/talento.md`, «Lo que se decidió
+el 9 de diciembre de 2026: la web real con el diseño aprobado (R12)».
+
+## Quién lo usa
+
+- **Quien busca trabajo**, casi siempre desde un celular de gama baja. Ve la
+  misma portada, el mismo aviso y el mismo camino de su postulación que en el
+  prototipo.
+- **El negocio**, del dueño al encargado de un local. Usa Mis avisos, publica
+  y revisa a quienes postulan con el armado de la maqueta.
+- **El equipo de Coddvisor**, en la cola que revisa avisos. La maqueta no la
+  dibuja: se arma con las mismas piezas.
+- **Quien construye la próxima pantalla de Talento.** Encuentra cada pieza
+  hecha una sola vez y no dibuja la suya.
+
+## Lo que hace
+
+### 1. El marco de cada página
+
+- **La cabecera cobalto** con la firma de Talento que eligió la fundadora, la
+  franja de siete tonos y el pie oscuro.
+- **Un menú para cada lado, que marca dónde está la persona** (EX-26). En el
+  celular va en una barra abajo. Lleva solo lo que ya existe:
+  - quien busca trabajo: Avisos y Mis postulaciones;
+  - el negocio: Mis avisos y Su equipo, según lo que su papel le deja, y el
+    botón «Publicar»;
+  - la visita: Avisos, Para negocios y Entrar. «Para negocios» es la página
+    de Entrar en su versión para negocios, con lo que hoy dice la portada al
+    negocio. Después de entrar, cada quien llega a donde llega hoy.
+- **El menú de la cuenta** junto a sus iniciales: Mi perfil, Mi cuenta y Salir.
+- **Cada página sigue diciendo** «Coddvisor Talento» completo, la línea de
+  servicio privado y el enlace al libro de reclamaciones (RF-TAL-19).
+- **Los anchos de la maqueta en la computadora.** Lo que hoy vive en una
+  columna angosta pasa a la página ancha, a la angosta o a la de entrar, como
+  su par.
+- **Claro y oscuro**, como la maqueta.
+- **La carga, el error, «no existe» y «ya no tiene acceso»** van dentro del
+  marco, con las piezas de la maqueta.
+
+### 2. Quien busca trabajo
+
+| Pantalla de hoy | Su par en la maqueta | Lo que cambia | Lo que no se pierde |
+|---|---|---|---|
+| La portada y la lista de avisos | Avisos | La portada oscura con su título y su bajada. La tarjeta de cada aviso con el pago primero y grande. La lista y el aviso elegido lado a lado en la computadora. Lo que hoy le dice al negocio pasa a «Para negocios» | Varias opciones por aviso, cada una con su sueldo. «Ver más». La tarjeta no dice qué negocio está detrás (RF-TAL-07) |
+| Un aviso | Un aviso | «Volver a los avisos». El pago grande. Un bloque con ícono para cada cosa que el aviso ya trae: lo que hará, qué le piden y sus opciones. El pie con «Quiero postular» | La insignia «RUC activo y habido». «Negocio de una persona» si el RUC es de una persona. Reportar sin cuenta (RF-TAL-17) |
+| Postular | El panel «Postular a…», encima del aviso | El panel lateral encima del aviso, con su pie y su «Cerrar» | Revisar el perfil antes de abrir. Elegir la opción. El consentimiento vigente. Postular una sola vez aunque falle la red |
+| Mis postulaciones | Mis postulaciones | El cupo como barra. Filas que se tocan enteras, con su situación y lo que sigue | Cuándo se libera un lugar si el cupo está lleno. «Ver más». La pantalla vacía con «Buscar trabajos» |
+| Una postulación | Una postulación | Dos columnas en la computadora. El camino de la postulación con sus hitos. La situación junto al título. La cita y el aviso a la derecha | La entrevista con su versión. La dirección solo con la entrevista aceptada (RF-TAL-11). Cuándo vio su celular el negocio. Silenciar y bloquear. Lo que envió. Retirar y reportar |
+| Mi perfil | Mi perfil | Una sección por tarjeta. «Así le ven los negocios» y lo que falta, a la derecha | La fecha de nacimiento. Volver al aviso al completar. No pisar lo que cambió en otra pestaña |
+| Mi cuenta | Mi cuenta | La página angosta con su encabezado | Su negocio. Olvidar mis datos (RF-TAL-16). Salir |
+| Entrar | Entrar | La tarjeta centrada de la maqueta, solo con Google, como decidió el prototipo | El error de Google dicho en palabras del dueño, con «Reintentar» |
+| La conversación | El chat de una postulación | El chat de la maqueta | El aviso fijo de cuidado. Solo lectura si se cerró o si bloqueó al negocio |
+| Reportar | Reportar | El diálogo de la maqueta | Los motivos de la lista cerrada. Siempre responde «se recibió» |
+
+El camino de una postulación usa las etapas de Talento: enviada, le interesa,
+entrevista y respuesta. La maqueta muestra una etapa «Vista» que la persona no
+tiene hoy.
+
+### 3. El negocio y el equipo de Coddvisor
+
+| Pantalla de hoy | Su par en la maqueta | Lo que cambia | Lo que no se pierde |
+|---|---|---|---|
+| Abrir su negocio | No tiene. Se arma con la tarjeta de Entrar | La tarjeta centrada, con su frase | Un RUC que ya tiene negocio no abre otro. La zona horaria, solo si el país tiene varias |
+| Mis avisos, que es también el inicio del negocio | Mis avisos | El encabezado con «Publicar». La tabla con su menú en cada fila. El estado de cada aviso con ícono | En revisión, pausado por el RUC y no publicado con su motivo. Lo que el papel de cada persona le deja hacer |
+| Publicar o cambiar un aviso | Publicar | Una sola pantalla, con sus pasos numerados y «Así se verá» al lado. «Así se verá» es la misma tarjeta de la lista | Varias opciones por aviso. El oficio. «Pide experiencia». El mínimo que decide el servidor. Guardar sin publicar. No pisar lo que otro guardó |
+| Postulantes y una persona | Postulantes | La lista y la ficha lado a lado en la computadora, y la ficha en un panel en el celular. Las columnas por etapa como segunda vista. Invitar a una entrevista en un diálogo | Abrir una ficha gasta una lectura y se dice antes (RF-TAL-10). El orden es de la más reciente a la más antigua (RF-TAL-21). «Para la próxima». Ver el celular, anotado cada vez |
+| Su equipo | Equipo | La tabla con las iniciales de cada persona, e «Invitar» arriba | Los papeles por local. El segundo paso. La invitación como enlace que vence. Suspender, devolver el acceso y dar de baja |
+| La invitación a un equipo | No tiene. Se arma con la tarjeta de Entrar | La tarjeta centrada | Entrar con Google y volver a la invitación. Los casos de invitación ya aceptada o vencida |
+| La cola del equipo de Coddvisor | No tiene | Se arma con las mismas piezas: tabla, estados con ícono y avisos con tono. Se llama «Revisión de avisos», para no confundirla con «Su equipo» del negocio | El segundo paso. Quien no es del equipo no ve nada |
+
+### 4. Una sola forma de cada pieza
+
+- **Cada pieza de la maqueta que usan dos pantallas o más se hace una sola
+  vez**, para todo Coddvisor (EX-08). Ninguna pantalla dibuja la suya.
+- **Las piezas que faltan hoy:**
+  - el marco con su menú, la barra de abajo y el encabezado de cada página;
+  - los avisos con tono, los estados con ícono, las píldoras, las fichas y
+    las iniciales en un círculo;
+  - la tabla, la lista y el detalle lado a lado, y las dos columnas;
+  - el diálogo con formulario y el mensaje pasajero;
+  - la tarjeta del aviso, el camino de una postulación, la barra del cupo y
+    la pantalla vacía con ícono;
+  - unos veinte íconos.
+- **Un solo botón ámbar por pantalla** (EX-10).
+- **El mensaje pasajero lleva «Deshacer» solo cuando a nadie le llegó nada**
+  (EX-11). Responder a una persona no se deshace: un mensaje que salió no se
+  recoge (R8).
+
+### 5. La maqueta y el prototipo dicen lo mismo que los requerimientos
+
+En cinco puntos la maqueta contradice un requerimiento aprobado. Manda el
+requerimiento. La maqueta se corrige, y el prototipo también donde los tiene:
+
+1. **La tarjeta de la lista pública no dice qué negocio está detrás**
+   (RF-TAL-07). El nombre y la insignia salen en el aviso.
+2. **La lista de postulantes no abre sola ninguna ficha**, y dice antes que
+   abrir una gasta una lectura del día (RF-TAL-10).
+3. **Postulantes no tiene «Ordenar por» ni «N de M requisitos»** (RF-TAL-21).
+   Contar requisitos cumplidos es ponerle un puntaje a la persona.
+4. **Cada página dice «Coddvisor Talento» completo y la línea de servicio
+   privado** (RF-TAL-19).
+5. **Responder a una persona no ofrece «Deshacer»** (R8).
+
+## Lo que cumple
+
+- **RF-TAL-19:** cada página dice «Coddvisor Talento», la línea de servicio
+  privado y el libro de reclamaciones, y no tiene faltas de accesibilidad.
+- **EX-08:** una sola forma de cada cosa.
+- **EX-10:** una acción principal por pantalla.
+- **EX-17:** los colores, las letras y los espacios son medidas con nombre.
+  Ninguna pantalla escribe uno a mano.
+- **EX-18:** se lee y se toca sin esfuerzo, en claro y en oscuro.
+- **EX-20:** la velocidad se mide en el Android de gama baja de referencia.
+- **EX-26:** el menú marca dónde está la persona, también en el celular.
+- **Nada de lo que dicen RF-TAL-07, RF-TAL-10, RF-TAL-11, RF-TAL-16, RF-TAL-17
+  y RF-TAL-21 cambia.** Sus pruebas siguen pasando.
+
+## Fuera de alcance
+
+- **Lo que pide datos que el servidor no guarda.** Cada pieza es su propia
+  ronda, con su requerimiento. Quedan anotadas en `../../propuestas/talento.md`:
+  - quien busca trabajo:
+    - buscar y filtrar la lista, y las cifras de la portada;
+    - Mi camino, Guardados, Novedades con su campana, y buscar con Ctrl K;
+    - en un aviso: las fotos, el mapa y los bloques que no tienen datos;
+    - en Mi perfil: estudios, documentos, el CV y dónde trabajó;
+    - filtrar Mis postulaciones por situación;
+    - volver al aviso después de entrar;
+  - el negocio:
+    - el inicio con «Por resolver», y «Postulantes» como atajo en el menú;
+    - las cifras de Mis avisos: vistas, cuántos postulan y cuántos son
+      nuevos;
+    - Planes y pagos, y Mi negocio;
+    - en Publicar: requisitos, beneficios, preguntas, turno, jornada y
+      modalidad;
+    - contratar, el primer día y valorar.
+- **La etapa 4 de la maqueta.** Mi gente, el cartel con su código, las notas
+  y las etiquetas, y responder a varias personas a la vez. También varias
+  sedes, la página pública del negocio y la reserva.
+- **Cerrar un aviso con su motivo y lo que lee la persona.** Llegan con R8
+  (`../r8-cerrar-un-aviso/`). La que se una después usa las piezas de la
+  otra.
+- **Cambiar una regla de Talento o lo que entrega el servidor.**
+- **La aplicación del teléfono.**
+- **La etapa 3 del prototipo.** Sigue por su lado, salvo los cinco puntos de
+  arriba.
+
+## Terminado cuando
+
+- **Cada pantalla de la web real se ve como su par en la maqueta.** Lado a
+  lado, a 360 y a 1280 px, tiene las mismas piezas, el mismo orden y los
+  mismos cortes. Las únicas diferencias son de datos, de lo que queda fuera de
+  alcance o de los cinco puntos donde manda el requerimiento. Cualquiera
+  puede repetir esa comparación.
+- **La maqueta, y el prototipo donde los tiene, dicen lo mismo que los cinco
+  requerimientos.**
+- **Nada de lo que la web real hace hoy se pierde.** Sus pruebas de punta a
+  punta pasan y comprueban lo mismo que hoy.
+- **Nadie necesita ayuda.** En esas pruebas, una persona postula desde el
+  celular sin ayuda, y un dueño publica y responde sin ayuda.
+- **Ninguna pantalla escribe un color, un tamaño ni una clase.** Cada pieza
+  nueva tiene su historia en claro y en oscuro.
+- **Cada página pasa las dos revisiones:** la de accesibilidad (RF-TAL-19) y
+  la de pantallas a 375 px, en claro y en oscuro.
+- **La velocidad queda medida.** En el Android de gama baja de referencia, la
+  web abre y responde a un toque dentro de lo que pide EX-20.
+- **«La lista para abrir» lleva esta ronda.** Cada pieza que quedó fuera por
+  falta de datos está anotada como ronda candidata.
+
+## Dudas
+
+Ninguna.
+
+## Aclaraciones
+
+- ¿Qué manda cuando la maqueta contradice un requerimiento aprobado? Manda el
+  requerimiento, y la maqueta se corrige para decir lo mismo. FE, 2026-12-09.
+- ¿Qué hace la ronda con las piezas que piden datos que el servidor no
+  guarda? Viste con la maqueta solo lo que la web real ya hace. Cada pieza con
+  datos nuevos es su propia ronda, con su requerimiento. FE, 2026-12-09.
+- ¿Tiene que estar lista antes de abrir Talento al público? Sí: entra en «La
+  lista para abrir». FE, 2026-12-09.
