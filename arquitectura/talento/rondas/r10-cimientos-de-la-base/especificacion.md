@@ -2,7 +2,8 @@
 
 Autor: FE
 Fecha: 2026-12-09
-Cumple: RNF-SEG-01, RF-TAL-05, RF-TAL-06, RF-TAL-07, RF-TAL-11, RF-TAL-13, RF-TAL-14, RF-TAL-16, RF-TAL-17, RF-TAL-20, RF-TAL-21, RF-TAL-22, BD-03, BD-08, BD-11, BD-13, BD-14, BD-15
+Cumple: RNF-SEG-01, RF-TAL-02, RF-TAL-05, RF-TAL-06, RF-TAL-07, RF-TAL-11, RF-TAL-13, RF-TAL-14, RF-TAL-16, RF-TAL-17, RF-TAL-20, RF-TAL-21, RF-TAL-22, BD-03, BD-08, BD-11, BD-13, BD-14, BD-15, RF-NEG-03
+Aprobó: FE, 2026-12-09
 
 ## Para qué
 
@@ -26,12 +27,13 @@ postulaciones de todas las personas. Después de esta ronda, la base misma se
 lo impide, y una prueba lo nota antes de unir el cambio.
 
 La decisión y su porqué: `../../propuestas/talento.md`, «Lo que se decidió el
-9 de diciembre de 2026: los cimientos antes de migrar».
+9 de diciembre de 2026: los cimientos antes de migrar». Lo que se decidió al
+aclararla, en la misma propuesta: «los cimientos de la base (R10)».
 
 ## Quién lo usa
 
-- **Nadie lo ve en pantalla.** Ninguna pantalla cambia, salvo lo que decida
-  la duda 1. Lo sienten los negocios y las personas: lo de cada uno queda
+- **Casi nadie lo ve en pantalla.** Solo cambia lo que lee quien llega con
+  un RUC que ya usa otro negocio (punto 9). Lo sienten los negocios y las personas: lo de cada uno queda
   protegido por la base, no solo por el programa.
 - **El equipo de Coddvisor en la cola** (RF-TAL-06 y RF-TAL-17), que lee sus
   casos con palabras que dicen lo que pasó.
@@ -82,11 +84,15 @@ La decisión y su porqué: `../../propuestas/talento.md`, «Lo que se decidió e
    equipo. Hoy se guardan al revés, como «aprobada» y «rechazada», y
    «retirada» quiere decir que el negocio cerró su aviso. Un reporte de
    avisos retirados contaría los que cerró el negocio.
-8. **El «día» de los reportes se cuenta de una sola forma** para los dos
-   topes de RF-TAL-17 (duda 2). Hoy el tope por cuenta mira las últimas 24
-   horas, y el tope por aviso, el día UTC, que en el Perú empieza a las 7 de
-   la noche.
-9. **Un RUC, un negocio**, si la duda 1 lo decide así.
+8. **El «día» de los reportes es el del calendario del país** para los dos
+   topes de RF-TAL-17, como ya cuentan las lecturas: en el Perú empieza a la
+   medianoche de Lima. Hoy el tope por cuenta mira las últimas 24 horas, y el
+   tope por aviso, el día UTC, que en el Perú empieza a las 7 de la noche.
+9. **Un RUC, un negocio.** Un RUC tiene un solo negocio activo en cada país.
+   Así nadie multiplica las publicaciones del plan (RF-TAL-05) ni vuelve a
+   empezar con otro negocio después de que el equipo le retira un aviso.
+   Quien llega con un RUC que ya usa otro negocio lee que le pida a su dueño
+   que lo invite (RF-TAL-18). Toca los dos productos.
 10. **RF-TAL escribe cada regla que la base hace cumplir**, con su caso y su
     prueba. Hoy la base las cumple y sus pruebas existen, pero quien lee solo
     RF-TAL no sabe que están:
@@ -112,7 +118,7 @@ La decisión y su porqué: `../../propuestas/talento.md`, «Lo que se decidió e
 - **RNF-SEG-01**: cada negocio ve solo lo suyo también dentro de las puertas,
   en la base real, y una prueba lo nota.
 - **RF-TAL-17**: la cola del equipo con sus palabras, el «día» de los dos
-  topes contado de una forma, y un reporte que no se nota en el aviso.
+  topes en el calendario del país, y un reporte que no se nota en el aviso.
 - **RF-TAL-11, RF-TAL-13 y RF-TAL-14** suman los casos de las reglas que la
   base ya hace cumplir. RF-TAL-11 cambia su «De fábrica».
 - **RF-TAL-21 y RF-TAL-22**: sus primeras pruebas.
@@ -123,9 +129,9 @@ La decisión y su porqué: `../../propuestas/talento.md`, «Lo que se decidió e
 - **RF-TAL-16**: lo de una persona olvidada, escrito de una sola manera.
 - **BD-03, BD-08, BD-11, BD-13 y BD-14**: los arreglos de las reglas de la
   base. **BD-15**: la foto no edita la historia.
-- Si la duda 1 dice sí, cambian **RF-TAL-02** y **RF-NEG-03**. RF-NEG-03 es de
-  la ola 0, abierta: lo aprueba un administrador del repositorio y recalcula
-  la estimación de la ola.
+- **RF-TAL-02** y **RF-NEG-03** cambian: un RUC, un negocio. RF-NEG-03 es de
+  la ola 0, que está abierta: lo aprueba un administrador del repositorio y
+  recalcula la estimación de la ola.
 
 ## Fuera de alcance
 
@@ -165,20 +171,17 @@ La decisión y su porqué: `../../propuestas/talento.md`, «Lo que se decidió e
 
 ## Dudas
 
-1. [NECESITA ACLARACIÓN: ¿Un RUC, un negocio? Hoy el mismo RUC puede abrir
-   varios negocios. Así se multiplican las publicaciones del plan
-   (RF-TAL-05), y un negocio con un aviso retirado empieza de cero con otro.
-   Recomendado: sí, un solo negocio activo por RUC y país. Quien llegue con un
-   RUC ya usado lee que le pida a su dueño que lo invite (RF-TAL-18). Toca los
-   dos productos.]
-2. [NECESITA ACLARACIÓN: ¿El «día» de los dos topes de reportes es el del
-   calendario del país? En el Perú empezaría a la medianoche de Lima.
-   Recomendado: sí, como ya cuentan las lecturas.]
+Ninguna: se aclararon el 9-dic-2026.
 
 ## Aclaraciones
 
-- Deducido al especificar, sin preguntar, y se confirma al aprobar
-  (2026-12-09):
+- ¿Un RUC, un negocio? Sí: un solo negocio activo por RUC y país. Quien
+  llega con un RUC ya usado lee que le pida a su dueño que lo invite
+  (RF-TAL-18). Toca también el sistema (RF-NEG-03). FE, 2026-12-09.
+- ¿El «día» de los dos topes de reportes es el del calendario del país? Sí,
+  como ya cuentan las lecturas: en el Perú empieza a la medianoche de Lima.
+  FE, 2026-12-09.
+- Deducido al especificar, sin preguntar, y confirmado por FE el 2026-12-09:
   - una persona olvidada queda `eliminado` en todo lo suyo, también su
     postulación, porque RF-TAL-21 la saca de la lista del negocio y
     `eliminado` es lo que ya no se muestra. Deja de contar en los números del

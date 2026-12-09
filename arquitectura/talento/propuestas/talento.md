@@ -454,6 +454,26 @@ avisos no entregan el celular. La fundadora decidió cuatro puntos:
    volver de «Esta vez no» a «Esperando respuesta». Hoy hay 19 lugares que
    cambian ese estado y solo dos lo revisaban.
 
+## Lo que se decidió el 9 de diciembre de 2026: los cimientos de la base (R10)
+
+R10 arregla lo que encontró la revisión de la base antes de que una base real
+reciba datos (`../rondas/r10-cimientos-de-la-base/`). Al aclararla, la
+fundadora decidió dos puntos que siguen después de la ronda:
+
+1. **Un RUC, un negocio.** Un RUC tiene un solo negocio activo en cada país.
+   Quien llega con un RUC que ya usa otro negocio no abre uno nuevo: lee que
+   le pida a su dueño que lo invite (RF-TAL-18). Así nadie multiplica las
+   publicaciones del plan ni vuelve a empezar después de que el equipo le
+   retira un aviso. Vale también para el sistema (RF-NEG-03).
+2. **El «día» de los reportes es el del calendario del país**, para los dos
+   topes de RF-TAL-17, como ya cuentan las lecturas. En el Perú empieza a la
+   medianoche de Lima.
+
+Además confirmó tres deducciones: lo de una persona olvidada queda eliminado
+en todo, también su postulación, y deja de contar en los números del aviso;
+las pruebas de RF-TAL-21 y RF-TAL-22 entran en R10; y partir las lecturas
+anotadas por fecha sigue en «La lista para abrir».
+
 ## Lo que encontró la investigación
 
 Se revisaron las bolsas de trabajo del Perú y de otros países, sus precios, sus
