@@ -759,7 +759,7 @@
   "c-emp /empresa": {
     "acciones": ["llamar-mi-gente","renovar"],
     "formularios": [],
-    "enlaces": ["#/empresa/aviso/:id","#/empresa/avisos","#/empresa/planes","#/empresa/postulante/:id","#/empresa/postulantes","#/empresa/publicar"]
+    "enlaces": ["#/empresa/aviso/:id","#/empresa/avisos","#/empresa/datos","#/empresa/planes","#/empresa/postulante/:id","#/empresa/postulantes","#/empresa/publicar"]
   },
   "c-emp /empresa/avisos": {
     "acciones": ["cerrar-aviso","compartir"],
@@ -1542,7 +1542,7 @@
   "c-emp5 /empresa": {
     "acciones": ["renovar"],
     "formularios": [],
-    "enlaces": ["#/empresa/aviso/:id","#/empresa/avisos","#/empresa/planes","#/empresa/postulantes","#/empresa/publicar"]
+    "enlaces": ["#/empresa/aviso/:id","#/empresa/avisos","#/empresa/datos","#/empresa/planes","#/empresa/postulantes","#/empresa/publicar"]
   },
   "c-emp5 /empresa/avisos": {
     "acciones": ["cerrar-aviso","compartir"],

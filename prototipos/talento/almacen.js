@@ -7,7 +7,7 @@
 (function () {
   'use strict';
   var D = window.TALENTO_DATOS;
-  var CLAVE = 'coddvisor-talento-prototipo-v12'; // v12: las pruebas que suben de nivel: Ficha RUC, firma con DNI electrónico y señales sin RUC (10-dic-2026). v11: primer día y semana, Entrega 1: lo acordado, la víspera, la mañana y la llegada (6-dic-2026). v10: Su próximo paso, la libreta del negocio, ¿Qué busca hoy?, primer día y Mi camino (6-dic-2026). v9: las palabras del 6-dic-2026: todo «no» lleva motivo y paso, «Llegué y no me recibieron», la asistencia con espejo y el periodo de prueba. v8: postular con criterio, los tres toques, la cita, los sellos y Mi gente (5-dic-2026). v7: el celular se confirma por WhatsApp, sin entrar por correo ni cotejar el nombre de un RUC 10 (1-dic-2026). v6: planes con derechos, pagos con estados y datos más grandes (1-dic-2026). v5: la campana de avisos, por la página y por correo (30-nov-2026). v4: valoración de quien trabajó con un negocio (30-nov-2026). v3: mapa con zona aproximada, tipo de local y cargos (30-nov-2026). v2: verificación del negocio, lugar y opciones del aviso (28-nov-2026)
+  var CLAVE = 'coddvisor-talento-prototipo-v13'; // v13: la Ficha RUC es obligatoria, con un mes de plazo; al vencer, los avisos se pausan (10-dic-2026). v12: las pruebas que suben de nivel: Ficha RUC, firma con DNI electrónico y señales sin RUC (10-dic-2026). v11: primer día y semana, Entrega 1: lo acordado, la víspera, la mañana y la llegada (6-dic-2026). v10: Su próximo paso, la libreta del negocio, ¿Qué busca hoy?, primer día y Mi camino (6-dic-2026). v9: las palabras del 6-dic-2026: todo «no» lleva motivo y paso, «Llegué y no me recibieron», la asistencia con espejo y el periodo de prueba. v8: postular con criterio, los tres toques, la cita, los sellos y Mi gente (5-dic-2026). v7: el celular se confirma por WhatsApp, sin entrar por correo ni cotejar el nombre de un RUC 10 (1-dic-2026). v6: planes con derechos, pagos con estados y datos más grandes (1-dic-2026). v5: la campana de avisos, por la página y por correo (30-nov-2026). v4: valoración de quien trabajó con un negocio (30-nov-2026). v3: mapa con zona aproximada, tipo de local y cargos (30-nov-2026). v2: verificación del negocio, lugar y opciones del aviso (28-nov-2026)
   var DIA_MS = 86400000;
   var PS = D.proximoPaso.primeraSemana; // primer día y semana (6-dic-2026)
 
@@ -74,6 +74,9 @@
       correlativos: { boleta: 0, factura: 0 }, // el número del último comprobante de ejemplo de cada serie
       suscripciones: [], // libro: cada plan pagado, con su desde y su hasta; nunca se borra
       alertas: [{ postulanteId: 'p-demo', oficio: 'panaderia', canal: 'pagina' }],
+      // Desde cuándo la Ficha RUC es obligatoria. Quien ya estaba verificado cuenta su plazo desde aquí. En el
+      // prototipo, unos días antes de hoy, para ver el plazo corriendo; en el sistema real, la fecha de la regla.
+      fichaRucObligatoriaDesde: h - 5,
       leidos: {},   // por cuenta: las claves de los avisos que ya abrió
       canales: {},  // por cuenta: si quiere el correo y a qué dirección
     };
@@ -563,6 +566,28 @@
   // ---------- La verificación del negocio ----------
   function verificada(e) { return !!(e && e.verificacion && e.verificacion.estado === 'verificada'); }
   function conRuc(e) { return verificada(e) && e.verificacion.camino === 'ruc'; }
+  // El plazo de la Ficha RUC obligatoria: null si no aplica (sin RUC, ya la envió o no es obligatoria). Corre desde
+  // que verificó o desde que empezó la regla, lo que pase después (10-dic-2026).
+  function plazoFichaRuc(e) {
+    var F = D.verificacion.pruebas.fichaRuc;
+    if (!F.obligatoria || !conRuc(e) || e.verificacion.fichaRuc) return null;
+    var v = e.verificacion, base = Math.max(v.revisada != null ? v.revisada : v.enviada, estado.fichaRucObligatoriaDesde || 0);
+    var vence = base + F.diasDePlazo;
+    return { vence: vence, quedan: vence - estado.hoy, vencido: vence <= estado.hoy };
+  }
+  function fichaRucVencida(e) { var p = plazoFichaRuc(e); return !!(p && p.vencido); }
+  // Publicar, renovar y corregir piden un negocio verificado y, con RUC, la Ficha a tiempo.
+  function puedePublicar(e) { return verificada(e) && !fichaRucVencida(e); }
+  // Al llegar la Ficha, sus avisos pausados vuelven. Los que vencieron mientras tanto quedan vencidos.
+  function reanudarAvisos(e) {
+    var h = estado.hoy;
+    estado.avisos.forEach(function (a) {
+      if (a.empresaId !== e.id || a.estado !== 'pausado') return;
+      if (a.vence <= h) { a.estado = 'vencido'; a.historial.push({ fecha: a.vence, texto: 'Venció' }); return; }
+      a.estado = 'activo'; a.pausadoEl = null;
+      a.historial.push({ fecha: h, texto: 'Volvió: llegó la Ficha RUC' });
+    });
+  }
   function enRevision(e) { return !!(e && e.verificacion && e.verificacion.estado === 'en_revision'); }
   // Lo que diría SUNAT de un RUC. En el prototipo, del padrón de prueba; un RUC con forma
   // válida que no está en él se toma como activo y habido.
@@ -1978,9 +2003,15 @@
   function aplicarReglas() {
     var h = estado.hoy;
     estado.avisos.forEach(function (a) {
-      if (a.estado === 'activo' && a.vence <= h) {
+      if ((a.estado === 'activo' || a.estado === 'pausado') && a.vence <= h) {
         a.estado = 'vencido';
         a.historial.push({ fecha: a.vence, texto: 'Venció' });
+      }
+      // Pasó el plazo de la Ficha RUC: el aviso se pausa. Nadie lo ve ni postula; quien ya postuló sigue
+      // esperando, y el negocio puede responderle.
+      if (a.estado === 'activo' && fichaRucVencida(empresa_(a.empresaId))) {
+        a.estado = 'pausado'; a.pausadoEl = h;
+        a.historial.push({ fecha: h, texto: 'Pausado: falta la Ficha RUC' });
       }
       // Lo cerrado para corregir que no se publicó en su plazo queda cerrado desde ese día. A quien esperaba no se
       // le escribe: su postulación ya se lee cerrada (lecturaDe).
@@ -2564,6 +2595,7 @@
   window.TalentoAlmacen = {
     leer: leer, guardar: guardar, cambiar: cambiar, deshacer: deshacer, reiniciar: reiniciar,
     get estado() { return estado; }, nuevoId: nuevoId, aplicarReglas: aplicarReglas,
+    plazoFichaRuc: plazoFichaRuc, fichaRucVencida: fichaRucVencida, puedePublicar: puedePublicar, reanudarAvisos: reanudarAvisos,
     moverEtapa: moverEtapa, agregarMensaje: agregarMensaje,
     aviso: aviso, empresa: empresa_, postulante: postulante, postulacion: postulacion, cuenta: cuenta,
     postulanteDeCuenta: postulanteDeCuenta, empresaDeCuenta: empresaDeCuenta, mensajesDe: mensajesDe,

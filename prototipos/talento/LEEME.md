@@ -519,11 +519,13 @@ negocio. Un trabajo de menos de 7 días se cuenta en días, no en «1 semanas».
 
 La propuesta
 [talento-verificacion-gratuita.md](../../arquitectura/talento/propuestas/talento-verificacion-gratuita.md)
-suma pruebas gratuitas encima de los cuatro filtros. Todavía no está decidida.
-Los datos usan la clave `v12`: quien abrió antes el prototipo empieza de nuevo.
+suma pruebas gratuitas encima de los cuatro filtros. La Ficha RUC es obligatoria,
+con un mes de plazo (decidido el 10-dic-2026); lo demás sigue por decidir.
+Los datos usan la clave `v13`: quien abrió antes el prototipo empieza de nuevo.
 
-38. **La Ficha RUC.** «Ver como: Rosa» y abra «Mi negocio». En «Verificación
-    del negocio» está «Sume la Ficha RUC de SUNAT», con los pasos y una
+38. **La Ficha RUC.** «Ver como: Rosa». El inicio del negocio le pide «Envíe
+    su Ficha RUC de SUNAT»: es obligatoria y le quedan 25 días. En «Mi
+    negocio», «Verificación del negocio» dice hasta cuándo, con los pasos y una
     dirección de correo de un solo uso. «Prototipo: llegó la Ficha de otro
     RUC» no cambia nada. «Prototipo: llegó la Ficha firmada» cambia la
     insignia a «Ficha RUC enviada desde SUNAT», y la suma a «Qué revisó
@@ -543,6 +545,12 @@ Los datos usan la clave `v12`: quien abrió antes el prototipo empieza de nuevo.
 41. **Las frases del robo de identidad.** Un mensaje que pide «foto del DNI»,
     «selfie» o «clave SOL» levanta la alerta de estafa, igual que uno que
     pide plata.
+42. **El plazo vence.** «Empezar de cero», «Ver como: Rosa» y pulse «+5 días»
+    cinco veces (o hasta pasar el 25.º día). Su aviso abierto pasa a
+    «Pausado»: no sale en la lista y su página dice que ya no recibe
+    postulaciones. Rosa no puede publicar, renovar ni corregir, y Mi negocio
+    le dice por qué. Al pulsar «Prototipo: llegó la Ficha firmada», el aviso
+    vuelve, si todavía no venció.
 
 ## Lo nuevo de la ronda del 30-nov-2026
 

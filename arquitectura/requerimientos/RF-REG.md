@@ -39,7 +39,7 @@ cambia el dueño. El encargado de sede ve el panel, pero no lo cambia.
 | Aceptar un cambio fuera de plazo | No se pide, queda anotado | RF-REV-04 |  |
 | PIN para cambiar quién vende | Apagado | RF-NEG-07 |  |
 | PIN de quien autoriza | Apagado | RF-VEN-04 |  |
-| Llevar la caja: abrirla con su fondo, anotar sus entradas y salidas y cerrarla | Prendida | RF-CAJ-07 | Propuesto |
+| Llevar la caja: abrirla con su fondo, anotar sus entradas y salidas y cerrarla | Prendida | RF-CAJ-07 |  |
 | Tolerancia de diferencia en caja | S/ 0.50 en efectivo | RF-CAJ-04 |  |
 | El cajero ve lo esperado antes de contar | No; el dueño lo cambia por rol | RF-CAJ-04 |  |
 | El vendedor ve costo y ganancia | No | RF-NEG-05 |  |
