@@ -112,10 +112,10 @@ Al unirse, publica el prototipo en talento.coddvisor.com.
   baja cada página sin caché, y fija el techo en el peso de `main` más 60
   KiB. Cumple: EX-20. Hecho cuando: pasa, el techo queda escrito con la
   fecha de su medición, y 70 KiB más lo hacen fallar. (hecha por FE, 2026-12-10)
-- [ ] T20 `pruebas-e2e/escenario.ts`: un negocio, un aviso con el puesto de
+- [x] T20 `pruebas-e2e/escenario.ts`: un negocio, un aviso con el puesto de
   120 caracteres y varias opciones, una postulación en cada situación, una
   entrevista aceptada y una conversación. Cumple: EX-08. Hecho cuando: el
-  escenario se siembra en el servidor de prueba y una prueba lo comprueba.
+  escenario se siembra en el servidor de prueba y una prueba lo comprueba. (hecha por FE, 2026-12-10)
 - [ ] T21 `aplicaciones/talento/herramientas/comparar.ts`, que se corre con
   `pnpm --dir aplicaciones/talento comparar <carpeta> [pantallas]`. Saca
   cada pantalla junto a su par de la maqueta, a 360 y a 1280 px, en claro y
