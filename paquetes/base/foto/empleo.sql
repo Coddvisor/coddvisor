@@ -330,6 +330,7 @@ create table empleo.mensaje (
 -- regla mensaje_quien_valido: CHECK ((quien = ANY (ARRAY['persona'::text, 'negocio'::text])))
 -- regla mensaje_texto_largo: CHECK (((texto IS NULL) OR ((btrim(texto) <> ''::text) AND (char_length(texto) <= 1000))))
 -- regla mensaje_texto_presente: CHECK (((texto IS NOT NULL) OR (olvidado_en IS NOT NULL)))
+CREATE INDEX mensaje_de_la_cuenta ON empleo.mensaje USING btree (cuenta_id) WHERE (cuenta_id IS NOT NULL);
 CREATE INDEX mensaje_de_la_postulacion ON empleo.mensaje USING btree (postulacion_id, escrito_en, id);
 CREATE UNIQUE INDEX mensaje_pkey ON empleo.mensaje USING btree (id);
 CREATE TRIGGER identidad BEFORE UPDATE OF id, cuenta_id, negocio_id, postulacion_id ON empleo.mensaje FOR EACH ROW WHEN (((old.id IS DISTINCT FROM new.id) OR ((new.cuenta_id IS NOT NULL) AND (old.cuenta_id IS DISTINCT FROM new.cuenta_id)) OR (old.negocio_id IS DISTINCT FROM new.negocio_id) OR (old.postulacion_id IS DISTINCT FROM new.postulacion_id))) EXECUTE FUNCTION nucleo.rechazar_cambio_de_identidad();

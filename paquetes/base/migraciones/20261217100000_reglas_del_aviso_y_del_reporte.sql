@@ -17,3 +17,8 @@ alter table empleo.aviso
 alter table empleo.aviso
   add constraint aviso_con_sus_fechas
   check (situacion not in ('publicado', 'pausado') or (publicado_en is not null and vence_en is not null));
+
+-- Olvidar a una persona recorre sus mensajes por cuenta: sin este índice, la
+-- clave hacia la cuenta los busca de a uno (BD-11). Parcial: la cuenta queda
+-- vacía al olvidarla y esas filas no se buscan por ella.
+create index mensaje_de_la_cuenta on empleo.mensaje (cuenta_id) where cuenta_id is not null;

@@ -79,10 +79,10 @@ solicitud, como hizo R9 con su solicitud 1.
   Necesita: T11. Cumple: RF-TAL-05. Hecho cuando: pasan en PGlite y en la
   imagen de Supabase, y la solicitud dice si `coddvisor_app` necesita
   permiso sobre `extensions`.
-- [ ] T15 El índice de `empleo.mensaje.cuenta_id`, y la prueba de índices
+- [x] T15 El índice de `empleo.mensaje.cuenta_id`, y la prueba de índices
   alcanza a las tablas de persona. Necesita: T11. Cumple: BD-11. Hecho
   cuando: la prueba falla con `empleo.mensaje.cuenta_id` y pasa con el
-  índice.
+  índice. (hecha por FE, 2026-12-10)
 - [ ] T16 La marca de dato personal y sin estadísticas en las dos cuentas de
   quien reporta. Necesita: T11. Cumple: BD-13. Hecho cuando: la prueba de
   datos personales pasa, y la solicitud dice si pide la marca en otras
