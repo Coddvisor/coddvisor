@@ -1056,7 +1056,7 @@
     },
     postulantes: {
       mejora: ['Bandeja de lista y ficha lado a lado: se decide sin abrir y cerrar pantallas.', 'Tres decisiones por persona: No sigue, Le interesa e Invitar a entrevista.'],
-      nuevo: ['Vista en columnas por etapa.', 'Elegir varias personas y responder a todas.', 'Notas privadas y etiquetas.', '«Cuántas tenía abiertas»: dice qué tan enfocada está la persona.', 'El motivo de «No sigue» sale de una lista y se ve la frase exacta que leerá.', 'El chat frena cualquier pedido de pago.'],
+      nuevo: ['Ninguna ficha se abre sola: abrir una gasta una lectura del día, y la lista lo dice antes (RF-TAL-10).', 'La lista va de la postulación más reciente a la más antigua, sin «Ordenar por» ni «N de M requisitos» (RF-TAL-21).', 'Responder no se deshace: la persona ya recibió el aviso (RF-TAL-12).', 'Vista en columnas por etapa.', 'Elegir varias personas y responder a todas.', 'Notas privadas y etiquetas.', '«Cuántas tenía abiertas»: dice qué tan enfocada está la persona.', 'El motivo de «No sigue» sale de una lista y se ve la frase exacta que leerá.', 'El chat frena cualquier pedido de pago.'],
       decidir: ['¿Las notas privadas las ve todo el equipo o solo quien las escribe?'],
     },
     publicar: {

@@ -59,10 +59,10 @@ Al unirse, publica el prototipo en talento.coddvisor.com.
   T3, T4, T5. Cumple: RF-TAL-07, RF-TAL-09, RF-TAL-10, RF-TAL-12, RF-TAL-19,
   RF-TAL-21. Hecho cuando: la prueba pasa sin ninguna marca, y
   `pantallas-de-talento.test.mjs` sigue pasando. (hecha por FE, 2026-12-10)
-- [ ] T8 Las notas de la maqueta y `prototipos/talento/rediseno-que-falta.md`
+- [x] T8 Las notas de la maqueta y `prototipos/talento/rediseno-que-falta.md`
   dicen lo decidido, y la solicitud lleva las capturas de antes y después.
   Necesita: T6, T7. Cumple: RF-TAL-19, EX-08. Hecho cuando: `npm run
-  verificar` y `pnpm verificar` pasan.
+  verificar` y `pnpm verificar` pasan. (hecha por FE, 2026-12-10)
 
 ## Solicitud 2: los cimientos
 

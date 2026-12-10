@@ -288,3 +288,24 @@ Abra una sesión nueva en este repositorio y pegue esto:
 > Lea `prototipos/talento/rediseno-que-falta.md` en `main`. Siga con la parte de la etapa 3 que
 > la tabla marca como siguiente, con la receta de esa página. Su solicitud va contra `main` y la
 > une la fundadora, porque publica el sitio.
+
+## R12, solicitud 1: la maqueta y el prototipo dicen lo que los requerimientos (10-dic-2026)
+
+Plan: `arquitectura/talento/rondas/r12-la-web-con-el-diseno-aprobado`. La prueba que lo cuida es
+`sistema/herramientas/maqueta-y-requerimientos.test.mjs`: abre la maqueta y el prototipo en Chrome y
+comprueba cada punto, cada uno con su control.
+
+- **Seis puntos donde manda el requerimiento.** La tarjeta de la lista no dice el negocio (RF-TAL-07).
+  Postulantes no abre ninguna ficha sola y avisa de la lectura (RF-TAL-10), va de la más reciente a la
+  más antigua y no ordena ni cuenta requisitos (RF-TAL-21). Cada página dice «Coddvisor Talento» y la
+  línea de servicio privado en la cabecera, y el libro en el pie (RF-TAL-19). Responder y retirar no
+  ofrecen «Deshacer» (RF-TAL-12, RF-TAL-09). En el prototipo, el punto de RF-TAL-21 ya se cumplía.
+- **Las bases sobre la maqueta (EX-08, EX-17, EX-18, EX-26).** Lo que se toca mide 48 px; nada lleva
+  sombra en reposo; los pesos son 400 y 500, los radios y los tiempos los de `paquetes/tokens`, y los
+  tamaños de letra, los de la escala. En el celular, la última pestaña es la cuenta y siempre hay una
+  marcada. «Guardados» pasó al menú de la cuenta en la maqueta.
+- **Dos excepciones a propósito.** La firma «Coddvisor Talento» es un logotipo: su tamaño sale de la
+  proporción del logo, no de la escala. En el celular del prototipo, el nombre va a 18 px para que
+  quepa con la campana, «Publicar» y las iniciales en 360 px.
+- **Lo que queda para la web real.** La prueba mide la maqueta; la web (`aplicaciones/talento`) la
+  rehace R12 desde la solicitud 2, con las mismas medidas como tokens.
