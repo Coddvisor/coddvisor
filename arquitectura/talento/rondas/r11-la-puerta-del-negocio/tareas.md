@@ -111,10 +111,10 @@ Si R8 o las solicitudes 5 o 6 de R10 se unieron antes, el cuerpo de
   nombrar el hueco; una línea en la skill `base-de-datos`. Necesita: T8.
   Cumple: BD-14. Hecho cuando: ninguno de los tres nombra `puerta_abierta`
   ni dice que la puerta firmada ve todo, y `pnpm verificar` pasa. (hecha por FE, 2026-12-09)
-- [ ] T12 La revisión: `revisor-de-base` sobre la migración, y
+- [x] T12 La revisión: `revisor-de-base` sobre la migración, y
   `/revision-adversaria` con `revisor-privacidad`,
   `revisor-estados-imposibles` y `revisor-concurrencia`. Lo confirmado se
   corrige con su prueba permanente. Necesita: T9, T10, T11. Cumple:
   RNF-SEG-01, BD-14. Hecho cuando: la descripción de la solicitud tiene su
   sección «Revisión adversaria» con los hallazgos por revisor, los
-  confirmados y los corregidos.
+  confirmados y los corregidos. (hecha por FE, 2026-12-09)
