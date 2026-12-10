@@ -289,7 +289,7 @@ del repositorio.
 - Dado un acceso que se consiguió por un pedido, cuando esa persona intenta
   pedir acceso a un tercer sistema, entonces no puede, salvo que su rol allí lo
   permita.
-- Dado el mismo pedido enviado dos veces con el mismo `op_id`, cuando se
+- Dado el mismo pedido enviado dos veces con el mismo número de operación, cuando se
   repite, entonces queda uno solo.
 - Dado un sistema que ya llegó al tope de pedidos del día, cuando se envía
   otro, entonces se rechaza con un mensaje claro.
