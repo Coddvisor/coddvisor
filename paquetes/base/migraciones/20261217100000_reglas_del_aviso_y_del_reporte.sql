@@ -9,7 +9,13 @@
 set local lock_timeout = '1s';
 set local statement_timeout = '30s';
 
-lock table empleo.aviso in share row exclusive mode;
+-- Traba de una vez, antes de cambiar nada, cada tabla que la migración toca:
+-- quitar una clave foránea toma el bloqueo total de la tabla que la tiene y
+-- de la que apunta. Si una está ocupada, la migración se deshace al segundo y
+-- se reintenta; si las consigue todas, nadie queda a mitad de camino.
+lock table empleo.aviso, empleo.aviso_publicado, empleo.motivo_de_reporte, empleo.mensaje,
+  control.reporte_de_aviso, control.reportes_del_dia, control.revision_del_equipo,
+  control.reporte_contado_de_cuenta in access exclusive mode;
 
 alter table empleo.aviso
   add constraint aviso_rechazado_con_motivo
