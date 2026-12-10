@@ -465,6 +465,21 @@
       "mono": {
         "$value": ["Geist Mono", "ui-monospace", "Menlo", "monospace"],
         "$description": "Geist Mono, para códigos y comprobantes (D10)."
+      },
+      "grotesk": {
+        "$value": [
+          "Space Grotesk",
+          "system-ui",
+          "-apple-system",
+          "Segoe UI",
+          "Roboto",
+          "sans-serif"
+        ],
+        "$description": "Space Grotesk, la letra del sitio y de Talento (decidido el 7-dic-2026)."
+      },
+      "space-mono": {
+        "$value": ["Space Mono", "ui-monospace", "Menlo", "monospace"],
+        "$description": "Space Mono, la letra de las cifras y los códigos de Talento."
       }
     },
     "weight": {

@@ -35,8 +35,10 @@
   --focus-ring-offset: 2px;
   --focus-ring-radius: 2px;
   --focus-ring-width: 2px;
+  --font-family-grotesk: "Space Grotesk", system-ui, -apple-system, "Segoe UI", "Roboto", sans-serif;
   --font-family-mono: "Geist Mono", ui-monospace, "Menlo", monospace;
   --font-family-sans: "Geist", system-ui, -apple-system, "Segoe UI", "Roboto", sans-serif;
+  --font-family-space-mono: "Space Mono", ui-monospace, "Menlo", monospace;
   --font-size-body: 1rem;
   --font-size-card-title: 1.125rem;
   --font-size-card-title-wide: 1.25rem;
@@ -320,4 +322,11 @@
   --radius-control: var(--radius-scale-10);
   --radius-panel: var(--radius-scale-16);
   --radius-pill: var(--radius-scale-999);
+}
+
+[data-producto="talento"] {
+  --font-family-grotesk: "Space Grotesk", system-ui, -apple-system, "Segoe UI", "Roboto", sans-serif;
+  --font-family-mono: var(--font-family-space-mono);
+  --font-family-sans: var(--font-family-grotesk);
+  --font-family-space-mono: "Space Mono", ui-monospace, "Menlo", monospace;
 }

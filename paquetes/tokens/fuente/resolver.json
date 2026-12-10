@@ -47,6 +47,18 @@
         ]
       },
       "default": "suave"
+    },
+    "producto": {
+      "description": "El producto que usa la pantalla. Su nombre es el valor de data-producto. De fábrica, el sistema; Talento cambia solo la letra.",
+      "contexts": {
+        "sistema": [],
+        "talento": [
+          {
+            "$ref": "producto.talento.json"
+          }
+        ]
+      },
+      "default": "sistema"
     }
   },
   "resolutionOrder": [
@@ -58,6 +70,9 @@
     },
     {
       "$ref": "#/modifiers/radio"
+    },
+    {
+      "$ref": "#/modifiers/producto"
     }
   ]
 }

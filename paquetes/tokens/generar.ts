@@ -38,12 +38,14 @@ export function nombreDeVariable(id: string): string {
   return `--${sinGrupo.join("-")}`;
 }
 
-/** Los modos y las escalas de radio, leídos del resolver. */
+/** Los modos, las escalas de radio y los productos, leídos del resolver. */
 interface Contextos {
   temas: string[];
   radios: string[];
+  productos: string[];
   temaDeFabrica: string;
   radioDeFabrica: string;
+  productoDeFabrica: string;
 }
 
 /** Los grupos que cada modificador puede cambiar. variables.css escribe, en el
@@ -54,6 +56,9 @@ interface Contextos {
 const QUE_CAMBIA = {
   tema: ["color", "shadow"],
   radio: ["radius"],
+  // Un producto solo cambia la letra (plan de R12, decisión 1): un radio o un color en su variante
+  // sería un segundo diseño.
+  producto: ["font"],
 } as const satisfies Record<string, readonly string[]>;
 
 type Modificador = keyof typeof QUE_CAMBIA;
@@ -84,19 +89,24 @@ async function leerContextos(): Promise<Contextos> {
   const resolver = JSON.parse(await readFile(RESOLVER, "utf8")) as Resolver;
   const tema = resolver.modifiers.tema;
   const radio = resolver.modifiers.radio;
-  if (!tema || !radio)
-    throw new Error("fuente/resolver.json: faltan los modificadores tema y radio");
+  const producto = resolver.modifiers.producto;
+  if (!tema || !radio || !producto)
+    throw new Error("fuente/resolver.json: faltan los modificadores tema, radio y producto");
   await revisarQueCambia(resolver);
   return {
     temas: Object.keys(tema.contexts),
     radios: Object.keys(radio.contexts),
+    productos: Object.keys(producto.contexts),
     temaDeFabrica: tema.default,
     radioDeFabrica: radio.default,
+    productoDeFabrica: producto.default,
   };
 }
 
 /** Los globos de include del complemento de CSS para un modificador. */
-const incluir = (nombre: Modificador) => QUE_CAMBIA[nombre].map((g) => `${g}.**`);
+const incluir = (nombre: Modificador) =>
+  // De un producto solo viajan las letras: font.family.*, no los pesos ni los tamaños.
+  nombre === "producto" ? ["font.family.**"] : QUE_CAMBIA[nombre].map((g) => `${g}.**`);
 
 /** Lo que Tailwind lee de cada grupo de tokens. Lo que no está aquí (los
  * valores de palette.*, los tiempos, las líneas, el foco y el movimiento) queda
@@ -285,6 +295,11 @@ function nombresTs(tokens: Record<string, TokenNormalized>, contextos: Contextos
     "",
     "export type EscalaDeRadio = (typeof escalasDeRadio)[number];",
     "",
+    "/** Los productos con su variante de letra: el valor de data-producto. El primero es el de fábrica. */",
+    `export const productos = ${lista(contextos.productos)} as const;`,
+    "",
+    "export type Producto = (typeof productos)[number];",
+    "",
     "/** Lo único que cambia el color del negocio. Nunca los neutros, el texto, los",
     " * estados ni el anillo de foco (skill sistema-de-diseno, tema del negocio). */",
     `export const delNegocio = ${lista(delNegocio)} as const satisfies readonly Variable[];`,
@@ -305,26 +320,27 @@ function conUnidad(token: TokenNormalized): string | undefined {
 function complementoCss(contextos: Contextos) {
   const claro = contextos.temaDeFabrica;
   const suave = contextos.radioDeFabrica;
+  const sistema = contextos.productoDeFabrica;
   const permutaciones: {
     input: Record<Modificador, string>;
     include?: string[];
     prepare: (c: string) => string;
   }[] = [
     {
-      input: { tema: claro, radio: suave },
+      input: { tema: claro, radio: suave, producto: sistema },
       prepare: (c: string) => `:root {\n  color-scheme: light;\n  ${c}\n}`,
     },
   ];
   for (const tema of contextos.temas.filter((t) => t !== claro)) {
     permutaciones.push(
       {
-        input: { tema, radio: suave },
+        input: { tema, radio: suave, producto: sistema },
         include: incluir("tema"),
         prepare: (c: string) =>
           `@media (prefers-color-scheme: dark) {\n  :root:not([data-tema="${claro}"]) {\n    color-scheme: dark;\n    ${c}\n  }\n}`,
       },
       {
-        input: { tema, radio: suave },
+        input: { tema, radio: suave, producto: sistema },
         include: incluir("tema"),
         prepare: (c: string) => `[data-tema="${tema}"] {\n  color-scheme: dark;\n  ${c}\n}`,
       },
@@ -332,9 +348,16 @@ function complementoCss(contextos: Contextos) {
   }
   for (const radio of contextos.radios.filter((r) => r !== suave)) {
     permutaciones.push({
-      input: { tema: claro, radio },
+      input: { tema: claro, radio, producto: sistema },
       include: incluir("radio"),
       prepare: (c: string) => `[data-radio="${radio}"] {\n  ${c}\n}`,
+    });
+  }
+  for (const producto of contextos.productos.filter((p) => p !== sistema)) {
+    permutaciones.push({
+      input: { tema: claro, radio: suave, producto },
+      include: incluir("producto"),
+      prepare: (c: string) => `[data-producto="${producto}"] {\n  ${c}\n}`,
     });
   }
   return css({

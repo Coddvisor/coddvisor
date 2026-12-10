@@ -170,7 +170,7 @@ describe("EX-17: los cortes y los anchos con nombre", () => {
 });
 
 describe("EX-17: la variante de producto talento", () => {
-  it.fails("solo cambia las letras: font.family.*", async () => {
+  it("solo cambia las letras: font.family.*", async () => {
     const base = await tokens();
     const talento = await tokens(temas[0], escalasDeRadio[0], "talento");
     const cambian = Object.keys(base).filter(

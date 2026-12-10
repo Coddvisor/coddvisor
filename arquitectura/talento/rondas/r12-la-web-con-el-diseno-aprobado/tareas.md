@@ -78,12 +78,12 @@ Al unirse, publica el prototipo en talento.coddvisor.com.
   existen, y `line.brand-stripe` de 4 px, en la lista de `marca.test.ts`.
   Necesita: T9. Cumple: EX-17. Hecho cuando: `marca.test.ts` pasa con los
   siete papeles. (hecha por FE, 2026-12-10)
-- [ ] T12 La variante `producto`, con `font.family.grotesk` y
+- [x] T12 La variante `producto`, con `font.family.grotesk` y
   `font.family.space-mono`. `generar.ts` arma `[data-producto="talento"]`, la
   web lo pone en `<html>`, y `aplicaciones/talento/src/estilos.css` queda
   solo con sus importaciones. Necesita: T9. Cumple: EX-17. Hecho cuando: el
   caso de la variante pasa sin la marca, y la web se ve con la misma letra
-  de hoy.
+  de hoy. (hecha por FE, 2026-12-10)
 - [ ] T13 Las guías del repositorio que dicen 1024 dicen los cortes nuevos,
   empezando por el `LEEME.md` de `paquetes/tokens`. Necesita: T10. Cumple:
   EX-17. Hecho cuando: ninguna guía vigente nombra 1024 como corte.

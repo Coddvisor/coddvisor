@@ -124,8 +124,10 @@
   --radius-control: var(--radius-control);
   --radius-panel: var(--radius-panel);
   --radius-pill: var(--radius-pill);
+  --font-grotesk: var(--font-family-grotesk);
   --font-mono: var(--font-family-mono);
   --font-sans: var(--font-family-sans);
+  --font-space-mono: var(--font-family-space-mono);
   --font-weight-medium: var(--font-weight-medium);
   --font-weight-regular: var(--font-weight-regular);
   --text-body: var(--font-size-body);

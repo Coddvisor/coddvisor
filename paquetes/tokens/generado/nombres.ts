@@ -55,8 +55,10 @@ export const variables = [
   "--focus-ring-offset",
   "--focus-ring-radius",
   "--focus-ring-width",
+  "--font-family-grotesk",
   "--font-family-mono",
   "--font-family-sans",
+  "--font-family-space-mono",
   "--font-size-body",
   "--font-size-card-title",
   "--font-size-card-title-wide",
@@ -230,6 +232,14 @@ export const escalasDeRadio = [
 ] as const;
 
 export type EscalaDeRadio = (typeof escalasDeRadio)[number];
+
+/** Los productos con su variante de letra: el valor de data-producto. El primero es el de fábrica. */
+export const productos = [
+  "sistema",
+  "talento",
+] as const;
+
+export type Producto = (typeof productos)[number];
 
 /** Lo único que cambia el color del negocio. Nunca los neutros, el texto, los
  * estados ni el anillo de foco (skill sistema-de-diseno, tema del negocio). */

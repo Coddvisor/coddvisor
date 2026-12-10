@@ -1,13 +1,7 @@
 /* La hoja de Coddvisor Talento: la de los componentes de la web. Las
-   pantallas no escriben clases: todo sale del catálogo y de los tokens. */
+   pantallas no escriben clases: todo sale del catálogo y de los tokens. Talento
+   lleva la letra del sitio, Space Grotesk y Space Mono, y la pone el producto:
+   <html data-producto="talento"> toma la variante de los tokens (decidido el
+   7-dic-2026 con la maqueta del rediseño). Aquí no se escribe ningún valor. */
 @import "@coddvisor/ui-web/estilos.css";
 @import "./letras.css";
-
-/* Talento lleva la letra del sitio, Space Grotesk y Space Mono, no la del
-   sistema: lo decidió la fundadora el 7-dic-2026 con la maqueta del rediseño
-   (prototipos/talento-rediseno/LEEME.md). Va sin capa, como el tema de un
-   negocio, para ganarle a la de los tokens. */
-:root {
-  --font-family-sans: "Space Grotesk", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
-  --font-family-mono: "Space Mono", ui-monospace, Menlo, monospace;
-}
