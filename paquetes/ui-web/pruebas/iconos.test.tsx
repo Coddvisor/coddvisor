@@ -10,7 +10,7 @@ const ICONOS = new URL("../src/Iconos.tsx", import.meta.url);
 /** Los íconos exportados que no dicen «Lucide: nombre» en el comentario que tienen encima. */
 function sinNombreEnLucide(fuente: string): string[] {
   const faltan: string[] = [];
-  for (const m of fuente.matchAll(/(\/\*\*[^]*?\*\/)?\s*export function (Icono\w+)/g)) {
+  for (const m of fuente.matchAll(/(\/\*\*[\s\S]*?\*\/)?\s*export function (Icono\w+)/g)) {
     const [, comentario, nombre] = m;
     if (!/Lucide: [a-z0-9]+(?:-[a-z0-9]+)*\./.test(comentario ?? "")) faltan.push(nombre ?? "?");
   }
