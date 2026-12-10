@@ -347,7 +347,6 @@ describe('R12: la maqueta cumple las bases (EX-08, EX-17, EX-18, EX-26)', () => 
 
 // ---------- El prototipo (prototipos/talento): lo que se publica en talento.coddvisor.com ----------
 
-const FALLA_PROTOTIPO = { todo: 'el prototipo contradice el requerimiento: lo corrige R12, solicitud 1' };
 const PANTALLAS = JSON.parse(readFileSync(new URL('./pantallas-de-talento.json', import.meta.url), 'utf8'));
 
 /** Abre el prototipo con la cuenta de ejemplo que pide y va a la ruta. */
@@ -373,7 +372,7 @@ const flotante = () => nav.evaluar(() => {
 });
 
 describe('R12: el prototipo dice lo que los requerimientos (sección 5)', () => {
-  test('RF-TAL-07: la tarjeta de la lista pública no dice qué negocio está detrás', FALLA_PROTOTIPO, async () => {
+  test('RF-TAL-07: la tarjeta de la lista pública no dice qué negocio está detrás', async () => {
     await prototipo({ ruta: '/' });
     const dicen = await nav.evaluar(() => {
       const negocios = [...document.body.innerText.matchAll(/Sea parte de ([^\n]+)/g)].map((m) => m[1]);
@@ -382,7 +381,7 @@ describe('R12: el prototipo dice lo que los requerimientos (sección 5)', () => 
     assert.deepEqual(dicen, [], 'las tarjetas dicen «Sea parte de…» con el negocio');
   });
 
-  test('RF-TAL-10: la lista de postulantes avisa que abrir una ficha gasta una lectura', FALLA_PROTOTIPO, async () => {
+  test('RF-TAL-10: la lista de postulantes avisa que abrir una ficha gasta una lectura', async () => {
     await prototipo({ cuenta: 'c-emp', ruta: '/empresa/aviso/a1' });
     assert.ok(await nav.evaluar(() => /lectura/i.test(document.body.innerText)), 'la lista no dice que abrir una ficha gasta una lectura del día');
   });
@@ -393,10 +392,11 @@ describe('R12: el prototipo dice lo que los requerimientos (sección 5)', () => 
     assert.deepEqual(hay, { orden: false, conteo: false });
   });
 
-  test('RF-TAL-19: cada pantalla de la red, sin cuenta, de la persona y del negocio, dice «Coddvisor Talento», la línea privada y el libro', FALLA_PROTOTIPO, async () => {
+  test('RF-TAL-19: cada pantalla de la red, sin cuenta, de la persona y del negocio, dice «Coddvisor Talento», la línea privada y el libro', async () => {
     const rutas = Object.keys(PANTALLAS)
       .map((k) => k.split(' '))
-      .filter(([cuenta]) => ['sin-cuenta', 'c-post', 'c-emp'].includes(cuenta))
+      // «/sitio» es el sitio de Coddvisor dibujado dentro del prototipo, no una página de Talento.
+      .filter(([cuenta, ruta]) => ['sin-cuenta', 'c-post', 'c-emp'].includes(cuenta) && ruta !== '/sitio')
       .map(([cuenta, ruta]) => ({ cuenta: cuenta === 'sin-cuenta' ? '' : cuenta, ruta }));
     const faltas = [];
     let abierta = null;
@@ -410,7 +410,7 @@ describe('R12: el prototipo dice lo que los requerimientos (sección 5)', () => 
       }
       const dice = await nav.evaluar((linea) => {
         const cab = document.querySelector('header')?.innerText ?? '';
-        return { nombre: /Coddvisor Talento/.test(cab), linea: cab.includes(linea), libro: Boolean(document.querySelector('a[href*="libro-de-reclamaciones"]')) };
+        return { nombre: /Coddvisor\s*Talento/.test(cab), linea: cab.includes(linea), libro: Boolean(document.querySelector('a[href*="libro-de-reclamaciones"]')) };
       }, LINEA_PRIVADA);
       const falta = Object.entries(dice).filter(([, ok]) => !ok).map(([k]) => k);
       if (falta.length) faltas.push(`${cuenta || 'sin-cuenta'} ${ruta}: ${falta.join(', ')}`);
@@ -418,13 +418,13 @@ describe('R12: el prototipo dice lo que los requerimientos (sección 5)', () => 
     assert.deepEqual(faltas, []);
   });
 
-  test('RF-TAL-12: responder a una persona no ofrece «Deshacer»', FALLA_PROTOTIPO, async () => {
+  test('RF-TAL-12: responder a una persona no ofrece «Deshacer»', async () => {
     await prototipo({ cuenta: 'c-emp', ruta: '/empresa/postulante/q3' });
     await tocar('[data-accion="gesto"][data-gesto="interesa"]');
     assert.doesNotMatch((await flotante()) ?? '', /Deshacer/);
   });
 
-  test('RF-TAL-09: retirar una postulación no ofrece «Deshacer»', FALLA_PROTOTIPO, async () => {
+  test('RF-TAL-09: retirar una postulación no ofrece «Deshacer»', async () => {
     await prototipo({ cuenta: 'c-post', ruta: '/postulacion/q1' });
     await tocar('[data-accion="retirar"]');
     await nav.evaluar(() => {

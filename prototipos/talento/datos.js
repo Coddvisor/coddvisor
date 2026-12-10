@@ -769,7 +769,6 @@ window.TALENTO_DATOS = {
   // en pantalla; adentro el dato sigue llamándose «vacantes»). A quien busca no se le dice «su
   // equipo»; al dueño no se le dice «equipo» para esto (ya es «Mi equipo», quienes revisan).
   personasDelAviso: {
-    seaParte: 'Sea parte de {negocio}',
     una: 'Buscan una persona para el equipo.',
     varias: 'Buscan {n} personas para el equipo.',
     yaEligieron: 'Ya eligieron a {k}. Buscan {m} más.',
@@ -780,6 +779,7 @@ window.TALENTO_DATOS = {
     panel: '{puesto}: contrató a {k} de {n}. Le faltan {m}.',
     panelUnaMas: '{puesto}: contrató a {k} de {n}. Busca una persona más.',
     panelCompleto: '{puesto}: contrató a las {n} personas. ¿Cierra el aviso?',
+    lecturaAvisa: 'Abrir la ficha de una persona gasta una de las lecturas de hoy de su plan. Mientras no la abra, no se gasta ninguna.',
     panelCompletoUna: '{puesto}: contrató a la persona que buscaba. ¿Cierra el aviso?',
     botonPostular: 'Quiero postular',
   },
@@ -977,6 +977,8 @@ window.TALENTO_DATOS = {
   // usa el libro y la privacidad sin depender del orden. Los términos de Talento se suman cuando
   // existan (arquitectura/talento/propuestas/talento-terminos-privacidad-y-libro.md).
   pie: {
+    // La línea que cada página dice en su cabecera (RF-TAL-19): es un servicio privado, no del Estado.
+    lineaPrivada: 'Servicio privado de Coddvisor. No es del Estado.',
     frase: '{talento}, trabajo cerca de su casa. Una parte de {coddvisor}.',
     talento: 'Talento',
     paraNegocios: { texto: 'Para negocios', href: '#/entrar/empresa' },

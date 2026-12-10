@@ -638,7 +638,7 @@
   var FIRMA_TALENTO = '<span class="firma">' +
     '<img class="marca-logotipo" src="../../marca/logo/coddvisor-logotipo-horizontal-fondo-oscuro.svg" alt="">' +
     '<img class="marca-gato" src="../../marca/logo/coddvisor-isotipo-fondo-oscuro.svg" alt="">' +
-    '<span class="marca-divisor" aria-hidden="true"></span><span class="marca-producto">Talento</span></span>';
+    '<span class="marca-divisor" aria-hidden="true"></span><span class="marca-producto"><span class="marca-nombre">Coddvisor </span>Talento</span></span>';
   // Qué entrada está encendida: la de la ruta y la de las rutas que cuelgan de ella (un aviso y su panel
   // de postular cuelgan de «Avisos»; una postulación, de «Mis postulaciones»; el tablero de un aviso, del
   // inicio del negocio).
@@ -681,7 +681,7 @@
       '<nav class="cabecera-nav" aria-label="' + h(M.menuPrincipal) + '">' + menu.cabecera.map(function (x) {
         return '<a href="' + h(x.href) + '"' + actual(x.href, camino) + '>' + h(x.texto) + '</a>';
       }).join('') + '</nav>' +
-      '<div class="cabecera-fin">' + fin + '</div></div><div class="cabecera-franja" aria-hidden="true"></div></header>';
+      '<div class="cabecera-fin">' + fin + '</div></div><p class="cabecera-linea">' + h(D.pie.lineaPrivada) + '</p><div class="cabecera-franja" aria-hidden="true"></div></header>';
   }
   // El pie de la maqueta: una línea que dice qué es Talento y de quién es parte, y a la vista los dos
   // enlaces que pide la ley en toda página (talento-terminos-privacidad-y-libro.md). «Para negocios»
@@ -1126,7 +1126,8 @@
       '<div class="av__pago"><b class="cifra">' + h(pg.monto) + '</b><span>' + h(pg.por) + '</span></div>' +
       '<h3 class="av__puesto"><a href="#/aviso/' + a.id + '" data-aviso="' + a.id + '">' + h(a.titulo) + '</a></h3>' +
       (a.descripcion ? '<p class="av__resumen">' + h(a.descripcion) + '</p>' : '') +
-      '<p class="av__neg"><span>' + h(rellenar(PA.seaParte, { negocio: e.nombre })) + '</span>' + (c && c.dias ? '<span class="sello-mini">' + ic('rayo', 'ic-16') + h(rellenar(VT.respondeEn, { dias: c.dias + (c.dias === 1 ? ' día' : ' días') })) + '</span>' : '') + '</p>' +
+      // RF-TAL-07: la tarjeta no dice qué negocio está detrás. El nombre y la insignia salen en el aviso.
+      (c && c.dias ? '<p class="av__neg"><span class="sello-mini">' + ic('rayo', 'ic-16') + h(rellenar(VT.respondeEn, { dias: c.dias + (c.dias === 1 ? ' día' : ' días') })) + '</span></p>' : '') +
       '<p class="av__meta"><span>' + h(dondePublico(a)) + (jornadas ? '. ' + h(mayuscula(jornadas)) : '') + '</span><span>' + h(mayuscula(cuando(a.publicado))) + '</span></p>' +
       (senal.length ? '<div class="av__senal">' + senal.join('') + '</div>' : '') +
       (persona ? '<div class="av__acc">' + botonGuardar(a, guardado) + '</div>' : '') + '</article>';
@@ -3865,6 +3866,9 @@
       }).join('') + '</div>';
     }
 
+    // RF-TAL-10: abrir una ficha gasta una lectura del día, y lo dice la lista antes de abrir nada.
+    html += '<p class="nota">' + h(PA.lecturaAvisa) + '</p>';
+
     // Computadora: columnas.
     html += '<div class="tablero">' + ETAPAS_EMPRESA.map(function (et) {
       var lista = ps.filter(function (x) { return x.etapa === et.clave; });
@@ -4263,7 +4267,8 @@
       contratado: per.nombre + ' quedó contratado. Le avisamos.',
     }[cual];
     render();
-    flotante(aviso, true);
+    // RF-TAL-12: responder no se deshace. La persona ya recibió el aviso.
+    flotante(aviso);
   }
 
   // Contratar con su primer día (Su próximo paso, 6-dic-2026): día, hora, por quién preguntar, qué llevar y
@@ -5767,7 +5772,7 @@
       A.cambiar(function () { if (!p.vista) p.vista = E().hoy; A.descartar(p, clave, req); });
       cerrarDialogo();
       render();
-      flotante('Le enviamos un mensaje amable a ' + A.postulante(p.postulanteId).nombre + ', con el motivo.' + (cancela ? ' ' + VN.citaCancelada : ' Su cupo le vuelve.'), true);
+      flotante('Le enviamos un mensaje amable a ' + A.postulante(p.postulanteId).nombre + ', con el motivo.' + (cancela ? ' ' + VN.citaCancelada : ' Su cupo le vuelve.'));
     },
     'confirmar-habilidades': function (f) {
       var p = A.postulacion(f.getAttribute('data-pid')), l = valores(f, 'habilidades');
@@ -5831,7 +5836,7 @@
       A.cambiar(function () { m = A.retirarPostulacion(p, clave); });
       cerrarDialogo();
       render();
-      flotante('Retiró su postulación. ' + (m.diasCupo ? 'El cupo le vuelve el ' + fecha(E().hoy + m.diasCupo) + '.' : 'El cupo ya le volvió.') + (m.reporte ? ' Una persona de Coddvisor lo revisará.' : ''), true);
+      flotante('Retiró su postulación. ' + (m.diasCupo ? 'El cupo le vuelve el ' + fecha(E().hoy + m.diasCupo) + '.' : 'El cupo ya le volvió.') + (m.reporte ? ' Una persona de Coddvisor lo revisará.' : ''));
     },
     reporte: function (f) {
       var motivo = valores(f, 'motivo')[0];

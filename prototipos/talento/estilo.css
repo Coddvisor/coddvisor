@@ -84,6 +84,7 @@ p:where(:not(.vitrina *)) { margin: 0 0 var(--espacio-3); }
    queda sin uno de los dos. */
 .cabecera { position: sticky; top: 0; z-index: 5; background: var(--cobalto); color: var(--tinta); }
 .cabecera-dentro { display: flex; align-items: center; gap: var(--espacio-2); height: var(--alto-cabecera); padding: 0 calc(var(--margen-lateral) - var(--espacio-2)) 0 var(--margen-lateral); }
+.cabecera-linea { margin: 0; padding: 0 var(--margen-lateral) var(--espacio-2); font-size: var(--tamano-rotulo); color: var(--texto-2); }
 .cabecera-franja { height: var(--filete); background: var(--franja); }
 .marca:where(:not(.vitrina *)) { display: inline-flex; align-items: center; flex: none; min-height: var(--toque); text-decoration: none; color: var(--tinta); }
 .marca > img { display: block; height: var(--alto-firma); width: auto; }
@@ -97,7 +98,7 @@ p:where(:not(.vitrina *)) { margin: 0 0 var(--espacio-3); }
 .firma .marca-gato { display: block; }
 .firma .marca-logotipo, .marca-divisor { display: none; }
 .marca-divisor { align-self: flex-start; flex: none; width: var(--linea); height: calc(var(--alto-marca) * 56 / 67); margin: calc(var(--alto-marca) * 8 / 67) calc(var(--alto-marca) * 25 / 67) 0 calc(var(--alto-marca) * 22 / 67); background: var(--texto-3); }
-.marca-producto { position: relative; top: calc(var(--alto-marca) * -2.28 / 64); margin-left: calc(var(--alto-marca) / 4); font-size: calc(var(--alto-marca) * 0.955); font-weight: var(--peso-medio); line-height: 1; letter-spacing: -0.01em; white-space: nowrap; }
+.marca-producto { position: relative; top: calc(var(--alto-marca) * -2.28 / 64); margin-left: calc(var(--alto-marca) / 4); font-size: 1.125rem; font-weight: var(--peso-medio); line-height: 1; letter-spacing: -0.01em; white-space: nowrap; }
 .cabecera-nav { display: none; }
 .cabecera-fin { margin-left: auto; display: flex; align-items: center; gap: var(--espacio-1); }
 /* Un botón de solo ícono de la cabecera: la campana y la inicial de la cuenta. (.boton-icono es el
@@ -118,6 +119,8 @@ p:where(:not(.vitrina *)) { margin: 0 0 var(--espacio-3); }
   .firma .marca-logotipo { display: block; }
   .marca-divisor { display: block; }
   .firma .marca-gato { display: none; }
+  /* En computadora el logotipo ya dice «coddvisor»: el nombre queda solo para quien lee la página con lector. */
+  .marca-nombre { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
   .marca-producto { top: calc(var(--alto-marca) * -3 / 67); margin-left: 0; font-size: calc(var(--alto-marca) * 57 / 67); }
 }
 @media (min-width: 60rem) {

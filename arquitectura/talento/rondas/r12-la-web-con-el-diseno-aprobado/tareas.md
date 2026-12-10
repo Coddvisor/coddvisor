@@ -55,10 +55,10 @@ Al unirse, publica el prototipo en talento.coddvisor.com.
   pestaña es la cuenta. Necesita: T2. Cumple: EX-08, EX-17, EX-18, EX-26.
   Hecho cuando: los casos de T2 pasan sin la marca, y `comparar-talento.mjs`
   sigue abriendo cada par. (hecha por FE, 2026-12-10)
-- [ ] T7 El prototipo corrige los puntos que T1 encontró en él. Necesita:
+- [x] T7 El prototipo corrige los puntos que T1 encontró en él. Necesita:
   T3, T4, T5. Cumple: RF-TAL-07, RF-TAL-09, RF-TAL-10, RF-TAL-12, RF-TAL-19,
   RF-TAL-21. Hecho cuando: la prueba pasa sin ninguna marca, y
-  `pantallas-de-talento.test.mjs` sigue pasando.
+  `pantallas-de-talento.test.mjs` sigue pasando. (hecha por FE, 2026-12-10)
 - [ ] T8 Las notas de la maqueta y `prototipos/talento/rediseno-que-falta.md`
   dicen lo decidido, y la solicitud lleva las capturas de antes y después.
   Necesita: T6, T7. Cumple: RF-TAL-19, EX-08. Hecho cuando: `npm run
