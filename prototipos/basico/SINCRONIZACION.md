@@ -31,6 +31,11 @@ En duda, se pide aprobación.
 
 ## Cómo se manda
 
+Las sesiones no se escriben solas: la pared del repositorio
+(`.claude/hooks/pared-reglas.mjs`) cierra `send_message`. Cada sesión deja
+el mensaje listo en su respuesta y la persona lo copia y lo pega en la otra
+sesión. La respuesta vuelve por el mismo camino.
+
 Cada mensaje entre sesiones lleva un código y este formato:
 
 ```text
