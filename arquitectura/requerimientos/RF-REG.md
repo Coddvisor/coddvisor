@@ -15,7 +15,8 @@ descuento y anular pedían desde el primer día el PIN del encargado, y para
 devolver dinero ese PIN estaba propuesto. La tabla suma tres reglas: aceptar
 un cambio fuera de plazo y las dos del PIN. Es lo que dice EX-27 en
 `../bases/04-experiencia.md`.) (Cambio del 10-dic-2026: la tabla suma llevar
-la caja, que cada negocio prende o apaga, RF-CAJ-07.)
+la caja, que cada negocio prende o apaga, RF-CAJ-07, y los medios de cobro,
+RF-CAJ-01.)
 
 **De fábrica.** Las reglas de hoy y su valor de fábrica están en la tabla de
 abajo. Lo que hace esperar a otra persona, su autorización o su PIN, viene
@@ -24,6 +25,7 @@ cambia el dueño. El encargado de sede ve el panel, pero no lo cambia.
 
 | Regla | De fábrica | Requerimiento | Nota |
 |---|---|---|---|
+| Medios de cobro: cuáles, en qué orden y dónde cae su dinero | Efectivo en la caja; Yape, Plin y transferencia en la cuenta del dueño | RF-CAJ-01 | Propuesto |
 | Cobro por billetera o transferencia | Cobrado al registrar; por Yape, desde S/ 200 queda por confirmar | RF-VEN-06 |  |
 | Monto desde el que un cobro por Yape queda por confirmar | S/ 200 | RF-VEN-06 |  |
 | Venta con saldo por cobrar | Con fecha y sin permiso | RF-VEN-07 |  |

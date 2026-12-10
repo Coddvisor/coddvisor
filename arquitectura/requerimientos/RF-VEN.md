@@ -99,9 +99,11 @@ autoriza está apagado. Dejar saldo por cobrar sigue sin pedir permiso
 
 Ola: 1
 
-**La regla.** Una venta se cobra con uno o varios medios: efectivo, billetera
-(Yape o Plin), tarjeta o transferencia. El sistema los registra todos y no se
-conecta con ninguno.
+**La regla.** Una venta se cobra con uno o varios de los medios que la tienda
+tiene prendidos (RF-CAJ-01), por ejemplo efectivo, una billetera, tarjeta o
+transferencia. Al cobrar salen solo esos, en el orden que eligió el dueño. El
+sistema los registra todos y no se conecta con ninguno. (Cambio del
+10-dic-2026: antes, la regla nombraba una lista fija de medios.)
 
 **De fábrica.** Nada: es igual en toda tienda.
 
@@ -114,6 +116,8 @@ conecta con ninguno.
   un vuelto de S/ 80 y a la caja entran solo S/ 120.
 - Dado medios que suman menos que el total, entonces la venta no se cierra como
   cobrada, salvo que quede un saldo por cobrar (RF-VEN-07).
+- Dado que el dueño apagó Plin, cuando se cobra, entonces Plin no sale entre
+  los medios.
 
 ## RF-VEN-06 Estado del cobro por billetera o transferencia
 

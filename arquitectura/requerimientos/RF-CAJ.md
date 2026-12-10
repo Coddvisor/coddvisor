@@ -11,11 +11,19 @@ Cómo se lee, cómo se cambia y qué es cada parte: `LEEME.md`, en esta carpeta.
 
 Ola: 0
 
-**La regla.** La tienda registra los medios de cobro que usa y dónde cae el
-dinero de cada uno: la caja, una cuenta o un aplicativo.
+**La regla.** Los medios de cobro son datos de cada tienda, y el dueño los
+configura en Ajustes, en el panel de reglas (RF-REG-01): agrega uno con su
+nombre, elige dónde cae su dinero (la caja, una cuenta o un aplicativo), lo
+prende o lo apaga y ordena cómo salen al cobrar. Al cobrar salen solo los
+prendidos, en ese orden (RF-VEN-05). Apagar un medio no cambia lo que ya se
+cobró con él, y siempre queda al menos uno prendido. El vuelto se da en los
+medios cuyo dinero cae en la caja. Ningún medio vive en el programa.
+(Cambio del 10-dic-2026: antes, el documento no decía con qué medios nace la
+tienda, y el dueño solo podía agregar un medio.)
 
-**De fábrica.** El documento no dice con qué medios nace la tienda. Un medio
-nuevo se agrega como dato desde el panel (RF-REG-01).
+**De fábrica.** La tienda nace con cuatro medios prendidos: efectivo, que cae
+en la caja, y Yape, Plin y transferencia, que caen en la cuenta del dueño.
+Está propuesto.
 
 **Casos que cubre su prueba:**
 
@@ -23,6 +31,13 @@ nuevo se agrega como dato desde el panel (RF-REG-01).
   Yape, entonces ese dinero no suma al efectivo de la caja.
 - Dado un medio nuevo, por ejemplo otra billetera, entonces se agrega como dato
   desde el panel (RNF-CFG-01).
+- Dado que el dueño apaga Plin, entonces Plin deja de salir al cobrar, y las
+  ventas que ya se cobraron con Plin lo siguen nombrando en el historial y en
+  los reportes.
+- Dado un solo medio prendido, cuando el dueño intenta apagarlo, entonces el
+  sistema no lo deja y le explica por qué.
+- Dado que el dueño pone la transferencia primero, entonces al cobrar la
+  transferencia sale primero.
 
 ## RF-CAJ-02 Abrir la caja con su fondo
 
