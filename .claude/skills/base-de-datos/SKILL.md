@@ -76,7 +76,11 @@ La plantilla en SQL y en Drizzle está en `references/tabla-nueva.md`.
   (`paquetes/base/aplicar.ts`), una por archivo.
 - Solo agregan. Para quitar algo: primero deja de usarse, después se contrae en
   una migración aparte.
-- `set lock_timeout = '1s'` y `statement_timeout`, con reintento.
+- Antes de su primer cambio, `set local lock_timeout = '1s'` y
+  `set local statement_timeout = '30s'`. La que rellena una tabla que ya
+  existe la traba antes, de una vez, con `lock table`, y un disparador que
+  copia un dato del padre lo lee `for share` (BD-15, «Una migración espera
+  poco»; lo revisa `pruebas/migraciones-esperan-poco.test.ts`).
 - Un índice sobre una tabla grande que ya existe va en un paso aparte con
   `create index concurrently`, fuera de `drizzle-kit migrate`, que corre dentro
   de una transacción.
@@ -97,12 +101,6 @@ La plantilla en SQL y en Drizzle está en `references/tabla-nueva.md`.
   `_cambia`), solo las que usan sus puertas; la puerta sin negocio
   (`nucleo.abrir_puerta_sin_negocio`) la abren solo las de
   `APERTURAS_SIN_NEGOCIO` del verificador (02, la clase `persona`).
-- Una migración que rellena o reescribe filas de tablas en uso traba al
-  empezar, con `lock table`, todas las tablas que va a tocar, y fija
-  `lock_timeout` y `statement_timeout`: si una está ocupada, se deshace y se
-  reintenta; si las consigue, nadie queda en un bloqueo mutuo con ella.
-- Un disparador que copia un dato del padre lo lee `for share`: si otra
-  transacción está vaciando al padre, espera y copia lo que quedó.
 
 ## Sincronización
 

@@ -20,8 +20,11 @@ migración o stream nuevo o cambiado, busque:
 2. **Libros.** Se pueden editar, borrar o vaciar; falta un disparador `enable always`.
 3. **Tipos.** Los prohibidos por BD-06, números sin dominio, importes sin moneda.
 4. **Migración.** Edita algo ya aplicado, quita sin contraer, crea un índice
-   sobre una tabla grande dentro de la transacción, no fija `lock_timeout`, o
-   agrega a una tabla sincronizada una columna con valor por defecto.
+   sobre una tabla grande dentro de la transacción, o agrega a una tabla
+   sincronizada una columna con valor por defecto. Lo de BD-15, «Una migración
+   espera poco», que la prueba de las esperas no ve: un relleno dentro de un
+   bloque `do` sin su `lock table` antes, y un disparador que copia un dato
+   del padre sin leerlo `for share`.
 5. **Crecimiento.** Índices que no empiezan por `tenant_id`, claves foráneas sin
    índice, consultas sin límite.
 6. **Claridad.** Columnas sin comentario, datos personales sin marcar ni

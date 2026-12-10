@@ -1134,6 +1134,28 @@ el portero el negocio que abrió una puerta de identidad. (Cambio del
 26-nov-2026, tramo 2a de la identidad.) `migraciones.candado.json` guarda la
 huella de cada archivo. Nadie ejecuta SQL a mano en producción.
 
+Una migración espera poco y no queda a medias con quien atiende. Antes de su
+primer cambio fija `set local lock_timeout = '1s'` y
+`set local statement_timeout = '30s'`. Si una tabla está ocupada más de un
+segundo, o una sentencia tarda más de treinta, la migración se deshace entera
+y se puede volver a correr; nunca deja esperando a quien vende o postula
+mientras dure. La que rellena o reescribe filas de una tabla que ya existe
+traba antes, de una vez, todas las tablas que va a tocar, con el modo más
+fuerte que después pide en cada una: `lock table … in access exclusive mode`
+si después las altera. Si pide una tabla después del relleno, puede quedar en
+un bloqueo mutuo con quien escribe, y PostgreSQL deshace a quien escribía: la
+revisión adversaria de R11 lo midió, con un 503 para quien postulaba. Un
+disparador que copia a la fila un dato de su padre lo lee con `for share`,
+para que el padre no cambie mientras se copia. Las dos esperas las revisa una
+prueba de `paquetes/base` (`migraciones-esperan-poco.test.ts`) en cada
+migración desde la del 7-dic-2026, y lo que se traba, desde la de R11. La
+prueba lee solo las sentencias de primer nivel: un relleno dentro de un bloque
+`do` y la lectura `for share` los mira el `revisor-de-base`. Las migraciones de
+antes de cada regla quedan como están; la de R10
+(`20261215090000_puertas_con_dueno.sql`) no fija `statement_timeout`, y la
+prueba la nombra como excepción. (Cambio del 10-dic-2026, por la revisión
+adversaria de R11. Pendiente de aprobación.)
+
 Las migraciones son la historia; la foto del esquema es su resultado.
 `paquetes/base/foto/` tiene un archivo por esquema que dice cómo queda la base
 después de todas las migraciones: cada tabla con sus columnas, reglas,
