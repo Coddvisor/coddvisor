@@ -43,7 +43,7 @@ tienda nace con tres, prendidos y en este orden: efectivo, que cae en la caja;
 Yape y Plin, que caen en la cuenta del dueño, piden el número de operación y
 quedan por confirmar desde S/ 200 (RF-VEN-06). La transferencia, la tarjeta u
 otro medio los agrega el dueño. Una plantilla de rubro puede sumar los suyos.
-El orden y el monto de Plin están propuestos.
+El orden está propuesto.
 
 **Casos que cubre su prueba:**
 

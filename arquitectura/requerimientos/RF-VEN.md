@@ -148,9 +148,8 @@ resolver» para que el encargado lo revise.
 
 **De fábrica.** Un cobro por Yape o por Plin de menos de S/ 200 queda cobrado
 al registrar, y uno de S/ 200 o más, por confirmar. El monto es un dato de
-cada medio de cobro: el dueño lo cambia en el panel de reglas (RF-REG-01). El
-monto de Plin está propuesto. (Cambio del 10-dic-2026: antes, solo Yape tenía
-monto.)
+cada medio de cobro: el dueño lo cambia en el panel de reglas (RF-REG-01).
+(Cambio del 10-dic-2026: antes, solo Yape tenía monto.)
 
 **Casos que cubre su prueba:**
 
