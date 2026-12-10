@@ -18,7 +18,7 @@ apuntes, y que trabaja desde un teléfono Android modesto con una red lenta.
 Lo que ella entiende, lo entiende todo el mundo. Escribir para el lector
 menos hábil también mejora los resultados del más hábil.
 
-## Veintiocho reglas
+## Veintinueve reglas
 
 ### Cómo habla
 
@@ -103,6 +103,21 @@ un panel lateral. Quien aprende una pantalla ya sabe usar las demás.
   una sola, la elegida va rellena en tinta, nunca en ámbar, y se elige también
   con el teclado. Su marca viaja como pide EX-17. (Cambio del 6-dic-2026,
   decisión de la fundadora.)
+
+**EX-29. Una lista de registros es una tabla.** Las ventas, los gastos y las
+compras, los productos, los movimientos de la caja y toda lista de registros
+se muestran en una tabla: una fila por registro y una columna por dato, con su
+encabezado arriba. Así se lee de un vistazo y se compara fila con fila. La
+fecha va en su columna, escrita como pide EX-19, nunca como título de un grupo
+de filas. Los importes van alineados a la derecha, en su columna, y el total,
+si lo hay, al pie. Tocar una fila abre su registro. En el celular es la misma
+tabla, no una lista de tarjetas: deja fija su primera columna y las demás
+corren hacia el lado (EX-08). Lo que no es una lista de registros no es una
+tabla: las tareas del inicio (EX-07), una tarjeta con su cifra (EX-21) o los
+productos que se tocan para vender. (Regla nueva del 10-dic-2026, pedida al
+revisar la maqueta del Básico: el historial de ventas y los gastos salían como
+filas sueltas, agrupadas por día y sin columnas. Lleva el número 29 aunque
+vive aquí, porque los códigos no se renumeran.)
 
 **EX-21. Una tarjeta, un tema, una cifra.** Cada tarjeta habla de una sola
 cosa y muestra, como mucho, una cifra que se lee de un vistazo. Si una tarjeta
@@ -367,7 +382,11 @@ fundadora: el borde de control.)
 **EX-19. Los textos, los números y las fechas no se arman a mano.** Todo texto
 vive en el catálogo de textos, con su clave. Los importes, las fechas y las
 horas los escribe el formateador del idioma y el país: en el Perú, «S/
-1,234.50» y «19/11/26». El mismo idioma se escribe distinto en Colombia,
+1,234.50» y «19/11/2026», con el día y el mes en dos cifras y el año en
+cuatro. La fecha de hoy se escribe «Hoy» y la de ayer, «Ayer», según la hora
+del país; desde anteayer, día, mes y año. Nunca «mar 8-dic» ni «8 de
+diciembre» en una lista. (Cambio del 10-dic-2026: antes, el año iba en dos
+cifras, «19/11/26», y la regla no decía nada de hoy ni de ayer.) El mismo idioma se escribe distinto en Colombia,
 Chile o España, así que nunca se pegan pedazos de frase ni símbolos.
 Un dato que falta también lo escribe el formateador: una raya «—» en el color
 del texto apagado. Nunca un cero, que es un dato; nunca un espacio en blanco,
@@ -480,6 +499,12 @@ con usuarios el trato de usted, porque otras aplicaciones peruanas de pagos tute
   «Cerrar la caja» aunque la caja esté a nombre de otra persona, y que solo la
   cierre quien puede: toca su nombre, o pone su PIN si la tienda lo pide
   (EX-24 y EX-27).
+- Desde el 10-dic-2026, el plan de la maqueta del Básico
+  (`prototipos/basico/PLAN.md`) pide que su corrida de pruebas abra cada
+  pantalla, en computadora y en celular, y falle si una lista de registros no
+  es una tabla con sus encabezados (EX-29) o si una fecha está escrita de otra
+  forma que «Hoy», «Ayer» o día/mes/año, como «mar 8-dic», «8 de diciembre» o
+  «08/12/26» (EX-19).
 - El catálogo de textos vive en `sistema/diseno/textos/`, un archivo por idioma
   y país, con claves. Una frase con datos lleva sus huecos con nombre
   («{negocio} en Coddvisor»): nunca se arma pegando pedazos.

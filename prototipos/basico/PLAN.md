@@ -150,7 +150,10 @@ todo y cada uno escribe solo lo suyo. `pruebas/correr.mjs` lo revisa solo
 (Cambio del 10-dic-2026, a propuesta del lado A: antes, anular cambiaba la
 venta, que tenía dos archivos que la escribían, y las filas no guardaban
 quién las hizo ni el costo de cada línea. El mismo día se sumaron al núcleo
-`C.ahora()`, las fechas del país, las píldoras y las barras.)
+`C.ahora()`, las fechas del país, las píldoras y las barras.) (Cambio del
+10-dic-2026: toda lista de registros es una tabla, EX-29, y toda fecha dice
+«Hoy», «Ayer» o día/mes/año, EX-19. `C.dia` sale del núcleo y entra
+`C.tabla`.)
 
 ### Lo que da `nucleo.js` (no se cambia sin acuerdo)
 
@@ -162,10 +165,24 @@ quién las hizo ni el costo de cada línea. El mismo día se sumaron al núcleo
 | Plan y régimen | `C.tiene('funcion')`, `C.negocio()` |
 | Reglas del negocio | `C.regla('llevar-caja')`: la que rige hoy. El menú esconde la Caja si está apagada |
 | Medios de cobro | `C.medios()`: los prendidos, en su orden. `C.medio(id)`: cualquiera, también uno apagado, para el historial y los reportes. Ninguna pantalla pregunta `si el medio es efectivo`: lo que cae en la caja y el vuelto se preguntan por `caeEn`, y si se puede apagar, por `seApaga` |
-| Fechas | `C.ahora()`, `C.inicioDelDia(ms)`, `C.inicioDeSemana(ms)`, `C.inicioDelMes(ms)`, con la zona horaria y el día en que empieza la semana del país, que están en `datos.js` |
+| Fechas | `C.ahora()`, `C.inicioDelDia(ms)`, `C.inicioDeSemana(ms)`, `C.inicioDelMes(ms)`, con la zona horaria, el día en que empieza la semana y la forma de la fecha del país, que están en `datos.js` |
 | Pantallas | `C.ruta(id, { titulo, dibujar })`, `C.ir('#ruta')`, `C.alCambiar(fn)`. El menú es un dato (`D.menu`): `nucleo.js` lo dibuja y esconde la Caja si está apagada; los módulos solo registran sus rutas |
-| Piezas de pantalla | `C.modal(...)`, `C.confirmar(...)`, `C.avisar(texto)`, `C.vacio(...)`, `C.icono(nombre)`, `C.cifra(...)`, `C.pestanas(grupo, opciones, elegida)`, `C.pildoras(...)` y `C.barras(...)` (las usan Reportes, RF-REP-04, y la pantalla de la caja abierta, RF-CAJ-06) |
-| Formato | `C.soles(centimos)`, `C.aCentimos(texto)`, `C.fecha(ms)`, `C.hora(ms)`, `C.dia(ms)`, `C.esc(texto)` |
+| Piezas de pantalla | `C.modal(...)`, `C.confirmar(...)`, `C.avisar(texto)`, `C.vacio(...)`, `C.icono(nombre)`, `C.cifra(...)`, `C.pestanas(grupo, opciones, elegida)`, `C.pildoras(...)` y `C.barras(...)` (las usan Reportes, RF-REP-04, y la pantalla de la caja abierta, RF-CAJ-06), y `C.tabla(columnas, filas, pie)`, la única forma de dibujar una lista de registros (EX-29) |
+| Formato | `C.soles(centimos)`, `C.aCentimos(texto)`, `C.fecha(ms)`: «Hoy», «Ayer» o 08/12/2026, con el día y el mes en dos cifras y el año en cuatro (EX-19), `C.hora(ms)`, `C.esc(texto)`. Ninguna pantalla arma una fecha por su cuenta |
+
+**Las tablas** (EX-29). Las ventas, los gastos y las compras, los productos, los
+movimientos de la caja y el detalle de cada reporte son tablas dibujadas con
+`C.tabla`: una fila por registro, una columna por dato, con su encabezado. La
+fecha va en su columna, nunca como título de un grupo de filas. Los importes
+van a la derecha y el total, al pie. Tocar una fila abre su registro. En el
+celular es la misma tabla, con la primera columna fija y las demás corriendo
+hacia el lado (EX-08). El diseño se toma de las tablas de la maqueta general
+(`prototipos/erp/estilo.css`, «Tablas»): `.tabla-caja`, `.tabla-scroll`,
+`.tabla`, `.der` para los importes, `.doble` para una celda de dos renglones,
+`tfoot` para el total y `tr.clic` para la fila que se abre. De ella no se toman
+las tarjetas que reemplazan a la tabla en el celular (`.lista-cel`). La
+pantalla que muestra una lista lo dice al registrarse:
+`C.ruta(id, { titulo, dibujar, lista: true })`.
 
 Las clases de `estilo.css` (botones, campos, tarjetas, filas, pestañas,
 avisos, cifras) son el catálogo: **un componente, un diseño**. Ninguna pantalla
@@ -220,7 +237,11 @@ SERVIDOR=8144 PUERTO=9444 node prototipos/basico/pruebas/correr.mjs caja ajustes
 Sin nombres corre todos. `--capturas` además saca cada pantalla en
 computadora y en celular a `pruebas/capturas/`. Cada prueba nombra el
 requerimiento que cumple. La corrida falla también si hay un error en la
-consola o si un archivo escribe una colección que no es suya.
+consola, si un archivo escribe una colección que no es suya, si una pantalla
+con `lista: true` no tiene su tabla con encabezados (EX-29) o si una fecha
+está escrita de otra forma que «Hoy», «Ayer» o día/mes/año, como «mar 8-dic»,
+«8 de diciembre» o «08/12/26» (EX-19). Lo revisa en computadora y en
+celular.
 
 ## Los recorridos que se prueban juntos
 
