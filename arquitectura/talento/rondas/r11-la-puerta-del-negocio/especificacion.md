@@ -24,7 +24,7 @@ nota antes de unir el cambio.
 
 El código empieza cuando la solicitud 2 de R10 esté unida a `main`, porque
 esta ronda cambia lo que ella deja (se unió el 9-dic-2026). Puede unirse antes
-o después de que la solicitud 4 de R9 migre la base de prueba: si ya hay
+o después de que la solicitud 4 de R9 migre la base de Talento: si ya hay
 filas, la misma migración completa el negocio de cada una, sin perder nada.
 
 La decisión y su porqué: `../../propuestas/talento.md`, «Lo que se decidió el

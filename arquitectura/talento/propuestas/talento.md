@@ -153,7 +153,9 @@ La fundadora decidió cuatro cosas:
   cuentas solo si para entonces el abogado entregó el aviso de privacidad y el
   consentimiento, y el banco de datos de postulantes está inscrito. Si no, se
   hace con cuentas de prueba creadas por el equipo, en un entorno de prueba
-  alojado por el mismo camino que producción.
+  alojado por el mismo camino que producción. (Cambio del 10-dic-2026: no hay
+  cuentas ni entorno de prueba. El ensayo espera a lo legal y corre en la
+  base de Talento, con una apertura cerrada, abajo.)
 - **D2, la conversación.** Entra al final de la ola, con un aviso para no
   escribir datos sensibles y sin búsqueda sobre los mensajes (RF-TAL-13).
 - **D3, el abogado.** Se contrata ahora, en paralelo con los papeles y el
@@ -213,10 +215,11 @@ Lo técnico:
 
 - El ensayo de salida de la ola 5 hecho y pasado, como dice
   [talento-ensayo-de-salida.md](talento-ensayo-de-salida.md): quién
-  participa, las dos formas, el entorno de prueba, las tareas, cómo se mide y
-  qué se anota. Sus cuatro pruebas automáticas ya corren con cada cambio, en
-  PGlite; la parte de RNF-SEG-01 en un proyecto real va en la línea de abajo.
-  Su entorno de prueba es la ronda R9 (decidido el 8-dic-2026, arriba).
+  participa, cuándo se hace, la base, el otro lado, las tareas, cómo se mide
+  y qué se anota. Sus cuatro pruebas automáticas ya corren con cada cambio,
+  en PGlite; la parte de RNF-SEG-01 en un proyecto real va en la línea de
+  abajo. Corre en la base de Talento, con la apertura cerrada de R9
+  (decidido el 10-dic-2026, abajo).
 - HAB-01 y HAB-06.
 - RNF-SEG-04: la restauración ensayada, y olvidar de nuevo después de
   restaurar.
@@ -242,20 +245,20 @@ Lo técnico:
   decidido el 9-dic-2026, abajo). Cada pantalla se ve como su par en la
   maqueta `prototipos/talento-rediseno/`, salvo los datos. Sin esto, el
   público abriría otro diseño que el del prototipo.
-- Cambiar `desplegar-talento.yml` para publicar el producto en lugar del
-  prototipo.
+- Quitar la lista de invitados de la apertura cerrada y llevar
+  talento.coddvisor.com al producto: hoy `desplegar-talento.yml` publica el
+  prototipo (R9, decidido el 10-dic-2026, abajo).
 
 Lo que se contrata y se decide (lo pide un administrador del repositorio):
 
 - Nada que contratar para el servidor ni los trabajos: corren en el plan Pro
-  que ya se paga (R9, decidido el 8-dic-2026). El proyecto gratis del
-  entorno de prueba lo crea un administrador.
-- Dónde vive la base de producción de Talento. No puede entrar a la base
-  del sistema mientras convivan las dos historias de migraciones, porque
-  crean los mismos esquemas (`nucleo`, `control`, `identidad`, `portero`).
-  Se elige entre un segundo proyecto en el plan Pro (unos USD 10 al mes, por
-  confirmar en la factura) y esperar a que el monorepo reemplace al sistema
-  en su base (plan de R9, «Riesgos»).
+  que ya se paga (R9, decidido el 8-dic-2026).
+- La base de Talento: un proyecto propio en el plan Pro, de unos USD 10 al
+  mes, por confirmar en la factura, desde el ensayo (R9, decidido el
+  10-dic-2026, abajo). No puede entrar a la base del sistema mientras
+  convivan las dos historias de migraciones, porque crean los mismos
+  esquemas (`nucleo`, `control`, `identidad`, `portero`). Lo crea un
+  administrador.
 - El padrón de SUNAT vive en la base, guardado solo con lo que responde la
   consulta (R9, decidido el 8-dic-2026).
 - El proveedor de WhatsApp o SMS para confirmar el celular.
@@ -411,7 +414,8 @@ seis puntos (la ronda que los construye:
    aparte ni se registra una tarjeta nueva. Así hay una sola forma de correr
    un servidor en Coddvisor. El código se sigue escribiendo y probando en
    Node. La base de producción de Talento es otra pregunta, que sigue
-   abierta en la lista para abrir.
+   abierta en la lista para abrir. (Se decidió el 10-dic-2026, abajo: un
+   proyecto propio en el plan Pro.)
    - Se descartó un proyecto de base pagado aparte (unos USD 10 al mes) con el
      servidor alquilado (gratis hasta USD 5 al mes, pero con tarjeta y sin
      tope: al pasarse, cobra solo). Cobra desde el primer mes y deja dos
@@ -432,7 +436,8 @@ seis puntos (la ronda que los construye:
    organización aparte y en São Paulo. Cuesta USD 0: tiene un tope de
    500 MB, se pausa tras 7 días sin uso y no hace copias solo, así que usa la
    copia cifrada de cada noche. Lo crea un administrador. Sirve también para
-   las pruebas pendientes del sistema en un proyecto real.
+   las pruebas pendientes del sistema en un proyecto real. (Reemplazado el
+   10-dic-2026, abajo: no hay entorno de prueba aparte.)
 4. **La consulta del RUC es real**, contra el padrón de SUNAT, que se trae
    solo una vez al día. Del padrón se guarda solo si el RUC existe, si está
    activo y si está habido: ni nombres ni direcciones. Un RUC que empieza con
@@ -441,10 +446,12 @@ seis puntos (la ronda que los construye:
    (RF-TAL-04).
 5. **La base de prueba cuenta como real.** Nadie escribe en ella a mano: la
    marca de prueba y las altas van por un flujo revisado. Un asistente de IA
-   solo la lee.
+   solo la lee. (Desde el 10-dic-2026 no hay base de prueba: la de Talento es
+   real desde el primer día, con las mismas reglas.)
 6. **Los RUC que empiezan con 99 valen solo en una base marcada de prueba.**
    Ningún RUC del Perú empieza así. Con ellos publican los dueños del ensayo
    que usan datos inventados; la base real los rechaza siempre (RF-TAL-04).
+   (Quitado el 10-dic-2026, abajo: no hay datos inventados ni RUC 99.)
 
 ## Lo que se decidió el 9 de diciembre de 2026: R8 después de revisar la base
 
@@ -476,7 +483,8 @@ La revisión de la base
 ([talento-revision-de-la-base.md](talento-revision-de-la-base.md)) encontró
 seis arreglos que conviene hacer antes de que una base real reciba datos. La
 fundadora decidió el orden: **una ronda de cimientos se une a `main` antes
-de la solicitud 4 de R9**, la que migra la base del entorno de prueba.
+de la solicitud 4 de R9**, la que migra la base de Talento (hasta el
+10-dic-2026, la del entorno de prueba).
 
 - **Qué lleva.** Los arreglos 1 a 6 de la revisión, la foto del esquema, los
   nombres de la cola y los casos que faltan en `../RF-TAL.md`. Su número y
@@ -657,6 +665,63 @@ requerimiento:
   - Mi negocio;
   - los campos nuevos de Publicar;
   - contratar, el primer día y valorar.
+
+## Lo que se decidió el 10 de diciembre de 2026: la apertura cerrada (R9)
+
+La fundadora no quiere montar y cuidar un entorno de prueba aparte ni datos
+inventados. Pidió hacer las pruebas de mejor forma dentro de la propia base
+de Talento, y decidió los dos primeros puntos. Los puntos 3 y 4 los trae la
+solicitud que cambia R9, y quedan decididos al unirla (la ronda que los
+construye: `../rondas/r9-entorno-de-prueba/especificacion.md`):
+
+1. **Talento se monta una sola vez, en su propia base, con una apertura
+   cerrada.** Un proyecto propio de Supabase, en el plan Pro y en São Paulo,
+   nunca en el proyecto de otro sistema. Hasta abrir, se sirve en una
+   dirección provisional y solo entran las cuentas que invita un
+   administrador. El ensayo de salida es el primer uso real. Abrir al público
+   es quitar la lista de invitados y llevar talento.coddvisor.com al
+   producto, sin pasar nada de una base a otra. Reemplaza el punto 3 del
+   8-dic-2026.
+   - Se descartó el entorno de prueba gratis del 8-dic-2026: un segundo
+     entorno con sus llaves, su marca y sus datos inventados, que había que
+     montar y cuidar. También probar con datos inventados en la base de
+     Talento y limpiarlos después: nada se borra, y quedarían para siempre
+     junto a los reales.
+   - Se rompe si el abogado demora meses: nadie de fuera del equipo entra
+     antes de lo legal, y el ensayo no tiene cuándo empezar. La salida sería
+     volver a una base de prueba con datos inventados.
+2. **La base de Talento cuesta unos USD 10 al mes desde el ensayo**, por
+   confirmar en la factura. El servidor y los trabajos siguen dentro del plan
+   Pro que ya se paga. Resuelve la pregunta abierta de dónde vive la base de
+   producción de Talento.
+   - Se descartó esperar a que el monorepo reemplace al sistema en su base:
+     el ensayo esperaría a ese reemplazo, que no tiene fecha.
+   - Se rompe si la factura trae más que el proyecto de Talento. La revisa un
+     administrador el mes siguiente.
+3. **Ninguna prueba deja datos inventados en la base de Talento.** Lo que
+   una prueba escribe ahí, lo escribe en una transacción que se deshace. Lo
+   que solo se ve de una transacción a otra se prueba leyendo, sobre los
+   primeros negocios reales, que son del equipo. El guion de los datos
+   inventados del ensayo se borra, y con él la regla de los RUC que empiezan
+   con 99. Reemplaza el punto 6 del 8-dic-2026.
+   - Se descartó sembrar dos negocios inventados para probar: quedarían para
+     siempre.
+   - Se rompe si el equipo no tiene dos negocios con RUC activo y habido:
+     entonces el aislamiento entre transacciones espera al primer dueño
+     invitado.
+4. **El otro lado del ensayo es el equipo, con sus propias cuentas y
+   negocios reales.** Un negocio del equipo publica un aviso que dice que es
+   del ensayo, e integrantes del equipo postulan a los avisos de los dueños.
+   Al cerrar, cada uno pide que lo olviden: así se comprueba también olvidar
+   en la base real.
+   - Se descartó el «otro lado» sembrado, de cinco negocios y cinco personas
+     inventados.
+   - Se rompe si el equipo no alcanza para las sesiones de varios días.
+     Entonces las sesiones se juntan en menos días.
+
+Lo que se paga: el ensayo espera a las tres cosas legales de D1, porque los
+datos son reales desde el primer día. Conviene escribirle al abogado cuanto
+antes.
 
 ## Lo que encontró la investigación
 

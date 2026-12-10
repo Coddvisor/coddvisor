@@ -187,10 +187,10 @@ y no había nada de fábrica.)
 En el Perú, la consulta lee el padrón de SUNAT, que se trae solo una vez al
 día. Si el padrón de un día no llega, se usa el último que llegó mientras
 no pase el plazo del país; pasado el plazo, la consulta cuenta como
-que no responde. Un RUC que empieza con 99, que ningún RUC del Perú usa,
-vale como activo y habido solo en una base marcada de prueba: así publican
-los dueños del ensayo con datos inventados. (Cambio del 8-dic-2026, R9:
-antes no había consulta real ni plazo.)
+que no responde. Ningún RUC publica sin pasar por el padrón. (Cambio del
+8-dic-2026, R9: antes no había consulta real ni plazo. Cambio del
+10-dic-2026, R9: salió la regla que daba por activo un RUC que empieza con
+99 en una base marcada de prueba, porque ya no hay base de prueba.)
 
 **De fábrica.** Con fecha, en la política de empleo: las horas entre una
 consulta del RUC y la siguiente (24). Con fecha, como dato del país que
@@ -222,9 +222,8 @@ consulta cuente como que no responde (3 en el Perú).
   publica, entonces la consulta cuenta como que no responde: no publica, la
   pantalla dice que no está disponible y la revisión de fondo no pausa nada.
   Con un padrón dentro del plazo, la consulta responde con ese padrón.
-- Dado un RUC que empieza con 99, cuando se publica en una base que no está
-  marcada de prueba, entonces se rechaza como cualquier RUC que no existe; en
-  una base marcada de prueba, publica.
+- Dado un RUC que no está en el padrón, empiece con lo que empiece, cuando
+  se publica, entonces se rechaza como un RUC que no existe.
 
 ## RF-TAL-05 Las publicaciones salen del plan
 
