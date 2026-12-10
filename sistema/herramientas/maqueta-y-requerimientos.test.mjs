@@ -189,6 +189,158 @@ describe('R12: la maqueta dice lo que los requerimientos (sección 5)', () => {
   });
 });
 
+// ---------- Las bases sobre la maqueta (EX-08, EX-17, EX-18, EX-26) ----------
+//
+// Mide la maqueta tal como la ve una persona: cada ruta de cada papel, en computadora y en celular. Las
+// medidas comunes salen de paquetes/tokens/fuente (los radios, los tiempos y los pesos con nombre): escritas
+// aquí quedarían viejas el día que cambien. La letra es la de Talento (plan de R12, decisión 1).
+
+const TOKENS = new URL('../../paquetes/tokens/fuente/', import.meta.url);
+const leerJson = (nombre) => JSON.parse(readFileSync(new URL(nombre, TOKENS), 'utf8'));
+const MEDIDAS = leerJson('medidas.json');
+const PRIMITIVOS = leerJson('primitivos.json');
+const valor = (nodo) => nodo.$value.value ?? nodo.$value;
+const escala = (clave) => valor(PRIMITIVOS['radius-scale'][clave.replace(/^\{radius-scale\.|\}$/g, '')]);
+
+/** Los radios con nombre, en px (999 es la píldora). El círculo del avatar se pide con 50 %. */
+const RADIOS = [...new Set(['control', 'button', 'panel', 'card', 'check', 'pill'].map((k) => escala(MEDIDAS.radius[k].$value)))];
+/** Los tiempos con nombre, en ms. */
+const TIEMPOS = [...new Set(Object.values(MEDIDAS.duration).filter((d) => d?.$value).map((d) => d.$value.value))];
+/** Los pesos con nombre. */
+const PESOS = Object.values(PRIMITIVOS.font.weight).filter((w) => w?.$value).map((w) => String(w.$value));
+/** Los tamaños de letra con nombre, en px. */
+const TAMANOS = [...new Set(Object.values(MEDIDAS.font.size).filter((t) => t?.$value).map((t) => t.$value.value * 16))];
+const LETRAS_DE_TALENTO = ['Space Grotesk', 'Space Mono'];
+const TOQUE = 48;
+const TOQUE_EN_UNA_FRASE = 24;
+
+/**
+ * Corre en la página: mide lo que cuelga de `raiz` y devuelve las faltas de cada regla, cada una con la
+ * pieza que la comete («etiqueta.clase»). Un enlace dentro de una frase (en línea) se mide aparte de lo que
+ * se toca.
+ */
+function medir(raiz, reglas) {
+  const { RADIOS, TIEMPOS, PESOS, TAMANOS, LETRAS, TOQUE, TOQUE_FRASE } = reglas;
+  const faltas = { toque: [], sombra: [], subrayado: [], letra: [], peso: [], tamano: [], radio: [], movimiento: [] };
+  const pieza = (e) => e.tagName.toLowerCase() + (typeof e.className === 'string' && e.className.trim() ? `.${e.className.trim().split(/\s+/).join('.')}` : '');
+  const sombraReal = (texto) =>
+    texto.replace(/(?:rgba?|color)\([^)]*\)/g, '').split(/,(?![^(]*\))/).some((parte) => {
+      const [x, y, desenfoque] = parte.replace('inset', '').trim().split(/\s+/).map(parseFloat);
+      return x !== 0 || y !== 0 || desenfoque > 0;
+    });
+  for (const e of document.querySelector(raiz).querySelectorAll('*')) {
+    const c = getComputedStyle(e);
+    const caja = e.getBoundingClientRect();
+    if (!caja.width || !caja.height || c.visibility === 'hidden' || (caja.width <= 1 && caja.height <= 1)) continue;
+    const tieneTexto = [...e.childNodes].some((x) => x.nodeType === 3 && x.textContent.trim());
+    const enOverlay = Boolean(e.closest('#capas, [role="dialog"], [role="menu"], .flota'));
+    if (c.boxShadow !== 'none' && !enOverlay && sombraReal(c.boxShadow)) faltas.sombra.push(pieza(e));
+    if (tieneTexto) {
+      if (!PESOS.includes(c.fontWeight)) faltas.peso.push(`${pieza(e)}=${c.fontWeight}`);
+      if (!TAMANOS.includes(parseFloat(c.fontSize))) faltas.tamano.push(`${pieza(e)}=${parseFloat(c.fontSize)}px`);
+      const letra = c.fontFamily.split(',')[0].replace(/["']/g, '').trim();
+      if (!LETRAS.includes(letra)) faltas.letra.push(`${pieza(e)}=${letra}`);
+    }
+    const radio = c.borderTopLeftRadius;
+    if (radio !== '0px' && radio !== '50%' && !RADIOS.includes(parseFloat(radio))) faltas.radio.push(`${pieza(e)}=${radio}`);
+    const tiempos = c.transitionDuration.split(',').map((t) => Math.round(parseFloat(t) * (t.includes('ms') ? 1 : 1000)));
+    const propiedades = c.transitionProperty.split(',').map((p) => p.trim());
+    if (tiempos.some((t) => t > 0 && !TIEMPOS.includes(t))) faltas.movimiento.push(`${pieza(e)} dura ${c.transitionDuration}`);
+    const quietas = new Set(['opacity', 'transform', 'color', 'background-color', 'border-color', 'box-shadow', 'fill', 'stroke', 'outline-color', 'text-decoration-color']);
+    if (tiempos.some((t) => t > 0) && propiedades.some((p) => !quietas.has(p))) faltas.movimiento.push(`${pieza(e)} mueve ${c.transitionProperty}`);
+    if (e.matches('a[href], button, input:not([type="hidden"]):not([type="checkbox"]):not([type="radio"]), select, textarea, summary')) {
+      const enFrase = c.display === 'inline' && e.closest('p, li, dd, td');
+      const minimo = enFrase ? TOQUE_FRASE : TOQUE;
+      if (caja.height < minimo - 0.5) faltas.toque.push(`${pieza(e)}=${Math.round(caja.height)}px`);
+      if (enFrase && e.matches('a[href]') && !c.textDecorationLine.includes('underline')) faltas.subrayado.push(pieza(e));
+    }
+  }
+  return faltas;
+}
+
+/** Cada ruta de cada papel, en cada vista, medida una vez: los casos de abajo leen de aquí. */
+async function medirLaMaqueta() {
+  const reglas = { RADIOS, TIEMPOS, PESOS, TAMANOS, LETRAS: LETRAS_DE_TALENTO, TOQUE, TOQUE_FRASE: TOQUE_EN_UNA_FRASE };
+  const todo = { pantallas: [], pestanas: [] };
+  for (const rol of ['visita', 'persona', 'negocio']) {
+    for (const vista of ['compu', 'cel']) {
+      await maqueta({ rol, vista });
+      const rutas = await nav.evaluar((r) => Object.entries(window.C.RUTAS).filter(([, d]) => d.roles.includes(r)).map(([nombre, d]) => (d.p ? `${nombre}-${d.p}` : nombre)), rol);
+      for (const ruta of rutas) {
+        await nav.evaluar((h) => { location.hash = h; }, ruta);
+        await esperar(250);
+        const donde = `${rol}/${vista}/${ruta}`;
+        todo.pantallas.push({ donde, faltas: await nav.evaluar(medir, '#app', reglas) });
+        if (vista === 'cel') {
+          todo.pestanas.push({
+            donde,
+            ...(await nav.evaluar(() => {
+              const pestanas = [...document.querySelectorAll('.tabs-cel > *')];
+              return { marcadas: pestanas.filter((p) => p.matches('[aria-current]')).length, ultima: pestanas.at(-1)?.innerText.trim() ?? '' };
+            })),
+          });
+        }
+      }
+    }
+  }
+  return todo;
+}
+
+/** Junta una regla de todas las pantallas: cada pieza una vez, con la primera pantalla donde sale. */
+const faltasDe = (medidas, regla) => {
+  const piezas = new Map();
+  for (const { donde, faltas } of medidas.pantallas) for (const f of faltas[regla]) if (!piezas.has(f)) piezas.set(f, donde);
+  return [...piezas].map(([pieza, donde]) => `${pieza} (${donde})`);
+};
+
+describe('R12: la maqueta cumple las bases (EX-08, EX-17, EX-18, EX-26)', () => {
+  let medidas;
+  before(async () => {
+    medidas = await medirLaMaqueta();
+  });
+
+  test('control: la medición ve una sombra, un peso, un radio, un tamaño, un toque chico y un enlace sin subrayar cuando están', async () => {
+    await maqueta({ rol: 'visita', ruta: 'avisos' });
+    await nav.evaluar(() => {
+      document.body.insertAdjacentHTML('beforeend', '<div id="control"><p><a href="#x" style="font-weight:700;text-decoration:none">enlace</a></p><button style="height:20px;border-radius:14px;box-shadow:0 4px 8px #000;font-size:17px;font-family:serif;transition:width 300ms">x</button></div>');
+    });
+    const reglas = { RADIOS, TIEMPOS, PESOS, TAMANOS, LETRAS: LETRAS_DE_TALENTO, TOQUE, TOQUE_FRASE: TOQUE_EN_UNA_FRASE };
+    const faltas = await nav.evaluar(medir, '#control', reglas);
+    for (const regla of Object.keys(faltas)) assert.ok(faltas[regla].length > 0, `la medición no vio una falta de «${regla}» puesta a propósito`);
+  });
+
+  test('EX-08, EX-18: lo que se toca mide 48 px de alto, las píldoras también', FALLA_MAQUETA, () => {
+    assert.deepEqual(faltasDe(medidas, 'toque'), []);
+  });
+
+  test('EX-17: nada lleva sombra en reposo', FALLA_MAQUETA, () => {
+    assert.deepEqual(faltasDe(medidas, 'sombra'), []);
+  });
+
+  test('EX-18: un enlace dentro de una frase va subrayado', () => {
+    assert.deepEqual(faltasDe(medidas, 'subrayado'), []);
+  });
+
+  test('EX-17: las letras, los pesos y los tamaños son los comunes', FALLA_MAQUETA, () => {
+    assert.deepEqual([...faltasDe(medidas, 'letra'), ...faltasDe(medidas, 'peso'), ...faltasDe(medidas, 'tamano')], []);
+  });
+
+  test('EX-17: los radios son los comunes', FALLA_MAQUETA, () => {
+    assert.deepEqual(faltasDe(medidas, 'radio'), []);
+  });
+
+  test('EX-17: los movimientos son los comunes: pocos tiempos, y solo forma, opacidad y color', FALLA_MAQUETA, () => {
+    assert.deepEqual(faltasDe(medidas, 'movimiento'), []);
+  });
+
+  test('EX-26: en el celular hay una sola pestaña marcada, y la última es la cuenta', FALLA_MAQUETA, () => {
+    const faltas = medidas.pestanas
+      .filter((p) => p.marcadas !== 1 || !/cuenta|entrar/i.test(p.ultima))
+      .map((p) => `${p.donde}: ${p.marcadas} marcadas, la última dice «${p.ultima}»`);
+    assert.deepEqual(faltas, []);
+  });
+});
+
 // ---------- El prototipo (prototipos/talento): lo que se publica en talento.coddvisor.com ----------
 
 const FALLA_PROTOTIPO = { todo: 'el prototipo contradice el requerimiento: lo corrige R12, solicitud 1' };

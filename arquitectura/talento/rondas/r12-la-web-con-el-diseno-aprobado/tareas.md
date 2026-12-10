@@ -34,12 +34,12 @@ Al unirse, publica el prototipo en talento.coddvisor.com.
   cuando: `npm run verificar` la corre, sus casos fallan como falla esperada
   donde hoy hay contradicción, y la solicitud anota qué puntos tiene el
   prototipo. (hecha por FE, 2026-12-10)
-- [ ] T2 En la misma prueba, las reglas de las bases sobre la maqueta: lo
+- [x] T2 En la misma prueba, las reglas de las bases sobre la maqueta: lo
   que se toca mide 48 px, nada lleva sombra en reposo, un enlace va
   subrayado, las letras, los pesos, los radios y los movimientos son los
   comunes, y en el celular hay una sola pestaña marcada. Necesita: T1.
   Cumple: EX-08, EX-17, EX-18, EX-26. Hecho cuando: cada falta sale con su
-  pantalla, como falla esperada.
+  pantalla, como falla esperada. (hecha por FE, 2026-12-10)
 - [ ] T3 La maqueta: la tarjeta de la lista pública no dice el negocio, y el
   aviso sí, con su insignia. Necesita: T1. Cumple: RF-TAL-07. Hecho cuando:
   el caso de RF-TAL-07 pasa en la maqueta sin la marca.
