@@ -66,7 +66,12 @@ tocar el programa.
 9. **Fuera de esta maqueta**: fiado, clientes, descuentos con tope,
    devoluciones parciales y cambios. La venta se anula entera, con su motivo.
 10. **Negocio de ejemplo inventado**: una bodega de barrio, la Bodega Mery,
-   con 30 días de ventas, gastos y cajas.
+    con 60 días de ventas, gastos y cajas, contados desde hoy: se arman al
+    abrir la maqueta por primera vez y al empezar de cero, así no envejecen.
+    Con 60 días alcanza para comparar un mes con los mismos días del anterior
+    (RF-REP-04). El día en que empieza la semana es un dato del país en
+    `datos.js` (en el Perú, el lunes), nunca un número en `reportes.js`.
+    (Cambio del 10-dic-2026, a propuesta del lado A: antes, 30 días.)
 
 ## El reparto
 
@@ -75,9 +80,9 @@ tocar el programa.
 | Módulos | Punto de venta, Historial de ventas, Reportes | Caja, Gastos y compras, Productos, Ajustes (solo llevar la caja) |
 | Archivos | `pdv.js`, `ventas.js`, `reportes.js` | `caja.js`, `gastos.js`, `productos.js`, `ajustes.js` |
 | Pantallas | `#vender`, `#ventas`, `#ventas/<id>`, `#reportes` con sus pestañas `#reportes/ventas`, `#reportes/compras` y `#reportes/mas-vendido` | `#caja`, `#gastos`, `#gastos/<id>`, `#productos`, `#productos/<id>`, `#ajustes` |
-| Escribe en | `ventas` | `productos`, `turnos`, `movimientos`, `gastos`, `reglas` |
-| Lee de | `productos`, `turnos`, `gastos`, `reglas` | `ventas` |
-| Requerimientos | RF-VEN-01, RF-VEN-05, RF-VEN-08, RF-REV-01, RF-TRI-03, RF-CAT-04, RF-REP-02, RF-REP-03, RF-REP-04, y vender y reportar sin caja (RF-CAJ-07) | RF-CAJ-01 a RF-CAJ-04, RF-CAJ-06, RF-CAJ-07, RF-REG-01 (solo llevar la caja), RF-CAT-02, RF-CAT-03, RF-CAT-05 |
+| Escribe en | `ventas` (`pdv.js`), `reversos` (`ventas.js`) | `productos`, `turnos`, `movimientos`, `gastos`, `reglas` |
+| Lee de | `productos`, `turnos`, `gastos`, `reglas` | `ventas`, `reversos` |
+| Requerimientos | RF-VEN-01, RF-VEN-05, RF-VEN-08, RF-REV-01, RF-TRI-03, RF-CAT-04, RF-REP-01, RF-REP-02, RF-REP-03, RF-REP-04, y vender y reportar sin caja (RF-CAJ-07) | RF-CAJ-01 a RF-CAJ-04, RF-CAJ-06, RF-CAJ-07, RF-REG-01 (solo llevar la caja), RF-CAT-02, RF-CAT-03, RF-CAT-05 |
 | Pruebas | `pruebas/pdv.prueba.js`, `ventas.prueba.js`, `reportes.prueba.js` | `pruebas/caja.prueba.js`, `gastos.prueba.js`, `productos.prueba.js`, `ajustes.prueba.js` |
 | Puertos | servidor 8141, Chrome 9441 (con ayudantes, «Calendario») | servidor 8144, Chrome 9444 (con ayudantes, «Calendario») |
 
@@ -107,26 +112,41 @@ todo y cada uno escribe solo lo suyo. `pruebas/correr.mjs` lo revisa solo
 | Colección | Escribe | Campos |
 |---|---|---|
 | `productos` | `productos.js` | `id`, `nombre`, `precio`, `costo` o `null`, `categoria`, `codigo` o `null`, `estado` |
-| `ventas` | `pdv.js` crea, `ventas.js` anula | `id`, `numero`, `fecha`, `turno` (`null` si no lleva caja), `lineas` (`producto`, `nombre`, `cantidad`, `precio`), `total`, `cobros` (`medio`, `monto`), `recibido`, `vuelto`, `situacion` (`cobrada` o `anulada`), `anulada` (`fecha`, `motivo`), `estado` |
-| `turnos` | `caja.js` | `id`, `abierto`, `fondo`, `cerrado`, `contado` (por medio), `situacion` (`abierta` o `cerrada`), `estado` |
-| `movimientos` | `caja.js` | `id`, `turno`, `fecha`, `tipo` (`entrada` o `salida`), `monto`, `motivo`, `estado` |
-| `gastos` | `gastos.js` | `id`, `fecha`, `tipo` (`compra` o `gasto`), `categoria`, `proveedor`, `detalle`, `monto`, `medio`, `turno` (si salió de una caja abierta; si no, `null`), `situacion` (`registrado` o `anulado`), `estado` |
-| `reglas` | `ajustes.js` | `id`, `regla` (hoy solo `llevar-caja`), `valor`, `desde`, `estado`. Cada cambio es una fila nueva con su fecha: la que rige es la última, y lo anterior conserva la suya (RF-REG-01) |
+| `ventas` | `pdv.js` | `id`, `numero`, `fecha`, `turno` (`null` si no lleva caja), `lineas` (`producto`, `nombre`, `cantidad`, `precio`, `costo` o `null`), `total`, `cobros` (`medio`, `monto`), `recibido`, `vuelto`, `por`, `estado` |
+| `reversos` | `ventas.js` | `id`, `venta`, `fecha`, `turno` (el abierto al anular, o `null`), `motivo`, `total`, `devoluciones` (`medio`, `monto`), `por`, `estado` |
+| `turnos` | `caja.js` | `id`, `abierto`, `fondo`, `por` (quien la abre), `cerrado`, `cerradoPor`, `contado` (por medio), `situacion` (`abierta` o `cerrada`), `estado` |
+| `movimientos` | `caja.js` | `id`, `turno`, `fecha`, `tipo` (`entrada` o `salida`), `monto`, `motivo`, `por`, `estado` |
+| `gastos` | `gastos.js` | `id`, `fecha`, `tipo` (`compra` o `gasto`), `categoria`, `proveedor`, `detalle`, `monto`, `medio`, `turno` (si salió de una caja abierta; si no, `null`), `situacion` (`registrado` o `anulado`), `por`, `estado` |
+| `reglas` | `ajustes.js` | `id`, `regla` (hoy solo `llevar-caja`), `valor`, `desde`, `por`, `estado`. Cada cambio es una fila nueva con su fecha: la que rige es la última, y lo anterior conserva la suya (RF-REG-01) |
 
 - Los montos son **céntimos enteros** (S/ 12.50 es `1250`). Nunca decimales.
 - Las fechas son milisegundos (`Date.now()`).
 - **Nada se borra.** `estado` es `activo`, `inactivo` o `eliminado`; el ciclo
-  de vida va en `situacion`. Anular una venta o un gasto cambia su
-  `situacion`; la fila queda.
-- La venta guarda el nombre y el precio de cada producto al venderlo: si el
-  producto cambia después, la venta no cambia.
+  de vida va en `situacion`.
+- **Una venta cobrada no se toca** (RF-VEN-08). Anularla crea un reverso
+  enlazado, con su motivo y quién lo hizo (RF-REV-01). El reverso cae en el
+  turno abierto al anular, nunca en el de la venta: un turno cerrado no
+  cambia (RF-CAJ-04). Una venta está anulada si tiene un reverso activo.
+- **Un gasto se anula** cambiando su `situacion` solo si no salió de una caja
+  o si su turno sigue abierto. Si su turno ya cerró, la corrección es una
+  entrada de dinero con motivo en el turno abierto (RF-CAJ-04).
+- Cada fila dice **quién la hizo** (`por`), aunque hoy sea siempre la misma
+  persona: así el equipo entra después sin rehacer datos.
+- La venta guarda el nombre, el precio y el costo de cada producto al
+  venderlo: si el producto cambia después, la venta y su ganancia no cambian
+  (RF-REP-01).
+
+(Cambio del 10-dic-2026, a propuesta del lado A: antes, anular cambiaba la
+venta, que tenía dos archivos que la escribían, y las filas no guardaban
+quién las hizo ni el costo de cada línea.)
 
 ### Lo que da `nucleo.js` (no se cambia sin acuerdo)
 
 | Para qué | Función |
 |---|---|
 | Leer y escribir | `C.lista(col)`, `C.buscar(col, id)`, `C.guardar(col, fila)`, `C.nuevoId(col)`, `C.siguienteNumero(col)` |
-| La caja, para todos | `C.turnoAbierto()`, `C.ventasDelTurno(id)`, `C.esperadoEnCaja(id)`, `C.gastosDelTurno(id)` |
+| La caja, para todos | `C.turnoAbierto()`, `C.ventasDelTurno(id)`, `C.reversosDelTurno(id)`, `C.esperadoEnCaja(id)` (resta lo devuelto en los reversos del turno), `C.gastosDelTurno(id)` |
+| Las ventas, para todos | `C.reversoDe(idVenta)`: su reverso activo, o `null` |
 | Plan y régimen | `C.tiene('funcion')`, `C.negocio()` |
 | Reglas del negocio | `C.regla('llevar-caja')`: la que rige hoy. El menú esconde la Caja si está apagada |
 | Pantallas | `C.ruta(id, { titulo, dibujar })`, `C.ir('#ruta')`, `C.alCambiar(fn)` |
@@ -152,7 +172,9 @@ Así nadie se sorprende con un cambio a lo que usa el otro.
 
 - **Paso 0, la base común**, en una solicitud propia unida a `main` antes de
   partir: los archivos comunes, los siete módulos de relleno y los datos de
-  ejemplo de las seis colecciones, con la caja prendida. Con los datos de ejemplo cada persona
+  ejemplo de las siete colecciones, con la caja prendida. La arma esta sesión
+  de Claude, que tiene el contrato entero, y la revisan la Persona A y la
+  Persona B antes de unirla (decidido el 10-dic-2026). Con los datos de ejemplo cada persona
   trabaja desde el primer día sin esperar a la otra: A vende productos de
   ejemplo aunque B no haya terminado Productos, y B cuadra la caja con ventas
   de ejemplo aunque A no haya terminado el Punto de venta.
@@ -193,8 +215,10 @@ Cuando los módulos están, se recorren de punta a punta
 
 1. **El día completo.** Abrir la caja con S/ 100, vender en efectivo y por
    Yape, cerrar la caja: lo esperado cuadra al céntimo, por medio de cobro.
-2. **Anular.** Se anula una venta en el Historial: la caja la descuenta y los
-   reportes dejan de contarla.
+2. **Anular.** Se anula una venta en el Historial: la venta queda igual, con
+   su reverso enlazado; la caja abierta descuenta lo devuelto y los reportes
+   lo restan el día en que se anuló. Anular una venta de un turno ya cerrado
+   no cambia ese cierre.
 3. **Un gasto con dinero de la caja.** Se registra una compra pagada en
    efectivo de la caja abierta: baja lo esperado en la caja y sale en el
    reporte de compras.
@@ -227,7 +251,7 @@ navegable y revisada el vie 18-dic-2026, con el lun 21-dic de holgura.
 
 | Día | Persona A | Persona B |
 |---|---|---|
-| vie 11-dic | Confirmar las decisiones de arriba. Paso 0, la base común: la arma una persona y la revisa la otra, o los dos juntos; se une a `main` ese día | Lo mismo |
+| vie 11-dic | Confirmar las decisiones de arriba. Paso 0, la base común: la arma esta sesión de Claude y la revisan las dos personas; se une a `main` ese día | Lo mismo |
 | lun 14-dic | Punto de venta, con caja y sin ella | Caja y Ajustes |
 | mar 15-dic | Historial de ventas | Productos |
 | mié 16-dic | Reportes, con caja y sin ella | Gastos y compras |
