@@ -519,8 +519,9 @@ negocio. Un trabajo de menos de 7 días se cuenta en días, no en «1 semanas».
 
 La propuesta
 [talento-verificacion-gratuita.md](../../arquitectura/talento/propuestas/talento-verificacion-gratuita.md)
-suma pruebas gratuitas encima de los cuatro filtros. La Ficha RUC es obligatoria,
-con un mes de plazo (decidido el 10-dic-2026); lo demás sigue por decidir.
+suma pruebas gratuitas encima de los cuatro filtros. Decidido el 10-dic-2026: la
+Ficha RUC es obligatoria, con un mes de plazo; la firma con DNI electrónico es
+opcional; y sin RUC hacen falta dos señales, al menos una del equipo.
 Los datos usan la clave `v13`: quien abrió antes el prototipo empieza de nuevo.
 
 38. **La Ficha RUC.** «Ver como: Rosa». El inicio del negocio le pide «Envíe
@@ -539,7 +540,9 @@ Los datos usan la clave `v13`: quien abrió antes el prototipo empieza de nuevo.
 40. **Las señales sin RUC.** Un negocio sin RUC en revisión ve «Para que lo
     revisemos, sume 2 señales»: un pago de S/ 1 por Yape o Plin, una foto del
     local tomada en el momento, una llamada al teléfono de Google Maps y una
-    videollamada. Hasta tener dos, el botón del equipo no aprueba. La foto
+    videollamada. Hasta tener dos, y al menos una del equipo (la llamada o la
+    videollamada), el botón del equipo no aprueba: con el pago y la foto
+    solos, dice que falta la señal del equipo. La foto
     se toma con la cámara y no se guarda. Para verlo, entre con otra cuenta
     de Google, elija «Todavía no tiene RUC» y verifique.
 41. **Las frases del robo de identidad.** Un mensaje que pide «foto del DNI»,

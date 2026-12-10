@@ -890,8 +890,12 @@ window.TALENTO_DATOS = {
       // Sin RUC el Estado no ofrece una prueba gratuita del negocio: el equipo aprueba cuando reúne
       // al menos «minimas» señales independientes. Ninguna sola prueba la identidad; juntas encarecen
       // el engaño. La foto y la videollamada no se guardan: queda solo la nota de quien revisó.
+      // Decidido el 10-dic-2026: dos señales, y al menos «minimasDelEquipo» las hace una persona de Coddvisor
+      // (la llamada o la videollamada). Las del dueño solas no alcanzan: un impostor junta su propio Yape y la
+      // foto de cualquier local. Vale cuando se abra el camino sin RUC (al abrir, solo con RUC).
       senalesSinRuc: {
         minimas: 2,
+        minimasDelEquipo: 1,
         montoPago: 1,                    // se devuelve el mismo día
         numeroDePago: '900 000 000',     // de ejemplo: el número real se decide al abrir la cuenta
         lista: [

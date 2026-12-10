@@ -313,15 +313,17 @@
   // aprueba solo con las señales mínimas (propuesta del 10-dic-2026).
   function botonAprobar() {
     var falta = senalesQueFaltan(sesion().empresa);
-    if (falta > 0) return '<p class="nota">Le ' + (falta === 1 ? 'falta 1 señal' : 'faltan ' + falta + ' señales') + ' para que el equipo pueda aprobarlo. Súmelas en <a href="#/empresa/datos">Mi negocio</a>.</p>';
+    if (falta > 0) return '<p class="nota">' + (faltaLaDelEquipo(sesion().empresa) && falta === 1 ? 'Falta la señal del equipo: una persona de Coddvisor lo llama o le hace una videollamada.' : 'Le ' + (falta === 1 ? 'falta 1 señal' : 'faltan ' + falta + ' señales') + ' para que el equipo pueda aprobarlo. Súmelas en <a href="#/empresa/datos">Mi negocio</a>.') + '</p>';
     return '<p><button class="boton-3" type="button" data-accion="aprobar-revision">Prototipo: el equipo aprueba la revisión</button></p>';
   }
   function marcarSenal(clave) {
     var e = sesion().empresa;
     A.cambiar(function (est) { var v = e.verificacion; v.senales = v.senales || {}; v.senales[clave] = est.hoy; });
     render();
-    var falta = senalesQueFaltan(sesion().empresa);
-    flotante(falta ? 'Listo. Le ' + (falta === 1 ? 'falta 1 señal.' : 'faltan ' + falta + ' señales.') : 'Listo: ya tiene las señales. Una persona de Coddvisor lo revisa.');
+    var e2 = sesion().empresa, falta = senalesQueFaltan(e2);
+    flotante(!falta ? 'Listo: ya tiene las señales. Una persona de Coddvisor lo revisa.'
+      : faltaLaDelEquipo(e2) && falta === 1 ? 'Listo. Falta la señal del equipo: una persona de Coddvisor lo llama o le hace una videollamada.'
+      : 'Listo. Le ' + (falta === 1 ? 'falta 1 señal.' : 'faltan ' + falta + ' señales.'));
   }
   // El plazo de la Ficha RUC en palabras: «quedan 12 días», «queda 1 día», «vence hoy».
   function textoQuedan(n) { return n <= 0 ? 'vence hoy' : n === 1 ? 'queda 1 día' : 'quedan ' + n + ' días'; }
@@ -342,7 +344,15 @@
   function senalesQueFaltan(e) {
     if (!e || !A.enRevision(e) || e.verificacion.camino !== 'sinRuc') return 0;
     var S = D.verificacion.pruebas.senalesSinRuc, tiene = e.verificacion.senales || {};
-    return Math.max(0, S.minimas - S.lista.filter(function (x) { return tiene[x.clave] != null; }).length);
+    var hechas = S.lista.filter(function (x) { return tiene[x.clave] != null; });
+    var delEquipo = hechas.filter(function (x) { return x.delEquipo; }).length;
+    return Math.max(0, S.minimas - hechas.length, (S.minimasDelEquipo || 0) - delEquipo);
+  }
+  // Si lo que falta es una señal del equipo: el dueño ya hizo lo suyo y espera la llamada.
+  function faltaLaDelEquipo(e) {
+    if (!senalesQueFaltan(e)) return false;
+    var S = D.verificacion.pruebas.senalesSinRuc, tiene = e.verificacion.senales || {};
+    return S.lista.filter(function (x) { return x.delEquipo && tiene[x.clave] != null; }).length < (S.minimasDelEquipo || 0);
   }
   // Un código corto que dura el día: va en el correo de la Ficha, en la declaración firmada, en el
   // mensaje del pago y en el papel de la foto. En el sistema real lo genera el servidor, de un solo uso.
@@ -380,7 +390,7 @@
     if (A.enRevision(e) && v.camino === 'sinRuc') {
       var S = PR.senalesSinRuc, tiene = v.senales || {}, falta = senalesQueFaltan(e);
       return '<div class="prueba"><div class="fila entre"><h3>Para que lo revisemos, sume ' + S.minimas + ' señales</h3><span class="etiqueta' + (falta ? '' : ' etiqueta-correcta') + '">' + (S.minimas - falta) + ' de ' + S.minimas + '</span></div>' +
-        '<p class="nota">Sin RUC no hay un registro del Estado que pruebe que su negocio existe. Estas señales, juntas, lo muestran. Ninguna pide foto de su DNI ni selfie: si alguien se las pide en nombre de Coddvisor, no es Coddvisor.</p>' +
+        '<p class="nota">Sin RUC no hay un registro del Estado que pruebe que su negocio existe. Estas señales, juntas, lo muestran. Al menos una la hace una persona de Coddvisor: lo llamamos o hacemos una videollamada. Ninguna pide foto de su DNI ni selfie: si alguien se las pide en nombre de Coddvisor, no es Coddvisor.</p>' +
         '<ul class="senales">' + S.lista.map(function (x) {
           var hecha = tiene[x.clave] != null, accion = '';
           if (!hecha && x.clave === 'pago') accion = '<p class="nota">Al ' + h(S.numeroDePago) + ', con el código <span class="cifra">' + cod + '</span>.</p><button class="boton-3" type="button" data-accion="senal" data-senal="pago">Prototipo: llegó el pago</button>';
