@@ -26,6 +26,13 @@
   --color-border: var(--border);
   --color-border-control: var(--border-control);
   --color-border-strong: var(--border-strong);
+  --color-brand-stripe-1: var(--brand-stripe-1);
+  --color-brand-stripe-2: var(--brand-stripe-2);
+  --color-brand-stripe-3: var(--brand-stripe-3);
+  --color-brand-stripe-4: var(--brand-stripe-4);
+  --color-brand-stripe-5: var(--brand-stripe-5);
+  --color-brand-stripe-6: var(--brand-stripe-6);
+  --color-brand-stripe-7: var(--brand-stripe-7);
   --color-card: var(--card);
   --color-card-foreground: var(--card-foreground);
   --color-card-highlight: var(--card-highlight);

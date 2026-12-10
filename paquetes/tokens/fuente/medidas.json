@@ -497,6 +497,13 @@
         "unit": "px"
       },
       "$description": "El borde tostado del botón principal: lo que se hunde al presionarlo."
+    },
+    "brand-stripe": {
+      "$value": {
+        "value": 4,
+        "unit": "px"
+      },
+      "$description": "El alto de la franja de la marca."
     }
   },
   "focus": {

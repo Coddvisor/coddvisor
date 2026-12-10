@@ -74,10 +74,10 @@ Al unirse, publica el prototipo en talento.coddvisor.com.
   `paquetes/tokens/fuente/medidas.json`, y lo generado al día. Necesita: T9.
   Cumple: EX-17. Hecho cuando: sus casos pasan sin la marca, y las pruebas
   de punta a punta de hoy pasan. (hecha por FE, 2026-12-10)
-- [ ] T11 La franja: siete papeles de color que apuntan a los valores que ya
+- [x] T11 La franja: siete papeles de color que apuntan a los valores que ya
   existen, y `line.brand-stripe` de 4 px, en la lista de `marca.test.ts`.
   Necesita: T9. Cumple: EX-17. Hecho cuando: `marca.test.ts` pasa con los
-  siete papeles.
+  siete papeles. (hecha por FE, 2026-12-10)
 - [ ] T12 La variante `producto`, con `font.family.grotesk` y
   `font.family.space-mono`. `generar.ts` arma `[data-producto="talento"]`, la
   web lo pone en `<html>`, y `aplicaciones/talento/src/estilos.css` queda

@@ -154,6 +154,34 @@
         "alpha": 0
       },
       "$description": "La luz de 1 px arriba de la tarjeta: en claro no se ve."
+    },
+    "brand-stripe-1": {
+      "$value": "{palette.cobalt}",
+      "$description": "La franja de la marca, tono 1 de 7 de izquierda a derecha. Sin texto encima."
+    },
+    "brand-stripe-2": {
+      "$value": "{palette.royal-blue}",
+      "$description": "La franja de la marca, tono 2 de 7 de izquierda a derecha. Sin texto encima."
+    },
+    "brand-stripe-3": {
+      "$value": "{palette.sky}",
+      "$description": "La franja de la marca, tono 3 de 7 de izquierda a derecha. Sin texto encima."
+    },
+    "brand-stripe-4": {
+      "$value": "{palette.sky-light}",
+      "$description": "La franja de la marca, tono 4 de 7 de izquierda a derecha. Sin texto encima."
+    },
+    "brand-stripe-5": {
+      "$value": "{palette.amber-light}",
+      "$description": "La franja de la marca, tono 5 de 7 de izquierda a derecha. Sin texto encima."
+    },
+    "brand-stripe-6": {
+      "$value": "{palette.amber}",
+      "$description": "La franja de la marca, tono 6 de 7 de izquierda a derecha. Sin texto encima."
+    },
+    "brand-stripe-7": {
+      "$value": "{palette.amber-toasted}",
+      "$description": "La franja de la marca, tono 7 de 7 de izquierda a derecha. Sin texto encima."
     }
   },
   "shadow": {
