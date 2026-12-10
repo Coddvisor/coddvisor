@@ -2381,14 +2381,16 @@ begin
                and (e.vigente_hasta is null or pg_catalog.now() < e.vigente_hasta)) then
     raise exception 'Una cuenta del equipo de Coddvisor no se olvida mientras su rol siga vigente' using errcode = 'CV072';
   end if;
+  -- Olvidar sella como el sistema: su cuenta no queda en actualizado_por de nada.
+  perform nucleo.firmar_contexto(v_contexto.tenant, null);
+  -- Al vaciar la cuenta, la fila deja de ser de la persona: la puerta deja
+  -- escribirla. Se abre antes de juntar lo suyo: así lo ve entero, venga de
+  -- donde venga la llamada, y no depende de la puerta de quien llamó.
+  perform nucleo.abrir_puerta_sin_negocio('empleo.olvidar_persona');
   -- Sus postulaciones, trabadas en orden de id (el mismo de leer_postulaciones)
   -- antes de vaciarlas: una lectura, una entrevista o un mensaje del negocio a
   -- la vez espera o ya terminó.
   v_ids := array(select p.id from empleo.postulacion p where p.cuenta_id = p_cuenta order by p.id for update);
-  -- Olvidar sella como el sistema: su cuenta no queda en actualizado_por de nada.
-  perform nucleo.firmar_contexto(v_contexto.tenant, null);
-  -- Al vaciar la cuenta, la fila deja de ser de la persona: la puerta deja escribirla.
-  perform nucleo.abrir_puerta_sin_negocio('empleo.olvidar_persona');
   update control.postulacion_vista set postulacion_id = null where postulacion_id = any(v_ids);
   -- A quién bloqueó.
   update empleo.bloqueo set cuenta_id = null, olvidado_en = pg_catalog.now(), estado = 'eliminado'
@@ -3390,6 +3392,12 @@ begin
       values (nucleo.uuid_nuevo(), p_id, v_cuenta, 'entrevista_cancelada', 'persona', pg_catalog.clock_timestamp(),
               v_entrevista);
   end if;
+  -- Lo que la persona guardó para repetir sus mensajes lleva la huella de su
+  -- texto: se vacía. Repetir ese op_id después da CV051. Va antes de vaciar
+  -- la conversación: después, sus mensajes ya no llevan su cuenta.
+  update empleo.operacion_de_persona o set huella = null, resultado = null
+    where o.cuenta_id = v_cuenta and o.tipo = 'escribir_mensaje'
+      and o.resultado_id in (select m.id from empleo.mensaje m where m.postulacion_id = p_id and m.quien = 'persona');
   -- La conversación se vacía también, los dos lados: no queda texto ni cuenta
   -- (los checks de empleo.mensaje atan el texto vacío al olvido). Al vaciar la
   -- cuenta, la fila deja de ser de la persona: la puerta deja escribirla.
@@ -3407,11 +3415,6 @@ begin
       and o.resultado_id in (select m.id from empleo.mensaje m where m.postulacion_id = p_id and m.quien = 'negocio');
   perform nucleo.firmar_contexto(v_tenant, v_cuenta);
   perform nucleo.cerrar_puerta();
-  -- Lo que la persona guardó para repetir sus mensajes lleva la huella de su
-  -- texto: se vacía. Repetir ese op_id después da CV051.
-  update empleo.operacion_de_persona o set huella = null, resultado = null
-    where o.cuenta_id = v_cuenta and o.tipo = 'escribir_mensaje'
-      and o.resultado_id in (select m.id from empleo.mensaje m where m.postulacion_id = p_id and m.quien = 'persona');
   -- Retirar revoca el consentimiento de esa entrega: la copia se vacía.
   update empleo.postulacion set situacion = 'retirada', copia = null, celular_enviado = null
     where id = p_id and cuenta_id = v_cuenta;
@@ -3549,6 +3552,9 @@ begin
   end if;
   if pg_catalog.current_setting('transaction_isolation') <> 'read committed' then
     raise exception 'Empleo corre en read committed' using errcode = 'CV055';
+  end if;
+  if nucleo.hay_puerta() then
+    raise exception 'Una puerta de la persona empieza sin nada escrito en la puerta' using errcode = 'CV099';
   end if;
   return v_cuenta;
 end
