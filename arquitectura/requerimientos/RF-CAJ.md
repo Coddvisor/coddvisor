@@ -1,6 +1,9 @@
 # RF-CAJ Caja
 
-Cada sol que entra o sale de una caja tiene motivo, responsable y turno.
+Cada sol que entra o sale de una caja tiene motivo y responsable, y turno si
+el negocio lleva su caja. Llevarla es una decisión de cada negocio
+(RF-CAJ-07). (Cambio del 10-dic-2026: antes, todo negocio que vendía abría y
+cerraba su caja.)
 
 Cómo se lee, cómo se cambia y qué es cada parte: `LEEME.md`, en esta carpeta.
 
@@ -124,3 +127,41 @@ que se está acabando (RF-CAT-11), que el dueño maneja en el panel de reglas
   tarjeta de lo que le deben, si le deben algo.
 - Dado el dueño, cuando entra sin atender una caja abierta, entonces ve el
   inicio del negocio (EX-07) y no esta pantalla.
+
+## RF-CAJ-07 Llevar la caja es una decisión de cada negocio
+
+Ola: 1
+
+**La regla.** Abrir la caja con su fondo, anotar sus entradas y salidas y
+cerrarla viendo lo esperado (RF-CAJ-02 a RF-CAJ-06) es llevar la caja. Cada
+negocio decide si la lleva: el dueño la prende o la apaga en Ajustes, en el
+panel de reglas (RF-REG-01). Apagada, se vende sin abrir la caja y quien vende
+entra directo a vender. Cada venta, cada cobro y cada gasto queda con su
+fecha, su medio de cobro, su motivo si lo pide y quién lo hizo, sin turno. No
+existen la apertura, el cierre, la pantalla de la caja abierta ni la caja en
+el menú, y lo cobrado se ve por día y por medio de cobro en los reportes del
+día (RF-REP-02). Prenderla o apagarla rige desde ese momento: lo anterior
+conserva su turno o su falta de turno (RNF-CFG-02). Con una caja abierta no se
+apaga: primero se cierra. (Cambio del 10-dic-2026: antes, todo negocio que
+vendía abría y cerraba su caja.)
+
+**De fábrica.** Prendida. El dueño la apaga en el panel de reglas
+(RF-REG-01). Está propuesto.
+
+**Casos que cubre su prueba:**
+
+- Dado un negocio con la caja apagada, cuando vende, entonces la venta se
+  cierra sin pedir abrir la caja y queda sin turno, con su fecha, su medio de
+  cobro y quién la hizo.
+- Dado la caja apagada, entonces no aparecen abrir la caja, cerrarla, la
+  pantalla de la caja abierta ni la caja en el menú, y los reportes del día
+  muestran lo cobrado por medio de cobro.
+- Dado la caja apagada, cuando se paga un gasto en efectivo, entonces queda
+  con su motivo y su medio de cobro, sin turno y sin restar de ninguna caja.
+- Dado una caja abierta, cuando el dueño intenta apagar la caja, entonces el
+  sistema le pide cerrarla primero y no la apaga.
+- Dado que el dueño prende la caja a media jornada, cuando se intenta la
+  venta siguiente, entonces se pide abrir la caja con su fondo, y las ventas
+  de antes siguen sin turno.
+- Dado un encargado o un vendedor, entonces ve si la caja está prendida, pero
+  no la prende ni la apaga.

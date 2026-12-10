@@ -29,14 +29,19 @@ puede llegar después, dentro de la ola 1, sin perder un dato.
 Ola: 1
 
 **La regla.** Los reportes del día muestran ventas, cobros por medio, caja,
-reversos y lo que quedó pendiente.
+reversos y lo que quedó pendiente. Un negocio que no lleva su caja
+(RF-CAJ-07) ve lo mismo sin turnos ni cierres: lo cobrado del día por medio
+de cobro. (Cambio del 10-dic-2026: antes, todo negocio tenía turnos de caja.)
 
 **De fábrica.** Nada: es igual en toda tienda.
 
 **Casos que cubre su prueba:**
 
-- Dado un vendedor, entonces solo ve los reportes de su turno.
+- Dado un vendedor, entonces solo ve los reportes de su turno o, si el
+  negocio no lleva su caja, solo lo que cobró él ese día.
 - Dado el dueño, entonces ve el día de todas sus sedes en una sola pantalla.
+- Dado un negocio que no lleva su caja, entonces el reporte del día muestra
+  lo cobrado por medio de cobro, sin turnos, aperturas ni cierres.
 
 ## RF-REP-03 Exportar todo
 
@@ -76,7 +81,9 @@ día que fija el país del negocio, que es un dato y no va escrito en el código
 Con cualquier píldora, las barras son las de los últimos siete días: la
 píldora cambia la cifra y su comparación, no las barras. Estos gráficos viven
 un nivel adentro del inicio del negocio (EX-07) y de la pantalla de la caja
-abierta (RF-CAJ-06).
+abierta (RF-CAJ-06). Un día sin dato es uno en que no se vendió, lleve o no
+el negocio su caja (RF-CAJ-07). (Cambio del 10-dic-2026: antes, un día sin
+dato era uno en que la caja no se abrió.)
 
 **De fábrica.** Nada propio de la tienda. En el Perú, la semana empieza el
 lunes.
@@ -89,12 +96,12 @@ lunes.
 - Dado que hoy se cobró menos que el martes pasado, entonces la comparación
   dice que baja, con su porcentaje, su ícono y su texto, en el color del texto
   y no en el de un error.
-- Dado que el martes pasado la caja no se abrió, o que el negocio tiene menos
-  de una semana, entonces en vez de la comparación dice que todavía no hay con
+- Dado que el martes pasado no se vendió, o que el negocio tiene menos de una
+  semana, entonces en vez de la comparación dice que todavía no hay con
   qué comparar, nunca un porcentaje.
 - Dado la tarjeta de las barras, entonces no muestra ninguna cifra hasta que se
   toca una barra, y al tocarla muestra solo la de ese día.
-- Dado un día de la semana en que la caja no se abrió, entonces su barra no
+- Dado un día de la semana en que no se vendió, entonces su barra no
   aparece y, al tocar su lugar, dice «—», nunca S/ 0.00.
 - Dado que el dueño elige la píldora «Mes», entonces queda rellena, las otras
   se sueltan, la cifra es la del mes en curso y la comparación es con los
@@ -106,7 +113,7 @@ lunes.
 - Dado un jueves en el Perú y la píldora «Semana», entonces la cifra suma de
   lunes a jueves y se compara con lunes a jueves de la semana pasada.
 - Dado un vendedor, entonces la cifra y las barras son solo de lo que cobró él:
-  cada barra, lo de sus turnos de ese día (RF-REP-02).
+  cada barra, lo que cobró él ese día, con caja o sin ella (RF-REP-02).
 
 ## RF-REP-05 La meta del mes
 
