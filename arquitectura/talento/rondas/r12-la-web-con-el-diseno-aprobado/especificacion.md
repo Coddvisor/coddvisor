@@ -3,6 +3,7 @@
 Autor: FE
 Fecha: 2026-12-09
 Cumple: RF-TAL-19, EX-08, EX-10, EX-17, EX-18, EX-20, EX-26
+Aprobó: FE, 2026-12-10
 
 ## Para qué
 
@@ -53,13 +54,20 @@ el 9 de diciembre de 2026: la web real con el diseño aprobado (R12)».
   - la visita: Avisos, Para negocios y Entrar. «Para negocios» es la página
     de Entrar en su versión para negocios, con lo que hoy dice la portada al
     negocio. Después de entrar, cada quien llega a donde llega hoy.
+- **Una cuenta con los dos lados ve el menú del lado donde está.** Quien
+  busca trabajo y también tiene negocio, o es encargado de un local, ve el
+  menú del negocio en las páginas del negocio y el otro en las demás.
 - **El menú de la cuenta** junto a sus iniciales: Mi perfil, Mi cuenta y Salir.
+  Si la cuenta tiene los dos lados, también lleva al otro.
 - **Cada página sigue diciendo** «Coddvisor Talento» completo, la línea de
   servicio privado y el enlace al libro de reclamaciones (RF-TAL-19).
 - **Los anchos de la maqueta en la computadora.** Lo que hoy vive en una
   columna angosta pasa a la página ancha, a la angosta o a la de entrar, como
-  su par.
-- **Claro y oscuro**, como la maqueta.
+  su par. Los anchos y los cortes de la maqueta pasan a ser medidas con
+  nombre del catálogo (EX-17).
+- **Claro y oscuro**, con los colores de la maqueta. Se elige según el
+  teléfono, como hoy. El botón de tema de la maqueta vive en su barra de
+  prueba, que no se trae.
 - **La carga, el error, «no existe» y «ya no tiene acceso»** van dentro del
   marco, con las piezas de la maqueta.
 
@@ -89,7 +97,7 @@ tiene hoy.
 | Abrir su negocio | No tiene. Se arma con la tarjeta de Entrar | La tarjeta centrada, con su frase | Un RUC que ya tiene negocio no abre otro. La zona horaria, solo si el país tiene varias |
 | Mis avisos, que es también el inicio del negocio | Mis avisos | El encabezado con «Publicar». La tabla con su menú en cada fila. El estado de cada aviso con ícono | En revisión, pausado por el RUC y no publicado con su motivo. Lo que el papel de cada persona le deja hacer |
 | Publicar o cambiar un aviso | Publicar | Una sola pantalla, con sus pasos numerados y «Así se verá» al lado. «Así se verá» es la misma tarjeta de la lista | Varias opciones por aviso. El oficio. «Pide experiencia». El mínimo que decide el servidor. Guardar sin publicar. No pisar lo que otro guardó |
-| Postulantes y una persona | Postulantes | La lista y la ficha lado a lado en la computadora, y la ficha en un panel en el celular. Las columnas por etapa como segunda vista. Invitar a una entrevista en un diálogo | Abrir una ficha gasta una lectura y se dice antes (RF-TAL-10). El orden es de la más reciente a la más antigua (RF-TAL-21). «Para la próxima». Ver el celular, anotado cada vez |
+| Postulantes y una persona | Postulantes | La lista y la ficha lado a lado en la computadora, y la ficha en un panel en el celular. Cada fila dice lo que la lista trae sin gastar lecturas: cuándo llegó, la opción, su situación, su entrevista y si ya se abrió. Invitar a una entrevista en un diálogo | Abrir una ficha gasta una lectura y se dice antes (RF-TAL-10). El orden es de la más reciente a la más antigua (RF-TAL-21). «Para la próxima». Ver el celular, anotado cada vez |
 | Su equipo | Equipo | La tabla con las iniciales de cada persona, e «Invitar» arriba | Los papeles por local. El segundo paso. La invitación como enlace que vence. Suspender, devolver el acceso y dar de baja |
 | La invitación a un equipo | No tiene. Se arma con la tarjeta de Entrar | La tarjeta centrada | Entrar con Google y volver a la invitación. Los casos de invitación ya aceptada o vencida |
 | La cola del equipo de Coddvisor | No tiene | Se arma con las mismas piezas: tabla, estados con ícono y avisos con tono. Se llama «Revisión de avisos», para no confundirla con «Su equipo» del negocio | El segundo paso. Quien no es del equipo no ve nada |
@@ -107,7 +115,17 @@ tiene hoy.
   - la tarjeta del aviso, el camino de una postulación, la barra del cupo y
     la pantalla vacía con ícono;
   - unos veinte íconos.
-- **Un solo botón ámbar por pantalla** (EX-10).
+- **Una tabla en el celular** esconde primero sus columnas secundarias, como
+  la maqueta. Si aun así no cabe, deja fija su primera columna y las demás
+  corren hacia el lado (EX-08).
+- **Las listas no traen en esta ronda exportar, filtros guardados ni
+  acciones sobre varias filas** (EX-08): el servidor no los da. La lista de
+  postulantes nunca se exporta, porque leer a una persona solo pasa por la
+  puerta que cuenta lecturas (RF-TAL-10).
+- **Los textos nuevos salen de la maqueta** y van al catálogo de textos con su
+  clave, con las mismas palabras que se evitan en pantalla.
+- **Un solo botón ámbar por pantalla** (EX-10). «Publicar», en la cabecera, es
+  secundario, como en la maqueta.
 - **El mensaje pasajero lleva «Deshacer» solo cuando a nadie le llegó nada**
   (EX-11). Responder a una persona no se deshace: un mensaje que salió no se
   recoge (R8).
@@ -154,6 +172,8 @@ requerimiento. La maqueta se corrige, y el prototipo también donde los tiene:
     - volver al aviso después de entrar;
   - el negocio:
     - el inicio con «Por resolver», y «Postulantes» como atajo en el menú;
+    - en Postulantes, las pestañas y las columnas por etapa: el servidor no
+      filtra ni cuenta por etapa, y cada nombre gasta una lectura;
     - las cifras de Mis avisos: vistas, cuántos postulan y cuántos son
       nuevos;
     - Planes y pagos, y Mi negocio;
@@ -175,14 +195,18 @@ requerimiento. La maqueta se corrige, y el prototipo también donde los tiene:
 
 - **Cada pantalla de la web real se ve como su par en la maqueta.** Lado a
   lado, a 360 y a 1280 px, tiene las mismas piezas, el mismo orden y los
-  mismos cortes. Las únicas diferencias son de datos, de lo que queda fuera de
-  alcance o de los cinco puntos donde manda el requerimiento. Cualquiera
-  puede repetir esa comparación.
+  mismos cortes. Las únicas diferencias son de datos, de lo que la web real
+  hace y la maqueta no dibuja, de lo que queda fuera de alcance o de los
+  cinco puntos donde manda el requerimiento. Cualquiera puede repetir esa
+  comparación.
 - **La maqueta, y el prototipo donde los tiene, dicen lo mismo que los cinco
   requerimientos.** Una prueba lo revisa, para que un cambio futuro de la
   maqueta no los vuelva a contradecir.
 - **Nada de lo que la web real hace hoy se pierde.** Sus pruebas de punta a
   punta pasan y comprueban lo mismo que hoy.
+- **Nada se rompe con los datos al límite.** Con el puesto, la razón social
+  y el nombre más largos que acepta el contrato, y con cinco opciones en una
+  tarjeta, nada se sale de su caja en el celular ni en la computadora.
 - **Nadie necesita ayuda.** En esas pruebas, una persona postula desde el
   celular sin ayuda, y un dueño publica y responde sin ayuda.
 - **Ninguna pantalla escribe un color, un tamaño ni una clase.** Cada pieza
@@ -207,3 +231,22 @@ Ninguna.
   datos nuevos es su propia ronda, con su requerimiento. FE, 2026-12-09.
 - ¿Tiene que estar lista antes de abrir Talento al público? Sí: entra en «La
   lista para abrir». FE, 2026-12-09.
+- ¿Qué menú ve una cuenta que busca trabajo y también tiene negocio? El del
+  lado donde está, y el menú de la cuenta lleva al otro. FE, 2026-12-10.
+- ¿Dónde viven los anchos y los cortes de la maqueta? Son medidas con nombre
+  del catálogo, como pide EX-17. FE, 2026-12-10.
+- ¿Cuáles son las diferencias aceptadas con la maqueta? También lo que la web
+  real hace y la maqueta no dibuja, como «En revisión» o el segundo paso.
+  FE, 2026-12-10.
+- ¿Entran las pestañas y las columnas por etapa de Postulantes? No: el
+  servidor no filtra ni cuenta por etapa, y cada nombre gasta una lectura.
+  Quedan como ronda candidata. FE, 2026-12-10.
+- ¿Qué pasa con los datos al límite? Con los más largos que acepta el
+  contrato, nada se sale de su caja; lo comprueba «Terminado cuando».
+  FE, 2026-12-10.
+- ¿Cómo se ve una tabla ancha en el celular? Primero esconde sus columnas
+  secundarias, como la maqueta; si no cabe, deja fija la primera, como pide
+  EX-08. FE, 2026-12-10.
+- ¿Traen las listas exportar, filtros guardados y acciones sobre varias
+  filas, como pide EX-08? No en esta ronda, y postulantes nunca se exporta
+  (RF-TAL-10). FE, 2026-12-10.
