@@ -6093,9 +6093,9 @@
       return '<li><span>' + h(x.t) + '</span><span class="cifra">' + numero.format(x.n) + (unidad || '') + '</span><i style="width:' + Math.round((x.n / max) * 100) + '%" aria-hidden="true"></i></li>';
     }).join('') + '</ul>';
   }
-  function barrasDeVisitas(xs) {
+  function barrasDeVisitas(xs, etiqueta) {
     var W = 560, H = 160, max = Math.max.apply(null, xs), ancho = W / xs.length;
-    return '<svg class="grafico-eq" viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="Visitas de los últimos ' + xs.length + ' días. Hoy: ' + xs[xs.length - 1] + '. La más alta: ' + max + '.">' + xs.map(function (n, i) {
+    return '<svg class="grafico-eq" viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="' + h(etiqueta) + ': ' + xs.length + ' barras. La última: ' + xs[xs.length - 1] + '. La más alta: ' + max + '.">' + xs.map(function (n, i) {
       var alto = Math.max(2, Math.round((n / max) * (H - 24)));
       return '<rect x="' + (i * ancho + 3).toFixed(1) + '" y="' + (H - alto) + '" width="' + (ancho - 6).toFixed(1) + '" height="' + alto + '" rx="3"' + (i === xs.length - 1 ? ' class="hoy"' : '') + '/>';
     }).join('') + '</svg>';
@@ -6172,27 +6172,38 @@
     return '<section class="tarjeta bloque caso-eq"><div class="bloque__enc"><h2>' + ic(T.ic) + h(T.t) + '</h2><span class="chico medio">' + h(mayuscula(cuando(k.dia))) + '</span></div>' +
       '<p class="chico medio">' + h(e.nombre) + ', ' + h(e.distrito) + '</p>' + cuerpo + '<div class="botones-eq">' + botones + '</div></section>';
   }
+  // Por día, semana o mes (aclarado el 10-dic-2026): el período elegido vive solo en esta pantalla.
+  var periodoDelEquipo = 'semana';
   function vistaEquipoCifras() {
     return paginaDelEquipo('cifras', 'Cifras de Talento', function () {
-      var es = E().empresas, hoy = E().hoy, total = EQ.visitas.reduce(function (s, n) { return s + n; }, 0);
+      var es = E().empresas, hoy = E().hoy;
+      var T = EQ.periodos.filter(function (x) { return x.clave === periodoDelEquipo; })[0] || EQ.periodos[0];
+      var total = T.visitas.reduce(function (s, n) { return s + n; }, 0);
       var verificados = es.filter(function (e) { return A.verificada(e); }).length;
       var abiertos = E().avisos.filter(function (a) { return a.estado === 'activo'; }).length;
       var pausados = E().avisos.filter(function (a) { return a.estado === 'pausado'; }).length;
-      var semana = E().postulaciones.filter(function (p) { return p.fecha > hoy - 7; }).length;
-      var resp = es.reduce(function (s, e) { return { t: s.t + (e.historico ? e.historico.total : 0), r: s.r + (e.historico ? e.historico.respondidas : 0) }; }, { t: 0, r: 0 });
+      // Las postulaciones del período, y cuántas recibieron respuesta dentro del plazo de RF-TAL-15.
+      var delPeriodo = E().postulaciones.filter(function (p) { return p.fecha > hoy - T.dias; });
+      var plazo = D.parametros.plazoRespuestaDias;
+      // Solo cuentan las que ya se pueden juzgar: respondidas, o sin respuesta con el plazo vencido.
+      var juzgables = delPeriodo.filter(function (p) { return p.etapa !== 'nueva' || hoy - p.fecha >= plazo; });
+      var aTiempo = juzgables.filter(function (p) { return p.etapa !== 'nueva' && (p.movida == null || p.movida - p.fecha <= plazo); }).length;
       var casos = equipoPuede('cola') ? casosDelEquipo().length : 0;
       var porVencer = negociosDelEquipo().filter(function (n) { return n.v.fichaPorRevisar || (n.pl && n.pl.quedan <= D.verificacion.pruebas.fichaRuc.avisarDesdeDias); }).length;
       var cifra = function (rotulo, valor, extra) { return '<div class="cifra-c"><span class="rotulo">' + h(rotulo) + '</span><b class="cifra">' + valor + '</b>' + (extra ? '<span class="chico medio">' + h(extra) + '</span>' : '') + '</div>'; };
-      return encDelEquipo('Cifras de Talento', 'Los últimos ' + EQ.visitas.length + ' días, hasta el ' + fecha(hoy) + '. Son cifras sumadas: nunca una persona.') +
-        '<div class="cifras">' + cifra('Visitas', numero.format(total), numero.format(EQ.visitas[EQ.visitas.length - 1]) + ' hoy') + cifra('Negocios verificados', verificados) +
-        cifra('Avisos abiertos', abiertos, pausados ? pausados + ' pausados por la Ficha RUC' : '') + cifra('Postulaciones esta semana', semana) +
-        cifra('Responden a tiempo', resp.t ? Math.round((resp.r / resp.t) * 100) + ' %' : '—') + '</div>' +
+      return encDelEquipo('Cifras de Talento', rellenar(T.bajada, { fecha: fecha(hoy) }) + '. Son cifras sumadas: nunca una persona ni un negocio.') +
+        '<fieldset class="pildoras" data-cambio="periodo-eq"><legend>Período</legend>' + EQ.periodos.map(function (x) {
+          return '<label><input type="radio" name="periodo-eq" value="' + x.clave + '"' + (x.clave === T.clave ? ' checked' : '') + '>' + h(x.texto) + '</label>';
+        }).join('') + '</fieldset>' +
+        '<div class="cifras">' + cifra('Visitas', numero.format(total)) + cifra('Postulaciones', numero.format(delPeriodo.length)) +
+        cifra('Respondidas a tiempo', juzgables.length ? Math.round((aTiempo / juzgables.length) * 100) + ' %' : '—', 'Dentro de los ' + plazo + ' días') +
+        cifra('Negocios verificados', verificados) + cifra('Avisos abiertos', abiertos, pausados ? pausados + ' pausados por la Ficha RUC' : '') + '</div>' +
         (equipoPuede('cola') ? '<div class="tarjeta-plana lista pendientes-eq">' +
           pendienteV({ cl: casos ? 'aviso' : '', ic: 'bandeja', t: casos ? (casos === 1 ? '1 caso espera en la cola' : casos + ' casos esperan en la cola') : EQ.textos.colaVacia, d: 'Fichas que no se revisaron solas, negocios sin RUC, primeros avisos, cambios de local y cierres en disputa.', b: 'Ver la cola', href: '#/equipo/cola' }) +
           pendienteV({ cl: porVencer ? 'aviso' : '', ic: 'documento', t: porVencer ? (porVencer === 1 ? '1 negocio con la Ficha RUC por vencer o por revisar' : porVencer + ' negocios con la Ficha RUC por vencer o por revisar') : 'Ninguna Ficha RUC por vencer', d: 'Si vence, sus avisos se pausan hasta que la envíe.', b: 'Ver los negocios', href: '#/equipo/negocios' }) + '</div>' : '') +
-        '<div class="dos-col"><section class="tarjeta bloque"><div class="bloque__enc"><h2>Visitas por día</h2><span class="chico medio">Hoy, en ámbar</span></div>' + barrasDeVisitas(EQ.visitas) + '<p class="chico medio">' + h(EQ.textos.traficoDeEjemplo) + '</p></section>' +
+        '<div class="dos-col"><section class="tarjeta bloque"><div class="bloque__enc"><h2>' + h(T.grafico) + '</h2><span class="chico medio">' + h(T.hoy) + '</span></div>' + barrasDeVisitas(T.visitas, T.grafico) + '<p class="chico medio">' + h(EQ.textos.traficoDeEjemplo) + '</p></section>' +
         '<section class="tarjeta bloque"><h2>Desde qué equipo</h2>' + listaConBarra(EQ.dispositivos, ' %') + '</section></div>' +
-        '<div class="dos-col dos-iguales"><section class="tarjeta bloque"><h2>Lo más visto</h2>' + listaConBarra(EQ.paginas) + '</section><section class="tarjeta bloque"><h2>De dónde llegan</h2>' + listaConBarra(EQ.origenes) + '</section></div>';
+        '<div class="dos-col dos-iguales"><section class="tarjeta bloque"><h2>Lo más visto</h2><p class="chico medio">' + h(EQ.textos.masVisto) + '</p>' + listaConBarra(EQ.paginas) + '</section><section class="tarjeta bloque"><h2>De dónde llegan</h2>' + listaConBarra(EQ.origenes) + '</section></div>';
     });
   }
   function vistaEquipoNegocios() {
@@ -6236,7 +6247,7 @@
         '<section class="bloque"><h2>Qué ve cada rol</h2><div class="tabla-caja"><div class="tabla-scroll"><table class="tabla"><thead><tr><th>Parte</th>' + roles.map(function (r) { return '<th>' + h(r.nombre) + '</th>'; }).join('') + '</tr></thead><tbody>' + partes.map(function (pa) {
           return '<tr><td>' + h(pa[1]) + '</td>' + roles.map(function (r) { return '<td>' + (r.ve.indexOf(pa[0]) >= 0 ? estadoV('ok', 'check', '<span class="oculto">Sí</span>') : '<span class="suave">—</span>'); }).join('') + '</tr>';
         }).join('') + '</tbody></table></div></div></section>' +
-        '<section class="bloque"><h2>Lo que leyó y decidió el equipo</h2><div class="tarjeta-plana lista">' + lecturas.map(function (l) {
+        '<section class="bloque"><h2>Lo que leyó y decidió el equipo</h2><p class="chico medio">' + h(rellenar(EQ.textos.registro, { anios: EQ.registroAnios })) + '</p><div class="tarjeta-plana lista">' + lecturas.map(function (l) {
           var q = personaDelEquipo(l.quien);
           return '<div class="pendiente"><span class="cuadro">' + ic('ojo') + '</span><div><b>' + h(l.que) + '</b><p>' + h(q ? q.nombre : '') + '</p></div><span class="chico suave nw">' + h(mayuscula(cuando(l.fecha))) + '</span></div>';
         }).join('') + '</div></section>';
@@ -6473,6 +6484,7 @@
     if (t.closest && t.closest('.vitrina .pildoras')) marcasDePildoras(document);
     // La lista se vuelve a dibujar: el foco vuelve a la pestaña elegida, para seguir con el teclado.
     if (t.name === 'filtro-post' && t.closest('[data-cambio="filtro-post"]')) { filtroPost = t.value; focoAlVolver = 'input[name="filtro-post"][value="' + t.value + '"]'; render(); return; }
+    if (t.name === 'periodo-eq' && t.closest('[data-cambio="periodo-eq"]')) { periodoDelEquipo = t.value; focoAlVolver = 'input[name="periodo-eq"][value="' + t.value + '"]'; render(); return; }
     if (t.name === 'filtro-av' && t.closest('[data-cambio="filtro-av"]')) { filtroAv = t.value; focoAlVolver = 'input[name="filtro-av"][value="' + t.value + '"]'; render(); return; }
     if (t.getAttribute('data-cambio') === 'orden') {
       queBusca = t.value;

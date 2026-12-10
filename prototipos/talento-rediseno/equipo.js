@@ -50,44 +50,47 @@
   const pantalla = (parte, titulo, fn) => (param) => (!eq().codigo ? codigo() : !C.equipoPuede(parte) ? sinRol(titulo) : fn(param));
 
   // ---------- Las cifras y el tráfico ----------
-  function barras(xs) {
+  function barras(xs, etiqueta) {
     const W = 560, H = 160, max = Math.max(...xs), ancho = W / xs.length;
     const cols = xs.map((n, i) => {
       const h = Math.max(2, Math.round((n / max) * (H - 24)));
       return `<rect x="${(i * ancho + 3).toFixed(1)}" y="${H - h}" width="${(ancho - 6).toFixed(1)}" height="${h}" rx="3" class="${i === xs.length - 1 ? 'hoy' : ''}"/>`;
     }).join('');
-    return `<svg class="grafico-eq" viewBox="0 0 ${W} ${H}" role="img" aria-label="Visitas de los últimos ${xs.length} días. Hoy: ${xs[xs.length - 1]}. La más alta: ${max}.">${cols}</svg>`;
+    return `<svg class="grafico-eq" viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(etiqueta)}: ${xs.length} barras. La última: ${xs[xs.length - 1]}. La más alta: ${max}.">${cols}</svg>`;
   }
   const lista = (xs, unidad = '') => {
     const max = Math.max(...xs.map((x) => x.n));
     return `<ul class="lista-eq">${xs.map((x) => `<li><span>${esc(x.t)}</span><span class="cifra">${C.num(x.n)}${unidad}</span><i style="width:${Math.round((x.n / max) * 100)}%" aria-hidden="true"></i></li>`).join('')}</ul>`;
   };
   C.V.cifras = pantalla('cifras', 'Cifras de Talento', () => {
-    const P = Q.producto, total = Q.visitas.reduce((s, n) => s + n, 0);
+    // Por día, semana o mes (aclarado el 10-dic-2026). Después de las visitas, primero las postulaciones.
+    const clave = eq().periodo || 'semana', T = Q.periodos[clave], P = Q.producto;
+    const total = T.visitas.reduce((s, n) => s + n, 0);
     const pend = C.casosPendientes().length;
     const porVencer = Q.verificacion.map(verif).filter((v) => quedan(v) != null && quedan(v) <= Q.fichaRuc.avisarDesdeDias).length;
     return {
       titulo: 'Cifras de Talento',
       html: `<div class="pagina">
-        <div class="enc"><div><p class="ojo con-sello"><span class="sello-franja" aria-hidden="true"></span>El equipo de Coddvisor</p><h1>Cifras de Talento</h1><p class="enc__bajada">Los últimos ${Q.visitas.length} días, hasta el ${C.fecha(0)}. Son cifras sumadas: nunca una persona.</p></div></div>
+        <div class="enc"><div><p class="ojo con-sello"><span class="sello-franja" aria-hidden="true"></span>El equipo de Coddvisor</p><h1>Cifras de Talento</h1><p class="enc__bajada">${esc(T.bajada.replace('{fecha}', C.fecha(0)))}. Son cifras sumadas: nunca una persona ni un negocio.</p></div></div>
+        ${C.pildoras('periodo-eq', Object.entries(Q.periodos).map(([v, x]) => ({ v, t: x.t })), clave, { leyenda: 'Período', cambio: 'periodo-eq' })}
         <div class="cifras">
-          <div class="cifra-c"><span class="rotulo">Visitas</span><b class="cifra">${C.num(total)}</b><span class="chico medio">${C.num(Q.visitas[Q.visitas.length - 1])} hoy</span></div>
+          <div class="cifra-c"><span class="rotulo">Visitas</span><b class="cifra">${C.num(total)}</b></div>
+          <div class="cifra-c"><span class="rotulo">Postulaciones</span><b class="cifra">${C.num(T.postulaciones)}</b></div>
+          <div class="cifra-c"><span class="rotulo">Respondidas a tiempo</span><b class="cifra">${T.aTiempo} %</b><span class="chico medio">Dentro de los 10 días</span></div>
           <div class="cifra-c"><span class="rotulo">Negocios verificados</span><b class="cifra">${P.negociosVerificados}</b></div>
-          <div class="cifra-c"><span class="rotulo">Avisos abiertos</span><b class="cifra">${P.avisosAbiertos}</b></div>
-          <div class="cifra-c"><span class="rotulo">Postulaciones esta semana</span><b class="cifra">${P.postulacionesSemana}</b></div>
-          <div class="cifra-c"><span class="rotulo">Responden a tiempo</span><b class="cifra">${P.respondenATiempo} %</b></div>
+          <div class="cifra-c"><span class="rotulo">Avisos abiertos</span><b class="cifra">${P.avisosAbiertos}</b>${P.avisosPausados ? `<span class="chico medio">${P.avisosPausados} pausados por la Ficha RUC</span>` : ''}</div>
         </div>
         ${C.equipoPuede('cola') ? `<div class="tarjeta-plana lista pendientes-eq">
           <div class="pendiente"><span class="cuadro${pend ? ' aviso' : ''}">${ic('bandeja')}</span><div><b>${pend ? `${pend} ${pend === 1 ? 'caso espera' : 'casos esperan'} en la cola` : 'La cola está al día'}</b><p>Primeros avisos, reportes, cancelaciones y Fichas que no se revisaron solas.</p></div><a class="btn btn-3 btn-chico" href="#cola">Ver la cola</a></div>
           <div class="pendiente"><span class="cuadro${porVencer ? ' aviso' : ''}">${ic('documento')}</span><div><b>${porVencer ? `${porVencer} ${porVencer === 1 ? 'negocio' : 'negocios'} con la Ficha RUC por vencer` : 'Ninguna Ficha RUC por vencer'}</b><p>Si vence, sus avisos se pausan hasta que la envíe.</p></div><a class="btn btn-3 btn-chico" href="#verificacion">Ver los negocios</a></div>
         </div>` : ''}
         <div class="dos-col">
-          <section class="tarjeta bloque"><div class="bloque__enc"><h2>Visitas por día</h2><span class="chico medio">Hoy, en ámbar</span></div>${barras(Q.visitas)}
-            <p class="chico medio">Las cuenta Talento: una entrada a una página, por día, sin cookies ni direcciones. No cuenta robots, recargas ni este panel.</p></section>
+          <section class="tarjeta bloque"><div class="bloque__enc"><h2>${esc(T.grafico)}</h2><span class="chico medio">${esc(T.hoy)}</span></div>${barras(T.visitas, T.grafico)}
+            <p class="chico medio">Las cuenta Talento, solo en la web real: una entrada a un tipo de página, por día, sin cookies ni direcciones. No cuenta robots, recargas ni este panel.</p></section>
           <aside class="pegado"><section class="tarjeta bloque"><h2>Desde qué equipo</h2>${lista(Q.dispositivos, ' %')}</section></aside>
         </div>
         <div class="dos-col dos-iguales">
-          <section class="tarjeta bloque"><h2>Lo más visto</h2>${lista(Q.paginas)}</section>
+          <section class="tarjeta bloque"><h2>Lo más visto</h2><p class="chico medio">Por tipo de página: nunca un aviso ni un negocio.</p>${lista(Q.paginas)}</section>
           <section class="tarjeta bloque"><h2>De dónde llegan</h2>${lista(Q.origenes)}</section>
         </div>
       </div>`,
@@ -178,7 +181,7 @@
             <thead><tr><th>Parte</th>${Object.values(Q.roles).map((r) => `<th>${esc(r.nombre)}</th>`).join('')}</tr></thead>
             <tbody>${partes.map(([k, t]) => `<tr><td>${esc(t)}</td>${Object.values(Q.roles).map((r) => `<td>${r.ve.includes(k) ? C.estado('ok', 'check', '<span class="oculto">Sí</span>') : '<span class="suave">—</span>'}</td>`).join('')}</tr>`).join('')}</tbody>
           </table></div></div></section>
-        <section class="bloque"><h2>Lo que leyó y decidió el equipo</h2>
+        <section class="bloque"><h2>Lo que leyó y decidió el equipo</h2><p class="chico medio">Se anota lo que nombra a un negocio o a una persona; mirar las cifras, no. El nombre se guarda ${Q.registroAnios} años; después la anotación sigue, sin quién.</p>
           <div class="tarjeta-plana lista">${lecturas.map((l) => `<div class="pendiente"><span class="cuadro">${ic('ojo')}</span><div><b>${esc(l.que)}</b><p>${esc(persona(l.quien).nombre)}</p></div><span class="chico suave nw">${esc(C.hace(l.hace))}</span></div>`).join('')}</div></section>
       </div>`,
     };
@@ -213,6 +216,7 @@
   });
   Object.assign(C.CAMBIOS, {
     'filtro-v': (el, e) => { eq().filtroV = e.target.value; C.render(); },
+    'periodo-eq': (el, e) => { eq().periodo = e.target.value; C.render(); },
   });
   Object.assign(C.ENVIOS, {
     'codigo-eq': (f) => {
@@ -225,8 +229,7 @@
   // ---------- Notas ----------
   Object.assign(C.NOTAS, {
     cifras: {
-      nuevo: ['Pantalla nueva: el tráfico y las cifras de Talento, como las del panel del sitio, pero de Talento.', 'El tráfico sale de un contador propio, sin cookies ni direcciones: no hace falta un servicio de afuera.', 'Las cifras son sumadas: nunca una persona ni un negocio.', 'Quien revisa ve arriba lo que espera en la cola y las Fichas por vencer.'],
-      decidir: ['¿Qué cifra se mira primero: postulaciones o negocios que responden a tiempo?'],
+      nuevo: ['Pantalla nueva: el tráfico y las cifras de Talento, como las del panel del sitio, pero de Talento. Por día, semana o mes, y después de las visitas, las postulaciones (aclarado el 10-dic-2026).', 'Lo más visto va por tipo de página: ninguna cifra nombra a un negocio.', 'El tráfico sale de un contador propio, sin cookies ni direcciones: no hace falta un servicio de afuera.', 'Las cifras son sumadas: nunca una persona ni un negocio.', 'Quien revisa ve arriba lo que espera en la cola y las Fichas por vencer.'],
     },
     verificacion: {
       nuevo: ['Pantalla nueva: cada negocio con el plazo de su Ficha RUC, lo que vence primero arriba.', 'Vencida, dice que sus avisos están pausados. Por revisar, lleva a la cola.', 'No hay botón para alargar el plazo: es parejo para todos (decidido el 10-dic-2026).'],
@@ -235,11 +238,11 @@
     cola: {
       mejora: ['La cola de producción (/equipo) con la estética del sitio: primeros avisos, reportes y cancelaciones.'],
       nuevo: ['La Ficha RUC que no se pudo revisar sola entra a la cola, con su lista cerrada de motivos.', 'No aceptar o no publicar pide un motivo de la lista: el negocio lo lee tal cual.', 'Lo resuelto se puede devolver a la cola en esta sesión.'],
-      decidir: ['¿Qué otros casos de la verificación pasan por la cola: el celular por confirmar, el cambio de local, un cierre en disputa?'],
+      decidir: ['Aclarado el 10-dic-2026: R13 trae el primer aviso, los reportes y las cancelaciones. El celular, el cambio de local, la revisión sin RUC y el cierre en disputa llegan con la ronda que los construya.'],
     },
     quienes: {
       nuevo: ['Pantalla nueva: quién ve el panel, con qué rol, y lo que leyó y decidió cada uno.', 'Solo se ve: la lista la cambia un administrador del repositorio, con una solicitud revisada (RF-TAL-06).'],
-      decidir: ['¿Cuánto tiempo se guarda el registro de lecturas?'],
+      decidir: ['Aclarado el 10-dic-2026: se anota lo que nombra a alguien, no mirar las cifras, y el nombre se guarda 2 años; después la anotación sigue, sin quién.'],
     },
   });
 })();

@@ -906,19 +906,23 @@ cambia un administrador del repositorio.
 Ola: 5
 
 **La regla.** El equipo de Coddvisor ve en su panel cuánta gente visita
-Talento y cómo se usa: las visitas por día, lo más visto, de dónde llegan y
-desde qué equipo, y cuántos negocios verificados, avisos abiertos y pausados,
-postulaciones de la semana y negocios que responden a tiempo. Todo son cifras
-sumadas: ninguna nombra a una persona ni deja llegar a ella. Las visitas las
-cuenta el mismo Talento, en su propia base, por día y por página: sin
-cookies, sin la dirección de quien visita y sin un servicio de afuera. No se
-cuentan los robots, las recargas ni las páginas del panel. Contar una visita
-nunca frena ni rompe la página que se visita. (Decidido por la fundadora el
+Talento y cómo se usa, por día, semana o mes: las visitas, las postulaciones,
+cuántas recibieron respuesta dentro de los 10 días de RF-TAL-15, los negocios
+verificados, los avisos abiertos y pausados, lo más visto, de dónde llegan y
+desde qué equipo. Todo son cifras sumadas: ninguna nombra a una persona ni a
+un negocio, ni deja llegar a ellos. Lo más visto se cuenta por tipo de
+página, nunca por cada aviso. Las visitas las cuenta el mismo Talento, en su
+propia base, por día y por tipo de página: sin cookies, sin la dirección de
+quien visita y sin un servicio de afuera. Cuenta solo la web real, no el
+prototipo. No se cuentan los robots, las recargas ni las páginas del panel.
+El día es el del país donde opera Talento. Contar una visita nunca frena ni
+rompe la página que se visita: una visita que no se pudo anotar se pierde. (Decidido por la fundadora el
 10-dic-2026: `propuestas/talento.md`, «Lo que se decidió el 10 de diciembre
 de 2026: el panel del equipo (R13)».)
 
 **De fábrica.** Qué cuenta como robot es una lista que cambia un
-administrador del repositorio.
+administrador del repositorio. La zona horaria del día es la del país, un
+dato.
 
 **Casos que cubre su prueba:**
 
@@ -927,6 +931,11 @@ administrador del repositorio.
   visitó.
 - Dado una visita de un robot, una recarga o una página del panel, entonces
   no se cuenta.
+- Dado visitas a dos avisos de dos negocios, cuando el equipo mira lo más
+  visto, entonces ve «Un aviso» con dos visitas y el nombre de ningún
+  negocio.
+- Dado un día sin visitas en la semana que se mira, entonces ese día muestra
+  cero.
 - Dado que contar la visita falla, entonces la página se ve igual.
 - Dado una persona del equipo con el rol de solo cifras, cuando pide la cola
   o la lista de negocios, entonces no la recibe.
@@ -940,15 +949,19 @@ Ola: 5
 **La regla.** Cada persona del equipo de Coddvisor tiene un rol, y su rol
 dice qué parte del panel ve: solo las cifras (RF-TAL-24); además, los
 negocios y la cola que revisa (RF-TAL-06, 14 y 17); o, además, quién ve el
-panel. Todos entran con Google y con el segundo paso de RF-TAL-06. Quién
-forma el equipo y con qué rol lo cambia un administrador del repositorio, por
-un flujo revisado, nunca desde el panel ni a mano en la base. El panel lo
-muestra: cada persona, su rol y su última vez. Cada lectura y cada decisión
-del equipo quedan anotadas con quién, cuándo y qué, y lo anotado solo se
-anexa. (Decidido por la fundadora el 10-dic-2026.)
+panel. Revisar y administrar son de quienes nombra RF-TAL-06. Todos entran
+con Google y con el segundo paso de RF-TAL-06. Quién forma el equipo y con
+qué rol lo cambia un administrador del repositorio, por un flujo revisado,
+nunca desde el panel ni a mano en la base. El panel lo muestra: cada
+persona, su rol y su última vez. Cada lectura que nombra a un negocio o a una
+persona (abrir un caso, la lista de negocios) y cada decisión quedan
+anotadas con quién, cuándo y qué; mirar las cifras sumadas no se anota. Lo
+anotado solo se anexa. Pasados 2 años, la anotación sigue, sin quién.
+(Decidido por la fundadora el 10-dic-2026.)
 
 **De fábrica.** Los tres roles y lo que ve cada uno son datos con fecha, que
-cambia un administrador del repositorio.
+cambia un administrador del repositorio. Los 2 años del nombre en lo
+anotado también son un dato.
 
 **Casos que cubre su prueba:**
 
@@ -959,5 +972,9 @@ cambia un administrador del repositorio.
 - Dado una persona del equipo que aprueba un caso de la cola, entonces queda
   anotado con su nombre, el día y lo que decidió, y nadie puede cambiar ni
   quitar esa anotación.
+- Dado una persona del equipo que mira las cifras, entonces no queda nada
+  anotado.
+- Dado una anotación de hace más de 2 años, cuando quien administra mira lo
+  anotado, entonces dice qué se decidió y cuándo, pero no quién.
 - Dado un intento de agregar a alguien al equipo desde el panel, entonces no
   existe la forma de hacerlo.

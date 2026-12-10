@@ -2141,8 +2141,18 @@ window.TALENTO_DATOS = {
       revisor: { nombre: 'Revisor', ve: ['cifras', 'negocios', 'cola'], texto: 'Además, revisa los negocios, las Fichas RUC y la cola.' },
       administrador: { nombre: 'Administrador', ve: ['cifras', 'negocios', 'cola', 'quienes'], texto: 'Además, ve quién entra al panel y lo que leyó cada uno.' },
     },
-    // Visitas de los últimos 14 días, la última es hoy. De ejemplo: el prototipo no cuenta visitas.
-    visitas: [412, 398, 455, 501, 467, 389, 352, 438, 476, 512, 534, 498, 421, 396],
+    // Las cifras se miran por día, semana o mes (aclarado el 10-dic-2026). Las visitas son de ejemplo: el prototipo
+    // no cuenta visitas. Por hora el día; por día la semana y el mes, la última es hoy. «dias»: cuántos días mira el
+    // período, para contar las postulaciones de los datos.
+    periodos: [
+      { clave: 'dia', texto: 'Día', dias: 1, grafico: 'Visitas por hora', hoy: 'Esta hora, en ámbar', bajada: 'Hoy, {fecha}',
+        visitas: [4, 2, 1, 1, 0, 3, 9, 18, 26, 31, 28, 24, 22, 19, 21, 25, 27, 30, 34, 29, 22, 15, 4, 2] },
+      { clave: 'semana', texto: 'Semana', dias: 7, grafico: 'Visitas por día', hoy: 'Hoy, en ámbar', bajada: 'Los últimos 7 días, hasta el {fecha}',
+        visitas: [438, 476, 512, 534, 498, 421, 396] },
+      { clave: 'mes', texto: 'Mes', dias: 30, grafico: 'Visitas por día', hoy: 'Hoy, en ámbar', bajada: 'Los últimos 30 días, hasta el {fecha}',
+        visitas: [301, 322, 318, 355, 340, 298, 276, 344, 362, 371, 390, 365, 330, 312, 380, 398, 412, 405, 431, 398, 455, 501, 467, 389, 352, 438, 476, 512, 534, 396] },
+    ],
+    registroAnios: 2, // cuánto guarda lo anotado el nombre de quien leyó o decidió (aclarado el 10-dic-2026)
     paginas: [{ t: 'Avisos', n: 2310 }, { t: 'Un aviso', n: 1874 }, { t: 'Portada', n: 1250 }, { t: 'Para negocios', n: 402 }, { t: 'Publicar un aviso', n: 188 }],
     origenes: [{ t: 'WhatsApp', n: 2140 }, { t: 'Directo', n: 1720 }, { t: 'El cartel de la puerta', n: 860 }, { t: 'Buscadores', n: 610 }, { t: 'Facebook', n: 520 }],
     dispositivos: [{ t: 'Celular', n: 84 }, { t: 'Computadora', n: 14 }, { t: 'Tableta', n: 2 }],
@@ -2158,7 +2168,9 @@ window.TALENTO_DATOS = {
       sinRol: 'Esta parte no está en su rol.',
       entro: 'En el prototipo, «Ver como» da por hechos Google y el código de su app. En Talento, el panel pide los dos.',
       listaFija: 'Esta lista la cambia un administrador del repositorio, con una solicitud revisada. Aquí solo se ve.',
-      traficoDeEjemplo: 'De ejemplo: el prototipo no cuenta visitas. En Talento las cuenta un contador propio, por día y por página, sin cookies ni direcciones.',
+      traficoDeEjemplo: 'De ejemplo: el prototipo no cuenta visitas. En Talento las cuenta un contador propio, solo en la web real, por día y por tipo de página, sin cookies ni direcciones.',
+      masVisto: 'Por tipo de página: nunca un aviso ni un negocio.',
+      registro: 'Se anota lo que nombra a un negocio o a una persona; mirar las cifras, no. El nombre se guarda {anios} años; después la anotación sigue, sin quién.',
       plazoParejo: 'La firma de SUNAT se revisa sola. Aquí llega solo la Ficha que no se pudo revisar así. El plazo es el mismo para todos: no se alarga.',
       colaVacia: 'La cola está al día.',
       colaComo: 'Para ver un caso: entre como un negocio y envíe una Ficha que no se revisa sola, o como un negocio sin RUC y pida la revisión.',

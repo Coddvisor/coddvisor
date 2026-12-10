@@ -419,10 +419,20 @@ window.D = {
       administrador: { nombre: 'Administrador', ve: ['cifras', 'verificacion', 'cola', 'quienes'], texto: 'Además, ve quién entra al panel y lo que leyó cada uno.' },
     },
     segundoPaso: { digitos: 6, horas: 12 },
+    registroAnios: 2, // cuánto guarda lo anotado el nombre de quien leyó o decidió (aclarado el 10-dic-2026)
     // El mismo dato del prototipo: 30 días desde que verificó; en la última semana el aviso es urgente.
     fichaRuc: { diasDePlazo: 30, avisarDesdeDias: 7, horasDeVigencia: 72 },
-    // Visitas de los últimos 14 días, la última es hoy. Entradas a una página, sin contar robots ni recargas.
-    visitas: [412, 398, 455, 501, 467, 389, 352, 438, 476, 512, 534, 498, 421, 396],
+    // Las cifras se miran por día, semana o mes (aclarado el 10-dic-2026), como en el panel del sitio. Cada período
+    // trae sus visitas (por hora el día; por día la semana y el mes, la última es hoy), sus postulaciones y cuántas
+    // recibieron respuesta dentro de los 10 días. Las visitas son entradas a una página, sin robots ni recargas.
+    periodos: {
+      dia: { t: 'Día', grafico: 'Visitas por hora', hoy: 'Esta hora, en ámbar', bajada: 'Hoy, {fecha}',
+        visitas: [4, 2, 1, 1, 0, 3, 9, 18, 26, 31, 28, 24, 22, 19, 21, 25, 27, 30, 34, 29, 22, 15, 4, 2], postulaciones: 41, aTiempo: 89 },
+      semana: { t: 'Semana', grafico: 'Visitas por día', hoy: 'Hoy, en ámbar', bajada: 'Los últimos 7 días, hasta el {fecha}',
+        visitas: [438, 476, 512, 534, 498, 421, 396], postulaciones: 284, aTiempo: 87 },
+      mes: { t: 'Mes', grafico: 'Visitas por día', hoy: 'Hoy, en ámbar', bajada: 'Los últimos 30 días, hasta el {fecha}',
+        visitas: [301, 322, 318, 355, 340, 298, 276, 344, 362, 371, 390, 365, 330, 312, 380, 398, 412, 405, 431, 398, 455, 501, 467, 389, 352, 438, 476, 512, 534, 396], postulaciones: 1190, aTiempo: 86 },
+    },
     paginas: [
       { t: 'Avisos', n: 2310 }, { t: 'Un aviso', n: 1874 }, { t: 'Portada', n: 1250 },
       { t: 'Para negocios', n: 402 }, { t: 'Publicar un aviso', n: 188 },
@@ -433,7 +443,8 @@ window.D = {
     ],
     dispositivos: [{ t: 'Celular', n: 84 }, { t: 'Computadora', n: 14 }, { t: 'Tableta', n: 2 }],
     // Lo que pasa en Talento, de la base: cifras sumadas, nunca personas.
-    producto: { negociosVerificados: 41, avisosAbiertos: 63, postulacionesSemana: 284, respondenATiempo: 87 },
+    // Lo que hay hoy, sin período: negocios verificados y avisos abiertos y pausados.
+    producto: { negociosVerificados: 41, avisosAbiertos: 63, avisosPausados: 3 },
     // La verificación de cada negocio. verifico: hace cuántos días verificó su RUC. ficha: hace cuántos días llegó.
     verificacion: [
       { negocio: 'trigo', verifico: 40, ficha: 12 },

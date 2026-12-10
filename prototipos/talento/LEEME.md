@@ -554,9 +554,10 @@ Los datos usan la clave `v13`: quien abrió antes el prototipo empieza de nuevo.
     le dice por qué. Al pulsar «Prototipo: llegó la Ficha firmada», el aviso
     vuelve, si todavía no venció.
 43. **El panel del equipo.** «Ver como: Lucía (equipo de Coddvisor)». Abre
-    «Cifras de Talento»: las visitas de ejemplo de 14 días y, sacadas de los
-    datos, los negocios verificados, los avisos abiertos y pausados y las
-    postulaciones de la semana. «Negocios» lista cada negocio con su Ficha
+    «Cifras de Talento», por día, semana o mes: las visitas de ejemplo y,
+    sacadas de los datos, las postulaciones, cuántas recibieron respuesta
+    dentro de los 10 días, los negocios verificados y los avisos abiertos y
+    pausados. Lo más visto va por tipo de página, nunca por aviso. «Negocios» lista cada negocio con su Ficha
     RUC: los días que le quedan, si llegó o si espera revisión. No hay botón
     para alargar el plazo (decidido el 10-dic-2026). Con «+5 días», los
     plazos bajan y lo vencido dice «avisos pausados».

@@ -41,14 +41,22 @@ diciembre de 2026: el panel del equipo (R13)».
 
 ## Lo que hace
 
-1. **Las cifras y el tráfico, sumados** (RF-TAL-24). Las visitas por día, lo
-   más visto, de dónde llegan (WhatsApp, el cartel de la puerta, un buscador)
-   y desde qué equipo. Además, los negocios verificados, los avisos abiertos y
-   pausados, las postulaciones de la semana y cuántos negocios responden a
-   tiempo. Ninguna cifra nombra a una persona.
+1. **Las cifras y el tráfico, sumados** (RF-TAL-24). Después de las visitas,
+   primero las postulaciones; luego cuántas recibieron respuesta a tiempo
+   (dentro de los 10 días de RF-TAL-15), los negocios verificados y los
+   avisos abiertos y pausados. Además, lo más visto, de dónde llegan
+   (WhatsApp, el cartel de la puerta, un buscador) y desde qué equipo. Se
+   miran por día, semana o mes, como en el panel del sitio. Ninguna cifra
+   nombra a una persona ni a un negocio: lo más visto se cuenta por tipo de
+   página («Un aviso»), nunca por cada aviso.
 2. **Un contador propio.** Las visitas las cuenta Talento, en su base, por
-   día y por página: sin cookies, sin la dirección de quien visita y sin un
-   servicio de afuera, así que no suma un costo. Contar nunca frena la página.
+   día y por tipo de página: sin cookies, sin la dirección de quien visita y
+   sin un servicio de afuera, así que no suma un costo. Cuenta solo la web
+   real: la dirección provisional y, al abrir, talento.coddvisor.com. El
+   prototipo no se cuenta. El día es el del país donde opera Talento, con su
+   zona horaria como dato, y un día sin visitas muestra cero. Contar nunca
+   frena la página: una visita que no se pudo anotar se pierde, así que las
+   visitas son aproximadas.
 3. **Los negocios y su verificación.** Cada negocio con lo que se sabe de su
    RUC (RF-TAL-04): si figura activo y habido y desde cuándo, y lo que espera
    una revisión arriba. Cuando llegue la ronda de la Ficha RUC, esta lista
@@ -59,12 +67,22 @@ diciembre de 2026: el panel del equipo (R13)».
    negocio que canceló varias entrevistas ya aceptadas (RF-TAL-14). No
    publicar o retirar pide un motivo de su lista cerrada, que el negocio lee
    tal cual. Lo que entre después (la Ficha que no se revisó sola, por
-   ejemplo) llega a esta misma cola.
+   ejemplo) llega a esta misma cola. Los otros casos que ya muestra el
+   prototipo (el celular, el cambio de local, la revisión sin RUC y el
+   cierre en disputa) llegan con la ronda que los construya. Si dos personas
+   del equipo deciden el mismo caso a la vez, vale la primera, y la otra ve
+   que ya se resolvió.
 5. **Tres roles.** Solo cifras, revisa y administra (RF-TAL-25). El menú y lo
    que responde el servidor dependen del rol: quien solo mira las cifras no
-   recibe la cola aunque la pida.
+   recibe la cola aunque la pida. Revisar y administrar siguen siendo de
+   quienes nombra RF-TAL-06: la fundadora y un administrador del repositorio.
+   Si alguien deja el equipo, o su código vence, su pedido siguiente ya no
+   recibe nada.
 6. **Quién ve el panel.** Las personas del equipo, su rol y su última vez, y
-   lo que leyó y decidió cada una. Solo se mira: la lista la cambia un
+   lo que leyó y decidió cada una. Se anota lo que nombra a alguien: abrir un
+   caso, la lista de negocios y cada decisión. Mirar las cifras no se anota.
+   El registro guarda el nombre de quien leyó o decidió por 2 años; después
+   la fila sigue, sin quién. Solo se mira: la lista la cambia un
    administrador del repositorio por un flujo revisado (RF-TAL-06).
 7. **La misma entrada de hoy.** Google y el código de la app de códigos,
    como pide RF-TAL-06. Nada nuevo para entrar.
@@ -102,7 +120,8 @@ administrador del repositorio, y suman a la estimación de la ola.
 ## Terminado cuando
 
 - Una persona del equipo entra con Google y su código y ve las cifras de un
-  día con visitas reales, sin ningún dato de quien visitó.
+  día, una semana y un mes con visitas reales de la web, sin ningún dato de
+  quien visitó ni el nombre de un negocio.
 - Una visita de un robot, una recarga y una página del panel no se cuentan,
   y si contar falla, la página se ve igual.
 - Quien solo mira las cifras no recibe la cola ni la lista de negocios, ni
@@ -110,17 +129,38 @@ administrador del repositorio, y suman a la estimación de la ola.
 - Un caso de cada tipo de la cola se decide desde el panel, con su motivo
   cuando corresponde, y queda anotado con quién, cuándo y qué.
 - Quien administra el equipo ve quién entra al panel y lo anotado; quien
-  revisa, no.
+  revisa, no. Mirar las cifras no deja nada anotado, y una anotación de hace
+  más de 2 años ya no dice quién.
 - Las pantallas siguen la maqueta en el celular y en la computadora.
 
 ## Dudas
 
-- [NECESITA ACLARACIÓN: ¿cuánto tiempo se guarda el registro de lo que leyó
-  y decidió el equipo? Nada se borra, pero es un registro con nombres de
-  personas del equipo.]
-- [NECESITA ACLARACIÓN: ¿qué cifra va primero: las postulaciones o los
-  negocios que responden a tiempo?]
-- [NECESITA ACLARACIÓN: ¿las cifras se miran por día, semana y mes, como en
-  el panel del sitio, o solo los últimos 14 días?]
+Ninguna: se aclararon el 10-dic-2026.
 
 ## Aclaraciones
+
+- ¿Qué tráfico cuenta el contador? Solo la web real: la dirección
+  provisional y, al abrir, talento.coddvisor.com. El prototipo no se cuenta,
+  para no mezclar datos de ejemplo con los reales. FE, 2026-12-10.
+- ¿Lo más visto se cuenta por cada aviso o por tipo de página? Por tipo de
+  página: ninguna cifra nombra a un negocio. Cada negocio ya ve las vistas de
+  los suyos. FE, 2026-12-10.
+- ¿Cómo se miran las cifras? Por día, semana o mes, como en el panel del
+  sitio. FE, 2026-12-10.
+- ¿Cuánto tiempo guarda el registro el nombre de quien leyó o decidió? 2
+  años, como dato; después la fila sigue, sin quién. FE, 2026-12-10.
+- ¿Qué lecturas se anotan? Lo que nombra a alguien: abrir un caso, la lista
+  de negocios y cada decisión. Mirar las cifras sumadas no. FE, 2026-12-10.
+- ¿Qué cifra va primero, después de las visitas? Las postulaciones. FE,
+  2026-12-10.
+- ¿Qué es «responden a tiempo»? Las postulaciones que recibieron respuesta
+  dentro de los 10 días de RF-TAL-15, no los negocios con el sello. Lo
+  responde RF-TAL-15. FE, 2026-12-10.
+- ¿Quién puede revisar y administrar? Quienes nombra RF-TAL-06: la fundadora
+  y un administrador del repositorio. El rol de solo cifras es el nuevo. Lo
+  responde RF-TAL-06. FE, 2026-12-10.
+- ¿Qué casos del prototipo entran a la cola? Los de RF-TAL-06, 14 y 17. El
+  celular, el cambio de local, la revisión sin RUC y el cierre en disputa
+  llegan con la ronda que los construya. FE, 2026-12-10.
+- ¿Qué pasa si dos personas del equipo deciden el mismo caso a la vez? Vale
+  la primera, y la otra ve que ya se resolvió, como hoy. FE, 2026-12-10.
