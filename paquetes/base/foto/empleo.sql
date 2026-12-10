@@ -177,6 +177,7 @@ create table empleo.bloqueo (
 -- regla bloqueo_cuenta_fkey: FOREIGN KEY (cuenta_id) REFERENCES control.cuenta(id) ON DELETE RESTRICT
 -- regla bloqueo_cuenta_presente: CHECK (((olvidado_en IS NOT NULL) OR (cuenta_id IS NOT NULL)))
 -- regla bloqueo_estado_valido: CHECK ((estado = ANY (ARRAY['activo'::text, 'inactivo'::text, 'eliminado'::text])))
+-- regla bloqueo_negocio_de_la_postulacion_fkey: FOREIGN KEY (postulacion_id, negocio_id) REFERENCES empleo.postulacion(id, negocio_id) ON DELETE RESTRICT
 -- regla bloqueo_negocio_fkey: FOREIGN KEY (negocio_id) REFERENCES nucleo.tenant(id) ON DELETE RESTRICT
 -- regla bloqueo_olvido: CHECK (((olvidado_en IS NULL) OR (cuenta_id IS NULL)))
 -- regla bloqueo_pkey: PRIMARY KEY (id)
@@ -186,11 +187,14 @@ CREATE INDEX bloqueo_negocio ON empleo.bloqueo USING btree (negocio_id);
 CREATE UNIQUE INDEX bloqueo_pkey ON empleo.bloqueo USING btree (id);
 CREATE INDEX bloqueo_postulacion ON empleo.bloqueo USING btree (postulacion_id);
 CREATE UNIQUE INDEX bloqueo_uno_vigente ON empleo.bloqueo USING btree (cuenta_id, negocio_id) WHERE ((estado = 'activo'::text) AND (cuenta_id IS NOT NULL));
-CREATE TRIGGER identidad BEFORE UPDATE OF id, cuenta_id ON empleo.bloqueo FOR EACH ROW WHEN (((old.id IS DISTINCT FROM new.id) OR ((new.cuenta_id IS NOT NULL) AND (old.cuenta_id IS DISTINCT FROM new.cuenta_id)))) EXECUTE FUNCTION nucleo.rechazar_cambio_de_identidad();
+CREATE TRIGGER cuenta_de_su_postulacion BEFORE INSERT ON empleo.bloqueo FOR EACH ROW EXECUTE FUNCTION empleo.revisar_bloqueo_de_su_postulacion();
+CREATE TRIGGER identidad BEFORE UPDATE OF id, cuenta_id, negocio_id, postulacion_id ON empleo.bloqueo FOR EACH ROW WHEN (((old.id IS DISTINCT FROM new.id) OR ((new.cuenta_id IS NOT NULL) AND (old.cuenta_id IS DISTINCT FROM new.cuenta_id)) OR (old.negocio_id IS DISTINCT FROM new.negocio_id) OR ((new.postulacion_id IS NOT NULL) AND (old.postulacion_id IS DISTINCT FROM new.postulacion_id)))) EXECUTE FUNCTION nucleo.rechazar_cambio_de_identidad();
 CREATE TRIGGER sello BEFORE INSERT OR UPDATE ON empleo.bloqueo FOR EACH ROW EXECUTE FUNCTION nucleo.sellar_fila_de_persona();
 CREATE TRIGGER sin_borrar BEFORE DELETE ON empleo.bloqueo FOR EACH ROW EXECUTE FUNCTION nucleo.rechazar_borrado();
 CREATE TRIGGER sin_vaciar BEFORE TRUNCATE ON empleo.bloqueo FOR EACH STATEMENT EXECUTE FUNCTION nucleo.rechazar_borrado();
--- política aislamiento (todo) para public usando ((cuenta_id = ( SELECT nucleo.cuenta_actual() AS cuenta_actual)) OR ( SELECT nucleo.puerta_abierta() AS puerta_abierta)) revisando ((cuenta_id = ( SELECT nucleo.cuenta_actual() AS cuenta_actual)) OR ( SELECT nucleo.puerta_abierta() AS puerta_abierta))
+-- política aislamiento (todo) para public usando ((NOT ( SELECT nucleo.hay_puerta() AS hay_puerta)) AND (cuenta_id = ( SELECT nucleo.cuenta_actual() AS cuenta_actual))) revisando ((NOT ( SELECT nucleo.hay_puerta() AS hay_puerta)) AND (cuenta_id = ( SELECT nucleo.cuenta_actual() AS cuenta_actual)))
+-- política puerta_del_negocio_lee (select) para coddvisor_puertas_empleo usando (negocio_id = ( SELECT nucleo.negocio_de_la_puerta() AS negocio_de_la_puerta))
+-- política puerta_sin_negocio (todo) para coddvisor_puertas_empleo usando ( SELECT nucleo.puerta_sin_negocio() AS puerta_sin_negocio) revisando ( SELECT nucleo.puerta_sin_negocio() AS puerta_sin_negocio)
 -- permisos de coddvisor_app: SELECT
 -- permisos de coddvisor_puertas_empleo: INSERT, SELECT, UPDATE
 
@@ -204,22 +208,28 @@ create table empleo.celular_visto (
   creado_en timestamp with time zone not null,  -- Cuándo nació. Lo pone la base.
   actualizado_en timestamp with time zone not null,  -- Cuándo cambió por última vez. Lo pone la base.
   version integer not null,  -- Sube en cada cambio. La pone la base.
-  estado text not null default 'activo'::text  -- activo: se muestra y cuenta en los reportes. inactivo: se muestra y no cuenta. eliminado: no se muestra. La fila nunca se borra.
+  estado text not null default 'activo'::text,  -- activo: se muestra y cuenta en los reportes. inactivo: se muestra y no cuenta. eliminado: no se muestra. La fila nunca se borra.
+  negocio_id uuid not null  -- El negocio de la postulación: lo pone la base desde ella y no cambia.
 );
 -- regla celular_visto_cuenta_fkey: FOREIGN KEY (cuenta_id) REFERENCES control.cuenta(id) ON DELETE RESTRICT
 -- regla celular_visto_cuenta_presente: CHECK (((olvidado_en IS NOT NULL) OR (cuenta_id IS NOT NULL)))
 -- regla celular_visto_estado_valido: CHECK ((estado = ANY (ARRAY['activo'::text, 'inactivo'::text, 'eliminado'::text])))
+-- regla celular_visto_negocio_de_la_postulacion_fkey: FOREIGN KEY (postulacion_id, negocio_id) REFERENCES empleo.postulacion(id, negocio_id) ON DELETE RESTRICT
 -- regla celular_visto_olvido: CHECK (((olvidado_en IS NULL) OR (cuenta_id IS NULL)))
 -- regla celular_visto_pkey: PRIMARY KEY (id)
 -- regla celular_visto_postulacion_fkey: FOREIGN KEY (postulacion_id) REFERENCES empleo.postulacion(id) ON DELETE RESTRICT
 CREATE INDEX celular_visto_cuenta ON empleo.celular_visto USING btree (cuenta_id);
 CREATE INDEX celular_visto_de_la_postulacion ON empleo.celular_visto USING btree (postulacion_id, visto_en);
 CREATE UNIQUE INDEX celular_visto_pkey ON empleo.celular_visto USING btree (id);
-CREATE TRIGGER identidad BEFORE UPDATE OF id, cuenta_id ON empleo.celular_visto FOR EACH ROW WHEN (((old.id IS DISTINCT FROM new.id) OR ((new.cuenta_id IS NOT NULL) AND (old.cuenta_id IS DISTINCT FROM new.cuenta_id)))) EXECUTE FUNCTION nucleo.rechazar_cambio_de_identidad();
+CREATE TRIGGER identidad BEFORE UPDATE OF id, cuenta_id, negocio_id, postulacion_id ON empleo.celular_visto FOR EACH ROW WHEN (((old.id IS DISTINCT FROM new.id) OR ((new.cuenta_id IS NOT NULL) AND (old.cuenta_id IS DISTINCT FROM new.cuenta_id)) OR (old.negocio_id IS DISTINCT FROM new.negocio_id) OR (old.postulacion_id IS DISTINCT FROM new.postulacion_id))) EXECUTE FUNCTION nucleo.rechazar_cambio_de_identidad();
+CREATE TRIGGER negocio BEFORE INSERT ON empleo.celular_visto FOR EACH ROW EXECUTE FUNCTION empleo.poner_lo_de_su_postulacion();
 CREATE TRIGGER sello BEFORE INSERT OR UPDATE ON empleo.celular_visto FOR EACH ROW EXECUTE FUNCTION nucleo.sellar_fila_de_persona();
 CREATE TRIGGER sin_borrar BEFORE DELETE ON empleo.celular_visto FOR EACH ROW EXECUTE FUNCTION nucleo.rechazar_borrado();
 CREATE TRIGGER sin_vaciar BEFORE TRUNCATE ON empleo.celular_visto FOR EACH STATEMENT EXECUTE FUNCTION nucleo.rechazar_borrado();
--- política aislamiento (todo) para public usando ((cuenta_id = ( SELECT nucleo.cuenta_actual() AS cuenta_actual)) OR ( SELECT nucleo.puerta_abierta() AS puerta_abierta)) revisando ((cuenta_id = ( SELECT nucleo.cuenta_actual() AS cuenta_actual)) OR ( SELECT nucleo.puerta_abierta() AS puerta_abierta))
+-- política aislamiento (todo) para public usando ((NOT ( SELECT nucleo.hay_puerta() AS hay_puerta)) AND (cuenta_id = ( SELECT nucleo.cuenta_actual() AS cuenta_actual))) revisando ((NOT ( SELECT nucleo.hay_puerta() AS hay_puerta)) AND (cuenta_id = ( SELECT nucleo.cuenta_actual() AS cuenta_actual)))
+-- política puerta_del_negocio_anota (insert) para coddvisor_puertas_empleo revisando (negocio_id = ( SELECT nucleo.negocio_de_la_puerta() AS negocio_de_la_puerta))
+-- política puerta_del_negocio_lee (select) para coddvisor_puertas_empleo usando (negocio_id = ( SELECT nucleo.negocio_de_la_puerta() AS negocio_de_la_puerta))
+-- política puerta_sin_negocio (todo) para coddvisor_puertas_empleo usando ( SELECT nucleo.puerta_sin_negocio() AS puerta_sin_negocio) revisando ( SELECT nucleo.puerta_sin_negocio() AS puerta_sin_negocio)
 -- permisos de coddvisor_app: SELECT
 -- permisos de coddvisor_puertas_empleo: INSERT, SELECT, UPDATE
 
@@ -257,7 +267,8 @@ create table empleo.entrevista (
   actualizado_en timestamp with time zone not null,  -- Cuándo cambió por última vez. Lo pone la base.
   version integer not null,  -- Sube en cada cambio. La pone la base: aceptar y cancelar piden la que se vio.
   estado text not null default 'activo'::text,  -- activo: se muestra y cuenta en los reportes. inactivo: se muestra y no cuenta. eliminado: no se muestra. La fila nunca se borra.
-  modalidad text not null  -- Dónde es: en_local (el local del aviso, con su dirección revisada) o por_llamada (una llamada o videollamada al celular de la persona, a la hora acordada). Nadie escribe enlaces ni direcciones.
+  modalidad text not null,  -- Dónde es: en_local (el local del aviso, con su dirección revisada) o por_llamada (una llamada o videollamada al celular de la persona, a la hora acordada). Nadie escribe enlaces ni direcciones.
+  negocio_id uuid not null  -- El negocio de la postulación: lo pone la base desde ella y no cambia.
 );
 -- regla entrevista_aceptada: CHECK (((situacion <> 'aceptada'::text) OR (aceptada_en IS NOT NULL)))
 -- regla entrevista_cancelada: CHECK (((situacion <> 'cancelada'::text) OR ((cancelada_por IS NOT NULL) AND (cancelada_en IS NOT NULL))))
@@ -266,21 +277,29 @@ create table empleo.entrevista (
 -- regla entrevista_cuenta_presente: CHECK (((olvidado_en IS NOT NULL) OR (cuenta_id IS NOT NULL)))
 -- regla entrevista_estado_valido: CHECK ((estado = ANY (ARRAY['activo'::text, 'inactivo'::text, 'eliminado'::text])))
 -- regla entrevista_modalidad_valida: CHECK ((modalidad = ANY (ARRAY['en_local'::text, 'por_llamada'::text])))
+-- regla entrevista_negocio_de_la_postulacion_fkey: FOREIGN KEY (postulacion_id, negocio_id) REFERENCES empleo.postulacion(id, negocio_id) ON DELETE RESTRICT
 -- regla entrevista_olvido: CHECK ((((situacion = 'olvidada'::text) = (olvidado_en IS NOT NULL)) AND ((olvidado_en IS NULL) OR (cuenta_id IS NULL))))
 -- regla entrevista_pkey: PRIMARY KEY (id)
 -- regla entrevista_postulacion_fkey: FOREIGN KEY (postulacion_id) REFERENCES empleo.postulacion(id) ON DELETE RESTRICT
 -- regla entrevista_realizada: CHECK (((situacion <> 'realizada'::text) OR ((aceptada_en IS NOT NULL) AND (cancelada_por IS NULL) AND (cancelada_en IS NULL))))
 -- regla entrevista_situacion_valida: CHECK ((situacion = ANY (ARRAY['propuesta'::text, 'aceptada'::text, 'realizada'::text, 'cancelada'::text, 'olvidada'::text])))
 -- regla entrevista_vigente_sin_cancelar: CHECK (((situacion <> ALL (ARRAY['propuesta'::text, 'aceptada'::text])) OR ((cancelada_por IS NULL) AND (cancelada_en IS NULL))))
+-- regla entrevista_y_su_postulacion: UNIQUE (id, postulacion_id)
 CREATE INDEX entrevista_cuenta ON empleo.entrevista USING btree (cuenta_id, situacion);
 CREATE INDEX entrevista_de_la_postulacion ON empleo.entrevista USING btree (postulacion_id, propuesta_en DESC);
 CREATE UNIQUE INDEX entrevista_pkey ON empleo.entrevista USING btree (id);
 CREATE UNIQUE INDEX entrevista_una_vigente ON empleo.entrevista USING btree (postulacion_id) WHERE (situacion = ANY (ARRAY['propuesta'::text, 'aceptada'::text]));
-CREATE TRIGGER identidad BEFORE UPDATE OF id, cuenta_id ON empleo.entrevista FOR EACH ROW WHEN (((old.id IS DISTINCT FROM new.id) OR ((new.cuenta_id IS NOT NULL) AND (old.cuenta_id IS DISTINCT FROM new.cuenta_id)))) EXECUTE FUNCTION nucleo.rechazar_cambio_de_identidad();
+CREATE UNIQUE INDEX entrevista_y_su_postulacion ON empleo.entrevista USING btree (id, postulacion_id);
+CREATE TRIGGER identidad BEFORE UPDATE OF id, cuenta_id, negocio_id, postulacion_id ON empleo.entrevista FOR EACH ROW WHEN (((old.id IS DISTINCT FROM new.id) OR ((new.cuenta_id IS NOT NULL) AND (old.cuenta_id IS DISTINCT FROM new.cuenta_id)) OR (old.negocio_id IS DISTINCT FROM new.negocio_id) OR (old.postulacion_id IS DISTINCT FROM new.postulacion_id))) EXECUTE FUNCTION nucleo.rechazar_cambio_de_identidad();
+CREATE TRIGGER negocio BEFORE INSERT ON empleo.entrevista FOR EACH ROW EXECUTE FUNCTION empleo.poner_lo_de_su_postulacion();
 CREATE TRIGGER sello BEFORE INSERT OR UPDATE ON empleo.entrevista FOR EACH ROW EXECUTE FUNCTION nucleo.sellar_fila_de_persona();
 CREATE TRIGGER sin_borrar BEFORE DELETE ON empleo.entrevista FOR EACH ROW EXECUTE FUNCTION nucleo.rechazar_borrado();
 CREATE TRIGGER sin_vaciar BEFORE TRUNCATE ON empleo.entrevista FOR EACH STATEMENT EXECUTE FUNCTION nucleo.rechazar_borrado();
--- política aislamiento (todo) para public usando ((cuenta_id = ( SELECT nucleo.cuenta_actual() AS cuenta_actual)) OR ( SELECT nucleo.puerta_abierta() AS puerta_abierta)) revisando ((cuenta_id = ( SELECT nucleo.cuenta_actual() AS cuenta_actual)) OR ( SELECT nucleo.puerta_abierta() AS puerta_abierta))
+-- política aislamiento (todo) para public usando ((NOT ( SELECT nucleo.hay_puerta() AS hay_puerta)) AND (cuenta_id = ( SELECT nucleo.cuenta_actual() AS cuenta_actual))) revisando ((NOT ( SELECT nucleo.hay_puerta() AS hay_puerta)) AND (cuenta_id = ( SELECT nucleo.cuenta_actual() AS cuenta_actual)))
+-- política puerta_del_negocio_anota (insert) para coddvisor_puertas_empleo revisando (negocio_id = ( SELECT nucleo.negocio_de_la_puerta() AS negocio_de_la_puerta))
+-- política puerta_del_negocio_cambia (update) para coddvisor_puertas_empleo usando (negocio_id = ( SELECT nucleo.negocio_de_la_puerta() AS negocio_de_la_puerta)) revisando (negocio_id = ( SELECT nucleo.negocio_de_la_puerta() AS negocio_de_la_puerta))
+-- política puerta_del_negocio_lee (select) para coddvisor_puertas_empleo usando (negocio_id = ( SELECT nucleo.negocio_de_la_puerta() AS negocio_de_la_puerta))
+-- política puerta_sin_negocio (todo) para coddvisor_puertas_empleo usando ( SELECT nucleo.puerta_sin_negocio() AS puerta_sin_negocio) revisando ( SELECT nucleo.puerta_sin_negocio() AS puerta_sin_negocio)
 -- permisos de coddvisor_app: SELECT
 -- permisos de coddvisor_puertas_empleo: INSERT, SELECT, UPDATE
 
@@ -296,11 +315,13 @@ create table empleo.mensaje (
   creado_en timestamp with time zone not null,  -- Cuándo nació. Lo pone la base.
   actualizado_en timestamp with time zone not null,  -- Cuándo cambió por última vez. Lo pone la base.
   version integer not null,  -- Sube en cada cambio. La pone la base.
-  estado text not null default 'activo'::text  -- activo: se muestra y cuenta en los reportes. inactivo: se muestra y no cuenta. eliminado: no se muestra. La fila nunca se borra.
+  estado text not null default 'activo'::text,  -- activo: se muestra y cuenta en los reportes. inactivo: se muestra y no cuenta. eliminado: no se muestra. La fila nunca se borra.
+  negocio_id uuid not null  -- El negocio de la postulación: lo pone la base desde ella y no cambia.
 );
 -- regla mensaje_cuenta_fkey: FOREIGN KEY (cuenta_id) REFERENCES control.cuenta(id) ON DELETE RESTRICT
 -- regla mensaje_cuenta_presente: CHECK (((olvidado_en IS NOT NULL) OR (cuenta_id IS NOT NULL)))
 -- regla mensaje_estado_valido: CHECK ((estado = ANY (ARRAY['activo'::text, 'inactivo'::text, 'eliminado'::text])))
+-- regla mensaje_negocio_de_la_postulacion_fkey: FOREIGN KEY (postulacion_id, negocio_id) REFERENCES empleo.postulacion(id, negocio_id) ON DELETE RESTRICT
 -- regla mensaje_olvido: CHECK (((olvidado_en IS NULL) OR ((texto IS NULL) AND (cuenta_id IS NULL))))
 -- regla mensaje_pkey: PRIMARY KEY (id)
 -- regla mensaje_postulacion_fkey: FOREIGN KEY (postulacion_id) REFERENCES empleo.postulacion(id) ON DELETE RESTRICT
@@ -309,11 +330,15 @@ create table empleo.mensaje (
 -- regla mensaje_texto_presente: CHECK (((texto IS NOT NULL) OR (olvidado_en IS NOT NULL)))
 CREATE INDEX mensaje_de_la_postulacion ON empleo.mensaje USING btree (postulacion_id, escrito_en, id);
 CREATE UNIQUE INDEX mensaje_pkey ON empleo.mensaje USING btree (id);
-CREATE TRIGGER identidad BEFORE UPDATE OF id, cuenta_id ON empleo.mensaje FOR EACH ROW WHEN (((old.id IS DISTINCT FROM new.id) OR ((new.cuenta_id IS NOT NULL) AND (old.cuenta_id IS DISTINCT FROM new.cuenta_id)))) EXECUTE FUNCTION nucleo.rechazar_cambio_de_identidad();
+CREATE TRIGGER identidad BEFORE UPDATE OF id, cuenta_id, negocio_id, postulacion_id ON empleo.mensaje FOR EACH ROW WHEN (((old.id IS DISTINCT FROM new.id) OR ((new.cuenta_id IS NOT NULL) AND (old.cuenta_id IS DISTINCT FROM new.cuenta_id)) OR (old.negocio_id IS DISTINCT FROM new.negocio_id) OR (old.postulacion_id IS DISTINCT FROM new.postulacion_id))) EXECUTE FUNCTION nucleo.rechazar_cambio_de_identidad();
+CREATE TRIGGER negocio BEFORE INSERT ON empleo.mensaje FOR EACH ROW EXECUTE FUNCTION empleo.poner_lo_de_su_postulacion();
 CREATE TRIGGER sello BEFORE INSERT OR UPDATE ON empleo.mensaje FOR EACH ROW EXECUTE FUNCTION nucleo.sellar_fila_de_persona();
 CREATE TRIGGER sin_borrar BEFORE DELETE ON empleo.mensaje FOR EACH ROW EXECUTE FUNCTION nucleo.rechazar_borrado();
 CREATE TRIGGER sin_vaciar BEFORE TRUNCATE ON empleo.mensaje FOR EACH STATEMENT EXECUTE FUNCTION nucleo.rechazar_borrado();
--- política aislamiento (todo) para public usando ((cuenta_id = ( SELECT nucleo.cuenta_actual() AS cuenta_actual)) OR ( SELECT nucleo.puerta_abierta() AS puerta_abierta)) revisando ((cuenta_id = ( SELECT nucleo.cuenta_actual() AS cuenta_actual)) OR ( SELECT nucleo.puerta_abierta() AS puerta_abierta))
+-- política aislamiento (todo) para public usando ((NOT ( SELECT nucleo.hay_puerta() AS hay_puerta)) AND (cuenta_id = ( SELECT nucleo.cuenta_actual() AS cuenta_actual))) revisando ((NOT ( SELECT nucleo.hay_puerta() AS hay_puerta)) AND (cuenta_id = ( SELECT nucleo.cuenta_actual() AS cuenta_actual)))
+-- política puerta_del_negocio_anota (insert) para coddvisor_puertas_empleo revisando (negocio_id = ( SELECT nucleo.negocio_de_la_puerta() AS negocio_de_la_puerta))
+-- política puerta_del_negocio_lee (select) para coddvisor_puertas_empleo usando (negocio_id = ( SELECT nucleo.negocio_de_la_puerta() AS negocio_de_la_puerta))
+-- política puerta_sin_negocio (todo) para coddvisor_puertas_empleo usando ( SELECT nucleo.puerta_sin_negocio() AS puerta_sin_negocio) revisando ( SELECT nucleo.puerta_sin_negocio() AS puerta_sin_negocio)
 -- permisos de coddvisor_app: SELECT
 -- permisos de coddvisor_puertas_empleo: INSERT, SELECT, UPDATE
 
@@ -493,7 +518,8 @@ CREATE TRIGGER identidad BEFORE UPDATE OF id, cuenta_id ON empleo.operacion_de_p
 CREATE TRIGGER sello BEFORE INSERT OR UPDATE ON empleo.operacion_de_persona FOR EACH ROW EXECUTE FUNCTION nucleo.sellar_fila_de_persona();
 CREATE TRIGGER sin_borrar BEFORE DELETE ON empleo.operacion_de_persona FOR EACH ROW EXECUTE FUNCTION nucleo.rechazar_borrado();
 CREATE TRIGGER sin_vaciar BEFORE TRUNCATE ON empleo.operacion_de_persona FOR EACH STATEMENT EXECUTE FUNCTION nucleo.rechazar_borrado();
--- política aislamiento (todo) para public usando ((cuenta_id = ( SELECT nucleo.cuenta_actual() AS cuenta_actual)) OR ( SELECT nucleo.puerta_abierta() AS puerta_abierta)) revisando ((cuenta_id = ( SELECT nucleo.cuenta_actual() AS cuenta_actual)) OR ( SELECT nucleo.puerta_abierta() AS puerta_abierta))
+-- política aislamiento (todo) para public usando ((NOT ( SELECT nucleo.hay_puerta() AS hay_puerta)) AND (cuenta_id = ( SELECT nucleo.cuenta_actual() AS cuenta_actual))) revisando ((NOT ( SELECT nucleo.hay_puerta() AS hay_puerta)) AND (cuenta_id = ( SELECT nucleo.cuenta_actual() AS cuenta_actual)))
+-- política puerta_sin_negocio (todo) para coddvisor_puertas_empleo usando ( SELECT nucleo.puerta_sin_negocio() AS puerta_sin_negocio) revisando ( SELECT nucleo.puerta_sin_negocio() AS puerta_sin_negocio)
 -- permisos de coddvisor_app: SELECT
 -- permisos de coddvisor_puertas_empleo: INSERT, SELECT, UPDATE
 
@@ -531,7 +557,8 @@ CREATE TRIGGER identidad BEFORE UPDATE OF id, cuenta_id ON empleo.perfil_postula
 CREATE TRIGGER sello BEFORE INSERT OR UPDATE ON empleo.perfil_postulante FOR EACH ROW EXECUTE FUNCTION nucleo.sellar_fila_de_persona();
 CREATE TRIGGER sin_borrar BEFORE DELETE ON empleo.perfil_postulante FOR EACH ROW EXECUTE FUNCTION nucleo.rechazar_borrado();
 CREATE TRIGGER sin_vaciar BEFORE TRUNCATE ON empleo.perfil_postulante FOR EACH STATEMENT EXECUTE FUNCTION nucleo.rechazar_borrado();
--- política aislamiento (todo) para public usando ((cuenta_id = ( SELECT nucleo.cuenta_actual() AS cuenta_actual)) OR ( SELECT nucleo.puerta_abierta() AS puerta_abierta)) revisando ((cuenta_id = ( SELECT nucleo.cuenta_actual() AS cuenta_actual)) OR ( SELECT nucleo.puerta_abierta() AS puerta_abierta))
+-- política aislamiento (todo) para public usando ((NOT ( SELECT nucleo.hay_puerta() AS hay_puerta)) AND (cuenta_id = ( SELECT nucleo.cuenta_actual() AS cuenta_actual))) revisando ((NOT ( SELECT nucleo.hay_puerta() AS hay_puerta)) AND (cuenta_id = ( SELECT nucleo.cuenta_actual() AS cuenta_actual)))
+-- política puerta_sin_negocio (todo) para coddvisor_puertas_empleo usando ( SELECT nucleo.puerta_sin_negocio() AS puerta_sin_negocio) revisando ( SELECT nucleo.puerta_sin_negocio() AS puerta_sin_negocio)
 -- permisos de coddvisor_app: SELECT
 -- permisos de coddvisor_puertas_empleo: INSERT, SELECT, UPDATE
 
@@ -586,19 +613,22 @@ create table empleo.postulacion (
   creado_en timestamp with time zone not null,  -- Cuándo nació. Lo pone la base.
   actualizado_en timestamp with time zone not null,  -- Cuándo cambió por última vez. Lo pone la base.
   version integer not null,  -- Sube en cada cambio. La pone la base: responder pide la que se leyó.
-  estado text not null default 'activo'::text  -- activo: se muestra y cuenta en los reportes. inactivo: se muestra y no cuenta. eliminado: no se muestra. La fila nunca se borra.
+  estado text not null default 'activo'::text,  -- activo: se muestra y cuenta en los reportes. inactivo: se muestra y no cuenta. eliminado: no se muestra. La fila nunca se borra.
+  negocio_id uuid not null  -- El negocio dueño del aviso: lo pone la base desde control.aviso_publicado_de y no cambia. La puerta de ese negocio ve la fila; la de otro, no.
 );
 -- regla postulacion_aviso_fkey: FOREIGN KEY (aviso_publicado_id) REFERENCES empleo.aviso_publicado(id) ON DELETE RESTRICT
 -- regla postulacion_consentimiento_fkey: FOREIGN KEY (consentimiento_version) REFERENCES empleo.consentimiento_version(numero) ON DELETE RESTRICT
 -- regla postulacion_cuenta_fkey: FOREIGN KEY (cuenta_id) REFERENCES control.cuenta(id) ON DELETE RESTRICT
 -- regla postulacion_estado_valido: CHECK ((estado = ANY (ARRAY['activo'::text, 'inactivo'::text, 'eliminado'::text])))
 -- regla postulacion_motivo_fkey: FOREIGN KEY (motivo_codigo) REFERENCES empleo.motivo_de_respuesta(codigo) ON DELETE RESTRICT
+-- regla postulacion_negocio_del_aviso_fkey: FOREIGN KEY (aviso_publicado_id, negocio_id) REFERENCES control.aviso_publicado_de(aviso_publicado_id, negocio_id) ON DELETE RESTRICT
 -- regla postulacion_olvido: CHECK ((((situacion = 'olvidada'::text) = (olvidado_en IS NOT NULL)) AND ((olvidado_en IS NULL) OR (cuenta_id IS NULL))))
 -- regla postulacion_opcion_fkey: FOREIGN KEY (opcion_publicada_id) REFERENCES empleo.opcion_publicada(id) ON DELETE RESTRICT
 -- regla postulacion_pkey: PRIMARY KEY (id)
 -- regla postulacion_situacion_valida: CHECK ((situacion = ANY (ARRAY['enviada'::text, 'me_interesa'::text, 'para_la_proxima'::text, 'esta_vez_no'::text, 'retirada'::text, 'olvidada'::text])))
 -- regla postulacion_vacia_al_salir: CHECK (((situacion <> ALL (ARRAY['retirada'::text, 'olvidada'::text])) OR ((copia IS NULL) AND (celular_enviado IS NULL))))
 -- regla postulacion_vencimiento: CHECK ((vence_en > enviada_en))
+-- regla postulacion_y_su_negocio: UNIQUE (id, negocio_id)
 CREATE INDEX postulacion_consentimiento ON empleo.postulacion USING btree (consentimiento_version);
 CREATE INDEX postulacion_cupo ON empleo.postulacion USING btree (cuenta_id, situacion, vence_en);
 CREATE INDEX postulacion_del_aviso ON empleo.postulacion USING btree (aviso_publicado_id, enviada_en DESC, id DESC);
@@ -607,11 +637,16 @@ CREATE INDEX postulacion_opcion ON empleo.postulacion USING btree (opcion_public
 CREATE UNIQUE INDEX postulacion_pkey ON empleo.postulacion USING btree (id);
 CREATE INDEX postulacion_sin_olvidar ON empleo.postulacion USING btree (aviso_publicado_id) WHERE (situacion <> 'olvidada'::text);
 CREATE UNIQUE INDEX postulacion_una_por_aviso ON empleo.postulacion USING btree (aviso_publicado_id, cuenta_id) WHERE (cuenta_id IS NOT NULL);
-CREATE TRIGGER identidad BEFORE UPDATE OF id, cuenta_id ON empleo.postulacion FOR EACH ROW WHEN (((old.id IS DISTINCT FROM new.id) OR ((new.cuenta_id IS NOT NULL) AND (old.cuenta_id IS DISTINCT FROM new.cuenta_id)))) EXECUTE FUNCTION nucleo.rechazar_cambio_de_identidad();
+CREATE UNIQUE INDEX postulacion_y_su_negocio ON empleo.postulacion USING btree (id, negocio_id);
+CREATE TRIGGER identidad BEFORE UPDATE OF id, cuenta_id, negocio_id ON empleo.postulacion FOR EACH ROW WHEN (((old.id IS DISTINCT FROM new.id) OR ((new.cuenta_id IS NOT NULL) AND (old.cuenta_id IS DISTINCT FROM new.cuenta_id)) OR (old.negocio_id IS DISTINCT FROM new.negocio_id))) EXECUTE FUNCTION nucleo.rechazar_cambio_de_identidad();
+CREATE TRIGGER negocio BEFORE INSERT ON empleo.postulacion FOR EACH ROW EXECUTE FUNCTION empleo.poner_el_negocio_del_aviso();
 CREATE TRIGGER sello BEFORE INSERT OR UPDATE ON empleo.postulacion FOR EACH ROW EXECUTE FUNCTION nucleo.sellar_fila_de_persona();
 CREATE TRIGGER sin_borrar BEFORE DELETE ON empleo.postulacion FOR EACH ROW EXECUTE FUNCTION nucleo.rechazar_borrado();
 CREATE TRIGGER sin_vaciar BEFORE TRUNCATE ON empleo.postulacion FOR EACH STATEMENT EXECUTE FUNCTION nucleo.rechazar_borrado();
--- política aislamiento (todo) para public usando ((cuenta_id = ( SELECT nucleo.cuenta_actual() AS cuenta_actual)) OR ( SELECT nucleo.puerta_abierta() AS puerta_abierta)) revisando ((cuenta_id = ( SELECT nucleo.cuenta_actual() AS cuenta_actual)) OR ( SELECT nucleo.puerta_abierta() AS puerta_abierta))
+-- política aislamiento (todo) para public usando ((NOT ( SELECT nucleo.hay_puerta() AS hay_puerta)) AND (cuenta_id = ( SELECT nucleo.cuenta_actual() AS cuenta_actual))) revisando ((NOT ( SELECT nucleo.hay_puerta() AS hay_puerta)) AND (cuenta_id = ( SELECT nucleo.cuenta_actual() AS cuenta_actual)))
+-- política puerta_del_negocio_cambia (update) para coddvisor_puertas_empleo usando (negocio_id = ( SELECT nucleo.negocio_de_la_puerta() AS negocio_de_la_puerta)) revisando (negocio_id = ( SELECT nucleo.negocio_de_la_puerta() AS negocio_de_la_puerta))
+-- política puerta_del_negocio_lee (select) para coddvisor_puertas_empleo usando (negocio_id = ( SELECT nucleo.negocio_de_la_puerta() AS negocio_de_la_puerta))
+-- política puerta_sin_negocio (todo) para coddvisor_puertas_empleo usando ( SELECT nucleo.puerta_sin_negocio() AS puerta_sin_negocio) revisando ( SELECT nucleo.puerta_sin_negocio() AS puerta_sin_negocio)
 -- permisos de coddvisor_app: SELECT
 -- permisos de coddvisor_puertas_empleo: INSERT, SELECT, UPDATE
 
@@ -628,14 +663,17 @@ create table empleo.postulacion_evento (
   actualizado_en timestamp with time zone not null,  -- Cuándo cambió por última vez. Lo pone la base.
   version integer not null,  -- Sube en cada cambio. La pone la base.
   estado text not null default 'activo'::text,  -- activo: se muestra y cuenta en los reportes. inactivo: se muestra y no cuenta. eliminado: no se muestra. La fila nunca se borra.
-  entrevista_id uuid  -- La entrevista, si el paso es de una entrevista (propuesta, aceptada o cancelada).
+  entrevista_id uuid,  -- La entrevista, si el paso es de una entrevista (propuesta, aceptada o cancelada).
+  negocio_id uuid not null  -- El negocio de la postulación: lo pone la base desde ella y no cambia.
 );
 -- regla postulacion_evento_cuenta_fkey: FOREIGN KEY (cuenta_id) REFERENCES control.cuenta(id) ON DELETE RESTRICT
+-- regla postulacion_evento_entrevista_de_la_postulacion_fkey: FOREIGN KEY (entrevista_id, postulacion_id) REFERENCES empleo.entrevista(id, postulacion_id) ON DELETE RESTRICT
 -- regla postulacion_evento_entrevista_fkey: FOREIGN KEY (entrevista_id) REFERENCES empleo.entrevista(id) ON DELETE RESTRICT
 -- regla postulacion_evento_entrevista_presente: CHECK (((hacia ~~ 'entrevista\_%'::text) = (entrevista_id IS NOT NULL)))
 -- regla postulacion_evento_estado_valido: CHECK ((estado = ANY (ARRAY['activo'::text, 'inactivo'::text, 'eliminado'::text])))
 -- regla postulacion_evento_hacia_valido: CHECK ((hacia = ANY (ARRAY['enviada'::text, 'me_interesa'::text, 'para_la_proxima'::text, 'esta_vez_no'::text, 'retirada'::text, 'olvidada'::text, 'entrevista_propuesta'::text, 'entrevista_aceptada'::text, 'entrevista_realizada'::text, 'entrevista_cancelada'::text])))
 -- regla postulacion_evento_motivo_fkey: FOREIGN KEY (motivo_codigo) REFERENCES empleo.motivo_de_respuesta(codigo) ON DELETE RESTRICT
+-- regla postulacion_evento_negocio_de_la_postulacion_fkey: FOREIGN KEY (postulacion_id, negocio_id) REFERENCES empleo.postulacion(id, negocio_id) ON DELETE RESTRICT
 -- regla postulacion_evento_pkey: PRIMARY KEY (id)
 -- regla postulacion_evento_postulacion_fkey: FOREIGN KEY (postulacion_id) REFERENCES empleo.postulacion(id) ON DELETE RESTRICT
 -- regla postulacion_evento_quien_valido: CHECK ((quien = ANY (ARRAY['persona'::text, 'negocio'::text, 'coddvisor'::text])))
@@ -644,11 +682,15 @@ CREATE INDEX postulacion_evento_entrevista ON empleo.postulacion_evento USING bt
 CREATE INDEX postulacion_evento_motivo ON empleo.postulacion_evento USING btree (motivo_codigo) WHERE (motivo_codigo IS NOT NULL);
 CREATE UNIQUE INDEX postulacion_evento_pkey ON empleo.postulacion_evento USING btree (id);
 CREATE INDEX postulacion_evento_postulacion ON empleo.postulacion_evento USING btree (postulacion_id, ocurrido_en);
-CREATE TRIGGER identidad BEFORE UPDATE OF id, cuenta_id ON empleo.postulacion_evento FOR EACH ROW WHEN (((old.id IS DISTINCT FROM new.id) OR ((new.cuenta_id IS NOT NULL) AND (old.cuenta_id IS DISTINCT FROM new.cuenta_id)))) EXECUTE FUNCTION nucleo.rechazar_cambio_de_identidad();
+CREATE TRIGGER identidad BEFORE UPDATE OF id, cuenta_id, negocio_id, postulacion_id ON empleo.postulacion_evento FOR EACH ROW WHEN (((old.id IS DISTINCT FROM new.id) OR ((new.cuenta_id IS NOT NULL) AND (old.cuenta_id IS DISTINCT FROM new.cuenta_id)) OR (old.negocio_id IS DISTINCT FROM new.negocio_id) OR (old.postulacion_id IS DISTINCT FROM new.postulacion_id))) EXECUTE FUNCTION nucleo.rechazar_cambio_de_identidad();
+CREATE TRIGGER negocio BEFORE INSERT ON empleo.postulacion_evento FOR EACH ROW EXECUTE FUNCTION empleo.poner_lo_de_su_postulacion();
 CREATE TRIGGER sello BEFORE INSERT OR UPDATE ON empleo.postulacion_evento FOR EACH ROW EXECUTE FUNCTION nucleo.sellar_fila_de_persona();
 CREATE TRIGGER sin_borrar BEFORE DELETE ON empleo.postulacion_evento FOR EACH ROW EXECUTE FUNCTION nucleo.rechazar_borrado();
 CREATE TRIGGER sin_vaciar BEFORE TRUNCATE ON empleo.postulacion_evento FOR EACH STATEMENT EXECUTE FUNCTION nucleo.rechazar_borrado();
--- política aislamiento (todo) para public usando ((cuenta_id = ( SELECT nucleo.cuenta_actual() AS cuenta_actual)) OR ( SELECT nucleo.puerta_abierta() AS puerta_abierta)) revisando ((cuenta_id = ( SELECT nucleo.cuenta_actual() AS cuenta_actual)) OR ( SELECT nucleo.puerta_abierta() AS puerta_abierta))
+-- política aislamiento (todo) para public usando ((NOT ( SELECT nucleo.hay_puerta() AS hay_puerta)) AND (cuenta_id = ( SELECT nucleo.cuenta_actual() AS cuenta_actual))) revisando ((NOT ( SELECT nucleo.hay_puerta() AS hay_puerta)) AND (cuenta_id = ( SELECT nucleo.cuenta_actual() AS cuenta_actual)))
+-- política puerta_del_negocio_anota (insert) para coddvisor_puertas_empleo revisando (negocio_id = ( SELECT nucleo.negocio_de_la_puerta() AS negocio_de_la_puerta))
+-- política puerta_del_negocio_lee (select) para coddvisor_puertas_empleo usando (negocio_id = ( SELECT nucleo.negocio_de_la_puerta() AS negocio_de_la_puerta))
+-- política puerta_sin_negocio (todo) para coddvisor_puertas_empleo usando ( SELECT nucleo.puerta_sin_negocio() AS puerta_sin_negocio) revisando ( SELECT nucleo.puerta_sin_negocio() AS puerta_sin_negocio)
 -- permisos de coddvisor_app: SELECT
 -- permisos de coddvisor_puertas_empleo: INSERT, SELECT, UPDATE
 
@@ -705,7 +747,8 @@ CREATE TRIGGER identidad BEFORE UPDATE OF id, cuenta_id ON empleo.silencio FOR E
 CREATE TRIGGER sello BEFORE INSERT OR UPDATE ON empleo.silencio FOR EACH ROW EXECUTE FUNCTION nucleo.sellar_fila_de_persona();
 CREATE TRIGGER sin_borrar BEFORE DELETE ON empleo.silencio FOR EACH ROW EXECUTE FUNCTION nucleo.rechazar_borrado();
 CREATE TRIGGER sin_vaciar BEFORE TRUNCATE ON empleo.silencio FOR EACH STATEMENT EXECUTE FUNCTION nucleo.rechazar_borrado();
--- política aislamiento (todo) para public usando ((cuenta_id = ( SELECT nucleo.cuenta_actual() AS cuenta_actual)) OR ( SELECT nucleo.puerta_abierta() AS puerta_abierta)) revisando ((cuenta_id = ( SELECT nucleo.cuenta_actual() AS cuenta_actual)) OR ( SELECT nucleo.puerta_abierta() AS puerta_abierta))
+-- política aislamiento (todo) para public usando ((NOT ( SELECT nucleo.hay_puerta() AS hay_puerta)) AND (cuenta_id = ( SELECT nucleo.cuenta_actual() AS cuenta_actual))) revisando ((NOT ( SELECT nucleo.hay_puerta() AS hay_puerta)) AND (cuenta_id = ( SELECT nucleo.cuenta_actual() AS cuenta_actual)))
+-- política puerta_sin_negocio (todo) para coddvisor_puertas_empleo usando ( SELECT nucleo.puerta_sin_negocio() AS puerta_sin_negocio) revisando ( SELECT nucleo.puerta_sin_negocio() AS puerta_sin_negocio)
 -- permisos de coddvisor_app: SELECT
 -- permisos de coddvisor_puertas_empleo: INSERT, SELECT, UPDATE
 
@@ -2349,14 +2392,16 @@ begin
                and (e.vigente_hasta is null or pg_catalog.now() < e.vigente_hasta)) then
     raise exception 'Una cuenta del equipo de Coddvisor no se olvida mientras su rol siga vigente' using errcode = 'CV072';
   end if;
+  -- Olvidar sella como el sistema: su cuenta no queda en actualizado_por de nada.
+  perform nucleo.firmar_contexto(v_contexto.tenant, null);
+  -- Al vaciar la cuenta, la fila deja de ser de la persona: la puerta deja
+  -- escribirla. Se abre antes de juntar lo suyo: así lo ve entero, venga de
+  -- donde venga la llamada, y no depende de la puerta de quien llamó.
+  perform nucleo.abrir_puerta_sin_negocio('empleo.olvidar_persona');
   -- Sus postulaciones, trabadas en orden de id (el mismo de leer_postulaciones)
   -- antes de vaciarlas: una lectura, una entrevista o un mensaje del negocio a
   -- la vez espera o ya terminó.
   v_ids := array(select p.id from empleo.postulacion p where p.cuenta_id = p_cuenta order by p.id for update);
-  -- Olvidar sella como el sistema: su cuenta no queda en actualizado_por de nada.
-  perform nucleo.firmar_contexto(v_contexto.tenant, null);
-  -- Al vaciar la cuenta, la fila deja de ser de la persona: la puerta deja escribirla.
-  perform nucleo.abrir_puerta('empleo.olvidar_persona');
   update control.postulacion_vista set postulacion_id = null where postulacion_id = any(v_ids);
   -- A quién bloqueó.
   update empleo.bloqueo set cuenta_id = null, olvidado_en = pg_catalog.now(), estado = 'eliminado'
@@ -2533,6 +2578,39 @@ begin
     raise exception 'La política % no tiene un valor vigente a la fecha %', p_clave, p_fecha using errcode = 'CV070';
   end if;
   return v_valor;
+end
+$function$
+;
+
+-- Pone en una postulación nueva el negocio dueño de su aviso, aunque quien inserta mande otro.
+-- dueño: migrador; la ejecutan: solo su dueño
+CREATE OR REPLACE FUNCTION empleo.poner_el_negocio_del_aviso()
+ RETURNS trigger
+ LANGUAGE plpgsql
+ SET search_path TO ''
+AS $function$
+begin
+  select d.negocio_id into new.negocio_id
+    from control.aviso_publicado_de d
+   where d.aviso_publicado_id = new.aviso_publicado_id;
+  return new;
+end
+$function$
+;
+
+-- Pone en una fila nueva que cuelga de una postulación el negocio y la cuenta de esa postulación, aunque quien inserta mande otros.
+-- dueño: migrador; la ejecutan: solo su dueño
+CREATE OR REPLACE FUNCTION empleo.poner_lo_de_su_postulacion()
+ RETURNS trigger
+ LANGUAGE plpgsql
+ SET search_path TO ''
+AS $function$
+begin
+  select p.negocio_id, p.cuenta_id into new.negocio_id, new.cuenta_id
+    from empleo.postulacion p
+   where p.id = new.postulacion_id
+     for share;
+  return new;
 end
 $function$
 ;
@@ -3326,10 +3404,16 @@ begin
       values (nucleo.uuid_nuevo(), p_id, v_cuenta, 'entrevista_cancelada', 'persona', pg_catalog.clock_timestamp(),
               v_entrevista);
   end if;
+  -- Lo que la persona guardó para repetir sus mensajes lleva la huella de su
+  -- texto: se vacía. Repetir ese op_id después da CV051. Va antes de vaciar
+  -- la conversación: después, sus mensajes ya no llevan su cuenta.
+  update empleo.operacion_de_persona o set huella = null, resultado = null
+    where o.cuenta_id = v_cuenta and o.tipo = 'escribir_mensaje'
+      and o.resultado_id in (select m.id from empleo.mensaje m where m.postulacion_id = p_id and m.quien = 'persona');
   -- La conversación se vacía también, los dos lados: no queda texto ni cuenta
   -- (los checks de empleo.mensaje atan el texto vacío al olvido). Al vaciar la
   -- cuenta, la fila deja de ser de la persona: la puerta deja escribirla.
-  perform nucleo.abrir_puerta('empleo.retirar_postulacion');
+  perform nucleo.abrir_puerta_sin_negocio('empleo.retirar_postulacion');
   update empleo.mensaje set texto = null, cuenta_id = null, olvidado_en = pg_catalog.now(), estado = 'eliminado'
     where postulacion_id = p_id and olvidado_en is null;
   -- Lo que el negocio guardó para repetir sus mensajes lleva la huella de su
@@ -3343,11 +3427,6 @@ begin
       and o.resultado_id in (select m.id from empleo.mensaje m where m.postulacion_id = p_id and m.quien = 'negocio');
   perform nucleo.firmar_contexto(v_tenant, v_cuenta);
   perform nucleo.cerrar_puerta();
-  -- Lo que la persona guardó para repetir sus mensajes lleva la huella de su
-  -- texto: se vacía. Repetir ese op_id después da CV051.
-  update empleo.operacion_de_persona o set huella = null, resultado = null
-    where o.cuenta_id = v_cuenta and o.tipo = 'escribir_mensaje'
-      and o.resultado_id in (select m.id from empleo.mensaje m where m.postulacion_id = p_id and m.quien = 'persona');
   -- Retirar revoca el consentimiento de esa entrega: la copia se vacía.
   update empleo.postulacion set situacion = 'retirada', copia = null, celular_enviado = null
     where id = p_id and cuenta_id = v_cuenta;
@@ -3356,6 +3435,29 @@ begin
   perform empleo.anotar_operacion_de_persona(v_cuenta, p_op_id, 'retirar_postulacion', p_id, v_huella,
     pg_catalog.jsonb_build_object('situacion', 'retirada'));
   return 'retirada';
+end
+$function$
+;
+
+-- Rechaza (23514) un bloqueo nuevo hecho desde una postulación con otra cuenta que la de esa postulación, o desde una postulación que quien inserta no ve.
+-- dueño: migrador; la ejecutan: solo su dueño
+CREATE OR REPLACE FUNCTION empleo.revisar_bloqueo_de_su_postulacion()
+ RETURNS trigger
+ LANGUAGE plpgsql
+ SET search_path TO ''
+AS $function$
+declare
+  v_cuenta uuid;
+begin
+  if new.postulacion_id is null then
+    return new;
+  end if;
+  select p.cuenta_id into v_cuenta from empleo.postulacion p where p.id = new.postulacion_id for share;
+  if not found or new.cuenta_id is distinct from v_cuenta then
+    raise exception 'Un bloqueo hecho desde una postulación es de la persona de esa postulación'
+      using errcode = '23514';
+  end if;
+  return new;
 end
 $function$
 ;
@@ -3485,6 +3587,9 @@ begin
   end if;
   if pg_catalog.current_setting('transaction_isolation') <> 'read committed' then
     raise exception 'Empleo corre en read committed' using errcode = 'CV055';
+  end if;
+  if nucleo.hay_puerta() then
+    raise exception 'Una puerta de la persona empieza sin nada escrito en la puerta' using errcode = 'CV099';
   end if;
   return v_cuenta;
 end
@@ -3686,7 +3791,7 @@ begin
   perform empleo.revisar_lote(p_lote);
   -- Sella como el sistema; la puerta de la clase persona deja ver y vaciar lo de cualquiera.
   perform nucleo.firmar_contexto(null, null);
-  perform nucleo.abrir_puerta('empleo.anonimizar_vencidos');
+  perform nucleo.abrir_puerta_sin_negocio('empleo.anonimizar_vencidos');
 
   -- 1. Las postulaciones de avisos que terminaron (vencieron, o se cerraron
   -- antes) hace más que el plazo de su país vigente hoy.
@@ -3775,7 +3880,7 @@ begin
         null;
       end;
       -- Olvidar cierra la puerta al terminar: se vuelve a abrir para la siguiente.
-      perform nucleo.abrir_puerta('empleo.anonimizar_vencidos');
+      perform nucleo.abrir_puerta_sin_negocio('empleo.anonimizar_vencidos');
     end loop;
     perform pg_catalog.set_config('lock_timeout', v_espera, true);
   end if;

@@ -24,7 +24,9 @@ Lea `arquitectura/bases/04-experiencia.md` y el diff del cambio. Luego:
    - un componente nuevo que ya existía con otro nombre, o que debió ser una
      variante;
    - un componente de la web sin su par en la app, o con props distintas.
-3. **Las veintiuna reglas de 04.** Sobre todo:
+3. **Todas las reglas de 04.** Su título dice cuántas son hoy: léalas ahí,
+   porque la lista crece. (Cambio del 9-dic-2026: antes decía «las veintiuna
+   reglas», y ya eran veintiocho.) Sobre todo:
    - una sola acción principal;
    - una tarjeta, un tema, una cifra, y toda meta dicha con texto antes que con
      su barra (EX-21). La comparación con el período anterior va junto a su
@@ -42,7 +44,40 @@ Lea `arquitectura/bases/04-experiencia.md` y el diff del cambio. Luego:
    - los cuatro estados (vacío, cargando, error, sin red);
    - textos por clave, de usted, sin «·»;
    - objetivos táctiles de 48;
-   - contraste AA en claro y en oscuro.
+   - contraste AA en claro y en oscuro;
+   - un lugar, un camino y un nombre (EX-22): la pantalla tiene una sola fila
+     en el menú, y el título, la pestaña del navegador, el buscador y la ayuda
+     la llaman como su fila. Una pestaña no lleva a otra fila del menú, el
+     «…» no repite su grupo, y nada ofrece una pantalla que el rol o el plan
+     no trae;
+   - cada grupo del menú es un solo trabajo (EX-25): la fila se entiende con
+     el nombre del grupo delante, y ningún grupo pasa de nueve filas con
+     ningún plan;
+   - el menú marca dónde está la persona (EX-26): en la web, la fila y su
+     grupo abierto; en el teléfono, una sola pestaña de la barra de abajo, la
+     de su grupo o «Más». Una pantalla que ocupa todo, como la caja, no lleva
+     la barra;
+   - el dinero dice cómo entró (EX-23): el resumen de un turno o de un día va
+     por medio de pago, con cuántas ventas y cuánto suma cada uno. Lo que no
+     es venta va aparte, con su motivo, y quien cuenta a ciegas no ve lo que
+     debería haber en la caja;
+   - lo que le toca a otra persona sigue a la vista (EX-24): dice a quién le
+     toca y deja que esa persona lo haga ahí mismo;
+   - ninguna traba prendida de fábrica (EX-27): la pantalla pide una
+     autorización, una aprobación o un PIN solo si la regla de la tienda lo
+     prendió, y ningún texto promete una traba apagada. Sin PIN se toca el
+     nombre, y lo hecho queda a nombre de quien se tocó. No son trabas, y
+     siguen: la confirmación antes de enviar un mensaje, mover dinero o emitir
+     un comprobante (EX-11), lo que cuida la cuenta y sus aparatos, y el
+     cierre de una caja que está a nombre de otra persona;
+   - lo que arma la tienda, como la etiqueta (EX-28): la vista previa es a
+     escala y cambia con cada cambio, y lo que no entra se avisa ahí mismo,
+     sin bloquear.
+
+   En el monorepo todavía no hay prueba de EX-22 a EX-28: hoy las prueba la
+   maqueta (`prototipos/erp/pruebas/`; 04, «Lo que se revisa solo»). Revíselas
+   en el código y en las capturas. Si el cambio toca el menú, mírelo con dos
+   roles y dos planes distintos.
 4. **Tema del negocio.** Si el cambio toca colores, pruebe con un color de
    marca extremo (amarillo y casi negro).
 5. **Dirección visual.** La lista final de `design-taste-frontend`: un solo

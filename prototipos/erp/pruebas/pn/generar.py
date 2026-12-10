@@ -28,8 +28,9 @@ CEL = {'w': 390, 'h': 844}
 SIN_PIN = r'/\bPIN\b/'
 
 # ---------- Las reglas ----------
-# El grupo «El PIN» va después de «La caja», con sus tres reglas en «No», como vienen de fábrica. Son una propuesta: el
-# requerimiento (RF-NEG-07) todavía dice que el PIN de la caja es igual en toda tienda
+# El grupo «El PIN» va después de «La caja», con sus tres reglas en «No», como vienen de fábrica. Desde el 9-dic-2026
+# lo dicen también RF-NEG-07 (cambiar quién vende) y RF-VEN-04 (quien autoriza): esas dos ya no llevan «Propuesta»
+# (TR.CONFIRMADAS). La de la asistencia no tiene requerimiento todavía y la sigue llevando
 REGLAS = 'Pedir el PIN para cambiar quién vende|Pedir el PIN de quien autoriza|Pedir el PIN para marcar asistencia'
 escena('pn-reglas', r'''
 await como('rq'); await SC.plan('p2'); await SC.ir('ajustes-reglas');
@@ -38,7 +39,7 @@ const g = PN.grupos(), i = g.findIndex(x => x.titulo === 'El PIN'), pin = g[i] |
 const r = { grupos: g.map(x => x.titulo), reglas: pin.reglas, antes: i > 0 ? g[i - 1].titulo : null };
 r.ok = i >= 0 && r.antes === 'La caja' && pin.reglas.map(x => x.id).join() === 'pin-vende,pin-autoriza,pin-asistencia'
   && pin.reglas.map(x => x.t).join('|') === '%s'
-  && pin.reglas.every(x => x.valor === 'No' && x.nota === 'Como viene de fábrica' && x.propuesta);
+  && pin.reglas.every(x => x.valor === 'No' && x.nota === 'Como viene de fábrica' && x.propuesta === (TR.CONFIRMADAS.indexOf(x.id) < 0));
 return r;
 ''' % REGLAS, ruta='inicio', fabrica=True)
 

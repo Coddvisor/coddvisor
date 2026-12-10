@@ -6,7 +6,7 @@ Esta carpeta tiene lo que pide Supabase para desplegar el servicio:
 |---|---|
 | `config.toml` | La configuración que lee la CLI de Supabase. Solo dice cómo se arma la función `servicio`: sin revisión del pase de Supabase en el encabezado (las rutas revisan la cookie), con su `deno.json` y su archivo de entrada |
 | `functions/servicio/index.ts` | El arranque del servicio como función de Supabase, en Deno: `Deno.serve` delante del mismo manejador que prueban las pruebas en Node, con el repartidor de Postgres de verdad. No tiene lógica |
-| `functions/servicio/deno.json` | Traduce los nombres con `#` de `package.json`, que Deno no lee, y trae el controlador de Postgres por `npm:postgres@3.4.9`. Una prueba exige que digan lo mismo que `package.json`, versión incluida |
+| `functions/servicio/deno.json` | Traduce los nombres con `#` de `package.json`, que Deno no lee, y trae el controlador de Postgres por `npm:postgres@3.4.10`. Una prueba exige que digan lo mismo que `package.json`, versión incluida |
 | `functions/servicio/pruebas/` | La prueba del arranque en Node, con un Deno de mentira y la base en memoria detrás de un puerto |
 | `turnstile.md` | La prueba de que es una persona (Cloudflare Turnstile) y los cupos compartidos: qué protegen y qué hace el fundador, paso a paso |
 
@@ -448,7 +448,7 @@ pruebas no se pueden hacer. Si va en un proyecto de pruebas aparte o en
 7. **Las órdenes encadenadas detrás de Supavisor**: muchos pedidos a la vez desde
    varias copias, comprobando que ninguna orden se cuelga y que cada pedido recibe
    sus propias filas.
-6. **postgres.js en Deno** (`npm:postgres@3.4.9`): que carga en el Edge Runtime
+6. **postgres.js en Deno** (`npm:postgres@3.4.10`): que carga en el Edge Runtime
    y lee lo que necesita de su entorno sin pedir permisos de más. Y que el Edge
    Runtime respeta lo que pide `index.ts` ante una promesa rechazada sin esperar
    o un error sin atrapar (`preventDefault` en `unhandledrejection` y `error`):

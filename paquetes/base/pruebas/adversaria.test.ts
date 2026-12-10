@@ -437,3 +437,82 @@ describe("BD-14: el verificador revisa los roles de puertas", () => {
     });
   });
 });
+
+describe("BD-14: el verificador revisa la puerta del negocio (R11 de Talento)", () => {
+  it("BD-14: una cuarta apertura sin negocio y un nombre de la lista que ya no abre se señalan", async () => {
+    await enTransaccion(db, async () => {
+      await db.exec(`
+        create function empleo.cuarta_sin_negocio() returns void language plpgsql security definer
+        set search_path = '' as $$
+        begin
+          perform nucleo.abrir_puerta_sin_negocio('empleo.cuarta_sin_negocio');
+          perform nucleo.cerrar_puerta();
+        end $$;
+        comment on function empleo.cuarta_sin_negocio() is 'x';
+        select nucleo.preparar_puerta('empleo.cuarta_sin_negocio()');
+        create function empleo.quinta_sin_esquema() returns void language plpgsql
+        set search_path = nucleo as $$
+        begin
+          perform abrir_puerta_sin_negocio('empleo.quinta_sin_esquema');
+          perform cerrar_puerta();
+        end $$;
+        comment on function empleo.quinta_sin_esquema() is 'x';
+        revoke execute on function empleo.quinta_sin_esquema() from public;
+      `);
+      const def = (
+        await db.query<{ d: string }>(
+          "select pg_get_functiondef('empleo.olvidar_persona_de(uuid, boolean)'::regprocedure) as d",
+        )
+      ).rows[0]?.d as string;
+      const abre = "nucleo.abrir_puerta_sin_negocio('empleo.olvidar_persona')";
+      assert.include(def, abre);
+      await db.exec(def.replace(abre, "nucleo.abrir_puerta('empleo.olvidar_persona')"));
+      const f = await faltas();
+      assert.include(
+        f,
+        "empleo.cuarta_sin_negocio: abre la puerta sin negocio y no está en APERTURAS_SIN_NEGOCIO del verificador; una puerta del negocio abre con nucleo.abrir_puerta",
+      );
+      assert.include(
+        f,
+        "empleo.quinta_sin_esquema: abre la puerta sin negocio y no está en APERTURAS_SIN_NEGOCIO",
+      );
+      assert.include(
+        f,
+        "empleo.olvidar_persona_de: está en APERTURAS_SIN_NEGOCIO del verificador y ya no abre la puerta sin negocio; se quita de la lista",
+      );
+      assert.notInclude(f, "empleo.retirar_postulacion: está en APERTURAS_SIN_NEGOCIO");
+    });
+  });
+
+  it("BD-14: una política de la puerta del negocio para otra orden o con otro texto, una para todo, otro nombre de política y una aislamiento cambiada se señalan", async () => {
+    await enTransaccion(db, async () => {
+      await db.exec(`
+        drop policy puerta_del_negocio_lee on empleo.mensaje;
+        create policy puerta_del_negocio_lee on empleo.mensaje for all to coddvisor_puertas_empleo
+          using (negocio_id = (select nucleo.negocio_de_la_puerta()))
+          with check (negocio_id = (select nucleo.negocio_de_la_puerta()));
+        alter policy puerta_del_negocio_cambia on empleo.entrevista
+          using (negocio_id = (select nucleo.negocio_de_la_puerta()) or (select nucleo.puerta_sin_negocio()));
+        create policy puerta_del_negocio on empleo.postulacion for all to coddvisor_puertas_empleo
+          using (negocio_id = (select nucleo.negocio_de_la_puerta()))
+          with check (negocio_id = (select nucleo.negocio_de_la_puerta()));
+        create policy otra_puerta on empleo.celular_visto for select to coddvisor_puertas_empleo using (true);
+        alter policy aislamiento on empleo.silencio using (cuenta_id = (select nucleo.cuenta_actual()));
+        drop policy puerta_sin_negocio on empleo.bloqueo;
+      `);
+      const f = await faltas();
+      for (const linea of [
+        "empleo.mensaje (puerta_del_negocio_lee): no es una política de la puerta del negocio de la clase persona",
+        "empleo.entrevista (puerta_del_negocio_cambia): no es una política de la puerta del negocio de la clase persona",
+        "empleo.postulacion (puerta_del_negocio): no es una política de la puerta del negocio de la clase persona",
+        "empleo.postulacion: tiene políticas de más (puerta_del_negocio)",
+        "empleo.celular_visto: tiene políticas de más (otra_puerta)",
+        "empleo.silencio: no tiene la seguridad por fila forzada con la política de la clase persona",
+        "empleo.bloqueo: no tiene la política puerta_sin_negocio de la clase persona",
+      ])
+        assert.include(f, linea);
+      // Las que no se tocaron, sin faltas.
+      assert.notInclude(f, "empleo.postulacion_evento");
+    });
+  });
+});

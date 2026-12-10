@@ -238,6 +238,10 @@ Lo técnico:
 - La puerta `coddvisor-talento` construida (su diseño está en
   `../../modulos/empleo.md`).
 - DMARC.
+- La web real con el diseño que aprobó la fundadora el 7-dic-2026 (R12,
+  decidido el 9-dic-2026, abajo). Cada pantalla se ve como su par en la
+  maqueta `prototipos/talento-rediseno/`, salvo los datos. Sin esto, el
+  público abriría otro diseño que el del prototipo.
 - Cambiar `desplegar-talento.yml` para publicar el producto en lugar del
   prototipo.
 
@@ -545,6 +549,114 @@ Al aprobar el plan, decidió además que la solicitud 4 de R9 espera solo las
 solicitudes de R10 que costarían una reparación con datos: la 1, 2, 3, 4 y 6.
 La 5 (lo vencido) solo agrega, y la 7 (las pruebas de RF-TAL-21 y 22) no
 toca la base.
+
+## Lo que se decidió el 9 de diciembre de 2026: la puerta del negocio solo abre lo suyo (R11)
+
+La revisión adversaria de la solicitud 2 de R10 demostró que la puerta
+firmada, el permiso con que una puerta del negocio lee lo de la persona, deja
+ver lo de todos los negocios mientras está abierta. La fundadora decidió:
+
+1. **Se cierra en su propia ronda, R11** (`../rondas/r11-la-puerta-del-negocio/`).
+   Se descartó cambiar la especificación de R10: tiene solicitudes en curso,
+   y reabrirla las frena hasta unir el cambio.
+2. **La puerta de un negocio abre solo lo de ese negocio.** Las tres
+   aperturas que no son de un negocio (retirar una postulación, olvidar a una
+   persona y anonimizar lo vencido) siguen viendo todo, y lo escrito lo dice.
+   Se descartó atar también esas tres a un aviso o a una persona: cambia los
+   trabajos de olvidar y anonimizar, y agranda la ronda. Se descartó no
+   cambiar la base: el hueco llegaba a la base real, con la prueba de salida
+   como única red.
+3. **Se rompe si** una cuarta puerta abre sin negocio y nadie lo nota. Por
+   eso cada apertura sin negocio lo dice, y una revisión automática frena la
+   que no está en la lista.
+
+Al planear R11 decidió tres puntos más; los dos primeros, con un análisis
+de escala:
+
+4. **La revisión de un reporte por el equipo es una puerta del negocio
+   reportado.** Ya abría con ese negocio firmado. Con cien mil negocios, un
+   error en ella toca a lo más ese negocio, no a todos, y deja listo que el
+   equipo vea las postulaciones del aviso reportado cuando haga falta
+   (RF-TAL-06).
+5. **Cada fila de la postulación guarda su negocio**, atado por la base al
+   dueño del aviso, y la regla compara ese dato de la fila. Medido con la
+   décima parte del volumen de tres años, cuesta lo mismo que hoy.
+   - **Se descartó** preguntar al dueño del aviso en cada lectura: cuesta de
+     0,05 a 5 ms más por lectura, sería la única regla del sistema que cruza
+     tablas, y la de los mensajes dependería en silencio de la de las
+     postulaciones.
+   - **Por qué ahora.** Sin datos reales cuesta una migración. Con los 280
+     millones de filas de R8, agregarlo cuesta horas de relleno por tandas.
+     Es el mismo razonamiento de los 18 nombres de R10.
+   - **Lo que deja posible:** la bandeja con todas las conversaciones del
+     negocio, que lo suyo baje al teléfono (la sincronización reparte mejor
+     con la clave en la fila) y partir una tabla por negocio.
+   - **Lo que cuesta:** unos 16 bytes por fila, cerca de 4,5 GB con el
+     volumen de R8, un 6 % del total.
+   - **Se rompe si** una pantalla de la persona agrupa sus postulaciones por
+     ese dato: dos avisos de un RUC de persona natural, que no dicen su
+     nombre, se verían como del mismo dueño. Hoy ninguna respuesta a la
+     persona lo trae.
+6. **La cuenta de cada fila es la de su postulación.** El mismo disparador
+   que copia el negocio copia la cuenta de quien postuló, y ninguna puerta
+   puede dejar una fila con la cuenta de otra persona. Se descartó una clave
+   entre tablas, porque al olvidar a una persona la base vacía la
+   postulación antes que su historia, y una ronda propia, porque traba otra
+   vez las mismas tablas. **Se rompe si** alguien vacía la cuenta de la
+   postulación y olvida la de sus hijas: la persona sigue viendo filas
+   suyas, sin que le lleguen a otra.
+
+## Lo que se decidió el 9 de diciembre de 2026: la web real con el diseño aprobado (R12)
+
+La fundadora aprobó la maqueta del rediseño el 7-dic-2026, pero solo la lleva
+el prototipo. La web real, la que se abre al público, tiene otro armado, y
+ninguna ronda la llevaba al diseño aprobado. La fundadora decidió:
+
+1. **Se lleva en su propia ronda, R12, antes de abrir**
+   (`../rondas/r12-la-web-con-el-diseno-aprobado/`). Entra en «La lista para
+   abrir». Se descartó abrir con el diseño de hoy y cambiarlo después: los
+   primeros negocios aprenderían una pantalla y la verían cambiar. **Se rompe
+   si** la ronda se alarga tanto que retrasa la apertura más que lo legal.
+2. **Cuando la maqueta contradice un requerimiento aprobado, manda el
+   requerimiento**, y la maqueta se corrige para decir lo mismo. Son cinco
+   puntos:
+   - el nombre del negocio en la lista pública (RF-TAL-07);
+   - abrir sola una ficha, que gasta una lectura del día (RF-TAL-10);
+   - ordenar o contar requisitos en postulantes (RF-TAL-21);
+   - la línea de servicio privado (RF-TAL-19);
+   - deshacer una respuesta a quien postuló (R8).
+
+   Se descartó cambiar los requerimientos: dos tocan lo que revisa el
+   abogado. **Se rompe si** la maqueta vuelve a cambiar sin mirar los
+   requerimientos.
+3. **La ronda viste solo lo que la web real ya hace.** Lo que la maqueta
+   muestra y pide datos que el servidor no guarda queda fuera. Se descartó
+   traerlo todo ahora: son más de diez funciones con datos nuevos, y
+   retrasarían la apertura varias semanas. **Se rompe si** una pantalla queda
+   tan simple que el negocio no la reconoce del prototipo. Entonces esa pieza
+   pasa adelante en la lista de abajo.
+
+Las piezas que quedan fuera, cada una candidata a su propia ronda, con su
+requerimiento:
+
+- **Quien busca trabajo:**
+  - buscar y filtrar la lista, y las cifras de la portada;
+  - Mi camino;
+  - Guardados;
+  - Novedades con su campana;
+  - buscar con Ctrl K;
+  - las fotos, el mapa y los bloques del aviso que no tienen datos;
+  - los datos nuevos del perfil;
+  - filtrar Mis postulaciones por situación;
+  - volver al aviso después de entrar.
+- **El negocio:**
+  - el inicio con «Por resolver»;
+  - las cifras de Mis avisos;
+  - las pestañas y las columnas por etapa de Postulantes;
+  - Planes y pagos;
+  - Mi negocio;
+  - los campos nuevos de Publicar;
+  - contratar, el primer día y valorar.
 
 ## Lo que encontró la investigación
 

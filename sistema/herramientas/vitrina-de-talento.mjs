@@ -45,6 +45,7 @@ enc enc__bajada enc__acciones barra-meta tarjeta-plana lista fila-p fila-p__fin 
 dos-col pegado hitos hito hito__punto chat chat__msgs chat__escribir plantillas mio sistema enlace-peligro fila-botones
 fila-c cuadro grande soltar encima trabajos trabajo doc doc__acc lista-sedes sede-fila__nom pagina-entrar o-sep fila-ayuda fila-boton avatar-56 como error-campo rejilla-2
 acciones accion principal cifras cifra-c pendiente mini-cifras tabla-caja tabla-scroll tabla num der cuenta-t menu menu__titulo
+dialogo opciones lee
 no-existe no-existe__escena no-existe__texto no-existe__nota gato-error gato-error__piso gato-error__hilo gato-error__ovillo gato-error__bola
 gato-error__vueltas gato-error__gato gato-error__giro gato-error__svg gato-error__sombra gato-error__arriba gato-error__cola gato-error__cola-echada
 gato-error__pata gato-error__pata--lejos gato-error__pata--cerca gato-error__pata--a gato-error__pata--b gato-error__cuerpo gato-error__cabeza

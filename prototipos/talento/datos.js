@@ -150,7 +150,8 @@ window.TALENTO_DATOS = {
     nuncaCobra: 'Coddvisor nunca le cobra por postular. Si alguien le pide plata, repórtelo.',
     sinRucCuidado: 'Este negocio todavía no tiene RUC. Nunca pague para postular ni para empezar a trabajar.',
     hayProblema: '¿Hay un problema con este aviso?', parecidos: 'Avisos parecidos',
-    yaNoRecibeLargo: 'Este aviso ya no recibe postulaciones.', invito: '{negocio} le invitó a postular.',
+    yaNoRecibeLargo: 'Este aviso ya no recibe postulaciones.',
+    corrigiendoLargo: 'El negocio está corrigiendo este aviso. Vuelve a recibir postulaciones cuando lo publique.', invito: '{negocio} le invitó a postular.',
     invitoNota: 'Postular no le cuesta nada. Si no le interesa, avísele con un toque.', ahoraNo: 'Ahora no me interesa',
     postularA: 'Postular a {puesto}', respondeHasta: '{negocio} le responde a más tardar el {fecha}.',
     cualOpcion: '¿A cuál opción postula?', soloPara: 'Solo para {quien}',
@@ -236,9 +237,31 @@ window.TALENTO_DATOS = {
           sin_decision: 'El negocio no decidió a tiempo. Su cupo ya le volvió.',
           sin_respuesta: 'El negocio no respondió a tiempo. No es una respuesta sobre usted: queda en la cifra de respuesta del negocio, que ven todos.',
           cerrada: 'El aviso se cerró antes de que el negocio decidiera.',
+          aviso_vencido: 'El aviso terminó su plazo antes de que el negocio decidiera.',
           retirada: 'Usted retiró esta postulación.',
         },
         parecidos: 'Abajo hay avisos parecidos a este.',
+        // Lo que lee la persona cuando el aviso terminó o se corrige (RF-TAL-23). Nunca es una respuesta sobre ella.
+        termino: {
+          cerro: 'El negocio cerró este aviso.', vencio: 'Este aviso terminó su plazo.',
+          cerroPaso: 'Lo cerró antes de responderle.', vencioPaso: 'Venció antes de que el negocio le respondiera.',
+          noEs: 'No es una respuesta sobre usted. Ya no ocupa uno de sus {cupo} lugares.',
+          otraVez: 'El negocio publicó este aviso otra vez.', otraVezNota: 'Puede postular de nuevo. Lo de antes queda en su historia.',
+          postularOtraVez: 'Postular otra vez',
+          parecidos: 'Avisos parecidos', parecidosBajada: 'Del mismo oficio, para seguir buscando.',
+          sinParecidos: 'Hoy no hay otros de {area}.', verTodos: 'Ver todos los avisos',
+          sigueOtraVez: 'Lo publicaron otra vez: puede postular de nuevo.', sigueParecidos: 'Le mostramos avisos parecidos.',
+          corrigiendo: 'El negocio está corrigiendo este aviso.',
+          corrigiendoNota: 'Usted sigue esperando su respuesta: no tiene que hacer nada. Si no lo publica antes del {fecha}, le avisamos aquí.',
+          corrigiendoCorto: 'Usted sigue esperando: no tiene que hacer nada.',
+          cambio: 'El negocio cambió el aviso', cambioCorto: 'Mire qué cambió de lo que usted aceptó.',
+          cambioNota: 'Lo corrigió después de que usted postuló. Sigue esperando su respuesta sin hacer nada. Si ya no le sirve, puede retirarse.',
+          queCambio: 'Qué cambió', acepto: 'Lo que aceptó', ahora: 'Lo que dice ahora', yaNoEsta: 'Ya no la ofrece',
+          campos: { titulo: 'Puesto', tipo: 'Tipo de puesto', jornada: 'Horario', sueldo: 'Sueldo', distrito: 'Distrito', modalidad: 'Dónde trabaja', opcion: 'Lo que eligió' },
+          // Quitar de su lista lo que terminó vacía la copia de lo que envió y no le quita volver a postular (decisión 5).
+          quitar: 'Quitar de mi lista', quitarTitulo: '¿Quitarla de su lista?', quitarNota: 'Borramos la copia de lo que envió y su celular.',
+          quitarOtraVez: 'Si el aviso se publica otra vez, puede postular de nuevo.', volver: 'Volver', quitada: 'La quitamos de su lista.',
+        },
         conversacion: 'Conversación con {negocio}',
         nuncaPague: 'Nunca pague para postular ni para empezar.', nadiePide: 'Ningún negocio puede pedirle dinero. Si se lo piden,', reportelo: 'repórtelo', reportar: 'Reportar',
         sinMensajes: 'Todavía no hay mensajes. Si el negocio le escribe, lo verá aquí y en su celular.',
@@ -594,7 +617,11 @@ window.TALENTO_DATOS = {
         filtros: [{ clave: 'abiertos', texto: 'Abiertos' }, { clave: 'vencer', texto: 'Por vencer' }, { clave: 'cerrados', texto: 'Cerrados' }, { clave: 'todos', texto: 'Todos' }],
         aviso: 'Aviso', postulantes: 'Postulantes', vistas: 'Vistas', vence: 'Vence', estado: 'Estado', opciones: 'Opciones',
         nuevoUno: '1 nuevo', nuevos: '{n} nuevos', sinNuevos: 'Sin nuevos',
-        abierto: 'Abierto', vencio: 'Venció', cerrado: 'Cerrado',
+        abierto: 'Abierto', vencio: 'Venció', cerrado: 'Cerrado', vencioEl: 'Venció el {fecha}',
+        // Lo cerrado para corregir (RF-TAL-23): el estado, hasta cuándo no gasta, y quiénes siguen esperando.
+        corrigiendo: 'Lo está corrigiendo', corrigiendoHasta: 'Publíquelo antes del {fecha} y no gasta.',
+        sigueUno: '1 sigue esperando su respuesta', siguen: '{n} siguen esperando su respuesta', nadieEspera: 'Nadie espera su respuesta',
+        corregirYPublicar: 'Corregir y publicar', publicarOtraVez: 'Publicar otra vez', yaNoLoPublico: 'Ya no lo voy a publicar',
         opcionesDe: 'Opciones de {aviso}',
         verPostulantes: 'Ver a quienes postulan', comoLoVen: 'Ver como lo ven', copiar: 'Copiar el enlace', renovar: 'Renovar {dias} días', cerrar: 'Cerrar el aviso',
         vacio: 'No hay avisos aquí.',
@@ -602,17 +629,59 @@ window.TALENTO_DATOS = {
         vistasConPlan: 'Cuántas personas vieron cada aviso viene con el plan {plan}. A quienes postulan los ve gratis.',
         verPlanes: 'Ver planes',
       },
-      // Antes de cerrar un aviso se ve a quiénes les llega el mensaje, y el mensaje mismo. Cerrar se puede
-      // deshacer unos segundos en el prototipo; en el sistema real, un mensaje que ya salió no se recoge.
+      // Cerrar pregunta por qué (RF-TAL-23). Si ya terminó, a quien sigue sin respuesta le llega que el aviso se
+      // cerró, sin el motivo. Si lo va a corregir, no le llega nada a nadie. Le interesa y Entrevista siguen en los dos.
+      // Cerrar no se deshace: un mensaje que ya salió no se recoge. Si se equivocó, lo publica otra vez.
       cerrarAviso: {
         titulo: '¿Cerrar «{aviso}»?',
-        siguenUna: 'Le avisaremos a la persona que sigue en este aviso. Recibe:',
-        siguen: 'Les avisaremos a las {n} personas que siguen en este aviso. Reciben:',
-        nadie: 'Nadie sigue esperando respuesta en este aviso.',
-        despues: 'El aviso deja de recibir postulaciones.',
-        volver: 'Volver',
-        si: 'Cerrar el aviso',
+        tituloTerminar: '¿Ya no va a publicar «{aviso}»?',
+        porQue: '¿Por qué lo cierra?',
+        motivos: [{ clave: 'termino', texto: 'Ya encontré a alguien o ya no lo necesito' }, { clave: 'corregir', texto: 'Lo voy a corregir' }],
+        nadieRecibe: 'Nadie recibe nada.',
+        leeCorrigiendoUna: 'La persona que espera respuesta lee «El negocio está corrigiendo este aviso».',
+        leeCorrigiendo: 'Las {n} personas que esperan respuesta leen «El negocio está corrigiendo este aviso».',
+        hasta: 'Tiene hasta el {fecha} para publicarlo otra vez.',
+        hastaVence: 'Tiene hasta el {fecha} para publicarlo otra vez, el día en que vence.',
+        antes: 'Si lo publica antes, no gasta una publicación y sigue venciendo el {vence}.',
+        antesVence: 'Si lo publica antes, no gasta una publicación.',
+        aTiempo: 'Si no lo publica a tiempo, quienes esperan leen que el aviso se cerró.',
+        sigueUna: 'La persona que le interesa sigue.', siguen: 'Las {n} personas que le interesan siguen.',
+        puede: 'Puede conversar, invitar a una entrevista y responder como hasta hoy.',
+        leeUna: 'Lo que leerá la persona que sigue sin respuesta', leen: 'Lo que leerán las {n} personas que siguen sin respuesta',
+        leeCerro: '«El negocio cerró este aviso.» Con avisos parecidos para seguir buscando.',
+        nadie: 'Nadie sigue sin respuesta: el cierre no le llega a nadie.',
+        despues: 'El aviso deja de recibir postulaciones. Cerrar no se deshace: si lo necesita otra vez, lo publica de nuevo.',
+        volver: 'Volver', si: 'Cerrar el aviso', siYAvisar: 'Cerrar y avisar', siCorregir: 'Cerrar para corregir',
+        listo: 'Aviso cerrado.', listoAvisados: 'Aviso cerrado. Les avisamos a {n} {personas}.',
+        listoCorregir: 'Lo cerró para corregir. Publíquelo antes del {fecha} y no gasta.',
       },
+      // Lo que se corrige se publica dentro de su plazo sin gastar y conserva su vencimiento.
+      corregir: {
+        titulo: 'Corregir el aviso',
+        bajada: 'Publíquelo antes del {fecha} y no gasta una publicación. Sigue venciendo el {vence}.',
+        noGasta: 'Es una corrección: no gasta una publicación.',
+        publicar: 'Publicar la corrección',
+        listo: 'Su aviso está otra vez a la vista. No gastó una publicación y vence el {fecha}.',
+      },
+      // Publicar otra vez un aviso que terminó es renovarlo: gasta una publicación. Lo que se leía cerrado queda así.
+      otraVez: {
+        titulo: '¿Publicar otra vez «{aviso}»?',
+        usa: 'Vuelve a la vista por {dias} días y usa una publicación de su plan.',
+        cuesta: 'Vuelve a la vista por {dias} días y cuesta {precio}.',
+        nota: 'Quienes ya leyeron que el aviso se cerró no vuelven a esperar. Si postularon sin respuesta, pueden postular otra vez.',
+        si: 'Publicar otra vez',
+        listo: 'Su aviso está otra vez a la vista por {dias} días.',
+      },
+      // El tablero de un aviso que ya no recibe postulaciones.
+      tablero: {
+        cerro: 'Cerró este aviso.', vencio: 'Este aviso venció el {fecha}.',
+        siguen: 'Quienes le interesan siguen: puede conversar, invitar a una entrevista y responder.',
+        corrigiendo: 'Lo está corrigiendo: publíquelo antes del {fecha} y no gasta. Nadie recibió nada.',
+      },
+      // Responder después de Me interesa cancela la entrevista que todavía no ocurre, como si el negocio la cancelara.
+      citaSeCancela: 'Su entrevista del {cuando} se cancela y cuenta como cancelada por usted.',
+      invitacionSeCancela: 'Su invitación a una entrevista se cancela.',
+      citaCancelada: 'Su entrevista quedó cancelada.',
     },
   },
 
@@ -795,6 +864,7 @@ window.TALENTO_DATOS = {
     avisoAntesDeVencerDias: 3,    // cuántos días antes se avisa que el plan vence (se renueva a mano: Yape no cobra solo)
     duracionAvisoDias: 30,        // un aviso vence solo; se renueva con un toque
     plazoRespuestaDias: 10,       // sin respuesta en este plazo, la postulación se cierra con un mensaje amable
+    diasParaCorregir: 10,         // un aviso cerrado para corregir se publica otra vez sin gastar hasta este plazo, nunca después de su vencimiento (RF-TAL-23)
     avisosActivosSinRuc: 2,       // el negocio revisado sin RUC publica con este tope de avisos a la vez
     minimoOpinionesParaMostrar: 3,// menos opiniones que esto no se muestran (evita reconocer a quien opinó)
     minimoPostulacionesParaCifra: 5,
@@ -1564,6 +1634,8 @@ window.TALENTO_DATOS = {
     meInteresa: 'A {empresa} le interesa su perfil para {puesto}. Ya pueden conversar por aquí.',
     contratado: 'Usted quedó en {empresa} para {puesto}. ¡Felicitaciones!',
     noEstaVezConMotivo: 'Esta vez no quedó en {empresa} para {puesto}. {motivo} {paso} Gracias por postular.',
+    // La entrevista que se cancela porque el negocio le respondió después de Me interesa (RF-TAL-12).
+    citaCanceladaAlResponder: 'El negocio le respondió y la entrevista quedó cancelada. A usted no le cuenta.',
     otraOportunidad: 'Esta vez no, pero {empresa} quiere tenerle en cuenta para {puesto}. Si acepta, entra a su lista de reserva: cuando vuelva a publicar este puesto, le invita.',
     sinDecision: '{empresa} no llegó a decidir a tiempo sobre {puesto}. Cerramos la postulación para que no siga esperando. Gracias por su paciencia.',
     invitacionBase: 'Nos gustó su perfil. ¿Le interesa postular a este aviso?',
@@ -1678,6 +1750,7 @@ window.TALENTO_DATOS = {
         reserva: '★ Le tienen en cuenta',
         retirada: 'Usted la retiró',
         cerrada: 'El aviso se cerró',
+        aviso_vencido: 'Terminó su plazo',
         sin_decision: '{negocio} no decidió a tiempo',
       },
       quedo: 'Usted quedó en {negocio}',

@@ -3,16 +3,20 @@
 // postulaciones-apoyo.ts, y una espera hasta que n conexiones esperan un
 // candado. Cada prueba fuerza el orden: toma antes el mismo candado que las
 // rutas y lo suelta cuando las dos esperan.
+import type { Migracion } from "@coddvisor/base";
 import type { GoogleFalso } from "@coddvisor/identidad/pruebas/google-falso";
 import { consultaFalsaDelRuc, sembrarPeru } from "@coddvisor/pais-pe";
 import { crearApp } from "../../src/app.ts";
 import { type Conexion, conexionPostgres } from "../../src/conexion.ts";
+import type { Entorno } from "../../src/entorno.ts";
 import { entornoDePrueba } from "../apoyo.ts";
 import type { Escenario } from "../postulaciones-apoyo.ts";
 import { type BaseDeSupabase, baseDeSupabase } from "./supabase.ts";
 
 export interface TalentoEnSupabase extends Escenario {
   readonly b: BaseDeSupabase;
+  /** El entorno de la app, con la llave del portero. */
+  readonly entorno: Entorno;
   /** La consulta falsa del RUC que usa la app: la prueba elige qué responde. */
   readonly consulta: ReturnType<typeof consultaFalsaDelRuc>;
   cerrar(): Promise<void>;
@@ -20,9 +24,12 @@ export interface TalentoEnSupabase extends Escenario {
   esperarEsperas(n: number): Promise<void>;
 }
 
-export async function talentoEnSupabase(google: GoogleFalso): Promise<TalentoEnSupabase> {
+export async function talentoEnSupabase(
+  google: GoogleFalso,
+  migraciones?: readonly Migracion[],
+): Promise<TalentoEnSupabase> {
   const entorno = entornoDePrueba();
-  const b = await baseDeSupabase(entorno);
+  const b = await baseDeSupabase(entorno, undefined, migraciones);
   await sembrarPeru((q, v) => b.dueno.unsafe(q, v as never[]));
   const url = `postgres://prueba_servidor:prueba@${b.base}`;
   const urlAutenticacion = `postgres://prueba_autenticacion:prueba@${b.base}`;
@@ -41,6 +48,7 @@ export async function talentoEnSupabase(google: GoogleFalso): Promise<TalentoEnS
     app,
     google,
     b,
+    entorno,
     consulta,
     dueno: async <T>(sql: string, params: unknown[] = []) =>
       (await b.dueno.unsafe(sql, params as never[])) as unknown as T[],

@@ -765,6 +765,8 @@ export const privadasDeB = (r: DosNegocios) =>
  * motivo. Lo que escriben no se le muestra a quien llama.
  */
 export const ESCRIBEN_SOBRE_B: Readonly<Record<string, string>> = {
+  "empleo.postular":
+    "la persona postula a cualquier aviso a la vista, también al de B: desde R11 la postulación y su primer paso guardan el negocio dueño del aviso, que las recibe, y a quien postula solo le responde lo suyo (RF-TAL-08)",
   "empleo.reportar_aviso":
     "cualquiera reporta un aviso a la vista, con su cuenta o sin ella: el reporte entra al caso de ese aviso en la cola del equipo y responde solo «recibido» (RF-TAL-17)",
 };

@@ -65,17 +65,28 @@ Ola: 1
 
 **La regla.** Cada tienda fija si acepta cambios y devoluciones, en qué plazo,
 con qué condiciones y quién autoriza. El sistema avisa cuando un caso queda
-fuera de esa regla.
+fuera de esa regla. (Cambio del 9-dic-2026, a pedido de la fundadora: antes,
+que devolver dinero pidiera el PIN del encargado seguía propuesto, y un cambio
+fuera de plazo solo seguía con autorización. Ahora ninguna de las dos cosas se
+pide hasta que el dueño la prende, como dice EX-27 en
+`../bases/04-experiencia.md`.)
 
-**De fábrica.** Acepta cambios dentro de 7 días. Que devolver dinero pida el PIN
-del encargado sigue propuesto y se confirma en las visitas a tiendas. El dueño
-cambia todo en el panel de reglas (RF-REG-01).
+**De fábrica.** Acepta cambios dentro de 7 días. Devolver dinero y aceptar un
+cambio fuera de plazo no piden autorización: se hacen y quedan anotados, a
+nombre de quien los hizo. El dueño cambia todo en el panel de reglas
+(RF-REG-01).
 
 **Casos que cubre su prueba:**
 
-- Dado una tienda con plazo de 7 días, cuando un cliente vuelve a los 8 días,
-  entonces el sistema avisa que está fuera de plazo y solo deja seguir con la
-  autorización que fije la regla.
+- Dado una tienda con plazo de 7 días y la regla de fábrica, cuando un cliente
+  vuelve a los 8 días, entonces el sistema avisa que está fuera de plazo, deja
+  seguir y lo anota.
+- Dado la regla de fábrica, cuando un vendedor devuelve dinero, entonces lo
+  devuelve sin pedir nada y la devolución queda anotada a su nombre.
+- Dado que el dueño prendió la autorización para aceptar un cambio fuera de
+  plazo, cuando un vendedor atiende a un cliente que vuelve a los 8 días,
+  entonces el sistema avisa que está fuera de plazo y solo deja seguir con esa
+  autorización.
 - Dado una tienda que no devuelve dinero, entonces la opción «devolver dinero»
   no aparece.
 

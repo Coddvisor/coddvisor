@@ -24,6 +24,10 @@ window.TR = (function () {
     'cancelar-pagado': APAGADA, 'traslado-perdida': APAGADA, 'dar-por-perdido': APAGADA, 'nota-a-mano': APAGADA,
     'pin-vende': 'No', 'pin-autoriza': 'No', 'pin-asistencia': 'No'
   };
+  // Las trabas que su requerimiento ya confirma: desde el 9-dic-2026, RF-VEN-04, RF-REV-04, RF-NEG-07 y la tabla de
+  // RF-REG-01 dicen que vienen apagadas, así que no llevan la marca «Propuesta». A las demás ningún requerimiento
+  // las confirma todavía: siguen siendo propuesta de la maqueta y la llevan
+  var CONFIRMADAS = ['pasar-tope', 'anular', 'devolver-dinero', 'cambio-fuera-plazo', 'pin-vende', 'pin-autoriza'];
   // Prende las trabas que se nombran, o todas, a nombre de la dueña: la tienda queda como venía antes del 9-dic-2026
   function prender(ids) {
     (ids || Object.keys(PRENDIDAS)).forEach(function (k) {
@@ -74,6 +78,6 @@ window.TR = (function () {
     }
     return con;
   }
-  return { PRENDIDAS: PRENDIDAS, DE_FABRICA: DE_FABRICA, APAGADA: APAGADA, prender: prender, pide: pide, dialogo: dialogo,
+  return { PRENDIDAS: PRENDIDAS, DE_FABRICA: DE_FABRICA, APAGADA: APAGADA, CONFIRMADAS: CONFIRMADAS, prender: prender, pide: pide, dialogo: dialogo,
     fila: fila, opciones: opciones, promesas: promesas, recorrer: recorrer };
 })();

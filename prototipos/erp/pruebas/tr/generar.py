@@ -28,8 +28,10 @@ def escena(nombre, antes, revisar, ruta='inicio', **extra):
 
 # ---------- Las reglas: todas apagadas de fábrica, y cada una se puede prender ----------
 # En «Reglas de su tienda», cada traba dice lo que trae de fábrica: «No se pide, queda anotado» (o «Todo el que puede
-# ajustar stock», o «No» en las tres del PIN), con «Como viene de fábrica» y la etiqueta «Propuesta»: los
-# requerimientos todavía dicen que vienen prendidas. El plazo para cambios ya no promete una autorización
+# ajustar stock», o «No» en las tres del PIN), con «Como viene de fábrica». Desde el 9-dic-2026 los requerimientos
+# dicen lo mismo (RF-VEN-04, RF-REV-04, RF-NEG-07 y la tabla de RF-REG-01): las seis trabas que confirman
+# (TR.CONFIRMADAS) ya no llevan la etiqueta «Propuesta», y las demás, que ningún requerimiento confirma, la siguen llevando.
+# El plazo para cambios ya no promete una autorización
 escena('tr-reglas', r'''
 await como('rq'); await SC.plan('p4'); await SC.ir('ajustes-reglas');
 ''', r'''
@@ -37,7 +39,7 @@ const mal = [], vistas = {};
 Object.keys(TR.DE_FABRICA).forEach(id => {
   const f = TR.fila(id); vistas[id] = f && f.valor;
   if (!f) mal.push(id + ': no sale');
-  else if (f.valor !== TR.DE_FABRICA[id] || f.nota !== 'Como viene de fábrica' || !f.propuesta) mal.push(id + ': ' + JSON.stringify(f));
+  else if (f.valor !== TR.DE_FABRICA[id] || f.nota !== 'Como viene de fábrica' || f.propuesta !== (TR.CONFIRMADAS.indexOf(id) < 0)) mal.push(id + ': ' + JSON.stringify(f));
 });
 const plazo = TR.fila('plazo-cambios') || {};
 if (/autoriza/i.test(plazo.d || '')) mal.push('plazo-cambios: ' + plazo.d);

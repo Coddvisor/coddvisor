@@ -10,9 +10,16 @@ Ola: 0 y 1
 solo panel. Cada regla es un dato con fecha, nace con un valor de fábrica y el
 dueño la cambia cuando quiera. Ninguna regla de tienda vive en el programa. Las
 reglas como datos son de la ola 0, y la pantalla del dueño, de la ola 1.
+(Cambio del 9-dic-2026, a pedido de la fundadora: antes, pasar el tope de
+descuento y anular pedían desde el primer día el PIN del encargado, y para
+devolver dinero ese PIN estaba propuesto. La tabla suma tres reglas: aceptar
+un cambio fuera de plazo y las dos del PIN. Es lo que dice EX-27 en
+`../bases/04-experiencia.md`.)
 
 **De fábrica.** Las reglas de hoy y su valor de fábrica están en la tabla de
-abajo. Las cambia el dueño. El encargado de sede ve el panel, pero no lo cambia.
+abajo. Lo que hace esperar a otra persona, su autorización o su PIN, viene
+apagado: se hace y queda anotado, y el dueño lo prende cuando quiera. Las
+cambia el dueño. El encargado de sede ve el panel, pero no lo cambia.
 
 | Regla | De fábrica | Requerimiento | Nota |
 |---|---|---|---|
@@ -23,11 +30,14 @@ abajo. Las cambia el dueño. El encargado de sede ve el panel, pero no lo cambia
 | Número de la boleta de talonario | Apagado | RF-TRI-04 |  |
 | Aviso de régimen | Solo al dueño | RF-TRI-05 |  |
 | Venta sin stock con la prenda en la mano | Se registra con aviso | RF-CAT-10 |  |
-| Pasar el tope de descuento | PIN del encargado | RF-VEN-04 |  |
-| Anular | PIN del encargado | RF-VEN-04 |  |
+| Pasar el tope de descuento | No se pide, queda anotado | RF-VEN-04 |  |
+| Anular | No se pide, queda anotado | RF-VEN-04 |  |
 | Tope de descuento del vendedor | 10 % | RF-VEN-03 |  |
-| Devolver dinero | PIN del encargado | RF-REV-04 | Propuesto |
+| Devolver dinero | No se pide, queda anotado | RF-REV-04 |  |
 | Plazo para cambios | 7 días | RF-REV-04 |  |
+| Aceptar un cambio fuera de plazo | No se pide, queda anotado | RF-REV-04 |  |
+| PIN para cambiar quién vende | Apagado | RF-NEG-07 |  |
+| PIN de quien autoriza | Apagado | RF-VEN-04 |  |
 | Tolerancia de diferencia en caja | S/ 0.50 en efectivo | RF-CAJ-04 |  |
 | El cajero ve lo esperado antes de contar | No; el dueño lo cambia por rol | RF-CAJ-04 |  |
 | El vendedor ve costo y ganancia | No | RF-NEG-05 |  |

@@ -102,6 +102,22 @@ export async function leerEsquemaDeProveedor(
   };
 }
 
+/**
+ * Las puertas que abren la puerta firmada sin negocio (BD-14; R11 de
+ * Talento): ven lo de una persona en todos los negocios a la vez. Cada una
+ * dice por qué no puede ser del negocio. Una puerta más que abre sin negocio
+ * se agrega aquí, con su porqué, en la misma solicitud; un nombre que ya no
+ * abre sin negocio se quita.
+ */
+export const APERTURAS_SIN_NEGOCIO: Readonly<Record<string, string>> = {
+  "empleo.retirar_postulacion":
+    "la persona retira su postulación a cualquier negocio: lee su postulación sin saber de qué negocio es, y después firma ese negocio para vaciarla",
+  "empleo.olvidar_persona_de":
+    "olvidar a una persona vacía lo suyo en todos los negocios a los que postuló",
+  "empleo.trabajo_anonimizar_vencidos":
+    "el trabajo de cada noche vacía las postulaciones vencidas de todos los negocios",
+};
+
 // Los esquemas del propio PostgreSQL y los de proveedor. Los de Supabase
 // (auth, storage y los demás) se suman aquí cuando las pruebas corran contra
 // su imagen.
@@ -209,23 +225,61 @@ export async function revisarCatalogo(consultar: Consultar): Promise<string[]> {
                 and pg_get_expr(p.polwithcheck, p.polrelid) = '(' || e.filtro)`,
     "su política de aislamiento no es la de su clase",
   );
-  // La clase persona: lo de una persona lo ve su cuenta, o una puerta firmada
-  // mientras corre (20261209090000_clase_persona.sql).
-  const filtroDePersona =
-    "((cuenta_id = ( SELECT nucleo.cuenta_actual() AS cuenta_actual)) OR ( SELECT nucleo.puerta_abierta() AS puerta_abierta))";
+  // La clase persona (02, «La octava clase»; R11 de Talento). Lo de una
+  // persona lo ve su cuenta, y solo sin ninguna puerta escrita (aislamiento,
+  // para todos). Una puerta firmada lo deja ver solo al rol de las puertas de
+  // su esquema: la sin negocio, todo (puerta_sin_negocio); la del negocio,
+  // las filas de su negocio, solo en las tablas que guardan su negocio y con
+  // una política por orden (puerta_del_negocio_lee, _anota y _cambia; cuáles
+  // lleva cada tabla lo decide su migración). Ninguna otra política.
+  const aislamientoDePersona =
+    "((NOT ( SELECT nucleo.hay_puerta() AS hay_puerta)) AND (cuenta_id = ( SELECT nucleo.cuenta_actual() AS cuenta_actual)))";
+  const puertaSinNegocio = "( SELECT nucleo.puerta_sin_negocio() AS puerta_sin_negocio)";
+  const puertaDelNegocio =
+    "(negocio_id = ( SELECT nucleo.negocio_de_la_puerta() AS negocio_de_la_puerta))";
+  /** Una política de la tabla c con ese nombre, para todo, permisiva, para esos roles y con ese texto. */
+  const politica = (nombre: string, roles: string, texto: string) =>
+    `exists (select 1 from pg_policy p
+       where p.polrelid = c.oid and p.polname = '${nombre}' and p.polcmd = '*' and p.polpermissive
+         and p.polroles = ${roles} and pg_get_expr(p.polqual, p.polrelid) = '${texto}'
+         and pg_get_expr(p.polwithcheck, p.polrelid) = '${texto}')`;
+  const rolDePuertas = `array[(select r.oid from pg_roles r where r.rolname = nucleo.rol_de_puertas(n.nspname))]::oid[]`;
   await regla(
     `select ${NOMBRE} as donde ${registradas}
      where t.clase = 'persona'
-       and not (c.relrowsecurity and c.relforcerowsecurity and exists (select 1 from pg_policy p
-         where p.polrelid = c.oid and p.polname = 'aislamiento' and p.polcmd = '*' and p.polpermissive
-           and p.polroles = '{0}' and pg_get_expr(p.polqual, p.polrelid) = '${filtroDePersona}'
-           and pg_get_expr(p.polwithcheck, p.polrelid) = '${filtroDePersona}'))`,
+       and not (c.relrowsecurity and c.relforcerowsecurity and ${politica("aislamiento", "'{0}'", aislamientoDePersona)})`,
     "no tiene la seguridad por fila forzada con la política de la clase persona",
+  );
+  await regla(
+    `select ${NOMBRE} as donde ${registradas}
+     where t.clase = 'persona' and nucleo.rol_de_puertas(n.nspname) is not null
+       and not ${politica("puerta_sin_negocio", rolDePuertas, puertaSinNegocio)}`,
+    "no tiene la política puerta_sin_negocio de la clase persona, solo para el rol de las puertas de su esquema",
+  );
+  // Leer filtra lo que ve (using), anotar lo que escribe (with check), y
+  // cambiar, las dos cosas.
+  await regla(
+    `select ${NOMBRE} || ' (' || p.polname || ')' as donde ${registradas}
+     join pg_policy p on p.polrelid = c.oid and p.polname like 'puerta\\_del\\_negocio%'
+     where t.clase = 'persona'
+       and not (p.polpermissive and p.polroles = ${rolDePuertas}
+                and (p.polname::text, p.polcmd::text) in
+                    (('puerta_del_negocio_lee', 'r'), ('puerta_del_negocio_anota', 'a'), ('puerta_del_negocio_cambia', 'w'))
+                and pg_get_expr(p.polqual, p.polrelid) is not distinct from
+                    (case when p.polcmd in ('r', 'w') then '${puertaDelNegocio}' end)
+                and pg_get_expr(p.polwithcheck, p.polrelid) is not distinct from
+                    (case when p.polcmd in ('a', 'w') then '${puertaDelNegocio}' end))`,
+    "no es una política de la puerta del negocio de la clase persona: lee, anota o cambia, cada una para su orden, solo para el rol de las puertas de su esquema y con el negocio de la fila",
   );
   for (const f of await consultar<{ donde: string; otras: string }>(
     `select ${NOMBRE} as donde, string_agg(p.polname, ', ' order by p.polname) as otras
      from pg_policy p join pg_class c on c.oid = p.polrelid join pg_namespace n on n.oid = c.relnamespace
-     where p.polname <> 'aislamiento' and ${PROPIO("n")} group by 1`,
+     left join nucleo.tabla_registrada t on t.esquema = n.nspname and t.tabla = c.relname
+     where ${PROPIO("n")}
+       and p.polname <> 'aislamiento'
+       and not (t.clase = 'persona' and p.polname in ('puerta_sin_negocio', 'puerta_del_negocio_lee',
+                                                       'puerta_del_negocio_anota', 'puerta_del_negocio_cambia'))
+     group by 1`,
   )) {
     faltas.push(`${f.donde}: tiene políticas de más (${f.otras})`);
   }
@@ -455,6 +509,31 @@ export async function revisarCatalogo(consultar: Consultar): Promise<string[]> {
         : `${f.donde}: es una puerta y su dueño, ${f.dueno}, no es ${f.debe}, el rol de puertas de su esquema; se prepara con nucleo.preparar_puerta`,
     );
   }
+  // BD-14 (R11 de Talento): abre la puerta sin negocio solo una puerta de la
+  // lista. Se busca la palabra en el cuerpo de cada función, con o sin el
+  // esquema: una función con nucleo en su search_path la llamaría sin él.
+  // El cuerpo de una función begin atomic no está en prosrc, sino en
+  // prosqlbody: se leen los dos. No ve un nombre armado en SQL dinámico.
+  // Una puerta del negocio abre con nucleo.abrir_puerta, que ata la puerta a
+  // su negocio.
+  const abreSinNegocio = `(coalesce(p.prosrc, '') || ' ' || coalesce(pg_get_function_sqlbody(p.oid), ''))
+    ~ '\\mabrir_puerta_sin_negocio\\M'`;
+  const aperturas = Object.keys(APERTURAS_SIN_NEGOCIO)
+    .map((x) => `'${x}'`)
+    .join(", ");
+  await regla(
+    `select n.nspname || '.' || p.proname as donde from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+     where ${PROPIO("n")} and ${abreSinNegocio} and n.nspname || '.' || p.proname not in (${aperturas})
+     order by 1`,
+    "abre la puerta sin negocio y no está en APERTURAS_SIN_NEGOCIO del verificador; una puerta del negocio abre con nucleo.abrir_puerta",
+  );
+  await regla(
+    `select x.nombre as donde from unnest(array[${aperturas}]) as x(nombre)
+     where not exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+                       where n.nspname || '.' || p.proname = x.nombre and ${abreSinNegocio})
+     order by 1`,
+    "está en APERTURAS_SIN_NEGOCIO del verificador y ya no abre la puerta sin negocio; se quita de la lista",
+  );
   await regla(
     `select rolname as donde from pg_roles where rolname ${DE_PUERTAS}
        and (rolsuper or rolbypassrls or rolcanlogin or rolcreaterole or rolcreatedb or rolreplication)

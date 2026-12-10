@@ -4,6 +4,7 @@
 // base pone sus sellos; su id no cambia y su cuenta solo se vacía; nada se borra.
 import type { PGlite } from "@electric-sql/pglite";
 import { afterAll, assert, beforeAll, describe, it } from "vitest";
+import { revisarCatalogo } from "../publico.ts";
 import {
   baseMigrada,
   codigoDeError,
@@ -11,6 +12,7 @@ import {
   comoSuperusuario,
   cuentaDePrueba,
   enTransaccion,
+  MIGRADOR,
 } from "./apoyo.ts";
 import { LLAVE, sembrarTalento } from "./talento.ts";
 
@@ -193,6 +195,75 @@ describe("RF-TAL-09: la clase persona en el registro y en preparar_tabla", () =>
       assert.strictEqual(await preparar("otra_clave"), "CV030");
       assert.strictEqual(await preparar("sin_cuenta"), "CV031");
       assert.strictEqual(await preparar("sin_sellos"), "CV031");
+    });
+  });
+
+  it("BD-14: en un esquema con puertas nace también con puerta_sin_negocio, solo para su rol: una puerta del negocio no ve sus filas, una sin negocio sí", async () => {
+    await enTransaccion(db, async () => {
+      const cuenta = await cuentaDePrueba(db);
+      await comoRol(db, MIGRADOR);
+      await db.exec(`
+        create table empleo.nota_de_prueba (
+          id uuid not null, cuenta_id uuid, creado_en timestamptz not null,
+          actualizado_en timestamptz not null, version integer not null,
+          constraint nota_de_prueba_pkey primary key (id)
+        );
+        select nucleo.preparar_tabla('empleo.nota_de_prueba', 'persona');
+        comment on table empleo.nota_de_prueba is 'Una nota de prueba.';
+        comment on column empleo.nota_de_prueba.id is 'UUIDv7.';
+        comment on column empleo.nota_de_prueba.cuenta_id is 'La cuenta.';
+        comment on column empleo.nota_de_prueba.creado_en is 'Cuándo.';
+        comment on column empleo.nota_de_prueba.actualizado_en is 'Cuándo.';
+        comment on column empleo.nota_de_prueba.version is 'Versión.';
+        comment on column empleo.nota_de_prueba.estado is 'Estado.';
+        grant select on table empleo.nota_de_prueba to coddvisor_puertas_empleo;
+        create function empleo.prueba_nota(p_sin_negocio boolean) returns bigint language plpgsql
+        security definer set search_path = '' as $$
+        declare v bigint;
+        begin
+          if p_sin_negocio then
+            perform nucleo.abrir_puerta_sin_negocio('empleo.prueba_nota');
+          else
+            perform nucleo.firmar_contexto(gen_random_uuid(), null);
+            perform nucleo.abrir_puerta('empleo.prueba_nota');
+          end if;
+          select count(*) into v from empleo.nota_de_prueba;
+          perform nucleo.cerrar_puerta();
+          return v;
+        end $$;
+        select nucleo.preparar_puerta('empleo.prueba_nota(boolean)');
+        grant execute on function empleo.prueba_nota(boolean) to coddvisor_app;
+      `);
+      await comoSuperusuario(db);
+      await db.query(
+        "insert into empleo.nota_de_prueba (id, cuenta_id) values (gen_random_uuid(), $1)",
+        [cuenta],
+      );
+      const r = await db.query<{ politica: string; roles: string[] }>(
+        `select p.polname as politica,
+                array(select case when r = 0 then 'public' else pg_get_userbyid(r) end
+                        from unnest(p.polroles) r order by 1) as roles
+           from pg_policy p where p.polrelid = 'empleo.nota_de_prueba'::regclass order by 1`,
+      );
+      assert.deepStrictEqual(r.rows, [
+        { politica: "aislamiento", roles: ["public"] },
+        { politica: "puerta_sin_negocio", roles: ["coddvisor_puertas_empleo"] },
+      ]);
+      const consultar = <T>(sql: string) => db.query<T>(sql).then((x) => x.rows);
+      const faltas = (await revisarCatalogo(consultar)).filter((f) => f.includes("nota_de_prueba"));
+      assert.deepStrictEqual(faltas, []);
+      await comoRol(db, "coddvisor_app");
+      const ve = async (sinNegocio: boolean) =>
+        Number(
+          (await db.query<{ n: string }>("select empleo.prueba_nota($1) as n", [sinNegocio]))
+            .rows[0]?.n,
+        );
+      assert.strictEqual(
+        await ve(false),
+        0,
+        "una puerta del negocio ve una tabla nueva de la persona",
+      );
+      assert.strictEqual(await ve(true), 1);
     });
   });
 

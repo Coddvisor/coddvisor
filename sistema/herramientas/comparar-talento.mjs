@@ -34,8 +34,9 @@ const CLAVE_MAQUETA = /'(talento-maqueta-\d+)'/.exec(
 /**
  * Cada pantalla y dónde está en las dos: la cuenta de prueba y la ruta de producción, y el rol y la
  * ruta de la maqueta. Sin ruta de la maqueta, la maqueta no tiene esa pantalla. Si la maqueta abre la
- * pantalla con un toque y no con una ruta (el panel de postular), «tocarEnMaqueta» dice dónde tocar.
- * Una etapa que rehace una pantalla nueva la suma aquí.
+ * pantalla con un toque y no con una ruta (el panel de postular), «tocarEnMaqueta» dice dónde tocar;
+ * «tocarEnProduccion», lo mismo en producción. Si hacen falta varios toques (abrir un menú y elegir),
+ * van en una lista, en orden. Una etapa que rehace una pantalla nueva la suma aquí.
  */
 export const PARES = {
   portada: { cuenta: '', ruta: '/', rol: 'visita', rutaMaqueta: 'avisos' },
@@ -61,7 +62,21 @@ export const PARES = {
   'datos-del-negocio': { cuenta: 'c-emp', ruta: '/empresa/datos', rol: 'negocio', rutaMaqueta: '' },
   'inicio-del-negocio': { cuenta: 'c-emp', ruta: '/empresa', rol: 'negocio', rutaMaqueta: 'panel' },
   'mis-avisos': { cuenta: 'c-emp', ruta: '/empresa/avisos', rol: 'negocio', rutaMaqueta: 'mis-avisos' },
+  // R8, cerrar un aviso (RF-TAL-23): el diálogo que pregunta por qué, y lo que lee la persona cuando el aviso se
+  // cerró, terminó su plazo, se corrige o cambió después de que postuló.
+  'cerrar-aviso': {
+    cuenta: 'c-emp', ruta: '/empresa/avisos', rol: 'negocio', rutaMaqueta: 'mis-avisos',
+    tocarEnProduccion: '[data-accion="cerrar-aviso"][data-aviso="a1"]',
+    tocarEnMaqueta: ['[data-accion="menu-aviso"][data-id="a1"]', '[data-accion="cerrar-aviso"][data-id="a1"]'],
+  },
+  'aviso-cerrado': { cuenta: 'c-post', ruta: '/postulacion/qe4', rol: 'persona', rutaMaqueta: 'postulacion-p6' },
+  'aviso-vencido': { cuenta: 'c-post', ruta: '/postulacion/qe5', rol: 'persona', rutaMaqueta: 'postulacion-p7' },
+  'aviso-corrige': { cuenta: 'c-post', ruta: '/postulacion/qe2', rol: 'persona', rutaMaqueta: 'postulacion-p8' },
+  'aviso-cambio': { cuenta: 'c-post', ruta: '/postulacion/qc2', rol: 'persona', rutaMaqueta: 'postulacion-p9' },
 };
+
+/** Los toques de un par, en orden: uno solo o una lista. */
+const toques = (t) => (t ? [t].flat() : []);
 
 /** Las dos ventanas de siempre: un celular chico y una computadora. */
 const VENTANAS = [
@@ -97,7 +112,7 @@ function elegir(lista) {
 }
 
 /** Abre la pantalla en producción, con la cuenta de prueba que pide. */
-async function abrirProduccion(nav, origen, { cuenta, ruta }, n) {
+async function abrirProduccion(nav, origen, { cuenta, ruta, tocarEnProduccion }, n) {
   await nav.ir(`${origen}/prototipos/talento/index.html?n=${n}#${ruta}`);
   await esperar(300);
   await nav.evaluar((id) => {
@@ -112,6 +127,10 @@ async function abrirProduccion(nav, origen, { cuenta, ruta }, n) {
     location.hash = r;
   }, ruta);
   await esperar(1100);
+  for (const sel of toques(tocarEnProduccion)) {
+    await nav.evaluar((s) => document.querySelector(s)?.click(), sel);
+    await esperar(700);
+  }
 }
 
 /** Abre la pantalla en la maqueta, con su rol y sin la bienvenida. */
@@ -126,9 +145,10 @@ async function abrirMaqueta(nav, origen, { rol, rutaMaqueta, tocarEnMaqueta }, n
   );
   await nav.ir(`${origen}/prototipos/talento-rediseno/index.html?m=${n}#${rutaMaqueta}`);
   await esperar(1100);
-  if (!tocarEnMaqueta) return;
-  await nav.evaluar((sel) => document.querySelector(sel)?.click(), tocarEnMaqueta);
-  await esperar(700);
+  for (const sel of toques(tocarEnMaqueta)) {
+    await nav.evaluar((s) => document.querySelector(s)?.click(), sel);
+    await esperar(700);
+  }
 }
 
 /** Recorre la página hasta abajo para que entre todo lo que aparece al bajar, y termina las animaciones. */
