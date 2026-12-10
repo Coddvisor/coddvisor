@@ -108,10 +108,10 @@ Al unirse, publica el prototipo en talento.coddvisor.com.
   que hoy lo hace queda en una lista que solo puede achicarse. Cumple:
   EX-17. Hecho cuando: pasa, y una pantalla con `className` nuevo la hace
   fallar. (hecha por FE, 2026-12-10)
-- [ ] T19 `pruebas-e2e/peso.e2e.ts` suma, sin comprimir, el JavaScript que
+- [x] T19 `pruebas-e2e/peso.e2e.ts` suma, sin comprimir, el JavaScript que
   baja cada página sin caché, y fija el techo en el peso de `main` más 60
   KiB. Cumple: EX-20. Hecho cuando: pasa, el techo queda escrito con la
-  fecha de su medición, y 70 KiB más lo hacen fallar.
+  fecha de su medición, y 70 KiB más lo hacen fallar. (hecha por FE, 2026-12-10)
 - [ ] T20 `pruebas-e2e/escenario.ts`: un negocio, un aviso con el puesto de
   120 caracteres y varias opciones, una postulación en cada situación, una
   entrevista aceptada y una conversación. Cumple: EX-08. Hecho cuando: el
