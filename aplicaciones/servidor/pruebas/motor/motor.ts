@@ -64,9 +64,35 @@ export interface Motor extends QuienAtiende {
   request(url: string, init?: RequestInit): Promise<Response>;
   /** Pide directo a la función, sin el repartidor. */
   directo(url: string, init?: RequestInit): Promise<Response>;
-  /** Lo que el motor escribió en su registro. */
+  /** Lo que el motor escribió en su registro hasta ahora. */
   registro(): string;
+  /**
+   * Espera a que el registro diga `patron`, hasta `topeMs`, y lo devuelve
+   * (esperarEnElRegistro).
+   */
+  esperarRegistro(patron: string | RegExp, topeMs?: number): Promise<string>;
   detener(): Promise<void>;
+}
+
+/**
+ * Lee el registro hasta que diga `patron` o pase `topeMs`, y devuelve lo que
+ * haya. El motor escribe su registro mientras atiende un pedido, y ese texto
+ * viaja por Docker y Testcontainers, un camino distinto al de la respuesta:
+ * nada garantiza que llegue antes. Leerlo una sola vez, apenas llega la
+ * respuesta, puede dar un registro vacío con la máquina ocupada.
+ */
+export async function esperarEnElRegistro(
+  leer: () => string,
+  patron: string | RegExp,
+  topeMs = 10_000,
+): Promise<string> {
+  const hasta = Date.now() + topeMs;
+  for (;;) {
+    const registro = leer();
+    const dice = typeof patron === "string" ? registro.includes(patron) : patron.test(registro);
+    if (dice || Date.now() >= hasta) return registro;
+    await new Promise((ok) => setTimeout(ok, 50));
+  }
 }
 
 /** Levanta el motor con el arranque de prueba, en la red de la base. */
@@ -114,6 +140,8 @@ export async function levantarMotor(opciones: {
       },
       directo,
       registro: () => lineas.join(""),
+      esperarRegistro: (patron, topeMs) =>
+        esperarEnElRegistro(() => lineas.join(""), patron, topeMs),
       async detener() {
         await contenedor.stop();
       },

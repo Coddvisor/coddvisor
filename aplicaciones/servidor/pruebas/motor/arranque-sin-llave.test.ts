@@ -45,11 +45,12 @@ describe("el arranque del motor sin el secreto", () => {
     } catch {
       // Sin respuesta en 15 s: la copia quedó viva sin atender.
     }
-    const registro = motor.registro();
-    expect(respondio, `sin respuesta a los ${Date.now() - inicio} ms; registro: ${registro}`).toBe(
-      true,
-    );
+    expect(
+      respondio,
+      `sin respuesta a los ${Date.now() - inicio} ms; registro: ${motor.registro()}`,
+    ).toBe(true);
     expect(estado).toBeGreaterThanOrEqual(500);
-    expect(registro).toContain("REPARTIDOR_SECRETO");
+    // El registro llega por otro camino que la respuesta: se espera, con tope.
+    expect(await motor.esperarRegistro("REPARTIDOR_SECRETO")).toContain("REPARTIDOR_SECRETO");
   }, 60_000);
 });
