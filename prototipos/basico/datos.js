@@ -235,7 +235,7 @@
       if (d === 25) {
         datos.gastos.push({ id: nuevo('gastos'), fecha: abre + 2 * HORA, tipo: 'gasto', categoria: 'Alquiler', proveedor: 'Dueño del local', detalle: 'Alquiler del mes', monto: 80000, medio: 'transferencia', turno: null, situacion: 'registrado', anulado: null, estado: 'activo' });
       }
-      if (d === 18) {
+      if (d === 4) {
         datos.gastos.push({ id: nuevo('gastos'), fecha: abre + 3 * HORA, tipo: 'gasto', categoria: 'Luz', proveedor: '', detalle: 'Recibo de luz', monto: 14550, medio: 'yape', turno: null, situacion: 'registrado', anulado: null, estado: 'activo' });
       }
       if (d === 12) {

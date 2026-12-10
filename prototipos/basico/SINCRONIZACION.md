@@ -64,6 +64,27 @@ queda por decidir» de `PLAN.md`.
 | Código | Fecha | Qué se decidió | Pidió | Aprobó | Solicitud |
 |---|---|---|---|---|---|
 
+### Esperan la aprobación de la persona A (Paso 0, armado por B)
+
+La persona B armó el Paso 0 (10-dic-2026) para no detener el trabajo. Esto
+cambia o agrega al contrato de `PLAN.md` y espera el SÍ de la persona A:
+
+- **B-04.** `turnos` suma `explicacion`: qué pasó cuando la diferencia del
+  cierre pasa la tolerancia (RF-CAJ-04).
+- **B-05.** `gastos` suma `anulado` (`fecha`, `motivo`), como `ventas`.
+- **B-06.** `reglas` suma `tolerancia-caja` (de fábrica, S/ 0.50; RF-CAJ-04).
+  Ajustes solo la muestra; no se cambia todavía.
+- **B-07.** `nucleo.js` suma `C.movimientosDelTurno(id)`, `C.medio(id)`,
+  `C.inicioDelDia(ms)`, `C.repintar()` y `C.propuesta(texto)`. `C.lista` deja
+  fuera lo eliminado, salvo con `{ todas: true }`.
+- **B-08.** `datos.js` suma `D.menu`, `D.reglasDeFabrica`,
+  `D.categoriasProducto`, `D.categoriasGasto` y `D.motivosCaja`. Los ids de los
+  datos de ejemplo son `pro-1`, `ven-1`, `tur-1`, `mov-1`, `gas-1`, `reg-1`.
+- **B-09.** `empaquetar.mjs` arma la maqueta en un solo HTML, para publicarla
+  y verla sin servidor.
+- **B-10.** El relleno de `pdv.js` hace una venta de ejemplo en efectivo o por
+  Yape, para probar la caja. La persona A lo reemplaza.
+
 ## Ramas
 
 Cada sesión trabaja en la rama que le asigna su entorno (la de la persona B

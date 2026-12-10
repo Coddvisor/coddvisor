@@ -76,28 +76,6 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .barra { display: none; }
 .contenido { overflow-y: auto; padding: var(--space-page); }
 
-@container marco (max-width: 45rem) {
-  #app { grid-template-columns: 1fr; grid-template-rows: 1fr var(--size-tabbar); }
-  .lateral { display: none; }
-  .contenido { padding: var(--space-4); }
-  .barra {
-    display: flex; border-top: var(--line-width) solid var(--border); background: var(--card);
-  }
-  .barra__item {
-    flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--space-1);
-    border: 0; background: none; cursor: pointer; text-decoration: none; color: var(--muted-foreground);
-    font-size: var(--font-size-label); line-height: var(--leading-label);
-  }
-  .barra__item[aria-current="page"] { color: var(--secondary-foreground); font-weight: var(--font-weight-medium); }
-  .cabeza { flex-direction: column; align-items: stretch; }
-  .cabeza__acciones { width: 100%; }
-  .cabeza__acciones .btn { flex: 1; }
-  .rejilla { grid-template-columns: 1fr; }
-  .modal-fondo { align-items: flex-end; padding: 0; }
-  .modal { max-width: none; border-radius: var(--radius-panel) var(--radius-panel) 0 0; max-height: 92%; }
-  .formulario { grid-template-columns: 1fr; }
-}
-
 /* ---------- La página ---------- */
 .pagina { max-width: 60rem; margin: 0 auto; display: flex; flex-direction: column; gap: var(--space-page-gap); }
 .pagina--angosta { max-width: 40rem; }
@@ -252,3 +230,26 @@ button, input, select, textarea { font: inherit; color: inherit; }
 
 /* ---------- Relleno de un módulo que todavía no está ---------- */
 .relleno { border: var(--line-width) dashed var(--border-strong); border-radius: var(--radius-card); padding: var(--space-card); display: flex; flex-direction: column; gap: var(--space-3); }
+
+/* ---------- Celular: al final, para que gane sobre lo de arriba ---------- */
+@container marco (max-width: 45rem) {
+  #app { grid-template-columns: 1fr; grid-template-rows: 1fr var(--size-tabbar); }
+  .lateral { display: none; }
+  .contenido { padding: var(--space-4); }
+  .barra {
+    display: flex; border-top: var(--line-width) solid var(--border); background: var(--card);
+  }
+  .barra__item {
+    flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--space-1);
+    border: 0; background: none; cursor: pointer; text-decoration: none; color: var(--muted-foreground);
+    font-size: var(--font-size-label); line-height: var(--leading-label);
+  }
+  .barra__item[aria-current="page"] { color: var(--secondary-foreground); font-weight: var(--font-weight-medium); }
+  .cabeza { flex-direction: column; align-items: stretch; }
+  .cabeza__acciones { width: 100%; }
+  .cabeza__acciones .btn { flex: 1; }
+  .rejilla { grid-template-columns: 1fr; }
+  .modal-fondo { align-items: flex-end; padding: 0; }
+  .modal { max-width: none; border-radius: var(--radius-panel) var(--radius-panel) 0 0; max-height: 92%; }
+  .formulario { grid-template-columns: 1fr; }
+}
