@@ -856,9 +856,24 @@ window.TALENTO_DATOS = {
       // desde SUNAT, a una dirección de un solo uso. Coddvisor valida la firma de SUNAT, que sea
       // reciente y que sea del mismo RUC, y no guarda el PDF. Prueba que maneja el RUC en SUNAT; no
       // prueba quién es la persona (también la puede enviar su contador).
+      // Obligatoria para todo negocio con RUC desde el 10-dic-2026, con un plazo de «diasDePlazo» desde que
+      // verificó (o desde que empezó la regla, para quien ya estaba). Si vence sin la Ficha, sus avisos se
+      // pausan y no puede publicar, renovar ni corregir: vuelven solos apenas la envía. «avisarDesdeDias»:
+      // desde cuántos días antes el aviso del plazo pasa a ser urgente.
       fichaRuc: {
+        obligatoria: true,
+        diasDePlazo: 30,
+        avisarDesdeDias: 7,
         dominio: 'verifica.coddvisor.com', // de ejemplo: la dirección real se decide al configurar el correo
         horasDeVigencia: 72,               // una Ficha más vieja no vale: podría ser de otro momento
+        textos: {
+          plazo: 'Envíe su Ficha RUC de SUNAT antes del {fecha}. Le {quedan}. Si no, sus avisos se pausan hasta que la envíe.',
+          pausados: 'Sus avisos están pausados: pasó el plazo para enviar su Ficha RUC de SUNAT. Vuelven apenas la envíe, y toma unos 3 minutos.',
+          noPublica: 'Para publicar, envíe primero su Ficha RUC en «Mi negocio». Toma unos 3 minutos.',
+          pendiente: { t: 'Envíe su Ficha RUC de SUNAT', d: 'Es obligatoria. Le {quedan}, hasta el {fecha}.', b: 'Enviarla' },
+          pendientePausa: { t: 'Sus avisos están pausados', d: 'Falta su Ficha RUC de SUNAT. Vuelven apenas la envíe.', b: 'Enviarla' },
+          avisoPausado: 'Pausado',
+        },
         pasos: [
           'Entre a SUNAT Operaciones en Línea con su RUC, su usuario y su clave. La clave la escribe usted, en la página de SUNAT.',
           'Busque «Reporte de ficha RUC» y elija enviarla por correo.',
