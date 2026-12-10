@@ -2,6 +2,7 @@
 
 Autor: FE
 Fecha: 2026-12-10
+Aprobó: FE, 2026-12-10
 
 Cómo se construye lo de `especificacion.md`. Las cifras salen de leer la foto de
 `main` (`paquetes/base/foto/*.sql`), no de la base viva: el verificador nuevo
