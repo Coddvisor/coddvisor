@@ -37,6 +37,7 @@ publicación es chica y fácil de revertir. La rama de integración quedó retir
 | 3c | Una persona, del lado del negocio: la ficha, la cita, la conversación, el primer día, la oferta, el trabajo y su valoración | Después de la 3b |
 | 3d | Publicar un aviso: una pantalla con la vista previa al lado | Después de la 3c |
 | 3e | Mi negocio, Planes y pagos, y Equipo, con un solo local | Después de la 3d |
+| R8, solicitud 1 | Cerrar un aviso: el motivo, corregir sin gastar, publicar otra vez, lo que lee la persona y la salida de Me interesa | En revisión: su solicitud a `main` |
 | 4 | Lo nuevo de producto: varias sedes con revisión, la página pública del negocio, el cartel con QR, Mi gente como pantalla, notas y etiquetas, responder a varias personas a la vez | Cada uno con su propia decisión |
 
 ## Cómo se hace idéntica una pantalla
@@ -256,6 +257,29 @@ Así se hicieron la 2a, la 2b y la 2c. La etapa 3 sigue la misma receta, salvo l
   gente como pantalla. Los sellos y lo que opinan quienes postulan pasaron a Mi negocio.
   «Postulantes», en la barra, es un atajo (`#/empresa/postulantes`): abre el tablero del aviso
   con más gente esperando. La red de pantallas lo anota en `ATAJOS`.
+
+## Lo que se decidió en R8, cerrar un aviso, y sigue valiendo
+
+El plan está en `arquitectura/talento/rondas/r8-cerrar-un-aviso/`. En el prototipo:
+
+- **Lo que se lee sale de la hora, no se mueve.** `A.lecturaDe(p)` dice si una postulación sin
+  respuesta se lee «El aviso se cerró» o «Terminó su plazo». Nada corre para cambiarla y a nadie le
+  llega un mensaje cuando un aviso vence. Las pantallas de la persona la leen con `leida(p)`, una
+  copia para mostrar; las del negocio, con `A.lecturaDe(p)`. Renovar fija lo que se leía.
+- **Cerrar pregunta por qué**, en un diálogo de la maqueta (`dialogoV`): va dentro del `<dialog>` de
+  siempre, que da la capa de arriba, el foco y Escape, y se ve con el velo y la tarjeta `.dialogo`.
+  No tiene «Deshacer»: un mensaje que salió no se recoge.
+- **Corregir no gasta** si se publica antes de `corregirHasta`, que es 10 días o el vencimiento,
+  lo que llegue antes. Cada opción conserva su id, y así la persona ve lado a lado lo que aceptó y
+  lo que dice ahora.
+- **Responder después de Me interesa** cancela la entrevista que todavía no ocurre, como si la
+  cancelara el negocio.
+- **Quitar de la lista** solo lo que terminó (cerrado o vencido), y no le quita volver a postular.
+  La maqueta se alineó a esto.
+- **«Reparto de pedidos a domicilio» (a25) pasó al minimarket**, que tiene cuenta de prueba, para
+  que la red pueda publicarlo otra vez desde la pantalla.
+- **La clave del almacén no cambió.** Un navegador que ya abrió el prototipo ve los ejemplos de R8
+  después de «Empezar de cero».
 
 ## Para empezar en otra sesión
 

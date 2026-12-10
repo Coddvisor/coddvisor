@@ -10,7 +10,7 @@
   // v2 (7-dic-2026): el aviso trae resumen, lo que hará y lo que ofrece; el perfil, documentos y trabajos anteriores.
   // Cambiar la clave empieza de cero a quien ya había probado la maqueta, en vez de mezclar datos de dos versiones.
   // Sube de número cuando cambia la forma de los datos (la 3 trae las sedes; la 4, las horas y los días por semana de cada aviso): así lo guardado por una versión anterior no rompe esta.
-  const CLAVE = 'talento-maqueta-4';
+  const CLAVE = 'talento-maqueta-5';
 
   // ---------- Ayudantes ----------
   const ESC = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
@@ -113,7 +113,19 @@
       <circle class="mapa-zona" cx="${cx}" cy="${cy}" r="${r}"/>${pin}
       <g class="mapa-escala"><line x1="16" y1="${H - 16}" x2="${(16 + 100 * px).toFixed(1)}" y2="${H - 16}"/><text x="${(22 + 100 * px).toFixed(1)}" y="${H - 12}">100 m</text></g></svg>`;
   };
-  C.abiertas = () => C.E.postulaciones.filter((p) => !['cerrada', 'quedo'].includes(p.etapa));
+  // Lo que la persona lee de su postulación (RF-TAL-23). La que sigue sin respuesta se lee con su aviso y con la
+  // hora, sin nada que corra: si el negocio lo cerró, si su plazo para corregirlo pasó o si venció, se lee terminada
+  // y deja de ocupar su cupo. fin: lo que ya leyó cerrado y queda así aunque el aviso vuelva a publicarse.
+  C.TERMINADAS = ['cerrada', 'quedo', 'cerro', 'vencio'];
+  C.lectura = (p) => {
+    if (p.fin) return p.fin;
+    if (!['enviada', 'vista'].includes(p.etapa)) return p.etapa;
+    const a = C.aviso(p.aviso);
+    if (a.estado === 'cerrado' || (a.estado === 'corrigiendo' && a.corregirHasta < 0)) return 'cerro';
+    if (a.estado === 'vencido' || a.vence < 0) return 'vencio';
+    return p.etapa;
+  };
+  C.abiertas = () => C.E.postulaciones.filter((p) => !p.quitada && !C.TERMINADAS.includes(C.lectura(p)));
   C.ancho = () => document.getElementById('marco').clientWidth;
   C.reducido = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 

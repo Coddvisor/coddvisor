@@ -27,7 +27,12 @@
 // ([data-cambio="caso-primer-dia"]), como lo haría una persona. Lee el estado de
 // window.TalentoAlmacen solo para saber qué avisos y postulaciones hay. El reloj
 // queda fijo en FECHA_FIJA y la hora en Lima, para que cada corrida vea los mismos
-// días. Lo que se abre en un diálogo todavía no se recorre.
+// días. Lo que se abre en un diálogo todavía no se anota.
+//
+// Al final recorre cerrar un aviso (R8, RF-TAL-23) tocando como la persona:
+// cerrar para corregir y publicar la corrección, Esta vez no a quien tiene
+// entrevista, cerrar porque terminó, publicar otra vez, postular de nuevo y
+// mover el reloj un día. Ahí sí lee el almacén, para comprobar lo que pasó.
 //
 // Corre con Chrome (navegador-de-prueba.mjs): sin Chrome, falla y dice cómo seguir.
 
@@ -212,6 +217,77 @@ async function visitar(ruta, conMarco) {
   };
 }
 
+/** Espera a que la ruta deje de cambiar: una acción puede llevar a otra pantalla. */
+async function quieta() {
+  for (;;) {
+    const antes = location.hash;
+    await new Promise((r) => setTimeout(r, 0));
+    await new Promise((r) => requestAnimationFrame(() => r(undefined)));
+    if (location.hash === antes) return location.hash.slice(1);
+  }
+}
+
+/** Toca un botón como la persona y devuelve la ruta en que queda. */
+async function tocar(selector) {
+  const el = document.querySelector(selector);
+  if (!el) throw new Error(`No está ${selector} en ${location.hash}.`);
+  el.click();
+  for (;;) {
+    const antes = location.hash;
+    await new Promise((r) => setTimeout(r, 0));
+    await new Promise((r) => requestAnimationFrame(() => r(undefined)));
+    if (location.hash === antes) return location.hash.slice(1);
+  }
+}
+
+/** Marca una opción (un motivo) como la persona: el cambio le llega a la pantalla. */
+function marcar(selector) {
+  const el = document.querySelector(selector);
+  if (!el) throw new Error(`No está ${selector} en ${location.hash}.`);
+  el.checked = true;
+  el.dispatchEvent(new Event('change', { bubbles: true }));
+}
+
+/** Envía un formulario como si se tocara su botón; antes responde con la primera opción cada pregunta sin responder. */
+async function enviar(selector) {
+  const f = document.querySelector(selector);
+  if (!f) throw new Error(`No está ${selector} en ${location.hash}.`);
+  const grupos = new Set([...f.querySelectorAll('input[type="radio"]')].map((i) => i.name));
+  for (const n of grupos) if (!f.querySelector(`input[name="${n}"]:checked`)) f.querySelector(`input[name="${n}"]`).checked = true;
+  f.requestSubmit();
+  for (;;) {
+    const antes = location.hash;
+    await new Promise((r) => setTimeout(r, 0));
+    await new Promise((r) => requestAnimationFrame(() => r(undefined)));
+    if (location.hash === antes) return location.hash.slice(1);
+  }
+}
+
+/**
+ * Lo que las visitas de R8 comprueban: los avisos que tocan, lo que lee cada postulación de «Ayudante de panadería»
+ * (a1), los mensajes que les llegaron, la de Carlos en el aviso que vence (qc5) y los cupos.
+ */
+function leerR8() {
+  const A = window.TalentoAlmacen;
+  const E = A.estado;
+  const deA1 = E.postulaciones.filter((p) => p.avisoId === 'a1');
+  const aviso = (id) => {
+    const a = A.aviso(id);
+    return { estado: a.estado, vence: a.vence, publicado: a.publicado, opciones: A.opcionesDe(a).map((o) => o.id) };
+  };
+  return {
+    avisos: { a1: aviso('a1'), a25: aviso('a25') },
+    lecturas: Object.fromEntries(deA1.map((p) => [p.id, A.lecturaDe(p)])),
+    citaQ2: A.postulacion('q2').entrevista?.situacion ?? null,
+    mensajesA1: E.mensajes.filter((m) => deA1.some((p) => p.id === m.postulacionId)).length,
+    qc5: A.lecturaDe(A.postulacion('qc5')),
+    mensajesQc5: A.mensajesDe('qc5').length,
+    usadas: { e1: A.cupoDelMes('e1').usadas, e4: A.cupoDelMes('e4').usadas },
+    cupoCarlos: A.cuposDe('p-demo').usados,
+    carlosEnA25: E.postulaciones.filter((p) => p.postulanteId === 'p-demo' && p.avisoId === 'a25').map((p) => A.lecturaDe(p)),
+  };
+}
+
 // ---------- El recorrido ----------
 
 /** Las rutas de cada cuenta: las fijas y las que llevan un id que esa cuenta puede usar. */
@@ -244,6 +320,8 @@ const huellas = {};
 const alAbrir = [];
 /** @type {string[]} */
 let repetidos = [];
+/** Lo que se leyó del almacén en cada momento de las visitas de R8. */
+const r8 = {};
 let pagina;
 let servidor;
 
@@ -288,6 +366,46 @@ describe('la red de pantallas de Talento', () => {
       if (reemplazo) await recorrer(reemplazo.id, ['/mis-postulaciones', '/postulacion/q6'], comoCaso);
     }
 
+    // R8, cerrar un aviso (RF-TAL-23, RF-TAL-12, RF-TAL-08). Empieza de cero y toca como la persona.
+    await pagina.evaluar(tocar, '[data-accion="reiniciar"]');
+    const enR8 = (momento, cuentaId, rutas) => recorrer(cuentaId, rutas, { prefijo: `r8 ${momento}, `, conMarco: false });
+    r8.inicio = await pagina.evaluar(leerR8);
+    // Rosa cierra «Ayudante de panadería» para corregirlo: nadie recibe nada y queda en la página de corregir.
+    await enR8('cerrar', 'c-emp', ['/empresa/avisos']);
+    await pagina.evaluar(tocar, '[data-accion="cerrar-aviso"][data-aviso="a1"]');
+    await pagina.evaluar(marcar, 'input[name="motivo-cierre"][value="corregir"]');
+    r8.rutaAlCorregir = await pagina.evaluar(tocar, '#cierre-si');
+    r8.corrigiendo = await pagina.evaluar(leerR8);
+    // Publica la corrección: no gasta y conserva sus fechas.
+    await enR8('corregir', 'c-emp', ['/empresa/publicar', '/empresa/avisos', '/empresa/aviso/a1']);
+    await pagina.evaluar(visitar, '/empresa/publicar', false);
+    for (const paso of ['paso1', 'paso2', 'paso3']) await pagina.evaluar(enviar, `form[data-form="${paso}"]`);
+    r8.corregido = await pagina.evaluar(leerR8);
+    // Esta vez no a Ana, que tiene una entrevista aceptada: la entrevista se cancela como si la cancelara el negocio.
+    await enR8('esta vez no', 'c-emp', ['/empresa/postulante/q2']);
+    await pagina.evaluar(tocar, '[data-accion="gesto"][data-gesto="descartado"][data-pid="q2"]');
+    await pagina.evaluar(enviar, '#dialogo form[data-form="descarte"]');
+    r8.estaVezNo = await pagina.evaluar(leerR8);
+    // Rosa lo cierra porque ya terminó: solo quien sigue sin respuesta lo lee cerrado.
+    await pagina.evaluar(visitar, '/empresa/avisos', false);
+    await pagina.evaluar(tocar, '[data-accion="cerrar-aviso"][data-aviso="a1"]');
+    await pagina.evaluar(tocar, '#cierre-si');
+    r8.cerrado = await pagina.evaluar(leerR8);
+    await enR8('cerrado', 'c-emp', ['/empresa/avisos', '/empresa/aviso/a1']);
+    // El minimarket publica otra vez el reparto que había cerrado, y Carlos postula de nuevo.
+    await enR8('publicar otra vez', 'c-emp4', ['/empresa/avisos']);
+    await pagina.evaluar(tocar, 'input[name="filtro-av"][value="todos"]');
+    await pagina.evaluar(tocar, '[data-accion="volver-a-publicar"][data-aviso="a25"]');
+    await pagina.evaluar(tocar, '[data-accion="volver-a-publicar-si"]');
+    r8.otraVez = await pagina.evaluar(leerR8);
+    await enR8('postular otra vez', 'c-post', ['/postulacion/qe4', '/aviso/a25', '/postular/a25']);
+    r8.rutaAlPostular = await pagina.evaluar(enviar, 'form[data-form="postular"]');
+    r8.postulo = await pagina.evaluar(leerR8);
+    // Pasa un día: el aviso de cajero vence y lo de Carlos ahí se lee terminado, sin que nada lo mueva.
+    await pagina.evaluar(tocar, '[data-accion="avanzar"][data-dias="1"]');
+    r8.unDiaDespues = await pagina.evaluar(leerR8);
+    await enR8('un día después', 'c-post', ['/postulacion/qc5', '/mis-postulaciones']);
+
     if (ANOTAR) writeFileSync(LISTA, escribirLista(huellas));
   });
 
@@ -322,6 +440,47 @@ describe('la red de pantallas de Talento', () => {
 
   test(`nada se sale del ancho de un celular de ${ANCHO} px`, () => {
     assert.deepEqual(agrupar(pasos.map((p) => [p.clave, p.sobran.length ? [p.sobran.join(', ')] : []])), []);
+  });
+
+  test('R8: cerrar para corregir no le avisa a nadie y la corrección no gasta (RF-TAL-23)', () => {
+    assert.equal(r8.rutaAlCorregir, '/empresa/publicar');
+    assert.equal(r8.corrigiendo.avisos.a1.estado, 'corrigiendo');
+    assert.equal(r8.corrigiendo.mensajesA1, r8.inicio.mensajesA1, 'cerrar para corregir no manda mensajes');
+    assert.equal(r8.corregido.avisos.a1.estado, 'activo');
+    assert.equal(r8.corregido.usadas.e1, r8.inicio.usadas.e1, 'la corrección no gasta una publicación');
+    assert.equal(r8.corregido.avisos.a1.vence, r8.inicio.avisos.a1.vence, 'sigue venciendo el mismo día');
+    assert.equal(r8.corregido.avisos.a1.publicado, r8.inicio.avisos.a1.publicado);
+    assert.deepEqual(r8.corregido.avisos.a1.opciones, r8.inicio.avisos.a1.opciones, 'cada opción conserva su id');
+  });
+
+  test('R8: Esta vez no a quien tiene entrevista la cancela como el negocio (RF-TAL-12)', () => {
+    assert.equal(r8.corregido.citaQ2, 'aceptada');
+    assert.equal(r8.estaVezNo.lecturas.q2, 'descartado');
+    assert.equal(r8.estaVezNo.citaQ2, 'cancelada_negocio');
+  });
+
+  test('R8: cerrar porque terminó avisa solo a quien sigue sin respuesta (RF-TAL-23)', () => {
+    const antes = r8.estaVezNo.lecturas;
+    const esperaban = Object.keys(antes).filter((id) => antes[id] === 'nueva');
+    assert.ok(esperaban.length > 0, 'el aviso tenía gente sin respuesta');
+    assert.equal(r8.cerrado.avisos.a1.estado, 'cerrado');
+    for (const id of Object.keys(antes)) assert.equal(r8.cerrado.lecturas[id], antes[id] === 'nueva' ? 'cerrada' : antes[id], id);
+    assert.equal(r8.cerrado.mensajesA1 - r8.estaVezNo.mensajesA1, esperaban.length, 'un mensaje por persona que esperaba');
+  });
+
+  test('R8: publicar otra vez gasta una publicación y la persona postula de nuevo (RF-TAL-23, RF-TAL-08)', () => {
+    assert.equal(r8.otraVez.avisos.a25.estado, 'activo');
+    assert.equal(r8.otraVez.usadas.e4, r8.cerrado.usadas.e4 + 1);
+    assert.deepEqual(r8.otraVez.carlosEnA25, ['cerrada']);
+    assert.match(r8.rutaAlPostular, /^\/postulacion\//);
+    assert.deepEqual(r8.postulo.carlosEnA25, ['cerrada', 'nueva'], 'lo de antes queda en su historia');
+  });
+
+  test('R8: con el reloj movido, lo que esperaba en un aviso vencido se lee terminado y libera el cupo (RF-TAL-23)', () => {
+    assert.equal(r8.postulo.qc5, 'nueva');
+    assert.equal(r8.unDiaDespues.qc5, 'aviso_vencido');
+    assert.equal(r8.unDiaDespues.cupoCarlos, r8.postulo.cupoCarlos - 1);
+    assert.equal(r8.unDiaDespues.mensajesQc5, r8.postulo.mensajesQc5, 'nada corre: a Carlos no le llega un mensaje');
   });
 
   test('cada pantalla ofrece lo mismo que dice la lista', () => {

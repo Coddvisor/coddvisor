@@ -126,7 +126,16 @@
     av('a11', 'e4', 'contabilidad', 'Prácticas de contabilidad para estudiantes', { tipo: 'fijo', min: 1230, max: 1230, periodo: 'mes' }, 'Hasta 6 horas al día', 'Santiago de Surco', 1, 2, { tipo: 'practicas_pre', sinExperiencia: true });
     av('a12', 'e5', 'administracion', 'Administración del restaurante', { tipo: 'rango', min: 2500, max: 3000, periodo: 'mes' }, 'Tiempo completo', 'Cercado de Lima', 1, 7, { tipo: 'profesional' });
     av('a9', 'e4', 'almacen', 'Almacén para la campaña de fiestas', { tipo: 'fijo', min: 1400, max: 1400, periodo: 'mes' }, 'Tiempo completo', 'Santiago de Surco', 1, 45,
-      { estado: 'cerrado', vence: h - 15, historial: [{ fecha: h - 45, texto: 'Publicado', publicacion: true }, { fecha: h - 25, texto: 'Cerrado: puesto cubierto' }] });
+      { estado: 'cerrado', cerradoEl: h - 25, vence: h - 15, historial: [{ fecha: h - 45, texto: 'Publicado', publicacion: true }, { fecha: h - 25, texto: 'Cerrado: puesto cubierto' }] });
+    // Los avisos que se corrigen, se cerraron o volvieron (RF-TAL-23). a24: Rosa lo cerró hace 3 días para corregirlo y
+    // tiene hasta corregirHasta para publicarlo sin gastar. a25: el minimarket lo cerró porque ya encontró a alguien.
+    // a26: venció hace 3 días y la ferretería lo publicó otra vez ayer.
+    av('a24', 'e1', 'limpieza', 'Limpieza del local', { tipo: 'fijo', min: 41, max: 41, periodo: 'dia' }, 'Medio tiempo', 'Los Olivos', 1, 12,
+      { sinExperiencia: true, estado: 'corrigiendo', corregirHasta: h + 7, historial: [{ fecha: h - 12, texto: 'Publicado', publicacion: true }, { fecha: h - 3, texto: 'Cerrado para corregir' }] });
+    av('a25', 'e4', 'reparto', 'Reparto de pedidos a domicilio', { tipo: 'fijo', min: 50, max: 50, periodo: 'dia' }, 'Medio tiempo', 'Santiago de Surco', 1, 15,
+      { sinExperiencia: true, estado: 'cerrado', cerradoEl: h - 2, historial: [{ fecha: h - 15, texto: 'Publicado', publicacion: true }, { fecha: h - 2, texto: 'Cerrado' }] });
+    av('a26', 'e2', 'reparto', 'Reparto de materiales en triciclo', { tipo: 'fijo', min: 55, max: 55, periodo: 'dia' }, 'Medio tiempo', 'Comas', 1, 33,
+      { sinExperiencia: true, vence: h + 29, historial: [{ fecha: h - 33, texto: 'Publicado', publicacion: true }, { fecha: h - 3, texto: 'Venció' }, { fecha: h - 1, texto: 'Renovado', publicacion: true }] });
 
     // Un aviso sin preguntas y con una sola opción: sirve para probar «Postular en un toque».
     av('a13', 'e2', 'ferreteria', 'Ayudante de ferretería, medio tiempo', { tipo: 'fijo', min: 900, max: 900, periodo: 'mes' }, 'Medio tiempo', 'Comas', 1, 1, { preguntas: [], sinExperiencia: true });
@@ -165,6 +174,13 @@
     po('q11', 'a9', 'p-demo', 70, 'contratado', 60, ['si'], '', { relacion: { estado: 'cerrada', inicio: h - 60, fin: h - 6, motivo: 'fin_contrato', pidio: 'negocio', pedida: h - 6, cerrada: h - 6, ventanaHasta: h + 8 } });
     po('q12', 'a2', 'p-bruno', 55, 'contratado', 50, ['si', 'si'], '', { relacion: { estado: 'cerrada', inicio: h - 50, fin: h - 4, motivo: 'renuncia', pidio: 'negocio', pedida: h - 4, cerrada: h - 4, ventanaHasta: h + 10 } });
     po('q13', 'a1', 'p-sara', 45, 'contratado', 40, ['si', 'si'], '');
+    // En a24, que se corrige, Ana está en Le interesa y dos siguen esperando respuesta: Carlos y Kevin. En a25 Carlos
+    // recibió «El aviso se cerró»; en a26 lo suyo se leía «terminó su plazo» y quedó así cuando el aviso volvió.
+    po('qe1', 'a24', 'p-ana', 7, 'interesa', 2, ['si'], '');
+    po('qe2', 'a24', 'p-demo', 4, 'nueva', 3, ['si'], '');
+    po('qe3', 'a24', 'p-kevin', 6, 'nueva', null, ['si'], '');
+    po('qe4', 'a25', 'p-demo', 9, 'cerrada', 2, ['si'], '', { vista: null });
+    po('qe5', 'a26', 'p-demo', 8, 'aviso_vencido', 3, ['si'], '', { vista: h - 7 });
 
     function msj(postulacionId, de, haceDias, texto) {
       e.mensajes.push({ id: 'm' + (e.mensajes.length + 1), postulacionId: postulacionId, de: de, fecha: h - haceDias, texto: texto, alerta: alertaDe(texto) });
@@ -176,6 +192,8 @@
     msj('q12', 'sistema', 50, plantilla(D.mensajes.contratado, 'Atención en tienda los fines de semana', 'Panadería Trigo Dorado'));
     msj('q13', 'sistema', 40, plantilla(D.mensajes.contratado, 'Ayudante de panadería (turno de madrugada)', 'Panadería Trigo Dorado'));
     msj('q11', 'sistema', 60, plantilla(D.mensajes.contratado, 'Almacén para la campaña de fiestas', 'Minimarket Don Pancho'));
+    msj('qe1', 'sistema', 2, plantilla(D.mensajes.meInteresa, 'Limpieza del local', 'Panadería Trigo Dorado'));
+    msj('qe4', 'sistema', 2, plantilla(D.mensajes.avisoCerrado, 'Reparto de pedidos a domicilio', 'Minimarket Don Pancho'));
 
     // Opiniones ya hechas por personas que postularon o trabajaron.
     function op(empresaId, n, r) {
@@ -233,7 +251,8 @@
     // a21: hasta el 7-dic-2026 se llamaba «a13», igual que el ayudante de ferretería, y no se podía abrir.
     av('a21', 'e2', 'almacen', 'Almacenero para ferretería', { tipo: 'fijo', min: 1350, max: 1350, periodo: 'mes' }, 'Tiempo completo', 'Comas', 1, 6);
     av('a14', 'e2', 'tienda', 'Vendedor de mostrador', { tipo: 'rango', min: 1300, max: 1500, periodo: 'mes' }, 'Tiempo completo', 'Comas', 2, 12);
-    av('a15', 'e2', 'reparto', 'Reparto de pedidos en moto', { tipo: 'fijo', min: 60, max: 60, periodo: 'dia' }, 'Por turnos', 'Comas', 1, 3);
+    // a15 vence mañana: con el reloj un día adelante, la postulación de Carlos se lee «terminó su plazo» (RF-TAL-23).
+    av('a15', 'e2', 'reparto', 'Reparto de pedidos en moto', { tipo: 'fijo', min: 60, max: 60, periodo: 'dia' }, 'Por turnos', 'Comas', 1, 29);
     av('a16', 'e4', 'caja', 'Cajero de turno noche', { tipo: 'fijo', min: 1500, max: 1500, periodo: 'mes' }, 'Por turnos', 'Santiago de Surco', 2, 3);
     av('a17', 'e4', 'almacen', 'Reponedor de góndolas', { tipo: 'fijo', min: 1300, max: 1300, periodo: 'mes' }, 'Tiempo completo', 'Santiago de Surco', 3, 9);
     av('a18', 'e4', 'limpieza', 'Limpieza del local', { tipo: 'fijo', min: 800, max: 800, periodo: 'mes' }, 'Medio tiempo', 'Santiago de Surco', 1, 14);
@@ -241,7 +260,7 @@
     av('a20', 'e5', 'cocina', 'Cocinero de menú', { tipo: 'rango', min: 1800, max: 2200, periodo: 'mes' }, 'Tiempo completo', 'Cercado de Lima', 1, 20, { estado: 'vencido', vence: h - 2 });
     // Otro aviso de cocina del restaurante: Carlos está en pausa ahí hasta que tenga el requisito que le faltó.
     av('a23', 'e5', 'cocina', 'Ayudante de cocina para la cena', { tipo: 'rango', min: 1300, max: 1450, periodo: 'mes' }, 'Tiempo completo', 'Cercado de Lima', 1, 3);
-    av('a22', 'e1', 'panaderia', 'Repostero para tortas', { tipo: 'rango', min: 1500, max: 1800, periodo: 'mes' }, 'Tiempo completo', 'Los Olivos', 1, 40, { estado: 'cerrado', vence: h - 10 });
+    av('a22', 'e1', 'panaderia', 'Repostero para tortas', { tipo: 'rango', min: 1500, max: 1800, periodo: 'mes' }, 'Tiempo completo', 'Los Olivos', 1, 40, { estado: 'cerrado', cerradoEl: h - 12, vence: h - 10 });
 
     // Postulaciones en volumen: de 4 a 10 por aviso, repartidas en todas las etapas.
     var usados = {};
@@ -297,6 +316,13 @@
     [['qc1', 'a14', 3], ['qc2', 'a17', 2], ['qc3', 'a6', 1], ['qc4', 'a16', 4], ['qc5', 'a15', 5]].forEach(function (x) {
       po(x[0], x[1], 'p-demo', x[2], 'nueva', null, titulos[x[1]].preguntas.map(function () { return 'si'; }), '');
     });
+    // Lo que aceptó cada persona al postular: en la vida real lo guarda A.crearPostulacion; aquí, el aviso de hoy.
+    e.postulaciones.forEach(function (p) { if (!p.acepto) p.acepto = loQueAcepta(titulos[p.avisoId], p.opcionId); });
+    // El minimarket corrigió ayer el aviso de reponedor: cambió el horario y subió el pago. Carlos lo ve lado a lado.
+    var qc2 = e.postulaciones.filter(function (p) { return p.id === 'qc2'; })[0];
+    qc2.acepto = loQueAcepta(titulos.a17, 'o1');
+    qc2.acepto.jornada = 'Por turnos'; qc2.acepto.sueldo.min = qc2.acepto.sueldo.max = 1200;
+    titulos.a17.historial.push({ fecha: h - 1, texto: 'Corregido y publicado', publicacion: false });
 
     // El foco de cada postulación de ejemplo: cuántas tenía abiertas al postular, por área. En la
     // vida real se congela al postular (A.crearPostulacion); aquí se reconstruye con las fechas.
@@ -987,13 +1013,20 @@
   function postulacionesDe(postulanteId) { return estado.postulaciones.filter(function (p) { return p.postulanteId === postulanteId; }); }
   // Ocupa un cupo la postulación que el negocio todavía no respondió y no se cerró sola, salvo la
   // que entró a un aviso que esperaba. Un retiro con «Ya no me interesa» lo devuelve a los 2 días.
+  // La que se lee terminada por su aviso (vencido, o fuera del plazo para corregir) ya no ocupa: se lee
+  // con la hora, sin que nada corra (RF-TAL-23).
   function ocupaCupo(p) {
     if (p.sinCupo) return false;
-    if (p.etapa === 'nueva') return estado.hoy - p.fecha < D.parametros.plazoRespuestaDias;
+    if (p.etapa === 'nueva') return lecturaDe(p) === 'nueva' && estado.hoy - p.fecha < D.parametros.plazoRespuestaDias;
     if (p.etapa === 'retirada' && p.retiro) return p.retiro.cupoVuelve > estado.hoy;
     return false;
   }
-  function cuandoVuelve(p) { return p.etapa === 'retirada' ? p.retiro.cupoVuelve : p.fecha + D.parametros.plazoRespuestaDias; }
+  // Lo primero que llegue: el plazo de respuesta, el vencimiento del aviso o el fin del plazo para corregir.
+  function cuandoVuelve(p) {
+    if (p.etapa === 'retirada') return p.retiro.cupoVuelve;
+    var a = aviso(p.avisoId);
+    return Math.min(p.fecha + D.parametros.plazoRespuestaDias, a.vence, a.estado === 'corrigiendo' ? a.corregirHasta : Infinity);
+  }
   function cuposDe(postulanteId) {
     var abiertas = postulacionesDe(postulanteId).filter(ocupaCupo);
     var vuelve = abiertas.map(cuandoVuelve).sort(function (a, b) { return a - b; })[0];
@@ -1038,6 +1071,7 @@
       mensaje: o.mensaje || '', etapa: 'nueva', vista: null, movida: estado.hoy, historial: [{ fecha: estado.hoy, etapa: 'nueva' }],
       nota: { asistio: null }, opinada: false, cv: o.cv || null, documentos: o.documentos || [], opcionId: o.opcionId,
       foco: focoAlPostular(o.postulanteId, o.avisoId), sinCupo: !gastaCupo(o.postulanteId, o.avisoId),
+      acepto: loQueAcepta(aviso(o.avisoId), o.opcionId),
     };
     estado.postulaciones.push(p);
     consumirInvitacion(o.postulanteId, o.avisoId);
@@ -1096,15 +1130,25 @@
     if (!x) return '';
     return (x.paraElNegocio || x.texto) + (m.clave === 'requisito' && m.requisito ? ': ' + m.requisito.charAt(0).toLowerCase() + m.requisito.slice(1) : '');
   }
+  // La entrevista que todavía no ocurre: la propuesta y la aceptada cuya hora no llegó. La que ya pasó queda como está.
+  function citaVigente(p) {
+    var en = p.entrevista;
+    return !!en && (en.situacion === 'propuesta' || (en.situacion === 'aceptada' && !citaYaPaso(en)));
+  }
+  // Responder después de Me interesa cancela la entrevista vigente igual que cuando la cancela el negocio: si es
+  // tarde, cuenta para su sello «Cumple sus citas» (RF-TAL-12, RF-TAL-14). Devuelve cómo se canceló, o null.
+  function cancelarCitaVigente(p) { return citaVigente(p) ? cancelarCita(p, 'negocio', D.mensajes.citaCanceladaAlResponder) : null; }
   // ✕ Esta vez no, con su motivo en el mismo gesto. El cupo de la persona vuelve.
   function descartar(p, motivoClave, requisito) {
     var a = aviso(p.avisoId), e = empresa_(a.empresaId);
+    cancelarCitaVigente(p);
     p.motivo = { clave: motivoClave, requisito: motivoClave === 'requisito' ? requisito : null };
     moverEtapa(p, 'descartado', mensajeDeDescarte(p.motivo, a, e.nombre));
   }
   // ★ Para la próxima: la persona decide si entra a la lista de reserva. No deja pausa.
   function paraOtraOportunidad(p) {
     var a = aviso(p.avisoId);
+    cancelarCitaVigente(p);
     p.reserva = { estado: 'ofrecida', desde: estado.hoy, hasta: estado.hoy + C.diasListaDeReserva };
     moverEtapa(p, 'reserva', plantilla(D.mensajes.otraOportunidad, a.titulo, empresa_(a.empresaId).nombre));
   }
@@ -1380,12 +1424,14 @@
   }
   function confirmarCita(p) { p.entrevista.confirmada = estado.hoy; agregarMensaje(p.id, 'sistema', postulante(p.postulanteId).nombre + ' confirmó que va a la entrevista.'); }
   // Devuelve cómo se canceló: 'gratis', 'emergencia' o 'tarde' (pesa la mitad de no ir).
-  function cancelarCita(p, quien) {
+  // texto: el mensaje para la persona, si no es el de siempre (al responderle, no hay otros horarios que proponer).
+  function cancelarCita(p, quien, texto) {
     var en = p.entrevista, per = postulante(p.postulanteId), como;
     if (quien === 'negocio') {
       como = en.hora && horasParaLaCita(en) < horasSinCosto(en) ? 'tarde' : 'gratis';
       en.situacion = como === 'tarde' ? 'cancelada_tarde_negocio' : 'cancelada_negocio';
-      agregarMensaje(p.id, 'sistema', 'El negocio canceló la cita. Le propondrá otros horarios o le escribirá por aquí.');
+      en.alResponder = !!texto;
+      agregarMensaje(p.id, 'sistema', texto || 'El negocio canceló la cita. Le propondrá otros horarios o le escribirá por aquí.');
       return como;
     }
     if (!en.hora || horasParaLaCita(en) >= horasSinCosto(en)) como = 'gratis';
@@ -1668,7 +1714,8 @@
     var q = estado.postulaciones.filter(function (x) { return x.avisoId === a.id && x.postulanteId === postulanteId && ['retirada', 'contratado'].indexOf(x.etapa) === -1; })[0];
     if (!q) {
       q = { id: nuevoId('q'), avisoId: a.id, postulanteId: postulanteId, fecha: estado.hoy, respuestas: [], mensaje: '', etapa: 'interesa', vista: estado.hoy, movida: estado.hoy,
-        historial: [{ fecha: estado.hoy, etapa: 'interesa' }], nota: { asistio: null }, opinada: false, cv: null, documentos: [], opcionId: pFalta.opcionId, origen: 'reemplazo' };
+        historial: [{ fecha: estado.hoy, etapa: 'interesa' }], nota: { asistio: null }, opinada: false, cv: null, documentos: [], opcionId: pFalta.opcionId, origen: 'reemplazo',
+        acepto: loQueAcepta(a, pFalta.opcionId) };
       estado.postulaciones.push(q);
     }
     var hora = pd.hora || D.proximoPaso.horaPrimerDiaPorDefecto;
@@ -1918,14 +1965,22 @@
   function nuevoId(prefijo) { estado.siguiente += 1; return prefijo + estado.siguiente; }
 
   // ---------- Las reglas que corren solas ----------
-  // 1. El aviso vence a los N días. Sus postulaciones abiertas se cierran con mensaje.
-  // 2. La postulación nueva que nadie movió en el plazo se cierra con un mensaje amable.
+  // 1. El aviso vence a los N días. Lo que sus postulaciones sin respuesta leen no lo escribe esta regla: se lee
+  //    con la hora (lecturaDe), para que nada dependa de que algo corra (RF-TAL-23).
+  // 2. La postulación nueva que nadie movió en el plazo se cierra con un mensaje amable, salvo que su aviso haya
+  //    terminado antes: entonces ya se lee terminada.
   function aplicarReglas() {
     var h = estado.hoy;
     estado.avisos.forEach(function (a) {
       if (a.estado === 'activo' && a.vence <= h) {
         a.estado = 'vencido';
         a.historial.push({ fecha: a.vence, texto: 'Venció' });
+      }
+      // Lo cerrado para corregir que no se publicó en su plazo queda cerrado desde ese día. A quien esperaba no se
+      // le escribe: su postulación ya se lee cerrada (lecturaDe).
+      if (a.estado === 'corrigiendo' && a.corregirHasta <= h) {
+        a.estado = 'cerrado'; a.cerradoEl = a.corregirHasta;
+        a.historial.push({ fecha: a.corregirHasta, texto: 'No se publicó a tiempo' });
       }
     });
     aplicarReglasDePrimerDia();
@@ -1939,15 +1994,108 @@
         var ai = aviso(p.avisoId);
         moverEtapa(p, 'sin_decision', plantilla(D.mensajes.sinDecision, ai.titulo, empresa_(ai.empresaId).nombre));
       }
-      if (p.etapa !== 'nueva') return;
-      var a = aviso(p.avisoId);
-      if (a.estado === 'cerrado') {
-        moverEtapa(p, 'cerrada', plantilla(D.mensajes.avisoCerrado, a.titulo, empresa_(a.empresaId).nombre));
-      } else if (h - p.fecha >= D.parametros.plazoRespuestaDias) {
-        moverEtapa(p, 'sin_respuesta', D.mensajes.sinRespuesta);
-      }
+      if (p.etapa !== 'nueva' || h - p.fecha < D.parametros.plazoRespuestaDias) return;
+      var fin = finDeLaEspera(p);
+      if (fin === null || p.fecha + D.parametros.plazoRespuestaDias < fin) moverEtapa(p, 'sin_respuesta', D.mensajes.sinRespuesta);
     });
   }
+  // ---------- Cerrar, corregir y volver a publicar un aviso (RF-TAL-23) ----------
+  // Lo que se lee terminado por su aviso: el negocio lo cerró, o el aviso venció, sin haberle respondido.
+  var TERMINADAS = ['cerrada', 'aviso_vencido'];
+  // Se corrige mientras no pasa su plazo: quien postuló sigue esperando y nadie recibe nada.
+  function seCorrige(a) { return a.estado === 'corrigiendo' && a.corregirHasta > estado.hoy; }
+  // El día en que terminó el aviso de una postulación, o null si sigue abierto o se está corrigiendo.
+  function finDeLaEspera(p) {
+    var a = aviso(p.avisoId), h = estado.hoy;
+    if (a.estado === 'cerrado') return a.cerradoEl != null ? a.cerradoEl : a.vence;
+    if (a.estado === 'corrigiendo') return a.corregirHasta <= h ? a.corregirHasta : null;
+    return a.vence <= h ? a.vence : null;
+  }
+  // Lo que se lee de una postulación con la hora: la que espera respuesta de un aviso que terminó se lee terminada,
+  // sin que nada la mueva. Si su plazo de respuesta acabó antes que el aviso, se lee sin respuesta.
+  function lecturaDe(p) {
+    if (p.etapa !== 'nueva') return p.etapa;
+    var fin = finDeLaEspera(p);
+    if (fin === null) return 'nueva';
+    if (p.fecha + D.parametros.plazoRespuestaDias < fin) return 'sin_respuesta';
+    return aviso(p.avisoId).estado === 'vencido' ? 'aviso_vencido' : 'cerrada';
+  }
+  // Lo leído se fija cuando el aviso vuelve a publicarse o la persona lo quita de su lista: con la fecha en que terminó.
+  function fijarLectura(p) {
+    var lee = lecturaDe(p);
+    if (p.etapa !== 'nueva' || lee === 'nueva') return;
+    var fin = finDeLaEspera(p);
+    p.etapa = lee; p.movida = fin;
+    p.historial.push({ fecha: fin, etapa: lee });
+  }
+  // Quienes siguen esperando la respuesta del negocio, y quienes están en Le interesa o Entrevista.
+  function sinRespuestaDeAviso(a) { return postulacionesDeAviso(a.id).filter(function (p) { return lecturaDe(p) === 'nueva'; }); }
+  function enProcesoDeAviso(a) { return postulacionesDeAviso(a.id).filter(function (p) { return p.etapa === 'interesa' || p.etapa === 'entrevista'; }); }
+  // Cerrar pide el motivo. 'termino': quienes esperan respuesta reciben «El aviso se cerró» y su cupo vuelve; Le
+  // interesa y Entrevista siguen. 'corregir': nadie recibe nada y se publica otra vez sin gastar hasta corregirHasta,
+  // que nunca pasa del vencimiento. La confirmación y el cierre cuentan con la misma lista (sinRespuestaDeAviso).
+  // Devuelve a quiénes se avisó, o null si el aviso ya no se podía cerrar así (otra pestaña, dos toques).
+  function cerrarAviso(a, motivo) {
+    var h = estado.hoy;
+    if (motivo === 'corregir') {
+      if (a.estado !== 'activo') return null;
+      a.estado = 'corrigiendo';
+      a.corregirHasta = Math.min(h + D.parametros.diasParaCorregir, a.vence);
+      a.historial.push({ fecha: h, texto: 'Cerrado para corregir' });
+      return [];
+    }
+    if (a.estado !== 'activo' && !seCorrige(a)) return null;
+    var e = empresa_(a.empresaId), avisadas = sinRespuestaDeAviso(a);
+    a.estado = 'cerrado'; a.cerradoEl = h;
+    a.historial.push({ fecha: h, texto: 'Cerrado' });
+    avisadas.forEach(function (p) { moverEtapa(p, 'cerrada', plantilla(D.mensajes.avisoCerrado, a.titulo, e.nombre)); });
+    return avisadas;
+  }
+  // Publicar lo corregido dentro del plazo no gasta una publicación y conserva su fecha y su vencimiento: quien
+  // esperaba sigue esperando. Las opciones guardan su id, y así se compara lo que aceptó cada persona.
+  function publicarCorreccion(a, datos) {
+    if (!seCorrige(a)) return false;
+    ['titulo', 'descripcion', 'tareas', 'requisitos', 'preguntas', 'opciones', 'lugar', 'nocturno', 'sinExperiencia', 'contrato'].forEach(function (k) { if (k in datos) a[k] = datos[k]; });
+    conPrimeraOpcion(a);
+    a.estado = 'activo'; a.corregirHasta = null;
+    a.historial.push({ fecha: estado.hoy, texto: 'Corregido y publicado', publicacion: false });
+    return true;
+  }
+  // Volver a publicar un aviso que terminó es renovarlo: lo que ya se leía terminado queda así, y esas personas pueden
+  // postular de nuevo. Lo que se corrige dentro de su plazo no se renueva: se publica con publicarCorreccion.
+  function renovarAviso(a, pagada, ciclo) {
+    postulacionesDeAviso(a.id).forEach(fijarLectura);
+    a.estado = 'activo'; a.vence = estado.hoy + D.parametros.duracionAvisoDias; a.corregirHasta = null;
+    a.historial.push({ fecha: estado.hoy, texto: 'Renovado', publicacion: true, pagada: pagada, ciclo: ciclo });
+  }
+  // La postulación de la persona que todavía cuenta en el aviso. Lo que se leyó terminado no cuenta: si el aviso se
+  // publica otra vez, puede postular de nuevo (decisión 5 del plan de R8).
+  function postulacionVigente(postulanteId, avisoId) {
+    return estado.postulaciones.filter(function (p) { return p.avisoId === avisoId && p.postulanteId === postulanteId && TERMINADAS.indexOf(lecturaDe(p)) === -1; }).pop() || null;
+  }
+  // Quitar de su lista lo que su aviso terminó: conserva lo que se leyó, vacía lo que envió y no impide postular otra vez.
+  function quitarDeLaLista(p) {
+    if (TERMINADAS.indexOf(lecturaDe(p)) === -1 || p.quitada) return false;
+    fijarLectura(p);
+    p.quitada = estado.hoy; p.cv = null; p.documentos = []; p.mensaje = '';
+    return true;
+  }
+  // Lo que aceptó al postular: el aviso y la opción que eligió, tal como estaban ese día.
+  function loQueAcepta(a, opcionId) {
+    var o = opcionDe(a, opcionId);
+    return { titulo: a.titulo, opcionId: o.id, tipo: o.tipo, jornada: o.jornada, sueldo: JSON.parse(JSON.stringify(o.sueldo)), distrito: a.lugar.distrito, modalidad: a.lugar.modalidad };
+  }
+  // Lo que cambió del aviso desde que postuló, por la opción que eligió (decisión 7). Una opción que ya no está
+  // se dice entera: ahora es null.
+  function cambiosDesdeQuePostulo(p) {
+    if (!p.acepto) return [];
+    var a = aviso(p.avisoId), o = opcionesDe(a).filter(function (x) { return x.id === p.acepto.opcionId; })[0], antes = p.acepto;
+    if (!o) return [{ clave: 'opcion', antes: antes, ahora: null }];
+    var ahora = loQueAcepta(a, o.id);
+    return ['titulo', 'tipo', 'jornada', 'sueldo', 'distrito', 'modalidad'].filter(function (k) { return JSON.stringify(antes[k]) !== JSON.stringify(ahora[k]); })
+      .map(function (k) { return { clave: k, antes: antes[k], ahora: ahora[k] }; });
+  }
+
   function moverEtapa(p, etapa, textoSistema) {
     p.etapa = etapa;
     p.movida = estado.hoy;
@@ -2417,6 +2565,9 @@
     resumenDeOpiniones: resumenDeOpiniones, avisosActivosDe: avisosActivosDe, cupoDelMes: cupoDelMes,
     cicloActual: cicloActual, suscripcionSiguiente: suscripcionSiguiente, planPorClave: planPorClave,
     invitar: invitar, invitacionDe: invitacionDe, invitacionesDeEmpresa: invitacionesDeEmpresa, consumirInvitacion: consumirInvitacion, responderInvitacion: responderInvitacion,
+    TERMINADAS: TERMINADAS, seCorrige: seCorrige, finDeLaEspera: finDeLaEspera, lecturaDe: lecturaDe, sinRespuestaDeAviso: sinRespuestaDeAviso, enProcesoDeAviso: enProcesoDeAviso,
+    cerrarAviso: cerrarAviso, publicarCorreccion: publicarCorreccion, renovarAviso: renovarAviso, postulacionVigente: postulacionVigente, quitarDeLaLista: quitarDeLaLista,
+    cambiosDesdeQuePostulo: cambiosDesdeQuePostulo, citaVigente: citaVigente, cancelarCitaVigente: cancelarCitaVigente,
     plantilla: plantilla, tieneFrase: tieneFrase, rucConFormaValida: rucConFormaValida, normalizar: normalizar,
     verificada: verificada, conRuc: conRuc, enRevision: enRevision, consultarRuc: consultarRuc, cotejarRuc: cotejarRuc, esRucDePersona: esRucDePersona,
     opcionesDe: opcionesDe, opcionDe: opcionDe, minimoLegal: minimoLegal, conPrimeraOpcion: conPrimeraOpcion,

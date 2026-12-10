@@ -295,6 +295,8 @@
 .vitrina .panel__cuerpo { flex: 1; overflow: auto; padding: var(--s-5); display: flex; flex-direction: column; gap: var(--s-5); }
 .vitrina .panel__pie { padding: var(--s-3) var(--s-5); border-top: 1px solid var(--borde); display: flex; gap: var(--s-3); align-items: center; background: var(--fondo); }
 .vitrina .panel__pie .btn-1 { flex: 1; }
+.vitrina .dialogo { position: absolute; left: 50%; top: 8%; transform: translateX(-50%); width: min(600px, calc(100% - 32px)); background: var(--tarjeta); border: 1px solid var(--borde); border-radius: var(--r-card); box-shadow: var(--sombra-flota); display: flex; flex-direction: column; max-height: 84%; overflow: hidden; animation: v-baja var(--m-panel) var(--ease); font-family: var(--f-texto); }
+.vitrina .dialogo .panel__enc { border-bottom: 1px solid var(--borde); }
 .vitrina .vacio { padding: var(--s-6) var(--s-4); text-align: center; color: var(--texto-2); display: grid; gap: var(--s-3); justify-items: center; }
 .vitrina .pagina-angosta { max-width: 880px; }
 .vitrina .pagina-entrar { max-width: 520px; padding-top: var(--s-7); }
@@ -303,11 +305,14 @@
 .vitrina .rejilla-av { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: var(--s-3); }
 .vitrina .fila-botones { display: flex; align-items: center; gap: var(--s-4); flex-wrap: wrap; }
 .vitrina .fichas-casillas { display: flex; flex-wrap: wrap; gap: var(--s-2) var(--s-5); }
+.vitrina .opciones { border: 0; padding: 0; margin: 0; display: grid; gap: var(--s-2); }
 .vitrina .casilla input[type="radio"] { border-radius: 50%; }
 .vitrina .casilla input[type="radio"]::before { width: 8px; height: 8px; border: 0; border-radius: 50%; background: var(--tarjeta); rotate: 0deg; translate: 0 0; }
 .vitrina .casilla input:disabled, .vitrina .casilla input:disabled + span { opacity: .45; cursor: not-allowed; }
 .vitrina .o-sep { display: flex; align-items: center; gap: var(--s-3); color: var(--texto-3); font-size: var(--t-small); }
 .vitrina .o-sep::before, .vitrina .o-sep::after { content: ""; flex: 1; height: 1px; background: var(--borde); }
+.vitrina .lee { background: var(--superficie); border-color: transparent; box-shadow: none; padding: var(--s-4); display: grid; gap: var(--s-1); }
+.vitrina .lee p { font-size: 15px; }
 .vitrina .cuenta-t { font-family: var(--f-cifra); font-variant-numeric: tabular-nums; font-weight: 500; font-size: 17px; }
 .vitrina .fila-c { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: var(--s-3); align-items: center; padding: var(--s-4) var(--s-5); }
 .vitrina .fila-c b { font-weight: 500; }
@@ -387,6 +392,7 @@
   .vitrina .ocultar-cel { display: none !important; }
   .vitrina .dato { grid-template-columns: minmax(0, 1fr); gap: 0; }
   .vitrina .panel { width: 100%; animation-name: v-entra-abajo; }
+  .vitrina .dialogo { top: auto; bottom: 0; transform: none; left: 0; width: 100%; max-height: 92%; border-radius: var(--r-card) var(--r-card) 0 0; animation-name: v-entra-abajo; }
   .vitrina .pie-det { margin: 0 calc(var(--s-4) * -1); padding: var(--s-3) var(--s-4); }
   .vitrina .pie-det .fin { flex: 1; }
   .vitrina .pie-det .fin .btn-1 { flex: 1; }
@@ -479,8 +485,8 @@
 /* ---------- Lo que solo producción necesita ---------- */
 /* El cuerpo de la maqueta: sus letras y su fondo. En producción la vitrina no es toda la página. */
 .vitrina { background: var(--fondo); color: var(--tinta); font: 400 var(--t-body)/1.55 var(--f-texto); -webkit-font-smoothing: antialiased; }
-/* Los paneles de la maqueta viven en una capa fuera de su marco (#fuera); aquí, fijos sobre la ventana. */
-.vitrina .velo, .vitrina .panel { position: fixed; z-index: 40; }
+/* Los paneles y los diálogos de la maqueta viven en una capa fuera de su marco (#fuera); aquí, fijos sobre la ventana. */
+.vitrina .velo, .vitrina .panel, .vitrina .dialogo { position: fixed; z-index: 40; }
 /* Al cambiar un filtro se vuelve a dibujar la lista: el panel ya abierto no vuelve a entrar. */
 .vitrina .velo.quieto, .vitrina .panel.quieto { animation: none; }
 /* Lo que se predice al escribir en el buscador cae bajo su campo, encima de la lista. */

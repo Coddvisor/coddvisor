@@ -449,6 +449,10 @@ select:where(:not(.vitrina *)) {
 .boton-icono:hover { background: var(--superficie); }
 .boton-icono .icono { width: 20px; height: 20px; }
 dialog:has(.dialogo-cv) { width: min(56rem, calc(100% - var(--espacio-5))); max-width: none; }
+/* Un diálogo de la vitrina (R8): el <dialog> solo da la capa de arriba, el foco y Escape. Lo que se ve es el velo y
+   la tarjeta de la maqueta (vitrina.css). */
+dialog.capa-vitrina { padding: 0; border: 0; border-radius: 0; background: transparent; box-shadow: none; width: 100%; height: 100%; max-width: none; max-height: none; overflow: hidden; }
+dialog.capa-vitrina::backdrop { background: transparent; backdrop-filter: none; }
 .dialogo-cv .fila { margin-top: var(--espacio-3); }
 .visor-cv.visor-grande { height: min(70vh, 40rem); }
 .visor-cv { display: block; width: 100%; height: 34rem; border: var(--linea) solid var(--borde); border-radius: 14px; background: var(--superficie); margin-top: var(--espacio-3); }
