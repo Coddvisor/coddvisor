@@ -1,4 +1,4 @@
-# R9 El entorno de prueba de Talento: el plan
+# R9 La base de Talento y su apertura cerrada: el plan
 
 Autor: FE
 Fecha: 2026-12-08
@@ -6,6 +6,10 @@ Aprobó: FE, 2026-12-09
 
 La especificación: `especificacion.md`, en esta carpeta. La decisión de dónde
 corre Talento: `../../propuestas/talento.md`, «dónde corre Talento (R9)».
+El 10-dic-2026 la ronda dejó el entorno de prueba aparte y pasó a montar
+Talento en su propia base, con una apertura cerrada (decisiones 14 y 15, y
+`talento.md`, «la apertura cerrada (R9)»). Lo que cambió se marca con esa
+fecha.
 Cada dato lleva cómo se sabe: **[código]**, leído en el repositorio;
 **[proveedor]**, de la documentación de Supabase, SUNAT, Google o GitHub, que
 se confirma al construir; **[estimado]**, una cuenta propia.
@@ -29,7 +33,8 @@ Lo que encontró el recorrido del código antes de planear:
    `postgres:17.12`, donde no existen pgmq, pg_cron ni pg_net [código].
 6. La siembra del ensayo da por bueno el RUC 99 sin consultar
    (`aplicaciones/servidor/src/ensayo.ts:235`). Con la consulta real, la
-   revisión de las 24 horas lo pausaría al día siguiente [código].
+   revisión de las 24 horas lo pausaría al día siguiente [código]. Desde el
+   10-dic-2026, esa siembra se borra (T26).
 7. El servidor no revisa hoy el secreto del repartidor; `empleo.md` diseña un
    404 y el servicio del sistema responde 403 [código].
 8. Las copias son semanales, no de cada noche (`copias-de-respaldo.yml`)
@@ -46,21 +51,22 @@ Lo que encontró el recorrido del código antes de planear:
 | A | El servidor como función de Supabase: un arranque delgado y un solo archivo empaquetado desde el árbol de pnpm, con las mismas versiones que prueba `pnpm-lock.yaml` | `aplicaciones/servidor/src/edge/talento.ts`, `vite.edge.config.ts`, `supabase/config.toml` | RNF-SEG-01, RNF-PRI-04 |
 | B | La puerta del servidor: sin `x-coddvisor-repartidor` responde 403 antes de abrir la base; la IP sale de `x-coddvisor-ip` y solo se cree con el secreto; las conexiones por copia del motor son un dato | `aplicaciones/servidor/src/puerta.ts`, `src/edge/servir.ts`, `entorno.ts` | RNF-SEG-01 |
 | C | `Buffer` se importa de `node:buffer` (ordenar) | Los tres archivos del hallazgo 2 | RNF-SEG-01 |
-| D | El repartidor que ya existe suma una dirección Talento opcional, con su función, su secreto y `x-region`; el panel pasa a ser opcional. Talento de prueba se despliega como un Worker aparte | `sistema/aplicaciones/repartidor/`, `sistema/herramientas/repartidor/despliegue.ts` | RNF-SEG-01, RNF-PRI-04 |
+| D | El repartidor que ya existe suma una dirección Talento opcional, con su función, su secreto y `x-region`; el panel pasa a ser opcional. Talento se despliega como un Worker aparte, en una dirección provisional hasta abrir | `sistema/aplicaciones/repartidor/`, `sistema/herramientas/repartidor/despliegue.ts` | RNF-SEG-01, RNF-PRI-04 |
 | E | La cola en la base: pgmq como esquema de proveedor, con su SQL tal cual y su versión fija, y el esquema `cola`, solo de funciones (`encolar`, `tomar`, `terminar`, `reintentar`, `abandonar`, `hay_pendientes`) | Migración nueva en `paquetes/base/migraciones/`, `paquetes/base/verificador.ts`, `candado.ts` | RF-TAL-04, RF-TAL-20, RNF-PRO-05 |
 | F | El trabajador sobre `cola.*`, sin tocar el puerto `ColaDeTrabajos`, y su arranque como función `trabajos`, con su propio secreto | `aplicaciones/servidor/src/trabajos.ts` (se reescribe), `src/edge/trabajos.ts` | RF-TAL-04, RF-TAL-20 |
 | G | El reloj: un guion de plataforma prende pg_cron y pg_net, guarda en Vault la dirección y el secreto de `trabajos`, programa las horas que ya declara `trabajosDeEmpleo().cada`, despierta cada 5 minutos solo si hay pendientes y limpia cada semana su registro | `aplicaciones/servidor/src/programar-trabajos.ts` | RF-TAL-04, RF-TAL-20, RNF-PRO-05, RNF-PRI-04 |
 | H | pg-boss se va: una migración `-- contraer:` quita el esquema `trabajos`; el rol `coddvisor_trabajos` sigue | Migración nueva, `pnpm-workspace.yaml`, `aplicaciones/servidor/package.json` | RNF-PRO-05 |
-| I | El padrón en la base: `control.padron_bloque` y `control.padron_carga` (clase `control`), el rol `coddvisor_padron`, las funciones de carga y `situacion_en_padron`, y `nucleo.es_base_de_prueba()` | Migración nueva; `ensayo.ts` lee la marca con esa función | RF-TAL-04, RNF-PRI-04 |
-| J | Lo del Perú: leer una línea de SUNAT, su tramo, su número y su estado en 2 bits; los días que vale el padrón como dato del país con fecha; la consulta como implementación de `ConsultaDeIdentificadorTributario`, con la regla de los 99 | `paquetes/paises/pe/padron.ts`, `consulta-del-padron.ts` | RF-TAL-04 |
+| I | El padrón en la base: `control.padron_bloque` y `control.padron_carga` (clase `control`), el rol `coddvisor_padron`, las funciones de carga y `situacion_en_padron` | Migración nueva | RF-TAL-04, RNF-PRI-04 |
+| J | Lo del Perú: leer una línea de SUNAT, su tramo, su número y su estado en 2 bits; los días que vale el padrón como dato del país con fecha; la consulta como implementación de `ConsultaDeIdentificadorTributario` | `paquetes/paises/pe/padron.ts`, `consulta-del-padron.ts` | RF-TAL-04 |
 | K | La carga de cada día y la vigía: la cola sin pendientes viejos, el vaciado reciente, el tamaño de la base y el padrón vigente | `aplicaciones/servidor/src/cargar-padron.ts`, `medir-padron.ts`, `.github/workflows/padron-sunat.yml` | RF-TAL-04, RF-TAL-20 |
-| L | La herramienta que migra una base real del monorepo, con su registro de huellas, «solo mirar» y la siembra del Perú; un entorno de GitHub nuevo, `talento-prueba` | Migración `control.migracion_aplicada`, `paquetes/base/migrar.ts`, `.github/workflows/migraciones-talento.yml` | RNF-PRO-05 |
-| M | El despliegue de la web, las dos funciones, sus secretos y el Worker; se niega si el proyecto no está en sa-east-1 | `.github/workflows/desplegar-talento-prueba.yml` | RNF-PRI-04, RNF-SEG-01 |
-| N | Preparar la base de prueba por un flujo revisado: la marca, las altas, quién atiende la cola, las claves de los roles de entrada y la llave del portero; se niega si el proyecto no es el de prueba | `aplicaciones/servidor/src/preparar-entorno-de-prueba.ts`, `.github/workflows/preparar-talento-prueba.yml` | RNF-PRO-05, RNF-SEG-05 |
-| O | La copia de cada noche, cifrada y restaurada en una base aparte, sin los datos del padrón ni de su carga | `sistema/herramientas/copias/configuracion.mjs`, `.github/workflows/copias-de-respaldo.yml` | RNF-PRI-04 |
-| P | El asistente de IA solo lee: el conector de Supabase va con `--read-only` y la referencia del proyecto de prueba, y una prueba lo exige | `.mcp.json`, `.claude/settings.json`, `herramientas/conector-solo-lectura.test.ts` | RNF-SEG-05 |
-| Q | Dos negocios en el motor y contra la base de prueba real | `aplicaciones/servidor/pruebas/motor/`, `pruebas/aislamiento.test.ts` | RNF-SEG-01 |
+| L | La herramienta que migra una base real del monorepo, con su registro de huellas, «solo mirar» y la siembra del Perú; un entorno de GitHub nuevo, `talento` | Migración `control.migracion_aplicada`, `paquetes/base/migrar.ts`, `.github/workflows/migraciones-talento.yml` | RNF-PRO-05 |
+| M | El despliegue de la web, las dos funciones, sus secretos y el Worker; se niega si el proyecto no está en sa-east-1 | `.github/workflows/desplegar-talento-real.yml` | RNF-PRI-04, RNF-SEG-01 |
+| N | Preparar la base de Talento por un flujo revisado: las cuentas invitadas, quién atiende la cola, las claves de los roles de entrada y la llave del portero; se niega si el proyecto no es el de Talento | `aplicaciones/servidor/src/preparar-talento.ts`, `.github/workflows/preparar-talento.yml` | RNF-PRO-05, RNF-SEG-05 |
+| O | La copia de cada noche, cifrada y restaurada en una base desechable, sin los datos del padrón ni de su carga | `sistema/herramientas/copias/configuracion.mjs`, `.github/workflows/copias-de-respaldo.yml` | RNF-PRI-04 |
+| P | El asistente de IA solo lee: el conector de Supabase va con `--read-only` y la referencia del proyecto de Talento, y una prueba lo exige | `.mcp.json`, `.claude/settings.json`, `herramientas/conector-solo-lectura.test.ts` | RNF-SEG-05 |
+| Q | Dos negocios en el motor y contra la base de Talento, sin dejar filas escritas | `aplicaciones/servidor/pruebas/motor/`, `pruebas/aislamiento.test.ts` | RNF-SEG-01 |
 | R | Los documentos (T20, T32 y T47) | `arquitectura/`, `CLAUDE.md`, `.claude/` | RNF-PRO-05, RF-TAL-04, RNF-SEG-05 |
+| S | El guion de los datos inventados del ensayo se borra, a la vista, con sus dos pruebas y su atajo (10-dic-2026) | `aplicaciones/servidor/src/ensayo.ts`, `sembrar-ensayo.ts`, `ensayo-datos.json`, `pruebas/ensayo.test.ts`, `pruebas/ensayo-revision.test.ts`, `package.json` | RF-TAL-04 |
 
 **Módulos.** `empleo` no cambia ni suma dependencias. El padrón (por
 `pais_codigo` y tramo) y el esquema `cola` son infraestructura de
@@ -71,25 +77,32 @@ negocio no personaliza nada: la regla del RUC es de confianza y de ley.
 
 ### Lo que hace un administrador
 
-No son tareas de código. Van antes de desplegar (solicitud 4):
+No son tareas de código. Van antes de desplegar (solicitud 4). Cambiaron el
+10-dic-2026: se hacen una sola vez, para la base de Talento, y no para un
+entorno de prueba.
 
-- A1. Crear la organización gratis y el proyecto `coddvisor-talento-prueba`
-  en sa-east-1. Conviene que sea de otra cuenta de Supabase, para que su
-  llave no alcance producción.
-- A2. Crear el entorno de GitHub `talento-prueba`, solo para `main`, con sus
+- A1. Crear el proyecto `coddvisor-talento` en sa-east-1, en la organización
+  de Supabase del plan Pro que ya se paga. Suma unos USD 10 al mes: lo decide
+  y lo crea un administrador. Nunca en el proyecto de otro sistema.
+- A2. Crear el entorno de GitHub `talento`, solo para `main`, con sus
   variables (la referencia del proyecto, el origen, la región) y sus secretos
-  (la llave de Supabase, la conexión para migrar en modo sesión, la llave de
-  Cloudflare, el cliente de Google, los correos del ensayo y el de la cola).
-- A3. El subdominio de prueba en Cloudflare.
+  (la llave de Supabase limitada a ese proyecto, la conexión para migrar en
+  modo sesión, la llave de Cloudflare, el cliente de Google y el correo de la
+  cola).
+- A3. La dirección provisional en Cloudflare, un subdominio que no se
+  anuncia.
 - A4. El cliente de Google publicado, solo con `openid`, `email` y `profile`,
-  con su origen y su regreso en el subdominio de prueba.
-- A5. Elegir las diez cuentas y a quien atiende la cola. No entran al
-  repositorio.
-- A6. Un integrante de solo lectura en la organización gratis, que crea la
-  llave del conector de IA.
+  con su origen y su regreso en la dirección provisional. Al abrir se suma
+  talento.coddvisor.com.
+- A5. Elegir quien atiende la cola y los negocios y las cuentas del equipo
+  que hacen el otro lado del ensayo. Los participantes se eligen e invitan
+  después, cuando está lo legal de D1. Nada de esto entra al repositorio.
+- A6. La llave del conector de IA, de solo lectura y limitada al proyecto de
+  Talento [proveedor]. Si la organización guarda otros proyectos, ninguna
+  llave de Talento los alcanza.
 - A7. La conexión de la copia en el entorno `copias`.
-- A8. Mirar el panel la primera semana, por si avisa una pausa.
-- A9. Revisar el cobro del mes siguiente.
+- A8. Revisar el cobro del mes siguiente: trae la base de Talento y nada más
+  nuevo.
 
 ## Decisiones
 
@@ -171,12 +184,12 @@ No son tareas de código. Van antes de desplegar (solicitud 4):
 **3. El repartidor que ya existe suma una dirección, y cada entorno se
 despliega aparte.**
 - Se decidió: el mismo código, con una dirección Talento opcional, como se
-  sumó la comunidad. Talento de prueba es un Worker aparte con sus variables.
+  sumó la comunidad. Talento es un Worker aparte con sus variables.
   Lo eligió la fundadora el 9-dic-2026, sabiendo que toca el código que hoy
   sirve a app.coddvisor.com.
 - Se descartó: un repartidor nuevo en el monorepo, que serían dos para el
-  mismo contrato. Y sumar Talento de prueba al Worker de app.coddvisor.com:
-  una configuración de prueba quedaría dentro de producción.
+  mismo contrato. Y sumar Talento al Worker de app.coddvisor.com: un
+  producto nuevo quedaría dentro de la configuración del otro.
 - Se rompe si: volver opcional el panel cambia lo que hace app.coddvisor.com.
   Sus pruebas de hoy pasan sin tocarlas (T36, T37).
 
@@ -188,8 +201,8 @@ reloj que despierta la función `trabajos`.**
   escrito contra el puerto `ColaDeTrabajos`, y la consulta va por país en
   TypeScript (`ConsultasPorPais`). pg_net es asíncrono y puede perder su
   respuesta: nada depende de ella, la verdad está en la cola y en las tablas.
-  Una función gratis dura 150 s como máximo [proveedor]: cada corrida tiene
-  100 s, la visibilidad de un mensaje es de 180 s y anonimizar hace una vuelta
+  Una función dura 150 s como máximo en el plan gratis, y más en el Pro
+  [proveedor]: cada corrida tiene 100 s, y cabe en los dos; la visibilidad de un mensaje es de 180 s y anonimizar hace una vuelta
   por mensaje; la peor vuelta tarda 60 s [código]. `cola.encolar` toma un
   candado por clave para cumplir `unoPorClave`, que pgmq no trae.
 - Se descartó: que pg_cron llame funciones SQL que lo hagan todo. Un segundo
@@ -235,7 +248,8 @@ por prefijo.**
   GitHub Actions, gratis en un repositorio público [proveedor], con el rol
   `coddvisor_padron`, que solo ejecuta las funciones de carga; sube solo los
   bloques que cambiaron.
-- Se descartó: una fila por RUC (unos 0,9 GB [estimado], no cabe en 500 MB);
+- Se descartó: una fila por RUC (unos 0,9 GB [estimado], veinticinco veces
+  el mapa);
   guardar solo los activos (siguen siendo millones de filas y no distingue
   de baja de no habido); guardarlo fuera de la base (una puerta más); y
   cargarlo desde una función (2 s de cálculo no alcanzan para 1 GB).
@@ -256,16 +270,15 @@ por prefijo.**
 - Se rompe si: Talento quiere un plazo distinto del de otro producto para el
   mismo padrón. Entonces el puerto suma la fecha, en una versión nueva.
 
-**9. Los 99 se resuelven en el paquete del Perú, con la marca de la base.**
-- Se decidió: si el RUC empieza con 99, la consulta pregunta
-  `nucleo.es_base_de_prueba()`, que lee la marca de la base y nunca la de la
-  sesión, como ya hace `ensayo.ts` [código]. Con la marca, activo y habido;
-  sin ella, no existe. La revisión de las 24 horas pasa por la misma
-  consulta.
-- Se descartó: ponerlo en el SQL del padrón (el núcleo sabría de un prefijo
-  del Perú) o dejarlo solo en la siembra (hallazgo 6).
-- Se rompe si: la marca llega a producción. Solo la pone el flujo de N, que
-  se niega si el proyecto no es el de prueba.
+**9. Ningún RUC publica sin pasar por el padrón (cambió el 10-dic-2026).**
+- Se decidió: no hay regla de los 99 ni marca de base de prueba. No se crea
+  `nucleo.es_base_de_prueba()`, y el guion de los datos inventados se borra
+  (T26).
+- Se descartó: lo decidido el 8-dic-2026, un RUC 99 activo en una base
+  marcada de prueba. Sin base de prueba, la marca solo sería un riesgo en la
+  base real.
+- Se rompe si: alguien vuelve a necesitar datos inventados. Van en la base de
+  una computadora o de la imagen, nunca en la de Talento.
 
 **10. La copia no lleva los datos del padrón ni los de su carga.**
 - Se decidió: al restaurar, la consulta no responde y no pausa nada hasta la
@@ -276,34 +289,68 @@ por prefijo.**
 - Se rompe si: alguien excluye solo los bloques. La prueba de la copia lo
   cubre.
 
-**11. La base de prueba se migra con la herramienta del monorepo y su propio
+**11. La base de Talento se migra con la herramienta del monorepo y su propio
 entorno de GitHub.**
-- Se decidió: `paquetes/base/migrar.ts` y el entorno `talento-prueba`.
+- Se decidió: `paquetes/base/migrar.ts` y el entorno `talento` (hasta el
+  10-dic-2026, `talento-prueba`).
 - Se descartó: el migrador de `sistema/`, que lee otras migraciones y otro
-  candado; y el entorno `base-real`: un secreto de prueba al lado de los de
-  producción hace que un nombre mal puesto migre la base equivocada.
+  candado; y el entorno `base-real`, el de la base del sistema: dos bases con
+  historias distintas en un entorno hacen que un nombre mal puesto migre la
+  base equivocada.
 - Se rompe si: alguien copia el secreto de un entorno al otro. El migrador se
   niega ante una base que trae las migraciones del sistema.
 
 **12. Lo que solo existe en Supabase va en un guion de plataforma, no en
 migraciones.**
-- Se decidió: pg_cron, pg_net, Vault, la marca y las altas van en guiones con
+- Se decidió: pg_cron, pg_net, Vault y las invitaciones van en guiones con
   su prueba sobre la imagen de Supabase.
 - Se descartó: migraciones con «si existe la extensión»: lo probado en PGlite
   no sería lo que corre. Y prender las extensiones a mano en el panel: no se
   repite al restaurar.
-- Se rompe si: el dueño de la base del proyecto gratis no puede crear
-  pg_cron. Entonces queda como paso del administrador, en la guía.
+- Se rompe si: el dueño de la base del proyecto no puede crear pg_cron. Entonces queda como paso del administrador, en la guía.
 
 **13. RNF-SEG-01 se prueba en dos capas.**
 - Se decidió: dos negocios en el motor, con el Google falso (T7), y la
-  prueba de aislamiento contra la base de prueba real, con el mismo código
-  (T46).
+  prueba de aislamiento contra la base de Talento, con el mismo código (T46).
+  Desde el 10-dic-2026 no deja nada escrito: siembra y prueba dentro de
+  transacciones que se deshacen. Lo que va de una transacción a otra se
+  prueba solo leyendo, sobre los dos primeros negocios reales (decisión 15).
 - Se descartó: entrar con Google de verdad en una prueba automática, que
   Google no permite; y fabricar sesiones con la llave del módulo de cuentas,
   una puerta trasera que se podría copiar a producción.
 - Se rompe si: el repartidor de conexiones real se comporta distinto que la
   imagen. La prueba contra la base real lo cubre.
+
+**14. Una sola base, la de Talento, con una apertura cerrada (10-dic-2026).**
+- Se decidió: Talento se monta una sola vez, en el proyecto `coddvisor-talento`
+  del plan Pro, por el camino de producción, en una dirección provisional.
+  Solo entran las cuentas invitadas: la lista es el alta permitida que ya
+  existe, y la llena el flujo de N. El ensayo es el primer uso real. Abrir es
+  quitar la lista y llevar talento.coddvisor.com al producto, en su propia
+  solicitud. Lo decidió la fundadora.
+- Se descartó: el entorno de prueba gratis del 8-dic-2026, un segundo
+  entorno con sus llaves, su marca y sus datos inventados que hay que montar
+  y cuidar. Y probar con datos inventados en la base de Talento para
+  limpiarlos después: nada se borra, y quedarían junto a los reales.
+- Se rompe si: el abogado demora meses. Nadie de fuera del equipo entra hasta
+  que estén las tres cosas de D1, y el ensayo no tiene cuándo empezar. La
+  salida sería volver a una base de prueba con datos inventados.
+
+**15. Ninguna prueba deja datos en la base de Talento, y el otro lado del
+ensayo es el equipo (10-dic-2026).**
+- Se decidió: lo que una prueba escribe en la base de Talento, lo escribe en
+  una transacción que se deshace. Lo que solo se ve de una transacción a otra
+  se prueba leyendo. Los dos primeros negocios son del equipo, reales, con su
+  RUC: publican, y con ellos se prueba el padrón y el aislamiento. El otro
+  lado del ensayo lo hace el equipo con sus propias cuentas, y al terminar
+  cada integrante pide que lo olviden.
+- Se descartó: dos negocios inventados sembrados para probar, que quedarían
+  para siempre. Y un RUC de baja ajeno en un intento de publicar: dejaría en
+  la base el RUC de alguien que no participa. Ese caso se consulta solo
+  leyendo, y su pantalla la prueba la imagen.
+- Se rompe si: el equipo no tiene dos negocios con RUC activo y habido. Con
+  uno solo, el aislamiento entre transacciones espera al primer dueño
+  invitado.
 
 ## Pruebas
 
@@ -323,10 +370,10 @@ como en el ensayo en Supabase: el de Amazon frena a quien baja sin cuenta.
 | RF-TAL-16 | Si la base falla, el registro no guarda datos de la persona, en Node y en el motor | `pruebas/registro-sin-datos.test.ts`, `motor/registro-del-motor.test.ts` |
 | RF-TAL-17 | En el motor, la IP del freno sale siempre del repartidor, aunque el entorno diga otro encabezado | `pruebas/entorno.test.ts`, `pruebas/puerta.test.ts` |
 | RNF-DIS-03 (propuesto) | En el motor, una respuesta de la base de más de 64 KB llega entera; dos pedidos frenados en un candado no dejan sin respuesta a otro negocio | `motor/respuestas-grandes-en-el-motor.test.ts`, `motor/conexiones-por-copia.test.ts` |
-| RNF-SEG-01 | Dos negocios contra la base de prueba real | `pruebas/aislamiento.test.ts` con `BASE_DE_PRUEBA_REAL` |
+| RNF-SEG-01 | Dos negocios contra la base de Talento, dentro de transacciones que se deshacen: no queda ninguna fila escrita | `pruebas/aislamiento.test.ts` con `BASE_REAL_DE_TALENTO` |
 | RNF-SEG-01, RNF-PRI-04 | La dirección Talento manda `/api` a su función, con su secreto y `x-region: sa-east-1`; app.coddvisor.com no cambia | `sistema/aplicaciones/repartidor/pruebas/talento.test.ts` |
 | RF-TAL-04 | Una línea de SUNAT da su estado: activo y habido, no habido, de baja, suspendido, y uno desconocido que no publica | `paquetes/paises/pe/pruebas/padron.test.ts` |
-| RF-TAL-04 | El RUC 99 está activo en una base marcada y no existe en una sin marca; la marca puesta en la sesión no vale | `paquetes/paises/pe/pruebas/consulta-del-padron.test.ts`, `paquetes/base/pruebas/base-de-prueba.test.ts` |
+| RF-TAL-04 | Un RUC que no está en el padrón no existe, empiece con lo que empiece | `paquetes/paises/pe/pruebas/consulta-del-padron.test.ts` |
 | RF-TAL-04 | Con el padrón vigente, un RUC activo publica; uno de baja no publica y la respuesta dice qué hacer; pasados los 3 días, «no disponible» | `aplicaciones/servidor/pruebas/padron.test.ts` |
 | RF-TAL-04 | `revisar_ruc` con el padrón: si pasó a baja, pausa; con el padrón vencido, no anota ni pausa; repetido, anota una vez | `pruebas/trabajos.test.ts` |
 | RF-TAL-04 | La carga: el mismo archivo dos veces no cambia nada; cortada a mitad, la siguiente la termina; un archivo fuera de cotas no carga | `pruebas/cargar-padron.test.ts`, con una muestra inventada |
@@ -341,7 +388,7 @@ como en el ensayo en Supabase: el de Amazon frena a quien baja sin cuenta.
 | RNF-PRO-05 | El bloque de pgmq tiene la huella de su versión y deja solo lo que lista el verificador | `paquetes/base/pruebas/pgmq-sql.test.ts` |
 | RNF-PRO-05 | Después de todas las migraciones no queda el esquema `trabajos`, y `coddvisor_trabajos` conserva solo sus permisos | `paquetes/base/pruebas/sin-pg-boss.test.ts` |
 | RNF-PRO-05 | El candado sigue revisando el bloque sellado de pg-boss | `paquetes/base/pruebas/guardias-de-proveedor.test.ts` |
-| RNF-PRO-05 | Preparar el entorno pone la marca solo en el proyecto de prueba; repetido, no duplica las altas | `pruebas/preparar-entorno.test.ts` |
+| RNF-PRO-05 | Preparar la base de Talento se niega fuera de su proyecto; repetido, no duplica las invitaciones ni a quien atiende la cola | `pruebas/preparar-talento.test.ts` |
 | RNF-SEG-05 | Todo conector de Supabase lleva `--read-only` y la referencia del proyecto, y las herramientas que escriben están negadas | `herramientas/conector-solo-lectura.test.ts` |
 | RNF-PRI-04 | El despliegue se niega si el proyecto no está en sa-east-1 | `pruebas/region.test.ts` |
 
@@ -366,31 +413,35 @@ debilita.
 - **SUNAT caído.** Vale el último padrón por 3 días. Después, publicar dice
   «no disponible» y la revisión no pausa nada. GitHub avisa por correo de la
   corrida fallida. No se pierde ningún dato.
-- **Supabase caído.** Cae todo el entorno. El repartidor responde 503 y no la
+- **Supabase caído.** Cae todo Talento. El repartidor responde 503 y no la
   página de Cloudflare. No se pierde nada en curso: la cola y las tablas
   guardan el estado.
-- **La pausa de 7 días.** No se sabe si el reloj de la base cuenta como uso.
-  La carga y la vigía tocan la base cada día, y la primera semana se mira el
-  panel (A8). Si se pausa, un administrador la reanuda desde el panel; si
-  pasa durante una sesión del ensayo, la sesión se repite.
-- **El tope de 500 MB.** Padrón 72 MB como máximo, registro del reloj unos
-  2,5 MB, datos del ensayo de pocos MB y lo propio de Supabase, que se mide
-  [estimado]. La vigía falla al pasar 350 MB.
-- **Los límites del plan gratis.** 500 000 llamadas a funciones al mes: se
-  usarían unas 1 500 de `trabajos` y menos de 50 000 del ensayo. 5 GB de
-  salida: treinta copias de menos de 20 MB son unos 600 MB [estimado].
+- **La pausa de 7 días** ya no pesa: un proyecto del plan Pro no se pausa
+  por falta de uso [proveedor]. (Cambió el 10-dic-2026.)
+- **El disco.** El plan Pro incluye 8 GB por proyecto [proveedor]. Padrón
+  72 MB como máximo, registro del reloj unos 2,5 MB, datos del ensayo de
+  pocos MB y lo propio de Supabase, que se mide [estimado]. La vigía falla al
+  pasar 6 GB, tres cuartos de lo incluido.
+- **Los límites del plan Pro.** 2 millones de llamadas a funciones al mes,
+  compartidas con los demás proyectos de la organización [proveedor]: se
+  usarían unas 1 500 de `trabajos` y menos de 50 000 del ensayo. Treinta
+  copias de menos de 20 MB son unos 600 MB de salida [estimado].
 - **Una persona sin ayuda.** Google en modo de prueba muestra una advertencia
   de app no verificada que asusta: el cliente se publica con lo básico, y la
-  entrada la limita el alta permitida, que ya existe. El subdominio dice
-  «prueba» y se ve igual que producción.
-- **La base de producción de Talento.** El servidor y los trabajos no suman
-  un pago, pero la base sí es una pregunta abierta. Las dos historias de
-  migraciones crean los mismos esquemas (hallazgo 9), así que Talento no
-  puede vivir en la base del sistema mientras convivan. Antes de abrir se
-  elige: un segundo proyecto en el plan Pro (unos USD 10 al mes
-  [proveedor], por confirmar en la factura) o esperar a que el monorepo
-  reemplace al sistema en su base. Va a «La lista para abrir». No frena esta
-  ronda.
+  entrada la limita la lista de invitados, que es el alta permitida que ya
+  existe. La dirección provisional se ve igual que la definitiva.
+- **La base de Talento cuesta.** Unos USD 10 al mes [proveedor], por
+  confirmar en la factura, desde que se crea (A1) y no desde la apertura. Las
+  dos historias de migraciones crean los mismos esquemas (hallazgo 9), así
+  que Talento no puede vivir en la base del sistema mientras convivan.
+  Decidido el 10-dic-2026.
+- **Lo legal marca la fecha del ensayo.** Con datos reales desde el primer
+  día, nadie de fuera del equipo entra antes de las tres cosas de D1
+  (decisión 14).
+- **Otros proyectos en la misma organización.** Si la organización del plan
+  Pro guarda proyectos de otro sistema, toda llave de Talento se limita a su
+  proyecto: la del despliegue, la de migrar y la del conector de IA
+  [proveedor]. Un integrante con un rol de toda la organización vería todos.
 - **Escala.** Con 100 000 negocios con avisos, revisar cada 24 horas pide
   unos 4 200 por hora y el lote topa en 1 000 [código]: es deuda de R5. Con el
   padrón dentro de la base, la revisión puede volverse una sola consulta por

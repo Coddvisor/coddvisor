@@ -16,7 +16,7 @@ filtro que escribió quien programó cada consulta. Las pruebas no pueden ver
 si falta, porque en ellas la regla sigue puesta.
 
 Hoy ninguna migración llegó a una base real, así que cada arreglo cuesta una
-migración nueva. La solicitud 4 de R9 migra la base del entorno de prueba.
+migración nueva. La solicitud 4 de R9 migra la base de Talento.
 Desde ese día, cada arreglo es una reparación sobre una base con datos, quizá
 de personas reales. Por eso esta ronda se une antes.
 
@@ -186,7 +186,7 @@ aclararla, en la misma propuesta: «los cimientos de la base (R10)».
   coincide con las migraciones.
 - El informe por ola dice que RF-TAL-21 y RF-TAL-22 tienen su prueba.
 - Lo que costaría una reparación con datos está unido antes de que la
-  solicitud 4 de R9 migre la base de prueba: todo, salvo el tope de lo
+  solicitud 4 de R9 migre la base de Talento: todo, salvo el tope de lo
   vencido (solo agrega) y las pruebas de RF-TAL-21 y RF-TAL-22 (no tocan la
   base), que pueden ir antes o después.
 
