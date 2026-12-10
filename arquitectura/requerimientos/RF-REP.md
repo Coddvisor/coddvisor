@@ -134,3 +134,57 @@ la quita en el panel de reglas (RF-REG-01).
   vendido en las dos sedes, con esa venta entera.
 - Dado que el dueño cambia la meta a mitad de mes, entonces la tarjeta usa la
   nueva desde ese momento (RNF-CFG-02).
+
+## RF-REP-06 La ganancia del día al cerrar la caja
+
+Ola: 1
+
+**La regla.** Al cerrar la caja, quien puede ver la ganancia ve cuánto ganó
+hoy: la suma de la ganancia de cada prenda vendida en el día (RF-REP-01), con
+los reversos del día ya restados. Lo cobrado no es lo ganado: una tienda que
+cobró S/ 1,000 en polos que le costaron S/ 700 ganó S/ 300. La cifra aparece
+después de registrar lo contado, nunca antes, para que no ayude a ajustar la
+cuenta a lo esperado (RF-CAJ-04). Va en su propia tarjeta, con una sola cifra
+(EX-21), y queda también en los reportes del día (RF-REP-02). Si alguna prenda
+vendida hoy no tiene costo, la tarjeta lo dice, con cuántas son y cómo
+completarlo (RF-CAT-09), y la cifra se muestra como incompleta, nunca como la
+ganancia del día. Una ganancia que baja de cero se dice con palabras («Hoy
+perdió S/ 25.00»), en el color del texto y nunca en el de un error. La cifra
+es la del día en las sedes que ve esa persona: el dueño, todo el negocio; el
+encargado, su sede. Si en esas sedes queda una caja abierta, dice que el día
+todavía no termina (RF-CAJ-05). Es la promesa de cada noche: cerrar sabiendo
+cuánto ganó. (Requerimiento nuevo del 10-dic-2026, decisión F3 de la
+fundadora en la propuesta de la Fase 0, `../propuestas/fase-0.md`.)
+
+**De fábrica.** Quién ve la cifra sigue el permiso «Ver costo y ganancia»
+(RF-NEG-05): el dueño y el contador sí, el encargado según la regla, el
+vendedor y el cajero no. El dueño lo cambia en el panel de reglas
+(RF-REG-01). La cifra no tiene reglas propias.
+
+**Casos que cubre su prueba:**
+
+- Dado un día con tres polos de costo S/ 15.00 vendidos a S/ 35.00 y un
+  pantalón de costo S/ 40.00 vendido a S/ 70.00, cuando el dueño cierra la
+  caja y registra lo contado, entonces ve que hoy ganó S/ 90.00, y lo cobrado
+  sigue siendo S/ 175.00 en su propia tarjeta.
+- Dado ese mismo día, cuando el dueño todavía está contando la caja, entonces
+  no ve la ganancia hasta registrar lo contado.
+- Dado que hoy se devolvió uno de esos polos, entonces la ganancia del día es
+  S/ 70.00.
+- Dado un polo vendido hoy con «costo por completar», entonces la tarjeta dice
+  que a 1 prenda le falta el costo, ofrece completarlo y muestra la ganancia
+  como incompleta, nunca como la ganancia del día.
+- Dado que se completa ese costo, entonces la ganancia del día se recalcula y
+  deja de ser incompleta.
+- Dado un día en que se vendió con descuentos por debajo del costo, entonces
+  dice que hoy perdió, con la cifra, en el color del texto y no en el de un
+  error.
+- Dado un cajero sin el permiso de ver la ganancia, cuando cierra su caja,
+  entonces no ve la ganancia del día, ni en el cierre ni en los reportes.
+- Dado dos cajas en una sede y una todavía abierta, cuando el dueño cierra la
+  otra, entonces ve la ganancia de lo vendido hasta ese momento y que el día
+  todavía no termina.
+- Dado dos sedes, entonces el dueño ve la ganancia del día de todo el negocio y
+  el encargado, solo la de su sede.
+- Dado una caja que cierra sin ninguna venta en el día, entonces dice que hoy
+  no hubo ventas, sin una cifra de ganancia.
