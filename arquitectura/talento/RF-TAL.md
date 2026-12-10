@@ -900,3 +900,64 @@ cambia un administrador del repositorio.
 - Dado una persona que se retira en el mismo instante en que el negocio
   cierra, entonces su postulación queda en una sola de las dos, la que llegó
   primero.
+
+## RF-TAL-24 El equipo ve las cifras de Talento, nunca a una persona
+
+Ola: 5
+
+**La regla.** El equipo de Coddvisor ve en su panel cuánta gente visita
+Talento y cómo se usa: las visitas por día, lo más visto, de dónde llegan y
+desde qué equipo, y cuántos negocios verificados, avisos abiertos y pausados,
+postulaciones de la semana y negocios que responden a tiempo. Todo son cifras
+sumadas: ninguna nombra a una persona ni deja llegar a ella. Las visitas las
+cuenta el mismo Talento, en su propia base, por día y por página: sin
+cookies, sin la dirección de quien visita y sin un servicio de afuera. No se
+cuentan los robots, las recargas ni las páginas del panel. Contar una visita
+nunca frena ni rompe la página que se visita. (Decidido por la fundadora el
+10-dic-2026: `propuestas/talento.md`, «Lo que se decidió el 10 de diciembre
+de 2026: el panel del equipo (R13)».)
+
+**De fábrica.** Qué cuenta como robot es una lista que cambia un
+administrador del repositorio.
+
+**Casos que cubre su prueba:**
+
+- Dado tres visitas a la lista de avisos en un día, cuando el equipo abre sus
+  cifras, entonces ve tres en ese día y en esa página, y ningún dato de quien
+  visitó.
+- Dado una visita de un robot, una recarga o una página del panel, entonces
+  no se cuenta.
+- Dado que contar la visita falla, entonces la página se ve igual.
+- Dado una persona del equipo con el rol de solo cifras, cuando pide la cola
+  o la lista de negocios, entonces no la recibe.
+- Dado una cuenta que no es del equipo, o una del equipo sin el segundo paso
+  de esta sesión, cuando pide las cifras, entonces no las recibe.
+
+## RF-TAL-25 Quién ve el panel del equipo, y lo que leyó
+
+Ola: 5
+
+**La regla.** Cada persona del equipo de Coddvisor tiene un rol, y su rol
+dice qué parte del panel ve: solo las cifras (RF-TAL-24); además, los
+negocios y la cola que revisa (RF-TAL-06, 14 y 17); o, además, quién ve el
+panel. Todos entran con Google y con el segundo paso de RF-TAL-06. Quién
+forma el equipo y con qué rol lo cambia un administrador del repositorio, por
+un flujo revisado, nunca desde el panel ni a mano en la base. El panel lo
+muestra: cada persona, su rol y su última vez. Cada lectura y cada decisión
+del equipo quedan anotadas con quién, cuándo y qué, y lo anotado solo se
+anexa. (Decidido por la fundadora el 10-dic-2026.)
+
+**De fábrica.** Los tres roles y lo que ve cada uno son datos con fecha, que
+cambia un administrador del repositorio.
+
+**Casos que cubre su prueba:**
+
+- Dado una persona del equipo con el rol de solo cifras, cuando abre el
+  panel, entonces su menú y sus pedidos solo llegan a las cifras.
+- Dado una persona del equipo que revisa, cuando pide quién ve el panel,
+  entonces no lo recibe; un administrador del equipo, sí.
+- Dado una persona del equipo que aprueba un caso de la cola, entonces queda
+  anotado con su nombre, el día y lo que decidió, y nadie puede cambiar ni
+  quitar esa anotación.
+- Dado un intento de agregar a alguien al equipo desde el panel, entonces no
+  existe la forma de hacerlo.
