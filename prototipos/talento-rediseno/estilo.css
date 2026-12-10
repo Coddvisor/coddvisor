@@ -184,6 +184,8 @@ kbd { font: 500 12px/1 var(--f-mono); padding: 4px 6px; border-radius: 6px; bord
 .cab-v__nav a[aria-current="page"] { color: var(--tinta); background: color-mix(in srgb, var(--blanco) 10%, transparent); }
 .cab-v__fin { margin-left: auto; display: flex; align-items: center; gap: var(--s-2); }
 .cab-v .btn-ico { color: var(--texto-2); } .cab-v .btn-ico:hover { background: color-mix(in srgb, var(--blanco) 8%, transparent); color: var(--tinta); }
+.cab-v__linea { margin: 0; padding: 0 var(--s-6) var(--s-2); max-width: 1240px; margin-inline: auto; font-size: var(--t-label); color: var(--texto-2); }
+.marca-nombre { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 .franja-v { height: 4px; background: var(--franja); }
 .cuerpo-v { max-width: 1240px; margin: 0 auto; }
 .pie-v { margin-top: var(--s-7); background: var(--cobalto); color: var(--tinta); }
@@ -641,6 +643,8 @@ ul.sellos b { font-weight: 500; }
   .cab-v__marca { --alto-marca: 24px; }
   .cab-v__marca .marca-logotipo, .marca-divisor { display: none; }
   .cab-v__marca .marca-gato { display: block; }
+  .marca-nombre { position: static; width: auto; height: auto; overflow: visible; clip: auto; }
+  .cab-v__linea { padding: 0 var(--s-4) var(--s-2); }
   .marca-producto { top: calc(var(--alto-marca) * -2.28 / 64); margin-left: 6px; font-size: calc(var(--alto-marca) * 0.955); }
   .cab-v__fin .btn span { display: none; }
   /* Cuatro botones más el logotipo no caben en 375 px con 44 de ancho: el área táctil sigue en 44 de alto. */

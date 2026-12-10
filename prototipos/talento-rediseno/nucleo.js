@@ -240,7 +240,7 @@
   // del gato y del botón principal, y sobre blanco no se lee. En celular van el gato y «Talento» (pedido
   // de la fundadora el mismo día): con la palabra «coddvisor» el logo no cabía junto a los botones y el
   // navegador lo aplastaba. Los dos logos salen de sus archivos; la hoja de estilos elige cuál se ve.
-  const FIRMA_TALENTO = `<img class="marca-logotipo" src="${MARCA}logo/coddvisor-logotipo-horizontal-fondo-oscuro.svg" alt=""><img class="marca-gato" src="${MARCA}logo/coddvisor-isotipo-fondo-oscuro.svg" alt=""><span class="marca-divisor" aria-hidden="true"></span><span class="marca-producto">Talento</span>`;
+  const FIRMA_TALENTO = `<img class="marca-logotipo" src="${MARCA}logo/coddvisor-logotipo-horizontal-fondo-oscuro.svg" alt=""><img class="marca-gato" src="${MARCA}logo/coddvisor-isotipo-fondo-oscuro.svg" alt=""><span class="marca-divisor" aria-hidden="true"></span><span class="marca-producto"><span class="marca-nombre">Coddvisor </span>Talento</span>`;
   // ---------- El armazón: el del sitio, para los dos lados ----------
   function armazon(ruta, v) {
     const nav = NAV[E.rol];
@@ -258,6 +258,7 @@
             <nav class="cab-v__nav" aria-label="Menú principal">${enlaces.map(([h, t]) => `<a href="#${h}"${activo(h, ruta) ? ' aria-current="page"' : ''}>${t}</a>`).join('')}</nav>
             <div class="cab-v__fin"><button class="btn-ico" data-accion="paleta" aria-label="Buscar">${C.ic('buscar')}</button>${fin}</div>
           </div>
+          <p class="cab-v__linea">${C.esc(D.lineaPrivada)}</p>
           <div class="franja-v"></div>
         </header>
         ${v.banda || ''}

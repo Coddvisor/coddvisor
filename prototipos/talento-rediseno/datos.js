@@ -385,6 +385,8 @@ window.D = {
   tiempos: ['Menos de 6 meses', 'De 6 meses a 1 año', 'De 1 a 3 años', 'Más de 3 años'],
   // Escríbanos: los temas, y los enlaces que la ley pide visibles en cada página (el libro es el del sitio).
   contacto: { asuntos: ['Una consulta', 'Algo no funciona', 'Una sugerencia', 'Un aviso o un negocio sospechoso', 'Cerrar mi negocio en Talento'], maximo: 1000 },
+  // La línea que cada página dice en su cabecera (RF-TAL-19): es un servicio privado, no del Estado.
+  lineaPrivada: 'Servicio privado de Coddvisor. No es del Estado.',
   enlaces: { libro: 'https://www.coddvisor.com/libro-de-reclamaciones/', privacidad: 'https://www.coddvisor.com/privacidad/' },
   planActual: 'gratis', publicacionesUsadas: 1,
 

@@ -767,20 +767,20 @@
       C.abrirPanel({ titulo: 'Ficha de quien postula', cuerpo: ficha(p, C.aviso('a1')), clase: 'panel-ficha' });
     },
     interesa: (el) => {
-      const p = q(el.dataset.id), antes = p.etapa; p.etapa = 'interesa';
+      // RF-TAL-12: responder no se deshace. La persona ya recibió el aviso.
+      const p = q(el.dataset.id); p.etapa = 'interesa';
       refrescar();
-      C.toast(`Le avisamos a ${primero(p.nombre)} que le interesa.`, { accion: 'Deshacer', fn: () => { p.etapa = antes; refrescar(); } });
+      C.toast(`Le avisamos a ${primero(p.nombre)} que le interesa.`);
     },
     'no-sigue': (el) => dialogoNoSigue([el.dataset.id]),
     'no-sigue-si': (el) => {
       const E = C.E, ids = el.dataset.ids.split(','), c = C.capaArriba();
       const v = c.querySelector('input[name=motivo]:checked')?.value || 'otra', m = D.motivos.find((x) => x.clave === v);
       const reserva = c.querySelector('#reserva-tb')?.checked;
-      const antes = ids.map((id) => ({ p: q(id), etapa: q(id).etapa, motivo: q(id).motivo }));
       ids.forEach((id) => { const p = q(id); p.etapa = 'no'; p.motivo = m.texto; if (reserva) { E.reserva = E.reserva || []; if (!E.reserva.includes(id)) E.reserva.push(id); } });
       E.elegidosQ = [];
       C.cerrarTodo(); C.render();
-      C.toast(ids.length === 1 ? `Respuesta enviada a ${primero(q(ids[0]).nombre)}.` : `Respuesta enviada a ${ids.length} personas.`, { accion: 'Deshacer', fn: () => { antes.forEach((x) => { x.p.etapa = x.etapa; x.p.motivo = x.motivo; }); C.render(); } });
+      C.toast(ids.length === 1 ? `Respuesta enviada a ${primero(q(ids[0]).nombre)}.` : `Respuesta enviada a ${ids.length} personas.`);
     },
     reconsiderar: (el) => { const p = q(el.dataset.id); p.etapa = 'nuevo'; delete p.motivo; refrescar(); C.toast(`${primero(p.nombre)} vuelve a Nuevos. No recibe ningún mensaje.`); },
     invitar: (el) => {

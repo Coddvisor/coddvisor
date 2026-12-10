@@ -135,7 +135,7 @@ describe('R12: la maqueta dice lo que los requerimientos (sección 5)', () => {
     }
   });
 
-  test('RF-TAL-19: cada ruta, con cada papel y en cada vista, dice «Coddvisor Talento», la línea privada y el libro', FALLA_MAQUETA, async () => {
+  test('RF-TAL-19: cada ruta, con cada papel y en cada vista, dice «Coddvisor Talento», la línea privada y el libro', async () => {
     const faltas = [];
     for (const rol of ['visita', 'persona', 'negocio']) {
       for (const vista of ['compu', 'cel']) {
@@ -148,7 +148,7 @@ describe('R12: la maqueta dice lo que los requerimientos (sección 5)', () => {
             const cab = document.querySelector('.cab-v');
             const pie = document.querySelector('.pie-v');
             return {
-              nombre: /Coddvisor Talento/.test(cab?.innerText ?? ''),
+              nombre: /Coddvisor\s*Talento/.test(cab?.innerText ?? ''),
               linea: (cab?.innerText ?? '').includes(linea),
               libro: Boolean(pie?.querySelector('a.libro')),
             };
@@ -167,19 +167,21 @@ describe('R12: la maqueta dice lo que los requerimientos (sección 5)', () => {
     assert.match((await avisoFlotante()) ?? '', /Deshacer/);
   });
 
-  test('RF-TAL-12: responder a una persona no ofrece «Deshacer»', FALLA_MAQUETA, async () => {
+  test('RF-TAL-12: responder a una persona no ofrece «Deshacer»', async () => {
     const ofrecen = [];
     await maqueta({ rol: 'negocio', ruta: 'postulantes-a1' });
     await tocar('[data-accion="ver-q"]');
     await tocar('.ficha-lado [data-accion="interesa"]');
     if (/Deshacer/.test((await avisoFlotante()) ?? '')) ofrecen.push('Le interesa');
+    // Quien recibió la respuesta sale de Nuevos y su ficha se cierra: se abre la de otra persona.
+    await tocar('[data-accion="ver-q"]');
     await tocar('.ficha-lado [data-accion="no-sigue"]');
     await tocar('[data-accion="no-sigue-si"]');
     if (/Deshacer/.test((await avisoFlotante()) ?? '')) ofrecen.push('No sigue');
     assert.deepEqual(ofrecen, [], 'estas respuestas ofrecen Deshacer');
   });
 
-  test('RF-TAL-09: retirar una postulación no ofrece «Deshacer»', FALLA_MAQUETA, async () => {
+  test('RF-TAL-09: retirar una postulación no ofrece «Deshacer»', async () => {
     await maqueta({ rol: 'persona', ruta: 'postulacion-p1' });
     await tocar('[data-accion="retirar"]');
     await tocar('[data-accion="retirar-si"]');

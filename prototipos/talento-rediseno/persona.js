@@ -732,10 +732,11 @@
       pie: `<button class="btn btn-3" data-accion="cerrar">Volver</button><button class="btn btn-1" data-accion="retirar-si" data-id="${el.dataset.id}">Retirar postulación</button>`,
     }),
     'retirar-si': (el) => {
-      const E = C.E, p = E.postulaciones.find((x) => x.id === el.dataset.id), antes = { etapa: p.etapa, cierre: p.cierre, paso: p.paso };
+      const E = C.E, p = E.postulaciones.find((x) => x.id === el.dataset.id);
       p.etapa = 'cerrada'; p.cierre = 'Usted la retiró.'; p.paso = `Se liberó un lugar: tiene ${C.abiertas().length} de ${D.cupo} abiertas.`;
       C.cerrar(); C.render();
-      C.toast('Retiró su postulación.', { accion: 'Deshacer', fn: () => { Object.assign(p, antes); C.render(); } });
+      // RF-TAL-09: retirar revoca lo que aceptó, y eso no se deshace.
+      C.toast('Retiró su postulación.');
     },
     // Quitar de su lista lo que ya terminó (RF-TAL-09). No le quita volver a postular si el aviso vuelve (RF-TAL-08).
     'quitar-p': (el) => {
@@ -868,7 +869,7 @@
     },
     postulacion: {
       mejora: ['Una sola pantalla con el camino, la conversación y la cita.'],
-      nuevo: ['Confirmar la entrevista con un toque, o proponer otro día.', 'Una advertencia fija contra pedidos de dinero, con «Reportar».', 'Retirar la postulación, con «Deshacer».', 'Si el aviso terminó: avisos parecidos, postular otra vez si vuelve y quitarla de su lista.', 'Si el negocio corrigió el aviso, lo que aceptó y lo que dice ahora, lado a lado.'],
+      nuevo: ['Confirmar la entrevista con un toque, o proponer otro día.', 'Una advertencia fija contra pedidos de dinero, con «Reportar».', 'Retirar la postulación, sin «Deshacer»: retirar revoca lo que aceptó.', 'Si el aviso terminó: avisos parecidos, postular otra vez si vuelve y quitarla de su lista.', 'Si el negocio corrigió el aviso, lo que aceptó y lo que dice ahora, lado a lado.'],
       decidir: ['¿El negocio ve el motivo cuando la persona retira? Hoy, no.'],
     },
     camino: {
