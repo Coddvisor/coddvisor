@@ -15,6 +15,7 @@ import { texto } from "@coddvisor/textos";
 import { type Browser, expect, type Page, test } from "@playwright/test";
 import { aLaMano, retenerLaLectura } from "./mientras-carga.ts";
 import { ORIGEN, PERSONAS } from "./personas.ts";
+import { revisarReglasVisuales } from "./revisar.ts";
 
 interface Perfil {
   readonly sub: string;
@@ -101,38 +102,6 @@ async function borrador(page: Page, establecimientoId: string, puesto: string) {
     ],
   });
   expect(r.estado, JSON.stringify(r.datos)).toBe(201);
-}
-
-/**
- * Lo que 04 pide revisar solo (EX-10, EX-17, EX-18), como en reportar.e2e.ts:
- * un solo botón ámbar, lo que se toca de 48 de alto y nada con sombra en reposo.
- */
-async function revisarReglasVisuales(page: Page, donde: string) {
-  const faltas = await page.evaluate(() => {
-    const salida: string[] = [];
-    const nombre = (e: Element) =>
-      `${e.tagName.toLowerCase()} «${(e.textContent ?? "").trim().slice(0, 30)}»`;
-    const ambar = [...document.querySelectorAll("[class]")].filter((e) =>
-      e.classList.contains("bg-primary"),
-    );
-    if (ambar.length > 1)
-      salida.push(`${ambar.length} botones ámbar: ${ambar.map(nombre).join(", ")}`);
-    const tocables = document.querySelectorAll(
-      "button, a, input:not([type=checkbox]):not([type=radio]), select, label:has(input)",
-    );
-    for (const e of tocables) {
-      const caja = e.getBoundingClientRect();
-      if (caja.width <= 1 || caja.height <= 1) continue;
-      if (caja.height < 48) salida.push(`${nombre(e)} mide ${caja.height} de alto`);
-    }
-    for (const e of document.querySelectorAll("body *")) {
-      const sombra = getComputedStyle(e).boxShadow;
-      if (sombra !== "none" && !sombra.includes("inset"))
-        salida.push(`${nombre(e)} tiene sombra: ${sombra}`);
-    }
-    return salida;
-  });
-  expect(faltas, donde).toEqual([]);
 }
 
 /** axe sin faltas, en claro y en oscuro. */

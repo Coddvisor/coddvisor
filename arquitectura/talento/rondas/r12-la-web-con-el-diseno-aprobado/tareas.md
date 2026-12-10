@@ -95,10 +95,10 @@ Al unirse, publica el prototipo en talento.coddvisor.com.
   y la prueba que revisa que esté y que cada ícono nuevo diga su nombre en
   Lucide. Cumple: EX-18. Hecho cuando: la prueba pasa, y un ícono sin su
   nombre la hace fallar. (hecha por FE, 2026-12-10)
-- [ ] T16 Primero un commit que solo ordena: el chequeo visual copiado en
+- [x] T16 Primero un commit que solo ordena: el chequeo visual copiado en
   cinco pruebas de punta a punta pasa a `pruebas-e2e/revisar.ts`, sin cambiar
   lo que comprueba. Cumple: EX-10, EX-17, EX-18. Hecho cuando: las pruebas de
-  punta a punta pasan con el mismo número de `expect`.
+  punta a punta pasan con el mismo número de `expect`. (hecha por FE, 2026-12-10)
 - [ ] T17 `revisar.ts` corre axe en claro y en oscuro, a 375 y a 1280 px.
   Necesita: T16. Cumple: RF-TAL-19, EX-18. Hecho cuando: pasa en las
   pantallas de hoy, y una falta de contraste puesta a propósito la hace
