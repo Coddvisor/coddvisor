@@ -116,11 +116,11 @@ Al unirse, publica el prototipo en talento.coddvisor.com.
   120 caracteres y varias opciones, una postulación en cada situación, una
   entrevista aceptada y una conversación. Cumple: EX-08. Hecho cuando: el
   escenario se siembra en el servidor de prueba y una prueba lo comprueba. (hecha por FE, 2026-12-10)
-- [ ] T21 `aplicaciones/talento/herramientas/comparar.ts`, que se corre con
+- [x] T21 `aplicaciones/talento/herramientas/comparar.ts`, que se corre con
   `pnpm --dir aplicaciones/talento comparar <carpeta> [pantallas]`. Saca
   cada pantalla junto a su par de la maqueta, a 360 y a 1280 px, en claro y
   en oscuro. Necesita: T20. Cumple: EX-08. Hecho cuando: deja las capturas
-  de las pantallas de hoy fuera del repositorio, y dice qué par no abrió.
+  de las pantallas de hoy fuera del repositorio, y dice qué par no abrió. (hecha por FE, 2026-12-10)
 
 ## Solicitud 3: el marco
 
