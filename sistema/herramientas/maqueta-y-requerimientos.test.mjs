@@ -105,7 +105,7 @@ describe('R12: la maqueta dice lo que los requerimientos (sección 5)', () => {
     assert.ok(await nav.evaluar(() => Boolean(document.querySelector('.ficha-lado .ficha'))), 'abrir una fila no abre su ficha');
   });
 
-  test('RF-TAL-10: Postulantes no abre ninguna ficha sola y avisa que abrir una gasta una lectura', FALLA_MAQUETA, async () => {
+  test('RF-TAL-10: Postulantes no abre ninguna ficha sola y avisa que abrir una gasta una lectura', async () => {
     await maqueta({ rol: 'negocio', ruta: 'postulantes-a1' });
     const { ficha, aviso } = await nav.evaluar(() => ({
       ficha: Boolean(document.querySelector('.ficha-lado .ficha, .ficha')),
@@ -115,7 +115,7 @@ describe('R12: la maqueta dice lo que los requerimientos (sección 5)', () => {
     assert.equal(aviso, true, 'la lista no dice que abrir una ficha gasta una lectura del día');
   });
 
-  test('RF-TAL-21: Postulantes no tiene «Ordenar por» ni «N de M requisitos»', FALLA_MAQUETA, async () => {
+  test('RF-TAL-21: Postulantes no tiene «Ordenar por» ni «N de M requisitos»', async () => {
     await maqueta({ rol: 'negocio', ruta: 'postulantes-a1' });
     const lista = await nav.evaluar(() => ({
       orden: Boolean(document.querySelector('[data-cambio="orden-q"]')) || /ordenar/i.test(document.getElementById('principal').innerText),

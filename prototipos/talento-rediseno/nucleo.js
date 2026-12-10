@@ -148,7 +148,7 @@
       persona: copia(D.persona), alertas: copia(D.alertas), plan: D.planActual, usadas: D.publicacionesUsadas,
       equipo: copia(D.equipo), pagos: copia(D.pagos), miGente: copia(D.miGente), sedes: copia(D.sedes),
       notas: {}, etiquetas: {}, chatsQ: {}, leidas: {}, hecho: {}, sigue: [],
-      sel: 'a1', selQ: 'q2', bandeja: 'lista', pestanaQ: 'nuevo', elegidosQ: [], filtroP: 'abiertas', filtroAv: 'abiertos', filtroGente: 'todos', calc: 5,
+      sel: 'a1', selQ: '', bandeja: 'lista', pestanaQ: 'nuevo', elegidosQ: [], filtroP: 'abiertas', filtroAv: 'abiertos', filtroGente: 'todos', calc: 5,
       filtro: { tipo: '', atajos: [], orden: 'recientes', q: '', donde: '', jornada: '', dias: '', pagoMin: '' },
       borrador: C.borradorVacio(),
     };

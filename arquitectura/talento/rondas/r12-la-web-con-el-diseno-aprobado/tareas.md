@@ -43,10 +43,10 @@ Al unirse, publica el prototipo en talento.coddvisor.com.
 - [x] T3 La maqueta: la tarjeta de la lista pública no dice el negocio, y el
   aviso sí, con su insignia. Necesita: T1. Cumple: RF-TAL-07. Hecho cuando:
   el caso de RF-TAL-07 pasa en la maqueta sin la marca. (hecha por FE, 2026-12-10)
-- [ ] T4 La maqueta: Postulantes no abre ninguna ficha sola, dice antes que
+- [x] T4 La maqueta: Postulantes no abre ninguna ficha sola, dice antes que
   abrir una gasta una lectura, y no tiene «Ordenar por» ni el conteo de
   requisitos. Necesita: T1. Cumple: RF-TAL-10, RF-TAL-21. Hecho cuando: sus
-  dos casos pasan en la maqueta sin la marca.
+  dos casos pasan en la maqueta sin la marca. (hecha por FE, 2026-12-10)
 - [ ] T5 La maqueta: responder y retirar no ofrecen «Deshacer», la firma
   dice «Coddvisor Talento» también en el celular, y la línea privada va en
   la cabecera. Necesita: T1. Cumple: RF-TAL-09, RF-TAL-12, RF-TAL-19. Hecho
