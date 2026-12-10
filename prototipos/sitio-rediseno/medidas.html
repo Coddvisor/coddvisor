@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Las medidas del sitio</title>
+<link rel="stylesheet" href="../../marca/colores.css">
+<link rel="stylesheet" href="fuentes.css">
+<link rel="stylesheet" href="medidas.css">
+<style>
+* { box-sizing: border-box; min-width: 0; }
+body { margin: 0; background: var(--fondo); color: var(--tinta); font: 400 var(--t-body)/1.55 var(--f-texto); }
+main { max-width: 60rem; margin: 0 auto; padding: var(--s-6) var(--s-4) var(--s-8); }
+h1 { margin: 0 0 var(--s-3); font-size: var(--t-h1); font-weight: var(--peso-titulo-sitio); line-height: 1.15; }
+h2 { margin: var(--s-7) 0 var(--s-2); font-size: var(--t-h2); font-weight: var(--peso-titulo-sitio); }
+p { margin: 0 0 var(--s-3); max-width: 40rem; color: var(--texto-2); }
+.cifra, code { font-family: var(--f-cifra); font-size: var(--t-small); color: var(--tinta); }
+.fila { display: grid; grid-template-columns: 7rem 5rem 1fr; align-items: center; gap: var(--s-3); padding: var(--s-2) 0; border-bottom: 1px solid var(--borde); }
+.fila > :first-child { color: var(--texto-3); }
+.barra { height: var(--s-4); background: var(--enlace); border-radius: var(--r-control); }
+.rejilla { display: grid; grid-template-columns: repeat(auto-fit, minmax(7.5rem, 1fr)); gap: var(--s-4); }
+.esquina { display: grid; place-items: center; height: 6rem; background: var(--tarjeta); border: 1px solid var(--borde); color: var(--texto-2); }
+.apila > :last-child { grid-column: auto; }
+@media (max-width: 40rem) {
+  .apila { grid-template-columns: 7rem 1fr; row-gap: var(--s-1); }
+  .apila > :last-child { grid-column: 1 / -1; }
+}
+.nombre { display: block; margin-top: var(--s-2); font-size: var(--t-label); color: var(--texto-3); }
+.pista { position: relative; height: var(--s-6); background: var(--superficie); border-radius: var(--r-pildora); }
+.punto { position: absolute; top: var(--s-1); left: var(--s-1); width: var(--s-5); height: var(--s-5); border-radius: var(--r-pildora); background: var(--enlace); }
+.corre .punto { transform: translateX(calc(var(--ancho, 12rem) - var(--s-6))); }
+@media (prefers-reduced-motion: no-preference) {
+  .punto { transition: transform var(--d) var(--ease); }
+}
+button { height: var(--alto-control); padding: 0 var(--s-5); border: 0; border-radius: var(--r-boton); background: var(--boton-2); color: var(--boton-2-texto); font: inherit; font-weight: 500; cursor: pointer; }
+button:focus-visible { outline: 2px solid var(--enlace); outline-offset: 2px; }
+.nota { margin-top: var(--s-3); font-size: var(--t-small); }
+</style>
+</head>
+<body>
+<main>
+  <h1>Las medidas del sitio</h1>
+  <p>Son las mismas que usa Talento, para que el sitio y Talento se vean como una sola empresa. Si allá cambia una, la prueba avisa y aquí se cambia también.</p>
+
+  <h2>Espacios</h2>
+  <p>Una sola escala, de 4 a 128 px. Todo margen, separación y relleno sale de aquí.</p>
+  <div id="espacios"></div>
+
+  <h2>Letras</h2>
+  <p>Seis tamaños. La portada tendrá además un escalón propio para su título.</p>
+  <div id="letras"></div>
+
+  <h2>Esquinas</h2>
+  <p>Cinco, cada una con nombre. La píldora es redonda del todo.</p>
+  <div class="rejilla" id="esquinas"></div>
+
+  <h2>Tiempos</h2>
+  <p>Lo que responde a la persona no pasa de 200 ms. La entrada de una sección llega a 700 ms. Los dos bucles de la vitrina, de 7 y 9 segundos, van quietos aquí: en una pantalla solo corre uno a la vez.</p>
+  <p><button type="button" id="probar">Probar los tiempos</button></p>
+  <div id="tiempos"></div>
+  <p class="nota">Si su equipo tiene el movimiento reducido, el punto salta sin recorrer el camino.</p>
+</main>
+<script>
+const medida = (nombre) => getComputedStyle(document.documentElement).getPropertyValue(nombre).trim();
+const poner = (id, html) => { document.getElementById(id).innerHTML = html; };
+
+poner('espacios', Array.from({ length: 10 }, (_, i) => `--s-${i + 1}`)
+  .map((n) => `<div class="fila"><code>${n}</code><span class="cifra">${medida(n).replace('px', ' px')}</span><span class="barra" style="width:var(${n})"></span></div>`).join(''));
+
+poner('letras', ['--t-label', '--t-small', '--t-body', '--t-lead', '--t-h2', '--t-h1']
+  .map((n) => `<div class="fila apila"><code>${n}</code><span class="cifra">${medida(n).replace('px', ' px')}</span><span style="font-size:var(${n});line-height:1.2">Su caja cuadró a las 8 de la noche</span></div>`).join(''));
+
+poner('esquinas', ['--r-control', '--r-boton', '--r-panel', '--r-card', '--r-pildora']
+  .map((n) => `<div><div class="esquina" style="border-radius:var(${n})"><span class="cifra">${medida(n).replace('px', ' px')}</span></div><span class="nombre">${n}</span></div>`).join(''));
+
+const tiempos = ['--m-press', '--m-out', '--m-in', '--m-panel', '--m-entrada'];
+poner('tiempos', tiempos
+  .map((n) => `<div class="fila"><code>${n}</code><span class="cifra">${medida(n).replace('ms', ' ms')}</span><div class="pista" style="--d:var(${n})"><span class="punto"></span></div></div>`).join('')
+  + ['--m-flota', '--m-respira'].map((n) => `<div class="fila apila"><code>${n}</code><span class="cifra">${medida(n).replace('s', ' s')}</span><span>Bucle de la vitrina, quieto aquí</span></div>`).join(''));
+
+const anchoDePista = () => document.querySelector('.pista').clientWidth;
+document.getElementById('probar').addEventListener('click', () => {
+  document.querySelectorAll('.pista').forEach((p) => { p.style.setProperty('--ancho', `${anchoDePista()}px`); p.classList.toggle('corre'); });
+});
+</script>
+</body>
+</html>

@@ -1,0 +1,33 @@
+/* Las medidas de la maqueta del sitio: los espacios, las letras, las esquinas, los
+   tiempos y las curvas, con nombre. Aquí no se escribe ningún valor suelto.
+
+   Son las mismas de la maqueta de Talento (prototipos/talento-rediseno/estilo.css),
+   para que el sitio y Talento se vean como una sola empresa (decisión 3A del
+   9-dic-2026). La prueba sistema/herramientas/sitio-rediseno-medidas.test.mjs falla
+   si una medida de la primera sección deja de valer lo mismo en Talento.
+   Lo que el sitio necesita y Talento no tiene va en la segunda sección. */
+
+/* ---------- Compartidas con Talento ---------- */
+:root {
+  --s-1: 4px; --s-2: 8px; --s-3: 12px; --s-4: 16px; --s-5: 24px; --s-6: 32px; --s-7: 48px; --s-8: 64px;
+  --t-label: 13px; --t-small: 14px; --t-body: 16px; --t-lead: 18px; --t-h2: 22px; --t-h1: 32px;
+  --alto-control: 48px;
+  --m-in: 150ms; --m-out: 120ms; --m-press: 90ms; --m-panel: 200ms; --m-cerrar: 120ms; --m-slide: 200ms;
+  --ease: cubic-bezier(.2, .8, .2, 1);
+  --suave: cubic-bezier(.16, 1, .3, 1); --resorte: cubic-bezier(.34, 1.36, .64, 1);
+  --m-entrada: 700ms; --m-flota: 7s; --m-respira: 9s;
+  --f-texto: "Space Grotesk", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --f-cifra: "Space Mono", ui-monospace, Menlo, monospace; --f-mono: "Space Mono", ui-monospace, Menlo, monospace;
+  --r-control: 10px; --r-panel: 14px; --r-card: 18px; --r-boton: 12px;
+  --filete: 4px;
+}
+
+/* ---------- Solo del sitio ---------- */
+:root {
+  /* La escala de espacios de EX-17 llega a 128 px; Talento, que es un lugar de trabajo, llega a 64. */
+  --s-9: 96px; --s-10: 128px;
+  /* La píldora, redonda del todo: la casilla y la píldora miden lo mismo siempre (EX-17). */
+  --r-pildora: 999px;
+  /* Los títulos del sitio son grandes y livianos. Los de Talento, de peso 700, son de pantallas de trabajo. */
+  --peso-titulo-sitio: 400; --peso-titulo-sitio-oscuro: 350;
+}

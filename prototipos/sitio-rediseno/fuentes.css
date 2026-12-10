@@ -1,0 +1,5 @@
+/* Las letras de la marca: Space Grotesk para el texto y Space Mono para las cifras.
+   Las mismas de Talento; los archivos viven en marca/fuentes. */
+@font-face { font-family: "Space Grotesk"; font-style: normal; font-weight: 300 700; font-display: swap; src: url("../../marca/fuentes/space-grotesk-latin.woff2") format("woff2"); }
+@font-face { font-family: "Space Mono"; font-style: normal; font-weight: 400; font-display: swap; src: url("../../marca/fuentes/space-mono-400-latin.woff2") format("woff2"); }
+@font-face { font-family: "Space Mono"; font-style: normal; font-weight: 700; font-display: swap; src: url("../../marca/fuentes/space-mono-700-latin.woff2") format("woff2"); }
