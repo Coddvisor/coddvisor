@@ -36,7 +36,7 @@ publicación es chica y fácil de revertir. La rama de integración quedó retir
 | 3b | Los postulantes de un aviso: la lista y la ficha lado a lado, y las columnas como segunda vista | Después de la 3a |
 | 3c | Una persona, del lado del negocio: la ficha, la cita, la conversación, el primer día, la oferta, el trabajo y su valoración | Después de la 3b |
 | 3d | Publicar un aviso: una pantalla con la vista previa al lado | Después de la 3c |
-| 3e | Mi negocio, Planes y pagos, y Equipo, con un solo local | Después de la 3d |
+| 3e | Mi negocio, Planes y pagos, y Equipo, con un solo local. Mi negocio lleva también las pruebas que suben de nivel (la Ficha RUC, la firma con DNI electrónico y las señales sin RUC), si se aprueba `talento-verificacion-gratuita.md`: la maqueta aún no las tiene | Después de la 3d |
 | R8, solicitud 1 | Cerrar un aviso: el motivo, corregir sin gastar, publicar otra vez, lo que lee la persona y la salida de Me interesa | En revisión: su solicitud a `main` |
 | 4 | Lo nuevo de producto: varias sedes con revisión, la página pública del negocio, el cartel con QR, Mi gente como pantalla, notas y etiquetas, responder a varias personas a la vez | Cada uno con su propia decisión |
 

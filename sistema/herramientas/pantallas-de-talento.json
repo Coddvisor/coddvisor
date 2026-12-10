@@ -773,7 +773,7 @@
     "enlaces": ["#/empresa","#/empresa/aviso/:id?col","#/empresa/planes","#/empresa/postulante/:id"]
   },
   "c-emp /empresa/datos": {
-    "acciones": ["cambiar-celular"],
+    "acciones": ["cambiar-celular","ficha-llego","ficha-otra"],
     "formularios": ["compromisos","empresa"],
     "enlaces": ["#/aviso/:id"]
   },
@@ -1339,7 +1339,7 @@
     "enlaces": ["#/empresa","#/empresa/aviso/:id?col","#/empresa/postulante/:id"]
   },
   "c-emp4 /empresa/datos": {
-    "acciones": ["cambiar-celular"],
+    "acciones": ["cambiar-celular","firma-ok","firma-otra"],
     "formularios": ["compromisos","empresa"],
     "enlaces": ["#/aviso/:id"]
   },
@@ -1556,7 +1556,7 @@
     "enlaces": ["#/empresa","#/empresa/aviso/:id?col","#/empresa/planes","#/empresa/postulante/:id"]
   },
   "c-emp5 /empresa/datos": {
-    "acciones": ["cambiar-celular"],
+    "acciones": ["cambiar-celular","ficha-llego","ficha-otra"],
     "formularios": ["compromisos","empresa"],
     "enlaces": ["#/aviso/:id"]
   },
