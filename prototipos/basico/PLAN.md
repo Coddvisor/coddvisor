@@ -67,7 +67,8 @@ tocar el programa.
    devoluciones parciales y cambios. La venta se anula entera, con su motivo.
 10. **Negocio de ejemplo inventado**: una bodega de barrio, la Bodega Mery,
     con 60 días de ventas, gastos y cajas, contados desde hoy: se arman al
-    abrir la maqueta por primera vez y al empezar de cero, así no envejecen.
+    abrir la maqueta por primera vez y al empezar de cero, así no envejecen,
+    y salen de una semilla fija: el mismo «hoy» da siempre los mismos datos.
     Con 60 días alcanza para comparar un mes con los mismos días del anterior
     (RF-REP-04). El día en que empieza la semana es un dato del país en
     `datos.js` (en el Perú, el lunes), nunca un número en `reportes.js`.
@@ -120,7 +121,9 @@ todo y cada uno escribe solo lo suyo. `pruebas/correr.mjs` lo revisa solo
 | `reglas` | `ajustes.js` | `id`, `regla` (hoy solo `llevar-caja`), `valor`, `desde`, `por`, `estado`. Cada cambio es una fila nueva con su fecha: la que rige es la última, y lo anterior conserva la suya (RF-REG-01) |
 
 - Los montos son **céntimos enteros** (S/ 12.50 es `1250`). Nunca decimales.
-- Las fechas son milisegundos (`Date.now()`).
+- Las fechas son milisegundos. «Ahora» sale siempre de `C.ahora()`, nunca de
+  `Date.now()`: las pruebas fijan el día, y los reportes y las cajas dan
+  siempre lo mismo.
 - **Nada se borra.** `estado` es `activo`, `inactivo` o `eliminado`; el ciclo
   de vida va en `situacion`.
 - **Una venta cobrada no se toca** (RF-VEN-08). Anularla crea un reverso
@@ -138,7 +141,8 @@ todo y cada uno escribe solo lo suyo. `pruebas/correr.mjs` lo revisa solo
 
 (Cambio del 10-dic-2026, a propuesta del lado A: antes, anular cambiaba la
 venta, que tenía dos archivos que la escribían, y las filas no guardaban
-quién las hizo ni el costo de cada línea.)
+quién las hizo ni el costo de cada línea. El mismo día se sumaron al núcleo
+`C.ahora()`, las fechas del país, las píldoras y las barras.)
 
 ### Lo que da `nucleo.js` (no se cambia sin acuerdo)
 
@@ -149,8 +153,9 @@ quién las hizo ni el costo de cada línea.)
 | Las ventas, para todos | `C.reversoDe(idVenta)`: su reverso activo, o `null` |
 | Plan y régimen | `C.tiene('funcion')`, `C.negocio()` |
 | Reglas del negocio | `C.regla('llevar-caja')`: la que rige hoy. El menú esconde la Caja si está apagada |
-| Pantallas | `C.ruta(id, { titulo, dibujar })`, `C.ir('#ruta')`, `C.alCambiar(fn)` |
-| Piezas de pantalla | `C.modal(...)`, `C.confirmar(...)`, `C.avisar(texto)`, `C.vacio(...)`, `C.icono(nombre)`, `C.cifra(...)`, `C.pestanas(grupo, opciones, elegida)` |
+| Fechas | `C.ahora()`, `C.inicioDelDia(ms)`, `C.inicioDeSemana(ms)`, `C.inicioDelMes(ms)`, con la zona horaria y el día en que empieza la semana del país, que están en `datos.js` |
+| Pantallas | `C.ruta(id, { titulo, dibujar })`, `C.ir('#ruta')`, `C.alCambiar(fn)`. El menú es un dato (`D.menu`): `nucleo.js` lo dibuja y esconde la Caja si está apagada; los módulos solo registran sus rutas |
+| Piezas de pantalla | `C.modal(...)`, `C.confirmar(...)`, `C.avisar(texto)`, `C.vacio(...)`, `C.icono(nombre)`, `C.cifra(...)`, `C.pestanas(grupo, opciones, elegida)`, `C.pildoras(...)` y `C.barras(...)` (las usan Reportes, RF-REP-04, y la pantalla de la caja abierta, RF-CAJ-06) |
 | Formato | `C.soles(centimos)`, `C.aCentimos(texto)`, `C.fecha(ms)`, `C.hora(ms)`, `C.dia(ms)`, `C.esc(texto)` |
 
 Las clases de `estilo.css` (botones, campos, tarjetas, filas, pestañas,
@@ -172,9 +177,9 @@ Así nadie se sorprende con un cambio a lo que usa el otro.
 
 - **Paso 0, la base común**, en una solicitud propia unida a `main` antes de
   partir: los archivos comunes, los siete módulos de relleno y los datos de
-  ejemplo de las siete colecciones, con la caja prendida. La arma esta sesión
-  de Claude, que tiene el contrato entero, y la revisan la Persona A y la
-  Persona B antes de unirla (decidido el 10-dic-2026). Con los datos de ejemplo cada persona
+  ejemplo de las siete colecciones, con la caja prendida. La arma una sesión
+  de Claude que sigue este contrato tal cual, y la revisan la Persona A y la
+  Persona B antes de unirla. Con los datos de ejemplo cada persona
   trabaja desde el primer día sin esperar a la otra: A vende productos de
   ejemplo aunque B no haya terminado Productos, y B cuadra la caja con ventas
   de ejemplo aunque A no haya terminado el Punto de venta.
@@ -251,7 +256,7 @@ navegable y revisada el vie 18-dic-2026, con el lun 21-dic de holgura.
 
 | Día | Persona A | Persona B |
 |---|---|---|
-| vie 11-dic | Confirmar las decisiones de arriba. Paso 0, la base común: la arma esta sesión de Claude y la revisan las dos personas; se une a `main` ese día | Lo mismo |
+| vie 11-dic | Confirmar las decisiones de arriba. Paso 0, la base común: la arma una sesión de Claude y la revisan las dos personas; se une a `main` ese día | Lo mismo |
 | lun 14-dic | Punto de venta, con caja y sin ella | Caja y Ajustes |
 | mar 15-dic | Historial de ventas | Productos |
 | mié 16-dic | Reportes, con caja y sin ella | Gastos y compras |
