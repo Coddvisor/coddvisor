@@ -73,11 +73,11 @@ o tres tandas [medido].
 |---|---|---|---|
 | A | Las funciones de la puerta. **Nuevas:** `nucleo.hay_puerta()`, `nucleo.puerta_sin_negocio()`, `nucleo.negocio_de_la_puerta()` y `nucleo.abrir_puerta_sin_negocio(text)`. **Reemplazada:** `nucleo.abrir_puerta(text)`, atada al negocio firmado, que responde CV098 si no lo hay. Las definer pasan por `preparar_puerta` | Migración nueva `paquetes/base/migraciones/<fecha>_puerta_del_negocio.sql` | BD-14, RNF-SEG-01 |
 | B | `nucleo.preparar_tabla` reemplazada: una tabla de la clase persona nace con `aislamiento` (lo propio, solo sin puerta) y `puerta_sin_negocio` para el rol de puertas de su esquema | La misma migración | BD-14 |
-| C | El negocio en la fila: `negocio_id` en `postulacion`, `mensaje`, `entrevista`, `postulacion_evento` y `celular_visto`. Lleva su comentario, sus reglas hacia el dueño del aviso, el disparador que lo pone y el que impide cambiarlo, y se llena en las filas que ya existan. El mismo disparador pone en las cuatro hijas la cuenta de su postulación | La misma migración | RF-TAL-10, RNF-SEG-01 |
-| D | La política `puerta_del_negocio` en esas cinco y en `bloqueo`: `negocio_id = (select nucleo.negocio_de_la_puerta())` | La misma migración | RF-TAL-10, RNF-SEG-01 |
-| E | `retirar_postulacion`, `olvidar_persona_de` y `trabajo_anonimizar_vencidos` abren con `abrir_puerta_sin_negocio`. No cambia nada más de sus cuerpos. `resolver_revision` no se toca: ya es una puerta del negocio | La misma migración, con `-- reemplaza:` | BD-14 |
+| C | El negocio en la fila: `negocio_id` en `postulacion`, `mensaje`, `entrevista`, `postulacion_evento` y `celular_visto`. Lleva su comentario, sus reglas hacia el dueño del aviso, el disparador que lo pone y el que impide cambiarlo, y se llena en las filas que ya existan. El mismo disparador pone en las cuatro hijas la cuenta de su postulación. Una hija no cambia de postulación, un bloqueo hecho desde una postulación dice el negocio y la cuenta de ella, y un paso nombra una entrevista de su misma postulación (cambio del 9-dic-2026, decisión 13) | La misma migración | RF-TAL-10, RNF-SEG-01 |
+| D | Las políticas de la puerta del negocio en esas cinco y en `bloqueo`, una por orden y solo las que usan las diez puertas, todas con `negocio_id = (select nucleo.negocio_de_la_puerta())` (cambio del 9-dic-2026, decisión 12) | La misma migración | RF-TAL-10, RNF-SEG-01 |
+| E | `retirar_postulacion`, `olvidar_persona_de` y `trabajo_anonimizar_vencidos` abren con `abrir_puerta_sin_negocio`. `empleo.revisar_persona` responde CV099 si la puerta no empieza vacía; olvidar abre su puerta antes de juntar lo de la persona, y retirar vacía la huella de su operación antes de abrirla (cambio del 9-dic-2026, decisión 14). No cambia nada más de sus cuerpos. `resolver_revision` no se toca: ya es una puerta del negocio | La misma migración, con `-- reemplaza:` | BD-14 |
 | F | Se quita `nucleo.puerta_abierta()` | La misma migración, con `-- contraer:` | BD-14 |
-| G | El revisor: la lista `APERTURAS_SIN_NEGOCIO` y las tres políticas de la persona | `paquetes/base/verificador.ts` | BD-14 |
+| G | El revisor: la lista `APERTURAS_SIN_NEGOCIO`, también en las funciones `begin atomic`, y las políticas de la persona, las de la puerta del negocio con su orden | `paquetes/base/verificador.ts` | BD-14 |
 | H | La foto y el candado | `paquetes/base/foto/`, `paquetes/base/migraciones.candado.json` | BD-15 |
 | I | Las pruebas | `paquetes/base/pruebas/` y `aplicaciones/servidor/pruebas/aislamiento.test.ts` | RNF-SEG-01, RF-TAL-10, BD-14 |
 | J | Lo escrito: la octava clase y BD-14; la sección «Las puertas, con dueño de su área» de empleo; una línea en la skill de base | `arquitectura/bases/02-base-de-datos.md`, `arquitectura/modulos/empleo.md`, `.claude/skills/base-de-datos/SKILL.md` | BD-14 |
@@ -128,8 +128,8 @@ ya usa el núcleo, y lo nuevo del núcleo no nombra ningún módulo.
     propio se ve solo sin ninguna puerta escrita.
   - `puerta_sin_negocio`, solo para `coddvisor_puertas_empleo`:
     `(select nucleo.puerta_sin_negocio())`.
-  - `puerta_del_negocio`, solo para `coddvisor_puertas_empleo` y solo en las
-    seis tablas: decisión 4.
+  - las de la puerta del negocio, solo para `coddvisor_puertas_empleo`, solo
+    en las seis tablas y una por orden: decisiones 4 y 12.
 - **Se descartó:** una sola política con las tres ramas para todos. La
   aplicación nombraría las funciones de la puerta y, con otra forma de la
   regla, tablas de `control`. Así, con una puerta olvidada abierta, la
@@ -140,9 +140,9 @@ ya usa el núcleo, y lo nuevo del núcleo no nombra ningún módulo.
 
 **4. Cada fila guarda su negocio, y la regla compara ese dato.**
 - **Se decidió:** `negocio_id` en `postulacion` y en las cuatro tablas que
-  cuelgan de ella y usan las puertas del negocio. `bloqueo` ya lo tiene. La
-  política `puerta_del_negocio` es `negocio_id = (select
-  nucleo.negocio_de_la_puerta())`, igual en las seis. Lo decidió la
+  cuelgan de ella y usan las puertas del negocio. `bloqueo` ya lo tiene. Las
+  políticas de la puerta del negocio comparan `negocio_id = (select
+  nucleo.negocio_de_la_puerta())`, igual en las seis (decisión 12). Lo decidió la
   fundadora el 9-dic-2026, con el análisis de escala.
   - **Lo medido:** cuesta lo mismo que hoy («Lo medido», arriba).
   - **Integridad:** todas las reglas del sistema comparan un dato de la
@@ -216,7 +216,8 @@ ya usa el núcleo, y lo nuevo del núcleo no nombra ningún módulo.
 - **Se decidió:** `preparar_tabla` pone `aislamiento`, y `puerta_sin_negocio`
   si el esquema tiene rol de puertas. Para que una puerta del negocio la lea,
   la tabla lleva `negocio_id` con sus reglas, y la migración de su módulo
-  agrega `puerta_del_negocio`, que se lee en la foto.
+  agrega las políticas de la puerta del negocio que usan sus puertas
+  (decisión 12), que se leen en la foto.
 - **Se descartó:** que `preparar_tabla` reciba el alcance como texto. El
   núcleo no conoce las tablas de los módulos.
 - **Se rompe si** una tabla nueva que una puerta del negocio necesita llega
@@ -226,13 +227,15 @@ ya usa el núcleo, y lo nuevo del núcleo no nombra ningún módulo.
 **9. La lista de aperturas sin negocio vive en el revisor.**
 - **Se decidió:** `export const APERTURAS_SIN_NEGOCIO`, con tres nombres y un
   comentario cada uno. El revisor busca `\mabrir_puerta_sin_negocio\M` en el
-  cuerpo de las funciones propias. Una función que la contiene y no está en
+  cuerpo de las funciones propias: `prosrc` y, en las escritas con
+  `begin atomic`, `prosqlbody` (cambio del 9-dic-2026). Una función que la contiene y no está en
   la lista es una falta, y un nombre de la lista que ya no la contiene
   también: así se nota si R10 reemplaza una de ellas con el cuerpo viejo.
   Revisa además:
   - `aislamiento` y `puerta_sin_negocio`, con su texto exacto;
-  - `puerta_del_negocio`, solo para el rol de puertas de su esquema y con el
-    texto exacto de la decisión 4;
+  - las de la puerta del negocio, cada una con su orden (decisión 12), solo
+    para el rol de puertas de su esquema y con el texto exacto de la
+    decisión 4;
   - que no haya otras políticas.
 - **Se descartó:** una tabla con la lista, porque no es un dato del negocio
   (aclaración), y mirar quién llama en tiempo de ejecución, que es frágil.
@@ -245,6 +248,9 @@ ya usa el núcleo, y lo nuevo del núcleo no nombra ningún módulo.
   las políticas, los permisos por columna, las tres aperturas sin negocio y la
   eliminación de `puerta_abierta()`. Entran o no entran juntas. El relleno
   pasa por el disparador de sellos: la fila cambió, y su `version` sube.
+  La migración fija `lock_timeout = '1s'` y `statement_timeout = '30s'`, y
+  traba al empezar, con `lock table`, las diez tablas que toca (cambio del
+  9-dic-2026, decisión 15).
 - **Se descartó:** quitar `puerta_abierta()` en una segunda migración. Ningún
   código del servidor la llama: solo las políticas y `preparar_tabla`, que se
   reemplazan en el mismo archivo [código].
@@ -255,7 +261,9 @@ ya usa el núcleo, y lo nuevo del núcleo no nombra ningún módulo.
 - **Se decidió:** en las cuatro tablas hijas, el disparador de la decisión 5
   copia también `cuenta_id` de la postulación, siempre, aunque la puerta
   mande otra. El disparador `identidad` ya impide cambiarla salvo para
-  vaciarla. Así una hija tiene la cuenta de su postulación o ninguna. La
+  vaciarla. Así una hija tiene la cuenta de su postulación o ninguna. El
+  disparador lee la postulación `for share`, y `identidad` impide también
+  cambiar `postulacion_id` (cambio del 9-dic-2026, decisión 13). La
   migración revisa las filas que ya existan: si una hija tiene otra cuenta
   que su postulación, se detiene entera y lo dice. Las puertas siguen
   mandando la cuenta y la base la reemplaza; quitarla de sus cuerpos queda
@@ -269,6 +277,67 @@ ya usa el núcleo, y lo nuevo del núcleo no nombra ningún módulo.
 - **Se rompe si** alguien vacía la cuenta de la postulación y olvida la de
   sus hijas. La persona sigue viendo esas filas, que son suyas: no le llegan
   a otra persona.
+
+
+### Lo que cambió con la revisión adversaria (9-dic-2026)
+
+La revisión de T12 encontró nueve defectos que las pruebas confirmaron:
+siete de R11 y dos de antes. Cuatro cambian lo decidido arriba. Se corrigen en
+la solicitud de código, cada uno con su prueba permanente.
+
+**12. Una política de la puerta del negocio por orden.**
+- **Se decidió:** `puerta_del_negocio_lee` (`for select`, con `using`) en
+  las seis tablas; `puerta_del_negocio_anota` (`for insert`, con
+  `with check`) en `mensaje`, `entrevista`, `postulacion_evento` y
+  `celular_visto`; `puerta_del_negocio_cambia` (`for update`, con los dos) en
+  `postulacion` y `entrevista`. Son las órdenes que usan las diez puertas
+  [código]. Un bloqueo solo se lee y una postulación no se crea por esta
+  puerta. El revisor exige esa forma; cuáles lleva cada tabla lo decide su
+  migración.
+- **Se descartó:** una sola para todo (la decisión 4 de antes). Una puerta
+  de A con un error levantaba el bloqueo que la persona le puso a A, o creaba
+  una postulación a nombre de quien nunca postuló [medido: la prueba de la
+  revisión]. Los permisos del rol no lo impiden: las puertas de la persona
+  usan el mismo rol para postular y bloquear.
+- **Se rompe si** una puerta del negocio nueva usa otra orden en una de estas
+  tablas: ve cero filas o recibe 42501 hasta que su migración agregue la
+  política. Falla cerrado, y su prueba lo muestra.
+
+**13. Cada fila queda atada a su postulación.**
+- **Se decidió:** el disparador `identidad` de las cuatro hijas mira también
+  `postulacion_id`: una hija no cambia de postulación (CV001). Un bloqueo
+  hecho desde una postulación lleva la clave `(postulacion_id, negocio_id)`
+  hacia ella y un disparador que rechaza otra cuenta (23514); su postulación
+  solo cambia a vacía. Un paso lleva la clave `(entrevista_id,
+  postulacion_id)` hacia la entrevista. El disparador de la decisión 11 lee
+  la postulación `for share`.
+- **Se descartó:** confiar en que cada puerta trabe la postulación antes de
+  escribir: hoy lo hacen, pero la promesa de la base dependería de que cada
+  puerta futura lo recuerde.
+- **Se rompe si** una puerta mueve a propósito una fila de una postulación a
+  otra. Hoy ninguna lo hace [código], y la base lo rechaza.
+
+**14. Una puerta de la persona empieza sin nada escrito en la puerta.**
+- **Se decidió:** `empleo.revisar_persona`, que llaman al empezar las 16
+  puertas de la persona, responde CV099 si hay algo escrito en la puerta, y
+  nada cambia. `olvidar_persona_de` abre su puerta antes de juntar lo de la
+  persona. `retirar_postulacion` vacía la huella de su operación antes de
+  abrir la puerta.
+- **Se descartó:** revisar al abrir la puerta. `trabajo_anonimizar_vencidos`
+  llama a `olvidar_persona_de` con su propia puerta abierta, y se rompería.
+- **Se rompe si** una puerta de la persona nueva no empieza con
+  `revisar_persona`: con una puerta abierta y no cerrada, olvidar no vería lo
+  de la persona y respondería «olvidada» con lo suyo a la vista del negocio.
+
+**15. La migración traba todo lo suyo al empezar.**
+- **Se decidió:** `lock table` de las diez tablas que toca, antes del primer
+  cambio, y `statement_timeout = '30s'`, como cada migración desde
+  `20261207170000`.
+- **Se descartó:** pedir cada candado cuando hace falta. Quien postulaba
+  durante el relleno quedaba en un bloqueo mutuo con la migración y perdía su
+  postulación (503) [medido: la prueba de la revisión en PostgreSQL 17].
+- **Se rompe si** una tabla está ocupada más de un segundo al empezar: la
+  migración se deshace y se reintenta, como dice la decisión 10.
 
 ## Pruebas
 

@@ -182,3 +182,14 @@ Ninguna.
   historia, y la clave lo rechazaría. Se descartó una ronda propia: otra
   migración sobre las mismas tablas. Lo notó el arquitecto al planear. FE,
   2026-12-09.
+- ¿Qué cambió después de la revisión adversaria? Cuatro cosas, porque las
+  pruebas mostraron que lo planeado dejaba huecos. La puerta del negocio hace
+  solo lo que hacen sus puertas: con una regla para todo, una puerta de A con
+  un error levantaba el bloqueo que la persona le puso a A. Cada fila queda
+  atada a su postulación: un mensaje no pasa a la conversación de otra
+  persona. Olvidar o retirar con una puerta abierta y no cerrada no empieza
+  (CV099): antes respondía «olvidada» y dejaba lo de la persona a la vista
+  del negocio. Y la migración traba todo lo suyo al empezar: quien postula en
+  ese momento espera, en vez de perder su postulación. El porqué, en el plan,
+  decisiones 12 a 15. Propuesto al implementar, 2026-12-09; lo aprueba quien
+  une su solicitud.
