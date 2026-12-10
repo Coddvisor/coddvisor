@@ -266,14 +266,17 @@ consiguió por un pedido no sirve para pedir accesos a un tercer sistema. Hay
 un tope de pedidos por día. Cada pedido y cada decisión quedan anotados, con
 quién y cuándo. Cada persona del equipo ve en un solo lugar a qué sistemas
 entra y con qué rol, y quien administra puede suspender todos sus accesos de
-una vez. Esto vale solo para el equipo de Coddvisor: un negocio no trae
-integrantes de otro negocio.
+una vez. La fundadora y un administrador del repositorio forman un piso fijo que ningún
+pedido ni «Suspender en todos» quita, y nadie se suspende a sí mismo. Solo se
+pide para cuentas que ya existen. Esto vale solo para el equipo de Coddvisor:
+un negocio no trae integrantes de otro negocio.
 
 **De fábrica.** Sin pedido aceptado por las dos partes, nadie entra a otro
 sistema. Pide, acepta y suspende quien tiene el permiso de administrar el
-equipo de Coddvisor en ese sistema. Los pedidos vencen a los 7 días y el tope
-es de 10 por día y por sistema; los dos números los cambia un administrador
-del repositorio.
+equipo de Coddvisor en ese sistema. Los pedidos vencen a los 7 días, el tope
+es de 10 por día y por sistema, un pedido rechazado espera 24 horas para
+repetirse y las anotaciones se guardan 2 años después de que la persona sale
+del equipo; esos números los cambia un administrador del repositorio.
 
 **Casos que cubre su prueba:**
 
@@ -300,3 +303,11 @@ del repositorio.
   decidió y cuándo.
 - Dado un negocio cliente, cuando alguien pide traer a un integrante de otro
   negocio por esta vía, entonces no existe esa opción.
+- Dado el piso fijo del equipo, cuando alguien intenta suspenderlo por «Suspender
+  en todos», entonces no se suspende.
+- Dada una persona con permiso de administrar, cuando intenta suspenderse a sí
+  misma, entonces no se puede.
+- Dado un pedido rechazado, cuando se repite antes de 24 horas, entonces se
+  rechaza; pasadas las 24 horas, se acepta como pedido nuevo.
+- Dado un pedido para una persona sin cuenta, cuando se envía, entonces no se
+  acepta y se indica la invitación por enlace.

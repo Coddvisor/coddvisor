@@ -18,7 +18,7 @@ que el otro sistema decida con claridad de dónde viene el pedido, y que
 cualquiera del equipo vea en un solo lugar a qué entra cada persona y pueda
 cerrarlo todo de una vez.
 
-Es la fase A de una idea más grande. El sitio público (`Coddvisor/web`) es la
+Funciona para cualquier sistema que se sume y hoy se usa con Talento. Es la fase A de una idea más grande. El sitio público (`Coddvisor/web`) es la
 fase B y no entra aquí.
 
 ## Quién lo usa
@@ -51,9 +51,14 @@ leer la cola de Talento.
    qué rol y desde cuándo. Quien administra ve lo mismo de cada persona y puede
    usar «Suspender en todos»: la persona pierde todos sus accesos de equipo a la
    vez, y queda anotado quién lo hizo y cuándo.
-6. **Los límites.** Un acceso conseguido por un pedido no sirve para pedir un
+6. **El piso fijo.** La fundadora y un administrador del repositorio siguen
+   en el equipo por la lista que cambia un administrador del repositorio
+   (RF-TAL-06). Ningún pedido ni «Suspender en todos» los quita, y nadie se
+   suspende a sí mismo. Sin este piso, un error o una cuenta robada podría dejar
+   al sistema sin quien lo administre.
+7. **Los límites.** Un acceso conseguido por un pedido no sirve para pedir un
    tercer sistema (sin cadenas). Cada sistema tiene un tope de pedidos por día.
-   Un pedido vence si nadie lo atiende. Repetir un pedido, por un reintento, no
+   Un pedido vence a los 7 días si nadie lo atiende. Si la persona lo rechazó, no se vuelve a pedir hasta 24 horas después; si venció, se puede pedir de inmediato. Solo se pide para cuentas que ya existen: quien no tiene cuenta se invita con el enlace de hoy. Repetir un pedido, por un reintento, no
    crea dos.
 
 ## Lo que cumple
@@ -62,7 +67,9 @@ leer la cola de Talento.
   nuevo, escrito en `arquitectura/requerimientos/RF-NEG.md`).
 - RF-TAL-06: el equipo de Coddvisor que lee la cola de Talento sigue con
   segundo paso y cada lectura anotada. Esta función cambia cómo entra una
-  persona al equipo, no qué ve.
+  persona al equipo, no qué ve. RF-TAL-06 se cambia en la misma solicitud: la
+  lista tiene un piso fijo que cambia un administrador del repositorio, y se
+  suma lo que entra por un pedido aceptado.
 - RNF-SEG-01: la base impide el acceso de quien no tiene un acceso vigente.
 
 ## Fuera de alcance
@@ -88,16 +95,20 @@ leer la cola de Talento.
 - «Suspender en todos» cierra todos los accesos de la persona y lo anota.
 - Cada pedido, decisión y suspensión queda anotado con quién y cuándo.
 - Cada caso de RF-NEG-12 tiene su prueba que nombra el código.
+- Los pedidos y las decisiones se guardan mientras la persona sea del equipo y 2 años después; ese plazo lo cambia un administrador del repositorio.
+- Nadie se suspende a sí mismo, y el piso fijo no se quita por un pedido.
 
 ## Dudas
 
-- [NECESITA ACLARACIÓN: ¿Hace falta que la fundadora conserve un acceso que ningún pedido pueda suspender, para que nadie quede fuera de todo?]
-- [NECESITA ACLARACIÓN: ¿Se puede pedir el acceso de una persona que todavía no tiene cuenta, o solo de cuentas que ya existen?]
-- [NECESITA ACLARACIÓN: ¿«Suspender en todos» incluye a quien lo ejecuta, o ninguna persona puede suspenderse a sí misma?]
-- [NECESITA ACLARACIÓN: ¿Qué roles de equipo ofrece hoy el sistema, que todavía no tiene un equipo propio como el de Talento?]
-- [NECESITA ACLARACIÓN: ¿La persona rechaza o ignora el pedido: se vuelve a poder pedir y después de cuánto?]
-- [NECESITA ACLARACIÓN: ¿Cuánto tiempo se guardan las anotaciones de pedidos y decisiones?]
+Ninguna.
 
 ## Aclaraciones
 
-(Vacía. La llena `/aclarar`.)
+- ¿Entre qué sistemas funciona, si el sistema todavía no tiene aplicación en el monorepo nuevo? Se construye para cualquier sistema y hoy se usa con Talento; cada destino ofrece sus propios roles, y el del sistema se suma cuando exista. FE, 2026-12-10.
+- ¿Cómo se concilia con RF-TAL-06, que dice que un administrador del repositorio cambia la lista? Se cambia RF-TAL-06: un piso fijo (la fundadora y un administrador del repositorio) que solo cambia un administrador, y se suma lo que entra por un pedido aceptado. FE, 2026-12-10.
+- ¿La fundadora conserva un acceso que ningún pedido pueda suspender? Sí: el piso fijo no se suspende por pedidos. FE, 2026-12-10.
+- ¿«Suspender en todos» incluye a quien lo ejecuta? No: nadie se suspende a sí mismo. FE, 2026-12-10.
+- ¿Se puede pedir el acceso de una persona sin cuenta? No, solo cuentas que ya existen; quien no tiene cuenta se invita con el enlace de hoy. FE, 2026-12-10.
+- Si la persona rechaza o ignora el pedido, ¿cuándo se vuelve a pedir? Rechazado, pasadas 24 horas; vencido, de inmediato. FE, 2026-12-10.
+- ¿Cuánto se guardan las anotaciones? Mientras la persona sea del equipo y 2 años después; es un número que cambia un administrador. FE, 2026-12-10.
+- Qué roles ofrece el sistema que no tiene equipo propio: se resuelve en el plan, con el catálogo de roles de cada destino. FE, 2026-12-10.

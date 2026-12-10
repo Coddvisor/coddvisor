@@ -268,7 +268,11 @@ reportado. Aprobar libera el aviso; rechazar lo deja sin publicar, con su
 motivo de una lista cerrada. (Decisión D4 de la fundadora, del 6-dic-2026.)
 
 **De fábrica.** Quién forma el equipo es una lista que cambia un
-administrador del repositorio, no un negocio.
+administrador del repositorio, no un negocio. Esa lista es el piso fijo (la
+fundadora y un administrador del repositorio): ningún pedido de acceso entre
+sistemas la quita. Además entran quienes tienen un pedido aceptado por las dos
+partes (RF-NEG-12). (Cambio del 10-dic-2026: antes, la lista era la única forma
+de entrar al equipo.)
 
 **Casos que cubre su prueba:**
 
