@@ -1,6 +1,6 @@
 # Rediseño del sitio público: la maqueta
 
-Autor: [NECESITA ACLARACIÓN: iniciales de quien la pidió, de `arquitectura/funciones/equipo.json`]
+Autor: FE
 Fecha: 2026-12-09
 Cumple: EX-01, EX-02, EX-08, EX-10, EX-17, EX-18, EX-20, EX-21
 
@@ -44,12 +44,15 @@ Una maqueta navegable con cuatro moldes, que juntos arman más de 30 de las 43
 páginas del sitio:
 
 1. **La portada.** Conserva los tres caminos y lo que ya funciona bien: las
-   seis cosas contadas con las palabras del dueño, el teléfono que pasa
-   pantallas y los datos de ejemplo del día, que cuadran al céntimo
-   (S/ 4,320.50). Cambia el orden, el largo y el ritmo de las secciones.
-   Agrega una cosa que se toca, una sola. Qué es depende de la primera duda de
-   abajo: una herramienta gratis que ya funciona, puesta en la misma portada,
-   o una demostración de venta con datos inventados («venda una blusa»).
+   seis cosas contadas con las palabras del dueño y los datos de ejemplo del
+   día, que cuadran al céntimo (S/ 4,320.50). Cambia el orden, el largo y el
+   ritmo de las secciones. El teléfono que pasaba pantallas del sistema se
+   reemplaza por dibujos de lo que la dueña hace (su cuaderno de ventas, la
+   boleta, el cierre de la noche), con esos mismos datos de ejemplo y
+   rotulados como ejemplo. Agrega una cosa que se toca, una sola: una
+   herramienta gratis que ya funciona, puesta en la misma portada. No hay
+   pantallas del sistema ni demostraciones de venta (decidido el 10-dic-2026,
+   primera duda).
 2. **Una herramienta gratis**, por ejemplo el IGV de una venta.
 3. **Una guía del blog**, por ejemplo «¿Boleta o factura?».
 4. **La página de un rubro**, la de ropa y calzado.
@@ -179,35 +182,28 @@ No sirve si:
 
 ## Dudas
 
-- [NECESITA ACLARACIÓN: ¿la maqueta puede mostrar pantallas del sistema con
-  datos inventados? El 2-dic-2026 el fundador anotó sobre la portada de hoy:
-  «Aun no hay ningun avance del ERP y la pagina ya muestra pantallas
-  inventadas». Pidió también imágenes reales y secciones menos planas. Hoy
-  `sistema/` tiene la pantalla de entrar y los cimientos, no la venta ni la
-  caja. De la respuesta depende la única cosa que se toca en la portada y el
-  teléfono que pasa pantallas.]
-- [NECESITA ACLARACIÓN: la sección de la etapa dice hoy «El sistema ya
-  funciona. Venta, caja, inventario, asistencia y planilla, con varias sedes,
-  en uso todos los días». La nota del 2-dic-2026 pidió confirmarla y el
-  repositorio no muestra la respuesta. La maqueta no copia esa frase hasta
-  saber si es cierta.]
+Resueltas el 10-dic-2026 (ver la tabla de abajo): las pantallas del sistema,
+las iniciales, la frase de la etapa y el Android de gama baja. Queda abierta una:
+
 - [NECESITA ACLARACIÓN: visitas a la portada y pedidos «Quiero probarlo» de
   las últimas cuatro semanas, del panel del equipo. Son el punto de partida
-  para saber si el rediseño, una vez en el sitio real, trae más pilotos.]
-- [NECESITA ACLARACIÓN: ¿hay un Android de gama baja (Galaxy A16 o A07) para
-  medir la fluidez y hacer la prueba del criterio 16? Si no, se mide con el
-  procesador frenado en Chrome, que se acerca pero no es lo mismo.]
+  para saber si el rediseño, una vez en el sitio real, trae más pilotos. No
+  frena la maqueta; frena la meta de «más pilotos» después de llevarla al
+  sitio real.]
 
 ## Aclaraciones
 
 | Pregunta | Respuesta | Quién | Fecha |
 |---|---|---|---|
-| ¿Qué abarca la maqueta? | La portada y los moldes de herramienta, guía y rubro (opción 1B) | [iniciales] | 2026-12-09 |
-| ¿Cuánto movimiento cabe en el sitio? | El de la vitrina, con topes escritos como excepción a EX-17 (opción 2A) | [iniciales] | 2026-12-09 |
-| ¿Se unifica la letra? | No. El sitio y Talento siguen con Space Grotesk y Space Mono, y el sistema con Geist (D10). Las medidas sí se comparten (opción 3A) | [iniciales] | 2026-12-09 |
+| ¿Qué abarca la maqueta? | La portada y los moldes de herramienta, guía y rubro (opción 1B) | FE | 2026-12-09 |
+| ¿Cuánto movimiento cabe en el sitio? | El de la vitrina, con topes escritos como excepción a EX-17 (opción 2A) | FE | 2026-12-09 |
+| ¿Se unifica la letra? | No. El sitio y Talento siguen con Space Grotesk y Space Mono, y el sistema con Geist (D10). Las medidas sí se comparten (opción 3A) | FE | 2026-12-09 |
 | ¿Dónde vive la maqueta? | En `prototipos/sitio-rediseno/`, como la de Talento, fuera del sitio real | La sesión, aceptado con el plan | 2026-12-09 |
-| ¿Que no parezca hecho por una IA? | Sí: sin comillas, viñetas ni otras señales, con la voz de la dueña y una idea propia (ver «La voz») | [iniciales] | 2026-12-09 |
-| ¿Se revisa que nada choque? | Sí: nada encimado, cortado, fuera de pantalla ni tapado, a tres anchos (criterio 18) | [iniciales] | 2026-12-09 |
+| ¿Que no parezca hecho por una IA? | Sí: sin comillas, viñetas ni otras señales, con la voz de la dueña y una idea propia (ver «La voz») | FE | 2026-12-09 |
+| ¿Se revisa que nada choque? | Sí: nada encimado, cortado, fuera de pantalla ni tapado, a tres anchos (criterio 18) | FE | 2026-12-09 |
+| ¿La maqueta puede mostrar pantallas del sistema con datos inventados? | No. La cosa que se toca en la portada es una herramienta gratis que ya funciona, y el teléfono que pasaba pantallas se reemplaza por dibujos de lo que la dueña hace, rotulados como ejemplo | FE | 2026-12-10 |
+| ¿Es cierta la frase «El sistema ya funciona. Venta, caja, inventario, asistencia y planilla...»? | No todavía. La maqueta no la copia y la sección de la etapa dice solo lo que el sistema hace hoy, escrito en `/planear` con la dueña | FE | 2026-12-10 |
+| ¿Hay un Android de gama baja para medir? | Sí. La fluidez (criterio 15) y la prueba con una persona sin contexto (criterio 16) se hacen en ese teléfono, y además con el procesador 4 veces más lento en Chrome | FE | 2026-12-10 |
 
 Lo que la sesión decidió sola, porque no cambia lo que se construye (se puede
 objetar):
@@ -230,3 +226,8 @@ objetar):
   Rubros, Producto, Recursos y Nosotros (decisión del 6-dic-2026).
 - **El ámbar.** El botón de la cabecera va en su forma secundaria. El ámbar
   queda para el llamado del contenido, uno por pantalla.
+- **Una sola excepción a EX-17.** La solicitud 332 (10-dic-2026) ya escribe en
+  `04-experiencia.md` una excepción para escenas de adorno en una página
+  pública. La de la vitrina no se agrega como un segundo párrafo: se une a esa
+  en uno solo, con los topes de arriba, en la solicitud de la maqueta, una vez
+  que la 332 esté unida a `main`.
