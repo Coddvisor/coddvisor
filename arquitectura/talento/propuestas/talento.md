@@ -238,6 +238,10 @@ Lo técnico:
 - La puerta `coddvisor-talento` construida (su diseño está en
   `../../modulos/empleo.md`).
 - DMARC.
+- La web real con el diseño que aprobó la fundadora el 7-dic-2026 (R12,
+  decidido el 9-dic-2026, abajo). Cada pantalla se ve como su par en la
+  maqueta `prototipos/talento-rediseno/`, salvo los datos. Sin esto, el
+  público abriría otro diseño que el del prototipo.
 - Cambiar `desplegar-talento.yml` para publicar el producto en lugar del
   prototipo.
 
@@ -601,6 +605,58 @@ de escala:
    vez las mismas tablas. **Se rompe si** alguien vacía la cuenta de la
    postulación y olvida la de sus hijas: la persona sigue viendo filas
    suyas, sin que le lleguen a otra.
+
+## Lo que se decidió el 9 de diciembre de 2026: la web real con el diseño aprobado (R12)
+
+La fundadora aprobó la maqueta del rediseño el 7-dic-2026, pero solo la lleva
+el prototipo. La web real, la que se abre al público, tiene otro armado, y
+ninguna ronda la llevaba al diseño aprobado. La fundadora decidió:
+
+1. **Se lleva en su propia ronda, R12, antes de abrir**
+   (`../rondas/r12-la-web-con-el-diseno-aprobado/`). Entra en «La lista para
+   abrir». Se descartó abrir con el diseño de hoy y cambiarlo después: los
+   primeros negocios aprenderían una pantalla y la verían cambiar. **Se rompe
+   si** la ronda se alarga tanto que retrasa la apertura más que lo legal.
+2. **Cuando la maqueta contradice un requerimiento aprobado, manda el
+   requerimiento**, y la maqueta se corrige para decir lo mismo. Son cinco
+   puntos:
+   - el nombre del negocio en la lista pública (RF-TAL-07);
+   - abrir sola una ficha, que gasta una lectura del día (RF-TAL-10);
+   - ordenar o contar requisitos en postulantes (RF-TAL-21);
+   - la línea de servicio privado (RF-TAL-19);
+   - deshacer una respuesta a quien postuló (R8).
+
+   Se descartó cambiar los requerimientos: dos tocan lo que revisa el
+   abogado. **Se rompe si** la maqueta vuelve a cambiar sin mirar los
+   requerimientos.
+3. **La ronda viste solo lo que la web real ya hace.** Lo que la maqueta
+   muestra y pide datos que el servidor no guarda queda fuera. Se descartó
+   traerlo todo ahora: son más de diez funciones con datos nuevos, y
+   retrasarían la apertura varias semanas. **Se rompe si** una pantalla queda
+   tan simple que el negocio no la reconoce del prototipo. Entonces esa pieza
+   pasa adelante en la lista de abajo.
+
+Las piezas que quedan fuera, cada una candidata a su propia ronda, con su
+requerimiento:
+
+- **Quien busca trabajo:**
+  - buscar y filtrar la lista, y las cifras de la portada;
+  - Mi camino;
+  - Guardados;
+  - Novedades con su campana;
+  - buscar con Ctrl K;
+  - las fotos, el mapa y los bloques del aviso que no tienen datos;
+  - los datos nuevos del perfil;
+  - filtrar Mis postulaciones por situación;
+  - volver al aviso después de entrar.
+- **El negocio:**
+  - el inicio con «Por resolver»;
+  - las cifras de Mis avisos;
+  - las pestañas y las columnas por etapa de Postulantes;
+  - Planes y pagos;
+  - Mi negocio;
+  - los campos nuevos de Publicar;
+  - contratar, el primer día y valorar.
 
 ## Lo que encontró la investigación
 
