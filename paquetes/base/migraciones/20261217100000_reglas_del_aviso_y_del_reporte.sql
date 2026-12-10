@@ -22,3 +22,10 @@ alter table empleo.aviso
 -- clave hacia la cuenta los busca de a uno (BD-11). Parcial: la cuenta queda
 -- vacía al olvidarla y esas filas no se buscan por ella.
 create index mensaje_de_la_cuenta on empleo.mensaje (cuenta_id) where cuenta_id is not null;
+
+-- La cuenta de quien reportó un aviso es un dato de una persona (BD-13):
+-- lleva la marca y no guarda estadísticas. El texto sigue siendo el de antes.
+comment on column control.reporte_de_aviso.cuenta_id is '[personal] La cuenta de quien reportó, si entró. Vacía si reportó sin entrar o si se olvidó a la persona. Cuenta el tope por cuenta (talento.reportes_por_cuenta_al_dia); el equipo nunca la ve.';
+comment on column control.reporte_contado_de_cuenta.cuenta_id is '[personal] La cuenta que reportó. Vacía si se olvidó a la persona o si ya pasó el día que cuenta para su tope. El equipo nunca la ve.';
+alter table control.reporte_de_aviso alter column cuenta_id set statistics 0;
+alter table control.reporte_contado_de_cuenta alter column cuenta_id set statistics 0;

@@ -340,7 +340,7 @@ CREATE TRIGGER sin_vaciar BEFORE TRUNCATE ON control.proveedor_cuenta FOR EACH S
 -- tabla control.reporte_contado_de_cuenta (clase control; seguridad por fila: no): Cada reporte con cuenta que llegó pasado el tope del aviso (RF-TAL-17): solo se contó en control.reportes_del_dia, y aquí queda su cuenta y su hora para que cuente en el tope de la cuenta (talento.reportes_por_cuenta_al_dia). Sin el aviso, sin el motivo y nunca la IP. Solo se anexa; lo único que cambia es la cuenta, que se vacía al olvidar a la persona o cuando ya pasó el día que cuenta.
 create table control.reporte_contado_de_cuenta (
   id uuid not null,  -- UUIDv7.
-  cuenta_id uuid,  -- La cuenta que reportó. Vacía si se olvidó a la persona o si ya pasó el día que cuenta para su tope. El equipo nunca la ve.
+  cuenta_id uuid (estadísticas 0),  -- [personal] La cuenta que reportó. Vacía si se olvidó a la persona o si ya pasó el día que cuenta para su tope. El equipo nunca la ve.
   reportado_en timestamp with time zone not null,  -- Cuándo reportó.
   creado_en timestamp with time zone not null,  -- Cuándo se anotó. Lo pone la base.
   creado_por uuid,  -- Siempre vacío: la puerta lo escribe sin cuenta. Lo pone la base.
@@ -371,7 +371,7 @@ create table control.reporte_de_aviso (
   motivo_codigo text not null,  -- El motivo, de empleo.motivo_de_reporte.
   origen text not null,  -- De dónde vino: ficha (la ficha pública, con cuenta o sin ella) o postulacion (Mis postulaciones, decisión D5).
   numero_de_version integer not null,  -- La versión publicada del aviso que se reportó: si el aviso cambia de versión, un reporte después de desestimar abre un caso nuevo (D4).
-  cuenta_id uuid,  -- La cuenta de quien reportó, si entró. Vacía si reportó sin entrar o si se olvidó a la persona. Cuenta el tope por cuenta (talento.reportes_por_cuenta_al_dia); el equipo nunca la ve.
+  cuenta_id uuid (estadísticas 0),  -- [personal] La cuenta de quien reportó, si entró. Vacía si reportó sin entrar o si se olvidó a la persona. Cuenta el tope por cuenta (talento.reportes_por_cuenta_al_dia); el equipo nunca la ve.
   reportado_en timestamp with time zone not null,  -- Cuándo reportó.
   creado_en timestamp with time zone not null,  -- Cuándo se anotó. Lo pone la base.
   creado_por uuid,  -- Siempre vacío: la puerta lo escribe sin cuenta, para que nunca diga quién reportó. Lo pone la base.

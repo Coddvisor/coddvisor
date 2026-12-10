@@ -83,10 +83,10 @@ solicitud, como hizo R9 con su solicitud 1.
   alcanza a las tablas de persona. Necesita: T11. Cumple: BD-11. Hecho
   cuando: la prueba falla con `empleo.mensaje.cuenta_id` y pasa con el
   índice. (hecha por FE, 2026-12-10)
-- [ ] T16 La marca de dato personal y sin estadísticas en las dos cuentas de
+- [x] T16 La marca de dato personal y sin estadísticas en las dos cuentas de
   quien reporta. Necesita: T11. Cumple: BD-13. Hecho cuando: la prueba de
   datos personales pasa, y la solicitud dice si pide la marca en otras
-  columnas `cuenta_id`.
+  columnas `cuenta_id`. (hecha por FE, 2026-12-10)
 
 ## Solicitud 4: un RUC, un negocio (migración 3)
 
