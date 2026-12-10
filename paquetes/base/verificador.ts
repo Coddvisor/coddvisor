@@ -512,9 +512,12 @@ export async function revisarCatalogo(consultar: Consultar): Promise<string[]> {
   // BD-14 (R11 de Talento): abre la puerta sin negocio solo una puerta de la
   // lista. Se busca la palabra en el cuerpo de cada función, con o sin el
   // esquema: una función con nucleo en su search_path la llamaría sin él.
+  // El cuerpo de una función begin atomic no está en prosrc, sino en
+  // prosqlbody: se leen los dos. No ve un nombre armado en SQL dinámico.
   // Una puerta del negocio abre con nucleo.abrir_puerta, que ata la puerta a
   // su negocio.
-  const abreSinNegocio = `p.prosrc ~ '\\mabrir_puerta_sin_negocio\\M'`;
+  const abreSinNegocio = `(coalesce(p.prosrc, '') || ' ' || coalesce(pg_get_function_sqlbody(p.oid), ''))
+    ~ '\\mabrir_puerta_sin_negocio\\M'`;
   const aperturas = Object.keys(APERTURAS_SIN_NEGOCIO)
     .map((x) => `'${x}'`)
     .join(", ");
