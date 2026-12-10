@@ -75,7 +75,7 @@
       <div class="av__pago"><b class="cifra">${p.monto}</b><span>${p.por}</span></div>
       <h3 class="av__puesto"><a href="#aviso-${a.id}" data-accion="sel" data-id="${a.id}">${esc(a.puesto)}</a></h3>
       ${a.resumen ? `<p class="av__resumen">${esc(a.resumen)}</p>` : ''}
-      <p class="av__neg"><span>Sea parte de ${esc(n.nombre)}</span>${n.responde ? `<span class="sello-mini">${ic('rayo', 'ic-16')}Responde en ${n.responde.dias} días</span>` : ''}</p>
+      ${n.responde ? `<p class="av__neg"><span class="sello-mini">${ic('rayo', 'ic-16')}Responde en ${n.responde.dias} días</span></p>` : ''}
       <p class="av__meta"><span>${esc(C.lugar(a).distrito)}. ${meta}</span><span>${C.hace(a.hace)}</span></p>
       ${senal.length ? `<div class="av__senal">${senal.join('')}</div>` : ''}
       ${E.rol === 'negocio' ? '' : `<div class="av__acc"><button class="btn-ico" data-accion="guardar" data-id="${a.id}" aria-pressed="${guardado}" aria-label="${guardado ? 'Quitar de guardados' : 'Guardar el aviso'}">${ic('corazon')}</button></div>`}

@@ -86,7 +86,7 @@ describe('R12: la maqueta dice lo que los requerimientos (sección 5)', () => {
     assert.ok(dice, 'el aviso a1 no dice su negocio: la prueba no puede distinguir la tarjeta del aviso');
   });
 
-  test('RF-TAL-07: la tarjeta de la lista pública no dice qué negocio está detrás', FALLA_MAQUETA, async () => {
+  test('RF-TAL-07: la tarjeta de la lista pública no dice qué negocio está detrás', async () => {
     for (const rol of ['visita', 'persona']) {
       await maqueta({ rol, ruta: 'avisos' });
       const filtradas = await nav.evaluar(() => {
