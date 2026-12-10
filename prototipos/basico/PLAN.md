@@ -48,10 +48,11 @@ tocar el programa.
    decidido el 10-dic-2026). En Ajustes agrega uno con su nombre, elige dónde
    cae su dinero (la caja, una cuenta o un aplicativo), lo prende o lo apaga y
    ordena cómo salen al cobrar. El Punto de venta muestra solo los prendidos,
-   en ese orden; si hay uno solo, cobra con él sin preguntar. Apagar un medio
-   no cambia las ventas que ya lo usaron, y siempre queda uno prendido. De
-   fábrica: efectivo, que cae en la caja, y Yape, Plin y transferencia, que
-   caen en la cuenta del dueño (propuesto).
+   en ese orden; si solo queda el efectivo, cobra con él sin preguntar. El
+   efectivo siempre está: es el único medio que no se apaga. Apagar otro no
+   cambia las ventas que ya lo usaron. De fábrica: efectivo, que cae en la
+   caja, y Yape y Plin, que caen en la cuenta del dueño. La transferencia o la
+   tarjeta las agrega el dueño.
 6. **La caja es opcional** (RF-CAJ-07, decidido el 10-dic-2026). El dueño la
    prende o la apaga en Ajustes. Prendida, se abre con su fondo, se anotan
    sus entradas y salidas y se cierra viendo lo esperado. Apagada, se vende
@@ -125,7 +126,7 @@ todo y cada uno escribe solo lo suyo. `pruebas/correr.mjs` lo revisa solo
 | `movimientos` | `caja.js` | `id`, `turno`, `fecha`, `tipo` (`entrada` o `salida`), `monto`, `motivo`, `por`, `estado` |
 | `gastos` | `gastos.js` | `id`, `fecha`, `tipo` (`compra` o `gasto`), `categoria`, `proveedor`, `detalle`, `monto`, `medio`, `turno` (si salió de una caja abierta; si no, `null`), `situacion` (`registrado` o `anulado`), `por`, `estado` |
 | `reglas` | `ajustes.js` | `id`, `regla` (hoy solo `llevar-caja`), `valor`, `desde`, `por`, `estado`. Cada cambio es una fila nueva con su fecha: la que rige es la última, y lo anterior conserva la suya (RF-REG-01) |
-| `medios` | `ajustes.js` | `id`, `nombre`, `caeEn` (`caja`, `cuenta` o `aplicativo`), `orden`, `por`, `estado` (`activo`: sale al cobrar; `inactivo`: no sale, y lo ya cobrado lo sigue nombrando) |
+| `medios` | `ajustes.js` | `id`, `nombre`, `caeEn` (`caja`, `cuenta` o `aplicativo`), `seApaga` (`false` solo en el efectivo), `orden`, `por`, `estado` (`activo`: sale al cobrar; `inactivo`: no sale, y lo ya cobrado lo sigue nombrando) |
 
 - Los montos son **céntimos enteros** (S/ 12.50 es `1250`). Nunca decimales.
 - Las fechas son milisegundos. «Ahora» sale siempre de `C.ahora()`, nunca de
@@ -160,7 +161,7 @@ quién las hizo ni el costo de cada línea. El mismo día se sumaron al núcleo
 | Las ventas, para todos | `C.reversoDe(idVenta)`: su reverso activo, o `null` |
 | Plan y régimen | `C.tiene('funcion')`, `C.negocio()` |
 | Reglas del negocio | `C.regla('llevar-caja')`: la que rige hoy. El menú esconde la Caja si está apagada |
-| Medios de cobro | `C.medios()`: los prendidos, en su orden. `C.medio(id)`: cualquiera, también uno apagado, para el historial y los reportes. Ninguna pantalla pregunta `si el medio es efectivo`: lo que cae en la caja y el vuelto se preguntan por `caeEn` |
+| Medios de cobro | `C.medios()`: los prendidos, en su orden. `C.medio(id)`: cualquiera, también uno apagado, para el historial y los reportes. Ninguna pantalla pregunta `si el medio es efectivo`: lo que cae en la caja y el vuelto se preguntan por `caeEn`, y si se puede apagar, por `seApaga` |
 | Fechas | `C.ahora()`, `C.inicioDelDia(ms)`, `C.inicioDeSemana(ms)`, `C.inicioDelMes(ms)`, con la zona horaria y el día en que empieza la semana del país, que están en `datos.js` |
 | Pantallas | `C.ruta(id, { titulo, dibujar })`, `C.ir('#ruta')`, `C.alCambiar(fn)`. El menú es un dato (`D.menu`): `nucleo.js` lo dibuja y esconde la Caja si está apagada; los módulos solo registran sus rutas |
 | Piezas de pantalla | `C.modal(...)`, `C.confirmar(...)`, `C.avisar(texto)`, `C.vacio(...)`, `C.icono(nombre)`, `C.cifra(...)`, `C.pestanas(grupo, opciones, elegida)`, `C.pildoras(...)` y `C.barras(...)` (las usan Reportes, RF-REP-04, y la pantalla de la caja abierta, RF-CAJ-06) |
@@ -185,7 +186,7 @@ Así nadie se sorprende con un cambio a lo que usa el otro.
 
 - **Paso 0, la base común**, en una solicitud propia unida a `main` antes de
   partir: los archivos comunes, los siete módulos de relleno y los datos de
-  ejemplo de las ocho colecciones, con la caja prendida y los cuatro medios de fábrica. La arma una sesión
+  ejemplo de las ocho colecciones, con la caja prendida y los tres medios de fábrica. La arma una sesión
   de Claude que sigue este contrato tal cual, y la revisan la Persona A y la
   Persona B antes de unirla. Con los datos de ejemplo cada persona
   trabaja desde el primer día sin esperar a la otra: A vende productos de
@@ -250,7 +251,8 @@ Cuando los módulos están, se recorren de punta a punta
    «Tarjeta», que cae en la cuenta, y se pone primera: sale primera al cobrar,
    se cobra con ella, los reportes la muestran y la caja no la suma. Se apaga
    Plin: deja de salir al cobrar y las ventas viejas con Plin lo siguen
-   diciendo. Con un solo medio prendido, Ajustes no deja apagarlo.
+   diciendo. El efectivo no tiene cómo apagarse. Con Yape y Plin apagados,
+   se cobra en efectivo sin elegir el medio.
 
 ## Terminado es
 

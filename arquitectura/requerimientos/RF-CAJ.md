@@ -15,15 +15,17 @@ Ola: 0
 configura en Ajustes, en el panel de reglas (RF-REG-01): agrega uno con su
 nombre, elige dónde cae su dinero (la caja, una cuenta o un aplicativo), lo
 prende o lo apaga y ordena cómo salen al cobrar. Al cobrar salen solo los
-prendidos, en ese orden (RF-VEN-05). Apagar un medio no cambia lo que ya se
-cobró con él, y siempre queda al menos uno prendido. El vuelto se da en los
-medios cuyo dinero cae en la caja. Ningún medio vive en el programa.
+prendidos, en ese orden (RF-VEN-05). El efectivo siempre está: es el único
+medio que no se apaga. Los demás se apagan sin cambiar lo que ya se cobró con
+ellos. El vuelto se da en los medios cuyo dinero cae en la caja. Ningún medio
+vive en el programa: que el efectivo no se apague es un dato del medio, no
+una pregunta por su nombre.
 (Cambio del 10-dic-2026: antes, el documento no decía con qué medios nace la
 tienda, y el dueño solo podía agregar un medio.)
 
-**De fábrica.** La tienda nace con cuatro medios prendidos: efectivo, que cae
-en la caja, y Yape, Plin y transferencia, que caen en la cuenta del dueño.
-Está propuesto.
+**De fábrica.** La tienda nace con tres medios prendidos: efectivo, que cae
+en la caja y no se apaga, y Yape y Plin, que caen en la cuenta del dueño. La
+transferencia, la tarjeta u otro medio los agrega el dueño.
 
 **Casos que cubre su prueba:**
 
@@ -34,10 +36,9 @@ Está propuesto.
 - Dado que el dueño apaga Plin, entonces Plin deja de salir al cobrar, y las
   ventas que ya se cobraron con Plin lo siguen nombrando en el historial y en
   los reportes.
-- Dado un solo medio prendido, cuando el dueño intenta apagarlo, entonces el
-  sistema no lo deja y le explica por qué.
-- Dado que el dueño pone la transferencia primero, entonces al cobrar la
-  transferencia sale primero.
+- Dado el efectivo, cuando el dueño busca cómo apagarlo, entonces no hay
+  cómo: el efectivo siempre está.
+- Dado que el dueño pone Yape primero, entonces al cobrar Yape sale primero.
 
 ## RF-CAJ-02 Abrir la caja con su fondo
 

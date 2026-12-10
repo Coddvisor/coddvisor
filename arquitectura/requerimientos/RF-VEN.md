@@ -118,6 +118,8 @@ sistema los registra todos y no se conecta con ninguno. (Cambio del
   cobrada, salvo que quede un saldo por cobrar (RF-VEN-07).
 - Dado que el dueño apagó Plin, cuando se cobra, entonces Plin no sale entre
   los medios.
+- Dado que el dueño apagó Yape y Plin y solo queda el efectivo, cuando se
+  cobra, entonces se cobra en efectivo sin elegir el medio.
 
 ## RF-VEN-06 Estado del cobro por billetera o transferencia
 
