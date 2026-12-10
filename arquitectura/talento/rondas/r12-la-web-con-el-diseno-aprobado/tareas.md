@@ -70,10 +70,10 @@ Al unirse, publica el prototipo en talento.coddvisor.com.
   los anchos con nombre de la decisión 2, y la variante `talento` que solo
   cambia `font.family.*`. Cumple: EX-17. Hecho cuando: corren como falla
   esperada porque faltan los cortes, los anchos y la variante. (hecha por FE, 2026-12-10)
-- [ ] T10 Los cortes y los anchos con nombre en
+- [x] T10 Los cortes y los anchos con nombre en
   `paquetes/tokens/fuente/medidas.json`, y lo generado al día. Necesita: T9.
   Cumple: EX-17. Hecho cuando: sus casos pasan sin la marca, y las pruebas
-  de punta a punta de hoy pasan.
+  de punta a punta de hoy pasan. (hecha por FE, 2026-12-10)
 - [ ] T11 La franja: siete papeles de color que apuntan a los valores que ya
   existen, y `line.brand-stripe` de 4 px, en la lista de `marca.test.ts`.
   Necesita: T9. Cumple: EX-17. Hecho cuando: `marca.test.ts` pasa con los

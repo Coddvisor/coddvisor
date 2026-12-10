@@ -141,7 +141,7 @@ describe("la lista de nombres", () => {
 // letra de Talento es una variante del producto que no toca nada más. Estas pruebas entraron antes que su
 // código, como falla esperada (`it.fails`): la tarea que lo escribe les quita la marca.
 describe("EX-17: los cortes y los anchos con nombre", () => {
-  it.fails("hay tres cortes, en orden: 760, 980 y 1200 px", async () => {
+  it("hay tres cortes, en orden: 760, 980 y 1200 px", async () => {
     const t = await tokens();
     assert.deepEqual(
       ["tablet", "desktop", "wide"].map((n) => px(t, `breakpoint.${n}`)),
@@ -149,7 +149,7 @@ describe("EX-17: los cortes y los anchos con nombre", () => {
     );
   });
 
-  it.fails("los anchos de las páginas, de los lados y de los paneles tienen su nombre", async () => {
+  it("los anchos de las páginas, de los lados y de los paneles tienen su nombre", async () => {
     const t = await tokens();
     const anchos: Record<string, number> = {
       "size.content-wide": 1240,

@@ -209,6 +209,90 @@
         "unit": "rem"
       },
       "$description": "La barra de la acción principal en el teléfono: 12 + 48 + 12 + 1 de borde."
+    },
+    "content-wide": {
+      "$value": {
+        "value": 77.5,
+        "unit": "rem"
+      },
+      "$description": "La página ancha de la web: listas y paneles de dos columnas, 1240 px."
+    },
+    "content-narrow": {
+      "$value": {
+        "value": 55.0,
+        "unit": "rem"
+      },
+      "$description": "La página angosta de la web: un formulario o un detalle, 880 px."
+    },
+    "content-entry": {
+      "$value": {
+        "value": 32.5,
+        "unit": "rem"
+      },
+      "$description": "La página de entrar: una columna, 520 px."
+    },
+    "aside": {
+      "$value": {
+        "value": 360,
+        "unit": "px"
+      },
+      "$description": "El lado de una página de dos columnas, 360 px."
+    },
+    "aside-narrow": {
+      "$value": {
+        "value": 320,
+        "unit": "px"
+      },
+      "$description": "El lado angosto de una página de dos columnas, 320 px."
+    },
+    "master": {
+      "$value": {
+        "value": 420,
+        "unit": "px"
+      },
+      "$description": "La lista de una lista con su detalle al lado, 420 px."
+    },
+    "master-narrow": {
+      "$value": {
+        "value": 360,
+        "unit": "px"
+      },
+      "$description": "La lista angosta de una lista con su detalle al lado, 360 px."
+    },
+    "inbox": {
+      "$value": {
+        "value": 340,
+        "unit": "px"
+      },
+      "$description": "La bandeja de quienes postulan, junto a su ficha, 340 px."
+    },
+    "panel": {
+      "$value": {
+        "value": 35.0,
+        "unit": "rem"
+      },
+      "$description": "El ancho de un panel que se abre al lado, 560 px."
+    },
+    "dialog": {
+      "$value": {
+        "value": 37.5,
+        "unit": "rem"
+      },
+      "$description": "El ancho de un diálogo, 600 px."
+    },
+    "masthead": {
+      "$value": {
+        "value": 4.0,
+        "unit": "rem"
+      },
+      "$description": "El alto de la cabecera de un producto en la computadora, 64 px."
+    },
+    "masthead-phone": {
+      "$value": {
+        "value": 3.625,
+        "unit": "rem"
+      },
+      "$description": "El alto de la cabecera de un producto en el celular, 58 px."
     }
   },
   "radius": {
@@ -553,12 +637,19 @@
   "breakpoint": {
     "$type": "dimension",
     "$description": "Los anchos donde cambia el diseño de la web. Son los únicos: Tailwind no trae los suyos.",
-    "desktop": {
+    "tablet": {
       "$value": {
-        "value": 64.0,
+        "value": 47.5,
         "unit": "rem"
       },
-      "$description": "Desde aquí, las letras de lead, card-title y h2 pasan a su tamaño -wide."
+      "$description": "Desde aquí, la web pasa de una columna a dos y la cabecera crece (760 px)."
+    },
+    "desktop": {
+      "$value": {
+        "value": 61.25,
+        "unit": "rem"
+      },
+      "$description": "Desde aquí, las letras de lead, card-title y h2 pasan a su tamaño -wide (980 px)."
     },
     "wide": {
       "$value": {
