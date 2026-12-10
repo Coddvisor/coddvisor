@@ -1,16 +1,16 @@
 {
   "version": "4",
   "specifiers": {
-    "npm:postgres@3.4.9": "3.4.9"
+    "npm:postgres@3.4.10": "3.4.10"
   },
   "npm": {
-    "postgres@3.4.9": {
-      "integrity": "sha512-GD3qdB0x1z9xgFI6cdRD6xu2Sp2WCOEoe3mtnyB5Ee0XrrL5Pe+e4CCnJrRMnL1zYtRDZmQQVbvOttLnKDLnaw=="
+    "postgres@3.4.10": {
+      "integrity": "sha512-BqCyGqTstLoPKOVRaSRpMfxqyLo7vT0Emnj2w+qUBXoMotWHHj9Vau7+7zYkqaY6OgNAJHGxo59OrcUnOqqJnQ=="
     }
   },
   "workspace": {
     "dependencies": [
-      "npm:postgres@3.4.9"
+      "npm:postgres@3.4.10"
     ]
   }
 }

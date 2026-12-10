@@ -6,6 +6,6 @@
     "#modulos/configuracion": "../../../modulos/configuracion/publico.ts",
     "#modulos/identidad": "../../../modulos/identidad/publico.ts",
     "#paquetes/pe": "../../../paquetes/pe/publico.ts",
-    "postgres": "npm:postgres@3.4.9"
+    "postgres": "npm:postgres@3.4.10"
   }
 }
