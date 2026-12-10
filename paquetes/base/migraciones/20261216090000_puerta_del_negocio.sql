@@ -20,6 +20,18 @@
 -- su postulación frena la migración entera (23514).
 -- Corre en una sola transacción, la del aplicador: aquí no hay begin ni commit.
 set local lock_timeout = '1s';
+set local statement_timeout = '30s';
+
+-- Traba de una vez, antes de cambiar nada, cada tabla que la migración va a
+-- tocar. Si una está ocupada, la migración se deshace al segundo y se
+-- reintenta (decisión 10 del plan); si las consigue todas, nadie queda a
+-- mitad de camino con ella: quien postula o escribe mientras tanto espera a
+-- que termine, en vez de morir en un bloqueo mutuo cuando la migración pide
+-- otra tabla después del relleno.
+lock table control.aviso_publicado_de, empleo.perfil_postulante, empleo.silencio,
+           empleo.operacion_de_persona, empleo.postulacion, empleo.mensaje, empleo.entrevista,
+           empleo.postulacion_evento, empleo.celular_visto, empleo.bloqueo
+  in access exclusive mode;
 
 -- ---------------------------------------------------------------------------
 -- 1. El negocio en la fila.
