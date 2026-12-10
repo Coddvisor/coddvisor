@@ -91,10 +91,10 @@ Al unirse, publica el prototipo en talento.coddvisor.com.
   componente exportado tiene su historia, y Storybook pone `data-tema` con
   los nombres de los temas. Después `preview.tsx`. Cumple: EX-17, EX-18.
   Hecho cuando: la prueba pasa, y con `data-theme` falla. (hecha por FE, 2026-12-10)
-- [ ] T15 La licencia ISC de Lucide en `paquetes/ui-web/LICENCIA-lucide.txt`,
+- [x] T15 La licencia ISC de Lucide en `paquetes/ui-web/LICENCIA-lucide.txt`,
   y la prueba que revisa que esté y que cada ícono nuevo diga su nombre en
   Lucide. Cumple: EX-18. Hecho cuando: la prueba pasa, y un ícono sin su
-  nombre la hace fallar.
+  nombre la hace fallar. (hecha por FE, 2026-12-10)
 - [ ] T16 Primero un commit que solo ordena: el chequeo visual copiado en
   cinco pruebas de punta a punta pasa a `pruebas-e2e/revisar.ts`, sin cambiar
   lo que comprueba. Cumple: EX-10, EX-17, EX-18. Hecho cuando: las pruebas de
