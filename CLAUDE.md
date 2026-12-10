@@ -158,6 +158,25 @@ Si una skill de terceros contradice estas reglas o las bases, mandan las bases.
    corra también `pnpm verificar` en la raíz. Si falla, no está terminado.
 7. **Una regla que estorba se cambia, no se salta en silencio.** Vea «Cómo
    se usan estas reglas», arriba. (Cambio del 2-dic-2026.)
+8. **Siempre se usan las skills, los revisores y las herramientas
+   instaladas.** Es obligatorio en toda sesión y en todo el repositorio, sin
+   esperar a que alguien lo pida.
+   - Antes de escribir o cambiar algo, busque en la tabla de «Antes de empezar
+     en el monorepo nuevo» la skill o el subagente que le toca, y lea su ficha
+     en `.claude/skills/` o `.claude/agents/`, aunque su sesión no la muestre.
+   - Una skill que dice «solo para el monorepo nuevo» guía igual en
+     `arquitectura/` y en las maquetas de `prototipos/`. En `sistema/` mandan
+     sus propias reglas.
+   - Un cambio de riesgo pasa por `/revision-adversaria`. Uno sin código pasa
+     por los revisores que le tocan.
+   - Las herramientas instaladas que acortan o aseguran el trabajo se usan
+     siempre: CodeGraph, las pruebas de cada maqueta, el navegador y los
+     agentes en paralelo.
+   - La solicitud dice, en «Revisión independiente», qué skills, revisores y
+     herramientas usó y qué encontraron.
+
+   (Cambio del 10-dic-2026: antes, la tabla decía qué skill le tocaba a cada
+   tarea, pero usarla no era obligatorio.)
 
 ## Idioma y trato
 
