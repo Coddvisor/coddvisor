@@ -84,9 +84,9 @@ Al unirse, publica el prototipo en talento.coddvisor.com.
   solo con sus importaciones. Necesita: T9. Cumple: EX-17. Hecho cuando: el
   caso de la variante pasa sin la marca, y la web se ve con la misma letra
   de hoy. (hecha por FE, 2026-12-10)
-- [ ] T13 Las guías del repositorio que dicen 1024 dicen los cortes nuevos,
+- [x] T13 Las guías del repositorio que dicen 1024 dicen los cortes nuevos,
   empezando por el `LEEME.md` de `paquetes/tokens`. Necesita: T10. Cumple:
-  EX-17. Hecho cuando: ninguna guía vigente nombra 1024 como corte.
+  EX-17. Hecho cuando: ninguna guía vigente nombra 1024 como corte. (hecha por FE, 2026-12-10)
 - [ ] T14 Storybook en claro y en oscuro. Primero `historias.test.ts`: cada
   componente exportado tiene su historia, y Storybook pone `data-tema` con
   los nombres de los temas. Después `preview.tsx`. Cumple: EX-17, EX-18.
