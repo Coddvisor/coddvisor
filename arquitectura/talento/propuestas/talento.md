@@ -242,6 +242,10 @@ Lo técnico:
   decidido el 9-dic-2026, abajo). Cada pantalla se ve como su par en la
   maqueta `prototipos/talento-rediseno/`, salvo los datos. Sin esto, el
   público abriría otro diseño que el del prototipo.
+- Sacar Zod de la web real, para que su JavaScript baje a los 300 KiB sin
+  comprimir de EX-20. Hoy pesa unos 840 KiB, y casi 330 son de Zod, que la
+  web usa para unos pocos valores de los contratos (decidido el 10-dic-2026,
+  abajo, en R12).
 - Cambiar `desplegar-talento.yml` para publicar el producto en lugar del
   prototipo.
 
@@ -618,8 +622,8 @@ ninguna ronda la llevaba al diseño aprobado. La fundadora decidió:
    primeros negocios aprenderían una pantalla y la verían cambiar. **Se rompe
    si** la ronda se alarga tanto que retrasa la apertura más que lo legal.
 2. **Cuando la maqueta contradice un requerimiento aprobado, manda el
-   requerimiento**, y la maqueta se corrige para decir lo mismo. Son cinco
-   puntos:
+   requerimiento**, y la maqueta se corrige para decir lo mismo. Eran cinco
+   puntos, y al planear se sumó un sexto (punto 4, abajo):
    - el nombre del negocio en la lista pública (RF-TAL-07);
    - abrir sola una ficha, que gasta una lectura del día (RF-TAL-10);
    - ordenar o contar requisitos en postulantes (RF-TAL-21);
@@ -635,6 +639,31 @@ ninguna ronda la llevaba al diseño aprobado. La fundadora decidió:
    retrasarían la apertura varias semanas. **Se rompe si** una pantalla queda
    tan simple que el negocio no la reconoce del prototipo. Entonces esa pieza
    pasa adelante en la lista de abajo.
+
+Al planear R12, el 10-dic-2026, la fundadora decidió cuatro puntos más:
+
+4. **Cuando la maqueta contradice una regla de las bases, también manda la
+   base.** Lo que se toca mide 48 px, nada lleva sombra en reposo, un enlace
+   va subrayado, y las letras, los radios y los movimientos son los comunes.
+   Retirar una postulación tampoco ofrece «Deshacer» (RF-TAL-09). Se
+   descartó cambiar las bases para que la web sea idéntica: botones más
+   chicos en un celular barato, y otra vez dos formas de cada cosa. **Se
+   rompe si** la web se ve tan holgada que deja de parecerse a la maqueta.
+   Entonces se corrige la maqueta, no la regla.
+5. **El peso del JavaScript se cuenta sin comprimir**, como en `sistema/`,
+   porque el celular lee todo aunque baje comprimido. Sacar Zod es su propia
+   ronda, antes de abrir. Se descartó contar en gzip: la web ya cumpliría,
+   pero el teléfono seguiría leyendo 840 KiB. **Se rompe si** sacar Zod
+   obliga a duplicar las reglas de los contratos en la web.
+6. **Los cortes comunes de pantalla son 760, 980 y 1200 px**, los de las dos
+   maquetas. Se descartó sumar estos y dejar 1024: dos cortes a 44 px, y uno
+   que ningún diseño usa. **Se rompe si** la web del sistema necesita 1024:
+   será un cuarto corte con nombre.
+7. **La letra de Talento es una variante con nombre de las medidas
+   comunes**, que solo cambia la letra, y una prueba lo vigila. Se descartó
+   dejarla en una hoja de la web: podría crecer hasta ser un segundo diseño.
+   **Se rompe si** alguien mete colores o radios en esa variante «porque la
+   maqueta los tiene»: la prueba lo frena.
 
 Las piezas que quedan fuera, cada una candidata a su propia ronda, con su
 requerimiento:
