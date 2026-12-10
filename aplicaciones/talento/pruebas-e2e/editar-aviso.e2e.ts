@@ -8,11 +8,11 @@
 //
 // Las ayudas (entrar con el Google falso, pedir a la API) son las de
 // reportar.e2e.ts.
-import AxeBuilder from "@axe-core/playwright";
 import { RUC_DE_PRUEBA } from "@coddvisor/pais-pe";
 import { texto } from "@coddvisor/textos";
 import { expect, type Page, test } from "@playwright/test";
 import { ORIGEN, PERSONAS } from "./personas.ts";
+import { revisarConAxe } from "./revisar.ts";
 
 async function alServidor(ruta: string, cuerpo: unknown): Promise<unknown> {
   const r = await fetch(`${ORIGEN}${ruta}`, {
@@ -116,24 +116,6 @@ async function retenerLaPaginaDelAviso(page: Page): Promise<() => void> {
   return soltarla;
 }
 
-/** axe sin faltas, en claro y en oscuro. */
-async function sinFaltas(page: Page, nombre: string) {
-  for (const modo of ["light", "dark"] as const) {
-    await page.emulateMedia({ colorScheme: modo });
-    await page.waitForFunction(() =>
-      document.getAnimations().every((a) => a.playState !== "running"),
-    );
-    const { violations } = await new AxeBuilder({ page })
-      .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa", "best-practice"])
-      .analyze();
-    expect(
-      violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(" ")).join(", ")}`),
-      `${nombre}, ${modo}`,
-    ).toEqual([]);
-  }
-  await page.emulateMedia({ colorScheme: "light" });
-}
-
 test("RF-TAL-03: en el editor, 40 horas en 5 días a S/ 5.13 la hora quedan bajo el mínimo; a S/ 5.98 el aviso sale", async ({
   page,
 }) => {
@@ -166,7 +148,7 @@ test("RF-TAL-03: en el editor, 40 horas en 5 días a S/ 5.13 la hora quedan bajo
   await publicar.click();
   await expect(page.getByText(texto("talento.editor.bajo_el_minimo"))).toBeVisible();
   await expect(page.getByText(texto("talento.errores.bajo_el_minimo"))).toBeVisible();
-  await sinFaltas(page, "editor con el sueldo bajo el mínimo");
+  await revisarConAxe(page, "editor con el sueldo bajo el mínimo");
 
   // 3. Con S/ 5.98 la hora alcanza: el primer aviso va a la revisión del equipo.
   await page.getByLabel(texto("talento.editor.sueldo")).fill("5.98");

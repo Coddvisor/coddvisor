@@ -99,10 +99,10 @@ Al unirse, publica el prototipo en talento.coddvisor.com.
   cinco pruebas de punta a punta pasa a `pruebas-e2e/revisar.ts`, sin cambiar
   lo que comprueba. Cumple: EX-10, EX-17, EX-18. Hecho cuando: las pruebas de
   punta a punta pasan con el mismo número de `expect`. (hecha por FE, 2026-12-10)
-- [ ] T17 `revisar.ts` corre axe en claro y en oscuro, a 375 y a 1280 px.
+- [x] T17 `revisar.ts` corre axe en claro y en oscuro, a 375 y a 1280 px.
   Necesita: T16. Cumple: RF-TAL-19, EX-18. Hecho cuando: pasa en las
   pantallas de hoy, y una falta de contraste puesta a propósito la hace
-  fallar.
+  fallar. (hecha por FE, 2026-12-10)
 - [ ] T18 `herramientas/pantallas-sin-estilos.test.ts`: ninguna pantalla de
   `aplicaciones/` escribe `className`, `style` ni una hoja con valores. Lo
   que hoy lo hace queda en una lista que solo puede achicarse. Cumple:

@@ -8,14 +8,13 @@
 // Lo que no es de la pantalla que se prueba se prepara como en
 // postular.e2e.ts, de donde vienen estas ayudas: el aviso aprobado por el
 // equipo (con /__prueba/equipo) y la postulación, por las rutas del servidor.
-import AxeBuilder from "@axe-core/playwright";
 import { codigoDelPaso, deBase32, pasoDe } from "@coddvisor/identidad/servidor";
 import { RUC_DE_PRUEBA } from "@coddvisor/pais-pe";
 import { texto } from "@coddvisor/textos";
 import { type Browser, expect, type Page, test } from "@playwright/test";
 import { aLaMano, retenerLaLectura } from "./mientras-carga.ts";
 import { ORIGEN, PERSONAS } from "./personas.ts";
-import { revisarReglasVisuales } from "./revisar.ts";
+import { revisar } from "./revisar.ts";
 
 interface Perfil {
   readonly sub: string;
@@ -200,28 +199,6 @@ async function postulaPorLasRutas(
   expect(r.estado, JSON.stringify(r.datos)).toBe(201);
   await page.context().close();
   return r.datos.id;
-}
-
-/** axe sin faltas, en claro y en oscuro, y las reglas visuales. */
-async function revisar(page: Page, nombre: string) {
-  await revisarReglasVisuales(page, nombre);
-  for (const modo of ["light", "dark"] as const) {
-    await page.emulateMedia({ colorScheme: modo });
-    await page.waitForFunction(() =>
-      document.getAnimations().every((a) => a.playState !== "running"),
-    );
-    const { violations } = await new AxeBuilder({ page })
-      .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa", "best-practice"])
-      .analyze();
-    expect(
-      violations.map(
-        (v) =>
-          `${v.id}: ${v.nodes.map((n) => `${n.target.join(" ")} ${n.failureSummary}`).join(", ")}`,
-      ),
-      `${nombre}, ${modo}`,
-    ).toEqual([]);
-  }
-  await page.emulateMedia({ colorScheme: "light" });
 }
 
 /** Un día que todavía no pasó y queda dentro del plazo, como AAAA-MM-DD en la hora del local. */

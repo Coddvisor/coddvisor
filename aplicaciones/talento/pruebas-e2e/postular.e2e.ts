@@ -11,14 +11,13 @@
 // prueba: sumar a alguien al equipo lo hace el equipo fuera del servidor.
 // Cada recorrido publica un puesto distinto: la lista pública del inicio, que
 // revisa recorrido.e2e.ts, nombra cada tarjeta por su puesto.
-import AxeBuilder from "@axe-core/playwright";
 import { codigoDelPaso, deBase32, pasoDe } from "@coddvisor/identidad/servidor";
 import { RUC_DE_PRUEBA } from "@coddvisor/pais-pe";
 import { texto } from "@coddvisor/textos";
 import { type Browser, expect, type Page, test } from "@playwright/test";
 import { aLaMano, retenerLaLectura } from "./mientras-carga.ts";
 import { ORIGEN, PERSONAS } from "./personas.ts";
-import { revisarReglasVisuales } from "./revisar.ts";
+import { revisar } from "./revisar.ts";
 
 interface Perfil {
   readonly sub: string;
@@ -209,28 +208,6 @@ async function postulaPorLasRutas(
   expect(r.estado, JSON.stringify(r.datos)).toBe(201);
   await page.context().close();
   return r.datos.id;
-}
-
-/** axe sin faltas, en claro y en oscuro, y las reglas visuales. */
-async function revisar(page: Page, nombre: string) {
-  await revisarReglasVisuales(page, nombre);
-  for (const modo of ["light", "dark"] as const) {
-    await page.emulateMedia({ colorScheme: modo });
-    await page.waitForFunction(() =>
-      document.getAnimations().every((a) => a.playState !== "running"),
-    );
-    const { violations } = await new AxeBuilder({ page })
-      .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa", "best-practice"])
-      .analyze();
-    expect(
-      violations.map(
-        (v) =>
-          `${v.id}: ${v.nodes.map((n) => `${n.target.join(" ")} ${n.failureSummary}`).join(", ")}`,
-      ),
-      `${nombre}, ${modo}`,
-    ).toEqual([]);
-  }
-  await page.emulateMedia({ colorScheme: "light" });
 }
 
 test("RF-TAL-08: una persona arma su perfil desde el aviso y postula", async ({

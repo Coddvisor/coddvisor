@@ -8,14 +8,13 @@
 //
 // Las ayudas (entrar con el Google falso, pedir a la API, revisar con axe) son
 // las de reportar.e2e.ts.
-import AxeBuilder from "@axe-core/playwright";
 import { codigoDelPaso, deBase32, pasoDe } from "@coddvisor/identidad/servidor";
 import { RUC_DE_PRUEBA } from "@coddvisor/pais-pe";
 import { texto } from "@coddvisor/textos";
 import { type Browser, expect, type Page, test } from "@playwright/test";
 import { aLaMano, retenerLaLectura } from "./mientras-carga.ts";
 import { ORIGEN, PERSONAS } from "./personas.ts";
-import { revisarReglasVisuales } from "./revisar.ts";
+import { revisarConAxe, revisarReglasVisuales } from "./revisar.ts";
 
 interface Perfil {
   readonly sub: string;
@@ -104,27 +103,6 @@ async function borrador(page: Page, establecimientoId: string, puesto: string) {
   expect(r.estado, JSON.stringify(r.datos)).toBe(201);
 }
 
-/** axe sin faltas, en claro y en oscuro. */
-async function axe(page: Page, nombre: string) {
-  for (const modo of ["light", "dark"] as const) {
-    await page.emulateMedia({ colorScheme: modo });
-    await page.waitForFunction(() =>
-      document.getAnimations().every((a) => a.playState !== "running"),
-    );
-    const { violations } = await new AxeBuilder({ page })
-      .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa", "best-practice"])
-      .analyze();
-    expect(
-      violations.map(
-        (v) =>
-          `${v.id}: ${v.nodes.map((n) => `${n.target.join(" ")} ${n.failureSummary}`).join(", ")}`,
-      ),
-      `${nombre}, ${modo}`,
-    ).toEqual([]);
-  }
-  await page.emulateMedia({ colorScheme: "light" });
-}
-
 test("RF-TAL-18: la dueña invita a una encargada de un local, ella acepta y ve solo su local, y suspendida ya no tiene acceso", async ({
   browser,
   page,
@@ -165,7 +143,7 @@ test("RF-TAL-18: la dueña invita a una encargada de un local, ella acepta y ve 
   const personas = page.getByRole("list", { name: texto("talento.integrantes.lista") });
   await expect(personas.getByRole("listitem")).toHaveCount(1);
   await revisarReglasVisuales(page, "su equipo");
-  await axe(page, "su equipo");
+  await revisarConAxe(page, "su equipo");
 
   // Suma un local en su panel.
   await page.getByRole("button", { name: texto("talento.integrantes.sumar_local") }).click();
@@ -216,7 +194,7 @@ test("RF-TAL-18: la dueña invita a una encargada de un local, ella acepta y ve 
     .selectOption({ label: texto("identidad.roles.encargado") });
   await panel.getByLabel(texto("talento.integrantes.local")).selectOption({ label: local });
   await revisarReglasVisuales(page, "invitar a alguien");
-  await axe(page, "invitar a alguien");
+  await revisarConAxe(page, "invitar a alguien");
   await panel.getByRole("button", { name: texto("talento.integrantes.crear_invitacion") }).click();
   const enlace = ((await panel.getByText(`${ORIGEN}/invitacion#`).textContent()) ?? "").trim();
   const whatsapp = await panel
@@ -224,7 +202,7 @@ test("RF-TAL-18: la dueña invita a una encargada de un local, ella acepta y ve 
     .getAttribute("href");
   expect(whatsapp).toContain(encodeURIComponent(enlace));
   await revisarReglasVisuales(page, "la invitación lista");
-  await axe(page, "la invitación lista");
+  await revisarConAxe(page, "la invitación lista");
   await panel.getByRole("button", { name: texto("talento.integrantes.cerrar") }).click();
   await expect(
     page
@@ -240,7 +218,7 @@ test("RF-TAL-18: la dueña invita a una encargada de un local, ella acepta y ve 
     suya.getByRole("region", { name: texto("identidad.invitacion.entrar_titulo") }),
   ).toBeVisible();
   await revisarReglasVisuales(suya, "la invitación sin entrar");
-  await axe(suya, "la invitación sin entrar");
+  await revisarConAxe(suya, "la invitación sin entrar");
   await suya.getByRole("button", { name: texto("talento.entrar.boton") }).click();
   await expect(suya).toHaveURL(/\/invitacion$/);
   const ficha = suya.locator("dl");
@@ -248,7 +226,7 @@ test("RF-TAL-18: la dueña invita a una encargada de un local, ella acepta y ve 
   await expect(ficha).toContainText(texto("identidad.roles.encargado"));
   await expect(ficha).toContainText(local);
   await revisarReglasVisuales(suya, "la invitación");
-  await axe(suya, "la invitación");
+  await revisarConAxe(suya, "la invitación");
   await suya.getByRole("button", { name: texto("identidad.invitacion.aceptar") }).click();
 
   // Ve solo el aviso de su local, y ni publicar ni su equipo.
@@ -267,7 +245,7 @@ test("RF-TAL-18: la dueña invita a una encargada de un local, ella acepta y ve 
     texto("talento.integrantes.rol_en_local", { rol: texto("identidad.roles.encargado"), local }),
   );
   await revisarReglasVisuales(page, "el detalle de una persona");
-  await axe(page, "el detalle de una persona");
+  await revisarConAxe(page, "el detalle de una persona");
   await detalle.getByRole("button", { name: texto("talento.integrantes.suspender") }).click();
   await expect(page.getByRole("status")).toHaveText(
     texto("talento.integrantes.suspendido", { nombre: PERSONAS.encargadaEquipo.nombre }),

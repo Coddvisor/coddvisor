@@ -12,13 +12,13 @@
 // postular.e2e.ts: el aviso, su aprobación por el equipo y lo que responde la
 // consulta falsa del RUC (/__prueba/ruc y /__prueba/ruc-caida). Usa un RUC de
 // prueba que ninguna otra prueba usa, y lo deja activo y habido al terminar.
-import AxeBuilder from "@axe-core/playwright";
 import { codigoDelPaso, deBase32, pasoDe } from "@coddvisor/identidad/servidor";
 import { RUC_DE_PRUEBA } from "@coddvisor/pais-pe";
 import { texto } from "@coddvisor/textos";
 import { type Browser, expect, type Page, test } from "@playwright/test";
 import { aLaMano, retenerLaLectura } from "./mientras-carga.ts";
 import { ORIGEN, PERSONAS } from "./personas.ts";
+import { revisarConAxe } from "./revisar.ts";
 
 interface Perfil {
   readonly sub: string;
@@ -82,24 +82,6 @@ async function api<T>(
     },
     { ruta, metodo, cuerpo },
   );
-}
-
-/** axe sin faltas, en claro y en oscuro. */
-async function sinFaltas(page: Page, nombre: string) {
-  for (const modo of ["light", "dark"] as const) {
-    await page.emulateMedia({ colorScheme: modo });
-    await page.waitForFunction(() =>
-      document.getAnimations().every((a) => a.playState !== "running"),
-    );
-    const { violations } = await new AxeBuilder({ page })
-      .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa", "best-practice"])
-      .analyze();
-    expect(
-      violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(" ")).join(", ")}`),
-      `${nombre}, ${modo}`,
-    ).toEqual([]);
-  }
-  await page.emulateMedia({ colorScheme: "light" });
 }
 
 /** Guarda un aviso de un local del negocio y lo manda a publicar: devuelve su id y la respuesta. */
@@ -202,7 +184,7 @@ test("RF-TAL-04: la dueña vuelve a publicar su aviso pausado cuando su RUC vuel
   await otraVez.click();
   await expect(page.getByText(texto("talento.errores.ruc_no_habilitado"))).toBeVisible();
   await expect(otraVez).toBeEnabled();
-  await sinFaltas(page, "aviso pausado con el RUC no habido");
+  await revisarConAxe(page, "aviso pausado con el RUC no habido");
   expect(
     (await api<{ situacion: string }>(page, `/api/talento/avisos/${id}`)).datos.situacion,
   ).toBe("pausado");
