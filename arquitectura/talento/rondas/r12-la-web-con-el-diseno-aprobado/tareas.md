@@ -24,7 +24,7 @@ catálogo con su clave en la tarea que los muestra.
 
 Al unirse, publica el prototipo en talento.coddvisor.com.
 
-- [ ] T1 La prueba `sistema/herramientas/maqueta-y-requerimientos.test.mjs`,
+- [x] T1 La prueba `sistema/herramientas/maqueta-y-requerimientos.test.mjs`,
   con los seis puntos de la sección 5 en la maqueta y en el prototipo: la
   tarjeta pública sin el negocio; Postulantes sin ficha abierta y con el
   aviso de la lectura; sin «Ordenar por» ni «N de M requisitos»; «Coddvisor
@@ -33,7 +33,7 @@ Al unirse, publica el prototipo en talento.coddvisor.com.
   RF-TAL-07, RF-TAL-09, RF-TAL-10, RF-TAL-12, RF-TAL-19, RF-TAL-21. Hecho
   cuando: `npm run verificar` la corre, sus casos fallan como falla esperada
   donde hoy hay contradicción, y la solicitud anota qué puntos tiene el
-  prototipo.
+  prototipo. (hecha por FE, 2026-12-10)
 - [ ] T2 En la misma prueba, las reglas de las bases sobre la maqueta: lo
   que se toca mide 48 px, nada lleva sombra en reposo, un enlace va
   subrayado, las letras, los pesos, los radios y los movimientos son los
