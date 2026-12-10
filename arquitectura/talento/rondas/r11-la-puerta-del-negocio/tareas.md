@@ -65,10 +65,7 @@ Si R8 o las solicitudes 5 o 6 de R10 se unieron antes, el cuerpo de
   `puertas-sin-datos-de-mas.test.ts`, `it.fails` pasa a `it`. Rehace la
   foto. Necesita: T4. Cumple: RF-TAL-10, RNF-SEG-01, BD-14. Hecho cuando: T1
   y T2 pasan, y pasan sin cambios las pruebas de hoy que nombra el plan
-  («Pruebas», última fila). Se sumó aquí, desde T7, `preparar_tabla`
-  reemplazada con su prueba en `clase-persona.test.ts`: el texto nuevo de
-  `aislamiento` en el revisor rechaza una tabla de la persona que nace con
-  la política de antes, y `sellos-y-candados-de-talento.test.ts` fallaba. (hecha por FE, 2026-12-09)
+  («Pruebas», última fila). (hecha por FE, 2026-12-09)
 - [x] T6 `resolver_revision` es una puerta del negocio reportado. Primero su
   prueba: cancela solo entrevistas del negocio reportado, aunque otra
   postulante tenga entrevistas con otro negocio. Su cuerpo no cambia.
@@ -80,8 +77,7 @@ Si R8 o las solicitudes 5 o 6 de R10 se unieron antes, el cuerpo de
   filas, una sin negocio sí. Después, en la migración: `preparar_tabla`
   reemplazada, y `nucleo.puerta_abierta()` se quita, con `-- contraer:`.
   Rehace la foto y el candado. Necesita: T5. Cumple: BD-14. Hecho cuando: la
-  prueba pasa y `puerta_abierta` ya no está en la foto. La prueba y
-  `preparar_tabla` llegaron en T5; aquí queda quitar `puerta_abierta`. (hecha por FE, 2026-12-09)
+  prueba pasa y `puerta_abierta` ya no está en la foto. (hecha por FE, 2026-12-09)
 - [x] T8 La lista de aperturas sin negocio en el revisor. Primero sus pruebas
   en `adversaria.test.ts`: el revisor señala una cuarta apertura sin negocio,
   un nombre de la lista que ya no abre, una `puerta_del_negocio` para todos o
@@ -101,10 +97,7 @@ Si R8 o las solicitudes 5 o 6 de R10 se unieron antes, el cuerpo de
   RF-TAL-10. Hecho cuando: ningún p95 sube más de 10 % ni de 2 ms, ninguna
   de esas dos funciones corre más veces con más filas, y los números van en
   la descripción de la solicitud. Si no se cumple, se arregla antes de
-  seguir. La primera medición encontró una firma más por consulta en la
-  puerta del negocio: `negocio_de_la_puerta` volvía a leer el negocio
-  firmado. Se arregló firmando la puerta del negocio junto con el contexto
-  con que se abrió, con su prueba en `puerta-del-negocio.test.ts`. (hecha por FE, 2026-12-09)
+  seguir. (hecha por FE, 2026-12-09)
 - [x] T11 Lo escrito: en 02, la octava clase y BD-14 dicen las tres
   políticas, el negocio en la fila y las tres aperturas sin negocio; en
   `../../../modulos/empleo.md`, «Las puertas, con dueño de su área» deja de
