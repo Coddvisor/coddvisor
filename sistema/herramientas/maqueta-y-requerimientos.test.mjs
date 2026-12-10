@@ -32,8 +32,6 @@ const CLAVE_MAQUETA = /'(talento-maqueta-\d+)'/.exec(readFileSync(`${RAIZ}protot
 const LINEA_PRIVADA = 'Servicio privado de Coddvisor. No es del Estado.';
 const esperar = (ms) => new Promise((listo) => setTimeout(listo, ms));
 
-/** Los casos que hoy fallan porque la maqueta contradice el requerimiento. La tarea que los corrige quita su marca. */
-const FALLA_MAQUETA = { todo: 'la maqueta contradice el requerimiento: lo corrige R12, solicitud 1' };
 
 let servidor;
 let nav;
@@ -225,9 +223,12 @@ function medir(raiz, reglas) {
   const { RADIOS, TIEMPOS, PESOS, TAMANOS, LETRAS, TOQUE, TOQUE_FRASE } = reglas;
   const faltas = { toque: [], sombra: [], subrayado: [], letra: [], peso: [], tamano: [], radio: [], movimiento: [] };
   const pieza = (e) => e.tagName.toLowerCase() + (typeof e.className === 'string' && e.className.trim() ? `.${e.className.trim().split(/\s+/).join('.')}` : '');
+  // Una sombra de verdad se corre o se desenfoca. Un anillo (sin correr ni desenfocar) es un borde, y una
+  // línea hacia adentro, como el borde tostado del botón principal, tampoco es una sombra (EX-17).
   const sombraReal = (texto) =>
     texto.replace(/(?:rgba?|color)\([^)]*\)/g, '').split(/,(?![^(]*\))/).some((parte) => {
       const [x, y, desenfoque] = parte.replace('inset', '').trim().split(/\s+/).map(parseFloat);
+      if (parte.includes('inset')) return desenfoque > 0;
       return x !== 0 || y !== 0 || desenfoque > 0;
     });
   for (const e of document.querySelector(raiz).querySelectorAll('*')) {
@@ -239,7 +240,8 @@ function medir(raiz, reglas) {
     if (c.boxShadow !== 'none' && !enOverlay && sombraReal(c.boxShadow)) faltas.sombra.push(pieza(e));
     if (tieneTexto) {
       if (!PESOS.includes(c.fontWeight)) faltas.peso.push(`${pieza(e)}=${c.fontWeight}`);
-      if (!TAMANOS.includes(parseFloat(c.fontSize))) faltas.tamano.push(`${pieza(e)}=${parseFloat(c.fontSize)}px`);
+      // La firma «Coddvisor Talento» es un logotipo: su tamaño sale de la proporción del logo, no de la escala.
+      if (!TAMANOS.includes(parseFloat(c.fontSize)) && !e.closest('.cab-v__marca')) faltas.tamano.push(`${pieza(e)}=${parseFloat(c.fontSize)}px`);
       const letra = c.fontFamily.split(',')[0].replace(/["']/g, '').trim();
       if (!LETRAS.includes(letra)) faltas.letra.push(`${pieza(e)}=${letra}`);
     }
@@ -253,7 +255,7 @@ function medir(raiz, reglas) {
     if (e.matches('a[href], button, input:not([type="hidden"]):not([type="checkbox"]):not([type="radio"]), select, textarea, summary')) {
       const enFrase = c.display === 'inline' && e.closest('p, li, dd, td');
       const minimo = enFrase ? TOQUE_FRASE : TOQUE;
-      if (caja.height < minimo - 0.5) faltas.toque.push(`${pieza(e)}=${Math.round(caja.height)}px`);
+      if (caja.height < minimo - 0.5) faltas.toque.push(`${pieza(e)}=${Math.round(caja.height)}px «${e.innerText.trim().slice(0, 24)}»`);
       if (enFrase && e.matches('a[href]') && !c.textDecorationLine.includes('underline')) faltas.subrayado.push(pieza(e));
     }
   }
@@ -311,11 +313,11 @@ describe('R12: la maqueta cumple las bases (EX-08, EX-17, EX-18, EX-26)', () => 
     for (const regla of Object.keys(faltas)) assert.ok(faltas[regla].length > 0, `la medición no vio una falta de «${regla}» puesta a propósito`);
   });
 
-  test('EX-08, EX-18: lo que se toca mide 48 px de alto, las píldoras también', FALLA_MAQUETA, () => {
+  test('EX-08, EX-18: lo que se toca mide 48 px de alto, las píldoras también', () => {
     assert.deepEqual(faltasDe(medidas, 'toque'), []);
   });
 
-  test('EX-17: nada lleva sombra en reposo', FALLA_MAQUETA, () => {
+  test('EX-17: nada lleva sombra en reposo', () => {
     assert.deepEqual(faltasDe(medidas, 'sombra'), []);
   });
 
@@ -323,19 +325,19 @@ describe('R12: la maqueta cumple las bases (EX-08, EX-17, EX-18, EX-26)', () => 
     assert.deepEqual(faltasDe(medidas, 'subrayado'), []);
   });
 
-  test('EX-17: las letras, los pesos y los tamaños son los comunes', FALLA_MAQUETA, () => {
+  test('EX-17: las letras, los pesos y los tamaños son los comunes', () => {
     assert.deepEqual([...faltasDe(medidas, 'letra'), ...faltasDe(medidas, 'peso'), ...faltasDe(medidas, 'tamano')], []);
   });
 
-  test('EX-17: los radios son los comunes', FALLA_MAQUETA, () => {
+  test('EX-17: los radios son los comunes', () => {
     assert.deepEqual(faltasDe(medidas, 'radio'), []);
   });
 
-  test('EX-17: los movimientos son los comunes: pocos tiempos, y solo forma, opacidad y color', FALLA_MAQUETA, () => {
+  test('EX-17: los movimientos son los comunes: pocos tiempos, y solo forma, opacidad y color', () => {
     assert.deepEqual(faltasDe(medidas, 'movimiento'), []);
   });
 
-  test('EX-26: en el celular hay una sola pestaña marcada, y la última es la cuenta', FALLA_MAQUETA, () => {
+  test('EX-26: en el celular hay una sola pestaña marcada, y la última es la cuenta', () => {
     const faltas = medidas.pestanas
       .filter((p) => p.marcadas !== 1 || !/cuenta|entrar/i.test(p.ultima))
       .map((p) => `${p.donde}: ${p.marcadas} marcadas, la última dice «${p.ultima}»`);

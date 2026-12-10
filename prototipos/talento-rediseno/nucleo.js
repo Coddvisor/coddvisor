@@ -198,14 +198,14 @@
     persona: {
       menu: [['avisos', 'Avisos', 'buscar'], ['postulaciones', 'Mis postulaciones', 'enviar', 'abiertas'], ['camino', 'Mi camino', 'camino'], ['guardados', 'Guardados', 'corazon', 'guardados'], ['perfil', 'Mi perfil', 'usuario']],
       pie: [['cuenta', 'Mi cuenta', 'ajustes'], ['!salir', 'Salir', 'salir']],
-      // Cuatro como máximo: «Postulaciones» mide 82 px y un quinto de un celular de 360 px da 72. «Mi perfil»
-      // está en el menú de la cuenta (cambio del 7-dic-2026, el mismo de producción).
-      cel: [['avisos', 'Avisos', 'buscar'], ['postulaciones', 'Postulaciones', 'enviar'], ['camino', 'Mi camino', 'camino'], ['guardados', 'Guardados', 'corazon']],
+      // Cuatro como máximo: «Postulaciones» mide 82 px y un quinto de un celular de 360 px da 72. La última
+      // pestaña es siempre la cuenta (EX-26): ahí están Mi perfil, Mi cuenta y lo que no cabe en la barra.
+      cel: [['avisos', 'Avisos', 'buscar'], ['postulaciones', 'Postulaciones', 'enviar'], ['camino', 'Mi camino', 'camino'], ['!menu-cuenta', 'Cuenta', 'usuario']],
     },
     negocio: {
       menu: [['panel', 'Inicio', 'casa'], ['mis-avisos', 'Mis avisos', 'maletin', 'avisos'], ['postulantes-a1', 'Postulantes', 'bandeja', 'nuevos'], ['mi-gente', 'Mi gente', 'libro'], ['mi-negocio', 'Mi negocio', 'tienda'], ['planes', 'Planes y pagos', 'moneda'], ['equipo', 'Equipo', 'usuarios']],
       pie: [['negocio-trigo', 'Su página pública', 'ojo'], ['!salir', 'Salir', 'salir']],
-      cel: [['panel', 'Inicio', 'casa'], ['mis-avisos', 'Avisos', 'maletin'], ['postulantes-a1', 'Postulantes', 'bandeja'], ['mi-gente', 'Mi gente', 'libro'], ['!mas', 'Más', 'menu']],
+      cel: [['panel', 'Inicio', 'casa'], ['mis-avisos', 'Avisos', 'maletin'], ['postulantes-a1', 'Postulantes', 'bandeja'], ['mi-gente', 'Mi gente', 'libro'], ['!menu-cuenta', 'Cuenta', 'usuario']],
     },
   };
   const CUENTAS = {
@@ -217,13 +217,17 @@
   const PADRE = { aviso: { persona: 'avisos', visita: 'avisos', negocio: 'mis-avisos' }, postulacion: { persona: 'postulaciones' } };
   function activo(item, ruta) {
     const r = C.leer(item).ruta;
+    // «Entrar» y «Para negocios» son la misma ruta con otro lado: solo se marca el del lado en que está.
+    if (r === 'entrar' && ruta === 'entrar') return C.leer(item).param === C.leer().param;
     return r === ruta || (PADRE[ruta] && PADRE[ruta][E.rol] === r);
   }
-  function enlaceNav(item, ruta, { cel = false } = {}) {
+  // `marcar` lo pide la barra del celular para la última pestaña (la cuenta) cuando la pantalla no tiene fila:
+  // siempre hay una pestaña marcada, y solo una (EX-26).
+  function enlaceNav(item, ruta, { cel = false, marcar = false } = {}) {
     const [destino, texto, icono, cuenta] = item;
     const n = cuenta ? CUENTAS[cuenta]() : 0;
-    if (destino.startsWith('!')) return `<button type="button" data-accion="${destino.slice(1)}">${C.ic(icono)}<span>${texto}</span></button>`;
-    return `<a href="#${destino}"${activo(destino, ruta) ? ' aria-current="page"' : ''}>${C.ic(icono)}<span>${texto}</span>${!cel && n ? `<b class="cuenta">${n}</b>` : ''}</a>`;
+    if (destino.startsWith('!')) return `<button type="button" data-accion="${destino.slice(1)}"${marcar ? ' aria-current="page"' : ''}>${C.ic(icono)}<span>${texto}</span></button>`;
+    return `<a href="#${destino}"${activo(destino, ruta) || marcar ? ' aria-current="page"' : ''}>${C.ic(icono)}<span>${texto}</span>${!cel && n ? `<b class="cuenta">${n}</b>` : ''}</a>`;
   }
   function novedadesSinLeer() {
     const N = E.rol === 'negocio' ? D.novedadesNegocio : D.novedades;
@@ -268,7 +272,7 @@
           <span class="fin">${E.rol === 'negocio' ? '' : '<a href="#entrar-negocio">Para negocios</a>'}<button class="enlace" data-accion="escribanos">Escríbanos</button><button class="enlace" data-accion="no-maqueta">Términos</button><a href="${D.enlaces.privacidad}" target="_blank" rel="noopener">Privacidad</a><a class="libro" href="${D.enlaces.libro}" target="_blank" rel="noopener">${C.ic('libro')}Libro de reclamaciones</a></span>
         </div></footer>
       </div>
-      <nav class="tabs-cel" aria-label="Menú">${nav.cel.map((i) => enlaceNav(i, ruta, { cel: true })).join('')}</nav>
+      <nav class="tabs-cel" aria-label="Menú">${nav.cel.map((i, k) => enlaceNav(i, ruta, { cel: true, marcar: k === nav.cel.length - 1 && !nav.cel.some((x) => !x[0].startsWith('!') && activo(x[0], ruta)) })).join('')}</nav>
     </div>`;
   }
 
@@ -500,7 +504,7 @@
     },
     'ir-postular': () => { E.rol = 'persona'; C.ir('aviso-a2'); setTimeout(() => C.A.postular({ dataset: { id: 'a2' } }), 60); },
     'menu-cuenta': (el) => C.abrirMenu(el, E.rol === 'persona'
-      ? [{ t: 'Mi perfil', ic: 'usuario', ir: 'perfil' }, { t: 'Mi cuenta', ic: 'ajustes', ir: 'cuenta' }].map(C.itemMenu).join('') + '<hr>' + C.itemMenu({ t: 'Salir', ic: 'salir', accion: 'salir' })
+      ? [{ t: 'Mi perfil', ic: 'usuario', ir: 'perfil' }, { t: 'Guardados', ic: 'corazon', ir: 'guardados' }, { t: 'Mi cuenta', ic: 'ajustes', ir: 'cuenta' }].map(C.itemMenu).join('') + '<hr>' + C.itemMenu({ t: 'Salir', ic: 'salir', accion: 'salir' })
       : [{ t: 'Mi negocio', ic: 'tienda', ir: 'mi-negocio' }, { t: 'Equipo', ic: 'usuarios', ir: 'equipo' }, { t: 'Planes y pagos', ic: 'moneda', ir: 'planes' }, { t: 'Su página pública', ic: 'ojo', ir: 'negocio-trigo' }].map(C.itemMenu).join('') + '<hr>' + C.itemMenu({ t: 'Salir', ic: 'salir', accion: 'salir' })),
     mas: (el) => C.abrirMenu(el, [{ t: 'Mi negocio', ic: 'tienda', ir: 'mi-negocio' }, { t: 'Planes y pagos', ic: 'moneda', ir: 'planes' }, { t: 'Equipo', ic: 'usuarios', ir: 'equipo' }, { t: 'Publicar un aviso', ic: 'mas', ir: 'publicar' }, { t: 'Su página pública', ic: 'ojo', ir: 'negocio-trigo' }].map(C.itemMenu).join('') + '<hr>' + C.itemMenu({ t: 'Salir', ic: 'salir', accion: 'salir' })),
     novedades: () => {
