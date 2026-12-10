@@ -103,11 +103,11 @@ Al unirse, publica el prototipo en talento.coddvisor.com.
   Necesita: T16. Cumple: RF-TAL-19, EX-18. Hecho cuando: pasa en las
   pantallas de hoy, y una falta de contraste puesta a propósito la hace
   fallar. (hecha por FE, 2026-12-10)
-- [ ] T18 `herramientas/pantallas-sin-estilos.test.ts`: ninguna pantalla de
+- [x] T18 `herramientas/pantallas-sin-estilos.test.ts`: ninguna pantalla de
   `aplicaciones/` escribe `className`, `style` ni una hoja con valores. Lo
   que hoy lo hace queda en una lista que solo puede achicarse. Cumple:
   EX-17. Hecho cuando: pasa, y una pantalla con `className` nuevo la hace
-  fallar.
+  fallar. (hecha por FE, 2026-12-10)
 - [ ] T19 `pruebas-e2e/peso.e2e.ts` suma, sin comprimir, el JavaScript que
   baja cada página sin caché, y fija el techo en el peso de `main` más 60
   KiB. Cumple: EX-20. Hecho cuando: pasa, el techo queda escrito con la
