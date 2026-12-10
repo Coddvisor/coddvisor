@@ -182,7 +182,10 @@ create or replace trigger identidad before update of id, cuenta_id, negocio_id o
 -- ---------------------------------------------------------------------------
 -- 2. La puerta firmada lleva su clase y su negocio. El texto es
 --    nombre|del_negocio|<negocio>|<marca>|<firma> o nombre|sin_negocio||<marca>|<firma>.
---    El de antes, de cuatro partes, deja de valer: falla cerrado.
+--    La firma de la puerta del negocio cubre también el contexto firmado con
+--    que se abrió: si se firma otro, la puerta deja de valer, y leerla cuesta
+--    una sola firma, como antes de R11. El de antes, de cuatro partes, deja de
+--    valer: falla cerrado.
 -- ---------------------------------------------------------------------------
 
 -- reemplaza: nucleo.abrir_puerta (20261209090000_clase_persona.sql; su dueño,
@@ -202,11 +205,13 @@ begin
     raise exception 'La puerta % es de un negocio y no hay un negocio firmado', p_puerta using errcode = 'CV098';
   end if;
   v_texto := p_puerta || '|del_negocio|' || v_negocio::text || '|' || nucleo.marca_de_transaccion();
-  perform pg_catalog.set_config('coddvisor.puerta', v_texto || '|' || nucleo.firma_del_contexto(v_texto), true);
+  -- Firmada junto con el contexto de ahora, que tenant_actual acaba de comprobar.
+  perform pg_catalog.set_config('coddvisor.puerta', v_texto || '|' || nucleo.firma_del_contexto(
+    v_texto || '|' || pg_catalog.current_setting('coddvisor.contexto', true)), true);
 end
 $$;
 comment on function nucleo.abrir_puerta(text) is
-  'Abre la puerta firmada del negocio firmado en la transacción: mientras está abierta y ese negocio siga firmado, la puerta ve en las tablas de la persona solo las filas de ese negocio. Sin negocio firmado, CV098. Solo la abren las puertas definer de los módulos, que la cierran antes de devolver. La aplicación no la ejecuta.';
+  'Abre la puerta firmada del negocio firmado en la transacción, firmada junto con ese contexto: mientras está abierta y siga firmado el mismo contexto, la puerta ve en las tablas de la persona solo las filas de ese negocio. Sin negocio firmado, CV098. Solo la abren las puertas definer de los módulos, que la cierran antes de devolver. La aplicación no la ejecuta.';
 
 create function nucleo.abrir_puerta_sin_negocio(p_puerta text)
 returns void language plpgsql security definer set search_path = '' as $$
@@ -225,10 +230,11 @@ comment on function nucleo.abrir_puerta_sin_negocio(text) is
 select nucleo.preparar_puerta('nucleo.abrir_puerta_sin_negocio(text)');
 grant execute on function nucleo.abrir_puerta_sin_negocio(text) to coddvisor_puertas_empleo;
 
--- Lee la puerta de una clase. Mira primero lo que no cuesta: si la clase no
--- es la pedida, no calcula la marca ni la firma. Así cada consulta firma lo
--- mismo que antes de R11.
-create function nucleo.leer_puerta(p_clase text)
+-- Lee la puerta de una clase, firmada junto con p_atada (el contexto, para la
+-- del negocio; nada, para la sin negocio). Mira primero lo que no cuesta: si
+-- la clase no es la pedida, no calcula la marca ni la firma. Así cada consulta
+-- firma una sola vez, como antes de R11.
+create function nucleo.leer_puerta(p_clase text, p_atada text)
 returns text language plpgsql stable security definer set search_path = '' as $$
 declare
   v_partes text[] := pg_catalog.string_to_array(pg_catalog.current_setting('coddvisor.puerta', true), '|');
@@ -240,39 +246,35 @@ begin
   if v_partes[4] is distinct from nucleo.marca_de_transaccion() then
     return null;
   end if;
-  if nucleo.firma_del_contexto(pg_catalog.array_to_string(v_partes[1:4], '|')) is distinct from v_partes[5] then
+  if nucleo.firma_del_contexto(pg_catalog.array_to_string(v_partes[1:4], '|') || coalesce('|' || p_atada, ''))
+     is distinct from v_partes[5] then
     return null;
   end if;
   return v_partes[3];
 end
 $$;
-comment on function nucleo.leer_puerta(text) is
-  'El negocio que dice la puerta abierta en esta transacción, si es de esa clase (del_negocio o sin_negocio) y su marca y su firma cuadran: el negocio, o vacío para la puerta sin negocio. Si no, NULL: falla cerrado. Solo la usan puerta_sin_negocio y negocio_de_la_puerta.';
-select nucleo.preparar_puerta('nucleo.leer_puerta(text)');
+comment on function nucleo.leer_puerta(text, text) is
+  'El negocio que dice la puerta abierta en esta transacción, si es de esa clase (del_negocio o sin_negocio) y su marca y su firma, junto con lo que la ata (el contexto firmado, para la del negocio), cuadran: el negocio, o vacío para la puerta sin negocio. Si no, NULL: falla cerrado. Solo la usan puerta_sin_negocio y negocio_de_la_puerta.';
+select nucleo.preparar_puerta('nucleo.leer_puerta(text,text)');
 
 create function nucleo.puerta_sin_negocio()
 returns boolean language sql stable security definer set search_path = '' as $$
-  select coalesce(nucleo.leer_puerta('sin_negocio') = '', false)
+  select coalesce(nucleo.leer_puerta('sin_negocio', null) = '', false)
 $$;
 comment on function nucleo.puerta_sin_negocio() is
   'Si una puerta de la lista sin negocio abrió la puerta firmada en esta transacción. Copiada de otra transacción, escrita a mano o de otra clase, falso. La usa la política puerta_sin_negocio de las tablas de la persona.';
 select nucleo.preparar_puerta('nucleo.puerta_sin_negocio()');
 grant execute on function nucleo.puerta_sin_negocio() to coddvisor_puertas_empleo;
 
+-- Vale mientras siga firmado el contexto de la apertura: si se firma otro
+-- negocio, la firma ya no cuadra y no hay negocio. No vuelve a leer el negocio
+-- firmado: la firma de la puerta ya lo cubre.
 create function nucleo.negocio_de_la_puerta()
-returns uuid language plpgsql stable security definer set search_path = '' as $$
-declare
-  v_negocio text := nucleo.leer_puerta('del_negocio');
-begin
-  -- Vale mientras el negocio firmado sea el de la apertura: si se firma otro, nada.
-  if v_negocio is null or v_negocio is distinct from (nucleo.tenant_actual())::text then
-    return null;
-  end if;
-  return v_negocio::uuid;
-end
+returns uuid language sql stable security definer set search_path = '' as $$
+  select nucleo.leer_puerta('del_negocio', coalesce(pg_catalog.current_setting('coddvisor.contexto', true), ''))::uuid
 $$;
 comment on function nucleo.negocio_de_la_puerta() is
-  'El negocio para el que una puerta abrió la puerta firmada en esta transacción, mientras ese negocio siga firmado. Si no, NULL: falla cerrado. La usa la política puerta_del_negocio de las tablas de la persona.';
+  'El negocio para el que una puerta abrió la puerta firmada en esta transacción, mientras siga firmado el mismo contexto. Si no, NULL: falla cerrado. La usa la política puerta_del_negocio de las tablas de la persona.';
 select nucleo.preparar_puerta('nucleo.negocio_de_la_puerta()');
 grant execute on function nucleo.negocio_de_la_puerta() to coddvisor_puertas_empleo;
 

@@ -94,14 +94,17 @@ Si R8 o las solicitudes 5 o 6 de R10 se unieron antes, el cuerpo de
   de A no entrega lo de B, y la aplicación no recibe 42501 en su lectura de
   siempre. Necesita: T7. Cumple: RNF-SEG-01. Hecho cuando: pasa contra la
   base de prueba con la imagen de Supabase, y fallaba en `main`. (hecha por FE, 2026-12-09)
-- [ ] T10 Lo que cuesta, medido con la función real antes (`main`) y después,
+- [x] T10 Lo que cuesta, medido con la función real antes (`main`) y después,
   en 200 corridas, p50 y p95: las seis lecturas de «Qué se mide al
   construir» y cuántas veces corren `nucleo.firma_del_contexto` y
   `nucleo.marca_de_transaccion` por llamada. Necesita: T8. Cumple:
   RF-TAL-10. Hecho cuando: ningún p95 sube más de 10 % ni de 2 ms, ninguna
   de esas dos funciones corre más veces con más filas, y los números van en
   la descripción de la solicitud. Si no se cumple, se arregla antes de
-  seguir.
+  seguir. La primera medición encontró una firma más por consulta en la
+  puerta del negocio: `negocio_de_la_puerta` volvía a leer el negocio
+  firmado. Se arregló firmando la puerta del negocio junto con el contexto
+  con que se abrió, con su prueba en `puerta-del-negocio.test.ts`. (hecha por FE, 2026-12-09)
 - [ ] T11 Lo escrito: en 02, la octava clase y BD-14 dicen las tres
   políticas, el negocio en la fila y las tres aperturas sin negocio; en
   `../../../modulos/empleo.md`, «Las puertas, con dueño de su área» deja de

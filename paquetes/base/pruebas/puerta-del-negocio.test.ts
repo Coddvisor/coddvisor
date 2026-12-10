@@ -141,6 +141,28 @@ beforeAll(async () => {
      end $$`,
     "empleo.prueba_sin_y_con(uuid)",
   );
+  // Abre la puerta de una clase y cuenta cuántas veces se lee la firma en una
+  // sola consulta a una tabla de la persona, con todas sus filas.
+  await puertaDePrueba(
+    `create function empleo.prueba_firmas(p_sin_negocio boolean, out filas bigint, out firmas bigint)
+     language plpgsql security definer set search_path = '' as $$
+     declare
+       v_antes bigint;
+     begin
+       if p_sin_negocio then
+         perform nucleo.abrir_puerta_sin_negocio('empleo.prueba_firmas');
+       else
+         perform nucleo.abrir_puerta('empleo.prueba_firmas');
+       end if;
+       v_antes := coalesce(pg_catalog.pg_stat_get_xact_function_calls(
+         'nucleo.firma_del_contexto(text)'::pg_catalog.regprocedure), 0);
+       select pg_catalog.count(*) into filas from empleo.postulacion;
+       firmas := coalesce(pg_catalog.pg_stat_get_xact_function_calls(
+         'nucleo.firma_del_contexto(text)'::pg_catalog.regprocedure), 0) - v_antes;
+       perform nucleo.cerrar_puerta();
+     end $$`,
+    "empleo.prueba_firmas(boolean)",
+  );
   // Lee sin abrir: lo que deja la puerta que ya esté escrita en la transacción.
   await puertaDePrueba(
     `create function empleo.prueba_leer() returns setof uuid language sql security definer
@@ -277,6 +299,31 @@ describe("RNF-SEG-01: la puerta vale para el negocio con que se abrió", () => {
       assert.deepEqual(await ids("select id from empleo.postulacion"), [r.sinLeer.id]);
     });
   });
+});
+
+describe("RNF-SEG-01: la puerta firmada se lee una vez por consulta, como antes de R11", () => {
+  for (const sinNegocio of [false, true]) {
+    it(`RNF-SEG-01: por la puerta ${sinNegocio ? "sin negocio" : "del negocio"}, una consulta lee la firma una sola vez, con todas sus filas`, async () => {
+      // La que lee el negocio firmado otra vez por cada consulta cuesta una firma más.
+      const r0 = await enTransaccion(db, async () => {
+        await db.exec("set local track_functions = 'all'");
+        await comoRol(db, "coddvisor_app");
+        await db.query("select portero.abrir_negocio($1, $2, $3)", [
+          LLAVE,
+          r.a.cuenta,
+          r.a.negocio,
+        ]);
+        return (
+          await db.query<{ filas: string; firmas: string }>(
+            "select filas, firmas from empleo.prueba_firmas($1)",
+            [sinNegocio],
+          )
+        ).rows[0];
+      });
+      assert.isAbove(Number(r0?.filas), 1);
+      assert.strictEqual(Number(r0?.firmas), 1);
+    });
+  }
 });
 
 /**
