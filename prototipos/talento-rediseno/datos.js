@@ -420,7 +420,7 @@ window.D = {
     },
     segundoPaso: { digitos: 6, horas: 12 },
     // El mismo dato del prototipo: 30 días desde que verificó; en la última semana el aviso es urgente.
-    fichaRuc: { diasDePlazo: 30, avisarDesdeDias: 7 },
+    fichaRuc: { diasDePlazo: 30, avisarDesdeDias: 7, horasDeVigencia: 72 },
     // Visitas de los últimos 14 días, la última es hoy. Entradas a una página, sin contar robots ni recargas.
     visitas: [412, 398, 455, 501, 467, 389, 352, 438, 476, 512, 534, 498, 421, 396],
     paginas: [
@@ -457,7 +457,7 @@ window.D = {
     },
     // Las listas cerradas. Las del aviso son las mismas de la base (empleo.motivo_del_equipo).
     motivos: {
-      ficha: ['El documento no es una Ficha RUC enviada desde SUNAT.', 'No se puede leer el documento.', 'La Ficha es de hace más de 48 horas.'],
+      ficha: ['El documento no es una Ficha RUC enviada desde SUNAT.', 'No se puede leer el documento.', 'La Ficha es de hace más de 72 horas.'],
       aviso: ['El aviso pide algo que discrimina, como edad, sexo o apariencia.', 'El aviso cobra o pide dinero a quien postula.', 'No ofrece un trabajo con sueldo.', 'El puesto, las tareas o el sueldo no cuadran entre sí.'],
     },
     // Lo que leyó y decidió cada persona del equipo: queda anotado, con quién, cuándo y qué.

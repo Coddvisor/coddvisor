@@ -2126,6 +2126,47 @@ window.TALENTO_DATOS = {
   // va solo en el menú de la cuenta (la maqueta lo tenía en los dos lugares). El negocio tiene la barra
   // de la maqueta desde la etapa 3a, sin «Mi gente» (llega en la etapa 4) ni «Más»: lo demás está en el
   // menú de la cuenta, como en el lado de quien busca trabajo.
+  // El panel del equipo de Coddvisor (decidido por la fundadora el 10-dic-2026; la ronda R13). Las personas y
+  // el tráfico son inventados; las demás cifras salen de los datos de ejemplo. En el producto, el tráfico sale
+  // de un contador propio en la base de Talento (por día y por página, sin cookies ni direcciones) y la lista
+  // de quién ve el panel la cambia un administrador del repositorio por una solicitud revisada.
+  equipoCoddvisor: {
+    personas: [
+      { id: 'lucia', nombre: 'Lucía Paredes', rol: 'administrador', ultima: 0 },
+      { id: 'diego', nombre: 'Diego Salas', rol: 'revisor', ultima: 1 },
+      { id: 'marta', nombre: 'Marta Ríos', rol: 'lector', ultima: 3 },
+    ],
+    roles: {
+      lector: { nombre: 'Solo cifras', ve: ['cifras'], texto: 'Ve las cifras y el tráfico, sin nombres de personas ni de negocios.' },
+      revisor: { nombre: 'Revisor', ve: ['cifras', 'negocios', 'cola'], texto: 'Además, revisa los negocios, las Fichas RUC y la cola.' },
+      administrador: { nombre: 'Administrador', ve: ['cifras', 'negocios', 'cola', 'quienes'], texto: 'Además, ve quién entra al panel y lo que leyó cada uno.' },
+    },
+    // Visitas de los últimos 14 días, la última es hoy. De ejemplo: el prototipo no cuenta visitas.
+    visitas: [412, 398, 455, 501, 467, 389, 352, 438, 476, 512, 534, 498, 421, 396],
+    paginas: [{ t: 'Avisos', n: 2310 }, { t: 'Un aviso', n: 1874 }, { t: 'Portada', n: 1250 }, { t: 'Para negocios', n: 402 }, { t: 'Publicar un aviso', n: 188 }],
+    origenes: [{ t: 'WhatsApp', n: 2140 }, { t: 'Directo', n: 1720 }, { t: 'El cartel de la puerta', n: 860 }, { t: 'Buscadores', n: 610 }, { t: 'Facebook', n: 520 }],
+    dispositivos: [{ t: 'Celular', n: 84 }, { t: 'Computadora', n: 14 }, { t: 'Tableta', n: 2 }],
+    // La lista cerrada para no aceptar una Ficha RUC: el negocio lee el motivo tal cual.
+    motivosFicha: [
+      { clave: 'no_es_de_sunat', texto: 'El documento no es una Ficha RUC enviada desde SUNAT.' },
+      { clave: 'no_se_lee', texto: 'No se puede leer el documento.' },
+      { clave: 'vieja', texto: 'La Ficha es de hace más de {horas} horas.' },
+    ],
+    textos: {
+      soloEquipo: 'Esta página es solo para el equipo de Coddvisor.',
+      soloEquipoPrueba: 'Para verla, elija una persona del equipo en «Ver como», abajo.',
+      sinRol: 'Esta parte no está en su rol.',
+      entro: 'En el prototipo, «Ver como» da por hechos Google y el código de su app. En Talento, el panel pide los dos.',
+      listaFija: 'Esta lista la cambia un administrador del repositorio, con una solicitud revisada. Aquí solo se ve.',
+      traficoDeEjemplo: 'De ejemplo: el prototipo no cuenta visitas. En Talento las cuenta un contador propio, por día y por página, sin cookies ni direcciones.',
+      plazoParejo: 'La firma de SUNAT se revisa sola. Aquí llega solo la Ficha que no se pudo revisar así. El plazo es el mismo para todos: no se alarga.',
+      colaVacia: 'La cola está al día.',
+      colaComo: 'Para ver un caso: entre como un negocio y envíe una Ficha que no se revisa sola, o como un negocio sin RUC y pida la revisión.',
+      loHaceElEquipo: 'Lo resuelve una persona del equipo de Coddvisor. Para probarlo, elija al equipo en «Ver como», abajo.',
+      fichaEnRevision: 'Llegó reenviada y su firma no se pudo revisar sola: una persona de Coddvisor la revisa, normalmente en el día. Mientras tanto, su plazo no corre y sus avisos siguen.',
+      fichaNoAceptada: 'No aceptamos la Ficha que envió: {motivo} Envíela otra vez desde SUNAT, con los pasos de arriba. Su plazo sigue.',
+    },
+  },
   marco: {
     inicio: 'Talento de Coddvisor, inicio',
     menuPrincipal: 'Menú principal',
@@ -2162,6 +2203,22 @@ window.TALENTO_DATOS = {
         { texto: 'Mi perfil', href: '#/perfil', icono: 'usuario' },
         { texto: 'Mi cuenta', href: '#/configuracion', icono: 'ajustes' },
       ],
+    },
+    // El equipo de Coddvisor: cada enlace dice qué parte del rol pide.
+    equipo: {
+      cabecera: [
+        { texto: 'Cifras', href: '#/equipo', parte: 'cifras' },
+        { texto: 'Negocios', href: '#/equipo/negocios', parte: 'negocios' },
+        { texto: 'La cola', href: '#/equipo/cola', parte: 'cola' },
+        { texto: 'Quién lo ve', href: '#/equipo/quienes', parte: 'quienes' },
+      ],
+      barra: [
+        { texto: 'Cifras', href: '#/equipo', icono: 'grafico', parte: 'cifras' },
+        { texto: 'Negocios', href: '#/equipo/negocios', icono: 'escudo', parte: 'negocios' },
+        { texto: 'La cola', href: '#/equipo/cola', icono: 'bandeja', parte: 'cola' },
+        { texto: 'Quién lo ve', href: '#/equipo/quienes', icono: 'usuarios', parte: 'quienes' },
+      ],
+      cuenta: [],
     },
     empresa: {
       cabecera: [

@@ -77,7 +77,7 @@
           <div class="cifra-c"><span class="rotulo">Postulaciones esta semana</span><b class="cifra">${P.postulacionesSemana}</b></div>
           <div class="cifra-c"><span class="rotulo">Responden a tiempo</span><b class="cifra">${P.respondenATiempo} %</b></div>
         </div>
-        ${C.equipoPuede('cola') ? `<div class="tarjeta-plana lista">
+        ${C.equipoPuede('cola') ? `<div class="tarjeta-plana lista pendientes-eq">
           <div class="pendiente"><span class="cuadro${pend ? ' aviso' : ''}">${ic('bandeja')}</span><div><b>${pend ? `${pend} ${pend === 1 ? 'caso espera' : 'casos esperan'} en la cola` : 'La cola está al día'}</b><p>Primeros avisos, reportes, cancelaciones y Fichas que no se revisaron solas.</p></div><a class="btn btn-3 btn-chico" href="#cola">Ver la cola</a></div>
           <div class="pendiente"><span class="cuadro${porVencer ? ' aviso' : ''}">${ic('documento')}</span><div><b>${porVencer ? `${porVencer} ${porVencer === 1 ? 'negocio' : 'negocios'} con la Ficha RUC por vencer` : 'Ninguna Ficha RUC por vencer'}</b><p>Si vence, sus avisos se pausan hasta que la envíe.</p></div><a class="btn btn-3 btn-chico" href="#verificacion">Ver los negocios</a></div>
         </div>` : ''}
@@ -131,7 +131,7 @@
   // ---------- La cola ----------
   function cuerpoCaso(k) {
     const n = neg(k.negocio);
-    if (k.tipo === 'ficha') return `<p>${esc(k.detalle)}</p><p class="chico medio">Revise que sea la Ficha RUC de ${esc(n.nombre)}, enviada desde SUNAT y de las últimas 48 horas. No guardamos el documento.</p>`;
+    if (k.tipo === 'ficha') return `<p>${esc(k.detalle)}</p><p class="chico medio">Revise que sea la Ficha RUC de ${esc(n.nombre)}, enviada desde SUNAT y de las últimas ${Q.fichaRuc.horasDeVigencia} horas. No guardamos el documento.</p>`;
     if (k.tipo === 'primer_aviso') return `<dl class="datos"><div class="dato"><dt>Puesto</dt><dd>${esc(k.puesto)}</dd></div><div class="dato"><dt>Tareas</dt><dd>${esc(k.tareas)}</dd></div><div class="dato"><dt>Sueldo</dt><dd>${esc(k.pago)}</dd></div></dl>`;
     if (k.tipo === 'reporte') return `<p><b>${esc(k.puesto)}</b></p><ul class="lista-eq sin-barra">${k.reportes.map((r) => `<li><span>${esc(r.t)}</span><span class="cifra">${r.n}</span></li>`).join('')}</ul><p class="chico medio">Nadie ve quién reportó. Si lo retira, sale de la vista y se cancelan sus entrevistas pendientes.</p>`;
     return `<p>Canceló ${k.veces} entrevistas ya aceptadas: el ${k.fechas.map((d) => C.fecha(d)).join(', el ')}.</p><p class="chico medio">Solo se marca como revisado. Si sigue, llámelo.</p>`;

@@ -73,6 +73,11 @@ const RUTAS_FIJAS = [
   '/empresa/equipo',
   '/empresa/publicar',
   '/empresa/planes',
+  // El panel del equipo de Coddvisor (10-dic-2026). Quien no es del equipo ve que es solo para el equipo.
+  '/equipo',
+  '/equipo/negocios',
+  '/equipo/cola',
+  '/equipo/quienes',
 ];
 
 // Las rutas que son un atajo: no tienen pantalla propia y llevan a otra. «Postulantes», en la barra
