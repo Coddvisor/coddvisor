@@ -64,7 +64,8 @@ el 9 de diciembre de 2026: la web real con el diseño aprobado (R12)».
 - **Los anchos de la maqueta en la computadora.** Lo que hoy vive en una
   columna angosta pasa a la página ancha, a la angosta o a la de entrar, como
   su par. Los anchos y los cortes de la maqueta pasan a ser medidas con
-  nombre del catálogo (EX-17).
+  nombre del catálogo (EX-17). Los cortes comunes quedan en 760, 980 y 1200
+  px, los mismos de la maqueta del sistema.
 - **Claro y oscuro**, con los colores de la maqueta. Se elige según el
   teléfono, como hoy. El botón de tema de la maqueta vive en su barra de
   prueba, que no se trae.
@@ -122,6 +123,9 @@ tiene hoy.
   acciones sobre varias filas** (EX-08): el servidor no los da. La lista de
   postulantes nunca se exporta, porque leer a una persona solo pasa por la
   puerta que cuenta lecturas (RF-TAL-10).
+- **La letra de Talento es su única diferencia con el diseño común.** Vive
+  como una variante con nombre de las medidas comunes, que solo cambia la
+  letra.
 - **Los textos nuevos salen de la maqueta** y van al catálogo de textos con su
   clave, con las mismas palabras que se evitan en pantalla.
 - **Un solo botón ámbar por pantalla** (EX-10). «Publicar», en la cabecera, es
@@ -130,9 +134,9 @@ tiene hoy.
   (EX-11). Responder a una persona no se deshace: un mensaje que salió no se
   recoge (R8).
 
-### 5. La maqueta y el prototipo dicen lo mismo que los requerimientos
+### 5. La maqueta y el prototipo dicen lo mismo que los requerimientos y las bases
 
-En cinco puntos la maqueta contradice un requerimiento aprobado. Manda el
+En seis puntos la maqueta contradice un requerimiento aprobado. Manda el
 requerimiento. La maqueta se corrige, y el prototipo también donde los tiene:
 
 1. **La tarjeta de la lista pública no dice qué negocio está detrás**
@@ -144,6 +148,20 @@ requerimiento. La maqueta se corrige, y el prototipo también donde los tiene:
 4. **Cada página dice «Coddvisor Talento» completo y la línea de servicio
    privado** (RF-TAL-19).
 5. **Responder a una persona no ofrece «Deshacer»** (R8).
+6. **Retirar una postulación no ofrece «Deshacer»** (RF-TAL-09). Retirar
+   revoca el consentimiento.
+
+Cuando la maqueta contradice una regla de las bases, también manda la base, y
+la maqueta se corrige:
+
+- lo que se toca mide 48 px de alto, las píldoras también (EX-08, EX-18);
+- nada lleva sombra en reposo, y los movimientos son los comunes (EX-17);
+- un enlace va subrayado (EX-18);
+- las letras, sus pesos y sus tamaños, y los radios, son los comunes (EX-17);
+- en el celular, la última pestaña es la cuenta, y siempre hay una sola
+  marcada (EX-26);
+- la firma dice «Coddvisor Talento» también en el celular, y la línea de
+  servicio privado va en la cabecera (RF-TAL-19).
 
 ## Lo que cumple
 
@@ -154,10 +172,12 @@ requerimiento. La maqueta se corrige, y el prototipo también donde los tiene:
 - **EX-17:** los colores, las letras y los espacios son medidas con nombre.
   Ninguna pantalla escribe uno a mano.
 - **EX-18:** se lee y se toca sin esfuerzo, en claro y en oscuro.
-- **EX-20:** la velocidad se mide en el Android de gama baja de referencia.
+- **EX-20:** la velocidad se mide en el Android de gama baja de referencia, y
+  el peso del JavaScript se cuenta sin comprimir, como en `sistema/`.
 - **EX-26:** el menú marca dónde está la persona, también en el celular.
-- **Nada de lo que dicen RF-TAL-07, RF-TAL-10, RF-TAL-11, RF-TAL-16, RF-TAL-17
-  y RF-TAL-21 cambia.** Sus pruebas siguen pasando.
+- **Nada de lo que dicen RF-TAL-07, RF-TAL-09, RF-TAL-10, RF-TAL-11,
+  RF-TAL-12, RF-TAL-16, RF-TAL-17 y RF-TAL-21 cambia.** Sus pruebas siguen
+  pasando.
 
 ## Fuera de alcance
 
@@ -187,9 +207,11 @@ requerimiento. La maqueta se corrige, y el prototipo también donde los tiene:
   (`../r8-cerrar-un-aviso/`). La que se una después usa las piezas de la
   otra.
 - **Cambiar una regla de Talento o lo que entrega el servidor.**
+- **Sacar Zod de la web** para que su JavaScript baje a lo que pide EX-20. Es
+  su propia ronda, antes de abrir.
 - **La aplicación del teléfono.**
-- **La etapa 3 del prototipo.** Sigue por su lado, salvo los cinco puntos de
-  arriba.
+- **La etapa 3 del prototipo.** Sigue por su lado, salvo los puntos de la
+  sección 5.
 
 ## Terminado cuando
 
@@ -197,16 +219,17 @@ requerimiento. La maqueta se corrige, y el prototipo también donde los tiene:
   lado, a 360 y a 1280 px, tiene las mismas piezas, el mismo orden y los
   mismos cortes. Las únicas diferencias son de datos, de lo que la web real
   hace y la maqueta no dibuja, de lo que queda fuera de alcance o de los
-  cinco puntos donde manda el requerimiento. Cualquiera puede repetir esa
-  comparación.
-- **La maqueta, y el prototipo donde los tiene, dicen lo mismo que los cinco
-  requerimientos.** Una prueba lo revisa, para que un cambio futuro de la
+  puntos de la sección 5, donde manda el requerimiento o la base. Cualquiera
+  puede repetir esa comparación.
+- **La maqueta, y el prototipo donde los tiene, dicen lo mismo que los
+  requerimientos y las bases de la sección 5.** Una prueba lo revisa, para que un cambio futuro de la
   maqueta no los vuelva a contradecir.
 - **Nada de lo que la web real hace hoy se pierde.** Sus pruebas de punta a
   punta pasan y comprueban lo mismo que hoy.
 - **Nada se rompe con los datos al límite.** Con el puesto, la razón social
-  y el nombre más largos que acepta el contrato, y con cinco opciones en una
-  tarjeta, nada se sale de su caja en el celular ni en la computadora.
+  y el nombre más largos que acepta el contrato, y con las veinte opciones
+  que acepta un aviso, nada se sale de su caja en el celular ni en la
+  computadora.
 - **Nadie necesita ayuda.** En esas pruebas, una persona postula desde el
   celular sin ayuda, y un dueño publica y responde sin ayuda.
 - **Ninguna pantalla escribe un color, un tamaño ni una clase.** Cada pieza
@@ -214,7 +237,8 @@ requerimiento. La maqueta se corrige, y el prototipo también donde los tiene:
 - **Cada página pasa las dos revisiones:** la de accesibilidad (RF-TAL-19) y
   la de pantallas a 375 px, en claro y en oscuro.
 - **La velocidad queda medida.** En el Android de gama baja de referencia, la
-  web abre y responde a un toque dentro de lo que pide EX-20.
+  web abre y responde a un toque dentro de lo que pide EX-20. Su JavaScript,
+  contado sin comprimir, no pasa el techo que fija el plan.
 - **«La lista para abrir» lleva esta ronda.** Cada pieza que quedó fuera por
   falta de datos está anotada como ronda candidata.
 
@@ -250,3 +274,16 @@ Ninguna.
 - ¿Traen las listas exportar, filtros guardados y acciones sobre varias
   filas, como pide EX-08? No en esta ronda, y postulantes nunca se exporta
   (RF-TAL-10). FE, 2026-12-10.
+- ¿Qué manda cuando la maqueta contradice una regla de las bases? Manda la
+  base, y la maqueta se corrige, igual que con los requerimientos.
+  FE, 2026-12-10.
+- ¿Retirar una postulación ofrece «Deshacer», como en la maqueta? No:
+  retirar revoca el consentimiento (RF-TAL-09). Es el sexto punto de la
+  sección 5. FE, 2026-12-10.
+- ¿Cómo se cuenta el peso del JavaScript de EX-20? Sin comprimir, como en
+  `sistema/`. R12 no pasa el techo del plan, y sacar Zod de la web es su
+  propia ronda, antes de abrir. FE, 2026-12-10.
+- ¿Qué cortes usan las medidas comunes? 760, 980 y 1200 px, los de las dos
+  maquetas. FE, 2026-12-10.
+- ¿Dónde vive la letra de Talento? En una variante con nombre de las medidas
+  comunes, que solo cambia la letra. FE, 2026-12-10.
