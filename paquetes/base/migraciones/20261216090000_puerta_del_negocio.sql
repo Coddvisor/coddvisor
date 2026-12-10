@@ -8,7 +8,10 @@
 -- atan al dueño del aviso: una fila no puede decir un negocio que no es el
 -- suyo. El mismo disparador pone en cada fila que cuelga de una postulación
 -- la cuenta de esa postulación: una fila hija tiene la cuenta de su
--- postulación o ninguna.
+-- postulación o ninguna, y no cambia de postulación. Un bloqueo hecho desde
+-- una postulación dice el negocio y la cuenta de esa postulación, o la base
+-- lo rechaza. Un paso de la línea de tiempo nombra una entrevista de su
+-- misma postulación.
 --
 -- Dos errores nuevos: abrir la puerta de un negocio sin negocio firmado
 -- (CV098) y empezar una puerta de la persona con algo escrito en la puerta
@@ -55,12 +58,16 @@ comment on function empleo.poner_el_negocio_del_aviso() is
 revoke all on function empleo.poner_el_negocio_del_aviso() from public;
 
 -- La cuenta también: si la postulación ya se vació, la fila nace sin cuenta.
+-- La lee trabada para compartir: si otra transacción la está vaciando, la
+-- fila espera a que termine y copia lo que quedó, aunque la puerta que
+-- inserta no la haya trabado antes.
 create function empleo.poner_lo_de_su_postulacion()
 returns trigger language plpgsql set search_path = '' as $$
 begin
   select p.negocio_id, p.cuenta_id into new.negocio_id, new.cuenta_id
     from empleo.postulacion p
-   where p.id = new.postulacion_id;
+   where p.id = new.postulacion_id
+     for share;
   return new;
 end
 $$;
@@ -79,6 +86,34 @@ create trigger negocio before insert on empleo.postulacion_evento
 create trigger negocio before insert on empleo.celular_visto
   for each row execute function empleo.poner_lo_de_su_postulacion();
 
+-- Un bloqueo hecho desde una postulación es de la persona de esa
+-- postulación: con otra cuenta, la base lo rechaza (23514); su negocio lo ata
+-- una clave, más abajo. A diferencia de las filas hijas, la base no corrige
+-- lo que manda quien inserta: a quién bloquea es lo que decidió la persona,
+-- no un dato que se copia. Sin postulación (cuando se vacía), no hay nada
+-- que comparar.
+create function empleo.revisar_bloqueo_de_su_postulacion()
+returns trigger language plpgsql set search_path = '' as $$
+declare
+  v_cuenta uuid;
+begin
+  if new.postulacion_id is null then
+    return new;
+  end if;
+  select p.cuenta_id into v_cuenta from empleo.postulacion p where p.id = new.postulacion_id for share;
+  if not found or new.cuenta_id is distinct from v_cuenta then
+    raise exception 'Un bloqueo hecho desde una postulación es de la persona de esa postulación'
+      using errcode = '23514';
+  end if;
+  return new;
+end
+$$;
+comment on function empleo.revisar_bloqueo_de_su_postulacion() is
+  'Rechaza (23514) un bloqueo nuevo hecho desde una postulación con otra cuenta que la de esa postulación, o desde una postulación que quien inserta no ve.';
+revoke all on function empleo.revisar_bloqueo_de_su_postulacion() from public;
+create trigger cuenta_de_su_postulacion before insert on empleo.bloqueo
+  for each row execute function empleo.revisar_bloqueo_de_su_postulacion();
+
 -- Lo que ya existe cumple la regla de la cuenta, o la migración no se aplica:
 -- una fila hija con otra cuenta que su postulación se revisa antes, a la
 -- vista, nunca se corrige aquí a escondidas.
@@ -87,7 +122,7 @@ declare
   v_tabla text;
   v_cuantas bigint;
 begin
-  foreach v_tabla in array array['mensaje', 'entrevista', 'postulacion_evento', 'celular_visto'] loop
+  foreach v_tabla in array array['mensaje', 'entrevista', 'postulacion_evento', 'celular_visto', 'bloqueo'] loop
     execute pg_catalog.format(
       'select count(*) from empleo.%I h join empleo.postulacion p on p.id = h.postulacion_id
         where h.cuenta_id is not null and h.cuenta_id is distinct from p.cuenta_id', v_tabla)
@@ -144,41 +179,60 @@ alter table empleo.postulacion_evento
 alter table empleo.celular_visto
   add constraint celular_visto_negocio_de_la_postulacion_fkey foreign key (postulacion_id, negocio_id)
     references empleo.postulacion (id, negocio_id) on delete restrict;
+-- Un bloqueo hecho desde una postulación es del negocio de esa postulación.
+-- Sin postulación, la clave no mira nada (match simple).
+alter table empleo.bloqueo
+  add constraint bloqueo_negocio_de_la_postulacion_fkey foreign key (postulacion_id, negocio_id)
+    references empleo.postulacion (id, negocio_id) on delete restrict;
+-- Un paso de la línea de tiempo nombra una entrevista de su misma postulación.
+alter table empleo.entrevista
+  add constraint entrevista_y_su_postulacion unique (id, postulacion_id);
+alter table empleo.postulacion_evento
+  add constraint postulacion_evento_entrevista_de_la_postulacion_fkey foreign key (entrevista_id, postulacion_id)
+    references empleo.entrevista (id, postulacion_id) on delete restrict;
 
 -- El negocio de una fila no cambia, como su id (CV001). Va después del
 -- relleno, que sí lo cambia. También en bloqueo, que ya lo guardaba: la puerta
--- del negocio bloqueado lo lee por ese dato.
+-- del negocio bloqueado lo lee por ese dato. Una fila hija tampoco cambia de
+-- postulación: llevaría la cuenta de una persona a la postulación de otra. Un
+-- bloqueo solo deja su postulación al vaciarse ella.
 -- reemplaza: el disparador identidad de las seis tablas, que puso
--- nucleo.preparar_tabla (20261209090000_clase_persona.sql), suma negocio_id.
+-- nucleo.preparar_tabla (20261209090000_clase_persona.sql), suma negocio_id y,
+-- en las cinco que cuelgan de una postulación, postulacion_id.
 create or replace trigger identidad before update of id, cuenta_id, negocio_id on empleo.postulacion
   for each row when (old.id is distinct from new.id
                      or (new.cuenta_id is not null and old.cuenta_id is distinct from new.cuenta_id)
                      or old.negocio_id is distinct from new.negocio_id)
   execute function nucleo.rechazar_cambio_de_identidad();
-create or replace trigger identidad before update of id, cuenta_id, negocio_id on empleo.mensaje
+create or replace trigger identidad before update of id, cuenta_id, negocio_id, postulacion_id on empleo.mensaje
   for each row when (old.id is distinct from new.id
                      or (new.cuenta_id is not null and old.cuenta_id is distinct from new.cuenta_id)
-                     or old.negocio_id is distinct from new.negocio_id)
+                     or old.negocio_id is distinct from new.negocio_id
+                     or old.postulacion_id is distinct from new.postulacion_id)
   execute function nucleo.rechazar_cambio_de_identidad();
-create or replace trigger identidad before update of id, cuenta_id, negocio_id on empleo.entrevista
+create or replace trigger identidad before update of id, cuenta_id, negocio_id, postulacion_id on empleo.entrevista
   for each row when (old.id is distinct from new.id
                      or (new.cuenta_id is not null and old.cuenta_id is distinct from new.cuenta_id)
-                     or old.negocio_id is distinct from new.negocio_id)
+                     or old.negocio_id is distinct from new.negocio_id
+                     or old.postulacion_id is distinct from new.postulacion_id)
   execute function nucleo.rechazar_cambio_de_identidad();
-create or replace trigger identidad before update of id, cuenta_id, negocio_id on empleo.postulacion_evento
+create or replace trigger identidad before update of id, cuenta_id, negocio_id, postulacion_id on empleo.postulacion_evento
   for each row when (old.id is distinct from new.id
                      or (new.cuenta_id is not null and old.cuenta_id is distinct from new.cuenta_id)
-                     or old.negocio_id is distinct from new.negocio_id)
+                     or old.negocio_id is distinct from new.negocio_id
+                     or old.postulacion_id is distinct from new.postulacion_id)
   execute function nucleo.rechazar_cambio_de_identidad();
-create or replace trigger identidad before update of id, cuenta_id, negocio_id on empleo.celular_visto
+create or replace trigger identidad before update of id, cuenta_id, negocio_id, postulacion_id on empleo.celular_visto
   for each row when (old.id is distinct from new.id
                      or (new.cuenta_id is not null and old.cuenta_id is distinct from new.cuenta_id)
-                     or old.negocio_id is distinct from new.negocio_id)
+                     or old.negocio_id is distinct from new.negocio_id
+                     or old.postulacion_id is distinct from new.postulacion_id)
   execute function nucleo.rechazar_cambio_de_identidad();
-create or replace trigger identidad before update of id, cuenta_id, negocio_id on empleo.bloqueo
+create or replace trigger identidad before update of id, cuenta_id, negocio_id, postulacion_id on empleo.bloqueo
   for each row when (old.id is distinct from new.id
                      or (new.cuenta_id is not null and old.cuenta_id is distinct from new.cuenta_id)
-                     or old.negocio_id is distinct from new.negocio_id)
+                     or old.negocio_id is distinct from new.negocio_id
+                     or (new.postulacion_id is not null and old.postulacion_id is distinct from new.postulacion_id))
   execute function nucleo.rechazar_cambio_de_identidad();
 
 -- ---------------------------------------------------------------------------

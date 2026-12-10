@@ -177,6 +177,7 @@ create table empleo.bloqueo (
 -- regla bloqueo_cuenta_fkey: FOREIGN KEY (cuenta_id) REFERENCES control.cuenta(id) ON DELETE RESTRICT
 -- regla bloqueo_cuenta_presente: CHECK (((olvidado_en IS NOT NULL) OR (cuenta_id IS NOT NULL)))
 -- regla bloqueo_estado_valido: CHECK ((estado = ANY (ARRAY['activo'::text, 'inactivo'::text, 'eliminado'::text])))
+-- regla bloqueo_negocio_de_la_postulacion_fkey: FOREIGN KEY (postulacion_id, negocio_id) REFERENCES empleo.postulacion(id, negocio_id) ON DELETE RESTRICT
 -- regla bloqueo_negocio_fkey: FOREIGN KEY (negocio_id) REFERENCES nucleo.tenant(id) ON DELETE RESTRICT
 -- regla bloqueo_olvido: CHECK (((olvidado_en IS NULL) OR (cuenta_id IS NULL)))
 -- regla bloqueo_pkey: PRIMARY KEY (id)
@@ -186,7 +187,8 @@ CREATE INDEX bloqueo_negocio ON empleo.bloqueo USING btree (negocio_id);
 CREATE UNIQUE INDEX bloqueo_pkey ON empleo.bloqueo USING btree (id);
 CREATE INDEX bloqueo_postulacion ON empleo.bloqueo USING btree (postulacion_id);
 CREATE UNIQUE INDEX bloqueo_uno_vigente ON empleo.bloqueo USING btree (cuenta_id, negocio_id) WHERE ((estado = 'activo'::text) AND (cuenta_id IS NOT NULL));
-CREATE TRIGGER identidad BEFORE UPDATE OF id, cuenta_id, negocio_id ON empleo.bloqueo FOR EACH ROW WHEN (((old.id IS DISTINCT FROM new.id) OR ((new.cuenta_id IS NOT NULL) AND (old.cuenta_id IS DISTINCT FROM new.cuenta_id)) OR (old.negocio_id IS DISTINCT FROM new.negocio_id))) EXECUTE FUNCTION nucleo.rechazar_cambio_de_identidad();
+CREATE TRIGGER cuenta_de_su_postulacion BEFORE INSERT ON empleo.bloqueo FOR EACH ROW EXECUTE FUNCTION empleo.revisar_bloqueo_de_su_postulacion();
+CREATE TRIGGER identidad BEFORE UPDATE OF id, cuenta_id, negocio_id, postulacion_id ON empleo.bloqueo FOR EACH ROW WHEN (((old.id IS DISTINCT FROM new.id) OR ((new.cuenta_id IS NOT NULL) AND (old.cuenta_id IS DISTINCT FROM new.cuenta_id)) OR (old.negocio_id IS DISTINCT FROM new.negocio_id) OR ((new.postulacion_id IS NOT NULL) AND (old.postulacion_id IS DISTINCT FROM new.postulacion_id)))) EXECUTE FUNCTION nucleo.rechazar_cambio_de_identidad();
 CREATE TRIGGER sello BEFORE INSERT OR UPDATE ON empleo.bloqueo FOR EACH ROW EXECUTE FUNCTION nucleo.sellar_fila_de_persona();
 CREATE TRIGGER sin_borrar BEFORE DELETE ON empleo.bloqueo FOR EACH ROW EXECUTE FUNCTION nucleo.rechazar_borrado();
 CREATE TRIGGER sin_vaciar BEFORE TRUNCATE ON empleo.bloqueo FOR EACH STATEMENT EXECUTE FUNCTION nucleo.rechazar_borrado();
@@ -219,7 +221,7 @@ create table empleo.celular_visto (
 CREATE INDEX celular_visto_cuenta ON empleo.celular_visto USING btree (cuenta_id);
 CREATE INDEX celular_visto_de_la_postulacion ON empleo.celular_visto USING btree (postulacion_id, visto_en);
 CREATE UNIQUE INDEX celular_visto_pkey ON empleo.celular_visto USING btree (id);
-CREATE TRIGGER identidad BEFORE UPDATE OF id, cuenta_id, negocio_id ON empleo.celular_visto FOR EACH ROW WHEN (((old.id IS DISTINCT FROM new.id) OR ((new.cuenta_id IS NOT NULL) AND (old.cuenta_id IS DISTINCT FROM new.cuenta_id)) OR (old.negocio_id IS DISTINCT FROM new.negocio_id))) EXECUTE FUNCTION nucleo.rechazar_cambio_de_identidad();
+CREATE TRIGGER identidad BEFORE UPDATE OF id, cuenta_id, negocio_id, postulacion_id ON empleo.celular_visto FOR EACH ROW WHEN (((old.id IS DISTINCT FROM new.id) OR ((new.cuenta_id IS NOT NULL) AND (old.cuenta_id IS DISTINCT FROM new.cuenta_id)) OR (old.negocio_id IS DISTINCT FROM new.negocio_id) OR (old.postulacion_id IS DISTINCT FROM new.postulacion_id))) EXECUTE FUNCTION nucleo.rechazar_cambio_de_identidad();
 CREATE TRIGGER negocio BEFORE INSERT ON empleo.celular_visto FOR EACH ROW EXECUTE FUNCTION empleo.poner_lo_de_su_postulacion();
 CREATE TRIGGER sello BEFORE INSERT OR UPDATE ON empleo.celular_visto FOR EACH ROW EXECUTE FUNCTION nucleo.sellar_fila_de_persona();
 CREATE TRIGGER sin_borrar BEFORE DELETE ON empleo.celular_visto FOR EACH ROW EXECUTE FUNCTION nucleo.rechazar_borrado();
@@ -281,11 +283,13 @@ create table empleo.entrevista (
 -- regla entrevista_realizada: CHECK (((situacion <> 'realizada'::text) OR ((aceptada_en IS NOT NULL) AND (cancelada_por IS NULL) AND (cancelada_en IS NULL))))
 -- regla entrevista_situacion_valida: CHECK ((situacion = ANY (ARRAY['propuesta'::text, 'aceptada'::text, 'realizada'::text, 'cancelada'::text, 'olvidada'::text])))
 -- regla entrevista_vigente_sin_cancelar: CHECK (((situacion <> ALL (ARRAY['propuesta'::text, 'aceptada'::text])) OR ((cancelada_por IS NULL) AND (cancelada_en IS NULL))))
+-- regla entrevista_y_su_postulacion: UNIQUE (id, postulacion_id)
 CREATE INDEX entrevista_cuenta ON empleo.entrevista USING btree (cuenta_id, situacion);
 CREATE INDEX entrevista_de_la_postulacion ON empleo.entrevista USING btree (postulacion_id, propuesta_en DESC);
 CREATE UNIQUE INDEX entrevista_pkey ON empleo.entrevista USING btree (id);
 CREATE UNIQUE INDEX entrevista_una_vigente ON empleo.entrevista USING btree (postulacion_id) WHERE (situacion = ANY (ARRAY['propuesta'::text, 'aceptada'::text]));
-CREATE TRIGGER identidad BEFORE UPDATE OF id, cuenta_id, negocio_id ON empleo.entrevista FOR EACH ROW WHEN (((old.id IS DISTINCT FROM new.id) OR ((new.cuenta_id IS NOT NULL) AND (old.cuenta_id IS DISTINCT FROM new.cuenta_id)) OR (old.negocio_id IS DISTINCT FROM new.negocio_id))) EXECUTE FUNCTION nucleo.rechazar_cambio_de_identidad();
+CREATE UNIQUE INDEX entrevista_y_su_postulacion ON empleo.entrevista USING btree (id, postulacion_id);
+CREATE TRIGGER identidad BEFORE UPDATE OF id, cuenta_id, negocio_id, postulacion_id ON empleo.entrevista FOR EACH ROW WHEN (((old.id IS DISTINCT FROM new.id) OR ((new.cuenta_id IS NOT NULL) AND (old.cuenta_id IS DISTINCT FROM new.cuenta_id)) OR (old.negocio_id IS DISTINCT FROM new.negocio_id) OR (old.postulacion_id IS DISTINCT FROM new.postulacion_id))) EXECUTE FUNCTION nucleo.rechazar_cambio_de_identidad();
 CREATE TRIGGER negocio BEFORE INSERT ON empleo.entrevista FOR EACH ROW EXECUTE FUNCTION empleo.poner_lo_de_su_postulacion();
 CREATE TRIGGER sello BEFORE INSERT OR UPDATE ON empleo.entrevista FOR EACH ROW EXECUTE FUNCTION nucleo.sellar_fila_de_persona();
 CREATE TRIGGER sin_borrar BEFORE DELETE ON empleo.entrevista FOR EACH ROW EXECUTE FUNCTION nucleo.rechazar_borrado();
@@ -323,7 +327,7 @@ create table empleo.mensaje (
 -- regla mensaje_texto_presente: CHECK (((texto IS NOT NULL) OR (olvidado_en IS NOT NULL)))
 CREATE INDEX mensaje_de_la_postulacion ON empleo.mensaje USING btree (postulacion_id, escrito_en, id);
 CREATE UNIQUE INDEX mensaje_pkey ON empleo.mensaje USING btree (id);
-CREATE TRIGGER identidad BEFORE UPDATE OF id, cuenta_id, negocio_id ON empleo.mensaje FOR EACH ROW WHEN (((old.id IS DISTINCT FROM new.id) OR ((new.cuenta_id IS NOT NULL) AND (old.cuenta_id IS DISTINCT FROM new.cuenta_id)) OR (old.negocio_id IS DISTINCT FROM new.negocio_id))) EXECUTE FUNCTION nucleo.rechazar_cambio_de_identidad();
+CREATE TRIGGER identidad BEFORE UPDATE OF id, cuenta_id, negocio_id, postulacion_id ON empleo.mensaje FOR EACH ROW WHEN (((old.id IS DISTINCT FROM new.id) OR ((new.cuenta_id IS NOT NULL) AND (old.cuenta_id IS DISTINCT FROM new.cuenta_id)) OR (old.negocio_id IS DISTINCT FROM new.negocio_id) OR (old.postulacion_id IS DISTINCT FROM new.postulacion_id))) EXECUTE FUNCTION nucleo.rechazar_cambio_de_identidad();
 CREATE TRIGGER negocio BEFORE INSERT ON empleo.mensaje FOR EACH ROW EXECUTE FUNCTION empleo.poner_lo_de_su_postulacion();
 CREATE TRIGGER sello BEFORE INSERT OR UPDATE ON empleo.mensaje FOR EACH ROW EXECUTE FUNCTION nucleo.sellar_fila_de_persona();
 CREATE TRIGGER sin_borrar BEFORE DELETE ON empleo.mensaje FOR EACH ROW EXECUTE FUNCTION nucleo.rechazar_borrado();
@@ -658,6 +662,7 @@ create table empleo.postulacion_evento (
   negocio_id uuid not null  -- El negocio de la postulación: lo pone la base desde ella y no cambia.
 );
 -- regla postulacion_evento_cuenta_fkey: FOREIGN KEY (cuenta_id) REFERENCES control.cuenta(id) ON DELETE RESTRICT
+-- regla postulacion_evento_entrevista_de_la_postulacion_fkey: FOREIGN KEY (entrevista_id, postulacion_id) REFERENCES empleo.entrevista(id, postulacion_id) ON DELETE RESTRICT
 -- regla postulacion_evento_entrevista_fkey: FOREIGN KEY (entrevista_id) REFERENCES empleo.entrevista(id) ON DELETE RESTRICT
 -- regla postulacion_evento_entrevista_presente: CHECK (((hacia ~~ 'entrevista\_%'::text) = (entrevista_id IS NOT NULL)))
 -- regla postulacion_evento_estado_valido: CHECK ((estado = ANY (ARRAY['activo'::text, 'inactivo'::text, 'eliminado'::text])))
@@ -672,7 +677,7 @@ CREATE INDEX postulacion_evento_entrevista ON empleo.postulacion_evento USING bt
 CREATE INDEX postulacion_evento_motivo ON empleo.postulacion_evento USING btree (motivo_codigo) WHERE (motivo_codigo IS NOT NULL);
 CREATE UNIQUE INDEX postulacion_evento_pkey ON empleo.postulacion_evento USING btree (id);
 CREATE INDEX postulacion_evento_postulacion ON empleo.postulacion_evento USING btree (postulacion_id, ocurrido_en);
-CREATE TRIGGER identidad BEFORE UPDATE OF id, cuenta_id, negocio_id ON empleo.postulacion_evento FOR EACH ROW WHEN (((old.id IS DISTINCT FROM new.id) OR ((new.cuenta_id IS NOT NULL) AND (old.cuenta_id IS DISTINCT FROM new.cuenta_id)) OR (old.negocio_id IS DISTINCT FROM new.negocio_id))) EXECUTE FUNCTION nucleo.rechazar_cambio_de_identidad();
+CREATE TRIGGER identidad BEFORE UPDATE OF id, cuenta_id, negocio_id, postulacion_id ON empleo.postulacion_evento FOR EACH ROW WHEN (((old.id IS DISTINCT FROM new.id) OR ((new.cuenta_id IS NOT NULL) AND (old.cuenta_id IS DISTINCT FROM new.cuenta_id)) OR (old.negocio_id IS DISTINCT FROM new.negocio_id) OR (old.postulacion_id IS DISTINCT FROM new.postulacion_id))) EXECUTE FUNCTION nucleo.rechazar_cambio_de_identidad();
 CREATE TRIGGER negocio BEFORE INSERT ON empleo.postulacion_evento FOR EACH ROW EXECUTE FUNCTION empleo.poner_lo_de_su_postulacion();
 CREATE TRIGGER sello BEFORE INSERT OR UPDATE ON empleo.postulacion_evento FOR EACH ROW EXECUTE FUNCTION nucleo.sellar_fila_de_persona();
 CREATE TRIGGER sin_borrar BEFORE DELETE ON empleo.postulacion_evento FOR EACH ROW EXECUTE FUNCTION nucleo.rechazar_borrado();
@@ -2597,7 +2602,8 @@ AS $function$
 begin
   select p.negocio_id, p.cuenta_id into new.negocio_id, new.cuenta_id
     from empleo.postulacion p
-   where p.id = new.postulacion_id;
+   where p.id = new.postulacion_id
+     for share;
   return new;
 end
 $function$
@@ -3423,6 +3429,29 @@ begin
   perform empleo.anotar_operacion_de_persona(v_cuenta, p_op_id, 'retirar_postulacion', p_id, v_huella,
     pg_catalog.jsonb_build_object('situacion', 'retirada'));
   return 'retirada';
+end
+$function$
+;
+
+-- Rechaza (23514) un bloqueo nuevo hecho desde una postulación con otra cuenta que la de esa postulación, o desde una postulación que quien inserta no ve.
+-- dueño: migrador; la ejecutan: solo su dueño
+CREATE OR REPLACE FUNCTION empleo.revisar_bloqueo_de_su_postulacion()
+ RETURNS trigger
+ LANGUAGE plpgsql
+ SET search_path TO ''
+AS $function$
+declare
+  v_cuenta uuid;
+begin
+  if new.postulacion_id is null then
+    return new;
+  end if;
+  select p.cuenta_id into v_cuenta from empleo.postulacion p where p.id = new.postulacion_id for share;
+  if not found or new.cuenta_id is distinct from v_cuenta then
+    raise exception 'Un bloqueo hecho desde una postulación es de la persona de esa postulación'
+      using errcode = '23514';
+  end if;
+  return new;
 end
 $function$
 ;
