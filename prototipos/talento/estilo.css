@@ -667,3 +667,17 @@ body.con-barra .flotante { bottom: calc(var(--alto-barra) + var(--espacio-5) + e
 
 /* Mi camino */
 
+
+/* ---------- Las pruebas que suben de nivel (propuesta del 10-dic-2026) ---------- */
+.prueba { margin-top: var(--espacio-4); padding: var(--espacio-4); border-radius: 14px; border: var(--linea) solid var(--borde); background: var(--superficie); }
+.prueba h3 { margin: 0; }
+.prueba .fila.entre { align-items: center; gap: var(--espacio-2); }
+.pasos-prueba { margin: var(--espacio-2) 0; padding-left: var(--espacio-5); }
+.pasos-prueba li + li { margin-top: var(--espacio-1); }
+.direccion-unica { margin: var(--espacio-2) 0; padding: var(--espacio-2) var(--espacio-3); border-radius: 10px; background: var(--tarjeta); border: var(--linea) dashed var(--borde-fuerte); overflow-wrap: anywhere; }
+.declaracion { margin: var(--espacio-2) 0; padding: var(--espacio-3); border-left: 4px solid var(--hielo); background: var(--tarjeta); border-radius: 0 10px 10px 0; }
+.senales { list-style: none; margin: var(--espacio-3) 0 0; padding: 0; display: grid; gap: var(--espacio-3); }
+.senales li { display: flex; gap: var(--espacio-3); align-items: flex-start; }
+.senales li p { margin: var(--espacio-1) 0; }
+.marca-senal { flex: none; width: 24px; height: 24px; border-radius: 50%; border: 2px solid var(--borde-fuerte); display: inline-flex; align-items: center; justify-content: center; margin-top: 2px; }
+.senales li.hecha .marca-senal { background: var(--correcto-fondo); border-color: var(--correcto); color: var(--correcto); }

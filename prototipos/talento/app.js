@@ -243,11 +243,17 @@
     return marcadas.concat(Array.prototype.map.call(form.querySelectorAll('[data-grupo="' + nombre + '"][aria-pressed="true"]'), function (b) { return b.value; }));
   }
   // La insignia dice qué se revisó, no solo «verificado».
-  function claveInsignia(e) { return A.conRuc(e) ? 'ruc' : A.verificada(e) ? 'sinRuc' : A.enRevision(e) ? 'revision' : 'ninguna'; }
+  // La más alta que ganó: la firma con DNI electrónico, la Ficha RUC, el RUC en el padrón o la revisión.
+  function claveInsignia(e) {
+    var v = e && e.verificacion;
+    if (A.conRuc(e) && v.firmaDnie) return 'identidad';
+    if (A.conRuc(e) && v.fichaRuc) return 'sunat';
+    return A.conRuc(e) ? 'ruc' : A.verificada(e) ? 'sinRuc' : A.enRevision(e) ? 'revision' : 'ninguna';
+  }
   function insignia(e) {
     var k = claveInsignia(e), t = D.verificacion.insignias[k];
-    var clase = { ruc: 'etiqueta-correcta', sinRuc: 'etiqueta-marca', revision: 'etiqueta-aviso', ninguna: '' }[k];
-    return '<span class="etiqueta ' + clase + '" title="' + h(t.explica) + '">' + (k === 'ruc' || k === 'sinRuc' ? icono('escudo') : '') + h(t.texto) + '</span>';
+    var clase = { identidad: 'etiqueta-correcta', sunat: 'etiqueta-correcta', ruc: 'etiqueta-correcta', sinRuc: 'etiqueta-marca', revision: 'etiqueta-aviso', ninguna: '' }[k];
+    return '<span class="etiqueta ' + clase + '" title="' + h(t.explica) + '">' + (k === 'revision' || k === 'ninguna' ? '' : icono('escudo')) + h(t.texto) + '</span>';
   }
   // Lo que Coddvisor comprobó del negocio, punto por punto: solo lo que de verdad se comprobó.
   // El RUC 10 no se muestra a los postulantes, porque lleva el DNI de la persona dentro.
@@ -273,6 +279,10 @@
       items.push(v.estado === 'verificada' ? 'Una persona de Coddvisor revisó los datos del dueño' : 'Una persona de Coddvisor revisará los datos del dueño');
       items.push((v.estado === 'verificada' ? 'Revisó' : 'Revisará') + ' la dirección del local, en ' + e.distrito);
     }
+    // Las pruebas que suben de nivel, con su fecha (propuesta del 10-dic-2026).
+    if (v.fichaRuc) items.push('Ficha RUC enviada desde SUNAT con la clave del negocio, el ' + fecha(v.fichaRuc.recibida));
+    if (v.firmaDnie) items.push((v.firmaDnie.como === 'titular' ? 'El titular' : 'Un representante') + ' del RUC firmó con su DNI electrónico, el ' + fecha(v.firmaDnie.fecha));
+    if (v.senales) D.verificacion.pruebas.senalesSinRuc.lista.forEach(function (x) { if (v.senales[x.clave] != null) items.push(x.revisado); });
     // El correo es solo un contacto: no se muestra como comprobado (1-dic-2026).
     if (v.celularConfirmado) items.push('Celular del negocio confirmado');
     return items;
@@ -299,8 +309,72 @@
     }
     return '<div class="caja-aviso atencion"><span aria-hidden="true">🛡</span><div><p><strong>Antes de publicar, compruebe que su negocio es real.</strong> Toma dos minutos y cuida a quienes postulan.</p><p><a class="boton-2" href="#/empresa/datos">Verificar mi negocio</a></p></div></div>';
   }
-  // En el prototipo no hay equipo que revise: este botón hace de equipo.
-  function botonAprobar() { return '<p><button class="boton-3" type="button" data-accion="aprobar-revision">Prototipo: el equipo aprueba la revisión</button></p>'; }
+  // En el prototipo no hay equipo que revise: este botón hace de equipo. Sin RUC, el equipo
+  // aprueba solo con las señales mínimas (propuesta del 10-dic-2026).
+  function botonAprobar() {
+    var falta = senalesQueFaltan(sesion().empresa);
+    if (falta > 0) return '<p class="nota">Le ' + (falta === 1 ? 'falta 1 señal' : 'faltan ' + falta + ' señales') + ' para que el equipo pueda aprobarlo. Súmelas en <a href="#/empresa/datos">Mi negocio</a>.</p>';
+    return '<p><button class="boton-3" type="button" data-accion="aprobar-revision">Prototipo: el equipo aprueba la revisión</button></p>';
+  }
+  function marcarSenal(clave) {
+    var e = sesion().empresa;
+    A.cambiar(function (est) { var v = e.verificacion; v.senales = v.senales || {}; v.senales[clave] = est.hoy; });
+    render();
+    var falta = senalesQueFaltan(sesion().empresa);
+    flotante(falta ? 'Listo. Le ' + (falta === 1 ? 'falta 1 señal.' : 'faltan ' + falta + ' señales.') : 'Listo: ya tiene las señales. Una persona de Coddvisor lo revisa.');
+  }
+  // Cuántas señales le faltan a un negocio sin RUC en revisión. Cero si no aplica.
+  function senalesQueFaltan(e) {
+    if (!e || !A.enRevision(e) || e.verificacion.camino !== 'sinRuc') return 0;
+    var S = D.verificacion.pruebas.senalesSinRuc, tiene = e.verificacion.senales || {};
+    return Math.max(0, S.minimas - S.lista.filter(function (x) { return tiene[x.clave] != null; }).length);
+  }
+  // Un código corto que dura el día: va en el correo de la Ficha, en la declaración firmada, en el
+  // mensaje del pago y en el papel de la foto. En el sistema real lo genera el servidor, de un solo uso.
+  function codigoDelDia(e) {
+    var base = e.id + ':' + E().hoy, n = 7;
+    for (var i = 0; i < base.length; i++) n = (n * 31 + base.charCodeAt(i)) % 1000000;
+    return ('000000' + n).slice(-6);
+  }
+  // Las pruebas que suben de nivel. Con RUC: la Ficha RUC y, después, la firma con DNI electrónico.
+  // Sin RUC y en revisión: las señales. Cada tarjeta dice qué prueba y qué no.
+  function bloquePruebas(e) {
+    var v = e.verificacion, PR = D.verificacion.pruebas, cod = codigoDelDia(e);
+    if (!v || e.verificacionPendiente) return '';
+    if (A.conRuc(e)) {
+      var html = '';
+      if (!v.fichaRuc) {
+        html += '<div class="prueba"><div class="fila entre"><h3>Sume la Ficha RUC de SUNAT</h3><span class="etiqueta">Gratis, unos 3 minutos</span></div>' +
+          '<p class="nota">Prueba que usted maneja el RUC en SUNAT, no solo que conoce el número. Sus avisos llevarán «' + h(D.verificacion.insignias.sunat.texto) + '».</p>' +
+          '<ol class="pasos-prueba">' + PR.fichaRuc.pasos.map(function (x) { return '<li>' + h(x) + '</li>'; }).join('') + '</ol>' +
+          '<p class="direccion-unica"><span class="cifra">ficha-' + cod + '@' + h(PR.fichaRuc.dominio) + '</span></p>' +
+          '<p class="nota">Revisamos la firma de SUNAT, que sea de su RUC y de las últimas ' + PR.fichaRuc.horasDeVigencia + ' horas. No guardamos el PDF. Nunca le pediremos su clave.</p>' +
+          '<div class="fila"><button class="boton-3" type="button" data-accion="ficha-llego">Prototipo: llegó la Ficha firmada</button><button class="boton-texto" type="button" data-accion="ficha-otra">Prototipo: llegó la Ficha de otro RUC</button></div></div>';
+      }
+      // La firma se coteja con el DNI del RUC 10 o con los representantes de la Ficha: un RUC 20 la pide antes.
+      if (!v.firmaDnie && (v.fichaRuc || A.esRucDePersona(v.ruc))) {
+        html += '<div class="prueba"><div class="fila entre"><h3>¿Tiene DNI electrónico? Confirme quién publica</h3><span class="etiqueta">Opcional, gratis</span></div>' +
+          '<p class="nota">Firme una declaración corta ' + h(PR.firmaDnie.herramientas) + '. Revisamos que la firma sea del ' + (A.esRucDePersona(v.ruc) ? 'titular del RUC' : 'titular o de un representante del RUC') + ' y no guardamos su DNI. Sus avisos llevarán «' + h(D.verificacion.insignias.identidad.texto) + '».</p>' +
+          '<blockquote class="declaracion">' + h(rellenar(PR.firmaDnie.declaracion, { codigo: cod })) + '</blockquote>' +
+          '<div class="fila"><button class="boton-3" type="button" data-accion="firma-ok">Prototipo: subí la declaración firmada</button><button class="boton-texto" type="button" data-accion="firma-otra">Prototipo: la firma es de otra persona</button></div></div>';
+      }
+      return html;
+    }
+    if (A.enRevision(e) && v.camino === 'sinRuc') {
+      var S = PR.senalesSinRuc, tiene = v.senales || {}, falta = senalesQueFaltan(e);
+      return '<div class="prueba"><div class="fila entre"><h3>Para que lo revisemos, sume ' + S.minimas + ' señales</h3><span class="etiqueta' + (falta ? '' : ' etiqueta-correcta') + '">' + (S.minimas - falta) + ' de ' + S.minimas + '</span></div>' +
+        '<p class="nota">Sin RUC no hay un registro del Estado que pruebe que su negocio existe. Estas señales, juntas, lo muestran. Ninguna pide foto de su DNI ni selfie: si alguien se las pide en nombre de Coddvisor, no es Coddvisor.</p>' +
+        '<ul class="senales">' + S.lista.map(function (x) {
+          var hecha = tiene[x.clave] != null, accion = '';
+          if (!hecha && x.clave === 'pago') accion = '<p class="nota">Al ' + h(S.numeroDePago) + ', con el código <span class="cifra">' + cod + '</span>.</p><button class="boton-3" type="button" data-accion="senal" data-senal="pago">Prototipo: llegó el pago</button>';
+          else if (!hecha && x.clave === 'foto') accion = '<p class="nota">Escriba <span class="cifra">' + cod + '</span> en un papel y póngalo a la vista.</p><label class="boton-3">Tomar la foto<input class="oculto-visual" type="file" accept="image/*" capture="environment" data-senal-foto></label>';
+          else if (!hecha) accion = '<button class="boton-texto" type="button" data-accion="senal" data-senal="' + x.clave + '">Prototipo: el equipo lo hizo</button>';
+          return '<li class="' + (hecha ? 'hecha' : '') + '"><span class="marca-senal" aria-hidden="true">' + (hecha ? icono('check') : '') + '</span><div><strong>' + h(rellenar(x.texto, { monto: S.montoPago })) + '</strong>' +
+            '<p class="nota">' + (hecha ? 'Hecho el ' + h(fecha(tiene[x.clave])) + '.' : h(x.ayuda)) + '</p>' + accion + '</div></li>';
+        }).join('') + '</ul></div>';
+    }
+    return '';
+  }
   // Íconos de trazo, los de la maqueta aprobada (prototipos/talento-rediseno/iconos.js): un solo dibujo
   // para el marco y las pantallas. Los cuatro que la maqueta no tiene (engranaje, reciente, flecha y
   // birrete) siguen con el suyo, y «subir» también: aquí es subir un archivo, y en la maqueta, una
@@ -3097,7 +3171,7 @@
   // Lo que se ve de la verificación ya hecha, o el cambio del contacto si lo abrió.
   function seccionVerificacionGuardada(e) {
     if (cambiandoCelular) return seccionCambiarContacto();
-    return bloqueVerificacion(e) + queRevisamos(e, true) +
+    return bloqueVerificacion(e) + queRevisamos(e, true) + bloquePruebas(e) +
       (A.verificada(e) && !A.conRuc(e) && !e.verificacionPendiente ? '<p><button class="boton-texto" type="button" data-accion="registrar-ruc">Ya tengo RUC: registrarlo</button></p>' : '') +
       (A.verificada(e) && !e.verificacionPendiente ? '<p><button class="boton-texto" type="button" data-accion="cambiar-celular">Cambiar el celular o el correo de contacto</button></p>' : '');
   }
@@ -5026,6 +5100,8 @@
     },
     'aprobar-revision': function () {
       var e = sesion().empresa;
+      var falta = senalesQueFaltan(e);
+      if (falta) { flotante('Sin RUC, el equipo aprueba con ' + D.verificacion.pruebas.senalesSinRuc.minimas + ' señales. Le ' + (falta === 1 ? 'falta 1' : 'faltan ' + falta) + '.'); ir('/empresa/datos'); return; }
       A.cambiar(function (est) {
         var v = e.verificacionPendiente || e.verificacion;
         v.estado = 'verificada'; v.revisada = est.hoy; v.como = v.como || 'revisado'; v.nota = null;
@@ -5035,6 +5111,23 @@
       render();
       flotante('El equipo aprobó su negocio. Ya puede publicar.');
     },
+    // Las pruebas que suben de nivel. En el sistema real las resuelve el servidor: valida la firma de
+    // SUNAT o la del DNI electrónico y guarda solo el resultado, nunca el PDF ni el DNI.
+    'ficha-llego': function () {
+      var e = sesion().empresa;
+      A.cambiar(function (est) { e.verificacion.fichaRuc = { recibida: est.hoy }; });
+      render();
+      flotante('Llegó su Ficha RUC: la firma es de SUNAT, es de su RUC y es de hoy. Sus avisos llevan «' + D.verificacion.insignias.sunat.texto + '».');
+    },
+    'ficha-otra': function () { flotante('Llegó una Ficha RUC de otro RUC. No la tomamos en cuenta: envíe la de su negocio.'); },
+    'firma-ok': function () {
+      var e = sesion().empresa;
+      A.cambiar(function (est) { e.verificacion.firmaDnie = { fecha: est.hoy, como: A.esRucDePersona(e.verificacion.ruc) ? 'titular' : 'representante' }; });
+      render();
+      flotante('La firma es válida y es de ' + (A.esRucDePersona(e.verificacion.ruc) ? 'el titular' : 'un representante') + ' del RUC. No guardamos su DNI.');
+    },
+    'firma-otra': function () { flotante('La firma es válida, pero el DNI no es del titular ni de un representante del RUC. No guardamos ese DNI.'); },
+    senal: function (el) { marcarSenal(el.getAttribute('data-senal')); },
     'equipo-leyo': function (el) {
       var id = el.getAttribute('data-aviso');
       A.cambiar(function () { var a = A.aviso(id); if (a) a.leidoPorEquipo = true; });
@@ -6123,6 +6216,8 @@
   });
   document.addEventListener('change', function (ev) {
     var t = ev.target;
+    // La foto del local, una señal sin RUC: en el prototipo no se lee ni se guarda el archivo.
+    if (t.hasAttribute && t.hasAttribute('data-senal-foto')) { if (t.files && t.files.length) marcarSenal('foto'); return; }
     if (t.closest && t.closest('.vitrina .pildoras')) marcasDePildoras(document);
     // La lista se vuelve a dibujar: el foco vuelve a la pestaña elegida, para seguir con el teclado.
     if (t.name === 'filtro-post' && t.closest('[data-cambio="filtro-post"]')) { filtroPost = t.value; focoAlVolver = 'input[name="filtro-post"][value="' + t.value + '"]'; render(); return; }
