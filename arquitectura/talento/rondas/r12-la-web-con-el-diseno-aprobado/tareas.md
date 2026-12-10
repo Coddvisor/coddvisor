@@ -66,10 +66,10 @@ Al unirse, publica el prototipo en talento.coddvisor.com.
 
 ## Solicitud 2: los cimientos
 
-- [ ] T9 Las pruebas de las medidas: tres cortes en orden (760, 980 y 1200),
+- [x] T9 Las pruebas de las medidas: tres cortes en orden (760, 980 y 1200),
   los anchos con nombre de la decisión 2, y la variante `talento` que solo
   cambia `font.family.*`. Cumple: EX-17. Hecho cuando: corren como falla
-  esperada porque faltan los cortes, los anchos y la variante.
+  esperada porque faltan los cortes, los anchos y la variante. (hecha por FE, 2026-12-10)
 - [ ] T10 Los cortes y los anchos con nombre en
   `paquetes/tokens/fuente/medidas.json`, y lo generado al día. Necesita: T9.
   Cumple: EX-17. Hecho cuando: sus casos pasan sin la marca, y las pruebas

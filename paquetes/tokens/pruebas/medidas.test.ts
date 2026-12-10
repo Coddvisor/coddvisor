@@ -136,3 +136,48 @@ describe("la lista de nombres", () => {
     for (const tema of otros) assert.include(marca, `[data-tema="${tema}"] {`);
   });
 });
+
+// R12 (plan, decisiones 1 y 2): los cortes y los anchos de la maqueta pasan a ser medidas con nombre, y la
+// letra de Talento es una variante del producto que no toca nada más. Estas pruebas entraron antes que su
+// código, como falla esperada (`it.fails`): la tarea que lo escribe les quita la marca.
+describe("EX-17: los cortes y los anchos con nombre", () => {
+  it.fails("hay tres cortes, en orden: 760, 980 y 1200 px", async () => {
+    const t = await tokens();
+    assert.deepEqual(
+      ["tablet", "desktop", "wide"].map((n) => px(t, `breakpoint.${n}`)),
+      [760, 980, 1200],
+    );
+  });
+
+  it.fails("los anchos de las páginas, de los lados y de los paneles tienen su nombre", async () => {
+    const t = await tokens();
+    const anchos: Record<string, number> = {
+      "size.content-wide": 1240,
+      "size.content-narrow": 880,
+      "size.content-entry": 520,
+      "size.aside": 360,
+      "size.aside-narrow": 320,
+      "size.master": 420,
+      "size.master-narrow": 360,
+      "size.inbox": 340,
+      "size.panel": 560,
+      "size.dialog": 600,
+      "size.masthead": 64,
+      "size.masthead-phone": 58,
+    };
+    assert.deepEqual(Object.fromEntries(Object.keys(anchos).map((id) => [id, px(t, id)])), anchos);
+  });
+});
+
+describe("EX-17: la variante de producto talento", () => {
+  it.fails("solo cambia las letras: font.family.*", async () => {
+    const base = await tokens();
+    const talento = await tokens(temas[0], escalasDeRadio[0], "talento");
+    const cambian = Object.keys(base).filter(
+      (id) => JSON.stringify(base[id]?.$value) !== JSON.stringify(talento[id]?.$value),
+    );
+    assert.deepEqual(cambian, ["font.family.mono", "font.family.sans"]);
+    assert.equal(valor<string[]>(talento, "font.family.sans")[0], "Space Grotesk");
+    assert.equal(valor<string[]>(talento, "font.family.mono")[0], "Space Mono");
+  });
+});
