@@ -68,11 +68,11 @@ solicitud, como hizo R9 con su solicitud 1.
 - [x] T12 Las dos reglas del aviso, con sus pruebas primero. Necesita: T11.
   Cumple: RF-TAL-06, RF-TAL-07. Hecho cuando: pasan y ninguna prueba de una
   puerta se rompe. (hecha por FE, 2026-12-10)
-- [ ] T13 Se quitan las seis claves que delatan un reporte
+- [x] T13 Se quitan las seis claves que delatan un reporte
   (`-- contraer:`), y BD-03 suma su regla y su lista cerrada, con la prueba
   de la marca de escritura y la del revisor primero. Necesita: T11. Cumple:
   RF-TAL-17, BD-03. Hecho cuando: pasan, y siguen pasando las de
-  `anotar_reporte` (22023 y CV043).
+  `anotar_reporte` (22023 y CV043). (hecha por FE, 2026-12-10)
 - [ ] T14 La exclusión de tramos del plan: btree_gist en `extensions`, su
   lista en el revisor, y se quita `plan_del_negocio_uno_abierto`
   (`-- contraer:`). Pruebas primero: las tres de RF-TAL-05 y la de carreras.

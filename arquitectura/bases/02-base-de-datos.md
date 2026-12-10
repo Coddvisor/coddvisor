@@ -843,15 +843,30 @@ comunidad. Una tabla común puede apuntar a los catálogos y, del plano de
 control, solo a `control.cuenta` (`controlQueCitaLoComun` en la configuración
 del verificador). (Cambio del 27-nov-2026, etapa 1 de la comunidad.)
 
-Una tabla de control no apunta a una tabla común ni a un catálogo. Una clave
-foránea traba la fila a la que apunta cada vez que se escribe, y Postgres anota
-en esa fila qué transacción la trabó. La aplicación lee lo común y los
-catálogos: con una clave así vería cuándo escribió el plano de control, por
-ejemplo cuándo alguien publicó sin firma. Lo que la tabla de control necesita de
-lo común o de un catálogo lo comprueba la puerta que escribe. Del plano de
-control a sí mismo, sí: `control.acceso` apunta a `control.cuenta`. (Cambio del
-28-nov-2026, etapa 2 de la comunidad,
-[comunidad-etapa-2.md](../propuestas/comunidad-etapa-2.md), sección 17.)
+Una tabla de control no apunta a una tabla común, a un catálogo, a una tabla de
+custodia ni a una de persona. Una clave foránea traba la fila a la que apunta
+cada vez que se escribe, y Postgres anota en esa fila qué transacción la trabó.
+La aplicación lee lo común, los catálogos, la custodia y lo de la persona: con
+una clave así vería cuándo escribió el plano de control, por ejemplo cuándo
+alguien publicó sin firma o cuándo reportó un aviso. Lo que la tabla de control
+necesita de allí lo comprueba la puerta que escribe. Del plano de control a sí
+mismo, sí: `control.acceso` apunta a `control.cuenta`. Hacia la raíz
+(`nucleo.tenant`) también puede apuntar. Hay una lista cerrada de tres
+excepciones, cada una con su razón (`CONTROL_QUE_APUNTA_FUERA` en
+`paquetes/base/verificador.ts`):
+
+- `control.aviso_publicado_de` hacia `empleo.aviso`: la escribe el mismo
+  negocio al publicar, que ya traba su propio aviso;
+- `control.cancelacion_del_negocio` hacia `empleo.entrevista`: la misma
+  transacción que cancela ya traba la entrevista;
+- `control.postulacion_vista` hacia `empleo.postulacion`: la primera vista ya se
+  muestra como `vista_primera_en`, así que la marca no dice nada nuevo.
+
+Una excepción cuya clave ya no existe se quita de la lista, y el verificador
+la señala. (Cambio del 28-nov-2026, etapa 2 de la comunidad,
+[comunidad-etapa-2.md](../propuestas/comunidad-etapa-2.md), sección 17.
+Ampliado el 10-dic-2026, R10 de Talento: custodia y persona, y la lista
+cerrada.)
 
 En el monorepo nuevo, `control.cuenta` es parte del núcleo (`05-modulos.md`,
 regla 2): toda tabla, de un cliente o de una persona, puede apuntarle con

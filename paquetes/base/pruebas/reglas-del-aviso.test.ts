@@ -5,7 +5,7 @@
 import type { PGlite } from "@electric-sql/pglite";
 import { afterAll, assert, beforeAll, describe, it } from "vitest";
 import { baseMigrada, codigoDeError, comoSuperusuario } from "./apoyo.ts";
-import { enNegocio, negocioNuevo, type Negocio, sembrarTalento } from "./talento.ts";
+import { enNegocio, type Negocio, negocioNuevo, sembrarTalento } from "./talento.ts";
 
 let db: PGlite;
 let g: Negocio;

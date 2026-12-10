@@ -380,13 +380,10 @@ create table control.reporte_de_aviso (
   version integer not null,  -- Sube en cada cambio. La pone la base.
   estado text not null default 'activo'::text  -- activo: se muestra y cuenta en los reportes. inactivo: se muestra y no cuenta. eliminado: no se muestra. La fila nunca se borra.
 );
--- regla reporte_de_aviso_aviso_fkey: FOREIGN KEY (negocio_id, aviso_publicado_id) REFERENCES empleo.aviso(tenant_id, id) ON DELETE RESTRICT
 -- regla reporte_de_aviso_cuenta_fkey: FOREIGN KEY (cuenta_id) REFERENCES control.cuenta(id) ON DELETE RESTRICT
 -- regla reporte_de_aviso_estado_valido: CHECK ((estado = ANY (ARRAY['activo'::text, 'inactivo'::text, 'eliminado'::text])))
--- regla reporte_de_aviso_motivo_fkey: FOREIGN KEY (motivo_codigo) REFERENCES empleo.motivo_de_reporte(codigo) ON DELETE RESTRICT
 -- regla reporte_de_aviso_origen_valido: CHECK ((origen = ANY (ARRAY['ficha'::text, 'postulacion'::text])))
 -- regla reporte_de_aviso_pkey: PRIMARY KEY (id)
--- regla reporte_de_aviso_publicado_fkey: FOREIGN KEY (aviso_publicado_id) REFERENCES empleo.aviso_publicado(id) ON DELETE RESTRICT
 -- regla reporte_de_aviso_revision_fkey: FOREIGN KEY (revision_id) REFERENCES control.revision_del_equipo(id) ON DELETE RESTRICT
 -- regla reporte_de_aviso_version_valida: CHECK ((numero_de_version >= 1))
 CREATE INDEX reporte_de_aviso_de_la_cuenta ON control.reporte_de_aviso USING btree (cuenta_id, reportado_en) WHERE (cuenta_id IS NOT NULL);
@@ -416,10 +413,8 @@ create table control.reportes_del_dia (
   version integer not null,  -- Sube en cada cambio. La pone la base.
   estado text not null default 'activo'::text  -- activo: se muestra y cuenta en los reportes. inactivo: se muestra y no cuenta. eliminado: no se muestra. La fila nunca se borra.
 );
--- regla reportes_del_dia_aviso_fkey: FOREIGN KEY (aviso_publicado_id) REFERENCES empleo.aviso_publicado(id) ON DELETE RESTRICT
 -- regla reportes_del_dia_de_mas_valido: CHECK ((de_mas >= 1))
 -- regla reportes_del_dia_estado_valido: CHECK ((estado = ANY (ARRAY['activo'::text, 'inactivo'::text, 'eliminado'::text])))
--- regla reportes_del_dia_motivo_fkey: FOREIGN KEY (motivo_codigo) REFERENCES empleo.motivo_de_reporte(codigo) ON DELETE RESTRICT
 -- regla reportes_del_dia_pkey: PRIMARY KEY (revision_id, dia, motivo_codigo)
 -- regla reportes_del_dia_revision_fkey: FOREIGN KEY (revision_id) REFERENCES control.revision_del_equipo(id) ON DELETE RESTRICT
 CREATE INDEX reportes_del_dia_aviso ON control.reportes_del_dia USING btree (aviso_publicado_id, dia);
@@ -448,7 +443,6 @@ create table control.revision_del_equipo (
   gravedad smallint not null default 0  -- La gravedad del motivo más grave de sus reportes (empleo.motivo_de_reporte.gravedad), que sube con cada reporte; cero en un caso sin reportes. La cola muestra primero el más grave (D1).
 );
 -- regla revision_del_equipo_actualizado_por_fkey: FOREIGN KEY (actualizado_por) REFERENCES control.cuenta(id) ON DELETE RESTRICT
--- regla revision_del_equipo_aviso_fkey: FOREIGN KEY (negocio_id, aviso_id) REFERENCES empleo.aviso(tenant_id, id) ON DELETE RESTRICT
 -- regla revision_del_equipo_creado_por_fkey: FOREIGN KEY (creado_por) REFERENCES control.cuenta(id) ON DELETE RESTRICT
 -- regla revision_del_equipo_entrada_valida: CHECK ((motivo_de_entrada = ANY (ARRAY['primer_aviso'::text, 'cancelaciones'::text, 'reporte'::text, 'aviso_retirado'::text])))
 -- regla revision_del_equipo_estado_valido: CHECK ((estado = ANY (ARRAY['activo'::text, 'inactivo'::text, 'eliminado'::text])))

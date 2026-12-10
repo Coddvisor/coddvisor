@@ -29,3 +29,18 @@ comment on column control.reporte_de_aviso.cuenta_id is '[personal] La cuenta de
 comment on column control.reporte_contado_de_cuenta.cuenta_id is '[personal] La cuenta que reportó. Vacía si se olvidó a la persona o si ya pasó el día que cuenta para su tope. El equipo nunca la ve.';
 alter table control.reporte_de_aviso alter column cuenta_id set statistics 0;
 alter table control.reporte_contado_de_cuenta alter column cuenta_id set statistics 0;
+
+-- Un reporte no deja marca en lo que lee el negocio (RF-TAL-17, BD-03). Una
+-- clave foránea traba la fila a la que apunta y Postgres anota en ella qué
+-- transacción la trabó: la aplicación, que lee el aviso, su cara y los motivos,
+-- vería cuándo alguien reportó. La puerta ya valida lo que validaban las
+-- claves: anotar_reporte responde 22023 con un motivo fuera de la lista y CV043
+-- con un aviso que no está a la vista. Nada se borra, así que ninguna
+-- referencia puede quedar colgando.
+-- contraer: seis claves foráneas del reporte hacia el aviso, su cara pública y los motivos; la puerta valida lo mismo y la clave deja una marca de escritura legible.
+alter table control.reporte_de_aviso drop constraint reporte_de_aviso_aviso_fkey;
+alter table control.reporte_de_aviso drop constraint reporte_de_aviso_publicado_fkey;
+alter table control.reporte_de_aviso drop constraint reporte_de_aviso_motivo_fkey;
+alter table control.reportes_del_dia drop constraint reportes_del_dia_aviso_fkey;
+alter table control.reportes_del_dia drop constraint reportes_del_dia_motivo_fkey;
+alter table control.revision_del_equipo drop constraint revision_del_equipo_aviso_fkey;

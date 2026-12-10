@@ -118,6 +118,23 @@ export const APERTURAS_SIN_NEGOCIO: Readonly<Record<string, string>> = {
     "el trabajo de cada noche vacía las postulaciones vencidas de todos los negocios",
 };
 
+/**
+ * BD-03: una tabla de control no apunta a una común, a un catálogo, a una tabla
+ * de custodia ni a una de persona. Una clave foránea traba la fila apuntada y
+ * le deja una marca (su xmax) que la aplicación puede leer; lo que la tabla de
+ * control necesita de allí lo comprueba la puerta que escribe. Cada excepción
+ * dice por qué no delata nada. Una más se agrega aquí con su porqué, en la
+ * misma solicitud; una clave que ya no existe se quita.
+ */
+export const CONTROL_QUE_APUNTA_FUERA: Readonly<Record<string, string>> = {
+  "control.aviso_publicado_de.aviso_publicado_de_aviso_fkey":
+    "la escribe el mismo negocio al publicar, que ya traba su propio aviso",
+  "control.cancelacion_del_negocio.cancelacion_del_negocio_entrevista_fkey":
+    "la misma transacción que cancela ya traba la entrevista",
+  "control.postulacion_vista.postulacion_vista_postulacion_fkey":
+    "la primera vista ya se muestra como vista_primera_en: la marca no dice nada nuevo",
+};
+
 // Los esquemas del propio PostgreSQL y los de proveedor. Los de Supabase
 // (auth, storage y los demás) se suman aquí cuando las pruebas corran contra
 // su imagen.
@@ -354,6 +371,44 @@ export async function revisarCatalogo(consultar: Consultar): Promise<string[]> {
        and (select a.attname from pg_attribute a where a.attrelid = k.conrelid and a.attnum = k.conkey[1]) <> 'tenant_id'`,
   )) {
     faltas.push(`${f.donde}: una clave hacia ${f.hacia} no empieza por tenant_id`);
+  }
+
+  // BD-03: una tabla de control no apunta a lo que lee la aplicación, salvo la lista cerrada.
+  const SE_LEE = {
+    comun: "una tabla común",
+    catalogo: "un catálogo",
+    custodia: "una tabla de custodia",
+    persona: "una tabla de persona",
+  } as const;
+  const clavesDeControl = await consultar<{
+    clave: string;
+    donde: string;
+    hacia: string;
+    clase: string;
+  }>(
+    `select n.nspname || '.' || c.relname || '.' || k.conname as clave, ${NOMBRE} as donde,
+            fn.nspname || '.' || fc.relname as hacia, ft.clase
+     from pg_constraint k
+     join pg_class c on c.oid = k.conrelid join pg_namespace n on n.oid = c.relnamespace
+     join pg_class fc on fc.oid = k.confrelid join pg_namespace fn on fn.oid = fc.relnamespace
+     join nucleo.tabla_registrada t on t.esquema = n.nspname and t.tabla = c.relname
+     join nucleo.tabla_registrada ft on ft.esquema = fn.nspname and ft.tabla = fc.relname
+     where k.contype = 'f' and t.clase = 'control' and ft.clase in ('comun', 'catalogo', 'custodia', 'persona')`,
+  );
+  for (const f of clavesDeControl) {
+    if (f.clave in CONTROL_QUE_APUNTA_FUERA) continue;
+    faltas.push(
+      `${f.donde}: es de control y apunta a ${f.hacia}, ${SE_LEE[f.clase as keyof typeof SE_LEE]}; lo que necesita de allí lo comprueba su puerta (BD-03)`,
+    );
+  }
+  const vivas = new Set(clavesDeControl.map((f) => f.clave));
+  for (const clave of Object.keys(CONTROL_QUE_APUNTA_FUERA)) {
+    if (!vivas.has(clave)) {
+      const [esquema = "", tabla = "", nombre = ""] = clave.split(".");
+      faltas.push(
+        `${esquema}.${tabla}.${nombre}: está en CONTROL_QUE_APUNTA_FUERA del verificador y la clave ya no existe; se quita de la lista`,
+      );
+    }
   }
 
   // BD-04: una vista no salta la seguridad por fila.
