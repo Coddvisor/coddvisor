@@ -166,6 +166,7 @@
     'mi-negocio': { roles: ['negocio'], t: 'Mi negocio' },
     planes: { roles: ['negocio'], t: 'Planes y pagos' },
     equipo: { roles: ['negocio'], t: 'Equipo' },
+    'no-existe': { roles: ['visita', 'persona', 'negocio'], t: 'Una página que no existe' },
   });
   const INICIO = { visita: 'avisos', persona: 'avisos', negocio: 'panel' };
   const NOMBRES = Object.keys(R).sort((a, b) => b.length - a.length);

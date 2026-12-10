@@ -5723,13 +5723,39 @@
     [/^\/empresa\/aviso\/([\w-]+)$/, vistaTablero],
     [/^\/empresa\/postulante\/([\w-]+)$/, vistaPostulanteEmpresa],
   ];
+  // ---------- Una página que no existe ----------
+  // La vista de la maqueta (prototipos/talento-rediseno, #no-existe). Arriba, en un recuadro oscuro, la
+  // escena de la página de error del sitio: el gato de la marca persigue un ovillo, se duerme y se va
+  // detrás de una luciérnaga (gato-error.js la dibuja y la mueve). La muestra una ruta que no está y la
+  // página de error del servidor.
+  // Si gato-error.js no llegó a cargar, la página sale igual, sin el gato: el texto y el botón son lo que importa.
+  var GATO = window.TalentoGatoError || { dibujo: '', iniciar: function () {} };
+  function vistaNoExiste() {
+    var N = D.noExiste;
+    var html = '<div class="vitrina"><div class="pagina no-existe">' +
+      (GATO.dibujo ? '<div class="no-existe__escena" data-tema="oscuro">' + GATO.dibujo + '</div>' : '') +
+      '<h1>' + h(N.titulo) + '</h1>' +
+      '<p class="no-existe__texto">' + h(N.texto) + '</p>' +
+      '<div class="fila-botones"><a class="btn btn-1" href="#/">' + h(N.verAvisos) + '</a></div>' +
+      '<p class="no-existe__nota">' + h(N.nota) + '</p>' +
+      '</div></div>';
+    return { html: html, montar: function () { GATO.iniciar(document.querySelector('.gato-error')); } };
+  }
+  // La página de error del servidor (404.html, que arma empaquetar.py) es esta misma aplicación,
+  // con la marca data-no-existe: muestra la vista de una página que no existe en cualquier ruta.
+  // Su dirección es la que no existe, así que ir a otra pantalla lleva a la raíz de Talento
+  // («#/avisos» en /a/b/c sería /a/b/c#/avisos, que tampoco existe). Los enlaces ya van a la raíz
+  // por su <base href="/">; esto cubre lo que cambia la ruta por código.
+  var PAGINA_DE_ERROR = document.documentElement.hasAttribute('data-no-existe');
+
   var rutaAnterior = null;
   function paginaDe(camino) { return String(camino || '').replace(/^\/postular\//, '/aviso/'); }
   function render() {
     // Los CV de ejemplo se cargan antes de leer el estado: si llega un cambio de página en ese hueco, se espera.
     if (!A.estado) return;
+    if (PAGINA_DE_ERROR && location.hash.length > 1) { location.replace('/' + location.hash); return; }
     sembrarArchivosDemo();
-    var completo = location.hash.replace(/^#/, '') || '/';
+    var completo = PAGINA_DE_ERROR ? '' : location.hash.replace(/^#/, '') || '/';
     var partes = completo.split('?');
     var camino = partes[0], consulta = {};
     (partes[1] || '').split('&').forEach(function (par) {
@@ -5737,8 +5763,8 @@
       var kv = par.split('=');
       consulta[decodeURIComponent(kv[0])] = decodeURIComponent(kv[1] || '');
     });
-    var resultado = '<p>No encontramos esa página.</p><a href="#/">Ir a Talento</a>';
-    for (var i = 0; i < rutas.length; i++) {
+    var resultado = vistaNoExiste();
+    for (var i = 0; !PAGINA_DE_ERROR && i < rutas.length; i++) {
       var m = camino.match(rutas[i][0]);
       if (m) {
         var args = m.slice(1);

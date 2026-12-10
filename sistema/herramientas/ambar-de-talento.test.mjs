@@ -41,6 +41,7 @@ const ETAPAS = ['3', '4'];
 
 const BOTON = 'el botón principal y su filete';
 const FRANJA = 'la franja de la marca, que mezcla ámbar y celeste';
+const GATO = 'el gato de la marca, que sobre fondo oscuro va en ámbar: la página que no existe';
 const BARRA_DE_PRUEBA = 'la barra del modo de prueba, que no es de la marca: avisa que el prototipo usa datos de ejemplo';
 
 /**
@@ -65,6 +66,7 @@ export const PERMITIDO = {
     '.vitrina [data-tema] { --franja }': FRANJA,
     '.vitrina .btn-1': BOTON,
     '.vitrina .accion.principal': BOTON,
+    '.vitrina .gato-error__gato': GATO,
   },
   'prototipos/talento-rediseno/estilo.css': {
     ':root { --franja }': FRANJA,
@@ -72,6 +74,7 @@ export const PERMITIDO = {
     '.btn-1': BOTON,
     '.cartel__franja': FRANJA,
     '.accion.principal': BOTON,
+    '.gato-error__gato': GATO,
   },
 };
 

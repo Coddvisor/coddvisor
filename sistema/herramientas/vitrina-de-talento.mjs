@@ -44,7 +44,12 @@ mapa-escala opcion-sede caminos
 enc enc__bajada enc__acciones barra-meta tarjeta-plana lista fila-p fila-p__fin sigue hitos-mini
 dos-col pegado hitos hito hito__punto chat chat__msgs chat__escribir plantillas mio sistema enlace-peligro fila-botones
 fila-c cuadro grande soltar encima trabajos trabajo doc doc__acc lista-sedes sede-fila__nom pagina-entrar o-sep fila-ayuda fila-boton avatar-56 como error-campo rejilla-2
-acciones accion principal cifras cifra-c pendiente mini-cifras tabla-caja tabla-scroll tabla num der cuenta-t menu menu__titulo`.split(/\s+/));
+acciones accion principal cifras cifra-c pendiente mini-cifras tabla-caja tabla-scroll tabla num der cuenta-t menu menu__titulo
+no-existe no-existe__escena no-existe__texto no-existe__nota gato-error gato-error__piso gato-error__hilo gato-error__ovillo gato-error__bola
+gato-error__vueltas gato-error__gato gato-error__giro gato-error__svg gato-error__sombra gato-error__arriba gato-error__cola gato-error__cola-echada
+gato-error__pata gato-error__pata--lejos gato-error__pata--cerca gato-error__pata--a gato-error__pata--b gato-error__cuerpo gato-error__cabeza
+gato-error__cara gato-error__parpados gato-error__zzz gato-error__bicho gato-error__ala gato-error__bicho-cuerpo gato-error__luz
+gato-error__bicho--ve gato-error__gato--anda gato-error__gato--corre gato-error__gato--echado gato-error__gato--duerme gato-error__gato--parpadea`.split(/\s+/));
 
 // Las reglas de base de la maqueta que no llevan clase: van con su selector de producción.
 const BASE = new Map([
@@ -65,7 +70,9 @@ const BASE = new Map([
 // declara dos con el mismo nombre, vale la primera: la segunda («aparece» con
 // rebote) es la entrada de la tarjeta flotante, que la vitrina no copia, y el
 // velo de los paneles necesita el fundido de la primera.
-const ANIMACIONES = { flota: 'v-flota', respira: 'v-respira', aparece: 'v-aparece', baja: 'v-baja', entraDerecha: 'v-entra-derecha', saleDerecha: 'v-sale-derecha', entraAbajo: 'v-entra-abajo' };
+const ANIMACIONES = { flota: 'v-flota', respira: 'v-respira', aparece: 'v-aparece', baja: 'v-baja', entraDerecha: 'v-entra-derecha', saleDerecha: 'v-sale-derecha', entraAbajo: 'v-entra-abajo',
+  'gato-paso': 'v-gato-paso', 'gato-trote': 'v-gato-trote', 'gato-cola': 'v-gato-cola', 'gato-sueno': 'v-gato-sueno', 'gato-zeta': 'v-gato-zeta',
+  'gato-aleteo': 'v-gato-aleteo', 'gato-brilla': 'v-gato-brilla' };
 
 // Lo que es del armazón de la maqueta (su marco, su franja de prueba, su cabecera) no se copia.
 const DEL_ARMAZON = /#app|#fuera|#marco|#capas|#escenario|body|html|\.shell-v|\.cab-v|\.pie-v|\.tabs-cel|\.prueba/;
@@ -104,7 +111,7 @@ function esDeLaVitrina(sel) {
 }
 function declaraciones(cuerpo) {
   let s = cuerpo.trim().replace(/\s+/g, ' ');
-  for (const [k, v] of Object.entries(ANIMACIONES)) s = s.replace(new RegExp(`\\b${k}\\b(?= var| \\d|;|$)`, 'g'), v);
+  for (const [k, v] of Object.entries(ANIMACIONES)) s = s.replace(new RegExp(`\\b${k}\\b(?= var| \\.?\\d|;|$)`, 'g'), v);
   return s.replace(/(\d+(?:\.\d+)?)cqw/g, '$1vw');
 }
 function emitir(lista, sangria, vistas) {

@@ -557,6 +557,25 @@
     };
   };
 
+  // ---------- Una página que no existe ----------
+  // Producción la muestra con estado 404 a quien entra a una dirección que no existe
+  // (prototipos/talento/empaquetar.py arma 404.html) y dentro de Talento, en una ruta que no
+  // está. No culpa a la persona: lo más probable es un enlace que llegó cortado por WhatsApp o
+  // una letra de más. Arriba va la escena de la página de error del sitio, en un recuadro oscuro:
+  // el gato de la marca persigue un ovillo, se duerme y se va detrás de una luciérnaga. La dibuja
+  // y la mueve prototipos/talento/gato-error.js, el mismo archivo que usa producción.
+  C.V['no-existe'] = () => ({
+    titulo: 'Esta página no existe',
+    html: `<div class="pagina no-existe">
+        <div class="no-existe__escena" data-tema="oscuro">${window.TalentoGatoError.dibujo}</div>
+        <h1>Esta página no existe</h1>
+        <p class="no-existe__texto">Puede que el enlace le haya llegado cortado o que a la dirección le sobre una letra. Los avisos siguen en su lugar.</p>
+        <div class="fila-botones"><a class="btn btn-1" href="#avisos">Ver los avisos</a></div>
+        <p class="no-existe__nota">Si un negocio le mandó este enlace, pídale que se lo vuelva a enviar.</p>
+      </div>`,
+    despues: (raiz) => window.TalentoGatoError.iniciar(raiz.querySelector('.gato-error')),
+  });
+
   // ---------- La página pública de un negocio ----------
   C.V.negocio = (id) => {
     const E = C.E, n = C.neg(id) || D.negocios[0];
@@ -798,6 +817,10 @@
 
   // ---------- Notas de cada pantalla ----------
   Object.assign(C.NOTAS, {
+    'no-existe': {
+      mejora: ['Antes, una dirección que no existe en talento.coddvisor.com quedaba en blanco, y una ruta que no existe dentro de Talento mostraba una sola línea de texto.'],
+      nuevo: ['Una sola vista para los dos casos, con la cabecera y el pie de siempre. El servidor responde 404, para que los buscadores no la guarden.', 'La escena de la página de error del sitio: el gato persigue un ovillo, se duerme y se va detrás de una luciérnaga. Con «reducir movimiento», se queda dormido y quieto.'],
+    },
     avisos: {
       mejora: ['El sueldo va primero y en grande: es lo primero que se mira.', 'Lista y aviso lado a lado en la computadora: se revisan diez avisos sin perder la búsqueda.', 'Los filtros caben en una fila; los menos usados van en «Más filtros».'],
       nuevo: ['«¿Qué busca hoy?»: atajos de un toque (cerca de casa, sin experiencia, medio tiempo, pago por día).', 'Cada aviso dice en cuántos días responde el negocio y, en dos líneas, de qué trata el puesto.', 'En la computadora, la portada conserva la luz, el brillo y la tarjeta flotante de hoy, en blanco. En el celular, solo el color.', 'Arriba del título, la frase de producción con el sello de la franja: «Muestre su talento y consiga trabajo cerca de casa».', 'La lista sale completa al instante, sin aparecer al bajar.'],
