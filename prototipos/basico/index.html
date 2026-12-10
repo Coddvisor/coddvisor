@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="es-PE" data-tema="claro">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title>Coddvisor | Maqueta del Básico sin RUC</title>
+  <link rel="icon" href="../../marca/logo/favicon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500&family=Geist+Mono:wght@400;500&display=swap">
+  <link rel="stylesheet" href="../../paquetes/tokens/generado/variables.css">
+  <link rel="stylesheet" href="estilo.css">
+</head>
+<body>
+  <header class="prueba" aria-label="Controles de la maqueta">
+    <span class="prueba__marca">Maqueta del Básico sin RUC</span>
+    <span class="prueba__texto">Datos de ejemplo. Lo que cambie se guarda solo en este navegador.</span>
+    <span class="prueba__acciones">
+      <span class="segmento" role="group" aria-label="Ver como">
+        <button data-accion="ver-compu" aria-pressed="true">Computadora</button>
+        <button data-accion="ver-celular" aria-pressed="false">Celular</button>
+      </span>
+      <button class="btn-ico" data-accion="tema" aria-label="Cambiar a modo oscuro"></button>
+      <button class="btn btn-2 btn-chico" data-accion="reiniciar">Empezar de cero</button>
+    </span>
+  </header>
+  <div id="escenario">
+    <div id="marco">
+      <div id="app"></div>
+      <div id="capas"></div>
+    </div>
+  </div>
+  <script src="datos.js"></script>
+  <script src="iconos.js"></script>
+  <script src="nucleo.js"></script>
+  <!-- Persona A: la venta -->
+  <script src="pdv.js"></script>
+  <script src="ventas.js"></script>
+  <script src="reportes.js"></script>
+  <!-- Persona B: el dinero y lo que vende -->
+  <script src="caja.js"></script>
+  <script src="gastos.js"></script>
+  <script src="productos.js"></script>
+  <script src="ajustes.js"></script>
+  <script>C.arrancar();</script>
+</body>
+</html>
