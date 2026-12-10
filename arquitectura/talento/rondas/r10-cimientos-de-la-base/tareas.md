@@ -65,9 +65,9 @@ solicitud, como hizo R9 con su solicitud 1.
 
 ## Solicitud 3: la base rechaza lo imposible y no deja marcas (migración 2)
 
-- [ ] T12 Las dos reglas del aviso, con sus pruebas primero. Necesita: T11.
+- [x] T12 Las dos reglas del aviso, con sus pruebas primero. Necesita: T11.
   Cumple: RF-TAL-06, RF-TAL-07. Hecho cuando: pasan y ninguna prueba de una
-  puerta se rompe.
+  puerta se rompe. (hecha por FE, 2026-12-10)
 - [ ] T13 Se quitan las seis claves que delatan un reporte
   (`-- contraer:`), y BD-03 suma su regla y su lista cerrada, con la prueba
   de la marca de escritura y la del revisor primero. Necesita: T11. Cumple:
