@@ -53,11 +53,10 @@ async function barrerPuerta(ddl: string, firma: string): Promise<string[]> {
 }
 
 describe("BD-14: la seguridad por fila detrás de una puerta de empleo que olvida el filtro por negocio", () => {
-  // Hueco conocido, que BD-14 nombra: la puerta firmada no lleva el negocio,
-  // y la política de las tablas de la persona la deja pasar. Lo cuida hoy el
-  // filtro de cada puerta. Cuando la puerta firmada exija que el aviso sea del
-  // negocio abierto, esta prueba pasa y it.fails lo avisa: se cambia a it.
-  it.fails(
+  // Era un hueco conocido hasta R11 de Talento: la puerta firmada no llevaba
+  // el negocio. Desde R11, la puerta del negocio ve solo las filas de su
+  // negocio, y el filtro de cada puerta es la primera barrera, no la única.
+  it(
     "BD-14: una puerta del negocio que abre la puerta firmada (como las 9 puertas del negocio que leen postulaciones) y olvida el filtro no deja ver a la postulante de B",
     async () => {
       const fugas = await barrerPuerta(
@@ -127,16 +126,21 @@ describe("BD-14: un rol de puertas no lee datos personales que sus puertas no le
     assert.deepEqual(r2.rows, []);
   });
 
-  it("BD-14: solo el rol de empleo pregunta si hay una puerta firmada abierta: la usan solo las tablas de la persona", async () => {
+  it("BD-14: solo el rol de empleo pregunta por la puerta firmada: la usan solo las tablas de la persona, y la pregunta de antes de R11 ya no existe", async () => {
     const r3 = await db.query<{ rol: string }>(
-      `select r.rolname as rol from pg_catalog.pg_roles r
+      `select distinct r.rolname as rol from pg_catalog.pg_roles r
+         cross join (values ('nucleo.puerta_sin_negocio()'), ('nucleo.negocio_de_la_puerta()')) as f(firma)
         where r.rolname like 'coddvisor\\_puertas\\_%' and r.rolname <> 'coddvisor_puertas_nucleo'
-          and pg_catalog.has_function_privilege(r.oid, 'nucleo.puerta_abierta()', 'execute')
+          and pg_catalog.has_function_privilege(r.oid, f.firma, 'execute')
         order by 1`,
     );
     assert.deepEqual(
       r3.rows.map((x) => x.rol),
       ["coddvisor_puertas_empleo"],
     );
+    const vieja = await db.query<{ f: string | null }>(
+      "select pg_catalog.to_regprocedure('nucleo.puerta_abierta()')::text as f",
+    );
+    assert.isNull(vieja.rows[0]?.f, "nucleo.puerta_abierta() sigue en la base");
   });
 });

@@ -393,14 +393,26 @@ servidor de Fly en São Paulo.
   otro negocio. Cada puerta nueva pasa por `nucleo.preparar_puerta` en la
   migración que la crea.
 - **Lo que esa red no cubre**, y cuida el filtro de cada puerta con sus
-  pruebas: las tablas de `control`, que no tienen seguridad por fila, y las
-  nueve puertas del negocio que abren la puerta firmada para leer
-  postulaciones (`leer_postulaciones`, `postulaciones_del_aviso`,
-  `contacto_de_postulacion`, `responder`, `mensajes_del_negocio`,
-  `escribir_mensaje_del_negocio`, `proponer_entrevista`,
-  `cancelar_entrevista_del_negocio` y `seguimiento_de_postulacion`): la
-  puerta firmada no lleva el negocio. La prueba que lo muestra corre como
-  falla esperada en `paquetes/base/pruebas/puertas-sin-datos-de-mas.test.ts`.
+  pruebas: las tablas de `control`, que no tienen seguridad por fila.
+- **La puerta firmada lleva su negocio (R11, 9-dic-2026).** Las diez puertas
+  que leen lo de la persona como negocio (`leer_postulaciones`,
+  `postulaciones_del_aviso`, `contacto_de_postulacion`, `responder`,
+  `mensajes_del_negocio`, `escribir_mensaje_del_negocio`,
+  `proponer_entrevista`, `cancelar_entrevista_del_negocio`,
+  `seguimiento_de_postulacion` y `resolver_revision`, que retira el aviso
+  reportado) abren la puerta del negocio (`nucleo.abrir_puerta`): la base les
+  deja ver solo las filas de su negocio, que cada fila guarda en
+  `negocio_id`, y hacer solo lo que hacen ellas: leen las seis tablas,
+  anotan mensajes, entrevistas, pasos y celulares vistos, y cambian
+  postulaciones y entrevistas. Ninguna levanta un bloqueo ni crea una
+  postulación. Solo tres abren la puerta sin negocio
+  (`nucleo.abrir_puerta_sin_negocio`): `retirar_postulacion`,
+  `olvidar_persona_de` y `trabajo_anonimizar_vencidos`, la lista
+  `APERTURAS_SIN_NEGOCIO` del verificador. Una puerta de la persona empieza
+  sin nada escrito en la puerta (CV099): olvidar o retirar con una puerta
+  abierta y no cerrada no queda a medias. Lo prueban
+  `paquetes/base/pruebas/puerta-del-negocio.test.ts` y, en la imagen de
+  Supabase, `aplicaciones/servidor/pruebas/aislamiento.test.ts`.
 - **Lo que su rol toca.** Escribe avisos, postulaciones, mensajes,
   entrevistas, bloqueos, silencios y lo que revisa el equipo; los dos libros
   (`empleo.aviso_version` y `empleo.publicacion_usada`) solo los anexa; no

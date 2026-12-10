@@ -3,7 +3,7 @@
 // real (sin superusuario, se salta la seguridad por fila), con la llave del
 // portero puesta y un rol de entrada para el servidor.
 import { createHash } from "node:crypto";
-import { aplicarMigraciones, listarMigraciones } from "@coddvisor/base";
+import { aplicarMigraciones, listarMigraciones, type Migracion } from "@coddvisor/base";
 import postgres from "postgres";
 import {
   GenericContainer,
@@ -48,11 +48,14 @@ export interface BaseDeSupabase {
  * Levanta la imagen de Supabase, aplica las migraciones con su «postgres»
  * (entra desde fuera del contenedor y migra, medido en R10 T9), pone la llave
  * del portero y crea los dos roles de entrada del servidor: prueba_servidor
- * (coddvisor_app) y prueba_autenticacion (coddvisor_autenticacion).
+ * (coddvisor_app) y prueba_autenticacion (coddvisor_autenticacion). Con
+ * migraciones, aplica solo esas: una prueba de antes y después aplica el
+ * resto con migrarComoPostgres.
  */
 export async function baseDeSupabase(
   entorno: Entorno,
   red?: StartedNetwork,
+  migraciones?: readonly Migracion[],
 ): Promise<BaseDeSupabase> {
   let imagen = new GenericContainer(IMAGEN)
     .withEnvironment({ POSTGRES_PASSWORD: "postgres" })
@@ -64,13 +67,7 @@ export async function baseDeSupabase(
   const contenedor = await imagen.start();
   const base = `${contenedor.getHost()}:${contenedor.getMappedPort(5432)}/postgres`;
   const dueno = await conectar(`postgres://supabase_admin:postgres@${base}`);
-  const migrar = postgres(`postgres://postgres:postgres@${base}`, {
-    prepare: false,
-    max: 1,
-    onnotice: () => {},
-  });
-  await aplicarMigraciones((sql) => migrar.unsafe(sql), await listarMigraciones(), "postgres");
-  await migrar.end();
+  await migrarComoPostgres(base, migraciones ?? (await listarMigraciones()));
   await dueno.unsafe("select portero.poner_llave($1)", [
     createHash("sha256").update(entorno.PORTERO_LLAVE).digest("hex"),
   ]);
@@ -81,4 +78,21 @@ export async function baseDeSupabase(
     "create role prueba_autenticacion login password 'prueba' nosuperuser nobypassrls inherit; grant coddvisor_autenticacion to prueba_autenticacion",
   );
   return { contenedor, dueno, base };
+}
+
+/** Aplica esas migraciones como el «postgres» de Supabase, que no es superusuario. */
+export async function migrarComoPostgres(
+  base: string,
+  migraciones: readonly Migracion[],
+): Promise<void> {
+  const migrar = postgres(`postgres://postgres:postgres@${base}`, {
+    prepare: false,
+    max: 1,
+    onnotice: () => {},
+  });
+  try {
+    await aplicarMigraciones((sql) => migrar.unsafe(sql), migraciones, "postgres");
+  } finally {
+    await migrar.end();
+  }
 }
