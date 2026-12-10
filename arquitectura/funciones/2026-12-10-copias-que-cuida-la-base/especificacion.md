@@ -85,8 +85,8 @@ cambio que la incumpla.
 | La cara pública de un aviso | Lo que ve quien busca trabajo | El público nunca ve como visible un aviso que el negocio cerró, que el equipo retiró o que el RUC pausó. El puesto, las tareas y las opciones son los de la versión publicada. El nombre y el distrito son los de hoy (punto 3) |
 | El negocio de una entrevista cancelada | Qué negocio entra a la cola del equipo por cancelar demasiado | Es siempre el negocio de esa entrevista. La hora que cuenta es la de la cancelación, una sola |
 | El aviso de un reporte, junto al caso de la cola donde se sumó | En qué caso se ve el reporte | Un reporte nunca aparece en el caso de otro aviso ni de otro negocio |
-| La gravedad de un caso de la cola | El orden de la cola: lo más grave, primero | Es siempre la del motivo más grave de sus reportes |
-| La cuenta que aceptó una invitación | Nada hoy: es historia | Es la cuenta de la integrante que nació al aceptar |
+| La gravedad de un caso de la cola | El orden de la cola: lo más grave, primero | Es la de hoy del motivo más grave de sus reportes. Deja de guardarse: se calcula al leer la cola, y así no queda copia que cuidar |
+| La cuenta que aceptó una invitación | Si aceptar otra vez es la misma persona que repite, y se le responde igual, o es otra, y se rechaza | Es la cuenta de la integrante que nació al aceptar |
 
 Lo que ya está amarrado sigue igual:
 
@@ -104,11 +104,14 @@ Lo que es una foto sigue igual:
 
 ### 3. Si el negocio cambia su nombre o muda su local
 
-Lo decidió la fundadora el 10-dic-2026: los avisos abiertos muestran lo de
-hoy, al instante. El cambio llega a la cara pública de cada aviso abierto en la
-misma operación que lo cambia. Ejemplo: la panadería se muda de Surquillo a San
-Juan de Lurigancho, y desde ese momento sus avisos dicen San Juan de
-Lurigancho.
+Lo decidió la fundadora el 10-dic-2026: todos sus avisos, abiertos o
+cerrados, muestran lo de hoy, al instante. El cambio llega a la cara pública
+de cada aviso en la misma operación que lo cambia. Ejemplo: la panadería se
+muda de Surquillo a San Juan de Lurigancho, y desde ese momento sus avisos
+dicen San Juan de Lurigancho.
+
+- El distrito es el de hoy del local de la versión publicada. Un borrador con
+  otro local no cambia lo que ve el público.
 
 - Si el RUC es de una persona natural, el aviso sigue sin su nombre
   (RF-TAL-04).
@@ -125,6 +128,10 @@ La lista de oficios del perfil se guarda junta, en un solo dato. Hoy la
 función que guarda el perfil revisa que cada oficio exista en el catálogo,
 pero la base no. Con esta función, la base rechaza un oficio que no está en el
 catálogo, aunque lo mande otra función.
+
+Lo ya guardado se queda. Si el equipo retira un oficio del catálogo, el
+perfil que lo tiene se sigue guardando. Solo un oficio que la persona agrega
+tiene que estar activo en el catálogo.
 
 ## Lo que cumple
 
@@ -164,8 +171,16 @@ catálogo, aunque lo mande otra función.
 - Cerrar, pausar o retirar un aviso deja su cara pública en la situación que
   corresponde, aunque la operación olvide tocarla.
 - Cambiar el nombre del negocio o el distrito del local cambia al instante
-  sus avisos abiertos. El de una persona natural sigue sin nombre.
-- La base rechaza un oficio que no está en el catálogo.
+  todos sus avisos, abiertos o cerrados. El de una persona natural sigue sin
+  nombre.
+- Dos cambios a la vez sobre la misma cara pública la dejan con los dos. Por
+  ejemplo, el negocio cambia su nombre mientras el equipo cierra el aviso. Lo
+  prueba el motor real de la base.
+- La cola ordena con la gravedad de hoy de cada motivo.
+- La base rechaza un oficio nuevo que no está activo en el catálogo. Un
+  perfil con un oficio retirado se sigue guardando.
+- Antes de amarrar una copia, se comprueba que las filas que ya existen
+  cumplen su promesa, sin SQL a mano en la base real.
 - La explicación de cada copia de la base dice su clase.
 - Las pruebas de hoy pasan sin cambios: ninguna pantalla ni ruta cambia.
 - La revisión adversaria no encuentra una copia que decide sin amarre.
@@ -179,6 +194,21 @@ Ninguna.
 
 - 2026-12-10, FE: es una función del sistema, no una ronda de Talento. La
   regla vale para todo módulo futuro, y Talento es su primer caso.
-- 2026-12-10, FE: si un negocio cambia su nombre o muda su local, sus avisos
-  abiertos muestran lo de hoy, al instante. Se descartó esperar a la próxima
-  publicación: por días, alguien podría viajar al distrito equivocado.
+- 2026-12-10, FE: si un negocio cambia su nombre o muda su local, ¿qué
+  avisos cambian? Todos, abiertos o cerrados, al instante. Se descartó
+  esperar a la próxima publicación: por días, alguien podría viajar al
+  distrito equivocado. Se descartó cambiar solo los abiertos: el mismo
+  negocio aparecería con dos nombres en Mis postulaciones.
+- 2026-12-10, FE: ¿de qué local sale el distrito? Del local de la versión
+  publicada, con su distrito de hoy. Lo responde el punto 2: el público ve la
+  versión publicada.
+- 2026-12-10, FE: si cambia la gravedad de un motivo, ¿la cola se reordena?
+  Sí, al instante: la gravedad se calcula al leer y deja de guardarse. Se
+  descartó guardar la del día del reporte: un caso grave quedaría abajo.
+- 2026-12-10, FE: si se retira un oficio que ya está en un perfil, ¿qué pasa?
+  Se queda, y el perfil se sigue guardando. Solo un oficio nuevo tiene que
+  estar activo. Se descartó obligar a quitarlo: la persona no podría cambiar
+  ni su celular.
+- 2026-12-10, FE: la cuenta que aceptó una invitación sí decide algo. Dice si
+  aceptar otra vez es la misma persona que repite. Se corrigió la tabla del
+  punto 2.
