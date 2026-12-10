@@ -88,6 +88,20 @@ cambio que la incumpla.
 | La gravedad de un caso de la cola | El orden de la cola: lo más grave, primero | Es la de hoy del motivo más grave de sus reportes. Deja de guardarse: se calcula al leer la cola, y así no queda copia que cuidar |
 | La cuenta que aceptó una invitación | Si aceptar otra vez es la misma persona que repite, y se le responde igual, o es otra, y se rechaza | Es la cuenta de la integrante que nació al aceptar |
 
+Al planear se hallaron cuatro copias más, con la misma forma. FE las sumó
+el 10-dic-2026 (ver Aclaraciones):
+
+| Copia | Qué decide | Lo que promete la base |
+|---|---|---|
+| La cuenta de una fila de silencio | Quién ve la fila | Es la cuenta de su postulación |
+| El negocio de la lectura de una postulación | A qué negocio se le cuenta la lectura y el cupo | Es el negocio de esa postulación |
+| La cuenta del segundo paso dado | Si la sesión tiene acceso | Es la cuenta de su sesión |
+| El aviso de una postulación | Qué aviso se postula | Es el aviso de la opción elegida |
+
+Además, la hora en que se cerró un aviso se guarda aparte (foto), para que
+cambiar un nombre no atrase la anonimización de los avisos cerrados
+(RF-TAL-20).
+
 Lo que ya está amarrado sigue igual:
 
 - los decimales junto a cada importe;
@@ -181,7 +195,13 @@ tiene que estar activo en el catálogo.
   perfil con un oficio retirado se sigue guardando.
 - Antes de amarrar una copia, se comprueba que las filas que ya existen
   cumplen su promesa, sin SQL a mano en la base real.
+- Las cuatro copias sumadas tienen su amarre y su prueba.
+- Cambiar el nombre de un negocio no atrasa la anonimización de sus avisos
+  cerrados.
 - La explicación de cada copia de la base dice su clase.
+- `05-modulos.md` dice que un módulo puede suscribirse al cambio de una tabla
+  de un módulo del que depende, y el verificador guarda la lista cerrada de
+  suscripciones.
 - Las pruebas de hoy pasan sin cambios: ninguna pantalla ni ruta cambia.
 - La revisión adversaria no encuentra una copia que decide sin amarre.
 - `pnpm verificar` y `npm run verificar` pasan.
@@ -212,3 +232,12 @@ Ninguna.
 - 2026-12-10, FE: la cuenta que aceptó una invitación sí decide algo. Dice si
   aceptar otra vez es la misma persona que repite. Se corrigió la tabla del
   punto 2.
+- 2026-12-10, FE: el plan halló cuatro copias más (silencio, lectura de la
+  postulación, segundo paso, aviso de la postulación). ¿Entran? Sí, se
+  amarran todas. Se descartó dejarlas en una lista a la vista: decidirían
+  acceso sin amarre.
+- 2026-12-10, FE: para que el nombre y el distrito lleguen a la cara, ¿cómo
+  se resuelve la frontera con el núcleo? Se cambia `05-modulos.md` y el
+  verificador guarda una lista cerrada de suscripciones. Se descartó un
+  registro dinámico en el núcleo: despacho con permisos de dueño para un solo
+  usuario.
