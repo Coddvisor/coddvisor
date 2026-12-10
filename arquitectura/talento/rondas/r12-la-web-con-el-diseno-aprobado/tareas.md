@@ -87,10 +87,10 @@ Al unirse, publica el prototipo en talento.coddvisor.com.
 - [x] T13 Las guías del repositorio que dicen 1024 dicen los cortes nuevos,
   empezando por el `LEEME.md` de `paquetes/tokens`. Necesita: T10. Cumple:
   EX-17. Hecho cuando: ninguna guía vigente nombra 1024 como corte. (hecha por FE, 2026-12-10)
-- [ ] T14 Storybook en claro y en oscuro. Primero `historias.test.ts`: cada
+- [x] T14 Storybook en claro y en oscuro. Primero `historias.test.ts`: cada
   componente exportado tiene su historia, y Storybook pone `data-tema` con
   los nombres de los temas. Después `preview.tsx`. Cumple: EX-17, EX-18.
-  Hecho cuando: la prueba pasa, y con `data-theme` falla.
+  Hecho cuando: la prueba pasa, y con `data-theme` falla. (hecha por FE, 2026-12-10)
 - [ ] T15 La licencia ISC de Lucide en `paquetes/ui-web/LICENCIA-lucide.txt`,
   y la prueba que revisa que esté y que cada ícono nuevo diga su nombre en
   Lucide. Cumple: EX-18. Hecho cuando: la prueba pasa, y un ícono sin su
