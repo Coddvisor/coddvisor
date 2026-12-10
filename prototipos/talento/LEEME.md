@@ -554,6 +554,11 @@ Los datos usan la clave `v13`: quien abrió antes el prototipo empieza de nuevo.
     postulaciones. Rosa no puede publicar, renovar ni corregir, y Mi negocio
     le dice por qué. Al pulsar «Prototipo: llegó la Ficha firmada», el aviso
     vuelve, si todavía no venció.
+43. **Un cargo de apoyo con la Ficha.** Entre como un negocio nuevo con RUC
+    y elija un cargo de apoyo (por ejemplo, «Administrador»): queda en
+    revisión, esperando que el equipo confirme con el titular. Mi negocio le
+    ofrece «Publique sin esperar la llamada». Con «Prototipo: llegó la Ficha
+    firmada», queda verificado y puede publicar.
 
 ## Lo nuevo de la ronda del 30-nov-2026
 

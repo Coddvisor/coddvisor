@@ -1,15 +1,16 @@
 # Talento: pruebas gratuitas de que quien publica maneja el negocio
 
-Estado: **decidida en tres de sus cuatro puntos**. Fecha: 10-dic-2026. La
-primera versión se unió con #333. Ese mismo día se decidió:
+Estado: **decidida**. Fecha: 10-dic-2026. La primera versión se unió con
+#333. Ese mismo día se decidieron sus cuatro puntos:
 
 - la Ficha RUC es obligatoria, con un mes de plazo, y al vencer se pausan los
   avisos (#335);
-- la firma con DNI electrónico entra como nivel 3 opcional;
-- sin RUC, se aprueba con dos señales y al menos una la hace el equipo.
+- la firma con DNI electrónico entra como nivel 3 opcional (#336);
+- sin RUC, se aprueba con dos señales y al menos una la hace el equipo (#336);
+- qué habilita cada nivel («Qué habilita cada nivel», abajo).
 
-Lo que habilita cada nivel sigue por decidir («Qué decide quien une»). El prototipo ya lo muestra
-(`prototipos/talento/`, «Qué probar», pasos 38 a 42). Unir a `main` publica el
+El prototipo ya lo muestra
+(`prototipos/talento/`, «Qué probar», pasos 38 a 43). Unir a `main` publica el
 prototipo en talento.coddvisor.com.
 
 Completa «Verificación del negocio» de [talento.md](talento.md) y la tabla
@@ -173,6 +174,29 @@ todos.
   vigencia de la Ficha, las señales mínimas, el monto del pago y lo que
   habilita cada nivel.
 
+## Qué habilita cada nivel
+
+Decidido el 10-dic-2026. Cada nivel habilita solo lo que su prueba justifica.
+Ninguno cambia el orden de la lista ni los cupos: nadie sale más arriba por
+verificar más, igual que nadie sale arriba por pagar.
+
+| Nivel | Qué habilita |
+|---|---|
+| Con RUC, los cuatro filtros | Publicar al momento si firma por el negocio (titular, gerente, representante o socio). Un cargo de apoyo espera que el equipo confirme con el titular. El primer aviso lo lee el equipo. Tiene 30 días para la Ficha RUC |
+| Con RUC, la Ficha RUC | Seguir publicando pasado el plazo, y la insignia «Ficha RUC enviada desde SUNAT». **Un cargo de apoyo que la envía queda verificado sin esperar la llamada del equipo**: muestra que maneja el RUC con permiso del dueño. Si su celular está por confirmar, esa llamada sigue |
+| Con RUC, la firma con DNI electrónico | Solo la insignia «Firmó con DNI electrónico». Es opcional y la tiene una minoría: darle más castigaría a quien no tiene DNI electrónico |
+| Sin RUC, revisado con dos señales | Lo de antes: hasta 2 avisos activos, cada primer aviso revisado antes de salir, menos postulaciones leídas al día y sin prácticas. Registrar su RUC quita esos límites |
+
+El primer aviso de todo negocio lo sigue leyendo una persona del equipo,
+tenga el nivel que tenga: es lo que atrapa un aviso raro de quien sí maneja el
+RUC.
+
+**Cambia una regla escrita**, y por la regla 7 de `CLAUDE.md` se dice aquí:
+[talento-negocio.md](talento-negocio.md), decisión 4 del 30-nov-2026, decía que
+«el cargo de apoyo siempre pasa por el equipo al inicio; se afloja con datos».
+Se afloja ahora, con una prueba en vez de con datos: la Ficha RUC. Quien no la
+envía sigue pasando por el equipo.
+
 ## Qué decide quien une
 
 1. **Sumar la Ficha RUC como nivel 2 con RUC.** Decidido el 10-dic-2026:
@@ -186,11 +210,8 @@ todos.
 3. **Pedir dos señales para aprobar a un negocio sin RUC.** Decidido el
    10-dic-2026, con una condición más: al menos una la hace el equipo (la
    llamada o la videollamada). Arriba, en «Sin RUC».
-4. **Qué habilita cada nivel**, además de la insignia. El prototipo solo
-   muestra la insignia. Propuesta para probar con dueños: con la Ficha RUC, un
-   cargo de apoyo (quien administra, quien lleva las cuentas) no espera la
-   llamada del equipo, porque ya mostró que maneja el RUC con permiso del
-   dueño.
+4. **Qué habilita cada nivel.** Decidido el 10-dic-2026: arriba, en «Qué
+   habilita cada nivel».
 
 ## Para después
 

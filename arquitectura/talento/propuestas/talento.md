@@ -1214,8 +1214,10 @@ Productos del Reino Unido, 2023).
   pausan hasta que la envíe.** El mismo día: la firma con DNI electrónico entra
   como nivel opcional (se lee del certificado para comparar y no se guarda),
   y sin RUC se aprueba con dos señales, al menos una del equipo. El Nuevo RUS
-  entra por el camino con RUC, como todo régimen. Sigue por decidir qué
-  habilita cada nivel.
+  entra por el camino con RUC, como todo régimen. Y lo que habilita cada
+  nivel: la Ficha deja seguir publicando y verifica sin llamada a un cargo de
+  apoyo; la firma da solo su insignia; ningún nivel cambia el orden ni los
+  cupos.
 
 ## El lugar y las opciones del aviso
 
