@@ -105,12 +105,12 @@ Si R8 o las solicitudes 5 o 6 de R10 se unieron antes, el cuerpo de
   puerta del negocio: `negocio_de_la_puerta` volvía a leer el negocio
   firmado. Se arregló firmando la puerta del negocio junto con el contexto
   con que se abrió, con su prueba en `puerta-del-negocio.test.ts`. (hecha por FE, 2026-12-09)
-- [ ] T11 Lo escrito: en 02, la octava clase y BD-14 dicen las tres
+- [x] T11 Lo escrito: en 02, la octava clase y BD-14 dicen las tres
   políticas, el negocio en la fila y las tres aperturas sin negocio; en
   `../../../modulos/empleo.md`, «Las puertas, con dueño de su área» deja de
   nombrar el hueco; una línea en la skill `base-de-datos`. Necesita: T8.
   Cumple: BD-14. Hecho cuando: ninguno de los tres nombra `puerta_abierta`
-  ni dice que la puerta firmada ve todo, y `pnpm verificar` pasa.
+  ni dice que la puerta firmada ve todo, y `pnpm verificar` pasa. (hecha por FE, 2026-12-09)
 - [ ] T12 La revisión: `revisor-de-base` sobre la migración, y
   `/revision-adversaria` con `revisor-privacidad`,
   `revisor-estados-imposibles` y `revisor-concurrencia`. Lo confirmado se

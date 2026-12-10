@@ -58,18 +58,47 @@ cambia y su cuenta solo se vacía. La aplicación solo la lee; la escriben las
 puertas definer de su módulo. Así la base, y no el programa, impide que una
 persona lea lo de otra. Un negocio no la lee por su clase: lee solo por una
 puerta definer de su módulo, que anota cada lectura (`empleo.leer_postulaciones`).
-Esa puerta, y la que olvida a la persona, abren mientras corren «la puerta»
-firmada (`nucleo.abrir_puerta`, que vale solo en su transacción, como el
-contexto del portero), y la política es `cuenta_id = nucleo.cuenta_actual() or
-nucleo.puerta_abierta()`; la aplicación no la abre, y la puerta filtra por su
-negocio o su cuenta en cada consulta. El verificador revisa esa política
-exacta. No es un libro, porque se vacía al olvidar a la persona. Entra con R3
-de Talento (`20261209090000_clase_persona.sql`, 7-dic-2026), que cambia el
-check de `nucleo.tabla_registrada` y `nucleo.preparar_tabla` con
-`-- reemplaza:`, con su prueba (`clase-persona.test.ts`). (Cambio del
-6-dic-2026, plan de Talento: `../modulos/empleo.md`. Antes: siete clases, y lo
-de una persona fuera de los negocios era de clase `control`, que la aplicación
-no lee, o `comun`, que lee todo el mundo.)
+
+Cada tabla de la persona tiene sus políticas, cada una para quien la usa:
+
+- `aislamiento`, para todos: lo propio (`cuenta_id = nucleo.cuenta_actual()`),
+  solo si no hay ninguna puerta escrita en la transacción
+  (`not nucleo.hay_puerta()`). Con una puerta escrita, abierta o no, nadie ve
+  lo suyo por esta política: quien usa una puerta del negocio actúa como el
+  negocio, no como persona.
+- `puerta_del_negocio`, solo para el rol de las puertas de su esquema, en las
+  seis tablas que leen los negocios (`postulacion`, `mensaje`, `entrevista`,
+  `postulacion_evento`, `celular_visto` y `bloqueo`): las filas de su negocio
+  (`negocio_id = nucleo.negocio_de_la_puerta()`). Las abre «la puerta» firmada
+  del negocio (`nucleo.abrir_puerta`), que vale solo en su transacción y
+  mientras siga firmado el contexto con que se abrió. Sin negocio firmado no
+  abre (CV098).
+- `puerta_sin_negocio`, solo para ese rol: las filas de todas las personas,
+  mientras está abierta la puerta sin negocio
+  (`nucleo.abrir_puerta_sin_negocio`). La abren solo tres puertas, las de la
+  lista `APERTURAS_SIN_NEGOCIO` del verificador: retirar una postulación,
+  olvidar a una persona y anonimizar lo vencido.
+
+Cada fila de esas seis tablas guarda el negocio dueño del aviso
+(`negocio_id`). Lo pone la base al insertar, desde el padre; una clave lo ata
+al dueño del aviso y no cambia. Una fila que cuelga de una postulación tiene
+la cuenta de su postulación o ninguna. La aplicación no ejecuta las funciones
+que leen la puerta, solo `nucleo.hay_puerta`, y cada puerta sigue filtrando
+por su negocio o su cuenta en cada consulta: la política es la segunda
+barrera, no la primera. El verificador revisa las tres políticas exactas y la
+lista de las aperturas sin negocio. No es un libro, porque se vacía al olvidar
+a la persona. Entra con R3 de Talento (`20261209090000_clase_persona.sql`,
+7-dic-2026), que cambia el check de `nucleo.tabla_registrada` y
+`nucleo.preparar_tabla` con `-- reemplaza:`, con su prueba
+(`clase-persona.test.ts`). Las tres políticas y el negocio en la fila entran
+con R11 (`20261216090000_puerta_del_negocio.sql`, 9-dic-2026), con sus pruebas
+(`puerta-del-negocio.test.ts`). (Cambio del 6-dic-2026, plan de Talento:
+`../modulos/empleo.md`. Antes: siete clases, y lo de una persona fuera de los
+negocios era de clase `control`, que la aplicación no lee, o `comun`, que lee
+todo el mundo. Cambio del 9-dic-2026, R11 de Talento:
+`../talento/rondas/r11-la-puerta-del-negocio/`. Antes, una sola política
+servía para la persona y para toda puerta, y la puerta no llevaba el
+negocio.)
 
 Nadie borra. Toda fila, de toda clase, dice su `estado` (BD-18):
 
@@ -1062,9 +1091,14 @@ Supabase migra `postgres`, que se la salta. Con el rol de su área como dueño,
 una puerta que olvida filtrar por negocio no recibe las filas de otro en una
 tabla con seguridad por fila. Esa red tiene dos huecos que cuida el código de
 cada puerta y sus pruebas: las tablas del esquema `control` no tienen
-seguridad por fila, y una puerta que firma el contexto de otro negocio, o que
-abre la puerta firmada, pasa como ese negocio o como esa persona. Por eso de
-`control` cada rol recibe solo las columnas que usa.
+seguridad por fila, y una puerta que firma el contexto de otro negocio o de
+otra persona pasa como ese negocio o esa persona. Por eso de `control` cada
+rol recibe solo las columnas que usa. La puerta firmada de la clase `persona`
+no es un hueco: la del negocio deja ver solo las filas de su negocio, y la sin
+negocio la abren solo las puertas de `APERTURAS_SIN_NEGOCIO`. El verificador
+falla si otra puerta la abre o si una de la lista ya no la abre, y solo el rol
+de las puertas de empleo ejecuta las funciones que leen la puerta. (Cambio del
+9-dic-2026, R11 de Talento.)
 
 Un rol de puertas no entra, no se salta la seguridad por fila, no crea roles
 ni objetos, no es dueño de tablas ni de esquemas y no recibe el rol de nadie.

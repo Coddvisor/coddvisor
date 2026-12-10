@@ -91,6 +91,10 @@ La plantilla en SQL y en Drizzle está en `references/tabla-nueva.md`.
   la migración: leer, agregar y cambiar, nunca `delete`. De una tabla de
   `control`, que no tiene seguridad por fila, recibe solo las columnas que
   lee. La foto los muestra.
+- En una tabla de la persona, una puerta del negocio abre con
+  `nucleo.abrir_puerta` y la base le deja ver solo su negocio (`negocio_id`);
+  la puerta sin negocio (`nucleo.abrir_puerta_sin_negocio`) la abren solo las
+  de `APERTURAS_SIN_NEGOCIO` del verificador (02, la clase `persona`).
 
 ## Sincronización
 
