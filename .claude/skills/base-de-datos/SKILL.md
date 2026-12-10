@@ -92,9 +92,17 @@ La plantilla en SQL y en Drizzle está en `references/tabla-nueva.md`.
   `control`, que no tiene seguridad por fila, recibe solo las columnas que
   lee. La foto los muestra.
 - En una tabla de la persona, una puerta del negocio abre con
-  `nucleo.abrir_puerta` y la base le deja ver solo su negocio (`negocio_id`);
-  la puerta sin negocio (`nucleo.abrir_puerta_sin_negocio`) la abren solo las
-  de `APERTURAS_SIN_NEGOCIO` del verificador (02, la clase `persona`).
+  `nucleo.abrir_puerta` y la base le deja ver solo su negocio (`negocio_id`),
+  con una política por orden (`puerta_del_negocio_lee`, `_anota` y
+  `_cambia`), solo las que usan sus puertas; la puerta sin negocio
+  (`nucleo.abrir_puerta_sin_negocio`) la abren solo las de
+  `APERTURAS_SIN_NEGOCIO` del verificador (02, la clase `persona`).
+- Una migración que rellena o reescribe filas de tablas en uso traba al
+  empezar, con `lock table`, todas las tablas que va a tocar, y fija
+  `lock_timeout` y `statement_timeout`: si una está ocupada, se deshace y se
+  reintenta; si las consigue, nadie queda en un bloqueo mutuo con ella.
+- Un disparador que copia un dato del padre lo lee `for share`: si otra
+  transacción está vaciando al padre, espera y copia lo que quedó.
 
 ## Sincronización
 

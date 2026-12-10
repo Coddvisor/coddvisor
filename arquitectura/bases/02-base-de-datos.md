@@ -66,31 +66,45 @@ Cada tabla de la persona tiene sus políticas, cada una para quien la usa:
   (`not nucleo.hay_puerta()`). Con una puerta escrita, abierta o no, nadie ve
   lo suyo por esta política: quien usa una puerta del negocio actúa como el
   negocio, no como persona.
-- `puerta_del_negocio`, solo para el rol de las puertas de su esquema, en las
-  seis tablas que leen los negocios (`postulacion`, `mensaje`, `entrevista`,
-  `postulacion_evento`, `celular_visto` y `bloqueo`): las filas de su negocio
-  (`negocio_id = nucleo.negocio_de_la_puerta()`). Las abre «la puerta» firmada
-  del negocio (`nucleo.abrir_puerta`), que vale solo en su transacción y
-  mientras siga firmado el contexto con que se abrió. Sin negocio firmado no
-  abre (CV098).
+- Las de la puerta del negocio, solo para el rol de las puertas de su
+  esquema, en las seis tablas que leen los negocios (`postulacion`,
+  `mensaje`, `entrevista`, `postulacion_evento`, `celular_visto` y
+  `bloqueo`): las filas de su negocio
+  (`negocio_id = nucleo.negocio_de_la_puerta()`). Una política por orden, y
+  solo las órdenes que usan sus puertas: `puerta_del_negocio_lee` en las
+  seis, `puerta_del_negocio_anota` donde una puerta del negocio inserta y
+  `puerta_del_negocio_cambia` donde actualiza. Un bloqueo solo se lee, y una
+  postulación nunca se crea por esta puerta. Una orden nueva para una puerta
+  nueva es otra migración. Las abre «la puerta» firmada del negocio
+  (`nucleo.abrir_puerta`), que vale solo en su transacción y mientras siga
+  firmado el contexto con que se abrió. Sin negocio firmado no abre (CV098).
 - `puerta_sin_negocio`, solo para ese rol: las filas de todas las personas,
   mientras está abierta la puerta sin negocio
   (`nucleo.abrir_puerta_sin_negocio`). La abren solo tres puertas, las de la
   lista `APERTURAS_SIN_NEGOCIO` del verificador: retirar una postulación,
   olvidar a una persona y anonimizar lo vencido.
 
+Una puerta de la persona empieza sin nada escrito en la puerta (CV099): con
+una puerta abierta y no cerrada, olvidar o retirar no vería lo de la persona y
+lo daría por hecho a medias.
+
 Cada fila de esas seis tablas guarda el negocio dueño del aviso
 (`negocio_id`). Lo pone la base al insertar, desde el padre; una clave lo ata
 al dueño del aviso y no cambia. Una fila que cuelga de una postulación tiene
-la cuenta de su postulación o ninguna. La aplicación no ejecuta las funciones
-que leen la puerta, solo `nucleo.hay_puerta`, y cada puerta sigue filtrando
+la cuenta de su postulación o ninguna, la copia la base aunque la postulación
+se esté vaciando, y no cambia de postulación. Un bloqueo hecho desde una
+postulación dice el negocio y la cuenta de esa postulación, y un paso de la
+línea de tiempo nombra una entrevista de su misma postulación. La aplicación
+no ejecuta las funciones que leen la puerta, solo `nucleo.hay_puerta`, y cada
+puerta sigue filtrando
 por su negocio o su cuenta en cada consulta: la política es la segunda
-barrera, no la primera. El verificador revisa las tres políticas exactas y la
-lista de las aperturas sin negocio. No es un libro, porque se vacía al olvidar
+barrera, no la primera. El verificador revisa la forma exacta de cada
+política, con su orden, y la lista de las aperturas sin negocio, también en
+las funciones escritas con `begin atomic`. No es un libro, porque se vacía al olvidar
 a la persona. Entra con R3 de Talento (`20261209090000_clase_persona.sql`,
 7-dic-2026), que cambia el check de `nucleo.tabla_registrada` y
 `nucleo.preparar_tabla` con `-- reemplaza:`, con su prueba
-(`clase-persona.test.ts`). Las tres políticas y el negocio en la fila entran
+(`clase-persona.test.ts`). Las políticas de la puerta y el negocio en la fila entran
 con R11 (`20261216090000_puerta_del_negocio.sql`, 9-dic-2026), con sus pruebas
 (`puerta-del-negocio.test.ts`). (Cambio del 6-dic-2026, plan de Talento:
 `../modulos/empleo.md`. Antes: siete clases, y lo de una persona fuera de los

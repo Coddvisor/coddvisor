@@ -402,10 +402,15 @@ servidor de Fly en São Paulo.
   `seguimiento_de_postulacion` y `resolver_revision`, que retira el aviso
   reportado) abren la puerta del negocio (`nucleo.abrir_puerta`): la base les
   deja ver solo las filas de su negocio, que cada fila guarda en
-  `negocio_id`. Solo tres abren la puerta sin negocio
+  `negocio_id`, y hacer solo lo que hacen ellas: leen las seis tablas,
+  anotan mensajes, entrevistas, pasos y celulares vistos, y cambian
+  postulaciones y entrevistas. Ninguna levanta un bloqueo ni crea una
+  postulación. Solo tres abren la puerta sin negocio
   (`nucleo.abrir_puerta_sin_negocio`): `retirar_postulacion`,
   `olvidar_persona_de` y `trabajo_anonimizar_vencidos`, la lista
-  `APERTURAS_SIN_NEGOCIO` del verificador. Lo prueban
+  `APERTURAS_SIN_NEGOCIO` del verificador. Una puerta de la persona empieza
+  sin nada escrito en la puerta (CV099): olvidar o retirar con una puerta
+  abierta y no cerrada no queda a medias. Lo prueban
   `paquetes/base/pruebas/puerta-del-negocio.test.ts` y, en la imagen de
   Supabase, `aplicaciones/servidor/pruebas/aislamiento.test.ts`.
 - **Lo que su rol toca.** Escribe avisos, postulaciones, mensajes,
