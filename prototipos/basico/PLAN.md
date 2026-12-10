@@ -1,11 +1,13 @@
 # Plan Básico sin RUC: plan de la maqueta para dos personas
 
 La maqueta navegable del plan Básico para un negocio sin RUC: lo más simple
-posible, para que el dueño la entienda sin ayuda. Seis pantallas:
+posible, para que el dueño la entienda sin ayuda. Seis módulos, cada uno con
+una sola fila en el menú:
 
 1. Punto de venta
 2. Historial de ventas
-3. Reportes (ventas, compras y lo más vendido)
+3. Reportes: una sola pantalla con tres pestañas, Ventas, Compras y Lo más
+   vendido
 4. Caja
 5. Gastos y compras
 6. Productos, sin stock: vender y comprar no descuentan nada
@@ -48,12 +50,22 @@ tocar el programa.
    prende o la apaga en Ajustes. Prendida, se abre con su fondo, se anotan
    sus entradas y salidas y se cierra viendo lo esperado. Apagada, se vende
    sin abrir nada, la Caja no sale en el menú, y lo cobrado se ve por día y
-   por medio de cobro en Reportes. De fábrica viene prendida (propuesto).
+   por medio de cobro en Reportes. De fábrica viene prendida (decidido el
+   10-dic-2026).
 7. **Una sola caja y una sola persona.** Sin equipo, sin roles, sin PIN y sin
    trabas: el Básico sin RUC es de quien atiende su propio negocio.
-8. **Fuera de esta maqueta**: fiado, clientes, descuentos con tope,
+8. **Reportes es una sola fila del menú** (decidido el 10-dic-2026). Adentro,
+   tres pestañas: Ventas, Compras y Lo más vendido. Ninguna tiene fila
+   propia en el menú, y ninguna pestaña lleva a otra pantalla (EX-22). Son
+   las pestañas de texto de la maqueta del ERP (`C.pestanas` en
+   `prototipos/erp/nucleo.js`, la clase `.pestanas` en su `estilo.css`,
+   como en «Resumen» y «Movimientos» de sus reportes de inventario): una
+   línea fina debajo, la elegida en el color del texto con su marca, y las
+   otras apagadas. La pestaña elegida va en la dirección
+   (`#reportes/compras`), para volver a ella.
+9. **Fuera de esta maqueta**: fiado, clientes, descuentos con tope,
    devoluciones parciales y cambios. La venta se anula entera, con su motivo.
-9. **Negocio de ejemplo inventado**: una bodega de barrio, la Bodega Mery,
+10. **Negocio de ejemplo inventado**: una bodega de barrio, la Bodega Mery,
    con 30 días de ventas, gastos y cajas.
 
 ## El reparto
@@ -62,7 +74,7 @@ tocar el programa.
 |---|---|---|
 | Módulos | Punto de venta, Historial de ventas, Reportes | Caja, Gastos y compras, Productos, Ajustes (solo llevar la caja) |
 | Archivos | `pdv.js`, `ventas.js`, `reportes.js` | `caja.js`, `gastos.js`, `productos.js`, `ajustes.js` |
-| Pantallas | `#vender`, `#ventas`, `#ventas/<id>`, `#reportes` | `#caja`, `#gastos`, `#gastos/<id>`, `#productos`, `#productos/<id>`, `#ajustes` |
+| Pantallas | `#vender`, `#ventas`, `#ventas/<id>`, `#reportes` con sus pestañas `#reportes/ventas`, `#reportes/compras` y `#reportes/mas-vendido` | `#caja`, `#gastos`, `#gastos/<id>`, `#productos`, `#productos/<id>`, `#ajustes` |
 | Escribe en | `ventas` | `productos`, `turnos`, `movimientos`, `gastos`, `reglas` |
 | Lee de | `productos`, `turnos`, `gastos`, `reglas` | `ventas` |
 | Requerimientos | RF-VEN-01, RF-VEN-05, RF-VEN-08, RF-REV-01, RF-TRI-03, RF-CAT-04, RF-REP-02, RF-REP-03, RF-REP-04, y vender y reportar sin caja (RF-CAJ-07) | RF-CAJ-01 a RF-CAJ-04, RF-CAJ-06, RF-CAJ-07, RF-REG-01 (solo llevar la caja), RF-CAT-02, RF-CAT-03, RF-CAT-05 |
@@ -118,7 +130,7 @@ todo y cada uno escribe solo lo suyo. `pruebas/correr.mjs` lo revisa solo
 | Plan y régimen | `C.tiene('funcion')`, `C.negocio()` |
 | Reglas del negocio | `C.regla('llevar-caja')`: la que rige hoy. El menú esconde la Caja si está apagada |
 | Pantallas | `C.ruta(id, { titulo, dibujar })`, `C.ir('#ruta')`, `C.alCambiar(fn)` |
-| Piezas de pantalla | `C.modal(...)`, `C.confirmar(...)`, `C.avisar(texto)`, `C.vacio(...)`, `C.icono(nombre)`, `C.cifra(...)` |
+| Piezas de pantalla | `C.modal(...)`, `C.confirmar(...)`, `C.avisar(texto)`, `C.vacio(...)`, `C.icono(nombre)`, `C.cifra(...)`, `C.pestanas(grupo, opciones, elegida)` |
 | Formato | `C.soles(centimos)`, `C.aCentimos(texto)`, `C.fecha(ms)`, `C.hora(ms)`, `C.dia(ms)`, `C.esc(texto)` |
 
 Las clases de `estilo.css` (botones, campos, tarjetas, filas, pestañas,
@@ -244,7 +256,7 @@ RF-CAJ, RF-REG-01, RF-REP-02, RF-REP-04, RF-TRI-06 y el primer alcance.
 - Qué trae el Básico según el régimen (RF-PLA, nuevo): común.
 - Productos sin stock: el stock como función que se prende (RF-CAT): B.
 - Gastos y compras sin stock (no hay requerimiento): B.
-- Reporte de compras y «Lo más vendido» (RF-REP, nuevos): A.
+- Las pestañas Compras y Lo más vendido de Reportes (RF-REP, nuevos): A.
 
 ## Lo que sigue
 

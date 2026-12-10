@@ -146,7 +146,7 @@ apaga: primero se cierra. (Cambio del 10-dic-2026: antes, todo negocio que
 vendía abría y cerraba su caja.)
 
 **De fábrica.** Prendida. El dueño la apaga en el panel de reglas
-(RF-REG-01). Está propuesto.
+(RF-REG-01).
 
 **Casos que cubre su prueba:**
 
