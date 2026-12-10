@@ -484,30 +484,35 @@ describe("BD-14: el verificador revisa la puerta del negocio (R11 de Talento)", 
     });
   });
 
-  it("BD-14: una puerta_del_negocio para todos o con otro texto, otro nombre de política y una aislamiento cambiada se señalan", async () => {
+  it("BD-14: una política de la puerta del negocio para otra orden o con otro texto, una para todo, otro nombre de política y una aislamiento cambiada se señalan", async () => {
     await enTransaccion(db, async () => {
       await db.exec(`
-        drop policy puerta_del_negocio on empleo.mensaje;
-        create policy puerta_del_negocio on empleo.mensaje for all
+        drop policy puerta_del_negocio_lee on empleo.mensaje;
+        create policy puerta_del_negocio_lee on empleo.mensaje for all to coddvisor_puertas_empleo
           using (negocio_id = (select nucleo.negocio_de_la_puerta()))
           with check (negocio_id = (select nucleo.negocio_de_la_puerta()));
-        alter policy puerta_del_negocio on empleo.entrevista
+        alter policy puerta_del_negocio_cambia on empleo.entrevista
           using (negocio_id = (select nucleo.negocio_de_la_puerta()) or (select nucleo.puerta_sin_negocio()));
+        create policy puerta_del_negocio on empleo.postulacion for all to coddvisor_puertas_empleo
+          using (negocio_id = (select nucleo.negocio_de_la_puerta()))
+          with check (negocio_id = (select nucleo.negocio_de_la_puerta()));
         create policy otra_puerta on empleo.celular_visto for select to coddvisor_puertas_empleo using (true);
         alter policy aislamiento on empleo.silencio using (cuenta_id = (select nucleo.cuenta_actual()));
         drop policy puerta_sin_negocio on empleo.bloqueo;
       `);
       const f = await faltas();
       for (const linea of [
-        "empleo.mensaje: su política puerta_del_negocio no es la de la clase persona",
-        "empleo.entrevista: su política puerta_del_negocio no es la de la clase persona",
+        "empleo.mensaje (puerta_del_negocio_lee): no es una política de la puerta del negocio de la clase persona",
+        "empleo.entrevista (puerta_del_negocio_cambia): no es una política de la puerta del negocio de la clase persona",
+        "empleo.postulacion (puerta_del_negocio): no es una política de la puerta del negocio de la clase persona",
+        "empleo.postulacion: tiene políticas de más (puerta_del_negocio)",
         "empleo.celular_visto: tiene políticas de más (otra_puerta)",
         "empleo.silencio: no tiene la seguridad por fila forzada con la política de la clase persona",
         "empleo.bloqueo: no tiene la política puerta_sin_negocio de la clase persona",
       ])
         assert.include(f, linea);
       // Las que no se tocaron, sin faltas.
-      assert.notInclude(f, "empleo.postulacion:");
+      assert.notInclude(f, "empleo.postulacion_evento");
     });
   });
 });

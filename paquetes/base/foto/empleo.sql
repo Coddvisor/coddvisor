@@ -193,7 +193,7 @@ CREATE TRIGGER sello BEFORE INSERT OR UPDATE ON empleo.bloqueo FOR EACH ROW EXEC
 CREATE TRIGGER sin_borrar BEFORE DELETE ON empleo.bloqueo FOR EACH ROW EXECUTE FUNCTION nucleo.rechazar_borrado();
 CREATE TRIGGER sin_vaciar BEFORE TRUNCATE ON empleo.bloqueo FOR EACH STATEMENT EXECUTE FUNCTION nucleo.rechazar_borrado();
 -- política aislamiento (todo) para public usando ((NOT ( SELECT nucleo.hay_puerta() AS hay_puerta)) AND (cuenta_id = ( SELECT nucleo.cuenta_actual() AS cuenta_actual))) revisando ((NOT ( SELECT nucleo.hay_puerta() AS hay_puerta)) AND (cuenta_id = ( SELECT nucleo.cuenta_actual() AS cuenta_actual)))
--- política puerta_del_negocio (todo) para coddvisor_puertas_empleo usando (negocio_id = ( SELECT nucleo.negocio_de_la_puerta() AS negocio_de_la_puerta)) revisando (negocio_id = ( SELECT nucleo.negocio_de_la_puerta() AS negocio_de_la_puerta))
+-- política puerta_del_negocio_lee (select) para coddvisor_puertas_empleo usando (negocio_id = ( SELECT nucleo.negocio_de_la_puerta() AS negocio_de_la_puerta))
 -- política puerta_sin_negocio (todo) para coddvisor_puertas_empleo usando ( SELECT nucleo.puerta_sin_negocio() AS puerta_sin_negocio) revisando ( SELECT nucleo.puerta_sin_negocio() AS puerta_sin_negocio)
 -- permisos de coddvisor_app: SELECT
 -- permisos de coddvisor_puertas_empleo: INSERT, SELECT, UPDATE
@@ -227,7 +227,8 @@ CREATE TRIGGER sello BEFORE INSERT OR UPDATE ON empleo.celular_visto FOR EACH RO
 CREATE TRIGGER sin_borrar BEFORE DELETE ON empleo.celular_visto FOR EACH ROW EXECUTE FUNCTION nucleo.rechazar_borrado();
 CREATE TRIGGER sin_vaciar BEFORE TRUNCATE ON empleo.celular_visto FOR EACH STATEMENT EXECUTE FUNCTION nucleo.rechazar_borrado();
 -- política aislamiento (todo) para public usando ((NOT ( SELECT nucleo.hay_puerta() AS hay_puerta)) AND (cuenta_id = ( SELECT nucleo.cuenta_actual() AS cuenta_actual))) revisando ((NOT ( SELECT nucleo.hay_puerta() AS hay_puerta)) AND (cuenta_id = ( SELECT nucleo.cuenta_actual() AS cuenta_actual)))
--- política puerta_del_negocio (todo) para coddvisor_puertas_empleo usando (negocio_id = ( SELECT nucleo.negocio_de_la_puerta() AS negocio_de_la_puerta)) revisando (negocio_id = ( SELECT nucleo.negocio_de_la_puerta() AS negocio_de_la_puerta))
+-- política puerta_del_negocio_anota (insert) para coddvisor_puertas_empleo revisando (negocio_id = ( SELECT nucleo.negocio_de_la_puerta() AS negocio_de_la_puerta))
+-- política puerta_del_negocio_lee (select) para coddvisor_puertas_empleo usando (negocio_id = ( SELECT nucleo.negocio_de_la_puerta() AS negocio_de_la_puerta))
 -- política puerta_sin_negocio (todo) para coddvisor_puertas_empleo usando ( SELECT nucleo.puerta_sin_negocio() AS puerta_sin_negocio) revisando ( SELECT nucleo.puerta_sin_negocio() AS puerta_sin_negocio)
 -- permisos de coddvisor_app: SELECT
 -- permisos de coddvisor_puertas_empleo: INSERT, SELECT, UPDATE
@@ -295,7 +296,9 @@ CREATE TRIGGER sello BEFORE INSERT OR UPDATE ON empleo.entrevista FOR EACH ROW E
 CREATE TRIGGER sin_borrar BEFORE DELETE ON empleo.entrevista FOR EACH ROW EXECUTE FUNCTION nucleo.rechazar_borrado();
 CREATE TRIGGER sin_vaciar BEFORE TRUNCATE ON empleo.entrevista FOR EACH STATEMENT EXECUTE FUNCTION nucleo.rechazar_borrado();
 -- política aislamiento (todo) para public usando ((NOT ( SELECT nucleo.hay_puerta() AS hay_puerta)) AND (cuenta_id = ( SELECT nucleo.cuenta_actual() AS cuenta_actual))) revisando ((NOT ( SELECT nucleo.hay_puerta() AS hay_puerta)) AND (cuenta_id = ( SELECT nucleo.cuenta_actual() AS cuenta_actual)))
--- política puerta_del_negocio (todo) para coddvisor_puertas_empleo usando (negocio_id = ( SELECT nucleo.negocio_de_la_puerta() AS negocio_de_la_puerta)) revisando (negocio_id = ( SELECT nucleo.negocio_de_la_puerta() AS negocio_de_la_puerta))
+-- política puerta_del_negocio_anota (insert) para coddvisor_puertas_empleo revisando (negocio_id = ( SELECT nucleo.negocio_de_la_puerta() AS negocio_de_la_puerta))
+-- política puerta_del_negocio_cambia (update) para coddvisor_puertas_empleo usando (negocio_id = ( SELECT nucleo.negocio_de_la_puerta() AS negocio_de_la_puerta)) revisando (negocio_id = ( SELECT nucleo.negocio_de_la_puerta() AS negocio_de_la_puerta))
+-- política puerta_del_negocio_lee (select) para coddvisor_puertas_empleo usando (negocio_id = ( SELECT nucleo.negocio_de_la_puerta() AS negocio_de_la_puerta))
 -- política puerta_sin_negocio (todo) para coddvisor_puertas_empleo usando ( SELECT nucleo.puerta_sin_negocio() AS puerta_sin_negocio) revisando ( SELECT nucleo.puerta_sin_negocio() AS puerta_sin_negocio)
 -- permisos de coddvisor_app: SELECT
 -- permisos de coddvisor_puertas_empleo: INSERT, SELECT, UPDATE
@@ -333,7 +336,8 @@ CREATE TRIGGER sello BEFORE INSERT OR UPDATE ON empleo.mensaje FOR EACH ROW EXEC
 CREATE TRIGGER sin_borrar BEFORE DELETE ON empleo.mensaje FOR EACH ROW EXECUTE FUNCTION nucleo.rechazar_borrado();
 CREATE TRIGGER sin_vaciar BEFORE TRUNCATE ON empleo.mensaje FOR EACH STATEMENT EXECUTE FUNCTION nucleo.rechazar_borrado();
 -- política aislamiento (todo) para public usando ((NOT ( SELECT nucleo.hay_puerta() AS hay_puerta)) AND (cuenta_id = ( SELECT nucleo.cuenta_actual() AS cuenta_actual))) revisando ((NOT ( SELECT nucleo.hay_puerta() AS hay_puerta)) AND (cuenta_id = ( SELECT nucleo.cuenta_actual() AS cuenta_actual)))
--- política puerta_del_negocio (todo) para coddvisor_puertas_empleo usando (negocio_id = ( SELECT nucleo.negocio_de_la_puerta() AS negocio_de_la_puerta)) revisando (negocio_id = ( SELECT nucleo.negocio_de_la_puerta() AS negocio_de_la_puerta))
+-- política puerta_del_negocio_anota (insert) para coddvisor_puertas_empleo revisando (negocio_id = ( SELECT nucleo.negocio_de_la_puerta() AS negocio_de_la_puerta))
+-- política puerta_del_negocio_lee (select) para coddvisor_puertas_empleo usando (negocio_id = ( SELECT nucleo.negocio_de_la_puerta() AS negocio_de_la_puerta))
 -- política puerta_sin_negocio (todo) para coddvisor_puertas_empleo usando ( SELECT nucleo.puerta_sin_negocio() AS puerta_sin_negocio) revisando ( SELECT nucleo.puerta_sin_negocio() AS puerta_sin_negocio)
 -- permisos de coddvisor_app: SELECT
 -- permisos de coddvisor_puertas_empleo: INSERT, SELECT, UPDATE
@@ -640,7 +644,8 @@ CREATE TRIGGER sello BEFORE INSERT OR UPDATE ON empleo.postulacion FOR EACH ROW 
 CREATE TRIGGER sin_borrar BEFORE DELETE ON empleo.postulacion FOR EACH ROW EXECUTE FUNCTION nucleo.rechazar_borrado();
 CREATE TRIGGER sin_vaciar BEFORE TRUNCATE ON empleo.postulacion FOR EACH STATEMENT EXECUTE FUNCTION nucleo.rechazar_borrado();
 -- política aislamiento (todo) para public usando ((NOT ( SELECT nucleo.hay_puerta() AS hay_puerta)) AND (cuenta_id = ( SELECT nucleo.cuenta_actual() AS cuenta_actual))) revisando ((NOT ( SELECT nucleo.hay_puerta() AS hay_puerta)) AND (cuenta_id = ( SELECT nucleo.cuenta_actual() AS cuenta_actual)))
--- política puerta_del_negocio (todo) para coddvisor_puertas_empleo usando (negocio_id = ( SELECT nucleo.negocio_de_la_puerta() AS negocio_de_la_puerta)) revisando (negocio_id = ( SELECT nucleo.negocio_de_la_puerta() AS negocio_de_la_puerta))
+-- política puerta_del_negocio_cambia (update) para coddvisor_puertas_empleo usando (negocio_id = ( SELECT nucleo.negocio_de_la_puerta() AS negocio_de_la_puerta)) revisando (negocio_id = ( SELECT nucleo.negocio_de_la_puerta() AS negocio_de_la_puerta))
+-- política puerta_del_negocio_lee (select) para coddvisor_puertas_empleo usando (negocio_id = ( SELECT nucleo.negocio_de_la_puerta() AS negocio_de_la_puerta))
 -- política puerta_sin_negocio (todo) para coddvisor_puertas_empleo usando ( SELECT nucleo.puerta_sin_negocio() AS puerta_sin_negocio) revisando ( SELECT nucleo.puerta_sin_negocio() AS puerta_sin_negocio)
 -- permisos de coddvisor_app: SELECT
 -- permisos de coddvisor_puertas_empleo: INSERT, SELECT, UPDATE
@@ -683,7 +688,8 @@ CREATE TRIGGER sello BEFORE INSERT OR UPDATE ON empleo.postulacion_evento FOR EA
 CREATE TRIGGER sin_borrar BEFORE DELETE ON empleo.postulacion_evento FOR EACH ROW EXECUTE FUNCTION nucleo.rechazar_borrado();
 CREATE TRIGGER sin_vaciar BEFORE TRUNCATE ON empleo.postulacion_evento FOR EACH STATEMENT EXECUTE FUNCTION nucleo.rechazar_borrado();
 -- política aislamiento (todo) para public usando ((NOT ( SELECT nucleo.hay_puerta() AS hay_puerta)) AND (cuenta_id = ( SELECT nucleo.cuenta_actual() AS cuenta_actual))) revisando ((NOT ( SELECT nucleo.hay_puerta() AS hay_puerta)) AND (cuenta_id = ( SELECT nucleo.cuenta_actual() AS cuenta_actual)))
--- política puerta_del_negocio (todo) para coddvisor_puertas_empleo usando (negocio_id = ( SELECT nucleo.negocio_de_la_puerta() AS negocio_de_la_puerta)) revisando (negocio_id = ( SELECT nucleo.negocio_de_la_puerta() AS negocio_de_la_puerta))
+-- política puerta_del_negocio_anota (insert) para coddvisor_puertas_empleo revisando (negocio_id = ( SELECT nucleo.negocio_de_la_puerta() AS negocio_de_la_puerta))
+-- política puerta_del_negocio_lee (select) para coddvisor_puertas_empleo usando (negocio_id = ( SELECT nucleo.negocio_de_la_puerta() AS negocio_de_la_puerta))
 -- política puerta_sin_negocio (todo) para coddvisor_puertas_empleo usando ( SELECT nucleo.puerta_sin_negocio() AS puerta_sin_negocio) revisando ( SELECT nucleo.puerta_sin_negocio() AS puerta_sin_negocio)
 -- permisos de coddvisor_app: SELECT
 -- permisos de coddvisor_puertas_empleo: INSERT, SELECT, UPDATE

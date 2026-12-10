@@ -346,19 +346,22 @@ revoke all on function nucleo.hay_puerta() from public;
 grant execute on function nucleo.hay_puerta() to coddvisor_app, coddvisor_puertas_empleo;
 
 -- ---------------------------------------------------------------------------
--- 3. Tres políticas por tabla de la persona, cada una para quien la usa.
+-- 3. Las políticas de cada tabla de la persona, cada una para quien la usa.
 --    aislamiento, para todos: lo propio se ve solo sin ninguna puerta escrita.
---    puerta_sin_negocio y puerta_del_negocio, solo para el rol de las puertas
---    de empleo: la aplicación no nombra las funciones de la puerta.
+--    puerta_sin_negocio, para todo, y las de la puerta del negocio, una por
+--    orden (puerta_del_negocio_lee, _anota y _cambia), solo para el rol de
+--    las puertas de empleo: la aplicación no nombra las funciones de la puerta.
 -- ---------------------------------------------------------------------------
 -- contraer: la política aislamiento de las nueve tablas de la persona pierde
 -- la rama de la puerta firmada (nucleo.puerta_abierta) y exige que no haya
--- ninguna puerta escrita; la puerta pasa a dos políticas nuevas, solo para
+-- ninguna puerta escrita; la puerta pasa a políticas nuevas, solo para
 -- coddvisor_puertas_empleo. Una política solo se cambia en una migración: es
 -- seguridad, no un dato del negocio.
 do $$
 declare
   v_tabla text;
+  v_ordenes text[];
+  v_orden text;
 begin
   foreach v_tabla in array array['perfil_postulante', 'silencio', 'operacion_de_persona', 'postulacion', 'mensaje',
                                  'entrevista', 'postulacion_evento', 'celular_visto', 'bloqueo'] loop
@@ -370,13 +373,34 @@ begin
       'create policy puerta_sin_negocio on empleo.%I for all to coddvisor_puertas_empleo
          using ((select nucleo.puerta_sin_negocio())) with check ((select nucleo.puerta_sin_negocio()))', v_tabla);
   end loop;
-  -- Las seis que usan las puertas del negocio: cada fila dice su negocio.
-  foreach v_tabla in array array['postulacion', 'mensaje', 'entrevista', 'postulacion_evento', 'celular_visto',
-                                 'bloqueo'] loop
-    execute pg_catalog.format(
-      'create policy puerta_del_negocio on empleo.%I for all to coddvisor_puertas_empleo
-         using (negocio_id = (select nucleo.negocio_de_la_puerta()))
-         with check (negocio_id = (select nucleo.negocio_de_la_puerta()))', v_tabla);
+  -- Las seis que usan las puertas del negocio: cada fila dice su negocio. Una
+  -- política por orden, solo las que usan las diez puertas del negocio: leen
+  -- las seis; anotan mensajes, entrevistas, pasos y celulares vistos;
+  -- cambian postulaciones y entrevistas. Un bloqueo solo lo leen, y una
+  -- postulación nunca la crean: una puerta con un error no levanta el bloqueo
+  -- que puso la persona ni postula en nombre de nadie. Una orden nueva para
+  -- una puerta nueva es otra migración.
+  for v_tabla, v_ordenes in
+    select t.tabla, t.ordenes from (values
+      ('postulacion', array['select', 'update']),
+      ('mensaje', array['select', 'insert']),
+      ('entrevista', array['select', 'insert', 'update']),
+      ('postulacion_evento', array['select', 'insert']),
+      ('celular_visto', array['select', 'insert']),
+      ('bloqueo', array['select'])) t(tabla, ordenes)
+  loop
+    foreach v_orden in array v_ordenes loop
+      execute pg_catalog.format(
+        'create policy %I on empleo.%I for %s to coddvisor_puertas_empleo %s',
+        case v_orden when 'select' then 'puerta_del_negocio_lee' when 'insert' then 'puerta_del_negocio_anota'
+                     else 'puerta_del_negocio_cambia' end,
+        v_tabla, v_orden,
+        case v_orden
+          when 'select' then 'using (negocio_id = (select nucleo.negocio_de_la_puerta()))'
+          when 'insert' then 'with check (negocio_id = (select nucleo.negocio_de_la_puerta()))'
+          else 'using (negocio_id = (select nucleo.negocio_de_la_puerta()))
+                with check (negocio_id = (select nucleo.negocio_de_la_puerta()))' end);
+    end loop;
   end loop;
 end
 $$;

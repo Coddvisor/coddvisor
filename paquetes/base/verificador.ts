@@ -229,8 +229,9 @@ export async function revisarCatalogo(consultar: Consultar): Promise<string[]> {
   // persona lo ve su cuenta, y solo sin ninguna puerta escrita (aislamiento,
   // para todos). Una puerta firmada lo deja ver solo al rol de las puertas de
   // su esquema: la sin negocio, todo (puerta_sin_negocio); la del negocio,
-  // las filas de su negocio (puerta_del_negocio, solo en las tablas que
-  // guardan su negocio). Ninguna otra política.
+  // las filas de su negocio, solo en las tablas que guardan su negocio y con
+  // una política por orden (puerta_del_negocio_lee, _anota y _cambia; cuáles
+  // lleva cada tabla lo decide su migración). Ninguna otra política.
   const aislamientoDePersona =
     "((NOT ( SELECT nucleo.hay_puerta() AS hay_puerta)) AND (cuenta_id = ( SELECT nucleo.cuenta_actual() AS cuenta_actual)))";
   const puertaSinNegocio = "( SELECT nucleo.puerta_sin_negocio() AS puerta_sin_negocio)";
@@ -255,11 +256,20 @@ export async function revisarCatalogo(consultar: Consultar): Promise<string[]> {
        and not ${politica("puerta_sin_negocio", rolDePuertas, puertaSinNegocio)}`,
     "no tiene la política puerta_sin_negocio de la clase persona, solo para el rol de las puertas de su esquema",
   );
+  // Leer filtra lo que ve (using), anotar lo que escribe (with check), y
+  // cambiar, las dos cosas.
   await regla(
-    `select ${NOMBRE} as donde ${registradas}
-     join pg_policy p on p.polrelid = c.oid and p.polname = 'puerta_del_negocio'
-     where t.clase = 'persona' and not ${politica("puerta_del_negocio", rolDePuertas, puertaDelNegocio)}`,
-    "su política puerta_del_negocio no es la de la clase persona: solo para el rol de las puertas de su esquema, con el negocio de la fila",
+    `select ${NOMBRE} || ' (' || p.polname || ')' as donde ${registradas}
+     join pg_policy p on p.polrelid = c.oid and p.polname like 'puerta\\_del\\_negocio%'
+     where t.clase = 'persona'
+       and not (p.polpermissive and p.polroles = ${rolDePuertas}
+                and (p.polname::text, p.polcmd::text) in
+                    (('puerta_del_negocio_lee', 'r'), ('puerta_del_negocio_anota', 'a'), ('puerta_del_negocio_cambia', 'w'))
+                and pg_get_expr(p.polqual, p.polrelid) is not distinct from
+                    (case when p.polcmd in ('r', 'w') then '${puertaDelNegocio}' end)
+                and pg_get_expr(p.polwithcheck, p.polrelid) is not distinct from
+                    (case when p.polcmd in ('a', 'w') then '${puertaDelNegocio}' end))`,
+    "no es una política de la puerta del negocio de la clase persona: lee, anota o cambia, cada una para su orden, solo para el rol de las puertas de su esquema y con el negocio de la fila",
   );
   for (const f of await consultar<{ donde: string; otras: string }>(
     `select ${NOMBRE} as donde, string_agg(p.polname, ', ' order by p.polname) as otras
@@ -267,7 +277,8 @@ export async function revisarCatalogo(consultar: Consultar): Promise<string[]> {
      left join nucleo.tabla_registrada t on t.esquema = n.nspname and t.tabla = c.relname
      where ${PROPIO("n")}
        and p.polname <> 'aislamiento'
-       and not (t.clase = 'persona' and p.polname in ('puerta_sin_negocio', 'puerta_del_negocio'))
+       and not (t.clase = 'persona' and p.polname in ('puerta_sin_negocio', 'puerta_del_negocio_lee',
+                                                       'puerta_del_negocio_anota', 'puerta_del_negocio_cambia'))
      group by 1`,
   )) {
     faltas.push(`${f.donde}: tiene políticas de más (${f.otras})`);

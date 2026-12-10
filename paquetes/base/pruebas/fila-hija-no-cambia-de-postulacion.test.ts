@@ -44,29 +44,30 @@ beforeAll(async () => {
   await enNegocio(db, a, () => leer(db, [y.id]));
 
   // Una puerta de prueba como las de verdad: abre la puerta del negocio
-  // firmado y cambia la postulación de un mensaje.
+  // firmado y cambia la postulación de una entrevista, que las puertas del
+  // negocio sí pueden cambiar.
   await db.exec(`set role ${MIGRADOR}`);
   try {
     await db.exec(`
-      create function empleo.prueba_mover_mensaje(p_mensaje uuid, p_postulacion uuid) returns integer
+      create function empleo.prueba_mover_entrevista(p_entrevista uuid, p_postulacion uuid) returns integer
       language plpgsql security definer set search_path = '' as $$
       declare
         v_n integer;
       begin
-        perform nucleo.abrir_puerta('empleo.prueba_mover_mensaje');
-        update empleo.mensaje set postulacion_id = p_postulacion where id = p_mensaje;
+        perform nucleo.abrir_puerta('empleo.prueba_mover_entrevista');
+        update empleo.entrevista set postulacion_id = p_postulacion where id = p_entrevista;
         get diagnostics v_n = row_count;
         perform nucleo.cerrar_puerta();
         return v_n;
       end $$`);
     await db.query("select nucleo.preparar_puerta($1::regprocedure)", [
-      "empleo.prueba_mover_mensaje(uuid,uuid)",
+      "empleo.prueba_mover_entrevista(uuid,uuid)",
     ]);
   } finally {
     await db.exec("reset role");
   }
   await db.exec(
-    "grant execute on function empleo.prueba_mover_mensaje(uuid,uuid) to coddvisor_app",
+    "grant execute on function empleo.prueba_mover_entrevista(uuid,uuid) to coddvisor_app",
   );
 }, 180_000);
 afterAll(async () => {
@@ -106,29 +107,21 @@ describe("RNF-SEG-01: una fila hija tiene la cuenta de su postulación o ninguna
     });
   }
 
-  it("RNF-SEG-01: la puerta de A no puede pasar el mensaje de X a la conversación de Y, donde A lo lee", async () => {
-    const mensaje = (
-      await db.query<{ id: string }>(
-        "select id from empleo.mensaje where postulacion_id = $1 and texto = $2",
-        [x.id, x.mensaje],
-      )
-    ).rows[0]?.id as string;
-    assert.isString(mensaje, "control: X escribió su mensaje");
+  it("RNF-SEG-01: la puerta de A no puede pasar la entrevista aceptada de X a la postulación de Y (CV001), donde A recibiría el celular de Y", async () => {
+    const entrevista = await unaDeX("entrevista");
     const r = await comoNegocio(db, a, async () => {
-      const codigo = await codigoDeError(db, "select empleo.prueba_mover_mensaje($1, $2)", [
-        mensaje,
+      const codigo = await codigoDeError(db, "select empleo.prueba_mover_entrevista($1, $2)", [
+        entrevista,
         y.id,
       ]);
       await db.exec("reset role");
-      const enY = await db.query<{ texto: string; cuenta_id: string }>(
-        "select texto, cuenta_id from empleo.mensaje where postulacion_id = $1",
+      const enY = await db.query<{ id: string }>(
+        "select id from empleo.entrevista where postulacion_id = $1",
         [y.id],
       );
       return { codigo, enY: enY.rows };
     });
-    assert.isNotNull(
-      r.codigo,
-      `la conversación de Y (cuenta ${y.cuenta}) quedó con ${JSON.stringify(r.enY)}: el texto y la cuenta de X`,
-    );
+    assert.strictEqual(r.codigo, "CV001");
+    assert.deepEqual(r.enY, [], "la postulación de Y quedó con la entrevista de X");
   });
 });
