@@ -2,6 +2,7 @@
 
 Autor: FE
 Fecha: 2026-12-10
+Aprobó: FE, 2026-12-10
 
 El día que Talento abra, Rosa y quien busca trabajo encuentran en la web real
 las pantallas de la maqueta aprobada. La web no pierde nada de lo que ya hace.
