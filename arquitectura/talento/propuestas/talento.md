@@ -1203,13 +1203,15 @@ Productos del Reino Unido, 2023).
   fundador lo pide.
 - Revisar de nuevo el RUC cada día contra el padrón: si pasa a baja o no
   habido, sus avisos se pausan.
-- **Propuesta del 10-dic-2026, por decidir: pruebas gratuitas que suben de
-  nivel** ([talento-verificacion-gratuita.md](talento-verificacion-gratuita.md)).
+- **Pruebas gratuitas que suben de nivel, propuesta del 10-dic-2026**
+  ([talento-verificacion-gratuita.md](talento-verificacion-gratuita.md)).
   Los cuatro filtros prueban que los datos cuadran, no que quien escribe
   maneje el negocio. Con RUC suma la Ficha RUC que SUNAT firma, enviada por
   el dueño con su propia clave, y la firma opcional con DNI electrónico, que
   no guarda el DNI. Sin RUC, el equipo aprueba con dos señales. Ninguna pide
-  la Clave SOL, foto del DNI ni selfie.
+  la Clave SOL, foto del DNI ni selfie. **Decidido el 10-dic-2026: la Ficha
+  RUC es obligatoria, con un mes de plazo; si vence, los avisos del negocio se
+  pausan hasta que la envíe.** Lo demás sigue por decidir.
 
 ## El lugar y las opciones del aviso
 

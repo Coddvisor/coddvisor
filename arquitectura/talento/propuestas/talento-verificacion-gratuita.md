@@ -1,9 +1,11 @@
 # Talento: pruebas gratuitas de que quien publica maneja el negocio
 
-Estado: **propuesta para decidir**. Fecha: 10-dic-2026. El prototipo ya la
-muestra (`prototipos/talento/`, «Qué probar», paso de las pruebas que suben de
-nivel). Unirla a `main` publica el prototipo en talento.coddvisor.com, así que
-la decisión es de quien une.
+Estado: **en parte decidida**. Fecha: 10-dic-2026. La primera versión se unió
+con #333. El mismo día se decidió que **la Ficha RUC es obligatoria, con un mes
+de plazo**, y que al vencer se pausan los avisos («La Ficha RUC, obligatoria»,
+abajo). Lo demás sigue por decidir. El prototipo ya lo muestra
+(`prototipos/talento/`, «Qué probar», pasos 38 a 42). Unir a `main` publica el
+prototipo en talento.coddvisor.com.
 
 Completa «Verificación del negocio» de [talento.md](talento.md) y la tabla
 «Verificación: qué se suma» de [talento-negocio.md](talento-negocio.md). No
@@ -65,7 +67,7 @@ quita los cuatro filtros.
 | Nivel | Qué se pide | Insignia | Qué prueba y qué no |
 |---|---|---|---|
 | 1. Los cuatro filtros (hoy) | RUC activo y habido, celular confirmado, primer aviso leído, reportes | «RUC activo y habido» | Que los datos cuadran. No que quien publica maneje el RUC |
-| 2. Ficha RUC | El dueño entra a SUNAT con su clave, pide el reporte de su Ficha RUC y la envía por correo, desde SUNAT, a una dirección de un solo uso que le da Coddvisor | «Ficha RUC enviada desde SUNAT» | Que quien publica entra a SUNAT con la clave del negocio. No quién es: la puede enviar su contador |
+| 2. Ficha RUC, **obligatoria con un mes de plazo** | El dueño entra a SUNAT con su clave, pide el reporte de su Ficha RUC y la envía por correo, desde SUNAT, a una dirección de un solo uso que le da Coddvisor | «Ficha RUC enviada desde SUNAT» | Que quien publica entra a SUNAT con la clave del negocio. No quién es: la puede enviar su contador |
 | 3. Firma con DNI electrónico (opcional) | Firma con su DNI electrónico una declaración corta con un código del momento | «Firmó con DNI electrónico» | Que el titular (RUC 10) o un representante (RUC 20, según la Ficha) firmó que publica por el negocio |
 
 Cómo se revisa cada uno, sin guardar de más:
@@ -80,6 +82,37 @@ Cómo se revisa cada uno, sin guardar de más:
   descarta después de comparar, y queda solo «firmó el titular» o «firmó un
   representante», con la fecha. Así se cumple lo decidido el 1-dic-2026: no
   se pide ni se guarda el DNI.
+
+### La Ficha RUC, obligatoria
+
+Decidido el 10-dic-2026, al revisar esta propuesta después de #333: **todo
+negocio con RUC envía su Ficha RUC, y tiene un mes para hacerlo.** La firma con
+DNI electrónico sigue siendo opcional, porque solo la tiene una minoría.
+
+| Regla | Cómo funciona |
+|---|---|
+| El plazo | 30 días desde que el negocio verificó su RUC. Quien ya estaba verificado cuando empezó la regla cuenta sus 30 días desde ese día. Es un dato (`diasDePlazo`) |
+| Mientras corre | Publica como hoy. Mi negocio y el inicio del negocio le muestran cuántos días le quedan, y en la última semana el aviso pasa a urgente (`avisarDesdeDias`) |
+| Al vencer sin la Ficha | **Sus avisos se pausan**: nadie los ve ni postula. Quien ya postuló sigue esperando y el negocio le puede responder. El vencimiento de cada aviso sigue corriendo. No puede publicar, renovar ni corregir |
+| Al llegar la Ficha | Sus avisos pausados vuelven solos, sin gastar publicaciones. Los que vencieron mientras tanto quedan vencidos |
+
+Por qué pausar y no solo dejar de publicar: si quien publica es un impostor,
+sus avisos dejan de verse ese mismo día, no cuando venzan. Para el dueño de
+verdad, volver le toma los mismos 3 minutos que enviar la Ficha.
+
+Lo que queda abierto con esta regla:
+
+- **El mes de gracia es un hueco.** Durante esos 30 días, quien copió un RUC
+  puede publicar con solo los cuatro filtros. Lo frenan la lectura del primer
+  aviso y los reportes. Si hiciera falta, se puede bajar el tope de avisos
+  activos mientras corre el plazo; no se propone todavía.
+- **Quien no maneja su Clave SOL** (la tiene su contador) le pide al contador
+  que la envíe. La Ficha prueba que el negocio, o alguien con su permiso,
+  maneja el RUC.
+- **Si SUNAT no envía la Ficha por correo**, o no llega, el plazo no puede
+  castigar al negocio por una falla ajena. Antes de construir se confirma cómo
+  llega («Lo que hay que confirmar», abajo), y el equipo puede extender el
+  plazo de un negocio.
 
 ### Sin RUC
 
@@ -115,9 +148,8 @@ cada aviso y la regla de que nadie puede pedir plata.
 
 ## Qué decide quien une
 
-1. **Sumar la Ficha RUC como nivel 2 con RUC.** Recomendado: es gratis, prueba
-   posesión y el dueño no entrega su clave a nadie. Si no se aprueba, el
-   prototipo vuelve a los cuatro filtros solos.
+1. **Sumar la Ficha RUC como nivel 2 con RUC.** Decidido el 10-dic-2026:
+   obligatoria, con un mes de plazo, y al vencer se pausan los avisos (arriba).
 2. **Sumar la firma con DNI electrónico como nivel 3 opcional.** Recomendado,
    porque no guarda el DNI. Pero lee el DNI del certificado para compararlo, y
    eso roza lo decidido el 1-dic-2026 («no se pide el DNI»). Si no se aprueba,
