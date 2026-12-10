@@ -6,6 +6,9 @@ prueba», y la decisión D1 de `talento.md`. La hace el equipo. Desde el
 repositorio no se contrata, no se compra ni se despliega nada, y
 talento.coddvisor.com sigue mostrando el prototipo hasta que se cumpla toda
 «La lista para abrir» de `talento.md`. Cumplir este ensayo no la reemplaza.
+El ensayo es el primer uso real de Talento, en su propia base, con una
+apertura cerrada: solo entran las cuentas invitadas (cambio del 10-dic-2026,
+`talento.md`, «la apertura cerrada (R9)»).
 
 ## Lo que se quiere saber
 
@@ -26,8 +29,8 @@ ensayo no las repite:
 
 Las tres primeras leen las tablas y las funciones del catálogo de la base: una
 tabla o una puerta nueva entra sola en la prueba. Corren en PGlite. Falta la
-parte de RNF-SEG-01 que pide un proyecto de prueba de verdad, por el servidor
-y lo que baja al teléfono: llega con el entorno de prueba de abajo.
+parte de RNF-SEG-01 que pide la base real, por el servidor y lo que baja al
+teléfono: llega con la base de Talento de abajo, antes de invitar a nadie.
 
 ## Quién participa
 
@@ -43,103 +46,85 @@ y lo que baja al teléfono: llega con el entorno de prueba de abajo.
   con su segundo paso), para aprobar el primer aviso de cada negocio (D4).
   Quién atiende la cola lo decide un administrador del repositorio.
 
-Nadie del equipo de desarrollo participa como dueño ni como persona.
+Nadie del equipo de desarrollo participa como dueño ni como persona. El
+equipo hace el otro lado, con sus propias cuentas («El otro lado del
+ensayo», abajo), y esas sesiones no cuentan.
 
-## Las dos formas
+## Cuándo se hace
 
-Cuál toca lo dice el día del ensayo, no una preferencia:
+El ensayo se hace con personas reales y sus propias cuentas, y solo cuando se
+cumplen las tres cosas de D1: el abogado entregó el aviso de privacidad y el
+texto de consentimiento, y el banco de datos de postulantes está inscrito en
+el Registro Nacional de Protección de Datos Personales. Hasta entonces, nadie
+de fuera del equipo entra a Talento. Cada participante entra con su propia
+cuenta de Google, y lo que escribe son sus datos: se cuidan como los de
+cualquier persona de Talento, y al terminar cada uno puede pedir que lo
+olviden.
 
-1. **Con personas reales y sus propias cuentas**, solo si para entonces se
-   cumplen las tres cosas de D1: el abogado entregó el aviso de privacidad y
-   el texto de consentimiento, y el banco de datos de postulantes está
-   inscrito en el Registro Nacional de Protección de Datos Personales. Cada
-   participante entra con su propia cuenta de Google, y lo que escribe son sus
-   datos: se cuidan como los de producción, y al terminar cada persona puede
-   pedir que la olviden.
-2. **Con cuentas de prueba creadas por el equipo y datos inventados**, si
-   falta cualquiera de las tres. El equipo crea diez cuentas de Google de
-   prueba, una por participante, y les da a los participantes datos
-   inventados para escribir (un nombre, un RUC, un celular de ensayo). Nadie
-   escribe sus datos reales. Las credenciales de esas cuentas nunca entran al
-   repositorio: van en un archivo `*.local.md` o en el gestor de contraseñas
-   del equipo.
+Lo que se prueba es si las personas entienden y terminan, no sus datos.
 
-En las dos formas, los participantes son personas reales: lo que se prueba es
-si entienden y terminan, no sus datos.
+(Cambio del 10-dic-2026: antes había una segunda forma, con cuentas de prueba
+del equipo y datos inventados, para no esperar a lo legal. Se quitó con el
+entorno de prueba aparte: en la base de Talento nada se borra, y lo inventado
+quedaría para siempre junto a lo real.)
 
-## El entorno
+## La base
 
-El ensayo corre en un **entorno de prueba alojado por el mismo camino que
+El ensayo corre en la **base de Talento, por el mismo camino que
 producción**: el mismo servidor (`aplicaciones/servidor`), la misma base con
-las mismas migraciones y el mismo portero, el mismo dominio de entrada con
-Google y la misma forma de desplegar, con otra base y otras llaves. No se
-ensaya en una computadora del equipo ni en el prototipo.
+las mismas migraciones y el mismo portero, la misma entrada con Google y la
+misma forma de desplegar. Se sirve en una dirección provisional que no se
+anuncia, y solo entran las cuentas invitadas. No se ensaya en una computadora
+del equipo ni en el prototipo.
 
-Hoy ese entorno no existe. Lo construye la ronda R9
-(`../rondas/r9-entorno-de-prueba/especificacion.md`), decidida el
-8-dic-2026 (`talento.md`, «dónde corre Talento (R9)»). Lo que hace un
-administrador del repositorio:
+Hoy esa base no existe. La monta la ronda R9
+(`../rondas/r9-entorno-de-prueba/especificacion.md`), decidida el 8-dic-2026
+y cambiada el 10-dic-2026 (`talento.md`, «la apertura cerrada (R9)»). Lo que
+hace un administrador del repositorio:
 
-- Crear el proyecto de la base de prueba en una organización gratis de
-  Supabase aparte, en São Paulo. No se contrata nada: el servidor y los
-  trabajos de fondo corren en ese mismo proyecto.
-- Un subdominio de prueba y su cliente de Google para entrar.
-- Las llaves del entorno de prueba (`PORTERO_LLAVE`, `AUTENTICACION_SECRETO`,
+- Crear el proyecto de la base de Talento en la organización de Supabase del
+  plan Pro, en São Paulo. Suma unos USD 10 al mes, por confirmar en la
+  factura. El servidor y los trabajos de fondo corren en ese mismo proyecto.
+- La dirección provisional y su cliente de Google para entrar.
+- Las llaves de Talento (`PORTERO_LLAVE`, `AUTENTICACION_SECRETO`,
   `SEGUNDO_PASO_LLAVE` y las demás de `aplicaciones/servidor/src/entorno.ts`),
-  fuera del repositorio.
-- Marcar la base como de prueba, una sola vez, al crearla:
-  `ALTER DATABASE <nombre> SET coddvisor.entorno = 'prueba';`. Sin esa marca,
-  el guion de los datos inventados se niega a correr. La base de producción
-  nunca la lleva.
+  fuera del repositorio. Las de Supabase, limitadas a ese proyecto.
 - Sembrar el Perú (`sembrarPeru`, de `@coddvisor/pais-pe`) con quien migra.
 - Dar de alta, en `control.equipo_coddvisor`, a quien atiende la cola, con su
   app de códigos.
-- Dar el alta permitida a las diez cuentas de los participantes.
-- **La consulta del RUC es real** (decidido el 8-dic-2026): el entorno
-  coteja el RUC con el padrón de SUNAT del día. Los dueños de la forma 2
-  escriben un RUC que empieza con 99, que vale solo en una base marcada de
-  prueba (RF-TAL-04).
+- Invitar a las cuentas del equipo que hacen el otro lado y, cuando esté lo
+  legal, a las diez cuentas de los participantes.
+- **La consulta del RUC es real** (decidido el 8-dic-2026): Talento coteja el
+  RUC con el padrón de SUNAT del día. Cada dueño escribe el RUC de su
+  negocio.
 
-**La marca, las altas y el SQL a mano.** CLAUDE.md, regla 5, dice que nadie
-ejecuta SQL a mano en una base real. La base de prueba cuenta como real
-(decidido el 8-dic-2026): la marca y las altas van por un flujo revisado
-(una migración o un guion con su prueba), que construye R9. Hasta entonces,
-nadie las pone.
+**Las invitaciones y el SQL a mano.** CLAUDE.md, regla 5, dice que nadie
+ejecuta SQL a mano en una base real. La base de Talento lo es desde el primer
+día: las invitaciones y quien atiende la cola van por un flujo revisado (un
+guion con su prueba), que construye R9. Hasta entonces, nadie las pone.
 
-## Los datos inventados del entorno
+## El otro lado del ensayo
 
 Para que cada sesión funcione sola, aunque los dueños y las personas vengan
-en días distintos, el entorno tiene un «otro lado» ya sembrado: cinco negocios
-de ensayo, cada uno con su primer aviso, y cinco personas de ensayo con su
-perfil. Todo es inventado: los correos son de `example.com`, los RUC empiezan
-con 99 (ningún RUC del Perú lo hace) y los celulares con 900 0000. Están en
-`aplicaciones/servidor/src/ensayo-datos.json`.
+en días distintos, el equipo hace el otro lado con sus propias cuentas de
+Google y sus negocios reales. Nada es inventado:
 
-Los siembra un guion, por las puertas de la aplicación y con el portero, como
-lo haría el servidor:
+- Un negocio del equipo publica un aviso para el ensayo, con su RUC, y el
+  aviso dice en su texto que es del ensayo. Las personas que participan
+  postulan ahí, y el equipo les propone la entrevista apenas postulan.
+- Integrantes del equipo postulan a los avisos de los dueños que participan,
+  después de su primera sesión. Así el dueño que vuelve a revisar tiene
+  postulaciones aunque las personas vengan otro día. Cada postulación que el
+  dueño abre le gasta una de sus lecturas del día: el facilitador se lo dice
+  antes.
+- Quien atiende la cola aprueba el primer aviso de cada negocio antes de la
+  sesión que lo necesita, y así ensaya también D4.
+- Al cerrar el ensayo, el aviso del equipo se cierra y cada integrante que
+  postuló pide que lo olviden (RF-TAL-16). Así se comprueba olvidar en la
+  base real.
 
-```sh
-BASE_DE_DATOS_URL_DEL_ENSAYO=… PORTERO_LLAVE=… pnpm --filter @coddvisor/servidor sembrar-ensayo
-```
-
-- Solo corre contra una base marcada de prueba, con la marca puesta en la base
-  y no en la sesión. Ante cualquier otra se niega antes de escribir nada
-  (`aplicaciones/servidor/pruebas/ensayo.test.ts`).
-- Se puede repetir: no siembra nada dos veces, y salta a quien ya pidió que
-  lo olviden.
-- Con `CORREOS_DE_LOS_DUENOS_DEL_ENSAYO` (cinco correos separados por comas,
-  de cinco cuentas de Google de prueba del equipo), cada dueño de ensayo toma
-  el suyo y el equipo puede entrar como él. Sin esa variable, los dueños de
-  ensayo tienen correos de `example.com` y nadie puede entrar como ellos.
-- Los cinco avisos quedan esperando al equipo. Quien atiende la cola los
-  aprueba desde la cola antes de la primera sesión, y así ensaya también D4.
-- Con `--postular`, cada persona de ensayo postula a cada aviso a la vista,
-  también a los que publicaron los dueños que participan. Se corre después de
-  cada sesión de dueños, para que el dueño que vuelve a revisar tenga
-  postulaciones aunque las personas vengan otro día. Solo salta lo que la
-  regla rechaza (el cupo lleno, la edad); cualquier otro error lo detiene. En
-  la forma 1, cada postulación inventada que el dueño real abre le gasta una
-  de sus lecturas del día: el facilitador se lo dice antes.
+(Cambio del 10-dic-2026: antes, un guion sembraba cinco negocios y cinco
+personas inventados, con RUC que empezaban con 99. Ese guion se borra en R9.)
 
 ## El aparato de referencia
 
@@ -171,8 +156,8 @@ después, una vuelta de 15):
 
 **Persona que busca trabajo** (una sesión de unos 25 minutos):
 
-1. «Entre a Coddvisor Talento con la cuenta que le dimos y busque un trabajo
-   de lo suyo cerca de su casa.»
+1. «Entre a Coddvisor Talento con su cuenta de Google y busque un trabajo de
+   lo suyo cerca de su casa.»
 2. «Postule al que más le guste.» Termina cuando la postulación queda
    enviada, con su perfil y su consentimiento.
 3. «Le llegó una invitación a una entrevista. Mire cuándo y dónde es, y
@@ -180,10 +165,8 @@ después, una vuelta de 15):
 4. «Escríbale al negocio que llegará cinco minutos tarde.» Termina cuando el
    mensaje sale.
 
-Para la tarea 3 de la persona, el facilitador le pide postular a un aviso de
-los negocios de ensayo, y el equipo, que entra como ese dueño de ensayo con
-su cuenta de Google de prueba (`CORREOS_DE_LOS_DUENOS_DEL_ENSAYO`), propone la
-entrevista apenas ella postula.
+Para la tarea 3 de la persona, el facilitador le pide postular al aviso del
+negocio del equipo, y el equipo propone la entrevista apenas ella postula.
 
 ## Cómo se mide «lo terminan al menos 4 de 5»
 
@@ -204,8 +187,7 @@ entrevista apenas ella postula.
 En el repositorio solo va lo que no dice quién es la persona. Una nota por
 sesión, en `arquitectura/reports/ensayo-de-salida-talento/`, con:
 
-- el lado (dueño o persona), un número de participante (D1 a D5, P1 a P5) y
-  la forma del ensayo (cuentas propias o de prueba);
+- el lado (dueño o persona) y un número de participante (D1 a D5, P1 a P5);
 - cada tarea: terminada o no, cuántos minutos tomó y dónde se detuvo;
 - lo que dijo en voz alta que muestra una duda, sin su nombre ni nada que lo
   reconozca;
@@ -216,8 +198,8 @@ sesión, en `arquitectura/reports/ensayo-de-salida-talento/`, con:
 **Nunca en el repositorio**: nombres, correos, celulares, fotos, videos, el
 nombre de su negocio, su RUC ni su barrio. Eso, si hace falta guardarlo, va en
 un archivo `*.local.md`, que el repositorio ignora, o en la carpeta privada
-del equipo, y se borra al cerrar el ensayo. Con personas reales, se les dice
-antes qué se anota y para qué, y pueden irse en cualquier momento.
+del equipo, y se borra al cerrar el ensayo. A cada participante se le dice
+antes qué se anota y para qué, y puede irse en cualquier momento.
 
 Al final, una nota de cierre en la misma carpeta suma los dos lados («dueños:
 4 de 5; personas: 5 de 5»), la lista de lo que hay que corregir y si la ola
