@@ -82,6 +82,7 @@ revisión antes de usarse en un aviso.
 | `nucleo.js` | El estado, las rutas, el armazón, las capas y la barra de la maqueta |
 | `persona.js` | Las pantallas de quien visita y de quien busca trabajo |
 | `negocio.js` | Las pantallas de quien contrata y el cartel |
+| `../talento/gato-error.js` | El gato de «Una página que no existe» (`#no-existe`). Es de producción: la maqueta lo carga de allí para que haya un solo gato |
 
 Las letras vienen de `marca/fuentes/`. Lo único que se carga de afuera es la
 librería `qrcode-generator`, de cdnjs, que dibuja el código del cartel. Sin

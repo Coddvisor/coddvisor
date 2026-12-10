@@ -985,6 +985,17 @@ window.TALENTO_DATOS = {
     sitio: { texto: 'El sitio de Coddvisor', corto: 'Coddvisor', href: '#/sitio' },
   },
 
+  // Una página que no existe: una dirección que no está en el servidor (404.html, que arma
+  // empaquetar.py) o una ruta que no está dentro de Talento. No culpa a la persona: lo más
+  // probable es un enlace que llegó cortado por WhatsApp o una letra de más. El diseño es el de
+  // la maqueta (prototipos/talento-rediseno, la ruta #no-existe).
+  noExiste: {
+    titulo: 'Esta página no existe',
+    texto: 'Puede que el enlace le haya llegado cortado o que a la dirección le sobre una letra. Los avisos siguen en su lugar.',
+    verAvisos: 'Ver los avisos',
+    nota: 'Si un negocio le mandó este enlace, pídale que se lo vuelva a enviar.',
+  },
+
   // Qué ve cada quien y cuándo. La tabla que ve el dueño sale de aquí, y la regla que la
   // cumple es ubicacion.verExactaDesde: si una cambia, se cambia la otra.
   quienVe: {

@@ -65,6 +65,15 @@ Deja `prototipos/talento/dist/`, que Git no sube. La página lleva su versión
 `coddvisor-version` y en `dist/version.txt`: así se ve qué está publicado y si
 coincide con `main`.
 
+**Una dirección que no existe tiene su página.** Desde el 9-dic-2026,
+`empaquetar.py` arma también `dist/404.html`: la misma página de Talento, con su
+cabecera y su pie, que muestra «Esta página no existe» y el gato de la página de
+error del sitio. Cloudflare la sirve con estado 404 a quien entra a una
+dirección que no está (`"not_found_handling": "404-page"` en `wrangler.jsonc`).
+Antes respondía 404 con la página en blanco. Dentro de Talento, una ruta que no
+existe (`#/algo`) muestra la misma vista. La revisa
+`sistema/herramientas/pagina-de-error-de-talento.test.mjs`.
+
 **El zip para subir a mano sale solo desde `main` al día.** Decidido el
 1-dic-2026, para que ninguna sesión pise el trabajo de otra con una versión
 vieja. `empaquetar.py` arma `talento-coddvisor-<commit>.zip` solo si:
@@ -614,10 +623,11 @@ a lado, estilos calculados y las reglas viejas que todavía entran en la vitrina
 | `ubigeo.js` | Los 25 departamentos, 196 provincias y 1 874 distritos del Perú con su código de ubigeo (INEI, copia de 2016: faltan los distritos nuevos). |
 | `almacen.js` | El estado, los datos de ejemplo y las reglas que corren solas (vencer avisos, cerrar lo no respondido, la cifra de respuesta y el resumen de opiniones). |
 | `app.js` | Las pantallas y lo que hace cada botón. |
+| `gato-error.js` | El gato de la página que no existe: persigue un ovillo, se duerme y se va detrás de una luciérnaga. Es la escena de la página de error del sitio; la maqueta carga este mismo archivo. Con «reducir movimiento», duerme quieto. |
 | `ritmo.css` | El ritmo de color del sitio: la página se queda clara y alterna franjas oscuras (barra de prueba, cabecera, pie, plan recomendado) con otras claras y de hielo. Se carga al final y solo afina; con `data-tema="claro"` en `<html>` no sigue el modo oscuro del teléfono, igual que el sitio. |
 | `estilo.css` | El aspecto, con las medidas y los colores de la marca. |
 | `vitrina.css` | La portada y la lista de avisos con el diseño de la maqueta: la copia de sus reglas y lo que solo producción necesita (vea «La vitrina», arriba). |
-| `empaquetar.py` | Arma la carpeta y el zip para subir a Cloudflare. |
+| `empaquetar.py` | Arma la carpeta y el zip para subir a Cloudflare, con la página de error (`404.html`). |
 | `wrangler.jsonc` | Lo que lee Cloudflare para publicar `dist/` en el Worker `coddvisor-talento` («Publicarlo»). |
 
 Para el prototipo, los textos de las pantallas están en `app.js`. En el módulo

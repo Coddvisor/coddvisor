@@ -340,6 +340,17 @@ nada sube, baja ni se encoge: el principal presionado toma un tono más hondo.
 (Cambio del 6-dic-2026: antes, la regla no hablaba del movimiento y los
 tiempos vivían solo en la skill de diseño.)
 
+Una excepción, para el adorno de una página pública: una escena que no pide
+nada a la persona (por ejemplo, el gato de la página de error de Talento) puede
+moverse sola y durar más de 200 ms, con tres condiciones. Se detiene cuando
+sale de la vista o la persona cambia de pestaña, para no gastar batería. Con
+«reducir movimiento» queda quieta, en una pose que se entiende sin moverse. Y si
+su archivo no carga, la página sale igual, sin ella. Solo mueve la posición y la
+opacidad, nunca el ancho, el alto ni los márgenes, y ningún botón, enlace o
+campo se mueve por ella. Las pantallas del sistema, donde la persona trabaja,
+siguen con la regla de arriba sin excepción. (Cambio del 10-dic-2026, decisión
+de la fundadora: antes, nada se movía sin que la persona lo pidiera.)
+
 **EX-18. Se lee y se toca sin esfuerzo.** Contraste según WCAG 2.2 nivel AA.
 Un estado nunca depende solo del color: lleva ícono y texto. Los colores de
 estado (correcto, aviso, error) solo marcan un estado: nunca pintan un botón,
