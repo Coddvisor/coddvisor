@@ -50,10 +50,10 @@ ordena o cambia lo que hace, nunca los dos.
   borrar filas, y repetirla no cambia nada. `aplicaciones/servidor/src/trabajos.ts`
   la corre con las demás. Necesita: T5. Cumple: RF-TAL-25. Hecho cuando: la
   prueba de los 2 años pasa, y una corrida repetida no anota nada. (hecha por FE, 2026-12-11)
-- [ ] T7 La carrera `aplicaciones/servidor/pruebas/carreras/decidir-a-la-vez.test.ts`:
+- [x] T7 La carrera `aplicaciones/servidor/pruebas/carreras/decidir-a-la-vez.test.ts`:
   dos personas deciden el mismo caso; vale la primera, la otra recibe 409 y
   queda una sola anotación de decisión. Necesita: T5. Cumple: RF-TAL-06,
-  RF-TAL-25. Hecho cuando: pasa en PostgreSQL de verdad.
+  RF-TAL-25. Hecho cuando: pasa en PostgreSQL de verdad. (hecha por FE, 2026-12-11)
 - [x] T8 Si la tarea T40 de R9 ya está en `main`: preparar la base suma el rol
   de cada persona del equipo, con su prueba. Si no, esta tarea se cierra
   diciendo que lo hará T40. Necesita: T2. Cumple: RF-TAL-25. Hecho cuando: la
