@@ -2,8 +2,8 @@
 
 Autor: FE
 Fecha: 2026-12-10
-Cumple: RF-NEG-12, RF-TAL-06, RNF-SEG-01
-Aprobó: FE, 2026-12-10
+Cumple: RF-NEG-12, RF-TAL-06, RF-TAL-25, RNF-SEG-01
+Aprobó: FE, 2026-12-11
 
 ## Para qué
 
@@ -71,6 +71,7 @@ leer la cola de Talento.
   persona al equipo, no qué ve. RF-TAL-06 se cambia en la misma solicitud: la
   lista tiene un piso fijo que cambia un administrador del repositorio, y se
   suma lo que entra por un pedido aceptado.
+- RF-TAL-25: quién ve el panel del equipo. Esta función cambia esa regla: se puede sumar a quien ya es del equipo en otro sistema por un pedido aceptado, y solo con los roles de solo cifras o de revisar. El de administrar y el piso solo cambian por el flujo revisado.
 - RNF-SEG-01: un negocio nunca ve datos de otro. Aquí se cumple porque esta vía existe solo para el equipo de Coddvisor: ningún negocio trae integrantes de otro.
 
 ## Fuera de alcance
@@ -80,6 +81,7 @@ leer la cola de Talento.
 - Los equipos de negocios clientes. Traer a un integrante de otro negocio diría
   que esa persona trabaja allí: una fuga entre clientes.
 - Traducir roles de un sistema a otro de forma automática.
+- Dar por pedido el rol de administrar: solo lo da el flujo revisado de un administrador del repositorio.
 - Dar acceso sin que una persona lo decida: ningún pedido se acepta solo.
 - Cambiar lo que ve el equipo en Talento (D4: no ve postulaciones, salvo las de
   un aviso reportado).
@@ -114,3 +116,4 @@ Ninguna.
 - ¿Cuánto se guardan las anotaciones? Mientras la persona sea del equipo y 2 años después; es un número que cambia un administrador. FE, 2026-12-10.
 - Qué roles ofrece el sistema que no tiene equipo propio: se resuelve en el plan, con el catálogo de roles de cada destino. FE, 2026-12-10.
 - Cambios al planear (FE, 2026-12-11): RNF-SEG-01 se cita solo por el caso de los negocios; la persona da el segundo paso al aceptar si ya tiene su app, o la anota si no la tiene; RF-NEG-12 pierde la salvedad «salvo que su rol allí lo permita» y no admite cadenas; la retención de 2 años deja los pedidos en `eliminado` sin rol de origen y las anotaciones solo con números.
+- Cambio de plan (FE, 2026-12-11), al empezar a implementar: R13 (el panel del equipo) ya tiene su plan aprobado y crea el catálogo de roles del equipo y `equipo_puede(parte)`. Esta función se construye encima de R13 y después de su primera solicitud, y no crea otro catálogo. RF-TAL-25 decía que nadie se suma desde el panel; se cambia (a aprobar por la fundadora) para permitir el pedido aceptado por las dos partes con solo cifras o revisar. El rol de administrar queda solo para el flujo revisado.
