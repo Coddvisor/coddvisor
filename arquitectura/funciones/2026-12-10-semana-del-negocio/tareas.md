@@ -41,10 +41,10 @@ muestra.
   total que no se retira, dos sedes con «9 de 12», y bajar el umbral a mitad
   de semana. Necesita: T1. Cumple: RF-CST-03. Hecho cuando: corren y fallan
   como falla esperada. (hecha por DR, 2026-12-11)
-- [ ] T5 `evaluarSemana` y `umbralDeLaSemana`, puras, con el calendario
+- [x] T5 `evaluarSemana` y `umbralDeLaSemana`, puras, con el calendario
   efectivo (días de atención día por día, neutros y extras) y el umbral
   vigente al último día de la semana. Necesita: T3, T4. Cumple: RF-CST-03,
-  RNF-CFG-01. Hecho cuando: las pruebas de T4 pasan sin marca.
+  RNF-CFG-01. Hecho cuando: las pruebas de T4 pasan sin marca. (hecha por DR, 2026-12-11)
 - [ ] T6 `reconocimientosVisibles(negocio, persona)` y su prueba: el ajuste
   del negocio, el de la persona y la bandera que espera la constancia legal.
   Necesita: T1. Cumple: RF-CST-07, RF-CST-09. Hecho cuando: con la bandera
