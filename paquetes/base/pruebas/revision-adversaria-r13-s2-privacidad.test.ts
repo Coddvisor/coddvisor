@@ -3,19 +3,7 @@
 import type { PGlite } from "@electric-sql/pglite";
 import { afterAll, assert, beforeAll, describe, it } from "vitest";
 import { baseMigrada, codigoDeError, comoRol, comoSuperusuario } from "./apoyo.ts";
-import {
-  avisoVisible,
-  type Equipo,
-  enEquipo,
-  enNegocio,
-  equipo,
-  leer,
-  negocioNuevo,
-  personaConPerfil,
-  postularComo,
-  responder,
-  sembrarTalento,
-} from "./talento.ts";
+import { type Equipo, enEquipo, equipo, sembrarTalento } from "./talento.ts";
 
 let db: PGlite;
 const NAVEGADOR =
