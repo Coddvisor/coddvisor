@@ -763,8 +763,8 @@ con su recomendación (la ronda que lo construye:
 1. **Primero se prueba en la maqueta y en el prototipo, y se construye como
    ronda nueva.** La maqueta (`prototipos/talento-rediseno/equipo.js`) y el
    prototipo de talento.coddvisor.com tienen el panel: las cifras y el
-   tráfico, los negocios con el plazo de su Ficha RUC, la cola y quién ve el
-   panel. En el prototipo, el equipo hace ahí lo que antes eran botones
+   tráfico, los negocios con el plazo de su Ficha RUC (sin plazo desde el
+   11-dic-2026: la Ficha es opcional), la cola y quién ve el panel. En el prototipo, el equipo hace ahí lo que antes eran botones
    «Prototipo: el equipo...» en las pantallas del negocio.
    - Se descartó construirlo directo, sin probarlo antes, y esperar a que
      termine R9: el panel real necesita a Talento alojado, pero la
@@ -788,7 +788,8 @@ con su recomendación (la ronda que lo construye:
      puede ver datos de personas, y cambiar quién entra pide una revisión.
    - Se rompe si el equipo crece tanto que cada cambio por solicitud frena el
      trabajo. Entonces se cambia RF-TAL-06, a la vista.
-4. **El plazo de la Ficha RUC no se alarga.** Es parejo para todos: el
+4. **El plazo de la Ficha RUC no se alarga.** (Sin efecto desde el
+   11-dic-2026: la Ficha es opcional y no hay plazo.) Es parejo para todos: el
    negocio sigue el aviso del plazo y sus avisos vuelven apenas llega la
    Ficha. La Ficha que no se pudo revisar sola espera al equipo, y mientras
    espera el plazo no corre: llegó a tiempo. El equipo la acepta, o no la
@@ -1267,7 +1268,10 @@ Productos del Reino Unido, 2023).
   entra por el camino con RUC, como todo régimen. Y lo que habilita cada
   nivel: la Ficha deja seguir publicando y verifica sin llamada a un cargo de
   apoyo; la firma da solo su insignia; ningún nivel cambia el orden ni los
-  cupos.
+  cupos. **Cambio del 11-dic-2026: la Ficha RUC vuelve a ser opcional**, sin
+  plazo ni avisos pausados, porque no hubo una Ficha real para comprobar su
+  firma. Lo que pide de seguridad queda como no funcional, en RNF-SEG-07, y la
+  ronda R14 queda en pausa.
 
 ## El lugar y las opciones del aviso
 

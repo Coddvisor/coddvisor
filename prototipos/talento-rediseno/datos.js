@@ -423,8 +423,9 @@ window.D = {
     },
     segundoPaso: { digitos: 6, horas: 12 },
     registroAnios: 2, // cuánto guarda lo anotado el nombre de quien leyó o decidió (aclarado el 10-dic-2026)
-    // El mismo dato del prototipo: 30 días desde que verificó; en la última semana el aviso es urgente.
-    fichaRuc: { diasDePlazo: 30, avisarDesdeDias: 7, horasDeVigencia: 72 },
+    // El mismo dato del prototipo. Desde el 11-dic-2026 la Ficha es opcional (RNF-SEG-07): sin plazo ni avisos
+    // pausados. Con «obligatoria: true» vuelven los 30 días desde que verificó, urgente en la última semana.
+    fichaRuc: { obligatoria: false, diasDePlazo: 30, avisarDesdeDias: 7, horasDeVigencia: 72 },
     // Las cifras se miran por día, semana o mes (aclarado el 10-dic-2026), como en el panel del sitio. Cada período
     // trae sus visitas (por hora el día; por día la semana y el mes, la última es hoy), sus postulaciones y cuántas
     // recibieron respuesta dentro de los 10 días. Las visitas son entradas a una página, sin robots ni recargas.
