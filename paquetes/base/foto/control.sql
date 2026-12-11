@@ -137,7 +137,7 @@ CREATE TRIGGER sin_vaciar BEFORE TRUNCATE ON control.cuenta FOR EACH STATEMENT E
 create table control.equipo_coddvisor (
   id uuid not null,  -- UUIDv7.
   cuenta_id uuid not null,  -- La cuenta de la persona del equipo.
-  rol_del_equipo text not null,  -- Qué hace en el equipo. Hoy solo revisor.
+  rol_del_equipo text not null,  -- Qué hace en el equipo: un rol de control.rol_del_equipo (lector, revisor o administrador; R13).
   exige_segundo_paso boolean not null default true,  -- Siempre verdadero: nadie del equipo entra sin segundo paso.
   vigente_desde timestamp with time zone not null,  -- Desde cuándo vale.
   vigente_hasta timestamp with time zone,  -- Hasta cuándo vale, sin incluirlo. Vacío: sin fin.
@@ -154,10 +154,11 @@ create table control.equipo_coddvisor (
 -- regla equipo_coddvisor_intentos_validos: CHECK (((intentos_del_segundo_paso >= 3) AND (intentos_del_segundo_paso <= 10)))
 -- regla equipo_coddvisor_minutos_de_bloqueo_validos: CHECK (((minutos_de_bloqueo >= 1) AND (minutos_de_bloqueo <= 1440)))
 -- regla equipo_coddvisor_pkey: PRIMARY KEY (id)
--- regla equipo_coddvisor_rol_valido: CHECK ((rol_del_equipo = 'revisor'::text))
+-- regla equipo_coddvisor_rol_fkey: FOREIGN KEY (rol_del_equipo) REFERENCES control.rol_del_equipo(codigo) ON DELETE RESTRICT
 -- regla equipo_coddvisor_vigencia: CHECK (((vigente_hasta IS NULL) OR (vigente_hasta > vigente_desde)))
 CREATE INDEX equipo_coddvisor_cuenta ON control.equipo_coddvisor USING btree (cuenta_id);
 CREATE UNIQUE INDEX equipo_coddvisor_pkey ON control.equipo_coddvisor USING btree (id);
+CREATE INDEX equipo_coddvisor_rol ON control.equipo_coddvisor USING btree (rol_del_equipo);
 CREATE TRIGGER sin_borrar BEFORE DELETE ON control.equipo_coddvisor FOR EACH ROW EXECUTE FUNCTION nucleo.rechazar_borrado();
 CREATE TRIGGER sin_vaciar BEFORE TRUNCATE ON control.equipo_coddvisor FOR EACH STATEMENT EXECUTE FUNCTION nucleo.rechazar_borrado();
 -- permisos de coddvisor_puertas_empleo: SELECT
@@ -269,6 +270,23 @@ CREATE TRIGGER inmutable BEFORE UPDATE ON control.olvido FOR EACH ROW EXECUTE FU
 CREATE TRIGGER sin_borrar BEFORE DELETE ON control.olvido FOR EACH ROW EXECUTE FUNCTION nucleo.rechazar_borrado();
 CREATE TRIGGER sin_vaciar BEFORE TRUNCATE ON control.olvido FOR EACH STATEMENT EXECUTE FUNCTION nucleo.rechazar_borrado();
 -- permisos de coddvisor_puertas_empleo: INSERT, SELECT
+
+-- tabla control.parte_del_rol_del_equipo (clase control; seguridad por fila: no): Qué parte del panel del equipo ve cada rol, desde y hasta cuándo (RF-TAL-25). Las partes las define el código del panel: cifras, negocios, cola y quienes. Sin una fila vigente hoy, el rol no ve esa parte.
+create table control.parte_del_rol_del_equipo (
+  rol_codigo text not null,  -- El rol del equipo.
+  parte text not null,  -- La parte del panel: cifras, negocios, cola o quienes.
+  vigente_desde date not null,  -- Primer día en que el rol ve esta parte.
+  vigente_hasta date,  -- Hasta qué día la ve, sin incluirlo. Vacío: sin fin.
+  creado_en timestamp with time zone not null default now(),  -- Cuándo entró al catálogo.
+  estado text not null default 'activo'::text  -- activo: se muestra y cuenta en los reportes. inactivo: se muestra y no cuenta. eliminado: no se muestra. La fila nunca se borra.
+);
+-- regla parte_del_rol_del_equipo_estado_valido: CHECK ((estado = ANY (ARRAY['activo'::text, 'inactivo'::text, 'eliminado'::text])))
+-- regla parte_del_rol_del_equipo_parte_valida: CHECK ((parte ~ '^[a-z][a-z_]*$'::text))
+-- regla parte_del_rol_del_equipo_pkey: PRIMARY KEY (rol_codigo, parte, vigente_desde)
+-- regla parte_del_rol_del_equipo_rol_fkey: FOREIGN KEY (rol_codigo) REFERENCES control.rol_del_equipo(codigo) ON DELETE RESTRICT
+-- regla parte_del_rol_del_equipo_vigencia: CHECK (((vigente_hasta IS NULL) OR (vigente_hasta > vigente_desde)))
+CREATE UNIQUE INDEX parte_del_rol_del_equipo_pkey ON control.parte_del_rol_del_equipo USING btree (rol_codigo, parte, vigente_desde);
+-- permisos: solo su dueño
 
 -- tabla control.postulacion_vista (clase control; seguridad por fila: no): Cada lectura de una postulación por un negocio: quién, cuándo, por qué puerta y si gastó una lectura del día (RF-TAL-10). La escribe la puerta antes de entregar. Se anexa, y lo único que se edita es vaciar la postulación al olvidar a la persona: la lectura sigue contada. Lleva sus sellos (BD-09).
 create table control.postulacion_vista (
@@ -467,6 +485,20 @@ CREATE TRIGGER sello BEFORE INSERT OR UPDATE ON control.revision_del_equipo FOR 
 CREATE TRIGGER sin_borrar BEFORE DELETE ON control.revision_del_equipo FOR EACH ROW EXECUTE FUNCTION nucleo.rechazar_borrado();
 CREATE TRIGGER sin_vaciar BEFORE TRUNCATE ON control.revision_del_equipo FOR EACH STATEMENT EXECUTE FUNCTION nucleo.rechazar_borrado();
 -- permisos de coddvisor_puertas_empleo: INSERT, SELECT, UPDATE
+
+-- tabla control.rol_del_equipo (clase control; seguridad por fila: no): Los roles del equipo de Coddvisor en el panel de Talento (RF-TAL-25): lector (solo cifras), revisor y administrador. No son roles de un negocio: ningún negocio los da. Se cambian con una migración que aprueba un administrador del repositorio.
+create table control.rol_del_equipo (
+  codigo text not null,  -- El código estable del rol: lector, revisor o administrador.
+  clave_de_texto text not null,  -- La clave de su nombre en el catálogo de textos.
+  orden smallint not null,  -- En qué orden se muestran.
+  creado_en timestamp with time zone not null default now(),  -- Cuándo entró al catálogo.
+  estado text not null default 'activo'::text  -- activo: se muestra y cuenta en los reportes. inactivo: se muestra y no cuenta. eliminado: no se muestra. La fila nunca se borra.
+);
+-- regla rol_del_equipo_codigo_valido: CHECK ((codigo ~ '^[a-z][a-z_]*$'::text))
+-- regla rol_del_equipo_estado_valido: CHECK ((estado = ANY (ARRAY['activo'::text, 'inactivo'::text, 'eliminado'::text])))
+-- regla rol_del_equipo_pkey: PRIMARY KEY (codigo)
+CREATE UNIQUE INDEX rol_del_equipo_pkey ON control.rol_del_equipo USING btree (codigo);
+-- permisos: solo su dueño
 
 -- tabla control.secreto_del_portero (clase control; seguridad por fila: no): El secreto con que la base firma el contexto de cada transacción. Lo crea la base al migrar, nunca sale de ella y nadie lo lee: solo las funciones del contexto.
 create table control.secreto_del_portero (

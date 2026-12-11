@@ -1288,6 +1288,14 @@ planeó por última vez consultar el RUC de cada negocio, para que uno que no
 se puede consultar no tape a los demás). Pendiente de la aprobación de un
 administrador.
 
+Con R13 de Talento (11-dic-2026) entran a la lista de control
+`control.rol_del_equipo` y `control.parte_del_rol_del_equipo`: los roles del
+equipo de Coddvisor en su panel y qué parte ve cada uno, con fecha. Son de
+Coddvisor, no de un negocio, viven junto a la lista del equipo y la
+aplicación no los lee: los leen las puertas. Su porqué está en el plan de
+R13 (`../talento/rondas/r13-el-panel-del-equipo/plan.md`, decisión 3).
+Pendiente de la aprobación de un administrador.
+
 **BD-17. Los datos personales no dejan rastro en los resúmenes de la base.**
 La base guarda resúmenes de cada columna (los valores más frecuentes, los
 rangos) para planear las consultas, y los guarda mezclando a todos los
