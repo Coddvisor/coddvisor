@@ -90,9 +90,23 @@ mercados con íconos planos. Se quitaron el 11-dic-2026:
 están en el historial (commit 6db31040), y las ocho primeras propuestas, en
 el commit d213b90e.
 
+## La hoja de personajes (11-dic-2026)
+
+`personajes.html`, aparte de la maqueta: el equipo por estatura (Daniel, Felipe,
+Diego y Fernanda, de mayor a menor), y cada uno de frente, de perfil y de
+espalda, de cuerpo entero, con su busto normal y feliz, los tamaños que tiene
+en la maqueta, sus rasgos y sus colores. Lo mismo para el gato: la cabeza del
+isotipo y el cuerpo de frente, de perfil, de espalda y feliz. El pelo de cada
+persona arranca de un casquete que cubre el borde de la cabeza, así no quedan
+huecos. En un solo archivo:
+
+```bash
+node prototipos/basico/empaquetar.mjs personajes.html prototipos/basico-amigable personajes.html
+```
+
 ## Sus archivos
 
-Son propios `equipo.js` (las ilustraciones del equipo), `estilo.css` (el aspecto de base), `propuestas.css` (lo que suma «Original amigable» y sus cuatro variantes) y `tema.js` (el color de cada
+Son propios `equipo.js` (las ilustraciones del equipo y del gato), `personajes.html` (su hoja), `estilo.css` (el aspecto de base), `propuestas.css` (lo que suma «Original amigable» y sus cuatro variantes) y `tema.js` (el color de cada
 ícono, las ilustraciones, el gato guía, la nota, los primeros pasos, el resumen del
 cierre, los sonidos, los íconos de dos tonos y el selector). No cambia ningún dato ni ninguna regla.
 

@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="es-PE">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title>Coddvisor | Hoja de personajes</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&display=swap">
+  <link rel="stylesheet" href="../../paquetes/tokens/generado/variables.css">
+  <style>
+    /* La hoja de personajes de la maqueta amigable: cada persona y el gato de
+       frente, de perfil y de espalda, su busto y los tamaños que tienen en la
+       maqueta. Los dibujos salen de equipo.js. */
+    * { box-sizing: border-box; min-width: 0; }
+    body { margin: 0; font-family: Geist, var(--font-family-sans); color: var(--palette-cobalt); background: var(--palette-white); }
+    header { padding: var(--space-8) max(5vw, var(--space-4)) var(--space-6); background: var(--palette-cobalt); color: var(--palette-white); display: flex; align-items: center; gap: var(--space-4); flex-wrap: wrap; }
+    header img { height: 1.6rem; }
+    header h1 { margin: 0; font-size: 1.5rem; font-weight: 600; }
+    header p { margin: 0; flex-basis: 100%; color: var(--palette-night-300); max-width: 44rem; }
+    main { padding: var(--space-8) max(5vw, var(--space-4)); display: flex; flex-direction: column; gap: var(--space-12); max-width: 78rem; margin: 0 auto; }
+    h2 { margin: 0 0 var(--space-1); font-size: 1.375rem; font-weight: 600; }
+    .sub { margin: 0 0 var(--space-4); color: var(--palette-slate-600); }
+    .fila { display: flex; gap: var(--space-6); align-items: flex-end; flex-wrap: wrap; }
+    .fila--fila { justify-content: space-between; align-items: flex-end; padding: var(--space-6) var(--space-6) 0; background: linear-gradient(var(--palette-ice), var(--palette-white)); border-radius: var(--radius-card); border-bottom: 3px solid var(--palette-sky-light); position: relative; }
+    .regla { position: absolute; inset: var(--space-6) 0 0; pointer-events: none; background: repeating-linear-gradient(to top, transparent 0 39px, color-mix(in srgb, var(--palette-sky) 22%, transparent) 39px 40px); }
+    .persona-fila { flex: 1; text-align: center; position: relative; }
+    .persona-fila svg { width: 100%; max-width: 11rem; height: auto; display: block; margin: 0 auto; }
+    .persona-fila span { display: block; padding: var(--space-2) 0 var(--space-3); font-weight: 600; }
+    .ficha { border: 1px solid var(--palette-slate-200); border-radius: var(--radius-card); padding: var(--space-6); display: grid; grid-template-columns: 16rem 1fr; gap: var(--space-8); }
+    .ficha__datos { display: flex; flex-direction: column; gap: var(--space-4); }
+    .ficha__datos ul { margin: 0; padding-left: 1.1rem; color: var(--palette-slate-700); line-height: 1.6; }
+    .bustos { display: flex; gap: var(--space-4); }
+    .bustos figure { margin: 0; text-align: center; font-size: var(--font-size-small); color: var(--palette-slate-600); }
+    .bustos svg { width: 7rem; height: auto; display: block; }
+    .tamanos { display: flex; align-items: flex-end; gap: var(--space-4); padding: var(--space-3); border-radius: var(--radius-control); background: var(--palette-slate-50); }
+    .tamanos figure { margin: 0; text-align: center; font-size: var(--font-size-label); color: var(--palette-slate-600); }
+    .tamanos svg { display: block; margin: 0 auto var(--space-1); }
+    .vistas { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--space-4); align-items: end; }
+    .vistas figure { margin: 0; text-align: center; background: var(--palette-slate-50); border-radius: var(--radius-control); padding: var(--space-4) var(--space-2) var(--space-2); }
+    .vistas svg { width: 100%; max-width: 10rem; height: auto; display: block; margin: 0 auto; }
+    figcaption { padding-top: var(--space-2); font-size: var(--font-size-small); color: var(--palette-slate-600); }
+    .colores { display: flex; gap: var(--space-2); flex-wrap: wrap; }
+    .colores i { width: 1.5rem; height: 1.5rem; border-radius: var(--radius-pill); box-shadow: inset 0 0 0 1px #0b18411f; display: inline-block; }
+    .gato-vistas { grid-template-columns: repeat(4, 1fr); }
+    .gato-vistas svg { max-width: 12rem; }
+    @media (max-width: 760px) {
+      .ficha { grid-template-columns: 1fr; }
+      .vistas, .gato-vistas { grid-template-columns: repeat(3, 1fr); }
+    }
+    @media (max-width: 480px) { .gato-vistas { grid-template-columns: repeat(2, 1fr); } }
+  </style>
+</head>
+<body>
+  <header>
+    <img src="../../marca/logo/coddvisor-logotipo-horizontal-fondo-oscuro.svg" alt="Coddvisor">
+    <h1>Hoja de personajes</h1>
+    <p>El equipo y el gato de la maqueta amigable: de frente, de perfil y de espalda, su busto y los tamaños que tienen en la maqueta. Ilustración plana, sin contornos y en vectores.</p>
+  </header>
+  <main>
+    <section>
+      <h2>El equipo, por estatura</h2>
+      <p class="sub">De frente, en la misma escala. Cada raya de fondo marca un mismo alto.</p>
+      <div class="fila fila--fila" id="fila"><div class="regla"></div></div>
+    </section>
+    <div id="fichas" style="display:flex;flex-direction:column;gap:var(--space-8)"></div>
+    <section>
+      <h2>El gato de Coddvisor</h2>
+      <p class="sub">La cabeza es el isotipo, en ámbar, como en la web. El cuerpo sigue sus formas: plano, redondo y sin contornos.</p>
+      <div class="ficha">
+        <div class="ficha__datos">
+          <div class="bustos" id="gato-bustos"></div>
+          <div class="tamanos" id="gato-tamanos"></div>
+          <ul><li>Cabeza del isotipo, orejas en punta</li><li>Ojos redondos; felices, cerrados en arco</li><li>Cuerpo ámbar, pancita y patitas claras, cola ámbar hondo</li></ul>
+          <div class="colores"><i style="background:#ff8f1f"></i><i style="background:#e87a12"></i><i style="background:#ffd3a1"></i><i style="background:#ffffff"></i></div>
+        </div>
+        <div class="vistas gato-vistas" id="gato-vistas"></div>
+      </div>
+    </section>
+  </main>
+  <script src="equipo.js"></script>
+  <script>
+    {
+      const E = window.EQUIPO;
+      const ids = ['daniel', 'felipe', 'diego', 'fernanda'];
+      document.getElementById('fila').insertAdjacentHTML('beforeend', ids.map((i) => `<div class="persona-fila">${E.figura(i, 'frente')}<span>${E.PERSONAS[i].nombre}</span></div>`).join(''));
+      const tam = (html, px, txt) => `<figure><div style="width:${px}px">${html}</div>${txt}</figure>`;
+      document.getElementById('fichas').innerHTML = ids.map((i) => {
+        const p = E.PERSONAS[i];
+        return `<section class="ficha">
+          <div class="ficha__datos">
+            <h2>${p.nombre}</h2>
+            <div class="bustos"><figure>${E.persona(i)}Busto</figure><figure>${E.persona(i, { feliz: true })}Feliz</figure></div>
+            <div class="tamanos">${tam(E.persona(i), 56, 'En la nota')}${tam(E.persona(i), 36, 'En el resumen')}${tam(E.persona(i), 28, 'En un paso')}</div>
+            <ul>${p.rasgos.map((r) => `<li>${r}</li>`).join('')}</ul>
+            <div class="colores">${[p.piel, '#161827', p.ropa, p.ropaHonda, p.pantalon, p.zapato].map((c) => `<i style="background:${c}"></i>`).join('')}</div>
+          </div>
+          <div class="vistas">${['frente', 'perfil', 'espalda'].map((v) => `<figure>${E.figura(i, v)}<figcaption>${v[0].toUpperCase() + v.slice(1)}</figcaption></figure>`).join('')}</div>
+        </section>`;
+      }).join('');
+      document.getElementById('gato-bustos').innerHTML = `<figure>${E.gato('cabeza')}Cabeza</figure><figure>${E.gato('cabeza', { feliz: true })}Feliz</figure>`;
+      document.getElementById('gato-tamanos').innerHTML = `${tam(E.gato('cabeza'), 36, 'En la nota')}${tam(E.gato('cabeza'), 28, 'En el resumen')}${tam(E.gato('cabeza'), 22, 'En un paso')}`;
+      document.getElementById('gato-vistas').innerHTML = [['frente', 'Frente'], ['perfil', 'Perfil'], ['espalda', 'Espalda']].map(([v, t]) => `<figure>${E.gato(v)}<figcaption>${t}</figcaption></figure>`).join('') + `<figure>${E.gato('frente', { feliz: true })}<figcaption>Feliz</figcaption></figure>`;
+    }
+  </script>
+</body>
+</html>

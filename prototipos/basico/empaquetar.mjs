@@ -1,6 +1,6 @@
 // Arma la maqueta en un solo HTML (estilos, scripts y logos adentro), para
 // verla en una página publicada sin servidor. Uso, desde la raíz del repositorio:
-//   node prototipos/basico/empaquetar.mjs <salida.html> [carpeta de la maqueta]
+//   node prototipos/basico/empaquetar.mjs <salida.html> [carpeta de la maqueta] [página]
 // Sin carpeta arma esta; con prototipos/basico-amigable arma la versión amigable.
 import { readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
@@ -8,7 +8,7 @@ import { fileURLToPath } from 'node:url';
 
 const aqui = process.argv[3] ? resolve(process.argv[3]) : dirname(fileURLToPath(import.meta.url));
 const salida = resolve(process.argv[2] || join(aqui, 'maqueta.html'));
-let html = readFileSync(join(aqui, 'index.html'), 'utf8');
+let html = readFileSync(join(aqui, process.argv[4] || 'index.html'), 'utf8');
 const leer = (ruta) => readFileSync(join(aqui, ruta), 'utf8');
 
 html = html.replace(/<link rel="stylesheet" href="((?!https)[^"]+)">/g, (_, ruta) => `<style>\n${leer(ruta)}\n</style>`);
