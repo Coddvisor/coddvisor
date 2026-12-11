@@ -132,7 +132,7 @@ export function totalDeSemanasCumplidas(
 }
 
 /** Por qué un día no cuenta ni resta; null si es un día de atención. */
-function motivoNeutro(d: DiaDeLaSemana): MotivoNeutro | null {
+export function motivoNeutro(d: DiaDeLaSemana): MotivoNeutro | null {
   if (d.antesDelAlta) return "antes_del_alta";
   if (!d.atiende) return "no_atiende";
   if (d.feriado) return "feriado";

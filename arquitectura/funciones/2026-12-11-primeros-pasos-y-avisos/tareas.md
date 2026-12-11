@@ -33,9 +33,9 @@ los dos. Ninguna prueba nombra RF-CST-09: se acredita con su constancia.
   una meta de diciembre que sigue en enero, una meta cambiada a mitad de mes
   y sin reserva. Cumple: RF-CST-05. Hecho cuando: corren y fallan como falla
   esperada. (hecha por DR, 2026-12-11)
-- [ ] T4 `evaluarMetaDelMes`, pura, sobre los días de todas las sedes con la
+- [x] T4 `evaluarMetaDelMes`, pura, sobre los días de todas las sedes con la
   forma de `DiaDeLaSemana` y la meta vigente con `valorVigente`. Necesita: T3.
-  Cumple: RF-CST-05. Hecho cuando: las pruebas de T3 pasan sin marca.
+  Cumple: RF-CST-05. Hecho cuando: las pruebas de T3 pasan sin marca. (hecha por DR, 2026-12-11)
 - [ ] T5 Las pruebas del planificador de avisos: el aviso de cierre a quien
   abrió con su sede, la caja cerrada antes, cerrada en otro teléfono, cuatro
   días olvidada, los topes, el aviso de la semana el último día y solo si con
