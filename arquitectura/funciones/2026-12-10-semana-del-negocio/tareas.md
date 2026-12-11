@@ -24,12 +24,12 @@ muestra.
   `arquitectura/modulos/constancia.md`, que dice de quién depende y que nadie lo usa. Cumple: RF-CST-02. Hecho
   cuando: la guardia de módulos acepta la carpeta y la tabla de
   `05-modulos.md`, y `pnpm verificar` pasa. (hecha por DR, 2026-12-11)
-- [ ] T2 Las pruebas del día en el dominio, sin reloj: los quince casos de
+- [x] T2 Las pruebas del día en el dominio, sin reloj: los quince casos de
   RF-CST-02 del plan que no piden base (cuadrado, explicado, dos cajas, una
   caja de un día al otro con y sin ventas, la hora de corte, la llegada a
   tiempo, fuera de ventana, hora no creíble, 3 minutos de desfase, sin
   ventas) y los dos del día sin caja (con una venta, sin ventas). Necesita: T1. Cumple: RF-CST-02. Hecho cuando: corren y fallan
-  como falla esperada.
+  como falla esperada. (hecha por DR, 2026-12-11)
 - [ ] T3 `evaluarDia` y `evaluarLlegada`, funciones puras que reciben los
   hechos del día (de la caja o, sin caja, la primera venta), las fechas con ventas, la hora de corte, la ventana y el
   desfase como datos. Necesita: T2. Cumple: RF-CST-02, RNF-CFG-01. Hecho
