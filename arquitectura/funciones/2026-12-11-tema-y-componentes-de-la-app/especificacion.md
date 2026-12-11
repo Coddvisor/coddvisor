@@ -17,7 +17,11 @@ Esta función da a la app su tema y los primeros componentes que necesita
 cualquier pantalla de la ola 1. Los construye a la vez para la web y para la
 app. Es la segunda función de los cimientos de la app
 (`../../propuestas/la-app-del-telefono.md`, piezas 2 y 3), un «Habilitador de
-la ola 1» aprobado por DR el 11-dic-2026.
+la ola 1» (HAB-07 en `07-primer-alcance.md`) aprobado por DR el 11-dic-2026.
+
+T4, T6 y T9, en esta página, son temas de la investigación del stack
+(`../../research_notes/investigacion-del-stack-indice.md`, sección 8), no
+tareas. WCAG 2.2 AA es la norma de contraste y lectura que pide EX-18.
 
 ## Quién lo usa
 
@@ -59,13 +63,16 @@ un aviso de «sin internet».
      40 % del ancho y su texto baja a un segundo renglón; la del importe
      principal queda fija a la derecha, y las demás corren hacia el lado. Los
      importes van a la derecha, el total al pie, y tocar una fila abre su
-     registro. Trae las filas por partes y dibuja solo las que se ven.
+     registro. Las filas se muestran redondeadas de modo que sumen el total
+     que se ve: un lote de S/ 100.00 en tres prendas se ve 33.34 + 33.33 +
+     33.33, nunca 99.99. Lo guardado no cambia. Trae las filas por partes y
+     dibuja solo las que se ven.
 4. **La misma lista en los dos lados.** Todo componente de la app existe en
    la web, con el mismo nombre y las mismas opciones. Si alguien agrega uno en
    un solo lado, una prueba lo dice, con la lista de lo que falta.
 5. **Se lee y se toca sin esfuerzo.** Cada componente cumple el contraste de
    WCAG 2.2 AA en claro y en oscuro, responde al tamaño de letra máximo del
-   teléfono y respeta «reducir movimiento» (EX-18).
+   teléfono (EX-18) y respeta «reducir movimiento» (EX-17).
 6. **Cada componente se puede ver solo**, en claro y en oscuro, sin armar una
    pantalla. Cómo se ve (el catálogo visual) lo decide el plan.
 
@@ -102,6 +109,8 @@ un aviso de «sin internet».
 - Cada componente se ve en claro y en oscuro a 375 píxeles en el teléfono,
   pasa el contraste AA y funciona con la letra al máximo.
 - Una tabla con 5,000 filas trae solo una parte y dibuja solo las que se ven.
+- Una tabla con total muestra filas que suman el total que se ve: 33.34 +
+  33.33 + 33.33 = 100.00.
 - El Marco sin barra existe, y con barra siempre hay una pestaña marcada.
 - La pantalla de muestra de `2026-12-11-la-app-arranca` usa estos componentes
   y ninguno propio.
@@ -120,3 +129,4 @@ Ninguna.
 - ¿Quién cambia las esquinas? El negocio, entre suave, recta y redonda (EX-17). DR, 2026-12-11.
 - ¿Qué pasa con lo que ocupa toda la pantalla, como la caja? El Marco tiene una forma sin barra (EX-26). DR, 2026-12-11.
 - ¿Cómo es la tabla en el celular? Como dice EX-29: las mismas columnas, la primera y la del importe fijas, los importes a la derecha, el total al pie y tocar una fila abre su registro. DR, 2026-12-11.
+- Al revisar las tareas de «La app arranca»: ¿qué ve la dueña cuando las filas redondeadas de una tabla no suman su total? Las filas se muestran repartidas para que sumen el total que se ve; lo guardado no cambia. Lo hace esta tabla. DR, 2026-12-11.

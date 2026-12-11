@@ -17,11 +17,16 @@ sirve.
 Esta función arma esa pieza con lo que ya existe, el negocio y su local, para
 probarla aislada antes de la ola 1. Es la tercera función de los cimientos de
 la app (`../../propuestas/la-app-del-telefono.md`, pieza 6), un «Habilitador de
-la ola 1» aprobado por DR el 11-dic-2026.
+la ola 1» (HAB-07 en `07-primer-alcance.md`) aprobado por DR el 11-dic-2026.
 
 **Necesita antes** la forma de lo que sube sin red, su versión y las reglas
 para aceptarlo, revisarlo o rechazarlo (HAB-03). HAB-03 es código del núcleo y
 se especifica aparte, antes de planear esta función.
+
+P6 y T2, en esta página, son una decisión y un tema de la investigación del
+stack (`../../consultas/stack.json` y
+`../../research_notes/investigacion-del-stack-indice.md`). HAB-03 y HAB-06 son
+habilitadores de `07-primer-alcance.md`.
 
 ## Quién lo usa
 
@@ -68,7 +73,8 @@ prueba, A y B.
 9. **La hora del local, aunque el reloj del teléfono esté mal.** Cada vez que
    hay red, el teléfono aprende cuánto se aleja su reloj del del servidor, y
    usa esa diferencia para «Hoy» y «Ayer» y para la hora de lo que hace, también
-   después, sin red. La primera vez, antes de tener red, usa su propio reloj.
+   después, sin red. Antes de la primera vez con red no hay nada que mostrar,
+   porque el negocio todavía no bajó.
 10. **Mientras no exista entrar desde la app**, esta función se prueba con una
    sesión de prueba, que nunca llega a una tienda.
 
@@ -79,7 +85,14 @@ prueba, A y B.
   `07-primer-alcance.md`, no cuenta como cumplido hasta correr en un proyecto
   real, que autoriza un administrador.
 - RNF-DIS-03: si el servidor se cae, la app sigue sin conexión. Este
-  requerimiento está propuesto: falta aprobarlo.
+  requerimiento está propuesto: falta aprobarlo. Aquí se prueban dos de sus
+  dependencias, el servidor y el servicio que reparte los datos; Google, el
+  correo y la emisión quedan para sus funciones.
+
+Avanza, sin cumplirlos, RF-NEG-08 (lo que hace la app al saberse
+desconectada) y RNF-PRI-01 (los datos de las personas van aparte, también en
+el teléfono). Sus pruebas no los nombran, porque el informe los contaría como
+cumplidos.
 
 ## Fuera de alcance
 
@@ -137,3 +150,4 @@ Ninguna.
 - ¿Qué pasa si dos teléfonos suben a la vez? Decide el servidor, y cada teléfono recibe lo que quedó. DR, 2026-12-11.
 - ¿Qué pasa si la persona dejó de ser del negocio mientras estaba sin red? Lo dicen las reglas de HAB-03. DR, 2026-12-11.
 - Al planear «La app arranca»: ¿quién corrige un teléfono con el reloj mal? Esta función: aprende la diferencia con el reloj del servidor cada vez que hay red y la usa sin red. Antes estaba en «La app arranca», que no tiene la hora del servidor. DR, 2026-12-11.
+- Al revisar las tareas de «La app arranca»: ¿qué usa el teléfono antes de la primera vez con red? Nada: el negocio todavía no bajó, así que no hay «Hoy» que mostrar. Se quitó «usa su propio reloj», que contradecía EX-19. DR, 2026-12-11.

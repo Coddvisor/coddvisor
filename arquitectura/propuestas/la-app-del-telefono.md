@@ -1,7 +1,9 @@
 # Propuesta: la app del teléfono, de sus cimientos a la ola 1
 
 Estado: **propuesta para aprobar**. Fecha: 11-dic-2026. No es código,
-migración ni contratación. La aprueba un administrador del repositorio.
+migración ni contratación. La aprueba un administrador del repositorio. DR,
+como administrador, ya aprobó las decisiones 1 y 2 el 11-dic-2026; las demás
+siguen abiertas.
 
 Esta página delimita la app del teléfono: qué hace en la ola 1, «Vender sin
 complicarse», y qué se construye antes, mientras la ola 0 sigue abierta. Lo
@@ -42,9 +44,9 @@ propuesta no hace»). Cada pieza pasa después por las siete fases
 3. **Vende sin internet hasta 72 horas** (RNF-DIS-01), y una venta simple toma
    10 segundos y 3 toques (RNF-REN-01). Si imprime algo en la ola 1 está por
    aclarar (choque 14).
-4. **La ola 1 empieza cuando cierran la ola 0 y la ola 5.** Antes se pueden
-   hacer los cimientos de la app, como habilitadores de la ola 1 que no frenan
-   la ola 0.
+4. **La ola 1 empieza cuando cierran la ola 0 y la ola 5, y están hechos sus
+   habilitadores.** Los cimientos de la app son habilitadores de la ola 1: se
+   hacen antes, con la ola 0 abierta, y no la frenan.
 5. **Lo más riesgoso va primero:** la sincronización de punta a punta (T2) y
    que el iPhone venda sin conexión (HAB-02).
 6. **Hay catorce choques entre documentos.** Dos frenan los cimientos; los
@@ -93,11 +95,11 @@ mueven aquí: se propone que la fundadora decida (abajo, decisión 3).
 
 | Pieza | Qué trae | Tema o regla | Espera a |
 |---|---|---|---|
-| 1. La carpeta de la app | `aplicaciones/movil` con Expo Router y Uniwind. En `turbo.json`, sus tareas `tipos`, `pruebas`, `construir` y `e2e`. Una regla de Biome, con su caso de control: solo `ui-movil`, la app y la parte de la app de `sincronizacion` importan `react-native` o `expo-*`. La regla de dependency-cruiser de las pantallas, extendida a `aplicaciones/movil/`. Una pantalla de prueba | Skill `pantalla` | La decisión de Maestro (choque 13) |
+| 1. La carpeta de la app | `aplicaciones/movil` con Expo Router; Uniwind llega con el tema (pieza 2). En `turbo.json`, sus tareas `tipos`, `pruebas`, `construir` y `flujos`, que no es `e2e` para que nadie corra un emulador dentro de `pnpm verificar` (plan de «La app arranca», decisiones 6 y 10). Una regla de Biome, con su caso de control: solo `ui-movil`, la app y la parte de la app de `sincronizacion` importan `react-native` o `expo-*`. La regla de dependency-cruiser de las pantallas, extendida a `aplicaciones/movil/`. Una pantalla de prueba | Skill `pantalla` | La decisión de Maestro (choque 13) |
 | 2. El tema de la app | El tema de Uniwind en `paquetes/tokens`, salido de los mismos tokens que el de la web, claro de fábrica y oscuro a elección de la persona (EX-18). React Native no tiene `data-tema` ni `data-radio`: los radios van como variables que se cambian con la app abierta. La letra Geist va dentro de la app | T5, EX-17, EX-18 | Nada |
 | 3. Los primeros componentes | Primero, sacar de `paquetes/ui-recetas` lo que es solo de la web (`hover:`, `focus-visible:`, `cursor-pointer`, `sr-only`), que hoy está en la receta común; eso toca a Talento. Después, a la vez en `ui-web` y `ui-movil`: el botón, el campo, el Marco con la barra de abajo (EX-26), los cuatro estados de una pantalla (vacía, cargando, con error y sin red) y la tabla (EX-29). La prueba de paridad dice que todo lo de `ui-movil` está en `ui-web`, con la lista de lo que falta | Skill `sistema-de-diseno`; T4, T6, T9 y D4 | 1, 2, T4, T6 y T9 |
 | 4. Las pruebas en el teléfono | jest-expo para los componentes y Maestro para los flujos. El informe por ola exige un archivo en `.resultados/` por cada paquete con la tarea `pruebas` o `e2e` (`herramientas/requerimientos.mjs`, líneas 83 a 91), y hoy solo lo dejan Vitest y Playwright. Vienen con esta pieza un reporter para jest-expo y un conversor para Maestro, y `../requerimientos/LEEME.md` los suma a quienes escriben allí | RNF-POR-03 | 1 |
-| 5. Los formatos | El formateador del importe vive hoy en `aplicaciones/talento/src/formato.ts`, y una aplicación no importa otra. Pasa a un paquete compartido (`paquetes/paises/pe` o `paquetes/textos`). Maestro lo prueba en Android y en iPhone, porque jest-expo corre en Node y no en Hermes: importes de cuatro decimales redondeados desde la mitad hacia arriba al mostrarse, «Hoy» y «Ayer» al cruzar la medianoche de Lima, la raya «—», y Chile como segundo país de prueba, para que nada quede fijo en el Perú | T7, EX-19, `03-nada-fijo-en-el-codigo.md` | 1 y 4 |
+| 5. Los formatos | El formateador del importe vive hoy en `aplicaciones/talento/src/formato.ts`, y una aplicación no importa otra. Pasa a `paquetes/textos`, que lee el formato de cada país como dato. Maestro lo prueba en Android y en iPhone, porque jest-expo corre en Node y no en Hermes: importes de cuatro decimales redondeados desde la mitad, lejos del cero, al mostrarse (-S/ 1.0050 se ve -S/ 1.01), «Hoy» y «Ayer» al cruzar la medianoche de Lima, la raya «—», y Chile como segundo país de prueba, para que nada quede fijo en el Perú | T7, EX-19, `03-nada-fijo-en-el-codigo.md` | 1 y 4 |
 | 6. La sincronización en la app | `paquetes/sincronizacion`, con una entrada para la app y otra para la web, el conector que sube lo hecho sin red a la ruta de cada módulo, y la ruta que entrega el token de PowerSync. T2 decide dónde vive el esquema local de cada módulo: un paquete no importa módulos (`.dependency-cruiser.cjs`), y la app no importa la `base/` de un módulo (skill `modulo`) | Skill `sin-conexion` | T2 y HAB-03 |
 
 **Lo que ya se sabe para la pieza 1** (registro de npm, 11-dic-2026):
@@ -226,13 +228,17 @@ las columnas que se esconden (`.col-ancha`), por EX-29.
 
 ## El orden
 
-1. **Esta página aprobada**, con las decisiones 1 a 4. Antes del paso 2 se
-   resuelven los choques 12 y 13; los demás, antes del paso 7.
+1. **Esta página aprobada.** Las decisiones 1 y 2 ya lo están, y la 2
+   resolvió el choque 13. La decisión 4 y el choque 12 solo frenan HAB-02, T6
+   y T10. La decisión 3 frena el paso 6. Los demás choques, antes del paso 7.
 2. **`/especificar` los cimientos de la app.** Sus fases 2 a 5 van en una sola
    solicitud, y esa solicitud trae el cambio a `07`, como pide
    `06-antes-de-unir.md` («Cuándo se cambia una regla»). Las dos LEEME están
    dentro de `aplicaciones/` y `paquetes/`, y el candado las trata como
-   código: van con el código de la app.
+   código: van con el código de la app. Las especificaciones de «El tema y los
+   componentes» y de «La sincronización» van adelantadas en la misma
+   solicitud, para que `07` las pueda enlazar; sus planes y sus tareas irán en
+   su propia solicitud.
 3. **Las pruebas de riesgo:** T2, T4 y T9 primero; HAB-02, T10 y T6 cuando
    estén T2 y los aparatos.
 4. **HAB-03**, la forma de lo que sube sin red.
@@ -252,8 +258,9 @@ descuento), `personalizacion` (RF-REG-01 y 02) y `textos`. Y el subagente
 
 ## Los choques
 
-Cada uno con lo que se recomienda. Ninguno se resuelve en esta página: cada
-cambio va en su propia solicitud.
+Cada uno con lo que se recomienda. Ninguno se resuelve en esta página. Cada
+uno va en su propia solicitud, salvo el 10 y el 13, que resuelve la solicitud
+de los planes de los cimientos.
 
 | # | Qué choca | Dónde | Se recomienda |
 |---|---|---|---|
@@ -269,7 +276,7 @@ cambio va en su propia solicitud.
 | 10 | HAB-02 no estaba definido, y HAB-04 no aparece en ninguna parte | `07-primer-alcance.md` | Resuelto en esta solicitud: HAB-02 queda escrito en la fila «Habilitadores de la ola 1», y los cimientos usan HAB-07. Falta anotar en el documento privado qué es HAB-04 |
 | 11 | Las entrevistas antes de abrir la ola 1 se decidieron, pero la condición salió de `07` | La cuarta decisión de `fase-0.md`, frente a `07` desde el commit `b8da053` | Que la fundadora confirme si vuelve a `07` |
 | 12 | El aparato de referencia sigue propuesto, y no es el mismo en dos lugares | RNF-POR-01 dice Galaxy A16; EX-20 dice A16 o A07 | Aprobar uno. Comprarlo lo decide un administrador |
-| 13 | Maestro frena `pnpm install` en GitHub en cuanto exista la carpeta de la app | `herramientas/equipo.json` y `preparar.mjs` | La opción 1 de «Maestro y la revisión de GitHub» |
+| 13 | Maestro frena `pnpm install` en GitHub en cuanto exista la carpeta de la app | `herramientas/equipo.json` y `preparar.mjs` | Resuelto con la decisión 2: Maestro deja de ser obligatorio y corre en GitHub con un emulador de Android (plan de «La app arranca», decisiones 7 y 9) |
 | 14 | No está claro si la app imprime en la ola 1 | RNF-POR-02 nombra la tiquetera Bluetooth; `07` dice «en iPhone sin imprimir»; RF-TRI-03 prohíbe entregar algo sin RUC, y el Nuevo RUS usa su talonario de papel (RF-TRI-04) | Que en la ola 1 no se imprima en ningún aparato, y que la tiquetera y T3 lleguen con la ola 2 |
 
 ## Lo que decide un administrador
@@ -278,7 +285,8 @@ cambio va en su propia solicitud.
    HAB-02. Cambia `07`. **Aprobada por DR, como administrador del
    repositorio, el 11-dic-2026**, al aclarar las tres especificaciones de los
    cimientos (`../funciones/2026-12-11-*`).
-2. **Cómo corre Maestro en GitHub.** Se recomienda la opción 1.
+2. **Cómo corre Maestro en GitHub.** **Aprobada por DR el 11-dic-2026**, al
+   aclarar «La app arranca»: la opción 1.
 3. **Dónde quedan la clave de caja y vincular un aparato.** Hoy son de la
    ola 0, y la ola 0 no cierra sin una caja donde probarlos. Sacarlos de una
    ola que ya empezó pide cambiar la regla 3 de `07`, que decide la fundadora,

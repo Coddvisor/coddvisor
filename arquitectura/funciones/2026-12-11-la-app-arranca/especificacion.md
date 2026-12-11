@@ -2,7 +2,7 @@
 
 Autor: DR
 Fecha: 2026-12-11
-Cumple: EX-19, PL-04, FR-01, EX-08
+Cumple: EX-19, PL-04, FR-01, EX-08, RNF-PRO-08
 Aprobó: DR, 2026-12-11
 
 ## Para qué
@@ -17,7 +17,7 @@ Es la primera de las tres funciones de los cimientos de la app
 (`../../propuestas/la-app-del-telefono.md`, piezas 1, 4 y 5). Las otras dos son
 `2026-12-11-tema-y-componentes-de-la-app` y
 `2026-12-11-sincronizacion-en-la-app`. Las tres son «Habilitadores de la ola
-1»: se construyen con la ola 0 abierta (decisión 1 de la propuesta, aprobada
+1» (HAB-07 en `07-primer-alcance.md`): se construyen con la ola 0 abierta (decisión 1 de la propuesta, aprobada
 por DR el 11-dic-2026).
 
 ## Quién lo usa
@@ -44,9 +44,14 @@ Ejemplo: una persona del equipo cambia algo de la app y abre su solicitud.
    país: lee el país como un dato (FR-01).
    - Los decimales los dice la moneda, nunca el código (PL-04).
    - Al mostrar, un importe de cuatro decimales se redondea desde la mitad,
-     lejos del cero: S/ 1.0050 se ve S/ 1.01, S/ 1.0049 se ve S/ 1.00 y −S/
-     1.0050 se ve −S/ 1.01. El modo de redondeo es un dato del país. Lo
-     guardado no cambia.
+     lejos del cero: S/ 1.0050 se ve S/ 1.01, S/ 1.0049 se ve S/ 1.00 y
+     -S/ 1.0050 se ve -S/ 1.01, con el guion que la web usa hoy. Un negativo
+     que redondea a cero se ve S/ 0.00, sin signo. El modo de redondeo es un
+     dato del país. Lo guardado no cambia.
+   - Mostrar redondea; cobrar no. Un importe que se cobra o se guarda sigue
+     siendo exacto, y lo que no se puede decir exacto sigue siendo un error con
+     nombre (RNF-INT-03). Que las filas de una tabla sumen el total que se ve lo
+     hace la tabla, en `2026-12-11-tema-y-componentes-de-la-app`.
    - «Hoy» y «Ayer» se cuentan con el día del local, en su zona horaria. Un
      teléfono con otra zona horaria no los cambia. Corregir un teléfono con el
      reloj mal es de `2026-12-11-sincronizacion-en-la-app`, porque necesita la
@@ -66,7 +71,8 @@ Ejemplo: una persona del equipo cambia algo de la app y abre su solicitud.
    textos, el tema o el núcleo.
    - Los flujos en el teléfono corren en GitHub, en un emulador de Android.
    - En un simulador de iPhone corren en GitHub, en macOS, cuando alguien lo
-     pide y antes de cerrar cada ola.
+     pide y en la solicitud que cierra una ola. Quien aprueba ese cierre revisa
+     que pasaron.
    - Sus resultados llegan al informe por ola como los de la web.
    - Una solicitud que no cambia nada de eso no espera por ellas.
 6. **Nadie más tiene que instalar nada.** Quien trabaja solo en la web o en
@@ -78,10 +84,12 @@ Ejemplo: una persona del equipo cambia algo de la app y abre su solicitud.
   de lo que falta, iguales en la web y en la app, y los textos desde el
   catálogo.
 - PL-04: los decimales de una moneda son un dato.
-- FR-01: la app usa solo el núcleo, los contratos y los módulos, y nunca el
-  paquete de un país por su nombre.
+- FR-01: ni la app ni el formateador importan el paquete de un país por su
+  nombre.
 - EX-08: una sola forma de cada cosa. Las pantallas de la app no arman
   controles sueltos: los toman del catálogo de componentes.
+- RNF-PRO-08: un requerimiento está terminado cuando sus pruebas pasan; el
+  informe por ola ve también las pruebas de la app.
 
 No cumple todavía ningún requerimiento de la ola 1: deja todo listo para que
 cada uno se pruebe en la app (RNF-POR-03).
@@ -110,10 +118,12 @@ cada uno se pruebe en la app (RNF-POR-03).
   el dato que falta. Corre en Android en cada solicitud que cambia la app o lo
   que la app usa, y en iPhone en el trabajo de macOS.
 - Con el teléfono en otra zona horaria, «Hoy» sigue siendo el día de Lima.
-- S/ 1.0050 se ve S/ 1.01, S/ 1.0049 se ve S/ 1.00 y −S/ 1.0050 se ve −S/
-  1.01, igual en la app y en la web.
+- S/ 1.0050 se ve S/ 1.01, S/ 1.0049 se ve S/ 1.00, -S/ 1.0050 se ve -S/ 1.01
+  y -S/ 0.0049 se ve S/ 0.00, igual en la app y en la web.
 - Chile pasa las mismas pruebas sin cambiar ninguna línea de código: su peso
-  se ve sin decimales, con los miles con punto, y «Hoy» se cuenta en su zona.
+  se ve sin decimales, con los miles con punto; un importe en dólares se ve
+  con coma decimal; un negativo se ve como lo escribe Chile; y «Hoy» se cuenta
+  en su zona.
 - La revisión automática rechaza el caso de control: una pantalla que usa
   directo lo propio del teléfono.
 - El informe por ola de `pnpm verificar` muestra los resultados de las pruebas
@@ -130,12 +140,16 @@ Ninguna.
 - ¿Un administrador aprueba los cimientos de la app como «Habilitadores de la ola 1» (decisión 1 de la propuesta)? Sí: DR la aprueba como administrador del repositorio. DR, 2026-12-11.
 - ¿Cuál es el segundo país de prueba? Chile, solo en las pruebas: su peso no lleva decimales, escribe los miles con punto y su hora cambia en el año. DR, 2026-12-11.
 - ¿Dónde corren los flujos en un simulador de iPhone? En GitHub, en macOS, cuando alguien lo pide y antes de cerrar cada ola. DR, 2026-12-11.
-- ¿Cómo se redondea al mostrar un importe de cuatro decimales? Desde la mitad hacia arriba (S/ 1.0050 se ve S/ 1.01), con el modo como dato de la moneda o del país; lo guardado no cambia. DR, 2026-12-11.
+- ¿Cómo se redondea al mostrar un importe de cuatro decimales? Desde la mitad hacia arriba (S/ 1.0050 se ve S/ 1.01), con el modo como dato de la moneda o del país; lo guardado no cambia. DR, 2026-12-11. (Cambiada al planear: desde la mitad, lejos del cero, y el modo es un dato del país.)
 - ¿«Solo en la versión de desarrollo» incluye lo que prueba GitHub? Sí: la pantalla de muestra existe en toda versión que no va a una tienda de aplicaciones. DR, 2026-12-11.
 - ¿Qué cuenta como «tocar la app» para correr sus flujos? La app y todo lo que usa: textos, tema, componentes y núcleo. DR, 2026-12-11.
 - ¿FR-01 es la regla de no usar lo propio del teléfono fuera de su lugar? No: FR-01 dice qué capa usa a cuál, y por ella la app no importa el paquete de un país por su nombre. Lo del teléfono lo pide la skill `sistema-de-diseno`. DR, 2026-12-11.
-- ¿«Hoy» cambia si el teléfono tiene otra zona o el reloj mal? No: se cuenta con el día del local (EX-19). DR, 2026-12-11.
-- Al planear: ¿cómo se ve un importe negativo, como −S/ 1.0050? −S/ 1.01: se redondea desde la mitad, lejos del cero, igual que el positivo y como la web muestra hoy. DR, 2026-12-11.
+- ¿«Hoy» cambia si el teléfono tiene otra zona o el reloj mal? No: se cuenta con el día del local (EX-19). DR, 2026-12-11. (Cambiada al planear: aquí se cumple lo de la zona; el reloj mal es de la sincronización.)
+- Al planear: ¿cómo se ve un importe negativo, como -S/ 1.0050? -S/ 1.01: se redondea desde la mitad, lejos del cero, igual que el positivo y como la web muestra hoy. DR, 2026-12-11.
 - Al planear: ¿esta función corrige un teléfono con el reloj mal? No: sin red el teléfono solo tiene su reloj. Aquí se cumple lo de la zona horaria, y la hora llega como un dato; corregir el reloj con la hora del servidor pasa a `2026-12-11-sincronizacion-en-la-app`. DR, 2026-12-11.
 - Al dividir en tareas: ¿qué regla cumple la revisión que rechaza una pantalla que usa directo lo propio del teléfono? EX-08, una sola forma de cada cosa. Se suma a «Cumple». DR, 2026-12-11.
 - Al planear: ¿dónde vive el formateador y de dónde saca el país? En `paquetes/textos`, con el formato de cada país como dato, juntado sin nombrar ningún país (plan, decisión 2). DR, 2026-12-11.
+- Al revisar las tareas: ¿con qué signo se ve un negativo, y qué pasa con uno que redondea a cero? Con el guion que la web usa hoy (-S/ 1.01), y -S/ 0.0049 se ve S/ 0.00, sin signo. DR, 2026-12-11.
+- Al revisar las tareas: ¿qué ve la dueña cuando las filas redondeadas no suman el total? Las filas se muestran repartidas para que sumen el total que se ve; lo hace la tabla, en `2026-12-11-tema-y-componentes-de-la-app`. Cobrar sigue exigiendo el importe exacto. DR, 2026-12-11.
+- Al revisar las tareas: ¿quién asegura que los flujos corrieron en iPhone antes de cerrar una ola? Corren en la solicitud que cierra la ola, y quien aprueba ese cierre revisa que pasaron. DR, 2026-12-11.
+- Al revisar las tareas: ¿qué cumplen las tareas del taller (el reporter, el conversor, el informe y los trabajos de GitHub)? RNF-PRO-08, el informe por ola. Se suma a «Cumple». DR, 2026-12-11.

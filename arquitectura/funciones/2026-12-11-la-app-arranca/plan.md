@@ -21,16 +21,16 @@ El código va en **tres solicitudes**, en este orden, por el candado (decisión
 | Solicitud | Qué se toca | Qué cambia | Cumple |
 |---|---|---|---|
 | Plan | `arquitectura/bases/07-primer-alcance.md` | La fila «Habilitadores de la ola 1» (HAB-07), y HAB-02 pasa a ser uno de ellos. Va en la solicitud de este plan | — |
-| S1 | `herramientas/valores-fijos/` y `biome.json` | Una regla que frena un número de decimales escrito a mano (`toFixed(2)`, `maximumFractionDigits: 2`) fuera de las pruebas | PL-04 |
+| S1 | `herramientas/valores-fijos/` y `biome.json` | Una regla que frena un número de decimales escrito a mano (`toFixed(2)`, `maximumFractionDigits: 2`) fuera de las pruebas; `03-nada-fijo-en-el-codigo.md` y la constitución dicen que el monorepo ya tiene ese control | PL-04 |
 | S1 | `biome.json` | La regla de lo propio del teléfono (decisión 10) | FR-01, EX-08 |
 | S1 | `.dependency-cruiser.cjs` | Una aplicación no importa un país; el formateador no importa un país; nadie fuera de su ruta usa la muestra; la regla de las pantallas se extiende a la app | FR-01 |
-| S1 | `herramientas/` | El reporter de jest-expo, el conversor de Maestro, la decisión de si corren los flujos, y el informe por ola, que espera los resultados de los flujos solo cuando corrieron (decisión 6) | — |
-| S1 | `herramientas/equipo.json` y `herramientas/LEEME.md` | Maestro deja de ser obligatorio; Java y Android, recomendados para quien trabaja en la app (decisión 9) | — |
-| S1 | `turbo.json` | La tarea nueva `flujos`, fuera de `pnpm verificar` | — |
-| S1 | `.github/workflows/cimientos.yml` | El trabajo «App en Android», y la verificación lo espera (decisión 7) | EX-19, PL-04 |
-| S1 | `.github/workflows/app-iphone.yml` | El simulador de iPhone en macOS, a pedido y al cerrar una ola (decisión 8) | EX-19, PL-04 |
-| S2 | `paquetes/nucleo` | La lista cerrada de modos de redondeo, y las partes de un importe para mostrarlo, redondeadas a los decimales de su moneda (decisión 3) | PL-04, EX-19 |
-| S2 | `paquetes/paises/pe` | Su formato como dato: separadores, plantillas del importe, orden de la fecha y modo de redondeo | EX-19, PL-04, FR-01 |
+| S1 | `herramientas/` y `arquitectura/requerimientos/LEEME.md` | El reporter de jest-expo, el conversor de Maestro, la decisión de si corren los flujos, el archivo de la pausa, y el informe por ola, que espera los resultados de los flujos solo cuando corrieron (decisiones 6 y 7) | RNF-PRO-08 |
+| S1 | `herramientas/equipo.json` y `herramientas/LEEME.md` | Maestro deja de ser obligatorio; Java y Android, recomendados para quien trabaja en la app (decisión 9) | RNF-PRO-08 |
+| S1 | `turbo.json` | La tarea nueva `flujos`, fuera de `pnpm verificar` | RNF-PRO-08 |
+| S1 | `.github/workflows/cimientos.yml` | El trabajo «App en Android», con el paso que revisa la versión para las tiendas, y la verificación lo espera (decisiones 7 y 11) | EX-19, PL-04, RNF-PRO-08 |
+| S1 | `.github/workflows/app-iphone.yml` | El simulador de iPhone en macOS, a pedido y al cerrar una ola (decisión 8) | EX-19, PL-04, RNF-PRO-08 |
+| S2 | `paquetes/nucleo` | La lista cerrada de modos de redondeo, y las partes de un importe para mostrarlo, redondeadas a los decimales de su moneda; el comentario de `dinero.ts` y el LEEME del núcleo dicen que mostrar redondea y cobrar no (decisión 3) | PL-04, EX-19 |
+| S2 | `paquetes/paises/pe` | Su formato como dato, en JSON: separadores, plantillas del importe, el símbolo de cada moneda que usa, orden de la fecha y modo de redondeo | EX-19, PL-04, FR-01 |
 | S2 | `herramientas/` | La herramienta que junta el formato de cada país en un archivo generado de `textos`, sin nombrar ningún país (decisión 2) | FR-01, PL-04 |
 | S2 | `paquetes/textos` | El formateador de importes, números, fechas y la raya; tres entradas: la web, la app (sin Talento) y las pruebas (con Chile); los espacios del catálogo `movil` y `formato` (decisiones 2, 4 y 12) | EX-19, PL-04, FR-01 |
 | S2 | `aplicaciones/talento/src/formato.ts` | Sus funciones pasan al formateador compartido sin cambiar de nombre; `lista` se queda en la web | EX-19, FR-01 |
@@ -74,7 +74,11 @@ El código va en **tres solicitudes**, en este orden, por el candado (decisión
   archivo generado de `textos` sin nombrar ningún país; una prueba exige que
   lo generado coincida con la fuente, como ya pasa en `tokens`. La web y la
   app eligen el país por su código, que es un dato del negocio. Ni la app ni
-  `textos` importan el paquete de un país.
+  `textos` importan el paquete de un país. El formato de cada país, con el
+  símbolo de cada moneda que usa, vive en JSON y no en código: VF-05 frena un
+  símbolo de moneda escrito en código, y así sigue frenándolo. El símbolo es
+  del par país y moneda: en el Perú, los soles son «S/», y los dólares, lo que
+  diga su dato.
 - Se descartó: importar `paises/pe` desde la app, que rompe FR-01 y metería en
   el teléfono las semillas y el sueldo mínimo; una tabla de países que baja
   por la sincronización, que pide una migración y una sincronización que no
@@ -91,6 +95,17 @@ El código va en **tres solicitudes**, en este orden, por el candado (decisión
   1.01. Se redondea con enteros, a los decimales de la moneda (PL-04), sin
   pasar por un número de coma flotante. Lo guardado no cambia. El negocio no
   lo puede cambiar (skill `personalizacion`, «Cálculo y redondeo del dinero»).
+  - **Mostrar redondea; cobrar no.** `dinero.ts` dice «nada redondea» y
+    RNF-INT-03, «nada redondea en silencio». Siguen valiendo para cobrar y
+    guardar: lo que no se puede decir exacto sigue siendo un error con nombre.
+    Mostrar no redondea en silencio: el modo es un dato a la vista, y la
+    prueba 1 lo fija. T13 lo escribe en el comentario de `dinero.ts` y en el
+    LEEME del núcleo.
+  - **El signo** es el guion que la web usa hoy: -S/ 1.01. Un negativo que
+    redondea a cero se ve S/ 0.00, sin signo.
+  - **Las filas de una tabla** se muestran repartidas para que sumen el total
+    que se ve. Lo hace la tabla, en `2026-12-11-tema-y-componentes-de-la-app`,
+    con las partes de esta decisión.
 - Se descartó: redondear con `Intl.NumberFormat`, porque que Hermes lo haga
   bien está por confirmar y cada versión de Android puede cambiar la salida; y
   el modo como columna de `nucleo.moneda`, que cambia el tipo `Moneda` del
@@ -130,7 +145,11 @@ El código va en **tres solicitudes**, en este orden, por el candado (decisión
   de los flujos donde el informe los busca. Los flujos son una tarea aparte,
   `flujos`, y no `e2e`: así nadie corre un emulador dentro de
   `pnpm verificar` en su computadora. El informe espera los resultados de los
-  flujos solo cuando GitHub los corrió.
+  flujos solo cuando GitHub los corrió. T3 reescribe en
+  `arquitectura/requerimientos/LEEME.md` la regla «Solo valen los resultados
+  de esta verificación»: los flujos llegan de otro trabajo de la misma corrida,
+  o de una corrida de `main` con la misma huella, y la pausa los deja saltados
+  a la vista. JUnit es el informe en XML que escribe Maestro.
 - Se descartó: llamar `e2e` a los flujos, porque `pnpm verificar` pediría un
   emulador a todos; y que el informe no espere los flujos, porque la
   especificación pide verlos en GitHub.
@@ -150,9 +169,15 @@ El código va en **tres solicitudes**, en este orden, por el candado (decisión
     con el aparato en otra zona.
   - La verificación lo espera y falla si ese trabajo no terminó bien, porque
     un trabajo saltado cuenta como aprobado (por confirmar).
-  - Si el emulador falla seguido, un administrador pone la pausa a la vista
-    (una variable del repositorio). Los flujos salen como saltados, el informe
-    lo dice con su fecha y esos requerimientos no cuentan.
+  - Si el emulador no arranca, se reintenta una vez.
+  - Si falla seguido, un administrador pone la pausa en un archivo del
+    repositorio, con su fecha y su motivo, por una solicitud. El trabajo lo lee
+    de `main`, como el candado lee `candado.json`. Los flujos salen como
+    saltados, el informe lo dice con su fecha y esos requerimientos no
+    cuentan.
+  - Un paso llama a la tarea `revisar-tienda` de la app, que no hace nada
+    mientras la app no exista. Así S3 solo escribe esa tarea, sin tocar el
+    flujo de GitHub, que el candado protege (decisión 11).
 - Se descartó: correrlo dentro de la verificación, que corta a los 15
   minutos; decidir por las rutas cambiadas, que deja escapar lo que la app
   usa; y un trabajo final con otro nombre, que cambia la revisión obligatoria.
@@ -162,7 +187,8 @@ El código va en **tres solicitudes**, en este orden, por el candado (decisión
 **8. El iPhone en macOS, a pedido.**
 - Se decidió: un flujo de GitHub en macOS que se lanza a mano y cuando una
   solicitud cambia `arquitectura/requerimientos/olas.json`, que es como se
-  cierra una ola. Compila para el simulador, que no pide firma (por
+  cierra una ola. Su resultado queda a la vista en esa solicitud, y quien
+  aprueba el cierre revisa que pasó. Compila para el simulador, que no pide firma (por
   confirmar), y corre los mismos tres flujos. No es una revisión obligatoria.
 - Se descartó: hacerla obligatoria con un filtro de rutas, que deja esperando
   a las demás solicitudes.
@@ -194,9 +220,10 @@ El código va en **tres solicitudes**, en este orden, por el candado (decisión
 
 **11. La muestra no llega a una tienda.**
 - Se decidió: la variante de la app se fija al compilar, y la ruta de la
-  muestra solo existe si la variante no es la de las tiendas. El trabajo de
-  Android revisa que la versión para las tiendas no tenga la muestra, la zona
-  de Chile ni textos de Talento.
+  muestra solo existe si la variante no es la de las tiendas. La tarea
+  `revisar-tienda` de la app revisa que la versión para las tiendas no tenga
+  la muestra, la zona de Chile ni textos de Talento, y el trabajo de Android
+  la llama (decisión 7).
 - Se descartó: esconderla con una redirección, que dejaría su código y Chile
   dentro de la app.
 - Se rompe si: el compilador no quita la rama de la muestra. La revisión de la
@@ -214,22 +241,22 @@ El código va en **tres solicitudes**, en este orden, por el candado (decisión
 
 ## Pruebas
 
-Se escriben antes del código, en este orden. Las que no cumplen EX-19, PL-04 ni
-FR-01 nombran la skill que las pide y no llevan código: tampoco RNF-POR-03,
+Se escriben antes del código, en este orden. Las del taller nombran
+RNF-PRO-08, el informe por ola, que es de la ola 0. Ninguna nombra RNF-POR-03,
 porque el informe lo contaría como probado en la ola 1.
 
 | # | Prueba | Código | Cubre de «Terminado cuando» |
 |---|---|---|---|
 | 1 | El núcleo redondea: 1.0050 da 1.01, 1.0049 da 1.00 y −1.0050 da −1.01, con 0, 2, 3 y 4 decimales y con los tres modos | PL-04 | S/ 1.0050 y S/ 1.0049 |
-| 2 | El formateador, el Perú y Chile con las mismas pruebas y otros datos. El Perú: «S/ 1,234.50», «S/ 1,234,567.89» y «—». Chile: «$1.234.567», sin decimales | EX-19, PL-04 | Lima; Chile; el redondeo en la web |
-| 3 | Mil importes al azar, comparados letra por letra con lo que la web muestra hoy, para el Perú y para Chile | EX-19 | Talento se ve igual |
+| 2 | El formateador, el Perú y Chile con las mismas pruebas y otros datos. El Perú: «S/ 1,234.50», «S/ 1,234,567.89», «—», -S/ 1.01, y S/ 0.00 para -S/ 0.0049. Chile: «$1.234.567», sin decimales; un importe en dólares, con coma decimal; y un negativo, como lo escribe Chile | EX-19, PL-04 | Lima; Chile; el redondeo en la web |
+| 3 | Mil importes al azar, comparados letra por letra con lo que la web muestra hoy, para el Perú y para Chile. Salen de la comparación los negativos que redondean a cero, que la prueba 2 fija aparte | EX-19 | Talento se ve igual |
 | 4 | Las fechas: con «ahora» a las 00:30 del 13-dic en Lima, las 23:59 del 12-dic es «Ayer», las 00:01 del 13-dic es «Hoy» y el 11-dic es «11/12/2026». Repetida con el aparato en otra zona, y Chile en enero y en julio | EX-19 | «Hoy» y «Ayer»; otra zona; Chile |
 | 5 | La entrada de la app no tiene textos de Talento, y la raya existe | EX-19 | La muestra con sus textos |
-| 6 | Lo generado de los países es igual a su fuente, y Chile no está en el producto | FR-01, PL-04 | Chile, nunca en el producto |
+| 6 | Lo generado de los países es igual a su fuente, y Chile no está en el producto. Vive en la raíz, así corre cuando cambia un país aunque `textos` no cambie | FR-01, PL-04 | Chile, nunca en el producto |
 | 7 | Dos casos de control: la app importa el Perú y `textos` importa un país; los dos fallan, y el repositorio real pasa | FR-01 | FR-01 |
 | 8 | `toFixed(2)` y `maximumFractionDigits: 2` fallan fuera de las pruebas; con los decimales de la moneda, pasan | PL-04 | PL-04 |
 | 9 | La regla de lo propio del teléfono rechaza sus casos de control | FR-01, EX-08 | El caso de control |
-| 10 | El reporter, el conversor, el informe que espera los flujos, la decisión de si corren, que nada de la app sea obligatorio, y la versión de React | — (skill `implementar`) | El informe; no espera; nadie instala |
+| 10 | El reporter, el conversor, el informe que espera los flujos, la decisión de si corren, la pausa, que nada de la app sea obligatorio, la configuración de los dos flujos de GitHub, y la versión de React | RNF-PRO-08 | El informe; no espera; nadie instala |
 | 11 | Talento: sus pruebas de punta a punta, sin tocarlas | EX-19 | Talento igual |
 | 12 | La muestra con jest-expo, para el Perú y Chile; y el `package.json` de la app no nombra ningún país | EX-19, PL-04, FR-01 | En la app |
 | 13 | Maestro: la muestra abre | EX-19 | Abre en Android y en iPhone |
@@ -269,6 +296,7 @@ porque el informe lo contaría como probado en la ola 1.
 ## Qué no cambia
 
 - Ninguna migración, tabla, módulo, ruta del servidor ni contrato.
+- Cobrar y guardar: siguen exigiendo un importe exacto (RNF-INT-03).
 - `sistema/`.
 - La sincronización, el tema, Uniwind y `ui-movil`: son de las otras dos
   funciones.
