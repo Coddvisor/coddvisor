@@ -827,7 +827,7 @@ end
 $function$
 ;
 
--- Quien administra el equipo de Coddvisor en el sistema destino de un pedido, con su segundo paso, lo acepta eligiendo el rol (solo uno que se ofrezca por pedido en este sistema: CV110) o lo rechaza. Aceptar deja el pedido esperando a la persona; rechazar inicia la espera de 24 horas. Para quien administra otro sistema el pedido no existe (CV107); uno ya decidido es CV108 y uno vencido, CV109. Repetir con el mismo op_id da lo mismo; con otros datos, CV051. Devuelve la situación nueva del pedido.
+-- Quien administra el equipo de Coddvisor en el sistema destino de un pedido, con su segundo paso, lo acepta eligiendo el rol (solo uno que se ofrezca por pedido en este sistema y rija hoy, con sus partes: CV110; y mientras la cuenta siga activa, CV100, y no tenga ya acceso en este sistema, CV103) o lo rechaza. Aceptar deja el pedido esperando a la persona; rechazar inicia la espera de 24 horas. Para quien administra otro sistema el pedido no existe (CV107); uno ya decidido es CV108 y uno vencido, CV109. Repetir con el mismo op_id da lo mismo; con otros datos, CV051. Devuelve la situación nueva del pedido.
 -- dueño: coddvisor_puertas_identidad; la ejecutan: coddvisor_app
 CREATE OR REPLACE FUNCTION identidad.decidir_pedido(p_op_id uuid, p_pedido uuid, p_acepta boolean, p_rol text)
  RETURNS text
@@ -882,10 +882,28 @@ begin
   end if;
 
   if p_acepta then
-    -- El rol lo elige el destino, entre los que se ofrecen por pedido en este sistema.
-    select r.estado, r.sistema, r.ofrecible_por_pedido into v_rol
-      from control.rol_del_equipo r where r.codigo = p_rol;
-    if p_rol is null or not found or v_rol.estado <> 'activo' or v_rol.sistema <> v_sistema or not v_rol.ofrecible_por_pedido then
+    -- Lo que pedir_acceso miró de la persona, se mira otra vez: pudo cambiar desde que se pidió.
+    if not exists (select 1 from control.cuenta c where c.id = v_pedido.cuenta_id and c.estado = 'activo' and c.situacion = 'activa') then
+      raise exception 'La cuenta de la persona ya no está activa' using errcode = 'CV100';
+    end if;
+    if identidad.es_del_equipo_en(v_pedido.cuenta_id, v_sistema) then
+      raise exception 'La persona ya tiene acceso en este sistema' using errcode = 'CV103';
+    end if;
+    -- El rol lo elige el destino, entre los que se ofrecen por pedido en este sistema y rigen hoy.
+    -- El candado de aviso del rol va primero: el catálogo no lo cambia a mitad de la decisión.
+    if p_rol is not null then
+      perform pg_catalog.pg_advisory_xact_lock_shared(pg_catalog.hashtextextended('identidad.equipo.rol|' || p_rol, 0));
+    end if;
+    select r.estado, r.sistema, r.ofrecible_por_pedido, r.vigente_desde, r.vigente_hasta,
+           exists (select 1 from control.parte_del_rol_del_equipo t
+                   where t.rol_codigo = r.codigo and t.estado = 'activo'
+                     and t.vigente_desde <= pg_catalog.clock_timestamp()
+                     and (t.vigente_hasta is null or pg_catalog.clock_timestamp() < t.vigente_hasta)) as con_partes
+      into v_rol from control.rol_del_equipo r where r.codigo = p_rol;
+    if p_rol is null or not found or v_rol.estado <> 'activo' or v_rol.sistema <> v_sistema or not v_rol.ofrecible_por_pedido
+       or v_rol.vigente_desde > pg_catalog.clock_timestamp()
+       or (v_rol.vigente_hasta is not null and pg_catalog.clock_timestamp() >= v_rol.vigente_hasta)
+       or not v_rol.con_partes then
       raise exception 'Ese rol no se da por pedido en este sistema' using errcode = 'CV110';
     end if;
     v_hacia := 'pendiente_persona';

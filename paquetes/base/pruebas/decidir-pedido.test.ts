@@ -22,7 +22,17 @@ describe("RF-NEG-12: decidir un pedido de acceso", () => {
       insert into control.parte_del_rol_del_equipo (rol_codigo, parte, vigente_desde) values
         ('admin_de_sistema', 'cifras', timestamptz '2026-12-01 00:00:00+00'),
         ('admin_de_sistema', 'accesos', timestamptz '2026-12-01 00:00:00+00'),
-        ('cifras_de_sistema', 'cifras', timestamptz '2026-12-01 00:00:00+00');`);
+        ('cifras_de_sistema', 'cifras', timestamptz '2026-12-01 00:00:00+00');
+      -- Tres roles de Talento que se ofrecen por pedido pero hoy no rigen: uno que ya terminó, uno que
+      -- empieza en 2099 y uno cuyas partes ya terminaron.
+      insert into control.rol_del_equipo (codigo, clave_de_texto, orden, vigente_desde, vigente_hasta, sistema, ofrecible_por_pedido) values
+        ('rol_vencido', 'identidad.roles_del_equipo.solo_cifras', 30, timestamptz '2026-01-01 00:00:00+00', timestamptz '2026-06-01 00:00:00+00', 'talento', true),
+        ('rol_futuro', 'identidad.roles_del_equipo.solo_cifras', 31, timestamptz '2099-01-01 00:00:00+00', null, 'talento', true),
+        ('rol_partes_vencidas', 'identidad.roles_del_equipo.solo_cifras', 32, timestamptz '2026-01-01 00:00:00+00', null, 'talento', true);
+      insert into control.parte_del_rol_del_equipo (rol_codigo, parte, vigente_desde, vigente_hasta) values
+        ('rol_vencido', 'cifras', timestamptz '2026-01-01 00:00:00+00', timestamptz '2026-06-01 00:00:00+00'),
+        ('rol_futuro', 'cifras', timestamptz '2099-01-01 00:00:00+00', null),
+        ('rol_partes_vencidas', 'cifras', timestamptz '2026-01-01 00:00:00+00', timestamptz '2026-06-01 00:00:00+00');`);
   });
   afterAll(async () => {
     await db.close();
@@ -210,6 +220,93 @@ describe("RF-NEG-12: decidir un pedido de acceso", () => {
       assert.equal(await decidir(crypto.randomUUID(), pedido.id, true, null), "CV110", "sin rol");
       await db.exec("reset role");
       assert.equal((await del(pedido.id))?.situacion, "pendiente_destino");
+    });
+  });
+
+  it("RF-NEG-12: un rol que hoy no rige no se da por pedido, ni vencido, ni futuro, ni con sus partes terminadas (CV110)", async () => {
+    await conTransaccion(async () => {
+      const { admin, pedido } = await escena();
+      await abrir(admin, "talento");
+      for (const rol of ["rol_vencido", "rol_futuro", "rol_partes_vencidas"]) {
+        assert.equal(await decidir(crypto.randomUUID(), pedido.id, true, rol), "CV110", rol);
+      }
+      await db.exec("reset role");
+      assert.equal((await del(pedido.id))?.situacion, "pendiente_destino");
+    });
+  });
+
+  it("RF-NEG-12: al aceptar se mira de nuevo a la persona: cuenta que ya no está activa (CV100) o que ya entró al destino (CV103); rechazar sí se puede", async () => {
+    for (const [cambio, codigo] of [
+      ["situacion = 'suspendida'", "CV100"],
+      ["estado = 'eliminado'", "CV100"],
+    ] as const) {
+      await conTransaccion(async () => {
+        const { admin, persona, pedido } = await escena();
+        await db.query(`update control.cuenta set ${cambio} where id = $1`, [persona]);
+        await abrir(admin, "talento");
+        assert.equal(
+          await decidir(crypto.randomUUID(), pedido.id, true, "solo_cifras"),
+          codigo,
+          cambio,
+        );
+        assert.equal(
+          await decidirYLeer(crypto.randomUUID(), pedido.id, false, null),
+          "rechazado_destino",
+        );
+      });
+    }
+    await conTransaccion(async () => {
+      const { admin, persona, pedido } = await escena();
+      await db.query(
+        "insert into control.equipo_coddvisor (id, cuenta_id, rol_del_equipo, vigente_desde, sistema, origen) values (gen_random_uuid(), $1, 'revisor', now() - interval '1 hour', 'talento', 'piso')",
+        [persona],
+      );
+      await abrir(admin, "talento");
+      assert.equal(await decidir(crypto.randomUUID(), pedido.id, true, "solo_cifras"), "CV103");
+      assert.equal(
+        await decidirYLeer(crypto.randomUUID(), pedido.id, false, null),
+        "rechazado_destino",
+      );
+    });
+  });
+
+  it("RF-NEG-12: el catálogo no cambia el rol a mitad de una decisión: decidir toma el candado compartido del rol y el catálogo espera el exclusivo", async () => {
+    // El disparador del catálogo existe y toma el candado exclusivo por rol.
+    const t = (
+      await db.query<{ n: number }>(
+        "select count(*)::int as n from pg_trigger where tgrelid = 'control.rol_del_equipo'::regclass and tgname = 'espera_decisiones' and tgenabled = 'A'",
+      )
+    ).rows[0]?.n;
+    assert.equal(t, 1, "el catálogo no espera a las decisiones en curso (con enable always)");
+    await conTransaccion(async () => {
+      const { admin, pedido } = await escena();
+      await abrir(admin, "talento");
+      await decidirYLeer(crypto.randomUUID(), pedido.id, true, "solo_cifras");
+      await db.exec("reset role");
+      const n = (
+        await db.query<{ n: number }>(
+          `select count(*)::int as n from pg_locks
+            where locktype = 'advisory' and mode = 'ShareLock' and granted
+              and ((classid::bigint << 32) | objid::bigint) = pg_catalog.hashtextextended('identidad.equipo.rol|solo_cifras', 0)`,
+        )
+      ).rows[0]?.n;
+      assert.equal(n, 1, "decidir no toma el candado compartido del rol elegido");
+    });
+  });
+
+  it("RF-NEG-12: si el rol dado deja de regir, los pedidos que esperaban a la persona con ese rol se cierran y los demás siguen", async () => {
+    await conTransaccion(async () => {
+      const a = await escena();
+      const b = await escena();
+      await abrir(a.admin, "talento");
+      await decidirYLeer(crypto.randomUUID(), a.pedido.id, true, "solo_cifras");
+      await decidirYLeer(crypto.randomUUID(), b.pedido.id, true, "revisor");
+      await db.exec("reset role");
+      await db.exec(
+        "update control.rol_del_equipo set ofrecible_por_pedido = false where codigo = 'solo_cifras'",
+      );
+      assert.equal((await del(a.pedido.id))?.situacion, "cerrado");
+      assert.equal((await del(b.pedido.id))?.situacion, "pendiente_persona");
     });
   });
 

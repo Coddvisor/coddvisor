@@ -13,16 +13,28 @@
 --   * Repetir con el mismo op_id da la misma respuesta.
 --   * Candados, en el orden de la revisión de T8: la operación, la pareja persona-destino (el
 --     mismo texto que pedir_acceso) y por último la fila del pedido.
---   * El disparador del ciclo del pedido ya no toma candado sobre el catálogo de roles al guardar
---     el rol dado: la puerta no tiene permiso de bloqueo sobre él (BD-14). Lo que cambie en el
---     catálogo entre decidir y confirmar lo revisa de nuevo la tabla del equipo cuando la
---     persona acepte (T10).
+--   * Al aceptar, la puerta repite lo que pedir_acceso mira de la persona: que su cuenta siga
+--     activa (CV100) y que no tenga ya acceso en el destino (CV103); rechazar no lo pide.
+--   * El rol que se elige tiene que regir hoy: activo, del destino, que se ofrezca por pedido, con
+--     su vigencia a la hora del reloj y con al menos una parte vigente, como lo mira equipo_puede.
+--   * El disparador del ciclo del pedido ya no toma candado de fila sobre el catálogo de roles al
+--     guardar el rol dado: la puerta no tiene permiso de bloqueo sobre él (BD-14). En su lugar, la
+--     puerta toma un candado compartido por rol (de aviso, de transacción) y un disparador del
+--     catálogo toma el exclusivo antes de cambiar si un rol se ofrece, su estado, su sistema o su
+--     vigencia: un cambio del catálogo espera a las decisiones en curso, y una decisión que llega
+--     después lee el rol ya cambiado (CV110). Y si el rol deja de regir, el mismo disparador cierra los
+--     pedidos que esperaban a la persona con ese rol: así un pedido no queda sin salida.
 --
 -- Errores (los mapea a texto T17): CV052 no es del equipo con ese permiso, CV051 op_id con otros
--- datos, CV107 el pedido no existe para este sistema, CV108 el pedido ya no espera al destino,
--- CV109 el pedido venció, CV110 el rol no se ofrece por pedido o falta; 22004 falta un dato.
+-- datos, CV100 la cuenta ya no está activa, CV103 ya tiene acceso en el destino, CV107 el pedido
+-- no existe para este sistema, CV108 el pedido ya no espera al destino, CV109 el pedido venció,
+-- CV110 el rol no se ofrece por pedido o falta; 22004 falta un dato.
 -- Corre en una sola transacción, la del aplicador: aquí no hay begin ni commit.
 set local lock_timeout = '1s';
+
+-- El disparador nuevo toma un candado sobre el catálogo de roles: se traba al empezar, como en las
+-- migraciones anteriores. Solo espera a quien lo esté cambiando (una migración); leer no estorba.
+lock table control.rol_del_equipo in share row exclusive mode;
 
 -- ---------------------------------------------------------------------------
 -- Lo que la puerta escribe del pedido (BD-14: solo lo que usa).
@@ -99,6 +111,32 @@ $$;
 comment on function control.pedido_de_acceso_ciclo() is 'El ciclo del pedido de acceso: nace pendiente del destino, sigue un solo camino, lo decidido no cambia, el rol es de los que se ofrecen por pedido en el sistema destino, y un pedido aceptado nombra al acceso de la misma persona, sistema y rol (23514).';
 
 -- ---------------------------------------------------------------------------
+-- El catálogo de roles espera a las decisiones en curso (candado de aviso por rol).
+-- ---------------------------------------------------------------------------
+create function control.rol_del_equipo_espera_decisiones() returns trigger
+  language plpgsql
+  set search_path = ''
+  as $$
+begin
+  perform pg_catalog.pg_advisory_xact_lock(pg_catalog.hashtextextended('identidad.equipo.rol|' || old.codigo, 0));
+  -- Si el rol deja de regir, los pedidos que esperaban a la persona con ese rol se cierran: ya no se
+  -- podrían cumplir, y quedarían sin salida hasta vencer (la persona aún puede rechazarlos).
+  if not (new.ofrecible_por_pedido and new.estado = 'activo' and new.sistema = old.sistema
+          and new.vigente_desde <= pg_catalog.now()
+          and (new.vigente_hasta is null or pg_catalog.now() < new.vigente_hasta)) then
+    update control.pedido_de_acceso set situacion = 'cerrado'
+      where rol_dado = old.codigo and situacion = 'pendiente_persona';
+  end if;
+  return new;
+end
+$$;
+comment on function control.rol_del_equipo_espera_decisiones() is 'Antes de cambiar si un rol se ofrece por pedido, su estado, su sistema o su vigencia, toma el candado exclusivo de aviso de ese rol: espera a las decisiones de pedidos en curso, que toman el compartido (identidad.decidir_pedido). Si el rol deja de regir, cierra los pedidos que esperaban a la persona con ese rol.';
+create trigger espera_decisiones
+  before update of ofrecible_por_pedido, estado, sistema, vigente_desde, vigente_hasta on control.rol_del_equipo
+  for each row execute function control.rol_del_equipo_espera_decisiones();
+alter table control.rol_del_equipo enable always trigger espera_decisiones;
+
+-- ---------------------------------------------------------------------------
 -- La puerta.
 -- ---------------------------------------------------------------------------
 create function identidad.decidir_pedido(p_op_id uuid, p_pedido uuid, p_acepta boolean, p_rol text) returns text
@@ -153,10 +191,28 @@ begin
   end if;
 
   if p_acepta then
-    -- El rol lo elige el destino, entre los que se ofrecen por pedido en este sistema.
-    select r.estado, r.sistema, r.ofrecible_por_pedido into v_rol
-      from control.rol_del_equipo r where r.codigo = p_rol;
-    if p_rol is null or not found or v_rol.estado <> 'activo' or v_rol.sistema <> v_sistema or not v_rol.ofrecible_por_pedido then
+    -- Lo que pedir_acceso miró de la persona, se mira otra vez: pudo cambiar desde que se pidió.
+    if not exists (select 1 from control.cuenta c where c.id = v_pedido.cuenta_id and c.estado = 'activo' and c.situacion = 'activa') then
+      raise exception 'La cuenta de la persona ya no está activa' using errcode = 'CV100';
+    end if;
+    if identidad.es_del_equipo_en(v_pedido.cuenta_id, v_sistema) then
+      raise exception 'La persona ya tiene acceso en este sistema' using errcode = 'CV103';
+    end if;
+    -- El rol lo elige el destino, entre los que se ofrecen por pedido en este sistema y rigen hoy.
+    -- El candado de aviso del rol va primero: el catálogo no lo cambia a mitad de la decisión.
+    if p_rol is not null then
+      perform pg_catalog.pg_advisory_xact_lock_shared(pg_catalog.hashtextextended('identidad.equipo.rol|' || p_rol, 0));
+    end if;
+    select r.estado, r.sistema, r.ofrecible_por_pedido, r.vigente_desde, r.vigente_hasta,
+           exists (select 1 from control.parte_del_rol_del_equipo t
+                   where t.rol_codigo = r.codigo and t.estado = 'activo'
+                     and t.vigente_desde <= pg_catalog.clock_timestamp()
+                     and (t.vigente_hasta is null or pg_catalog.clock_timestamp() < t.vigente_hasta)) as con_partes
+      into v_rol from control.rol_del_equipo r where r.codigo = p_rol;
+    if p_rol is null or not found or v_rol.estado <> 'activo' or v_rol.sistema <> v_sistema or not v_rol.ofrecible_por_pedido
+       or v_rol.vigente_desde > pg_catalog.clock_timestamp()
+       or (v_rol.vigente_hasta is not null and pg_catalog.clock_timestamp() >= v_rol.vigente_hasta)
+       or not v_rol.con_partes then
       raise exception 'Ese rol no se da por pedido en este sistema' using errcode = 'CV110';
     end if;
     v_hacia := 'pendiente_persona';
@@ -174,7 +230,7 @@ begin
   return v_hacia;
 end
 $$;
-comment on function identidad.decidir_pedido(uuid, uuid, boolean, text) is 'Quien administra el equipo de Coddvisor en el sistema destino de un pedido, con su segundo paso, lo acepta eligiendo el rol (solo uno que se ofrezca por pedido en este sistema: CV110) o lo rechaza. Aceptar deja el pedido esperando a la persona; rechazar inicia la espera de 24 horas. Para quien administra otro sistema el pedido no existe (CV107); uno ya decidido es CV108 y uno vencido, CV109. Repetir con el mismo op_id da lo mismo; con otros datos, CV051. Devuelve la situación nueva del pedido.';
+comment on function identidad.decidir_pedido(uuid, uuid, boolean, text) is 'Quien administra el equipo de Coddvisor en el sistema destino de un pedido, con su segundo paso, lo acepta eligiendo el rol (solo uno que se ofrezca por pedido en este sistema y rija hoy, con sus partes: CV110; y mientras la cuenta siga activa, CV100, y no tenga ya acceso en este sistema, CV103) o lo rechaza. Aceptar deja el pedido esperando a la persona; rechazar inicia la espera de 24 horas. Para quien administra otro sistema el pedido no existe (CV107); uno ya decidido es CV108 y uno vencido, CV109. Repetir con el mismo op_id da lo mismo; con otros datos, CV051. Devuelve la situación nueva del pedido.';
 
 grant execute on function identidad.decidir_pedido(uuid, uuid, boolean, text) to coddvisor_app;
 select nucleo.preparar_puerta('identidad.decidir_pedido(uuid, uuid, boolean, text)');
