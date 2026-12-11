@@ -33,6 +33,7 @@ hace mientras tanto, para que nadie se quede bloqueado.
 | A10 | **Cuándo entran el abogado y el tributarista** | Antes de abrir la ola 1: condiciones del servicio, banco de datos 4, comparaciones, textos de impuestos y la revisión legal de RF-CST-09 | La fundadora | Antes de la ola 1 | No se abre la ola 1 al público |
 | A11 | **Cuándo se contrata el diseño de marca** (identidad e ilustraciones de emprendedores peruanos) | Antes de los pilotos: la primera impresión no se repite | La fundadora | Antes de los pilotos | Se usa el sistema de diseño actual, sin ilustraciones generadas por IA como marca |
 | A12 | **La cuota de IA del Básico frente a la regla «sin IA en la ola 1»** | La cuota existe como dato y vale desde que la primera función con IA entre en una ola. No contradice la regla: la completa | Un administrador del repositorio | Al escribir RF-PLA (C5) | La cuota queda en cero |
+| A13 | **Cómo suena el nombre.** «Codd» se dice parecido a «codo», que en el Perú popular es «tacaño» (sección 3) | Decirlo en voz alta a dueñas en los pilotos y anotar la reacción. No usar el juego de palabras en la marca hasta saberlo | La fundadora | En los pilotos | Se escribe «Coddvisor» y no se juega con «codo» |
 
 ### 21.2 Cambios a reglas que esta brújula pide
 

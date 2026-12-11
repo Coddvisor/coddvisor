@@ -129,7 +129,104 @@ límite», porque no puede emitir boletas. Es cierto, pero el límite lo pone la
 ley, no Coddvisor: sin RUC no hay comprobante de pago [APROBADO: RF-TRI-03].
 Todo lo demás está a su alcance.
 
-### El nombre: Coddvisor es un consejero
+### El nombre: Codd + advisor
+
+[DECIDIDO 11-dic: la fundadora explicó el nombre] Coddvisor une dos palabras.
+**Codd** es Edgar Frank Codd, el matemático que en 1970 inventó la forma en
+que hoy se guardan casi todos los datos del mundo: en tablas. **Advisor** es
+consejero. El nombre dice el orden de las cosas: primero los datos en orden,
+después el consejo. Sin lo primero, lo segundo es adivinar.
+
+#### Quién fue Codd, en cinco datos
+
+Fuente de todos, salvo que se diga otra: la biografía del Premio Turing de la
+ACM, escrita por C. J. Date (sección 23).
+
+- **Nació en 1923 en la Isla de Portland, Inglaterra.** Estudió matemáticas
+  en Oxford con beca y en la Segunda Guerra fue piloto de hidroaviones de la
+  RAF. Al llegar a Nueva York vendió ropa en una tienda por departamentos
+  antes de entrar a IBM.
+- **En 1970 publicó «A Relational Model of Data for Large Shared Data Banks»**
+  (Communications of the ACM, vol. 13, nº 6). Su idea central: quien usa los
+  datos no tiene que saber cómo los guarda la máquina por dentro. Hoy eso se
+  llama **independencia de los datos**.
+- **Su empresa no le hizo caso al principio.** IBM vendía otra base de datos y
+  recibió la idea con frialdad. Otras empresas la llevaron al mercado primero
+  (la primera base comercial con SQL salió en 1979); IBM lanzó la suya en
+  1981 y 1983. La idea ganó igual.
+- **Premio Turing en 1981**, el mayor de la computación. En 1985 publicó sus
+  reglas para saber si un sistema era relacional de verdad, porque muchos se
+  llamaban así sin serlo. En 1984 dejó IBM, en parte por eso.
+- **En 1993 acuñó la palabra OLAP**: usar los datos guardados para analizar y
+  decidir. Pasó de enseñar a **guardar** a enseñar a **aconsejar**. Ese informe
+  lo pagó un fabricante de software, y lo criticaron por no decirlo al
+  principio (Pendse, sección 23).
+
+Murió en 2003. Nunca se hizo rico con la industria que nació de su idea.
+
+#### Por qué el nombre es una brújula y no un adorno
+
+**1. El cuaderno de la dueña ya es una tabla.** Fecha, qué vendió, cuánto.
+Filas y columnas, escritas a mano. La dueña hace sin saberlo lo que Codd
+formalizó: anota hechos, uno por renglón. Coddvisor no le pide que cambie de
+idea. Le pide que siga anotando lo mismo, y le ordena esas filas como enseñó
+Codd. Por eso el competidor real es el cuaderno (sección 5): es la misma
+forma, sin el orden. [PROPUESTA: argumento para el sitio y las ventas]
+
+**2. La dueña nunca ve una tabla.** Es la idea de 1970 aplicada a una tienda:
+ella no tiene que saber cómo se guardan sus datos, igual que no tiene que
+saber cómo funciona el motor del mototaxi para llegar al mercado. Ve «Hoy le
+quedaron S/ 212.00». Las tablas son para el equipo; para ella, el consejo.
+[PROPUESTA]
+
+**3. La carrera de Codd es el camino de Coddvisor.** 1970: guardar en orden.
+1993: aconsejar desde lo guardado. Coddvisor hace los dos pasos en una misma
+pantalla, para una sola dueña, el mismo día: cierra la caja (orden) y le dice
+qué le dejó más (consejo). [PROPUESTA]
+
+**4. Las reglas del repositorio ya son las de Codd**, aunque nadie las firmó
+con su nombre. Esto convierte el nombre en un criterio para decidir:
+
+| Regla de Codd (1985) | Lo que dice, en simple | La misma regla en Coddvisor |
+|---|---|---|
+| 1. Información | Todo dato vive como un valor en una tabla | «Nada fijo en el código»: una tasa, un plan, un texto son datos (`CLAUDE.md`, regla 2) |
+| 4. Catálogo en línea | El sistema se describe a sí mismo con tablas | Los planes y sus derechos se guardan como dato del plan [APROBADO: RF-PLA-02] |
+| 8 y 9. Independencia física y lógica | Cambiar cómo se guarda no rompe lo que se usa | La dueña no se entera cuando cambia el programa; la base sobrevive al cambio de herramientas |
+| 10. Independencia de integridad | Las reglas de los datos viven en la base, no en cada programa | Una restricción de la base vale más que diez validaciones (`arquitectura/bases/02-base-de-datos.md`) |
+| 12. No subversión | Nadie se salta las reglas por una puerta de atrás | «Lo que revisa una máquina no se salta a escondidas»; nadie ejecuta SQL a mano en una base real (`CLAUDE.md`) |
+
+[PROPUESTA: esta tabla como criterio de revisión; las reglas del repositorio
+ya están APROBADAS, lo nuevo es leerlas juntas con el nombre]
+
+**5. Dos lecciones de su vida que el nombre obliga a cumplir.**
+
+- **Un consejo pagado por otro no es consejo.** El informe de 1993 perdió
+  crédito porque un fabricante lo pagó sin decirlo. Coddvisor nunca da un
+  consejo que alguien pagó por poner ahí (sección 18). [DECIDIDO 11-dic:
+  nunca se venden datos ni anuncios]
+- **Llamarse algo obliga a serlo.** Codd escribió sus reglas porque muchos
+  sistemas se decían relacionales sin serlo. Coddvisor se llama consejero: si
+  una pantalla solo muestra números y no le enseña nada a la dueña, no cumple
+  con su nombre (sección 7). [DECIDIDO 11-dic, decisión 6]
+
+**6. «Visor» es una tercera lectura, solo para el equipo.** En español, el
+visor de una cámara es la parte por la que se mira para encuadrar (DLE). Codd
++ visor: mirar el negocio a través de sus tablas. Sirve como imagen interna;
+no es lo que significa la marca. [PROPUESTA]
+
+**Un riesgo, dicho a tiempo.** En el Perú, «codo» es «tacaño» en el habla
+popular (Diccionario de americanismos de la ASALE). «Codd» se pronuncia
+parecido. Puede jugar a favor, porque Coddvisor cuida cada sol de la dueña,
+o en contra, como burla. [ABIERTO: probar el nombre dicho en voz alta con
+dueñas en los pilotos; recomendación: no usar el juego de palabras en la
+marca hasta saber cómo suena]
+
+**Cómo se escribe.** «Coddvisor», con una sola mayúscula, como en todo el
+repositorio y la guía de marca. La unión de las dos palabras se muestra con
+color en el logotipo (Codd en un tono, visor en otro), no con una mayúscula a
+mitad de palabra, que en un teléfono se lee como error. [PROPUESTA]
+
+#### El consejero, pantalla por pantalla
 
 [DECIDIDO 11-dic, decisión 6]
 

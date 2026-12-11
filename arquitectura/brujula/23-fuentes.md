@@ -148,6 +148,16 @@ los resultados que importan se resumen en las secciones 13 y 14 sin nombrarlas.
 - Más historia de cada producto mejora el pronóstico; más productos casi no: Bajari y otros 2019, [NBER w24334](https://www.nber.org/papers/w24334).
 - El debate sobre los efectos de red de datos: [Warwick](https://wrap.warwick.ac.uk/134220/).
 
+### 23.9 Edgar F. Codd y el nombre
+
+- Biografía del Premio Turing 1981, por C. J. Date: [ACM](https://amturing.acm.org/award_winners/codd_1000892.cfm). Fuente de la vida de Codd en la sección 3.
+- El artículo de 1970, «A Relational Model of Data for Large Shared Data Banks», Communications of the ACM 13(6): [copia escaneada](https://www.engineering.upenn.edu/~zives/03f/cis550/codd.pdf).
+- La conferencia del Turing, «Relational Database: A Practical Foundation for Productivity» (1982): [copia](https://www.dcs.gla.ac.uk/~wpc/grcs/a1981-codd.pdf).
+- Historia de IBM sobre Codd: [IBM](https://www.ibm.com/history/edgar-codd). Año de la primera base comercial con SQL (1979): [documentación de SQL](https://docs.oracle.com/en/database/oracle/oracle-database/23/sqlrf/History-of-SQL.html).
+- Las reglas de 1985 (Computerworld, 14 y 21 de octubre): [resumen](https://en.wikipedia.org/wiki/Codd%27s_12_rules).
+- El informe de OLAP de 1993 y quién lo pagó: Nigel Pendse, [DSSResources](https://dssresources.com/papers/features/pendse04072002.htm). Que una revista lo haya retirado no está confirmado con fuente primaria; por eso la sección 3 no lo afirma.
+- «Codo» como tacaño en el Perú: [Diccionario de americanismos, ASALE](https://www.asale.org/damer/codo). El DLE no lo marca para el Perú: [DLE](https://dle.rae.es/codo). «Visor»: [DLE](https://dle.rae.es/visor).
+
 ---
 
 Anterior: [22. Glosario](22-glosario.md) | [Índice](LEEME.md)

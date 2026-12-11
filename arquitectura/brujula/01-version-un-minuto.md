@@ -40,7 +40,9 @@ frente a 0,8 millones de mypes formales, ENAHO; sección 4).
 
 ### Qué nos hace distintos
 
-- **Un consejero, no un registro.** Coddvisor viene de *advisor*. Cada
+- **Un consejero, no un registro.** Coddvisor une a Codd, el que inventó
+  guardar los datos en tablas (1970), con *advisor*, consejero: primero el
+  orden, después el consejo (sección 3). Cada
   pantalla enseña algo con las cifras de la dueña, en soles, en el momento en
   que puede actuar. Una regla simple por vez y un aviso al día como máximo
   [DECIDIDO 11-dic] (secciones 7 y 8).
