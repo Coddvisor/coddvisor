@@ -102,7 +102,10 @@ estaba al día.)
 
 **Uno más entró a la ola 1 el 10-dic-2026**: cada negocio decide si lleva su
 caja, y el dueño la prende o la apaga en el panel de reglas (RF-CAJ-07). Su
-costo tampoco está medido y entra en el mismo recálculo.
+costo tampoco está medido y entra en el mismo recálculo. Ese mismo día, RF-CAJ-01
+pasó a las olas 0 y 1: los medios de cobro como datos siguen en la ola 0, y la
+pantalla donde el dueño los prende, los apaga y los ordena, y el vuelto solo en
+efectivo, van a la ola 1. También entra en el recálculo.
 
 **La ola 1 no se recorta para llegar a una fecha.** Se sigue hasta completarla.
 El trabajo que falta para completarla, contado desde el 3-dic-2026, se estima

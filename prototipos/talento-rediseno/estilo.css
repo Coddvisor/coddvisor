@@ -966,3 +966,26 @@ input.oculto:focus-visible + label { outline: 2px solid var(--enlace); outline-o
   .btn:hover, .btn:active, .av:hover, a.tarjeta:hover, .btn-ico:active, .ficha-t:active { transform: none !important; }
   .btn-1:active { background: var(--boton-presionado, var(--boton)); }
 }
+
+/* ======================================================
+   El panel del equipo de Coddvisor (10-dic-2026): el gráfico de visitas, las listas con su barra
+   y las tarjetas de la cola. Los colores son los del gráfico de la marca: hoy, en ámbar.
+   ====================================================== */
+.pagina-angosta { max-width: 560px; }
+.dos-col.dos-iguales { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.grafico-eq { width: 100%; height: auto; display: block; }
+.grafico-eq rect { fill: var(--grafico); }
+.grafico-eq rect.hoy { fill: var(--grafico-hoy); }
+.lista-eq { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--s-2); }
+.lista-eq li { position: relative; display: flex; justify-content: space-between; align-items: center; gap: var(--s-3); padding: var(--s-2) var(--s-3); border-radius: 8px; overflow: hidden; }
+.lista-eq li > * { position: relative; z-index: 1; }
+.lista-eq li i { position: absolute; inset: 0 auto 0 0; z-index: 0; background: var(--hielo); }
+.lista-eq.sin-barra li { padding-left: 0; padding-right: 0; border-bottom: 1px solid var(--borde); border-radius: 0; }
+.caso-eq h2 { display: flex; align-items: center; gap: var(--s-2); }
+.botones-eq { display: flex; flex-wrap: wrap; gap: var(--s-2); justify-content: flex-end; }
+@container app (max-width: 979px) { .dos-col.dos-iguales { grid-template-columns: minmax(0, 1fr); } }
+@container app (max-width: 759px) {
+  .botones-eq { justify-content: stretch; } .botones-eq .btn { flex: 1 1 100%; }
+  .pendientes-eq .pendiente { grid-template-columns: 40px minmax(0, 1fr); }
+  .pendientes-eq .pendiente > .btn { grid-column: 2; justify-self: start; }
+}

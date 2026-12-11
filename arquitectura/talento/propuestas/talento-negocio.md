@@ -220,7 +220,10 @@ dudosas.** Lo demás es ajuste.
 3. **Un negocio en una casa solo cita en un lugar público o por videollamada**
    la primera vez.
 4. **El cargo de apoyo siempre pasa por el equipo** al inicio; se afloja con
-   datos.
+   datos. (Cambio del 10-dic-2026: si envía la Ficha RUC de SUNAT, queda
+   verificado sin esa llamada; ver
+   [talento-verificacion-gratuita.md](talento-verificacion-gratuita.md), «Qué
+   habilita cada nivel».)
 
 Todo esto es una hipótesis hasta probarla con cinco dueños, como pide
 [04-experiencia.md](../../bases/04-experiencia.md).

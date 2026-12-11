@@ -15,7 +15,10 @@ descuento y anular pedían desde el primer día el PIN del encargado, y para
 devolver dinero ese PIN estaba propuesto. La tabla suma tres reglas: aceptar
 un cambio fuera de plazo y las dos del PIN. Es lo que dice EX-27 en
 `../bases/04-experiencia.md`.) (Cambio del 10-dic-2026: la tabla suma llevar
-la caja, que cada negocio prende o apaga, RF-CAJ-07.)
+la caja, que cada negocio prende o apaga, RF-CAJ-07, y los medios de cobro,
+RF-CAJ-01, y el monto por confirmar pasa a ser de cada medio que pide número
+de operación; antes, la tabla no tenía esas dos filas y el monto era solo de
+Yape.)
 
 **De fábrica.** Las reglas de hoy y su valor de fábrica están en la tabla de
 abajo. Lo que hace esperar a otra persona, su autorización o su PIN, viene
@@ -24,8 +27,9 @@ cambia el dueño. El encargado de sede ve el panel, pero no lo cambia.
 
 | Regla | De fábrica | Requerimiento | Nota |
 |---|---|---|---|
-| Cobro por billetera o transferencia | Cobrado al registrar; por Yape, desde S/ 200 queda por confirmar | RF-VEN-06 |  |
-| Monto desde el que un cobro por Yape queda por confirmar | S/ 200 | RF-VEN-06 |  |
+| Medios de cobro: cuáles están prendidos, en qué orden y dónde cae su dinero | Efectivo, Yape y Plin, prendidos y en ese orden. El efectivo cae en la caja, no se apaga y es el único que da vuelto; Yape y Plin, en la cuenta del dueño | RF-CAJ-01 | El orden, propuesto |
+| Cobro por un medio que pide número de operación | Cobrado al registrar; por Yape o Plin, desde S/ 200 queda por confirmar | RF-VEN-06 |  |
+| Monto desde el que un cobro queda por confirmar, en cada medio que pide número de operación | S/ 200 en Yape y en Plin | RF-VEN-06 |  |
 | Venta con saldo por cobrar | Con fecha y sin permiso | RF-VEN-07 |  |
 | Límite de saldo por cliente | Apagado; si se enciende y una venta lo pasa, avisa o pide permiso | RF-VEN-07 |  |
 | Número de la boleta de talonario | Apagado | RF-TRI-04 |  |
@@ -39,7 +43,7 @@ cambia el dueño. El encargado de sede ve el panel, pero no lo cambia.
 | Aceptar un cambio fuera de plazo | No se pide, queda anotado | RF-REV-04 |  |
 | PIN para cambiar quién vende | Apagado | RF-NEG-07 |  |
 | PIN de quien autoriza | Apagado | RF-VEN-04 |  |
-| Llevar la caja: abrirla con su fondo, anotar sus entradas y salidas y cerrarla | Prendida | RF-CAJ-07 | Propuesto |
+| Llevar la caja: abrirla con su fondo, anotar sus entradas y salidas y cerrarla | Prendida | RF-CAJ-07 |  |
 | Tolerancia de diferencia en caja | S/ 0.50 en efectivo | RF-CAJ-04 |  |
 | El cajero ve lo esperado antes de contar | No; el dueño lo cambia por rol | RF-CAJ-04 |  |
 | El vendedor ve costo y ganancia | No | RF-NEG-05 |  |
