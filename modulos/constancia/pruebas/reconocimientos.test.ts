@@ -1,5 +1,6 @@
-// Quién ve los reconocimientos (RF-CST-07) y la bandera que espera la
-// revisión del abogado (RF-CST-09).
+// Quién ve los reconocimientos (RF-CST-07), con la bandera que espera la
+// revisión del abogado. Esa revisión se acredita con su constancia, no con una
+// prueba: aquí solo se comprueba que la bandera esconde los reconocimientos.
 import { assert, describe, it } from "vitest";
 import {
   type DiaDeLaSemana,
@@ -39,8 +40,8 @@ describe("RF-CST-07: quién ve los reconocimientos", () => {
   });
 });
 
-describe("RF-CST-09: la revisión legal antes de lanzar", () => {
-  it("RF-CST-09: sin la constancia de la revisión del abogado, nadie ve ningún reconocimiento", () => {
+describe("RF-CST-07: la bandera de la revisión legal", () => {
+  it("RF-CST-07: mientras falte la revisión del abogado, nadie ve ningún reconocimiento", () => {
     assert.isFalse(reconocimientosVisibles({ ...todo, revisionLegalHecha: false }));
   });
 });
