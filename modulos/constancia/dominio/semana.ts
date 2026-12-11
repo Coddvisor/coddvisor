@@ -1,6 +1,7 @@
 // La semana del negocio (RF-CST-03). Reglas puras: sin reloj, sin red, sin
 // base. Se cuentan semanas que perdonan, nunca días seguidos.
-import type { FechaLocal, SituacionDelDia } from "./dia.ts";
+import { DIAS_POR_SEMANA, enUtc, type FechaLocal, MS_POR_DIA } from "./calendario.ts";
+import type { SituacionDelDia } from "./dia.ts";
 
 /** Un valor de una regla desde una fecha. */
 export interface Vigencia<T> {
@@ -128,17 +129,6 @@ export function totalDeSemanasCumplidas(
   yaContada: boolean,
 ): number {
   return semana.situacion === "cumplida" && !yaContada ? anterior + 1 : anterior;
-}
-
-const DIAS_POR_SEMANA = 7;
-const MS_POR_DIA = 86_400_000;
-
-function enUtc(fecha: FechaLocal): number {
-  const [a, m, d] = fecha.split("-").map(Number);
-  if (a === undefined || m === undefined || d === undefined) {
-    throw new Error(`Fecha local mal escrita: ${fecha}`);
-  }
-  return Date.UTC(a, m - 1, d);
 }
 
 /** Por qué un día no cuenta ni resta; null si es un día de atención. */
