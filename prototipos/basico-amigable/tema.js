@@ -576,7 +576,7 @@
     ponerDiseno();
     // El logo como en la web: el gato naranja y «coddvisor» en blanco, sobre
     // cobalto (la marca pide el gato ámbar sobre fondo oscuro).
-    document.querySelector('.lateral').insertAdjacentHTML('afterbegin', '<a class="lateral__marca" href="#vender" aria-label="Coddvisor"><img class="lateral__gato" src="personajes/mascot/head.svg" alt=""><img src="../../marca/logo/coddvisor-palabra-fondo-oscuro.svg" alt=""></a>');
+    document.querySelector('.lateral').insertAdjacentHTML('afterbegin', '<a class="lateral__marca" href="#vender"><img src="../../marca/logo/coddvisor-logotipo-horizontal-fondo-oscuro.svg" alt="Coddvisor"></a>');
     marcarSeccion();
     window.addEventListener('hashchange', marcarSeccion);
     oirErrores(document.querySelector('#marco'));
