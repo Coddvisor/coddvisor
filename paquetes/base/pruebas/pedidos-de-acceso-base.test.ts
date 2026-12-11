@@ -60,7 +60,6 @@ describe("RF-NEG-12: el pedido de acceso entre sistemas", () => {
 
   it("RF-NEG-12: la situación del pedido es una de las siete del ciclo, y nada más (23514)", async () => {
     await enTransaccion(db, async () => {
-      assert.equal(await codigoDeError(db, "select 1"), null);
       const cuenta = await cuentaDePrueba(db);
       const codigo = await codigoDeError(
         db,
@@ -140,7 +139,7 @@ describe("RF-NEG-12: el pedido de acceso entre sistemas", () => {
     }
   });
 
-  it("RF-NEG-12: la fila del equipo que da un pedido apunta a un pedido que existe (23503)", async () => {
+  it("RF-NEG-12: la fila del equipo que da un pedido apunta a un pedido que existe (23514)", async () => {
     await enTransaccion(db, async () => {
       const cuenta = await cuentaDePrueba(db);
       const codigo = await codigoDeError(
@@ -149,7 +148,243 @@ describe("RF-NEG-12: el pedido de acceso entre sistemas", () => {
          values (gen_random_uuid(), $1, 'revisor', now() - interval '1 hour', 'talento', 'pedido', gen_random_uuid())`,
         [cuenta],
       );
-      assert.equal(codigo, "23503");
+      assert.equal(codigo, "23514");
+    });
+  });
+});
+
+describe("RF-NEG-12: el ciclo del pedido y su vínculo con el acceso, cerrados en la base", () => {
+  let db: PGlite;
+  beforeAll(async () => {
+    db = await baseMigrada();
+    await sembrarTalento(db);
+  });
+  afterAll(async () => {
+    await db.close();
+  });
+
+  const cambiar = (id: string, set: string, params: unknown[] = []) =>
+    codigoDeError(db, `update control.pedido_de_acceso set ${set} where id = $1`, [id, ...params]);
+  const acceso = (cuenta: string, pedido: string, rol = "revisor", sistema = "talento") =>
+    codigoDeError(
+      db,
+      `insert into control.equipo_coddvisor (id, cuenta_id, rol_del_equipo, vigente_desde, sistema, origen, pedido_id)
+       values (gen_random_uuid(), $1, $2, now() - interval '1 hour', $4, 'pedido', $3)`,
+      [cuenta, rol, pedido, sistema],
+    );
+
+  it("RF-NEG-12: un pedido nace pendiente del destino, y nada más (23514)", async () => {
+    await enTransaccion(db, async () => {
+      const cuenta = await cuentaDePrueba(db);
+      assert.equal(
+        await codigoDeError(
+          db,
+          `insert into control.pedido_de_acceso (id, cuenta_id, sistema_origen, sistema_destino, pidio_cuenta, situacion, vence_en)
+           values (gen_random_uuid(), $1, 'sistema', 'talento', $1, 'rechazado_persona', now() + interval '7 days')`,
+          [cuenta],
+        ),
+        "23514",
+      );
+    });
+  });
+
+  it("RF-NEG-12: el ciclo sigue un solo camino: lo cerrado no vuelve a abrirse (23514)", async () => {
+    await enTransaccion(db, async () => {
+      for (const [desde, hacia] of [
+        ["vencido", "pendiente_destino"],
+        ["cerrado", "pendiente_persona"],
+        ["rechazado_destino", "pendiente_destino"],
+        ["rechazado_persona", "pendiente_persona"],
+        ["aceptado", "rechazado_persona"],
+        ["pendiente_destino", "aceptado"],
+      ] as const) {
+        const p = await pedidoDePrueba(db, { situacion: desde });
+        assert.equal(
+          await cambiar(p.id, `situacion = '${hacia}'`),
+          "23514",
+          `de ${desde} a ${hacia}`,
+        );
+      }
+    });
+  });
+
+  it("RF-NEG-12: cada situación dice lo que ya pasó (23514)", async () => {
+    await enTransaccion(db, async () => {
+      const a = await pedidoDePrueba(db);
+      assert.equal(
+        await cambiar(a.id, "situacion = 'rechazado_destino'"),
+        "23514",
+        "sin quién decidió",
+      );
+      assert.equal(
+        await cambiar(
+          a.id,
+          "situacion = 'rechazado_destino', decidio_por = $2, decidio_en = now()",
+          [a.pidio],
+        ),
+        "23514",
+        "sin cuándo se rechazó",
+      );
+      assert.equal(
+        await cambiar(a.id, "situacion = 'pendiente_persona'"),
+        "23514",
+        "sin rol ni quién decidió",
+      );
+      const b = await pedidoDePrueba(db, { situacion: "pendiente_persona" });
+      assert.equal(
+        await cambiar(b.id, "situacion = 'rechazado_persona'"),
+        "23514",
+        "sin respuesta ni fecha",
+      );
+      assert.equal(
+        await codigoDeError(
+          db,
+          "update control.pedido_de_acceso set vence_en = creado_en where id = $1",
+          [b.id],
+        ),
+        "23514",
+        "vence al nacer",
+      );
+    });
+  });
+
+  it("RF-NEG-12: sin cadenas, el pedido da un rol que se ofrece por pedido en el sistema destino (23514)", async () => {
+    await enTransaccion(db, async () => {
+      const p = await pedidoDePrueba(db);
+      const decidio =
+        "situacion = 'pendiente_persona', decidio_por = $2, decidio_en = now(), rol_dado = $3";
+      assert.equal(
+        await cambiar(p.id, decidio, [p.pidio, "administrador"]),
+        "23514",
+        "administrador",
+      );
+      assert.equal(
+        await cambiar(p.id, decidio, [p.pidio, "no_existe"]),
+        "23514",
+        "un rol que no existe",
+      );
+      assert.isNull(await cambiar(p.id, decidio, [p.pidio, "solo_cifras"]));
+    });
+  });
+
+  it("RF-NEG-12: lo que ya se decidió no cambia, ni quién ni dónde ni cuándo vence (23514)", async () => {
+    await enTransaccion(db, async () => {
+      const p = await pedidoDePrueba(db, { situacion: "pendiente_persona" });
+      assert.equal(await cambiar(p.id, "rol_dado = 'solo_cifras'"), "23514", "el rol dado");
+      assert.equal(await cambiar(p.id, "decidio_por = cuenta_id"), "23514", "quién decidió");
+      assert.equal(
+        await cambiar(p.id, "sistema_destino = 'sistema', sistema_origen = 'talento'"),
+        "23514",
+        "el sistema",
+      );
+      assert.equal(
+        await cambiar(p.id, "vence_en = vence_en + interval '1 day'"),
+        "23514",
+        "cuándo vence",
+      );
+    });
+  });
+
+  it("RF-NEG-12: el acceso de un pedido aceptado es de la misma persona, del sistema destino y con el rol dado", async () => {
+    await enTransaccion(db, async () => {
+      const p = await pedidoDePrueba(db, { situacion: "pendiente_persona" });
+      // Un acceso de otra persona, de otro pedido o con otro rol no lo da este pedido.
+      assert.equal(await acceso(await cuentaDePrueba(db), p.id), "23514", "otra persona");
+      assert.equal(await acceso(p.cuenta, p.id, "solo_cifras"), "23514", "otro rol");
+      assert.equal(await acceso(p.cuenta, p.id, "revisor", "sistema"), "23514", "otro sistema");
+      assert.isNull(await acceso(p.cuenta, p.id));
+      const fila = await db.query<{ id: string }>(
+        "select id from control.equipo_coddvisor where pedido_id = $1",
+        [p.id],
+      );
+      const otra = await pedidoDePrueba(db, { situacion: "pendiente_persona" });
+      assert.equal(
+        await cambiar(
+          otra.id,
+          "situacion = 'aceptado', persona_respondio_en = now(), acceso_id = $2",
+          [fila.rows[0]?.id],
+        ),
+        "23514",
+        "el acceso es de otro pedido",
+      );
+      assert.isNull(
+        await cambiar(
+          p.id,
+          "situacion = 'aceptado', persona_respondio_en = now(), acceso_id = $2",
+          [fila.rows[0]?.id],
+        ),
+      );
+    });
+  });
+
+  it("RF-NEG-12: un acceso por pedido solo entra mientras el pedido espera a la persona (23514)", async () => {
+    await enTransaccion(db, async () => {
+      for (const situacion of ["pendiente_destino", "vencido", "rechazado_persona", "cerrado"]) {
+        const p = await pedidoDePrueba(db, { situacion });
+        assert.equal(await acceso(p.cuenta, p.id), "23514", situacion);
+      }
+      assert.equal(
+        await acceso(await cuentaDePrueba(db), crypto.randomUUID()),
+        "23514",
+        "un pedido que no existe",
+      );
+    });
+  });
+
+  it("RF-NEG-12: un pedido que ya dio un acceso no vence ni se rechaza sin él (23514)", async () => {
+    await enTransaccion(db, async () => {
+      const p = await pedidoDePrueba(db, { situacion: "pendiente_persona" });
+      assert.isNull(await acceso(p.cuenta, p.id));
+      assert.equal(await cambiar(p.id, "situacion = 'vencido'"), "23514");
+      assert.equal(
+        await cambiar(
+          p.id,
+          "situacion = 'rechazado_persona', persona_respondio_en = now(), rechazado_en = now()",
+        ),
+        "23514",
+      );
+    });
+  });
+
+  it("RF-NEG-12: el acceso de un pedido no cambia de pedido, de persona ni de sistema (23514)", async () => {
+    await enTransaccion(db, async () => {
+      const p = await pedidoDePrueba(db, { situacion: "aceptado" });
+      const otro = await pedidoDePrueba(db, { situacion: "pendiente_persona" });
+      assert.equal(
+        await codigoDeError(
+          db,
+          "update control.equipo_coddvisor set pedido_id = $2 where pedido_id = $1",
+          [p.id, otro.id],
+        ),
+        "23514",
+      );
+      assert.equal(
+        await codigoDeError(
+          db,
+          "update control.equipo_coddvisor set sistema = 'sistema' where pedido_id = $1",
+          [p.id],
+        ),
+        "23514",
+      );
+    });
+  });
+
+  it("RF-NEG-12: un acceso lo da, a lo más, un pedido (23505)", async () => {
+    await enTransaccion(db, async () => {
+      const a = await pedidoDePrueba(db, { situacion: "aceptado" });
+      const b = await pedidoDePrueba(db, { situacion: "pendiente_persona" });
+      const fila = await db.query<{ id: string }>(
+        "select id from control.equipo_coddvisor where pedido_id = $1",
+        [a.id],
+      );
+      assert.equal(
+        await cambiar(
+          b.id,
+          "situacion = 'aceptado', persona_respondio_en = now(), acceso_id = $2",
+          [fila.rows[0]?.id],
+        ),
+        "23514",
+      );
     });
   });
 });

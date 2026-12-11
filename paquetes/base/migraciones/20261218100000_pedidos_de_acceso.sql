@@ -11,10 +11,16 @@
 --   * control.operacion_del_equipo: el número de operación de cada pedido, para
 --     que repetirlo dé lo mismo. Sin datos de personas.
 --   * Las cuatro reglas como datos, en identidad.regla.
---   * La fila del equipo que da un pedido apunta, desde ahora, a un pedido que existe.
+--   * El ciclo del pedido y su vínculo con el acceso, cerrados en la base: el pedido
+--     nace pendiente del destino y sigue un solo camino; cada situación dice lo que
+--     ya pasó; el rol que da es de los que se ofrecen por pedido en el sistema destino;
+--     un pedido aceptado nombra al acceso de la misma persona, sistema y rol; y la fila
+--     del equipo que da un pedido solo entra mientras el pedido espera a la persona.
+--     Un pedido se pasa a aceptado en tres pasos: pendiente de la persona, el acceso,
+--     aceptado con su acceso_id (las puertas T8 a T10 lo hacen así).
 --
 -- Errores propios: ninguno nuevo. Lo que rompe una regla de las tablas falla con
--- 23505 o 23514, y quien intenta editar o borrar un libro recibe CV002 o CV033.
+-- 23505, 23514 o 23502, y quien intenta editar o borrar un libro recibe CV002 o CV033.
 -- Corre en una sola transacción, la del aplicador: aquí no hay begin ni commit.
 set local lock_timeout = '1s';
 
@@ -50,6 +56,22 @@ create table control.pedido_de_acceso (
   constraint pedido_de_acceso_origen_distinto check (sistema_origen <> sistema_destino),
   constraint pedido_de_acceso_sin_rol_mientras_espera check (situacion <> 'pendiente_destino' or rol_dado is null),
   constraint pedido_de_acceso_aceptado_con_rol_y_acceso check (situacion <> 'aceptado' or (rol_dado is not null and acceso_id is not null)),
+  constraint pedido_de_acceso_vence_despues_de_nacer check (vence_en > creado_en),
+  -- Cada situación dice qué ya pasó y qué todavía no (el ciclo, sin estados a medias).
+  constraint pedido_de_acceso_ciclo_pendiente_destino check (situacion <> 'pendiente_destino'
+    or (decidio_por is null and decidio_en is null and persona_respondio_en is null and rechazado_en is null and acceso_id is null)),
+  constraint pedido_de_acceso_ciclo_pendiente_persona check (situacion <> 'pendiente_persona'
+    or (rol_dado is not null and decidio_por is not null and decidio_en is not null
+        and persona_respondio_en is null and rechazado_en is null and acceso_id is null)),
+  constraint pedido_de_acceso_ciclo_aceptado check (situacion <> 'aceptado'
+    or (decidio_por is not null and decidio_en is not null and persona_respondio_en is not null and rechazado_en is null)),
+  constraint pedido_de_acceso_ciclo_rechazado_destino check (situacion <> 'rechazado_destino'
+    or (rol_dado is null and decidio_por is not null and decidio_en is not null and rechazado_en is not null
+        and persona_respondio_en is null and acceso_id is null)),
+  constraint pedido_de_acceso_ciclo_rechazado_persona check (situacion <> 'rechazado_persona'
+    or (rol_dado is not null and decidio_por is not null and decidio_en is not null and persona_respondio_en is not null
+        and rechazado_en is not null and acceso_id is null)),
+  constraint pedido_de_acceso_ciclo_vencido check (situacion <> 'vencido' or acceso_id is null),
   constraint pedido_de_acceso_cuenta_fkey foreign key (cuenta_id) references control.cuenta (id) on delete restrict,
   constraint pedido_de_acceso_pidio_fkey foreign key (pidio_cuenta) references control.cuenta (id) on delete restrict,
   constraint pedido_de_acceso_decidio_fkey foreign key (decidio_por) references control.cuenta (id) on delete restrict,
@@ -96,14 +118,125 @@ create index pedido_de_acceso_decidio on control.pedido_de_acceso (decidio_por) 
 create index pedido_de_acceso_destino on control.pedido_de_acceso (sistema_destino);
 -- El tope por día y sistema cuenta los pedidos que salieron de un sistema en las últimas 24 horas.
 create index pedido_de_acceso_origen_creado on control.pedido_de_acceso (sistema_origen, creado_en);
-create index pedido_de_acceso_acceso on control.pedido_de_acceso (acceso_id) where acceso_id is not null;
+-- Un acceso lo da, a lo más, un pedido.
+create unique index pedido_de_acceso_un_pedido_por_acceso on control.pedido_de_acceso (acceso_id) where acceso_id is not null;
 create index pedido_de_acceso_rol_de_origen on control.pedido_de_acceso (rol_de_origen) where rol_de_origen is not null;
 create index pedido_de_acceso_rol_dado on control.pedido_de_acceso (rol_dado) where rol_dado is not null;
 
 -- La fila del equipo que da un pedido apunta a un pedido que existe.
 alter table control.equipo_coddvisor
   add constraint equipo_coddvisor_pedido_fkey foreign key (pedido_id) references control.pedido_de_acceso (id) on delete restrict;
-create index equipo_coddvisor_pedido on control.equipo_coddvisor (pedido_id) where pedido_id is not null;
+
+-- ---------------------------------------------------------------------------
+-- El ciclo del pedido y su vínculo con el acceso que da, cerrados en la base
+-- (y no solo en cada puerta): el pedido nace pendiente del destino y sigue un
+-- solo camino; el rol que da es uno que se ofrece por pedido en el sistema
+-- destino; lo que ya se decidió no cambia; y un pedido aceptado nombra al
+-- acceso de la misma persona, del sistema destino y con el rol dado. La fila
+-- del equipo que da un pedido, a su vez, solo entra mientras el pedido espera
+-- a la persona. Los dos lados leen al otro con candado compartido: aceptar y
+-- vencer a la vez no deja un acceso vivo de un pedido vencido.
+-- ---------------------------------------------------------------------------
+create function control.pedido_de_acceso_ciclo() returns trigger
+  language plpgsql
+  set search_path = ''
+  as $$
+declare
+  v_rol record;
+  v_acceso record;
+begin
+  if tg_op = 'INSERT' then
+    if new.situacion <> 'pendiente_destino' then
+      raise exception 'Un pedido de acceso nace pendiente del destino' using errcode = '23514';
+    end if;
+  else
+    if (new.cuenta_id, new.sistema_origen, new.sistema_destino, new.pidio_cuenta, new.vence_en)
+       is distinct from (old.cuenta_id, old.sistema_origen, old.sistema_destino, old.pidio_cuenta, old.vence_en) then
+      raise exception 'De un pedido de acceso no cambian quién, dónde ni cuándo vence' using errcode = '23514';
+    end if;
+    if (old.rol_dado is not null and new.rol_dado is distinct from old.rol_dado)
+       or (old.decidio_por is not null and new.decidio_por is distinct from old.decidio_por)
+       or (old.decidio_en is not null and new.decidio_en is distinct from old.decidio_en)
+       or (old.persona_respondio_en is not null and new.persona_respondio_en is distinct from old.persona_respondio_en)
+       or (old.rechazado_en is not null and new.rechazado_en is distinct from old.rechazado_en)
+       or (old.acceso_id is not null and new.acceso_id is distinct from old.acceso_id) then
+      raise exception 'Lo que ya se decidió en un pedido de acceso no cambia' using errcode = '23514';
+    end if;
+    if new.situacion <> old.situacion and not (
+         (old.situacion = 'pendiente_destino' and new.situacion in ('pendiente_persona', 'rechazado_destino', 'vencido', 'cerrado'))
+      or (old.situacion = 'pendiente_persona' and new.situacion in ('aceptado', 'rechazado_persona', 'vencido', 'cerrado'))
+      or (old.situacion = 'aceptado' and new.situacion = 'cerrado')) then
+      raise exception 'Un pedido de acceso no pasa de % a %', old.situacion, new.situacion using errcode = '23514';
+    end if;
+  end if;
+
+  -- El rol que da el destino: de su sistema, activo y de los que se ofrecen por pedido.
+  if new.rol_dado is not null and (tg_op = 'INSERT' or new.rol_dado is distinct from old.rol_dado) then
+    select r.estado, r.sistema, r.ofrecible_por_pedido into v_rol
+      from control.rol_del_equipo r where r.codigo = new.rol_dado for share;
+    if not found or v_rol.estado <> 'activo' or v_rol.sistema <> new.sistema_destino or not v_rol.ofrecible_por_pedido then
+      raise exception 'El rol % no se da por pedido en el sistema %', new.rol_dado, new.sistema_destino using errcode = '23514';
+    end if;
+  end if;
+  -- El rol de origen solo informa, y es del sistema desde donde se pidió.
+  if new.rol_de_origen is not null and (tg_op = 'INSERT' or new.rol_de_origen is distinct from old.rol_de_origen) then
+    select r.sistema into v_rol from control.rol_del_equipo r where r.codigo = new.rol_de_origen for share;
+    if not found or v_rol.sistema <> new.sistema_origen then
+      raise exception 'El rol de origen % no es del sistema %', new.rol_de_origen, new.sistema_origen using errcode = '23514';
+    end if;
+  end if;
+
+  if tg_op = 'UPDATE' and new.situacion <> old.situacion then
+    if new.situacion = 'aceptado' then
+      -- El acceso que da el pedido existe y es de esta persona, de este sistema y de este rol.
+      select e.cuenta_id, e.sistema, e.rol_del_equipo, e.origen, e.pedido_id into v_acceso
+        from control.equipo_coddvisor e where e.id = new.acceso_id for share;
+      if not found or v_acceso.origen <> 'pedido' or v_acceso.pedido_id is distinct from new.id
+         or v_acceso.cuenta_id <> new.cuenta_id or v_acceso.sistema <> new.sistema_destino
+         or v_acceso.rol_del_equipo is distinct from new.rol_dado then
+        raise exception 'El acceso del pedido aceptado no es de esta persona, de este sistema y de este rol, o no nombra a este pedido' using errcode = '23514';
+      end if;
+    elsif old.situacion <> 'aceptado' and exists (select 1 from control.equipo_coddvisor e where e.pedido_id = new.id) then
+      raise exception 'El pedido ya dio un acceso: no se puede cerrar sin aceptarlo' using errcode = '23514';
+    end if;
+  end if;
+  return new;
+end
+$$;
+comment on function control.pedido_de_acceso_ciclo() is 'El ciclo del pedido de acceso: nace pendiente del destino, sigue un solo camino, lo decidido no cambia, el rol es de los que se ofrecen por pedido en el sistema destino, y un pedido aceptado nombra al acceso de la misma persona, sistema y rol (23514).';
+create trigger ciclo before insert or update on control.pedido_de_acceso
+  for each row execute function control.pedido_de_acceso_ciclo();
+alter table control.pedido_de_acceso enable always trigger ciclo;
+
+create function control.equipo_de_pedido_coherente() returns trigger
+  language plpgsql
+  set search_path = ''
+  as $$
+declare
+  v_pedido record;
+begin
+  if tg_op = 'UPDATE' then
+    if new.pedido_id is distinct from old.pedido_id or new.origen is distinct from old.origen
+       or (old.pedido_id is not null and (new.cuenta_id is distinct from old.cuenta_id or new.sistema is distinct from old.sistema)) then
+      raise exception 'Un acceso dado por pedido no cambia de pedido, de persona ni de sistema' using errcode = '23514';
+    end if;
+    return new;
+  end if;
+  if new.origen = 'pedido' then
+    select p.situacion, p.cuenta_id, p.sistema_destino, p.rol_dado into v_pedido
+      from control.pedido_de_acceso p where p.id = new.pedido_id for share;
+    if not found or v_pedido.situacion <> 'pendiente_persona' or v_pedido.cuenta_id <> new.cuenta_id
+       or v_pedido.sistema_destino <> new.sistema or v_pedido.rol_dado is distinct from new.rol_del_equipo then
+      raise exception 'El pedido no espera a esta persona en este sistema con este rol' using errcode = '23514';
+    end if;
+  end if;
+  return new;
+end
+$$;
+comment on function control.equipo_de_pedido_coherente() is 'Un acceso por pedido solo entra mientras el pedido espera a la misma persona, en el sistema destino y con el rol dado; y no cambia de pedido, de persona ni de sistema (23514).';
+create trigger equipo_de_pedido_coherente before insert or update on control.equipo_coddvisor
+  for each row execute function control.equipo_de_pedido_coherente();
+alter table control.equipo_coddvisor enable always trigger equipo_de_pedido_coherente;
 
 -- ---------------------------------------------------------------------------
 -- Pasados los años de identidad.anos_de_retencion_del_equipo, las anotaciones

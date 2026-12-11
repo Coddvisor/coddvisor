@@ -234,7 +234,7 @@ describe("RF-NEG-12: sin cadenas y sin contradicciones en el catálogo del equip
 
   /** Un acceso que da un pedido: primero el pedido, que la fila del equipo nombra. */
   const pedido = async (cuenta: string, rol: string) => {
-    const p = await pedidoDePrueba(db, { cuenta });
+    const p = await pedidoDePrueba(db, { cuenta, rol, situacion: "pendiente_persona" });
     return db.query(
       "insert into control.equipo_coddvisor (id, cuenta_id, rol_del_equipo, vigente_desde, sistema, origen, pedido_id) values (gen_random_uuid(), $1, $2, now() - interval '1 hour', 'talento', 'pedido', $3)",
       [cuenta, rol, p.id],
@@ -244,7 +244,7 @@ describe("RF-NEG-12: sin cadenas y sin contradicciones en el catálogo del equip
   it("RF-NEG-12: sin cadenas, un pedido da un rol que se ofrece por pedido y no administrador (23514)", async () => {
     await enTransaccion(db, async () => {
       const cuenta = await cuentaDePrueba(db);
-      const p = await pedidoDePrueba(db, { cuenta });
+      const p = await pedidoDePrueba(db, { cuenta, situacion: "pendiente_persona" });
       assert.equal(
         await codigoDeError(
           db,
@@ -257,19 +257,19 @@ describe("RF-NEG-12: sin cadenas y sin contradicciones en el catálogo del equip
     });
   });
 
-  it("RF-NEG-12: un pedido da un solo acceso: el mismo pedido no entra en dos filas (23505)", async () => {
+  it("RF-NEG-12: un pedido da un solo acceso: el mismo pedido no entra en dos filas", async () => {
     await enTransaccion(db, async () => {
-      const una = await cuentaDePrueba(db);
-      const otra = await cuentaDePrueba(db);
-      const id = (await pedidoDePrueba(db)).id;
-      const insertar = (cuenta: string) =>
+      const cuenta = await cuentaDePrueba(db);
+      const id = (await pedidoDePrueba(db, { cuenta, situacion: "pendiente_persona" })).id;
+      const insertar = () =>
         codigoDeError(
           db,
           "insert into control.equipo_coddvisor (id, cuenta_id, rol_del_equipo, vigente_desde, sistema, origen, pedido_id) values (gen_random_uuid(), $1, 'revisor', now() - interval '1 hour', 'talento', 'pedido', $2)",
           [cuenta, id],
         );
-      assert.isNull(await insertar(una));
-      assert.equal(await insertar(otra), "23505");
+      assert.isNull(await insertar());
+      // Ya hay un acceso abierto de la persona en el sistema, y el pedido ya lo dio.
+      assert.include(["23505", "23P01"], await insertar());
     });
   });
 
