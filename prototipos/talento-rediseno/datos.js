@@ -13,7 +13,7 @@ window.D = {
   // un promedio de 4 horas al día sobre la semana laboral (5 días, o 6 si se trabajan 6 o más), lo de
   // la semana con el descanso pagado (1 jornada), llevado al mes con 30/7, no baja del mínimo.
   minimo: {
-    mensual: 1230, desde: '1 de octubre de 2026', norma: 'DS 015-2026-TR', dias: 30, horas: 8, nocturno: 0.35,
+    mensual: 1230, desde: '01/10/2026', norma: 'DS 015-2026-TR', dias: 30, horas: 8, nocturno: 0.35,
     umbral: 4, semana: { desde: 5, hasta: 6 }, descanso: 1, fraccionSemana: { a: 7, b: 30 },
   },
   pension: 0.13, // el descuento de la ONP que se muestra en «Lo que se lleva a casa»
@@ -244,22 +244,24 @@ window.D = {
     confirmado: [{ que: 'Cuenta dinero y da el vuelto', quien: 'Minimarket Don Pancho' }, { que: 'Ordena el almacén', quien: 'Minimarket Don Pancho' }],
   },
   // Las postulaciones de Carlos. etapa: enviada, vista, interesa, entrevista, quedo, cerrada. hace: días desde que postuló.
+  // Una fecha es un número de días desde hoy (0 hoy, -1 ayer): la cita, { dias, hora }, y cada mensaje, con su dias y su hora.
+  // La maqueta la escribe como pide EX-19 (C.dia, C.momento, C.frase).
   postulaciones: [
-    { id: 'p1', aviso: 'a1', etapa: 'interesa', hace: 3, vista: 2, sigue: 'El negocio le invita a una entrevista o le responde a más tardar el 12 de diciembre.',
-      chat: [{ de: 'negocio', t: 'Hola, Carlos. Gracias por postular. ¿Podría venir a conocernos el jueves?', h: 'Hoy, 9:12' }] },
-    { id: 'p2', aviso: 'a3', etapa: 'vista', hace: 5, vista: 1, sigue: 'Le responden a más tardar el 12 de diciembre.', chat: [] },
-    { id: 'p3', aviso: 'a5', etapa: 'enviada', hace: 1, sigue: 'Le responden a más tardar el 16 de diciembre.', chat: [] },
+    { id: 'p1', aviso: 'a1', etapa: 'interesa', hace: 3, vista: 2, sigue: 'El negocio le invita a una entrevista o le responde a más tardar el 12/12/2026.',
+      chat: [{ de: 'negocio', t: 'Hola, Carlos. Gracias por postular. ¿Podría venir a conocernos el jueves?', dias: 0, hora: '9:12' }] },
+    { id: 'p2', aviso: 'a3', etapa: 'vista', hace: 5, vista: 1, sigue: 'Le responden a más tardar el 12/12/2026.', chat: [] },
+    { id: 'p3', aviso: 'a5', etapa: 'enviada', hace: 1, sigue: 'Le responden a más tardar el 16/12/2026.', chat: [] },
     { id: 'p4', aviso: 'a7', etapa: 'cerrada', hace: 11, cierre: 'Buscaban más tiempo en caja.', paso: 'Mire los avisos que aceptan personas sin experiencia.', chat: [] },
-    { id: 'p5', aviso: 'a9', etapa: 'entrevista', hace: 6, vista: 5, cita: 'Miércoles 9 de diciembre, 11:30', sigue: 'Su entrevista es el miércoles 9 a las 11:30. Lleve su DNI.',
-      chat: [{ de: 'negocio', t: 'Le esperamos el miércoles a las 11:30. Pregunte por Elena.', h: 'Ayer, 17:40' }] },
+    { id: 'p5', aviso: 'a9', etapa: 'entrevista', hace: 6, vista: 5, cita: { dias: 2, hora: '11:30' }, sigue: 'Su entrevista es el 09/12/2026 a las 11:30. Lleve su DNI.',
+      chat: [{ de: 'negocio', t: 'Le esperamos el miércoles a las 11:30. Pregunte por Elena.', dias: -1, hora: '17:40' }] },
     // Lo que se lee cuando el aviso terminó o se corrige (RF-TAL-23). La que sigue sin respuesta se lee con su aviso:
     // p6, a14 cerrado por el negocio; p8, a16 en corrección. fin: lo que ya se leyó cerrado y queda así aunque el
     // aviso vuelva (p7: a15 venció y el negocio lo publicó otra vez). acepto: lo que aceptó al postular, si el
     // negocio lo cambió después al corregirlo (p9).
-    { id: 'p6', aviso: 'a14', etapa: 'enviada', hace: 9, sigue: 'Le responden a más tardar el 8 de diciembre.', chat: [] },
+    { id: 'p6', aviso: 'a14', etapa: 'enviada', hace: 9, sigue: 'Le responden a más tardar el 08/12/2026.', chat: [] },
     { id: 'p7', aviso: 'a15', etapa: 'vista', hace: 26, vista: 22, fin: 'vencio', sigue: '', chat: [] },
-    { id: 'p8', aviso: 'a16', etapa: 'vista', hace: 4, vista: 3, sigue: 'Le responden a más tardar el 13 de diciembre.', chat: [] },
-    { id: 'p9', aviso: 'a17', etapa: 'enviada', hace: 3, sigue: 'Le responden a más tardar el 14 de diciembre.', chat: [],
+    { id: 'p8', aviso: 'a16', etapa: 'vista', hace: 4, vista: 3, sigue: 'Le responden a más tardar el 13/12/2026.', chat: [] },
+    { id: 'p9', aviso: 'a17', etapa: 'enviada', hace: 3, sigue: 'Le responden a más tardar el 14/12/2026.', chat: [],
       acepto: { turno: 'Turno de mañana', horario: 'De 7:00 a 15:00, de lunes a sábado', pago: { min: 1300, por: 'mes' } } },
   ],
   abiertasOtras: 1, // postulaciones abiertas que no salen en la lista de ejemplo
@@ -268,20 +270,20 @@ window.D = {
   novedades: {
     hacer: [
       { t: 'Valore al Minimarket Don Pancho', d: 'Terminó su trabajo ahí. Su valoración queda guardada hasta que el negocio también valore.', ir: 'camino' },
-      { t: 'Confirme su entrevista del miércoles', d: 'Restaurante Sabores del Norte, 11:30.', ir: 'postulacion-p5' },
+      { t: 'Confirme su entrevista del 09/12/2026', d: 'Restaurante Sabores del Norte, 11:30.', ir: 'postulacion-p5' },
     ],
     nuevas: [
       { t: 'Panadería Trigo Dorado le escribió', d: '¿Podría venir a conocernos el jueves?', h: 'Hoy, 9:12', ir: 'postulacion-p1' },
       { t: 'Un aviso nuevo para usted', d: 'Caja en minimarket, medio tiempo, en Santiago de Surco.', h: 'Ayer', ir: 'aviso-a5' },
-      { t: 'Ferretería El Tornillo Feliz vio su postulación', d: 'Le responden a más tardar el 12 de diciembre.', h: 'Hace 2 días', ir: 'postulacion-p2' },
+      { t: 'Ferretería El Tornillo Feliz vio su postulación', d: 'Le responden a más tardar el 12/12/2026.', h: '05/12/2026', ir: 'postulacion-p2' },
     ],
   },
   // Las novedades de Rosa, del lado del negocio.
   novedadesNegocio: {
     hacer: [
-      { t: '3 personas esperan su respuesta', d: 'Ayudante de panadería. Tiene hasta el martes 15 de diciembre para responderles.', ir: 'postulantes-a1' },
-      { t: 'Confirme la entrevista con Ana Torres', d: 'Jueves 10 de diciembre, 10:00.', ir: 'postulantes-a1' },
-      { t: 'Valore a Bruno León', d: 'Dejó de trabajar con usted hace 4 días. Se publica cuando las dos partes valoren.', ir: 'mi-gente' },
+      { t: '3 personas esperan su respuesta', d: 'Ayudante de panadería. Tiene hasta el 15/12/2026 para responderles.', ir: 'postulantes-a1' },
+      { t: 'Confirme la entrevista con Ana Torres', d: '10/12/2026, 10:00.', ir: 'postulantes-a1' },
+      { t: 'Valore a Bruno León', d: 'Dejó de trabajar con usted el 03/12/2026. Se publica cuando las dos partes valoren.', ir: 'mi-gente' },
     ],
     nuevas: [
       { t: 'Jorge Rojas postuló a Ayudante de panadería', d: 'Tiene los 3 requisitos del aviso.', h: 'Ayer', ir: 'postulantes-a1' },
@@ -318,10 +320,10 @@ window.D = {
       tiene: ['Carné de sanidad vigente', 'Secundaria completa'], foco: 'Al postular tenía 9 abiertas: 2 de panadería.', cv: true,
       respuestas: ['Sí, pero los sábados llego 4:15.', 'Sí, en cocina de restaurante.'] },
     { id: 'q5', aviso: 'a1', nombre: 'Ana Torres', inicial: 'AT', distrito: 'Independencia', km: 5.0, exp: 'Panadería, de 1 a 3 años', estudios: 'Secundaria completa', etapa: 'entrevista', hace: 6,
-      tiene: ['Carné de sanidad vigente', 'Llegar a las 4:00', 'Secundaria completa'], foco: 'Al postular tenía 3 abiertas: las tres de panadería.', cv: true, cita: 'Jueves 10, 10:00',
+      tiene: ['Carné de sanidad vigente', 'Llegar a las 4:00', 'Secundaria completa'], foco: 'Al postular tenía 3 abiertas: las tres de panadería.', cv: true, cita: { dias: 3, hora: '10:00' },
       respuestas: ['Sí.', 'Sí, dos años en una panadería de Independencia.'] },
     { id: 'q6', aviso: 'a1', nombre: 'Sara Quispe', inicial: 'SQ', distrito: 'Comas', km: 3.0, exp: 'Panadería, más de 3 años', estudios: 'Secundaria completa', etapa: 'contratado', hace: 15,
-      tiene: ['Carné de sanidad vigente', 'Llegar a las 4:00', 'Secundaria completa'], foco: '', cv: true, primerDia: 'Lunes 14 de diciembre, 4:00',
+      tiene: ['Carné de sanidad vigente', 'Llegar a las 4:00', 'Secundaria completa'], foco: '', cv: true, primerDia: { dias: 7, hora: '4:00' },
       respuestas: ['Sí.', 'Sí, más de tres años.'] },
     { id: 'q7', aviso: 'a1', nombre: 'Milagros Chávez', inicial: 'MC', distrito: 'Ate', km: 18, exp: 'Sin experiencia', estudios: 'Secundaria completa', etapa: 'no', hace: 8,
       tiene: ['Secundaria completa'], foco: '', cv: false, motivo: 'El horario del puesto no coincide con el que marcó', respuestas: ['No, vivo lejos.', 'No.'] },
@@ -343,16 +345,17 @@ window.D = {
   negocioSesion: 'trigo',
   miGente: [
     { nombre: 'Diego Ramos', inicial: 'DR', grupo: 'gente', d: 'Trabajó en la campaña de Navidad 2025. Confirmó: atención en mostrador.', acepto: 'Hasta junio de 2027' },
-    { nombre: 'Sara Quispe', inicial: 'SQ', grupo: 'gente', d: 'Empieza el lunes 14 como ayudante de panadería.', acepto: 'Hasta diciembre de 2027' },
+    { nombre: 'Sara Quispe', inicial: 'SQ', grupo: 'gente', d: 'Empieza el 14/12/2026 como ayudante de panadería.', acepto: 'Hasta diciembre de 2027' },
     { nombre: 'Rocío Vega', inicial: 'RV', grupo: 'reserva', d: '★ en «Atención en tienda» (noviembre). Aceptó la lista de reserva.', acepto: 'Hasta mayo de 2027' },
     { nombre: 'Pedro Salas', inicial: 'PS', grupo: 'reserva', d: '★ en «Ayudante de panadería» (octubre).', acepto: 'Hasta abril de 2027' },
-    { nombre: 'Bruno León', inicial: 'BL', grupo: 'volver', d: 'Renunció hace 4 días. Falta su valoración.', acepto: 'Solo usted lo ve' },
+    { nombre: 'Bruno León', inicial: 'BL', grupo: 'volver', d: 'Renunció el 03/12/2026. Falta su valoración.', acepto: 'Solo usted lo ve' },
   ],
   equipo: [
     { nombre: 'Rosa Quispe', inicial: 'RQ', correo: 'rosa.ejemplo@gmail.com', papel: 'Dueña', revisa: 'Todos los avisos', ultima: 'Hoy, 8:10' },
   ],
+  // dias: cuándo se pagó, contado desde hoy. La tabla dice «Hoy», «Ayer» o la fecha (EX-19).
   pagos: [
-    { fecha: '2 de noviembre', que: 'Publicación suelta: Atención en tienda', medio: 'Yape', monto: 19, estado: 'Pagado', comprobante: 'Boleta B001-00000042' },
+    { dias: -35, que: 'Publicación suelta: Atención en tienda', medio: 'Yape', monto: 19, estado: 'Pagado', comprobante: 'Boleta B001-00000042' },
   ],
   planes: [
     { clave: 'gratis', nombre: 'Gratis', precio: 0, publicaciones: 3, personas: 1, cifras: false, para: 'Para quien contrata de vez en cuando.',
@@ -420,8 +423,9 @@ window.D = {
     },
     segundoPaso: { digitos: 6, horas: 12 },
     registroAnios: 2, // cuánto guarda lo anotado el nombre de quien leyó o decidió (aclarado el 10-dic-2026)
-    // El mismo dato del prototipo: 30 días desde que verificó; en la última semana el aviso es urgente.
-    fichaRuc: { diasDePlazo: 30, avisarDesdeDias: 7, horasDeVigencia: 72 },
+    // El mismo dato del prototipo. Desde el 11-dic-2026 la Ficha es opcional (RNF-SEG-07): sin plazo ni avisos
+    // pausados. Con «obligatoria: true» vuelven los 30 días desde que verificó, urgente en la última semana.
+    fichaRuc: { obligatoria: false, diasDePlazo: 30, avisarDesdeDias: 7, horasDeVigencia: 72 },
     // Las cifras se miran por día, semana o mes (aclarado el 10-dic-2026), como en el panel del sitio. Cada período
     // trae sus visitas (por hora el día; por día la semana y el mes, la última es hoy), sus postulaciones y cuántas
     // recibieron respuesta dentro de los 10 días. Las visitas son entradas a una página, sin robots ni recargas.

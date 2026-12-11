@@ -98,7 +98,9 @@ ocurre entero o no ocurre, y el mismo número de operación no abre dos
 negocios. Un RUC tiene un solo negocio activo en cada país: quien llega con un
 RUC que ya usa otro negocio no abre uno nuevo, y lee que le pida a su dueño
 que lo invite (RF-TAL-18). (Cambio del 9-dic-2026, R10: antes, el mismo RUC
-podía abrir varios negocios.)
+podía abrir varios negocios.) (Cambio del 11-dic-2026: antes, desde R14 ese
+mismo día, quien lo abría decía su cargo, y su plazo para subir la Ficha RUC
+empezaba ese día. La Ficha queda como no funcional, en RNF-SEG-07.)
 
 **De fábrica.** Nada: es igual en todo negocio.
 
@@ -266,6 +268,8 @@ paso obligatorio. Cada lectura del equipo queda anotada, con quién, cuándo y
 por qué puerta. El equipo no ve postulaciones, salvo las de un aviso
 reportado. Aprobar libera el aviso; rechazar lo deja sin publicar, con su
 motivo de una lista cerrada. (Decisión D4 de la fundadora, del 6-dic-2026.)
+(Cambio del 11-dic-2026: antes, desde R14 ese mismo día, el primer aviso de
+un negocio que abrió un cargo de apoyo no se aprobaba sin la Ficha RUC.)
 
 **De fábrica.** Quién forma el equipo es una lista que cambia un
 administrador del repositorio, no un negocio. Esa lista es el piso fijo (la
@@ -956,7 +960,12 @@ negocios y la cola que revisa (RF-TAL-06, 14 y 17); o, además, quién ve el
 panel. Revisar y administrar son de quienes nombra RF-TAL-06. Todos entran
 con Google y con el segundo paso de RF-TAL-06. Quién forma el equipo y con
 qué rol lo cambia un administrador del repositorio, por un flujo revisado,
-nunca desde el panel ni a mano en la base. El panel lo muestra: cada
+nunca a mano en la base. Desde el panel solo se puede sumar a quien ya es del
+equipo de Coddvisor en otro sistema, por un pedido que aceptan las dos partes
+con el segundo paso (RF-NEG-12), y solo con los roles de solo cifras o de
+revisar: el rol de administrar y el piso fijo solo cambian por el flujo
+revisado. (Cambio del 11-dic-2026, a aprobar por la fundadora: antes, nunca
+desde el panel.) El panel lo muestra: cada
 persona, su rol y su última vez. Cada lectura que nombra a un negocio o a una
 persona (abrir un caso, la lista de negocios) y cada decisión quedan
 anotadas con quién, cuándo y qué; mirar las cifras sumadas no se anota. Lo
@@ -981,5 +990,8 @@ anotado también son un dato.
   anotado.
 - Dado una anotación de hace más de 2 años, cuando quien administra mira lo
   anotado, entonces dice qué se decidió y cuándo, pero no quién.
-- Dado un intento de agregar a alguien al equipo desde el panel, entonces no
-  existe la forma de hacerlo.
+- Dado un intento de agregar al equipo, desde el panel, a alguien que no es
+  del equipo de Coddvisor en otro sistema, entonces no existe la forma de
+  hacerlo.
+- Dado un pedido aceptado por las dos partes, cuando se elige el rol de
+  administrar, entonces no se acepta: solo se da por el flujo revisado.

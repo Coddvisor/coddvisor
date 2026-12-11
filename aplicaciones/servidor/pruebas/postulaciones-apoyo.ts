@@ -110,8 +110,14 @@ export async function equipo(e: Escenario): Promise<Navegador> {
   const hecho = equipos.get(e);
   if (hecho) return hecho;
   const { n, cuenta } = await entrar(e);
+  // Algunas pruebas corren sobre una base migrada solo hasta una migración vieja (R11), antes de que existan sistema y origen.
+  const [{ n: conSistema = 0 } = { n: 0 }] = await e.dueno<{ n: number }>(
+    "select count(*)::int as n from information_schema.columns where table_schema = 'control' and table_name = 'equipo_coddvisor' and column_name = 'sistema'",
+  );
   await e.dueno(
-    "insert into control.equipo_coddvisor (id, cuenta_id, rol_del_equipo, vigente_desde) values (nucleo.uuid_nuevo(), $1, 'revisor', now() - interval '1 minute')",
+    conSistema
+      ? "insert into control.equipo_coddvisor (id, cuenta_id, rol_del_equipo, vigente_desde, sistema, origen) values (nucleo.uuid_nuevo(), $1, 'revisor', now() - interval '1 minute', 'talento', 'piso')"
+      : "insert into control.equipo_coddvisor (id, cuenta_id, rol_del_equipo, vigente_desde) values (nucleo.uuid_nuevo(), $1, 'revisor', now() - interval '1 minute')",
     [cuenta],
   );
   const anotada = await n.pedir("/api/equipo/segundo-paso/app", { method: "POST" });

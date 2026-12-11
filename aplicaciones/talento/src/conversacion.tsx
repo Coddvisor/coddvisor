@@ -16,7 +16,7 @@ import { AvisoDeError, Boton, Conversacion } from "@coddvisor/ui-web";
 import { useState } from "react";
 import { pedir } from "./api.ts";
 import { type Fallo, textoDelFallo } from "./fallo.ts";
-import { momento, numero } from "./formato.ts";
+import { frase, numero } from "./formato.ts";
 import { operar } from "./operacion.ts";
 
 /** Lo que trae la página al abrirse: la primera página de mensajes, o por qué no llegó. */
@@ -43,6 +43,13 @@ const DEL_LADO = {
     propio: "talento.conversacion.pie_su_negocio",
     ajeno: "talento.conversacion.pie_persona",
   },
+} as const;
+
+/** El pie de cada mensaje: quién y cuándo, con una frase para hoy, otra para ayer y otra para los demás días (EX-19). */
+const PIE = {
+  hoy: "talento.conversacion.pie_hoy",
+  ayer: "talento.conversacion.pie_ayer",
+  otro: "talento.conversacion.pie_otro",
 } as const;
 
 export function ConversacionDeLaPostulacion({
@@ -122,7 +129,7 @@ export function ConversacionDeLaPostulacion({
         id: m.id,
         propio: m.quien === lado,
         texto: m.texto,
-        pie: texto(m.quien === lado ? t.propio : t.ajeno, { momento: momento(m.escritoEn) }),
+        pie: frase(PIE, m.escritoEn, { quien: texto(m.quien === lado ? t.propio : t.ajeno) }),
       }))}
       despues={
         <>

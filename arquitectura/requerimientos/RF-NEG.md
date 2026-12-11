@@ -56,7 +56,8 @@ Ola: 0
 
 **La regla.** Cada negocio nace con una empresa y una sede desde el primer
 día. Su caja nace cuando el negocio activa vender, aunque use una sola caja, y
-una sede admite varias cajas. En Coddvisor Talento la sede se llama «local».
+una sede admite varias cajas. La estructura es de la ola 0; agregar otra caja
+desde la pantalla es de la ola 6 (RF-CAJ-05). En Coddvisor Talento la sede se llama «local».
 (Cambio del 6-dic-2026: la caja nace cuando el negocio activa vender. Una
 tienda lo activa al registrarse en el sistema, y para ella nada cambia. Antes:
 todo negocio nacía con caja.) Un identificador tributario (el RUC en el Perú)
@@ -112,7 +113,13 @@ meta, lo que le deben y lo que se está acabando.) Desde el 6-dic-2026 suma dos
 permisos de Coddvisor Talento: publicar avisos de trabajo y revisar a quienes
 postulan. Los tienen el dueño y el encargado, este último solo en su sede. El
 vendedor y el contador no los tienen. (Cambio del 6-dic-2026: antes, la tabla
-no tenía permisos de Talento.)
+no tenía permisos de Talento.) En la ola 1, «ayudante» es quien tiene el rol
+de vendedor o cajero. Dar descuento no tiene tope hasta la ola 6 (RF-VEN-03),
+y en un negocio que no lleva la caja (RF-CAJ-07), «su turno» es lo que hizo
+esa persona ese día. (Cambio del 10-dic-2026, decisión de la fundadora: la tabla suma anotar
+gastos y compras y ver el historial de ventas, y dice qué cambia sin caja y en
+la ola 1.) (Cambio del 11-dic-2026: antes, la tabla no
+decía quién ve la semana del negocio, RF-CST-07, que entra en la ola 3.)
 
 | Acción | Dueño | Encargado | Vendedor o cajero | Contador |
 |---|---|---|---|---|
@@ -122,16 +129,20 @@ no tenía permisos de Talento.)
 | Crear modelos, precios y carga inicial | Sí | Sí | Alta rápida en caja | No |
 | Abrir y cerrar caja | Sí | Sí | Sí | No |
 | Vender y cobrar | Sí | Sí | Sí | No |
-| Dar descuento | Sin tope | Hasta su tope | Hasta su tope | No |
+| Dar descuento | Sin tope | Sin tope en la ola 1; desde la ola 6, hasta su tope | Sin tope en la ola 1; desde la ola 6, hasta su tope | No |
 | Autorizar descuento, saldo por cobrar, devolución y anulación | Sí | Sí | No | No |
 | Confirmar un cobro por confirmar | Sí | Sí | Según la regla | No |
 | Ingresar mercadería y ajustar stock | Sí | Sí; no aprueba lo que propuso | Propone | No |
 | Ver costo y ganancia | Sí | Según la regla | No | Sí |
 | Ver lo esperado antes de contar la caja | Sí | Sí | Según la regla | No aplica |
-| Ver los reportes del día | Sí | Sí | Solo su turno | Sí |
+| Ver los reportes del día | Sí | Sí | Solo su turno, o lo suyo del día si no hay caja | Sí |
+| Ver el historial de ventas | Sí | De su sede | Solo sus ventas | Sí |
+| Anotar un gasto | Sí | Sí | Sí | No |
+| Anotar una compra | Sí | Sí | No | No |
 | Ver la meta del mes | Sí | Sí | Según la regla | Sí |
 | Ver lo que le deben los clientes | Sí | Sí | Según la regla | Sí |
 | Ver lo que se está acabando | Sí | Sí | Sí | Sí |
+| Ver la semana del negocio | Todas sus sedes | De su sede | De su sede, sin nombres | Sin detalle por persona |
 | Exportar todo | Sí | No | No | Solo reportes |
 | Publicar avisos de trabajo en Talento | Sí | De su sede | No | No |
 | Revisar a quienes postulan en Talento | Sí | De su sede | No | No |
@@ -204,20 +215,29 @@ intacto.
 
 ## RF-NEG-09 Equipo de piso
 
-Ola: 1
+Ola: 1 y 6
 
 **La regla.** Un vendedor arma la venta en su propio celular, en el piso de la
 tienda, y la caja la cobra. Sin internet, la caja escanea un código QR que
 muestra el celular del vendedor y recibe así la venta armada. Si el dueño lo
 permite por rol, el vendedor también cobra desde su celular: el cobro queda a su
 nombre en la única caja de la sede, y el cierre muestra cuánto cobró cada
-persona.
+persona. En la ola 1, cada ayudante vende y cobra desde su propio celular, sin
+pasar la venta a otra caja; armar en el piso y cobrar en la caja es de la ola
+6. Pasar a la ola 6 no le quita nada al negocio: el vendedor sigue cobrando
+desde su celular hasta que el dueño lo cambie. (Cambio del 10-dic-2026, decisión de la fundadora: antes era de la ola 1, y de fábrica el vendedor no cobraba
+desde su celular.)
 
-**De fábrica.** El vendedor no cobra desde su celular. El dueño se lo permite
-por rol.
+**De fábrica.** El vendedor cobra desde su celular. El dueño se lo quita por
+rol.
 
 **Casos que cubre su prueba:**
 
+- Dado la ola 1, cuando un ayudante vende y cobra desde su celular, entonces
+  la venta queda a su nombre y, si el negocio lleva la caja, cae en la caja
+  abierta de su sede.
+- Dado un negocio que pasa de la ola 1 a la ola 6, entonces sus vendedores
+  siguen cobrando desde su celular.
 - Dado que un vendedor atiende junto al probador, cuando arma una venta en su
   celular, entonces la venta llega a la caja sin cobrar y con ese vendedor como
   quien atendió.
@@ -273,7 +293,8 @@ pide para cuentas que ya existen. Esto vale solo para el equipo de Coddvisor:
 un negocio no trae integrantes de otro negocio.
 
 **De fábrica.** Sin pedido aceptado por las dos partes, nadie entra a otro
-sistema. Pide, acepta y suspende quien tiene el permiso de administrar el
+sistema. Por pedido solo se dan los roles de solo cifras y de revisar; el de
+administrar solo por el flujo revisado. Pide, acepta y suspende quien tiene el permiso de administrar el
 equipo de Coddvisor en ese sistema. Los pedidos vencen a los 7 días, el tope
 es de 10 por día y por sistema, un pedido rechazado espera 24 horas para
 repetirse y las anotaciones se guardan 2 años después de que la persona sale

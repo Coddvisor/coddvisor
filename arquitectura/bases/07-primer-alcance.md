@@ -32,7 +32,11 @@ citan sus secciones «Módulos y tablas» o «El orden» hablan de esa versión.
    abierta.)
 3. **Ninguna ola tiene fecha comprometida ni límite.** Sus fechas son
    estimaciones (abajo, «Las fechas»). No se corta nada para llegar a una
-   fecha: lo que entra en una ola no sale de ella.
+   fecha: lo que entra en una ola no sale de ella para llegar antes. Sí puede
+   cambiar el alcance de una ola que todavía no empieza, por decisión de la
+   fundadora y en una solicitud que lo diga, y lo que sale va a otra ola con
+   nombre. (Cambio del 10-dic-2026: así salió de la ola 1 lo que hoy es la
+   ola 6. Antes, nada salía de una ola.)
 4. **Cada pieza se entrega completa**, de la pantalla a la base, con sus
    pruebas. Cuándo está terminada lo dice RNF-PRO-08
    (`../requerimientos/RNF-PRO.md`), y qué requerimientos tienen prueba lo
@@ -42,7 +46,8 @@ citan sus secciones «Módulos y tablas» o «El orden» hablan de esa versión.
 
 El número de una ola la nombra, no la ordena. El orden es el de la tabla «Las
 olas» y el de `../requerimientos/olas.json`. La ola 5 va después de la 0 y
-antes de la 1. (Cambio del 6-dic-2026.)
+antes de la 1, y la ola 6 va después de la 1 y antes de la 2. (Cambio del
+6-dic-2026, y del 10-dic-2026 para la ola 6.)
 
 La ola 0 se llama «Cimientos», como la capa F0, pero no son lo mismo. F0 es el
 taller del repositorio: herramientas, revisiones y entrega. La ola 0 es lo
@@ -58,7 +63,8 @@ esta página o mandan las olas. Manda esta página, y esta página son las olas.
 | Habilitadores | Lo que otras piezas necesitan antes, en el monorepo nuevo. Lo que la caja sube sin red tiene su forma y su versión en el núcleo compartido, un `op_id` que la hace única y reglas escritas para aceptarla, marcarla para revisión o rechazarla; una caja es de una sola sede (HAB-03). Cada importe es exacto, de cuatro decimales y con su moneda, en el núcleo y en la base, y la base rechaza una fracción que la moneda no tiene (RNF-INT-03, HAB-05). El conector de IA de la base queda en solo lectura antes de la primera migración a la base real (RNF-SEG-05, HAB-01). Una herramienta del monorepo aplica las migraciones a la base real, y nadie lo hace a mano; antes de la primera tienda real están escritos la región (São Paulo) y el inventario de datos personales (RNF-PRO-05, RNF-PRI-04, HAB-06) | El equipo | Se hacen antes y durante la ola 0, y la ola 0 no termina sin ellos |
 | 0. Cimientos | Entrar al sistema, la empresa con su sede y su caja, dueños y roles, situación tributaria, catálogo con ejes (talla y color), carga por hoja de cálculo, panel de reglas y asiento básico | Nadie vende todavía | El catálogo real de una tienda queda cargado desde su hoja de cálculo sin tocar código, dos negocios de prueba no se ven entre sí y la restauración de una copia está ensayada |
 | 5. Talento: publicar y postular | Coddvisor Talento (talento.coddvisor.com) de verdad, sobre lo compartido de la ola 0. Entrar con Google, con la misma cuenta de todo Coddvisor. El negocio nace al publicar su primer aviso, con su empresa, su local y su dueño principal. Solo publica un negocio con RUC activo y habido, y el equipo de Coddvisor lee su primer aviso. Cada aviso tiene opciones, cada una con su sueldo y su unidad, nunca bajo el mínimo vigente. Las publicaciones salen del plan. La lista pública se ve sin cuenta. Perfil rápido y postular, solo con la edad mínima. Mis postulaciones y retirar. El negocio ve la copia de lo enviado, nunca el perfil de hoy, y cada lectura queda anotada y descuenta el cupo del día. Me interesa, Para la próxima y Esta vez no. La conversación, que se abre desde Me interesa. La entrevista libera el celular y la dirección. El cupo se libera a los 10 días. Olvidarme. Reportar un aviso. Lo que vence se anonimiza (RF-TAL-20). Integrantes con roles que publican y revisan (RF-TAL) | Negocios con RUC de cualquier rubro y personas mayores de 18. Primero en el celular, en el navegador | En la base de Talento, con una apertura cerrada por el mismo camino que producción, 5 dueños y 5 personas hacen solos el recorrido publicar, postular, revisar y entrevista, en el aparato de referencia, y lo terminan al menos 4 de 5 de cada lado. Son personas reales con sus propias cuentas, y el ensayo empieza cuando el abogado entregó el aviso de privacidad y el consentimiento, y el banco de datos de postulantes está inscrito (cambio del 10-dic-2026: antes se podía hacer con cuentas de prueba y datos inventados, en un entorno de prueba aparte). Además corren y pasan como pruebas automáticas: dos negocios no ven nada del otro ni a quien no les postuló; ninguna lectura de una postulación sale sin su vista anotada; olvidar a una persona deja vacío lo suyo en todas las tablas del banco y en las operaciones guardadas; y cada RF-TAL tiene su prueba |
-| 1. Vender todo el día | Venta con vendedor y cajero, cobro con varios medios, stock, ingreso de mercadería con costo, reverso (cambio, devolución y anulación), caja del día, venta sin conexión, ganancia por prenda, equipo de piso y anotar para después. Desde el 6-dic-2026, también la pantalla de la caja abierta, el día en una cifra con su semana, la meta del mes y el aviso de lo que se está acabando (RF-CAJ-06, RF-REP-04, RF-REP-05 y RF-CAT-11). Desde el 10-dic-2026, cada negocio decide si lleva su caja (RF-CAJ-07) | Negocios del Nuevo RUS (Nuevo Régimen Único Simplificado) con talonario y negocios sin RUC (Registro Único de Contribuyentes). Los negocios con RUC en otro régimen solo se registran y cargan su catálogo. En Android, en iPhone sin imprimir y en la computadora | Cinco días seguidos con todas las ventas registradas, cada cierre cuadra al céntimo en los negocios que llevan su caja, ninguna venta se pierde ni se duplica, y la venta simple toma 10 segundos y 3 toques |
+| 1. Vender sin complicarse | El sistema mínimo para dejar el cuaderno, y es el plan Básico, que es gratis. Vender en el mostrador con descuento simple, cobrar con varios medios, fiado, anular, devolver y cambiar con conexión, vender sin conexión, y el historial de ventas. Productos con nombre y precio. Gastos con categoría y los que se repiten, y compras de mercadería aparte. Medios de cobro que el dueño prende, apaga y ordena (RF-CAJ-01). Los reportes del día con su semana, cuánta plata le quedó hoy, lo más vendido, la meta del mes y exportar. El medidor del régimen y la guía para sacar el RUC. La dueña y sus ayudantes, cada uno en su celular. Se enciende solo lo que se usa, y viene apagado: la caja con su cierre (RF-CAJ-07), el stock con su ingreso de mercadería y su aviso de lo que se acaba, el costo con la ganancia del día y del mes, y la talla y el color (RF-REG-02). Lo de hoy en esta ola sale de `../requerimientos/olas.json` y de la línea «Ola:» de cada requerimiento | Negocios sin RUC, que son a quienes se diseña, y negocios del Nuevo RUS (Nuevo Régimen Único Simplificado) con talonario, que lo usan igual. Los negocios con RUC en otro régimen solo se registran y cargan su catálogo. En Android, en iPhone sin imprimir y en la computadora | Cada requerimiento de la ola tiene su prueba automática que pasa, en la web y en la app, o su constancia si es de los que la piden. Y 5 personas sin RUC que nunca usaron un sistema hacen solas, en su celular, el recorrido crear su negocio, cargar 5 productos, vender, anotar un gasto y ver el día, y lo terminan al menos 4 de 5 sin ayuda |
+| 6. Vender todo el día | Lo que la ola 1 tenía hasta el 10-dic-2026 y salió del sistema mínimo: el tope de descuento por rol y las autorizaciones (RF-VEN-03 y RF-VEN-04), el cobro por Yape o Plin por confirmar y su número de operación (RF-VEN-06), anotar para después sin conexión (RF-VEN-10), las reglas de devolución de cada tienda (RF-REV-04), varias cajas en una sede (RF-CAJ-05), el equipo de piso (RF-NEG-09) y el permiso para recibir mensajes (RF-DAT-02). Es de los planes pagados | Los mismos negocios de la ola 1, cuando venden con equipo | Cinco días seguidos con todas las ventas registradas, cada cierre cuadra al céntimo, ninguna venta se pierde ni se duplica, y la venta simple toma 10 segundos y 3 toques |
 | 2. Emitir | Boleta, factura, nota de crédito y guía de remisión electrónicas, y las tiqueteras probadas | Nuevo RUS con boleta electrónica y negocios con RUC en otro régimen | Dos semanas con menos de 1 % de rechazos y nada pendiente de envío al cierre |
 | 3. Tienda de ropa completa | Separación con adelanto, vale, cámara y etiquetas, promociones, precio por mayor, comisiones, roles a medida, conteo por partes y reposición por modelo y color | Altas de 5 en 5 tiendas | 6 de cada 10 tiendas siguen registrando 3 días o más por semana en su cuarta semana |
 | 4. Canales y abastecimiento | WhatsApp e Instagram, ferias, tienda en línea, importación, confección, consignación, traslados y pagos a proveedores | Según lo pidan las tiendas | Por definir. Se define antes de empezarla: sin prueba, una ola no se puede dar por terminada |
@@ -76,16 +82,20 @@ ola 0.)
 |---|---|---|
 | Habilitadores | Sin fecha propia: la ola 0 no cumple su prueba sin ellos | No aplica |
 | 0. Cimientos | 31-dic-2026. Es anterior a las respuestas del 3-dic y falta recalcularla | 23-nov-2026 |
-| 5. Talento: publicar y postular | Sin estimar. El equipo la estima requerimiento por requerimiento en la solicitud que la abre. Corre antes de la ola 1 y mueve su estimación, que se recalcula | 6-dic-2026 |
-| 1. Vender todo el día | El trabajo queda completo entre el 1-mar y el 13-abr-2027, más la tanda de la caja en computadora. No cuenta los cinco requerimientos que entraron el 6 y el 10-dic-2026, y falta recalcularla. La ola 5 va antes y la mueve | 3-dic-2026 |
+| 5. Talento: publicar y postular | Sin estimar. El equipo la estima requerimiento por requerimiento en la solicitud que la abre. Corre antes de la ola 1 y mueve su estimación, que se recalcula. El 11-dic-2026 sale RF-TAL-26, la Ficha RUC obligatoria, y entra RNF-SEG-07, que no obliga a nada todavía: la ola sigue sin estimar | 11-dic-2026 |
+| 1. Vender sin complicarse | Sin estimar. El alcance cambió el 10-dic-2026, y la estimación del 3-dic-2026 era de lo que hoy son las olas 1 y 6 juntas, con la web como segunda pantalla. Se estima requerimiento por requerimiento antes de abrirla. La ola 5 va antes y la mueve | 10-dic-2026 |
+| 6. Vender todo el día | Sin estimar. Se estima junto con la ola 1 | 10-dic-2026 |
 | 2. Emitir | La primera boleta real el 15-mar-2027. Es anterior al recálculo de la ola 1 y falta recalcularla | 23-nov-2026 |
 | 3. Tienda de ropa completa | Abril y mayo de 2027. Es anterior al recálculo de la ola 1 y falta recalcularla | 23-nov-2026 |
 | 4. Canales y abastecimiento | Junio a setiembre de 2027. Es anterior al recálculo de la ola 1 y falta recalcularla | 23-nov-2026 |
 
 Las tiendas de la tanda A, 1 o 2 acompañadas por el equipo, entran cuando la
 ola 1 está completa: si termina antes de lo estimado, entran antes. Después
-entran las de la tanda B, de 3 a 5 que trabajan solas. La ola 2 empieza cuando
-la ola 1 cumple su prueba. (Cambio del 3-dic-2026: antes, la tanda A entraba
+entran las de la tanda B, de 3 a 5 que trabajan solas. Son los pilotos de la
+ola 1, sin RUC o del Nuevo RUS. La primera tienda sin RUC entra recién con la
+opinión escrita del tributarista (RF-TRI-03). La ola 6 empieza cuando la ola 1 cumple su
+prueba, y la ola 2, cuando la cumple la ola 6. (Cambio del 10-dic-2026: antes,
+la ola 2 empezaba cuando la ola 1 cumplía su prueba. Cambio del 3-dic-2026: antes, la tanda A entraba
 la semana del 25-ene-2027 con una parte de la ola 1, la tanda B el
 8-feb-2027, y el límite era el 22-feb-2027. La semana del 8-feb-2027, que se
 planeó después para la tanda A, tampoco vale: también entraba con una parte
@@ -100,15 +110,26 @@ ola 1 falta recalcularla antes de abrirla. (Cambio del 6-dic-2026: antes, la
 ola 1 no tenía estos cuatro requerimientos y su estimación del 3-dic-2026
 estaba al día.)
 
-**Uno más entró a la ola 1 el 10-dic-2026**: cada negocio decide si lleva su
-caja, y el dueño la prende o la apaga en el panel de reglas (RF-CAJ-07). Su
-costo tampoco está medido y entra en el mismo recálculo. Ese mismo día, RF-CAJ-01
-pasó a las olas 0 y 1: los medios de cobro como datos siguen en la ola 0, y la
-pantalla donde el dueño los prende, los apaga y los ordena, y el vuelto solo en
-efectivo, van a la ola 1. También entra en el recálculo.
+**La ola 1 cambió el 10-dic-2026**, por decisión de la fundadora. Pasó a ser
+el sistema mínimo para quien no tiene RUC, que es el plan Básico y es gratis,
+y lo que no entra en él formó la ola 6. Entraron once requerimientos nuevos:
+el historial de ventas (RF-VEN-12), anotar un gasto, los que se repiten y una
+compra (RF-CAJ-08, RF-CAJ-09 y RF-CAJ-10), la ganancia del día y la del mes (RF-REP-06 y RF-REP-09), cuánta
+plata le quedó hoy (RF-REP-07), lo más vendido (RF-REP-08), el medidor del
+régimen y la guía para sacar el RUC (RF-TRI-07 y RF-TRI-08), y encender solo
+lo que se usa (RF-REG-02). La caja, el stock, el costo y la talla y el color
+siguen en la ola 1, pero apagados de fábrica. Ese mismo día, antes, ya habían
+entrado llevar la caja como decisión de cada negocio (RF-CAJ-07), que ahora
+viene apagada, y la pantalla de los medios de cobro (RF-CAJ-01, que pasó a las
+olas 0 y 1). Las 293 jornadas y el rango de
+abajo eran de las dos olas juntas, sin estos requerimientos y con la web como
+segunda pantalla: ya no valen para ninguna de las dos, y se quedan escritos
+solo como historia. (Cambio del 10-dic-2026: antes, la ola 1 era «Vender todo
+el día», para el Nuevo RUS y los negocios sin RUC, con todo encendido.)
 
 **La ola 1 no se recorta para llegar a una fecha.** Se sigue hasta completarla.
-El trabajo que falta para completarla, contado desde el 3-dic-2026, se estima
+Lo que sigue es el cálculo del 3-dic-2026, de lo que hoy son las olas 1 y 6
+juntas. El trabajo que faltaba para completarla, contado desde el 3-dic-2026, se estimaba
 en 293 jornadas. El cálculo usa tres supuestos:
 
 - son 4 personas de lunes a sábado, con libres solo el 25-dic y el 1-ene, y
@@ -148,8 +169,23 @@ con ellas:
 **Lo más riesgoso de la ola 1 va primero.** Vender sin conexión (RF-VEN-09)
 empieza con la prueba HAB-02 en la primera semana. Su resultado decide si el
 iPhone vende sin conexión. El primer recorrido completo es abrir caja, armar
-una venta, cobrar y cerrar caja. La ganancia por prenda se protege desde el
-primer día: cada línea vendida guarda congelado su costo.
+una venta, cobrar y ver el resumen del día, con la caja apagada; después,
+abrir caja, vender, cobrar y cerrarla, con la caja prendida. La ganancia por prenda se protege desde el
+primer día: en un negocio que lleva costo y ganancia, cada línea vendida
+guarda congelado su costo.
+
+## La ola 1 es el plan Básico
+
+Desde el 10-dic-2026, por decisión de la fundadora:
+
+- El plan Básico, que es gratis, trae lo que trae la ola 1, y lo de la ola 6
+  en adelante es de los planes pagados. Cada cosa que trae un plan es un derecho del plan, como
+  dato (RF-PLA-02): nunca «si el plan es…» en el código.
+- Nada de la ola 1 se le niega a un negocio sin RUC. El medidor del régimen
+  avisa y explica, pero nunca bloquea una venta (RF-TRI-07).
+- Cumplir la prueba de la ola 1 no la abre al público: entra primero un grupo
+  de negocios piloto, acompañados por el equipo. Abrirla a todos es otra
+  decisión.
 
 ## Construir no es abrir
 
@@ -193,6 +229,9 @@ Desde el 3-dic-2026:
 - En el navegador del celular no hay caja: se usa la app.
 - Los cálculos viven en el núcleo compartido. La misma lista de casos de la
   caja corre en la app (con Maestro) y en la web (con Playwright).
+- La web y la app se construyen a la vez, con su propia gente, y salen al
+  público juntas: ninguna función se publica en una sin la otra (RNF-POR-03).
+  (Cambio del 10-dic-2026.)
 
 Cómo vende sin internet en el navegador, y lo que falta probar, está en el tema
 T16 de `../research_notes/investigacion-del-stack-indice.md`.

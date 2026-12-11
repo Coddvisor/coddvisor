@@ -4,7 +4,7 @@ Estado: **decidida**. Fecha: 10-dic-2026. La primera versión se unió con
 #333. Ese mismo día se decidieron sus cuatro puntos:
 
 - la Ficha RUC es obligatoria, con un mes de plazo, y al vencer se pausan los
-  avisos (#335);
+  avisos (#335; sin efecto desde el 11-dic-2026, abajo);
 - la firma con DNI electrónico entra como nivel 3 opcional (#336);
 - sin RUC, se aprueba con dos señales y al menos una la hace el equipo (#336);
 - qué habilita cada nivel («Qué habilita cada nivel», abajo).
@@ -12,6 +12,19 @@ Estado: **decidida**. Fecha: 10-dic-2026. La primera versión se unió con
 El prototipo ya lo muestra
 (`prototipos/talento/`, «Qué probar», pasos 38 a 43). Unir a `main` publica el
 prototipo en talento.coddvisor.com.
+
+**Cambio del 11-dic-2026: la Ficha RUC deja de ser obligatoria.** No hubo una
+Ficha real para comprobar que su firma se puede revisar desde el servidor, y
+se decidió no obligar a nada que no se ha visto. Sale de los requerimientos
+funcionales (RF-TAL-26, descartado) y queda como no funcional, en RNF-SEG-07
+(`../../requerimientos/RNF-SEG.md`): cuando Talento pida esa prueba, será un
+documento que firma el Estado, revisado en el servidor y sin guardarlo, y
+nunca se pedirá la Clave SOL, una foto del DNI ni una selfie. Por ahora la
+Ficha es opcional, como el nivel 2 que se unió con #333: da su insignia y
+verifica a un cargo de apoyo sin la llamada del equipo. No hay plazo, aviso de
+plazo ni avisos pausados, y el prototipo ya no los muestra. La ronda R14 queda
+en pausa. Lo que esta página dice del plazo y la pausa queda como lo que se
+decidió el 10-dic-2026, por si se retoma.
 
 Completa «Verificación del negocio» de [talento.md](talento.md) y la tabla
 «Verificación: qué se suma» de [talento-negocio.md](talento-negocio.md). No
@@ -90,6 +103,22 @@ Cómo se revisa cada uno, sin guardar de más:
   se pide ni se guarda el DNI.
 
 ### La Ficha RUC, obligatoria
+
+(Sin efecto desde el 11-dic-2026: la Ficha es opcional. Arriba, al comienzo.)
+
+**Aclarado el 11-dic-2026, al especificar R14** (`../rondas/r14-verificar-el-negocio/`):
+
+- la Ficha **solo se sube** en Mi negocio, y ya no se envía por correo a una
+  dirección de un solo uso, porque lo que prueba que es real es la firma de
+  SUNAT dentro del PDF;
+- la sube el dueño o quien tiene permiso para publicar;
+- el cargo de quien abre el negocio entra al sistema real, y el primer aviso de
+  un cargo de apoyo no se aprueba sin la Ficha;
+- una persona del equipo puede extender el plazo, con su motivo;
+- el plazo corre desde que el negocio nace.
+
+Lo que sigue en esta sección y en «Con RUC», arriba, sobre el correo, se lee
+con este cambio.
 
 Decidido el 10-dic-2026, al revisar esta propuesta después de #333: **todo
 negocio con RUC envía su Ficha RUC, y tiene un mes para hacerlo.** La firma con
@@ -185,8 +214,8 @@ verificar más, igual que nadie sale arriba por pagar.
 
 | Nivel | Qué habilita |
 |---|---|
-| Con RUC, los cuatro filtros | Publicar al momento si firma por el negocio (titular, gerente, representante o socio). Un cargo de apoyo espera que el equipo confirme con el titular. El primer aviso lo lee el equipo. Tiene 30 días para la Ficha RUC |
-| Con RUC, la Ficha RUC | Seguir publicando pasado el plazo, y la insignia «Ficha RUC enviada desde SUNAT». **Un cargo de apoyo que la envía queda verificado sin esperar la llamada del equipo**: muestra que maneja el RUC con permiso del dueño. Si su celular está por confirmar, esa llamada sigue |
+| Con RUC, los cuatro filtros | Publicar al momento si firma por el negocio (titular, gerente, representante o socio). Un cargo de apoyo espera que el equipo confirme con el titular. El primer aviso lo lee el equipo. Tiene 30 días para la Ficha RUC (sin efecto desde el 11-dic-2026: no hay plazo) |
+| Con RUC, la Ficha RUC | Seguir publicando pasado el plazo (hasta el 11-dic-2026, cuando dejó de haber plazo), y la insignia «Ficha RUC enviada desde SUNAT». **Un cargo de apoyo que la envía queda verificado sin esperar la llamada del equipo**: muestra que maneja el RUC con permiso del dueño. Si su celular está por confirmar, esa llamada sigue |
 | Con RUC, la firma con DNI electrónico | Solo la insignia «Firmó con DNI electrónico». Es opcional y la tiene una minoría: darle más castigaría a quien no tiene DNI electrónico |
 | Sin RUC, revisado con dos señales | Lo de antes: hasta 2 avisos activos, cada primer aviso revisado antes de salir, menos postulaciones leídas al día y sin prácticas. Registrar su RUC quita esos límites |
 
@@ -204,6 +233,8 @@ envía sigue pasando por el equipo.
 
 1. **Sumar la Ficha RUC como nivel 2 con RUC.** Decidido el 10-dic-2026:
    obligatoria, con un mes de plazo, y al vencer se pausan los avisos (arriba).
+   Cambiado el 11-dic-2026: opcional, y lo que pide de seguridad queda en
+   RNF-SEG-07, hasta ver una Ficha real.
 2. **Sumar la firma con DNI electrónico como nivel 3 opcional.** Decidido el
    10-dic-2026. Se precisa así lo decidido el 1-dic-2026 («no se pide el
    DNI»): el negocio no escribe su DNI, y Coddvisor no lo guarda. Lo lee del
@@ -238,6 +269,10 @@ envía sigue pasando por el equipo.
 | Que un negocio del Nuevo RUS baja su Ficha RUC igual que los demás | Bajar la Ficha de un RUC del Nuevo RUS |
 | El texto del DS 016-2024-JUS sobre datos sensibles y la inscripción del banco de datos | El texto oficial en El Peruano |
 
-Cuando se apruebe, los requerimientos se escriben en
-[RF-TAL.md](../RF-TAL.md), con sus casos, y se construye en una ronda con su
-plan, como cualquier parte de Talento.
+La Ficha RUC iba a ser RF-TAL-26 y la construía la ronda R14
+([rondas/r14-verificar-el-negocio](../rondas/r14-verificar-el-negocio/especificacion.md)).
+Desde el 11-dic-2026, RF-TAL-26 está descartado, la Ficha queda como no
+funcional en RNF-SEG-07 y R14 está en pausa hasta tener una Ficha real.
+La firma con DNI electrónico y las señales sin RUC tendrán sus requerimientos
+cuando entren a una ola: la firma, en una ronda propia; las señales, cuando se
+abra el camino sin RUC.

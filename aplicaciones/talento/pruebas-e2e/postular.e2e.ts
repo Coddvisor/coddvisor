@@ -280,6 +280,10 @@ test("RF-TAL-08: una persona arma su perfil desde el aviso y postula", async ({
 
   // 1. Sin cuenta, «Postular» lleva a entrar.
   await page.goto(`/trabajos/${aviso}`);
+  // EX-19: el aviso que se publicó hoy lo dice con su frase, sin fecha.
+  await expect(
+    page.getByText(texto("talento.publico.publicado_hoy"), { exact: true }),
+  ).toBeVisible();
   await page.getByRole("button", { name: texto("talento.postular.boton") }).click();
   await expect(page).toHaveURL(/\/entrar$/);
 

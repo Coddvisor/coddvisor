@@ -11,19 +11,19 @@ const MENSAJES: readonly MensajeDeLaConversacion[] = [
     id: "1",
     propio: false,
     texto: "Hola, ¿puede venir el martes a las 10?",
-    pie: "El negocio, 7 de diciembre, 09:12",
+    pie: "El negocio, ayer, 09:12",
   },
   {
     id: "2",
     propio: true,
     texto: "Sí, ahí estaré.\nGracias.",
-    pie: "Usted, 7 de diciembre, 09:20",
+    pie: "Usted, ayer, 09:20",
   },
   {
     id: "3",
     propio: false,
     texto: "Perfecto. Pregunte por la encargada en la puerta: www.ejemplo.pe no es un enlace.",
-    pie: "El negocio, 7 de diciembre, 09:31",
+    pie: "El negocio, hoy, 09:31",
   },
 ];
 

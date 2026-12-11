@@ -20,8 +20,8 @@ export const UnaLineaDeTiempo: StoryObj<typeof LineaDeTiempo> = {
     <LineaDeTiempo
       nombre="Lo que pasó"
       pasos={[
-        { titulo: "Usted postuló", detalle: "7 de diciembre" },
-        { titulo: "Le interesa al negocio", detalle: "8 de diciembre" },
+        { titulo: "Usted postuló", detalle: "07/12/2026" },
+        { titulo: "Le interesa al negocio", detalle: "Ayer" },
       ]}
     />
   ),

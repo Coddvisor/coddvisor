@@ -40,14 +40,14 @@ describe("«Sale de» en el hilo de una pregunta de ejemplo", () => {
     const id = await cargar("prueba-sale-de-1", "{gratificacion,cierre-de-caja}", "{2026-11-19,NULL}");
     const html = await pagina(id);
     const sale = saleDe(html);
-    assert.match(sale, new RegExp(`^Sale de: <a class="enlace-en-el-texto" href="${SITIO}/herramientas/gratificacion/">[^<]+</a>, verificada contra la norma el 19 de noviembre de 2026; y <a class="enlace-en-el-texto" href="${SITIO}/herramientas/cierre-de-caja/">[^<]+</a>\\.$`), sale);
+    assert.match(sale, new RegExp(`^Sale de: <a class="enlace-en-el-texto" href="${SITIO}/herramientas/gratificacion/">[^<]+</a>, verificada contra la norma el 19/11/2026; y <a class="enlace-en-el-texto" href="${SITIO}/herramientas/cierre-de-caja/">[^<]+</a>\\.$`), sale);
     assert.equal(aviso(html), null);
   });
 
   it("si una guía se verificó después, avisa que la respuesta es de antes, con el enlace a la guía al día", async () => {
     const id = await cargar("prueba-sale-de-2", "{remype}", "{2026-11-19}");
     await verificar("remype", "2026-12-15");
-    assert.match(aviso(await pagina(id)) ?? "", new RegExp(`^Esta respuesta es del 19 de noviembre de 2026\\. La guía «<a class="enlace-en-el-texto" href="${SITIO}/blog/remype/">[^<]+</a>» tiene la versión al día\\.$`));
+    assert.match(aviso(await pagina(id)) ?? "", new RegExp(`^Esta respuesta es del 19/11/2026\\. La guía «<a class="enlace-en-el-texto" href="${SITIO}/blog/remype/">[^<]+</a>» tiene la versión al día\\.$`));
   });
 
   it("con dos guías verificadas después, las nombra a las dos, con la fecha más vieja que se usó", async () => {
@@ -55,7 +55,7 @@ describe("«Sale de» en el hilo de una pregunta de ejemplo", () => {
     await verificar("sueldo-minimo", "2026-12-16");
     await verificar("medio-tiempo", "2026-12-16");
     const texto = aviso(await pagina(id)) ?? "";
-    assert.match(texto, /^Esta respuesta es del 21 de noviembre de 2026\. Las guías «<a [^>]+\/blog\/sueldo-minimo\/">[^<]+<\/a>» y «<a [^>]+\/blog\/medio-tiempo\/">[^<]+<\/a>» tienen la versión al día\.$/);
+    assert.match(texto, /^Esta respuesta es del 21\/11\/2026\. Las guías «<a [^>]+\/blog\/sueldo-minimo\/">[^<]+<\/a>» y «<a [^>]+\/blog\/medio-tiempo\/">[^<]+<\/a>» tienen la versión al día\.$/);
   });
 
   it("una guía citada sin fecha que después se verifica por primera vez también avisa", async () => {
@@ -79,7 +79,7 @@ describe("«Sale de» en el hilo de una pregunta de ejemplo", () => {
       return html.split('<a class="hilo" ').find((t) => t.includes(`href="/hilo/${id}"`)) ?? "";
     };
     const antes = await tarjeta();
-    assert.ok(antes.includes("Sale de una guía verificada") && antes.includes("Verificada el 21 de noviembre de 2026"), antes);
+    assert.ok(antes.includes("Sale de una guía verificada") && antes.includes("Verificada el 21/11/2026"), antes);
     assert.ok(antes.includes('class="hilo-respuesta del-equipo"') && antes.includes("Depende de si su negocio está inscrito en el REMYPE"));
     // El hilo dice lo mismo.
     assert.ok((await pagina(id)).includes("Sale de una guía verificada"));
