@@ -295,6 +295,7 @@ Qué permiso pide cada botón y cada pantalla es un dato: `permisosAcciones` y
 | Lo que el plan no trae | «Pantallas», «Ver la maqueta con el plan» |
 | Lo que ve otra persona | «Pantallas», «Ver la maqueta como» |
 | Lo que ve un contador | Como Rosa, en «Su equipo», abra a Diego y cámbiele el rol a Contador. Después, «Pantallas», «Ver la maqueta como», Diego |
+| Los avisos de los topes del Nuevo RUS | En Ajustes, «Su negocio», «Cambiar de régimen» a Nuevo RUS: la tienda de ejemplo vende y compra más que sus topes, y en Inicio sale un aviso por cada cifra que pasa el suyo. Después, registre una compra con la fecha del comprobante en este mes: al guardarla, el aviso corto ya dice el tope. El caso de una tienda chica (S/ 40,000 vendidos en el año y S/ 9,000 de mercadería en noviembre) lo arma la prueba `tri05` |
 | Una acción que el rol no trae | Como Lucía, en «Atributos», toque un atributo: avisa «Esto no está en su rol» y qué permiso lo hace |
 | Un cupón vigente y uno vencido | En el punto de venta, «Usar un vale»: `VERANO10` baja la venta y `ANIVERSARIO` dice que venció |
 | Un certificado de regalo | En el punto de venta, «Usar un vale»: `R-1001` |
@@ -597,6 +598,23 @@ abogado y lo que todavía no convence.
 - **Cuándo se avisa del régimen** (RF-TRI-03) depende de lo que diga el
   tributarista: no se dibujó. El aviso de lo que no cabe (RF-TRI-05) sí: lee
   los topes del Nuevo RUS de un dato con su vigencia y su norma.
+- **Los cuatro topes del Nuevo RUS** (RF-TRI-05, desde el 10-dic-2026). El
+  aviso mira ventas y compras, del año y de cada mes, cada una frente a su
+  tope (S/ 96,000 al año y S/ 8,000 al mes). Las compras son la mercadería
+  que se registra con su costo. Resta lo anulado y lo devuelto, y no bloquea
+  nada. Lo que la maqueta decidió por su cuenta, para conversarlo con el
+  tributarista:
+  - Una compra cuenta en el mes de la fecha de su comprobante, aunque la
+    mercadería todavía no llegue.
+  - Cada mes se mide con el tope vigente el primer día de ese mes.
+  - Pasar es superar: S/ 8,000 justos todavía caben.
+  - De los meses, se avisa el primero que pasó su tope, porque desde ese mes
+    ya no cabe; si ninguno lo pasó, el mes en curso, desde el 80 %. Un mes
+    que ya cerró cerca del tope no se avisa.
+  - Los meses se cuentan desde enero o, si el régimen empezó a regir este
+    año, desde el mes en que empezó. El año siempre desde enero.
+  - Lo vendido y comprado antes de los días de ejemplo está, mes por mes, en
+    `antesDeLosEjemplos` (`datos.js`).
 - **Los asientos** (RF-CON-01) usan cuentas de muestra: el plan de cuentas y
   qué asiento lleva cada operación los define el contador.
 - **Las cifras del personal** son datos con su fecha y su norma

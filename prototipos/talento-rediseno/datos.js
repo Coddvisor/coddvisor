@@ -401,4 +401,81 @@ window.D = {
   // Frases que piden plata a quien postula. Se buscan frases, no palabras sueltas: «Manejar Yape y Plin» es un requisito válido de una caja.
   pedidosDePago: ['pague s/', 'pague un', 'pague la', 'pague el', 'pagar el uniforme', 'pagar la capacitación', 'se paga aparte', 'cuota de inscripción', 'derecho de trámite', 'depósito previo', 'yapee', 'envíe un yape', 'mande un yape', 'telegram'],
   sueldoReferencia: { 'Ayudante de panadería': { min: 1230, max: 1500, avisos: 8, donde: 'Los Olivos y alrededores' } },
+
+  // El panel del equipo de Coddvisor (decidido por la fundadora el 10-dic-2026). Las personas, las cifras y
+  // los casos son inventados. En el producto, el tráfico sale de un contador propio en la base de Talento,
+  // por día y por página, sin cookies ni direcciones; las demás cifras, de la base; y la lista de quién ve
+  // el panel la cambia un administrador del repositorio por una solicitud revisada, no desde aquí.
+  equipoCoddvisor: {
+    personas: [
+      { id: 'lucia', nombre: 'Lucía Paredes', rol: 'administrador', ultima: 0 },
+      { id: 'diego', nombre: 'Diego Salas', rol: 'revisor', ultima: 1 },
+      { id: 'marta', nombre: 'Marta Ríos', rol: 'lector', ultima: 3 },
+    ],
+    // Qué ve cada rol. Todos entran con Google y el código de su app de códigos.
+    roles: {
+      lector: { nombre: 'Solo cifras', ve: ['cifras'], texto: 'Ve las cifras y el tráfico, sin nombres de personas ni de negocios.' },
+      revisor: { nombre: 'Revisor', ve: ['cifras', 'verificacion', 'cola'], texto: 'Además, revisa los negocios, las Fichas RUC y la cola.' },
+      administrador: { nombre: 'Administrador', ve: ['cifras', 'verificacion', 'cola', 'quienes'], texto: 'Además, ve quién entra al panel y lo que leyó cada uno.' },
+    },
+    segundoPaso: { digitos: 6, horas: 12 },
+    registroAnios: 2, // cuánto guarda lo anotado el nombre de quien leyó o decidió (aclarado el 10-dic-2026)
+    // El mismo dato del prototipo: 30 días desde que verificó; en la última semana el aviso es urgente.
+    fichaRuc: { diasDePlazo: 30, avisarDesdeDias: 7, horasDeVigencia: 72 },
+    // Las cifras se miran por día, semana o mes (aclarado el 10-dic-2026), como en el panel del sitio. Cada período
+    // trae sus visitas (por hora el día; por día la semana y el mes, la última es hoy), sus postulaciones y cuántas
+    // recibieron respuesta dentro de los 10 días. Las visitas son entradas a una página, sin robots ni recargas.
+    periodos: {
+      dia: { t: 'Día', grafico: 'Visitas por hora', hoy: 'La última barra es esta hora', bajada: 'Hoy',
+        visitas: [4, 2, 1, 1, 0, 3, 9, 18, 26, 31, 28, 24, 22, 19, 21, 25, 27, 30, 34, 29, 22, 15, 4, 2], postulaciones: 41, aTiempo: 89 },
+      semana: { t: 'Semana', grafico: 'Visitas por día', hoy: 'La última barra es hoy', bajada: 'Los últimos 7 días, hasta hoy',
+        visitas: [438, 476, 512, 534, 498, 421, 396], postulaciones: 284, aTiempo: 87 },
+      mes: { t: 'Mes', grafico: 'Visitas por día', hoy: 'La última barra es hoy', bajada: 'Los últimos 30 días, hasta hoy',
+        visitas: [301, 322, 318, 355, 340, 298, 276, 344, 362, 371, 390, 365, 330, 312, 380, 398, 412, 405, 431, 398, 455, 501, 467, 389, 352, 438, 476, 512, 534, 396], postulaciones: 1190, aTiempo: 86 },
+    },
+    paginas: [
+      { t: 'Avisos', n: 2310 }, { t: 'Un aviso', n: 1874 }, { t: 'Portada', n: 1250 },
+      { t: 'Para negocios', n: 402 }, { t: 'Publicar un aviso', n: 188 },
+    ],
+    origenes: [
+      { t: 'WhatsApp', n: 2140 }, { t: 'Directo', n: 1720 }, { t: 'El cartel de la puerta', n: 860 },
+      { t: 'Buscadores', n: 610 }, { t: 'Facebook', n: 520 },
+    ],
+    dispositivos: [{ t: 'Celular', n: 84 }, { t: 'Computadora', n: 14 }, { t: 'Tableta', n: 2 }],
+    // Lo que pasa en Talento, de la base: cifras sumadas, nunca personas.
+    // Lo que hay hoy, sin período: negocios verificados y avisos abiertos y pausados.
+    producto: { negociosVerificados: 41, avisosAbiertos: 63, avisosPausados: 3 },
+    // La verificación de cada negocio. verifico: hace cuántos días verificó su RUC. ficha: hace cuántos días llegó.
+    verificacion: [
+      { negocio: 'trigo', verifico: 40, ficha: 12 },
+      { negocio: 'tornillo', verifico: 26 },
+      { negocio: 'pancho', verifico: 33 },
+      { negocio: 'norte', verifico: 18, fichaPorRevisar: true },
+      { negocio: 'brasa', sinRuc: true },
+    ],
+    // La cola: lo que espera una decisión de una persona. Cada caso trae su lista cerrada de motivos.
+    casos: [
+      { id: 'k1', tipo: 'ficha', negocio: 'norte', entro: 0, detalle: 'La Ficha llegó reenviada desde otro correo: su firma no se pudo revisar sola.' },
+      { id: 'k2', tipo: 'primer_aviso', negocio: 'brasa', entro: 1, puesto: 'Ayudante de cocina', tareas: 'Pelar y cortar papas, preparar las ensaladas y ordenar la cocina al cierre.', pago: 'S/ 1,300 al mes' },
+      { id: 'k3', tipo: 'reporte', negocio: 'norte', entro: 2, puesto: 'Mozo para el almuerzo', reportes: [{ t: 'Pide pagar para postular', n: 2 }, { t: 'Datos que no cuadran', n: 1 }] },
+      { id: 'k4', tipo: 'cancelaciones', negocio: 'tornillo', entro: 3, veces: 3, fechas: [-9, -6, -3] },
+    ],
+    tipos: {
+      ficha: { t: 'Ficha RUC por revisar', ic: 'documento', aprobar: 'Aceptar la Ficha', rechazar: 'No aceptarla', motivo: 'Motivo para no aceptarla', hecho: 'La Ficha RUC quedó aceptada.', noHecho: 'La Ficha RUC no se aceptó.' },
+      primer_aviso: { t: 'Primer aviso del negocio', ic: 'maletin', aprobar: 'Aprobar y publicar', rechazar: 'No publicar', motivo: 'Motivo para no publicarlo', hecho: 'El aviso ya se publicó.', noHecho: 'El aviso no se publicó.' },
+      reporte: { t: 'Alguien reportó el aviso', ic: 'alerta', aprobar: 'Desestimar y dejarlo a la vista', rechazar: 'Retirar el aviso', motivo: 'Motivo para retirarlo', hecho: 'El reporte se desestimó. El aviso sigue a la vista.', noHecho: 'El aviso se retiró.' },
+      cancelaciones: { t: 'Canceló varias entrevistas ya aceptadas', ic: 'calendario', aprobar: 'Marcar como revisado', hecho: 'El caso quedó revisado.' },
+    },
+    // Las listas cerradas. Las del aviso son las mismas de la base (empleo.motivo_del_equipo).
+    motivos: {
+      ficha: ['El documento no es una Ficha RUC enviada desde SUNAT.', 'No se puede leer el documento.', 'La Ficha es de hace más de 72 horas.'],
+      aviso: ['El aviso pide algo que discrimina, como edad, sexo o apariencia.', 'El aviso cobra o pide dinero a quien postula.', 'No ofrece un trabajo con sueldo.', 'El puesto, las tareas o el sueldo no cuadran entre sí.'],
+    },
+    // Lo que leyó y decidió cada persona del equipo: queda anotado, con quién, cuándo y qué.
+    lecturas: [
+      { quien: 'diego', hace: 1, que: 'Aprobó el primer aviso de Ferretería El Tornillo Feliz' },
+      { quien: 'lucia', hace: 2, que: 'Leyó los reportes de un aviso de Restaurante Sabores del Norte' },
+      { quien: 'diego', hace: 4, que: 'Aceptó la Ficha RUC de Panadería Trigo Dorado' },
+    ],
+  },
 };
