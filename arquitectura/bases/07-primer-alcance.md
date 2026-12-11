@@ -108,8 +108,8 @@ estaba al día.)
 **La ola 1 cambió el 10-dic-2026**, por decisión de la fundadora. Pasó a ser
 el sistema mínimo para quien no tiene RUC, que es el plan Gratis, y lo que no
 entra en él formó la ola 6. Entraron diez requerimientos nuevos: el historial
-de ventas (RF-VEN-12), anotar un gasto y los que se repiten (RF-CAJ-07 y
-RF-CAJ-08), la ganancia del día y la del mes (RF-REP-06 y RF-REP-09), cuánta
+de ventas (RF-VEN-12), anotar un gasto y los que se repiten (RF-CAJ-08 y
+RF-CAJ-09), la ganancia del día y la del mes (RF-REP-06 y RF-REP-09), cuánta
 plata le quedó hoy (RF-REP-07), lo más vendido (RF-REP-08), el medidor del
 régimen y la guía para sacar el RUC (RF-TRI-07 y RF-TRI-08), y encender solo
 lo que se usa (RF-REG-02). La caja, el stock, el costo y la talla y el color

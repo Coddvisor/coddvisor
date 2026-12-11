@@ -48,7 +48,7 @@ Ola: 1
 
 **La regla.** Toda entrada o salida de efectivo de una caja abierta que no sea
 una venta lleva su motivo. Un gasto pagado con el efectivo de la caja es una
-de estas salidas, y su motivo es su categoría (RF-CAJ-07).
+de estas salidas, y su motivo es su categoría (RF-CAJ-08).
 
 **De fábrica.** Nada: es igual en toda tienda.
 
@@ -112,7 +112,7 @@ sigue lo que pide EX-07, tres o cuatro acciones y las tres cifras (cuánto
 tiene, cuánto le deben y cuánto debe). Arriba va lo cobrado hoy, en una sola
 cifra grande. Debajo, dos acciones en una sola fila que ocupa todo el ancho:
 «Vender», el único botón ámbar de la pantalla (EX-10), y «Registrar gasto»,
-que anota un gasto con su categoría (RF-CAJ-07) y, con la caja abierta y
+que anota un gasto con su categoría (RF-CAJ-08) y, con la caja abierta y
 pagado en efectivo, es una salida con motivo (RF-CAJ-03). Debajo, una tarjeta
 por tema, cada una con una sola cifra (EX-21): lo que le deben (RF-VEN-07), la
 meta del mes (RF-REP-05) y lo que se está acabando (RF-CAT-11), esta última
@@ -134,7 +134,7 @@ que se está acabando (RF-CAT-11), que el dueño maneja en el panel de reglas
   S/ 0.00 y la pantalla explica cómo hacer la primera venta (EX-14).
 - Dado un vendedor, entonces la cifra es la de su turno (RF-REP-02).
 - Dado que se toca «Registrar gasto», entonces se piden el monto y la
-  categoría antes de guardar (RF-CAJ-07).
+  categoría antes de guardar (RF-CAJ-08).
 - Dado un negocio sin meta y sin nada que se acabe, entonces solo aparece la
   tarjeta de lo que le deben, si le deben algo.
 - Dado el dueño, cuando entra sin atender una caja abierta, entonces ve el
@@ -144,7 +144,7 @@ que se está acabando (RF-CAT-11), que el dueño maneja en el panel de reglas
 - Dado un negocio que no controla stock, entonces la tarjeta de lo que se está
   acabando no aparece.
 
-## RF-CAJ-07 Anotar un gasto
+## RF-CAJ-08 Anotar un gasto
 
 Ola: 1
 
@@ -178,7 +178,7 @@ panel de reglas (RF-REG-01). Quién anota gastos sigue los roles (RF-NEG-05).
 - Dado un gasto anotado sin conexión, entonces sube una sola vez cuando vuelve
   la red (RNF-DIS-02).
 
-## RF-CAJ-08 Gastos que se repiten
+## RF-CAJ-09 Gastos que se repiten
 
 Ola: 1
 

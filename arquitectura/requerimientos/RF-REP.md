@@ -204,7 +204,7 @@ Ola: 1
 
 **La regla.** El resumen del día dice, sin contar billetes, cuánta plata entró
 y salió hoy: lo cobrado por cada medio (efectivo, billetera, tarjeta,
-transferencia), menos los gastos pagados con ese medio (RF-CAJ-07), y lo que
+transferencia), menos los gastos pagados con ese medio (RF-CAJ-08), y lo que
 le deben las ventas fiadas de hoy (RF-VEN-07). Primero va el texto, una idea
 por línea («En efectivo le quedaron S/ 320.00»), y las cifras van en el color
 del texto. Es lo que reemplaza la cuenta del cuaderno al final del día, y
@@ -265,7 +265,7 @@ se vendieron en 30 días. El dueño cambia los dos números en el panel de regla
 Ola: 1
 
 **La regla.** El mes muestra lo que le quedó: la ganancia de las prendas
-vendidas en el mes (RF-REP-01) menos los gastos del mes (RF-CAJ-07), con su
+vendidas en el mes (RF-REP-01) menos los gastos del mes (RF-CAJ-08), con su
 comparación frente al mes anterior en palabras («Le quedaron S/ 2,140.00, sube
 8 % frente a noviembre»). Debajo, en su propia tarjeta, cuánto se gastó por
 categoría. Si el negocio no lleva costo y ganancia, la tarjeta muestra lo

@@ -51,7 +51,7 @@ cambia el dueño. El encargado de sede ve el panel, pero no lo cambia.
 | Controlar stock | Apagado | RF-REG-02 |  |
 | Llevar costo y ganancia | Apagado | RF-REG-02 |  |
 | Usar talla y color | Apagado | RF-REG-02 |  |
-| Categorías de gastos | Mercadería, alquiler, luz y agua, internet y teléfono, pasajes, sueldos y otros | RF-CAJ-07 |  |
+| Categorías de gastos | Mercadería, alquiler, luz y agua, internet y teléfono, pasajes, sueldos y otros | RF-CAJ-08 |  |
 | Lo más vendido: cuántas prendas muestra y desde cuántos días una prenda está «sin vender» | 10 prendas; 30 días | RF-REP-08 |  |
 | Aviso de lo que se está acabando | 2 o menos por talla y color | RF-CAT-11 | Si controla stock |
 | El vendedor ve la meta del mes | No | RF-NEG-05 | Propuesto |
