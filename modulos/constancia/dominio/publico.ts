@@ -26,6 +26,7 @@ export type {
   VentaSinTurno,
 } from "./dia.ts";
 export { cuenta, evaluarDia, evaluarLlegada, fechaDeLaVenta, fechaLocal } from "./dia.ts";
+export { cubetaDeLaHuella, enGrupoDeComparacion } from "./grupo.ts";
 export type { CierreParaAprender, ReglasDeLaHoraAprendida } from "./hora-de-cierre.ts";
 export { horaDeCierreAprendida } from "./hora-de-cierre.ts";
 export type { MetaDelMes, SituacionDeLaMeta } from "./meta.ts";

@@ -44,7 +44,12 @@ function entrada(cambios: Partial<EntradaDelResumen> = {}): EntradaDelResumen {
     puedeVerMeta: true,
     seAcaba: ["Casaca negra talla M"],
     semana,
-    reconocimientos: { negocioLosMuestra: true, personaLosOculta: false, revisionLegalHecha: true },
+    reconocimientos: {
+      negocioLosMuestra: true,
+      personaLosOculta: false,
+      revisionLegalHecha: true,
+      negocioEnGrupoDeComparacion: false,
+    },
     ...cambios,
   };
 }
@@ -90,6 +95,7 @@ describe("RF-CST-01: el resumen al cerrar la caja", () => {
           negocioLosMuestra: false,
           personaLosOculta: false,
           revisionLegalHecha: true,
+          negocioEnGrupoDeComparacion: false,
         },
       }),
     );

@@ -1,6 +1,6 @@
-// Quién ve los reconocimientos (RF-CST-07) y la bandera que espera la
-// revisión del abogado (RF-CST-09). Una sola regla para todas las pantallas:
-// la segunda parte le suma el grupo de comparación sin tocarlas.
+// Quién ve los reconocimientos (RF-CST-07), la bandera que espera la revisión
+// del abogado (RF-CST-09) y el grupo de comparación (RF-CST-08). Una sola regla
+// para todas las pantallas.
 
 export interface QuienVe {
   /** El ajuste del negocio: el dueño los apaga para todos. */
@@ -9,6 +9,8 @@ export interface QuienVe {
   readonly personaLosOculta: boolean;
   /** Ya está la constancia de la revisión del abogado (RF-CST-09). */
   readonly revisionLegalHecha: boolean;
+  /** El negocio está en el grupo de comparación: ve el resumen, no la semana. */
+  readonly negocioEnGrupoDeComparacion: boolean;
 }
 
 /**
@@ -17,5 +19,10 @@ export interface QuienVe {
  * historia.
  */
 export function reconocimientosVisibles(q: QuienVe): boolean {
-  return q.revisionLegalHecha && q.negocioLosMuestra && !q.personaLosOculta;
+  return (
+    q.revisionLegalHecha &&
+    !q.negocioEnGrupoDeComparacion &&
+    q.negocioLosMuestra &&
+    !q.personaLosOculta
+  );
 }
