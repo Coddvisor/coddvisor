@@ -30,9 +30,16 @@ import { type FormEvent, useState } from "react";
 import { pedir } from "../api.ts";
 import { catalogos, nombre } from "../catalogos.ts";
 import { EnlaceALaPagina } from "../enlaces.ts";
-import { fecha, momento, numero } from "../formato.ts";
+import { frase, momento, numero } from "../formato.ts";
 import { resumenDeOpcion } from "../opciones.ts";
 import { raiz } from "./raiz.tsx";
+
+/** Cuándo llegó un caso a la cola, junto a él: una clave para cada caso (EX-19). */
+const ENTRO = {
+  hoy: "talento.equipo.entro_hoy",
+  ayer: "talento.equipo.entro_ayer",
+  otro: "talento.equipo.entro",
+} as const;
 
 /** El motivo de entrada, si la pantalla lo conoce; uno nuevo no se confunde con otro. */
 const conocido = (m: string): MotivoDeEntrada | null =>
@@ -195,7 +202,7 @@ function Equipo() {
                   { etiqueta: texto("talento.publico.distrito"), valor: c.distrito },
                   {
                     etiqueta: motivoDeEntrada(c.motivoDeEntrada),
-                    valor: texto("talento.equipo.entro", { fecha: fecha(c.entroEn) }),
+                    valor: frase(ENTRO, c.entroEn),
                   },
                   ...(c.reportes
                     ? [

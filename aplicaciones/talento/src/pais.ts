@@ -24,6 +24,21 @@ export function zonasDelPais(pais = paisDelCatalogo()): readonly string[] {
   return [Intl.DateTimeFormat().resolvedOptions().timeZone];
 }
 
+let zonaGuardada: string | undefined;
+
+/**
+ * La zona en que se cuentan hoy y ayer (EX-19), que es la del local. Las
+ * respuestas del servidor todavía no traen la zona de su local. Mientras
+ * Talento sirva un país con una sola zona (es-PE: America/Lima, de CLDR), esa
+ * es la de todos sus locales. Un país con varias zonas necesita la del local
+ * en cada respuesta: la prueba de las fechas de paquetes/textos lo frena.
+ * Se calcula una vez por página.
+ */
+export function zonaDelDia(): string {
+  zonaGuardada ??= zonasDelPais()[0] ?? Intl.DateTimeFormat().resolvedOptions().timeZone;
+  return zonaGuardada;
+}
+
 /** Las zonas del país para elegir, con la de este equipo elegida si es una de ellas. */
 export function zonas() {
   const delPais = zonasDelPais();
