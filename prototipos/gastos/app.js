@@ -42,7 +42,7 @@
       { ruta: '#gastos', nombre: 'Gastos y compras', icono: 'wallet', celular: true },
       { ruta: '#productos', nombre: 'Productos', icono: 'package', celular: true },
     ],
-    estructuras: [['A', 'Dos acciones'], ['B', 'Pestañas'], ['C', 'Como la maqueta']],
+    estructuras: [['A', 'Dos acciones'], ['B', 'Pestañas'], ['C', 'Un solo botón']],
     formas: [['1', 'Categoría primero'], ['2', 'Monto primero'], ['3', 'Todo a la vista']],
   };
   const CLAVE = 'coddvisor-prototipo-gastos-v1';
@@ -329,7 +329,7 @@
     const sinNada = !visibles().length;
     const botonGasto = (clase) => `<a class="btn ${clase}" href="#gastos/nuevo/gasto">${icono('plus')}Anotar gasto</a>`;
     const botonCompra = (clase) => `<a class="btn ${clase}" href="#gastos/nuevo/compra">${icono('package')}Anotar compra</a>`;
-    const ensena = vacio('shopping-bag', 'Todavía no anotó pagos', 'Aquí anota lo que gasta para que su negocio funcione: luz, alquiler, bolsas, pasajes. La mercadería que compra para vender va aparte, en Compras. Así sabe cuánto le queda de lo que vende.', `<div class="cabeza__acciones">${botonGasto('btn-1')}${puede.anotarCompra() ? botonCompra('btn-2') : ''}</div>`);
+    const ensena = vacio('shopping-bag', 'Todavía no anotó pagos', 'Aquí anota lo que gasta para que su negocio funcione: luz, alquiler, bolsas, pasajes. La mercadería que compra para vender va aparte, en Compras. Así sabe cuánto le queda de lo que vende.', vista.estructura === 'C' ? '' : `<div class="cabeza__acciones">${botonGasto('btn-1')}${puede.anotarCompra() ? botonCompra('btn-2') : ''}</div>`);
     if (vista.estructura === 'B') return pantallaPestanas(titulo, sub, sinNada, botonGasto, botonCompra);
     let acciones;
     if (vista.estructura === 'A') {
@@ -338,7 +338,7 @@
           ${puede.anotarCompra() ? `<div class="gx-dos__una">${botonCompra('btn-2')}<span>${esc(D.tipos.compra.ayuda)}</span></div>` : ''}
         </div>`;
     } else {
-      acciones = `<div class="cabeza__acciones"><a class="btn btn-1" href="#gastos/nuevo">${icono('plus')}Registrar gasto</a></div>`;
+      acciones = `<div class="cabeza__acciones"><a class="btn btn-1" href="#gastos/nuevo">${icono('plus')}${puede.anotarCompra() ? 'Registrar gasto o compra' : 'Registrar gasto'}</a></div>`;
     }
     const cabeza = `<div class="cabeza"><div class="cabeza__titulo"><h1>${esc(titulo)}</h1><p class="cabeza__sub">${esc(sub)}</p></div>${vista.estructura === 'C' ? acciones : ''}</div>${vista.estructura === 'A' ? acciones : ''}`;
     if (sinNada) return `<div class="pagina" data-gastos>${cabeza}${consejero()}${tarjetaRecordatorios()}${ensena}</div>`;
@@ -397,14 +397,17 @@
     }
     const b = borrador;
     const t = D.tipos[b.tipo];
-    const titulo = vista.estructura === 'C' ? 'Registrar gasto' : b.tipo === 'compra' ? 'Anotar compra' : 'Anotar gasto';
+    const general = vista.estructura === 'C' && puede.anotarCompra();
+    const titulo = general ? 'Registrar gasto o compra' : vista.estructura === 'C' ? 'Registrar gasto' : b.tipo === 'compra' ? 'Anotar compra' : 'Anotar gasto';
     const err = (campo) => (b.error && b.campo === campo ? `<p class="campo__error" id="err-${campo}">${esc(b.error)}</p>` : '');
     const mal = (campo) => (b.error && b.campo === campo ? ' aria-invalid="true" aria-describedby="err-' + campo + '"' : '');
-    const queTipo = vista.estructura === 'C' && puede.anotarCompra()
-      ? `<div class="campo entero"><span class="campo__etiqueta">¿Qué pagó?</span>${pildoras('tipo-pago', [['compra', 'Compra', 'package'], ['gasto', 'Gasto', 'tag']], b.tipo, '¿Qué pagó?')}<p class="campo__ayuda">${esc(t.ayuda)}</p></div>`
-      : vista.estructura !== 'C' ? `<p class="aviso gx-ayuda">${icono('info')}<span>${esc(t.ayuda)}${puede.anotarCompra() ? ` <a href="#gastos/nuevo/${b.tipo === 'gasto' ? 'compra' : 'gasto'}" data-cambiar-tipo>${b.tipo === 'gasto' ? '¿Es mercadería para vender?' : '¿Es un gasto del negocio?'}</a>` : ''}</span></p>` : '';
-    const tiles = `<div class="gx-tiles" role="radiogroup" aria-label="Categoría">${D.categorias[b.tipo].map((c) => `<button type="button" class="gx-tile" role="radio" aria-checked="${c.nombre === b.categoria}" data-categoria="${esc(c.nombre)}">${mosaico(c.icono, b.tipo === 'gasto' ? 'sale' : null)}<span>${esc(c.nombre)}</span></button>`).join('')}</div>${err('categoria')}`;
-    const fichas = `<div class="fichas" role="group" aria-label="Categoría">${D.categorias[b.tipo].map((c) => `<button type="button" class="ficha" aria-pressed="${c.nombre === b.categoria}" data-categoria="${esc(c.nombre)}">${esc(c.nombre)}</button>`).join('')}</div>${err('categoria')}`;
+    const queTipo = vista.estructura === 'C' ? '' : vista.estructura !== 'C' ? `<p class="aviso gx-ayuda">${icono('info')}<span>${esc(t.ayuda)}${puede.anotarCompra() ? ` <a href="#gastos/nuevo/${b.tipo === 'gasto' ? 'compra' : 'gasto'}" data-cambiar-tipo>${b.tipo === 'gasto' ? '¿Es mercadería para vender?' : '¿Es un gasto del negocio?'}</a>` : ''}</span></p>` : '';
+    const grupos = general ? ['gasto', 'compra'] : [b.tipo];
+    const elegida = (tipo, c) => b.tipo === tipo && c.nombre === b.categoria;
+    const titGrupo = { gasto: 'Gasto del negocio', compra: 'Mercadería para vender' };
+    const tiles = grupos.map((tipo) => `${general ? `<div class="gx-grupo"><strong>${esc(titGrupo[tipo])}</strong><span>${esc(D.tipos[tipo].ayuda)}</span></div>` : ''}<div class="gx-tiles" role="radiogroup" aria-label="${esc(general ? titGrupo[tipo] : 'Categoría')}">${D.categorias[tipo].map((c) => `<button type="button" class="gx-tile" role="radio" aria-checked="${elegida(tipo, c)}" data-categoria="${esc(c.nombre)}" data-tipo="${tipo}">${mosaico(c.icono, tipo === 'gasto' ? 'sale' : null)}<span>${esc(c.nombre)}</span></button>`).join('')}</div>`).join('') + err('categoria');
+    const fichas = grupos.map((tipo) => `${general ? `<div class="gx-grupo"><strong>${esc(titGrupo[tipo])}</strong><span>${esc(D.tipos[tipo].ayuda)}</span></div>` : ''}<div class="fichas" role="group" aria-label="${esc(general ? titGrupo[tipo] : 'Categoría')}">${D.categorias[tipo].map((c) => `<button type="button" class="ficha" aria-pressed="${elegida(tipo, c)}" data-categoria="${esc(c.nombre)}" data-tipo="${tipo}">${esc(c.nombre)}</button>`).join('')}</div>`).join('') + err('categoria');
+    const pregunta = general ? '¿Qué pagó?' : `¿En qué ${b.tipo === 'compra' ? 'compró' : 'gastó'}?`;
     const campoMonto = `<div class="campo campo--monto"><label for="monto">Monto</label><input id="monto" name="monto" inputmode="decimal" autocomplete="off" placeholder="0.00" value="${esc(b.monto)}"${mal('monto')}>${err('monto')}</div>`;
     const proveedores = [...new Set(datos.pagos.map((p) => p.aQuien).filter(Boolean))].sort();
     const masCampos = `
@@ -417,19 +420,19 @@
       ${b.mas ? `<div class="formulario gx-mas">${masCampos}</div>` : ''}`;
     let cuerpo;
     if (vista.forma === '1') {
-      cuerpo = `<div class="campo"><span class="campo__etiqueta">¿En qué ${b.tipo === 'compra' ? 'compró' : 'gastó'}?</span>${tiles}</div>${campoMonto}${resumen}`;
+      cuerpo = `<div class="campo"><span class="campo__etiqueta">${esc(pregunta)}</span>${tiles}</div>${campoMonto}${resumen}`;
     } else if (vista.forma === '2') {
       if (b.paso === 1) {
         const c = aCentimos(b.monto);
-        cuerpo = `<div class="gx-teclado-caja"><span class="cifra__etiqueta">¿Cuánto ${b.tipo === 'compra' ? 'pagó por la compra' : 'gastó'}?</span><output class="gx-pantalla" aria-live="polite">${c ? soles(c) : 'S/ 0.00'}</output>${err('monto')}
+        cuerpo = `<div class="gx-teclado-caja"><span class="cifra__etiqueta">${general ? '¿Cuánto pagó?' : `¿Cuánto ${b.tipo === 'compra' ? 'pagó por la compra' : 'gastó'}?`}</span><output class="gx-pantalla" aria-live="polite">${c ? soles(c) : 'S/ 0.00'}</output>${err('monto')}
           <div class="gx-teclado" role="group" aria-label="Teclado">${['1', '2', '3', '4', '5', '6', '7', '8', '9', '.', '0'].map((k) => `<button type="button" data-tecla="${k}">${k}</button>`).join('')}<button type="button" data-tecla="borrar" aria-label="Borrar">${icono('delete')}</button></div></div>`;
       } else {
-        cuerpo = `<button type="button" class="gx-monto-elegido" data-accion="volver-monto">${esc(soles(aCentimos(b.monto) || 0))}<span>Cambiar</span></button><div class="campo"><span class="campo__etiqueta">¿En qué ${b.tipo === 'compra' ? 'compró' : 'gastó'}?</span>${tiles}</div>${resumen}`;
+        cuerpo = `<button type="button" class="gx-monto-elegido" data-accion="volver-monto">${esc(soles(aCentimos(b.monto) || 0))}<span>Cambiar</span></button><div class="campo"><span class="campo__etiqueta">${esc(pregunta)}</span>${tiles}</div>${resumen}`;
       }
     } else {
-      cuerpo = `<div class="formulario">${campoMonto.replace('class="campo campo--monto"', 'class="campo campo--monto entero"')}<div class="campo entero"><span class="campo__etiqueta">Categoría</span>${fichas}</div>${masCampos}</div>`;
+      cuerpo = `<div class="formulario">${campoMonto.replace('class="campo campo--monto"', 'class="campo campo--monto entero"')}<div class="campo entero"><span class="campo__etiqueta">${esc(general ? pregunta : 'Categoría')}</span>${fichas}</div>${masCampos}</div>`;
     }
-    const boton = vista.forma === '2' && b.paso === 1 ? `<button type="button" class="btn btn-1 btn-ancho" data-accion="siguiente">Siguiente: en qué ${b.tipo === 'compra' ? 'compró' : 'gastó'}${icono('chevron-right')}</button>` : `<button type="submit" class="btn btn-1 btn-ancho">Guardar</button>`;
+    const boton = vista.forma === '2' && b.paso === 1 ? `<button type="button" class="btn btn-1 btn-ancho" data-accion="siguiente">${general ? 'Siguiente: qué pagó' : `Siguiente: en qué ${b.tipo === 'compra' ? 'compró' : 'gastó'}`}${icono('chevron-right')}</button>` : `<button type="submit" class="btn btn-1 btn-ancho">Guardar</button>`;
     return `<div class="pagina pagina--angosta" data-gastos><a class="volver" href="#gastos">${icono('arrow-left')}Gastos y compras</a>
       <div class="cabeza"><div class="cabeza__titulo"><h1>${esc(b.del ? 'Pagué otra cifra' : titulo)}</h1>${b.del ? `<p class="cabeza__sub">${esc(b.detalle || b.categoria)}: cambie lo que pagó de verdad</p>` : ''}</div></div>
       <form class="tarjeta gx-form" novalidate data-anotar>${queTipo}${cuerpo}<div class="gastos-pie pie-fijo">${b.error && b.campo === 'general' ? `<p class="campo__error" role="alert">${esc(b.error)}</p>` : ''}${boton}</div></form></div>`;
@@ -581,6 +584,8 @@
     if (d.pestanaIr) { e.preventDefault(); vista.pestana = d.pestanaIr; return pintar(); }
     if (d.pagina) { vista.pagina = Number(d.pagina); pintar(); const t = document.querySelector('.tabla-caja'); if (t) t.scrollIntoView({ block: 'start' }); return; }
     if (d.categoria && borrador) {
+      leerCampos();
+      if (d.tipo) { borrador.tipo = d.tipo; if (d.tipo === 'compra') borrador.repite = false; }
       borrador.categoria = d.categoria;
       if (borrador.campo === 'categoria') borrador.error = null;
       pintar();
