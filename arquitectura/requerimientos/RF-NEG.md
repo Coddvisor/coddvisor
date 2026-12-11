@@ -118,7 +118,8 @@ de vendedor o cajero. Dar descuento no tiene tope hasta la ola 6 (RF-VEN-03),
 y en un negocio que no lleva la caja (RF-CAJ-07), «su turno» es lo que hizo
 esa persona ese día. (Cambio del 10-dic-2026, decisión de la fundadora: la tabla suma anotar
 gastos y compras y ver el historial de ventas, y dice qué cambia sin caja y en
-la ola 1.)
+la ola 1.) (Cambio del 11-dic-2026: antes, la tabla no
+decía quién ve la semana del negocio, RF-CST-07, que entra en la ola 3.)
 
 | Acción | Dueño | Encargado | Vendedor o cajero | Contador |
 |---|---|---|---|---|
@@ -141,6 +142,7 @@ la ola 1.)
 | Ver la meta del mes | Sí | Sí | Según la regla | Sí |
 | Ver lo que le deben los clientes | Sí | Sí | Según la regla | Sí |
 | Ver lo que se está acabando | Sí | Sí | Sí | Sí |
+| Ver la semana del negocio | Todas sus sedes | De su sede | De su sede, sin nombres | Sin detalle por persona |
 | Exportar todo | Sí | No | No | Solo reportes |
 | Publicar avisos de trabajo en Talento | Sí | De su sede | No | No |
 | Revisar a quienes postulan en Talento | Sí | De su sede | No | No |

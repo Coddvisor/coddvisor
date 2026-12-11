@@ -83,8 +83,8 @@ Ola: 1
   autoridad, un ensayo, la configuración de GitHub) cambia su tercera parte:
   en vez de «Casos que cubre su prueba», dice «**Qué acredita su
   constancia:**». Se cumple con una constancia, no con una prueba (abajo, «La
-  constancia»). Hoy son seis: RNF-PRI-02, RNF-PRI-04, RNF-PRO-01, RNF-PRO-03,
-  RNF-PRO-04 y RNF-USA-02. Pasar un requerimiento a constancia es cambiarlo:
+  constancia»). Hoy son siete: RNF-PRI-02, RNF-PRI-04, RNF-PRO-01, RNF-PRO-03,
+  RNF-PRO-04, RNF-USA-02 y RF-CST-09. Pasar un requerimiento a constancia es cambiarlo:
   lo aprueba un administrador, y solo vale si de verdad no hay prueba que lo
   compruebe.
 
