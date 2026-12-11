@@ -73,6 +73,11 @@ a.aviso { text-decoration: none; }
 .gx-grupo span { font-size: var(--font-size-small); color: var(--muted-foreground); }
 .campo .gx-tiles + .gx-grupo, .campo .fichas + .gx-grupo { margin-top: var(--space-4); }
 
+/* La línea que explica el tipo elegido, debajo de las pestañas Gasto y Compra (brújula, C3) */
+.gx-linea { display: flex; align-items: flex-start; gap: var(--space-2); margin: 0; }
+.gx-linea > .ic { width: var(--size-icon-sm); height: var(--size-icon-sm); margin-top: calc((1lh - var(--size-icon-sm)) / 2); flex: none; }
+.gx-form > .gx-pestanas { margin-top: calc(var(--space-2) * -1); }
+
 /* El resumen de lo que viene puesto (hoy, efectivo) y «Más datos» */
 .gx-resumen {
   display: flex; align-items: center; gap: var(--space-2); width: 100%; min-height: var(--size-control); padding: 0 var(--space-3);

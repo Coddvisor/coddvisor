@@ -14,9 +14,9 @@
     personas: { duena: 'Mery', ayudante: 'Rosa' },
     tipos: {
       gasto: { nombre: 'Gasto', plural: 'Gastos', icono: 'tag', tono: 'sale', bajada: 'Gasto del negocio',
-        ayuda: 'Luz, agua, alquiler, bolsas, pasajes: lo que paga para que su negocio funcione.' },
+        ayuda: 'Pagos para que su negocio funcione: luz, agua, alquiler, bolsas, pasajes.' },
       compra: { nombre: 'Compra', plural: 'Compras', icono: 'package', tono: null, bajada: 'Compra de mercadería',
-        ayuda: 'La mercadería que compra para volver a vender. Se cuenta como costo recién cuando la vende.' },
+        ayuda: 'Mercadería que compra para vender. Se considera costo recién cuando la vende.' },
     },
     categorias: {
       gasto: [
@@ -240,17 +240,17 @@
       const m = delMes();
       const queda = m.ventas - m.gastado;
       cuerpo = `<div class="desglose gx-consejo__desglose">
-          <div class="desglose__fila"><span>Este mes vendió</span><span class="monto">${soles(m.ventas)}</span></div>
-          <div class="desglose__fila"><span>Gastó en el mes</span><span class="monto">${soles(m.gastado)}</span></div>
-          <div class="desglose__fila desglose__fila--total"><span>${queda >= 0 ? 'Le quedan' : 'Le faltan'}</span><span class="monto">${soles(Math.abs(queda))}</span></div>
+          <div class="desglose__fila"><span>Ventas del mes</span><span class="monto">${soles(m.ventas)}</span></div>
+          <div class="desglose__fila"><span>Gastos del mes</span><span class="monto">${soles(m.gastado)}</span></div>
+          <div class="desglose__fila desglose__fila--total"><span>${queda >= 0 ? 'Le queda en el mes' : 'Le falta en el mes'}</span><span class="monto">${soles(Math.abs(queda))}</span></div>
         </div>
-        <p class="texto-suave">Todavía no resta lo que le costó la mercadería. Para ver su ganancia, anote cuánto le cuesta cada producto.</p>`;
+        <p class="texto-suave">Este cálculo aún no descuenta el costo de la mercadería vendida. Para conocer su ganancia, registre el costo de sus productos.</p>`;
     } else if (c.tipo === 'compra') {
       const m = delMes();
-      cuerpo = `<p>No resta de lo que le queda: se cuenta como costo recién cuando la venda. En el mes lleva <strong class="monto">${soles(m.comprado)}</strong> en compras.</p>`;
+      cuerpo = `<p>Las compras no reducen lo que le queda del mes: se consideran costo cuando se vende la mercadería. Compras del mes: <strong class="monto">${soles(m.comprado)}</strong>.</p>`;
     }
     return `<section class="tarjeta gx-consejo" aria-label="Lo que se anotó">
-        <div class="gx-consejo__cabeza">${mosaico('circle-check', 'entra')}<h2>Listo: anotó ${soles(c.monto)} ${c.tipo === 'compra' ? 'en' : 'de'} ${esc(cat.nombre.toLowerCase())}</h2>
+        <div class="gx-consejo__cabeza">${mosaico('circle-check', 'entra')}<h2>${c.tipo === 'compra' ? 'Compra registrada' : 'Gasto registrado'}: ${esc(cat.nombre)}, ${soles(c.monto)}</h2>
         <button type="button" class="btn-ico" data-accion="cerrar-consejo" aria-label="Cerrar">${icono('x')}</button></div>
         ${cuerpo}
       </section>`;
@@ -259,16 +259,16 @@
     const lista = recordatorios();
     if (!lista.length) return '';
     return `<section class="tarjeta gx-recordatorios" aria-label="Lo que le toca pagar">
-        <div class="tarjeta__cabeza"><h2>${icono('repeat')} Le toca pagar</h2><a class="enlace-suelto" href="#gastos/repetidos">Lo que paga cada mes</a></div>
+        <div class="tarjeta__cabeza"><h2>${icono('repeat')} Pagos pendientes</h2><a class="enlace-suelto" href="#gastos/repetidos">Pagos mensuales</a></div>
         ${lista.map(({ r, mes, cuando }) => {
           const cat = categoria('gasto', r.categoria);
-          const cuandoTxt = inicioDia(cuando) === hoy0() ? 'Toca hoy' : `Tocaba el ${fechaCorta(cuando)}`;
+          const cuandoTxt = inicioDia(cuando) === hoy0() ? 'Vence hoy' : `Venció el ${fechaCorta(cuando)}`;
           return `<div class="gx-pendiente">
-            <div class="gx-pendiente__texto">${mosaico(cat.icono, 'sale')}<div><strong>${esc(r.detalle || cat.nombre)}, ${soles(r.monto)}</strong><span>${esc(cuandoTxt)}. Suele pagarlo por ${esc(medio(r.medio).nombre)}.</span></div></div>
+            <div class="gx-pendiente__texto">${mosaico(cat.icono, 'sale')}<div><strong>${esc(r.detalle || cat.nombre)}, ${soles(r.monto)}</strong><span>${esc(cuandoTxt)}. Medio de pago habitual: ${esc(medio(r.medio).nombre)}.</span></div></div>
             <div class="gx-pendiente__acciones">
-              <button type="button" class="btn btn-2 btn-chico" data-accion="ya-pague" data-r="${r.id}" data-mes="${mes}">${icono('check')}Ya lo pagué</button>
-              <button type="button" class="btn btn-2 btn-chico" data-accion="otra-cifra" data-r="${r.id}" data-mes="${mes}">Pagué otro monto</button>
-              <button type="button" class="btn btn-2 btn-chico" data-accion="no-pague" data-r="${r.id}" data-mes="${mes}">Este mes no</button>
+              <button type="button" class="btn btn-2 btn-chico" data-accion="ya-pague" data-r="${r.id}" data-mes="${mes}">${icono('check')}Registrar pago</button>
+              <button type="button" class="btn btn-2 btn-chico" data-accion="otra-cifra" data-r="${r.id}" data-mes="${mes}">Registrar otro monto</button>
+              <button type="button" class="btn btn-2 btn-chico" data-accion="no-pague" data-r="${r.id}" data-mes="${mes}">Omitir este mes</button>
             </div></div>`;
         }).join('')}
       </section>`;
@@ -279,7 +279,7 @@
     const filas = lista.slice(pag.desde, pag.hasta).map((p) => {
       const t = D.tipos[p.tipo];
       const cat = categoria(p.tipo, p.categoria);
-      const abajo = p.anulado ? `<span class="insignia insignia--anulada">${icono('ban')}Anulado</span>` : `<span>${esc(p.detalle || t.nombre)}</span>`;
+      const abajo = p.anulado ? `<span class="insignia insignia--anulada">${icono('ban')}Anulado</span>` : `<span>${esc(p.otro || p.detalle || t.nombre)}</span>`;
       return `<tr class="clic${p.anulado ? ' fila--apagada' : ''}${p.id === resaltar ? ' fila--nueva' : ''}" data-ruta="#gastos/${p.id}">
         <td><span class="con-icono con-icono--mosaico">${mosaico(cat.icono, p.anulado ? null : t.tono)}<span class="doble"><a class="fila-enlace" href="#gastos/${p.id}">${esc(p.categoria)}</a>${abajo}</span></span></td>
         <td><span class="doble">${esc(dia(p.fecha))}${p.conHora ? `<span>${esc(hora(p.fecha))}</span>` : ''}</span></td>
@@ -287,7 +287,7 @@
         <td><span class="con-icono">${icono(iconoMedio(p.medio))}${esc(medio(p.medio).nombre)}</span></td>
         <td class="der">${soles(p.monto)}</td></tr>`;
     }).join('');
-    return `<div class="tabla-caja"><div class="tabla-scroll"><table class="tabla" aria-label="${esc(tipoNombre)}"><thead><tr><th scope="col">Qué pagó</th><th scope="col">Fecha</th><th scope="col">Le pagó a</th><th scope="col">Cómo pagó</th><th scope="col" class="der">Monto</th></tr></thead><tbody>${filas}</tbody></table></div>${pag.html}</div>`;
+    return `<div class="tabla-caja"><div class="tabla-scroll"><table class="tabla" aria-label="${esc(tipoNombre)}"><thead><tr><th scope="col">Concepto</th><th scope="col">Fecha</th><th scope="col">Proveedor</th><th scope="col">Medio de pago</th><th scope="col" class="der">Monto</th></tr></thead><tbody>${filas}</tbody></table></div>${pag.html}</div>`;
     function paginar(n) {
       const por = D.filasPorPagina;
       const paginas = Math.max(1, Math.ceil(n / por));
@@ -310,26 +310,26 @@
     const gas = vig.filter((p) => p.tipo === 'gasto');
     if (tipo === 'gasto' || tipo === 'compra') {
       const l = tipo === 'gasto' ? gas : com;
-      return `<div class="cifras">${cifra(`Lo que ${tipo === 'gasto' ? 'gastó' : 'compró'}${f ? ` ${f}` : ' en total'}`, l.length ? soles(suma(l)) : nada(), l.length ? `${cuenta(l.length, D.tipos[tipo].nombre.toLowerCase(), D.tipos[tipo].plural.toLowerCase())}.` : '')}</div>`;
+      return `<div class="cifras">${cifra(`Total de ${tipo === 'gasto' ? 'gastos' : 'compras'}${f ? ` ${f}` : ''}`, l.length ? soles(suma(l)) : nada(), l.length ? `${cuenta(l.length, D.tipos[tipo].nombre.toLowerCase(), D.tipos[tipo].plural.toLowerCase())}.` : '')}</div>`;
     }
-    return `<div class="cifras">${cifra(`Lo que pagó${f ? ` ${f}` : ' en total'}`, vig.length ? soles(total) : nada(), nota)}${cifra('Compras', com.length ? soles(suma(com)) : nada(), com.length ? `${cuenta(com.length, 'compra', 'compras')}.` : '')}${cifra('Gastos', gas.length ? soles(suma(gas)) : nada(), gas.length ? `${cuenta(gas.length, 'gasto', 'gastos')}.` : '')}</div>`;
+    return `<div class="cifras">${cifra(`Total pagado${f ? ` ${f}` : ''}`, vig.length ? soles(total) : nada(), nota)}${cifra('Compras', com.length ? soles(suma(com)) : nada(), com.length ? `${cuenta(com.length, 'compra', 'compras')}.` : '')}${cifra('Gastos', gas.length ? soles(suma(gas)) : nada(), gas.length ? `${cuenta(gas.length, 'gasto', 'gastos')}.` : '')}</div>`;
   }
   function seccionTabla(tipo, conTipos) {
     const lista = delPeriodo(tipo);
     const plural = tipo === 'todos' ? 'pagos' : D.tipos[tipo].plural.toLowerCase();
     const f = frase[vista.periodo][1];
     const titulo = f ? `${plural.charAt(0).toUpperCase()}${plural.slice(1)} ${f}` : `Todos sus ${plural}`;
-    const tipos = conTipos ? pildoras('tipo', [['todos', 'Todos'], ['gasto', 'Gastos']].concat(puede.verTodo() ? [['compra', 'Compras']] : []), vista.tipo, 'Qué pagó') : '';
-    const cuerpo = lista.length ? tablaPagos(lista, 'Gastos y compras') : vacio('shopping-bag', `No registró ${plural}${frase[vista.periodo][0] ? ` ${frase[vista.periodo][0]}` : ''}`, 'Cuando pague algo para su negocio, anótelo aquí. Así sabe cuánto le queda de lo que vende.');
+    const tipos = conTipos ? pildoras('tipo', [['todos', 'Todos'], ['gasto', 'Gastos']].concat(puede.verTodo() ? [['compra', 'Compras']] : []), vista.tipo, 'Tipo de pago') : '';
+    const cuerpo = lista.length ? tablaPagos(lista, 'Gastos y compras') : vacio('shopping-bag', `No hay ${plural} registrados${frase[vista.periodo][0] ? ` ${frase[vista.periodo][0]}` : ''}`, 'Cuando realice un pago para su negocio, regístrelo aquí. Así sabrá cuánto le queda de lo que vende.');
     return `<section class="seccion"><div class="seccion__cabeza"><h2>${esc(titulo)}</h2>${tipos}</div>${cuerpo}</section>`;
   }
   function pantallaLista() {
     const titulo = vista.rol === 'duena' ? 'Gastos y compras' : 'Sus gastos';
-    const sub = vista.rol === 'duena' ? 'Lo que pagó para su negocio' : 'Lo que usted anotó';
+    const sub = vista.rol === 'duena' ? 'Los pagos de su negocio' : 'Los gastos que usted registró';
     const sinNada = !visibles().length;
-    const botonGasto = (clase) => `<a class="btn ${clase}" href="#gastos/nuevo/gasto">${icono('plus')}Anotar gasto</a>`;
-    const botonCompra = (clase) => `<a class="btn ${clase}" href="#gastos/nuevo/compra">${icono('package')}Anotar compra</a>`;
-    const ensena = vacio('shopping-bag', 'Todavía no anotó pagos', 'Anote aquí lo que paga para su negocio: la luz, el alquiler, las bolsas y la mercadería que compra para vender. Así sabe cuánto le queda de lo que vende.', vista.estructura === 'C' ? '' : `<div class="cabeza__acciones">${botonGasto('btn-1')}${puede.anotarCompra() ? botonCompra('btn-2') : ''}</div>`);
+    const botonGasto = (clase) => `<a class="btn ${clase}" href="#gastos/nuevo/gasto">${icono('plus')}Registrar gasto</a>`;
+    const botonCompra = (clase) => `<a class="btn ${clase}" href="#gastos/nuevo/compra">${icono('package')}Registrar compra</a>`;
+    const ensena = vacio('shopping-bag', 'Aún no hay pagos registrados', 'Registre aquí los pagos de su negocio: servicios, alquiler, insumos y la mercadería que compra para vender. Así sabrá cuánto le queda de lo que vende.', vista.estructura === 'C' ? '' : `<div class="cabeza__acciones">${botonGasto('btn-1')}${puede.anotarCompra() ? botonCompra('btn-2') : ''}</div>`);
     if (vista.estructura === 'B') return pantallaPestanas(titulo, sub, sinNada, botonGasto, botonCompra);
     let acciones;
     if (vista.estructura === 'A') {
@@ -347,44 +347,44 @@
   }
   function pantallaPestanas(titulo, sub, sinNada, botonGasto, botonCompra) {
     // Gastos y compras van juntos: la primera pestaña, «Todo», los muestra en una sola lista
-    const tabs = [['todos', 'Todo'], ['gasto', 'Gastos']].concat(puede.anotarCompra() ? [['compra', 'Compras']] : []).concat(puede.repetidos() ? [['repetidos', 'Se repiten']] : []);
+    const tabs = [['todos', 'Todo'], ['gasto', 'Gastos']].concat(puede.anotarCompra() ? [['compra', 'Compras']] : []).concat(puede.repetidos() ? [['repetidos', 'Mensuales']] : []);
     if (!tabs.some(([v]) => v === vista.pestana)) vista.pestana = 'todos';
     const pend = recordatorios().length;
     const barra = `<div class="pestanas gx-pestanas" role="tablist">${tabs.map(([v, t]) => `<button type="button" role="tab" data-pestana="${v}" aria-selected="${v === vista.pestana}">${esc(t)}${v === 'repetidos' && pend ? ` <span class="gx-cuenta">${pend}</span>` : ''}</button>`).join('')}</div>`;
     let cuerpo;
-    if (vista.pestana === 'repetidos') cuerpo = `${tarjetaRecordatorios() || '<p class="texto-suave">No le toca pagar nada que se repita.</p>'}${listaRepetidos()}`;
+    if (vista.pestana === 'repetidos') cuerpo = `${tarjetaRecordatorios() || '<p class="texto-suave">No tiene pagos pendientes.</p>'}${listaRepetidos()}`;
     else if (vista.pestana === 'todos') {
       cuerpo = `<div class="gx-dos"><div class="gx-dos__una">${botonGasto('btn-1')}<span>${esc(D.tipos.gasto.ayuda)}</span></div>${puede.anotarCompra() ? `<div class="gx-dos__una">${botonCompra('btn-2')}<span>${esc(D.tipos.compra.ayuda)}</span></div>` : ''}</div>
-        ${pend ? `<a class="aviso" href="#" data-pestana-ir="repetidos">${icono('repeat')}<span>Le toca pagar ${cuenta(pend, 'cosa que se repite', 'cosas que se repiten')}. <u>Ver</u></span></a>` : ''}
-        ${sinNada ? vacio('shopping-bag', 'Todavía no anotó pagos', 'Aquí anota lo que gasta para que su negocio funcione y la mercadería que compra para vender. Así sabe cuánto le queda de lo que vende.') : `<div class="periodo">${periodos()}</div>${cifrasDe('todos')}${seccionTabla('todos', false)}`}`;
+        ${pend ? `<a class="aviso" href="#" data-pestana-ir="repetidos">${icono('repeat')}<span>Tiene ${cuenta(pend, 'pago pendiente', 'pagos pendientes')}. <u>Ver</u></span></a>` : ''}
+        ${sinNada ? vacio('shopping-bag', 'Aún no hay pagos registrados', 'Registre aquí los pagos de su negocio y la mercadería que compra para vender. Así sabrá cuánto le queda de lo que vende.') : `<div class="periodo">${periodos()}</div>${cifrasDe('todos')}${seccionTabla('todos', false)}`}`;
     } else {
       const t = vista.pestana;
       const lista = delPeriodo(t);
       const boton = t === 'gasto' ? botonGasto('btn-1') : botonCompra('btn-1');
       cuerpo = `<div class="gx-dos"><div class="gx-dos__una">${boton}<span>${esc(D.tipos[t].ayuda)}</span></div></div>
-        ${t === 'gasto' && pend ? `<a class="aviso" href="#" data-pestana-ir="repetidos">${icono('repeat')}<span>Le toca pagar ${cuenta(pend, 'cosa que se repite', 'cosas que se repiten')}. <u>Ver</u></span></a>` : ''}
+        ${t === 'gasto' && pend ? `<a class="aviso" href="#" data-pestana-ir="repetidos">${icono('repeat')}<span>Tiene ${cuenta(pend, 'pago pendiente', 'pagos pendientes')}. <u>Ver</u></span></a>` : ''}
         ${sinNada ? '' : `<div class="periodo">${periodos()}</div>${cifrasDe(t)}`}
-        ${lista.length ? seccionTabla(t, false) : vacio(D.tipos[t].icono, `No anotó ${D.tipos[t].plural.toLowerCase()}${frase[vista.periodo][0] ? ` ${frase[vista.periodo][0]}` : ''}`, D.tipos[t].ayuda)}`;
+        ${lista.length ? seccionTabla(t, false) : vacio(D.tipos[t].icono, `No hay ${D.tipos[t].plural.toLowerCase()} registrados${frase[vista.periodo][0] ? ` ${frase[vista.periodo][0]}` : ''}`, D.tipos[t].ayuda)}`;
     }
     return `<div class="pagina" data-gastos><div class="cabeza"><div class="cabeza__titulo"><h1>${esc(titulo)}</h1><p class="cabeza__sub">${esc(sub)}</p></div></div>${consejero()}${barra}${cuerpo}</div>`;
   }
   function listaRepetidos() {
     const lista = datos.repetidos.filter((r) => r.activo);
-    if (!lista.length) return vacio('repeat', 'No tiene pagos que se repitan', 'Al anotar un gasto como el alquiler, marque «Se repite cada mes» y aquí se lo recordamos el día que toca.');
-    return `<section class="seccion"><div class="seccion__cabeza"><h2>Lo que se repite cada mes</h2></div><div class="tarjeta tarjeta--plana"><div class="lista">${lista.map((r) => {
+    if (!lista.length) return vacio('repeat', 'No tiene pagos mensuales', 'Al registrar un gasto como el alquiler, marque «Pago mensual» y se lo recordaremos el día de pago.');
+    return `<section class="seccion"><div class="seccion__cabeza"><h2>Pagos mensuales</h2></div><div class="tarjeta tarjeta--plana"><div class="lista">${lista.map((r) => {
       const cat = categoria('gasto', r.categoria);
-      return `<div class="fila">${mosaico(cat.icono, 'sale')}<div class="fila__texto"><strong>${esc(r.detalle || cat.nombre)}</strong><span>El día ${r.dia} de cada mes, por ${esc(medio(r.medio).nombre)}</span></div><div class="fila__fin"><span class="monto">${soles(r.monto)}</span><button type="button" class="btn btn-2 btn-chico" data-accion="quitar-repetido" data-r="${r.id}">Quitar</button></div></div>`;
+      return `<div class="fila">${mosaico(cat.icono, 'sale')}<div class="fila__texto"><strong>${esc(r.detalle || cat.nombre)}</strong><span>Día ${r.dia} de cada mes. Medio de pago: ${esc(medio(r.medio).nombre)}</span></div><div class="fila__fin"><span class="monto">${soles(r.monto)}</span><button type="button" class="btn btn-2 btn-chico" data-accion="quitar-repetido" data-r="${r.id}">Quitar</button></div></div>`;
     }).join('')}</div></div></section>`;
   }
   function pantallaRepetidos() {
     return `<div class="pagina pagina--angosta" data-gastos><a class="volver" href="#gastos">${icono('arrow-left')}Gastos y compras</a>
-      <div class="cabeza"><div class="cabeza__titulo"><h1>Lo que se repite</h1><p class="cabeza__sub">Se lo recordamos el día que toca. Nunca se anota solo.</p></div></div>
+      <div class="cabeza"><div class="cabeza__titulo"><h1>Pagos mensuales</h1><p class="cabeza__sub">Se los recordamos el día de pago. Ninguno se registra sin su confirmación.</p></div></div>
       ${tarjetaRecordatorios()}${listaRepetidos()}</div>`;
   }
 
   // ---------- Anotar ----------
   function nuevoBorrador(tipo, extra) {
-    return Object.assign({ tipo: tipo || 'gasto', monto: '', categoria: '', aQuien: '', detalle: '', fecha: isoDia(Date.now()), medio: 'efectivo', repite: false, paso: 1, mas: false, error: null, campo: null, op: uid(), del: null }, extra || {});
+    return Object.assign({ tipo: tipo || 'gasto', monto: '', categoria: '', otro: '', aQuien: '', detalle: '', fecha: isoDia(Date.now()), medio: 'efectivo', repite: false, paso: 1, mas: false, error: null, campo: null, op: uid(), del: null }, extra || {});
   }
   function pantallaAnotar(tipoRuta) {
     const tipoPedido = tipoRuta === 'compra' && puede.anotarCompra() ? 'compra' : 'gasto';
@@ -397,53 +397,58 @@
     }
     const b = borrador;
     const t = D.tipos[b.tipo];
-    const general = vista.estructura === 'C' && puede.anotarCompra();
-    const titulo = general ? 'Registrar gasto o compra' : vista.estructura === 'C' ? 'Registrar gasto' : b.tipo === 'compra' ? 'Anotar compra' : 'Anotar gasto';
+    const general = false; // FE, 11-dic-2026: mezclar las dos listas confunde; se elige con las pestañas Gasto y Compra
+    const conPestanas = puede.anotarCompra();
+    const titulo = vista.estructura === 'C' && conPestanas ? 'Registrar gasto o compra' : b.tipo === 'compra' ? 'Registrar compra' : 'Registrar gasto';
     const err = (campo) => (b.error && b.campo === campo ? `<p class="campo__error" id="err-${campo}">${esc(b.error)}</p>` : '');
     const mal = (campo) => (b.error && b.campo === campo ? ' aria-invalid="true" aria-describedby="err-' + campo + '"' : '');
-    const queTipo = vista.estructura === 'C' ? '' : vista.estructura !== 'C' ? `<p class="aviso gx-ayuda">${icono('info')}<span>${esc(t.ayuda)}${puede.anotarCompra() ? ` <a href="#gastos/nuevo/${b.tipo === 'gasto' ? 'compra' : 'gasto'}" data-cambiar-tipo>${b.tipo === 'gasto' ? '¿Compró mercadería para vender? Anótela como compra.' : '¿Fue un gasto del negocio? Anótelo como gasto.'}</a>` : ''}</span></p>` : '';
+    const queTipo = conPestanas
+      ? `<div class="pestanas gx-pestanas" role="tablist" aria-label="Tipo de pago">${['gasto', 'compra'].map((x) => `<button type="button" role="tab" data-tipo-form="${x}" aria-selected="${x === b.tipo}">${esc(D.tipos[x].nombre)}</button>`).join('')}</div><p class="campo__ayuda gx-linea">${icono('info')}<span>${esc(t.ayuda)}</span></p>`
+      : `<p class="campo__ayuda gx-linea">${icono('info')}<span>${esc(t.ayuda)}</span></p>`;
     const grupos = general ? ['gasto', 'compra'] : [b.tipo];
     const elegida = (tipo, c) => b.tipo === tipo && c.nombre === b.categoria;
     const titGrupo = { gasto: 'Gasto del negocio', compra: 'Mercadería para vender' };
     const tiles = grupos.map((tipo) => `${general ? `<div class="gx-grupo"><strong>${esc(titGrupo[tipo])}</strong><span>${esc(D.tipos[tipo].ayuda)}</span></div>` : ''}<div class="gx-tiles" role="radiogroup" aria-label="${esc(general ? titGrupo[tipo] : 'Categoría')}">${D.categorias[tipo].map((c) => `<button type="button" class="gx-tile" role="radio" aria-checked="${elegida(tipo, c)}" data-categoria="${esc(c.nombre)}" data-tipo="${tipo}">${mosaico(c.icono, tipo === 'gasto' ? 'sale' : null)}<span>${esc(c.nombre)}</span></button>`).join('')}</div>`).join('') + err('categoria');
     const fichas = grupos.map((tipo) => `${general ? `<div class="gx-grupo"><strong>${esc(titGrupo[tipo])}</strong><span>${esc(D.tipos[tipo].ayuda)}</span></div>` : ''}<div class="fichas" role="group" aria-label="${esc(general ? titGrupo[tipo] : 'Categoría')}">${D.categorias[tipo].map((c) => `<button type="button" class="ficha" aria-pressed="${elegida(tipo, c)}" data-categoria="${esc(c.nombre)}" data-tipo="${tipo}">${esc(c.nombre)}</button>`).join('')}</div>`).join('') + err('categoria');
-    const pregunta = general ? '¿Qué pagó?' : b.tipo === 'compra' ? '¿Qué compró?' : '¿En qué gastó?';
-    const campoMonto = `<div class="campo campo--monto"><label for="monto">¿Cuánto pagó?</label><input id="monto" name="monto" inputmode="decimal" autocomplete="off" placeholder="0.00" value="${esc(b.monto)}"${mal('monto')}>${err('monto')}</div>`;
+    const pregunta = general ? 'Tipo de pago y categoría' : 'Categoría';
+    const esOtro = /^Otros/.test(b.categoria);
+    const campoOtro = esOtro ? `<div class="campo"><label for="otro">Especifique cuál <span class="texto-suave">(opcional)</span></label><input id="otro" value="${esc(b.otro || '')}" placeholder="${b.tipo === 'compra' ? 'Por ejemplo: útiles de limpieza' : 'Por ejemplo: foco para el letrero'}" autocomplete="off"></div>` : '';
+    const campoMonto = `<div class="campo campo--monto"><label for="monto">Monto</label><input id="monto" name="monto" inputmode="decimal" autocomplete="off" placeholder="0.00" value="${esc(b.monto)}"${mal('monto')}>${err('monto')}</div>`;
     const proveedores = [...new Set(datos.pagos.map((p) => p.aQuien).filter(Boolean))].sort();
     const masCampos = `
-      <div class="campo entero"><span class="campo__etiqueta">¿Cómo pagó?</span>${pildoras('medio', D.medios.map((m) => [m.id, m.nombre]), b.medio, '¿Cómo pagó?')}${err('medio')}</div>
-      <div class="campo"><label for="fecha">¿Cuándo pagó?</label><input id="fecha" type="date" max="${isoDia(Date.now())}" value="${esc(b.fecha)}"${mal('fecha')}>${err('fecha')}</div>
-      <div class="campo"><label for="aquien">¿A quién le pagó? <span class="texto-suave">(si quiere)</span></label><input id="aquien" list="proveedores" value="${esc(b.aQuien)}" autocomplete="off"><datalist id="proveedores">${proveedores.map((x) => `<option value="${esc(x)}">`).join('')}</datalist></div>
-      <div class="campo entero"><label for="detalle">Nota <span class="texto-suave">(si quiere)</span></label><input id="detalle" placeholder="${b.tipo === 'compra' ? 'Por ejemplo: arroz, azúcar y aceite' : 'Por ejemplo: recibo de noviembre'}" value="${esc(b.detalle)}"></div>
-      ${b.tipo === 'gasto' && puede.repetidos() ? `<label class="casilla entero"><input type="checkbox" id="repite"${b.repite ? ' checked' : ''}><span>Lo pago todos los meses: recuérdemelo el día ${new Date(b.fecha + 'T12:00').getDate() || ''}</span></label>` : ''}`;
+      <div class="campo entero"><span class="campo__etiqueta">Medio de pago</span>${pildoras('medio', D.medios.map((m) => [m.id, m.nombre]), b.medio, 'Medio de pago')}${err('medio')}</div>
+      <div class="campo"><label for="fecha">Fecha de pago</label><input id="fecha" type="date" max="${isoDia(Date.now())}" value="${esc(b.fecha)}"${mal('fecha')}>${err('fecha')}</div>
+      <div class="campo"><label for="aquien">Proveedor <span class="texto-suave">(opcional)</span></label><input id="aquien" list="proveedores" value="${esc(b.aQuien)}" autocomplete="off"><datalist id="proveedores">${proveedores.map((x) => `<option value="${esc(x)}">`).join('')}</datalist></div>
+      <div class="campo entero"><label for="detalle">Nota <span class="texto-suave">(opcional)</span></label><input id="detalle" placeholder="${b.tipo === 'compra' ? 'Por ejemplo: arroz, azúcar y aceite' : 'Por ejemplo: recibo de noviembre'}" value="${esc(b.detalle)}"></div>
+      ${b.tipo === 'gasto' && puede.repetidos() ? `<label class="casilla entero"><input type="checkbox" id="repite"${b.repite ? ' checked' : ''}><span>Pago mensual: recordármelo el día ${new Date(b.fecha + 'T12:00').getDate() || ''} de cada mes</span></label>` : ''}`;
     const resumen = `<button type="button" class="gx-resumen" data-accion="mas-datos" aria-expanded="${b.mas}">${icono('calendar')}<span>${esc(b.fecha === isoDia(Date.now()) ? 'Hoy' : fechaCorta(new Date(b.fecha + 'T12:00')))}, ${esc(medio(b.medio).nombre)}${b.aQuien ? `, ${esc(b.aQuien)}` : ''}${b.repite ? ', se repite' : ''}</span><span class="gx-resumen__mas">Más datos ${icono(b.mas ? 'chevron-down' : 'chevron-right')}</span></button>
       ${b.mas ? `<div class="formulario gx-mas">${masCampos}</div>` : ''}`;
     let cuerpo;
     if (vista.forma === '1') {
-      cuerpo = `<div class="campo"><span class="campo__etiqueta">${esc(pregunta)}</span>${tiles}</div>${campoMonto}${resumen}`;
+      cuerpo = `<div class="campo"><span class="campo__etiqueta">${esc(pregunta)}</span>${tiles}</div>${campoOtro}${campoMonto}${resumen}`;
     } else if (vista.forma === '2') {
       if (b.paso === 1) {
         const c = aCentimos(b.monto);
-        cuerpo = `<div class="gx-teclado-caja"><span class="cifra__etiqueta">${general ? '¿Cuánto pagó?' : `¿Cuánto ${b.tipo === 'compra' ? 'pagó por la compra' : 'gastó'}?`}</span><output class="gx-pantalla" aria-live="polite">${c ? soles(c) : 'S/ 0.00'}</output>${err('monto')}
+        cuerpo = `<div class="gx-teclado-caja"><span class="cifra__etiqueta">Monto</span><output class="gx-pantalla" aria-live="polite">${c ? soles(c) : 'S/ 0.00'}</output>${err('monto')}
           <div class="gx-teclado" role="group" aria-label="Teclado">${['1', '2', '3', '4', '5', '6', '7', '8', '9', '.', '0'].map((k) => `<button type="button" data-tecla="${k}">${k}</button>`).join('')}<button type="button" data-tecla="borrar" aria-label="Borrar">${icono('delete')}</button></div></div>`;
       } else {
-        cuerpo = `<button type="button" class="gx-monto-elegido" data-accion="volver-monto">${esc(soles(aCentimos(b.monto) || 0))}<span>Cambiar</span></button><div class="campo"><span class="campo__etiqueta">${esc(pregunta)}</span>${tiles}</div>${resumen}`;
+        cuerpo = `<button type="button" class="gx-monto-elegido" data-accion="volver-monto">${esc(soles(aCentimos(b.monto) || 0))}<span>Cambiar</span></button><div class="campo"><span class="campo__etiqueta">${esc(pregunta)}</span>${tiles}</div>${campoOtro}${resumen}`;
       }
     } else {
-      cuerpo = `<div class="campo"><span class="campo__etiqueta">${esc(pregunta)}</span>${tiles}</div><div class="formulario">${campoMonto.replace('class="campo campo--monto"', 'class="campo campo--monto entero"')}${masCampos}</div>`;
+      cuerpo = `<div class="campo"><span class="campo__etiqueta">${esc(pregunta)}</span>${tiles}</div>${campoOtro}<div class="formulario">${campoMonto.replace('class="campo campo--monto"', 'class="campo campo--monto entero"')}${masCampos}</div>`;
     }
-    const boton = vista.forma === '2' && b.paso === 1 ? `<button type="button" class="btn btn-1 btn-ancho" data-accion="siguiente">${general ? 'Siguiente: qué pagó' : `Siguiente: en qué ${b.tipo === 'compra' ? 'compró' : 'gastó'}`}${icono('chevron-right')}</button>` : `<button type="submit" class="btn btn-1 btn-ancho">Guardar</button>`;
+    const boton = vista.forma === '2' && b.paso === 1 ? `<button type="button" class="btn btn-1 btn-ancho" data-accion="siguiente">Siguiente: categoría${icono('chevron-right')}</button>` : `<button type="submit" class="btn btn-1 btn-ancho">Guardar</button>`;
     return `<div class="pagina pagina--angosta" data-gastos><a class="volver" href="#gastos">${icono('arrow-left')}Gastos y compras</a>
-      <div class="cabeza"><div class="cabeza__titulo"><h1>${esc(b.del ? 'Pagué otra cifra' : titulo)}</h1>${b.del ? `<p class="cabeza__sub">${esc(b.detalle || b.categoria)}: cambie lo que pagó de verdad</p>` : ''}</div></div>
+      <div class="cabeza"><div class="cabeza__titulo"><h1>${esc(b.del ? 'Registrar otro monto' : titulo)}</h1>${b.del ? `<p class="cabeza__sub">${esc(b.detalle || b.categoria)}: corrija el monto que pagó</p>` : ''}</div></div>
       <form class="tarjeta gx-form" novalidate data-anotar>${queTipo}${cuerpo}<div class="gastos-pie pie-fijo">${b.error && b.campo === 'general' ? `<p class="campo__error" role="alert">${esc(b.error)}</p>` : ''}${boton}</div></form></div>`;
   }
   function validar(b) {
     const c = aCentimos(b.monto);
-    if (!c) return ['monto', 'Escriba cuánto pagó, por ejemplo 35 o 35.50.'];
-    if (!b.categoria) return ['categoria', b.tipo === 'compra' ? 'Toque qué compró.' : 'Toque en qué gastó.'];
-    if (!b.fecha) return ['fecha', 'Elija el día en que pagó.'];
-    if (b.fecha > isoDia(Date.now())) return ['fecha', 'Ese día todavía no llega. Elija hoy o un día anterior.'];
-    if (!b.medio) return ['medio', 'Elija cómo pagó.'];
+    if (!c) return ['monto', 'Ingrese el monto, por ejemplo 35 o 35.50.'];
+    if (!b.categoria) return ['categoria', 'Seleccione una categoría.'];
+    if (!b.fecha) return ['fecha', 'Seleccione la fecha de pago.'];
+    if (b.fecha > isoDia(Date.now())) return ['fecha', 'La fecha de pago no puede ser posterior a hoy.'];
+    if (!b.medio) return ['medio', 'Seleccione el medio de pago.'];
     return null;
   }
   function anotar() {
@@ -460,7 +465,7 @@
     }
     if (datos.pagos.some((p) => p.op === b.op)) return; // dos toques en «Guardar»: un solo pago (RNF-DIS-02)
     const hoy = b.fecha === isoDia(Date.now());
-    const p = { id: uid(), op: b.op, tipo: b.tipo, categoria: b.categoria, monto: aCentimos(b.monto), medio: b.medio, aQuien: b.aQuien.trim(), detalle: b.detalle.trim(), fecha: hoy ? Date.now() : new Date(b.fecha + 'T12:00').getTime(), conHora: hoy, por: vista.rol, anulado: null, repetido: null, mes: null };
+    const p = { id: uid(), op: b.op, tipo: b.tipo, categoria: b.categoria, otro: /^Otros/.test(b.categoria) ? (b.otro || '').trim() : '', monto: aCentimos(b.monto), medio: b.medio, aQuien: b.aQuien.trim(), detalle: b.detalle.trim(), fecha: hoy ? Date.now() : new Date(b.fecha + 'T12:00').getTime(), conHora: hoy, por: vista.rol, anulado: null, repetido: null, mes: null };
     datos.pagos.unshift(p);
     if (b.del) { p.repetido = b.del.r; p.mes = b.del.mes; datos.decisiones.push({ repetido: b.del.r, mes: b.del.mes, decision: 'pagado', pago: p.id }); }
     if (b.repite && b.tipo === 'gasto') {
@@ -490,19 +495,19 @@
     const fila = (a, b) => `<div class="desglose__fila"><span>${esc(a)}</span><span>${b}</span></div>`;
     const quien = D.personas[p.por] || p.por;
     return `<div class="pagina pagina--angosta" data-gastos><a class="volver" href="#gastos">${icono('arrow-left')}Gastos y compras</a>
-      <div class="cabeza"><div class="cabeza__titulo"><h1>${esc(p.detalle || p.categoria)}</h1><p class="cabeza__sub">${esc(t.bajada)}</p></div></div>
-      ${p.anulado ? `<div class="aviso aviso--mal">${icono('ban')}<span><strong>Anulado.</strong> Ya no cuenta en sus cuentas.</span></div>` : ''}
+      <div class="cabeza"><div class="cabeza__titulo"><h1>${esc(p.detalle || p.otro || p.categoria)}</h1><p class="cabeza__sub">${esc(t.bajada)}</p></div></div>
+      ${p.anulado ? `<div class="aviso aviso--mal">${icono('ban')}<span><strong>Anulado.</strong> Este pago ya no cuenta en sus cuentas.</span></div>` : ''}
       <div class="tarjeta"><div class="cifra cifra--grande"><span class="cifra__etiqueta">Monto</span><span class="cifra__valor">${soles(p.monto)}</span></div>
         <div class="desglose">
           ${p.anulado ? fila('Se anuló', esc(`${dia(p.anulado.fecha)}, ${hora(p.anulado.fecha)}`)) + fila('Motivo', esc(p.anulado.motivo)) : ''}
           ${fila('Fecha', esc(p.conHora ? `${dia(p.fecha)}, ${hora(p.fecha)}` : dia(p.fecha)))}
-          ${p.detalle ? fila('Categoría', esc(p.categoria)) : ''}
-          ${fila('Le pagó a', p.aQuien ? esc(p.aQuien) : nada())}
-          ${fila('Pagó con', `<span class="con-icono">${icono(iconoMedio(p.medio))}${esc(medio(p.medio).nombre)}</span>`)}
-          ${fila('Lo anotó', esc(quien))}
-          ${p.repetido ? fila('Se repite', 'Cada mes') : ''}
+          ${p.detalle || p.otro ? fila('Categoría', esc(p.otro ? `${p.categoria}: ${p.otro}` : p.categoria)) : ''}
+          ${fila('Proveedor', p.aQuien ? esc(p.aQuien) : nada())}
+          ${fila('Medio de pago', `<span class="con-icono">${icono(iconoMedio(p.medio))}${esc(medio(p.medio).nombre)}</span>`)}
+          ${fila('Registrado por', esc(quien))}
+          ${p.repetido ? fila('Pago mensual', 'Sí') : ''}
         </div></div>
-      ${!p.anulado && puede.anular() ? `<div><button type="button" class="btn btn-2" data-accion="anular" data-id="${p.id}">${icono('ban')}Anular ${p.tipo === 'compra' ? 'la compra' : 'el gasto'}</button></div>` : ''}
+      ${!p.anulado && puede.anular() ? `<div><button type="button" class="btn btn-2" data-accion="anular" data-id="${p.id}">${icono('ban')}Anular ${p.tipo === 'compra' ? 'compra' : 'gasto'}</button></div>` : ''}
     </div>`;
   }
   function ventanaAnular(id) {
@@ -512,8 +517,8 @@
     const fondo = document.createElement('div');
     fondo.className = 'modal-fondo';
     fondo.innerHTML = `<div class="modal" role="dialog" aria-modal="true" aria-label="Anular ${nombre}"><header class="modal__cabeza"><h2>Anular ${nombre}</h2><button type="button" class="btn-ico" data-cerrar aria-label="Cerrar">${icono('x')}</button></header>
-      <div class="modal__cuerpo"><p>Ya no contará en sus cuentas. No se borra: queda guardado como anulado, con su motivo.</p><div class="campo"><label for="motivo">¿Por qué lo anula?</label><input id="motivo" placeholder="Por ejemplo, lo registré dos veces"><p class="campo__error" id="err-motivo" hidden>Escriba el motivo.</p></div></div>
-      <footer class="modal__pie"><button type="button" class="btn btn-2" data-cerrar>Volver</button><button type="button" class="btn btn-1" data-confirmar>Anular</button></footer></div>`;
+      <div class="modal__cuerpo"><p>El pago dejará de contar en sus cuentas. No se elimina: queda guardado como anulado, con su motivo.</p><div class="campo"><label for="motivo">Motivo de la anulación</label><input id="motivo" placeholder="Por ejemplo: se registró dos veces"><p class="campo__error" id="err-motivo" hidden>Indique el motivo.</p></div></div>
+      <footer class="modal__pie"><button type="button" class="btn btn-2" data-cerrar>Cancelar</button><button type="button" class="btn btn-1" data-confirmar>Anular</button></footer></div>`;
     const cerrar = () => { fondo.remove(); document.removeEventListener('keydown', tecla); };
     const tecla = (e) => { if (e.key === 'Escape') cerrar(); };
     fondo.addEventListener('click', (e) => {
@@ -573,6 +578,14 @@
 
   // ---------- Lo que toca la persona ----------
   document.addEventListener('click', (e) => {
+    const pf = e.target.closest('[data-tipo-form]');
+    if (pf && borrador) {
+      leerCampos();
+      borrador.tipo = pf.dataset.tipoForm; borrador.error = null;
+      if (!D.categorias[borrador.tipo].some((c) => c.nombre === borrador.categoria)) { borrador.categoria = ''; borrador.otro = ''; }
+      if (borrador.tipo === 'compra') borrador.repite = false;
+      return pintar();
+    }
     const x = e.target.closest('[data-estructura],[data-forma],[data-rol],[data-ver],[data-accion],[data-pestana],[data-pestana-ir],[data-pagina],[data-categoria],[data-tecla],tr[data-ruta]');
     if (!x) return;
     const d = x.dataset;
@@ -609,16 +622,16 @@
     if (accion === 'cerrar-consejo') { consejo = null; return pintar(); }
     if (accion === 'mas-datos' && borrador) { leerCampos(); borrador.mas = !borrador.mas; return pintar(); }
     if (accion === 'siguiente' && borrador) {
-      if (!aCentimos(borrador.monto)) { borrador.campo = 'monto'; borrador.error = 'Escriba cuánto pagó, por ejemplo 35 o 35.50.'; return pintar(); }
+      if (!aCentimos(borrador.monto)) { borrador.campo = 'monto'; borrador.error = 'Ingrese el monto, por ejemplo 35 o 35.50.'; return pintar(); }
       borrador.paso = 2; borrador.error = null; return pintar();
     }
     if (accion === 'volver-monto' && borrador) { borrador.paso = 1; return pintar(); }
     if (accion === 'anular') return ventanaAnular(d.id);
-    if (accion === 'quitar-repetido') { const r = datos.repetidos.find((y) => y.id === d.r); if (r) { r.activo = false; guardar(); avisoFlotante('Ya no se lo recordamos. Lo anotado sigue.'); pintar(); } return; }
+    if (accion === 'quitar-repetido') { const r = datos.repetidos.find((y) => y.id === d.r); if (r) { r.activo = false; guardar(); avisoFlotante('Este pago ya no se recordará. Lo registrado se mantiene.'); pintar(); } return; }
     if (accion === 'ya-pague' || accion === 'no-pague' || accion === 'otra-cifra') {
       const r = datos.repetidos.find((y) => y.id === d.r);
       if (!r || datos.decisiones.some((y) => y.repetido === r.id && y.mes === d.mes && !(y.decision === 'pagado' && pagoAnulado(y.pago)))) return pintar();
-      if (accion === 'no-pague') { datos.decisiones.push({ repetido: r.id, mes: d.mes, decision: 'no_pagado', pago: null }); guardar(); avisoFlotante(`${r.detalle || r.categoria}: no se anotó nada este mes.`); return pintar(); }
+      if (accion === 'no-pague') { datos.decisiones.push({ repetido: r.id, mes: d.mes, decision: 'no_pagado', pago: null }); guardar(); avisoFlotante(`Se omitió ${r.detalle || r.categoria} este mes.`); return pintar(); }
       if (accion === 'otra-cifra') {
         borrador = nuevoBorrador('gasto', { ruta: '#gastos/nuevo/gasto', categoria: r.categoria, monto: String(r.monto / 100), medio: r.medio, aQuien: r.aQuien, detalle: r.detalle, del: { r: r.id, mes: d.mes }, paso: 1, mas: true });
         location.hash = '#gastos/nuevo/gasto';
@@ -640,6 +653,7 @@
     if (v('aquien') != null) borrador.aQuien = v('aquien');
     if (v('detalle') != null) borrador.detalle = v('detalle');
     if (v('fecha') != null) borrador.fecha = v('fecha');
+    if (v('otro') != null) borrador.otro = v('otro');
     const rep = document.getElementById('repite');
     if (rep) borrador.repite = rep.checked;
   }
@@ -648,6 +662,7 @@
     if (e.target.id === 'monto') { borrador.monto = e.target.value; if (borrador.campo === 'monto' && borrador.error) { borrador.error = null; e.target.removeAttribute('aria-invalid'); const er = document.getElementById('err-monto'); if (er) er.remove(); } }
     if (e.target.id === 'aquien') borrador.aQuien = e.target.value;
     if (e.target.id === 'detalle') borrador.detalle = e.target.value;
+    if (e.target.id === 'otro') borrador.otro = e.target.value;
   });
   document.addEventListener('change', (e) => {
     const t = e.target;
