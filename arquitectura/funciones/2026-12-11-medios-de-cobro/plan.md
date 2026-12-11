@@ -217,9 +217,12 @@ capturas en celular y escritorio, claro y oscuro, se miran antes de mostrar.
 - El monorepo nuevo: solo cambian los documentos compartidos (03, 05 y
   `CLAUDE.md`) y el candado de `.claude/`.
 
-## Reglas que cambian en esta solicitud
+## Reglas que cambian
 
-Las aprueba un administrador, a la vista (`../../bases/06-antes-de-unir.md`):
+Las aprueba un administrador, a la vista (`../../bases/06-antes-de-unir.md`).
+La 1, la 2 y la 7 van en la solicitud del plan; la 3, sola, en la primera
+solicitud de código (una solicitud que toca el candado no lleva código); la 4,
+la 5 y la 6, con el código que las hace cumplir (`tareas.md`):
 
 1. `CLAUDE.md`: «`sistema/` sigue igual» pasa a «`sistema/` recibe las
    funciones que sirven hoy a app.coddvisor.com, con su plan en
