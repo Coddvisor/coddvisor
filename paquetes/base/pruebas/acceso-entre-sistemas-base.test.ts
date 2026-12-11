@@ -7,6 +7,7 @@
 // con una cuenta abierta. Corre con PGlite.
 import type { PGlite } from "@electric-sql/pglite";
 import { afterAll, assert, beforeAll, describe, it } from "vitest";
+import { pedidoDePrueba } from "./acceso.ts";
 import {
   baseMigrada,
   codigoDeError,
@@ -14,7 +15,6 @@ import {
   cuentaDePrueba,
   enTransaccion,
 } from "./apoyo.ts";
-import { pedidoDePrueba } from "./acceso.ts";
 import { enEquipo, equipo, sembrarTalento } from "./talento.ts";
 
 describe("RF-NEG-12: el sistema de cada rol y de cada persona del equipo", () => {

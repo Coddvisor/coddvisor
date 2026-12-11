@@ -4,8 +4,8 @@
 // reglas como datos. Corre con PGlite.
 import type { PGlite } from "@electric-sql/pglite";
 import { afterAll, assert, beforeAll, describe, it } from "vitest";
-import { baseMigrada, codigoDeError, cuentaDePrueba, enTransaccion } from "./apoyo.ts";
 import { pedidoDePrueba } from "./acceso.ts";
+import { baseMigrada, codigoDeError, cuentaDePrueba, enTransaccion } from "./apoyo.ts";
 import { sembrarTalento } from "./talento.ts";
 
 describe("RF-NEG-12: el pedido de acceso entre sistemas", () => {
