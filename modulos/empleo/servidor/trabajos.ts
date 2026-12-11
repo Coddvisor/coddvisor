@@ -80,7 +80,7 @@ export interface VueltaDeAnonimizar {
   /** Las invitaciones a un negocio que vencieron sin aceptarse y perdieron su correo. */
   readonly invitaciones: number;
   /** Lo anotado por el equipo de Coddvisor y los casos resueltos que dejaron de decir quién (R13, RF-TAL-25). */
-  readonly equipo: number;
+  readonly equipo?: number;
   readonly cursor: string | null;
 }
 
@@ -192,12 +192,12 @@ export function trabajosDeEmpleo(d: DependenciasDeTrabajos): DefinicionDeTrabajo
           total.perfiles += v.perfiles;
           total.reportes += v.reportes;
           total.invitaciones += v.invitaciones;
-          total.equipo += v.equipo;
+          const equipo = v.equipo ?? 0;
+          total.equipo += equipo;
           cursor = v.cursor;
           if (!cursor) perfiles = false;
           if (
-            v.postulaciones + v.vistas + v.perfiles + v.reportes + v.invitaciones + v.equipo ===
-              0 &&
+            v.postulaciones + v.vistas + v.perfiles + v.reportes + v.invitaciones + equipo === 0 &&
             !cursor
           )
             break;
