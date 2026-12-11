@@ -100,18 +100,110 @@ reglas (RF-REG-01) a quién más le llega.
 
 ## RF-TRI-06 Negocio con RUC en otro régimen antes de la ola 2
 
-Ola: 0 y 2
+Ola: 0, 1 y 2
 
 **La regla.** Un negocio con RUC en el Régimen MYPE Tributario, el Especial o el
 General se registra y carga su catálogo desde la ola 0. Vende con el sistema
-desde la ola 2, cuando llega la emisión electrónica.
+desde la ola 2, cuando llega la emisión electrónica. La excepción es de la
+ola 1: un negocio que ya vendía con el sistema sin RUC o en el Nuevo RUS y pasa
+a uno de esos regímenes sigue registrando sus ventas igual, sin perder nada.
+El sistema le explica que, hasta la ola 2, sus comprobantes los emite por
+fuera, y no le entrega nada a quien compra. (Cambio del 10-dic-2026, decisión de la fundadora: antes, todo negocio en otro régimen dejaba de vender hasta la ola 2.)
 
 **De fábrica.** Nada: es igual en toda tienda.
 
 **Casos que cubre su prueba:**
 
+- Dado un negocio sin RUC que vende con el sistema, cuando registra su RUC en
+  el Régimen MYPE, entonces sigue vendiendo como antes, el sistema le explica
+  que sus comprobantes los emite por fuera hasta la ola 2, y no aparece ningún
+  botón para entregar nada a quien compra.
 - Dado un negocio del Régimen MYPE en la ola 1, cuando intenta abrir caja, o
-  vender si no lleva su caja (RF-CAJ-07), entonces el sistema le explica que venderá cuando llegue la emisión
+  vender si no lleva su caja (RF-CAJ-07), entonces el sistema le explica que
+  venderá cuando llegue la emisión
   electrónica y lo deja seguir cargando su catálogo.
 - Dado ese negocio, cuando llega la ola 2, entonces vende sin volver a cargar
   nada.
+
+## RF-TRI-07 El medidor del régimen
+
+Ola: 1
+
+**La regla.** Un negocio sin RUC o del Nuevo RUS ve, como un medidor que se va
+llenando, cuánto vendió y cuánto compró en el mes frente al tope de su
+categoría del régimen simple de su país, que en el Perú es el Nuevo RUS. La
+ley cuenta las dos cosas, así que la categoría la fija la mayor; si el
+negocio no anota sus compras (RF-CAJ-10), el medidor lo dice y mide solo lo
+vendido. Al negocio sin RUC se le mide contra la categoría que le tocaría.
+Primero va el texto y después la barra, que nunca va sola (EX-21): «Este mes
+vendió S/ 3,600.00 de los S/ 5,000.00 de la categoría 1. Si sacara su RUC,
+pagaría S/ 20 al mes» (cifras de cuando se escribió). Al acercarse al tope avisa, y al pasarlo dice cuánto
+pasó, qué categoría o qué régimen le toca y cuánto pagaría, con el camino a la
+guía para sacar el RUC (RF-TRI-08). Nunca bloquea una venta ni ninguna otra
+cosa: vender y registrar siguen siempre, porque las ventas que no se registran
+igual ocurren, y el historial de lo vendido es lo que lo ayuda a formalizarse
+(RF-TRI-05). El período, que en el Perú es el mes, los topes, las categorías
+y las cuotas son parámetros legales del país con su fecha, nunca números del
+programa: un cambio de la ley se carga como dato y rige desde su fecha. Lo
+anual lo sigue avisando RF-TRI-05. Sus casos los revisa un contador antes de
+construirlo. Lo que cuenta es lo vendido,
+cobrado o no, como la meta del mes (RF-REP-05). (Requerimiento nuevo del
+10-dic-2026, decisión de la fundadora.)
+
+**De fábrica.** Lo ve solo el dueño, en el inicio del negocio (EX-07). Avisa
+al llegar al 80 % del tope de su categoría. El dueño elige en el panel de
+reglas (RF-REG-01) a quién más le llega y en qué porcentaje avisa.
+
+**Casos que cubre su prueba:**
+
+- Dado S/ 3,000 vendidos y S/ 5,600 comprados en el mes, entonces el medidor
+  usa lo comprado, dice que pasó el tope de la categoría 1 y por qué.
+- Dado un negocio que no anota sus compras, entonces el medidor dice que mide
+  solo lo vendido.
+- Dado un negocio sin RUC con S/ 3,600 vendidos en el mes y la categoría 1 del
+  Nuevo RUS en S/ 5,000 con cuota de S/ 20 (los datos cuando se escribió este requerimiento),
+  entonces el medidor dice cuánto vendió, el tope y que con RUC pagaría S/ 20
+  al mes, y la barra va al 72 %.
+- Dado que llega a S/ 4,000, entonces avisa que se acerca al tope de la
+  categoría 1.
+- Dado que pasa los S/ 5,000, entonces dice cuánto pasó, que le toca la
+  categoría 2 y cuánto pagaría en ella, y sigue vendiendo sin ningún bloqueo.
+- Dado que pasa el tope de la última categoría del Nuevo RUS, entonces dice qué
+  régimen le toca y ofrece la guía para sacar el RUC, sin bloquear nada.
+- Dado el primer día del mes siguiente, entonces el medidor empieza vacío.
+- Dado un negocio del Nuevo RUS de la categoría 1, entonces se mide contra el
+  tope de su propia categoría.
+- Dado que el país cambia el tope de una categoría desde una fecha, cuando se
+  carga el dato nuevo, entonces el medidor usa el nuevo desde esa fecha, sin
+  cambiar el programa (RNF-CFG-01).
+- Dado un ayudante, entonces no ve el medidor, salvo que el dueño lo haya
+  elegido en el panel.
+
+## RF-TRI-08 La guía para sacar el RUC
+
+Ola: 1
+
+**La regla.** Un negocio sin RUC tiene a mano una guía, en palabras de dueño,
+con los pasos y los requisitos para sacar su RUC y elegir su régimen: qué
+necesita, dónde se hace, cuánto pagaría con lo que vende y qué gana al
+formalizarse, como dar boleta a quien la pide. El sistema no hace el trámite.
+La guía es un dato del país, con su fecha, y se actualiza sin cambiar el
+programa. Se llega a ella desde el medidor (RF-TRI-07) y desde el panel del
+negocio. Cuando el negocio registra su RUC, la guía lo lleva al asistente de
+RUC y régimen (RF-TRI-01), y su situación tributaria cambia desde esa fecha
+(RF-TRI-02). Si elige un régimen que no es el Nuevo RUS, sigue vendiendo
+(RF-TRI-06), y la guía se lo dice antes de elegir. (Requerimiento
+nuevo del 10-dic-2026, decisión de la fundadora.)
+
+**De fábrica.** Nada: es igual en todo negocio del mismo país.
+
+**Casos que cubre su prueba:**
+
+- Dado un negocio sin RUC, cuando abre la guía desde el medidor, entonces ve
+  los pasos y los requisitos, y cuánto pagaría con lo que vendió este mes.
+- Dado un negocio con RUC, entonces la guía no aparece en el panel.
+- Dado que cambian los requisitos del país, cuando se carga la guía nueva,
+  entonces se muestra sin cambiar el programa (RNF-CFG-01).
+- Dado que la dueña termina el trámite, cuando registra su RUC desde la guía,
+  entonces su situación tributaria cambia desde ese día y sus ventas de antes
+  siguen siendo ventas sin RUC (RF-TRI-02).
