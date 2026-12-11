@@ -1847,7 +1847,7 @@ CREATE OR REPLACE FUNCTION empleo.inicio_de_hoy(p_zona text)
 AS $function$ select pg_catalog.date_trunc('day', pg_catalog.now() at time zone p_zona) at time zone p_zona $function$
 ;
 
--- Frena todo cambio de control.lectura_del_equipo que no sea vaciar su cuenta (pasados los años de la política, R13).
+-- Lo anotado nace con quién, y frena todo cambio de control.lectura_del_equipo que no sea vaciar su cuenta pasados los años de talento.anios_con_nombre_en_lo_anotado (R13).
 -- dueño: migrador; la ejecutan: solo su dueño
 CREATE OR REPLACE FUNCTION empleo.lectura_solo_vacia_la_cuenta()
  RETURNS trigger
@@ -1855,12 +1855,20 @@ CREATE OR REPLACE FUNCTION empleo.lectura_solo_vacia_la_cuenta()
  SET search_path TO ''
 AS $function$
 begin
-  if new.cuenta_id is null and old.cuenta_id is not null
-     and (new.id, new.revision_id, new.puerta, new.creado_en, new.estado)
-         is not distinct from (old.id, old.revision_id, old.puerta, old.creado_en, old.estado) then
+  if tg_op = 'INSERT' then
+    if new.cuenta_id is null then
+      raise exception 'Lo anotado por el equipo dice quién' using errcode = '23502';
+    end if;
     return new;
   end if;
-  raise exception 'Lo anotado por el equipo solo se anexa: lo único que cambia es su cuenta, que se vacía' using errcode = 'CV002';
+  if new.cuenta_id is null and old.cuenta_id is not null
+     and (new.id, new.revision_id, new.puerta, new.creado_en, new.estado)
+         is not distinct from (old.id, old.revision_id, old.puerta, old.creado_en, old.estado)
+     and old.creado_en < pg_catalog.now() - pg_catalog.make_interval(
+           years => empleo.politica_de_hoy(null, 'talento.anios_con_nombre_en_lo_anotado')) then
+    return new;
+  end if;
+  raise exception 'Lo anotado por el equipo solo se anexa: lo único que cambia es su cuenta, que se vacía pasados los años de la política' using errcode = 'CV002';
 end
 $function$
 ;
@@ -3176,7 +3184,7 @@ AS $function$
   $function$
 ;
 
--- Al resolver un caso de la cola, exige quién lo resolvió; un caso que ya perdió quién no lo recupera (R13).
+-- Resolver un caso de la cola, al crearlo o al cambiarlo, dice quién; un caso resuelto no cambia de persona, y la pierde solo pasados los años de talento.anios_con_nombre_en_lo_anotado, sin recuperarla (R13).
 -- dueño: migrador; la ejecutan: solo su dueño
 CREATE OR REPLACE FUNCTION empleo.resolver_dice_quien()
  RETURNS trigger
@@ -3184,11 +3192,30 @@ CREATE OR REPLACE FUNCTION empleo.resolver_dice_quien()
  SET search_path TO ''
 AS $function$
 begin
-  if old.situacion = 'pendiente' and new.situacion in ('aprobada', 'rechazada') and new.resuelto_por is null then
+  if tg_op = 'INSERT' then
+    if new.situacion in ('aprobada', 'rechazada') and new.resuelto_por is null then
+      raise exception 'Resolver un caso dice quién lo resolvió' using errcode = '23514';
+    end if;
+    return new;
+  end if;
+  -- Resolver, o cambiar lo resuelto, dice quién.
+  if new.situacion in ('aprobada', 'rechazada') and new.resuelto_por is null
+     and old.situacion is distinct from new.situacion then
     raise exception 'Resolver un caso dice quién lo resolvió' using errcode = '23514';
   end if;
-  if old.resuelto_por is null and new.resuelto_por is not null and old.situacion <> 'pendiente' then
-    raise exception 'Un caso ya resuelto no vuelve a decir quién' using errcode = 'CV002';
+  if old.situacion <> 'pendiente' then
+    -- Un caso resuelto no cambia de persona ni recupera la que perdió.
+    if new.resuelto_por is not null and new.resuelto_por is distinct from old.resuelto_por then
+      raise exception 'Un caso ya resuelto no cambia quién lo resolvió' using errcode = 'CV002';
+    end if;
+    -- Y la pierde solo pasados los años de la política, sin cambiar qué ni cuándo.
+    if old.resuelto_por is not null and new.resuelto_por is null
+       and ((new.situacion, new.resuelto_en, new.motivo_codigo)
+              is distinct from (old.situacion, old.resuelto_en, old.motivo_codigo)
+            or old.resuelto_en >= pg_catalog.now() - pg_catalog.make_interval(
+                 years => empleo.politica_de_hoy(null, 'talento.anios_con_nombre_en_lo_anotado'))) then
+      raise exception 'Un caso resuelto pierde quién solo pasados los años de la política' using errcode = 'CV002';
+    end if;
   end if;
   return new;
 end
@@ -3225,6 +3252,9 @@ begin
   if v_motivo_de_entrada = 'cancelaciones' then
     perform pg_catalog.pg_advisory_xact_lock(pg_catalog.hashtextextended('empleo.cancelaciones|' || v_negocio::text, 0));
   end if;
+  -- Con el candado tomado, el rol se mira otra vez: si mientras esperaba le
+  -- quitaron la cola, no decide.
+  v_cuenta := empleo.revisar_equipo('cola');
   select * into strict v_caso from control.revision_del_equipo r where r.id = p_revision for update;
   -- Repetir la misma resolución da lo mismo; otra, no.
   if v_caso.situacion <> 'pendiente' then
@@ -3245,10 +3275,14 @@ begin
                                    where m.codigo = p_motivo and m.estado = 'activo') then
     raise exception 'Rechazar pide un motivo de la lista' using errcode = '22023';
   end if;
+  -- Lo que se escribe en las tablas del negocio se firma con el negocio y sin
+  -- cuenta, como el sistema: sus sellos no dicen quién del equipo decidió.
+  -- Quién decidió queda en el caso y en lo anotado, que lo olvidan pasados los
+  -- años de la política (R13, RF-TAL-25).
   -- Retirar un aviso reportado pide que siga publicado o pausado: uno cerrado
   -- o rechazado ya no se muestra, y solo se desestima.
   if v_caso.motivo_de_entrada = 'reporte' and not p_aprobar then
-    perform nucleo.firmar_contexto(v_caso.negocio_id, v_cuenta);
+    perform nucleo.firmar_contexto(v_caso.negocio_id, null);
     if not exists (select 1 from empleo.aviso a
                    where a.tenant_id = v_caso.negocio_id and a.id = v_caso.aviso_id
                      and a.situacion in ('publicado', 'pausado') and a.estado = 'activo') then
@@ -3279,7 +3313,7 @@ begin
       return v_decision;
     end if;
     -- Retirar (D1 y D6): el aviso queda rechazado con su motivo y deja de mostrarse.
-    perform nucleo.firmar_contexto(v_caso.negocio_id, v_cuenta);
+    perform nucleo.firmar_contexto(v_caso.negocio_id, null);
     update empleo.aviso set situacion = 'rechazado', motivo_del_equipo = p_motivo
       where tenant_id = v_caso.negocio_id and id = v_caso.aviso_id;
     update empleo.aviso_publicado set situacion = 'cerrado'
@@ -3307,7 +3341,7 @@ begin
     return v_decision;
   end if;
 
-  perform nucleo.firmar_contexto(v_caso.negocio_id, v_cuenta);
+  perform nucleo.firmar_contexto(v_caso.negocio_id, null);
   -- Un caso pendiente es de un aviso que espera: cerrarlo retira el caso, y
   -- mientras espera no se cambia. Si no, nada se aprueba (ni el negocio queda aprobado).
   if not exists (select 1 from empleo.aviso a
@@ -3994,7 +4028,7 @@ begin
         where x.cuenta_id is not null and x.creado_en < v_hasta
         order by x.creado_en
         limit p_lote
-        for update of x skip locked);
+        for no key update of x skip locked);
   get diagnostics v_equipo = row_count;
   update control.revision_del_equipo c set resuelto_por = null
     where c.id in (
@@ -4002,7 +4036,7 @@ begin
         where x.resuelto_por is not null and x.resuelto_en < v_hasta
         order by x.resuelto_en
         limit p_lote
-        for update of x skip locked);
+        for no key update of x skip locked);
   get diagnostics v_casos_del_equipo = row_count;
   v_equipo := v_equipo + v_casos_del_equipo;
 

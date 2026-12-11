@@ -203,13 +203,14 @@ create table control.lectura_del_equipo (
 -- regla lectura_del_equipo_pkey: PRIMARY KEY (id)
 -- regla lectura_del_equipo_puerta_valida: CHECK ((puerta = ANY (ARRAY['cola'::text, 'caso'::text, 'negocios'::text, 'decision'::text])))
 -- regla lectura_del_equipo_revision_fkey: FOREIGN KEY (revision_id) REFERENCES control.revision_del_equipo(id) ON DELETE RESTRICT
+CREATE INDEX lectura_del_equipo_con_quien ON control.lectura_del_equipo USING btree (creado_en) WHERE (cuenta_id IS NOT NULL);
 CREATE INDEX lectura_del_equipo_cuenta ON control.lectura_del_equipo USING btree (cuenta_id, creado_en);
 CREATE UNIQUE INDEX lectura_del_equipo_pkey ON control.lectura_del_equipo USING btree (id);
 CREATE INDEX lectura_del_equipo_revision ON control.lectura_del_equipo USING btree (revision_id);
 CREATE TRIGGER sello BEFORE INSERT OR UPDATE ON control.lectura_del_equipo FOR EACH ROW EXECUTE FUNCTION empleo.sellar_lo_anotado();
 CREATE TRIGGER sin_borrar BEFORE DELETE ON control.lectura_del_equipo FOR EACH ROW EXECUTE FUNCTION nucleo.rechazar_borrado();
 CREATE TRIGGER sin_vaciar BEFORE TRUNCATE ON control.lectura_del_equipo FOR EACH STATEMENT EXECUTE FUNCTION nucleo.rechazar_borrado();
-CREATE TRIGGER solo_vacia_la_cuenta BEFORE UPDATE ON control.lectura_del_equipo FOR EACH ROW EXECUTE FUNCTION empleo.lectura_solo_vacia_la_cuenta();
+CREATE TRIGGER solo_vacia_la_cuenta BEFORE INSERT OR UPDATE ON control.lectura_del_equipo FOR EACH ROW EXECUTE FUNCTION empleo.lectura_solo_vacia_la_cuenta();
 -- permisos de coddvisor_puertas_empleo: INSERT
 -- permisos de coddvisor_puertas_empleo sobre creado_en: SELECT
 -- permisos de coddvisor_puertas_empleo sobre cuenta_id: SELECT, UPDATE
@@ -294,7 +295,12 @@ create table control.parte_del_rol_del_equipo (
 -- regla parte_del_rol_del_equipo_rol_fkey: FOREIGN KEY (rol_codigo) REFERENCES control.rol_del_equipo(codigo) ON DELETE RESTRICT
 -- regla parte_del_rol_del_equipo_vigencia: CHECK (((vigente_hasta IS NULL) OR (vigente_hasta > vigente_desde)))
 CREATE UNIQUE INDEX parte_del_rol_del_equipo_pkey ON control.parte_del_rol_del_equipo USING btree (rol_codigo, parte, vigente_desde);
--- permisos de coddvisor_puertas_identidad: SELECT
+-- permisos: solo su dueño
+-- permisos de coddvisor_puertas_identidad sobre estado: SELECT
+-- permisos de coddvisor_puertas_identidad sobre parte: SELECT
+-- permisos de coddvisor_puertas_identidad sobre rol_codigo: SELECT
+-- permisos de coddvisor_puertas_identidad sobre vigente_desde: SELECT
+-- permisos de coddvisor_puertas_identidad sobre vigente_hasta: SELECT
 
 -- tabla control.postulacion_vista (clase control; seguridad por fila: no): Cada lectura de una postulación por un negocio: quién, cuándo, por qué puerta y si gastó una lectura del día (RF-TAL-10). La escribe la puerta antes de entregar. Se anexa, y lo único que se edita es vaciar la postulación al olvidar a la persona: la lectura sigue contada. Lleva sus sellos (BD-09).
 create table control.postulacion_vista (
@@ -487,9 +493,10 @@ CREATE INDEX revision_del_equipo_aviso ON control.revision_del_equipo USING btre
 CREATE UNIQUE INDEX revision_del_equipo_cancelaciones_pendiente ON control.revision_del_equipo USING btree (negocio_id) WHERE ((motivo_de_entrada = 'cancelaciones'::text) AND (situacion = 'pendiente'::text) AND (estado = 'activo'::text));
 CREATE INDEX revision_del_equipo_cancelaciones_resueltas ON control.revision_del_equipo USING btree (negocio_id, resuelto_en) WHERE ((motivo_de_entrada = 'cancelaciones'::text) AND (situacion <> 'pendiente'::text));
 CREATE INDEX revision_del_equipo_cola_por_gravedad ON control.revision_del_equipo USING btree (gravedad DESC, creado_en, id) WHERE ((situacion = 'pendiente'::text) AND (estado = 'activo'::text));
+CREATE INDEX revision_del_equipo_con_quien ON control.revision_del_equipo USING btree (resuelto_en) WHERE (resuelto_por IS NOT NULL);
 CREATE UNIQUE INDEX revision_del_equipo_pkey ON control.revision_del_equipo USING btree (id);
 CREATE UNIQUE INDEX revision_del_equipo_una_pendiente_por_motivo ON control.revision_del_equipo USING btree (negocio_id, aviso_id, motivo_de_entrada) WHERE ((situacion = 'pendiente'::text) AND (estado = 'activo'::text));
-CREATE TRIGGER resolver_dice_quien BEFORE UPDATE ON control.revision_del_equipo FOR EACH ROW EXECUTE FUNCTION empleo.resolver_dice_quien();
+CREATE TRIGGER resolver_dice_quien BEFORE INSERT OR UPDATE ON control.revision_del_equipo FOR EACH ROW EXECUTE FUNCTION empleo.resolver_dice_quien();
 CREATE TRIGGER sello BEFORE INSERT OR UPDATE ON control.revision_del_equipo FOR EACH ROW EXECUTE FUNCTION nucleo.sellar_fila_de_control();
 CREATE TRIGGER sin_borrar BEFORE DELETE ON control.revision_del_equipo FOR EACH ROW EXECUTE FUNCTION nucleo.rechazar_borrado();
 CREATE TRIGGER sin_vaciar BEFORE TRUNCATE ON control.revision_del_equipo FOR EACH STATEMENT EXECUTE FUNCTION nucleo.rechazar_borrado();
@@ -508,6 +515,8 @@ create table control.rol_del_equipo (
 -- regla rol_del_equipo_pkey: PRIMARY KEY (codigo)
 CREATE UNIQUE INDEX rol_del_equipo_pkey ON control.rol_del_equipo USING btree (codigo);
 -- permisos: solo su dueño
+-- permisos de coddvisor_puertas_identidad sobre codigo: SELECT
+-- permisos de coddvisor_puertas_identidad sobre estado: SELECT
 
 -- tabla control.secreto_del_portero (clase control; seguridad por fila: no): El secreto con que la base firma el contexto de cada transacción. Lo crea la base al migrar, nunca sale de ella y nadie lo lee: solo las funciones del contexto.
 create table control.secreto_del_portero (

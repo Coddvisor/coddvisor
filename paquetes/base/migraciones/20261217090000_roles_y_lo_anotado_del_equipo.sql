@@ -21,6 +21,10 @@
 -- Corre en una sola transacción, la del aplicador: aquí no hay begin ni commit.
 set local lock_timeout = '1s';
 set local statement_timeout = '30s';
+-- Las tres tablas que cambian se traban al empezar, en este orden y ya en el
+-- modo que pide alter table: el candado no sube de modo a mitad del archivo.
+lock table control.equipo_coddvisor, control.revision_del_equipo, control.lectura_del_equipo
+  in access exclusive mode;
 
 -- ---------------------------------------------------------------------------
 -- Los roles del equipo y lo que ve cada uno (catálogos con fecha, de control)
@@ -77,7 +81,6 @@ insert into control.parte_del_rol_del_equipo (rol_codigo, parte, vigente_desde) 
 -- ---------------------------------------------------------------------------
 -- El rol de cada persona del equipo sale del catálogo
 -- ---------------------------------------------------------------------------
-lock table control.equipo_coddvisor in share row exclusive mode;
 alter table control.equipo_coddvisor drop constraint equipo_coddvisor_rol_valido;
 alter table control.equipo_coddvisor add constraint equipo_coddvisor_rol_fkey
   foreign key (rol_del_equipo) references control.rol_del_equipo (codigo) on delete restrict;
@@ -90,24 +93,35 @@ comment on column control.equipo_coddvisor.rol_del_equipo is 'Qué hace en el eq
 -- La parte la pide la puerta; el rol de hoy dice si la ve. Una persona que
 -- no la ve recibe CV052, igual que quien no es del equipo: el panel no dice
 -- qué existe (el plan, decisión 6).
-grant select on control.parte_del_rol_del_equipo to coddvisor_puertas_identidad;
+grant select (codigo, estado) on control.rol_del_equipo to coddvisor_puertas_identidad;
+grant select (rol_codigo, parte, estado, vigente_desde, vigente_hasta)
+  on control.parte_del_rol_del_equipo to coddvisor_puertas_identidad;
 
 create function identidad.equipo_puede(p_cuenta uuid, p_parte text) returns boolean
   language sql stable security definer
   set search_path = ''
   as $$
-    select p_cuenta is not null and exists (
-      select 1
+    -- Una persona tiene un solo rol: si dos filas suyas están vigentes, vale la
+    -- más reciente (quien pasó de administrador a lector ve como lector). Las
+    -- fechas de las partes son días UTC, como las de empleo.politica_de_hoy.
+    with rol as (
+      select e.rol_del_equipo
         from control.equipo_coddvisor e
-        join control.parte_del_rol_del_equipo p on p.rol_codigo = e.rol_del_equipo
        where e.cuenta_id = p_cuenta and e.estado = 'activo'
          and e.vigente_desde <= pg_catalog.now()
          and (e.vigente_hasta is null or pg_catalog.now() < e.vigente_hasta)
-         and p.parte = p_parte and p.estado = 'activo'
-         and p.vigente_desde <= pg_catalog.now()::date
-         and (p.vigente_hasta is null or pg_catalog.now()::date < p.vigente_hasta))
+       order by e.vigente_desde desc, e.id desc
+       limit 1)
+    select p_cuenta is not null and exists (
+      select 1
+        from rol
+        join control.rol_del_equipo r on r.codigo = rol.rol_del_equipo and r.estado = 'activo'
+        join control.parte_del_rol_del_equipo p on p.rol_codigo = r.codigo
+       where p.parte = p_parte and p.estado = 'activo'
+         and p.vigente_desde <= (pg_catalog.now() at time zone 'UTC')::date
+         and (p.vigente_hasta is null or (pg_catalog.now() at time zone 'UTC')::date < p.vigente_hasta))
   $$;
-comment on function identidad.equipo_puede(uuid, text) is 'Si la cuenta es hoy del equipo de Coddvisor y su rol ve hoy esa parte del panel: cifras, negocios, cola o quienes (R13, RF-TAL-25). La llaman las puertas del panel por empleo.revisar_equipo.';
+comment on function identidad.equipo_puede(uuid, text) is 'Si la cuenta es hoy del equipo de Coddvisor y su rol ve hoy esa parte del panel: cifras, negocios, cola o quienes (R13, RF-TAL-25). Vale su fila vigente más reciente, con su rol activo. La llaman las puertas del panel por empleo.revisar_equipo.';
 grant execute on function identidad.equipo_puede(uuid, text) to coddvisor_puertas_empleo;
 select nucleo.preparar_puerta('identidad.equipo_puede(uuid, text)');
 
@@ -270,6 +284,9 @@ begin
   if v_motivo_de_entrada = 'cancelaciones' then
     perform pg_catalog.pg_advisory_xact_lock(pg_catalog.hashtextextended('empleo.cancelaciones|' || v_negocio::text, 0));
   end if;
+  -- Con el candado tomado, el rol se mira otra vez: si mientras esperaba le
+  -- quitaron la cola, no decide.
+  v_cuenta := empleo.revisar_equipo('cola');
   select * into strict v_caso from control.revision_del_equipo r where r.id = p_revision for update;
   -- Repetir la misma resolución da lo mismo; otra, no.
   if v_caso.situacion <> 'pendiente' then
@@ -290,10 +307,14 @@ begin
                                    where m.codigo = p_motivo and m.estado = 'activo') then
     raise exception 'Rechazar pide un motivo de la lista' using errcode = '22023';
   end if;
+  -- Lo que se escribe en las tablas del negocio se firma con el negocio y sin
+  -- cuenta, como el sistema: sus sellos no dicen quién del equipo decidió.
+  -- Quién decidió queda en el caso y en lo anotado, que lo olvidan pasados los
+  -- años de la política (R13, RF-TAL-25).
   -- Retirar un aviso reportado pide que siga publicado o pausado: uno cerrado
   -- o rechazado ya no se muestra, y solo se desestima.
   if v_caso.motivo_de_entrada = 'reporte' and not p_aprobar then
-    perform nucleo.firmar_contexto(v_caso.negocio_id, v_cuenta);
+    perform nucleo.firmar_contexto(v_caso.negocio_id, null);
     if not exists (select 1 from empleo.aviso a
                    where a.tenant_id = v_caso.negocio_id and a.id = v_caso.aviso_id
                      and a.situacion in ('publicado', 'pausado') and a.estado = 'activo') then
@@ -324,7 +345,7 @@ begin
       return v_decision;
     end if;
     -- Retirar (D1 y D6): el aviso queda rechazado con su motivo y deja de mostrarse.
-    perform nucleo.firmar_contexto(v_caso.negocio_id, v_cuenta);
+    perform nucleo.firmar_contexto(v_caso.negocio_id, null);
     update empleo.aviso set situacion = 'rechazado', motivo_del_equipo = p_motivo
       where tenant_id = v_caso.negocio_id and id = v_caso.aviso_id;
     update empleo.aviso_publicado set situacion = 'cerrado'
@@ -352,7 +373,7 @@ begin
     return v_decision;
   end if;
 
-  perform nucleo.firmar_contexto(v_caso.negocio_id, v_cuenta);
+  perform nucleo.firmar_contexto(v_caso.negocio_id, null);
   -- Un caso pendiente es de un aviso que espera: cerrarlo retira el caso, y
   -- mientras espera no se cambia. Si no, nada se aprueba (ni el negocio queda aprobado).
   if not exists (select 1 from empleo.aviso a
@@ -379,7 +400,6 @@ drop function empleo.revisar_equipo();
 -- (RF-TAL-25, RF-TAL-06). Solo se anexa; lo único que cambia es su cuenta,
 -- que se vacía pasados los años de la política.
 -- ---------------------------------------------------------------------------
-lock table control.lectura_del_equipo in share row exclusive mode;
 alter table control.lectura_del_equipo drop constraint lectura_del_equipo_puerta_valida;
 alter table control.lectura_del_equipo add constraint lectura_del_equipo_puerta_valida
   check (puerta in ('cola', 'caso', 'negocios', 'decision'));
@@ -397,17 +417,25 @@ create function empleo.lectura_solo_vacia_la_cuenta() returns trigger
   set search_path = ''
   as $$
 begin
-  if new.cuenta_id is null and old.cuenta_id is not null
-     and (new.id, new.revision_id, new.puerta, new.creado_en, new.estado)
-         is not distinct from (old.id, old.revision_id, old.puerta, old.creado_en, old.estado) then
+  if tg_op = 'INSERT' then
+    if new.cuenta_id is null then
+      raise exception 'Lo anotado por el equipo dice quién' using errcode = '23502';
+    end if;
     return new;
   end if;
-  raise exception 'Lo anotado por el equipo solo se anexa: lo único que cambia es su cuenta, que se vacía' using errcode = 'CV002';
+  if new.cuenta_id is null and old.cuenta_id is not null
+     and (new.id, new.revision_id, new.puerta, new.creado_en, new.estado)
+         is not distinct from (old.id, old.revision_id, old.puerta, old.creado_en, old.estado)
+     and old.creado_en < pg_catalog.now() - pg_catalog.make_interval(
+           years => empleo.politica_de_hoy(null, 'talento.anios_con_nombre_en_lo_anotado')) then
+    return new;
+  end if;
+  raise exception 'Lo anotado por el equipo solo se anexa: lo único que cambia es su cuenta, que se vacía pasados los años de la política' using errcode = 'CV002';
 end
 $$;
-comment on function empleo.lectura_solo_vacia_la_cuenta() is 'Frena todo cambio de control.lectura_del_equipo que no sea vaciar su cuenta (pasados los años de la política, R13).';
+comment on function empleo.lectura_solo_vacia_la_cuenta() is 'Lo anotado nace con quién, y frena todo cambio de control.lectura_del_equipo que no sea vaciar su cuenta pasados los años de talento.anios_con_nombre_en_lo_anotado (R13).';
 drop trigger inmutable on control.lectura_del_equipo;
-create trigger solo_vacia_la_cuenta before update on control.lectura_del_equipo
+create trigger solo_vacia_la_cuenta before insert or update on control.lectura_del_equipo
   for each row execute function empleo.lectura_solo_vacia_la_cuenta();
 alter table control.lectura_del_equipo enable always trigger solo_vacia_la_cuenta;
 
@@ -464,7 +492,6 @@ grant update (cuenta_id) on control.lectura_del_equipo to coddvisor_puertas_empl
 
 -- Un caso resuelto puede quedar sin quién (pasados los años de la política),
 -- pero resolverlo siempre dice quién: lo exige un disparador al resolver.
-lock table control.revision_del_equipo in share row exclusive mode;
 alter table control.revision_del_equipo drop constraint revision_del_equipo_resolucion;
 alter table control.revision_del_equipo add constraint revision_del_equipo_resolucion check (
     (situacion = 'pendiente' and resuelto_por is null and resuelto_en is null and motivo_codigo is null)
@@ -478,19 +505,42 @@ create function empleo.resolver_dice_quien() returns trigger
   set search_path = ''
   as $$
 begin
-  if old.situacion = 'pendiente' and new.situacion in ('aprobada', 'rechazada') and new.resuelto_por is null then
+  if tg_op = 'INSERT' then
+    if new.situacion in ('aprobada', 'rechazada') and new.resuelto_por is null then
+      raise exception 'Resolver un caso dice quién lo resolvió' using errcode = '23514';
+    end if;
+    return new;
+  end if;
+  -- Resolver, o cambiar lo resuelto, dice quién.
+  if new.situacion in ('aprobada', 'rechazada') and new.resuelto_por is null
+     and old.situacion is distinct from new.situacion then
     raise exception 'Resolver un caso dice quién lo resolvió' using errcode = '23514';
   end if;
-  if old.resuelto_por is null and new.resuelto_por is not null and old.situacion <> 'pendiente' then
-    raise exception 'Un caso ya resuelto no vuelve a decir quién' using errcode = 'CV002';
+  if old.situacion <> 'pendiente' then
+    -- Un caso resuelto no cambia de persona ni recupera la que perdió.
+    if new.resuelto_por is not null and new.resuelto_por is distinct from old.resuelto_por then
+      raise exception 'Un caso ya resuelto no cambia quién lo resolvió' using errcode = 'CV002';
+    end if;
+    -- Y la pierde solo pasados los años de la política, sin cambiar qué ni cuándo.
+    if old.resuelto_por is not null and new.resuelto_por is null
+       and ((new.situacion, new.resuelto_en, new.motivo_codigo)
+              is distinct from (old.situacion, old.resuelto_en, old.motivo_codigo)
+            or old.resuelto_en >= pg_catalog.now() - pg_catalog.make_interval(
+                 years => empleo.politica_de_hoy(null, 'talento.anios_con_nombre_en_lo_anotado'))) then
+      raise exception 'Un caso resuelto pierde quién solo pasados los años de la política' using errcode = 'CV002';
+    end if;
   end if;
   return new;
 end
 $$;
-comment on function empleo.resolver_dice_quien() is 'Al resolver un caso de la cola, exige quién lo resolvió; un caso que ya perdió quién no lo recupera (R13).';
-create trigger resolver_dice_quien before update on control.revision_del_equipo
+comment on function empleo.resolver_dice_quien() is 'Resolver un caso de la cola, al crearlo o al cambiarlo, dice quién; un caso resuelto no cambia de persona, y la pierde solo pasados los años de talento.anios_con_nombre_en_lo_anotado, sin recuperarla (R13).';
+create trigger resolver_dice_quien before insert or update on control.revision_del_equipo
   for each row execute function empleo.resolver_dice_quien();
 alter table control.revision_del_equipo enable always trigger resolver_dice_quien;
+
+-- Lo que la fase 6 busca, de lo más viejo a lo más nuevo: solo lo que todavía dice quién.
+create index lectura_del_equipo_con_quien on control.lectura_del_equipo (creado_en) where cuenta_id is not null;
+create index revision_del_equipo_con_quien on control.revision_del_equipo (resuelto_en) where resuelto_por is not null;
 
 -- reemplaza: empleo.trabajo_anonimizar_vencidos (20261216090000_puerta_del_negocio.sql) suma la fase 6, que quita el nombre de lo anotado por el equipo y de cada caso resuelto pasados los años de la política, y devuelve cuántos en «equipo»; lo demás es igual.
 CREATE OR REPLACE FUNCTION empleo.trabajo_anonimizar_vencidos(p_lote integer, p_cursor uuid, p_perfiles boolean DEFAULT true)
@@ -655,7 +705,7 @@ begin
         where x.cuenta_id is not null and x.creado_en < v_hasta
         order by x.creado_en
         limit p_lote
-        for update of x skip locked);
+        for no key update of x skip locked);
   get diagnostics v_equipo = row_count;
   update control.revision_del_equipo c set resuelto_por = null
     where c.id in (
@@ -663,7 +713,7 @@ begin
         where x.resuelto_por is not null and x.resuelto_en < v_hasta
         order by x.resuelto_en
         limit p_lote
-        for update of x skip locked);
+        for no key update of x skip locked);
   get diagnostics v_casos_del_equipo = row_count;
   v_equipo := v_equipo + v_casos_del_equipo;
 
