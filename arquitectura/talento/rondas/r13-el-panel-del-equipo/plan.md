@@ -45,7 +45,7 @@ respondió la fundadora al planear; **[estimado]**, una cuenta propia.
 
 | # | Qué | Dónde | Cumple |
 |---|---|---|---|
-| A | Los roles del equipo como datos con fecha: `control.rol_del_equipo` y `control.parte_del_rol_del_equipo`, en el esquema `control` (la regla de fronteras RF-TAL-10 prohíbe que `control.equipo_coddvisor` apunte a una tabla de `identidad`), de clase catálogo, con `vigente_desde` y `vigente_hasta`. Sembrados con los tres de la especificación: solo cifras, revisa y administra | Migración nueva de `paquetes/base/migraciones/` | RF-TAL-25 |
+| A | Los roles del equipo como datos con fecha: `control.rol_del_equipo` y `control.parte_del_rol_del_equipo`, de clase control, con `vigente_desde` y `vigente_hasta`, en la lista de control de BD-16. Sembrados con los tres de la especificación: solo cifras, revisa y administra (cambio del 11-dic-2026, decisión 3) | Migración nueva de `paquetes/base/migraciones/`; `paquetes/base/verificador.ts` | RF-TAL-25 |
 | B | `control.equipo_coddvisor.rol_del_equipo` pasa de la regla de valores fijos a una clave foránea hacia el catálogo (`-- reemplaza:`). Las filas `revisor` de hoy siguen valiendo | La misma migración | RF-TAL-25, RF-TAL-06 |
 | C | `identidad.equipo_puede(parte)`: la persona del equipo abierta y su rol vigente hoy | La misma migración | RF-TAL-25 |
 | D | `empleo.revisar_equipo(parte)` reemplaza a la de hoy. La cola, el caso y resolver piden la parte «cola» | La misma migración, `-- reemplaza:` | RF-TAL-06, RF-TAL-14, RF-TAL-17, RF-TAL-25 |
@@ -102,15 +102,26 @@ teléfono no baja nada.
 - **Se rompe si** un robot ejecuta JavaScript y se presenta como un navegador
   común. Las visitas son aproximadas, y la especificación lo acepta.
 
-### 3. Los roles son un catálogo con fecha
+### 3. Los roles son un catálogo con fecha, en el plano de control
 
 - **Se decidió:** un catálogo de roles y de lo que ve cada uno, con fecha, que
   cambia una migración que aprueba un administrador del repositorio. Así lo
-  pide «De fábrica» de RF-TAL-25.
+  pide «De fábrica» de RF-TAL-25. Vive en el plano de control
+  (`control.rol_del_equipo` y `control.parte_del_rol_del_equipo`), junto a la
+  lista del equipo: son datos de Coddvisor, no de un negocio, y la aplicación
+  no los lee; los leen las puertas. Entran a la lista cerrada de BD-16, a la
+  vista. (Cambio del 11-dic-2026, decidido por la fundadora al implementar:
+  antes decía `identidad`, de clase catálogo, y la clave foránea desde
+  `control.equipo_coddvisor` chocaba con la regla de fronteras de RF-TAL-10,
+  que no deja que una tabla de fuera de `identidad` apunte a una suya.)
 - **Se descartó** solo ampliar la regla de valores de `rol_del_equipo`: lo que
   ve cada rol quedaría escrito en el código. También usar los roles de
   `identidad` de los negocios: un negocio podría llegar a dar un rol del
   equipo.
+- **Se descartó** también dejar el catálogo en `identidad` y abrir una
+  excepción en la regla de fronteras, o quedarse sin clave foránea con los
+  tres códigos en una regla de valores: la primera debilita una regla de
+  seguridad entre módulos, y la segunda escribe los roles dos veces.
 - **Se rompe si** el equipo necesita algo distinto por persona. Hoy no.
 
 ### 4. Lo anotado se reusa, y a los 2 años se le quita el nombre
@@ -241,5 +252,6 @@ Primero las que fallan. Cada prueba nombra su código.
 - `/revision-adversaria` en la solicitud 1 (permisos y datos personales) y en
   la 2 (una ruta pública que escribe).
 - Las reglas que cambian a la vista, en la solicitud que las toca (06): la
-  lista de control de BD-16, `APERTURAS_SIN_NEGOCIO` y lo que dice 02 de
+  lista de control de BD-16 (los dos catálogos de roles en la solicitud 1, el
+  contador en la 2), `APERTURAS_SIN_NEGOCIO` y lo que dice 02 de
   `lectura_del_equipo`.

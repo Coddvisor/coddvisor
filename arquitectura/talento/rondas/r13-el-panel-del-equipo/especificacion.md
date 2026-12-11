@@ -170,4 +170,9 @@ Ninguna: se aclararon el 10-dic-2026.
 - A los 2 años, ¿a qué se le quita el nombre? Al registro y a quien resolvió
   cada caso, para que el nombre no quede en ningún lado. FE, 2026-12-11 (al
   planear).
-- Al construir la solicitud 1 (FE, 2026-12-11): el catálogo de roles y sus partes viven en el esquema `control`, no en `identidad`, porque RF-TAL-10 prohíbe que una tabla fuera de `identidad` apunte con clave foránea a una de `identidad`, y `control.equipo_coddvisor` apunta al catálogo. Los nombres son `control.rol_del_equipo` y `control.parte_del_rol_del_equipo`.
+- ¿Dónde viven los roles del equipo? En el plano de control, junto a la
+  lista del equipo, porque son datos de Coddvisor y no de un negocio. Al
+  implementar, el plan los ponía en `identidad`, y la regla de fronteras de
+  RF-TAL-10 no deja que `control.equipo_coddvisor` les apunte. Lo que hace
+  la ronda no cambia; cambian el plan (decisión 3) y la tarea T2. FE,
+  2026-12-11 (al implementar, en modo cambio).
