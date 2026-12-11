@@ -9,8 +9,8 @@
   'use strict';
 
   const TIPOS = {
-    compra: { nombre: 'Compra', largo: 'Compra de mercadería', ayuda: 'Lo que compra para vender.', icono: 'shopping-bag' },
-    gasto: { nombre: 'Gasto', largo: 'Gasto del negocio', ayuda: 'Luz, agua, alquiler, bolsas y lo demás que paga para atender.', icono: 'receipt' },
+    compra: { nombre: 'Compra', largo: 'Compra para vender', ayuda: 'Productos, insumos o cualquier cosa que compra para volver a vender.', icono: 'shopping-bag' },
+    gasto: { nombre: 'Gasto', largo: 'Gasto del negocio', ayuda: 'Lo que paga para que su negocio funcione: luz, agua, alquiler, bolsas, movilidad y más.', icono: 'receipt' },
   };
   const PERIODOS = [
     { id: 'hoy', nombre: 'Hoy' },
@@ -86,7 +86,7 @@
       <a class="volver" href="#gastos">${C.icono('arrow-left')}Gastos y compras</a>
       <div class="cabeza"><div class="cabeza__titulo"><h1>Registrar gasto</h1></div></div>
       <form class="tarjeta" novalidate>
-        <div class="campo"><span class="campo__etiqueta">¿Qué pagó?</span>
+        <div class="campo"><span class="campo__etiqueta">¿Qué tipo de pago es?</span>
           <div class="segmento segmento--ancho" role="group">${Object.entries(TIPOS).map(([id, t]) => `<button type="button" data-tipo="${id}">${t.largo}</button>`).join('')}</div>
           <span class="campo__ayuda" data-ayuda-tipo></span>
         </div>

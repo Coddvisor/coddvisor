@@ -167,7 +167,7 @@
       const dia = inicioHoy - d * DIA;
       const esHoy = d === 0;
       let abre = dia + 7 * HORA + entre(0, 20) * 60000;
-      if (esHoy && abre > ahora - HORA) abre = ahora - 3 * HORA;
+      if (esHoy && abre > ahora - HORA) abre = Math.max(dia + 60000, ahora - 3 * HORA);
       const cierra = dia + 21 * HORA + entre(0, 40) * 60000;
       const fin = esHoy ? ahora - 5 * 60000 : cierra;
       const turno = { id: nuevo('turnos'), abierto: abre, fondo: 10000, cerrado: null, contado: null, situacion: 'abierta', explicacion: null, estado: 'activo' };
@@ -243,6 +243,17 @@
       }
       if (d === 8) {
         datos.gastos.push({ id: nuevo('gastos'), fecha: abre + 4 * HORA, tipo: 'gasto', categoria: 'Agua', proveedor: '', detalle: 'Recibo de agua', monto: 4320, medio: 'yape', turno: null, situacion: 'anulado', anulado: { fecha: abre + 5 * HORA, motivo: 'Lo anoté dos veces' }, estado: 'activo' });
+      }
+
+      // Hoy solo trae lo que ya pasó, y nunca saca de la caja más de lo que hay.
+      if (esHoy) {
+        datos.gastos = datos.gastos.filter((g) => g.fecha <= fin);
+        datos.movimientos = datos.movimientos.filter((m) => m.fecha <= fin);
+        for (const g of datos.gastos.filter((x) => x.turno === turno.id).sort((x, y) => y.monto - x.monto)) {
+          if (esperadoDe(datos, turno.id).efectivo >= 2000) break;
+          g.turno = null;
+          g.medio = 'yape';
+        }
       }
 
       // El cierre: lo contado casi siempre cuadra.

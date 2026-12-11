@@ -301,7 +301,7 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .modal__cabeza { display: flex; align-items: center; justify-content: space-between; padding: var(--space-4) var(--space-6); }
 .modal__cuerpo { padding: 0 var(--space-6) var(--space-4); overflow-y: auto; display: flex; flex-direction: column; gap: var(--space-4); }
 .modal__pie { display: flex; justify-content: flex-end; gap: var(--space-3); padding: var(--space-4) var(--space-6); border-top: 2px solid var(--borde); }
-@keyframes aparece { from { transform: translateY(12px) scale(0.98); opacity: 0; } }
+@keyframes aparece { from { transform: translateY(4px); opacity: 0; } }
 
 /* ---------- El aviso que flota y la pequeña celebración ---------- */
 .aviso-flotante {
@@ -309,11 +309,11 @@ button, input, select, textarea { font: inherit; color: inherit; }
   display: flex; align-items: center; gap: var(--space-2); padding: var(--space-3) var(--space-6) var(--space-3) var(--space-3);
   background: var(--verde-fondo); color: var(--verde-tinta); border: 2px solid var(--verde-tinta); border-radius: var(--radius-pill);
   box-shadow: 0 var(--relieve) 0 var(--verde-tinta); font-weight: 800; white-space: nowrap;
-  animation: salta 420ms var(--ease-ui);
+  animation: sube var(--duration-panel-open) var(--ease-ui);
 }
 .aviso-flotante .ic { width: 1.75rem; height: 1.75rem; }
-@keyframes salta { 0% { transform: translate(-50%, 24px) scale(0.9); opacity: 0; } 60% { transform: translate(-50%, -4px) scale(1.02); opacity: 1; } }
-.confeti { position: absolute; left: 50%; bottom: var(--space-24); width: 0.6rem; height: 0.6rem; border-radius: 0.15rem; pointer-events: none; animation: confeti 1100ms cubic-bezier(0.2, 0.7, 0.3, 1) forwards; }
+@keyframes sube { from { transform: translate(-50%, 8px); opacity: 0; } }
+.confeti { position: absolute; left: 50%; bottom: var(--space-24); width: 0.6rem; height: 0.6rem; border-radius: 0.15rem; pointer-events: none; animation: confeti 700ms var(--ease-ui) forwards; }
 @keyframes confeti { to { transform: translate(var(--x), var(--y)) rotate(var(--r)); opacity: 0; } }
 @media (prefers-reduced-motion: reduce) {
   .confeti { display: none; }
@@ -323,6 +323,93 @@ button, input, select, textarea { font: inherit; color: inherit; }
 
 /* ---------- Relleno de un módulo que todavía no está ---------- */
 .relleno { border: 2px dashed var(--borde-hondo); border-radius: var(--redondo); padding: var(--space-6); display: flex; flex-direction: column; gap: var(--space-3); }
+
+/* ---------- La nota del gato: qué es la pantalla y cómo se usa ---------- */
+.cabeza__titulo h1 { flex-wrap: wrap; }
+.btn-ayuda {
+  display: inline-flex; align-items: center; justify-content: center; width: 2.25rem; height: 2.25rem;
+  border: 2px solid var(--borde); border-radius: var(--radius-pill); background: var(--tarjeta); color: var(--celeste-tinta);
+  cursor: pointer; transition: transform var(--duration-press) var(--ease-ui), border-color var(--duration-hover-out) var(--ease-ui);
+}
+.btn-ayuda:hover { border-color: var(--palette-sky); transition-duration: var(--duration-hover-in); }
+.btn-ayuda:active { transform: scale(0.94); }
+.btn-ayuda .ic { width: 1.25rem; height: 1.25rem; }
+.nota {
+  display: flex; align-items: flex-start; gap: var(--space-4);
+  padding: var(--space-4) var(--space-4) var(--space-4) var(--space-4);
+  background: var(--celeste-fondo); border: 2px solid color-mix(in srgb, var(--palette-sky) 45%, var(--celeste-fondo));
+  border-radius: var(--redondo); color: var(--tinta);
+  animation: aparece var(--duration-panel-open) var(--ease-ui);
+}
+.nota--sale { opacity: 0; transform: translateY(-4px); transition: opacity var(--duration-panel-close) var(--ease-ui), transform var(--duration-panel-close) var(--ease-ui); }
+.nota__gato { width: 3rem; height: 3rem; flex: none; padding: 0.45rem; border-radius: 1rem; background: var(--tarjeta); box-shadow: 0 3px 0 color-mix(in srgb, var(--palette-sky) 35%, transparent); }
+.nota__gato { animation: saluda 600ms var(--ease-ui) 1; transform-origin: 50% 90%; }
+@keyframes saluda { 30% { transform: rotate(-8deg); } 60% { transform: rotate(5deg); } }
+.nota__cuerpo { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: var(--space-1); }
+.nota__cuerpo strong { font-weight: 900; font-size: var(--font-size-body); }
+.nota__cuerpo p { font-size: var(--font-size-small); color: var(--tinta-2); font-weight: 700; }
+.nota__pasos summary { cursor: pointer; font-size: var(--font-size-small); font-weight: 800; color: var(--celeste-tinta); width: fit-content; list-style: none; display: inline-flex; align-items: center; gap: var(--space-1); min-height: 2rem; }
+.nota__pasos summary::-webkit-details-marker { display: none; }
+.nota__pasos summary::after { content: "›"; display: inline-block; transition: transform var(--duration-slide) var(--ease-ui); font-size: 1.1rem; }
+.nota__pasos[open] summary::after { transform: rotate(90deg); }
+.nota__pasos ol { margin: var(--space-2) 0 0; padding: 0; list-style: none; counter-reset: paso; display: flex; flex-direction: column; gap: var(--space-2); }
+.nota__pasos li { counter-increment: paso; display: flex; gap: var(--space-2); align-items: baseline; font-size: var(--font-size-small); font-weight: 700; animation: aparece var(--duration-panel-open) var(--ease-ui) backwards; }
+.nota__pasos li:nth-child(2) { animation-delay: 40ms; }
+.nota__pasos li:nth-child(3) { animation-delay: 80ms; }
+.nota__pasos li::before { content: counter(paso); flex: none; display: inline-flex; align-items: center; justify-content: center; width: 1.5rem; height: 1.5rem; border-radius: var(--radius-pill); background: var(--palette-sky); color: var(--palette-cobalt); font-weight: 900; font-size: var(--font-size-label); }
+.nota__pie { display: flex; align-items: flex-start; gap: var(--space-3); flex-wrap: wrap; margin-top: var(--space-1); }
+.nota__pie .nota__pasos { flex: 1; min-width: 12rem; }
+.nota__pie .nota__pasos[open] { flex-basis: 100%; }
+.nota__cerrar { flex: none; margin-left: auto; min-height: 2.5rem; padding: 0 var(--space-4); border: 2px solid color-mix(in srgb, var(--palette-sky) 45%, var(--celeste-fondo)); border-radius: var(--redondo-chico); background: var(--tarjeta); color: var(--celeste-tinta); font-weight: 800; cursor: pointer; box-shadow: 0 3px 0 color-mix(in srgb, var(--palette-sky) 35%, transparent); margin-bottom: 3px; transition: transform var(--duration-press) var(--ease-ui), box-shadow var(--duration-press) var(--ease-ui); }
+.nota__cerrar:active { transform: translateY(3px); box-shadow: none; }
+
+/* ---------- Movimientos ligeros ---------- */
+/* La pantalla entra subiendo 4 px, sus partes una tras otra */
+.contenido[data-entrada] .pagina > * { animation: aparece var(--duration-panel-open) var(--ease-ui) backwards; }
+.contenido[data-entrada] .pagina > *:nth-child(2) { animation-delay: 30ms; }
+.contenido[data-entrada] .pagina > *:nth-child(3) { animation-delay: 60ms; }
+.contenido[data-entrada] .pagina > *:nth-child(4) { animation-delay: 90ms; }
+.contenido[data-entrada] .pagina > *:nth-child(n+5) { animation-delay: 120ms; }
+/* La baldosa del menú se asoma al pasar el puntero */
+.lateral__item .ic { transition: transform var(--duration-hover-out) var(--ease-ui); }
+.lateral__item:hover .ic { transform: translateY(-2px) rotate(-4deg); transition-duration: var(--duration-hover-in); }
+/* La fila que lleva a otro lugar mueve su baldosa */
+.fila__ico { transition: transform var(--duration-hover-out) var(--ease-ui); }
+.fila--enlace:hover .fila__ico { transform: scale(1.06); transition-duration: var(--duration-hover-in); }
+/* La ficha elegida muestra su visto, que crece de 70 % a su tamaño */
+.ficha[aria-pressed="true"]::before { content: "✓"; display: inline-block; margin-right: 0.35rem; font-weight: 900; animation: visto var(--duration-slide) var(--ease-ui); }
+@keyframes visto { from { transform: scale(0.7); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) {
+  .contenido[data-entrada] .pagina > *, .nota, .nota__gato, .nota__pasos li, .ficha::before { animation: none; }
+  .lateral__item:hover .ic, .fila--enlace:hover .fila__ico { transform: none; }
+}
+
+/* ---------- Los íconos propios: base, hondo y luz de cada sección ---------- */
+.ic--propio { stroke: none; --i-base: var(--palette-slate-300); --i-hondo: var(--palette-slate-700); --i-claro: var(--palette-white); }
+.ic--propio[data-color="ambar"] { --i-base: var(--palette-amber); --i-hondo: var(--palette-amber-toasted); --i-claro: var(--palette-amber-light); }
+.ic--propio[data-color="verde"] { --i-base: var(--palette-green-300); --i-hondo: var(--palette-green-800); --i-claro: var(--palette-white); }
+.ic--propio[data-color="azul"] { --i-base: var(--palette-royal-blue); --i-hondo: var(--palette-night-750); --i-claro: var(--palette-night-50); }
+.ic--propio[data-color="celeste"] { --i-base: var(--palette-sky); --i-hondo: var(--palette-sky-deep); --i-claro: var(--palette-white); }
+.ic--propio[data-color="rojo"] { --i-base: var(--palette-red-200); --i-hondo: var(--palette-red-600); --i-claro: var(--palette-white); }
+.ic--propio[data-color="amarillo"] { --i-base: var(--palette-amber); --i-hondo: var(--palette-yellow-900); --i-claro: var(--palette-yellow-100); }
+.ic--propio[data-color="pizarra"] { --i-base: var(--palette-slate-300); --i-hondo: var(--palette-slate-700); --i-claro: var(--palette-white); }
+[data-tema="oscuro"] .ic--propio[data-color="azul"] { --i-base: var(--palette-night-300); --i-hondo: var(--palette-royal-blue); --i-claro: var(--palette-night-50); }
+[data-tema="oscuro"] .ic--propio[data-color="pizarra"] { --i-base: var(--palette-night-400); --i-hondo: var(--palette-night-700); --i-claro: var(--palette-night-50); }
+.lateral__item .ic--propio { padding: 0.3rem; }
+.barra__item .ic--propio { padding: 0.15rem; }
+.seccion-ico .ic--propio { width: 2.1rem; height: 2.1rem; }
+.fila__ico .ic--propio { width: 1.9rem; height: 1.9rem; }
+.vacio > .ic--propio { padding: 0.9rem; }
+/* La baldosa de la barra salta 2 px al quedar elegida */
+.barra__item[aria-current="page"] .ic--propio { animation: elegido var(--duration-slide) var(--ease-ui); }
+@keyframes elegido { from { transform: translateY(3px); } }
+
+/* ---------- El cuaderno: una trama de puntos muy suave detrás de todo ---------- */
+.contenido {
+  background-image: radial-gradient(color-mix(in srgb, var(--borde-hondo) 55%, transparent) 1px, transparent 1.4px);
+  background-size: 1.375rem 1.375rem;
+}
+@media (prefers-reduced-motion: reduce) { .barra__item[aria-current="page"] .ic--propio { animation: none; } }
 
 /* ---------- Celular: al final, para que gane sobre lo de arriba ---------- */
 @container marco (max-width: 45rem) {
@@ -346,4 +433,7 @@ button, input, select, textarea { font: inherit; color: inherit; }
   .modal { max-width: none; border-radius: 1.5rem 1.5rem 0 0; max-height: 92%; }
   .formulario { grid-template-columns: 1fr; }
   .seccion-ico { width: 2.5rem; height: 2.5rem; border-radius: 0.875rem; }
+  .nota { gap: var(--space-3); padding: var(--space-3); }
+  .nota__gato { width: 2.5rem; height: 2.5rem; }
+  .nota__pie .nota__pasos { min-width: 0; }
 }
