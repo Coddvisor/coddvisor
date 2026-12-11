@@ -24,6 +24,44 @@ set local statement_timeout = '30s';
 -- Las dos tablas que cambian se traban al empezar, en este orden y ya en el
 -- modo que pide alter table: el candado no sube de modo a mitad del archivo.
 lock table control.revision_del_equipo, control.lectura_del_equipo in access exclusive mode;
+-- La política recibe una fila y el comentario de su clave: el modo que pide
+-- el comentario, desde el principio (deja leer la tabla mientras tanto).
+lock table empleo.politica in share update exclusive mode;
+
+-- ---------------------------------------------------------------------------
+-- El rol se mira con la hora del reloj (RF-TAL-25)
+-- ---------------------------------------------------------------------------
+-- resolver_revision vuelve a mirar el rol después de esperar el candado del
+-- negocio. Con now(), la hora en que empezó la transacción, un rol que se
+-- cerró mientras esperaba seguiría vigente; con la hora del reloj, no.
+-- reemplaza: identidad.equipo_puede (20261217090000_roles_del_equipo.sql) compara las vigencias con la hora del reloj y no con la del inicio de la transacción; lo demás es igual.
+create or replace function identidad.equipo_puede(p_parte text) returns boolean
+  language sql volatile
+  security definer
+  set search_path = ''
+  as $$
+    select coalesce((
+      select true
+      from control.equipo_coddvisor e
+      join control.rol_del_equipo r on r.codigo = e.rol_del_equipo
+      join control.parte_del_rol_del_equipo p on p.rol_codigo = r.codigo
+      cross join (select pg_catalog.clock_timestamp() as ahora) h
+      where e.cuenta_id = nucleo.equipo_actual()
+        and e.estado = 'activo'
+        and e.vigente_desde <= h.ahora
+        and (e.vigente_hasta is null or h.ahora < e.vigente_hasta)
+        and r.estado = 'activo'
+        and r.vigente_desde <= h.ahora
+        and (r.vigente_hasta is null or h.ahora < r.vigente_hasta)
+        and p.estado = 'activo'
+        and p.parte = p_parte
+        and p.vigente_desde <= h.ahora
+        and (p.vigente_hasta is null or h.ahora < p.vigente_hasta)
+      limit 1
+    ), false)
+  $$;
+comment on function identidad.equipo_puede(text) is 'Si la persona del equipo abierta por portero.abrir_equipo tiene, a la hora del reloj, un rol que ve esa parte del panel (cifras, cola o quienes). Sin persona abierta, falso: falla cerrado.';
+select nucleo.preparar_puerta('identidad.equipo_puede(text)');
 
 -- ---------------------------------------------------------------------------
 -- Las puertas de identidad leen de los roles solo lo que usan (BD-14)
@@ -171,6 +209,7 @@ begin
 end
 $function$
 ;
+comment on function empleo.resolver_revision(uuid, boolean, text) is 'Aprueba o rechaza un caso de la cola, con su motivo de la lista cerrada al rechazar. En un caso de primer aviso, aprobar saca el aviso al público y deja al negocio aprobado; rechazar lo devuelve con su motivo. Un caso de cancelaciones solo se marca como revisado (aprobar; rechazar, 22023), con el candado empleo.cancelaciones del negocio y la hora del reloj. Un caso de reporte se desestima (aprobar: el aviso sigue a la vista) o retira el aviso (rechazar: queda rechazado con su motivo, deja de mostrarse y sus entrevistas vigentes se cancelan por Coddvisor, con su paso en la línea de tiempo; si el aviso ya no está publicado ni pausado, CV054). Solo con el equipo abierto y un rol que ve la cola, mirado otra vez con el candado del negocio tomado (CV052). Cuando de verdad resuelve, anota la decisión con quién en control.lectura_del_equipo; lo que escribe en las tablas del negocio se firma sin cuenta, para que sus sellos no digan quién del equipo decidió (R13, RF-TAL-25). Repetir la misma resolución da lo mismo y no anota otra vez.';
 
 
 
@@ -189,6 +228,7 @@ alter table control.lectura_del_equipo alter column cuenta_id drop not null;
 comment on table control.lectura_del_equipo is 'Cada lectura y cada decisión del equipo de Coddvisor: quién, cuándo y por qué puerta (RF-TAL-06, RF-TAL-25). Solo se anexa; la escribe la misma puerta que entrega, antes de entregar, o que decide. Lo único que cambia es su cuenta, que se vacía pasados los años de talento.anios_con_nombre_en_lo_anotado.';
 comment on column control.lectura_del_equipo.cuenta_id is 'Quién leyó o decidió. Vacía pasados los años de talento.anios_con_nombre_en_lo_anotado: la fila sigue, sin quién (R13).';
 comment on column control.lectura_del_equipo.revision_id is 'El caso que leyó o decidió. Vacío cuando leyó la cola o la lista de negocios.';
+comment on column control.lectura_del_equipo.creado_en is 'Cuándo leyó o decidió. Lo pone la base.';
 comment on column control.lectura_del_equipo.puerta is 'Por qué puerta: cola (la lista), caso (un aviso con su negocio), negocios (la lista de negocios del panel) o decision (resolvió el caso).';
 
 create function empleo.lectura_solo_vacia_la_cuenta() returns trigger
@@ -214,6 +254,17 @@ end
 $$;
 comment on function empleo.lectura_solo_vacia_la_cuenta() is 'Lo anotado nace con quién, y frena todo cambio de control.lectura_del_equipo que no sea vaciar su cuenta pasados los años de talento.anios_con_nombre_en_lo_anotado (R13).';
 drop trigger inmutable on control.lectura_del_equipo;
+-- Los sellos nuevos (BD-09, abajo): lo anotado antes de hoy no cambió, así
+-- que su actualizado_en es su creado_en. Se llenan antes de los disparadores.
+alter table control.lectura_del_equipo
+  add column creado_por uuid,
+  add column actualizado_en timestamptz,
+  add column actualizado_por uuid,
+  add column version integer not null default 1;
+update control.lectura_del_equipo set actualizado_en = creado_en;
+alter table control.lectura_del_equipo
+  alter column actualizado_en set default pg_catalog.now(),
+  alter column actualizado_en set not null;
 create trigger solo_vacia_la_cuenta before insert or update on control.lectura_del_equipo
   for each row execute function empleo.lectura_solo_vacia_la_cuenta();
 alter table control.lectura_del_equipo enable always trigger solo_vacia_la_cuenta;
@@ -229,11 +280,6 @@ comment on column empleo.politica.clave is 'El nombre del valor: talento.cupo_de
 -- Lo anotado ya no es inmutable: lleva los cinco sellos (BD-09). Quién
 -- leyó o decidió vive solo en su cuenta: los sellos no repiten la persona,
 -- así que al vaciar la cuenta el nombre no queda en ningún lado.
-alter table control.lectura_del_equipo
-  add column creado_por uuid,
-  add column actualizado_en timestamptz not null default pg_catalog.now(),
-  add column actualizado_por uuid,
-  add column version integer not null default 1;
 comment on column control.lectura_del_equipo.creado_por is 'Siempre vacío: quién leyó o decidió está en cuenta_id, que se vacía pasados los años de la política. Lo pone la base.';
 comment on column control.lectura_del_equipo.actualizado_en is 'Cuándo cambió por última vez (cuando se vació su cuenta). Lo pone la base.';
 comment on column control.lectura_del_equipo.actualizado_por is 'Siempre vacío: lo único que cambia es la cuenta, y la vacía el sistema. Lo pone la base.';
@@ -510,3 +556,4 @@ begin
 end
 $function$
 ;
+comment on function empleo.trabajo_anonimizar_vencidos(integer, uuid, boolean) is 'Una vuelta del trabajo anonimizar_vencidos (RF-TAL-20), en este orden y hasta el lote (de 1 a 1000) en cada fase: vacía las postulaciones de avisos que terminaron (vencieron, o se cerraron antes) hace más de talento.dias_para_anonimizar_postulacion (empleo.vaciar_postulacion); quita la postulación de las vistas más viejas que talento.dias_de_vistas (la lectura sigue contada); si p_perfiles, olvida por completo el perfil sin uso por talento.dias_perfil_sin_uso (empleo.olvidar_persona_de, sin anotar control.olvido), recorriendo los perfiles desde el cursor y saltando al integrante activo de un negocio, a quien es del equipo de Coddvisor y a quien volvió a entrar; y vacía la cuenta de los reportes cuyo caso se resolvió hace más de talento.dias_de_reportes y la de lo que solo se contó hace más de un día; y vacía el correo de las invitaciones a un negocio que vencieron sin aceptarse y el de su alta permitida (identidad.vaciar_invitaciones_vencidas); y vacía quién leyó o decidió en lo anotado por el equipo y quién resolvió cada caso pasados los años de talento.anios_con_nombre_en_lo_anotado (R13). Rige la política vigente hoy del país del aviso (sin una, CV070). Primero prueba el candado de la persona y después la fila, sin esperar; el perfil sin uso, con el candado de la persona tomado, vuelve a mirar si es integrante y su última entrada, y se olvida en un punto de guardado con un lock_timeout de 50 ms: si otra operación tiene algo suyo, la salta enseguida sin deshacer la vuelta. Sella como el sistema. De los libros, solo vacía la cuenta de lo anotado por el equipo y de los reportes, que es lo único que cambia en ellos. Devuelve cuántas filas vació por fase (invitaciones, las de la quinta; equipo, las de la sexta) y el cursor de los perfiles (vacío si no quedan). Solo coddvisor_trabajos sin contexto (CV083).';
