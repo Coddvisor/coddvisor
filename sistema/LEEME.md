@@ -172,9 +172,10 @@ ninguna caja real selló nada.
 El proveedor de cuentas real (`aplicaciones/servicio/proveedor/supabase.ts`) y
 el arranque como función de Supabase (`supabase/functions/servicio/`) se
 prueban contra un Supabase Auth falso, en memoria, que responde como GoTrue.
-Desde el 27-nov-2026 la función está desplegada y su comprobación entra con
-contraseña por `app.coddvisor.com` hasta el Supabase de verdad
-(`herramientas/desplegar/LEEME.md`). Habla con la base por el controlador de
+Desde el 27-nov-2026 la función está desplegada. Su comprobación entraba con
+contraseña por `app.coddvisor.com` hasta el Supabase de verdad; desde el
+11-dic-2026, que `/api` del panel ya no llega a la función, prueba la base por
+una página de la comunidad (`herramientas/desplegar/LEEME.md`). Habla con la base por el controlador de
 Postgres (`aplicaciones/servicio/base/postgres.ts`, regla SV-02), probado
 contra la base en memoria detrás de un puerto que imita el repartidor de
 Supabase en modo transacción; lo que falta probar en el proyecto real está en

@@ -1,7 +1,10 @@
 # Desplegar la función del servicio
 
-La función `servicio` de Supabase es el programa que atiende `/api` de
-`app.coddvisor.com`: entrar, el segundo paso, abrir un negocio. Se despliega con
+La función `servicio` de Supabase es el programa que atiende la comunidad
+(`comunidad.coddvisor.com`). Hasta el 11-dic-2026 atendía también `/api` de
+`app.coddvisor.com` (entrar, el segundo paso, abrir un negocio); desde que se
+retiró la entrada vieja, el Worker ya no le lleva nada de esa dirección
+(`arquitectura/propuestas/retirar-la-entrada-vieja.md`). Se despliega con
 el flujo **«Desplegar el servicio»** de GitHub Actions
 (`.github/workflows/desplegar-servicio.yml`). Nadie la despliega desde su
 computadora (`arquitectura/propuestas/donde-corre-el-sistema.md`, decisión 8).
@@ -53,16 +56,23 @@ Cambio del 2-dic-2026: antes esperaba la aprobación de un administrador,
       de la base. Tiene que negarse (403, porque no trae el secreto del Worker)
       y decir que corrió en esa región (encabezado `x-sb-edge-region`). Si no,
       la corrida falla y dice qué vio. Ese 403 sale antes de mirar la ruta: no
-      prueba ni la base ni Supabase Auth.
-   7. Por eso, después, entra con contraseña por `app.coddvisor.com`, como una
-      persona, con un correo que no es de nadie
-      (`comprobacion-del-despliegue@example.com`) y una prueba de Turnstile
-      inventada. Ese pedido pasa por el Worker, por la puerta, por los cupos de
-      la base y por Supabase Auth. Tiene que responder 400 «captcha» (Supabase
-      Auth miró la prueba y la negó) o 401 «credenciales» (la miró apagada y
-      negó la contraseña; la corrida pasa con un aviso: falta encender la
-      protección de Supabase, `sistema/supabase/turnstile.md`, paso 2). Un 500
-      es la base o Auth que no responden: la corrida falla y dice qué revisar.
+      prueba la base.
+   7. Por eso, después, pide por el Worker, como cualquiera, una página de la
+      comunidad que lee la base (`/espacios`, con una cookie de Coddvisor para
+      que el Worker no la sirva de lo guardado). Tiene que salir como página,
+      con 200 (abierta) o 404 (cerrada) y desde la región de la base. Un 500 es
+      la base que no responde: la corrida falla y dice qué revisar. Sin
+      `CODDVISOR_COMUNIDAD_ORIGEN` en `base-real` no hay página pública que lea
+      la base por el Worker: la corrida pasa con un aviso que lo dice.
+   8. Pide también `/api/negocios` de `app.coddvisor.com`: tiene que responder
+      410 «no_disponible», sin llegar a la función. Si llega (el Worker de antes
+      del corte), pasa con un aviso: «Desplegar el repartidor» espera a este
+      flujo, publica el corte y lo exige en su propia comprobación.
+
+   Hasta el 11-dic-2026, el paso 7 entraba con contraseña por
+   `app.coddvisor.com` y probaba también Supabase Auth y su protección con
+   Turnstile. Desde que se retiró la entrada vieja, ninguna ruta pública llega
+   a Supabase Auth, y ya no se prueba por el Worker.
 
    Cada paso ve solo lo que usa: la llave secreta de Turnstile la ven solo el
    que revisa las variables y el que las guarda, y la conexión que migra, solo
@@ -248,8 +258,8 @@ Esta es la única lista, en el orden en que se hace. Cada paso dice su guía.
    Protection** (`sistema/supabase/turnstile.md`, paso 2) y revisar sus
    límites (`sistema/supabase/LEEME.md`, «Los límites de Supabase y el
    servicio»). Va después del despliegue, a propósito: al revés, nadie podría
-   entrar con contraseña mientras tanto. Después, corra este flujo otra vez:
-   su comprobación dice si Supabase Auth ya revisa la prueba.
+   entrar con contraseña mientras tanto. (Desde el 11-dic-2026 este flujo ya
+   no comprueba si Supabase Auth revisa la prueba: la entrada vieja se retiró.)
 
 **El proyecto de pruebas no es requisito del primer despliegue.** Desplegar no
 abre nada al público: el registro sigue apagado y nadie tiene cuenta todavía.
@@ -284,11 +294,12 @@ del certificado (una ceremonia que lo cargue, como las demás). Bajar a
    aprobar. Para desplegar sin un cambio nuevo: **Actions → Desplegar el
    servicio → Run workflow**, rama `main`.
 2. Al terminar, el último paso dice: «La función niega lo que no viene del
-   Worker (403) y corre en sa-east-1» y «Listo: por el Worker, la función llega
-   a la base y a Supabase Auth, que revisa la prueba de Turnstile, y corre en
-   sa-east-1». Si en vez de eso hay un aviso amarillo de que Supabase Auth no
-   revisó la prueba, falta el paso 9 de «Lo que tiene que estar antes del primer
-   despliegue».
+   Worker (403) y corre en sa-east-1» y «Listo: por el Worker y la comunidad,
+   la función llega a la base y corre en sa-east-1; /api del panel ya no llega
+   a la función». Un aviso amarillo dice lo que no se pudo comprobar: sin la
+   comunidad en `base-real`, la base por el Worker; con el Worker de antes del
+   corte, que `/api` del panel todavía llega a la función (lo corta «Desplegar
+   el repartidor», que publica después).
 
 Si otra corrida de la base real está corriendo, esta queda **Pending**
 (pendiente) detrás, en fila. Ninguna cancela a otra.
@@ -434,8 +445,8 @@ el acto) y después cree otro con estos pasos.
 - **«Después de 6 intentos, la función respondió 500 (o 503)»**: casi siempre la
   función no arranca por su entorno. En Supabase, **Edge Functions → servicio →
   Logs** (registros) dice qué variable revisar, sin mostrar su valor.
-- **«La función respondió 500 ... al entrar con contraseña»**: la función
-  arranca, pero no llega a la base o a Supabase Auth. Lo más común, en este
+- **«Por la comunidad, la función respondió 500»**: la función
+  arranca, pero no llega a la base. Lo más común, en este
   orden: falta aplicar una migración de `main` (aunque el primer paso lo revisa,
   pudo entrar otra después), la dirección de la base
   no sirve (corra otra vez «Contraseña de la entrada») o `verify-full` no
@@ -444,10 +455,15 @@ el acto) y después cree otro con estos pasos.
   abra el registro hasta que esta comprobación pase.
 - **«El Worker llegó a la función, pero ella no reconoce su secreto»**: corra
   «Desplegar el repartidor» con «nuevo».
-- **«Después de 3 intentos, https://app.coddvisor.com no respondió»**: falta el
-  dominio en el Worker (`herramientas/repartidor/LEEME.md`, pasos 6 y 7), o
-  Cloudflare le pidió a la máquina de GitHub que pruebe que es una persona. Lo
-  segundo se ve en **Security → Events** de Cloudflare.
+- **«Por la comunidad respondió ... en JSON»**: el servicio no atiende la
+  comunidad (revise sus variables en `base-real`) o el Worker no reconoce su
+  dirección (`herramientas/repartidor/LEEME.md`, paso 8).
+- **«Después de 3 intentos, https://app.coddvisor.com/api/negocios (o la página
+  de la comunidad) no respondió»**, o **«tenía que responder 410
+  «no_disponible»»**: falta el dominio en el Worker
+  (`herramientas/repartidor/LEEME.md`, pasos 6, 7 y 8.5), o Cloudflare le pidió
+  a la máquina de GitHub que pruebe que es una persona. Lo segundo se ve en
+  **Security → Events** de Cloudflare.
 
 Volver a la versión anterior es correr el flujo otra vez después de deshacer el
 cambio en `main` por una solicitud de revisión. Nada se despliega a mano.

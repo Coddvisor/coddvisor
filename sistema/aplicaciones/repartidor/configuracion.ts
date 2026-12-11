@@ -168,8 +168,29 @@ export const PORTADA_DEL_PANEL = "/pronto/";
  * Con qué estado lleva la raíz a la portada: 303, «véase otra» (RFC 9110,
  * sección 15.4.4), que el navegador sigue siempre con GET. La comprobación de
  * después de publicar exige este mismo estado (herramientas/repartidor/despliegue.ts).
+ * Con el mismo lleva a la portada una navegación a /api del panel (API_RETIRADA).
  */
 export const ESTADO_HACIA_LA_PORTADA = 303;
+
+/**
+ * Lo que responde /api en la dirección del panel desde el 11-dic-2026: la entrada
+ * vieja se retiró, y nada de /api llega por ahí a la función ni pasa por el
+ * freno (arquitectura/propuestas/retirar-la-entrada-vieja.md). Así nadie abre
+ * una cuenta vieja, ni entra a una, sin aviso. La comunidad sigue llegando a la
+ * función por su dirección.
+ *
+ * - estado: 410, «ya no está» (RFC 9110, sección 15.5.11), y no 503, que dice
+ *   «falla por un rato»: estas rutas no vuelven, la entrada nueva tendrá las
+ *   suyas. La comprobación de «Desplegar el servicio» exige este estado y este
+ *   error por el Worker (herramientas/desplegar/configuracion.mjs).
+ * - navegacion: a un GET o HEAD que pide una página (como la vuelta de Google),
+ *   la portada con ESTADO_HACIA_LA_PORTADA en vez del JSON: una persona nunca ve
+ *   un código.
+ */
+export const API_RETIRADA = {
+  estado: 410,
+  navegacion: "text/html",
+} as const;
 
 /**
  * Cómo empiezan las cookies de Coddvisor: las del panel
@@ -276,6 +297,8 @@ export const ERRORES = {
   sinCifrar: "origen",
   /** Una dirección que este Worker no atiende. Es el mismo que da la función a lo que no es una ruta. */
   noExiste: "no_existe",
+  /** /api en la dirección del panel, desde que se retiró la entrada vieja (API_RETIRADA). */
+  noDisponible: "no_disponible",
 } as const;
 
 /** El único protocolo por el que /api se reenvía. */

@@ -13,7 +13,7 @@ existe.
 |---|---|
 | Las páginas: la de espera (`/pronto/`) y el aviso de privacidad (`/privacidad/`), con sus estilos y logos | Los archivos fijos de Cloudflare, sin correr el Worker: no cuestan y no cuentan para el tope diario del plan gratuito. Las pantallas de entrar (`/entrar/`) y el inicio (`/inicio/`) se retiraron el 11-dic-2026 (`arquitectura/propuestas/retirar-la-entrada-vieja.md`) |
 | `/` | El Worker: lleva a la página de espera, `/pronto/`, mientras se prepara la nueva entrada |
-| `/api/...` | El Worker: frena por IP y lo pasa a la función `servicio` de Supabase, en São Paulo |
+| `/api/...` | El Worker: desde el 11-dic-2026 responde 410 «no_disponible», sin llamar a la función ni pasar por el freno, y a una navegación (como la vuelta de Google) la lleva a `/pronto/`. Hasta entonces, la frenaba por IP y la pasaba a la función `servicio` de Supabase, en São Paulo |
 | En `comunidad.coddvisor.com`, sus estilos, colores y logos (`/comunidad/`, `/marca/`, `/diseno/`) | Los archivos fijos, sin correr el Worker |
 | En `comunidad.coddvisor.com`, todo lo demás (las páginas, `/sitemap.xml`, `/robots.txt`) | El Worker: lo que tiene guardado lo sirve sin llamar a nadie, también a un pedido `HEAD`; si no, frena por IP (la búsqueda, además, por su freno) y lo pasa a la función con `/comunidad` delante. Un `HEAD` que no está guardado se lo pide a la función como `GET`, porque Supabase no nombra `HEAD` entre lo que atienden sus funciones: lo guarda igual y responde sin cuerpo. De la consulta pasa solo lo que lee cada página: `vista` y `desde` en el inicio y en cada espacio, `q` en la búsqueda, nada en las demás. Lo que la función marca como igual para todos se guarda hasta 60 segundos, después de responder (nadie espera a que se guarde), y nunca para quien trae una cookie de Coddvisor. Si un freno corta, la función no responde o Supabase responde en su lugar con su propia falla, quien lee ve un aviso de la comunidad, no un código. `/favicon.ico` responde que no existe, sin llamar a la función |
 | Cualquier otra dirección | El Worker responde que no existe (404) a todo lo que pasa por él (la raíz, `/api`, las páginas de la comunidad), sin llamar a nadie. Las carpetas de archivos fijos no pasan por el Worker y salen en cualquier dominio conectado: en la comunidad las aísla `_headers`, que solo conoce la dirección de su variable. Por eso un dominio se conecta después de poner su variable, y se quita antes que ella (paso 8) |
@@ -55,8 +55,10 @@ guía para mudar el DNS sin cortar el correo está en
 
 ## Lo que el Worker le dice a la función
 
-Es el contrato entre las dos piezas. Cada pedido a `/api/...` llega a
-`https://<ref>.supabase.co/functions/v1/servicio/api/...` con:
+Es el contrato entre las dos piezas. Cada pedido de la comunidad llega a
+`https://<ref>.supabase.co/functions/v1/servicio/comunidad/...` con lo de
+abajo. Hasta el 11-dic-2026, también cada pedido a `/api/...` del panel, a
+`.../servicio/api/...`:
 
 | Encabezado | Qué lleva |
 |---|---|
@@ -84,8 +86,9 @@ vería el código de la página. El Worker pone el tipo de verdad desde su propi
 lista, la misma del servicio (una prueba exige que digan igual), y quita ese
 encabezado. Si el nombre falta o no está en su lista, deja el tipo que vino.
 
-`/api` solo se reenvía por `https`: un pedido por `http` recibe 403 «origen» (lo
-mismo que responde la función cuando el origen no es el del panel). Las páginas
+En la comunidad, lo que cambia algo solo se reenvía por `https`: por `http`
+recibe 403 «origen» (lo mismo que responde la función cuando el origen no es el
+suyo), y una página para leer va a la misma por `https`. Las páginas
 y las respuestas llevan `strict-transport-security: max-age=31536000`, sin
 `includeSubDomains` para no tocar a `www` ni al correo: el navegador que entró una
 vez por `https` no vuelve a probar `http` en un año. Lo que de verdad cierra
@@ -324,8 +327,8 @@ en `base-real` como `SUPABASE_ACCESS_TOKEN` (`herramientas/desplegar/LEEME.md`,
    verde.
 
 **Si falla en el paso 2** (Supabase), nada cambió. **Si falla en el paso 3**
-(Wrangler), Supabase ya tiene el secreto nuevo y el Worker no: `/api` responde
-403 hasta que corra otra vez el flujo con «nuevo». El error lo dice. **Si falla
+(Wrangler), Supabase ya tiene el secreto nuevo y el Worker no: la comunidad
+responde 403 hasta que corra otra vez el flujo con «nuevo». El error lo dice. **Si falla
 «Comprobar»** después de la primera vez, siga
 [Si el paso Comprobar termina en rojo](#si-el-paso-comprobar-termina-en-rojo).
 
@@ -372,26 +375,35 @@ curl -sI https://app.coddvisor.com/
 
 Tiene que responder 303 hacia `/pronto/`.
 
-Cuando la función `servicio` esté desplegada:
+Y `/api` del panel:
 
 ```bash
 curl -s -D - https://app.coddvisor.com/api/negocios -o /dev/null
 ```
 
-Tiene que traer `x-sb-edge-region: sa-east-1` (la función corrió en São Paulo) y
-responder 401 (no hay sesión). Y la función llamada directo, sin pasar por el
+Tiene que responder 410 con `{"error":"no_disponible"}` y sin
+`x-sb-edge-region`: desde el 11-dic-2026, `/api` del panel no llega a la
+función. Que el Worker llegue a la función con su secreto se ve por la
+comunidad:
+
+```bash
+curl -s -D - -H 'cookie: __Host-coddvisor-comprobacion=1' https://comunidad.coddvisor.com/espacios -o /dev/null
+```
+
+Tiene que traer `x-sb-edge-region: sa-east-1` (la función corrió en São Paulo)
+y responder 200, o 404 con la comunidad cerrada. La cookie hace que el Worker
+no la sirva de lo guardado. Y la función llamada directo, sin pasar por el
 Worker, tiene que responder 403:
 
 ```bash
 curl -s -o /dev/null -w '%{http_code}\n' https://<ref>.supabase.co/functions/v1/servicio/api/negocios
 ```
 
-Estos dos solo prueban que el Worker llega a la función con su secreto: el 401 de
-`/api/negocios` sale antes de tocar la base. Que la función llegue a la base y a
-Supabase Auth lo prueba la comprobación del final del flujo «Desplegar el
-servicio», que entra con contraseña por `app.coddvisor.com`
-(`herramientas/desplegar/LEEME.md`, «Qué hace el flujo», paso 2, punto 7). Esa es la que
-vale antes de abrir el registro.
+La página de la comunidad lee la base: si responde así, la función llega a ella
+por el Worker. Lo mismo hace la comprobación del final del flujo «Desplegar el
+servicio» (`herramientas/desplegar/LEEME.md`, «Qué hace el flujo», paso 2,
+puntos 7 y 8). Supabase Auth ya no se prueba por el Worker: desde que se retiró
+la entrada vieja, ninguna ruta pública llega a él.
 
 ### 8. La comunidad, para abrirla a la lectura
 
@@ -802,8 +814,8 @@ Supabase, pero sin el dominio nadie llega a esas páginas.
   sola (queda en gris, no en rojo) y la del cambio nuevo publica lo último; si el cambio nuevo es de otra cosa,
   sigue (`herramientas/desplegar/LEEME.md`, «En cada despliegue»).
 - **Cambiar el secreto** (por ejemplo, si cree que se filtró): el flujo a mano
-  con «nuevo» (usa el token de Supabase del paso 4). Mientras corre, `/api` puede
-  responder 403 unos segundos, entre que Supabase guarda el nuevo y el Worker
+  con «nuevo» (usa el token de Supabase del paso 4). Mientras corre, la comunidad
+  puede responder 403 unos segundos, entre que Supabase guarda el nuevo y el Worker
   se publica. Para cambiarlo sin ese corte haría falta que la función acepte dos
   secretos a la vez por un rato; hoy no lo hace.
 - **El token de Cloudflare vence** en la fecha del paso 2: cree otro igual, por
@@ -817,11 +829,15 @@ Supabase, pero sin el dominio nadie llega a esas páginas.
 El último paso del flujo, «Comprobar», pide el panel como cualquiera desde
 afuera, sin ningún secreto, en la dirección con que se publicó el Worker (la
 que sale de `CODDVISOR_ORIGEN`). La raíz tiene que llevar con 303 a `/pronto/`,
-y `/pronto/` tiene que responder 200 con una página. Primero espera 30
+`/pronto/` tiene que responder 200 con una página, y `/api/` del panel, 410
+«no_disponible», sin llegar a la función: desde el 11-dic-2026 la entrada vieja
+está retirada (`arquitectura/propuestas/retirar-la-entrada-vieja.md`). Esa
+última la exige solo este flujo: «Desplegar el servicio» corre antes, y este lo
+espera. Primero espera 30
 segundos, porque la publicación tarda en llegar a todo Cloudflare, y después
 prueba hasta 6 veces, con 10 segundos entre una y otra. Si el panel nunca
-responde bien, tarda como mucho 200 segundos en terminar en rojo: 30 de
-espera, 50 entre los 6 intentos (5 esperas de 10) y hasta 120 en los pedidos (2
+responde bien, tarda como mucho 260 segundos en terminar en rojo: 30 de
+espera, 50 entre los 6 intentos (5 esperas de 10) y hasta 180 en los pedidos (3
 por intento, de hasta 10 segundos cada uno). Si la comunidad está publicada,
 después hace en su dirección las comprobaciones del paso 8.6, con la página
 hasta 6 veces y la memoria hasta 3, y deja su veredicto en el resumen de la
@@ -857,8 +873,8 @@ Dos casos en que el rojo no viene del Worker, y no hace falta volver atrás:
 Si la corrida que terminó en rojo era con «nuevo», la versión anterior puede
 traer el secreto viejo: Cloudflare crea una versión nueva cada vez que cambia
 un secreto, y no dice qué hace con él la vuelta atrás (leída el 28-nov-2026).
-Después de volver, si `/api/negocios` responde 403 (paso 7), el Worker y la
-función ya no comparten el secreto: cuando el panel ande, corra el flujo con
+Después de volver, si la página de la comunidad del paso 7 responde 403, el
+Worker y la función ya no comparten el secreto: cuando el panel ande, corra el flujo con
 «nuevo».
 
 La vuelta atrás no la hace el flujo solo, a propósito: si el rojo viniera de la

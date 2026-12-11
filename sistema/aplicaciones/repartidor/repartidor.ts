@@ -17,23 +17,23 @@
  *   SEGURIDAD_DE_LAS_PAGINAS. Si alguna vez una página llega hasta aquí, se
  *   sirve igual y con los mismos encabezados. La raíz lleva a la página de
  *   espera (PORTADA_DEL_PANEL), mientras se prepara la nueva entrada.
- * - /api/* va a la función «servicio» de Supabase, con la región (x-region),
- *   el secreto compartido (x-coddvisor-repartidor) y la IP de la persona
- *   (x-coddvisor-ip). La función no puede leer la IP de cf-connecting-ip: en
- *   un pedido de un Worker a otro sitio de Cloudflare, ahí llega la del Worker
- *   (developers.cloudflare.com/fundamentals/reference/http-headers/).
- * - /api solo por https: un pedido sin cifrar no se reenvía (403 «origen»).
- *   Las páginas y las respuestas llevan strict-transport-security.
- * - Antes de reenviar, un freno por IP (por red /64 con IPv6): uno ancho para
- *   todo /api y uno corto para entrar y abrir un negocio. El que pasa el freno
- *   recibe 429 «demasiados_intentos», lo mismo que responde el servicio. Si el
- *   freno mismo falla, 503 «interno», nunca la página de error de Cloudflare.
+ * - /api/* del panel ya no va a la función: desde el 11-dic-2026, que se
+ *   retiró la entrada vieja, responde 410 «no_disponible» sin llamar a nadie
+ *   ni pasar por el freno, y a una navegación (la vuelta de Google), la lleva a
+ *   la página de espera (API_RETIRADA). Las páginas y las respuestas llevan
+ *   strict-transport-security.
  *
  * - La dirección de la comunidad (comunidad.coddvisor.com, si su variable está
  *   puesta): sus archivos fijos salen de Cloudflare; lo demás va a la función
- *   con PREFIJO_DE_LA_COMUNIDAD delante, por el mismo freno ancho (y la
- *   búsqueda, además, por el suyo), con su política de seguridad y solo con
- *   cifrado. De la consulta pasa solo lo que lee cada página
+ *   «servicio» de Supabase con PREFIJO_DE_LA_COMUNIDAD delante, con la región
+ *   (x-region), el secreto compartido (x-coddvisor-repartidor) y la IP de la
+ *   persona (x-coddvisor-ip). La función no puede leer la IP de
+ *   cf-connecting-ip: en un pedido de un Worker a otro sitio de Cloudflare, ahí
+ *   llega la del Worker
+ *   (developers.cloudflare.com/fundamentals/reference/http-headers/). Antes,
+ *   un freno por IP (por red /64 con IPv6), el ancho (y la búsqueda, además,
+ *   el suyo); si el freno mismo falla, nunca la página de error de Cloudflare.
+ *   Con su política de seguridad y solo con cifrado. De la consulta pasa solo lo que lee cada página
  *   (PARAMETROS_DE_LA_COMUNIDAD). Lo que responde la función sale con el tipo
  *   que ella dice (ENCABEZADOS.tipo): Supabase cambia el de las páginas. Lo que
  *   marca como igual para todos (s-maxage, sin private ni no-store) se guarda
@@ -64,7 +64,7 @@
  * que llegan como opciones.
  */
 import {
-  ARCHIVOS_DE_LA_COMUNIDAD, AVISOS_DE_LA_COMUNIDAD, CAMINO_DE_BUSCAR, CAMINO_DE_LA_COPIA, CAMINO_DEL_ICONO, RELOJ_DE_LA_COPIA, CAMINOS_DE_ENTRAR, ENCABEZADOS, ERRORES, ESTADO_HACIA_LA_PORTADA,
+  API_RETIRADA, ARCHIVOS_DE_LA_COMUNIDAD, AVISOS_DE_LA_COMUNIDAD, CAMINO_DE_BUSCAR, CAMINO_DE_LA_COPIA, CAMINO_DEL_ICONO, RELOJ_DE_LA_COPIA, CAMINOS_DE_ENTRAR, ENCABEZADOS, ERRORES, ESTADO_HACIA_LA_PORTADA,
   LIMITES_DEL_REPARTIDOR, NO_SE_REENVIAN, PARAMETROS_DE_LA_COMUNIDAD, PARTES_DE_LA_RED_IPV6, PORTADA_DEL_PANEL, PREFIJO_DE_LA_API,
   PREFIJO_DE_LA_COMUNIDAD, PREFIJO_DE_LAS_COOKIES, PRIMER_ESTADO_DE_FALLA, PROTOCOLO_DE_LA_API, SALIO_DE_LO_GUARDADO, SEGURIDAD_DE_LA_COMUNIDAD, SEGURIDAD_DE_LAS_PAGINAS,
   SIN_IP, SOLO_CON_CIFRADO, TIPOS_DE_LA_COMUNIDAD, VARIABLES,
@@ -692,35 +692,19 @@ export async function repartir(pedido: Request, env: EntornoDelRepartidor, opcio
   // no se aplica a lo que responde el Worker, y el Worker corre primero en la raíz.
   if (camino === "/") return new Response(null, { status: ESTADO_HACIA_LA_PORTADA, headers: { location: PORTADA_DEL_PANEL, "cache-control": "no-store", ...SOLO_CON_CIFRADO } });
   if (!esDeLaApi(camino)) return servirPagina(pedido, configuracion.paginas);
-  // Sin cifrar, la contraseña ya viajó en claro hasta aquí; al menos no sigue.
-  if (direccion.protocol !== PROTOCOLO_DE_LA_API) return fallo(403, ERRORES.sinCifrar);
+  return apiRetirada(pedido);
+}
 
-  const ip = ipDe(pedido);
-  const clave = claveDelFreno(ip);
-  const esperar = { "retry-after": String(LIMITES_DEL_REPARTIDOR.esperaTrasElFrenoS) };
-  const ancho = await pasaElFreno(configuracion.frenoDeLaApi, clave, VARIABLES.frenoDeLaApi, anotar);
-  if (ancho === null) return fallo(503, ERRORES.interno);
-  if (!ancho) return fallo(429, ERRORES.demasiados, esperar);
-  if (esDeEntrar(camino)) {
-    const corto = await pasaElFreno(configuracion.frenoDeEntrar, clave, VARIABLES.frenoDeEntrar, anotar);
-    if (corto === null) return fallo(503, ERRORES.interno);
-    if (!corto) return fallo(429, ERRORES.demasiados, esperar);
+/**
+ * /api en la dirección del panel, desde que se retiró la entrada vieja
+ * (API_RETIRADA): 410 «no_disponible» en JSON, sin leer el cuerpo, sin la
+ * función ni el freno, por https o sin cifrar. A una navegación, la portada.
+ */
+function apiRetirada(pedido: Request): Response {
+  const paraLeer = pedido.method === "GET" || pedido.method === "HEAD";
+  if (paraLeer && (pedido.headers.get("accept") ?? "").toLowerCase().includes(API_RETIRADA.navegacion)) {
+    return new Response(null, { status: ESTADO_HACIA_LA_PORTADA, headers: { location: PORTADA_DEL_PANEL, "cache-control": "no-store", ...SOLO_CON_CIFRADO } });
   }
-
-  const reenviado = await pedidoParaLaFuncion(pedido, configuracion, ip);
-  if (reenviado === null) return fallo(413, ERRORES.largo);
-  let respuesta: Response;
-  try {
-    respuesta = await pedirALaFuncion(reenviado);
-  } catch (error) {
-    anotar(`La función no respondió: ${error instanceof Error ? error.name : "error"}`);
-    return fallo(502, ERRORES.interno);
-  }
-  // Una copia con encabezados que se pueden tocar; las cookies (Set-Cookie) pasan,
-  // salvo las que el navegador rechazaría por su Domain.
-  const copia = new Response(respuesta.body, respuesta);
-  quitarLasCookiesAjenas(copia.headers, direccion.hostname);
-  for (const [nombre, valor] of Object.entries(SOLO_CON_CIFRADO)) copia.headers.set(nombre, valor);
-  return copia;
+  return fallo(API_RETIRADA.estado, ERRORES.noDisponible, SOLO_CON_CIFRADO);
 }
 

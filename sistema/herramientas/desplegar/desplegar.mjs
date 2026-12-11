@@ -9,11 +9,12 @@
 //   node herramientas/desplegar/desplegar.mjs secretos    que los secretos ya estén en Supabase
 //   node herramientas/desplegar/desplegar.mjs guardar     las variables, en los secretos de la función
 //   node herramientas/desplegar/desplegar.mjs comprobar   la función desplegada: la puerta, la región,
-//                                                         y por app.coddvisor.com, la base y Supabase Auth
+//                                                         y por el Worker, la base (por la comunidad)
+//                                                         y que /api del panel ya no llega a la función
 //
 // Cada orden lee solo lo que usa: «revisar» y «guardar», todas las variables y
 // la llave secreta de Turnstile; «secretos», el proyecto; «comprobar», el
-// proyecto, la región y el origen del panel. Así el flujo le da la llave secreta
+// proyecto, la región, el origen del panel y, si está, el de la comunidad. Así el flujo le da la llave secreta
 // solo a los dos pasos que la guardan.
 //
 // Ninguna parte escribe un valor en la salida: solo nombres. La mayoría de lo que
@@ -25,7 +26,7 @@ import { mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { leerConfiguracion, leerLaComunidad, VARIABLES } from '../../aplicaciones/servicio/configuracion.ts';
+import { leerConfiguracion, leerLaComunidad, normalizarOrigen, VARIABLES, VARIABLES_DE_LA_COMUNIDAD } from '../../aplicaciones/servicio/configuracion.ts';
 import {
   COMPROBACION, COMPROBACION_POR_EL_REPARTIDOR, DEL_ENTORNO, FORMA_DE_LA_REGION, FORMA_DEL_PROYECTO,
   NUNCA_LOS_CARGA_EL_FLUJO, SECRETOS_QUE_CARGA_EL_FLUJO, SECRETOS_QUE_DEBEN_ESTAR, SUPABASE, VARIABLES_OPCIONALES_QUE_CARGA_EL_FLUJO, VARIABLES_QUE_CARGA_EL_FLUJO,
@@ -69,8 +70,10 @@ export function revisarElProyecto(entorno) {
 }
 
 /**
- * Lo que necesita «comprobar»: el proyecto, la región y el origen del panel
- * (https://app.coddvisor.com), por donde entra como una persona.
+ * Lo que necesita «comprobar»: el proyecto, la región, el origen del panel
+ * (https://app.coddvisor.com) y, si está en base-real, el de la comunidad
+ * (https://comunidad.coddvisor.com), leído como lo lee el servicio: por ella
+ * se comprueba que la función llega a la base por el Worker.
  */
 export function revisarLaComprobacion(entorno) {
   const { proyecto, region, faltas } = revisarElProyecto(entorno);
@@ -85,7 +88,10 @@ export function revisarLaComprobacion(entorno) {
     }
     if (!bien) faltas.push(`${VARIABLES.origenDelPanel} debe ser el origen del panel, con https y sin camino ni barra al final.`);
   }
-  return { proyecto, region, origen, faltas };
+  const escrita = entorno[VARIABLES_DE_LA_COMUNIDAD.origen]?.trim() ?? '';
+  const comunidad = escrita === '' ? null : normalizarOrigen(escrita);
+  if (escrita !== '' && comunidad === null) faltas.push(`${VARIABLES_DE_LA_COMUNIDAD.origen} debe ser el origen de la comunidad, con https y sin camino ni barra al final.`);
+  return { proyecto, region, origen, comunidad, faltas };
 }
 
 /**
@@ -238,74 +244,124 @@ export async function comprobar({ proyecto, region, pedir = fetch, dormir = dorm
     `por su entorno: en Supabase, Edge Functions → servicio → Logs dice qué variable revisar.`);
 }
 
-/** Qué hacer según lo que respondió la función a través del Worker. */
-function queDiceElRepartidor(estado, error) {
-  const C = COMPROBACION_POR_EL_REPARTIDOR;
-  if (estado === C.conLaProteccion.estado && error === C.conLaProteccion.error) return 'con_la_proteccion';
-  if (estado === C.sinLaProteccion.estado && error === C.sinLaProteccion.error) return 'sin_la_proteccion';
-  if (estado === COMPROBACION.estadoEsperado && error === COMPROBACION.errorEsperado) {
-    return 'El Worker llegó a la función, pero ella no reconoce su secreto: corra «Desplegar el repartidor» con «nuevo» (herramientas/repartidor/LEEME.md, paso 5) y después esta comprobación otra vez.';
+/** Lo que respondió un pedido: su estado, la región en que corrió la función (si llegó a ella), su tipo y su error, si es JSON. */
+async function leerLaRespuesta(r) {
+  const tipo = (r.headers.get('content-type') ?? '').split(';')[0]?.trim().toLowerCase() ?? '';
+  let error = null;
+  try {
+    error = tipo === 'application/json' ? ((await r.json())?.error ?? null) : null;
+  } catch {
+    error = null;
   }
-  if (estado >= 500) {
-    return `La función respondió ${String(estado)}${error === null ? '' : ` «${error}»`} al entrar con contraseña: arranca, pero no llega a la base o a Supabase Auth. ` +
-      'Lo más común: falta aplicar a la base una migración que trae main (corra y apruebe «Migraciones a la base real»), ' +
-      `${VARIABLES.direccionDeLaBase} no sirve (corra otra vez «Contraseña de la entrada») o la conexión con verify-full no reconoce el certificado de la base. ` +
-      'En Supabase, Edge Functions → servicio → Logs dice cuál. No abra el registro hasta que esto pase.';
+  if (tipo !== 'application/json') {
+    try {
+      await r.body?.cancel();
+    } catch {
+      // Si no se puede soltar, se suelta solo al terminar el programa.
+    }
   }
-  return `Por ${COMPROBACION_POR_EL_REPARTIDOR.ruta} la función respondió ${String(estado)}${error === null ? '' : ` «${error}»`}, y se esperaba ` +
-    `${String(C.conLaProteccion.estado)} «${C.conLaProteccion.error}» o ${String(C.sinLaProteccion.estado)} «${C.sinLaProteccion.error}».`;
+  return { estado: r.status, corrio: r.headers.get(SUPABASE.regionEnQueCorrio), tipo, error };
 }
 
 /**
- * Entra con contraseña por el panel (el Worker), como una persona, con un
- * correo que no es de nadie y una prueba de Turnstile inventada. Así recorre lo
- * que la primera comprobación no toca: el Worker y su secreto, los cupos de la
- * base y Supabase Auth. Devuelve si Supabase Auth revisa la prueba, o lanza un
- * error que dice qué revisar.
+ * Pide una dirección por el Worker hasta que responde algo que no es un 502,
+ * 503 o 504, con su espera entre intentos. Devuelve lo que respondió, o lanza un
+ * error que dice qué revisar si nunca respondió.
  */
-export async function comprobarPorElRepartidor({ origen, region, pedir = fetch, dormir = dormirDeVerdad, informar = console.log }) {
+async function pedirPorElWorker({ direccion, init, que, pedir, dormir, informar }) {
   const C = COMPROBACION_POR_EL_REPARTIDOR;
-  const direccion = `${origen}${C.ruta}`;
-  const cuerpo = JSON.stringify({ correo: C.correo, contrasena: C.contrasena, captcha: C.captcha });
   let ultimo = 'no respondió';
   for (let intento = 1; intento <= C.intentos; intento += 1) {
     if (intento > 1) await dormir(C.esperaEntreIntentosMs);
     let r;
     try {
-      r = await pedir(direccion, {
-        method: 'POST',
-        headers: { origin: origen, 'content-type': 'application/json' },
-        body: cuerpo,
-        redirect: 'manual',
-        signal: AbortSignal.timeout(C.esperaPorRespuestaMs),
-      });
+      r = await pedir(direccion, { ...init, redirect: 'manual', signal: AbortSignal.timeout(C.esperaPorRespuestaMs) });
     } catch (error) {
       ultimo = `no respondió (${error.message})`;
-      informar(`Por el Worker, intento ${String(intento)}: ${ultimo}.`);
+      informar(`${que}, intento ${String(intento)}: ${ultimo}.`);
       continue;
     }
-    const corrio = r.headers.get(SUPABASE.regionEnQueCorrio) ?? '(sin el encabezado)';
-    let error = null;
-    try {
-      error = (await r.json())?.error ?? null;
-    } catch {
-      error = null;
-    }
-    informar(`Por el Worker, intento ${String(intento)}: respondió ${String(r.status)}, ${SUPABASE.regionEnQueCorrio}: ${corrio}.`);
-    if (C.sigueIntentando.includes(r.status)) {
-      ultimo = `respondió ${String(r.status)}`;
-      continue;
-    }
-    const dice = queDiceElRepartidor(r.status, error);
-    if (dice !== 'con_la_proteccion' && dice !== 'sin_la_proteccion') throw new Error(dice);
-    if (corrio !== region) {
-      throw new Error(`Por el Worker, la función corrió en «${corrio}», no en «${region}»: el Worker pide otra región. Corra «Desplegar el repartidor» con «conservar» después de revisar ${DEL_ENTORNO.region}.`);
-    }
-    return { estado: r.status, region: corrio, proteccion: dice === 'con_la_proteccion' };
+    const leida = await leerLaRespuesta(r);
+    informar(`${que}, intento ${String(intento)}: respondió ${String(leida.estado)}, ${SUPABASE.regionEnQueCorrio}: ${leida.corrio ?? '(sin el encabezado)'}.`);
+    if (!C.sigueIntentando.includes(leida.estado)) return leida;
+    ultimo = `respondió ${String(leida.estado)}`;
   }
   throw new Error(
-    `Después de ${String(C.intentos)} intentos, ${origen} ${ultimo}. Revise que el dominio esté en el Worker ` +
-    '(herramientas/repartidor/LEEME.md, pasos 6 y 7) y que Cloudflare no le pida a la máquina de GitHub que pruebe que es una persona.');
+    `Después de ${String(C.intentos)} intentos, ${direccion} ${ultimo}. Revise que el dominio esté en el Worker ` +
+    '(herramientas/repartidor/LEEME.md, pasos 6, 7 y 8.5) y que Cloudflare no le pida a la máquina de GitHub que pruebe que es una persona.');
+}
+
+/** Qué hacer según lo que respondió la página de la comunidad, cuando no es la página. null si está bien. */
+function queDiceLaComunidad({ estado, corrio, tipo, error }, region) {
+  const C = COMPROBACION_POR_EL_REPARTIDOR.comunidad;
+  if (C.estados.includes(estado) && tipo === C.tipo) {
+    if (corrio !== region) {
+      return `Por el Worker, la función corrió en «${corrio ?? '(sin el encabezado)'}», no en «${region}»: el Worker pide otra región. Corra «Desplegar el repartidor» con «conservar» después de revisar ${DEL_ENTORNO.region}.`;
+    }
+    return null;
+  }
+  if (estado === COMPROBACION.estadoEsperado && error === COMPROBACION.errorEsperado) {
+    return 'El Worker llegó a la función, pero ella no reconoce su secreto: corra «Desplegar el repartidor» con «nuevo» (herramientas/repartidor/LEEME.md, paso 5) y después esta comprobación otra vez.';
+  }
+  if (estado >= 500) {
+    return `Por la comunidad, la función respondió ${String(estado)}: arranca, pero no llega a la base. ` +
+      'Lo más común: falta aplicar a la base una migración que trae main (corra «Migraciones a la base real»), ' +
+      `${VARIABLES.direccionDeLaBase} no sirve (corra otra vez «Contraseña de la entrada») o la conexión con verify-full no reconoce el certificado de la base. ` +
+      'En Supabase, Edge Functions → servicio → Logs dice cuál.';
+  }
+  if (tipo === 'application/json') {
+    return `Por la comunidad respondió ${String(estado)}${error === null ? '' : ` «${error}»`} en JSON: el servicio no atiende la comunidad, o el Worker no reconoce su dirección. ` +
+      `Revise ${Object.values(VARIABLES_DE_LA_COMUNIDAD).filter((n) => n !== VARIABLES_DE_LA_COMUNIDAD.baseDelSitio && n !== VARIABLES_DE_LA_COMUNIDAD.clavePublicaDelSitio).join(', ')} en base-real y el paso 8 de herramientas/repartidor/LEEME.md.`;
+  }
+  return `Por la comunidad respondió ${String(estado)} con ${tipo === '' ? 'ningún tipo' : tipo}, y se esperaba ${C.estados.join(' o ')} con una página (html).`;
+}
+
+/**
+ * Por el Worker, como cualquiera desde afuera y sin ningún secreto
+ * (COMPROBACION_POR_EL_REPARTIDOR):
+ *   1. Con la comunidad: pide una página que lee la base, con una cookie de
+ *      Coddvisor para que el Worker no la sirva de lo guardado. Tiene que salir
+ *      como página, con 200 o 404, y en la región de la base: entonces la
+ *      función llega a la base por el Worker. Si no, lanza un error que dice qué
+ *      revisar. Sin la comunidad, ninguna página pública lee la base por el
+ *      Worker: lo dice como aviso, para que la pérdida se vea.
+ *   2. El panel: /api tiene que responder 410 «no_disponible». Si llegó a la
+ *      función (trae la región de Supabase), es el Worker de antes del corte: lo
+ *      dice como aviso, porque «Desplegar el repartidor» publica después de este
+ *      flujo y exige el corte en su comprobación. Cualquier otra cosa lanza.
+ * Supabase Auth ya no se prueba aquí: desde que se retiró la entrada vieja,
+ * ninguna ruta pública llega a él. Devuelve la región en que corrió la función
+ * (null sin la comunidad), si /api del panel ya está cortada y los avisos.
+ */
+export async function comprobarPorElRepartidor({ origen, comunidad = null, region, pedir = fetch, dormir = dormirDeVerdad, informar = console.log }) {
+  const C = COMPROBACION_POR_EL_REPARTIDOR;
+  const avisos = [];
+  let corrio = null;
+  if (comunidad === null) {
+    avisos.push(
+      `Sin ${VARIABLES_DE_LA_COMUNIDAD.origen} en base-real, ninguna página pública lee la base por el Worker: esta corrida no comprobó que la función llegue a la base por él. ` +
+      'Solo comprobó, directo, que la función arranca, niega lo que no viene del Worker y corre en la región de la base.');
+  } else {
+    const leida = await pedirPorElWorker({
+      direccion: `${comunidad}${C.comunidad.ruta}`, init: { method: 'GET', headers: { accept: C.comunidad.tipo, cookie: C.comunidad.cookie } }, que: 'Por la comunidad', pedir, dormir, informar,
+    });
+    const mal = queDiceLaComunidad(leida, region);
+    if (mal !== null) throw new Error(mal);
+    corrio = leida.corrio;
+  }
+  const panel = await pedirPorElWorker({ direccion: `${origen}${C.panel.ruta}`, init: { method: 'GET', headers: { accept: 'application/json' } }, que: 'Por el panel', pedir, dormir, informar });
+  const cortada = panel.estado === C.panel.estado && panel.error === C.panel.error;
+  if (!cortada) {
+    if (panel.corrio === null) {
+      throw new Error(
+        `Por el Worker, ${origen}${C.panel.ruta} respondió ${String(panel.estado)}${panel.error === null ? '' : ` «${panel.error}»`}, y tenía que responder ${String(C.panel.estado)} «${C.panel.error}». ` +
+        'Revise que el dominio del panel esté en el Worker (herramientas/repartidor/LEEME.md, pasos 6 y 7) y que Cloudflare no le pida a la máquina de GitHub que pruebe que es una persona.');
+    }
+    avisos.push(
+      `El Worker publicado todavía lleva ${origen}/api a la función (respondió ${String(panel.estado)}): es el de antes del corte de la entrada vieja. ` +
+      '«Desplegar el repartidor» espera a este flujo, publica el corte y lo exige en su comprobación. Si ya publicó y este aviso sigue, avise.');
+  }
+  return { region: corrio, cortada, avisos };
 }
 
 async function principal(orden) {
@@ -333,12 +389,12 @@ async function principal(orden) {
     case 'comprobar': {
       const r = await comprobar({ proyecto, region });
       console.log(`La función niega lo que no viene del Worker (${String(r.estado)}) y corre en ${r.region}.`);
-      const p = await comprobarPorElRepartidor({ origen: revision.origen, region });
-      if (!p.proteccion) {
-        // GitHub muestra «::warning::» como aviso en el resumen de la corrida.
-        console.log('::warning::Supabase Auth no revisó la prueba de Turnstile: falta encender su protección CAPTCHA (sistema/supabase/turnstile.md, paso 2). Hágalo y corra el flujo otra vez.');
-      }
-      console.log(`Listo: por el Worker, la función llega a la base y a Supabase Auth${p.proteccion ? ', que revisa la prueba de Turnstile' : ''}, y corre en ${p.region}.`);
+      const p = await comprobarPorElRepartidor({ origen: revision.origen, comunidad: revision.comunidad, region });
+      // GitHub muestra «::warning::» como aviso en el resumen de la corrida.
+      for (const aviso of p.avisos) console.log(`::warning::${aviso}`);
+      const base = p.region === null ? 'sin comprobar la base por el Worker (no hay comunidad)' : `por el Worker y la comunidad, la función llega a la base y corre en ${p.region}`;
+      const panel = p.cortada ? '/api del panel ya no llega a la función' : '/api del panel todavía llega a la función, hasta que se publique el repartidor';
+      console.log(`Listo: ${base}; ${panel}. Supabase Auth ya no se prueba por el Worker: desde que se retiró la entrada vieja, ninguna ruta pública llega a él.`);
       return;
     }
     default:

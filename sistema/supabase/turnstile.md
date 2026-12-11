@@ -158,14 +158,13 @@ si va en el lugar de la del sitio, el servicio se la daría a cualquiera.
 
 Con la función desplegada, el paso 2 hecho y `app.coddvisor.com` andando:
 
-- **Que la función llega a la base y a Supabase Auth, y que Supabase revisa la
-  prueba.** Corra otra vez «Desplegar el servicio». Su último paso entra con
-  contraseña por `app.coddvisor.com` con una prueba inventada y tiene que
-  terminar con «Listo: por el Worker, la función llega a la base y a Supabase
-  Auth, que revisa la prueba de Turnstile». Si muestra el aviso de que Supabase
-  Auth no revisó la prueba, vuelva al paso 2. Desde la página no se nota la
-  diferencia, porque la página siempre manda una prueba buena. Que aparezca el
-  recuadro no prueba nada de esto.
+- Desde el 11-dic-2026 las pantallas de entrar están retiradas
+  (`arquitectura/propuestas/retirar-la-entrada-vieja.md`): ninguna página pide
+  la prueba, y «Desplegar el servicio» ya no comprueba si Supabase la revisa.
+  Lo que sigue en esta sección describe cómo se comprobaba mientras existían.
+- **Que la función llegaba a Supabase Auth, y que Supabase revisaba la
+  prueba.** Hasta el 11-dic-2026, el último paso de «Desplegar el servicio»
+  entraba con contraseña por `app.coddvisor.com` con una prueba inventada.
 - Abra `https://app.coddvisor.com/entrar/` en el celular. Debajo de la
   contraseña aparece el recuadro de Cloudflare y se marca solo.
 - En Cloudflare, **Turnstile → Coddvisor app → Analytics** (cifras) muestra las

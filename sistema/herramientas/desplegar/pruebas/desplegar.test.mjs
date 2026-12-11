@@ -7,7 +7,8 @@ import assert from 'node:assert/strict';
 import { existsSync, readFileSync } from 'node:fs';
 import { describe, test } from 'node:test';
 import { leerConfiguracion, VARIABLES, VARIABLES_DE_LA_COMUNIDAD } from '../../../aplicaciones/servicio/configuracion.ts';
-import { VARIABLES as DEL_WORKER } from '../../../aplicaciones/repartidor/publico.ts';
+import { API_RETIRADA, ERRORES as ERRORES_DEL_WORKER, PREFIJO_DE_LAS_COOKIES, VARIABLES as DEL_WORKER } from '../../../aplicaciones/repartidor/publico.ts';
+import { CAMINOS as CAMINOS_DE_LA_COMUNIDAD } from '../../../aplicaciones/servicio/comunidad/paginas.ts';
 import { configuracionDeWrangler, SISTEMA } from '../../repartidor/despliegue.ts';
 import {
   COMPROBACION, COMPROBACION_POR_EL_REPARTIDOR, DEL_ENTORNO, FUNCION, NUNCA_LOS_CARGA_EL_FLUJO, SECRETOS_QUE_CARGA_EL_FLUJO, SECRETOS_QUE_DEBEN_ESTAR, SUPABASE,
@@ -152,6 +153,12 @@ describe('lo que lee cada orden', () => {
     const sinLaLlave = Object.fromEntries(Object.entries(bueno).filter(([nombre]) => !SECRETOS_QUE_CARGA_EL_FLUJO.includes(nombre)));
     assert.deepEqual(revisarElProyecto({ [DEL_ENTORNO.proyecto]: PROYECTO, [DEL_ENTORNO.region]: REGION }).faltas, []);
     assert.deepEqual(revisarLaComprobacion({ [DEL_ENTORNO.proyecto]: PROYECTO, [DEL_ENTORNO.region]: REGION, [VARIABLES.origenDelPanel]: 'https://app.ejemplo.test' }).faltas, []);
+    // El origen de la comunidad es opcional; si está, se lee como lo lee el servicio.
+    const conComunidad = revisarLaComprobacion({ [DEL_ENTORNO.proyecto]: PROYECTO, [DEL_ENTORNO.region]: REGION, [VARIABLES.origenDelPanel]: 'https://app.ejemplo.test', [VARIABLES_DE_LA_COMUNIDAD.origen]: 'https://comunidad.ejemplo.test' });
+    assert.deepEqual(conComunidad.faltas, []);
+    assert.equal(conComunidad.comunidad, 'https://comunidad.ejemplo.test');
+    assert.equal(revisarLaComprobacion({ [DEL_ENTORNO.proyecto]: PROYECTO, [DEL_ENTORNO.region]: REGION, [VARIABLES.origenDelPanel]: 'https://app.ejemplo.test' }).comunidad, null);
+    assert.ok(revisarLaComprobacion({ [VARIABLES_DE_LA_COMUNIDAD.origen]: 'http://comunidad.ejemplo.test/x' }).faltas.some((f) => f.includes(VARIABLES_DE_LA_COMUNIDAD.origen)));
     // Revisar y guardar sí la piden.
     assert.ok(revisarVariables(sinLaLlave).faltas.some((f) => SECRETOS_QUE_CARGA_EL_FLUJO.some((nombre) => f.includes(nombre))));
   });
@@ -256,55 +263,106 @@ describe('la comprobación después de desplegar', () => {
   });
 });
 
-describe('la comprobación por el Worker: la base y Supabase Auth', () => {
+// Hasta el 11-dic-2026 esta comprobación entraba con contraseña por /api del
+// panel y probaba también Supabase Auth. Desde que se retiró la entrada vieja
+// (arquitectura/propuestas/retirar-la-entrada-vieja.md), la base se prueba por
+// una página de la comunidad, y Supabase Auth ya no se prueba por el Worker.
+describe('la comprobación por el Worker: la base, por la comunidad, y /api del panel retirada', () => {
   const ORIGEN = 'https://app.ejemplo.test';
+  const COMUNIDAD_ = 'https://comunidad.ejemplo.test';
   const C = COMPROBACION_POR_EL_REPARTIDOR;
-  const respuesta = (estado, cuerpo, region = REGION) => new Response(JSON.stringify(cuerpo), { status: estado, headers: region === null ? {} : { [SUPABASE.regionEnQueCorrio]: region } });
+  const json = (estado, cuerpo, region = null) => new Response(JSON.stringify(cuerpo), { status: estado, headers: { 'content-type': 'application/json; charset=utf-8', ...(region === null ? {} : { [SUPABASE.regionEnQueCorrio]: region }) } });
+  const html = (estado, region = REGION) => new Response('<!doctype html>', { status: estado, headers: { 'content-type': 'text/html; charset=utf-8', ...(region === null ? {} : { [SUPABASE.regionEnQueCorrio]: region }) } });
+  const retirada = () => json(C.panel.estado, { error: C.panel.error });
   const sinPrisa = async () => {};
   const callado = () => {};
-  const con = (pedir) => comprobarPorElRepartidor({ origen: ORIGEN, region: REGION, dormir: sinPrisa, informar: callado, pedir });
+  const con = (pedir, comunidad = COMUNIDAD_) => comprobarPorElRepartidor({ origen: ORIGEN, comunidad, region: REGION, dormir: sinPrisa, informar: callado, pedir });
+  /** Responde la comunidad y el panel por separado, y anota lo que se pidió. */
+  const worker = ({ comunidad = () => html(200), panel = retirada } = {}) => {
+    const pedidos = [];
+    const pedir = async (direccion, init) => {
+      pedidos.push({ direccion, init });
+      return direccion.startsWith(COMUNIDAD_) ? comunidad() : panel();
+    };
+    return { pedidos, pedir };
+  };
 
-  test('entra con contraseña por el panel, como una persona, con un correo que no es de nadie', async () => {
-    let visto = null;
-    const r = await con(async (direccion, init) => { visto = { direccion, init }; return respuesta(400, { error: 'captcha' }); });
-    assert.deepEqual(r, { estado: 400, region: REGION, proteccion: true });
-    assert.equal(visto.direccion, `${ORIGEN}${C.ruta}`);
-    assert.equal(visto.init.method, 'POST');
-    assert.equal(visto.init.headers.origin, ORIGEN);
-    const cuerpo = JSON.parse(visto.init.body);
-    assert.deepEqual(Object.keys(cuerpo).sort(), ['captcha', 'contrasena', 'correo']);
-    assert.match(cuerpo.correo, /@example\.com$/);
-    // No lleva el secreto del Worker ni una IP: eso lo pone el Worker.
-    assert.deepEqual(Object.keys(visto.init.headers).sort(), ['content-type', 'origin']);
+  test('pide la página de la comunidad que lee la base, con una cookie de Coddvisor para no recibirla de lo guardado, y /api del panel, sin secretos', async () => {
+    const w = worker();
+    const r = await con(w.pedir);
+    assert.deepEqual(r, { region: REGION, cortada: true, avisos: [] });
+    assert.deepEqual(w.pedidos.map((p) => `${p.init.method} ${p.direccion}`), [`GET ${COMUNIDAD_}${C.comunidad.ruta}`, `GET ${ORIGEN}${C.panel.ruta}`]);
+    const [comunidad, panel] = w.pedidos;
+    assert.ok(comunidad.init.headers.cookie.startsWith(PREFIJO_DE_LAS_COOKIES), 'el Worker no sirve de lo guardado a quien trae una cookie de Coddvisor');
+    for (const p of w.pedidos) {
+      assert.equal(p.init.redirect, 'manual');
+      // No lleva el secreto del Worker, una IP ni la región: eso lo pone el Worker.
+      assert.deepEqual(Object.keys(p.init.headers).filter((n) => n.startsWith('x-')), []);
+    }
+    assert.equal(panel.init.headers.accept, 'application/json');
+    // La ruta lee la base: la de los espacios de la comunidad, abierta o cerrada.
+    assert.equal(C.comunidad.ruta, CAMINOS_DE_LA_COMUNIDAD.espacios);
+    assert.deepEqual(C.comunidad.estados, [200, 404]);
   });
 
-  test('si Supabase Auth no revisa la prueba, pasa, pero avisa que falta su protección', async () => {
-    const r = await con(async () => respuesta(401, { error: 'credenciales' }));
-    assert.equal(r.proteccion, false);
+  test('la comunidad cerrada también lee la base: 404 como página pasa', async () => {
+    const r = await con(worker({ comunidad: () => html(404) }).pedir);
+    assert.equal(r.region, REGION);
   });
 
-  test('un 500 es la base o Auth que no responden: falla en seguida y dice qué revisar, sin esperar', async () => {
+  test('un 500 de la comunidad es la base que no responde: falla en seguida y dice qué revisar', async () => {
     let veces = 0;
-    await assert.rejects(con(async () => { veces += 1; return respuesta(500, { error: 'interno' }); }), /Migraciones a la base real.*Contraseña de la entrada.*verify-full/s);
+    await assert.rejects(con(worker({ comunidad: () => { veces += 1; return html(500); } }).pedir), /no llega a la base.*Migraciones a la base real.*Contraseña de la entrada.*verify-full/s);
     assert.equal(veces, 1);
   });
 
   test('un 403 de la puerta es el Worker con otro secreto', async () => {
-    await assert.rejects(con(async () => respuesta(403, { error: 'sin_repartidor' })), /«nuevo»/);
+    await assert.rejects(con(worker({ comunidad: () => json(403, { error: 'sin_repartidor' }, REGION) }).pedir), /«nuevo»/);
+  });
+
+  test('una respuesta en JSON es el servicio que no atiende la comunidad o el Worker que no conoce su dirección', async () => {
+    await assert.rejects(con(worker({ comunidad: () => json(404, { error: 'no_existe' }) }).pedir), /no atiende la comunidad.*CODDVISOR_COMUNIDAD_ORIGEN/s);
   });
 
   test('falla si el Worker pidió otra región', async () => {
-    await assert.rejects(con(async () => respuesta(400, { error: 'captcha' }, 'us-east-1')), /el Worker pide otra región/);
+    await assert.rejects(con(worker({ comunidad: () => html(200, 'us-east-1') }).pedir), /el Worker pide otra región/);
   });
 
   test('vuelve a intentar si no respondió o respondió 503, y se rinde después de los intentos', async () => {
     let veces = 0;
-    const r = await con(async () => { veces += 1; if (veces === 1) throw new Error('sin red'); return veces === 2 ? respuesta(503, {}) : respuesta(400, { error: 'captcha' }); });
-    assert.equal(r.estado, 400);
+    const r = await con(worker({ comunidad: () => { veces += 1; if (veces === 1) throw new Error('sin red'); return veces === 2 ? html(503, null) : html(200); } }).pedir);
+    assert.equal(r.region, REGION);
     assert.equal(veces, 3);
     veces = 0;
-    await assert.rejects(con(async () => { veces += 1; return respuesta(503, {}); }), /dominio/);
+    await assert.rejects(con(worker({ comunidad: () => { veces += 1; return html(503, null); } }).pedir), /dominio/);
     assert.equal(veces, C.intentos);
+  });
+
+  test('con el Worker de antes del corte, /api del panel llega a la función: lo dice como aviso, sin rojo, porque el repartidor publica después', async () => {
+    const r = await con(worker({ panel: () => json(401, { error: 'sin_sesion' }, REGION) }).pedir);
+    assert.equal(r.cortada, false);
+    assert.equal(r.avisos.length, 1);
+    assert.match(r.avisos[0], /todavía lleva .*\/api a la función.*Desplegar el repartidor/s);
+  });
+
+  test('/api del panel que no responde ni retirada ni desde la función falla y dice qué revisar', async () => {
+    await assert.rejects(con(worker({ panel: () => json(404, { error: 'no_existe' }) }).pedir), /tenía que responder 410 «no_disponible».*pasos 6 y 7/s);
+    await assert.rejects(con(worker({ panel: () => new Response('<html>desafío</html>', { status: 403, headers: { 'content-type': 'text/html' } }) }).pedir), /pruebe que es una persona/);
+  });
+
+  test('sin la comunidad, no hay página que lea la base por el Worker: no la pide, y lo dice como aviso', async () => {
+    const w = worker();
+    const r = await con(w.pedir, null);
+    assert.deepEqual(w.pedidos.map((p) => p.direccion), [`${ORIGEN}${C.panel.ruta}`]);
+    assert.equal(r.region, null);
+    assert.equal(r.avisos.length, 1);
+    assert.match(r.avisos[0], /no comprobó que la función llegue a la base/);
+    assert.ok(r.avisos[0].includes(VARIABLES_DE_LA_COMUNIDAD.origen));
+  });
+
+  test('el 410 que espera es el que responde el Worker', () => {
+    assert.equal(C.panel.estado, API_RETIRADA.estado);
+    assert.equal(C.panel.error, ERRORES_DEL_WORKER.noDisponible);
   });
 });
 
@@ -417,6 +475,8 @@ describe('el flujo que despliega', () => {
     const ultimo = desplegar.slice(desplegar.indexOf('Comprobar la puerta'));
     assert.ok(!ultimo.includes('SUPABASE_ACCESS_TOKEN'));
     assert.match(ultimo, new RegExp(`${VARIABLES.origenDelPanel}: \\$\\{\\{ vars\\.${VARIABLES.origenDelPanel} \\}\\}`));
+    // Y el de la comunidad: por ella prueba que la función llega a la base por el Worker.
+    assert.match(ultimo, new RegExp(`${VARIABLES_DE_LA_COMUNIDAD.origen}: \\$\\{\\{ vars\\.${VARIABLES_DE_LA_COMUNIDAD.origen} \\}\\}`));
     // Las entradas de quien lo corre no se pegan al texto de una orden.
     assert.ok(!/run:.*\$\{\{/.test(texto));
   });

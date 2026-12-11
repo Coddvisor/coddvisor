@@ -357,20 +357,16 @@ describe("lo que ve quien lee cuando el Worker no trae la página", () => {
     assert.ok(m.anotado.some((a) => a.includes(AVISOS_DE_LA_COMUNIDAD.demasiados)), m.anotado.join("\n"));
   });
 
-  it("en el panel, el freno y la falla siguen siendo JSON: su pantalla los traduce", async () => {
-    const frenado = await montar({ frenoDeLaApi: freno(0) }).pedir("/api/negocios", ip, APP);
-    assert.equal(frenado.status, 429);
-    assert.deepEqual(await frenado.json(), { error: ERRORES.demasiados });
-    const caida = await montar({ funcionCaida: true }).pedir("/api/negocios", {}, APP);
-    assert.equal(caida.status, 502);
-    assert.deepEqual(await caida.json(), { error: ERRORES.interno });
-    // Y la falla de Supabase pasa tal cual, como antes: el aviso es solo de la comunidad.
-    const m = montar({ respuesta: () => new Response('{"code":"BOOT_ERROR"}', { status: 503, headers: { "content-type": "application/json" } }) });
-    const deSupabase = await m.pedir("/api/negocios", {}, APP);
-    assert.equal(deSupabase.status, 503);
-    assert.equal(deSupabase.headers.get("content-type"), "application/json");
-    assert.deepEqual(await deSupabase.json(), { code: "BOOT_ERROR" });
-    assert.equal(m.archivos.length, 0);
+  // Hasta el 11-dic-2026, el freno y la falla de /api del panel salían en JSON, para
+  // que su pantalla los tradujera. Desde que /api del panel se retiró, no pasa por el
+  // freno ni llega a la función: responde siempre lo mismo, también en JSON.
+  it("en el panel, /api no pasa por el freno ni por la función: responde retirada, en JSON y sin los avisos de la comunidad", async () => {
+    for (const m of [montar({ frenoDeLaApi: freno(0) }), montar({ funcionCaida: true })]) {
+      const r = await m.pedir("/api/negocios", ip, APP);
+      assert.equal(r.status, 410);
+      assert.deepEqual(await r.json(), { error: ERRORES.noDisponible });
+      assert.equal(m.pedidos.length + m.archivos.length, 0);
+    }
   });
 });
 
@@ -642,16 +638,18 @@ describe("las direcciones que atiende", () => {
     assert.equal(r.status, 404);
     assert.equal(m.pedidos.length, 0);
     assert.ok(m.anotado.some((a) => a.includes(VARIABLES.comunidad)), m.anotado.join("\n"));
-    const api = await m.pedir("/api/negocios", {}, APP);
-    assert.equal(api.status, 200);
-    assert.equal((m.pedidos[0] as Request).url, `${FUNCION}/api/negocios`);
+    // El panel sigue: su raíz lleva a la espera, y su /api responde retirada como siempre.
+    assert.equal((await m.pedir("/", {}, APP)).status, 303);
+    assert.equal((await m.pedir("/api/negocios", {}, APP)).status, 410);
+    assert.equal(m.pedidos.length, 0);
   });
 
   it("si su variable dice la dirección del panel, no atiende la comunidad: el panel sigue entero, y lo anota cuando llega un pedido a la comunidad", async () => {
     const m = montar({ comunidad: PANEL, respuesta: () => Response.json({ ok: true }) });
     assert.equal((await m.pedir("/", {}, APP)).status, 303);
-    await m.pedir("/api/negocios", {}, APP);
-    assert.equal((m.pedidos[0] as Request).url, `${FUNCION}/api/negocios`);
+    assert.equal((await m.pedir("/api/negocios", {}, APP)).status, 410);
+    assert.equal((await m.pedir("/pronto/", {}, APP)).status, 200);
+    assert.equal(m.pedidos.length, 0);
     assert.equal(m.anotado.length, 0);
     assert.equal((await m.pedir("/espacios")).status, 404);
     assert.ok(m.anotado.some((a) => a.includes(VARIABLES.comunidad) && a.includes(VARIABLES.panel)), m.anotado.join("\n"));
@@ -696,7 +694,7 @@ describe("las direcciones que atiende", () => {
 });
 
 describe("el panel, con el Worker delante de todo", () => {
-  it("la raíz de app lleva a entrar, solo con cifrado", async () => {
+  it("la raíz de app lleva a la página de espera, solo con cifrado", async () => {
     const m = montar();
     const r = await m.pedir("/", {}, APP);
     assert.equal(r.status, 303);
@@ -704,13 +702,14 @@ describe("el panel, con el Worker delante de todo", () => {
     assert.equal(r.headers.get("strict-transport-security"), SOLO_CON_CIFRADO["strict-transport-security"]);
   });
 
-  it("una página del panel sigue saliendo de los archivos fijos, y /api de la función, sin el camino de la comunidad ni su tipo", async () => {
+  it("una página del panel sigue saliendo de los archivos fijos, y /api del panel ya no llega a la función, ni con el camino de la comunidad", async () => {
     const m = montar({ respuesta: () => new Response("{}", { headers: { "content-type": "application/json", [ENCABEZADOS.tipo]: "html" } }) });
-    await m.pedir("/entrar/", {}, APP);
+    await m.pedir("/pronto/", {}, APP);
     const api = await m.pedir("/api/negocios", {}, APP);
     assert.equal(m.archivos.length, 1);
-    assert.equal((m.pedidos[0] as Request).url, `${FUNCION}/api/negocios`);
-    assert.equal(api.headers.get("content-type"), "application/json");
+    assert.equal(m.pedidos.length, 0);
+    assert.equal(api.status, 410);
+    assert.equal(api.headers.get("content-type"), "application/json; charset=utf-8");
   });
 });
 
