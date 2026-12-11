@@ -70,6 +70,13 @@ no pedir nada de fábrica.)
   venta cobra S/ 30 y el descuento queda anotado a su nombre.
 - Dado una venta de S/ 100, cuando se le da 10 % a toda la venta, entonces
   cobra S/ 90 y cada prenda guarda su parte del descuento.
+- Dado una blusa de S/ 59.90, cuando se le da 10 %, entonces el descuento es
+  de S/ 5.99, con el redondeo del núcleo, y la blusa cobra S/ 53.91.
+- Dado tres prendas de S/ 10 y S/ 1 de descuento a toda la venta, entonces el
+  descuento se reparte sin perder céntimos y suma exactamente S/ 1.00
+  (RNF-INT-03).
+- Dado un polo de S/ 35, cuando alguien intenta darle S/ 40 de descuento,
+  entonces el sistema no lo deja: una prenda no se vende por menos de cero.
 - Dado un vendedor con tope de 10 % (ola 6), cuando da 10 %, entonces la venta
   sigue sin pedir nada.
 - Dado que el mismo vendedor da 15 % (ola 6), entonces el sistema aplica la
@@ -77,7 +84,7 @@ no pedir nada de fábrica.)
 
 ## RF-VEN-04 Autorización configurable al milímetro
 
-Ola: 6
+Ola: 1 y 6
 
 **La regla.** Cuatro acciones pueden pedir autorización: pasar el tope de
 descuento, anular, dejar saldo por cobrar y devolver. Para cada una, el dueño
@@ -89,7 +96,8 @@ pedido de la fundadora: antes, pasar el tope de descuento y anular pedían
 desde el primer día el PIN del encargado de sede, y toda autorización era con
 PIN. Ahora ninguna se pide hasta que el dueño la prende, como dice EX-27 en
 `../bases/04-experiencia.md`. Cambio del 10-dic-2026, decisión de la
-fundadora: antes era de la ola 1. En la ola 1 nada pide autorización.)
+fundadora: antes era de la ola 1. En la ola 1 nada pide autorización: todo
+se hace y queda anotado a nombre de quien lo hizo. Pedirla es de la ola 6.)
 
 **De fábrica.** Ninguna de las cuatro pide autorización, y el PIN de quien
 autoriza está apagado. Dejar saldo por cobrar sigue sin pedir permiso
@@ -97,6 +105,9 @@ autoriza está apagado. Dejar saldo por cobrar sigue sin pedir permiso
 
 **Casos que cubre su prueba:**
 
+- Dado la ola 1, entonces el panel de reglas no ofrece pedir autorización, y
+  descontar, anular, fiar y devolver se hacen sin pedir nada y quedan
+  anotados con el nombre de quien lo hizo.
 - Dado la regla de fábrica, cuando un vendedor anula, entonces anula sin pedir
   nada y la anulación queda registrada con su nombre.
 - Dado que el dueño prendió la autorización del encargado para anular, cuando
@@ -150,7 +161,7 @@ efectivo, Yape y Plin. El dueño los cambia en el panel de reglas (RF-REG-01).
 
 ## RF-VEN-06 Estado del cobro por billetera o transferencia
 
-Ola: 6
+Ola: 1 y 6
 
 **La regla.** Un cobro por un medio que pide el número de operación (una
 billetera o una transferencia, RF-CAJ-01) queda «cobrado al registrar» o «por
@@ -170,7 +181,9 @@ cada medio de cobro: el dueño lo cambia en el panel de reglas (RF-REG-01).
 
 **Casos que cubre su prueba:**
 
-- Dado la regla de fábrica, cuando el cliente paga S/ 120 por Yape y el vendedor
+- Dado la ola 1, cuando el cliente paga S/ 250 por Yape, entonces el cobro
+  queda cobrado al registrar, sin pedir número de operación.
+- Dado la regla de fábrica (ola 6), cuando el cliente paga S/ 120 por Yape y el vendedor
   anota la operación 123456, entonces la venta queda cobrada.
 - Dado la regla de fábrica, cuando el cliente paga S/ 250 por Yape, entonces el
   cobro queda «por confirmar» hasta que alguien confirme que el pago llegó.
@@ -186,16 +199,18 @@ cada medio de cobro: el dueño lo cambia en el panel de reglas (RF-REG-01).
 
 ## RF-VEN-07 Venta con saldo por cobrar (fiado)
 
-Ola: 1
+Ola: 1 y 6
 
 **La regla.** Una venta puede quedar con saldo por cobrar, con fecha de pago y
 sin interés. El saldo se cobra después, en uno o varios pagos. El dueño puede
-ponerle a cada cliente un límite de saldo.
+ponerle a cada cliente un límite de saldo. En la ola 1, pasar el límite solo
+avisa. Desde la ola 6, el dueño puede elegir que pasarlo, o dejar saldo por
+cobrar, pida autorización (RF-VEN-04). (Cambio del 10-dic-2026, decisión de la fundadora: antes, todo era de la ola 1.)
 
-**De fábrica.** Dejar saldo por cobrar no pide permiso; el dueño puede exigir
-autorización. El límite de saldo por cliente está apagado; si el dueño lo
-enciende y una venta lo pasa, el sistema avisa o pide permiso, según elija el
-dueño. Todo se cambia en el panel de reglas (RF-REG-01).
+**De fábrica.** Dejar saldo por cobrar no pide permiso. El límite de saldo por
+cliente está apagado; si el dueño lo enciende y una venta lo pasa, el sistema
+avisa. Desde la ola 6, el dueño puede exigir autorización. Todo se cambia en
+el panel de reglas (RF-REG-01).
 
 **Casos que cubre su prueba:**
 
@@ -210,8 +225,9 @@ dueño. Todo se cambia en el panel de reglas (RF-REG-01).
   cuentan en lo cobrado del día en que se cobran, y en su caja si el negocio
   la usa.
 - Dado un cliente con límite de S/ 300 y S/ 250 de saldo, cuando una venta lo
-  deja en S/ 400, entonces el sistema avisa o pide permiso, según la regla del
-  dueño.
+  deja en S/ 400, entonces el sistema avisa y la venta sigue (ola 1).
+- Dado que el dueño eligió pedir permiso al pasar el límite (ola 6), cuando
+  una venta lo pasa, entonces pide la autorización de RF-VEN-04.
 
 ## RF-VEN-08 Una venta cobrada no se edita
 
@@ -250,7 +266,7 @@ guardada sin red lleva una marca de «hora estimada».
 
 ## RF-VEN-10 Anotar para después
 
-Ola: 6
+Ola: 1 y 6
 
 **La regla.** Sin red, un ingreso de mercadería, un ajuste, un cambio, una
 devolución o una anulación se anotan en el aparato. La nota no mueve stock ni
@@ -264,7 +280,10 @@ dice en palabras, y vender sigue funcionando (RF-VEN-09). (Cambio del
 
 **Casos que cubre su prueba:**
 
-- Dado un cambio de talla M por L sin internet, cuando el cajero lo anota,
+- Dado la ola 1 y ninguna conexión, cuando alguien quiere anular, devolver,
+  cambiar, ingresar mercadería o ajustar stock, entonces la pantalla dice que
+  necesita internet para eso, y vender sigue funcionando.
+- Dado un cambio de talla M por L sin internet (ola 6), cuando el cajero lo anota,
   entonces queda en el aparato una nota visible con lo que entregó y lo que
   recibió.
 - Dado que vuelve la red, entonces la nota aparece para completarse como reverso
@@ -304,8 +323,8 @@ se anula, se devuelve o se cambia (RF-REV-01), o se corrige un cobro mal
 registrado (RF-REV-05). Una venta anulada o devuelta sigue en la lista, con lo
 que le pasó. Es lo primero que reemplaza al cuaderno: ver lo que se vendió.
 
-**De fábrica.** Quien vende ve sus ventas; el dueño y el encargado ven todas
-las de su alcance (RF-NEG-05).
+**De fábrica.** Quien vende ve sus ventas; el dueño y el contador ven todas, y
+el encargado, las de su sede (RF-NEG-05).
 
 **Casos que cubre su prueba:**
 

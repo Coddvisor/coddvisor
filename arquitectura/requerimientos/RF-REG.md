@@ -34,7 +34,7 @@ cambia el dueño. El encargado de sede ve el panel, pero no lo cambia.
 | Cobro por un medio que pide número de operación | Cobrado al registrar; por Yape o Plin, desde S/ 200 queda por confirmar | RF-VEN-06 | Ola 6 |
 | Monto desde el que un cobro queda por confirmar, en cada medio que pide número de operación | S/ 200 en Yape y en Plin | RF-VEN-06 | Ola 6 |
 | Venta con saldo por cobrar | Con fecha y sin permiso | RF-VEN-07 |  |
-| Límite de saldo por cliente | Apagado; si se enciende y una venta lo pasa, avisa o pide permiso | RF-VEN-07 |  |
+| Límite de saldo por cliente | Apagado; si se enciende y una venta lo pasa, avisa | RF-VEN-07 | Pedir permiso, ola 6 |
 | Número de la boleta de talonario | Apagado | RF-TRI-04 |  |
 | Aviso de régimen | Solo al dueño | RF-TRI-05 |  |
 | Medidor del régimen: a quién más le llega y en qué porcentaje avisa | Solo al dueño; avisa al 80 % | RF-TRI-07 |  |
@@ -83,7 +83,12 @@ responde pocas preguntas en palabras de dueño, una por cada cosa («¿Quiere
 saber cuántas prendas le quedan?»), y con sus respuestas se enciende lo que
 pidió; puede saltarlas y todo queda apagado. Después lo cambia cuando quiera en
 el panel de reglas. Apagar algo no borra nada: lo guardado se conserva y
-vuelve a verse al encenderlo. Cada interruptor es un dato con fecha, como toda
+vuelve a verse al encenderlo. El stock que se apagó no siguió las ventas, así
+que al encenderlo de nuevo se cuenta otra vez (RF-CAT-08). Apagar la talla y
+el color no quita las variantes de los modelos que ya las tienen: se siguen
+vendiendo por talla y color, y solo los modelos nuevos nacen sin variantes.
+Cargar una hoja de cálculo con stock o con tallas y colores (RF-CAT-03)
+ofrece encender lo que hace falta. Cada interruptor es un dato con fecha, como toda
 regla (RF-REG-01), y lo que se hizo antes de un cambio conserva lo que regía.
 Es lo que hace que una persona que nunca usó un sistema deje el cuaderno sin
 complicarse. (Requerimiento nuevo del 10-dic-2026, decisión de la fundadora.)
@@ -100,9 +105,15 @@ vende sin contar stock, sin costo y sin abrir caja. Las cambia el dueño.
   y puede vender en seguida.
 - Dado la caja apagada, entonces ninguna pantalla pide abrirla ni cerrarla, y
   las reglas de la caja no aparecen en el panel.
-- Dado el stock encendido con movimientos, cuando la dueña lo apaga y lo
-  vuelve a encender, entonces los movimientos siguen ahí y el stock vuelve a
-  verse.
+- Dado el stock encendido con movimientos, cuando la dueña lo apaga, vende 5
+  polos y lo vuelve a encender, entonces los movimientos de antes siguen ahí,
+  y el sistema le pide contar cada prenda antes de mostrar un saldo.
+- Dado un modelo con tallas y colores, cuando la dueña apaga la talla y el
+  color, entonces ese modelo se sigue vendiendo por talla y color, y el
+  siguiente modelo que crea nace sin variantes.
+- Dado la talla y el color apagados, cuando la dueña carga una hoja con una
+  columna de talla, entonces el sistema le ofrece encenderlos antes de
+  guardar.
 - Dado que la dueña enciende la caja a mediodía, entonces las ventas de la
   mañana no quedan en ninguna caja, y las siguientes sí, desde que la abre.
 - Dado un ayudante, cuando abre el panel de reglas, entonces no puede cambiar

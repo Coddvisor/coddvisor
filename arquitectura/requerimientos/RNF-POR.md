@@ -40,8 +40,8 @@ viven en el núcleo compartido, nunca en una pantalla.
 Ola: 1
 
 **La regla.** Desde la ola 1, cada función está en la web y en la app. Las dos
-se construyen a la vez, con su propia gente, y ninguna espera a la otra.
-Salen al público juntas: ninguna función se publica en una sin la otra.
+se construyen a la vez, y ninguna espera a la otra. Salen al público juntas:
+ninguna función se publica en una sin la otra.
 (Cambio del 10-dic-2026, decisión de la fundadora: antes, cada función tenía
 que estar en las dos, pero no se decía que se construyeran a la vez ni que
 salieran juntas.)

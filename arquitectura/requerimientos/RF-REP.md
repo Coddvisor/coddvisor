@@ -132,7 +132,7 @@ cobrar (RF-VEN-07) también cuenta. La pantalla de quien vende la muestra en
 su propia tarjeta (RF-CAJ-06): primero el texto, con cuánto le falta («Le
 faltan S/ 271.00 para su meta»), y
 después la barra, que acompaña al texto y nunca va sola (EX-21). Cuando la
-pasa, lo dice con texto.
+pasa, lo dice con texto. (Cambio del 10-dic-2026, decisión de la fundadora: antes, la mostraba la pantalla de la caja abierta.)
 
 **De fábrica.** Sin meta: la tarjeta no aparece. El dueño la pone, la cambia o
 la quita en el panel de reglas (RF-REG-01).
@@ -244,14 +244,15 @@ el aparato.
 Ola: 1
 
 **La regla.** Los reportes muestran las prendas que más se venden, por
-unidades y por soles, en el período que se elige con las píldoras Hoy, Semana
+unidades y por importe, en el período que se elige con las píldoras Hoy, Semana
 y Mes (RF-REP-04), y las que no se vendieron en los últimos días. Cada fila
 dice el nombre de la prenda y su cifra; con talla y color, se ve por modelo y,
 al tocarlo, por talla y color. Las devoluciones del período se restan. Ayuda a
 saber qué volver a comprar y qué rematar.
 
 **De fábrica.** Muestra las 10 primeras, y «sin vender» son las prendas que no
-se vendieron en 30 días. El dueño cambia los dos números en el panel de reglas
+se vendieron en 30 días; esa lista también muestra 10 y trae más solo al
+pedirlas, por partes. El dueño cambia los dos números en el panel de reglas
 (RF-REG-01). Quién lo ve sigue «Ver los reportes del día» (RF-NEG-05).
 
 **Casos que cubre su prueba:**
@@ -259,15 +260,15 @@ se vendieron en 30 días. El dueño cambia los dos números en el panel de regla
 - Dado 12 polos y 3 casacas vendidos en la semana, cuando la dueña elige
   Semana, entonces el polo va primero por unidades.
 - Dado que las 3 casacas suman S/ 360 y los 12 polos S/ 300, cuando elige ver
-  por soles, entonces la casaca va primero.
+  por importe, entonces la casaca va primero.
 - Dado un polo vendido y devuelto en la misma semana, entonces no cuenta en la
   semana.
 - Dado una blusa que no se vende desde hace 31 días, entonces aparece entre las
   que no se vendieron.
 - Dado un negocio que usa talla y color, cuando toca el polo, entonces ve cuánto
   se vendió de cada talla y color.
-- Dado un negocio con 5 mil prendas, entonces la lista no trae más de las que
-  muestra.
+- Dado un negocio con 5 mil prendas, entonces ni la lista de lo más vendido
+  ni la de lo que no se vende traen más de las que muestran.
 
 ## RF-REP-09 La ganancia del mes
 
@@ -293,6 +294,8 @@ empieza el día 1.
   dice que en el mes le quedaron S/ 2,140.00.
 - Dado S/ 1,982 que le quedaron el mes anterior, entonces dice que sube 8 %
   frente a ese mes.
+- Dado un mes anterior sin ventas o con pérdida, entonces no muestra un
+  porcentaje: dice cuánto le quedó en cada mes.
 - Dado gastos de S/ 600 en alquiler y S/ 260 en pasajes, entonces la tarjeta de
   gastos los muestra por categoría.
 - Dado gastos mayores que la ganancia, entonces dice cuánto perdió en el mes,

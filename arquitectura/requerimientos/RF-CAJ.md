@@ -42,7 +42,8 @@ agregar medios, pero no apagarlos ni ordenarlos.)
 tienda nace con tres, prendidos y en este orden: efectivo, que cae en la caja;
 Yape y Plin, que caen en la cuenta del dueño, piden el número de operación y
 quedan por confirmar desde S/ 200 (RF-VEN-06). Eso último es de la ola 6: en
-la ola 1, Yape y Plin quedan cobrados al registrar, sin número de operación. La transferencia, la tarjeta u
+la ola 1, Yape y Plin quedan cobrados al registrar, sin número de operación.
+(Cambio del 10-dic-2026, decisión de la fundadora: el número de operación y el cobro por confirmar eran de la ola 1.) La transferencia, la tarjeta u
 otro medio los agrega el dueño. Una plantilla de rubro puede sumar los suyos.
 El orden está propuesto.
 
@@ -105,8 +106,10 @@ fundadora: antes, toda tienda abría su caja.)
 Ola: 1
 
 **La regla.** Toda entrada o salida de efectivo de una caja abierta que no sea
-una venta lleva su motivo. Un gasto pagado con el efectivo de la caja es una
-de estas salidas, y su motivo es su categoría (RF-CAJ-08).
+una venta lleva su motivo. Un gasto o una compra pagados con el efectivo de la
+caja son de estas salidas, y su motivo es su categoría (RF-CAJ-08 y
+RF-CAJ-10). (Cambio del 10-dic-2026, decisión de la fundadora: antes, no se decía que un gasto
+fuera una salida de la caja.)
 
 **De fábrica.** Nada: es igual en toda tienda.
 
@@ -121,9 +124,11 @@ de estas salidas, y su motivo es su categoría (RF-CAJ-08).
 
 Ola: 1
 
-**La regla.** En un negocio que usa caja, la caja se cierra mostrando lo
-esperado, y la diferencia queda registrada. Un turno cerrado no se reabre: una corrección cae en el turno
-siguiente. Contar sin ver lo esperado evita ajustar la cuenta a lo esperado.
+**La regla.** En un negocio que lleva la caja (RF-CAJ-07), la caja se cierra
+mostrando lo esperado, y la diferencia queda registrada. Un turno cerrado no
+se reabre: una corrección cae en el turno siguiente. Contar sin ver lo
+esperado evita ajustar la cuenta a lo esperado. Después de registrar lo
+contado, quien puede ver la ganancia ve la del día (RF-REP-06). (Cambio del 10-dic-2026, decisión de la fundadora: antes, toda tienda cerraba su caja.)
 
 **De fábrica.** La tolerancia de diferencia es S/ 0.50 en efectivo. El cajero
 cuenta sin ver lo esperado, y el encargado sí lo ve. El dueño cambia las dos en
@@ -142,19 +147,25 @@ el panel de reglas (RF-REG-01); la segunda, por rol.
 
 ## RF-CAJ-05 Revisar el día con varias cajas
 
-Ola: 6
+Ola: 1 y 6
 
 **La regla.** El día de una sede se ve con todas sus cajas: lo esperado, lo
-contado y las diferencias. En la ola 1, cada sede tiene una sola caja, y los
-ayudantes que venden desde su celular venden en ella. (Cambio del
-10-dic-2026, decisión de la fundadora: antes era de la ola 1.)
+contado y las diferencias. En la ola 1, la pantalla usa una sola caja por
+sede, y los ayudantes que venden desde su celular venden en ella; agregar
+otra caja desde la pantalla y revisarlas juntas es de la ola 6. La estructura
+que admite varias cajas es de la ola 0 (RF-NEG-03). (Cambio del 10-dic-2026, decisión de la fundadora: antes era de la ola 1.)
 
 **De fábrica.** Nada: es igual en toda tienda.
 
 **Casos que cubre su prueba:**
 
-- Dado dos cajas en una sede, cuando el encargado revisa el día, entonces ve las
-  dos cajas con sus diferencias y el total.
+- Dado la ola 1 y una caja abierta, cuando dos ayudantes venden desde sus
+  celulares, entonces las dos ventas caen en esa caja, cada una a nombre de
+  quien la hizo.
+- Dado la ola 1, entonces ninguna pantalla ofrece agregar una segunda caja en
+  una sede.
+- Dado dos cajas en una sede (ola 6), cuando el encargado revisa el día,
+  entonces ve las dos cajas con sus diferencias y el total.
 - Dado una caja sin cerrar, entonces el día aparece como incompleto.
 
 ## RF-CAJ-06 El inicio de la caja
@@ -250,18 +261,20 @@ prendida.)
 Ola: 1
 
 **La regla.** El negocio anota lo que gasta: cuánto, en qué (su categoría),
-con qué pagó (efectivo, billetera, tarjeta o transferencia), el día y, si
-quiere, una nota. Las categorías nacen de fábrica y el dueño agrega las suyas.
+con qué pagó (uno de sus medios de cobro, RF-CAJ-01), el día y, si quiere, una
+nota. Las categorías nacen de fábrica y el dueño agrega las suyas.
 Un gasto pagado en efectivo con la caja abierta sale de esa caja
-(RF-CAJ-03). Lo gastado se resta en el resumen del día (RF-REP-07) y en la
-ganancia del mes (RF-REP-09). Un gasto anotado no se edita: se anula y se anota
-de nuevo, y los dos quedan registrados. Anotar un gasto funciona sin conexión,
-como vender.
+(RF-CAJ-03); con la caja prendida pero cerrada, o apagada, queda sin turno.
+Lo gastado se resta en el resumen del día (RF-REP-07) y en la ganancia del mes
+(RF-REP-09). El gasto, su asiento (RF-CON-01) y su salida de caja, si la hay,
+se guardan juntos o no se guarda nada (RNF-INT-01). Un gasto anotado no se
+edita: se anula y se anota de nuevo, y los dos quedan registrados. Anotar un
+gasto funciona sin conexión, como vender.
 
-**De fábrica.** Las categorías de fábrica son alquiler, luz y agua, internet y
-teléfono, pasajes, bolsas y empaques, sueldos y otros. La mercadería no es un
-gasto: es una compra (RF-CAJ-10). Son datos del país, no
-del programa. El dueño agrega, cambia de nombre o desactiva las suyas en el
+**De fábrica.** Las categorías de fábrica son datos de la plantilla del rubro
+y del país, no del programa. Para una tienda de ropa en el Perú: alquiler, luz
+y agua, internet y teléfono, pasajes, bolsas y empaques, sueldos y otros. La
+mercadería no es un gasto: es una compra (RF-CAJ-10). El dueño agrega, cambia de nombre o desactiva las suyas en el
 panel de reglas (RF-REG-01). Quién anota gastos sigue los roles (RF-NEG-05).
 
 **Casos que cubre su prueba:**
@@ -279,6 +292,10 @@ panel de reglas (RF-REG-01). Quién anota gastos sigue los roles (RF-NEG-05).
   en el siguiente gasto, sin tocar el programa (RNF-CFG-01).
 - Dado un gasto anotado sin conexión, entonces sube una sola vez cuando vuelve
   la red (RNF-DIS-02).
+- Dado la caja prendida pero cerrada, cuando se anota un gasto pagado en
+  efectivo, entonces queda sin turno y no cambia ninguna caja.
+- Dado un gasto, entonces su asiento se guarda junto con él, y si uno falla no
+  queda ninguno (RNF-INT-01).
 
 ## RF-CAJ-09 Gastos que se repiten
 
@@ -286,7 +303,7 @@ Ola: 1
 
 **La regla.** Un gasto que se repite, como el alquiler o la luz, se anota una
 vez con cada cuánto se repite y qué día. El sistema lo recuerda ese día, con su
-monto en soles, y la dueña lo confirma con un toque o lo cambia si pagó otra
+monto en la moneda del negocio, y la dueña lo confirma con un toque o lo cambia si pagó otra
 cifra. Nunca se anota solo: un gasto cuenta recién cuando alguien lo confirma,
 porque puede no haberse pagado.
 
@@ -309,7 +326,10 @@ porque puede no haberse pagado.
 Ola: 1
 
 **La regla.** Una compra de mercadería se anota aparte de los gastos: qué se
-compró, cuántas, cuánto costó en total, a quién, si quiere, y con qué se pagó.
+compró, una línea por prenda con su cantidad y su costo, o el total del lote,
+que se reparte como en RF-CAT-09; a quién, si quiere, y con qué medio se pagó
+(RF-CAJ-01). El nombre de a quién se compró, si es una persona, es un dato
+personal y se guarda aparte (RNF-PRI-01).
 No es un gasto: la mercadería se convierte en costo recién cuando se vende
 (RF-REP-01), por eso una compra no resta en la ganancia del mes (RF-REP-09).
 Sí es plata que sale, y se resta en el resumen del día (RF-REP-07) del medio
@@ -319,7 +339,11 @@ ganancia sin controlar stock, el costo por unidad de la compra pasa a ser el
 costo vigente de esa prenda. Si no lleva ninguna de las dos, la compra queda
 anotada con su monto y no cambia nada más. Una compra anotada no se edita: se
 anula y se anota de nuevo. Los reportes muestran las compras en su propia
-pestaña, aparte de los gastos. Pagada en efectivo con la caja abierta, sale
+pestaña, aparte de los gastos. La compra, su asiento (RF-CON-01), su stock y
+su salida de caja, si los hay, se guardan juntos o no se guarda nada
+(RNF-INT-01). Sin stock, el costo de cada prenda es el de su última compra;
+si después se prende el stock, rige el costo del ingreso de cada lote
+(RF-CAT-09) desde ese momento, y lo vendido antes conserva su costo congelado. Pagada en efectivo con la caja abierta, sale
 de esa caja (RF-CAJ-03).
 
 **De fábrica.** Nada: es igual en toda tienda. Quién anota compras sigue los
@@ -343,3 +367,7 @@ roles (RF-NEG-05).
   comprado, aparte de los gastos.
 - Dado una compra anotada sin conexión en un negocio que no controla stock,
   entonces sube una sola vez cuando vuelve la red (RNF-DIS-02).
+- Dado una compra de 10 polos y 5 blusas por S/ 300 en total, entonces el
+  total se reparte entre las líneas sin perder céntimos (RNF-INT-03).
+- Dado una compra, entonces su asiento se guarda junto con ella y con su stock,
+  o no se guarda nada (RNF-INT-01).

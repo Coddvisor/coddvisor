@@ -114,6 +114,7 @@ Ola: 0 y 1
 **La regla.** El stock de cada prenda guarda tres datos independientes: dónde
 está, de quién es y para quién está comprometida. La estructura es de la ola 0,
 y su uso, de la ola 1, solo en un negocio que controla stock (RF-REG-02).
+(Cambio del 10-dic-2026, decisión de la fundadora: antes, toda tienda usaba el stock.)
 
 **De fábrica.** Nada: es igual en toda tienda.
 
@@ -187,22 +188,23 @@ iguales, el resto va a la primera.)
 
 ## RF-CAT-10 Vender lo que el sistema dice que no hay
 
-Ola: 1
+Ola: 1 y 6
 
 **La regla.** En un negocio que controla stock, si el sistema dice que no hay
 stock pero la prenda está en la mano, la venta se registra y queda un aviso.
+Elegir que esa venta pida autorización es de la ola 6 (RF-VEN-04). (Cambio del 10-dic-2026, decisión de la fundadora: antes, solo valía en toda tienda y la autorización era de la ola 1.)
 
-**De fábrica.** La venta se registra con aviso. El dueño puede elegir «no
-permitir» en el panel de reglas (RF-REG-01), y entonces esa venta pide
-autorización.
+**De fábrica.** La venta se registra con aviso. Desde la ola 6, el dueño
+puede elegir «no permitir» en el panel de reglas (RF-REG-01), y entonces esa
+venta pide autorización.
 
 **Casos que cubre su prueba:**
 
 - Dado el polo M negro con stock cero, cuando el vendedor lo vende porque lo
   tiene en la mano, entonces la venta se cierra y queda un aviso en «Por
   resolver».
-- Dado que el dueño eligió «no permitir» en el panel de reglas, entonces esa
-  venta pide autorización.
+- Dado que el dueño eligió «no permitir» en el panel de reglas (ola 6),
+  entonces esa venta pide autorización.
 
 ## RF-CAT-11 Avisar lo que se está acabando
 
@@ -214,7 +216,8 @@ entra en «Se está acabando». La pantalla de quien vende lo muestra en su prop
 tarjeta (RF-CAJ-06), con
 una sola cifra: cuántas tallas y colores se están acabando en esa sede
 (EX-21). Al tocarla se ve la lista, cada una con lo que queda. Solo avisa:
-pedir y reponer es la reposición de la ola 3.
+pedir y reponer es la reposición de la ola 3. (Cambio del 10-dic-2026, decisión de la fundadora: antes, valía en toda tienda
+y la tarjeta era de la pantalla de la caja abierta.)
 
 **De fábrica.** Avisa cuando quedan 2 o menos de una talla y color. El dueño
 cambia el número o apaga el aviso en el panel de reglas (RF-REG-01).

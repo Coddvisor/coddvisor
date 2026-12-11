@@ -13,6 +13,8 @@ Ola: 1
 **La regla.** El cambio, la devolución y la anulación son una sola operación, el
 reverso de venta, que sigue las reglas de cada negocio. Se hace desde el
 historial de ventas (RF-VEN-12). En la ola 1 pide conexión (RF-VEN-10).
+(Cambio del 10-dic-2026, decisión de la fundadora: antes, sin red se anotaba para
+después.)
 
 **De fábrica.** Nada: es igual en toda tienda.
 
@@ -41,8 +43,12 @@ En la ola 2 se suma la nota de crédito, y en la ola 3, el vale.
 
 - Dado un cambio por una prenda S/ 20 más cara, entonces el cliente paga la
   diferencia con cualquier medio.
+- Dado un cambio por una prenda S/ 20 más barata, en la ola 1, entonces la
+  tienda devuelve los S/ 20 con cualquier medio o el cliente completa con otra
+  prenda.
 - Dado un cambio por una prenda S/ 20 más barata en una tienda que no devuelve
-  dinero, entonces el cliente completa con otra prenda. Desde la ola 3 también
+  dinero (desde la ola 6, RF-REV-04), entonces el cliente completa con otra
+  prenda. Desde la ola 3 también
   puede recibir un vale.
 - Dado un negocio que emite (ola 2), entonces el reverso genera la nota de
   crédito.
@@ -65,7 +71,7 @@ Ola: 1
 
 ## RF-REV-04 Reglas de devolución de cada tienda
 
-Ola: 6
+Ola: 1 y 6
 
 **La regla.** Cada tienda fija si acepta cambios y devoluciones, en qué plazo,
 con qué condiciones y quién autoriza. El sistema avisa cuando un caso queda
@@ -85,6 +91,9 @@ nombre de quien los hizo. El dueño cambia todo en el panel de reglas
 
 **Casos que cubre su prueba:**
 
+- Dado la ola 1, cuando un cliente vuelve a los 30 días a devolver, entonces
+  la devolución se hace sin aviso de plazo y queda anotada a nombre de quien
+  la hizo.
 - Dado una tienda con plazo de 7 días y la regla de fábrica, cuando un cliente
   vuelve a los 8 días, entonces el sistema avisa que está fuera de plazo, deja
   seguir y lo anota.
