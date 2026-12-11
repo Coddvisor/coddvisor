@@ -91,6 +91,20 @@ Cómo se revisa cada uno, sin guardar de más:
 
 ### La Ficha RUC, obligatoria
 
+**Aclarado el 11-dic-2026, al especificar R14** (`../rondas/r14-verificar-el-negocio/`):
+
+- la Ficha **solo se sube** en Mi negocio, y ya no se envía por correo a una
+  dirección de un solo uso, porque lo que prueba que es real es la firma de
+  SUNAT dentro del PDF;
+- la sube el dueño o quien tiene permiso para publicar;
+- el cargo de quien abre el negocio entra al sistema real, y el primer aviso de
+  un cargo de apoyo no se aprueba sin la Ficha;
+- una persona del equipo puede extender el plazo, con su motivo;
+- el plazo corre desde que el negocio nace.
+
+Lo que sigue en esta sección y en «Con RUC», arriba, sobre el correo, se lee
+con este cambio.
+
 Decidido el 10-dic-2026, al revisar esta propuesta después de #333: **todo
 negocio con RUC envía su Ficha RUC, y tiene un mes para hacerlo.** La firma con
 DNI electrónico sigue siendo opcional, porque solo la tiene una minoría.
