@@ -523,6 +523,50 @@ CREATE TRIGGER sin_vaciar BEFORE TRUNCATE ON empleo.operacion_de_persona FOR EAC
 -- permisos de coddvisor_app: SELECT
 -- permisos de coddvisor_puertas_empleo: INSERT, SELECT, UPDATE
 
+-- tabla empleo.origen_de_visita (clase catalogo; seguridad por fila: no): De dónde llega una visita a Talento (RF-TAL-24): la marca del enlace, si la trae (el cartel de la puerta), y si no, el dominio de la página de donde viene. Sin enlace de donde venga, es directo; un dominio que no está en la lista, otro sitio. Se mira en orden.
+create table empleo.origen_de_visita (
+  codigo text not null,  -- El código estable del origen: directo, whatsapp, cartel, buscadores, facebook u otro_sitio.
+  clave_de_texto text not null,  -- La clave de su nombre en el catálogo de textos: lo lee el equipo en sus cifras.
+  orden smallint not null,  -- En qué orden se mira y se muestra.
+  dominios text[] not null default '{}'::text[],  -- Los dominios de donde llega, en minúsculas y sin «www.»; también cuentan sus subdominios. Vacío si se reconoce de otra forma.
+  marca text,  -- La marca que trae el enlace (como ?de=cartel), en minúsculas. Vacía si se reconoce por el dominio.
+  vigente_desde timestamp with time zone not null,  -- Desde cuándo rige, como instante.
+  vigente_hasta timestamp with time zone,  -- Hasta cuándo, sin incluir ese instante. Vacío mientras rige.
+  creado_en timestamp with time zone not null default now(),  -- Cuándo entró al catálogo.
+  estado text not null default 'activo'::text  -- activo: se muestra y cuenta en los reportes. inactivo: se muestra y no cuenta. eliminado: no se muestra. La fila nunca se borra.
+);
+-- regla origen_de_visita_codigo_valido: CHECK ((codigo ~ '^[a-z][a-z_]*$'::text))
+-- regla origen_de_visita_dominios_validos: CHECK ((array_to_string(dominios, ' '::text) ~ '^([a-z0-9.-]+( |$))*$'::text))
+-- regla origen_de_visita_estado_valido: CHECK ((estado = ANY (ARRAY['activo'::text, 'inactivo'::text, 'eliminado'::text])))
+-- regla origen_de_visita_marca_unica: UNIQUE (marca)
+-- regla origen_de_visita_marca_valida: CHECK ((marca ~ '^[a-z][a-z0-9_]*$'::text))
+-- regla origen_de_visita_pkey: PRIMARY KEY (codigo)
+-- regla origen_de_visita_vigencia: CHECK (((vigente_hasta IS NULL) OR (vigente_hasta > vigente_desde)))
+CREATE UNIQUE INDEX origen_de_visita_marca_unica ON empleo.origen_de_visita USING btree (marca);
+CREATE UNIQUE INDEX origen_de_visita_pkey ON empleo.origen_de_visita USING btree (codigo);
+CREATE TRIGGER sin_borrar BEFORE DELETE ON empleo.origen_de_visita FOR EACH ROW EXECUTE FUNCTION nucleo.rechazar_borrado();
+CREATE TRIGGER sin_vaciar BEFORE TRUNCATE ON empleo.origen_de_visita FOR EACH STATEMENT EXECUTE FUNCTION nucleo.rechazar_borrado();
+-- permisos de coddvisor_app: SELECT
+-- permisos de coddvisor_libros: SELECT
+
+-- tabla empleo.patron_de_robot (clase catalogo; seguridad por fila: no): Los textos que delatan a un robot en el navegador que dice un pedido (RF-TAL-24): si alguno aparece, la visita no se cuenta. Es la barrera del servidor; la del navegador descarta las recargas y los navegadores manejados por un programa.
+create table empleo.patron_de_robot (
+  texto text not null,  -- El texto que se busca, en minúsculas, dentro del navegador en minúsculas. «bot/» y no «bot», para no confundir un celular cuya marca lo lleva.
+  vigente_desde timestamp with time zone not null,  -- Desde cuándo se busca, como instante.
+  vigente_hasta timestamp with time zone,  -- Hasta cuándo, sin incluir ese instante. Vacío mientras rige.
+  creado_en timestamp with time zone not null default now(),  -- Cuándo entró al catálogo.
+  estado text not null default 'activo'::text  -- activo: se muestra y cuenta en los reportes. inactivo: se muestra y no cuenta. eliminado: no se muestra. La fila nunca se borra.
+);
+-- regla patron_de_robot_estado_valido: CHECK ((estado = ANY (ARRAY['activo'::text, 'inactivo'::text, 'eliminado'::text])))
+-- regla patron_de_robot_pkey: PRIMARY KEY (texto, vigente_desde)
+-- regla patron_de_robot_texto_valido: CHECK (((texto = lower(texto)) AND (length(texto) >= 3)))
+-- regla patron_de_robot_vigencia: CHECK (((vigente_hasta IS NULL) OR (vigente_hasta > vigente_desde)))
+CREATE UNIQUE INDEX patron_de_robot_pkey ON empleo.patron_de_robot USING btree (texto, vigente_desde);
+CREATE TRIGGER sin_borrar BEFORE DELETE ON empleo.patron_de_robot FOR EACH ROW EXECUTE FUNCTION nucleo.rechazar_borrado();
+CREATE TRIGGER sin_vaciar BEFORE TRUNCATE ON empleo.patron_de_robot FOR EACH STATEMENT EXECUTE FUNCTION nucleo.rechazar_borrado();
+-- permisos de coddvisor_app: SELECT
+-- permisos de coddvisor_libros: SELECT
+
 -- tabla empleo.perfil_postulante (clase persona; seguridad por fila: forzada): El perfil rápido de quien busca trabajo: uno por cuenta. Ningún negocio lo lee: ve solo la copia que la persona envió al postular (RF-TAL-10).
 create table empleo.perfil_postulante (
   id uuid not null,  -- UUIDv7.
@@ -751,6 +795,26 @@ CREATE TRIGGER sin_vaciar BEFORE TRUNCATE ON empleo.silencio FOR EACH STATEMENT 
 -- política puerta_sin_negocio (todo) para coddvisor_puertas_empleo usando ( SELECT nucleo.puerta_sin_negocio() AS puerta_sin_negocio) revisando ( SELECT nucleo.puerta_sin_negocio() AS puerta_sin_negocio)
 -- permisos de coddvisor_app: SELECT
 -- permisos de coddvisor_puertas_empleo: INSERT, SELECT, UPDATE
+
+-- tabla empleo.tipo_de_pagina (clase catalogo; seguridad por fila: no): Los tipos de página de Talento que cuenta el contador de visitas (RF-TAL-24). Lo más visto se cuenta por tipo de página, nunca por cada aviso: «Un aviso» suma las visitas a todos.
+create table empleo.tipo_de_pagina (
+  codigo text not null,  -- El código estable del tipo de página: portada, avisos, aviso, para_negocios, publicar_aviso u otra.
+  clave_de_texto text not null,  -- La clave de su nombre en el catálogo de textos: lo lee el equipo en sus cifras.
+  orden smallint not null,  -- En qué orden se muestran cuando empatan.
+  vigente_desde timestamp with time zone not null,  -- Desde cuándo se cuenta, como instante.
+  vigente_hasta timestamp with time zone,  -- Hasta cuándo, sin incluir ese instante. Vacío mientras rige.
+  creado_en timestamp with time zone not null default now(),  -- Cuándo entró al catálogo.
+  estado text not null default 'activo'::text  -- activo: se muestra y cuenta en los reportes. inactivo: se muestra y no cuenta. eliminado: no se muestra. La fila nunca se borra.
+);
+-- regla tipo_de_pagina_codigo_valido: CHECK ((codigo ~ '^[a-z][a-z_]*$'::text))
+-- regla tipo_de_pagina_estado_valido: CHECK ((estado = ANY (ARRAY['activo'::text, 'inactivo'::text, 'eliminado'::text])))
+-- regla tipo_de_pagina_pkey: PRIMARY KEY (codigo)
+-- regla tipo_de_pagina_vigencia: CHECK (((vigente_hasta IS NULL) OR (vigente_hasta > vigente_desde)))
+CREATE UNIQUE INDEX tipo_de_pagina_pkey ON empleo.tipo_de_pagina USING btree (codigo);
+CREATE TRIGGER sin_borrar BEFORE DELETE ON empleo.tipo_de_pagina FOR EACH ROW EXECUTE FUNCTION nucleo.rechazar_borrado();
+CREATE TRIGGER sin_vaciar BEFORE TRUNCATE ON empleo.tipo_de_pagina FOR EACH STATEMENT EXECUTE FUNCTION nucleo.rechazar_borrado();
+-- permisos de coddvisor_app: SELECT
+-- permisos de coddvisor_libros: SELECT
 
 -- tabla empleo.transicion (clase catalogo; seguridad por fila: no): Los pasos permitidos de una postulación, y quién puede darlos (RF-TAL-12). Se cambia cambiando el requerimiento.
 create table empleo.transicion (
