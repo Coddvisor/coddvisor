@@ -151,12 +151,12 @@ trae no aparece, como dice RF-PLA-02. (Requerimiento nuevo del 11-dic-2026, a
 pedido de DN.)
 
 **De fábrica.** Qué módulos vienen encendidos es un dato de cada plan, que
-Coddvisor cambia sin tocar el programa. En los tres planes gratuitos del Perú
-(Básico sin RUC, Nuevo RUS y RUC), tesorería viene encendida.
+Coddvisor cambia sin tocar el programa. En el plan Básico, el gratuito,
+tesorería viene encendida.
 
 **Casos que cubre su prueba:**
 
-- Dado un negocio nuevo de un plan gratuito, entonces tesorería está
+- Dado un negocio nuevo del plan Básico, entonces tesorería está
   encendida y la dueña ve sus medios de cobro en Ajustes.
 - Dado que la dueña apaga tesorería, entonces ningún menú ni pantalla la
   muestra, y vende igual con efectivo, Yape y Plin.

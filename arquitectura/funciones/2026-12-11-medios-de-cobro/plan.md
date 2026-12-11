@@ -1,4 +1,4 @@
-# Medios de cobro y módulos que se apagan
+# Plan al registrarse, medios de cobro y módulos que se apagan
 
 Autor: DN
 Fecha: 2026-12-11
@@ -13,7 +13,7 @@ apagar por negocio. Lo reunió el subagente `arquitecto` leyendo `sistema/`.
 
 | # | Qué | Dónde | Cumple |
 |---|---|---|---|
-| A | Los planes como datos: `configuracion.plan` (los tres gratuitos del Perú), `configuracion.plan_de_fabrica` (qué plan toma un negocio nuevo según lo que respondió sobre el RUC) y `configuracion.plan_del_negocio` (con su fecha) | Migración `sistema/base-de-datos/migraciones/…_configuracion_planes_y_modulos.sql` y su paquete del Perú | RF-PLA-01, RNF-CFG-01 |
+| A | Los planes como datos: `configuracion.plan` (cada plan con su situación, `disponible` o `proximamente`; hoy solo el Básico, disponible), `configuracion.situacion_del_plan` (qué situaciones tributarias trae cada plan y si están disponibles: en el Básico, «sin RUC» disponible; Nuevo RUS y con RUC, próximamente) y `configuracion.plan_del_negocio` (con su fecha) | Migración `sistema/base-de-datos/migraciones/…_configuracion_planes_y_modulos.sql` y su paquete del Perú | RF-PLA-01, RF-PLA-03, RNF-CFG-01 |
 | B | Los módulos como datos: `configuracion.modulo` (código y si se puede apagar), `configuracion.modulo_de_fabrica` (cuáles trae encendidos cada plan, con su fecha) y `configuracion.modulo_del_negocio` (encendido o apagado, con su fecha) | Migración A | RF-REG-03, RNF-CFG-02 |
 | C | El módulo `tesoreria`, solo con sus medios de cobro, y su página | `sistema/modulos/tesoreria/`, `arquitectura/modulos/tesoreria.md`, fila y árbol de `../../bases/05-modulos.md` | RF-CAJ-01 |
 | D | El esquema `tesoreria`, su rol de puertas `coddvisor_tesoreria`, el catálogo `medio_de_fabrica` (por país y plan: nombre, orden, dónde cae, si da vuelto, si siempre está, los dos datos de la ola 6, desde cuándo), los medios de cada negocio `medio_de_cobro` (custodia), la versión por negocio `version_de_cobros` y el libro `cambio_de_cobros` | Migración `…_tesoreria_medios_de_cobro.sql`, `…_paquete_peru_medios_de_cobro.sql` y `verificador/configuracion.mjs` | RF-CAJ-01, RNF-CFG-01, RNF-CFG-02 |
@@ -21,7 +21,8 @@ apagar por negocio. Lo reunió el subagente `arquitecto` leyendo `sistema/`.
 | F | Las puertas de tesorería: sembrar, agregar, renombrar, prender, apagar, mover, eliminar y ordenar medios, y `foto_del_medio`. Revisan el permiso con `identidad.exigir_permiso_de_modulo` | Migración D | RF-CAJ-01 |
 | G | Las puertas de módulos: `configuracion.poner_plan_y_modulos` (al abrir) y `configuracion.encender_modulo`, que solo ejecuta `coddvisor_identidad`, detrás de `identidad.encender_modulo`, que revisa el permiso | Migración A | RF-REG-03, RF-PLA-01 |
 | H | El dominio puro: `nombreComparable`, las reglas del medio que siempre está, `mediosAlCobrar`, `esperadoEnCaja` y `resumenPorMedio` sobre fotos de cobros, y `modulosVisibles` | `sistema/modulos/tesoreria/dominio/`, `sistema/modulos/configuracion/dominio/` | RF-CAJ-01, RF-REG-03 |
-| I | Abrir un negocio le pone su plan, sus módulos y sus medios en la misma transacción | `sistema/aplicaciones/servicio/abrir.ts` | RF-CAJ-01, RF-REG-03 |
+| I | Abrir un negocio con el plan y la situación que eligió, si están disponibles, y ponerle sus módulos y sus medios en la misma transacción. `GET /api/abrir/opciones` suma los planes y sus situaciones, con su disponibilidad; `POST /api/abrir` suma el plan | `sistema/aplicaciones/servicio/abrir.ts`, `rutas/rutas.ts` | RF-PLA-03, RF-CAJ-01, RF-REG-03 |
+| I2 | El registro empieza por «Su plan»: los planes, con los que no están disponibles deshabilitados y «Próximamente»; dentro del Básico, la pregunta del RUC muestra Nuevo RUS y con RUC deshabilitados. Lo que se puede elegir sale del dato | `aplicaciones/oficina/entrar/abrir.html`, `abrir.js` y `planes.js` (puro) | RF-PLA-03, RNF-USA-01 |
 | J | `GET /api/cobros` y `POST /api/cobros` (acción, operación y versión; 409 con el estado nuevo); `GET /api/modulos` y `POST /api/modulos` | `rutas/rutas.ts`, `aplicaciones/servicio/cobros.ts`, `modulos.ts` | RF-CAJ-01, RF-REG-03, RF-NEG-05 |
 | K | Ajustes: «Medios de cobro», como en la maqueta, con «Poner los de fábrica» para un negocio sin medios; y «Módulos», con un interruptor por módulo. El menú y el inicio esconden lo apagado | `aplicaciones/oficina/ajustes/`, `comun/oficina.js`, un interruptor y la fila con acciones en `oficina.css` | RF-CAJ-01, RF-REG-01, RF-REG-03 |
 | L | Los textos | `sistema/diseno/textos/es-PE.json`; `CLAVE` y `FAMILIAS` de `oficina/pruebas/paginas.test.ts` | RNF-USA-01 |
@@ -64,11 +65,18 @@ detrás de `identidad.encender_modulo`, el mismo camino que ya usa el rubro
 (`configuracion.anotar_rubro`). Se descartó revisarlo solo en el servicio: un
 error del programa dejaría a un vendedor cambiar dónde cae la plata.
 
-**Los planes.** Se crea el plan mínimo como dato (DN): los tres gratuitos, el
-plan de fábrica según lo que el dueño respondió sobre el RUC (también un
-dato, con una fila para «no sabe», que es el Básico sin RUC) y el plan de
-cada negocio con su fecha. Cambiar de régimen después no cambia el plan
-(RF-PLA-01). Se descartó colgar los medios del régimen. Los medios de
+**Los planes, y elegirlos al registrarse.** Se crea el plan mínimo como dato
+(DN): cada plan con su situación (`disponible` o `proximamente`), las
+situaciones tributarias que trae cada plan con la suya, y el plan de cada
+negocio con su fecha. Al registrarse, el dueño elige el plan y, dentro, su
+situación; lo deshabilitado se ve, pero no se elige (RF-PLA-03). Hoy solo el
+Básico sin RUC está disponible. La base revisa la disponibilidad al abrir:
+un pedido con algo deshabilitado no abre el negocio. Habilitar algo es una
+migración con su fecha, sin tocar el programa. Los planes que no son el
+Básico todavía no tienen nombre: se ven cuando la fundadora los agregue al
+catálogo como `proximamente`. Cambiar de régimen después no cambia el plan
+(RF-PLA-01). Se descartó colgar los medios del régimen. Se rompe si la
+página deja elegir algo deshabilitado: la base lo rechaza igual. Los medios de
 fábrica guardan el código del plan sin clave foránea a `configuracion`, como
 pide 05 («una clave foránea a otro módulo solo apunta al núcleo»).
 
@@ -158,8 +166,17 @@ código; un plan sin un medio que dé vuelto y caiga en la caja no se guarda
 RNF-CFG-02: dos fechas, una a cada lado de un renombre o de apagar un módulo:
 cada una usa la suya (B).
 
-RF-PLA-01: un negocio sin RUC nace con el Básico sin RUC; cambiar su régimen
-no cambia su plan (B).
+RF-PLA-01: un negocio del Básico sin RUC que cambia su régimen sigue en el
+Básico (B).
+
+RF-PLA-03:
+
+| Caso | Nivel |
+|---|---|
+| El Básico se puede elegir y los demás planes salen deshabilitados, con «Próximamente» | R, P |
+| Dentro del Básico, «sin RUC» se elige; Nuevo RUS y con RUC salen deshabilitados | R, P |
+| Un pedido con un plan o una situación deshabilitados no abre el negocio | B, R |
+| Habilitar Nuevo RUS en el Básico lo deja elegir en el registro siguiente | B, R |
 
 RF-NEG-05: el rol `encargado` existe como dato y no tiene
 `tesoreria.medios_de_cobro` ni `configuracion.modulos` (B).
@@ -189,8 +206,9 @@ capturas en celular y escritorio, claro y oscuro, se miran antes de mostrar.
 
 ## Qué no cambia
 
-- `identidad.abrir_negocio`, `detallar_rubro`, el portero y las cuatro
-  preguntas del registro.
+- `identidad.abrir_negocio`, `detallar_rubro` y el portero. El registro suma
+  «Su plan» al inicio y deshabilita en la pregunta del RUC lo que el plan no
+  tiene disponible; el rubro y el nombre siguen igual.
 - El contrato de la caja `vender-v1` y la pantalla de cobrar (RF-VEN-05).
 - RF-VEN-06: sus dos datos se guardan, pero no se muestran.
 - No hay cuentas con nombre ni datos bancarios: lo demás de tesorería llega
@@ -216,8 +234,8 @@ Las aprueba un administrador, a la vista (`../../bases/06-antes-de-unir.md`):
    existe.
 5. El verificador de la base suma el rol `coddvisor_tesoreria` (BD-05).
 6. `03-nada-fijo-en-el-codigo.md`: VF-07.
-7. RF-CAJ-01 pasa entero a la ola 0, y RF-REG-03 entra nuevo a la ola 0: los
-   dos recalculan su estimación.
+7. RF-CAJ-01 pasa entero a la ola 0, y RF-REG-03 y RF-PLA-03 entran nuevos a
+   la ola 0: recalculan su estimación.
 
 ## Skills y revisores
 

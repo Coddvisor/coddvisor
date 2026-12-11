@@ -44,9 +44,8 @@ negocio y todo es de la ola 0.)
 
 **De fábrica.** Los medios de fábrica son un dato del país y del plan, y
 nacen al abrir el negocio. Coddvisor agrega o quita medios de fábrica a cada
-plan, también a los gratuitos (el Básico sin RUC, el del Nuevo RUS y el del
-RUC), sin tocar el programa; lo ya nacido no cambia. En el Perú, en los tres
-planes gratuitos, la tienda nace con tres, prendidos y en este orden: efectivo, que cae en la caja;
+plan, también al Básico, el gratuito, sin tocar el programa; lo ya nacido no
+cambia. En el Perú, en el Básico, la tienda nace con tres, prendidos y en este orden: efectivo, que cae en la caja;
 Yape y Plin, que caen en la cuenta del dueño, piden el número de operación y
 quedan por confirmar desde S/ 200 (RF-VEN-06). Eso último es de la ola 6: en
 la ola 1, Yape y Plin quedan cobrados al registrar, sin número de operación.

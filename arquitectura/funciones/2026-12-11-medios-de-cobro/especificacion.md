@@ -1,8 +1,8 @@
-# Medios de cobro y módulos que se apagan
+# Plan al registrarse, medios de cobro y módulos que se apagan
 
 Autor: DN
 Fecha: 2026-12-11
-Cumple: RF-CAJ-01, RF-REG-01, RF-REG-03, RF-PLA-01, RNF-CFG-01, RNF-CFG-02, RNF-USA-01
+Cumple: RF-CAJ-01, RF-REG-01, RF-REG-03, RF-PLA-01, RF-PLA-03, RNF-CFG-01, RNF-CFG-02, RNF-USA-01
 Aprobó: DN, 2026-12-11
 
 ## Para qué
@@ -36,47 +36,53 @@ el dueño activa los que quiera, desactiva los que no usa y agrega los suyos,
 siempre desde Ajustes. Los de fábrica son solo el punto de partida, un dato
 que se puede cambiar como cualquier otro.
 
-1. **El negocio nace con sus medios.** Al abrir el negocio, nace con los
+1. **Al registrarse, el dueño elige su plan** (RF-PLA-03) y, dentro del
+   plan, su situación tributaria. Ve todos los planes, pero por ahora solo
+   puede elegir el Básico, el gratuito; los demás salen deshabilitados, con
+   «Próximamente». Dentro del Básico, solo «sin RUC» se puede elegir; Nuevo
+   RUS y con RUC salen deshabilitados hasta que estén construidos. Qué está
+   disponible es un dato: cuando algo está listo, se habilita sin tocar el
+   programa.
+2. **El negocio nace con sus medios.** Al abrir el negocio, nace con los
    medios de fábrica de su país y de su plan, prendidos y en orden. En el
-   Perú, en los tres planes gratuitos (el Básico sin RUC, el del Nuevo RUS y
-   el del RUC): efectivo, que cae en la caja; Yape y Plin, que caen en una
-   cuenta. Es lo habitual en un negocio pequeño.
-2. **Coddvisor cambia los medios de fábrica de cada plan** sin tocar el
+   Perú, en el Básico: efectivo, que cae en la caja; Yape y Plin, que caen en
+   una cuenta. Es lo habitual en un negocio pequeño.
+3. **Coddvisor cambia los medios de fábrica de cada plan** sin tocar el
    programa: agrega o quita uno, por ejemplo la transferencia al plan del
    RUC. Rige para los negocios que se abren después; los de antes no cambian.
    Un segundo país trae los suyos igual.
-3. **Dónde cae el dinero de cada medio**, como en la maqueta: la caja, una
+4. **Dónde cae el dinero de cada medio**, como en la maqueta: la caja, una
    cuenta o un aplicativo. Lo que no cae en la caja no suma a su efectivo.
-4. **El dueño maneja sus medios en Ajustes**, en el panel de reglas
+5. **El dueño maneja sus medios en Ajustes**, en el panel de reglas
    (RF-REG-01): agrega uno con su nombre y dónde cae su dinero, lo renombra,
    lo prende o lo apaga, y ordena cómo salen al cobrar. Al cobrar salen solo
    los prendidos, en ese orden. Dos medios no se llaman igual, sin contar
    mayúsculas, tildes ni espacios.
-5. **El efectivo siempre está.** No se apaga, no se elimina, cae siempre en
+6. **El efectivo siempre está.** No se apaga, no se elimina, cae siempre en
    la caja y es el único que da vuelto. Lo decide su dato, no su nombre: si el
    dueño lo renombra «Contado», sigue igual.
-6. **Nada se pierde ni se reescribe.** Un medio que ya se usó no se elimina:
+7. **Nada se pierde ni se reescribe.** Un medio que ya se usó no se elimina:
    se apaga. Uno que nunca se usó se elimina cambiando su estado, sin borrar
    la fila. Cada cobro guarda el nombre del medio y dónde cayó su dinero en
    ese momento, así que renombrar, apagar o cambiar dónde cae rige desde ese
    momento (RNF-CFG-02): las ventas, las cajas y los reportes de antes no
    cambian. Lo ya cobrado se sigue contando y devolviendo por un medio que hoy
    está apagado.
-7. **Sin conexión, igual.** Si el dueño apaga Plin mientras otra caja, sin
+8. **Sin conexión, igual.** Si el dueño apaga Plin mientras otra caja, sin
    red, cobra con Plin, esa venta sube cobrada con Plin, tal cual.
-8. **Dos personas a la vez.** Si dos dueños cambian los medios al mismo
+9. **Dos personas a la vez.** Si dos dueños cambian los medios al mismo
    tiempo (uno ordena, otro apaga), ninguno pisa al otro sin verlo: el
    segundo ve lo que cambió y decide de nuevo.
-9. **Cada plan trae al menos un medio que da vuelto y cae en la caja.** Un
-   plan sin él no se guarda: así ningún negocio nace sin con qué cobrar.
-10. **Los medios son del módulo de tesorería, y todo módulo se puede apagar**
+10. **Cada plan trae al menos un medio que da vuelto y cae en la caja.** Un
+    plan sin él no se guarda: así ningún negocio nace sin con qué cobrar.
+11. **Los medios son del módulo de tesorería, y todo módulo se puede apagar**
     (RF-REG-03). Coddvisor es configurable por completo: en Ajustes, el dueño
     enciende o apaga cada módulo. Uno apagado no aparece en ningún menú ni
     pantalla, sin candados. Con tesorería apagada, el negocio sigue cobrando
     con sus medios; solo no ve la pantalla para cambiarlos. Al encenderla, los
     ve tal como estaban. Qué módulos vienen encendidos es un dato del plan; en
-    los tres gratuitos, tesorería viene encendida.
-11. **Lo de la ola 6 queda guardado y apagado.** Cada medio guarda si pide
+    el Básico, tesorería viene encendida.
+12. **Lo de la ola 6 queda guardado y apagado.** Cada medio guarda si pide
     número de operación y desde qué monto queda por confirmar (RF-VEN-06),
     pero en la ola 1 valen «no» y «nunca», y Ajustes no los muestra.
 
@@ -110,6 +116,8 @@ Todos los textos tratan de usted y hablan como el dueño de un negocio
 - **RF-REG-03**, nuevo, en `../../requerimientos/RF-REG.md`: encender y
   apagar módulos. Entra a la ola 0 y lo aprueba un administrador.
 - **RF-PLA-01**: el plan es un dato aparte; cada negocio nace con su plan.
+- **RF-PLA-03**, nuevo, en `../../requerimientos/RF-PLA.md`: elegir el plan
+  al registrarse. Entra a la ola 0 y lo aprueba un administrador.
 - **RNF-CFG-01**: los medios de fábrica son un dato del país y del plan.
 - **RNF-CFG-02**: cada cambio rige desde su fecha.
 - **RNF-USA-01**: trato de usted, en palabras del dueño.
@@ -148,6 +156,8 @@ confirmar, ola 6).
   renombre.
 - Un cambio de nombre, de destino o de prendido no cambia nada de lo de antes.
 - El encargado y el vendedor ven, pero no cambian.
+- Cada caso de RF-PLA-03 tiene su prueba y pasa: al registrarse se elige el
+  Básico sin RUC, y lo demás sale deshabilitado.
 - Cada caso de RF-REG-03 tiene su prueba y pasa: apagar tesorería la saca de
   todo menú y pantalla, y se sigue cobrando.
 - `pnpm verificar` y `npm run verificar` pasan.
@@ -182,3 +192,11 @@ Aclaró DN el 11-dic-2026.
   cambiando su estado (BD-18); cada plan trae al menos un medio que da vuelto
   (RNF-CFG-01); dos dueños que cambian los medios a la vez no se pisan sin
   verlo (principio 6). DN, 2026-12-11.
+- ¿Al registrarse se elige el plan? Sí: se ven todos, y por ahora solo el
+  Básico, el gratuito, se puede elegir; todos los demás salen deshabilitados.
+  Dentro del Básico, solo «sin RUC»; Nuevo RUS y con RUC, deshabilitados
+  hasta que estén construidos. Qué está disponible es un dato (RF-PLA-03).
+  DN, 2026-12-11.
+- Los nombres de los planes que no son el Básico todavía no están definidos
+  como datos: hasta que la fundadora los defina, el registro muestra solo los
+  planes que existan en el catálogo. DN, 2026-12-11.
