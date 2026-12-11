@@ -17,13 +17,13 @@ los dos. Ninguna prueba nombra RF-CST-09: se acredita con su constancia.
 
 ## Solicitud 1: el dominio
 
-- [ ] T1 Las pruebas de los primeros pasos en el dominio: la lista con «crear
+- [x] T1 Las pruebas de los primeros pasos en el dominio: la lista con «crear
   la cuenta» marcado, el primer cierre con S/ 20 explicados y con S/ 0.30
   dentro de la tolerancia, 10 ventas con 1 anulada, la venta devuelta del
   todo y la parcial, las ventas de un día en alerta, la versión más difícil
   que no retira, la lista terminada que deja de verse, y sin caja sin los
   pasos de la caja. Cumple: RF-CST-04. Hecho cuando: corren y fallan como
-  falla esperada.
+  falla esperada. (hecha por DR, 2026-12-11)
 - [ ] T2 `evaluarPasos`, `pasosVisibles` y `ventasNetas`, puras, con el
   criterio de cada paso de una lista cerrada y sus umbrales como datos.
   Necesita: T1. Cumple: RF-CST-04, RNF-CFG-01. Hecho cuando: las pruebas de

@@ -14,6 +14,14 @@ export type {
   VentaSinTurno,
 } from "./dia.ts";
 export { cuenta, evaluarDia, evaluarLlegada, fechaDeLaVenta, fechaLocal } from "./dia.ts";
+export type {
+  Criterio,
+  HechoDelNegocio,
+  ListaVisible,
+  PasoDeLista,
+  VentaParaContar,
+} from "./pasos.ts";
+export { claveDeDia, evaluarPasos, pasosVisibles, ventasNetas } from "./pasos.ts";
 export type { QuienVe } from "./reconocimientos.ts";
 export { reconocimientosVisibles } from "./reconocimientos.ts";
 export type {
