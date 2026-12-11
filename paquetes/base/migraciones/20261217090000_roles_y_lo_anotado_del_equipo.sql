@@ -417,6 +417,7 @@ alter table control.lectura_del_equipo enable always trigger solo_vacia_la_cuent
 insert into empleo.politica (id, pais_codigo, clave, vigente_desde, valor, fuente) values
   (nucleo.uuid_nuevo(), null, 'talento.anios_con_nombre_en_lo_anotado', '2026-12-10', 2,
    'Decisión de la fundadora del 10-dic-2026, aclarada el 11-dic-2026 (R13 de Talento): el nombre se guarda 2 años, en lo anotado y en el caso');
+comment on column empleo.politica.clave is 'El nombre del valor: talento.cupo_de_postulaciones, talento.dias_sin_respuesta, talento.edad_minima, talento.dias_maximos_para_entrevista, talento.mensajes_por_dia, talento.horas_celular_despues, talento.cancelaciones_para_revisar, talento.dias_de_cancelaciones, talento.reportes_por_aviso_al_dia, talento.reportes_por_cuenta_al_dia, talento.dias_tras_desestimar, talento.horas_entre_revisiones_de_ruc, talento.dias_para_anonimizar_postulacion, talento.dias_de_vistas, talento.dias_perfil_sin_uso, talento.dias_de_reportes o talento.anios_con_nombre_en_lo_anotado.';
 
 -- Lo anotado ya no es inmutable: lleva los cinco sellos (BD-09). Quién
 -- leyó o decidió vive solo en su cuenta: los sellos no repiten la persona,
