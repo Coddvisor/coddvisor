@@ -497,7 +497,10 @@ export async function funcionesDeLaApp(db: PGlite): Promise<Firma[]> {
  * cada una con su motivo. Una función nueva que no responde no pasa hasta que
  * se le busque el camino feliz o se diga aquí por qué no lo tiene.
  */
-export const NO_RESPONDEN: Readonly<Record<string, string>> = {};
+export const NO_RESPONDEN: Readonly<Record<string, string>> = {
+  "identidad.pedir_acceso":
+    "RF-NEG-12: la pide quien administra el equipo con un sistema abierto (portero.abrir_equipo_de) y una persona del equipo con su acceso en ese sistema; el barrido abre al equipo en Talento con un revisor, que no administra accesos. Su camino feliz y su aislamiento los prueba pedir-acceso.test.ts. No lee nada de un negocio: es del plano de control.",
+};
 
 /** Lo que llama a cada puerta por su camino feliz, sacado del recorrido y de los catálogos. */
 export interface Camino {

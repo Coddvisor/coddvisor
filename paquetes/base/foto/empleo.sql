@@ -1482,7 +1482,7 @@ end
 $function$
 ;
 
--- Las cifras de Talento que ve el equipo (RF-TAL-24), en vivo y en la zona del país que regía cada día (pais.zona_horaria; sin ella, CV040): la serie por día o por hora de desde a hasta (visitas, postulaciones por enviada_en y respondidas a tiempo, con la primera respuesta del negocio antes de su vence_en), lo más visto, de dónde llegan y desde qué equipo, y lo de ahora: negocios verificados (los que publicaron en el país y cuya última consulta del RUC lo dio activo y habido) y avisos abiertos y pausados. Solo sumas, de lo activo (BD-18): ningún nombre ni id de un negocio, un aviso o una persona. No anota nada. Solo una persona del equipo cuyo rol ve las cifras, con su segundo paso (CV052). Por día hasta un año y por hora hasta una semana (22023). Lee las postulaciones sin negocio, solo para sumar.
+-- Las cifras de Talento que ve el equipo (RF-TAL-24), en vivo y en la zona del país que regía cada día (pais.zona_horaria; sin ella, CV040): la serie por día o por hora de desde a hasta (visitas, postulaciones por enviada_en y respondidas a tiempo, con la primera respuesta del negocio antes de su vence_en), lo más visto, de dónde llegan y desde qué equipo, y lo de ahora: negocios verificados (los que publicaron en el país y cuya última consulta del RUC lo dio activo y habido) y avisos abiertos y pausados. Solo sumas, de lo activo (BD-18): ningún nombre ni id de un negocio, un aviso o una persona. No anota nada. Solo una persona del equipo abierta en Talento cuyo rol ve las cifras, con su segundo paso (CV052). Por día hasta un año y por hora hasta una semana (22023). Lee las postulaciones sin negocio, solo para sumar.
 -- dueño: coddvisor_puertas_empleo; la ejecutan: coddvisor_app
 CREATE OR REPLACE FUNCTION empleo.cifras_de_talento(p_pais text, p_desde date, p_hasta date, p_unidad text)
  RETURNS jsonb
@@ -1498,8 +1498,12 @@ declare
   v_tope integer;
   v_resultado jsonb;
 begin
-  -- Solo una persona del equipo cuyo rol ve las cifras, con su segundo paso.
-  if nucleo.equipo_actual() is null or not identidad.equipo_puede('cifras') then
+  -- Solo una persona del equipo abierta en Talento cuyo rol ve las cifras, con
+  -- su segundo paso: un rol de otro sistema no llega a las de Talento (como la
+  -- cola, 20261219100000_la_cola_exige_talento.sql).
+  if nucleo.equipo_actual() is null
+     or nucleo.equipo_sistema_actual() is distinct from 'talento'
+     or not identidad.equipo_puede('cifras') then
     raise exception 'Solo el equipo de Coddvisor, con su segundo paso y un rol que ve las cifras' using errcode = 'CV052';
   end if;
   -- Por día, hasta un año; por hora, hasta una semana.
@@ -3922,7 +3926,7 @@ end
 $function$
 ;
 
--- La persona del equipo abierta por portero.abrir_equipo cuyo rol ve la parte «cola», o CV052.
+-- La persona del equipo abierta por el portero en el sistema Talento cuyo rol ve la parte «cola», o CV052. Un rol de otro sistema no cuenta.
 -- dueño: migrador; la ejecutan: coddvisor_app, coddvisor_puertas_empleo
 CREATE OR REPLACE FUNCTION empleo.revisar_equipo()
  RETURNS uuid
@@ -3933,8 +3937,10 @@ AS $function$
 declare
   v_cuenta uuid := nucleo.equipo_actual();
 begin
-  if v_cuenta is null or not identidad.equipo_puede('cola') then
-    raise exception 'Solo el equipo de Coddvisor, con su segundo paso y el rol que revisa, lee la cola' using errcode = 'CV052';
+  if v_cuenta is null
+     or nucleo.equipo_sistema_actual() is distinct from 'talento'
+     or not identidad.equipo_puede('cola') then
+    raise exception 'Solo el equipo de Coddvisor, con su segundo paso y el rol que revisa en Talento, lee la cola' using errcode = 'CV052';
   end if;
   return v_cuenta;
 end

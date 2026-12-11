@@ -43,10 +43,10 @@ describe("RF-TAL-24: revisión de la solicitud 2, el contador no guarda el insta
   });
 });
 
-describe("RF-TAL-24: revisión de la solicitud 2, las cifras y el sistema del rol (hueco anotado en 20261218090000_acceso_entre_sistemas.sql)", () => {
-  // Falla esperada: identidad.equipo_puede no mira el sistema todavía. Es el
-  // hueco ya anotado del acceso entre sistemas (RF-NEG-12); se cierra allí.
-  it.fails("RF-TAL-24, RF-NEG-12: una persona del equipo de otro sistema, con un rol que ve «cifras» allí, no recibe las de Talento", async () => {
+describe("RF-TAL-24: revisión de la solicitud 2, las cifras y el sistema del rol (cerrado con el portero por sistema)", () => {
+  // Lo cerró main (20261219090000_portero_del_equipo_con_sistema.sql), y las
+  // cifras piden además el sistema Talento, como la cola.
+  it("RF-TAL-24, RF-NEG-12: una persona del equipo de otro sistema, con un rol que ve «cifras» allí, no recibe las de Talento", async () => {
     await comoSuperusuario(db);
     // Un rol del sistema de gestión con su propia parte «cifras», como podría
     // traerlo una migración para el panel de ese sistema.
