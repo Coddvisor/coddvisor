@@ -36,13 +36,13 @@ los dos. Ninguna prueba nombra RF-CST-09: se acredita con su constancia.
 - [x] T4 `evaluarMetaDelMes`, pura, sobre los días de todas las sedes con la
   forma de `DiaDeLaSemana` y la meta vigente con `valorVigente`. Necesita: T3.
   Cumple: RF-CST-05. Hecho cuando: las pruebas de T3 pasan sin marca. (hecha por DR, 2026-12-11)
-- [ ] T5 Las pruebas del planificador de avisos: el aviso de cierre a quien
+- [x] T5 Las pruebas del planificador de avisos: el aviso de cierre a quien
   abrió con su sede, la caja cerrada antes, cerrada en otro teléfono, cuatro
   días olvidada, los topes, el aviso de la semana el último día y solo si con
   ese día se cumple, los 3 días sin avanzar en los pasos, dos negocios, un
   tipo apagado, sin caja sin aviso de cierre, el desfase de la sede y el
   límite técnico. Cumple: RF-CST-06. Hecho cuando: corren y fallan como falla
-  esperada.
+  esperada. (hecha por DR, 2026-12-11)
 - [ ] T6 `planDeAvisos`, puro: los avisos que deben existir con su
   identificador fijo, su instante absoluto, su canal y la clave de su texto, y
   los topes. Necesita: T5. Cumple: RF-CST-06, RNF-CFG-01. Hecho cuando: las
