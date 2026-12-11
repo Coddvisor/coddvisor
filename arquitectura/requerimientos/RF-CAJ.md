@@ -13,12 +13,7 @@ Ola: 0
 
 **La regla.** Los medios de cobro son datos de cada tienda. El dueño los
 configura en Ajustes, en el panel de reglas (RF-REG-01). Agrega un medio con su
-nombre y elige dónde cae su dinero: la caja o una de las cuentas del negocio.
-Las cuentas del negocio llevan un nombre que el dueño reconoce («BCP de
-Rosa») y su tipo, un dato del país (en el Perú, banco o billetera), sin número
-ni titular; las anota al registrarse (RF-REG-02) y después en Ajustes, y dos
-no se llaman igual. Una cuenta en la que cae un medio prendido no se
-desactiva hasta que ese medio cae en otro lado. Dice
+nombre y elige dónde cae su dinero: la caja, una cuenta o un aplicativo. Dice
 también si pide el número de operación y desde qué monto su cobro queda por
 confirmar (RF-VEN-06). Prende o apaga cada medio y ordena cómo salen al cobrar.
 Al cobrar salen solo los prendidos, en ese orden (RF-VEN-05).
@@ -42,17 +37,17 @@ vuelto.
 (Cambio del 10-dic-2026: antes, la tienda registraba sus medios y dónde caía
 su dinero, el documento no decía con qué medios nacía, y el dueño podía
 agregar medios, pero no apagarlos ni ordenarlos.)
-(Cambio del 11-dic-2026, a pedido de DN: antes, el dinero caía en «una
-cuenta o un aplicativo» sin nombre, y no se decía cuándo nacían los medios.
-Hoy cae en la caja o en una cuenta del negocio con su nombre y su tipo, los
-medios nacen al abrir el negocio, y la pantalla del dueño, el orden al cobrar
-y el vuelto pasan de la ola 1 a la ola 0.)
+(Cambio del 11-dic-2026, a pedido de DN: antes, los medios de fábrica eran
+solo un dato del país, no se decía cuándo nacían, y la pantalla del dueño
+era de la ola 1. Hoy son un dato del país y del plan, nacen al abrir el
+negocio y todo es de la ola 0.)
 
-**De fábrica.** Los medios de fábrica son un dato del país. Nacen al abrir
-el negocio. En el Perú, la
-tienda nace con tres, prendidos y en este orden: efectivo, que cae en la caja;
-Yape y Plin, que caen cada uno en su billetera, «Yape» y «Plin», si el dueño
-no anotó sus cuentas al registrarse, piden el número de operación y
+**De fábrica.** Los medios de fábrica son un dato del país y del plan, y
+nacen al abrir el negocio. Coddvisor agrega o quita medios de fábrica a cada
+plan, también a los gratuitos (el Básico sin RUC, el del Nuevo RUS y el del
+RUC), sin tocar el programa; lo ya nacido no cambia. En el Perú, en los tres
+planes gratuitos, la tienda nace con tres, prendidos y en este orden: efectivo, que cae en la caja;
+Yape y Plin, que caen en la cuenta del dueño, piden el número de operación y
 quedan por confirmar desde S/ 200 (RF-VEN-06). Eso último es de la ola 6: en
 la ola 1, Yape y Plin quedan cobrados al registrar, sin número de operación.
 (Cambio del 10-dic-2026, decisión de la fundadora: el número de operación y el cobro por confirmar eran de la ola 1.) La transferencia, la tarjeta u
@@ -91,17 +86,9 @@ El orden está propuesto.
 - Dado que el dueño apaga Plin mientras otra caja, sin conexión, cobra con
   Plin, cuando esa venta sube, entonces queda cobrada con Plin, tal cual.
 - Dado un encargado, entonces ve los medios de cobro, pero no los cambia.
-- Dado las cuentas «BCP de Rosa» e «Interbank», cuando el dueño hace que Yape
-  caiga en «BCP de Rosa», entonces lo cobrado por Yape queda en esa cuenta y
-  no suma al efectivo de la caja.
-- Dado la cuenta «BCP de Rosa», cuando el dueño agrega otra llamada «bcp de
-  rosa», entonces no se guarda.
-- Dado Yape cayendo en «Interbank», cuando el dueño intenta desactivar
-  «Interbank», entonces el sistema le pide elegir antes dónde cae Yape.
-- Dado una tienda nueva cuyo dueño saltó las cuentas, entonces tiene las
-  billeteras «Yape» y «Plin», y cada medio cae en la suya.
-- Dado una cuenta en la que ya cayó dinero, cuando el dueño la renombra,
-  entonces los cobros de antes siguen nombrando la cuenta de antes.
+- Dado que Coddvisor agrega «Transferencia» a los medios de fábrica del plan
+  del RUC, cuando se abre un negocio con ese plan, entonces nace con
+  efectivo, Yape, Plin y Transferencia, y los negocios de antes no cambian.
 
 ## RF-CAJ-02 Abrir la caja con su fondo
 

@@ -1,99 +1,112 @@
-# Medios de cobro y las cuentas del negocio
+# Medios de cobro y módulos que se apagan
 
 Autor: DN
 Fecha: 2026-12-11
 Aprobó: DN, 2026-12-11
 
 Se construye en `sistema/`, el código que sirve hoy app.coddvisor.com
-(decisión de DN del 11-dic-2026). Lo reunió el subagente `arquitecto`
-leyendo `sistema/`; las rutas con línea son su evidencia.
+(decisión de DN del 11-dic-2026), con las opciones de la maqueta. Nace el
+módulo de tesorería solo con sus medios de cobro, y todo módulo se puede
+apagar por negocio. Lo reunió el subagente `arquitecto` leyendo `sistema/`.
 
 ## Lo que se construye
 
 | # | Qué | Dónde | Cumple |
 |---|---|---|---|
-| A | El módulo `tesoreria`, con su puerta, límites, dominio y datos, y su página | `sistema/modulos/tesoreria/`, `arquitectura/modulos/tesoreria.md`, fila y árbol de `../../bases/05-modulos.md` | RF-CAJ-01 |
-| B | El esquema `tesoreria`, el rol de puertas `coddvisor_tesoreria`, los catálogos `tipo_de_cuenta` y `medio_de_fabrica`, las tablas de custodia `cuenta` y `medio_de_cobro`, la versión por negocio `version_de_cobros` y el libro `cambio_de_cobros` | Migración `sistema/base-de-datos/migraciones/…_tesoreria_medios_de_cobro.sql` y `verificador/configuracion.mjs` | RF-CAJ-01, RNF-CFG-02 |
-| C | Los medios de fábrica y los tipos de cuenta del Perú (efectivo en la caja y con vuelto; Yape y Plin, cada uno en su billetera; banco y billetera) | Migración `…_paquete_peru_medios_de_cobro.sql` | RNF-CFG-01, RF-CAJ-01 |
-| D | El permiso `tesoreria.configurar_cobros`, solo del dueño; la envoltura `identidad.exigir_permiso_de_modulo`; el rol `encargado` como dato | Migración B (filas de `identidad`) | RF-NEG-05, RF-REG-01 |
-| E | Las puertas: `sembrar_cobros`, agregar, renombrar, prender, apagar, mover y eliminar un medio; agregar, renombrar, desactivar (con el destino nuevo de sus medios) y activar una cuenta; `ordenar_medios`; `foto_del_medio` | Migración B | RF-CAJ-01, RF-REG-02 |
-| F | El dominio puro: `nombreComparable`, las reglas del medio que siempre está, `mediosAlCobrar`, `esperadoEnCaja` y `resumenPorMedio` sobre fotos de cobros, y `destinosDelRegistro` | `sistema/modulos/tesoreria/dominio/` | RF-CAJ-01, RF-REG-02 |
-| G | Abrir un negocio siembra sus medios y cuentas en la misma transacción | `sistema/aplicaciones/servicio/abrir.ts` | RF-CAJ-01, RF-REG-02 |
-| H | `GET /api/abrir/opciones` suma los medios de fábrica y los tipos; `POST /api/abrir` suma las cuentas y sus destinos | `aplicaciones/servicio/rutas/rutas.ts`, `abrir.ts` | RF-REG-02 |
-| I | `GET /api/cobros` (medios, cuentas, versión y si puede cambiar) y `POST /api/cobros` (acción, operación y versión; 409 con el estado nuevo si la versión cambió) | `rutas/rutas.ts`, `aplicaciones/servicio/cobros.ts` | RF-CAJ-01, RF-REG-01, RF-NEG-05 |
-| J | El paso «Sus cuentas» del registro y «¿Dónde le cae Yape?» | `aplicaciones/oficina/entrar/abrir.html`, `abrir.js` y `cuentas.js` (puro) | RF-REG-02, RNF-USA-01 |
-| K | La página de Ajustes, «Medios de cobro y cuentas», su enlace desde el inicio y el botón «Poner los de fábrica» para un negocio sin medios | `aplicaciones/oficina/ajustes/`, `comun/oficina.js` | RF-CAJ-01, RF-REG-01 |
-| L | Los textos, con la ayuda de banco y billetera | `sistema/diseno/textos/es-PE.json`; `CLAVE` y `FAMILIAS` de `oficina/pruebas/paginas.test.ts` | RNF-USA-01 |
-| M | VF-07: un nombre de medio de cobro no se escribe en el código | `herramientas/valores-fijos.reglas.mjs`, su prueba y su fila en `../../bases/03-nada-fijo-en-el-codigo.md` | RNF-CFG-01 |
-| N | Las pruebas de `sistema/` cuentan en el informe por ola | Un reportero de `node --test` que deja `.resultados/` | RF-CAJ-01 |
+| A | Los planes como datos: `configuracion.plan` (los tres gratuitos del Perú), `configuracion.plan_de_fabrica` (qué plan toma un negocio nuevo según lo que respondió sobre el RUC) y `configuracion.plan_del_negocio` (con su fecha) | Migración `sistema/base-de-datos/migraciones/…_configuracion_planes_y_modulos.sql` y su paquete del Perú | RF-PLA-01, RNF-CFG-01 |
+| B | Los módulos como datos: `configuracion.modulo` (código y si se puede apagar), `configuracion.modulo_de_fabrica` (cuáles trae encendidos cada plan, con su fecha) y `configuracion.modulo_del_negocio` (encendido o apagado, con su fecha) | Migración A | RF-REG-03, RNF-CFG-02 |
+| C | El módulo `tesoreria`, solo con sus medios de cobro, y su página | `sistema/modulos/tesoreria/`, `arquitectura/modulos/tesoreria.md`, fila y árbol de `../../bases/05-modulos.md` | RF-CAJ-01 |
+| D | El esquema `tesoreria`, su rol de puertas `coddvisor_tesoreria`, el catálogo `medio_de_fabrica` (por país y plan: nombre, orden, dónde cae, si da vuelto, si siempre está, los dos datos de la ola 6, desde cuándo), los medios de cada negocio `medio_de_cobro` (custodia), la versión por negocio `version_de_cobros` y el libro `cambio_de_cobros` | Migración `…_tesoreria_medios_de_cobro.sql`, `…_paquete_peru_medios_de_cobro.sql` y `verificador/configuracion.mjs` | RF-CAJ-01, RNF-CFG-01, RNF-CFG-02 |
+| E | Los permisos `tesoreria.medios_de_cobro` y `configuracion.modulos`, solo del dueño, y el rol `encargado` como dato | Migraciones A y D (filas de `identidad`) | RF-NEG-05, RF-REG-01 |
+| F | Las puertas de tesorería: sembrar, agregar, renombrar, prender, apagar, mover, eliminar y ordenar medios, y `foto_del_medio`. Revisan el permiso con `identidad.exigir_permiso_de_modulo` | Migración D | RF-CAJ-01 |
+| G | Las puertas de módulos: `configuracion.poner_plan_y_modulos` (al abrir) y `configuracion.encender_modulo`, que solo ejecuta `coddvisor_identidad`, detrás de `identidad.encender_modulo`, que revisa el permiso | Migración A | RF-REG-03, RF-PLA-01 |
+| H | El dominio puro: `nombreComparable`, las reglas del medio que siempre está, `mediosAlCobrar`, `esperadoEnCaja` y `resumenPorMedio` sobre fotos de cobros, y `modulosVisibles` | `sistema/modulos/tesoreria/dominio/`, `sistema/modulos/configuracion/dominio/` | RF-CAJ-01, RF-REG-03 |
+| I | Abrir un negocio le pone su plan, sus módulos y sus medios en la misma transacción | `sistema/aplicaciones/servicio/abrir.ts` | RF-CAJ-01, RF-REG-03 |
+| J | `GET /api/cobros` y `POST /api/cobros` (acción, operación y versión; 409 con el estado nuevo); `GET /api/modulos` y `POST /api/modulos` | `rutas/rutas.ts`, `aplicaciones/servicio/cobros.ts`, `modulos.ts` | RF-CAJ-01, RF-REG-03, RF-NEG-05 |
+| K | Ajustes: «Medios de cobro», como en la maqueta, con «Poner los de fábrica» para un negocio sin medios; y «Módulos», con un interruptor por módulo. El menú y el inicio esconden lo apagado | `aplicaciones/oficina/ajustes/`, `comun/oficina.js`, un interruptor y la fila con acciones en `oficina.css` | RF-CAJ-01, RF-REG-01, RF-REG-03 |
+| L | Los textos | `sistema/diseno/textos/es-PE.json`; `CLAVE` y `FAMILIAS` de `oficina/pruebas/paginas.test.ts` | RNF-USA-01 |
+| M | VF-07: un nombre de medio de cobro o de módulo no se escribe en una condición del código | `herramientas/valores-fijos.reglas.mjs`, su prueba y su fila en `../../bases/03-nada-fijo-en-el-codigo.md` | RNF-CFG-01 |
+| N | Las pruebas de `sistema/` cuentan en el informe por ola | Un reportero de `node --test` que deja `.resultados/` | RF-CAJ-01, RF-REG-03 |
 | O | El candado «plan antes del código» también cierra `sistema/` | `.claude/hooks/plan-reglas.ts` (`CERRADAS`) y la revisión de GitHub | Constitución, punto 2 |
-| P | Las reglas que cambian para construir en `sistema/` | `CLAUDE.md` (reglas de «Dos lugares de trabajo» y 8) | Constitución, punto 12 |
+| P | Las reglas que cambian para construir en `sistema/` | `CLAUDE.md` | Constitución, punto 12 |
 
 ## Decisiones
 
 **Dónde se construye.** Se decidió `sistema/`, porque es lo que sirve hoy
-app.coddvisor.com, donde ya está el registro con sus cuatro preguntas (DN).
-Se descartó el monorepo nuevo: no tiene todavía aplicación web del sistema, y
-la función quedaba sin pantalla hasta que naciera. Se paga rehacerla cuando el
-monorepo reemplace a `sistema/`: para que cueste menos, el dominio queda puro
-y portátil y el SQL, cerca del de `paquetes/base`. Se rompe si el monorepo
-reemplaza a `sistema/` antes de que esta función se use: entonces se rehace
-sin haber servido.
+app.coddvisor.com (DN). Se descartó el monorepo nuevo: no tiene todavía
+aplicación web del sistema. Se paga rehacerla cuando el monorepo reemplace a
+`sistema/`: para que cueste menos, el dominio queda puro y portátil. Se rompe
+si el monorepo reemplaza a `sistema/` antes de que esta función se use.
 
-**Quién cuida el permiso.** Se decidió que las tablas sean de custodia, que
-solo las escriban las puertas de tesorería y que la base revise el permiso con
-`identidad.exigir_permiso_de_modulo` (DN). Se descartó revisarlo solo en el
-servicio: un error del programa dejaría a un vendedor cambiar dónde cae la
-plata. Se rompe si `identidad` pasa a usar a `tesoreria`: se haría un
-círculo.
+**Nace tesorería, solo con sus medios.** Se decidió que los medios sean de
+`tesoreria`, como dice `05-modulos.md` («caja, bancos, billeteras, cobros y
+pagos»), y que el módulo nazca pequeño (DN). Se descartó ponerlos en
+`configuracion`: habría que mudarlos al llegar la caja y los cobros. Se rompe
+si `identidad` pasa a usar a `tesoreria`: tesorería usa a identidad para los
+permisos, y se haría un círculo. La fila de 05 queda: usa a nucleo, identidad
+y configuracion (el plan del negocio); terceros y contabilidad, cuando
+existan.
 
-**Cómo nacen en la misma transacción.** Se decidió que el servicio arme todo
-en un solo `prestar`: `identidad.abrir_negocio`, `detallar_rubro`,
-`portero.abrir_persona` y `tesoreria.sembrar_cobros` (DN). `abrir_negocio` no
-se toca: ya está en la base real y cambiar su firma es otra función (BD-14,
-precedente en `20261128231000_rubros_con_detalle_y_orden.sql:46-49`). Se
-descartó una puerta de identidad que llame a tesorería (haría el círculo) y
-sembrar en el primer uso (DN la descartó). Se rompe si una cuenta con su app
-de códigos abre con un pase de un solo paso: `abrir_persona` daría CV023. Por
-eso la ruta responde «faltan dos pasos» antes de crear nada.
+**Todo módulo se puede apagar, y lo cuida un dato.** Se decidió un mecanismo
+general en `configuracion` (DN): qué módulos existen, cuáles se pueden apagar,
+cuáles trae encendidos cada plan y cuáles tiene encendidos cada negocio, con
+fecha. Lo apagado no aparece en ningún menú ni pantalla, sin candados.
+Apagar no detiene lo que otros necesitan: con tesorería apagada se sigue
+cobrando con los medios (DN). Se descartó un interruptor solo para tesorería:
+el siguiente módulo haría el suyo. Se rompe si una pantalla pregunta por el
+nombre de un módulo en vez de leer `modulosVisibles`: VF-07 lo atrapa.
 
-**Historia y dos dueños a la vez.** Se decidió la fila con el estado de hoy,
-el libro `cambio_de_cobros` y una versión por negocio, tomada con `for
-update` (DN). Cada cobro futuro copia el nombre del medio y su cuenta. Se
-descartó una fila por versión: complica los nombres únicos y las claves, y la
-copia del cobro ya resuelve lo de antes. Se rompe si la puerta revisa la
-versión antes de ver si la operación ya se aplicó: primero el id en el libro,
-después la versión.
+**Quién cuida el permiso.** La base (DN). Las puertas de tesorería revisan
+`tesoreria.medios_de_cobro` con `identidad.exigir_permiso_de_modulo`. Como
+`identidad` ya usa a `configuracion`, `configuracion` no puede revisar
+permisos: sus puertas de módulos las ejecuta solo `coddvisor_identidad`,
+detrás de `identidad.encender_modulo`, el mismo camino que ya usa el rubro
+(`configuracion.anotar_rubro`). Se descartó revisarlo solo en el servicio: un
+error del programa dejaría a un vendedor cambiar dónde cae la plata.
 
-**Prendido o apagado.** Se decidió `estado` (`activo` o `inactivo`), como
-define BD-18, y `eliminado` solo para uno que nunca se usó. Se rompe si un
-reporte cuenta los medios y no los cobros.
+**Los planes.** Se crea el plan mínimo como dato (DN): los tres gratuitos, el
+plan de fábrica según lo que el dueño respondió sobre el RUC (también un
+dato, con una fila para «no sabe», que es el Básico sin RUC) y el plan de
+cada negocio con su fecha. Cambiar de régimen después no cambia el plan
+(RF-PLA-01). Se descartó colgar los medios del régimen. Los medios de
+fábrica guardan el código del plan sin clave foránea a `configuracion`, como
+pide 05 («una clave foránea a otro módulo solo apunta al núcleo»).
 
-**El encargado.** Se decidió agregar el rol `encargado` a `identidad.rol`
-como dato, con su texto (DN). Se descartó dejar el caso pendiente.
+**Cómo nacen en la misma transacción.** El servicio arma todo en un solo
+`prestar`: `identidad.abrir_negocio`, `detallar_rubro`,
+`portero.abrir_persona`, `configuracion.poner_plan_y_modulos` (por la puerta
+de identidad) y `tesoreria.sembrar_medios`. `abrir_negocio` no se toca: ya
+está en la base real y cambiar su firma es otra función (BD-14). Se descartó
+sembrar en el primer uso (DN). Se rompe si una cuenta con su app de códigos
+abre con un pase de un solo paso: `abrir_persona` daría CV023, así que la
+ruta responde «faltan dos pasos» antes de crear nada. Si una parte falla, no
+queda negocio.
 
-**Los negocios que ya existen.** Se decidió que un administrador los cuente
-primero, solo mirando, y que Ajustes ofrezca «Poner los de fábrica» a un
-negocio sin medios, con una puerta que se puede repetir (DN). Se descartó una
-migración de datos: la seguridad por negocio puede no dejarle ver las filas, y
-toca datos reales. Se rompe si un negocio no tiene país en su empresa: el
-botón pide el país.
+**Historia y dos dueños a la vez.** La fila con el estado de hoy, el libro
+`cambio_de_cobros` y una versión por negocio, tomada con `for update` (DN).
+Cada cobro futuro copia el nombre del medio y dónde cae. Primero se mira si la
+operación ya se aplicó, después la versión.
 
-**Los casos que necesitan cobros.** Los casos de RF-CAJ-01 que hablan de
-cobrar o cerrar se prueban hoy en el dominio, sobre fotos de cobros, más
-`foto_del_medio` en la base. Las pruebas de punta a punta las suman los planes
-de RF-VEN-05 y RF-CAJ-02. Se descartó construir ya un libro de cobros:
-adelanta otra función.
+**Cambiar lo de fábrica de un plan** (sus medios o sus módulos) es una
+migración que agrega filas con su `vigente_desde`: lo aprueba un
+administrador y rige para los negocios que se abren después. Sin pantalla.
 
-**Con una sola cuenta anotada**, Yape y Plin caen en ella sin preguntar
-(EX-13). **El paso «Sus cuentas» va después del rubro y antes del nombre**,
-para que «Crear mi negocio» siga siendo el último botón y el único ámbar.
+**Prendido o apagado** de un medio va en `estado` (`activo` o `inactivo`),
+como define BD-18, y `eliminado` solo para uno que nunca se usó. Un módulo
+encendido o apagado no es `estado`: es una regla con fecha.
 
-**El nombre de fábrica de un medio** es una columna del catálogo del país, no
-una clave de textos: pasa a ser un dato del dueño, que lo renombra. Los tipos
-de cuenta y su ayuda sí van en los textos.
+**El encargado** nace como rol de dato en `identidad.rol`, con su texto (DN).
 
-**Los errores de tesorería** usan el rango CV4xx.
+**Los negocios que ya existen** no tienen plan, módulos ni medios. Un
+administrador los cuenta primero, solo mirando. Sin plan, se leen los de
+fábrica del Básico sin RUC, y Ajustes ofrece «Poner los de fábrica», con una
+puerta que se puede repetir (DN).
+
+**Los casos que necesitan cobros** se prueban hoy en el dominio, sobre fotos
+de cobros, más `foto_del_medio` en la base. Las pruebas de punta a punta las
+suman los planes de RF-VEN-05 y RF-CAJ-02.
+
+**Los errores** de tesorería usan el rango CV4xx.
 
 ## Pruebas
 
@@ -105,7 +118,7 @@ RF-CAJ-01:
 | Caso | Nivel |
 |---|---|
 | Una tienda nueva tiene efectivo, Yape y Plin prendidos, en ese orden | B, R |
-| Yape en la cuenta del dueño: cobrar por Yape no suma al efectivo | D, B |
+| Yape en una cuenta: cobrar por Yape no suma al efectivo | D, B |
 | «Vales» en la caja: S/ 30 suben S/ 30 lo esperado | D, B |
 | Plin apagado deja de salir al cobrar; las ventas de antes lo nombran | D, B |
 | Plin apagado con S/ 30 cobrados: el cierre muestra Plin con S/ 30 | D |
@@ -119,32 +132,37 @@ RF-CAJ-01:
 | Yape primero sale primero | D, B |
 | Plin apagado mientras otra caja cobra sin red: la venta queda con Plin | D |
 | El encargado ve los medios pero no los cambia (también el vendedor y el contador) | B, R, P |
-| Yape en «BCP de Rosa» queda en esa cuenta y no suma al efectivo | D, B |
-| «bcp de rosa» con «BCP de Rosa» no se guarda | D, B |
-| Desactivar «Interbank» con Yape adentro pide antes su destino | B, R, P |
-| Saltar las cuentas deja las billeteras «Yape» y «Plin», cada medio en la suya | B, R |
-| Renombrar una cuenta usada deja los cobros de antes con su nombre de antes | D, B |
+| «Transferencia» agregada al plan del RUC: el negocio nuevo nace con ella, los de antes no | B |
 | Dos dueños a la vez: el segundo recibe la versión nueva y nadie pisa al otro | B, R |
 | La misma operación dos veces se aplica una vez | B, R |
+| Si la siembra falla, no queda negocio | R |
 
-RF-REG-02: anotar «BCP de Rosa» e «Interbank» deja esas dos, sin número, y se
-ven en Ajustes (R, B, P); con cuentas anotadas sale «¿Dónde le cae Yape?»
-entre ellas, y las billeteras de fábrica sin usar quedan eliminadas (P, B);
-con una sola cuenta no se pregunta (P); repetir el envío no duplica (R); si la
-siembra falla, no queda negocio (R).
+RF-REG-03:
+
+| Caso | Nivel |
+|---|---|
+| Un negocio nuevo de un plan gratuito tiene tesorería encendida y ve sus medios | B, R, P |
+| Apagar tesorería la saca de todo menú y pantalla, y se sigue vendiendo con efectivo, Yape y Plin | D, B, P |
+| Encenderla de nuevo muestra los medios tal como estaban | B |
+| Un módulo que no se puede apagar no ofrece el interruptor | B, P |
+| Cambiar los módulos de fábrica de un plan cambia los negocios nuevos y no los de antes | B |
+| El encargado y el vendedor no ven ni pueden usar el interruptor | B, R, P |
 
 RF-REG-01: un cambio rige desde ese momento (B); un medio nuevo de fábrica
 sale sin tocar las páginas (B, P).
 
-RNF-CFG-01: VF-07 atrapa un nombre de medio en el código; un país sin un
-medio que dé vuelto y caiga en la caja no se siembra (B); otro país siembra
-los suyos sin tocar el código (B).
+RNF-CFG-01: VF-07 atrapa un nombre de medio o de módulo en una condición del
+código; un plan sin un medio que dé vuelto y caiga en la caja no se guarda
+(B); otro país siembra los suyos sin tocar el código (B).
 
-RNF-CFG-02: dos fechas, una a cada lado de un renombre: cada foto usa la suya
-(B).
+RNF-CFG-02: dos fechas, una a cada lado de un renombre o de apagar un módulo:
+cada una usa la suya (B).
+
+RF-PLA-01: un negocio sin RUC nace con el Básico sin RUC; cambiar su régimen
+no cambia su plan (B).
 
 RF-NEG-05: el rol `encargado` existe como dato y no tiene
-`tesoreria.configurar_cobros` (B).
+`tesoreria.medios_de_cobro` ni `configuracion.modulos` (B).
 
 Las páginas nuevas pasan `paginas.test.ts` (EX-02, EX-10, EX-17 a EX-21). Las
 capturas en celular y escritorio, claro y oscuro, se miran antes de mostrar.
@@ -152,37 +170,34 @@ capturas en celular y escritorio, claro y oscuro, se miran antes de mostrar.
 ## Riesgos
 
 - **Dos personas a la vez.** La versión por negocio: el segundo dueño ve lo
-  que cambió y decide de nuevo. Desactivar una cuenta con medios es una sola
-  puerta con el destino nuevo: no hay dos pasos que se crucen.
+  que cambió y decide de nuevo. Apagar un módulo mientras otro dueño cambia
+  sus medios: el cambio de medios se guarda igual, y se ve al encenderlo.
 - **Sin internet.** `sistema/` no tiene caja sin red. La regla queda en el
   dominio: un cobro se aplica con su foto, aunque el medio hoy esté apagado o
-  eliminado; si llega por un medio eliminado, se acepta y se marca usado. El
-  contrato de la caja con el medio es otra función.
+  eliminado, o tesorería esté apagada.
 - **El servicio viejo entre la migración y el despliegue.** Solo se agrega y
   `abrir_negocio` no cambia: el servicio viejo sigue abriendo negocios, sin
-  medios. «Poner los de fábrica» los cubre.
-- **Una persona sin ayuda.** «Saltar» siempre está. La ayuda dice la
-  diferencia entre banco y billetera. Cada rechazo dice qué pasó y qué hacer
-  (EX-04).
-- **Datos personales.** El nombre de una cuenta puede llevar el de una
-  persona («BCP de Rosa»): va marcado `[personal]`, con estadísticas en cero
-  en la columna y sus índices (BD-13, BD-17).
-- **Cien mil negocios y un segundo país.** Unas diez filas por negocio, con
+  plan ni medios. «Poner los de fábrica» y la lectura del Básico sin RUC los
+  cubren.
+- **Una persona sin ayuda.** Cada rechazo dice qué pasó y qué hacer (EX-04).
+  Apagar tesorería avisa que se sigue cobrando igual. El efectivo no muestra
+  botones que no puede usar.
+- **Cien mil negocios y un segundo país.** Unas quince filas por negocio, con
   índices que empiezan por `tenant_id`. Otro país es un archivo
-  `paquete_xx_medios_de_cobro.sql`.
+  `paquete_xx_…sql` con sus planes, sus módulos y sus medios.
 - **Trabajo que se rehace.** Ver «Dónde se construye».
 
 ## Qué no cambia
 
-- `identidad.abrir_negocio`, `detallar_rubro` y el portero.
+- `identidad.abrir_negocio`, `detallar_rubro`, el portero y las cuatro
+  preguntas del registro.
 - El contrato de la caja `vender-v1` y la pantalla de cobrar (RF-VEN-05).
 - RF-VEN-06: sus dos datos se guardan, pero no se muestran.
-- No se pide número de cuenta, CCI ni titular.
+- No hay cuentas con nombre ni datos bancarios: lo demás de tesorería llega
+  después.
 - El repartidor de app.coddvisor.com.
-- El monorepo nuevo: solo cambian los documentos compartidos (05, 03 y
+- El monorepo nuevo: solo cambian los documentos compartidos (03, 05 y
   `CLAUDE.md`) y el candado de `.claude/`.
-- El negocio que abre Talento: no pasa por `sistema/`; cuando Talento abra
-  negocios que vendan, ese camino siembra igual.
 
 ## Reglas que cambian en esta solicitud
 
@@ -196,19 +211,20 @@ Las aprueba un administrador, a la vista (`../../bases/06-antes-de-unir.md`):
 3. `.claude/hooks/plan-reglas.ts` y la revisión de GitHub: el candado cierra
    `sistema/aplicaciones/`, `sistema/modulos/`, `sistema/paquetes/` y
    `sistema/base-de-datos/migraciones/`.
-4. `05-modulos.md`: `tesoreria` usa a nucleo e identidad (terceros y
-   contabilidad, cuando existan), y entra al árbol de lo que existe.
+4. `05-modulos.md`: `tesoreria` usa a nucleo, identidad y configuracion
+   (terceros y contabilidad, cuando existan), y entra al árbol de lo que
+   existe.
 5. El verificador de la base suma el rol `coddvisor_tesoreria` (BD-05).
 6. `03-nada-fijo-en-el-codigo.md`: VF-07.
-7. RF-CAJ-01 pasa entero a la ola 0 (ya escrito en la especificación).
+7. RF-CAJ-01 pasa entero a la ola 0, y RF-REG-03 entra nuevo a la ola 0: los
+   dos recalculan su estimación.
 
 ## Skills y revisores
 
 - Skills: `modulo`, `base-de-datos`, `personalizacion`, `ruta-de-api`,
   `pantalla`, `sistema-de-diseno` con `design-taste-frontend` (el interruptor
   y la fila con acciones), `textos` y `sin-conexion` (el caso sin red).
-- Pide `/revision-adversaria`: toca plata, permisos, tablas, migraciones y un
-  dato personal.
+- Pide `/revision-adversaria`: toca plata, permisos, tablas y migraciones.
 - Revisores: `revisor-de-base`, `revisor-concurrencia`,
-  `revisor-estados-imposibles`, `revisor-privacidad`, `revisor-de-pantallas`,
+  `revisor-estados-imposibles`, `revisor-de-pantallas`,
   `revisor-reglas-del-proyecto` y `verificador`.

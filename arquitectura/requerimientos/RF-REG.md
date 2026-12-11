@@ -104,12 +104,7 @@ Cargar una hoja de cálculo con stock o con tallas y colores (RF-CAT-03)
 ofrece encender lo que hace falta. Cada interruptor es un dato con fecha, como toda
 regla (RF-REG-01), y lo que se hizo antes de un cambio conserva lo que regía.
 Es lo que hace que una persona que nunca usó un sistema deje el cuaderno sin
-complicarse. Al registrarse para vender, el dueño también anota las cuentas
-del negocio donde recibe su dinero, con un nombre que él reconozca y su tipo
-(banco o billetera), sin número (RF-CAJ-01); puede saltarlo, y quedan las de
-fábrica. (Requerimiento nuevo del 10-dic-2026, decisión de la fundadora.)
-(Cambio del 11-dic-2026, a pedido de DN: antes, el registro no preguntaba por
-las cuentas.)
+complicarse. (Requerimiento nuevo del 10-dic-2026, decisión de la fundadora.)
 
 **De fábrica.** Las cuatro apagadas: un producto es un nombre y un precio, se
 vende sin contar stock, sin costo y sin abrir caja. Las cambia el dueño.
@@ -121,9 +116,6 @@ vende sin contar stock, sin costo y sin abrir caja. Las cambia el dueño.
   stock.
 - Dado una dueña que salta las preguntas, entonces las cuatro quedan apagadas
   y puede vender en seguida.
-- Dado una dueña que se registra y anota «BCP de Rosa» e «Interbank»,
-  como banco, entonces el negocio queda con esas dos cuentas, sin número, y
-  las ve en Ajustes.
 - Dado la caja apagada, entonces ninguna pantalla pide abrirla ni cerrarla, y
   las reglas de la caja no aparecen en el panel.
 - Dado el stock encendido con movimientos, cuando la dueña lo apaga, vende 5
@@ -141,3 +133,37 @@ vende sin contar stock, sin costo y sin abrir caja. Las cambia el dueño.
   lo que está encendido.
 - Dado que mañana se agrega otra cosa para encender, entonces se agrega como
   dato con su valor de fábrica, sin tocar las pantallas de venta (RNF-CFG-01).
+
+## RF-REG-03 Encender y apagar módulos
+
+Ola: 0
+
+**La regla.** Coddvisor es configurable por completo: cada negocio enciende o
+apaga cada módulo (por ejemplo, tesorería) en Ajustes, en el panel de reglas
+(RF-REG-01). Un módulo apagado no aparece en ningún menú ni pantalla, sin
+candados ni avisos de que existe. Apagarlo no borra nada y no detiene lo que
+otros módulos necesitan de él: con tesorería apagada se sigue cobrando con
+los medios del negocio (RF-CAJ-01), y al encenderla se ven los mismos, sin
+perder nada. Qué módulos existen y cuáles se pueden apagar son datos, no
+nombres escritos en el programa. Cada cambio es un dato con fecha, como toda
+regla (RNF-CFG-02). Solo el dueño lo cambia (RF-NEG-05). Lo que el plan no
+trae no aparece, como dice RF-PLA-02. (Requerimiento nuevo del 11-dic-2026, a
+pedido de DN.)
+
+**De fábrica.** Qué módulos vienen encendidos es un dato de cada plan, que
+Coddvisor cambia sin tocar el programa. En los tres planes gratuitos del Perú
+(Básico sin RUC, Nuevo RUS y RUC), tesorería viene encendida.
+
+**Casos que cubre su prueba:**
+
+- Dado un negocio nuevo de un plan gratuito, entonces tesorería está
+  encendida y la dueña ve sus medios de cobro en Ajustes.
+- Dado que la dueña apaga tesorería, entonces ningún menú ni pantalla la
+  muestra, y vende igual con efectivo, Yape y Plin.
+- Dado tesorería apagada, cuando la dueña la vuelve a encender, entonces ve
+  sus medios tal como estaban.
+- Dado un módulo que no se puede apagar, entonces Ajustes no ofrece apagarlo.
+- Dado que Coddvisor cambia qué módulos trae encendidos un plan, entonces los
+  negocios que se abren después nacen así, y los de antes no cambian.
+- Dado un encargado o un vendedor, entonces no ve cómo encender ni apagar un
+  módulo, y no puede hacerlo.
