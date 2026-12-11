@@ -40,9 +40,9 @@ Al unirse, publica el prototipo en talento.coddvisor.com.
   comunes, y en el celular hay una sola pestaña marcada. Necesita: T1.
   Cumple: EX-08, EX-17, EX-18, EX-26. Hecho cuando: cada falta sale con su
   pantalla, como falla esperada. (hecha por FA, 2026-12-11)
-- [ ] T3 La maqueta: la tarjeta de la lista pública no dice el negocio, y el
+- [x] T3 La maqueta: la tarjeta de la lista pública no dice el negocio, y el
   aviso sí, con su insignia. Necesita: T1. Cumple: RF-TAL-07. Hecho cuando:
-  el caso de RF-TAL-07 pasa en la maqueta sin la marca.
+  el caso de RF-TAL-07 pasa en la maqueta sin la marca. (hecha por FA, 2026-12-11)
 - [ ] T4 La maqueta: Postulantes no abre ninguna ficha sola, dice antes que
   abrir una gasta una lectura, y no tiene «Ordenar por» ni el conteo de
   requisitos. Necesita: T1. Cumple: RF-TAL-10, RF-TAL-21. Hecho cuando: sus

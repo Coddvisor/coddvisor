@@ -372,13 +372,25 @@ describe('la maqueta de Talento dice lo que los requerimientos', () => {
 
   test('la maqueta guarda su estado con una clave que esta prueba encuentra', () => assert.ok(CLAVE_MAQUETA));
 
-  caso('RF-TAL-07: la tarjeta de la lista pública no dice qué negocio está detrás', { hasta: 'T3', por: /una tarjeta dice/ }, async () => {
+  caso('RF-TAL-07: la tarjeta de la lista pública no dice qué negocio está detrás', {}, async () => {
     const faltas = [];
     for (const [rol, ruta] of [['visita', 'avisos'], ['persona', 'avisos'], ['persona', 'guardados']]) {
       await abrirMaqueta(computadora, servidor.origen, rol, ruta);
       faltas.push(...(await computadora.evaluar(tarjetasConNegocio, '.av', await nombres(computadora))));
     }
     return faltas;
+  });
+  test('RF-TAL-07: buscar el nombre de un negocio no encuentra sus avisos, ni en la lista ni en el buscador rápido', async () => {
+    await abrirMaqueta(computadora, servidor.origen, 'visita', 'avisos');
+    const halla = await computadora.evaluar(() => {
+      const { C, D } = window;
+      const porNombre = D.negocios.flatMap((n) => C.filtrar({ ...C.E.filtro, atajos: [], q: n.nombre }).map((a) => `${n.nombre}: ${a.puesto}`));
+      C.A.paleta();
+      const rapido = [...document.querySelectorAll('.paleta__item')].map((i) => i.innerText).filter((t) => D.negocios.some((n) => t.includes(n.nombre) && !/Negocio,/.test(t)));
+      return { porNombre, rapido, filas: document.querySelectorAll('.paleta__item').length };
+    });
+    assert.ok(halla.filas > 0);
+    assert.deepEqual([halla.porNombre, halla.rapido], [[], []]);
   });
   test('RF-TAL-07: el aviso abierto sí dice el negocio, con su insignia', async () => {
     await abrirMaqueta(computadora, servidor.origen, 'visita', 'aviso-a1');

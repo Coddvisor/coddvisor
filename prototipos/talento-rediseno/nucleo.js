@@ -588,7 +588,7 @@
         ...E.avisos.filter((a) => a.negocio === D.negocioSesion).map((a) => ({ t: a.puesto, d: 'Su aviso', ic: 'maletin', ir: 'postulantes-' + a.id }))];
     }
     return [...pant,
-      ...E.avisos.filter((a) => !a.estado).map((a) => ({ t: a.puesto, d: `${C.neg(a.negocio).nombre}, ${C.neg(a.negocio).distrito}`, ic: 'maletin', ir: 'aviso-' + a.id })),
+      ...E.avisos.filter((a) => !a.estado).map((a) => ({ t: a.puesto, d: `Aviso, ${C.lugar(a).distrito}`, ic: 'maletin', ir: 'aviso-' + a.id })),
       ...D.negocios.map((n) => ({ t: n.nombre, d: `Negocio, ${n.distrito}`, ic: 'tienda', ir: 'negocio-' + n.id }))];
   }
   function abrirPaleta() {
