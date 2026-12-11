@@ -801,12 +801,12 @@ end
 $function$
 ;
 
--- Si la persona del equipo abierta por portero.abrir_equipo tiene hoy un rol que ve esa parte del panel (cifras, cola o quienes). Sin persona abierta, falso: falla cerrado.
+-- Si la persona del equipo abierta por portero.abrir_equipo tiene, a la hora del reloj, un rol que ve esa parte del panel (cifras, cola o quienes). Sin persona abierta, falso: falla cerrado.
 -- dueño: coddvisor_puertas_identidad; la ejecutan: coddvisor_puertas_empleo
 CREATE OR REPLACE FUNCTION identidad.equipo_puede(p_parte text)
  RETURNS boolean
  LANGUAGE sql
- STABLE SECURITY DEFINER
+ SECURITY DEFINER
  SET search_path TO ''
 AS $function$
     select coalesce((
@@ -814,17 +814,18 @@ AS $function$
       from control.equipo_coddvisor e
       join control.rol_del_equipo r on r.codigo = e.rol_del_equipo
       join control.parte_del_rol_del_equipo p on p.rol_codigo = r.codigo
+      cross join (select pg_catalog.clock_timestamp() as ahora) h
       where e.cuenta_id = nucleo.equipo_actual()
         and e.estado = 'activo'
-        and e.vigente_desde <= pg_catalog.now()
-        and (e.vigente_hasta is null or pg_catalog.now() < e.vigente_hasta)
+        and e.vigente_desde <= h.ahora
+        and (e.vigente_hasta is null or h.ahora < e.vigente_hasta)
         and r.estado = 'activo'
-        and r.vigente_desde <= pg_catalog.now()
-        and (r.vigente_hasta is null or pg_catalog.now() < r.vigente_hasta)
+        and r.vigente_desde <= h.ahora
+        and (r.vigente_hasta is null or h.ahora < r.vigente_hasta)
         and p.estado = 'activo'
         and p.parte = p_parte
-        and p.vigente_desde <= pg_catalog.now()
-        and (p.vigente_hasta is null or pg_catalog.now() < p.vigente_hasta)
+        and p.vigente_desde <= h.ahora
+        and (p.vigente_hasta is null or h.ahora < p.vigente_hasta)
       limit 1
     ), false)
   $function$
