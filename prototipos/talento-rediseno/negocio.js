@@ -19,7 +19,6 @@
     contratado: ['Contratados', 'checkCirculo', 'ok', 'Contratado'],
     no: ['No siguen', 'x', 'neutro', 'No sigue'],
   };
-  const conReq = (p, a) => a.requisitos.filter((r) => p.tiene.includes(r)).length;
   const plan = () => D.planes.find((p) => p.clave === C.E.plan);
   // Cerrado lo cierra el negocio; pausado, el RUC que dejó de figurar activo y habido (RF-TAL-04); corrigiendo, el
   // negocio lo cerró para corregirlo y lo publica sin gastar hasta corregirHasta; vencido pasó su fecha (RF-TAL-23).
@@ -130,7 +129,7 @@
 
   // ---------- Postulantes: la bandeja ----------
   function ficha(p, a) {
-    const E = C.E, n = a.requisitos.length, con = conReq(p, a), reserva = (E.reserva || []).includes(p.id), [, icE, clE, txtE] = ETQ[p.etapa];
+    const E = C.E, reserva = (E.reserva || []).includes(p.id), [, icE, clE, txtE] = ETQ[p.etapa];
     const nom = primero(p.nombre);
     let acciones = '';
     if (p.etapa === 'nuevo' || p.etapa === 'interesa') {
@@ -160,7 +159,7 @@
       <dl class="datos">
         <div class="dato"><dt>Experiencia</dt><dd>${esc(p.exp)}</dd></div>
         <div class="dato"><dt>Estudios</dt><dd>${esc(p.estudios)}</dd></div>
-        <div class="dato"><dt>Requisitos</dt><dd>${con} de ${n}<ul class="req-lista">${a.requisitos.map((r) => `<li>${p.tiene.includes(r) ? C.estado('ok', 'checkCirculo', esc(r)) : C.estado('neutro', 'reloj', `${esc(r)}, por confirmar`)}</li>`).join('')}</ul></dd></div>
+        <div class="dato"><dt>Requisitos</dt><dd><ul class="req-lista">${a.requisitos.map((r) => `<li>${p.tiene.includes(r) ? C.estado('ok', 'checkCirculo', esc(r)) : C.estado('neutro', 'reloj', `${esc(r)}, por confirmar`)}</li>`).join('')}</ul></dd></div>
         <div class="dato"><dt>CV</dt><dd>${p.cv ? '<button class="enlace" data-accion="ver-cv">Ver su CV</button>' : '<span class="suave">No envió CV</span>'}</dd></div>
       </dl>
       ${a.preguntas.length ? `<section class="bloque"><h3>Sus respuestas</h3>${a.preguntas.map((x, i) => `<div><p class="chico suave">${esc(x)}</p><p>${esc(p.respuestas[i] || 'Sin respuesta')}</p></div>`).join('')}</section>` : ''}
@@ -175,14 +174,13 @@
     </section>`;
   }
   C.fichaQ = ficha;
-  const ORDEN_Q = { requisitos: 'Más requisitos', cerca: 'Más cerca', recientes: 'Más recientes' };
+  // De la postulación más reciente a la más antigua: nada las ordena de otro modo ni les pone puntaje (RF-TAL-21).
+  const recientes = (l) => [...l].sort((x, y) => x.hace - y.hace);
   C.V.postulantes = (id) => {
-    const E = C.E, a = C.aviso(id) || C.aviso('a1'), qs = deAviso(a.id), pest = E.pestanaQ;
+    const E = C.E, a = C.aviso(id) || C.aviso('a1'), qs = recientes(deAviso(a.id)), pest = E.pestanaQ;
     const cuenta = (k) => qs.filter((x) => x.etapa === k).length;
-    const orden = E.ordenQ || 'requisitos';
-    let lista = pest === 'todos' ? [...qs] : qs.filter((x) => x.etapa === pest);
-    lista.sort(orden === 'cerca' ? (x, y) => x.km - y.km : orden === 'recientes' ? (x, y) => x.hace - y.hace : (x, y) => conReq(y, a) - conReq(x, a) || x.km - y.km);
-    if (!lista.some((x) => x.id === E.selQ)) E.selQ = lista[0]?.id;
+    const lista = pest === 'todos' ? qs : qs.filter((x) => x.etapa === pest);
+    // Ninguna ficha se abre sola: abrir una gasta una lectura del día, y eso lo decide la persona (RF-TAL-10).
     const sel = qs.find((x) => x.id === E.selQ);
     const nuevos = qs.filter((x) => x.etapa === 'nuevo');
     const limite = nuevos.length ? Math.min(...nuevos.map((x) => D.plazoRespuesta - x.hace)) : null;
@@ -193,7 +191,7 @@
         <label class="casilla"><input type="checkbox" data-cambio="elegir-q" data-id="${p.id}"${E.elegidosQ.includes(p.id) ? ' checked' : ''} aria-label="Elegir a ${esc(p.nombre)}"></label>
         <button type="button" class="pl__btn" data-accion="ver-q" data-id="${p.id}">
           <span class="avatar">${p.inicial}</span>
-          <span class="pl__texto"><b>${esc(p.nombre)}</b><span>${esc(p.distrito)}, a ${p.km} km. ${conReq(p, a)} de ${a.requisitos.length} requisitos.</span></span>
+          <span class="pl__texto"><b>${esc(p.nombre)}</b><span>${esc(p.distrito)}, a ${p.km} km</span></span>
           <span class="pl__fin">${C.hace(p.hace)}${(E.reserva || []).includes(p.id) ? `<br>${ic('guardar', 'ic-16')}` : ''}</span>
         </button></div>`;
     const pestanas = `<div class="pestanas" role="tablist" aria-label="Etapas">${[['nuevo', 'Nuevos'], ['interesa', 'Le interesan'], ['entrevista', 'Entrevista'], ['contratado', 'Contratados'], ['no', 'No siguen'], ['todos', 'Todos']].map(([k, t]) => `<button type="button" role="tab" aria-selected="${k === pest}" data-accion="pestana-q" data-v="${k}">${t}<span class="cuenta">${k === 'todos' ? qs.length : cuenta(k)}</span></button>`).join('')}</div>`;
@@ -201,12 +199,12 @@
       <div class="bandeja">
         <div class="tarjeta-plana">
           ${el ? `<div class="barra-lote"><b>${el} ${el === 1 ? 'elegida' : 'elegidas'}</b><button class="btn btn-2 btn-chico" data-accion="lote-interesa">${ic('estrella')}Le interesan</button><button class="btn btn-3 btn-chico" data-accion="lote-no">${ic('x')}No siguen</button><button class="btn-ico" data-accion="lote-limpiar" aria-label="Quitar la selección">${ic('x')}</button></div>`
-            : `<div class="pl-cab"><label class="casilla chico"><input type="checkbox" data-cambio="elegir-todos"${lista.length ? '' : ' disabled'}><span class="medio">Todas</span></label><label class="chico medio nw" style="display:flex;gap:6px;align-items:center"><span class="oculto">Ordenar</span><select class="entrada" data-cambio="orden-q" style="width:auto;height:36px;font-size:14px">${Object.entries(ORDEN_Q).map(([k, t]) => `<option value="${k}"${k === orden ? ' selected' : ''}>${t}</option>`).join('')}</select></label></div>`}
+            : `<div class="pl-cab"><label class="casilla chico"><input type="checkbox" data-cambio="elegir-todos"${lista.length ? '' : ' disabled'}><span class="medio">Todas</span></label></div>`}
           <div class="lista">${lista.map(fila).join('') || `<div class="vacio">${ic('bandeja', 'ic-24')}<p>${qs.length ? 'Nadie en esta etapa.' : 'Los postulantes de este aviso no están en la maqueta. Mire los de Ayudante de panadería.'}</p></div>`}</div>
         </div>
-        <div class="ficha-lado ocultar-cel">${sel ? ficha(sel, a) : `<div class="vacio tarjeta">${ic('usuario', 'ic-24')}<p>Elija a una persona para ver su ficha.</p></div>`}</div>
+        <div class="ficha-lado ocultar-cel">${sel ? ficha(sel, a) : `<div class="vacio tarjeta">${ic('usuario', 'ic-24')}<p>Elija a una persona para abrir su ficha.</p></div>`}</div>
       </div>`;
-    const columnas = `<div class="cols">${['nuevo', 'interesa', 'entrevista', 'contratado'].map((k) => `<section class="col"><h3>${ETQ[k][0]}<span class="cuenta">${cuenta(k)}</span></h3>${qs.filter((x) => x.etapa === k).map((p) => `<button type="button" class="tarjeta tarjeta-q" data-accion="ver-q-panel" data-id="${p.id}"><b>${esc(p.nombre)}</b><span class="chico suave">${esc(p.distrito)}, a ${p.km} km</span><span class="chico medio">${conReq(p, a)} de ${a.requisitos.length} requisitos</span>${k === 'entrevista' && p.cita ? `<span class="chico">${ic('calendario', 'ic-16')} ${esc(C.cita(p.cita))}</span>` : ''}</button>`).join('') || '<p class="chico suave" style="padding:8px">Nadie aquí.</p>'}</section>`).join('')}</div>
+    const columnas = `<div class="cols">${['nuevo', 'interesa', 'entrevista', 'contratado'].map((k) => `<section class="col"><h3>${ETQ[k][0]}<span class="cuenta">${cuenta(k)}</span></h3>${qs.filter((x) => x.etapa === k).map((p) => `<button type="button" class="tarjeta tarjeta-q" data-accion="ver-q-panel" data-id="${p.id}"><b>${esc(p.nombre)}</b><span class="chico suave">${esc(p.distrito)}, a ${p.km} km</span>${k === 'entrevista' && p.cita ? `<span class="chico">${ic('calendario', 'ic-16')} ${esc(C.cita(p.cita))}</span>` : ''}</button>`).join('') || '<p class="chico suave" style="padding:8px">Nadie aquí.</p>'}</section>`).join('')}</div>
       <p><button class="enlace" data-accion="pestana-lista" data-v="no">Ver a quienes no siguen (${cuenta('no')})</button></p>`;
     return {
       titulo: `Postulantes: ${a.puesto}`, corto: 'Postulantes',
@@ -218,6 +216,7 @@
         ${a.estado === 'pausado' ? `<div class="aviso-s">${ic('alerta')}<span>${PAUSADO}</span></div><div><button type="button" class="btn btn-1" data-accion="publicar-otra-vez" data-id="${a.id}">Publicar otra vez</button></div>` : ''}
         ${a.estado === 'cerrado' || a.estado === 'vencido' ? `<div class="aviso-s info">${ic('info')}<span>${a.estado === 'cerrado' ? 'Cerró este aviso.' : C.frase(a.vence, { hoy: 'Este aviso venció hoy.', ayer: 'Este aviso venció ayer.', otro: (f) => `Este aviso venció el ${f}.` })} Quienes le interesan siguen: puede conversar, invitar a una entrevista y responder.</span></div>` : ''}
         ${a.estado === 'corrigiendo' ? `<div class="aviso-s">${ic('nota')}<span>${C.frase(a.corregirHasta, { hoy: 'Lo está corrigiendo: publíquelo hoy y no gasta.', otro: (f) => `Lo está corrigiendo: publíquelo antes del ${f} y no gasta.` })} Nadie recibió nada.</span></div><div><button type="button" class="btn btn-1" data-accion="corregir-aviso" data-id="${a.id}">Corregir y publicar</button></div>` : ''}
+        ${qs.length ? `<p class="nota-ico chico medio">${ic('info', 'ic-16')}<span>Primero, quien postuló al último. Abrir usa una de sus lecturas de hoy.</span></p>` : ''}
         ${modo === 'columnas' ? columnas : bandeja}
       </div>`,
       despues: (r) => { const m = r.querySelector('#msgs-q'); if (m) m.scrollTop = m.scrollHeight; },
@@ -754,8 +753,8 @@
       C.cerrarTodo(); C.render();
       C.toast('Su aviso está otra vez a la vista por 30 días.');
     },
-    'pestana-q': (el) => { C.E.pestanaQ = el.dataset.v; C.E.elegidosQ = []; C.render(); },
-    'pestana-lista': (el) => { C.E.pestanaQ = el.dataset.v; C.E.bandeja = 'lista'; C.render(); },
+    'pestana-q': (el) => { C.E.pestanaQ = el.dataset.v; C.E.selQ = null; C.E.elegidosQ = []; C.render(); },
+    'pestana-lista': (el) => { C.E.pestanaQ = el.dataset.v; C.E.selQ = null; C.E.bandeja = 'lista'; C.render(); },
     'modo-bandeja': (el) => { C.E.bandeja = el.dataset.v; C.render(); },
     'ver-q': (el) => {
       C.E.selQ = el.dataset.id;
@@ -948,7 +947,6 @@
     'filtro-gente': (el, e) => { C.E.filtroGente = e.target.value; C.render(); },
     'elegir-q': (el) => { const E = C.E, id = el.dataset.id, i = E.elegidosQ.indexOf(id); if (el.checked && i < 0) E.elegidosQ.push(id); if (!el.checked && i >= 0) E.elegidosQ.splice(i, 1); C.render(); },
     'elegir-todos': (el) => { const E = C.E, a = C.aviso(C.leer().param) || C.aviso('a1'), qs = deAviso(a.id); E.elegidosQ = el.checked ? (E.pestanaQ === 'todos' ? qs : qs.filter((x) => x.etapa === E.pestanaQ)).map((x) => x.id) : []; C.render(); },
-    'orden-q': (el) => { C.E.ordenQ = el.value; C.render(); },
     'motivo-q': () => actualizarLee(),
     'motivo-cierre': (el, e) => {
       const c = C.capaArriba(), caja = c.querySelector('#cierre-lee'), a = C.aviso(caja.dataset.id), b = c.querySelector('#cierre-si');

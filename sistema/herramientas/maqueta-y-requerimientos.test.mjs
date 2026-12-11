@@ -26,8 +26,12 @@ import { abrirChrome, servirCarpeta } from './navegador-de-prueba.mjs';
 const RAIZ = fileURLToPath(new URL('../../', import.meta.url));
 const leer = (ruta) => readFileSync(`${RAIZ}${ruta}`, 'utf8');
 
-/** La línea de servicio privado, del catálogo de textos: la misma que dice la web de verdad (RF-TAL-19). */
-const LINEA_PRIVADA = JSON.parse(leer('paquetes/textos/catalogo/es-PE/talento.json'))['talento.marco.linea_privada'];
+/** Los textos de la web de verdad: las dos pantallas dicen lo mismo, con las mismas palabras. */
+const TEXTOS = JSON.parse(leer('paquetes/textos/catalogo/es-PE/talento.json'));
+/** La línea de servicio privado (RF-TAL-19). */
+const LINEA_PRIVADA = TEXTOS['talento.marco.linea_privada'];
+/** Lo que se dice antes de abrir una ficha (RF-TAL-10). */
+const GASTA_LECTURA = TEXTOS['talento.postulantes.gasta'];
 /** La clave del estado guardado sube de número con la maqueta: se lee de ella. */
 const CLAVE_MAQUETA = /'(talento-maqueta-\d+)'/.exec(leer('prototipos/talento-rediseno/nucleo.js'))?.[1];
 
@@ -114,12 +118,12 @@ function tarjetasConNegocio(selector, nombres) {
 }
 
 /** RF-TAL-10: la lista de postulantes no trae ninguna ficha abierta, y antes de abrir dice que gasta una lectura. */
-function postulantesSinAbrir(ficha) {
+function postulantesSinAbrir(ficha, gasta) {
   const { visible, plano } = globalThis.__ver;
   const faltas = [];
   if ([...document.querySelectorAll(ficha)].some(visible)) faltas.push(`${location.hash}: hay una ficha abierta sin tocarla`);
   const pagina = plano(document.querySelector('#app').innerText);
-  if (!/abrir[^.]* gasta una lectura/i.test(pagina)) faltas.push(`${location.hash}: no dice que abrir una ficha gasta una lectura`);
+  if (!pagina.includes(gasta)) faltas.push(`${location.hash}: no dice que abrir una ficha gasta una lectura`);
   return faltas;
 }
 
@@ -404,26 +408,42 @@ describe('la maqueta de Talento dice lo que los requerimientos', () => {
     assert.notDeepEqual(await computadora.evaluar(tarjetasConNegocio, '.av', await nombres(computadora)), []);
   });
 
-  caso('RF-TAL-10: Postulantes no abre ninguna ficha sola y dice que abrir una gasta una lectura', { hasta: 'T4', por: /ficha abierta|gasta una lectura/ }, async () => {
+  caso('RF-TAL-10: Postulantes no abre ninguna ficha sola y dice que abrir una gasta una lectura', {}, async () => {
     const faltas = [];
     for (const nav of cadaUna()) {
       for (const pestanaQ of ['nuevo', 'interesa', 'todos']) {
         await abrirMaqueta(nav, servidor.origen, 'negocio', 'postulantes-a1', { pestanaQ });
-        faltas.push(...(await nav.evaluar(postulantesSinAbrir, '.ficha')));
+        faltas.push(...(await nav.evaluar(postulantesSinAbrir, '.ficha', GASTA_LECTURA)));
       }
     }
     return faltas;
+  });
+  test('RF-TAL-10: cambiar de pestaña, responder o volver a Postulantes tampoco abre a nadie', async () => {
+    const abierta = () => computadora.evaluar(() => document.querySelector('.ficha h2')?.innerText ?? null);
+    await abrirMaqueta(computadora, servidor.origen, 'negocio', 'postulantes-a1');
+    await tocar(computadora, '[data-accion="ver-q"]');
+    const quien = await abierta();
+    assert.ok(quien);
+    // Al responder sigue a la vista la misma persona, que ya se abrió: nunca la siguiente.
+    await tocar(computadora, '[data-accion="interesa"]');
+    assert.equal(await abierta(), quien);
+    await tocar(computadora, '[data-accion="pestana-q"][data-v="entrevista"]');
+    assert.equal(await abierta(), null);
+    await tocar(computadora, '[data-accion="ver-q"]');
+    await irEnMaqueta(computadora, 'negocio', 'panel');
+    await irEnMaqueta(computadora, 'negocio', 'postulantes-a1');
+    assert.equal(await abierta(), null);
   });
   test('RF-TAL-10, control: tocar a una persona sí abre su ficha, y abierta sola es una falta', async () => {
     for (const nav of cadaUna()) {
       await abrirMaqueta(nav, servidor.origen, 'negocio', 'postulantes-a1');
       await tocar(nav, '[data-accion="ver-q"]');
-      const faltas = await nav.evaluar(postulantesSinAbrir, '.ficha');
-      assert.ok(faltas.some((f) => f.includes('ficha abierta')), String(faltas));
+      const faltas = await nav.evaluar(postulantesSinAbrir, '.ficha', 'Una frase que nadie escribió.');
+      assert.equal(faltas.length, 2, String(faltas));
     }
   });
 
-  caso('RF-TAL-21: nada ordena ni puntúa a quien postula, y va primero quien postuló al último', { hasta: 'T4', por: /ordenar a las personas|es un puntaje|no va de la más reciente/ }, async () => {
+  caso('RF-TAL-21: nada ordena ni puntúa a quien postula, y va primero quien postuló al último', {}, async () => {
     const faltas = [];
     for (const bandeja of ['lista', 'columnas']) {
       await abrirMaqueta(computadora, servidor.origen, 'negocio', 'postulantes-a1', { bandeja, pestanaQ: 'todos' });
@@ -644,7 +664,7 @@ describe('el prototipo de talento.coddvisor.com dice lo que los requerimientos',
     for (const nav of cadaUna()) {
       await abrirPrototipo(nav, servidor.origen);
       await irEnPrototipo(nav, 'c-emp', '/empresa/aviso/a1');
-      faltas.push(...(await nav.evaluar(postulantesSinAbrir, FICHA)));
+      faltas.push(...(await nav.evaluar(postulantesSinAbrir, FICHA, GASTA_LECTURA)));
     }
     return faltas;
   });

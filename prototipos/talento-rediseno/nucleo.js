@@ -171,7 +171,7 @@
       persona: copia(D.persona), alertas: copia(D.alertas), plan: D.planActual, usadas: D.publicacionesUsadas,
       equipo: copia(D.equipo), pagos: copia(D.pagos), miGente: copia(D.miGente), sedes: copia(D.sedes),
       notas: {}, etiquetas: {}, chatsQ: {}, leidas: {}, hecho: {}, sigue: [],
-      sel: 'a1', selQ: 'q2', bandeja: 'lista', pestanaQ: 'nuevo', elegidosQ: [], filtroP: 'abiertas', filtroAv: 'abiertos', filtroGente: 'todos', calc: 5,
+      sel: 'a1', selQ: null, bandeja: 'lista', pestanaQ: 'nuevo', elegidosQ: [], filtroP: 'abiertas', filtroAv: 'abiertos', filtroGente: 'todos', calc: 5,
       filtro: { tipo: '', atajos: [], orden: 'recientes', q: '', donde: '', jornada: '', dias: '', pagoMin: '' },
       borrador: C.borradorVacio(),
       // El panel del equipo de Coddvisor: quién del equipo mira, si dio el código de su app y lo que decidió.
@@ -666,7 +666,8 @@
       if (!top.contains(document.activeElement)) { e.preventDefault(); a.focus(); } else if (e.shiftKey && document.activeElement === a) { e.preventDefault(); z.focus(); } else if (!e.shiftKey && document.activeElement === z) { e.preventDefault(); a.focus(); }
     }
   });
-  window.addEventListener('hashchange', () => { C.cerrarTodo(); C.cerrarMenu(); C.render(); });
+  // Al salir de Postulantes se cierra la ficha: al volver, no se abre sola (RF-TAL-10).
+  window.addEventListener('hashchange', () => { if (C.leer().ruta !== 'postulantes') E.selQ = null; C.cerrarTodo(); C.cerrarMenu(); C.render(); });
 
   // ---------- Arranque ----------
   window.addEventListener('DOMContentLoaded', () => {
