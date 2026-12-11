@@ -13,7 +13,10 @@ Ola: 0 y 1
 
 **La regla.** Los medios de cobro son datos de cada tienda. El dueño los
 configura en Ajustes, en el panel de reglas (RF-REG-01). Agrega un medio con su
-nombre y elige dónde cae su dinero: la caja, una cuenta o un aplicativo. Dice
+nombre y elige dónde cae su dinero: la caja o una de las cuentas del negocio.
+Las cuentas del negocio llevan solo un nombre que el dueño reconoce («BCP de
+Rosa»), sin número ni banco; las anota al registrarse (RF-REG-02) y después en
+Ajustes, y dos no se llaman igual. Dice
 también si pide el número de operación y desde qué monto su cobro queda por
 confirmar (RF-VEN-06). Prende o apaga cada medio y ordena cómo salen al cobrar.
 Al cobrar salen solo los prendidos, en ese orden (RF-VEN-05).
@@ -37,10 +40,15 @@ cobrar y el vuelto, de la ola 1.
 (Cambio del 10-dic-2026: antes, la tienda registraba sus medios y dónde caía
 su dinero, el documento no decía con qué medios nacía, y el dueño podía
 agregar medios, pero no apagarlos ni ordenarlos.)
+(Cambio del 11-dic-2026, a pedido de DN: antes, el dinero caía en «una
+cuenta o un aplicativo» sin nombre, y no se decía cuándo nacían los medios.
+Hoy cae en la caja o en una cuenta del negocio con su nombre, y los medios
+nacen al abrir el negocio.)
 
-**De fábrica.** Los medios de fábrica son un dato del país. En el Perú, la
+**De fábrica.** Los medios de fábrica son un dato del país. Nacen al abrir
+el negocio. En el Perú, la
 tienda nace con tres, prendidos y en este orden: efectivo, que cae en la caja;
-Yape y Plin, que caen en la cuenta del dueño, piden el número de operación y
+Yape y Plin, que caen en una cuenta del negocio, piden el número de operación y
 quedan por confirmar desde S/ 200 (RF-VEN-06). Eso último es de la ola 6: en
 la ola 1, Yape y Plin quedan cobrados al registrar, sin número de operación.
 (Cambio del 10-dic-2026, decisión de la fundadora: el número de operación y el cobro por confirmar eran de la ola 1.) La transferencia, la tarjeta u
@@ -79,6 +87,13 @@ El orden está propuesto.
 - Dado que el dueño apaga Plin mientras otra caja, sin conexión, cobra con
   Plin, cuando esa venta sube, entonces queda cobrada con Plin, tal cual.
 - Dado un encargado, entonces ve los medios de cobro, pero no los cambia.
+- Dado las cuentas «BCP de Rosa» e «Interbank», cuando el dueño hace que Yape
+  caiga en «BCP de Rosa», entonces lo cobrado por Yape queda en esa cuenta y
+  no suma al efectivo de la caja.
+- Dado la cuenta «BCP de Rosa», cuando el dueño agrega otra llamada «bcp de
+  rosa», entonces no se guarda.
+- Dado una cuenta en la que ya cayó dinero, cuando el dueño la renombra,
+  entonces los cobros de antes siguen nombrando la cuenta de antes.
 
 ## RF-CAJ-02 Abrir la caja con su fondo
 
