@@ -1271,6 +1271,41 @@ el equipo leyó de cada negocio) y `control.aviso_publicado_de`, que dice de qu�
 negocio es cada aviso público sin ponerlo en su fila. Su porqué está en
 `../modulos/empleo.md`. Pendiente de la aprobación de un administrador.
 
+Con R13 de Talento (11-dic-2026) entran a la lista de control
+`control.rol_del_equipo` y `control.parte_del_rol_del_equipo`: los roles del
+equipo de Coddvisor y qué parte del panel ve cada uno, con fecha. Son del plano
+de control porque no son de ningún negocio, y porque `control.equipo_coddvisor`
+apunta a ellos con una clave foránea y la regla de fronteras (RF-TAL-10) no deja
+que una tabla de `control` apunte a una de `identidad`. La aplicación no lee
+nada de ellas: solo las puertas. Su porqué está en
+`../talento/rondas/r13-el-panel-del-equipo/plan.md`. Pendiente de la aprobación
+de un administrador.
+
+Con el acceso entre sistemas del equipo (11-dic-2026) entra a la lista de
+control `control.sistema_del_equipo`: los sistemas de Coddvisor donde una
+persona del equipo puede tener un rol (Talento y el sistema). Es del plano de
+control porque no es de ningún negocio, y porque `control.equipo_coddvisor` y
+`control.rol_del_equipo` apuntan a ella con una clave foránea, y la regla de
+fronteras (RF-TAL-10) no deja que una tabla de `control` apunte a una de
+`identidad`. La aplicación no lee nada de ella: solo las puertas. Su porqué está
+en `../funciones/2026-12-10-acceso-entre-sistemas/plan.md`. Pendiente de la
+aprobación de un administrador.
+
+Con el pedido de acceso entre sistemas (T4 a T6, 11-dic-2026) entran a la lista de
+control `control.pedido_de_acceso` (cada pedido y su ciclo de vida),
+`control.anotacion_del_equipo` (un libro: quién pidió, decidió, respondió o
+suspendió, solo con identificadores) y `control.operacion_del_equipo` (el número
+de operación de cada pedido, para que repetirlo dé lo mismo). Son del plano de
+control porque no son de ningún negocio. La aplicación no lee nada de ellas:
+solo las puertas. Las dos que solo se anexan cambian en una sola cosa:
+pasados los años de `identidad.anos_de_retencion_del_equipo` se vacía la
+persona (`actor_id` y `cuenta_id`), nada más. El ciclo del pedido lo cierra la
+base y no solo cada puerta: un solo camino de `situacion`, el rol dado entre los
+que se ofrecen por pedido, y un acceso por pedido que es de la misma persona,
+del sistema destino y del rol dado. Su porqué está en
+`../funciones/2026-12-10-acceso-entre-sistemas/plan.md`. Pendiente de la
+aprobación de un administrador.
+
 Con R3 de Talento (7-dic-2026) entran a la lista de control
 `control.postulacion_vista` (cada lectura de una postulación por un negocio,
 que solo se anexa y cuenta las lecturas del día), `control.olvido` (el resumen
@@ -1302,6 +1337,19 @@ vacía pasado el día) y `control.intento_de_revisar_ruc` (cuándo el trabajo
 planeó por última vez consultar el RUC de cada negocio, para que uno que no
 se puede consultar no tape a los demás). Pendiente de la aprobación de un
 administrador.
+
+Con R13 de Talento (11-dic-2026), además, `control.lectura_del_equipo` anota también la lista de negocios y cada
+decisión del equipo, sigue solo anexándose y su cuenta, como la de
+`control.reporte_de_aviso`, solo se vacía: pasados los años de
+`talento.anios_con_nombre_en_lo_anotado` (2 de fábrica), la fila sigue sin
+quién (el plan de R13, decisión 4). La base lo hace cumplir: lo anotado
+nace con quién y su cuenta no se vacía antes de ese plazo, y lo mismo vale
+para quién resolvió cada caso de `control.revision_del_equipo`. Excepción a
+BD-09: los sellos de `control.lectura_del_equipo` no repiten a la persona
+(`creado_por` y `actualizado_por` quedan vacíos), porque si la repitieran el
+nombre seguiría ahí al vaciar la cuenta. Por lo mismo, lo que el equipo
+escribe en las tablas del negocio al resolver un caso se firma sin cuenta,
+como el sistema. (Revisión adversaria de R13, 11-dic-2026.)
 
 **BD-17. Los datos personales no dejan rastro en los resúmenes de la base.**
 La base guarda resúmenes de cada columna (los valores más frecuentes, los

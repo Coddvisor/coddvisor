@@ -65,6 +65,15 @@ Deja `prototipos/talento/dist/`, que Git no sube. La página lleva su versión
 `coddvisor-version` y en `dist/version.txt`: así se ve qué está publicado y si
 coincide con `main`.
 
+**Una dirección que no existe tiene su página.** Desde el 9-dic-2026,
+`empaquetar.py` arma también `dist/404.html`: la misma página de Talento, con su
+cabecera y su pie, que muestra «Esta página no existe» y el gato de la página de
+error del sitio. Cloudflare la sirve con estado 404 a quien entra a una
+dirección que no está (`"not_found_handling": "404-page"` en `wrangler.jsonc`).
+Antes respondía 404 con la página en blanco. Dentro de Talento, una ruta que no
+existe (`#/algo`) muestra la misma vista. La revisa
+`sistema/herramientas/pagina-de-error-de-talento.test.mjs`.
+
 **El zip para subir a mano sale solo desde `main` al día.** Decidido el
 1-dic-2026, para que ninguna sesión pise el trabajo de otra con una versión
 vieja. `empaquetar.py` arma `talento-coddvisor-<commit>.zip` solo si:
@@ -144,7 +153,9 @@ navegador.
 Arriba de todo está la franja «Prototipo con datos de ejemplo»:
 
 - **Ver como**: cambia entre sin cuenta, Carlos (busca trabajo) y Rosa, de la
-  Panadería Trigo Dorado (busca personal).
+  Panadería Trigo Dorado (busca personal). Desde el 10-dic-2026 también el
+  equipo de Coddvisor: Lucía (administradora), Diego (revisor) y Marta (solo
+  cifras), con su panel en `#/equipo`.
 - **+1 día, +5 días**: adelanta el reloj para ver los plazos: el aviso que
   vence y la postulación que se cierra sola si la empresa no responde.
 - **Empezar de cero**: vuelve a los datos de ejemplo.
@@ -506,6 +517,77 @@ de que solo él y el negocio que le contrató los ven. Un periodo de prueba
 cerrado hasta 7 días después de un aviso con nombre aparece en el espejo del
 negocio. Un trabajo de menos de 7 días se cuenta en días, no en «1 semanas».
 
+### Las pruebas que suben de nivel (propuesta del 10-dic-2026)
+
+La propuesta
+[talento-verificacion-gratuita.md](../../arquitectura/talento/propuestas/talento-verificacion-gratuita.md)
+suma pruebas gratuitas encima de los cuatro filtros. Decidido el 10-dic-2026: la
+firma con DNI electrónico es opcional, y sin RUC hacen falta dos señales, al
+menos una del equipo. La Ficha RUC fue obligatoria, con un mes de plazo, del 10
+al 11-dic-2026; desde el 11-dic-2026 vuelve a ser opcional, sin plazo ni avisos
+pausados, y lo que pide de seguridad queda en RNF-SEG-07. Con
+`obligatoria: true` en `datos.js` vuelve el plazo, por si se retoma la ronda
+R14. Los datos usan la clave `v15`: quien abrió antes el prototipo empieza de
+nuevo.
+
+38. **La Ficha RUC.** «Ver como: Rosa». En «Mi negocio», «Verificación del
+    negocio» le ofrece «Sume la Ficha RUC de SUNAT», gratis y opcional, con
+    los pasos y una dirección de correo de un solo uso. El inicio no se la
+    exige. «Prototipo: llegó la Ficha de otro
+    RUC» no cambia nada. «Prototipo: llegó la Ficha firmada» cambia la
+    insignia a «Ficha RUC enviada desde SUNAT», y la suma a «Qué revisó
+    Coddvisor» con su fecha.
+39. **La firma con DNI electrónico.** Después de la Ficha aparece «¿Tiene DNI
+    electrónico? Confirme quién publica», con la declaración y su código.
+    «La firma es de otra persona» se rechaza y no guarda el DNI. «Subí la
+    declaración firmada» cambia la insignia a «Firmó con DNI electrónico».
+    La Ferretería El Tornillo Feliz ya viene con las dos pruebas, y el
+    Minimarket Don Pancho con la Ficha: mire sus avisos.
+40. **Las señales sin RUC.** Un negocio sin RUC en revisión ve «Para que lo
+    revisemos, sume 2 señales»: un pago de S/ 1 por Yape o Plin, una foto del
+    local tomada en el momento, una llamada al teléfono de Google Maps y una
+    videollamada. Hasta tener dos, y al menos una del equipo (la llamada o la
+    videollamada), el equipo no lo aprueba en su cola: con el pago y la foto
+    solos, dice que falta la señal del equipo. La foto
+    se toma con la cámara y no se guarda. Para verlo, entre con otra cuenta
+    de Google, elija «Todavía no tiene RUC» y verifique.
+41. **Las frases del robo de identidad.** Un mensaje que pide «foto del DNI»,
+    «selfie» o «clave SOL» levanta la alerta de estafa, igual que uno que
+    pide plata.
+42. **Sin plazo.** «Empezar de cero», «Ver como: Rosa» y pulse «+5 días»
+    seis veces. Su aviso sigue abierto y Rosa publica sin la Ficha: desde el
+    11-dic-2026 no hay plazo ni avisos pausados. Con `obligatoria: true`, el
+    aviso pasaba a «Pausado» al día 25 y volvía con la Ficha.
+43. **Un cargo de apoyo con la Ficha.** Entre como un negocio nuevo con RUC
+    y elija un cargo de apoyo (por ejemplo, «Administrador»): queda en
+    revisión, esperando que el equipo confirme con el titular. Mi negocio le
+    ofrece «Publique sin esperar la llamada». Con «Prototipo: llegó la Ficha
+    firmada», queda verificado y puede publicar.
+44. **El panel del equipo.** «Ver como: Lucía (equipo de Coddvisor)». Abre
+    «Cifras», por día, semana o mes: las visitas de ejemplo y,
+    sacadas de los datos, las postulaciones, cuántas recibieron respuesta
+    dentro de los 10 días, los negocios verificados y los avisos abiertos y
+    pausados. Lo más visto va por tipo de página, nunca por aviso. «Negocios» lista cada negocio con su Ficha
+    RUC: si llegó, si espera revisión o si no la envió. Desde el 11-dic-2026
+    no hay plazo: no salen los días que quedan, y «Avisos pausados» cuenta
+    los pausados por cualquier razón.
+45. **La Ficha que no se revisa sola.** Restaurante Sabores del Norte trae
+    una Ficha reenviada que espera al equipo: está en «La cola». «No
+    aceptarla» abre la lista de motivos, como la maqueta. Después,
+    en «Negocios», dice el motivo. Como Rosa, en
+    «Mi negocio», «Prototipo: llegó reenviada y no se revisa sola» la deja
+    en revisión. Como Diego, «Aceptar la
+    Ficha» le pone la insignia y saca el caso de la cola.
+46. **Los roles.** Como Marta, solo hay «Cifras»: la cola dice que no está en
+    su rol. Como Diego, no hay «Quién lo ve». Como Lucía, «Quién lo ve»
+    muestra al equipo, qué ve cada rol y lo que leyó y decidió cada uno, sin
+    forma de cambiar la lista: la cambia un administrador del repositorio.
+47. **Lo que antes eran botones del equipo.** Aprobar a un negocio sin RUC
+    (con las señales que hace el equipo), confirmar un celular, aprobar un
+    cambio de local, leer o publicar un primer aviso y confirmar un cierre en
+    disputa se hacen ahora en «La cola». Del lado del negocio queda una nota
+    que dice que lo resuelve el equipo.
+
 ## Lo nuevo de la ronda del 30-nov-2026
 
 Para probarlo, empiece con «Empezar de cero»:
@@ -588,11 +670,17 @@ a lado, estilos calculados y las reglas viejas que todavía entran en la vitrina
   inventados (`padronDePrueba` en `datos.js`), sin nombres de personas. Un RUC con forma válida que no
   está en él se toma como activo y habido. El sistema real usa el padrón
   reducido de SUNAT.
-- La revisión del equipo para los negocios sin RUC: la hace un botón.
+- Lo que decide el equipo de Coddvisor (la revisión de los negocios sin RUC,
+  la llamada y la videollamada, el celular, el cambio de local, el primer
+  aviso, un cierre en disputa y la Ficha que no se revisó sola) se hace en su
+  panel, `#/equipo/cola`. «Ver como» da por hechos Google y el código de su
+  app, que el producto pide (RF-TAL-06).
+- Las visitas del panel del equipo son de ejemplo: el prototipo no cuenta
+  visitas. En el producto las cuenta Talento (RF-TAL-24).
+- Las pruebas que suben de nivel: la Ficha RUC que llega por correo, la firma
+  con DNI electrónico y el pago por Yape o Plin las hace un botón. La foto del local se elige, pero no se lee ni se guarda.
 - La otra parte de cada valoración (Don Pancho y Bruno no tienen cuenta: un botón
-  valora por ellos) y las decisiones sobre cuándo se disputa un cierre (un botón hace de equipo).
-- La lectura del primer aviso por el equipo, y la llamada del equipo a quien
-  no recibe ni el WhatsApp ni el SMS: los hace un botón.
+  valora por ellos).
 - Los mapas (son un dibujo; el mapa real se abre en Google Maps) y el servidor que decide qué ve cada
   quien (aquí lo hace el navegador: el prototipo muestra la experiencia, no la
   seguridad).
@@ -614,10 +702,11 @@ a lado, estilos calculados y las reglas viejas que todavía entran en la vitrina
 | `ubigeo.js` | Los 25 departamentos, 196 provincias y 1 874 distritos del Perú con su código de ubigeo (INEI, copia de 2016: faltan los distritos nuevos). |
 | `almacen.js` | El estado, los datos de ejemplo y las reglas que corren solas (vencer avisos, cerrar lo no respondido, la cifra de respuesta y el resumen de opiniones). |
 | `app.js` | Las pantallas y lo que hace cada botón. |
+| `gato-error.js` | El gato de la página que no existe: persigue un ovillo, se duerme y se va detrás de una luciérnaga. Es la escena de la página de error del sitio; la maqueta carga este mismo archivo. Con «reducir movimiento», duerme quieto. |
 | `ritmo.css` | El ritmo de color del sitio: la página se queda clara y alterna franjas oscuras (barra de prueba, cabecera, pie, plan recomendado) con otras claras y de hielo. Se carga al final y solo afina; con `data-tema="claro"` en `<html>` no sigue el modo oscuro del teléfono, igual que el sitio. |
 | `estilo.css` | El aspecto, con las medidas y los colores de la marca. |
 | `vitrina.css` | La portada y la lista de avisos con el diseño de la maqueta: la copia de sus reglas y lo que solo producción necesita (vea «La vitrina», arriba). |
-| `empaquetar.py` | Arma la carpeta y el zip para subir a Cloudflare. |
+| `empaquetar.py` | Arma la carpeta y el zip para subir a Cloudflare, con la página de error (`404.html`). |
 | `wrangler.jsonc` | Lo que lee Cloudflare para publicar `dist/` en el Worker `coddvisor-talento` («Publicarlo»). |
 
 Para el prototipo, los textos de las pantallas están en `app.js`. En el módulo

@@ -501,6 +501,87 @@ a.tarjeta:active, button.tarjeta:active { transform: scale(.99); }
 .notas-d ul { margin: 0; padding-left: 18px; display: grid; gap: 6px; font-size: 15px; }
 .vacio { padding: var(--s-6) var(--s-4); text-align: center; color: var(--texto-2); display: grid; gap: var(--s-3); justify-items: center; }
 
+/* Una página que no existe. Arriba, la escena de la página de error del sitio: el gato de la marca
+   persigue un ovillo, se duerme y se va detrás de una luciérnaga (prototipos/talento/gato-error.js,
+   que la dibuja y la mueve). Va en un recuadro oscuro: sobre oscuro, el gato va en ámbar
+   (marca/colores.css). La luciérnaga brilla en celeste, porque el ámbar es solo del gato, del botón
+   principal y del punto de la i. Lo que se desplaza vive en «prefers-reduced-motion: no-preference»;
+   con «reducir movimiento», gato-error.js dibuja una sola escena quieta: el gato dormido. */
+.no-existe { max-width: 560px; }
+.no-existe__escena { border-radius: var(--r-card); background: var(--tarjeta); overflow: hidden; }
+.no-existe__texto { font-size: var(--t-lead); line-height: 1.5; color: var(--texto-2); }
+.no-existe__nota { font-size: var(--t-small); color: var(--texto-3); }
+.gato-error { position: relative; height: clamp(170px, 20cqw, 230px); overflow: hidden; --gato-w: clamp(104px, 11cqw, 150px); }
+.gato-error__piso { position: absolute; left: 0; right: 0; bottom: 10px; height: 1px; background: linear-gradient(90deg, transparent, var(--borde) 12%, var(--borde) 88%, transparent); }
+.gato-error__hilo { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.gato-error__hilo path { fill: none; stroke: var(--celeste); stroke-width: 2.2; stroke-linecap: round; opacity: .9; }
+.gato-error__ovillo, .gato-error__gato, .gato-error__bicho { position: absolute; left: 0; top: 0; will-change: transform; }
+.gato-error__bola { fill: var(--celeste); }
+.gato-error__vueltas path { fill: none; stroke: var(--celeste-oscuro); stroke-width: 1.8; stroke-linecap: round; }
+.gato-error__gato { width: var(--gato-w); color: var(--ambar); }
+.gato-error__giro { transform: scaleX(var(--dir, 1)); }
+.gato-error__svg { display: block; width: 100%; height: auto; overflow: visible; }
+.gato-error__sombra { fill: var(--superficie); }
+.gato-error__cuerpo, .gato-error__cara, .gato-error__pata--cerca, .gato-error__parpados circle { fill: currentColor; }
+.gato-error__cara { stroke: currentColor; stroke-width: 4.2; stroke-linejoin: round; }
+/* Las patas de atrás, más oscuras: el ámbar mezclado con el fondo del recuadro. */
+.gato-error__pata--lejos { fill: color-mix(in srgb, currentColor 62%, var(--tarjeta)); }
+.gato-error__cola, .gato-error__cola-echada { fill: none; stroke: currentColor; stroke-width: 9; stroke-linecap: round; }
+.gato-error__cola { transform-box: fill-box; transform-origin: 100% 100%; }
+.gato-error__cola-echada { opacity: 0; }
+.gato-error__cabeza { transform: translate(58px, -14px) scale(1.25); }
+.gato-error__pata { transform-box: fill-box; transform-origin: 50% 0; }
+.gato-error__parpados path { fill: none; stroke: var(--tarjeta); stroke-width: 2.6; stroke-linecap: round; }
+.gato-error__parpados { opacity: 0; }
+.gato-error__zzz { position: absolute; right: -10%; top: -38%; display: flex; align-items: flex-end; gap: 3px; font: 700 22px/1 var(--f-mono); color: var(--celeste); opacity: 0; }
+.gato-error__zzz span { display: inline-block; }
+.gato-error__zzz span:nth-child(1) { font-size: 15px; }
+.gato-error__zzz span:nth-child(2) { font-size: 18px; }
+.gato-error__bicho { opacity: 0; }
+.gato-error__bicho svg { overflow: visible; }
+.gato-error__bicho-cuerpo { fill: var(--celeste); stroke: var(--tarjeta); stroke-width: .8; }
+.gato-error__ala { fill: color-mix(in srgb, var(--blanco) 75%, transparent); transform-box: fill-box; transform-origin: 50% 100%; }
+.gato-error__luz { fill: var(--blanco); }
+.gato-error__bicho--ve { opacity: 1; filter: drop-shadow(0 0 4px var(--celeste)) drop-shadow(0 0 12px color-mix(in srgb, var(--celeste) 60%, transparent)); }
+/* Echado: patas recogidas, cuerpo al piso, cola enroscada adelante. */
+.gato-error__gato--echado .gato-error__pata { transform: scaleY(.18); }
+.gato-error__gato--echado .gato-error__arriba { transform: translateY(19px); }
+.gato-error__gato--echado .gato-error__cabeza { transform: translate(58px, -10px) scale(1.25) rotate(-5deg); }
+.gato-error__gato--echado .gato-error__cola { opacity: 0; }
+.gato-error__gato--echado .gato-error__cola-echada { opacity: 1; }
+.gato-error__gato--duerme .gato-error__parpados, .gato-error__gato--parpadea .gato-error__parpados { opacity: 1; }
+.gato-error__gato--duerme .gato-error__zzz { opacity: 1; }
+/* Todo lo que cambia con el tiempo, solo si la persona no pidió menos movimiento: con «reducir
+   movimiento», el gato aparece dormido de una vez, sin recoger las patas ni bajar el cuerpo. */
+@media (prefers-reduced-motion: no-preference) {
+  .gato-error__giro { transition: transform .38s var(--resorte); }
+  .gato-error__arriba, .gato-error__cabeza { transition: transform 1.1s var(--suave); }
+  .gato-error__pata { transition: transform .9s var(--suave); }
+  .gato-error__cola, .gato-error__cola-echada, .gato-error__zzz { transition: opacity .6s; }
+  .gato-error__parpados { transition: opacity .35s; }
+  .gato-error__bicho { transition: opacity .8s; }
+  .gato-error__gato--anda .gato-error__pata--a { animation: gato-paso .56s ease-in-out infinite; }
+  .gato-error__gato--anda .gato-error__pata--b { animation: gato-paso .56s ease-in-out infinite -.28s; }
+  .gato-error__gato--corre .gato-error__pata--a { animation: gato-paso .3s ease-in-out infinite; }
+  .gato-error__gato--corre .gato-error__pata--b { animation: gato-paso .3s ease-in-out infinite -.15s; }
+  .gato-error__gato--anda .gato-error__arriba { animation: gato-trote .28s ease-in-out infinite alternate; }
+  .gato-error__gato--corre .gato-error__arriba { animation: gato-trote .15s ease-in-out infinite alternate; }
+  .gato-error__gato .gato-error__cola { animation: gato-cola 2.4s ease-in-out infinite; }
+  .gato-error__gato--duerme .gato-error__cuerpo { animation: gato-sueno 3.6s ease-in-out infinite; transform-box: fill-box; transform-origin: 50% 100%; }
+  .gato-error__gato--duerme .gato-error__zzz span { animation: gato-zeta 3.6s ease-in-out infinite; }
+  .gato-error__gato--duerme .gato-error__zzz span:nth-child(2) { animation-delay: .6s; }
+  .gato-error__gato--duerme .gato-error__zzz span:nth-child(3) { animation-delay: 1.2s; }
+  .gato-error__ala { animation: gato-aleteo .09s linear infinite alternate; }
+  .gato-error__luz { animation: gato-brilla 1.4s ease-in-out infinite; }
+}
+@keyframes gato-paso { 0%, 100% { transform: rotate(24deg); } 50% { transform: rotate(-24deg); } }
+@keyframes gato-trote { from { transform: translateY(0); } to { transform: translateY(-2.5px); } }
+@keyframes gato-cola { 0%, 100% { transform: rotate(-6deg); } 50% { transform: rotate(10deg); } }
+@keyframes gato-sueno { 0%, 100% { transform: scaleY(1); } 50% { transform: scaleY(1.06); } }
+@keyframes gato-zeta { 0% { opacity: 0; transform: translate(0, 8px) scale(.7); } 30% { opacity: 1; } 100% { opacity: 0; transform: translate(10px, -26px) scale(1.15); } }
+@keyframes gato-aleteo { from { transform: scaleY(1); } to { transform: scaleY(.25); } }
+@keyframes gato-brilla { 0%, 100% { opacity: .7; } 50% { opacity: 1; } }
+
 /* ======================================================
    Piezas que comparten varias pantallas
    ====================================================== */
@@ -884,4 +965,27 @@ input.oculto:focus-visible + label { outline: 2px solid var(--enlace); outline-o
   *, *::before, *::after { animation-duration: 1ms !important; transition-property: color, background-color, border-color, box-shadow, opacity !important; }
   .btn:hover, .btn:active, .av:hover, a.tarjeta:hover, .btn-ico:active, .ficha-t:active { transform: none !important; }
   .btn-1:active { background: var(--boton-presionado, var(--boton)); }
+}
+
+/* ======================================================
+   El panel del equipo de Coddvisor (10-dic-2026): el gráfico de visitas, las listas con su barra
+   y las tarjetas de la cola. Los colores son los del gráfico de la marca: hoy, en ámbar.
+   ====================================================== */
+.pagina-angosta { max-width: 560px; }
+.dos-col.dos-iguales { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.grafico-eq { width: 100%; height: auto; display: block; }
+.grafico-eq rect { fill: var(--grafico); }
+.grafico-eq rect.hoy { fill: var(--grafico-hoy); }
+.lista-eq { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--s-2); }
+.lista-eq li { position: relative; display: flex; justify-content: space-between; align-items: center; gap: var(--s-3); padding: var(--s-2) var(--s-3); border-radius: 8px; overflow: hidden; }
+.lista-eq li > * { position: relative; z-index: 1; }
+.lista-eq li i { position: absolute; inset: 0 auto 0 0; z-index: 0; background: var(--hielo); }
+.lista-eq.sin-barra li { padding-left: 0; padding-right: 0; border-bottom: 1px solid var(--borde); border-radius: 0; }
+.caso-eq h2 { display: flex; align-items: center; gap: var(--s-2); }
+.botones-eq { display: flex; flex-wrap: wrap; gap: var(--s-2); justify-content: flex-end; }
+@container app (max-width: 979px) { .dos-col.dos-iguales { grid-template-columns: minmax(0, 1fr); } }
+@container app (max-width: 759px) {
+  .botones-eq { justify-content: stretch; } .botones-eq .btn { flex: 1 1 100%; }
+  .pendientes-eq .pendiente { grid-template-columns: 40px minmax(0, 1fr); }
+  .pendientes-eq .pendiente > .btn { grid-column: 2; justify-self: start; }
 }

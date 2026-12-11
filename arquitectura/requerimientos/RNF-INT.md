@@ -50,8 +50,10 @@ no tiene.
 
 Ola: 1
 
-**La regla.** Si dos cajas venden la última prenda en el mismo segundo, ninguna
-venta se pierde ni se duplica.
+**La regla.** Si dos cajas, o dos aparatos que venden en la misma caja, venden
+la última prenda en el mismo segundo, ninguna venta se pierde ni se duplica.
+(Cambio del 10-dic-2026: antes decía solo dos cajas; en la ola 1, los
+ayudantes venden desde su celular.)
 
 **De fábrica.** Nada: no es una regla de la tienda.
 

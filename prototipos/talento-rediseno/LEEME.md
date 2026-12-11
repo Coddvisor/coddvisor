@@ -44,7 +44,9 @@ Y en el navegador: <http://localhost:8080/prototipos/talento-rediseno/>
 
 Arriba está la barra de la maqueta:
 
-- **Ver como**: una visita, Carlos (busca trabajo) o Rosa (contrata).
+- **Ver como**: una visita, Carlos (busca trabajo), Rosa (contrata) o el equipo
+  de Coddvisor. Con el equipo aparece **Quién**: Lucía (administradora), Diego
+  (revisor) o Marta (solo cifras), para probar qué ve cada rol.
 - **Computadora o Celular**: el celular se ve en un marco de 390 por 844.
 - **Pantallas**: salta a cualquier pestaña.
 - **Notas**: qué mejora en esa pantalla, qué es nuevo y qué falta decidir.
@@ -59,6 +61,19 @@ Arriba está la barra de la maqueta:
 | Mis postulaciones y cada una con su chat | Publicar en una pantalla, con la sede y el aviso a la vista |
 | Mi camino, Guardados, Mi perfil y Mi cuenta | Mi gente, Mi negocio con sus sedes, Planes y pagos, Equipo |
 | La página pública de un negocio y Entrar | El cartel para la puerta, con su código |
+
+## El panel del equipo de Coddvisor
+
+Decidido por la fundadora el 10-dic-2026, para probar la experiencia antes de
+construirlo (la ronda R13, en `arquitectura/talento/rondas/`). Primero pide el
+código de la app de códigos, como en producción. Después, según el rol:
+
+| Pantalla | Qué tiene | Quién la ve |
+|---|---|---|
+| Cifras | Visitas por día, lo más visto, de dónde llegan y desde qué equipo; negocios verificados, avisos abiertos y pausados, postulaciones y quién responde a tiempo. Todo sumado, nunca una persona | Los tres roles |
+| Negocios | Cada negocio con su Ficha RUC: si llegó, si espera revisión o si no la envió. Desde el 11-dic-2026 la Ficha es opcional y no hay plazo (RNF-SEG-07); con `obligatoria: true` en `datos.js` vuelven el plazo, lo que vence primero arriba y lo vencido con sus avisos pausados | Revisor y administrador |
+| La cola | Primeros avisos, reportes, cancelaciones y la Ficha RUC que no se pudo revisar sola. No aceptar o no publicar pide un motivo de una lista cerrada | Revisor y administrador |
+| Quién lo ve | Las personas del equipo, su rol y lo que leyó y decidió cada una. Solo se ve: la lista la cambia un administrador del repositorio | Administrador |
 
 ## Lo que viene de producción
 
@@ -82,6 +97,8 @@ revisión antes de usarse en un aviso.
 | `nucleo.js` | El estado, las rutas, el armazón, las capas y la barra de la maqueta |
 | `persona.js` | Las pantallas de quien visita y de quien busca trabajo |
 | `negocio.js` | Las pantallas de quien contrata y el cartel |
+| `equipo.js` | El panel del equipo de Coddvisor |
+| `../talento/gato-error.js` | El gato de «Una página que no existe» (`#no-existe`). Es de producción: la maqueta lo carga de allí para que haya un solo gato |
 
 Las letras vienen de `marca/fuentes/`. Lo único que se carga de afuera es la
 librería `qrcode-generator`, de cdnjs, que dibuja el código del cartel. Sin

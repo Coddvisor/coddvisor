@@ -22,7 +22,8 @@ import { type FormEvent, useEffect, useRef, useState } from "react";
 import { pedir } from "../api.ts";
 import { catalogos, nombre } from "../catalogos.ts";
 import { EnlaceALaPagina } from "../enlaces.ts";
-import { fecha } from "../formato.ts";
+import { textoDelFallo } from "../fallo.ts";
+import { frase } from "../formato.ts";
 import { detalleDeOpcion, resumenDeOpcion, sueldoDeOpcion } from "../opciones.ts";
 import { operar } from "../operacion.ts";
 import { ReportarAviso } from "../reportar.tsx";
@@ -40,6 +41,13 @@ function datosDeLasOpciones(opciones: Opciones) {
 
 /** Un dato vacío no se muestra: un rótulo sin valor no le dice nada a nadie. */
 const conValor = <T extends { valor: string }>(datos: T[]) => datos.filter((d) => d.valor !== "");
+
+/** Cuándo se publicó un aviso, junto a él: «Publicado hoy», «Publicado ayer» o con su fecha (EX-19). */
+const PUBLICADO = {
+  hoy: "talento.publico.publicado_hoy",
+  ayer: "talento.publico.publicado_ayer",
+  otro: "talento.publico.publicado",
+} as const;
 
 export async function primeraPagina(): Promise<ListaPublica> {
   const r = await pedir<ListaPublica>("/api/talento/publico/avisos");
@@ -74,9 +82,7 @@ export function ListaDeTrabajos({ inicial, cat }: { inicial: ListaPublica; cat: 
       ) : null}
       {avisos.map((a) => (
         <Tarjeta key={a.id} titulo={a.puesto}>
-          <Parrafo tono="suave">
-            {texto("talento.publico.publicado", { fecha: fecha(a.publicadoEn) })}
-          </Parrafo>
+          <Parrafo tono="suave">{frase(PUBLICADO, a.publicadoEn)}</Parrafo>
           <ListaDeDatos
             datos={conValor([
               { etiqueta: texto("talento.publico.distrito"), valor: a.distrito },
@@ -104,9 +110,7 @@ function Ficha() {
   return (
     <>
       <Titulo>{a.puesto}</Titulo>
-      <Parrafo tono="suave">
-        {texto("talento.publico.publicado", { fecha: fecha(a.publicadoEn) })}
-      </Parrafo>
+      <Parrafo tono="suave">{frase(PUBLICADO, a.publicadoEn)}</Parrafo>
       {a.rucActivoYHabido ? <Parrafo>{texto("talento.publico.insignia")}</Parrafo> : null}
       <Tarjeta>
         <ListaDeDatos
@@ -242,10 +246,7 @@ function Postular({ ficha: a, cat }: { ficha: FichaPublica; cat: Catalogos }) {
         return void (await router.navigate({ to: "/entrar" }));
       const salida = SALIDA[r.clave];
       setError({
-        texto:
-          r.clave === "talento.errores.cupo_lleno" && r.detalle?.[0]
-            ? texto(r.clave, { fecha: fecha(r.detalle[0]) })
-            : texto(r.clave),
+        texto: textoDelFallo(r),
         ...(salida ? { salida } : {}),
       });
       // El aviso o el consentimiento cambiaron: se vuelve a leer la ficha, sin caché.

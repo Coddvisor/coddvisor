@@ -183,7 +183,7 @@
     const nuevosCerca = E.avisos.filter((a) => !a.estado && a.hace <= 3 && cerca.includes(C.lugar(a).distrito)).length;
     const titulo = persona ? `Buenos días, <span class="resalte">${esc(E.persona.nombre.split(' ')[0])}.</span>` : 'Trabajo cerca de su casa, <span class="resalte">con el sueldo a la vista.</span>';
     const bajada = persona
-      ? `Hay ${nuevosCerca} avisos nuevos cerca de ${esc(E.persona.distrito)} desde el viernes. Postular no le cuesta nada.`
+      ? `Hay ${nuevosCerca} avisos nuevos cerca de ${esc(E.persona.distrito)} desde el ${C.fecha(-3)}. Postular no le cuesta nada.`
       : 'Cada aviso dice cuánto paga, el horario y en cuántos días le responden. Postular no le cuesta nada.';
     const buscador = `<form class="buscador" data-enviar="buscar" role="search">
         <label class="con-ico"><span class="oculto">Qué trabajo busca</span>${ic('buscar')}<input class="entrada" type="search" name="q" value="${esc(f.q)}" placeholder="Puesto u oficio, por ejemplo: caja"></label>
@@ -193,7 +193,7 @@
     const abiertas = C.abiertas();
     const cita = E.postulaciones.find((p) => p.etapa === 'entrevista');
     const cifrasV = persona
-      ? `<div class="cifras-v"><div><b class="cifra">${abiertas.length} de ${D.cupo}</b><span>postulaciones abiertas</span></div>${cita ? `<div><b class="cifra">${esc(cita.cita.split(',')[0])}</b><span>su entrevista, a las ${esc(cita.cita.split(', ')[1] || '')}</span></div>` : ''}<div><b class="cifra">${E.guardados.length}</b><span>avisos guardados</span></div></div>`
+      ? `<div class="cifras-v"><div><b class="cifra">${abiertas.length} de ${D.cupo}</b><span>postulaciones abiertas</span></div>${cita ? `<div><b class="cifra">${esc(C.dia(cita.cita.dias))}</b><span>su entrevista, a las ${esc(cita.cita.hora)}</span></div>` : ''}<div><b class="cifra">${E.guardados.length}</b><span>avisos guardados</span></div></div>`
       : `<div class="cifras-v"><div><b class="cifra">${E.avisos.filter((a) => !a.estado).length}</b><span>avisos abiertos hoy</span></div><div><b class="cifra">${soles(D.minimo.mensual)}</b><span>el sueldo mínimo. Ningún aviso paga menos.</span></div><div><b class="cifra">${D.plazoRespuesta} días</b><span>como máximo para que le respondan</span></div></div>`;
     const atajos = ATAJOS.filter((x) => !x.persona || persona);
     const extras = ['donde', 'jornada', 'dias', 'pagoMin'].filter((k) => f[k]).length;
@@ -307,7 +307,7 @@
     const a = C.aviso(p.aviso), n = C.neg(a.negocio), [cl, icono, txt, k] = ETAPA[C.lectura(p)], pg = C.pagoCorto(a);
     const pasos = HITOS.map((t, i) => `<li class="${i < k ? 'h' : i === k ? 'a' : ''}"><i>${i < k ? ic('check') : ''}</i><span>${t}</span></li>`).join('');
     const msg = [...p.chat].reverse().find((m) => m.de === 'negocio');
-    const pie = p.cita ? `${ic('calendario', 'ic-16')}<span>Su entrevista: <b>${esc(p.cita)}</b></span>`
+    const pie = p.cita ? `${ic('calendario', 'ic-16')}<span>Su entrevista: <b>${esc(C.cita(p.cita))}</b></span>`
       : n.responde ? `${ic('rayo', 'ic-16')}<span>Responde al <b class="cifra">${n.responde.pct} %</b> en ${n.responde.dias} días</span>` : '';
     const cuerpo = `<div class="flota__cab"><i></i><i></i><i></i><span>${real ? 'Su postulación más avanzada' : 'Así ve su postulación'}</span></div>
       <div class="flota__cuerpo">
@@ -334,7 +334,7 @@
   const filaPost = (p) => {
     const a = C.aviso(p.aviso), n = C.neg(a.negocio), [cl, icono, txt, k] = ETAPA[C.lectura(p)];
     return `<a class="fila-p" href="#postulacion-${p.id}">
-      <div><b>${esc(a.puesto)}</b><p class="chico medio">${esc(n.nombre)}, ${esc(C.lugar(a).distrito)}. Postuló ${C.hace(p.hace).toLowerCase()}.</p></div>
+      <div><b>${esc(a.puesto)}</b><p class="chico medio">${esc(n.nombre)}, ${esc(C.lugar(a).distrito)}. ${C.frase(-p.hace, { hoy: 'Postuló hoy.', ayer: 'Postuló ayer.', otro: (f) => `Postuló el ${f}.` })}</p></div>
       <div class="fila-p__fin">${C.estado(cl, icono, txt)}${hitosMini(k)}</div>
       <p class="sigue">${siguePost(p)}</p></a>`;
   };
@@ -365,11 +365,11 @@
     const hito = (i, titulo, texto) => `<div class="hito ${i < k ? 'h' : i === k ? 'a' : ''}"><span class="hito__punto">${i < k ? ic('check') : ''}</span><div><b>${titulo}</b><p class="suave">${texto}</p></div></div>`;
     const lee = C.lectura(p), cb = cambios(p);
     const hitos = `<section class="tarjeta bloque"><h2>Dónde va su postulación</h2><div class="hitos">
-          ${hito(0, 'Enviada', `${C.mayus(C.fecha(-p.hace))}.`)}
-          ${hito(1, 'Vista', p.vista != null ? `El negocio la vio ${C.hace(p.vista).toLowerCase()}.` : 'Todavía no la abren. Le avisamos cuando pase.')}
+          ${hito(0, 'Enviada', `${C.hace(p.hace)}.`)}
+          ${hito(1, 'Vista', p.vista != null ? C.frase(-p.vista, { hoy: 'El negocio la vio hoy.', ayer: 'El negocio la vio ayer.', otro: (f) => `El negocio la vio el ${f}.` }) : 'Todavía no la abren. Le avisamos cuando pase.')}
           ${hito(2, 'Le interesa', k >= 2 ? 'Marcó que le interesa su perfil.' : 'Si le interesa, se lo avisamos aquí y en su celular.')}
-          ${hito(3, 'Entrevista', p.cita ? esc(p.cita) + '.' : 'Si le invitan, verá aquí el día y la hora.')}
-          ${hito(4, 'Respuesta', `A más tardar el ${C.fecha(D.plazoRespuesta - p.hace)}.`)}
+          ${hito(3, 'Entrevista', p.cita ? esc(C.cita(p.cita)) + '.' : 'Si le invitan, verá aquí el día y la hora.')}
+          ${hito(4, 'Respuesta', C.frase(D.plazoRespuesta - p.hace, { hoy: 'A más tardar hoy.', otro: (f) => `A más tardar el ${f}.` }))}
         </div></section>`;
     const parecidos = E.avisos.filter((x) => abierto(x) && x.id !== a.id && x.area === a.area && !suPostulacion(x.id)).slice(0, 2);
     const terminada = `<section class="tarjeta bloque"><h2>${LEE[lee] ? LEE[lee].slice(0, -1) : ''}</h2>
@@ -378,7 +378,7 @@
       <section class="bloque"><div><h2>Avisos parecidos</h2><p class="chico medio">Del mismo oficio, para seguir buscando.</p></div>
         ${parecidos.length ? `<div class="rejilla-av">${parecidos.map((x) => C.tarjetaAviso(x)).join('')}</div>` : `<p>Hoy no hay otros de ${esc(a.area.toLowerCase())}. <a class="enlace" href="#avisos">Ver todos los avisos</a></p>`}</section>`;
     const corrige = corrigiendo(p)
-      ? `<div class="aviso-s">${ic('nota')}<span><b>El negocio está corrigiendo este aviso.</b> Usted sigue esperando su respuesta: no tiene que hacer nada. Si no lo publica antes del ${C.fecha(a.corregirHasta)}, le avisamos aquí.</span></div>` : '';
+      ? `<div class="aviso-s">${ic('nota')}<span><b>El negocio está corrigiendo este aviso.</b> Usted sigue esperando su respuesta: no tiene que hacer nada. ${C.frase(a.corregirHasta, { hoy: 'Si no lo publica hoy, le avisamos aquí.', otro: (f) => `Si no lo publica antes del ${f}, le avisamos aquí.` })}</span></div>` : '';
     const ladoALado = cb.length
       ? `<section class="tarjeta bloque"><h2>El negocio cambió el aviso</h2><p>Lo corrigió después de que usted postuló. Sigue esperando su respuesta sin hacer nada. Si ya no le sirve, puede retirarse.</p>
         <div class="tabla-caja"><div class="tabla-scroll"><table class="tabla"><thead><tr><th><span class="oculto">Qué cambió</span></th><th>Lo que aceptó</th><th>Lo que dice ahora</th></tr></thead>
@@ -386,7 +386,7 @@
     const camino = lee === 'cerrada'
       ? `<section class="tarjeta bloque"><h2>Esta postulación se cerró</h2><p><b>Lo que pasó.</b> ${esc(p.cierre)}</p>${p.paso ? `<p><b>Lo que puede hacer.</b> ${esc(p.paso)}</p>` : ''}<div><button class="btn btn-2" data-accion="ver-sinexp">${ic('buscar')}Ver avisos sin experiencia</button></div></section>`
       : LEE[lee] ? terminada : corrige + ladoALado + hitos;
-    const msgs = p.chat.map((m) => `<div class="msg ${m.de === 'yo' ? 'mio' : ''}">${esc(m.t)}<small>${m.de === 'yo' ? 'Usted' : esc(n.duena.split(' ')[0])}, ${esc(m.h)}</small></div>`).join('')
+    const msgs = p.chat.map((m) => `<div class="msg ${m.de === 'yo' ? 'mio' : ''}">${esc(m.t)}<small>${esc(C.pie(m.de === 'yo' ? 'Usted' : n.duena.split(' ')[0], m))}</small></div>`).join('')
       || '<p class="chico suave">Todavía no hay mensajes. Si el negocio le escribe, lo verá aquí y en su celular.</p>';
     const chat = `<section class="tarjeta bloque chat">
         <h2>Conversación con ${esc(n.duena)}</h2>
@@ -396,7 +396,7 @@
         <form class="chat__escribir" data-enviar="mensaje-p" data-id="${p.id}"><label class="oculto" for="msg-p">Su mensaje</label><input class="entrada" id="msg-p" name="t" placeholder="Escriba su mensaje" autocomplete="off"><button class="btn btn-2" type="submit" aria-label="Enviar">${ic('enviar')}</button></form>`}
       </section>`;
     const citaT = p.etapa === 'entrevista'
-      ? `<section class="tarjeta bloque"><h3>${ic('calendario')} Su entrevista</h3><p class="cifra" style="font-size:20px">${esc(p.cita)}</p><p class="chico medio">${esc(n.nombre)}, ${esc(C.lugar(a).distrito)}. Lleve su DNI.</p>
+      ? `<section class="tarjeta bloque"><h3>${ic('calendario')} Su entrevista</h3><p class="cifra" style="font-size:20px">${esc(C.cita(p.cita))}</p><p class="chico medio">${esc(n.nombre)}, ${esc(C.lugar(a).distrito)}. Lleve su DNI.</p>
           ${p.confirmada ? C.estado('ok', 'checkCirculo', 'Confirmó que va. El negocio ya lo sabe.') : `<button class="btn btn-1 btn-ancho" data-accion="confirmar-cita" data-id="${p.id}">Confirmar que voy</button><button class="btn btn-3 btn-ancho" data-accion="no-puedo" data-id="${p.id}">No puedo ir ese día</button>`}</section>` : '';
     return {
       titulo: a.puesto, corto: 'Postulación',
@@ -600,6 +600,25 @@
     };
   };
 
+  // ---------- Una página que no existe ----------
+  // Producción la muestra con estado 404 a quien entra a una dirección que no existe
+  // (prototipos/talento/empaquetar.py arma 404.html) y dentro de Talento, en una ruta que no
+  // está. No culpa a la persona: lo más probable es un enlace que llegó cortado por WhatsApp o
+  // una letra de más. Arriba va la escena de la página de error del sitio, en un recuadro oscuro:
+  // el gato de la marca persigue un ovillo, se duerme y se va detrás de una luciérnaga. La dibuja
+  // y la mueve prototipos/talento/gato-error.js, el mismo archivo que usa producción.
+  C.V['no-existe'] = () => ({
+    titulo: 'Esta página no existe',
+    html: `<div class="pagina no-existe">
+        <div class="no-existe__escena" data-tema="oscuro">${window.TalentoGatoError.dibujo}</div>
+        <h1>Esta página no existe</h1>
+        <p class="no-existe__texto">Puede que el enlace le haya llegado cortado o que a la dirección le sobre una letra. Los avisos siguen en su lugar.</p>
+        <div class="fila-botones"><a class="btn btn-1" href="#avisos">Ver los avisos</a></div>
+        <p class="no-existe__nota">Si un negocio le mandó este enlace, pídale que se lo vuelva a enviar.</p>
+      </div>`,
+    despues: (raiz) => window.TalentoGatoError.iniciar(raiz.querySelector('.gato-error')),
+  });
+
   // ---------- La página pública de un negocio ----------
   C.V.negocio = (id) => {
     const E = C.E, n = C.neg(id) || D.negocios[0];
@@ -708,13 +727,13 @@
     'no-puedo': (el) => C.abrirDialogo({
       titulo: 'Proponer otro día',
       cuerpo: `<p class="medio">Le enviamos su propuesta al negocio. La cita se mantiene hasta que respondan.</p>
-        <div class="rejilla-2"><div class="campo"><label for="np-dia">Día</label><select class="entrada" id="np-dia">${[2, 3, 4, 5].map((d) => `<option>${C.mayus(C.fecha(d))}</option>`).join('')}</select></div>
+        <div class="rejilla-2"><div class="campo"><label for="np-dia">Día</label><select class="entrada" id="np-dia">${[2, 3, 4, 5].map((d) => `<option value="${d}">${C.fecha(d)}</option>`).join('')}</select></div>
         <div class="campo"><label for="np-hora">Hora</label><select class="entrada" id="np-hora">${['9:00', '10:00', '11:30', '15:00', '16:00'].map((h) => `<option>${h}</option>`).join('')}</select></div></div>`,
       pie: `<button class="btn btn-3" data-accion="cerrar">Volver</button><button class="btn btn-1" data-accion="proponer" data-id="${el.dataset.id}">Enviar propuesta</button>`,
     }),
     proponer: (el) => {
       const p = C.E.postulaciones.find((x) => x.id === el.dataset.id), c = C.capaArriba();
-      p.chat.push({ de: 'yo', t: `¿Podemos pasar la entrevista al ${c.querySelector('#np-dia').value.toLowerCase()} a las ${c.querySelector('#np-hora').value}?`, h: 'Ahora' });
+      p.chat.push({ de: 'yo', t: `¿Podemos pasar la entrevista al ${C.fecha(+c.querySelector('#np-dia').value)} a las ${c.querySelector('#np-hora').value}?`, ahora: true });
       C.cerrar(); C.render(); C.toast('Propuesta enviada. Le avisamos cuando respondan.');
     },
     'plantilla-p': (el) => { const i = document.getElementById('msg-p'); if (i) { i.value = el.dataset.t; i.focus(); } },
@@ -828,7 +847,7 @@
     },
     'mensaje-p': (f) => {
       const t = f.t.value.trim(); if (!t) return;
-      C.E.postulaciones.find((x) => x.id === f.dataset.id).chat.push({ de: 'yo', t, h: 'Ahora' });
+      C.E.postulaciones.find((x) => x.id === f.dataset.id).chat.push({ de: 'yo', t, ahora: true });
       C.render(); document.getElementById('msg-p')?.focus();
     },
     perfil: (f) => {
@@ -851,6 +870,10 @@
 
   // ---------- Notas de cada pantalla ----------
   Object.assign(C.NOTAS, {
+    'no-existe': {
+      mejora: ['Antes, una dirección que no existe en talento.coddvisor.com quedaba en blanco, y una ruta que no existe dentro de Talento mostraba una sola línea de texto.'],
+      nuevo: ['Una sola vista para los dos casos, con la cabecera y el pie de siempre. El servidor responde 404, para que los buscadores no la guarden.', 'La escena de la página de error del sitio: el gato persigue un ovillo, se duerme y se va detrás de una luciérnaga. Con «reducir movimiento», se queda dormido y quieto.'],
+    },
     avisos: {
       mejora: ['El sueldo va primero y en grande: es lo primero que se mira.', 'Lista y aviso lado a lado en la computadora: se revisan diez avisos sin perder la búsqueda.', 'Los filtros caben en una fila; los menos usados van en «Más filtros».'],
       nuevo: ['«¿Qué busca hoy?»: atajos de un toque (cerca de casa, sin experiencia, medio tiempo, pago por día).', 'Cada aviso dice en cuántos días responde el negocio y, en dos líneas, de qué trata el puesto.', 'En la computadora, la portada conserva la luz, el brillo y la tarjeta flotante de hoy, en blanco. En el celular, solo el color.', 'Arriba del título, la frase de producción con el sello de la franja: «Muestre su talento y consiga trabajo cerca de casa».', 'La lista sale completa al instante, sin aparecer al bajar.'],

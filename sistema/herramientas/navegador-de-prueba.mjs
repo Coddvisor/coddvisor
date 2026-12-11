@@ -50,9 +50,16 @@ const TIPOS = {
 /**
  * Sirve una carpeta en 127.0.0.1, en un puerto libre, solo para este equipo.
  * Nada fuera de la carpeta se puede pedir.
+ * Con `noEncontrada` (un archivo de la carpeta, como «404.html»), lo que no está
+ * responde 404 con ese archivo, como Cloudflare con "not_found_handling": "404-page".
  */
-export function servirCarpeta(carpeta) {
+export function servirCarpeta(carpeta, { noEncontrada } = {}) {
   const raiz = resolve(carpeta);
+  const responder = (respuesta, estado, archivo) => {
+    const datos = readFileSync(archivo);
+    respuesta.writeHead(estado, { 'content-type': TIPOS[extname(archivo)] ?? 'application/octet-stream', 'cache-control': 'no-store' });
+    respuesta.end(datos);
+  };
   const servidor = createServer((pedido, respuesta) => {
     const camino = decodeURIComponent(new URL(pedido.url ?? '/', 'http://local').pathname);
     let archivo = resolve(join(raiz, camino));
@@ -62,11 +69,14 @@ export function servirCarpeta(carpeta) {
     }
     try {
       if (statSync(archivo).isDirectory()) archivo = join(archivo, 'index.html');
-      const datos = readFileSync(archivo);
-      respuesta.writeHead(200, { 'content-type': TIPOS[extname(archivo)] ?? 'application/octet-stream', 'cache-control': 'no-store' });
-      respuesta.end(datos);
+      responder(respuesta, 200, archivo);
     } catch {
-      respuesta.writeHead(404).end();
+      try {
+        if (!noEncontrada) throw new Error('sin página de error');
+        responder(respuesta, 404, join(raiz, noEncontrada));
+      } catch {
+        respuesta.writeHead(404).end();
+      }
     }
   });
   return new Promise((listo) => {
@@ -80,11 +90,12 @@ export function servirCarpeta(carpeta) {
 /**
  * Arranca Chrome sin ventana con una pestaña del tamaño pedido.
  * `antes` es código que corre en la página antes que el de ella (por ejemplo,
- * para fijar el reloj); `zona`, la zona horaria.
+ * para fijar el reloj); `zona`, la zona horaria; `menosMovimiento`, que la
+ * página crea que la persona pidió «reducir movimiento».
  * Devuelve la pestaña: ir(url), evaluar(funcion, ...argumentos), captura(completa),
  * problemas (los errores y los archivos que no se encontraron, en orden) y cerrar().
  */
-export async function abrirChrome({ ancho, alto, antes, zona }) {
+export async function abrirChrome({ ancho, alto, antes, zona, menosMovimiento }) {
   const ejecutable = buscarChrome();
   if (!ejecutable) throw new Error(SIN_CHROME);
   const perfil = mkdtempSync(join(tmpdir(), 'coddvisor-chrome-'));
@@ -184,6 +195,7 @@ export async function abrirChrome({ ancho, alto, antes, zona }) {
   await pestana('Log.enable');
   await pestana('Emulation.setDeviceMetricsOverride', { width: ancho, height: alto, deviceScaleFactor: 1, mobile: true });
   if (zona) await pestana('Emulation.setTimezoneOverride', { timezoneId: zona });
+  if (menosMovimiento) await pestana('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: 'reduce' }] });
   if (antes) await pestana('Page.addScriptToEvaluateOnNewDocument', { source: antes });
 
   return {
