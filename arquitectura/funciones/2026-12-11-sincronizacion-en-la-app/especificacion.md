@@ -65,7 +65,11 @@ prueba, A y B.
    sacada del teléfono, no se puede leer. Al cerrar la sesión, la app sube lo
    pendiente y borra su copia. Al saberse desconectado (RF-NEG-08), sube lo
    pendiente, que el servidor guarda en «Por resolver», y borra su copia.
-9. **Mientras no exista entrar desde la app**, esta función se prueba con una
+9. **La hora del local, aunque el reloj del teléfono esté mal.** Cada vez que
+   hay red, el teléfono aprende cuánto se aleja su reloj del del servidor, y
+   usa esa diferencia para «Hoy» y «Ayer» y para la hora de lo que hace, también
+   después, sin red. La primera vez, antes de tener red, usa su propio reloj.
+10. **Mientras no exista entrar desde la app**, esta función se prueba con una
    sesión de prueba, que nunca llega a una tienda.
 
 ## Lo que cumple
@@ -113,6 +117,8 @@ datos corriendo en Docker, en GitHub, en cada solicitud que los toca:
 - la copia sacada del teléfono no se puede leer;
 - al cerrar la sesión, o al saberse desconectado, lo pendiente sube y la copia
   se borra;
+- con el reloj del teléfono adelantado un día, después de una vez con red
+  «Hoy» sigue siendo el día del local, también sin red;
 - todo pasa en un emulador de Android en GitHub, y en el simulador de iPhone
   del trabajo de macOS.
 
@@ -130,3 +136,4 @@ Ninguna.
 - ¿Dónde se prueba? En Docker, en GitHub. La prueba en un proyecto real queda para cuando un administrador lo autorice (HAB-06). DR, 2026-12-11.
 - ¿Qué pasa si dos teléfonos suben a la vez? Decide el servidor, y cada teléfono recibe lo que quedó. DR, 2026-12-11.
 - ¿Qué pasa si la persona dejó de ser del negocio mientras estaba sin red? Lo dicen las reglas de HAB-03. DR, 2026-12-11.
+- Al planear «La app arranca»: ¿quién corrige un teléfono con el reloj mal? Esta función: aprende la diferencia con el reloj del servidor cada vez que hay red y la usa sin red. Antes estaba en «La app arranca», que no tiene la hora del servidor. DR, 2026-12-11.

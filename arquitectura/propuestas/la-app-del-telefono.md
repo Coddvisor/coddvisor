@@ -7,8 +7,9 @@ Esta página delimita la app del teléfono: qué hace en la ola 1, «Vender sin
 complicarse», y qué se construye antes, mientras la ola 0 sigue abierta. Lo
 que se construye lo dicen los requerimientos (`../requerimientos/`); esta
 página los ordena para la app. Propone cambios a `07-primer-alcance.md` y a
-dos LEEME, pero no los hace: van en la solicitud que trae la mejora (abajo,
-«Lo que esta propuesta no hace»). Cada pieza pasa después por las siete fases
+dos LEEME: el de `07` va en la misma solicitud que los planes de los
+cimientos, y el de las LEEME, con el código de la app (abajo, «Lo que esta
+propuesta no hace»). Cada pieza pasa después por las siete fases
 (`../funciones/LEEME.md`).
 
 ## Siglas y nombres de esta página
@@ -69,10 +70,11 @@ ola 1 no se abre sin ellos. No van en la fila «Habilitadores» que ya existe,
 porque esa dice que la ola 0 no termina sin ellos, y la ola 0 quedaría
 esperando a la app.
 
-- Llevan un código HAB nuevo. Los códigos HAB vienen del documento privado de
-  requerimientos, y HAB-04 no aparece en el repositorio: se usa ese si el
-  documento no lo ocupa, o el siguiente libre.
-- HAB-02, que `07` pone en «la primera semana» de la ola 1, pasa a ser uno de
+- Llevan el código HAB-07, el siguiente al último que existe. HAB-04 no
+  aparece en el repositorio y puede estar en el documento privado de
+  requerimientos, de donde vienen los códigos HAB. Se anota allí después de
+  unir.
+- HAB-02, que `07` ponía en «la primera semana» de la ola 1, pasa a ser uno de
   ellos. Es un cambio a `07` y está en «Lo que decide un administrador».
 - La regla 2 de `07` se sigue cumpliendo: ninguna pantalla de la ola 1 se
   construye antes de abrirla.
@@ -227,8 +229,10 @@ las columnas que se esconden (`.col-ancha`), por EX-29.
 1. **Esta página aprobada**, con las decisiones 1 a 4. Antes del paso 2 se
    resuelven los choques 12 y 13; los demás, antes del paso 7.
 2. **`/especificar` los cimientos de la app.** Sus fases 2 a 5 van en una sola
-   solicitud, y esa solicitud trae los cambios a `07` y a las dos LEEME, como
-   pide `06-antes-de-unir.md` («Cuándo se cambia una regla»).
+   solicitud, y esa solicitud trae el cambio a `07`, como pide
+   `06-antes-de-unir.md` («Cuándo se cambia una regla»). Las dos LEEME están
+   dentro de `aplicaciones/` y `paquetes/`, y el candado las trata como
+   código: van con el código de la app.
 3. **Las pruebas de riesgo:** T2, T4 y T9 primero; HAB-02, T10 y T6 cuando
    estén T2 y los aparatos.
 4. **HAB-03**, la forma de lo que sube sin red.
@@ -253,7 +257,7 @@ cambio va en su propia solicitud.
 
 | # | Qué choca | Dónde | Se recomienda |
 |---|---|---|---|
-| 1 | El primer recorrido abre la caja con la caja apagada | `07-primer-alcance.md`, líneas 171 a 173, frente a RF-CAJ-07 | Escribir el primer recorrido sin caja: armar una venta, cobrar y ver el día |
+| 1 | El primer recorrido abre la caja con la caja apagada | `07-primer-alcance.md`, «Lo más riesgoso de la ola 1 va primero», frente a RF-CAJ-07 | Escribir el primer recorrido sin caja: armar una venta, cobrar y ver el día |
 | 2 | «Caja» quiere decir dos cosas: el lugar al que se ata un aparato, y llevar turnos con su fondo | RF-NEG-03 y RF-NEG-08, frente a RF-CAJ-07 | Dos nombres en el glosario: el punto de venta, que existe siempre y es de una sola sede (HAB-03), y llevar la caja, que son los turnos |
 | 3 | No está escrito cómo entra a vender el celular de una ayudante | RF-NEG-09, frente a RF-NEG-05 y RF-NEG-08: el vendedor no vincula aparatos | La dueña vincula el celular de su ayudante desde el suyo, con un código. Escribir el caso |
 | 4 | El PIN: 3 intentos y un minuto de espera, o 5 intentos y bloqueo, con 6 dígitos | RF-NEG-07, frente a `identidad-y-membresia.md` | Manda el requerimiento. Anotar en la propuesta que ese punto quedó reemplazado |
@@ -262,7 +266,7 @@ cambio va en su propia solicitud.
 | 7 | No se sabe si corregir un cobro pide conexión | RF-REV-05, que no está en la lista de RF-VEN-10 | Que pida conexión, como los demás reversos de la ola 1 |
 | 8 | No está escrito qué funciona sin red en el Registro, Inicio, Le deben, crear un producto, Reportes, abrir la caja, Ajustes y la Guía del RUC | Los requerimientos de cada pantalla | Una línea por pantalla en el requerimiento que le toca |
 | 9 | Nombres que quedaron de antes: «la pantalla de la caja abierta» y «El inicio de la caja» | RF-REP-04 y RF-CAJ-06 | «El inicio de quien vende», que existe con caja y sin ella |
-| 10 | HAB-02 no está definido, y HAB-04 no aparece en ninguna parte | `07-primer-alcance.md`, líneas 170 y 217 | Escribir HAB-02 con la definición de esta página, y decir qué fue de HAB-04 |
+| 10 | HAB-02 no estaba definido, y HAB-04 no aparece en ninguna parte | `07-primer-alcance.md` | Resuelto en esta solicitud: HAB-02 queda escrito en la fila «Habilitadores de la ola 1», y los cimientos usan HAB-07. Falta anotar en el documento privado qué es HAB-04 |
 | 11 | Las entrevistas antes de abrir la ola 1 se decidieron, pero la condición salió de `07` | La cuarta decisión de `fase-0.md`, frente a `07` desde el commit `b8da053` | Que la fundadora confirme si vuelve a `07` |
 | 12 | El aparato de referencia sigue propuesto, y no es el mismo en dos lugares | RNF-POR-01 dice Galaxy A16; EX-20 dice A16 o A07 | Aprobar uno. Comprarlo lo decide un administrador |
 | 13 | Maestro frena `pnpm install` en GitHub en cuanto exista la carpeta de la app | `herramientas/equipo.json` y `preparar.mjs` | La opción 1 de «Maestro y la revisión de GitHub» |
@@ -291,9 +295,10 @@ cambio va en su propia solicitud.
 
 ## Lo que esta propuesta no hace
 
-- **No cambia requerimientos, bases ni olas.** Los cambios a `07` y a las dos
-  LEEME van en la solicitud del plan de los cimientos, que es la que trae la
-  mejora. Los choques, cada uno en la suya.
+- **No cambia requerimientos ni olas.** El cambio a `07` va en la misma
+  solicitud que los planes de los cimientos, que es la que trae la mejora.
+  Las dos LEEME van con el código de la app, porque el candado las trata como
+  código. Los choques, cada uno en su propia solicitud.
 - **No abre ninguna función ni escribe código:** `aplicaciones/movil` espera a
   su plan, unido a `main`.
 - **No delimita la caja en la computadora** (T16). Sale junto con la app

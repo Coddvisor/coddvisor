@@ -43,11 +43,14 @@ Ejemplo: una persona del equipo cambia algo de la app y abre su solicitud.
    lugar, compartido por la web y la app. Ese lugar no es el paquete de ningún
    país: lee el país como un dato (FR-01).
    - Los decimales los dice la moneda, nunca el código (PL-04).
-   - Al mostrar, un importe de cuatro decimales se redondea desde la mitad
-     hacia arriba: S/ 1.0050 se ve S/ 1.01 y S/ 1.0049 se ve S/ 1.00. El modo
-     de redondeo es un dato de la moneda o del país. Lo guardado no cambia.
+   - Al mostrar, un importe de cuatro decimales se redondea desde la mitad,
+     lejos del cero: S/ 1.0050 se ve S/ 1.01, S/ 1.0049 se ve S/ 1.00 y −S/
+     1.0050 se ve −S/ 1.01. El modo de redondeo es un dato del país. Lo
+     guardado no cambia.
    - «Hoy» y «Ayer» se cuentan con el día del local, en su zona horaria. Un
-     teléfono con otra zona o con el reloj mal no los cambia.
+     teléfono con otra zona horaria no los cambia. Corregir un teléfono con el
+     reloj mal es de `2026-12-11-sincronizacion-en-la-app`, porque necesita la
+     hora del servidor.
    - Un dato que falta se ve «—» (EX-19).
    - Hoy el formateador es de Talento y la app no lo puede usar. Pasa a ser
      de todos, y Talento sigue viéndose igual.
@@ -105,8 +108,8 @@ cada uno se pruebe en la app (RNF-POR-03).
   el dato que falta. Corre en Android en cada solicitud que cambia la app o lo
   que la app usa, y en iPhone en el trabajo de macOS.
 - Con el teléfono en otra zona horaria, «Hoy» sigue siendo el día de Lima.
-- S/ 1.0050 se ve S/ 1.01 y S/ 1.0049 se ve S/ 1.00, igual en la app y en la
-  web.
+- S/ 1.0050 se ve S/ 1.01, S/ 1.0049 se ve S/ 1.00 y −S/ 1.0050 se ve −S/
+  1.01, igual en la app y en la web.
 - Chile pasa las mismas pruebas sin cambiar ninguna línea de código: su peso
   se ve sin decimales, con los miles con punto, y «Hoy» se cuenta en su zona.
 - La revisión automática rechaza el caso de control: una pantalla que usa
@@ -130,3 +133,6 @@ Ninguna.
 - ¿Qué cuenta como «tocar la app» para correr sus flujos? La app y todo lo que usa: textos, tema, componentes y núcleo. DR, 2026-12-11.
 - ¿FR-01 es la regla de no usar lo propio del teléfono fuera de su lugar? No: FR-01 dice qué capa usa a cuál, y por ella la app no importa el paquete de un país por su nombre. Lo del teléfono lo pide la skill `sistema-de-diseno`. DR, 2026-12-11.
 - ¿«Hoy» cambia si el teléfono tiene otra zona o el reloj mal? No: se cuenta con el día del local (EX-19). DR, 2026-12-11.
+- Al planear: ¿cómo se ve un importe negativo, como −S/ 1.0050? −S/ 1.01: se redondea desde la mitad, lejos del cero, igual que el positivo y como la web muestra hoy. DR, 2026-12-11.
+- Al planear: ¿esta función corrige un teléfono con el reloj mal? No: sin red el teléfono solo tiene su reloj. Aquí se cumple lo de la zona horaria, y la hora llega como un dato; corregir el reloj con la hora del servidor pasa a `2026-12-11-sincronizacion-en-la-app`. DR, 2026-12-11.
+- Al planear: ¿dónde vive el formateador y de dónde saca el país? En `paquetes/textos`, con el formato de cada país como dato, juntado sin nombrar ningún país (plan, decisión 2). DR, 2026-12-11.
