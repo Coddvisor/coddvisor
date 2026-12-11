@@ -471,7 +471,7 @@ describe('la maqueta de Talento dice lo que los requerimientos', () => {
     assert.equal((await computadora.evaluar(puntajeUOrden)).length, 2);
   });
 
-  caso('RF-TAL-19: cada pantalla, con cada papel, lleva la firma entera, la línea privada y el libro', { hasta: 'T5', por: /la firma (dice|se lee)|línea de servicio privado/ }, async () => {
+  caso('RF-TAL-19: cada pantalla, con cada papel, lleva la firma entera, la línea privada y el libro', {}, async () => {
     const faltas = [];
     for (const [nav, { ancho }] of [[celular, CELULAR], [computadora, COMPUTADORA]]) {
       await abrirMaqueta(nav, servidor.origen, 'visita', 'avisos');
@@ -497,7 +497,7 @@ describe('la maqueta de Talento dice lo que los requerimientos', () => {
     for (const falta of ['el libro', 'la firma dice', 'línea de servicio privado']) assert.ok(faltas.some((f) => f.includes(falta)), `${falta}: ${faltas}`);
   });
 
-  caso('RF-TAL-12: responder a una persona no ofrece «Deshacer»', { hasta: 'T5', por: /Deshacer$|deshace una respuesta|promete deshacerlo/ }, async () => {
+  caso('RF-TAL-12: responder a una persona no ofrece «Deshacer»', {}, async () => {
     const faltas = [];
     const desdeCero = () => abrirMaqueta(computadora, servidor.origen, 'negocio', 'postulantes-a1');
     await desdeCero();
@@ -515,7 +515,7 @@ describe('la maqueta de Talento dice lo que los requerimientos', () => {
     faltas.push(...(await computadora.evaluar(vueltasAtras, 'la ficha de quien no sigue')));
     return faltas;
   });
-  caso('RF-TAL-09: retirar una postulación no ofrece «Deshacer»', { hasta: 'T5', por: /ofrece Deshacer$/ }, async () => {
+  caso('RF-TAL-09: retirar una postulación no ofrece «Deshacer»', {}, async () => {
     await abrirMaqueta(computadora, servidor.origen, 'persona', 'postulacion-p1');
     await tocar(computadora, '[data-accion="retirar"]', '[data-accion="retirar-si"]');
     return computadora.evaluar(mensajePasajero, 'Retiró su postulación');

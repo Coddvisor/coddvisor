@@ -168,14 +168,17 @@ kbd { font: 500 12px/1 var(--f-mono); padding: 4px 6px; border-radius: 6px; bord
 
 /* ---------- Armazón: vitrina ---------- */
 .shell-v { height: 100%; overflow: auto; background: var(--fondo); scroll-padding: 96px 0 96px; }
-.cab-v { position: sticky; top: 0; z-index: 8; background: var(--cobalto); color: var(--tinta); }
+/* La línea de servicio privado va arriba, en una fila delgada. Al bajar se va con la página y queda fija
+   solo la fila de los botones: en un celular esos 28 px son casi una línea de texto. */
+.cab-v { --alto-privada: 28px; position: sticky; top: calc(var(--alto-privada) * -1); z-index: 8; background: var(--cobalto); color: var(--tinta); }
+.cab-v__privada { display: flex; align-items: center; height: var(--alto-privada); max-width: 1240px; margin: 0 auto; padding: 0 var(--s-6); font-size: var(--t-label); line-height: 1.2; color: var(--texto-2); }
 .cab-v__dentro { max-width: 1240px; margin: 0 auto; display: flex; align-items: center; gap: var(--s-4); padding: 0 var(--s-6); height: 64px; }
 /* La firma de Talento (propuesta A, 7-dic-2026). Las medidas salen del dibujo del logotipo, que mide 67
    de alto: la línea va de 8 a 64 y «Talento» mide 57 y apoya en 64, donde apoyan las letras de «coddvisor».
    Así la T llega a la altura de sus letras bajas. flex: none para que nunca se aplaste («No estirar»). */
 .cab-v__marca { --alto-marca: 26px; display: flex; align-items: baseline; flex: none; height: var(--alto-marca); text-decoration: none; color: var(--tinta); }
 .cab-v__marca img { display: block; flex: none; height: var(--alto-marca); width: auto; }
-.cab-v__marca .marca-gato { display: none; }
+.cab-v__marca .marca-gato, .marca-nombre { display: none; }
 .marca-divisor { align-self: flex-start; flex: none; width: 1px; height: calc(var(--alto-marca) * 56 / 67); margin: calc(var(--alto-marca) * 8 / 67) calc(var(--alto-marca) * 25 / 67) 0 calc(var(--alto-marca) * 22 / 67); background: var(--texto-3); }
 .marca-producto { position: relative; top: calc(var(--alto-marca) * -3 / 67); font-size: calc(var(--alto-marca) * 57 / 67); font-weight: 500; line-height: 1; letter-spacing: -0.01em; white-space: nowrap; }
 .cab-v__nav { display: flex; align-items: center; gap: var(--s-1); margin-left: var(--s-4); }
@@ -681,6 +684,7 @@ ul.sellos b { font-weight: 500; }
 @container app (max-width: 1199px) {
   .pagina { padding: var(--s-5) var(--s-5) var(--s-7); }
   .cab-v__dentro { padding: 0 var(--s-5); }
+  .cab-v__privada { padding: 0 var(--s-5); }
   .cab-v__nav { margin-left: var(--s-2); gap: 0; }
   .cab-v__nav a { padding: 0 var(--s-2); font-size: 14px; }
   .cab-v__fin .btn-publicar span { display: none; }
@@ -717,12 +721,15 @@ ul.sellos b { font-weight: 500; }
    ====================================================== */
 @container app (max-width: 759px) {
   .cab-v__dentro { padding: 0 var(--s-2) 0 var(--s-4); height: 58px; gap: var(--s-2); }
-  /* En celular, el gato y «Talento». El gato ocupa del 2.28 al 61.72 de su archivo de 64: la palabra apoya
-     donde termina el gato, y su T mide lo mismo que en computadora al lado del gato (72 % de su alto). */
+  .cab-v__privada { padding: 0 var(--s-4); }
+  /* En celular, el gato y «Coddvisor Talento» en texto. El gato ocupa del 2.28 al 61.72 de su archivo de
+     64, y el nombre apoya donde termina el gato. */
   .cab-v__marca { --alto-marca: 24px; }
   .cab-v__marca .marca-logotipo, .marca-divisor { display: none; }
   .cab-v__marca .marca-gato { display: block; }
-  .marca-producto { top: calc(var(--alto-marca) * -2.28 / 64); margin-left: 6px; font-size: calc(var(--alto-marca) * 0.955); }
+  .marca-nombre { display: block; }
+  .marca-nombre, .marca-producto { position: relative; top: calc(var(--alto-marca) * -2.28 / 64); margin-left: 6px; font-size: var(--t-body); font-weight: 500; line-height: 1; letter-spacing: -0.01em; white-space: nowrap; }
+  .marca-nombre + .marca-producto { margin-left: .25em; }
   .cab-v__fin .btn span { display: none; }
   /* Cuatro botones más el logotipo no caben en 375 px con 44 de ancho: el área táctil sigue en 44 de alto. */
   .cab-v__fin { gap: 0; }

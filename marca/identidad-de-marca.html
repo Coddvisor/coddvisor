@@ -105,7 +105,7 @@ table.pal{width:100%;border-collapse:collapse;font-size:15px}
 .lienzo.cob .firma .linea{background:#8794BC}
 .firma .nombre{position:relative;top:calc(var(--h)*-3/67);font:500 calc(var(--h)*57/67)/1 var(--sans);letter-spacing:-.01em;white-space:nowrap}
 .firma.gato{--h:40px}
-.firma.gato .nombre{top:calc(var(--h)*-2.28/64);margin-left:calc(var(--h)*.25);font-size:calc(var(--h)*.955)}
+.firma.gato .nombre{top:calc(var(--h)*-2.28/64);margin-left:calc(var(--h)*.25);font-size:calc(var(--h)*2/3)}
 /* Ninguna pieza se encoge: si no, la línea de 1 px llega a 0 y el nombre se sale. Cuando el lienzo es angosto,
    la firma entera se achica con su alto (--h), nunca bajo los 24 px del tamaño mínimo del logotipo.
    --ancho es lo que mide la firma en altos: logotipo (445/67), los dos espacios de la línea y «Talento».
@@ -366,7 +366,7 @@ footer{padding:40px 0 64px;border-top:1px solid var(--borde);color:var(--texto-3
   <div class="g2" style="margin-top:12px">
     <div><div class="lienzo cob"><span class="firma" role="img" aria-label="coddvisor, Talento"><img src="logo/coddvisor-logotipo-horizontal-fondo-oscuro.svg" alt=""><span class="linea"></span><span class="nombre">Talento</span></span></div><p class="pie"><span class="ok">ASÍ SÍ</span>: el logotipo, una línea fina y el nombre</p></div>
     <div><div class="lienzo blanco"><span class="firma" role="img" aria-label="coddvisor, Talento"><img src="logo/coddvisor-logotipo-horizontal.svg" alt=""><span class="linea"></span><span class="nombre">Talento</span></span></div><p class="pie"><span class="ok">ASÍ SÍ</span>: sobre claro, el nombre en cobalto</p></div>
-    <div><div class="lienzo cob"><span class="firma gato" role="img" aria-label="El gato de Coddvisor, Talento"><img src="logo/coddvisor-isotipo-fondo-oscuro.svg" alt=""><span class="nombre">Talento</span></span></div><p class="pie"><span class="ok">ASÍ SÍ</span>: en la cabecera del celular, el gato y el nombre</p></div>
+    <div><div class="lienzo cob"><span class="firma gato" role="img" aria-label="El gato de Coddvisor, Coddvisor Talento"><img src="logo/coddvisor-isotipo-fondo-oscuro.svg" alt=""><span class="nombre">Coddvisor Talento</span></span></div><p class="pie"><span class="ok">ASÍ SÍ</span>: en la cabecera del celular, el gato y el nombre entero, en texto</p></div>
     <div><div class="lienzo blanco"><span class="firma" role="img" aria-label="coddvisor y talento en ámbar, dibujado como la palabra"><img src="logo/coddvisor-logotipo-horizontal.svg" alt=""><svg viewBox="0 0 274 67" style="display:block;height:var(--h);width:auto;margin-left:calc(var(--h)*16/34)" aria-hidden="true"><g fill="none" stroke="#FF8F1F" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 14V50A10 10 0 0 0 22 60M4 28H24"/><circle cx="54" cy="44" r="16"/><path d="M70 28V60"/><path fill="#FF8F1F" stroke="none" d="M92.8 3.2Q94 3.2 94 4.4V60A4 4 0 0 1 86 60V10.51Q86 9.51 86.9 8.81Z"/><path d="M110 44H142A16 16 0 1 0 138.26 54.28"/><path d="M158 28V60M158 44A16 16 0 0 1 190 44V60"/><path d="M208 14V50A10 10 0 0 0 218 60M200 28H220"/><circle cx="250" cy="44" r="16"/></g></svg></span></div><p class="pie"><span class="mal">ASÍ NO</span>: el nombre en ámbar y dibujado como «coddvisor». Compite con el gato y sobre blanco no se lee</p></div>
   </div>
   <div class="g2 mt">
@@ -376,7 +376,7 @@ footer{padding:40px 0 64px;border-top:1px solid var(--borde);color:var(--texto-3
       <li><b>El nombre</b> empieza 25 después de la línea, en Space Grotesk de peso 500 y de 57 de cuerpo. Apoya en 64, donde apoyan las letras de «coddvisor», y así su mayúscula llega a la altura de las minúsculas del logo.</li>
       <li><b>Su color</b> es el del texto: <span class="hex">#EEF2FF</span> sobre cobalto y cobalto sobre claro. Nunca ámbar, nunca dibujado con el trazo de «coddvisor» y nunca dentro de una píldora.</li>
     </ul></div>
-    <div class="caja"><h3>En el celular</h3><p>En la cabecera de un celular de 360 px, junto a cuatro botones, quedan unos 168 px. El logotipo a su tamaño mínimo y el nombre no entran, y apretarlos para que entren deforma el logo. Ahí van el gato y el nombre.</p><p style="margin-top:10px">El nombre mide el 95 % del alto del archivo del gato, apoya donde termina el gato y empieza a un cuarto de ese alto. Como esa cabecera la ve gente que todavía no conoce la marca, el pie de la misma página dice que el producto es parte de Coddvisor.</p><p class="pie">Decidido por la fundadora el 7-dic-2026, con Talento.</p></div>
+    <div class="caja"><h3>En el celular</h3><p>En la cabecera de un celular de 360 px, junto a cuatro botones, quedan unos 168 px. El logotipo a su tamaño mínimo y el nombre no entran, y apretarlos para que entren deforma el logo. Ahí van el gato y el nombre entero en texto, «Coddvisor Talento».</p><p style="margin-top:10px">La letra del nombre mide dos tercios del alto del archivo del gato, apoya donde termina el gato y empieza a un cuarto de ese alto. Como esa cabecera la ve gente que todavía no conoce la marca, el pie de la misma página dice que el producto es parte de Coddvisor.</p><p class="pie">Decidido por la fundadora el 7-dic-2026, con Talento. Cambio del 10-dic-2026: antes, en el celular decía solo «Talento».</p></div>
   </div>
 
   <h3 class="mt">Usos incorrectos</h3>

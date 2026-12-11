@@ -277,10 +277,13 @@
 
   // La firma de Talento, elegida por la fundadora el 7-dic-2026 (propuesta A): el logotipo entero, una
   // línea fina y «Talento» con la letra del sitio, en el color del texto. Ya no va en ámbar: ese color es
-  // del gato y del botón principal, y sobre blanco no se lee. En celular van el gato y «Talento» (pedido
-  // de la fundadora el mismo día): con la palabra «coddvisor» el logo no cabía junto a los botones y el
-  // navegador lo aplastaba. Los dos logos salen de sus archivos; la hoja de estilos elige cuál se ve.
-  const FIRMA_TALENTO = `<img class="marca-logotipo" src="${MARCA}logo/coddvisor-logotipo-horizontal-fondo-oscuro.svg" alt=""><img class="marca-gato" src="${MARCA}logo/coddvisor-isotipo-fondo-oscuro.svg" alt=""><span class="marca-divisor" aria-hidden="true"></span><span class="marca-producto">Talento</span>`;
+  // del gato y del botón principal, y sobre blanco no se lee. En celular el logotipo no cabe junto a los
+  // botones: van el gato y el nombre entero en texto, «Coddvisor Talento», porque cada página lo dice
+  // completo (RF-TAL-19, decidido el 10-dic-2026). Los dos logos salen de sus archivos; la hoja de
+  // estilos elige cuál se ve.
+  const FIRMA_TALENTO = `<img class="marca-logotipo" src="${MARCA}logo/coddvisor-logotipo-horizontal-fondo-oscuro.svg" alt=""><img class="marca-gato" src="${MARCA}logo/coddvisor-isotipo-fondo-oscuro.svg" alt=""><span class="marca-divisor" aria-hidden="true"></span><span class="marca-nombre">Coddvisor</span><span class="marca-producto">Talento</span>`;
+  // La misma frase de la web (talento.marco.linea_privada, en el catálogo de textos).
+  const LINEA_PRIVADA = 'Servicio privado de Coddvisor. No es del Estado.';
   // ---------- El armazón: el del sitio, para los dos lados ----------
   function armazon(ruta, v) {
     const nav = E.rol === 'equipo' ? { ...NAV.equipo, cel: navEquipo(NAV.equipo.cel) } : NAV[E.rol];
@@ -294,8 +297,9 @@
     return `<div class="shell-v">
       <div class="rollo" data-rollo>
         <header class="cab-v" data-tema="oscuro">
+          <p class="cab-v__privada">${LINEA_PRIVADA}</p>
           <div class="cab-v__dentro">
-            <a class="cab-v__marca" href="#${inicio}" aria-label="Talento de Coddvisor, inicio">${FIRMA_TALENTO}</a>
+            <a class="cab-v__marca" href="#${inicio}" aria-label="Coddvisor Talento, inicio">${FIRMA_TALENTO}</a>
             <nav class="cab-v__nav" aria-label="Menú principal">${enlaces.map(([h, t]) => `<a href="#${h}"${activo(h, ruta) ? ' aria-current="page"' : ''}>${t}</a>`).join('')}</nav>
             <div class="cab-v__fin"><button class="btn-ico" data-accion="paleta" aria-label="Buscar">${C.ic('buscar')}</button>${fin}</div>
           </div>

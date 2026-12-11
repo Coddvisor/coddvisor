@@ -148,7 +148,7 @@
       acciones = `<div class="aviso-s info">${ic('info')}<span><b>No sigue en este aviso.</b> Le avisamos que cerró el aviso, con avisos parecidos para seguir buscando.</span></div>`;
     } else {
       const m = D.motivos.find((x) => x.texto === p.motivo) || D.motivos[3];
-      acciones = `<div class="aviso-s info">${ic('info')}<span><b>No sigue en este aviso.</b> Le dijimos: «${esc(m.persona.replace('{requisito}', 'un requisito del aviso'))}»</span></div><div><button class="btn btn-3" data-accion="reconsiderar" data-id="${p.id}">${ic('deshacer')}Volver a considerar</button></div>`;
+      acciones = `<div class="aviso-s info">${ic('info')}<span><b>No sigue en este aviso.</b> Le dijimos: «${esc(m.persona.replace('{requisito}', 'un requisito del aviso'))}»</span></div>`;
     }
     const chat = (E.chatsQ[p.id] || []).map((m) => `<div class="msg ${m.de === 'yo' ? 'mio' : ''}">${esc(m.t)}<small>${esc(C.pie(m.de === 'yo' ? 'Usted' : nom, m))}</small></div>`).join('') || `<p class="chico suave">Todavía no le escribe. Use una frase lista o escriba la suya.</p>`;
     return `<section class="tarjeta ficha" aria-label="Ficha de ${esc(p.nombre)}">
@@ -768,23 +768,22 @@
       const p = q(el.dataset.id); C.E.selQ = p.id;
       C.abrirPanel({ titulo: 'Ficha de quien postula', cuerpo: ficha(p, C.aviso('a1')), clase: 'panel-ficha' });
     },
+    // Responder no ofrece «Deshacer»: el mensaje ya le llegó a la persona (RF-TAL-12).
     interesa: (el) => {
-      const p = q(el.dataset.id), antes = p.etapa; p.etapa = 'interesa';
+      const p = q(el.dataset.id); p.etapa = 'interesa';
       refrescar();
-      C.toast(`Le avisamos a ${primero(p.nombre)} que le interesa.`, { accion: 'Deshacer', fn: () => { p.etapa = antes; refrescar(); } });
+      C.toast(`Le avisamos a ${primero(p.nombre)} que le interesa.`);
     },
     'no-sigue': (el) => dialogoNoSigue([el.dataset.id]),
     'no-sigue-si': (el) => {
       const E = C.E, ids = el.dataset.ids.split(','), c = C.capaArriba();
       const v = c.querySelector('input[name=motivo]:checked')?.value || 'otra', m = D.motivos.find((x) => x.clave === v);
       const reserva = c.querySelector('#reserva-tb')?.checked;
-      const antes = ids.map((id) => ({ p: q(id), etapa: q(id).etapa, motivo: q(id).motivo }));
       ids.forEach((id) => { const p = q(id); p.etapa = 'no'; p.motivo = m.texto; if (reserva) { E.reserva = E.reserva || []; if (!E.reserva.includes(id)) E.reserva.push(id); } });
       E.elegidosQ = [];
       C.cerrarTodo(); C.render();
-      C.toast(ids.length === 1 ? `Respuesta enviada a ${primero(q(ids[0]).nombre)}.` : `Respuesta enviada a ${ids.length} personas.`, { accion: 'Deshacer', fn: () => { antes.forEach((x) => { x.p.etapa = x.etapa; x.p.motivo = x.motivo; }); C.render(); } });
+      C.toast(ids.length === 1 ? `Respuesta enviada a ${primero(q(ids[0]).nombre)}.` : `Respuesta enviada a ${ids.length} personas.`);
     },
-    reconsiderar: (el) => { const p = q(el.dataset.id); p.etapa = 'nuevo'; delete p.motivo; refrescar(); C.toast(`${primero(p.nombre)} vuelve a Nuevos. No recibe ningún mensaje.`); },
     invitar: (el) => {
       const p = q(el.dataset.id), nom = primero(p.nombre);
       C.abrirDialogo({

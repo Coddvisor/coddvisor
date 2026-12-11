@@ -47,10 +47,10 @@ Al unirse, publica el prototipo en talento.coddvisor.com.
   abrir una gasta una lectura, y no tiene «Ordenar por» ni el conteo de
   requisitos. Necesita: T1. Cumple: RF-TAL-10, RF-TAL-21. Hecho cuando: sus
   dos casos pasan en la maqueta sin la marca. (hecha por FA, 2026-12-11)
-- [ ] T5 La maqueta: responder y retirar no ofrecen «Deshacer», la firma
+- [x] T5 La maqueta: responder y retirar no ofrecen «Deshacer», la firma
   dice «Coddvisor Talento» también en el celular, y la línea privada va en
   la cabecera. Necesita: T1. Cumple: RF-TAL-09, RF-TAL-12, RF-TAL-19. Hecho
-  cuando: sus casos pasan en la maqueta sin la marca.
+  cuando: sus casos pasan en la maqueta sin la marca. (hecha por FA, 2026-12-11)
 - [ ] T6 La maqueta cumple las bases de T2, y en el celular la última
   pestaña es la cuenta. Necesita: T2. Cumple: EX-08, EX-17, EX-18, EX-26.
   Hecho cuando: los casos de T2 pasan sin la marca, y `comparar-talento.mjs`

@@ -748,15 +748,16 @@
     'reporte-ok': () => { C.cerrar(); C.toast('Reporte enviado. Gracias por avisar.'); },
     retirar: (el) => C.abrirDialogo({
       titulo: '¿Retirar su postulación?',
-      cuerpo: `<p class="medio">Se libera un lugar de sus ${D.cupo}. El negocio verá que la retiró, sin el motivo.</p>
+      cuerpo: `<p class="medio">El negocio deja de ver sus datos y se libera un lugar de sus ${D.cupo}. No podrá volver a postular a este aviso.</p>
         <div class="campo"><span class="rotulo-campo">¿Por qué la retira? (opcional)</span>${C.pildoras('motivo-r', [{ v: 'otro', t: 'Encontré otro trabajo' }, { v: 'horario', t: 'El horario ya no me sirve' }, { v: 'lejos', t: 'Me queda lejos' }, { v: 'nodecir', t: 'Prefiero no decir' }], 'nodecir', { leyenda: 'Motivo' })}</div>`,
       pie: `<button class="btn btn-3" data-accion="cerrar">Volver</button><button class="btn btn-1" data-accion="retirar-si" data-id="${el.dataset.id}">Retirar postulación</button>`,
     }),
     'retirar-si': (el) => {
-      const E = C.E, p = E.postulaciones.find((x) => x.id === el.dataset.id), antes = { etapa: p.etapa, cierre: p.cierre, paso: p.paso };
+      const p = C.E.postulaciones.find((x) => x.id === el.dataset.id);
       p.etapa = 'cerrada'; p.cierre = 'Usted la retiró.'; p.paso = `Se liberó un lugar: tiene ${C.abiertas().length} de ${D.cupo} abiertas.`;
       C.cerrar(); C.render();
-      C.toast('Retiró su postulación.', { accion: 'Deshacer', fn: () => { Object.assign(p, antes); C.render(); } });
+      // Retirar revoca el permiso sobre sus datos: no se deshace (RF-TAL-09).
+      C.toast('Retiró su postulación.');
     },
     // Quitar de su lista lo que ya terminó (RF-TAL-09). No le quita volver a postular si el aviso vuelve (RF-TAL-08).
     'quitar-p': (el) => {
