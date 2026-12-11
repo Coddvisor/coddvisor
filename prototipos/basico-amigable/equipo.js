@@ -4,6 +4,10 @@
    accesorios) en un mismo espacio de 120 × 132, que se usa para el busto y
    para la cabeza del cuerpo entero. El pelo arranca siempre de un casquete que
    cubre el borde de la cabeza, así no quedan huecos entre el pelo y la piel.
+   Sigue la hoja de personajes v2: estatura y hombros como datos (Daniel 100 %
+   y 100 %, Felipe y Diego 96 % y 114 %, Fernanda 90 % y 100 %), una misma
+   línea de suelo y escala, y grupos separados: p-cabello, p-cabeza,
+   p-expresion, p-accesorios, p-torso y p-extremidades.
    Vistas: busto, y cuerpo entero de frente, de perfil y de espalda, con la
    estatura de cada uno. Los ojos van en «p-ojos» y la figura en «p-figura»,
    para que estilo.css los mueva. */
@@ -19,28 +23,32 @@
   // ---------- Las personas: sus rasgos ----------
   const PERSONAS = {
     daniel: {
-      nombre: 'Daniel', estatura: 1, fondo: 'var(--palette-sky-light, #bfe8fc)',
+      nombre: 'Daniel', estatura: 1, hombros: 1, fondo: 'var(--palette-sky-light, #bfe8fc)',
       piel: '#e7b68f', sombra: '#c98d64', ropa: '#efe6d8', ropaHonda: '#e0d4c1', pantalon: '#2c3c80', zapato: '#f7f9fc', suela: '#a7b0c6',
       cuello: 'redondo', pelo: 'despeinado', lentes: 'negros', perilla: true,
-      rasgos: ['Pelo negro, ondulado y despeinado, con flequillo', 'Lentes negros rectangulares', 'Perilla suave', 'Polo crema', 'El más alto'],
+      rasgos: ['Pelo negro, ondulado y despeinado, con flequillo irregular', 'Lentes negros rectangulares', 'Perilla suave', 'Polo crema, pantalón azul y calzado claro', 'El más alto; complexión alta y delgada'],
+      paleta: [['Polo crema', 'ropa'], ['Pantalón azul', 'pantalon'], ['Cabello', 'pelo'], ['Piel', 'piel'], ['Perilla', 'sombra'], ['Calzado', 'zapato']],
     },
     felipe: {
-      nombre: 'Felipe', estatura: 0.97, fondo: 'var(--palette-green-100, #ddf3e8)',
+      nombre: 'Felipe', estatura: 0.96, hombros: 1.14, fondo: 'var(--palette-green-100, #ddf3e8)',
       piel: '#dba47b', sombra: '#bb8459', ropa: '#7d8b5a', ropaHonda: '#8f9d6b', boton: '#e8e2cf', pantalon: '#c9b38a', zapato: '#5b3a24', suela: '#3a2416',
       cuello: 'camisa', pelo: 'lado', sonrisa: true,
-      rasgos: ['Pelo negro corto, peinado de lado', 'Sonrisa amplia', 'Camisa verde oliva con cuello', 'Le sigue a Daniel en estatura'],
+      rasgos: ['Pelo negro corto, peinado de lado', 'Sonrisa amable', 'Camisa verde oliva con cuello, pantalón beige y zapatos marrones', 'Le sigue a Daniel en estatura', 'Complexión media; torso más ancho'],
+      paleta: [['Piel', 'piel'], ['Cabello', 'pelo'], ['Camisa', 'ropa'], ['Cuello', 'ropaHonda'], ['Pantalón', 'pantalon'], ['Zapatos', 'zapato']],
     },
     diego: {
-      nombre: 'Diego', estatura: 0.94, fondo: 'var(--palette-night-50, #eef2ff)',
+      nombre: 'Diego', estatura: 0.96, hombros: 1.14, fondo: 'var(--palette-night-50, #eef2ff)',
       piel: '#dfaa80', sombra: '#c0895f', ropa: '#6e7c97', ropaHonda: '#5f6c86', boton: '#3d4559', pantalon: '#1c2a66', zapato: '#161827', suela: '#3a476b',
-      cuello: 'camisa', pelo: 'esponjoso', lentes: 'metal', bigote: true,
-      rasgos: ['Pelo negro alborotado y esponjoso', 'Lentes metálicos finos de doble puente', 'Bigote ralo', 'Camisa azul grisácea con cuello'],
+      cuello: 'camisa', pelo: 'rizado', lentes: 'metal', bigote: true, bolsillos: true,
+      rasgos: ['Pelo negro ondulado y voluminoso', 'Lentes metálicos finos de doble puente', 'Bigote ralo', 'Camisa azul grisácea con cuello y bolsillos, pantalón y calzado oscuros', 'Misma anchura de hombros que Felipe'],
+      paleta: [['Piel', 'piel'], ['Cabello', 'pelo'], ['Camisa', 'ropa'], ['Detalle', 'ropaHonda'], ['Pantalón', 'pantalon'], ['Zapatos', 'zapato']],
     },
     fernanda: {
-      nombre: 'Fernanda', estatura: 0.89, fondo: 'var(--palette-amber-light, #ffd3a1)',
+      nombre: 'Fernanda', estatura: 0.9, hombros: 1, fondo: 'var(--palette-amber-light, #ffd3a1)',
       piel: '#ebc29c', sombra: '#cf9b72', ropa: '#ffffff', ropaHonda: '#eef1f7', pantalon: '#161827', zapato: '#161827', suela: '#3a476b',
       cuello: 'blusa', pelo: 'melena', aretes: true, cadena: true,
-      rasgos: ['Pelo negro hasta los hombros, en capas, con raya al medio', 'Aretes y cadenita dorados', 'Camisa blanca', 'La de menor estatura'],
+      rasgos: ['Pelo negro en capas hasta los hombros, con ondas y raya al medio', 'Aros y cadenita dorados', 'Camisa blanca, pantalón oscuro y calzado negro', 'La de menor estatura; complexión delgada, como Daniel'],
+      paleta: [['Piel', 'piel'], ['Cabello', 'pelo'], ['Camisa', 'ropa'], ['Detalle', 'ropaHonda'], ['Pantalón', 'pantalon'], ['Zapatos', 'zapato']],
     },
   };
   const ORO = '#e0a43a';
@@ -60,13 +68,19 @@
   // El casquete: la mitad de arriba de una elipse un poco mayor que la cabeza.
   const casquete = (rx = 31.5, ry = 38, y = 60) => `<path d="M${60 - rx} ${y}A${rx} ${ry} 0 0 1 ${60 + rx} ${y}Z" fill="${PELO}"/>`;
 
+  // Rizos: círculos que se pisan sobre un casquete, así el borde se ve rizado
+  // y nunca queda un hueco contra la cabeza.
+  function rizos(lista) { return lista.map(([x, y, r]) => `<circle cx="${x}" cy="${y}" r="${r}" fill="${PELO}"/>`).join(''); }
+  const RIZOS_ARRIBA = [[30, 46, 8], [31, 35, 9], [37, 25, 9.5], [46, 18, 10], [57, 14, 10.5], [68, 15, 10], [78, 20, 9.5], [86, 29, 9], [90, 40, 8.5], [91, 50, 7]];
+  const RIZOS_FLEQUILLO = [[38, 40, 7], [47, 36, 7.5], [57, 35, 7.5], [67, 36, 7.5], [76, 39, 7], [83, 44, 6]];
+
   // Lo que va detrás de la cabeza (de frente).
   function peloAtras(p) {
     switch (p.pelo) {
       case 'despeinado': return `${casquete(32, 38, 60)}<path d="M26 66c-6-32 10-52 34-52s42 18 34 52c-2-8-5-14-9-17-3 7-9 9-14 4-4 6-11 7-15 1-5 6-12 6-15 0-4 4-7 6-9 9z" fill="${PELO}"/>`;
       case 'lado': return casquete(31.5, 37, 58);
-      case 'esponjoso': return casquete(32, 38, 60);
-      case 'melena': return `<path d="M22 70C16 34 34 14 60 14s44 20 38 56l6 34c-10 6-22 6-30 2l-2-30H46l-2 30c-8 4-20 4-30-2z" fill="${PELO}"/>`;
+      case 'rizado': return `${casquete(33, 40, 62)}${rizos(RIZOS_ARRIBA)}`;
+      case 'melena': return `<path d="M21 68C15 32 34 13 60 13s45 19 39 55c3 10 5 20 3 30 4 4 6 8 4 12-6 2-12 0-15-4-6 2-12 0-14-4l-1-26H44l-1 26c-2 4-8 6-14 4-3 4-9 6-15 4-2-4 0-8 4-12-2-10 0-20 3-30z" fill="${PELO}"/>`;
       default: return casquete();
     }
   }
@@ -75,7 +89,7 @@
     switch (p.pelo) {
       case 'despeinado': return `<path d="M29 57C26 31 42 17 60 17c20 0 35 14 31 40-3-6-6-9-9-8-2-4-6-5-9-2-3-5-8-5-11-1-3-5-9-5-11 0-3-4-8-3-10 1-4-2-8 1-12 10z" fill="${PELO}"/><path d="M35 31c-2-11 8-19 17-15 3-9 17-9 19 0 9-4 18 4 15 15-6-5-13-6-17-3-5-4-12-4-16 0-6-2-12-1-18 3z" fill="${PELO}"/>`;
       case 'lado': return `<path d="M28.5 50C29 31 43 21 62 21c18 0 30 10 29.5 27-5-6-13-9-21-9-10 0-20 3-28 1-6 2-11 5-13.5 10z" fill="${PELO}"/><path d="M48 25c10-11 34-10 42 4-9-5-22-5-32 0z" fill="${PELO}"/>`;
-      case 'esponjoso': return `<path d="M27 60c-7-20-1-38 13-42 2-8 14-10 20-6 6-6 20-2 22 6 14 4 18 24 11 42-3-8-7-14-13-16-4 6-12 6-16 1-4 5-12 5-16 0-4 5-11 5-15 1-3 4-5 9-6 14z" fill="${PELO}"/>`;
+      case 'rizado': return `<path d="M28.5 54C28 34 42 24 60 24s32 10 31.5 30c-4-6-10-10-16-11H45c-6 1-12 5-16.5 11z" fill="${PELO}"/>${rizos(RIZOS_FLEQUILLO)}`;
       case 'melena': return `<path d="M28.5 68C25 38 40 20 60 20s35 18 31.5 48c-3-10-7-18-13-24-7-6-13-11-16.5-18L60 22l-2 4c-3.5 7-9.5 12-16.5 18-6 6-10 14-12.5 24z" fill="${PELO}"/>`;
       default: return '';
     }
@@ -89,20 +103,20 @@
   function cabeza(p, feliz) {
     const { piel, sombra } = p;
     return `
-      ${peloAtras(p)}
-      <circle cx="31" cy="63" r="6.5" fill="${piel}"/><circle cx="89" cy="63" r="6.5" fill="${piel}"/>
+      <g class="p-cabello p-cabello--atras">${peloAtras(p)}</g>
+      <g class="p-cabeza"><circle cx="31" cy="63" r="6.5" fill="${piel}"/><circle cx="89" cy="63" r="6.5" fill="${piel}"/>
       <circle cx="31" cy="63" r="3" fill="${sombra}"/><circle cx="89" cy="63" r="3" fill="${sombra}"/>
       <ellipse cx="60" cy="60" rx="29.5" ry="33" fill="${piel}"/>
       <circle cx="40" cy="72" r="5" fill="${MEJILLA}" opacity=".35"/><circle cx="80" cy="72" r="5" fill="${MEJILLA}" opacity=".35"/>
-      ${ojos(feliz)}
-      <path d="M58 66q2 6 4 0" fill="none" stroke="${sombra}" stroke-width="2.4" stroke-linecap="round"/>
-      ${boca(p, feliz)}
+      <path d="M58 66q2 6 4 0" fill="none" stroke="${sombra}" stroke-width="2.4" stroke-linecap="round"/></g>
+      <g class="p-expresion">${ojos(feliz)}${boca(p, feliz)}
       ${p.bigote ? `<path d="M53 73.5q7-2.5 14 0" fill="none" stroke="${PELO}" stroke-width="2.2" opacity=".4" stroke-linecap="round"/>` : ''}
       ${p.perilla ? `<path d="M55 86q5 3 10 0q-1 5-5 5t-5-5z" fill="${PELO}" opacity=".55"/>` : ''}
-      ${peloAdelante(p)}
-      ${cejas(p.pelo === 'lado' ? 51 : p.pelo === 'esponjoso' ? 52 : 53)}
-      ${lentes(p)}
-      ${p.aretes ? `<circle cx="31" cy="72" r="4" fill="none" stroke="${ORO}" stroke-width="2.2"/><circle cx="89" cy="72" r="4" fill="none" stroke="${ORO}" stroke-width="2.2"/>` : ''}`;
+      </g>
+      <g class="p-cabello">${peloAdelante(p)}</g>
+      <g class="p-expresion">${cejas(p.pelo === 'lado' ? 51 : p.pelo === 'rizado' ? 52 : 53)}</g>
+      <g class="p-accesorios">${lentes(p)}
+      ${p.aretes ? `<circle cx="31" cy="72" r="4" fill="none" stroke="${ORO}" stroke-width="2.2"/><circle cx="89" cy="72" r="4" fill="none" stroke="${ORO}" stroke-width="2.2"/>` : ''}</g>`;
   }
 
   // ---------- El busto ----------
@@ -133,17 +147,38 @@
     if (p.cuello === 'blusa') return `<path d="M88 146l12 20 12-20z" fill="${p.piel}"/><path d="M80 144l16 22-7 5-14-21zM120 144l-16 22 7 5 14-21z" fill="#f4f6fb"/>${p.cadena ? `<path d="M90 150q10 9 20 0" fill="none" stroke="${ORO}" stroke-width="1.6"/><circle cx="100" cy="155" r="2" fill="${ORO}"/>` : ''}`;
     return `<path d="M88 146l12 14 12-14z" fill="${p.piel}"/><path d="M82 144l18 16-8 7-14-17zM118 144l-18 16 8 7 14-17z" fill="${p.ropaHonda}"/><circle cx="100" cy="182" r="2.2" fill="${p.boton}"/><circle cx="100" cy="204" r="2.2" fill="${p.boton}"/><circle cx="100" cy="226" r="2.2" fill="${p.boton}"/>`;
   }
+  // El ancho de cada uno: el torso y los brazos crecen con los hombros; las
+  // piernas, la mitad. Todo alrededor del centro (x = 100), sin deformar la cabeza.
+  const ancho = (f) => `translate(100 0) scale(${f} 1) translate(-100 0)`;
+  function bolsillos(p) {
+    if (!p.bolsillos) return '';
+    return `<rect x="74" y="168" width="18" height="16" rx="2.5" fill="${p.ropaHonda}"/><rect x="108" y="168" width="18" height="16" rx="2.5" fill="${p.ropaHonda}"/>
+      <path d="M73 166h20v7l-10 3-10-3zM107 166h20v7l-10 3-10-3z" fill="${p.ropa}" stroke="${p.ropaHonda}" stroke-width="1.6"/>
+      <circle cx="83" cy="171" r="1.6" fill="${p.boton}"/><circle cx="117" cy="171" r="1.6" fill="${p.boton}"/>`;
+  }
   function cuerpoFrente(p, espalda) {
+    const piernas = 1 + (p.hombros - 1) * 0.5;
     return `
       <ellipse cx="100" cy="373" rx="46" ry="5" fill="#0b1841" opacity=".08"/>
-      <rect x="75" y="256" width="24" height="106" rx="10" fill="${p.pantalon}"/><rect x="101" y="256" width="24" height="106" rx="10" fill="${p.pantalon}"/>
-      <rect x="64" y="356" width="36" height="15" rx="7.5" fill="${p.zapato}"/><rect x="100" y="356" width="36" height="15" rx="7.5" fill="${p.zapato}"/>
-      <rect x="64" y="366" width="36" height="5" rx="2.5" fill="${p.suela}"/><rect x="100" y="366" width="36" height="5" rx="2.5" fill="${p.suela}"/>
+      <g class="p-extremidades p-piernas" transform="${ancho(piernas)}">
+        <rect x="75" y="256" width="24" height="106" rx="10" fill="${p.pantalon}"/><rect x="101" y="256" width="24" height="106" rx="10" fill="${p.pantalon}"/>
+        <rect x="64" y="356" width="36" height="15" rx="7.5" fill="${p.zapato}"/><rect x="100" y="356" width="36" height="15" rx="7.5" fill="${p.zapato}"/>
+        <rect x="64" y="366" width="36" height="5" rx="2.5" fill="${p.suela}"/><rect x="100" y="366" width="36" height="5" rx="2.5" fill="${p.suela}"/>
+      </g>
       <rect x="90" y="116" width="20" height="36" rx="6" fill="${p.piel}"/>
-      <g transform="rotate(7 60 160)"><rect x="49" y="152" width="23" height="92" rx="11.5" fill="${p.ropaHonda}"/><circle cx="60.5" cy="247" r="10" fill="${p.piel}"/></g>
-      <g transform="rotate(-7 140 160)"><rect x="128" y="152" width="23" height="92" rx="11.5" fill="${p.ropaHonda}"/><circle cx="139.5" cy="247" r="10" fill="${p.piel}"/></g>
-      <path d="M60 178c0-22 18-34 40-34s40 12 40 34c0 30-4 58-6 86a10 10 0 0 1-10 9H76a10 10 0 0 1-10-9c-2-28-6-56-6-86z" fill="${p.ropa}"/>
-      ${espalda ? '' : cuelloFrente(p)}`;
+      <g transform="${ancho(p.hombros)}">
+        <g class="p-extremidades p-brazos">
+          <g transform="rotate(7 60 160)"><rect x="49" y="152" width="23" height="92" rx="11.5" fill="${p.ropaHonda}"/></g>
+          <g transform="rotate(-7 140 160)"><rect x="128" y="152" width="23" height="92" rx="11.5" fill="${p.ropaHonda}"/></g>
+        </g>
+        <g class="p-torso">
+          <path d="M60 178c0-22 18-34 40-34s40 12 40 34c0 30-4 58-6 86a10 10 0 0 1-10 9H76a10 10 0 0 1-10-9c-2-28-6-56-6-86z" fill="${p.ropa}"/>
+          ${espalda ? '' : `${cuelloFrente(p)}${bolsillos(p)}`}
+        </g>
+      </g>
+      <g class="p-extremidades p-manos">
+        <circle cx="${100 - (100 - 49.3) * p.hombros}" cy="247" r="10" fill="${p.piel}"/><circle cx="${100 + (150.7 - 100) * p.hombros}" cy="247" r="10" fill="${p.piel}"/>
+      </g>`;
   }
   function frente(p, feliz) {
     return `${p.pelo === 'melena' ? `<g transform="${CABEZA}">${peloAtras(p)}</g>` : ''}${cuerpoFrente(p)}<g transform="${CABEZA}">${p.pelo === 'melena' ? cabeza(p, feliz).replace(peloAtras(p), '') : cabeza(p, feliz)}</g>`;
@@ -152,9 +187,9 @@
   function nucaPelo(p) {
     const base = `<circle cx="31" cy="63" r="6.5" fill="${p.piel}"/><circle cx="89" cy="63" r="6.5" fill="${p.piel}"/><ellipse cx="60" cy="60" rx="29.5" ry="33" fill="${p.piel}"/>`;
     switch (p.pelo) {
-      case 'melena': return `${base}<path d="M23 66C18 32 36 14 60 14s42 18 37 52l5 36c-4 4-10 4-14 1-4 4-10 4-14 1-4 4-10 4-14 1-4 4-10 4-14 1-4 4-10 4-14 1-4 3-10 3-14-1z" fill="${PELO}"/>`;
+      case 'melena': return `${base}<path d="M21 68C15 32 34 13 60 13s45 19 39 55c3 10 5 20 3 30 4 4 6 8 4 12-6 2-12 0-15-4-5 3-11 3-15 0-4 3-11 3-15 0-4 3-11 3-15 0-4 3-11 3-15 0-3 4-9 6-15 4-2-4 0-8 4-12-2-10 0-20 3-30z" fill="${PELO}"/>`;
       case 'despeinado': return `${base}${peloAtras(p)}<path d="M29 64C28 40 42 25 60 25s32 15 31 39c-2 12-8 20-14 24-6-4-11-5-17-5s-11 1-17 5c-6-4-12-12-14-24z" fill="${PELO}"/>`;
-      case 'esponjoso': return `${base}${peloAtras(p)}<path d="M29 64C28 40 42 24 60 24s32 16 31 40c-2 12-8 20-14 23-6-4-11-5-17-5s-11 1-17 5c-6-3-12-11-14-23z" fill="${PELO}"/>`;
+      case 'rizado': return `${base}${peloAtras(p)}<path d="M29 64C28 40 42 24 60 24s32 16 31 40c-2 12-8 20-14 23-6-4-11-5-17-5s-11 1-17 5c-6-3-12-11-14-23z" fill="${PELO}"/>${rizos([[32, 62, 7], [36, 72, 7], [44, 80, 7], [54, 84, 7], [66, 84, 7], [76, 80, 7], [84, 72, 7], [88, 62, 7]])}`;
       default: return `${base}${peloAtras(p)}<path d="M29.5 62C29 39 43 24 60 24s31 15 30.5 38c-2 11-7 18-13 22-6-3-11-4-17-4s-11 1-17 4c-6-4-11-11-13-22z" fill="${PELO}"/>`;
     }
   }
@@ -169,9 +204,9 @@
     let pelo;
     switch (p.pelo) {
       case 'despeinado': pelo = `<path d="M86 52C88 32 74 18 56 18 36 18 25 32 27 56c1 12 5 22 12 28 3-10 5-18 10-24 10-4 22-8 37-8z" fill="${PELO}"/><path d="M34 30c0-12 12-18 22-14 6-6 18-4 22 4 6 2 9 8 8 14-8-6-18-8-28-6-9-4-18-2-24 2z" fill="${PELO}"/><path d="M86 50c2 4 1 8-2 10-1-4-3-6-6-7z" fill="${PELO}"/>`; break;
-      case 'esponjoso': pelo = `<path d="M86 52C88 32 74 18 56 18 36 18 25 32 27 56c1 12 5 22 12 28 3-10 5-18 10-24 10-4 22-8 37-8z" fill="${PELO}"/><path d="M30 36c-2-14 10-22 20-20 4-6 16-8 22-2 8 0 14 8 14 16-8-6-20-8-30-6-10-2-20 2-26 12z" fill="${PELO}"/>`; break;
+      case 'rizado': pelo = `<path d="M86 52C88 32 74 18 56 18 36 18 25 32 27 56c1 12 5 22 12 28 3-10 5-18 10-24 10-4 22-8 37-8z" fill="${PELO}"/>${rizos([[30, 60, 8], [29, 48, 8.5], [32, 36, 9], [40, 25, 9.5], [52, 18, 10], [64, 17, 10], [75, 22, 9], [83, 31, 8], [87, 42, 7], [34, 72, 7], [40, 80, 6]])}`; break;
       case 'lado': pelo = `<path d="M87 46C86 28 73 19 57 19 38 19 27 32 28 54c1 10 4 18 9 24 3-10 6-17 11-22 12-6 24-10 39-10z" fill="${PELO}"/><path d="M60 20c12-6 26-2 30 10-8-4-18-4-26-1z" fill="${PELO}"/>`; break;
-      case 'melena': pelo = `<path d="M86 54C88 32 74 17 56 17 36 17 24 32 26 58c1 18 2 34 6 48 8 6 18 6 24 2-3-14-4-28-4-44 8-8 20-12 34-10z" fill="${PELO}"/>`; break;
+      case 'melena': pelo = `<path d="M86 54C88 32 74 16 56 16 35 16 22 32 24 58c1 18 1 34 4 46-3 4-2 8 2 10 6 1 10-2 12-5 6 3 13 1 15-3-3-14-4-28-4-46 8-8 20-12 33-10z" fill="${PELO}"/>`; break;
       default: pelo = '';
     }
     return `
@@ -195,7 +230,7 @@
       <rect x="96" y="258" width="22" height="104" rx="9" fill="${p.pantalon}" transform="rotate(5 107 262)"/>
       <rect x="84" y="356" width="42" height="15" rx="7.5" fill="${p.zapato}" transform="rotate(-3 105 362)"/><rect x="100" y="356" width="40" height="15" rx="7.5" fill="${p.zapato}" transform="rotate(4 120 362)"/>
       <rect x="92" y="116" width="18" height="36" rx="6" fill="${p.piel}"/>
-      <path d="M78 186c0-26 10-40 24-40s24 14 24 40v78a10 10 0 0 1-10 10H88a10 10 0 0 1-10-10z" fill="${p.ropa}"/>
+      <g class="p-torso" transform="translate(102 0) scale(${1 + (p.hombros - 1) * 0.6} 1) translate(-102 0)"><path d="M78 186c0-26 10-40 24-40s24 14 24 40v78a10 10 0 0 1-10 10H88a10 10 0 0 1-10-10z" fill="${p.ropa}"/>${p.bolsillos ? `<rect x="108" y="168" width="12" height="16" rx="2.5" fill="${p.ropaHonda}"/>` : ''}</g>
       ${p.cuello === 'camisa' ? `<path d="M100 146l12 10-6 6-8-10z" fill="${p.ropaHonda}"/>` : ''}
       ${p.cadena ? `<path d="M104 150q6 6 10 2" fill="none" stroke="${ORO}" stroke-width="1.6"/>` : ''}
       <g transform="rotate(-6 100 156)"><rect x="90" y="150" width="22" height="92" rx="11" fill="${p.ropaHonda}"/><circle cx="101" cy="246" r="10" fill="${p.piel}"/></g>

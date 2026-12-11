@@ -98,7 +98,12 @@ espalda, de cuerpo entero, con su busto normal y feliz, los tamaños que tiene
 en la maqueta, sus rasgos y sus colores. Lo mismo para el gato: la cabeza del
 isotipo y el cuerpo de frente, de perfil, de espalda y feliz. El pelo de cada
 persona arranca de un casquete que cubre el borde de la cabeza, así no quedan
-huecos. En un solo archivo:
+huecos. Desde el 11-dic-2026 sigue la hoja de personajes v2 que trajo la
+persona: estatura y hombros como datos (Daniel 100 % y 100 %, Felipe y Diego
+96 % y 114 %, Fernanda 90 % y 100 %), los rasgos que no cambian (el pelo
+rizado y los bolsillos de Diego, la melena con ondas de Fernanda), la paleta
+de cada uno con nombres, los tamaños de 64, 40 y 24 px, y grupos separados
+para cabello, cabeza, expresión, accesorios, torso y extremidades. En un solo archivo:
 
 ```bash
 node prototipos/basico/empaquetar.mjs personajes.html prototipos/basico-amigable personajes.html
