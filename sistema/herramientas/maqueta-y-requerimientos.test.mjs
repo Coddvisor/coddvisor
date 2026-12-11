@@ -4,6 +4,10 @@
 // (arquitectura/talento/rondas/r12-la-web-con-el-diseno-aprobado/especificacion.md):
 // donde una pantalla contradice un requerimiento, manda el requerimiento.
 //
+// La maqueta cumple además las bases (arquitectura/bases/04-experiencia.md): lo que se
+// toca, las sombras, los enlaces, las medidas con nombre y la pestaña marcada. Esas
+// medidas se leen de paquetes/tokens, para no copiar aquí ningún número.
+//
 // Cada caso abre la página en Chrome, como la persona, y devuelve sus faltas: una
 // lista vacía es que cumple. Cada uno trae su control, que pone la falta en la
 // página y comprueba que el caso la ve: sin él, una clase que cambia de nombre
@@ -37,6 +41,32 @@ const PANTALLAS_DEL_PROTOTIPO = Object.entries(JSON.parse(leer('sistema/herramie
   // El sitio de Coddvisor dibujado para dar contexto: no es una página de Talento.
   .filter(([, ruta]) => ruta !== '/sitio')
   .map(([cuenta, ruta]) => ({ cuenta: cuenta === 'sin-cuenta' ? '' : cuenta, ruta }));
+
+/**
+ * Las medidas comunes, en píxeles, de las variables que genera paquetes/tokens (EX-17). El archivo
+ * trae primero las de fábrica y después las otras dos escalas de radios: valen las de fábrica.
+ */
+const MEDIDAS = (() => {
+  const css = leer('paquetes/tokens/generado/variables.css');
+  const todas = new Map();
+  for (const [, nombre, valor] of css.matchAll(/--([\w-]+):\s*([^;]+);/g)) if (!todas.has(nombre)) todas.set(nombre, valor.trim());
+  const valor = (nombre) => {
+    const v = todas.get(nombre);
+    const otra = /^var\(--([\w-]+)\)$/.exec(v)?.[1];
+    if (otra) return valor(otra);
+    return v.endsWith('rem') ? Number.parseFloat(v) * 16 : Number.parseFloat(v);
+  };
+  const grupo = (patron) => [...new Set([...todas.keys()].filter((n) => patron.test(n)).map(valor))].sort((a, b) => a - b);
+  return {
+    alto: valor('size-touch'),
+    minimo: valor('size-touch-min'),
+    letras: grupo(/^font-size-/),
+    pesos: grupo(/^font-weight-/),
+    radios: grupo(/^radius-(?!scale)/),
+    tiempos: grupo(/^duration-/),
+    curva: todas.get('ease-ui'),
+  };
+})();
 
 // ---------- Cómo se anota un caso ----------
 
@@ -146,6 +176,107 @@ function vueltasAtras(donde) {
     .map((b) => globalThis.__ver.plano(b.innerText))
     .filter((t) => /deshacer|volver a considerar/i.test(t))
     .map((t) => `${donde}: «${t}» deshace una respuesta que ya llegó`);
+}
+
+/**
+ * Las bases en lo que se ve ahora: una falta por cada pieza, sin repetir.
+ * Quedan fuera cuatro dibujos, que no son pantalla: la firma, que mide lo que su logotipo; el cartel,
+ * que se imprime; el gato de la página de error, con su propia excepción en EX-17, y lo que va en un SVG.
+ */
+function faltasDeBases(donde, medidas) {
+  const { visible } = globalThis.__ver;
+  const faltas = { toque: [], sombra: [], enlace: [], letra: [], radio: [], movimiento: [], pestana: [] };
+  const DIBUJOS = '.marca-producto, .cartel, .gato-error, svg';
+  const FLOTA = '.menu, .panel, .dialogo, .toast, .velo';
+  const raices = [...document.querySelectorAll('#app, #capas, #fuera')];
+  const nombre = (el) => `${el.tagName.toLowerCase()}${[...el.classList].map((c) => `.${c}`).join('')}${el.dataset.accion ? `[${el.dataset.accion}]` : ''}`;
+  const anotar = (regla, el, que) => {
+    const falta = `${donde}: ${nombre(el)} ${que}`;
+    if (!faltas[regla].includes(falta)) faltas[regla].push(falta);
+  };
+  const todos = raices.flatMap((r) => [...r.querySelectorAll('*')]).filter((el) => visible(el) && !el.closest(DIBUJOS));
+  // Un enlace que se estira sobre su tarjeta o su celda se toca en toda ella.
+  const estirado = (el) => {
+    const e = getComputedStyle(el, '::after');
+    return e.content !== 'none' && e.position === 'absolute' ? el.offsetParent : null;
+  };
+  const tieneForma = (el) => {
+    const e = getComputedStyle(el);
+    return e.backgroundColor !== 'rgba(0, 0, 0, 0)' || e.borderTopWidth !== '0px' || e.boxShadow !== 'none';
+  };
+  // Una palabra enlazada dentro de una frase mide lo que la frase.
+  const enFrase = (el) => getComputedStyle(el).display === 'inline' && [...el.parentNode.childNodes].some((n) => n !== el && n.nodeType === 3 && n.textContent.trim());
+  const proximo = (v, lista) => lista.some((x) => Math.abs(x - v) < 0.05);
+
+  for (const el of todos) {
+    const e = getComputedStyle(el);
+    // EX-18 y EX-08: lo que se toca.
+    if (el.matches('a, button, select, textarea, summary, input:not([type=checkbox]):not([type=radio]), label:has(input)') && !enFrase(el)) {
+      const caja = (estirado(el) ?? el).getBoundingClientRect();
+      if (caja.height < medidas.alto - 0.5) anotar('toque', el, `mide ${Math.round(caja.height)} px de alto`);
+      if (caja.width < medidas.minimo) anotar('toque', el, `mide ${Math.round(caja.width)} px de ancho`);
+    }
+    // EX-17: las sombras, también las de sus adornos.
+    for (const parte of [null, '::before', '::after']) {
+      const p = parte ? getComputedStyle(el, parte) : e;
+      if (parte && p.content === 'none') continue;
+      const capas = p.boxShadow === 'none' ? [] : p.boxShadow.split(/,(?![^(]*\))/);
+      if (capas.some((c) => !c.includes('inset')) && !el.matches(FLOTA) && el !== document.activeElement) anotar('sombra', el, `lleva sombra en reposo (${p.boxShadow.slice(0, 60)})`);
+    }
+    // EX-18: un enlace suelto se subraya. Un botón, una tarjeta, un menú o una fila con su título se reconocen por su forma.
+    if (el.matches('a, .enlace, summary') && el.innerText?.trim() && !el.closest('nav, .menu') && !el.querySelector('b, h3, img, .avatar') && !tieneForma(el)) {
+      const tarjeta = estirado(el);
+      const enTarjeta = tarjeta && getComputedStyle(tarjeta).borderTopWidth !== '0px';
+      if (!enTarjeta && !e.textDecorationLine.includes('underline')) anotar('enlace', el, `no va subrayado («${el.innerText.trim().slice(0, 30)}»)`);
+    }
+    // EX-17: letras, tamaños y pesos.
+    if ([...el.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim()) || el.matches('input, select, textarea')) {
+      const px = Number.parseFloat(e.fontSize);
+      if (!/^"?Space (Grotesk|Mono)/.test(e.fontFamily)) anotar('letra', el, `usa la letra ${e.fontFamily}`);
+      if (!proximo(px, medidas.letras)) anotar('letra', el, `mide ${px} px`);
+      if (!proximo(Number(e.fontWeight), medidas.pesos)) anotar('letra', el, `pesa ${e.fontWeight}`);
+    }
+    // EX-17: radios. Un círculo es redondo del todo, y el del foco es una medida aparte.
+    if (el !== document.activeElement) for (const r of [e.borderTopLeftRadius, e.borderTopRightRadius, e.borderBottomLeftRadius, e.borderBottomRightRadius]) {
+      if (r !== '0px' && r !== '50%' && !proximo(Number.parseFloat(r), medidas.radios)) anotar('radio', el, `tiene un radio de ${r}`);
+    }
+    // EX-17: movimientos.
+    const mueve = (tiempos, curvas, que) => {
+      for (const t of tiempos.split(', ')) {
+        const ms = t.endsWith('ms') ? Number.parseFloat(t) : Number.parseFloat(t) * 1000;
+        if (ms && !proximo(ms, medidas.tiempos)) anotar('movimiento', el, `${que} en ${ms} ms`);
+      }
+      if (/[1-9]/.test(tiempos)) for (const c of curvas.split(/, (?=[a-z])/)) if (c !== medidas.curva) anotar('movimiento', el, `${que} con la curva ${c}`);
+    };
+    for (const parte of [null, '::before', '::after']) {
+      const p = parte ? getComputedStyle(el, parte) : e;
+      if (parte && p.content === 'none') continue;
+      mueve(p.transitionDuration, p.transitionTimingFunction, 'cambia');
+      if (/[1-9]/.test(p.transitionDuration)) for (const que of p.transitionProperty.split(', ')) if (/width|height|margin|padding|^(all|top|left|right|bottom|inset)$/.test(que)) anotar('movimiento', el, `mueve ${que}`);
+      if (p.animationName !== 'none') {
+        mueve(p.animationDuration, p.animationTimingFunction, 'se anima');
+        if (p.animationIterationCount !== '1') anotar('movimiento', el, 'se anima sin parar');
+      }
+    }
+  }
+  // EX-26: siempre una pestaña marcada, y solo una.
+  for (const barra of document.querySelectorAll('.tabs-cel')) {
+    if (!visible(barra)) continue;
+    const marcadas = barra.querySelectorAll('[aria-current="page"]').length;
+    if (marcadas !== 1) anotar('pestana', barra, `tiene ${marcadas} pestañas marcadas`);
+  }
+  return faltas;
+}
+
+/**
+ * EX-17 en lo que no se ve en reposo, como el estilo bajo el puntero: en la hoja, todo tiempo y toda curva
+ * salen de una medida con nombre. El gato de la página de error tiene su excepción.
+ */
+function movimientosSueltos(css) {
+  return css
+    .replace(/\/\*[\s\S]*?\*\//g, (c) => c.replace(/[^\n]/g, ''))
+    .split('\n')
+    .flatMap((linea, i) => (/gato-/.test(linea) ? [] : [...linea.matchAll(/(?<![\w.-])(?<!--m-[\w-]+: )(\d*\.?\d+m?s)\b|ease-in-out|ease-in|ease-out|\blinear\b(?!-)/g)].map((h) => `estilo.css:${i + 1}: «${h[0]}» suelto`)));
 }
 
 // ---------- Cómo se maneja cada una ----------
@@ -364,6 +495,101 @@ describe('la maqueta de Talento dice lo que los requerimientos', () => {
     assert.deepEqual(await computadora.evaluar(mensajePasajero, 'Lo quitó de guardados'), ['«Lo quitó de guardados» ofrece Deshacer']);
     await computadora.evaluar(() => document.querySelector('#app main').append(Object.assign(document.createElement('button'), { textContent: 'Volver a considerar' })));
     assert.equal((await computadora.evaluar(vueltasAtras, 'control')).length, 1);
+  });
+});
+
+describe('la maqueta de Talento cumple las bases', () => {
+  let servidor, celular, computadora;
+  before(async () => {
+    servidor = await servirCarpeta(RAIZ);
+    celular = await abrirChrome({ ...CELULAR, antes: AYUDAS, zona: 'America/Lima' });
+    computadora = await abrirChrome({ ...COMPUTADORA, antes: AYUDAS, zona: 'America/Lima' });
+  });
+  after(async () => {
+    await celular?.cerrar();
+    await computadora?.cerrar();
+    await servidor?.cerrar();
+  });
+
+  /** Recorre una vez cada pantalla, con cada papel y en los dos tamaños, y cada menú, panel y diálogo que abre. */
+  let recorrido;
+  const recorrer = () => (recorrido ??= (async () => {
+    const todas = { toque: [], sombra: [], enlace: [], letra: [], radio: [], movimiento: [], pestana: [] };
+    let capas = 0;
+    const sumar = (faltas) => { for (const [regla, l] of Object.entries(faltas)) todas[regla].push(...l); };
+    for (const [nav, { ancho }] of [[celular, CELULAR], [computadora, COMPUTADORA]]) {
+      const vistos = new Set();
+      await abrirMaqueta(nav, servidor.origen, 'visita', 'avisos');
+      const pantallas = await nav.evaluar(() => Object.entries(window.C.RUTAS).flatMap(([ruta, r]) => r.roles.map((rol) => [rol, r.p ? `${ruta}-${r.p}` : ruta])));
+      const abrir = async (rol, ruta, estado) => {
+        await abrirMaqueta(nav, servidor.origen, rol, rol === 'equipo' && !estado ? 'cifras' : ruta, estado);
+        if (rol === 'equipo' && !estado) await irEnMaqueta(nav, rol, ruta);
+        await nav.evaluar(() => { window.print = () => {}; window.open = () => null; });
+      };
+      for (const [rol, ruta, estado] of [...pantallas, ['negocio', 'postulantes-a1', { bandeja: 'columnas' }], ['negocio', 'postulantes-a1', { selQ: 'q2' }]]) {
+        await abrir(rol, ruta, estado);
+        const donde = `${ancho} px, ${rol}, ${ruta}`;
+        sumar(await nav.evaluar(faltasDeBases, donde, MEDIDAS));
+        const acciones = await nav.evaluar(() => [...new Set([...document.querySelectorAll('#app [data-accion]')].filter(globalThis.__ver.visible).map((b) => b.dataset.accion))]);
+        for (const accion of acciones) {
+          // Cada acción se prueba una vez por papel: lo que abre no depende de la pantalla.
+          if (accion === 'salir' || vistos.has(`${rol} ${accion}`)) continue;
+          vistos.add(`${rol} ${accion}`);
+          await abrir(rol, ruta, estado);
+          const abrio = await nav.evaluar(async (a) => {
+            [...document.querySelectorAll(`#app [data-accion="${a}"]`)].find(globalThis.__ver.visible)?.click();
+            await globalThis.__ver.quieta();
+            return !!document.querySelector('#capas > *, #fuera > *');
+          }, accion);
+          if (!abrio) continue;
+          capas += 1;
+          sumar(await nav.evaluar(faltasDeBases, `${donde}, al tocar «${accion}»`, MEDIDAS));
+        }
+      }
+    }
+    assert.ok(capas > 30, `solo abrí ${capas} menús, paneles y diálogos`);
+    return todas;
+  })());
+
+  const reglas = [
+    ['EX-08 y EX-18: lo que se toca mide 48 px de alto', 'toque', /px de (alto|ancho)$/],
+    ['EX-17: nada lleva sombra en reposo', 'sombra', /sombra en reposo/],
+    ['EX-18: un enlace va subrayado', 'enlace', /no va subrayado/],
+    ['EX-17: las letras, sus tamaños y sus pesos son los comunes', 'letra', /mide [\d.]+ px$|pesa \d+$|usa la letra/],
+    ['EX-17: los radios son los comunes', 'radio', /tiene un radio/],
+    ['EX-17: los movimientos son los comunes', 'movimiento', /cambia (en|con)|se anima|mueve |suelto$/],
+    ['EX-26: en el celular hay siempre una pestaña marcada, y solo una', 'pestana', /pestañas marcadas/],
+  ];
+  for (const [nombre, regla, por] of reglas) {
+    caso(nombre, { hasta: 'T6', por }, async () => {
+      const faltas = (await recorrer())[regla];
+      return regla === 'movimiento' ? [...faltas, ...movimientosSueltos(leer('prototipos/talento-rediseno/estilo.css'))] : faltas;
+    });
+  }
+
+  test('las bases, control: una pieza mal hecha sale en cada regla', async () => {
+    await abrirMaqueta(celular, servidor.origen, 'visita', 'avisos');
+    const antes = await celular.evaluar(faltasDeBases, 'control', MEDIDAS);
+    await celular.evaluar(() => {
+      const mala = document.createElement('a');
+      mala.className = 'mala';
+      mala.href = '#avisos';
+      mala.textContent = 'Un enlace mal hecho';
+      mala.style.cssText = 'display:inline-block;height:20px;text-decoration:none;font:700 15px Arial;border-radius:3px;transition:width 300ms linear;background:none';
+      const sombra = document.createElement('div');
+      sombra.className = 'mala';
+      sombra.textContent = 'Una caja con sombra';
+      sombra.style.boxShadow = '0 1px 2px black';
+      document.querySelector('#app main').append(mala, sombra);
+      for (const t of document.querySelectorAll('.tabs-cel [aria-current]')) t.removeAttribute('aria-current');
+    });
+    const despues = await celular.evaluar(faltasDeBases, 'control', MEDIDAS);
+    for (const regla of Object.keys(despues)) {
+      const nuevas = despues[regla].filter((f) => !antes[regla].includes(f));
+      assert.ok(nuevas.length > 0, `la regla «${regla}» no vio la pieza mala`);
+    }
+    assert.equal(movimientosSueltos('.a { transition: color 180ms var(--ease); }\n.b { animation: x var(--m-in) linear; }').length, 2);
+    assert.deepEqual(movimientosSueltos(':root { --m-in: 150ms; }\n.a { transition: color var(--m-in) var(--ease); }\n.gato-error__ala { animation: x .09s linear; }\n.f { background: linear-gradient(90deg, red, blue); }'), []);
   });
 });
 
