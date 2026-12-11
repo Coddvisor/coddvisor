@@ -417,13 +417,19 @@
     const grupos = general ? ['gasto', 'compra'] : [b.tipo];
     const elegida = (tipo, c) => b.tipo === tipo && c.nombre === b.categoria;
     const titGrupo = { gasto: 'Gasto del negocio', compra: 'Mercadería para vender' };
-    const anadir = puede.repetidos() ? `<button type="button" class="gx-tile gx-tile--anadir" data-accion="anadir-categoria" aria-expanded="${Boolean(b.anadiendo)}">${icono('plus')}<span>Añadir categoría</span></button>` : '';
-    const campoNueva = b.anadiendo ? `<div class="gx-nueva"><div class="campo"><label for="nueva-cat">Nueva categoría de ${b.tipo === 'compra' ? 'compra' : 'gasto'}</label><input id="nueva-cat" autocomplete="off" placeholder="${b.tipo === 'compra' ? 'Por ejemplo: Ropa de niños' : 'Por ejemplo: Publicidad'}" value="${esc(b.nueva || '')}"${b.errorNueva ? ' aria-invalid="true" aria-describedby="err-nueva"' : ''}>${b.errorNueva ? `<p class="campo__error" id="err-nueva">${esc(b.errorNueva)}</p>` : ''}</div><div class="gx-nueva__acciones"><button type="button" class="btn btn-2" data-accion="guardar-categoria">Añadir</button><button type="button" class="btn btn-2" data-accion="cancelar-categoria">Cancelar</button></div></div>` : '';
+    const anadir = ''; // FE, 11-dic-2026: «Otros» lleva directo a escribir la categoría nueva; no hay un cuadro aparte
+    const campoNueva = false ? `<div class="gx-nueva"><div class="campo"><label for="nueva-cat">Nueva categoría de ${b.tipo === 'compra' ? 'compra' : 'gasto'}</label><input id="nueva-cat" autocomplete="off" placeholder="${b.tipo === 'compra' ? 'Por ejemplo: Ropa de niños' : 'Por ejemplo: Publicidad'}" value="${esc(b.nueva || '')}"${b.errorNueva ? ' aria-invalid="true" aria-describedby="err-nueva"' : ''}>${b.errorNueva ? `<p class="campo__error" id="err-nueva">${esc(b.errorNueva)}</p>` : ''}</div><div class="gx-nueva__acciones"><button type="button" class="btn btn-2" data-accion="guardar-categoria">Añadir</button><button type="button" class="btn btn-2" data-accion="cancelar-categoria">Cancelar</button></div></div>` : '';
     const tiles = grupos.map((tipo) => `${general ? `<div class="gx-grupo"><strong>${esc(titGrupo[tipo])}</strong><span>${esc(D.tipos[tipo].ayuda)}</span></div>` : ''}<div class="gx-tiles" role="radiogroup" aria-label="${esc(general ? titGrupo[tipo] : 'Categoría')}">${cats(tipo).map((c) => `<button type="button" class="gx-tile" role="radio" aria-checked="${elegida(tipo, c)}" data-categoria="${esc(c.nombre)}" data-tipo="${tipo}">${mosaico(c.icono, tipo === 'gasto' ? 'sale' : null)}<span>${esc(c.nombre)}</span></button>`).join('')}${anadir}</div>`).join('') + campoNueva + err('categoria');
     const fichas = grupos.map((tipo) => `${general ? `<div class="gx-grupo"><strong>${esc(titGrupo[tipo])}</strong><span>${esc(D.tipos[tipo].ayuda)}</span></div>` : ''}<div class="fichas" role="group" aria-label="${esc(general ? titGrupo[tipo] : 'Categoría')}">${cats(tipo).map((c) => `<button type="button" class="ficha" aria-pressed="${elegida(tipo, c)}" data-categoria="${esc(c.nombre)}" data-tipo="${tipo}">${esc(c.nombre)}</button>`).join('')}</div>`).join('') + err('categoria');
     const pregunta = general ? 'Tipo de pago y categoría' : 'Categoría';
     const esOtro = /^Otros/.test(b.categoria);
-    const campoOtro = esOtro ? `<div class="campo"><label for="otro">Especifique cuál <span class="texto-suave">(opcional)</span></label><input id="otro" value="${esc(b.otro || '')}" placeholder="${b.tipo === 'compra' ? 'Por ejemplo: medias y ropa interior' : 'Por ejemplo: arreglo del probador'}" autocomplete="off"></div>` : '';
+    // Con «Otros», el cursor va directo a escribir. La dueña y el encargado crean ahí la categoría nueva; el ayudante solo
+    // especifica cuál
+    const creaCategoria = puede.repetidos();
+    const campoOtro = !esOtro ? '' : creaCategoria
+      ? `<div class="gx-nueva"><div class="campo"><label for="otro">Nombre de la nueva categoría <span class="texto-suave">(opcional)</span></label><input id="otro" value="${esc(b.otro || '')}" placeholder="${b.tipo === 'compra' ? 'Por ejemplo: Ropa de niños' : 'Por ejemplo: Publicidad'}" autocomplete="off"${b.campo === 'otro' && b.error ? ' aria-invalid="true" aria-describedby="err-otro"' : ''}>${err('otro')}</div>
+          <label class="casilla"><input type="checkbox" id="guardar-cat"${b.guardarCat === false ? '' : ' checked'}><span>Guardarla para los próximos pagos</span></label></div>`
+      : `<div class="campo"><label for="otro">Especifique cuál <span class="texto-suave">(opcional)</span></label><input id="otro" value="${esc(b.otro || '')}" placeholder="${b.tipo === 'compra' ? 'Por ejemplo: medias y ropa interior' : 'Por ejemplo: arreglo del probador'}" autocomplete="off"></div>`;
     const campoMonto = `<div class="campo campo--monto"><label for="monto">Monto</label><input id="monto" name="monto" inputmode="decimal" autocomplete="off" placeholder="0.00" value="${esc(b.monto)}"${mal('monto')}>${err('monto')}</div>`;
     const proveedores = [...new Set(datos.pagos.map((p) => p.aQuien).filter(Boolean))].sort();
     const masCampos = `
@@ -475,8 +481,22 @@
       return;
     }
     if (datos.pagos.some((p) => p.op === b.op)) return; // dos toques en «Guardar»: un solo pago (RNF-DIS-02)
+    let categoriaFinal = b.categoria;
+    let otroFinal = /^Otros/.test(b.categoria) ? (b.otro || '').replace(/\s+/g, ' ').trim() : '';
+    if (otroFinal && puede.repetidos() && b.guardarCat !== false) {
+      const existe = cats(b.tipo).find((c) => comparable(c.nombre) === comparable(otroFinal));
+      if (existe && !/^Otros/.test(existe.nombre)) {
+        b.campo = 'otro'; b.error = `Ya existe la categoría «${existe.nombre}». Selecciónela arriba.`;
+        pintar(); const o = document.getElementById('otro'); if (o) o.focus(); return;
+      }
+      if (!existe) {
+        categoriaFinal = otroFinal.charAt(0).toUpperCase() + otroFinal.slice(1);
+        datos.propias[b.tipo].push(categoriaFinal);
+        otroFinal = '';
+      }
+    }
     const hoy = b.fecha === isoDia(Date.now());
-    const p = { id: uid(), op: b.op, tipo: b.tipo, categoria: b.categoria, otro: /^Otros/.test(b.categoria) ? (b.otro || '').trim() : '', monto: aCentimos(b.monto), medio: b.medio, aQuien: b.aQuien.trim(), detalle: b.detalle.trim(), fecha: hoy ? Date.now() : new Date(b.fecha + 'T12:00').getTime(), conHora: hoy, por: vista.rol, anulado: null, repetido: null, mes: null };
+    const p = { id: uid(), op: b.op, tipo: b.tipo, categoria: categoriaFinal, otro: otroFinal, monto: aCentimos(b.monto), medio: b.medio, aQuien: b.aQuien.trim(), detalle: b.detalle.trim(), fecha: hoy ? Date.now() : new Date(b.fecha + 'T12:00').getTime(), conHora: hoy, por: vista.rol, anulado: null, repetido: null, mes: null };
     datos.pagos.unshift(p);
     if (b.del) { p.repetido = b.del.r; p.mes = b.del.mes; datos.decisiones.push({ repetido: b.del.r, mes: b.del.mes, decision: 'pagado', pago: p.id }); }
     if (b.repite && b.tipo === 'gasto') {
@@ -486,7 +506,7 @@
       datos.decisiones.push({ repetido: r.id, mes: p.mes, decision: 'pagado', pago: p.id });
     }
     guardar();
-    consejo = { tipo: p.tipo, categoria: p.categoria, monto: p.monto };
+    consejo = { tipo: p.tipo, categoria: p.categoria, monto: p.monto, nueva: categoriaFinal !== b.categoria };
     resaltar = p.id;
     // Que el pago se vea: el período que lo trae y el tipo «Todos»
     const [a, z] = rango(vista.periodo);
@@ -611,9 +631,11 @@
       leerCampos();
       if (d.tipo) { borrador.tipo = d.tipo; if (d.tipo === 'compra') borrador.repite = false; }
       borrador.categoria = d.categoria;
-      if (borrador.campo === 'categoria') borrador.error = null;
+      if (borrador.campo === 'categoria' || borrador.campo === 'otro') borrador.error = null;
       pintar();
-      if (vista.forma === '1') { const m = document.getElementById('monto'); if (m && !m.value) m.focus(); }
+      const otro = document.getElementById('otro');
+      if (/^Otros/.test(d.categoria) && otro) { otro.focus(); return; }
+      const m = document.getElementById('monto'); if (m) { m.focus(); m.select(); }
       return;
     }
     if (d.tecla && borrador) {
@@ -680,6 +702,8 @@
     if (v('detalle') != null) borrador.detalle = v('detalle');
     if (v('fecha') != null) borrador.fecha = v('fecha');
     if (v('otro') != null) borrador.otro = v('otro');
+    const gc = document.getElementById('guardar-cat');
+    if (gc) borrador.guardarCat = gc.checked;
     if (v('nueva-cat') != null) borrador.nueva = v('nueva-cat');
     const rep = document.getElementById('repite');
     if (rep) borrador.repite = rep.checked;

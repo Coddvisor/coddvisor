@@ -60,9 +60,12 @@ registro formal, siempre de usted y sin jerga.
    Debajo, la línea que explica el tipo elegido. Nada va plegado. Pide, en
    este orden:
    - **«Categoría»:** las de la pestaña elegida, como cuadros grandes con su
-     ícono, y al final «Añadir categoría» (ver el punto 9).
-   - **«Especifique cuál (opcional)»:** solo si eligió «Otros» u «Otros
-     productos». Lo escrito se ve en la lista y en la ficha.
+     ícono. Al tocar una, el cursor va al monto.
+   - **Con «Otros» u «Otros productos», el cursor va directo a escribir.** La
+     dueña y el encargado ven «Nombre de la nueva categoría (opcional)», con
+     «Guardarla para los próximos pagos» marcada (ver el punto 9). El ayudante
+     ve «Especifique cuál (opcional)». Lo escrito se ve en la lista y en la
+     ficha.
    - **«Monto»:** perdona el formato, «35», «35.50», «S/ 35.50», «35,50» o
      «1,234.50» (EX-13), y guarda el importe exacto, en la moneda del negocio
      (RNF-INT-03).
@@ -163,13 +166,15 @@ registro formal, siempre de usted y sin jerga.
      - de gasto, las de fábrica de RF-CAJ-08: Alquiler, Luz y agua, Internet y
        teléfono, Pasajes, Bolsas y empaques, Sueldos y Otros;
      - de compra, propuestas: Ropa, Calzado, Accesorios y Otros productos.
-   - **«Añadir categoría».** El último cuadro de cada pestaña abre un campo,
-     «Nueva categoría de gasto» o «Nueva categoría de compra», con «Añadir» y
-     «Cancelar». La nueva queda elegida y sale en los pagos siguientes, antes
-     de «Otros», sin tocar el programa. No se aceptan un nombre vacío («Escriba
-     el nombre de la categoría.») ni uno que ya existe, sin contar mayúsculas,
-     tildes ni espacios («Ya existe una categoría con ese nombre.»). Añaden la
-     dueña y el encargado; el ayudante usa «Otros» con «Especifique cuál».
+   - **Una categoría nueva se crea desde «Otros».** Al tocar «Otros», el
+     cursor va a «Nombre de la nueva categoría (opcional)». Si escribe un
+     nombre y deja marcada «Guardarla para los próximos pagos», al guardar el
+     pago la categoría queda creada y sale en los pagos siguientes, antes de
+     «Otros», sin tocar el programa. Si desmarca la casilla, el pago queda en
+     «Otros» con lo escrito. Un nombre que ya existe, sin contar mayúsculas,
+     tildes ni espacios, no se crea: «Ya existe la categoría «Pasajes».
+     Selecciónela arriba.» Crean la dueña y el encargado; el ayudante solo
+     especifica cuál.
    - Una categoría desactivada no se ofrece, pero los pagos que la usaron la
      siguen nombrando.
 10. **El asiento de cada pago** (RF-CON-01). Cada pago guarda su asiento
@@ -320,8 +325,8 @@ Necesita:
   aparece el 30 en un mes de 30 días.
 - Dos toques en «Guardar» y dos anulaciones a la vez dejan un solo pago y una
   sola anulación.
-- La dueña añade «Ropa de niños» desde el formulario y la usa en ese pago y en
-  los siguientes; una con el nombre de otra no se añade.
+- La dueña toca «Otros», escribe «Publicidad» y la usa en ese pago y en los
+  siguientes; una con el nombre de otra no se crea.
 - Cada pago y cada anulación tienen su asiento, el debe y el haber de cada día
   cuadran al céntimo, y una prueba que corta el guardado a la mitad no deja
   nada.
@@ -376,4 +381,7 @@ Ninguna: las resolvió la aclaración del 11-dic-2026.
   son las de fábrica de RF-CAJ-08; las de compra, Ropa, Calzado, Accesorios y
   Otros productos. (FE, 2026-12-11)
 - ¿Puede el negocio añadir sus propias categorías de gasto y de compra? Sí,
-  desde el formulario, con «Añadir categoría». (FE, 2026-12-11)
+  desde el formulario. (FE, 2026-12-11)
+- ¿Cómo se crea una categoría? Desde «Otros»: al tocarlo, el cursor va directo
+  a escribir su nombre, sin un cuadro aparte. Cada toque lleva el foco al campo
+  que sigue. (FE, 2026-12-11)
