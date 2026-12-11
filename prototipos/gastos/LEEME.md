@@ -1,0 +1,36 @@
+# Prototipo de Gastos y compras
+
+Prototipo navegable de la pantalla Gastos y compras del plan Básico sin RUC,
+hecho con el mismo método que el de Productos: los tokens de
+`paquetes/tokens`, las piezas de la maqueta del Básico
+(https://claude.ai/artifact/NHjbSFvSf84rQR4mbxE8RC#gastos) y un `app.js`
+propio. No es el sistema: guarda todo en el navegador y no toca ninguna base.
+Lo que se construye lo dicen la especificación y el plan de
+`arquitectura/funciones/2026-12-11-gastos-y-compras/`.
+
+## Para qué sirve
+
+Para decidir mirándolas, con la franja de arriba:
+
+| Control | Opciones |
+|---|---|
+| Estructura | A. Dos acciones: «Anotar gasto» y «Anotar compra», cada una con la línea que explica la diferencia, y una sola lista. B. Pestañas: Todo, Gastos, Compras y Se repiten. C. Como la maqueta: un solo «Registrar gasto» y adentro se elige Compra o Gasto |
+| Anotar | 1. Categoría primero: cuadros con ícono, el monto y «Más datos» plegado. 2. Monto primero: un teclado grande y después la categoría. 3. Todo a la vista, como la maqueta |
+| Quién | La dueña o la ayudante, que anota gastos, no anota compras, no anula y ve solo lo suyo |
+| Ver como | Computadora o celular, en claro o en oscuro |
+
+En las tres estructuras, gastos y compras van juntos, en una sola pantalla.
+Al guardar un gasto, el consejero dice lo que le queda del mes (brújula,
+7.1). Lo que se repite cada mes sale arriba como un pendiente de un toque:
+«Ya lo pagué», «Pagué otra cifra» o «No lo pagué» (RF-CAJ-09).
+
+## Verlo en su computadora
+
+Dentro de la carpeta del repositorio:
+
+```bash
+python3 -m http.server 8472 --bind 127.0.0.1 --directory prototipos/gastos
+```
+
+Y abra http://127.0.0.1:8472 en el navegador. «Datos de ejemplo» trae 60
+días de la Bodega Mery; «Empezar de cero» lo vacía.
