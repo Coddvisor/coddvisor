@@ -42,24 +42,24 @@ respondió FE el mismo día.
 
 | # | Qué | Dónde | Cumple |
 |---|---|---|---|
-| A | El catálogo `identidad.cargo`: código, si firma por el negocio, orden y clave de texto, con los nueve cargos. Clase catálogo | Migración nueva | RF-TAL-24, RF-TAL-02 |
-| B | `control.alta_de_negocio.cargo_codigo`, con FK al catálogo; las altas viejas quedan vacías y cuentan como «firma». `identidad.abrir_negocio` pide `p_cargo` (`-- reemplaza:`; la de nueve parámetros sale con `-- contraer:`). La puerta `identidad.firma_por_el_negocio(negocio)`, definer, que solo ejecuta `coddvisor_puertas_empleo` | La misma migración | RF-TAL-02, RF-TAL-24 |
-| C | `empleo.aviso.pausado_por_ruc` y `pausado_por_ficha`, con la regla `(situacion = 'pausado') = (pausado_por_ruc or pausado_por_ficha)`. Lo que hoy está pausado queda con `pausado_por_ruc`. Cambian las seis funciones que mueven la situación | La misma migración | RF-TAL-04, RF-TAL-24 |
-| D | El libro `control.prueba_de_control_del_ruc`: negocio, tipo, resumen SHA-256 del PDF (único en toda la tabla), emisión, huella del certificado, quién la subió y `op_id`. Único por negocio y tipo | La misma migración | RF-TAL-24 |
-| E | El libro `control.plazo_de_ficha_extendido` (negocio, nueva fecha, motivo, quién y cuándo; solo se anexa y manda la última) y el libro `control.vencimiento_de_ficha` (`trabajo_id` único y único por negocio y plazo vencido) | La misma migración | RF-TAL-24 |
-| F | `empleo.aviso_publicado.ficha_ruc_enviada`, para la insignia | La misma migración | RF-TAL-24 |
-| G | Las puertas nuevas. `empleo.anotar_prueba_de_control`: pide `talento.publicar_avisos`, toma el candado del negocio, vuelve a comprobar el RUC, las horas, el certificado vigente y el resumen repetido; baja `pausado_por_ficha` y deja a la vista lo que quedó sin otra razón y sin vencer, sin gastar publicación. `empleo.plazo_de_ficha()`: vence, quedan y urgente. `empleo.extender_plazo_de_ficha`: pide `revisar_equipo`, segundo paso, fecha futura y motivo, y devuelve los avisos como la Ficha. `empleo.trabajo_negocios_con_ficha_vencida` y `empleo.trabajo_vencer_ficha`, del trabajo de fondo. `empleo.negocios_con_ficha_vencida`, para la cola. Los códigos de error, los siguientes libres desde CV100, reservados de una vez | La misma migración | RF-TAL-24, RF-TAL-06, RF-TAL-05 |
-| H | Cambian `publicar_aviso` (rechaza publicar, renovar y «Publicar otra vez» con el plazo vencido), `exponer_aviso` (pausa por la Ficha si el plazo ya venció) y `resolver_revision` (no aprueba el primer aviso de un cargo de apoyo sin la prueba). `cola_del_equipo` y `leer_caso` agregan si es cargo de apoyo y si envió la Ficha | La misma migración | RF-TAL-06, RF-TAL-24 |
-| I | La política, con fecha y sin país: `talento.dias_para_enviar_ficha` (30), `talento.dias_de_aviso_urgente_de_ficha` (7), `talento.horas_de_vigencia_de_ficha` (72) y `talento.bytes_maximos_de_ficha` (se fija con la Ficha real de T1), con sus reglas `valor >= 1`. La fecha desde la que rige la regla es el `vigente_desde` de la primera fila de `dias_para_enviar_ficha`, que se pone al unir la migración | La misma migración | RF-TAL-24 |
-| J | Los datos del país: la tabla `nucleo.certificado_reconocido` (país, uso, huella, certificado, vigencia y fuente), clase catálogo, y el parámetro legal `tributario.prueba_de_control_ruc = 'ficha_ruc_sunat'`. Los siembra `sembrarPeru` | `paquetes/paises/pe/semillas.ts`, migración | RF-TAL-24 |
-| K | La revisión de la firma: el paquete nuevo `paquetes/firmas` (CMS y PAdES: el rango de bytes, el resumen firmado, la firma con WebCrypto y el certificado anclado a los reconocidos) y `paquetes/paises/pe/ficha-ruc.ts` (el RUC y la fecha de emisión de la Ficha). El puerto `RevisionDePruebaDeControl` en `modulos/empleo/contratos/puertos.ts`; lo conecta `aplicaciones/servidor/src/talento.ts` | Código | RF-TAL-24 |
-| L | Las rutas: `POST /api/talento/negocio/ficha-ruc` (cuerpo `application/pdf`, `opId` en la dirección; revisa el tipo, el largo y el comienzo `%PDF-` antes de leer, y corta en el tope), `GET /api/talento/negocio/ficha-ruc`, `GET /api/equipo/talento/fichas-vencidas` (anota la lectura) y `POST /api/equipo/talento/negocios/{id}/plazo-de-ficha`. `POST /api/negocios` recibe el cargo | `modulos/empleo/servidor/rutas.ts`, `modulos/identidad/servidor/rutas.ts` | RF-TAL-24, RF-TAL-02, RF-TAL-18 |
-| M | Los trabajos: `planear_vencimientos_de_ficha` cada hora, en lotes, y `vencer_ficha`, uno por negocio | `modulos/empleo/servidor/trabajos.ts` | RF-TAL-24 |
-| N | Los contratos: `AbrirNegocio` v2 (con el cargo), el aviso con por qué está pausado, el aviso público con su insignia, el caso del equipo y los contratos nuevos de la Ficha | `contratos/` de identidad y de empleo | RF-TAL-02, RF-TAL-06, RF-TAL-24 |
-| O | Las pantallas: el cargo en `abrir-negocio.tsx`; el plazo en `inicio.tsx`; la página nueva «Mi negocio» (`/negocio`) con los pasos y la subida; el rechazo de publicar en `editar-aviso.tsx` y `avisos.tsx`; la insignia en `trabajos.tsx`; la cola en `equipo.tsx` | `aplicaciones/talento/src/rutas/` | RF-TAL-24, RF-TAL-02, RF-TAL-06 |
-| P | Los textos: los cargos, los tres rechazos, los pasos de SUNAT, el plazo, la pausa y la insignia | `paquetes/textos/catalogo/es-PE/talento.json` | RF-TAL-24 |
-| Q | El prototipo cambia el correo de un solo uso por la subida y suma el cargo al abrir el negocio; la maqueta suma el cargo, el plazo, la pausa, la subida y la insignia | `prototipos/talento/`, `prototipos/talento-rediseno/` | RF-TAL-24 |
-| R | Lo escrito: las tablas, las puertas y las rutas nuevas en las páginas de los dos módulos. La tabla de dependencias de `05-modulos.md` no cambia: empleo ya usa identidad y nucleo | `arquitectura/modulos/empleo.md`, `identidad.md` | RF-TAL-24 |
+| A | El catálogo `identidad.cargo`: código, si firma por el negocio, orden y clave de texto, con los nueve cargos. Clase catálogo | Migración nueva | RF-TAL-26, RF-TAL-02 |
+| B | `control.alta_de_negocio.cargo_codigo`, con FK al catálogo; las altas viejas quedan vacías y cuentan como «firma». `identidad.abrir_negocio` pide `p_cargo` (`-- reemplaza:`; la de nueve parámetros sale con `-- contraer:`). La puerta `identidad.firma_por_el_negocio(negocio)`, definer, que solo ejecuta `coddvisor_puertas_empleo` | La misma migración | RF-TAL-02, RF-TAL-26 |
+| C | `empleo.aviso.pausado_por_ruc` y `pausado_por_ficha`, con la regla `(situacion = 'pausado') = (pausado_por_ruc or pausado_por_ficha)`. Lo que hoy está pausado queda con `pausado_por_ruc`. Cambian las seis funciones que mueven la situación | La misma migración | RF-TAL-04, RF-TAL-26 |
+| D | El libro `control.prueba_de_control_del_ruc`: negocio, tipo, resumen SHA-256 del PDF (único en toda la tabla), emisión, huella del certificado, quién la subió y `op_id`. Único por negocio y tipo | La misma migración | RF-TAL-26 |
+| E | El libro `control.plazo_de_ficha_extendido` (negocio, nueva fecha, motivo, quién y cuándo; solo se anexa y manda la última) y el libro `control.vencimiento_de_ficha` (`trabajo_id` único y único por negocio y plazo vencido) | La misma migración | RF-TAL-26 |
+| F | `empleo.aviso_publicado.ficha_ruc_enviada`, para la insignia | La misma migración | RF-TAL-26 |
+| G | Las puertas nuevas. `empleo.anotar_prueba_de_control`: pide `talento.publicar_avisos`, toma el candado del negocio, vuelve a comprobar el RUC, las horas, el certificado vigente y el resumen repetido; baja `pausado_por_ficha` y deja a la vista lo que quedó sin otra razón y sin vencer, sin gastar publicación. `empleo.plazo_de_ficha()`: vence, quedan y urgente. `empleo.extender_plazo_de_ficha`: pide `revisar_equipo`, segundo paso, fecha futura y motivo, y devuelve los avisos como la Ficha. `empleo.trabajo_negocios_con_ficha_vencida` y `empleo.trabajo_vencer_ficha`, del trabajo de fondo. `empleo.negocios_con_ficha_vencida`, para la cola. Los códigos de error, los siguientes libres desde CV100, reservados de una vez | La misma migración | RF-TAL-26, RF-TAL-06, RF-TAL-05 |
+| H | Cambian `publicar_aviso` (rechaza publicar, renovar y «Publicar otra vez» con el plazo vencido), `exponer_aviso` (pausa por la Ficha si el plazo ya venció) y `resolver_revision` (no aprueba el primer aviso de un cargo de apoyo sin la prueba). `cola_del_equipo` y `leer_caso` agregan si es cargo de apoyo y si envió la Ficha | La misma migración | RF-TAL-06, RF-TAL-26 |
+| I | La política, con fecha y sin país: `talento.dias_para_enviar_ficha` (30), `talento.dias_de_aviso_urgente_de_ficha` (7), `talento.horas_de_vigencia_de_ficha` (72) y `talento.bytes_maximos_de_ficha` (se fija con la Ficha real de T1), con sus reglas `valor >= 1`. La fecha desde la que rige la regla es el `vigente_desde` de la primera fila de `dias_para_enviar_ficha`, que se pone al unir la migración | La misma migración | RF-TAL-26 |
+| J | Los datos del país: la tabla `nucleo.certificado_reconocido` (país, uso, huella, certificado, vigencia y fuente), clase catálogo, y el parámetro legal `tributario.prueba_de_control_ruc = 'ficha_ruc_sunat'`. Los siembra `sembrarPeru` | `paquetes/paises/pe/semillas.ts`, migración | RF-TAL-26 |
+| K | La revisión de la firma: el paquete nuevo `paquetes/firmas` (CMS y PAdES: el rango de bytes, el resumen firmado, la firma con WebCrypto y el certificado anclado a los reconocidos) y `paquetes/paises/pe/ficha-ruc.ts` (el RUC y la fecha de emisión de la Ficha). El puerto `RevisionDePruebaDeControl` en `modulos/empleo/contratos/puertos.ts`; lo conecta `aplicaciones/servidor/src/talento.ts` | Código | RF-TAL-26 |
+| L | Las rutas: `POST /api/talento/negocio/ficha-ruc` (cuerpo `application/pdf`, `opId` en la dirección; revisa el tipo, el largo y el comienzo `%PDF-` antes de leer, y corta en el tope), `GET /api/talento/negocio/ficha-ruc`, `GET /api/equipo/talento/fichas-vencidas` (anota la lectura) y `POST /api/equipo/talento/negocios/{id}/plazo-de-ficha`. `POST /api/negocios` recibe el cargo | `modulos/empleo/servidor/rutas.ts`, `modulos/identidad/servidor/rutas.ts` | RF-TAL-26, RF-TAL-02, RF-TAL-18 |
+| M | Los trabajos: `planear_vencimientos_de_ficha` cada hora, en lotes, y `vencer_ficha`, uno por negocio | `modulos/empleo/servidor/trabajos.ts` | RF-TAL-26 |
+| N | Los contratos: `AbrirNegocio` v2 (con el cargo), el aviso con por qué está pausado, el aviso público con su insignia, el caso del equipo y los contratos nuevos de la Ficha | `contratos/` de identidad y de empleo | RF-TAL-02, RF-TAL-06, RF-TAL-26 |
+| O | Las pantallas: el cargo en `abrir-negocio.tsx`; el plazo en `inicio.tsx`; la página nueva «Mi negocio» (`/negocio`) con los pasos y la subida; el rechazo de publicar en `editar-aviso.tsx` y `avisos.tsx`; la insignia en `trabajos.tsx`; la cola en `equipo.tsx` | `aplicaciones/talento/src/rutas/` | RF-TAL-26, RF-TAL-02, RF-TAL-06 |
+| P | Los textos: los cargos, los tres rechazos, los pasos de SUNAT, el plazo, la pausa y la insignia | `paquetes/textos/catalogo/es-PE/talento.json` | RF-TAL-26 |
+| Q | El prototipo cambia el correo de un solo uso por la subida y suma el cargo al abrir el negocio; la maqueta suma el cargo, el plazo, la pausa, la subida y la insignia | `prototipos/talento/`, `prototipos/talento-rediseno/` | RF-TAL-26 |
+| R | Lo escrito: las tablas, las puertas y las rutas nuevas en las páginas de los dos módulos. La tabla de dependencias de `05-modulos.md` no cambia: empleo ya usa identidad y nucleo | `arquitectura/modulos/empleo.md`, `identidad.md` | RF-TAL-26 |
 
 RF-TAL-05 no cambia su regla: volver sin gastar lo cubren G y H, y su prueba.
 
@@ -131,33 +131,33 @@ RF-TAL-05 no cambia su regla: volver sin gastar lo cubren G y H, y su prueba.
 Sobre PostgreSQL (Testcontainers), cada una con su código:
 
 - `paquetes/base/pruebas/ficha-ruc.test.ts`:
-  - «RF-TAL-24: 30 días, y urgente a los 7»;
-  - «RF-TAL-24: el negocio que ya existía cuenta desde el inicio de la regla»;
-  - «RF-TAL-24: la Ficha válida del dueño y la del encargado se anotan sin
+  - «RF-TAL-26: 30 días, y urgente a los 7»;
+  - «RF-TAL-26: el negocio que ya existía cuenta desde el inicio de la regla»;
+  - «RF-TAL-26: la Ficha válida del dueño y la del encargado se anotan sin
     guardar el documento»;
-  - «RF-TAL-24: el vendedor no sube la Ficha»;
-  - «RF-TAL-24: otro RUC, certificado vencido o vieja: no cambia nada»;
-  - «RF-TAL-24: la misma Ficha dos veces, en el mismo negocio o en otro»;
-  - «RF-TAL-24: extender sin segundo paso; la segunda extensión se anexa; los
+  - «RF-TAL-26: el vendedor no sube la Ficha»;
+  - «RF-TAL-26: otro RUC, certificado vencido o vieja: no cambia nada»;
+  - «RF-TAL-26: la misma Ficha dos veces, en el mismo negocio o en otro»;
+  - «RF-TAL-26: extender sin segundo paso; la segunda extensión se anexa; los
     avisos pausados vuelven»;
-  - «RF-TAL-24 y RF-TAL-05: vuelven sin gastar publicaciones; el vencido queda
+  - «RF-TAL-26 y RF-TAL-05: vuelven sin gastar publicaciones; el vencido queda
     vencido»;
-  - «RF-TAL-24 y RF-TAL-04: el pausado por el RUC sigue pausado»;
-  - «RF-TAL-24: con el plazo vencido, publicar, renovar y volver a publicar se
+  - «RF-TAL-26 y RF-TAL-04: el pausado por el RUC sigue pausado»;
+  - «RF-TAL-26: con el plazo vencido, publicar, renovar y volver a publicar se
     rechazan»;
-  - «RF-TAL-24: el pausado no sale en lo público ni recibe postulaciones; quien
+  - «RF-TAL-26: el pausado no sale en lo público ni recibe postulaciones; quien
     postuló sigue y el negocio le responde».
 - `aplicaciones/servidor/pruebas/carreras/fichas-a-la-vez.test.ts`:
-  «RF-TAL-24: dos Fichas a la vez: una anotada y los avisos vuelven una vez».
-- `aplicaciones/servidor/pruebas/trabajos.test.ts`: «RF-TAL-24: el trabajo
+  «RF-TAL-26: dos Fichas a la vez: una anotada y los avisos vuelven una vez».
+- `aplicaciones/servidor/pruebas/trabajos.test.ts`: «RF-TAL-26: el trabajo
   repetido pausa una sola vez».
-- La ruta: «RF-TAL-24: lo que no es PDF, o pasa del tope, se rechaza sin
+- La ruta: «RF-TAL-26: lo que no es PDF, o pasa del tope, se rechaza sin
   leerlo», con un cuerpo que no termina.
 - `paquetes/paises/pe/pruebas/ficha-ruc.test.ts`: una Ficha real, una del Nuevo
   RUS, una alterada en un byte y una de otro RUC.
-- La lista pública: «RF-TAL-24: la Ficha no cambia el orden».
+- La lista pública: «RF-TAL-26: la Ficha no cambia el orden».
 - El primer aviso: «RF-TAL-06: el primer aviso de un cargo de apoyo no se
-  aprueba sin la Ficha» y «RF-TAL-24: un cargo que firma sigue la cola de
+  aprueba sin la Ficha» y «RF-TAL-26: un cargo que firma sigue la cola de
   siempre».
 - El alta: «RF-TAL-02: el cargo se anota; sin cargo no abre; el mismo `op_id`
   da el mismo cargo».

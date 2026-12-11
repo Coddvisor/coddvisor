@@ -2,7 +2,7 @@
 
 Autor: FE
 Fecha: 2026-12-11
-Cumple: RF-TAL-24, RF-TAL-04, RF-TAL-02, RF-TAL-06
+Cumple: RF-TAL-26, RF-TAL-04, RF-TAL-02, RF-TAL-06
 Aprobó: FE, 2026-12-11
 
 ## Para qué
@@ -94,7 +94,7 @@ el RUC sin entregar la clave.
 
 ## Lo que cumple
 
-- **RF-TAL-24**, nuevo en esta ronda. Entra a la ola 5, que está abierta: lo
+- **RF-TAL-26**, nuevo en esta ronda. Entra a la ola 5, que está abierta: lo
   aprueba un administrador del repositorio y suma a la estimación de la ola en
   `../../../bases/07-primer-alcance.md`.
 - **RF-TAL-04** no cambia su regla, pero convive con una segunda razón de pausa:
@@ -128,7 +128,7 @@ el RUC sin entregar la clave.
 
 ## Terminado cuando
 
-- Pasan las pruebas de cada caso de RF-TAL-24 sobre PostgreSQL, con la de dos
+- Pasan las pruebas de cada caso de RF-TAL-26 sobre PostgreSQL, con la de dos
   Fichas a la vez y la del trabajo de fondo repetido.
 - Con una Ficha real de SUNAT, y una de un negocio del Nuevo RUS, la revisión
   automática la acepta. Con una Ficha alterada, de otro RUC o vieja, la rechaza.
