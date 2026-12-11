@@ -19,8 +19,8 @@ Cada tarea empieza por la prueba que falla.
   Hecho cuando: las pruebas «una anotación no se edita ni se borra» y «el mismo número de operación dos veces deja uno» pasan. (hecha por FE, 2026-12-11)
 - [x] T6 Las cuatro reglas como datos: vencimiento, tope por día, espera tras rechazo y retención. Necesita: T2. Cumple: RF-NEG-12.
   Hecho cuando: la prueba «cada regla se lee de la tabla y una ausente da error» pasa. (hecha por FE, 2026-12-11)
-- [ ] T7 Portero del equipo con sistema: `portero.abrir_equipo_de` y el contexto firmado. Necesita: T2. Cumple: RF-NEG-12, RF-TAL-06.
-  Hecho cuando: las pruebas «el sistema firmado no se copia de otra transacción» y «un acceso a otro sistema no abre la cola» pasan.
+- [x] T7 Portero del equipo con sistema: `portero.abrir_equipo_de` y el contexto firmado. Necesita: T2. Cumple: RF-NEG-12, RF-TAL-06.
+  Hecho cuando: las pruebas «el sistema firmado no se copia de otra transacción» y «un acceso a otro sistema no abre la cola» pasan. (hecha por FE, 2026-12-11)
 - [ ] T8 Puerta `pedir_acceso`: origen firmado, sin cadenas, tope, espera tras rechazo, vencimiento y persona sin cuenta o sin acceso en el origen. Necesita: T4, T5, T6, T7. Cumple: RF-NEG-12.
   Hecho cuando: las pruebas de esos casos pasan, incluida «un acceso por pedido no puede pedir un tercer sistema».
 - [ ] T9 Puerta `decidir_pedido`: la parte «accesos» de `equipo_puede`, segundo paso y rol ofrecible. Necesita: T8. Cumple: RF-NEG-12.
