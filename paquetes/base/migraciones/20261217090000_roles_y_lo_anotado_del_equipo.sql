@@ -13,6 +13,8 @@
 --
 -- contraer: la regla de valores fijos equipo_coddvisor_rol_valido, que solo
 -- aceptaba «revisor», la reemplaza la clave foránea hacia el catálogo.
+-- También se quita empleo.revisar_equipo() sin parte: la reemplaza
+-- empleo.revisar_equipo(parte), y sus tres llamadas piden la parte «cola».
 -- Corre en una sola transacción, la del aplicador: aquí no hay begin ni commit.
 set local lock_timeout = '1s';
 set local statement_timeout = '30s';
@@ -78,3 +80,288 @@ alter table control.equipo_coddvisor add constraint equipo_coddvisor_rol_fkey
   foreign key (rol_del_equipo) references control.rol_del_equipo (codigo) on delete restrict;
 create index equipo_coddvisor_rol on control.equipo_coddvisor (rol_del_equipo);
 comment on column control.equipo_coddvisor.rol_del_equipo is 'Qué hace en el equipo: un rol de control.rol_del_equipo (lector, revisor o administrador; R13).';
+
+-- ---------------------------------------------------------------------------
+-- Qué parte del panel ve cada persona del equipo (RF-TAL-25)
+-- ---------------------------------------------------------------------------
+-- La parte la pide la puerta; el rol de hoy dice si la ve. Una persona que
+-- no la ve recibe CV052, igual que quien no es del equipo: el panel no dice
+-- qué existe (el plan, decisión 6).
+grant select on control.parte_del_rol_del_equipo to coddvisor_puertas_identidad;
+
+create function identidad.equipo_puede(p_cuenta uuid, p_parte text) returns boolean
+  language sql stable security definer
+  set search_path = ''
+  as $$
+    select p_cuenta is not null and exists (
+      select 1
+        from control.equipo_coddvisor e
+        join control.parte_del_rol_del_equipo p on p.rol_codigo = e.rol_del_equipo
+       where e.cuenta_id = p_cuenta and e.estado = 'activo'
+         and e.vigente_desde <= pg_catalog.now()
+         and (e.vigente_hasta is null or pg_catalog.now() < e.vigente_hasta)
+         and p.parte = p_parte and p.estado = 'activo'
+         and p.vigente_desde <= pg_catalog.now()::date
+         and (p.vigente_hasta is null or pg_catalog.now()::date < p.vigente_hasta))
+  $$;
+comment on function identidad.equipo_puede(uuid, text) is 'Si la cuenta es hoy del equipo de Coddvisor y su rol ve hoy esa parte del panel: cifras, negocios, cola o quienes (R13, RF-TAL-25). La llaman las puertas del panel por empleo.revisar_equipo.';
+grant execute on function identidad.equipo_puede(uuid, text) to coddvisor_puertas_empleo;
+select nucleo.preparar_puerta('identidad.equipo_puede(uuid, text)');
+
+create function empleo.revisar_equipo(p_parte text) returns uuid
+  language plpgsql stable
+  set search_path = ''
+  as $$
+declare
+  v_cuenta uuid := nucleo.equipo_actual();
+begin
+  if v_cuenta is null or not identidad.equipo_puede(v_cuenta, p_parte) then
+    raise exception 'Solo el equipo de Coddvisor, con su segundo paso y un rol que ve esta parte del panel' using errcode = 'CV052';
+  end if;
+  return v_cuenta;
+end
+$$;
+comment on function empleo.revisar_equipo(text) is 'La persona del equipo abierta por portero.abrir_equipo, si su rol de hoy ve esa parte del panel (R13, RF-TAL-25). Si no, CV052, como si no existiera.';
+revoke execute on function empleo.revisar_equipo(text) from public;
+grant execute on function empleo.revisar_equipo(text) to coddvisor_puertas_empleo;
+
+-- La cola, el caso y resolver piden la parte «cola» (el plan, fila D); la
+-- revisión de antes, sin parte, se quita (una función, una firma).
+-- reemplaza: empleo.cola_del_equipo (20261211090000_empleo_reportes.sql) pide la parte «cola» del rol del equipo; lo demás es igual.
+CREATE OR REPLACE FUNCTION empleo.cola_del_equipo(p_limite integer)
+ RETURNS TABLE(revision_id uuid, motivo_de_entrada text, puesto text, distrito text, entro_en timestamp with time zone, gravedad integer, reportes integer, motivo_mas_grave text)
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+declare
+  v_cuenta uuid := empleo.revisar_equipo('cola');
+begin
+  insert into control.lectura_del_equipo (id, cuenta_id, puerta) values (nucleo.uuid_nuevo(), v_cuenta, 'cola');
+  -- La cola cruza negocios: la lee la puerta, como dueña de las tablas, sin
+  -- abrir ninguno. Entrega solo lo que hace falta para elegir un caso; el
+  -- más grave primero (D1: «posible trata» va primero), después el más antiguo.
+  perform nucleo.firmar_contexto(null, v_cuenta);
+  -- Primero se eligen los casos con el índice de la cola, cortando en el
+  -- límite; recién después se lee el aviso y se cuentan sus reportes.
+  return query
+    select r.id, r.motivo_de_entrada, x.puesto, x.distrito, r.creado_en,
+           r.gravedad::integer, coalesce(g.reportes, 0), g.motivo
+    from (select c.* from control.revision_del_equipo c
+           where c.situacion = 'pendiente' and c.estado = 'activo'
+           order by c.gravedad desc, c.creado_en, c.id
+           limit least(greatest(coalesce(p_limite, 50), 1), 100)) r
+    left join lateral (
+      select sum(y.veces)::integer as reportes,
+             (pg_catalog.array_agg(m.codigo order by m.gravedad desc, m.orden))[1] as motivo
+        from (select rp.motivo_codigo, 1 as veces from control.reporte_de_aviso rp
+               where rp.revision_id = r.id and rp.estado = 'activo'
+              union all
+              select d.motivo_codigo, d.de_mas from control.reportes_del_dia d
+               where d.revision_id = r.id and d.estado = 'activo') y
+        join empleo.motivo_de_reporte m on m.codigo = y.motivo_codigo) g on r.motivo_de_entrada = 'reporte'
+    cross join lateral empleo.aviso_del_caso(r.negocio_id, r.aviso_id, v_cuenta) x
+    order by r.gravedad desc, r.creado_en, r.id;
+end
+$function$
+;
+
+-- reemplaza: empleo.leer_caso (20261213090000_minimo_con_dias_por_semana.sql) pide la parte «cola» del rol del equipo; lo demás es igual.
+CREATE OR REPLACE FUNCTION empleo.leer_caso(p_revision uuid)
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+declare
+  v_cuenta uuid := empleo.revisar_equipo('cola');
+  v_caso control.revision_del_equipo;
+  v_resultado jsonb;
+  v_cancelaciones jsonb;
+  v_reportes jsonb;
+  v_dias integer;
+  v_desde timestamptz;
+begin
+  select * into v_caso from control.revision_del_equipo r where r.id = p_revision and r.estado = 'activo';
+  if not found then
+    raise exception 'El caso no existe' using errcode = 'CV043';
+  end if;
+  insert into control.lectura_del_equipo (id, cuenta_id, revision_id, puerta)
+    values (nucleo.uuid_nuevo(), v_cuenta, p_revision, 'caso');
+  perform nucleo.firmar_contexto(v_caso.negocio_id, v_cuenta);
+  -- Las cancelaciones que lo trajeron: desde la revisión de cancelaciones
+  -- anterior (o los días de la política vigente al entrar) hasta que se
+  -- resolvió (o hasta hoy). Solo las fechas: ni la persona ni la entrevista.
+  if v_caso.motivo_de_entrada = 'cancelaciones' then
+    v_dias := empleo.politica_vigente((select a.pais_codigo from empleo.aviso_publicado a where a.id = v_caso.aviso_id),
+      'talento.dias_de_cancelaciones', (v_caso.creado_en at time zone 'UTC')::date);
+    select greatest(v_caso.creado_en - pg_catalog.make_interval(days => v_dias),
+                    coalesce(max(r.resuelto_en), '-infinity'::timestamptz))
+      into v_desde
+      from control.revision_del_equipo r
+      where r.negocio_id = v_caso.negocio_id and r.motivo_de_entrada = 'cancelaciones' and r.situacion <> 'pendiente'
+        and r.estado = 'activo' and r.id <> v_caso.id and r.resuelto_en <= v_caso.creado_en;
+    select pg_catalog.jsonb_build_object('veces', count(*),
+             'fechas', coalesce(pg_catalog.jsonb_agg(x.cancelada_en order by x.cancelada_en), '[]'::jsonb))
+      into v_cancelaciones
+      from control.cancelacion_del_negocio x
+      where x.negocio_id = v_caso.negocio_id and x.cancelada_en >= v_desde
+        and x.cancelada_en <= coalesce(v_caso.resuelto_en, pg_catalog.now());
+  end if;
+  -- Los reportes: cuántos por motivo y cuándo. Nunca quién ni de dónde.
+  if v_caso.motivo_de_entrada = 'reporte' then
+    v_reportes := empleo.reportes_del_caso(v_caso.id);
+  end if;
+  -- Lo que el equipo necesita para decidir: el aviso, sus opciones, el nombre
+  -- del negocio y el distrito. Nunca postulaciones ni la dirección exacta.
+  select pg_catalog.jsonb_build_object(
+      'id', v_caso.id, 'situacion', v_caso.situacion, 'motivoDeEntrada', v_caso.motivo_de_entrada,
+      'motivo', v_caso.motivo_codigo, 'entroEn', v_caso.creado_en,
+      'negocio', t.nombre, 'distrito', coalesce(l.distrito, l.division_territorial),
+      'puesto', a.puesto, 'tareas', a.tareas, 'oficio', a.oficio_codigo, 'pideExperiencia', a.pide_experiencia,
+      'opciones', coalesce((select pg_catalog.jsonb_agg(pg_catalog.jsonb_build_object(
+          'orden', o.orden, 'sueldo', o.sueldo::text, 'moneda', o.moneda_codigo, 'unidad', o.unidad_codigo,
+          'horasPorSemana', o.horas_por_semana, 'diasPorSemana', o.dias_por_semana,
+          'personas', o.personas) order by o.orden)
+        from empleo.aviso_opcion o
+        where o.tenant_id = v_caso.negocio_id and o.aviso_id = a.id and o.estado = 'activo'), '[]'::jsonb),
+      'cancelaciones', v_cancelaciones,
+      'reportes', v_reportes)
+    into v_resultado
+    from empleo.aviso a
+    join nucleo.establecimiento l on l.tenant_id = a.tenant_id and l.id = a.establecimiento_id
+    join nucleo.tenant t on t.id = a.tenant_id
+    where a.tenant_id = v_caso.negocio_id and a.id = v_caso.aviso_id;
+  perform nucleo.firmar_contexto(null, v_cuenta);
+  return v_resultado;
+end
+$function$
+;
+
+-- reemplaza: empleo.resolver_revision (20261211090000_empleo_reportes.sql) pide la parte «cola» del rol del equipo; lo demás es igual.
+CREATE OR REPLACE FUNCTION empleo.resolver_revision(p_revision uuid, p_aprobar boolean, p_motivo text)
+ RETURNS text
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+declare
+  v_cuenta uuid := empleo.revisar_equipo('cola');
+  v_caso control.revision_del_equipo;
+  v_decision text := case when p_aprobar then 'aprobada' else 'rechazada' end;
+  v_negocio uuid;
+  v_motivo_de_entrada text;
+  v_ids uuid[];
+  v_entrevista record;
+begin
+  -- Primero el candado del negocio (el de publicar, cerrar, reportar y anotar
+  -- el RUC), después el caso: el mismo orden que las puertas del negocio.
+  select r.negocio_id, r.motivo_de_entrada into v_negocio, v_motivo_de_entrada
+    from control.revision_del_equipo r where r.id = p_revision and r.estado = 'activo';
+  if not found then
+    raise exception 'El caso no existe' using errcode = 'CV043';
+  end if;
+  perform pg_catalog.pg_advisory_xact_lock(pg_catalog.hashtextextended('empleo.publicaciones|' || v_negocio::text, 0));
+  -- Un caso de cancelaciones, además, con el candado que cuenta las
+  -- cancelaciones: una a la vez no cuenta las que este caso ya revisó.
+  if v_motivo_de_entrada = 'cancelaciones' then
+    perform pg_catalog.pg_advisory_xact_lock(pg_catalog.hashtextextended('empleo.cancelaciones|' || v_negocio::text, 0));
+  end if;
+  select * into strict v_caso from control.revision_del_equipo r where r.id = p_revision for update;
+  -- Repetir la misma resolución da lo mismo; otra, no.
+  if v_caso.situacion <> 'pendiente' then
+    if v_caso.situacion = v_decision and v_caso.motivo_codigo is not distinct from (case when p_aprobar then null else p_motivo end) then
+      return v_caso.situacion;
+    end if;
+    raise exception 'El caso ya se resolvió' using errcode = 'CV054';
+  end if;
+  -- Un caso de cancelaciones solo se marca como revisado: no hay aviso que no publicar.
+  if v_caso.motivo_de_entrada = 'cancelaciones' and not p_aprobar then
+    raise exception 'Un caso de cancelaciones solo se marca como revisado' using errcode = '22023';
+  end if;
+  -- Rechazar pide un motivo de la lista cerrada; aprobar, ninguno.
+  if p_aprobar and p_motivo is not null then
+    raise exception 'Aprobar no lleva motivo' using errcode = '22023';
+  end if;
+  if not p_aprobar and not exists (select 1 from empleo.motivo_del_equipo m
+                                   where m.codigo = p_motivo and m.estado = 'activo') then
+    raise exception 'Rechazar pide un motivo de la lista' using errcode = '22023';
+  end if;
+  -- Retirar un aviso reportado pide que siga publicado o pausado: uno cerrado
+  -- o rechazado ya no se muestra, y solo se desestima.
+  if v_caso.motivo_de_entrada = 'reporte' and not p_aprobar then
+    perform nucleo.firmar_contexto(v_caso.negocio_id, v_cuenta);
+    if not exists (select 1 from empleo.aviso a
+                   where a.tenant_id = v_caso.negocio_id and a.id = v_caso.aviso_id
+                     and a.situacion in ('publicado', 'pausado') and a.estado = 'activo') then
+      raise exception 'El aviso ya no está a la vista' using errcode = 'CV054';
+    end if;
+    perform nucleo.firmar_contexto(null, v_cuenta);
+  end if;
+  -- El caso de cancelaciones se sella con la hora del reloj, con el candado
+  -- tomado: una cancelación anotada antes queda antes, una después, después.
+  update control.revision_del_equipo
+    set situacion = v_decision, motivo_codigo = case when p_aprobar then null else p_motivo end,
+        resuelto_por = v_cuenta,
+        resuelto_en = case when v_caso.motivo_de_entrada = 'cancelaciones' then pg_catalog.clock_timestamp()
+                           else pg_catalog.now() end
+    where id = p_revision;
+  if v_caso.motivo_de_entrada = 'cancelaciones' then
+    return v_decision;
+  end if;
+
+  if v_caso.motivo_de_entrada = 'reporte' then
+    -- Desestimar: el aviso sigue a la vista; los reportes que lleguen se suman (D4).
+    if p_aprobar then
+      return v_decision;
+    end if;
+    -- Retirar (D1 y D6): el aviso queda rechazado con su motivo y deja de mostrarse.
+    perform nucleo.firmar_contexto(v_caso.negocio_id, v_cuenta);
+    update empleo.aviso set situacion = 'rechazado', motivo_del_equipo = p_motivo
+      where tenant_id = v_caso.negocio_id and id = v_caso.aviso_id;
+    update empleo.aviso_publicado set situacion = 'cerrado'
+      where id = v_caso.aviso_id
+        and id in (select d.aviso_publicado_id from control.aviso_publicado_de d where d.negocio_id = v_caso.negocio_id);
+    -- Sus entrevistas vigentes se cancelan por Coddvisor, con sus postulaciones
+    -- trabadas en orden de id: una propuesta o una aceptación a la vez espera o
+    -- ya terminó. Una aceptada cuya hora ya pasó ya se hizo y no se toca; el
+    -- celular deja de entregarse porque el aviso ya no está publicado.
+    perform nucleo.abrir_puerta('empleo.resolver_revision');
+    v_ids := array(select p.id from empleo.postulacion p
+                    where p.aviso_publicado_id = v_caso.aviso_id order by p.id for update);
+    for v_entrevista in
+      update empleo.entrevista e set situacion = 'cancelada', cancelada_por = 'coddvisor', cancelada_en = pg_catalog.now()
+        where e.postulacion_id = any(v_ids) and e.estado = 'activo'
+          and (e.situacion = 'propuesta' or (e.situacion = 'aceptada' and e.inicia_en > pg_catalog.now()))
+        returning e.id, e.postulacion_id, e.cuenta_id
+    loop
+      insert into empleo.postulacion_evento (id, postulacion_id, cuenta_id, hacia, quien, ocurrido_en, entrevista_id)
+        values (nucleo.uuid_nuevo(), v_entrevista.postulacion_id, v_entrevista.cuenta_id, 'entrevista_cancelada',
+                'coddvisor', pg_catalog.clock_timestamp(), v_entrevista.id);
+    end loop;
+    perform nucleo.cerrar_puerta();
+    perform nucleo.firmar_contexto(null, v_cuenta);
+    return v_decision;
+  end if;
+
+  perform nucleo.firmar_contexto(v_caso.negocio_id, v_cuenta);
+  -- Un caso pendiente es de un aviso que espera: cerrarlo retira el caso, y
+  -- mientras espera no se cambia. Si no, nada se aprueba (ni el negocio queda aprobado).
+  if not exists (select 1 from empleo.aviso a
+                 where a.tenant_id = v_caso.negocio_id and a.id = v_caso.aviso_id
+                   and a.situacion = 'en_revision' and a.estado = 'activo') then
+    raise exception 'El aviso ya no espera la revisión' using errcode = 'CV054';
+  end if;
+  if p_aprobar then
+    perform empleo.exponer_aviso(v_caso.aviso_id);
+  else
+    update empleo.aviso set situacion = 'rechazado', motivo_del_equipo = p_motivo
+      where tenant_id = v_caso.negocio_id and id = v_caso.aviso_id;
+  end if;
+  perform nucleo.firmar_contexto(null, v_cuenta);
+  return v_decision;
+end
+$function$
+;
+
+drop function empleo.revisar_equipo();

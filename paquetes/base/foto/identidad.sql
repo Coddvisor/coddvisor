@@ -801,6 +801,27 @@ end
 $function$
 ;
 
+-- Si la cuenta es hoy del equipo de Coddvisor y su rol ve hoy esa parte del panel: cifras, negocios, cola o quienes (R13, RF-TAL-25). La llaman las puertas del panel por empleo.revisar_equipo.
+-- dueño: coddvisor_puertas_identidad; la ejecutan: coddvisor_puertas_empleo
+CREATE OR REPLACE FUNCTION identidad.equipo_puede(p_cuenta uuid, p_parte text)
+ RETURNS boolean
+ LANGUAGE sql
+ STABLE SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+    select p_cuenta is not null and exists (
+      select 1
+        from control.equipo_coddvisor e
+        join control.parte_del_rol_del_equipo p on p.rol_codigo = e.rol_del_equipo
+       where e.cuenta_id = p_cuenta and e.estado = 'activo'
+         and e.vigente_desde <= pg_catalog.now()
+         and (e.vigente_hasta is null or pg_catalog.now() < e.vigente_hasta)
+         and p.parte = p_parte and p.estado = 'activo'
+         and p.vigente_desde <= pg_catalog.now()::date
+         and (p.vigente_hasta is null or pg_catalog.now()::date < p.vigente_hasta))
+  $function$
+;
+
 -- Si la cuenta es hoy del equipo de Coddvisor (control.equipo_coddvisor vigente).
 -- dueño: coddvisor_puertas_identidad; la ejecutan: coddvisor_puertas_nucleo
 CREATE OR REPLACE FUNCTION identidad.es_del_equipo(p_cuenta uuid)

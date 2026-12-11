@@ -5,8 +5,7 @@
 // sesión, nadie recibe nada. Plan:
 // arquitectura/talento/rondas/r13-el-panel-del-equipo.
 // Corre con PGlite (PostgreSQL 17); lo que hace la aplicación, con
-// coddvisor_app y la persona abierta por el portero. Las marcadas «fails»
-// fallan hasta que llegan los roles (T2 y T3 de la ronda).
+// coddvisor_app y la persona abierta por el portero.
 import type { PGlite } from "@electric-sql/pglite";
 import { afterAll, assert, beforeAll, describe, it } from "vitest";
 import { baseMigrada, codigoDeError, comoRol, comoSuperusuario, cuentaDePrueba } from "./apoyo.ts";
@@ -79,35 +78,35 @@ afterAll(async () => {
 });
 
 describe("los roles del equipo de Coddvisor", () => {
-  it.fails("RF-TAL-25: solo cifras no recibe la cola aunque llame la puerta", async () => {
+  it("RF-TAL-25: solo cifras no recibe la cola aunque llame la puerta", async () => {
     const marta = await delEquipo("lector");
     assert.equal(await cola(marta), "CV052");
     assert.isTrue(await puede(marta, "cifras"));
   });
 
-  it.fails("RF-TAL-25: solo cifras no recibe la lista de negocios", async () => {
+  it("RF-TAL-25: solo cifras no recibe la lista de negocios", async () => {
     const marta = await delEquipo("lector");
     assert.equal(await puede(marta, "negocios"), "CV052");
   });
 
-  it.fails("RF-TAL-25: quien revisa recibe la cola, pero no quién ve el panel", async () => {
+  it("RF-TAL-25: quien revisa recibe la cola, pero no quién ve el panel", async () => {
     assert.isNumber(await cola(revisor));
     assert.isTrue(await puede(revisor, "cola"));
     assert.equal(await puede(revisor, "quienes"), "CV052");
   });
 
-  it.fails("RF-TAL-25: quien administra recibe quién ve el panel", async () => {
+  it("RF-TAL-25: quien administra recibe quién ve el panel", async () => {
     const lucia = await delEquipo("administrador");
     assert.isTrue(await puede(lucia, "quienes"));
     assert.isNumber(await cola(lucia));
   });
 
-  it.fails("RF-TAL-24: una cuenta sin el segundo paso de esta sesión no recibe cifras", async () => {
+  it("RF-TAL-24: una cuenta sin el segundo paso de esta sesión no recibe cifras", async () => {
     const sinCodigo = await delEquipo("administrador", false);
     assert.equal(await puede(sinCodigo, "cifras"), "CV052");
   });
 
-  it.fails("RF-TAL-25: una parte que no existe no se abre a nadie", async () => {
+  it("RF-TAL-25: una parte que no existe no se abre a nadie", async () => {
     const lucia = await delEquipo("administrador");
     assert.equal(await puede(lucia, "todo"), "CV052");
   });

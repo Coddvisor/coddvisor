@@ -1318,7 +1318,7 @@ CREATE OR REPLACE FUNCTION empleo.cola_del_equipo(p_limite integer)
  SET search_path TO ''
 AS $function$
 declare
-  v_cuenta uuid := empleo.revisar_equipo();
+  v_cuenta uuid := empleo.revisar_equipo('cola');
 begin
   insert into control.lectura_del_equipo (id, cuenta_id, puerta) values (nucleo.uuid_nuevo(), v_cuenta, 'cola');
   -- La cola cruza negocios: la lee la puerta, como dueña de las tablas, sin
@@ -1856,7 +1856,7 @@ CREATE OR REPLACE FUNCTION empleo.leer_caso(p_revision uuid)
  SET search_path TO ''
 AS $function$
 declare
-  v_cuenta uuid := empleo.revisar_equipo();
+  v_cuenta uuid := empleo.revisar_equipo('cola');
   v_caso control.revision_del_equipo;
   v_resultado jsonb;
   v_cancelaciones jsonb;
@@ -3167,7 +3167,7 @@ CREATE OR REPLACE FUNCTION empleo.resolver_revision(p_revision uuid, p_aprobar b
  SET search_path TO ''
 AS $function$
 declare
-  v_cuenta uuid := empleo.revisar_equipo();
+  v_cuenta uuid := empleo.revisar_equipo('cola');
   v_caso control.revision_del_equipo;
   v_decision text := case when p_aprobar then 'aprobada' else 'rechazada' end;
   v_negocio uuid;
@@ -3513,9 +3513,9 @@ end
 $function$
 ;
 
--- La persona del equipo abierta por portero.abrir_equipo, o CV052.
--- dueño: migrador; la ejecutan: coddvisor_app, coddvisor_puertas_empleo
-CREATE OR REPLACE FUNCTION empleo.revisar_equipo()
+-- La persona del equipo abierta por portero.abrir_equipo, si su rol de hoy ve esa parte del panel (R13, RF-TAL-25). Si no, CV052, como si no existiera.
+-- dueño: migrador; la ejecutan: coddvisor_puertas_empleo
+CREATE OR REPLACE FUNCTION empleo.revisar_equipo(p_parte text)
  RETURNS uuid
  LANGUAGE plpgsql
  STABLE
@@ -3524,8 +3524,8 @@ AS $function$
 declare
   v_cuenta uuid := nucleo.equipo_actual();
 begin
-  if v_cuenta is null then
-    raise exception 'Solo el equipo de Coddvisor, con su segundo paso, lee la cola' using errcode = 'CV052';
+  if v_cuenta is null or not identidad.equipo_puede(v_cuenta, p_parte) then
+    raise exception 'Solo el equipo de Coddvisor, con su segundo paso y un rol que ve esta parte del panel' using errcode = 'CV052';
   end if;
   return v_cuenta;
 end

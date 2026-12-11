@@ -27,10 +27,10 @@ ordena o cambia lo que hace, nunca los dos.
   (`-- reemplaza:`), y las filas `revisor` siguen valiendo. Necesita: T1.
   Cumple: RF-TAL-25. Hecho cuando: la migración aplica sobre la foto de
   `main` y una fila `revisor` de antes sigue entrando a la cola. (hecha por FE, 2026-12-11)
-- [ ] T3 `identidad.equipo_puede(parte)` y `empleo.revisar_equipo(parte)`, que
+- [x] T3 `identidad.equipo_puede(parte)` y `empleo.revisar_equipo(parte)`, que
   reemplaza a la de hoy. La cola, el caso y resolver piden la parte «cola».
   Necesita: T2. Cumple: RF-TAL-25, RF-TAL-06, RF-TAL-14, RF-TAL-17. Hecho
-  cuando: las pruebas de T1 pasan.
+  cuando: las pruebas de T1 pasan. (hecha por FE, 2026-12-11)
 - [ ] T4 Las pruebas de lo anotado, que fallan, en
   `paquetes/base/pruebas/lo-anotado.test.ts`: aprobar deja quién, cuándo y
   qué, y nadie lo cambia ni lo borra; abrir un caso y la lista de negocios
