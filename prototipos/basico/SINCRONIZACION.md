@@ -84,6 +84,14 @@ cambia o agrega al contrato de `PLAN.md` y espera el SÍ de la persona A:
   y verla sin servidor.
 - **B-10.** El relleno de `pdv.js` hace una venta de ejemplo en efectivo o por
   Yape, para probar la caja. La persona A lo reemplaza.
+- **B-11 (decisión de la persona, 11-dic-2026).** El sistema habla más
+  amigable. «Reportes» se llama **«Informes»** en el menú, el título y los
+  textos (la ruta `#reportes` y los nombres internos no cambian). La persona A
+  usa «Informes» en su pantalla. Otros cambios que tocan lo común: «fondo» se
+  dice «sencillo»; las entradas y salidas son «Poner dinero» y «Sacar dinero»;
+  un producto se pone «En pausa» o se quita «de la lista»; los motivos de
+  salida de fábrica son «Para la casa», «Movilidad», «Lo llevé al banco» y
+  «Otro».
 
 ## Ramas
 

@@ -33,13 +33,13 @@ export default [
     req: 'PLAN punto 4', nombre: 'desactivado deja de salir a la venta; eliminado no se borra',
     async correr(a) {
       await a.abrir('#productos/pro-2');
-      await a.tocar('Desactivar');
+      await a.tocar('Poner en pausa');
       a.afirmar((await a.evaluar(() => C.buscar('productos', 'pro-2').estado)) === 'inactivo', 'Debía quedar inactivo.');
       await a.ir('#productos');
       a.noIncluye(await a.texto('.lista'), 'Azúcar rubia');
       await a.ir('#productos/pro-3');
-      await a.tocar('Eliminar');
-      await a.tocar('Eliminar', '.modal__pie');
+      await a.tocar('Quitar de la lista');
+      await a.tocar('Quitar', '.modal__pie');
       const p = await a.evaluar(() => C.buscar('productos', 'pro-3'));
       a.afirmar(p && p.estado === 'eliminado', 'La fila debía seguir, con estado eliminado.');
     },

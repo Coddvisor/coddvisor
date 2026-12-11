@@ -6,10 +6,10 @@
   'use strict';
 
   C.ruta('#reportes', {
-    titulo: 'Reportes',
+    titulo: 'Informes',
     dibujar(el) {
       el.innerHTML = `<div class="pagina">
-        <div class="cabeza"><div class="cabeza__titulo"><h1>Reportes</h1></div></div>
+        <div class="cabeza"><div class="cabeza__titulo"><h1>Informes</h1></div></div>
         <div class="relleno"><h2>Esta pantalla la arma la persona A</h2><p class="texto-suave">Ventas, compras y lo más vendido. Es el relleno del Paso 0.</p></div>
       </div>`;
     },

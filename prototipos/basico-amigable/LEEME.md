@@ -22,6 +22,15 @@ Desde el 11-dic-2026 suma:
   entra subiendo 4 px, la ficha elegida dibuja su visto y la baldosa del menú
   se asoma al pasar el puntero.
 
+- **Sonidos cortos y suaves,** generados en el navegador, sin archivos: dos
+  notas que suben cuando algo sale bien, un «pop» cuando algo queda anotado,
+  dos notas graves cuando falta un dato y un clic casi imperceptible al elegir
+  una opción. Nunca son la única señal: el texto siempre está. Se silencian con
+  el botón de la franja de arriba, y la elección se recuerda.
+- **Un lenguaje más amable en las dos maquetas:** «Informes» en vez de
+  «Reportes», «sencillo» en vez de «fondo», «Poner dinero» y «Sacar dinero»,
+  productos «En pausa» y errores que dicen qué hacer sin culpar.
+
 Lo que esta propuesta hace distinto de `design-taste-frontend`, a propósito,
 para conversarlo: íconos a color y un segundo juego ilustrado, letra Nunito
 con pesos gruesos, relieve en botones y tarjetas, y el confeti, que dura 700 ms.

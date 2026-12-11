@@ -56,7 +56,7 @@
     { ruta: '#caja', nombre: 'Caja', icono: 'wallet', funcion: 'caja', regla: 'llevar-caja', celular: true },
     { ruta: '#gastos', nombre: 'Gastos y compras', corto: 'Gastos', icono: 'shopping-bag', funcion: 'gastos', celular: true },
     { ruta: '#productos', nombre: 'Productos', icono: 'package', funcion: 'productos' },
-    { ruta: '#reportes', nombre: 'Reportes', icono: 'chart', funcion: 'reportes' },
+    { ruta: '#reportes', nombre: 'Informes', icono: 'chart', funcion: 'reportes' },
     { ruta: '#ajustes', nombre: 'Ajustes', icono: 'settings', funcion: 'ajustes' },
   ];
 
@@ -82,7 +82,7 @@
   // Motivos que se sugieren al anotar una entrada o salida de la caja.
   D.motivosCaja = {
     entrada: ['Sencillo para el vuelto', 'Dinero de la casa', 'Otro'],
-    salida: ['Retiro del dueño', 'Movilidad', 'Depósito al banco', 'Otro'],
+    salida: ['Para la casa', 'Movilidad', 'Lo llevé al banco', 'Otro'],
   };
 
   // ---------- Datos de ejemplo: 30 días de la Bodega Mery ----------
@@ -212,7 +212,7 @@
         datos.movimientos.push({ id: nuevo('movimientos'), turno: turno.id, fecha: abre + 5 * HORA, tipo: 'salida', monto: entre(3, 8) * 100, motivo: 'Movilidad', estado: 'activo' });
       }
       if (!esHoy && r() < 0.4) {
-        datos.movimientos.push({ id: nuevo('movimientos'), turno: turno.id, fecha: cierra - 30 * 60000, tipo: 'salida', monto: entre(10, 25) * 1000, motivo: 'Retiro del dueño', estado: 'activo' });
+        datos.movimientos.push({ id: nuevo('movimientos'), turno: turno.id, fecha: cierra - 30 * 60000, tipo: 'salida', monto: entre(10, 25) * 1000, motivo: 'Para la casa', estado: 'activo' });
       }
 
       // Compras y gastos del día.

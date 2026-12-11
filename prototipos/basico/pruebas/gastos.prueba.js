@@ -35,10 +35,10 @@ export default [
       await a.abrir('#gastos/nuevo');
       const antes = (await a.datos('gastos')).length;
       await a.tocar('Guardar');
-      a.incluye(await a.texto(), 'Escriba el monto');
+      a.incluye(await a.texto(), 'Escriba cuánto pagó');
       await a.llenar('#monto', '10');
       await a.tocar('Guardar');
-      a.incluye(await a.texto(), 'Elija una categoría');
+      a.incluye(await a.texto(), 'Elija de qué fue');
       a.afirmar((await a.datos('gastos')).length === antes, 'No debía guardar nada.');
     },
   },
@@ -50,7 +50,7 @@ export default [
       await a.ir(`#gastos/${id}`);
       await a.tocar('Anular');
       await a.tocar('Anular', '.modal__pie');
-      a.incluye(await a.texto('.modal'), 'Escriba el motivo');
+      a.incluye(await a.texto('.modal'), 'Escriba por qué lo anula');
       await a.llenar('#motivo', 'Lo anoté dos veces');
       await a.tocar('Anular', '.modal__pie');
       const g = await a.evaluar((i) => C.buscar('gastos', i), id);

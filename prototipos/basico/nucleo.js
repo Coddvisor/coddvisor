@@ -214,9 +214,9 @@
     if (!def || (!visible && D.menu.some((m) => m.ruta === base))) {
       // Una ruta que el plan, el régimen o una regla apagó.
       def = {
-        titulo: 'Esta pantalla no está prendida',
+        titulo: base === '#caja' ? 'Usted vende sin caja' : 'Esta pantalla no está en su plan',
         dibujar(el) {
-          el.innerHTML = C.vacio({ icono: 'lock', titulo: 'Esta pantalla no está prendida', texto: base === '#caja' ? 'Usted no lleva la caja. Puede prenderla en Ajustes.' : 'Su plan no la trae.', accion: base === '#caja' ? { texto: 'Ir a Ajustes', ruta: '#ajustes' } : { texto: 'Ir a vender', ruta: '#vender' } });
+          el.innerHTML = C.vacio({ icono: base === '#caja' ? 'wallet' : 'lock', titulo: base === '#caja' ? 'Usted vende sin caja' : 'Esta pantalla no está en su plan', texto: base === '#caja' ? 'Si quiere llevar la cuenta del efectivo día a día, prenda la caja en Ajustes.' : 'Su plan todavía no la incluye.', accion: base === '#caja' ? { texto: 'Ir a Ajustes', ruta: '#ajustes' } : { texto: 'Ir a vender', ruta: '#vender' } });
         },
       };
     }

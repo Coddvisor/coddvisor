@@ -16,7 +16,7 @@ export default [
     async correr(a) {
       await a.abrir('#caja');
       const t = await a.texto();
-      a.incluye(t, 'Cobrado en esta caja');
+      a.incluye(t, 'Lo que cobró en esta caja');
       a.afirmar(await a.p.locator('.contenido .btn-1').count() === 1, 'Debe haber un solo botón ámbar.');
       a.incluye(await a.texto('.contenido .btn-1'), 'Vender');
       a.incluye(t, 'Registrar gasto');
@@ -33,7 +33,7 @@ export default [
       await a.tocar('Abrir la caja', '.modal__pie');
       const abiertas = (await a.datos('turnos')).filter((t) => t.situacion === 'abierta');
       a.afirmar(abiertas.length === 1 && abiertas[0].fondo === 10000, 'Debía quedar una sola caja abierta con S/ 100.00.');
-      a.incluye(await a.texto(), 'Debe haber en efectivo');
+      a.incluye(await a.texto(), 'Debe tener en efectivo');
     },
   },
   {
@@ -53,10 +53,10 @@ export default [
     async correr(a) {
       await a.abrir('#caja');
       const antes = await a.evaluar(() => C.esperadoEnCaja(C.turnoAbierto().id).efectivo);
-      await a.tocar('Anotar salida');
+      await a.tocar('Sacar dinero');
       await a.llenar('#monto', '15');
       await a.tocar('Guardar', '.modal__pie');
-      a.incluye(await a.texto('.modal'), 'sin motivo no se guarda');
+      a.incluye(await a.texto('.modal'), 'Escriba para qué fue');
       await a.tocar('Movilidad', '.modal');
       await a.tocar('Guardar', '.modal__pie');
       const despues = await a.evaluar(() => C.esperadoEnCaja(C.turnoAbierto().id).efectivo);
@@ -112,7 +112,7 @@ export default [
     celular: true,
     async correr(a) {
       await a.abrir('#caja');
-      await a.tocar('Anotar entrada');
+      await a.tocar('Poner dinero');
       await a.llenar('#monto', '20');
       await a.tocar('Sencillo para el vuelto', '.modal');
       await a.tocar('Guardar', '.modal__pie');

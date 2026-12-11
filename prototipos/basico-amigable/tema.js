@@ -7,7 +7,8 @@
    - la nota del gato: qué es la pantalla, para qué le sirve y cómo se usa,
      corta, que se cierra con «Entendido» y vuelve con el botón «?»;
    - la entrada suave de cada pantalla y una celebración corta cuando algo
-     sale bien. Con «reducir movimiento» no se mueve nada. */
+     sale bien. Con «reducir movimiento» no se mueve nada;
+   - sonidos cortos y suaves, que se silencian desde la franja de arriba. */
 
 (function () {
   'use strict';
@@ -48,7 +49,7 @@
       ? {
         titulo: `${saludo()}. Esta es su caja`,
         texto: 'Le dice cuánto efectivo debe tener ahora. Al cerrar, sabrá si le falta o le sobra.',
-        pasos: ['Venda como siempre: el efectivo se suma solo.', 'Si mete o saca dinero que no es una venta, anótelo con su motivo.', 'Al cerrar, cuente el efectivo y vea si cuadra.'],
+        pasos: ['Venda como siempre: el efectivo se suma solo.', 'Si pone o saca dinero para otra cosa, anótelo con «Poner dinero» o «Sacar dinero».', 'Al cerrar, cuente el efectivo y vea si cuadra.'],
       }
       : {
         titulo: `${saludo()}. Empiece por abrir su caja`,
@@ -67,13 +68,13 @@
     }),
     'gastos/detalle': () => ({
       titulo: 'El detalle de un pago',
-      texto: 'Revise lo que anotó. Si se equivocó, anúlelo con su motivo: no se borra, queda la nota de lo que pasó.',
+      texto: 'Revise lo que anotó. Si se equivocó, puede anularlo: no se borra, queda anotado.',
       pasos: null,
     }),
     productos: () => ({
       titulo: 'Lo que usted vende',
       texto: 'Lo que está aquí aparece al vender. Si anota cuánto le cuesta, sabrá cuánto gana.',
-      pasos: ['Toque «Nuevo producto», o cargue su lista desde Excel.', 'Ponga el nombre y el precio. El costo y el código, si los tiene.', 'Si deja de venderlo, desactívelo: sus ventas pasadas lo siguen nombrando.'],
+      pasos: ['Toque «Nuevo producto», o cargue su lista desde Excel.', 'Ponga el nombre y el precio. El costo y el código, si los tiene.', 'Si deja de venderlo un tiempo, póngalo en pausa.'],
     }),
     'productos/detalle': () => ({
       titulo: 'La ficha de un producto',
@@ -201,6 +202,73 @@
     });
   }
 
+  // ---------- Los sonidos: cortos, suaves y nunca la única señal ----------
+  // Se generan en el navegador (sin archivos). Solo suenan después de un toque
+  // de la persona, y se apagan con el botón de la franja de arriba.
+  window.ICONOS['volume-2'] = '<path d="M11 4.702a.705.705 0 0 0-1.203-.498L6.413 7.587A1.4 1.4 0 0 1 5.416 8H3a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h2.416a1.4 1.4 0 0 1 .997.413l3.383 3.384A.705.705 0 0 0 11 19.298z"/><path d="M16 9a5 5 0 0 1 0 6"/><path d="M19.364 18.364a9 9 0 0 0 0-12.728"/>';
+  window.ICONOS['volume-x'] = '<path d="M11 4.702a.705.705 0 0 0-1.203-.498L6.413 7.587A1.4 1.4 0 0 1 5.416 8H3a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h2.416a1.4 1.4 0 0 1 .997.413l3.383 3.384A.705.705 0 0 0 11 19.298z"/><line x1="22" x2="16" y1="9" y2="15"/><line x1="16" x2="22" y1="9" y2="15"/>';
+  const LLAVE_SONIDO = 'coddvisor-basico-amigable-sonido';
+  let conSonido = true;
+  try { conSonido = localStorage.getItem(LLAVE_SONIDO) !== 'no'; } catch { /* sin almacén */ }
+  let audio = null;
+  function nota(frecuencia, inicio, duracion, volumen, forma) {
+    const o = audio.createOscillator();
+    const g = audio.createGain();
+    o.type = forma || 'sine';
+    o.frequency.value = frecuencia;
+    const t = audio.currentTime + inicio;
+    g.gain.setValueAtTime(0, t);
+    g.gain.linearRampToValueAtTime(volumen, t + 0.01);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + duracion);
+    o.connect(g).connect(audio.destination);
+    o.start(t);
+    o.stop(t + duracion + 0.02);
+  }
+  const SONIDOS = {
+    exito: () => { nota(784, 0, 0.16, 0.07); nota(1046.5, 0.09, 0.22, 0.07); },
+    anotado: () => nota(660, 0, 0.1, 0.05),
+    falta: () => { nota(330, 0, 0.12, 0.05, 'triangle'); nota(262, 0.1, 0.16, 0.05, 'triangle'); },
+    toque: () => nota(1400, 0, 0.03, 0.015),
+  };
+  function sonar(cual) {
+    if (!conSonido) return;
+    try {
+      if (!audio) audio = new (window.AudioContext || window.webkitAudioContext)();
+      if (audio.state === 'suspended') audio.resume();
+      SONIDOS[cual]();
+    } catch { /* el navegador no deja sonar: sigue en silencio */ }
+  }
+  function botonSonido() {
+    const acciones = document.querySelector('.prueba__acciones');
+    const b = document.createElement('button');
+    b.className = 'btn-ico';
+    const pintar = () => {
+      b.innerHTML = icono(conSonido ? 'volume-2' : 'volume-x');
+      b.setAttribute('aria-label', conSonido ? 'Silenciar los sonidos' : 'Prender los sonidos');
+      b.title = b.getAttribute('aria-label');
+    };
+    b.onclick = () => {
+      conSonido = !conSonido;
+      try { localStorage.setItem(LLAVE_SONIDO, conSonido ? 'si' : 'no'); } catch { /* sin almacén */ }
+      pintar();
+      sonar('anotado');
+    };
+    pintar();
+    acciones.insertBefore(b, acciones.querySelector('[data-accion="tema"]'));
+  }
+  // Un dato que falta: cada vez que aparece un mensaje de error en un campo.
+  function oirErrores(raiz) {
+    new MutationObserver((cambios) => {
+      for (const c of cambios) {
+        if (c.type === 'attributes' && c.target.classList.contains('campo__error') && !c.target.hidden) return sonar('falta');
+      }
+    }).observe(raiz, { attributes: true, attributeFilter: ['hidden'], subtree: true });
+  }
+  // Elegir una ficha u opción: un clic casi imperceptible.
+  document.addEventListener('click', (e) => {
+    if (e.target.closest('.ficha, .segmento button, .interruptor')) sonar('toque');
+  });
+
   // Una celebración corta, con los colores de la marca, solo cuando algo sale bien de verdad.
   const FIESTA = /cuadra|ya está a la venta|Caja abierta|se cargaron/i;
   const COLORES = ['--palette-amber', '--palette-sky', '--palette-green-300', '--palette-royal-blue', '--palette-yellow-200'];
@@ -223,13 +291,20 @@
   const avisar = C.avisar;
   C.avisar = function (texto) {
     avisar(texto);
-    if (FIESTA.test(texto)) confeti();
+    if (FIESTA.test(texto)) {
+      confeti();
+      sonar('exito');
+    } else {
+      sonar('anotado');
+    }
   };
 
   const arrancar = C.arrancar;
   C.arrancar = function () {
     arrancar();
     document.querySelector('.prueba__marca').textContent = 'Maqueta del Básico sin RUC, versión amigable';
+    botonSonido();
+    oirErrores(document.querySelector('#marco'));
     GATO.claro = document.querySelector('.lateral__negocio .logo-claro').src;
     GATO.oscuro = document.querySelector('.lateral__negocio .logo-oscuro').src;
     const contenido = document.querySelector('.contenido');

@@ -17,7 +17,7 @@
   }
 
   function ganancia(p) {
-    if (p.costo == null) return '<span class="insignia insignia--ojo">Sin costo</span>';
+    if (p.costo == null) return '<span class="insignia insignia--ojo">Costo por anotar</span>';
     const g = p.precio - p.costo;
     return `<span class="texto-suave">Gana ${C.soles(g)}</span>`;
   }
@@ -38,7 +38,7 @@
         <label class="campo buscador"><span hidden>Buscar</span>${C.icono('search')}<input type="search" data-buscar placeholder="Busque por nombre o código" value="${C.esc(filtro.texto)}" autocomplete="off"></label>
         <div class="segmento" role="group" aria-label="Cuáles">
           <button data-ver="activo" aria-pressed="${filtro.ver === 'activo'}">A la venta</button>
-          <button data-ver="inactivo" aria-pressed="${filtro.ver === 'inactivo'}">Desactivados</button>
+          <button data-ver="inactivo" aria-pressed="${filtro.ver === 'inactivo'}">En pausa</button>
         </div>
       </div>
       <div class="fichas" role="group" aria-label="Categoría">
@@ -61,8 +61,8 @@
           <span class="fila__texto"><strong>${C.esc(p.nombre)}</strong><span>${C.esc(p.categoria || 'Sin categoría')}${p.codigo ? `, código ${C.esc(p.codigo)}` : ''}</span></span>
           <span class="fila__fin"><span class="monto">${C.soles(p.precio)}</span>${ganancia(p)}</span>
         </a>`).join('') || (filtro.ver === 'inactivo' && !t && !filtro.categoria
-          ? C.vacio({ icono: 'package', titulo: 'No hay productos desactivados', texto: 'Un producto que ya no vende se desactiva: deja de salir al vender y sus ventas pasadas lo siguen nombrando.' })
-          : C.vacio({ icono: 'search', titulo: 'No hay productos que coincidan', texto: 'Pruebe con otra palabra o cree el producto.', accion: { texto: 'Nuevo producto', ruta: '#productos/nuevo' } }));
+          ? C.vacio({ icono: 'package', titulo: 'No tiene productos en pausa', texto: 'Si deja de vender algo por un tiempo, póngalo en pausa: no sale al vender y lo puede volver a vender cuando quiera.' })
+          : C.vacio({ icono: 'search', titulo: 'No lo encontramos', texto: 'Pruebe con otra palabra, o agréguelo como producto nuevo.', accion: { texto: 'Nuevo producto', ruta: '#productos/nuevo' } }));
     }
     pintarFilas();
     el.querySelector('[data-buscar]').oninput = (e) => { filtro.texto = e.target.value; pintarFilas(); };
@@ -81,7 +81,7 @@
   function ficha(el, id) {
     const p = id ? C.buscar('productos', id) : null;
     if (id && (!p || p.estado === 'eliminado')) {
-      el.innerHTML = `<div class="pagina">${C.vacio({ icono: 'package', titulo: 'No encontramos este producto', accion: { texto: 'Ver productos', ruta: '#productos' } })}</div>`;
+      el.innerHTML = `<div class="pagina">${C.vacio({ icono: 'package', titulo: 'Este producto ya no está', accion: { texto: 'Ver productos', ruta: '#productos' } })}</div>`;
       return;
     }
     const desde = C.inicioDelDia(Date.now()) - 29 * 86400000;
@@ -98,11 +98,11 @@
     el.innerHTML = `<div class="pagina pagina--angosta">
       <a class="volver" href="#productos">${C.icono('arrow-left')}Productos</a>
       <div class="cabeza">
-        <div class="cabeza__titulo"><h1>${p ? C.esc(p.nombre) : 'Nuevo producto'}</h1>${p && p.estado === 'inactivo' ? '<span class="cabeza__sub">Desactivado: no sale al vender</span>' : ''}</div>
+        <div class="cabeza__titulo"><h1>${p ? C.esc(p.nombre) : 'Nuevo producto'}</h1>${p && p.estado === 'inactivo' ? '<span class="cabeza__sub">En pausa: no sale al vender</span>' : ''}</div>
       </div>
       ${p ? `<div class="rejilla">
-        <div class="tarjeta">${C.cifra({ etiqueta: 'Vendió en 30 días', valor: `${unidades}`, nota: unidades === 1 ? 'unidad' : 'unidades' })}</div>
-        <div class="tarjeta">${C.cifra({ etiqueta: 'Cobró por él en 30 días', valor: C.soles(cobrado) })}</div>
+        <div class="tarjeta">${C.cifra({ etiqueta: 'Vendió en los últimos 30 días', valor: `${unidades}`, nota: unidades === 1 ? 'unidad' : 'unidades' })}</div>
+        <div class="tarjeta">${C.cifra({ etiqueta: 'Lo que cobró por él en 30 días', valor: C.soles(cobrado) })}</div>
       </div>` : ''}
       <form class="tarjeta" novalidate>
         <div class="formulario">
@@ -117,8 +117,8 @@
         <button class="btn btn-1 btn-ancho" type="submit">${p ? 'Guardar cambios' : 'Crear producto'}</button>
       </form>
       ${p ? `<div class="cabeza__acciones">
-        <button class="btn btn-3" data-accion="activar">${p.estado === 'activo' ? `${C.icono('ban')}Desactivar` : `${C.icono('undo')}Volver a vender`}</button>
-        <button class="btn btn-3" data-accion="eliminar">${C.icono('x')}Eliminar</button>
+        <button class="btn btn-3" data-accion="activar">${p.estado === 'activo' ? `${C.icono('ban')}Poner en pausa` : `${C.icono('undo')}Volver a vender`}</button>
+        <button class="btn btn-3" data-accion="eliminar">${C.icono('x')}Quitar de la lista</button>
       </div>` : ''}
     </div>`;
 
@@ -131,9 +131,9 @@
         const g = precio - costo;
         nota.innerHTML = g >= 0
           ? `Gana ${C.soles(g)} por unidad (${Math.round((g / precio) * 100)} % del precio).`
-          : `<span class="campo__error">Lo vende a menos de lo que le cuesta: pierde ${C.soles(-g)} por unidad.</span>`;
+          : `<span class="campo__error">Ojo: así lo vende a menos de lo que le cuesta y pierde ${C.soles(-g)} por unidad.</span>`;
       } else {
-        nota.textContent = 'Con lo que le cuesta, los reportes le dicen cuánto gana.';
+        nota.textContent = 'Si anota cuánto le cuesta, sabrá cuánto gana con cada venta.';
       }
     };
     form.querySelector('#precio').oninput = verGanancia;
@@ -154,7 +154,7 @@
       if (!precio) return mal('Escriba el precio de venta, por ejemplo 4.50.');
       if (costoTexto && costo === null) return mal('Escriba el costo como un monto, por ejemplo 3.80, o déjelo vacío.');
       const otro = codigoRepetido(codigo, p && p.id);
-      if (otro) return mal(`El código ${codigo} ya lo tiene «${otro.nombre}». Revise el código antes de guardar.`); // RF-CAT-05
+      if (otro) return mal(`El código ${codigo} ya lo tiene «${otro.nombre}». Revíselo antes de guardar.`); // RF-CAT-05
       const guardado = C.guardar('productos', Object.assign({}, p || { estado: 'activo' }, { nombre, precio, costo, categoria: form.querySelector('#categoria').value.trim() || null, codigo }));
       C.avisar(p ? 'Cambios guardados' : `«${guardado.nombre}» ya está a la venta`);
       C.ir('#productos');
@@ -164,14 +164,14 @@
       el.querySelector('[data-accion="activar"]').onclick = () => {
         const activo = p.estado === 'activo';
         C.guardar('productos', Object.assign({}, p, { estado: activo ? 'inactivo' : 'activo' }));
-        C.avisar(activo ? 'Desactivado: ya no sale al vender' : 'Otra vez a la venta');
+        C.avisar(activo ? 'En pausa: ya no sale al vender' : 'Otra vez a la venta');
         C.repintar();
       };
       el.querySelector('[data-accion="eliminar"]').onclick = async () => {
-        const si = await C.confirmar({ titulo: 'Eliminar el producto', texto: `«${p.nombre}» deja de verse en Productos y al vender. Las ventas pasadas lo siguen nombrando. Si solo deja de venderlo por un tiempo, mejor desactívelo.`, si: 'Eliminar', peligro: true });
+        const si = await C.confirmar({ titulo: '¿Quitarlo de su lista?', texto: `«${p.nombre}» ya no se verá en Productos ni al vender. Sus ventas pasadas lo siguen nombrando. Si solo deja de venderlo un tiempo, mejor póngalo en pausa.`, si: 'Quitar', peligro: true });
         if (!si) return;
         C.guardar('productos', Object.assign({}, p, { estado: 'eliminado' }));
-        C.avisar('Producto eliminado');
+        C.avisar('Listo, ya no está en su lista');
         C.ir('#productos');
       };
     }
@@ -242,17 +242,17 @@
       leido = leerHoja(hoja.value);
       const r = m.el.querySelector('[data-resultado]');
       if (!leido.filas.length && !leido.errores.length) {
-        r.innerHTML = `<div class="aviso aviso--ojo">${C.icono('alert')}<span>No hay filas para revisar.</span></div>`;
+        r.innerHTML = `<div class="aviso aviso--ojo">${C.icono('alert')}<span>Pegue primero las filas de su hoja.</span></div>`;
         return;
       }
       if (leido.errores.length) {
-        r.innerHTML = `<div class="aviso aviso--mal">${C.icono('alert')}<span><strong>Corrija ${leido.errores.length === 1 ? 'esta fila' : `estas ${leido.errores.length} filas`} y vuelva a revisar. No se guardó nada.</strong><br>${leido.errores.map(C.esc).join('<br>')}</span></div>`;
+        r.innerHTML = `<div class="aviso aviso--mal">${C.icono('alert')}<span><strong>Revise ${leido.errores.length === 1 ? 'esta fila' : `estas ${leido.errores.length} filas`} y vuelva a probar. Todavía no se guardó nada.</strong><br>${leido.errores.map(C.esc).join('<br>')}</span></div>`;
         pie('Revisar', revisar);
         return;
       }
       const existentes = C.lista('productos');
       const cambian = leido.filas.filter((f) => existentes.some((p) => p.nombre.toLowerCase() === f.nombre.toLowerCase() || (f.codigo && p.codigo === f.codigo))).length;
-      r.innerHTML = `<div class="aviso aviso--bien">${C.icono('circle-check')}<span>Todo está bien: ${leido.filas.length - cambian} productos nuevos${cambian ? ` y ${cambian} que ya tenía, con sus datos al día` : ''}.</span></div>`;
+      r.innerHTML = `<div class="aviso aviso--bien">${C.icono('circle-check')}<span>Todo se ve bien: ${leido.filas.length - cambian} productos nuevos${cambian ? ` y ${cambian} que ya tenía, con sus datos al día` : ''}.</span></div>`;
       pie('Guardar los productos', guardarHoja);
     }
 

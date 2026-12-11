@@ -31,7 +31,7 @@
             <span class="cabeza__titulo"><h2>Llevar la caja</h2><span class="cabeza__sub">${lleva ? 'Prendida' : 'Apagada'}</span></span>
             <input type="checkbox" role="switch" data-regla="llevar-caja" ${lleva ? 'checked' : ''} ${traba ? 'disabled' : ''} aria-describedby="caja-ayuda">
           </label>
-          <p id="caja-ayuda" class="texto-suave">Prendida, abre la caja cada día con su fondo, anota lo que entra y sale, y al cerrar ve si cuadra. Apagada, vende de frente sin abrir nada, y lo cobrado lo ve por día y por medio de cobro en Reportes. De fábrica viene prendida. ${C.propuesta('Si la caja viene prendida o apagada de fábrica está por decidir (RF-CAJ-07).')}</p>
+          <p id="caja-ayuda" class="texto-suave">Prendida, abre la caja cada día con su sencillo, anota lo que pone y saca, y al cerrar ve si cuadra. Apagada, vende de frente sin abrir nada, y lo cobrado lo ve por día y por medio de cobro en Informes. De fábrica viene prendida. ${C.propuesta('Si la caja viene prendida o apagada de fábrica está por decidir (RF-CAJ-07).')}</p>
           ${traba ? `<div class="aviso aviso--ojo">${C.icono('lock')}<span>Tiene una caja abierta. Para apagarla, primero ciérrela.</span><a class="btn btn-2 btn-chico" href="#caja">Ir a la caja</a></div>` : ''}
           ${lleva ? `<p class="texto-suave">Al cerrar, se acepta una diferencia de hasta ${C.soles(C.regla('tolerancia-caja'))} en efectivo.</p>` : ''}
           <div class="desglose">
@@ -47,7 +47,7 @@
         const si = await C.confirmar({
           titulo: valor ? 'Prender la caja' : 'Apagar la caja',
           texto: valor
-            ? 'Desde ahora, antes de vender abrirá la caja con su fondo. Las ventas de antes siguen como estaban.'
+            ? 'Desde ahora, antes de vender abrirá la caja con su sencillo. Las ventas de antes siguen como estaban.'
             : 'Desde ahora venderá sin abrir la caja, y la Caja sale del menú. Las cajas de antes siguen como estaban.',
           si: valor ? 'Prender' : 'Apagar',
         });
