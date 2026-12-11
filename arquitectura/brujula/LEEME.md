@@ -63,7 +63,9 @@ que nunca digan cosas distintas.
    privadas (`notas.json`) no viven en el repositorio: se quedan en el
    artefacto y la página las sigue mostrando.
 
-La portada de `pagina.html` (la misión, el embudo con los planes y las tres
-cifras) está escrita en ese archivo. Si cambian la misión (sección 3), los
-planes (sección 13) o esas cifras (secciones 14 y 15), cámbiela en la misma
-solicitud.
+La portada no se escribe a mano. La misión sale de la cita de la sección 3 y
+los planes, de la tabla 13.2. Lo único aparte es `portada.json`: quién llega
+a cada plan y las tres cifras grandes, cada una con la sección que la
+sostiene. Si una cifra ya no está en su sección, o la tabla cambia de planes,
+el comando se detiene y la prueba de `herramientas/brujula-pagina.test.ts`
+falla: un dato vive en un solo lugar, como pedía Codd (sección 3).

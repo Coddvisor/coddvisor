@@ -1,5 +1,14 @@
+import { readdirSync, readFileSync } from "node:fs";
+import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import { anclaDe, armarSecciones, contarSellos, leerCambios } from "./brujula-pagina.ts";
+import {
+  anclaDe,
+  armarPortada,
+  armarSecciones,
+  contarSellos,
+  leerCambios,
+  listarPendientes,
+} from "./brujula-pagina.ts";
 
 const REPO = "https://github.com/ejemplo/repo";
 
@@ -82,5 +91,89 @@ describe("los cambios", () => {
       { fecha: "2026-12-12", resumen: "Se decide el costo del gratis" },
       { fecha: "2026-12-11", resumen: "La brújula" },
     ]);
+  });
+});
+
+describe("la portada sale de la brújula", () => {
+  const secs = armarSecciones(
+    [
+      seccion(
+        "03",
+        "Mision",
+        "### La misión\n\n[DECIDIDO]\n\n> **Que sepa cuánto gana.**\n> Y crezca.\n\nTexto.",
+      ),
+      seccion(
+        "13",
+        "Ingresos",
+        "### 13.2 Los planes\n\n| | **Básico** | **Emprende** |\n|---|---|---|\n| Precio al mes, con IGV | **S/ 0** | **S/ 1.049,90** |\n| Cajas vendiendo a la vez | 1 | 2 |\n| Sedes | 1 | 1 |\n\n### 13.3 Otra",
+      ),
+      seccion("14", "Numeros", "Hacen falta unos 11.000 activos y unos 550 pagantes."),
+    ],
+    REPO,
+  );
+  const fuente = {
+    publico: { Básico: "Sin RUC", Emprende: "Sale del RUS" },
+    cifras: [{ valor: "11.000", texto: "activos", seccion: 14 }],
+    nota: "Nota",
+  };
+
+  it("lee la misión de su cita y los planes de su tabla, con el precio como número", () => {
+    const { portada, errores } = armarPortada(secs, fuente);
+    expect(errores).toEqual([]);
+    expect(portada.mision).toBe("Que sepa cuánto gana. Y crezca.");
+    expect(portada.planes).toEqual([
+      { plan: "Básico", precio: 0, cajas: "1", sedes: "1", publico: "Sin RUC" },
+      { plan: "Emprende", precio: 1049.9, cajas: "2", sedes: "1", publico: "Sale del RUS" },
+    ]);
+  });
+
+  it("avisa si una cifra ya no está en su sección, sin confundir 55 con 550", () => {
+    const { errores } = armarPortada(secs, {
+      ...fuente,
+      cifras: [{ valor: "55", texto: "pagantes", seccion: 14 }],
+    });
+    expect(errores).toEqual(["La cifra 55 («pagantes») ya no aparece en la sección 14."]);
+  });
+
+  it("avisa si la tabla y las etiquetas de los planes no coinciden", () => {
+    const { errores } = armarPortada(secs, { ...fuente, publico: { Básico: "x", Pro: "y" } });
+    expect(errores).toContain("portada.json no dice quién llega al plan Emprende.");
+    expect(errores).toContain("portada.json nombra el plan Pro, que la tabla 13.2 ya no tiene.");
+  });
+
+  it("la portada de verdad coincide con la brújula de verdad", () => {
+    const carpeta = join(import.meta.dirname, "..", "arquitectura", "brujula");
+    const archivos = readdirSync(carpeta)
+      .filter((n) => n.endsWith(".md"))
+      .map((nombre) => ({ nombre, texto: readFileSync(join(carpeta, nombre), "utf8") }));
+    const fuenteReal = JSON.parse(readFileSync(join(carpeta, "portada.json"), "utf8"));
+    expect(armarPortada(armarSecciones(archivos, REPO), fuenteReal).errores).toEqual([]);
+  });
+});
+
+describe("lo que falta decidir", () => {
+  it("lista cada párrafo, viñeta o fila con [ABIERTO], en texto llano", () => {
+    const [s] = armarSecciones(
+      [
+        seccion(
+          "21",
+          "Abiertas",
+          "Párrafo [DECIDIDO].\n\n- El **costo** del gratis [ABIERTO: A1]\n- Otra cosa [DECIDIDO]\n\n| Tema | Estado |\n|---|---|\n| Voz | [ABIERTO] |",
+        ),
+      ],
+      REPO,
+    );
+    expect(listarPendientes(s ? [s] : [])).toEqual([
+      { seccion: "s21", numero: 21, texto: "El costo del gratis [ABIERTO: A1]" },
+      { seccion: "s21", numero: 21, texto: "Voz [ABIERTO]" },
+    ]);
+  });
+
+  it("al recortar un texto largo, guarda entero el sello", () => {
+    const largo = `${"palabra ".repeat(60)}[ABIERTO: el costo del gratis] y algo más.`;
+    const [s] = armarSecciones([seccion("21", "Abiertas", largo)], REPO);
+    const [p] = listarPendientes(s ? [s] : [], 120);
+    expect(p?.texto).toContain("[ABIERTO: el costo del gratis]");
+    expect(p?.texto.length).toBeLessThanOrEqual(120);
   });
 });
