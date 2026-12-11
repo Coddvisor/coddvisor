@@ -574,6 +574,9 @@
     document.querySelector('.prueba__marca').textContent = 'Maqueta del Básico sin RUC, versión amigable';
     botonSonido();
     ponerDiseno();
+    // El logo como en la web: el gato naranja y «coddvisor» en blanco, sobre
+    // cobalto (la marca pide el gato ámbar sobre fondo oscuro).
+    document.querySelector('.lateral').insertAdjacentHTML('afterbegin', '<a class="lateral__marca" href="#vender"><img src="../../marca/logo/coddvisor-logotipo-horizontal-fondo-oscuro.svg" alt="Coddvisor"></a>');
     marcarSeccion();
     window.addEventListener('hashchange', marcarSeccion);
     oirErrores(document.querySelector('#marco'));

@@ -71,6 +71,9 @@ Lo pulcro de la maqueta original (blanco, bordes finos, Geist, un solo botón
   la alerta y el texto en la tinta de siempre; el error de un campo lleva su
   «!»; y el aviso que flota es una tarjeta blanca con su ícono verde.
 - **El menú** con el color suave de cada sección en la elegida.
+- **El logo como en la web:** arriba del menú, una franja cobalto con el gato
+  naranja y «coddvisor» en blanco, que es como la marca pide el logo sobre
+  fondo oscuro. Debajo, el nombre del negocio.
 
 En la franja de arriba, «Diseño» cambia entre cuatro variantes limpias:
 
