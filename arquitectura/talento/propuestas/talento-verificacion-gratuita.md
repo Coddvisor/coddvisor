@@ -91,6 +91,20 @@ Cómo se revisa cada uno, sin guardar de más:
 
 ### La Ficha RUC, obligatoria
 
+**Aclarado el 11-dic-2026, al especificar R14** (`../rondas/r14-verificar-el-negocio/`):
+
+- la Ficha **solo se sube** en Mi negocio, y ya no se envía por correo a una
+  dirección de un solo uso, porque lo que prueba que es real es la firma de
+  SUNAT dentro del PDF;
+- la sube el dueño o quien tiene permiso para publicar;
+- el cargo de quien abre el negocio entra al sistema real, y el primer aviso de
+  un cargo de apoyo no se aprueba sin la Ficha;
+- una persona del equipo puede extender el plazo, con su motivo;
+- el plazo corre desde que el negocio nace.
+
+Lo que sigue en esta sección y en «Con RUC», arriba, sobre el correo, se lee
+con este cambio.
+
 Decidido el 10-dic-2026, al revisar esta propuesta después de #333: **todo
 negocio con RUC envía su Ficha RUC, y tiene un mes para hacerlo.** La firma con
 DNI electrónico sigue siendo opcional, porque solo la tiene una minoría.
@@ -238,6 +252,8 @@ envía sigue pasando por el equipo.
 | Que un negocio del Nuevo RUS baja su Ficha RUC igual que los demás | Bajar la Ficha de un RUC del Nuevo RUS |
 | El texto del DS 016-2024-JUS sobre datos sensibles y la inscripción del banco de datos | El texto oficial en El Peruano |
 
-Cuando se apruebe, los requerimientos se escriben en
-[RF-TAL.md](../RF-TAL.md), con sus casos, y se construye en una ronda con su
-plan, como cualquier parte de Talento.
+La Ficha RUC obligatoria es RF-TAL-26, en [RF-TAL.md](../RF-TAL.md), y la
+construye la ronda R14 ([rondas/r14-verificar-el-negocio](../rondas/r14-verificar-el-negocio/especificacion.md)).
+La firma con DNI electrónico y las señales sin RUC tendrán sus requerimientos
+cuando entren a una ola: la firma, en una ronda propia; las señales, cuando se
+abra el camino sin RUC.
