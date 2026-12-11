@@ -802,7 +802,7 @@ $function$
 ;
 
 -- Si la persona del equipo abierta por portero.abrir_equipo tiene hoy un rol que ve esa parte del panel (cifras, cola o quienes). Sin persona abierta, falso: falla cerrado.
--- dueño: coddvisor_puertas_identidad; la ejecutan: coddvisor_app, coddvisor_puertas_empleo
+-- dueño: coddvisor_puertas_identidad; la ejecutan: coddvisor_puertas_empleo
 CREATE OR REPLACE FUNCTION identidad.equipo_puede(p_parte text)
  RETURNS boolean
  LANGUAGE sql
@@ -819,12 +819,12 @@ AS $function$
         and e.vigente_desde <= pg_catalog.now()
         and (e.vigente_hasta is null or pg_catalog.now() < e.vigente_hasta)
         and r.estado = 'activo'
-        and r.vigente_desde <= current_date
-        and (r.vigente_hasta is null or current_date < r.vigente_hasta)
+        and r.vigente_desde <= pg_catalog.now()
+        and (r.vigente_hasta is null or pg_catalog.now() < r.vigente_hasta)
         and p.estado = 'activo'
         and p.parte = p_parte
-        and p.vigente_desde <= current_date
-        and (p.vigente_hasta is null or current_date < p.vigente_hasta)
+        and p.vigente_desde <= pg_catalog.now()
+        and (p.vigente_hasta is null or pg_catalog.now() < p.vigente_hasta)
       limit 1
     ), false)
   $function$
