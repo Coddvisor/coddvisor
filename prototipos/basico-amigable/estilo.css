@@ -88,6 +88,8 @@ button, input, select, textarea { font: inherit; color: inherit; }
 [data-color="rojo"] { --t-fondo: var(--rojo-fondo); --t-tinta: var(--rojo-tinta); }
 [data-color="amarillo"] { --t-fondo: var(--amarillo-fondo); --t-tinta: var(--amarillo-tinta); }
 [data-color="pizarra"] { --t-fondo: var(--pizarra-fondo); --t-tinta: var(--pizarra-tinta); }
+[data-color="cobalto"] { --t-fondo: var(--palette-night-50); --t-tinta: var(--palette-cobalt); }
+[data-tema="oscuro"] [data-color="cobalto"] { --t-fondo: var(--palette-night-800); --t-tinta: var(--palette-night-50); }
 
 /* ---------- La franja de la maqueta (no es del sistema) ---------- */
 .prueba {
@@ -104,6 +106,8 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .prueba .segmento button { color: var(--palette-white); }
 .prueba .segmento button[aria-pressed="true"] { background: var(--palette-white); color: var(--palette-cobalt); box-shadow: none; }
 .prueba .btn { --b-fondo: var(--palette-ice); --b-tinta: var(--palette-royal-blue); }
+.prueba__diseno { display: inline-flex; align-items: center; gap: var(--space-2); }
+.prueba__diseno select { height: var(--size-control-sm); padding: 0 var(--space-2); border-radius: var(--radius-button); border: 1px solid var(--palette-night-700); background: var(--palette-night-800); color: var(--palette-white); }
 
 /* ---------- El marco: computadora o celular ---------- */
 #escenario { flex: 1; min-height: 0; display: flex; justify-content: center; }

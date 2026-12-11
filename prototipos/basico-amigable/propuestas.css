@@ -1,0 +1,228 @@
+/* Coddvisor, maqueta del Básico sin RUC, versión amigable: ocho propuestas de diseño.
+   Se eligen en la franja de arriba («Diseño»). Todas usan solo la paleta de
+   Coddvisor, sin fondos grises ni oscuros, y cambian solo cómo se ve: las
+   pantallas, los datos y las ayudas son los mismos. Valen para el modo claro;
+   en el oscuro manda el diseño sobrio de estilo.css.
+   tema.js pone en <html> data-propuesta (1 a 8) y data-seccion (el color de
+   la pantalla que se ve). */
+
+/* El color de la sección de la pantalla, para los diseños que lo usan */
+html[data-seccion="ambar"] { --sec-fondo: var(--ambar-fondo); --sec-tinta: var(--ambar-tinta); --sec-vivo: var(--palette-amber); }
+html[data-seccion="verde"] { --sec-fondo: var(--verde-fondo); --sec-tinta: var(--verde-tinta); --sec-vivo: var(--palette-green-300); }
+html[data-seccion="azul"] { --sec-fondo: var(--azul-fondo); --sec-tinta: var(--azul-tinta); --sec-vivo: var(--palette-royal-blue); }
+html[data-seccion="celeste"] { --sec-fondo: var(--celeste-fondo); --sec-tinta: var(--celeste-tinta); --sec-vivo: var(--palette-sky); }
+html[data-seccion="rojo"] { --sec-fondo: var(--rojo-fondo); --sec-tinta: var(--rojo-tinta); --sec-vivo: var(--palette-red-200); }
+html[data-seccion="amarillo"] { --sec-fondo: var(--amarillo-fondo); --sec-tinta: var(--amarillo-tinta); --sec-vivo: var(--palette-yellow-200); }
+html[data-seccion="cobalto"] { --sec-fondo: var(--palette-night-50); --sec-tinta: var(--palette-cobalt); --sec-vivo: var(--palette-royal-blue); }
+
+/* ==========================================================================
+   1. Cielo de la mañana
+   La idea: abrir la tienda a primera hora, con el cielo limpio. Fondo hielo que
+   se aclara hacia abajo, una ola celeste suave arriba de cada pantalla y
+   tarjetas blancas con borde celeste. Lo propio: la ola.
+   ========================================================================== */
+[data-tema="claro"][data-propuesta="1"] {
+  --fondo: var(--palette-white);
+  --borde: var(--palette-sky-light);
+  --suave: var(--palette-ice);
+  --redondo: 1.5rem;
+}
+[data-tema="claro"][data-propuesta="1"] .contenido {
+  background:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1200 120' preserveAspectRatio='none'%3E%3Cpath d='M0 0h1200v70c-200 40-400 40-600 0S200 30 0 70z' fill='%23bfe8fc'/%3E%3C/svg%3E") top / 100% 7rem no-repeat local,
+    linear-gradient(var(--palette-ice), var(--palette-white) 26rem) local;
+}
+[data-tema="claro"][data-propuesta="1"] .lateral { background: var(--palette-white); border-right-color: var(--palette-sky-light); }
+[data-tema="claro"][data-propuesta="1"] .lateral__item[aria-current="page"] { background: var(--palette-ice); box-shadow: inset 3px 0 0 var(--palette-sky); }
+[data-tema="claro"][data-propuesta="1"] .seccion-ico { border-radius: var(--radius-pill); background: var(--palette-white); box-shadow: 0 0 0 1px var(--palette-sky-light); }
+[data-tema="claro"][data-propuesta="1"] .tarjeta,
+[data-tema="claro"][data-propuesta="1"] .pasos,
+[data-tema="claro"][data-propuesta="1"] .nota { box-shadow: 0 8px 24px -16px color-mix(in srgb, var(--palette-sky-deep) 45%, transparent); }
+[data-tema="claro"][data-propuesta="1"] .ficha[aria-pressed="true"] { background: var(--palette-sky-deep); border-color: var(--palette-sky-deep); color: var(--palette-white); }
+
+/* ==========================================================================
+   2. Cobalto y ámbar
+   La idea: la marca en grande. El menú en cobalto, con el gato ámbar, y el
+   resto en blanco. Lo propio: una raya ámbar corta bajo cada título, como la
+   firma de Coddvisor.
+   ========================================================================== */
+[data-tema="claro"][data-propuesta="2"] { --fondo: var(--palette-white); --suave: var(--palette-night-50); }
+[data-tema="claro"][data-propuesta="2"] .lateral { background: var(--palette-cobalt); border-right: 0; }
+[data-tema="claro"][data-propuesta="2"] .lateral .logo-claro { display: none; }
+[data-tema="claro"][data-propuesta="2"] .lateral .logo-oscuro { display: block; }
+[data-tema="claro"][data-propuesta="2"] .lateral__negocio strong { color: var(--palette-white); }
+[data-tema="claro"][data-propuesta="2"] .lateral__negocio span { color: var(--palette-night-300); }
+[data-tema="claro"][data-propuesta="2"] .lateral__item { color: var(--palette-night-300); }
+[data-tema="claro"][data-propuesta="2"] .lateral__item .ic { background: var(--palette-night-800); color: var(--palette-white); }
+[data-tema="claro"][data-propuesta="2"] .lateral__item:hover { background: var(--palette-night-800); color: var(--palette-white); }
+[data-tema="claro"][data-propuesta="2"] .lateral__item[aria-current="page"] { background: var(--palette-night-800); color: var(--palette-white); box-shadow: inset 3px 0 0 var(--palette-amber); }
+[data-tema="claro"][data-propuesta="2"] .lateral__item[aria-current="page"] .ic { background: var(--palette-amber); color: var(--palette-cobalt); box-shadow: none; }
+[data-tema="claro"][data-propuesta="2"] .cabeza__titulo::after { content: ""; width: 2.5rem; height: 3px; border-radius: var(--radius-pill); background: var(--palette-amber); margin-top: var(--space-1); }
+[data-tema="claro"][data-propuesta="2"] .seccion-ico { background: var(--palette-cobalt); color: var(--palette-amber); }
+[data-tema="claro"][data-propuesta="2"] .nota { box-shadow: inset 3px 0 0 var(--palette-amber); }
+[data-tema="claro"][data-propuesta="2"] .ficha[aria-pressed="true"] { background: var(--palette-cobalt); border-color: var(--palette-cobalt); }
+[data-tema="claro"][data-propuesta="2"] .pasos__barra span.hecho::after { background: var(--palette-amber); }
+
+/* ==========================================================================
+   3. El ticket de la bodega
+   La idea: lo que el dueño ya conoce, el papelito de la venta. Fondo de papel
+   cálido, tarjetas con los bordes picados como un ticket arrancado, líneas
+   punteadas y los montos en letra de caja registradora. Lo propio: el picado.
+   ========================================================================== */
+[data-tema="claro"][data-propuesta="3"] {
+  --fondo: color-mix(in srgb, var(--palette-amber-light) 22%, var(--palette-white));
+  --suave: color-mix(in srgb, var(--palette-amber-light) 35%, var(--palette-white));
+  --borde: color-mix(in srgb, var(--palette-amber-toasted) 22%, var(--palette-white));
+  --redondo: 0.25rem;
+}
+[data-tema="claro"][data-propuesta="3"] .lateral { background: var(--fondo); border-right: 1px dashed var(--borde); }
+[data-tema="claro"][data-propuesta="3"] .tarjeta,
+[data-tema="claro"][data-propuesta="3"] .pasos {
+  border: 0; box-shadow: none;
+  -webkit-mask: radial-gradient(circle at 0.5rem 0, #0000 0.3rem, #000 0.33rem) top / 1rem 51% repeat-x, radial-gradient(circle at 0.5rem 100%, #0000 0.3rem, #000 0.33rem) bottom / 1rem 51% repeat-x;
+  mask: radial-gradient(circle at 0.5rem 0, #0000 0.3rem, #000 0.33rem) top / 1rem 51% repeat-x, radial-gradient(circle at 0.5rem 100%, #0000 0.3rem, #000 0.33rem) bottom / 1rem 51% repeat-x;
+  padding-block: var(--space-8);
+}
+[data-tema="claro"][data-propuesta="3"] .tarjeta--plana { padding-block: var(--space-4); }
+[data-tema="claro"][data-propuesta="3"] .desglose__fila,
+[data-tema="claro"][data-propuesta="3"] .fila { border-bottom-color: var(--borde); border-bottom-style: dashed; }
+[data-tema="claro"][data-propuesta="3"] .pasos__lista li { border-top-color: var(--borde); border-top-style: dashed; }
+[data-tema="claro"][data-propuesta="3"] .cifra__valor,
+[data-tema="claro"][data-propuesta="3"] .monto,
+[data-tema="claro"][data-propuesta="3"] .campo--monto input { font-family: var(--font-family-mono); letter-spacing: 0; }
+[data-tema="claro"][data-propuesta="3"] .nota { border: 1px dashed var(--borde); box-shadow: none; background: var(--palette-white); }
+[data-tema="claro"][data-propuesta="3"] .seccion-ico { border-radius: 0.25rem; }
+[data-tema="claro"][data-propuesta="3"] .ficha[aria-pressed="true"] { background: var(--palette-amber-toasted); border-color: var(--palette-amber-toasted); color: var(--palette-white); }
+
+/* ==========================================================================
+   4. Mercado de colores
+   La idea: cada sección es un puesto del mercado con su toldo. La parte de
+   arriba de cada pantalla se pinta del color de su sección y termina en las
+   ondas de un toldo. Lo propio: el toldo, que cambia de color al cambiar de
+   pantalla.
+   ========================================================================== */
+[data-tema="claro"][data-propuesta="4"] { --fondo: var(--palette-white); }
+[data-tema="claro"][data-propuesta="4"] .contenido {
+  background:
+    radial-gradient(circle at 0.75rem 0, var(--sec-fondo) 0.7rem, #0000 0.73rem) 0 8.5rem / 1.5rem 0.75rem repeat-x local,
+    linear-gradient(var(--sec-fondo), var(--sec-fondo)) 0 0 / 100% 8.5rem no-repeat local,
+    var(--palette-white);
+}
+[data-tema="claro"][data-propuesta="4"] .lateral__item[aria-current="page"] { background: var(--sec-fondo); color: var(--sec-tinta); box-shadow: none; }
+[data-tema="claro"][data-propuesta="4"] .seccion-ico { width: 3rem; height: 3rem; background: var(--sec-vivo); color: var(--palette-cobalt); }
+[data-tema="claro"][data-propuesta="4"] .seccion-ico .ic { width: 1.6rem; height: 1.6rem; }
+[data-tema="claro"][data-propuesta="4"] :is(#app, #capas) .btn-2 { --b-fondo: var(--sec-fondo); --b-tinta: var(--sec-tinta); }
+[data-tema="claro"][data-propuesta="4"] .ficha[aria-pressed="true"] { background: var(--sec-tinta); border-color: var(--sec-tinta); color: var(--palette-white); }
+[data-tema="claro"][data-propuesta="4"] .nota { box-shadow: inset 3px 0 0 var(--sec-tinta), var(--sombra); }
+[data-tema="claro"][data-propuesta="4"] .pasos__barra span.hecho::after { background: var(--sec-tinta); }
+
+/* ==========================================================================
+   5. Vitrina
+   La idea: cada tarjeta es una vitrina limpia con su cinta de color arriba,
+   del color de la sección. Fondo hielo muy claro, tarjetas sin borde que
+   flotan apenas. Lo propio: la cinta.
+   ========================================================================== */
+[data-tema="claro"][data-propuesta="5"] {
+  --fondo: color-mix(in srgb, var(--palette-ice) 55%, var(--palette-white));
+  --borde: color-mix(in srgb, var(--palette-sky-light) 60%, var(--palette-white));
+  --redondo: 1rem;
+}
+[data-tema="claro"][data-propuesta="5"] .tarjeta,
+[data-tema="claro"][data-propuesta="5"] .pasos {
+  border: 0; border-top: 5px solid var(--sec-vivo);
+  box-shadow: 0 10px 30px -20px color-mix(in srgb, var(--palette-cobalt) 45%, transparent);
+}
+[data-tema="claro"][data-propuesta="5"] .nota { border: 0; border-top: 5px solid var(--palette-sky); box-shadow: 0 10px 30px -20px color-mix(in srgb, var(--palette-cobalt) 45%, transparent); }
+[data-tema="claro"][data-propuesta="5"] .seccion-ico { background: var(--sec-vivo); color: var(--palette-cobalt); border-radius: 0.875rem; }
+[data-tema="claro"][data-propuesta="5"] .lateral { background: var(--palette-white); border-right: 0; box-shadow: 1px 0 0 var(--borde); }
+[data-tema="claro"][data-propuesta="5"] .lateral__item[aria-current="page"] { background: var(--fondo); box-shadow: inset 0 -3px 0 var(--t-tinta); }
+[data-tema="claro"][data-propuesta="5"] .ficha[aria-pressed="true"] { background: var(--palette-royal-blue); border-color: var(--palette-royal-blue); color: var(--palette-white); }
+
+/* ==========================================================================
+   6. Atardecer en el barrio
+   La idea: el cierre del día, la hora en que el dueño hace sus cuentas. El
+   título de cada pantalla va en una franja que pasa del ámbar claro al
+   celeste, con el gato de Coddvisor de marca de agua. Lo propio: la franja
+   con el gato.
+   ========================================================================== */
+[data-tema="claro"][data-propuesta="6"] { --fondo: var(--palette-white); }
+[data-tema="claro"][data-propuesta="6"] .pagina > .cabeza:first-of-type,
+[data-tema="claro"][data-propuesta="6"] .pagina > .volver + .cabeza {
+  padding: var(--space-6);
+  border-radius: 1.5rem;
+  background:
+    url("../../marca/logo/coddvisor-isotipo-negativo.svg") 62% 160% / 5.5rem no-repeat,
+    linear-gradient(120deg, color-mix(in srgb, var(--palette-amber-light) 70%, var(--palette-white)), var(--palette-sky-light));
+}
+[data-tema="claro"][data-propuesta="6"] .seccion-ico { background: var(--palette-white); }
+[data-tema="claro"][data-propuesta="6"] .tarjeta,
+[data-tema="claro"][data-propuesta="6"] .pasos,
+[data-tema="claro"][data-propuesta="6"] .nota { box-shadow: 0 12px 28px -22px color-mix(in srgb, var(--palette-amber-toasted) 60%, transparent); }
+[data-tema="claro"][data-propuesta="6"] .lateral { background: linear-gradient(180deg, var(--palette-white), color-mix(in srgb, var(--palette-amber-light) 30%, var(--palette-white))); }
+[data-tema="claro"][data-propuesta="6"] .lateral__item[aria-current="page"] { background: color-mix(in srgb, var(--palette-amber-light) 45%, var(--palette-white)); box-shadow: inset 3px 0 0 var(--palette-amber); }
+[data-tema="claro"][data-propuesta="6"] .ficha[aria-pressed="true"] { background: var(--palette-amber); border-color: var(--palette-amber-toasted); color: var(--palette-cobalt); }
+
+/* ==========================================================================
+   7. Azul real
+   La idea: la seguridad de un banco, pero amable. Una banda de azul real arriba
+   con el título en blanco, y las tarjetas blancas que suben sobre la banda.
+   Lo propio: las tarjetas montadas sobre el azul.
+   ========================================================================== */
+[data-tema="claro"][data-propuesta="7"] { --fondo: var(--palette-white); --suave: var(--palette-night-50); }
+[data-tema="claro"][data-propuesta="7"] .contenido {
+  background: linear-gradient(var(--palette-royal-blue), var(--palette-royal-blue)) 0 0 / 100% 13rem no-repeat local, var(--palette-night-50);
+}
+[data-tema="claro"][data-propuesta="7"] .cabeza h1,
+[data-tema="claro"][data-propuesta="7"] .volver,
+[data-tema="claro"][data-propuesta="7"] .volver:hover { color: var(--palette-white); }
+[data-tema="claro"][data-propuesta="7"] .cabeza__sub { color: var(--palette-night-50); }
+[data-tema="claro"][data-propuesta="7"] .pagina > .cabeza .btn-ayuda { color: var(--palette-white); }
+[data-tema="claro"][data-propuesta="7"] .pagina > .cabeza .btn-ayuda:hover { background: color-mix(in srgb, var(--palette-white) 18%, transparent); }
+[data-tema="claro"][data-propuesta="7"] .seccion-ico { background: var(--palette-white); }
+[data-tema="claro"][data-propuesta="7"] .tarjeta,
+[data-tema="claro"][data-propuesta="7"] .pasos,
+[data-tema="claro"][data-propuesta="7"] .nota { border: 0; box-shadow: 0 14px 32px -20px color-mix(in srgb, var(--palette-cobalt) 50%, transparent); }
+[data-tema="claro"][data-propuesta="7"] .nota { box-shadow: inset 3px 0 0 var(--palette-sky), 0 14px 32px -20px color-mix(in srgb, var(--palette-cobalt) 50%, transparent); }
+[data-tema="claro"][data-propuesta="7"] .lateral__item[aria-current="page"] { background: var(--palette-night-50); color: var(--palette-royal-blue); box-shadow: inset 3px 0 0 var(--palette-royal-blue); }
+[data-tema="claro"][data-propuesta="7"] .ficha[aria-pressed="true"] { background: var(--palette-royal-blue); border-color: var(--palette-royal-blue); color: var(--palette-white); }
+[data-tema="claro"][data-propuesta="7"] .contenido .segmento { background: var(--palette-white); box-shadow: 0 0 0 1px var(--borde); }
+
+/* ==========================================================================
+   8. El sello del gato
+   La idea: el gato de Coddvisor firma cada pantalla como un sello de goma.
+   Los íconos de sección van en un sello redondo con borde picado, lo elegido
+   se marca en ámbar como un sello recién puesto, y el gato queda de marca de
+   agua al pie del menú. Lo propio: el sello.
+   ========================================================================== */
+[data-tema="claro"][data-propuesta="8"] { --fondo: var(--palette-white); --suave: var(--palette-ice); --borde: var(--palette-sky-light); }
+[data-tema="claro"][data-propuesta="8"] .lateral { background: var(--palette-ice); border-right: 0; position: relative; }
+[data-tema="claro"][data-propuesta="8"] .lateral::after {
+  content: ""; position: absolute; left: 50%; bottom: var(--space-6); width: 7rem; height: 7rem; transform: translateX(-50%);
+  background: url("../../marca/logo/coddvisor-isotipo.svg") center / contain no-repeat; opacity: 0.08; pointer-events: none;
+}
+[data-tema="claro"][data-propuesta="8"] .lateral__item[aria-current="page"] { background: var(--palette-white); box-shadow: none; }
+[data-tema="claro"][data-propuesta="8"] .lateral__item .ic,
+[data-tema="claro"][data-propuesta="8"] .seccion-ico,
+[data-tema="claro"][data-propuesta="8"] .fila__ico { border-radius: var(--radius-pill); box-shadow: 0 0 0 2px var(--palette-white), 0 0 0 3.5px color-mix(in srgb, var(--t-tinta) 55%, transparent); }
+[data-tema="claro"][data-propuesta="8"] .seccion-ico { width: 2.75rem; height: 2.75rem; outline: 1.5px dashed var(--t-tinta); outline-offset: 4px; box-shadow: none; }
+[data-tema="claro"][data-propuesta="8"] .tarjeta,
+[data-tema="claro"][data-propuesta="8"] .pasos { border: 1.5px solid var(--palette-sky-light); box-shadow: none; }
+[data-tema="claro"][data-propuesta="8"] .nota { border: 1.5px dashed var(--palette-sky); box-shadow: none; }
+[data-tema="claro"][data-propuesta="8"] .ficha[aria-pressed="true"] { background: var(--palette-amber); border-color: var(--palette-amber-toasted); color: var(--palette-cobalt); transform: rotate(-2deg); }
+[data-tema="claro"][data-propuesta="8"] .insignia--bien,
+[data-tema="claro"][data-propuesta="8"] .insignia--mal,
+[data-tema="claro"][data-propuesta="8"] .insignia--ojo { border: 1px solid currentColor; }
+[data-tema="claro"][data-propuesta="8"] .pasos__lista li.hecho .pasos__marca { background: var(--palette-amber); border-color: var(--palette-amber-toasted); color: var(--palette-cobalt); }
+
+/* En el celular, las franjas y los toldos se achican */
+@container marco (max-width: 45rem) {
+  [data-tema="claro"][data-propuesta="4"] .contenido {
+    background:
+      radial-gradient(circle at 0.75rem 0, var(--sec-fondo) 0.7rem, #0000 0.73rem) 0 6rem / 1.5rem 0.75rem repeat-x local,
+      linear-gradient(var(--sec-fondo), var(--sec-fondo)) 0 0 / 100% 6rem no-repeat local,
+      var(--palette-white);
+  }
+  [data-tema="claro"][data-propuesta="6"] .pagina > .cabeza:first-of-type,
+  [data-tema="claro"][data-propuesta="6"] .pagina > .volver + .cabeza { padding: var(--space-4); background-size: 4rem, auto; background-position: 92% 6%, 0 0; }
+  [data-tema="claro"][data-propuesta="7"] .contenido { background-size: 100% 9rem, auto; }
+}

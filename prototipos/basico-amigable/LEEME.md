@@ -46,11 +46,37 @@ se celebra con texto.
 Lo que esta propuesta hace distinto de `design-taste-frontend`, para
 conversarlo: los íconos llevan el color de su sección y los sonidos.
 
+## Ocho propuestas de diseño (11-dic-2026)
+
+En la franja de arriba, «Diseño» cambia entre el sobrio y ocho propuestas,
+todas con la paleta de Coddvisor, sin fondos grises ni oscuros, y con algo
+propio. Están en `propuestas.css`, una por bloque, con su idea:
+
+1. **Cielo de la mañana:** fondo hielo y una ola celeste arriba de cada
+   pantalla.
+2. **Cobalto y ámbar:** el menú en cobalto con el gato ámbar, y una raya ámbar
+   bajo cada título, como firma.
+3. **El ticket de la bodega:** papel cálido, tarjetas con bordes picados como
+   un ticket, líneas punteadas y montos en letra de caja.
+4. **Mercado de colores:** cada pantalla con su toldo del color de su sección,
+   que termina en ondas.
+5. **Vitrina:** tarjetas que flotan con una cinta de color arriba, la de su
+   sección.
+6. **Atardecer en el barrio:** el título en una franja de ámbar claro a
+   celeste, con el gato de marca de agua.
+7. **Azul real:** una banda azul con el título en blanco y las tarjetas
+   montadas encima.
+8. **El sello del gato:** íconos en sellos redondos, lo elegido marcado en
+   ámbar como un sello y el gato de marca de agua al pie del menú.
+
+Valen para el modo claro; en el oscuro manda el diseño sobrio. La elegida se
+recuerda en el navegador.
+
 ## Sus archivos
 
-Solo dos son propios: `estilo.css` (el aspecto) y `tema.js` (el color de cada
+Son propios `estilo.css` (el aspecto sobrio), `propuestas.css` (las ocho propuestas) y `tema.js` (el color de cada
 ícono, la baldosa del título, la nota, los primeros pasos, el resumen del
-cierre y los sonidos). No cambia ningún dato ni ninguna regla.
+cierre, los sonidos y el selector de diseño). No cambia ningún dato ni ninguna regla.
 
 ## Cómo abrirla
 

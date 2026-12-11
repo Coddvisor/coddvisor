@@ -16,9 +16,9 @@
 
   const COLOR = {
     'shopping-cart': 'ambar', receipt: 'azul', wallet: 'verde', 'shopping-bag': 'rojo',
-    package: 'celeste', chart: 'amarillo', settings: 'pizarra', menu: 'pizarra',
+    package: 'celeste', chart: 'amarillo', settings: 'cobalto', menu: 'cobalto',
     banknote: 'verde', smartphone: 'celeste', landmark: 'azul',
-    'arrow-down-left': 'verde', 'arrow-up-right': 'rojo', history: 'azul', lock: 'pizarra',
+    'arrow-down-left': 'verde', 'arrow-up-right': 'rojo', history: 'azul', lock: 'cobalto',
     sheet: 'verde', upload: 'celeste', ban: 'rojo', undo: 'azul', search: 'celeste',
     info: 'azul', alert: 'amarillo', 'circle-check': 'verde',
   };
@@ -403,11 +403,48 @@
     }
   };
 
+  // ---------- La sección y el diseño elegido, en <html> ----------
+  // La sección le da su color a la pantalla entera en los diseños que lo usan.
+  function marcarSeccion() {
+    const base = `#${(location.hash || '#vender').slice(1).split('/')[0]}`;
+    document.documentElement.dataset.seccion = COLOR[SECCION[base]] || 'cobalto';
+  }
+  const DISENOS = [
+    ['0', 'Sobrio (el actual)'],
+    ['1', '1. Cielo de la mañana'],
+    ['2', '2. Cobalto y ámbar'],
+    ['3', '3. El ticket de la bodega'],
+    ['4', '4. Mercado de colores'],
+    ['5', '5. Vitrina'],
+    ['6', '6. Atardecer en el barrio'],
+    ['7', '7. Azul real'],
+    ['8', '8. El sello del gato'],
+  ];
+  const LLAVE_DISENO = 'coddvisor-basico-amigable-diseno';
+  function elegirDiseno(n) {
+    document.documentElement.dataset.propuesta = n;
+    try { localStorage.setItem(LLAVE_DISENO, n); } catch { /* sin almacén */ }
+  }
+  function selectorDeDiseno() {
+    let n = '1';
+    try { n = localStorage.getItem(LLAVE_DISENO) || '1'; } catch { /* sin almacén */ }
+    elegirDiseno(n);
+    const acciones = document.querySelector('.prueba__acciones');
+    const l = document.createElement('label');
+    l.className = 'prueba__diseno';
+    l.innerHTML = `<span>Diseño</span><select>${DISENOS.map(([v, t]) => `<option value="${v}" ${v === n ? 'selected' : ''}>${t}</option>`).join('')}</select>`;
+    l.querySelector('select').onchange = (e) => { elegirDiseno(e.target.value); sonar('toque'); };
+    acciones.insertBefore(l, acciones.firstChild);
+  }
+
   const arrancar = C.arrancar;
   C.arrancar = function () {
     arrancar();
     document.querySelector('.prueba__marca').textContent = 'Maqueta del Básico sin RUC, versión amigable';
     botonSonido();
+    selectorDeDiseno();
+    marcarSeccion();
+    window.addEventListener('hashchange', marcarSeccion);
     oirErrores(document.querySelector('#marco'));
     GATO.claro = document.querySelector('.lateral__negocio .logo-claro').src;
     GATO.oscuro = document.querySelector('.lateral__negocio .logo-oscuro').src;
