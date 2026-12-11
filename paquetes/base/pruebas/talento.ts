@@ -140,22 +140,24 @@ export function enEquipo<T>(db: PGlite, t: Equipo, fn: () => Promise<T>): Promis
   );
 }
 
-/** Una persona del equipo de Coddvisor con su segundo paso dado. */
-export async function equipo(db: PGlite): Promise<Equipo> {
+/** Una persona del equipo de Coddvisor con su rol (por defecto, revisor) y, si se pide, su segundo paso dado. */
+export async function equipo(db: PGlite, rol = "revisor", conSegundoPaso = true): Promise<Equipo> {
   const cuenta = await cuentaDePrueba(db);
   const sesion = crypto.randomUUID();
   await db.query(
-    "insert into control.equipo_coddvisor (id, cuenta_id, rol_del_equipo, vigente_desde) values (gen_random_uuid(), $1, 'revisor', now() - interval '1 hour')",
-    [cuenta],
+    "insert into control.equipo_coddvisor (id, cuenta_id, rol_del_equipo, vigente_desde) values (gen_random_uuid(), $1, $2, now() - interval '1 hour')",
+    [cuenta, rol],
   );
   await db.query(
     "insert into control.sesion (id, cuenta_id, token_resumido, vence_en) values ($1, $2, $3, now() + interval '1 hour')",
     [sesion, cuenta, resumen(sesion)],
   );
-  await db.query(
-    "insert into control.segundo_paso_dado (id, cuenta_id, sesion_id, vence_en) values (gen_random_uuid(), $1, $2, now() + interval '1 hour')",
-    [cuenta, sesion],
-  );
+  if (conSegundoPaso) {
+    await db.query(
+      "insert into control.segundo_paso_dado (id, cuenta_id, sesion_id, vence_en) values (gen_random_uuid(), $1, $2, now() + interval '1 hour')",
+      [cuenta, sesion],
+    );
+  }
   return { cuenta, sesion };
 }
 

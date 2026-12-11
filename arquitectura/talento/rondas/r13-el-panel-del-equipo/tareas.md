@@ -13,12 +13,12 @@ ordena o cambia lo que hace, nunca los dos.
 
 ## Solicitud 1: los roles y lo anotado
 
-- [ ] T1 Las pruebas de los roles, que fallan, en
+- [x] T1 Las pruebas de los roles, que fallan, en
   `paquetes/base/pruebas/roles-del-equipo.test.ts`: solo cifras no recibe la
   cola ni los negocios aunque llame la puerta; quien revisa no recibe quién
   ve el panel y quien administra sí; una cuenta sin el segundo paso de esta
   sesión no recibe nada. Cumple: RF-TAL-25, RF-TAL-24. Hecho cuando: fallan
-  porque hoy todo rol del equipo pasa, y el resto de `pnpm verificar` pasa.
+  porque hoy todo rol del equipo pasa, y el resto de `pnpm verificar` pasa. (hecha por FE, 2026-12-11)
 - [ ] T2 El catálogo de roles: `identidad.rol_del_equipo` y
   `identidad.parte_del_rol_del_equipo`, de clase catálogo, con fecha, y
   sembrados con solo cifras, revisa y administra. `rol_del_equipo` de
