@@ -11,7 +11,10 @@ Cómo se lee, cómo se cambia y qué es cada parte: `LEEME.md`, en esta carpeta.
 Ola: 1
 
 **La regla.** En el mostrador se arma una venta con una o varias prendas y se
-cierra. Cuánto tiempo y cuántos toques toma lo dice RNF-REN-01.
+cierra. Cuánto tiempo y cuántos toques toma lo dice RNF-REN-01. La venta mueve
+el stock solo si el negocio lo controla, y la caja solo si la usa
+(RF-REG-02). (Cambio del 10-dic-2026, decisión de la fundadora: antes, toda
+venta movía stock y caja.)
 
 **De fábrica.** Nada: es igual en toda tienda.
 
@@ -19,9 +22,12 @@ cierra. Cuánto tiempo y cuántos toques toma lo dice RNF-REN-01.
 
 - Dado un polo M negro encontrado, cuando el vendedor lo toca, entonces entra a
   la venta con su precio vigente.
-- Dado una venta de 3 prendas, cuando se cobra, entonces la venta, la salida de
-  stock y la entrada de caja se guardan juntas, o no se guarda ninguna
-  (RNF-INT-01).
+- Dado una venta de 3 prendas en un negocio que controla stock y usa caja,
+  cuando se cobra, entonces la venta, la salida de stock y la entrada de caja
+  se guardan juntas, o no se guarda ninguna (RNF-INT-01).
+- Dado un negocio que no controla stock ni usa caja, cuando se cobra una venta,
+  entonces queda la venta con su cobro, nada pide abrir una caja y no se mueve
+  ningún stock.
 - Dado una venta armada y sin cobrar, cuando el vendedor la descarta, entonces
   no queda nada en stock ni en caja.
 
@@ -43,27 +49,35 @@ venta.
 
 ## RF-VEN-03 Descuento hasta el tope del rol
 
-Ola: 1
+Ola: 1 y 6
 
-**La regla.** Quien vende puede dar un descuento hasta el tope de su rol.
-Pasarlo sigue la regla de RF-VEN-04: de fábrica se hace y queda anotado, y si
-el dueño la prende, pide autorización. (Cambio del 9-dic-2026, a pedido de la
-fundadora: antes decía «Pasarlo pide la autorización de RF-VEN-04», que dejó
-de valer cuando RF-VEN-04 pasó a no pedir nada de fábrica.)
+**La regla.** En la ola 1, quien vende puede dar un descuento a una prenda o a
+toda la venta, en soles o en porcentaje, sin tope, y queda anotado a su
+nombre. En la ola 6 se suma el tope de cada rol: quien vende da un descuento
+hasta el tope de su rol, y pasarlo sigue la regla de RF-VEN-04, que de fábrica
+se hace y queda anotado, y si el dueño la prende, pide autorización. (Cambio
+del 10-dic-2026, decisión de la fundadora: antes, el tope del rol era de la
+ola 1. Cambio del 9-dic-2026, a pedido de la fundadora: antes decía «Pasarlo
+pide la autorización de RF-VEN-04», que dejó de valer cuando RF-VEN-04 pasó a
+no pedir nada de fábrica.)
 
-**De fábrica.** El tope del vendedor es 10 %. El dueño lo cambia en el panel de
-reglas (RF-REG-01).
+**De fábrica.** En la ola 1, sin tope. Desde la ola 6, el tope del vendedor es
+10 %. El dueño lo cambia en el panel de reglas (RF-REG-01).
 
 **Casos que cubre su prueba:**
 
-- Dado un vendedor con tope de 10 %, cuando da 10 %, entonces la venta sigue sin
-  pedir nada.
-- Dado que el mismo vendedor da 15 %, entonces el sistema aplica la regla de
-  autorización del panel (RF-VEN-04).
+- Dado un polo de S/ 35, cuando la dueña le da S/ 5 de descuento, entonces la
+  venta cobra S/ 30 y el descuento queda anotado a su nombre.
+- Dado una venta de S/ 100, cuando se le da 10 % a toda la venta, entonces
+  cobra S/ 90 y cada prenda guarda su parte del descuento.
+- Dado un vendedor con tope de 10 % (ola 6), cuando da 10 %, entonces la venta
+  sigue sin pedir nada.
+- Dado que el mismo vendedor da 15 % (ola 6), entonces el sistema aplica la
+  regla de autorización del panel (RF-VEN-04).
 
 ## RF-VEN-04 Autorización configurable al milímetro
 
-Ola: 1
+Ola: 6
 
 **La regla.** Cuatro acciones pueden pedir autorización: pasar el tope de
 descuento, anular, dejar saldo por cobrar y devolver. Para cada una, el dueño
@@ -74,7 +88,8 @@ tienda pide el PIN de quien autoriza, pone su PIN. (Cambio del 9-dic-2026, a
 pedido de la fundadora: antes, pasar el tope de descuento y anular pedían
 desde el primer día el PIN del encargado de sede, y toda autorización era con
 PIN. Ahora ninguna se pide hasta que el dueño la prende, como dice EX-27 en
-`../bases/04-experiencia.md`.)
+`../bases/04-experiencia.md`. Cambio del 10-dic-2026, decisión de la
+fundadora: antes era de la ola 1. En la ola 1 nada pide autorización.)
 
 **De fábrica.** Ninguna de las cuatro pide autorización, y el PIN de quien
 autoriza está apagado. Dejar saldo por cobrar sigue sin pedir permiso
@@ -111,20 +126,23 @@ conecta con ninguno.
   entonces la venta queda cobrada y cada medio cae donde corresponde
   (RF-CAJ-01).
 - Dado S/ 200 en efectivo para una venta de S/ 120, entonces el sistema muestra
-  un vuelto de S/ 80 y a la caja entran solo S/ 120.
+  un vuelto de S/ 80 y a lo cobrado en efectivo, y a la caja si la usa, entran
+  solo S/ 120.
 - Dado medios que suman menos que el total, entonces la venta no se cierra como
   cobrada, salvo que quede un saldo por cobrar (RF-VEN-07).
 
 ## RF-VEN-06 Estado del cobro por billetera o transferencia
 
-Ola: 1
+Ola: 6
 
 **La regla.** Un cobro por billetera o transferencia queda «cobrado al
 registrar» o «por confirmar», según su monto. Un número de operación no se puede
 usar dos veces, y los cobros se cuadran cada día. Sin internet, cada caja solo
 conoce los números que anotó ella: si dos cajas anotan el mismo número sin
 conexión, el sistema lo detecta cuando vuelve la red y manda ese cobro a «Por
-resolver» para que el encargado lo revise.
+resolver» para que el encargado lo revise. En la ola 1, un cobro por billetera
+o transferencia queda cobrado al registrar, sin número de operación. (Cambio
+del 10-dic-2026, decisión de la fundadora: antes era de la ola 1.)
 
 **De fábrica.** Un cobro por Yape de menos de S/ 200 queda cobrado al registrar,
 y uno de S/ 200 o más, por confirmar. El monto es un dato de cada medio de
@@ -169,7 +187,8 @@ dueño. Todo se cambia en el panel de reglas (RF-REG-01).
 - Dado un saldo por cobrar, entonces el cliente tiene que estar registrado
   (RF-DAT-01).
 - Dado un pago a cuenta de S/ 50, entonces el saldo baja a S/ 70 y los S/ 50
-  entran a la caja del día en que se cobran.
+  cuentan en lo cobrado del día en que se cobran, y en su caja si el negocio
+  la usa.
 - Dado un cliente con límite de S/ 300 y S/ 250 de saldo, cuando una venta lo
   deja en S/ 400, entonces el sistema avisa o pide permiso, según la regla del
   dueño.
@@ -211,12 +230,15 @@ guardada sin red lleva una marca de «hora estimada».
 
 ## RF-VEN-10 Anotar para después
 
-Ola: 1
+Ola: 6
 
 **La regla.** Sin red, un ingreso de mercadería, un ajuste, un cambio, una
 devolución o una anulación se anotan en el aparato. La nota no mueve stock ni
 caja hasta que alguien la completa con red. Así se comprueba con el servidor que
-no se devuelva más de lo cobrado.
+no se devuelva más de lo cobrado. En la ola 1, anular, devolver, cambiar,
+ingresar mercadería y ajustar stock piden conexión: sin red, la pantalla lo
+dice en palabras, y vender sigue funcionando (RF-VEN-09). (Cambio del
+10-dic-2026, decisión de la fundadora: antes era de la ola 1.)
 
 **De fábrica.** Nada: es igual en toda tienda.
 
@@ -235,16 +257,47 @@ no se devuelva más de lo cobrado.
 Ola: 1
 
 **La regla.** Todo lo que quedó pendiente se junta en un solo lugar, «Por
-resolver»: ventas sin stock, cobros que no llegaron, números de operación
-repetidos que se anotaron sin internet, saldos vencidos, ventas de aparatos
-desconectados y notas sin completar. Cada caso se resuelve con autor y motivo,
-incluso cuando se da por perdido.
+resolver»: ventas sin stock, saldos vencidos y ventas de aparatos
+desconectados. Desde la ola 6 llegan también los cobros que no llegaron, los
+números de operación repetidos que se anotaron sin internet (RF-VEN-06) y las
+notas sin completar (RF-VEN-10). Cada caso se resuelve con autor y motivo,
+incluso cuando se da por perdido. (Cambio del 10-dic-2026, decisión de la
+fundadora: antes, todo llegaba desde la ola 1.)
 
 **De fábrica.** Nada: es igual en toda tienda.
 
 **Casos que cubre su prueba:**
 
-- Dado un cobro por confirmar que no llegó, cuando el dueño lo da por perdido,
-  entonces queda un hecho de tesorería con autor, motivo y autorización, y la
-  venta original no se toca.
+- Dado un saldo vencido que el cliente no va a pagar, cuando el dueño lo da por
+  perdido, entonces queda un hecho de tesorería con autor y motivo, y la venta
+  original no se toca.
 - Dado un caso resuelto, entonces sale de la bandeja y queda en el historial.
+
+## RF-VEN-12 El historial de ventas
+
+Ola: 1
+
+**La regla.** Las ventas se ven en una lista, de la más nueva a la más
+antigua, con su hora, lo que se vendió, el total y cómo se cobró. Se filtra
+por día y se busca por prenda. Al tocar una venta se ve su detalle, y desde ahí
+se anula, se devuelve o se cambia (RF-REV-01), o se corrige un cobro mal
+registrado (RF-REV-05). Una venta anulada o devuelta sigue en la lista, con lo
+que le pasó. Es lo primero que reemplaza al cuaderno: ver lo que se vendió.
+
+**De fábrica.** Quien vende ve sus ventas; el dueño y el encargado ven todas
+las de su alcance (RF-NEG-05).
+
+**Casos que cubre su prueba:**
+
+- Dado tres ventas hoy y dos ayer, cuando la dueña abre el historial, entonces
+  ve las cinco, las de hoy primero, cada una con su hora, su total y su medio
+  de cobro.
+- Dado que la dueña elige ayer, entonces ve solo las dos de ayer.
+- Dado que escribe «polo», entonces ve solo las ventas que tienen un polo.
+- Dado una venta anulada, entonces sigue en la lista, marcada como anulada, y
+  no suma en lo vendido.
+- Dado una venta hecha sin conexión que todavía no sube, entonces aparece en
+  el historial del aparato que la hizo, marcada como por subir.
+- Dado un ayudante, entonces solo ve las ventas que hizo él.
+- Dado un negocio con 50 mil ventas, entonces la lista carga por partes y
+  nunca trae todas de una vez.

@@ -204,14 +204,16 @@ intacto.
 
 ## RF-NEG-09 Equipo de piso
 
-Ola: 1
+Ola: 6
 
 **La regla.** Un vendedor arma la venta en su propio celular, en el piso de la
 tienda, y la caja la cobra. Sin internet, la caja escanea un código QR que
 muestra el celular del vendedor y recibe así la venta armada. Si el dueño lo
 permite por rol, el vendedor también cobra desde su celular: el cobro queda a su
 nombre en la única caja de la sede, y el cierre muestra cuánto cobró cada
-persona.
+persona. En la ola 1, cada ayudante vende y cobra desde su propio celular, sin
+pasar la venta a otra caja. (Cambio del 10-dic-2026, decisión de la
+fundadora: antes era de la ola 1.)
 
 **De fábrica.** El vendedor no cobra desde su celular. El dueño se lo permite
 por rol.

@@ -14,7 +14,10 @@ reglas como datos son de la ola 0, y la pantalla del dueño, de la ola 1.
 descuento y anular pedían desde el primer día el PIN del encargado, y para
 devolver dinero ese PIN estaba propuesto. La tabla suma tres reglas: aceptar
 un cambio fuera de plazo y las dos del PIN. Es lo que dice EX-27 en
-`../bases/04-experiencia.md`.)
+`../bases/04-experiencia.md`. Cambio del 10-dic-2026, decisión de la
+fundadora: la tabla suma lo que se enciende y se apaga (RF-REG-02), el medidor
+del régimen, las categorías de gastos y lo más vendido, y la nota dice qué
+reglas son de la ola 6 o rigen solo con algo encendido.)
 
 **De fábrica.** Las reglas de hoy y su valor de fábrica están en la tabla de
 abajo. Lo que hace esperar a otra persona, su autorización o su PIN, viene
@@ -23,27 +26,34 @@ cambia el dueño. El encargado de sede ve el panel, pero no lo cambia.
 
 | Regla | De fábrica | Requerimiento | Nota |
 |---|---|---|---|
-| Cobro por billetera o transferencia | Cobrado al registrar; por Yape, desde S/ 200 queda por confirmar | RF-VEN-06 |  |
-| Monto desde el que un cobro por Yape queda por confirmar | S/ 200 | RF-VEN-06 |  |
+| Cobro por billetera o transferencia | Cobrado al registrar; por Yape, desde S/ 200 queda por confirmar | RF-VEN-06 | Ola 6 |
+| Monto desde el que un cobro por Yape queda por confirmar | S/ 200 | RF-VEN-06 | Ola 6 |
 | Venta con saldo por cobrar | Con fecha y sin permiso | RF-VEN-07 |  |
 | Límite de saldo por cliente | Apagado; si se enciende y una venta lo pasa, avisa o pide permiso | RF-VEN-07 |  |
 | Número de la boleta de talonario | Apagado | RF-TRI-04 |  |
 | Aviso de régimen | Solo al dueño | RF-TRI-05 |  |
-| Venta sin stock con la prenda en la mano | Se registra con aviso | RF-CAT-10 |  |
-| Pasar el tope de descuento | No se pide, queda anotado | RF-VEN-04 |  |
-| Anular | No se pide, queda anotado | RF-VEN-04 |  |
-| Tope de descuento del vendedor | 10 % | RF-VEN-03 |  |
-| Devolver dinero | No se pide, queda anotado | RF-REV-04 |  |
-| Plazo para cambios | 7 días | RF-REV-04 |  |
-| Aceptar un cambio fuera de plazo | No se pide, queda anotado | RF-REV-04 |  |
+| Medidor del régimen: a quién más le llega y en qué porcentaje avisa | Solo al dueño; avisa al 80 % | RF-TRI-07 |  |
+| Venta sin stock con la prenda en la mano | Se registra con aviso | RF-CAT-10 | Si controla stock |
+| Pasar el tope de descuento | No se pide, queda anotado | RF-VEN-04 | Ola 6 |
+| Anular | No se pide, queda anotado | RF-VEN-04 | Ola 6 |
+| Tope de descuento del vendedor | 10 % | RF-VEN-03 | Ola 6 |
+| Devolver dinero | No se pide, queda anotado | RF-REV-04 | Ola 6 |
+| Plazo para cambios | 7 días | RF-REV-04 | Ola 6 |
+| Aceptar un cambio fuera de plazo | No se pide, queda anotado | RF-REV-04 | Ola 6 |
 | PIN para cambiar quién vende | Apagado | RF-NEG-07 |  |
-| PIN de quien autoriza | Apagado | RF-VEN-04 |  |
-| Tolerancia de diferencia en caja | S/ 0.50 en efectivo | RF-CAJ-04 |  |
-| El cajero ve lo esperado antes de contar | No; el dueño lo cambia por rol | RF-CAJ-04 |  |
+| PIN de quien autoriza | Apagado | RF-VEN-04 | Ola 6 |
+| Tolerancia de diferencia en caja | S/ 0.50 en efectivo | RF-CAJ-04 | Si usa caja |
+| El cajero ve lo esperado antes de contar | No; el dueño lo cambia por rol | RF-CAJ-04 | Si usa caja |
 | El vendedor ve costo y ganancia | No | RF-NEG-05 |  |
 | Pasar el cupo de cajas del plan | Deja abrir y avisa al dueño | RF-PLA-02 | Propuesto |
 | Meta del mes | Sin meta | RF-REP-05 |  |
-| Aviso de lo que se está acabando | 2 o menos por talla y color | RF-CAT-11 |  |
+| Usar caja | Apagado | RF-REG-02 |  |
+| Controlar stock | Apagado | RF-REG-02 |  |
+| Llevar costo y ganancia | Apagado | RF-REG-02 |  |
+| Usar talla y color | Apagado | RF-REG-02 |  |
+| Categorías de gastos | Mercadería, alquiler, luz y agua, internet y teléfono, pasajes, sueldos y otros | RF-CAJ-07 |  |
+| Lo más vendido: cuántas prendas muestra y desde cuántos días una prenda está «sin vender» | 10 prendas; 30 días | RF-REP-08 |  |
+| Aviso de lo que se está acabando | 2 o menos por talla y color | RF-CAT-11 | Si controla stock |
 | El vendedor ve la meta del mes | No | RF-NEG-05 | Propuesto |
 | El vendedor ve lo que le deben los clientes | No | RF-NEG-05 | Propuesto |
 
@@ -55,3 +65,43 @@ cambia el dueño. El encargado de sede ve el panel, pero no lo cambia.
   cambiarlo.
 - Dado que una tienda pide una regla nueva, entonces se agrega como dato con su
   valor de fábrica, sin tocar las pantallas de venta.
+
+## RF-REG-02 Encender solo lo que usa
+
+Ola: 1
+
+**La regla.** El negocio usa solo lo que necesita. Cuatro cosas se encienden y
+se apagan: usar caja (abrir con fondo, contar y cerrar, RF-CAJ-02 y
+RF-CAJ-04), controlar stock (RF-CAT-08), llevar costo y ganancia (RF-CAT-09 y
+RF-REP-01) y usar talla y color (RF-CAT-01). Lo apagado no aparece en ninguna
+pantalla, ni en el panel de reglas sus propias reglas. Al registrarse, el dueño
+responde pocas preguntas en palabras de dueño, una por cada cosa («¿Quiere
+saber cuántas prendas le quedan?»), y con sus respuestas se enciende lo que
+pidió; puede saltarlas y todo queda apagado. Después lo cambia cuando quiera en
+el panel de reglas. Apagar algo no borra nada: lo guardado se conserva y
+vuelve a verse al encenderlo. Cada interruptor es un dato con fecha, como toda
+regla (RF-REG-01), y lo que se hizo antes de un cambio conserva lo que regía.
+Es lo que hace que una persona que nunca usó un sistema deje el cuaderno sin
+complicarse. (Requerimiento nuevo del 10-dic-2026, decisión de la fundadora.)
+
+**De fábrica.** Las cuatro apagadas: un producto es un nombre y un precio, se
+vende sin contar stock, sin costo y sin abrir caja. Las cambia el dueño.
+
+**Casos que cubre su prueba:**
+
+- Dado una dueña que se registra y responde que sí quiere saber cuántas
+  prendas le quedan y que no a lo demás, entonces queda encendido solo el
+  stock.
+- Dado una dueña que salta las preguntas, entonces las cuatro quedan apagadas
+  y puede vender en seguida.
+- Dado la caja apagada, entonces ninguna pantalla pide abrirla ni cerrarla, y
+  las reglas de la caja no aparecen en el panel.
+- Dado el stock encendido con movimientos, cuando la dueña lo apaga y lo
+  vuelve a encender, entonces los movimientos siguen ahí y el stock vuelve a
+  verse.
+- Dado que la dueña enciende la caja a mediodía, entonces las ventas de la
+  mañana no quedan en ninguna caja, y las siguientes sí, desde que la abre.
+- Dado un ayudante, cuando abre el panel de reglas, entonces no puede cambiar
+  lo que está encendido.
+- Dado que mañana se agrega otra cosa para encender, entonces se agrega como
+  dato con su valor de fábrica, sin tocar las pantallas de venta (RNF-CFG-01).

@@ -11,7 +11,8 @@ Cómo se lee, cómo se cambia y qué es cada parte: `LEEME.md`, en esta carpeta.
 Ola: 1
 
 **La regla.** El cambio, la devolución y la anulación son una sola operación, el
-reverso de venta, que sigue las reglas de cada negocio.
+reverso de venta, que sigue las reglas de cada negocio. Se hace desde el
+historial de ventas (RF-VEN-12). En la ola 1 pide conexión (RF-VEN-10).
 
 **De fábrica.** Nada: es igual en toda tienda.
 
@@ -23,6 +24,9 @@ reverso de venta, que sigue las reglas de cada negocio.
 - Dado una anulación de toda la venta, entonces es el mismo reverso aplicado a
   todas las líneas.
 - Dado cualquier reverso, entonces la venta original queda intacta (RF-VEN-08).
+- Dado que no hay conexión, cuando alguien quiere anular una venta, entonces la
+  pantalla dice que necesita internet para anular y que vender sigue
+  funcionando.
 
 ## RF-REV-02 Con qué se liquida el reverso
 
@@ -61,7 +65,7 @@ Ola: 1
 
 ## RF-REV-04 Reglas de devolución de cada tienda
 
-Ola: 1
+Ola: 6
 
 **La regla.** Cada tienda fija si acepta cambios y devoluciones, en qué plazo,
 con qué condiciones y quién autoriza. El sistema avisa cuando un caso queda
@@ -69,7 +73,10 @@ fuera de esa regla. (Cambio del 9-dic-2026, a pedido de la fundadora: antes,
 que devolver dinero pidiera el PIN del encargado seguía propuesto, y un cambio
 fuera de plazo solo seguía con autorización. Ahora ninguna de las dos cosas se
 pide hasta que el dueño la prende, como dice EX-27 en
-`../bases/04-experiencia.md`.)
+`../bases/04-experiencia.md`. Cambio del 10-dic-2026, decisión de la
+fundadora: antes era de la ola 1. En la ola 1 no hay plazo ni condiciones: se
+cambia, se devuelve o se anula cuando el negocio quiere, y queda anotado a
+nombre de quien lo hizo.)
 
 **De fábrica.** Acepta cambios dentro de 7 días. Devolver dinero y aceptar un
 cambio fuera de plazo no piden autorización: se hacen y quedan anotados, a
