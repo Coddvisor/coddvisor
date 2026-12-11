@@ -856,15 +856,17 @@ window.TALENTO_DATOS = {
       // desde SUNAT, a una dirección de un solo uso. Coddvisor valida la firma de SUNAT, que sea
       // reciente y que sea del mismo RUC, y no guarda el PDF. Prueba que maneja el RUC en SUNAT; no
       // prueba quién es la persona (también la puede enviar su contador).
-      // Obligatoria para todo negocio con RUC desde el 10-dic-2026, con un plazo de «diasDePlazo» desde que
-      // verificó (o desde que empezó la regla, para quien ya estaba). Si vence sin la Ficha, sus avisos se
-      // pausan y no puede publicar, renovar ni corregir: vuelven solos apenas la envía. «avisarDesdeDias»:
-      // desde cuántos días antes el aviso del plazo pasa a ser urgente.
+      // Opcional desde el 11-dic-2026: no hubo una Ficha real para comprobar su firma, y lo que pide de
+      // seguridad quedó como no funcional (RNF-SEG-07). Del 10 al 11-dic-2026 fue obligatoria para todo
+      // negocio con RUC, con un plazo de «diasDePlazo» desde que verificó; si vencía sin la Ficha, sus avisos
+      // se pausaban. Con «obligatoria: true» vuelve ese plazo, por si se retoma la ronda R14.
+      // «avisarDesdeDias»: desde cuántos días antes el aviso del plazo pasa a ser urgente.
       fichaRuc: {
-        obligatoria: true,
+        obligatoria: false,
         diasDePlazo: 30,
-        // Qué habilita, decidido el 10-dic-2026: seguir publicando pasado el plazo, la insignia y que un cargo
-        // de apoyo quede verificado sin la llamada del equipo. No cambia el orden de la lista ni los cupos.
+        // Qué habilita, decidido el 10-dic-2026: la insignia y que un cargo de apoyo quede verificado sin la
+        // llamada del equipo (y, si es obligatoria, seguir publicando pasado el plazo). No cambia el orden de
+        // la lista ni los cupos.
         liberaCargoDeApoyo: true,
         avisarDesdeDias: 7,
         dominio: 'verifica.coddvisor.com', // de ejemplo: la dirección real se decide al configurar el correo
@@ -2179,11 +2181,15 @@ window.TALENTO_DATOS = {
       masVisto: 'Por tipo de página: nunca un aviso ni un negocio.',
       registro: 'Se anota lo que nombra a un negocio o a una persona; mirar las cifras, no. El nombre se guarda {anios} años; después la anotación sigue, sin quién.',
       plazoParejo: 'La firma de SUNAT se revisa sola. Aquí llega solo la Ficha que no se pudo revisar así. El plazo es el mismo para todos: no se alarga.',
+      // Desde el 11-dic-2026 la Ficha RUC es opcional (RNF-SEG-07): el panel no habla de plazos.
+      revisaSola: 'La firma de SUNAT se revisa sola. Aquí llega solo la Ficha que no se pudo revisar así.',
+      fichaOpcional: 'La Ficha RUC de SUNAT es opcional: da su insignia, y un cargo de apoyo que la envía queda verificado sin la llamada. No hay plazo ni avisos pausados.',
+      fichasPorRevisar: 'Fichas que llegaron y esperan al equipo.',
       colaVacia: 'La cola está al día.',
       colaComo: 'Para ver un caso: entre como un negocio y envíe una Ficha que no se revisa sola, o como un negocio sin RUC y pida la revisión.',
       loHaceElEquipo: 'Lo resuelve una persona del equipo de Coddvisor. Para probarlo, elija al equipo en «Ver como», abajo.',
-      fichaEnRevision: 'Llegó reenviada y su firma no se pudo revisar sola: una persona de Coddvisor la revisa, normalmente en el día. Mientras tanto, su plazo no corre y sus avisos siguen.',
-      fichaNoAceptada: 'No aceptamos la Ficha que envió: {motivo} Envíela otra vez desde SUNAT, con los pasos de arriba. Su plazo sigue.',
+      fichaEnRevision: 'Llegó reenviada y su firma no se pudo revisar sola: una persona de Coddvisor la revisa, normalmente en el día. Mientras tanto, sus avisos siguen.',
+      fichaNoAceptada: 'No aceptamos la Ficha que envió: {motivo} Envíela otra vez desde SUNAT, con los pasos de arriba.',
     },
   },
   marco: {

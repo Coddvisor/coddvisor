@@ -5210,7 +5210,7 @@
       var e = sesion().empresa;
       A.cambiar(function (est) { A.fichaPorRevisar(e, est.hoy); });
       render();
-      flotante('Llegó su Ficha RUC. Una persona de Coddvisor la revisa; mientras tanto, su plazo no corre.');
+      flotante('Llegó su Ficha RUC. Una persona de Coddvisor la revisa' + (D.verificacion.pruebas.fichaRuc.obligatoria ? '; mientras tanto, su plazo no corre.' : ', normalmente en el día.'));
     },
     'ficha-otra': function () { flotante('Llegó una Ficha RUC de otro RUC. No la tomamos en cuenta: envíe la de su negocio.'); },
     'firma-ok': function () {
@@ -6116,7 +6116,7 @@
   // ---------- Rutas ----------
   // ---------- El panel del equipo de Coddvisor ----------
   // Decidido por la fundadora el 10-dic-2026 (la ronda R13), con el diseño de la maqueta
-  // (prototipos/talento-rediseno/equipo.js): las cifras y el tráfico, los negocios con el plazo de su Ficha RUC,
+  // (prototipos/talento-rediseno/equipo.js): las cifras y el tráfico, los negocios con su Ficha RUC (y su plazo, si es obligatoria),
   // la cola y quién ve el panel. Cada pantalla pide su parte del rol. Aquí el equipo hace lo que antes eran
   // botones «Prototipo: el equipo...» en las pantallas del negocio.
   var EQ = D.equipoCoddvisor;
@@ -6156,7 +6156,7 @@
       return '<rect x="' + (i * ancho + 3).toFixed(1) + '" y="' + (H - alto) + '" width="' + (ancho - 6).toFixed(1) + '" height="' + alto + '" rx="3"' + (i === xs.length - 1 ? ' class="hoy"' : '') + '/>';
     }).join('') + '</svg>';
   }
-  // Los negocios y su Ficha RUC: lo que espera al equipo y lo que vence primero, arriba.
+  // Los negocios y su Ficha RUC: lo que espera al equipo y, si es obligatoria, lo que vence primero, arriba.
   function negociosDelEquipo() {
     return E().empresas.filter(function (e) { return e.verificacion; }).map(function (e) {
       var v = e.verificacion, pl = A.plazoFichaRuc(e);
@@ -6248,7 +6248,8 @@
       var juzgables = delPeriodo.filter(function (p) { return p.etapa !== 'nueva' || hoy - p.fecha >= plazo; });
       var aTiempo = juzgables.filter(function (p) { return p.etapa !== 'nueva' && (p.movida == null || p.movida - p.fecha <= plazo); }).length;
       var casos = equipoPuede('cola') ? casosDelEquipo().length : 0;
-      var porVencer = negociosDelEquipo().filter(function (n) { return n.v.fichaPorRevisar || (n.pl && n.pl.quedan <= D.verificacion.pruebas.fichaRuc.avisarDesdeDias); }).length;
+      var F = D.verificacion.pruebas.fichaRuc;
+      var porVencer = negociosDelEquipo().filter(function (n) { return n.v.fichaPorRevisar || (n.pl && n.pl.quedan <= F.avisarDesdeDias); }).length;
       var cifra = function (rotulo, valor, extra) { return '<div class="cifra-c"><span class="rotulo">' + h(rotulo) + '</span><b class="cifra">' + valor + '</b>' + (extra ? '<span class="chico medio">' + h(extra) + '</span>' : '') + '</div>'; };
       return encDelEquipo('Cifras', T.bajada + '. Son cifras sumadas: nunca una persona ni un negocio.') +
         '<fieldset class="pildoras" data-cambio="periodo-eq"><legend>Período</legend>' + EQ.periodos.map(function (x) {
@@ -6256,10 +6257,12 @@
         }).join('') + '</fieldset>' +
         '<div class="cifras">' + cifra('Visitas', numero.format(total)) + cifra('Postulaciones', numero.format(delPeriodo.length)) +
         cifra('Respondidas a tiempo', juzgables.length ? Math.round((aTiempo / juzgables.length) * 100) + ' %' : '—', 'Dentro de los ' + plazo + ' días') +
-        cifra('Negocios verificados', verificados) + cifra('Avisos abiertos', abiertos) + cifra('Pausados por la Ficha RUC', pausados) + '</div>' +
+        cifra('Negocios verificados', verificados) + cifra('Avisos abiertos', abiertos) + cifra('Avisos pausados', pausados) + '</div>' +
         (equipoPuede('cola') ? '<div class="tarjeta-plana lista pendientes-eq">' +
           pendienteV({ cl: casos ? 'aviso' : '', ic: 'bandeja', t: casos ? (casos === 1 ? '1 caso espera en la cola' : casos + ' casos esperan en la cola') : EQ.textos.colaVacia, d: 'Fichas que no se revisaron solas, negocios sin RUC, primeros avisos, cambios de local y cierres en disputa.', b: 'Ver la cola', href: '#/equipo/cola' }) +
-          pendienteV({ cl: porVencer ? 'aviso' : '', ic: 'documento', t: porVencer ? (porVencer === 1 ? '1 negocio con la Ficha RUC por vencer o por revisar' : porVencer + ' negocios con la Ficha RUC por vencer o por revisar') : 'Ninguna Ficha RUC por vencer', d: 'Si vence, sus avisos se pausan hasta que la envíe.', b: 'Ver los negocios', href: '#/equipo/negocios' }) + '</div>' : '') +
+          (F.obligatoria
+            ? pendienteV({ cl: porVencer ? 'aviso' : '', ic: 'documento', t: porVencer ? (porVencer === 1 ? '1 negocio con la Ficha RUC por vencer o por revisar' : porVencer + ' negocios con la Ficha RUC por vencer o por revisar') : 'Ninguna Ficha RUC por vencer', d: 'Si vence, sus avisos se pausan hasta que la envíe.', b: 'Ver los negocios', href: '#/equipo/negocios' })
+            : pendienteV({ cl: porVencer ? 'aviso' : '', ic: 'documento', t: porVencer ? (porVencer === 1 ? '1 Ficha RUC por revisar' : porVencer + ' Fichas RUC por revisar') : 'Ninguna Ficha RUC por revisar', d: EQ.textos.fichasPorRevisar, b: 'Ver los negocios', href: '#/equipo/negocios' })) + '</div>' : '') +
         '<div class="dos-col"><section class="tarjeta bloque"><div class="bloque__enc"><h2>' + h(T.grafico) + '</h2><span class="chico medio">' + h(T.hoy) + '</span></div>' + barrasDeVisitas(T.visitas, T.grafico) + '<p class="chico medio">' + h(EQ.textos.traficoDeEjemplo) + '</p></section>' +
         '<section class="tarjeta bloque"><h2>Desde qué equipo</h2>' + listaConBarra(EQ.dispositivos, ' %') + '</section></div>' +
         '<div class="dos-col dos-iguales"><section class="tarjeta bloque"><h2>Lo más visto</h2><p class="chico medio">' + h(EQ.textos.masVisto) + '</p>' + listaConBarra(EQ.paginas) + '</section><section class="tarjeta bloque"><h2>De dónde llegan</h2>' + listaConBarra(EQ.origenes) + '</section></div>';
@@ -6274,21 +6277,22 @@
         if (!A.conRuc(n.e)) return estadoV('neutro', 'info', A.verificada(n.e) ? 'Sin RUC: no aplica' : 'En revisión');
         if (v.fichaRuc) return estadoV('ok', 'checkCirculo', 'Llegó ' + h(elDia(v.fichaRuc.recibida)));
         if (v.fichaPorRevisar) return '<a class="enlace" href="#/equipo/cola">' + estadoV('marca', 'documento', 'Llegó, por revisar') + '</a>';
-        if (!n.pl) return estadoV('neutro', 'info', 'Sin plazo');
+        if (!n.pl) return estadoV('neutro', 'info', F.obligatoria ? 'Sin plazo' : 'No la envió');
         if (n.pl.vencido) return estadoV('error', 'alerta', 'Venció: avisos pausados');
         return estadoV(n.pl.quedan <= F.avisarDesdeDias ? 'aviso' : 'neutro', 'reloj', n.pl.quedan === 1 ? 'Queda 1 día' : 'Quedan ' + n.pl.quedan + ' días');
       };
-      return encDelEquipo('Negocios', 'Todo negocio con RUC envía su Ficha RUC de SUNAT dentro de ' + F.diasDePlazo + ' días desde que verificó. Si vence, sus avisos se pausan hasta que la envíe.') +
-        '<div class="aviso-s info">' + ic('info') + '<span>' + h(EQ.textos.plazoParejo) + '</span></div>' +
-        '<fieldset class="pildoras" data-cambio="filtro-negocios"><legend>Mostrar</legend>' + [['vencer', 'Por vencer o por revisar', porVencer.length], ['todos', 'Todos', todos.length]].map(function (o) {
+      var conPlazo = F.obligatoria;
+      return encDelEquipo('Negocios', conPlazo ? 'Todo negocio con RUC envía su Ficha RUC de SUNAT dentro de ' + F.diasDePlazo + ' días desde que verificó. Si vence, sus avisos se pausan hasta que la envíe.' : EQ.textos.fichaOpcional) +
+        '<div class="aviso-s info">' + ic('info') + '<span>' + h(conPlazo ? EQ.textos.plazoParejo : EQ.textos.revisaSola) + '</span></div>' +
+        '<fieldset class="pildoras" data-cambio="filtro-negocios"><legend>Mostrar</legend>' + [['vencer', conPlazo ? 'Por vencer o por revisar' : 'Por revisar', porVencer.length], ['todos', 'Todos', todos.length]].map(function (o) {
           return '<label><input type="radio" name="filtro-negocios" value="' + o[0] + '"' + (o[0] === filtroDeNegocios ? ' checked' : '') + '>' + h(o[1]) + ' <span class="cuenta">' + o[2] + '</span></label>';
         }).join('') + '</fieldset>' +
-        '<div class="tabla-caja"><div class="tabla-scroll"><table class="tabla"><thead><tr><th>Negocio</th><th>RUC verificado</th><th>Ficha RUC</th><th>Vence</th></tr></thead><tbody>' + (filtroDeNegocios === 'todos' ? todos : porVencer).map(function (n) {
+        '<div class="tabla-caja"><div class="tabla-scroll"><table class="tabla"><thead><tr><th>Negocio</th><th>RUC verificado</th><th>Ficha RUC</th>' + (conPlazo ? '<th>Vence</th>' : '') + '</tr></thead><tbody>' + (filtroDeNegocios === 'todos' ? todos : porVencer).map(function (n) {
           return '<tr><td><div class="doble"><b>' + h(n.e.nombre) + '</b><span>' + h(n.e.distrito) + (n.v.ruc ? ', RUC ' + h(n.v.ruc) : '') + '</span></div></td>' +
             '<td class="nw">' + (A.conRuc(n.e) ? h(diaCorto(n.v.revisada != null ? n.v.revisada : n.v.enviada)) : '<span class="suave">No tiene</span>') + '</td>' +
             '<td>' + estado(n) + (n.v.fichaNoAceptada ? '<p class="chico medio">No se aceptó: ' + h(n.v.fichaNoAceptada.motivo) + '</p>' : '') + '</td>' +
-            '<td><span class="nw">' + (n.pl ? h(diaCorto(n.pl.vence)) : '<span class="suave">—</span>') + '</span></td></tr>';
-        }).join('') + ((filtroDeNegocios === 'todos' ? todos : porVencer).length ? '' : '<tr><td colspan="4"><p class="vacio">Ningún negocio tiene la Ficha por vencer.</p></td></tr>') + '</tbody></table></div></div>';
+            (conPlazo ? '<td><span class="nw">' + (n.pl ? h(diaCorto(n.pl.vence)) : '<span class="suave">—</span>') + '</span></td>' : '') + '</tr>';
+        }).join('') + ((filtroDeNegocios === 'todos' ? todos : porVencer).length ? '' : '<tr><td colspan="' + (conPlazo ? 4 : 3) + '"><p class="vacio">' + (conPlazo ? 'Ningún negocio tiene la Ficha por vencer.' : 'Ninguna Ficha espera revisión.') + '</p></td></tr>') + '</tbody></table></div></div>';
     });
   }
   function vistaEquipoCola() {

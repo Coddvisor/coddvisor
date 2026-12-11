@@ -36,6 +36,14 @@ servidor y los componentes. (Cambio del 8-dic-2026.)
 
 ## Antes de escribir código
 
+Lea primero la brújula, `arquitectura/brujula/`: dice para qué existe
+Coddvisor, qué ventaja suma cada cosa y qué se prioriza. Antes de diseñar una
+pantalla, una función o una tabla, lea su sección 1 (la versión de un minuto)
+y su sección 20 (las preguntas que todo cambio responde); si es una pantalla,
+también la 7 y la 10. Dice el porqué; las bases y los requerimientos siguen
+diciendo el cómo y el qué. Si chocan, el choque se señala y se cambia a la
+vista. (Cambio del 11-dic-2026.)
+
 Lea `arquitectura/bases/`. Son ocho páginas con lo que se decidió y cómo se
 construye hoy:
 

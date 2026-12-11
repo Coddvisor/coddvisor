@@ -13,55 +13,56 @@ ordena o cambia lo que hace, nunca los dos.
 
 ## Solicitud 1: los roles y lo anotado
 
-- [ ] T1 Las pruebas de los roles, que fallan, en
+- [x] T1 Las pruebas de los roles, que fallan, en
   `paquetes/base/pruebas/roles-del-equipo.test.ts`: solo cifras no recibe la
   cola ni los negocios aunque llame la puerta; quien revisa no recibe quién
   ve el panel y quien administra sí; una cuenta sin el segundo paso de esta
   sesión no recibe nada. Cumple: RF-TAL-25, RF-TAL-24. Hecho cuando: fallan
-  porque hoy todo rol del equipo pasa, y el resto de `pnpm verificar` pasa.
-- [ ] T2 El catálogo de roles: `identidad.rol_del_equipo` y
-  `identidad.parte_del_rol_del_equipo`, de clase catálogo, con fecha, y
-  sembrados con solo cifras, revisa y administra. `rol_del_equipo` de
+  porque hoy todo rol del equipo pasa, y el resto de `pnpm verificar` pasa. (hecha por FE, 2026-12-11)
+- [x] T2 El catálogo de roles: `control.rol_del_equipo` y
+  `control.parte_del_rol_del_equipo`, de clase control y en la lista de
+  control de BD-16, con fecha, y sembrados con solo cifras, revisa y
+  administra (el plan, decisión 3). `rol_del_equipo` de
   `control.equipo_coddvisor` pasa a ser una clave foránea hacia el catálogo
   (`-- reemplaza:`), y las filas `revisor` siguen valiendo. Necesita: T1.
   Cumple: RF-TAL-25. Hecho cuando: la migración aplica sobre la foto de
-  `main` y una fila `revisor` de antes sigue entrando a la cola.
-- [ ] T3 `identidad.equipo_puede(parte)` y `empleo.revisar_equipo(parte)`, que
+  `main` y una fila `revisor` de antes sigue entrando a la cola. (hecha por FE, 2026-12-11)
+- [x] T3 `identidad.equipo_puede(parte)` y `empleo.revisar_equipo(parte)`, que
   reemplaza a la de hoy. La cola, el caso y resolver piden la parte «cola».
   Necesita: T2. Cumple: RF-TAL-25, RF-TAL-06, RF-TAL-14, RF-TAL-17. Hecho
-  cuando: las pruebas de T1 pasan.
-- [ ] T4 Las pruebas de lo anotado, que fallan, en
+  cuando: las pruebas de T1 pasan. (hecha por FE, 2026-12-11)
+- [x] T4 Las pruebas de lo anotado, que fallan, en
   `paquetes/base/pruebas/lo-anotado.test.ts`: aprobar deja quién, cuándo y
   qué, y nadie lo cambia ni lo borra; abrir un caso y la lista de negocios
   quedan anotados; mirar las cifras no anota nada; con la política en 0
   años, lo anotado y el caso dicen qué y cuándo, sin quién. Necesita: T3.
   Cumple: RF-TAL-25, RF-TAL-06. Hecho cuando: fallan por lo que falta (la
-  puerta `decision`, el vaciado), y el resto pasa.
-- [ ] T5 `control.lectura_del_equipo` suma las puertas `negocios` y
+  puerta `decision`, el vaciado), y el resto pasa. (hecha por FE, 2026-12-11)
+- [x] T5 `control.lectura_del_equipo` suma las puertas `negocios` y
   `decision`, su cuenta puede quedar vacía, y el disparador nuevo solo deja
   vaciar la cuenta. `resolver_revision` anota `decision` solo cuando de
   verdad resuelve. `02-base-de-datos.md` dice que este libro solo vacía su
   cuenta. Necesita: T4. Cumple: RF-TAL-25, RF-TAL-06. Hecho cuando: las
-  pruebas de lo anotado, salvo la de los 2 años, pasan.
-- [ ] T6 La política `talento.anios_con_nombre_en_lo_anotado = 2` y la fase
+  pruebas de lo anotado, salvo la de los 2 años, pasan. (hecha por FE, 2026-12-11)
+- [x] T6 La política `talento.anios_con_nombre_en_lo_anotado = 2` y la fase
   nueva de `empleo.trabajo_anonimizar_vencidos`: vacía la cuenta de lo
   anotado y `resuelto_por` de los casos pasados los años de la política, sin
   borrar filas, y repetirla no cambia nada. `aplicaciones/servidor/src/trabajos.ts`
   la corre con las demás. Necesita: T5. Cumple: RF-TAL-25. Hecho cuando: la
-  prueba de los 2 años pasa, y una corrida repetida no anota nada.
-- [ ] T7 La carrera `aplicaciones/servidor/pruebas/carreras/decidir-a-la-vez.test.ts`:
+  prueba de los 2 años pasa, y una corrida repetida no anota nada. (hecha por FE, 2026-12-11)
+- [x] T7 La carrera `aplicaciones/servidor/pruebas/carreras/decidir-a-la-vez.test.ts`:
   dos personas deciden el mismo caso; vale la primera, la otra recibe 409 y
   queda una sola anotación de decisión. Necesita: T5. Cumple: RF-TAL-06,
-  RF-TAL-25. Hecho cuando: pasa en PostgreSQL de verdad.
-- [ ] T8 Si la tarea T40 de R9 ya está en `main`: preparar la base suma el rol
+  RF-TAL-25. Hecho cuando: pasa en PostgreSQL de verdad. (hecha por FE, 2026-12-11)
+- [x] T8 Si la tarea T40 de R9 ya está en `main`: preparar la base suma el rol
   de cada persona del equipo, con su prueba. Si no, esta tarea se cierra
   diciendo que lo hará T40. Necesita: T2. Cumple: RF-TAL-25. Hecho cuando: la
   prueba de preparar la base pasa con un rol de cada tipo, o la nota queda en
-  la solicitud.
-- [ ] T9 La revisión de esta solicitud: `revisor-de-base` sobre la migración y
+  la solicitud. (hecha por FE, 2026-12-11)
+- [x] T9 La revisión de esta solicitud: `revisor-de-base` sobre la migración y
   `/revision-adversaria` (permisos y datos personales). Necesita: T6, T7, T8.
   Cumple: RF-TAL-25. Hecho cuando: cada hallazgo que se reproduce tiene su
-  prueba y su arreglo, y los descartados dicen por qué en la solicitud.
+  prueba y su arreglo, y los descartados dicen por qué en la solicitud. (hecha por FE, 2026-12-11)
 
 ## Solicitud 2: el contador y las cifras
 

@@ -192,7 +192,7 @@ describe("RF-TAL-20: anonimizar_vencidos", () => {
     expect(de(reciente)?.situacion).not.toBe("olvidada");
     // La segunda corrida no encuentra nada.
     expect(await trabajos().de("anonimizar_vencidos").manejar({}, "x")).toBe(
-      "vueltas 1: 0 postulaciones, 0 vistas, 0 perfiles, 0 reportes, 0 invitaciones",
+      "vueltas 1: 0 postulaciones, 0 vistas, 0 perfiles, 0 reportes, 0 invitaciones, 0 del equipo",
     );
   });
 });

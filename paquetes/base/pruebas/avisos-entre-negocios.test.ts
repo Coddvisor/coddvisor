@@ -100,7 +100,7 @@ async function equipo(db: PGlite): Promise<{ cuenta: string; sesion: string }> {
   const cuenta = await cuentaDePrueba(db);
   const sesion = crypto.randomUUID();
   await db.query(
-    "insert into control.equipo_coddvisor (id, cuenta_id, rol_del_equipo, vigente_desde) values (gen_random_uuid(), $1, 'revisor', now() - interval '1 hour')",
+    "insert into control.equipo_coddvisor (id, cuenta_id, rol_del_equipo, vigente_desde, sistema, origen) values (gen_random_uuid(), $1, 'revisor', now() - interval '1 hour', 'talento', 'piso')",
     [cuenta],
   );
   await db.query(

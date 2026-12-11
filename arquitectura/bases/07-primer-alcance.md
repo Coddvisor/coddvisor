@@ -92,7 +92,7 @@ ola 0.)
 |---|---|---|
 | Habilitadores | Sin fecha propia: la ola 0 no cumple su prueba sin ellos | No aplica |
 | 0. Cimientos | 31-dic-2026. Es anterior a las respuestas del 3-dic y falta recalcularla | 23-nov-2026 |
-| 5. Talento: publicar y postular | Sin estimar. El equipo la estima requerimiento por requerimiento en la solicitud que la abre. Corre antes de la ola 1 y mueve su estimación, que se recalcula | 6-dic-2026 |
+| 5. Talento: publicar y postular | Sin estimar. El equipo la estima requerimiento por requerimiento en la solicitud que la abre. Corre antes de la ola 1 y mueve su estimación, que se recalcula. El 11-dic-2026 sale RF-TAL-26, la Ficha RUC obligatoria, y entra RNF-SEG-07, que no obliga a nada todavía: la ola sigue sin estimar | 11-dic-2026 |
 | Habilitadores de la ola 1 | Sin fecha propia: la ola 1 no se abre sin ellos | No aplica |
 | 1. Vender sin complicarse | Sin estimar. El alcance cambió el 10-dic-2026, y la estimación del 3-dic-2026 era de lo que hoy son las olas 1 y 6 juntas, con la web como segunda pantalla. Se estima requerimiento por requerimiento antes de abrirla. La ola 5 va antes y la mueve. También la mueven sus habilitadores: HAB-02 espera la compra del aparato de referencia y de un iPhone de prueba | 10-dic-2026 |
 | 6. Vender todo el día | Sin estimar. Se estima junto con la ola 1 | 10-dic-2026 |
