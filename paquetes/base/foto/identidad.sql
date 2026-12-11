@@ -827,6 +827,84 @@ end
 $function$
 ;
 
+-- Quien administra el equipo de Coddvisor en el sistema destino de un pedido, con su segundo paso, lo acepta eligiendo el rol (solo uno que se ofrezca por pedido en este sistema: CV110) o lo rechaza. Aceptar deja el pedido esperando a la persona; rechazar inicia la espera de 24 horas. Para quien administra otro sistema el pedido no existe (CV107); uno ya decidido es CV108 y uno vencido, CV109. Repetir con el mismo op_id da lo mismo; con otros datos, CV051. Devuelve la situación nueva del pedido.
+-- dueño: coddvisor_puertas_identidad; la ejecutan: coddvisor_app
+CREATE OR REPLACE FUNCTION identidad.decidir_pedido(p_op_id uuid, p_pedido uuid, p_acepta boolean, p_rol text)
+ RETURNS text
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+declare
+  v_actor uuid := nucleo.equipo_actual();
+  v_sistema text := nucleo.equipo_sistema_actual();
+  v_huella text;
+  v_hecha record;
+  v_pedido record;
+  v_rol record;
+  v_hacia text;
+begin
+  if v_actor is null or v_sistema is null or not identidad.equipo_puede('accesos') then
+    raise exception 'Solo quien administra el equipo de Coddvisor en este sistema, con su segundo paso, decide pedidos' using errcode = 'CV052';
+  end if;
+  if p_op_id is null or p_pedido is null or p_acepta is null then
+    raise exception 'Decidir un pedido pide su op_id, el pedido y si se acepta' using errcode = '22004';
+  end if;
+  perform pg_catalog.pg_advisory_xact_lock(
+    pg_catalog.hashtextextended('identidad.equipo.operacion|' || v_actor::text || '|' || p_op_id::text, 0));
+  v_huella := identidad.huella(pg_catalog.jsonb_build_object(
+    'pedido', p_pedido, 'acepta', p_acepta, 'rol', p_rol, 'sistema', v_sistema));
+  select o.tipo, o.huella, o.resultado into v_hecha
+    from control.operacion_del_equipo o where o.cuenta_id = v_actor and o.op_id = p_op_id;
+  if found then
+    if v_hecha.tipo <> 'decidir' or v_hecha.huella <> v_huella then
+      raise exception 'El op_id % ya se usó con otros datos', p_op_id using errcode = 'CV051';
+    end if;
+    return v_hecha.resultado ->> 'situacion';
+  end if;
+
+  -- El pedido tiene que ser de este sistema: para quien administra otro, no existe.
+  select p.cuenta_id into v_pedido from control.pedido_de_acceso p
+    where p.id = p_pedido and p.sistema_destino = v_sistema;
+  if not found then
+    raise exception 'El pedido no existe para este sistema' using errcode = 'CV107';
+  end if;
+  -- Mismo candado de la pareja que pedir_acceso, y después la fila.
+  perform pg_catalog.pg_advisory_xact_lock(
+    pg_catalog.hashtextextended('identidad.equipo.acceso|' || v_pedido.cuenta_id::text || '|' || v_sistema, 0));
+  select p.cuenta_id, p.situacion, p.vence_en into v_pedido from control.pedido_de_acceso p
+    where p.id = p_pedido and p.sistema_destino = v_sistema for update;
+  if v_pedido.situacion <> 'pendiente_destino' then
+    raise exception 'El pedido ya no espera la decisión de este sistema' using errcode = 'CV108';
+  end if;
+  if v_pedido.vence_en <= pg_catalog.now() then
+    raise exception 'El pedido venció: hay que pedirlo de nuevo' using errcode = 'CV109';
+  end if;
+
+  if p_acepta then
+    -- El rol lo elige el destino, entre los que se ofrecen por pedido en este sistema.
+    select r.estado, r.sistema, r.ofrecible_por_pedido into v_rol
+      from control.rol_del_equipo r where r.codigo = p_rol;
+    if p_rol is null or not found or v_rol.estado <> 'activo' or v_rol.sistema <> v_sistema or not v_rol.ofrecible_por_pedido then
+      raise exception 'Ese rol no se da por pedido en este sistema' using errcode = 'CV110';
+    end if;
+    v_hacia := 'pendiente_persona';
+    update control.pedido_de_acceso set situacion = v_hacia, rol_dado = p_rol, decidio_por = v_actor, decidio_en = pg_catalog.now()
+      where id = p_pedido;
+  else
+    v_hacia := 'rechazado_destino';
+    update control.pedido_de_acceso set situacion = v_hacia, decidio_por = v_actor, decidio_en = pg_catalog.now(), rechazado_en = pg_catalog.now()
+      where id = p_pedido;
+  end if;
+  insert into control.anotacion_del_equipo (id, tipo, actor_id, cuenta_id, sistema, pedido_id)
+    values (nucleo.uuid_nuevo(), 'decision_destino', v_actor, v_pedido.cuenta_id, v_sistema, p_pedido);
+  insert into control.operacion_del_equipo (id, cuenta_id, op_id, tipo, huella, resultado)
+    values (nucleo.uuid_nuevo(), v_actor, p_op_id, 'decidir', v_huella, pg_catalog.jsonb_build_object('situacion', v_hacia));
+  return v_hacia;
+end
+$function$
+;
+
 -- Si la persona del equipo abierta por el portero tiene, en el sistema en que se abrió y a la hora del reloj, un rol que ve esa parte del panel (cifras, cola, quienes o accesos). Sin persona o sin sistema abiertos, falso: falla cerrado.
 -- dueño: coddvisor_puertas_identidad; la ejecutan: coddvisor_puertas_empleo
 CREATE OR REPLACE FUNCTION identidad.equipo_puede(p_parte text)

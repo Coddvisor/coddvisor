@@ -464,9 +464,12 @@ CREATE TRIGGER sin_vaciar BEFORE TRUNCATE ON control.pedido_de_acceso FOR EACH S
 -- permisos: solo su dueño
 -- permisos de coddvisor_puertas_identidad sobre creado_en: SELECT
 -- permisos de coddvisor_puertas_identidad sobre cuenta_id: INSERT, SELECT
+-- permisos de coddvisor_puertas_identidad sobre decidio_en: UPDATE
+-- permisos de coddvisor_puertas_identidad sobre decidio_por: UPDATE
 -- permisos de coddvisor_puertas_identidad sobre id: INSERT, SELECT
 -- permisos de coddvisor_puertas_identidad sobre pidio_cuenta: INSERT
--- permisos de coddvisor_puertas_identidad sobre rechazado_en: SELECT
+-- permisos de coddvisor_puertas_identidad sobre rechazado_en: SELECT, UPDATE
+-- permisos de coddvisor_puertas_identidad sobre rol_dado: UPDATE
 -- permisos de coddvisor_puertas_identidad sobre rol_de_origen: INSERT
 -- permisos de coddvisor_puertas_identidad sobre sistema_destino: INSERT, SELECT
 -- permisos de coddvisor_puertas_identidad sobre sistema_origen: INSERT, SELECT
@@ -1047,7 +1050,7 @@ begin
   -- El rol que da el destino: de su sistema, activo y de los que se ofrecen por pedido.
   if new.rol_dado is not null and (tg_op = 'INSERT' or new.rol_dado is distinct from old.rol_dado) then
     select r.estado, r.sistema, r.ofrecible_por_pedido into v_rol
-      from control.rol_del_equipo r where r.codigo = new.rol_dado for share;
+      from control.rol_del_equipo r where r.codigo = new.rol_dado;
     if not found or v_rol.estado <> 'activo' or v_rol.sistema <> new.sistema_destino or not v_rol.ofrecible_por_pedido then
       raise exception 'El rol % no se da por pedido en el sistema %', new.rol_dado, new.sistema_destino using errcode = '23514';
     end if;
