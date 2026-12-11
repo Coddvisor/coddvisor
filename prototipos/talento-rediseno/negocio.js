@@ -25,8 +25,8 @@
   // negocio lo cerró para corregirlo y lo publica sin gastar hasta corregirHasta; vencido pasó su fecha (RF-TAL-23).
   const ESTADO_AVISO = { cerrado: ['neutro', 'x', 'Cerrado'], pausado: ['aviso', 'alerta', 'Pausado'] };
   const estadoAviso = (a) => {
-    if (a.estado === 'vencido') return C.estado('neutro', 'reloj', `Venció el ${C.fecha(a.vence)}`);
-    if (a.estado === 'corrigiendo') return `<div class="doble">${C.estado('aviso', 'nota', 'Lo está corrigiendo')}<span>Publíquelo antes del ${C.fecha(a.corregirHasta)} y no gasta.</span></div>`;
+    if (a.estado === 'vencido') return C.estado('neutro', 'reloj', C.frase(a.vence, { hoy: 'Venció hoy', ayer: 'Venció ayer', otro: (f) => `Venció el ${f}` }));
+    if (a.estado === 'corrigiendo') return `<div class="doble">${C.estado('aviso', 'nota', 'Lo está corrigiendo')}<span>${C.frase(a.corregirHasta, { hoy: 'Publíquelo hoy y no gasta.', otro: (f) => `Publíquelo antes del ${f} y no gasta.` })}</span></div>`;
     return a.estado ? C.estado(...ESTADO_AVISO[a.estado]) : a.vence <= 5 ? C.estado('aviso', 'reloj', C.vence(a.vence)) : C.estado('ok', 'checkCirculo', 'Abierto');
   };
   // Quienes siguen sin respuesta: a quienes les llega el cierre. La confirmación y el cierre cuentan con esta misma
@@ -47,12 +47,12 @@
     const nuevos = E.postulantes.filter((x) => x.etapa === 'nuevo');
     if (nuevos.length) {
       const dl = Math.min(...nuevos.map((x) => D.plazoRespuesta - x.hace));
-      out.push({ cl: 'aviso', ic: 'bandeja', t: `${nuevos.length} ${nuevos.length === 1 ? 'persona espera' : 'personas esperan'} su respuesta`, d: `Ayudante de panadería. Tiene hasta el ${C.fecha(dl)} para responderles.`, b: 'Revisar', accion: 'ir-pestana', datos: 'data-v="nuevo"' });
+      out.push({ cl: 'aviso', ic: 'bandeja', t: `${nuevos.length} ${nuevos.length === 1 ? 'persona espera' : 'personas esperan'} su respuesta`, d: `Ayudante de panadería. ${C.frase(dl, { hoy: 'Tiene hasta hoy para responderles.', otro: (f) => `Tiene hasta el ${f} para responderles.` })}`, b: 'Revisar', accion: 'ir-pestana', datos: 'data-v="nuevo"' });
     }
     const ana = E.postulantes.find((x) => x.etapa === 'entrevista' && !x.citaOk);
-    if (ana) out.push({ ic: 'calendario', t: `Confirme la entrevista con ${ana.nombre}`, d: `${ana.cita}. Si no puede, cámbiela desde su ficha.`, b: 'Confirmar', accion: 'cita-ok', datos: `data-id="${ana.id}"` });
+    if (ana) out.push({ ic: 'calendario', t: `Confirme la entrevista con ${ana.nombre}`, d: `${C.cita(ana.cita)}. Si no puede, cámbiela desde su ficha.`, b: 'Confirmar', accion: 'cita-ok', datos: `data-id="${ana.id}"` });
     misAvisos().filter((a) => !a.estado && a.vence <= 5).forEach((a) => out.push({ cl: 'aviso', ic: 'reloj', t: `${a.puesto}: ${C.vence(a.vence).toLowerCase()}`, d: 'Renuévelo si sigue buscando o ciérrelo si ya encontró a alguien.', b: 'Renovar', accion: 'renovar', datos: `data-id="${a.id}"` }));
-    E.miGente.forEach((g, i) => { if (g.grupo === 'volver') out.push({ ic: 'estrella', t: `Valore a ${g.nombre}`, d: 'Dejó de trabajar con usted hace 4 días. Se publica cuando las dos partes valoren.', b: 'Valorar', accion: 'valorar-persona', datos: `data-i="${i}"` }); });
+    E.miGente.forEach((g, i) => { if (g.grupo === 'volver') out.push({ ic: 'estrella', t: `Valore a ${g.nombre}`, d: `Dejó de trabajar con usted el ${C.fecha(-4)}. Se publica cuando las dos partes valoren.`, b: 'Valorar', accion: 'valorar-persona', datos: `data-i="${i}"` }); });
     return out;
   }
   C.V.panel = () => {
@@ -65,7 +65,7 @@
     return {
       titulo: 'Inicio', corto: 'Inicio',
       html: `<div class="pagina">
-        <div class="enc"><div>${C.lema('negocio')}<h1>Buenos días, ${esc(primero(n.duena))}</h1><p class="enc__bajada">${esc(n.nombre)}, ${esc(n.distrito)}. ${C.mayus(C.fecha(0))}.</p></div></div>
+        <div class="enc"><div>${C.lema('negocio')}<h1>Buenos días, ${esc(primero(n.duena))}</h1><p class="enc__bajada">${esc(n.nombre)}, ${esc(n.distrito)}. Hoy es ${C.fecha(0)}.</p></div></div>
         <div class="acciones">
           <a class="tarjeta accion principal" href="#publicar"><span class="cuadro">${ic('mas')}</span><span class="doble"><b>Publicar un aviso</b><span class="chico">${quedan > 0 ? `Le ${quedan === 1 ? 'queda 1' : `quedan ${quedan}`} ${plan().precio ? 'de su plan' : 'sin costo'} este mes` : `Ya usó las de este mes. La siguiente cuesta ${soles(D.publicacionSuelta)}`}</span></span></a>
           <a class="tarjeta accion" href="#postulantes-a1"><span class="cuadro">${ic('bandeja')}</span><span class="doble"><b>Revisar postulantes</b><span class="chico medio">${nuevos ? `${nuevos} esperan respuesta` : 'Está al día'}</span></span></a>
@@ -75,7 +75,7 @@
         <div class="cifras">
           <div class="cifra-c"><span class="rotulo">Avisos abiertos</span><b class="cifra">${abiertos.length}</b><a class="enlace" href="#mis-avisos">Ver avisos</a></div>
           <div class="cifra-c"><span class="rotulo">Postulantes nuevos</span><b class="cifra">${nuevos}</b>${nuevos ? C.estado('aviso', 'reloj', 'Esperan su respuesta') : C.estado('ok', 'checkCirculo', 'Al día')}</div>
-          <div class="cifra-c"><span class="rotulo">Entrevistas esta semana</span><b class="cifra">${E.postulantes.filter((x) => x.etapa === 'entrevista').length}</b><span class="chico medio">${cita ? `${esc(cita.cita)}, ${esc(primero(cita.nombre))}` : 'Ninguna'}</span></div>
+          <div class="cifra-c"><span class="rotulo">Entrevistas esta semana</span><b class="cifra">${E.postulantes.filter((x) => x.etapa === 'entrevista').length}</b><span class="chico medio">${cita ? `${esc(C.cita(cita.cita))}, ${esc(primero(cita.nombre))}` : 'Ninguna'}</span></div>
           <div class="cifra-c"><span class="rotulo">Responde a tiempo</span><b class="cifra">${n.responde.pct} %</b>${C.estado('ok', 'rayo', 'Mantiene su sello')}</div>
         </div>
         <div class="dos-col">
@@ -104,7 +104,7 @@
       <td><div class="doble"><a href="#postulantes-${a.id}">${esc(a.puesto)}</a><span>${C.sedes(a.negocio).length > 1 ? `${esc(C.lugar(a).nombre)}. ` : ''}${esc(a.turno)}. ${C.pagoLargo(a)}</span></div></td>
       <td><div class="doble"><span class="cuenta-t">${total}</span><span>${linea}</span></div></td>
       <td class="ocultar-cel num">${C.num(a.cifras.vistas)}</td>
-      <td class="ocultar-cel">${a.estado === 'cerrado' ? '<span class="suave">—</span>' : `<span class="nw">${C.mayus(C.fecha(a.vence))}</span>`}</td>
+      <td class="ocultar-cel">${a.estado === 'cerrado' ? '<span class="suave">—</span>' : `<span class="nw">${C.dia(a.vence)}</span>`}</td>
       <td>${estadoAviso(a)}</td>
       <td class="der"><button class="btn-ico" data-accion="menu-aviso" data-id="${a.id}" aria-label="Opciones de ${esc(a.puesto)}" aria-haspopup="menu">${ic('puntos')}</button></td>
     </tr>`;
@@ -140,10 +140,10 @@
         <button class="btn btn-1" data-accion="invitar" data-id="${p.id}">${ic('calendario')}Invitar a entrevista</button></div>`;
       if (p.etapa === 'interesa') acciones = `<div class="aviso-s info">${ic('estrella')}<span>Le avisamos que le interesa. Invítele o decida antes del <b>${C.fecha(D.diasParaDecidir)}</b>.</span></div>` + acciones;
     } else if (p.etapa === 'entrevista') {
-      acciones = `<div class="aviso-s ok">${ic('calendario')}<span><b>Entrevista: ${esc(p.cita)}.</b> ${p.citaOk ? 'Confirmada.' : `${esc(nom)} ya la confirmó desde su celular.`}</span></div>
+      acciones = `<div class="aviso-s ok">${ic('calendario')}<span><b>Entrevista: ${esc(C.cita(p.cita))}.</b> ${p.citaOk ? 'Confirmada.' : `${esc(nom)} ya la confirmó desde su celular.`}</span></div>
         <div class="tres"><button class="btn btn-3" data-accion="no-sigue" data-id="${p.id}">${ic('x')}No sigue</button><button class="btn btn-2" data-accion="invitar" data-id="${p.id}">${ic('reloj')}Cambiar la cita</button><button class="btn btn-1" data-accion="contratar" data-id="${p.id}">${ic('check')}Contratar</button></div>`;
     } else if (p.etapa === 'contratado') {
-      acciones = `<div class="aviso-s ok">${ic('checkCirculo')}<span><b>Empieza el ${esc(p.primerDia)}.</b> Ese día toca su alta en planilla (T-Registro): Coddvisor se lo recuerda en la mañana.</span></div>`;
+      acciones = `<div class="aviso-s ok">${ic('checkCirculo')}<span><b>${esc(empieza(p.primerDia))}</b> Ese día toca su alta en planilla (T-Registro): Coddvisor se lo recuerda en la mañana.</span></div>`;
     } else if (p.cerro) {
       // Lo que la persona ya leyó como cerrado queda cerrado: el negocio no le responde después (RF-TAL-23).
       acciones = `<div class="aviso-s info">${ic('info')}<span><b>No sigue en este aviso.</b> Le avisamos que cerró el aviso, con avisos parecidos para seguir buscando.</span></div>`;
@@ -151,9 +151,9 @@
       const m = D.motivos.find((x) => x.texto === p.motivo) || D.motivos[3];
       acciones = `<div class="aviso-s info">${ic('info')}<span><b>No sigue en este aviso.</b> Le dijimos: «${esc(m.persona.replace('{requisito}', 'un requisito del aviso'))}»</span></div><div><button class="btn btn-3" data-accion="reconsiderar" data-id="${p.id}">${ic('deshacer')}Volver a considerar</button></div>`;
     }
-    const chat = (E.chatsQ[p.id] || []).map((m) => `<div class="msg ${m.de === 'yo' ? 'mio' : ''}">${esc(m.t)}<small>${m.de === 'yo' ? 'Usted' : esc(nom)}, ${esc(m.h)}</small></div>`).join('') || `<p class="chico suave">Todavía no le escribe. Use una frase lista o escriba la suya.</p>`;
+    const chat = (E.chatsQ[p.id] || []).map((m) => `<div class="msg ${m.de === 'yo' ? 'mio' : ''}">${esc(m.t)}<small>${esc(C.pie(m.de === 'yo' ? 'Usted' : nom, m))}</small></div>`).join('') || `<p class="chico suave">Todavía no le escribe. Use una frase lista o escriba la suya.</p>`;
     return `<section class="tarjeta ficha" aria-label="Ficha de ${esc(p.nombre)}">
-      <div class="ficha__cab"><span class="avatar avatar-56">${p.inicial}</span><div><h2>${esc(p.nombre)}</h2><p class="chico medio">${esc(p.distrito)}, a ${p.km} km del local. Postuló ${C.hace(p.hace).toLowerCase()}.</p>${C.estado(clE, icE, txtE)}</div>
+      <div class="ficha__cab"><span class="avatar avatar-56">${p.inicial}</span><div><h2>${esc(p.nombre)}</h2><p class="chico medio">${esc(p.distrito)}, a ${p.km} km del local. ${C.frase(-p.hace, { hoy: 'Postuló hoy.', ayer: 'Postuló ayer.', otro: (f) => `Postuló el ${f}.` })}</p>${C.estado(clE, icE, txtE)}</div>
         <button class="btn-ico" data-accion="reserva-q" data-id="${p.id}" aria-pressed="${reserva}" aria-label="${reserva ? 'Quitar de su reserva' : 'Guardar en su reserva'}" title="${reserva ? 'Está en su reserva' : 'Guardar en su reserva'}">${ic('guardar')}</button></div>
       ${acciones}
       ${p.foco ? `<div class="aviso-s info">${ic('info')}<span><b>Cuántas tenía abiertas.</b> ${esc(p.foco)}</span></div>` : ''}
@@ -206,18 +206,18 @@
         </div>
         <div class="ficha-lado ocultar-cel">${sel ? ficha(sel, a) : `<div class="vacio tarjeta">${ic('usuario', 'ic-24')}<p>Elija a una persona para ver su ficha.</p></div>`}</div>
       </div>`;
-    const columnas = `<div class="cols">${['nuevo', 'interesa', 'entrevista', 'contratado'].map((k) => `<section class="col"><h3>${ETQ[k][0]}<span class="cuenta">${cuenta(k)}</span></h3>${qs.filter((x) => x.etapa === k).map((p) => `<button type="button" class="tarjeta tarjeta-q" data-accion="ver-q-panel" data-id="${p.id}"><b>${esc(p.nombre)}</b><span class="chico suave">${esc(p.distrito)}, a ${p.km} km</span><span class="chico medio">${conReq(p, a)} de ${a.requisitos.length} requisitos</span>${k === 'entrevista' && p.cita ? `<span class="chico">${ic('calendario', 'ic-16')} ${esc(p.cita)}</span>` : ''}</button>`).join('') || '<p class="chico suave" style="padding:8px">Nadie aquí.</p>'}</section>`).join('')}</div>
+    const columnas = `<div class="cols">${['nuevo', 'interesa', 'entrevista', 'contratado'].map((k) => `<section class="col"><h3>${ETQ[k][0]}<span class="cuenta">${cuenta(k)}</span></h3>${qs.filter((x) => x.etapa === k).map((p) => `<button type="button" class="tarjeta tarjeta-q" data-accion="ver-q-panel" data-id="${p.id}"><b>${esc(p.nombre)}</b><span class="chico suave">${esc(p.distrito)}, a ${p.km} km</span><span class="chico medio">${conReq(p, a)} de ${a.requisitos.length} requisitos</span>${k === 'entrevista' && p.cita ? `<span class="chico">${ic('calendario', 'ic-16')} ${esc(C.cita(p.cita))}</span>` : ''}</button>`).join('') || '<p class="chico suave" style="padding:8px">Nadie aquí.</p>'}</section>`).join('')}</div>
       <p><button class="enlace" data-accion="pestana-lista" data-v="no">Ver a quienes no siguen (${cuenta('no')})</button></p>`;
     return {
       titulo: `Postulantes: ${a.puesto}`, corto: 'Postulantes',
       html: `<div class="pagina">
         <div class="enc"><a class="volver" href="#mis-avisos">${ic('izq', 'ic-16')}Mis avisos</a>
-          <div><h1>${esc(a.puesto)}</h1><p class="enc__bajada">${esc(a.turno)}. ${qs.length} postulantes, ${nuevos.length} ${nuevos.length === 1 ? 'nuevo' : 'nuevos'}.${limite != null ? ` Tiene hasta el ${C.fecha(limite)} para responder a los nuevos.` : ''}</p></div>
+          <div><h1>${esc(a.puesto)}</h1><p class="enc__bajada">${esc(a.turno)}. ${qs.length} postulantes, ${nuevos.length} ${nuevos.length === 1 ? 'nuevo' : 'nuevos'}.${limite != null ? ` ${C.frase(limite, { hoy: 'Tiene hasta hoy para responder a los nuevos.', otro: (f) => `Tiene hasta el ${f} para responder a los nuevos.` })}` : ''}</p></div>
           <div class="enc__acciones"><div class="seg seg-grande" role="group" aria-label="Cómo ver"><button type="button" data-accion="modo-bandeja" data-v="lista" aria-pressed="${modo === 'lista'}">${ic('lista', 'ic-16')}Lista</button><button type="button" data-accion="modo-bandeja" data-v="columnas" aria-pressed="${modo === 'columnas'}">${ic('columnas', 'ic-16')}Columnas</button></div>
           <a class="btn btn-3 btn-chico" href="#aviso-${a.id}">${ic('ojo')}Ver el aviso</a></div></div>
         ${a.estado === 'pausado' ? `<div class="aviso-s">${ic('alerta')}<span>${PAUSADO}</span></div><div><button type="button" class="btn btn-1" data-accion="publicar-otra-vez" data-id="${a.id}">Publicar otra vez</button></div>` : ''}
-        ${a.estado === 'cerrado' || a.estado === 'vencido' ? `<div class="aviso-s info">${ic('info')}<span>${a.estado === 'cerrado' ? 'Cerró este aviso.' : `Este aviso venció el ${C.fecha(a.vence)}.`} Quienes le interesan siguen: puede conversar, invitar a una entrevista y responder.</span></div>` : ''}
-        ${a.estado === 'corrigiendo' ? `<div class="aviso-s">${ic('nota')}<span>Lo está corrigiendo: publíquelo antes del ${C.fecha(a.corregirHasta)} y no gasta. Nadie recibió nada.</span></div><div><button type="button" class="btn btn-1" data-accion="corregir-aviso" data-id="${a.id}">Corregir y publicar</button></div>` : ''}
+        ${a.estado === 'cerrado' || a.estado === 'vencido' ? `<div class="aviso-s info">${ic('info')}<span>${a.estado === 'cerrado' ? 'Cerró este aviso.' : C.frase(a.vence, { hoy: 'Este aviso venció hoy.', ayer: 'Este aviso venció ayer.', otro: (f) => `Este aviso venció el ${f}.` })} Quienes le interesan siguen: puede conversar, invitar a una entrevista y responder.</span></div>` : ''}
+        ${a.estado === 'corrigiendo' ? `<div class="aviso-s">${ic('nota')}<span>${C.frase(a.corregirHasta, { hoy: 'Lo está corrigiendo: publíquelo hoy y no gasta.', otro: (f) => `Lo está corrigiendo: publíquelo antes del ${f} y no gasta.` })} Nadie recibió nada.</span></div><div><button type="button" class="btn btn-1" data-accion="corregir-aviso" data-id="${a.id}">Corregir y publicar</button></div>` : ''}
         ${modo === 'columnas' ? columnas : bandeja}
       </div>`,
       despues: (r) => { const m = r.querySelector('#msgs-q'); if (m) m.scrollTop = m.scrollHeight; },
@@ -235,7 +235,7 @@
     C.abrirDialogo({
       titulo: uno ? `Responder a ${uno.nombre}` : `Responder a ${ps.length} personas`,
       cuerpo: `<p class="medio">Elija el motivo. ${uno ? 'La persona lee' : 'Cada persona lee'} el hecho y un paso que puede dar, nunca un juicio sobre ella.</p>
-        ${citas.length ? `<div class="aviso-s">${ic('calendario')}<span>${uno ? `Su entrevista del ${esc(uno.cita.charAt(0).toLowerCase() + uno.cita.slice(1))} se cancela` : `${citas.length === 1 ? 'Una entrevista se cancela' : `${citas.length} entrevistas se cancelan`}`} y cuenta como cancelada por usted.</span></div>` : ''}
+        ${citas.length ? `<div class="aviso-s">${ic('calendario')}<span>${uno ? C.frase(uno.cita.dias, { hoy: 'Su entrevista de hoy se cancela', ayer: 'Su entrevista de ayer se cancela', otro: (f) => `Su entrevista del ${f} se cancela` }) : `${citas.length === 1 ? 'Una entrevista se cancela' : `${citas.length} entrevistas se cancelan`}`} y cuenta como cancelada por usted.</span></div>` : ''}
         <fieldset class="opciones" data-cambio="motivo-q"><legend class="oculto">Motivo</legend>${D.motivos.map((m) => `<label class="casilla"><input type="radio" name="motivo" value="${m.clave}"${m.clave === elegido ? ' checked' : ''}${m.clave === 'requisito' && (!faltan.length || !uno) ? ' disabled' : ''}><span>${esc(m.texto)}</span></label>`).join('')}</fieldset>
         <div class="campo" id="campo-req" hidden><label for="req-q">¿Cuál requisito?</label><select class="entrada" id="req-q" data-cambio="motivo-q">${faltan.map((r) => `<option>${esc(r)}</option>`).join('')}</select></div>
         <div class="tarjeta lee"><span class="rotulo">Lo que ${uno ? `leerá ${esc(primero(uno.nombre))}` : 'leerán'}</span><p id="lee-q"></p></div>
@@ -251,7 +251,10 @@
     const r = c.querySelector('#req-q')?.value || '';
     c.querySelector('#lee-q').textContent = `«${m.persona.replace('{requisito}', r.charAt(0).toLowerCase() + r.slice(1))}»`;
   }
-  const opcionesDias = (desde, hasta, elegido) => Array.from({ length: hasta - desde + 1 }, (_, i) => C.mayus(C.fecha(desde + i))).filter((d) => !d.startsWith('Domingo')).map((d) => `<option${d === elegido ? ' selected' : ''}>${d}</option>`).join('');
+  // Los días que se pueden elegir, sin los domingos. El valor es cuántos días faltan; el texto, la fecha completa (EX-19).
+  const opcionesDias = (desde, hasta) => Array.from({ length: hasta - desde + 1 }, (_, i) => desde + i).filter((d) => C.diaDeLaSemana(d) !== 0).map((d) => `<option value="${d}">${C.fecha(d)}</option>`).join('');
+  // El primer día de quien se contrata, como una sola frase: «Empieza hoy a las 4:00.» o «Empieza el 14/12/2026 a las 4:00.».
+  const empieza = (d) => C.frase(d.dias, { hoy: `Empieza hoy a las ${d.hora}.`, otro: (f) => `Empieza el ${f} a las ${d.hora}.` });
 
   // ---------- Publicar ----------
   const RESUMEN_MAX = 160; // el resumen se lee entero en la tarjeta de la lista: dos líneas
@@ -305,7 +308,7 @@
     return {
       titulo: 'Publicar un aviso', corto: 'Publicar',
       html: `<div class="pagina">
-        <div class="enc"><a class="volver" href="#mis-avisos">${ic('izq', 'ic-16')}Mis avisos</a><div><h1>${corrige ? 'Corregir el aviso' : 'Publicar un aviso'}</h1><p class="enc__bajada">${corrige ? `Publíquelo antes del ${C.fecha(corrige.corregirHasta)} y no gasta una publicación. Sigue venciendo el ${C.fecha(corrige.vence)}.` : 'Tres pasos en una pantalla. A la derecha ve el aviso como lo verán.'}</p></div></div>
+        <div class="enc"><a class="volver" href="#mis-avisos">${ic('izq', 'ic-16')}Mis avisos</a><div><h1>${corrige ? 'Corregir el aviso' : 'Publicar un aviso'}</h1><p class="enc__bajada">${corrige ? `${C.frase(corrige.corregirHasta, { hoy: 'Publíquelo hoy y no gasta una publicación.', otro: (f) => `Publíquelo antes del ${f} y no gasta una publicación.` })} ${C.frase(corrige.vence, { hoy: 'Sigue venciendo hoy.', otro: (f) => `Sigue venciendo el ${f}.` })}` : 'Tres pasos en una pantalla. A la derecha ve el aviso como lo verán.'}</p></div></div>
         <div class="dos-col">
           <form id="form-pub" class="bloque" data-enviar="publicar" novalidate>
             <section class="tarjeta paso">
@@ -395,13 +398,13 @@
     C.cerrarTodo();
     E.filtroAv = 'abiertos';
     C.ir('mis-avisos');
-    C.toast(`Su aviso está otra vez a la vista. No gastó una publicación y vence el ${C.fecha(a.vence)}.`);
+    C.toast(C.frase(a.vence, { hoy: 'Su aviso está otra vez a la vista. No gastó una publicación y vence hoy.', otro: (f) => `Su aviso está otra vez a la vista. No gastó una publicación y vence el ${f}.` }));
   }
   function crearAviso(pagado) {
     const E = C.E, b = E.borrador;
     const id = 'a' + (100 + E.avisos.length);
     E.avisos.push({ id, negocio: D.negocioSesion, ...datosDelBorrador(b), area: b.puesto.trim(), hace: 0, vence: 30, cifras: { vistas: 0, postulan: 0 } });
-    if (pagado) E.pagos.unshift({ fecha: '7 de diciembre', que: `Publicación suelta: ${b.puesto.trim()}`, medio: 'Yape', monto: D.publicacionSuelta, estado: 'Pagado', comprobante: 'Boleta B001-00000043' });
+    if (pagado) E.pagos.unshift({ dias: 0, que: `Publicación suelta: ${b.puesto.trim()}`, medio: 'Yape', monto: D.publicacionSuelta, estado: 'Pagado', comprobante: 'Boleta B001-00000043' });
     else E.usadas++;
     E.borrador = C.borradorVacio();
     C.cerrarTodo();
@@ -565,7 +568,7 @@
         <div class="enc"><div><p class="ojo">Planes de Talento</p><h1>Pague solo por lo que publica</h1><p class="enc__bajada">Todos incluyen conocer y hablar con todos los que postulan. Ningún plan se cobra solo: usted decide cuándo renovar.</p></div></div>
         <div class="planes-arriba">
           <section class="estado-plan" data-tema="oscuro"><p class="ojo">Su plan hoy</p><h2>${esc(p.nombre)}</h2>
-            <p class="medio">${pagado ? `Vigente hasta el ${C.fecha(D.diasDelPlan)}. Si no lo renueva, vuelve al gratis, sin cobros.` : 'Sus publicaciones vuelven el 1 de enero.'}</p>
+            <p class="medio">${pagado ? `Vigente hasta el ${C.fecha(D.diasDelPlan)}. Si no lo renueva, vuelve al gratis, sin cobros.` : `Sus publicaciones vuelven el ${C.inicioDelMesQueViene()}.`}</p>
             <ul class="estado-plan__datos"><li>${ic('usuarios', 'ic-16')}Conocer y hablar con quienes postulan: gratis</li><li>${ic('calendario', 'ic-16')}${pagado ? 'Usted decide si renueva' : 'Vuelven solas cada mes'}</li><li>${ic('moneda', 'ic-16')}Una más, si la necesita: ${soles(D.publicacionSuelta)}</li></ul>
             <div class="estado-plan__cupo"><span class="cifra">${E.usadas}<small> de ${p.publicaciones}</small></span><span>publicaciones usadas</span></div>
             ${C.barraMeta(E.usadas, p.publicaciones, 'Publicaciones usadas')}
@@ -587,7 +590,7 @@
         <div class="planes-dos">
           <section class="bloque"><h2>Mis pagos</h2><div class="tabla-caja"><div class="tabla-scroll"><table class="tabla">
             <thead><tr><th>Fecha</th><th>Qué pagó</th><th class="ocultar-cel">Medio</th><th class="der">Monto</th><th>Comprobante</th></tr></thead>
-            <tbody>${E.pagos.map((x) => `<tr><td class="nw">${esc(x.fecha)}</td><td>${esc(x.que)}</td><td class="ocultar-cel">${esc(x.medio)}</td><td class="der num">${soles(x.monto)}</td><td><button class="enlace chico" data-accion="no-maqueta">${esc(x.comprobante)}</button></td></tr>`).join('')}</tbody>
+            <tbody>${E.pagos.map((x) => `<tr><td class="nw">${C.dia(x.dias)}</td><td>${esc(x.que)}</td><td class="ocultar-cel">${esc(x.medio)}</td><td class="der num">${soles(x.monto)}</td><td><button class="enlace chico" data-accion="no-maqueta">${esc(x.comprobante)}</button></td></tr>`).join('')}</tbody>
           </table></div></div></section>
           <section class="tarjeta bloque"><h2>Cómo se cobra</h2><ul class="tareas">${[`Un plan pagado dura ${D.diasDelPlan} días desde el día en que paga.`, 'Si sube de plan, paga solo la diferencia por los días que le quedan.', 'Si baja de plan o vuelve al gratis, el cambio empieza cuando termina el suyo.', 'Nada se cobra solo: le avisamos antes de que venza y usted decide si renueva.', 'Los precios incluyen IGV y cada pago lleva su comprobante: boleta, o factura si tiene RUC.'].map((x) => `<li>${ic('check', 'ic-16')}<span>${x}</span></li>`).join('')}</ul>
             <p class="chico medio">¿Un problema con un pago? Escríbanos o use el <a class="enlace" href="${D.enlaces.libro}" target="_blank" rel="noopener">libro de reclamaciones</a>.</p></section>
@@ -663,7 +666,7 @@
     if (motivo === 'corregir') {
       const hasta = hastaCorregir(a);
       return `<div class="aviso-s ok">${ic('checkCirculo')}<span><b>Nadie recibe nada.</b>${n ? ` ${n === 1 ? 'La persona que espera respuesta lee' : `Las ${n} personas que esperan respuesta leen`} «El negocio está corrigiendo este aviso».` : ''}</span></div>
-        <p>Tiene hasta el <b>${C.fecha(hasta)}</b> para publicarlo otra vez${hasta === a.vence ? ', el día en que vence' : ''}. Si lo publica antes, no gasta una publicación${hasta === a.vence ? '' : ` y sigue venciendo el ${C.fecha(a.vence)}`}.</p>
+        <p>${C.frase(hasta, { hoy: `Tiene hasta <b>hoy</b> para publicarlo otra vez${hasta === a.vence ? ', el día en que vence' : ''}.`, otro: (f) => `Tiene hasta el <b>${f}</b> para publicarlo otra vez${hasta === a.vence ? ', el día en que vence' : ''}.` })} ${hasta === a.vence ? 'Si lo publica antes, no gasta una publicación.' : C.frase(a.vence, { hoy: 'Si lo publica antes, no gasta una publicación y sigue venciendo hoy.', otro: (f) => `Si lo publica antes, no gasta una publicación y sigue venciendo el ${f}.` })}</p>
         ${siguen}<p class="chico medio">Si no lo publica a tiempo, quienes esperan leen que el aviso se cerró.</p>`;
     }
     return `${n ? `<div class="tarjeta lee"><span class="rotulo">Lo que ${n === 1 ? 'leerá la persona que sigue sin respuesta' : `leerán las ${n} personas que siguen sin respuesta`}</span><p>«El negocio cerró este aviso.» Con avisos parecidos para seguir buscando.</p></div>` : '<p class="medio">Nadie sigue sin respuesta: el cierre no le llega a nadie.</p>'}
@@ -720,7 +723,7 @@
         a.estado = 'corrigiendo'; a.corregirHasta = hastaCorregir(a);
         C.E.borrador = { ...borradorDe(a), corrige: a.id };
         C.cerrarTodo(); C.ir('publicar');
-        C.toast(`Lo cerró para corregir. Publíquelo antes del ${C.fecha(a.corregirHasta)} y no gasta.`);
+        C.toast(C.frase(a.corregirHasta, { hoy: 'Lo cerró para corregir. Publíquelo hoy y no gasta.', otro: (f) => `Lo cerró para corregir. Publíquelo antes del ${f} y no gasta.` }));
         return;
       }
       const avisadas = sinRespuesta(a);
@@ -745,7 +748,7 @@
       const E = C.E, a = C.aviso(el.dataset.id);
       if (a.estado !== 'cerrado' && a.estado !== 'vencido') { C.cerrarTodo(); C.render(); return; }
       if (E.usadas < plan().publicaciones) E.usadas++;
-      else E.pagos.unshift({ fecha: '7 de diciembre', que: `Publicación suelta: ${a.puesto}`, medio: 'Yape', monto: D.publicacionSuelta, estado: 'Pagado', comprobante: 'Boleta B001-00000044' });
+      else E.pagos.unshift({ dias: 0, que: `Publicación suelta: ${a.puesto}`, medio: 'Yape', monto: D.publicacionSuelta, estado: 'Pagado', comprobante: 'Boleta B001-00000044' });
       sinRespuestaDe(a).forEach((x) => { x.etapa = 'no'; x.cerro = true; });
       delete a.estado; a.vence = 30; a.hace = 0; a.cifras.sinRespuesta = 0;
       C.cerrarTodo(); C.render();
@@ -799,8 +802,8 @@
     },
     'invitar-si': (el) => {
       const E = C.E, p = q(el.dataset.id), c = C.capaArriba();
-      p.etapa = 'entrevista'; p.cita = `${c.querySelector('#iv-dia').value}, ${c.querySelector('#iv-hora').value}${c.querySelector('input[name="iv-modo"]:checked')?.value === 'llamada' ? ', por llamada' : ', en el local'}`; p.citaOk = false;
-      (E.chatsQ[p.id] = E.chatsQ[p.id] || []).push({ de: 'yo', t: c.querySelector('#iv-msg').value.trim(), h: 'Ahora' });
+      p.etapa = 'entrevista'; p.cita = { dias: +c.querySelector('#iv-dia').value, hora: c.querySelector('#iv-hora').value, modo: c.querySelector('input[name="iv-modo"]:checked')?.value === 'llamada' ? 'llamada' : 'local' }; p.citaOk = false;
+      (E.chatsQ[p.id] = E.chatsQ[p.id] || []).push({ de: 'yo', t: c.querySelector('#iv-msg').value.trim(), ahora: true });
       C.cerrarTodo(); C.render();
       C.toast(`Invitación enviada. ${primero(p.nombre)} la confirma desde su celular.`);
     },
@@ -821,11 +824,11 @@
       const v = parseFloat(c.querySelector('#ct-sueldo').value.replace(',', '')), min = C.minimo(a.pago.por, a.horasSemana, a.dias, a.noche);
       const err = c.querySelector('#ct-err');
       if (!(v >= min)) { err.hidden = false; err.innerHTML = `${ic('alerta', 'ic-16')}No puede ser menos de ${soles(min)} ${C.POR[a.pago.por]}, el mínimo desde el ${D.minimo.desde}.`; c.querySelector('#ct-sueldo').setAttribute('aria-invalid', 'true'); c.querySelector('#ct-sueldo').focus(); return; }
-      const dia = c.querySelector('#ct-dia').value, hora = c.querySelector('#ct-hora').value;
-      p.etapa = 'contratado'; p.primerDia = `${dia.toLowerCase()}, ${hora}`;
-      E.miGente.unshift({ nombre: p.nombre, inicial: p.inicial, grupo: 'gente', d: `Empieza el ${dia.toLowerCase()} como ${a.puesto.toLowerCase()}.`, acepto: 'Hasta diciembre de 2027' });
+      const dias = +c.querySelector('#ct-dia').value, hora = c.querySelector('#ct-hora').value;
+      p.etapa = 'contratado'; p.primerDia = { dias, hora };
+      E.miGente.unshift({ nombre: p.nombre, inicial: p.inicial, grupo: 'gente', d: C.frase(dias, { hoy: `Empieza hoy como ${a.puesto.toLowerCase()}.`, otro: (f) => `Empieza el ${f} como ${a.puesto.toLowerCase()}.` }), acepto: 'Hasta diciembre de 2027' });
       C.cerrarTodo(); C.render();
-      C.toast(`${primero(p.nombre)} empieza el ${dia.toLowerCase()}. Le recordamos el alta en planilla ese día.`);
+      C.toast(C.frase(dias, { hoy: `${primero(p.nombre)} empieza hoy. Le recordamos el alta en planilla.`, otro: (f) => `${primero(p.nombre)} empieza el ${f}. Le recordamos el alta en planilla ese día.` }));
     },
     'reserva-q': (el) => { const E = C.E, id = el.dataset.id; E.reserva = E.reserva || []; const i = E.reserva.indexOf(id); if (i >= 0) E.reserva.splice(i, 1); else E.reserva.push(id); refrescar(); C.toast(i >= 0 ? 'Lo quitó de su reserva.' : 'Guardado en su reserva. Le pedimos permiso a la persona.'); },
     'etiqueta-q': (el) => { const E = C.E, l = (E.etiquetas[el.dataset.id] = E.etiquetas[el.dataset.id] || []), t = el.dataset.t, i = l.indexOf(t); if (i >= 0) l.splice(i, 1); else l.push(t); el.setAttribute('aria-pressed', i < 0); C.guardar(); },
@@ -905,7 +908,7 @@
     'cambiar-plan-si': (el) => {
       const E = C.E, x = D.planes.find((p) => p.clave === el.dataset.plan);
       E.plan = x.clave;
-      if (x.precio) E.pagos.unshift({ fecha: '7 de diciembre', que: `Plan ${x.nombre}, diciembre`, medio: 'Yape', monto: x.precio, estado: 'Pagado', comprobante: 'Boleta B001-00000044' });
+      if (x.precio) E.pagos.unshift({ dias: 0, que: `Plan ${x.nombre}, diciembre`, medio: 'Yape', monto: x.precio, estado: 'Pagado', comprobante: 'Boleta B001-00000044' });
       C.cerrar(); C.render(); C.toast(`Listo. Su plan ahora es ${x.nombre}.`);
     },
     'invitar-equipo': () => {
@@ -1001,7 +1004,7 @@
       const E = C.E, t = f.t.value.trim(), err = f.parentElement.querySelector('#err-q');
       if (!t) return;
       if (PEDIDOS(t).length) { err.hidden = false; err.innerHTML = `${ic('alerta', 'ic-16')}Talento no deja pedir pagos a quien postula. Quite «${esc(PEDIDOS(t)[0])}» del mensaje.`; f.t.setAttribute('aria-invalid', 'true'); f.t.focus(); return; }
-      (E.chatsQ[f.dataset.id] = E.chatsQ[f.dataset.id] || []).push({ de: 'yo', t, h: 'Ahora' });
+      (E.chatsQ[f.dataset.id] = E.chatsQ[f.dataset.id] || []).push({ de: 'yo', t, ahora: true });
       refrescar();
       const i = C.capaArriba()?.querySelector('#msg-q') || document.getElementById('msg-q'); i?.focus();
     },

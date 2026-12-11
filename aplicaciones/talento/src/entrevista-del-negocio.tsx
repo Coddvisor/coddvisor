@@ -30,7 +30,7 @@ import { useRouter } from "@tanstack/react-router";
 import { type FormEvent, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import { textoDelFallo } from "./fallo.ts";
-import { diaYHora, hoy } from "./formato.ts";
+import { hoy, momento } from "./formato.ts";
 import { operar } from "./operacion.ts";
 import { MODALIDAD, MODALIDAD_AL_ELEGIR } from "./postulaciones.ts";
 
@@ -151,7 +151,7 @@ export function EntrevistaDeLaPostulacion({
         datos={[
           {
             etiqueta: texto("talento.entrevista.cuando"),
-            valor: diaYHora(entrevista.iniciaEn, entrevista.zonaHoraria),
+            valor: momento(entrevista.iniciaEn, entrevista.zonaHoraria),
           },
           {
             etiqueta: texto("talento.entrevista.como"),

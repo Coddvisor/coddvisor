@@ -11,7 +11,7 @@
 import AxeBuilder from "@axe-core/playwright";
 import { codigoDelPaso, deBase32, pasoDe } from "@coddvisor/identidad/servidor";
 import { RUC_DE_PRUEBA } from "@coddvisor/pais-pe";
-import { texto } from "@coddvisor/textos";
+import { fechaCompleta, texto } from "@coddvisor/textos";
 import { type Browser, expect, type Page, test } from "@playwright/test";
 import { aLaMano, retenerLaLectura } from "./mientras-carga.ts";
 import { ORIGEN, PERSONAS } from "./personas.ts";
@@ -262,6 +262,11 @@ function enDias(dias: number): string {
   );
 }
 
+/** Un día AAAA-MM-DD como lo escribe la pantalla (EX-19): el mediodía en UTC cae ese mismo día. */
+function escrito(dia: string): string {
+  return fechaCompleta(`${dia}T12:00:00Z`, "UTC");
+}
+
 test("RF-TAL-14: el negocio invita a entrevista en el local, la persona acepta y ve la dirección, el negocio ve su celular y conversan", async ({
   browser,
   page,
@@ -325,6 +330,10 @@ test("RF-TAL-14: el negocio invita a entrevista en el local, la persona acepta y
     suEntrevista.getByText(texto("talento.entrevista.direccion_al_aceptar")),
   ).toBeVisible();
   await expect(suEntrevista.getByText("Calle de Prueba 123")).toHaveCount(0);
+  // EX-19: el día con su año en cuatro cifras y la hora del local, nunca «12 de diciembre».
+  await expect(suEntrevista).toContainText(
+    texto("talento.momento.otro", { fecha: escrito(enDias(2)), hora: "10:30" }),
+  );
   await expect(
     ella.getByRole("listitem").filter({ hasText: texto("talento.eventos.entrevista_propuesta") }),
   ).toBeVisible();
@@ -417,14 +426,20 @@ test("RF-TAL-14: el negocio invita a entrevista en el local, la persona acepta y
   await expect(registroDelNegocio.getByText(deElla)).toBeVisible();
   await expect(registroDelNegocio.getByRole("listitem")).toHaveCount(2);
   await expect(registroDelNegocio.getByRole("listitem").last()).toContainText(deElla);
+  // EX-19: el pie de un mensaje de hoy dice «hoy» y la hora, con su frase entera.
+  const pieDeHoy = texto("talento.conversacion.pie_hoy", {
+    quien: texto("talento.conversacion.pie_persona"),
+    hora: "HORA",
+  })
+    .replace(/[.*+?^${}()|[\]\\]/g, "\\$&")
+    .replace("HORA", "\\d{2}:\\d{2}");
+  await expect(registroDelNegocio.getByRole("listitem").last()).toContainText(new RegExp(pieDeHoy));
   await ella.context().close();
 
   // 9. La lista de quienes postulan dice la entrevista de la fila.
   await page.goto(`/avisos/${aviso}/postulaciones`);
   await expect(
-    page.getByText(texto("talento.postulantes.entrevista_aceptada", { fecha: "" }).trim(), {
-      exact: false,
-    }),
+    page.getByText(texto("talento.postulantes.entrevista_aceptada", { fecha: escrito(enDias(2)) })),
   ).toBeVisible();
   await revisar(page, "lista-con-entrevista");
 });

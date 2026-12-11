@@ -19,7 +19,7 @@ import {
   type Autor, type Caso, type Cursor, type Espacio, type EspacioDeLaPublicacion, type HiloEnLista, type HiloLeido, type Presentacion,
   type FuenteLeida, type Procedencia, type RamaDelHilo, type RespuestaLeida, type Vista,
 } from "#modulos/comunidad";
-import { cuando, decir, dondeVa, fecha, firmaDe, nombreDelEspacio, respuestas, sirvio, type FirmaVisible } from "./frases.ts";
+import { cuando, decir, delDia, dondeVa, firmaDe, nombreDelEspacio, respuestas, sirvio, type ClavesDelDia, type FirmaVisible, type Reloj } from "./frases.ts";
 import { html, NADA, type Html } from "./html.ts";
 import type { ClaveDeTexto, Textos } from "./textos.ts";
 
@@ -69,11 +69,30 @@ export interface Contexto {
   /** El idioma de los textos, para el lang de la página (es-PE). */
   readonly idioma: string;
   readonly ahoraMs: number;
+  /**
+   * La zona horaria del país de la comunidad (nucleo.pais.zona_horaria): con ella
+   * se cuentan hoy y ayer (EX-19). Null solo antes de leer la base, en las
+   * páginas que no muestran fechas (no existe, cerrada, error).
+   */
+  readonly zona: string | null;
   /** El origen de la comunidad (https://comunidad.coddvisor.com): la dirección única de cada página. */
   readonly origen: string;
   /** El origen del sitio (https://www.coddvisor.com): las guías, el libro de reclamaciones y la privacidad. */
   readonly sitio: string;
 }
+
+/** Con qué se cuentan hoy y ayer en una página con fechas. Sin la zona del país es un error del programa, nunca la del servidor. */
+function relojDe(c: Contexto): Reloj {
+  if (c.zona === null) throw new Error("Una página con fechas necesita la zona horaria del país (EX-19)");
+  return { idioma: c.idioma, zona: c.zona, ahoraMs: c.ahoraMs };
+}
+
+/** «Hoy», «Ayer» o «25/11/2026»: cuándo se publicó algo, junto a lo publicado (EX-19). */
+const cuandoSePublico = (c: Contexto, publicadoMs: number): string => cuando(c.textos, relojDe(c), publicadoMs);
+
+/** La clave de una frase con fecha y su fecha escrita, para un día AAAA-MM-DD que puede faltar. */
+const delDiaQuePuedeFaltar = (c: Contexto, dia: string | null, claves: ClavesDelDia): ReturnType<typeof delDia> =>
+  (dia === null ? null : delDia(relojDe(c), dia, claves));
 
 /** Corta un texto en una palabra, sin pasar del largo. */
 function corto(texto: string, largo: number): string {
@@ -285,8 +304,9 @@ const sello = (c: Contexto): Html => html`<span class="sello">${ICONOS.sello}<sp
  * Una tarjeta responde de un vistazo de qué trata, si está respondida y si es
  * confiable: la pregunta, el comienzo de la respuesta que se ve primero (con el
  * gato y el filete del equipo si es suya) y, si sale de una guía verificada, su
- * sello encima y el día en que se verificó en lugar de la hora: «Hace 3 meses»
- * en todas no dice nada, y el día dice desde cuándo vale.
+ * sello encima y el día en que se verificó en lugar del día en que se publicó:
+ * el de la publicación es el mismo en todas las de ejemplo, y el de la
+ * verificación dice desde cuándo vale.
  * Quien usa lector de pantalla oye la pregunta como nombre del enlace, y lo
  * demás como su descripción: no 400 letras cada vez que pasa por una tarjeta.
  */
@@ -297,12 +317,12 @@ function tarjeta(c: Contexto, firmas: Firmas, h: HiloEnLista, mostrarEspacio: bo
   const resuelta = h.tieneElegida && !h.elegidaEsDelEquipo ? html`<span>${d(c, "comunidad.hilo.resuelta")}</span>` : NADA;
   const primera = h.primeraRespuesta;
   const desde = primera === null ? null : verificadaDesde(primera.procedencia);
-  const dia = desde === null ? null : fecha(c.textos, desde);
+  const verificada = delDiaQuePuedeFaltar(c, desde, { hoy: "comunidad.hilo.verificada-hoy", ayer: "comunidad.hilo.verificada-ayer", otro: "comunidad.hilo.verificada-el" });
   const delEquipo = primera?.autoria === "equipo";
   const [titulo, resto] = [`t-${h.raiz}`, `d-${h.raiz}`];
   const respuesta = primera === null ? NADA
     : html`<span class="hilo-respuesta${delEquipo ? " del-equipo" : ""}">${desde === null ? NADA : sello(c)}<span class="hilo-adelanto">${delEquipo ? gato(d(c, "comunidad.firma.equipo")) : NADA}${corto(primera.texto, LIMITES_DE_LA_COMUNIDAD.largoDeLaPrimeraRespuesta)}</span></span>`;
-  const cuandoTexto = dia === null ? cuando(c.textos, c.ahoraMs, h.publicadoMs) : d(c, "comunidad.hilo.verificada-el", { fecha: dia });
+  const cuandoTexto = verificada === null ? cuandoSePublico(c, h.publicadoMs) : d(c, verificada.clave, { fecha: verificada.fecha });
   return html`<a class="hilo" href="${CAMINOS.hilo}${h.raiz}" aria-labelledby="${titulo}" aria-describedby="${resto}">
 ${donde === null ? NADA : html`<span class="hilo-espacio">${donde}</span>`}
 <span class="hilo-texto" id="${titulo}">${h.texto}</span>
@@ -481,23 +501,25 @@ function enLista(c: Contexto, items: readonly Html[], dos: ClaveDeTexto, mas: Cl
 function saleDe(c: Contexto, procedencia: Procedencia): Html {
   if (procedencia.origen !== "contenido_inicial" || procedencia.fuentes.length === 0) return NADA;
   const nombre = (f: FuenteLeida): Html => (f.archivada ? html`${f.titulo}` : html`<a class="enlace-en-el-texto" href="${c.sitio}${f.ruta}">${f.titulo}</a>`);
-  const elDia = (iso: string | null): string | null => (iso === null ? null : fecha(c.textos, iso));
   const guias = procedencia.fuentes.map((f) => {
-    const dia = elDia(f.verificadaEl);
-    return dia === null ? nombre(f) : conPartes(c, "comunidad.hilo.sale-de.verificada", { guia: nombre(f) }, { fecha: dia });
+    const dia = delDiaQuePuedeFaltar(c, f.verificadaEl,
+      { hoy: "comunidad.hilo.sale-de.verificada-hoy", ayer: "comunidad.hilo.sale-de.verificada-ayer", otro: "comunidad.hilo.sale-de.verificada" });
+    return dia === null ? nombre(f) : conPartes(c, dia.clave, { guia: nombre(f) }, { fecha: dia.fecha });
   });
   const linea = html`<p class="origen">${ICONOS.libro}<span>${conPartes(c, "comunidad.hilo.sale-de", { guias: enLista(c, guias, "comunidad.hilo.sale-de.dos", "comunidad.hilo.sale-de.mas") })}</span></p>`;
   const viejas = procedencia.fuentes.filter((f) => f.hayVersionNueva && !f.archivada);
   if (viejas.length === 0) return linea;
   // La fecha de la respuesta: la de la versión más vieja que se usó de esas guías.
   const fechas = viejas.map((f) => f.verificadaEl).filter((x): x is string => x !== null).sort();
-  const dia = elDia(fechas[0] ?? null);
+  const varias = viejas.length > 1;
+  const dia = delDiaQuePuedeFaltar(c, fechas[0] ?? null, varias
+    ? { hoy: "comunidad.hilo.respuesta-vieja.hoy.varias", ayer: "comunidad.hilo.respuesta-vieja.ayer.varias", otro: "comunidad.hilo.respuesta-vieja.varias" }
+    : { hoy: "comunidad.hilo.respuesta-vieja.hoy.una", ayer: "comunidad.hilo.respuesta-vieja.ayer.una", otro: "comunidad.hilo.respuesta-vieja.una" });
   const lista = enLista(c, viejas.map((f) => conPartes(c, "comunidad.hilo.respuesta-vieja.guia", { guia: nombre(f) })),
     "comunidad.hilo.respuesta-vieja.dos", "comunidad.hilo.respuesta-vieja.mas");
-  const varias = viejas.length > 1;
   const aviso = dia === null
     ? conPartes(c, varias ? "comunidad.hilo.respuesta-vieja.sin-fecha.varias" : "comunidad.hilo.respuesta-vieja.sin-fecha.una", { guias: lista })
-    : conPartes(c, varias ? "comunidad.hilo.respuesta-vieja.varias" : "comunidad.hilo.respuesta-vieja.una", { guias: lista }, { fecha: dia });
+    : conPartes(c, dia.clave, { guias: lista }, { fecha: dia.fecha });
   return html`${linea}<p class="aviso aviso-vieja">${aviso}</p>`;
 }
 
@@ -506,10 +528,11 @@ function origenDe(c: Contexto, procedencia: Procedencia): Html {
   if (procedencia.origen !== "guia" || procedencia.guia === null) return NADA;
   const guia = procedencia.guia;
   const [antes = "", despues = ""] = d(c, "comunidad.hilo.origen.guia").split("{guia}");
-  const verificada = procedencia.verificadaEl === null ? null : fecha(c.textos, procedencia.verificadaEl);
+  const verificada = delDiaQuePuedeFaltar(c, procedencia.verificadaEl,
+    { hoy: "comunidad.hilo.origen.verificada-hoy", ayer: "comunidad.hilo.origen.verificada-ayer", otro: "comunidad.hilo.origen.verificada" });
   // Un enlace dentro de una frase: mide lo que la frase (WCAG 2.5.8, en una oración).
   // La guía vive en el sitio, no en la comunidad: su dirección lleva el origen del sitio.
-  return html`<p class="origen">${ICONOS.libro}<span>${antes}<a class="enlace-en-el-texto" href="${c.sitio}${guia.ruta}">${guia.titulo}</a>${despues}${verificada === null ? NADA : html` ${d(c, "comunidad.hilo.origen.verificada", { fecha: verificada })}`}</span></p>`;
+  return html`<p class="origen">${ICONOS.libro}<span>${antes}<a class="enlace-en-el-texto" href="${c.sitio}${guia.ruta}">${guia.titulo}</a>${despues}${verificada === null ? NADA : html` ${d(c, verificada.clave, { fecha: verificada.fecha })}`}</span></p>`;
 }
 
 /** Cómo firma cada cosa dentro de un hilo. */
@@ -538,7 +561,7 @@ const salidaDe = (autor: Autor): (typeof SALIDA)[keyof typeof SALIDA] =>
 
 function verRespuesta(c: Contexto, firma: FirmaEnElHilo, r: RespuestaLeida): Html {
   const leSirvio = sirvio(c.textos, r.personas);
-  return html`<div class="aporte-cabeza">${verFirma(firma(r.id, r.autor), r.autor, cuando(c.textos, c.ahoraMs, r.publicadoMs))}${verificadaDesde(r.procedencia) === null ? NADA : sello(c)}</div>
+  return html`<div class="aporte-cabeza">${verFirma(firma(r.id, r.autor), r.autor, cuandoSePublico(c, r.publicadoMs))}${verificadaDesde(r.procedencia) === null ? NADA : sello(c)}</div>
 <p class="texto">${r.texto ?? ""}</p>
 ${origenDe(c, r.procedencia)}
 ${leSirvio === null ? NADA : html`<p class="nota">${leSirvio}</p>`}`;
@@ -611,7 +634,7 @@ ${hayMas}`,
     contenido: html`${miga(c, espacios)}
 <article class="aporte publicacion">
 <h1 class="texto">${texto}</h1>
-<div class="aporte-cabeza">${verFirma(firma(p.id, p.autor), p.autor, cuando(c.textos, c.ahoraMs, p.publicadoMs))}${marcaDeEjemplo(c, p.procedencia.origen)}</div>
+<div class="aporte-cabeza">${verFirma(firma(p.id, p.autor), p.autor, cuandoSePublico(c, p.publicadoMs))}${marcaDeEjemplo(c, p.procedencia.origen)}</div>
 ${enLaGuia}
 ${leSirvio === null && tambien === NADA ? NADA : html`<div class="acciones">${leSirvio === null ? NADA : html`<span class="nota">${leSirvio}</span>`}${tambien}</div>`}
 </article>

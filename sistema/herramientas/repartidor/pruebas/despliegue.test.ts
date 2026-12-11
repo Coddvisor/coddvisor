@@ -217,7 +217,7 @@ describe("lo que se arma para Cloudflare", () => {
 describe("los avisos de la comunidad", () => {
   let salida = "";
   let armado: Awaited<ReturnType<typeof armarElDespliegue>>;
-  const contexto = { textos: TEXTOS, idioma: IDIOMA, ahoraMs: 0, origen: COMUNIDAD, sitio: SITIO };
+  const contexto = { textos: TEXTOS, idioma: IDIOMA, ahoraMs: 0, zona: null, origen: COMUNIDAD, sitio: SITIO };
   const aviso = (camino: string): Promise<string> => leer(path.join(armado.paginas, `${camino}.html`));
   before(async () => {
     salida = await mkdtemp(path.join(tmpdir(), "coddvisor-armado-avisos-"));

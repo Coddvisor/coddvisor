@@ -225,6 +225,25 @@ tocar el programa.
     en `reportes.js`. (Cambio del 11-dic-2026: antes, la Bodega Mery, una
     bodega de barrio con la caja prendida. Cambio del 10-dic-2026, a
     propuesta del lado A: antes, 30 días.)
+14. **La maqueta general es la referencia de diseño de todo el Básico**
+    (`prototipos/erp/`), pedido de la persona el 10-dic-2026. Cada pantalla
+    se mira con la que más se le parece en la maqueta general: el menú, las
+    tarjetas, las tablas, los botones, los campos, el Registro, el Inicio,
+    Vender, Ventas, Le deben, Reportes, la Caja, Gastos y compras, Productos y
+    Ajustes. Se toma su diseño, no su código, y mandan los requerimientos y
+    las reglas EX. Los cambios a la base común no renombran ninguna clase ni
+    función del contrato. De la maqueta general no se toma lo que choca con
+    las reglas de hoy:
+    - lo que «El contrato», en sus tablas, deja fuera: las tarjetas que
+      reemplazan a la tabla en el celular (`.lista-cel`), las columnas que se
+      esconden (`.col-ancha`) y las medidas que no son las de los tokens, por
+      EX-29;
+    - el año en dos cifras y los días contados con la hora del aparato
+      (`setHours`), por EX-19;
+    - el medio de la caja escrito por su nombre (`medioDeCaja: 'efectivo'`),
+      por RF-CAJ-01: se decide por los datos del medio.
+    (Cambio del 10-dic-2026: antes, solo las pestañas de Reportes, el punto 9,
+    y las tablas se tomaban de la maqueta general.)
 
 ## Las pantallas que cambian
 

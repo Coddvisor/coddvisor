@@ -21,7 +21,9 @@ de operación; antes, la tabla no tenía esas dos filas y el monto era solo de
 Yape.) (Cambio del 10-dic-2026, decisión de la fundadora: la tabla suma lo
 que se enciende y se apaga (RF-REG-02), el medidor del régimen, las
 categorías de gastos y lo más vendido, y la nota dice qué reglas son de la ola
-6 o rigen solo con algo encendido.)
+6 o rigen solo con algo encendido.) (Cambio del 11-dic-2026: antes, la tabla no
+tenía las reglas de la constancia de registrar, RF-CST, que entran en la ola
+3.)
 
 **De fábrica.** Las reglas de hoy y su valor de fábrica están en la tabla de
 abajo. Lo que hace esperar a otra persona, su autorización o su PIN, viene
@@ -58,6 +60,17 @@ cambia el dueño. El encargado de sede ve el panel, pero no lo cambia.
 | Usar talla y color | Apagado | RF-REG-02 |  |
 | Categorías de gastos | Alquiler, luz y agua, internet y teléfono, pasajes, bolsas y empaques, sueldos y otros | RF-CAJ-08 |  |
 | Lo más vendido: cuántas prendas muestra y desde cuántos días una prenda está «sin vender» | 10 prendas; 30 días | RF-REP-08 |  |
+| Días de atención de cada sede | Lunes a sábado | RF-CST-03 | Ola 3 |
+| Feriados regionales de cada sede | Ninguno; los del país vienen solos | RF-CST-03 | Ola 3 |
+| Días cerrados | Ninguno; se declaran antes o hasta el día siguiente | RF-CST-03 | Ola 3 |
+| Días para cumplir la semana | Un día menos que los que atiende la sede, nunca menos de 1 | RF-CST-03 | Ola 3 |
+| Hora de la sede | La de su país | RF-CST-02 | Ola 3 |
+| Hora de corte de la jornada de cada sede | 5:00 | RF-CST-02 | Ola 3; si lleva la caja |
+| Reconocimientos (la semana, los primeros pasos y la meta de constancia) | Encendidos | RF-CST-07 | Ola 3 |
+| Detalle de la constancia por persona | Apagado | RF-CST-07 | Ola 3 |
+| Meta de constancia del mes | Sin meta | RF-CST-05 | Ola 3 |
+| Hora de cierre de cada sede para el aviso | La que se aprende de sus cierres | RF-CST-06 | Ola 3 |
+| Avisos de cierre, de la semana y de primeros pasos | Encendidos | RF-CST-06 | Ola 3 |
 | Aviso de lo que se está acabando | 2 o menos por talla y color | RF-CAT-11 | Si controla stock |
 | El vendedor ve la meta del mes | No | RF-NEG-05 | Propuesto |
 | El vendedor ve lo que le deben los clientes | No | RF-NEG-05 | Propuesto |

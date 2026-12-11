@@ -55,7 +55,7 @@ describe("los textos de la comunidad", () => {
     const carpeta = path.join(SISTEMA, "aplicaciones/servicio/comunidad");
     const codigo = readdirSync(carpeta).filter((f) => f.endsWith(".ts") && f !== "textos.ts").map((f) => leer(carpeta, f)).join("\n");
     const pedidas = new Set([...codigo.matchAll(/"(comunidad\.[a-z0-9_.-]+)"/g)].map((m) => m[1] ?? ""));
-    const FAMILIAS = ["comunidad.rol.", "comunidad.rubro.", "comunidad.rubro-amplio.", "comunidad.region.", "comunidad.tamano.", "comunidad.espacio.", "comunidad.mes."];
+    const FAMILIAS = ["comunidad.rol.", "comunidad.rubro.", "comunidad.rubro-amplio.", "comunidad.region.", "comunidad.tamano.", "comunidad.espacio."];
     assert.deepEqual([...pedidas].filter((c) => !(c in TEXTOS)), []);
     assert.deepEqual(Object.keys(TEXTOS).filter((c) => !pedidas.has(c) && !FAMILIAS.some((f) => c.startsWith(f))), []);
   });
