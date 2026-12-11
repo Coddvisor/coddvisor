@@ -7,7 +7,7 @@ Aprobó: FE, 2026-12-11
 Sale de la especificación de esta carpeta y del informe del subagente
 `arquitecto`. Todo lo que dice «hay que confirmar» está en «Riesgos».
 
-**Cambio del 11-dic-2026 (modo cambio, FE).** Al empezar a implementar se halló que la ronda R13 (`../../talento/rondas/r13-el-panel-del-equipo/`), ya con plan en `main`, crea el catálogo de roles del equipo y `identidad.equipo_puede(parte)`. Este plan se construye **encima de R13 y después de su primera solicitud** (sus tareas T1 a T4: los roles y lo anotado), y no crea otro catálogo ni otro permiso. Dos cosas de otras rondas quedan como dependencia: el flujo que da de alta al piso en una base real (R9, tareas T40 y T43) y la clave foránea de roles (R13, T2).
+**Cambio del 11-dic-2026 (modo cambio, FE).** Al empezar a implementar se halló que la ronda R13 (`../../talento/rondas/r13-el-panel-del-equipo/`), ya con plan en `main`, crea el catálogo de roles del equipo y `identidad.equipo_puede(parte)`. Este plan se construye **encima de R13 y después de su primera solicitud** (sus tareas T1 a T4: los roles y lo anotado), y no crea otro catálogo ni otro permiso. El orden de las migraciones es R14 (la Ficha RUC), después R13 (los roles del equipo) y al final esta función: cada una regenera `migraciones.candado.json` y `foto/`, así que no se construyen a la vez. Dos cosas de otras rondas quedan como dependencia: el flujo que da de alta al piso en una base real (R9, tareas T40 y T43) y la clave foránea de roles (R13, T2).
 
 ## Lo que se construye
 
@@ -62,7 +62,7 @@ sola puerta.
 
 8. **Una sola parte, «accesos», de `equipo_puede` para pedir, decidir y suspender, y la lleva solo el rol de administrar.** Se reusa lo de R13 en vez de un permiso grave aparte. Separarla después obliga a migrar roles. Se rompe si: R13 cambia la forma de `equipo_puede(parte)` antes de construirse; entonces se ajusta aquí.
 
-13. **El orden: R13, su primera solicitud, primero.** Se descartó construir las dos a la vez, porque las dos migraciones cambiarían la misma tabla y las mismas puertas. Se rompe si: R13 se atrasa; entonces esta función espera o se plantea sola, sin catálogo compartido.
+13. **El orden: R14, después R13 (su primera solicitud) y al final esta función.** R14 y R13 también cambian `empleo.resolver_revision`, y las tres migraciones van después de la última de `main` y rehacen `foto/` y el candado. Se descartó construir dos a la vez, porque se pisarían la migración, la foto y las mismas puertas. Se rompe si: R13 o R14 se atrasan; entonces esta función espera o se plantea sola, sin catálogo compartido.
 
 9. **La persona da el segundo paso al aceptar si ya tiene su app, o la anota si no la tiene** (decisión de FE, 2026-12-11). Sin esto, una cuenta de Google robada podría aceptar un acceso sola.
 

@@ -5,7 +5,7 @@ Fecha: 2026-12-11
 
 Cada tarea empieza por la prueba que falla.
 
-**Cambio del 11-dic-2026 (modo cambio, FE).** Esta función se construye encima de la ronda R13 y después de su primera solicitud (sus tareas T1 a T4: el catálogo de roles del equipo, `equipo_puede(parte)` y lo anotado). Ninguna tarea de aquí empieza antes de que esa solicitud esté en `main`. La tarea T1 espera además el flujo de R9 (tareas T40 y T43). La antigua T2 (quitar la restricción de roles) la resuelve R13, y por eso ya no está.
+**Cambio del 11-dic-2026 (modo cambio, FE).** Esta función se construye encima de la ronda R13 y después de su primera solicitud (sus tareas T1 a T4: el catálogo de roles del equipo, `equipo_puede(parte)` y lo anotado). Ninguna tarea de aquí empieza antes de que esa solicitud esté en `main`, y antes de que se una la migración de R14: las tres migraciones van una tras otra. La tarea T1 espera además el flujo de R9 (tareas T40 y T43). La antigua T2 (quitar la restricción de roles) la resuelve R13, y por eso ya no está.
 
 - [ ] T1 Comprobar que el piso nace con el flujo de R9 (tareas T40 y T43) y dejarlo escrito en `identidad.md`. Cumple: RF-TAL-06.
   Hecho cuando: está escrito dónde nacen la fundadora y el administrador, sin correos en el repositorio, y una prueba de la base confirma que el piso existe tras preparar la base. Si R9 no lo construyó todavía, esta tarea espera.
