@@ -1,6 +1,6 @@
 # Módulo `constancia`: la constancia de registrar
 
-Estado: **nace con su dominio** (11-dic-2026). La función y sus decisiones
+Estado: **el dominio de las dos partes está hecho** (11-dic-2026). La función y sus decisiones
 están en `../funciones/2026-12-10-semana-del-negocio/` (especificación, plan y
 tareas) y en `../requerimientos/RF-CST.md`. La segunda parte,
 `../funciones/2026-12-11-primeros-pasos-y-avisos/`, vive en este mismo módulo.
@@ -38,15 +38,22 @@ la caja y las ventas del monorepo nuevo.
 | `evaluarSemana` y `umbralDeLaSemana` | Días de atención, días neutros, umbral, si se evalúa y cómo va la semana | RF-CST-03 |
 | `valorVigente` y `diasDeLaSemana` | El valor de una regla a una fecha y los siete días de una semana | RF-CST-03 |
 | `proporcionDelNegocio` | «9 de 12» entre todas las sedes | RF-CST-03 |
-| `reconocimientosVisibles` | Si una persona ve la semana y los reconocimientos | RF-CST-07, RF-CST-09 |
+| `reconocimientosVisibles` | Si una persona ve la semana y los reconocimientos, con el grupo de comparación | RF-CST-07, RF-CST-08, RF-CST-09 |
 | `armarResumen` | Las partes del resumen, según el rol y los reconocimientos | RF-CST-01 |
+| `evaluarPasos`, `pasosVisibles` y `ventasNetas` | Qué pasos reconoce un hecho, la lista que ve el negocio (sin los de una función apagada) y las ventas que cuentan para los hitos | RF-CST-04 |
+| `evaluarMetaDelMes` | La meta de constancia de todas las sedes: faltas, reserva que queda y situación | RF-CST-05 |
+| `planDeAvisos` y `diferenciaDeAvisos` | Qué avisos deben existir en el teléfono y qué cancelar o programar | RF-CST-06 |
+| `debePedirPermiso` y `horaDeCierreAprendida` | Cuándo se pide el permiso para avisar y la hora de cierre que se aprende | RF-CST-06 |
+| `cubetaDeLaHuella` y `enGrupoDeComparacion` | La cubeta del sorteo y si cae en el grupo de comparación | RF-CST-08 |
+| `detectarRafaga` y `medidaDeLaSemana` | La ráfaga de ventas mínimas y la medida de una sede y una semana | RF-CST-08 |
 
 Toda fecha es local de la sede, `AAAA-MM-DD`. Todo instante es en
 milisegundos desde 1970, y la diferencia de la sede con UTC llega como dato:
 así el dominio cuenta con aritmética y no depende de lo que sepa el teléfono
 de zonas horarias. Ningún valor de fábrica vive en el dominio: la hora de
-corte, la ventana, el desfase tolerado, la reserva y el mínimo de días llegan
-como datos.
+corte, la ventana, el desfase tolerado, la reserva, el mínimo de días, los
+umbrales de los pasos, los topes de los avisos y los de la ráfaga llegan como
+datos. Las cuentas de fechas viven en `dominio/calendario.ts`.
 
 ## Lo que registra
 

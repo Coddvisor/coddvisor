@@ -17,50 +17,50 @@ los dos. Ninguna prueba nombra RF-CST-09: se acredita con su constancia.
 
 ## Solicitud 1: el dominio
 
-- [ ] T1 Las pruebas de los primeros pasos en el dominio: la lista con «crear
+- [x] T1 Las pruebas de los primeros pasos en el dominio: la lista con «crear
   la cuenta» marcado, el primer cierre con S/ 20 explicados y con S/ 0.30
   dentro de la tolerancia, 10 ventas con 1 anulada, la venta devuelta del
   todo y la parcial, las ventas de un día en alerta, la versión más difícil
   que no retira, la lista terminada que deja de verse, y sin caja sin los
   pasos de la caja. Cumple: RF-CST-04. Hecho cuando: corren y fallan como
-  falla esperada.
-- [ ] T2 `evaluarPasos`, `pasosVisibles` y `ventasNetas`, puras, con el
+  falla esperada. (hecha por DR, 2026-12-11)
+- [x] T2 `evaluarPasos`, `pasosVisibles` y `ventasNetas`, puras, con el
   criterio de cada paso de una lista cerrada y sus umbrales como datos.
   Necesita: T1. Cumple: RF-CST-04, RNF-CFG-01. Hecho cuando: las pruebas de
-  T1 pasan sin marca y ningún umbral está escrito en el código.
-- [ ] T3 Las pruebas de la meta de constancia: 3 de reserva con 2 días sin
+  T1 pasan sin marca y ningún umbral está escrito en el código. (hecha por DR, 2026-12-11)
+- [x] T3 Las pruebas de la meta de constancia: 3 de reserva con 2 días sin
   completar, dos sedes con 52 días, una sede que abre el día 15, sin meta,
   una meta de diciembre que sigue en enero, una meta cambiada a mitad de mes
   y sin reserva. Cumple: RF-CST-05. Hecho cuando: corren y fallan como falla
-  esperada.
-- [ ] T4 `evaluarMetaDelMes`, pura, sobre los días de todas las sedes con la
+  esperada. (hecha por DR, 2026-12-11)
+- [x] T4 `evaluarMetaDelMes`, pura, sobre los días de todas las sedes con la
   forma de `DiaDeLaSemana` y la meta vigente con `valorVigente`. Necesita: T3.
-  Cumple: RF-CST-05. Hecho cuando: las pruebas de T3 pasan sin marca.
-- [ ] T5 Las pruebas del planificador de avisos: el aviso de cierre a quien
+  Cumple: RF-CST-05. Hecho cuando: las pruebas de T3 pasan sin marca. (hecha por DR, 2026-12-11)
+- [x] T5 Las pruebas del planificador de avisos: el aviso de cierre a quien
   abrió con su sede, la caja cerrada antes, cerrada en otro teléfono, cuatro
   días olvidada, los topes, el aviso de la semana el último día y solo si con
   ese día se cumple, los 3 días sin avanzar en los pasos, dos negocios, un
   tipo apagado, sin caja sin aviso de cierre, el desfase de la sede y el
   límite técnico. Cumple: RF-CST-06. Hecho cuando: corren y fallan como falla
-  esperada.
-- [ ] T6 `planDeAvisos`, puro: los avisos que deben existir con su
+  esperada. (hecha por DR, 2026-12-11)
+- [x] T6 `planDeAvisos`, puro: los avisos que deben existir con su
   identificador fijo, su instante absoluto, su canal y la clave de su texto, y
   los topes. Necesita: T5. Cumple: RF-CST-06, RNF-CFG-01. Hecho cuando: las
-  pruebas de T5 pasan sin marca, y planear dos veces da la misma lista.
-- [ ] T7 `debePedirPermiso` y `horaDeCierreAprendida` (la mediana de los
+  pruebas de T5 pasan sin marca, y planear dos veces da la misma lista. (hecha por DR, 2026-12-11)
+- [x] T7 `debePedirPermiso` y `horaDeCierreAprendida` (la mediana de los
   últimos cierres desde la medianoche de la jornada), con sus pruebas: no se
   pide al instalar, sí después del primer cierre del negocio o de la primera
   venta sin caja, una sola oferta más tras negarlo, y un bar que cierra a la
-  1:00. Necesita: T6. Cumple: RF-CST-06. Hecho cuando: sus pruebas pasan.
-- [ ] T8 Las pruebas y las reglas del grupo de comparación:
+  1:00. Necesita: T6. Cumple: RF-CST-06. Hecho cuando: sus pruebas pasan. (hecha por DR, 2026-12-11)
+- [x] T8 Las pruebas y las reglas del grupo de comparación:
   `enGrupoDeComparacion(cubeta, puntosBasicos)` y `reconocimientosVisibles`
   que suma el grupo; un negocio del grupo ve el resumen sin la semana y sigue
   en el grupo. Necesita: T6. Cumple: RF-CST-08. Hecho cuando: sus pruebas
-  pasan y las pruebas de la primera parte siguen en verde.
-- [ ] T9 Las pruebas y las reglas de la medición: `detectarRafaga` (12 ventas
+  pasan y las pruebas de la primera parte siguen en verde. (hecha por DR, 2026-12-11)
+- [x] T9 Las pruebas y las reglas de la medición: `detectarRafaga` (12 ventas
   de S/ 0.10 en el mismo minuto sí, 12 de S/ 35 no), comparando con Dinero, y
   `medidaDeLaSemana` (5 de 6). Necesita: T8. Cumple: RF-CST-08, RF-CST-04.
-  Hecho cuando: sus pruebas pasan.
+  Hecho cuando: sus pruebas pasan. (hecha por DR, 2026-12-11)
 
 ## Solicitud 2: la base
 

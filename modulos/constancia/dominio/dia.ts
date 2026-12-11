@@ -1,9 +1,16 @@
 // Qué hace que un día cuente (RF-CST-02). Reglas puras: sin reloj, sin red,
-// sin base. Toda fecha es local de la sede (AAAA-MM-DD); todo instante, en
-// milisegundos desde 1970; la diferencia de la sede con UTC llega como dato.
+// sin base. Las fechas y los instantes, como dice calendario.ts.
+import {
+  type FechaLocal,
+  fechaLocal,
+  inicioDelDia,
+  MINUTOS_POR_HORA,
+  MS_POR_MINUTO,
+  sumarDias,
+} from "./calendario.ts";
 
-/** Una fecha local de la sede, AAAA-MM-DD. */
-export type FechaLocal = string;
+export type { FechaLocal } from "./calendario.ts";
+export { fechaLocal } from "./calendario.ts";
 
 /** Cómo llegó al servidor un hecho que se hizo en el teléfono. */
 export type Llegada = "a_tiempo" | "repara" | "fuera_de_ventana" | "hora_no_creible";
@@ -29,9 +36,6 @@ export interface HechoQueLlega {
   readonly desfaseMinutos: number;
 }
 
-const MS_POR_MINUTO = 60_000;
-const MINUTOS_POR_HORA = 60;
-
 /**
  * Si un hecho cuenta para su día, y cómo llegó. La hora del equipo vale si no
  * es anterior a su turno y no pasa en más que el desfase tolerado a la hora de
@@ -41,7 +45,7 @@ export function evaluarLlegada(hecho: HechoQueLlega, reglas: ReglasDeLlegada): L
   const tolerado = reglas.minutosDeDesfaseTolerado * MS_POR_MINUTO;
   if (hecho.desde !== null && hecho.instanteEquipo < hecho.desde) return "hora_no_creible";
   if (hecho.instanteEquipo > hecho.instanteLlegada + tolerado) return "hora_no_creible";
-  const finDelDia = inicioDelDia(diaSiguiente(hecho.fechaJornada), hecho.desfaseMinutos);
+  const finDelDia = inicioDelDia(sumarDias(hecho.fechaJornada, 1), hecho.desfaseMinutos);
   if (hecho.instanteLlegada <= finDelDia) return "a_tiempo";
   const ventana = reglas.horasDeReparacion * MINUTOS_POR_HORA * MS_POR_MINUTO;
   if (hecho.instanteLlegada <= finDelDia + ventana) return "repara";
@@ -159,28 +163,4 @@ export function evaluarDia(e: EntradaDelDia): ResultadoDelDia {
 
 function cierreQueCuenta(t: Turno): Cierre | null {
   return t.cierre !== null && cuenta(t.cierre.llegada) ? t.cierre : null;
-}
-
-function partes(fecha: FechaLocal): [number, number, number] {
-  const [a, m, d] = fecha.split("-").map(Number);
-  if (a === undefined || m === undefined || d === undefined) {
-    throw new Error(`Fecha local mal escrita: ${fecha}`);
-  }
-  return [a, m, d];
-}
-
-/** El instante en que empieza un día local de la sede. */
-function inicioDelDia(fecha: FechaLocal, desfaseMinutos: number): number {
-  const [a, m, d] = partes(fecha);
-  return Date.UTC(a, m - 1, d) - desfaseMinutos * MS_POR_MINUTO;
-}
-
-function diaSiguiente(fecha: FechaLocal): FechaLocal {
-  const [a, m, d] = partes(fecha);
-  return new Date(Date.UTC(a, m - 1, d + 1)).toISOString().slice(0, 10);
-}
-
-/** La fecha local de la sede en un instante. */
-export function fechaLocal(instante: number, desfaseMinutos: number): FechaLocal {
-  return new Date(instante + desfaseMinutos * MS_POR_MINUTO).toISOString().slice(0, 10);
 }
