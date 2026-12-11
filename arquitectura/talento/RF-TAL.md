@@ -944,7 +944,8 @@ por el RUC (RF-TAL-04) siguen su propia regla.
 Una persona del equipo puede extender el plazo de un negocio, con segundo paso,
 una fecha nueva y su motivo, por ejemplo si SUNAT no le deja bajar la Ficha.
 Queda anotado quién, cuándo y por qué, y la extensión no se borra: una nueva se
-anexa.
+anexa. Si el negocio ya tenía avisos pausados por esta regla, vuelven solos,
+igual que cuando llega la Ficha.
 
 La prueba da la insignia «Ficha RUC enviada desde SUNAT», que dice que no
 comprueba quién es la persona. No cambia el orden de la lista ni los cupos:
@@ -1002,5 +1003,7 @@ negocio.
 - Dado una persona del equipo sin el segundo paso, cuando intenta extender un
   plazo, entonces no puede; con el segundo paso, extiende con fecha y motivo, y
   un plazo extendido otra vez anexa la extensión nueva.
+- Dado un negocio con avisos pausados por esta regla, cuando el equipo extiende
+  su plazo, entonces sus avisos vuelven solos sin gastar publicaciones.
 - Dado dos avisos iguales, salvo que el negocio de uno subió la Ficha, entonces
   la lista pública los ordena como si ninguno la hubiera subido.

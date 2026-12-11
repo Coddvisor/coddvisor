@@ -69,7 +69,8 @@ el RUC sin entregar la clave.
 5. **El equipo puede extender el plazo**, con segundo paso, una fecha nueva y
    su motivo, por ejemplo si SUNAT no le deja bajar la Ficha a un negocio.
    Queda anotado quién, cuándo y por qué. Una extensión nueva se anexa; no
-   borra la anterior.
+   borra la anterior. Si el negocio ya tenía avisos pausados por la Ficha,
+   vuelven solos.
 6. **Si vence sin la Ficha, sus avisos se pausan.**
    - Nadie los ve en la lista pública ni puede postular.
    - Quien ya postuló sigue esperando, y el negocio le puede responder.
@@ -131,7 +132,7 @@ el RUC sin entregar la clave.
   Fichas a la vez y la del trabajo de fondo repetido.
 - Con una Ficha real de SUNAT, y una de un negocio del Nuevo RUS, la revisión
   automática la acepta. Con una Ficha alterada, de otro RUC o vieja, la rechaza.
-  Antes de planear la revisión, se baja una Ficha real para ver su firma.
+  La primera tarea baja una Ficha real para ver su firma.
 - El prototipo y la maqueta hacen lo mismo que el sistema: subir la Ficha (el
   prototipo hoy muestra un correo de un solo uso y cambia a subirla), el
   plazo, la pausa, la vuelta, la insignia y el cargo de apoyo.
@@ -164,3 +165,9 @@ Ninguna. Las tres que tenía se resolvieron en Aclaraciones.
 - Cuando SUNAT cambie el certificado con que firma: los certificados que se
   reconocen son un dato del país, con su vigencia; una Ficha firmada con uno
   vencido no vale. FE, 2026-12-11.
+- Si el equipo extiende el plazo de un negocio que ya tenía avisos pausados por
+  la Ficha, ¿vuelven solos? Sí, igual que cuando llega la Ficha. Apareció al
+  planear. FE, 2026-12-11.
+- «Antes de planear la revisión, se baja una Ficha real» pasa a ser la primera
+  tarea de la ronda: el plan se detiene ahí si la Ficha no trae una firma que
+  se pueda revisar. Apareció al planear. FE, 2026-12-11.
