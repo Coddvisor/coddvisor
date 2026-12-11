@@ -201,7 +201,7 @@ end
 $function$
 ;
 
--- Abre la puerta firmada sin negocio: mientras está abierta, la puerta ve todas las filas de las tablas de la persona. Solo la abren las puertas de la lista APERTURAS_SIN_NEGOCIO del revisor (retirar, olvidar y anonimizar), que la cierran antes de devolver. No depende del contexto: vale aunque la puerta vuelva a firmar otro.
+-- Abre la puerta firmada sin negocio: mientras está abierta, la puerta ve todas las filas de las tablas de la persona. Solo la abren las puertas de la lista APERTURAS_SIN_NEGOCIO del revisor (retirar, olvidar, anonimizar y las cifras del equipo, que solo suman), que la cierran antes de devolver. No depende del contexto: vale aunque la puerta vuelva a firmar otro.
 -- dueño: coddvisor_puertas_nucleo; la ejecutan: coddvisor_puertas_empleo
 CREATE OR REPLACE FUNCTION nucleo.abrir_puerta_sin_negocio(p_puerta text)
  RETURNS void

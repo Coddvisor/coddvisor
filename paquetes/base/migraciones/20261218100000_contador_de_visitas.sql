@@ -339,27 +339,36 @@ begin
            v.tipo_de_pagina_codigo, v.origen_codigo, v.equipo, v.entradas
       from control.visita_por_hora v
      where v.pais_codigo = p_pais and v.dia between p_desde and p_hasta and v.estado = 'activo'),
+  -- Cada suma por período, de una sola pasada; la serie solo las junta.
+  visitas_por_periodo as (
+    select v.inicio, sum(v.entradas)::integer as n from visitas v group by v.inicio),
   postulaciones as (
     select pg_catalog.date_trunc(case p_unidad when 'dia' then 'day' else 'hour' end, p.enviada_en at time zone v_zona) as inicio,
            exists (select 1 from empleo.postulacion_evento e
-                    where e.postulacion_id = p.id and e.quien = 'negocio'
+                    where e.postulacion_id = p.id and e.quien = 'negocio' and e.estado = 'activo'
                       and e.ocurrido_en <= p.vence_en) as a_tiempo
       from empleo.postulacion p
       join empleo.aviso_publicado a on a.id = p.aviso_publicado_id
-     where p.enviada_en >= v_inicio and p.enviada_en < v_fin and a.pais_codigo = p_pais),
+     where p.enviada_en >= v_inicio and p.enviada_en < v_fin and a.pais_codigo = p_pais
+       and p.estado = 'activo' and a.estado = 'activo'),
+  postulaciones_por_periodo as (
+    select x.inicio, count(*)::integer as n, (count(*) filter (where x.a_tiempo))::integer as a_tiempo
+      from postulaciones x group by x.inicio),
   serie as (
     select pg_catalog.jsonb_build_object(
              'inicio', pg_catalog.to_char(r.inicio, case p_unidad when 'dia' then 'YYYY-MM-DD' else 'YYYY-MM-DD"T"HH24:00' end),
-             'visitas', coalesce((select sum(v.entradas) from visitas v where v.inicio = r.inicio), 0)::integer,
-             'postulaciones', (select count(*) from postulaciones x where x.inicio = r.inicio)::integer,
-             'respondidasATiempo', (select count(*) from postulaciones x where x.inicio = r.inicio and x.a_tiempo)::integer
+             'visitas', coalesce(v.n, 0),
+             'postulaciones', coalesce(x.n, 0),
+             'respondidasATiempo', coalesce(x.a_tiempo, 0)
            ) as fila, r.inicio
-      from periodos r),
+      from periodos r
+      left join visitas_por_periodo v on v.inicio = r.inicio
+      left join postulaciones_por_periodo x on x.inicio = r.inicio),
   avisos as (
     select a.situacion, d.negocio_id
       from empleo.aviso_publicado a
       join control.aviso_publicado_de d on d.aviso_publicado_id = a.id
-     where a.pais_codigo = p_pais and a.vence_en > v_ahora)
+     where a.pais_codigo = p_pais and a.vence_en > v_ahora and a.estado = 'activo')
   select pg_catalog.jsonb_build_object(
     'serie', coalesce((select pg_catalog.jsonb_agg(s.fila order by s.inicio) from serie s), '[]'::jsonb),
     'paginas', coalesce((select pg_catalog.jsonb_agg(pg_catalog.jsonb_build_object('codigo', x.c, 'visitas', x.n) order by x.n desc, x.c)
@@ -375,7 +384,7 @@ begin
          where vn.estado = 'activo'
            and vn.negocio_id in (select d.negocio_id from control.aviso_publicado_de d
                                    join empleo.aviso_publicado a on a.id = d.aviso_publicado_id
-                                  where a.pais_codigo = p_pais)
+                                  where a.pais_codigo = p_pais and a.estado = 'activo')
          order by vn.negocio_id, vn.consultado_en desc, vn.id desc) u
        where u.situacion = 'activo_y_habido'),
     'avisosAbiertos', (select count(*)::integer from avisos a where a.situacion = 'visible'),
@@ -385,6 +394,9 @@ begin
   return v_resultado;
 end
 $$;
-comment on function empleo.cifras_de_talento(text, date, date, text) is 'Las cifras de Talento que ve el equipo (RF-TAL-24), en vivo y en la zona del país (pais.zona_horaria; sin ella, CV040): la serie por día o por hora de desde a hasta (visitas, postulaciones por enviada_en y respondidas a tiempo, con la primera respuesta del negocio antes de su vence_en), lo más visto, de dónde llegan y desde qué equipo, y lo de ahora: negocios verificados (los que publicaron en el país y cuya última consulta del RUC lo dio activo y habido) y avisos abiertos y pausados. Solo sumas: ningún nombre ni id de un negocio, un aviso o una persona. No anota nada. Solo una persona del equipo cuyo rol ve las cifras, con su segundo paso (CV052). Por día hasta un año y por hora hasta una semana (22023). Lee las postulaciones sin negocio, solo para sumar.';
+comment on function empleo.cifras_de_talento(text, date, date, text) is 'Las cifras de Talento que ve el equipo (RF-TAL-24), en vivo y en la zona del país (pais.zona_horaria; sin ella, CV040): la serie por día o por hora de desde a hasta (visitas, postulaciones por enviada_en y respondidas a tiempo, con la primera respuesta del negocio antes de su vence_en), lo más visto, de dónde llegan y desde qué equipo, y lo de ahora: negocios verificados (los que publicaron en el país y cuya última consulta del RUC lo dio activo y habido) y avisos abiertos y pausados. Solo sumas, de lo activo (BD-18): ningún nombre ni id de un negocio, un aviso o una persona. No anota nada. Solo una persona del equipo cuyo rol ve las cifras, con su segundo paso (CV052). Por día hasta un año y por hora hasta una semana (22023). Lee las postulaciones sin negocio, solo para sumar.';
 select nucleo.preparar_puerta('empleo.cifras_de_talento(text, date, date, text)');
 grant execute on function empleo.cifras_de_talento(text, date, date, text) to coddvisor_app;
+
+-- La cuarta puerta que abre sin negocio, a la vista en su comentario (BD-14).
+comment on function nucleo.abrir_puerta_sin_negocio(text) is 'Abre la puerta firmada sin negocio: mientras está abierta, la puerta ve todas las filas de las tablas de la persona. Solo la abren las puertas de la lista APERTURAS_SIN_NEGOCIO del revisor (retirar, olvidar, anonimizar y las cifras del equipo, que solo suman), que la cierran antes de devolver. No depende del contexto: vale aunque la puerta vuelva a firmar otro.';
