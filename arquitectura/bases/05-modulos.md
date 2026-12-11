@@ -56,7 +56,7 @@ inventario, contabilidad. Cada módulo tiene:
 | `compras`       | Comprar, recibir, pagar                              | nucleo, terceros, catalogo, inventario, tesoreria, contabilidad |
 | `comunidad`     | Perfiles, conversaciones y grupos de la comunidad, que no son de ningún negocio | nucleo, identidad |
 | `empleo`        | Avisos, postulaciones y la cola del equipo de Coddvisor Talento | nucleo, identidad, configuracion |
-| `constancia`    | La constancia de registrar: el día completo, la semana y lo que se reconoce | nucleo, configuracion, identidad, tesoreria, ventas |
+| `constancia`    | La constancia de registrar: el día completo, la semana y lo que se reconoce | nucleo, configuracion, identidad, catalogo, tesoreria, ventas |
 
 Nadie usa a compras, y solo `constancia` usa a ventas, para leer: ventas no
 sabe que existe. Están arriba de todo, y nadie usa a `constancia` (cambio del
