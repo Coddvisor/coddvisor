@@ -55,10 +55,14 @@ Lo pulcro de la maqueta original (blanco, bordes finos, Geist, un solo botón
   marca: una sombra suave en el piso, brillos planos, detalles (el visto del
   recibo, la gaveta con su billete, la flecha que sube) y pequeños adornos. Van
   junto al título y, en grande, en las pantallas vacías.
-- **El gato guía completo,** sentado, sacado del isotipo: cuerpo con el pecho
-  claro, orejas por dentro, nariz ámbar, bigotes y cola. Parpadea, mira, mueve
-  la cola, saluda con la pata al aparecer y salta con los ojos felices cuando
-  algo sale bien. Con «reducir movimiento» se queda quieto.
+- **El gato guía naranja,** propio de Coddvisor: redondo, sentado, sin
+  contornos y en colores planos de la marca (ámbar, ámbar hondo en las rayitas
+  de la frente y la cola, ámbar claro en la pancita, el hocico y los pies, nariz
+  y mejillas rosadas, ojos cobalto con brillo). Parpadea, mira, mueve la cola,
+  saluda con la pata al aparecer y salta con los ojos felices cuando algo sale
+  bien. En el paso que sigue asoma solo su cara. Con «reducir movimiento» se
+  queda quieto. (Cambio del 11-dic-2026: antes era cobalto, sacado del
+  isotipo.)
 - **Íconos de dos tonos:** el mismo juego de línea, con un relleno suave del
   mismo color en la forma principal, en todas partes.
 - **Alertas más claras:** el ícono en un círculo, un borde suave del color de

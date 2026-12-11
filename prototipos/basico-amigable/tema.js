@@ -274,52 +274,47 @@
   // redondos, más una cola. Parpadea, mira de lado a lado, mueve la cola y se
   // alegra cuando algo sale bien. Todo es CSS sobre un SVG de menos de 1 KB, y
   // con «reducir movimiento» se queda quieto.
-  function gatoSVG(clase) {
-    return `<svg class="gato ${clase || ''}" viewBox="-2 -2 82 66" aria-hidden="true" focusable="false">
-      <path class="gato__cola" d="M58 54c10 0 16-6 14-16-1-5-5-7-8-5" fill="none" stroke-width="5" stroke-linecap="round"/>
-      <g class="gato__cuerpo">
-        <g transform="translate(-11.52 -13.9) scale(1.36)">
-          <path class="gato__cabeza" stroke-width="4.2" stroke-linejoin="round" d="M11.5 14.0L26.0 26.17H38.0L52.5 14.0V40.0A13.5 13.5 0 0 1 39.0 53.5H25.0A13.5 13.5 0 0 1 11.5 40.0Z"/>
+  // La cara del gato naranja: orejas redondeadas, rayitas en la frente, ojos
+  // grandes con brillo, hocico claro, nariz rosada y mejillas sonrosadas.
+  // Plano, sin contornos, con la paleta de Coddvisor.
+  const CARA = `
+          <path class="g-naranja" d="M24 32C20 22 20 12 23 7c3-2 6-1 9 2l10 12zM76 32c4-10 4-20 1-25-3-2-6-1-9 2L58 21z"/>
+          <path class="g-claro" d="M26.5 26c-2-6-2-12 0-15l8.5 9zM73.5 26c2-6 2-12 0-15L65 20z"/>
+          <ellipse class="g-naranja" cx="50" cy="46" rx="33" ry="28"/>
+          <rect class="g-hondo" x="47" y="19" width="6" height="10" rx="3"/>
+          <rect class="g-hondo" x="37.5" y="21" width="5" height="8" rx="2.5" transform="rotate(-18 40 25)"/>
+          <rect class="g-hondo" x="57.5" y="21" width="5" height="8" rx="2.5" transform="rotate(18 60 25)"/>
+          <circle class="g-rosa g-mejilla" cx="24.5" cy="55" r="5.2"/>
+          <circle class="g-rosa g-mejilla" cx="75.5" cy="55" r="5.2"/>
+          <ellipse class="g-claro" cx="50" cy="57.5" rx="14.5" ry="10"/>
           <g class="gato__ojos">
-            <circle class="gato__ojo" cx="22.6" cy="39.2" r="7"/>
-            <circle class="gato__ojo" cx="41.4" cy="39.2" r="7"/>
+            <ellipse class="gato__ojo" cx="36" cy="43.5" rx="9.5" ry="10.5"/>
+            <ellipse class="gato__ojo" cx="64" cy="43.5" rx="9.5" ry="10.5"/>
             <g class="gato__pupilas">
-              <circle cx="23.6" cy="40" r="3.2"/>
-              <circle cx="42.4" cy="40" r="3.2"/>
+              <circle class="g-pupila" cx="37" cy="45.5" r="6"/><circle class="g-pupila" cx="63" cy="45.5" r="6"/>
+              <circle class="g-luz" cx="39.4" cy="42.6" r="2.2"/><circle class="g-luz" cx="65.4" cy="42.6" r="2.2"/>
+              <circle class="g-luz" cx="35" cy="48.4" r="1"/><circle class="g-luz" cx="61" cy="48.4" r="1"/>
             </g>
           </g>
-          <g class="gato__feliz" fill="none" stroke-width="2.6" stroke-linecap="round">
-            <path d="M17.6 41c2.6-4.4 7.4-4.4 10 0"/>
-            <path d="M36.4 41c2.6-4.4 7.4-4.4 10 0"/>
-          </g>
-        </g>
-      </g>
-    </svg>`;
+          <g class="gato__feliz"><path d="M27.5 46q8.5-9.5 17 0M55.5 46q8.5-9.5 17 0"/></g>
+          <path class="g-rosa" d="M46.6 53.4h6.8a1 1 0 0 1 .7 1.7l-3.4 3.2a1 1 0 0 1-1.4 0l-3.4-3.2a1 1 0 0 1 .7-1.7z"/>
+          <path class="g-linea" d="M44 60.4q3 3 6 0q3 3 6 0"/>`;
+  // Solo la cara, para lugares chicos (el paso que sigue).
+  function gatoSVG(clase) {
+    return `<svg class="gato gato--cara ${clase || ''}" viewBox="14 3 72 72" aria-hidden="true" focusable="false"><g class="gato__cuerpo">${CARA}</g></svg>`;
   }
-  // El gato completo, sentado: cabeza del isotipo, cuerpo con el pecho claro,
-  // orejas por dentro, nariz ámbar, bigotes, una pata que saluda y la cola.
+  // El gato completo, sentado: la cara, el cuerpo con su pancita clara, los
+  // pies, una pata que saluda y la cola con la punta clara.
   function gatoCompleto(clase) {
-    return `<svg class="gato gato--completo ${clase || ''}" viewBox="0 0 100 112" aria-hidden="true" focusable="false">
-      <path class="gato__cola" d="M68 100c16 2 26-6 24-20-1-7-6-10-10-8" fill="none" stroke-width="7" stroke-linecap="round"/>
+    return `<svg class="gato gato--completo ${clase || ''}" viewBox="0 0 100 114" aria-hidden="true" focusable="false">
+      <g class="gato__cola"><path class="g-cola" d="M70 101c18 2 24-14 16-24"/><path class="g-cola-punta" d="M86 77c-2-3-4.5-4-7-3"/></g>
       <g class="gato__cuerpo">
-        <path class="gato__tronco" d="M30 56c-7 14-8 34 2 46h36c10-12 9-32 2-46z"/>
-        <ellipse class="gato__pecho" cx="50" cy="82" rx="11" ry="15"/>
-        <ellipse class="gato__pie" cx="40" cy="102" rx="8" ry="4.5"/>
-        <g class="gato__pata"><path class="gato__pie" d="M61 72c3-8 10-12 14-9 3.5 2.6 1.5 8-3.5 10.5l-7 3.5z"/></g>
-        <ellipse class="gato__pie" cx="60" cy="102" rx="8" ry="4.5"/>
-        <g transform="translate(2 -18) scale(1.4)">
-          <path class="gato__cabeza" stroke-width="4" stroke-linejoin="round" d="M11.5 14.0L26.0 26.17H38.0L52.5 14.0V40.0A13.5 13.5 0 0 1 39.0 53.5H25.0A13.5 13.5 0 0 1 11.5 40.0Z"/>
-          <path class="gato__oreja" d="M15 20.5l7 5.7-7 4.3zM49 20.5l-7 5.7 7 4.3z"/>
-          <g class="gato__ojos">
-            <circle class="gato__ojo" cx="22.6" cy="38.2" r="6.6"/>
-            <circle class="gato__ojo" cx="41.4" cy="38.2" r="6.6"/>
-            <g class="gato__pupilas"><circle cx="23.4" cy="39" r="3"/><circle cx="42.2" cy="39" r="3"/><circle cx="24.6" cy="37.6" r=".9" class="gato__luz"/><circle cx="43.4" cy="37.6" r=".9" class="gato__luz"/></g>
-          </g>
-          <g class="gato__feliz" fill="none" stroke-width="2.4" stroke-linecap="round"><path d="M17.8 40c2.4-4 7.2-4 9.6 0"/><path d="M36.6 40c2.4-4 7.2-4 9.6 0"/></g>
-          <path class="gato__nariz" d="M30 45.2h4l-2 2.4z"/>
-          <path class="gato__boca" d="M29.4 48.6q1.3 1.4 2.6 0q1.3 1.4 2.6 0" fill="none" stroke-width="1.1" stroke-linecap="round"/>
-          <path class="gato__bigotes" d="M17 46.5l-6.5-1M17 49l-6.5 1.2M47 46.5l6.5-1M47 49l6.5 1.2" fill="none" stroke-width="1" stroke-linecap="round"/>
-        </g>
+        <ellipse class="g-naranja" cx="50" cy="89" rx="23" ry="21"/>
+        <ellipse class="g-claro" cx="50" cy="93" rx="13" ry="13.5"/>
+        <ellipse class="g-claro" cx="39" cy="108" rx="9" ry="4.8"/>
+        <ellipse class="g-claro" cx="61" cy="108" rx="9" ry="4.8"/>
+        <g class="gato__pata"><path class="g-naranja" d="M66 82c7-9 13-13 17.5-11.5 4.5 2 2.5 7.5-2.5 11L71 89z"/><circle class="g-claro" cx="82" cy="74" r="3.4"/></g>
+        ${CARA}
       </g>
     </svg>`;
   }
