@@ -26,6 +26,8 @@ export type {
   VentaSinTurno,
 } from "./dia.ts";
 export { cuenta, evaluarDia, evaluarLlegada, fechaDeLaVenta, fechaLocal } from "./dia.ts";
+export type { CierreParaAprender, ReglasDeLaHoraAprendida } from "./hora-de-cierre.ts";
+export { horaDeCierreAprendida } from "./hora-de-cierre.ts";
 export type { MetaDelMes, SituacionDeLaMeta } from "./meta.ts";
 export { evaluarMetaDelMes } from "./meta.ts";
 export type {
@@ -36,6 +38,12 @@ export type {
   VentaParaContar,
 } from "./pasos.ts";
 export { claveDeDia, evaluarPasos, pasosVisibles, ventasNetas } from "./pasos.ts";
+export type {
+  EstadoDelPermiso,
+  QueHacerConElPermiso,
+  ReglasDelPermiso,
+} from "./permiso.ts";
+export { debePedirPermiso } from "./permiso.ts";
 export type { QuienVe } from "./reconocimientos.ts";
 export { reconocimientosVisibles } from "./reconocimientos.ts";
 export type {

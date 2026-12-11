@@ -47,11 +47,11 @@ los dos. Ninguna prueba nombra RF-CST-09: se acredita con su constancia.
   identificador fijo, su instante absoluto, su canal y la clave de su texto, y
   los topes. Necesita: T5. Cumple: RF-CST-06, RNF-CFG-01. Hecho cuando: las
   pruebas de T5 pasan sin marca, y planear dos veces da la misma lista. (hecha por DR, 2026-12-11)
-- [ ] T7 `debePedirPermiso` y `horaDeCierreAprendida` (la mediana de los
+- [x] T7 `debePedirPermiso` y `horaDeCierreAprendida` (la mediana de los
   últimos cierres desde la medianoche de la jornada), con sus pruebas: no se
   pide al instalar, sí después del primer cierre del negocio o de la primera
   venta sin caja, una sola oferta más tras negarlo, y un bar que cierra a la
-  1:00. Necesita: T6. Cumple: RF-CST-06. Hecho cuando: sus pruebas pasan.
+  1:00. Necesita: T6. Cumple: RF-CST-06. Hecho cuando: sus pruebas pasan. (hecha por DR, 2026-12-11)
 - [ ] T8 Las pruebas y las reglas del grupo de comparación:
   `enGrupoDeComparacion(cubeta, puntosBasicos)` y `reconocimientosVisibles`
   que suma el grupo; un negocio del grupo ve el resumen sin la semana y sigue
