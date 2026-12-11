@@ -9,7 +9,12 @@ import {
   totalDeSemanasCumplidas,
 } from "../dominio/publico.ts";
 
-const todo = { negocioLosMuestra: true, personaLosOculta: false, revisionLegalHecha: true };
+const todo = {
+  negocioLosMuestra: true,
+  personaLosOculta: false,
+  revisionLegalHecha: true,
+  negocioEnGrupoDeComparacion: false,
+};
 
 describe("RF-CST-07: quién ve los reconocimientos", () => {
   it("RF-CST-07: con el negocio que los muestra y la persona que no los oculta, se ven", () => {

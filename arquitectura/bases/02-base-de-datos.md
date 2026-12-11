@@ -1278,6 +1278,21 @@ fronteras (RF-TAL-10) no deja que una tabla de `control` apunte a una de
 en `../funciones/2026-12-10-acceso-entre-sistemas/plan.md`. Pendiente de la
 aprobación de un administrador.
 
+Con el pedido de acceso entre sistemas (T4 a T6, 11-dic-2026) entran a la lista de
+control `control.pedido_de_acceso` (cada pedido y su ciclo de vida),
+`control.anotacion_del_equipo` (un libro: quién pidió, decidió, respondió o
+suspendió, solo con identificadores) y `control.operacion_del_equipo` (el número
+de operación de cada pedido, para que repetirlo dé lo mismo). Son del plano de
+control porque no son de ningún negocio. La aplicación no lee nada de ellas:
+solo las puertas. Las dos que solo se anexan cambian en una sola cosa:
+pasados los años de `identidad.anos_de_retencion_del_equipo` se vacía la
+persona (`actor_id` y `cuenta_id`), nada más. El ciclo del pedido lo cierra la
+base y no solo cada puerta: un solo camino de `situacion`, el rol dado entre los
+que se ofrecen por pedido, y un acceso por pedido que es de la misma persona,
+del sistema destino y del rol dado. Su porqué está en
+`../funciones/2026-12-10-acceso-entre-sistemas/plan.md`. Pendiente de la
+aprobación de un administrador.
+
 Con R3 de Talento (7-dic-2026) entran a la lista de control
 `control.postulacion_vista` (cada lectura de una postulación por un negocio,
 que solo se anexa y cuenta las lecturas del día), `control.olvido` (el resumen

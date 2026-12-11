@@ -151,6 +151,7 @@ const CUSTODIA_SIN_LECTURA: readonly string[] = ["identidad.invitacion", "identi
 const TABLAS_DE_CONTROL: readonly string[] = [
   "control.alta_de_negocio",
   "control.alta_permitida",
+  "control.anotacion_del_equipo",
   "control.aviso_publicado_de",
   "control.cancelacion_del_negocio",
   "control.cuenta",
@@ -160,7 +161,9 @@ const TABLAS_DE_CONTROL: readonly string[] = [
   "control.llave_del_portero",
   "control.membresia_de_cuenta",
   "control.olvido",
+  "control.operacion_del_equipo",
   "control.parte_del_rol_del_equipo",
+  "control.pedido_de_acceso",
   "control.postulacion_vista",
   "control.proveedor_cuenta",
   "control.reporte_contado_de_cuenta",

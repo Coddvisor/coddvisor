@@ -7,6 +7,7 @@
 // con una cuenta abierta. Corre con PGlite.
 import type { PGlite } from "@electric-sql/pglite";
 import { afterAll, assert, beforeAll, describe, it } from "vitest";
+import { pedidoDePrueba } from "./acceso.ts";
 import {
   baseMigrada,
   codigoDeError,
@@ -231,40 +232,44 @@ describe("RF-NEG-12: sin cadenas y sin contradicciones en el catálogo del equip
     await db.close();
   });
 
-  const pedido = (cuenta: string, rol: string) =>
-    db.query(
-      "insert into control.equipo_coddvisor (id, cuenta_id, rol_del_equipo, vigente_desde, sistema, origen, pedido_id) values (gen_random_uuid(), $1, $2, now() - interval '1 hour', 'talento', 'pedido', gen_random_uuid())",
-      [cuenta, rol],
+  /** Un acceso que da un pedido: primero el pedido, que la fila del equipo nombra. */
+  const pedido = async (cuenta: string, rol: string) => {
+    const p = await pedidoDePrueba(db, { cuenta, rol, situacion: "pendiente_persona" });
+    return db.query(
+      "insert into control.equipo_coddvisor (id, cuenta_id, rol_del_equipo, vigente_desde, sistema, origen, pedido_id) values (gen_random_uuid(), $1, $2, now() - interval '1 hour', 'talento', 'pedido', $3)",
+      [cuenta, rol, p.id],
     );
+  };
 
   it("RF-NEG-12: sin cadenas, un pedido da un rol que se ofrece por pedido y no administrador (23514)", async () => {
     await enTransaccion(db, async () => {
       const cuenta = await cuentaDePrueba(db);
+      const p = await pedidoDePrueba(db, { cuenta, situacion: "pendiente_persona" });
       assert.equal(
         await codigoDeError(
           db,
-          "insert into control.equipo_coddvisor (id, cuenta_id, rol_del_equipo, vigente_desde, sistema, origen, pedido_id) values (gen_random_uuid(), $1, 'administrador', now() - interval '1 hour', 'talento', 'pedido', gen_random_uuid())",
-          [cuenta],
+          "insert into control.equipo_coddvisor (id, cuenta_id, rol_del_equipo, vigente_desde, sistema, origen, pedido_id) values (gen_random_uuid(), $1, 'administrador', now() - interval '1 hour', 'talento', 'pedido', $2)",
+          [cuenta, p.id],
         ),
         "23514",
       );
-      await pedido(cuenta, "revisor");
+      await pedido(await cuentaDePrueba(db), "revisor");
     });
   });
 
-  it("RF-NEG-12: un pedido da un solo acceso: el mismo pedido no entra en dos filas (23505)", async () => {
+  it("RF-NEG-12: un pedido da un solo acceso: el mismo pedido no entra en dos filas", async () => {
     await enTransaccion(db, async () => {
-      const una = await cuentaDePrueba(db);
-      const otra = await cuentaDePrueba(db);
-      const id = (await db.query<{ id: string }>("select gen_random_uuid() as id")).rows[0]?.id;
-      const insertar = (cuenta: string) =>
+      const cuenta = await cuentaDePrueba(db);
+      const id = (await pedidoDePrueba(db, { cuenta, situacion: "pendiente_persona" })).id;
+      const insertar = () =>
         codigoDeError(
           db,
           "insert into control.equipo_coddvisor (id, cuenta_id, rol_del_equipo, vigente_desde, sistema, origen, pedido_id) values (gen_random_uuid(), $1, 'revisor', now() - interval '1 hour', 'talento', 'pedido', $2)",
           [cuenta, id],
         );
-      assert.isNull(await insertar(una));
-      assert.equal(await insertar(otra), "23505");
+      assert.isNull(await insertar());
+      // Ya hay un acceso abierto de la persona en el sistema, y el pedido ya lo dio.
+      assert.include(["23505", "23P01"], await insertar());
     });
   });
 
