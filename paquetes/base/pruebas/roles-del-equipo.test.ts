@@ -1,8 +1,9 @@
 // R13, solicitud 1, T1 (RF-TAL-25, RF-TAL-24): cada persona del equipo de
 // Coddvisor tiene un rol, y su rol dice qué parte del panel ve. Hoy todo rol
-// pasa. Estas pruebas dicen cómo debe quedar y fallan por lo que falta (el
-// catálogo de roles y `equipo_puede`): van con `it.fails` hasta que T3 las
-// vuelve normales. Corre con PGlite y la aplicación como coddvisor_app.
+// pasa. Estas pruebas dicen cómo debe quedar. Nacieron con `it.fails` (T1) y T3
+// las volvió normales; la de quién ve el panel sigue con `it.fails` hasta que
+// exista `empleo.quienes_ven_el_panel`. Corre con PGlite y la aplicación como
+// coddvisor_app.
 import type { PGlite } from "@electric-sql/pglite";
 import { afterAll, assert, beforeAll, describe, it } from "vitest";
 import { baseMigrada, codigoDeError } from "./apoyo.ts";
@@ -24,7 +25,7 @@ describe("R13: los roles del equipo de Coddvisor", () => {
     await db.close();
   });
 
-  it.fails("RF-TAL-25: quien solo ve las cifras no recibe la cola aunque llame a la puerta", async () => {
+  it("RF-TAL-25: quien solo ve las cifras no recibe la cola aunque llame a la puerta", async () => {
     const t = await equipo(db, ROLES.cifras);
     assert.equal(await pedirLaCola(db, t), "CV052");
   });
@@ -34,7 +35,7 @@ describe("R13: los roles del equipo de Coddvisor", () => {
     assert.isNull(await pedirLaCola(db, t));
   });
 
-  it.fails("RF-TAL-25: quien administra también recibe la cola, porque revisa y además ve quién ve el panel", async () => {
+  it("RF-TAL-25: quien administra también recibe la cola, porque revisa y además ve quién ve el panel", async () => {
     const t = await equipo(db, ROLES.administra);
     assert.isNull(await pedirLaCola(db, t));
   });
