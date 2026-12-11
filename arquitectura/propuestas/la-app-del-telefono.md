@@ -27,6 +27,7 @@ dos LEEME, pero no los hace: van en la solicitud que trae la mejora (abajo,
 | `op_id` | El identificador que hace única una operación hecha sin red |
 | Sync Stream | Lo que PowerSync baja a cada teléfono, filtrado por negocio |
 | Hermes | El motor de JavaScript de la app |
+| `allowBuilds` | La lista de `pnpm-workspace.yaml` que dice qué paquete puede correr un programa al instalarse |
 
 ## En corto
 
