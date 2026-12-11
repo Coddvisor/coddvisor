@@ -28,8 +28,9 @@ const DE_PROVEEDOR = ESQUEMAS_DE_PROVEEDOR.map((e) => `'${e}'`).join(", ");
 /**
  * Las extensiones de la base (02-base-de-datos.md, «Extensiones de la base»):
  * viven en el esquema extensions, como en Supabase, y lo que traen no es
- * nuestro, así que no lleva nuestras reglas. Cualquier otra cosa en ese
- * esquema es una falta. Agregar una es cambiar esta lista y 02 en la misma
+ * nuestro, así que no lleva nuestras reglas. Una relación, función, tipo,
+ * operador, clase de operadores o colación nuestra en ese esquema, que no
+ * traiga una extensión de la lista, es una falta. Agregar una es cambiar esta lista y 02 en la misma
  * solicitud, con su porqué.
  */
 export const EXTENSIONES_DE_LA_BASE: readonly string[] = [
@@ -774,19 +775,38 @@ export async function revisarCatalogo(consultar: Consultar): Promise<string[]> {
     "es de un esquema de proveedor y dice guardar datos de una persona; ahí un trabajo lleva solo ids",
   );
 
-  // El esquema extensions: solo lo que trae una extensión de la lista, y nadie
-  // más que su dueño crea ahí.
+  // El esquema extensions: nada nuestro que no traiga una extensión de la
+  // lista, y ningún rol de la aplicación ni PUBLIC crea ahí. «Nuestro» es lo
+  // que no es de un superusuario: en Supabase el esquema y sus funciones
+  // propias (grant_pg_cron_access y las demás) son de supabase_admin, y
+  // también trae uuid-ossp y pgcrypto; nada de eso es nuestro. Quien migra
+  // (postgres en Supabase) no es superusuario, así que lo que cree aquí cuenta.
   const deLaLista = (catalogo: string, oid: string) =>
     `exists (select 1 from pg_depend d join pg_extension e on e.oid = d.refobjid
                where d.classid = '${catalogo}'::regclass and d.objid = ${oid} and d.deptype = 'e'
                  and e.extname in (${DE_EXTENSION}))`;
+  const nuestro = (dueño: string) =>
+    `not exists (select 1 from pg_roles r where r.oid = ${dueño} and r.rolsuper)`;
+  const enExtensions = (
+    catalogo: string,
+    alias: string,
+    esquema: string,
+    nombre: string,
+    dueño: string,
+  ) =>
+    `select n.nspname || '.' || ${alias}.${nombre} as donde from ${catalogo} ${alias}
+       join pg_namespace n on n.oid = ${alias}.${esquema}
+      where n.nspname = '${ESQUEMA_DE_EXTENSIONES}' and ${nuestro(`${alias}.${dueño}`)}
+        and not ${deLaLista(catalogo, `${alias}.oid`)}`;
   await regla(
-    `select n.nspname || '.' || c.relname as donde from pg_class c join pg_namespace n on n.oid = c.relnamespace
-       where n.nspname = '${ESQUEMA_DE_EXTENSIONES}' and c.relkind not in ('i', 'I', 't', 'c')
-         and not ${deLaLista("pg_class", "c.oid")}
-     union all
-     select n.nspname || '.' || p.proname from pg_proc p join pg_namespace n on n.oid = p.pronamespace
-       where n.nspname = '${ESQUEMA_DE_EXTENSIONES}' and not ${deLaLista("pg_proc", "p.oid")}
+    `${enExtensions("pg_class", "c", "relnamespace", "relname", "relowner")} and c.relkind not in ('i', 'I', 't')
+     union all ${enExtensions("pg_proc", "p", "pronamespace", "proname", "proowner")}
+     union all ${enExtensions("pg_type", "t", "typnamespace", "typname", "typowner")}
+       and t.typrelid = 0 and not (t.typcategory = 'A' and t.typelem <> 0)
+     union all ${enExtensions("pg_operator", "o", "oprnamespace", "oprname", "oprowner")}
+     union all ${enExtensions("pg_opclass", "oc", "opcnamespace", "opcname", "opcowner")}
+     union all ${enExtensions("pg_opfamily", "of", "opfnamespace", "opfname", "opfowner")}
+     union all ${enExtensions("pg_collation", "co", "collnamespace", "collname", "collowner")}
      order by 1`,
     "vive en extensions y no la trae una extensión de la lista",
   );
@@ -794,8 +814,10 @@ export async function revisarCatalogo(consultar: Consultar): Promise<string[]> {
     `select 'esquema ' || n.nspname as donde from pg_namespace n
        where n.nspname = '${ESQUEMA_DE_EXTENSIONES}'
          and exists (select 1 from aclexplode(n.nspacl) x
-                       where x.grantee <> n.nspowner and x.privilege_type = 'CREATE')`,
-    "deja crear a un rol que no migra",
+                       where x.privilege_type = 'CREATE'
+                         and (x.grantee = 0 or exists (select 1 from pg_roles r
+                               where r.oid = x.grantee and r.rolname like 'coddvisor\\_%')))`,
+    "deja crear a la aplicación, a un rol de puertas o a PUBLIC",
   );
 
   return faltas;

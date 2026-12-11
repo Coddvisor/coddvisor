@@ -28,5 +28,5 @@
   "20261218090000_acceso_entre_sistemas.sql": "d571d249e44c6b64427afdb010425b927c6cf4b87734b68bd696a0acf239f57a",
   "20261218100000_pedidos_de_acceso.sql": "8939fffd360abc8ed742b19aeb1a2d259064c798996af8774ab0be97a657eae9",
   "20261219090000_portero_del_equipo_con_sistema.sql": "c0f0e79d3e0f661097b04eabd4b3066342c1bf5abb55389c256c0530cfa73b84",
-  "20261220090000_reglas_del_aviso_y_del_reporte.sql": "23d4a64d0d6a9a6d56ba7a72a5b2e4b42c2d48067e179b6acbf08ad07da139d2"
+  "20261220090000_reglas_del_aviso_y_del_reporte.sql": "4a13e82532c3d94243038ad20fe53a023f3e4347b3c5a8a066b50da2e0ce6863"
 }

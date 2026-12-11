@@ -11,11 +11,11 @@ set local statement_timeout = '30s';
 
 -- Traba de una vez, antes de cambiar nada, cada tabla que la migración toca:
 -- quitar una clave foránea toma el bloqueo total de la tabla que la tiene y
--- de la que apunta. Si una está ocupada, la migración se deshace al segundo y
+-- de la que apunta, y la exclusión del plan, el de plan_del_negocio. Si una está ocupada, la migración se deshace al segundo y
 -- se reintenta; si las consigue todas, nadie queda a mitad de camino.
 lock table empleo.aviso, empleo.aviso_publicado, empleo.motivo_de_reporte, empleo.mensaje,
   control.reporte_de_aviso, control.reportes_del_dia, control.revision_del_equipo,
-  control.reporte_contado_de_cuenta in access exclusive mode;
+  control.reporte_contado_de_cuenta, configuracion.plan_del_negocio in access exclusive mode;
 
 alter table empleo.aviso
   add constraint aviso_rechazado_con_motivo
@@ -54,14 +54,26 @@ alter table control.revision_del_equipo drop constraint revision_del_equipo_avis
 -- Los tramos del plan de un negocio no se cruzan (RF-TAL-05, decisión 7 del
 -- plan de R10). Hoy solo se impedía que hubiera dos abiertos; un tramo de enero
 -- y otro del 15 de enero al 15 de febrero convivían, y la base elegía uno sin
--- regla. La exclusión con btree_gist lo impide en la tabla: espera igual que un
--- índice único cuando llegan dos guardados a la vez. btree_gist va en el
--- esquema extensions: Supabase ya lo tiene, y en una base que no lo tiene se
--- crea aquí. Lo que trae la extensión no es nuestro y el verificador lo revisa
--- con su propia lista (EXTENSIONES_DE_LA_BASE).
+-- regla. La exclusión con btree_gist lo impide en la tabla. Cuando llegan dos
+-- guardados que se cruzan, el segundo espera al primero y recibe 23P01; si los
+-- dos anotan en el mismo instante, cada uno puede esperar al otro y la base
+-- rompe uno con 40P01: quien cobra reintenta. btree_gist va en el esquema
+-- extensions: Supabase tiene ese esquema y la extensión disponible, sin
+-- instalarla, y en una base de prueba el esquema se crea aquí. Lo que trae la
+-- extensión no es nuestro y el verificador lo revisa con su propia lista
+-- (EXTENSIONES_DE_LA_BASE).
 create schema if not exists extensions;
+-- Si btree_gist ya estaba en otro esquema, create extension if not exists solo
+-- avisaría y la dejaría ahí, distinta de la foto: se detiene en voz alta.
+do $$
+begin
+  if exists (select 1 from pg_catalog.pg_extension e join pg_catalog.pg_namespace n on n.oid = e.extnamespace
+             where e.extname = 'btree_gist' and n.nspname <> 'extensions') then
+    raise exception 'btree_gist ya está instalada fuera del esquema extensions: muévala con alter extension btree_gist set schema extensions antes de migrar';
+  end if;
+end
+$$;
 create extension if not exists btree_gist with schema extensions;
-lock table configuracion.plan_del_negocio in access exclusive mode;
 alter table configuracion.plan_del_negocio
   add constraint plan_del_negocio_sin_cruces
   exclude using gist (tenant_id with =, tstzrange(vigente_desde, vigente_hasta, '[)') with &&)

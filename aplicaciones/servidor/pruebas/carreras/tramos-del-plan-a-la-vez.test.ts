@@ -42,9 +42,11 @@ async function esperando(n: number): Promise<void> {
 
 describe("RF-TAL-05: dos tramos del plan a la vez", () => {
   it("RF-TAL-05: dos tramos que se cruzan, guardados a la vez, dejan uno", async () => {
+    // Inactivo: un negocio activo pide su dueño principal, y a la exclusión del
+    // plan no le importa si el negocio está activo.
     const negocio = crypto.randomUUID();
     await b.dueno.unsafe(
-      "insert into nucleo.tenant (id, nombre) values ($1, 'Negocio de prueba')",
+      "insert into nucleo.tenant (id, nombre, estado) values ($1, 'Negocio de prueba', 'inactivo')",
       [negocio],
     );
 
