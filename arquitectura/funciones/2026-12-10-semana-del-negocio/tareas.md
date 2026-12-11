@@ -19,11 +19,11 @@ muestra.
 
 ## Solicitud 1: el módulo y el dominio
 
-- [ ] T1 Crear el módulo `constancia` con la skill `modulo`: su carpeta, su
+- [x] T1 Crear el módulo `constancia` con la skill `modulo`: su carpeta, su
   registro vacío, su puerta pública y su página
   `arquitectura/modulos/constancia.md`, que dice de quién depende y que nadie lo usa. Cumple: RF-CST-02. Hecho
   cuando: la guardia de módulos acepta la carpeta y la tabla de
-  `05-modulos.md`, y `pnpm verificar` pasa.
+  `05-modulos.md`, y `pnpm verificar` pasa. (hecha por DR, 2026-12-11)
 - [ ] T2 Las pruebas del día en el dominio, sin reloj: los quince casos de
   RF-CST-02 del plan que no piden base (cuadrado, explicado, dos cajas, una
   caja de un día al otro con y sin ventas, la hora de corte, la llegada a
