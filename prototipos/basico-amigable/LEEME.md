@@ -56,8 +56,8 @@ Lo pulcro de la maqueta original (blanco, bordes finos, Geist, un solo botón
   recibo, la gaveta con su billete, la flecha que sube) y pequeños adornos. Van
   junto al título y, en grande, en las pantallas vacías.
 - **El equipo guía cada pantalla:** Daniel, Felipe, Diego y Fernanda, en
-  los bustos de la hoja de personajes v2 tal como vienen en el PDF
-  (`personajes/*.webp`, recortados en círculo; `equipo.js` los pone), acompañan la nota de
+  los bustos de la biblioteca de personajes V1 (`personajes/<nombre>/bust.svg`
+  y `happy.svg`, tal cual; `equipo.js` los pone), acompañan la nota de
   ayuda. Felipe guía Vender y Ventas; Daniel, Informes; Diego, Caja y Gastos y
   compras; y Fernanda, Productos y Ajustes. Cada uno asoma junto a su paso en
   los primeros pasos y, cuando algo sale bien, cambia a su cara feliz con un
@@ -65,8 +65,9 @@ Lo pulcro de la maqueta original (blanco, bordes finos, Geist, un solo botón
   solo con CSS: se mecen como respirando, cada uno a su ritmo, asoman
   desde abajo de su círculo al aparecer la nota y no se inclinan al pasar el
   puntero. Con «reducir movimiento» se quedan quietos. (Cambio del
-  11-dic-2026: antes guiaba un gato. Los personajes dibujados en vectores, que
-  además parpadeaban, están en el historial, en el commit 4c6d2966.)
+  11-dic-2026: antes guiaba un gato. Los recortes del PDF de la hoja v2 están
+  en el commit 5d19c863, y los personajes dibujados aquí, que además
+  parpadeaban, en el 4c6d2966.)
 - **Íconos de dos tonos:** el mismo juego de línea, con un relleno suave del
   mismo color en la forma principal, en todas partes.
 - **Alertas más claras:** el ícono en un círculo, un borde suave del color de
@@ -94,12 +95,16 @@ el commit d213b90e.
 
 ## La hoja de personajes (11-dic-2026)
 
-`personajes.html`, aparte de la maqueta, muestra tal cual las cuatro páginas
-de la hoja de personajes v2 que trajo la persona (`personajes/hoja-1.webp` a
-`hoja-4.webp`, a 150 puntos por pulgada): el equipo por estatura, cada uno de
-frente, de perfil y de espalda, sus bustos, tamaños, rasgos y colores, y el
-gato. Con esta hoja se queda el equipo por ahora. La versión anterior, dibujada
-en vectores, está en el commit 4c6d2966. En un solo archivo:
+`personajes.html`, aparte de la maqueta, arma la hoja con la biblioteca de
+personajes V1 que trajo la persona (`personajes/`): el equipo por estatura
+(`team-lineup.svg`), y por persona su descripción, estatura y hombros, la
+pantalla que guía, el cuerpo de frente, de perfil y de espalda, el busto de
+siempre y el feliz, y los tamaños de 64, 40 y 24 px sobre fondo claro y oscuro.
+Al final, el gato: cuerpo, cabeza y su versión feliz. La biblioteca es una
+versión preliminar en revisión y trae sus reglas en
+`personajes/CHARACTER_GUIDELINES.md` (se usan los archivos tal cual, sin
+redibujar, recolorear ni recortar, y no se pone el PDF en pantalla). Su
+inventario está en `personajes/characters.json`. En un solo archivo:
 
 ```bash
 node prototipos/basico/empaquetar.mjs personajes.html prototipos/basico-amigable personajes.html
@@ -107,7 +112,7 @@ node prototipos/basico/empaquetar.mjs personajes.html prototipos/basico-amigable
 
 ## Sus archivos
 
-Son propios `equipo.js` (pone los bustos del equipo), `personajes/` (los bustos y las páginas de la hoja), `personajes.html` (la hoja), `estilo.css` (el aspecto de base), `propuestas.css` (lo que suma «Original amigable» y sus cuatro variantes) y `tema.js` (el color de cada
+Son propios `equipo.js` (pone los bustos del equipo), `personajes/` (la biblioteca de personajes V1), `personajes.html` (la hoja), `estilo.css` (el aspecto de base), `propuestas.css` (lo que suma «Original amigable» y sus cuatro variantes) y `tema.js` (el color de cada
 ícono, las ilustraciones, el gato guía, la nota, los primeros pasos, el resumen del
 cierre, los sonidos, los íconos de dos tonos y el selector). No cambia ningún dato ni ninguna regla.
 

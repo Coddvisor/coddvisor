@@ -6,19 +6,163 @@
   <meta name="robots" content="noindex">
   <title>Coddvisor | Hoja de personajes</title>
   <style>
-    /* La hoja de personajes v2, tal cual: sus cuatro páginas, una debajo de otra. */
+    /* La hoja de personajes con la biblioteca V1 (personajes/): cada archivo
+       tal cual, con object-fit: contain, sin recortes ni filtros. */
     * { box-sizing: border-box; }
-    body { margin: 0; background: #eef1f7; font-family: system-ui, sans-serif; }
-    main { max-width: 62rem; margin: 0 auto; padding: 24px 16px; display: flex; flex-direction: column; gap: 24px; }
-    img { display: block; width: 100%; height: auto; background: #fff; border-radius: 8px; box-shadow: 0 1px 2px #0b18410f, 0 16px 32px -16px #0b18413d; }
+    body { margin: 0; background: #eef1f7; color: #0b1841; font-family: system-ui, sans-serif; line-height: 1.45; }
+    main { max-width: 64rem; margin: 0 auto; padding: 32px 16px 48px; display: flex; flex-direction: column; gap: 24px; }
+    h1 { margin: 0; font-size: 1.75rem; letter-spacing: -0.01em; }
+    h2 { margin: 0; font-size: 1.25rem; }
+    h3 { margin: 0 0 8px; font-size: 0.8rem; font-weight: 600; color: #5a6585; text-transform: uppercase; letter-spacing: 0.04em; }
+    p { margin: 0; color: #3d4766; }
+    .aviso { font-size: 0.9rem; color: #5a6585; }
+    .hoja { background: #fff; border-radius: 16px; padding: 24px; box-shadow: 0 1px 2px #0b18410f, 0 16px 32px -16px #0b18413d; display: flex; flex-direction: column; gap: 20px; }
+    .grupo img { display: block; width: 100%; height: auto; }
+    .fila { display: flex; flex-wrap: wrap; gap: 16px; align-items: flex-end; }
+    figure { margin: 0; text-align: center; font-size: 0.8rem; color: #5a6585; }
+    figure img { display: block; object-fit: contain; margin: 0 auto 6px; }
+    .cuerpo img { width: 96px; height: 192px; }
+    .busto img { width: 128px; height: 128px; }
+    .tamanos { display: flex; gap: 12px; align-items: center; padding: 12px 16px; border-radius: 12px; }
+    .tamanos--claro { background: #f4f6fa; }
+    .tamanos--oscuro { background: #06121f; }
+    .datos { display: flex; flex-wrap: wrap; gap: 16px; font-size: 0.85rem; color: #5a6585; }
+    .datos b { color: #0b1841; }
+    .bloque { display: flex; flex-wrap: wrap; gap: 24px; }
+    .bloque > div { display: flex; flex-direction: column; gap: 8px; }
   </style>
 </head>
 <body>
   <main>
-    <img src="personajes/hoja-1.webp" alt="Hoja de personajes, página 1: el equipo por estatura y Daniel">
-    <img src="personajes/hoja-2.webp" alt="Hoja de personajes, página 2: Felipe y Diego">
-    <img src="personajes/hoja-3.webp" alt="Hoja de personajes, página 3: Fernanda y el gato de Coddvisor">
-    <img src="personajes/hoja-4.webp" alt="Hoja de personajes, página 4: especificación para integración">
+    <header>
+      <h1>Hoja de personajes de Coddvisor</h1>
+      <p class="aviso">Biblioteca de personajes V1, versión preliminar en revisión. Los archivos se muestran tal cual.</p>
+    </header>
+
+    <section class="hoja grupo">
+      <h2>El equipo, por estatura</h2>
+      <img src="personajes/team-lineup.svg" alt="Daniel, Felipe, Diego y Fernanda de cuerpo entero, con su estatura relativa">
+    </section>
+
+    <section class="hoja">
+      <div>
+        <h2>Daniel</h2>
+        <p>Alto y delgado; cabello negro ondulado con flequillo; gafas negras rectangulares; perilla suave; polo crema, pantalón azul y zapatillas claras.</p>
+      </div>
+      <div class="datos"><span>Estatura <b>100</b></span><span>Hombros <b>100</b></span><span>Guía Informes</span></div>
+      <div class="bloque">
+        <div><h3>Cuerpo entero</h3><div class="fila cuerpo">
+          <figure><img src="personajes/daniel/front.svg" alt="Daniel de frente">Frente</figure>
+          <figure><img src="personajes/daniel/side.svg" alt="Daniel de perfil">Perfil</figure>
+          <figure><img src="personajes/daniel/back.svg" alt="Daniel de espalda">Espalda</figure>
+        </div></div>
+        <div><h3>Busto</h3><div class="fila busto">
+          <figure><img data-fuente="daniel-bust" src="personajes/daniel/bust.svg" alt="Daniel">De siempre</figure>
+          <figure><img src="personajes/daniel/happy.svg" alt="Daniel feliz">Feliz</figure>
+        </div></div>
+        <div><h3>En la maqueta: 64, 40 y 24 px</h3>
+          <div class="tamanos tamanos--claro"><img data-copia="daniel-bust" alt="" width="64" height="64"><img data-copia="daniel-bust" alt="" width="40" height="40"><img data-copia="daniel-bust" alt="" width="24" height="24"></div>
+          <div class="tamanos tamanos--oscuro"><img data-copia="daniel-bust" alt="" width="64" height="64"><img data-copia="daniel-bust" alt="" width="40" height="40"><img data-copia="daniel-bust" alt="" width="24" height="24"></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="hoja">
+      <div>
+        <h2>Felipe</h2>
+        <p>Complexión media, más robusta que Daniel; cabello corto peinado de lado; camisa verde oliva, pantalón beige y zapatos marrones.</p>
+      </div>
+      <div class="datos"><span>Estatura <b>96</b></span><span>Hombros <b>114</b></span><span>Guía Vender y Ventas</span></div>
+      <div class="bloque">
+        <div><h3>Cuerpo entero</h3><div class="fila cuerpo">
+          <figure><img src="personajes/felipe/front.svg" alt="Felipe de frente">Frente</figure>
+          <figure><img src="personajes/felipe/side.svg" alt="Felipe de perfil">Perfil</figure>
+          <figure><img src="personajes/felipe/back.svg" alt="Felipe de espalda">Espalda</figure>
+        </div></div>
+        <div><h3>Busto</h3><div class="fila busto">
+          <figure><img data-fuente="felipe-bust" src="personajes/felipe/bust.svg" alt="Felipe">De siempre</figure>
+          <figure><img src="personajes/felipe/happy.svg" alt="Felipe feliz">Feliz</figure>
+        </div></div>
+        <div><h3>En la maqueta: 64, 40 y 24 px</h3>
+          <div class="tamanos tamanos--claro"><img data-copia="felipe-bust" alt="" width="64" height="64"><img data-copia="felipe-bust" alt="" width="40" height="40"><img data-copia="felipe-bust" alt="" width="24" height="24"></div>
+          <div class="tamanos tamanos--oscuro"><img data-copia="felipe-bust" alt="" width="64" height="64"><img data-copia="felipe-bust" alt="" width="40" height="40"><img data-copia="felipe-bust" alt="" width="24" height="24"></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="hoja">
+      <div>
+        <h2>Diego</h2>
+        <p>Mismo ancho de hombros que Felipe; cabello negro ondulado y esponjoso; lentes metálicos de doble puente; bigote ralo; camisa azul grisácea con bolsillos y pantalón azul oscuro.</p>
+      </div>
+      <div class="datos"><span>Estatura <b>96</b></span><span>Hombros <b>114</b></span><span>Guía Caja y Gastos y compras</span></div>
+      <div class="bloque">
+        <div><h3>Cuerpo entero</h3><div class="fila cuerpo">
+          <figure><img src="personajes/diego/front.svg" alt="Diego de frente">Frente</figure>
+          <figure><img src="personajes/diego/side.svg" alt="Diego de perfil">Perfil</figure>
+          <figure><img src="personajes/diego/back.svg" alt="Diego de espalda">Espalda</figure>
+        </div></div>
+        <div><h3>Busto</h3><div class="fila busto">
+          <figure><img data-fuente="diego-bust" src="personajes/diego/bust.svg" alt="Diego">De siempre</figure>
+          <figure><img src="personajes/diego/happy.svg" alt="Diego feliz">Feliz</figure>
+        </div></div>
+        <div><h3>En la maqueta: 64, 40 y 24 px</h3>
+          <div class="tamanos tamanos--claro"><img data-copia="diego-bust" alt="" width="64" height="64"><img data-copia="diego-bust" alt="" width="40" height="40"><img data-copia="diego-bust" alt="" width="24" height="24"></div>
+          <div class="tamanos tamanos--oscuro"><img data-copia="diego-bust" alt="" width="64" height="64"><img data-copia="diego-bust" alt="" width="40" height="40"><img data-copia="diego-bust" alt="" width="24" height="24"></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="hoja">
+      <div>
+        <h2>Fernanda</h2>
+        <p>Complexión delgada como Daniel y menor estatura; cabello negro en capas hasta los hombros, con raya al centro; aretes y cadena dorados; blusa blanca y pantalón oscuro.</p>
+      </div>
+      <div class="datos"><span>Estatura <b>90</b></span><span>Hombros <b>100</b></span><span>Guía Productos y Ajustes</span></div>
+      <div class="bloque">
+        <div><h3>Cuerpo entero</h3><div class="fila cuerpo">
+          <figure><img src="personajes/fernanda/front.svg" alt="Fernanda de frente">Frente</figure>
+          <figure><img src="personajes/fernanda/side.svg" alt="Fernanda de perfil">Perfil</figure>
+          <figure><img src="personajes/fernanda/back.svg" alt="Fernanda de espalda">Espalda</figure>
+        </div></div>
+        <div><h3>Busto</h3><div class="fila busto">
+          <figure><img data-fuente="fernanda-bust" src="personajes/fernanda/bust.svg" alt="Fernanda">De siempre</figure>
+          <figure><img src="personajes/fernanda/happy.svg" alt="Fernanda feliz">Feliz</figure>
+        </div></div>
+        <div><h3>En la maqueta: 64, 40 y 24 px</h3>
+          <div class="tamanos tamanos--claro"><img data-copia="fernanda-bust" alt="" width="64" height="64"><img data-copia="fernanda-bust" alt="" width="40" height="40"><img data-copia="fernanda-bust" alt="" width="24" height="24"></div>
+          <div class="tamanos tamanos--oscuro"><img data-copia="fernanda-bust" alt="" width="64" height="64"><img data-copia="fernanda-bust" alt="" width="40" height="40"><img data-copia="fernanda-bust" alt="" width="24" height="24"></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="hoja">
+      <div>
+        <h2>El gato de Coddvisor</h2>
+        <p>Gato ámbar inspirado en el isotipo: ojos blancos, orejas en punta, vientre y patas claros.</p>
+      </div>
+      <div class="bloque">
+        <div><h3>Cuerpo entero</h3><div class="fila busto">
+          <figure><img src="personajes/mascot/front.svg" alt="El gato de frente">Frente</figure>
+          <figure><img src="personajes/mascot/side.svg" alt="El gato de perfil">Perfil</figure>
+          <figure><img src="personajes/mascot/back.svg" alt="El gato de espalda">Espalda</figure>
+          <figure><img src="personajes/mascot/happy.svg" alt="El gato feliz">Feliz</figure>
+        </div></div>
+        <div><h3>Cabeza</h3><div class="fila busto">
+          <figure><img data-fuente="mascot-head" src="personajes/mascot/head.svg" alt="La cabeza del gato">De siempre</figure>
+          <figure><img src="personajes/mascot/happy-head.svg" alt="La cabeza del gato feliz">Feliz</figure>
+        </div></div>
+        <div><h3>Sobre fondo oscuro</h3>
+          <div class="tamanos tamanos--oscuro"><img data-copia="mascot-head" alt="" width="64" height="64"><img data-copia="mascot-head" alt="" width="40" height="40"><img data-copia="mascot-head" alt="" width="24" height="24"></div>
+        </div>
+      </div>
+    </section>
   </main>
+  <script>
+    // Las filas de tamaños usan la misma imagen que su busto.
+    document.querySelectorAll('[data-copia]').forEach((img) => {
+      img.src = document.querySelector(`[data-fuente="${img.dataset.copia}"]`).src;
+    });
+  </script>
 </body>
 </html>

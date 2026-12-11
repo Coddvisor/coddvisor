@@ -1,9 +1,8 @@
-/* Coddvisor: el equipo en la maqueta amigable, tal como está en la hoja de
-   personajes v2 (personajes/hoja-1 a hoja-4). Los bustos se recortaron de esa
-   hoja, redondos y con fondo transparente: el normal y el feliz de cada uno.
-   (Cambio del 11-dic-2026: antes se dibujaban en vectores; la persona pidió
-   usar la hoja tal cual. La versión en vectores está en el historial, commit
-   4c6d2966.) */
+/* Coddvisor: el equipo en la maqueta amigable, con la biblioteca de personajes
+   V1 (personajes/, ver personajes/CHARACTER_GUIDELINES.md): el busto es la
+   expresión de siempre y happy, la alegre. Se usan tal cual, sin redibujar,
+   recolorear ni recortar. (Cambio del 11-dic-2026: antes eran recortes de la
+   hoja v2 en PDF, commit 5d19c863, y antes vectores propios, commit 4c6d2966.) */
 
 (function () {
   'use strict';
@@ -16,13 +15,13 @@
   };
   // Las rutas van escritas enteras para que empaquetar.mjs las meta en el HTML.
   const IMAGEN = {
-    daniel: 'personajes/daniel.webp', 'daniel-feliz': 'personajes/daniel-feliz.webp',
-    felipe: 'personajes/felipe.webp', 'felipe-feliz': 'personajes/felipe-feliz.webp',
-    diego: 'personajes/diego.webp', 'diego-feliz': 'personajes/diego-feliz.webp',
-    fernanda: 'personajes/fernanda.webp', 'fernanda-feliz': 'personajes/fernanda-feliz.webp',
+    daniel: 'personajes/daniel/bust.svg', 'daniel-feliz': 'personajes/daniel/happy.svg',
+    felipe: 'personajes/felipe/bust.svg', 'felipe-feliz': 'personajes/felipe/happy.svg',
+    diego: 'personajes/diego/bust.svg', 'diego-feliz': 'personajes/diego/happy.svg',
+    fernanda: 'personajes/fernanda/bust.svg', 'fernanda-feliz': 'personajes/fernanda/happy.svg',
   };
 
-  /** El busto de una persona, redondo: el normal o el feliz. */
+  /** El busto de una persona, redondo: el de siempre o el feliz. */
   function persona(id, { feliz = false, clase = '' } = {}) {
     const p = PERSONAS[id];
     return `<img class="persona persona--${id} ${clase}" src="${IMAGEN[feliz ? `${id}-feliz` : id]}" alt="${p.nombre}" draggable="false">`;

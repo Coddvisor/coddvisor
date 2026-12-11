@@ -1,0 +1,72 @@
+{
+  "version": "1.0.0-draft",
+  "status": "review-required",
+  "proportionNote": "Índices de diseño propuestos, no medidas físicas. La alineación del grupo aplica la estatura relativa; los anchos de hombros son objetivos de diseño y no mediciones exactas del calco. Las vistas individuales tienen altura de lienzo normalizada.",
+  "characters": {
+    "daniel": {
+      "displayName": "Daniel",
+      "targetHeightIndex": 100,
+      "targetShoulderWidthIndex": 100,
+      "description": "Alto y delgado; cabello negro ondulado con flequillo; gafas negras rectangulares; perilla suave; polo crema, pantalón azul, zapatillas claras.",
+      "views": {
+        "front": "daniel/front.svg",
+        "side": "daniel/side.svg",
+        "back": "daniel/back.svg",
+        "bust": "daniel/bust.svg",
+        "happy": "daniel/happy.svg"
+      }
+    },
+    "felipe": {
+      "displayName": "Felipe",
+      "targetHeightIndex": 96,
+      "targetShoulderWidthIndex": 114,
+      "description": "Complexión media, más robusta que Daniel; cabello corto peinado de lado; camisa verde oliva, pantalón beige, zapatos marrones.",
+      "views": {
+        "front": "felipe/front.svg",
+        "side": "felipe/side.svg",
+        "back": "felipe/back.svg",
+        "bust": "felipe/bust.svg",
+        "happy": "felipe/happy.svg"
+      }
+    },
+    "diego": {
+      "displayName": "Diego",
+      "targetHeightIndex": 96,
+      "targetShoulderWidthIndex": 114,
+      "description": "Mismo ancho objetivo que Felipe; cabello negro ondulado y esponjoso; lentes metálicos de doble puente; bigote ralo; camisa azul grisácea con bolsillos, pantalón azul oscuro.",
+      "views": {
+        "front": "diego/front.svg",
+        "side": "diego/side.svg",
+        "back": "diego/back.svg",
+        "bust": "diego/bust.svg",
+        "happy": "diego/happy.svg"
+      }
+    },
+    "fernanda": {
+      "displayName": "Fernanda",
+      "targetHeightIndex": 90,
+      "targetShoulderWidthIndex": 100,
+      "description": "Complexión delgada como Daniel; menor estatura; cabello negro en capas hasta hombros, raya central, aretes y cadena dorados; blusa blanca, pantalón oscuro.",
+      "views": {
+        "front": "fernanda/front.svg",
+        "side": "fernanda/side.svg",
+        "back": "fernanda/back.svg",
+        "bust": "fernanda/bust.svg",
+        "happy": "fernanda/happy.svg"
+      }
+    },
+    "mascot": {
+      "displayName": "Mascota Coddvisor",
+      "description": "Gato ámbar inspirado en el isotipo; ojos blancos, orejas en punta, vientre y patas claros.",
+      "views": {
+        "front": "mascot/front.svg",
+        "side": "mascot/side.svg",
+        "back": "mascot/back.svg",
+        "head": "mascot/head.svg",
+        "happy": "mascot/happy.svg",
+        "happy-head": "mascot/happy-head.svg"
+      }
+    }
+  },
+  "team": "team-lineup.svg"
+}

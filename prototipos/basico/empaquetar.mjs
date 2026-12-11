@@ -16,7 +16,7 @@ html = html.replace(/<script src="([^"]+)"><\/script>/g, (_, ruta) => `<script>\
 html = html.replace(/<link rel="icon"[^>]*>/, '');
 html = html.replace(/\.\.\/\.\.\/marca\/logo\/([a-z-]+\.svg)/g, (_, archivo) => `data:image/svg+xml;base64,${Buffer.from(leer(`../../marca/logo/${archivo}`)).toString('base64')}`);
 // Las imágenes propias de la maqueta (personajes/…) también van adentro.
-html = html.replace(/(["'(])(personajes\/[a-z0-9-]+\.(webp|png|jpg))/g, (_, antes, ruta, ext) => `${antes}data:image/${ext === 'jpg' ? 'jpeg' : ext};base64,${readFileSync(join(aqui, ruta)).toString('base64')}`);
+html = html.replace(/(["'(])(personajes\/[a-z0-9\/-]+\.(webp|png|jpg|svg))/g, (_, antes, ruta, ext) => `${antes}data:image/${{ jpg: 'jpeg', svg: 'svg+xml' }[ext] || ext};base64,${readFileSync(join(aqui, ruta)).toString('base64')}`);
 html = html.replace('<title>', '<title>').replace('</title>', '</title>\n  <meta name="claude:search" content="Maqueta navegable del plan Básico sin RUC de Coddvisor para una bodega de ejemplo, con colores por sección, íconos en baldosas y botones con relieve en la versión amigable. Se abre y se cierra la caja, se anotan gastos y compras y se ven los productos. Sistema de punto de venta para un negocio pequeño, con datos de ejemplo.">');
 writeFileSync(salida, html);
 console.log(`Listo: ${salida} (${Math.round(html.length / 1024)} KB)`);
