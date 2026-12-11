@@ -351,7 +351,7 @@ button, input, select, textarea { font: inherit; color: inherit; }
   animation: aparece var(--duration-panel-open) var(--ease-ui);
 }
 .nota--sale { opacity: 0; transform: translateY(calc(var(--motion-panel-drop) * -1)); transition: opacity var(--duration-panel-close) var(--ease-ui), transform var(--duration-panel-close) var(--ease-ui); }
-.nota__gato { width: 4rem; height: 4.4rem; flex: none; }
+.nota__gato { width: 4rem; height: 4rem; flex: none; }
 .nota__cuerpo { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: var(--space-1); }
 .nota__cuerpo strong { font-weight: 600; }
 .nota__cuerpo p { font-size: var(--font-size-small); color: var(--tinta-2); }
@@ -388,7 +388,7 @@ button, input, select, textarea { font: inherit; color: inherit; }
 /* ---------- El resumen del cierre ---------- */
 .resumen__titular { display: flex; align-items: center; gap: var(--space-2); padding: var(--space-3) var(--space-4); border-radius: var(--radius-panel); background: var(--azul-fondo); color: var(--azul-tinta); font-weight: var(--font-weight-medium); }
 .resumen__titular--bien { background: var(--verde-fondo); color: var(--verde-tinta); }
-.resumen__gato { flex: none; width: 2.5rem; height: 2.75rem; }
+.resumen__gato { flex: none; width: 2.5rem; height: 2.5rem; }
 .resumen__cifras { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-4); }
 .resumen__semana { display: flex; align-items: center; gap: var(--space-2); color: var(--verde-tinta); font-size: var(--font-size-small); font-weight: var(--font-weight-medium); }
 
@@ -400,24 +400,24 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .guia--feliz .persona:not(.persona--feliz) { opacity: 0; }
 .guia--feliz { animation: brinca 480ms var(--ease-ui) 2; }
 @keyframes brinca { 45% { transform: translateY(-10%); } }
-.pasos__gato { flex: none; width: 1.5rem; height: 1.65rem; }
-/* Sus movimientos: parpadean, se mecen como respirando, asoman al aparecer la
-   nota e inclinan la cabeza al pasar el puntero. Solo transformaciones. */
-.p-ojos { transform-box: fill-box; transform-origin: center; animation: p-parpadeo 5s infinite; }
-.p-figura { transform-box: view-box; transform-origin: 50% 100%; animation: p-respira 4.2s ease-in-out infinite; }
-.persona--felipe .p-ojos { animation-delay: -1.2s; } .persona--felipe .p-figura { animation-delay: -0.8s; }
-.persona--diego .p-ojos { animation-delay: -2.6s; animation-duration: 5.6s; } .persona--diego .p-figura { animation-delay: -1.9s; }
-.persona--fernanda .p-ojos { animation-delay: -3.8s; animation-duration: 4.6s; } .persona--fernanda .p-figura { animation-delay: -2.7s; }
-.nota .p-figura { animation: p-asoma 560ms var(--ease-ui) both, p-respira 4.2s ease-in-out 560ms infinite; }
+.pasos__gato { flex: none; width: 1.5rem; height: 1.5rem; }
+/* Sus movimientos: se mecen como respirando, aparecen con un pequeño salto al
+   abrirse la nota e inclinan la cabeza al pasar el puntero. Solo transformaciones. */
+.guia .persona { transform-origin: 50% 100%; animation: p-respira 4.2s ease-in-out infinite; user-select: none; }
+.persona--felipe { animation-delay: -0.8s !important; }
+.persona--diego { animation-delay: -1.9s !important; }
+.persona--fernanda { animation-delay: -2.7s !important; }
+.nota .guia { animation: p-asoma 420ms var(--ease-ui) both; }
+.nota .guia.guia--feliz { animation: brinca 480ms var(--ease-ui) 2; }
 .nota:hover .guia { transform: rotate(-6deg); transition: transform var(--duration-slide) var(--ease-ui); }
 .guia { transition: transform var(--duration-hover-out) var(--ease-ui); transform-origin: 50% 90%; }
-@keyframes p-parpadeo { 0%, 93%, 100% { transform: scaleY(1); } 96% { transform: scaleY(0.1); } }
-@keyframes p-respira { 0%, 100% { transform: translateY(0) rotate(0deg); } 50% { transform: translateY(-1.5px) rotate(-1.2deg); } }
-@keyframes p-asoma { from { transform: translateY(45%); } }
+@keyframes p-respira { 0%, 100% { transform: translateY(0) rotate(0deg); } 50% { transform: translateY(-2%) rotate(-1.5deg); } }
+@keyframes p-asoma { from { transform: translateY(18%) scale(0.85); opacity: 0; } }
 @media (prefers-reduced-motion: reduce) {
-  .guia--feliz, .p-ojos, .p-figura, .nota .p-figura { animation: none; }
+  .guia--feliz, .guia .persona, .nota .guia { animation: none; }
   .nota:hover .guia { transform: none; }
 }
+
 
 /* ---------- Movimientos: pocos, cortos y con una sola curva ---------- */
 .contenido[data-entrada] .pagina > * { animation: aparece var(--duration-panel-open) var(--ease-ui) backwards; }

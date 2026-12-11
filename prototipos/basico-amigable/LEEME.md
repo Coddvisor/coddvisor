@@ -56,15 +56,17 @@ Lo pulcro de la maqueta original (blanco, bordes finos, Geist, un solo botón
   recibo, la gaveta con su billete, la flecha que sube) y pequeños adornos. Van
   junto al título y, en grande, en las pantallas vacías.
 - **El equipo guía cada pantalla:** Daniel, Felipe, Diego y Fernanda, en
-  ilustración plana a partir de sus fotos (`equipo.js`), acompañan la nota de
+  los bustos de la hoja de personajes v2 tal como vienen en el PDF
+  (`personajes/*.webp`, recortados en círculo; `equipo.js` los pone), acompañan la nota de
   ayuda. Felipe guía Vender y Ventas; Daniel, Informes; Diego, Caja y Gastos y
   compras; y Fernanda, Productos y Ajustes. Cada uno asoma junto a su paso en
   los primeros pasos y, cuando algo sale bien, cambia a su cara feliz con un
   saltito; Diego celebra en el resumen de la caja. Tienen movimientos suaves,
-  solo con CSS: parpadean cada uno a su ritmo, se mecen como respirando, asoman
+  solo con CSS: se mecen como respirando, cada uno a su ritmo, asoman
   desde abajo de su círculo al aparecer la nota e inclinan la cabeza al pasar
   el puntero. Con «reducir movimiento» se quedan quietos. (Cambio del
-  11-dic-2026: antes guiaba un gato.)
+  11-dic-2026: antes guiaba un gato. Los personajes dibujados en vectores, que
+  además parpadeaban, están en el historial, en el commit 4c6d2966.)
 - **Íconos de dos tonos:** el mismo juego de línea, con un relleno suave del
   mismo color en la forma principal, en todas partes.
 - **Alertas más claras:** el ícono en un círculo, un borde suave del color de
@@ -92,18 +94,12 @@ el commit d213b90e.
 
 ## La hoja de personajes (11-dic-2026)
 
-`personajes.html`, aparte de la maqueta: el equipo por estatura (Daniel, Felipe,
-Diego y Fernanda, de mayor a menor), y cada uno de frente, de perfil y de
-espalda, de cuerpo entero, con su busto normal y feliz, los tamaños que tiene
-en la maqueta, sus rasgos y sus colores. Lo mismo para el gato: la cabeza del
-isotipo y el cuerpo de frente, de perfil, de espalda y feliz. El pelo de cada
-persona arranca de un casquete que cubre el borde de la cabeza, así no quedan
-huecos. Desde el 11-dic-2026 sigue la hoja de personajes v2 que trajo la
-persona: estatura y hombros como datos (Daniel 100 % y 100 %, Felipe y Diego
-96 % y 114 %, Fernanda 90 % y 100 %), los rasgos que no cambian (el pelo
-rizado y los bolsillos de Diego, la melena con ondas de Fernanda), la paleta
-de cada uno con nombres, los tamaños de 64, 40 y 24 px, y grupos separados
-para cabello, cabeza, expresión, accesorios, torso y extremidades. En un solo archivo:
+`personajes.html`, aparte de la maqueta, muestra tal cual las cuatro páginas
+de la hoja de personajes v2 que trajo la persona (`personajes/hoja-1.webp` a
+`hoja-4.webp`, a 150 puntos por pulgada): el equipo por estatura, cada uno de
+frente, de perfil y de espalda, sus bustos, tamaños, rasgos y colores, y el
+gato. Con esta hoja se queda el equipo por ahora. La versión anterior, dibujada
+en vectores, está en el commit 4c6d2966. En un solo archivo:
 
 ```bash
 node prototipos/basico/empaquetar.mjs personajes.html prototipos/basico-amigable personajes.html
@@ -111,7 +107,7 @@ node prototipos/basico/empaquetar.mjs personajes.html prototipos/basico-amigable
 
 ## Sus archivos
 
-Son propios `equipo.js` (las ilustraciones del equipo y del gato), `personajes.html` (su hoja), `estilo.css` (el aspecto de base), `propuestas.css` (lo que suma «Original amigable» y sus cuatro variantes) y `tema.js` (el color de cada
+Son propios `equipo.js` (pone los bustos del equipo), `personajes/` (los bustos y las páginas de la hoja), `personajes.html` (la hoja), `estilo.css` (el aspecto de base), `propuestas.css` (lo que suma «Original amigable» y sus cuatro variantes) y `tema.js` (el color de cada
 ícono, las ilustraciones, el gato guía, la nota, los primeros pasos, el resumen del
 cierre, los sonidos, los íconos de dos tonos y el selector). No cambia ningún dato ni ninguna regla.
 
