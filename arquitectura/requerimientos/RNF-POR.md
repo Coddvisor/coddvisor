@@ -39,9 +39,14 @@ viven en el núcleo compartido, nunca en una pantalla.
 
 Ola: 1
 
-**La regla.** Desde la ola 1, cada función está en la web y en la app. Las dos
-se construyen a la vez, y ninguna espera a la otra. Salen al público juntas:
-ninguna función se publica en una sin la otra.
+**La regla.** Cada función está en la web y en la app. En la ola 1, la web va
+primero: cada función sale al público en la web, en app.coddvisor.com, apenas
+está lista, y llega a la app después, con las mismas reglas y permisos
+(RNF-POR-02). Desde la ola 6, las dos se construyen a la vez, ninguna espera a
+la otra y salen juntas: ninguna función se publica en una sin la otra.
+(Cambio del 11-dic-2026, a pedido de FE y pendiente de que lo apruebe un
+administrador: antes, también en la ola 1 las dos se construían a la vez y
+salían juntas.)
 (Cambio del 10-dic-2026, decisión de la fundadora: antes, cada función tenía
 que estar en las dos, pero no se decía que se construyeran a la vez ni que
 salieran juntas.)
@@ -52,5 +57,7 @@ salieran juntas.)
 
 - Un requerimiento se da por terminado (RNF-PRO-08) solo si sus pruebas pasan en
   las dos.
-- Dado una función terminada en la app y no en la web, entonces no se publica
-  en ninguna de las dos.
+- Dado una función de la ola 1 terminada en la web y no en la app, entonces se
+  publica en la web, y la app la suma cuando la tenga.
+- Dado una función de la ola 6 terminada en la app y no en la web, entonces no
+  se publica en ninguna de las dos.

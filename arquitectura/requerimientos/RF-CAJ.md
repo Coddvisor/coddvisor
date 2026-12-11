@@ -325,10 +325,18 @@ porque puede no haberse pagado.
 
 Ola: 1
 
-**La regla.** Una compra de mercadería se anota aparte de los gastos: qué se
-compró, una línea por prenda con su cantidad y su costo, o el total del lote,
-que se reparte como en RF-CAT-09; a quién, si quiere, y con qué medio se pagó
-(RF-CAJ-01). El nombre de a quién se compró, si es una persona, es un dato
+**La regla.** Una compra de mercadería se anota aparte de los gastos, con a
+quién, si quiere, y con qué medio se pagó (RF-CAJ-01). Si el negocio controla
+stock o lleva costo y ganancia (RF-REG-02), dice qué se compró: una línea por
+prenda con su cantidad y su costo, o el total del lote, que se reparte como en
+RF-CAT-09. Si no lleva ninguna de las dos, como viene de fábrica, la compra es
+su monto, su categoría de compra (de la plantilla del rubro, como las de los
+gastos de RF-CAJ-08) y, si quiere, qué fue, sin líneas por prenda.
+(Cambio del 11-dic-2026, propuesto en
+`../funciones/2026-12-11-gastos-y-compras/especificacion.md` para seguir la
+maqueta del Básico sin RUC, y pendiente de que lo apruebe un administrador:
+antes, toda compra pedía sus líneas por prenda o el total del lote, y no tenía
+categoría.) El nombre de a quién se compró, si es una persona, es un dato
 personal y se guarda aparte (RNF-PRI-01).
 No es un gasto: la mercadería se convierte en costo recién cuando se vende
 (RF-REP-01), por eso una compra no resta en la ganancia del mes (RF-REP-09).
@@ -359,8 +367,9 @@ roles (RF-NEG-05).
 - Dado un negocio que lleva costo y ganancia sin controlar stock, cuando anota
   esa compra, entonces el costo vigente del polo pasa a ser S/ 15.00, y la
   siguiente venta lo congela.
-- Dado un negocio que no controla stock ni lleva costo, cuando anota la
-  compra, entonces queda con su monto y su medio, y nada más cambia.
+- Dado un negocio que no controla stock ni lleva costo, cuando anota una
+  compra de S/ 650 en «Mercadería» por Yape, entonces queda con su monto, su
+  categoría y su medio, sin líneas por prenda, y nada más cambia.
 - Dado una compra anotada por error, cuando se anula, entonces deja de restar
   y, si había sumado stock, un movimiento la descuenta, con autor y motivo.
 - Dado el mes, entonces la pestaña de compras de los reportes muestra lo
