@@ -15,7 +15,8 @@
  *   sin correr este código (run_worker_first deja fuera sus carpetas). Sus
  *   encabezados de seguridad van en el archivo _headers, que se arma con
  *   SEGURIDAD_DE_LAS_PAGINAS. Si alguna vez una página llega hasta aquí, se
- *   sirve igual y con los mismos encabezados. La raíz lleva a entrar.
+ *   sirve igual y con los mismos encabezados. La raíz lleva a la página de
+ *   espera (PORTADA_DEL_PANEL), mientras se prepara la nueva entrada.
  * - /api/* va a la función «servicio» de Supabase, con la región (x-region),
  *   el secreto compartido (x-coddvisor-repartidor) y la IP de la persona
  *   (x-coddvisor-ip). La función no puede leer la IP de cf-connecting-ip: en
@@ -687,8 +688,8 @@ export async function repartir(pedido: Request, env: EntornoDelRepartidor, opcio
     return fallo(404, ERRORES.noExiste);
   }
   const camino = direccion.pathname;
-  // La raíz del panel lleva a entrar. Ya no hay archivo _redirects: no se
-  // aplica a lo que responde el Worker, y el Worker corre primero en la raíz.
+  // La raíz del panel lleva a la página de espera. Ya no hay archivo _redirects:
+  // no se aplica a lo que responde el Worker, y el Worker corre primero en la raíz.
   if (camino === "/") return new Response(null, { status: ESTADO_HACIA_LA_PORTADA, headers: { location: PORTADA_DEL_PANEL, "cache-control": "no-store", ...SOLO_CON_CIFRADO } });
   if (!esDeLaApi(camino)) return servirPagina(pedido, configuracion.paginas);
   // Sin cifrar, la contraseña ya viajó en claro hasta aquí; al menos no sigue.

@@ -1,5 +1,8 @@
 // Las páginas de la oficina cumplen lo que se puede revisar solo de
-// 04-experiencia.md: todo texto sale del catálogo con su clave (EX-19), sin
+// 04-experiencia.md. Desde el 11-dic-2026 son la página de espera (pronto/) y el
+// aviso de privacidad: las pantallas de entrar y el inicio se retiraron
+// (arquitectura/propuestas/retirar-la-entrada-vieja.md), y estas revisiones
+// siguen sobre lo que queda y sobre la hoja común. Lo que revisan: todo texto sale del catálogo con su clave (EX-19), sin
 // punto medio ni frases largas (EX-02), un solo botón ámbar por pantalla
 // (EX-10), objetivos táctiles de 48 px (EX-18), colores solo por su papel y con
 // contraste AA en claro y en oscuro (EX-17, EX-18), nada con sombra en reposo
@@ -13,8 +16,7 @@ import assert from "node:assert/strict";
 import { readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { describe, it } from "node:test";
-import { fileURLToPath, pathToFileURL } from "node:url";
-import { LIMITES_DE_CONFIGURACION } from "#modulos/configuracion";
+import { fileURLToPath } from "node:url";
 
 const OFICINA = fileURLToPath(new URL("../", import.meta.url));
 const SISTEMA = path.resolve(OFICINA, "../..");
@@ -33,27 +35,21 @@ const estilos = leer(OFICINA, "comun/oficina.css");
 const medidas = leer(SISTEMA, "diseno/medidas.css");
 const colores = leer(SISTEMA, "../marca/colores.css");
 
-/** Los roles del catálogo de la base: cada uno necesita su nombre en el catálogo de textos. */
-const roles = [...leer(SISTEMA, "base-de-datos/migraciones/20261126180200_identidad.sql").matchAll(/\('([a-z_]+)', '[^']+', (?:true|false), (?:true|false)\)/g)].map((m) => m[1] ?? "");
-
-/** Los rubros y los regímenes de los catálogos de la base: cada uno necesita su nombre en el catálogo de textos. */
-const sqlDe = (archivo: string): string => leer(SISTEMA, "base-de-datos/migraciones", archivo);
-// Los ocho del 26-nov-2026 (con «servicios», que se archivó y sigue en el catálogo) y los seis del 28-nov-2026.
-const rubros = ["20261126231200_configuracion_rubros.sql", "20261128231000_rubros_con_detalle_y_orden.sql"]
-  .flatMap((archivo) => [...sqlDe(archivo).matchAll(/\('([a-z_]+)', \d+\)/g)].map((m) => m[1] ?? ""));
-/** Los rubros que ofrece el Perú con RUC y sin RUC (configuracion.orden_del_rubro), en su orden. */
-const ordenDelPeru = (conRuc: boolean): string[] =>
-  [...sqlDe("20261128231100_paquete_peru_orden_de_rubros.sql").matchAll(/\('PE', (true|false), '([a-z_]+)', \d+\)/g)]
-    .filter((m) => m[1] === String(conRuc)).map((m) => m[2] ?? "");
-const regimenes = [...sqlDe("20261126231100_paquete_peru_regimenes.sql").matchAll(/\('([A-Z]{2})', '([a-z_]+)', \d+, '[0-9-]+'\)/g)].map((m) => `${(m[1] ?? "").toLowerCase()}.${m[2] ?? ""}`);
-
-/** Las familias de claves que se eligen por un dato (el código del rol, del rubro o del régimen). */
+/** Las familias del catálogo que no usan las páginas de la oficina. */
 // Los textos de la comunidad los usan las páginas que arma el servicio: los revisa
 // aplicaciones/servicio/comunidad/pruebas/textos.test.ts. Los del repartidor, los
 // avisos fijos que arma su despliegue: los revisa
 // herramientas/repartidor/pruebas/despliegue.test.ts.
-const FAMILIAS = ["rol.", "rubro.", "regimen.", "comunidad.", "repartidor."];
-const CLAVE = /^(?:marca|comun|entrar|segundo|negocios|inicio|pronto|abrir|app|rol|privacidad)\.[a-z0-9.-]+$/;
+const FAMILIAS = ["comunidad.", "repartidor."];
+/**
+ * Las notas que las pantallas de entrar mostraban junto al aviso de privacidad.
+ * Ninguna página las muestra desde que se retiraron, pero son parte de lo que se
+ * informó con la versión vigente del aviso: su huella las lee
+ * (aplicaciones/servicio/pruebas/aviso.test.ts, NOTAS_DE_LAS_PANTALLAS). Se van
+ * del catálogo cuando el aviso cambie de versión.
+ */
+const NOTAS_DEL_AVISO = ["comun.privacidad", "entrar.google-nota", "abrir.google.privacidad"];
+const CLAVE = /^(?:marca|comun|pronto|privacidad)\.[a-z0-9.-]+$/;
 
 const sinCodigo = (html: string): string => html.replace(/<!--[\s\S]*?-->/g, "").replace(/<(script|style)\b[\s\S]*?<\/\1>/g, "");
 const clavesDelHtml = (html: string): string[] => [...html.matchAll(/data-texto(?:-alt|-aria)?="([^"]*)"/g)].map((m) => m[1] ?? "");
@@ -84,27 +80,11 @@ describe("el catálogo de textos (EX-19)", () => {
     }
   });
 
-  it("cada rol de la base tiene su nombre en el catálogo", () => {
-    assert.ok(roles.length >= 5);
-    assert.deepEqual(roles.filter((r) => !(`rol.${r}` in catalogo)), []);
-  });
-
-  it("cada rubro y cada régimen de la base tiene su nombre en el catálogo", () => {
-    assert.equal(rubros.length, 14);
-    assert.deepEqual(rubros.filter((r) => !(`rubro.${r}` in catalogo)), []);
-    // Los trece que ofrece el Perú, en las dos listas (decisión del fundador del 28-nov-2026).
-    for (const conRuc of [true, false]) {
-      const lista = ordenDelPeru(conRuc);
-      assert.equal(lista.length, 13, String(conRuc));
-      assert.deepEqual(lista.filter((r) => !(`rubro.${r}` in catalogo)), [], String(conRuc));
-    }
-    assert.equal(regimenes.length, 4);
-    assert.deepEqual(regimenes.filter((r) => !(`regimen.${r}` in catalogo)), []);
-  });
-
   it("no sobra ninguna clave", () => {
     const usadas = new Set([...paginas.flatMap((p) => clavesDelHtml(p.html)), ...programas.flatMap((p) => literalesDelJs(p.js))]);
-    assert.deepEqual(Object.keys(catalogo).filter((c) => !usadas.has(c) && !FAMILIAS.some((f) => c.startsWith(f))), []);
+    assert.deepEqual(Object.keys(catalogo).filter((c) => !usadas.has(c) && !FAMILIAS.some((f) => c.startsWith(f)) && !NOTAS_DEL_AVISO.includes(c)), []);
+    // Las notas del aviso siguen en el catálogo mientras su versión siga vigente.
+    assert.deepEqual(NOTAS_DEL_AVISO.filter((c) => !(c in catalogo)), []);
   });
 
   it("sin punto medio, sin espacios sobrantes y ninguna frase de más de 25 palabras (EX-02)", () => {
@@ -127,7 +107,8 @@ describe("el celular más viejo que se admite (Chrome y WebView 80)", () => {
   ];
 
   it("los programas no usan lo que la página no tiene en Chrome 80", () => {
-    assert.ok(programas.length > 5);
+    // La página de espera, el aviso de privacidad y lo común.
+    assert.ok(programas.length >= 3);
     for (const { archivo, js } of programas) {
       for (const [patron, que] of DESPUES_DE_CHROME_80) assert.doesNotMatch(js, patron, `${archivo}: ${que}`);
     }
@@ -610,8 +591,9 @@ describe("una tarjeta, un tema, una cifra (EX-21)", () => {
 
   it("ninguna tarjeta muestra más de una cifra: si pide dos, son dos tarjetas", () => {
     // Una cifra se marca con la clase cifra (04-experiencia.md, EX-21); una cifra sin ella la ve el revisor.
+    // Desde el 11-dic-2026 ninguna página tiene una tarjeta (las tenían las pantallas de
+    // entrar): la revisión corre sobre las que haya, y las muestras de abajo prueban que ve la falla.
     const halladas = paginas.flatMap(({ archivo, html }) => tarjetas(html).map((t) => ({ archivo, t })));
-    assert.ok(halladas.length > 0, "la revisión encuentra las tarjetas de las páginas");
     for (const { archivo, t } of halladas) assert.ok(cifras(t) <= 1, `${archivo}: ${t.slice(0, 80)}`);
     // La revisión misma: encuentra la tarjeta con otra etiqueta adentro, con otro atributo antes de class
     // y con otra clase antes de «tarjeta», y la cierra donde se cierra.
@@ -627,208 +609,41 @@ describe("una tarjeta, un tema, una cifra (EX-21)", () => {
   });
 });
 
-describe("abrir un negocio", () => {
-  const abrir = paginas.find((p) => p.archivo === path.join("entrar", "abrir.html"))?.html ?? "";
+describe("la página de espera (pronto/)", () => {
+  const espera = paginas.find((p) => p.archivo === path.join("pronto", "index.html"))?.html ?? "";
+  const js = programas.find((p) => p.archivo === path.join("pronto", "pronto.js"))?.js ?? "";
 
-  it("una pregunta por pantalla, con el avance dicho en texto y no solo con la barra", () => {
-    assert.deepEqual([...abrir.matchAll(/data-paso="([a-z]+)"/g)].map((m) => m[1]), ["ruc", "regimen", "rubro", "local"]);
-    // Solo la primera se ve al llegar; las demás las muestra el programa.
-    assert.equal((abrir.match(/<section class="paso"[^>]*\bhidden\b/g) ?? []).length, 3);
-    assert.match(abrir, /id="avance-texto"/);
-    assert.match(abrir, /role="progressbar"[^>]*aria-labelledby="avance-texto"/);
-    assert.match(catalogo["abrir.avance"] ?? "", /\{paso\}.*\{total\}/);
+  it("dice que se prepara la nueva entrada, sin pedir nada: ni campos ni formulario", () => {
+    assert.match(espera, /<h1 data-texto="pronto\.titulo"><\/h1>/);
+    assert.match(catalogo["pronto.titulo"] ?? "", /nueva entrada/);
+    assert.doesNotMatch(espera, /<(form|input|textarea|select|button)\b/);
   });
 
-  it("lo que se escribe no lleva name: si el formulario se enviara solo, el RUC no iría en la dirección", () => {
-    for (const id of ["ruc", "detalle", "local", "distrito"]) {
-      const campo = new RegExp(`<input id="${id}"[^>]*>`).exec(abrir)?.[0] ?? "";
-      assert.ok(campo !== "", id);
-      assert.doesNotMatch(campo, /\bname=/, id);
-    }
+  it("no llama a /api ni guarda nada en el navegador: el repartidor ya no la reenvía", () => {
+    // Sin los comentarios, que sí pueden nombrar /api.
+    const codigo = (texto: string): string => texto.replace(/\/\*[\s\S]*?\*\//g, "").replace(/^\s*\/\/.*$/gm, "");
+    const comun = programas.find((p) => p.archivo === path.join("comun", "oficina.js"))?.js ?? "";
+    assert.ok(js.length > 0 && comun.length > 0);
+    assert.doesNotMatch(codigo(js), /\/api\b|fetch\(|sessionStorage|localStorage|document\.cookie/);
+    assert.doesNotMatch(codigo(comun), /\/api\b|sessionStorage|localStorage|document\.cookie/);
   });
 
-  // «¿A qué se dedica?» se muestra solo con un rubro que lo permite: lo dice el
-  // dato pideDetalle de cada rubro, nunca su código (decisión del 28-nov-2026).
-  it("el campo de «¿A qué se dedica?» nace escondido, con su ayuda, y con el largo que acepta la base", () => {
-    assert.match(abrir, /<div class="campo" id="campo-detalle" hidden>\s*<label for="detalle" data-texto="abrir.rubro.detalle">/);
-    const campo = /<input id="detalle"[^>]*>/.exec(abrir)?.[0] ?? "";
-    assert.match(campo, /aria-describedby="nota-detalle"/);
-    assert.equal(Number(/minlength="(\d+)"/.exec(campo)?.[1]), LIMITES_DE_CONFIGURACION.largoMinimoDelDetalleDelRubro);
-    assert.equal(Number(/maxlength="(\d+)"/.exec(campo)?.[1]), LIMITES_DE_CONFIGURACION.largoMaximoDelDetalleDelRubro);
-    assert.match(catalogo["abrir.rubro.detalle-nota"] ?? "", /^Por ejemplo/);
-    assert.match(catalogo["abrir.error.detalle-corto"] ?? "", /\{minimo\}/);
+  it("lleva al sitio, al aviso de privacidad y al correo del equipo, y las dos direcciones salen del catálogo", () => {
+    assert.match(espera, /<a class="boton boton-principal boton-ancho" id="sitio" data-texto="pronto\.conocer"><\/a>/);
+    assert.match(espera, /<a class="boton boton-secundario boton-ancho" href="\/privacidad\/" data-texto="pronto\.privacidad"><\/a>/);
+    assert.match(espera, /<a class="enlace" id="correo" data-texto="pronto\.correo"><\/a>/);
+    assert.ok(js.includes('.href = `https://${texto("pronto.sitio")}/`;'));
+    assert.ok(js.includes('.href = `mailto:${texto("pronto.correo")}`;'));
+    assert.match(catalogo["pronto.sitio"] ?? "", /^[a-z0-9.-]+\.[a-z]+$/);
+    assert.match(catalogo["pronto.correo"] ?? "", /^[^@\s]+@[^@\s]+$/);
   });
 
-  it("el programa no nombra ningún rubro: la lista y el campo salen de los datos", () => {
-    // La página y sus decisiones sobre los rubros (entrar/rubros.js, que prueba pruebas/rubros.test.ts).
-    const deLaPagina = (nombre: string): string => programas.find((p) => p.archivo === path.join("entrar", nombre))?.js ?? "";
-    const [pagina, decisiones] = [deLaPagina("abrir.js"), deLaPagina("rubros.js")];
-    assert.match(pagina, /from "\.\/rubros\.js"/);
-    for (const js of [pagina, decisiones]) assert.deepEqual(rubros.filter((r) => js.includes(`"${r}"`) || js.includes(`'${r}'`)), []);
-    assert.match(decisiones, /pideDetalle/);
-    assert.match(pagina, /rubrosSinIdentificador/);
-    assert.match(decisiones, /rubrosSinIdentificador/);
-  });
-
-  it("cada grupo de respuestas se nombra con su pregunta", () => {
-    for (const m of abrir.matchAll(/role="radiogroup" aria-labelledby="([a-z-]+)"/g)) assert.match(abrir, new RegExp(`<h1 id="${m[1] ?? ""}"`));
-  });
-
-  // El nombre que se escribe en el último paso es el del negocio, el de su
-  // empresa y el de su primer local (identidad.abrir_negocio). La pantalla lo
-  // pide como el del negocio, dice que su primer local se llamará igual y
-  // aclara que no es la razón social de su RUC (decisión del fundador, 28-nov-2026).
-  it("el último paso pide el nombre del negocio y dice que su primer local se llamará igual", () => {
-    assert.match(abrir, /<label for="local" data-texto="abrir.local.nombre">/);
-    assert.match(catalogo["abrir.local.titulo"] ?? "", /negocio/);
-    assert.match(catalogo["abrir.local.nombre"] ?? "", /negocio/);
-    assert.match(catalogo["abrir.local.bajada"] ?? "", /primer local .*mismo nombre/);
-    assert.match(catalogo["abrir.local.nombre-nota"] ?? "", /RUC/);
-    assert.match(catalogo["abrir.local.distrito"] ?? "", /local/);
-    assert.match(catalogo["abrir.error.local"] ?? "", /negocio/);
-  });
-
-  it("«Abra su negocio» lleva a pedir el correo de Google, y la lista vacía, a las preguntas", () => {
-    const entrar = paginas.find((p) => p.archivo === path.join("entrar", "index.html"))?.html ?? "";
-    const negocios = paginas.find((p) => p.archivo === path.join("entrar", "negocios.html"))?.html ?? "";
-    assert.match(entrar, /href="\/entrar\/abrir-con-google" data-texto="entrar.abrir"/);
-    assert.match(negocios, /href="\/entrar\/abrir" data-texto="negocios.vacio.boton"/);
-  });
-});
-
-describe("abrir con Google", () => {
-  const html = paginas.find((p) => p.archivo === path.join("entrar", "abrir-con-google.html"))?.html ?? "";
-  const js = programas.find((p) => p.archivo === path.join("entrar", "abrir-con-google.js"))?.js ?? "";
-
-  it("pide el correo y explica por qué, antes de ir a Google", () => {
-    assert.match(html, /<input id="correo" type="email"[^>]*autocomplete="email"/);
-    assert.doesNotMatch(/<input id="correo"[^>]*>/.exec(html)?.[0] ?? "", /\bname=/);
-    assert.match(html, /data-texto="abrir.google.por-que.texto"/);
-  });
-
-  it("primero anota el permiso y solo después va a Google", () => {
-    const permiso = js.indexOf('pedir("/api/abrir/permiso"');
-    const ida = js.indexOf("irA(IR_A_GOOGLE, ");
-    assert.ok(permiso > 0 && ida > permiso);
-    assert.match(js, /const IR_A_GOOGLE = "\/api\/abrir\/cuenta";/);
-  });
-
-  it("si al volver no se creó la cuenta, avisa que el correo puede no coincidir", () => {
-    assert.match(js, /correo: "abrir.google.error.no-coincide"/);
-    assert.match(catalogo["abrir.google.error.no-coincide"] ?? "", /otro correo/);
-  });
-
-  it("solo el aviso del correo marca el campo: cancelar u otro error no dicen que el correo está mal", () => {
-    assert.match(js, /avisar\(AVISOS_DE_LA_DIRECCION\.correo, \{\}, correo\)/);
-    assert.match(js, /avisar\(AVISOS_DE_LA_DIRECCION\[motivo\]\)/);
-    for (const clave of ["abrir.google.error.cancelado", "abrir.google.error.otro"]) assert.ok((catalogo[clave] ?? "") !== "", clave);
-  });
-});
-
-describe("la app de códigos", () => {
-  const html = paginas.find((p) => p.archivo === path.join("entrar", "app-de-codigos.html"))?.html ?? "";
-  const js = programas.find((p) => p.archivo === path.join("entrar", "app-de-codigos.js"))?.js ?? "";
-
-  it("muestra el QR con su nombre, el enlace, la clave para copiar y pide el primer código", () => {
-    assert.match(html, /<svg class="qr" id="qr" role="img" data-texto-aria="app.qr">/);
-    assert.match(html, /id="abrir-en-la-app"/);
-    assert.match(html, /id="clave"/);
-    assert.match(html, /autocomplete="one-time-code"/);
-    assert.match(js, /pedir\("\/api\/entrar\/segundo-paso\/inscribir"/);
-    assert.match(js, /pedir\("\/api\/entrar\/segundo-paso\/confirmar", \{ factor: inscripcion.factor, codigo: limpio \}\)/);
-  });
-
-  it("no nombra ninguna app: cualquiera que dé códigos sirve", () => {
-    const textos = Object.entries(catalogo).filter(([c]) => c.startsWith("app.")).map(([, v]) => v).join(" ");
-    assert.doesNotMatch(textos, /Google Authenticator|Microsoft|Authy|1Password|Play Store|App Store/i);
-  });
-
-  it("el secreto no se guarda en el navegador", () => {
-    assert.doesNotMatch(js, /localStorage|sessionStorage|indexedDB|document\.cookie/);
-  });
-
-  it("el segundo paso lleva a inscribirla, y ella vuelve al mismo negocio", () => {
-    const segundo = paginas.find((p) => p.archivo === path.join("entrar", "segundo-paso.html"))?.html ?? "";
-    const segundoJs = programas.find((p) => p.archivo === path.join("entrar", "segundo-paso.js"))?.js ?? "";
-    assert.match(segundo, /href="\/entrar\/app-de-codigos" data-texto="segundo.sin-app"/);
-    assert.match(segundoJs, /error === "sin_segundo_paso"[\s\S]{0,200}irA\(PAGINAS.appDeCodigos, conNegocio\)/);
-  });
-
-  it("los códigos de respaldo, que todavía no existen, se anuncian sin prometer una fecha", () => {
-    assert.match(catalogo["app.listo.respaldo"] ?? "", /^Pronto/);
-  });
-});
-
-describe("el inicio: «Proteja su negocio»", () => {
-  const html = paginas.find((p) => p.archivo === path.join("inicio", "index.html"))?.html ?? "";
-  const js = programas.find((p) => p.archivo === path.join("inicio", "inicio.js"))?.js ?? "";
-
-  it("nace escondido, con su título, «Protegerlo ahora» hacia la app y «Más tarde»", () => {
-    assert.match(html, /<section class="tarjeta" id="proteja" aria-labelledby="proteja-titulo" hidden>/);
-    assert.match(html, /<h2 id="proteja-titulo" data-texto="inicio.proteja.titulo">/);
-    assert.match(html, /<a class="boton boton-principal boton-ancho" id="proteger" href="\/entrar\/app-de-codigos" data-texto="inicio.proteja.boton">/);
-    assert.match(html, /<button class="boton boton-secundario boton-ancho" id="mas-tarde" type="button" data-texto="inicio.proteja.mas-tarde">/);
-    assert.equal(catalogo["inicio.proteja.mas-tarde"], "Más tarde");
-    assert.equal(catalogo["inicio.proteja.boton"], "Protegerlo ahora");
-  });
-
-  // Cambia en la revisión del 28-nov-2026: antes la página mostraba el aviso y
-  // conectaba «Más tarde» por su cuenta, y ninguna prueba lo veía (quitar esas
-  // líneas no hacía fallar nada). Ahora lo hace inicio/proteja.js, que
-  // proteja.test.ts prueba con una página de mentira; aquí se mira que la página
-  // le pase sus piezas de verdad y no lo haga por su cuenta.
-  it("«Protegerlo ahora» vuelve al mismo negocio, y mostrar el aviso y «Más tarde» los conecta inicio/proteja.js con lo que manda el servicio", () => {
-    assert.match(js, /destino: `\$\{PAGINAS\.appDeCodigos\}\?\$\{new URLSearchParams\(\{ negocio \}\)\.toString\(\)\}`/);
-    assert.match(js, /import \{ conectarProteja, masTardeEnLaMemoria, proteccionDe \} from "\.\/proteja\.js"/);
-    assert.match(js, /conectarProteja\(proteccionDe\(datos\.proteccion\), \{/);
-    for (const [pieza, id] of [["aviso", "proteja"], ["proteger", "proteger"], ["masTarde", "mas-tarde"]] as const) {
-      assert.match(js, new RegExp(`${pieza}: /\\*\\* @type \\{HTML\\w*Element\\} \\*/ \\(document\\.getElementById\\("${id}"\\)\\),`), pieza);
-      assert.match(html, new RegExp(` id="${id}"`), id);
-    }
-    assert.match(js, /\.\.\.masTardeEnLaMemoria\(\(\) => window\.localStorage\),\s*ahora: Date\.now,/);
-    assert.match(js, /despues: \(\) => \{\s*titulo\.focus\(\);\s*\}/);
-    assert.doesNotMatch(js, /tocaRecordar|proteja\.hidden|addEventListener\("click"[^)]*\) => \{\s*[^}]*Mas[Tt]arde/);
-  });
-
-  // Cambia en la segunda revisión del 28-nov-2026: la página leía y escribía la
-  // memoria por su cuenta, y solo se miraba el texto. Ahora lo hace
-  // inicio/proteja.js (masTardeEnLaMemoria), que proteja.test.ts prueba de ida y
-  // vuelta, por membresía y sin memoria. La página solo le dice qué memoria usar,
-  // con una función: en el navegador hasta pedirla puede fallar.
-  it("la hora de «Más tarde» la guarda inicio/proteja.js en la memoria del navegador: la página solo le dice cuál", () => {
-    assert.equal([...js.matchAll(/localStorage/g)].length, 1);
-    assert.doesNotMatch(js, /getItem|setItem|DONDE_SE_GUARDA/);
-  });
-});
-
-describe("el código QR (comun/qr.js)", async () => {
-  type Qr = { matrizQr: (texto: string) => boolean[][]; correccionDe: (datos: readonly number[], divisor: readonly number[]) => number[]; divisor: (grado: number) => number[] };
-  const qr = (await import(pathToFileURL(path.join(OFICINA, "comun", "qr.js")).href)) as Qr;
-
-  it("la corrección de errores da la del ejemplo de la norma («HELLO WORLD», versión 1, nivel M)", () => {
-    const datos = [32, 91, 11, 120, 209, 114, 220, 77, 67, 64, 236, 17, 236, 17, 236, 17];
-    assert.deepEqual(qr.correccionDe(datos, qr.divisor(10)), [196, 35, 39, 119, 235, 215, 231, 226, 93, 23]);
-  });
-
-  it("elige la versión más chica, con sus tres ojos, sus líneas de tiempo y el formato de nivel M", () => {
-    const enlace = `otpauth://totp/Coddvisor:duena@ejemplo.test?secret=${"A".repeat(32)}&issuer=Coddvisor`;
-    for (const [texto, lado] of [["hola", 21], [enlace, 41]] as const) {
-      const m = qr.matrizQr(texto);
-      assert.equal(m.length, lado, texto);
-      const en = (x: number, y: number): boolean => m[y]?.[x] === true;
-      // Cada ojo: un cuadro de 7 con borde oscuro, anillo claro y centro de 3 oscuro.
-      for (const [ox, oy] of [[0, 0], [lado - 7, 0], [0, lado - 7]] as const) {
-        for (let d = 0; d < 7; d++) assert.ok(en(ox + d, oy) && en(ox, oy + d) && en(ox + 6, oy + d) && en(ox + d, oy + 6));
-        assert.ok(!en(ox + 1, oy + 1) && en(ox + 2, oy + 2) && en(ox + 4, oy + 4));
-      }
-      for (let i = 8; i < lado - 8; i++) assert.equal(en(i, 6), i % 2 === 0);
-      // El formato, leído de la columna 8 y la fila 8: nivel M (00) y su código BCH bien hecho.
-      const bits = [0, 1, 2, 3, 4, 5, 7, 8].map((y) => en(8, y)).concat([7, 5, 4, 3, 2, 1, 0].map((x) => en(x, 8)));
-      const formato = bits.reduce((n, b, i) => n | (Number(b) << i), 0) ^ 0x5412;
-      assert.equal(formato >>> 13, 0, "nivel M");
-      let resto = formato >>> 10;
-      for (let i = 0; i < 10; i++) resto = (resto << 1) ^ ((resto >>> 9) * 0x537);
-      assert.equal(((formato >>> 10) << 10) | resto, formato);
+  it("habla de usted y sin signos de admiración", () => {
+    const textos = Object.entries(catalogo).filter(([clave]) => clave.startsWith("pronto."));
+    assert.ok(textos.length > 0);
+    for (const [clave, valor] of textos) {
+      assert.doesNotMatch(valor, /[!¡]/, clave);
+      assert.doesNotMatch(valor, /\b(tú|tu|te|puedes|tienes|escríbenos)\b/i, clave);
     }
   });
 });
@@ -845,33 +660,11 @@ describe("qué tan liviano (EX-20)", () => {
       assert.ok(bytes > 0 && bytes < TOPE_DE_JAVASCRIPT, `${archivo}: ${String(bytes)} bytes`);
     }
   });
-  // Lo único de otro sitio: el script de Turnstile, la prueba de que es una
-  // persona, que Cloudflare pide cargar de su dirección tal cual, sin copiarlo.
-  const TURNSTILE = "https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit";
-  it("ninguna página carga nada de otro sitio: el script de Turnstile lo agrega comun/captcha.js", () => {
+  // Desde el 11-dic-2026 ninguna página pide la prueba de Turnstile: la pedían las pantallas de entrar.
+  it("ninguna página carga nada de otro sitio", () => {
     for (const { archivo, html } of paginas) {
       const ajenos = [...html.matchAll(/(?:src|href)="((?:https?:)?\/\/[^"]*)"/g)].map((m) => m[1]);
       assert.deepEqual(ajenos, [], archivo);
-    }
-  });
-  // Que la acción sea la que exige el servicio lo prueba aplicaciones/servicio/pruebas/turnstile.test.ts.
-  it("las páginas que piden la prueba de Turnstile le dan su lugar dentro del formulario", () => {
-    for (const nombre of ["index.html", "abrir-con-google.html"]) {
-      const html = paginas.find((p) => p.archivo === path.join("entrar", nombre))?.html ?? "";
-      assert.match(html, /<form id="formulario"[\s\S]*<div class="captcha" id="captcha" data-accion="[a-z_]+"><\/div>[\s\S]*<\/form>/, nombre);
-    }
-  });
-  it("el script de Turnstile lo agrega comun/captcha.js, con sus avisos puestos antes de que empiece a cargar y una espera máxima", () => {
-    const js = programas.find((p) => p.archivo === path.join("comun", "captcha.js"))?.js ?? "";
-    assert.ok(js.includes(`const SCRIPT_DE_TURNSTILE = "${TURNSTILE}";`));
-    const avisos = [js.indexOf('script.addEventListener("load"'), js.indexOf('script.addEventListener("error"')];
-    const direccion = js.indexOf("script.src = SCRIPT_DE_TURNSTILE");
-    assert.ok(avisos.every((i) => i > 0 && i < direccion), "los avisos van antes de la dirección");
-    assert.match(js, /window\.setTimeout\(\(\) => fallo\(/);
-    for (const nombre of ["entrar.js", "abrir-con-google.js"]) {
-      const js = programas.find((p) => p.archivo === path.join("entrar", nombre))?.js ?? "";
-      assert.match(js, /captcha: prueba \}/, nombre);
-      assert.match(js, /renovarCaptcha\(captcha\)/, nombre);
     }
   });
 });

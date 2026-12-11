@@ -11,8 +11,8 @@ existe.
 
 | Lo que se pide | Quién lo atiende |
 |---|---|
-| Las pantallas (`/entrar/`, `/inicio/`, sus estilos y logos) | Los archivos fijos de Cloudflare, sin correr el Worker: no cuestan y no cuentan para el tope diario del plan gratuito |
-| `/` | El Worker: lleva a `/entrar/`, como en el modo de prueba de la computadora |
+| Las páginas: la de espera (`/pronto/`) y el aviso de privacidad (`/privacidad/`), con sus estilos y logos | Los archivos fijos de Cloudflare, sin correr el Worker: no cuestan y no cuentan para el tope diario del plan gratuito. Las pantallas de entrar (`/entrar/`) y el inicio (`/inicio/`) se retiraron el 11-dic-2026 (`arquitectura/propuestas/retirar-la-entrada-vieja.md`) |
+| `/` | El Worker: lleva a la página de espera, `/pronto/`, mientras se prepara la nueva entrada |
 | `/api/...` | El Worker: frena por IP y lo pasa a la función `servicio` de Supabase, en São Paulo |
 | En `comunidad.coddvisor.com`, sus estilos, colores y logos (`/comunidad/`, `/marca/`, `/diseno/`) | Los archivos fijos, sin correr el Worker |
 | En `comunidad.coddvisor.com`, todo lo demás (las páginas, `/sitemap.xml`, `/robots.txt`) | El Worker: lo que tiene guardado lo sirve sin llamar a nadie, también a un pedido `HEAD`; si no, frena por IP (la búsqueda, además, por su freno) y lo pasa a la función con `/comunidad` delante. Un `HEAD` que no está guardado se lo pide a la función como `GET`, porque Supabase no nombra `HEAD` entre lo que atienden sus funciones: lo guarda igual y responde sin cuerpo. De la consulta pasa solo lo que lee cada página: `vista` y `desde` en el inicio y en cada espacio, `q` en la búsqueda, nada en las demás. Lo que la función marca como igual para todos se guarda hasta 60 segundos, después de responder (nadie espera a que se guarde), y nunca para quien trae una cookie de Coddvisor. Si un freno corta, la función no responde o Supabase responde en su lugar con su propia falla, quien lee ve un aviso de la comunidad, no un código. `/favicon.ico` responde que no existe, sin llamar a la función |
@@ -345,24 +345,24 @@ propósito: así el token de GitHub no necesita permisos sobre el DNS.
 ### 7. Comprobar a mano
 
 Cada corrida del flujo ya termina comprobando lo más importante (su paso
-«Comprobar»: la raíz y `/entrar/`). Esto es lo demás, una vez, desde una
+«Comprobar»: la raíz y `/pronto/`). Esto es lo demás, una vez, desde una
 terminal cualquiera:
 
 ```bash
-curl -sI https://app.coddvisor.com/entrar/
+curl -sI https://app.coddvisor.com/pronto/
 ```
 
 Tiene que responder 200 con `content-security-policy`, `x-content-type-options:
 nosniff`, `referrer-policy: same-origin` y `strict-transport-security`. La
-política deja cargar solo lo de `app.coddvisor.com` y, para la prueba de que es
-una persona (Turnstile, `sistema/supabase/turnstile.md`),
-`https://challenges.cloudflare.com` en `script-src` y `frame-src`.
+política deja cargar solo lo de `app.coddvisor.com`. Hasta el 11-dic-2026
+dejaba pasar también `https://challenges.cloudflare.com`, para la prueba de que
+es una persona (Turnstile) de las pantallas de entrar, que se retiraron.
 
 ```bash
-curl -sI http://app.coddvisor.com/entrar/ | head -3
+curl -sI http://app.coddvisor.com/pronto/ | head -3
 ```
 
-Tiene que responder 301 (o 308) hacia `https://app.coddvisor.com/entrar/`. Si
+Tiene que responder 301 (o 308) hacia `https://app.coddvisor.com/pronto/`. Si
 responde 200, falta encender **Always Use HTTPS** (paso 5 de
 [mudar-el-dns.md](mudar-el-dns.md)).
 
@@ -370,7 +370,7 @@ responde 200, falta encender **Always Use HTTPS** (paso 5 de
 curl -sI https://app.coddvisor.com/
 ```
 
-Tiene que responder 303 hacia `/entrar/`.
+Tiene que responder 303 hacia `/pronto/`.
 
 Cuando la función `servicio` esté desplegada:
 
@@ -530,8 +530,8 @@ siempre es un registro que ya existe (paso 8.4). Para quitar el dominio, vea
 **Qué hacer.** **Actions → Desplegar el repartidor → Run workflow**, rama `main`,
 «El secreto»: **conservar**, **Run workflow**, y apruebe la corrida, igual que
 en el paso 8.3. Publica otra vez el mismo Worker, y su paso «Comprobar» pide la
-comunidad como cualquiera desde afuera: la página `/espacios`, la pantalla
-`/entrar/` por la dirección de la comunidad, un pedido `HEAD` a una dirección
+comunidad como cualquiera desde afuera: la página `/espacios`, la página de
+espera del panel (`/pronto/`) por la dirección de la comunidad, un pedido `HEAD` a una dirección
 nueva, la misma página otra vez (para ver que la memoria de 60 segundos
 guarda), `robots.txt` y el aviso del freno. Al final dice un solo veredicto en
 palabras simples: no hace falta leer encabezados. La corrida tarda unos minutos.
@@ -539,7 +539,7 @@ palabras simples: no hace falta leer encabezados. La corrida tarda unos minutos.
 Hágalo con la comunidad todavía cerrada: cada página responde «La comunidad
 abre pronto», y cada comprobación funciona igual que con la comunidad abierta.
 Lo que depende de Cloudflare o de Supabase de verdad (el tipo que cambia
-Supabase, la memoria de 60 segundos, el aislamiento de `/entrar/`, el `HEAD`) se
+Supabase, la memoria de 60 segundos, el aislamiento de `/pronto/`, el `HEAD`) se
 ve así antes de abrir.
 
 Lo mismo, sin publicar: una sesión de Claude puede correr, dentro de `sistema/`,
@@ -816,8 +816,8 @@ Supabase, pero sin el dominio nadie llega a esas páginas.
 
 El último paso del flujo, «Comprobar», pide el panel como cualquiera desde
 afuera, sin ningún secreto, en la dirección con que se publicó el Worker (la
-que sale de `CODDVISOR_ORIGEN`). La raíz tiene que llevar con 303 a `/entrar/`,
-y `/entrar/` tiene que responder 200 con una página. Primero espera 30
+que sale de `CODDVISOR_ORIGEN`). La raíz tiene que llevar con 303 a `/pronto/`,
+y `/pronto/` tiene que responder 200 con una página. Primero espera 30
 segundos, porque la publicación tarda en llegar a todo Cloudflare, y después
 prueba hasta 6 veces, con 10 segundos entre una y otra. Si el panel nunca
 responde bien, tarda como mucho 200 segundos en terminar en rojo: 30 de
@@ -889,7 +889,7 @@ un cambio bueno, quizá con su secreto nuevo, sin que nadie lo mire.
   prueba en Node. Lo comprueba «Comprobar» (paso 8.6). Si no guardara,
   cada página llamaría a la función.
 - Que Cloudflare sirva los avisos de la comunidad (`/comunidad/avisos/demasiados`)
-  desde su archivo `.html`, como sirve `/entrar/segundo-paso`. Si no, quien lee
+  desde su archivo `.html`, sin la extensión en la dirección. Si no, quien lee
   vería el freno en JSON y el Worker lo anota en su registro. Lo comprueba
   «Comprobar» (paso 8.6).
 - **Lo guardado y el navegador: confirmado el 1-dic-2026, salvo una medición.**

@@ -46,6 +46,6 @@ describe("el candado del modo de prueba", () => {
         .filter((e) => e.isFile() && /\.(ts|js|html)$/.test(e.name) && !e.parentPath.includes(`${path.sep}pruebas`))
         .map((e) => path.join(e.parentPath, e.name)));
     assert.ok(producto.length > 10);
-    for (const f of producto) assert.doesNotMatch(readFileSync(f, "utf8"), /probar-entrar|proveedor-de-prueba|\/prueba\//, f);
+    for (const f of producto) assert.doesNotMatch(readFileSync(f, "utf8"), /probar-comunidad|probar-entrar|proveedor-de-prueba|\/prueba\//, f);
   });
 });

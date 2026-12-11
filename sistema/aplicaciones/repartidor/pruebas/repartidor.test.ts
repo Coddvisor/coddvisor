@@ -6,10 +6,10 @@
 // app.coddvisor.com, que sigue igual con la comunidad.
 
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { existsSync } from "node:fs";
 import { describe, it } from "node:test";
 import Worker, {
-  claveDelFreno, ENCABEZADOS, ERRORES, esDeEntrar, FRENOS, LIMITES_DEL_REPARTIDOR, repartir, SEGURIDAD_DE_LAS_PAGINAS, SOLO_CON_CIFRADO, VARIABLES,
+  claveDelFreno, ENCABEZADOS, ERRORES, esDeEntrar, FRENOS, LIMITES_DEL_REPARTIDOR, PORTADA_DEL_PANEL, repartir, SEGURIDAD_DE_LAS_PAGINAS, SOLO_CON_CIFRADO, VARIABLES,
   type EntornoDelRepartidor, type Freno,
 } from "../publico.ts";
 
@@ -221,7 +221,7 @@ describe("solo con cifrado", () => {
 
   it("las páginas y las respuestas de /api piden al navegador quedarse en https, sin tocar otros subdominios", async () => {
     const m = montar();
-    const pagina = await m.pedir(new Request(`${APP}/entrar/`));
+    const pagina = await m.pedir(new Request(`${APP}/pronto/`));
     const api = await m.pedir(new Request(`${APP}/api/negocios`));
     for (const r of [pagina, api]) {
       for (const [nombre, valor] of Object.entries(SOLO_CON_CIFRADO)) assert.equal(r.headers.get(nombre), valor);
@@ -233,7 +233,7 @@ describe("solo con cifrado", () => {
 describe("las páginas", () => {
   it("si una página llega al Worker, sale de los archivos fijos con los encabezados de seguridad", async () => {
     const m = montar();
-    const r = await m.pedir(new Request(`${APP}/entrar/`));
+    const r = await m.pedir(new Request(`${APP}/pronto/`));
     assert.equal(m.paginas.length, 1);
     assert.equal(m.pedidos.length, 0);
     for (const [nombre, valor] of Object.entries(SEGURIDAD_DE_LAS_PAGINAS)) assert.equal(r.headers.get(nombre), valor);
@@ -247,21 +247,21 @@ describe("las páginas", () => {
     assert.equal(m.paginas.length, 2);
   });
 
-  it("la raíz lleva a entrar, también sin cifrar (Always Use HTTPS la lleva antes a https)", async () => {
+  it("la raíz lleva a la página de espera, también sin cifrar (Always Use HTTPS la lleva antes a https)", async () => {
     const m = montar();
     for (const base of [APP, `http://${PANEL}`]) {
       const r = await m.pedir(new Request(`${base}/`));
       assert.equal(r.status, 303);
-      assert.equal(r.headers.get("location"), "/entrar/");
+      assert.equal(r.headers.get("location"), "/pronto/");
+      assert.equal(r.headers.get("location"), PORTADA_DEL_PANEL);
     }
     assert.equal(m.pedidos.length + m.paginas.length, 0);
   });
 
-  it("los encabezados de seguridad son los mismos del modo de prueba local", () => {
-    const local = readFileSync(new URL("../../../herramientas/probar-entrar/arrancar.ts", import.meta.url), "utf8");
-    for (const [nombre, valor] of Object.entries(SEGURIDAD_DE_LAS_PAGINAS)) {
-      assert.ok(local.includes(`"${nombre}": "${valor}"`), `El modo local no dice lo mismo en ${nombre}. Cambie los dos juntos.`);
-    }
+  it("la portada es una página de la oficina que existe, y las pantallas de entrar ya no están", () => {
+    const oficina = new URL("../../oficina/", import.meta.url);
+    assert.ok(existsSync(new URL(`.${PORTADA_DEL_PANEL}index.html`, oficina)), PORTADA_DEL_PANEL);
+    for (const retirada of ["entrar/", "inicio/"]) assert.equal(existsSync(new URL(retirada, oficina)), false, retirada);
   });
 });
 
@@ -269,7 +269,7 @@ describe("solo en la dirección del panel", () => {
   it("una dirección que no es la del panel responde que no existe, sin la función, los archivos ni el freno", async () => {
     const m = montar();
     for (const base of ["https://otro.coddvisor.test", `https://${PANEL}.`, "https://abcdefghijklmnopqrst.supabase.co", `http://www.${PANEL}`]) {
-      for (const camino of ["/", "/api/negocios", "/entrar/", "/inicio/"]) {
+      for (const camino of ["/", "/api/negocios", "/pronto/", "/privacidad/", "/entrar/"]) {
         const r = await m.pedir(new Request(`${base}${camino}`, { headers: { "cf-connecting-ip": "203.0.113.7" } }));
         assert.equal(r.status, 404, `${base}${camino}`);
         assert.deepEqual(await r.json(), { error: ERRORES.noExiste });
@@ -281,7 +281,7 @@ describe("solo en la dirección del panel", () => {
 
   it("con la misma configuración de siempre más su dirección, app sigue igual: las páginas, /api, la raíz y el freno", async () => {
     const m = montar();
-    const pagina = await m.pedir(new Request(`${APP}/entrar/`));
+    const pagina = await m.pedir(new Request(`${APP}/pronto/`));
     const api = await m.pedir(new Request(`${APP}/api/negocios`, { headers: { "cf-connecting-ip": "203.0.113.7" } }));
     const raiz = await m.pedir(new Request(`${APP}/`));
     assert.equal(pagina.status, 200);
@@ -428,11 +428,11 @@ describe("el archivo de entrada", () => {
   it("exporta el fetch que llama Cloudflare, con el entorno y el contexto del pedido", async () => {
     const m = montar();
     const tareas: Promise<unknown>[] = [];
-    const r = await Worker.fetch(new Request(`${APP}/entrar/`), m.env as EntornoDelRepartidor, { waitUntil: (t: Promise<unknown>) => { tareas.push(t); } });
+    const r = await Worker.fetch(new Request(`${APP}/pronto/`), m.env as EntornoDelRepartidor, { waitUntil: (t: Promise<unknown>) => { tareas.push(t); } });
     assert.equal(r.headers.get("x-content-type-options"), "nosniff");
     // Sin el contexto (o con otro que no sirve) también responde.
     for (const contexto of [undefined, null, {}, { waitUntil: "no" }]) {
-      const otra = await Worker.fetch(new Request(`${APP}/entrar/`), m.env as EntornoDelRepartidor, contexto);
+      const otra = await Worker.fetch(new Request(`${APP}/pronto/`), m.env as EntornoDelRepartidor, contexto);
       assert.equal(otra.status, 200);
     }
     assert.deepEqual(tareas, []);
