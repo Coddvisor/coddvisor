@@ -1,7 +1,7 @@
 -- El contador de visitas de Talento (R13 de Talento, solicitud 2, RF-TAL-24).
 -- Plan: arquitectura/talento/rondas/r13-el-panel-del-equipo, filas H, I y K y
--- decisiones 1 y 2. Crece tarea por tarea: los catálogos (T12), y el contador
--- con la puerta que anota cada visita (T13).
+-- decisiones 1, 2 y 5. Crece tarea por tarea: los catálogos (T12), el contador
+-- con la puerta que anota cada visita (T13) y las cifras del equipo (T15).
 --
 -- Qué páginas se cuentan, de dónde llega una visita y qué navegador es un
 -- robot son datos con fecha, no código: los cambia una migración que aprueba
@@ -293,3 +293,98 @@ $$;
 comment on function empleo.anotar_visita(text, text, text, text, text) is 'Suma una visita a Talento en su fila de control.visita_por_hora, en la hora del día del país (pais.zona_horaria; sin ella, CV040), y devuelve si contó (RF-TAL-24). Un robot (empleo.patron_de_robot) o un pedido sin navegador no se cuentan: devuelve falso. Una página, un origen o un equipo fuera del catálogo, 22023. No recibe a quién ni qué aviso. Espera un candado a lo sumo 200 ms: una visita que no se pudo anotar se pierde. La llama la ruta pública de visitas, sin cuenta.';
 select nucleo.preparar_puerta('empleo.anotar_visita(text, text, text, text, text)');
 grant execute on function empleo.anotar_visita(text, text, text, text, text) to coddvisor_app;
+
+-- ---------------------------------------------------------------------------
+-- Las cifras del equipo, en vivo y en la zona del país (T15, decisión 5)
+-- ---------------------------------------------------------------------------
+-- Contar las postulaciones por período pide un índice por cuándo se enviaron.
+create index postulacion_enviada on empleo.postulacion (enviada_en);
+
+create function empleo.cifras_de_talento(p_pais text, p_desde date, p_hasta date, p_unidad text)
+  returns jsonb
+  language plpgsql security definer
+  set search_path = ''
+  as $$
+declare
+  v_ahora timestamptz := pg_catalog.now();
+  v_zona text;
+  v_inicio timestamptz;
+  v_fin timestamptz;
+  v_paso interval;
+  v_tope integer;
+  v_resultado jsonb;
+begin
+  -- Solo una persona del equipo cuyo rol ve las cifras, con su segundo paso.
+  if nucleo.equipo_actual() is null or not identidad.equipo_puede('cifras') then
+    raise exception 'Solo el equipo de Coddvisor, con su segundo paso y un rol que ve las cifras' using errcode = 'CV052';
+  end if;
+  -- Por día, hasta un año; por hora, hasta una semana.
+  v_tope := case p_unidad when 'dia' then 366 when 'hora' then 6 end;
+  if v_tope is null or p_desde is null or p_hasta is null or p_hasta < p_desde or p_hasta - p_desde > v_tope then
+    raise exception 'Las cifras se piden por día (hasta un año) o por hora (hasta una semana), de una fecha a otra' using errcode = '22023';
+  end if;
+  v_zona := (nucleo.parametro_vigente(p_pais, 'pais.zona_horaria', (v_ahora at time zone 'UTC')::date)).valor;
+  -- El período en instantes, para que el índice por enviada_en sirva.
+  v_inicio := p_desde::timestamp at time zone v_zona;
+  v_fin := (p_hasta + 1)::timestamp at time zone v_zona;
+  v_paso := case p_unidad when 'dia' then interval '1 day' else interval '1 hour' end;
+
+  -- Las postulaciones son de cada persona: se leen sin negocio, solo para sumar.
+  perform nucleo.abrir_puerta_sin_negocio('empleo.cifras_de_talento');
+  with periodos as (
+    select g as inicio
+      from pg_catalog.generate_series(p_desde::timestamp, (p_hasta + 1)::timestamp - v_paso, v_paso) g),
+  visitas as (
+    select case p_unidad when 'dia' then v.dia::timestamp else v.dia + pg_catalog.make_interval(hours => v.hora) end as inicio,
+           v.tipo_de_pagina_codigo, v.origen_codigo, v.equipo, v.entradas
+      from control.visita_por_hora v
+     where v.pais_codigo = p_pais and v.dia between p_desde and p_hasta and v.estado = 'activo'),
+  postulaciones as (
+    select pg_catalog.date_trunc(case p_unidad when 'dia' then 'day' else 'hour' end, p.enviada_en at time zone v_zona) as inicio,
+           exists (select 1 from empleo.postulacion_evento e
+                    where e.postulacion_id = p.id and e.quien = 'negocio'
+                      and e.ocurrido_en <= p.vence_en) as a_tiempo
+      from empleo.postulacion p
+      join empleo.aviso_publicado a on a.id = p.aviso_publicado_id
+     where p.enviada_en >= v_inicio and p.enviada_en < v_fin and a.pais_codigo = p_pais),
+  serie as (
+    select pg_catalog.jsonb_build_object(
+             'inicio', pg_catalog.to_char(r.inicio, case p_unidad when 'dia' then 'YYYY-MM-DD' else 'YYYY-MM-DD"T"HH24:00' end),
+             'visitas', coalesce((select sum(v.entradas) from visitas v where v.inicio = r.inicio), 0)::integer,
+             'postulaciones', (select count(*) from postulaciones x where x.inicio = r.inicio)::integer,
+             'respondidasATiempo', (select count(*) from postulaciones x where x.inicio = r.inicio and x.a_tiempo)::integer
+           ) as fila, r.inicio
+      from periodos r),
+  avisos as (
+    select a.situacion, d.negocio_id
+      from empleo.aviso_publicado a
+      join control.aviso_publicado_de d on d.aviso_publicado_id = a.id
+     where a.pais_codigo = p_pais and a.vence_en > v_ahora)
+  select pg_catalog.jsonb_build_object(
+    'serie', coalesce((select pg_catalog.jsonb_agg(s.fila order by s.inicio) from serie s), '[]'::jsonb),
+    'paginas', coalesce((select pg_catalog.jsonb_agg(pg_catalog.jsonb_build_object('codigo', x.c, 'visitas', x.n) order by x.n desc, x.c)
+                           from (select v.tipo_de_pagina_codigo as c, sum(v.entradas)::integer as n from visitas v group by 1) x), '[]'::jsonb),
+    'origenes', coalesce((select pg_catalog.jsonb_agg(pg_catalog.jsonb_build_object('codigo', x.c, 'visitas', x.n) order by x.n desc, x.c)
+                            from (select v.origen_codigo as c, sum(v.entradas)::integer as n from visitas v group by 1) x), '[]'::jsonb),
+    'equipos', coalesce((select pg_catalog.jsonb_agg(pg_catalog.jsonb_build_object('codigo', x.c, 'visitas', x.n) order by x.n desc, x.c)
+                           from (select v.equipo as c, sum(v.entradas)::integer as n from visitas v group by 1) x), '[]'::jsonb),
+    -- Los negocios que publicaron en el país y cuya última consulta del RUC lo dio activo y habido.
+    'negociosVerificados', (select count(*)::integer from (
+        select distinct on (vn.negocio_id) vn.situacion
+          from control.verificacion_negocio vn
+         where vn.estado = 'activo'
+           and vn.negocio_id in (select d.negocio_id from control.aviso_publicado_de d
+                                   join empleo.aviso_publicado a on a.id = d.aviso_publicado_id
+                                  where a.pais_codigo = p_pais)
+         order by vn.negocio_id, vn.consultado_en desc, vn.id desc) u
+       where u.situacion = 'activo_y_habido'),
+    'avisosAbiertos', (select count(*)::integer from avisos a where a.situacion = 'visible'),
+    'avisosPausados', (select count(*)::integer from avisos a where a.situacion = 'pausado'))
+    into v_resultado;
+  perform nucleo.cerrar_puerta();
+  return v_resultado;
+end
+$$;
+comment on function empleo.cifras_de_talento(text, date, date, text) is 'Las cifras de Talento que ve el equipo (RF-TAL-24), en vivo y en la zona del país (pais.zona_horaria; sin ella, CV040): la serie por día o por hora de desde a hasta (visitas, postulaciones por enviada_en y respondidas a tiempo, con la primera respuesta del negocio antes de su vence_en), lo más visto, de dónde llegan y desde qué equipo, y lo de ahora: negocios verificados (los que publicaron en el país y cuya última consulta del RUC lo dio activo y habido) y avisos abiertos y pausados. Solo sumas: ningún nombre ni id de un negocio, un aviso o una persona. No anota nada. Solo una persona del equipo cuyo rol ve las cifras, con su segundo paso (CV052). Por día hasta un año y por hora hasta una semana (22023). Lee las postulaciones sin negocio, solo para sumar.';
+select nucleo.preparar_puerta('empleo.cifras_de_talento(text, date, date, text)');
+grant execute on function empleo.cifras_de_talento(text, date, date, text) to coddvisor_app;

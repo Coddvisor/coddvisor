@@ -88,10 +88,10 @@ ordena o cambia lo que hace, nunca los dos.
   tiempo por hora y por día en la zona del país, negocios verificados y
   avisos abiertos y pausados, sin un nombre. Necesita: T13. Cumple:
   RF-TAL-24. Hecho cuando: fallan porque no hay cifras. (hecha por FE, 2026-12-11)
-- [ ] T15 `empleo.cifras_de_talento`, el índice sobre
+- [x] T15 `empleo.cifras_de_talento`, el índice sobre
   `empleo.postulacion (enviada_en)` y su lugar en `APERTURAS_SIN_NEGOCIO`, con
   su porqué. Necesita: T14. Cumple: RF-TAL-24. Hecho cuando: las pruebas de
-  T14 pasan y el revisor acepta la apertura nueva.
+  T14 pasan y el revisor acepta la apertura nueva. (hecha por FE, 2026-12-11)
 - [ ] T16 La ruta `POST /api/talento/visitas`: solo el origen de la web real,
   que sale del entorno; los patrones de robot; un freno por dirección en la
   memoria, sin guardarla ni anotarla; responde 204 aunque no cuente. Primero

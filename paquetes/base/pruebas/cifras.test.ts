@@ -8,8 +8,7 @@
 // sumas: ningún nombre de una persona ni de un negocio. La pide una persona
 // del equipo cuyo rol ve las cifras, con su segundo paso.
 //
-// Estas pruebas dicen cómo debe quedar y nacen con `it.fails`: no hay cifras
-// (T15 las vuelve normales).
+// Nacieron con `it.fails` (T14); T15 trajo las cifras y las volvió normales.
 // Corre con PGlite (PostgreSQL 17).
 import type { PGlite } from "@electric-sql/pglite";
 import { afterAll, assert, beforeAll, describe, it } from "vitest";
@@ -87,7 +86,7 @@ function pedir(t: Equipo, desde: string, hasta: string, unidad: "dia" | "hora"):
 const deHoy = (c: Cifras) => c.serie.at(-1) as Periodo;
 
 describe("RF-TAL-24: las cifras de Talento", () => {
-  it.fails("RF-TAL-24: una postulación sin respuesta y otra respondida a tiempo cuentan hoy, por día", async () => {
+  it("RF-TAL-24: una postulación sin respuesta y otra respondida a tiempo cuentan hoy, por día", async () => {
     const hoy = await hoyMenos(0);
     const antes = deHoy(await pedir(cifras, await hoyMenos(6), hoy, "dia"));
     await postulacionCon(db, revisa, "me_interesa");
@@ -99,7 +98,7 @@ describe("RF-TAL-24: las cifras de Talento", () => {
     assert.equal(deHoy(c).respondidasATiempo, antes.respondidasATiempo + 1);
   });
 
-  it.fails("RF-TAL-24: por hora, el día tiene sus 24 horas y la de ahora lleva la postulación", async () => {
+  it("RF-TAL-24: por hora, el día tiene sus 24 horas y la de ahora lleva la postulación", async () => {
     const hoy = await hoyMenos(0);
     const antes = await pedir(cifras, hoy, hoy, "hora");
     await postulacionCon(db, revisa, null);
@@ -118,7 +117,7 @@ describe("RF-TAL-24: las cifras de Talento", () => {
     assert.isDefined(ahora, `no está la hora ${hora}`);
   });
 
-  it.fails("RF-TAL-24: los negocios verificados y los avisos abiertos y pausados son los de ahora", async () => {
+  it("RF-TAL-24: los negocios verificados y los avisos abiertos y pausados son los de ahora", async () => {
     const hoy = await hoyMenos(0);
     const antes = await pedir(cifras, hoy, hoy, "dia");
     const g = await negocioNuevo(db);
@@ -138,7 +137,7 @@ describe("RF-TAL-24: las cifras de Talento", () => {
     assert.equal(pausado.avisosPausados, antes.avisosPausados + 1);
   });
 
-  it.fails("RF-TAL-24: ninguna cifra nombra a un negocio, a un aviso ni a una persona", async () => {
+  it("RF-TAL-24: ninguna cifra nombra a un negocio, a un aviso ni a una persona", async () => {
     const g = await negocioNuevo(db, {
       nombre: "Panadería Nombre Que No Sale",
       ruc: "1",
@@ -163,7 +162,7 @@ describe("RF-TAL-24: las cifras de Talento", () => {
 });
 
 describe("RF-TAL-24: quién recibe las cifras", () => {
-  it.fails("RF-TAL-24: quien solo ve las cifras las recibe, y mirarlas no anota nada", async () => {
+  it("RF-TAL-24: quien solo ve las cifras las recibe, y mirarlas no anota nada", async () => {
     await comoSuperusuario(db);
     const contar = async () =>
       (await db.query<{ n: number }>("select count(*)::int as n from control.lectura_del_equipo"))
@@ -175,7 +174,7 @@ describe("RF-TAL-24: quién recibe las cifras", () => {
     assert.equal(await contar(), antes);
   });
 
-  it.fails("RF-TAL-24: una cuenta que no es del equipo, o una del equipo sin su segundo paso, no las recibe (CV052)", async () => {
+  it("RF-TAL-24: una cuenta que no es del equipo, o una del equipo sin su segundo paso, no las recibe (CV052)", async () => {
     const hoy = await hoyMenos(0);
     const pedirSin = async (abrir?: Equipo): Promise<string | null> => {
       await db.exec("begin");

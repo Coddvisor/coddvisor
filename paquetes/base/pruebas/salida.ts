@@ -382,6 +382,7 @@ async function textosDelCamino(
   );
   return {
     p_pais_codigo: local.pais,
+    p_pais: local.pais,
     p_zona_horaria: local.zona,
     p_division_territorial: local.division,
     p_distrito: local.distrito,
@@ -399,6 +400,8 @@ async function textosDelCamino(
       [local.pais],
     ),
     "empleo.anotar_verificacion.p_situacion": "activo_y_habido",
+    // Las cifras del equipo, por día (R13).
+    "empleo.cifras_de_talento.p_unidad": "dia",
     // Publicar desde lo que vio la persona: el aviso del recorrido está a la vista.
     "empleo.publicar_aviso.p_desde": "publicado",
     p_toque: "me_interesa",

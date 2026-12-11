@@ -8,7 +8,7 @@
 // ni qué aviso: lo más visto se cuenta por tipo de página.
 //
 // Nacieron con `it.fails` (T10). T13 trajo el contador y las volvió normales;
-// la del día sin visitas sigue con `it.fails` hasta las cifras (T15).
+// la del día sin visitas, T15, con las cifras.
 // Corre con PGlite (PostgreSQL 17).
 import type { PGlite } from "@electric-sql/pglite";
 import { afterAll, assert, beforeAll, describe, it } from "vitest";
@@ -159,7 +159,7 @@ describe("RF-TAL-24: el contador de visitas", () => {
     }
   });
 
-  it.fails("RF-TAL-24: un día sin visitas en la semana que se mira da cero", async () => {
+  it("RF-TAL-24: un día sin visitas en la semana que se mira da cero", async () => {
     await sembrarZona();
     assert.isTrue(await visitar("avisos"));
     const cifras = await equipo(db, "solo_cifras");
