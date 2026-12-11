@@ -341,8 +341,8 @@ describe("RF-NEG-12: sin cadenas y sin contradicciones en el catálogo del equip
   });
 
   // T7: el portero abre a la persona en un sistema y equipo_puede mira ese sistema. Con el portero
-  // de Talento, quien solo tiene acceso en otro sistema no abre. Falta T13: que revisar_equipo exija
-  // Talento; hasta entonces no se construyen las puertas que dan accesos de otro sistema (T9 y T10).
+  // de Talento, quien solo tiene acceso en otro sistema no abre. T13 cerró el resto: revisar_equipo
+  // exige Talento (cola-solo-con-talento.test.ts).
   it("RF-TAL-06: un rol de otro sistema con la parte «cola» no abre la cola de Talento", async () => {
     await db.exec(`
       insert into control.rol_del_equipo (codigo, clave_de_texto, orden, vigente_desde, sistema)

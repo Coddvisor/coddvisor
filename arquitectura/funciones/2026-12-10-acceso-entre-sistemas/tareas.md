@@ -31,8 +31,8 @@ Cada tarea empieza por la prueba que falla.
   Hecho cuando: las pruebas «suspender todo cierra los dos accesos y anota quién», «el piso no se suspende» y «nadie se suspende a sí mismo» pasan.
 - [ ] T12 Lecturas: pedidos, accesos de una cuenta, personas del equipo y mis accesos. Necesita: T8. Cumple: RF-NEG-12.
   Hecho cuando: las pruebas «las lecturas no devuelven secretos ni correos» y «un contexto de negocio no puede pedir ni decidir» pasan.
-- [ ] T13 `empleo.revisar_equipo(parte)`, la de R13, pide además un acceso vigente al sistema Talento. Necesita: T7. Cumple: RF-TAL-06.
-  Hecho cuando: las pruebas de RF-TAL-06 «por pedido aceptado, con segundo paso y lectura anotada», «otro sistema no abre la cola» y las seis de hoy pasan.
+- [x] T13 `empleo.revisar_equipo(parte)`, la de R13, pide además un acceso vigente al sistema Talento. Necesita: T7. Cumple: RF-TAL-06.
+  Hecho cuando: las pruebas de RF-TAL-06 «por pedido aceptado, con segundo paso y lectura anotada», «otro sistema no abre la cola» y las seis de hoy pasan. (hecha por FE, 2026-12-11)
 - [ ] T14 Carreras: dos aceptaciones a la vez, doble envío, tope bajo candado y suspender contra aceptar. Necesita: T9, T10, T11. Cumple: RF-NEG-12.
   Hecho cuando: la prueba `acceso-entre-sistemas-a-la-vez` pasa repetida veinte veces.
 - [ ] T15 Retención: fase nueva de `anonimizar_vencidos`. Necesita: T8, T10. Cumple: RF-NEG-12.
