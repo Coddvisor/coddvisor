@@ -50,7 +50,7 @@ diciembre de 2026: el panel del equipo (R13)».
    nombra a una persona ni a un negocio: lo más visto se cuenta por tipo de
    página («Un aviso»), nunca por cada aviso.
 2. **Un contador propio.** Las visitas las cuenta Talento, en su base, por
-   día y por tipo de página: sin cookies, sin la dirección de quien visita y
+   hora y por tipo de página: sin cookies, sin la dirección de quien visita y
    sin un servicio de afuera, así que no suma un costo. Cuenta solo la web
    real: la dirección provisional y, al abrir, talento.coddvisor.com. El
    prototipo no se cuenta. El día es el del país donde opera Talento, con su
@@ -164,3 +164,9 @@ Ninguna: se aclararon el 10-dic-2026.
   llegan con la ronda que los construya. FE, 2026-12-10.
 - ¿Qué pasa si dos personas del equipo deciden el mismo caso a la vez? Vale
   la primera, y la otra ve que ya se resolvió, como hoy. FE, 2026-12-10.
+- ¿El contador suma por día o por hora? Por hora: la vista «Día» muestra
+  cada hora, como la maqueta. Lo que no se cuenta no se recupera. FE,
+  2026-12-11 (al planear).
+- A los 2 años, ¿a qué se le quita el nombre? Al registro y a quien resolvió
+  cada caso, para que el nombre no quede en ningún lado. FE, 2026-12-11 (al
+  planear).

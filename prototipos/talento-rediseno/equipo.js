@@ -157,7 +157,7 @@
         ${pend.map(tarjetaCaso).join('') || `<div class="vacio">${ic('checkCirculo', 'ic-24')}<p>La cola está al día.</p></div>`}
         ${hechos.length ? `<section class="bloque"><h2>Resueltos en esta sesión</h2><div class="tarjeta-plana lista">${hechos.map((k) => {
           const r = resuelto(k.id), T = Q.tipos[k.tipo];
-          return `<div class="pendiente"><span class="cuadro">${ic(r.decision === 'aprobar' ? 'checkCirculo' : 'x')}</span><div><b>${esc(T.t)}: ${esc(neg(k.negocio).nombre)}</b><p>${esc(r.decision === 'aprobar' ? T.hecho : `${T.noHecho} ${r.motivo}`)} Lo decidió ${esc(persona(r.quien).nombre)}.</p></div><button class="btn btn-3 btn-chico" data-accion="deshacer-caso" data-id="${k.id}">Volver a la cola</button></div>`;
+          return `<div class="pendiente"><span class="cuadro">${ic(r.decision === 'aprobar' ? 'checkCirculo' : 'x')}</span><div><b>${esc(T.t)}: ${esc(neg(k.negocio).nombre)}</b><p>${esc(r.decision === 'aprobar' ? T.hecho : `${T.noHecho} ${r.motivo}`)} Lo decidió ${esc(persona(r.quien).nombre)}.</p></div></div>`;
         }).join('')}</div></section>` : ''}
       </div>`,
     };
@@ -212,7 +212,6 @@
       const elegido = C.capaArriba().querySelector('input[name="motivo-eq"]:checked');
       decidir(k.id, 'rechazar', motivos[Number(elegido ? elegido.value : 0)]);
     },
-    'deshacer-caso': (el) => { delete eq().resueltos[el.dataset.id]; C.render(); C.toast('Volvió a la cola.'); },
   });
   Object.assign(C.CAMBIOS, {
     'filtro-v': (el, e) => { eq().filtroV = e.target.value; C.render(); },
@@ -237,7 +236,7 @@
     },
     cola: {
       mejora: ['La cola de producción (/equipo) con la estética del sitio: primeros avisos, reportes y cancelaciones.'],
-      nuevo: ['La Ficha RUC que no se pudo revisar sola entra a la cola, con su lista cerrada de motivos.', 'No aceptar o no publicar pide un motivo de la lista: el negocio lo lee tal cual.', 'Lo resuelto se puede devolver a la cola en esta sesión.'],
+      nuevo: ['La Ficha RUC que no se pudo revisar sola entra a la cola, con su lista cerrada de motivos.', 'No aceptar o no publicar pide un motivo de la lista: el negocio lo lee tal cual.', 'Lo resuelto no vuelve a la cola: vale la primera decisión, y queda anotada.'],
       decidir: ['Aclarado el 10-dic-2026: R13 trae el primer aviso, los reportes y las cancelaciones. El celular, el cambio de local, la revisión sin RUC y el cierre en disputa llegan con la ronda que los construya.'],
     },
     quienes: {

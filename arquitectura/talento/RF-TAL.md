@@ -912,7 +912,7 @@ verificados, los avisos abiertos y pausados, lo más visto, de dónde llegan y
 desde qué equipo. Todo son cifras sumadas: ninguna nombra a una persona ni a
 un negocio, ni deja llegar a ellos. Lo más visto se cuenta por tipo de
 página, nunca por cada aviso. Las visitas las cuenta el mismo Talento, en su
-propia base, por día y por tipo de página: sin cookies, sin la dirección de
+propia base, por hora y por tipo de página: sin cookies, sin la dirección de
 quien visita y sin un servicio de afuera. Cuenta solo la web real, no el
 prototipo. No se cuentan los robots, las recargas ni las páginas del panel.
 El día es el del país donde opera Talento. Contar una visita nunca frena ni
@@ -956,7 +956,8 @@ nunca desde el panel ni a mano en la base. El panel lo muestra: cada
 persona, su rol y su última vez. Cada lectura que nombra a un negocio o a una
 persona (abrir un caso, la lista de negocios) y cada decisión quedan
 anotadas con quién, cuándo y qué; mirar las cifras sumadas no se anota. Lo
-anotado solo se anexa. Pasados 2 años, la anotación sigue, sin quién.
+anotado solo se anexa. Pasados 2 años, la anotación sigue, sin quién, y
+tampoco dice quién resolvió el caso.
 (Decidido por la fundadora el 10-dic-2026.)
 
 **De fábrica.** Los tres roles y lo que ve cada uno son datos con fecha, que
