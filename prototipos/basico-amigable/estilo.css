@@ -338,7 +338,7 @@ button, input, select, textarea { font: inherit; color: inherit; }
   animation: aparece var(--duration-panel-open) var(--ease-ui);
 }
 .nota--sale { opacity: 0; transform: translateY(calc(var(--motion-panel-drop) * -1)); transition: opacity var(--duration-panel-close) var(--ease-ui), transform var(--duration-panel-close) var(--ease-ui); }
-.nota__gato { width: 2rem; height: 2rem; flex: none; padding: 0.3rem; border-radius: var(--radius-scale-8); background: var(--suave); }
+.nota__gato { width: 2.5rem; height: 2.25rem; flex: none; }
 .nota__cuerpo { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: var(--space-1); }
 .nota__cuerpo strong { font-weight: 600; }
 .nota__cuerpo p { font-size: var(--font-size-small); color: var(--tinta-2); }
@@ -375,8 +375,46 @@ button, input, select, textarea { font: inherit; color: inherit; }
 /* ---------- El resumen del cierre ---------- */
 .resumen__titular { display: flex; align-items: center; gap: var(--space-2); padding: var(--space-3) var(--space-4); border-radius: var(--radius-panel); background: var(--azul-fondo); color: var(--azul-tinta); font-weight: var(--font-weight-medium); }
 .resumen__titular--bien { background: var(--verde-fondo); color: var(--verde-tinta); }
+.resumen__gato { flex: none; width: 2.5rem; height: 2rem; }
 .resumen__cifras { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-4); }
 .resumen__semana { display: flex; align-items: center; gap: var(--space-2); color: var(--verde-tinta); font-size: var(--font-size-small); font-weight: var(--font-weight-medium); }
+
+/* ---------- El gato guía: plano, en vectores y con movimientos suaves ---------- */
+.gato { display: block; width: 100%; height: 100%; overflow: visible; }
+.gato__cabeza { fill: var(--palette-cobalt); stroke: var(--palette-cobalt); }
+.gato__cola { stroke: var(--palette-cobalt); transform-box: fill-box; transform-origin: 0% 100%; animation: cola 2.6s ease-in-out infinite alternate; }
+.gato__ojo { fill: var(--palette-white); }
+.gato__pupilas { fill: var(--palette-cobalt); animation: mira 9s ease-in-out infinite; }
+.gato__ojos { transform-box: fill-box; transform-origin: center; animation: parpadea 5.5s infinite; }
+.gato__feliz { stroke: var(--palette-white); opacity: 0; }
+.gato__cuerpo { transform-box: fill-box; transform-origin: 50% 100%; }
+.gato--feliz .gato__ojos { opacity: 0; animation: none; }
+.gato--feliz .gato__feliz { opacity: 1; }
+.gato--feliz .gato__cuerpo { animation: brinca 520ms var(--ease-ui) 2; }
+.gato--feliz .gato__cola { animation-duration: 0.5s; }
+.nota:hover .gato__cuerpo { transform: rotate(-6deg); transition: transform var(--duration-slide) var(--ease-ui); }
+[data-tema="oscuro"] .gato__cabeza, [data-tema="oscuro"] .gato__cola { fill: var(--palette-amber); stroke: var(--palette-amber); }
+[data-tema="oscuro"] .gato__cola { fill: none; }
+@keyframes parpadea { 0%, 92%, 100% { transform: scaleY(1); } 95% { transform: scaleY(0.12); } }
+@keyframes mira { 0%, 35% { transform: translate(0, 0); } 42%, 58% { transform: translate(-2.4px, 0); } 65%, 80% { transform: translate(1.4px, -0.8px); } 88%, 100% { transform: translate(0, 0); } }
+@keyframes cola { from { transform: rotate(-10deg); } to { transform: rotate(14deg); } }
+@keyframes brinca { 40% { transform: translateY(-14%) rotate(-4deg); } }
+.pasos__gato { flex: none; width: 1.75rem; height: 1.5rem; margin-left: calc(var(--space-1) * -1); }
+.pasos__gato .gato__cola { display: none; }
+@media (prefers-reduced-motion: reduce) {
+  .gato__cola, .gato__pupilas, .gato__ojos, .gato--feliz .gato__cuerpo { animation: none; }
+  .nota:hover .gato__cuerpo { transform: none; }
+}
+
+/* ---------- Los íconos planos: el color vivo de la sección y el cobalto ---------- */
+.ic--plano { stroke: none; --i-base: var(--palette-sky-light); --i-tinta: var(--palette-cobalt); --i-luz: var(--palette-white); }
+.ic--plano[data-color="ambar"] { --i-base: var(--palette-amber); }
+.ic--plano[data-color="verde"] { --i-base: var(--palette-green-300); }
+.ic--plano[data-color="azul"] { --i-base: var(--palette-royal-blue); --i-tinta: var(--palette-night-50); }
+.ic--plano[data-color="celeste"] { --i-base: var(--palette-sky); }
+.ic--plano[data-color="rojo"] { --i-base: var(--palette-red-200); }
+.ic--plano[data-color="amarillo"] { --i-base: var(--palette-yellow-200); }
+.ic--plano[data-color="cobalto"] { --i-base: var(--palette-sky-light); }
 
 /* ---------- Movimientos: pocos, cortos y con una sola curva ---------- */
 .contenido[data-entrada] .pagina > * { animation: aparece var(--duration-panel-open) var(--ease-ui) backwards; }

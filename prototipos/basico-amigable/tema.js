@@ -3,7 +3,8 @@
    ningún dato ni ninguna regla. Pone:
    - el color de la marca de cada ícono, por la sección que nombra, como acento;
    - la baldosa de la sección junto al título;
-   - la nota del gato: qué es la pantalla, para qué le sirve y cómo se usa,
+   - el gato guía, plano y con movimientos suaves, y su nota: qué es la
+     pantalla, para qué le sirve y cómo se usa,
      corta, que se cierra con «Entendido» y vuelve con el botón «?»;
    - la entrada suave de cada pantalla. Con «reducir movimiento» no se mueve
      nada. Lo que sale bien se celebra con texto (G4 de fase-0.md);
@@ -115,8 +116,7 @@
 
   function notaHtml(n) {
     return `<aside class="nota" role="note" aria-label="Para qué sirve esta pantalla">
-      <img class="nota__gato logo-claro" src="${GATO.claro}" alt="">
-      <img class="nota__gato logo-oscuro" src="${GATO.oscuro}" alt="">
+      <span class="nota__gato">${gatoSVG()}</span>
       <div class="nota__cuerpo">
         <strong>${C.esc(n.titulo)}</strong>
         <p>${C.esc(n.texto)}</p>
@@ -128,8 +128,6 @@
     </aside>`;
   }
 
-  // Las imágenes del gato salen del menú lateral, que ya las tiene.
-  const GATO = { claro: '', oscuro: '' };
 
   function decorar() {
     const base = `#${(location.hash || '#vender').slice(1).split('/')[0]}`;
@@ -166,6 +164,75 @@
     const color = COLOR[nombre];
     return icono(nombre).replace('class="ic"', `class="ic" data-ic="${nombre}"${color ? ` data-color="${color}"` : ''}`);
   };
+
+  // ---------- El gato guía: plano, en vectores, con movimientos suaves ----------
+  // Sale del isotipo de Coddvisor: la cabeza con orejas en punta y los ojos
+  // redondos, más una cola. Parpadea, mira de lado a lado, mueve la cola y se
+  // alegra cuando algo sale bien. Todo es CSS sobre un SVG de menos de 1 KB, y
+  // con «reducir movimiento» se queda quieto.
+  function gatoSVG(clase) {
+    return `<svg class="gato ${clase || ''}" viewBox="-2 -2 82 66" aria-hidden="true" focusable="false">
+      <path class="gato__cola" d="M58 54c10 0 16-6 14-16-1-5-5-7-8-5" fill="none" stroke-width="5" stroke-linecap="round"/>
+      <g class="gato__cuerpo">
+        <g transform="translate(-11.52 -13.9) scale(1.36)">
+          <path class="gato__cabeza" stroke-width="4.2" stroke-linejoin="round" d="M11.5 14.0L26.0 26.17H38.0L52.5 14.0V40.0A13.5 13.5 0 0 1 39.0 53.5H25.0A13.5 13.5 0 0 1 11.5 40.0Z"/>
+          <g class="gato__ojos">
+            <circle class="gato__ojo" cx="22.6" cy="39.2" r="7"/>
+            <circle class="gato__ojo" cx="41.4" cy="39.2" r="7"/>
+            <g class="gato__pupilas">
+              <circle cx="23.6" cy="40" r="3.2"/>
+              <circle cx="42.4" cy="40" r="3.2"/>
+            </g>
+          </g>
+          <g class="gato__feliz" fill="none" stroke-width="2.6" stroke-linecap="round">
+            <path d="M17.6 41c2.6-4.4 7.4-4.4 10 0"/>
+            <path d="M36.4 41c2.6-4.4 7.4-4.4 10 0"/>
+          </g>
+        </g>
+      </g>
+    </svg>`;
+  }
+  function alegrarGato() {
+    document.querySelectorAll('.gato').forEach((g) => {
+      g.classList.remove('gato--feliz');
+      void g.getBoundingClientRect();
+      g.classList.add('gato--feliz');
+      setTimeout(() => g.classList.remove('gato--feliz'), 1600);
+    });
+  }
+
+  // ---------- Los íconos planos del mercado ----------
+  // Una sola receta: dos tintas planas, el color vivo de la sección y el
+  // cobalto de Coddvisor para los detalles, sin sombras ni brillos. Van donde
+  // el ícono es protagonista; en botones y avisos sigue el ícono de línea.
+  const V = 'var(--i-base)';
+  const K = 'var(--i-tinta)';
+  const W = 'var(--i-luz)';
+  const moneda = (signo) => `<circle cx="24" cy="24" r="17" fill="${V}"/><circle cx="24" cy="24" r="11" fill="none" stroke="${K}" stroke-width="2.5" stroke-dasharray="3 3.2"/>${signo === '+' ? `<rect x="22.25" y="16" width="3.5" height="16" rx="1.75" fill="${K}"/>` : ''}<rect x="16" y="22.25" width="16" height="3.5" rx="1.75" fill="${K}"/>`;
+  const PLANOS = {
+    'shopping-cart': `<path d="M6 9h5l4.6 22h21" fill="none" stroke="${K}" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/><path d="M14 14h28l-3.5 12.8a3 3 0 0 1-2.9 2.2H17.2z" fill="${V}"/><path d="M21 19v6M28 19v6M35 19v6" stroke="${K}" stroke-width="2.5" stroke-linecap="round"/><circle cx="19" cy="38.5" r="3.5" fill="${K}"/><circle cx="33" cy="38.5" r="3.5" fill="${K}"/>`,
+    receipt: `<path d="M11 6h26v36l-4.3-3-4.4 3-4.3-3-4.4 3-4.3-3-4.3 3z" fill="${V}"/><path d="M17 14h14M17 21h10M17 28h12" stroke="${K}" stroke-width="3" stroke-linecap="round"/>`,
+    wallet: `<rect x="13" y="6" width="22" height="11" rx="2.5" fill="${K}"/><rect x="16.5" y="9.5" width="15" height="4" rx="1.2" fill="${W}"/><path d="M8 19h32l2.5 13H5.5z" fill="${V}"/><circle cx="15" cy="25" r="1.8" fill="${K}"/><circle cx="22" cy="25" r="1.8" fill="${K}"/><circle cx="29" cy="25" r="1.8" fill="${K}"/><rect x="4" y="32" width="40" height="10" rx="2.5" fill="${K}"/><rect x="18" y="35.8" width="12" height="2.6" rx="1.3" fill="${W}"/>`,
+    'shopping-bag': `<path d="M17 15v-3a7 7 0 0 1 14 0v3" fill="none" stroke="${K}" stroke-width="3.5" stroke-linecap="round"/><path d="M9 15h28l-1.8 25.2A3 3 0 0 1 32.2 43H13.8a3 3 0 0 1-3-2.8z" fill="${V}"/><circle cx="35" cy="34" r="8.5" fill="${K}"/><rect x="30.5" y="32.6" width="9" height="2.8" rx="1.4" fill="${W}"/>`,
+    package: `<path d="M8 15 24 8l16 7v19l-16 7-16-7z" fill="${V}"/><path d="M8 15l16 7 16-7M24 22v19" fill="none" stroke="${K}" stroke-width="3" stroke-linejoin="round"/><path d="M16 11.5l16 7v6" fill="none" stroke="${K}" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>`,
+    chart: `<rect x="7" y="25" width="8" height="15" rx="2" fill="${V}"/><rect x="20" y="18" width="8" height="22" rx="2" fill="${V}"/><rect x="33" y="11" width="8" height="29" rx="2" fill="${V}"/><path d="M8 19l12-7 8 4 13-9" fill="none" stroke="${K}" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><circle cx="41" cy="7" r="3" fill="${K}"/>`,
+    settings: `<rect x="6" y="12" width="36" height="4" rx="2" fill="${K}"/><rect x="6" y="31" width="36" height="4" rx="2" fill="${K}"/><circle cx="17" cy="14" r="6.5" fill="${V}" stroke="${K}" stroke-width="3"/><circle cx="31" cy="33" r="6.5" fill="${V}" stroke="${K}" stroke-width="3"/>`,
+    menu: `<circle cx="11" cy="24" r="5" fill="${V}"/><circle cx="24" cy="24" r="5" fill="${K}"/><circle cx="37" cy="24" r="5" fill="${V}"/>`,
+    banknote: `<rect x="4" y="12" width="40" height="24" rx="3.5" fill="${V}"/><circle cx="24" cy="24" r="6" fill="${K}"/><path d="M9 17h4M35 31h4" stroke="${K}" stroke-width="3" stroke-linecap="round"/>`,
+    smartphone: `<rect x="13" y="4" width="22" height="40" rx="5" fill="${K}"/><rect x="16" y="9" width="16" height="26" rx="2" fill="${V}"/><path d="M19.5 22l3.2 3.2 6-6.4" fill="none" stroke="${K}" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>`,
+    landmark: `<path d="M24 5l19 10H5z" fill="${V}"/><rect x="9" y="18" width="5" height="16" rx="1.5" fill="${K}"/><rect x="21.5" y="18" width="5" height="16" rx="1.5" fill="${K}"/><rect x="34" y="18" width="5" height="16" rx="1.5" fill="${K}"/><rect x="5" y="36" width="38" height="6" rx="2" fill="${V}"/>`,
+    'arrow-down-left': moneda('+'),
+    'arrow-up-right': moneda('-'),
+  };
+  const DONDE = '.lateral__item > svg.ic, .barra__item > svg.ic, .seccion-ico > svg.ic, .fila__ico > svg.ic, .vacio > svg.ic, .lista-mas .fila > svg.ic:first-child';
+  function aplanar(raiz) {
+    if (document.documentElement.dataset.iconos !== 'planos') return;
+    raiz.querySelectorAll(DONDE).forEach((svg) => {
+      const n = svg.dataset.ic;
+      if (svg.classList.contains('ic--plano') || !PLANOS[n]) return;
+      svg.outerHTML = `<svg class="ic ic--plano" viewBox="0 0 48 48" data-ic="${n}" data-color="${COLOR[n] || 'cobalto'}" aria-hidden="true">${PLANOS[n]}</svg>`;
+    });
+  }
 
   // ---------- Los sonidos: cortos, suaves y nunca la única señal ----------
   // Se generan en el navegador (sin archivos). Solo suenan después de un toque
@@ -288,6 +355,7 @@
       <ol class="pasos__lista">
         ${PASOS.map((p) => `<li class="${e.hechos[p.id] ? 'hecho' : ''} ${p === siguiente ? 'sigue' : ''}">
           <span class="pasos__marca" aria-hidden="true">${e.hechos[p.id] ? '✓' : PASOS.indexOf(p) + 1}</span>
+          ${p === siguiente ? `<span class="pasos__gato">${gatoSVG('gato--mini')}</span>` : ''}
           <span class="pasos__texto">${C.esc(p.texto)}${e.hechos[p.id] ? '<span class="sr"> (listo)</span>' : ''}</span>
           ${e.hechos[p.id] ? '' : `<a class="btn ${p === siguiente ? 'btn-2' : 'btn-3'} btn-chico" href="${p.ruta}">${C.esc(p.boton)}</a>`}
         </li>`).join('')}
@@ -368,7 +436,7 @@
     const diasAbiertos = new Set(deLaSemana.map((t) => diaDe(t.abierto)));
     const todosCerrados = deLaSemana.every((t) => t.situacion === 'cerrada');
     const cuadro = dif === 0
-      ? '<div class="resumen__titular resumen__titular--bien">Su caja cuadró al céntimo</div>'
+      ? `<div class="resumen__titular resumen__titular--bien"><span class="resumen__gato">${gatoSVG()}</span>Su caja cuadró al céntimo</div>`
       : `<div class="resumen__titular">Su caja cerró con ${dif > 0 ? 'S/ ' + (dif / 100).toFixed(2) + ' de más' : 'S/ ' + (-dif / 100).toFixed(2) + ' de menos'}. Quedó anotado.</div>`;
     C.modal({
       titulo: 'Así le fue hoy',
@@ -398,6 +466,8 @@
     if (/^Caja cerrada/.test(texto)) setTimeout(resumenDelCierre, 60);
     if (FIESTA.test(texto)) {
       sonar('exito');
+      // Después de que la pantalla se vuelve a dibujar y sale el resumen.
+      setTimeout(alegrarGato, 140);
     } else {
       sonar('anotado');
     }
@@ -410,25 +480,29 @@
     document.documentElement.dataset.seccion = COLOR[SECCION[base]] || 'cobalto';
   }
   const DISENOS = [
-    ['0', 'Sobrio (el actual)'],
-    ['1', '1. Cielo de la mañana'],
-    ['2', '2. Cobalto y ámbar'],
-    ['3', '3. El ticket de la bodega'],
-    ['4', '4. Mercado de colores'],
-    ['5', '5. Vitrina'],
-    ['6', '6. Atardecer en el barrio'],
-    ['7', '7. Azul real'],
-    ['8', '8. El sello del gato'],
+    ['0', 'Sobrio'],
+    ['4', 'Mercado de colores (el 4)'],
+    ['ma', 'Mercado A: Toldo a rayas'],
+    ['mb', 'Mercado B: Cajones del puesto'],
+    ['mc', 'Mercado C: Letrero del barrio'],
+    ['md', 'Mercado D: Calle de puestos'],
   ];
+
   const LLAVE_DISENO = 'coddvisor-basico-amigable-diseno';
   function elegirDiseno(n) {
+    if (!DISENOS.some(([v]) => v === n)) n = 'ma';
+    const antes = document.documentElement.dataset.iconos;
     document.documentElement.dataset.propuesta = n;
+    // Los mercados nuevos usan los íconos planos; los demás, los de línea.
+    document.documentElement.dataset.iconos = n.startsWith('m') ? 'planos' : 'linea';
     try { localStorage.setItem(LLAVE_DISENO, n); } catch { /* sin almacén */ }
+    if (antes && antes !== document.documentElement.dataset.iconos) C.repintar();
+    return n;
   }
   function selectorDeDiseno() {
-    let n = '1';
-    try { n = localStorage.getItem(LLAVE_DISENO) || '1'; } catch { /* sin almacén */ }
-    elegirDiseno(n);
+    let n = 'ma';
+    try { n = localStorage.getItem(LLAVE_DISENO) || 'ma'; } catch { /* sin almacén */ }
+    n = elegirDiseno(n);
     const acciones = document.querySelector('.prueba__acciones');
     const l = document.createElement('label');
     l.className = 'prueba__diseno';
@@ -443,11 +517,12 @@
     document.querySelector('.prueba__marca').textContent = 'Maqueta del Básico sin RUC, versión amigable';
     botonSonido();
     selectorDeDiseno();
+    const marco = document.querySelector('#marco');
+    new MutationObserver(() => aplanar(marco)).observe(marco, { childList: true, subtree: true });
+    aplanar(marco);
     marcarSeccion();
     window.addEventListener('hashchange', marcarSeccion);
     oirErrores(document.querySelector('#marco'));
-    GATO.claro = document.querySelector('.lateral__negocio .logo-claro').src;
-    GATO.oscuro = document.querySelector('.lateral__negocio .logo-oscuro').src;
     const contenido = document.querySelector('.contenido');
     new MutationObserver(decorar).observe(contenido, { childList: true, subtree: true });
     decorar();

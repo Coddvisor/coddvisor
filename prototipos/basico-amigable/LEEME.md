@@ -46,36 +46,43 @@ se celebra con texto.
 Lo que esta propuesta hace distinto de `design-taste-frontend`, para
 conversarlo: los íconos llevan el color de su sección y los sonidos.
 
-## Ocho propuestas de diseño (11-dic-2026)
+## Los mercados (11-dic-2026)
 
-En la franja de arriba, «Diseño» cambia entre el sobrio y ocho propuestas,
-todas con la paleta de Coddvisor, sin fondos grises ni oscuros, y con algo
-propio. Están en `propuestas.css`, una por bloque, con su idea:
+En la franja de arriba, «Diseño» cambia entre el sobrio, el 4 («Mercado de
+colores», el que gustó de las ocho primeras) y cuatro mercados que salen de
+él. Las otras siete primeras están en el historial (commit d213b90e).
 
-1. **Cielo de la mañana:** fondo hielo y una ola celeste arriba de cada
-   pantalla.
-2. **Cobalto y ámbar:** el menú en cobalto con el gato ámbar, y una raya ámbar
-   bajo cada título, como firma.
-3. **El ticket de la bodega:** papel cálido, tarjetas con bordes picados como
-   un ticket, líneas punteadas y montos en letra de caja.
-4. **Mercado de colores:** cada pantalla con su toldo del color de su sección,
-   que termina en ondas.
-5. **Vitrina:** tarjetas que flotan con una cinta de color arriba, la de su
-   sección.
-6. **Atardecer en el barrio:** el título en una franja de ámbar claro a
-   celeste, con el gato de marca de agua.
-7. **Azul real:** una banda azul con el título en blanco y las tarjetas
-   montadas encima.
-8. **El sello del gato:** íconos en sellos redondos, lo elegido marcado en
-   ámbar como un sello y el gato de marca de agua al pie del menú.
+Lo común a los cuatro mercados:
+
+- **Títulos y cifras en Space Grotesk,** la letra de la marca.
+- **Íconos planos de dos tintas:** el color vivo de la sección y el cobalto de
+  Coddvisor para los detalles, sin sombras ni brillos.
+- **El gato guía,** plano y en vectores (menos de 1 KB), sacado del isotipo:
+  parpadea, mira de lado a lado, mueve la cola, inclina la cabeza al pasar el
+  puntero por su globo, asoma en el paso que sigue de los primeros pasos y se
+  alegra (ojos felices y un brinco) cuando la caja cuadra o se terminan los
+  primeros pasos. Habla desde un globo de diálogo. Con «reducir movimiento» se
+  queda quieto.
+- **El color de la sección siempre a la vista** en el menú y en el título.
+
+Los cuatro, cada uno con su idea y lo propio:
+
+- **A. Toldo a rayas:** arriba de cada pantalla, el toldo a rayas del color de
+  la sección, con ondas; debajo, todo blanco y ordenado.
+- **B. Cajones del puesto:** la pantalla entera toma el color claro de su
+  sección; las tarjetas son cajones blancos con su canto de color.
+- **C. Letrero del barrio:** el título va en un letrero cobalto colgado de dos
+  cuerdas ámbar, con la baldosa de la sección.
+- **D. Calle de puestos:** el menú es la calle, cada sección con su color
+  siempre visible; la pantalla abierta lleva su toldo con ondas.
 
 Valen para el modo claro; en el oscuro manda el diseño sobrio. La elegida se
 recuerda en el navegador.
 
 ## Sus archivos
 
-Son propios `estilo.css` (el aspecto sobrio), `propuestas.css` (las ocho propuestas) y `tema.js` (el color de cada
-ícono, la baldosa del título, la nota, los primeros pasos, el resumen del
+Son propios `estilo.css` (el aspecto sobrio), `propuestas.css` (el 4 y los cuatro mercados) y `tema.js` (el color de cada
+ícono, los íconos planos, el gato guía, la baldosa del título, la nota, los primeros pasos, el resumen del
 cierre, los sonidos y el selector de diseño). No cambia ningún dato ni ninguna regla.
 
 ## Cómo abrirla
