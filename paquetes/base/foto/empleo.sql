@@ -566,7 +566,7 @@ CREATE TRIGGER sin_vaciar BEFORE TRUNCATE ON empleo.perfil_postulante FOR EACH S
 create table empleo.politica (
   id uuid not null,  -- UUIDv7.
   pais_codigo text,  -- El país donde rige, en ISO 3166-1 de dos letras. Vacío: rige en todo país que no tenga la suya.
-  clave text not null,  -- El nombre del valor: talento.cupo_de_postulaciones, talento.dias_sin_respuesta, talento.edad_minima, talento.dias_maximos_para_entrevista, talento.mensajes_por_dia, talento.horas_celular_despues, talento.cancelaciones_para_revisar, talento.dias_de_cancelaciones, talento.reportes_por_aviso_al_dia, talento.reportes_por_cuenta_al_dia, talento.dias_tras_desestimar, talento.horas_entre_revisiones_de_ruc, talento.dias_para_anonimizar_postulacion, talento.dias_de_vistas, talento.dias_perfil_sin_uso o talento.dias_de_reportes.
+  clave text not null,  -- El nombre del valor: talento.cupo_de_postulaciones, talento.dias_sin_respuesta, talento.edad_minima, talento.dias_maximos_para_entrevista, talento.mensajes_por_dia, talento.horas_celular_despues, talento.cancelaciones_para_revisar, talento.dias_de_cancelaciones, talento.reportes_por_aviso_al_dia, talento.reportes_por_cuenta_al_dia, talento.dias_tras_desestimar, talento.horas_entre_revisiones_de_ruc, talento.dias_para_anonimizar_postulacion, talento.dias_de_vistas, talento.dias_perfil_sin_uso, talento.dias_de_reportes o talento.anios_con_nombre_en_lo_anotado.
   vigente_desde date not null,  -- Primer día en que rige. Rige hasta el día anterior a la fila siguiente de la misma clave y país.
   valor integer not null,  -- El valor, un entero: cuántas postulaciones, cuántos días (sin respuesta, de plazo para la entrevista, de la ventana de cancelaciones, tras desestimar un reporte, o hasta anonimizar una postulación, una vista, un perfil sin uso o la cuenta de un reporte resuelto), cuántos años, cuántos mensajes por día, cuántas horas (después de la entrevista se ve el celular, o entre dos revisiones del RUC), cuántas cancelaciones llevan a la cola del equipo o cuántos reportes por aviso y por cuenta en un día.
   fuente text not null,  -- De dónde sale: la decisión o el documento que lo fija.
@@ -1845,6 +1845,32 @@ CREATE OR REPLACE FUNCTION empleo.inicio_de_hoy(p_zona text)
  STABLE
  SET search_path TO ''
 AS $function$ select pg_catalog.date_trunc('day', pg_catalog.now() at time zone p_zona) at time zone p_zona $function$
+;
+
+-- Lo anotado nace con quién, y frena todo cambio de control.lectura_del_equipo que no sea vaciar su cuenta pasados los años de talento.anios_con_nombre_en_lo_anotado (R13).
+-- dueño: migrador; la ejecutan: solo su dueño
+CREATE OR REPLACE FUNCTION empleo.lectura_solo_vacia_la_cuenta()
+ RETURNS trigger
+ LANGUAGE plpgsql
+ SET search_path TO ''
+AS $function$
+begin
+  if tg_op = 'INSERT' then
+    if new.cuenta_id is null then
+      raise exception 'Lo anotado por el equipo dice quién' using errcode = '23502';
+    end if;
+    return new;
+  end if;
+  if new.cuenta_id is null and old.cuenta_id is not null
+     and (new.id, new.revision_id, new.puerta, new.creado_en, new.estado)
+         is not distinct from (old.id, old.revision_id, old.puerta, old.creado_en, old.estado)
+     and old.creado_en < pg_catalog.now() - pg_catalog.make_interval(
+           years => empleo.politica_de_hoy(null, 'talento.anios_con_nombre_en_lo_anotado')) then
+    return new;
+  end if;
+  raise exception 'Lo anotado por el equipo solo se anexa: lo único que cambia es su cuenta, que se vacía pasados los años de la política' using errcode = 'CV002';
+end
+$function$
 ;
 
 -- Un caso de la cola del equipo: el aviso, sus opciones, el nombre del negocio y el distrito, nunca postulaciones ni la dirección; un caso de cancelaciones dice además cuántas fueron y cuándo, sin la persona ni la entrevista; uno de reporte, cuántos reportes hubo por motivo, el primero, el último y los de más, nunca quién reportó ni de dónde. Solo con el equipo abierto (CV052). Anota la lectura antes de entregar.
@@ -3158,7 +3184,45 @@ AS $function$
   $function$
 ;
 
--- Aprueba o rechaza un caso de la cola, con su motivo de la lista cerrada al rechazar. En un caso de primer aviso, aprobar saca el aviso al público y deja al negocio aprobado; rechazar lo devuelve con su motivo. Un caso de cancelaciones solo se marca como revisado (aprobar; rechazar, 22023), con el candado empleo.cancelaciones del negocio y la hora del reloj. Un caso de reporte se desestima (aprobar: el aviso sigue a la vista) o retira el aviso (rechazar: queda rechazado con su motivo, deja de mostrarse y sus entrevistas vigentes se cancelan por Coddvisor, con su paso en la línea de tiempo; si el aviso ya no está publicado ni pausado, CV054). Solo con el equipo abierto (CV052). Repetir la misma resolución da lo mismo.
+-- Resolver un caso de la cola, al crearlo o al cambiarlo, dice quién; un caso resuelto no cambia de persona, y la pierde solo pasados los años de talento.anios_con_nombre_en_lo_anotado, sin recuperarla (R13).
+-- dueño: migrador; la ejecutan: solo su dueño
+CREATE OR REPLACE FUNCTION empleo.resolver_dice_quien()
+ RETURNS trigger
+ LANGUAGE plpgsql
+ SET search_path TO ''
+AS $function$
+begin
+  if tg_op = 'INSERT' then
+    if new.situacion in ('aprobada', 'rechazada') and new.resuelto_por is null then
+      raise exception 'Resolver un caso dice quién lo resolvió' using errcode = '23514';
+    end if;
+    return new;
+  end if;
+  -- Resolver, o cambiar lo resuelto, dice quién.
+  if new.situacion in ('aprobada', 'rechazada') and new.resuelto_por is null
+     and old.situacion is distinct from new.situacion then
+    raise exception 'Resolver un caso dice quién lo resolvió' using errcode = '23514';
+  end if;
+  if old.situacion <> 'pendiente' then
+    -- Un caso resuelto no cambia de persona ni recupera la que perdió.
+    if new.resuelto_por is not null and new.resuelto_por is distinct from old.resuelto_por then
+      raise exception 'Un caso ya resuelto no cambia quién lo resolvió' using errcode = 'CV002';
+    end if;
+    -- Y la pierde solo pasados los años de la política, sin cambiar qué ni cuándo.
+    if old.resuelto_por is not null and new.resuelto_por is null
+       and ((new.situacion, new.resuelto_en, new.motivo_codigo)
+              is distinct from (old.situacion, old.resuelto_en, old.motivo_codigo)
+            or old.resuelto_en >= pg_catalog.now() - pg_catalog.make_interval(
+                 years => empleo.politica_de_hoy(null, 'talento.anios_con_nombre_en_lo_anotado'))) then
+      raise exception 'Un caso resuelto pierde quién solo pasados los años de la política' using errcode = 'CV002';
+    end if;
+  end if;
+  return new;
+end
+$function$
+;
+
+-- Aprueba o rechaza un caso de la cola, con su motivo de la lista cerrada al rechazar. En un caso de primer aviso, aprobar saca el aviso al público y deja al negocio aprobado; rechazar lo devuelve con su motivo. Un caso de cancelaciones solo se marca como revisado (aprobar; rechazar, 22023), con el candado empleo.cancelaciones del negocio y la hora del reloj. Un caso de reporte se desestima (aprobar: el aviso sigue a la vista) o retira el aviso (rechazar: queda rechazado con su motivo, deja de mostrarse y sus entrevistas vigentes se cancelan por Coddvisor, con su paso en la línea de tiempo; si el aviso ya no está publicado ni pausado, CV054). Solo con el equipo abierto y un rol que ve la cola, mirado otra vez con el candado del negocio tomado (CV052). Cuando de verdad resuelve, anota la decisión con quién en control.lectura_del_equipo; lo que escribe en las tablas del negocio se firma sin cuenta, para que sus sellos no digan quién del equipo decidió (R13, RF-TAL-25). Repetir la misma resolución da lo mismo y no anota otra vez.
 -- dueño: coddvisor_puertas_empleo; la ejecutan: coddvisor_app
 CREATE OR REPLACE FUNCTION empleo.resolver_revision(p_revision uuid, p_aprobar boolean, p_motivo text)
  RETURNS text
@@ -3188,6 +3252,9 @@ begin
   if v_motivo_de_entrada = 'cancelaciones' then
     perform pg_catalog.pg_advisory_xact_lock(pg_catalog.hashtextextended('empleo.cancelaciones|' || v_negocio::text, 0));
   end if;
+  -- Con el candado tomado, el rol se mira otra vez: si mientras esperaba le
+  -- quitaron la cola, no decide.
+  v_cuenta := empleo.revisar_equipo();
   select * into strict v_caso from control.revision_del_equipo r where r.id = p_revision for update;
   -- Repetir la misma resolución da lo mismo; otra, no.
   if v_caso.situacion <> 'pendiente' then
@@ -3208,10 +3275,14 @@ begin
                                    where m.codigo = p_motivo and m.estado = 'activo') then
     raise exception 'Rechazar pide un motivo de la lista' using errcode = '22023';
   end if;
+  -- Lo que se escribe en las tablas del negocio se firma con el negocio y sin
+  -- cuenta, como el sistema: sus sellos no dicen quién del equipo decidió.
+  -- Quién decidió queda en el caso y en lo anotado, que lo olvidan pasados los
+  -- años de la política (R13, RF-TAL-25).
   -- Retirar un aviso reportado pide que siga publicado o pausado: uno cerrado
   -- o rechazado ya no se muestra, y solo se desestima.
   if v_caso.motivo_de_entrada = 'reporte' and not p_aprobar then
-    perform nucleo.firmar_contexto(v_caso.negocio_id, v_cuenta);
+    perform nucleo.firmar_contexto(v_caso.negocio_id, null);
     if not exists (select 1 from empleo.aviso a
                    where a.tenant_id = v_caso.negocio_id and a.id = v_caso.aviso_id
                      and a.situacion in ('publicado', 'pausado') and a.estado = 'activo') then
@@ -3227,6 +3298,11 @@ begin
         resuelto_en = case when v_caso.motivo_de_entrada = 'cancelaciones' then pg_catalog.clock_timestamp()
                            else pg_catalog.now() end
     where id = p_revision;
+  -- La decisión queda anotada con quién, cuándo y qué caso (RF-TAL-25). Una
+  -- resolución repetida volvió arriba sin anotar otra vez; si algo de abajo
+  -- falla, la anotación se deshace con el caso.
+  insert into control.lectura_del_equipo (id, cuenta_id, revision_id, puerta)
+    values (nucleo.uuid_nuevo(), v_cuenta, p_revision, 'decision');
   if v_caso.motivo_de_entrada = 'cancelaciones' then
     return v_decision;
   end if;
@@ -3237,7 +3313,7 @@ begin
       return v_decision;
     end if;
     -- Retirar (D1 y D6): el aviso queda rechazado con su motivo y deja de mostrarse.
-    perform nucleo.firmar_contexto(v_caso.negocio_id, v_cuenta);
+    perform nucleo.firmar_contexto(v_caso.negocio_id, null);
     update empleo.aviso set situacion = 'rechazado', motivo_del_equipo = p_motivo
       where tenant_id = v_caso.negocio_id and id = v_caso.aviso_id;
     update empleo.aviso_publicado set situacion = 'cerrado'
@@ -3265,7 +3341,7 @@ begin
     return v_decision;
   end if;
 
-  perform nucleo.firmar_contexto(v_caso.negocio_id, v_cuenta);
+  perform nucleo.firmar_contexto(v_caso.negocio_id, null);
   -- Un caso pendiente es de un aviso que espera: cerrarlo retira el caso, y
   -- mientras espera no se cambia. Si no, nada se aprueba (ni el negocio queda aprobado).
   if not exists (select 1 from empleo.aviso a
@@ -3693,6 +3769,32 @@ end
 $function$
 ;
 
+-- Los sellos de control.lectura_del_equipo (BD-09), sin repetir quién: la persona vive solo en cuenta_id, que se vacía pasados los años de la política (R13).
+-- dueño: migrador; la ejecutan: solo su dueño
+CREATE OR REPLACE FUNCTION empleo.sellar_lo_anotado()
+ RETURNS trigger
+ LANGUAGE plpgsql
+ SET search_path TO ''
+AS $function$
+begin
+  if tg_op = 'INSERT' then
+    new.creado_en := pg_catalog.now();
+    new.creado_por := null;
+    new.actualizado_en := new.creado_en;
+    new.actualizado_por := null;
+    new.version := 1;
+  else
+    new.creado_en := old.creado_en;
+    new.creado_por := null;
+    new.actualizado_en := pg_catalog.now();
+    new.actualizado_por := null;
+    new.version := old.version + 1;
+  end if;
+  return new;
+end
+$function$
+;
+
 -- La persona abierta por el portero silencia (o vuelve a oír) las notificaciones de la conversación de una postulación suya (CV043 si no lo es). El negocio nunca lo sabe. Con el candado tomado, la cuenta tiene que seguir activa (CV058). El mismo op_id repetido devuelve lo mismo; con otros datos, CV051. Devuelve si quedó silenciada.
 -- dueño: coddvisor_puertas_empleo; la ejecutan: coddvisor_app
 CREATE OR REPLACE FUNCTION empleo.silenciar_conversacion(p_op_id uuid, p_postulacion uuid, p_silenciada boolean)
@@ -3762,7 +3864,7 @@ end
 $function$
 ;
 
--- Una vuelta del trabajo anonimizar_vencidos (RF-TAL-20), en este orden y hasta el lote (de 1 a 1000) en cada fase: vacía las postulaciones de avisos que terminaron (vencieron, o se cerraron antes) hace más de talento.dias_para_anonimizar_postulacion (empleo.vaciar_postulacion); quita la postulación de las vistas más viejas que talento.dias_de_vistas (la lectura sigue contada); si p_perfiles, olvida por completo el perfil sin uso por talento.dias_perfil_sin_uso (empleo.olvidar_persona_de, sin anotar control.olvido), recorriendo los perfiles desde el cursor y saltando al integrante activo de un negocio, a quien es del equipo de Coddvisor y a quien volvió a entrar; y vacía la cuenta de los reportes cuyo caso se resolvió hace más de talento.dias_de_reportes y la de lo que solo se contó hace más de un día; y vacía el correo de las invitaciones a un negocio que vencieron sin aceptarse y el de su alta permitida (identidad.vaciar_invitaciones_vencidas). Rige la política vigente hoy del país del aviso (sin una, CV070). Primero prueba el candado de la persona y después la fila, sin esperar; el perfil sin uso, con el candado de la persona tomado, vuelve a mirar si es integrante y su última entrada, y se olvida en un punto de guardado con un lock_timeout de 50 ms: si otra operación tiene algo suyo, la salta enseguida sin deshacer la vuelta. Sella como el sistema. Nunca toca los libros. Devuelve cuántas filas vació por fase (invitaciones, las de la quinta) y el cursor de los perfiles (vacío si no quedan). Solo coddvisor_trabajos sin contexto (CV083).
+-- Una vuelta del trabajo anonimizar_vencidos (RF-TAL-20), en este orden y hasta el lote (de 1 a 1000) en cada fase: vacía las postulaciones de avisos que terminaron (vencieron, o se cerraron antes) hace más de talento.dias_para_anonimizar_postulacion (empleo.vaciar_postulacion); quita la postulación de las vistas más viejas que talento.dias_de_vistas (la lectura sigue contada); si p_perfiles, olvida por completo el perfil sin uso por talento.dias_perfil_sin_uso (empleo.olvidar_persona_de, sin anotar control.olvido), recorriendo los perfiles desde el cursor y saltando al integrante activo de un negocio, a quien es del equipo de Coddvisor y a quien volvió a entrar; y vacía la cuenta de los reportes cuyo caso se resolvió hace más de talento.dias_de_reportes y la de lo que solo se contó hace más de un día; y vacía el correo de las invitaciones a un negocio que vencieron sin aceptarse y el de su alta permitida (identidad.vaciar_invitaciones_vencidas); y vacía quién leyó o decidió en lo anotado por el equipo y quién resolvió cada caso pasados los años de talento.anios_con_nombre_en_lo_anotado (R13). Rige la política vigente hoy del país del aviso (sin una, CV070). Primero prueba el candado de la persona y después la fila, sin esperar; el perfil sin uso, con el candado de la persona tomado, vuelve a mirar si es integrante y su última entrada, y se olvida en un punto de guardado con un lock_timeout de 50 ms: si otra operación tiene algo suyo, la salta enseguida sin deshacer la vuelta. Sella como el sistema. De los libros, solo vacía la cuenta de lo anotado por el equipo y de los reportes, que es lo único que cambia en ellos. Devuelve cuántas filas vació por fase (invitaciones, las de la quinta; equipo, las de la sexta) y el cursor de los perfiles (vacío si no quedan). Solo coddvisor_trabajos sin contexto (CV083).
 -- dueño: coddvisor_puertas_empleo; la ejecutan: coddvisor_trabajos
 CREATE OR REPLACE FUNCTION empleo.trabajo_anonimizar_vencidos(p_lote integer, p_cursor uuid, p_perfiles boolean DEFAULT true)
  RETURNS jsonb
@@ -3779,6 +3881,8 @@ declare
   v_perfiles integer := 0;
   v_reportes integer := 0;
   v_invitaciones integer := 0;
+  v_equipo integer := 0;
+  v_casos_del_equipo integer;
   v_leidas integer := 0;
   v_cursor uuid;
   v_hasta timestamptz;
@@ -3913,6 +4017,29 @@ begin
   -- escribe las tablas de identidad: llama su puerta.
   v_invitaciones := identidad.vaciar_invitaciones_vencidas(p_lote);
 
+  -- 6. Lo anotado por el equipo de Coddvisor y quién resolvió cada caso:
+  -- pasados los años de la política, la fila sigue y deja de decir quién
+  -- (R13, RF-TAL-25). El caso vuelve a sellarse como el sistema, así que su
+  -- «actualizado_por» tampoco dice quién.
+  v_hasta := v_ahora - pg_catalog.make_interval(years => empleo.politica_de_hoy(null, 'talento.anios_con_nombre_en_lo_anotado'));
+  update control.lectura_del_equipo l set cuenta_id = null
+    where l.id in (
+      select x.id from control.lectura_del_equipo x
+        where x.cuenta_id is not null and x.creado_en < v_hasta
+        order by x.creado_en
+        limit p_lote
+        for no key update of x skip locked);
+  get diagnostics v_equipo = row_count;
+  update control.revision_del_equipo c set resuelto_por = null
+    where c.id in (
+      select x.id from control.revision_del_equipo x
+        where x.resuelto_por is not null and x.resuelto_en < v_hasta
+        order by x.resuelto_en
+        limit p_lote
+        for no key update of x skip locked);
+  get diagnostics v_casos_del_equipo = row_count;
+  v_equipo := v_equipo + v_casos_del_equipo;
+
   perform nucleo.cerrar_puerta();
   return pg_catalog.jsonb_build_object(
     'postulaciones', v_postulaciones,
@@ -3920,6 +4047,7 @@ begin
     'perfiles', v_perfiles,
     'reportes', v_reportes,
     'invitaciones', v_invitaciones,
+    'equipo', v_equipo,
     -- Si se leyó un lote entero de perfiles, la próxima llamada sigue desde aquí;
     -- vacío, ya se recorrieron todos.
     'cursor', case when v_leidas = p_lote then v_cursor end);
