@@ -39,9 +39,9 @@ meta de constancia se ven también en la web. Es para todos los planes.
 
 1. **Los primeros pasos** (RF-CST-04). Una lista corta, del negocio y no de
    cada persona, con «crear la cuenta» ya marcado. Siguen cargar el catálogo,
-   la primera venta, la primera caja cerrada, el primer cierre con su
-   diferencia en cero o explicada, las primeras 10 y 100 ventas y la primera
-   semana cumplida. No hay más escalones, y un paso reconocido no se retira.
+   la primera venta, la primera caja cerrada, el primer cierre que no pidió
+   explicar su diferencia o que la explicó, las primeras 10 y 100 ventas y la
+   primera semana cumplida. No hay más escalones, y un paso reconocido no se retira.
 2. **La meta de constancia** (RF-CST-05). Opcional, junto a la meta del mes en
    soles: «cerrar la caja cada día que abro este mes, con 3 días de reserva»,
    sumando todas las sedes.
@@ -137,3 +137,27 @@ parte.
   no aparecen, no hay aviso de cierre y el permiso para avisar se pide después
   de la primera venta. Lo decidió la sesión, siguiendo RF-CAJ-07 y la respuesta
   de DR sobre el día sin caja. (DR, 2026-12-11)
+- Al planear: ¿cómo se sortea el grupo de comparación? Con una huella del
+  negocio y una sal del experimento, guardada al empezar a vender: se puede
+  repetir para auditarlo y no cambia si cambia el porcentaje. (DR, 2026-12-11)
+- Al planear: ¿cuándo se reconocen las primeras 10 y 100 ventas? Al terminar
+  el día de la sede, para que una ráfaga de ventas falsas no alcance a darlas.
+  (DR, 2026-12-11)
+- Al planear: ¿dónde viven los avisos y sus topes? En el teléfono: se
+  programan ahí, sus topes se cuentan ahí y lo que suena no sube al servidor.
+  (DR, 2026-12-11)
+- Al planear: ¿qué dicen los avisos de la semana y de los primeros pasos? El
+  de la semana suena el último día de atención, solo si con ese día se cumple;
+  el de primeros pasos, si pasan 3 días sin avanzar, y nombra el paso
+  siguiente. (DR, 2026-12-11)
+- Al planear: «cargar el catálogo» son 5 productos, un dato. El paso del
+  primer cierre cuenta un cierre que no pidió explicar su diferencia (dentro de
+  la tolerancia) o que la explicó. (DR, 2026-12-11)
+- Al planear: la meta de constancia sigue puesta mes tras mes hasta que el
+  dueño la quite, y el grupo de comparación no la ve. Los negocios que ya
+  existían al lanzar ven sus pasos con lo hecho marcado y no entran al sorteo.
+  (DR, 2026-12-11)
+- Al planear: una venta devuelta del todo no cuenta para los hitos; una
+  devolución parcial no la saca. El permiso para avisar se pide en cada
+  teléfono después del primer cierre de caja del negocio, así también lo
+  recibe quien solo abre. Lo decidió la sesión. (DR, 2026-12-11)

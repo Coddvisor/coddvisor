@@ -203,20 +203,23 @@ Ola: 3
 
 **La regla.** Un negocio nuevo ve una lista corta de primeros pasos, cada uno
 de una sola vez, con el primero ya marcado al crear la cuenta. Termina en el
-primer cierre con su diferencia en cero o explicada y en la primera semana
-cumplida. Los pasos son del negocio, no de cada persona: «la primera venta» es
+primer cierre que no pidió explicar su diferencia o que la explicó, y en la
+primera semana cumplida. Los pasos son del negocio, no de cada persona: «la primera venta» es
 la del negocio. Incluye dos hitos bajos de cantidad, las primeras 10 y las
-primeras 100 ventas, que cuentan las ventas sin las anuladas ni las devueltas,
-ni las de un día que quedó en las medidas de alerta (RF-CST-08). No hay más
-hitos de cantidad después: ninguna escalera. Un paso ya reconocido no se
+primeras 100 ventas, que cuentan las ventas sin las anuladas ni las devueltas
+del todo, ni las de un día que quedó en las medidas de alerta (RF-CST-08). Se
+reconocen al terminar el día de la sede, para que una ráfaga de ventas falsas
+no alcance a darlos. No hay más hitos de cantidad después: ninguna escalera. Un paso ya reconocido no se
 retira, aunque después se anulen ventas o el criterio cambie. Al terminar la
 lista, deja de verse. En un negocio que no lleva la caja (RF-CAJ-07), los pasos
-de la caja no aparecen; si la prende después, aparecen.
+de la caja no aparecen; si la prende después, aparecen. Un negocio que ya
+existía cuando se lanza la función ve su lista con los pasos que ya hizo
+marcados.
 
 **De fábrica.** Los pasos son: crear la cuenta (ya marcado), cargar el
-catálogo, registrar la primera venta, cerrar la primera caja, el primer cierre
-con su diferencia en cero o explicada, las primeras 10 ventas, las primeras
-100 ventas y la primera semana cumplida. La lista es un dato por país y rubro,
+catálogo con 5 productos, registrar la primera venta, cerrar la primera caja,
+el primer cierre que no pidió explicar su diferencia o que la explicó, las
+primeras 10 ventas, las primeras 100 ventas y la primera semana cumplida. La lista es un dato por país y rubro,
 con su versión; la cambia Coddvisor, no la tienda.
 
 **Casos que cubre su prueba:**
@@ -224,10 +227,16 @@ con su versión; la cambia Coddvisor, no la tienda.
 - Dado un negocio recién creado, entonces ve la lista con «crear la cuenta» ya
   marcado.
 - Dado un primer cierre con S/ 20 de diferencia y su explicación, entonces el
-  paso del primer cierre con su diferencia en cero o explicada queda
+  paso del primer cierre queda reconocido.
+- Dado un primer cierre con S/ 0.30 de diferencia, dentro de la tolerancia y
+  sin explicación que pedir, entonces el paso del primer cierre queda
   reconocido.
 - Dado un negocio con 10 ventas y 1 anulada, entonces el hito de las primeras
   10 ventas todavía no está.
+- Dado la décima venta a las 15:00, entonces el hito de las primeras 10 ventas
+  se reconoce al terminar el día de la sede, no a las 15:00.
+- Dado un negocio que ya existía y ya cerró su caja cuando se lanza la
+  función, entonces ve su lista con ese paso marcado.
 - Dado el hito de las primeras 100 ventas reconocido y 3 ventas anuladas al día
   siguiente, entonces el hito sigue reconocido.
 - Dado dos vendedores que registran la primera venta casi a la vez, entonces el
@@ -245,13 +254,14 @@ Ola: 3
 
 **La regla.** Además de la meta del mes en soles (RF-REP-05), el dueño puede
 ponerse una meta de constancia para el mes, con días de reserva: «cerrar la
-caja cada día que abro este mes, con 3 días de reserva». Cuenta los días
-completos de RF-CST-02 sumados entre todas sus sedes, frente a sus días de
-atención, sin los que no atienden. Una sede nueva entra con los días desde su
-alta. La pantalla de la caja abierta la muestra en su propia tarjeta, primero
-el texto («Le quedan 2 días de reserva este mes») y después la barra. Cuando la
-cumple, lo dice con texto. Es del negocio, nunca de una persona, y la ven los
-roles que ven la meta del mes (RF-NEG-05).
+caja cada día que abro este mes, con 3 días de reserva» o, sin caja,
+«registrar cada día que abro». La meta sigue puesta mes tras mes hasta que el
+dueño la cambie o la quite. Cuenta los días completos de RF-CST-02 sumados
+entre todas sus sedes, frente a sus días de atención, sin los que no atienden.
+Una sede nueva entra con los días desde su alta. La pantalla de quien vende (RF-CAJ-06) la muestra en su propia tarjeta,
+primero el texto («Le quedan 2 días de reserva este mes») y después la barra.
+Cuando la cumple, lo dice con texto. Es del negocio, nunca de una persona, y
+la ven los roles que ven la meta del mes (RF-NEG-05).
 
 **De fábrica.** Sin meta: la tarjeta no aparece. El dueño la pone, la cambia o
 la quita en el panel de reglas (RF-REG-01).
@@ -265,6 +275,8 @@ la quita en el panel de reglas (RF-REG-01).
 - Dado una sede que se abre el día 15, entonces entra a la meta con sus días
   de atención desde el 15.
 - Dado un negocio sin meta de constancia, entonces la tarjeta no aparece.
+- Dado una meta puesta en diciembre, entonces en enero sigue puesta, con sus
+  días de enero.
 - Dado que el dueño cambia la meta a mitad de mes, entonces la tarjeta usa la
   nueva desde ese momento (RNF-CFG-02).
 - Dado que se acabaron los días de reserva, entonces la tarjeta lo dice sin
@@ -281,10 +293,15 @@ palabras del dueño («Hoy todavía no cerró la caja de la sede Centro»), nomb
 su negocio y su sede, y nunca habla de perder. Funciona sin conexión. Si la
 caja se cerró en otro equipo, el aviso se cancela al sincronizar. La hora es
 la que elige el dueño para cada sede; mientras no elija, la que se aprende de
-sus cierres. Cada tipo de aviso (el cierre, la semana, los primeros pasos) se
-apaga con un toque. El aviso de cierre tiene su propio tope por día, y los
-demás comparten un tope por semana. El permiso para avisar se pide después del
-primer cierre de caja, diciendo qué se va a avisar, nunca al instalar. En
+sus cierres. El aviso de la semana suena el último día de atención de la
+semana, solo si con ese día se cumple («Hoy cumple su semana si cierra la
+caja»). El de primeros pasos suena si pasan unos días sin avanzar, y nombra el
+paso siguiente. Cada tipo de aviso (el cierre, la semana, los primeros pasos)
+se apaga con un toque. El aviso de cierre tiene su propio tope por día, y los
+demás comparten un tope por semana. Los avisos se programan en el teléfono y
+sus topes se cuentan ahí: lo que suena no sube al servidor. El permiso para
+avisar se pide en cada teléfono después del primer cierre de caja del
+negocio, diciendo qué se va a avisar, nunca al instalar. En
 iPhone se empieza con el permiso que entrega en silencio, sin preguntar. Si la
 persona niega el permiso, todo sigue igual sin avisos, y la pantalla de la
 semana le ofrece activarlos una sola vez más. Estos avisos son del servicio:
@@ -294,7 +311,8 @@ cierre, y el permiso se pide después de la primera venta. Solo en la app.
 
 **De fábrica.** Aviso de cierre encendido, con un margen de 30 minutos y un
 tope de 1 por día. Avisos de la semana y de primeros pasos encendidos, con un
-tope de 2 por semana entre los dos. Cada persona los apaga para sí; el dueño,
+tope de 2 por semana entre los dos; el de primeros pasos, después de 3 días
+sin avanzar. Cada persona los apaga para sí; el dueño,
 para todo el negocio, en el panel de reglas (RF-REG-01).
 
 **Casos que cubre su prueba:**
@@ -316,6 +334,11 @@ para todo el negocio, en el panel de reglas (RF-REG-01).
 - Dado una persona que trabaja en dos negocios, entonces cada aviso nombra el
   negocio y la sede de su caja.
 - Dado que la persona apaga el aviso de la semana, entonces el de cierre sigue.
+- Dado 4 días completos de 6 y el sábado como último día de atención, entonces
+  el sábado suena el aviso de que hoy cumple su semana si cierra la caja; con
+  la semana ya cumplida, o si ya no se puede cumplir, no suena.
+- Dado un negocio nuevo que no avanza en sus primeros pasos en 3 días, entonces
+  suena un aviso que nombra el paso siguiente.
 - Dado cualquier aviso, entonces su texto no dice «perder», «racha» ni
   «última oportunidad».
 
@@ -361,8 +384,10 @@ Ola: 3
 
 **La regla.** Coddvisor tiene que poder saber si esto ayuda a registrar, sin
 creérselo. Un grupo chico de negocios nuevos, elegido al azar y que no cambia,
-no ve la semana, los primeros pasos ni los avisos de la semana; sí ve el
-resumen al cerrar la caja y el aviso de cierre. La política de privacidad dice
+no ve la semana, los primeros pasos, la meta de constancia ni los avisos de la
+semana y de primeros pasos; sí ve el resumen al cerrar la caja y el aviso de
+cierre. Entran al sorteo solo los negocios que empiezan a vender desde que
+empieza la medición, y el sorteo se puede repetir para auditarlo. La política de privacidad dice
 que Coddvisor prueba sus funciones con grupos de negocios. La medida principal
 es la de la prueba de salida de la ola 3, y por dentro, la proporción de días
 completos sobre los días de atención, por sede y por semana, mirada también en
@@ -383,6 +408,8 @@ minuto en una caja. Los cambia Coddvisor, no la tienda.
   resumen y no ve la semana del negocio.
 - Dado un negocio del grupo de comparación, entonces sigue en el grupo al mes
   siguiente.
+- Dado un negocio que ya existía cuando empieza la medición, entonces no entra
+  al sorteo.
 - Dado una semana con 5 días completos de 6, entonces la medida de esa sede y
   esa semana es 5 de 6.
 - Dado 12 ventas de S/ 0.10 en el mismo minuto en una caja, entonces ese día
