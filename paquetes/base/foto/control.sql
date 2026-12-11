@@ -157,9 +157,6 @@ CREATE TRIGGER sin_vaciar BEFORE TRUNCATE ON control.cuenta FOR EACH STATEMENT E
 -- permisos de coddvisor_puertas_identidad: SELECT, UPDATE
 -- permisos de coddvisor_puertas_empleo sobre estado: SELECT
 -- permisos de coddvisor_puertas_empleo sobre id: SELECT
--- permisos de coddvisor_puertas_identidad sobre estado: SELECT
--- permisos de coddvisor_puertas_identidad sobre id: SELECT
--- permisos de coddvisor_puertas_identidad sobre situacion: SELECT
 -- permisos de coddvisor_puertas_nucleo sobre estado: SELECT
 -- permisos de coddvisor_puertas_nucleo sobre id: SELECT
 -- permisos de coddvisor_puertas_nucleo sobre situacion: SELECT
@@ -464,8 +461,17 @@ CREATE TRIGGER ciclo BEFORE INSERT OR UPDATE ON control.pedido_de_acceso FOR EAC
 CREATE TRIGGER sello BEFORE INSERT OR UPDATE ON control.pedido_de_acceso FOR EACH ROW EXECUTE FUNCTION nucleo.sellar_fila_de_control();
 CREATE TRIGGER sin_borrar BEFORE DELETE ON control.pedido_de_acceso FOR EACH ROW EXECUTE FUNCTION nucleo.rechazar_borrado();
 CREATE TRIGGER sin_vaciar BEFORE TRUNCATE ON control.pedido_de_acceso FOR EACH STATEMENT EXECUTE FUNCTION nucleo.rechazar_borrado();
--- permisos de coddvisor_puertas_identidad: INSERT, SELECT
--- permisos de coddvisor_puertas_identidad sobre situacion: UPDATE
+-- permisos: solo su dueño
+-- permisos de coddvisor_puertas_identidad sobre creado_en: SELECT
+-- permisos de coddvisor_puertas_identidad sobre cuenta_id: INSERT, SELECT
+-- permisos de coddvisor_puertas_identidad sobre id: INSERT, SELECT
+-- permisos de coddvisor_puertas_identidad sobre pidio_cuenta: INSERT
+-- permisos de coddvisor_puertas_identidad sobre rechazado_en: SELECT
+-- permisos de coddvisor_puertas_identidad sobre rol_de_origen: INSERT
+-- permisos de coddvisor_puertas_identidad sobre sistema_destino: INSERT, SELECT
+-- permisos de coddvisor_puertas_identidad sobre sistema_origen: INSERT, SELECT
+-- permisos de coddvisor_puertas_identidad sobre situacion: SELECT, UPDATE
+-- permisos de coddvisor_puertas_identidad sobre vence_en: INSERT, SELECT
 
 -- tabla control.postulacion_vista (clase control; seguridad por fila: no): Cada lectura de una postulación por un negocio: quién, cuándo, por qué puerta y si gastó una lectura del día (RF-TAL-10). La escribe la puerta antes de entregar. Se anexa, y lo único que se edita es vaciar la postulación al olvidar a la persona: la lectura sigue contada. Lleva sus sellos (BD-09).
 create table control.postulacion_vista (

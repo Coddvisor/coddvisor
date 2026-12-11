@@ -286,6 +286,14 @@ describe("RF-NEG-12: pedir acceso para alguien del equipo en otro sistema", () =
         )
       ).rows[0];
       assert.equal(s?.situacion, "vencido");
+      // Y el vencimiento queda anotado, con quién pidió de nuevo.
+      const nota = (
+        await db.query<{ tipo: string; actor_id: string }>(
+          "select tipo, actor_id from control.anotacion_del_equipo where pedido_id = $1",
+          [viejo.id],
+        )
+      ).rows;
+      assert.deepEqual(nota, [{ tipo: "vencio", actor_id: admin.cuenta }]);
     });
   });
 
@@ -348,6 +356,37 @@ describe("RF-NEG-12: pedir acceso para alguien del equipo en otro sistema", () =
       await abrir(admin, "sistema");
       assert.isString(await pedirYLeer(crypto.randomUUID(), persona.cuenta, "talento"));
     });
+  });
+
+  it("RF-NEG-12: de los pedidos, la puerta lee solo las columnas que usa y no las de decisión (BD-14)", async () => {
+    const lee = async (columna: string) =>
+      (
+        await db.query<{ p: boolean }>(
+          "select has_column_privilege('coddvisor_puertas_identidad', 'control.pedido_de_acceso', $1, 'select') as p",
+          [columna],
+        )
+      ).rows[0]?.p;
+    for (const usada of [
+      "cuenta_id",
+      "sistema_origen",
+      "sistema_destino",
+      "situacion",
+      "vence_en",
+      "rechazado_en",
+    ]) {
+      assert.isTrue(await lee(usada), `la puerta no lee ${usada}`);
+    }
+    for (const ajena of [
+      "pidio_cuenta",
+      "rol_de_origen",
+      "rol_dado",
+      "decidio_por",
+      "decidio_en",
+      "persona_respondio_en",
+      "acceso_id",
+    ]) {
+      assert.isFalse(await lee(ajena), `la puerta lee ${ajena}`);
+    }
   });
 
   it("RF-NEG-12: es una puerta con su dueño (BD-14): la aplicación la ejecuta; el rol de libros y el público, no", async () => {

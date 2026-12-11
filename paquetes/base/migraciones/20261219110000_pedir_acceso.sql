@@ -28,11 +28,16 @@ set local lock_timeout = '1s';
 -- Lo que la puerta lee y escribe (BD-14: solo lo que usa).
 -- ---------------------------------------------------------------------------
 grant select (origen, pedido_id) on control.equipo_coddvisor to coddvisor_puertas_identidad;
-grant select, insert on control.pedido_de_acceso to coddvisor_puertas_identidad;
+-- Del pedido, la puerta lee las columnas con que decide (la pareja, la situación, el vencimiento, el
+-- último rechazo y cuándo se pidió, para el tope) y escribe las del pedido nuevo; el resto lo llenan
+-- la base y las puertas que siguen (BD-14: solo lo que usa).
+grant select (id, cuenta_id, sistema_origen, sistema_destino, situacion, vence_en, rechazado_en, creado_en)
+  on control.pedido_de_acceso to coddvisor_puertas_identidad;
+grant insert (id, cuenta_id, sistema_origen, sistema_destino, pidio_cuenta, rol_de_origen, vence_en)
+  on control.pedido_de_acceso to coddvisor_puertas_identidad;
 grant update (situacion) on control.pedido_de_acceso to coddvisor_puertas_identidad;
 grant insert on control.anotacion_del_equipo to coddvisor_puertas_identidad;
 grant select (cuenta_id, op_id, tipo, huella, resultado), insert on control.operacion_del_equipo to coddvisor_puertas_identidad;
-grant select (id, estado, situacion) on control.cuenta to coddvisor_puertas_identidad;
 
 -- ---------------------------------------------------------------------------
 -- El disparador del ciclo corre con los permisos de quien escribe el pedido (la puerta). El rol de
@@ -178,10 +183,16 @@ begin
     raise exception 'La persona ya tiene acceso en ese sistema' using errcode = 'CV103';
   end if;
   -- Vence al escribir: los pendientes de esta pareja que ya pasaron su fecha se marcan vencidos.
-  update control.pedido_de_acceso p set situacion = 'vencido'
-    where p.cuenta_id = p_cuenta and p.sistema_destino = p_destino
-      and p.situacion in ('pendiente_destino', 'pendiente_persona') and p.vence_en <= pg_catalog.now()
-      and not exists (select 1 from control.equipo_coddvisor e where e.pedido_id = p.id);
+  -- Cada pedido que se marca vencido queda anotado (RF-NEG-12: cada pedido y cada decisión).
+  with vencidos as (
+    update control.pedido_de_acceso p set situacion = 'vencido'
+      where p.cuenta_id = p_cuenta and p.sistema_destino = p_destino
+        and p.situacion in ('pendiente_destino', 'pendiente_persona') and p.vence_en <= pg_catalog.now()
+        and not exists (select 1 from control.equipo_coddvisor e where e.pedido_id = p.id)
+      returning p.id
+  )
+  insert into control.anotacion_del_equipo (id, tipo, actor_id, cuenta_id, sistema, pedido_id)
+    select nucleo.uuid_nuevo(), 'vencio', v_actor, p_cuenta, p_destino, v.id from vencidos v;
   if exists (select 1 from control.pedido_de_acceso p
              where p.cuenta_id = p_cuenta and p.sistema_destino = p_destino
                and p.situacion in ('pendiente_destino', 'pendiente_persona')) then

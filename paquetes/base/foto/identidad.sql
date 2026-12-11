@@ -1414,10 +1414,16 @@ begin
     raise exception 'La persona ya tiene acceso en ese sistema' using errcode = 'CV103';
   end if;
   -- Vence al escribir: los pendientes de esta pareja que ya pasaron su fecha se marcan vencidos.
-  update control.pedido_de_acceso p set situacion = 'vencido'
-    where p.cuenta_id = p_cuenta and p.sistema_destino = p_destino
-      and p.situacion in ('pendiente_destino', 'pendiente_persona') and p.vence_en <= pg_catalog.now()
-      and not exists (select 1 from control.equipo_coddvisor e where e.pedido_id = p.id);
+  -- Cada pedido que se marca vencido queda anotado (RF-NEG-12: cada pedido y cada decisión).
+  with vencidos as (
+    update control.pedido_de_acceso p set situacion = 'vencido'
+      where p.cuenta_id = p_cuenta and p.sistema_destino = p_destino
+        and p.situacion in ('pendiente_destino', 'pendiente_persona') and p.vence_en <= pg_catalog.now()
+        and not exists (select 1 from control.equipo_coddvisor e where e.pedido_id = p.id)
+      returning p.id
+  )
+  insert into control.anotacion_del_equipo (id, tipo, actor_id, cuenta_id, sistema, pedido_id)
+    select nucleo.uuid_nuevo(), 'vencio', v_actor, p_cuenta, p_destino, v.id from vencidos v;
   if exists (select 1 from control.pedido_de_acceso p
              where p.cuenta_id = p_cuenta and p.sistema_destino = p_destino
                and p.situacion in ('pendiente_destino', 'pendiente_persona')) then
