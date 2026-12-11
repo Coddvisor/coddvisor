@@ -17,6 +17,14 @@ export { cuenta, evaluarDia, evaluarLlegada, fechaDeLaVenta, fechaLocal } from "
 export type { QuienVe } from "./reconocimientos.ts";
 export { reconocimientosVisibles } from "./reconocimientos.ts";
 export type {
+  CifrasDelDia,
+  ComparacionDelCobro,
+  EntradaDelResumen,
+  ParteDelResumen,
+  Resumen,
+} from "./resumen.ts";
+export { armarResumen } from "./resumen.ts";
+export type {
   DiaDeLaSemana,
   EstadoDelDia,
   MotivoNeutro,

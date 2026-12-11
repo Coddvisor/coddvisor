@@ -49,11 +49,11 @@ muestra.
   del negocio, el de la persona y la bandera que espera la constancia legal.
   Necesita: T1. Cumple: RF-CST-07, RF-CST-09. Hecho cuando: con la bandera
   puesta no se ve ningún reconocimiento, y apagar y prender no borra nada. (hecha por DR, 2026-12-11)
-- [ ] T7 Armar el resumen del cierre como función pura: lo cobrado frente al
+- [x] T7 Armar el resumen del cierre como función pura: lo cobrado frente al
   mismo día de la semana pasada, las ventas como dato, la meta si el rol la
   ve, lo que se acaba y la semana si se ven los reconocimientos. Con sus siete
   pruebas de RF-CST-01. Necesita: T5, T6. Cumple: RF-CST-01. Hecho cuando:
-  las siete pasan, incluida «todavía no hay con qué comparar».
+  las siete pasan, incluida «todavía no hay con qué comparar». (hecha por DR, 2026-12-11)
 
 ## Solicitud 2: la base
 
