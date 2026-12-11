@@ -19,8 +19,8 @@ ordena o cambia lo que hace, nunca los dos.
   ve el panel y quien administra sí; una cuenta sin el segundo paso de esta
   sesión no recibe nada. Cumple: RF-TAL-25, RF-TAL-24. Hecho cuando: fallan
   porque hoy todo rol del equipo pasa, y el resto de `pnpm verificar` pasa.
-- [ ] T2 El catálogo de roles: `identidad.rol_del_equipo` y
-  `identidad.parte_del_rol_del_equipo`, de clase catálogo, con fecha, y
+- [ ] T2 El catálogo de roles: `control.rol_del_equipo` y
+  `control.parte_del_rol_del_equipo`, de clase catálogo, con fecha, y
   sembrados con solo cifras, revisa y administra. `rol_del_equipo` de
   `control.equipo_coddvisor` pasa a ser una clave foránea hacia el catálogo
   (`-- reemplaza:`), y las filas `revisor` siguen valiendo. Necesita: T1.

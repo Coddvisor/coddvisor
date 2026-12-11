@@ -170,3 +170,4 @@ Ninguna: se aclararon el 10-dic-2026.
 - A los 2 años, ¿a qué se le quita el nombre? Al registro y a quien resolvió
   cada caso, para que el nombre no quede en ningún lado. FE, 2026-12-11 (al
   planear).
+- Al construir la solicitud 1 (FE, 2026-12-11): el catálogo de roles y sus partes viven en el esquema `control`, no en `identidad`, porque RF-TAL-10 prohíbe que una tabla fuera de `identidad` apunte con clave foránea a una de `identidad`, y `control.equipo_coddvisor` apunta al catálogo. Los nombres son `control.rol_del_equipo` y `control.parte_del_rol_del_equipo`.

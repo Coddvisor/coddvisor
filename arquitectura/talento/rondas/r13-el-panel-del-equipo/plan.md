@@ -45,7 +45,7 @@ respondió la fundadora al planear; **[estimado]**, una cuenta propia.
 
 | # | Qué | Dónde | Cumple |
 |---|---|---|---|
-| A | Los roles del equipo como datos con fecha: `identidad.rol_del_equipo` y `identidad.parte_del_rol_del_equipo`, de clase catálogo, con `vigente_desde` y `vigente_hasta`. Sembrados con los tres de la especificación: solo cifras, revisa y administra | Migración nueva de `paquetes/base/migraciones/` | RF-TAL-25 |
+| A | Los roles del equipo como datos con fecha: `control.rol_del_equipo` y `control.parte_del_rol_del_equipo`, en el esquema `control` (la regla de fronteras RF-TAL-10 prohíbe que `control.equipo_coddvisor` apunte a una tabla de `identidad`), de clase catálogo, con `vigente_desde` y `vigente_hasta`. Sembrados con los tres de la especificación: solo cifras, revisa y administra | Migración nueva de `paquetes/base/migraciones/` | RF-TAL-25 |
 | B | `control.equipo_coddvisor.rol_del_equipo` pasa de la regla de valores fijos a una clave foránea hacia el catálogo (`-- reemplaza:`). Las filas `revisor` de hoy siguen valiendo | La misma migración | RF-TAL-25, RF-TAL-06 |
 | C | `identidad.equipo_puede(parte)`: la persona del equipo abierta y su rol vigente hoy | La misma migración | RF-TAL-25 |
 | D | `empleo.revisar_equipo(parte)` reemplaza a la de hoy. La cola, el caso y resolver piden la parte «cola» | La misma migración, `-- reemplaza:` | RF-TAL-06, RF-TAL-14, RF-TAL-17, RF-TAL-25 |
