@@ -152,6 +152,9 @@ puede cumplir, lo dice sin reproche y recuerda cuándo empieza otra. Cumplir la
 semana se celebra con una frase corta y un ícono; la animación queda para los
 hitos que pasan pocas veces, viene dentro de la app, funciona sin conexión y
 respeta «reducir movimiento». Se ve en la app y en la web (RNF-POR-03).
+(Cambio del 11-dic-2026: antes, un caso decía que la semana de un alta en
+jueves, con 3 días de atención, no se evaluaba, y eso contradecía el mínimo
+de 3 días.)
 
 **De fábrica.** La sede atiende de lunes a sábado. El umbral es un día menos
 que los que la sede atiende esa semana, y nunca menos de 1. Una semana con
@@ -175,9 +178,11 @@ semana lo cambia Coddvisor, no la tienda.
   entonces el sistema no lo deja.
 - Dado que el dueño intenta declarar cerrado un día en que ya se abrió la
   caja, entonces el sistema no lo deja.
-- Dado un negocio que se da de alta un jueves, entonces su primera semana
-  tiene 3 días de atención, se muestra en el calendario y no se cumple ni se
+- Dado un negocio que se da de alta un viernes, entonces su primera semana
+  tiene 2 días de atención, se muestra en el calendario y no se cumple ni se
   falla.
+- Dado un negocio que se da de alta un jueves, entonces su primera semana
+  tiene 3 días de atención, se evalúa y se cumple con 2 días completos.
 - Dado una sede de provincia con un feriado regional el lunes, entonces ese
   lunes no cuenta ni resta en esa sede, y sí cuenta en la sede de Lima.
 - Dado 2 días completos el viernes y un umbral de 5, entonces la pantalla dice

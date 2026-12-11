@@ -270,7 +270,8 @@ dos). Cada prueba nombra su código y su caso.
 7. Retirar un día cerrado dentro del plazo: vuelve a contar como día de
    atención (S).
 8. Declarar un día cerrado sin conexión: la app lo pide con conexión (M).
-9. Alta un jueves: 3 días, la semana no se evalúa.
+9. Alta un viernes: 2 días, la semana no se evalúa. Alta un jueves: 3 días,
+   se evalúa con umbral 2.
 10. Feriado regional de una sede de provincia que no toca a la de Lima.
 11. 2 completos el viernes con umbral 5: lo dice sin reproche y recuerda
     cuándo empieza otra.
