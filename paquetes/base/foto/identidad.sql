@@ -858,7 +858,7 @@ AS $function$
   $function$
 ;
 
--- Si la cuenta es hoy del equipo de Coddvisor en el sistema en que se abrió a la persona (control.equipo_coddvisor vigente). Sin sistema abierto, falso.
+-- Si la cuenta es hoy del equipo de Coddvisor (control.equipo_coddvisor vigente).
 -- dueño: coddvisor_puertas_identidad; la ejecutan: coddvisor_puertas_nucleo
 CREATE OR REPLACE FUNCTION identidad.es_del_equipo(p_cuenta uuid)
  RETURNS boolean
@@ -866,7 +866,10 @@ CREATE OR REPLACE FUNCTION identidad.es_del_equipo(p_cuenta uuid)
  STABLE SECURITY DEFINER
  SET search_path TO ''
 AS $function$
-    select identidad.es_del_equipo_en(p_cuenta, nucleo.equipo_sistema_actual())
+    select exists (select 1 from control.equipo_coddvisor e
+                   where e.cuenta_id = p_cuenta and e.estado = 'activo'
+                     and e.vigente_desde <= pg_catalog.now()
+                     and (e.vigente_hasta is null or pg_catalog.now() < e.vigente_hasta))
   $function$
 ;
 

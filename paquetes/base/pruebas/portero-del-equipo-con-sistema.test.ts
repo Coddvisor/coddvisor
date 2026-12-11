@@ -159,7 +159,7 @@ describe("RF-NEG-12: el portero del equipo abre a la persona en un sistema y lo 
         values ('de_ensayo_sistema_cola', 'cola', timestamptz '2026-12-01 00:00:00+00');`);
     const e = await equipo(db, "de_ensayo_sistema_cola", true, "sistema");
     const cola = () => codigoDeError(db, "select * from empleo.cola_del_equipo(10)");
-    // Con el portero de Talento no abre; con el del otro sistema abre, pero la cola de Talento no es de allí.
+    // Talento abre con el portero de tres parámetros, que solo abre a quien tiene su acceso en Talento.
     await comoAplicacion(async () => {
       await db.query("select portero.abrir_equipo($1, $2, $3)", [LLAVE, e.cuenta, e.sesion]);
       assert.equal(await cola(), "CV052");
@@ -184,6 +184,24 @@ describe("RF-NEG-12: el portero del equipo abre a la persona en un sistema y lo 
       );
     });
   });
+
+  // La regresión que halló la revisión adversaria de T7: las puertas del segundo paso corren con
+  // la persona abierta por abrir_persona, antes de que exista un sistema firmado, y tienen que
+  // seguir sirviendo a quien tiene su acceso vigente.
+  for (const [puerta, sql] of [
+    ["segundo_paso_de_la_cuenta", "select * from identidad.segundo_paso_de_la_cuenta()"],
+    ["anotar_segundo_paso", "select identidad.anotar_segundo_paso('secreto-cifrado')"],
+    ["codigo_equivocado", "select identidad.codigo_equivocado()"],
+    ["dar_segundo_paso", "select identidad.dar_segundo_paso(gen_random_uuid(), 1)"],
+  ] as const) {
+    it(`RF-TAL-06: identidad.${puerta} sigue sirviendo a la persona del equipo que aún no dio su segundo paso`, async () => {
+      const e = await equipo(db, "revisor", false, "talento");
+      await comoAplicacion(async () => {
+        await db.query("select portero.abrir_persona($1, $2)", [LLAVE, e.cuenta]);
+        assert.notEqual(await codigoDeError(db, sql), "CV052");
+      });
+    });
+  }
 
   it("RF-NEG-12: es una puerta con su dueño (BD-14): la aplicación la ejecuta y el rol de libros no", async () => {
     const f = "'portero.abrir_equipo_de(text, uuid, uuid, text)'::regprocedure";

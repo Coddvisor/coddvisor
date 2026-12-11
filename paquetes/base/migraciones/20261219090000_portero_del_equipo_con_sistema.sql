@@ -13,13 +13,19 @@
 --     sistema, que tiene que estar en el catálogo y activo.
 --   * La de tres parámetros, portero.abrir_equipo, se queda y abre Talento, que es lo que
 --     siempre abrió.
---   * identidad.equipo_puede(parte) y identidad.es_del_equipo(cuenta) miran el acceso del
---     sistema en que se abrió la persona: un rol de otro sistema ya no abre lo de Talento.
---     Esto cierra la brecha que dejó 20261218090000 (la prueba «un rol de otro sistema con la
---     parte «cola» no abre la cola de Talento» deja de ser it.fails).
+--   * identidad.equipo_puede(parte) mira el acceso del sistema en que se abrió la persona.
+--     identidad.es_del_equipo(cuenta) NO cambia: las cuatro puertas del segundo paso la usan
+--     con la persona abierta por portero.abrir_persona, antes de que exista un sistema
+--     firmado, y tiene que seguir contestando por cualquier sistema.
 --
 -- Lo que sigue pendiente, de T13: empleo.revisar_equipo(parte) pide además, de forma
--- explícita, un acceso vigente al sistema Talento.
+-- explícita, que el sistema en que se abrió la persona sea Talento (y lo mismo las demás
+-- funciones de Talento que usan es_del_equipo). Mientras tanto, la cola de Talento se cierra
+-- a quien solo tiene acceso en otro sistema porque el portero de tres parámetros, que es el
+-- que usa Talento, abre solo a quien tiene su acceso en Talento. Quien abra con
+-- portero.abrir_equipo_de en otro sistema y tenga allí un rol con la parte «cola» todavía
+-- llegaría a la cola de Talento: por eso no se construyen las puertas que dan accesos de otro
+-- sistema (T9 y T10) antes de T13.
 --
 -- Errores propios: ninguno nuevo. Quien no puede abrir recibe falso, como antes.
 -- Corre en una sola transacción, la del aplicador: aquí no hay begin ni commit.
@@ -94,17 +100,7 @@ create function identidad.es_del_equipo_en(p_cuenta uuid, p_sistema text) return
   $$;
 comment on function identidad.es_del_equipo_en(uuid, text) is 'Si la cuenta tiene hoy su acceso del equipo de Coddvisor en ese sistema, que tiene que estar en el catálogo y activo.';
 
--- reemplaza: identidad.es_del_equipo(uuid) (20261208110000_equipo_de_coddvisor.sql). Misma firma; ahora es del equipo en el sistema en que se abrió la persona, y sin sistema abierto es falso.
-create or replace function identidad.es_del_equipo(p_cuenta uuid) returns boolean
-  language sql stable
-  security definer
-  set search_path = ''
-  as $$
-    select identidad.es_del_equipo_en(p_cuenta, nucleo.equipo_sistema_actual())
-  $$;
-comment on function identidad.es_del_equipo(uuid) is 'Si la cuenta es hoy del equipo de Coddvisor en el sistema en que se abrió a la persona (control.equipo_coddvisor vigente). Sin sistema abierto, falso.';
-
--- reemplaza: identidad.equipo_puede(text) (20261217100000_lo_anotado_del_equipo.sql). Misma firma; el acceso que cuenta es el del sistema en que se abrió la persona, y no el de otro sistema.
+-- reemplaza: identidad.equipo_puede(text) (20261217100000_lo_anotado_del_equipo.sql). Misma firma; el acceso que cuenta es el del sistema en que se abrió la persona, y no el de otro sistema. Sin sistema abierto (por ejemplo, con una persona abierta solo por portero.abrir_persona) devuelve falso.
 create or replace function identidad.equipo_puede(p_parte text) returns boolean
   language sql volatile
   security definer
