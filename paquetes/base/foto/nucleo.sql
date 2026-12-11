@@ -340,7 +340,7 @@ $function$
 ;
 
 -- El sistema en que abrió el portero a la persona del equipo en esta transacción. Sin persona abierta o con la firma rota, NULL: falla cerrado.
--- dueño: coddvisor_puertas_nucleo; la ejecutan: coddvisor_app, coddvisor_puertas_identidad
+-- dueño: coddvisor_puertas_nucleo; la ejecutan: coddvisor_app, coddvisor_puertas_empleo, coddvisor_puertas_identidad
 CREATE OR REPLACE FUNCTION nucleo.equipo_sistema_actual()
  RETURNS text
  LANGUAGE plpgsql

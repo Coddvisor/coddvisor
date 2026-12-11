@@ -21,8 +21,8 @@ Cada tarea empieza por la prueba que falla.
   Hecho cuando: la prueba «cada regla se lee de la tabla y una ausente da error» pasa. (hecha por FE, 2026-12-11)
 - [x] T7 Portero del equipo con sistema: `portero.abrir_equipo_de` y el contexto firmado. Necesita: T2. Cumple: RF-NEG-12, RF-TAL-06.
   Hecho cuando: las pruebas «el sistema firmado no se copia de otra transacción» y «un acceso a otro sistema no abre la cola» pasan. (hecha por FE, 2026-12-11)
-- [ ] T8 Puerta `pedir_acceso`: origen firmado, sin cadenas, tope, espera tras rechazo, vencimiento y persona sin cuenta o sin acceso en el origen. Necesita: T4, T5, T6, T7. Cumple: RF-NEG-12.
-  Hecho cuando: las pruebas de esos casos pasan, incluida «un acceso por pedido no puede pedir un tercer sistema».
+- [x] T8 Puerta `pedir_acceso`: origen firmado, sin cadenas, tope, espera tras rechazo, vencimiento y persona sin cuenta o sin acceso en el origen. Necesita: T4, T5, T6, T7. Cumple: RF-NEG-12.
+  Hecho cuando: las pruebas de esos casos pasan, incluida «un acceso por pedido no puede pedir un tercer sistema». (hecha por FE, 2026-12-11)
 - [ ] T9 Puerta `decidir_pedido`: la parte «accesos» de `equipo_puede`, segundo paso y rol ofrecible. Necesita: T8. Cumple: RF-NEG-12.
   Hecho cuando: las pruebas «sin segundo paso no se acepta», «el rol es el elegido» y «un rol no ofrecible, como administra, se rechaza» pasan.
 - [ ] T10 Puerta `responder_pedido`: aceptación de la persona, con su segundo paso o la anotación de su app. Necesita: T9. Cumple: RF-NEG-12.
@@ -31,8 +31,8 @@ Cada tarea empieza por la prueba que falla.
   Hecho cuando: las pruebas «suspender todo cierra los dos accesos y anota quién», «el piso no se suspende» y «nadie se suspende a sí mismo» pasan.
 - [ ] T12 Lecturas: pedidos, accesos de una cuenta, personas del equipo y mis accesos. Necesita: T8. Cumple: RF-NEG-12.
   Hecho cuando: las pruebas «las lecturas no devuelven secretos ni correos» y «un contexto de negocio no puede pedir ni decidir» pasan.
-- [ ] T13 `empleo.revisar_equipo(parte)`, la de R13, pide además un acceso vigente al sistema Talento. Necesita: T7. Cumple: RF-TAL-06.
-  Hecho cuando: las pruebas de RF-TAL-06 «por pedido aceptado, con segundo paso y lectura anotada», «otro sistema no abre la cola» y las seis de hoy pasan.
+- [x] T13 `empleo.revisar_equipo(parte)`, la de R13, pide además un acceso vigente al sistema Talento. Necesita: T7. Cumple: RF-TAL-06.
+  Hecho cuando: las pruebas de RF-TAL-06 «por pedido aceptado, con segundo paso y lectura anotada», «otro sistema no abre la cola» y las seis de hoy pasan. (hecha por FE, 2026-12-11)
 - [ ] T14 Carreras: dos aceptaciones a la vez, doble envío, tope bajo candado y suspender contra aceptar. Necesita: T9, T10, T11. Cumple: RF-NEG-12.
   Hecho cuando: la prueba `acceso-entre-sistemas-a-la-vez` pasa repetida veinte veces.
 - [ ] T15 Retención: fase nueva de `anonimizar_vencidos`. Necesita: T8, T10. Cumple: RF-NEG-12.
