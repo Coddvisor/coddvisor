@@ -410,3 +410,273 @@ drop trigger inmutable on control.lectura_del_equipo;
 create trigger solo_vacia_la_cuenta before update on control.lectura_del_equipo
   for each row execute function empleo.lectura_solo_vacia_la_cuenta();
 alter table control.lectura_del_equipo enable always trigger solo_vacia_la_cuenta;
+
+-- ---------------------------------------------------------------------------
+-- Pasados 2 años, lo anotado y el caso dejan de decir quién (RF-TAL-25)
+-- ---------------------------------------------------------------------------
+insert into empleo.politica (id, pais_codigo, clave, vigente_desde, valor, fuente) values
+  (nucleo.uuid_nuevo(), null, 'talento.anios_con_nombre_en_lo_anotado', '2026-12-10', 2,
+   'Decisión de la fundadora del 10-dic-2026, aclarada el 11-dic-2026 (R13 de Talento): el nombre se guarda 2 años, en lo anotado y en el caso');
+
+-- Lo anotado ya no es inmutable: lleva los cinco sellos (BD-09). Quién
+-- leyó o decidió vive solo en su cuenta: los sellos no repiten la persona,
+-- así que al vaciar la cuenta el nombre no queda en ningún lado.
+alter table control.lectura_del_equipo
+  add column creado_por uuid,
+  add column actualizado_en timestamptz not null default pg_catalog.now(),
+  add column actualizado_por uuid,
+  add column version integer not null default 1;
+comment on column control.lectura_del_equipo.creado_por is 'Siempre vacío: quién leyó o decidió está en cuenta_id, que se vacía pasados los años de la política. Lo pone la base.';
+comment on column control.lectura_del_equipo.actualizado_en is 'Cuándo cambió por última vez (cuando se vació su cuenta). Lo pone la base.';
+comment on column control.lectura_del_equipo.actualizado_por is 'Siempre vacío: lo único que cambia es la cuenta, y la vacía el sistema. Lo pone la base.';
+comment on column control.lectura_del_equipo.version is 'Sube en cada cambio. La pone la base.';
+
+create function empleo.sellar_lo_anotado() returns trigger
+  language plpgsql
+  set search_path = ''
+  as $$
+begin
+  if tg_op = 'INSERT' then
+    new.creado_en := pg_catalog.now();
+    new.creado_por := null;
+    new.actualizado_en := new.creado_en;
+    new.actualizado_por := null;
+    new.version := 1;
+  else
+    new.creado_en := old.creado_en;
+    new.creado_por := null;
+    new.actualizado_en := pg_catalog.now();
+    new.actualizado_por := null;
+    new.version := old.version + 1;
+  end if;
+  return new;
+end
+$$;
+comment on function empleo.sellar_lo_anotado() is 'Los sellos de control.lectura_del_equipo (BD-09), sin repetir quién: la persona vive solo en cuenta_id, que se vacía pasados los años de la política (R13).';
+create trigger sello before insert or update on control.lectura_del_equipo
+  for each row execute function empleo.sellar_lo_anotado();
+alter table control.lectura_del_equipo enable always trigger sello;
+
+-- El trabajo vacía la cuenta de lo anotado y quién resolvió cada caso.
+grant select (id, cuenta_id, creado_en) on control.lectura_del_equipo to coddvisor_puertas_empleo;
+grant update (cuenta_id) on control.lectura_del_equipo to coddvisor_puertas_empleo;
+
+-- Un caso resuelto puede quedar sin quién (pasados los años de la política),
+-- pero resolverlo siempre dice quién: lo exige un disparador al resolver.
+lock table control.revision_del_equipo in share row exclusive mode;
+alter table control.revision_del_equipo drop constraint revision_del_equipo_resolucion;
+alter table control.revision_del_equipo add constraint revision_del_equipo_resolucion check (
+    (situacion = 'pendiente' and resuelto_por is null and resuelto_en is null and motivo_codigo is null)
+    or (situacion = 'aprobada' and resuelto_en is not null and motivo_codigo is null)
+    or (situacion = 'rechazada' and resuelto_en is not null and motivo_codigo is not null)
+    or (situacion = 'retirada' and resuelto_en is not null and motivo_codigo is null));
+comment on column control.revision_del_equipo.resuelto_por is 'La cuenta del equipo que la resolvió. Vacía pasados los años de talento.anios_con_nombre_en_lo_anotado (R13): el caso sigue diciendo qué y cuándo.';
+
+create function empleo.resolver_dice_quien() returns trigger
+  language plpgsql
+  set search_path = ''
+  as $$
+begin
+  if old.situacion = 'pendiente' and new.situacion in ('aprobada', 'rechazada') and new.resuelto_por is null then
+    raise exception 'Resolver un caso dice quién lo resolvió' using errcode = '23514';
+  end if;
+  if old.resuelto_por is null and new.resuelto_por is not null and old.situacion <> 'pendiente' then
+    raise exception 'Un caso ya resuelto no vuelve a decir quién' using errcode = 'CV002';
+  end if;
+  return new;
+end
+$$;
+comment on function empleo.resolver_dice_quien() is 'Al resolver un caso de la cola, exige quién lo resolvió; un caso que ya perdió quién no lo recupera (R13).';
+create trigger resolver_dice_quien before update on control.revision_del_equipo
+  for each row execute function empleo.resolver_dice_quien();
+alter table control.revision_del_equipo enable always trigger resolver_dice_quien;
+
+-- reemplaza: empleo.trabajo_anonimizar_vencidos (20261216090000_puerta_del_negocio.sql) suma la fase 6, que quita el nombre de lo anotado por el equipo y de cada caso resuelto pasados los años de la política, y devuelve cuántos en «equipo»; lo demás es igual.
+CREATE OR REPLACE FUNCTION empleo.trabajo_anonimizar_vencidos(p_lote integer, p_cursor uuid, p_perfiles boolean DEFAULT true)
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+declare
+  v_ahora timestamptz := pg_catalog.now();
+  v_fila record;
+  v_cuenta uuid;
+  v_postulaciones integer := 0;
+  v_vistas integer := 0;
+  v_perfiles integer := 0;
+  v_reportes integer := 0;
+  v_invitaciones integer := 0;
+  v_equipo integer := 0;
+  v_casos_del_equipo integer;
+  v_leidas integer := 0;
+  v_cursor uuid;
+  v_hasta timestamptz;
+  v_sin_uso_desde timestamptz;
+  v_leidas_reportes integer;
+  v_cuentas uuid[];
+  v_espera text;
+begin
+  perform empleo.revisar_trabajo();
+  perform empleo.revisar_lote(p_lote);
+  -- Sella como el sistema; la puerta de la clase persona deja ver y vaciar lo de cualquiera.
+  perform nucleo.firmar_contexto(null, null);
+  perform nucleo.abrir_puerta_sin_negocio('empleo.anonimizar_vencidos');
+
+  -- 1. Las postulaciones de avisos que terminaron (vencieron, o se cerraron
+  -- antes) hace más que el plazo de su país vigente hoy.
+  -- El plazo más corto de hoy da el rango que sirve con los índices
+  -- (aviso_publicado_vence y aviso_publicado_cerrado); después rige el de cada país.
+  v_hasta := v_ahora - pg_catalog.make_interval(days => empleo.plazo_menor_de_hoy('talento.dias_para_anonimizar_postulacion'));
+  for v_fila in
+    select p.id, p.cuenta_id from empleo.aviso_publicado a
+      join empleo.postulacion p on p.aviso_publicado_id = a.id and p.situacion <> 'olvidada'
+      where (a.vence_en < v_hasta or (a.situacion = 'cerrado' and a.actualizado_en < v_hasta))
+        and least(a.vence_en, case when a.situacion = 'cerrado' then a.actualizado_en end)
+            < v_ahora - pg_catalog.make_interval(days => empleo.politica_de_hoy(a.pais_codigo, 'talento.dias_para_anonimizar_postulacion'))
+      order by p.id
+      limit p_lote
+  loop
+    -- Primero el candado de la persona, sin esperar; después la fila, sin
+    -- esperar. Si la persona hace algo ahora (postular, retirar, olvidarse),
+    -- queda para la próxima vuelta y su fila no queda trabada por esta.
+    if v_fila.cuenta_id is not null and not pg_catalog.pg_try_advisory_xact_lock(
+         pg_catalog.hashtextextended('empleo.persona|' || v_fila.cuenta_id::text, 0)) then
+      continue;
+    end if;
+    perform 1 from empleo.postulacion p where p.id = v_fila.id and p.situacion <> 'olvidada'
+      for update skip locked;
+    continue when not found;
+    perform empleo.vaciar_postulacion(v_fila.id);
+    v_postulaciones := v_postulaciones + 1;
+  end loop;
+
+  -- 2. Las vistas más viejas que el plazo pierden su postulación: la lectura sigue contada.
+  update control.postulacion_vista v set postulacion_id = null
+    where v.id in (
+      select x.id from control.postulacion_vista x
+        join empleo.postulacion p on p.id = x.postulacion_id
+        join empleo.aviso_publicado a on a.id = p.aviso_publicado_id
+        where x.postulacion_id is not null
+          and x.leido_en < v_ahora - pg_catalog.make_interval(days => empleo.plazo_menor_de_hoy('talento.dias_de_vistas'))
+          and x.leido_en < v_ahora - pg_catalog.make_interval(days => empleo.politica_de_hoy(a.pais_codigo, 'talento.dias_de_vistas'))
+        order by x.leido_en
+        limit p_lote
+        for update of x skip locked);
+  get diagnostics v_vistas = row_count;
+
+  -- 3. El perfil sin uso: olvido completo, por el camino de olvidar_persona
+  -- (D8), salvo si es integrante activo de un negocio o del equipo de
+  -- Coddvisor (RF-TAL-20). Una persona no es de un país: rige el plazo de
+  -- todo país. Recorre los perfiles (no todas las cuentas) en orden de
+  -- cuenta, desde el cursor. No anota control.olvido: si una copia vieja
+  -- vuelve, la próxima vuelta lo vence otra vez. Con p_perfiles en falso
+  -- (la corrida ya recorrió todos), no la hace.
+  if p_perfiles then
+    v_sin_uso_desde := v_ahora - pg_catalog.make_interval(days => empleo.politica_de_hoy(null, 'talento.dias_perfil_sin_uso'));
+    v_cuentas := array(select f.cuenta_id from empleo.perfil_postulante f
+                         where f.cuenta_id is not null and (p_cursor is null or f.cuenta_id > p_cursor)
+                         order by f.cuenta_id
+                         limit p_lote);
+    v_leidas := coalesce(pg_catalog.cardinality(v_cuentas), 0);
+    v_cursor := v_cuentas[v_leidas];
+    -- Olvidar a una persona no espera a nadie: si otra operación tiene una
+    -- fila suya (una lectura, una sesión, un reporte en revisión), la espera
+    -- se corta enseguida y la persona queda para la próxima vuelta. Sin esto,
+    -- cada persona así esperaba el lock_timeout del proceso (5 s). Solo en
+    -- esta fase; al terminarla vuelve el de antes.
+    v_espera := pg_catalog.current_setting('lock_timeout');
+    perform pg_catalog.set_config('lock_timeout', '50ms', true);
+    for v_cuenta in select u from identidad.ultima_entrada_antes_de(v_sin_uso_desde, v_cuentas) u loop
+      continue when not pg_catalog.pg_try_advisory_xact_lock(
+        pg_catalog.hashtextextended('empleo.persona|' || v_cuenta::text, 0));
+      -- Con su candado (el que toma también la membresía que nace): si se
+      -- volvió integrante de un negocio o entró mientras corría la vuelta, ya
+      -- no se olvida.
+      continue when identidad.es_integrante(v_cuenta);
+      continue when not exists (select 1 from identidad.ultima_entrada_antes_de(v_sin_uso_desde, array[v_cuenta]));
+      -- Una cuenta del equipo de Coddvisor con su rol vigente no se olvida (CV072): se salta.
+      continue when exists (select 1 from control.equipo_coddvisor e
+                            where e.cuenta_id = v_cuenta and e.estado = 'activo'
+                              and (e.vigente_hasta is null or v_ahora < e.vigente_hasta));
+      begin
+        -- Sus postulaciones, sin esperar a nadie: si otra operación tiene una
+        -- (retirar un aviso, una lectura), la persona queda para la próxima vuelta.
+        perform 1 from empleo.postulacion p where p.cuenta_id = v_cuenta order by p.id for update nowait;
+        perform empleo.olvidar_persona_de(v_cuenta, false);
+        v_perfiles := v_perfiles + 1;
+      exception when lock_not_available or deadlock_detected then
+        -- El punto de guardado se deshizo: nada de esta persona cambió.
+        null;
+      end;
+      -- Olvidar cierra la puerta al terminar: se vuelve a abrir para la siguiente.
+      perform nucleo.abrir_puerta_sin_negocio('empleo.anonimizar_vencidos');
+    end loop;
+    perform pg_catalog.set_config('lock_timeout', v_espera, true);
+  end if;
+
+  -- 4. La cuenta de quien reportó, pasado el plazo desde que su caso se resolvió.
+  update control.reporte_de_aviso r set cuenta_id = null
+    where r.id in (
+      select x.id from control.reporte_de_aviso x
+        join control.revision_del_equipo c on c.id = x.revision_id
+        join empleo.aviso_publicado a on a.id = x.aviso_publicado_id
+        where x.cuenta_id is not null and c.situacion <> 'pendiente' and c.resuelto_en is not null
+          and c.resuelto_en < v_ahora - pg_catalog.make_interval(days => empleo.politica_de_hoy(a.pais_codigo, 'talento.dias_de_reportes'))
+        order by x.id
+        limit p_lote
+        for update of x skip locked);
+  get diagnostics v_reportes = row_count;
+  -- Lo que solo se contó con una cuenta: pasado el día, ya no cuenta para su tope.
+  update control.reporte_contado_de_cuenta k set cuenta_id = null
+    where k.id in (
+      select x.id from control.reporte_contado_de_cuenta x
+        where x.cuenta_id is not null and x.reportado_en < v_ahora - interval '1 day'
+        order by x.reportado_en
+        limit p_lote
+        for update of x skip locked);
+  get diagnostics v_leidas_reportes = row_count;
+  v_reportes := v_reportes + v_leidas_reportes;
+
+  -- 5. Las invitaciones que vencieron sin aceptarse: identidad vacía su correo
+  -- y el de su alta permitida, sin esperar a nadie (RF-TAL-20). Empleo no
+  -- escribe las tablas de identidad: llama su puerta.
+  v_invitaciones := identidad.vaciar_invitaciones_vencidas(p_lote);
+
+  -- 6. Lo anotado por el equipo de Coddvisor y quién resolvió cada caso:
+  -- pasados los años de la política, la fila sigue y deja de decir quién
+  -- (R13, RF-TAL-25). El caso vuelve a sellarse como el sistema, así que su
+  -- «actualizado_por» tampoco dice quién.
+  v_hasta := v_ahora - pg_catalog.make_interval(years => empleo.politica_de_hoy(null, 'talento.anios_con_nombre_en_lo_anotado'));
+  update control.lectura_del_equipo l set cuenta_id = null
+    where l.id in (
+      select x.id from control.lectura_del_equipo x
+        where x.cuenta_id is not null and x.creado_en < v_hasta
+        order by x.creado_en
+        limit p_lote
+        for update of x skip locked);
+  get diagnostics v_equipo = row_count;
+  update control.revision_del_equipo c set resuelto_por = null
+    where c.id in (
+      select x.id from control.revision_del_equipo x
+        where x.resuelto_por is not null and x.resuelto_en < v_hasta
+        order by x.resuelto_en
+        limit p_lote
+        for update of x skip locked);
+  get diagnostics v_casos_del_equipo = row_count;
+  v_equipo := v_equipo + v_casos_del_equipo;
+
+  perform nucleo.cerrar_puerta();
+  return pg_catalog.jsonb_build_object(
+    'postulaciones', v_postulaciones,
+    'vistas', v_vistas,
+    'perfiles', v_perfiles,
+    'reportes', v_reportes,
+    'invitaciones', v_invitaciones,
+    'equipo', v_equipo,
+    -- Si se leyó un lote entero de perfiles, la próxima llamada sigue desde aquí;
+    -- vacío, ya se recorrieron todos.
+    'cursor', case when v_leidas = p_lote then v_cursor end);
+end
+$function$
+;

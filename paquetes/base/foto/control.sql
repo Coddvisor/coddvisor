@@ -191,7 +191,11 @@ create table control.lectura_del_equipo (
   revision_id uuid,  -- El caso que leyó o decidió. Vacío cuando leyó la cola o la lista de negocios.
   puerta text not null,  -- Por qué puerta: cola (la lista), caso (un aviso con su negocio), negocios (la lista de negocios del panel) o decision (resolvió el caso).
   creado_en timestamp with time zone not null default now(),  -- Cuándo leyó.
-  estado text not null default 'activo'::text  -- activo: se muestra y cuenta en los reportes. inactivo: se muestra y no cuenta. eliminado: no se muestra. La fila nunca se borra.
+  estado text not null default 'activo'::text,  -- activo: se muestra y cuenta en los reportes. inactivo: se muestra y no cuenta. eliminado: no se muestra. La fila nunca se borra.
+  creado_por uuid,  -- Siempre vacío: quién leyó o decidió está en cuenta_id, que se vacía pasados los años de la política. Lo pone la base.
+  actualizado_en timestamp with time zone not null default now(),  -- Cuándo cambió por última vez (cuando se vació su cuenta). Lo pone la base.
+  actualizado_por uuid,  -- Siempre vacío: lo único que cambia es la cuenta, y la vacía el sistema. Lo pone la base.
+  version integer not null default 1  -- Sube en cada cambio. La pone la base.
 );
 -- regla lectura_del_equipo_caso_con_revision: CHECK (((puerta = ANY (ARRAY['caso'::text, 'decision'::text])) = (revision_id IS NOT NULL)))
 -- regla lectura_del_equipo_cuenta_fkey: FOREIGN KEY (cuenta_id) REFERENCES control.cuenta(id) ON DELETE RESTRICT
@@ -202,10 +206,14 @@ create table control.lectura_del_equipo (
 CREATE INDEX lectura_del_equipo_cuenta ON control.lectura_del_equipo USING btree (cuenta_id, creado_en);
 CREATE UNIQUE INDEX lectura_del_equipo_pkey ON control.lectura_del_equipo USING btree (id);
 CREATE INDEX lectura_del_equipo_revision ON control.lectura_del_equipo USING btree (revision_id);
+CREATE TRIGGER sello BEFORE INSERT OR UPDATE ON control.lectura_del_equipo FOR EACH ROW EXECUTE FUNCTION empleo.sellar_lo_anotado();
 CREATE TRIGGER sin_borrar BEFORE DELETE ON control.lectura_del_equipo FOR EACH ROW EXECUTE FUNCTION nucleo.rechazar_borrado();
 CREATE TRIGGER sin_vaciar BEFORE TRUNCATE ON control.lectura_del_equipo FOR EACH STATEMENT EXECUTE FUNCTION nucleo.rechazar_borrado();
 CREATE TRIGGER solo_vacia_la_cuenta BEFORE UPDATE ON control.lectura_del_equipo FOR EACH ROW EXECUTE FUNCTION empleo.lectura_solo_vacia_la_cuenta();
 -- permisos de coddvisor_puertas_empleo: INSERT
+-- permisos de coddvisor_puertas_empleo sobre creado_en: SELECT
+-- permisos de coddvisor_puertas_empleo sobre cuenta_id: SELECT, UPDATE
+-- permisos de coddvisor_puertas_empleo sobre id: SELECT
 
 -- tabla control.llave_del_portero (clase control; seguridad por fila: no): El resumen (SHA-256) de la llave con que el servidor abre el portero. La llave vive en el entorno del servidor, nunca en el repositorio ni en la base.
 create table control.llave_del_portero (
@@ -455,7 +463,7 @@ create table control.revision_del_equipo (
   motivo_de_entrada text not null,  -- Por qué entró a la cola: primer_aviso (espera su lectura), cancelaciones (el negocio canceló demasiadas entrevistas aceptadas; el aviso es el de la última) reporte (alguien reportó el aviso, RF-TAL-17; sus reportes están en control.reporte_de_aviso) o aviso_retirado (el negocio vuelve a publicar un aviso que el equipo retiró por un reporte: espera su lectura como un primer aviso).
   situacion text not null default 'pendiente'::text,  -- pendiente, aprobada, rechazada o retirada (el negocio cerró el aviso mientras esperaba). En un reporte, aprobada es desestimado (el aviso sigue a la vista) y rechazada es el aviso retirado. Su ciclo de vida, aparte de estado.
   motivo_codigo text,  -- El motivo del rechazo, de la lista cerrada. Vacío si no se rechazó.
-  resuelto_por uuid,  -- La cuenta del equipo que la resolvió.
+  resuelto_por uuid,  -- La cuenta del equipo que la resolvió. Vacía pasados los años de talento.anios_con_nombre_en_lo_anotado (R13): el caso sigue diciendo qué y cuándo.
   resuelto_en timestamp with time zone,  -- Cuándo se resolvió.
   creado_en timestamp with time zone not null,  -- Cuándo entró a la cola. Lo pone la base.
   creado_por uuid,  -- Quién publicó el aviso. Vacío en un caso de reporte: nunca dice quién reportó. Lo pone la base.
@@ -472,7 +480,7 @@ create table control.revision_del_equipo (
 -- regla revision_del_equipo_estado_valido: CHECK ((estado = ANY (ARRAY['activo'::text, 'inactivo'::text, 'eliminado'::text])))
 -- regla revision_del_equipo_gravedad_valida: CHECK ((gravedad >= 0))
 -- regla revision_del_equipo_pkey: PRIMARY KEY (id)
--- regla revision_del_equipo_resolucion: CHECK ((((situacion = 'pendiente'::text) AND (resuelto_por IS NULL) AND (resuelto_en IS NULL) AND (motivo_codigo IS NULL)) OR ((situacion = 'aprobada'::text) AND (resuelto_por IS NOT NULL) AND (resuelto_en IS NOT NULL) AND (motivo_codigo IS NULL)) OR ((situacion = 'rechazada'::text) AND (resuelto_por IS NOT NULL) AND (resuelto_en IS NOT NULL) AND (motivo_codigo IS NOT NULL)) OR ((situacion = 'retirada'::text) AND (resuelto_en IS NOT NULL) AND (motivo_codigo IS NULL))))
+-- regla revision_del_equipo_resolucion: CHECK ((((situacion = 'pendiente'::text) AND (resuelto_por IS NULL) AND (resuelto_en IS NULL) AND (motivo_codigo IS NULL)) OR ((situacion = 'aprobada'::text) AND (resuelto_en IS NOT NULL) AND (motivo_codigo IS NULL)) OR ((situacion = 'rechazada'::text) AND (resuelto_en IS NOT NULL) AND (motivo_codigo IS NOT NULL)) OR ((situacion = 'retirada'::text) AND (resuelto_en IS NOT NULL) AND (motivo_codigo IS NULL))))
 -- regla revision_del_equipo_resuelto_por_fkey: FOREIGN KEY (resuelto_por) REFERENCES control.cuenta(id) ON DELETE RESTRICT
 -- regla revision_del_equipo_situacion_valida: CHECK ((situacion = ANY (ARRAY['pendiente'::text, 'aprobada'::text, 'rechazada'::text, 'retirada'::text])))
 CREATE INDEX revision_del_equipo_aviso ON control.revision_del_equipo USING btree (negocio_id, aviso_id);
@@ -481,6 +489,7 @@ CREATE INDEX revision_del_equipo_cancelaciones_resueltas ON control.revision_del
 CREATE INDEX revision_del_equipo_cola_por_gravedad ON control.revision_del_equipo USING btree (gravedad DESC, creado_en, id) WHERE ((situacion = 'pendiente'::text) AND (estado = 'activo'::text));
 CREATE UNIQUE INDEX revision_del_equipo_pkey ON control.revision_del_equipo USING btree (id);
 CREATE UNIQUE INDEX revision_del_equipo_una_pendiente_por_motivo ON control.revision_del_equipo USING btree (negocio_id, aviso_id, motivo_de_entrada) WHERE ((situacion = 'pendiente'::text) AND (estado = 'activo'::text));
+CREATE TRIGGER resolver_dice_quien BEFORE UPDATE ON control.revision_del_equipo FOR EACH ROW EXECUTE FUNCTION empleo.resolver_dice_quien();
 CREATE TRIGGER sello BEFORE INSERT OR UPDATE ON control.revision_del_equipo FOR EACH ROW EXECUTE FUNCTION nucleo.sellar_fila_de_control();
 CREATE TRIGGER sin_borrar BEFORE DELETE ON control.revision_del_equipo FOR EACH ROW EXECUTE FUNCTION nucleo.rechazar_borrado();
 CREATE TRIGGER sin_vaciar BEFORE TRUNCATE ON control.revision_del_equipo FOR EACH STATEMENT EXECUTE FUNCTION nucleo.rechazar_borrado();

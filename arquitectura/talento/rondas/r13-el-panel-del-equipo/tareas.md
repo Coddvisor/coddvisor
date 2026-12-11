@@ -44,12 +44,12 @@ ordena o cambia lo que hace, nunca los dos.
   verdad resuelve. `02-base-de-datos.md` dice que este libro solo vacía su
   cuenta. Necesita: T4. Cumple: RF-TAL-25, RF-TAL-06. Hecho cuando: las
   pruebas de lo anotado, salvo la de los 2 años, pasan. (hecha por FE, 2026-12-11)
-- [ ] T6 La política `talento.anios_con_nombre_en_lo_anotado = 2` y la fase
+- [x] T6 La política `talento.anios_con_nombre_en_lo_anotado = 2` y la fase
   nueva de `empleo.trabajo_anonimizar_vencidos`: vacía la cuenta de lo
   anotado y `resuelto_por` de los casos pasados los años de la política, sin
   borrar filas, y repetirla no cambia nada. `aplicaciones/servidor/src/trabajos.ts`
   la corre con las demás. Necesita: T5. Cumple: RF-TAL-25. Hecho cuando: la
-  prueba de los 2 años pasa, y una corrida repetida no anota nada.
+  prueba de los 2 años pasa, y una corrida repetida no anota nada. (hecha por FE, 2026-12-11)
 - [ ] T7 La carrera `aplicaciones/servidor/pruebas/carreras/decidir-a-la-vez.test.ts`:
   dos personas deciden el mismo caso; vale la primera, la otra recibe 409 y
   queda una sola anotación de decisión. Necesita: T5. Cumple: RF-TAL-06,

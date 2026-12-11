@@ -4,8 +4,7 @@
 // política, lo anotado y el caso dicen qué y cuándo, sin quién. Plan:
 // arquitectura/talento/rondas/r13-el-panel-del-equipo. La lista de negocios,
 // que también se anota, se prueba con su puerta (T19).
-// Corre con PGlite (PostgreSQL 17). Las marcadas «fails» fallan hasta T5
-// (la decisión anotada) y T6 (el nombre que se quita).
+// Corre con PGlite (PostgreSQL 17).
 import type { PGlite } from "@electric-sql/pglite";
 import { afterAll, assert, beforeAll, describe, it } from "vitest";
 import { baseMigrada, codigoDeError, comoRol, comoSuperusuario } from "./apoyo.ts";
@@ -145,7 +144,7 @@ describe("lo que leyó y decidió el equipo", () => {
     assert.equal(await contar(), antes);
   });
 
-  it.fails("RF-TAL-25: pasados los años de la política, lo anotado y el caso dicen qué y cuándo, sin quién", async () => {
+  it("RF-TAL-25: pasados los años de la política, lo anotado y el caso dicen qué y cuándo, sin quién", async () => {
     const filas = async () =>
       (
         await db.query<{ n: number; con_nombre: number }>(
@@ -161,16 +160,45 @@ describe("lo que leyó y decidió el equipo", () => {
     const despues = await filas();
     assert.equal(despues?.n, antes?.n, "una anotación se borró");
     assert.equal(despues?.con_nombre, 0, "lo anotado sigue diciendo quién");
+    const sellos = await db.query<{ n: number }>(
+      "select count(*)::int as n from control.lectura_del_equipo where creado_por is not null or actualizado_por is not null",
+    );
+    assert.equal(sellos.rows[0]?.n, 0, "un sello de lo anotado repite quién");
     const r = await db.query<{
       situacion: string;
       resuelto_por: string | null;
       resuelto_en: Date | null;
+      actualizado_por: string | null;
     }>(
-      "select situacion, resuelto_por, resuelto_en from control.revision_del_equipo where id = $1",
+      "select situacion, resuelto_por, resuelto_en, actualizado_por from control.revision_del_equipo where id = $1",
       [caso],
     );
     assert.equal(r.rows[0]?.situacion, "aprobada");
     assert.isNull(r.rows[0]?.resuelto_por, "el caso sigue diciendo quién lo resolvió");
     assert.instanceOf(r.rows[0]?.resuelto_en, Date, "el caso perdió cuándo se resolvió");
+    assert.notEqual(
+      r.rows[0]?.actualizado_por,
+      lucia.cuenta,
+      "el sello del caso sigue diciendo quién",
+    );
+    // Una segunda corrida no encuentra nada más que vaciar.
+    await vaciarLoVencido();
+    assert.equal((await filas())?.n, antes?.n);
+  });
+
+  it("RF-TAL-25: un caso que perdió quién lo resolvió no lo recupera", async () => {
+    await db.exec("begin");
+    try {
+      assert.equal(
+        await codigoDeError(
+          db,
+          "update control.revision_del_equipo set resuelto_por = $1 where id = $2",
+          [lucia.cuenta, caso],
+        ),
+        "CV002",
+      );
+    } finally {
+      await db.exec("rollback");
+    }
   });
 });

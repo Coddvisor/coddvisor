@@ -3176,6 +3176,25 @@ AS $function$
   $function$
 ;
 
+-- Al resolver un caso de la cola, exige quién lo resolvió; un caso que ya perdió quién no lo recupera (R13).
+-- dueño: migrador; la ejecutan: solo su dueño
+CREATE OR REPLACE FUNCTION empleo.resolver_dice_quien()
+ RETURNS trigger
+ LANGUAGE plpgsql
+ SET search_path TO ''
+AS $function$
+begin
+  if old.situacion = 'pendiente' and new.situacion in ('aprobada', 'rechazada') and new.resuelto_por is null then
+    raise exception 'Resolver un caso dice quién lo resolvió' using errcode = '23514';
+  end if;
+  if old.resuelto_por is null and new.resuelto_por is not null and old.situacion <> 'pendiente' then
+    raise exception 'Un caso ya resuelto no vuelve a decir quién' using errcode = 'CV002';
+  end if;
+  return new;
+end
+$function$
+;
+
 -- Aprueba o rechaza un caso de la cola, con su motivo de la lista cerrada al rechazar. En un caso de primer aviso, aprobar saca el aviso al público y deja al negocio aprobado; rechazar lo devuelve con su motivo. Un caso de cancelaciones solo se marca como revisado (aprobar; rechazar, 22023), con el candado empleo.cancelaciones del negocio y la hora del reloj. Un caso de reporte se desestima (aprobar: el aviso sigue a la vista) o retira el aviso (rechazar: queda rechazado con su motivo, deja de mostrarse y sus entrevistas vigentes se cancelan por Coddvisor, con su paso en la línea de tiempo; si el aviso ya no está publicado ni pausado, CV054). Solo con el equipo abierto (CV052). Repetir la misma resolución da lo mismo.
 -- dueño: coddvisor_puertas_empleo; la ejecutan: coddvisor_app
 CREATE OR REPLACE FUNCTION empleo.resolver_revision(p_revision uuid, p_aprobar boolean, p_motivo text)
@@ -3716,6 +3735,32 @@ end
 $function$
 ;
 
+-- Los sellos de control.lectura_del_equipo (BD-09), sin repetir quién: la persona vive solo en cuenta_id, que se vacía pasados los años de la política (R13).
+-- dueño: migrador; la ejecutan: solo su dueño
+CREATE OR REPLACE FUNCTION empleo.sellar_lo_anotado()
+ RETURNS trigger
+ LANGUAGE plpgsql
+ SET search_path TO ''
+AS $function$
+begin
+  if tg_op = 'INSERT' then
+    new.creado_en := pg_catalog.now();
+    new.creado_por := null;
+    new.actualizado_en := new.creado_en;
+    new.actualizado_por := null;
+    new.version := 1;
+  else
+    new.creado_en := old.creado_en;
+    new.creado_por := null;
+    new.actualizado_en := pg_catalog.now();
+    new.actualizado_por := null;
+    new.version := old.version + 1;
+  end if;
+  return new;
+end
+$function$
+;
+
 -- La persona abierta por el portero silencia (o vuelve a oír) las notificaciones de la conversación de una postulación suya (CV043 si no lo es). El negocio nunca lo sabe. Con el candado tomado, la cuenta tiene que seguir activa (CV058). El mismo op_id repetido devuelve lo mismo; con otros datos, CV051. Devuelve si quedó silenciada.
 -- dueño: coddvisor_puertas_empleo; la ejecutan: coddvisor_app
 CREATE OR REPLACE FUNCTION empleo.silenciar_conversacion(p_op_id uuid, p_postulacion uuid, p_silenciada boolean)
@@ -3802,6 +3847,8 @@ declare
   v_perfiles integer := 0;
   v_reportes integer := 0;
   v_invitaciones integer := 0;
+  v_equipo integer := 0;
+  v_casos_del_equipo integer;
   v_leidas integer := 0;
   v_cursor uuid;
   v_hasta timestamptz;
@@ -3936,6 +3983,29 @@ begin
   -- escribe las tablas de identidad: llama su puerta.
   v_invitaciones := identidad.vaciar_invitaciones_vencidas(p_lote);
 
+  -- 6. Lo anotado por el equipo de Coddvisor y quién resolvió cada caso:
+  -- pasados los años de la política, la fila sigue y deja de decir quién
+  -- (R13, RF-TAL-25). El caso vuelve a sellarse como el sistema, así que su
+  -- «actualizado_por» tampoco dice quién.
+  v_hasta := v_ahora - pg_catalog.make_interval(years => empleo.politica_de_hoy(null, 'talento.anios_con_nombre_en_lo_anotado'));
+  update control.lectura_del_equipo l set cuenta_id = null
+    where l.id in (
+      select x.id from control.lectura_del_equipo x
+        where x.cuenta_id is not null and x.creado_en < v_hasta
+        order by x.creado_en
+        limit p_lote
+        for update of x skip locked);
+  get diagnostics v_equipo = row_count;
+  update control.revision_del_equipo c set resuelto_por = null
+    where c.id in (
+      select x.id from control.revision_del_equipo x
+        where x.resuelto_por is not null and x.resuelto_en < v_hasta
+        order by x.resuelto_en
+        limit p_lote
+        for update of x skip locked);
+  get diagnostics v_casos_del_equipo = row_count;
+  v_equipo := v_equipo + v_casos_del_equipo;
+
   perform nucleo.cerrar_puerta();
   return pg_catalog.jsonb_build_object(
     'postulaciones', v_postulaciones,
@@ -3943,6 +4013,7 @@ begin
     'perfiles', v_perfiles,
     'reportes', v_reportes,
     'invitaciones', v_invitaciones,
+    'equipo', v_equipo,
     -- Si se leyó un lote entero de perfiles, la próxima llamada sigue desde aquí;
     -- vacío, ya se recorrieron todos.
     'cursor', case when v_leidas = p_lote then v_cursor end);
