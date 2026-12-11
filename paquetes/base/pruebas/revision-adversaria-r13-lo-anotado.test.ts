@@ -75,6 +75,9 @@ describe("RF-TAL-25: resolver_revision mira el rol otra vez con el candado tomad
   // compara con now(), que sigue siendo t0: el rol todavía rige y decide.
   // Aquí se reproduce en una sola transacción: vigente_hasta queda en un
   // instante posterior al inicio de la transacción y anterior a la llamada.
+  // Se cierra la vigencia del rol en el catálogo y no la fila de la persona: esa
+  // es del piso y, con una cuenta abierta en la misma transacción, la base no deja
+  // cambiarla (proteger_el_piso). En la base real la cierra otra transacción.
   it("RF-TAL-25: si mientras esperaba el candado se cerró la vigencia de su rol, no decide", async () => {
     await db.exec("begin");
     try {
@@ -86,8 +89,7 @@ describe("RF-TAL-25: resolver_revision mira el rol otra vez con el candado tomad
       ]);
       await comoSuperusuario(db);
       await db.query(
-        "update control.equipo_coddvisor set vigente_hasta = clock_timestamp() where cuenta_id = $1",
-        [lucia.cuenta],
+        "update control.rol_del_equipo set vigente_hasta = clock_timestamp() where codigo = 'revisor'",
       );
       await db.query("select pg_sleep(0.02)");
       await comoRol(db, "coddvisor_app");

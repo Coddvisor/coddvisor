@@ -1266,6 +1266,16 @@ nada de ellas: solo las puertas. Su porqué está en
 `../talento/rondas/r13-el-panel-del-equipo/plan.md`. Pendiente de la aprobación
 de un administrador.
 
+Con el acceso entre sistemas del equipo (11-dic-2026) entra a la lista de
+control `control.sistema_del_equipo`: los sistemas de Coddvisor donde una
+persona del equipo puede tener un rol (Talento y el sistema). Es del plano de
+control porque no es de ningún negocio, y porque `control.equipo_coddvisor` y
+`control.rol_del_equipo` apuntan a ella con una clave foránea, y la regla de
+fronteras (RF-TAL-10) no deja que una tabla de `control` apunte a una de
+`identidad`. La aplicación no lee nada de ella: solo las puertas. Su porqué está
+en `../funciones/2026-12-10-acceso-entre-sistemas/plan.md`. Pendiente de la
+aprobación de un administrador.
+
 Con R3 de Talento (7-dic-2026) entran a la lista de control
 `control.postulacion_vista` (cada lectura de una postulación por un negocio,
 que solo se anexa y cuenta las lecturas del día), `control.olvido` (el resumen
