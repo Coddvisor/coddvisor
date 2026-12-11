@@ -314,7 +314,7 @@ describe("RF-NEG-12: sin cadenas y sin contradicciones en el catálogo del equip
     assert.deepEqual(r.rows, []);
   });
 
-  it("RF-NEG-12: las puertas leen del equipo solo las columnas que usan (BD-14): identidad el sistema, nadie el origen ni el pedido", async () => {
+  it("RF-NEG-12: las puertas leen del equipo solo las columnas que usan (BD-14): identidad el sistema, el origen y el pedido; empleo ninguna de ellas", async () => {
     const lee = async (rol: string, columna: string) =>
       (
         await db.query<{ p: boolean }>(
@@ -322,15 +322,19 @@ describe("RF-NEG-12: sin cadenas y sin contradicciones en el catálogo del equip
           [rol, columna],
         )
       ).rows[0]?.p;
-    for (const rol of ["coddvisor_puertas_identidad", "coddvisor_puertas_empleo"]) {
-      for (const columna of ["origen", "pedido_id"]) {
-        assert.isFalse(await lee(rol, columna), `${rol} lee ${columna}`);
-      }
-      assert.isTrue(await lee(rol, "cuenta_id"), `${rol} ya no lee cuenta_id`);
+    assert.isTrue(
+      await lee("coddvisor_puertas_identidad", "cuenta_id"),
+      "identidad ya no lee cuenta_id",
+    );
+    assert.isTrue(await lee("coddvisor_puertas_empleo", "cuenta_id"), "empleo ya no lee cuenta_id");
+    // Las puertas de identidad (T7 y T8) leen el sistema, el origen y el pedido de cada acceso.
+    for (const columna of ["sistema", "origen", "pedido_id"]) {
+      assert.isTrue(
+        await lee("coddvisor_puertas_identidad", columna),
+        `identidad no lee ${columna}`,
+      );
+      assert.isFalse(await lee("coddvisor_puertas_empleo", columna), `empleo lee ${columna}`);
     }
-    // El portero con sistema (T7): identidad lee el sistema de cada acceso; empleo no.
-    assert.isTrue(await lee("coddvisor_puertas_identidad", "sistema"));
-    assert.isFalse(await lee("coddvisor_puertas_empleo", "sistema"));
   });
 
   it("RF-NEG-12: el comentario de la tabla del equipo no dice que solo leen la cola de Talento", async () => {

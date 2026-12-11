@@ -21,8 +21,8 @@ Cada tarea empieza por la prueba que falla.
   Hecho cuando: la prueba «cada regla se lee de la tabla y una ausente da error» pasa. (hecha por FE, 2026-12-11)
 - [x] T7 Portero del equipo con sistema: `portero.abrir_equipo_de` y el contexto firmado. Necesita: T2. Cumple: RF-NEG-12, RF-TAL-06.
   Hecho cuando: las pruebas «el sistema firmado no se copia de otra transacción» y «un acceso a otro sistema no abre la cola» pasan. (hecha por FE, 2026-12-11)
-- [ ] T8 Puerta `pedir_acceso`: origen firmado, sin cadenas, tope, espera tras rechazo, vencimiento y persona sin cuenta o sin acceso en el origen. Necesita: T4, T5, T6, T7. Cumple: RF-NEG-12.
-  Hecho cuando: las pruebas de esos casos pasan, incluida «un acceso por pedido no puede pedir un tercer sistema».
+- [x] T8 Puerta `pedir_acceso`: origen firmado, sin cadenas, tope, espera tras rechazo, vencimiento y persona sin cuenta o sin acceso en el origen. Necesita: T4, T5, T6, T7. Cumple: RF-NEG-12.
+  Hecho cuando: las pruebas de esos casos pasan, incluida «un acceso por pedido no puede pedir un tercer sistema». (hecha por FE, 2026-12-11)
 - [ ] T9 Puerta `decidir_pedido`: la parte «accesos» de `equipo_puede`, segundo paso y rol ofrecible. Necesita: T8. Cumple: RF-NEG-12.
   Hecho cuando: las pruebas «sin segundo paso no se acepta», «el rol es el elegido» y «un rol no ofrecible, como administra, se rechaza» pasan.
 - [ ] T10 Puerta `responder_pedido`: aceptación de la persona, con su segundo paso o la anotación de su app. Necesita: T9. Cumple: RF-NEG-12.

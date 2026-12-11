@@ -85,7 +85,7 @@ CREATE INDEX anotacion_del_equipo_sistema ON control.anotacion_del_equipo USING 
 CREATE TRIGGER sin_borrar BEFORE DELETE ON control.anotacion_del_equipo FOR EACH ROW EXECUTE FUNCTION nucleo.rechazar_borrado();
 CREATE TRIGGER sin_vaciar BEFORE TRUNCATE ON control.anotacion_del_equipo FOR EACH STATEMENT EXECUTE FUNCTION nucleo.rechazar_borrado();
 CREATE TRIGGER solo_vacia_la_persona BEFORE INSERT OR UPDATE ON control.anotacion_del_equipo FOR EACH ROW EXECUTE FUNCTION identidad.anotacion_solo_vacia_la_persona();
--- permisos: solo su dueño
+-- permisos de coddvisor_puertas_identidad: INSERT
 
 -- tabla control.aviso_publicado_de (clase control; seguridad por fila: no): De qué negocio es cada aviso público. La escribe la primera vez que se expone y no cambia. Solo la leen las puertas de empleo.
 create table control.aviso_publicado_de (
@@ -157,6 +157,9 @@ CREATE TRIGGER sin_vaciar BEFORE TRUNCATE ON control.cuenta FOR EACH STATEMENT E
 -- permisos de coddvisor_puertas_identidad: SELECT, UPDATE
 -- permisos de coddvisor_puertas_empleo sobre estado: SELECT
 -- permisos de coddvisor_puertas_empleo sobre id: SELECT
+-- permisos de coddvisor_puertas_identidad sobre estado: SELECT
+-- permisos de coddvisor_puertas_identidad sobre id: SELECT
+-- permisos de coddvisor_puertas_identidad sobre situacion: SELECT
 -- permisos de coddvisor_puertas_nucleo sobre estado: SELECT
 -- permisos de coddvisor_puertas_nucleo sobre id: SELECT
 -- permisos de coddvisor_puertas_nucleo sobre situacion: SELECT
@@ -223,6 +226,8 @@ CREATE TRIGGER un_rol_vigente_del_equipo BEFORE INSERT OR UPDATE OF cuenta_id, s
 -- permisos de coddvisor_puertas_identidad sobre id: SELECT
 -- permisos de coddvisor_puertas_identidad sobre intentos_del_segundo_paso: SELECT
 -- permisos de coddvisor_puertas_identidad sobre minutos_de_bloqueo: SELECT
+-- permisos de coddvisor_puertas_identidad sobre origen: SELECT
+-- permisos de coddvisor_puertas_identidad sobre pedido_id: SELECT
 -- permisos de coddvisor_puertas_identidad sobre rol_del_equipo: SELECT
 -- permisos de coddvisor_puertas_identidad sobre sistema: SELECT
 -- permisos de coddvisor_puertas_identidad sobre vigente_desde: SELECT
@@ -366,7 +371,12 @@ CREATE UNIQUE INDEX operacion_del_equipo_unica ON control.operacion_del_equipo U
 CREATE TRIGGER sin_borrar BEFORE DELETE ON control.operacion_del_equipo FOR EACH ROW EXECUTE FUNCTION nucleo.rechazar_borrado();
 CREATE TRIGGER sin_vaciar BEFORE TRUNCATE ON control.operacion_del_equipo FOR EACH STATEMENT EXECUTE FUNCTION nucleo.rechazar_borrado();
 CREATE TRIGGER solo_vacia_la_cuenta BEFORE INSERT OR UPDATE ON control.operacion_del_equipo FOR EACH ROW EXECUTE FUNCTION identidad.operacion_solo_vacia_la_cuenta();
--- permisos: solo su dueño
+-- permisos de coddvisor_puertas_identidad: INSERT
+-- permisos de coddvisor_puertas_identidad sobre cuenta_id: SELECT
+-- permisos de coddvisor_puertas_identidad sobre huella: SELECT
+-- permisos de coddvisor_puertas_identidad sobre op_id: SELECT
+-- permisos de coddvisor_puertas_identidad sobre resultado: SELECT
+-- permisos de coddvisor_puertas_identidad sobre tipo: SELECT
 
 -- tabla control.parte_del_rol_del_equipo (clase control; seguridad por fila: no): Qué parte del panel del equipo ve cada rol, con fecha: cifras, cola o quienes. El código pregunta por la parte, nunca por el nombre del rol.
 create table control.parte_del_rol_del_equipo (
@@ -454,7 +464,8 @@ CREATE TRIGGER ciclo BEFORE INSERT OR UPDATE ON control.pedido_de_acceso FOR EAC
 CREATE TRIGGER sello BEFORE INSERT OR UPDATE ON control.pedido_de_acceso FOR EACH ROW EXECUTE FUNCTION nucleo.sellar_fila_de_control();
 CREATE TRIGGER sin_borrar BEFORE DELETE ON control.pedido_de_acceso FOR EACH ROW EXECUTE FUNCTION nucleo.rechazar_borrado();
 CREATE TRIGGER sin_vaciar BEFORE TRUNCATE ON control.pedido_de_acceso FOR EACH STATEMENT EXECUTE FUNCTION nucleo.rechazar_borrado();
--- permisos: solo su dueño
+-- permisos de coddvisor_puertas_identidad: INSERT, SELECT
+-- permisos de coddvisor_puertas_identidad sobre situacion: UPDATE
 
 -- tabla control.postulacion_vista (clase control; seguridad por fila: no): Cada lectura de una postulación por un negocio: quién, cuándo, por qué puerta y si gastó una lectura del día (RF-TAL-10). La escribe la puerta antes de entregar. Se anexa, y lo único que se edita es vaciar la postulación al olvidar a la persona: la lectura sigue contada. Lleva sus sellos (BD-09).
 create table control.postulacion_vista (
@@ -683,6 +694,8 @@ CREATE TRIGGER sin_vaciar BEFORE TRUNCATE ON control.rol_del_equipo FOR EACH STA
 -- permisos: solo su dueño
 -- permisos de coddvisor_puertas_identidad sobre codigo: SELECT
 -- permisos de coddvisor_puertas_identidad sobre estado: SELECT
+-- permisos de coddvisor_puertas_identidad sobre ofrecible_por_pedido: SELECT
+-- permisos de coddvisor_puertas_identidad sobre sistema: SELECT
 -- permisos de coddvisor_puertas_identidad sobre vigente_desde: SELECT
 -- permisos de coddvisor_puertas_identidad sobre vigente_hasta: SELECT
 
@@ -1035,7 +1048,7 @@ begin
   end if;
   -- El rol de origen solo informa, y es del sistema desde donde se pidió.
   if new.rol_de_origen is not null and (tg_op = 'INSERT' or new.rol_de_origen is distinct from old.rol_de_origen) then
-    select r.sistema into v_rol from control.rol_del_equipo r where r.codigo = new.rol_de_origen for share;
+    select r.sistema into v_rol from control.rol_del_equipo r where r.codigo = new.rol_de_origen;
     if not found or v_rol.sistema <> new.sistema_origen then
       raise exception 'El rol de origen % no es del sistema %', new.rol_de_origen, new.sistema_origen using errcode = '23514';
     end if;
