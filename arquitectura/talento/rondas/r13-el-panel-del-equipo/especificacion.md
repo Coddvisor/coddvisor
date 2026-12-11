@@ -170,3 +170,9 @@ Ninguna: se aclararon el 10-dic-2026.
 - A los 2 años, ¿a qué se le quita el nombre? Al registro y a quien resolvió
   cada caso, para que el nombre no quede en ningún lado. FE, 2026-12-11 (al
   planear).
+- ¿Dónde viven los roles del equipo? En el plano de control, junto a la
+  lista del equipo, porque son datos de Coddvisor y no de un negocio. Al
+  implementar, el plan los ponía en `identidad`, y la regla de fronteras de
+  RF-TAL-10 no deja que `control.equipo_coddvisor` les apunte. Lo que hace
+  la ronda no cambia; cambian el plan (decisión 3) y la tarea T2. FE,
+  2026-12-11 (al implementar, en modo cambio).
