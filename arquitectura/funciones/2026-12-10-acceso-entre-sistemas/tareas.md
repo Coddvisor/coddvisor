@@ -13,12 +13,12 @@ Cada tarea empieza por la prueba que falla.
   Hecho cuando: la prueba «el piso queda marcado, las filas de hoy valen y solo cifras y revisa se ofrecen por pedido» pasa, con `migraciones.candado.json` y `foto/` al día. (hecha por FE, 2026-12-11)
 - [x] T3 Disparador que protege el piso. Necesita: T2. Cumple: RF-TAL-06.
   Hecho cuando: la prueba «un cambio directo a una fila del piso se rechaza, y un alta de piso con una cuenta abierta también» pasa. (hecha por FE, 2026-12-11)
-- [ ] T4 Tabla de pedidos y su ciclo de `situacion`, con sus índices. Necesita: T2. Cumple: RF-NEG-12.
-  Hecho cuando: las pruebas «un solo pedido abierto por persona y destino» y «el origen es distinto del destino» pasan.
-- [ ] T5 Anotaciones del equipo (libro) y operaciones repetibles. Necesita: T2. Cumple: RF-NEG-12.
-  Hecho cuando: las pruebas «una anotación no se edita ni se borra» y «el mismo número de operación dos veces deja uno» pasan.
-- [ ] T6 Las cuatro reglas como datos: vencimiento, tope por día, espera tras rechazo y retención. Necesita: T2. Cumple: RF-NEG-12.
-  Hecho cuando: la prueba «cada regla se lee de la tabla y una ausente da error» pasa.
+- [x] T4 Tabla de pedidos y su ciclo de `situacion`, con sus índices. Necesita: T2. Cumple: RF-NEG-12.
+  Hecho cuando: las pruebas «un solo pedido abierto por persona y destino» y «el origen es distinto del destino» pasan. (hecha por FE, 2026-12-11)
+- [x] T5 Anotaciones del equipo (libro) y operaciones repetibles. Necesita: T2. Cumple: RF-NEG-12.
+  Hecho cuando: las pruebas «una anotación no se edita ni se borra» y «el mismo número de operación dos veces deja uno» pasan. (hecha por FE, 2026-12-11)
+- [x] T6 Las cuatro reglas como datos: vencimiento, tope por día, espera tras rechazo y retención. Necesita: T2. Cumple: RF-NEG-12.
+  Hecho cuando: la prueba «cada regla se lee de la tabla y una ausente da error» pasa. (hecha por FE, 2026-12-11)
 - [ ] T7 Portero del equipo con sistema: `portero.abrir_equipo_de` y el contexto firmado. Necesita: T2. Cumple: RF-NEG-12, RF-TAL-06.
   Hecho cuando: las pruebas «el sistema firmado no se copia de otra transacción» y «un acceso a otro sistema no abre la cola» pasan.
 - [ ] T8 Puerta `pedir_acceso`: origen firmado, sin cadenas, tope, espera tras rechazo, vencimiento y persona sin cuenta o sin acceso en el origen. Necesita: T4, T5, T6, T7. Cumple: RF-NEG-12.

@@ -14,6 +14,7 @@ import {
   cuentaDePrueba,
   enTransaccion,
 } from "./apoyo.ts";
+import { pedidoDePrueba } from "./acceso.ts";
 import { enEquipo, equipo, sembrarTalento } from "./talento.ts";
 
 describe("RF-NEG-12: el sistema de cada rol y de cada persona del equipo", () => {
@@ -231,24 +232,28 @@ describe("RF-NEG-12: sin cadenas y sin contradicciones en el catálogo del equip
     await db.close();
   });
 
-  const pedido = (cuenta: string, rol: string) =>
-    db.query(
-      "insert into control.equipo_coddvisor (id, cuenta_id, rol_del_equipo, vigente_desde, sistema, origen, pedido_id) values (gen_random_uuid(), $1, $2, now() - interval '1 hour', 'talento', 'pedido', gen_random_uuid())",
-      [cuenta, rol],
+  /** Un acceso que da un pedido: primero el pedido, que la fila del equipo nombra. */
+  const pedido = async (cuenta: string, rol: string) => {
+    const p = await pedidoDePrueba(db, { cuenta });
+    return db.query(
+      "insert into control.equipo_coddvisor (id, cuenta_id, rol_del_equipo, vigente_desde, sistema, origen, pedido_id) values (gen_random_uuid(), $1, $2, now() - interval '1 hour', 'talento', 'pedido', $3)",
+      [cuenta, rol, p.id],
     );
+  };
 
   it("RF-NEG-12: sin cadenas, un pedido da un rol que se ofrece por pedido y no administrador (23514)", async () => {
     await enTransaccion(db, async () => {
       const cuenta = await cuentaDePrueba(db);
+      const p = await pedidoDePrueba(db, { cuenta });
       assert.equal(
         await codigoDeError(
           db,
-          "insert into control.equipo_coddvisor (id, cuenta_id, rol_del_equipo, vigente_desde, sistema, origen, pedido_id) values (gen_random_uuid(), $1, 'administrador', now() - interval '1 hour', 'talento', 'pedido', gen_random_uuid())",
-          [cuenta],
+          "insert into control.equipo_coddvisor (id, cuenta_id, rol_del_equipo, vigente_desde, sistema, origen, pedido_id) values (gen_random_uuid(), $1, 'administrador', now() - interval '1 hour', 'talento', 'pedido', $2)",
+          [cuenta, p.id],
         ),
         "23514",
       );
-      await pedido(cuenta, "revisor");
+      await pedido(await cuentaDePrueba(db), "revisor");
     });
   });
 
@@ -256,7 +261,7 @@ describe("RF-NEG-12: sin cadenas y sin contradicciones en el catálogo del equip
     await enTransaccion(db, async () => {
       const una = await cuentaDePrueba(db);
       const otra = await cuentaDePrueba(db);
-      const id = (await db.query<{ id: string }>("select gen_random_uuid() as id")).rows[0]?.id;
+      const id = (await pedidoDePrueba(db)).id;
       const insertar = (cuenta: string) =>
         codigoDeError(
           db,

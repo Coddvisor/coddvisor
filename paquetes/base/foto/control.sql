@@ -59,6 +59,34 @@ CREATE TRIGGER sin_vaciar BEFORE TRUNCATE ON control.alta_permitida FOR EACH STA
 -- permisos de coddvisor_autenticacion: SELECT
 -- permisos de coddvisor_puertas_identidad: INSERT, SELECT, UPDATE
 
+-- tabla control.anotacion_del_equipo (clase control; seguridad por fila: no): Cada pedido, decisión, respuesta, vencimiento y suspensión de un acceso del equipo entre sistemas: quién, a quién, dónde y cuándo (RF-NEG-12). Solo se anexa y solo lleva identificadores.
+create table control.anotacion_del_equipo (
+  id uuid not null,  -- UUIDv7.
+  tipo text not null,  -- Qué pasó: pedido, decision_destino, respuesta_persona, vencio o suspension.
+  actor_id uuid not null,  -- Quién lo hizo.
+  cuenta_id uuid not null,  -- A quién se refiere: la persona del equipo cuyo acceso cambió.
+  sistema text not null,  -- En qué sistema.
+  pedido_id uuid,  -- El pedido, cuando hubo uno. Vacío en una suspensión.
+  creado_en timestamp with time zone not null default now(),  -- Cuándo pasó.
+  estado text not null default 'activo'::text  -- activo: se muestra y cuenta en los reportes. inactivo: se muestra y no cuenta. eliminado: no se muestra. La fila nunca se borra.
+);
+-- regla anotacion_del_equipo_actor_fkey: FOREIGN KEY (actor_id) REFERENCES control.cuenta(id) ON DELETE RESTRICT
+-- regla anotacion_del_equipo_cuenta_fkey: FOREIGN KEY (cuenta_id) REFERENCES control.cuenta(id) ON DELETE RESTRICT
+-- regla anotacion_del_equipo_estado_valido: CHECK ((estado = ANY (ARRAY['activo'::text, 'inactivo'::text, 'eliminado'::text])))
+-- regla anotacion_del_equipo_pedido_fkey: FOREIGN KEY (pedido_id) REFERENCES control.pedido_de_acceso(id) ON DELETE RESTRICT
+-- regla anotacion_del_equipo_pkey: PRIMARY KEY (id)
+-- regla anotacion_del_equipo_sistema_fkey: FOREIGN KEY (sistema) REFERENCES control.sistema_del_equipo(codigo) ON DELETE RESTRICT
+-- regla anotacion_del_equipo_tipo_valido: CHECK ((tipo = ANY (ARRAY['pedido'::text, 'decision_destino'::text, 'respuesta_persona'::text, 'vencio'::text, 'suspension'::text])))
+CREATE INDEX anotacion_del_equipo_actor ON control.anotacion_del_equipo USING btree (actor_id);
+CREATE INDEX anotacion_del_equipo_cuenta ON control.anotacion_del_equipo USING btree (cuenta_id);
+CREATE INDEX anotacion_del_equipo_pedido ON control.anotacion_del_equipo USING btree (pedido_id) WHERE (pedido_id IS NOT NULL);
+CREATE UNIQUE INDEX anotacion_del_equipo_pkey ON control.anotacion_del_equipo USING btree (id);
+CREATE INDEX anotacion_del_equipo_sistema ON control.anotacion_del_equipo USING btree (sistema);
+CREATE TRIGGER inmutable BEFORE UPDATE ON control.anotacion_del_equipo FOR EACH ROW EXECUTE FUNCTION nucleo.rechazar_cambio_en_libro();
+CREATE TRIGGER sin_borrar BEFORE DELETE ON control.anotacion_del_equipo FOR EACH ROW EXECUTE FUNCTION nucleo.rechazar_borrado();
+CREATE TRIGGER sin_vaciar BEFORE TRUNCATE ON control.anotacion_del_equipo FOR EACH STATEMENT EXECUTE FUNCTION nucleo.rechazar_borrado();
+-- permisos: solo su dueño
+
 -- tabla control.aviso_publicado_de (clase control; seguridad por fila: no): De qué negocio es cada aviso público. La escribe la primera vez que se expone y no cambia. Solo la leen las puertas de empleo.
 create table control.aviso_publicado_de (
   aviso_publicado_id uuid not null,  -- El id del aviso público, que es el del aviso.
@@ -157,12 +185,14 @@ create table control.equipo_coddvisor (
 -- regla equipo_coddvisor_intentos_validos: CHECK (((intentos_del_segundo_paso >= 3) AND (intentos_del_segundo_paso <= 10)))
 -- regla equipo_coddvisor_minutos_de_bloqueo_validos: CHECK (((minutos_de_bloqueo >= 1) AND (minutos_de_bloqueo <= 1440)))
 -- regla equipo_coddvisor_origen_valido: CHECK ((origen = ANY (ARRAY['piso'::text, 'pedido'::text])))
+-- regla equipo_coddvisor_pedido_fkey: FOREIGN KEY (pedido_id) REFERENCES control.pedido_de_acceso(id) ON DELETE RESTRICT
 -- regla equipo_coddvisor_pedido_solo_del_pedido: CHECK (((origen = 'pedido'::text) = (pedido_id IS NOT NULL)))
 -- regla equipo_coddvisor_pkey: PRIMARY KEY (id)
 -- regla equipo_coddvisor_rol_fkey: FOREIGN KEY (rol_del_equipo) REFERENCES control.rol_del_equipo(codigo) ON DELETE RESTRICT
 -- regla equipo_coddvisor_sistema_fkey: FOREIGN KEY (sistema) REFERENCES control.sistema_del_equipo(codigo) ON DELETE RESTRICT
 -- regla equipo_coddvisor_vigencia: CHECK (((vigente_hasta IS NULL) OR (vigente_hasta > vigente_desde)))
 CREATE INDEX equipo_coddvisor_cuenta ON control.equipo_coddvisor USING btree (cuenta_id);
+CREATE INDEX equipo_coddvisor_pedido ON control.equipo_coddvisor USING btree (pedido_id) WHERE (pedido_id IS NOT NULL);
 CREATE UNIQUE INDEX equipo_coddvisor_pkey ON control.equipo_coddvisor USING btree (id);
 CREATE INDEX equipo_coddvisor_rol ON control.equipo_coddvisor USING btree (rol_del_equipo);
 CREATE INDEX equipo_coddvisor_sistema ON control.equipo_coddvisor USING btree (sistema);
@@ -313,6 +343,30 @@ CREATE TRIGGER sin_borrar BEFORE DELETE ON control.olvido FOR EACH ROW EXECUTE F
 CREATE TRIGGER sin_vaciar BEFORE TRUNCATE ON control.olvido FOR EACH STATEMENT EXECUTE FUNCTION nucleo.rechazar_borrado();
 -- permisos de coddvisor_puertas_empleo: INSERT, SELECT
 
+-- tabla control.operacion_del_equipo (clase control; seguridad por fila: no): Cada operación de acceso entre sistemas ya hecha, por el número de operación (op_id) de la cuenta: repetirla devuelve lo mismo (RF-NEG-12). Sin datos de personas.
+create table control.operacion_del_equipo (
+  id uuid not null,  -- UUIDv7.
+  cuenta_id uuid not null,  -- La cuenta que hizo la operación.
+  op_id uuid not null,  -- El número de la operación, que manda el cliente.
+  tipo text not null,  -- Qué operación fue: pedir, decidir, responder o suspender.
+  huella text not null,  -- Un resumen sha256 de lo pedido. Con otros datos y el mismo número, la operación se rechaza.
+  resultado jsonb not null,  -- Lo que respondió, solo con identificadores.
+  creado_en timestamp with time zone not null default now(),  -- Cuándo se hizo.
+  estado text not null default 'activo'::text  -- activo: se muestra y cuenta en los reportes. inactivo: se muestra y no cuenta. eliminado: no se muestra. La fila nunca se borra.
+);
+-- regla operacion_del_equipo_cuenta_fkey: FOREIGN KEY (cuenta_id) REFERENCES control.cuenta(id) ON DELETE RESTRICT
+-- regla operacion_del_equipo_estado_valido: CHECK ((estado = ANY (ARRAY['activo'::text, 'inactivo'::text, 'eliminado'::text])))
+-- regla operacion_del_equipo_huella_es_resumen: CHECK ((huella ~ '^[0-9a-f]{64}$'::text))
+-- regla operacion_del_equipo_pkey: PRIMARY KEY (id)
+-- regla operacion_del_equipo_tipo_valido: CHECK ((tipo ~ '^[a-z][a-z_]*$'::text))
+-- regla operacion_del_equipo_unica: UNIQUE (cuenta_id, op_id)
+CREATE UNIQUE INDEX operacion_del_equipo_pkey ON control.operacion_del_equipo USING btree (id);
+CREATE UNIQUE INDEX operacion_del_equipo_unica ON control.operacion_del_equipo USING btree (cuenta_id, op_id);
+CREATE TRIGGER inmutable BEFORE UPDATE ON control.operacion_del_equipo FOR EACH ROW EXECUTE FUNCTION nucleo.rechazar_cambio_en_libro();
+CREATE TRIGGER sin_borrar BEFORE DELETE ON control.operacion_del_equipo FOR EACH ROW EXECUTE FUNCTION nucleo.rechazar_borrado();
+CREATE TRIGGER sin_vaciar BEFORE TRUNCATE ON control.operacion_del_equipo FOR EACH STATEMENT EXECUTE FUNCTION nucleo.rechazar_borrado();
+-- permisos: solo su dueño
+
 -- tabla control.parte_del_rol_del_equipo (clase control; seguridad por fila: no): Qué parte del panel del equipo ve cada rol, con fecha: cifras, cola o quienes. El código pregunta por la parte, nunca por el nombre del rol.
 create table control.parte_del_rol_del_equipo (
   rol_codigo text not null,  -- El rol del equipo.
@@ -339,6 +393,59 @@ CREATE TRIGGER sin_vaciar BEFORE TRUNCATE ON control.parte_del_rol_del_equipo FO
 -- permisos de coddvisor_puertas_identidad sobre rol_codigo: SELECT
 -- permisos de coddvisor_puertas_identidad sobre vigente_desde: SELECT
 -- permisos de coddvisor_puertas_identidad sobre vigente_hasta: SELECT
+
+-- tabla control.pedido_de_acceso (clase control; seguridad por fila: no): Un pedido para que una persona del equipo de Coddvisor entre también a otro sistema (RF-NEG-12). El origen lo pone el servidor, y el rol lo elige el destino: el rol de origen solo informa. Su ciclo de vida va en situacion. No es de ningún negocio.
+create table control.pedido_de_acceso (
+  id uuid not null,  -- UUIDv7.
+  cuenta_id uuid not null,  -- La persona del equipo a quien se le pide el acceso.
+  sistema_origen text not null,  -- El sistema desde donde se pide, que pone el servidor y nadie escribe.
+  sistema_destino text not null,  -- El sistema al que se pide entrar. Distinto del origen.
+  pidio_cuenta uuid not null,  -- Quién envió el pedido.
+  rol_de_origen text,  -- El rol que la persona tiene hoy en el sistema de origen. Solo informa: no viaja.
+  rol_dado text,  -- El rol que eligió el destino al aceptar, entre los que se ofrecen por pedido. Vacío mientras el destino no decide.
+  situacion text not null default 'pendiente_destino'::text,  -- En qué va el pedido: pendiente_destino, pendiente_persona, aceptado, rechazado_destino, rechazado_persona, vencido o cerrado.
+  vence_en timestamp with time zone not null,  -- Cuándo vence si nadie lo atiende. Lo fija la regla de vencimiento.
+  decidio_por uuid,  -- Quién del destino lo aceptó o lo rechazó.
+  decidio_en timestamp with time zone,  -- Cuándo decidió el destino.
+  persona_respondio_en timestamp with time zone,  -- Cuándo respondió la persona.
+  rechazado_en timestamp with time zone,  -- Cuándo se rechazó, por el destino o por la persona. Cuenta la espera para volver a pedir.
+  acceso_id uuid,  -- La fila del equipo que dio este pedido, cuando se aceptó por las dos partes.
+  creado_en timestamp with time zone not null,  -- Cuándo se pidió.
+  creado_por uuid,  -- Quién lo creó, sellado por la base.
+  actualizado_en timestamp with time zone not null,  -- Cuándo cambió por última vez.
+  actualizado_por uuid,  -- Quién lo cambió por última vez, sellado por la base.
+  version integer not null,  -- Sube con cada cambio.
+  estado text not null default 'activo'::text  -- activo: se muestra y cuenta en los reportes. inactivo: se muestra y no cuenta. eliminado: no se muestra. La fila nunca se borra.
+);
+-- regla pedido_de_acceso_acceso_fkey: FOREIGN KEY (acceso_id) REFERENCES control.equipo_coddvisor(id) ON DELETE RESTRICT
+-- regla pedido_de_acceso_aceptado_con_rol_y_acceso: CHECK (((situacion <> 'aceptado'::text) OR ((rol_dado IS NOT NULL) AND (acceso_id IS NOT NULL))))
+-- regla pedido_de_acceso_actualizado_por_fkey: FOREIGN KEY (actualizado_por) REFERENCES control.cuenta(id) ON DELETE RESTRICT
+-- regla pedido_de_acceso_creado_por_fkey: FOREIGN KEY (creado_por) REFERENCES control.cuenta(id) ON DELETE RESTRICT
+-- regla pedido_de_acceso_cuenta_fkey: FOREIGN KEY (cuenta_id) REFERENCES control.cuenta(id) ON DELETE RESTRICT
+-- regla pedido_de_acceso_decidio_fkey: FOREIGN KEY (decidio_por) REFERENCES control.cuenta(id) ON DELETE RESTRICT
+-- regla pedido_de_acceso_destino_fkey: FOREIGN KEY (sistema_destino) REFERENCES control.sistema_del_equipo(codigo) ON DELETE RESTRICT
+-- regla pedido_de_acceso_estado_valido: CHECK ((estado = ANY (ARRAY['activo'::text, 'inactivo'::text, 'eliminado'::text])))
+-- regla pedido_de_acceso_origen_distinto: CHECK ((sistema_origen <> sistema_destino))
+-- regla pedido_de_acceso_origen_fkey: FOREIGN KEY (sistema_origen) REFERENCES control.sistema_del_equipo(codigo) ON DELETE RESTRICT
+-- regla pedido_de_acceso_pidio_fkey: FOREIGN KEY (pidio_cuenta) REFERENCES control.cuenta(id) ON DELETE RESTRICT
+-- regla pedido_de_acceso_pkey: PRIMARY KEY (id)
+-- regla pedido_de_acceso_rol_dado_fkey: FOREIGN KEY (rol_dado) REFERENCES control.rol_del_equipo(codigo) ON DELETE RESTRICT
+-- regla pedido_de_acceso_rol_de_origen_fkey: FOREIGN KEY (rol_de_origen) REFERENCES control.rol_del_equipo(codigo) ON DELETE RESTRICT
+-- regla pedido_de_acceso_sin_rol_mientras_espera: CHECK (((situacion <> 'pendiente_destino'::text) OR (rol_dado IS NULL)))
+-- regla pedido_de_acceso_situacion_valida: CHECK ((situacion = ANY (ARRAY['pendiente_destino'::text, 'pendiente_persona'::text, 'aceptado'::text, 'rechazado_destino'::text, 'rechazado_persona'::text, 'vencido'::text, 'cerrado'::text])))
+CREATE INDEX pedido_de_acceso_acceso ON control.pedido_de_acceso USING btree (acceso_id) WHERE (acceso_id IS NOT NULL);
+CREATE INDEX pedido_de_acceso_decidio ON control.pedido_de_acceso USING btree (decidio_por) WHERE (decidio_por IS NOT NULL);
+CREATE INDEX pedido_de_acceso_destino ON control.pedido_de_acceso USING btree (sistema_destino);
+CREATE INDEX pedido_de_acceso_origen_creado ON control.pedido_de_acceso USING btree (sistema_origen, creado_en);
+CREATE INDEX pedido_de_acceso_pidio ON control.pedido_de_acceso USING btree (pidio_cuenta);
+CREATE UNIQUE INDEX pedido_de_acceso_pkey ON control.pedido_de_acceso USING btree (id);
+CREATE INDEX pedido_de_acceso_rol_dado ON control.pedido_de_acceso USING btree (rol_dado) WHERE (rol_dado IS NOT NULL);
+CREATE INDEX pedido_de_acceso_rol_de_origen ON control.pedido_de_acceso USING btree (rol_de_origen) WHERE (rol_de_origen IS NOT NULL);
+CREATE UNIQUE INDEX pedido_de_acceso_un_pedido_abierto ON control.pedido_de_acceso USING btree (cuenta_id, sistema_destino) WHERE (situacion = ANY (ARRAY['pendiente_destino'::text, 'pendiente_persona'::text]));
+CREATE TRIGGER sello BEFORE INSERT OR UPDATE ON control.pedido_de_acceso FOR EACH ROW EXECUTE FUNCTION nucleo.sellar_fila_de_control();
+CREATE TRIGGER sin_borrar BEFORE DELETE ON control.pedido_de_acceso FOR EACH ROW EXECUTE FUNCTION nucleo.rechazar_borrado();
+CREATE TRIGGER sin_vaciar BEFORE TRUNCATE ON control.pedido_de_acceso FOR EACH STATEMENT EXECUTE FUNCTION nucleo.rechazar_borrado();
+-- permisos: solo su dueño
 
 -- tabla control.postulacion_vista (clase control; seguridad por fila: no): Cada lectura de una postulación por un negocio: quién, cuándo, por qué puerta y si gastó una lectura del día (RF-TAL-10). La escribe la puerta antes de entregar. Se anexa, y lo único que se edita es vaciar la postulación al olvidar a la persona: la lectura sigue contada. Lleva sus sellos (BD-09).
 create table control.postulacion_vista (
