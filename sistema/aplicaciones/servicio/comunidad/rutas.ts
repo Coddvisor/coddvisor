@@ -27,7 +27,7 @@
 import type { Firmador } from "#modulos/identidad";
 import {
   buscar, casos, leerCursorDeLaVista, leerHilo, leerVista, LIMITES_DE_LA_COMUNIDAD, listarEspacios, listarHilos, listarParaElMapa, permiteLeer,
-  presentaciones, sacarUnaDeLaTanda, espaciosDeCadaPerfil, type Autor, type Espacio, type HiloEnLista, type RespuestaLeida, type Vista,
+  presentaciones, sacarUnaDeLaTanda, espaciosDeCadaPerfil, zonaDelPais, type Autor, type Espacio, type HiloEnLista, type RespuestaLeida, type Vista,
 } from "#modulos/comunidad";
 import type { Transaccion } from "#nucleo";
 import { prestar, type Repartidor } from "../base/conexion.ts";
@@ -206,6 +206,12 @@ export function crearLaComunidad(opciones: OpcionesDeLaComunidad): AtenderLaComu
   const reloj = opciones.reloj ?? Date.now;
   const anotar = (error: unknown): void => { opciones.anotarFallo?.(error); };
   let proximaTandaMs = 0;
+  /**
+   * La zona horaria del país, con la que las páginas cuentan hoy y ayer (EX-19).
+   * Se lee de la base una vez por copia, con la primera página abierta, como lo
+   * demás del contexto sale de la configuración: un país no cambia de zona.
+   */
+  let zona: string | null = null;
 
   /** La copia de las guías, entera: la responde cuando termina. Solo con POST; sin la base del sitio, no existe. */
   async function copia(pedido: Request): Promise<Response> {
@@ -329,6 +335,7 @@ export function crearLaComunidad(opciones: OpcionesDeLaComunidad): AtenderLaComu
       return { estado: 200, cuerpo: mapaDelSitio(origen, lo), tipo: "xml", guardar: true };
     }
     if (!abierta) return CERRADA;
+    zona ??= await zonaDelPais(t, pais);
     switch (ruta.es) {
       case "inicio": return await inicio(t, url);
       case "espacios": return await espacios(t);
@@ -341,7 +348,7 @@ export function crearLaComunidad(opciones: OpcionesDeLaComunidad): AtenderLaComu
   return async (pedido) => {
     const url = new URL(pedido.url);
     const camino = url.pathname.slice(PREFIJO_DE_LA_COMUNIDAD.length) || CAMINOS.inicio;
-    const contexto = (): Contexto => ({ textos, idioma, ahoraMs: reloj(), origen, sitio });
+    const contexto = (): Contexto => ({ textos, idioma, ahoraMs: reloj(), zona, origen, sitio });
     const comoHtml = (p: Pagina): Respuesta => ({ estado: p.estado, cuerpo: p.pagina(contexto()).seguro, tipo: "html", guardar: p.guardar });
     if (camino === CAMINO_DE_LA_COPIA) return await copia(pedido);
     // HEAD responde lo mismo que GET, sin el cuerpo (RFC 9110): lo piden quienes revisan si un enlace sirve.
