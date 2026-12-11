@@ -522,14 +522,18 @@ negocio. Un trabajo de menos de 7 días se cuenta en días, no en «1 semanas».
 La propuesta
 [talento-verificacion-gratuita.md](../../arquitectura/talento/propuestas/talento-verificacion-gratuita.md)
 suma pruebas gratuitas encima de los cuatro filtros. Decidido el 10-dic-2026: la
-Ficha RUC es obligatoria, con un mes de plazo; la firma con DNI electrónico es
-opcional; y sin RUC hacen falta dos señales, al menos una del equipo.
-Los datos usan la clave `v13`: quien abrió antes el prototipo empieza de nuevo.
+firma con DNI electrónico es opcional, y sin RUC hacen falta dos señales, al
+menos una del equipo. La Ficha RUC fue obligatoria, con un mes de plazo, del 10
+al 11-dic-2026; desde el 11-dic-2026 vuelve a ser opcional, sin plazo ni avisos
+pausados, y lo que pide de seguridad queda en RNF-SEG-07. Con
+`obligatoria: true` en `datos.js` vuelve el plazo, por si se retoma la ronda
+R14. Los datos usan la clave `v15`: quien abrió antes el prototipo empieza de
+nuevo.
 
-38. **La Ficha RUC.** «Ver como: Rosa». El inicio del negocio le pide «Envíe
-    su Ficha RUC de SUNAT»: es obligatoria y le quedan 25 días. En «Mi
-    negocio», «Verificación del negocio» dice hasta cuándo, con los pasos y una
-    dirección de correo de un solo uso. «Prototipo: llegó la Ficha de otro
+38. **La Ficha RUC.** «Ver como: Rosa». En «Mi negocio», «Verificación del
+    negocio» le ofrece «Sume la Ficha RUC de SUNAT», gratis y opcional, con
+    los pasos y una dirección de correo de un solo uso. El inicio no se la
+    exige. «Prototipo: llegó la Ficha de otro
     RUC» no cambia nada. «Prototipo: llegó la Ficha firmada» cambia la
     insignia a «Ficha RUC enviada desde SUNAT», y la suma a «Qué revisó
     Coddvisor» con su fecha.
@@ -550,12 +554,10 @@ Los datos usan la clave `v13`: quien abrió antes el prototipo empieza de nuevo.
 41. **Las frases del robo de identidad.** Un mensaje que pide «foto del DNI»,
     «selfie» o «clave SOL» levanta la alerta de estafa, igual que uno que
     pide plata.
-42. **El plazo vence.** «Empezar de cero», «Ver como: Rosa» y pulse «+5 días»
-    cinco veces (o hasta pasar el 25.º día). Su aviso abierto pasa a
-    «Pausado»: no sale en la lista y su página dice que ya no recibe
-    postulaciones. Rosa no puede publicar, renovar ni corregir, y Mi negocio
-    le dice por qué. Al pulsar «Prototipo: llegó la Ficha firmada», el aviso
-    vuelve, si todavía no venció.
+42. **Sin plazo.** «Empezar de cero», «Ver como: Rosa» y pulse «+5 días»
+    seis veces. Su aviso sigue abierto y Rosa publica sin la Ficha: desde el
+    11-dic-2026 no hay plazo ni avisos pausados. Con `obligatoria: true`, el
+    aviso pasaba a «Pausado» al día 25 y volvía con la Ficha.
 43. **Un cargo de apoyo con la Ficha.** Entre como un negocio nuevo con RUC
     y elija un cargo de apoyo (por ejemplo, «Administrador»): queda en
     revisión, esperando que el equipo confirme con el titular. Mi negocio le
@@ -566,15 +568,15 @@ Los datos usan la clave `v13`: quien abrió antes el prototipo empieza de nuevo.
     sacadas de los datos, las postulaciones, cuántas recibieron respuesta
     dentro de los 10 días, los negocios verificados y los avisos abiertos y
     pausados. Lo más visto va por tipo de página, nunca por aviso. «Negocios» lista cada negocio con su Ficha
-    RUC: los días que le quedan, si llegó o si espera revisión. No hay botón
-    para alargar el plazo (decidido el 10-dic-2026). Con «+5 días», los
-    plazos bajan y lo vencido dice «avisos pausados».
+    RUC: si llegó, si espera revisión o si no la envió. Desde el 11-dic-2026
+    no hay plazo: no salen los días que quedan ni «Pausados por la Ficha
+    RUC».
 45. **La Ficha que no se revisa sola.** Restaurante Sabores del Norte trae
     una Ficha reenviada que espera al equipo: está en «La cola». «No
     aceptarla» abre la lista de motivos, como la maqueta. Después,
-    en «Negocios», dice el motivo y su plazo vuelve a correr. Como Rosa, en
+    en «Negocios», dice el motivo. Como Rosa, en
     «Mi negocio», «Prototipo: llegó reenviada y no se revisa sola» la deja
-    en revisión: su plazo no corre mientras tanto. Como Diego, «Aceptar la
+    en revisión. Como Diego, «Aceptar la
     Ficha» le pone la insignia y saca el caso de la cola.
 46. **Los roles.** Como Marta, solo hay «Cifras»: la cola dice que no está en
     su rol. Como Diego, no hay «Quién lo ve». Como Lucía, «Quién lo ve»
