@@ -26,7 +26,11 @@ reglas y permisos, y las dos venden sin internet. Solo cambia el aparato. En
 celular y tablet se usa la app, con tiquetera Bluetooth y la cámara para
 escanear. En computadora se usa la web en Chrome o Edge, con impresora y lector
 USB. En el navegador del celular no hay caja: ahí se usa la app. Los cálculos
-viven en el núcleo compartido, nunca en una pantalla.
+viven en el núcleo compartido, nunca en una pantalla. Mientras la app no
+existe, en la ola 1, las demás pantallas de la web, como Gastos y compras, se
+usan también en el navegador del celular, a 375 px; la caja no. (Cambio del
+11-dic-2026, a pedido de FE y pendiente de que lo apruebe un administrador:
+antes, el navegador del celular no tenía ninguna pantalla del sistema.)
 
 **De fábrica.** Nada: no es una regla de la tienda.
 

@@ -2,15 +2,17 @@
 
 Autor: FE
 Fecha: 2026-12-11
-Cumple: RF-CAJ-08, RF-CAJ-10, RNF-POR-03, RNF-DIS-02, RNF-INT-03, RNF-PRI-01, RNF-CFG-01, EX-13, EX-14, EX-29
+Cumple: RF-CAJ-08, RF-CAJ-09, RF-CAJ-10, RF-CON-01, RF-NEG-05, RNF-POR-03, RNF-INT-01, RNF-DIS-02, RNF-INT-03, RNF-PRI-01, RNF-CFG-01, EX-12, EX-13, EX-14, EX-29
+Aprobó: FE, 2026-12-11
 
 ## Para qué
 
 Para que la dueña deje de anotar en el cuaderno lo que paga para su negocio.
-Son dos cosas:
+Son tres cosas:
 
 - **lo que compra para vender**, que es mercadería;
-- **lo que gasta para atender**, como la luz, el alquiler o las bolsas.
+- **lo que gasta para atender**, como la luz o las bolsas;
+- **lo que paga cada mes**, como el alquiler, que el sistema le recuerda.
 
 Con eso sabe cuánto le queda de lo que vende. Es la primera pantalla de trabajo
 de la web (`../2026-12-11-la-web-arranca/especificacion.md`) y sale primero ahí
@@ -27,11 +29,12 @@ pero lo construye la función de la caja.
 
 ## Quién lo usa
 
-- **La dueña:** anota sus compras y sus gastos, los revisa por período y anula
-  lo que anotó por error.
+- **La dueña:** anota sus compras y sus gastos, los revisa por período, anula
+  lo que se anotó por error y maneja lo que se repite cada mes.
+- **El encargado:** hace lo mismo que la dueña.
 - **Su ayudante (vendedor o cajero):** anota un gasto, por ejemplo el mototaxi
-  que trajo la mercadería. No anota compras (RF-NEG-05).
-- **El encargado:** anota compras y gastos, como la dueña.
+  que trajo la mercadería, y ve solo lo que él anotó. No anota compras, no
+  anula y no ve lo que se repite (RF-NEG-05).
 - **El contador:** solo lee.
 
 ## Lo que hace
@@ -95,6 +98,7 @@ Los Andes (arroz, azúcar, aceite y fideos) y S/ 6 de mototaxi en efectivo.
    - **Páginas de 50 filas:** «1 a 50 de 55 pagos», con «Anterior» y
      «Siguiente». Sin fila de total: el total lo dicen las cifras.
    - **Tocar una fila** abre su ficha.
+   - **El ayudante ve solo lo que él anotó**, en la tabla y en las cifras.
    - **Si la tabla no cabe**, la primera columna y el monto quedan fijos y lo
      demás corre de lado.
 5. **Lo vacío enseña** (EX-14).
@@ -113,7 +117,9 @@ Los Andes (arroz, azúcar, aceite y fideos) y S/ 6 de mototaxi en efectivo.
    - No se edita.
    - Si la dirección no lleva a ningún pago: «No encontramos este registro».
 7. **Anular.**
-   - Un pago vigente lleva «Anular la compra» o «Anular el gasto».
+   - Anulan solo la dueña y el encargado, como lo demás que se anula
+     (RF-NEG-05). Para ellos, un pago vigente lleva «Anular la compra» o
+     «Anular el gasto». El ayudante no ve el botón.
    - La ventana dice «Deja de contar en sus reportes. No se borra: queda
      anotado como anulado.» y pide «¿Por qué lo anula?», con el error
      «Escriba el motivo.».
@@ -133,10 +139,24 @@ Los Andes (arroz, azúcar, aceite y fideos) y S/ 6 de mototaxi en efectivo.
      programa.
    - Una categoría desactivada no se ofrece, pero los pagos que la usaron la
      siguen nombrando.
-9. **A quién se le pagó es un dato personal** cuando es una persona
+9. **El asiento de cada pago** (RF-CON-01). Cada pago guarda su asiento
+   contable básico al mismo tiempo, aunque la dueña no lo vea:
+   - un gasto suma a su gasto y sale del medio con que se pagó;
+   - una compra suma a la mercadería y sale del medio con que se pagó.
+   - El asiento cuadra al céntimo. Las cuentas que usa son datos del país, no
+     del programa.
+   - El pago y su asiento se guardan juntos o no se guarda nada (RNF-INT-01).
+   - Anular un pago deja su asiento inverso, enlazado al primero. Ningún
+     asiento se edita ni se borra.
+10. **Sin internet, lo dice.** En esta primera entrega, la web pide conexión
+    para guardar y para anular. Sin internet, el formulario lo dice y guarda
+    lo escrito hasta que vuelva la red: no se pierde nada (EX-12). Anotar sin
+    conexión llega con la sincronización de la web, como dice RF-CAJ-08 desde
+    el 11-dic-2026.
+11. **A quién se le pagó es un dato personal** cuando es una persona
    (RNF-PRI-01). Se guarda aparte del pago, para poder borrarlo sin tocar el
    pago.
-10. **Lo que leen los demás.** Una compra es plata que sale, pero no es un
+12. **Lo que leen los demás.** Una compra es plata que sale, pero no es un
     gasto: la mercadería se vuelve costo cuando se vende (RF-CAJ-10). Lo que
     esta función guarda tiene que alcanzar para que las otras funciones
     cuenten bien:
@@ -145,6 +165,42 @@ Los Andes (arroz, azúcar, aceite y fideos) y S/ 6 de mototaxi en efectivo.
     - la ganancia del mes resta solo los gastos (RF-REP-09);
     - los reportes muestran las compras en su propia pestaña.
     Lo anulado no cuenta en ninguna.
+
+### Lo que se repite cada mes (RF-CAJ-09)
+
+La maqueta publicada todavía no lo muestra. Se arma con sus mismas piezas, en
+la misma pantalla, sin una fila nueva en el menú (EX-22).
+
+Ejemplo: el alquiler de S/ 600 que la dueña paga el día 5 de cada mes por Yape.
+
+1. **Anotarlo una vez.** Al registrar un gasto, la casilla «Se repite cada
+   mes» lo deja guardado para el mismo día de cada mes, con su categoría, su
+   monto, su medio y lo que fue. Solo los gastos se repiten; las compras no.
+   La dueña ve, cambia y quita lo que se repite desde la misma pantalla.
+   - Cambiar el monto, el día o el medio rige desde el siguiente
+     recordatorio. Los gastos ya anotados no cambian.
+   - Quitarlo deja de recordarlo. No se borra, y lo que ya se anotó con él
+     queda.
+2. **El recordatorio.** El día que toca, arriba de la lista aparece «Hoy le
+   toca pagar: Alquiler, S/ 600.00 por Yape», con tres acciones:
+   - **«Ya lo pagué»:** con un toque queda anotado el gasto con esos datos y
+     la fecha de hoy (EX-15);
+   - **«Pagué otra cifra»:** abre el formulario con todo puesto para cambiar
+     el monto o la fecha. Si pagó S/ 650, queda anotado S/ 650 y el mes
+     siguiente recuerda otra vez S/ 600;
+   - **«No lo pagué»:** lo descarta para ese mes, sin anotar nada.
+3. **Nunca se anota solo.** Un gasto cuenta recién cuando alguien lo confirma,
+   porque puede no haberse pagado.
+   - Mientras no se confirme ni se descarte, el recordatorio sigue a la vista,
+     también los días siguientes.
+   - Si se juntan dos meses, salen los dos, cada uno con su mes.
+4. **Cada recordatorio es de su mes.** Confirmar el 2 de enero el alquiler de
+   diciembre no da por pagado el de enero. Si el día es 31 y el mes tiene 30,
+   lo recuerda el último día del mes.
+5. **Dos personas a la vez.** Si la dueña y el encargado tocan «Ya lo pagué»
+   sobre el mismo recordatorio, queda un solo gasto (RNF-DIS-02).
+6. **Quién lo ve.** La dueña y el encargado ven los recordatorios, los
+   confirman y manejan lo que se repite. El ayudante no los ve.
 
 ### Con la caja, cuando exista
 
@@ -173,6 +229,11 @@ Productos. Esta especificación propone ese cambio en RF-CAJ-10.
 
 - **RF-CAJ-08**, anotar un gasto: categoría, medio, día, nota, anular con
   motivo y categorías como datos.
+- **RF-CAJ-09**, los gastos que se repiten cada mes, con su recordatorio que se
+  confirma con un toque.
+- **RF-NEG-05**, quién anota gastos y compras, y quién anula.
+- **RF-CON-01** y **RNF-INT-01**, el asiento básico de cada pago y de su
+  anulación, guardado junto con el pago o nada.
 - **RF-CAJ-10**, anotar una compra con el stock y el costo apagados. El cambio
   propuesto en `../../requerimientos/RF-CAJ.md`: sin stock ni costo, una
   compra no lleva líneas por prenda.
@@ -182,8 +243,8 @@ Productos. Esta especificación propone ese cambio en RF-CAJ-10.
 - **RNF-INT-03**, el importe exacto y con su moneda.
 - **RNF-PRI-01**, el nombre de a quién se le pagó va aparte.
 - **RNF-CFG-01**, las categorías y lo de fábrica son datos.
-- **EX-13**, **EX-14** y **EX-29**, el formato que se perdona, lo vacío que
-  enseña y la lista como tabla.
+- **EX-12**, **EX-13**, **EX-14** y **EX-29**: lo escrito no se pierde, el
+  formato se perdona, lo vacío enseña y la lista es una tabla.
 
 Necesita:
 
@@ -193,8 +254,10 @@ Necesita:
 
 ## Fuera de alcance
 
-- **Los gastos que se repiten (RF-CAJ-09).** La maqueta publicada todavía no
-  los tiene. Ver «Dudas».
+- **Lo que se repite cada semana, cada quince días o cada año.** Aquí, solo
+  cada mes. Otras frecuencias se agregan como dato después.
+- **Avisar lo que se repite fuera de la pantalla** (un mensaje o un aviso en
+  el celular). Aquí se ve al abrir Gastos y compras.
 - **La caja**, su casilla y la cuenta de la caja. Lo hace la función de la caja,
   con lo que dice «Con la caja, cuando exista».
 - **Las compras con líneas por prenda**, el stock y el costo. Llegan con
@@ -203,6 +266,9 @@ Necesita:
   el panel de reglas. Aquí se usan como datos.
 - **La pestaña «Compras» de Reportes**, el resumen del día, la ganancia del mes
   y exportar. Leen lo que guarda esta función, cada uno en la suya.
+- **Anotar sin conexión.** Llega con la sincronización de la web.
+- **La contabilidad completa**: el plan de cuentas entero, los reportes
+  contables y el cierre. Aquí solo el asiento básico de un pago.
 - **La app del teléfono.** Va después (RNF-POR-03).
 
 ## Terminado cuando
@@ -210,10 +276,20 @@ Necesita:
 - En la web, la dueña registra la compra de S/ 650 por Yape y el gasto de S/ 6
   en efectivo. Los ve en la lista del mes con las tres cifras, abre cada ficha,
   anula uno con su motivo y deja de contar en las cifras.
-- Un ayudante registra un gasto y no puede registrar una compra.
+- Un ayudante registra un gasto, no puede registrar una compra ni anular, y ve
+  solo lo que él anotó.
+- El alquiler de S/ 600 del día 5 aparece el 5, se confirma con un toque y
+  queda anotado. Si se cambia a S/ 650 al confirmarlo, el mes siguiente
+  recuerda S/ 600. Sin confirmar, no cuenta y sigue a la vista. El del 31
+  aparece el 30 en un mes de 30 días.
 - Dos toques en «Guardar» y dos anulaciones a la vez dejan un solo pago y una
   sola anulación.
 - Una categoría nueva, puesta como dato, sale en el siguiente pago.
+- Cada pago y cada anulación tienen su asiento, el debe y el haber de cada día
+  cuadran al céntimo, y una prueba que corta el guardado a la mitad no deja
+  nada.
+- Sin internet, «Guardar» dice que falta la conexión y lo escrito sigue ahí
+  cuando vuelve.
 - A 375 px y en la computadora, en claro y en oscuro, la pantalla se ve como en
   la maqueta.
 - Cada caso de RF-CAJ-08 y RF-CAJ-10 que esta función cubre tiene su prueba,
@@ -222,19 +298,25 @@ Necesita:
 
 ## Dudas
 
-- [NECESITA ACLARACIÓN: RF-CAJ-08 pide que anotar un gasto funcione sin
-  conexión, como vender. ¿La primera entrega en la web lo pide, o pide conexión
-  y lo dice, hasta que llegue la sincronización de la web?]
-- [NECESITA ACLARACIÓN: RF-CAJ-08 y RF-CAJ-10 piden que el pago y su asiento
-  contable (RF-CON-01) se guarden juntos, y el módulo de contabilidad todavía no
-  existe. ¿Esta función trae el asiento básico de un pago, o espera a la
-  contabilidad?]
-- [NECESITA ACLARACIÓN: ¿quién anula un pago? ¿Solo la dueña y el encargado,
-  como con lo demás que se anula (RF-NEG-05), y el ayudante ve solo lo que
-  anotó?]
-- [NECESITA ACLARACIÓN: usted eligió especificar también los gastos que se
-  repiten (RF-CAJ-09), y la maqueta publicada no los tiene. ¿Entran en esta
-  función, con una pantalla que la maqueta todavía no muestra, o van en la
-  siguiente, cuando la maqueta los tenga?]
+Ninguna: las resolvió la aclaración del 11-dic-2026.
 
 ## Aclaraciones
+
+- ¿La primera entrega en la web anota sin conexión? No: pide conexión, lo dice
+  y guarda lo escrito hasta que vuelva la red. Sin conexión llega con la
+  sincronización de la web, y RF-CAJ-08 lo anota. (FE, 2026-12-11)
+- ¿El asiento contable espera al módulo de contabilidad? No: esta función trae
+  el asiento básico de un pago y de su anulación, guardado junto con el pago.
+  (FE, 2026-12-11)
+- ¿Para quién es? Para el negocio sin RUC, el informal, como dice
+  `../2026-12-11-la-web-arranca/especificacion.md`. (FE, 2026-12-11)
+- ¿Quién anula un pago? La dueña y el encargado, como lo demás que se anula. El
+  ayudante anota gastos y ve solo lo que él anotó. (FE, 2026-12-11)
+- ¿Los gastos que se repiten entran aquí, aunque la maqueta no los muestre?
+  Sí, en esta función, con las piezas de la maqueta y en la misma pantalla.
+  (FE, 2026-12-11)
+- Lo que se repite: solo gastos, solo cada mes, se anota con la casilla «Se
+  repite cada mes» del formulario, el recordatorio sale arriba de la lista con
+  «Ya lo pagué», «Pagué otra cifra» y «No lo pagué», y el ayudante no lo ve.
+  Lo decidió la sesión, siguiendo RF-CAJ-09 y el plan de la maqueta
+  (`prototipos/basico/PLAN.md`). (FE, 2026-12-11)

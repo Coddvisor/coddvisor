@@ -269,7 +269,12 @@ Lo gastado se resta en el resumen del día (RF-REP-07) y en la ganancia del mes
 (RF-REP-09). El gasto, su asiento (RF-CON-01) y su salida de caja, si la hay,
 se guardan juntos o no se guarda nada (RNF-INT-01). Un gasto anotado no se
 edita: se anula y se anota de nuevo, y los dos quedan registrados. Anotar un
-gasto funciona sin conexión, como vender.
+gasto funciona sin conexión, como vender. En la web de la ola 1, que sale
+primero (RNF-POR-03), mientras la web todavía no sincroniza, anotar y anular
+piden conexión: sin ella, la pantalla lo dice y guarda lo escrito hasta que
+vuelva la red (EX-12). (Cambio del 11-dic-2026, a pedido de FE y pendiente de
+que lo apruebe un administrador: antes, también la primera entrega en la web
+anotaba sin conexión.)
 
 **De fábrica.** Las categorías de fábrica son datos de la plantilla del rubro
 y del país, no del programa. Para una tienda de ropa en el Perú: alquiler, luz
