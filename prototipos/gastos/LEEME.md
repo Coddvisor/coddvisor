@@ -14,8 +14,8 @@ Para decidir mirándolas, con la franja de arriba:
 
 | Control | Opciones |
 |---|---|
-| Estructura | A. Dos acciones: «Anotar gasto» y «Anotar compra», cada una con la línea que explica la diferencia, y una sola lista. B. Pestañas: Todo, Gastos, Compras y Se repiten. C. Un solo botón: «Registrar gasto o compra», y adentro «¿Qué pagó?» con las categorías en dos grupos, Gasto del negocio y Mercadería para vender, cada uno con su línea: la categoría que toca dice si es gasto o compra, sin un paso más |
-| Anotar | 1. Categoría primero: cuadros con ícono, el monto y «Más datos» plegado. 2. Monto primero: un teclado grande y después la categoría. 3. Todo a la vista, como la maqueta |
+| Estructura | A. Dos acciones: «Anotar gasto» y «Anotar compra», cada una con la línea que explica la diferencia, y una sola lista. Es la elegida (FE, 11-dic-2026). B. Pestañas: Todo, Gastos, Compras y Se repiten. C. Un solo botón: «Registrar gasto o compra», y adentro «¿Qué pagó?» con las categorías en dos grupos, Gasto del negocio y Mercadería para vender, cada uno con su línea: la categoría que toca dice si es gasto o compra, sin un paso más |
+| Anotar | 1. Categoría primero: cuadros con ícono, el monto y «Más datos» plegado. 2. Monto primero: un teclado grande y después la categoría. 3. Todo a la vista: los cuadros de categorías y todos los campos abiertos. Es la elegida (FE, 11-dic-2026) |
 | Quién | La dueña o la ayudante, que anota gastos, no anota compras, no anula y ve solo lo suyo |
 | Ver como | Computadora o celular, en claro o en oscuro |
 
