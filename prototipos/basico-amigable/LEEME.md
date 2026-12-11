@@ -60,8 +60,11 @@ Lo pulcro de la maqueta original (blanco, bordes finos, Geist, un solo botón
   ayuda. Felipe guía Vender y Ventas; Daniel, Informes; Diego, Caja y Gastos y
   compras; y Fernanda, Productos y Ajustes. Cada uno asoma junto a su paso en
   los primeros pasos y, cuando algo sale bien, cambia a su cara feliz con un
-  saltito; Diego celebra en el resumen de la caja. Con «reducir movimiento» no
-  saltan. (Cambio del 11-dic-2026: antes guiaba un gato.)
+  saltito; Diego celebra en el resumen de la caja. Tienen movimientos suaves,
+  solo con CSS: parpadean cada uno a su ritmo, se mecen como respirando, asoman
+  desde abajo de su círculo al aparecer la nota e inclinan la cabeza al pasar
+  el puntero. Con «reducir movimiento» se quedan quietos. (Cambio del
+  11-dic-2026: antes guiaba un gato.)
 - **Íconos de dos tonos:** el mismo juego de línea, con un relleno suave del
   mismo color en la forma principal, en todas partes.
 - **Alertas más claras:** el ícono en un círculo, un borde suave del color de

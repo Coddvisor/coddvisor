@@ -398,7 +398,23 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .guia--feliz { animation: brinca 480ms var(--ease-ui) 2; }
 @keyframes brinca { 45% { transform: translateY(-10%); } }
 .pasos__gato { flex: none; width: 1.75rem; height: 1.9rem; }
-@media (prefers-reduced-motion: reduce) { .guia--feliz { animation: none; } }
+/* Sus movimientos: parpadean, se mecen como respirando, asoman al aparecer la
+   nota e inclinan la cabeza al pasar el puntero. Solo transformaciones. */
+.p-ojos { transform-box: fill-box; transform-origin: center; animation: p-parpadeo 5s infinite; }
+.p-figura { transform-box: view-box; transform-origin: 50% 100%; animation: p-respira 4.2s ease-in-out infinite; }
+.persona--felipe .p-ojos { animation-delay: -1.2s; } .persona--felipe .p-figura { animation-delay: -0.8s; }
+.persona--diego .p-ojos { animation-delay: -2.6s; animation-duration: 5.6s; } .persona--diego .p-figura { animation-delay: -1.9s; }
+.persona--fernanda .p-ojos { animation-delay: -3.8s; animation-duration: 4.6s; } .persona--fernanda .p-figura { animation-delay: -2.7s; }
+.nota .p-figura { animation: p-asoma 560ms var(--ease-ui) both, p-respira 4.2s ease-in-out 560ms infinite; }
+.nota:hover .guia { transform: rotate(-6deg); transition: transform var(--duration-slide) var(--ease-ui); }
+.guia { transition: transform var(--duration-hover-out) var(--ease-ui); transform-origin: 50% 90%; }
+@keyframes p-parpadeo { 0%, 93%, 100% { transform: scaleY(1); } 96% { transform: scaleY(0.1); } }
+@keyframes p-respira { 0%, 100% { transform: translateY(0) rotate(0deg); } 50% { transform: translateY(-1.5px) rotate(-1.2deg); } }
+@keyframes p-asoma { from { transform: translateY(45%); } }
+@media (prefers-reduced-motion: reduce) {
+  .guia--feliz, .p-ojos, .p-figura, .nota .p-figura { animation: none; }
+  .nota:hover .guia { transform: none; }
+}
 
 /* ---------- Movimientos: pocos, cortos y con una sola curva ---------- */
 .contenido[data-entrada] .pagina > * { animation: aparece var(--duration-panel-open) var(--ease-ui) backwards; }

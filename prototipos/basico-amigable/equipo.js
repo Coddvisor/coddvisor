@@ -1,6 +1,7 @@
 /* Coddvisor: el equipo en ilustración plana, para la maqueta amigable.
    Bustos en vectores, sin contornos, con caras simples. Cada uno trae su
-   versión feliz (ojos cerrados de alegría) para celebrar. */
+   versión feliz (ojos cerrados de alegría) para celebrar. Los ojos van en
+   «p-ojos» y la figura en «p-figura», para que estilo.css los mueva. */
 
 (function () {
   'use strict';
@@ -13,7 +14,7 @@
   function cara({ piel, sombra, feliz, sonrisa }) {
     const ojos = feliz
       ? `<path d="M43 62q5-5.5 10 0M67 62q5-5.5 10 0" fill="none" stroke="${OJOS}" stroke-width="3" stroke-linecap="round"/>`
-      : `<ellipse cx="48" cy="62" rx="3.3" ry="4" fill="${OJOS}"/><ellipse cx="72" cy="62" rx="3.3" ry="4" fill="${OJOS}"/><circle cx="49.2" cy="60.6" r="1.1" fill="#fff"/><circle cx="73.2" cy="60.6" r="1.1" fill="#fff"/>`;
+      : `<g class="p-ojos"><ellipse cx="48" cy="62" rx="3.3" ry="4" fill="${OJOS}"/><ellipse cx="72" cy="62" rx="3.3" ry="4" fill="${OJOS}"/><circle cx="49.2" cy="60.6" r="1.1" fill="#fff"/><circle cx="73.2" cy="60.6" r="1.1" fill="#fff"/></g>`;
     const boca = feliz || sonrisa
       ? `<path d="M51 77q9 9 18 0z" fill="${BOCA}"/><path d="M53.5 77.6h13" stroke="#fff" stroke-width="2.4" stroke-linecap="round"/>`
       : `<path d="M53 78q7 5 14 0" fill="none" stroke="${BOCA}" stroke-width="2.6" stroke-linecap="round"/>`;
@@ -111,7 +112,7 @@
   /** El busto de una persona, sobre su círculo de color. */
   function persona(id, { feliz = false, clase = '' } = {}) {
     const p = PERSONAS[id];
-    return `<svg class="persona ${clase}" viewBox="0 0 120 132" role="img" aria-label="${p.nombre}"><circle cx="60" cy="64" r="58" fill="${p.fondo}"/><clipPath id="c-${id}-${feliz ? 1 : 0}"><circle cx="60" cy="64" r="58"/></clipPath><g clip-path="url(#c-${id}-${feliz ? 1 : 0})">${p.dibujo(feliz)}</g></svg>`;
+    return `<svg class="persona persona--${id} ${clase}" viewBox="0 0 120 132" role="img" aria-label="${p.nombre}"><circle cx="60" cy="64" r="58" fill="${p.fondo}"/><clipPath id="c-${id}-${feliz ? 1 : 0}"><circle cx="60" cy="64" r="58"/></clipPath><g clip-path="url(#c-${id}-${feliz ? 1 : 0})"><g class="p-figura">${p.dibujo(feliz)}</g></g></svg>`;
   }
 
   window.EQUIPO = { persona, PERSONAS };
