@@ -59,10 +59,10 @@ ordena o cambia lo que hace, nunca los dos.
   diciendo que lo hará T40. Necesita: T2. Cumple: RF-TAL-25. Hecho cuando: la
   prueba de preparar la base pasa con un rol de cada tipo, o la nota queda en
   la solicitud. (hecha por FE, 2026-12-11)
-- [ ] T9 La revisión de esta solicitud: `revisor-de-base` sobre la migración y
+- [x] T9 La revisión de esta solicitud: `revisor-de-base` sobre la migración y
   `/revision-adversaria` (permisos y datos personales). Necesita: T6, T7, T8.
   Cumple: RF-TAL-25. Hecho cuando: cada hallazgo que se reproduce tiene su
-  prueba y su arreglo, y los descartados dicen por qué en la solicitud.
+  prueba y su arreglo, y los descartados dicen por qué en la solicitud. (hecha por FE, 2026-12-11)
 
 ## Solicitud 2: el contador y las cifras
 
