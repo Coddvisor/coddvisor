@@ -92,11 +92,11 @@ ordena o cambia lo que hace, nunca los dos.
   `empleo.postulacion (enviada_en)` y su lugar en `APERTURAS_SIN_NEGOCIO`, con
   su porqué. Necesita: T14. Cumple: RF-TAL-24. Hecho cuando: las pruebas de
   T14 pasan y el revisor acepta la apertura nueva. (hecha por FE, 2026-12-11)
-- [ ] T16 La ruta `POST /api/talento/visitas`: solo el origen de la web real,
+- [x] T16 La ruta `POST /api/talento/visitas`: solo el origen de la web real,
   que sale del entorno; los patrones de robot; un freno por dirección en la
   memoria, sin guardarla ni anotarla; responde 204 aunque no cuente. Primero
   sus pruebas. Necesita: T13. Cumple: RF-TAL-24. Hecho cuando: sus pruebas
-  pasan, también la de la base caída.
+  pasan, también la de la base caída. (hecha por FE, 2026-12-11)
 - [ ] T17 La revisión de esta solicitud: `revisor-de-base` y
   `/revision-adversaria` (una ruta pública que escribe). Necesita: T15, T16.
   Cumple: RF-TAL-24. Hecho cuando: cada hallazgo que se reproduce tiene su
