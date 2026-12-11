@@ -84,10 +84,10 @@ ordena o cambia lo que hace, nunca los dos.
   vista, y `empleo.anotar_visita`, que suma en su fila en una transacción
   corta. Necesita: T11, T12. Cumple: RF-TAL-24. Hecho cuando: las pruebas de
   T10 sobre contar pasan. (hecha por FE, 2026-12-11)
-- [ ] T14 Las pruebas de las cifras, que fallan: postulaciones y respondidas a
+- [x] T14 Las pruebas de las cifras, que fallan: postulaciones y respondidas a
   tiempo por hora y por día en la zona del país, negocios verificados y
   avisos abiertos y pausados, sin un nombre. Necesita: T13. Cumple:
-  RF-TAL-24. Hecho cuando: fallan porque no hay cifras.
+  RF-TAL-24. Hecho cuando: fallan porque no hay cifras. (hecha por FE, 2026-12-11)
 - [ ] T15 `empleo.cifras_de_talento`, el índice sobre
   `empleo.postulacion (enviada_en)` y su lugar en `APERTURAS_SIN_NEGOCIO`, con
   su porqué. Necesita: T14. Cumple: RF-TAL-24. Hecho cuando: las pruebas de

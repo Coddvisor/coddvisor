@@ -164,16 +164,15 @@ describe("RF-TAL-24: el contador de visitas", () => {
     assert.isTrue(await visitar("avisos"));
     const cifras = await equipo(db, "solo_cifras");
     const dias = await enEquipo(db, cifras, async () => {
-      const r = await db.query<{ inicio: string; visitas: number }>(
-        `select c.inicio::text as inicio, c.visitas::int as visitas
-           from empleo.cifras_de_talento(
-             (pg_catalog.now() at time zone $1)::date - 6,
-             (pg_catalog.now() at time zone $1)::date,
-             'dia') c
-          order by c.inicio`,
-        [ZONA],
+      const r = await db.query<{ c: { serie: { inicio: string; visitas: number }[] } }>(
+        `select empleo.cifras_de_talento(
+           $1,
+           (pg_catalog.now() at time zone $2)::date - 6,
+           (pg_catalog.now() at time zone $2)::date,
+           'dia') as c`,
+        [PAIS, ZONA],
       );
-      return r.rows;
+      return r.rows[0]?.c.serie ?? [];
     });
     assert.lengthOf(dias, 7, "la semana tiene sus siete días, también los que no tuvieron visitas");
     assert.isAbove(dias.at(-1)?.visitas ?? 0, 0, "hoy tiene la visita");
