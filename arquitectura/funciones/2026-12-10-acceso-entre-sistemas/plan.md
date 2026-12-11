@@ -7,6 +7,8 @@ Aprobó: FE, 2026-12-11
 Sale de la especificación de esta carpeta y del informe del subagente
 `arquitecto`. Todo lo que dice «hay que confirmar» está en «Riesgos».
 
+**Cambio del 11-dic-2026 (modo cambio, FE).** Al empezar a implementar se halló que la ronda R13 (`../../talento/rondas/r13-el-panel-del-equipo/`), ya con plan en `main`, crea el catálogo de roles del equipo y `identidad.equipo_puede(parte)`. Este plan se construye **encima de R13 y después de su primera solicitud** (sus tareas T1 a T4: los roles y lo anotado), y no crea otro catálogo ni otro permiso. Dos cosas de otras rondas quedan como dependencia: el flujo que da de alta al piso en una base real (R9, tareas T40 y T43) y la clave foránea de roles (R13, T2).
+
 ## Lo que se construye
 
 Todo es del módulo `identidad`. No nace un módulo nuevo. `empleo` cambia una
@@ -16,30 +18,30 @@ sola puerta.
 |---|---|---|
 | Una migración nueva, `20261217090000_acceso_entre_sistemas.sql` (después de la última, `20261216090000`), con `migraciones.candado.json` y `foto/*.sql` al día | `paquetes/base/migraciones/` | RF-NEG-12, RF-TAL-06 |
 | `control.equipo_coddvisor` gana `sistema`, `origen` (`piso` o `pedido`) y `pedido_id`, con índice único parcial `(cuenta_id, sistema)` de lo activo. Lo que existe hoy queda como `origen = piso` y `sistema = talento`. Un disparador rechaza todo cambio de una fila del piso y todo alta de piso con una cuenta abierta | `paquetes/base/` | RF-TAL-06, RF-NEG-12 |
-| Catálogos `identidad.sistema_del_equipo`, `identidad.rol_del_equipo` (con `ofrecible_por_pedido`) y `identidad.permiso_de_rol_del_equipo`, y el permiso grave `identidad.administrar_equipo_de_coddvisor` para pedir, decidir y suspender | `paquetes/base/`, `modulos/identidad/` | RF-NEG-12 |
+| Catálogo `identidad.sistema_del_equipo`. Al catálogo de roles de R13 (`identidad.rol_del_equipo`) se le suman las columnas `sistema` y `ofrecible_por_pedido` (solo cifras y revisa se ofrecen; administra no), y a `identidad.parte_del_rol_del_equipo` una parte nueva «accesos» para pedir, decidir y suspender, que lleva solo administra | `paquetes/base/`, `modulos/identidad/` | RF-NEG-12, RF-TAL-25 |
 | `control.pedido_de_acceso`: su ciclo de vida va en `situacion`, no en `estado` (pendiente del destino, pendiente de la persona, aceptado, rechazado por el destino, rechazado por la persona, vencido, cerrado) | `paquetes/base/` | RF-NEG-12 |
 | `control.anotacion_del_equipo` (libro: solo se anexa, solo identificadores) y `control.operacion_del_equipo` (el número de operación de cada pedido) | `paquetes/base/` | RF-NEG-12 |
 | Reglas como datos en `identidad.regla`: vencimiento (7 días), tope por día y sistema (10), espera tras rechazo (24 horas), retención (2 años) | `paquetes/base/` | RF-NEG-12 |
 | Puertas de identidad: `pedir_acceso`, `decidir_pedido`, `suspender_en_todos`, `responder_pedido`, y las lecturas `pedidos_del_equipo`, `accesos_de`, `personas_del_equipo`, `mis_accesos` | `paquetes/base/`, `modulos/identidad/` | RF-NEG-12, RNF-SEG-01 |
 | `portero.abrir_equipo_de(llave, cuenta, sesion, sistema)`: función nueva, la de tres parámetros se queda. El sistema lo pone la aplicación que monta identidad, nunca la solicitud | `paquetes/base/`, `modulos/identidad/servidor/` | RF-NEG-12 |
-| `empleo.revisar_equipo` pide un acceso vigente al sistema `talento` | `modulos/empleo/` | RF-TAL-06 |
+| `empleo.revisar_equipo(parte)`, la de R13, además pide un acceso vigente al sistema `talento` | `modulos/empleo/` | RF-TAL-06 |
 | Fase nueva de `anonimizar_vencidos` para la retención: pedidos a `eliminado` y sin rol de origen; las anotaciones quedan solo con números | `modulos/empleo/`, `modulos/identidad/` | RF-NEG-12 |
 | Ocho rutas bajo `/api/equipo/accesos` y `/api/cuenta/accesos`, con contratos públicos versionados; el cuerpo de pedir es estricto y no tiene campo de origen | `modulos/identidad/servidor/`, `aplicaciones/servidor/` | RF-NEG-12 |
 | Pantallas Solicitudes y Mis accesos, con «Suspender en todos» dentro de la ficha de cada persona. Solo componentes del catálogo | `aplicaciones/talento/src/rutas/` | RF-NEG-12 |
 | Textos con claves `identidad.equipo.accesos.*` y `identidad.errores.*` | `paquetes/textos/catalogo/es-PE/` | RF-NEG-12 |
-| Los requerimientos: RF-NEG-12 ya corregido y RF-TAL-06 con su piso. La página `identidad.md` suma su apartado nuevo | `arquitectura/` | RF-NEG-12, RF-TAL-06 |
+| Los requerimientos: RF-NEG-12 ya corregido, RF-TAL-06 con su piso y RF-TAL-25 con el pedido aceptado como segunda forma de sumar (a aprobar por la fundadora). La página `identidad.md` suma su apartado nuevo | `arquitectura/` | RF-NEG-12, RF-TAL-06 |
 
 ## Decisiones
 
-1. **Todo vive en `identidad`.**
+1. **Todo vive en `identidad`, encima de R13.**
    - Se decidió: la generalidad («cualquier sistema») sale de datos (los catálogos de sistemas y de roles), no de un módulo.
    - Se descartó: un módulo «acceso». Tendría que leer tablas de identidad, lo que prohíbe la regla 1 de `05-modulos.md`.
    - Se rompe si: aparece un tercer producto con su propio dueño de cuentas. Entonces las cuentas dejan de ser compartidas y esto se rehace.
 
-2. **Los accesos por pedido son filas de la misma tabla del equipo, con la marca `origen`** (decisión de FE, 2026-12-11).
+2. **Los accesos por pedido son filas de la misma tabla del equipo, con la marca `origen`** (decisión de FE, 2026-12-11). La clave foránea hacia el catálogo de roles la trae R13 (T2), así que no se quita aquí ninguna restricción.
    - Se decidió: las funciones de hoy (segundo paso, olvidar a una persona) siguen valiendo sin reescribirse.
    - Se descartó: una tabla aparte para lo que entra por pedido. Obliga a reescribir cinco funciones y deja dos fuentes de verdad.
-   - Se rompe si: el verificador o BD-15 no aceptan quitar el `check` de los roles. Entonces se usa la tabla aparte, y es lo primero que se comprueba.
+   - Se rompe si: R13 no llega a quitar el `check` de los roles. Entonces se usa la tabla aparte.
 
 3. **El piso fijo lo protege la base, no solo el código.** Un disparador rechaza cambiar una fila del piso y crear una con una cuenta abierta.
    - Se decidió: así ni un error en una puerta puede quitar a la fundadora ni al administrador.
@@ -58,7 +60,9 @@ sola puerta.
 7. **Vence al leer o al escribir, no con un trabajo.** `pedir_acceso` marca como vencidos los pendientes vencidos de esa pareja antes de crear el nuevo. Es el precedente de RF-TAL-15.
    - Se rompe si: se necesita avisar a la persona de un vencimiento. Entonces hace falta un trabajo.
 
-8. **Un solo permiso grave para pedir, decidir y suspender.** Separarlo después obliga a migrar roles.
+8. **Una sola parte, «accesos», de `equipo_puede` para pedir, decidir y suspender, y la lleva solo el rol de administrar.** Se reusa lo de R13 en vez de un permiso grave aparte. Separarla después obliga a migrar roles. Se rompe si: R13 cambia la forma de `equipo_puede(parte)` antes de construirse; entonces se ajusta aquí.
+
+13. **El orden: R13, su primera solicitud, primero.** Se descartó construir las dos a la vez, porque las dos migraciones cambiarían la misma tabla y las mismas puertas. Se rompe si: R13 se atrasa; entonces esta función espera o se plantea sola, sin catálogo compartido.
 
 9. **La persona da el segundo paso al aceptar si ya tiene su app, o la anota si no la tiene** (decisión de FE, 2026-12-11). Sin esto, una cuenta de Google robada podría aceptar un acceso sola.
 
@@ -104,8 +108,10 @@ Se actualizan las pruebas que insertan en `control.equipo_coddvisor`: siguen val
 - **Olvidar contra aceptar:** la aceptación toma el mismo candado que la limpieza. Si no, se podría olvidar a quien se acaba de aceptar.
 - **Cuenta robada:** sin la app de códigos, quien robe la cuenta podría aceptar y anotar su propia app. Lo cierra la decisión 9 solo si la persona ya tenía la app; queda anotado para la revisión adversaria.
 - **Sin ningún segundo sistema real:** hoy solo existe Talento, y `sistema` no tiene aplicación ni roles. Ningún pedido cruza de verdad en producción hasta que haya otro. Las pruebas usan un sistema de ensayo del catálogo. Hay que confirmar con FE.
-- **Cómo entran las filas del piso en una base real:** no hay ningún alta en las migraciones, solo en pruebas y en `aplicaciones/talento/pruebas-e2e/servidor.ts`. Poner correos en un repositorio público no es aceptable. Probable salida: una ceremonia del migrador con el valor en un secreto del entorno. Esto bloquea cambiar RF-TAL-06 y se resuelve en la primera tarea.
-- **Quitar una restricción de roles:** hay que confirmar que BD-15 y el verificador lo permiten. Si no, la decisión 2 pasa a la tabla aparte.
+- **Cómo entran las filas del piso en una base real:** no hay ningún alta en las migraciones, solo en pruebas y en `aplicaciones/talento/pruebas-e2e/servidor.ts`. Poner correos en un repositorio público no es aceptable. La salida es el flujo manual `preparar-talento.yml` de R9 (tareas T40 y T43), que todavía no existe. Hasta que R9 lo construya, nadie puede dar de alta al piso en una base real, y las pruebas lo siembran a mano en la base de ensayo.
+- **La restricción de roles** la quita R13 con `-- reemplaza:`, así que ya no es un riesgo de este plan, salvo que R13 se atrase.
+- **R13 y esta función tocan las mismas puertas.** `empleo.revisar_equipo(parte)` es de R13; aquí solo se suma el acceso por sistema. Si las dos se construyen a la vez habrá choque de migraciones.
+- **RF-TAL-25 lo decidió la fundadora** el 10-dic y aquí se cambia. Hasta que ella lo apruebe, el pedido aceptado no puede construirse.
 - **Una función nueva que pregunta por el permiso del equipo** entra por el verificador con su porqué y la aprobación de un administrador (`02-base-de-datos.md`, «Lo grave»). No se leyó el verificador por dentro: se comprueba al implementar.
 - **Una persona que nunca usó un programa de gestión:** ve «Todavía no usa el código de su app» en vez de jerga, y cada rechazo dice qué hacer (por ejemplo, invitarla con el enlace).
 - **Sin internet o con un servicio caído:** todo es en línea. Si falla la base, el pedido no se crea ni se acepta; nada queda a medias, porque cada operación ocurre entera o no ocurre.
