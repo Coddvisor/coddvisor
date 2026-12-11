@@ -96,7 +96,7 @@ ronda, la de apertura, con su especificación:
   de trata, y RNF-PRI-04 con su constancia.
 - DMARC y el proveedor de WhatsApp o SMS para confirmar el celular.
 - Abrir Talento al Nuevo RUS: la fundadora lo decidió el 11-dic-2026
-  (la brújula, todavía en solicitud abierta, sección 11.4), pero falta el
+  (`../../brujula/11-producto-olas.md`, sección 11.4), pero falta el
   cambio de L4 con la revisión de un abogado laboral. Cambia quién puede
   publicar desde el primer día.
 
