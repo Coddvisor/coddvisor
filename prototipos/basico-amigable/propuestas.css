@@ -1,7 +1,7 @@
-/* Coddvisor, maqueta del Básico sin RUC, versión amigable: «Original amigable».
-   Lo que se suma al diseño sobrio de estilo.css en el modo claro. tema.js pone
-   en <html> data-propuesta="oa" y data-seccion (el color de la pantalla que se
-   ve). (Cambio del 11-dic-2026: antes este archivo tenía también el 4 y cuatro
+/* Coddvisor, maqueta del Básico sin RUC, versión amigable: «Original amigable»
+   y sus variantes. Lo que se suma al diseño de base de estilo.css en el modo
+   claro. tema.js pone en <html> data-propuesta (oa Claro, oh Hielo, oc Cálido
+   u os Sección suave) y data-seccion (el color de la pantalla que se ve). (Cambio del 11-dic-2026: antes este archivo tenía también el 4 y cuatro
    mercados para comparar; están en el historial, commit 6db31040.) */
 
 /* El color de la sección de la pantalla, para los diseños que lo usan */
@@ -21,29 +21,79 @@ html[data-seccion="cobalto"] { --sec-fondo: var(--palette-night-50); --sec-tinta
    pantallas vacías, el ícono del menú sobre el color suave de su sección y el
    gato guía chico en la nota. Lo propio: las ilustraciones.
    ========================================================================== */
-[data-tema="claro"][data-propuesta="oa"] { --fondo: var(--palette-white); }
-[data-tema="claro"][data-propuesta="oa"] .contenido { background: var(--palette-white); }
-[data-tema="claro"][data-propuesta="oa"] .lateral { background: var(--palette-white); }
-[data-tema="claro"][data-propuesta="oa"] .lateral__item[aria-current="page"] { background: var(--t-fondo, var(--suave)); color: var(--palette-cobalt); box-shadow: none; }
-[data-tema="claro"][data-propuesta="oa"] .lateral__item[aria-current="page"] .ic { background: var(--palette-white); box-shadow: none; }
-[data-tema="claro"][data-propuesta="oa"] .lateral__item[aria-current="page"]:has([data-color="ambar"]) { background: var(--ambar-fondo); }
-[data-tema="claro"][data-propuesta="oa"] .lateral__item[aria-current="page"]:has([data-color="azul"]) { background: var(--azul-fondo); }
-[data-tema="claro"][data-propuesta="oa"] .lateral__item[aria-current="page"]:has([data-color="verde"]) { background: var(--verde-fondo); }
-[data-tema="claro"][data-propuesta="oa"] .lateral__item[aria-current="page"]:has([data-color="rojo"]) { background: var(--rojo-fondo); }
-[data-tema="claro"][data-propuesta="oa"] .lateral__item[aria-current="page"]:has([data-color="celeste"]) { background: var(--celeste-fondo); }
-[data-tema="claro"][data-propuesta="oa"] .lateral__item[aria-current="page"]:has([data-color="amarillo"]) { background: var(--amarillo-fondo); }
-[data-tema="claro"][data-propuesta="oa"] .lateral__item[aria-current="page"]:has([data-color="cobalto"]) { background: var(--palette-night-50); }
-[data-tema="claro"][data-propuesta="oa"] .seccion-ico { width: 4.5rem; height: 4.5rem; background: none; border-radius: 0; }
-[data-tema="claro"][data-propuesta="oa"] .seccion-ico .ilustra { width: 100%; height: 100%; }
-[data-tema="claro"][data-propuesta="oa"] .vacio > .ilustra { width: 8rem; height: 8rem; }
-[data-tema="claro"][data-propuesta="oa"] .cabeza__titulo h1 { gap: var(--space-4); }
-[data-tema="claro"][data-propuesta="oa"] .nota { box-shadow: var(--sombra); }
-[data-tema="claro"][data-propuesta="oa"] .nota__gato { width: 2.75rem; height: 2.25rem; }
-[data-tema="claro"][data-propuesta="oa"] .pasos__lista li.sigue { background: var(--suave); border-radius: var(--radius-control); padding-inline: var(--space-2); border-top-color: transparent; }
-[data-tema="claro"][data-propuesta="oa"] .pasos__lista li.sigue + li { border-top-color: transparent; }
+[data-tema="claro"][data-propuesta^="o"] { --fondo: var(--palette-white); }
+[data-tema="claro"][data-propuesta^="o"] .contenido { background: var(--palette-white); }
+[data-tema="claro"][data-propuesta^="o"] .lateral { background: var(--palette-white); }
+[data-tema="claro"][data-propuesta^="o"] .lateral__item[aria-current="page"] { background: var(--t-fondo, var(--suave)); color: var(--palette-cobalt); box-shadow: none; }
+[data-tema="claro"][data-propuesta^="o"] .lateral__item[aria-current="page"] .ic { background: var(--palette-white); box-shadow: none; }
+[data-tema="claro"][data-propuesta^="o"] .lateral__item[aria-current="page"]:has([data-color="ambar"]) { background: var(--ambar-fondo); }
+[data-tema="claro"][data-propuesta^="o"] .lateral__item[aria-current="page"]:has([data-color="azul"]) { background: var(--azul-fondo); }
+[data-tema="claro"][data-propuesta^="o"] .lateral__item[aria-current="page"]:has([data-color="verde"]) { background: var(--verde-fondo); }
+[data-tema="claro"][data-propuesta^="o"] .lateral__item[aria-current="page"]:has([data-color="rojo"]) { background: var(--rojo-fondo); }
+[data-tema="claro"][data-propuesta^="o"] .lateral__item[aria-current="page"]:has([data-color="celeste"]) { background: var(--celeste-fondo); }
+[data-tema="claro"][data-propuesta^="o"] .lateral__item[aria-current="page"]:has([data-color="amarillo"]) { background: var(--amarillo-fondo); }
+[data-tema="claro"][data-propuesta^="o"] .lateral__item[aria-current="page"]:has([data-color="cobalto"]) { background: var(--palette-night-50); }
+[data-tema="claro"][data-propuesta^="o"] .seccion-ico { width: 4.5rem; height: 4.5rem; background: none; border-radius: 0; }
+[data-tema="claro"][data-propuesta^="o"] .seccion-ico .ilustra { width: 100%; height: 100%; }
+[data-tema="claro"][data-propuesta^="o"] .vacio > .ilustra { width: 8rem; height: 8rem; }
+[data-tema="claro"][data-propuesta^="o"] .cabeza__titulo h1 { gap: var(--space-4); }
+[data-tema="claro"][data-propuesta^="o"] .nota { box-shadow: var(--sombra); }
+[data-tema="claro"][data-propuesta^="o"] .pasos__lista li.sigue { background: var(--suave); border-radius: var(--radius-control); padding-inline: var(--space-2); border-top-color: transparent; }
+[data-tema="claro"][data-propuesta^="o"] .pasos__lista li.sigue + li { border-top-color: transparent; }
+
+/* ==========================================================================
+   Hielo
+   La idea: la misma limpieza sobre un cielo muy claro. El fondo pasa del hielo
+   al blanco, el menú es hielo y las tarjetas blancas flotan con una sombra
+   azul muy suave. Lo propio: las tarjetas que flotan.
+   ========================================================================== */
+[data-tema="claro"][data-propuesta="oh"] .contenido { background: linear-gradient(var(--palette-ice), var(--palette-white) 32rem) local; }
+[data-tema="claro"][data-propuesta="oh"] .lateral { background: var(--palette-ice); border-right: 0; }
+[data-tema="claro"][data-propuesta="oh"] .lateral__item[aria-current="page"] { background: var(--palette-white); box-shadow: 0 2px 8px -4px color-mix(in srgb, var(--palette-sky-deep) 50%, transparent); }
+[data-tema="claro"][data-propuesta="oh"] .tarjeta,
+[data-tema="claro"][data-propuesta="oh"] .pasos,
+[data-tema="claro"][data-propuesta="oh"] .nota { border-color: transparent; box-shadow: 0 10px 28px -18px color-mix(in srgb, var(--palette-sky-deep) 55%, transparent); }
+[data-tema="claro"][data-propuesta="oh"] .ficha[aria-pressed="true"] { background: var(--palette-sky-deep); border-color: var(--palette-sky-deep); color: var(--palette-white); }
+
+/* ==========================================================================
+   Cálido
+   La idea: la tienda a la hora del almuerzo, cálida y cercana. Un fondo de
+   ámbar muy claro, el título en una tarjeta de bienvenida con su ilustración
+   más grande y lo elegido en ámbar. Lo propio: la tarjeta de bienvenida.
+   ========================================================================== */
+[data-tema="claro"][data-propuesta="oc"] .contenido { background: color-mix(in srgb, var(--palette-amber-light) 16%, var(--palette-white)); }
+[data-tema="claro"][data-propuesta="oc"] .lateral { background: var(--palette-white); }
+[data-tema="claro"][data-propuesta="oc"] .pagina > .cabeza:first-of-type,
+[data-tema="claro"][data-propuesta="oc"] .pagina > .volver + .cabeza { padding: var(--space-4) var(--space-6) var(--space-4) var(--space-4); background: var(--palette-white); border: 1px solid color-mix(in srgb, var(--palette-amber) 30%, var(--palette-white)); border-radius: var(--radius-card); }
+[data-tema="claro"][data-propuesta="oc"] .seccion-ico { width: 5.25rem; height: 5.25rem; }
+[data-tema="claro"][data-propuesta="oc"] .tarjeta,
+[data-tema="claro"][data-propuesta="oc"] .pasos,
+[data-tema="claro"][data-propuesta="oc"] .nota { border-color: color-mix(in srgb, var(--palette-amber) 22%, var(--palette-white)); }
+[data-tema="claro"][data-propuesta="oc"] .ficha[aria-pressed="true"] { background: var(--palette-amber); border-color: var(--palette-amber-toasted); color: var(--palette-cobalt); }
+[data-tema="claro"][data-propuesta="oc"] .pasos__barra span.hecho::after { background: var(--palette-amber); }
+
+/* ==========================================================================
+   Sección suave
+   La idea: la versión tranquila del «Mercado de colores». Cada pantalla abre
+   con una franja del color suave de su sección, con el título y la
+   ilustración, que termina en una curva; lo demás queda blanco. Lo propio:
+   la franja de color, que cambia al cambiar de sección.
+   ========================================================================== */
+[data-tema="claro"][data-propuesta="os"] .pagina > .cabeza:first-of-type,
+[data-tema="claro"][data-propuesta="os"] .pagina > .volver + .cabeza {
+  padding: var(--space-6); border-radius: var(--radius-card) var(--radius-card) var(--radius-card) var(--space-12);
+  background: var(--sec-fondo);
+}
+[data-tema="claro"][data-propuesta="os"] .seccion-ico .ilustra circle:first-child { fill: var(--palette-white); }
+[data-tema="claro"][data-propuesta="os"] .rejilla .tarjeta { box-shadow: inset 0 3px 0 var(--sec-vivo); }
+[data-tema="claro"][data-propuesta="os"] .ficha[aria-pressed="true"] { background: var(--sec-tinta); border-color: var(--sec-tinta); color: var(--palette-white); }
+[data-tema="claro"][data-propuesta="os"] .pasos__barra span.hecho::after { background: var(--sec-tinta); }
 
 /* En el celular, la ilustración se achica */
 @container marco (max-width: 45rem) {
-  [data-tema="claro"][data-propuesta="oa"] .seccion-ico { width: 3.5rem; height: 3.5rem; }
-  [data-tema="claro"][data-propuesta="oa"] .vacio > .ilustra { width: 6.5rem; height: 6.5rem; }
+  [data-tema="claro"][data-propuesta="oc"] .seccion-ico { width: 4rem; height: 4rem; }
+  [data-tema="claro"][data-propuesta="os"] .pagina > .cabeza:first-of-type,
+  [data-tema="claro"][data-propuesta="os"] .pagina > .volver + .cabeza { padding: var(--space-4); }
+  [data-tema="claro"][data-propuesta^="o"] .seccion-ico { width: 3.5rem; height: 3.5rem; }
+  [data-tema="claro"][data-propuesta^="o"] .vacio > .ilustra { width: 6.5rem; height: 6.5rem; }
 }

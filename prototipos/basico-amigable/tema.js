@@ -117,7 +117,7 @@
 
   function notaHtml(n) {
     return `<aside class="nota" role="note" aria-label="Para qué sirve esta pantalla">
-      <span class="nota__gato">${gatoSVG()}</span>
+      <span class="nota__gato">${gatoCompleto('gato--saluda')}</span>
       <div class="nota__cuerpo">
         <strong>${C.esc(n.titulo)}</strong>
         <p>${C.esc(n.texto)}</p>
@@ -166,27 +166,100 @@
     return icono(nombre).replace('class="ic"', `class="ic" data-ic="${nombre}"${color ? ` data-color="${color}"` : ''}`);
   };
 
+  // ---------- Íconos de dos tonos ----------
+  // El mismo juego de línea, con un relleno suave del mismo color en la forma
+  // principal (la clase «t»). Cambia en todas partes a la vez: el menú, las
+  // filas, los botones y las alertas.
+  Object.assign(window.ICONOS, {
+    'shopping-cart': '<path class="t" d="M6 7h15l-1.6 7.2a2 2 0 0 1-2 1.6H8.4z"/><path d="M2.5 3h2.6l2.6 12.4a2 2 0 0 0 2 1.6h8.1a2 2 0 0 0 2-1.6L21.5 7H6"/><circle cx="9.5" cy="20.5" r="1.4"/><circle cx="18" cy="20.5" r="1.4"/>',
+    receipt: '<path class="t" d="M5 3h14v18l-2.3-1.5L14.3 21 12 19.5 9.7 21l-2.4-1.5L5 21z"/><path d="M5 3h14v18l-2.3-1.5L14.3 21 12 19.5 9.7 21l-2.4-1.5L5 21z"/><path d="M9 8h6M9 12h6M9 16h3"/>',
+    wallet: '<rect class="t" x="3" y="10" width="18" height="10" rx="2"/><rect x="7" y="3" width="10" height="5" rx="1"/><path d="M5 10h14l2 7H3z"/><path d="M3 17h18v3a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1z"/><path d="M8 13.5h.01M12 13.5h.01M16 13.5h.01"/>',
+    'shopping-bag': '<path class="t" d="M4.5 7h15l-1 13a1.5 1.5 0 0 1-1.5 1.4H7a1.5 1.5 0 0 1-1.5-1.4z"/><path d="M4.5 7h15l-1 13a1.5 1.5 0 0 1-1.5 1.4H7a1.5 1.5 0 0 1-1.5-1.4z"/><path d="M9 10V6a3 3 0 0 1 6 0v4"/>',
+    package: '<path class="t" d="M12 3l8 4.5-8 4.5-8-4.5z"/><path d="M12 3l8 4.5v9L12 21l-8-4.5v-9z"/><path d="M4 7.5l8 4.5 8-4.5M12 12v9"/>',
+    chart: '<rect class="t" x="4" y="13" width="4" height="7" rx="1"/><rect class="t" x="10" y="10" width="4" height="10" rx="1"/><rect class="t" x="16" y="7" width="4" height="13" rx="1"/><path d="M3 21h18"/><path d="M4 10l6-4 4 2 6-5"/>',
+    settings: '<path d="M4 7h2.4M11.6 7H20M4 17h8.4M17.6 17H20"/><circle class="t" cx="9" cy="7" r="2.6"/><circle cx="9" cy="7" r="2.6"/><circle class="t" cx="15" cy="17" r="2.6"/><circle cx="15" cy="17" r="2.6"/>',
+    menu: '<rect class="t" x="4" y="4" width="7" height="7" rx="2"/><rect x="4" y="4" width="7" height="7" rx="2"/><rect x="13" y="4" width="7" height="7" rx="2"/><rect x="4" y="13" width="7" height="7" rx="2"/><rect class="t" x="13" y="13" width="7" height="7" rx="2"/><rect x="13" y="13" width="7" height="7" rx="2"/>',
+    banknote: '<rect class="t" x="2.5" y="6" width="19" height="12" rx="2"/><rect x="2.5" y="6" width="19" height="12" rx="2"/><circle cx="12" cy="12" r="2.6"/><path d="M6 9.5h.01M18 14.5h.01"/>',
+    smartphone: '<rect class="t" x="6" y="2.5" width="12" height="19" rx="2.5"/><rect x="6" y="2.5" width="12" height="19" rx="2.5"/><path d="M11 18h2"/>',
+    landmark: '<path class="t" d="M3 9l9-5 9 5z"/><path d="M3 9l9-5 9 5z"/><path d="M5 9v9M10 9v9M14 9v9M19 9v9M3 21h18"/>',
+    'circle-check': '<circle class="t" cx="12" cy="12" r="9.5"/><circle cx="12" cy="12" r="9.5"/><path d="M8 12.2l2.7 2.7 5.3-5.6"/>',
+    alert: '<path class="t" d="M12 3.5l9 16.5H3z"/><path d="M12 3.5l9 16.5H3z"/><path d="M12 10v4.5M12 17.2h.01"/>',
+    info: '<circle class="t" cx="12" cy="12" r="9.5"/><circle cx="12" cy="12" r="9.5"/><path d="M12 11v5.5M12 7.8h.01"/>',
+    lock: '<rect class="t" x="5" y="11" width="14" height="10" rx="2"/><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>',
+    ban: '<circle class="t" cx="12" cy="12" r="9.5"/><circle cx="12" cy="12" r="9.5"/><path d="M5.3 5.3l13.4 13.4"/>',
+    sheet: '<path class="t" d="M6 3h8l4 4v14H6z"/><path d="M6 3h8l4 4v14H6z"/><path d="M14 3v4h4M9 12h6M9 16h6"/>',
+  });
+
   // ---------- Las ilustraciones de cada sección (Original amigable) ----------
   // Escenas planas en vectores, con los colores de la marca, sobre una mancha
   // del color suave de la sección. Van junto al título y en las pantallas
   // vacías. Pesan menos de 1 KB cada una.
   const T = 'var(--palette-cobalt)';
+  const B = 'var(--palette-white)';
+  const piso = `<ellipse cx="50" cy="83" rx="31" ry="4.5" fill="${T}" opacity=".1"/>`;
+  const brillo = (x, y) => `<path d="M${x} ${y - 6}l1.6 4.4 4.4 1.6-4.4 1.6-1.6 4.4-1.6-4.4-4.4-1.6 4.4-1.6z" fill="var(--palette-amber)"/>`;
+  const punto = (x, y, c) => `<circle cx="${x}" cy="${y}" r="2.2" fill="${c}"/>`;
   const ILUSTRA = {
-    '#vender': { fondo: 'var(--ambar-fondo)', arte: `<path d="M16 28h9l7 32h36" fill="none" stroke="${T}" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/><rect x="37" y="24" width="13" height="16" rx="2.5" fill="var(--palette-sky)"/><rect x="53" y="18" width="10" height="22" rx="3.5" fill="var(--palette-green-300)"/><path d="M28 38h50l-6 20H33z" fill="var(--palette-amber)"/><path d="M40 44v8M50 44v8M60 44v8" stroke="${T}" stroke-width="3" stroke-linecap="round"/><circle cx="38" cy="70" r="5" fill="${T}"/><circle cx="64" cy="70" r="5" fill="${T}"/><path d="M82 20l2 5 5 2-5 2-2 5-2-5-5-2 5-2z" fill="var(--palette-amber)"/>` },
-    '#ventas': { fondo: 'var(--azul-fondo)', arte: `<path d="M28 16h38v60l-6.3-4-6.4 4-6.3-4-6.4 4-6.3-4-6.3 4z" fill="var(--palette-white)" stroke="${T}" stroke-width="3" stroke-linejoin="round"/><path d="M36 28h22M36 38h15M36 48h19" stroke="var(--palette-royal-blue)" stroke-width="4" stroke-linecap="round"/><rect x="58" y="62" width="26" height="12" fill="var(--palette-amber)"/><ellipse cx="71" cy="74" rx="13" ry="4" fill="var(--palette-amber-toasted)"/><ellipse cx="71" cy="62" rx="13" ry="4" fill="var(--palette-amber-light)"/><path d="M80 22l2 5 5 2-5 2-2 5-2-5-5-2 5-2z" fill="var(--palette-sky)"/>` },
-    '#caja': { fondo: 'var(--verde-fondo)', arte: `<rect x="30" y="20" width="28" height="16" rx="3" fill="${T}"/><rect x="34" y="24" width="20" height="6" rx="1.5" fill="var(--palette-green-300)"/><path d="M24 39h46l5 23H19z" fill="var(--palette-green-300)"/><rect x="29" y="45" width="8" height="5" rx="1.5" fill="${T}"/><rect x="43" y="45" width="8" height="5" rx="1.5" fill="${T}"/><rect x="57" y="45" width="8" height="5" rx="1.5" fill="${T}"/><rect x="14" y="62" width="66" height="14" rx="3" fill="${T}"/><rect x="39" y="67" width="16" height="4" rx="2" fill="var(--palette-white)"/><circle cx="78" cy="28" r="9" fill="var(--palette-amber)"/><circle cx="78" cy="28" r="5.5" fill="none" stroke="var(--palette-amber-toasted)" stroke-width="2"/>` },
-    '#gastos': { fondo: 'var(--rojo-fondo)', arte: `<rect x="54" y="18" width="18" height="24" rx="2" fill="var(--palette-white)" stroke="${T}" stroke-width="2.5"/><path d="M58 25h10M58 31h7" stroke="${T}" stroke-width="2.5" stroke-linecap="round"/><path d="M36 34v-6a12 12 0 0 1 24 0v6" fill="none" stroke="${T}" stroke-width="4" stroke-linecap="round"/><path d="M24 34h48l-3.6 38.5A3 3 0 0 1 65.4 75H30.6a3 3 0 0 1-3-2.5z" fill="var(--palette-red-200)"/><circle cx="72" cy="70" r="11" fill="var(--palette-amber)"/><rect x="65" y="68.5" width="14" height="3.2" rx="1.6" fill="${T}"/>` },
-    '#productos': { fondo: 'var(--celeste-fondo)', arte: `<rect x="18" y="44" width="32" height="30" rx="3" fill="var(--palette-sky)"/><rect x="31" y="44" width="6" height="30" fill="var(--palette-sky-deep)"/><rect x="48" y="32" width="30" height="42" rx="3" fill="var(--palette-amber-light)"/><rect x="60" y="32" width="6" height="42" fill="var(--palette-amber)"/><path d="M62 14h14l6 6-12 12-8-8z" fill="var(--palette-white)" stroke="${T}" stroke-width="2.5" stroke-linejoin="round"/><circle cx="73" cy="19.5" r="2" fill="${T}"/><path d="M14 74h70" stroke="${T}" stroke-width="3" stroke-linecap="round"/>` },
-    '#reportes': { fondo: 'var(--amarillo-fondo)', arte: `<rect x="18" y="20" width="62" height="52" rx="5" fill="var(--palette-white)" stroke="${T}" stroke-width="3"/><rect x="28" y="48" width="9" height="16" rx="2" fill="var(--palette-sky)"/><rect x="43" y="40" width="9" height="24" rx="2" fill="var(--palette-amber)"/><rect x="58" y="31" width="9" height="33" rx="2" fill="var(--palette-green-300)"/><path d="M27 41l15-9 12 4 17-12" fill="none" stroke="${T}" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><circle cx="71" cy="24" r="3" fill="${T}"/>` },
-    '#ajustes': { fondo: 'var(--palette-night-50)', arte: `<rect x="20" y="28" width="46" height="18" rx="9" fill="var(--palette-green-300)"/><circle cx="57" cy="37" r="6.5" fill="var(--palette-white)"/><rect x="20" y="54" width="46" height="18" rx="9" fill="var(--palette-sky-light)"/><circle cx="29" cy="63" r="6.5" fill="var(--palette-white)"/><circle cx="77" cy="30" r="8" fill="none" stroke="${T}" stroke-width="3"/><path d="M77 18v4M77 38v4M65 30h4M85 30h4" stroke="${T}" stroke-width="3" stroke-linecap="round"/>` },
+    '#vender': { fondo: 'var(--ambar-fondo)', arte: `${piso}
+      <rect x="36" y="21" width="15" height="19" rx="3" fill="var(--palette-sky)"/><rect x="38.5" y="23.5" width="3.5" height="14" rx="1.75" fill="${B}" opacity=".45"/>
+      <rect x="54" y="17" width="10" height="23" rx="4" fill="var(--palette-green-300)"/><rect x="56" y="12" width="6" height="6" rx="1.5" fill="${T}"/>
+      <circle cx="69" cy="33" r="6.5" fill="var(--palette-red-200)"/><path d="M69 26.5c1-2.5 3-3.5 5-3" stroke="var(--palette-green-800)" stroke-width="2" fill="none" stroke-linecap="round"/>
+      <path d="M15 28h8.5l7.5 33h38" fill="none" stroke="${T}" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+      <path d="M27 38h55l-6.4 22.4a3 3 0 0 1-2.9 2.2H32.8z" fill="var(--palette-amber)"/><path d="M29.4 41h50.2l-1 3.6H30.2z" fill="${B}" opacity=".3"/>
+      <path d="M41 46v10M51 46v10M61 46v10M71 46v10" stroke="var(--palette-amber-toasted)" stroke-width="2.6" stroke-linecap="round"/>
+      <circle cx="38" cy="72" r="6" fill="${T}"/><circle cx="38" cy="72" r="2.2" fill="${B}"/><circle cx="66" cy="72" r="6" fill="${T}"/><circle cx="66" cy="72" r="2.2" fill="${B}"/>
+      ${brillo(84, 22)}${punto(17, 19, 'var(--palette-sky)')}` },
+    '#ventas': { fondo: 'var(--azul-fondo)', arte: `${piso}
+      <path d="M26 14h40v62l-6.7-4.2-6.6 4.2-6.7-4.2-6.7 4.2-6.6-4.2-6.7 4.2z" fill="${B}" stroke="${T}" stroke-width="2.6" stroke-linejoin="round"/>
+      <rect x="26" y="14" width="40" height="10" fill="var(--palette-royal-blue)"/><path d="M26 24V14h40v10" fill="none" stroke="${T}" stroke-width="2.6" stroke-linejoin="round"/>
+      <path d="M33 33h18M33 41h12M33 49h15" stroke="var(--palette-night-300)" stroke-width="3.4" stroke-linecap="round"/><path d="M33 59h26" stroke="${T}" stroke-width="3.6" stroke-linecap="round"/>
+      <rect x="60" y="62" width="26" height="13" fill="var(--palette-amber)"/><ellipse cx="73" cy="75" rx="13" ry="4" fill="var(--palette-amber-toasted)"/><rect x="60" y="68" width="26" height="1.6" fill="var(--palette-amber-toasted)" opacity=".5"/><ellipse cx="73" cy="62" rx="13" ry="4" fill="var(--palette-amber-light)"/>
+      <circle cx="68" cy="20" r="9" fill="var(--palette-green-300)"/><path d="M64 20l3 3 5.5-6" fill="none" stroke="${T}" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/>
+      ${punto(16, 32, 'var(--palette-amber)')}${punto(86, 44, 'var(--palette-sky)')}` },
+    '#caja': { fondo: 'var(--verde-fondo)', arte: `${piso}
+      <rect x="29" y="16" width="30" height="17" rx="3.5" fill="${T}"/><rect x="33" y="20" width="22" height="7" rx="1.8" fill="var(--palette-green-300)"/><path d="M36 23.5h6M45 23.5h6" stroke="${T}" stroke-width="2" stroke-linecap="round"/>
+      <path d="M23 36h44l5 24H18z" fill="var(--palette-green-300)"/><path d="M24.5 39h41l.7 3.5H23.8z" fill="${B}" opacity=".35"/>
+      <rect x="27" y="45" width="9" height="5.5" rx="1.6" fill="${T}"/><rect x="40.5" y="45" width="9" height="5.5" rx="1.6" fill="${T}"/><rect x="54" y="45" width="9" height="5.5" rx="1.6" fill="${T}"/>
+      <rect x="22" y="56" width="20" height="10" rx="1.5" fill="var(--palette-green-800)"/><rect x="25" y="53" width="14" height="6" rx="1" fill="${B}"/>
+      <rect x="13" y="61" width="66" height="15" rx="3.5" fill="${T}"/><rect x="38" y="66.5" width="16" height="4" rx="2" fill="${B}"/>
+      <circle cx="79" cy="27" r="10" fill="var(--palette-amber)"/><circle cx="79" cy="27" r="6" fill="none" stroke="var(--palette-amber-toasted)" stroke-width="2.2"/><circle cx="85" cy="40" r="6" fill="var(--palette-amber-light)"/>
+      ${brillo(15, 24)}` },
+    '#gastos': { fondo: 'var(--rojo-fondo)', arte: `${piso}
+      <rect x="55" y="15" width="19" height="26" rx="2.5" fill="${B}" stroke="${T}" stroke-width="2.4" transform="rotate(8 64 28)"/><path d="M59 23h10M59 29h7M59 35h9" stroke="var(--palette-red-600)" stroke-width="2.2" stroke-linecap="round" transform="rotate(8 64 28)"/>
+      <path d="M35 34v-6a12 12 0 0 1 24 0v6" fill="none" stroke="${T}" stroke-width="4" stroke-linecap="round"/>
+      <path d="M22 34h50l-3.8 39.4a3 3 0 0 1-3 2.6H28.8a3 3 0 0 1-3-2.6z" fill="var(--palette-red-200)"/><path d="M24.6 37.6h4.4l-2.6 30h-3.2z" fill="${B}" opacity=".4"/>
+      <rect x="35" y="44" width="24" height="7" rx="3.5" fill="${B}" opacity=".7"/>
+      <circle cx="73" cy="69" r="12" fill="var(--palette-amber)"/><circle cx="73" cy="69" r="8" fill="none" stroke="var(--palette-amber-toasted)" stroke-width="1.8"/><rect x="66.5" y="67.4" width="13" height="3.4" rx="1.7" fill="${T}"/>
+      ${punto(16, 26, 'var(--palette-sky)')}${punto(84, 36, 'var(--palette-amber)')}` },
+    '#productos': { fondo: 'var(--celeste-fondo)', arte: `${piso}
+      <path d="M14 76h72" stroke="${T}" stroke-width="3.2" stroke-linecap="round"/>
+      <rect x="17" y="46" width="30" height="30" rx="3" fill="var(--palette-sky)"/><rect x="29" y="46" width="6" height="12" fill="var(--palette-sky-deep)"/><rect x="20" y="49" width="4" height="24" rx="2" fill="${B}" opacity=".35"/>
+      <rect x="47" y="32" width="30" height="44" rx="3" fill="var(--palette-amber-light)"/><rect x="59" y="32" width="6" height="14" fill="var(--palette-amber)"/><rect x="51" y="62" width="14" height="8" rx="1.5" fill="${B}"/><path d="M54 66h8" stroke="${T}" stroke-width="1.8" stroke-linecap="round"/>
+      <rect x="24" y="30" width="16" height="16" rx="3" fill="var(--palette-green-300)"/><rect x="27" y="27" width="10" height="4" rx="1.5" fill="${T}"/>
+      <path d="M64 12h14l6 6-12.5 12.5-8.5-8.5z" fill="${B}" stroke="${T}" stroke-width="2.4" stroke-linejoin="round"/><circle cx="74.5" cy="17.5" r="2.2" fill="${T}"/><path d="M70 23.5l3.2 3.2" stroke="var(--palette-red-600)" stroke-width="2.2" stroke-linecap="round"/>
+      ${brillo(16, 20)}` },
+    '#reportes': { fondo: 'var(--amarillo-fondo)', arte: `${piso}
+      <rect x="16" y="18" width="64" height="56" rx="6" fill="${B}" stroke="${T}" stroke-width="2.8"/><path d="M16 28h64" stroke="${T}" stroke-width="2.8"/><circle cx="22" cy="23" r="1.6" fill="var(--palette-red-200)"/><circle cx="27" cy="23" r="1.6" fill="var(--palette-amber)"/><circle cx="32" cy="23" r="1.6" fill="var(--palette-green-300)"/>
+      <rect x="26" y="52" width="9" height="15" rx="2" fill="var(--palette-sky)"/><rect x="40" y="45" width="9" height="22" rx="2" fill="var(--palette-amber)"/><rect x="54" y="38" width="9" height="29" rx="2" fill="var(--palette-green-300)"/>
+      <path d="M25 46l14-8 12 4 16-11" fill="none" stroke="${T}" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/>
+      <circle cx="78" cy="66" r="11" fill="var(--palette-green-300)"/><path d="M73 69l5-6 5 6M78 63v10" fill="none" stroke="${T}" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+      ${brillo(86, 18)}` },
+    '#ajustes': { fondo: 'var(--palette-night-50)', arte: `${piso}
+      <rect x="20" y="16" width="44" height="64" rx="8" fill="${B}" stroke="${T}" stroke-width="2.8"/>
+      <rect x="27" y="27" width="30" height="12" rx="6" fill="var(--palette-green-300)"/><circle cx="51" cy="33" r="4.5" fill="${B}"/>
+      <rect x="27" y="45" width="30" height="12" rx="6" fill="var(--palette-sky-light)"/><circle cx="33" cy="51" r="4.5" fill="${B}" stroke="var(--palette-sky)" stroke-width="1.5"/>
+      <path d="M28 66h22M28 71h14" stroke="var(--palette-night-300)" stroke-width="2.6" stroke-linecap="round"/>
+      <g transform="translate(74 30)"><circle r="11" fill="var(--palette-amber)"/><circle r="4.5" fill="${B}"/><path d="M0-15v5M0 10v5M-15 0h5M10 0h5M-10.6-10.6l3.5 3.5M7.1 7.1l3.5 3.5M-10.6 10.6l3.5-3.5M7.1-7.1l3.5-3.5" stroke="var(--palette-amber)" stroke-width="4" stroke-linecap="round"/></g>
+      ${punto(16, 72, 'var(--palette-sky)')}` },
   };
+
   function ilustracion(base) {
     const i = ILUSTRA[base];
     if (!i) return '';
     return `<svg class="ilustra" viewBox="0 0 100 100" aria-hidden="true" focusable="false"><circle cx="50" cy="50" r="44" fill="${i.fondo}"/>${i.arte}</svg>`;
   }
   function ilustrar() {
-    if (document.documentElement.dataset.propuesta !== 'oa') return;
+    if (!(document.documentElement.dataset.propuesta || '').startsWith('o')) return;
     const base = `#${(location.hash || '#vender').slice(1).split('/')[0]}`;
     const tile = document.querySelector('.contenido .seccion-ico');
     if (tile && !tile.querySelector('.ilustra')) tile.innerHTML = ilustracion(base);
@@ -219,6 +292,33 @@
             <path d="M17.6 41c2.6-4.4 7.4-4.4 10 0"/>
             <path d="M36.4 41c2.6-4.4 7.4-4.4 10 0"/>
           </g>
+        </g>
+      </g>
+    </svg>`;
+  }
+  // El gato completo, sentado: cabeza del isotipo, cuerpo con el pecho claro,
+  // orejas por dentro, nariz ámbar, bigotes, una pata que saluda y la cola.
+  function gatoCompleto(clase) {
+    return `<svg class="gato gato--completo ${clase || ''}" viewBox="0 0 100 112" aria-hidden="true" focusable="false">
+      <path class="gato__cola" d="M68 100c16 2 26-6 24-20-1-7-6-10-10-8" fill="none" stroke-width="7" stroke-linecap="round"/>
+      <g class="gato__cuerpo">
+        <path class="gato__tronco" d="M30 56c-7 14-8 34 2 46h36c10-12 9-32 2-46z"/>
+        <ellipse class="gato__pecho" cx="50" cy="82" rx="11" ry="15"/>
+        <ellipse class="gato__pie" cx="40" cy="102" rx="8" ry="4.5"/>
+        <g class="gato__pata"><path class="gato__pie" d="M61 72c3-8 10-12 14-9 3.5 2.6 1.5 8-3.5 10.5l-7 3.5z"/></g>
+        <ellipse class="gato__pie" cx="60" cy="102" rx="8" ry="4.5"/>
+        <g transform="translate(2 -18) scale(1.4)">
+          <path class="gato__cabeza" stroke-width="4" stroke-linejoin="round" d="M11.5 14.0L26.0 26.17H38.0L52.5 14.0V40.0A13.5 13.5 0 0 1 39.0 53.5H25.0A13.5 13.5 0 0 1 11.5 40.0Z"/>
+          <path class="gato__oreja" d="M15 20.5l7 5.7-7 4.3zM49 20.5l-7 5.7 7 4.3z"/>
+          <g class="gato__ojos">
+            <circle class="gato__ojo" cx="22.6" cy="38.2" r="6.6"/>
+            <circle class="gato__ojo" cx="41.4" cy="38.2" r="6.6"/>
+            <g class="gato__pupilas"><circle cx="23.4" cy="39" r="3"/><circle cx="42.2" cy="39" r="3"/><circle cx="24.6" cy="37.6" r=".9" class="gato__luz"/><circle cx="43.4" cy="37.6" r=".9" class="gato__luz"/></g>
+          </g>
+          <g class="gato__feliz" fill="none" stroke-width="2.4" stroke-linecap="round"><path d="M17.8 40c2.4-4 7.2-4 9.6 0"/><path d="M36.6 40c2.4-4 7.2-4 9.6 0"/></g>
+          <path class="gato__nariz" d="M30 45.2h4l-2 2.4z"/>
+          <path class="gato__boca" d="M29.4 48.6q1.3 1.4 2.6 0q1.3 1.4 2.6 0" fill="none" stroke-width="1.1" stroke-linecap="round"/>
+          <path class="gato__bigotes" d="M17 46.5l-6.5-1M17 49l-6.5 1.2M47 46.5l6.5-1M47 49l6.5 1.2" fill="none" stroke-width="1" stroke-linecap="round"/>
         </g>
       </g>
     </svg>`;
@@ -434,7 +534,7 @@
     const diasAbiertos = new Set(deLaSemana.map((t) => diaDe(t.abierto)));
     const todosCerrados = deLaSemana.every((t) => t.situacion === 'cerrada');
     const cuadro = dif === 0
-      ? `<div class="resumen__titular resumen__titular--bien"><span class="resumen__gato">${gatoSVG()}</span>Su caja cuadró al céntimo</div>`
+      ? `<div class="resumen__titular resumen__titular--bien"><span class="resumen__gato">${gatoCompleto()}</span>Su caja cuadró al céntimo</div>`
       : `<div class="resumen__titular">Su caja cerró con ${dif > 0 ? 'S/ ' + (dif / 100).toFixed(2) + ' de más' : 'S/ ' + (-dif / 100).toFixed(2) + ' de menos'}. Quedó anotado.</div>`;
     C.modal({
       titulo: 'Así le fue hoy',
@@ -477,11 +577,33 @@
     const base = `#${(location.hash || '#vender').slice(1).split('/')[0]}`;
     document.documentElement.dataset.seccion = COLOR[SECCION[base]] || 'cobalto';
   }
-  // El diseño de esta maqueta: «Original amigable». (Cambio del 11-dic-2026:
-  // antes había un selector con el sobrio, el 4 y cuatro mercados; están en el
-  // historial, commit 6db31040.)
+  // ---------- Los diseños de la maqueta amigable ----------
+  // Cuatro variantes limpias sobre «Original amigable». (Cambio del 11-dic-2026:
+  // antes había un sobrio y cinco mercados; están en el historial, commit
+  // 6db31040.)
+  const DISENOS = [
+    ['oa', 'Claro'],
+    ['oh', 'Hielo'],
+    ['oc', 'Cálido'],
+    ['os', 'Sección suave'],
+  ];
+  const LLAVE_DISENO = 'coddvisor-basico-amigable-diseno';
+  function elegirDiseno(n) {
+    if (!DISENOS.some(([v]) => v === n)) n = 'oa';
+    document.documentElement.dataset.propuesta = n;
+    try { localStorage.setItem(LLAVE_DISENO, n); } catch { /* sin almacén */ }
+    return n;
+  }
   function ponerDiseno() {
-    document.documentElement.dataset.propuesta = 'oa';
+    let n = 'oa';
+    try { n = localStorage.getItem(LLAVE_DISENO) || 'oa'; } catch { /* sin almacén */ }
+    n = elegirDiseno(n);
+    const acciones = document.querySelector('.prueba__acciones');
+    const l = document.createElement('label');
+    l.className = 'prueba__diseno';
+    l.innerHTML = `<span>Diseño</span><select>${DISENOS.map(([v, t]) => `<option value="${v}" ${v === n ? 'selected' : ''}>${t}</option>`).join('')}</select>`;
+    l.querySelector('select').onchange = (e) => { elegirDiseno(e.target.value); sonar('toque'); };
+    acciones.insertBefore(l, acciones.firstChild);
   }
 
   const arrancar = C.arrancar;

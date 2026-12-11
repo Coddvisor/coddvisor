@@ -46,30 +46,46 @@ se celebra con texto.
 Lo que esta propuesta hace distinto de `design-taste-frontend`, para
 conversarlo: los íconos llevan el color de su sección y los sonidos.
 
-## Original amigable, el diseño que abre (11-dic-2026)
+## Original amigable y sus variantes (11-dic-2026)
 
 Lo pulcro de la maqueta original (blanco, bordes finos, Geist, un solo botón
-ámbar y mucho aire), con lo amigable puesto en lo visual y en poca cantidad:
+ámbar y mucho aire), con lo amigable puesto en lo visual:
 
-- **Una ilustración plana por sección,** en vectores y con los colores de la
-  marca, junto al título y en las pantallas vacías: el carrito con productos
-  (Vender), el recibo con monedas (Ventas), la caja registradora (Caja), la
-  bolsa con su recibo (Gastos), las cajas con su etiqueta (Productos), la
-  pizarra con barras (Informes) y los interruptores (Ajustes).
-- **El menú** con cada ícono sobre el color suave de su sección, y la sección
-  elegida pintada con ese color.
-- **El gato guía,** chico, en la nota de ayuda.
+- **Ilustraciones planas por sección,** en vectores y con los colores de la
+  marca: una sombra suave en el piso, brillos planos, detalles (el visto del
+  recibo, la gaveta con su billete, la flecha que sube) y pequeños adornos. Van
+  junto al título y, en grande, en las pantallas vacías.
+- **El gato guía completo,** sentado, sacado del isotipo: cuerpo con el pecho
+  claro, orejas por dentro, nariz ámbar, bigotes y cola. Parpadea, mira, mueve
+  la cola, saluda con la pata al aparecer y salta con los ojos felices cuando
+  algo sale bien. Con «reducir movimiento» se queda quieto.
+- **Íconos de dos tonos:** el mismo juego de línea, con un relleno suave del
+  mismo color en la forma principal, en todas partes.
+- **Alertas más claras:** el ícono en un círculo, un borde suave del color de
+  la alerta y el texto en la tinta de siempre; el error de un campo lleva su
+  «!»; y el aviso que flota es una tarjeta blanca con su ícono verde.
+- **El menú** con el color suave de cada sección en la elegida.
 
-Antes había un selector «Diseño» con el sobrio, el 4 («Mercado de colores») y
-cuatro mercados con íconos planos para comparar. Se quitaron el 11-dic-2026:
+En la franja de arriba, «Diseño» cambia entre cuatro variantes limpias:
+
+1. **Claro:** blanco, como la original.
+2. **Hielo:** el fondo pasa del hielo al blanco y las tarjetas flotan con una
+   sombra azul muy suave.
+3. **Cálido:** fondo de ámbar muy claro y el título en una tarjeta de
+   bienvenida con la ilustración más grande.
+4. **Sección suave:** la versión tranquila del «Mercado de colores»: el título
+   en una franja del color suave de su sección, con una curva.
+
+Antes el selector tenía el sobrio, el 4 («Mercado de colores») y cuatro
+mercados con íconos planos. Se quitaron el 11-dic-2026:
 están en el historial (commit 6db31040), y las ocho primeras propuestas, en
 el commit d213b90e.
 
 ## Sus archivos
 
-Son propios `estilo.css` (el aspecto de base), `propuestas.css` (lo que suma «Original amigable») y `tema.js` (el color de cada
+Son propios `estilo.css` (el aspecto de base), `propuestas.css` (lo que suma «Original amigable» y sus cuatro variantes) y `tema.js` (el color de cada
 ícono, las ilustraciones, el gato guía, la nota, los primeros pasos, el resumen del
-cierre y los sonidos). No cambia ningún dato ni ninguna regla.
+cierre, los sonidos, los íconos de dos tonos y el selector). No cambia ningún dato ni ninguna regla.
 
 ## Cómo abrirla
 
