@@ -78,7 +78,7 @@ describe("RF-NEG-12: el sistema de cada rol y de cada persona del equipo", () =>
       const cuenta = await cuentaDePrueba(db);
       const codigo = await codigoDeError(
         db,
-        "insert into control.equipo_coddvisor (id, cuenta_id, rol_del_equipo, vigente_desde, origen) values (gen_random_uuid(), $1, 'solo_cifras', now() - interval '1 hour', 'otro')",
+        "insert into control.equipo_coddvisor (id, cuenta_id, rol_del_equipo, vigente_desde, origen, sistema) values (gen_random_uuid(), $1, 'solo_cifras', now() - interval '1 hour', 'otro', 'talento')",
         [cuenta],
       );
       assert.equal(codigo, "23514");
@@ -99,14 +99,14 @@ describe("RF-NEG-12: el sistema de cada rol y de cada persona del equipo", () =>
       await rolDeEnsayo();
       const cuenta = await cuentaDePrueba(db);
       await db.query(
-        "insert into control.equipo_coddvisor (id, cuenta_id, rol_del_equipo, vigente_desde, sistema) values (gen_random_uuid(), $1, 'solo_cifras', now() - interval '1 hour', 'talento')",
+        "insert into control.equipo_coddvisor (id, cuenta_id, rol_del_equipo, vigente_desde, sistema, origen) values (gen_random_uuid(), $1, 'solo_cifras', now() - interval '1 hour', 'talento', 'piso')",
         [cuenta],
       );
       // Un rol en el otro sistema, a la vez: vale.
       assert.isNull(
         await codigoDeError(
           db,
-          "insert into control.equipo_coddvisor (id, cuenta_id, rol_del_equipo, vigente_desde, sistema) values (gen_random_uuid(), $1, 'de_ensayo', now() - interval '1 hour', 'sistema')",
+          "insert into control.equipo_coddvisor (id, cuenta_id, rol_del_equipo, vigente_desde, sistema, origen) values (gen_random_uuid(), $1, 'de_ensayo', now() - interval '1 hour', 'sistema', 'piso')",
           [cuenta],
         ),
       );
@@ -114,7 +114,7 @@ describe("RF-NEG-12: el sistema de cada rol y de cada persona del equipo", () =>
       assert.equal(
         await codigoDeError(
           db,
-          "insert into control.equipo_coddvisor (id, cuenta_id, rol_del_equipo, vigente_desde, sistema) values (gen_random_uuid(), $1, 'administrador', now() - interval '1 hour', 'talento')",
+          "insert into control.equipo_coddvisor (id, cuenta_id, rol_del_equipo, vigente_desde, sistema, origen) values (gen_random_uuid(), $1, 'administrador', now() - interval '1 hour', 'talento', 'piso')",
           [cuenta],
         ),
         "23P01",
@@ -128,13 +128,31 @@ describe("RF-NEG-12: el sistema de cada rol y de cada persona del equipo", () =>
       const cuenta = await cuentaDePrueba(db);
       const codigo = await codigoDeError(
         db,
-        "insert into control.equipo_coddvisor (id, cuenta_id, rol_del_equipo, vigente_desde, sistema) values (gen_random_uuid(), $1, 'de_ensayo', now() - interval '1 hour', 'talento')",
+        "insert into control.equipo_coddvisor (id, cuenta_id, rol_del_equipo, vigente_desde, sistema, origen) values (gen_random_uuid(), $1, 'de_ensayo', now() - interval '1 hour', 'talento', 'piso')",
         [cuenta],
       );
       assert.equal(codigo, "23514");
     });
   });
 });
+
+/** Corre una sentencia que debe fallar y devuelve su código y su mensaje, o null si no falló. */
+async function errorDe(
+  db: PGlite,
+  sql: string,
+  params?: unknown[],
+): Promise<{ code?: string; message: string } | null> {
+  await db.exec("savepoint intento_con_mensaje");
+  try {
+    await db.query(sql, params);
+    await db.exec("release savepoint intento_con_mensaje");
+    return null;
+  } catch (e) {
+    await db.exec("rollback to savepoint intento_con_mensaje");
+    const err = e as { code?: string; message?: string };
+    return { code: err.code, message: err.message ?? "" };
+  }
+}
 
 describe("RF-TAL-06: el piso del equipo no lo cambia nadie con una cuenta abierta", () => {
   let db: PGlite;
@@ -164,14 +182,15 @@ describe("RF-TAL-06: el piso del equipo no lo cambia nadie con una cuenta abiert
         ),
         alta: await codigoDeError(
           db,
-          "insert into control.equipo_coddvisor (id, cuenta_id, rol_del_equipo, vigente_desde, origen) values (gen_random_uuid(), $1, 'solo_cifras', now() - interval '1 hour', 'piso')",
+          "insert into control.equipo_coddvisor (id, cuenta_id, rol_del_equipo, vigente_desde, origen, sistema) values (gen_random_uuid(), $1, 'solo_cifras', now() - interval '1 hour', 'piso', 'talento')",
           [otra],
         ),
       };
     });
-    assert.isNotNull(resultados.cambia, "una cuenta abierta cambió una fila del piso");
-    assert.isNotNull(resultados.quita, "una cuenta abierta quitó una fila del piso");
-    assert.isNotNull(resultados.alta, "una cuenta abierta dio de alta una fila del piso");
+    // El código exacto: 42501 solo lo da proteger_el_piso. Un delete sin el disparador daría CV033 (sin_borrar).
+    assert.equal(resultados.cambia, "42501", "una cuenta abierta cambió una fila del piso");
+    assert.equal(resultados.quita, "42501", "una cuenta abierta quitó una fila del piso");
+    assert.equal(resultados.alta, "42501", "una cuenta abierta dio de alta una fila del piso");
   });
 
   it("RF-TAL-06: sin una cuenta abierta, quien migra sí cambia el piso", async () => {
@@ -190,12 +209,143 @@ describe("RF-TAL-06: el piso del equipo no lo cambia nadie con una cuenta abiert
   it("RF-TAL-06: el origen de una fila no cambia nunca, ni siquiera sin una cuenta abierta", async () => {
     const t = await equipo(db, "revisor");
     await enTransaccion(db, async () => {
-      const codigo = await codigoDeError(
+      // El disparador salta antes que la regla del pedido: lo dice su propio mensaje.
+      const e = await errorDe(
         db,
         "update control.equipo_coddvisor set origen = 'pedido' where cuenta_id = $1",
         [t.cuenta],
       );
-      assert.isNotNull(codigo);
+      assert.equal(e?.code, "23514");
+      assert.match(e?.message ?? "", /no cambia/);
     });
+  });
+});
+
+describe("RF-NEG-12: sin cadenas y sin contradicciones en el catálogo del equipo", () => {
+  let db: PGlite;
+  beforeAll(async () => {
+    db = await baseMigrada();
+    await sembrarTalento(db);
+  });
+  afterAll(async () => {
+    await db.close();
+  });
+
+  const pedido = (cuenta: string, rol: string) =>
+    db.query(
+      "insert into control.equipo_coddvisor (id, cuenta_id, rol_del_equipo, vigente_desde, sistema, origen, pedido_id) values (gen_random_uuid(), $1, $2, now() - interval '1 hour', 'talento', 'pedido', gen_random_uuid())",
+      [cuenta, rol],
+    );
+
+  it("RF-NEG-12: sin cadenas, un pedido da un rol que se ofrece por pedido y no administrador (23514)", async () => {
+    await enTransaccion(db, async () => {
+      const cuenta = await cuentaDePrueba(db);
+      assert.equal(
+        await codigoDeError(
+          db,
+          "insert into control.equipo_coddvisor (id, cuenta_id, rol_del_equipo, vigente_desde, sistema, origen, pedido_id) values (gen_random_uuid(), $1, 'administrador', now() - interval '1 hour', 'talento', 'pedido', gen_random_uuid())",
+          [cuenta],
+        ),
+        "23514",
+      );
+      await pedido(cuenta, "revisor");
+    });
+  });
+
+  it("RF-NEG-12: un pedido da un solo acceso: el mismo pedido no entra en dos filas (23505)", async () => {
+    await enTransaccion(db, async () => {
+      const una = await cuentaDePrueba(db);
+      const otra = await cuentaDePrueba(db);
+      const id = (await db.query<{ id: string }>("select gen_random_uuid() as id")).rows[0]?.id;
+      const insertar = (cuenta: string) =>
+        codigoDeError(
+          db,
+          "insert into control.equipo_coddvisor (id, cuenta_id, rol_del_equipo, vigente_desde, sistema, origen, pedido_id) values (gen_random_uuid(), $1, 'revisor', now() - interval '1 hour', 'talento', 'pedido', $2)",
+          [cuenta, id],
+        );
+      assert.isNull(await insertar(una));
+      assert.equal(await insertar(otra), "23505");
+    });
+  });
+
+  it("RF-NEG-12: sin cadenas en el catálogo: quien lleva «accesos» no se ofrece por pedido, ni al revés (23514)", async () => {
+    await enTransaccion(db, async () => {
+      assert.equal(
+        await codigoDeError(
+          db,
+          "update control.rol_del_equipo set ofrecible_por_pedido = true where codigo = 'administrador'",
+        ),
+        "23514",
+      );
+      assert.equal(
+        await codigoDeError(
+          db,
+          "insert into control.parte_del_rol_del_equipo (rol_codigo, parte, vigente_desde) values ('revisor', 'accesos', timestamptz '2026-12-02 00:00:00+00')",
+        ),
+        "23514",
+      );
+    });
+  });
+
+  it("RF-NEG-12: un rol que alguien tiene no cambia de sistema (23514)", async () => {
+    await equipo(db, "solo_cifras");
+    await enTransaccion(db, async () => {
+      assert.equal(
+        await codigoDeError(
+          db,
+          "update control.rol_del_equipo set sistema = 'sistema' where codigo = 'solo_cifras'",
+        ),
+        "23514",
+      );
+    });
+  });
+
+  it("RF-NEG-12: «sistema» y «origen» no tienen valor por omisión: cada alta los dice", async () => {
+    const r = await db.query<{ tabla: string; columna: string; por_omision: string | null }>(
+      `select table_name as tabla, column_name as columna, column_default as por_omision
+         from information_schema.columns
+        where table_schema = 'control' and column_name in ('sistema', 'origen') and column_default is not null`,
+    );
+    assert.deepEqual(r.rows, []);
+  });
+
+  it("RF-NEG-12: las puertas no leen las columnas nuevas del equipo, solo las que usan (BD-14)", async () => {
+    for (const rol of ["coddvisor_puertas_identidad", "coddvisor_puertas_empleo"]) {
+      for (const columna of ["sistema", "origen", "pedido_id"]) {
+        const r = await db.query<{ p: boolean }>(
+          "select has_column_privilege($1, 'control.equipo_coddvisor', $2, 'select') as p",
+          [rol, columna],
+        );
+        assert.isFalse(r.rows[0]?.p, `${rol} lee ${columna}`);
+      }
+      const usada = await db.query<{ p: boolean }>(
+        "select has_column_privilege($1, 'control.equipo_coddvisor', 'cuenta_id', 'select') as p",
+        [rol],
+      );
+      assert.isTrue(usada.rows[0]?.p, `${rol} ya no lee cuenta_id`);
+    }
+  });
+
+  it("RF-NEG-12: el comentario de la tabla del equipo no dice que solo leen la cola de Talento", async () => {
+    const r = await db.query<{ c: string }>(
+      "select obj_description('control.equipo_coddvisor'::regclass) as c",
+    );
+    assert.notMatch(r.rows[0]?.c ?? "", /leen la cola de Talento/);
+  });
+
+  // Lo que todavía no está: equipo_puede no mira el sistema de la fila. Lo cierran T7 y T13,
+  // y entonces esta prueba pasa a ser normal. Hasta entonces no se construyen las puertas que
+  // crean accesos de otro sistema (T9 y T10).
+  it.fails("RF-TAL-06: un rol de otro sistema con la parte «cola» no abre la cola de Talento", async () => {
+    await db.exec(`
+      insert into control.rol_del_equipo (codigo, clave_de_texto, orden, vigente_desde, sistema)
+        values ('de_ensayo_cola', 'identidad.roles_del_equipo.revisor', 9, timestamptz '2026-12-01 00:00:00+00', 'sistema');
+      insert into control.parte_del_rol_del_equipo (rol_codigo, parte, vigente_desde)
+        values ('de_ensayo_cola', 'cola', timestamptz '2026-12-01 00:00:00+00');`);
+    const t = await equipo(db, "de_ensayo_cola", true, "sistema");
+    const codigo = await enEquipo(db, t, () =>
+      codigoDeError(db, "select * from empleo.cola_del_equipo(10)"),
+    );
+    assert.equal(codigo, "CV052");
   });
 });

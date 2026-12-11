@@ -74,7 +74,7 @@ describe("RF-TAL-25: el catálogo de roles del equipo se cuida solo", () => {
   it("RF-TAL-25: una parte no rige antes de que exista su rol ni más allá de su fin (23514)", async () => {
     await enTransaccion(db, async () => {
       await db.exec(
-        "insert into control.rol_del_equipo (codigo, clave_de_texto, orden, vigente_desde, vigente_hasta) values ('de_prueba', 'identidad.roles_del_equipo.revisor', 9, timestamptz '2026-12-01 00:00:00+00', timestamptz '2026-12-20 00:00:00+00')",
+        "insert into control.rol_del_equipo (codigo, clave_de_texto, orden, vigente_desde, vigente_hasta, sistema) values ('de_prueba', 'identidad.roles_del_equipo.revisor', 9, timestamptz '2026-12-01 00:00:00+00', timestamptz '2026-12-20 00:00:00+00', 'talento')",
       );
       const antes = await codigoDeError(
         db,
@@ -92,7 +92,7 @@ describe("RF-TAL-25: el catálogo de roles del equipo se cuida solo", () => {
   it("RF-TAL-25: un rol no termina la transacción sin ninguna parte (23514)", async () => {
     await enTransaccion(db, async () => {
       await db.exec(
-        "insert into control.rol_del_equipo (codigo, clave_de_texto, orden, vigente_desde) values ('sin_partes', 'identidad.roles_del_equipo.revisor', 9, timestamptz '2026-12-01 00:00:00+00')",
+        "insert into control.rol_del_equipo (codigo, clave_de_texto, orden, vigente_desde, sistema) values ('sin_partes', 'identidad.roles_del_equipo.revisor', 9, timestamptz '2026-12-01 00:00:00+00', 'talento')",
       );
       assert.equal(await codigoDeError(db, "set constraints all immediate"), "23514");
     });
@@ -102,12 +102,12 @@ describe("RF-TAL-25: el catálogo de roles del equipo se cuida solo", () => {
     await enTransaccion(db, async () => {
       const cuenta = await cuentaDePrueba(db);
       await db.query(
-        "insert into control.equipo_coddvisor (id, cuenta_id, rol_del_equipo, vigente_desde) values (gen_random_uuid(), $1, 'solo_cifras', now() - interval '1 hour')",
+        "insert into control.equipo_coddvisor (id, cuenta_id, rol_del_equipo, vigente_desde, sistema, origen) values (gen_random_uuid(), $1, 'solo_cifras', now() - interval '1 hour', 'talento', 'piso')",
         [cuenta],
       );
       const codigo = await codigoDeError(
         db,
-        "insert into control.equipo_coddvisor (id, cuenta_id, rol_del_equipo, vigente_desde) values (gen_random_uuid(), $1, 'administrador', now() - interval '1 hour')",
+        "insert into control.equipo_coddvisor (id, cuenta_id, rol_del_equipo, vigente_desde, sistema, origen) values (gen_random_uuid(), $1, 'administrador', now() - interval '1 hour', 'talento', 'piso')",
         [cuenta],
       );
       assert.equal(codigo, "23P01");
@@ -122,7 +122,7 @@ describe("RF-TAL-25: el catálogo de roles del equipo se cuida solo", () => {
       const cuenta = await cuentaDePrueba(db);
       const codigo = await codigoDeError(
         db,
-        "insert into control.equipo_coddvisor (id, cuenta_id, rol_del_equipo, vigente_desde) values (gen_random_uuid(), $1, 'solo_cifras', now() - interval '1 hour')",
+        "insert into control.equipo_coddvisor (id, cuenta_id, rol_del_equipo, vigente_desde, sistema, origen) values (gen_random_uuid(), $1, 'solo_cifras', now() - interval '1 hour', 'talento', 'piso')",
         [cuenta],
       );
       assert.equal(codigo, "23514");

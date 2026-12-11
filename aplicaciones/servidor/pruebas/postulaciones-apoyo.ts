@@ -111,7 +111,7 @@ export async function equipo(e: Escenario): Promise<Navegador> {
   if (hecho) return hecho;
   const { n, cuenta } = await entrar(e);
   await e.dueno(
-    "insert into control.equipo_coddvisor (id, cuenta_id, rol_del_equipo, vigente_desde) values (nucleo.uuid_nuevo(), $1, 'revisor', now() - interval '1 minute')",
+    "insert into control.equipo_coddvisor (id, cuenta_id, rol_del_equipo, vigente_desde, sistema, origen) values (nucleo.uuid_nuevo(), $1, 'revisor', now() - interval '1 minute', 'talento', 'piso')",
     [cuenta],
   );
   const anotada = await n.pedir("/api/equipo/segundo-paso/app", { method: "POST" });
