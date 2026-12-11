@@ -827,7 +827,7 @@ end
 $function$
 ;
 
--- Si la persona del equipo abierta por portero.abrir_equipo tiene, a la hora del reloj, un rol que ve esa parte del panel (cifras, cola o quienes). Sin persona abierta, falso: falla cerrado.
+-- Si la persona del equipo abierta por el portero tiene, en el sistema en que se abrió y a la hora del reloj, un rol que ve esa parte del panel (cifras, cola, quienes o accesos). Sin persona o sin sistema abiertos, falso: falla cerrado.
 -- dueño: coddvisor_puertas_identidad; la ejecutan: coddvisor_puertas_empleo
 CREATE OR REPLACE FUNCTION identidad.equipo_puede(p_parte text)
  RETURNS boolean
@@ -842,6 +842,7 @@ AS $function$
       join control.parte_del_rol_del_equipo p on p.rol_codigo = r.codigo
       cross join (select pg_catalog.clock_timestamp() as ahora) h
       where e.cuenta_id = nucleo.equipo_actual()
+        and e.sistema = nucleo.equipo_sistema_actual()
         and e.estado = 'activo'
         and e.vigente_desde <= h.ahora
         and (e.vigente_hasta is null or h.ahora < e.vigente_hasta)
@@ -857,7 +858,7 @@ AS $function$
   $function$
 ;
 
--- Si la cuenta es hoy del equipo de Coddvisor (control.equipo_coddvisor vigente).
+-- Si la cuenta es hoy del equipo de Coddvisor en el sistema en que se abrió a la persona (control.equipo_coddvisor vigente). Sin sistema abierto, falso.
 -- dueño: coddvisor_puertas_identidad; la ejecutan: coddvisor_puertas_nucleo
 CREATE OR REPLACE FUNCTION identidad.es_del_equipo(p_cuenta uuid)
  RETURNS boolean
@@ -865,8 +866,23 @@ CREATE OR REPLACE FUNCTION identidad.es_del_equipo(p_cuenta uuid)
  STABLE SECURITY DEFINER
  SET search_path TO ''
 AS $function$
-    select exists (select 1 from control.equipo_coddvisor e
-                   where e.cuenta_id = p_cuenta and e.estado = 'activo'
+    select identidad.es_del_equipo_en(p_cuenta, nucleo.equipo_sistema_actual())
+  $function$
+;
+
+-- Si la cuenta tiene hoy su acceso del equipo de Coddvisor en ese sistema, que tiene que estar en el catálogo y activo.
+-- dueño: coddvisor_puertas_identidad; la ejecutan: coddvisor_puertas_nucleo
+CREATE OR REPLACE FUNCTION identidad.es_del_equipo_en(p_cuenta uuid, p_sistema text)
+ RETURNS boolean
+ LANGUAGE sql
+ STABLE SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+    select exists (select 1
+                   from control.equipo_coddvisor e
+                   join control.sistema_del_equipo s on s.codigo = e.sistema
+                   where e.cuenta_id = p_cuenta and e.sistema = p_sistema
+                     and e.estado = 'activo' and s.estado = 'activo'
                      and e.vigente_desde <= pg_catalog.now()
                      and (e.vigente_hasta is null or pg_catalog.now() < e.vigente_hasta))
   $function$

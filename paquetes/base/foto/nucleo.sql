@@ -339,6 +339,36 @@ end
 $function$
 ;
 
+-- El sistema en que abrió el portero a la persona del equipo en esta transacción. Sin persona abierta o con la firma rota, NULL: falla cerrado.
+-- dueño: coddvisor_puertas_nucleo; la ejecutan: coddvisor_app, coddvisor_puertas_identidad
+CREATE OR REPLACE FUNCTION nucleo.equipo_sistema_actual()
+ RETURNS text
+ LANGUAGE plpgsql
+ STABLE SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+declare
+  v_valor text := pg_catalog.current_setting('coddvisor.equipo_sistema', true);
+  v_partes text[];
+begin
+  if v_valor is null or v_valor = '' then
+    return null;
+  end if;
+  v_partes := pg_catalog.string_to_array(v_valor, '|');
+  if pg_catalog.array_length(v_partes, 1) <> 5 or v_partes[2] <> 'equipo_sistema'
+     or v_partes[4] is distinct from nucleo.marca_de_transaccion()
+     or nucleo.firma_del_contexto(pg_catalog.array_to_string(v_partes[1:4], '|')) is distinct from v_partes[5] then
+    return null;
+  end if;
+  -- El sistema vale solo para la persona del equipo que abrió el portero.
+  if nullif(v_partes[1], '')::uuid is distinct from nucleo.equipo_actual() then
+    return null;
+  end if;
+  return nullif(v_partes[3], '');
+end
+$function$
+;
+
 -- La firma de un contexto con el secreto de la base. Solo la usan las funciones del contexto; la aplicación no la ejecuta.
 -- dueño: coddvisor_puertas_nucleo; la ejecutan: coddvisor_puertas_identidad
 CREATE OR REPLACE FUNCTION nucleo.firma_del_contexto(p_texto text)
@@ -383,6 +413,22 @@ declare
   v_texto text := coalesce(p_cuenta::text, '') || '|equipo|' || nucleo.marca_de_transaccion();
 begin
   perform pg_catalog.set_config('coddvisor.equipo', v_texto || '|' || nucleo.firma_del_contexto(v_texto), true);
+end
+$function$
+;
+
+-- Fija el sistema en que se abrió a la persona del equipo, firmado con ella y con la transacción. Solo la llama portero.abrir_equipo_de; la aplicación no la ejecuta.
+-- dueño: coddvisor_puertas_nucleo; la ejecutan: solo su dueño
+CREATE OR REPLACE FUNCTION nucleo.firmar_equipo_de(p_cuenta uuid, p_sistema text)
+ RETURNS void
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+declare
+  v_texto text := coalesce(p_cuenta::text, '') || '|equipo_sistema|' || coalesce(p_sistema, '') || '|' || nucleo.marca_de_transaccion();
+begin
+  perform pg_catalog.set_config('coddvisor.equipo_sistema', v_texto || '|' || nucleo.firma_del_contexto(v_texto), true);
 end
 $function$
 ;

@@ -224,6 +224,7 @@ CREATE TRIGGER un_rol_vigente_del_equipo BEFORE INSERT OR UPDATE OF cuenta_id, s
 -- permisos de coddvisor_puertas_identidad sobre intentos_del_segundo_paso: SELECT
 -- permisos de coddvisor_puertas_identidad sobre minutos_de_bloqueo: SELECT
 -- permisos de coddvisor_puertas_identidad sobre rol_del_equipo: SELECT
+-- permisos de coddvisor_puertas_identidad sobre sistema: SELECT
 -- permisos de coddvisor_puertas_identidad sobre vigente_desde: SELECT
 -- permisos de coddvisor_puertas_identidad sobre vigente_hasta: SELECT
 
@@ -816,6 +817,8 @@ CREATE UNIQUE INDEX sistema_del_equipo_pkey ON control.sistema_del_equipo USING 
 CREATE TRIGGER sin_borrar BEFORE DELETE ON control.sistema_del_equipo FOR EACH ROW EXECUTE FUNCTION nucleo.rechazar_borrado();
 CREATE TRIGGER sin_vaciar BEFORE TRUNCATE ON control.sistema_del_equipo FOR EACH STATEMENT EXECUTE FUNCTION nucleo.rechazar_borrado();
 -- permisos: solo su dueño
+-- permisos de coddvisor_puertas_identidad sobre codigo: SELECT
+-- permisos de coddvisor_puertas_identidad sobre estado: SELECT
 
 -- tabla control.verificacion (clase control; seguridad por fila: no): Las verificaciones de entrada con Google: una fila de un solo uso que vence a los 10 minutos. Usarla la deja eliminada.
 create table control.verificacion (

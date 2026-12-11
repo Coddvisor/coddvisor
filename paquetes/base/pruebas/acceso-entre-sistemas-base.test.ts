@@ -314,21 +314,23 @@ describe("RF-NEG-12: sin cadenas y sin contradicciones en el catálogo del equip
     assert.deepEqual(r.rows, []);
   });
 
-  it("RF-NEG-12: las puertas no leen las columnas nuevas del equipo, solo las que usan (BD-14)", async () => {
-    for (const rol of ["coddvisor_puertas_identidad", "coddvisor_puertas_empleo"]) {
-      for (const columna of ["sistema", "origen", "pedido_id"]) {
-        const r = await db.query<{ p: boolean }>(
+  it("RF-NEG-12: las puertas leen del equipo solo las columnas que usan (BD-14): identidad el sistema, nadie el origen ni el pedido", async () => {
+    const lee = async (rol: string, columna: string) =>
+      (
+        await db.query<{ p: boolean }>(
           "select has_column_privilege($1, 'control.equipo_coddvisor', $2, 'select') as p",
           [rol, columna],
-        );
-        assert.isFalse(r.rows[0]?.p, `${rol} lee ${columna}`);
+        )
+      ).rows[0]?.p;
+    for (const rol of ["coddvisor_puertas_identidad", "coddvisor_puertas_empleo"]) {
+      for (const columna of ["origen", "pedido_id"]) {
+        assert.isFalse(await lee(rol, columna), `${rol} lee ${columna}`);
       }
-      const usada = await db.query<{ p: boolean }>(
-        "select has_column_privilege($1, 'control.equipo_coddvisor', 'cuenta_id', 'select') as p",
-        [rol],
-      );
-      assert.isTrue(usada.rows[0]?.p, `${rol} ya no lee cuenta_id`);
+      assert.isTrue(await lee(rol, "cuenta_id"), `${rol} ya no lee cuenta_id`);
     }
+    // El portero con sistema (T7): identidad lee el sistema de cada acceso; empleo no.
+    assert.isTrue(await lee("coddvisor_puertas_identidad", "sistema"));
+    assert.isFalse(await lee("coddvisor_puertas_empleo", "sistema"));
   });
 
   it("RF-NEG-12: el comentario de la tabla del equipo no dice que solo leen la cola de Talento", async () => {
@@ -338,10 +340,8 @@ describe("RF-NEG-12: sin cadenas y sin contradicciones en el catálogo del equip
     assert.notMatch(r.rows[0]?.c ?? "", /leen la cola de Talento/);
   });
 
-  // Lo que todavía no está: equipo_puede no mira el sistema de la fila. Lo cierran T7 y T13,
-  // y entonces esta prueba pasa a ser normal. Hasta entonces no se construyen las puertas que
-  // crean accesos de otro sistema (T9 y T10).
-  it.fails("RF-TAL-06: un rol de otro sistema con la parte «cola» no abre la cola de Talento", async () => {
+  // T7 cerró la brecha: el portero abre a la persona en un sistema, y equipo_puede mira ese sistema.
+  it("RF-TAL-06: un rol de otro sistema con la parte «cola» no abre la cola de Talento", async () => {
     await db.exec(`
       insert into control.rol_del_equipo (codigo, clave_de_texto, orden, vigente_desde, sistema)
         values ('de_ensayo_cola', 'identidad.roles_del_equipo.revisor', 9, timestamptz '2026-12-01 00:00:00+00', 'sistema');
