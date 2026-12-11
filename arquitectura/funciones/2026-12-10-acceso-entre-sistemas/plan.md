@@ -18,7 +18,7 @@ sola puerta.
 |---|---|---|
 | Una migración nueva, `20261217090000_acceso_entre_sistemas.sql` (después de la última, `20261216090000`), con `migraciones.candado.json` y `foto/*.sql` al día | `paquetes/base/migraciones/` | RF-NEG-12, RF-TAL-06 |
 | `control.equipo_coddvisor` gana `sistema`, `origen` (`piso` o `pedido`) y `pedido_id`, con índice único parcial `(cuenta_id, sistema)` de lo activo. Lo que existe hoy queda como `origen = piso` y `sistema = talento`. Un disparador rechaza todo cambio de una fila del piso y todo alta de piso con una cuenta abierta | `paquetes/base/` | RF-TAL-06, RF-NEG-12 |
-| Catálogo `identidad.sistema_del_equipo`. Al catálogo de roles de R13 (`identidad.rol_del_equipo`) se le suman las columnas `sistema` y `ofrecible_por_pedido` (solo cifras y revisa se ofrecen; administra no), y a `identidad.parte_del_rol_del_equipo` una parte nueva «accesos» para pedir, decidir y suspender, que lleva solo administra | `paquetes/base/`, `modulos/identidad/` | RF-NEG-12, RF-TAL-25 |
+| Catálogo `control.sistema_del_equipo`. Al catálogo de roles de R13 (`control.rol_del_equipo`) se le suman las columnas `sistema` y `ofrecible_por_pedido` (solo cifras y revisa se ofrecen; administra no), y a `control.parte_del_rol_del_equipo` una parte nueva «accesos» para pedir, decidir y suspender, que lleva solo administra | `paquetes/base/`, `modulos/identidad/` | RF-NEG-12, RF-TAL-25 |
 | `control.pedido_de_acceso`: su ciclo de vida va en `situacion`, no en `estado` (pendiente del destino, pendiente de la persona, aceptado, rechazado por el destino, rechazado por la persona, vencido, cerrado) | `paquetes/base/` | RF-NEG-12 |
 | `control.anotacion_del_equipo` (libro: solo se anexa, solo identificadores) y `control.operacion_del_equipo` (el número de operación de cada pedido) | `paquetes/base/` | RF-NEG-12 |
 | Reglas como datos en `identidad.regla`: vencimiento (7 días), tope por día y sistema (10), espera tras rechazo (24 horas), retención (2 años) | `paquetes/base/` | RF-NEG-12 |
@@ -61,6 +61,8 @@ sola puerta.
    - Se rompe si: se necesita avisar a la persona de un vencimiento. Entonces hace falta un trabajo.
 
 8. **Una sola parte, «accesos», de `equipo_puede` para pedir, decidir y suspender, y la lleva solo el rol de administrar.** Se reusa lo de R13 en vez de un permiso grave aparte. Separarla después obliga a migrar roles. Se rompe si: R13 cambia la forma de `equipo_puede(parte)` antes de construirse; entonces se ajusta aquí.
+
+14. **Un rol vigente por persona y por sistema, no por persona.** R13 puso un disparador que impide dos roles vigentes de la misma cuenta (RF-TAL-25: un rol por persona). Esta función le suma la columna `sistema` a `control.equipo_coddvisor`, y una persona puede estar en dos sistemas a la vez con un rol en cada uno. La migración de esta función reemplaza ese disparador para que valga por cuenta y sistema (`-- reemplaza:`). Se descartó dejarlo como está: el pedido aceptado chocaría con el rol que ya tiene en el otro sistema. Se rompe si: un sistema necesita dos roles para la misma persona; hoy no.
 
 13. **El orden: R14, después R13 (su primera solicitud) y al final esta función.** R14 y R13 también cambian `empleo.resolver_revision`, y las tres migraciones van después de la última de `main` y rehacen `foto/` y el candado. Se descartó construir dos a la vez, porque se pisarían la migración, la foto y las mismas puertas. Se rompe si: R13 o R14 se atrasan; entonces esta función espera o se plantea sola, sin catálogo compartido.
 
