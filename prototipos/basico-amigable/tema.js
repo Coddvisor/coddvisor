@@ -4,7 +4,7 @@
    - el color de la marca de cada ícono, por la sección que nombra, como acento,
      y la ilustración de cada sección junto al título y en las pantallas vacías;
    - la baldosa de la sección junto al título;
-   - el gato guía (la cabeza del isotipo, en ámbar) y su nota: qué es la
+   - la persona del equipo que guía la pantalla y su nota: qué es la
      pantalla, para qué le sirve y cómo se usa,
      corta, que se cierra con «Entendido» y vuelve con el botón «?»;
    - la entrada suave de cada pantalla. Con «reducir movimiento» no se mueve
@@ -117,7 +117,7 @@
 
   function notaHtml(n) {
     return `<aside class="nota" role="note" aria-label="Para qué sirve esta pantalla">
-      <span class="nota__gato">${gatoSVG()}</span>
+      <span class="nota__gato">${guia(guiaDe())}</span>
       <div class="nota__cuerpo">
         <strong>${C.esc(n.titulo)}</strong>
         <p>${C.esc(n.texto)}</p>
@@ -269,30 +269,28 @@
     });
   }
 
-  // ---------- El gato guía: plano, en vectores, con movimientos suaves ----------
-  // Sale del isotipo de Coddvisor: la cabeza con orejas en punta y los ojos
-  // redondos, más una cola. Parpadea, mira de lado a lado, mueve la cola y se
-  // alegra cuando algo sale bien. Todo es CSS sobre un SVG de menos de 1 KB, y
-  // con «reducir movimiento» se queda quieto.
-  // El gato guía es la cabeza del isotipo de Coddvisor, en ámbar, como el logo
-  // sobre fondo oscuro: orejas en punta y dos ojos redondos. Parpadea de vez
-  // en cuando y se alegra cuando algo sale bien. (Cambio del 11-dic-2026: antes
-  // tenía cuerpo, cola y cara de mascota; se pidió volver a lo simple del logo.)
-  function gatoSVG(clase) {
-    return `<svg class="gato ${clase || ''}" viewBox="0 0 64 64" aria-hidden="true" focusable="false">
-      <g class="gato__cuerpo" transform="translate(-11.52 -13.9) scale(1.36)">
-        <path class="gato__cabeza" stroke-width="4.2" stroke-linejoin="round" d="M11.5 14.0L26.0 26.17H38.0L52.5 14.0V40.0A13.5 13.5 0 0 1 39.0 53.5H25.0A13.5 13.5 0 0 1 11.5 40.0Z"/>
-        <g class="gato__ojos"><circle class="gato__ojo" cx="22.6" cy="39.2" r="8"/><circle class="gato__ojo" cx="41.4" cy="39.2" r="8"/></g>
-        <g class="gato__feliz"><path d="M16.6 41.5q6-7.5 12 0M35.4 41.5q6-7.5 12 0"/></g>
-      </g>
-    </svg>`;
+  // ---------- El equipo guía cada pantalla ----------
+  // Las personas del equipo, en ilustración plana (equipo.js), acompañan la
+  // nota de ayuda de sus pantallas y celebran cuando algo sale bien.
+  // (Cambio del 11-dic-2026: antes guiaba un gato, sacado del isotipo.)
+  const GUIA = {
+    '#vender': 'felipe', '#ventas': 'felipe', '#reportes': 'daniel',
+    '#caja': 'diego', '#gastos': 'diego', '#productos': 'fernanda', '#ajustes': 'fernanda',
+  };
+  function guiaDe(ruta) {
+    const base = `#${String(ruta || location.hash || '#vender').replace(/^#/, '').split('/')[0]}`;
+    return GUIA[base] || 'felipe';
   }
-    function alegrarGato() {
-    document.querySelectorAll('.gato').forEach((g) => {
-      g.classList.remove('gato--feliz');
+  /** La persona, con su cara de siempre y su cara feliz encima, lista para celebrar. */
+  function guia(id) {
+    return `<span class="guia">${window.EQUIPO.persona(id)}${window.EQUIPO.persona(id, { feliz: true, clase: 'persona--feliz' })}</span>`;
+  }
+  function alegrarGato() {
+    document.querySelectorAll('.guia').forEach((g) => {
+      g.classList.remove('guia--feliz');
       void g.getBoundingClientRect();
-      g.classList.add('gato--feliz');
-      setTimeout(() => g.classList.remove('gato--feliz'), 1600);
+      g.classList.add('guia--feliz');
+      setTimeout(() => g.classList.remove('guia--feliz'), 1800);
     });
   }
 
@@ -417,7 +415,7 @@
       <ol class="pasos__lista">
         ${PASOS.map((p) => `<li class="${e.hechos[p.id] ? 'hecho' : ''} ${p === siguiente ? 'sigue' : ''}">
           <span class="pasos__marca" aria-hidden="true">${e.hechos[p.id] ? '✓' : PASOS.indexOf(p) + 1}</span>
-          ${p === siguiente ? `<span class="pasos__gato">${gatoSVG('gato--mini')}</span>` : ''}
+          ${p === siguiente ? `<span class="pasos__gato">${guia(guiaDe(p.ruta))}</span>` : ''}
           <span class="pasos__texto">${C.esc(p.texto)}${e.hechos[p.id] ? '<span class="sr"> (listo)</span>' : ''}</span>
           ${e.hechos[p.id] ? '' : `<a class="btn ${p === siguiente ? 'btn-2' : 'btn-3'} btn-chico" href="${p.ruta}">${C.esc(p.boton)}</a>`}
         </li>`).join('')}
@@ -498,7 +496,7 @@
     const diasAbiertos = new Set(deLaSemana.map((t) => diaDe(t.abierto)));
     const todosCerrados = deLaSemana.every((t) => t.situacion === 'cerrada');
     const cuadro = dif === 0
-      ? `<div class="resumen__titular resumen__titular--bien"><span class="resumen__gato">${gatoSVG()}</span>Su caja cuadró al céntimo</div>`
+      ? `<div class="resumen__titular resumen__titular--bien"><span class="resumen__gato">${guia('diego')}</span>Su caja cuadró al céntimo</div>`
       : `<div class="resumen__titular">Su caja cerró con ${dif > 0 ? 'S/ ' + (dif / 100).toFixed(2) + ' de más' : 'S/ ' + (-dif / 100).toFixed(2) + ' de menos'}. Quedó anotado.</div>`;
     C.modal({
       titulo: 'Así le fue hoy',

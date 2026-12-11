@@ -348,7 +348,7 @@ button, input, select, textarea { font: inherit; color: inherit; }
   animation: aparece var(--duration-panel-open) var(--ease-ui);
 }
 .nota--sale { opacity: 0; transform: translateY(calc(var(--motion-panel-drop) * -1)); transition: opacity var(--duration-panel-close) var(--ease-ui), transform var(--duration-panel-close) var(--ease-ui); }
-.nota__gato { width: 2.25rem; height: 2.25rem; flex: none; }
+.nota__gato { width: 3.5rem; height: 3.85rem; flex: none; }
 .nota__cuerpo { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: var(--space-1); }
 .nota__cuerpo strong { font-weight: 600; }
 .nota__cuerpo p { font-size: var(--font-size-small); color: var(--tinta-2); }
@@ -385,29 +385,20 @@ button, input, select, textarea { font: inherit; color: inherit; }
 /* ---------- El resumen del cierre ---------- */
 .resumen__titular { display: flex; align-items: center; gap: var(--space-2); padding: var(--space-3) var(--space-4); border-radius: var(--radius-panel); background: var(--azul-fondo); color: var(--azul-tinta); font-weight: var(--font-weight-medium); }
 .resumen__titular--bien { background: var(--verde-fondo); color: var(--verde-tinta); }
-.resumen__gato { flex: none; width: 1.75rem; height: 1.75rem; }
+.resumen__gato { flex: none; width: 2.25rem; height: 2.5rem; }
 .resumen__cifras { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-4); }
 .resumen__semana { display: flex; align-items: center; gap: var(--space-2); color: var(--verde-tinta); font-size: var(--font-size-small); font-weight: var(--font-weight-medium); }
 
-/* ---------- El gato guía: la cabeza del isotipo, en ámbar ---------- */
-.gato { display: block; width: 100%; height: 100%; overflow: visible; }
-.gato__cabeza { fill: var(--palette-amber); stroke: var(--palette-amber); }
-.gato__ojo { fill: var(--tarjeta); }
-.gato__feliz { fill: none; stroke: var(--tarjeta); stroke-width: 3; stroke-linecap: round; opacity: 0; }
-.gato__ojos { transform-box: fill-box; transform-origin: center; animation: parpadea 6s infinite; }
-.gato__cuerpo { transform-box: fill-box; transform-origin: 50% 100%; }
-.gato--feliz .gato__ojos { opacity: 0; animation: none; }
-.gato--feliz .gato__feliz { opacity: 1; }
-.gato--feliz .gato__cuerpo { animation: brinca 480ms var(--ease-ui) 2; }
-@keyframes parpadea { 0%, 94%, 100% { transform: scaleY(1); } 96.5% { transform: scaleY(0.1); } }
-@keyframes brinca { 45% { transform: translateY(-12%); } }
-.resumen__titular .gato__ojo { fill: var(--verde-fondo); }
-.resumen__titular .gato__feliz { stroke: var(--verde-fondo); }
-.pasos__lista li.sigue .gato__ojo { fill: var(--suave); }
-.pasos__gato { flex: none; width: 1.375rem; height: 1.375rem; }
-@media (prefers-reduced-motion: reduce) {
-  .gato__ojos, .gato--feliz .gato__cuerpo { animation: none; }
-}
+/* ---------- El equipo guía: la persona de la pantalla y su cara feliz ---------- */
+.guia { position: relative; display: block; width: 100%; height: 100%; }
+.guia .persona { position: absolute; inset: 0; width: 100%; height: 100%; transition: opacity var(--duration-hover-in) var(--ease-ui); }
+.guia .persona--feliz { opacity: 0; }
+.guia--feliz .persona--feliz { opacity: 1; }
+.guia--feliz .persona:not(.persona--feliz) { opacity: 0; }
+.guia--feliz { animation: brinca 480ms var(--ease-ui) 2; }
+@keyframes brinca { 45% { transform: translateY(-10%); } }
+.pasos__gato { flex: none; width: 1.75rem; height: 1.9rem; }
+@media (prefers-reduced-motion: reduce) { .guia--feliz { animation: none; } }
 
 /* ---------- Movimientos: pocos, cortos y con una sola curva ---------- */
 .contenido[data-entrada] .pagina > * { animation: aparece var(--duration-panel-open) var(--ease-ui) backwards; }

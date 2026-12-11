@@ -55,12 +55,13 @@ Lo pulcro de la maqueta original (blanco, bordes finos, Geist, un solo botón
   marca: una sombra suave en el piso, brillos planos, detalles (el visto del
   recibo, la gaveta con su billete, la flecha que sube) y pequeños adornos. Van
   junto al título y, en grande, en las pantallas vacías.
-- **El gato guía es la cabeza del isotipo,** en ámbar, como el logo sobre
-  fondo oscuro: orejas en punta y dos ojos redondos, sin cuerpo ni cara de
-  mascota. Parpadea de vez en cuando y da un saltito con los ojos felices
-  cuando algo sale bien. Con «reducir movimiento» se queda quieto. (Cambio
-  del 11-dic-2026: se probó un gato completo y uno naranja de mascota; se
-  pidió volver a lo simple del logo.)
+- **El equipo guía cada pantalla:** Daniel, Felipe, Diego y Fernanda, en
+  ilustración plana a partir de sus fotos (`equipo.js`), acompañan la nota de
+  ayuda. Felipe guía Vender y Ventas; Daniel, Informes; Diego, Caja y Gastos y
+  compras; y Fernanda, Productos y Ajustes. Cada uno asoma junto a su paso en
+  los primeros pasos y, cuando algo sale bien, cambia a su cara feliz con un
+  saltito; Diego celebra en el resumen de la caja. Con «reducir movimiento» no
+  saltan. (Cambio del 11-dic-2026: antes guiaba un gato.)
 - **Íconos de dos tonos:** el mismo juego de línea, con un relleno suave del
   mismo color en la forma principal, en todas partes.
 - **Alertas más claras:** el ícono en un círculo, un borde suave del color de
@@ -85,7 +86,7 @@ el commit d213b90e.
 
 ## Sus archivos
 
-Son propios `estilo.css` (el aspecto de base), `propuestas.css` (lo que suma «Original amigable» y sus cuatro variantes) y `tema.js` (el color de cada
+Son propios `equipo.js` (las ilustraciones del equipo), `estilo.css` (el aspecto de base), `propuestas.css` (lo que suma «Original amigable» y sus cuatro variantes) y `tema.js` (el color de cada
 ícono, las ilustraciones, el gato guía, la nota, los primeros pasos, el resumen del
 cierre, los sonidos, los íconos de dos tonos y el selector). No cambia ningún dato ni ninguna regla.
 
