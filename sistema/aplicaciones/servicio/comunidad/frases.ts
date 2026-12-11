@@ -95,34 +95,85 @@ export function firmaDe(textos: Textos, autor: Autor, presentacion: Presentacion
   }
 }
 
-const MINUTO_MS = 60_000;
-const HORA_MS = 60 * MINUTO_MS;
-const DIA_MS = 24 * HORA_MS;
-const DIAS_DEL_MES = 30;
-const DIAS_DEL_ANO = 365;
-
-/** «Hace 3 horas». La hora es la de ahora, que llega como dato; lo que viene del futuro dice «hace un momento». */
-export function cuando(textos: Textos, ahoraMs: number, publicadoMs: number): string {
-  const pasado = Math.max(0, ahoraMs - publicadoMs);
-  const contar = (n: number, uno: ClaveDeTexto, varios: ClaveDeTexto): string => (n === 1 ? decir(textos, uno) : decir(textos, varios, { n }));
-  if (pasado < MINUTO_MS) return decir(textos, "comunidad.tiempo.ahora");
-  if (pasado < HORA_MS) return contar(Math.floor(pasado / MINUTO_MS), "comunidad.tiempo.minutos.uno", "comunidad.tiempo.minutos.varios");
-  if (pasado < DIA_MS) return contar(Math.floor(pasado / HORA_MS), "comunidad.tiempo.horas.uno", "comunidad.tiempo.horas.varios");
-  const dias = Math.floor(pasado / DIA_MS);
-  if (dias < DIAS_DEL_MES) return contar(dias, "comunidad.tiempo.dias.uno", "comunidad.tiempo.dias.varios");
-  if (dias < DIAS_DEL_ANO) return contar(Math.floor(dias / DIAS_DEL_MES), "comunidad.tiempo.meses.uno", "comunidad.tiempo.meses.varios");
-  return contar(Math.floor(dias / DIAS_DEL_ANO), "comunidad.tiempo.anos.uno", "comunidad.tiempo.anos.varios");
+/**
+ * Con qué se cuentan hoy y ayer (EX-19): el idioma, la zona horaria del país de
+ * la comunidad (nucleo.pais.zona_horaria) y la hora de ahora, que llega como
+ * dato. Nunca la zona del servidor ni la del aparato de quien lee.
+ */
+export interface Reloj {
+  readonly idioma: string;
+  readonly zona: string;
+  readonly ahoraMs: number;
 }
 
 const FECHA = /^([0-9]{4})-([0-9]{2})-([0-9]{2})$/;
 
-/** «25 de noviembre de 2026», desde AAAA-MM-DD. Una fecha sin esa forma no se muestra. */
-export function fecha(textos: Textos, dia: string): string | null {
+/** El día en que cae un instante en una zona horaria, como AAAA-MM-DD. */
+export function diaEn(idioma: string, zona: string, ms: number): string {
+  const partes = new Intl.DateTimeFormat(idioma, { numberingSystem: "latn", timeZone: zona, year: "numeric", month: "2-digit", day: "2-digit" }).formatToParts(ms);
+  const parte = (tipo: Intl.DateTimeFormatPartTypes): string => partes.find((p) => p.type === tipo)?.value ?? "";
+  return `${parte("year")}-${parte("month")}-${parte("day")}`;
+}
+
+/** El instante de las 00:00 UTC de un día AAAA-MM-DD, o null si no tiene esa forma o no existe (un 30 de febrero). */
+function inicioEnUtc(dia: string): number | null {
   const partes = FECHA.exec(dia);
   if (partes === null) return null;
   const [, ano = "", mes = "", diaDelMes = ""] = partes;
-  const nombreDelMes = deLaFamilia(textos, `comunidad.mes.${String(Number(mes))}`);
-  return nombreDelMes === null ? null : decir(textos, "comunidad.fecha", { dia: Number(diaDelMes), mes: nombreDelMes, ano });
+  const ms = Date.UTC(Number(ano), Number(mes) - 1, Number(diaDelMes));
+  return new Date(ms).toISOString().slice(0, dia.length) === dia ? ms : null;
+}
+
+/** Si un día AAAA-MM-DD es hoy, ayer u otro, frente al día de hoy, los dos del mismo país. */
+function cualDia(dia: string, hoy: string): "hoy" | "ayer" | "otro" {
+  if (dia === hoy) return "hoy";
+  const inicioDeHoy = inicioEnUtc(hoy);
+  if (inicioDeHoy === null) return "otro";
+  const ayer = new Date(inicioDeHoy);
+  ayer.setUTCDate(ayer.getUTCDate() - 1);
+  return ayer.toISOString().slice(0, hoy.length) === dia ? "ayer" : "otro";
+}
+
+/**
+ * «25/11/2026», desde AAAA-MM-DD: el día, el mes y el año, como los escribe el
+ * formateador del idioma (EX-19). En UTC, porque es un día y no una hora: así
+ * no se corre. Una fecha sin esa forma no se muestra.
+ */
+export function fecha(idioma: string, dia: string): string | null {
+  const ms = inicioEnUtc(dia);
+  return ms === null ? null : new Intl.DateTimeFormat(idioma, { day: "2-digit", month: "2-digit", year: "numeric", timeZone: "UTC" }).format(ms);
+}
+
+/** Las claves de una frase con fecha: una para hoy, otra para ayer y otra para los demás días, con {fecha} (EX-19). */
+export interface ClavesDelDia {
+  readonly hoy: ClaveDeTexto;
+  readonly ayer: ClaveDeTexto;
+  readonly otro: ClaveDeTexto;
+}
+
+/**
+ * La clave que va para un día AAAA-MM-DD y su fecha escrita, para la frase que
+ * va junto a un registro: «Verificada hoy», «Verificada ayer» o «Verificada el
+ * 21/11/2026». Nunca se pega un pedazo. Null si el día no tiene forma.
+ */
+export function delDia(reloj: Reloj, dia: string, claves: ClavesDelDia): { readonly clave: ClaveDeTexto; readonly fecha: string } | null {
+  const escrita = fecha(reloj.idioma, dia);
+  if (escrita === null) return null;
+  return { clave: claves[cualDia(dia, diaEn(reloj.idioma, reloj.zona, reloj.ahoraMs))], fecha: escrita };
+}
+
+/**
+ * Cuándo se publicó algo, junto a lo publicado (EX-19): «Hoy», «Ayer» o
+ * «25/11/2026», contado con el día del país. Lo que llega del futuro (un reloj
+ * adelantado) dice su día.
+ */
+export function cuando(textos: Textos, reloj: Reloj, publicadoMs: number): string {
+  const dia = diaEn(reloj.idioma, reloj.zona, publicadoMs);
+  switch (cualDia(dia, diaEn(reloj.idioma, reloj.zona, reloj.ahoraMs))) {
+    case "hoy": return decir(textos, "comunidad.dia.hoy");
+    case "ayer": return decir(textos, "comunidad.dia.ayer");
+    case "otro": return fecha(reloj.idioma, dia) ?? "";
+  }
 }
 
 /** «A 14 dueños les sirvió», o null si todavía no le sirvió a nadie. */

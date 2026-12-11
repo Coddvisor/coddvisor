@@ -550,6 +550,27 @@
   .vitrina .btn:hover, .vitrina .btn:active, .vitrina .av:hover, .vitrina a.tarjeta:hover, .vitrina .btn-ico:active, .vitrina .ficha-t:active { transform: none !important; }
   .vitrina .btn-1:active { background: var(--boton-presionado, var(--boton)); }
 }
+.vitrina .pagina-angosta { max-width: 560px; }
+.vitrina .dos-col.dos-iguales { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.vitrina .grafico-eq { width: 100%; height: auto; display: block; }
+.vitrina .grafico-eq rect { fill: var(--grafico); }
+.vitrina .grafico-eq rect.hoy { fill: var(--grafico-hoy); }
+.vitrina .lista-eq { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--s-2); }
+.vitrina .lista-eq li { position: relative; display: flex; justify-content: space-between; align-items: center; gap: var(--s-3); padding: var(--s-2) var(--s-3); border-radius: 8px; overflow: hidden; }
+.vitrina .lista-eq li > * { position: relative; z-index: 1; }
+.vitrina .lista-eq li i { position: absolute; inset: 0 auto 0 0; z-index: 0; background: var(--hielo); }
+.vitrina .lista-eq.sin-barra li { padding-left: 0; padding-right: 0; border-bottom: 1px solid var(--borde); border-radius: 0; }
+.vitrina .caso-eq h2 { display: flex; align-items: center; gap: var(--s-2); }
+.vitrina .botones-eq { display: flex; flex-wrap: wrap; gap: var(--s-2); justify-content: flex-end; }
+@media (max-width: 979px) {
+  .vitrina .dos-col.dos-iguales { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 759px) {
+  .vitrina .botones-eq { justify-content: stretch; }
+  .vitrina .botones-eq .btn { flex: 1 1 100%; }
+  .vitrina .pendientes-eq .pendiente { grid-template-columns: 40px minmax(0, 1fr); }
+  .vitrina .pendientes-eq .pendiente > .btn { grid-column: 2; justify-self: start; }
+}
 /* ---------- Fin de la copia ---------- */
 
 /* ---------- Lo que solo producción necesita ---------- */

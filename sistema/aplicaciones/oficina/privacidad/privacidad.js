@@ -27,7 +27,8 @@ function vieneDeCoddvisor() {
 }
 
 arrancar(async () => {
-  const fecha = new Intl.DateTimeFormat(document.documentElement.lang, { dateStyle: "long", timeZone: "UTC" }).format(fechaDeLaVersion());
+  // Día, mes y año en números («29/11/2026»): el aviso se lee otro día (EX-19).
+  const fecha = new Intl.DateTimeFormat(document.documentElement.lang, { day: "2-digit", month: "2-digit", year: "numeric", timeZone: "UTC" }).format(fechaDeLaVersion());
   /** @type {HTMLElement} */ (document.getElementById("vigente")).textContent = texto("privacidad.vigente", { fecha });
   /** @type {HTMLAnchorElement} */ (document.getElementById("correo")).href = `mailto:${texto("privacidad.correo")}`;
   if (vieneDeCoddvisor()) {

@@ -653,18 +653,63 @@
   C.moduloApagado = function (h) { var m = C.moduloDeRuta(h); return m && !m.fijo && !C.moduloPrendido(m.id) ? m : null; };
 
   /* ---------- Lo que cabe en el régimen (RF-TRI-05) ----------
-     Nada se bloquea: si algo no cabe, se avisa a quien diga la regla «aviso-regimen». */
+     Nada se bloquea: si algo no cabe, se avisa a quien diga la regla «aviso-regimen».
+     Los topes son datos con su vigencia (D.limitesRegimen). En el Nuevo RUS son cuatro: ventas y
+     compras, del año y de cada mes, y cada uno se mide por separado. */
+  function fechaDato(a) { return new Date(a[0], a[1], a[2]).getTime(); }
+  // El primer instante del mes de «ms», o de «n» meses después
+  function inicioMes(ms, n) { var d = new Date(ms); return new Date(d.getFullYear(), d.getMonth() + (n || 0), 1).getTime(); }
   C.limiteRegimen = function (regimen, ms) {
     var cuando = ms || C.ahora();
-    return D.limitesRegimen.filter(function (l) { return l.regimen === regimen && new Date(l.desde[0], l.desde[1], l.desde[2]).getTime() <= cuando; })
-      .sort(function (a, b) { return new Date(b.desde[0], b.desde[1], b.desde[2]) - new Date(a.desde[0], a.desde[1], a.desde[2]); })[0] || null;
+    return D.limitesRegimen.filter(function (l) { return l.regimen === regimen && fechaDato(l.desde) <= cuando; })
+      .sort(function (a, b) { return fechaDato(b.desde) - fechaDato(a.desde); })[0] || null;
   };
-  C.vendidoEnElAnio = function () {
-    var anio = new Date(C.HOY).getFullYear(), antes = D.vendidoAntes.anio === anio ? D.vendidoAntes.monto : 0;
-    return Math.round((antes + E.ventas.reduce(function (a, v) {
-      return a + (v.anulada || new Date(v.fecha).getFullYear() !== anio ? 0 : C.totalVenta(v) - C.devuelto(v));
-    }, 0)) * 100) / 100;
+  // Lo que el negocio vendió o compró entre dos fechas. Cada venta y cada compra cuenta en el mes de
+  // su fecha; lo anulado no cuenta y lo devuelto se resta. Las compras son la mercadería que ingresa
+  // con su costo (RF-CAT-09). «antesDeLosEjemplos» suma lo que pasó antes de los días de ejemplo.
+  C.sumaDelNegocio = function (cifra, desde, hasta) {
+    var dentro = function (ms) { return ms >= desde && ms < hasta; }, s = 0;
+    (D.antesDeLosEjemplos || []).forEach(function (a) { if (dentro(fechaDato(a.fecha))) s += a[cifra] || 0; });
+    (cifra === 'compras' ? E.compras : E.ventas).forEach(function (x) {
+      if (x.anulada || !dentro(x.fecha)) return;
+      s += cifra === 'compras' ? C.totalCompra(x) : C.totalVenta(x) - C.devuelto(x);
+    });
+    return Math.round(s * 100) / 100;
   };
+  // Desde qué mes cuentan los topes del mes: enero, o el mes en que empezó a regir el régimen si fue
+  // este año. Un régimen que todavía no rige (el que se está por elegir) se mide desde este mes.
+  C.primerMesDelRegimen = function (regimen) {
+    var ahora = C.ahora(), enero = new Date(new Date(ahora).getFullYear(), 0, 1).getTime();
+    var s = (E.situaciones || []).filter(function (x) { return !x.sinEfecto && x.rige <= ahora; }).pop();
+    if (!s) return E.negocioDatos.regimen === regimen ? enero : inicioMes(ahora);
+    return s.regimen === regimen ? Math.max(enero, inicioMes(s.rige)) : inicioMes(ahora);
+  };
+  // Cada cifra frente a su tope. El año se mide con el tope vigente hoy; cada mes, con el vigente en
+  // ese mes. De los meses vale el primero que pasó su tope, porque desde ese mes ya no cabe; si
+  // ninguno lo pasó, el mes en curso. Pasar es superar: llegar justo al tope todavía cabe (la ley
+  // dice «no supere»). «parte»: qué parte del tope lleva (1 es el tope entero).
+  C.cifrasRegimen = function (regimen, desde) {
+    var ahora = C.ahora(), hoy = C.limiteRegimen(regimen, ahora), r = [];
+    if (!hoy) return r;
+    var enero = new Date(new Date(ahora).getFullYear(), 0, 1).getTime();
+    (hoy.topes || []).forEach(function (t) {
+      var x = null;
+      if (t.periodo === 'anio') x = { suma: C.sumaDelNegocio(t.cifra, enero, inicioMes(enero, 12)), tope: t.monto, lim: hoy };
+      else for (var m = desde == null ? C.primerMesDelRegimen(regimen) : desde; m <= ahora; m = inicioMes(m, 1)) {
+        var lim = C.limiteRegimen(regimen, m), tm = lim && (lim.topes || []).find(function (o) { return o.cifra === t.cifra && o.periodo === t.periodo; });
+        if (!tm) continue;
+        x = { mes: m, suma: C.sumaDelNegocio(t.cifra, m, inicioMes(m, 1)), tope: tm.monto, lim: lim };
+        if (x.suma > x.tope) break;
+      }
+      if (x) r.push(Object.assign(x, { cifra: t.cifra, periodo: t.periodo, parte: x.suma / x.tope }));
+    });
+    return r;
+  };
+  var fMes = new Intl.DateTimeFormat(D.idioma, { month: 'long' });
+  // «noviembre»: en minúscula, como se escribe en medio de una frase (algunos navegadores la ponen en mayúscula)
+  C.nombreMes = function (ms) { return fMes.format(new Date(ms)).toLowerCase(); };
+  // «a, b y c»
+  C.listaY = function (l) { return l.length > 1 ? l.slice(0, -1).join(', ') + ' y ' + l[l.length - 1] : (l[0] || ''); };
   C.sedesDelNegocio = function () { return D.sedes.length + (E.sedesNuevas || []).length; };
   C.avisosRegimen = function () {
     var nd = E.negocioDatos, lim = C.limiteRegimen(nd.regimen), r = [];
@@ -673,12 +718,27 @@
     if (lim.sedes && sedes > lim.sedes) r.push({ id: 'sedes-' + nd.regimen + '-' + sedes, icono: 'store',
       titulo: 'El ' + nd.regimen + ' permite ' + (lim.sedes === 1 ? 'un solo local' : C.cuenta(lim.sedes, 'local', 'locales')) + ' y su negocio tiene ' + C.cuenta(sedes, 'sede', 'sedes'),
       texto: 'Registramos sus sedes igual: nada se detiene. Converse con su contador sobre el régimen que le conviene.' });
-    if (lim.ventasAnio) {
-      var vendido = C.vendidoEnElAnio(), parte = vendido / lim.ventasAnio;
-      if (parte >= lim.avisarAl) r.push({ id: 'ventas-' + nd.regimen + '-' + (parte >= 1 ? 'paso' : 'cerca'), icono: 'trending-up',
-        titulo: parte >= 1 ? 'Sus ventas del año pasaron el tope del ' + nd.regimen : 'Sus ventas del año llegan al ' + Math.floor(parte * 100) + ' % del tope del ' + nd.regimen,
-        texto: 'Lleva vendido ' + C.soles(vendido) + ' este año y el tope es ' + C.soles(lim.ventasAnio) + ', según el ' + lim.norma + '. Sus ventas siguen igual; converse con su contador.' });
-    }
+    var esteMes = inicioMes(C.ahora());
+    C.cifrasRegimen(nd.regimen).forEach(function (x) {
+      if (x.parte < x.lim.avisarAl) return;
+      var paso = x.suma > x.tope, delMes = x.periodo === 'mes', enCurso = delMes && x.mes === esteMes;
+      var mes = delMes ? C.nombreMes(x.mes) : '', Mes = mes.charAt(0).toUpperCase() + mes.slice(1);
+      // «Sus compras de noviembre», «Sus ventas de este mes», «Sus ventas del año»
+      var sus = 'Sus ' + x.cifra + ' ' + (!delMes ? 'del año' : enCurso ? 'de este mes' : 'de ' + mes);
+      var tope = delMes ? 'tope del mes' : 'tope del año';
+      var lleva = (x.cifra === 'compras' ? 'Compró ' : 'Vendió ') + C.soles(x.suma) + (!delMes ? ' este año' : enCurso ? ' este mes' : ' en ' + mes) +
+        ' y el ' + tope + ' es ' + C.soles(x.tope) + ', según el ' + x.lim.norma + '. ';
+      var igual = 'Sus ' + x.cifra + ' se registran igual. Converse con su contador.';
+      // Pasar el tope saca del régimen ese mes, y el régimen nuevo se elige ese mismo mes (art. 12.1)
+      var sale = !delMes ? 'El mes en que lo pasó ya no cabe en el ' + nd.regimen + '. El régimen nuevo se elige ese mismo mes; si no lo elige, queda en el ' + x.lim.siPasa + '. '
+        : enCurso ? 'Este mes ya no cabe en el ' + nd.regimen + '. El régimen nuevo se elige este mismo mes; si no lo elige, queda en el ' + x.lim.siPasa + '. '
+        : Mes + ' ya no cabe en el ' + nd.regimen + '. El régimen nuevo se elige en ese mismo mes; si no lo eligió, queda en el ' + x.lim.siPasa + '. ';
+      var siPasa = 'Si lo pasa, ' + (delMes ? 'este mes' : 'el mes en que lo pase') + ' ya no cabe en el ' + nd.regimen + ' y el régimen nuevo se elige ese mismo mes. ';
+      r.push({ id: x.cifra + '-' + x.periodo + '-' + nd.regimen + (delMes ? '-' + C.fecha(x.mes) : '') + '-' + (paso ? 'paso' : 'cerca'),
+        icono: x.cifra === 'compras' ? 'shopping-bag' : 'trending-up',
+        titulo: paso ? sus + ' pasaron el ' + tope + ' del ' + nd.regimen : sus + ' llegan al ' + Math.floor(x.parte * 100) + ' % del ' + tope + ' del ' + nd.regimen,
+        texto: lleva + (paso ? 'Lo pasó por ' + C.soles(x.suma - x.tope) + '. ' + sale : siPasa) + igual });
+    });
     return r;
   };
   // Si a quien usa la sesión le llega el aviso de régimen: lo decide la regla, y el vendedor no lo ve
