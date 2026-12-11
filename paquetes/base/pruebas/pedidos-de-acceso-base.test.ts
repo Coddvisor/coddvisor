@@ -200,6 +200,59 @@ describe("RF-NEG-12: las anotaciones del equipo solo se anexan, y cada pedido se
     });
   });
 
+  it("RF-NEG-12: pasados los años de retención, una anotación deja de decir quién y nada más (CV002)", async () => {
+    await enTransaccion(db, async () => {
+      const p = await pedidoDePrueba(db);
+      await anotar(p.pidio, p.cuenta, p.id);
+      const vaciar =
+        "update control.anotacion_del_equipo set actor_id = null, cuenta_id = null where pedido_id = $1";
+      // Antes de los años, vaciar a la persona no se puede.
+      assert.equal(await codigoDeError(db, vaciar, [p.id]), "CV002");
+      // Pasados los años, la persona se vacía y la fila sigue.
+      await db.query(
+        "alter table control.anotacion_del_equipo disable trigger solo_vacia_la_persona",
+      );
+      await db.query(
+        "update control.anotacion_del_equipo set creado_en = now() - interval '3 years' where pedido_id = $1",
+        [p.id],
+      );
+      await db.query(
+        "alter table control.anotacion_del_equipo enable always trigger solo_vacia_la_persona",
+      );
+      assert.isNull(await codigoDeError(db, vaciar, [p.id]));
+      const fila = await db.query<{ actor_id: string | null; tipo: string }>(
+        "select actor_id, tipo from control.anotacion_del_equipo where pedido_id = $1",
+        [p.id],
+      );
+      assert.equal(fila.rows[0]?.actor_id, null);
+      assert.equal(fila.rows[0]?.tipo, "pedido");
+      // Lo demás sigue sin cambiar.
+      assert.equal(
+        await codigoDeError(
+          db,
+          "update control.anotacion_del_equipo set tipo = 'vencio' where pedido_id = $1",
+          [p.id],
+        ),
+        "CV002",
+      );
+    });
+  });
+
+  it("RF-NEG-12: una anotación nueva sin quién se rechaza (23502)", async () => {
+    await enTransaccion(db, async () => {
+      const p = await pedidoDePrueba(db);
+      assert.equal(
+        await codigoDeError(
+          db,
+          `insert into control.anotacion_del_equipo (id, tipo, actor_id, cuenta_id, sistema, pedido_id)
+           values (gen_random_uuid(), 'pedido', null, $1, 'talento', $2)`,
+          [p.cuenta, p.id],
+        ),
+        "23502",
+      );
+    });
+  });
+
   it("RF-NEG-12: el tipo de una anotación es uno de los cinco, y nada más (23514)", async () => {
     await enTransaccion(db, async () => {
       const p = await pedidoDePrueba(db);
@@ -259,6 +312,35 @@ describe("RF-NEG-12: las anotaciones del equipo solo se anexan, y cada pedido se
         [cuenta],
       );
       assert.equal(codigo, "23514");
+    });
+  });
+
+  it("RF-NEG-12: pasados los años de retención, una operación deja de decir de quién (CV002)", async () => {
+    await enTransaccion(db, async () => {
+      const cuenta = await cuentaDePrueba(db);
+      const op = crypto.randomUUID();
+      await operacion(cuenta, op);
+      const vaciar = "update control.operacion_del_equipo set cuenta_id = null where op_id = $1";
+      assert.equal(await codigoDeError(db, vaciar, [op]), "CV002");
+      await db.query(
+        "alter table control.operacion_del_equipo disable trigger solo_vacia_la_cuenta",
+      );
+      await db.query(
+        "update control.operacion_del_equipo set creado_en = now() - interval '3 years' where op_id = $1",
+        [op],
+      );
+      await db.query(
+        "alter table control.operacion_del_equipo enable always trigger solo_vacia_la_cuenta",
+      );
+      assert.isNull(await codigoDeError(db, vaciar, [op]));
+      assert.equal(
+        await codigoDeError(
+          db,
+          "update control.operacion_del_equipo set tipo = 'decidir' where op_id = $1",
+          [op],
+        ),
+        "CV002",
+      );
     });
   });
 

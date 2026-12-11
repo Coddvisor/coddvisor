@@ -59,12 +59,12 @@ CREATE TRIGGER sin_vaciar BEFORE TRUNCATE ON control.alta_permitida FOR EACH STA
 -- permisos de coddvisor_autenticacion: SELECT
 -- permisos de coddvisor_puertas_identidad: INSERT, SELECT, UPDATE
 
--- tabla control.anotacion_del_equipo (clase control; seguridad por fila: no): Cada pedido, decisión, respuesta, vencimiento y suspensión de un acceso del equipo entre sistemas: quién, a quién, dónde y cuándo (RF-NEG-12). Solo se anexa y solo lleva identificadores.
+-- tabla control.anotacion_del_equipo (clase control; seguridad por fila: no): Cada pedido, decisión, respuesta, vencimiento y suspensión de un acceso del equipo entre sistemas: quién, a quién, dónde y cuándo (RF-NEG-12). Solo se anexa y solo lleva identificadores; lo único que cambia es quién, que se vacía pasados los años de retención.
 create table control.anotacion_del_equipo (
   id uuid not null,  -- UUIDv7.
   tipo text not null,  -- Qué pasó: pedido, decision_destino, respuesta_persona, vencio o suspension.
-  actor_id uuid not null,  -- Quién lo hizo.
-  cuenta_id uuid not null,  -- A quién se refiere: la persona del equipo cuyo acceso cambió.
+  actor_id uuid,  -- Quién lo hizo. Vacío pasados los años de identidad.anos_de_retencion_del_equipo: la anotación sigue, sin quién.
+  cuenta_id uuid,  -- A quién se refiere: la persona del equipo cuyo acceso cambió. Vacía pasados los años de identidad.anos_de_retencion_del_equipo.
   sistema text not null,  -- En qué sistema.
   pedido_id uuid,  -- El pedido, cuando hubo uno. Vacío en una suspensión.
   creado_en timestamp with time zone not null default now(),  -- Cuándo pasó.
@@ -82,9 +82,9 @@ CREATE INDEX anotacion_del_equipo_cuenta ON control.anotacion_del_equipo USING b
 CREATE INDEX anotacion_del_equipo_pedido ON control.anotacion_del_equipo USING btree (pedido_id) WHERE (pedido_id IS NOT NULL);
 CREATE UNIQUE INDEX anotacion_del_equipo_pkey ON control.anotacion_del_equipo USING btree (id);
 CREATE INDEX anotacion_del_equipo_sistema ON control.anotacion_del_equipo USING btree (sistema);
-CREATE TRIGGER inmutable BEFORE UPDATE ON control.anotacion_del_equipo FOR EACH ROW EXECUTE FUNCTION nucleo.rechazar_cambio_en_libro();
 CREATE TRIGGER sin_borrar BEFORE DELETE ON control.anotacion_del_equipo FOR EACH ROW EXECUTE FUNCTION nucleo.rechazar_borrado();
 CREATE TRIGGER sin_vaciar BEFORE TRUNCATE ON control.anotacion_del_equipo FOR EACH STATEMENT EXECUTE FUNCTION nucleo.rechazar_borrado();
+CREATE TRIGGER solo_vacia_la_persona BEFORE INSERT OR UPDATE ON control.anotacion_del_equipo FOR EACH ROW EXECUTE FUNCTION identidad.anotacion_solo_vacia_la_persona();
 -- permisos: solo su dueño
 
 -- tabla control.aviso_publicado_de (clase control; seguridad por fila: no): De qué negocio es cada aviso público. La escribe la primera vez que se expone y no cambia. Solo la leen las puertas de empleo.
@@ -346,7 +346,7 @@ CREATE TRIGGER sin_vaciar BEFORE TRUNCATE ON control.olvido FOR EACH STATEMENT E
 -- tabla control.operacion_del_equipo (clase control; seguridad por fila: no): Cada operación de acceso entre sistemas ya hecha, por el número de operación (op_id) de la cuenta: repetirla devuelve lo mismo (RF-NEG-12). Sin datos de personas.
 create table control.operacion_del_equipo (
   id uuid not null,  -- UUIDv7.
-  cuenta_id uuid not null,  -- La cuenta que hizo la operación.
+  cuenta_id uuid,  -- La cuenta que hizo la operación. Vacía pasados los años de identidad.anos_de_retencion_del_equipo.
   op_id uuid not null,  -- El número de la operación, que manda el cliente.
   tipo text not null,  -- Qué operación fue: pedir, decidir, responder o suspender.
   huella text not null,  -- Un resumen sha256 de lo pedido. Con otros datos y el mismo número, la operación se rechaza.
@@ -362,9 +362,9 @@ create table control.operacion_del_equipo (
 -- regla operacion_del_equipo_unica: UNIQUE (cuenta_id, op_id)
 CREATE UNIQUE INDEX operacion_del_equipo_pkey ON control.operacion_del_equipo USING btree (id);
 CREATE UNIQUE INDEX operacion_del_equipo_unica ON control.operacion_del_equipo USING btree (cuenta_id, op_id);
-CREATE TRIGGER inmutable BEFORE UPDATE ON control.operacion_del_equipo FOR EACH ROW EXECUTE FUNCTION nucleo.rechazar_cambio_en_libro();
 CREATE TRIGGER sin_borrar BEFORE DELETE ON control.operacion_del_equipo FOR EACH ROW EXECUTE FUNCTION nucleo.rechazar_borrado();
 CREATE TRIGGER sin_vaciar BEFORE TRUNCATE ON control.operacion_del_equipo FOR EACH STATEMENT EXECUTE FUNCTION nucleo.rechazar_borrado();
+CREATE TRIGGER solo_vacia_la_cuenta BEFORE INSERT OR UPDATE ON control.operacion_del_equipo FOR EACH ROW EXECUTE FUNCTION identidad.operacion_solo_vacia_la_cuenta();
 -- permisos: solo su dueño
 
 -- tabla control.parte_del_rol_del_equipo (clase control; seguridad por fila: no): Qué parte del panel del equipo ve cada rol, con fecha: cifras, cola o quienes. El código pregunta por la parte, nunca por el nombre del rol.

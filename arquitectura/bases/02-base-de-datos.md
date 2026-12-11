@@ -1282,7 +1282,9 @@ control `control.pedido_de_acceso` (cada pedido y su ciclo de vida),
 suspendió, solo con identificadores) y `control.operacion_del_equipo` (el número
 de operación de cada pedido, para que repetirlo dé lo mismo). Son del plano de
 control porque no son de ningún negocio. La aplicación no lee nada de ellas:
-solo las puertas. Su porqué está en
+solo las puertas. Las dos que solo se anexan cambian en una sola cosa:
+pasados los años de `identidad.anos_de_retencion_del_equipo` se vacía la
+persona (`actor_id` y `cuenta_id`), nada más. Su porqué está en
 `../funciones/2026-12-10-acceso-entre-sistemas/plan.md`. Pendiente de la
 aprobación de un administrador.
 

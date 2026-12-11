@@ -106,14 +106,63 @@ alter table control.equipo_coddvisor
 create index equipo_coddvisor_pedido on control.equipo_coddvisor (pedido_id) where pedido_id is not null;
 
 -- ---------------------------------------------------------------------------
+-- Pasados los años de identidad.anos_de_retencion_del_equipo, las anotaciones
+-- y las operaciones dejan de decir quién (RF-NEG-12, retención): lo único que
+-- cambia es la persona, que se vacía. Lo demás sigue siendo un libro.
+-- ---------------------------------------------------------------------------
+create function identidad.anotacion_solo_vacia_la_persona() returns trigger
+  language plpgsql
+  set search_path = ''
+  as $$
+begin
+  if tg_op = 'INSERT' then
+    if new.actor_id is null or new.cuenta_id is null then
+      raise exception 'Lo anotado por el equipo dice quién' using errcode = '23502';
+    end if;
+    return new;
+  end if;
+  if (pg_catalog.to_jsonb(new) - 'actor_id' - 'cuenta_id') = (pg_catalog.to_jsonb(old) - 'actor_id' - 'cuenta_id')
+     and (new.actor_id is null or new.actor_id = old.actor_id)
+     and (new.cuenta_id is null or new.cuenta_id = old.cuenta_id)
+     and (new.actor_id, new.cuenta_id) is distinct from (old.actor_id, old.cuenta_id)
+     and old.creado_en < pg_catalog.now() - pg_catalog.make_interval(years => identidad.regla_de('identidad.anos_de_retencion_del_equipo')) then
+    return new;
+  end if;
+  raise exception 'Lo anotado por el equipo solo se anexa: lo único que cambia es quién, que se vacía pasados los años de retención' using errcode = 'CV002';
+end
+$$;
+comment on function identidad.anotacion_solo_vacia_la_persona() is 'Una anotación nace con quién, y frena todo cambio que no sea vaciar a la persona pasados los años de identidad.anos_de_retencion_del_equipo (RF-NEG-12).';
+
+create function identidad.operacion_solo_vacia_la_cuenta() returns trigger
+  language plpgsql
+  set search_path = ''
+  as $$
+begin
+  if tg_op = 'INSERT' then
+    if new.cuenta_id is null then
+      raise exception 'Una operación dice de quién es' using errcode = '23502';
+    end if;
+    return new;
+  end if;
+  if (pg_catalog.to_jsonb(new) - 'cuenta_id') = (pg_catalog.to_jsonb(old) - 'cuenta_id')
+     and new.cuenta_id is null and old.cuenta_id is not null
+     and old.creado_en < pg_catalog.now() - pg_catalog.make_interval(years => identidad.regla_de('identidad.anos_de_retencion_del_equipo')) then
+    return new;
+  end if;
+  raise exception 'Una operación solo se anexa: lo único que cambia es su cuenta, que se vacía pasados los años de retención' using errcode = 'CV002';
+end
+$$;
+comment on function identidad.operacion_solo_vacia_la_cuenta() is 'Una operación nace con su cuenta, y frena todo cambio que no sea vaciarla pasados los años de identidad.anos_de_retencion_del_equipo (RF-NEG-12).';
+
+-- ---------------------------------------------------------------------------
 -- Las anotaciones del equipo: un libro, solo se anexa y solo lleva identificadores.
 -- ---------------------------------------------------------------------------
 create table control.anotacion_del_equipo (
   id uuid not null,
   tipo text not null
     constraint anotacion_del_equipo_tipo_valido check (tipo in ('pedido', 'decision_destino', 'respuesta_persona', 'vencio', 'suspension')),
-  actor_id uuid not null,
-  cuenta_id uuid not null,
+  actor_id uuid,
+  cuenta_id uuid,
   sistema text not null,
   pedido_id uuid,
   creado_en timestamptz not null default pg_catalog.now(),
@@ -123,20 +172,20 @@ create table control.anotacion_del_equipo (
   constraint anotacion_del_equipo_sistema_fkey foreign key (sistema) references control.sistema_del_equipo (codigo) on delete restrict,
   constraint anotacion_del_equipo_pedido_fkey foreign key (pedido_id) references control.pedido_de_acceso (id) on delete restrict
 );
-comment on table control.anotacion_del_equipo is 'Cada pedido, decisión, respuesta, vencimiento y suspensión de un acceso del equipo entre sistemas: quién, a quién, dónde y cuándo (RF-NEG-12). Solo se anexa y solo lleva identificadores.';
+comment on table control.anotacion_del_equipo is 'Cada pedido, decisión, respuesta, vencimiento y suspensión de un acceso del equipo entre sistemas: quién, a quién, dónde y cuándo (RF-NEG-12). Solo se anexa y solo lleva identificadores; lo único que cambia es quién, que se vacía pasados los años de retención.';
 comment on column control.anotacion_del_equipo.id is 'UUIDv7.';
 comment on column control.anotacion_del_equipo.tipo is 'Qué pasó: pedido, decision_destino, respuesta_persona, vencio o suspension.';
-comment on column control.anotacion_del_equipo.actor_id is 'Quién lo hizo.';
-comment on column control.anotacion_del_equipo.cuenta_id is 'A quién se refiere: la persona del equipo cuyo acceso cambió.';
+comment on column control.anotacion_del_equipo.actor_id is 'Quién lo hizo. Vacío pasados los años de identidad.anos_de_retencion_del_equipo: la anotación sigue, sin quién.';
+comment on column control.anotacion_del_equipo.cuenta_id is 'A quién se refiere: la persona del equipo cuyo acceso cambió. Vacía pasados los años de identidad.anos_de_retencion_del_equipo.';
 comment on column control.anotacion_del_equipo.sistema is 'En qué sistema.';
 comment on column control.anotacion_del_equipo.pedido_id is 'El pedido, cuando hubo uno. Vacío en una suspensión.';
 comment on column control.anotacion_del_equipo.creado_en is 'Cuándo pasó.';
 
 select nucleo.preparar_tabla('control.anotacion_del_equipo', 'control');
 select nucleo.prohibir_borrado('control.anotacion_del_equipo');
-create trigger inmutable before update on control.anotacion_del_equipo
-  for each row execute function nucleo.rechazar_cambio_en_libro();
-alter table control.anotacion_del_equipo enable always trigger inmutable;
+create trigger solo_vacia_la_persona before insert or update on control.anotacion_del_equipo
+  for each row execute function identidad.anotacion_solo_vacia_la_persona();
+alter table control.anotacion_del_equipo enable always trigger solo_vacia_la_persona;
 create index anotacion_del_equipo_actor on control.anotacion_del_equipo (actor_id);
 create index anotacion_del_equipo_cuenta on control.anotacion_del_equipo (cuenta_id);
 create index anotacion_del_equipo_sistema on control.anotacion_del_equipo (sistema);
@@ -148,7 +197,7 @@ create index anotacion_del_equipo_pedido on control.anotacion_del_equipo (pedido
 -- ---------------------------------------------------------------------------
 create table control.operacion_del_equipo (
   id uuid not null,
-  cuenta_id uuid not null,
+  cuenta_id uuid,
   op_id uuid not null,
   tipo text not null constraint operacion_del_equipo_tipo_valido check (tipo ~ '^[a-z][a-z_]*$'),
   huella text not null constraint operacion_del_equipo_huella_es_resumen check (huella ~ '^[0-9a-f]{64}$'),
@@ -160,7 +209,7 @@ create table control.operacion_del_equipo (
 );
 comment on table control.operacion_del_equipo is 'Cada operación de acceso entre sistemas ya hecha, por el número de operación (op_id) de la cuenta: repetirla devuelve lo mismo (RF-NEG-12). Sin datos de personas.';
 comment on column control.operacion_del_equipo.id is 'UUIDv7.';
-comment on column control.operacion_del_equipo.cuenta_id is 'La cuenta que hizo la operación.';
+comment on column control.operacion_del_equipo.cuenta_id is 'La cuenta que hizo la operación. Vacía pasados los años de identidad.anos_de_retencion_del_equipo.';
 comment on column control.operacion_del_equipo.op_id is 'El número de la operación, que manda el cliente.';
 comment on column control.operacion_del_equipo.tipo is 'Qué operación fue: pedir, decidir, responder o suspender.';
 comment on column control.operacion_del_equipo.huella is 'Un resumen sha256 de lo pedido. Con otros datos y el mismo número, la operación se rechaza.';
@@ -169,9 +218,9 @@ comment on column control.operacion_del_equipo.creado_en is 'Cuándo se hizo.';
 
 select nucleo.preparar_tabla('control.operacion_del_equipo', 'control');
 select nucleo.prohibir_borrado('control.operacion_del_equipo');
-create trigger inmutable before update on control.operacion_del_equipo
-  for each row execute function nucleo.rechazar_cambio_en_libro();
-alter table control.operacion_del_equipo enable always trigger inmutable;
+create trigger solo_vacia_la_cuenta before insert or update on control.operacion_del_equipo
+  for each row execute function identidad.operacion_solo_vacia_la_cuenta();
+alter table control.operacion_del_equipo enable always trigger solo_vacia_la_cuenta;
 
 -- ---------------------------------------------------------------------------
 -- Las cuatro reglas del pedido, como datos. Las cambia una migración que aprueba
