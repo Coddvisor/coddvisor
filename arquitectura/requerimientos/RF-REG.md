@@ -14,7 +14,9 @@ reglas como datos son de la ola 0, y la pantalla del dueño, de la ola 1.
 descuento y anular pedían desde el primer día el PIN del encargado, y para
 devolver dinero ese PIN estaba propuesto. La tabla suma tres reglas: aceptar
 un cambio fuera de plazo y las dos del PIN. Es lo que dice EX-27 en
-`../bases/04-experiencia.md`.)
+`../bases/04-experiencia.md`.) (Cambio del 11-dic-2026: antes, la tabla no
+tenía las reglas de la constancia de registrar, RF-CST, que entran en la ola
+3.)
 
 **De fábrica.** Las reglas de hoy y su valor de fábrica están en la tabla de
 abajo. Lo que hace esperar a otra persona, su autorización o su PIN, viene
@@ -43,6 +45,17 @@ cambia el dueño. El encargado de sede ve el panel, pero no lo cambia.
 | El vendedor ve costo y ganancia | No | RF-NEG-05 |  |
 | Pasar el cupo de cajas del plan | Deja abrir y avisa al dueño | RF-PLA-02 | Propuesto |
 | Meta del mes | Sin meta | RF-REP-05 |  |
+| Días de atención de cada sede | Lunes a sábado | RF-CST-03 | Ola 3 |
+| Feriados regionales de cada sede | Ninguno; los del país vienen solos | RF-CST-03 | Ola 3 |
+| Días cerrados | Ninguno; se declaran antes o hasta el día siguiente | RF-CST-03 | Ola 3 |
+| Días para cumplir la semana | Un día menos que los que atiende la sede, nunca menos de 1 | RF-CST-03 | Ola 3 |
+| Hora de la sede | La de su país | RF-CST-02 | Ola 3 |
+| Hora de corte de la jornada de cada sede | 5:00 | RF-CST-02 | Ola 3 |
+| Reconocimientos (la semana, los primeros pasos y la meta de constancia) | Encendidos | RF-CST-07 | Ola 3 |
+| Detalle de la constancia por persona | Apagado | RF-CST-07 | Ola 3 |
+| Meta de constancia del mes | Sin meta | RF-CST-05 | Ola 3 |
+| Hora de cierre de cada sede para el aviso | La que se aprende de sus cierres | RF-CST-06 | Ola 3 |
+| Avisos de cierre, de la semana y de primeros pasos | Encendidos | RF-CST-06 | Ola 3 |
 | Aviso de lo que se está acabando | 2 o menos por talla y color | RF-CAT-11 |  |
 | El vendedor ve la meta del mes | No | RF-NEG-05 | Propuesto |
 | El vendedor ve lo que le deben los clientes | No | RF-NEG-05 | Propuesto |

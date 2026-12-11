@@ -112,7 +112,8 @@ meta, lo que le deben y lo que se está acabando.) Desde el 6-dic-2026 suma dos
 permisos de Coddvisor Talento: publicar avisos de trabajo y revisar a quienes
 postulan. Los tienen el dueño y el encargado, este último solo en su sede. El
 vendedor y el contador no los tienen. (Cambio del 6-dic-2026: antes, la tabla
-no tenía permisos de Talento.)
+no tenía permisos de Talento.) (Cambio del 11-dic-2026: antes, la tabla no
+decía quién ve la semana del negocio, RF-CST-07, que entra en la ola 3.)
 
 | Acción | Dueño | Encargado | Vendedor o cajero | Contador |
 |---|---|---|---|---|
@@ -132,6 +133,7 @@ no tenía permisos de Talento.)
 | Ver la meta del mes | Sí | Sí | Según la regla | Sí |
 | Ver lo que le deben los clientes | Sí | Sí | Según la regla | Sí |
 | Ver lo que se está acabando | Sí | Sí | Sí | Sí |
+| Ver la semana del negocio | Todas sus sedes | De su sede | De su sede, sin nombres | Sin detalle por persona |
 | Exportar todo | Sí | No | No | Solo reportes |
 | Publicar avisos de trabajo en Talento | Sí | De su sede | No | No |
 | Revisar a quienes postulan en Talento | Sí | De su sede | No | No |
