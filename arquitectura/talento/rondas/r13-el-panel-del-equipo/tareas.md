@@ -97,10 +97,10 @@ ordena o cambia lo que hace, nunca los dos.
   memoria, sin guardarla ni anotarla; responde 204 aunque no cuente. Primero
   sus pruebas. Necesita: T13. Cumple: RF-TAL-24. Hecho cuando: sus pruebas
   pasan, también la de la base caída. (hecha por FE, 2026-12-11)
-- [ ] T17 La revisión de esta solicitud: `revisor-de-base` y
+- [x] T17 La revisión de esta solicitud: `revisor-de-base` y
   `/revision-adversaria` (una ruta pública que escribe). Necesita: T15, T16.
   Cumple: RF-TAL-24. Hecho cuando: cada hallazgo que se reproduce tiene su
-  prueba y su arreglo.
+  prueba y su arreglo. (hecha por FE, 2026-12-11)
 
 ## Solicitud 3: las rutas del equipo
 

@@ -73,6 +73,7 @@ describe("HAB-05 (BD-01): el registro de tablas", () => {
       "empleo.celular_visto",
       "empleo.consentimiento_version",
       "empleo.entrevista",
+      "empleo.equipo_de_visita",
       "empleo.mensaje",
       "empleo.motivo_de_reporte",
       "empleo.motivo_de_respuesta",

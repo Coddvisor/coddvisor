@@ -516,6 +516,10 @@ export function rutasDeEmpleo(d: DependenciasDeEmpleo) {
     const navegador = c.req.header("user-agent") ?? "";
     try {
       await d.base.enTransaccion(async (tx) => {
+        // Contar espera un candado a lo sumo 200 ms (decisión 1), también al
+        // leer el catálogo: si no, una migración que lo traba dejaría a la
+        // visita con la espera de toda transacción y sin conexión al resto.
+        await tx.consultar("select pg_catalog.set_config('lock_timeout', '200ms', true)");
         const origenes = await tx.consultar<OrigenDeVisita>(
           `select codigo, se_reconoce_por as forma, dominios, marca from empleo.origen_de_visita
             where estado = 'activo' and vigente_desde <= now() and (vigente_hasta is null or now() < vigente_hasta)`,
@@ -809,7 +813,8 @@ export function origenDeLaVisita(
   } catch {
     dominio = "";
   }
-  if (!dominio || dominio === new URL(origenDeLaWeb).hostname) return de("sin_enlace");
+  const web = new URL(origenDeLaWeb).hostname.toLowerCase().replace(/^www\./, "");
+  if (!dominio || dominio === web) return de("sin_enlace");
   const porDominio = origenes.find(
     (o) =>
       o.forma === "dominio" && o.dominios.some((x) => dominio === x || dominio.endsWith(`.${x}`)),
@@ -824,6 +829,6 @@ export function origenDeLaVisita(
  */
 export function equipoDelNavegador(navegador: string): "celular" | "computadora" | "tableta" {
   if (/ipad|tablet|kindle|silk|android(?!.*mobile)/i.test(navegador)) return "tableta";
-  if (/mobi|android|iphone|ipod/i.test(navegador)) return "celular";
+  if (/mobi|android|iphone|ipod|opera mini|kaios/i.test(navegador)) return "celular";
   return "computadora";
 }

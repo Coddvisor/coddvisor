@@ -135,10 +135,9 @@ describe("RF-TAL-24: el contador de visitas", () => {
     assert.equal(await entradasDeAhora("avisos"), antes);
   });
 
-  it("RF-TAL-24: una página, un origen o un equipo que no están en el catálogo no se cuentan (22023)", async () => {
+  it("RF-TAL-24: un origen o un equipo que no están en el catálogo no se cuentan (22023); una página así va a la del resto", async () => {
     await sembrarZona();
     for (const [tipo, origen, equipoDeLaVisita] of [
-      ["no_existe", "directo", "celular"],
       ["avisos", "no_existe", "celular"],
       ["avisos", "directo", "reloj"],
     ]) {

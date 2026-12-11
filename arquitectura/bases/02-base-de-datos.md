@@ -1343,7 +1343,11 @@ Con la solicitud 2 de R13 (11-dic-2026) entra a la lista de control
 del país, por tipo de página, origen y equipo. No es de un negocio ni de una
 persona, solo suma y no guarda a quién ni qué aviso; la escribe la puerta que
 anota cada visita y la leen las cifras del equipo. Su porqué está en el plan de
-R13, decisión 1. Pendiente de la aprobación de un administrador.
+R13, decisión 1. Pendiente de la aprobación de un administrador. Excepción a
+BD-09: sus sellos guardan solo la hora, sin minutos ni quién, porque con una
+sola visita en la hora el instante del sello sería el de esa visita y se
+podría cruzar con los registros del servidor. (Revisión adversaria de la
+solicitud 2 de R13, 11-dic-2026.)
 
 **BD-17. Los datos personales no dejan rastro en los resúmenes de la base.**
 La base guarda resúmenes de cada columna (los valores más frecuentes, los
