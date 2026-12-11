@@ -62,6 +62,8 @@ sola puerta.
 
 8. **Una sola parte, «accesos», de `equipo_puede` para pedir, decidir y suspender, y la lleva solo el rol de administrar.** Se reusa lo de R13 en vez de un permiso grave aparte. Separarla después obliga a migrar roles. Se rompe si: R13 cambia la forma de `equipo_puede(parte)` antes de construirse; entonces se ajusta aquí.
 
+14. **Un rol vigente por persona y por sistema, no por persona.** R13 puso un disparador que impide dos roles vigentes de la misma cuenta (RF-TAL-25: un rol por persona). Esta función le suma la columna `sistema` a `control.equipo_coddvisor`, y una persona puede estar en dos sistemas a la vez con un rol en cada uno. La migración de esta función reemplaza ese disparador para que valga por cuenta y sistema (`-- reemplaza:`). Se descartó dejarlo como está: el pedido aceptado chocaría con el rol que ya tiene en el otro sistema. Se rompe si: un sistema necesita dos roles para la misma persona; hoy no.
+
 13. **El orden: R14, después R13 (su primera solicitud) y al final esta función.** R14 y R13 también cambian `empleo.resolver_revision`, y las tres migraciones van después de la última de `main` y rehacen `foto/` y el candado. Se descartó construir dos a la vez, porque se pisarían la migración, la foto y las mismas puertas. Se rompe si: R13 o R14 se atrasan; entonces esta función espera o se plantea sola, sin catálogo compartido.
 
 9. **La persona da el segundo paso al aceptar si ya tiene su app, o la anota si no la tiene** (decisión de FE, 2026-12-11). Sin esto, una cuenta de Google robada podría aceptar un acceso sola.

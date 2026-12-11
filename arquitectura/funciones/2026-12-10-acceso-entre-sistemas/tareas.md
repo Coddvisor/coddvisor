@@ -9,7 +9,7 @@ Cada tarea empieza por la prueba que falla.
 
 - [ ] T1 Comprobar que el piso nace con el flujo de R9 (tareas T40 y T43) y dejarlo escrito en `identidad.md`. Cumple: RF-TAL-06.
   Hecho cuando: está escrito dónde nacen la fundadora y el administrador, sin correos en el repositorio, y una prueba de la base confirma que el piso existe tras preparar la base. Si R9 no lo construyó todavía, esta tarea espera.
-- [ ] T2 Migración: el catálogo `control.sistema_del_equipo`; las columnas `sistema` y `ofrecible_por_pedido` en el catálogo de roles de R13; la parte «accesos» solo para administra; y las columnas `sistema`, `origen` y `pedido_id` de la tabla del equipo. Necesita: T1. Cumple: RF-NEG-12, RF-TAL-06, RF-TAL-25.
+- [ ] T2 Migración: el catálogo `control.sistema_del_equipo`; las columnas `sistema` y `ofrecible_por_pedido` en el catálogo de roles de R13; la parte «accesos» solo para administra; las columnas `sistema`, `origen` y `pedido_id` de la tabla del equipo; y el disparador de R13 `un_rol_vigente_del_equipo` reemplazado para que valga por persona y sistema. Necesita: T1. Cumple: RF-NEG-12, RF-TAL-06, RF-TAL-25.
   Hecho cuando: la prueba «el piso queda marcado, las filas de hoy valen y solo cifras y revisa se ofrecen por pedido» pasa, con `migraciones.candado.json` y `foto/` al día.
 - [ ] T3 Disparador que protege el piso. Necesita: T2. Cumple: RF-TAL-06.
   Hecho cuando: la prueba «un cambio directo a una fila del piso se rechaza, y un alta de piso con una cuenta abierta también» pasa.

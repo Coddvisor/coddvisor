@@ -1,31 +1,31 @@
 ## Plan
 
-No cambia código. Corrige nombres en el plan de R13 (`arquitectura/talento/rondas/r13-el-panel-del-equipo`) y en el plan del acceso entre sistemas (`arquitectura/funciones/2026-12-10-acceso-entre-sistemas`), y deja una línea en Aclaraciones de las dos especificaciones.
+No cambia código. Ajusta el plan del acceso entre sistemas (`arquitectura/funciones/2026-12-10-acceso-entre-sistemas`) a lo que construyó R13 y a la corrección de nombres que ya se unió en la #353. Solo cambian documentos de `arquitectura/`.
 
 ## Qué cambia
 
-Nada para quien usa el sistema. Al construir R13 se vio que el catálogo de roles del equipo no puede vivir en el esquema `identidad`: una prueba de fronteras (RF-TAL-10) prohíbe que una tabla fuera de `identidad` apunte con clave foránea a una de `identidad`, y la tabla del equipo (`control.equipo_coddvisor`) apunta a ese catálogo. Los nombres pasan a:
+Nada para quien usa el sistema. La #353 ya puso el catálogo de roles de R13 en el esquema `control` (`control.rol_del_equipo` y `control.parte_del_rol_del_equipo`). Falta que nuestro plan diga lo mismo y recoja una consecuencia que apareció al construir R13:
 
-- `control.rol_del_equipo` y `control.parte_del_rol_del_equipo` (antes `identidad.*`).
-- `control.sistema_del_equipo`, el catálogo de sistemas del acceso entre sistemas, por la misma regla.
-
-`identidad.equipo_puede(parte)` sigue en `identidad`: es una puerta, no una tabla.
+- El catálogo de sistemas pasa de `identidad.sistema_del_equipo` a `control.sistema_del_equipo`, por la misma regla de fronteras (RF-TAL-10): la tabla del equipo apuntará a él.
+- R13 impide que una persona tenga dos roles vigentes a la vez (RF-TAL-25: un rol por persona). Aquí una persona puede estar en dos sistemas, con un rol en cada uno. Por eso la migración de esta función reemplazará ese disparador para que valga por persona y sistema (decisión 14 del plan, y T2 de las tareas).
+- Una línea en Aclaraciones de la especificación deja constancia de las dos cosas.
 
 ## Qué decide quien aprueba
 
-- [ ] Poner los catálogos del equipo en el esquema `control`, junto a la tabla del equipo (se recomienda; lo eligió FE el 2026-12-11). La alternativa era dejarlos en `identidad` y nombrar una excepción en la prueba de fronteras, que es debilitar esa prueba.
+- [ ] Que el catálogo de sistemas viva en `control`, como el de roles (se recomienda).
+- [ ] Que «un rol vigente por persona» de R13 pase a valer «por persona y sistema» cuando llegue esta función. La alternativa es dejarlo por persona, y entonces un pedido aceptado chocaría con el rol que la persona ya tiene en el otro sistema.
 
 ## Trabajo relacionado
 
-La solicitud de código de R13 (rama `claude/r13-roles-del-equipo`, tareas T1 a T3) ya usa estos nombres. Conviene unir esta antes que aquella, para que el plan y el código digan lo mismo. Las dos tocan `tareas.md` de R13 en líneas distintas (esta cambia el texto de T2, aquella marca T1 a T3 como hechas): si hay conflicto, se conservan los dos cambios.
+Se apoya en la #353 (R13: los roles del equipo van en el plano de control). La solicitud de código de R13 (rama `claude/r13-roles-del-equipo`) ya usa estos nombres y todavía no está unida: nuestras tareas de código no empiezan hasta que lo esté.
 
 ## Cómo se comprobó
 
-`pnpm funciones` pasa (8 planes sin faltas). Solo cambian documentos de `arquitectura/`. `pnpm verificar` completo no se corrió en el contenedor donde se preparó esto: tiene Node 22 y `turbo` falla antes de correr pruebas.
+`pnpm funciones` pasa (8 planes sin faltas). Solo cambian documentos. `pnpm verificar` completo no se corrió en el contenedor donde se preparó esto: tiene Node 22 y `turbo` falla antes de correr pruebas.
 
 ## Revisión independiente
 
-No hubo: solo cambia el nombre de unas tablas en dos planes.
+No hubo: solo cambia el nombre de un catálogo y una decisión en un plan.
 
 ## Lo que revisa la máquina
 
@@ -37,7 +37,7 @@ No hubo: solo cambia el nombre de unas tablas en dos planes.
 
 ## Lo que responde una persona
 
-No aplica: solo cambian nombres en dos planes.
+No aplica: solo cambian documentos de un plan.
 
 🤖 Generated with [Claude Code](https://claude.com/claude-code)
 
