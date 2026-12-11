@@ -170,6 +170,7 @@ const TABLAS_DE_CONTROL: readonly string[] = [
   "control.segundo_paso",
   "control.segundo_paso_dado",
   "control.sesion",
+  "control.sistema_del_equipo",
   "control.verificacion",
   "control.verificacion_negocio",
   // El registro de tablas del núcleo: tampoco es de un negocio.

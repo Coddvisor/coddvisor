@@ -145,7 +145,10 @@ create table control.equipo_coddvisor (
   estado text not null default 'activo'::text,  -- activo: se muestra y cuenta en los reportes. inactivo: se muestra y no cuenta. eliminado: no se muestra. La fila nunca se borra.
   horas_del_segundo_paso smallint not null default 12,  -- Cuántas horas vale el segundo paso dado en una sesión. Después, pide el código otra vez.
   intentos_del_segundo_paso smallint not null default 5,  -- Cuántos códigos equivocados seguidos se aceptan antes de bloquear la app de códigos un rato.
-  minutos_de_bloqueo smallint not null default 15  -- Por cuántos minutos se bloquea la app de códigos al llegar al tope de códigos equivocados.
+  minutos_de_bloqueo smallint not null default 15,  -- Por cuántos minutos se bloquea la app de códigos al llegar al tope de códigos equivocados.
+  sistema text not null default 'talento'::text,  -- El sistema donde tiene este rol. Las filas de antes de esta migración son de Talento.
+  origen text not null default 'piso'::text,  -- De dónde viene el acceso: piso (la fundadora y un administrador del repositorio, que solo cambian por migración) o pedido (un pedido de acceso entre sistemas aceptado por las dos partes). No cambia nunca.
+  pedido_id uuid  -- El pedido de acceso que dio esta fila. Vacío en el piso, y solo en el piso.
 );
 -- regla equipo_coddvisor_con_segundo_paso: CHECK (exige_segundo_paso)
 -- regla equipo_coddvisor_cuenta_fkey: FOREIGN KEY (cuenta_id) REFERENCES control.cuenta(id) ON DELETE RESTRICT
@@ -153,16 +156,22 @@ create table control.equipo_coddvisor (
 -- regla equipo_coddvisor_horas_validas: CHECK (((horas_del_segundo_paso >= 1) AND (horas_del_segundo_paso <= 24)))
 -- regla equipo_coddvisor_intentos_validos: CHECK (((intentos_del_segundo_paso >= 3) AND (intentos_del_segundo_paso <= 10)))
 -- regla equipo_coddvisor_minutos_de_bloqueo_validos: CHECK (((minutos_de_bloqueo >= 1) AND (minutos_de_bloqueo <= 1440)))
+-- regla equipo_coddvisor_origen_valido: CHECK ((origen = ANY (ARRAY['piso'::text, 'pedido'::text])))
+-- regla equipo_coddvisor_pedido_solo_del_pedido: CHECK (((origen = 'pedido'::text) = (pedido_id IS NOT NULL)))
 -- regla equipo_coddvisor_pkey: PRIMARY KEY (id)
 -- regla equipo_coddvisor_rol_fkey: FOREIGN KEY (rol_del_equipo) REFERENCES control.rol_del_equipo(codigo) ON DELETE RESTRICT
+-- regla equipo_coddvisor_sistema_fkey: FOREIGN KEY (sistema) REFERENCES control.sistema_del_equipo(codigo) ON DELETE RESTRICT
 -- regla equipo_coddvisor_vigencia: CHECK (((vigente_hasta IS NULL) OR (vigente_hasta > vigente_desde)))
 CREATE INDEX equipo_coddvisor_cuenta ON control.equipo_coddvisor USING btree (cuenta_id);
 CREATE UNIQUE INDEX equipo_coddvisor_pkey ON control.equipo_coddvisor USING btree (id);
 CREATE INDEX equipo_coddvisor_rol ON control.equipo_coddvisor USING btree (rol_del_equipo);
-CREATE TRIGGER equipo_con_rol_activo BEFORE INSERT OR UPDATE OF rol_del_equipo, estado ON control.equipo_coddvisor FOR EACH ROW EXECUTE FUNCTION control.equipo_con_rol_activo();
+CREATE INDEX equipo_coddvisor_sistema ON control.equipo_coddvisor USING btree (sistema);
+CREATE UNIQUE INDEX equipo_coddvisor_un_acceso_abierto ON control.equipo_coddvisor USING btree (cuenta_id, sistema) WHERE ((estado = 'activo'::text) AND (vigente_hasta IS NULL));
+CREATE TRIGGER equipo_con_rol_activo BEFORE INSERT OR UPDATE OF rol_del_equipo, sistema, estado ON control.equipo_coddvisor FOR EACH ROW EXECUTE FUNCTION control.equipo_con_rol_activo();
+CREATE TRIGGER proteger_el_piso BEFORE INSERT OR DELETE OR UPDATE ON control.equipo_coddvisor FOR EACH ROW EXECUTE FUNCTION control.proteger_el_piso();
 CREATE TRIGGER sin_borrar BEFORE DELETE ON control.equipo_coddvisor FOR EACH ROW EXECUTE FUNCTION nucleo.rechazar_borrado();
 CREATE TRIGGER sin_vaciar BEFORE TRUNCATE ON control.equipo_coddvisor FOR EACH STATEMENT EXECUTE FUNCTION nucleo.rechazar_borrado();
-CREATE TRIGGER un_rol_vigente_del_equipo BEFORE INSERT OR UPDATE OF cuenta_id, vigente_desde, vigente_hasta, estado ON control.equipo_coddvisor FOR EACH ROW EXECUTE FUNCTION control.un_rol_vigente_del_equipo();
+CREATE TRIGGER un_rol_vigente_del_equipo BEFORE INSERT OR UPDATE OF cuenta_id, sistema, vigente_desde, vigente_hasta, estado ON control.equipo_coddvisor FOR EACH ROW EXECUTE FUNCTION control.un_rol_vigente_del_equipo();
 -- permisos de coddvisor_puertas_empleo: SELECT
 -- permisos de coddvisor_puertas_identidad: SELECT
 
@@ -500,14 +509,18 @@ create table control.rol_del_equipo (
   vigente_desde timestamp with time zone not null,  -- Desde cuándo existe el rol, como instante.
   vigente_hasta timestamp with time zone,  -- Hasta cuándo, sin incluir ese instante. Vacío mientras rige.
   creado_en timestamp with time zone not null default now(),  -- Cuándo entró al catálogo.
-  estado text not null default 'activo'::text  -- activo: se muestra y cuenta en los reportes. inactivo: se muestra y no cuenta. eliminado: no se muestra. La fila nunca se borra.
+  estado text not null default 'activo'::text,  -- activo: se muestra y cuenta en los reportes. inactivo: se muestra y no cuenta. eliminado: no se muestra. La fila nunca se borra.
+  sistema text not null default 'talento'::text,  -- El sistema donde rige el rol. Los tres de hoy son de Talento.
+  ofrecible_por_pedido boolean not null default false  -- Si un pedido de acceso entre sistemas puede dar este rol. Administrador no: solo lo da el flujo revisado de un administrador del repositorio (sin cadenas).
 );
 -- regla rol_con_partes: TRIGGER DEFERRABLE INITIALLY DEFERRED
 -- regla rol_del_equipo_codigo_valido: CHECK ((codigo ~ '^[a-z][a-z_]*$'::text))
 -- regla rol_del_equipo_estado_valido: CHECK ((estado = ANY (ARRAY['activo'::text, 'inactivo'::text, 'eliminado'::text])))
 -- regla rol_del_equipo_pkey: PRIMARY KEY (codigo)
+-- regla rol_del_equipo_sistema_fkey: FOREIGN KEY (sistema) REFERENCES control.sistema_del_equipo(codigo) ON DELETE RESTRICT
 -- regla rol_del_equipo_vigencia: CHECK (((vigente_hasta IS NULL) OR (vigente_hasta > vigente_desde)))
 CREATE UNIQUE INDEX rol_del_equipo_pkey ON control.rol_del_equipo USING btree (codigo);
+CREATE INDEX rol_del_equipo_sistema ON control.rol_del_equipo USING btree (sistema);
 CREATE CONSTRAINT TRIGGER rol_con_partes AFTER INSERT ON control.rol_del_equipo DEFERRABLE INITIALLY DEFERRED FOR EACH ROW EXECUTE FUNCTION control.rol_con_partes();
 CREATE TRIGGER sin_borrar BEFORE DELETE ON control.rol_del_equipo FOR EACH ROW EXECUTE FUNCTION nucleo.rechazar_borrado();
 CREATE TRIGGER sin_vaciar BEFORE TRUNCATE ON control.rol_del_equipo FOR EACH STATEMENT EXECUTE FUNCTION nucleo.rechazar_borrado();
@@ -629,6 +642,22 @@ CREATE TRIGGER sin_vaciar BEFORE TRUNCATE ON control.sesion FOR EACH STATEMENT E
 -- permisos de coddvisor_puertas_nucleo sobre id: SELECT
 -- permisos de coddvisor_puertas_nucleo sobre vence_en: SELECT
 
+-- tabla control.sistema_del_equipo (clase control; seguridad por fila: no): Los sistemas de Coddvisor donde una persona del equipo puede tener un rol: Talento y el sistema. Un sistema nuevo entra con una migración que aprueba un administrador del repositorio.
+create table control.sistema_del_equipo (
+  codigo text not null,  -- El código estable del sistema: talento o sistema.
+  clave_de_texto text not null,  -- La clave de su nombre en el catálogo de textos.
+  orden smallint not null,  -- En qué orden se muestran.
+  creado_en timestamp with time zone not null default now(),  -- Cuándo entró al catálogo.
+  estado text not null default 'activo'::text  -- activo: se muestra y cuenta en los reportes. inactivo: se muestra y no cuenta. eliminado: no se muestra. La fila nunca se borra.
+);
+-- regla sistema_del_equipo_codigo_valido: CHECK ((codigo ~ '^[a-z][a-z_]*$'::text))
+-- regla sistema_del_equipo_estado_valido: CHECK ((estado = ANY (ARRAY['activo'::text, 'inactivo'::text, 'eliminado'::text])))
+-- regla sistema_del_equipo_pkey: PRIMARY KEY (codigo)
+CREATE UNIQUE INDEX sistema_del_equipo_pkey ON control.sistema_del_equipo USING btree (codigo);
+CREATE TRIGGER sin_borrar BEFORE DELETE ON control.sistema_del_equipo FOR EACH ROW EXECUTE FUNCTION nucleo.rechazar_borrado();
+CREATE TRIGGER sin_vaciar BEFORE TRUNCATE ON control.sistema_del_equipo FOR EACH STATEMENT EXECUTE FUNCTION nucleo.rechazar_borrado();
+-- permisos: solo su dueño
+
 -- tabla control.verificacion (clase control; seguridad por fila: no): Las verificaciones de entrada con Google: una fila de un solo uso que vence a los 10 minutos. Usarla la deja eliminada.
 create table control.verificacion (
   id uuid not null,  -- UUIDv7 que crea el servidor.
@@ -678,7 +707,7 @@ CREATE TRIGGER sin_borrar BEFORE DELETE ON control.verificacion_negocio FOR EACH
 CREATE TRIGGER sin_vaciar BEFORE TRUNCATE ON control.verificacion_negocio FOR EACH STATEMENT EXECUTE FUNCTION nucleo.rechazar_borrado();
 -- permisos de coddvisor_puertas_empleo: INSERT, SELECT
 
--- Una persona del equipo activa tiene un rol activo del catálogo (23514).
+-- Una persona del equipo activa tiene un rol activo del catálogo y de su sistema (23514).
 -- dueño: migrador; la ejecutan: solo su dueño
 CREATE OR REPLACE FUNCTION control.equipo_con_rol_activo()
  RETURNS trigger
@@ -687,8 +716,9 @@ CREATE OR REPLACE FUNCTION control.equipo_con_rol_activo()
 AS $function$
 begin
   if new.estado = 'activo' and not exists (
-       select 1 from control.rol_del_equipo r where r.codigo = new.rol_del_equipo and r.estado = 'activo') then
-    raise exception 'El rol % del equipo no está activo en el catálogo', new.rol_del_equipo using errcode = '23514';
+       select 1 from control.rol_del_equipo r
+       where r.codigo = new.rol_del_equipo and r.estado = 'activo' and r.sistema = new.sistema) then
+    raise exception 'El rol % del equipo no está activo en el catálogo o no es del sistema %', new.rol_del_equipo, new.sistema using errcode = '23514';
   end if;
   return new;
 end
@@ -740,6 +770,26 @@ end
 $function$
 ;
 
+-- El piso del equipo de Coddvisor no lo cambia nadie con una cuenta abierta (42501), y el origen de una fila no cambia nunca (23514).
+-- dueño: migrador; la ejecutan: solo su dueño
+CREATE OR REPLACE FUNCTION control.proteger_el_piso()
+ RETURNS trigger
+ LANGUAGE plpgsql
+ SET search_path TO ''
+AS $function$
+begin
+  if tg_op = 'UPDATE' and new.origen is distinct from old.origen then
+    raise exception 'El origen de una fila del equipo no cambia' using errcode = '23514';
+  end if;
+  if nucleo.cuenta_actual() is not null
+     and ((tg_op = 'INSERT' and new.origen = 'piso') or (tg_op in ('UPDATE', 'DELETE') and old.origen = 'piso')) then
+    raise exception 'El piso del equipo solo cambia por migración, no con una cuenta abierta' using errcode = '42501';
+  end if;
+  return case when tg_op = 'DELETE' then old else new end;
+end
+$function$
+;
+
 -- Un rol del equipo tiene al menos una parte al terminar la transacción (23514).
 -- dueño: migrador; la ejecutan: solo su dueño
 CREATE OR REPLACE FUNCTION control.rol_con_partes()
@@ -756,7 +806,7 @@ end
 $function$
 ;
 
--- Una persona del equipo tiene un solo rol vigente a la vez (23P01).
+-- Una persona del equipo tiene un solo rol vigente a la vez en cada sistema (23P01).
 -- dueño: migrador; la ejecutan: solo su dueño
 CREATE OR REPLACE FUNCTION control.un_rol_vigente_del_equipo()
  RETURNS trigger
@@ -764,12 +814,12 @@ CREATE OR REPLACE FUNCTION control.un_rol_vigente_del_equipo()
  SET search_path TO ''
 AS $function$
 begin
-  perform pg_catalog.pg_advisory_xact_lock(pg_catalog.hashtext('control.equipo_coddvisor|' || new.cuenta_id::text));
+  perform pg_catalog.pg_advisory_xact_lock(pg_catalog.hashtext('control.equipo_coddvisor|' || new.cuenta_id::text || '|' || new.sistema));
   if new.estado = 'activo' and exists (
        select 1 from control.equipo_coddvisor e
-       where e.cuenta_id = new.cuenta_id and e.estado = 'activo' and e.id <> new.id
+       where e.cuenta_id = new.cuenta_id and e.sistema = new.sistema and e.estado = 'activo' and e.id <> new.id
          and pg_catalog.tstzrange(e.vigente_desde, e.vigente_hasta) && pg_catalog.tstzrange(new.vigente_desde, new.vigente_hasta)) then
-    raise exception 'La persona del equipo ya tiene otro rol vigente en ese periodo' using errcode = '23P01';
+    raise exception 'La persona del equipo ya tiene otro rol vigente en ese sistema y ese periodo' using errcode = '23P01';
   end if;
   return new;
 end
