@@ -1294,7 +1294,12 @@ equipo de Coddvisor en su panel y qué parte ve cada uno, con fecha. Son de
 Coddvisor, no de un negocio, viven junto a la lista del equipo y la
 aplicación no los lee: los leen las puertas. Su porqué está en el plan de
 R13 (`../talento/rondas/r13-el-panel-del-equipo/plan.md`, decisión 3).
-Pendiente de la aprobación de un administrador.
+Pendiente de la aprobación de un administrador. Con R13, además,
+`control.lectura_del_equipo` anota también la lista de negocios y cada
+decisión del equipo, sigue solo anexándose y su cuenta, como la de
+`control.reporte_de_aviso`, solo se vacía: pasados los años de
+`talento.anios_con_nombre_en_lo_anotado` (2 de fábrica), la fila sigue sin
+quién (el plan de R13, decisión 4).
 
 **BD-17. Los datos personales no dejan rastro en los resúmenes de la base.**
 La base guarda resúmenes de cada columna (los valores más frecuentes, los

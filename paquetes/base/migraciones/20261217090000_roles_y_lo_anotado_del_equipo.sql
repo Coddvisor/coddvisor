@@ -15,6 +15,9 @@
 -- aceptaba «revisor», la reemplaza la clave foránea hacia el catálogo.
 -- También se quita empleo.revisar_equipo() sin parte: la reemplaza
 -- empleo.revisar_equipo(parte), y sus tres llamadas piden la parte «cola».
+-- Y en control.lectura_del_equipo cambian dos reglas (suma las puertas
+-- «negocios» y «decision»), su cuenta deja de ser obligatoria y su
+-- disparador «inmutable» pasa a uno que solo deja vaciar la cuenta.
 -- Corre en una sola transacción, la del aplicador: aquí no hay begin ni commit.
 set local lock_timeout = '1s';
 set local statement_timeout = '30s';
@@ -238,7 +241,7 @@ end
 $function$
 ;
 
--- reemplaza: empleo.resolver_revision (20261211090000_empleo_reportes.sql) pide la parte «cola» del rol del equipo; lo demás es igual.
+-- reemplaza: empleo.resolver_revision (20261211090000_empleo_reportes.sql) pide la parte «cola» del rol del equipo y anota la decisión cuando de verdad resuelve (RF-TAL-25); lo demás es igual.
 CREATE OR REPLACE FUNCTION empleo.resolver_revision(p_revision uuid, p_aprobar boolean, p_motivo text)
  RETURNS text
  LANGUAGE plpgsql
@@ -306,6 +309,11 @@ begin
         resuelto_en = case when v_caso.motivo_de_entrada = 'cancelaciones' then pg_catalog.clock_timestamp()
                            else pg_catalog.now() end
     where id = p_revision;
+  -- La decisión queda anotada con quién, cuándo y qué caso (RF-TAL-25). Una
+  -- resolución repetida volvió arriba sin anotar otra vez; si algo de abajo
+  -- falla, la anotación se deshace con el caso.
+  insert into control.lectura_del_equipo (id, cuenta_id, revision_id, puerta)
+    values (nucleo.uuid_nuevo(), v_cuenta, p_revision, 'decision');
   if v_caso.motivo_de_entrada = 'cancelaciones' then
     return v_decision;
   end if;
@@ -365,3 +373,40 @@ $function$
 ;
 
 drop function empleo.revisar_equipo();
+
+-- ---------------------------------------------------------------------------
+-- Lo anotado por el equipo: también la lista de negocios y cada decisión
+-- (RF-TAL-25, RF-TAL-06). Solo se anexa; lo único que cambia es su cuenta,
+-- que se vacía pasados los años de la política.
+-- ---------------------------------------------------------------------------
+lock table control.lectura_del_equipo in share row exclusive mode;
+alter table control.lectura_del_equipo drop constraint lectura_del_equipo_puerta_valida;
+alter table control.lectura_del_equipo add constraint lectura_del_equipo_puerta_valida
+  check (puerta in ('cola', 'caso', 'negocios', 'decision'));
+alter table control.lectura_del_equipo drop constraint lectura_del_equipo_caso_con_revision;
+alter table control.lectura_del_equipo add constraint lectura_del_equipo_caso_con_revision
+  check ((puerta in ('caso', 'decision')) = (revision_id is not null));
+alter table control.lectura_del_equipo alter column cuenta_id drop not null;
+comment on table control.lectura_del_equipo is 'Cada lectura y cada decisión del equipo de Coddvisor: quién, cuándo y por qué puerta (RF-TAL-06, RF-TAL-25). Solo se anexa; la escribe la misma puerta que entrega, antes de entregar, o que decide. Lo único que cambia es su cuenta, que se vacía pasados los años de talento.anios_con_nombre_en_lo_anotado.';
+comment on column control.lectura_del_equipo.cuenta_id is 'Quién leyó o decidió. Vacía pasados los años de talento.anios_con_nombre_en_lo_anotado: la fila sigue, sin quién (R13).';
+comment on column control.lectura_del_equipo.revision_id is 'El caso que leyó o decidió. Vacío cuando leyó la cola o la lista de negocios.';
+comment on column control.lectura_del_equipo.puerta is 'Por qué puerta: cola (la lista), caso (un aviso con su negocio), negocios (la lista de negocios del panel) o decision (resolvió el caso).';
+
+create function empleo.lectura_solo_vacia_la_cuenta() returns trigger
+  language plpgsql
+  set search_path = ''
+  as $$
+begin
+  if new.cuenta_id is null and old.cuenta_id is not null
+     and (new.id, new.revision_id, new.puerta, new.creado_en, new.estado)
+         is not distinct from (old.id, old.revision_id, old.puerta, old.creado_en, old.estado) then
+    return new;
+  end if;
+  raise exception 'Lo anotado por el equipo solo se anexa: lo único que cambia es su cuenta, que se vacía' using errcode = 'CV002';
+end
+$$;
+comment on function empleo.lectura_solo_vacia_la_cuenta() is 'Frena todo cambio de control.lectura_del_equipo que no sea vaciar su cuenta (pasados los años de la política, R13).';
+drop trigger inmutable on control.lectura_del_equipo;
+create trigger solo_vacia_la_cuenta before update on control.lectura_del_equipo
+  for each row execute function empleo.lectura_solo_vacia_la_cuenta();
+alter table control.lectura_del_equipo enable always trigger solo_vacia_la_cuenta;

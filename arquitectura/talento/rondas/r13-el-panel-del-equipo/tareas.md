@@ -38,12 +38,12 @@ ordena o cambia lo que hace, nunca los dos.
   años, lo anotado y el caso dicen qué y cuándo, sin quién. Necesita: T3.
   Cumple: RF-TAL-25, RF-TAL-06. Hecho cuando: fallan por lo que falta (la
   puerta `decision`, el vaciado), y el resto pasa. (hecha por FE, 2026-12-11)
-- [ ] T5 `control.lectura_del_equipo` suma las puertas `negocios` y
+- [x] T5 `control.lectura_del_equipo` suma las puertas `negocios` y
   `decision`, su cuenta puede quedar vacía, y el disparador nuevo solo deja
   vaciar la cuenta. `resolver_revision` anota `decision` solo cuando de
   verdad resuelve. `02-base-de-datos.md` dice que este libro solo vacía su
   cuenta. Necesita: T4. Cumple: RF-TAL-25, RF-TAL-06. Hecho cuando: las
-  pruebas de lo anotado, salvo la de los 2 años, pasan.
+  pruebas de lo anotado, salvo la de los 2 años, pasan. (hecha por FE, 2026-12-11)
 - [ ] T6 La política `talento.anios_con_nombre_en_lo_anotado = 2` y la fase
   nueva de `empleo.trabajo_anonimizar_vencidos`: vacía la cuenta de lo
   anotado y `resuelto_por` de los casos pasados los años de la política, sin

@@ -75,7 +75,7 @@ afterAll(async () => {
 });
 
 describe("lo que leyó y decidió el equipo", () => {
-  it.fails("RF-TAL-25: aprobar deja quién, cuándo y qué, y nadie lo cambia ni lo borra", async () => {
+  it("RF-TAL-25: aprobar deja quién, cuándo y qué, y nadie lo cambia ni lo borra", async () => {
     const r = await db.query<{ id: string; cuenta_id: string; creado_en: Date }>(
       "select id, cuenta_id, creado_en from control.lectura_del_equipo where revision_id = $1 and puerta = 'decision'",
       [caso],

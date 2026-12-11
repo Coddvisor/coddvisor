@@ -1847,6 +1847,24 @@ CREATE OR REPLACE FUNCTION empleo.inicio_de_hoy(p_zona text)
 AS $function$ select pg_catalog.date_trunc('day', pg_catalog.now() at time zone p_zona) at time zone p_zona $function$
 ;
 
+-- Frena todo cambio de control.lectura_del_equipo que no sea vaciar su cuenta (pasados los años de la política, R13).
+-- dueño: migrador; la ejecutan: solo su dueño
+CREATE OR REPLACE FUNCTION empleo.lectura_solo_vacia_la_cuenta()
+ RETURNS trigger
+ LANGUAGE plpgsql
+ SET search_path TO ''
+AS $function$
+begin
+  if new.cuenta_id is null and old.cuenta_id is not null
+     and (new.id, new.revision_id, new.puerta, new.creado_en, new.estado)
+         is not distinct from (old.id, old.revision_id, old.puerta, old.creado_en, old.estado) then
+    return new;
+  end if;
+  raise exception 'Lo anotado por el equipo solo se anexa: lo único que cambia es su cuenta, que se vacía' using errcode = 'CV002';
+end
+$function$
+;
+
 -- Un caso de la cola del equipo: el aviso, sus opciones, el nombre del negocio y el distrito, nunca postulaciones ni la dirección; un caso de cancelaciones dice además cuántas fueron y cuándo, sin la persona ni la entrevista; uno de reporte, cuántos reportes hubo por motivo, el primero, el último y los de más, nunca quién reportó ni de dónde. Solo con el equipo abierto (CV052). Anota la lectura antes de entregar.
 -- dueño: coddvisor_puertas_empleo; la ejecutan: coddvisor_app
 CREATE OR REPLACE FUNCTION empleo.leer_caso(p_revision uuid)
@@ -3227,6 +3245,11 @@ begin
         resuelto_en = case when v_caso.motivo_de_entrada = 'cancelaciones' then pg_catalog.clock_timestamp()
                            else pg_catalog.now() end
     where id = p_revision;
+  -- La decisión queda anotada con quién, cuándo y qué caso (RF-TAL-25). Una
+  -- resolución repetida volvió arriba sin anotar otra vez; si algo de abajo
+  -- falla, la anotación se deshace con el caso.
+  insert into control.lectura_del_equipo (id, cuenta_id, revision_id, puerta)
+    values (nucleo.uuid_nuevo(), v_cuenta, p_revision, 'decision');
   if v_caso.motivo_de_entrada = 'cancelaciones' then
     return v_decision;
   end if;
