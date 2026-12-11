@@ -2,10 +2,11 @@
 
 Lo que el sistema debe hacer (requerimientos funcionales, RF) y cómo debe
 comportarse siempre (requerimientos no funcionales, RNF), con la ola en que
-entra cada uno. Hoy están completos los de las olas 0, 5 y 1, en ese orden. Los
-de las olas 2 a 4 se pasan aquí al empezar cada una. El orden de las olas está
-en `../bases/07-primer-alcance.md`. (Cambio del 6-dic-2026: antes, solo las
-olas 0 y 1 estaban completas, y no había ola 5.)
+entra cada uno. Hoy están completos los de las olas 0, 5, 1 y 6, en ese orden.
+Los de las olas 2 a 4 se pasan aquí al empezar cada una. El orden de las olas
+está en `../bases/07-primer-alcance.md`. (Cambio del 10-dic-2026: la ola 6 sale
+de la ola 1. Cambio del 6-dic-2026: antes, solo las olas 0 y 1 estaban
+completas, y no había ola 5.)
 
 ## Esta carpeta manda
 
@@ -70,6 +71,9 @@ Ola: 1
   ordena los números de menor a mayor, y «1 y 5» se leería al revés del orden
   real, en el que la ola 5 va antes que la 1. Lo de Talento que usa una pieza
   de la ola 0 lo dice en su regla, y esa pieza se cumple en la ola 0.
+- **La ola 6 se reparte solo con la 0 o la 1.** Va después de la 1 y antes de
+  la 2, y «2 y 6» se leería al revés del orden real. «Ola: 1 y 6» sí va.
+  (Cambio del 10-dic-2026.)
 - **De fábrica.** Lo que el dueño cambia está en el panel de reglas de la
   tienda (`RF-REG.md`), con su valor de fábrica. «Nada» quiere decir que
   ninguna tienda lo cambia: se cambia cambiando el requerimiento.

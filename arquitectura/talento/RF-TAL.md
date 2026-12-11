@@ -98,7 +98,9 @@ ocurre entero o no ocurre, y el mismo número de operación no abre dos
 negocios. Un RUC tiene un solo negocio activo en cada país: quien llega con un
 RUC que ya usa otro negocio no abre uno nuevo, y lee que le pida a su dueño
 que lo invite (RF-TAL-18). (Cambio del 9-dic-2026, R10: antes, el mismo RUC
-podía abrir varios negocios.)
+podía abrir varios negocios.) Quien lo abre dice su cargo, y su plazo para subir
+la Ficha RUC empieza ese día (RF-TAL-26). (Cambio del 11-dic-2026, R14: antes no
+se preguntaba el cargo.)
 
 **De fábrica.** Nada: es igual en todo negocio.
 
@@ -265,7 +267,9 @@ repositorio, con un rol del equipo que no es de ningún negocio y con segundo
 paso obligatorio. Cada lectura del equipo queda anotada, con quién, cuándo y
 por qué puerta. El equipo no ve postulaciones, salvo las de un aviso
 reportado. Aprobar libera el aviso; rechazar lo deja sin publicar, con su
-motivo de una lista cerrada. (Decisión D4 de la fundadora, del 6-dic-2026.)
+motivo de una lista cerrada. (Decisión D4 de la fundadora, del 6-dic-2026.) El
+primer aviso de un negocio que abrió un cargo de apoyo no se aprueba sin la
+Ficha RUC (RF-TAL-26). (Cambio del 11-dic-2026, R14.)
 
 **De fábrica.** Quién forma el equipo es una lista que cambia un
 administrador del repositorio, no un negocio. Esa lista es el piso fijo (la
@@ -991,3 +995,106 @@ anotado también son un dato.
   hacerlo.
 - Dado un pedido aceptado por las dos partes, cuando se elige el rol de
   administrar, entonces no se acepta: solo se da por el flujo revisado.
+
+## RF-TAL-26 La Ficha RUC de SUNAT, obligatoria con un mes de plazo
+
+Ola: 5
+
+**La regla.** El RUC activo y habido (RF-TAL-04) prueba que los datos cuadran,
+no que quien publica maneje el negocio: el RUC y sus representantes son
+públicos. Por eso todo negocio con RUC sube, dentro de un plazo, la prueba de
+control del RUC que da el país. En el Perú es la Ficha RUC que firma SUNAT: se
+descarga en SUNAT con la clave del negocio y se sube en Talento. Coddvisor
+nunca pide la clave. La sube el dueño o quien tiene permiso para publicar
+(RF-TAL-18).
+
+La prueba vale si su firma es la de SUNAT, si es del RUC del negocio y si se
+emitió dentro de las horas de la política. Se anota el resultado, la fecha y
+quién la subió; el documento no se guarda. Una prueba que no vale no cambia
+nada y el negocio lee por qué. Solo se revisa un PDF firmado: otro archivo se
+rechaza sin leerlo, y uno más grande que el tope de la política también.
+
+Quien abre el negocio (RF-TAL-02) dice su cargo, de una lista: los que firman
+por el negocio (titular, gerente, representante legal, socio) y los de apoyo
+(administrador, encargado, jefe de personal, contador, otro). Si es de apoyo,
+su primer aviso espera en la cola del equipo como el de todos (RF-TAL-06), y el
+equipo no lo aprueba sin la Ficha: la Ficha muestra que maneja el RUC con
+permiso del dueño. El cargo lo ve solo el equipo.
+
+El plazo corre desde que el negocio nace. Un negocio que ya existía cuando esta
+regla empezó cuenta su plazo desde ese día. Mientras corre, el negocio publica
+como siempre y ve cuántos días le quedan; en los últimos días el aviso es
+urgente. Si vence sin la prueba, sus avisos públicos se pausan en la misma
+transacción que lo anota: nadie los ve ni postula, quien ya postuló sigue
+esperando y el negocio le puede responder, y el vencimiento de cada aviso sigue
+corriendo. No puede publicar, renovar ni volver a publicar. Cuando llega una
+prueba que vale, sus avisos pausados por esta regla vuelven solos, sin gastar
+publicaciones; los que vencieron mientras tanto quedan vencidos. Los pausados
+por el RUC (RF-TAL-04) siguen su propia regla.
+
+Una persona del equipo puede extender el plazo de un negocio, con segundo paso,
+una fecha nueva y su motivo, por ejemplo si SUNAT no le deja bajar la Ficha.
+Queda anotado quién, cuándo y por qué, y la extensión no se borra: una nueva se
+anexa. Si el negocio ya tenía avisos pausados por esta regla, vuelven solos,
+igual que cuando llega la Ficha.
+
+La prueba da la insignia «Ficha RUC enviada desde SUNAT», que dice que no
+comprueba quién es la persona. No cambia el orden de la lista ni los cupos:
+nadie sale más arriba por verificar más. El régimen tributario no cambia nada:
+un negocio del Nuevo RUS sube la misma prueba. (Decidido el 10-dic-2026:
+`propuestas/talento-verificacion-gratuita.md`. Aclarado el 11-dic-2026 en R14:
+solo se sube, el cargo entra al sistema y el equipo extiende el plazo.)
+
+**De fábrica.** Con fecha, en la política de empleo: los días de plazo (30), los
+días antes del vencimiento en que el aviso es urgente (7), las horas que puede
+tener la prueba desde que se emitió (72), el tamaño máximo del archivo y la
+fecha desde la que rige la regla. La lista de cargos, cada uno con si firma o
+es de apoyo. Como dato del país que siembra su paquete: cuál es la prueba de
+control del RUC (en el Perú, la Ficha RUC de SUNAT) y los certificados con que
+firma, con su vigencia. Los cambia un administrador del repositorio, no el
+negocio.
+
+**Casos que cubre su prueba:**
+
+- Dado un negocio que nace hoy, entonces su plazo vence en 30 días y lo ve en su
+  inicio; a 7 días del vencimiento, el aviso es urgente.
+- Dado un negocio que ya existía cuando empezó la regla, entonces su plazo
+  cuenta desde ese día y no desde que nació.
+- Dado una Ficha con la firma de SUNAT, del RUC del negocio y emitida dentro de
+  las 72 horas, cuando la sube el dueño o un encargado con permiso para
+  publicar, entonces se anota con su fecha y quién la subió, el negocio gana la
+  insignia y el documento no queda guardado.
+- Dado un vendedor, que no publica, cuando sube una Ficha, entonces se rechaza.
+- Dado una Ficha de otro RUC, una sin la firma de SUNAT, una firmada con un
+  certificado vencido o una más vieja que el plazo, cuando se sube, entonces no
+  cambia nada y el negocio lee por qué.
+- Dado un archivo que no es un PDF, o uno más grande que el tope, cuando se
+  sube, entonces se rechaza sin leerlo.
+- Dado quien abre el negocio con un cargo de apoyo, cuando su primer aviso
+  llega a la cola sin la Ficha, entonces el equipo no lo puede aprobar; con la
+  Ficha subida, sí.
+- Dado quien abre el negocio con un cargo que firma, entonces su primer aviso
+  sigue la cola de siempre (RF-TAL-06), con o sin la Ficha.
+- Dado un negocio con avisos a la vista y el plazo vencido sin la Ficha,
+  cuando corre el trabajo de fondo, entonces sus avisos públicos se pausan en
+  la misma transacción que anota el vencimiento; el mismo trabajo repetido
+  pausa una sola vez.
+- Dado un aviso pausado por esta regla, entonces no sale en lo público, nadie
+  puede postular, quien ya postuló sigue esperando y el negocio le responde.
+- Dado un negocio con el plazo vencido, cuando intenta publicar, renovar o
+  volver a publicar, entonces se rechaza y lee que falta la Ficha y dónde
+  subirla.
+- Dado un negocio con avisos pausados por esta regla, cuando sube su Ficha,
+  entonces vuelven a la vista sin gastar publicaciones del mes; uno que venció
+  mientras estaba pausado queda vencido.
+- Dado un aviso pausado por el RUC (RF-TAL-04), cuando llega la Ficha,
+  entonces sigue pausado.
+- Dado dos Fichas que valen y se suben a la vez para el mismo negocio, entonces
+  se anota una y los avisos vuelven una sola vez.
+- Dado una persona del equipo sin el segundo paso, cuando intenta extender un
+  plazo, entonces no puede; con el segundo paso, extiende con fecha y motivo, y
+  un plazo extendido otra vez anexa la extensión nueva.
+- Dado un negocio con avisos pausados por esta regla, cuando el equipo extiende
+  su plazo, entonces sus avisos vuelven solos sin gastar publicaciones.
+- Dado dos avisos iguales, salvo que el negocio de uno subió la Ficha, entonces
+  la lista pública los ordena como si ninguno la hubiera subido.
