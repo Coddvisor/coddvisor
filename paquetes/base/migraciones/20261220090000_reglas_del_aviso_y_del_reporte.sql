@@ -50,3 +50,21 @@ alter table control.reporte_de_aviso drop constraint reporte_de_aviso_motivo_fke
 alter table control.reportes_del_dia drop constraint reportes_del_dia_aviso_fkey;
 alter table control.reportes_del_dia drop constraint reportes_del_dia_motivo_fkey;
 alter table control.revision_del_equipo drop constraint revision_del_equipo_aviso_fkey;
+
+-- Los tramos del plan de un negocio no se cruzan (RF-TAL-05, decisión 7 del
+-- plan de R10). Hoy solo se impedía que hubiera dos abiertos; un tramo de enero
+-- y otro del 15 de enero al 15 de febrero convivían, y la base elegía uno sin
+-- regla. La exclusión con btree_gist lo impide en la tabla: espera igual que un
+-- índice único cuando llegan dos guardados a la vez. btree_gist va en el
+-- esquema extensions: Supabase ya lo tiene, y en una base que no lo tiene se
+-- crea aquí. Lo que trae la extensión no es nuestro y el verificador lo revisa
+-- con su propia lista (EXTENSIONES_DE_LA_BASE).
+create schema if not exists extensions;
+create extension if not exists btree_gist with schema extensions;
+lock table configuracion.plan_del_negocio in access exclusive mode;
+alter table configuracion.plan_del_negocio
+  add constraint plan_del_negocio_sin_cruces
+  exclude using gist (tenant_id with =, tstzrange(vigente_desde, vigente_hasta, '[)') with &&)
+  where (estado = 'activo');
+-- contraer: plan_del_negocio_uno_abierto sobra, porque dos tramos abiertos del mismo negocio siempre se cruzan y la exclusión ya los rechaza.
+drop index configuracion.plan_del_negocio_uno_abierto;

@@ -25,6 +25,21 @@ export const ESQUEMAS_DE_PROVEEDOR: readonly string[] = [
 ];
 const DE_PROVEEDOR = ESQUEMAS_DE_PROVEEDOR.map((e) => `'${e}'`).join(", ");
 
+/**
+ * Las extensiones de la base (02-base-de-datos.md, «Extensiones de la base»):
+ * viven en el esquema extensions, como en Supabase, y lo que traen no es
+ * nuestro, así que no lleva nuestras reglas. Cualquier otra cosa en ese
+ * esquema es una falta. Agregar una es cambiar esta lista y 02 en la misma
+ * solicitud, con su porqué.
+ */
+export const EXTENSIONES_DE_LA_BASE: readonly string[] = [
+  // Las exclusiones de vigencias: los tramos del plan de un negocio
+  // (20261220090000_reglas_del_aviso_y_del_reporte.sql).
+  "btree_gist",
+];
+const ESQUEMA_DE_EXTENSIONES = "extensions";
+const DE_EXTENSION = EXTENSIONES_DE_LA_BASE.map((e) => `'${e}'`).join(", ") || "''";
+
 /** Lo que hay en un esquema de proveedor, como lo lee el catálogo. */
 export interface ObjetosDeProveedor {
   /**
@@ -139,7 +154,7 @@ export const CONTROL_QUE_APUNTA_FUERA: Readonly<Record<string, string>> = {
 // (auth, storage y los demás) se suman aquí cuando las pruebas corran contra
 // su imagen.
 const PROPIO = (n: string) =>
-  `${n}.nspname not in ('pg_catalog', 'information_schema', ${DE_PROVEEDOR}) and ${n}.nspname not like 'pg\\_%'`;
+  `${n}.nspname not in ('pg_catalog', 'information_schema', '${ESQUEMA_DE_EXTENSIONES}', ${DE_PROVEEDOR}) and ${n}.nspname not like 'pg\\_%'`;
 const NOMBRE = `n.nspname || '.' || c.relname`;
 
 // Lo que cada clase da a cada rol (02, «Las siete clases»). Lo mismo que hace
@@ -757,6 +772,30 @@ export async function revisarCatalogo(consultar: Consultar): Promise<string[]> {
      where a.attnum > 0 and not a.attisdropped and n.nspname in (${DE_PROVEEDOR})
        and col_description(c.oid, a.attnum) ~ '^\\[(personal|sensible)\\]'`,
     "es de un esquema de proveedor y dice guardar datos de una persona; ahí un trabajo lleva solo ids",
+  );
+
+  // El esquema extensions: solo lo que trae una extensión de la lista, y nadie
+  // más que su dueño crea ahí.
+  const deLaLista = (catalogo: string, oid: string) =>
+    `exists (select 1 from pg_depend d join pg_extension e on e.oid = d.refobjid
+               where d.classid = '${catalogo}'::regclass and d.objid = ${oid} and d.deptype = 'e'
+                 and e.extname in (${DE_EXTENSION}))`;
+  await regla(
+    `select n.nspname || '.' || c.relname as donde from pg_class c join pg_namespace n on n.oid = c.relnamespace
+       where n.nspname = '${ESQUEMA_DE_EXTENSIONES}' and c.relkind not in ('i', 'I', 't', 'c')
+         and not ${deLaLista("pg_class", "c.oid")}
+     union all
+     select n.nspname || '.' || p.proname from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+       where n.nspname = '${ESQUEMA_DE_EXTENSIONES}' and not ${deLaLista("pg_proc", "p.oid")}
+     order by 1`,
+    "vive en extensions y no la trae una extensión de la lista",
+  );
+  await regla(
+    `select 'esquema ' || n.nspname as donde from pg_namespace n
+       where n.nspname = '${ESQUEMA_DE_EXTENSIONES}'
+         and exists (select 1 from aclexplode(n.nspacl) x
+                       where x.grantee <> n.nspowner and x.privilege_type = 'CREATE')`,
+    "deja crear a un rol que no migra",
   );
 
   return faltas;

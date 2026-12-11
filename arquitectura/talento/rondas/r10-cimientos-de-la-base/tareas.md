@@ -73,12 +73,12 @@ solicitud, como hizo R9 con su solicitud 1.
   de la marca de escritura y la del revisor primero. Necesita: T11. Cumple:
   RF-TAL-17, BD-03. Hecho cuando: pasan, y siguen pasando las de
   `anotar_reporte` (22023 y CV043). (hecha por FE, 2026-12-10)
-- [ ] T14 La exclusión de tramos del plan: btree_gist en `extensions`, su
+- [x] T14 La exclusión de tramos del plan: btree_gist en `extensions`, su
   lista en el revisor, y se quita `plan_del_negocio_uno_abierto`
   (`-- contraer:`). Pruebas primero: las tres de RF-TAL-05 y la de carreras.
   Necesita: T11. Cumple: RF-TAL-05. Hecho cuando: pasan en PGlite y en la
   imagen de Supabase, y la solicitud dice si `coddvisor_app` necesita
-  permiso sobre `extensions`.
+  permiso sobre `extensions`. (hecha por FE, 2026-12-11)
 - [x] T15 El índice de `empleo.mensaje.cuenta_id`, y la prueba de índices
   alcanza a las tablas de persona. Necesita: T11. Cumple: BD-11. Hecho
   cuando: la prueba falla con `empleo.mensaje.cuenta_id` y pasa con el

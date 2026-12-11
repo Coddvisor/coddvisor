@@ -817,6 +817,22 @@ terminados. A cambio:
 Agregar un esquema a la lista es cambiar la lista y esta página en la misma
 solicitud, con su porqué, y lo aprueba un administrador.
 
+**Extensiones de la base.** (R10 de Talento, T14, decisión 7 de su plan,
+9-dic-2026.) Una extensión de PostgreSQL vive en el esquema `extensions`, como
+en Supabase, y solo una de la lista cerrada `EXTENSIONES_DE_LA_BASE` del
+verificador: hoy `btree_gist`, para las exclusiones de vigencias (los tramos
+del plan de un negocio). La migración la crea con
+`create extension if not exists ... with schema extensions`, porque Supabase
+ya la trae y una base de prueba no. Lo que trae no es nuestro: no lleva
+comentarios ni nuestras reglas, y la foto muestra el esquema pero no lo que
+trae la extensión. A
+cambio, el verificador revisa que en `extensions` no haya ninguna relación ni
+función que no traiga una extensión de la lista, y que nadie más que su dueño
+pueda crear ahí. Los roles de la aplicación no necesitan permiso sobre
+`extensions`: la exclusión se revisa al escribir, y la tabla de los tramos la
+escribe solo quien cobra. Agregar una extensión es cambiar la lista y esta
+página en la misma solicitud, con su porqué.
+
 **BD-02. Toda tabla de un cliente lleva `tenant_id` e `id`, y su clave es `(tenant_id, id)`.**
 Con el cliente dentro de la clave, la tabla se puede repartir entre varias
 bases el día que una sola no alcance, sin rediseñar nada.
