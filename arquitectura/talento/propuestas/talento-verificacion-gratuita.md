@@ -91,6 +91,20 @@ Cómo se revisa cada uno, sin guardar de más:
 
 ### La Ficha RUC, obligatoria
 
+**Aclarado el 11-dic-2026, al especificar R14** (`../rondas/r14-verificar-el-negocio/`):
+
+- la Ficha **solo se sube** en Mi negocio, y ya no se envía por correo a una
+  dirección de un solo uso, porque lo que prueba que es real es la firma de
+  SUNAT dentro del PDF;
+- la sube el dueño o quien tiene permiso para publicar;
+- el cargo de quien abre el negocio entra al sistema real, y el primer aviso de
+  un cargo de apoyo no se aprueba sin la Ficha;
+- una persona del equipo puede extender el plazo, con su motivo;
+- el plazo corre desde que el negocio nace.
+
+Lo que sigue en esta sección y en «Con RUC», arriba, sobre el correo, se lee
+con este cambio.
+
 Decidido el 10-dic-2026, al revisar esta propuesta después de #333: **todo
 negocio con RUC envía su Ficha RUC, y tiene un mes para hacerlo.** La firma con
 DNI electrónico sigue siendo opcional, porque solo la tiene una minoría.
@@ -101,6 +115,8 @@ DNI electrónico sigue siendo opcional, porque solo la tiene una minoría.
 | Mientras corre | Publica como hoy. Mi negocio y el inicio del negocio le muestran cuántos días le quedan, y en la última semana el aviso pasa a urgente (`avisarDesdeDias`) |
 | Al vencer sin la Ficha | **Sus avisos se pausan**: nadie los ve ni postula. Quien ya postuló sigue esperando y el negocio le puede responder. El vencimiento de cada aviso sigue corriendo. No puede publicar, renovar ni corregir |
 | Al llegar la Ficha | Sus avisos pausados vuelven solos, sin gastar publicaciones. Los que vencieron mientras tanto quedan vencidos |
+| Si no se revisa sola | La Ficha que llega reenviada, o cuya firma no se puede revisar sola, espera a una persona del equipo en su panel. Mientras espera, el plazo no corre: llegó a tiempo. El equipo la acepta, o no la acepta con un motivo de una lista cerrada que el negocio lee tal cual, y entonces el plazo sigue desde donde estaba (decidido el 10-dic-2026) |
+| Sin prórroga | El plazo es parejo para todos: el equipo no lo alarga a un negocio (decidido el 10-dic-2026, `talento.md`, «el panel del equipo (R13)») |
 
 Por qué pausar y no solo dejar de publicar: si quien publica es un impostor,
 sus avisos dejan de verse ese mismo día, no cuando venzan. Para el dueño de
@@ -117,8 +133,9 @@ Lo que queda abierto con esta regla:
   maneja el RUC.
 - **Si SUNAT no envía la Ficha por correo**, o no llega, el plazo no puede
   castigar al negocio por una falla ajena. Antes de construir se confirma cómo
-  llega («Lo que hay que confirmar», abajo), y el equipo puede extender el
-  plazo de un negocio.
+  llega («Lo que hay que confirmar», abajo). Si SUNAT falla varios días, el
+  plazo de todos se corre, como dato; el equipo no lo alarga a un negocio
+  (cambio del 10-dic-2026: antes decía que el equipo podía extenderlo).
 
 ### Sin RUC
 
@@ -235,6 +252,8 @@ envía sigue pasando por el equipo.
 | Que un negocio del Nuevo RUS baja su Ficha RUC igual que los demás | Bajar la Ficha de un RUC del Nuevo RUS |
 | El texto del DS 016-2024-JUS sobre datos sensibles y la inscripción del banco de datos | El texto oficial en El Peruano |
 
-Cuando se apruebe, los requerimientos se escriben en
-[RF-TAL.md](../RF-TAL.md), con sus casos, y se construye en una ronda con su
-plan, como cualquier parte de Talento.
+La Ficha RUC obligatoria es RF-TAL-26, en [RF-TAL.md](../RF-TAL.md), y la
+construye la ronda R14 ([rondas/r14-verificar-el-negocio](../rondas/r14-verificar-el-negocio/especificacion.md)).
+La firma con DNI electrónico y las señales sin RUC tendrán sus requerimientos
+cuando entren a una ola: la firma, en una ronda propia; las señales, cuando se
+abra el camino sin RUC.

@@ -77,6 +77,19 @@ describe("la versión del aviso", () => {
     const js = leer(OFICINA, "privacidad", "privacidad.js");
     assert.match(js, /new Intl\.DateTimeFormat\(document\.documentElement\.lang/);
   });
+
+  it("EX-19: la fecha de la versión va con día, mes y año en números, porque el aviso se lee otro día: «Versión del 29/11/2026.»", () => {
+    const js = leer(OFICINA, "privacidad", "privacidad.js");
+    const OPCIONES = '{ day: "2-digit", month: "2-digit", year: "numeric", timeZone: "UTC" }';
+    assert.ok(js.includes(`new Intl.DateTimeFormat(document.documentElement.lang, ${OPCIONES})`), "privacidad.js escribe la fecha con el día, el mes y el año en números");
+    assert.doesNotMatch(js, /dateStyle|month: "long"/);
+    // Lo que escribe la página con esas opciones, en el idioma del aviso: el día de la versión, sin correrse.
+    const idioma = /<html lang="([^"]+)"/.exec(aviso)?.[1] ?? "";
+    const [anio = 0, mes = 1, dia = 1] = dice("privacidad.version").slice(0, 10).split("-").map(Number);
+    const fecha = new Intl.DateTimeFormat(idioma, { day: "2-digit", month: "2-digit", year: "numeric", timeZone: "UTC" }).format(new Date(Date.UTC(anio, mes - 1, dia)));
+    assert.equal(fecha, `${String(dia).padStart(2, "0")}/${String(mes).padStart(2, "0")}/${String(anio)}`);
+    assert.equal(dice("privacidad.vigente").replace("{fecha}", fecha), `Versión del ${fecha}.`);
+  });
 });
 
 describe("dice lo mismo que el banco 4 de la guía de inscripción", () => {
