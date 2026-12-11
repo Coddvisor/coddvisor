@@ -373,7 +373,7 @@ roles (RF-NEG-05).
   esa compra, entonces el costo vigente del polo pasa a ser S/ 15.00, y la
   siguiente venta lo congela.
 - Dado un negocio que no controla stock ni lleva costo, cuando anota una
-  compra de S/ 650 en «Mercadería» por Yape, entonces queda con su monto, su
+  compra de S/ 650 en «Ropa» por Yape, entonces queda con su monto, su
   categoría y su medio, sin líneas por prenda, y nada más cambia.
 - Dado una compra anotada por error, cuando se anula, entonces deja de restar
   y, si había sumado stock, un movimiento la descuenta, con autor y motivo.

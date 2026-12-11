@@ -10,23 +10,27 @@
 
   // ---------- Datos de fábrica (en el sistema son datos del país y del rubro, nunca del programa) ----------
   const D = {
-    negocio: { nombre: 'Bodega Mery', plan: 'Plan Básico, Bodega o minimarket' },
+    // El primer rubro es ropa y calzado (brújula, sección 1; 07-primer-alcance.md)
+    negocio: { nombre: 'Tienda Mery', plan: 'Plan Básico, Ropa y calzado' },
     personas: { duena: 'Mery', ayudante: 'Rosa' },
     tipos: {
       gasto: { nombre: 'Gasto', plural: 'Gastos', icono: 'tag', tono: 'sale', bajada: 'Gasto del negocio',
-        ayuda: 'Pagos para que su negocio funcione: luz, agua, alquiler, bolsas, pasajes.' },
+        ayuda: 'Pagos para que su tienda funcione: alquiler, luz, agua, bolsas, pasajes, sueldos.' },
       compra: { nombre: 'Compra', plural: 'Compras', icono: 'package', tono: null, bajada: 'Compra de mercadería',
-        ayuda: 'Mercadería que compra para vender. Se considera costo recién cuando la vende.' },
+        ayuda: 'Ropa, calzado y accesorios que compra para vender. Se consideran costo recién cuando los vende.' },
     },
+    // Las de fábrica del rubro ropa y calzado: las de gasto son las de RF-CAJ-08; las de compra, una propuesta.
+    // En el sistema son datos de la plantilla del rubro y del país, nunca del programa.
     categorias: {
       gasto: [
-        { nombre: 'Luz', icono: 'zap' }, { nombre: 'Agua', icono: 'droplet' }, { nombre: 'Alquiler', icono: 'house' },
-        { nombre: 'Bolsas y envases', icono: 'shopping-bag' }, { nombre: 'Movilidad', icono: 'bus' },
-        { nombre: 'Internet y teléfono', icono: 'wifi' }, { nombre: 'Otros', icono: 'ellipsis' },
+        { nombre: 'Alquiler', icono: 'house' }, { nombre: 'Luz y agua', icono: 'zap' },
+        { nombre: 'Internet y teléfono', icono: 'wifi' }, { nombre: 'Pasajes', icono: 'bus' },
+        { nombre: 'Bolsas y empaques', icono: 'shopping-bag' }, { nombre: 'Sueldos', icono: 'users' },
+        { nombre: 'Otros', icono: 'ellipsis' },
       ],
       compra: [
-        { nombre: 'Mercadería', icono: 'package' }, { nombre: 'Bebidas', icono: 'cup-soda' }, { nombre: 'Lácteos', icono: 'milk' },
-        { nombre: 'Pan', icono: 'croissant' }, { nombre: 'Otros productos', icono: 'ellipsis' },
+        { nombre: 'Ropa', icono: 'shirt' }, { nombre: 'Calzado', icono: 'footprints' },
+        { nombre: 'Accesorios', icono: 'watch' }, { nombre: 'Otros productos', icono: 'ellipsis' },
       ],
     },
     medios: [
@@ -45,7 +49,7 @@
     estructuras: [['A', 'Dos acciones'], ['B', 'Pestañas'], ['C', 'Un solo botón']],
     formas: [['1', 'Categoría primero'], ['2', 'Monto primero'], ['3', 'Todo a la vista']],
   };
-  const CLAVE = 'coddvisor-prototipo-gastos-v1';
+  const CLAVE = 'coddvisor-prototipo-gastos-ropa-v1';
   const CLAVE_VISTA = 'coddvisor-prototipo-gastos-vista-v2';
 
   // ---------- Utilidades ----------
@@ -75,12 +79,20 @@
     const c = Math.round(Number(t) * 100);
     return c > 0 ? c : null;
   }
-  const categoria = (tipo, nombre) => D.categorias[tipo].find((c) => c.nombre === nombre) || { nombre, icono: 'tag' };
+  const comparable = (t) => String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/\s+/g, ' ').trim().toLowerCase();
+  // Las de fábrica, después las que añadió el negocio y «Otros» siempre al final (RF-CAJ-08, RNF-CFG-01)
+  function cats(tipo) {
+    const base = D.categorias[tipo];
+    const propias = ((datos && datos.propias && datos.propias[tipo]) || []).map((nombre) => ({ nombre, icono: 'tag', propia: true }));
+    return base.filter((c) => !/^Otros/.test(c.nombre)).concat(propias, base.filter((c) => /^Otros/.test(c.nombre)));
+  }
+  const categoria = (tipo, nombre) => cats(tipo).find((c) => c.nombre === nombre) || { nombre, icono: 'tag' };
   const medio = (id) => D.medios.find((m) => m.id === id) || { id, nombre: id, caeEn: 'cuenta' };
   const iconoMedio = (id) => (medio(id).caeEn === 'caja' ? 'banknote' : 'smartphone');
 
   // ---------- Estado (en este navegador) ----------
   let datos = leer(CLAVE) || ejemplo();
+  datos.propias = datos.propias || { gasto: [], compra: [] };
   const vista = Object.assign({ estructura: 'A', forma: '3', rol: 'duena', tema: 'claro', ver: 'compu', periodo: 'mes', tipo: 'todos', pestana: 'todos', pagina: 1 }, leer(CLAVE_VISTA) || {});
   let consejo = null; // lo que dice el consejero después de guardar
   let resaltar = null; // el id recién guardado
@@ -90,7 +102,7 @@
     try { localStorage.setItem(CLAVE, JSON.stringify(datos)); localStorage.setItem(CLAVE_VISTA, JSON.stringify({ estructura: vista.estructura, forma: vista.forma, rol: vista.rol, tema: vista.tema, ver: vista.ver })); } catch (e) { /* sin espacio: sigue en memoria */ }
   }
 
-  // Datos de ejemplo: 60 días de la Bodega Mery, como la maqueta, con un azar de semilla fija.
+  // Datos de ejemplo: 60 días de la Tienda Mery, de ropa y calzado, con un azar de semilla fija.
   function ejemplo() {
     let semilla = 20261211;
     const azar = () => { semilla = (semilla * 1103515245 + 12345) % 2147483648; return semilla / 2147483648; };
@@ -109,25 +121,22 @@
       const d0 = hoy - i * DIA;
       const d = new Date(d0);
       const dow = d.getDay();
-      if (dow !== 0) ventasPorDia[isoDia(d0)] = entre(25000, 70000);
+      if (dow !== 0) ventasPorDia[isoDia(d0)] = entre(30000, 90000);
       const h = (hh, mm) => d0 + (hh * 60 + mm) * 60000;
-      if (d.getDate() === 1) anota(h(9, 10), 'gasto', 'Alquiler', 90000, 'yape', 'Dueño del local', `Alquiler del local de ${nombreMes(d0)}`);
-      if (d.getDate() === 8) anota(h(11, 20), 'gasto', 'Luz', entre(9500, 14000), 'yape', '', 'Recibo de luz');
-      if (d.getDate() === 12) anota(h(12, 5), 'gasto', 'Agua', entre(3800, 5500), 'plin', '', 'Recibo de agua');
+      if (d.getDate() === 1) anota(h(9, 10), 'gasto', 'Alquiler', 120000, 'yape', 'Dueño del local', `Alquiler del local de ${nombreMes(d0)}`);
+      if (d.getDate() === 9) anota(h(11, 20), 'gasto', 'Luz y agua', entre(9000, 14000), 'yape', '', 'Recibos de luz y agua');
+      if (d.getDate() === 15 || d.getDate() === 28) anota(h(19, 30), 'gasto', 'Sueldos', 56500, 'efectivo', '', 'Quincena de Rosa');
       if (dow === 0) continue;
-      if (dow === 1) anota(h(16, 30), 'compra', 'Lácteos', entre(18000, 32000), 'efectivo', 'Lácteos del Valle', 'Leche, yogur y queso');
-      if (dow === 3) {
-        anota(h(10, 40), 'compra', 'Mercadería', entre(50000, 90000), i % 14 < 7 ? 'yape' : 'plin', 'Distribuidora Los Andes', 'Arroz, azúcar, aceite y fideos');
-        if (azar() < 0.6) anota(h(11, 0), 'gasto', 'Movilidad', entre(500, 800), 'efectivo', '', 'Mototaxi para traer la mercadería', 'ayudante');
+      if (dow === 2) {
+        anota(h(10, 30), 'compra', 'Ropa', entre(45000, 90000), i % 14 < 7 ? 'yape' : 'plin', 'Confecciones del Sur', 'Blusas y polos, tallas S a L');
+        anota(h(9, 15), 'gasto', 'Pasajes', entre(800, 1400), 'efectivo', '', 'Pasaje para traer la mercadería', 'ayudante');
       }
-      if (dow === 5) {
-        if (i % 14 < 7) anota(h(11, 50), 'compra', 'Bebidas', entre(30000, 50000), 'efectivo', 'Bebidas del Norte', 'Gaseosas y agua');
-        else anota(h(18, 40), 'compra', 'Pan', entre(9000, 15000), 'efectivo', 'Panadería San José', 'Pan de yema y keke');
-      }
-      if (azar() < 0.12) anota(h(15, 30), 'gasto', 'Bolsas y envases', entre(1200, 2500), 'efectivo', 'Mayorista San Pedro', 'Bolsas chicas, un millar', 'ayudante');
+      if (dow === 4 && i % 14 < 7) anota(h(11, 40), 'compra', 'Calzado', entre(60000, 110000), 'yape', 'Calzados Andinos', 'Zapatillas, tallas 36 a 40');
+      if (dow === 5 && azar() < 0.5) anota(h(16, 10), 'compra', 'Accesorios', entre(12000, 25000), 'efectivo', 'Accesorios Mayoristas Lima', 'Correas y carteras');
+      if (azar() < 0.12) anota(h(15, 30), 'gasto', 'Bolsas y empaques', entre(1500, 3500), 'efectivo', 'Mayorista San Pedro', 'Bolsas con asa, un ciento', 'ayudante');
     }
     // Dos anotados dos veces, anulados con su motivo
-    [pagos.find((p) => p.tipo === 'compra' && p.fecha < hoy - 3 * DIA), pagos.find((p) => p.categoria === 'Bolsas y envases')].filter(Boolean).forEach((orig) => {
+    [pagos.find((p) => p.tipo === 'compra' && p.fecha < hoy - 3 * DIA), pagos.find((p) => p.categoria === 'Bolsas y empaques')].filter(Boolean).forEach((orig) => {
       const copia = Object.assign({}, orig, { id: uid() + 'c', fecha: orig.fecha + 120000 });
       copia.anulado = { fecha: copia.fecha + 540000, motivo: 'Lo anoté dos veces', por: 'duena' };
       pagos.push(copia);
@@ -135,14 +144,14 @@
     // Lo que se repite: el alquiler el día 1 y el internet hoy, para ver el recordatorio
     const mes = mesDe(hoy);
     const repetidos = [
-      { id: 'r-alquiler', categoria: 'Alquiler', monto: 90000, medio: 'yape', dia: 1, aQuien: 'Dueño del local', detalle: 'Alquiler del local', desde: mes, activo: true },
+      { id: 'r-alquiler', categoria: 'Alquiler', monto: 120000, medio: 'yape', dia: 1, aQuien: 'Dueño del local', detalle: 'Alquiler del local', desde: mes, activo: true },
       { id: 'r-internet', categoria: 'Internet y teléfono', monto: 7990, medio: 'yape', dia: new Date(hoy).getDate(), aQuien: '', detalle: 'Internet y celular', desde: mes, activo: true },
     ];
     const decisiones = [];
     const alq = pagos.find((p) => p.categoria === 'Alquiler' && mesDe(p.fecha) === mes);
     if (alq && new Date(hoy).getDate() !== 1) { alq.repetido = 'r-alquiler'; alq.mes = mes; decisiones.push({ repetido: 'r-alquiler', mes, decision: 'pagado', pago: alq.id }); }
     pagos.sort((a, b) => b.fecha - a.fecha);
-    return { pagos, ventasPorDia, repetidos, decisiones };
+    return { pagos, ventasPorDia, repetidos, decisiones, propias: { gasto: [], compra: [] } };
   }
 
   // ---------- Reglas (en el sistema van en modulos/tesoreria/dominio) ----------
@@ -392,7 +401,7 @@
     else if (borrador.ruta !== location.hash) {
       // Cambió entre gasto y compra: se queda lo escrito y se quita la categoría que no es del otro tipo
       borrador.ruta = location.hash; borrador.tipo = tipoPedido; borrador.error = null;
-      if (!D.categorias[tipoPedido].some((c) => c.nombre === borrador.categoria)) borrador.categoria = '';
+      if (!cats(tipoPedido).some((c) => c.nombre === borrador.categoria)) borrador.categoria = '';
       if (tipoPedido === 'compra') borrador.repite = false;
     }
     const b = borrador;
@@ -408,18 +417,20 @@
     const grupos = general ? ['gasto', 'compra'] : [b.tipo];
     const elegida = (tipo, c) => b.tipo === tipo && c.nombre === b.categoria;
     const titGrupo = { gasto: 'Gasto del negocio', compra: 'Mercadería para vender' };
-    const tiles = grupos.map((tipo) => `${general ? `<div class="gx-grupo"><strong>${esc(titGrupo[tipo])}</strong><span>${esc(D.tipos[tipo].ayuda)}</span></div>` : ''}<div class="gx-tiles" role="radiogroup" aria-label="${esc(general ? titGrupo[tipo] : 'Categoría')}">${D.categorias[tipo].map((c) => `<button type="button" class="gx-tile" role="radio" aria-checked="${elegida(tipo, c)}" data-categoria="${esc(c.nombre)}" data-tipo="${tipo}">${mosaico(c.icono, tipo === 'gasto' ? 'sale' : null)}<span>${esc(c.nombre)}</span></button>`).join('')}</div>`).join('') + err('categoria');
-    const fichas = grupos.map((tipo) => `${general ? `<div class="gx-grupo"><strong>${esc(titGrupo[tipo])}</strong><span>${esc(D.tipos[tipo].ayuda)}</span></div>` : ''}<div class="fichas" role="group" aria-label="${esc(general ? titGrupo[tipo] : 'Categoría')}">${D.categorias[tipo].map((c) => `<button type="button" class="ficha" aria-pressed="${elegida(tipo, c)}" data-categoria="${esc(c.nombre)}" data-tipo="${tipo}">${esc(c.nombre)}</button>`).join('')}</div>`).join('') + err('categoria');
+    const anadir = puede.repetidos() ? `<button type="button" class="gx-tile gx-tile--anadir" data-accion="anadir-categoria" aria-expanded="${Boolean(b.anadiendo)}">${icono('plus')}<span>Añadir categoría</span></button>` : '';
+    const campoNueva = b.anadiendo ? `<div class="gx-nueva"><div class="campo"><label for="nueva-cat">Nueva categoría de ${b.tipo === 'compra' ? 'compra' : 'gasto'}</label><input id="nueva-cat" autocomplete="off" placeholder="${b.tipo === 'compra' ? 'Por ejemplo: Ropa de niños' : 'Por ejemplo: Publicidad'}" value="${esc(b.nueva || '')}"${b.errorNueva ? ' aria-invalid="true" aria-describedby="err-nueva"' : ''}>${b.errorNueva ? `<p class="campo__error" id="err-nueva">${esc(b.errorNueva)}</p>` : ''}</div><div class="gx-nueva__acciones"><button type="button" class="btn btn-2" data-accion="guardar-categoria">Añadir</button><button type="button" class="btn btn-2" data-accion="cancelar-categoria">Cancelar</button></div></div>` : '';
+    const tiles = grupos.map((tipo) => `${general ? `<div class="gx-grupo"><strong>${esc(titGrupo[tipo])}</strong><span>${esc(D.tipos[tipo].ayuda)}</span></div>` : ''}<div class="gx-tiles" role="radiogroup" aria-label="${esc(general ? titGrupo[tipo] : 'Categoría')}">${cats(tipo).map((c) => `<button type="button" class="gx-tile" role="radio" aria-checked="${elegida(tipo, c)}" data-categoria="${esc(c.nombre)}" data-tipo="${tipo}">${mosaico(c.icono, tipo === 'gasto' ? 'sale' : null)}<span>${esc(c.nombre)}</span></button>`).join('')}${anadir}</div>`).join('') + campoNueva + err('categoria');
+    const fichas = grupos.map((tipo) => `${general ? `<div class="gx-grupo"><strong>${esc(titGrupo[tipo])}</strong><span>${esc(D.tipos[tipo].ayuda)}</span></div>` : ''}<div class="fichas" role="group" aria-label="${esc(general ? titGrupo[tipo] : 'Categoría')}">${cats(tipo).map((c) => `<button type="button" class="ficha" aria-pressed="${elegida(tipo, c)}" data-categoria="${esc(c.nombre)}" data-tipo="${tipo}">${esc(c.nombre)}</button>`).join('')}</div>`).join('') + err('categoria');
     const pregunta = general ? 'Tipo de pago y categoría' : 'Categoría';
     const esOtro = /^Otros/.test(b.categoria);
-    const campoOtro = esOtro ? `<div class="campo"><label for="otro">Especifique cuál <span class="texto-suave">(opcional)</span></label><input id="otro" value="${esc(b.otro || '')}" placeholder="${b.tipo === 'compra' ? 'Por ejemplo: útiles de limpieza' : 'Por ejemplo: foco para el letrero'}" autocomplete="off"></div>` : '';
+    const campoOtro = esOtro ? `<div class="campo"><label for="otro">Especifique cuál <span class="texto-suave">(opcional)</span></label><input id="otro" value="${esc(b.otro || '')}" placeholder="${b.tipo === 'compra' ? 'Por ejemplo: medias y ropa interior' : 'Por ejemplo: arreglo del probador'}" autocomplete="off"></div>` : '';
     const campoMonto = `<div class="campo campo--monto"><label for="monto">Monto</label><input id="monto" name="monto" inputmode="decimal" autocomplete="off" placeholder="0.00" value="${esc(b.monto)}"${mal('monto')}>${err('monto')}</div>`;
     const proveedores = [...new Set(datos.pagos.map((p) => p.aQuien).filter(Boolean))].sort();
     const masCampos = `
       <div class="campo entero"><span class="campo__etiqueta">Medio de pago</span>${pildoras('medio', D.medios.map((m) => [m.id, m.nombre]), b.medio, 'Medio de pago')}${err('medio')}</div>
       <div class="campo"><label for="fecha">Fecha de pago</label><input id="fecha" type="date" max="${isoDia(Date.now())}" value="${esc(b.fecha)}"${mal('fecha')}>${err('fecha')}</div>
       <div class="campo"><label for="aquien">Proveedor <span class="texto-suave">(opcional)</span></label><input id="aquien" list="proveedores" value="${esc(b.aQuien)}" autocomplete="off"><datalist id="proveedores">${proveedores.map((x) => `<option value="${esc(x)}">`).join('')}</datalist></div>
-      <div class="campo entero"><label for="detalle">Nota <span class="texto-suave">(opcional)</span></label><input id="detalle" placeholder="${b.tipo === 'compra' ? 'Por ejemplo: arroz, azúcar y aceite' : 'Por ejemplo: recibo de noviembre'}" value="${esc(b.detalle)}"></div>
+      <div class="campo entero"><label for="detalle">Nota <span class="texto-suave">(opcional)</span></label><input id="detalle" placeholder="${b.tipo === 'compra' ? 'Por ejemplo: 20 blusas talla M' : 'Por ejemplo: recibo de noviembre'}" value="${esc(b.detalle)}"></div>
       ${b.tipo === 'gasto' && puede.repetidos() ? `<label class="casilla entero"><input type="checkbox" id="repite"${b.repite ? ' checked' : ''}><span>Pago mensual: recordármelo el día ${new Date(b.fecha + 'T12:00').getDate() || ''} de cada mes</span></label>` : ''}`;
     const resumen = `<button type="button" class="gx-resumen" data-accion="mas-datos" aria-expanded="${b.mas}">${icono('calendar')}<span>${esc(b.fecha === isoDia(Date.now()) ? 'Hoy' : fechaCorta(new Date(b.fecha + 'T12:00')))}, ${esc(medio(b.medio).nombre)}${b.aQuien ? `, ${esc(b.aQuien)}` : ''}${b.repite ? ', se repite' : ''}</span><span class="gx-resumen__mas">Más datos ${icono(b.mas ? 'chevron-down' : 'chevron-right')}</span></button>
       ${b.mas ? `<div class="formulario gx-mas">${masCampos}</div>` : ''}`;
@@ -582,7 +593,7 @@
     if (pf && borrador) {
       leerCampos();
       borrador.tipo = pf.dataset.tipoForm; borrador.error = null;
-      if (!D.categorias[borrador.tipo].some((c) => c.nombre === borrador.categoria)) { borrador.categoria = ''; borrador.otro = ''; }
+      if (!cats(borrador.tipo).some((c) => c.nombre === borrador.categoria)) { borrador.categoria = ''; borrador.otro = ''; }
       if (borrador.tipo === 'compra') borrador.repite = false;
       return pintar();
     }
@@ -618,7 +629,7 @@
     const accion = d.accion;
     if (accion === 'tema') { vista.tema = vista.tema === 'claro' ? 'oscuro' : 'claro'; guardar(); return pintar(); }
     if (accion === 'ejemplo') { datos = ejemplo(); consejo = null; borrador = null; guardar(); avisoFlotante('Volvieron los datos de ejemplo.'); return pintar(); }
-    if (accion === 'cero') { datos = { pagos: [], ventasPorDia: {}, repetidos: [], decisiones: [] }; consejo = null; borrador = null; guardar(); avisoFlotante('El prototipo empezó de cero.'); location.hash = '#gastos'; return pintar(); }
+    if (accion === 'cero') { datos = { pagos: [], ventasPorDia: {}, repetidos: [], decisiones: [], propias: { gasto: [], compra: [] } }; consejo = null; borrador = null; guardar(); avisoFlotante('El prototipo empezó de cero.'); location.hash = '#gastos'; return pintar(); }
     if (accion === 'cerrar-consejo') { consejo = null; return pintar(); }
     if (accion === 'mas-datos' && borrador) { leerCampos(); borrador.mas = !borrador.mas; return pintar(); }
     if (accion === 'siguiente' && borrador) {
@@ -626,6 +637,21 @@
       borrador.paso = 2; borrador.error = null; return pintar();
     }
     if (accion === 'volver-monto' && borrador) { borrador.paso = 1; return pintar(); }
+    if (accion === 'anadir-categoria' && borrador) { leerCampos(); borrador.anadiendo = true; borrador.errorNueva = null; pintar(); const n = document.getElementById('nueva-cat'); if (n) n.focus(); return; }
+    if (accion === 'cancelar-categoria' && borrador) { borrador.anadiendo = false; borrador.nueva = ''; borrador.errorNueva = null; return pintar(); }
+    if (accion === 'guardar-categoria' && borrador) {
+      leerCampos();
+      const nombre = (borrador.nueva || '').replace(/\s+/g, ' ').trim();
+      if (!nombre) { borrador.errorNueva = 'Escriba el nombre de la categoría.'; pintar(); document.getElementById('nueva-cat').focus(); return; }
+      if (cats(borrador.tipo).some((c) => comparable(c.nombre) === comparable(nombre))) { borrador.errorNueva = 'Ya existe una categoría con ese nombre.'; pintar(); document.getElementById('nueva-cat').focus(); return; }
+      const propia = nombre.charAt(0).toUpperCase() + nombre.slice(1);
+      datos.propias[borrador.tipo].push(propia);
+      guardar();
+      borrador.categoria = propia; borrador.anadiendo = false; borrador.nueva = ''; borrador.errorNueva = null;
+      if (borrador.campo === 'categoria') borrador.error = null;
+      avisoFlotante(`Se añadió la categoría «${propia}».`);
+      return pintar();
+    }
     if (accion === 'anular') return ventanaAnular(d.id);
     if (accion === 'quitar-repetido') { const r = datos.repetidos.find((y) => y.id === d.r); if (r) { r.activo = false; guardar(); avisoFlotante('Este pago ya no se recordará. Lo registrado se mantiene.'); pintar(); } return; }
     if (accion === 'ya-pague' || accion === 'no-pague' || accion === 'otra-cifra') {
@@ -654,6 +680,7 @@
     if (v('detalle') != null) borrador.detalle = v('detalle');
     if (v('fecha') != null) borrador.fecha = v('fecha');
     if (v('otro') != null) borrador.otro = v('otro');
+    if (v('nueva-cat') != null) borrador.nueva = v('nueva-cat');
     const rep = document.getElementById('repite');
     if (rep) borrador.repite = rep.checked;
   }
@@ -663,6 +690,7 @@
     if (e.target.id === 'aquien') borrador.aQuien = e.target.value;
     if (e.target.id === 'detalle') borrador.detalle = e.target.value;
     if (e.target.id === 'otro') borrador.otro = e.target.value;
+    if (e.target.id === 'nueva-cat') borrador.nueva = e.target.value;
   });
   document.addEventListener('change', (e) => {
     const t = e.target;
@@ -670,7 +698,7 @@
     if (t.name === 'tipo') { vista.tipo = t.value; vista.pagina = 1; return pintar(); }
     if (!borrador) return;
     leerCampos();
-    if (t.name === 'tipo-pago') { borrador.tipo = t.value; if (!D.categorias[t.value].some((c) => c.nombre === borrador.categoria)) borrador.categoria = ''; return pintar(); }
+    if (t.name === 'tipo-pago') { borrador.tipo = t.value; if (!cats(t.value).some((c) => c.nombre === borrador.categoria)) borrador.categoria = ''; return pintar(); }
     if (t.name === 'medio') { borrador.medio = t.value; return pintar(); }
     if (t.id === 'fecha' || t.id === 'repite') { if (borrador.campo === 'fecha') borrador.error = null; return pintar(); }
   });
@@ -681,6 +709,8 @@
     anotar();
   });
   document.addEventListener('keydown', (e) => {
+    if (e.target.id === 'nueva-cat' && e.key === 'Enter') { e.preventDefault(); const b = document.querySelector('[data-accion="guardar-categoria"]'); if (b) b.click(); return; }
+    if (e.target.id === 'nueva-cat' && e.key === 'Escape') { e.preventDefault(); const b = document.querySelector('[data-accion="cancelar-categoria"]'); if (b) b.click(); return; }
     // En «Monto primero», el teclado de la computadora también escribe el monto
     if (!borrador || vista.forma !== '2' || borrador.paso !== 1 || e.target.matches('input')) return;
     const k = e.key === ',' ? '.' : e.key;

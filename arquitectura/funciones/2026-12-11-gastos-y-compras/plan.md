@@ -2,16 +2,24 @@
 
 Autor: FE
 Fecha: 2026-12-11
+Aprobó: FE, 2026-12-11
 
 Lo armó el subagente `arquitecto` con la especificación aprobada, las bases,
-las skills del tema y el código de hoy. La guía de cómo se ve y qué dice es la
-maqueta del Básico sin RUC (https://claude.ai/artifact/NHjbSFvSf84rQR4mbxE8RC#gastos).
+las skills del tema y el código de hoy. La guía de cómo se ve y qué dice es el
+prototipo que eligió FE, en `prototipos/gastos/`
+(https://claude.ai/artifact/Sdbec7hvb66yH9DLwkSBwS), hecho con las piezas de la
+maqueta del Básico sin RUC.
 
 ## Antes de empezar
 
-- **«La web arranca» unida a `main`** (`../2026-12-11-la-web-arranca/`): da la
-  web en app.coddvisor.com/gastos, la sesión, el menú por datos y la base del
-  monorepo en producción.
+- **La entrada nueva de app.coddvisor.com unida a `main`.** La construye la
+  función del chat «Login Coddvisor diseño» (plan aprobado el 11-dic-2026):
+  crea `aplicaciones/web`, la sesión con la identidad del monorepo y el camino
+  para publicar al unir.
+- **«La web arranca» unida a `main`** (`../2026-12-11-la-web-arranca/`): el
+  marco de la maqueta, el menú por datos y el régimen sin RUC.
+- **La base del monorepo en producción** (ronda R9 de Talento: A1, A2, T33 a
+  T35 y T42), que FE eligió como la base de la web nueva.
 - **Los medios de cobro unidos a `main`.** Los especifica otra sesión
   (`2026-12-11-medios-de-cobro`), y Gastos usa su puerta, sin hacer su propia
   tabla (decisión D9). Mientras tanto avanzan T1 a T11, T21 y T25 a T28.
@@ -27,19 +35,19 @@ maqueta del Básico sin RUC (https://claude.ai/artifact/NHjbSFvSf84rQR4mbxE8RC#g
 | **Contabilidad básica.** Libros `contabilidad.asiento` (un asiento por hecho, `revierte_a_id` único) y `contabilidad.linea_de_asiento` (un solo lado mayor que cero). Catálogos por país y con vigencia: `cuenta`, `cuenta_por_clave` y `regla_de_asiento`. Un disparador diferido exige que cada asiento cuadre | migración `…_contabilidad_basica.sql`, `modulos/contabilidad/` | RF-CON-01, RNF-INT-01, RNF-INT-03 |
 | Puertas `contabilidad.contabilizar` y `contabilidad.revertir`, que se pueden repetir sin daño. Solo las ejecuta el rol de puertas de tesorería, nunca la aplicación | la misma migración | RF-CON-01, RNF-DIS-02 |
 | **`terceros` mínimo.** `terceros.tercero` (custodia): el nombre `[personal]`, su forma para comparar y `olvidado_en`. Puertas para anotar un proveedor, sugerir hasta 10 nombres y dar nombres por id | `modulos/terceros/`, migración `…_terceros.sql` | RNF-PRI-01 |
-| **Los pagos en `tesoreria`.**<br>• `operacion` (custodia): el op_id, su huella y lo que respondió.<br>• `nota` (custodia): «¿Qué fue?» y el motivo, que pueden traer un nombre.<br>• Catálogo `categoria_de_fabrica` (país, rubro o todos, tipo, orden, vigencia) y `categoria_de_pago` (custodia) con las del negocio.<br>• Libro `pago`: tipo, sede, fecha del pago, importe y moneda, categoría, medio, y el nombre y el destino del medio congelados.<br>• Libro `anulacion_de_pago`, uno por pago.<br>• Índices que empiezan por `tenant_id` | migración `…_tesoreria_pagos.sql`, `modulos/tesoreria/` | RF-CAJ-08, RF-CAJ-10, RNF-PRI-01, RNF-INT-03, RNF-CFG-01 |
-| Permisos como filas de identidad: `tesoreria.anotar_gasto` (dueño; encargado y vendedor, en su local), `anotar_compra` (dueño, encargado), `anular_pago` (dueño, encargado), `ver_pagos` (dueño; encargado, en su local; contador) y `manejar_repetidos` (dueño, encargado) | la misma migración | RF-NEG-05 |
+| **Los pagos en `tesoreria`.**<br>• `operacion` (custodia): el op_id, su huella y lo que respondió.<br>• `nota` (custodia): la nota, lo especificado en «Otros» y el motivo de una anulación, que pueden traer un nombre.<br>• Catálogo `categoria_de_fabrica` (país, rubro o todos, tipo, orden, vigencia) y `categoria_de_pago` (custodia) con las del negocio.<br>• Libro `pago`: tipo, sede, fecha del pago, importe y moneda, categoría, medio, y el nombre y el destino del medio congelados.<br>• Libro `anulacion_de_pago`, uno por pago.<br>• Índices que empiezan por `tenant_id` | migración `…_tesoreria_pagos.sql`, `modulos/tesoreria/` | RF-CAJ-08, RF-CAJ-10, RNF-PRI-01, RNF-INT-03, RNF-CFG-01 |
+| Permisos como filas de identidad: `tesoreria.anotar_gasto` (dueño; encargado y vendedor, en su local), `anotar_compra` (dueño, encargado), `anular_pago` (dueño, encargado), `ver_pagos` (dueño; encargado, en su local; contador) y `manejar_repetidos` (dueño, encargado) y `anadir_categoria` (dueño, encargado) | la misma migración | RF-NEG-05 |
 | Puerta de lectura nueva en identidad: los nombres de los integrantes del negocio abierto, 50 como mucho, solo para el rol de tesorería | la misma migración | RF-NEG-05, RF-CAJ-08 |
 | Puertas de los pagos:<br>• `registrar_pago`: el pago, su tercero, su nota y su asiento, juntos;<br>• `anular_pago`: la anulación y el asiento inverso;<br>• `pagos`: por cursor, de a 50, con el total;<br>• `pagado_en(desde, hasta)`: lo vigente por tipo, medio y categoría, y cuántos anulados;<br>• `pago(id)` y `opciones_para_pagar()` | la misma migración | RF-CAJ-08, RF-CAJ-10, RF-CON-01, RF-NEG-05, RNF-INT-01, RNF-DIS-02 |
 | **Lo que se repite.**<br>• `gasto_que_se_repite` (custodia).<br>• Libro `version_de_gasto_que_se_repite` (desde qué mes rige, día de 1 a 31, importe, categoría, medio y lo que fue).<br>• Libro `mes_de_gasto_que_se_repite` (mes, número, «pagado» o «no pagado» y el pago).<br>• Puertas `recordatorios`, `confirmar_mes`, `descartar_mes`, `cambiar_repetido` y `quitar_repetido` | migración `…_tesoreria_repetidos.sql` | RF-CAJ-09, RNF-DIS-02 |
-| **Datos de fábrica del Perú**, que siembra el país (`paquetes/paises/pe/`) y no una migración. Cada uno lleva «por confirmar con el contador» donde corresponde:<br>• las categorías de la maqueta, 5 de compra y 7 de gasto;<br>• las cuentas mínimas, la regla de asiento de un pago y de su anulación;<br>• la moneda de curso legal y el primer día de la semana | `paquetes/paises/pe/` | RNF-CFG-01, RF-CON-01, RNF-INT-03 |
+| **Datos de fábrica del Perú**, que siembra el país (`paquetes/paises/pe/`) y no una migración. Cada uno lleva «por confirmar con el contador» donde corresponde:<br>• las categorías del rubro ropa y calzado: 7 de gasto (las de RF-CAJ-08) y 4 de compra;<br>• las cuentas mínimas, la regla de asiento de un pago y de su anulación;<br>• la moneda de curso legal y el primer día de la semana | `paquetes/paises/pe/` | RNF-CFG-01, RF-CON-01, RNF-INT-03 |
 | Reglas puras: los cinco períodos, los errores en su orden, la categoría que se quita al cambiar el tipo, el medio de fábrica, la página donde cae un pago y el cálculo de lo que se repite | `modulos/tesoreria/dominio/` | RF-CAJ-08, RF-CAJ-09, EX-13 |
 | Leer el monto escrito («35», «35.50», «S/ 35.50», «35,50», «1,234.50»), con los separadores del idioma | `paquetes/textos/` | EX-13, RNF-INT-03 |
 | Contratos Zod. El importe viaja como texto, nunca como número | `modulos/tesoreria/contratos/` | RF-CAJ-08, RF-CAJ-09, RF-CAJ-10, RNF-INT-03 |
 | Rutas Hono bajo `/api/tesoreria/`: opciones, proveedores, pagos (listar, cifras, ficha, registrar, anular), recordatorios y lo que se repite (ver «Las rutas») | `modulos/tesoreria/servidor/`, montadas en el servidor de la web | RF-CAJ-08, RF-CAJ-09, RF-CAJ-10, RF-NEG-05, RNF-DIS-02 |
 | Componentes nuevos del catálogo, como en la maqueta: Tabla (EX-29), Píldoras, Fichas, cifra, campo de monto, de fecha y con sugerencias, mosaico, aviso flotante, ventana, pendiente y pantalla vacía. Antes se revisa si los de hoy ya cubren algo | `paquetes/ui-web/` | EX-14, EX-29, RNF-POR-03 |
 | Textos `tesoreria` y `contabilidad` en es-PE, cada texto de la especificación con su clave | `paquetes/textos/` | RNF-CFG-01, EX-14 |
-| Pantallas: `/gastos` (la lista, con los recordatorios arriba), `/gastos/nuevo` (el formulario) y `/gastos/:id` (la ficha, con la ventana de anular) | `aplicaciones/web/` | RF-CAJ-08, RF-CAJ-09, RF-CAJ-10, RNF-POR-03, EX-14, EX-29 |
+| Pantallas, como el prototipo elegido:<br>• `/gastos`: «Registrar gasto» y «Registrar compra», cada uno con su línea; los pagos pendientes arriba; el consejero al guardar; el período, las tres cifras y la tabla.<br>• `/gastos/nuevo/gasto` y `/gastos/nuevo/compra`: el formulario con las pestañas «Gasto» y «Compra», los cuadros de categorías y todos los campos a la vista; «Especifique cuál (opcional)» con «Otros».<br>• `/gastos/:id`: la ficha, con la ventana de anular.<br>• `/gastos/mensuales`: los pagos mensuales | `aplicaciones/web/` | RF-CAJ-08, RF-CAJ-09, RF-CAJ-10, RNF-POR-03, EX-14, EX-29 |
 | El borrador del formulario, con su op_id, en el navegador. Sin red, «Guardar» lo dice | `aplicaciones/web/` | EX-12, RNF-DIS-02 |
 | La fila «Gastos y compras» del menú, como dato. Sale con `anotar_gasto` o `ver_pagos`; la trae el régimen sin RUC | el menú de «La web arranca» | RNF-POR-03, RF-NEG-05 |
 
@@ -58,6 +66,7 @@ nunca del cuerpo. Los errores salen como problem+json con su clave de texto:
 |---|---|
 | `GET /api/tesoreria/pagar/opciones` | anotar_gasto |
 | `GET /api/tesoreria/proveedores?empieza=` | anotar_gasto |
+| `POST /api/tesoreria/categorias` | anadir_categoria |
 | `POST /api/tesoreria/pagos` | anotar_gasto o anotar_compra según el tipo, y manejar_repetidos si se repite |
 | `POST /api/tesoreria/pagos/{id}/anulacion` | anular_pago |
 | `GET /api/tesoreria/pagos`, `…/pagos/cifras`, `…/pagos/{id}` | ver_pagos, o solo lo suyo con anotar_gasto |
@@ -171,9 +180,14 @@ queda listo: los ids los crea el cliente y el pago tiene `unique (id)`.
     las nuevas de fábrica llegan a todos sin rellenar nada.
   - Desactivar es archivar la del negocio: no se ofrece más, y sus pagos la
     siguen nombrando.
-  - Mientras el monorepo no guarde el rubro, todo negocio del Perú recibe las de
-    la maqueta. Las de la tienda de ropa de RF-CAJ-08 entran como rubro cuando
-    exista. Lo decidió la sesión.
+  - Se empieza por el rubro ropa y calzado (aclaración de FE): mientras el
+    monorepo no guarde el rubro, todo negocio del Perú recibe las de ese rubro.
+    Las de otros rubros, como la bodega de la maqueta, entran como datos.
+  - Añadir una categoría (aclaración de FE) escribe una fila propia en
+    `categoria_de_pago`, con su nombre. El nombre no se repite en el negocio y
+    el tipo, sin contar mayúsculas, tildes ni espacios: lo cuida un índice
+    único sobre su forma para comparar. Añadir la misma dos veces con el mismo
+    op_id deja una sola.
 - Se descartó: copiar toda la plantilla al primer uso, porque las que se sumen
   después no llegarían a los negocios que ya existen.
 - Se rompe si: una pantalla lee el catálogo de fábrica directo.
@@ -247,7 +261,26 @@ queda listo: los ids los crea el cliente y el pago tiene `unique (id)`.
     se usa OFFSET.
 - Se rompe si: alguien usa OFFSET en «Todo».
 
-**D14. Lo que cambia cada negocio.**
+**D14. El diseño es el del prototipo elegido.**
+- Se decidió: la pantalla se construye como el prototipo de
+  `prototipos/gastos/` que eligió FE:
+  - dos acciones sobre una sola lista;
+  - un formulario con las pestañas «Gasto» y «Compra», cuadros de categorías y
+    todos los campos a la vista;
+  - «Especifique cuál (opcional)» con «Otros»;
+  - el consejero al guardar;
+  - los textos formales de la especificación, cada uno con su clave en el
+    catálogo.
+  Las piezas que el catálogo no tiene (cuadros de categorías, pestañas de un
+  formulario, la tarjeta del consejero, el pago pendiente) nacen en `ui-web`.
+- Se descartó:
+  - un solo botón con las dos listas mezcladas, porque confunde;
+  - el monto primero con teclado, porque suma un paso para la categoría;
+  - «Más datos» plegado, porque FE pidió todo a la vista.
+- Se rompe si: la pantalla real se aparta del prototipo sin que el cambio pase
+  primero por el prototipo y por la especificación.
+
+**D15. Lo que cambia cada negocio.**
 - Sí lo cambia:
   - las categorías, como datos; la pantalla llega con el panel de reglas;
   - los medios, en su función;

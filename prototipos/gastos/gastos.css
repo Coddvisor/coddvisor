@@ -78,6 +78,13 @@ a.aviso { text-decoration: none; }
 .gx-linea > .ic { width: var(--size-icon-sm); height: var(--size-icon-sm); margin-top: calc((1lh - var(--size-icon-sm)) / 2); flex: none; }
 .gx-form > .gx-pestanas { margin-top: calc(var(--space-2) * -1); }
 
+/* «Añadir categoría»: el último cuadro, con el borde punteado y el texto en el azul de lo que se toca */
+.gx-tile--anadir { border-style: dashed; color: var(--link); background: transparent; }
+.gx-tile--anadir > .ic { width: var(--size-icon-lg); height: var(--size-icon-lg); }
+.gx-nueva { display: flex; flex-wrap: wrap; align-items: flex-end; gap: var(--space-3); padding: var(--space-4); border: var(--line-width) solid var(--border); border-radius: var(--radius-panel); background: var(--muted); }
+.gx-nueva .campo { flex: 1 1 16rem; }
+.gx-nueva__acciones { display: flex; gap: var(--space-2); }
+
 /* El resumen de lo que viene puesto (hoy, efectivo) y «Más datos» */
 .gx-resumen {
   display: flex; align-items: center; gap: var(--space-2); width: 100%; min-height: var(--size-control); padding: 0 var(--space-3);

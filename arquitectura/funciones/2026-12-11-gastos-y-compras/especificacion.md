@@ -39,48 +39,73 @@ pero lo construye la función de la caja.
 
 ## Lo que hace
 
-Ejemplo: la Bodega Mery paga el miércoles S/ 650 por Yape a la Distribuidora
-Los Andes (arroz, azúcar, aceite y fideos) y S/ 6 de mototaxi en efectivo.
+Ejemplo: la tienda de ropa de Mery paga el martes S/ 650 por Yape a
+Confecciones del Sur (blusas y polos) y S/ 6 de pasaje en efectivo.
 
-1. **Registrar un pago.** Un solo botón ámbar, «Registrar gasto», abre el
-   formulario. Sirve para las compras y para los gastos. Pide, en este orden:
-   - **«¿Qué pagó?»:** Compra o Gasto, con su ayuda debajo:
-     - «Compra de mercadería: lo que compra para vender.»
-     - «Gasto del negocio: luz, agua, alquiler, bolsas y lo demás que paga
-       para atender.»
-     - De fábrica, Compra.
+El diseño lo eligió FE en el prototipo navegable de `prototipos/gastos/`
+(https://claude.ai/artifact/Sdbec7hvb66yH9DLwkSBwS): dos acciones sobre una
+sola lista, un formulario con dos pestañas y todo a la vista, y textos en
+registro formal, siempre de usted y sin jerga.
+
+1. **Dos acciones, una sola pantalla.** Gastos y compras van juntos. Arriba,
+   dos botones, cada uno con la línea que explica la diferencia (brújula, C3):
+   - «Registrar gasto», el único ámbar (EX-10): «Pagos para que su tienda
+     funcione: alquiler, luz, agua, bolsas, pasajes, sueldos.»;
+   - «Registrar compra», secundario: «Ropa, calzado y accesorios que compra
+     para vender. Se consideran costo recién cuando los vende.» El ayudante no
+     lo ve.
+2. **El formulario, con dos pestañas y todo a la vista.** Arriba, las
+   pestañas «Gasto» y «Compra»: mezclar las dos listas de categorías confunde.
+   Cada botón abre su pestaña, y cambiar de pestaña conserva lo escrito.
+   Debajo, la línea que explica el tipo elegido. Nada va plegado. Pide, en
+   este orden:
+   - **«Categoría»:** las de la pestaña elegida, como cuadros grandes con su
+     ícono, y al final «Añadir categoría» (ver el punto 9).
+   - **«Especifique cuál (opcional)»:** solo si eligió «Otros» u «Otros
+     productos». Lo escrito se ve en la lista y en la ficha.
    - **«Monto»:** perdona el formato, «35», «35.50», «S/ 35.50», «35,50» o
      «1,234.50» (EX-13), y guarda el importe exacto, en la moneda del negocio
      (RNF-INT-03).
-   - **«Categoría»:** las de su tipo, como fichas. Si cambia el tipo y la
-     categoría elegida no es del otro, se quita.
-   - **«¿A quién le pagó? (si quiere)»:** sugiere los nombres que ya escribió.
-   - **«Fecha»:** de fábrica, hoy. No acepta un día que todavía no llega. La
-     hora no se pregunta: un pago de otro día cuenta solo por su día.
-   - **«¿Qué fue? (si quiere)»:** por ejemplo, «arroz y azúcar».
-   - **«¿Cómo pagó?»:** sus medios de cobro prendidos, en su orden (RF-CAJ-01).
-     De fábrica, el primero cuyo dinero cae en la caja: el efectivo.
+   - **«Medio de pago»:** sus medios de cobro prendidos, en su orden
+     (RF-CAJ-01). De fábrica, el primero cuyo dinero cae en la caja: el
+     efectivo.
+   - **«Fecha de pago»:** de fábrica, hoy. No acepta un día que todavía no
+     llega. La hora no se pregunta: un pago de otro día cuenta solo por su día.
+   - **«Proveedor (opcional)»:** sugiere los nombres que ya escribió.
+   - **«Nota (opcional)»:** por ejemplo, «recibo de noviembre».
+   - **«Pago mensual: recordármelo el día 11 de cada mes»**, solo en un gasto y
+     solo para la dueña y el encargado (ver «Los pagos mensuales»).
    - **«Guardar»**, abajo, siempre a la vista.
-2. **Un error a la vez.** Se revisan en orden, junto a su campo, y cada uno se
+   Un gasto común son tres toques: «Pasajes», el monto y «Guardar».
+3. **Un error a la vez.** Se revisan en orden, junto a su campo, y cada uno se
    borra al corregirlo:
-   - monto: «Escriba el monto, por ejemplo 35 o 35.50.»;
-   - categoría: «Elija una categoría.»;
-   - fecha: «Elija la fecha en que pagó.», «Esa fecha todavía no llega: elija
-     hoy o un día anterior.» o «Esa fecha no existe: elíjala en el
-     calendario.»;
-   - medio: «Elija cómo pagó.»
-3. **Se guarda una sola vez.** Dos toques seguidos en «Guardar», o el mismo
-   pago enviado dos veces, dejan un solo pago (RNF-DIS-02). Al guardar, vuelve
-   a la lista con el aviso «Se registró la compra de S/ 650.00» o «Se registró
-   el gasto de S/ 6.00». La lista se abre en el período y la página donde cae
-   el pago, y su fila se marca un momento.
-4. **La lista.** Título «Gastos y compras» y la bajada «Lo que pagó para su
+   - monto: «Ingrese el monto, por ejemplo 35 o 35.50.»;
+   - categoría: «Seleccione una categoría.»;
+   - fecha: «Seleccione la fecha de pago.» o «La fecha de pago no puede ser
+     posterior a hoy.»;
+   - medio: «Seleccione el medio de pago.»
+4. **Se guarda una sola vez, y el consejero dice qué cambió** (brújula, 7.1).
+   Dos toques seguidos en «Guardar», o el mismo pago enviado dos veces, dejan
+   un solo pago (RNF-DIS-02). Al guardar, vuelve a la lista, y arriba, en una
+   tarjeta que se cierra:
+   - un gasto, para quien puede ver la ganancia: «Gasto registrado: Luz y
+     agua, S/ 85.00», con «Ventas del mes», «Gastos del mes» y «Le queda en el mes», y
+     debajo «Este cálculo aún no descuenta el costo de la mercadería vendida.
+     Para conocer su ganancia, registre el costo de sus productos.»;
+   - una compra: «Compra registrada: Ropa, S/ 650.00», y «Las compras no
+     reducen lo que le queda del mes: se consideran costo cuando se vende la
+     mercadería. Compras del mes: S/ X.»;
+   - el ayudante ve solo «Gasto registrado: …», sin cifras del mes
+     (RF-NEG-05).
+   La lista se abre en el período donde cae el pago, y su fila se marca un
+   momento.
+5. **La lista.** Título «Gastos y compras» y la bajada «Los pagos de su
    negocio».
    - **El período:** «Hoy», «Semana», «Mes», «Todo» y «Fechas». De fábrica,
      Mes. La semana empieza el lunes y el mes el día 1, en el día del negocio.
      Con «Fechas» se eligen «Desde» y «Hasta», con los errores de la maqueta.
    - **Tres cifras de lo vigente del período:**
-     - «Lo que pagó este mes», con la nota «12 pagos, sin contar 1 anulado.»;
+     - «Total pagado este mes», con la nota «12 pagos, sin contar 1 anulado.»;
      - «Compras», con «5 compras.»;
      - «Gastos», con «7 gastos.»
      - Sin nada, la cifra es «—», nunca un cero.
@@ -88,9 +113,10 @@ Los Andes (arroz, azúcar, aceite y fideos) y S/ 6 de mototaxi en efectivo.
      también lo anulado. Arriba, el título de la sección («Pagos de este mes»,
      «Todas sus compras») y las píldoras «Todos», «Compras» y «Gastos». Sus
      columnas:
-     - «Qué pagó»: el mosaico del tipo, la categoría y debajo lo que fue;
+     - «Concepto»: el mosaico del tipo, la categoría y debajo la nota o lo
+       especificado en «Otros»;
      - «Fecha»: «Hoy», «Ayer» o el día, con la hora debajo;
-     - «Le pagó a»;
+     - «Proveedor»;
      - «Medio de pago»;
      - «Monto».
    - **Lo anulado** queda en la tabla, apagado, con la insignia roja
@@ -101,45 +127,52 @@ Los Andes (arroz, azúcar, aceite y fideos) y S/ 6 de mototaxi en efectivo.
    - **El ayudante ve solo lo que él anotó**, en la tabla y en las cifras.
    - **Si la tabla no cabe**, la primera columna y el monto quedan fijos y lo
      demás corre de lado.
-5. **Lo vacío enseña** (EX-14).
+6. **Lo vacío enseña** (EX-14).
    - Sin ningún pago, la tarjeta dice:
-     - título: «Todavía no registró pagos»;
-     - texto: «Anote aquí lo que paga para su negocio: la mercadería que
-       compra para vender y los gastos, como la luz o el alquiler. Así sabe
-       cuánto le queda de lo que vende.»;
-     - botón: «Registrar gasto».
-   - Sin nada en el período, dice «No registró pagos hoy» y cómo registrar.
-6. **La ficha de un pago.**
+     - título: «Aún no hay pagos registrados»;
+     - texto: «Registre aquí los pagos de su negocio: servicios, alquiler,
+       insumos y la mercadería que compra para vender. Así sabrá cuánto le
+       queda de lo que vende.»;
+     - los dos botones de arriba.
+   - Sin nada en el período, dice «No hay pagos registrados hoy» y cómo
+     registrarlos.
+7. **La ficha de un pago.**
    - El título es lo que fue, o la categoría. La bajada es «Compra de
      mercadería» o «Gasto del negocio».
-   - Muestra el monto grande, la fecha con su hora, la categoría, a quién se
-     le pagó, con qué y quién lo anotó.
+   - Muestra el monto grande, la fecha con su hora, la categoría, el
+     proveedor, el medio de pago y quién lo registró.
    - No se edita.
    - Si la dirección no lleva a ningún pago: «No encontramos este registro».
-7. **Anular.**
+8. **Anular.**
    - Anulan solo la dueña y el encargado, como lo demás que se anula
-     (RF-NEG-05). Para ellos, un pago vigente lleva «Anular la compra» o
-     «Anular el gasto». El ayudante no ve el botón.
-   - La ventana dice «Deja de contar en sus reportes. No se borra: queda
-     anotado como anulado.» y pide «¿Por qué lo anula?», con el error
-     «Escriba el motivo.».
+     (RF-NEG-05). Para ellos, un pago vigente lleva «Anular compra» o «Anular
+     gasto». El ayudante no ve el botón.
+   - La ventana dice «El pago dejará de contar en sus cuentas. No se elimina:
+     queda guardado como anulado, con su motivo.» y pide «Motivo de la
+     anulación», con el error «Indique el motivo.».
    - Al anular, el pago queda con la fecha, el motivo y quién lo anuló, y la
-     ficha lo dice: «Anulado. No cuenta en sus reportes.»
+     ficha lo dice: «Anulado. Este pago ya no cuenta en sus cuentas.»
    - No se deshace. Si fue un error, se registra de nuevo, y los dos quedan
      (RF-CAJ-08).
    - Anular dos veces el mismo pago, desde dos pestañas o dos personas, deja
      una sola anulación.
-8. **Las categorías son datos** (RNF-CFG-01).
-   - Cada tipo tiene las suyas, de la plantilla del rubro y del país. Las de la
-     bodega de la maqueta son:
-     - de compra: Mercadería, Bebidas, Lácteos, Pan y Otros productos;
-     - de gasto: Luz, Agua, Alquiler, Bolsas y envases, Movilidad, Internet y
-       teléfono, y Otros.
-   - Una categoría nueva aparece para elegir en el siguiente pago, sin tocar el
-     programa.
+9. **Las categorías son datos, y el negocio añade las suyas** (RF-CAJ-08,
+   RNF-CFG-01). Se empieza por el rubro ropa y calzado, el primero (brújula,
+   sección 1; `07-primer-alcance.md`).
+   - Cada tipo tiene las suyas, de la plantilla del rubro y del país:
+     - de gasto, las de fábrica de RF-CAJ-08: Alquiler, Luz y agua, Internet y
+       teléfono, Pasajes, Bolsas y empaques, Sueldos y Otros;
+     - de compra, propuestas: Ropa, Calzado, Accesorios y Otros productos.
+   - **«Añadir categoría».** El último cuadro de cada pestaña abre un campo,
+     «Nueva categoría de gasto» o «Nueva categoría de compra», con «Añadir» y
+     «Cancelar». La nueva queda elegida y sale en los pagos siguientes, antes
+     de «Otros», sin tocar el programa. No se aceptan un nombre vacío («Escriba
+     el nombre de la categoría.») ni uno que ya existe, sin contar mayúsculas,
+     tildes ni espacios («Ya existe una categoría con ese nombre.»). Añaden la
+     dueña y el encargado; el ayudante usa «Otros» con «Especifique cuál».
    - Una categoría desactivada no se ofrece, pero los pagos que la usaron la
      siguen nombrando.
-9. **El asiento de cada pago** (RF-CON-01). Cada pago guarda su asiento
+10. **El asiento de cada pago** (RF-CON-01). Cada pago guarda su asiento
    contable básico al mismo tiempo, aunque la dueña no lo vea:
    - un gasto suma a su gasto y sale del medio con que se pagó;
    - una compra suma a la mercadería y sale del medio con que se pagó.
@@ -148,15 +181,15 @@ Los Andes (arroz, azúcar, aceite y fideos) y S/ 6 de mototaxi en efectivo.
    - El pago y su asiento se guardan juntos o no se guarda nada (RNF-INT-01).
    - Anular un pago deja su asiento inverso, enlazado al primero. Ningún
      asiento se edita ni se borra.
-10. **Sin internet, lo dice.** En esta primera entrega, la web pide conexión
+11. **Sin internet, lo dice.** En esta primera entrega, la web pide conexión
     para guardar y para anular. Sin internet, el formulario lo dice y guarda
     lo escrito hasta que vuelva la red: no se pierde nada (EX-12). Anotar sin
     conexión llega con la sincronización de la web, como dice RF-CAJ-08 desde
     el 11-dic-2026.
-11. **A quién se le pagó es un dato personal** cuando es una persona
+12. **A quién se le pagó es un dato personal** cuando es una persona
    (RNF-PRI-01). Se guarda aparte del pago, para poder borrarlo sin tocar el
    pago.
-12. **Lo que leen los demás.** Una compra es plata que sale, pero no es un
+13. **Lo que leen los demás.** Una compra es plata que sale, pero no es un
     gasto: la mercadería se vuelve costo cuando se vende (RF-CAJ-10). Lo que
     esta función guarda tiene que alcanzar para que las otras funciones
     cuenten bien:
@@ -166,29 +199,31 @@ Los Andes (arroz, azúcar, aceite y fideos) y S/ 6 de mototaxi en efectivo.
     - los reportes muestran las compras en su propia pestaña.
     Lo anulado no cuenta en ninguna.
 
-### Lo que se repite cada mes (RF-CAJ-09)
+### Los pagos mensuales (RF-CAJ-09)
 
 La maqueta publicada todavía no lo muestra. Se arma con sus mismas piezas, en
 la misma pantalla, sin una fila nueva en el menú (EX-22).
 
 Ejemplo: el alquiler de S/ 600 que la dueña paga el día 5 de cada mes por Yape.
 
-1. **Anotarlo una vez.** Al registrar un gasto, la casilla «Se repite cada
-   mes» lo deja guardado para el mismo día de cada mes, con su categoría, su
-   monto, su medio y lo que fue. Solo los gastos se repiten; las compras no.
-   La dueña ve, cambia y quita lo que se repite desde la misma pantalla.
+1. **Registrarlo una vez.** Al registrar un gasto, la casilla «Pago mensual:
+   recordármelo el día 5 de cada mes» lo deja guardado para el mismo día de
+   cada mes, con su categoría, su monto, su medio y su nota. Solo los gastos se repiten; las compras no.
+   La dueña ve, cambia y quita sus pagos mensuales desde «Pagos mensuales»,
+   en la misma pantalla.
    - Cambiar el monto, el día o el medio rige desde el siguiente
      recordatorio. Los gastos ya anotados no cambian.
    - Quitarlo deja de recordarlo. No se borra, y lo que ya se anotó con él
      queda.
-2. **El recordatorio.** El día que toca, arriba de la lista aparece «Hoy le
-   toca pagar: Alquiler, S/ 600.00 por Yape», con tres acciones:
-   - **«Ya lo pagué»:** con un toque queda anotado el gasto con esos datos y
+2. **El recordatorio.** El día de pago, arriba de la lista aparece la tarjeta
+   «Pagos pendientes», con «Alquiler del local, S/ 600.00» y «Vence hoy. Medio
+   de pago habitual: Yape.», y tres acciones:
+   - **«Registrar pago»:** con un toque queda anotado el gasto con esos datos y
      la fecha de hoy (EX-15);
-   - **«Pagué otra cifra»:** abre el formulario con todo puesto para cambiar
+   - **«Registrar otro monto»:** abre el formulario con todo puesto para cambiar
      el monto o la fecha. Si pagó S/ 650, queda anotado S/ 650 y el mes
      siguiente recuerda otra vez S/ 600;
-   - **«No lo pagué»:** lo descarta para ese mes, sin anotar nada.
+   - **«Omitir este mes»:** lo descarta para ese mes, sin anotar nada.
 3. **Nunca se anota solo.** Un gasto cuenta recién cuando alguien lo confirma,
    porque puede no haberse pagado.
    - Mientras no se confirme ni se descarte, el recordatorio sigue a la vista,
@@ -197,7 +232,8 @@ Ejemplo: el alquiler de S/ 600 que la dueña paga el día 5 de cada mes por Yape
 4. **Cada recordatorio es de su mes.** Confirmar el 2 de enero el alquiler de
    diciembre no da por pagado el de enero. Si el día es 31 y el mes tiene 30,
    lo recuerda el último día del mes.
-5. **Dos personas a la vez.** Si la dueña y el encargado tocan «Ya lo pagué»
+5. **Dos personas a la vez.** Si la dueña y el encargado tocan «Registrar
+   pago»
    sobre el mismo recordatorio, queda un solo gasto (RNF-DIS-02).
 6. **Quién lo ve.** La dueña y el encargado ven los recordatorios, los
    confirman y manejan lo que se repite. El ayudante no los ve.
@@ -262,8 +298,8 @@ Necesita:
   con lo que dice «Con la caja, cuando exista».
 - **Las compras con líneas por prenda**, el stock y el costo. Llegan con
   Productos.
-- **Agregar, cambiar de nombre o desactivar categorías desde Ajustes.** Va con
-  el panel de reglas. Aquí se usan como datos.
+- **Cambiar de nombre, desactivar u ordenar categorías.** Va con el panel de
+  reglas, en Ajustes. Aquí solo se añaden.
 - **La pestaña «Compras» de Reportes**, el resumen del día, la ganancia del mes
   y exportar. Leen lo que guarda esta función, cada uno en la suya.
 - **Anotar sin conexión.** Llega con la sincronización de la web.
@@ -273,8 +309,8 @@ Necesita:
 
 ## Terminado cuando
 
-- En la web, la dueña registra la compra de S/ 650 por Yape y el gasto de S/ 6
-  en efectivo. Los ve en la lista del mes con las tres cifras, abre cada ficha,
+- En la web, la dueña registra la compra de S/ 650 en Ropa por Yape y el gasto
+  de S/ 6 en Pasajes, en efectivo. Los ve en la lista del mes con las tres cifras, abre cada ficha,
   anula uno con su motivo y deja de contar en las cifras.
 - Un ayudante registra un gasto, no puede registrar una compra ni anular, y ve
   solo lo que él anotó.
@@ -284,14 +320,15 @@ Necesita:
   aparece el 30 en un mes de 30 días.
 - Dos toques en «Guardar» y dos anulaciones a la vez dejan un solo pago y una
   sola anulación.
-- Una categoría nueva, puesta como dato, sale en el siguiente pago.
+- La dueña añade «Ropa de niños» desde el formulario y la usa en ese pago y en
+  los siguientes; una con el nombre de otra no se añade.
 - Cada pago y cada anulación tienen su asiento, el debe y el haber de cada día
   cuadran al céntimo, y una prueba que corta el guardado a la mitad no deja
   nada.
 - Sin internet, «Guardar» dice que falta la conexión y lo escrito sigue ahí
   cuando vuelve.
-- A 375 px y en la computadora, en claro y en oscuro, la pantalla se ve como en
-  la maqueta.
+- A 375 px y en la computadora, en claro y en oscuro, la pantalla se ve como el
+  prototipo elegido (A, con todo a la vista), con las piezas de la maqueta.
 - Cada caso de RF-CAJ-08 y RF-CAJ-10 que esta función cubre tiene su prueba,
   que corrió y pasó. Los de la caja, el stock y el costo quedan nombrados para
   sus funciones.
@@ -317,6 +354,26 @@ Ninguna: las resolvió la aclaración del 11-dic-2026.
   (FE, 2026-12-11)
 - Lo que se repite: solo gastos, solo cada mes, se anota con la casilla «Se
   repite cada mes» del formulario, el recordatorio sale arriba de la lista con
-  «Ya lo pagué», «Pagué otra cifra» y «No lo pagué», y el ayudante no lo ve.
+  «Registrar pago», «Registrar otro monto» y «Omitir este mes», y el ayudante no lo ve.
   Lo decidió la sesión, siguiendo RF-CAJ-09 y el plan de la maqueta
   (`prototipos/basico/PLAN.md`). (FE, 2026-12-11)
+- ¿Un botón general o dos? Dos acciones sobre una sola lista: «Registrar
+  gasto» (ámbar) y «Registrar compra», cada una con su línea que explica la
+  diferencia.
+  Gastos y compras van juntos, en una sola pantalla. FE lo eligió en el
+  prototipo (estructura A). (FE, 2026-12-11)
+- ¿Cómo se anota? Con todo a la vista: las categorías como cuadros con ícono,
+  y todos los campos abiertos, sin «Más datos». (FE, 2026-12-11)
+- ¿Qué dice la pantalla al guardar un gasto? Lo que le queda del mes, con lo
+  vendido y lo gastado (brújula, 7.1). (FE, 2026-12-11)
+- Los textos pasan a palabras de dueña: «¿Cuánto pagó?», «¿Cómo pagó?»,
+  «¿Cuándo pagó?», «Nota», «Registrar otro monto», «Omitir este mes» y la columna
+  «Cómo pagó». FE pidió mejorar el lenguaje. (FE, 2026-12-11)
+- Gastos y compras es un solo módulo, construido con el método del de
+  Productos: el prototipo primero y después la especificación y el código.
+  La compra no elige productos en esta función. (FE, 2026-12-11)
+- ¿Para qué rubro son las categorías? Ropa y calzado, el primero. Las de gasto
+  son las de fábrica de RF-CAJ-08; las de compra, Ropa, Calzado, Accesorios y
+  Otros productos. (FE, 2026-12-11)
+- ¿Puede el negocio añadir sus propias categorías de gasto y de compra? Sí,
+  desde el formulario, con «Añadir categoría». (FE, 2026-12-11)

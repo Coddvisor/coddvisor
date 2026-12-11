@@ -1,6 +1,7 @@
 # Prototipo de Gastos y compras
 
 Prototipo navegable de la pantalla Gastos y compras del plan Básico sin RUC,
+para el primer rubro, ropa y calzado (la Tienda Mery, con datos de ejemplo),
 hecho con el mismo método que el de Productos: los tokens de
 `paquetes/tokens`, las piezas de la maqueta del Básico
 (https://claude.ai/artifact/NHjbSFvSf84rQR4mbxE8RC#gastos) y un `app.js`
@@ -22,7 +23,8 @@ Para decidir mirándolas, con la franja de arriba:
 En las tres estructuras, gastos y compras van juntos, en una sola pantalla. El
 formulario tiene dos pestañas, «Gasto» y «Compra», cada una con sus categorías y
 su línea que explica: mezclar las dos listas confunde (FE, 11-dic-2026). Con
-«Otros» u «Otros productos» aparece «Especifique cuál (opcional)». Los textos
+«Otros» u «Otros productos» aparece «Especifique cuál (opcional)». La dueña añade sus
+propias categorías con «Añadir categoría». Los textos
 van en registro formal, de usted, con «(opcional)».
 Al guardar un gasto, el consejero dice lo que le queda del mes (brújula,
 7.1). Lo que se repite cada mes sale arriba como un pendiente de un toque:
@@ -37,4 +39,4 @@ python3 -m http.server 8472 --bind 127.0.0.1 --directory prototipos/gastos
 ```
 
 Y abra http://127.0.0.1:8472 en el navegador. «Datos de ejemplo» trae 60
-días de la Bodega Mery; «Empezar de cero» lo vacía.
+días de la Tienda Mery; «Empezar de cero» lo vacía.
