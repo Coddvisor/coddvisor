@@ -42,3 +42,28 @@ Cada sección vive en su propio archivo, para que una sesión lea solo lo que ne
 21. [Decisiones abiertas y cambios a reglas que esta brújula pide](21-decisiones-abiertas-cambios-reglas.md)
 22. [Glosario](22-glosario.md)
 23. [Fuentes](23-fuentes.md)
+
+## Cómo se actualiza la página
+
+La brújula es un documento vivo: cambia cada vez que el equipo decide algo.
+La fuente de la verdad son estos archivos `.md`. La página privada del equipo
+(un artefacto de Claude) se arma desde ellos y nunca se edita a mano, para
+que nunca digan cosas distintas.
+
+1. Cambie la sección que corresponde, en su rama y por solicitud, como
+   cualquier cambio. Mueva el sello que cambió: lo que era [ABIERTO] pasa a
+   [DECIDIDO, fecha] y se anota en la sección 21.
+2. Ya unida a `main`, arme la página:
+   `node herramientas/brujula-pagina.mjs <carpeta de salida>`. Deja tres
+   archivos: `index.html` (copia de `pagina.html`), `brujula.json` (las
+   secciones, con la cuenta de sellos) y `cambios.json` (el historial de esta
+   carpeta según git).
+3. Una sesión de Claude los publica sobre el mismo artefacto, sin cambiar su
+   dirección: «Actualiza la página de la brújula». Las notas de investigación
+   privadas (`notas.json`) no viven en el repositorio: se quedan en el
+   artefacto y la página las sigue mostrando.
+
+La portada de `pagina.html` (la misión, el embudo con los planes y las tres
+cifras) está escrita en ese archivo. Si cambian la misión (sección 3), los
+planes (sección 13) o esas cifras (secciones 14 y 15), cámbiela en la misma
+solicitud.

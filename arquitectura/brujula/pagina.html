@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>La brújula de Coddvisor</title>
+<meta name="claude:search" content="Documento de visión y prioridades de producto de un sistema de gestión para pequeños negocios del Perú. Se lee por secciones, con un índice fijo arriba, un resumen inicial con el embudo de negocios y sus planes, y un anexo de notas de investigación. Parecido a un manual de producto o un documento de estrategia.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700;800&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#F7F9FC,#070E24);--card:light-dark(#fff,#0E1838);--ink:light-dark(#0B1841,#E8EEFA);--sub:light-dark(#3B4A6B,#A9B6D3);--line:light-dark(#DCE3EF,#22305A);--co:#0B1841;--am:#FF8F1F;--bl:light-dark(#1554E0,#7FA6FF);--soft:light-dark(#EEF3FF,#13204A)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16.5px/1.6 Geist,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow-x:clip}
+.band{padding-block:clamp(28px,4vw,64px);padding-left:max(5vw,16px);padding-right:max(5vw,16px)}
+.in{max-width:1240px;margin:0 auto}
+header{background:var(--co);color:#F2F5FC}
+header h1{font-size:clamp(34px,5.5vw,56px);line-height:1.05;margin:0 0 14px;font-weight:800;letter-spacing:-.02em}
+header p{max-width:68ch;color:#C9D3EA;margin:0 0 10px}
+header .mis{font-size:clamp(19px,2.2vw,24px);color:#fff;font-weight:500;line-height:1.35;max-width:40ch;margin:8px 0 18px}
+.estado{display:inline-block;background:var(--am);color:#0B1841;font-weight:700;border-radius:6px;padding:3px 10px;font-size:14px;margin-bottom:18px}
+.top{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:clamp(20px,4vw,56px);align-items:center}
+@media(max-width:860px){.top{grid-template-columns:minmax(0,1fr)}}
+.emb{display:grid;gap:10px}
+.paso{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:12px;border-radius:12px;padding:14px 16px;color:#0B1841}
+.paso b{display:block;font-size:17px}.paso span{font-size:14px;opacity:.85}
+.paso em{font-style:normal;font-weight:800;font-size:20px;white-space:nowrap}
+.cifras{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin-top:26px}
+.cifras div{border-top:2px solid #2A3B6E;padding-top:10px}
+.cifras strong{display:block;font-size:clamp(26px,3.4vw,38px);line-height:1.05;color:#fff}
+.cifras strong.a{color:var(--am)}
+.cifras small{color:#C9D3EA;font-size:14px}
+nav{position:sticky;top:0;z-index:5;background:color-mix(in srgb,var(--bg) 94%,transparent);backdrop-filter:blur(6px);border-bottom:1px solid var(--line)}
+nav .scroll{display:flex;gap:4px;padding:8px max(5vw,16px);overflow-x:auto;scrollbar-width:thin}
+nav a{flex:none;color:var(--sub);text-decoration:none;font-size:14px;padding:8px 10px;border-radius:8px;white-space:nowrap}
+nav a:hover,nav a:focus-visible{background:var(--soft);color:var(--ink)}
+main .in{max-width:880px}
+article{padding-block:28px;border-bottom:1px solid var(--line)}
+article h2{font-size:clamp(26px,3.4vw,36px);line-height:1.1;margin:8px 0 18px;letter-spacing:-.01em}
+article h3{font-size:21px;margin:30px 0 10px;line-height:1.25}
+article h4{font-size:17px;margin:22px 0 8px}
+a{color:var(--bl)}
+strong{font-weight:650}
+blockquote{margin:16px 0;padding:10px 16px;border-left:3px solid var(--am);background:var(--soft);border-radius:0 8px 8px 0}
+pre{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px 16px;overflow-x:auto;font-size:14.5px;line-height:1.5}
+code{font-family:"Geist Mono",ui-monospace,Menlo,monospace;font-size:.9em;overflow-wrap:anywhere}
+pre code{font-size:inherit;overflow-wrap:normal}
+.tw{overflow-x:auto;margin:16px 0;border:1px solid var(--line);border-radius:12px;background:var(--card)}
+table{border-collapse:collapse;width:100%;font-size:14.5px}
+th,td{text-align:left;vertical-align:top;padding:9px 12px;border-bottom:1px solid var(--line)}
+th{background:var(--soft);font-weight:650}
+tr:last-child td{border-bottom:0}
+.anexo{background:var(--soft)}
+.anexo h2{font-size:clamp(26px,3.4vw,36px);margin:0 0 8px}
+details{background:var(--card);border:1px solid var(--line);border-radius:12px;margin:10px 0;padding:4px 16px}
+summary{cursor:pointer;font-weight:600;padding:10px 0;min-height:44px;display:flex;align-items:center}
+.carga{color:var(--sub)}
+footer{color:var(--sub);font-size:14px}
+.estado-doc{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(16px,3vw,40px);padding-block:24px 8px;max-width:1240px;margin:0 auto}
+@media(max-width:760px){.estado-doc{grid-template-columns:minmax(0,1fr)}}
+.estado-doc h2{font-size:20px;margin:0 0 10px}
+.barra{display:flex;height:14px;border-radius:7px;overflow:hidden;background:var(--line)}
+.barra i{display:block;height:100%}
+.ley{display:flex;flex-wrap:wrap;gap:6px 16px;margin-top:10px;font-size:14px;color:var(--sub)}
+.ley b{color:var(--ink)}
+.ley span::before{content:"";display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px;background:var(--c)}
+.cambios{list-style:none;margin:0;padding:0;font-size:15px}
+.cambios li{display:grid;grid-template-columns:7.5em minmax(0,1fr);gap:10px;padding:6px 0;border-bottom:1px solid var(--line)}
+.cambios time{color:var(--sub)}
+.sellos{display:flex;flex-wrap:wrap;gap:6px;margin:-6px 0 14px}
+.sellos span{font-size:13px;border-radius:6px;padding:2px 8px;background:var(--soft);color:var(--sub)}
+.sellos span.ab{background:#FFE3C4;color:#0B1841}
+@media(prefers-reduced-motion:no-preference){html{scroll-behavior:smooth}}
+</style>
+</head>
+<body>
+<header class="band">
+ <div class="in top">
+  <div>
+   <span class="estado" id="version">Documento vivo: cambia con cada decisión</span>
+   <h1>La brújula de Coddvisor</h1>
+   <p class="mis">Que todo pequeño negocio del Perú sepa cuánto gana y crezca. Formalizarse es un paso de ese crecimiento.</p>
+   <p>Lo leen el equipo que programa y cada sesión de Claude antes de diseñar una pantalla, una función o una tabla. Dice el porqué y qué se prioriza. Para empezar, lea la sección 1; para construir, la 20.</p>
+   <div class="cifras">
+    <div><strong class="a">16</strong><small>negocios nuevos al mes en el plan escrito hoy</small></div>
+    <div><strong>11.000</strong><small>negocios activos que hacen falta, si pagan 5 de cada 100</small></div>
+    <div><strong>550</strong><small>negocios pagando para cubrir el gasto fijo</small></div>
+   </div>
+  </div>
+  <div class="emb" aria-label="El embudo: paga quien genera más, con todas las funciones en todos los planes">
+   <div class="paso" style="background:#DCE7FF"><div><b>Sin RUC y Nuevo RUS</b><span>Básico: todas las funciones, 1 caja</span></div><em>S/ 0</em></div>
+   <div class="paso" style="background:#FFE3C4;margin-left:6%"><div><b>Sale del Nuevo RUS</b><span>3 meses de premio, luego Emprende</span></div><em>S/ 49.90</em></div>
+   <div class="paso" style="background:#FFC98F;margin-left:12%"><div><b>Más cajas y sedes</b><span>Negocio: 4 cajas, 2 sedes</span></div><em>S/ 99.90</em></div>
+   <div class="paso" style="background:#FF8F1F;margin-left:18%"><div><b>Régimen general</b><span>Empresa: 10 cajas, 5 sedes</span></div><em>S/ 249.90</em></div>
+   <p style="color:#C9D3EA;font-size:14px;margin:4px 0 0">Nunca se corta una venta. El precio no sale de las ventas anotadas: la línea de S/ 8,000 la confirma el padrón de la SUNAT. Las cuotas son hipótesis para los pilotos.</p>
+  </div>
+ </div>
+</header>
+<section class="band" style="padding-block:0"><div class="estado-doc">
+ <div><h2>Cuánto está decidido</h2><div class="barra" id="barra" role="img" aria-label="Sellos de toda la brújula"></div><div class="ley" id="ley"></div></div>
+ <div><h2>Qué cambió</h2><ul class="cambios" id="cambios"><li><span class="carga">Cargando…</span></li></ul></div>
+</div></section>
+<nav><div class="scroll" id="nav"><a href="#indice">Índice</a></div></nav>
+<main class="band" style="padding-top:8px"><div class="in" id="indice"><p class="carga" id="carga">Cargando la brújula…</p><div id="doc"></div></div></main>
+<section class="band anexo" id="anexo" hidden><div class="in" style="max-width:880px">
+ <h2>Anexo: notas de investigación</h2>
+ <p>Estas notas sostienen las cifras de la brújula y no están en el repositorio público. Son internas: nombran empresas para explicar un mecanismo.</p>
+ <div id="notas"><p class="carga">Cargando las notas…</p></div>
+</div></section>
+<footer class="band"><div class="in">Se arma sola desde la carpeta arquitectura/brujula del repositorio con «node herramientas/brujula-pagina.mjs». No se edita a mano: se cambia el documento y se vuelve a publicar.</div></footer>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/marked/12.0.2/marked.min.js"></script>
+<script>
+{
+const md = t => marked.parse(t, {gfm: true}).replace(/<table>/g, '<div class="tw"><table>').replace(/<\/table>/g, '</table></div>');
+const leer = async (url, el) => {
+  const r = await fetch(url);
+  const rd = r.body.getReader(); let n = 0, partes = [];
+  for (;;) { const {done, value} = await rd.read(); if (done) break; partes.push(value); n += value.length; el.textContent = 'Cargando… ' + Math.round(n / 1024) + ' KB'; }
+  return JSON.parse(new TextDecoder().decode(await new Blob(partes).arrayBuffer()));
+};
+const esc = s => String(s).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
+const fecha = f => f.split('-').reverse().join('/');
+const SELLOS = [['DECIDIDO', 'Decidido', '#1554E0'], ['APROBADO', 'Aprobado', '#0B1841'], ['PROPUESTA', 'Propuesta', '#7FA6FF'], ['HIPÓTESIS', 'Hipótesis', '#A9B6D3'], ['ABIERTO', 'Abierto', '#FF8F1F']];
+const doc = document.getElementById('doc'), carga = document.getElementById('carga');
+leer('brujula.json', carga).then(secs => {
+  const tot = Object.fromEntries(SELLOS.map(([k]) => [k, secs.reduce((n, s) => n + s.sellos[k], 0)]));
+  const suma = Object.values(tot).reduce((a, b) => a + b, 0) || 1;
+  document.getElementById('barra').innerHTML = SELLOS.map(([k, , c]) => '<i style="width:' + (100 * tot[k] / suma) + '%;background:' + c + '"></i>').join('');
+  document.getElementById('ley').innerHTML = SELLOS.map(([k, n, c]) => '<span style="--c:' + c + '">' + n + ' <b>' + tot[k] + '</b></span>').join('');
+  const marcas = s => '<div class="sellos">' + SELLOS.filter(([k]) => s.sellos[k]).map(([k, n]) => '<span' + (k === 'ABIERTO' ? ' class="ab"' : '') + '>' + n + ': ' + s.sellos[k] + '</span>').join('') + '</div>';
+  doc.innerHTML = secs.map(s => '<article id="' + esc(s.id) + '">' + md(s.md).replace('</h2>', '</h2>' + marcas(s)) + '</article>').join('');
+  document.getElementById('nav').innerHTML += secs.map(s => '<a href="#' + esc(s.id) + '">' + s.numero + '. ' + esc(s.titulo) + '</a>').join('');
+  carga.remove();
+  if (location.hash) document.getElementById(location.hash.slice(1))?.scrollIntoView();
+}).catch(() => { carga.textContent = 'No se pudo cargar la brújula. Recargue la página.'; });
+const lista = document.getElementById('cambios');
+fetch('cambios.json').then(r => r.json()).then(cs => {
+  lista.innerHTML = cs.slice(0, 8).map(c => '<li><time>' + esc(fecha(c.fecha)) + '</time><span>' + esc(c.resumen) + '</span></li>').join('') || '<li>Sin cambios todavía.</li>';
+  if (cs[0]) document.getElementById('version').textContent = 'Documento vivo: actualizado el ' + fecha(cs[0].fecha);
+}).catch(() => { lista.innerHTML = '<li>No se pudo leer el historial.</li>'; });
+const notas = document.getElementById('notas');
+fetch('notas.json').then(r => r.ok ? r.json() : null).then(ns => {
+  if (!ns) return;
+  document.getElementById('anexo').hidden = false;
+  notas.innerHTML = ns.map(x => '<details id="' + esc(x.id) + '"><summary>' + esc(x.t) + '</summary>' + md(x.md) + '</details>').join('');
+}).catch(() => {});
+}
+</script>
+</body>
+</html>
