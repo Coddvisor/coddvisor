@@ -243,11 +243,17 @@
     return marcadas.concat(Array.prototype.map.call(form.querySelectorAll('[data-grupo="' + nombre + '"][aria-pressed="true"]'), function (b) { return b.value; }));
   }
   // La insignia dice qué se revisó, no solo «verificado».
-  function claveInsignia(e) { return A.conRuc(e) ? 'ruc' : A.verificada(e) ? 'sinRuc' : A.enRevision(e) ? 'revision' : 'ninguna'; }
+  // La más alta que ganó: la firma con DNI electrónico, la Ficha RUC, el RUC en el padrón o la revisión.
+  function claveInsignia(e) {
+    var v = e && e.verificacion;
+    if (A.conRuc(e) && v.firmaDnie) return 'identidad';
+    if (A.conRuc(e) && v.fichaRuc) return 'sunat';
+    return A.conRuc(e) ? 'ruc' : A.verificada(e) ? 'sinRuc' : A.enRevision(e) ? 'revision' : 'ninguna';
+  }
   function insignia(e) {
     var k = claveInsignia(e), t = D.verificacion.insignias[k];
-    var clase = { ruc: 'etiqueta-correcta', sinRuc: 'etiqueta-marca', revision: 'etiqueta-aviso', ninguna: '' }[k];
-    return '<span class="etiqueta ' + clase + '" title="' + h(t.explica) + '">' + (k === 'ruc' || k === 'sinRuc' ? icono('escudo') : '') + h(t.texto) + '</span>';
+    var clase = { identidad: 'etiqueta-correcta', sunat: 'etiqueta-correcta', ruc: 'etiqueta-correcta', sinRuc: 'etiqueta-marca', revision: 'etiqueta-aviso', ninguna: '' }[k];
+    return '<span class="etiqueta ' + clase + '" title="' + h(t.explica) + '">' + (k === 'revision' || k === 'ninguna' ? '' : icono('escudo')) + h(t.texto) + '</span>';
   }
   // Lo que Coddvisor comprobó del negocio, punto por punto: solo lo que de verdad se comprobó.
   // El RUC 10 no se muestra a los postulantes, porque lleva el DNI de la persona dentro.
@@ -273,6 +279,10 @@
       items.push(v.estado === 'verificada' ? 'Una persona de Coddvisor revisó los datos del dueño' : 'Una persona de Coddvisor revisará los datos del dueño');
       items.push((v.estado === 'verificada' ? 'Revisó' : 'Revisará') + ' la dirección del local, en ' + e.distrito);
     }
+    // Las pruebas que suben de nivel, con su fecha (propuesta del 10-dic-2026).
+    if (v.fichaRuc) items.push('Ficha RUC enviada desde SUNAT con la clave del negocio, el ' + fecha(v.fichaRuc.recibida));
+    if (v.firmaDnie) items.push((v.firmaDnie.como === 'titular' ? 'El titular' : 'Un representante') + ' del RUC firmó con su DNI electrónico, el ' + fecha(v.firmaDnie.fecha));
+    if (v.senales) D.verificacion.pruebas.senalesSinRuc.lista.forEach(function (x) { if (v.senales[x.clave] != null) items.push(x.revisado); });
     // El correo es solo un contacto: no se muestra como comprobado (1-dic-2026).
     if (v.celularConfirmado) items.push('Celular del negocio confirmado');
     return items;
@@ -290,7 +300,7 @@
     if (A.verificada(e)) {
       if (e.verificacionPendiente) return '<div class="caja-aviso info"><span aria-hidden="true">⏳</span><div><p>' + (e.verificacionPendiente.nota ? h(e.verificacionPendiente.nota) : 'Estamos revisando su RUC.') + ' Mientras tanto sigue publicando como negocio revisado.</p>' + botonAprobar() + '</div></div>';
       if (v.celularPor === 'equipo' && !v.celularConfirmado) return '<div class="caja-aviso info" role="status"><span aria-hidden="true">👤</span><div><p>Una persona de Coddvisor lo llama al ' + h(celularBonito(v.celular)) + ' para confirmar su celular.' + (A.avisosActivosDe(e.id).length ? ' Sus avisos siguen publicados.' : '') + '</p><p><button class="boton-3" type="button" data-accion="equipo-confirma-celular">Prototipo: el equipo confirmó el celular</button></p></div></div>';
-      if (A.conRuc(e)) return '';
+      if (A.conRuc(e)) return avisoPlazoFicha(e);
       return '<div class="caja-aviso info"><span aria-hidden="true">✓</span><p>¿Ya sacó su RUC? <a href="#/empresa/datos">Regístrelo</a>: sus avisos llevarán la insignia «' + h(D.verificacion.insignias.ruc.texto) + '» y podrá tener más de ' + P.avisosActivosSinRuc + ' avisos activos a la vez.</p></div>';
     }
     if (A.enRevision(e)) {
@@ -299,8 +309,116 @@
     }
     return '<div class="caja-aviso atencion"><span aria-hidden="true">🛡</span><div><p><strong>Antes de publicar, compruebe que su negocio es real.</strong> Toma dos minutos y cuida a quienes postulan.</p><p><a class="boton-2" href="#/empresa/datos">Verificar mi negocio</a></p></div></div>';
   }
-  // En el prototipo no hay equipo que revise: este botón hace de equipo.
-  function botonAprobar() { return '<p><button class="boton-3" type="button" data-accion="aprobar-revision">Prototipo: el equipo aprueba la revisión</button></p>'; }
+  // En el prototipo no hay equipo que revise: este botón hace de equipo. Sin RUC, el equipo
+  // aprueba solo con las señales mínimas (propuesta del 10-dic-2026).
+  function botonAprobar() {
+    var falta = senalesQueFaltan(sesion().empresa);
+    if (falta > 0) return '<p class="nota">' + (faltaLaDelEquipo(sesion().empresa) && falta === 1 ? 'Falta la señal del equipo: una persona de Coddvisor lo llama o le hace una videollamada.' : 'Le ' + (falta === 1 ? 'falta 1 señal' : 'faltan ' + falta + ' señales') + ' para que el equipo pueda aprobarlo. Súmelas en <a href="#/empresa/datos">Mi negocio</a>.') + '</p>';
+    return '<p><button class="boton-3" type="button" data-accion="aprobar-revision">Prototipo: el equipo aprueba la revisión</button></p>';
+  }
+  function marcarSenal(clave) {
+    var e = sesion().empresa;
+    A.cambiar(function (est) { var v = e.verificacion; v.senales = v.senales || {}; v.senales[clave] = est.hoy; });
+    render();
+    var e2 = sesion().empresa, falta = senalesQueFaltan(e2);
+    flotante(!falta ? 'Listo: ya tiene las señales. Una persona de Coddvisor lo revisa.'
+      : faltaLaDelEquipo(e2) && falta === 1 ? 'Listo. Falta la señal del equipo: una persona de Coddvisor lo llama o le hace una videollamada.'
+      : 'Listo. Le ' + (falta === 1 ? 'falta 1 señal.' : 'faltan ' + falta + ' señales.'));
+  }
+  // El plazo de la Ficha RUC en palabras: «quedan 12 días», «queda 1 día», «vence hoy».
+  function textoQuedan(n) { return n <= 0 ? 'vence hoy' : n === 1 ? 'queda 1 día' : 'quedan ' + n + ' días'; }
+  function avisoPlazoFicha(e) {
+    var pl = A.plazoFichaRuc(e), T = D.verificacion.pruebas.fichaRuc.textos;
+    if (!pl) return '';
+    if (pl.vencido) return '<div class="caja-aviso peligro" role="status"><span aria-hidden="true">⏸</span><div><p>' + h(T.pausados) + '</p>' + (enMiNegocio() ? '' : '<p><a class="boton-2" href="#/empresa/datos">Enviar mi Ficha RUC</a></p>') + '</div></div>';
+    var urgente = pl.quedan <= D.verificacion.pruebas.fichaRuc.avisarDesdeDias;
+    return '<div class="caja-aviso ' + (urgente ? 'atencion' : 'info') + '" role="status"><span aria-hidden="true">📄</span><div><p>' + h(rellenar(T.plazo, { fecha: fecha(pl.vence), quedan: textoQuedan(pl.quedan) })) + '</p>' + (enMiNegocio() ? '' : '<p><a class="boton-2" href="#/empresa/datos">Enviar mi Ficha RUC</a></p>') + '</div></div>';
+  }
+  // Por qué no puede publicar, o null si puede.
+  function motivoSinPublicar(e) {
+    if (!A.verificada(e)) return 'Primero verifique su negocio en «Mi negocio».';
+    if (A.fichaRucVencida(e)) return D.verificacion.pruebas.fichaRuc.textos.noPublica;
+    return null;
+  }
+  // Cuántas señales le faltan a un negocio sin RUC en revisión. Cero si no aplica.
+  function senalesQueFaltan(e) {
+    if (!e || !A.enRevision(e) || e.verificacion.camino !== 'sinRuc') return 0;
+    var S = D.verificacion.pruebas.senalesSinRuc, tiene = e.verificacion.senales || {};
+    var hechas = S.lista.filter(function (x) { return tiene[x.clave] != null; });
+    var delEquipo = hechas.filter(function (x) { return x.delEquipo; }).length;
+    return Math.max(0, S.minimas - hechas.length, (S.minimasDelEquipo || 0) - delEquipo);
+  }
+  // Si lo que falta es una señal del equipo: el dueño ya hizo lo suyo y espera la llamada.
+  function faltaLaDelEquipo(e) {
+    if (!senalesQueFaltan(e)) return false;
+    var S = D.verificacion.pruebas.senalesSinRuc, tiene = e.verificacion.senales || {};
+    return S.lista.filter(function (x) { return x.delEquipo && tiene[x.clave] != null; }).length < (S.minimasDelEquipo || 0);
+  }
+  // Un código corto que dura el día: va en el correo de la Ficha, en la declaración firmada, en el
+  // mensaje del pago y en el papel de la foto. En el sistema real lo genera el servidor, de un solo uso.
+  function codigoDelDia(e) {
+    var base = e.id + ':' + E().hoy, n = 7;
+    for (var i = 0; i < base.length; i++) n = (n * 31 + base.charCodeAt(i)) % 1000000;
+    return ('000000' + n).slice(-6);
+  }
+  // Los pasos, la dirección de un solo uso y los botones de prueba de la Ficha RUC.
+  function cuerpoFicha(cod) {
+    var PR = D.verificacion.pruebas;
+    return '<ol class="pasos-prueba">' + PR.fichaRuc.pasos.map(function (x) { return '<li>' + h(x) + '</li>'; }).join('') + '</ol>' +
+      '<p class="direccion-unica"><span class="cifra">ficha-' + cod + '@' + h(PR.fichaRuc.dominio) + '</span></p>' +
+      '<p class="nota">Revisamos la firma de SUNAT, que sea de su RUC y de las últimas ' + PR.fichaRuc.horasDeVigencia + ' horas. No guardamos el PDF. Nunca le pediremos su clave.</p>' +
+      '<div class="fila"><button class="boton-3" type="button" data-accion="ficha-llego">Prototipo: llegó la Ficha firmada</button><button class="boton-texto" type="button" data-accion="ficha-otra">Prototipo: llegó la Ficha de otro RUC</button></div>';
+  }
+  // Un cargo de apoyo (quien administra, quien lleva las cuentas): no firma por el negocio.
+  function esCargoDeApoyo(v) {
+    var c = D.verificacion.cargos.filter(function (x) { return x.texto === v.cargo; })[0];
+    return !c || c.representa === false;
+  }
+  // Las pruebas que suben de nivel. Con RUC: la Ficha RUC y, después, la firma con DNI electrónico.
+  // Sin RUC y en revisión: las señales. Cada tarjeta dice qué prueba y qué no.
+  function bloquePruebas(e) {
+    var v = e.verificacion, PR = D.verificacion.pruebas, cod = codigoDelDia(e);
+    if (!v || e.verificacionPendiente) return '';
+    // Un cargo de apoyo con RUC espera que el equipo confirme con el titular. Si envía la Ficha RUC, queda
+    // verificado sin esa llamada: muestra que maneja el RUC con permiso del dueño (10-dic-2026).
+    if (A.enRevision(e) && v.camino === 'ruc' && !v.fichaRuc && PR.fichaRuc.liberaCargoDeApoyo && esCargoDeApoyo(v)) {
+      return '<div class="prueba"><div class="fila entre"><h3>Publique sin esperar la llamada</h3><span class="etiqueta">Gratis, unos 3 minutos</span></div>' +
+        '<p class="nota">Si usted maneja el RUC del negocio en SUNAT, con la clave que le dio el dueño, envíe la Ficha RUC: muestra que publica con su permiso, y no hace falta que lo llamemos. Si no la tiene a mano, espere nuestra llamada.</p>' +
+        cuerpoFicha(cod) + '</div>';
+    }
+    if (A.conRuc(e)) {
+      var html = '';
+      if (!v.fichaRuc) {
+        var pl = A.plazoFichaRuc(e);
+        html += '<div class="prueba"><div class="fila entre"><h3>' + (pl ? 'Envíe su Ficha RUC de SUNAT' : 'Sume la Ficha RUC de SUNAT') + '</h3><span class="etiqueta' + (pl && pl.vencido ? ' etiqueta-error' : pl ? ' etiqueta-aviso' : '') + '">' +
+          (pl ? (pl.vencido ? 'Obligatoria: pasó el plazo' : 'Obligatoria, hasta el ' + h(fecha(pl.vence))) : 'Gratis, unos 3 minutos') + '</span></div>' +
+          '<p class="nota">Prueba que usted maneja el RUC en SUNAT, no solo que conoce el número. Es gratis y toma unos 3 minutos. Sus avisos llevarán «' + h(D.verificacion.insignias.sunat.texto) + '».</p>' +
+          cuerpoFicha(cod) + '</div>';
+      }
+      // La firma se coteja con el DNI del RUC 10 o con los representantes de la Ficha: un RUC 20 la pide antes.
+      if (!v.firmaDnie && (v.fichaRuc || A.esRucDePersona(v.ruc))) {
+        html += '<div class="prueba"><div class="fila entre"><h3>¿Tiene DNI electrónico? Confirme quién publica</h3><span class="etiqueta">Opcional, gratis</span></div>' +
+          '<p class="nota">Firme una declaración corta ' + h(PR.firmaDnie.herramientas) + '. Revisamos que la firma sea del ' + (A.esRucDePersona(v.ruc) ? 'titular del RUC' : 'titular o de un representante del RUC') + ' y no guardamos su DNI. Sus avisos llevarán «' + h(D.verificacion.insignias.identidad.texto) + '».</p>' +
+          '<blockquote class="declaracion">' + h(rellenar(PR.firmaDnie.declaracion, { codigo: cod })) + '</blockquote>' +
+          '<div class="fila"><button class="boton-3" type="button" data-accion="firma-ok">Prototipo: subí la declaración firmada</button><button class="boton-texto" type="button" data-accion="firma-otra">Prototipo: la firma es de otra persona</button></div></div>';
+      }
+      return html;
+    }
+    if (A.enRevision(e) && v.camino === 'sinRuc') {
+      var S = PR.senalesSinRuc, tiene = v.senales || {}, falta = senalesQueFaltan(e);
+      return '<div class="prueba"><div class="fila entre"><h3>Para que lo revisemos, sume ' + S.minimas + ' señales</h3><span class="etiqueta' + (falta ? '' : ' etiqueta-correcta') + '">' + (S.minimas - falta) + ' de ' + S.minimas + '</span></div>' +
+        '<p class="nota">Sin RUC no hay un registro del Estado que pruebe que su negocio existe. Estas señales, juntas, lo muestran. Al menos una la hace una persona de Coddvisor: lo llamamos o hacemos una videollamada. Ninguna pide foto de su DNI ni selfie: si alguien se las pide en nombre de Coddvisor, no es Coddvisor.</p>' +
+        '<ul class="senales">' + S.lista.map(function (x) {
+          var hecha = tiene[x.clave] != null, accion = '';
+          if (!hecha && x.clave === 'pago') accion = '<p class="nota">Al ' + h(S.numeroDePago) + ', con el código <span class="cifra">' + cod + '</span>.</p><button class="boton-3" type="button" data-accion="senal" data-senal="pago">Prototipo: llegó el pago</button>';
+          else if (!hecha && x.clave === 'foto') accion = '<p class="nota">Escriba <span class="cifra">' + cod + '</span> en un papel y póngalo a la vista.</p><label class="boton-3">Tomar la foto<input class="oculto-visual" type="file" accept="image/*" capture="environment" data-senal-foto></label>';
+          else if (!hecha) accion = '<button class="boton-texto" type="button" data-accion="senal" data-senal="' + x.clave + '">Prototipo: el equipo lo hizo</button>';
+          return '<li class="' + (hecha ? 'hecha' : '') + '"><span class="marca-senal" aria-hidden="true">' + (hecha ? icono('check') : '') + '</span><div><strong>' + h(rellenar(x.texto, { monto: S.montoPago })) + '</strong>' +
+            '<p class="nota">' + (hecha ? 'Hecho el ' + h(fecha(tiene[x.clave])) + '.' : h(x.ayuda)) + '</p>' + accion + '</div></li>';
+        }).join('') + '</ul></div>';
+    }
+    return '';
+  }
   // Íconos de trazo, los de la maqueta aprobada (prototipos/talento-rediseno/iconos.js): un solo dibujo
   // para el marco y las pantallas. Los cuatro que la maqueta no tiene (engranaje, reciente, flecha y
   // birrete) siguen con el suyo, y «subir» también: aquí es subir un archivo, y en la maqueta, una
@@ -3097,7 +3215,7 @@
   // Lo que se ve de la verificación ya hecha, o el cambio del contacto si lo abrió.
   function seccionVerificacionGuardada(e) {
     if (cambiandoCelular) return seccionCambiarContacto();
-    return bloqueVerificacion(e) + queRevisamos(e, true) +
+    return bloqueVerificacion(e) + queRevisamos(e, true) + bloquePruebas(e) +
       (A.verificada(e) && !A.conRuc(e) && !e.verificacionPendiente ? '<p><button class="boton-texto" type="button" data-accion="registrar-ruc">Ya tengo RUC: registrarlo</button></p>' : '') +
       (A.verificada(e) && !e.verificacionPendiente ? '<p><button class="boton-texto" type="button" data-accion="cambiar-celular">Cambiar el celular o el correo de contacto</button></p>' : '');
   }
@@ -3415,6 +3533,10 @@
       var dias = D.verificacion.diasDeRevision + (D.verificacion.diasDeRevision === 1 ? ' día' : ' días');
       out.push({ cl: 'aviso', ic: 'reloj', t: VP.enRevision.t, d: rellenar(llamamos ? VP.enRevision.dLlamamos : VP.enRevision.d, { dias: dias }) + (v.nota ? ' ' + v.nota : ''), b: VP.enRevision.b, accion: 'aprobar-revision' });
     } else out.push({ cl: 'aviso', ic: 'escudo', t: VP.verificar.t, d: VP.verificar.d, b: VP.verificar.b, href: '#/empresa/datos' });
+    // La Ficha RUC obligatoria: con su plazo, o los avisos pausados si ya pasó (10-dic-2026).
+    var plf = A.plazoFichaRuc(e), TF = D.verificacion.pruebas.fichaRuc.textos;
+    if (plf) out.push(plf.vencido ? { cl: 'aviso', ic: 'escudo', t: TF.pendientePausa.t, d: TF.pendientePausa.d, b: TF.pendientePausa.b, href: '#/empresa/datos' }
+      : { cl: plf.quedan <= D.verificacion.pruebas.fichaRuc.avisarDesdeDias ? 'aviso' : '', ic: 'documento', t: TF.pendiente.t, d: rellenar(TF.pendiente.d, { quedan: textoQuedan(plf.quedan), fecha: fecha(plf.vence) }), b: TF.pendiente.b, href: '#/empresa/datos' });
     if (e.cambioDeLocal) out.push({ cl: 'aviso', ic: 'pin', t: VP.local.t, d: rellenar(VP.local.d, { distrito: e.distrito }), b: VP.local.b, accion: 'aprobar-cambio-local' });
     if (e.primerAvisoEnRevision) out.push({ ic: 'usuarios', t: rellenar(VP.primerAviso.t, { aviso: avisoDelBorrador(e.primerAvisoEnRevision.borrador).titulo }), d: D.verificacion.primerAviso.sinRuc, b: VP.primerAviso.b, accion: 'equipo-publica' });
     // Quienes esperan respuesta, un renglón por aviso: el que vence antes, primero.
@@ -3452,6 +3574,7 @@
     var c = cupo.ciclo, sub;
     if (e.primerAvisoEnRevision) sub = VN.primeroEnRevision;
     else if (!A.verificada(e)) sub = VN.antesVerifique;
+    else if (A.fichaRucVencida(e)) sub = D.verificacion.pruebas.fichaRuc.textos.noPublica;
     else if (!cupo.quedan) sub = rellenar(VN.yaUso, { precio: dinero.format(D.publicacionSuelta.precio) });
     else if (c.pagado) sub = rellenar(cupo.quedan === 1 ? VN.quedanHastaUna : VN.quedanHasta, { n: cupo.quedan, fecha: fecha(c.hasta) });
     else sub = rellenar(cupo.quedan === 1 ? VN.quedanUna : VN.quedan, { n: cupo.quedan });
@@ -3545,6 +3668,7 @@
     var V = VN.avisos;
     if (a.estado === 'cerrado') return estadoV('neutro', 'x', h(V.cerrado));
     if (a.estado === 'vencido') return estadoV('neutro', 'reloj', h(rellenar(V.vencioEl, { fecha: fechaDia(a.vence) })));
+    if (a.estado === 'pausado') return estadoV('aviso', 'reloj', h(D.verificacion.pruebas.fichaRuc.textos.avisoPausado));
     if (a.estado === 'corrigiendo') return '<div class="doble">' + estadoV('aviso', 'nota', h(V.corrigiendo)) + '<span>' + h(rellenar(V.corrigiendoHasta, { fecha: fechaDia(a.corregirHasta) })) + '</span></div>';
     return porVencer(a) ? estadoV('aviso', 'reloj', h(textoVence(a.vence - E().hoy))) : estadoV('ok', 'checkCirculo', h(V.abierto));
   }
@@ -3584,7 +3708,7 @@
     if (s.papel !== 'empresa') { ir('/entrar/empresa'); return ''; }
     if (!s.empresa) { ir('/empresa/datos'); return ''; }
     var e = s.empresa, V = VN.avisos, cupo = A.cupoDelMes(e.id), c = cupo.ciclo, hoy = E().hoy;
-    var orden = { activo: 0, corrigiendo: 1, vencido: 2, cerrado: 3 };
+    var orden = { activo: 0, pausado: 1, corrigiendo: 2, vencido: 3, cerrado: 4 };
     var todos = avisosDelNegocio(e).sort(function (x, y) { return orden[x.estado] - orden[y.estado] || y.publicado - x.publicado; });
     var filtro = filtroAv || (todos.some(GRUPOS_AV.abiertos) ? 'abiertos' : 'todos');
     var lista = todos.filter(GRUPOS_AV[filtro]);
@@ -3716,7 +3840,7 @@
     var e = s.empresa;
     var b = leerBorrador(e);
     var cupo = A.cupoDelMes(e.id);
-    var puede = A.verificada(e);
+    var puede = A.puedePublicar(e);
     var espera = puede && e.primerAvisoEnRevision;
     if (espera) return '<div class="pila columna"><a class="boton-texto" href="#/empresa">← Mis avisos</a>' +
       '<div class="caja-aviso atencion"><span aria-hidden="true">⏳</span><p>Su primer aviso, «' + h(avisoDelBorrador(espera.borrador).titulo) + '», espera la revisión del equipo. Podrá publicar otro cuando salga.</p></div></div>';
@@ -4928,7 +5052,7 @@
     renovar: function (el) {
       var a = A.aviso(el.getAttribute('data-aviso'));
       var e = A.empresa(a.empresaId);
-      if (!A.verificada(e)) { flotante('Primero verifique su negocio en «Mi negocio».'); return; }
+      if (motivoSinPublicar(e)) { flotante(motivoSinPublicar(e)); return; }
       if (a.estado !== 'activo' && !A.conRuc(e) && A.avisosActivosDe(e.id).length >= P.avisosActivosSinRuc) { flotante('Ya tiene ' + P.avisosActivosSinRuc + ' avisos activos. Registre su RUC o cierre uno.'); return; }
       function renovar(pagada) {
         A.cambiar(function () { A.renovarAviso(a, pagada, A.cicloActual(e.id).id); });
@@ -4966,7 +5090,7 @@
       var a = A.aviso(el.getAttribute('data-aviso')), e = A.empresa(a.empresaId);
       cerrarDialogo();
       if (a.estado !== 'cerrado' && a.estado !== 'vencido') { render(); return; }
-      if (!A.verificada(e)) { flotante('Primero verifique su negocio en «Mi negocio».'); return; }
+      if (motivoSinPublicar(e)) { flotante(motivoSinPublicar(e)); return; }
       if (!A.conRuc(e) && A.avisosActivosDe(e.id).length >= P.avisosActivosSinRuc) { flotante('Ya tiene ' + P.avisosActivosSinRuc + ' avisos activos. Registre su RUC o cierre uno.'); return; }
       if (A.cupoDelMes(e.id).quedan) volverAPublicar(a, false);
       else pedirPago('Publicar otra vez «' + a.titulo + '»', D.publicacionSuelta.precio, function () { volverAPublicar(a, true); }, null, { tipo: 'suelta' });
@@ -5026,6 +5150,8 @@
     },
     'aprobar-revision': function () {
       var e = sesion().empresa;
+      var falta = senalesQueFaltan(e);
+      if (falta) { flotante('Sin RUC, el equipo aprueba con ' + D.verificacion.pruebas.senalesSinRuc.minimas + ' señales. Le ' + (falta === 1 ? 'falta 1' : 'faltan ' + falta) + '.'); ir('/empresa/datos'); return; }
       A.cambiar(function (est) {
         var v = e.verificacionPendiente || e.verificacion;
         v.estado = 'verificada'; v.revisada = est.hoy; v.como = v.como || 'revisado'; v.nota = null;
@@ -5035,6 +5161,31 @@
       render();
       flotante('El equipo aprobó su negocio. Ya puede publicar.');
     },
+    // Las pruebas que suben de nivel. En el sistema real las resuelve el servidor: valida la firma de
+    // SUNAT o la del DNI electrónico y guarda solo el resultado, nunca el PDF ni el DNI.
+    'ficha-llego': function () {
+      var e = sesion().empresa;
+      var pausados = E().avisos.filter(function (a) { return a.empresaId === e.id && a.estado === 'pausado'; }).length;
+      // Un cargo de apoyo en revisión queda verificado con la Ficha, salvo que falte confirmar el celular.
+      var libera = A.enRevision(e) && e.verificacion.camino === 'ruc' && esCargoDeApoyo(e.verificacion) && e.verificacion.celularConfirmado;
+      A.cambiar(function (est) {
+        var v = e.verificacion;
+        v.fichaRuc = { recibida: est.hoy };
+        if (libera) { v.estado = 'verificada'; v.revisada = est.hoy; v.como = 'ficha'; v.nota = null; }
+        A.reanudarAvisos(e);
+      });
+      render();
+      flotante('Llegó su Ficha RUC: la firma es de SUNAT, es de su RUC y es de hoy.' + (libera ? ' Ya puede publicar, sin esperar la llamada.' : pausados ? ' Sus avisos pausados vuelven a verse.' : ' Sus avisos llevan «' + D.verificacion.insignias.sunat.texto + '».'));
+    },
+    'ficha-otra': function () { flotante('Llegó una Ficha RUC de otro RUC. No la tomamos en cuenta: envíe la de su negocio.'); },
+    'firma-ok': function () {
+      var e = sesion().empresa;
+      A.cambiar(function (est) { e.verificacion.firmaDnie = { fecha: est.hoy, como: A.esRucDePersona(e.verificacion.ruc) ? 'titular' : 'representante' }; });
+      render();
+      flotante('La firma es válida y es de ' + (A.esRucDePersona(e.verificacion.ruc) ? 'el titular' : 'un representante') + ' del RUC. No guardamos su DNI.');
+    },
+    'firma-otra': function () { flotante('La firma es válida, pero el DNI no es del titular ni de un representante del RUC. No guardamos ese DNI.'); },
+    senal: function (el) { marcarSenal(el.getAttribute('data-senal')); },
     'equipo-leyo': function (el) {
       var id = el.getAttribute('data-aviso');
       A.cambiar(function () { var a = A.aviso(id); if (a) a.leidoPorEquipo = true; });
@@ -5555,7 +5706,7 @@
     },
     paso3: function () {
       var s = sesion(), e = s.empresa;
-      if (!A.verificada(e)) return;
+      if (!A.puedePublicar(e)) return;
       var corrige = borrador.corrige && A.aviso(borrador.corrige);
       if (corrige && A.seCorrige(corrige)) { publicarCorreccionDelBorrador(corrige); return; }
       if (e.primerAvisoEnRevision) return;
@@ -6123,6 +6274,8 @@
   });
   document.addEventListener('change', function (ev) {
     var t = ev.target;
+    // La foto del local, una señal sin RUC: en el prototipo no se lee ni se guarda el archivo.
+    if (t.hasAttribute && t.hasAttribute('data-senal-foto')) { if (t.files && t.files.length) marcarSenal('foto'); return; }
     if (t.closest && t.closest('.vitrina .pildoras')) marcasDePildoras(document);
     // La lista se vuelve a dibujar: el foco vuelve a la pestaña elegida, para seguir con el teclado.
     if (t.name === 'filtro-post' && t.closest('[data-cambio="filtro-post"]')) { filtroPost = t.value; focoAlVolver = 'input[name="filtro-post"][value="' + t.value + '"]'; render(); return; }

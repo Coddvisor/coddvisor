@@ -822,6 +822,10 @@ window.TALENTO_DATOS = {
       ruc: { texto: 'RUC activo y habido', explica: 'Coddvisor revisó en SUNAT que el RUC está activo y habido.' },
       sinRuc: { texto: 'Negocio revisado por Coddvisor', explica: 'Una persona de Coddvisor revisó los datos del dueño y la dirección del local.' },
       revision: { texto: 'En revisión', explica: 'Coddvisor está revisando los datos de este negocio.' },
+      // Las dos que suben de nivel (propuesta del 10-dic-2026, abajo en «pruebas»). Cada una dice qué
+      // se comprobó y qué no: un sello que promete más de lo revisado hace confiar de más.
+      sunat: { texto: 'Ficha RUC enviada desde SUNAT', explica: 'Quien publica entró a SUNAT con la clave de este negocio y nos envió su Ficha RUC firmada por SUNAT. No comprueba quién es esa persona.' },
+      identidad: { texto: 'Firmó con DNI electrónico', explica: 'El titular o un representante del RUC firmó con su DNI electrónico que publica en nombre del negocio.' },
       ninguna: { texto: 'Sin verificar', explica: 'Este negocio todavía no comprobó sus datos.' },
     },
     consentimiento: 'Acepto que Coddvisor use estos datos solo para comprobar que el negocio es real. No se muestran a quienes postulan ni se usan para nada más.',
@@ -841,6 +845,69 @@ window.TALENTO_DATOS = {
       conRuc: 'Es su primer aviso: una persona de Coddvisor lo lee hoy mismo. Sigue publicado mientras tanto.',
       conRucDespues: 'Una persona de Coddvisor está leyendo su primer aviso. Sigue publicado mientras tanto.',
       sinRuc: 'Es su primer aviso: una persona de Coddvisor lo revisa antes de publicarlo, normalmente en el día. Lo verá en «Mis avisos» cuando salga.',
+    },
+    // Las pruebas que suben de nivel, gratis para el negocio y para Coddvisor. Es una propuesta del
+    // 10-dic-2026 que decide la fundadora (arquitectura/talento/propuestas/talento-verificacion-gratuita.md).
+    // Los cuatro filtros prueban que los datos cuadran; estas prueban que quien publica tiene algo que
+    // solo tiene el dueño. Ninguna pide la Clave SOL, foto del DNI ni selfie: ese es justo el guion de
+    // los estafadores.
+    pruebas: {
+      // Con RUC: la Ficha RUC, que SUNAT firma. El dueño entra a SUNAT con su propia clave y la envía,
+      // desde SUNAT, a una dirección de un solo uso. Coddvisor valida la firma de SUNAT, que sea
+      // reciente y que sea del mismo RUC, y no guarda el PDF. Prueba que maneja el RUC en SUNAT; no
+      // prueba quién es la persona (también la puede enviar su contador).
+      // Obligatoria para todo negocio con RUC desde el 10-dic-2026, con un plazo de «diasDePlazo» desde que
+      // verificó (o desde que empezó la regla, para quien ya estaba). Si vence sin la Ficha, sus avisos se
+      // pausan y no puede publicar, renovar ni corregir: vuelven solos apenas la envía. «avisarDesdeDias»:
+      // desde cuántos días antes el aviso del plazo pasa a ser urgente.
+      fichaRuc: {
+        obligatoria: true,
+        diasDePlazo: 30,
+        // Qué habilita, decidido el 10-dic-2026: seguir publicando pasado el plazo, la insignia y que un cargo
+        // de apoyo quede verificado sin la llamada del equipo. No cambia el orden de la lista ni los cupos.
+        liberaCargoDeApoyo: true,
+        avisarDesdeDias: 7,
+        dominio: 'verifica.coddvisor.com', // de ejemplo: la dirección real se decide al configurar el correo
+        horasDeVigencia: 72,               // una Ficha más vieja no vale: podría ser de otro momento
+        textos: {
+          plazo: 'Envíe su Ficha RUC de SUNAT antes del {fecha}. Le {quedan}. Si no, sus avisos se pausan hasta que la envíe.',
+          pausados: 'Sus avisos están pausados: pasó el plazo para enviar su Ficha RUC de SUNAT. Vuelven apenas la envíe, y toma unos 3 minutos.',
+          noPublica: 'Para publicar, envíe primero su Ficha RUC en «Mi negocio». Toma unos 3 minutos.',
+          pendiente: { t: 'Envíe su Ficha RUC de SUNAT', d: 'Es obligatoria. Le {quedan}, hasta el {fecha}.', b: 'Enviarla' },
+          pendientePausa: { t: 'Sus avisos están pausados', d: 'Falta su Ficha RUC de SUNAT. Vuelven apenas la envíe.', b: 'Enviarla' },
+          avisoPausado: 'Pausado',
+        },
+        pasos: [
+          'Entre a SUNAT Operaciones en Línea con su RUC, su usuario y su clave. La clave la escribe usted, en la página de SUNAT.',
+          'Busque «Reporte de ficha RUC» y elija enviarla por correo.',
+          'Escriba la dirección de abajo. Sirve una sola vez y solo para su negocio.',
+        ],
+      },
+      // La firma con el DNI electrónico (la tarjeta y su PIN) de una declaración corta con un código del
+      // momento. Coddvisor valida la firma gratis, coteja que el DNI del certificado sea el que va dentro
+      // del RUC 10 o el de un representante de la Ficha RUC, y lo descarta: guarda solo el resultado.
+      firmaDnie: {
+        herramientas: 'con ReFirma en una computadora con lector de tarjetas, o con una app de firma en un celular con NFC',
+        declaracion: 'Declaro que publico avisos de trabajo en Coddvisor Talento en nombre de este negocio. Código: {codigo}.',
+      },
+      // Sin RUC el Estado no ofrece una prueba gratuita del negocio: el equipo aprueba cuando reúne
+      // al menos «minimas» señales independientes. Ninguna sola prueba la identidad; juntas encarecen
+      // el engaño. La foto y la videollamada no se guardan: queda solo la nota de quien revisó.
+      // Decidido el 10-dic-2026: dos señales, y al menos «minimasDelEquipo» las hace una persona de Coddvisor
+      // (la llamada o la videollamada). Las del dueño solas no alcanzan: un impostor junta su propio Yape y la
+      // foto de cualquier local. Vale cuando se abra el camino sin RUC (al abrir, solo con RUC).
+      senalesSinRuc: {
+        minimas: 2,
+        minimasDelEquipo: 1,
+        montoPago: 1,                    // se devuelve el mismo día
+        numeroDePago: '900 000 000',     // de ejemplo: el número real se decide al abrir la cuenta
+        lista: [
+          { clave: 'pago', texto: 'Un pago de S/ {monto} por Yape o Plin, con el código en el mensaje', ayuda: 'Desde una billetera a nombre del dueño. Se lo devolvemos el mismo día.', revisado: 'Pago de verificación desde una billetera a nombre del dueño' },
+          { clave: 'foto', texto: 'Una foto del local tomada ahora, con el código escrito en un papel', ayuda: 'Se toma desde esta página, no desde la galería. La ve una persona del equipo y no se guarda.', revisado: 'Foto del local tomada en el momento, con el código del día' },
+          { clave: 'llamada', texto: 'Una llamada de Coddvisor al teléfono que su negocio ya tenía publicado en Google Maps', ayuda: 'La hace una persona del equipo, si su negocio aparece en el mapa.', delEquipo: true, revisado: 'Llamada de Coddvisor al teléfono público del negocio' },
+          { clave: 'video', texto: 'Una videollamada corta con usted en el local', ayuda: 'La hace una persona del equipo. No se graba.', delEquipo: true, revisado: 'Videollamada con el dueño en el local, sin grabar' },
+        ],
+      },
     },
   },
   // El padrón de prueba. En el sistema real es el padrón reducido de SUNAT, que se descarga
@@ -1366,6 +1433,8 @@ window.TALENTO_DATOS = {
     'yape', 'plin', 'deposit', 'transferen', 'pagar la', 'pagar el', 'pague', 'cuota de',
     'uniforme', 'examen médico', 'examen medico', 'curso de', 'inscripción', 'inscripcion',
     'adelanto', 'derecho de', 'número de tarjeta', 'clave de',
+    // Pedir foto del DNI, una selfie o la Clave SOL es el guion del robo de identidad (10-dic-2026).
+    'foto de su dni', 'foto de tu dni', 'foto del dni', 'selfie', 'clave sol',
   ],
 
   // Los motivos para reportar un aviso, en palabras de la persona.

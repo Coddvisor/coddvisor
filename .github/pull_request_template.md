@@ -43,8 +43,10 @@ Diga también lo que no se pudo comprobar. -->
 
 ## Revisión independiente
 
-<!-- Si otra sesión o un revisor intentó romper el cambio: cuántos problemas encontró,
-cuántos se corrigieron y cuáles se descartaron, con su motivo. Si no hubo, escriba «No hubo». -->
+<!-- Siempre: qué skills, revisores y herramientas del proyecto se usaron y qué
+encontraron (CLAUDE.md, regla 8). Si otra sesión o un revisor intentó romper el
+cambio: cuántos problemas encontró, cuántos se corrigieron y cuáles se descartaron,
+con su motivo. -->
 
 ## Lo que revisa la máquina
 
@@ -94,6 +96,11 @@ cuántos se corrigieron y cuáles se descartaron, con su motivo. Si no hubo, esc
 **Requerimientos**
 - [ ] ¿Cada prueba nueva que cumple un requerimiento nombra su código? ¿Cubre
       todos sus casos, o la solicitud dice cuáles faltan?
+
+**Skills y herramientas**
+- [ ] ¿Se usaron las skills, los revisores y las herramientas del proyecto que
+      le tocan a este cambio (CLAUDE.md, regla 8)? ¿«Revisión independiente»
+      dice cuáles y qué encontraron?
 
 **Las reglas**
 - [ ] ¿Alguna regla impidió una forma mejor? Entonces esta solicitud propone cambiarla.

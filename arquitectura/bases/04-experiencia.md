@@ -18,7 +18,7 @@ apuntes, y que trabaja desde un teléfono Android modesto con una red lenta.
 Lo que ella entiende, lo entiende todo el mundo. Escribir para el lector
 menos hábil también mejora los resultados del más hábil.
 
-## Veintiocho reglas
+## Veintinueve reglas
 
 ### Cómo habla
 
@@ -88,23 +88,56 @@ dos pantallas. Cambio del 10-dic-2026: se suma el negocio sin caja.)
 **EX-08. Una sola forma de cada cosa.** Una lista, un documento, una ficha y
 un panel lateral. Quien aprende una pantalla ya sabe usar las demás.
 
-- **Lista:** filtros guardados con nombre, estado con ícono y texto, acciones
-  sobre varias filas a la vez y exportación siempre disponible. En el celular,
-  una tabla ancha deja fija su primera columna y las demás corren hacia el
-  lado: el nombre de la fila no se pierde. (Cambio del 4-dic-2026.)
+- **Lista:** una tabla (EX-29), con filtros guardados con nombre, estado con
+  ícono y texto, acciones sobre varias filas a la vez y exportación siempre
+  disponible. En el celular es la misma tabla: deja fija su primera columna y
+  las demás corren hacia el lado, así el nombre de la fila no se pierde. Si
+  lleva la casilla para elegir filas, la casilla queda fija junto a la primera
+  columna. (Cambio del 4-dic-2026. Cambio del 10-dic-2026: antes, solo una
+  tabla ancha era tabla en el celular.)
 - **Documento:** un solo formulario. Los valores salen del cliente, luego del
   producto, luego de la empresa. Se guarda solo como borrador.
 - **Estado:** una sola frase por documento («Por cobrar, vence en 3 días»). Por
   dentro se guardan lo fiscal y el cobro por separado; a la persona no se le
   muestran como columnas sueltas que se contradicen.
-- **Dos densidades, un solo sistema:** en el celular, para el dueño, una
-  columna y una decisión por pantalla. En el escritorio, para el contador o el
-  administrador, listas densas con filtros y acciones sobre varias filas.
+- **Dos densidades, un solo sistema:** en el celular, para el dueño, la página
+  va en una sola columna, sin paneles al lado, y con una decisión por
+  pantalla; sus tablas tienen las mismas columnas que en el escritorio
+  (EX-29). En el escritorio, para el contador o el administrador, listas
+  densas con filtros y acciones sobre varias filas. (Cambio del 10-dic-2026:
+  antes, decía «una columna», sin aclarar que es la de la página.)
 - **Elegir entre pocas opciones** (Hoy, Semana o Mes; la sede; la caja):
   píldoras de 48 px de alto, que son radios con forma de píldora. Se elige
   una sola, la elegida va rellena en tinta, nunca en ámbar, y se elige también
   con el teclado. Su marca viaja como pide EX-17. (Cambio del 6-dic-2026,
   decisión de la fundadora.)
+
+**EX-29. Una lista de registros es una tabla.** Un registro es lo que el
+negocio anota y se cuenta por cientos: ventas, gastos, compras, movimientos de
+dinero, productos, clientes, comprobantes. Toda lista de registros se muestra
+en una tabla: una fila por registro y una columna por dato, con su encabezado
+arriba. Así se lee de un vistazo y se compara fila con fila. El detalle de un
+documento ya guardado, como las líneas de una venta, también es una tabla.
+
+La fecha va en su columna, escrita como pide EX-19, nunca como título de un
+grupo de filas. Los importes van alineados a la derecha, en su columna, y el
+total, si lo hay, al pie: una tabla no es una tarjeta, y sus totales no
+cuentan como cifras de EX-21. Tocar una fila abre su registro, si tiene uno.
+
+En el celular es la misma tabla, con las mismas columnas, no una lista de
+tarjetas. Deja fija su primera columna y, a la derecha, la del importe
+principal, si la hay; las demás corren hacia el lado (EX-08). Así se ve qué
+fue y cuánto sin correr nada. La primera columna mide como mucho el 40 % del
+ancho, y su texto baja a un segundo renglón en vez de cortarse.
+
+No son tabla: las tareas del inicio (EX-07), una tarjeta con su cifra
+(EX-21), los productos que se tocan para vender, el carrito mientras se
+vende, y una lista corta de cosas que se ajustan una por una con su botón,
+como el equipo, los locales o los medios de cobro, que es una lista de filas.
+(Regla nueva del 10-dic-2026, pedida al revisar la maqueta del Básico: el
+historial de ventas y los gastos salían como filas sueltas, agrupadas por día
+y sin columnas. Lleva el número 29 aunque vive aquí, porque los códigos no se
+renumeran.)
 
 **EX-21. Una tarjeta, un tema, una cifra.** Cada tarjeta habla de una sola
 cosa y muestra, como mucho, una cifra que se lee de un vistazo. Si una tarjeta
@@ -187,9 +220,11 @@ fundadora. Lleva el número 26 aunque vive aquí, porque los códigos no se
 renumeran.)
 
 **EX-23. El dinero dice cómo entró.** Donde se resumen las ventas de un turno
-o de un día, van por medio de pago: efectivo, Yape, Plin, tarjeta,
-transferencia o vale. Cada medio dice cuántas ventas lo usaron y cuánto
-suman. Lo que entró o salió sin ser venta va aparte, con su motivo. Quien
+o de un día, van por medio de cobro: uno por cada medio con que se cobró,
+aunque hoy esté apagado (RF-CAJ-01). Cada medio dice cuántas ventas lo usaron
+y cuánto suman. (Cambio del 10-dic-2026: antes, decía «medio de pago» y una
+lista fija: efectivo, Yape, Plin, tarjeta, transferencia o vale.) Lo que entró o salió sin ser venta va aparte, con
+su motivo. Quien
 cuenta la caja a ciegas ve sus propias ventas, como en «Su turno», pero no lo
 que debería haber en la caja.
 
@@ -369,12 +404,27 @@ fundadora: el borde de control.)
 **EX-19. Los textos, los números y las fechas no se arman a mano.** Todo texto
 vive en el catálogo de textos, con su clave. Los importes, las fechas y las
 horas los escribe el formateador del idioma y el país: en el Perú, «S/
-1,234.50» y «19/11/26». El mismo idioma se escribe distinto en Colombia,
-Chile o España, así que nunca se pegan pedazos de frase ni símbolos.
+1,234.50» y «19/11/2026», con el día y el mes en dos cifras y el año en
+cuatro. El mismo idioma se escribe distinto en Colombia, Chile o España, así
+que nunca se pegan pedazos de frase ni símbolos.
+
+En una tabla o junto a un registro, la fecha de hoy se escribe «Hoy» y la de
+ayer, «Ayer»; cualquier otra, pasada o futura, con día, mes y año. Hoy y ayer
+se cuentan con el día del local, en su zona horaria, nunca con la hora del
+aparato. Lo que sale del sistema o se guarda fuera (un comprobante, lo que se
+imprime o se exporta, un mensaje) y el campo donde se escribe una fecha llevan
+siempre día, mes y año, porque se leen otro día. Una frase con fecha («Se
+anuló hoy», «Se anuló el 08/12/2026») tiene una clave para cada caso, nunca un
+pedazo pegado. No son una fecha y siguen como están: el plazo de un estado
+(«vence en 3 días», EX-08), la comparación con otro período («frente al martes
+pasado») y el eje de un gráfico. Nunca «mar 8-dic», «8 de diciembre» ni
+«08/12/26».
+
 Un dato que falta también lo escribe el formateador: una raya «—» en el color
 del texto apagado. Nunca un cero, que es un dato; nunca un espacio en blanco,
 que parece que no cargó; nunca en rojo, que pide atención. (Cambio del
-4-dic-2026.)
+4-dic-2026. Cambio del 10-dic-2026: antes, el año iba en dos cifras,
+«19/11/26», y la regla no decía nada de hoy ni de ayer.)
 
 ### Qué tan rápido
 
@@ -482,6 +532,12 @@ con usuarios el trato de usted, porque otras aplicaciones peruanas de pagos tute
   «Cerrar la caja» aunque la caja esté a nombre de otra persona, y que solo la
   cierre quien puede: toca su nombre, o pone su PIN si la tienda lo pide
   (EX-24 y EX-27).
+- Desde el 10-dic-2026, el plan de la maqueta del Básico
+  (`prototipos/basico/PLAN.md`) pide que su corrida de pruebas abra cada
+  pantalla con lista de registros, en computadora y en celular, y falle si no
+  muestra una tabla con sus encabezados o su pantalla vacía (EX-29), o si una
+  fecha de una tabla no dice «Hoy», «Ayer» o día/mes/año según el día del
+  local (EX-19). Que una lista nueva entre en esa revisión lo ve el revisor.
 - El catálogo de textos vive en `sistema/diseno/textos/`, un archivo por idioma
   y país, con claves. Una frase con datos lleva sus huecos con nombre
   («{negocio} en Coddvisor»): nunca se arma pegando pedazos.

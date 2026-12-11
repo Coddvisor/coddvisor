@@ -515,6 +515,51 @@ de que solo él y el negocio que le contrató los ven. Un periodo de prueba
 cerrado hasta 7 días después de un aviso con nombre aparece en el espejo del
 negocio. Un trabajo de menos de 7 días se cuenta en días, no en «1 semanas».
 
+### Las pruebas que suben de nivel (propuesta del 10-dic-2026)
+
+La propuesta
+[talento-verificacion-gratuita.md](../../arquitectura/talento/propuestas/talento-verificacion-gratuita.md)
+suma pruebas gratuitas encima de los cuatro filtros. Decidido el 10-dic-2026: la
+Ficha RUC es obligatoria, con un mes de plazo; la firma con DNI electrónico es
+opcional; y sin RUC hacen falta dos señales, al menos una del equipo.
+Los datos usan la clave `v13`: quien abrió antes el prototipo empieza de nuevo.
+
+38. **La Ficha RUC.** «Ver como: Rosa». El inicio del negocio le pide «Envíe
+    su Ficha RUC de SUNAT»: es obligatoria y le quedan 25 días. En «Mi
+    negocio», «Verificación del negocio» dice hasta cuándo, con los pasos y una
+    dirección de correo de un solo uso. «Prototipo: llegó la Ficha de otro
+    RUC» no cambia nada. «Prototipo: llegó la Ficha firmada» cambia la
+    insignia a «Ficha RUC enviada desde SUNAT», y la suma a «Qué revisó
+    Coddvisor» con su fecha.
+39. **La firma con DNI electrónico.** Después de la Ficha aparece «¿Tiene DNI
+    electrónico? Confirme quién publica», con la declaración y su código.
+    «La firma es de otra persona» se rechaza y no guarda el DNI. «Subí la
+    declaración firmada» cambia la insignia a «Firmó con DNI electrónico».
+    La Ferretería El Tornillo Feliz ya viene con las dos pruebas, y el
+    Minimarket Don Pancho con la Ficha: mire sus avisos.
+40. **Las señales sin RUC.** Un negocio sin RUC en revisión ve «Para que lo
+    revisemos, sume 2 señales»: un pago de S/ 1 por Yape o Plin, una foto del
+    local tomada en el momento, una llamada al teléfono de Google Maps y una
+    videollamada. Hasta tener dos, y al menos una del equipo (la llamada o la
+    videollamada), el botón del equipo no aprueba: con el pago y la foto
+    solos, dice que falta la señal del equipo. La foto
+    se toma con la cámara y no se guarda. Para verlo, entre con otra cuenta
+    de Google, elija «Todavía no tiene RUC» y verifique.
+41. **Las frases del robo de identidad.** Un mensaje que pide «foto del DNI»,
+    «selfie» o «clave SOL» levanta la alerta de estafa, igual que uno que
+    pide plata.
+42. **El plazo vence.** «Empezar de cero», «Ver como: Rosa» y pulse «+5 días»
+    cinco veces (o hasta pasar el 25.º día). Su aviso abierto pasa a
+    «Pausado»: no sale en la lista y su página dice que ya no recibe
+    postulaciones. Rosa no puede publicar, renovar ni corregir, y Mi negocio
+    le dice por qué. Al pulsar «Prototipo: llegó la Ficha firmada», el aviso
+    vuelve, si todavía no venció.
+43. **Un cargo de apoyo con la Ficha.** Entre como un negocio nuevo con RUC
+    y elija un cargo de apoyo (por ejemplo, «Administrador»): queda en
+    revisión, esperando que el equipo confirme con el titular. Mi negocio le
+    ofrece «Publique sin esperar la llamada». Con «Prototipo: llegó la Ficha
+    firmada», queda verificado y puede publicar.
+
 ## Lo nuevo de la ronda del 30-nov-2026
 
 Para probarlo, empiece con «Empezar de cero»:
@@ -598,6 +643,9 @@ a lado, estilos calculados y las reglas viejas que todavía entran en la vitrina
   está en él se toma como activo y habido. El sistema real usa el padrón
   reducido de SUNAT.
 - La revisión del equipo para los negocios sin RUC: la hace un botón.
+- Las pruebas que suben de nivel: la Ficha RUC que llega por correo, la firma
+  con DNI electrónico, el pago por Yape o Plin, la llamada y la videollamada
+  las hace un botón. La foto del local se elige, pero no se lee ni se guarda.
 - La otra parte de cada valoración (Don Pancho y Bruno no tienen cuenta: un botón
   valora por ellos) y las decisiones sobre cuándo se disputa un cierre (un botón hace de equipo).
 - La lectura del primer aviso por el equipo, y la llamada del equipo a quien

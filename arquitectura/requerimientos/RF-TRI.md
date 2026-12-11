@@ -110,8 +110,9 @@ desde la ola 2, cuando llega la emisión electrónica.
 
 **Casos que cubre su prueba:**
 
-- Dado un negocio del Régimen MYPE en la ola 1, cuando intenta vender o abrir
-  caja, entonces el sistema le explica que venderá cuando llegue la emisión
+- Dado un negocio del Régimen MYPE en la ola 1, cuando intenta abrir caja, o
+  vender si no lleva su caja (RF-CAJ-07), entonces el sistema le explica que
+  venderá cuando llegue la emisión
   electrónica y lo deja seguir cargando su catálogo.
 - Dado ese negocio, cuando llega la ola 2, entonces vende sin volver a cargar
   nada.

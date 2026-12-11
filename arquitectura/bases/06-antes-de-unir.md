@@ -79,6 +79,11 @@ fundador.)
 - [ ] ¿Cada prueba nueva que cumple un requerimiento nombra su código? ¿Cubre
       todos sus casos, o la solicitud dice cuáles faltan?
 
+**Skills y herramientas**
+- [ ] ¿Se usaron las skills, los revisores y las herramientas del proyecto que
+      le tocan a este cambio (CLAUDE.md, regla 8)? ¿«Revisión independiente»
+      dice cuáles y qué encontraron?
+
 **Las reglas**
 - [ ] ¿Alguna regla impidió una forma mejor? Entonces esta solicitud propone cambiarla.
 

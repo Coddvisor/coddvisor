@@ -1,31 +1,89 @@
 # RF-CAJ Caja
 
-Cada sol que entra o sale de una caja tiene motivo, responsable y turno.
+Cada sol que entra o sale de una caja tiene motivo y responsable, y turno si
+el negocio lleva su caja. Llevarla es una decisión de cada negocio
+(RF-CAJ-07). (Cambio del 10-dic-2026: antes, todo negocio que vendía abría y
+cerraba su caja.)
 
 Cómo se lee, cómo se cambia y qué es cada parte: `LEEME.md`, en esta carpeta.
 
 ## RF-CAJ-01 Medios de cobro y dónde cae el dinero
 
-Ola: 0
+Ola: 0 y 1
 
-**La regla.** La tienda registra los medios de cobro que usa y dónde cae el
-dinero de cada uno: la caja, una cuenta o un aplicativo.
+**La regla.** Los medios de cobro son datos de cada tienda. El dueño los
+configura en Ajustes, en el panel de reglas (RF-REG-01). Agrega un medio con su
+nombre y elige dónde cae su dinero: la caja, una cuenta o un aplicativo. Dice
+también si pide el número de operación y desde qué monto su cobro queda por
+confirmar (RF-VEN-06). Prende o apaga cada medio y ordena cómo salen al cobrar.
+Al cobrar salen solo los prendidos, en ese orden (RF-VEN-05).
 
-**De fábrica.** El documento no dice con qué medios nace la tienda. Un medio
-nuevo se agrega como dato desde el panel (RF-REG-01).
+El efectivo siempre está. Es el único medio que no se apaga ni se elimina, su
+dinero cae siempre en la caja y es el único que da vuelto: los demás reciben,
+como mucho, lo que falta cobrar. Ningún medio está escrito en el programa: que
+el efectivo no se apague y que dé vuelto son datos suyos, no dependen de su
+nombre.
+
+Dos medios no se llaman igual, sin contar mayúsculas, tildes ni espacios. Un
+medio que ya se usó no se elimina: se apaga. Cada cobro guarda el nombre del
+medio y dónde cayó su dinero, así que renombrar un medio, apagarlo o cambiar
+dónde cae rige para los cobros que empiezan después (RNF-CFG-02): las ventas,
+las cajas y los reportes de antes no cambian. Lo ya cobrado se cuenta y se
+devuelve también por los medios que hoy están apagados.
+
+Los medios como datos son de la ola 0; la pantalla del dueño, el orden al
+cobrar y el vuelto, de la ola 1.
+
+(Cambio del 10-dic-2026: antes, la tienda registraba sus medios y dónde caía
+su dinero, el documento no decía con qué medios nacía, y el dueño podía
+agregar medios, pero no apagarlos ni ordenarlos.)
+
+**De fábrica.** Los medios de fábrica son un dato del país. En el Perú, la
+tienda nace con tres, prendidos y en este orden: efectivo, que cae en la caja;
+Yape y Plin, que caen en la cuenta del dueño, piden el número de operación y
+quedan por confirmar desde S/ 200 (RF-VEN-06). Eso último es de la ola 6: en
+la ola 1, Yape y Plin quedan cobrados al registrar, sin número de operación. La transferencia, la tarjeta u
+otro medio los agrega el dueño. Una plantilla de rubro puede sumar los suyos.
+El orden está propuesto.
 
 **Casos que cubre su prueba:**
 
+- Dado una tienda nueva, entonces tiene efectivo, Yape y Plin prendidos, en
+  ese orden.
 - Dado Yape configurado para caer en la cuenta del dueño, cuando se cobra por
   Yape, entonces ese dinero no suma al efectivo de la caja.
-- Dado un medio nuevo, por ejemplo otra billetera, entonces se agrega como dato
-  desde el panel (RNF-CFG-01).
+- Dado un medio nuevo, «Vales», que cae en la caja, cuando se cobran S/ 30
+  con él, entonces lo esperado en la caja sube S/ 30 (RNF-CFG-01).
+- Dado ventas cobradas con Plin, cuando el dueño apaga Plin, entonces Plin
+  deja de salir al cobrar, y esas ventas lo siguen nombrando en el historial
+  y en los reportes.
+- Dado Plin apagado con una caja abierta que ya cobró S/ 30 por Plin, cuando
+  se cierra, entonces el cierre muestra Plin con S/ 30 esperados.
+- Dado Plin apagado, cuando el dueño lo prende de nuevo, entonces vuelve a
+  salir al cobrar en su lugar.
+- Dado el efectivo, cuando el dueño abre los medios de cobro en Ajustes,
+  entonces no tiene cómo apagarlo, eliminarlo ni cambiar dónde cae su dinero.
+- Dado el efectivo renombrado «Contado», entonces sigue sin poder apagarse:
+  lo decide su dato, no su nombre.
+- Dado ventas por Yape en un turno ya cerrado, cuando el dueño cambia Yape
+  para que caiga en la caja, entonces ese cierre no cambia.
+- Dado que el dueño renombra Plin como «Plin del negocio», entonces las ventas
+  de antes siguen diciendo «Plin».
+- Dado Yape, cuando el dueño agrega otro medio llamado «yape», entonces no se
+  guarda.
+- Dado Plin, que ya se usó, cuando el dueño intenta eliminarlo, entonces el
+  sistema le ofrece apagarlo.
+- Dado que el dueño pone Yape primero, cuando se cobra, entonces Yape sale
+  primero.
+- Dado que el dueño apaga Plin mientras otra caja, sin conexión, cobra con
+  Plin, cuando esa venta sube, entonces queda cobrada con Plin, tal cual.
+- Dado un encargado, entonces ve los medios de cobro, pero no los cambia.
 
 ## RF-CAJ-02 Abrir la caja con su fondo
 
 Ola: 1
 
-**La regla.** En un negocio que usa caja (RF-REG-02), cada caja se abre con su
+**La regla.** En un negocio que lleva la caja (RF-CAJ-07), cada caja se abre con su
 fondo y con un responsable. Nunca hay dos turnos abiertos en la misma caja. Un
 negocio que no usa caja vende sin abrirla, y sabe cuánta plata le quedó con el
 resumen del día (RF-REP-07). (Cambio del 10-dic-2026, decisión de la
@@ -144,6 +202,49 @@ que se está acabando (RF-CAT-11), que el dueño maneja en el panel de reglas
 - Dado un negocio que no controla stock, entonces la tarjeta de lo que se está
   acabando no aparece.
 
+## RF-CAJ-07 Llevar la caja es una decisión de cada negocio
+
+Ola: 1
+
+**La regla.** Abrir la caja con su fondo, anotar sus entradas y salidas y
+cerrarla viendo lo esperado (RF-CAJ-02 a RF-CAJ-06) es llevar la caja. Cada
+negocio decide si la lleva: el dueño la prende o la apaga en Ajustes, en el
+panel de reglas (RF-REG-01), o responde la pregunta de la caja al registrarse
+(RF-REG-02). Apagada, se vende sin abrir la caja y quien vende entra directo a
+vender, a su pantalla de todos los días (RF-CAJ-06). Cada venta, cada cobro y
+cada gasto queda con su fecha, su medio de cobro, su motivo si lo pide y quién
+lo hizo, sin turno. No existen la apertura, el cierre ni la caja en el menú, y
+lo cobrado se ve por día y por medio de cobro en los reportes del día
+(RF-REP-02) y en el resumen del día (RF-REP-07). Prenderla o apagarla rige desde ese momento: lo anterior
+conserva su turno o su falta de turno (RNF-CFG-02). Con una caja abierta no se
+apaga: primero se cierra. (Cambio del 10-dic-2026: antes, todo negocio que
+vendía abría y cerraba su caja.)
+
+**De fábrica.** Apagada: quien vende por primera vez no tiene que abrir nada.
+El dueño la prende en el panel de reglas (RF-REG-01) o al registrarse
+(RF-REG-02). (Cambio del 10-dic-2026, decisión de la fundadora: antes venía
+prendida.)
+
+**Casos que cubre su prueba:**
+
+- Dado un negocio con la caja apagada, cuando vende, entonces la venta se
+  cierra sin pedir abrir la caja y queda sin turno, con su fecha, su medio de
+  cobro y quién la hizo.
+- Dado la caja apagada, entonces no aparecen abrir la caja, cerrarla ni la
+  caja en el menú, y los reportes del día muestran lo cobrado por medio de
+  cobro.
+- Dado una tienda nueva que no respondió la pregunta de la caja, entonces la
+  caja está apagada y puede vender en seguida.
+- Dado la caja apagada, cuando se paga un gasto en efectivo, entonces queda
+  con su motivo y su medio de cobro, sin turno y sin restar de ninguna caja.
+- Dado una caja abierta, cuando el dueño intenta apagar la caja, entonces el
+  sistema le pide cerrarla primero y no la apaga.
+- Dado que el dueño prende la caja a media jornada, cuando se intenta la
+  venta siguiente, entonces se pide abrir la caja con su fondo, y las ventas
+  de antes siguen sin turno.
+- Dado un encargado o un vendedor, entonces ve si la caja está prendida, pero
+  no la prende ni la apaga.
+
 ## RF-CAJ-08 Anotar un gasto
 
 Ola: 1
@@ -157,8 +258,9 @@ ganancia del mes (RF-REP-09). Un gasto anotado no se edita: se anula y se anota
 de nuevo, y los dos quedan registrados. Anotar un gasto funciona sin conexión,
 como vender.
 
-**De fábrica.** Las categorías de fábrica son mercadería, alquiler, luz y
-agua, internet y teléfono, pasajes, sueldos y otros. Son datos del país, no
+**De fábrica.** Las categorías de fábrica son alquiler, luz y agua, internet y
+teléfono, pasajes, bolsas y empaques, sueldos y otros. La mercadería no es un
+gasto: es una compra (RF-CAJ-10). Son datos del país, no
 del programa. El dueño agrega, cambia de nombre o desactiva las suyas en el
 panel de reglas (RF-REG-01). Quién anota gastos sigue los roles (RF-NEG-05).
 
@@ -201,3 +303,43 @@ porque puede no haberse pagado.
   sigue a la vista hasta que lo confirme o lo descarte.
 - Dado un gasto que se repite el 31, cuando el mes tiene 30 días, entonces lo
   recuerda el último día del mes.
+
+## RF-CAJ-10 Anotar una compra
+
+Ola: 1
+
+**La regla.** Una compra de mercadería se anota aparte de los gastos: qué se
+compró, cuántas, cuánto costó en total, a quién, si quiere, y con qué se pagó.
+No es un gasto: la mercadería se convierte en costo recién cuando se vende
+(RF-REP-01), por eso una compra no resta en la ganancia del mes (RF-REP-09).
+Sí es plata que sale, y se resta en el resumen del día (RF-REP-07) del medio
+con que se pagó. Si el negocio controla stock, la compra suma las prendas al
+stock con su costo, y es el ingreso de mercadería (RF-CAT-09). Si lleva costo y
+ganancia sin controlar stock, el costo por unidad de la compra pasa a ser el
+costo vigente de esa prenda. Si no lleva ninguna de las dos, la compra queda
+anotada con su monto y no cambia nada más. Una compra anotada no se edita: se
+anula y se anota de nuevo. Los reportes muestran las compras en su propia
+pestaña, aparte de los gastos. Pagada en efectivo con la caja abierta, sale
+de esa caja (RF-CAJ-03).
+
+**De fábrica.** Nada: es igual en toda tienda. Quién anota compras sigue los
+roles (RF-NEG-05).
+
+**Casos que cubre su prueba:**
+
+- Dado una compra de 30 polos por S/ 450 pagada en efectivo, entonces el
+  resumen del día resta S/ 450 del efectivo, y la ganancia del mes no la
+  resta.
+- Dado un negocio que controla stock, cuando anota esa compra, entonces el
+  polo suma 30 al stock con un costo de S/ 15.0000 por unidad (RF-CAT-09).
+- Dado un negocio que lleva costo y ganancia sin controlar stock, cuando anota
+  esa compra, entonces el costo vigente del polo pasa a ser S/ 15.00, y la
+  siguiente venta lo congela.
+- Dado un negocio que no controla stock ni lleva costo, cuando anota la
+  compra, entonces queda con su monto y su medio, y nada más cambia.
+- Dado una compra anotada por error, cuando se anula, entonces deja de restar
+  y, si había sumado stock, un movimiento la descuenta, con autor y motivo.
+- Dado el mes, entonces la pestaña de compras de los reportes muestra lo
+  comprado, aparte de los gastos.
+- Dado una compra anotada sin conexión en un negocio que no controla stock,
+  entonces sube una sola vez cuando vuelve la red (RNF-DIS-02).

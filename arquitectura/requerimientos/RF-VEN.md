@@ -12,8 +12,8 @@ Ola: 1
 
 **La regla.** En el mostrador se arma una venta con una o varias prendas y se
 cierra. Cuánto tiempo y cuántos toques toma lo dice RNF-REN-01. La venta mueve
-el stock solo si el negocio lo controla, y la caja solo si la usa
-(RF-REG-02). (Cambio del 10-dic-2026, decisión de la fundadora: antes, toda
+el stock solo si el negocio lo controla (RF-REG-02), y la caja solo si la
+lleva (RF-CAJ-07). (Cambio del 10-dic-2026, decisión de la fundadora: antes, toda
 venta movía stock y caja.)
 
 **De fábrica.** Nada: es igual en toda tienda.
@@ -114,11 +114,18 @@ autoriza está apagado. Dejar saldo por cobrar sigue sin pedir permiso
 
 Ola: 1
 
-**La regla.** Una venta se cobra con uno o varios medios: efectivo, billetera
-(Yape o Plin), tarjeta o transferencia. El sistema los registra todos y no se
-conecta con ninguno.
+**La regla.** Una venta se cobra con uno o varios de los medios que la tienda
+tiene prendidos (RF-CAJ-01), por ejemplo efectivo, una billetera, tarjeta o
+transferencia. Al cobrar salen solo esos, en el orden que eligió el dueño, y el
+primero sale elegido: cambiarlo es un toque (EX-09). Si solo queda un medio
+prendido, se cobra con él sin elegir. Solo el medio que da vuelto, el
+efectivo, recibe más de lo que falta cobrar. El sistema los registra todos y
+no se conecta con ninguno. (Cambio del 10-dic-2026: antes, la regla nombraba
+una lista fija de medios y no decía en qué orden salían.)
 
-**De fábrica.** Nada: es igual en toda tienda.
+**De fábrica.** Los medios de fábrica de RF-CAJ-01, prendidos y en su orden:
+efectivo, Yape y Plin. El dueño los cambia en el panel de reglas (RF-REG-01).
+(Cambio del 10-dic-2026: antes, «Nada: es igual en toda tienda».)
 
 **Casos que cubre su prueba:**
 
@@ -126,17 +133,29 @@ conecta con ninguno.
   entonces la venta queda cobrada y cada medio cae donde corresponde
   (RF-CAJ-01).
 - Dado S/ 200 en efectivo para una venta de S/ 120, entonces el sistema muestra
-  un vuelto de S/ 80 y a lo cobrado en efectivo, y a la caja si la usa, entran
-  solo S/ 120.
+  un vuelto de S/ 80 y a la caja entran solo S/ 120.
+- Dado una venta de S/ 120, cuando se anotan S/ 150 por Yape, entonces el
+  sistema no lo acepta, porque Yape no da vuelto.
+- Dado una tienda que no lleva su caja (RF-CAJ-07), cuando se cobran S/ 200 en
+  efectivo por una venta de S/ 120, entonces el vuelto es S/ 80 y la venta
+  queda sin turno.
+- Dado los medios de fábrica, cuando se cobra, entonces el efectivo sale
+  elegido.
 - Dado medios que suman menos que el total, entonces la venta no se cierra como
   cobrada, salvo que quede un saldo por cobrar (RF-VEN-07).
+- Dado que el dueño apagó Plin, cuando se cobra, entonces Plin no sale entre
+  los medios.
+- Dado que el dueño apagó Yape y Plin y solo queda el efectivo, cuando se
+  cobra, entonces el cobro va en efectivo sin pedir que se elija el medio.
 
 ## RF-VEN-06 Estado del cobro por billetera o transferencia
 
 Ola: 6
 
-**La regla.** Un cobro por billetera o transferencia queda «cobrado al
-registrar» o «por confirmar», según su monto. Un número de operación no se puede
+**La regla.** Un cobro por un medio que pide el número de operación (una
+billetera o una transferencia, RF-CAJ-01) queda «cobrado al registrar» o «por
+confirmar», según su monto. (Cambio del 10-dic-2026: antes, la regla hablaba
+de billetera o transferencia, sin decir que es un dato de cada medio.) Un número de operación no se puede
 usar dos veces, y los cobros se cuadran cada día. Sin internet, cada caja solo
 conoce los números que anotó ella: si dos cajas anotan el mismo número sin
 conexión, el sistema lo detecta cuando vuelve la red y manda ese cobro a «Por
@@ -144,9 +163,10 @@ resolver» para que el encargado lo revise. En la ola 1, un cobro por billetera
 o transferencia queda cobrado al registrar, sin número de operación. (Cambio
 del 10-dic-2026, decisión de la fundadora: antes era de la ola 1.)
 
-**De fábrica.** Un cobro por Yape de menos de S/ 200 queda cobrado al registrar,
-y uno de S/ 200 o más, por confirmar. El monto es un dato de cada medio de
-cobro: el dueño lo cambia en el panel de reglas (RF-REG-01).
+**De fábrica.** Un cobro por Yape o por Plin de menos de S/ 200 queda cobrado
+al registrar, y uno de S/ 200 o más, por confirmar. El monto es un dato de
+cada medio de cobro: el dueño lo cambia en el panel de reglas (RF-REG-01).
+(Cambio del 10-dic-2026: antes, solo Yape tenía monto.)
 
 **Casos que cubre su prueba:**
 

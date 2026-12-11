@@ -7,7 +7,7 @@
 (function () {
   'use strict';
   var D = window.TALENTO_DATOS;
-  var CLAVE = 'coddvisor-talento-prototipo-v11'; // v11: primer día y semana, Entrega 1: lo acordado, la víspera, la mañana y la llegada (6-dic-2026). v10: Su próximo paso, la libreta del negocio, ¿Qué busca hoy?, primer día y Mi camino (6-dic-2026). v9: las palabras del 6-dic-2026: todo «no» lleva motivo y paso, «Llegué y no me recibieron», la asistencia con espejo y el periodo de prueba. v8: postular con criterio, los tres toques, la cita, los sellos y Mi gente (5-dic-2026). v7: el celular se confirma por WhatsApp, sin entrar por correo ni cotejar el nombre de un RUC 10 (1-dic-2026). v6: planes con derechos, pagos con estados y datos más grandes (1-dic-2026). v5: la campana de avisos, por la página y por correo (30-nov-2026). v4: valoración de quien trabajó con un negocio (30-nov-2026). v3: mapa con zona aproximada, tipo de local y cargos (30-nov-2026). v2: verificación del negocio, lugar y opciones del aviso (28-nov-2026)
+  var CLAVE = 'coddvisor-talento-prototipo-v13'; // v13: la Ficha RUC es obligatoria, con un mes de plazo; al vencer, los avisos se pausan (10-dic-2026). v12: las pruebas que suben de nivel: Ficha RUC, firma con DNI electrónico y señales sin RUC (10-dic-2026). v11: primer día y semana, Entrega 1: lo acordado, la víspera, la mañana y la llegada (6-dic-2026). v10: Su próximo paso, la libreta del negocio, ¿Qué busca hoy?, primer día y Mi camino (6-dic-2026). v9: las palabras del 6-dic-2026: todo «no» lleva motivo y paso, «Llegué y no me recibieron», la asistencia con espejo y el periodo de prueba. v8: postular con criterio, los tres toques, la cita, los sellos y Mi gente (5-dic-2026). v7: el celular se confirma por WhatsApp, sin entrar por correo ni cotejar el nombre de un RUC 10 (1-dic-2026). v6: planes con derechos, pagos con estados y datos más grandes (1-dic-2026). v5: la campana de avisos, por la página y por correo (30-nov-2026). v4: valoración de quien trabajó con un negocio (30-nov-2026). v3: mapa con zona aproximada, tipo de local y cargos (30-nov-2026). v2: verificación del negocio, lugar y opciones del aviso (28-nov-2026)
   var DIA_MS = 86400000;
   var PS = D.proximoPaso.primeraSemana; // primer día y semana (6-dic-2026)
 
@@ -57,9 +57,9 @@
       // Direcciones y RUC inventados.
       empresas: [
         empresa('e1', 'c-emp', 'Panadería Trigo Dorado', 'Panadería', 'Los Olivos', 'Av. Los Trigales 245', 'Frente al parque Las Flores', porRuc('20609182734', 'Rosa Huamán Quispe', 'Titular o dueño', 60), 'Panadería de barrio con veinte años en la zona. Hacemos pan, tortas y bocaditos.', { total: 38, respondidas: 36, dias: 2 }),
-        empresa('e2', null, 'Ferretería El Tornillo Feliz', 'Ferretería', 'Comas', 'Av. Los Metales 1180', 'A media cuadra del mercado', porRuc('20608456121', 'Julio Paredes Soto', 'Gerente general', 90), 'Ferretería familiar: materiales, herramientas y consejo.', { total: 22, respondidas: 19, dias: 3 }),
+        empresa('e2', null, 'Ferretería El Tornillo Feliz', 'Ferretería', 'Comas', 'Av. Los Metales 1180', 'A media cuadra del mercado', porRuc('20608456121', 'Julio Paredes Soto', 'Gerente general', 90, { ficha: 80, firma: 80 }), 'Ferretería familiar: materiales, herramientas y consejo.', { total: 22, respondidas: 19, dias: 3 }),
         empresa('e3', null, 'Pollería La Brasa de Oro', 'Restaurante o pollería', 'San Juan de Lurigancho', 'Jr. Las Brasas 312', 'Paradero 8', porRevision('Martín Salas Vega', 20), 'Pollería con reparto en la zona.', { total: 6, respondidas: 2, dias: 8 }),
-        empresa('e4', null, 'Minimarket Don Pancho', 'Bodega o minimarket', 'Santiago de Surco', 'Calle Los Olivares 456', 'Esquina con la avenida principal', porRuc('20607334197', 'Francisco Ríos León', 'Titular o dueño', 120), 'Minimarket abierto todos los días.', { total: 30, respondidas: 29, dias: 1 }),
+        empresa('e4', null, 'Minimarket Don Pancho', 'Bodega o minimarket', 'Santiago de Surco', 'Calle Los Olivares 456', 'Esquina con la avenida principal', porRuc('20607334197', 'Francisco Ríos León', 'Titular o dueño', 120, { ficha: 110 }), 'Minimarket abierto todos los días.', { total: 30, respondidas: 29, dias: 1 }),
         empresa('e5', null, 'Restaurante Sabores del Norte', 'Restaurante o pollería', 'Cercado de Lima', 'Jr. Los Algarrobos 789', 'Segundo piso', porRuc('20606225874', 'Elena Castro Díaz', 'Administrador', 45), 'Comida norteña para el almuerzo.', { total: 15, respondidas: 12, dias: 4 }),
         empresa('e6', null, 'Lavandería Burbujas', 'Lavandería', 'Miraflores', 'Calle Las Burbujas 150', 'Al lado de la farmacia', porRevision('Sofía Mendoza Ruiz', 8), 'Lavado y planchado al peso.', { total: 0, respondidas: 0, dias: 0 }),
       ],
@@ -74,6 +74,9 @@
       correlativos: { boleta: 0, factura: 0 }, // el número del último comprobante de ejemplo de cada serie
       suscripciones: [], // libro: cada plan pagado, con su desde y su hasta; nunca se borra
       alertas: [{ postulanteId: 'p-demo', oficio: 'panaderia', canal: 'pagina' }],
+      // Desde cuándo la Ficha RUC es obligatoria. Quien ya estaba verificado cuenta su plazo desde aquí. En el
+      // prototipo, unos días antes de hoy, para ver el plazo corriendo; en el sistema real, la fecha de la regla.
+      fichaRucObligatoriaDesde: h - 5,
       leidos: {},   // por cuenta: las claves de los avisos que ya abrió
       canales: {},  // por cuenta: si quiere el correo y a qué dirección
     };
@@ -102,14 +105,20 @@
     // Cada negocio de ejemplo confirmó un celular inventado por WhatsApp. El contador vive en la
     // función porque los negocios se arman antes de que se lea cualquier «var» de aquí abajo.
     function celularDeEjemplo() { celularDeEjemplo.n = (celularDeEjemplo.n || 0) + 1; return '9870000' + ('0' + celularDeEjemplo.n).slice(-2); }
-    function porRuc(ruc, nombre, cargo, haceDias) {
+    // «pruebas»: las que suben de nivel, con los días desde que llegaron. Nunca guardan el DNI ni el PDF.
+    function porRuc(ruc, nombre, cargo, haceDias, pruebas) {
       var p = D.padronDePrueba.filter(function (x) { return x.ruc === ruc; })[0];
-      return { camino: 'ruc', estado: 'verificada', ruc: ruc, razon: p.razon, estadoSunat: p.estado, condicionSunat: p.condicion, nombre: nombre, cargo: cargo,
+      var v = { camino: 'ruc', estado: 'verificada', ruc: ruc, razon: p.razon, estadoSunat: p.estado, condicionSunat: p.condicion, nombre: nombre, cargo: cargo,
         celular: celularDeEjemplo(), celularConfirmado: true, celularPor: 'whatsapp', enviada: h - haceDias, revisada: h - haceDias, como: 'padron', nota: null };
+      if (pruebas && pruebas.ficha != null) v.fichaRuc = { recibida: h - pruebas.ficha };
+      if (pruebas && pruebas.firma != null) v.firmaDnie = { fecha: h - pruebas.firma, como: 'representante' };
+      return v;
     }
+    // Sin RUC, el equipo aprobó con dos señales: un pago desde la billetera del dueño y una llamada.
     function porRevision(nombre, haceDias) {
       return { camino: 'sinRuc', estado: 'verificada', ruc: null, nombre: nombre, cargo: 'Titular o dueño',
-        celular: celularDeEjemplo(), celularConfirmado: true, celularPor: 'whatsapp', enviada: h - haceDias - 1, revisada: h - haceDias, nota: null };
+        celular: celularDeEjemplo(), celularConfirmado: true, celularPor: 'whatsapp', enviada: h - haceDias - 1, revisada: h - haceDias, nota: null,
+        senales: { pago: h - haceDias - 1, llamada: h - haceDias } };
     }
     av('a1', 'e1', 'panaderia', 'Ayudante de panadería (turno de madrugada)', { tipo: 'rango', min: 1250, max: 1450, periodo: 'mes' }, 'Tiempo completo', 'Los Olivos', 2, 4, { sinExperiencia: true,
       opciones: [op1('o1', 'oficio', 'Tiempo completo', { tipo: 'rango', min: 1250, max: 1450, periodo: 'mes' }, 2), op1('o2', 'oficio', 'Fines de semana', { tipo: 'fijo', min: 60, max: 60, periodo: 'dia' }, 1)] });
@@ -557,6 +566,28 @@
   // ---------- La verificación del negocio ----------
   function verificada(e) { return !!(e && e.verificacion && e.verificacion.estado === 'verificada'); }
   function conRuc(e) { return verificada(e) && e.verificacion.camino === 'ruc'; }
+  // El plazo de la Ficha RUC obligatoria: null si no aplica (sin RUC, ya la envió o no es obligatoria). Corre desde
+  // que verificó o desde que empezó la regla, lo que pase después (10-dic-2026).
+  function plazoFichaRuc(e) {
+    var F = D.verificacion.pruebas.fichaRuc;
+    if (!F.obligatoria || !conRuc(e) || e.verificacion.fichaRuc) return null;
+    var v = e.verificacion, base = Math.max(v.revisada != null ? v.revisada : v.enviada, estado.fichaRucObligatoriaDesde || 0);
+    var vence = base + F.diasDePlazo;
+    return { vence: vence, quedan: vence - estado.hoy, vencido: vence <= estado.hoy };
+  }
+  function fichaRucVencida(e) { var p = plazoFichaRuc(e); return !!(p && p.vencido); }
+  // Publicar, renovar y corregir piden un negocio verificado y, con RUC, la Ficha a tiempo.
+  function puedePublicar(e) { return verificada(e) && !fichaRucVencida(e); }
+  // Al llegar la Ficha, sus avisos pausados vuelven. Los que vencieron mientras tanto quedan vencidos.
+  function reanudarAvisos(e) {
+    var h = estado.hoy;
+    estado.avisos.forEach(function (a) {
+      if (a.empresaId !== e.id || a.estado !== 'pausado') return;
+      if (a.vence <= h) { a.estado = 'vencido'; a.historial.push({ fecha: a.vence, texto: 'Venció' }); return; }
+      a.estado = 'activo'; a.pausadoEl = null;
+      a.historial.push({ fecha: h, texto: 'Volvió: llegó la Ficha RUC' });
+    });
+  }
   function enRevision(e) { return !!(e && e.verificacion && e.verificacion.estado === 'en_revision'); }
   // Lo que diría SUNAT de un RUC. En el prototipo, del padrón de prueba; un RUC con forma
   // válida que no está en él se toma como activo y habido.
@@ -1972,9 +2003,15 @@
   function aplicarReglas() {
     var h = estado.hoy;
     estado.avisos.forEach(function (a) {
-      if (a.estado === 'activo' && a.vence <= h) {
+      if ((a.estado === 'activo' || a.estado === 'pausado') && a.vence <= h) {
         a.estado = 'vencido';
         a.historial.push({ fecha: a.vence, texto: 'Venció' });
+      }
+      // Pasó el plazo de la Ficha RUC: el aviso se pausa. Nadie lo ve ni postula; quien ya postuló sigue
+      // esperando, y el negocio puede responderle.
+      if (a.estado === 'activo' && fichaRucVencida(empresa_(a.empresaId))) {
+        a.estado = 'pausado'; a.pausadoEl = h;
+        a.historial.push({ fecha: h, texto: 'Pausado: falta la Ficha RUC' });
       }
       // Lo cerrado para corregir que no se publicó en su plazo queda cerrado desde ese día. A quien esperaba no se
       // le escribe: su postulación ya se lee cerrada (lecturaDe).
@@ -2558,6 +2595,7 @@
   window.TalentoAlmacen = {
     leer: leer, guardar: guardar, cambiar: cambiar, deshacer: deshacer, reiniciar: reiniciar,
     get estado() { return estado; }, nuevoId: nuevoId, aplicarReglas: aplicarReglas,
+    plazoFichaRuc: plazoFichaRuc, fichaRucVencida: fichaRucVencida, puedePublicar: puedePublicar, reanudarAvisos: reanudarAvisos,
     moverEtapa: moverEtapa, agregarMensaje: agregarMensaje,
     aviso: aviso, empresa: empresa_, postulante: postulante, postulacion: postulacion, cuenta: cuenta,
     postulanteDeCuenta: postulanteDeCuenta, empresaDeCuenta: empresaDeCuenta, mensajesDe: mensajesDe,

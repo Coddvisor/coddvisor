@@ -759,7 +759,7 @@
   "c-emp /empresa": {
     "acciones": ["llamar-mi-gente","renovar"],
     "formularios": [],
-    "enlaces": ["#/empresa/aviso/:id","#/empresa/avisos","#/empresa/planes","#/empresa/postulante/:id","#/empresa/postulantes","#/empresa/publicar"]
+    "enlaces": ["#/empresa/aviso/:id","#/empresa/avisos","#/empresa/datos","#/empresa/planes","#/empresa/postulante/:id","#/empresa/postulantes","#/empresa/publicar"]
   },
   "c-emp /empresa/avisos": {
     "acciones": ["cerrar-aviso","compartir"],
@@ -773,7 +773,7 @@
     "enlaces": ["#/empresa","#/empresa/aviso/:id?col","#/empresa/planes","#/empresa/postulante/:id"]
   },
   "c-emp /empresa/datos": {
-    "acciones": ["cambiar-celular"],
+    "acciones": ["cambiar-celular","ficha-llego","ficha-otra"],
     "formularios": ["compromisos","empresa"],
     "enlaces": ["#/aviso/:id"]
   },
@@ -1339,7 +1339,7 @@
     "enlaces": ["#/empresa","#/empresa/aviso/:id?col","#/empresa/postulante/:id"]
   },
   "c-emp4 /empresa/datos": {
-    "acciones": ["cambiar-celular"],
+    "acciones": ["cambiar-celular","firma-ok","firma-otra"],
     "formularios": ["compromisos","empresa"],
     "enlaces": ["#/aviso/:id"]
   },
@@ -1542,7 +1542,7 @@
   "c-emp5 /empresa": {
     "acciones": ["renovar"],
     "formularios": [],
-    "enlaces": ["#/empresa/aviso/:id","#/empresa/avisos","#/empresa/planes","#/empresa/postulantes","#/empresa/publicar"]
+    "enlaces": ["#/empresa/aviso/:id","#/empresa/avisos","#/empresa/datos","#/empresa/planes","#/empresa/postulantes","#/empresa/publicar"]
   },
   "c-emp5 /empresa/avisos": {
     "acciones": ["cerrar-aviso","compartir"],
@@ -1556,7 +1556,7 @@
     "enlaces": ["#/empresa","#/empresa/aviso/:id?col","#/empresa/planes","#/empresa/postulante/:id"]
   },
   "c-emp5 /empresa/datos": {
-    "acciones": ["cambiar-celular"],
+    "acciones": ["cambiar-celular","ficha-llego","ficha-otra"],
     "formularios": ["compromisos","empresa"],
     "enlaces": ["#/aviso/:id"]
   },
