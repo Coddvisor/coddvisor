@@ -1,7 +1,8 @@
 /* Coddvisor, maqueta del Básico sin RUC, versión amigable: lo que cambia del aspecto.
    Se carga después de ../basico/nucleo.js y antes de C.arrancar(). No cambia
    ningún dato ni ninguna regla. Pone:
-   - el color de la marca de cada ícono, por la sección que nombra, como acento;
+   - el color de la marca de cada ícono, por la sección que nombra, como acento,
+     y la ilustración de cada sección junto al título y en las pantallas vacías;
    - la baldosa de la sección junto al título;
    - el gato guía, plano y con movimientos suaves, y su nota: qué es la
      pantalla, para qué le sirve y cómo se usa,
@@ -228,39 +229,6 @@
       void g.getBoundingClientRect();
       g.classList.add('gato--feliz');
       setTimeout(() => g.classList.remove('gato--feliz'), 1600);
-    });
-  }
-
-  // ---------- Los íconos planos del mercado ----------
-  // Una sola receta: dos tintas planas, el color vivo de la sección y el
-  // cobalto de Coddvisor para los detalles, sin sombras ni brillos. Van donde
-  // el ícono es protagonista; en botones y avisos sigue el ícono de línea.
-  const V = 'var(--i-base)';
-  const K = 'var(--i-tinta)';
-  const W = 'var(--i-luz)';
-  const moneda = (signo) => `<circle cx="24" cy="24" r="17" fill="${V}"/><circle cx="24" cy="24" r="11" fill="none" stroke="${K}" stroke-width="2.5" stroke-dasharray="3 3.2"/>${signo === '+' ? `<rect x="22.25" y="16" width="3.5" height="16" rx="1.75" fill="${K}"/>` : ''}<rect x="16" y="22.25" width="16" height="3.5" rx="1.75" fill="${K}"/>`;
-  const PLANOS = {
-    'shopping-cart': `<path d="M6 9h5l4.6 22h21" fill="none" stroke="${K}" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/><path d="M14 14h28l-3.5 12.8a3 3 0 0 1-2.9 2.2H17.2z" fill="${V}"/><path d="M21 19v6M28 19v6M35 19v6" stroke="${K}" stroke-width="2.5" stroke-linecap="round"/><circle cx="19" cy="38.5" r="3.5" fill="${K}"/><circle cx="33" cy="38.5" r="3.5" fill="${K}"/>`,
-    receipt: `<path d="M11 6h26v36l-4.3-3-4.4 3-4.3-3-4.4 3-4.3-3-4.3 3z" fill="${V}"/><path d="M17 14h14M17 21h10M17 28h12" stroke="${K}" stroke-width="3" stroke-linecap="round"/>`,
-    wallet: `<rect x="13" y="6" width="22" height="11" rx="2.5" fill="${K}"/><rect x="16.5" y="9.5" width="15" height="4" rx="1.2" fill="${W}"/><path d="M8 19h32l2.5 13H5.5z" fill="${V}"/><circle cx="15" cy="25" r="1.8" fill="${K}"/><circle cx="22" cy="25" r="1.8" fill="${K}"/><circle cx="29" cy="25" r="1.8" fill="${K}"/><rect x="4" y="32" width="40" height="10" rx="2.5" fill="${K}"/><rect x="18" y="35.8" width="12" height="2.6" rx="1.3" fill="${W}"/>`,
-    'shopping-bag': `<path d="M17 15v-3a7 7 0 0 1 14 0v3" fill="none" stroke="${K}" stroke-width="3.5" stroke-linecap="round"/><path d="M9 15h28l-1.8 25.2A3 3 0 0 1 32.2 43H13.8a3 3 0 0 1-3-2.8z" fill="${V}"/><circle cx="35" cy="34" r="8.5" fill="${K}"/><rect x="30.5" y="32.6" width="9" height="2.8" rx="1.4" fill="${W}"/>`,
-    package: `<path d="M8 15 24 8l16 7v19l-16 7-16-7z" fill="${V}"/><path d="M8 15l16 7 16-7M24 22v19" fill="none" stroke="${K}" stroke-width="3" stroke-linejoin="round"/><path d="M16 11.5l16 7v6" fill="none" stroke="${K}" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>`,
-    chart: `<rect x="7" y="25" width="8" height="15" rx="2" fill="${V}"/><rect x="20" y="18" width="8" height="22" rx="2" fill="${V}"/><rect x="33" y="11" width="8" height="29" rx="2" fill="${V}"/><path d="M8 19l12-7 8 4 13-9" fill="none" stroke="${K}" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><circle cx="41" cy="7" r="3" fill="${K}"/>`,
-    settings: `<rect x="6" y="12" width="36" height="4" rx="2" fill="${K}"/><rect x="6" y="31" width="36" height="4" rx="2" fill="${K}"/><circle cx="17" cy="14" r="6.5" fill="${V}" stroke="${K}" stroke-width="3"/><circle cx="31" cy="33" r="6.5" fill="${V}" stroke="${K}" stroke-width="3"/>`,
-    menu: `<circle cx="11" cy="24" r="5" fill="${V}"/><circle cx="24" cy="24" r="5" fill="${K}"/><circle cx="37" cy="24" r="5" fill="${V}"/>`,
-    banknote: `<rect x="4" y="12" width="40" height="24" rx="3.5" fill="${V}"/><circle cx="24" cy="24" r="6" fill="${K}"/><path d="M9 17h4M35 31h4" stroke="${K}" stroke-width="3" stroke-linecap="round"/>`,
-    smartphone: `<rect x="13" y="4" width="22" height="40" rx="5" fill="${K}"/><rect x="16" y="9" width="16" height="26" rx="2" fill="${V}"/><path d="M19.5 22l3.2 3.2 6-6.4" fill="none" stroke="${K}" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>`,
-    landmark: `<path d="M24 5l19 10H5z" fill="${V}"/><rect x="9" y="18" width="5" height="16" rx="1.5" fill="${K}"/><rect x="21.5" y="18" width="5" height="16" rx="1.5" fill="${K}"/><rect x="34" y="18" width="5" height="16" rx="1.5" fill="${K}"/><rect x="5" y="36" width="38" height="6" rx="2" fill="${V}"/>`,
-    'arrow-down-left': moneda('+'),
-    'arrow-up-right': moneda('-'),
-  };
-  const DONDE = '.lateral__item > svg.ic, .barra__item > svg.ic, .seccion-ico > svg.ic, .fila__ico > svg.ic, .vacio > svg.ic, .lista-mas .fila > svg.ic:first-child';
-  function aplanar(raiz) {
-    if (document.documentElement.dataset.iconos !== 'planos') return;
-    raiz.querySelectorAll(DONDE).forEach((svg) => {
-      const n = svg.dataset.ic;
-      if (svg.classList.contains('ic--plano') || !PLANOS[n]) return;
-      svg.outerHTML = `<svg class="ic ic--plano" viewBox="0 0 48 48" data-ic="${n}" data-color="${COLOR[n] || 'cobalto'}" aria-hidden="true">${PLANOS[n]}</svg>`;
     });
   }
 
@@ -509,37 +477,11 @@
     const base = `#${(location.hash || '#vender').slice(1).split('/')[0]}`;
     document.documentElement.dataset.seccion = COLOR[SECCION[base]] || 'cobalto';
   }
-  const DISENOS = [
-    ['oa', 'Original amigable'],
-    ['0', 'Sobrio'],
-    ['4', 'Mercado de colores (el 4)'],
-    ['ma', 'Mercado A: Toldo a rayas'],
-    ['mb', 'Mercado B: Cajones del puesto'],
-    ['mc', 'Mercado C: Letrero del barrio'],
-    ['md', 'Mercado D: Calle de puestos'],
-  ];
-
-  const LLAVE_DISENO = 'coddvisor-basico-amigable-diseno';
-  function elegirDiseno(n) {
-    if (!DISENOS.some(([v]) => v === n)) n = 'oa';
-    const antes = document.documentElement.dataset.iconos;
-    document.documentElement.dataset.propuesta = n;
-    // Los mercados nuevos usan los íconos planos; los demás, los de línea.
-    document.documentElement.dataset.iconos = n.startsWith('m') ? 'planos' : 'linea';
-    try { localStorage.setItem(LLAVE_DISENO, n); } catch { /* sin almacén */ }
-    if (antes) C.repintar();
-    return n;
-  }
-  function selectorDeDiseno() {
-    let n = 'oa';
-    try { n = localStorage.getItem(LLAVE_DISENO) || 'oa'; } catch { /* sin almacén */ }
-    n = elegirDiseno(n);
-    const acciones = document.querySelector('.prueba__acciones');
-    const l = document.createElement('label');
-    l.className = 'prueba__diseno';
-    l.innerHTML = `<span>Diseño</span><select>${DISENOS.map(([v, t]) => `<option value="${v}" ${v === n ? 'selected' : ''}>${t}</option>`).join('')}</select>`;
-    l.querySelector('select').onchange = (e) => { elegirDiseno(e.target.value); sonar('toque'); };
-    acciones.insertBefore(l, acciones.firstChild);
+  // El diseño de esta maqueta: «Original amigable». (Cambio del 11-dic-2026:
+  // antes había un selector con el sobrio, el 4 y cuatro mercados; están en el
+  // historial, commit 6db31040.)
+  function ponerDiseno() {
+    document.documentElement.dataset.propuesta = 'oa';
   }
 
   const arrancar = C.arrancar;
@@ -547,10 +489,7 @@
     arrancar();
     document.querySelector('.prueba__marca').textContent = 'Maqueta del Básico sin RUC, versión amigable';
     botonSonido();
-    selectorDeDiseno();
-    const marco = document.querySelector('#marco');
-    new MutationObserver(() => aplanar(marco)).observe(marco, { childList: true, subtree: true });
-    aplanar(marco);
+    ponerDiseno();
     marcarSeccion();
     window.addEventListener('hashchange', marcarSeccion);
     oirErrores(document.querySelector('#marco'));

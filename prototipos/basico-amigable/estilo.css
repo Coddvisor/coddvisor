@@ -106,8 +106,6 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .prueba .segmento button { color: var(--palette-white); }
 .prueba .segmento button[aria-pressed="true"] { background: var(--palette-white); color: var(--palette-cobalt); box-shadow: none; }
 .prueba .btn { --b-fondo: var(--palette-ice); --b-tinta: var(--palette-royal-blue); }
-.prueba__diseno { display: inline-flex; align-items: center; gap: var(--space-2); }
-.prueba__diseno select { height: var(--size-control-sm); padding: 0 var(--space-2); border-radius: var(--radius-button); border: 1px solid var(--palette-night-700); background: var(--palette-night-800); color: var(--palette-white); }
 
 /* ---------- El marco: computadora o celular ---------- */
 #escenario { flex: 1; min-height: 0; display: flex; justify-content: center; }
@@ -405,16 +403,6 @@ button, input, select, textarea { font: inherit; color: inherit; }
   .gato__cola, .gato__pupilas, .gato__ojos, .gato--feliz .gato__cuerpo { animation: none; }
   .nota:hover .gato__cuerpo { transform: none; }
 }
-
-/* ---------- Los íconos planos: el color vivo de la sección y el cobalto ---------- */
-.ic--plano { stroke: none; --i-base: var(--palette-sky-light); --i-tinta: var(--palette-cobalt); --i-luz: var(--palette-white); }
-.ic--plano[data-color="ambar"] { --i-base: var(--palette-amber); }
-.ic--plano[data-color="verde"] { --i-base: var(--palette-green-300); }
-.ic--plano[data-color="azul"] { --i-base: var(--palette-royal-blue); --i-tinta: var(--palette-night-50); }
-.ic--plano[data-color="celeste"] { --i-base: var(--palette-sky); }
-.ic--plano[data-color="rojo"] { --i-base: var(--palette-red-200); }
-.ic--plano[data-color="amarillo"] { --i-base: var(--palette-yellow-200); }
-.ic--plano[data-color="cobalto"] { --i-base: var(--palette-sky-light); }
 
 /* ---------- Movimientos: pocos, cortos y con una sola curva ---------- */
 .contenido[data-entrada] .pagina > * { animation: aparece var(--duration-panel-open) var(--ease-ui) backwards; }

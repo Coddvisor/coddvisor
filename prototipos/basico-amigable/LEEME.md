@@ -60,44 +60,16 @@ Lo pulcro de la maqueta original (blanco, bordes finos, Geist, un solo botón
   elegida pintada con ese color.
 - **El gato guía,** chico, en la nota de ayuda.
 
-## Los mercados (11-dic-2026)
-
-En la franja de arriba, «Diseño» cambia entre el sobrio, el 4 («Mercado de
-colores», el que gustó de las ocho primeras) y cuatro mercados que salen de
-él. Las otras siete primeras están en el historial (commit d213b90e).
-
-Lo común a los cuatro mercados:
-
-- **Títulos y cifras en Space Grotesk,** la letra de la marca.
-- **Íconos planos de dos tintas:** el color vivo de la sección y el cobalto de
-  Coddvisor para los detalles, sin sombras ni brillos.
-- **El gato guía,** plano y en vectores (menos de 1 KB), sacado del isotipo:
-  parpadea, mira de lado a lado, mueve la cola, inclina la cabeza al pasar el
-  puntero por su globo, asoma en el paso que sigue de los primeros pasos y se
-  alegra (ojos felices y un brinco) cuando la caja cuadra o se terminan los
-  primeros pasos. Habla desde un globo de diálogo. Con «reducir movimiento» se
-  queda quieto.
-- **El color de la sección siempre a la vista** en el menú y en el título.
-
-Los cuatro, cada uno con su idea y lo propio:
-
-- **A. Toldo a rayas:** arriba de cada pantalla, el toldo a rayas del color de
-  la sección, con ondas; debajo, todo blanco y ordenado.
-- **B. Cajones del puesto:** la pantalla entera toma el color claro de su
-  sección; las tarjetas son cajones blancos con su canto de color.
-- **C. Letrero del barrio:** el título va en un letrero cobalto colgado de dos
-  cuerdas ámbar, con la baldosa de la sección.
-- **D. Calle de puestos:** el menú es la calle, cada sección con su color
-  siempre visible; la pantalla abierta lleva su toldo con ondas.
-
-Valen para el modo claro; en el oscuro manda el diseño sobrio. La elegida se
-recuerda en el navegador.
+Antes había un selector «Diseño» con el sobrio, el 4 («Mercado de colores») y
+cuatro mercados con íconos planos para comparar. Se quitaron el 11-dic-2026:
+están en el historial (commit 6db31040), y las ocho primeras propuestas, en
+el commit d213b90e.
 
 ## Sus archivos
 
-Son propios `estilo.css` (el aspecto sobrio), `propuestas.css` (el 4 y los cuatro mercados) y `tema.js` (el color de cada
-ícono, los íconos planos, el gato guía, la baldosa del título, la nota, los primeros pasos, el resumen del
-cierre, los sonidos y el selector de diseño). No cambia ningún dato ni ninguna regla.
+Son propios `estilo.css` (el aspecto de base), `propuestas.css` (lo que suma «Original amigable») y `tema.js` (el color de cada
+ícono, las ilustraciones, el gato guía, la nota, los primeros pasos, el resumen del
+cierre y los sonidos). No cambia ningún dato ni ninguna regla.
 
 ## Cómo abrirla
 
