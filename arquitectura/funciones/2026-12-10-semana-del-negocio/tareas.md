@@ -30,11 +30,11 @@ muestra.
   tiempo, fuera de ventana, hora no creíble, 3 minutos de desfase, sin
   ventas) y los dos del día sin caja (con una venta, sin ventas). Necesita: T1. Cumple: RF-CST-02. Hecho cuando: corren y fallan
   como falla esperada. (hecha por DR, 2026-12-11)
-- [ ] T3 `evaluarDia` y `evaluarLlegada`, funciones puras que reciben los
+- [x] T3 `evaluarDia` y `evaluarLlegada`, funciones puras que reciben los
   hechos del día (de la caja o, sin caja, la primera venta), las fechas con ventas, la hora de corte, la ventana y el
   desfase como datos. Necesita: T2. Cumple: RF-CST-02, RNF-CFG-01. Hecho
   cuando: las pruebas de T2 pasan sin marca y ningún valor de fábrica está
-  escrito en el código.
+  escrito en el código. (hecha por DR, 2026-12-11)
 - [ ] T4 Las pruebas de la semana en el dominio: umbral con reserva y piso de
   1, feriado del país, feriado de la sede, día cerrado, domingo de campaña,
   alta a mitad de semana, semana corta que no se evalúa, «ya no se cumple»,

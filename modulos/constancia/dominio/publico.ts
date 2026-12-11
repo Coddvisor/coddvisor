@@ -13,4 +13,4 @@ export type {
   Turno,
   VentaSinTurno,
 } from "./dia.ts";
-export { cuenta, evaluarDia, evaluarLlegada, fechaDeLaVenta } from "./dia.ts";
+export { cuenta, evaluarDia, evaluarLlegada, fechaDeLaVenta, fechaLocal } from "./dia.ts";
