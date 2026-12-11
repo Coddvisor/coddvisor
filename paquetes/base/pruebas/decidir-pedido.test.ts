@@ -188,7 +188,7 @@ describe("RF-NEG-12: decidir un pedido de acceso", () => {
     });
   });
 
-  it("RF-NEG-12: un rol que no se ofrece por pedido, como administra, se rechaza (CV110); y solo con un rol del destino", async () => {
+  it("RF-NEG-12: un rol no ofrecible, como administra, se rechaza (CV110); y solo con un rol del destino", async () => {
     await conTransaccion(async () => {
       const { admin, pedido } = await escena();
       await abrir(admin, "talento");
