@@ -66,13 +66,13 @@ ordena o cambia lo que hace, nunca los dos.
 
 ## Solicitud 2: el contador y las cifras
 
-- [ ] T10 Las pruebas del contador, que fallan, en
+- [x] T10 Las pruebas del contador, que fallan, en
   `paquetes/base/pruebas/contador.test.ts`: tres visitas a la lista de avisos
   dan tres en esa hora y esa página, sin datos de nadie; dos visitas a dos
   avisos de dos negocios dan «Un aviso» con 2 y ningún nombre; un día sin
   visitas da cero; un navegador de la lista de robots no se cuenta. Necesita:
   T9. Cumple: RF-TAL-24. Hecho cuando: fallan porque no hay contador, y el
-  resto pasa.
+  resto pasa. (hecha por FE, 2026-12-11)
 - [ ] T11 La zona horaria como dato del país: `pais.zona_horaria` en
   `nucleo.parametro_legal`, de tipo texto, sembrada para el Perú en
   `paquetes/paises/pe/semillas.ts`. Necesita: T10. Cumple: RF-TAL-24. Hecho
