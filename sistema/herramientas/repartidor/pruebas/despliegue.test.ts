@@ -10,13 +10,12 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import { after, before, describe, it } from "node:test";
 import {
-  ARCHIVOS_DE_LA_COMUNIDAD, AVISOS_DE_LA_COMUNIDAD, ENCABEZADOS, esDeEntrar, FRENOS, SEGURIDAD_DE_LAS_PAGINAS, SOLO_CON_CIFRADO, VARIABLES as DEL_WORKER,
+  ARCHIVOS_DE_LA_COMUNIDAD, AVISOS_DE_LA_COMUNIDAD, ENCABEZADOS, FRENOS, SEGURIDAD_DE_LAS_PAGINAS, SOLO_CON_CIFRADO, VARIABLES as DEL_WORKER,
 } from "../../../aplicaciones/repartidor/publico.ts";
 import { DEL_SITIO, paginaDeError } from "../../../aplicaciones/servicio/comunidad/paginas.ts";
 import { IDIOMA, TEXTOS } from "../../../aplicaciones/servicio/comunidad/textos.ts";
 import { leerConfiguracion, VARIABLES as DE_LA_FUNCION, VARIABLES_DE_LA_COMUNIDAD } from "../../../aplicaciones/servicio/configuracion.ts";
 import { ENCABEZADOS_DEL_WORKER, puertaDelWorker } from "../../../aplicaciones/servicio/rutas/puerta.ts";
-import { RUTAS } from "../../../aplicaciones/servicio/rutas/rutas.ts";
 import {
   armarElDespliegue, avisosDeLaComunidad, CARPETAS, CATALOGO, configuracionDeWrangler, DESPLIEGUE, publicar, revisarProyecto, secretoNuevo, SISTEMA, VARIABLES,
   type Programa,
@@ -425,10 +424,6 @@ describe("el contrato con la función", () => {
     const entrada = await puerta(new Request("https://servicio.ejemplo.test/api/negocios", { headers: { [ENCABEZADOS.secreto]: secreto, [ENCABEZADOS.ip]: "203.0.113.7" } }));
     assert.deepEqual(entrada, { ip: "203.0.113.7" });
     assert.equal(await puerta(new Request("https://servicio.ejemplo.test/api/negocios", { headers: { [ENCABEZADOS.ip]: "203.0.113.7" } })), null);
-  });
-
-  it("el freno corto del Worker cubre todas las rutas de la función que cuentan cupos o piden la prueba de Turnstile", () => {
-    for (const ruta of [RUTAS.entrarConCorreo, RUTAS.segundoPaso, RUTAS.confirmarInscripcion, RUTAS.permisoDeAlta, RUTAS.captcha]) assert.ok(esDeEntrar(ruta), ruta);
   });
 
   // Hasta el 11-dic-2026 dejaban cargar el script y el marco de Turnstile, que pedían las pantallas de entrar.

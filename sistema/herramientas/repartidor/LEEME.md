@@ -169,9 +169,12 @@ límite de velocidad de Workers (rate limiting binding):
 
 | Freno | A qué | Cuántos, por minuto |
 |---|---|---|
-| `FRENO_DE_LA_API` | Todo `/api` | 600 |
-| `FRENO_DE_ENTRAR` | Además, `/api/entrar` y `/api/abrir`, solos o con lo que cuelga de ellos (`/api/entrar/correo`) | 30 |
+| `FRENO_DE_LA_API` | Cada página de la comunidad que no está guardada (hasta el 11-dic-2026, también todo `/api` del panel) | 600 |
 | `FRENO_DE_BUSCAR` | Además, `/buscar` de la comunidad, cuando no está guardada: es la página que más le cuesta a la base | 60 |
+
+Hasta el 11-dic-2026 había un tercero, `FRENO_DE_ENTRAR` (30 por minuto), para
+`/api/entrar` y `/api/abrir`. Se fue con `/api` del panel
+(`arquitectura/propuestas/retirar-la-entrada-vieja.md`).
 
 En la comunidad, el freno ancho (`FRENO_DE_LA_API`) cuenta cada página que no
 está guardada; lo guardado no gasta ningún freno.

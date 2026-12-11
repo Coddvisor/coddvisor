@@ -103,7 +103,6 @@ function montar({
       },
     },
     [VARIABLES.frenoDeLaApi]: frenoDeLaApi,
-    [VARIABLES.frenoDeEntrar]: freno(),
     [VARIABLES.frenoDeBuscar]: frenoDeBuscar,
     [VARIABLES.funcion]: FUNCION,
     [VARIABLES.region]: "sa-east-1",

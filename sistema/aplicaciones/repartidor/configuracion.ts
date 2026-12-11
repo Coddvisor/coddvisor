@@ -16,8 +16,6 @@ export const VARIABLES = {
   paginas: "ASSETS",
   /** El freno por IP de todo /api (enlace de límite de velocidad de Workers). */
   frenoDeLaApi: "FRENO_DE_LA_API",
-  /** El freno por IP, más corto, de entrar y abrir un negocio. */
-  frenoDeEntrar: "FRENO_DE_ENTRAR",
   /** El freno por IP de la búsqueda de la comunidad, la página que más le cuesta a la base. */
   frenoDeBuscar: "FRENO_DE_BUSCAR",
   /** La dirección de la función «servicio»: https://<ref>.supabase.co/functions/v1/servicio. */
@@ -228,15 +226,6 @@ export const AVISOS_DE_LA_COMUNIDAD = {
 export const PRIMER_ESTADO_DE_FALLA = 500;
 
 /**
- * Los caminos del freno corto: entrar (contraseña, Google, segundo paso) y
- * abrir un negocio (el permiso de alta, la cuenta). Son los que un programa
- * prueba a la fuerza. Cada uno vale solo (`/api/abrir`, la ruta que abre el
- * negocio) y con todo lo que cuelga de él (`/api/abrir/...`), nunca con otro
- * nombre que empiece igual (`/api/abrirx`).
- */
-export const CAMINOS_DE_ENTRAR: readonly string[] = ["/api/entrar", "/api/abrir"];
-
-/**
  * Nada de afuera ni en línea. Lo leen el Worker y el archivo _headers de las
  * páginas. Hasta el 11-dic-2026 dejaba pasar Cloudflare Turnstile (script-src y
  * frame-src https://challenges.cloudflare.com), la prueba de que es una persona
@@ -335,7 +324,8 @@ export const LIMITES_DEL_REPARTIDOR = {
  */
 export const FRENOS = {
   api: { binding: VARIABLES.frenoDeLaApi, espacio: "1001", pedidos: 600, periodoS: 60 },
-  entrar: { binding: VARIABLES.frenoDeEntrar, espacio: "1002", pedidos: 30, periodoS: 60 },
+  // El espacio 1002 era el del freno de entrar y abrir un negocio, que se fue con
+  // /api del panel el 11-dic-2026 (arquitectura/propuestas/retirar-la-entrada-vieja.md).
   // Una búsqueda que no está guardada cuesta una consulta entera a la base: 60
   // por minuto deja buscar a una persona sin apuro, y aun detrás de la IP
   // compartida de una operadora de celular.

@@ -14,7 +14,7 @@ import assert from "node:assert/strict";
 import { existsSync } from "node:fs";
 import { describe, it } from "node:test";
 import Worker, {
-  API_RETIRADA, claveDelFreno, ENCABEZADOS, ERRORES, esDeEntrar, FRENOS, LIMITES_DEL_REPARTIDOR, PORTADA_DEL_PANEL, PREFIJO_DE_LA_COMUNIDAD, repartir, SEGURIDAD_DE_LAS_PAGINAS, SOLO_CON_CIFRADO, VARIABLES,
+  API_RETIRADA, claveDelFreno, ENCABEZADOS, ERRORES, FRENOS, LIMITES_DEL_REPARTIDOR, PORTADA_DEL_PANEL, PREFIJO_DE_LA_COMUNIDAD, repartir, SEGURIDAD_DE_LAS_PAGINAS, SOLO_CON_CIFRADO, VARIABLES,
   type EntornoDelRepartidor, type Freno,
 } from "../publico.ts";
 
@@ -52,12 +52,11 @@ interface Montaje {
   readonly paginas: Request[];
   readonly anotado: string[];
   readonly frenoDeLaApi: FrenoDePrueba;
-  readonly frenoDeEntrar: FrenoDePrueba;
   readonly pedir: (pedido: Request) => Promise<Response>;
   readonly opciones: { anotar: (m: string) => void; pedirALaFuncion: (p: Request) => Promise<Response> };
 }
 
-function montar({ respuesta = (): Response => Response.json({ ok: true }), cambios = {} as Record<string, unknown>, frenoDeLaApi = freno(), frenoDeEntrar = freno() } = {}): Montaje {
+function montar({ respuesta = (): Response => Response.json({ ok: true }), cambios = {} as Record<string, unknown>, frenoDeLaApi = freno() } = {}): Montaje {
   const pedidos: Request[] = [];
   const paginas: Request[] = [];
   const anotado: string[] = [];
@@ -69,7 +68,6 @@ function montar({ respuesta = (): Response => Response.json({ ok: true }), cambi
       },
     },
     [VARIABLES.frenoDeLaApi]: frenoDeLaApi,
-    [VARIABLES.frenoDeEntrar]: frenoDeEntrar,
     [VARIABLES.frenoDeBuscar]: freno(),
     [VARIABLES.funcion]: FUNCION,
     [VARIABLES.region]: "sa-east-1",
@@ -85,7 +83,7 @@ function montar({ respuesta = (): Response => Response.json({ ok: true }), cambi
       return Promise.resolve(respuesta());
     },
   };
-  return { env, pedidos, paginas, anotado, frenoDeLaApi, frenoDeEntrar, opciones, pedir: (p) => repartir(p, env as EntornoDelRepartidor, opciones) };
+  return { env, pedidos, paginas, anotado, frenoDeLaApi, opciones, pedir: (p) => repartir(p, env as EntornoDelRepartidor, opciones) };
 }
 
 describe("lo que el repartidor reenvía a la función (desde el 11-dic-2026, solo lo de la comunidad)", () => {
@@ -220,7 +218,6 @@ describe("/api del panel, retirada con la entrada vieja", () => {
     assert.equal(ERRORES.noDisponible, "no_disponible");
     assert.equal(m.pedidos.length + m.paginas.length, 0);
     assert.deepEqual(m.frenoDeLaApi.claves, []);
-    assert.deepEqual(m.frenoDeEntrar.claves, []);
     assert.deepEqual(m.anotado, []);
   });
 
@@ -365,11 +362,6 @@ describe("el freno por IP", () => {
     assert.equal(m.pedidos[0]?.headers.get(ENCABEZADOS.ip), "2001:db8:1:2::1");
   });
 
-  it("/api/abrir y /api/entrar, solos o con lo que cuelga, pasan por el freno corto; un nombre parecido no", () => {
-    for (const c of ["/api/abrir", "/api/abrir/permiso", "/api/entrar", "/api/entrar/correo"]) assert.ok(esDeEntrar(c), c);
-    for (const c of ["/api/abrirx", "/api/entrarlo", "/api/negocios", "/api/abri"]) assert.ok(!esDeEntrar(c), c);
-  });
-
   it("la clave del freno: IPv4 entera, IPv6 por su /64, y la IPv4 escrita como IPv6 cuenta como IPv4", () => {
     const casos: ReadonlyArray<readonly [string, string]> = [
       ["203.0.113.7", "203.0.113.7"],
@@ -421,7 +413,6 @@ describe("sin su configuración completa, no reenvía nada", () => {
     ["sin región", { [VARIABLES.region]: undefined }],
     ["con una región mal escrita", { [VARIABLES.region]: "sao paulo" }],
     ["sin el freno de /api", { [VARIABLES.frenoDeLaApi]: undefined }],
-    ["sin el freno de entrar", { [VARIABLES.frenoDeEntrar]: undefined }],
     ["sin el freno de buscar en la comunidad", { [VARIABLES.frenoDeBuscar]: undefined }],
     ["sin los archivos fijos", { [VARIABLES.paginas]: undefined }],
     ["sin la dirección del panel", { [VARIABLES.panel]: undefined }],

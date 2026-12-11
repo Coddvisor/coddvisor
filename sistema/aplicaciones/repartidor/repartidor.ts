@@ -64,7 +64,7 @@
  * que llegan como opciones.
  */
 import {
-  API_RETIRADA, ARCHIVOS_DE_LA_COMUNIDAD, AVISOS_DE_LA_COMUNIDAD, CAMINO_DE_BUSCAR, CAMINO_DE_LA_COPIA, CAMINO_DEL_ICONO, RELOJ_DE_LA_COPIA, CAMINOS_DE_ENTRAR, ENCABEZADOS, ERRORES, ESTADO_HACIA_LA_PORTADA,
+  API_RETIRADA, ARCHIVOS_DE_LA_COMUNIDAD, AVISOS_DE_LA_COMUNIDAD, CAMINO_DE_BUSCAR, CAMINO_DE_LA_COPIA, CAMINO_DEL_ICONO, RELOJ_DE_LA_COPIA, ENCABEZADOS, ERRORES, ESTADO_HACIA_LA_PORTADA,
   LIMITES_DEL_REPARTIDOR, NO_SE_REENVIAN, PARAMETROS_DE_LA_COMUNIDAD, PARTES_DE_LA_RED_IPV6, PORTADA_DEL_PANEL, PREFIJO_DE_LA_API,
   PREFIJO_DE_LA_COMUNIDAD, PREFIJO_DE_LAS_COOKIES, PRIMER_ESTADO_DE_FALLA, PROTOCOLO_DE_LA_API, SALIO_DE_LO_GUARDADO, SEGURIDAD_DE_LA_COMUNIDAD, SEGURIDAD_DE_LAS_PAGINAS,
   SIN_IP, SOLO_CON_CIFRADO, TIPOS_DE_LA_COMUNIDAD, VARIABLES,
@@ -102,7 +102,6 @@ export type EntornoDelRepartidor = Readonly<Record<string, unknown>>;
 export interface Configuracion {
   readonly paginas: ArchivosFijos;
   readonly frenoDeLaApi: Freno;
-  readonly frenoDeEntrar: Freno;
   readonly frenoDeBuscar: Freno;
   readonly funcion: URL;
   readonly region: string;
@@ -139,11 +138,9 @@ export function leerEntorno(env: EntornoDelRepartidor): LecturaDelEntorno {
   const faltas: string[] = [];
   const paginas = env[VARIABLES.paginas];
   const frenoDeLaApi = env[VARIABLES.frenoDeLaApi];
-  const frenoDeEntrar = env[VARIABLES.frenoDeEntrar];
   const frenoDeBuscar = env[VARIABLES.frenoDeBuscar];
   if (!tieneFetch(paginas)) faltas.push(`${VARIABLES.paginas}: faltan los archivos fijos de las páginas`);
   if (!tieneLimit(frenoDeLaApi)) faltas.push(`${VARIABLES.frenoDeLaApi}: falta el freno de /api`);
-  if (!tieneLimit(frenoDeEntrar)) faltas.push(`${VARIABLES.frenoDeEntrar}: falta el freno de entrar`);
   if (!tieneLimit(frenoDeBuscar)) faltas.push(`${VARIABLES.frenoDeBuscar}: falta el freno de buscar en la comunidad`);
 
   let funcion: URL | null = null;
@@ -176,10 +173,10 @@ export function leerEntorno(env: EntornoDelRepartidor): LecturaDelEntorno {
   else if (escrita !== "" && escrita === panel) avisos.push(`${VARIABLES.comunidad}: es la misma dirección de ${VARIABLES.panel}, y la comunidad no se atiende`);
   const comunidad = escrita === "" || avisos.length > 0 ? null : escrita;
 
-  if (faltas.length > 0 || funcion === null || !tieneFetch(paginas) || !tieneLimit(frenoDeLaApi) || !tieneLimit(frenoDeEntrar) || !tieneLimit(frenoDeBuscar)) {
+  if (faltas.length > 0 || funcion === null || !tieneFetch(paginas) || !tieneLimit(frenoDeLaApi) || !tieneLimit(frenoDeBuscar)) {
     return { ok: false, faltas };
   }
-  return { ok: true, valor: { paginas, frenoDeLaApi, frenoDeEntrar, frenoDeBuscar, funcion, region, secreto, panel, comunidad }, avisos };
+  return { ok: true, valor: { paginas, frenoDeLaApi, frenoDeBuscar, funcion, region, secreto, panel, comunidad }, avisos };
 }
 
 const SIN_GUARDAR = { "cache-control": "no-store", "content-type": "application/json; charset=utf-8" };
@@ -189,8 +186,6 @@ function fallo(estado: number, error: string, extra: Readonly<Record<string, str
 }
 
 const esDeLaApi = (camino: string): boolean => camino.startsWith(PREFIJO_DE_LA_API);
-/** Entrar y abrir: el camino solo, o lo que cuelga de él (`/api/abrir` y `/api/abrir/...`, nunca `/api/abrirx`). */
-export const esDeEntrar = (camino: string): boolean => CAMINOS_DE_ENTRAR.some((base) => camino === base || camino.startsWith(`${base}/`));
 const ipDe = (pedido: Request): string => pedido.headers.get(ENCABEZADOS.ipDeCloudflare)?.trim() || SIN_IP;
 
 const PARTE_IPV6 = /^[0-9a-f]{1,4}$/;
