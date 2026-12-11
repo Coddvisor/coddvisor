@@ -74,7 +74,7 @@ Coddvisor no empieza de cero. La identidad actual está decidida, probada y docu
 
 | Pieza | Qué es | Por qué así |
 |---|---|---|
-| El gato | Una cabeza de gato hecha de una sola mancha, con dos ojos redondos siempre abiertos. Va junto a la palabra «coddvisor» | Es el «visor» del nombre: mira el negocio cuando ella ya cerró, como el gato que cuida la mercadería en muchas bodegas. Sólido para que se reconozca igual a 16 píxeles que en un letrero |
+| El gato | Una cabeza de gato hecha de una sola mancha, con dos ojos redondos siempre abiertos. Va junto al logotipo de Coddvisor | Es la mascota de la marca, cálida y atenta, como el gato que cuida la mercadería en muchas bodegas. Sólido para que se reconozca igual a 16 píxeles que en un letrero |
 | La paleta | Cobalto (#0B1841) y ámbar (#FF8F1F), con azul real y celeste de apoyo | El cobalto da seriedad; el ámbar es el color vivo del gato y del botón principal. De cada diez partes: seis neutras, tres de cobalto y una de color vivo |
 | La franja de siete tonos | Una línea delgada del cobalto al ámbar tostado | Firma una pieza. Nunca es fondo ni lleva texto encima |
 | Las letras | Space Grotesk y Space Mono para la marca y el sitio. Geist y Geist Mono para las pantallas del sistema | Geist ganó a ciegas en las cuatro pantallas de la prueba (D10 de `arquitectura/research_notes/prueba-de-diseno-2026-12-02.md`). Todas tienen licencia libre (OFL): no se compra ninguna |

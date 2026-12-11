@@ -40,8 +40,9 @@ frente a 0,8 millones de mypes formales, ENAHO; sección 4).
 
 ### Qué nos hace distintos
 
-- **Un consejero, no un registro.** Coddvisor une a Codd, el que inventó
-  guardar los datos en tablas (1970), con *advisor*, consejero: primero el
+- **Un consejero, no un registro.** Coddvisor une a Codd, el creador del
+  modelo relacional (1970), la forma de guardar datos en tablas que usan casi
+  todos los sistemas de gestión, con *advisor*, consejero: primero el
   orden, después el consejo (sección 3). Cada
   pantalla enseña algo con las cifras de la dueña, en soles, en el momento en
   que puede actuar. Una regla simple por vez y un aviso al día como máximo

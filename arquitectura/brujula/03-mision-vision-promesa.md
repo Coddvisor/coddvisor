@@ -132,8 +132,9 @@ Todo lo demás está a su alcance.
 ### El nombre: Codd + advisor
 
 [DECIDIDO 11-dic: la fundadora explicó el nombre] Coddvisor une dos palabras.
-**Codd** es Edgar Frank Codd, el matemático que en 1970 inventó la forma en
-que hoy se guardan casi todos los datos del mundo: en tablas. **Advisor** es
+**Codd** es Edgar Frank Codd, el matemático que en 1970 creó el modelo relacional: la
+forma en que casi todos los sistemas de gestión guardan hoy sus datos, en
+tablas que se relacionan entre sí. **Advisor** es
 consejero. El nombre dice el orden de las cosas: primero los datos en orden,
 después el consejo. Sin lo primero, lo segundo es adivinar.
 
@@ -150,19 +151,18 @@ ACM, escrita por C. J. Date (sección 23).
   (Communications of the ACM, vol. 13, nº 6). Su idea central: quien usa los
   datos no tiene que saber cómo los guarda la máquina por dentro. Hoy eso se
   llama **independencia de los datos**.
-- **Su empresa no le hizo caso al principio.** IBM vendía otra base de datos y
-  recibió la idea con frialdad. Otras empresas la llevaron al mercado primero
-  (la primera base comercial con SQL salió en 1979); IBM lanzó la suya en
-  1981 y 1983. La idea ganó igual.
+- **La idea se abrió paso hasta volverse el estándar.** La primera base de
+  datos comercial con su modelo y el lenguaje SQL salió en 1979; IBM lanzó
+  las suyas en 1981 y 1983. Hoy casi todos los sistemas de gestión del mundo
+  guardan sus datos así.
 - **Premio Turing en 1981**, el mayor de la computación. En 1985 publicó sus
-  reglas para saber si un sistema era relacional de verdad, porque muchos se
-  llamaban así sin serlo. En 1984 dejó IBM, en parte por eso.
-- **En 1993 acuñó la palabra OLAP**: usar los datos guardados para analizar y
-  decidir. Pasó de enseñar a **guardar** a enseñar a **aconsejar**. Ese informe
-  lo pagó un fabricante de software, y lo criticaron por no decirlo al
-  principio (Pendse, sección 23).
+  reglas para que cualquiera pudiera comprobar si un sistema era relacional
+  de verdad.
+- **En sus últimos años trabajó en cómo usar los datos guardados para
+  analizar y decidir.** Pasó de enseñar a **guardar** a enseñar a **sacar
+  provecho** de lo guardado.
 
-Murió en 2003. Nunca se hizo rico con la industria que nació de su idea.
+Murió en 2003. Su premio principal de bases de datos lleva hoy su nombre.
 
 #### Por qué el nombre es una brújula y no un adorno
 
@@ -180,7 +180,7 @@ quedaron S/ 212.00». Las tablas son para el equipo; para ella, el consejo.
 [PROPUESTA]
 
 **3. La carrera de Codd es el camino de Coddvisor.** 1970: guardar en orden.
-1993: aconsejar desde lo guardado. Coddvisor hace los dos pasos en una misma
+Después: aconsejar desde lo guardado. Coddvisor hace los dos pasos en una misma
 pantalla, para una sola dueña, el mismo día: cierra la caja (orden) y le dice
 qué le dejó más (consejo). [PROPUESTA]
 
@@ -198,33 +198,21 @@ con su nombre. Esto convierte el nombre en un criterio para decidir:
 [PROPUESTA: esta tabla como criterio de revisión; las reglas del repositorio
 ya están APROBADAS, lo nuevo es leerlas juntas con el nombre]
 
-**5. Dos lecciones de su vida que el nombre obliga a cumplir.**
+**5. Dos compromisos que vienen con el nombre.**
 
-- **Un consejo pagado por otro no es consejo.** El informe de 1993 perdió
-  crédito porque un fabricante lo pagó sin decirlo. Coddvisor nunca da un
-  consejo que alguien pagó por poner ahí (sección 18). [DECIDIDO 11-dic:
-  nunca se venden datos ni anuncios]
-- **Llamarse algo obliga a serlo.** Codd escribió sus reglas porque muchos
-  sistemas se decían relacionales sin serlo. Coddvisor se llama consejero: si
-  una pantalla solo muestra números y no le enseña nada a la dueña, no cumple
-  con su nombre (sección 7). [DECIDIDO 11-dic, decisión 6]
+- **El consejo es solo para la dueña.** Coddvisor aconseja con sus números y
+  para su negocio, y nunca pone un consejo porque un tercero lo pagó (sección
+  18). [DECIDIDO 11-dic: nunca se venden datos ni anuncios]
+- **El nombre es una promesa que se cumple en cada pantalla.** Codd escribió
+  reglas claras para que su idea se pudiera comprobar. Coddvisor se llama
+  consejero: cada pantalla le enseña algo a la dueña con sus cifras, no solo
+  le muestra números (sección 7). [DECIDIDO 11-dic, decisión 6]
 
-**6. «Visor» es una tercera lectura, solo para el equipo.** En español, el
-visor de una cámara es la parte por la que se mira para encuadrar (DLE). Codd
-+ visor: mirar el negocio a través de sus tablas. Sirve como imagen interna;
-no es lo que significa la marca. [PROPUESTA]
-
-**Un riesgo, dicho a tiempo.** En el Perú, «codo» es «tacaño» en el habla
-popular (Diccionario de americanismos de la ASALE). «Codd» se pronuncia
-parecido. Puede jugar a favor, porque Coddvisor cuida cada sol de la dueña,
-o en contra, como burla. [ABIERTO: probar el nombre dicho en voz alta con
-dueñas en los pilotos; recomendación: no usar el juego de palabras en la
-marca hasta saber cómo suena]
-
-**Cómo se escribe.** «Coddvisor», con una sola mayúscula, como en todo el
-repositorio y la guía de marca. La unión de las dos palabras se muestra con
-color en el logotipo (Codd en un tono, visor en otro), no con una mayúscula a
-mitad de palabra, que en un teléfono se lee como error. [PROPUESTA]
+**Cómo se escribe.** Siempre «Coddvisor»: una sola palabra, con una sola
+mayúscula y de un solo color, como en todo el repositorio y la guía de marca.
+Ni «CoddVisor» ni «Codd Visor», y sin partirla en dos tonos. Su origen se cuenta
+siempre en positivo: Codd y advisor.
+[DECIDIDO 11-dic: la fundadora]
 
 #### El consejero, pantalla por pantalla
 

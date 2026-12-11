@@ -155,8 +155,7 @@ los resultados que importan se resumen en las secciones 13 y 14 sin nombrarlas.
 - La conferencia del Turing, «Relational Database: A Practical Foundation for Productivity» (1982): [copia](https://www.dcs.gla.ac.uk/~wpc/grcs/a1981-codd.pdf).
 - Historia de IBM sobre Codd: [IBM](https://www.ibm.com/history/edgar-codd). Año de la primera base comercial con SQL (1979): [documentación de SQL](https://docs.oracle.com/en/database/oracle/oracle-database/23/sqlrf/History-of-SQL.html).
 - Las reglas de 1985 (Computerworld, 14 y 21 de octubre): [resumen](https://en.wikipedia.org/wiki/Codd%27s_12_rules).
-- El informe de OLAP de 1993 y quién lo pagó: Nigel Pendse, [DSSResources](https://dssresources.com/papers/features/pendse04072002.htm). Que una revista lo haya retirado no está confirmado con fuente primaria; por eso la sección 3 no lo afirma.
-- «Codo» como tacaño en el Perú: [Diccionario de americanismos, ASALE](https://www.asale.org/damer/codo). El DLE no lo marca para el Perú: [DLE](https://dle.rae.es/codo). «Visor»: [DLE](https://dle.rae.es/visor).
+- El premio SIGMOD que lleva su nombre: [ACM SIGMOD](https://sigmod.org/sigmod-awards/sigmod-edgar-f-codd-innovations-award/).
 
 ---
 

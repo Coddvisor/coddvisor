@@ -95,7 +95,7 @@ Estas no salen en pantalla. Las usan quienes construyen.
 | Ola | Un tramo del producto con su prueba de salida | La ola 1 es vender sin complicarse |
 | `tenant_id` | El código que separa los datos de cada negocio en la base | La llave de cada tienda en un mismo edificio |
 | `estado` | Si una fila está activa, inactiva o eliminada. Nada se borra | Una prenda descontinuada que sigue en el historial |
-| Codd | Edgar F. Codd (1923-2003), el que inventó guardar los datos en tablas. La mitad del nombre (sección 3) | El que enseñó a pasar el cuaderno a limpio |
+| Codd | Edgar F. Codd (1923-2003), el creador del modelo relacional (1970), la forma de guardar datos en tablas que usan casi todos los sistemas de gestión. La mitad del nombre (sección 3) | El que enseñó a pasar el cuaderno a limpio |
 | Modelo relacional | Guardar cada hecho como una fila de una tabla, y unir tablas por sus columnas en común | El cuaderno de ventas y el de fiados, unidos por el nombre de la clienta |
 | Independencia de los datos | Quien usa los datos no necesita saber cómo se guardan por dentro | La dueña ve «le quedaron S/ 212.00», no la tabla |
 | `situacion` | El ciclo de vida de algo (una membresía, un documento), distinto del estado | Un pedido pendiente, entregado o anulado |
