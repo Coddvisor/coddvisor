@@ -235,6 +235,8 @@ envía sigue pasando por el equipo.
 | Que un negocio del Nuevo RUS baja su Ficha RUC igual que los demás | Bajar la Ficha de un RUC del Nuevo RUS |
 | El texto del DS 016-2024-JUS sobre datos sensibles y la inscripción del banco de datos | El texto oficial en El Peruano |
 
-Cuando se apruebe, los requerimientos se escriben en
-[RF-TAL.md](../RF-TAL.md), con sus casos, y se construye en una ronda con su
-plan, como cualquier parte de Talento.
+La Ficha RUC obligatoria es RF-TAL-24, en [RF-TAL.md](../RF-TAL.md), y la
+construye la ronda R14 ([rondas/r14-verificar-el-negocio](../rondas/r14-verificar-el-negocio/especificacion.md)).
+La firma con DNI electrónico y las señales sin RUC tendrán sus requerimientos
+cuando entren a una ola: la firma, en una ronda propia; las señales, cuando se
+abra el camino sin RUC.

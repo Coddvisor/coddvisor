@@ -900,3 +900,78 @@ cambia un administrador del repositorio.
 - Dado una persona que se retira en el mismo instante en que el negocio
   cierra, entonces su postulación queda en una sola de las dos, la que llegó
   primero.
+
+## RF-TAL-24 La Ficha RUC de SUNAT, obligatoria con un mes de plazo
+
+Ola: 5
+
+**La regla.** El RUC activo y habido (RF-TAL-04) prueba que los datos cuadran,
+no que quien publica maneje el negocio: el RUC y sus representantes son
+públicos. Por eso todo negocio con RUC envía, dentro de un plazo, la prueba de
+control del RUC que da el país. En el Perú es la Ficha RUC que firma SUNAT: el
+dueño entra a SUNAT con su propia clave y la envía por correo, desde SUNAT, a
+una dirección que Coddvisor le da para eso, que sirve una sola vez y solo para
+su negocio. Coddvisor nunca pide la clave.
+
+La prueba vale si su firma es la de SUNAT, si es del RUC del negocio y si se
+emitió dentro de las horas de la política. Se anota el resultado, la fecha y
+por qué puerta llegó; el documento no se guarda. Una prueba que no vale no
+cambia nada y el negocio lee por qué.
+
+El plazo corre desde que el negocio nace (RF-TAL-02). Un negocio que ya existía
+cuando esta regla empezó cuenta su plazo desde ese día. Mientras corre, el
+negocio publica como siempre y ve cuántos días le quedan; en los últimos días
+el aviso es urgente. Si vence sin la prueba, sus avisos públicos se pausan en
+la misma transacción que lo anota: nadie los ve ni postula, quien ya postuló
+sigue esperando y el negocio le puede responder, y el vencimiento de cada aviso
+sigue corriendo. No puede publicar, renovar ni volver a publicar. Cuando llega
+una prueba que vale, sus avisos pausados por esta regla vuelven solos, sin
+gastar publicaciones; los que vencieron mientras tanto quedan vencidos. Los
+pausados por el RUC (RF-TAL-04) siguen su propia regla.
+
+La prueba da la insignia «Ficha RUC enviada desde SUNAT», que dice que no
+comprueba quién es la persona. No cambia el orden de la lista ni los cupos:
+nadie sale más arriba por verificar más. El régimen tributario no cambia nada:
+un negocio del Nuevo RUS envía la misma prueba. (Decidido el 10-dic-2026:
+`propuestas/talento-verificacion-gratuita.md`.)
+
+**De fábrica.** Con fecha, en la política de empleo: los días de plazo (30), los
+días antes del vencimiento en que el aviso es urgente (7) y las horas que puede
+tener la prueba desde que se emitió (72). Como dato del país que siembra su
+paquete: cuál es la prueba de control del RUC (en el Perú, la Ficha RUC de
+SUNAT) y cómo se reconoce su firma. Los cambia un administrador del
+repositorio, no el negocio.
+
+**Casos que cubre su prueba:**
+
+- Dado un negocio que nace hoy, entonces su plazo vence en 30 días y lo ve en su
+  inicio; a 7 días del vencimiento, el aviso es urgente.
+- Dado un negocio que ya existía cuando empezó la regla, entonces su plazo
+  cuenta desde ese día y no desde que nació.
+- Dado una Ficha con la firma de SUNAT, del RUC del negocio y emitida dentro de
+  las 72 horas, cuando llega a la dirección del negocio, entonces se anota con
+  su fecha, el negocio gana la insignia y el documento no queda guardado.
+- Dado una Ficha de otro RUC, una sin la firma de SUNAT o una más vieja que el
+  plazo, cuando llega, entonces no cambia nada y el negocio lee por qué.
+- Dado una dirección que ya recibió una Ficha que vale, cuando llega otra a esa
+  misma dirección, entonces no se toma en cuenta.
+- Dado la dirección de un negocio, cuando llega una Ficha que vale de otro
+  negocio a esa dirección, entonces no se le anota a ninguno de los dos.
+- Dado un negocio con avisos a la vista y el plazo vencido sin la Ficha,
+  cuando corre el trabajo de fondo, entonces sus avisos públicos se pausan en
+  la misma transacción que anota el vencimiento; el mismo trabajo repetido
+  pausa una sola vez.
+- Dado un aviso pausado por esta regla, entonces no sale en lo público, nadie
+  puede postular, quien ya postuló sigue esperando y el negocio le responde.
+- Dado un negocio con el plazo vencido, cuando intenta publicar, renovar o
+  volver a publicar, entonces se rechaza y lee que falta la Ficha y dónde
+  enviarla.
+- Dado un negocio con avisos pausados por esta regla, cuando llega su Ficha,
+  entonces vuelven a la vista sin gastar publicaciones del mes; uno que venció
+  mientras estaba pausado queda vencido.
+- Dado un aviso pausado por el RUC (RF-TAL-04), cuando llega la Ficha,
+  entonces sigue pausado.
+- Dado dos Fichas que valen y llegan a la vez para el mismo negocio, entonces se
+  anota una y los avisos vuelven una sola vez.
+- Dado dos avisos iguales, salvo que el negocio de uno envió la Ficha, entonces
+  la lista pública los ordena como si ninguno la hubiera enviado.
