@@ -863,6 +863,9 @@ window.TALENTO_DATOS = {
       fichaRuc: {
         obligatoria: true,
         diasDePlazo: 30,
+        // Qué habilita, decidido el 10-dic-2026: seguir publicando pasado el plazo, la insignia y que un cargo
+        // de apoyo quede verificado sin la llamada del equipo. No cambia el orden de la lista ni los cupos.
+        liberaCargoDeApoyo: true,
         avisarDesdeDias: 7,
         dominio: 'verifica.coddvisor.com', // de ejemplo: la dirección real se decide al configurar el correo
         horasDeVigencia: 72,               // una Ficha más vieja no vale: podría ser de otro momento
@@ -890,8 +893,12 @@ window.TALENTO_DATOS = {
       // Sin RUC el Estado no ofrece una prueba gratuita del negocio: el equipo aprueba cuando reúne
       // al menos «minimas» señales independientes. Ninguna sola prueba la identidad; juntas encarecen
       // el engaño. La foto y la videollamada no se guardan: queda solo la nota de quien revisó.
+      // Decidido el 10-dic-2026: dos señales, y al menos «minimasDelEquipo» las hace una persona de Coddvisor
+      // (la llamada o la videollamada). Las del dueño solas no alcanzan: un impostor junta su propio Yape y la
+      // foto de cualquier local. Vale cuando se abra el camino sin RUC (al abrir, solo con RUC).
       senalesSinRuc: {
         minimas: 2,
+        minimasDelEquipo: 1,
         montoPago: 1,                    // se devuelve el mismo día
         numeroDePago: '900 000 000',     // de ejemplo: el número real se decide al abrir la cuenta
         lista: [
@@ -2145,11 +2152,11 @@ window.TALENTO_DATOS = {
     // no cuenta visitas. Por hora el día; por día la semana y el mes, la última es hoy. «dias»: cuántos días mira el
     // período, para contar las postulaciones de los datos.
     periodos: [
-      { clave: 'dia', texto: 'Día', dias: 1, grafico: 'Visitas por hora', hoy: 'Esta hora, en ámbar', bajada: 'Hoy, {fecha}',
+      { clave: 'dia', texto: 'Día', dias: 1, grafico: 'Visitas por hora', hoy: 'La última barra es esta hora', bajada: 'Hoy',
         visitas: [4, 2, 1, 1, 0, 3, 9, 18, 26, 31, 28, 24, 22, 19, 21, 25, 27, 30, 34, 29, 22, 15, 4, 2] },
-      { clave: 'semana', texto: 'Semana', dias: 7, grafico: 'Visitas por día', hoy: 'Hoy, en ámbar', bajada: 'Los últimos 7 días, hasta el {fecha}',
+      { clave: 'semana', texto: 'Semana', dias: 7, grafico: 'Visitas por día', hoy: 'La última barra es hoy', bajada: 'Los últimos 7 días, hasta hoy',
         visitas: [438, 476, 512, 534, 498, 421, 396] },
-      { clave: 'mes', texto: 'Mes', dias: 30, grafico: 'Visitas por día', hoy: 'Hoy, en ámbar', bajada: 'Los últimos 30 días, hasta el {fecha}',
+      { clave: 'mes', texto: 'Mes', dias: 30, grafico: 'Visitas por día', hoy: 'La última barra es hoy', bajada: 'Los últimos 30 días, hasta hoy',
         visitas: [301, 322, 318, 355, 340, 298, 276, 344, 362, 371, 390, 365, 330, 312, 380, 398, 412, 405, 431, 398, 455, 501, 467, 389, 352, 438, 476, 512, 534, 396] },
     ],
     registroAnios: 2, // cuánto guarda lo anotado el nombre de quien leyó o decidió (aclarado el 10-dic-2026)

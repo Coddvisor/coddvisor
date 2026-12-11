@@ -62,23 +62,24 @@
     const max = Math.max(...xs.map((x) => x.n));
     return `<ul class="lista-eq">${xs.map((x) => `<li><span>${esc(x.t)}</span><span class="cifra">${C.num(x.n)}${unidad}</span><i style="width:${Math.round((x.n / max) * 100)}%" aria-hidden="true"></i></li>`).join('')}</ul>`;
   };
-  C.V.cifras = pantalla('cifras', 'Cifras de Talento', () => {
+  C.V.cifras = pantalla('cifras', 'Cifras', () => {
     // Por día, semana o mes (aclarado el 10-dic-2026). Después de las visitas, primero las postulaciones.
     const clave = eq().periodo || 'semana', T = Q.periodos[clave], P = Q.producto;
     const total = T.visitas.reduce((s, n) => s + n, 0);
     const pend = C.casosPendientes().length;
     const porVencer = Q.verificacion.map(verif).filter((v) => quedan(v) != null && quedan(v) <= Q.fichaRuc.avisarDesdeDias).length;
     return {
-      titulo: 'Cifras de Talento',
+      titulo: 'Cifras',
       html: `<div class="pagina">
-        <div class="enc"><div><p class="ojo con-sello"><span class="sello-franja" aria-hidden="true"></span>El equipo de Coddvisor</p><h1>Cifras de Talento</h1><p class="enc__bajada">${esc(T.bajada.replace('{fecha}', C.fecha(0)))}. Son cifras sumadas: nunca una persona ni un negocio.</p></div></div>
+        <div class="enc"><div><p class="ojo con-sello"><span class="sello-franja" aria-hidden="true"></span>El equipo de Coddvisor</p><h1>Cifras</h1><p class="enc__bajada">${esc(T.bajada)}. Son cifras sumadas: nunca una persona ni un negocio.</p></div></div>
         ${C.pildoras('periodo-eq', Object.entries(Q.periodos).map(([v, x]) => ({ v, t: x.t })), clave, { leyenda: 'Período', cambio: 'periodo-eq' })}
         <div class="cifras">
           <div class="cifra-c"><span class="rotulo">Visitas</span><b class="cifra">${C.num(total)}</b></div>
           <div class="cifra-c"><span class="rotulo">Postulaciones</span><b class="cifra">${C.num(T.postulaciones)}</b></div>
-          <div class="cifra-c"><span class="rotulo">Respondidas a tiempo</span><b class="cifra">${T.aTiempo} %</b><span class="chico medio">Dentro de los 10 días</span></div>
+          <div class="cifra-c"><span class="rotulo">Respondidas a tiempo</span><b class="cifra">${T.aTiempo} %</b><span class="chico medio">Dentro de los ${D.plazoRespuesta} días</span></div>
           <div class="cifra-c"><span class="rotulo">Negocios verificados</span><b class="cifra">${P.negociosVerificados}</b></div>
-          <div class="cifra-c"><span class="rotulo">Avisos abiertos</span><b class="cifra">${P.avisosAbiertos}</b>${P.avisosPausados ? `<span class="chico medio">${P.avisosPausados} pausados por la Ficha RUC</span>` : ''}</div>
+          <div class="cifra-c"><span class="rotulo">Avisos abiertos</span><b class="cifra">${P.avisosAbiertos}</b></div>
+          <div class="cifra-c"><span class="rotulo">Pausados por la Ficha RUC</span><b class="cifra">${P.avisosPausados}</b></div>
         </div>
         ${C.equipoPuede('cola') ? `<div class="tarjeta-plana lista pendientes-eq">
           <div class="pendiente"><span class="cuadro${pend ? ' aviso' : ''}">${ic('bandeja')}</span><div><b>${pend ? `${pend} ${pend === 1 ? 'caso espera' : 'casos esperan'} en la cola` : 'La cola está al día'}</b><p>Primeros avisos, reportes, cancelaciones y Fichas que no se revisaron solas.</p></div><a class="btn btn-3 btn-chico" href="#cola">Ver la cola</a></div>
@@ -100,31 +101,31 @@
   // ---------- Los negocios y su Ficha RUC ----------
   function estadoFicha(v) {
     if (v.sinRuc) return C.estado('neutro', 'info', 'Sin RUC: no aplica');
-    if (v.ficha != null) return C.estado('ok', 'checkCirculo', v.ficha === 0 ? 'Llegó hoy' : `Llegó ${C.hace(v.ficha).toLowerCase()}`);
+    if (v.ficha != null) return C.estado('ok', 'checkCirculo', `Llegó ${C.elDia(-v.ficha)}`);
     if (v.fichaPorRevisar) return `<a class="enlace" href="#cola">${C.estado('marca', 'documento', 'Llegó, por revisar')}</a>`;
     const q = quedan(v);
     if (q <= 0) return C.estado('error', 'alerta', 'Venció: avisos pausados');
     return C.estado(q <= Q.fichaRuc.avisarDesdeDias ? 'aviso' : 'neutro', 'reloj', q === 1 ? 'Queda 1 día' : `Quedan ${q} días`);
   }
-  C.V.verificacion = pantalla('verificacion', 'Negocios por verificar', () => {
+  C.V.verificacion = pantalla('verificacion', 'Negocios', () => {
     const todos = Q.verificacion.map(verif);
     const orden = (v) => (quedan(v) == null ? (v.fichaPorRevisar ? -999 : 999) : quedan(v));
     const porVencer = todos.filter((v) => v.fichaPorRevisar || (quedan(v) != null && quedan(v) <= Q.fichaRuc.avisarDesdeDias));
     const filas = (eq().filtroV === 'todos' ? todos : porVencer).slice().sort((a, b) => orden(a) - orden(b));
     return {
-      titulo: 'Negocios por verificar',
+      titulo: 'Negocios',
       html: `<div class="pagina">
-        <div class="enc"><div><h1>Negocios por verificar</h1><p class="enc__bajada">Todo negocio con RUC envía su Ficha RUC de SUNAT dentro de ${Q.fichaRuc.diasDePlazo} días desde que verificó. Si vence, sus avisos se pausan hasta que la envíe.</p></div></div>
+        <div class="enc"><div><h1>Negocios</h1><p class="enc__bajada">Todo negocio con RUC envía su Ficha RUC de SUNAT dentro de ${Q.fichaRuc.diasDePlazo} días desde que verificó. Si vence, sus avisos se pausan hasta que la envíe.</p></div></div>
         <div class="aviso-s info">${ic('info')}<span>La firma de SUNAT se revisa sola. Aquí llega solo la Ficha que no se pudo revisar así. El plazo es el mismo para todos: no se alarga.</span></div>
         ${C.pildoras('filtro-v', [{ v: 'vencer', t: 'Por vencer o por revisar', n: porVencer.length }, { v: 'todos', t: 'Todos', n: todos.length }], eq().filtroV, { leyenda: 'Mostrar', cambio: 'filtro-v' })}
         <div class="tabla-caja"><div class="tabla-scroll"><table class="tabla">
-          <thead><tr><th>Negocio</th><th class="ocultar-cel">RUC verificado</th><th>Ficha RUC</th><th class="ocultar-cel">Vence</th></tr></thead>
+          <thead><tr><th>Negocio</th><th>RUC verificado</th><th>Ficha RUC</th><th>Vence</th></tr></thead>
           <tbody>${filas.map((v) => {
             const n = neg(v.negocio), q = quedan(v);
             return `<tr><td><div class="doble"><b>${esc(n.nombre)}</b><span>${esc(n.distrito)}</span></div></td>
-              <td class="ocultar-cel">${v.sinRuc ? '<span class="suave">No tiene</span>' : esc(C.hace(v.verifico))}</td>
+              <td>${v.sinRuc ? '<span class="suave">No tiene</span>' : esc(C.dia(-v.verifico))}</td>
               <td>${estadoFicha(v)}${v.fichaNoAceptada ? `<p class="chico medio">No se aceptó: ${esc(v.fichaNoAceptada)}</p>` : ''}</td>
-              <td class="ocultar-cel">${q == null ? '<span class="suave">—</span>' : `<span class="nw">${q <= 0 ? `Venció el ${C.fecha(q)}` : C.mayus(C.fecha(q))}</span>`}</td></tr>`;
+              <td>${q == null ? '<span class="suave">—</span>' : `<span class="nw">${C.dia(q)}</span>`}</td></tr>`;
           }).join('') || '<tr><td colspan="4"><p class="vacio">Ningún negocio tiene la Ficha por vencer.</p></td></tr>'}</tbody>
         </table></div></div>
       </div>`,
@@ -137,12 +138,12 @@
     if (k.tipo === 'ficha') return `<p>${esc(k.detalle)}</p><p class="chico medio">Revise que sea la Ficha RUC de ${esc(n.nombre)}, enviada desde SUNAT y de las últimas ${Q.fichaRuc.horasDeVigencia} horas. No guardamos el documento.</p>`;
     if (k.tipo === 'primer_aviso') return `<dl class="datos"><div class="dato"><dt>Puesto</dt><dd>${esc(k.puesto)}</dd></div><div class="dato"><dt>Tareas</dt><dd>${esc(k.tareas)}</dd></div><div class="dato"><dt>Sueldo</dt><dd>${esc(k.pago)}</dd></div></dl>`;
     if (k.tipo === 'reporte') return `<p><b>${esc(k.puesto)}</b></p><ul class="lista-eq sin-barra">${k.reportes.map((r) => `<li><span>${esc(r.t)}</span><span class="cifra">${r.n}</span></li>`).join('')}</ul><p class="chico medio">Nadie ve quién reportó. Si lo retira, sale de la vista y se cancelan sus entrevistas pendientes.</p>`;
-    return `<p>Canceló ${k.veces} entrevistas ya aceptadas: el ${k.fechas.map((d) => C.fecha(d)).join(', el ')}.</p><p class="chico medio">Solo se marca como revisado. Si sigue, llámelo.</p>`;
+    return `<p>Canceló ${k.veces} entrevistas ya aceptadas: ${C.yLista(k.fechas.map((d) => C.elDia(d)))}.</p><p class="chico medio">Solo se marca como revisado. Si sigue, llámelo.</p>`;
   }
   function tarjetaCaso(k) {
     const T = Q.tipos[k.tipo], n = neg(k.negocio);
     return `<section class="tarjeta bloque caso-eq" aria-labelledby="caso-${k.id}">
-      <div class="bloque__enc"><h2 id="caso-${k.id}">${ic(T.ic)}${esc(T.t)}</h2><span class="chico medio">${esc(C.hace(k.entro))}</span></div>
+      <div class="bloque__enc"><h2 id="caso-${k.id}">${ic(T.ic)}${esc(T.t)}</h2><span class="chico medio">Llegó ${esc(C.elDia(-k.entro))}</span></div>
       <p class="chico medio">${esc(n.nombre)}, ${esc(n.distrito)}</p>
       ${cuerpoCaso(k)}
       <div class="botones-eq">${T.rechazar ? `<button class="btn btn-3" data-accion="rechazar-caso" data-id="${k.id}">${ic('x')}${esc(T.rechazar)}</button>` : ''}<button class="btn btn-2" data-accion="aprobar-caso" data-id="${k.id}">${ic('check')}${esc(T.aprobar)}</button></div>
@@ -164,25 +165,28 @@
   });
 
   // ---------- Quién ve el panel ----------
-  C.V.quienes = pantalla('quienes', 'Quién ve el panel', () => {
-    const partes = [['cifras', 'Cifras y tráfico'], ['verificacion', 'Negocios y Fichas'], ['cola', 'La cola'], ['quienes', 'Quién ve el panel']];
+  C.V.quienes = pantalla('quienes', 'Quién lo ve', () => {
+    const partes = [['cifras', 'Cifras'], ['verificacion', 'Negocios'], ['cola', 'La cola'], ['quienes', 'Quién lo ve']];
     const lecturas = [...eq().lecturas, ...Q.lecturas];
     return {
-      titulo: 'Quién ve el panel',
+      titulo: 'Quién lo ve',
       html: `<div class="pagina">
-        <div class="enc"><div><h1>Quién ve el panel</h1><p class="enc__bajada">Todos entran con Google y el código de su app de códigos.</p></div></div>
+        <div class="enc"><div><h1>Quién lo ve</h1><p class="enc__bajada">Todos entran con Google y el código de su app de códigos.</p></div></div>
         <div class="aviso-s info">${ic('info')}<span>Esta lista la cambia un administrador del repositorio, con una solicitud revisada. Aquí solo se ve.</span></div>
         <div class="tabla-caja"><div class="tabla-scroll"><table class="tabla">
-          <thead><tr><th>Persona</th><th>Rol</th><th class="ocultar-cel">Última vez</th></tr></thead>
-          <tbody>${Q.personas.map((p) => `<tr><td><div class="doble"><b>${esc(p.nombre)}</b>${p.id === yo().id ? '<span>Usted</span>' : ''}</div></td><td><div class="doble"><b>${esc(Q.roles[p.rol].nombre)}</b><span>${esc(Q.roles[p.rol].texto)}</span></div></td><td class="ocultar-cel">${esc(C.hace(p.id === yo().id ? 0 : p.ultima))}</td></tr>`).join('')}</tbody>
+          <thead><tr><th>Persona</th><th>Rol</th><th>Última vez</th></tr></thead>
+          <tbody>${Q.personas.map((p) => `<tr><td><div class="doble"><b>${esc(p.nombre)}</b>${p.id === yo().id ? '<span>Usted</span>' : ''}</div></td><td><div class="doble"><b>${esc(Q.roles[p.rol].nombre)}</b><span>${esc(Q.roles[p.rol].texto)}</span></div></td><td class="nw">${esc(C.dia(p.id === yo().id ? 0 : -p.ultima))}</td></tr>`).join('')}</tbody>
         </table></div></div>
         <section class="bloque"><h2>Qué ve cada rol</h2>
           <div class="tabla-caja"><div class="tabla-scroll"><table class="tabla">
             <thead><tr><th>Parte</th>${Object.values(Q.roles).map((r) => `<th>${esc(r.nombre)}</th>`).join('')}</tr></thead>
-            <tbody>${partes.map(([k, t]) => `<tr><td>${esc(t)}</td>${Object.values(Q.roles).map((r) => `<td>${r.ve.includes(k) ? C.estado('ok', 'check', '<span class="oculto">Sí</span>') : '<span class="suave">—</span>'}</td>`).join('')}</tr>`).join('')}</tbody>
+            <tbody>${partes.map(([k, t]) => `<tr><td>${esc(t)}</td>${Object.values(Q.roles).map((r) => `<td>${r.ve.includes(k) ? C.estado('ok', 'check', 'Sí') : C.estado('neutro', 'x', 'No')}</td>`).join('')}</tr>`).join('')}</tbody>
           </table></div></div></section>
         <section class="bloque"><h2>Lo que leyó y decidió el equipo</h2><p class="chico medio">Se anota lo que nombra a un negocio o a una persona; mirar las cifras, no. El nombre se guarda ${Q.registroAnios} años; después la anotación sigue, sin quién.</p>
-          <div class="tarjeta-plana lista">${lecturas.map((l) => `<div class="pendiente"><span class="cuadro">${ic('ojo')}</span><div><b>${esc(l.que)}</b><p>${esc(persona(l.quien).nombre)}</p></div><span class="chico suave nw">${esc(C.hace(l.hace))}</span></div>`).join('')}</div></section>
+          <div class="tabla-caja"><div class="tabla-scroll"><table class="tabla">
+            <thead><tr><th>Qué</th><th>Quién</th><th>Cuándo</th></tr></thead>
+            <tbody>${lecturas.map((l) => `<tr><td>${esc(l.que)}</td><td>${esc(persona(l.quien).nombre)}</td><td class="nw">${esc(C.dia(-l.hace))}</td></tr>`).join('')}</tbody>
+          </table></div></div></section>
       </div>`,
     };
   });

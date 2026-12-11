@@ -521,8 +521,9 @@ negocio. Un trabajo de menos de 7 días se cuenta en días, no en «1 semanas».
 
 La propuesta
 [talento-verificacion-gratuita.md](../../arquitectura/talento/propuestas/talento-verificacion-gratuita.md)
-suma pruebas gratuitas encima de los cuatro filtros. La Ficha RUC es obligatoria,
-con un mes de plazo (decidido el 10-dic-2026); lo demás sigue por decidir.
+suma pruebas gratuitas encima de los cuatro filtros. Decidido el 10-dic-2026: la
+Ficha RUC es obligatoria, con un mes de plazo; la firma con DNI electrónico es
+opcional; y sin RUC hacen falta dos señales, al menos una del equipo.
 Los datos usan la clave `v13`: quien abrió antes el prototipo empieza de nuevo.
 
 38. **La Ficha RUC.** «Ver como: Rosa». El inicio del negocio le pide «Envíe
@@ -541,7 +542,9 @@ Los datos usan la clave `v13`: quien abrió antes el prototipo empieza de nuevo.
 40. **Las señales sin RUC.** Un negocio sin RUC en revisión ve «Para que lo
     revisemos, sume 2 señales»: un pago de S/ 1 por Yape o Plin, una foto del
     local tomada en el momento, una llamada al teléfono de Google Maps y una
-    videollamada. Hasta tener dos, el equipo no lo aprueba en su cola. La foto
+    videollamada. Hasta tener dos, y al menos una del equipo (la llamada o la
+    videollamada), el equipo no lo aprueba en su cola: con el pago y la foto
+    solos, dice que falta la señal del equipo. La foto
     se toma con la cámara y no se guarda. Para verlo, entre con otra cuenta
     de Google, elija «Todavía no tiene RUC» y verifique.
 41. **Las frases del robo de identidad.** Un mensaje que pide «foto del DNI»,
@@ -553,26 +556,31 @@ Los datos usan la clave `v13`: quien abrió antes el prototipo empieza de nuevo.
     postulaciones. Rosa no puede publicar, renovar ni corregir, y Mi negocio
     le dice por qué. Al pulsar «Prototipo: llegó la Ficha firmada», el aviso
     vuelve, si todavía no venció.
-43. **El panel del equipo.** «Ver como: Lucía (equipo de Coddvisor)». Abre
-    «Cifras de Talento», por día, semana o mes: las visitas de ejemplo y,
+43. **Un cargo de apoyo con la Ficha.** Entre como un negocio nuevo con RUC
+    y elija un cargo de apoyo (por ejemplo, «Administrador»): queda en
+    revisión, esperando que el equipo confirme con el titular. Mi negocio le
+    ofrece «Publique sin esperar la llamada». Con «Prototipo: llegó la Ficha
+    firmada», queda verificado y puede publicar.
+44. **El panel del equipo.** «Ver como: Lucía (equipo de Coddvisor)». Abre
+    «Cifras», por día, semana o mes: las visitas de ejemplo y,
     sacadas de los datos, las postulaciones, cuántas recibieron respuesta
     dentro de los 10 días, los negocios verificados y los avisos abiertos y
     pausados. Lo más visto va por tipo de página, nunca por aviso. «Negocios» lista cada negocio con su Ficha
     RUC: los días que le quedan, si llegó o si espera revisión. No hay botón
     para alargar el plazo (decidido el 10-dic-2026). Con «+5 días», los
     plazos bajan y lo vencido dice «avisos pausados».
-44. **La Ficha que no se revisa sola.** Restaurante Sabores del Norte trae
+45. **La Ficha que no se revisa sola.** Restaurante Sabores del Norte trae
     una Ficha reenviada que espera al equipo: está en «La cola». «No
-    aceptarla» pide un motivo de la lista; sin motivo no avanza. Después,
+    aceptarla» abre la lista de motivos, como la maqueta. Después,
     en «Negocios», dice el motivo y su plazo vuelve a correr. Como Rosa, en
     «Mi negocio», «Prototipo: llegó reenviada y no se revisa sola» la deja
     en revisión: su plazo no corre mientras tanto. Como Diego, «Aceptar la
     Ficha» le pone la insignia y saca el caso de la cola.
-45. **Los roles.** Como Marta, solo hay «Cifras»: la cola dice que no está en
+46. **Los roles.** Como Marta, solo hay «Cifras»: la cola dice que no está en
     su rol. Como Diego, no hay «Quién lo ve». Como Lucía, «Quién lo ve»
     muestra al equipo, qué ve cada rol y lo que leyó y decidió cada uno, sin
     forma de cambiar la lista: la cambia un administrador del repositorio.
-46. **Lo que antes eran botones del equipo.** Aprobar a un negocio sin RUC
+47. **Lo que antes eran botones del equipo.** Aprobar a un negocio sin RUC
     (con las señales que hace el equipo), confirmar un celular, aprobar un
     cambio de local, leer o publicar un primer aviso y confirmar un cierre en
     disputa se hacen ahora en «La cola». Del lado del negocio queda una nota

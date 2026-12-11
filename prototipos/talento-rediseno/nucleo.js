@@ -42,6 +42,10 @@
   C.fechaISO = (dias) => { const d = new Date(HOY); d.setDate(d.getDate() + dias); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
   C.diasHasta = (iso) => { const [y, m, d] = iso.split('-').map(Number); return Math.round((new Date(y, m - 1, d) - HOY) / 86400000); };
   C.hace = (n) => (n === 0 ? 'Hoy' : n === 1 ? 'Ayer' : `Hace ${n} días`);
+  // La fecha en una tabla o junto a un registro (EX-19): «Hoy», «Ayer» o día, mes y año. dias: desde hoy.
+  C.dia = (dias) => { if (dias === 0) return 'Hoy'; if (dias === -1) return 'Ayer'; const d = new Date(HOY); d.setDate(d.getDate() + dias); return `${String(d.getDate()).padStart(2, '0')}/${String(d.getMonth() + 1).padStart(2, '0')}/${d.getFullYear()}`; };
+  // La misma fecha dentro de una frase, con su caso: «hoy», «ayer» o «el 08/12/2026».
+  C.elDia = (dias) => (dias === 0 ? 'hoy' : dias === -1 ? 'ayer' : `el ${C.dia(dias)}`);
   C.vence = (n) => (n <= 0 ? 'Vence hoy' : n === 1 ? 'Vence mañana' : `Vence en ${n} días`);
   // Lo que da un pago en un mes, con la cuenta de RF-TAL-03. Al mes, el pago. Por hora o por día,
   // lo de la semana (las horas o los días) llevado al mes con 30/7; si el promedio llega a 4 horas
@@ -181,10 +185,10 @@
     planes: { roles: ['negocio'], t: 'Planes y pagos' },
     equipo: { roles: ['negocio'], t: 'Equipo' },
     // El panel del equipo de Coddvisor (equipo.js): cada pantalla pide además su parte del rol.
-    cifras: { roles: ['equipo'], t: 'Cifras de Talento' },
-    verificacion: { roles: ['equipo'], t: 'Negocios por verificar' },
+    cifras: { roles: ['equipo'], t: 'Cifras' },
+    verificacion: { roles: ['equipo'], t: 'Negocios' },
     cola: { roles: ['equipo'], t: 'La cola' },
-    quienes: { roles: ['equipo'], t: 'Quién ve el panel' },
+    quienes: { roles: ['equipo'], t: 'Quién lo ve' },
     'no-existe': { roles: ['visita', 'persona', 'negocio', 'equipo'], t: 'Una página que no existe' },
   });
   const INICIO = { visita: 'avisos', persona: 'avisos', negocio: 'panel', equipo: 'cifras' };
@@ -517,8 +521,8 @@
         { t: 'El cartel para la puerta', ic: 'qr', accion: 'cartel', datos: 'data-id="a1"' }, { t: 'Mi gente', ic: 'libro', ir: 'mi-gente' },
         { t: 'Mi negocio', ic: 'tienda', ir: 'mi-negocio' }, { t: 'Planes y pagos', ic: 'moneda', ir: 'planes' }, { t: 'Equipo', ic: 'usuarios', ir: 'equipo' },
       ]) + '<hr>' + g('El equipo de Coddvisor', [
-        { t: 'Cifras de Talento', ic: 'grafico', ir: 'cifras' }, { t: 'Negocios por verificar', ic: 'escudo', ir: 'verificacion' },
-        { t: 'La cola', ic: 'bandeja', ir: 'cola' }, { t: 'Quién ve el panel', ic: 'usuarios', ir: 'quienes' },
+        { t: 'Cifras', ic: 'grafico', ir: 'cifras' }, { t: 'Negocios', ic: 'escudo', ir: 'verificacion' },
+        { t: 'La cola', ic: 'bandeja', ir: 'cola' }, { t: 'Quién lo ve', ic: 'usuarios', ir: 'quienes' },
       ]));
     },
     'ir-postular': () => { E.rol = 'persona'; C.ir('aviso-a2'); setTimeout(() => C.A.postular({ dataset: { id: 'a2' } }), 60); },

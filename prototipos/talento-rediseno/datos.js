@@ -426,11 +426,11 @@ window.D = {
     // trae sus visitas (por hora el día; por día la semana y el mes, la última es hoy), sus postulaciones y cuántas
     // recibieron respuesta dentro de los 10 días. Las visitas son entradas a una página, sin robots ni recargas.
     periodos: {
-      dia: { t: 'Día', grafico: 'Visitas por hora', hoy: 'Esta hora, en ámbar', bajada: 'Hoy, {fecha}',
+      dia: { t: 'Día', grafico: 'Visitas por hora', hoy: 'La última barra es esta hora', bajada: 'Hoy',
         visitas: [4, 2, 1, 1, 0, 3, 9, 18, 26, 31, 28, 24, 22, 19, 21, 25, 27, 30, 34, 29, 22, 15, 4, 2], postulaciones: 41, aTiempo: 89 },
-      semana: { t: 'Semana', grafico: 'Visitas por día', hoy: 'Hoy, en ámbar', bajada: 'Los últimos 7 días, hasta el {fecha}',
+      semana: { t: 'Semana', grafico: 'Visitas por día', hoy: 'La última barra es hoy', bajada: 'Los últimos 7 días, hasta hoy',
         visitas: [438, 476, 512, 534, 498, 421, 396], postulaciones: 284, aTiempo: 87 },
-      mes: { t: 'Mes', grafico: 'Visitas por día', hoy: 'Hoy, en ámbar', bajada: 'Los últimos 30 días, hasta el {fecha}',
+      mes: { t: 'Mes', grafico: 'Visitas por día', hoy: 'La última barra es hoy', bajada: 'Los últimos 30 días, hasta hoy',
         visitas: [301, 322, 318, 355, 340, 298, 276, 344, 362, 371, 390, 365, 330, 312, 380, 398, 412, 405, 431, 398, 455, 501, 467, 389, 352, 438, 476, 512, 534, 396], postulaciones: 1190, aTiempo: 86 },
     },
     paginas: [

@@ -1,10 +1,16 @@
 # Talento: pruebas gratuitas de que quien publica maneja el negocio
 
-Estado: **en parte decidida**. Fecha: 10-dic-2026. La primera versión se unió
-con #333. El mismo día se decidió que **la Ficha RUC es obligatoria, con un mes
-de plazo**, y que al vencer se pausan los avisos («La Ficha RUC, obligatoria»,
-abajo). Lo demás sigue por decidir. El prototipo ya lo muestra
-(`prototipos/talento/`, «Qué probar», pasos 38 a 42). Unir a `main` publica el
+Estado: **decidida**. Fecha: 10-dic-2026. La primera versión se unió con
+#333. Ese mismo día se decidieron sus cuatro puntos:
+
+- la Ficha RUC es obligatoria, con un mes de plazo, y al vencer se pausan los
+  avisos (#335);
+- la firma con DNI electrónico entra como nivel 3 opcional (#336);
+- sin RUC, se aprueba con dos señales y al menos una la hace el equipo (#336);
+- qué habilita cada nivel («Qué habilita cada nivel», abajo).
+
+El prototipo ya lo muestra
+(`prototipos/talento/`, «Qué probar», pasos 38 a 43). Unir a `main` publica el
 prototipo en talento.coddvisor.com.
 
 Completa «Verificación del negocio» de [talento.md](talento.md) y la tabla
@@ -121,8 +127,13 @@ Lo que queda abierto con esta regla:
 
 El Estado no ofrece una prueba gratuita de que un negocio informal existe.
 Por eso, en este camino, ninguna prueba alcanza sola: **la persona del equipo
-aprueba cuando hay al menos dos señales independientes** (un dato). Son
-cuatro, y la persona elige:
+aprueba cuando hay al menos dos señales independientes, y al menos una la hace
+el equipo** (los dos números son datos: `minimas` y `minimasDelEquipo`).
+Decidido el 10-dic-2026: las dos del dueño solas no alcanzan, porque un
+impostor junta su propio Yape y la foto de cualquier local. Una llamada al
+teléfono público del negocio, o verlo en el local, no la arma él solo. Vale
+cuando se abra este camino: al abrir, Talento recibe solo negocios con RUC
+(decidido el 30-nov-2026). Son cuatro, y la persona elige:
 
 | Señal | Quién la hace |
 |---|---|
@@ -134,6 +145,23 @@ cuatro, y la persona elige:
 La foto y la videollamada no se guardan: queda la nota de quien revisó. En
 este camino, la protección de fondo siguen siendo los topes, la revisión de
 cada aviso y la regla de que nadie puede pedir plata.
+
+### El Nuevo RUS y los demás regímenes
+
+Un negocio del Nuevo RUS tiene RUC, como cualquier otro, así que entra por el
+camino **con RUC**, con las mismas reglas. Lo mismo vale para el Régimen
+Especial, el Régimen MYPE Tributario y el General:
+
+- el padrón de SUNAT dice si el RUC está activo y habido, sin importar el
+  régimen;
+- la Ficha RUC la pide cualquier contribuyente con su Clave SOL, y el Nuevo RUS
+  también la tiene;
+- Talento nunca pregunta el régimen: no cambia nada de lo que se comprueba.
+
+Lo único que cambia con el régimen es una vía que ya se descartó: el
+comprobante electrónico con un código. Muchos negocios del Nuevo RUS todavía
+emiten boletas en papel. Por eso la prueba es la Ficha RUC, que sirve para
+todos.
 
 ### Reglas para todos los niveles
 
@@ -149,21 +177,44 @@ cada aviso y la regla de que nadie puede pedir plata.
   vigencia de la Ficha, las señales mínimas, el monto del pago y lo que
   habilita cada nivel.
 
+## Qué habilita cada nivel
+
+Decidido el 10-dic-2026. Cada nivel habilita solo lo que su prueba justifica.
+Ninguno cambia el orden de la lista ni los cupos: nadie sale más arriba por
+verificar más, igual que nadie sale arriba por pagar.
+
+| Nivel | Qué habilita |
+|---|---|
+| Con RUC, los cuatro filtros | Publicar al momento si firma por el negocio (titular, gerente, representante o socio). Un cargo de apoyo espera que el equipo confirme con el titular. El primer aviso lo lee el equipo. Tiene 30 días para la Ficha RUC |
+| Con RUC, la Ficha RUC | Seguir publicando pasado el plazo, y la insignia «Ficha RUC enviada desde SUNAT». **Un cargo de apoyo que la envía queda verificado sin esperar la llamada del equipo**: muestra que maneja el RUC con permiso del dueño. Si su celular está por confirmar, esa llamada sigue |
+| Con RUC, la firma con DNI electrónico | Solo la insignia «Firmó con DNI electrónico». Es opcional y la tiene una minoría: darle más castigaría a quien no tiene DNI electrónico |
+| Sin RUC, revisado con dos señales | Lo de antes: hasta 2 avisos activos, cada primer aviso revisado antes de salir, menos postulaciones leídas al día y sin prácticas. Registrar su RUC quita esos límites |
+
+El primer aviso de todo negocio lo sigue leyendo una persona del equipo,
+tenga el nivel que tenga: es lo que atrapa un aviso raro de quien sí maneja el
+RUC.
+
+**Cambia una regla escrita**, y por la regla 7 de `CLAUDE.md` se dice aquí:
+[talento-negocio.md](talento-negocio.md), decisión 4 del 30-nov-2026, decía que
+«el cargo de apoyo siempre pasa por el equipo al inicio; se afloja con datos».
+Se afloja ahora, con una prueba en vez de con datos: la Ficha RUC. Quien no la
+envía sigue pasando por el equipo.
+
 ## Qué decide quien une
 
 1. **Sumar la Ficha RUC como nivel 2 con RUC.** Decidido el 10-dic-2026:
    obligatoria, con un mes de plazo, y al vencer se pausan los avisos (arriba).
-2. **Sumar la firma con DNI electrónico como nivel 3 opcional.** Recomendado,
-   porque no guarda el DNI. Pero lee el DNI del certificado para compararlo, y
-   eso roza lo decidido el 1-dic-2026 («no se pide el DNI»). Si no se aprueba,
-   se quita la tarjeta y queda la Ficha como el nivel más alto.
-3. **Pedir dos señales para aprobar a un negocio sin RUC.** Recomendado. Si no
-   se aprueba, el equipo sigue aprobando con su revisión, sin un mínimo.
-4. **Qué habilita cada nivel**, además de la insignia. El prototipo solo
-   muestra la insignia. Propuesta para probar con dueños: con la Ficha RUC, un
-   cargo de apoyo (quien administra, quien lleva las cuentas) no espera la
-   llamada del equipo, porque ya mostró que maneja el RUC con permiso del
-   dueño.
+2. **Sumar la firma con DNI electrónico como nivel 3 opcional.** Decidido el
+   10-dic-2026. Se precisa así lo decidido el 1-dic-2026 («no se pide el
+   DNI»): el negocio no escribe su DNI, y Coddvisor no lo guarda. Lo lee del
+   certificado solo para compararlo con el titular o los representantes del
+   RUC, y lo descarta. Sigue opcional: solo una minoría tiene DNI electrónico,
+   y nadie queda fuera por no tenerlo.
+3. **Pedir dos señales para aprobar a un negocio sin RUC.** Decidido el
+   10-dic-2026, con una condición más: al menos una la hace el equipo (la
+   llamada o la videollamada). Arriba, en «Sin RUC».
+4. **Qué habilita cada nivel.** Decidido el 10-dic-2026: arriba, en «Qué
+   habilita cada nivel».
 
 ## Para después
 
@@ -184,6 +235,7 @@ cada aviso y la regla de que nadie puede pedir plata.
 | Si la firma de SUNAT se valida desde el servidor, sin pasos a mano | Validar el PDF con una biblioteca de firmas PAdES |
 | Que el DNI digital se podrá verificar sin convenio ni pago | Su reglamento de uso y la guía técnica de RENIEC |
 | Qué nombre ve quien recibe un Yape o un Plin | Una prueba con dos cuentas |
+| Que un negocio del Nuevo RUS baja su Ficha RUC igual que los demás | Bajar la Ficha de un RUC del Nuevo RUS |
 | El texto del DS 016-2024-JUS sobre datos sensibles y la inscripción del banco de datos | El texto oficial en El Peruano |
 
 Cuando se apruebe, los requerimientos se escriben en

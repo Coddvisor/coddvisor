@@ -1261,7 +1261,13 @@ Productos del Reino Unido, 2023).
   no guarda el DNI. Sin RUC, el equipo aprueba con dos señales. Ninguna pide
   la Clave SOL, foto del DNI ni selfie. **Decidido el 10-dic-2026: la Ficha
   RUC es obligatoria, con un mes de plazo; si vence, los avisos del negocio se
-  pausan hasta que la envíe.** Lo demás sigue por decidir.
+  pausan hasta que la envíe.** El mismo día: la firma con DNI electrónico entra
+  como nivel opcional (se lee del certificado para comparar y no se guarda),
+  y sin RUC se aprueba con dos señales, al menos una del equipo. El Nuevo RUS
+  entra por el camino con RUC, como todo régimen. Y lo que habilita cada
+  nivel: la Ficha deja seguir publicando y verifica sin llamada a un cargo de
+  apoyo; la firma da solo su insignia; ningún nivel cambia el orden ni los
+  cupos.
 
 ## El lugar y las opciones del aviso
 

@@ -70,10 +70,10 @@ código de la app de códigos, como en producción. Después, según el rol:
 
 | Pantalla | Qué tiene | Quién la ve |
 |---|---|---|
-| Cifras de Talento | Visitas por día, lo más visto, de dónde llegan y desde qué equipo; negocios verificados, avisos abiertos, postulaciones y quién responde a tiempo. Todo sumado, nunca una persona | Los tres roles |
-| Negocios por verificar | Cada negocio con el plazo de su Ficha RUC: lo que vence primero arriba, lo vencido con sus avisos pausados. No se alarga el plazo | Revisor y administrador |
+| Cifras | Visitas por día, lo más visto, de dónde llegan y desde qué equipo; negocios verificados, avisos abiertos, postulaciones y quién responde a tiempo. Todo sumado, nunca una persona | Los tres roles |
+| Negocios | Cada negocio con el plazo de su Ficha RUC: lo que vence primero arriba, lo vencido con sus avisos pausados. No se alarga el plazo | Revisor y administrador |
 | La cola | Primeros avisos, reportes, cancelaciones y la Ficha RUC que no se pudo revisar sola. No aceptar o no publicar pide un motivo de una lista cerrada | Revisor y administrador |
-| Quién ve el panel | Las personas del equipo, su rol y lo que leyó y decidió cada una. Solo se ve: la lista la cambia un administrador del repositorio | Administrador |
+| Quién lo ve | Las personas del equipo, su rol y lo que leyó y decidió cada una. Solo se ve: la lista la cambia un administrador del repositorio | Administrador |
 
 ## Lo que viene de producción
 
