@@ -1,6 +1,7 @@
--- Los catálogos del contador de visitas de Talento (R13 de Talento, solicitud
--- 2, T12, RF-TAL-24). Plan: arquitectura/talento/rondas/r13-el-panel-del-equipo,
--- fila I y decisión 2.
+-- El contador de visitas de Talento (R13 de Talento, solicitud 2, RF-TAL-24).
+-- Plan: arquitectura/talento/rondas/r13-el-panel-del-equipo, filas H, I y K y
+-- decisiones 1 y 2. Crece tarea por tarea: los catálogos (T12), y el contador
+-- con la puerta que anota cada visita (T13).
 --
 -- Qué páginas se cuentan, de dónde llega una visita y qué navegador es un
 -- robot son datos con fecha, no código: los cambia una migración que aprueba
@@ -203,3 +204,92 @@ insert into empleo.patron_de_robot (texto, vigente_desde)
     -- Los programas que llaman directo a la ruta.
     'curl/', 'wget/', 'python-', 'go-http-client', 'axios/', 'node-fetch', 'scrapy',
     'postman', 'httpx', 'okhttp']) as x(t);
+
+-- ---------------------------------------------------------------------------
+-- El contador: una fila por hora y por combinación, que suma (T13, decisión 1)
+-- ---------------------------------------------------------------------------
+-- De clase control: no es de un negocio ni de una persona, y solo la escriben
+-- y la leen puertas. No guarda a quién, ni qué aviso, ni la hora exacta de una
+-- visita: solo cuántas entraron en esa hora del día del país.
+create table control.visita_por_hora (
+  pais_codigo text not null constraint visita_por_hora_pais_valido check (pais_codigo ~ '^[A-Z]{2}$'),
+  dia date not null,
+  hora smallint not null constraint visita_por_hora_hora_valida check (hora between 0 and 23),
+  tipo_de_pagina_codigo text not null constraint visita_por_hora_tipo_valido check (tipo_de_pagina_codigo ~ '^[a-z][a-z_]*$'),
+  origen_codigo text not null constraint visita_por_hora_origen_valido check (origen_codigo ~ '^[a-z][a-z_]*$'),
+  equipo text not null constraint visita_por_hora_equipo_valido check (equipo in ('celular', 'computadora', 'tableta')),
+  entradas integer not null constraint visita_por_hora_entradas_validas check (entradas >= 1),
+  creado_en timestamptz not null,
+  creado_por uuid,
+  actualizado_en timestamptz not null,
+  actualizado_por uuid,
+  version integer not null,
+  constraint visita_por_hora_pkey primary key (pais_codigo, dia, hora, tipo_de_pagina_codigo, origen_codigo, equipo)
+);
+comment on table control.visita_por_hora is 'Cuántas visitas tuvo Talento en cada hora del día del país, por tipo de página, origen y equipo (RF-TAL-24, R13). Solo suma: no guarda a quién, ni qué aviso, ni la hora exacta de una visita. La escribe empleo.anotar_visita y la lee empleo.cifras_de_talento.';
+comment on column control.visita_por_hora.pais_codigo is 'El país donde opera Talento, en ISO 3166-1 de dos letras. Su zona (pais.zona_horaria) dice el día y la hora.';
+comment on column control.visita_por_hora.dia is 'El día, en la zona del país.';
+comment on column control.visita_por_hora.hora is 'La hora del día, de 0 a 23, en la zona del país.';
+comment on column control.visita_por_hora.tipo_de_pagina_codigo is 'El tipo de página, de empleo.tipo_de_pagina. Nunca qué aviso.';
+comment on column control.visita_por_hora.origen_codigo is 'De dónde llegó, de empleo.origen_de_visita.';
+comment on column control.visita_por_hora.equipo is 'Desde qué equipo: celular, computadora o tableta.';
+comment on column control.visita_por_hora.entradas is 'Cuántas visitas entraron en esa hora con esa combinación.';
+comment on column control.visita_por_hora.creado_en is 'Cuándo entró la primera de la hora. Lo pone la base.';
+comment on column control.visita_por_hora.creado_por is 'Siempre vacío: se escribe sin cuenta. Lo pone la base.';
+comment on column control.visita_por_hora.actualizado_en is 'Cuándo entró la última. Lo pone la base.';
+comment on column control.visita_por_hora.actualizado_por is 'Siempre vacío: se escribe sin cuenta. Lo pone la base.';
+comment on column control.visita_por_hora.version is 'Sube en cada visita sumada. La pone la base.';
+select nucleo.preparar_tabla('control.visita_por_hora', 'control');
+select nucleo.prohibir_borrado('control.visita_por_hora');
+create trigger sello before insert or update on control.visita_por_hora
+  for each row execute function nucleo.sellar_fila_de_control();
+alter table control.visita_por_hora enable always trigger sello;
+
+-- La puerta de empleo escribe el contador y lee los catálogos.
+grant select, insert, update on control.visita_por_hora to coddvisor_puertas_empleo;
+grant select on empleo.tipo_de_pagina, empleo.origen_de_visita, empleo.patron_de_robot to coddvisor_puertas_empleo;
+
+-- ---------------------------------------------------------------------------
+-- empleo.anotar_visita: suma una visita en su fila, en una transacción corta
+-- ---------------------------------------------------------------------------
+create function empleo.anotar_visita(p_pais text, p_tipo_de_pagina text, p_origen text, p_equipo text, p_navegador text)
+  returns boolean
+  language plpgsql security definer
+  set search_path = ''
+  set lock_timeout = '200ms'
+  as $$
+declare
+  v_ahora timestamptz := pg_catalog.now();
+  v_local timestamp;
+begin
+  -- Un robot, o un pedido que no dice su navegador, no se cuenta.
+  if p_navegador is null or pg_catalog.btrim(p_navegador) = '' or exists (
+       select 1 from empleo.patron_de_robot p
+        where p.estado = 'activo' and p.vigente_desde <= v_ahora
+          and (p.vigente_hasta is null or v_ahora < p.vigente_hasta)
+          and pg_catalog.strpos(pg_catalog.lower(p_navegador), p.texto) > 0) then
+    return false;
+  end if;
+  -- Lo que se cuenta sale de los catálogos vigentes; lo demás es un dato inválido.
+  if not exists (select 1 from empleo.tipo_de_pagina t
+                  where t.codigo = p_tipo_de_pagina and t.estado = 'activo' and t.vigente_desde <= v_ahora
+                    and (t.vigente_hasta is null or v_ahora < t.vigente_hasta))
+     or not exists (select 1 from empleo.origen_de_visita o
+                     where o.codigo = p_origen and o.estado = 'activo' and o.vigente_desde <= v_ahora
+                       and (o.vigente_hasta is null or v_ahora < o.vigente_hasta))
+     or p_equipo is null or p_equipo not in ('celular', 'computadora', 'tableta') then
+    raise exception 'La página, el origen o el equipo de la visita no están en el catálogo' using errcode = '22023';
+  end if;
+  -- El día y la hora son los del país, con su zona como dato (sin una, CV040).
+  v_local := v_ahora at time zone (nucleo.parametro_vigente(p_pais, 'pais.zona_horaria',
+                                     (v_ahora at time zone 'UTC')::date)).valor;
+  insert into control.visita_por_hora as v (pais_codigo, dia, hora, tipo_de_pagina_codigo, origen_codigo, equipo, entradas)
+    values (p_pais, v_local::date, pg_catalog.date_part('hour', v_local)::smallint, p_tipo_de_pagina, p_origen, p_equipo, 1)
+    on conflict (pais_codigo, dia, hora, tipo_de_pagina_codigo, origen_codigo, equipo)
+    do update set entradas = v.entradas + 1;
+  return true;
+end
+$$;
+comment on function empleo.anotar_visita(text, text, text, text, text) is 'Suma una visita a Talento en su fila de control.visita_por_hora, en la hora del día del país (pais.zona_horaria; sin ella, CV040), y devuelve si contó (RF-TAL-24). Un robot (empleo.patron_de_robot) o un pedido sin navegador no se cuentan: devuelve falso. Una página, un origen o un equipo fuera del catálogo, 22023. No recibe a quién ni qué aviso. Espera un candado a lo sumo 200 ms: una visita que no se pudo anotar se pierde. La llama la ruta pública de visitas, sin cuenta.';
+select nucleo.preparar_puerta('empleo.anotar_visita(text, text, text, text, text)');
+grant execute on function empleo.anotar_visita(text, text, text, text, text) to coddvisor_app;

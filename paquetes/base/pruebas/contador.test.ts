@@ -7,12 +7,12 @@
 // control.visita_por_hora y devuelve si contó. Nunca recibe ni guarda a quién
 // ni qué aviso: lo más visto se cuenta por tipo de página.
 //
-// Estas pruebas dicen cómo debe quedar y nacen con `it.fails`: no hay contador
-// (T13 las vuelve normales; la del día sin visitas, T15).
+// Nacieron con `it.fails` (T10). T13 trajo el contador y las volvió normales;
+// la del día sin visitas sigue con `it.fails` hasta las cifras (T15).
 // Corre con PGlite (PostgreSQL 17).
 import type { PGlite } from "@electric-sql/pglite";
 import { afterAll, assert, beforeAll, describe, it } from "vitest";
-import { baseMigrada, comoRol, comoSuperusuario } from "./apoyo.ts";
+import { baseMigrada, codigoDeError, comoRol, comoSuperusuario } from "./apoyo.ts";
 import { enEquipo, equipo, sembrarTalento } from "./talento.ts";
 
 let db: PGlite;
@@ -64,7 +64,7 @@ async function entradasDeAhora(tipo: string): Promise<number> {
   const r = await db.query<{ n: number }>(
     `select coalesce(sum(v.entradas), 0)::int as n
        from control.visita_por_hora v
-      where v.pais_codigo = $1 and v.tipo_de_pagina = $2
+      where v.pais_codigo = $1 and v.tipo_de_pagina_codigo = $2
         and v.dia = (pg_catalog.now() at time zone $3)::date
         and v.hora = extract(hour from pg_catalog.now() at time zone $3)::int`,
     [PAIS, tipo, ZONA],
@@ -73,28 +73,38 @@ async function entradasDeAhora(tipo: string): Promise<number> {
 }
 
 describe("RF-TAL-24: el contador de visitas", () => {
-  it.fails("RF-TAL-24: tres visitas a la lista de avisos dan tres en esa hora y esa página", async () => {
+  it("RF-TAL-24: tres visitas a la lista de avisos dan tres en esa hora y esa página", async () => {
     await sembrarZona();
     const antes = await entradasDeAhora("avisos");
     for (let i = 0; i < 3; i++) assert.isTrue(await visitar("avisos"));
     assert.equal(await entradasDeAhora("avisos"), antes + 3);
   });
 
-  it.fails("RF-TAL-24: lo contado no guarda ningún dato de quien visitó ni de un aviso o un negocio", async () => {
+  it("RF-TAL-24: lo contado no guarda ningún dato de quien visitó ni de un aviso o un negocio", async () => {
     await comoSuperusuario(db);
     const r = await db.query<{ c: string }>(
       `select column_name as c from information_schema.columns
         where table_schema = 'control' and table_name = 'visita_por_hora'`,
     );
     const columnas = r.rows.map((f) => f.c);
-    assert.includeMembers(columnas, ["dia", "hora", "pais_codigo", "tipo_de_pagina", "entradas"]);
+    assert.includeMembers(columnas, [
+      "dia",
+      "hora",
+      "pais_codigo",
+      "tipo_de_pagina_codigo",
+      "origen_codigo",
+      "equipo",
+      "entradas",
+    ]);
     const prohibidas = columnas.filter((c) =>
-      /navegador|direccion|ip|cuenta|persona|sesion|aviso|negocio|tenant|cookie|huella/.test(c),
+      /(^|_)(navegador|direccion|ip|cuenta|persona|sesion|aviso|negocio|tenant|cookie|huella)(_|$)/.test(
+        c,
+      ),
     );
     assert.deepEqual(prohibidas, [], "el contador guarda algo que nombra a alguien");
   });
 
-  it.fails("RF-TAL-24: dos visitas a dos avisos de dos negocios dan «Un aviso» con 2, sin el nombre de ninguno", async () => {
+  it("RF-TAL-24: dos visitas a dos avisos de dos negocios dan «Un aviso» con 2, sin el nombre de ninguno", async () => {
     await sembrarZona();
     const antes = await entradasDeAhora("aviso");
     // La puerta no recibe qué aviso ni de qué negocio: solo el tipo de página.
@@ -111,18 +121,42 @@ describe("RF-TAL-24: el contador de visitas", () => {
     assert.notMatch(args.rows[0]?.a ?? "", /aviso|negocio|tenant|cuenta/);
   });
 
-  it.fails("RF-TAL-24: un navegador de la lista de robots no se cuenta", async () => {
+  it("RF-TAL-24: un navegador de la lista de robots no se cuenta", async () => {
     await sembrarZona();
     const antes = await entradasDeAhora("avisos");
     assert.isFalse(await visitar("avisos", ROBOT));
     assert.equal(await entradasDeAhora("avisos"), antes);
   });
 
-  it.fails("RF-TAL-24: un pedido sin navegador no se cuenta: no es un texto del catálogo de robots", async () => {
+  it("RF-TAL-24: un pedido sin navegador no se cuenta: no es un texto del catálogo de robots", async () => {
     await sembrarZona();
     const antes = await entradasDeAhora("avisos");
     assert.isFalse(await visitar("avisos", ""));
     assert.equal(await entradasDeAhora("avisos"), antes);
+  });
+
+  it("RF-TAL-24: una página, un origen o un equipo que no están en el catálogo no se cuentan (22023)", async () => {
+    await sembrarZona();
+    for (const [tipo, origen, equipoDeLaVisita] of [
+      ["no_existe", "directo", "celular"],
+      ["avisos", "no_existe", "celular"],
+      ["avisos", "directo", "reloj"],
+    ]) {
+      await db.exec("begin");
+      try {
+        await comoRol(db, "coddvisor_app");
+        const e = await codigoDeError(db, "select empleo.anotar_visita($1, $2, $3, $4, $5)", [
+          PAIS,
+          tipo,
+          origen,
+          equipoDeLaVisita,
+          NAVEGADOR,
+        ]);
+        assert.equal(e, "22023", `${tipo} ${origen} ${equipoDeLaVisita}`);
+      } finally {
+        await db.exec("rollback");
+      }
+    }
   });
 
   it.fails("RF-TAL-24: un día sin visitas en la semana que se mira da cero", async () => {

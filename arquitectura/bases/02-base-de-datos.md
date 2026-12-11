@@ -1321,6 +1321,13 @@ nombre seguiría ahí al vaciar la cuenta. Por lo mismo, lo que el equipo
 escribe en las tablas del negocio al resolver un caso se firma sin cuenta,
 como el sistema. (Revisión adversaria de R13, 11-dic-2026.)
 
+Con la solicitud 2 de R13 (11-dic-2026) entra a la lista de control
+`control.visita_por_hora`: cuántas visitas tuvo Talento en cada hora del día
+del país, por tipo de página, origen y equipo. No es de un negocio ni de una
+persona, solo suma y no guarda a quién ni qué aviso; la escribe la puerta que
+anota cada visita y la leen las cifras del equipo. Su porqué está en el plan de
+R13, decisión 1. Pendiente de la aprobación de un administrador.
+
 **BD-17. Los datos personales no dejan rastro en los resúmenes de la base.**
 La base guarda resúmenes de cada columna (los valores más frecuentes, los
 rangos) para planear las consultas, y los guarda mezclando a todos los

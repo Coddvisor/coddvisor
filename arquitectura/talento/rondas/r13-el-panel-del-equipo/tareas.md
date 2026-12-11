@@ -80,10 +80,10 @@ ordena o cambia lo que hace, nunca los dos.
 - [x] T12 Los catálogos de `empleo`: `tipo_de_pagina`, `origen_de_visita` y
   `patron_de_robot`, con fecha y sembrados. Necesita: T10. Cumple: RF-TAL-24.
   Hecho cuando: la migración aplica y el revisor de la base los acepta. (hecha por FE, 2026-12-11)
-- [ ] T13 `control.visita_por_hora` en la lista de control de BD-16, a la
+- [x] T13 `control.visita_por_hora` en la lista de control de BD-16, a la
   vista, y `empleo.anotar_visita`, que suma en su fila en una transacción
   corta. Necesita: T11, T12. Cumple: RF-TAL-24. Hecho cuando: las pruebas de
-  T10 sobre contar pasan.
+  T10 sobre contar pasan. (hecha por FE, 2026-12-11)
 - [ ] T14 Las pruebas de las cifras, que fallan: postulaciones y respondidas a
   tiempo por hora y por día en la zona del país, negocios verificados y
   avisos abiertos y pausados, sin un nombre. Necesita: T13. Cumple:

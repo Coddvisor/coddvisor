@@ -550,6 +550,7 @@ CREATE TRIGGER sin_cruces BEFORE INSERT OR UPDATE ON empleo.origen_de_visita FOR
 CREATE TRIGGER sin_vaciar BEFORE TRUNCATE ON empleo.origen_de_visita FOR EACH STATEMENT EXECUTE FUNCTION nucleo.rechazar_borrado();
 -- permisos de coddvisor_app: SELECT
 -- permisos de coddvisor_libros: SELECT
+-- permisos de coddvisor_puertas_empleo: SELECT
 
 -- tabla empleo.patron_de_robot (clase catalogo; seguridad por fila: no): Los textos que delatan a un robot en el navegador que dice un pedido (RF-TAL-24): si alguno aparece, la visita no se cuenta. Es la barrera del servidor; la del navegador descarta las recargas y los navegadores manejados por un programa. Un pedido sin navegador tampoco se cuenta, pero eso no es un texto: lo decide la puerta.
 create table empleo.patron_de_robot (
@@ -569,6 +570,7 @@ CREATE TRIGGER sin_cruces BEFORE INSERT OR UPDATE ON empleo.patron_de_robot FOR 
 CREATE TRIGGER sin_vaciar BEFORE TRUNCATE ON empleo.patron_de_robot FOR EACH STATEMENT EXECUTE FUNCTION nucleo.rechazar_borrado();
 -- permisos de coddvisor_app: SELECT
 -- permisos de coddvisor_libros: SELECT
+-- permisos de coddvisor_puertas_empleo: SELECT
 
 -- tabla empleo.perfil_postulante (clase persona; seguridad por fila: forzada): El perfil rápido de quien busca trabajo: uno por cuenta. Ningún negocio lo lee: ve solo la copia que la persona envió al postular (RF-TAL-10).
 create table empleo.perfil_postulante (
@@ -820,6 +822,7 @@ CREATE TRIGGER sin_cruces BEFORE INSERT OR UPDATE ON empleo.tipo_de_pagina FOR E
 CREATE TRIGGER sin_vaciar BEFORE TRUNCATE ON empleo.tipo_de_pagina FOR EACH STATEMENT EXECUTE FUNCTION nucleo.rechazar_borrado();
 -- permisos de coddvisor_app: SELECT
 -- permisos de coddvisor_libros: SELECT
+-- permisos de coddvisor_puertas_empleo: SELECT
 
 -- tabla empleo.transicion (clase catalogo; seguridad por fila: no): Los pasos permitidos de una postulación, y quién puede darlos (RF-TAL-12). Se cambia cambiando el requerimiento.
 create table empleo.transicion (
@@ -1132,6 +1135,49 @@ begin
       where d.aviso_publicado_id = p.id and d.negocio_id = p_negocio and p.situacion = 'visible';
     update empleo.aviso set situacion = 'pausado' where tenant_id = p_negocio and situacion = 'publicado';
   end if;
+  return true;
+end
+$function$
+;
+
+-- Suma una visita a Talento en su fila de control.visita_por_hora, en la hora del día del país (pais.zona_horaria; sin ella, CV040), y devuelve si contó (RF-TAL-24). Un robot (empleo.patron_de_robot) o un pedido sin navegador no se cuentan: devuelve falso. Una página, un origen o un equipo fuera del catálogo, 22023. No recibe a quién ni qué aviso. Espera un candado a lo sumo 200 ms: una visita que no se pudo anotar se pierde. La llama la ruta pública de visitas, sin cuenta.
+-- dueño: coddvisor_puertas_empleo; la ejecutan: coddvisor_app
+CREATE OR REPLACE FUNCTION empleo.anotar_visita(p_pais text, p_tipo_de_pagina text, p_origen text, p_equipo text, p_navegador text)
+ RETURNS boolean
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+ SET lock_timeout TO '200ms'
+AS $function$
+declare
+  v_ahora timestamptz := pg_catalog.now();
+  v_local timestamp;
+begin
+  -- Un robot, o un pedido que no dice su navegador, no se cuenta.
+  if p_navegador is null or pg_catalog.btrim(p_navegador) = '' or exists (
+       select 1 from empleo.patron_de_robot p
+        where p.estado = 'activo' and p.vigente_desde <= v_ahora
+          and (p.vigente_hasta is null or v_ahora < p.vigente_hasta)
+          and pg_catalog.strpos(pg_catalog.lower(p_navegador), p.texto) > 0) then
+    return false;
+  end if;
+  -- Lo que se cuenta sale de los catálogos vigentes; lo demás es un dato inválido.
+  if not exists (select 1 from empleo.tipo_de_pagina t
+                  where t.codigo = p_tipo_de_pagina and t.estado = 'activo' and t.vigente_desde <= v_ahora
+                    and (t.vigente_hasta is null or v_ahora < t.vigente_hasta))
+     or not exists (select 1 from empleo.origen_de_visita o
+                     where o.codigo = p_origen and o.estado = 'activo' and o.vigente_desde <= v_ahora
+                       and (o.vigente_hasta is null or v_ahora < o.vigente_hasta))
+     or p_equipo is null or p_equipo not in ('celular', 'computadora', 'tableta') then
+    raise exception 'La página, el origen o el equipo de la visita no están en el catálogo' using errcode = '22023';
+  end if;
+  -- El día y la hora son los del país, con su zona como dato (sin una, CV040).
+  v_local := v_ahora at time zone (nucleo.parametro_vigente(p_pais, 'pais.zona_horaria',
+                                     (v_ahora at time zone 'UTC')::date)).valor;
+  insert into control.visita_por_hora as v (pais_codigo, dia, hora, tipo_de_pagina_codigo, origen_codigo, equipo, entradas)
+    values (p_pais, v_local::date, pg_catalog.date_part('hour', v_local)::smallint, p_tipo_de_pagina, p_origen, p_equipo, 1)
+    on conflict (pais_codigo, dia, hora, tipo_de_pagina_codigo, origen_codigo, equipo)
+    do update set entradas = v.entradas + 1;
   return true;
 end
 $function$

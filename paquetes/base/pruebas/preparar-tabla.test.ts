@@ -61,6 +61,7 @@ describe("HAB-05 (BD-01): el registro de tablas", () => {
       "control.sistema_del_equipo",
       "control.verificacion",
       "control.verificacion_negocio",
+      "control.visita_por_hora",
       "empleo.aviso",
       "empleo.aviso_opcion",
       "empleo.aviso_publicado",
