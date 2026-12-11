@@ -7,8 +7,9 @@ import assert from "node:assert/strict";
 import { after, before, describe, it } from "node:test";
 import { leerCursor, TOPE_DEL_INSTANTE_US } from "#modulos/comunidad";
 import { uuid7, type Persona } from "../../../../modulos/comunidad/pruebas/apoyo.ts";
+import { cuando, type Reloj } from "../frases.ts";
 import { DEL_SITIO } from "../paginas.ts";
-import { TEXTOS } from "../textos.ts";
+import { IDIOMA, TEXTOS } from "../textos.ts";
 import { crearLaComunidad, ENCABEZADO_DEL_TIPO, LIMITES_DE_LAS_PAGINAS } from "../rutas.ts";
 import { montarLaComunidad, ORIGENES_DE_PRUEBA, type MontajeDeLaComunidad } from "./montaje.ts";
 
@@ -262,6 +263,32 @@ describe("con la comunidad abierta", () => {
     const robots = await m.pedir("/robots.txt");
     assert.equal(robots.headers.get("content-type"), "text/plain; charset=utf-8");
     assert.equal(await texto(robots), `User-agent: *\nDisallow: /buscar\n\nSitemap: ${origen}/sitemap.xml\n`);
+  });
+});
+
+describe("las fechas, con el día del país (EX-19)", () => {
+  it("junto a lo publicado, hoy y ayer se cuentan en la zona horaria del país (nucleo.pais), ni en UTC ni en la de esta computadora", async () => {
+    // Una zona que no es UTC ni, casi seguro, la de esta computadora: así se ve de dónde sale el día.
+    const ZONA = "Asia/Tokyo";
+    const propia = Intl.DateTimeFormat().resolvedOptions().timeZone;
+    const [f] = await m.comunidad.comoQuienMigra(async (t) => {
+      await t.consultar("update nucleo.pais set zona_horaria = $1 where codigo = 'PE'", [ZONA]);
+      return await t.consultar("select (extract(epoch from publicado_en) * 1000)::int8::text as ms from comunidad.hilo where raiz_id = $1", [pregunta]);
+    });
+    try {
+      const publicadoMs = Number(f?.["ms"]);
+      const en = (zona: string, ms: number): string => cuando(TEXTOS, { idioma: IDIOMA, zona, ahoraMs: ms } satisfies Reloj, publicadoMs);
+      // El primer momento, de media en media hora, en que el día del país dice otra cosa que el de UTC y el de esta computadora.
+      let momento = publicadoMs;
+      while (momento < publicadoMs + 2 * 24 * 3_600_000 && (en(ZONA, momento) === en("UTC", momento) || en(ZONA, momento) === en(propia, momento))) momento += 30 * 60_000;
+      const esperado = en(ZONA, momento);
+      assert.ok(esperado !== en("UTC", momento) && esperado !== en(propia, momento), `${esperado} a las ${new Date(momento).toISOString()}`);
+      const otra = crearLaComunidad({ repartidor: m.repartidor, firmar: m.comunidad.firmar, pais: "PE", ...ORIGENES_DE_PRUEBA, reloj: () => momento });
+      const html = await texto(await otra(new Request(`https://funcion.ejemplo.test/comunidad/hilo/${pregunta}`)));
+      assert.ok(html.includes(`<span class="cuando">${esperado}</span>`), esperado);
+    } finally {
+      await m.comunidad.comoQuienMigra(async (t) => { await t.consultar("update nucleo.pais set zona_horaria = 'America/Lima' where codigo = 'PE'", []); });
+    }
   });
 });
 

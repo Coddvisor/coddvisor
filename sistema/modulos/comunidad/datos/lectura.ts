@@ -661,3 +661,14 @@ export async function permiteLeer(t: Transaccion, pais: string): Promise<boolean
   const [f] = await t.consultar("select comunidad.permite_leer($1) as abierta", [pais]);
   return f !== undefined && booleano(f, "abierta");
 }
+
+/**
+ * La zona horaria principal del país (nucleo.pais.zona_horaria, America/Lima en
+ * el Perú): con ella se cuentan hoy y ayer en las páginas (EX-19), como el día
+ * del correo. Sin ella, la base responde ajuste_faltante (CV306).
+ */
+export async function zonaDelPais(t: Transaccion, pais: string): Promise<string> {
+  const [f] = await t.consultar("select comunidad.zona_del_pais($1) as zona", [pais]);
+  if (f === undefined) throw new Error("comunidad.zona_del_pais no respondió");
+  return texto(f, "zona");
+}

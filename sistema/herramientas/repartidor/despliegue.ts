@@ -250,7 +250,8 @@ export function avisosDeLaComunidad({ catalogo, origen, sitio }: { catalogo: Rea
     if (valor === undefined) throw new Error(`Falta el texto ${clave} en ${CATALOGO.archivo}.`);
     return valor;
   };
-  const contexto = (textos: Textos) => ({ textos, idioma: IDIOMA, ahoraMs: 0, origen, sitio });
+  // La página de «algo falló» no muestra fechas: no lleva la zona del país.
+  const contexto = (textos: Textos) => ({ textos, idioma: IDIOMA, ahoraMs: 0, zona: null, origen, sitio });
   const demasiados: Textos = {
     ...TEXTOS,
     'comunidad.error.titulo-de-la-pagina': texto(`${CATALOGO.prefijo}demasiados.titulo-de-la-pagina`),
