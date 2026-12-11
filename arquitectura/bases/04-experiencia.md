@@ -80,8 +80,10 @@ cuánto debe. Debajo, lo que hay que hacer hoy, ordenado por cuánto importa en
 soles. Los gráficos quedan un nivel adentro. Esto vale para el inicio del
 negocio. Quien atiende una caja abierta ve otra pantalla, el inicio de la caja
 (RF-CAJ-06), con lo cobrado hoy y «Vender»; si no atiende ninguna caja, ve
-este inicio. (Cambio del 6-dic-2026, decisión de la fundadora: antes no se
-distinguían las dos pantallas.)
+este inicio. En un negocio que no usa caja (RF-REG-02), el ayudante ve
+siempre esa pantalla, y el dueño ve este inicio y llega a ella con «Vender».
+(Cambio del 6-dic-2026, decisión de la fundadora: antes no se distinguían las
+dos pantallas. Cambio del 10-dic-2026: se suma el negocio sin caja.)
 
 **EX-08. Una sola forma de cada cosa.** Una lista, un documento, una ficha y
 un panel lateral. Quien aprende una pantalla ya sabe usar las demás.
