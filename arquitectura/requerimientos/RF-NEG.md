@@ -250,3 +250,69 @@ elige por cuántas horas.
   soporte abrió y cuándo.
 - Dado que no hay permiso vigente, cuando alguien de Coddvisor intenta entrar,
   entonces la base de datos se lo impide (RNF-SEG-01).
+
+## RF-NEG-12 Pedir acceso para alguien del equipo de Coddvisor en otro sistema
+
+Ola: 5
+
+**La regla.** Quien administra el equipo de Coddvisor en un sistema (el
+sistema o Talento) puede pedir que una persona del equipo, que ya tiene su
+cuenta, entre también a otro sistema, sin invitarla de nuevo por correo. El
+otro sistema ve el pedido con su origen, que pone el servidor y nadie
+escribe, y quien lo administra lo acepta o lo rechaza. Si lo acepta, elige el
+rol que ese sistema da: el rol del origen solo informa y no viaja. La persona
+también tiene que aceptar. Aceptar pide el segundo paso. Un acceso que se
+consiguió por un pedido no sirve para pedir accesos a un tercer sistema, sin
+excepciones. La persona da el segundo paso al aceptar si ya tiene su app. Hay
+un tope de pedidos por día. Cada pedido y cada decisión quedan anotados, con
+quién y cuándo. Cada persona del equipo ve en un solo lugar a qué sistemas
+entra y con qué rol, y quien administra puede suspender todos sus accesos de
+una vez. La fundadora y un administrador del repositorio forman un piso fijo que ningún
+pedido ni «Suspender en todos» quita, y nadie se suspende a sí mismo. Solo se
+pide para cuentas que ya existen. Esto vale solo para el equipo de Coddvisor:
+un negocio no trae integrantes de otro negocio.
+
+**De fábrica.** Sin pedido aceptado por las dos partes, nadie entra a otro
+sistema. Pide, acepta y suspende quien tiene el permiso de administrar el
+equipo de Coddvisor en ese sistema. Los pedidos vencen a los 7 días, el tope
+es de 10 por día y por sistema, un pedido rechazado espera 24 horas para
+repetirse y las anotaciones se guardan 2 años después de que la persona sale
+del equipo; esos números los cambia un administrador del repositorio.
+
+**Casos que cubre su prueba:**
+
+- Dado un pedido de acceso de un sistema a otro, cuando el destino lo ve,
+  entonces el origen que muestra lo puso el servidor y no lo que escribió quien
+  lo envió.
+- Dado un pedido pendiente, cuando quien administra el destino lo acepta sin
+  haber dado el segundo paso, entonces no se acepta.
+- Dado un pedido que el administrador del destino aceptó, cuando la persona no
+  lo ha aceptado, entonces todavía no entra.
+- Dada una persona que ya usa su app de códigos, cuando acepta un pedido sin dar el código, entonces no se acepta; si no la tiene, la anota al aceptar.
+- Dado un pedido que venció, cuando se pide de nuevo, entonces se acepta de inmediato como pedido nuevo.
+- Dado un pedido para una persona sin acceso en el origen, cuando se envía, entonces no se acepta.
+- Dado un pedido, cuando se elige un rol que el destino no ofrece por pedido, entonces no se acepta.
+- Dados pedidos y anotaciones de una persona que salió del equipo hace más de 2 años, cuando corre la limpieza, entonces los pedidos quedan eliminados sin su rol de origen y las anotaciones quedan solo con números.
+- Dado un pedido aceptado por las dos partes, cuando se elige un rol, entonces
+  la persona entra con ese rol y no con el que tiene en el origen.
+- Dado un acceso que se consiguió por un pedido, cuando esa persona intenta
+  pedir acceso a un tercer sistema, entonces no puede, sin excepciones.
+- Dado el mismo pedido enviado dos veces con el mismo número de operación, cuando se
+  repite, entonces queda uno solo.
+- Dado un sistema que ya llegó al tope de pedidos del día, cuando se envía
+  otro, entonces se rechaza con un mensaje claro.
+- Dado un pedido vencido, cuando se intenta aceptar, entonces no se acepta.
+- Dada una persona con acceso a dos sistemas, cuando se suspende todo, entonces
+  pierde los dos a la vez y queda anotado quién lo hizo.
+- Dado un pedido, cuando se acepta o se rechaza, entonces queda anotado quién
+  decidió y cuándo.
+- Dado un negocio cliente, cuando alguien pide traer a un integrante de otro
+  negocio por esta vía, entonces no existe esa opción.
+- Dado el piso fijo del equipo, cuando alguien intenta suspenderlo por «Suspender
+  en todos», entonces no se suspende.
+- Dada una persona con permiso de administrar, cuando intenta suspenderse a sí
+  misma, entonces no se puede.
+- Dado un pedido rechazado, cuando se repite antes de 24 horas, entonces se
+  rechaza; pasadas las 24 horas, se acepta como pedido nuevo.
+- Dado un pedido para una persona sin cuenta, cuando se envía, entonces no se
+  acepta y se indica la invitación por enlace.
