@@ -14,3 +14,21 @@ export type {
   VentaSinTurno,
 } from "./dia.ts";
 export { cuenta, evaluarDia, evaluarLlegada, fechaDeLaVenta, fechaLocal } from "./dia.ts";
+export type {
+  DiaDeLaSemana,
+  EstadoDelDia,
+  MotivoNeutro,
+  ReglasDeLaSemana,
+  ResultadoDeLaSemana,
+  SituacionDeLaSemana,
+  Vigencia,
+} from "./semana.ts";
+export {
+  diaIso,
+  diasDeLaSemana,
+  evaluarSemana,
+  proporcionDelNegocio,
+  totalDeSemanasCumplidas,
+  umbralDeLaSemana,
+  valorVigente,
+} from "./semana.ts";

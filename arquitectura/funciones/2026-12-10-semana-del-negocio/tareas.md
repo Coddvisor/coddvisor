@@ -35,12 +35,12 @@ muestra.
   desfase como datos. Necesita: T2. Cumple: RF-CST-02, RNF-CFG-01. Hecho
   cuando: las pruebas de T2 pasan sin marca y ningún valor de fábrica está
   escrito en el código. (hecha por DR, 2026-12-11)
-- [ ] T4 Las pruebas de la semana en el dominio: umbral con reserva y piso de
+- [x] T4 Las pruebas de la semana en el dominio: umbral con reserva y piso de
   1, feriado del país, feriado de la sede, día cerrado, domingo de campaña,
   alta a mitad de semana, semana corta que no se evalúa, «ya no se cumple»,
   total que no se retira, dos sedes con «9 de 12», y bajar el umbral a mitad
   de semana. Necesita: T1. Cumple: RF-CST-03. Hecho cuando: corren y fallan
-  como falla esperada.
+  como falla esperada. (hecha por DR, 2026-12-11)
 - [ ] T5 `evaluarSemana` y `umbralDeLaSemana`, puras, con el calendario
   efectivo (días de atención día por día, neutros y extras) y el umbral
   vigente al último día de la semana. Necesita: T3, T4. Cumple: RF-CST-03,
