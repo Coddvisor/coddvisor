@@ -36,7 +36,8 @@ Los números salen de las casillas de cada `tareas.md` en `main` el
 
 **Por decidir:** R12 antes del ensayo es una recomendación, no algo escrito.
 Sin R12, el ensayo podría hacerse antes con la web de hoy, pero sus resultados
-valdrían para un diseño que no se va a abrir.
+valdrían para un diseño que no se va a abrir. Vea «Otra opción: el camino
+corto», abajo.
 
 ### Lo que no es código (lo hace un administrador o la fundadora)
 
@@ -135,10 +136,70 @@ De las 295 tareas que faltaban en todo el repositorio el 11-dic-2026, 177
 son de este camino. Las 58 del sistema de gestión (la semana del negocio y
 primeros pasos y avisos) son de otro producto y no entran en esta cuenta.
 
+## Otra opción: el camino corto (cambio del 11-dic-2026)
+
+Se pidió tener Talento disponible lo antes posible, con lo básico, y sumar
+lo demás después. El camino corto lo logra con **53 tareas** en vez de 139
+antes del ensayo:
+
+| Ronda | Solicitudes | Tareas que faltan |
+|---|---|---|
+| R10 Cimientos de la base | 3, 4 y 6 | 13 |
+| R9 La base de Talento | 2, 3, 4 y 5 | 40 |
+
+Con eso, Talento corre de verdad en su base, con la web real de hoy:
+publicar, postular, responder, la entrevista y la conversación. Lo demás
+llega como actualizaciones, cada una publicada al unirse:
+
+1. **El ensayo cerrado** con la web de hoy, apenas estén las 53 tareas y lo
+   que no es código del hito 1 (lo legal, los pasos A1 a A7, quién atiende
+   la cola y los participantes).
+2. **Abrir de a poco con la lista de invitados de R9.** Pasado el ensayo
+   (al menos 4 de 5 de cada lado), se invita a más negocios y personas, por
+   tandas, por el mismo flujo revisado (T40 y T43). R9 está pensada para las
+   diez cuentas del ensayo: ampliarla lo decide la fundadora, y decide
+   también qué parte de lo legal de «La lista para abrir» hace falta antes
+   (las condiciones de los negocios con su cláusula de encargo, el banco de
+   verificación inscrito y el consentimiento confirmado por el abogado, que
+   hoy es la versión 1, de prueba).
+3. **Las actualizaciones, en este orden:** R12 (el diseño aprobado), que va
+   a la par desde hoy porque no espera a la base; R10 5 y 7; después R8
+   (avisar a quien postuló cuando cierra el aviso), que espera las
+   solicitudes 1 a 6 de R10; y la ronda de apertura.
+4. **Abrir del todo**, sin lista, cuando se cumple «La lista para abrir».
+
+**Esto cambia una decisión de la fundadora.** El 9-dic-2026 descartó
+abrir con el diseño de hoy y cambiarlo después, porque «los primeros
+negocios aprenderían una pantalla y la verían cambiar» ([talento.md](talento.md),
+«la web real con el diseño aprobado (R12)», punto 1). Esa misma decisión
+dice cuándo se rompe: «si la ronda se alarga tanto que retrasa la apertura
+más que lo legal». El camino corto solo conviene en ese caso: si R12 va a
+tardar más que el abogado y el registro. Si la fundadora lo elige, se anota
+en `talento.md` con su fecha.
+
+Lo que no cambia: lo legal sigue siendo la puerta. Ninguna persona real
+entra, ni con invitación, sin el aviso de privacidad, el consentimiento y el
+banco de postulantes inscrito.
+
+| | El camino de arriba | El camino corto |
+|---|---|---|
+| Tareas antes del ensayo | 139 | 53 |
+| Con qué web se ensaya | La del diseño aprobado (R12) | La de hoy |
+| Lo que se gana | El ensayo mide lo que se va a abrir | Talento real semanas antes, y las mejoras llegan con gente ya usándolo |
+| Lo que se paga | Más tiempo antes de la primera persona real | Parte del ensayo puede repetirse cuando llegue R12, con otras personas (quien ya lo vio no cuenta dos veces), y los invitados ven un diseño que después cambia, que es lo que la fundadora quiso evitar el 9-dic-2026 |
+
+El carril B (R12) sigue a la par en los dos caminos. Lo que cambia es si el
+ensayo lo espera o no.
+
 ## Lo que decide la fundadora
 
 - [ ] Los dos hitos y esta lista como el camino del primer lanzamiento.
-- [ ] R12 antes del ensayo cerrado.
+- [ ] El camino de arriba (R12 antes del ensayo) o el camino corto (R12
+      después, como actualización). Se pidió el camino corto. Elegirlo
+      cambia el punto 1 de la decisión del 9-dic-2026 sobre R12, y conviene
+      si R12 va a tardar más que lo legal.
+- [ ] Si el camino corto: ampliar la lista de invitados por tandas después
+      del ensayo, antes de abrir del todo.
 - [ ] R8 antes de abrir.
 - [ ] La ronda de apertura, con los diez puntos que no tienen plan.
 - [ ] No abrir planes nuevos de Talento hasta abrir, salvo la de apertura.

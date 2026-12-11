@@ -3589,7 +3589,7 @@ end
 $function$
 ;
 
--- La persona del equipo abierta por portero.abrir_equipo cuyo rol ve la parte «cola», o CV052.
+-- La persona del equipo abierta por el portero en el sistema Talento cuyo rol ve la parte «cola», o CV052. Un rol de otro sistema no cuenta.
 -- dueño: migrador; la ejecutan: coddvisor_app, coddvisor_puertas_empleo
 CREATE OR REPLACE FUNCTION empleo.revisar_equipo()
  RETURNS uuid
@@ -3600,8 +3600,10 @@ AS $function$
 declare
   v_cuenta uuid := nucleo.equipo_actual();
 begin
-  if v_cuenta is null or not identidad.equipo_puede('cola') then
-    raise exception 'Solo el equipo de Coddvisor, con su segundo paso y el rol que revisa, lee la cola' using errcode = 'CV052';
+  if v_cuenta is null
+     or nucleo.equipo_sistema_actual() is distinct from 'talento'
+     or not identidad.equipo_puede('cola') then
+    raise exception 'Solo el equipo de Coddvisor, con su segundo paso y el rol que revisa en Talento, lee la cola' using errcode = 'CV052';
   end if;
   return v_cuenta;
 end
