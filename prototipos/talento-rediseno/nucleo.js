@@ -9,8 +9,9 @@
   const MARCA = (C.MARCA = '../../marca/');
   // v2 (7-dic-2026): el aviso trae resumen, lo que hará y lo que ofrece; el perfil, documentos y trabajos anteriores.
   // Cambiar la clave empieza de cero a quien ya había probado la maqueta, en vez de mezclar datos de dos versiones.
-  // Sube de número cuando cambia la forma de los datos (la 3 trae las sedes; la 4, las horas y los días por semana de cada aviso): así lo guardado por una versión anterior no rompe esta.
-  const CLAVE = 'talento-maqueta-5';
+  // Sube de número cuando cambia la forma de los datos (la 3 trae las sedes; la 4, las horas y los días por semana de cada aviso;
+  // la 6, las entrevistas, los mensajes y los pagos con su día contado desde hoy, por EX-19): así lo guardado por una versión anterior no rompe esta.
+  const CLAVE = 'talento-maqueta-6';
 
   // ---------- Ayudantes ----------
   const ESC = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
@@ -35,17 +36,35 @@
   // El monto y su periodo por separado: el cartel los pone en dos líneas para que «al mes» no se corte.
   C.pagoPartes = (a) => ({ monto: a.pago.max ? `${C.soles(a.pago.min)} a ${C.soles(a.pago.max)}` : C.soles(a.pago.min), por: a.pago.subvencion ? 'de subvención al mes' : POR[a.pago.por] });
   C.pagoLargo = (a) => { const p = C.pagoPartes(a); return `${p.monto} ${p.por}`; };
+  // Las fechas, como pide EX-19 (arquitectura/bases/04-experiencia.md): en el Perú, 07/12/2026, con el día y el
+  // mes en dos cifras y el año en cuatro. El «hoy» es un dato de la maqueta (D.hoy), nunca la hora del aparato.
+  // Cada fecha es un número de días desde hoy: 0 es hoy, -1 es ayer, 3 es dentro de tres días.
   const HOY = new Date(D.hoy[0], D.hoy[1], D.hoy[2]);
-  const fmtFecha = new Intl.DateTimeFormat('es-PE', { weekday: 'long', day: 'numeric', month: 'long' });
-  C.fecha = (dias) => { const d = new Date(HOY); d.setDate(d.getDate() + dias); return fmtFecha.format(d).replace(',', ''); };
+  const fmtFecha = new Intl.DateTimeFormat('es-PE', { day: '2-digit', month: '2-digit', year: 'numeric' });
+  const elDia = (dias) => { const d = new Date(HOY); d.setDate(d.getDate() + dias); return d; };
+  // Siempre con día, mes y año: dentro de una frase, en un campo y en lo que sale del sistema (una boleta, un mensaje).
+  C.fecha = (dias) => fmtFecha.format(elDia(dias));
+  // En una tabla o junto a un registro: «Hoy», «Ayer» o la fecha completa, pasada o futura.
+  C.dia = (dias) => (dias === 0 ? 'Hoy' : dias === -1 ? 'Ayer' : C.fecha(dias));
+  // Una frase con fecha se elige entera, nunca se pega un pedazo: { hoy, ayer, otro: (fecha) => … }. Sin «ayer», va «otro».
+  C.frase = (dias, f) => (dias === 0 ? f.hoy : dias === -1 && f.ayer ? f.ayer : f.otro(C.fecha(dias)));
+  // Un día con su hora, junto a un registro: «Hoy, 9:12», «Ayer, 17:40» o «05/12/2026, 9:12».
+  C.momento = (dias, hora) => C.frase(dias, { hoy: `Hoy, ${hora}`, ayer: `Ayer, ${hora}`, otro: (f) => `${f}, ${hora}` });
+  // Una entrevista: { dias, hora, modo }, con modo «local» o «llamada» si ya se eligió.
+  C.cita = (c) => `${C.momento(c.dias, c.hora)}${c.modo === 'llamada' ? ', por llamada' : c.modo === 'local' ? ', en el local' : ''}`;
+  // Quién escribió un mensaje y cuándo, como una sola frase: «Elena, hoy, 9:12» o «Usted, ahora».
+  C.pie = (quien, m) => (m.ahora ? `${quien}, ahora` : C.frase(m.dias, { hoy: `${quien}, hoy, ${m.hora}`, ayer: `${quien}, ayer, ${m.hora}`, otro: (f) => `${quien}, ${f}, ${m.hora}` }));
+  // El día de la semana (0 es domingo), para dejar fuera los domingos al elegir un día.
+  C.diaDeLaSemana = (dias) => elDia(dias).getDay();
+  // El primer día del mes que viene: cuando vuelven las publicaciones del plan gratis.
+  C.inicioDelMesQueViene = () => fmtFecha.format(new Date(HOY.getFullYear(), HOY.getMonth() + 1, 1));
   // Para los campos de fecha: «2026-12-07» de hoy más n días, y cuántos días faltan para una fecha así.
   C.fechaISO = (dias) => { const d = new Date(HOY); d.setDate(d.getDate() + dias); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
   C.diasHasta = (iso) => { const [y, m, d] = iso.split('-').map(Number); return Math.round((new Date(y, m - 1, d) - HOY) / 86400000); };
-  C.hace = (n) => (n === 0 ? 'Hoy' : n === 1 ? 'Ayer' : `Hace ${n} días`);
-  // La fecha en una tabla o junto a un registro (EX-19): «Hoy», «Ayer» o día, mes y año. dias: desde hoy.
-  C.dia = (dias) => { if (dias === 0) return 'Hoy'; if (dias === -1) return 'Ayer'; const d = new Date(HOY); d.setDate(d.getDate() + dias); return `${String(d.getDate()).padStart(2, '0')}/${String(d.getMonth() + 1).padStart(2, '0')}/${d.getFullYear()}`; };
+  // El día de hace n días, junto a un registro: «Hoy», «Ayer» o la fecha (EX-19), nunca «Hace 4 días».
+  C.hace = (n) => C.dia(-n);
   // La misma fecha dentro de una frase, con su caso: «hoy», «ayer» o «el 08/12/2026».
-  C.elDia = (dias) => (dias === 0 ? 'hoy' : dias === -1 ? 'ayer' : `el ${C.dia(dias)}`);
+  C.elDia = (dias) => C.frase(dias, { hoy: 'hoy', ayer: 'ayer', otro: (f) => `el ${f}` });
   C.vence = (n) => (n <= 0 ? 'Vence hoy' : n === 1 ? 'Vence mañana' : `Vence en ${n} días`);
   // Lo que da un pago en un mes, con la cuenta de RF-TAL-03. Al mes, el pago. Por hora o por día,
   // lo de la semana (las horas o los días) llevado al mes con 30/7; si el promedio llega a 4 horas
