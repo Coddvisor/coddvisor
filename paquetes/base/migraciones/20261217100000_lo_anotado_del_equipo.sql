@@ -1,261 +1,40 @@
--- Los roles del equipo de Coddvisor y lo que anota (R13 de Talento,
--- RF-TAL-25, RF-TAL-06). Plan: arquitectura/talento/rondas/r13-el-panel-del-equipo.
+-- Lo que anota el equipo de Coddvisor y cuándo deja de decir quién (R13 de
+-- Talento, solicitud 1, RF-TAL-25 y RF-TAL-06). Plan:
+-- arquitectura/talento/rondas/r13-el-panel-del-equipo. Va encima de
+-- 20261217090000_roles_del_equipo.sql, que trajo los roles (T1 a T3); aquí
+-- van T4 a T9 y los arreglos de su revisión adversaria.
 --
--- Cada persona del equipo tiene un rol, y su rol dice qué parte del panel ve:
--- solo las cifras, además los negocios y la cola, o además quién ve el panel.
--- Los roles y lo que ve cada uno son un catálogo con fecha en el plano de
--- control, junto a la lista del equipo (el plan, decisión 3): son datos de
--- Coddvisor, no de un negocio, y la aplicación no los lee. Los cambia una
--- migración aprobada por un administrador del repositorio (RF-TAL-25, «De
--- fábrica»). La regla de valores fijos de control.equipo_coddvisor (solo
--- «revisor») pasa a ser una clave foránea hacia el catálogo: las filas
--- «revisor» de antes siguen valiendo.
+-- Cada decisión del equipo queda anotada con quién, cuándo y qué, y lo
+-- anotado solo se anexa. Pasados los años de la política
+-- talento.anios_con_nombre_en_lo_anotado (2 de fábrica), lo anotado y el caso
+-- siguen, pero dejan de decir quién: lo vacía el trabajo de anonimizar, y la
+-- base no deja vaciarlo antes.
 --
--- contraer: la regla de valores fijos equipo_coddvisor_rol_valido, que solo
--- aceptaba «revisor», la reemplaza la clave foránea hacia el catálogo.
--- También se quita empleo.revisar_equipo() sin parte: la reemplaza
--- empleo.revisar_equipo(parte), y sus tres llamadas piden la parte «cola».
--- Y en control.lectura_del_equipo cambian dos reglas (suma las puertas
--- «negocios» y «decision»), su cuenta deja de ser obligatoria y su
--- disparador «inmutable» pasa a uno que solo deja vaciar la cuenta.
+-- contraer: en control.lectura_del_equipo cambian dos reglas (suma las
+-- puertas «negocios» y «decision»), su cuenta deja de ser obligatoria y su
+-- disparador «inmutable» pasa a uno que solo deja vaciar la cuenta pasado el
+-- plazo. La regla revision_del_equipo_resolucion deja de exigir quién en un
+-- caso resuelto: lo exige un disparador al resolver, para que pasado el
+-- plazo el caso pueda quedar sin quién. Y el rol de puertas de identidad
+-- deja de leer las tablas de roles enteras: lee solo las columnas que usa
+-- identidad.equipo_puede (BD-14).
 -- Corre en una sola transacción, la del aplicador: aquí no hay begin ni commit.
 set local lock_timeout = '1s';
 set local statement_timeout = '30s';
--- Las tres tablas que cambian se traban al empezar, en este orden y ya en el
+-- Las dos tablas que cambian se traban al empezar, en este orden y ya en el
 -- modo que pide alter table: el candado no sube de modo a mitad del archivo.
-lock table control.equipo_coddvisor, control.revision_del_equipo, control.lectura_del_equipo
-  in access exclusive mode;
+lock table control.revision_del_equipo, control.lectura_del_equipo in access exclusive mode;
 
 -- ---------------------------------------------------------------------------
--- Los roles del equipo y lo que ve cada uno (catálogos con fecha, de control)
+-- Las puertas de identidad leen de los roles solo lo que usan (BD-14)
 -- ---------------------------------------------------------------------------
-create table control.rol_del_equipo (
-  codigo text not null constraint rol_del_equipo_codigo_valido check (codigo ~ '^[a-z][a-z_]*$'),
-  clave_de_texto text not null,
-  orden smallint not null,
-  creado_en timestamptz not null default pg_catalog.now(),
-  constraint rol_del_equipo_pkey primary key (codigo)
-);
-comment on table control.rol_del_equipo is 'Los roles del equipo de Coddvisor en el panel de Talento (RF-TAL-25): lector (solo cifras), revisor y administrador. No son roles de un negocio: ningún negocio los da. Se cambian con una migración que aprueba un administrador del repositorio.';
-comment on column control.rol_del_equipo.codigo is 'El código estable del rol: lector, revisor o administrador.';
-comment on column control.rol_del_equipo.clave_de_texto is 'La clave de su nombre en el catálogo de textos.';
-comment on column control.rol_del_equipo.orden is 'En qué orden se muestran.';
-comment on column control.rol_del_equipo.creado_en is 'Cuándo entró al catálogo.';
-
-create table control.parte_del_rol_del_equipo (
-  rol_codigo text not null,
-  parte text not null constraint parte_del_rol_del_equipo_parte_valida check (parte ~ '^[a-z][a-z_]*$'),
-  vigente_desde date not null,
-  vigente_hasta date,
-  creado_en timestamptz not null default pg_catalog.now(),
-  constraint parte_del_rol_del_equipo_pkey primary key (rol_codigo, parte, vigente_desde),
-  constraint parte_del_rol_del_equipo_rol_fkey foreign key (rol_codigo) references control.rol_del_equipo (codigo) on delete restrict,
-  constraint parte_del_rol_del_equipo_vigencia check (vigente_hasta is null or vigente_hasta > vigente_desde)
-);
-comment on table control.parte_del_rol_del_equipo is 'Qué parte del panel del equipo ve cada rol, desde y hasta cuándo (RF-TAL-25). Las partes las define el código del panel: cifras, negocios, cola y quienes. Sin una fila vigente hoy, el rol no ve esa parte.';
-comment on column control.parte_del_rol_del_equipo.rol_codigo is 'El rol del equipo.';
-comment on column control.parte_del_rol_del_equipo.parte is 'La parte del panel: cifras, negocios, cola o quienes.';
-comment on column control.parte_del_rol_del_equipo.vigente_desde is 'Primer día en que el rol ve esta parte.';
-comment on column control.parte_del_rol_del_equipo.vigente_hasta is 'Hasta qué día la ve, sin incluirlo. Vacío: sin fin.';
-comment on column control.parte_del_rol_del_equipo.creado_en is 'Cuándo entró al catálogo.';
-
-select nucleo.preparar_tabla('control.rol_del_equipo', 'control');
-select nucleo.preparar_tabla('control.parte_del_rol_del_equipo', 'control');
-
-insert into control.rol_del_equipo (codigo, clave_de_texto, orden) values
-  ('lector', 'talento.equipo.roles.lector', 1),
-  ('revisor', 'talento.equipo.roles.revisor', 2),
-  ('administrador', 'talento.equipo.roles.administrador', 3);
-
--- Desde el 10-dic-2026, cuando la fundadora decidió los tres roles.
-insert into control.parte_del_rol_del_equipo (rol_codigo, parte, vigente_desde) values
-  ('lector', 'cifras', '2026-12-10'),
-  ('revisor', 'cifras', '2026-12-10'),
-  ('revisor', 'negocios', '2026-12-10'),
-  ('revisor', 'cola', '2026-12-10'),
-  ('administrador', 'cifras', '2026-12-10'),
-  ('administrador', 'negocios', '2026-12-10'),
-  ('administrador', 'cola', '2026-12-10'),
-  ('administrador', 'quienes', '2026-12-10');
-
--- ---------------------------------------------------------------------------
--- El rol de cada persona del equipo sale del catálogo
--- ---------------------------------------------------------------------------
-alter table control.equipo_coddvisor drop constraint equipo_coddvisor_rol_valido;
-alter table control.equipo_coddvisor add constraint equipo_coddvisor_rol_fkey
-  foreign key (rol_del_equipo) references control.rol_del_equipo (codigo) on delete restrict;
-create index equipo_coddvisor_rol on control.equipo_coddvisor (rol_del_equipo);
-comment on column control.equipo_coddvisor.rol_del_equipo is 'Qué hace en el equipo: un rol de control.rol_del_equipo (lector, revisor o administrador; R13).';
-
--- ---------------------------------------------------------------------------
--- Qué parte del panel ve cada persona del equipo (RF-TAL-25)
--- ---------------------------------------------------------------------------
--- La parte la pide la puerta; el rol de hoy dice si la ve. Una persona que
--- no la ve recibe CV052, igual que quien no es del equipo: el panel no dice
--- qué existe (el plan, decisión 6).
-grant select (codigo, estado) on control.rol_del_equipo to coddvisor_puertas_identidad;
+revoke select on control.rol_del_equipo, control.parte_del_rol_del_equipo from coddvisor_puertas_identidad;
+grant select (codigo, estado, vigente_desde, vigente_hasta)
+  on control.rol_del_equipo to coddvisor_puertas_identidad;
 grant select (rol_codigo, parte, estado, vigente_desde, vigente_hasta)
   on control.parte_del_rol_del_equipo to coddvisor_puertas_identidad;
 
-create function identidad.equipo_puede(p_cuenta uuid, p_parte text) returns boolean
-  language sql stable security definer
-  set search_path = ''
-  as $$
-    -- Una persona tiene un solo rol: si dos filas suyas están vigentes, vale la
-    -- más reciente (quien pasó de administrador a lector ve como lector). Las
-    -- fechas de las partes son días UTC, como las de empleo.politica_de_hoy.
-    with rol as (
-      select e.rol_del_equipo
-        from control.equipo_coddvisor e
-       where e.cuenta_id = p_cuenta and e.estado = 'activo'
-         and e.vigente_desde <= pg_catalog.now()
-         and (e.vigente_hasta is null or pg_catalog.now() < e.vigente_hasta)
-       order by e.vigente_desde desc, e.id desc
-       limit 1)
-    select p_cuenta is not null and exists (
-      select 1
-        from rol
-        join control.rol_del_equipo r on r.codigo = rol.rol_del_equipo and r.estado = 'activo'
-        join control.parte_del_rol_del_equipo p on p.rol_codigo = r.codigo
-       where p.parte = p_parte and p.estado = 'activo'
-         and p.vigente_desde <= (pg_catalog.now() at time zone 'UTC')::date
-         and (p.vigente_hasta is null or (pg_catalog.now() at time zone 'UTC')::date < p.vigente_hasta))
-  $$;
-comment on function identidad.equipo_puede(uuid, text) is 'Si la cuenta es hoy del equipo de Coddvisor y su rol ve hoy esa parte del panel: cifras, negocios, cola o quienes (R13, RF-TAL-25). Vale su fila vigente más reciente, con su rol activo. La llaman las puertas del panel por empleo.revisar_equipo.';
-grant execute on function identidad.equipo_puede(uuid, text) to coddvisor_puertas_empleo;
-select nucleo.preparar_puerta('identidad.equipo_puede(uuid, text)');
-
-create function empleo.revisar_equipo(p_parte text) returns uuid
-  language plpgsql stable
-  set search_path = ''
-  as $$
-declare
-  v_cuenta uuid := nucleo.equipo_actual();
-begin
-  if v_cuenta is null or not identidad.equipo_puede(v_cuenta, p_parte) then
-    raise exception 'Solo el equipo de Coddvisor, con su segundo paso y un rol que ve esta parte del panel' using errcode = 'CV052';
-  end if;
-  return v_cuenta;
-end
-$$;
-comment on function empleo.revisar_equipo(text) is 'La persona del equipo abierta por portero.abrir_equipo, si su rol de hoy ve esa parte del panel (R13, RF-TAL-25). Si no, CV052, como si no existiera.';
-revoke execute on function empleo.revisar_equipo(text) from public;
-grant execute on function empleo.revisar_equipo(text) to coddvisor_puertas_empleo;
-
--- La cola, el caso y resolver piden la parte «cola» (el plan, fila D); la
--- revisión de antes, sin parte, se quita (una función, una firma).
--- reemplaza: empleo.cola_del_equipo (20261211090000_empleo_reportes.sql) pide la parte «cola» del rol del equipo; lo demás es igual.
-CREATE OR REPLACE FUNCTION empleo.cola_del_equipo(p_limite integer)
- RETURNS TABLE(revision_id uuid, motivo_de_entrada text, puesto text, distrito text, entro_en timestamp with time zone, gravedad integer, reportes integer, motivo_mas_grave text)
- LANGUAGE plpgsql
- SECURITY DEFINER
- SET search_path TO ''
-AS $function$
-declare
-  v_cuenta uuid := empleo.revisar_equipo('cola');
-begin
-  insert into control.lectura_del_equipo (id, cuenta_id, puerta) values (nucleo.uuid_nuevo(), v_cuenta, 'cola');
-  -- La cola cruza negocios: la lee la puerta, como dueña de las tablas, sin
-  -- abrir ninguno. Entrega solo lo que hace falta para elegir un caso; el
-  -- más grave primero (D1: «posible trata» va primero), después el más antiguo.
-  perform nucleo.firmar_contexto(null, v_cuenta);
-  -- Primero se eligen los casos con el índice de la cola, cortando en el
-  -- límite; recién después se lee el aviso y se cuentan sus reportes.
-  return query
-    select r.id, r.motivo_de_entrada, x.puesto, x.distrito, r.creado_en,
-           r.gravedad::integer, coalesce(g.reportes, 0), g.motivo
-    from (select c.* from control.revision_del_equipo c
-           where c.situacion = 'pendiente' and c.estado = 'activo'
-           order by c.gravedad desc, c.creado_en, c.id
-           limit least(greatest(coalesce(p_limite, 50), 1), 100)) r
-    left join lateral (
-      select sum(y.veces)::integer as reportes,
-             (pg_catalog.array_agg(m.codigo order by m.gravedad desc, m.orden))[1] as motivo
-        from (select rp.motivo_codigo, 1 as veces from control.reporte_de_aviso rp
-               where rp.revision_id = r.id and rp.estado = 'activo'
-              union all
-              select d.motivo_codigo, d.de_mas from control.reportes_del_dia d
-               where d.revision_id = r.id and d.estado = 'activo') y
-        join empleo.motivo_de_reporte m on m.codigo = y.motivo_codigo) g on r.motivo_de_entrada = 'reporte'
-    cross join lateral empleo.aviso_del_caso(r.negocio_id, r.aviso_id, v_cuenta) x
-    order by r.gravedad desc, r.creado_en, r.id;
-end
-$function$
-;
-
--- reemplaza: empleo.leer_caso (20261213090000_minimo_con_dias_por_semana.sql) pide la parte «cola» del rol del equipo; lo demás es igual.
-CREATE OR REPLACE FUNCTION empleo.leer_caso(p_revision uuid)
- RETURNS jsonb
- LANGUAGE plpgsql
- SECURITY DEFINER
- SET search_path TO ''
-AS $function$
-declare
-  v_cuenta uuid := empleo.revisar_equipo('cola');
-  v_caso control.revision_del_equipo;
-  v_resultado jsonb;
-  v_cancelaciones jsonb;
-  v_reportes jsonb;
-  v_dias integer;
-  v_desde timestamptz;
-begin
-  select * into v_caso from control.revision_del_equipo r where r.id = p_revision and r.estado = 'activo';
-  if not found then
-    raise exception 'El caso no existe' using errcode = 'CV043';
-  end if;
-  insert into control.lectura_del_equipo (id, cuenta_id, revision_id, puerta)
-    values (nucleo.uuid_nuevo(), v_cuenta, p_revision, 'caso');
-  perform nucleo.firmar_contexto(v_caso.negocio_id, v_cuenta);
-  -- Las cancelaciones que lo trajeron: desde la revisión de cancelaciones
-  -- anterior (o los días de la política vigente al entrar) hasta que se
-  -- resolvió (o hasta hoy). Solo las fechas: ni la persona ni la entrevista.
-  if v_caso.motivo_de_entrada = 'cancelaciones' then
-    v_dias := empleo.politica_vigente((select a.pais_codigo from empleo.aviso_publicado a where a.id = v_caso.aviso_id),
-      'talento.dias_de_cancelaciones', (v_caso.creado_en at time zone 'UTC')::date);
-    select greatest(v_caso.creado_en - pg_catalog.make_interval(days => v_dias),
-                    coalesce(max(r.resuelto_en), '-infinity'::timestamptz))
-      into v_desde
-      from control.revision_del_equipo r
-      where r.negocio_id = v_caso.negocio_id and r.motivo_de_entrada = 'cancelaciones' and r.situacion <> 'pendiente'
-        and r.estado = 'activo' and r.id <> v_caso.id and r.resuelto_en <= v_caso.creado_en;
-    select pg_catalog.jsonb_build_object('veces', count(*),
-             'fechas', coalesce(pg_catalog.jsonb_agg(x.cancelada_en order by x.cancelada_en), '[]'::jsonb))
-      into v_cancelaciones
-      from control.cancelacion_del_negocio x
-      where x.negocio_id = v_caso.negocio_id and x.cancelada_en >= v_desde
-        and x.cancelada_en <= coalesce(v_caso.resuelto_en, pg_catalog.now());
-  end if;
-  -- Los reportes: cuántos por motivo y cuándo. Nunca quién ni de dónde.
-  if v_caso.motivo_de_entrada = 'reporte' then
-    v_reportes := empleo.reportes_del_caso(v_caso.id);
-  end if;
-  -- Lo que el equipo necesita para decidir: el aviso, sus opciones, el nombre
-  -- del negocio y el distrito. Nunca postulaciones ni la dirección exacta.
-  select pg_catalog.jsonb_build_object(
-      'id', v_caso.id, 'situacion', v_caso.situacion, 'motivoDeEntrada', v_caso.motivo_de_entrada,
-      'motivo', v_caso.motivo_codigo, 'entroEn', v_caso.creado_en,
-      'negocio', t.nombre, 'distrito', coalesce(l.distrito, l.division_territorial),
-      'puesto', a.puesto, 'tareas', a.tareas, 'oficio', a.oficio_codigo, 'pideExperiencia', a.pide_experiencia,
-      'opciones', coalesce((select pg_catalog.jsonb_agg(pg_catalog.jsonb_build_object(
-          'orden', o.orden, 'sueldo', o.sueldo::text, 'moneda', o.moneda_codigo, 'unidad', o.unidad_codigo,
-          'horasPorSemana', o.horas_por_semana, 'diasPorSemana', o.dias_por_semana,
-          'personas', o.personas) order by o.orden)
-        from empleo.aviso_opcion o
-        where o.tenant_id = v_caso.negocio_id and o.aviso_id = a.id and o.estado = 'activo'), '[]'::jsonb),
-      'cancelaciones', v_cancelaciones,
-      'reportes', v_reportes)
-    into v_resultado
-    from empleo.aviso a
-    join nucleo.establecimiento l on l.tenant_id = a.tenant_id and l.id = a.establecimiento_id
-    join nucleo.tenant t on t.id = a.tenant_id
-    where a.tenant_id = v_caso.negocio_id and a.id = v_caso.aviso_id;
-  perform nucleo.firmar_contexto(null, v_cuenta);
-  return v_resultado;
-end
-$function$
-;
-
--- reemplaza: empleo.resolver_revision (20261211090000_empleo_reportes.sql) pide la parte «cola» del rol del equipo y anota la decisión cuando de verdad resuelve (RF-TAL-25); lo demás es igual.
+-- reemplaza: empleo.resolver_revision (20261211090000_empleo_reportes.sql) vuelve a mirar el rol con el candado del negocio tomado, firma sin cuenta lo que escribe en las tablas del negocio y anota la decisión cuando de verdad resuelve (RF-TAL-25); lo demás es igual.
 CREATE OR REPLACE FUNCTION empleo.resolver_revision(p_revision uuid, p_aprobar boolean, p_motivo text)
  RETURNS text
  LANGUAGE plpgsql
@@ -263,7 +42,7 @@ CREATE OR REPLACE FUNCTION empleo.resolver_revision(p_revision uuid, p_aprobar b
  SET search_path TO ''
 AS $function$
 declare
-  v_cuenta uuid := empleo.revisar_equipo('cola');
+  v_cuenta uuid := empleo.revisar_equipo();
   v_caso control.revision_del_equipo;
   v_decision text := case when p_aprobar then 'aprobada' else 'rechazada' end;
   v_negocio uuid;
@@ -286,7 +65,7 @@ begin
   end if;
   -- Con el candado tomado, el rol se mira otra vez: si mientras esperaba le
   -- quitaron la cola, no decide.
-  v_cuenta := empleo.revisar_equipo('cola');
+  v_cuenta := empleo.revisar_equipo();
   select * into strict v_caso from control.revision_del_equipo r where r.id = p_revision for update;
   -- Repetir la misma resolución da lo mismo; otra, no.
   if v_caso.situacion <> 'pendiente' then
@@ -393,7 +172,7 @@ end
 $function$
 ;
 
-drop function empleo.revisar_equipo();
+
 
 -- ---------------------------------------------------------------------------
 -- Lo anotado por el equipo: también la lista de negocios y cada decisión

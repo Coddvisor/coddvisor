@@ -137,7 +137,7 @@ describe("lo que leyó y decidió el equipo", () => {
         lucia.sesion,
       ]);
       await comoSuperusuario(db);
-      await db.query("select empleo.revisar_equipo('cifras')");
+      await db.query("select identidad.equipo_puede('cifras')");
     } finally {
       await db.exec("rollback");
     }

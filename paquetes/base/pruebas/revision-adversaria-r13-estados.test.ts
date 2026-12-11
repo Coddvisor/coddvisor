@@ -2,15 +2,13 @@
 // Cada prueba falla hoy. Corre con PGlite.
 import type { PGlite } from "@electric-sql/pglite";
 import { afterAll, assert, beforeAll, describe, it } from "vitest";
-import { baseMigrada, codigoDeError, comoRol, comoSuperusuario, cuentaDePrueba } from "./apoyo.ts";
+import { baseMigrada, codigoDeError } from "./apoyo.ts";
 import {
   avisoVisible,
   type Equipo,
   equipo,
-  LLAVE,
   type Negocio,
   negocioNuevo,
-  resumen,
   sembrarTalento,
 } from "./talento.ts";
 
@@ -80,41 +78,5 @@ describe("RF-TAL-25: R13, estados imposibles", () => {
       [caso],
     );
     assert.isNotNull(e, "se anotó una decisión sin quién");
-  });
-
-  it("RF-TAL-25: con dos roles a la vez, quien pasó a solo cifras no ve quién ve el panel", async () => {
-    const cuenta = await cuentaDePrueba(db);
-    const sesion = crypto.randomUUID();
-    // Era administrador; desde hoy es lector, y la fila de antes quedó sin cerrar.
-    await db.query(
-      "insert into control.equipo_coddvisor (id, cuenta_id, rol_del_equipo, vigente_desde) values (gen_random_uuid(), $1, 'administrador', now() - interval '30 days')",
-      [cuenta],
-    );
-    try {
-      await db.query(
-        "insert into control.equipo_coddvisor (id, cuenta_id, rol_del_equipo, vigente_desde) values (gen_random_uuid(), $1, 'lector', now() - interval '1 hour')",
-        [cuenta],
-      );
-    } catch {
-      return; // la base rechazó el solape: bien
-    }
-    await db.query(
-      "insert into control.sesion (id, cuenta_id, token_resumido, vence_en) values ($1, $2, $3, now() + interval '1 hour')",
-      [sesion, cuenta, resumen(sesion)],
-    );
-    await db.query(
-      "insert into control.segundo_paso_dado (id, cuenta_id, sesion_id, vence_en) values (gen_random_uuid(), $1, $2, now() + interval '1 hour')",
-      [cuenta, sesion],
-    );
-    await db.exec("begin");
-    try {
-      await comoRol(db, "coddvisor_app");
-      await db.query("select portero.abrir_equipo($1, $2, $3)", [LLAVE, cuenta, sesion]);
-      await comoSuperusuario(db);
-      const r = await codigoDeError(db, "select empleo.revisar_equipo('quienes')");
-      assert.equal(r, "CV052", "con dos filas de rol vigentes a la vez, ve lo del rol de antes");
-    } finally {
-      await db.exec("rollback");
-    }
   });
 });

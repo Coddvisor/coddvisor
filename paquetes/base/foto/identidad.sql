@@ -801,33 +801,32 @@ end
 $function$
 ;
 
--- Si la cuenta es hoy del equipo de Coddvisor y su rol ve hoy esa parte del panel: cifras, negocios, cola o quienes (R13, RF-TAL-25). Vale su fila vigente más reciente, con su rol activo. La llaman las puertas del panel por empleo.revisar_equipo.
+-- Si la persona del equipo abierta por portero.abrir_equipo tiene hoy un rol que ve esa parte del panel (cifras, cola o quienes). Sin persona abierta, falso: falla cerrado.
 -- dueño: coddvisor_puertas_identidad; la ejecutan: coddvisor_puertas_empleo
-CREATE OR REPLACE FUNCTION identidad.equipo_puede(p_cuenta uuid, p_parte text)
+CREATE OR REPLACE FUNCTION identidad.equipo_puede(p_parte text)
  RETURNS boolean
  LANGUAGE sql
  STABLE SECURITY DEFINER
  SET search_path TO ''
 AS $function$
-    -- Una persona tiene un solo rol: si dos filas suyas están vigentes, vale la
-    -- más reciente (quien pasó de administrador a lector ve como lector). Las
-    -- fechas de las partes son días UTC, como las de empleo.politica_de_hoy.
-    with rol as (
-      select e.rol_del_equipo
-        from control.equipo_coddvisor e
-       where e.cuenta_id = p_cuenta and e.estado = 'activo'
-         and e.vigente_desde <= pg_catalog.now()
-         and (e.vigente_hasta is null or pg_catalog.now() < e.vigente_hasta)
-       order by e.vigente_desde desc, e.id desc
-       limit 1)
-    select p_cuenta is not null and exists (
-      select 1
-        from rol
-        join control.rol_del_equipo r on r.codigo = rol.rol_del_equipo and r.estado = 'activo'
-        join control.parte_del_rol_del_equipo p on p.rol_codigo = r.codigo
-       where p.parte = p_parte and p.estado = 'activo'
-         and p.vigente_desde <= (pg_catalog.now() at time zone 'UTC')::date
-         and (p.vigente_hasta is null or (pg_catalog.now() at time zone 'UTC')::date < p.vigente_hasta))
+    select coalesce((
+      select true
+      from control.equipo_coddvisor e
+      join control.rol_del_equipo r on r.codigo = e.rol_del_equipo
+      join control.parte_del_rol_del_equipo p on p.rol_codigo = r.codigo
+      where e.cuenta_id = nucleo.equipo_actual()
+        and e.estado = 'activo'
+        and e.vigente_desde <= pg_catalog.now()
+        and (e.vigente_hasta is null or pg_catalog.now() < e.vigente_hasta)
+        and r.estado = 'activo'
+        and r.vigente_desde <= pg_catalog.now()
+        and (r.vigente_hasta is null or pg_catalog.now() < r.vigente_hasta)
+        and p.estado = 'activo'
+        and p.parte = p_parte
+        and p.vigente_desde <= pg_catalog.now()
+        and (p.vigente_hasta is null or pg_catalog.now() < p.vigente_hasta)
+      limit 1
+    ), false)
   $function$
 ;
 

@@ -158,7 +158,6 @@ const TABLAS_DE_CONTROL: readonly string[] = [
   "control.llave_del_portero",
   "control.membresia_de_cuenta",
   "control.olvido",
-  // Lo que ve cada rol del equipo de Coddvisor en su panel (R13, RF-TAL-25): de Coddvisor, no de un negocio.
   "control.parte_del_rol_del_equipo",
   "control.postulacion_vista",
   "control.proveedor_cuenta",

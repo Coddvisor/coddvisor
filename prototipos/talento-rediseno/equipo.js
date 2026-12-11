@@ -1,8 +1,9 @@
 /* Talento, maqueta del rediseño: el panel del equipo de Coddvisor.
    Decidido por la fundadora el 10-dic-2026: cuatro pantallas (las cifras y el tráfico, los negocios con
-   el plazo de su Ficha RUC, la cola y quién ve el panel), tres roles y el código de la app antes de entrar.
-   La lista de quién ve el panel la cambia un administrador del repositorio, no esta pantalla. El plazo
-   de la Ficha es parejo para todos: el equipo no lo alarga. */
+   su Ficha RUC, la cola y quién ve el panel), tres roles y el código de la app antes de entrar.
+   La lista de quién ve el panel la cambia un administrador del repositorio, no esta pantalla. Desde el
+   11-dic-2026 la Ficha es opcional y no hay plazo; con «obligatoria: true», el plazo es parejo para todos
+   y el equipo no lo alarga. */
 (() => {
   'use strict';
   const D = window.D, C = window.C, Q = D.equipoCoddvisor;
@@ -26,7 +27,8 @@
     return v;
   };
   // Cuántos días le quedan para enviar su Ficha RUC. null si no aplica: sin RUC o ya la envió.
-  const quedan = (v) => (v.sinRuc || v.ficha != null ? null : Q.fichaRuc.diasDePlazo - v.verifico);
+  const quedan = (v) => (!Q.fichaRuc.obligatoria || v.sinRuc || v.ficha != null ? null : Q.fichaRuc.diasDePlazo - v.verifico);
+  const conPlazo = () => Q.fichaRuc.obligatoria;
   const anotar = (que) => { eq().lecturas.unshift({ quien: yo().id, hace: 0, que }); };
 
   // Lo que se muestra sin el código, o sin el rol que hace falta.
@@ -68,6 +70,7 @@
     const total = T.visitas.reduce((s, n) => s + n, 0);
     const pend = C.casosPendientes().length;
     const porVencer = Q.verificacion.map(verif).filter((v) => quedan(v) != null && quedan(v) <= Q.fichaRuc.avisarDesdeDias).length;
+    const porRevisar = Q.verificacion.map(verif).filter((v) => v.fichaPorRevisar).length;
     return {
       titulo: 'Cifras',
       html: `<div class="pagina">
@@ -79,11 +82,13 @@
           <div class="cifra-c"><span class="rotulo">Respondidas a tiempo</span><b class="cifra">${T.aTiempo} %</b><span class="chico medio">Dentro de los ${D.plazoRespuesta} días</span></div>
           <div class="cifra-c"><span class="rotulo">Negocios verificados</span><b class="cifra">${P.negociosVerificados}</b></div>
           <div class="cifra-c"><span class="rotulo">Avisos abiertos</span><b class="cifra">${P.avisosAbiertos}</b></div>
-          <div class="cifra-c"><span class="rotulo">Pausados por la Ficha RUC</span><b class="cifra">${P.avisosPausados}</b></div>
+          <div class="cifra-c"><span class="rotulo">Avisos pausados</span><b class="cifra">${P.avisosPausados}</b></div>
         </div>
         ${C.equipoPuede('cola') ? `<div class="tarjeta-plana lista pendientes-eq">
           <div class="pendiente"><span class="cuadro${pend ? ' aviso' : ''}">${ic('bandeja')}</span><div><b>${pend ? `${pend} ${pend === 1 ? 'caso espera' : 'casos esperan'} en la cola` : 'La cola está al día'}</b><p>Primeros avisos, reportes, cancelaciones y Fichas que no se revisaron solas.</p></div><a class="btn btn-3 btn-chico" href="#cola">Ver la cola</a></div>
-          <div class="pendiente"><span class="cuadro${porVencer ? ' aviso' : ''}">${ic('documento')}</span><div><b>${porVencer ? `${porVencer} ${porVencer === 1 ? 'negocio' : 'negocios'} con la Ficha RUC por vencer` : 'Ninguna Ficha RUC por vencer'}</b><p>Si vence, sus avisos se pausan hasta que la envíe.</p></div><a class="btn btn-3 btn-chico" href="#verificacion">Ver los negocios</a></div>
+          ${conPlazo()
+            ? `<div class="pendiente"><span class="cuadro${porVencer ? ' aviso' : ''}">${ic('documento')}</span><div><b>${porVencer ? `${porVencer} ${porVencer === 1 ? 'negocio' : 'negocios'} con la Ficha RUC por vencer` : 'Ninguna Ficha RUC por vencer'}</b><p>Si vence, sus avisos se pausan hasta que la envíe.</p></div><a class="btn btn-3 btn-chico" href="#verificacion">Ver los negocios</a></div>`
+            : `<div class="pendiente"><span class="cuadro${porRevisar ? ' aviso' : ''}">${ic('documento')}</span><div><b>${porRevisar ? `${porRevisar} ${porRevisar === 1 ? 'Ficha RUC' : 'Fichas RUC'} por revisar` : 'Ninguna Ficha RUC por revisar'}</b><p>Fichas que llegaron y esperan al equipo.</p></div><a class="btn btn-3 btn-chico" href="#verificacion">Ver los negocios</a></div>`}
         </div>` : ''}
         <div class="dos-col">
           <section class="tarjeta bloque"><div class="bloque__enc"><h2>${esc(T.grafico)}</h2><span class="chico medio">${esc(T.hoy)}</span></div>${barras(T.visitas, T.grafico)}
@@ -104,6 +109,7 @@
     if (v.ficha != null) return C.estado('ok', 'checkCirculo', `Llegó ${C.elDia(-v.ficha)}`);
     if (v.fichaPorRevisar) return `<a class="enlace" href="#cola">${C.estado('marca', 'documento', 'Llegó, por revisar')}</a>`;
     const q = quedan(v);
+    if (q == null) return C.estado('neutro', 'info', 'No la envió');
     if (q <= 0) return C.estado('error', 'alerta', 'Venció: avisos pausados');
     return C.estado(q <= Q.fichaRuc.avisarDesdeDias ? 'aviso' : 'neutro', 'reloj', q === 1 ? 'Queda 1 día' : `Quedan ${q} días`);
   }
@@ -115,18 +121,18 @@
     return {
       titulo: 'Negocios',
       html: `<div class="pagina">
-        <div class="enc"><div><h1>Negocios</h1><p class="enc__bajada">Todo negocio con RUC envía su Ficha RUC de SUNAT dentro de ${Q.fichaRuc.diasDePlazo} días desde que verificó. Si vence, sus avisos se pausan hasta que la envíe.</p></div></div>
-        <div class="aviso-s info">${ic('info')}<span>La firma de SUNAT se revisa sola. Aquí llega solo la Ficha que no se pudo revisar así. El plazo es el mismo para todos: no se alarga.</span></div>
-        ${C.pildoras('filtro-v', [{ v: 'vencer', t: 'Por vencer o por revisar', n: porVencer.length }, { v: 'todos', t: 'Todos', n: todos.length }], eq().filtroV, { leyenda: 'Mostrar', cambio: 'filtro-v' })}
+        <div class="enc"><div><h1>Negocios</h1><p class="enc__bajada">${conPlazo() ? `Todo negocio con RUC envía su Ficha RUC de SUNAT dentro de ${Q.fichaRuc.diasDePlazo} días desde que verificó. Si vence, sus avisos se pausan hasta que la envíe.` : 'La Ficha RUC de SUNAT es opcional: da su insignia, y un cargo de apoyo que la envía queda verificado sin la llamada. No hay plazo ni avisos pausados.'}</p></div></div>
+        <div class="aviso-s info">${ic('info')}<span>La firma de SUNAT se revisa sola. Aquí llega solo la Ficha que no se pudo revisar así.${conPlazo() ? ' El plazo es el mismo para todos: no se alarga.' : ''}</span></div>
+        ${C.pildoras('filtro-v', [{ v: 'vencer', t: conPlazo() ? 'Por vencer o por revisar' : 'Por revisar', n: porVencer.length }, { v: 'todos', t: 'Todos', n: todos.length }], eq().filtroV, { leyenda: 'Mostrar', cambio: 'filtro-v' })}
         <div class="tabla-caja"><div class="tabla-scroll"><table class="tabla">
-          <thead><tr><th>Negocio</th><th>RUC verificado</th><th>Ficha RUC</th><th>Vence</th></tr></thead>
+          <thead><tr><th>Negocio</th><th>RUC verificado</th><th>Ficha RUC</th>${conPlazo() ? '<th>Vence</th>' : ''}</tr></thead>
           <tbody>${filas.map((v) => {
             const n = neg(v.negocio), q = quedan(v);
             return `<tr><td><div class="doble"><b>${esc(n.nombre)}</b><span>${esc(n.distrito)}</span></div></td>
               <td>${v.sinRuc ? '<span class="suave">No tiene</span>' : esc(C.dia(-v.verifico))}</td>
               <td>${estadoFicha(v)}${v.fichaNoAceptada ? `<p class="chico medio">No se aceptó: ${esc(v.fichaNoAceptada)}</p>` : ''}</td>
-              <td>${q == null ? '<span class="suave">—</span>' : `<span class="nw">${C.dia(q)}</span>`}</td></tr>`;
-          }).join('') || '<tr><td colspan="4"><p class="vacio">Ningún negocio tiene la Ficha por vencer.</p></td></tr>'}</tbody>
+              ${conPlazo() ? `<td>${q == null ? '<span class="suave">—</span>' : `<span class="nw">${C.dia(q)}</span>`}</td>` : ''}</tr>`;
+          }).join('') || `<tr><td colspan="${conPlazo() ? 4 : 3}"><p class="vacio">${conPlazo() ? 'Ningún negocio tiene la Ficha por vencer.' : 'Ninguna Ficha espera revisión.'}</p></td></tr>`}</tbody>
         </table></div></div>
       </div>`,
     };
@@ -232,11 +238,10 @@
   // ---------- Notas ----------
   Object.assign(C.NOTAS, {
     cifras: {
-      nuevo: ['Pantalla nueva: el tráfico y las cifras de Talento, como las del panel del sitio, pero de Talento. Por día, semana o mes, y después de las visitas, las postulaciones (aclarado el 10-dic-2026).', 'Lo más visto va por tipo de página: ninguna cifra nombra a un negocio.', 'El tráfico sale de un contador propio, sin cookies ni direcciones: no hace falta un servicio de afuera.', 'Las cifras son sumadas: nunca una persona ni un negocio.', 'Quien revisa ve arriba lo que espera en la cola y las Fichas por vencer.'],
+      nuevo: ['Pantalla nueva: el tráfico y las cifras de Talento, como las del panel del sitio, pero de Talento. Por día, semana o mes, y después de las visitas, las postulaciones (aclarado el 10-dic-2026).', 'Lo más visto va por tipo de página: ninguna cifra nombra a un negocio.', 'El tráfico sale de un contador propio, sin cookies ni direcciones: no hace falta un servicio de afuera.', 'Las cifras son sumadas: nunca una persona ni un negocio.', 'Quien revisa ve arriba lo que espera en la cola y las Fichas por revisar.', 'Desde el 11-dic-2026 la Ficha RUC es opcional (RNF-SEG-07): no hay plazo, y «Avisos pausados» cuenta los pausados por cualquier razón, como pide RF-TAL-24.'],
     },
     verificacion: {
-      nuevo: ['Pantalla nueva: cada negocio con el plazo de su Ficha RUC, lo que vence primero arriba.', 'Vencida, dice que sus avisos están pausados. Por revisar, lleva a la cola.', 'No hay botón para alargar el plazo: es parejo para todos (decidido el 10-dic-2026).'],
-      decidir: ['¿Se le escribe al negocio desde aquí cuando le queda una semana, o basta con el aviso de su inicio?'],
+      nuevo: ['Pantalla nueva: cada negocio con su Ficha RUC: si llegó, si espera revisión o si no la envió. Por revisar, lleva a la cola.', 'Desde el 11-dic-2026 la Ficha es opcional (RNF-SEG-07): no hay plazo ni avisos pausados. Con «obligatoria: true» en los datos vuelven el plazo de 30 días, lo vencido primero y «avisos pausados».'],
     },
     cola: {
       mejora: ['La cola de producción (/equipo) con la estética del sitio: primeros avisos, reportes y cancelaciones.'],

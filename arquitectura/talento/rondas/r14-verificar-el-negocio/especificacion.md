@@ -2,8 +2,20 @@
 
 Autor: FE
 Fecha: 2026-12-11
-Cumple: RF-TAL-26, RF-TAL-04, RF-TAL-02, RF-TAL-06
+Cumple: RNF-SEG-07, RF-TAL-04
 Aprobó: FE, 2026-12-11
+
+**En pausa desde el 11-dic-2026.** No hubo una Ficha RUC real para la
+primera tarea (T1), y la Ficha obligatoria salió de los requerimientos:
+RF-TAL-26 se descartó y lo que pedía de seguridad quedó como no funcional, en
+RNF-SEG-07 (`../../../requerimientos/RNF-SEG.md`). Lo que sigue es lo que se
+aprobó antes de la pausa, y no se construye así. Para retomarla se vuelve a
+`/especificar` en modo cambio, con una Ficha real a la vista: lo funcional
+tendrá un código nuevo, porque RF-TAL-26 no se vuelve a usar. Sus «Cumple»
+nombran RNF-SEG-07 para que el plan siga en regla, pero ningún requerimiento
+de hoy pide el plazo, la pausa, el cargo ni la subida que describen sus
+tareas. Ninguna solicitud de código nombra esta ronda mientras esté en pausa
+(`../LEEME.md`).
 
 ## Para qué
 
@@ -96,7 +108,8 @@ el RUC sin entregar la clave.
 
 - **RF-TAL-26**, nuevo en esta ronda. Entra a la ola 5, que está abierta: lo
   aprueba un administrador del repositorio y suma a la estimación de la ola en
-  `../../../bases/07-primer-alcance.md`.
+  `../../../bases/07-primer-alcance.md`. (Descartado el 11-dic-2026: hoy
+  cumple RNF-SEG-07, como dice «En pausa», arriba.)
 - **RF-TAL-04** no cambia su regla, pero convive con una segunda razón de pausa:
   un aviso puede estar pausado por el RUC, por la Ficha o por las dos, y cada
   una se levanta con su regla.
@@ -171,3 +184,7 @@ Ninguna. Las tres que tenía se resolvieron en Aclaraciones.
 - «Antes de planear la revisión, se baja una Ficha real» pasa a ser la primera
   tarea de la ronda: el plan se detiene ahí si la Ficha no trae una firma que
   se pueda revisar. Apareció al planear. FE, 2026-12-11.
+- ¿La Ficha RUC sigue obligatoria sin una Ficha real para la primera tarea?
+  No: sale de los requerimientos funcionales, queda como no funcional en
+  RNF-SEG-07 y la ronda queda en pausa. RF-TAL-02 y RF-TAL-06 vuelven a como
+  estaban, sin el cargo. FE, 2026-12-11.

@@ -54,13 +54,13 @@ async function delEquipo(roles: string[]): Promise<Equipo> {
   return { cuenta, sesion };
 }
 
-async function puede(t: Equipo, parte: string): Promise<boolean | string> {
+async function puedeLaCola(t: Equipo): Promise<boolean | string> {
   await db.exec("begin");
   try {
     await comoRol(db, "coddvisor_app");
     await db.query("select portero.abrir_equipo($1, $2, $3)", [LLAVE, t.cuenta, t.sesion]);
     await comoSuperusuario(db);
-    return (await codigoDeError(db, "select empleo.revisar_equipo($1)", [parte])) ?? true;
+    return (await codigoDeError(db, "select empleo.revisar_equipo()")) ?? true;
   } finally {
     await db.exec("rollback");
   }
@@ -85,7 +85,7 @@ describe("RF-TAL-25: fugas R13", () => {
       "update control.rol_del_equipo set estado = 'eliminado' where codigo = 'revisor'",
     );
     try {
-      assert.equal(await puede(t, "cola"), "CV052", "un rol eliminado sigue viendo la cola");
+      assert.equal(await puedeLaCola(t), "CV052", "un rol eliminado sigue viendo la cola");
     } finally {
       await db.query(
         "update control.rol_del_equipo set estado = 'activo' where codigo = 'revisor'",
@@ -133,11 +133,11 @@ describe("RF-TAL-25: la aplicación no ve lo del equipo", () => {
     try {
       await comoRol(db, "coddvisor_app");
       for (const q of [
-        "select identidad.equipo_puede(gen_random_uuid(), 'cola')",
+        "select identidad.equipo_puede('cola')",
         "select * from control.parte_del_rol_del_equipo",
         "select * from control.rol_del_equipo",
         "select cuenta_id from control.lectura_del_equipo",
-        "select empleo.revisar_equipo('cola')",
+        "select empleo.revisar_equipo()",
       ]) {
         assert.isNotNull(await codigoDeError(db, q), q);
       }

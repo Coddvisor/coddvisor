@@ -1256,6 +1256,16 @@ el equipo leyó de cada negocio) y `control.aviso_publicado_de`, que dice de qu�
 negocio es cada aviso público sin ponerlo en su fila. Su porqué está en
 `../modulos/empleo.md`. Pendiente de la aprobación de un administrador.
 
+Con R13 de Talento (11-dic-2026) entran a la lista de control
+`control.rol_del_equipo` y `control.parte_del_rol_del_equipo`: los roles del
+equipo de Coddvisor y qué parte del panel ve cada uno, con fecha. Son del plano
+de control porque no son de ningún negocio, y porque `control.equipo_coddvisor`
+apunta a ellos con una clave foránea y la regla de fronteras (RF-TAL-10) no deja
+que una tabla de `control` apunte a una de `identidad`. La aplicación no lee
+nada de ellas: solo las puertas. Su porqué está en
+`../talento/rondas/r13-el-panel-del-equipo/plan.md`. Pendiente de la aprobación
+de un administrador.
+
 Con R3 de Talento (7-dic-2026) entran a la lista de control
 `control.postulacion_vista` (cada lectura de una postulación por un negocio,
 que solo se anexa y cuenta las lecturas del día), `control.olvido` (el resumen
@@ -1288,14 +1298,7 @@ planeó por última vez consultar el RUC de cada negocio, para que uno que no
 se puede consultar no tape a los demás). Pendiente de la aprobación de un
 administrador.
 
-Con R13 de Talento (11-dic-2026) entran a la lista de control
-`control.rol_del_equipo` y `control.parte_del_rol_del_equipo`: los roles del
-equipo de Coddvisor en su panel y qué parte ve cada uno, con fecha. Son de
-Coddvisor, no de un negocio, viven junto a la lista del equipo y la
-aplicación no los lee: los leen las puertas. Su porqué está en el plan de
-R13 (`../talento/rondas/r13-el-panel-del-equipo/plan.md`, decisión 3).
-Pendiente de la aprobación de un administrador. Con R13, además,
-`control.lectura_del_equipo` anota también la lista de negocios y cada
+Con R13 de Talento (11-dic-2026), además, `control.lectura_del_equipo` anota también la lista de negocios y cada
 decisión del equipo, sigue solo anexándose y su cuenta, como la de
 `control.reporte_de_aviso`, solo se vacía: pasados los años de
 `talento.anios_con_nombre_en_lo_anotado` (2 de fábrica), la fila sigue sin

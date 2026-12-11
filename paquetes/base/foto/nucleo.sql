@@ -310,7 +310,7 @@ AS $function$ select (nucleo.contexto_firmado()).cuenta $function$
 ;
 
 -- La persona del equipo de Coddvisor que abrió el portero en esta transacción, con su segundo paso vigente. Sin eso, NULL: falla cerrado.
--- dueño: coddvisor_puertas_nucleo; la ejecutan: coddvisor_app, coddvisor_puertas_empleo
+-- dueño: coddvisor_puertas_nucleo; la ejecutan: coddvisor_app, coddvisor_puertas_empleo, coddvisor_puertas_identidad
 CREATE OR REPLACE FUNCTION nucleo.equipo_actual()
  RETURNS uuid
  LANGUAGE plpgsql

@@ -1,7 +1,7 @@
 // Revisión adversaria de R13 (RF-TAL-25): a una persona del equipo le quitan
-// la parte «cola» (pasa de revisor a lector) mientras su decisión espera el
+// la parte «cola» (pasa de revisor a solo cifras) mientras su decisión espera el
 // candado del negocio. empleo.resolver_revision pregunta el rol una sola vez,
-// al empezar (empleo.revisar_equipo('cola')), sin trabar la fila de
+// al empezar (empleo.revisar_equipo()), sin trabar la fila de
 // control.equipo_coddvisor, y después espera el candado consultivo
 // «empleo.publicaciones|negocio». Cuando lo obtiene ya no vuelve a mirar el
 // rol: decide alguien que, al decidir, ya no ve la cola.
@@ -106,7 +106,7 @@ afterAll(async () => {
 });
 
 describe("RF-TAL-25: el rol cambia mientras una decisión espera", () => {
-  it("RF-TAL-25: quien pasó a lector mientras esperaba el candado ya no decide el caso (CV052)", async () => {
+  it("RF-TAL-25: quien pasó a solo cifras mientras esperaba el candado ya no decide el caso (CV052)", async () => {
     const caso = await casoPendiente();
     const [c] = await b.dueno<{ negocio_id: string }[]>`
       select negocio_id from control.revision_del_equipo where id = ${caso}`;
@@ -127,8 +127,8 @@ describe("RF-TAL-25: el rol cambia mientras una decisión espera", () => {
     });
     await esperarCandado();
 
-    // Mientras espera, la administradora lo pasa a lector: ya no ve la cola.
-    await b.dueno`update control.equipo_coddvisor set rol_del_equipo = 'lector' where cuenta_id = ${diego.cuenta}`;
+    // Mientras espera, la administradora lo pasa a solo cifras: ya no ve la cola.
+    await b.dueno`update control.equipo_coddvisor set rol_del_equipo = 'solo_cifras' where cuenta_id = ${diego.cuenta}`;
     await otra`commit`;
     otra.release();
 
