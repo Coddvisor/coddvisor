@@ -3,7 +3,7 @@
    Coddvisor, sin fondos grises ni oscuros, y cambian solo cómo se ve: las
    pantallas, los datos y las ayudas son los mismos. Valen para el modo claro;
    en el oscuro manda el diseño sobrio de estilo.css.
-   tema.js pone en <html> data-propuesta (4, ma, mb, mc o md), data-seccion
+   tema.js pone en <html> data-propuesta (oa, 4, ma, mb, mc o md), data-seccion
    (el color de la pantalla que se ve) y data-iconos (planos en los mercados).
    (Cambio del 11-dic-2026: de las ocho primeras quedó el 4, «Mercado de
    colores», el que gustó; las otras siete están en el historial, commit
@@ -17,6 +17,35 @@ html[data-seccion="celeste"] { --sec-fondo: var(--celeste-fondo); --sec-tinta: v
 html[data-seccion="rojo"] { --sec-fondo: var(--rojo-fondo); --sec-tinta: var(--rojo-tinta); --sec-vivo: var(--palette-red-200); }
 html[data-seccion="amarillo"] { --sec-fondo: var(--amarillo-fondo); --sec-tinta: var(--amarillo-tinta); --sec-vivo: var(--palette-yellow-200); }
 html[data-seccion="cobalto"] { --sec-fondo: var(--palette-night-50); --sec-tinta: var(--palette-cobalt); --sec-vivo: var(--palette-royal-blue); }
+
+/* ==========================================================================
+   Original amigable
+   La idea: lo pulcro de la maqueta original (blanco, bordes finos, Geist, un
+   solo botón ámbar y mucho aire), con lo amigable puesto en lo visual y en
+   poca cantidad: una ilustración plana por sección junto al título y en las
+   pantallas vacías, el ícono del menú sobre el color suave de su sección y el
+   gato guía chico en la nota. Lo propio: las ilustraciones.
+   ========================================================================== */
+[data-tema="claro"][data-propuesta="oa"] { --fondo: var(--palette-white); }
+[data-tema="claro"][data-propuesta="oa"] .contenido { background: var(--palette-white); }
+[data-tema="claro"][data-propuesta="oa"] .lateral { background: var(--palette-white); }
+[data-tema="claro"][data-propuesta="oa"] .lateral__item[aria-current="page"] { background: var(--t-fondo, var(--suave)); color: var(--palette-cobalt); box-shadow: none; }
+[data-tema="claro"][data-propuesta="oa"] .lateral__item[aria-current="page"] .ic { background: var(--palette-white); box-shadow: none; }
+[data-tema="claro"][data-propuesta="oa"] .lateral__item[aria-current="page"]:has([data-color="ambar"]) { background: var(--ambar-fondo); }
+[data-tema="claro"][data-propuesta="oa"] .lateral__item[aria-current="page"]:has([data-color="azul"]) { background: var(--azul-fondo); }
+[data-tema="claro"][data-propuesta="oa"] .lateral__item[aria-current="page"]:has([data-color="verde"]) { background: var(--verde-fondo); }
+[data-tema="claro"][data-propuesta="oa"] .lateral__item[aria-current="page"]:has([data-color="rojo"]) { background: var(--rojo-fondo); }
+[data-tema="claro"][data-propuesta="oa"] .lateral__item[aria-current="page"]:has([data-color="celeste"]) { background: var(--celeste-fondo); }
+[data-tema="claro"][data-propuesta="oa"] .lateral__item[aria-current="page"]:has([data-color="amarillo"]) { background: var(--amarillo-fondo); }
+[data-tema="claro"][data-propuesta="oa"] .lateral__item[aria-current="page"]:has([data-color="cobalto"]) { background: var(--palette-night-50); }
+[data-tema="claro"][data-propuesta="oa"] .seccion-ico { width: 4.5rem; height: 4.5rem; background: none; border-radius: 0; }
+[data-tema="claro"][data-propuesta="oa"] .seccion-ico .ilustra { width: 100%; height: 100%; }
+[data-tema="claro"][data-propuesta="oa"] .vacio > .ilustra { width: 8rem; height: 8rem; }
+[data-tema="claro"][data-propuesta="oa"] .cabeza__titulo h1 { gap: var(--space-4); }
+[data-tema="claro"][data-propuesta="oa"] .nota { box-shadow: var(--sombra); }
+[data-tema="claro"][data-propuesta="oa"] .nota__gato { width: 2.75rem; height: 2.25rem; }
+[data-tema="claro"][data-propuesta="oa"] .pasos__lista li.sigue { background: var(--suave); border-radius: var(--radius-control); padding-inline: var(--space-2); border-top-color: transparent; }
+[data-tema="claro"][data-propuesta="oa"] .pasos__lista li.sigue + li { border-top-color: transparent; }
 
 /* ==========================================================================
    4. Mercado de colores
@@ -159,6 +188,8 @@ html[data-seccion="cobalto"] { --sec-fondo: var(--palette-night-50); --sec-tinta
 
 /* En el celular, las franjas, los toldos y el letrero se achican */
 @container marco (max-width: 45rem) {
+  [data-tema="claro"][data-propuesta="oa"] .seccion-ico { width: 3.5rem; height: 3.5rem; }
+  [data-tema="claro"][data-propuesta="oa"] .vacio > .ilustra { width: 6.5rem; height: 6.5rem; }
   [data-tema="claro"][data-propuesta="4"] .contenido {
     background:
       radial-gradient(circle at 0.75rem 0, var(--sec-fondo) 0.7rem, #0000 0.73rem) 0 6rem / 1.5rem 0.75rem repeat-x local,

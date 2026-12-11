@@ -46,6 +46,20 @@ se celebra con texto.
 Lo que esta propuesta hace distinto de `design-taste-frontend`, para
 conversarlo: los íconos llevan el color de su sección y los sonidos.
 
+## Original amigable, el diseño que abre (11-dic-2026)
+
+Lo pulcro de la maqueta original (blanco, bordes finos, Geist, un solo botón
+ámbar y mucho aire), con lo amigable puesto en lo visual y en poca cantidad:
+
+- **Una ilustración plana por sección,** en vectores y con los colores de la
+  marca, junto al título y en las pantallas vacías: el carrito con productos
+  (Vender), el recibo con monedas (Ventas), la caja registradora (Caja), la
+  bolsa con su recibo (Gastos), las cajas con su etiqueta (Productos), la
+  pizarra con barras (Informes) y los interruptores (Ajustes).
+- **El menú** con cada ícono sobre el color suave de su sección, y la sección
+  elegida pintada con ese color.
+- **El gato guía,** chico, en la nota de ayuda.
+
 ## Los mercados (11-dic-2026)
 
 En la franja de arriba, «Diseño» cambia entre el sobrio, el 4 («Mercado de

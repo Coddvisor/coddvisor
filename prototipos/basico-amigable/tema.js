@@ -165,6 +165,36 @@
     return icono(nombre).replace('class="ic"', `class="ic" data-ic="${nombre}"${color ? ` data-color="${color}"` : ''}`);
   };
 
+  // ---------- Las ilustraciones de cada sección (Original amigable) ----------
+  // Escenas planas en vectores, con los colores de la marca, sobre una mancha
+  // del color suave de la sección. Van junto al título y en las pantallas
+  // vacías. Pesan menos de 1 KB cada una.
+  const T = 'var(--palette-cobalt)';
+  const ILUSTRA = {
+    '#vender': { fondo: 'var(--ambar-fondo)', arte: `<path d="M16 28h9l7 32h36" fill="none" stroke="${T}" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/><rect x="37" y="24" width="13" height="16" rx="2.5" fill="var(--palette-sky)"/><rect x="53" y="18" width="10" height="22" rx="3.5" fill="var(--palette-green-300)"/><path d="M28 38h50l-6 20H33z" fill="var(--palette-amber)"/><path d="M40 44v8M50 44v8M60 44v8" stroke="${T}" stroke-width="3" stroke-linecap="round"/><circle cx="38" cy="70" r="5" fill="${T}"/><circle cx="64" cy="70" r="5" fill="${T}"/><path d="M82 20l2 5 5 2-5 2-2 5-2-5-5-2 5-2z" fill="var(--palette-amber)"/>` },
+    '#ventas': { fondo: 'var(--azul-fondo)', arte: `<path d="M28 16h38v60l-6.3-4-6.4 4-6.3-4-6.4 4-6.3-4-6.3 4z" fill="var(--palette-white)" stroke="${T}" stroke-width="3" stroke-linejoin="round"/><path d="M36 28h22M36 38h15M36 48h19" stroke="var(--palette-royal-blue)" stroke-width="4" stroke-linecap="round"/><rect x="58" y="62" width="26" height="12" fill="var(--palette-amber)"/><ellipse cx="71" cy="74" rx="13" ry="4" fill="var(--palette-amber-toasted)"/><ellipse cx="71" cy="62" rx="13" ry="4" fill="var(--palette-amber-light)"/><path d="M80 22l2 5 5 2-5 2-2 5-2-5-5-2 5-2z" fill="var(--palette-sky)"/>` },
+    '#caja': { fondo: 'var(--verde-fondo)', arte: `<rect x="30" y="20" width="28" height="16" rx="3" fill="${T}"/><rect x="34" y="24" width="20" height="6" rx="1.5" fill="var(--palette-green-300)"/><path d="M24 39h46l5 23H19z" fill="var(--palette-green-300)"/><rect x="29" y="45" width="8" height="5" rx="1.5" fill="${T}"/><rect x="43" y="45" width="8" height="5" rx="1.5" fill="${T}"/><rect x="57" y="45" width="8" height="5" rx="1.5" fill="${T}"/><rect x="14" y="62" width="66" height="14" rx="3" fill="${T}"/><rect x="39" y="67" width="16" height="4" rx="2" fill="var(--palette-white)"/><circle cx="78" cy="28" r="9" fill="var(--palette-amber)"/><circle cx="78" cy="28" r="5.5" fill="none" stroke="var(--palette-amber-toasted)" stroke-width="2"/>` },
+    '#gastos': { fondo: 'var(--rojo-fondo)', arte: `<rect x="54" y="18" width="18" height="24" rx="2" fill="var(--palette-white)" stroke="${T}" stroke-width="2.5"/><path d="M58 25h10M58 31h7" stroke="${T}" stroke-width="2.5" stroke-linecap="round"/><path d="M36 34v-6a12 12 0 0 1 24 0v6" fill="none" stroke="${T}" stroke-width="4" stroke-linecap="round"/><path d="M24 34h48l-3.6 38.5A3 3 0 0 1 65.4 75H30.6a3 3 0 0 1-3-2.5z" fill="var(--palette-red-200)"/><circle cx="72" cy="70" r="11" fill="var(--palette-amber)"/><rect x="65" y="68.5" width="14" height="3.2" rx="1.6" fill="${T}"/>` },
+    '#productos': { fondo: 'var(--celeste-fondo)', arte: `<rect x="18" y="44" width="32" height="30" rx="3" fill="var(--palette-sky)"/><rect x="31" y="44" width="6" height="30" fill="var(--palette-sky-deep)"/><rect x="48" y="32" width="30" height="42" rx="3" fill="var(--palette-amber-light)"/><rect x="60" y="32" width="6" height="42" fill="var(--palette-amber)"/><path d="M62 14h14l6 6-12 12-8-8z" fill="var(--palette-white)" stroke="${T}" stroke-width="2.5" stroke-linejoin="round"/><circle cx="73" cy="19.5" r="2" fill="${T}"/><path d="M14 74h70" stroke="${T}" stroke-width="3" stroke-linecap="round"/>` },
+    '#reportes': { fondo: 'var(--amarillo-fondo)', arte: `<rect x="18" y="20" width="62" height="52" rx="5" fill="var(--palette-white)" stroke="${T}" stroke-width="3"/><rect x="28" y="48" width="9" height="16" rx="2" fill="var(--palette-sky)"/><rect x="43" y="40" width="9" height="24" rx="2" fill="var(--palette-amber)"/><rect x="58" y="31" width="9" height="33" rx="2" fill="var(--palette-green-300)"/><path d="M27 41l15-9 12 4 17-12" fill="none" stroke="${T}" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><circle cx="71" cy="24" r="3" fill="${T}"/>` },
+    '#ajustes': { fondo: 'var(--palette-night-50)', arte: `<rect x="20" y="28" width="46" height="18" rx="9" fill="var(--palette-green-300)"/><circle cx="57" cy="37" r="6.5" fill="var(--palette-white)"/><rect x="20" y="54" width="46" height="18" rx="9" fill="var(--palette-sky-light)"/><circle cx="29" cy="63" r="6.5" fill="var(--palette-white)"/><circle cx="77" cy="30" r="8" fill="none" stroke="${T}" stroke-width="3"/><path d="M77 18v4M77 38v4M65 30h4M85 30h4" stroke="${T}" stroke-width="3" stroke-linecap="round"/>` },
+  };
+  function ilustracion(base) {
+    const i = ILUSTRA[base];
+    if (!i) return '';
+    return `<svg class="ilustra" viewBox="0 0 100 100" aria-hidden="true" focusable="false"><circle cx="50" cy="50" r="44" fill="${i.fondo}"/>${i.arte}</svg>`;
+  }
+  function ilustrar() {
+    if (document.documentElement.dataset.propuesta !== 'oa') return;
+    const base = `#${(location.hash || '#vender').slice(1).split('/')[0]}`;
+    const tile = document.querySelector('.contenido .seccion-ico');
+    if (tile && !tile.querySelector('.ilustra')) tile.innerHTML = ilustracion(base);
+    document.querySelectorAll('.contenido .vacio > svg.ic').forEach((svg) => {
+      const arte = ilustracion(base);
+      if (arte) svg.outerHTML = arte;
+    });
+  }
+
   // ---------- El gato guía: plano, en vectores, con movimientos suaves ----------
   // Sale del isotipo de Coddvisor: la cabeza con orejas en punta y los ojos
   // redondos, más una cola. Parpadea, mira de lado a lado, mueve la cola y se
@@ -480,6 +510,7 @@
     document.documentElement.dataset.seccion = COLOR[SECCION[base]] || 'cobalto';
   }
   const DISENOS = [
+    ['oa', 'Original amigable'],
     ['0', 'Sobrio'],
     ['4', 'Mercado de colores (el 4)'],
     ['ma', 'Mercado A: Toldo a rayas'],
@@ -490,18 +521,18 @@
 
   const LLAVE_DISENO = 'coddvisor-basico-amigable-diseno';
   function elegirDiseno(n) {
-    if (!DISENOS.some(([v]) => v === n)) n = 'ma';
+    if (!DISENOS.some(([v]) => v === n)) n = 'oa';
     const antes = document.documentElement.dataset.iconos;
     document.documentElement.dataset.propuesta = n;
     // Los mercados nuevos usan los íconos planos; los demás, los de línea.
     document.documentElement.dataset.iconos = n.startsWith('m') ? 'planos' : 'linea';
     try { localStorage.setItem(LLAVE_DISENO, n); } catch { /* sin almacén */ }
-    if (antes && antes !== document.documentElement.dataset.iconos) C.repintar();
+    if (antes) C.repintar();
     return n;
   }
   function selectorDeDiseno() {
-    let n = 'ma';
-    try { n = localStorage.getItem(LLAVE_DISENO) || 'ma'; } catch { /* sin almacén */ }
+    let n = 'oa';
+    try { n = localStorage.getItem(LLAVE_DISENO) || 'oa'; } catch { /* sin almacén */ }
     n = elegirDiseno(n);
     const acciones = document.querySelector('.prueba__acciones');
     const l = document.createElement('label');
@@ -524,8 +555,9 @@
     window.addEventListener('hashchange', marcarSeccion);
     oirErrores(document.querySelector('#marco'));
     const contenido = document.querySelector('.contenido');
-    new MutationObserver(decorar).observe(contenido, { childList: true, subtree: true });
+    new MutationObserver(() => { decorar(); ilustrar(); }).observe(contenido, { childList: true, subtree: true });
     decorar();
+    ilustrar();
     tomarFoto();
     C.alCambiar(() => { revisarPasos(); setTimeout(ponerPasos, 0); });
     new MutationObserver(ponerPasos).observe(contenido, { childList: true });
