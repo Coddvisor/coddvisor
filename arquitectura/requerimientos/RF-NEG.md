@@ -291,7 +291,8 @@ pide para cuentas que ya existen. Esto vale solo para el equipo de Coddvisor:
 un negocio no trae integrantes de otro negocio.
 
 **De fábrica.** Sin pedido aceptado por las dos partes, nadie entra a otro
-sistema. Pide, acepta y suspende quien tiene el permiso de administrar el
+sistema. Por pedido solo se dan los roles de solo cifras y de revisar; el de
+administrar solo por el flujo revisado. Pide, acepta y suspende quien tiene el permiso de administrar el
 equipo de Coddvisor en ese sistema. Los pedidos vencen a los 7 días, el tope
 es de 10 por día y por sistema, un pedido rechazado espera 24 horas para
 repetirse y las anotaciones se guardan 2 años después de que la persona sale
