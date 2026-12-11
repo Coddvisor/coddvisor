@@ -153,7 +153,7 @@
       clientesNuevos: [], proveedoresNuevos: [], rolesPropios: [],
       plantillas: C.copia(D.plantillas),
       pocoStock: D.pocoStock,
-      negocioDatos: { nombre: 'Moda Killa', ruc: '10000000001', regimen: 'Régimen MYPE Tributario', rubro: 'Ropa y calzado', distrito: 'La Victoria', telefono: '987 000 999', plan: D.planDelNegocio },
+      negocioDatos: { nombre: 'Moda Killa', ruc: '10000000001', regimen: 'Régimen MYPE Tributario', rubro: 'Ropa y calzado', distrito: 'La Victoria', telefono: '987 000 999', plan: D.planDelNegocio, vista: D.vistaDelNegocio },
       cuenta: { como: 'google', revision: C.dia(-176, '10:00'), respaldo: false },
       // Las reglas de la tienda, con el valor de fábrica y desde cuándo rige cada una (RF-REG-01)
       reglas: (function () {
@@ -1041,6 +1041,41 @@
       { h: 'reclamos', de: 'reclamo-', i: 'message', t: 'Libro de Reclamaciones' }, { h: 'vencimientos', i: 'calendar-clock', t: 'Vencimientos' }] }
   ];
   C.NAV = NAV;
+  /* La vista del menú (propuesta del 11-dic-2026, a pedido de la fundadora). Las tres vistas traen las mismas
+     funciones: cambia cuántas filas y grupos muestra el menú. Lo que una vista no muestra se abre igual desde el
+     buscador o con un enlace, y «Ver todas las opciones» pasa a la completa. La vista es un dato del negocio; la que
+     viene de fábrica sale de su régimen (D.vistaPorRegimen). Se pregunta por la vista, nunca por el régimen. */
+  function filaDe(h) { var r = null; NAV.forEach(function (x) { (x.sub || [x]).forEach(function (y) { if (!r && y.h === h) r = y; }); }); return r; }
+  // Una fila con otro nombre en esta vista: hereda todo lo demás, también lo que se calcula al leerla
+  function conNombre(y, t) { if (!t) return y; var o = Object.create(y); Object.defineProperty(o, 't', { value: t }); return o; }
+  C.vistaRecomendada = function (regimen) {
+    var r = regimen || C.E.negocioDatos.regimen, x = D.vistaPorRegimen.find(function (v) { return v[0] === r; });
+    return x ? x[1] : D.vistaSinRegimen;
+  };
+  C.vista = function () {
+    var id = C.E.negocioDatos.vista || C.vistaRecomendada();
+    return D.vistas.find(function (v) { return v.id === id; }) || D.vistas.find(function (v) { return !v.filas && !v.grupos; });
+  };
+  var vistasArmadas = {};
+  // El menú de la vista de hoy, armado con las mismas filas de NAV. Sin «filas» ni «grupos», es NAV tal cual
+  function navV() {
+    var v = C.vista();
+    if (!v.filas && !v.grupos) return NAV;
+    if (vistasArmadas[v.id]) return vistasArmadas[v.id];
+    var out = [NAV[0]];
+    if (v.filas) v.filas.forEach(function (f) { var y = filaDe(f[0]); if (y) out.push(conNombre(y, f[1])); });
+    else v.grupos.forEach(function (g) { out.push({ g: g.id, i: g.i, t: g.t, abierto: !!g.abierto, propio: !!g.propio, sub: g.filas.map(filaDe).filter(Boolean) }); });
+    return (vistasArmadas[v.id] = out);
+  }
+  C.navVista = navV;
+  // Cambiar la vista del negocio, con su Deshacer. Lo cambia quien administra (Ajustes, «Cómo se ve su menú»)
+  C.ponerVista = function (id) {
+    var nd = C.E.negocioDatos, antes = nd.vista, v = D.vistas.find(function (x) { return x.id === id; });
+    if (!v || !C.yoPuedo('ajustes')) return;
+    nd.vista = id; C.guardar(); C.resolver();
+    C.aviso('Su menú ahora se ve ' + v.t.toLowerCase() + '. Todo lo demás sigue igual.', { icono: 'grid', boton: 'Deshacer',
+      fn: function () { if (antes) nd.vista = antes; else delete nd.vista; C.guardar(); C.resolver(); } });
+  };
   var navMarcada = '';
   // Una pantalla existe si tiene su ruta, con nombre o por patrón («cobros-dinero»)
   C.existeRuta = function (h) { return !!C.rutas[h] || C.patrones.some(function (p) { return p[0].test(h); }); };
@@ -1055,13 +1090,13 @@
   // que cada lugar tenga un solo camino y un solo nombre (EX-22)
   C.filasMenu = function () {
     var l = [];
-    NAV.forEach(function (x) { (x.sub || [x]).forEach(function (y) { if (sale(y)) l.push({ h: y.h, t: y.t, grupo: x.sub ? x.t : '' }); }); });
+    navV().forEach(function (x) { (x.sub || [x]).forEach(function (y) { if (sale(y)) l.push({ h: y.h, t: y.t, grupo: x.sub ? x.t : '' }); }); });
     return l;
   };
   // Qué entrada del menú es la de esta pantalla: primero su ruta, después lo que la pantalla dice
   function marcada(a) {
     var r = C.actual(), todas = [], porRuta = null, porActivo = null;
-    NAV.forEach(function (x) { if (x.sub) x.sub.forEach(function (y) { todas.push(y); }); else todas.push(x); });
+    navV().forEach(function (x) { if (x.sub) x.sub.forEach(function (y) { todas.push(y); }); else todas.push(x); });
     // Si dos entradas calzan por el comienzo («pedido-» y «pedido-interno-»), manda la más larga
     todas.forEach(function (x) {
       if (x.h === r || (x.de && r.indexOf(x.de) === 0 && (!porRuta || (porRuta.h !== r && x.de.length > (porRuta.de || '').length)))) porRuta = x;
@@ -1069,13 +1104,27 @@
     });
     if (porRuta) return porRuta.h;
     if (porActivo) return porActivo.h;
-    var g = NAV.find(function (x) { return x.g === a; });
+    var g = navV().find(function (x) { return x.g === a; });
     return g ? g.sub[0].h : '';
   }
   // La primera pantalla de un grupo que su rol abre (la pestaña del celular lleva ahí)
-  function primeraDe(g) { var x = NAV.find(function (n) { return n.g === g; }), s = x && x.sub.filter(sale)[0]; return s ? s.h : g; }
+  function primeraDe(g) {
+    var nv = navV(), x = nv.find(function (n) { return n.g === g; }), s = x && x.sub.filter(sale)[0];
+    if (s) return s.h;
+    // En una vista sin ese grupo: la primera fila suya del menú completo que esta vista muestra
+    var deNav = NAV.find(function (n) { return n.g === g; }), sueltas = nv.filter(function (n) { return !n.sub && sale(n); }).map(function (n) { return n.h; });
+    var y = deNav && deNav.sub.find(function (r) { return sueltas.indexOf(r.h) >= 0; });
+    return y ? y.h : g;
+  }
   // El grupo del menú al que pertenece una entrada
-  function grupoDe(h) { var g = NAV.find(function (x) { return x.sub && x.sub.some(function (y) { return y.h === h; }); }); return g ? g.g : ''; }
+  function grupoDe(h) { var g = navV().find(function (x) { return x.sub && x.sub.some(function (y) { return y.h === h; }); }); return g ? g.g : ''; }
+  // En una vista que no es la completa, el pie del menú ofrece verlo todo a quien administra el negocio
+  function verTodas(clase) {
+    var v = C.vista();
+    if ((!v.filas && !v.grupos) || !C.yoPuedo('ajustes')) return '';
+    return '<button class="' + clase + '" data-accion="vista-todas" title="Ver todas las opciones">' + C.ic('grid') + '<span>Ver todas las opciones</span></button>';
+  }
+  C.verTodas = verTodas;
   function navItem(href, icono, texto, activo) {
     return '<a href="#' + href + '"' + (activo ? ' aria-current="page"' : '') + ' title="' + e(texto) + '">' + C.ic(icono) + '<span>' + e(texto) + '</span></a>';
   }
@@ -1087,10 +1136,11 @@
     var m = marcada(a), pref = E.pref.nav || {};
     navMarcada = m;
     // La barra del celular marca dónde está usted, como este menú: la pestaña del grupo de la fila marcada (EX-26)
-    var pest = [['inicio', 'house', 'Inicio', m === 'inicio'], [primeraDe('ventas'), 'store', 'Ventas', grupoDe(m) === 'ventas'],
-      [primeraDe('compras'), 'shopping-bag', 'Compras', grupoDe(m) === 'compras'], ['productos', 'package', 'Productos', grupoDe(m) === 'productos']];
-    var enOtro = NAV.some(function (x) { return x.sub && x.sub.some(function (y) { return y.h === m; }); });
-    var nav = NAV.map(function (x) {
+    // En una vista sin grupos, la pestaña marca su propia pantalla
+    var pest = [['inicio', 'house', 'Inicio', m === 'inicio'], [primeraDe('ventas'), 'store', 'Ventas', grupoDe(m) === 'ventas' || m === primeraDe('ventas')],
+      [primeraDe('compras'), 'shopping-bag', 'Compras', grupoDe(m) === 'compras' || m === primeraDe('compras')], ['productos', 'package', 'Productos', grupoDe(m) === 'productos' || m === 'productos']];
+    var nv = navV(), enOtro = nv.some(function (x) { return x.sub && x.sub.some(function (y) { return y.h === m; }); });
+    var nav = nv.map(function (x) {
       if (!x.sub) return sale(x) ? navItem(x.h, x.i, x.t, m === x.h) : '';
       var sub = x.sub.filter(sale);
       if (!sub.length) return '';
@@ -1109,7 +1159,7 @@
           '<span class="negocio__logo">' + logo() + '</span>' +
           '<span class="negocio__texto"><b>' + e(neg.nombre) + '</b><span>Sede ' + e(sede.nombre) + '</span></span>' + C.ic('chevron-down', 'ic-16 chev') +
         '</button>' +
-        '<nav class="nav nav-principal" aria-label="Secciones">' + nav + '</nav>' +
+        '<nav class="nav nav-principal" aria-label="Secciones">' + nav + verTodas('nav-grupo nav-todas') + '</nav>' +
         '<div class="lateral__pie nav">' +
           navItem('ajustes', 'settings', 'Ajustes', a === 'ajustes') +
           navItem('ayuda', 'help', 'Ayuda', a === 'ayuda') +
@@ -1820,7 +1870,16 @@
           C.aviso('Ahora ve la maqueta con el plan ' + p.nombre + '.', { icono: 'layers' });
         } };
       });
-      C.menu(el, [{ titulo: 'Ver la maqueta como' }].concat(como, ['-', { titulo: 'Ver la maqueta con el plan' }], conPlan, ['-', { titulo: 'Ir a una pantalla' }], PANTALLAS.filter(function (p) {
+      // Y con el tipo de negocio: su régimen y la vista del menú que le recomendamos (propuesta del 11-dic-2026)
+      var conTipo = D.vistaPorRegimen.map(function (x) {
+        var v = D.vistas.find(function (y) { return y.id === x[1]; });
+        return { t: x[0] + ': vista ' + v.t.toLowerCase(), marca: C.E.negocioDatos.regimen === x[0], fn: function () {
+          C.E.negocioDatos.regimen = x[0]; C.E.negocioDatos.vista = x[1];
+          C.guardar(); C.resolver();
+          C.aviso('Ahora ve la maqueta como un negocio ' + (x[0] === 'Sin RUC' ? 'sin RUC' : 'del ' + x[0]) + ', con la vista ' + v.t.toLowerCase() + '.', { icono: 'store' });
+        } };
+      });
+      C.menu(el, [{ titulo: 'Ver la maqueta como' }].concat(como, ['-', { titulo: 'Ver la maqueta con el plan' }], conPlan, ['-', { titulo: 'Ver la maqueta como un negocio' }], conTipo, ['-', { titulo: 'Ir a una pantalla' }], PANTALLAS.filter(function (p) {
         // Una pantalla que todavía no existe no sale en el índice, ni una que el plan de hoy no trae: la maqueta
         // muestra lo mismo que vería ese negocio (8-dic-2026). Para verla, se cambia de plan aquí arriba
         return p === '-' || p.titulo || ((C.rutas[p[0]] || C.patrones.some(function (x) { return x[0].test(p[0]); })) && !C.rutaSinPlan(p[0]));
@@ -1832,7 +1891,7 @@
       var id = el.dataset.id, rotulo = el.querySelector('span');
       // Con el menú angosto, de solo íconos, las pantallas del grupo salen al lado
       if (rotulo && getComputedStyle(rotulo).display === 'none') {
-        var g = NAV.find(function (x) { return x.g === id; }), abierto = el.getAttribute('aria-expanded');
+        var g = navV().find(function (x) { return x.g === id; }), abierto = el.getAttribute('aria-expanded');
         C.menu(el, [{ titulo: g.t }].concat(g.sub.filter(sale).map(function (y) {
           return { t: y.t, icono: y.i, marca: y.h === navMarcada, fn: function () { C.ir(y.h); } };
         })), 'lado');
@@ -1897,7 +1956,7 @@
       // Lo que ya está en la barra de abajo no se repite (EX-22). La barra lleva a la primera fila que la persona ve
       // de Ventas y de Compras, como dibuja C.pantalla. Un grupo con una sola pantalla sale suelto
       var enBarra = ['inicio', primeraDe('ventas'), primeraDe('compras'), 'productos'], con = [], sueltos = [];
-      NAV.forEach(function (x) {
+      navV().forEach(function (x) {
         var ex = (x.sub || [x]).filter(sale);
         if (!ex.length) return;
         if (!x.sub || ex.length === 1) { if (enBarra.indexOf(ex[0].h) < 0) sueltos.push(x.propio ? ex[0] : { h: ex[0].h, i: x.i, t: x.t }); return; }
@@ -1913,7 +1972,7 @@
           sueltos.map(function (y) { return fila(y.h, y.i, y.t); }).join('') +
           fila('importar', 'sheet', 'Cargar productos') +
           fila('ajustes', 'settings', 'Ajustes') + fila('ayuda', 'help', 'Ayuda') +
-          fila('negocios', 'arrow-down-up', 'Cambiar de negocio') + '</div></div>' +
+          fila('negocios', 'arrow-down-up', 'Cambiar de negocio') + '</div></div>' + verTodas('btn btn-2 btn-ancho') +
           // Propuesta (ola 1): su pantalla a su gusto, también en el celular
           '<div class="campo"><span class="campo__rotulo">Tamaño de letra</span>' + C.segmentoLetra() + '</div>' +
           C.botonMontos('btn btn-2 btn-ancho') +
@@ -1922,6 +1981,8 @@
       });
     },
     'tema-panel': function () { C.cerrar(); C.tema(); },
+    // Ver todas las opciones: el negocio pasa a la vista completa, con su Deshacer
+    'vista-todas': function () { C.cerrarTodo(); C.ponerVista(D.vistas.find(function (v) { return !v.filas && !v.grupos; }).id); },
     'pestana': function (el) {
       var t = el.closest('.pestanas');
       t.querySelectorAll('[role="tab"]').forEach(function (b) { b.setAttribute('aria-selected', String(b === el)); });
@@ -2026,6 +2087,8 @@
   C.arrancar = function () {
     C.cargar();
     reglasAlDia();
+    // Los datos guardados antes de las vistas del menú (11-dic-2026) siguen viendo el menú que tenían
+    if (E.negocioDatos && !('vista' in E.negocioDatos)) { E.negocioDatos.vista = D.vistaDelNegocio; C.guardar(); }
     document.documentElement.setAttribute('data-tema', E.pref.tema);
     C.tema(E.pref.tema);
     C.ver(E.pref.ver);

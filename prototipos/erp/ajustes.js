@@ -425,6 +425,7 @@
     return !v ? 'Gratis' : C.soles(v) + (periodo === 'anio' ? ' al año' : ' al mes');
   }
   function ahorro(p) { return p.precio && p.precio.anio ? Math.round((p.precio.mes * 12 - p.precio.anio) * 100) / 100 : 0; }
+  function todasLasFunciones(p) { return D.funcionesPlan.every(function (f) { return p.funciones.indexOf(f.id) >= 0; }); }
   function derechoTxt(p, d) {
     var v = p.derechos[d.id];
     if (v == null) return p.aMedida ? d.varios.charAt(0).toUpperCase() + d.varios.slice(1) + ': las que necesite' : 'Sin tope de ' + d.varios;
@@ -443,7 +444,8 @@
     var cajas = Math.max(C.cajasAbiertas().length, hoy.reduce(function (m, a) { return Math.max(m, a.abiertas); }, 0));
     var mes = new Date(C.HOY).getMonth(), anio = new Date(C.HOY).getFullYear();
     var comp = C.E.ventas.filter(function (v) { var f = new Date(v.fecha); return f.getMonth() === mes && f.getFullYear() === anio && (C.tipoComp(v.comp) || {}).electronico; }).length;
-    var u = { cajas: cajas, comprobantes: comp, sedes: C.sedesDelNegocio(), equipo: C.E.equipo.filter(function (m) { return m.situacion === 'activa'; }).length };
+    var mesUso = C.E.usoDelMes || D.usoDelMes || {};
+    var u = { cajas: cajas, comprobantes: comp, sedes: C.sedesDelNegocio(), equipo: C.E.equipo.filter(function (m) { return m.situacion === 'activa'; }).length, ia: mesUso.ia || 0, whatsapp: mesUso.whatsapp || 0 };
     u.pasa = cajas > C.derecho('cajas');
     return u;
   }
@@ -534,11 +536,12 @@
         '<div class="plan__valor">' + precio + '</div>' +
         '<ul class="plan__lista">' + (p.aMedida ? '<li>' + C.ic('check', 'ic-16') + '<span>Las cajas, sedes, comprobantes y personas que necesite</span></li>'
             : D.derechos.map(function (d) { return '<li>' + C.ic('check', 'ic-16') + '<span>' + e(derechoTxt(p, d)) + '</span></li>'; }).join('')) +
-          (hereda(p) ? '<li>' + C.ic('layers', 'ic-16') + '<span>Todo lo del plan ' + e(hereda(p).nombre) + (nuevas(p).length ? ', y además:' : '') + '</span></li>'
+          // Un plan que trae todas las funciones lo dice así, sin «Todo lo del plan…» (brújula, 13.2)
+          (hereda(p) && !todasLasFunciones(p) ? '<li>' + C.ic('layers', 'ic-16') + '<span>Todo lo del plan ' + e(hereda(p).nombre) + (nuevas(p).length ? ', y además:' : '') + '</span></li>'
             : '<li>' + C.ic('layers', 'ic-16') + '<span>' + e(D.planBasicoTxt) + '</span></li>') +
           // La tarjeta nombra las primeras; el resto está en «Comparar todo, lado a lado»
-          nuevas(p).slice(0, D.planTarjetaMax).map(function (f) { return '<li>' + C.ic('check', 'ic-16') + '<span>' + e(f.t) + '</span></li>'; }).join('') +
-          (nuevas(p).length > D.planTarjetaMax ? '<li>' + C.ic('plus', 'ic-16') + '<button class="enlace" data-accion="plan-comparar">y ' + (nuevas(p).length - D.planTarjetaMax) + ' más</button></li>' : '') +
+          (todasLasFunciones(p) && hereda(p) ? [] : nuevas(p)).slice(0, D.planTarjetaMax).map(function (f) { return '<li>' + C.ic('check', 'ic-16') + '<span>' + e(f.t) + '</span></li>'; }).join('') +
+          (!(todasLasFunciones(p) && hereda(p)) && nuevas(p).length > D.planTarjetaMax ? '<li>' + C.ic('plus', 'ic-16') + '<button class="enlace" data-accion="plan-comparar">y ' + (nuevas(p).length - D.planTarjetaMax) + ' más</button></li>' : '') +
           '<li>' + C.ic('headset', 'ic-16') + '<span>' + e(p.soporte) + '</span></li></ul>' +
         '<div class="plan__pie">' + boton + probar + '</div></article>';
     };
@@ -552,7 +555,10 @@
         '<div class="tabla-caja"><div class="tabla-scroll"><table class="tabla tabla-planes"><thead><tr><th></th>' + D.planes.map(function (p) { return '<th>' + e(p.nombre) + '</th>'; }).join('') + '</tr></thead><tbody>' +
         '<tr><td>Precio</td>' + D.planes.map(function (p) { return '<td>' + e(precioTxt(p, periodo)) + '</td>'; }).join('') + '</tr>' +
         D.derechos.map(function (d) { return '<tr><td>' + e(d.varios.charAt(0).toUpperCase() + d.varios.slice(1)) + '</td>' + D.planes.map(function (p) { var v = p.derechos[d.id]; return '<td class="num">' + (v == null ? (p.aMedida ? 'A su medida' : 'Sin tope') : C.numero(v)) + '</td>'; }).join('') + '</tr>'; }).join('') +
-        D.funcionesPlan.map(function (f) { return '<tr><td>' + e(f.t) + '</td>' + D.planes.map(function (p) { var si = p.funciones.indexOf(f.id) >= 0; return '<td><span class="oculto">' + (si ? 'Sí' : 'No') + '</span>' + marca(si) + '</td>'; }).join('') + '</tr>'; }).join('') +
+        // Solo las funciones que cambian de un plan a otro. Si todos las traen, una fila lo dice (brújula, 13.2)
+        (D.funcionesPlan.every(function (f) { return D.planes.every(function (p) { return p.funciones.indexOf(f.id) >= 0; }); })
+          ? '<tr><td>Todas las funciones</td>' + D.planes.map(function () { return '<td><span class="oculto">Sí</span>' + marca(true) + '</td>'; }).join('') + '</tr>' : '') +
+        D.funcionesPlan.filter(function (f) { return D.planes.some(function (p) { return p.funciones.indexOf(f.id) < 0; }); }).map(function (f) { return '<tr><td>' + e(f.t) + '</td>' + D.planes.map(function (p) { var si = p.funciones.indexOf(f.id) >= 0; return '<td><span class="oculto">' + (si ? 'Sí' : 'No') + '</span>' + marca(si) + '</td>'; }).join('') + '</tr>'; }).join('') +
         '<tr><td>Extras</td>' + D.planes.map(function (p) { return '<td>' + (p.extras ? 'Sí' : p.aMedida ? 'Incluidos' : 'No') + '</td>'; }).join('') + '</tr>' +
         '<tr><td>Soporte</td>' + D.planes.map(function (p) { return '<td class="chico">' + e(p.soporte) + '</td>'; }).join('') + '</tr>' +
         '</tbody></table></div></div></details>' +
@@ -606,6 +612,17 @@
     C.aviso(prendido ? 'Listo. «' + m.t + '» ya está en su menú.' : '«' + m.t + '» salió de su menú. Lo que ya registró sigue guardado.', { icono: prendido ? 'check' : 'ban', boton: 'Deshacer',
       fn: function () { if (antes) ap[id] = antes; else delete ap[id]; anotar('Deshizo el cambio del módulo «' + m.t + '»', 'undo'); C.guardar(); repintar(); } });
   }
+  /* Cómo se ve su menú (propuesta del 11-dic-2026): las tres vistas de D.vistas, con la que le recomendamos por su
+     régimen. Cambiar de vista no prende ni apaga nada: cambia cuántas filas muestra el menú */
+  function vistasHtml(puede) {
+    var hoy = C.vista(), rec = C.vistaRecomendada();
+    return '<section class="bloque"><div class="bloque__enc"><h2>Cómo se ve su menú</h2><span class="suave chico">Todas traen las mismas funciones. Lo que su menú no muestra lo encuentra en el buscador.</span></div>' +
+      '<div class="opciones vistas" role="radiogroup" aria-label="Cómo se ve su menú">' + D.vistas.map(function (v) {
+        return '<button class="opcion vista" role="radio" aria-checked="' + (v.id === hoy.id) + '" data-accion="vista-elegir" data-id="' + e(v.id) + '"' + (puede ? '' : ' disabled') + '>' +
+          '<b>' + e(v.t) + '</b>' + (v.id === rec ? '<span class="etiqueta">Recomendada para su negocio</span>' : '') +
+          '<span class="suave chico">' + e(v.d) + '</span></button>';
+      }).join('') + '</div></section>';
+  }
   C.ruta('ajustes-modulos', function () {
     var ap = modulosE(), puede = puedeCambiar(), plan = C.plan(), todos = modulosDelPlan();
     var filaMod = function (m) {
@@ -630,6 +647,7 @@
         // «Dejar solo lo básico» apaga lo que suma su plan: si su plan no suma nada, no tiene qué apagar
         '<span class="botones">' + (suma.length ? '<button class="btn btn-2" data-accion="modulos-basico">' + C.ic('minus') + 'Dejar solo lo básico</button>' : '') +
         '<button class="btn btn-2" data-accion="modulos-todo">' + C.ic('check') + 'Prender todo</button></span></div>' +
+      vistasHtml(puede) +
       seccion('Lo básico', 'Lo que usa cualquier tienda', basicos) +
       seccion('Con su plan ' + plan.nombre, 'Lo que suma su plan', suma) +
       '</div>';
@@ -637,6 +655,7 @@
   });
   Object.assign(C.acciones, {
     'modulo': function (el) { ponerModulo(el.dataset.id, el.checked); },
+    'vista-elegir': function (el) { if (el.dataset.id !== C.vista().id) C.ponerVista(el.dataset.id); },
     'modulo-prender': function (el) { ponerModulo(el.dataset.id, true); },
     // Prender todo, o dejar solo lo básico: de una vez, con su Deshacer
     'modulos-todo': function () { variosModulos(function () { return true; }, 'Prendió todos los módulos', 'Listo. Todos sus módulos están prendidos.'); },

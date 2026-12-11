@@ -4,7 +4,7 @@
  {"nombre":"s03-asientos-encargado","ruta":"inicio","antes":"await como('dr'); location.hash='#reportes'; await pausa(700);","revisar":"const pest = [...document.querySelectorAll('[role=tab]')].map(x=>x.textContent.trim()); const filas = [...document.querySelectorAll('.nav-grupo[data-id=reportes] + .sub a')].map(x=>x.textContent.trim()); location.hash='#reportes-asientos'; await pausa(700); return { pest, filas, directo: location.hash };"},
  {"nombre":"c-s01-asientos","ruta":"reportes-asientos","w":390,"h":844,"tomas":3},
  {"nombre":"s04-no-vende","ruta":"cobros-dinero","antes":"C.E.pdv = C.E.pdv || {}; C.E.pdv.modo = 'espera'; C.guardar(); C.resolver(); await pausa(500); const b=document.querySelector('[data-accion=abrir-caja]'); if(!b) throw new Error('sin abrir-caja'); b.click(); await pausa(600);","revisar":"return txt('.dialogo');"},
- {"nombre":"p09b-probar-dialogo","ruta":"ajustes-plan-cambiar","antes":"await clic('[data-accion=plan-probar][data-id=p3]', 500);","revisar":"return txt('.dialogo');"},
- {"nombre":"c-p05-panel","ruta":"ajustes-plan-cambiar","w":390,"h":844,"tomas":3,"antes":"await clic('[data-accion=plan-elegir][data-id=p3]', 600);"},
+ {"nombre":"p09b-probar-dialogo","ruta":"ajustes-plan-cambiar","antes":"await clic('[data-accion=plan-probar][data-id=p4]', 500);","revisar":"return txt('.dialogo');"},
+ {"nombre":"c-p05-panel","ruta":"ajustes-plan-cambiar","w":390,"h":844,"tomas":3,"antes":"await clic('[data-accion=plan-elegir][data-id=p4]', 600);"},
  {"nombre":"t-p02-cambiar-1024","ruta":"ajustes-plan-cambiar","w":1024,"h":800,"tomas":2}
 ]

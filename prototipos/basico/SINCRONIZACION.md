@@ -92,6 +92,29 @@ cambia o agrega al contrato de `PLAN.md` y espera el SÍ de la persona A:
   un producto se pone «En pausa» o se quita «de la lista»; los motivos de
   salida de fábrica son «Para la casa», «Movilidad», «Lo llevé al banco» y
   «Otro».
+- **B-12 (pedido de la persona, 11-dic-2026; toca la maqueta madre,
+  `prototipos/erp/`).** La maqueta madre pasa a ser el referente completo para
+  todos los tipos de negocio:
+  - **Planes:** los cuatro de la brújula (sección 13.2): Básico, Emprende,
+    Negocio y Empresa. Todos traen todas las funciones y solo cambian los
+    topes: cajas, sedes, integrantes, comprobantes, preguntas a la IA y
+    WhatsApp del sistema. Antes, Básico, Pro, Premium y Personalizado
+    escondían pantallas.
+  - **Vistas del menú:** tres, como dato del negocio. «Sencilla» trae las
+    pantallas del Básico sin RUC: Vender, Ventas hechas, Caja, Gastos,
+    Compras, Productos y Reportes. «Agrupada» trae lo de todos los días en
+    seis grupos. «Completa» es el menú de siempre.
+  - **La vista que sale de fábrica:** sin RUC, sencilla; Nuevo RUS, RER y
+    RMT, agrupada; Régimen General, completa. Quien administra la cambia en
+    Ajustes, «Módulos», y al pie del menú está «Ver todas las opciones».
+  - **Lo que se cambió en las pruebas:** las pruebas `plan` y `gate`
+    cambiaron donde probaban lo quitado (extras, plan a la medida, pantallas
+    escondidas por el plan), y suman cuatro escenas de los topes y las
+    vistas.
+  - **Para la persona A:** la vista sencilla del menú de la maqueta madre
+    usa las mismas siete pantallas del Básico sin RUC. Si el Punto de venta,
+    el Historial o los Informes cambian de nombre o de lugar, hay que
+    avisarlo para que las dos maquetas sigan iguales.
 
 ## Ramas
 

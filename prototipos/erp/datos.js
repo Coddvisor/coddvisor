@@ -434,28 +434,63 @@
     // datos (RF-PLA-02): el programa lee «cajas», «sedes» o «funciones», nunca el nombre del plan.
     // En la maqueta los planes, sus derechos y sus precios son de ejemplo. Un derecho en null
     // no tiene tope. «aMedida»: se cotiza con el negocio. «prueba»: días para probarlo gratis.
+    /* Los cuatro planes de la brújula (sección 13.2, decisión de la fundadora del 11-dic-2026, hipótesis para
+       pilotos): todos traen todas las funciones y lo que cambia es la intensidad, lo que el negocio opera a la vez
+       (cajas, sedes, integrantes) y lo que nos cuesta por unidad (comprobantes, preguntas a la IA y WhatsApp que
+       envía el sistema). El régimen nunca cambia el precio. «prueba»: los 30 días para probar el plan siguiente.
+       El precio al año es de ejemplo (dos meses gratis). Antes había Básico, Pro, Premium y Personalizado, que
+       escondían pantallas: están en el historial. */
     planes: [
       { id: 'p1', nombre: 'Básico', para: 'Para empezar a vender', precio: { mes: 0, anio: 0 },
-        derechos: { cajas: 1, sedes: 1, comprobantes: 100, equipo: 3 }, funciones: [], extras: false, prueba: null,
-        soporte: 'Le responde una persona por WhatsApp en 1 día hábil' },
-      { id: 'p2', nombre: 'Pro', para: 'Para la tienda que crece', precio: { mes: 79, anio: 790 },
-        derechos: { cajas: 2, sedes: 3, comprobantes: 1500, equipo: 10 }, funciones: ['separar', 'cotizaciones', 'promos', 'comisiones', 'reposicion', 'conteos', 'sedes', 'pagos', 'gastos', 'personal', 'roles-medida', 'informes', 'metas', 'aprobaciones', 'contratos', 'cupones', 'precios-lote', 'xml-compras'], extras: true, prueba: 14,
-        soporte: 'Le responde una persona por WhatsApp en 4 horas hábiles' },
-      { id: 'p3', nombre: 'Premium', para: 'Para varias sedes y canales', precio: { mes: 179, anio: 1790 }, destacado: true,
-        derechos: { cajas: 6, sedes: 10, comprobantes: 6000, equipo: null }, funciones: ['separar', 'cotizaciones', 'promos', 'comisiones', 'reposicion', 'conteos', 'sedes', 'pagos', 'gastos', 'personal', 'roles-medida', 'informes', 'metas', 'aprobaciones', 'contratos', 'cupones', 'precios-lote', 'xml-compras', 'canales', 'abastecimiento', 'planilla', 'bitacora', 'a-medida', 'automatizaciones', 'integraciones', 'fidelidad', 'bancos'], extras: true, prueba: 14,
-        soporte: 'Le responde una persona por WhatsApp en 1 hora hábil' },
-      { id: 'p4', nombre: 'Personalizado', para: 'A la medida de su negocio', precio: null, aMedida: true,
-        derechos: { cajas: null, sedes: null, comprobantes: null, equipo: null }, funciones: ['separar', 'cotizaciones', 'promos', 'comisiones', 'reposicion', 'conteos', 'sedes', 'pagos', 'gastos', 'personal', 'roles-medida', 'informes', 'metas', 'aprobaciones', 'contratos', 'cupones', 'precios-lote', 'xml-compras', 'canales', 'abastecimiento', 'planilla', 'bitacora', 'a-medida', 'automatizaciones', 'integraciones', 'fidelidad', 'bancos'], extras: false, prueba: null,
-        soporte: 'Una persona asignada a su negocio y capacitación en su tienda' }
+        derechos: { cajas: 1, sedes: 1, equipo: 3, comprobantes: 100, ia: 30, whatsapp: 4 }, funciones: ['separar', 'cotizaciones', 'promos', 'comisiones', 'reposicion', 'conteos', 'sedes', 'pagos', 'gastos', 'personal', 'roles-medida', 'informes', 'metas', 'aprobaciones', 'contratos', 'cupones', 'precios-lote', 'xml-compras', 'canales', 'abastecimiento', 'planilla', 'bitacora', 'a-medida', 'automatizaciones', 'integraciones', 'fidelidad', 'bancos'], extras: false, prueba: null,
+        soporte: 'Guías, comunidad y una persona para trabas' },
+      { id: 'p2', nombre: 'Emprende', para: 'Para la segunda caja o el RUC', precio: { mes: 49.9, anio: 499 },
+        derechos: { cajas: 2, sedes: 1, equipo: 5, comprobantes: 1000, ia: 200, whatsapp: 100 }, funciones: ['separar', 'cotizaciones', 'promos', 'comisiones', 'reposicion', 'conteos', 'sedes', 'pagos', 'gastos', 'personal', 'roles-medida', 'informes', 'metas', 'aprobaciones', 'contratos', 'cupones', 'precios-lote', 'xml-compras', 'canales', 'abastecimiento', 'planilla', 'bitacora', 'a-medida', 'automatizaciones', 'integraciones', 'fidelidad', 'bancos'], extras: false, prueba: 30,
+        soporte: 'Chat escrito' },
+      { id: 'p3', nombre: 'Negocio', para: 'Para varias cajas y dos sedes', precio: { mes: 99.9, anio: 999 },
+        derechos: { cajas: 4, sedes: 2, equipo: 15, comprobantes: 4000, ia: 600, whatsapp: 500 }, funciones: ['separar', 'cotizaciones', 'promos', 'comisiones', 'reposicion', 'conteos', 'sedes', 'pagos', 'gastos', 'personal', 'roles-medida', 'informes', 'metas', 'aprobaciones', 'contratos', 'cupones', 'precios-lote', 'xml-compras', 'canales', 'abastecimiento', 'planilla', 'bitacora', 'a-medida', 'automatizaciones', 'integraciones', 'fidelidad', 'bancos'], extras: false, prueba: 30,
+        soporte: 'Una persona por WhatsApp' },
+      { id: 'p4', nombre: 'Empresa', para: 'Para muchas cajas y sedes', precio: { mes: 249.9, anio: 2499 },
+        derechos: { cajas: 10, sedes: 5, equipo: 50, comprobantes: 15000, ia: 2000, whatsapp: 2000 }, funciones: ['separar', 'cotizaciones', 'promos', 'comisiones', 'reposicion', 'conteos', 'sedes', 'pagos', 'gastos', 'personal', 'roles-medida', 'informes', 'metas', 'aprobaciones', 'contratos', 'cupones', 'precios-lote', 'xml-compras', 'canales', 'abastecimiento', 'planilla', 'bitacora', 'a-medida', 'automatizaciones', 'integraciones', 'fidelidad', 'bancos'], extras: false, prueba: 30,
+        soporte: 'Una persona, con prioridad' }
     ],
-    planDelNegocio: 'p2',
-    // Cómo se nombra cada derecho del plan. «extra»: lo que suma un extra y su precio al mes.
+    planDelNegocio: 'p3',
+    // Cómo se nombra cada derecho del plan. «extra»: lo que suma un extra y su precio al mes (hoy ningún plan lleva extras).
     derechos: [
-      { id: 'cajas', uno: 'caja a la vez', varios: 'cajas a la vez', uso: 'Cajas abiertas a la vez', porDia: true, extra: { t: 'Caja adicional', suma: 1, precio: 15 } },
-      { id: 'sedes', uno: 'sede', varios: 'sedes', uso: 'Sedes', extra: { t: 'Sede adicional', suma: 1, precio: 25 } },
-      { id: 'comprobantes', uno: 'comprobante al mes', varios: 'comprobantes al mes', uso: 'Comprobantes este mes', extra: { t: 'Paquete de 1,000 comprobantes', suma: 1000, precio: 20 } },
-      { id: 'equipo', uno: 'persona en su equipo', varios: 'personas en su equipo', uso: 'Personas en su equipo' }
+      { id: 'cajas', uno: 'caja vendiendo a la vez', varios: 'cajas vendiendo a la vez', uso: 'Cajas abiertas a la vez', porDia: true },
+      { id: 'sedes', uno: 'sede', varios: 'sedes', uso: 'Sedes' },
+      { id: 'equipo', uno: 'integrante con acceso propio', varios: 'integrantes con acceso propio', uso: 'Integrantes con acceso propio' },
+      { id: 'comprobantes', uno: 'comprobante al mes', varios: 'comprobantes al mes', uso: 'Comprobantes este mes' },
+      { id: 'ia', uno: 'pregunta a la IA al mes', varios: 'preguntas a la IA al mes', uso: 'Preguntas a la IA este mes' },
+      { id: 'whatsapp', uno: 'WhatsApp del sistema al mes', varios: 'WhatsApp del sistema al mes', uso: 'WhatsApp que envió el sistema este mes' }
     ],
+    // Lo que el negocio de ejemplo ya usó este mes de lo que tiene tope por costo
+    usoDelMes: { ia: 12, whatsapp: 2 },
+
+    /* Cómo se ve el menú (propuesta del 11-dic-2026, a pedido de la fundadora). Las tres vistas traen las mismas
+       funciones; cambia cuántas filas y grupos muestra el menú. Lo que una vista no muestra se abre igual desde el
+       buscador o con un enlace, y quien administra pasa a la completa con «Ver todas las opciones».
+       «filas»: el menú sin grupos, [ruta, nombre en esta vista]. «grupos»: menos grupos, con las filas de todos los
+       días. Una vista sin «filas» ni «grupos» es el menú completo. Las filas son rutas del menú completo (NAV). */
+    vistas: [
+      { id: 'sencilla', t: 'Sencilla', d: 'Lo justo para vender y saber cuánto gana: vender, sus ventas, la caja, gastos, compras, productos y reportes. Como el Básico sin RUC.',
+        filas: [['venta-nueva', 'Vender'], ['ventas', 'Ventas hechas'], ['cobros-dinero', 'Caja'], ['gastos', 'Gastos'], ['compras', 'Compras'], ['productos', 'Productos'], ['reportes', 'Reportes']] },
+      { id: 'agrupada', t: 'Agrupada', d: 'Lo de todos los días, juntado en seis grupos: ventas, compras y mercadería, productos, dinero, reportes, y sus clientes y su equipo.',
+        grupos: [
+          { id: 'ventas', i: 'store', t: 'Ventas', abierto: true, filas: ['venta-nueva', 'ventas', 'comprobantes', 'cotizaciones', 'separaciones', 'vales'] },
+          { id: 'compras', i: 'shopping-bag', t: 'Compras y mercadería', filas: ['compras', 'stock-ajustes', 'conteos', 'traslados', 'guias'] },
+          { id: 'productos', i: 'package', t: 'Productos', filas: ['productos', 'atributos', 'promociones', 'etiquetas'] },
+          { id: 'dinero', i: 'wallet', t: 'Dinero', filas: ['cobros', 'cobros-debe', 'pagos-proveedores', 'cobros-dinero', 'gastos', 'flujo-de-caja'] },
+          { id: 'reportes', i: 'chart', t: 'Reportes', filas: ['reportes', 'reportes-dia', 'reportes-inventario', 'reportes-compras', 'reportes-asientos'] },
+          { id: 'personal', i: 'users', t: 'Clientes y equipo', filas: ['clientes', 'equipo', 'roles', 'personal', 'asistencia', 'reclamos', 'vencimientos'] }
+        ] },
+      { id: 'completa', t: 'Completa', d: 'Todas las pantallas, en sus diez grupos.' }
+    ],
+    // La vista que viene de fábrica para cada tipo de negocio. Cada negocio la cambia cuando quiera
+    vistaPorRegimen: [['Sin RUC', 'sencilla'], ['Nuevo RUS', 'agrupada'], ['Régimen Especial (RER)', 'agrupada'], ['Régimen MYPE Tributario', 'agrupada'], ['Régimen General', 'completa']],
+    vistaSinRegimen: 'completa',
+    // La tienda de ejemplo ya eligió ver todo, para que la maqueta muestre todas las pantallas
+    vistaDelNegocio: 'completa',
     // Lo que trae cada plan además de sus derechos. Lo básico va en todos (abajo).
     // «rutas»: las pantallas que esa función abre; una que termina en guion vale para sus fichas.
     funcionesPlan: [
@@ -516,7 +551,7 @@
     // Cuántas funciones nuevas muestra la tarjeta de un plan antes de decir «y N más»
     planTarjetaMax: 6,
     // Lo que dice la tarjeta del plan que solo trae lo básico
-    planBasicoTxt: 'Lo básico para vender, comprar y cobrar',
+    planBasicoTxt: 'Todas las funciones de Coddvisor',
     // Cómo se cobra el plan: el día del mes y los medios para pagarle a Coddvisor.
     cobroPlan: { dia: 1, medios: [['tarjeta', 'Tarjeta de crédito o débito', 'credit-card'], ['yape', 'Yape', 'smartphone'], ['transferencia', 'Transferencia', 'landmark']] },
 

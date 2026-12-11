@@ -89,8 +89,10 @@ pieza del stack:
 
 La franja de arriba es de la maqueta, no del sistema. «Pantallas» tiene tres
 partes: «Ver la maqueta como» otra persona del equipo (Jorge, dueño; Diego,
-encargado; Lucía, vendedora), «Ver la maqueta con el plan» (Básico, Pro,
-Premium o Personalizado, sin pasar por el cambio de plan) e «Ir a una
+encargado; Lucía, vendedora), «Ver la maqueta con el plan» (Básico, Emprende,
+Negocio o Empresa, sin pasar por el cambio de plan), «Ver la maqueta como un
+negocio» (sin RUC, Nuevo RUS, RER, RMT o Régimen General, con la vista del menú
+que le recomendamos) e «Ir a una
 pantalla», con las pantallas de las olas 2, 3 y 4 bajo su título y las
 propuestas bajo «Gestión y personal (propuesta)». «Computadora»
 y «Celular» cambian el tamaño, la luna cambia a modo oscuro y «Empezar de cero»
@@ -215,42 +217,54 @@ nunca saque el código de barras de la etiqueta. Lo que una etiqueta puede
 llevar, las letras, los tamaños, los topes y los diseños de fábrica son
 datos (`etiquetas.js`). La prueba `et` lo revisa.
 
-**Los planes van por escalones.** El Básico, que es gratis, trae lo básico para
-vender, comprar y cobrar. El Pro suma más opciones y más privilegios (roles a
-medida, más cajas, sedes y personas). El Premium lo trae todo. El Personalizado
-se arma a la medida. La maqueta abre con el plan Pro. **Lo que el plan no trae
-no aparece**: ni en el menú, ni en el buscador, ni en las pantallas, ni con
-candado (cambio del 8-dic-2026, a pedido de la fundadora). Los planes se
-comparan en un solo lugar, Ajustes, «Su plan» y «Cambiar de plan», donde el
-dueño puede probar otro plan 14 días gratis, una vez. Lo que el negocio ya
-registró con una función que su plan ya no trae sigue en sus listas, como
-dato, sin llevar a esa pantalla: por ejemplo, una guía de remisión ya emitida
-sigue en «Comprobantes», sin enlace. Si alguien entra con un enlace directo a una
-pantalla que su plan no trae, la pantalla dice «Esto viene con el plan…» y
-lleva a los planes; a quien no administra le dice que el plan lo cambia quien
-administra el negocio.
+**Todos los planes traen todo; cambia la intensidad** (cambio del 11-dic-2026,
+según la brújula, sección 13.2, y sus cambios C5, C6 y C20). Son cuatro:
+Básico (gratis), Emprende (S/ 49.90), Negocio (S/ 99.90) y Empresa
+(S/ 249.90). Todos traen todas las funciones. Lo que cambia es cuánto opera el
+negocio a la vez y lo que a Coddvisor le cuesta por unidad:
 
-| Se abre con | Pantallas |
-|---|---|
-| Cualquier plan (Básico) | Punto de venta, ventas hechas y comprobantes; compras; catálogo, atributos, etiquetas, ajustes y movimientos de stock; clientes y proveedores; lo que le deben, lo que usted debe, cajas y su dinero; los reportes de ventas, del día y los asientos; su equipo con los cuatro roles de fábrica; Libro de Reclamaciones y vencimientos; y, en Ayuda, las novedades del sistema |
-| El plan Pro | Cotizaciones; separaciones y vales; promociones y precio por mayor; cupones, packs y certificados de regalo; cambiar precios en lote; comisiones; reposición, órdenes de compra y pedidos de su equipo; compras desde el XML de su proveedor; conteos; traslados, guías de remisión y vehículos; «Usted debe» completo, para pagar y programar pagos a proveedores; gastos y flujo de caja; trabajadores, asistencia, horarios, vacaciones y permisos; contratos, adelantos y préstamos; los reportes de inventario, compras y clientes; metas de venta; aprobaciones a distancia; y roles a medida |
-| El plan Premium | Canales: WhatsApp e Instagram, pedidos, tienda en línea y ferias. Abastecimiento: confección, consignación e importación. Planilla y boletas de pago. Puntos o tarjeta de sellos, y campañas. Bancos y conciliación. El historial de cambios. Y en Ajustes, «A su medida»: campos y documentos propios, automatizaciones e integraciones, con los avisos de pago en su celular |
-| El plan Personalizado | Todo lo del Premium, sin tope de cajas, sedes, comprobantes ni personas, con una persona asignada a su negocio. Su precio se cotiza |
+| | Básico | Emprende | Negocio | Empresa |
+|---|---|---|---|---|
+| Cajas vendiendo a la vez | 1 | 2 | 4 | 10 |
+| Sedes | 1 | 1 | 2 | 5 |
+| Integrantes con acceso propio | 3 | 5 | 15 | 50 |
+| Comprobantes al mes | 100 | 1,000 | 4,000 | 15,000 |
+| Preguntas a la IA al mes | 30 | 200 | 600 | 2,000 |
+| WhatsApp que envía el sistema al mes | 4 | 100 | 500 | 2,000 |
 
-Para ver la maqueta con otro plan sin pagar: «Pantallas», «Ver la maqueta con el
-plan». Con todos los grupos abiertos, y contando Inicio, Ajustes y Ayuda, el
-menú lleva 23 filas con el Básico, 48 con el Pro y 59 con el Premium y el
-Personalizado. En Ajustes, las cuatro tarjetas de «A su medida» no salen con el
-Básico ni con el Pro. Qué pantallas abre cada
-función del plan es un dato (`funcionesPlan` en `datos.js`): mover una función
-de un plan a otro es cambiar una lista.
+Son la hipótesis de la brújula para los pilotos, y son datos (`planes` y
+`derechos` en `datos.js`). El precio al año es de ejemplo. La tienda de ejemplo
+tiene el plan Negocio, porque tiene dos sedes. Los planes de pago se prueban 30
+días. «Su plan» muestra cuánto usa de cada tope. Antes había Básico, Pro,
+Premium y Personalizado, y lo que el plan no traía no aparecía (8-dic-2026).
+Eso está en el historial. Donde esta guía dice «plan Pro» o «plan Premium», hoy
+se ve con cualquier plan. «Pantallas», «Ver la maqueta con el plan» sigue
+cambiando de plan sin pagar.
+
+**Cómo se ve su menú: tres vistas** (propuesta del 11-dic-2026, a pedido de la
+fundadora). Las tres traen las mismas funciones. Cambia cuántas filas y grupos
+muestra el menú:
+
+| Vista | El menú | Viene de fábrica para |
+|---|---|---|
+| Sencilla | Siete filas sueltas, sin grupos: Vender, Ventas hechas, Caja, Gastos, Compras, Productos y Reportes. Es lo de la maqueta del Básico sin RUC (`prototipos/basico/`) | Negocios sin RUC |
+| Agrupada | Lo de todos los días en seis grupos: Ventas, Compras y mercadería, Productos, Dinero, Reportes, y Clientes y equipo (33 filas) | Nuevo RUS, RER y Régimen MYPE Tributario |
+| Completa | El menú de siempre, con sus diez grupos (57 filas) | Régimen General |
+
+La vista es un dato del negocio. La que viene de fábrica sale de su régimen
+(`vistas` y `vistaPorRegimen` en `datos.js`), y quien administra la cambia en
+Ajustes, «Módulos», «Cómo se ve su menú», donde se marca la recomendada. Lo
+que una vista no muestra se abre igual desde el buscador o con un enlace. Al
+pie del menú, y en «Más» en el celular, «Ver todas las opciones» pasa a la
+completa, con su Deshacer. La tienda de ejemplo ya eligió la completa, para
+que la maqueta muestre todo. Para ver las otras: «Pantallas», «Ver la maqueta
+como un negocio», que pone el régimen y su vista recomendada.
 
 **Módulos: prender y apagar.** En Ajustes, «Módulos», el dueño prende lo que usa
 y apaga lo que no. Lo apagado sale del menú, del buscador y de Inicio; su
 pantalla dice «Este módulo está apagado» y cómo prenderlo. Nada se borra: lo ya
 registrado vuelve al prenderlo. Lo básico (vender, productos, compras, clientes,
-caja y reportes) no se apaga. La lista trae solo lo que su plan trae: lo de
-los otros planes se ve en «Su plan». Hay dos atajos, «Dejar solo lo básico» y «Prender
+caja y reportes) no se apaga. Hay dos atajos, «Dejar solo lo básico» y «Prender
 todo», y cada cambio queda en «Últimos cambios» con su Deshacer. Los módulos
 son datos: los básicos (`modulosBase`) y las funciones de cada plan
 (`funcionesPlan`).
@@ -319,8 +333,8 @@ Qué permiso pide cada botón y cada pantalla es un dato: `permisosAcciones` y
 | Clientes y proveedores | Estado de cuenta, recordar por WhatsApp con la plantilla, nueva venta o compra desde la ficha. Las deudas las ve quien tiene el permiso de ver deudas, y cada vez que alguien las abre queda anotado: en la ficha, «Quién vio esto» bajo la cifra «Le debe»; en la lista, «Quién vio estas deudas». Sin el permiso, como Lucía: la lista no trae el filtro «Le deben» ni la columna «Cuenta», y la ficha abre en «Sus compras», sin la deuda ni «Estado de cuenta», con un renglón con candado que dice qué permiso hace falta; recordar un cobro también pide ese permiso. «Hasta cuánto puede deber» (RF-VEN-07): el límite del cliente o el de la tienda, quién lo puso y cuándo, cuánto debe hoy, cuánto más puede deber o por cuánto pasó su límite, y cómo está la regla; «Ponerle un límite» sale a quien puede cambiar las reglas de la tienda. De ejemplo, Inversiones Ramírez tiene un límite de S/ 600; la regla viene apagada y la ficha dice que hoy la caja no avisa. «Separaciones y vales»: las separaciones vigentes y los vales con saldo del cliente, con su enlace; el adelanto se ve solo con permiso y queda anotado. En la ficha de un proveedor, «Pagar» sale solo a quien tiene el permiso de pagar a proveedores. En «Datos» de un cliente, el permiso para recibir novedades con su origen, su fecha, quién lo tomó y su retiro (Carmen acepta, Luis lo retiró); al crear un cliente se puede marcar |
 | Le deben, Usted debe y Cajas y su dinero | En el menú, Dinero: «Le deben» (`#cobros`), «Usted debe» (`#cobros-debe`) y «Cajas y su dinero» (`#cobros-dinero`), cada una con su pantalla, sin pestañas que repitan el menú. En «Cajas y su dinero», su dinero por lugar (cajas, Yape y banco). La lista de «Le deben» la ve solo quien tiene el permiso de ver deudas: a Lucía no le sale en el menú (si llega por un enlace, lee «Esta lista no está en su rol»), Diego ve la lista y Rosa ve además «Quién vio estas deudas». Abrir la caja con su fondo y a nombre de alguien; pasar dinero y anotar gastos. Cerrar la caja contando billete por billete: el vendedor cuenta sin ver lo esperado; hasta S/ 0.50 de diferencia cierra sin explicar; las notas sin completar salen como pendientes. Si la caja tiene ventas «En espera» sin cobrar, el cierre pide decidir cada una («Queda para mañana» o «Descartarla») y no cierra sin eso; para verlo, deje antes una venta en espera en el punto de venta. Bajo «Debería haber», cuánto cobró cada persona. Si quedan comprobantes por enviar o rechazados, lo avisa y deja cerrar igual. «El día de cada sede»: todas sus cajas con lo esperado, lo contado y la diferencia, lo que se decidió con las ventas sin cobrar, «Cuánto cobró cada persona», el total, incompleto si una sigue abierta, y «Dar el día por revisado». Abrir la Caja 2 de Gamarra pasa el cupo del plan: se abre igual y le avisa al dueño. Con el plan Pro, la fila «Usted debe» abre la pantalla completa de pagos a proveedores |
 | Reportes | Cada reporte es su fila del menú, sin pestañas. «Ventas y ganancia» (`#reportes`): vendido y ganado, lo que vendió cada día (con su tabla), lo que más vende o deja, quién vendió y cómo le pagaron. Si a una prenda vendida le falta el costo, avisa «La ganancia está incompleta» y «Completar el costo» lo carga; los datos de ejemplo no traen ninguna sin costo. «El día, caja por caja» (`#reportes-dia`, RF-REP-02): hoy, ayer o anteayer, todas las sedes en una pantalla o una sola; lo que vendió y cobró, los cobros por medio, la caja de cada sede, los cambios, devoluciones y anulaciones (ayer hay una devolución) y lo que quedó pendiente. Sin ganancia. «Compare con su aplicativo» lista los cobros de cada billetera con su hora, su monto y su número de operación: «No lo encuentro» deja el cobro por confirmar, «Ya comparé» lo deja anotado y el número repetido sale con «Resolver». El vendedor ve esa fila como «Su turno»: lo que atendió y lo que cobró él. La ganancia y el costo los ve solo quien tiene ese permiso: el encargado ve «Prendas vendidas» donde el dueño ve «Ganó». «Asientos para su contador» (`#reportes-asientos`, RF-CON-01, propuesta): los asientos que el sistema anota solo por cada venta, cobro, gasto, devolución y anulación, por día, con el debe y el haber que cuadran al céntimo, el resumen por cuenta y la descarga; lo ven el dueño y el contador |
-| Su plan y cambiar de plan | En Ajustes, «Su plan» (RF-PLA-01 y 02): el plan, lo que paga y cuándo, cuánto usa de cada cupo, los extras, sus pagos con su factura y los cambios de plan con quién los hizo. «Cambiar de plan» muestra los cuatro niveles lado a lado: Básico (gratis), Pro, Premium (el más completo) y Personalizado (a la medida, se cotiza). Se elige pago mensual o anual, y «Comparar todo, lado a lado» abre la tabla completa. Al pasar a un plan: qué cambia, desde cuándo (subir vale desde hoy y paga solo los días que faltan; bajar vale desde el próximo cobro), cómo paga y el resumen, con el código del correo. Bajar nunca corta nada: avisa lo que hoy pasa del cupo nuevo. Premium se prueba 14 días gratis, una vez. Los extras (una caja, una sede o mil comprobantes más) se suman sin cambiar de plan. Solo quien es dueño cambia el plan; el resto lo ve |
-| Lo que abre cada plan | Con el plan Pro, el menú no trae «Canales» ni «Pedidos», y Compras no trae «Confección» ni «Consignación»: son del plan Premium. Con el plan Básico tampoco salen promociones, comisiones ni reposición. Al subir de plan, o al empezar la prueba en Ajustes, «Su plan», aparecen solas. Con un enlace directo (`#pedidos` con el plan Pro), la pantalla dice «Esto viene con el plan Premium», cuánto cuesta y deja probarlo 14 días; como Diego o Lucía, dice que el plan lo cambia quien administra el negocio |
+| Su plan y cambiar de plan | En Ajustes, «Su plan» (RF-PLA-01 y 02): el plan, lo que paga y cuándo, cuánto usa de cada tope (cajas, sedes, integrantes, comprobantes, preguntas a la IA y WhatsApp del sistema), sus pagos con su factura y los cambios de plan con quién los hizo. «Cambiar de plan» muestra los cuatro lado a lado: Básico (gratis), Emprende, Negocio y Empresa, cada uno con sus topes y «Todas las funciones de Coddvisor». Se elige pago mensual o anual, y «Comparar todo, lado a lado» abre la tabla completa. Al pasar a un plan: qué cambia, desde cuándo (subir vale desde hoy y paga solo los días que faltan; bajar vale desde el próximo cobro), cómo paga y el resumen, con el código del correo. Bajar nunca corta nada: avisa lo que hoy pasa del tope nuevo. Los planes de pago se prueban 30 días gratis, una vez. Solo quien es dueño cambia el plan; el resto lo ve |
+| Las vistas del menú | Con «Pantallas», «Ver la maqueta como un negocio», «Sin RUC: vista sencilla»: el menú trae siete filas sueltas y, al pie, «Ver todas las opciones». Con «Régimen MYPE Tributario: vista agrupada», seis grupos. En Ajustes, «Módulos», «Cómo se ve su menú»: las tres vistas, con la recomendada para su régimen; elegir una cambia el menú al momento, con su Deshacer. En una vista que no es la completa, el buscador sigue encontrando todas las pantallas. Como Diego o Lucía no sale «Ver todas las opciones», porque la vista la cambia quien administra el negocio |
 | Ajustes | El índice va por grupos: su negocio, «A su medida» (campos y documentos propios, automatizaciones e integraciones, con el plan Premium), avisos, y seguridad y privacidad. «Su equipo» y «Roles y permisos» ya no están aquí: están en el menú, en Personal. En «Su negocio», «Cambiar de régimen»: a cuál y desde cuándo (hoy, una fecha pasada o una futura), el aviso al momento si algo no cabe en el régimen nuevo (pruebe Nuevo RUS), el código del correo y, debajo, «Cambios de régimen», con quién lo cambió y si ya rige; se deshace el mismo día o mientras no rija. La regla «A quién le llega el aviso de régimen» suma a los encargados. «Reglas de su tienda»: cada regla con su valor de fábrica, el dueño la cambia y queda anotado; las olas 2, 3 y 4 suman aquí sus reglas. «Sedes y cajas»: «Otra caja en esta sede» agrega una caja con el código del correo, avisa si pasa el cupo del plan y la deja sin aparato hasta conectarle uno; cada aparato queda atado a su caja (RF-NEG-08), y al marcar el celular de Los Olivos como perdido, intenta subir 2 ventas que guardó sin internet y llegan a «Por resolver», donde el dueño decide con su PIN si se suman. «Medios de cobro y su dinero»: «Agregar un medio de cobro», «Agregar un lugar» y apagar un medio, que deja de ofrecerse al cobrar y no se borra; el efectivo no se apaga. «Sus datos» (RF-REP-03 y RF-DAT-03: un archivo con siete hojas, gratis en cualquier plan, con el código del correo; «Avisar que se va» da 30 días para descargar), series de comprobantes, avisos y el mensaje de cobro, privacidad; Ayuda con preguntas y contacto. Quien no es dueño ve los ajustes sin poder cambiarlos |
 | Ventas hechas y una venta | Filtros por cobrar y anuladas, exportar; la lista dice por qué canal llegó cada venta. En la venta: quién atendió y quién cobró, el comprobante (o qué se entregó, si fue talonario o sin RUC), cobros con su número de operación, historia. Cambiar por otra talla o color o devolver (dinero, deuda o un vale), según el plazo y las reglas de la tienda; corregir cómo le pagaron; anular (lo autoriza el encargado, si la tienda prende la regla; siempre con deshacer). Lo que pasa con el comprobante electrónico al devolver o anular está en la ola 2. La ganancia («Usted ganó» en la lista y lo ganado en cada venta) la ve quien tiene el permiso de ver costo y ganancia: como Lucía no aparece |
 | Cobrar | Yape, Plin y transferencia piden el número de operación, que no se repite; un Yape desde S/ 200 queda por confirmar; dejar saldo pide un cliente con celular, sin interés |
