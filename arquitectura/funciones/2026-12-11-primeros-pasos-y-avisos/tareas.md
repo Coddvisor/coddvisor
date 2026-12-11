@@ -57,10 +57,10 @@ los dos. Ninguna prueba nombra RF-CST-09: se acredita con su constancia.
   que suma el grupo; un negocio del grupo ve el resumen sin la semana y sigue
   en el grupo. Necesita: T6. Cumple: RF-CST-08. Hecho cuando: sus pruebas
   pasan y las pruebas de la primera parte siguen en verde. (hecha por DR, 2026-12-11)
-- [ ] T9 Las pruebas y las reglas de la medición: `detectarRafaga` (12 ventas
+- [x] T9 Las pruebas y las reglas de la medición: `detectarRafaga` (12 ventas
   de S/ 0.10 en el mismo minuto sí, 12 de S/ 35 no), comparando con Dinero, y
   `medidaDeLaSemana` (5 de 6). Necesita: T8. Cumple: RF-CST-08, RF-CST-04.
-  Hecho cuando: sus pruebas pasan.
+  Hecho cuando: sus pruebas pasan. (hecha por DR, 2026-12-11)
 
 ## Solicitud 2: la base
 

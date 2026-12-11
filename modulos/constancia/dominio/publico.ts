@@ -29,6 +29,8 @@ export { cuenta, evaluarDia, evaluarLlegada, fechaDeLaVenta, fechaLocal } from "
 export { cubetaDeLaHuella, enGrupoDeComparacion } from "./grupo.ts";
 export type { CierreParaAprender, ReglasDeLaHoraAprendida } from "./hora-de-cierre.ts";
 export { horaDeCierreAprendida } from "./hora-de-cierre.ts";
+export type { ReglasDeLaRafaga, VentaDeLaCaja } from "./medicion.ts";
+export { detectarRafaga, medidaDeLaSemana } from "./medicion.ts";
 export type { MetaDelMes, SituacionDeLaMeta } from "./meta.ts";
 export { evaluarMetaDelMes } from "./meta.ts";
 export type {
