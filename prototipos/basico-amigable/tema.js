@@ -269,8 +269,163 @@
     if (e.target.closest('.ficha, .segmento button, .interruptor')) sonar('toque');
   });
 
+  // ---------- Primeros pasos (G1 y G5 de fase-0.md) ----------
+  // Cinco pasos para aprender lo esencial. Cuenta solo lo que la persona hace
+  // en la maqueta, no los datos de ejemplo, y nunca premia la cantidad.
+  const PASOS = [
+    { id: 'producto', texto: 'Agregue un producto que vende', ruta: '#productos/nuevo', boton: 'Agregar' },
+    { id: 'abrir', texto: 'Abra su caja con el sencillo del día', ruta: '#caja', boton: 'Ir a la caja' },
+    { id: 'venta', texto: 'Haga su primera venta', ruta: '#vender', boton: 'Vender' },
+    { id: 'gasto', texto: 'Anote un pago de su negocio', ruta: '#gastos/nuevo', boton: 'Anotar' },
+    { id: 'cerrar', texto: 'Cierre su caja y vea cómo le fue', ruta: '#caja', boton: 'Ir a la caja' },
+  ];
+  const LLAVE_PASOS = 'coddvisor-basico-amigable-pasos';
+  function leerPasos() {
+    try { return JSON.parse(localStorage.getItem(LLAVE_PASOS)) || { hechos: {}, oculto: false }; } catch { return { hechos: {}, oculto: false }; }
+  }
+  function guardarPasos(e) {
+    try { localStorage.setItem(LLAVE_PASOS, JSON.stringify(e)); } catch { /* sin almacén */ }
+  }
+  let foto = null;
+  function tomarFoto() {
+    const ids = (col) => new Set(C.lista(col, { todas: true }).map((f) => f.id));
+    foto = { productos: ids('productos'), turnos: ids('turnos'), ventas: ids('ventas'), gastos: ids('gastos'),
+      cerrados: new Set(C.lista('turnos', { todas: true }).filter((t) => t.situacion === 'cerrada').map((t) => t.id)) };
+  }
+  function revisarPasos() {
+    if (!foto) return;
+    const e = leerPasos();
+    const antes = Object.keys(e.hechos).length;
+    const nuevo = (col) => C.lista(col, { todas: true }).some((f) => !foto[col].has(f.id));
+    if (nuevo('productos')) e.hechos.producto = true;
+    if (nuevo('turnos')) e.hechos.abrir = true;
+    if (nuevo('ventas')) e.hechos.venta = true;
+    if (nuevo('gastos')) e.hechos.gasto = true;
+    if (C.lista('turnos', { todas: true }).some((t) => t.situacion === 'cerrada' && !foto.cerrados.has(t.id))) e.hechos.cerrar = true;
+    const ahora = Object.keys(e.hechos).length;
+    if (ahora === antes) return;
+    guardarPasos(e);
+    if (ahora === PASOS.length && antes < PASOS.length) setTimeout(() => C.avisar('Terminó sus primeros pasos. Ya tiene lo esencial'), 400);
+  }
+  function tarjetaPasos() {
+    const e = leerPasos();
+    const hechos = PASOS.filter((p) => e.hechos[p.id]).length;
+    if (e.oculto || hechos === PASOS.length) return '';
+    const siguiente = PASOS.find((p) => !e.hechos[p.id]);
+    return `<section class="pasos" aria-label="Primeros pasos">
+      <div class="pasos__cabeza">
+        <div><h2>Primeros pasos</h2><p class="texto-suave">Lo esencial para llevar su negocio aquí. ${hechos} de ${PASOS.length} listos.</p></div>
+        <button class="btn-ico" data-pasos-ocultar aria-label="Ocultar los primeros pasos" title="Ocultar">${icono('x')}</button>
+      </div>
+      <div class="pasos__barra" role="progressbar" aria-valuemin="0" aria-valuemax="${PASOS.length}" aria-valuenow="${hechos}" aria-label="Pasos listos">
+        ${PASOS.map((p) => `<span class="${e.hechos[p.id] ? 'hecho' : ''}"></span>`).join('')}
+      </div>
+      <ol class="pasos__lista">
+        ${PASOS.map((p) => `<li class="${e.hechos[p.id] ? 'hecho' : ''} ${p === siguiente ? 'sigue' : ''}">
+          <span class="pasos__marca" aria-hidden="true">${e.hechos[p.id] ? '✓' : PASOS.indexOf(p) + 1}</span>
+          <span class="pasos__texto">${C.esc(p.texto)}${e.hechos[p.id] ? '<span class="sr"> (listo)</span>' : ''}</span>
+          ${e.hechos[p.id] ? '' : `<a class="btn ${p === siguiente ? 'btn-2' : 'btn-3'} btn-chico" href="${p.ruta}">${C.esc(p.boton)}</a>`}
+        </li>`).join('')}
+      </ol>
+    </section>`;
+  }
+  function ponerPasos() {
+    const base = `#${(location.hash || '#vender').slice(1).split('/')[0]}`;
+    if (base !== '#vender' && base !== '#caja') return;
+    if ((location.hash || '').includes('/')) return;
+    const pagina = document.querySelector('.contenido .pagina');
+    if (!pagina) return;
+    const html = tarjetaPasos();
+    const ya = pagina.querySelector('.pasos');
+    if (ya) {
+      // Ya está: se pone al día con lo que la persona acaba de hacer.
+      if (!html) ya.remove();
+      else if (ya.outerHTML !== html) {
+        ya.insertAdjacentHTML('afterend', html);
+        ya.remove();
+        engancharOcultar(pagina);
+      }
+      return;
+    }
+    if (!html) return;
+    const despues = pagina.querySelector('.nota') || pagina.querySelector('.cabeza');
+    if (!despues) return;
+    despues.insertAdjacentHTML('afterend', html);
+    engancharOcultar(pagina);
+  }
+  function engancharOcultar(pagina) {
+    pagina.querySelector('[data-pasos-ocultar]').onclick = () => {
+      const e = leerPasos();
+      e.oculto = true;
+      guardarPasos(e);
+      pagina.querySelector('.pasos').remove();
+    };
+  }
+
+  // ---------- El cierre con ganancia (G1, G2 y G4 de fase-0.md) ----------
+  function costoDe(linea) {
+    if (linea.costo != null) return linea.costo;
+    const p = C.buscar('productos', linea.producto);
+    return p && p.costo != null ? p.costo : null;
+  }
+  function inicioDeSemana(ms) {
+    const d = new Date(ms);
+    d.setHours(0, 0, 0, 0);
+    const dia = (d.getDay() + 6) % 7; // la semana empieza el lunes, como en el Perú
+    return d.getTime() - dia * 86400000;
+  }
+  function diaDe(ms) {
+    const d = new Date(ms);
+    return `${d.getFullYear()}-${d.getMonth()}-${d.getDate()}`;
+  }
+  function resumenDelCierre() {
+    const turno = C.lista('turnos').filter((t) => t.situacion === 'cerrada').sort((a, b) => b.cerrado - a.cerrado)[0];
+    if (!turno) return;
+    const e = C.esperadoEnCaja(turno.id);
+    const dif = turno.contado.efectivo - e.efectivo;
+    const ventas = C.ventasDelTurno(turno.id).filter((v) => v.situacion === 'cobrada');
+    let vendido = 0;
+    let ganancia = 0;
+    const sinCosto = new Set();
+    for (const v of ventas) {
+      for (const l of v.lineas) {
+        vendido += l.cantidad * l.precio;
+        const c = costoDe(l);
+        if (c == null) sinCosto.add(l.producto);
+        else ganancia += l.cantidad * (l.precio - c);
+      }
+    }
+    const desde = C.inicioDelDia(turno.abierto);
+    const gastosDia = C.lista('gastos').filter((g) => g.situacion === 'registrado' && g.tipo === 'gasto' && g.fecha >= desde && g.fecha <= turno.cerrado).reduce((s, g) => s + g.monto, 0);
+    const queda = ganancia - gastosDia;
+    const semana = inicioDeSemana(turno.cerrado);
+    const deLaSemana = C.lista('turnos').filter((t) => t.abierto >= semana);
+    const diasAbiertos = new Set(deLaSemana.map((t) => diaDe(t.abierto)));
+    const todosCerrados = deLaSemana.every((t) => t.situacion === 'cerrada');
+    const cuadro = dif === 0
+      ? '<div class="resumen__titular resumen__titular--bien">Su caja cuadró al céntimo</div>'
+      : `<div class="resumen__titular">Su caja cerró con ${dif > 0 ? 'S/ ' + (dif / 100).toFixed(2) + ' de más' : 'S/ ' + (-dif / 100).toFixed(2) + ' de menos'}. Quedó anotado.</div>`;
+    C.modal({
+      titulo: 'Así le fue hoy',
+      cuerpo: `${cuadro}
+        <div class="resumen__cifras">
+          ${C.cifra({ etiqueta: 'Vendió', valor: C.soles(vendido), nota: `${ventas.length} ${ventas.length === 1 ? 'venta' : 'ventas'}` })}
+          ${C.cifra({ etiqueta: 'Ganó cerca de', valor: C.soles(ganancia), nota: 'Lo vendido menos lo que le costó' })}
+        </div>
+        <div class="desglose">
+          <div class="desglose__fila"><span>Ganancia de lo vendido</span><span class="monto">${C.soles(ganancia)}</span></div>
+          <div class="desglose__fila"><span>Gastos del negocio de hoy</span><span class="monto ${gastosDia ? 'monto--menos' : ''}">${gastosDia ? '−' : ''}${C.soles(gastosDia)}</span></div>
+          <div class="desglose__fila desglose__fila--total"><span>Le queda cerca de</span><span class="monto">${C.soles(queda)}</span></div>
+        </div>
+        ${sinCosto.size ? `<div class="aviso aviso--ojo">${icono('info')}<span>${sinCosto.size === 1 ? 'Un producto vendido no tiene' : `${sinCosto.size} productos vendidos no tienen`} su costo, así que la ganancia es aproximada. Anótelo y la cuenta sale completa.</span><a class="btn btn-2 btn-chico" href="#productos" data-cerrar>Ver productos</a></div>` : ''}
+        ${todosCerrados && diasAbiertos.size >= 2 ? `<p class="resumen__semana">${icono('circle-check')}<span>Esta semana cerró su caja los ${diasAbiertos.size} días que la abrió.</span></p>` : ''}
+        <p class="texto-suave">Las compras para vender no se restan aquí: las recupera al vender.</p>`,
+      acciones: [{ texto: 'Listo', clase: 'btn-1', alTocar: (m) => m.cerrar() }],
+    });
+  }
+
   // Una celebración corta, con los colores de la marca, solo cuando algo sale bien de verdad.
-  const FIESTA = /cuadra|ya está a la venta|Caja abierta|se cargaron/i;
+  const FIESTA = /cuadra|Terminó sus primeros pasos/i;
   const COLORES = ['--palette-amber', '--palette-sky', '--palette-green-300', '--palette-royal-blue', '--palette-yellow-200'];
   function confeti() {
     if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
@@ -291,6 +446,8 @@
   const avisar = C.avisar;
   C.avisar = function (texto) {
     avisar(texto);
+    // Al cerrar la caja, después de que la pantalla se vuelve a dibujar, el resumen del día.
+    if (/^Caja cerrada/.test(texto)) setTimeout(resumenDelCierre, 60);
     if (FIESTA.test(texto)) {
       confeti();
       sonar('exito');
@@ -313,6 +470,10 @@
     const app = document.querySelector('#marco');
     new MutationObserver(() => ilustrar(app)).observe(app, { childList: true, subtree: true });
     ilustrar(app);
+    tomarFoto();
+    C.alCambiar(() => { revisarPasos(); setTimeout(ponerPasos, 0); });
+    new MutationObserver(ponerPasos).observe(contenido, { childList: true });
+    ponerPasos();
     // La pantalla entra suave solo al cambiar de pantalla, no cada vez que cambia un dato.
     const entrar = () => {
       contenido.removeAttribute('data-entrada');

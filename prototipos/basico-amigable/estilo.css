@@ -63,7 +63,7 @@
 
 * { box-sizing: border-box; }
 [hidden] { display: none !important; }
-html, body { margin: 0; height: 100%; }
+html, body { margin: 0; height: 100%; overflow-x: clip; }
 body {
   display: flex; flex-direction: column;
   font-family: var(--letra); font-weight: 600; font-size: var(--font-size-body); line-height: var(--leading-body);
@@ -96,7 +96,7 @@ button, input, select, textarea { font: inherit; color: inherit; }
 }
 .prueba__marca { font-weight: 800; }
 .prueba__texto { opacity: 0.8; flex: 1; min-width: 12rem; }
-.prueba__acciones { display: flex; align-items: center; gap: var(--space-2); }
+.prueba__acciones { display: flex; align-items: center; gap: var(--space-2); flex-wrap: wrap; }
 .prueba .btn-ico { color: var(--palette-white); }
 .prueba .btn-ico:hover { background: var(--palette-night-750); }
 .prueba .segmento { background: transparent; border: 2px solid var(--palette-night-700); }
@@ -411,6 +411,30 @@ button, input, select, textarea { font: inherit; color: inherit; }
 }
 @media (prefers-reduced-motion: reduce) { .barra__item[aria-current="page"] .ic--propio { animation: none; } }
 
+/* ---------- Primeros pasos ---------- */
+.pasos { display: flex; flex-direction: column; gap: var(--space-4); padding: var(--space-6); background: var(--tarjeta); border: 2px solid var(--borde); border-radius: var(--redondo); box-shadow: 0 var(--relieve) 0 var(--borde); }
+.pasos__cabeza { display: flex; align-items: flex-start; justify-content: space-between; gap: var(--space-3); }
+.pasos__barra { display: grid; grid-template-columns: repeat(5, 1fr); gap: var(--space-1); }
+.pasos__barra span { height: 0.625rem; border-radius: var(--radius-pill); background: var(--suave); border: 1px solid var(--borde); overflow: hidden; position: relative; }
+.pasos__barra span.hecho::after { content: ""; position: absolute; inset: 0; background: var(--palette-green-300); transform-origin: left; animation: llena var(--duration-slide) var(--ease-ui); }
+@keyframes llena { from { transform: scaleX(0); } }
+.pasos__lista { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--space-2); }
+.pasos__lista li { display: flex; align-items: center; gap: var(--space-3); min-height: 3rem; padding: var(--space-2) var(--space-3); border-radius: var(--redondo-chico); }
+.pasos__lista li.sigue { background: var(--celeste-fondo); }
+.pasos__lista li.hecho .pasos__texto { color: var(--tinta-2); text-decoration: line-through; text-decoration-thickness: 2px; text-decoration-color: color-mix(in srgb, var(--verde-tinta) 60%, transparent); }
+.pasos__lista .btn { margin-left: auto; margin-bottom: var(--relieve); }
+.pasos__marca { flex: none; display: inline-flex; align-items: center; justify-content: center; width: 1.75rem; height: 1.75rem; border-radius: var(--radius-pill); border: 2px solid var(--borde-hondo); font-weight: 900; font-size: var(--font-size-label); color: var(--tinta-2); }
+.pasos__lista li.hecho .pasos__marca { background: var(--palette-green-300); border-color: var(--verde-tinta); color: var(--palette-cobalt); animation: visto var(--duration-slide) var(--ease-ui); }
+.pasos__texto { font-weight: 800; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+/* ---------- El resumen del cierre ---------- */
+.resumen__titular { padding: var(--space-3) var(--space-4); border-radius: var(--redondo-chico); background: var(--azul-fondo); color: var(--azul-tinta); font-weight: 900; }
+.resumen__titular--bien { background: var(--verde-fondo); color: var(--verde-tinta); }
+.resumen__cifras { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-4); }
+.resumen__semana { display: flex; align-items: center; gap: var(--space-2); font-weight: 800; color: var(--verde-tinta); }
+@media (prefers-reduced-motion: reduce) { .pasos__barra span.hecho::after, .pasos__lista li.hecho .pasos__marca { animation: none; } }
+
 /* ---------- Celular: al final, para que gane sobre lo de arriba ---------- */
 @container marco (max-width: 45rem) {
   #app { grid-template-columns: 1fr; grid-template-rows: 1fr 4.5rem; }
@@ -436,4 +460,9 @@ button, input, select, textarea { font: inherit; color: inherit; }
   .nota { gap: var(--space-3); padding: var(--space-3); }
   .nota__gato { width: 2.5rem; height: 2.5rem; }
   .nota__pie .nota__pasos { min-width: 0; }
+  .pasos { padding: var(--space-4); }
+  .pasos__lista li { gap: var(--space-2); padding: var(--space-2); }
+  .pasos__texto { flex: 1; min-width: 0; font-size: var(--font-size-small); }
+  .pasos__lista .btn { padding: 0 var(--space-3); }
+  .resumen__cifras { grid-template-columns: 1fr; }
 }

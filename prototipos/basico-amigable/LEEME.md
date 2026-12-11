@@ -31,6 +31,21 @@ Desde el 11-dic-2026 suma:
   «Reportes», «sencillo» en vez de «fondo», «Poner dinero» y «Sacar dinero»,
   productos «En pausa» y errores que dicen qué hacer sin culpar.
 
+- **Primeros pasos** (11-dic-2026): una tarjeta en Vender y en Caja con cinco
+  pasos (agregar un producto, abrir la caja, la primera venta, anotar un pago y
+  cerrar la caja), su avance y un botón para hacer cada uno. Cuenta solo lo que
+  la persona hace, no los datos de ejemplo, y se puede ocultar. Sigue G1 y G5
+  de `arquitectura/propuestas/fase-0.md`: progreso real y nada que premie
+  registrar más.
+- **El cierre con ganancia:** al cerrar la caja sale «Así le fue hoy»: si
+  cuadró, lo que vendió, cuánto ganó cerca (lo vendido menos lo que le costó),
+  los gastos del negocio del día y cuánto le queda. Si a un producto vendido le
+  falta el costo, lo dice y lleva a Productos. Si esa semana cerró la caja
+  todos los días que la abrió, lo dice (G2: nunca muestra una racha rota).
+  Las compras para vender no se restan: se recuperan al vender.
+- **El confeti** queda solo para la caja que cuadra y para terminar los
+  primeros pasos (G4).
+
 Lo que esta propuesta hace distinto de `design-taste-frontend`, a propósito,
 para conversarlo: íconos a color y un segundo juego ilustrado, letra Nunito
 con pesos gruesos, relieve en botones y tarjetas, y el confeti, que dura 700 ms.
