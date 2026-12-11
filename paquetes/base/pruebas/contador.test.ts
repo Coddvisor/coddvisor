@@ -118,6 +118,13 @@ describe("RF-TAL-24: el contador de visitas", () => {
     assert.equal(await entradasDeAhora("avisos"), antes);
   });
 
+  it.fails("RF-TAL-24: un pedido sin navegador no se cuenta: no es un texto del catálogo de robots", async () => {
+    await sembrarZona();
+    const antes = await entradasDeAhora("avisos");
+    assert.isFalse(await visitar("avisos", ""));
+    assert.equal(await entradasDeAhora("avisos"), antes);
+  });
+
   it.fails("RF-TAL-24: un día sin visitas en la semana que se mira da cero", async () => {
     await sembrarZona();
     assert.isTrue(await visitar("avisos"));

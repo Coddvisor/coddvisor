@@ -523,35 +523,37 @@ CREATE TRIGGER sin_vaciar BEFORE TRUNCATE ON empleo.operacion_de_persona FOR EAC
 -- permisos de coddvisor_app: SELECT
 -- permisos de coddvisor_puertas_empleo: INSERT, SELECT, UPDATE
 
--- tabla empleo.origen_de_visita (clase catalogo; seguridad por fila: no): De dónde llega una visita a Talento (RF-TAL-24): la marca del enlace, si la trae (el cartel de la puerta), y si no, el dominio de la página de donde viene. Sin enlace de donde venga, es directo; un dominio que no está en la lista, otro sitio. Se mira en orden.
+-- tabla empleo.origen_de_visita (clase catalogo; seguridad por fila: no): De dónde llega una visita a Talento (RF-TAL-24). Se reconoce primero por la marca del enlace (el cartel de la puerta), después por el dominio de donde viene; sin enlace de donde venga es el origen sin_enlace, y cualquier otro dominio, el_resto. Un dominio, una marca o cada una de esas dos formas es de un solo origen a la vez. Cambiar uno es cerrar su vigencia y abrir otra con el mismo código.
 create table empleo.origen_de_visita (
-  codigo text not null,  -- El código estable del origen: directo, whatsapp, cartel, buscadores, facebook u otro_sitio.
+  codigo text not null,  -- El código estable del origen: cartel, whatsapp, facebook, buscadores, directo u otro_sitio.
   clave_de_texto text not null,  -- La clave de su nombre en el catálogo de textos: lo lee el equipo en sus cifras.
-  orden smallint not null,  -- En qué orden se mira y se muestra.
-  dominios text[] not null default '{}'::text[],  -- Los dominios de donde llega, en minúsculas y sin «www.»; también cuentan sus subdominios. Vacío si se reconoce de otra forma.
-  marca text,  -- La marca que trae el enlace (como ?de=cartel), en minúsculas. Vacía si se reconoce por el dominio.
+  orden smallint not null,  -- En qué orden se muestran cuando empatan. No decide cuál reconoce: un dominio es de un solo origen a la vez.
+  se_reconoce_por text not null default 'dominio'::text,  -- Cómo se reconoce: marca (la que trae el enlace), dominio (de la página de donde viene), sin_enlace (no viene de ninguna) o el_resto (viene de un dominio que no es de otro origen). Así el código no nombra cuál es directo ni cuál otro sitio.
+  dominios text[] not null default '{}'::text[],  -- Los dominios de donde llega, en minúsculas y sin «www.»; también cuentan sus subdominios. Incluye el nombre de la app cuando el celular lo da como referente (com.whatsapp). Vacío si no se reconoce por dominio.
+  marca text,  -- La marca que trae el enlace (como ?de=cartel), en minúsculas. Vacía si no se reconoce por marca.
   vigente_desde timestamp with time zone not null,  -- Desde cuándo rige, como instante.
   vigente_hasta timestamp with time zone,  -- Hasta cuándo, sin incluir ese instante. Vacío mientras rige.
   creado_en timestamp with time zone not null default now(),  -- Cuándo entró al catálogo.
   estado text not null default 'activo'::text  -- activo: se muestra y cuenta en los reportes. inactivo: se muestra y no cuenta. eliminado: no se muestra. La fila nunca se borra.
 );
 -- regla origen_de_visita_codigo_valido: CHECK ((codigo ~ '^[a-z][a-z_]*$'::text))
--- regla origen_de_visita_dominios_validos: CHECK ((array_to_string(dominios, ' '::text) ~ '^([a-z0-9.-]+( |$))*$'::text))
+-- regla origen_de_visita_dominios_validos: CHECK (((array_position(dominios, NULL::text) IS NULL) AND (cardinality(dominios) = cardinality(string_to_array(array_to_string(dominios, ' '::text), ' '::text))) AND (array_to_string(dominios, ' '::text) ~ '^(([a-z0-9-]+\.)+[a-z0-9-]+( |$))*$'::text) AND (array_to_string(dominios, ' '::text) !~ '(^| )www\.'::text)))
 -- regla origen_de_visita_estado_valido: CHECK ((estado = ANY (ARRAY['activo'::text, 'inactivo'::text, 'eliminado'::text])))
--- regla origen_de_visita_marca_unica: UNIQUE (marca)
 -- regla origen_de_visita_marca_valida: CHECK ((marca ~ '^[a-z][a-z0-9_]*$'::text))
--- regla origen_de_visita_pkey: PRIMARY KEY (codigo)
+-- regla origen_de_visita_pkey: PRIMARY KEY (codigo, vigente_desde)
+-- regla origen_de_visita_reconocible: CHECK ((((se_reconoce_por = 'marca'::text) = (marca IS NOT NULL)) AND ((se_reconoce_por = 'dominio'::text) = (cardinality(dominios) > 0))))
+-- regla origen_de_visita_se_reconoce_por_valido: CHECK ((se_reconoce_por = ANY (ARRAY['marca'::text, 'dominio'::text, 'sin_enlace'::text, 'el_resto'::text])))
 -- regla origen_de_visita_vigencia: CHECK (((vigente_hasta IS NULL) OR (vigente_hasta > vigente_desde)))
-CREATE UNIQUE INDEX origen_de_visita_marca_unica ON empleo.origen_de_visita USING btree (marca);
-CREATE UNIQUE INDEX origen_de_visita_pkey ON empleo.origen_de_visita USING btree (codigo);
+CREATE UNIQUE INDEX origen_de_visita_pkey ON empleo.origen_de_visita USING btree (codigo, vigente_desde);
 CREATE TRIGGER sin_borrar BEFORE DELETE ON empleo.origen_de_visita FOR EACH ROW EXECUTE FUNCTION nucleo.rechazar_borrado();
+CREATE TRIGGER sin_cruces BEFORE INSERT OR UPDATE ON empleo.origen_de_visita FOR EACH ROW EXECUTE FUNCTION empleo.origen_de_visita_sin_cruces();
 CREATE TRIGGER sin_vaciar BEFORE TRUNCATE ON empleo.origen_de_visita FOR EACH STATEMENT EXECUTE FUNCTION nucleo.rechazar_borrado();
 -- permisos de coddvisor_app: SELECT
 -- permisos de coddvisor_libros: SELECT
 
--- tabla empleo.patron_de_robot (clase catalogo; seguridad por fila: no): Los textos que delatan a un robot en el navegador que dice un pedido (RF-TAL-24): si alguno aparece, la visita no se cuenta. Es la barrera del servidor; la del navegador descarta las recargas y los navegadores manejados por un programa.
+-- tabla empleo.patron_de_robot (clase catalogo; seguridad por fila: no): Los textos que delatan a un robot en el navegador que dice un pedido (RF-TAL-24): si alguno aparece, la visita no se cuenta. Es la barrera del servidor; la del navegador descarta las recargas y los navegadores manejados por un programa. Un pedido sin navegador tampoco se cuenta, pero eso no es un texto: lo decide la puerta.
 create table empleo.patron_de_robot (
-  texto text not null,  -- El texto que se busca, en minúsculas, dentro del navegador en minúsculas. «bot/» y no «bot», para no confundir un celular cuya marca lo lleva.
+  texto text not null,  -- El texto que se busca, en minúsculas, dentro del navegador en minúsculas. «bot/», «bot;» y «bot-», y no «bot» solo ni «bot » con espacio, para no confundir un celular cuya marca lo lleva (CUBOT KINGKONG).
   vigente_desde timestamp with time zone not null,  -- Desde cuándo se busca, como instante.
   vigente_hasta timestamp with time zone,  -- Hasta cuándo, sin incluir ese instante. Vacío mientras rige.
   creado_en timestamp with time zone not null default now(),  -- Cuándo entró al catálogo.
@@ -563,6 +565,7 @@ create table empleo.patron_de_robot (
 -- regla patron_de_robot_vigencia: CHECK (((vigente_hasta IS NULL) OR (vigente_hasta > vigente_desde)))
 CREATE UNIQUE INDEX patron_de_robot_pkey ON empleo.patron_de_robot USING btree (texto, vigente_desde);
 CREATE TRIGGER sin_borrar BEFORE DELETE ON empleo.patron_de_robot FOR EACH ROW EXECUTE FUNCTION nucleo.rechazar_borrado();
+CREATE TRIGGER sin_cruces BEFORE INSERT OR UPDATE ON empleo.patron_de_robot FOR EACH ROW EXECUTE FUNCTION empleo.patron_de_robot_sin_cruces();
 CREATE TRIGGER sin_vaciar BEFORE TRUNCATE ON empleo.patron_de_robot FOR EACH STATEMENT EXECUTE FUNCTION nucleo.rechazar_borrado();
 -- permisos de coddvisor_app: SELECT
 -- permisos de coddvisor_libros: SELECT
@@ -796,11 +799,12 @@ CREATE TRIGGER sin_vaciar BEFORE TRUNCATE ON empleo.silencio FOR EACH STATEMENT 
 -- permisos de coddvisor_app: SELECT
 -- permisos de coddvisor_puertas_empleo: INSERT, SELECT, UPDATE
 
--- tabla empleo.tipo_de_pagina (clase catalogo; seguridad por fila: no): Los tipos de página de Talento que cuenta el contador de visitas (RF-TAL-24). Lo más visto se cuenta por tipo de página, nunca por cada aviso: «Un aviso» suma las visitas a todos.
+-- tabla empleo.tipo_de_pagina (clase catalogo; seguridad por fila: no): Los tipos de página de Talento que cuenta el contador de visitas (RF-TAL-24). Lo más visto se cuenta por tipo de página, nunca por cada aviso: «Un aviso» suma las visitas a todos. Cambiar uno es cerrar su vigencia y abrir otra con el mismo código.
 create table empleo.tipo_de_pagina (
   codigo text not null,  -- El código estable del tipo de página: portada, avisos, aviso, para_negocios, publicar_aviso u otra.
   clave_de_texto text not null,  -- La clave de su nombre en el catálogo de textos: lo lee el equipo en sus cifras.
   orden smallint not null,  -- En qué orden se muestran cuando empatan.
+  es_el_resto boolean not null default false,  -- Si es el tipo de toda página que no es de otro: a lo sumo uno vigente. Así el código no nombra cuál es.
   vigente_desde timestamp with time zone not null,  -- Desde cuándo se cuenta, como instante.
   vigente_hasta timestamp with time zone,  -- Hasta cuándo, sin incluir ese instante. Vacío mientras rige.
   creado_en timestamp with time zone not null default now(),  -- Cuándo entró al catálogo.
@@ -808,10 +812,11 @@ create table empleo.tipo_de_pagina (
 );
 -- regla tipo_de_pagina_codigo_valido: CHECK ((codigo ~ '^[a-z][a-z_]*$'::text))
 -- regla tipo_de_pagina_estado_valido: CHECK ((estado = ANY (ARRAY['activo'::text, 'inactivo'::text, 'eliminado'::text])))
--- regla tipo_de_pagina_pkey: PRIMARY KEY (codigo)
+-- regla tipo_de_pagina_pkey: PRIMARY KEY (codigo, vigente_desde)
 -- regla tipo_de_pagina_vigencia: CHECK (((vigente_hasta IS NULL) OR (vigente_hasta > vigente_desde)))
-CREATE UNIQUE INDEX tipo_de_pagina_pkey ON empleo.tipo_de_pagina USING btree (codigo);
+CREATE UNIQUE INDEX tipo_de_pagina_pkey ON empleo.tipo_de_pagina USING btree (codigo, vigente_desde);
 CREATE TRIGGER sin_borrar BEFORE DELETE ON empleo.tipo_de_pagina FOR EACH ROW EXECUTE FUNCTION nucleo.rechazar_borrado();
+CREATE TRIGGER sin_cruces BEFORE INSERT OR UPDATE ON empleo.tipo_de_pagina FOR EACH ROW EXECUTE FUNCTION empleo.tipo_de_pagina_sin_cruces();
 CREATE TRIGGER sin_vaciar BEFORE TRUNCATE ON empleo.tipo_de_pagina FOR EACH STATEMENT EXECUTE FUNCTION nucleo.rechazar_borrado();
 -- permisos de coddvisor_app: SELECT
 -- permisos de coddvisor_libros: SELECT
@@ -2610,6 +2615,31 @@ end
 $function$
 ;
 
+-- Un origen no tiene dos vigencias activas que se cruzan, y un dominio, una marca, el origen sin enlace y el del resto son de un solo origen a la vez (23P01).
+-- dueño: migrador; la ejecutan: solo su dueño
+CREATE OR REPLACE FUNCTION empleo.origen_de_visita_sin_cruces()
+ RETURNS trigger
+ LANGUAGE plpgsql
+ SET search_path TO ''
+AS $function$
+begin
+  perform pg_catalog.pg_advisory_xact_lock(pg_catalog.hashtext('empleo.origen_de_visita'));
+  if new.estado = 'activo' and exists (
+       select 1 from empleo.origen_de_visita o
+       where o.estado = 'activo' and (o.codigo, o.vigente_desde) <> (new.codigo, new.vigente_desde)
+         and pg_catalog.tstzrange(o.vigente_desde, o.vigente_hasta) && pg_catalog.tstzrange(new.vigente_desde, new.vigente_hasta)
+         and (o.codigo = new.codigo
+              or o.dominios && new.dominios
+              or o.marca = new.marca
+              or (new.se_reconoce_por in ('sin_enlace', 'el_resto') and o.se_reconoce_por = new.se_reconoce_por))) then
+    raise exception 'El origen % se cruza con otra vigencia: el mismo código, un dominio o una marca de otro, o una segunda forma sin enlace o del resto', new.codigo
+      using errcode = '23P01';
+  end if;
+  return new;
+end
+$function$
+;
+
 -- Los toques que el negocio puede dar desde una situación, del catálogo empleo.transicion, y si cada uno pide motivo.
 -- dueño: migrador; la ejecutan: coddvisor_puertas_empleo
 CREATE OR REPLACE FUNCTION empleo.pasos_del_negocio(p_situacion text)
@@ -2623,6 +2653,27 @@ AS $function$
     from empleo.transicion t
     where t.desde = p_situacion and t.quien = 'negocio' and t.estado = 'activo'
   $function$
+;
+
+-- Un patrón de robot no tiene dos vigencias activas que se cruzan (23P01): cerrar una no deja la otra viva.
+-- dueño: migrador; la ejecutan: solo su dueño
+CREATE OR REPLACE FUNCTION empleo.patron_de_robot_sin_cruces()
+ RETURNS trigger
+ LANGUAGE plpgsql
+ SET search_path TO ''
+AS $function$
+begin
+  perform pg_catalog.pg_advisory_xact_lock(pg_catalog.hashtext('empleo.patron_de_robot|' || new.texto));
+  if new.estado = 'activo' and exists (
+       select 1 from empleo.patron_de_robot p
+       where p.estado = 'activo' and p.texto = new.texto and p.vigente_desde <> new.vigente_desde
+         and pg_catalog.tstzrange(p.vigente_desde, p.vigente_hasta) && pg_catalog.tstzrange(new.vigente_desde, new.vigente_hasta)) then
+    raise exception 'El patrón de robot % ya tiene otra vigencia que se cruza con esta', new.texto
+      using errcode = '23P01';
+  end if;
+  return new;
+end
+$function$
 ;
 
 -- El valor más chico vigente hoy de una política de empleo en todos los países que la tienen (y la de todo país). Los trabajos lo usan para filtrar por rango con su índice antes de mirar el plazo de cada país.
@@ -3924,6 +3975,28 @@ begin
     raise exception 'Un mensaje lleva de 1 a 1000 caracteres' using errcode = '22023';
   end if;
   return v_texto;
+end
+$function$
+;
+
+-- Un tipo de página no tiene dos vigencias activas que se cruzan, y a lo sumo uno vigente es el resto (23P01).
+-- dueño: migrador; la ejecutan: solo su dueño
+CREATE OR REPLACE FUNCTION empleo.tipo_de_pagina_sin_cruces()
+ RETURNS trigger
+ LANGUAGE plpgsql
+ SET search_path TO ''
+AS $function$
+begin
+  perform pg_catalog.pg_advisory_xact_lock(pg_catalog.hashtext('empleo.tipo_de_pagina'));
+  if new.estado = 'activo' and exists (
+       select 1 from empleo.tipo_de_pagina t
+       where t.estado = 'activo' and (t.codigo, t.vigente_desde) <> (new.codigo, new.vigente_desde)
+         and pg_catalog.tstzrange(t.vigente_desde, t.vigente_hasta) && pg_catalog.tstzrange(new.vigente_desde, new.vigente_hasta)
+         and (t.codigo = new.codigo or (t.es_el_resto and new.es_el_resto))) then
+    raise exception 'El tipo de página % se cruza con otra vigencia: el mismo código, o dos que son el resto', new.codigo
+      using errcode = '23P01';
+  end if;
+  return new;
 end
 $function$
 ;

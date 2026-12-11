@@ -77,9 +77,9 @@ ordena o cambia lo que hace, nunca los dos.
   `nucleo.parametro_legal`, de tipo texto, sembrada para el Perú en
   `paquetes/paises/pe/semillas.ts`. Necesita: T10. Cumple: RF-TAL-24. Hecho
   cuando: su prueba lee `America/Lima` para el Perú con la fecha de hoy. (hecha por FE, 2026-12-11)
-- [ ] T12 Los catálogos de `empleo`: `tipo_de_pagina`, `origen_de_visita` y
+- [x] T12 Los catálogos de `empleo`: `tipo_de_pagina`, `origen_de_visita` y
   `patron_de_robot`, con fecha y sembrados. Necesita: T10. Cumple: RF-TAL-24.
-  Hecho cuando: la migración aplica y el revisor de la base los acepta.
+  Hecho cuando: la migración aplica y el revisor de la base los acepta. (hecha por FE, 2026-12-11)
 - [ ] T13 `control.visita_por_hora` en la lista de control de BD-16, a la
   vista, y `empleo.anotar_visita`, que suma en su fila en una transacción
   corta. Necesita: T11, T12. Cumple: RF-TAL-24. Hecho cuando: las pruebas de
