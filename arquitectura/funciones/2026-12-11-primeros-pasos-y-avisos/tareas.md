@@ -43,10 +43,10 @@ los dos. Ninguna prueba nombra RF-CST-09: se acredita con su constancia.
   tipo apagado, sin caja sin aviso de cierre, el desfase de la sede y el
   límite técnico. Cumple: RF-CST-06. Hecho cuando: corren y fallan como falla
   esperada. (hecha por DR, 2026-12-11)
-- [ ] T6 `planDeAvisos`, puro: los avisos que deben existir con su
+- [x] T6 `planDeAvisos`, puro: los avisos que deben existir con su
   identificador fijo, su instante absoluto, su canal y la clave de su texto, y
   los topes. Necesita: T5. Cumple: RF-CST-06, RNF-CFG-01. Hecho cuando: las
-  pruebas de T5 pasan sin marca, y planear dos veces da la misma lista.
+  pruebas de T5 pasan sin marca, y planear dos veces da la misma lista. (hecha por DR, 2026-12-11)
 - [ ] T7 `debePedirPermiso` y `horaDeCierreAprendida` (la mediana de los
   últimos cierres desde la medianoche de la jornada), con sus pruebas: no se
   pide al instalar, sí después del primer cierre del negocio o de la primera

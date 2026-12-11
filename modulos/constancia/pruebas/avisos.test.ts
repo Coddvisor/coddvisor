@@ -81,7 +81,7 @@ function estado(cambios: Partial<EstadoParaAvisos> = {}): EstadoParaAvisos {
 const deCierre = (plan: ReturnType<typeof planDeAvisos>) => plan.filter((a) => a.tipo === "cierre");
 
 describe("RF-CST-06: el aviso de cierre", () => {
-  it.fails("RF-CST-06: con la hora de cierre a las 20:00 y la caja abierta, a las 20:30 le avisa a quien la abrió, con su sede", () => {
+  it("RF-CST-06: con la hora de cierre a las 20:00 y la caja abierta, a las 20:30 le avisa a quien la abrió, con su sede", () => {
     const plan = planDeAvisos(estado({ turnos: [turno("2026-12-15")] }), reglas);
     const aviso = plan.find((a) => a.id === "cierre:t-2026-12-15:2026-12-15");
     assert.equal(aviso?.instante, en("2026-12-15", "20:30"));
@@ -90,12 +90,12 @@ describe("RF-CST-06: el aviso de cierre", () => {
     assert.equal(aviso?.claveDeTexto, "constancia.aviso.cierre");
   });
 
-  it.fails("RF-CST-06: con la caja cerrada a las 19:50, a las 20:30 no suena nada", () => {
+  it("RF-CST-06: con la caja cerrada a las 19:50, a las 20:30 no suena nada", () => {
     const plan = planDeAvisos(estado({ turnos: [turno("2026-12-15", { cerrado: true })] }), reglas);
     assert.lengthOf(deCierre(plan), 0);
   });
 
-  it.fails("RF-CST-06: con la caja cerrada desde otro teléfono, al sincronizar se cancela el aviso pendiente", () => {
+  it("RF-CST-06: con la caja cerrada desde otro teléfono, al sincronizar se cancela el aviso pendiente", () => {
     const antes = planDeAvisos(estado({ turnos: [turno("2026-12-15")] }), reglas);
     const despues = planDeAvisos(
       estado({ turnos: [turno("2026-12-15", { cerrado: true })] }),
@@ -107,7 +107,7 @@ describe("RF-CST-06: el aviso de cierre", () => {
     assert.lengthOf(programar, 0);
   });
 
-  it.fails("RF-CST-06: el aviso de cierre le llega solo al teléfono de quien abrió la caja", () => {
+  it("RF-CST-06: el aviso de cierre le llega solo al teléfono de quien abrió la caja", () => {
     const plan = planDeAvisos(
       estado({ turnos: [turno("2026-12-15", { abiertoEnEsteTelefono: false })] }),
       reglas,
@@ -115,7 +115,7 @@ describe("RF-CST-06: el aviso de cierre", () => {
     assert.lengthOf(deCierre(plan), 0);
   });
 
-  it.fails("RF-CST-06: una caja olvidada abierta cuatro días avisa una vez cada uno de esos días", () => {
+  it("RF-CST-06: una caja olvidada abierta cuatro días avisa una vez cada uno de esos días", () => {
     const plan = planDeAvisos(
       estado({ ahora: en("2026-12-14", "10:00"), turnos: [turno("2026-12-14")] }),
       reglas,
@@ -126,7 +126,7 @@ describe("RF-CST-06: el aviso de cierre", () => {
     }
   });
 
-  it.fails("RF-CST-06: si la hora de cierre ya pasó, el aviso empieza el día siguiente", () => {
+  it("RF-CST-06: si la hora de cierre ya pasó, el aviso empieza el día siguiente", () => {
     const plan = planDeAvisos(
       estado({ ahora: en("2026-12-15", "21:00"), turnos: [turno("2026-12-15")] }),
       reglas,
@@ -134,7 +134,7 @@ describe("RF-CST-06: el aviso de cierre", () => {
     assert.equal(deCierre(plan)[0]?.instante, en("2026-12-16", "20:30"));
   });
 
-  it.fails("RF-CST-06: dos cajas abiertas el mismo día en este teléfono dan un solo aviso de cierre ese día", () => {
+  it("RF-CST-06: dos cajas abiertas el mismo día en este teléfono dan un solo aviso de cierre ese día", () => {
     const plan = planDeAvisos(
       estado({
         turnos: [turno("2026-12-15"), turno("2026-12-15", { turnoId: "t-otra" })],
@@ -147,7 +147,7 @@ describe("RF-CST-06: el aviso de cierre", () => {
     );
   });
 
-  it.fails("RF-CST-06: sin hora de cierre elegida ni aprendida, no hay aviso de cierre", () => {
+  it("RF-CST-06: sin hora de cierre elegida ni aprendida, no hay aviso de cierre", () => {
     const plan = planDeAvisos(
       estado({ sedes: [{ ...centro, minutoDeCierre: null }], turnos: [turno("2026-12-15")] }),
       reglas,
@@ -155,7 +155,7 @@ describe("RF-CST-06: el aviso de cierre", () => {
     assert.lengthOf(deCierre(plan), 0);
   });
 
-  it.fails("RF-CST-06: un negocio que no lleva la caja no tiene aviso de cierre", () => {
+  it("RF-CST-06: un negocio que no lleva la caja no tiene aviso de cierre", () => {
     const plan = planDeAvisos(
       estado({ sedes: [{ ...centro, llevaCaja: false }], turnos: [turno("2026-12-15")] }),
       reglas,
@@ -163,7 +163,7 @@ describe("RF-CST-06: el aviso de cierre", () => {
     assert.lengthOf(deCierre(plan), 0);
   });
 
-  it.fails("RF-CST-06: el instante usa el desfase de la sede, no la zona del teléfono", () => {
+  it("RF-CST-06: el instante usa el desfase de la sede, no la zona del teléfono", () => {
     const plan = planDeAvisos(estado({ turnos: [turno("2026-12-15")] }), reglas);
     // Las 20:30 de Lima son la 1:30 UTC del día siguiente.
     assert.equal(deCierre(plan)[0]?.instante, Date.UTC(2026, 11, 16, 1, 30));
@@ -171,7 +171,7 @@ describe("RF-CST-06: el aviso de cierre", () => {
 });
 
 describe("RF-CST-06: los avisos de la semana y de primeros pasos", () => {
-  it.fails("RF-CST-06: con 4 días completos de 6, el sábado suena que hoy cumple su semana si cierra la caja", () => {
+  it("RF-CST-06: con 4 días completos de 6, el sábado suena que hoy cumple su semana si cierra la caja", () => {
     const plan = planDeAvisos(
       estado({
         ahora: en("2026-12-17", "21:00"),
@@ -185,7 +185,7 @@ describe("RF-CST-06: los avisos de la semana y de primeros pasos", () => {
     assert.equal(aviso?.sede, "Centro");
   });
 
-  it.fails("RF-CST-06: con la semana ya cumplida, o si ya no se puede cumplir, no suena", () => {
+  it("RF-CST-06: con la semana ya cumplida, o si ya no se puede cumplir, no suena", () => {
     const cumplida = planDeAvisos(
       estado({
         ahora: en("2026-12-18", "21:00"),
@@ -210,7 +210,7 @@ describe("RF-CST-06: los avisos de la semana y de primeros pasos", () => {
     );
   });
 
-  it.fails("RF-CST-06: un negocio nuevo que no avanza en 3 días recibe un aviso que nombra el paso siguiente", () => {
+  it("RF-CST-06: un negocio nuevo que no avanza en 3 días recibe un aviso que nombra el paso siguiente", () => {
     const plan = planDeAvisos(
       estado({
         pasos: [
@@ -230,7 +230,7 @@ describe("RF-CST-06: los avisos de la semana y de primeros pasos", () => {
     assert.equal(aviso?.paso, "constancia.paso.primera_venta");
   });
 
-  it.fails("RF-CST-06: con 2 avisos de la semana y de primeros pasos esta semana, el tercero no suena y el de cierre sí", () => {
+  it("RF-CST-06: con 2 avisos de la semana y de primeros pasos esta semana, el tercero no suena y el de cierre sí", () => {
     const plan = planDeAvisos(
       estado({
         ahora: en("2026-12-17", "11:00"),
@@ -247,7 +247,7 @@ describe("RF-CST-06: los avisos de la semana y de primeros pasos", () => {
     assert.isAbove(deCierre(plan).length, 0);
   });
 
-  it.fails("RF-CST-06: si la persona apaga el aviso de la semana, el de cierre sigue", () => {
+  it("RF-CST-06: si la persona apaga el aviso de la semana, el de cierre sigue", () => {
     const plan = planDeAvisos(
       estado({
         ahora: en("2026-12-17", "11:00"),
@@ -266,7 +266,7 @@ describe("RF-CST-06: los avisos de la semana y de primeros pasos", () => {
 });
 
 describe("RF-CST-06: el plan de avisos", () => {
-  it.fails("RF-CST-06: una persona que trabaja en dos negocios recibe cada aviso con su negocio y su sede", () => {
+  it("RF-CST-06: una persona que trabaja en dos negocios recibe cada aviso con su negocio y su sede", () => {
     const otro: SedeParaAvisos = {
       ...centro,
       sedeId: "norte",
@@ -291,7 +291,7 @@ describe("RF-CST-06: el plan de avisos", () => {
     );
   });
 
-  it.fails("RF-CST-06: el plan nunca pasa el límite técnico de avisos programados", () => {
+  it("RF-CST-06: el plan nunca pasa el límite técnico de avisos programados", () => {
     const plan = planDeAvisos(
       estado({ ahora: en("2026-12-14", "10:00"), turnos: [turno("2026-12-14")] }),
       { ...reglas, limiteTecnico: 3 },
@@ -300,7 +300,7 @@ describe("RF-CST-06: el plan de avisos", () => {
     assert.equal(plan[0]?.instante, en("2026-12-14", "20:30"));
   });
 
-  it.fails("RF-CST-06: planear dos veces da lo mismo, y reconciliar con lo programado no cambia nada", () => {
+  it("RF-CST-06: planear dos veces da lo mismo, y reconciliar con lo programado no cambia nada", () => {
     const e = estado({ turnos: [turno("2026-12-15")] });
     const plan = planDeAvisos(e, reglas);
     assert.deepEqual(planDeAvisos(e, reglas), plan);
