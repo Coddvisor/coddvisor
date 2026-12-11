@@ -44,7 +44,8 @@ leer la cola de Talento.
    segundo paso. Lo acepta o lo rechaza. Si lo acepta, da el segundo paso y
    elige el rol que Talento ofrece. Nunca se copia el rol del origen.
 3. **Aceptar la persona.** A la persona le llega el aviso. Hasta que ella
-   acepta, no entra. Puede rechazar, y queda anotado.
+   acepta, no entra. Si ya usa la app de códigos, da el código al aceptar; si
+   no la tiene, la anota en ese momento. Puede rechazar, y queda anotado.
 4. **Entrar.** Con las dos partes, la persona entra a Talento con el rol
    elegido, por la misma puerta que ya usa el equipo, con su segundo paso.
 5. **Verlo todo.** Cada persona tiene «Mis accesos»: a qué sistemas entra, con
@@ -70,7 +71,7 @@ leer la cola de Talento.
   persona al equipo, no qué ve. RF-TAL-06 se cambia en la misma solicitud: la
   lista tiene un piso fijo que cambia un administrador del repositorio, y se
   suma lo que entra por un pedido aceptado.
-- RNF-SEG-01: la base impide el acceso de quien no tiene un acceso vigente.
+- RNF-SEG-01: un negocio nunca ve datos de otro. Aquí se cumple porque esta vía existe solo para el equipo de Coddvisor: ningún negocio trae integrantes de otro.
 
 ## Fuera de alcance
 
@@ -112,3 +113,4 @@ Ninguna.
 - Si la persona rechaza o ignora el pedido, ¿cuándo se vuelve a pedir? Rechazado, pasadas 24 horas; vencido, de inmediato. FE, 2026-12-10.
 - ¿Cuánto se guardan las anotaciones? Mientras la persona sea del equipo y 2 años después; es un número que cambia un administrador. FE, 2026-12-10.
 - Qué roles ofrece el sistema que no tiene equipo propio: se resuelve en el plan, con el catálogo de roles de cada destino. FE, 2026-12-10.
+- Cambios al planear (FE, 2026-12-11): RNF-SEG-01 se cita solo por el caso de los negocios; la persona da el segundo paso al aceptar si ya tiene su app, o la anota si no la tiene; RF-NEG-12 pierde la salvedad «salvo que su rol allí lo permita» y no admite cadenas; la retención de 2 años deja los pedidos en `eliminado` sin rol de origen y las anotaciones solo con números.

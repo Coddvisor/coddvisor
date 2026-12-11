@@ -262,7 +262,8 @@ otro sistema ve el pedido con su origen, que pone el servidor y nadie
 escribe, y quien lo administra lo acepta o lo rechaza. Si lo acepta, elige el
 rol que ese sistema da: el rol del origen solo informa y no viaja. La persona
 también tiene que aceptar. Aceptar pide el segundo paso. Un acceso que se
-consiguió por un pedido no sirve para pedir accesos a un tercer sistema. Hay
+consiguió por un pedido no sirve para pedir accesos a un tercer sistema, sin
+excepciones. La persona da el segundo paso al aceptar si ya tiene su app. Hay
 un tope de pedidos por día. Cada pedido y cada decisión quedan anotados, con
 quién y cuándo. Cada persona del equipo ve en un solo lugar a qué sistemas
 entra y con qué rol, y quien administra puede suspender todos sus accesos de
@@ -287,11 +288,15 @@ del equipo; esos números los cambia un administrador del repositorio.
   haber dado el segundo paso, entonces no se acepta.
 - Dado un pedido que el administrador del destino aceptó, cuando la persona no
   lo ha aceptado, entonces todavía no entra.
+- Dada una persona que ya usa su app de códigos, cuando acepta un pedido sin dar el código, entonces no se acepta; si no la tiene, la anota al aceptar.
+- Dado un pedido que venció, cuando se pide de nuevo, entonces se acepta de inmediato como pedido nuevo.
+- Dado un pedido para una persona sin acceso en el origen, cuando se envía, entonces no se acepta.
+- Dado un pedido, cuando se elige un rol que el destino no ofrece por pedido, entonces no se acepta.
+- Dados pedidos y anotaciones de una persona que salió del equipo hace más de 2 años, cuando corre la limpieza, entonces los pedidos quedan eliminados sin su rol de origen y las anotaciones quedan solo con números.
 - Dado un pedido aceptado por las dos partes, cuando se elige un rol, entonces
   la persona entra con ese rol y no con el que tiene en el origen.
 - Dado un acceso que se consiguió por un pedido, cuando esa persona intenta
-  pedir acceso a un tercer sistema, entonces no puede, salvo que su rol allí lo
-  permita.
+  pedir acceso a un tercer sistema, entonces no puede, sin excepciones.
 - Dado el mismo pedido enviado dos veces con el mismo número de operación, cuando se
   repite, entonces queda uno solo.
 - Dado un sistema que ya llegó al tope de pedidos del día, cuando se envía
