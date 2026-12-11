@@ -28,11 +28,11 @@ los dos. Ninguna prueba nombra RF-CST-09: se acredita con su constancia.
   criterio de cada paso de una lista cerrada y sus umbrales como datos.
   Necesita: T1. Cumple: RF-CST-04, RNF-CFG-01. Hecho cuando: las pruebas de
   T1 pasan sin marca y ningún umbral está escrito en el código. (hecha por DR, 2026-12-11)
-- [ ] T3 Las pruebas de la meta de constancia: 3 de reserva con 2 días sin
+- [x] T3 Las pruebas de la meta de constancia: 3 de reserva con 2 días sin
   completar, dos sedes con 52 días, una sede que abre el día 15, sin meta,
   una meta de diciembre que sigue en enero, una meta cambiada a mitad de mes
   y sin reserva. Cumple: RF-CST-05. Hecho cuando: corren y fallan como falla
-  esperada.
+  esperada. (hecha por DR, 2026-12-11)
 - [ ] T4 `evaluarMetaDelMes`, pura, sobre los días de todas las sedes con la
   forma de `DiaDeLaSemana` y la meta vigente con `valorVigente`. Necesita: T3.
   Cumple: RF-CST-05. Hecho cuando: las pruebas de T3 pasan sin marca.

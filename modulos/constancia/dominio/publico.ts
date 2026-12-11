@@ -14,6 +14,8 @@ export type {
   VentaSinTurno,
 } from "./dia.ts";
 export { cuenta, evaluarDia, evaluarLlegada, fechaDeLaVenta, fechaLocal } from "./dia.ts";
+export type { MetaDelMes, SituacionDeLaMeta } from "./meta.ts";
+export { evaluarMetaDelMes } from "./meta.ts";
 export type {
   Criterio,
   HechoDelNegocio,
