@@ -1,8 +1,9 @@
 /* Talento, maqueta del rediseño: el panel del equipo de Coddvisor.
    Decidido por la fundadora el 10-dic-2026: cuatro pantallas (las cifras y el tráfico, los negocios con
-   el plazo de su Ficha RUC, la cola y quién ve el panel), tres roles y el código de la app antes de entrar.
-   La lista de quién ve el panel la cambia un administrador del repositorio, no esta pantalla. El plazo
-   de la Ficha es parejo para todos: el equipo no lo alarga. */
+   su Ficha RUC, la cola y quién ve el panel), tres roles y el código de la app antes de entrar.
+   La lista de quién ve el panel la cambia un administrador del repositorio, no esta pantalla. Desde el
+   11-dic-2026 la Ficha es opcional y no hay plazo; con «obligatoria: true», el plazo es parejo para todos
+   y el equipo no lo alarga. */
 (() => {
   'use strict';
   const D = window.D, C = window.C, Q = D.equipoCoddvisor;
@@ -81,7 +82,7 @@
           <div class="cifra-c"><span class="rotulo">Respondidas a tiempo</span><b class="cifra">${T.aTiempo} %</b><span class="chico medio">Dentro de los ${D.plazoRespuesta} días</span></div>
           <div class="cifra-c"><span class="rotulo">Negocios verificados</span><b class="cifra">${P.negociosVerificados}</b></div>
           <div class="cifra-c"><span class="rotulo">Avisos abiertos</span><b class="cifra">${P.avisosAbiertos}</b></div>
-          ${conPlazo() ? `<div class="cifra-c"><span class="rotulo">Pausados por la Ficha RUC</span><b class="cifra">${P.avisosPausados}</b></div>` : ''}
+          <div class="cifra-c"><span class="rotulo">Avisos pausados</span><b class="cifra">${P.avisosPausados}</b></div>
         </div>
         ${C.equipoPuede('cola') ? `<div class="tarjeta-plana lista pendientes-eq">
           <div class="pendiente"><span class="cuadro${pend ? ' aviso' : ''}">${ic('bandeja')}</span><div><b>${pend ? `${pend} ${pend === 1 ? 'caso espera' : 'casos esperan'} en la cola` : 'La cola está al día'}</b><p>Primeros avisos, reportes, cancelaciones y Fichas que no se revisaron solas.</p></div><a class="btn btn-3 btn-chico" href="#cola">Ver la cola</a></div>
@@ -237,7 +238,7 @@
   // ---------- Notas ----------
   Object.assign(C.NOTAS, {
     cifras: {
-      nuevo: ['Pantalla nueva: el tráfico y las cifras de Talento, como las del panel del sitio, pero de Talento. Por día, semana o mes, y después de las visitas, las postulaciones (aclarado el 10-dic-2026).', 'Lo más visto va por tipo de página: ninguna cifra nombra a un negocio.', 'El tráfico sale de un contador propio, sin cookies ni direcciones: no hace falta un servicio de afuera.', 'Las cifras son sumadas: nunca una persona ni un negocio.', 'Quien revisa ve arriba lo que espera en la cola y las Fichas por revisar.', 'Desde el 11-dic-2026 la Ficha RUC es opcional: no hay plazo ni «Pausados por la Ficha RUC» (RNF-SEG-07).'],
+      nuevo: ['Pantalla nueva: el tráfico y las cifras de Talento, como las del panel del sitio, pero de Talento. Por día, semana o mes, y después de las visitas, las postulaciones (aclarado el 10-dic-2026).', 'Lo más visto va por tipo de página: ninguna cifra nombra a un negocio.', 'El tráfico sale de un contador propio, sin cookies ni direcciones: no hace falta un servicio de afuera.', 'Las cifras son sumadas: nunca una persona ni un negocio.', 'Quien revisa ve arriba lo que espera en la cola y las Fichas por revisar.', 'Desde el 11-dic-2026 la Ficha RUC es opcional (RNF-SEG-07): no hay plazo, y «Avisos pausados» cuenta los pausados por cualquier razón, como pide RF-TAL-24.'],
     },
     verificacion: {
       nuevo: ['Pantalla nueva: cada negocio con su Ficha RUC: si llegó, si espera revisión o si no la envió. Por revisar, lleva a la cola.', 'Desde el 11-dic-2026 la Ficha es opcional (RNF-SEG-07): no hay plazo ni avisos pausados. Con «obligatoria: true» en los datos vuelven el plazo de 30 días, lo vencido primero y «avisos pausados».'],

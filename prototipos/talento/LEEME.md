@@ -569,8 +569,8 @@ nuevo.
     dentro de los 10 días, los negocios verificados y los avisos abiertos y
     pausados. Lo más visto va por tipo de página, nunca por aviso. «Negocios» lista cada negocio con su Ficha
     RUC: si llegó, si espera revisión o si no la envió. Desde el 11-dic-2026
-    no hay plazo: no salen los días que quedan ni «Pausados por la Ficha
-    RUC».
+    no hay plazo: no salen los días que quedan, y «Avisos pausados» cuenta
+    los pausados por cualquier razón.
 45. **La Ficha que no se revisa sola.** Restaurante Sabores del Norte trae
     una Ficha reenviada que espera al equipo: está en «La cola». «No
     aceptarla» abre la lista de motivos, como la maqueta. Después,

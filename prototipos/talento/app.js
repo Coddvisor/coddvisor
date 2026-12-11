@@ -6116,7 +6116,7 @@
   // ---------- Rutas ----------
   // ---------- El panel del equipo de Coddvisor ----------
   // Decidido por la fundadora el 10-dic-2026 (la ronda R13), con el diseño de la maqueta
-  // (prototipos/talento-rediseno/equipo.js): las cifras y el tráfico, los negocios con el plazo de su Ficha RUC,
+  // (prototipos/talento-rediseno/equipo.js): las cifras y el tráfico, los negocios con su Ficha RUC (y su plazo, si es obligatoria),
   // la cola y quién ve el panel. Cada pantalla pide su parte del rol. Aquí el equipo hace lo que antes eran
   // botones «Prototipo: el equipo...» en las pantallas del negocio.
   var EQ = D.equipoCoddvisor;
@@ -6156,7 +6156,7 @@
       return '<rect x="' + (i * ancho + 3).toFixed(1) + '" y="' + (H - alto) + '" width="' + (ancho - 6).toFixed(1) + '" height="' + alto + '" rx="3"' + (i === xs.length - 1 ? ' class="hoy"' : '') + '/>';
     }).join('') + '</svg>';
   }
-  // Los negocios y su Ficha RUC: lo que espera al equipo y lo que vence primero, arriba.
+  // Los negocios y su Ficha RUC: lo que espera al equipo y, si es obligatoria, lo que vence primero, arriba.
   function negociosDelEquipo() {
     return E().empresas.filter(function (e) { return e.verificacion; }).map(function (e) {
       var v = e.verificacion, pl = A.plazoFichaRuc(e);
@@ -6257,7 +6257,7 @@
         }).join('') + '</fieldset>' +
         '<div class="cifras">' + cifra('Visitas', numero.format(total)) + cifra('Postulaciones', numero.format(delPeriodo.length)) +
         cifra('Respondidas a tiempo', juzgables.length ? Math.round((aTiempo / juzgables.length) * 100) + ' %' : '—', 'Dentro de los ' + plazo + ' días') +
-        cifra('Negocios verificados', verificados) + cifra('Avisos abiertos', abiertos) + (F.obligatoria ? cifra('Pausados por la Ficha RUC', pausados) : '') + '</div>' +
+        cifra('Negocios verificados', verificados) + cifra('Avisos abiertos', abiertos) + cifra('Avisos pausados', pausados) + '</div>' +
         (equipoPuede('cola') ? '<div class="tarjeta-plana lista pendientes-eq">' +
           pendienteV({ cl: casos ? 'aviso' : '', ic: 'bandeja', t: casos ? (casos === 1 ? '1 caso espera en la cola' : casos + ' casos esperan en la cola') : EQ.textos.colaVacia, d: 'Fichas que no se revisaron solas, negocios sin RUC, primeros avisos, cambios de local y cierres en disputa.', b: 'Ver la cola', href: '#/equipo/cola' }) +
           (F.obligatoria

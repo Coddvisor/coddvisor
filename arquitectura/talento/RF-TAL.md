@@ -98,9 +98,9 @@ ocurre entero o no ocurre, y el mismo número de operación no abre dos
 negocios. Un RUC tiene un solo negocio activo en cada país: quien llega con un
 RUC que ya usa otro negocio no abre uno nuevo, y lee que le pida a su dueño
 que lo invite (RF-TAL-18). (Cambio del 9-dic-2026, R10: antes, el mismo RUC
-podía abrir varios negocios.) (Cambio del 11-dic-2026: sale lo que agregó R14
-ese mismo día, el cargo de quien lo abre y su plazo para subir la Ficha RUC. La
-Ficha queda como no funcional, en RNF-SEG-07.)
+podía abrir varios negocios.) (Cambio del 11-dic-2026: antes, desde R14 ese
+mismo día, quien lo abría decía su cargo, y su plazo para subir la Ficha RUC
+empezaba ese día. La Ficha queda como no funcional, en RNF-SEG-07.)
 
 **De fábrica.** Nada: es igual en todo negocio.
 
@@ -268,8 +268,8 @@ paso obligatorio. Cada lectura del equipo queda anotada, con quién, cuándo y
 por qué puerta. El equipo no ve postulaciones, salvo las de un aviso
 reportado. Aprobar libera el aviso; rechazar lo deja sin publicar, con su
 motivo de una lista cerrada. (Decisión D4 de la fundadora, del 6-dic-2026.)
-(Cambio del 11-dic-2026: sale lo que agregó R14 ese mismo día, que el primer
-aviso de un cargo de apoyo no se aprobaba sin la Ficha RUC.)
+(Cambio del 11-dic-2026: antes, desde R14 ese mismo día, el primer aviso de
+un negocio que abrió un cargo de apoyo no se aprobaba sin la Ficha RUC.)
 
 **De fábrica.** Quién forma el equipo es una lista que cambia un
 administrador del repositorio, no un negocio. Esa lista es el piso fijo (la

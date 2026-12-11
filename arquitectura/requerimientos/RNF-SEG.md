@@ -87,37 +87,33 @@ contrata un administrador del repositorio.
 - Revisión de la configuración: el sistema y el sitio apuntan a proyectos
   distintos.
 
-## RNF-SEG-07 Probar que quien publica maneja el negocio, sin pedir su clave
+## RNF-SEG-07 Talento no pide la clave del negocio ni el DNI para probar quién publica
 
 Ola: 5
 
 **La regla.** El RUC activo y habido (RF-TAL-04) prueba que los datos cuadran,
 no que quien publica en Talento maneje el negocio: el RUC y sus representantes
-son públicos. Cuando Talento pida esa prueba, será un documento que firma el
-Estado y que el propio negocio baja con su clave; en el Perú, la Ficha RUC de
-SUNAT. La firma se revisa en el servidor, contra los certificados que el país
-reconoce, y el documento tiene que ser del RUC del negocio y reciente. El
-documento no se guarda: se anota el resultado, cuándo y quién lo subió.
-Coddvisor nunca pide la clave del negocio (en el Perú, la Clave SOL), una foto
-del DNI ni una selfie. Hoy ninguna prueba es obligatoria, y una prueba no
-cambia el orden de la lista ni los cupos. (Cambio del 11-dic-2026: antes era el
-requerimiento funcional RF-TAL-26, que la hacía obligatoria con un mes de plazo
-y pausaba los avisos; se descartó hasta ver una Ficha real, y su ronda, R14,
-queda en pausa.)
+son públicos. Talento nunca pide la clave del negocio (en el Perú, la Clave
+SOL), una foto del DNI ni una selfie: es justo lo que piden los estafadores.
+Si un día Talento pide probar que quien publica maneja el negocio, esa prueba
+será un documento que firma el Estado y que el propio negocio baja con su
+clave (en el Perú, la Ficha RUC de SUNAT). Su firma se revisará en el
+servidor, contra los certificados que el país reconoce, y el documento tendrá
+que ser del RUC del negocio y reciente. No se guardará: se anotará el
+resultado, cuándo y quién lo subió. Esa prueba no cambiará el orden de la
+lista ni los cupos, y llegará con su propio requerimiento de RF-TAL, que dirá
+sus casos. Hoy Talento no la pide. (Cambio del 11-dic-2026: antes era el
+requerimiento funcional RF-TAL-26, que hacía obligatoria la Ficha RUC con un
+mes de plazo y pausaba los avisos; se descartó hasta ver una Ficha real, y su
+ronda, R14, queda en pausa.)
 
-**De fábrica.** Nada: no es una regla de la tienda. Cuál es la prueba de cada
-país y los certificados con que firma son datos del país, que siembra su
-paquete.
+**De fábrica.** Nada: no es una regla de la tienda. Cuando llegue la prueba,
+cuál es en cada país y los certificados con que firma serán datos del país,
+que siembra su paquete; las horas que puede tener el documento y el tamaño
+máximo del archivo irán en la política de empleo, con fecha.
 
 **Casos que cubre su prueba:**
 
-- Dado un documento con la firma del Estado, del RUC del negocio y reciente,
-  cuando se sube, entonces se anota el resultado, cuándo y quién lo subió, y el
-  documento no queda guardado.
-- Dado un documento alterado en un byte, de otro RUC, firmado con un
-  certificado vencido o más viejo que lo que permite la política, cuando se
-  sube, entonces no vale y no cambia nada.
-- Dado un archivo que no es un PDF firmado, o uno más grande que el tope,
-  cuando se sube, entonces se rechaza sin leerlo.
-- Dado cualquier pantalla o mensaje de Talento, entonces ninguno pide la clave
-  del negocio, una foto del DNI ni una selfie.
+- Dado cualquier texto que lee la persona en Talento, entonces ninguno le pide
+  la clave del negocio, una foto del DNI ni una selfie. Lo comprueba una prueba
+  sobre el catálogo de textos de Talento.

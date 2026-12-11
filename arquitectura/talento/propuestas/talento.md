@@ -763,8 +763,8 @@ con su recomendación (la ronda que lo construye:
 1. **Primero se prueba en la maqueta y en el prototipo, y se construye como
    ronda nueva.** La maqueta (`prototipos/talento-rediseno/equipo.js`) y el
    prototipo de talento.coddvisor.com tienen el panel: las cifras y el
-   tráfico, los negocios con el plazo de su Ficha RUC, la cola y quién ve el
-   panel. En el prototipo, el equipo hace ahí lo que antes eran botones
+   tráfico, los negocios con el plazo de su Ficha RUC (sin plazo desde el
+   11-dic-2026: la Ficha es opcional), la cola y quién ve el panel. En el prototipo, el equipo hace ahí lo que antes eran botones
    «Prototipo: el equipo...» en las pantallas del negocio.
    - Se descartó construirlo directo, sin probarlo antes, y esperar a que
      termine R9: el panel real necesita a Talento alojado, pero la

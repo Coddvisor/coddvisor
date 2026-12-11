@@ -10,7 +10,11 @@ RF-TAL-26 se descartó y lo que pedía de seguridad quedó como no funcional, en
 RNF-SEG-07 (`../../../requerimientos/RNF-SEG.md`). Lo que sigue es lo que se
 aprobó antes de la pausa, y no se construye así. Para retomarla se vuelve a
 `/especificar` en modo cambio, con una Ficha real a la vista: lo funcional
-tendrá un código nuevo, porque RF-TAL-26 no se vuelve a usar.
+tendrá un código nuevo, porque RF-TAL-26 no se vuelve a usar. Sus «Cumple»
+nombran RNF-SEG-07 para que el plan siga en regla, pero ningún requerimiento
+de hoy pide el plazo, la pausa, el cargo ni la subida que describen sus
+tareas. Ninguna solicitud de código nombra esta ronda mientras esté en pausa
+(`../LEEME.md`).
 
 La especificación está en `especificacion.md`, junto a este archivo. El
 recorrido del código lo hizo el subagente `arquitecto` el 11-dic-2026 sobre la

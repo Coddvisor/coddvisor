@@ -39,9 +39,13 @@ pasar uno de una ola a otra.
 ## Cómo se lee
 
 Hay un archivo por módulo: `RF-NEG.md` (negocio, personas y acceso),
-`RF-VEN.md` (vender y cobrar), `RNF-SEG.md` (seguridad), y así. Los de
-Talento no están aquí: viven en `../talento/RF-TAL.md`, con lo demás de
-Talento (`../talento/CLAUDE.md`). El informe los lee igual, con las mismas
+`RF-VEN.md` (vender y cobrar), `RNF-SEG.md` (seguridad), y así. Los
+funcionales de Talento no están aquí: viven en `../talento/RF-TAL.md`, con lo
+demás de Talento (`../talento/CLAUDE.md`). Sus no funcionales sí: van en el
+archivo de su categoría, como todo no funcional, y su nombre dice que son de
+Talento (RNF-SEG-07). Una prueba de `aplicaciones/talento/` o
+`modulos/empleo/` igual nombra un RF-TAL, además del no funcional que cumpla.
+(Cambio del 11-dic-2026: antes no había no funcionales solo de Talento.) El informe los lee igual, con las mismas
 olas y las mismas constancias. Cada requerimiento empieza con su código y su
 nombre, y dice cuatro cosas:
 

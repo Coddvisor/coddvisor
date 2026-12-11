@@ -18,13 +18,21 @@ propio de Talento. (Cambio del 8-dic-2026: antes cada ronda tenía su
 | Qué | Cómo |
 |---|---|
 | La carpeta de una ronda | `rN-nombre-corto/`, aquí: `r9-avisos-sin-discriminar/`. El número lo pone quien planifica Talento, y dos rondas no lo repiten |
-| Lo que cumple | Los requerimientos de `../RF-TAL.md`. Uno nuevo o cambiado se escribe ahí, con sus casos «Dado, cuando, entonces»: la especificación solo lo nombra |
+| Lo que cumple | Los requerimientos de `../RF-TAL.md`. Uno nuevo o cambiado se escribe ahí, con sus casos «Dado, cuando, entonces»: la especificación solo lo nombra. También puede cumplir los no funcionales de `../../requerimientos/` que le tocan, como RNF-SEG-01 o RNF-SEG-07 (cambio del 11-dic-2026) |
 | Quién aprueba | La especificación y el plan, la fundadora: su «Aprobó:» lleva sus iniciales. Las tareas no se aprueban aparte: las arma y las sigue quien construye |
 | Lo que se decide | Lo que sobrevive a la ronda va a `../propuestas/talento.md`, con su fecha y quién decidió. La especificación lo enlaza |
 | La constitución | Los principios del comienzo de `../RF-TAL.md`, que se suman a los de todo el repositorio |
 
 Si al construir aparece algo que la especificación no previó, se detiene la
 tarea y se vuelve a `/especificar` en modo cambio. No se decide en el código.
+
+**Una ronda en pausa** lo dice arriba de sus tres archivos, con la fecha, el
+porqué y qué hace falta para retomarla, y su especificación lo anota en
+«Aclaraciones». Mientras esté en pausa, ninguna solicitud de código la nombra
+en su línea `Plan:`. Hoy eso no lo revisa una máquina: «Plan antes del
+código» todavía acepta una ronda en pausa, y lo frena quien revisa la
+solicitud. Se retoma con `/especificar` en modo cambio. (Cambio del
+11-dic-2026: R14 es la primera ronda en pausa.)
 
 ## Las rondas anteriores
 
