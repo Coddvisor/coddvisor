@@ -104,9 +104,10 @@ Cargar una hoja de cálculo con stock o con tallas y colores (RF-CAT-03)
 ofrece encender lo que hace falta. Cada interruptor es un dato con fecha, como toda
 regla (RF-REG-01), y lo que se hizo antes de un cambio conserva lo que regía.
 Es lo que hace que una persona que nunca usó un sistema deje el cuaderno sin
-complicarse. Al registrarse, el dueño también anota las cuentas del negocio
-donde recibe su dinero, solo con un nombre que él reconozca, sin número ni
-banco (RF-CAJ-01). (Requerimiento nuevo del 10-dic-2026, decisión de la fundadora.)
+complicarse. Al registrarse para vender, el dueño también anota las cuentas
+del negocio donde recibe su dinero, con un nombre que él reconozca y su tipo
+(banco o billetera), sin número (RF-CAJ-01); puede saltarlo, y quedan las de
+fábrica. (Requerimiento nuevo del 10-dic-2026, decisión de la fundadora.)
 (Cambio del 11-dic-2026, a pedido de DN: antes, el registro no preguntaba por
 las cuentas.)
 
@@ -121,8 +122,8 @@ vende sin contar stock, sin costo y sin abrir caja. Las cambia el dueño.
 - Dado una dueña que salta las preguntas, entonces las cuatro quedan apagadas
   y puede vender en seguida.
 - Dado una dueña que se registra y anota «BCP de Rosa» e «Interbank»,
-  entonces el negocio queda con esas dos cuentas, sin número ni banco, y las
-  ve en Ajustes.
+  como banco, entonces el negocio queda con esas dos cuentas, sin número, y
+  las ve en Ajustes.
 - Dado la caja apagada, entonces ninguna pantalla pide abrirla ni cerrarla, y
   las reglas de la caja no aparecen en el panel.
 - Dado el stock encendido con movimientos, cuando la dueña lo apaga, vende 5

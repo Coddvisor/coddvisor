@@ -46,12 +46,25 @@ dato que se puede cambiar como cualquier otro.
    medios de fábrica son un dato del país, no del programa: un segundo país
    trae los suyos sin cambiar el código. Una plantilla de rubro puede sumar
    los suyos.
-2. **Las cuentas del negocio, solo con su nombre.** Al registrarse, el dueño
-   anota las cuentas que tiene, una por línea, solo con un nombre que él
-   reconozca. No se pide número de cuenta, banco ni titular. Ejemplo: una
-   bodega anota «BCP de Rosa» y «Yape del negocio». Después agrega, renombra
-   o desactiva cuentas en Ajustes. Dos cuentas no se llaman igual, sin contar
-   mayúsculas, tildes ni espacios.
+2. **Las cuentas del negocio, con su nombre y su tipo.** Al registrarse para
+   vender, el dueño anota las cuentas que tiene, una por línea: un nombre que
+   él reconozca y su tipo. No se pide número de cuenta, CCI ni titular. Los
+   tipos son un dato del país; en el Perú, **banco** y **billetera**, con una
+   ayuda que deja clara la diferencia: «Banco: una cuenta en un banco, como
+   BCP o Interbank. Billetera: el aplicativo del celular donde le pagan, como
+   Yape o Plin». Ejemplo: una bodega anota «BCP de Rosa», banco, y «Yape de
+   Rosa», billetera. Puede saltar la pregunta, como las cuatro de RF-REG-02.
+   Después agrega, renombra o desactiva cuentas en Ajustes. Dos cuentas no se
+   llaman igual, sin contar mayúsculas, tildes ni espacios.
+   - **Si la salta**, el negocio nace con una billetera por cada medio de
+     fábrica que cae en una cuenta: en el Perú, «Yape» y «Plin», y cada medio
+     cae en la suya. Los nombres salen del dato del país.
+   - **Un negocio que se abre solo para contratar en Talento** nace igual con
+     sus medios y cuentas de fábrica, pero no ve la pregunta: se la hace el
+     registro de vender.
+   - **Una cuenta donde cae un medio prendido no se desactiva** hasta que el
+     dueño elige otro destino para ese medio: «Yape cae en Interbank. ¿Dónde
+     quiere que caiga ahora?». Nunca queda un medio prendido sin destino.
 3. **Dónde cae el dinero de cada medio.** Cada medio cae en la caja o en una
    de las cuentas del negocio. Yape puede caer en «BCP de Rosa» y Plin en
    «Interbank». Lo que cae en una cuenta no suma al efectivo de la caja.
@@ -70,7 +83,15 @@ dato que se puede cambiar como cualquier otro.
    medio que hoy está apagado.
 7. **Sin conexión, igual.** Si el dueño apaga Plin mientras otra caja, sin
    red, cobra con Plin, esa venta sube cobrada con Plin, tal cual.
-8. **Lo de la ola 6 queda guardado y apagado.** Cada medio guarda si pide
+8. **Un medio que nunca se usó** se puede eliminar: cambia su estado a
+   eliminado y deja de verse, sin borrar la fila. Uno usado solo se apaga.
+9. **Cada país trae al menos un medio que da vuelto y cae en la caja.** Un
+   país sin medios de fábrica no se puede sembrar: así ningún negocio nace
+   sin con qué cobrar.
+10. **Dos personas a la vez.** Si dos dueños cambian los medios al mismo
+    tiempo (uno ordena, otro apaga), ninguno pisa al otro sin verlo: el
+    segundo ve lo que cambió y decide de nuevo.
+11. **Lo de la ola 6 queda guardado y apagado.** Cada medio guarda si pide
    número de operación y desde qué monto queda por confirmar (RF-VEN-06), pero
    en la ola 1 valen «no» y «nunca», y Ajustes no los muestra.
 
@@ -94,10 +115,10 @@ Todos los textos tratan de usted y hablan como el dueño de un negocio
 
 ## Lo que cumple
 
-- **RF-CAJ-01**, entero: los medios como datos (ola 0) y la pantalla del
-  dueño, el orden al cobrar y el vuelto (ola 1). La pantalla va porque la
-  referencia de DN es la maqueta, que la trae; su código espera a que se abra
-  la ola 1, o a que un administrador apruebe adelantarla.
+- **RF-CAJ-01**, entero, con la pantalla del dueño en Ajustes. DN decidió
+  el 11-dic-2026 construirla ya: RF-CAJ-01 pasa entero a la ola 0, lo
+  aprueba un administrador en la solicitud del plan, y eso recalcula la
+  estimación de la ola 0 (`../../requerimientos/LEEME.md`).
 - **RF-REG-01**: los medios y las cuentas viven en el panel de reglas.
 - **RF-REG-02**: al registrarse, el dueño anota sus cuentas.
 - **RNF-CFG-01**: los medios de fábrica son un dato del país.
@@ -108,10 +129,10 @@ Cambia dos requerimientos que ya existen, con su nota de cambio del
 11-dic-2026:
 
 - **RF-CAJ-01**: el dinero cae en la caja o en una cuenta del negocio con su
-  nombre, en vez de «una cuenta o un aplicativo» sin nombre; los medios nacen
-  al abrir el negocio.
-- **RF-REG-02**: al registrarse, el dueño anota sus cuentas, solo con su
-  nombre.
+  nombre y su tipo, en vez de «una cuenta o un aplicativo» sin nombre; los
+  medios y sus cuentas nacen al abrir el negocio; pasa entero a la ola 0.
+- **RF-REG-02**: al registrarse para vender, el dueño anota sus cuentas con
+  su nombre y su tipo, y puede saltar la pregunta.
 
 Usa, sin cambiarlos: RF-NEG-05 (quién cambia qué), RF-VEN-05 (cobrar con uno
 o varios medios), RF-VEN-06 (por confirmar, ola 6).
@@ -123,7 +144,7 @@ o varios medios), RF-VEN-06 (por confirmar, ola 6).
 - **Abrir y cerrar la caja**, entradas, salidas, gastos y compras
   (RF-CAJ-02 a RF-CAJ-10): son las funciones siguientes de la caja.
 - **El número de operación y el cobro por confirmar** (RF-VEN-06): ola 6.
-- **Datos bancarios**: número de cuenta, CCI, banco o titular. No se piden.
+- **Datos bancarios**: número de cuenta, CCI o titular. No se piden.
 - **Conciliar** lo cobrado con el estado de cuenta del banco.
 - **Saldos por cuenta**: cuánto hay hoy en cada cuenta lo dirán los
   reportes (RF-REP-07), no esta función.
@@ -134,7 +155,9 @@ o varios medios), RF-VEN-06 (por confirmar, ola 6).
   nombra el código, y pasa.
 - Un negocio nuevo del Perú nace con efectivo, Yape y Plin, sin que el
   programa nombre a ninguno.
-- El dueño anota sus cuentas al registrarse y las ve en Ajustes.
+- El dueño anota sus cuentas al registrarse, con su nombre y su tipo, o las
+  salta y nace con una billetera por medio; las ve en Ajustes.
+- Una cuenta con un medio prendido no se desactiva sin mover antes ese medio.
 - El efectivo no se puede apagar, eliminar ni mover de la caja, aunque se
   renombre.
 - Un cambio de nombre, de destino o de prendido no cambia nada de lo de antes.
@@ -143,16 +166,27 @@ o varios medios), RF-VEN-06 (por confirmar, ola 6).
 
 ## Dudas
 
-- [NECESITA ACLARACIÓN: ¿anotar las cuentas al registrarse se puede saltar,
-  como las cuatro preguntas de RF-REG-02? Si se salta, ¿en qué cuenta caen
-  Yape y Plin de fábrica?]
-- [NECESITA ACLARACIÓN: ¿una cuenta lleva solo su nombre, o también si es un
-  banco o un aplicativo? RF-CAJ-01 hoy distingue «una cuenta» de «un
-  aplicativo».]
-- [NECESITA ACLARACIÓN: el negocio que abre Talento para contratar, ¿también
-  ve la pregunta de sus cuentas, o solo el que activa vender?]
-- [NECESITA ACLARACIÓN: la pantalla de Ajustes es de la ola 1, que no abre
-  hasta que cierren las olas 0 y 5. ¿Se construye ya, con aprobación de un
-  administrador, o espera?]
+Ninguna: las resolvió `/aclarar` el 11-dic-2026.
 
 ## Aclaraciones
+
+Aclaró DN el 11-dic-2026.
+
+- ¿Anotar las cuentas al registrarse se puede saltar? Sí, como las cuatro
+  preguntas; si se salta, el negocio nace con una billetera por medio de
+  fábrica («Yape» y «Plin»). DN, 2026-12-11.
+- ¿Una cuenta lleva solo su nombre o también su tipo? Nombre y tipo (banco o
+  billetera, un dato del país), con una ayuda que deja clara la diferencia
+  entre elegir Yape y el BCP. DN, 2026-12-11.
+- ¿Qué pasa si se desactiva una cuenta donde cae un medio prendido? El
+  sistema pide mover antes ese medio a otra cuenta o a la caja. DN,
+  2026-12-11.
+- ¿El negocio que solo contrata en Talento anota sus cuentas? No: nace con
+  las de fábrica y la pregunta sale en el registro de vender. DN, 2026-12-11.
+- ¿La pantalla de Ajustes, de la ola 1, se construye ya? Sí: RF-CAJ-01 pasa
+  entero a la ola 0, con la aprobación de un administrador en la solicitud
+  del plan. DN, 2026-12-11.
+- Respondido por las bases, sin preguntar: un medio nunca usado se elimina
+  cambiando su estado (BD-18); cada país trae al menos un medio que da vuelto
+  (RNF-CFG-01); dos dueños que cambian los medios a la vez no se pisan sin
+  verlo (principio 6). DN, 2026-12-11.
