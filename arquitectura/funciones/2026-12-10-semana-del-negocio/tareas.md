@@ -4,7 +4,7 @@ Autor: DR
 Fecha: 2026-12-11
 
 Son siete solicitudes de código, una por una a `main`. La primera, la del
-dominio, no necesita nada de la ola 1 y puede empezar apenas esta solicitud
+dominio, no necesita nada de las olas 1 y 6 y puede empezar apenas esta solicitud
 del plan esté unida. Desde la segunda hacen falta las piezas de «Lo que debe
 existir antes» del plan: el libro de ajustes de RF-REG-01, la caja con su
 fecha de jornada congelada, las ventas sin conexión, la sincronización y la
@@ -28,10 +28,10 @@ muestra.
   RF-CST-02 del plan que no piden base (cuadrado, explicado, dos cajas, una
   caja de un día al otro con y sin ventas, la hora de corte, la llegada a
   tiempo, fuera de ventana, hora no creíble, 3 minutos de desfase, sin
-  ventas). Necesita: T1. Cumple: RF-CST-02. Hecho cuando: corren y fallan
+  ventas) y los dos del día sin caja (con una venta, sin ventas). Necesita: T1. Cumple: RF-CST-02. Hecho cuando: corren y fallan
   como falla esperada.
 - [ ] T3 `evaluarDia` y `evaluarLlegada`, funciones puras que reciben los
-  hechos de caja, las fechas con ventas, la hora de corte, la ventana y el
+  hechos del día (de la caja o, sin caja, la primera venta), las fechas con ventas, la hora de corte, la ventana y el
   desfase como datos. Necesita: T2. Cumple: RF-CST-02, RNF-CFG-01. Hecho
   cuando: las pruebas de T2 pasan sin marca y ningún valor de fábrica está
   escrito en el código.
@@ -51,17 +51,18 @@ muestra.
   puesta no se ve ningún reconocimiento, y apagar y prender no borra nada.
 - [ ] T7 Armar el resumen del cierre como función pura: lo cobrado frente al
   mismo día de la semana pasada, las ventas como dato, la meta si el rol la
-  ve, lo que se acaba y la semana si se ven los reconocimientos. Con sus seis
+  ve, lo que se acaba y la semana si se ven los reconocimientos. Con sus siete
   pruebas de RF-CST-01. Necesita: T5, T6. Cumple: RF-CST-01. Hecho cuando:
-  las seis pasan, incluida «todavía no hay con qué comparar».
+  las siete pasan, incluida «todavía no hay con qué comparar».
 
 ## Solicitud 2: la base
 
 - [ ] T8 Las pruebas de base de RF-CST-02 y RF-CST-07 en PGlite: el evento
   entregado dos veces, dos cierres a la vez de una sede, el cambio de hora con
-  zona congelada, y un negocio que no ve a otro. Necesita: T7. Cumple:
+  zona congelada, la venta sin conexión de un negocio sin caja que sube al
+  día siguiente, y un negocio que no ve a otro. Necesita: T7. Cumple:
   RF-CST-02, RF-CST-07. Hecho cuando: corren y fallan como falla esperada.
-- [ ] T9 La migración con `constancia.hecho_de_caja` y
+- [ ] T9 La migración con `constancia.hecho_del_dia` y
   `constancia.dia_cerrado` (libros) y `constancia.feriado_de_sede`
   (negocio), preparadas con `nucleo.preparar_tabla`, con comentarios,
   índices que empiezan por `tenant_id` y sus políticas, con la skill
@@ -84,9 +85,11 @@ muestra.
 
 ## Solicitud 3: recibir la caja y repasar
 
-- [ ] T13 La puerta que recibe `tesoreria.turno_abierto.v1` y
-  `tesoreria.turno_cerrado.v1`: anexa el hecho, decide la llegada y rehace la
-  jornada bajo candado con `evaluarDia`. Necesita: T12. Cumple: RF-CST-02.
+- [ ] T13 La puerta que recibe `tesoreria.turno_abierto.v1`,
+  `tesoreria.turno_cerrado.v1` y, para un negocio sin caja,
+  `ventas.venta_registrada.v1`, de la que anexa solo la primera venta de cada
+  sede y día: anexa el hecho, decide la llegada y rehace la jornada bajo
+  candado con `evaluarDia`. Necesita: T12. Cumple: RF-CST-02.
   Hecho cuando: las pruebas de T8 pasan sin marca.
 - [ ] T14 Anexar la semana cumplida y actualizar el total en la misma
   transacción, y publicar `constancia.dia_completo.v1` y
@@ -158,8 +161,9 @@ muestra.
   la prueba que frena «racha», «perder», «puntos», «nivel» y «última
   oportunidad». Necesita: T25. Cumple: RNF-USA-01, RF-CST-03. Hecho cuando:
   la prueba pasa y cada texto trata de usted.
-- [ ] T27 El resumen al cerrar la caja en la app y en la caja web, con la
-  skill `pantalla`. Necesita: T26. Cumple: RF-CST-01, RNF-POR-03. Hecho
+- [ ] T27 El resumen al cerrar la caja en la app y en la caja web, y en el
+  resumen del día (RF-REP-07) de un negocio sin caja, con la skill
+  `pantalla`. Necesita: T26. Cumple: RF-CST-01, RNF-POR-03. Hecho
   cuando: Maestro en Android y en iPhone y Playwright en la web muestran el
   resumen, y con los reconocimientos apagados sigue apareciendo sin la
   semana.

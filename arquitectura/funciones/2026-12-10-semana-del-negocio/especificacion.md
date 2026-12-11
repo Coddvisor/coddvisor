@@ -48,7 +48,9 @@ plan.
    12 % frente al martes pasado. Hoy registró 23 ventas, 4 más que el martes
    pasado. Le faltan S/ 271.00 para su meta. Se están acabando las casacas
    negras talla M. Esta semana: 2 de 6». Cada rol ve lo que ya ve según
-   RF-NEG-05: el vendedor, sin la meta salvo que el dueño lo permita.
+   RF-NEG-05: el vendedor, sin la meta salvo que el dueño lo permita. Un
+   negocio que no lleva la caja (RF-CAJ-07, apagada de fábrica) ve lo mismo
+   en el resumen del día (RF-REP-07).
 2. **Qué hace que un día cuente** (RF-CST-02). Un día cuenta cuando cada caja
    que se abrió se cerró, y una diferencia fuera de la tolerancia tiene su
    explicación. Cuadrar no hace falta, para que nadie esconda una diferencia
@@ -59,6 +61,8 @@ plan.
    - El encargado puede cerrar la caja de un cajero que se fue.
    - Un cierre hecho sin señal que sube al día siguiente repara su día solo,
      si la hora del teléfono es creíble.
+   - Un negocio que no lleva la caja no abre ni cierra: su día cuenta si
+     registró al menos una venta.
 3. **La semana del negocio** (RF-CST-03). «4 de 6 esta semana», por sede.
    - La semana se cumple con un día de reserva.
    - Los feriados del país y de la región, y los días cerrados, no cuentan ni
@@ -130,7 +134,8 @@ Usa, sin cambiarlos:
 ## Terminado cuando
 
 - Al cerrar la caja en la app, en Android y en iPhone, aparece el resumen del
-  día, y con los reconocimientos apagados sigue apareciendo.
+  día, y con los reconocimientos apagados sigue apareciendo. Sin caja, la
+  semana se ve en el resumen del día.
 - Una semana con un feriado, un día cerrado declarado al día siguiente, una
   caja olvidada abierta hasta el día siguiente y un cierre que subió tarde se
   cuenta como dicen RF-CST-02 y RF-CST-03, igual en la app y en la web.
@@ -199,3 +204,9 @@ Ninguna: las resolvió la aclaración del 11-dic-2026.
   declarar un día cerrado pide conexión, y la marca se retira en el mismo
   plazo. Lo decidió la sesión: son reversibles y no cambian lo que el dueño
   ve. (DR, 2026-12-11)
+- Al planear, después de traer `main`: desde el 10-dic-2026 la caja viene
+  apagada de fábrica (RF-CAJ-07). ¿Qué hace que cuente el día de un negocio
+  sin caja? Que registró al menos una venta ese día; con caja, sigue la regla
+  del cierre, y si la caja se prende o se apaga a mitad del día, vale
+  cualquiera de las dos. El resumen se ve en el resumen del día (RF-REP-07).
+  (DR, 2026-12-11)

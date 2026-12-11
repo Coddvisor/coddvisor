@@ -19,7 +19,8 @@ ventas, 4 más que el martes pasado»), y cómo va la semana de su sede
 (RF-CST-03). Es la base de todo lo demás de este módulo: si el dueño apaga los
 reconocimientos (RF-CST-07), el resumen sigue. Cada parte lleva texto e ícono y
 nunca depende solo del color. Cada rol ve en el resumen lo que ya puede ver
-según RF-NEG-05.
+según RF-NEG-05. Si el negocio no lleva la caja (RF-CAJ-07), no hay cierre: el
+mismo resumen se ve en el resumen del día (RF-REP-07), en cualquier momento.
 
 **De fábrica.** Encendido. Lo que ve cada rol sigue lo que ya ve en los
 reportes del día (RF-REP-02): un vendedor ve solo lo suyo, y no ve la meta del
@@ -39,6 +40,8 @@ mes salvo que el dueño se lo permita.
   cobró y vendió él.
 - Dado un vendedor y la regla de fábrica, entonces su resumen no muestra la
   meta del mes; si el dueño se lo permite, sí.
+- Dado un negocio que no lleva la caja, cuando abre el resumen del día,
+  entonces ve lo cobrado con su comparación y cómo va la semana de su sede.
 
 ## RF-CST-02 Qué hace que un día cuente
 
@@ -49,7 +52,11 @@ se abrió ese día se cerró, y cada cierre con una diferencia fuera de la
 tolerancia (RF-CAJ-04) tiene su explicación. Que el cierre cuadre no hace
 falta: decir la verdad sobre una diferencia nunca hace perder el día. Cuadrar
 es una marca aparte, que ve el dueño. Un día no depende de cuántas ventas tuvo:
-un día flojo, con la caja abierta y cerrada, cuenta igual. La jornada va de la
+un día flojo, con la caja abierta y cerrada, cuenta igual. En un negocio que
+no lleva la caja (RF-CAJ-07) no hay apertura ni cierre: un día cuenta si se
+registró al menos una venta ese día, en la hora de la sede, y lo hecho sin
+conexión lo repara con la misma ventana. Si la caja se prende o se apaga a
+mitad del día, ese día cuenta si cumple cualquiera de las dos reglas. La jornada va de la
 apertura al cierre de la caja y es del día en que se abrió, en la hora de la
 sede, así una tienda que cierra pasada la medianoche no parte su día en dos.
 Si una caja queda abierta de un día para otro, el día de su apertura cuenta
@@ -108,6 +115,12 @@ cambia solo el dueño y el cambio queda anotado.
 - Dado el mismo cierre subido dos veces desde el teléfono, entonces cuenta una
   sola vez.
 - Dado una caja abierta y cerrada sin ninguna venta, entonces el día cuenta.
+- Dado un negocio que no lleva la caja y una venta registrada el jueves,
+  entonces el jueves cuenta.
+- Dado un negocio que no lleva la caja y un jueves sin ventas, entonces el
+  jueves queda sin jornada.
+- Dado un negocio que no lleva la caja y una venta sin conexión del lunes que
+  sube el martes, entonces el lunes cuenta.
 - Dado que el dueño cambia la hora de la sede el miércoles, entonces el lunes
   y el martes siguen contando como contaban.
 
@@ -129,7 +142,7 @@ queda anotada; un día en que ya se abrió la caja no se puede declarar
 cerrado. Declarar un día cerrado pide conexión, y el dueño puede retirar la
 marca en el mismo plazo. La semana empieza el día que fija el país (RF-REP-04)
 y cada semana empieza de cero. Una sede nueva cuenta solo los días desde su
-alta, que es el día en que abrió su primera caja, y una semana con menos días
+alta, que es el día de su primera venta o de su primera caja, y una semana con menos días
 de atención que el mínimo se muestra en el calendario pero no se cumple ni se
 falla. Se muestran el calendario del mes, con cada día
 completo, y el total de semanas cumplidas desde el inicio, que solo crece. No
@@ -192,7 +205,8 @@ primeras 100 ventas, que cuentan las ventas sin las anuladas ni las devueltas,
 ni las de un día que quedó en las medidas de alerta (RF-CST-08). No hay más
 hitos de cantidad después: ninguna escalera. Un paso ya reconocido no se
 retira, aunque después se anulen ventas o el criterio cambie. Al terminar la
-lista, deja de verse.
+lista, deja de verse. En un negocio que no lleva la caja (RF-CAJ-07), los pasos
+de la caja no aparecen; si la prende después, aparecen.
 
 **De fábrica.** Los pasos son: crear la cuenta (ya marcado), cargar el
 catálogo, registrar la primera venta, cerrar la primera caja, el primer cierre
@@ -270,7 +284,8 @@ iPhone se empieza con el permiso que entrega en silencio, sin preguntar. Si la
 persona niega el permiso, todo sigue igual sin avisos, y la pantalla de la
 semana le ofrece activarlos una sola vez más. Estos avisos son del servicio:
 las novedades de Coddvisor van por otro canal, apagado de fábrica y con su
-propio permiso. Solo en la app.
+propio permiso. En un negocio que no lleva la caja (RF-CAJ-07) no hay aviso de
+cierre, y el permiso se pide después de la primera venta. Solo en la app.
 
 **De fábrica.** Aviso de cierre encendido, con un margen de 30 minutos y un
 tope de 1 por día. Avisos de la semana y de primeros pasos encendidos, con un

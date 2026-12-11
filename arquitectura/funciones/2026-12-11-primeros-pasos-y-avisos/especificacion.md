@@ -132,3 +132,8 @@ parte.
   todas, y una sede nueva entra desde su alta. (DR, 2026-12-11)
 - Cada aviso nombra su negocio y su sede, para quien trabaja en dos. Lo
   decidió la sesión. (DR, 2026-12-11)
+- Al planear la primera parte, después de traer `main`: con la caja apagada
+  (RF-CAJ-07, de fábrica desde el 10-dic-2026), los primeros pasos de la caja
+  no aparecen, no hay aviso de cierre y el permiso para avisar se pide después
+  de la primera venta. Lo decidió la sesión, siguiendo RF-CAJ-07 y la respuesta
+  de DR sobre el día sin caja. (DR, 2026-12-11)

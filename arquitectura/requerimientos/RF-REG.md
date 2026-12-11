@@ -65,7 +65,7 @@ cambia el dueño. El encargado de sede ve el panel, pero no lo cambia.
 | Días cerrados | Ninguno; se declaran antes o hasta el día siguiente | RF-CST-03 | Ola 3 |
 | Días para cumplir la semana | Un día menos que los que atiende la sede, nunca menos de 1 | RF-CST-03 | Ola 3 |
 | Hora de la sede | La de su país | RF-CST-02 | Ola 3 |
-| Hora de corte de la jornada de cada sede | 5:00 | RF-CST-02 | Ola 3 |
+| Hora de corte de la jornada de cada sede | 5:00 | RF-CST-02 | Ola 3; si lleva la caja |
 | Reconocimientos (la semana, los primeros pasos y la meta de constancia) | Encendidos | RF-CST-07 | Ola 3 |
 | Detalle de la constancia por persona | Apagado | RF-CST-07 | Ola 3 |
 | Meta de constancia del mes | Sin meta | RF-CST-05 | Ola 3 |

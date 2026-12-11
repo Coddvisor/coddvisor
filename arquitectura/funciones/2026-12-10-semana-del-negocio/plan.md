@@ -13,7 +13,7 @@ Lo que encontró el recorrido del código antes de planear:
 
 1. En el monorepo nuevo no existen todavía la caja (tesorería), las ventas,
    la app (`aplicaciones/movil`), la web de oficina ni la sincronización
-   (`paquetes/sincronizacion`). Son de la ola 1. Hoy hay `modulos/identidad`
+   (`paquetes/sincronizacion`). Son de las olas 1 y 6. Hoy hay `modulos/identidad`
    y `modulos/empleo`, y los paquetes `base`, `nucleo`, `paises`, `textos`,
    `tokens` y `ui-*`.
 2. La sede ya existe: `nucleo.establecimiento`, con su `zona_horaria`
@@ -30,18 +30,22 @@ Lo que encontró el recorrido del código antes de planear:
    la decisión 1).
 6. RF-REP-04 y RF-REP-05 (el día en una cifra y la meta del mes), que usa el
    resumen, no tienen todavía módulo dueño en la tabla de `05-modulos.md`.
+7. Al traer `main` el 11-dic-2026: la caja viene apagada de fábrica desde el
+   10-dic-2026 (RF-CAJ-07), y la ola 1 se partió en dos, la 1 («Vender sin
+   complicarse») y la 6 («Vender todo el día»). Un negocio sin caja no abre
+   ni cierra: su día cuenta si registró al menos una venta (decisión 10).
 
-Por eso esta función se construye en la ola 3, cuando la ola 1 ya esté. Lo que
-este plan le pide a la ola 1 va en «Lo que debe existir antes».
+Por eso esta función se construye en la ola 3, cuando las olas 1 y 6 ya
+estén. Lo que este plan les pide va en «Lo que debe existir antes».
 
 ## Lo que se construye
 
 | # | Qué | Dónde | Cumple |
 |---|---|---|---|
 | A | El módulo `constancia`: su página, su registro, su puerta pública y su fila en la tabla de módulos (ya en esta solicitud) | `modulos/constancia/`, `arquitectura/modulos/constancia.md`, `arquitectura/bases/05-modulos.md` | RF-CST-02, RF-CST-03 |
-| B | El libro de hechos de caja: cada apertura y cada cierre que recibe de tesorería, con la hora del equipo, la hora de llegada, la fecha de jornada congelada y cómo llegó (`a_tiempo`, `repara`, `fuera_de_ventana`, `hora_no_creible`) | `constancia.hecho_de_caja` (libro), migración nueva | RF-CST-02 |
+| B | El libro de hechos del día: cada apertura y cada cierre que recibe de tesorería y, sin caja, la primera venta de cada sede en el día, con la hora del equipo, la hora de llegada, la fecha de jornada congelada y cómo llegó (`a_tiempo`, `repara`, `fuera_de_ventana`, `hora_no_creible`) | `constancia.hecho_del_dia` (libro), migración nueva | RF-CST-02 |
 | C | El día de cada sede, rehecho entero desde el libro bajo candado: completo o pendiente, cuadrado o no, por arrastre | `constancia.jornada` (custodia), migración nueva | RF-CST-02 |
-| D | Las funciones puras del día y la semana: `evaluarDia`, `evaluarSemana`, el umbral, los días neutros, la hora de corte y la llegada tardía. Corren igual en el servidor, la web y el teléfono | `modulos/constancia/dominio/` | RF-CST-02, RF-CST-03 |
+| D | Las funciones puras del día y la semana: `evaluarDia`, `evaluarSemana`, el umbral, los días neutros, la hora de corte, la llegada tardía y el día sin caja. Corren igual en el servidor, la web y el teléfono | `modulos/constancia/dominio/` | RF-CST-02, RF-CST-03 |
 | E | Los días cerrados que declara el dueño y su retiro, con la marca de los tardíos | `constancia.dia_cerrado` (libro), migración nueva | RF-CST-03 |
 | F | Los feriados del país, con su norma y su vigencia, y los feriados regionales de cada sede | `nucleo.feriado` (catálogo, lo siembra `paquetes/paises/pe`), `constancia.feriado_de_sede` (negocio) | RF-CST-03, RNF-CFG-01 |
 | G | Las semanas cumplidas, que solo crecen, y su total por sede | `constancia.semana_cumplida` (libro), `constancia.total_de_sede` (custodia) | RF-CST-03, RF-CST-07 |
@@ -50,7 +54,7 @@ este plan le pide a la ola 1 va en «Lo que debe existir antes».
 | J | Las rutas: la semana de una sede, el calendario del mes, todas las sedes, declarar y retirar un día cerrado, el detalle por persona | `modulos/constancia/servidor/rutas.ts`, `modulos/constancia/contratos/` | RF-CST-03, RF-CST-07 |
 | K | Los permisos `constancia.ver_semana`, `constancia.declarar_dia_cerrado` y `constancia.ver_detalle_por_persona`, como filas | `identidad.permiso`, `identidad.permiso_de_rol` | RF-CST-07 |
 | L | Lo que baja al teléfono: el día, los días cerrados, el total, los feriados y la configuración efectiva, por sede y según el rol | Sync Streams en `paquetes/sincronizacion` | RF-CST-02, RF-CST-03, RF-CST-07 |
-| M | El resumen al cerrar la caja: lo arma la pantalla con la puerta de cada módulo, y funciona sin conexión | `aplicaciones/movil`, la caja de `aplicaciones/web` | RF-CST-01, RNF-POR-03 |
+| M | El resumen al cerrar la caja, o en el resumen del día (RF-REP-07) si el negocio no lleva la caja: lo arma la pantalla con la puerta de cada módulo, y funciona sin conexión | `aplicaciones/movil`, la caja de `aplicaciones/web` | RF-CST-01, RNF-POR-03 |
 | N | Las pantallas: la semana de la sede con su calendario y su total, el dueño con todas sus sedes, un día con «Declarar cerrado», el detalle por persona y las reglas en el panel genérico | `aplicaciones/movil`, `aplicaciones/web` | RF-CST-01, RF-CST-03, RF-CST-07, RNF-POR-03 |
 | O | Los componentes que faltan en el catálogo: `TarjetaDeCifra`, `CalendarioDelMes`, `ProgresoDeSemana`, `Celebracion`, `SelectorDeDiasDeLaSemana`, `ListaDeFechas` e `InterruptorConConfirmacion`, para la web y la app | `paquetes/ui-web`, `paquetes/ui-movil` | RNF-POR-03, RNF-USA-01 |
 | P | Los textos, por clave, con trato de usted y sin «racha», «perder», «puntos» ni «nivel»; una prueba los revisa | `paquetes/textos`, catálogo de `constancia` | RNF-USA-01, RF-CST-03 |
@@ -92,7 +96,7 @@ De la ola 0:
   `identidad.regla` (`20261212090000_integrantes.sql:70-84`).
 - La plantilla de rubro, que trae los días de atención de fábrica.
 
-De la ola 1, con un pedido a su diseño (decisión 3):
+De las olas 1 y 6, con un pedido a su diseño (decisiones 3 y 10):
 
 - Tesorería con turno, cierre, tolerancia y explicación (RF-CAJ-02 y
   RF-CAJ-04). El turno guarda al abrirse su `fecha_jornada` y su
@@ -103,6 +107,10 @@ De la ola 1, con un pedido a su diseño (decisión 3):
   transacción del cierre.
 - Ventas sin conexión (RF-VEN-09) y la puerta
   `ventas.fechas_con_ventas_del_turno(turno_id, hora_de_corte)`.
+- La venta sin turno de un negocio sin caja (RF-CAJ-07) guarda su fecha local
+  y su zona al registrarse, y el evento `ventas.venta_registrada.v1` lleva la
+  sede, esa fecha, la hora del equipo y la de llegada.
+- Varias cajas por sede (RF-CAJ-05), que es de las olas 1 y 6.
 - `paquetes/sincronizacion`, `aplicaciones/movil` y la caja web; el `op_id`
   en las tablas (`02-base-de-datos.md`).
 - RF-REP-04, RF-REP-05 y RF-CAT-11, con un módulo dueño de los reportes en la
@@ -125,7 +133,7 @@ De la ola 1, con un pedido a su diseño (decisión 3):
      en vez de su puerta.
 2. **El día se guarda: un libro de hechos y una proyección rehecha.**
    (Aprobó DR, 2026-12-11.)
-   - Se decidió: `hecho_de_caja` solo se anexa y nunca se edita; `jornada`
+   - Se decidió: `hecho_del_dia` solo se anexa y nunca se edita; `jornada`
      se rehace entera desde el libro, bajo un candado por negocio, sede y
      fecha. La reparación de 72 horas se decide una vez, al llegar el hecho,
      y queda escrita en `llegada`. El teléfono recibe filas ya calculadas.
@@ -191,9 +199,9 @@ De la ola 1, con un pedido a su diseño (decisión 3):
    - Se rompe si: el resumen empieza a guardar cifras propias.
 9. **El alta de una sede, el detalle por persona y los días cerrados.**
    (Aprobó DR, 2026-12-11.)
-   - Se decidió: el alta es el día de la primera caja de la sede
-     (`total_de_sede.fecha_de_alta`). El detalle por persona muestra los días en que cada persona abrió y
-     cerró una caja y sus cierres con diferencia explicada, nunca sus ventas
+   - Se decidió: el alta es el día de la primera venta o de la primera caja
+     de la sede (`total_de_sede.fecha_de_alta`). El detalle por persona
+     muestra los días en que cada persona abrió y cerró una caja y sus cierres con diferencia explicada, nunca sus ventas
      ni un orden. Un día cerrado se retira en el mismo plazo en que se
      declara.
    - Se descartó: la fecha de creación de la sede (un negocio que nace en
@@ -201,6 +209,19 @@ De la ola 1, con un pedido a su diseño (decisión 3):
      puerta a comparar vendedores).
    - Se rompe si: el detalle por persona aparece con el ajuste apagado o
      para otro rol que no sea el dueño.
+10. **El día de un negocio sin caja.** (Aprobó DR, 2026-12-11.)
+    - Se decidió: sin caja (RF-CAJ-07, apagada de fábrica), un día cuenta si
+      se registró al menos una venta ese día en la hora de la sede.
+      `constancia` escucha `ventas.venta_registrada.v1` y anexa solo la primera venta de
+      cada sede y día (clave única; las demás no hacen nada). La llegada tardía
+      sigue la decisión 5. Si la caja se prende o se apaga a mitad del día,
+      vale cualquiera de las dos reglas. El resumen se ve en el resumen del
+      día (RF-REP-07), y los pasos y el aviso de la caja no aparecen.
+    - Se descartó: un botón «Terminé de registrar hoy» (un paso nuevo que la
+      caja apagada quiso quitar) y dejar la función solo para quien lleva la
+      caja (la mayoría de los negocios se quedaría sin ella).
+    - Se rompe si: una venta anulada después deja el día en duda; no lo
+      retira, igual que un hito, y lo mide RF-CST-08.
 
 ## Pruebas
 
@@ -232,6 +253,10 @@ dos). Cada prueba nombra su código y su caso.
     con el evento entregado dos veces a `constancia` (B).
 14. Abierta y cerrada sin ventas: cuenta.
 15. La hora de la sede cambia el miércoles: el lunes y el martes no cambian (B).
+16. Sin caja y una venta el jueves: el jueves cuenta.
+17. Sin caja y un jueves sin ventas: el jueves queda sin jornada.
+18. Sin caja, una venta sin conexión del lunes que sube el martes: cuenta el
+    lunes (B, con el evento de ventas).
 
 **RF-CST-03, la semana** (D, y S donde se dice):
 
@@ -277,6 +302,8 @@ dos). Cada prueba nombra su código y su caso.
 5. El vendedor ve solo lo suyo.
 6. El vendedor no ve la meta salvo que el dueño lo permita, y la meta no baja
    a su teléfono.
+7. Sin caja, el resumen del día muestra lo cobrado con su comparación y la
+   semana de la sede (M y W).
 
 **Pruebas que no son un caso de RF-CST, pero hacen falta:**
 
@@ -323,7 +350,9 @@ bandera de los reconocimientos no se retira sin ella.
   de `jornada` al año y el doble de hechos. Los índices por negocio, sede y
   fecha alcanzan; la partición por fecha queda para cuando haga falta. El
   barrido toca solo las sedes con actividad. Un dueño con 50 sedes cabe en
-  pocos buckets de PowerSync.
+  pocos buckets de PowerSync. Sin caja, cada venta trae su evento, pero solo
+  la primera del día escribe: las demás chocan con la clave única antes de
+  tocar la jornada.
 - **Un segundo país.** Los feriados, el inicio de la semana y las zonas son
   filas de su paquete; ninguna línea de código cambia.
 - **Un feriado por decreto con pocos días de aviso.** El catálogo cambia por
@@ -334,8 +363,9 @@ bandera de los reconocimientos no se retira sin ella.
 
 ## Qué no cambia
 
-- La caja, las ventas y los reportes no se construyen aquí: son de la ola 1.
-  Este plan solo pide que el turno congele su fecha y su zona.
+- La caja, las ventas y los reportes no se construyen aquí: son de las olas
+  1 y 6. Este plan solo pide que el turno y la venta sin turno congelen su
+  fecha y su zona.
 - Ventas no sabe que `constancia` existe, y tesorería tampoco: le entregan
   eventos y puertas de lectura.
 - La tolerancia del cierre (RF-CAJ-04), si el vendedor ve la meta y el aviso
