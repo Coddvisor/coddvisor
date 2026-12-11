@@ -348,7 +348,7 @@ button, input, select, textarea { font: inherit; color: inherit; }
   animation: aparece var(--duration-panel-open) var(--ease-ui);
 }
 .nota--sale { opacity: 0; transform: translateY(calc(var(--motion-panel-drop) * -1)); transition: opacity var(--duration-panel-close) var(--ease-ui), transform var(--duration-panel-close) var(--ease-ui); }
-.nota__gato { width: 3.75rem; height: 4.25rem; flex: none; margin-top: calc(var(--space-1) * -1); }
+.nota__gato { width: 2.25rem; height: 2.25rem; flex: none; }
 .nota__cuerpo { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: var(--space-1); }
 .nota__cuerpo strong { font-weight: 600; }
 .nota__cuerpo p { font-size: var(--font-size-small); color: var(--tinta-2); }
@@ -385,44 +385,28 @@ button, input, select, textarea { font: inherit; color: inherit; }
 /* ---------- El resumen del cierre ---------- */
 .resumen__titular { display: flex; align-items: center; gap: var(--space-2); padding: var(--space-3) var(--space-4); border-radius: var(--radius-panel); background: var(--azul-fondo); color: var(--azul-tinta); font-weight: var(--font-weight-medium); }
 .resumen__titular--bien { background: var(--verde-fondo); color: var(--verde-tinta); }
-.resumen__gato { flex: none; width: 2.5rem; height: 2.85rem; }
+.resumen__gato { flex: none; width: 1.75rem; height: 1.75rem; }
 .resumen__cifras { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-4); }
 .resumen__semana { display: flex; align-items: center; gap: var(--space-2); color: var(--verde-tinta); font-size: var(--font-size-small); font-weight: var(--font-weight-medium); }
 
-/* ---------- El gato guía: naranja, plano, en vectores y con movimientos suaves ---------- */
+/* ---------- El gato guía: la cabeza del isotipo, en ámbar ---------- */
 .gato { display: block; width: 100%; height: 100%; overflow: visible; }
-.g-naranja { fill: var(--palette-amber); }
-.g-hondo { fill: var(--palette-amber-deep); }
-.g-claro { fill: var(--palette-amber-light); }
-.g-rosa { fill: var(--palette-red-200); }
-.g-mejilla { opacity: 0.55; }
-.gato__ojo { fill: var(--palette-white); }
-.g-pupila { fill: var(--palette-cobalt); }
-.g-luz { fill: var(--palette-white); }
-.g-linea { fill: none; stroke: var(--palette-cobalt); stroke-width: 1.8; stroke-linecap: round; }
-.g-cola { fill: none; stroke: var(--palette-amber-deep); stroke-width: 8; stroke-linecap: round; }
-.g-cola-punta { fill: none; stroke: var(--palette-amber-light); stroke-width: 8; stroke-linecap: round; }
-.gato__feliz { fill: none; stroke: var(--palette-cobalt); stroke-width: 3.2; stroke-linecap: round; opacity: 0; }
-.gato__cola { transform-box: fill-box; transform-origin: 0% 100%; animation: cola 2.6s ease-in-out infinite alternate; }
-.gato__pupilas { animation: mira 9s ease-in-out infinite; }
-.gato__ojos { transform-box: fill-box; transform-origin: center; animation: parpadea 5.5s infinite; }
+.gato__cabeza { fill: var(--palette-amber); stroke: var(--palette-amber); }
+.gato__ojo { fill: var(--tarjeta); }
+.gato__feliz { fill: none; stroke: var(--tarjeta); stroke-width: 3; stroke-linecap: round; opacity: 0; }
+.gato__ojos { transform-box: fill-box; transform-origin: center; animation: parpadea 6s infinite; }
 .gato__cuerpo { transform-box: fill-box; transform-origin: 50% 100%; }
-.gato__pata { transform-box: fill-box; transform-origin: 0% 100%; }
-.gato--saluda .gato__pata { animation: saludo 1.1s ease-in-out 0.35s 2; }
 .gato--feliz .gato__ojos { opacity: 0; animation: none; }
 .gato--feliz .gato__feliz { opacity: 1; }
-.gato--feliz .gato__cuerpo { animation: brinca 520ms var(--ease-ui) 2; }
-.gato--feliz .gato__cola { animation-duration: 0.5s; }
-.nota:hover .gato__cuerpo { transform: rotate(-6deg); transition: transform var(--duration-slide) var(--ease-ui); }
-@keyframes parpadea { 0%, 92%, 100% { transform: scaleY(1); } 95% { transform: scaleY(0.12); } }
-@keyframes mira { 0%, 35% { transform: translate(0, 0); } 42%, 58% { transform: translate(-2.4px, 0); } 65%, 80% { transform: translate(1.4px, -0.8px); } 88%, 100% { transform: translate(0, 0); } }
-@keyframes cola { from { transform: rotate(-10deg); } to { transform: rotate(14deg); } }
-@keyframes brinca { 40% { transform: translateY(-14%) rotate(-4deg); } }
-@keyframes saludo { 25% { transform: rotate(-28deg); } 50% { transform: rotate(4deg); } 75% { transform: rotate(-22deg); } }
-.pasos__gato { flex: none; width: 1.75rem; height: 1.75rem; margin-left: calc(var(--space-1) * -1); }
+.gato--feliz .gato__cuerpo { animation: brinca 480ms var(--ease-ui) 2; }
+@keyframes parpadea { 0%, 94%, 100% { transform: scaleY(1); } 96.5% { transform: scaleY(0.1); } }
+@keyframes brinca { 45% { transform: translateY(-12%); } }
+.resumen__titular .gato__ojo { fill: var(--verde-fondo); }
+.resumen__titular .gato__feliz { stroke: var(--verde-fondo); }
+.pasos__lista li.sigue .gato__ojo { fill: var(--suave); }
+.pasos__gato { flex: none; width: 1.375rem; height: 1.375rem; }
 @media (prefers-reduced-motion: reduce) {
-  .gato__cola, .gato__pupilas, .gato__ojos, .gato--feliz .gato__cuerpo, .gato--saluda .gato__pata { animation: none; }
-  .nota:hover .gato__cuerpo { transform: none; }
+  .gato__ojos, .gato--feliz .gato__cuerpo { animation: none; }
 }
 
 /* ---------- Movimientos: pocos, cortos y con una sola curva ---------- */

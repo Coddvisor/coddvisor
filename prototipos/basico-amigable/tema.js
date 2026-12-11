@@ -4,7 +4,7 @@
    - el color de la marca de cada ícono, por la sección que nombra, como acento,
      y la ilustración de cada sección junto al título y en las pantallas vacías;
    - la baldosa de la sección junto al título;
-   - el gato guía, plano y con movimientos suaves, y su nota: qué es la
+   - el gato guía (la cabeza del isotipo, en ámbar) y su nota: qué es la
      pantalla, para qué le sirve y cómo se usa,
      corta, que se cierra con «Entendido» y vuelve con el botón «?»;
    - la entrada suave de cada pantalla. Con «reducir movimiento» no se mueve
@@ -117,7 +117,7 @@
 
   function notaHtml(n) {
     return `<aside class="nota" role="note" aria-label="Para qué sirve esta pantalla">
-      <span class="nota__gato">${gatoCompleto('gato--saluda')}</span>
+      <span class="nota__gato">${gatoSVG()}</span>
       <div class="nota__cuerpo">
         <strong>${C.esc(n.titulo)}</strong>
         <p>${C.esc(n.texto)}</p>
@@ -274,51 +274,20 @@
   // redondos, más una cola. Parpadea, mira de lado a lado, mueve la cola y se
   // alegra cuando algo sale bien. Todo es CSS sobre un SVG de menos de 1 KB, y
   // con «reducir movimiento» se queda quieto.
-  // La cara del gato naranja: orejas redondeadas, rayitas en la frente, ojos
-  // grandes con brillo, hocico claro, nariz rosada y mejillas sonrosadas.
-  // Plano, sin contornos, con la paleta de Coddvisor.
-  const CARA = `
-          <path class="g-naranja" d="M24 32C20 22 20 12 23 7c3-2 6-1 9 2l10 12zM76 32c4-10 4-20 1-25-3-2-6-1-9 2L58 21z"/>
-          <path class="g-claro" d="M26.5 26c-2-6-2-12 0-15l8.5 9zM73.5 26c2-6 2-12 0-15L65 20z"/>
-          <ellipse class="g-naranja" cx="50" cy="46" rx="33" ry="28"/>
-          <rect class="g-hondo" x="47" y="19" width="6" height="10" rx="3"/>
-          <rect class="g-hondo" x="37.5" y="21" width="5" height="8" rx="2.5" transform="rotate(-18 40 25)"/>
-          <rect class="g-hondo" x="57.5" y="21" width="5" height="8" rx="2.5" transform="rotate(18 60 25)"/>
-          <circle class="g-rosa g-mejilla" cx="24.5" cy="55" r="5.2"/>
-          <circle class="g-rosa g-mejilla" cx="75.5" cy="55" r="5.2"/>
-          <ellipse class="g-claro" cx="50" cy="57.5" rx="14.5" ry="10"/>
-          <g class="gato__ojos">
-            <ellipse class="gato__ojo" cx="36" cy="43.5" rx="9.5" ry="10.5"/>
-            <ellipse class="gato__ojo" cx="64" cy="43.5" rx="9.5" ry="10.5"/>
-            <g class="gato__pupilas">
-              <circle class="g-pupila" cx="37" cy="45.5" r="6"/><circle class="g-pupila" cx="63" cy="45.5" r="6"/>
-              <circle class="g-luz" cx="39.4" cy="42.6" r="2.2"/><circle class="g-luz" cx="65.4" cy="42.6" r="2.2"/>
-              <circle class="g-luz" cx="35" cy="48.4" r="1"/><circle class="g-luz" cx="61" cy="48.4" r="1"/>
-            </g>
-          </g>
-          <g class="gato__feliz"><path d="M27.5 46q8.5-9.5 17 0M55.5 46q8.5-9.5 17 0"/></g>
-          <path class="g-rosa" d="M46.6 53.4h6.8a1 1 0 0 1 .7 1.7l-3.4 3.2a1 1 0 0 1-1.4 0l-3.4-3.2a1 1 0 0 1 .7-1.7z"/>
-          <path class="g-linea" d="M44 60.4q3 3 6 0q3 3 6 0"/>`;
-  // Solo la cara, para lugares chicos (el paso que sigue).
+  // El gato guía es la cabeza del isotipo de Coddvisor, en ámbar, como el logo
+  // sobre fondo oscuro: orejas en punta y dos ojos redondos. Parpadea de vez
+  // en cuando y se alegra cuando algo sale bien. (Cambio del 11-dic-2026: antes
+  // tenía cuerpo, cola y cara de mascota; se pidió volver a lo simple del logo.)
   function gatoSVG(clase) {
-    return `<svg class="gato gato--cara ${clase || ''}" viewBox="14 3 72 72" aria-hidden="true" focusable="false"><g class="gato__cuerpo">${CARA}</g></svg>`;
-  }
-  // El gato completo, sentado: la cara, el cuerpo con su pancita clara, los
-  // pies, una pata que saluda y la cola con la punta clara.
-  function gatoCompleto(clase) {
-    return `<svg class="gato gato--completo ${clase || ''}" viewBox="0 0 100 114" aria-hidden="true" focusable="false">
-      <g class="gato__cola"><path class="g-cola" d="M70 101c18 2 24-14 16-24"/><path class="g-cola-punta" d="M86 77c-2-3-4.5-4-7-3"/></g>
-      <g class="gato__cuerpo">
-        <ellipse class="g-naranja" cx="50" cy="89" rx="23" ry="21"/>
-        <ellipse class="g-claro" cx="50" cy="93" rx="13" ry="13.5"/>
-        <ellipse class="g-claro" cx="39" cy="108" rx="9" ry="4.8"/>
-        <ellipse class="g-claro" cx="61" cy="108" rx="9" ry="4.8"/>
-        <g class="gato__pata"><path class="g-naranja" d="M66 82c7-9 13-13 17.5-11.5 4.5 2 2.5 7.5-2.5 11L71 89z"/><circle class="g-claro" cx="82" cy="74" r="3.4"/></g>
-        ${CARA}
+    return `<svg class="gato ${clase || ''}" viewBox="0 0 64 64" aria-hidden="true" focusable="false">
+      <g class="gato__cuerpo" transform="translate(-11.52 -13.9) scale(1.36)">
+        <path class="gato__cabeza" stroke-width="4.2" stroke-linejoin="round" d="M11.5 14.0L26.0 26.17H38.0L52.5 14.0V40.0A13.5 13.5 0 0 1 39.0 53.5H25.0A13.5 13.5 0 0 1 11.5 40.0Z"/>
+        <g class="gato__ojos"><circle class="gato__ojo" cx="22.6" cy="39.2" r="8"/><circle class="gato__ojo" cx="41.4" cy="39.2" r="8"/></g>
+        <g class="gato__feliz"><path d="M16.6 41.5q6-7.5 12 0M35.4 41.5q6-7.5 12 0"/></g>
       </g>
     </svg>`;
   }
-  function alegrarGato() {
+    function alegrarGato() {
     document.querySelectorAll('.gato').forEach((g) => {
       g.classList.remove('gato--feliz');
       void g.getBoundingClientRect();
@@ -529,7 +498,7 @@
     const diasAbiertos = new Set(deLaSemana.map((t) => diaDe(t.abierto)));
     const todosCerrados = deLaSemana.every((t) => t.situacion === 'cerrada');
     const cuadro = dif === 0
-      ? `<div class="resumen__titular resumen__titular--bien"><span class="resumen__gato">${gatoCompleto()}</span>Su caja cuadró al céntimo</div>`
+      ? `<div class="resumen__titular resumen__titular--bien"><span class="resumen__gato">${gatoSVG()}</span>Su caja cuadró al céntimo</div>`
       : `<div class="resumen__titular">Su caja cerró con ${dif > 0 ? 'S/ ' + (dif / 100).toFixed(2) + ' de más' : 'S/ ' + (-dif / 100).toFixed(2) + ' de menos'}. Quedó anotado.</div>`;
     C.modal({
       titulo: 'Así le fue hoy',
