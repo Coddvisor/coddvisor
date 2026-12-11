@@ -402,20 +402,17 @@ button, input, select, textarea { font: inherit; color: inherit; }
 @keyframes brinca { 45% { transform: translateY(-10%); } }
 .pasos__gato { flex: none; width: 1.5rem; height: 1.5rem; }
 /* Sus movimientos: se mecen como respirando, aparecen con un pequeño salto al
-   abrirse la nota e inclinan la cabeza al pasar el puntero. Solo transformaciones. */
+   abrirse la nota. Al pasar el puntero no se inclinan. Solo transformaciones. */
 .guia .persona { transform-origin: 50% 100%; animation: p-respira 4.2s ease-in-out infinite; user-select: none; }
 .persona--felipe { animation-delay: -0.8s !important; }
 .persona--diego { animation-delay: -1.9s !important; }
 .persona--fernanda { animation-delay: -2.7s !important; }
 .nota .guia { animation: p-asoma 420ms var(--ease-ui) both; }
 .nota .guia.guia--feliz { animation: brinca 480ms var(--ease-ui) 2; }
-.nota:hover .guia { transform: rotate(-6deg); transition: transform var(--duration-slide) var(--ease-ui); }
-.guia { transition: transform var(--duration-hover-out) var(--ease-ui); transform-origin: 50% 90%; }
 @keyframes p-respira { 0%, 100% { transform: translateY(0) rotate(0deg); } 50% { transform: translateY(-2%) rotate(-1.5deg); } }
 @keyframes p-asoma { from { transform: translateY(18%) scale(0.85); opacity: 0; } }
 @media (prefers-reduced-motion: reduce) {
   .guia--feliz, .guia .persona, .nota .guia { animation: none; }
-  .nota:hover .guia { transform: none; }
 }
 
 

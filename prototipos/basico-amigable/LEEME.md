@@ -63,8 +63,8 @@ Lo pulcro de la maqueta original (blanco, bordes finos, Geist, un solo botón
   los primeros pasos y, cuando algo sale bien, cambia a su cara feliz con un
   saltito; Diego celebra en el resumen de la caja. Tienen movimientos suaves,
   solo con CSS: se mecen como respirando, cada uno a su ritmo, asoman
-  desde abajo de su círculo al aparecer la nota e inclinan la cabeza al pasar
-  el puntero. Con «reducir movimiento» se quedan quietos. (Cambio del
+  desde abajo de su círculo al aparecer la nota y no se inclinan al pasar el
+  puntero. Con «reducir movimiento» se quedan quietos. (Cambio del
   11-dic-2026: antes guiaba un gato. Los personajes dibujados en vectores, que
   además parpadeaban, están en el historial, en el commit 4c6d2966.)
 - **Íconos de dos tonos:** el mismo juego de línea, con un relleno suave del
