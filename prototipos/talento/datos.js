@@ -863,6 +863,9 @@ window.TALENTO_DATOS = {
       fichaRuc: {
         obligatoria: true,
         diasDePlazo: 30,
+        // Qué habilita, decidido el 10-dic-2026: seguir publicando pasado el plazo, la insignia y que un cargo
+        // de apoyo quede verificado sin la llamada del equipo. No cambia el orden de la lista ni los cupos.
+        liberaCargoDeApoyo: true,
         avisarDesdeDias: 7,
         dominio: 'verifica.coddvisor.com', // de ejemplo: la dirección real se decide al configurar el correo
         horasDeVigencia: 72,               // una Ficha más vieja no vale: podría ser de otro momento

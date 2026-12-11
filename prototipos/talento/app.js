@@ -361,11 +361,31 @@
     for (var i = 0; i < base.length; i++) n = (n * 31 + base.charCodeAt(i)) % 1000000;
     return ('000000' + n).slice(-6);
   }
+  // Los pasos, la dirección de un solo uso y los botones de prueba de la Ficha RUC.
+  function cuerpoFicha(cod) {
+    var PR = D.verificacion.pruebas;
+    return '<ol class="pasos-prueba">' + PR.fichaRuc.pasos.map(function (x) { return '<li>' + h(x) + '</li>'; }).join('') + '</ol>' +
+      '<p class="direccion-unica"><span class="cifra">ficha-' + cod + '@' + h(PR.fichaRuc.dominio) + '</span></p>' +
+      '<p class="nota">Revisamos la firma de SUNAT, que sea de su RUC y de las últimas ' + PR.fichaRuc.horasDeVigencia + ' horas. No guardamos el PDF. Nunca le pediremos su clave.</p>' +
+      '<div class="fila"><button class="boton-3" type="button" data-accion="ficha-llego">Prototipo: llegó la Ficha firmada</button><button class="boton-texto" type="button" data-accion="ficha-otra">Prototipo: llegó la Ficha de otro RUC</button></div>';
+  }
+  // Un cargo de apoyo (quien administra, quien lleva las cuentas): no firma por el negocio.
+  function esCargoDeApoyo(v) {
+    var c = D.verificacion.cargos.filter(function (x) { return x.texto === v.cargo; })[0];
+    return !c || c.representa === false;
+  }
   // Las pruebas que suben de nivel. Con RUC: la Ficha RUC y, después, la firma con DNI electrónico.
   // Sin RUC y en revisión: las señales. Cada tarjeta dice qué prueba y qué no.
   function bloquePruebas(e) {
     var v = e.verificacion, PR = D.verificacion.pruebas, cod = codigoDelDia(e);
     if (!v || e.verificacionPendiente) return '';
+    // Un cargo de apoyo con RUC espera que el equipo confirme con el titular. Si envía la Ficha RUC, queda
+    // verificado sin esa llamada: muestra que maneja el RUC con permiso del dueño (10-dic-2026).
+    if (A.enRevision(e) && v.camino === 'ruc' && !v.fichaRuc && PR.fichaRuc.liberaCargoDeApoyo && esCargoDeApoyo(v)) {
+      return '<div class="prueba"><div class="fila entre"><h3>Publique sin esperar la llamada</h3><span class="etiqueta">Gratis, unos 3 minutos</span></div>' +
+        '<p class="nota">Si usted maneja el RUC del negocio en SUNAT, con la clave que le dio el dueño, envíe la Ficha RUC: muestra que publica con su permiso, y no hace falta que lo llamemos. Si no la tiene a mano, espere nuestra llamada.</p>' +
+        cuerpoFicha(cod) + '</div>';
+    }
     if (A.conRuc(e)) {
       var html = '';
       if (!v.fichaRuc) {
@@ -373,10 +393,7 @@
         html += '<div class="prueba"><div class="fila entre"><h3>' + (pl ? 'Envíe su Ficha RUC de SUNAT' : 'Sume la Ficha RUC de SUNAT') + '</h3><span class="etiqueta' + (pl && pl.vencido ? ' etiqueta-error' : pl ? ' etiqueta-aviso' : '') + '">' +
           (pl ? (pl.vencido ? 'Obligatoria: pasó el plazo' : 'Obligatoria, hasta el ' + h(fecha(pl.vence))) : 'Gratis, unos 3 minutos') + '</span></div>' +
           '<p class="nota">Prueba que usted maneja el RUC en SUNAT, no solo que conoce el número. Es gratis y toma unos 3 minutos. Sus avisos llevarán «' + h(D.verificacion.insignias.sunat.texto) + '».</p>' +
-          '<ol class="pasos-prueba">' + PR.fichaRuc.pasos.map(function (x) { return '<li>' + h(x) + '</li>'; }).join('') + '</ol>' +
-          '<p class="direccion-unica"><span class="cifra">ficha-' + cod + '@' + h(PR.fichaRuc.dominio) + '</span></p>' +
-          '<p class="nota">Revisamos la firma de SUNAT, que sea de su RUC y de las últimas ' + PR.fichaRuc.horasDeVigencia + ' horas. No guardamos el PDF. Nunca le pediremos su clave.</p>' +
-          '<div class="fila"><button class="boton-3" type="button" data-accion="ficha-llego">Prototipo: llegó la Ficha firmada</button><button class="boton-texto" type="button" data-accion="ficha-otra">Prototipo: llegó la Ficha de otro RUC</button></div></div>';
+          cuerpoFicha(cod) + '</div>';
       }
       // La firma se coteja con el DNI del RUC 10 o con los representantes de la Ficha: un RUC 20 la pide antes.
       if (!v.firmaDnie && (v.fichaRuc || A.esRucDePersona(v.ruc))) {
@@ -5149,9 +5166,16 @@
     'ficha-llego': function () {
       var e = sesion().empresa;
       var pausados = E().avisos.filter(function (a) { return a.empresaId === e.id && a.estado === 'pausado'; }).length;
-      A.cambiar(function (est) { e.verificacion.fichaRuc = { recibida: est.hoy }; A.reanudarAvisos(e); });
+      // Un cargo de apoyo en revisión queda verificado con la Ficha, salvo que falte confirmar el celular.
+      var libera = A.enRevision(e) && e.verificacion.camino === 'ruc' && esCargoDeApoyo(e.verificacion) && e.verificacion.celularConfirmado;
+      A.cambiar(function (est) {
+        var v = e.verificacion;
+        v.fichaRuc = { recibida: est.hoy };
+        if (libera) { v.estado = 'verificada'; v.revisada = est.hoy; v.como = 'ficha'; v.nota = null; }
+        A.reanudarAvisos(e);
+      });
       render();
-      flotante('Llegó su Ficha RUC: la firma es de SUNAT, es de su RUC y es de hoy.' + (pausados ? ' Sus avisos pausados vuelven a verse.' : ' Sus avisos llevan «' + D.verificacion.insignias.sunat.texto + '».'));
+      flotante('Llegó su Ficha RUC: la firma es de SUNAT, es de su RUC y es de hoy.' + (libera ? ' Ya puede publicar, sin esperar la llamada.' : pausados ? ' Sus avisos pausados vuelven a verse.' : ' Sus avisos llevan «' + D.verificacion.insignias.sunat.texto + '».'));
     },
     'ficha-otra': function () { flotante('Llegó una Ficha RUC de otro RUC. No la tomamos en cuenta: envíe la de su negocio.'); },
     'firma-ok': function () {
