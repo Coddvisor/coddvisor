@@ -19,7 +19,7 @@ guía del RUC, que no la tienen:
 5. Gastos y compras: gastos con categoría, gastos que se repiten y compras
 6. Productos: nombre y precio; costo, stock, talla y color si están encendidos
 7. Reportes: una sola pantalla con cuatro pestañas, El día, El mes, Lo más
-   vendido y Compras
+   vendido y Lo comprado
 8. Caja: solo si la dueña la enciende
 9. Ajustes: lo que se enciende, los medios de cobro, las categorías de gastos,
    las reglas y el equipo
@@ -64,6 +64,7 @@ en la solicitud que trae este plan, y recién después se arma la base común
 | Lo más vendido y lo que no se vende | RF-REP-08 | Entra | |
 | La ganancia del día y del mes | RF-REP-06, RF-REP-09 | Entra | |
 | El día en una cifra con su semana, y la meta del mes | RF-REP-04, RF-REP-05 | Entra | Ya estaban |
+| Por resolver: el fiado vencido y la venta sin stock | RF-VEN-11, RF-VEN-07, RF-CAT-10 | Entra, simple | Una tarjeta en el inicio de la dueña con cada pendiente y su acción de un toque (EX-15). Sin los cobros por confirmar, que son de la ola 6 |
 | Exportar todo | RF-REP-03 | No entra | Un botón que baja una hoja no enseña nada nuevo en la maqueta |
 | El medidor del régimen | RF-TRI-07 | Entra | Las categorías y las cuotas son datos con fecha en `datos.js`, marcados para que los revise un contador |
 | La guía para sacar el RUC | RF-TRI-08 | Entra | Sus pasos son un dato del país en `datos.js` |
@@ -108,10 +109,18 @@ tocar el programa.
    opcionales. El costo se pide solo con el costo encendido, y la talla y el
    color, solo con la talla y el color encendidos: entonces un producto es un
    modelo con sus variantes, y las tallas y los colores de fábrica salen de la
-   plantilla del rubro (`D.ejes`). Con el costo encendido, cada venta congela
-   el costo vigente de cada línea (RF-REP-01). El costo vigente es el último
-   que se anotó, en el producto o en una compra (RF-CAJ-10). (Cambio del
-   11-dic-2026: antes, el costo era siempre opcional y no había variantes.)
+   plantilla del rubro (`D.ejes`). Cada producto dice su nivel: sin
+   variantes, por talla, por color o por talla y color, y se puede cambiar
+   después (RF-CAT-01). Apagar la talla y el color no le quita las variantes
+   a un producto que ya las tiene: se sigue vendiendo por talla y color, y
+   solo los nuevos nacen sin ellas (RF-REG-02). Con el costo encendido, cada
+   venta congela el costo vigente de cada línea (RF-REP-01). El costo vigente
+   es el último que se anotó, en el producto o en una compra (RF-CAJ-10).
+   Cada costo es una fila con su fecha, su motivo y quién lo anotó: una
+   corrección no pisa la anterior, y completar el costo de una prenda ya
+   vendida completa la ganancia de esa venta sin tocarla (RF-CAT-09,
+   RF-REP-06). (Cambio del 11-dic-2026: antes, el costo era siempre opcional
+   y no había variantes.)
 5. **Sin RUC no se entrega nada al cliente** (RF-TRI-03): al cobrar no hay
    botón para imprimir, compartir ni enviar.
 6. **Los medios de cobro los configura la dueña** (RF-CAJ-01, RF-VEN-05). En
@@ -136,11 +145,18 @@ tocar el programa.
    (Cambio del 11-dic-2026: antes venía prendida.)
 8. **La dueña y sus ayudantes** (RF-NEG-05). Un ayudante tiene el rol de
    vendedor o cajero. Lo que puede cada rol es un dato (`D.roles`, copiado de
-   la tabla de RF-NEG-05, con «según la regla» leído del panel), y el programa
-   pregunta `C.puede('ver-ganancia')`, nunca por el nombre del rol. Un ayudante
-   vende, cobra, da descuento sin tope, deja fiado, anota gastos, ve solo sus
-   ventas y lo suyo del día, y no ve costo, ganancia, meta, lo que le deben,
-   compras, Ajustes ni el medidor. El menú no le ofrece lo que no puede (EX-22).
+   la tabla de RF-NEG-05), y el programa pregunta `C.puede('ver-ganancia')`,
+   nunca por el nombre del rol. Lo que RF-NEG-05 y RF-REG-01 dejan a una
+   regla del panel (ver costo y ganancia, la meta, lo que le deben, lo
+   esperado en la caja y el medidor) se marca en `D.roles` con la regla que
+   lo decide, y `C.puede` la lee: si la dueña la cambia, cambia lo que ve su
+   ayudante. Un ayudante vende, cobra, da descuento sin tope, deja fiado,
+   anota gastos, abre y cierra la caja si está encendida, ve solo sus ventas
+   y lo suyo del día, y ve lo que se está acabando. De fábrica no ve costo,
+   ganancia, meta, lo que le deben, lo esperado antes de contar la caja,
+   compras, Ajustes ni el medidor. El menú no le ofrece lo que no puede, y
+   las filas que le muestran solo lo suyo lo dicen en su nombre: «Sus
+   ventas», «Sus reportes» (EX-22).
    Sin PIN, sin autorizaciones y sin trabas (EX-27): todo se hace y queda
    anotado a nombre de quien lo hizo. Cada venta guarda quién atendió y quién
    cobró (RF-VEN-02). En la maqueta, la barra de arriba elige quién la usa,
@@ -154,7 +170,9 @@ tocar el programa.
      gastado si no lleva costo, y lo gastado por categoría.
    - **Lo más vendido**: por unidades y por importe, con las píldoras, y lo
      que no se vende (RF-REP-08).
-   - **Compras**: lo comprado, aparte de los gastos (RF-CAJ-10).
+   - **Lo comprado**: cuánto se compró en el período, por prenda, aparte de
+     los gastos (RF-CAJ-10). Cada compra, con sus líneas, se ve y se anula en
+     Gastos y compras: aquí solo se resume, con otro nombre (EX-22).
 
    Ninguna tiene fila propia en el menú, y ninguna pestaña lleva a otra
    pantalla (EX-22). Son las pestañas de texto de la maqueta del ERP
@@ -170,7 +188,12 @@ tocar el programa.
     esperan su confirmación, la meta del mes, lo que se está acabando (con el
     stock encendido) y el medidor del régimen. Quien vende, y la dueña cuando
     atiende la caja abierta, ve el inicio de quien vende (RF-CAJ-06): lo
-    cobrado hoy, «Vender» y «Registrar gasto». Las dos son la misma fila
+    cobrado hoy, «Vender» y «Registrar gasto», y debajo las tarjetas de lo
+    que le deben, la meta y lo que se está acabando, cada una solo si
+    `C.puede` la deja y si tiene algo que decir. El inicio de la dueña suma
+    una tarjeta «Por resolver», con el fiado vencido y las ventas sin stock
+    (RF-VEN-11), cada pendiente con su acción de un toque (EX-15). Las dos
+    son la misma fila
     «Inicio»: cambia lo que muestra según quién la usa. (Nuevo el
     11-dic-2026.)
 11. **El medidor del régimen nunca bloquea** (RF-TRI-07). Lo ve solo la dueña,
@@ -178,7 +201,9 @@ tocar el programa.
     mes, cobrado o no, y lo comprado, y usa el mayor. Avisa al 80 %. Las
     categorías del Nuevo RUS, sus topes y sus cuotas son datos con fecha
     (`D.regimenSimple`), con las cifras que trae RF-TRI-07 y la marca «Lo
-    revisa un contador». Lleva a la guía del RUC (RF-TRI-08), que es un dato
+    revisa un contador». Si el negocio no anota compras, dice que mide solo
+    lo vendido. Quién más lo ve es una regla del panel. El régimen del negocio
+    y su categoría, con su fecha, se guardan en `negocio` (RF-TRI-02). Lleva a la guía del RUC (RF-TRI-08), que es un dato
     del país (`D.guiaRuc`). La maqueta no hace el trámite. (Nuevo el
     11-dic-2026.)
 12. **Lo que sigue fuera de esta maqueta** (arriba, la tabla): reemplazar un
@@ -194,8 +219,8 @@ tocar el programa.
     y salen de una semilla fija: el mismo «hoy» da siempre los mismos datos.
     Con 60 días alcanza para comparar un mes con los mismos días del anterior
     (RF-REP-04, RF-REP-09). El ejemplo respondió que sí al costo y que no a lo
-    demás, para que se vea la ganancia de entrada; los productos traen talla y
-    color guardados, que salen al encenderlos. El día en que empieza la semana
+    demás, para que se vea la ganancia de entrada, y sus productos no tienen
+    variantes. El día en que empieza la semana
     es un dato del país en `datos.js` (en el Perú, el lunes), nunca un número
     en `reportes.js`. (Cambio del 11-dic-2026: antes, la Bodega Mery, una
     bodega de barrio con la caja prendida. Cambio del 10-dic-2026, a
@@ -209,16 +234,16 @@ cómo cambia cada una frente al plan del 10-dic-2026.
 | Pantalla | Ruta | Antes | Ahora | Lado |
 |---|---|---|---|---|
 | Registro | `#registro` | No existía | Nueva: las cuatro preguntas, que se pueden saltar. «Empezar de cero» lleva aquí | B |
-| Inicio | `#inicio` | No existía | Nueva: el de la dueña (EX-07), con el medidor; el de quien vende (RF-CAJ-06) | A |
+| Inicio | `#inicio` | No existía | Nueva: el de la dueña (EX-07), con Por resolver y el medidor; el de quien vende (RF-CAJ-06), con sus tarjetas | A |
 | Guía del RUC | `#guia-ruc` | No existía | Nueva: los pasos, los requisitos y cuánto pagaría con lo que vendió este mes | A |
-| Vender | `#vender` | Pedía abrir la caja, prendida de fábrica; cobrar con número de operación | Vende de frente; pide abrir la caja solo si la encendieron. Descuento a una prenda o a la venta. Fiado con el cliente, su fecha de pago y el aviso del límite. Elige talla y color si están encendidos. Avisa si no hay stock, y vende igual. Sin número de operación | A |
+| Vender | `#vender` | Pedía abrir la caja, prendida de fábrica; cobrar con número de operación | Vende de frente; pide abrir la caja solo si la encendieron. Descuento a una prenda o a la venta. Fiado con el cliente, su fecha de pago y el aviso del límite. Elige talla y color si están encendidos. Avisa si no hay stock, vende igual y lo deja en Por resolver. Sin número de operación | A |
 | Ventas | `#ventas`, `#ventas/<id>` | Solo anular la venta entera | Anular, devolver una parte y cambiar por otra prenda, con la diferencia cobrada o devuelta. Pide conexión. Busca por prenda. Un ayudante ve solo sus ventas | A |
 | Le deben | `#le-deben`, `#le-deben/<id>` | No existía | Nueva: los clientes con saldo, sus ventas fiadas, anotar un pago y su límite | A |
 | Gastos y compras | `#gastos`, `#gastos/<id>`, `#compras/<id>` | Una lista de gastos y compras, sin repetidos | Tres pestañas: Gastos, con su categoría; Se repiten, con el recordatorio que se confirma con un toque; y Compras, con sus líneas o el total del lote repartido. Un ayudante solo anota gastos | B |
-| Productos | `#productos`, `#productos/<id>` | Nombre, precio, categoría, código y costo, sin stock | Nombre y precio. Costo, stock con su conteo, y tallas y colores, cada uno solo si está encendido. Con el stock encendido, pide contar antes de mostrar un saldo | B |
-| Reportes | `#reportes/el-dia`, `#reportes/el-mes`, `#reportes/mas-vendido`, `#reportes/compras` | Ventas, Compras y Lo más vendido | El día, El mes, Lo más vendido y Compras (punto 9) | A |
-| Caja | `#caja` | Siempre en el menú | Sale del menú hasta que la encienden. Suma los pagos de lo fiado y la diferencia de los cambios. Al cerrar, la ganancia del día sale después de lo contado | B |
-| Ajustes | `#ajustes` | La caja y los medios de cobro | Lo que se enciende (cuatro interruptores), los medios de cobro sin número de operación, las categorías de gastos, la meta del mes, el límite de saldo, lo más vendido, el medidor y el equipo. Solo la dueña lo cambia | B |
+| Productos | `#productos`, `#productos/<id>` | Nombre, precio, categoría, código y costo, sin stock | Nombre y precio. Costo con su historia, stock con su conteo, y el nivel de tallas y colores, cada uno solo si está encendido. Con el stock encendido, pide contar antes de mostrar un saldo | B |
+| Reportes | `#reportes/el-dia`, `#reportes/el-mes`, `#reportes/mas-vendido`, `#reportes/lo-comprado` | Ventas, Compras y Lo más vendido | El día, El mes, Lo más vendido y Lo comprado (punto 9) | A |
+| Caja | `#caja` | Siempre en el menú | Sale del menú hasta que la encienden. Suma los pagos de lo fiado y la diferencia de los cambios. Al cerrar, guarda la explicación de la diferencia, y la ganancia del día sale después de lo contado | B |
+| Ajustes | `#ajustes` | La caja y los medios de cobro | Lo que se enciende (cuatro interruptores), los medios de cobro sin número de operación, las categorías de gastos, la meta del mes, el límite de saldo, lo más vendido, el medidor, lo que ve el ayudante, el régimen del negocio y el equipo. Solo la dueña lo cambia | B |
 
 ## El reparto
 
@@ -226,9 +251,9 @@ cómo cambia cada una frente al plan del 10-dic-2026.
 |---|---|---|
 | Pantallas | `#inicio`, `#guia-ruc`, `#vender`, `#ventas`, `#ventas/<id>`, `#le-deben`, `#le-deben/<id>`, `#reportes` con sus cuatro pestañas | `#registro` y `#ajustes`, `#caja`, `#gastos`, `#gastos/<id>`, `#compras/<id>`, `#productos`, `#productos/<id>` |
 | Archivos | `inicio.js`, `pdv.js`, `ventas.js`, `ledeben.js`, `reportes.js` | `ajustes.js` (con el registro), `caja.js`, `gastos.js`, `productos.js` |
-| Escribe en | `ventas` y `clientes` (`pdv.js`), `reversos` (`ventas.js`), `pagos` y `limites` (`ledeben.js`) | `reglas`, `personas`, `medios` y `categorias` (`ajustes.js`), `turnos` y `movimientos` (`caja.js`), `gastos`, `repetidos`, `compras` y `proveedores` (`gastos.js`), `productos` y `conteos` (`productos.js`) |
+| Escribe en | `ventas` y `clientes` (`pdv.js`), `reversos` (`ventas.js`), `pagos` y `limites` (`ledeben.js`) | `reglas`, `personas`, `medios`, `categorias` y `negocio` (`ajustes.js`), `turnos` y `movimientos` (`caja.js`), `gastos`, `repetidos`, `compras`, `anulaciones` y `proveedores` (`gastos.js`), `productos`, `costos` y `conteos` (`productos.js`) |
 | Lee de | todo | todo |
-| Requerimientos | RF-VEN-01, 02, 03, 05, 06 (su parte de la ola 1), 07, 08 y 12, RF-REV-01, 02 y 03, RF-DAT-01, RF-CAJ-06, RF-CAT-04, RF-CAT-10, RF-REP-01, 02, 04, 05, 06, 07, 08 y 09, RF-TRI-03, 07 y 08 | RF-REG-01 y 02, RF-CAJ-01 a 04, 07, 08, 09 y 10, RF-CAT-01, 02, 05, 08, 09 y 11, RF-NEG-05 (el equipo) |
+| Requerimientos | RF-VEN-01, 02, 03, 05, 06 (su parte de la ola 1), 07, 08, 11 (su parte) y 12, RF-REV-01, 02 y 03, RF-DAT-01, RF-CAJ-06, RF-CAT-04, RF-CAT-10, RF-REP-01, 02, 04, 05, 06, 07, 08 y 09, RF-TRI-03, 07 y 08 | RF-REG-01 y 02, RF-CAJ-01 a 04, 07, 08, 09 y 10, RF-CAT-01, 02, 05, 08, 09 y 11, RF-NEG-05 (el equipo), RF-TRI-02 (el régimen del negocio) |
 | Pruebas | `pruebas/inicio.prueba.js`, `pdv.prueba.js`, `ventas.prueba.js`, `ledeben.prueba.js`, `reportes.prueba.js` | `pruebas/ajustes.prueba.js` (con el registro), `caja.prueba.js`, `gastos.prueba.js`, `productos.prueba.js` |
 | Puertos | servidor 8141 a 8145, Chrome 9441 a 9445 | servidor 8151 a 8154, Chrome 9451 a 9454 |
 
@@ -245,8 +270,9 @@ segunda tanda, como dice la lista de arriba.
 
 Con todo apagado de fábrica, cada pantalla funciona de las dos formas y
 pregunta `C.regla('...')`, nunca otra cosa. Vender pide abrir la caja solo si
-la caja está encendida y no hay una abierta. Gastos ofrece «Lo pagué con
-dinero de la caja» solo con una caja abierta. Reportes muestra lo cobrado por
+la caja está encendida y no hay una abierta. Gastos no pregunta si se pagó
+con dinero de la caja: un gasto o una compra en efectivo sale sola de la
+caja si hay una abierta (RF-CAJ-08), y si no, queda sin turno. Reportes muestra lo cobrado por
 día y por medio de cobro, con caja o sin ella. Ninguna pantalla habla de
 costo, stock, talla ni color mientras están apagados.
 
@@ -264,26 +290,31 @@ todo y cada uno escribe solo lo suyo. `pruebas/correr.mjs` lo revisa solo
 
 | Colección | Escribe | Campos |
 |---|---|---|
-| `productos` | `productos.js` | `id`, `nombre`, `precio`, `costo` (`null` si no lo anotaron o el costo está apagado), `costoDesde` (cuándo se anotó), `categoria` o `null`, `codigo` o `null`, `variantes` (`null`, o `[{ id, talla, color, codigo }]` si nació con la talla y el color encendidos), `estado` |
+| `productos` | `productos.js` | `id`, `nombre`, `precio`, `categoria` o `null`, `codigo` o `null`, `nivel` (`sin`, `talla`, `color` o `talla-color`, RF-CAT-01; se cambia después), `variantes` (`[]` o `[{ id, talla, color, codigo }]`), `estado` |
+| `costos` | `productos.js` | `id`, `producto`, `variante` o `null`, `costo` (por unidad, en diezmilésimas), `desde`, `motivo`, `venta` y `linea` (si completa el costo de una línea ya vendida, o `null`), `por`, `estado`. Una corrección es una fila nueva: la historia queda (RF-CAT-09) |
 | `conteos` | `productos.js` | `id`, `producto`, `variante` o `null`, `cantidad`, `fecha`, `motivo` (`al-encender` o `ajuste`, con su texto), `por`, `estado`. El stock de una prenda es su último conteo más lo comprado y menos lo vendido después, con los reversos; nadie guarda un saldo (RNF-INT-05) |
-| `ventas` | `pdv.js` | `id`, `numero`, `fecha`, `turno` (`null` si no lleva caja), `lineas` (`producto`, `variante`, `nombre`, `talla`, `color`, `cantidad`, `precio`, `descuento` en céntimos ya repartido, `costo` o `null`), `descuento` (`null`, o `{ tipo: 'soles' o 'porcentaje', valor, alcance: 'linea' o 'venta' }`), `total`, `cobros` (`medio`, `nombre`, `caeEn`, `monto`), `recibido` y `vuelto` (del medio que da vuelto), `cliente` o `null`, `porCobrar` (céntimos), `fechaPago` o `null`, `atendio`, `cobro`, `por`, `estado` |
+| `ventas` | `pdv.js` | `id`, `numero`, `fecha`, `turno` (`null` si no lleva caja), `lineas` (`producto`, `variante`, `nombre`, `talla`, `color`, `cantidad`, `precio`, `descuento` en céntimos ya repartido, `costo` por unidad en diezmilésimas o `null`), `descuento` (`null`, o `{ tipo: 'soles' o 'porcentaje', valor, alcance: 'linea' o 'venta' }`), `total`, `cobros` (`medio`, `nombre`, `caeEn`, `monto`), `recibido` y `vuelto` (del medio que da vuelto), `cliente` o `null`, `porCobrar` (céntimos), `fechaPago` o `null`, `atendio`, `cobro`, `por`, `estado` |
 | `clientes` | `pdv.js` | `id`, `nombre`, `celular`, `por`, `estado`. Nace solo al fiar (RF-DAT-01); la venta solo lo referencia |
 | `reversos` | `ventas.js` | `id`, `venta`, `tipo` (`anulacion`, `devolucion` o `cambio`), `fecha`, `turno` (el abierto al hacerlo, o `null`), `motivo`, `devueltas` (`linea`, `cantidad`, `importe`, `costo`), `nuevas` (como las líneas de una venta), `diferencia` (céntimos: más, cobra; menos, devuelve), `movimientos` (`medio`, `nombre`, `caeEn`, `monto`, con signo), `saldoCancelado`, `por`, `estado` |
 | `pagos` | `ledeben.js` | `id`, `venta`, `cliente`, `fecha`, `turno` o `null`, `medio`, `nombre`, `caeEn`, `monto`, `por`, `estado` |
 | `limites` | `ledeben.js` | `id`, `cliente`, `monto` o `null`, `desde`, `por`, `estado`. Rige el último |
-| `turnos` | `caja.js` | `id`, `abierto`, `fondo`, `por` (quien la abre), `cerrado`, `cerradoPor`, `contado` (por medio), `situacion` (`abierta` o `cerrada`), `estado` |
+| `turnos` | `caja.js` | `id`, `abierto`, `fondo`, `por` (quien la abre), `cerrado`, `cerradoPor`, `contado` (por medio), `explicacion` (de la diferencia, si la hay), `situacion` (`abierta` o `cerrada`), `estado` |
 | `movimientos` | `caja.js` | `id`, `turno`, `fecha`, `tipo` (`entrada` o `salida`), `monto`, `motivo`, `por`, `estado` |
-| `gastos` | `gastos.js` | `id`, `fecha`, `categoria`, `monto`, `medio`, `nombre`, `caeEn`, `turno` (si salió de una caja abierta y su medio cae en la caja; si no, `null`), `nota`, `repetido` (el que lo recordó, o `null`), `situacion` (`registrado`, `anulado` o `descartado`, cuando se descarta un recordatorio), `motivo`, `por`, `estado` |
+| `gastos` | `gastos.js` | `id`, `fecha`, `categoria`, `monto`, `medio`, `nombre`, `caeEn`, `turno` (si salió de una caja abierta y su medio cae en la caja; si no, `null`), `nota`, `repetido` (el que lo recordó, o `null`), `ocurrencia` (el día que recordaba, o `null`: así el alquiler del 31-dic confirmado el 2-ene no da por pagado el de enero), `situacion` (`registrado`, o `descartado` si se descarta un recordatorio), `por`, `estado` |
 | `repetidos` | `gastos.js` | `id`, `categoria`, `monto`, `medio`, `cada` (hoy solo `mes`), `dia` (si el mes no lo tiene, el último día), `nota`, `desde`, `por`, `estado` |
-| `compras` | `gastos.js` | `id`, `fecha`, `proveedor` o `null`, `lineas` (`producto`, `variante`, `cantidad`, `costo`: el total del lote repartido sin perder céntimos), `total`, `medio`, `nombre`, `caeEn`, `turno`, `situacion` (`registrada` o `anulada`), `motivo`, `por`, `estado` |
+| `compras` | `gastos.js` | `id`, `fecha`, `proveedor` o `null`, `lineas` (`producto`, `variante`, `cantidad`, `costo` por unidad en diezmilésimas: con el total del lote, repartido con `C.repartir` sin perder nada), `total` (céntimos), `medio`, `nombre`, `caeEn`, `turno`, `por`, `estado` |
+| `anulaciones` | `gastos.js` | `id`, `registro` (un gasto o una compra), `fecha`, `turno` (el abierto al anular, o `null`), `motivo`, `por`, `estado`. Un gasto o una compra está anulado si tiene una anulación activa |
 | `proveedores` | `gastos.js` | `id`, `nombre`, `celular` o `null`, `estado`. Aparte de la compra, porque puede ser una persona (RNF-PRI-01) |
 | `reglas` | `ajustes.js` | `id`, `regla`, `valor`, `desde`, `por`, `estado`. Cada cambio es una fila nueva con su fecha: la que rige es la última, y lo anterior conserva la suya (RF-REG-01). Las reglas de hoy, con su valor de fábrica, están en `D.reglas` |
 | `medios` | `ajustes.js` | `id`, `nombre` (no se repite, sin contar mayúsculas, tildes ni espacios), `caeEn` (`caja`, `cuenta` o `aplicativo`), `permiteApagar` (`false` solo en el efectivo), `permiteVuelto` (`true` solo en el efectivo), `requiereOperacion` y `porConfirmarDesde` (en la ola 1, siempre `false` y `null`), `orden` (no se repite; uno nuevo entra al final), `desde`, `por`, `estado` (`activo`: sale al cobrar; `inactivo`: no sale; uno ya usado no pasa a `eliminado`) |
 | `categorias` | `ajustes.js` | `id`, `nombre` (no se repite), `deFabrica`, `orden`, `desde`, `por`, `estado`. Las de fábrica salen de la plantilla del rubro (`D.categoriasGasto`) |
 | `personas` | `ajustes.js` | `id`, `nombre`, `rol` (un id de `D.roles`), `desde`, `por`, `estado`. La dueña nace con el negocio |
+| `negocio` | `ajustes.js` | `id`, `nombre`, `regimen` (un id de `D.regimenes`), `categoria` (del régimen simple, o `null`), `desde`, `por`, `estado`. Rige la última fila (RF-TRI-02); el medidor y la guía la leen |
 
 - Los montos son **céntimos enteros** (S/ 12.50 es `1250`). Nunca decimales.
-  Un porcentaje se redondea con `C.porcentaje` y un total se reparte con
+  El costo por unidad va en **diezmilésimas** enteras (S/ 15.0000 es
+  `150000`), porque repartir un lote pide cuatro decimales (RF-CAT-09,
+  RNF-INT-03). Un porcentaje se redondea con `C.porcentaje` y un total se reparte con
   `C.repartir`, que no pierde céntimos y da el resto a la primera parte
   (RF-CAT-09, RNF-INT-03).
 - Las fechas son milisegundos. «Ahora» sale siempre de `C.ahora()`, nunca de
@@ -302,9 +333,11 @@ todo y cada uno escribe solo lo suyo. `pruebas/correr.mjs` lo revisa solo
   canceló un reverso. Nadie lo guarda: lo da `C.saldoDe(venta)`. Un pago cae
   en el turno abierto al cobrarlo, y cuenta en lo cobrado del día en que se
   cobra (RF-VEN-07).
-- **Un gasto o una compra se anula** cambiando su `situacion` solo si no salió
-  de una caja o si su turno sigue abierto. Si su turno ya cerró, la corrección
-  es una entrada de dinero con motivo en el turno abierto (RF-CAJ-04).
+- **Un gasto o una compra se anula** con su propia fila en `anulaciones`, que
+  no toca el registro: deja de restar en todo (lo que le quedó, el mes, lo
+  gastado por categoría, el medidor y el stock) desde el día en que se anula,
+  y si salió de una caja, su dinero vuelve al turno abierto al anular, nunca
+  a uno cerrado (RF-CAJ-04, RF-CAJ-08, RF-CAJ-10).
 - Cada fila dice **quién la hizo** (`por`): la persona elegida en la barra de
   arriba (`C.persona()`).
 - La venta guarda el nombre, el precio y, con el costo encendido, el costo de
@@ -317,14 +350,18 @@ todo y cada uno escribe solo lo suyo. `pruebas/correr.mjs` lo revisa solo
   su dinero, lo de antes no cambia (RF-CAJ-01, RNF-CFG-02).
 - **Los medios, las categorías y las reglas de fábrica** son datos del país y
   del rubro en `datos.js`, y los crean el primer arranque y «Empezar de cero»,
-  no solo los datos de ejemplo. El efectivo viene de ahí: `ajustes.js` nunca
+  no solo los datos de ejemplo. Esa carga, y la de los datos de ejemplo, es la
+  única excepción a «un solo dueño que escribe»: la hace `C.sembrar()`, del
+  núcleo, solo en esos dos momentos, y `D.duenos` la declara a la vista para
+  que la revisión no la cuente. El efectivo viene de ahí: `ajustes.js` nunca
   escribe su `permiteApagar`, su `permiteVuelto` ni su `caeEn`. Ninguna
   pantalla pregunta por el id `efectivo`, por el id de un rol ni por el de un
   régimen.
 
-(Cambio del 11-dic-2026: entran `conteos`, `clientes`, `pagos`, `limites`,
-`repetidos`, `compras`, `proveedores`, `categorias` y `personas`; las compras
-salen de `gastos`; la venta suma el descuento, el fiado, la variante y quién
+(Cambio del 11-dic-2026: entran `costos`, `conteos`, `clientes`, `pagos`,
+`limites`, `repetidos`, `compras`, `anulaciones`, `proveedores`,
+`categorias`, `personas` y `negocio`; las compras salen de `gastos`; el costo
+sale del producto; anular un gasto deja de cambiar su fila; la venta suma el descuento, el fiado, la variante y quién
 atendió y cobró; el reverso suma la devolución parcial y el cambio. Cambio
 del 10-dic-2026, a propuesta del lado A: antes, anular cambiaba la venta, que
 tenía dos archivos que la escribían, y las filas no guardaban quién las hizo
@@ -339,15 +376,15 @@ Todo lo que puede variar por país, rubro, plan o negocio, nunca en un módulo:
 
 | Dato | Qué es |
 |---|---|
-| `D.reglas` | Las reglas de RF-REG-01 que usa la maqueta, con su valor de fábrica y el interruptor del que dependen: `llevar-caja`, `controlar-stock`, `llevar-costo` y `usar-talla-color`, los cuatro en `false`; `limite-saldo` (apagado), `meta-mes` (sin meta), `mas-vendido` (10 prendas), `sin-vender` (30 días), `medidor-aviso` (80 %), `medidor-quien` (solo la dueña), `se-acaba` (2 o menos, con el stock), `tolerancia-caja` (S/ 0.50, con la caja) y lo que ve el vendedor (costo, meta y lo que le deben: no) |
+| `D.reglas` | Las reglas de RF-REG-01 que usa la maqueta, con su valor de fábrica y el interruptor del que dependen: `llevar-caja`, `controlar-stock`, `llevar-costo` y `usar-talla-color`, los cuatro en `false`; `limite-saldo` (apagado), `meta-mes` (sin meta), `mas-vendido` (10 prendas), `sin-vender` (30 días), `medidor-aviso` (80 %), `medidor-quien` (solo la dueña), `se-acaba` (2 o menos, con el stock), `tolerancia-caja` (S/ 0.50, con la caja), `venta-sin-stock` (se registra con aviso, con el stock) y lo que ve el vendedor (costo y ganancia, meta, lo que le deben y lo esperado antes de contar la caja: no) |
 | `D.preguntas` | Las cuatro preguntas del registro, con su texto y la regla que encienden |
-| `D.roles` | Dueña y vendedor o cajero, con sus permisos de RF-NEG-05. El encargado y el contador no entran en la maqueta |
+| `D.roles` | Dueña y vendedor o cajero, con sus permisos de RF-NEG-05. Un permiso que decide el panel dice su regla (`{ segun: 'vendedor-ve-costo' }`). El encargado y el contador no entran en la maqueta |
 | `D.medios` | Efectivo, Yape y Plin, sin número de operación |
 | `D.categoriasGasto` | Alquiler, luz y agua, internet y teléfono, pasajes, bolsas y empaques, sueldos y otros |
 | `D.ejes` | Las tallas y los colores de fábrica de la plantilla de ropa y calzado |
 | `D.regimenSimple` | Las categorías del Nuevo RUS con su tope, su cuota y su fecha, marcadas «Lo revisa un contador» |
 | `D.guiaRuc` | Los pasos y los requisitos para sacar el RUC, con su fecha |
-| `D.menu`, `D.listas`, `D.duenos` | El menú con el permiso que pide cada fila, las pantallas que son tablas y quién escribe cada colección |
+| `D.menu`, `D.listas`, `D.duenos` | El menú, con el permiso y la regla que pide cada fila y su nombre cuando la persona solo ve lo suyo; las pantallas que son tablas; y quién escribe cada colección, con la siembra a la vista |
 | `D.zonaHoraria`, el inicio de la semana y la forma de la fecha | Del país |
 | `D.ejemplo` | La semilla y las respuestas del negocio de ejemplo |
 
@@ -357,23 +394,25 @@ Todo lo que puede variar por país, rubro, plan o negocio, nunca en un módulo:
 |---|---|
 | Leer y escribir | `C.lista(col)`, `C.buscar(col, id)`, `C.guardar(col, fila)`, `C.nuevoId(col)`, `C.siguienteNumero(col)` |
 | Quién la usa | `C.persona()`: la elegida en la barra de arriba. `C.puede('permiso')`: lo dice su rol en `D.roles` y, si es «según la regla», la regla que rige. Ninguna pantalla pregunta por el rol |
-| Lo encendido | `C.regla('id')`: la que rige hoy, o la que regía en un momento (`C.regla('id', ms)`). El menú esconde la Caja si está apagada y cada fila que la persona no puede usar |
+| Lo encendido | `C.regla('id')`: la que rige hoy, o la que regía en un momento (`C.regla('id', ms)`). Ninguna pantalla nombra a otra: cada fila de `D.menu` dice la regla y el permiso que pide, y el menú la muestra o la esconde con esos datos |
 | La caja, para todos | `C.turnoAbierto()`, `C.ventasDelTurno(id)`, `C.reversosDelTurno(id)`, `C.pagosDelTurno(id)`, `C.gastosDelTurno(id)` (gastos y compras), `C.esperadoEnCaja(id)`: el fondo, más lo cobrado que cae en la caja (ventas, pagos de lo fiado y diferencias de los cambios), menos lo devuelto, lo gastado y lo comprado desde la caja, más las entradas y menos las salidas |
-| Las ventas, para todos | `C.reversosDe(idVenta)`, `C.anulada(idVenta)`, `C.saldoDe(idVenta)`, `C.leDeben()`: los clientes con saldo y cuánto |
-| Lo que vende, para todos | `C.costoVigente(producto)`: el último costo anotado, en el producto o en una compra. `C.stock(producto, variante)`: el último conteo más lo comprado y menos lo vendido después, con los reversos; `null` si no se contó desde que se encendió |
+| Las ventas, para todos | `C.reversosDe(idVenta)`, `C.anulada(idVenta)`, `C.saldoDe(idVenta)`, `C.leDeben()`: los clientes con saldo y cuánto. `C.porResolver()`: el fiado vencido y las ventas sin stock |
+| Gastos y compras, para todos | `C.anuladoGasto(id)`: si tiene una anulación activa |
+| Lo que vende, para todos | `C.costoVigente(producto, variante)`: el último costo anotado, en `costos` o en una compra. `C.costoDeLinea(venta, linea)`: el congelado o, si no tenía, el que la completó. `C.stock(producto, variante)`: el último conteo más lo comprado y menos lo vendido después, con los reversos; `null` si no se contó desde que se encendió |
 | Las cifras, para todos | `C.cobrado(desde, hasta, persona)`, por medio de cobro. `C.quedo(dia, persona)`: lo que le quedó por medio de cobro y lo que quedó por cobrar (RF-REP-07). `C.ganancia(desde, hasta)`: la cifra y cuántas prendas no tienen costo (RF-REP-06, RF-REP-09). Las usan el inicio, Reportes y el cierre de la caja |
 | Plan y régimen | `C.tiene('funcion')`, `C.negocio()` |
 | Medios de cobro | `C.medios()`: los prendidos, en su orden, solo para cobrar. `C.medio(id)` y `C.mediosTodos()`: cualquiera, también uno apagado. Lo ya cobrado (el cierre de la caja, los reportes, lo que le quedó y la devolución) recorre lo guardado en cada cobro, o `C.mediosTodos()`, nunca `C.medios()`. Ninguna pantalla pregunta `si el medio es efectivo`: lo que suma a la caja se pregunta por `caeEn`, el vuelto por `permiteVuelto` y si se puede apagar por `permiteApagar` |
-| Importes | `C.porcentaje(centimos, porcentaje)`, `C.repartir(total, partes)` |
-| Conexión | `C.enLinea()`: la maqueta la simula con «Sin internet» en la barra de arriba. Anular, devolver y cambiar la piden; vender no |
+| Importes | `C.porcentaje(centimos, porcentaje)`, `C.repartir(total, partes)`: en céntimos o en diezmilésimas, lo que reciba |
+| Conexión | `C.enLinea()`: la maqueta la simula con «Sin internet» en la barra de arriba. La piden anular, devolver y cambiar (RF-REV-01), y con el stock encendido, anotar una compra y ajustar el stock (RF-CAT-09, RF-VEN-10). Vender, anotar un gasto y una compra sin stock no la piden |
 | Fechas | `C.ahora()`, `C.inicioDelDia(ms)`, `C.inicioDeSemana(ms)`, `C.inicioDelMes(ms)`, con la zona horaria (`D.zonaHoraria`), el día en que empieza la semana y la forma de la fecha del país, que están en `datos.js`. El día se cuenta con `Intl.DateTimeFormat(…, { timeZone })`, nunca con `setHours`, `getDate()` ni restando 86 400 000 ms. Los datos de ejemplo arman cada momento con `C.haceDias(n, 'hh:mm')`, a esa hora del país |
-| Pantallas | `C.ruta(id, { titulo, dibujar })`, `C.ir('#ruta')`, `C.alCambiar(fn)`. El menú es un dato (`D.menu`): `nucleo.js` lo dibuja, esconde la Caja si está apagada y lo que la persona no puede; los módulos solo registran sus rutas |
+| Pantallas | `C.ruta(id, { titulo, dibujar })`, `C.ir('#ruta')`, `C.alCambiar(fn)`. El menú es un dato (`D.menu`): `nucleo.js` lo dibuja y muestra cada fila según la regla y el permiso que ella misma declara; los módulos solo registran sus rutas |
 | Piezas de pantalla | `C.modal(...)`, `C.confirmar(...)`, `C.avisar(texto)`, `C.vacio(...)`, `C.icono(nombre)`, `C.cifra(...)`, `C.avance(texto, parte, total)` (la meta y el medidor: el texto primero y la barra después, EX-21), `C.pestanas(grupo, opciones, elegida)`, `C.pildoras(...)`, `C.barras(...)`, `C.interruptor(...)` (Ajustes) y `C.tabla({ nombre, columnas, filas, pie, vacio })`, la única forma de dibujar una lista de registros (EX-29) |
 | Formato | `C.soles(centimos)`, `C.aCentimos(texto)`, `C.fecha(ms)`: «Hoy», «Ayer» o 08/12/2026, solo en tablas y fichas (EX-19). `C.fechaCompleta(ms)`: siempre 08/12/2026, para los campos y las frases con fecha, que tienen una clave para hoy y otra para los demás días. `C.hora(ms)`, `C.esc(texto)`. Ninguna pantalla arma una fecha por su cuenta |
 
 (Cambio del 11-dic-2026: entran `C.persona`, `C.puede`, `C.regla` con su
 momento, `C.pagosDelTurno`, `C.reversosDe` en lugar de `C.reversoDe`,
-`C.anulada`, `C.saldoDe`, `C.leDeben`, `C.costoVigente`, `C.stock`,
+`C.anulada`, `C.saldoDe`, `C.leDeben`, `C.porResolver`, `C.anuladoGasto`,
+`C.costoVigente`, `C.costoDeLinea`, `C.stock`, `C.sembrar`,
 `C.cobrado`, `C.quedo`, `C.ganancia`, `C.porcentaje`, `C.repartir`,
 `C.enLinea`, `C.avance` y `C.interruptor`.)
 
@@ -384,7 +423,8 @@ Los medios de cobro, las categorías, los interruptores y el equipo de Ajustes
 no: son listas cortas de filas con su botón. Las pantallas que son tablas
 están en `D.listas`, en `datos.js` (`#ventas`, `#le-deben`, las tres pestañas
 de `#gastos`, `#productos`, `#caja` y las cuatro pestañas de `#reportes`); no
-las declara cada módulo.
+las declara cada módulo. La revisión abre solo las que el menú muestra con lo
+que está encendido: con la caja apagada, `#caja` no se abre.
 
 `C.tabla({ nombre, columnas, filas, pie, vacio })`:
 
@@ -449,7 +489,7 @@ Así nadie se sorprende con un cambio a lo que usa el otro.
 
 - **Paso 0, la base común**, en una solicitud propia unida a `main` antes de
   partir: los archivos comunes, los nueve módulos de relleno y los datos de
-  ejemplo de las diecisiete colecciones, con todo apagado de fábrica, el
+  ejemplo de las veinte colecciones, con todo apagado de fábrica, el
   ejemplo con el costo encendido y los tres medios de fábrica. La arma una
   sesión de Claude que sigue este contrato tal cual, y la revisan la Persona
   A y la Persona B antes de unirla. Con los datos de ejemplo cada persona
@@ -509,8 +549,10 @@ que seguir siendo el día del país, no el del aparato. También falla:
   efectivo;
 - si, con los cuatro interruptores apagados, alguna pantalla dice «caja»,
   «stock», «costo», «ganancia», «talla» o «color», salvo Ajustes y el
-  registro, que los ofrecen, y la tarjeta de El mes que explica cómo
-  encender el costo para ver la ganancia (RF-REP-09).
+  registro, que los ofrecen, la tarjeta de El mes que explica cómo
+  encender el costo para ver la ganancia (RF-REP-09), y un producto que ya
+  tenía variantes (RF-REG-02);
+- si un módulo escribe una colección que no es suya fuera de `C.sembrar()`.
 
 ## Los recorridos que se prueban juntos
 
@@ -528,7 +570,9 @@ Cuando los módulos están, se recorren de punta a punta
 3. **El día con caja.** Encender la caja en Ajustes, abrirla con S/ 100,
    vender en efectivo y por Yape, cobrar un pago de lo fiado en efectivo,
    cerrar la caja: lo esperado cuadra al céntimo, por medio de cobro, y la
-   ganancia del día sale después de lo contado. Con la caja abierta, Ajustes
+   ganancia del día sale después de lo contado. Un gasto de S/ 20 en
+   efectivo baja lo esperado sin preguntar; anulado después del cierre, sus
+   S/ 20 vuelven al turno abierto y el cierre de antes no cambia. Con la caja abierta, Ajustes
    no deja apagarla y pide cerrarla primero. Al apagarla, las ventas de antes
    conservan su turno.
 4. **Descuento** (RF-VEN-03). Un polo de S/ 35 con S/ 5 de descuento cobra
@@ -550,24 +594,36 @@ Cuando los módulos están, se recorren de punta a punta
    aparece ese día en el inicio, se confirma por S/ 650 y el mes siguiente
    recuerda S/ 600. Una compra de 30 polos por S/ 450 en efectivo resta S/ 450
    de lo que le quedó, no resta en la ganancia del mes y, con el costo
-   encendido, deja el costo del polo en S/ 15.00 para la venta siguiente.
+   encendido, deja el costo del polo en S/ 15.0000 para la venta siguiente.
+   Un lote de S/ 100 entre 3 prendas da 33.3334, 33.3333 y 33.3333. Anulada,
+   la compra deja de restar. Con el stock encendido y «Sin internet», anotar
+   una compra pide conexión.
 8. **La ganancia** (RF-REP-06, RF-REP-09). Tres polos de costo S/ 15 a S/ 35
    y un pantalón de costo S/ 40 a S/ 70: hoy ganó S/ 90.00, aunque hoy se
-   anote el alquiler. Un producto sin costo deja la ganancia incompleta. Con
+   anote el alquiler. Un producto sin costo deja la ganancia incompleta;
+   al completar su costo en Productos, deja de serlo y la venta no cambia. Con
    el costo apagado, El mes muestra lo vendido y lo gastado y explica cómo
    encenderlo.
-9. **La ayudante.** Rosa, vendedora, vende y anota un gasto. Ve solo sus
-   ventas y lo suyo del día; no ve Ajustes, Le deben, compras, costo,
-   ganancia, meta ni el medidor, y el menú no se los ofrece.
+9. **La ayudante.** Rosa, vendedora, vende y anota un gasto. Su menú dice
+   «Sus ventas» y «Sus reportes», con solo lo suyo; no ve Ajustes, Le deben,
+   compras, costo, ganancia, meta ni el medidor, y el menú no se los ofrece.
+   Con el stock encendido, ve la tarjeta de lo que se acaba; con la caja
+   encendida, la abre y la cierra sin ver lo esperado. Cuando la dueña
+   cambia la regla, Rosa ve el costo.
 10. **El medidor** (RF-TRI-07, RF-TRI-08). Con S/ 3,600 vendidos en el mes,
     el inicio de la dueña dice cuánto vendió de los S/ 5,000 de la categoría
-    1 y que con RUC pagaría S/ 20 al mes, con la barra al 72 %; a S/ 4,000
-    avisa; pasados los S/ 5,000 dice qué categoría le toca, vende sin ningún
-    bloqueo y lleva a la guía del RUC.
+    1 y que con RUC pagaría S/ 20.00 al mes, con la barra al 72 %; a
+    S/ 4,000 avisa; pasados los S/ 5,000 dice qué categoría le toca, vende
+    sin ningún bloqueo y lleva a la guía del RUC. Sin compras anotadas, dice
+    que mide solo lo vendido.
 11. **Un producto nuevo.** Se crea en Productos, se vende y sale en «Lo más
     vendido». Desactivado, ya no se vende, pero la venta vieja lo sigue
-    nombrando. Con la talla y el color encendidos, el siguiente nace con sus
-    variantes y Lo más vendido lo abre por talla y color.
+    nombrando. Con la talla y el color encendidos, el siguiente nace con su
+    nivel y sus variantes, y Lo más vendido lo abre por talla y color. Al
+    apagarlos, ese producto se sigue vendiendo por talla y color.
+14. **Por resolver** (RF-VEN-11). Una venta fiada con la fecha vencida y una
+    venta sin stock salen en la tarjeta del inicio de la dueña, cada una con
+    su acción.
 12. **Medios de cobro** (RF-CAJ-01, RF-VEN-05). En Ajustes se agrega
     «Tarjeta», que cae en la cuenta, y se pone primera: sale primera al
     cobrar, se cobra con ella, los reportes la muestran y la caja no la suma;
@@ -608,7 +664,7 @@ gana un día.
 | mié 16-dic | Ventas, con devolver y cambiar, y Le deben | Gastos y compras, con los que se repiten |
 | jue 17-dic | Inicio con el medidor y la guía del RUC | Productos, con el costo y el stock |
 | vie 18-dic | Reportes, con sus cuatro pestañas | Caja, y la talla y el color |
-| lun 21-dic | Los trece recorridos juntos y sus arreglos | Lo mismo |
+| lun 21-dic | Los catorce recorridos juntos y sus arreglos | Lo mismo |
 | mar 22-dic | Recorrerla con la fundadora; escribir los requerimientos que faltan de su lado | Lo mismo |
 
 ### Con ayudantes en paralelo
@@ -658,3 +714,10 @@ archivo.
 
 - `inicio.js`: las cifras «cuánto tiene» y «cuánto debe» del inicio de la
   dueña (arriba, «Lo que falta escribir»).
+- `inicio.js`: el texto del medidor que pide RF-TRI-07 lleva tres importes
+  (lo vendido, el tope y la cuota) en una tarjeta, y EX-21 pide una cifra por
+  tarjeta. Se propone que la cuota vaya en la guía del RUC; mientras no se
+  decida, la maqueta sigue a RF-TRI-07.
+- `pdv.js`: qué dice el aviso del límite de saldo a un ayudante que no puede
+  ver lo que le deben. Se propone «Este cliente pasa su límite», sin el
+  saldo.
