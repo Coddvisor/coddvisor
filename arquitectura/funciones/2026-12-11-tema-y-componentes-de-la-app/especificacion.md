@@ -16,7 +16,8 @@ la computadora siente dos sistemas.
 Esta función da a la app su tema y los primeros componentes que necesita
 cualquier pantalla de la ola 1. Los construye a la vez para la web y para la
 app. Es la segunda función de los cimientos de la app
-(`../../propuestas/la-app-del-telefono.md`, piezas 2 y 3).
+(`../../propuestas/la-app-del-telefono.md`, piezas 2 y 3), un «Habilitador de
+la ola 1» aprobado por DR el 11-dic-2026.
 
 ## Quién lo usa
 
@@ -32,10 +33,14 @@ Ejemplo: alguien arma la pantalla de Gastos, que lleva una tabla, un botón y
 un aviso de «sin internet».
 
 1. **El tema de la app.** Los colores, las medidas, las letras y los
-   movimientos salen de la misma fuente que los de la web, en claro y en
-   oscuro (EX-17). El modo oscuro sigue al teléfono. Los tres tamaños de las
-   esquinas se pueden cambiar con la app abierta. La letra va dentro de la
-   app, así que se ve igual sin internet.
+   movimientos salen de la misma fuente que los de la web (EX-17).
+   - **Claro de fábrica.** La persona elige oscuro o «como el teléfono», y su
+     elección es un dato suyo (EX-18). La pantalla para elegirlo llega con
+     Ajustes, en la ola 1; aquí el tema sabe mostrarse de las tres formas.
+   - **Las esquinas las elige el negocio**, entre suave (la de fábrica), recta
+     y redonda, nunca un número (EX-17). La app las cambia sin cerrarse.
+   - **La letra va dentro de la app**, así que se ve igual sin internet.
+   - Nada lleva sombra en reposo (EX-17).
 2. **Las recetas, de verdad compartidas.** Hoy la descripción común de cada
    componente trae cosas que solo sirven en la web, como lo que pasa al pasar
    el mouse. La parte común queda solo con lo que vale en los dos, y cada lado
@@ -44,24 +49,31 @@ un aviso de «sin internet».
 3. **Los primeros componentes, a la vez en la web y en la app:**
    - el botón, con 48 por 48 como mínimo en lo principal (EX-18);
    - el campo de texto, con su etiqueta y su error;
-   - el Marco, con la barra de abajo que siempre marca dónde está la persona
-     (EX-26);
+   - el Marco, con la barra de abajo que siempre marca una pestaña, o «Más», y
+     solo una; lo que ocupa toda la pantalla, como la caja del punto de venta,
+     va sin la barra (EX-26);
    - los cuatro estados de una pantalla: vacía, cargando, con un error y sin
      internet;
-   - la tabla: en el celular es la misma tabla que en la computadora, con la
-     primera columna y la del importe fijas (EX-29).
+   - la tabla (EX-29). En el celular es la misma tabla que en la computadora,
+     con las mismas columnas. La primera columna queda fija, mide a lo más el
+     40 % del ancho y su texto baja a un segundo renglón; la del importe
+     principal queda fija a la derecha, y las demás corren hacia el lado. Los
+     importes van a la derecha, el total al pie, y tocar una fila abre su
+     registro. Trae las filas por partes y dibuja solo las que se ven.
 4. **La misma lista en los dos lados.** Todo componente de la app existe en
    la web, con el mismo nombre y las mismas opciones. Si alguien agrega uno en
    un solo lado, una prueba lo dice, con la lista de lo que falta.
 5. **Se lee y se toca sin esfuerzo.** Cada componente cumple el contraste de
    WCAG 2.2 AA en claro y en oscuro, responde al tamaño de letra máximo del
    teléfono y respeta «reducir movimiento» (EX-18).
+6. **Cada componente se puede ver solo**, en claro y en oscuro, sin armar una
+   pantalla. Cómo se ve (el catálogo visual) lo decide el plan.
 
 ## Lo que cumple
 
 - EX-17: los colores, las letras, los espacios y los movimientos son medidas
-  de una sola fuente.
-- EX-18: se lee y se toca sin esfuerzo.
+  de una sola fuente, y el negocio elige sus esquinas de una lista.
+- EX-18: se lee y se toca sin esfuerzo, claro de fábrica y oscuro disponible.
 - EX-26: el menú siempre marca dónde está la persona, también en el celular.
 - EX-29: una lista de registros es una tabla, también en el celular.
 
@@ -70,28 +82,41 @@ un aviso de «sin internet».
 - La tarjeta con una cifra (EX-21) y las píldoras (RF-REP-04). Nacen con
   Inicio y Reportes, en la ola 1, a la vez en la web y en la app.
 - El color propio de cada negocio. Es otra pieza, con su propia función.
+- La pantalla donde la persona elige claro u oscuro: llega con Ajustes.
 - Cualquier pantalla de la ola 1.
-- Medir la tabla en el aparato de referencia (EX-20): llega cuando se compre.
+- Medir la tabla en el aparato de referencia (EX-20): la prueba T6 lo hace
+  cuando se compre.
 
 ## Terminado cuando
 
 - Cada medida del tema de la app existe en claro y en oscuro y es igual a la
   de la web. Una prueba lo comprueba.
-- Talento pasa todas sus pruebas y se ve igual que antes de separar las
-  recetas, con sus capturas comparadas.
+- La app abre en claro de fábrica, y se ve en oscuro cuando la persona lo
+  elige o cuando eligió «como el teléfono» y el teléfono está en oscuro.
+- Cambiar las esquinas del negocio a recta o a redonda cambia la app sin
+  cerrarla.
+- Talento pasa todas sus pruebas, y sus pantallas principales se ven igual que
+  antes de separar las recetas, comparando sus capturas.
 - Los cinco componentes existen en la web y en la app, con el mismo nombre y
   las mismas opciones, y la prueba de la misma lista pasa.
 - Cada componente se ve en claro y en oscuro a 375 píxeles en el teléfono,
   pasa el contraste AA y funciona con la letra al máximo.
-- Una tabla de 200 filas baja sin trabarse en un emulador de Android.
+- Una tabla con 5,000 filas trae solo una parte y dibuja solo las que se ven.
+- El Marco sin barra existe, y con barra siempre hay una pestaña marcada.
 - La pantalla de muestra de `2026-12-11-la-app-arranca` usa estos componentes
   y ninguno propio.
 
 ## Dudas
 
-- [NECESITA ACLARACIÓN: ¿Con qué se arma el campo de texto? Lo decide la prueba de los formularios (T4): un componente por tipo de campo para la web y la app.]
-- [NECESITA ACLARACIÓN: ¿La tabla rinde en un Android de gama baja? La prueba T6 lo mide en el aparato de referencia, que falta comprar.]
-- [NECESITA ACLARACIÓN: ¿Cómo se ven los componentes de la app uno por uno, si la prueba del catálogo visual con la app (T9) falla? Según D4, el catálogo empieza solo con la web.]
-- [NECESITA ACLARACIÓN: ¿Un administrador aprueba los cimientos de la app como «Habilitadores de la ola 1» (decisión 1 de la propuesta)?]
+Ninguna.
 
 ## Aclaraciones
+
+- ¿Un administrador aprueba los cimientos de la app como «Habilitadores de la ola 1»? Sí: DR la aprueba como administrador del repositorio. DR, 2026-12-11.
+- ¿Con qué se arma el campo de texto (T4)? Es del cómo: el plan empieza por la prueba T4. DR, 2026-12-11.
+- ¿Cómo se ven los componentes de la app uno por uno si T9 falla? Es del cómo: el plan empieza por T9 y, si falla, elige otra forma de ver cada componente solo. DR, 2026-12-11.
+- ¿La tabla rinde en un Android de gama baja (T6)? Se mide en T6, fuera de esta función, cuando se compre el aparato de referencia. Aquí, la tabla trae por partes y dibuja solo lo que se ve. DR, 2026-12-11.
+- ¿El modo oscuro sigue al teléfono? No: claro de fábrica, y la persona elige oscuro o «como el teléfono», como dice EX-18. DR, 2026-12-11.
+- ¿Quién cambia las esquinas? El negocio, entre suave, recta y redonda (EX-17). DR, 2026-12-11.
+- ¿Qué pasa con lo que ocupa toda la pantalla, como la caja? El Marco tiene una forma sin barra (EX-26). DR, 2026-12-11.
+- ¿Cómo es la tabla en el celular? Como dice EX-29: las mismas columnas, la primera y la del importe fijas, los importes a la derecha, el total al pie y tocar una fila abre su registro. DR, 2026-12-11.

@@ -92,10 +92,10 @@ mueven aquí: se propone que la fundadora decida (abajo, decisión 3).
 | Pieza | Qué trae | Tema o regla | Espera a |
 |---|---|---|---|
 | 1. La carpeta de la app | `aplicaciones/movil` con Expo Router y Uniwind. En `turbo.json`, sus tareas `tipos`, `pruebas`, `construir` y `e2e`. Una regla de Biome, con su caso de control: solo `ui-movil`, la app y la parte de la app de `sincronizacion` importan `react-native` o `expo-*`. La regla de dependency-cruiser de las pantallas, extendida a `aplicaciones/movil/`. Una pantalla de prueba | Skill `pantalla` | La decisión de Maestro (choque 13) |
-| 2. El tema de la app | El tema de Uniwind en `paquetes/tokens`, salido de los mismos tokens que el de la web, en claro y en oscuro. React Native no tiene `data-tema` ni `data-radio`: los radios van como variables que se cambian con la app abierta. La letra Geist va dentro de la app | T5, EX-17, EX-18 | Nada |
+| 2. El tema de la app | El tema de Uniwind en `paquetes/tokens`, salido de los mismos tokens que el de la web, claro de fábrica y oscuro a elección de la persona (EX-18). React Native no tiene `data-tema` ni `data-radio`: los radios van como variables que se cambian con la app abierta. La letra Geist va dentro de la app | T5, EX-17, EX-18 | Nada |
 | 3. Los primeros componentes | Primero, sacar de `paquetes/ui-recetas` lo que es solo de la web (`hover:`, `focus-visible:`, `cursor-pointer`, `sr-only`), que hoy está en la receta común; eso toca a Talento. Después, a la vez en `ui-web` y `ui-movil`: el botón, el campo, el Marco con la barra de abajo (EX-26), los cuatro estados de una pantalla (vacía, cargando, con error y sin red) y la tabla (EX-29). La prueba de paridad dice que todo lo de `ui-movil` está en `ui-web`, con la lista de lo que falta | Skill `sistema-de-diseno`; T4, T6, T9 y D4 | 1, 2, T4, T6 y T9 |
 | 4. Las pruebas en el teléfono | jest-expo para los componentes y Maestro para los flujos. El informe por ola exige un archivo en `.resultados/` por cada paquete con la tarea `pruebas` o `e2e` (`herramientas/requerimientos.mjs`, líneas 83 a 91), y hoy solo lo dejan Vitest y Playwright. Vienen con esta pieza un reporter para jest-expo y un conversor para Maestro, y `../requerimientos/LEEME.md` los suma a quienes escriben allí | RNF-POR-03 | 1 |
-| 5. Los formatos | El formateador del importe vive hoy en `aplicaciones/talento/src/formato.ts`, y una aplicación no importa otra. Pasa a un paquete compartido (`paquetes/paises/pe` o `paquetes/textos`). Maestro lo prueba en Android y en iPhone, porque jest-expo corre en Node y no en Hermes: importes de cuatro decimales, «Hoy» y «Ayer» al cruzar la medianoche de Lima, la raya «—», y un segundo país de prueba para que nada quede fijo en el Perú | T7, EX-19, `03-nada-fijo-en-el-codigo.md` | 1 y 4 |
+| 5. Los formatos | El formateador del importe vive hoy en `aplicaciones/talento/src/formato.ts`, y una aplicación no importa otra. Pasa a un paquete compartido (`paquetes/paises/pe` o `paquetes/textos`). Maestro lo prueba en Android y en iPhone, porque jest-expo corre en Node y no en Hermes: importes de cuatro decimales redondeados desde la mitad hacia arriba al mostrarse, «Hoy» y «Ayer» al cruzar la medianoche de Lima, la raya «—», y Chile como segundo país de prueba, para que nada quede fijo en el Perú | T7, EX-19, `03-nada-fijo-en-el-codigo.md` | 1 y 4 |
 | 6. La sincronización en la app | `paquetes/sincronizacion`, con una entrada para la app y otra para la web, el conector que sube lo hecho sin red a la ruta de cada módulo, y la ruta que entrega el token de PowerSync. T2 decide dónde vive el esquema local de cada módulo: un paquete no importa módulos (`.dependency-cruiser.cjs`), y la app no importa la `base/` de un módulo (skill `modulo`) | Skill `sin-conexion` | T2 y HAB-03 |
 
 **Lo que ya se sabe para la pieza 1** (registro de npm, 11-dic-2026):
@@ -135,7 +135,8 @@ Lo que dicen sobre tiempos y costos de GitHub se confirma al especificar.
    en GitHub en un trabajo aparte con un emulador de Android.** El trabajo
    compila la app, corre Maestro y sube sus resultados; la verificación lo
    espera. Corre solo cuando la app cambió, y guarda lo nativo ya compilado.
-   El simulador de iPhone corre en macOS antes de cerrar cada ola.
+   El simulador de iPhone corre en GitHub, en macOS, cuando alguien lo pide
+   y antes de cerrar cada ola.
    - Gana: el informe por ola ve los flujos de la app sin que nadie se
      acuerde de correrlos.
    - Paga: una solicitud que cambia la app espera más. `cimientos.yml` hoy
@@ -270,7 +271,9 @@ cambio va en su propia solicitud.
 ## Lo que decide un administrador
 
 1. **Aprobar los cimientos como «Habilitadores de la ola 1»** y adelantar
-   HAB-02. Cambia `07`. Se recomienda que sí.
+   HAB-02. Cambia `07`. **Aprobada por DR, como administrador del
+   repositorio, el 11-dic-2026**, al aclarar las tres especificaciones de los
+   cimientos (`../funciones/2026-12-11-*`).
 2. **Cómo corre Maestro en GitHub.** Se recomienda la opción 1.
 3. **Dónde quedan la clave de caja y vincular un aparato.** Hoy son de la
    ola 0, y la ola 0 no cierra sin una caja donde probarlos. Sacarlos de una

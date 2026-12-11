@@ -16,7 +16,12 @@ sirve.
 
 Esta función arma esa pieza con lo que ya existe, el negocio y su local, para
 probarla aislada antes de la ola 1. Es la tercera función de los cimientos de
-la app (`../../propuestas/la-app-del-telefono.md`, pieza 6).
+la app (`../../propuestas/la-app-del-telefono.md`, pieza 6), un «Habilitador de
+la ola 1» aprobado por DR el 11-dic-2026.
+
+**Necesita antes** la forma de lo que sube sin red, su versión y las reglas
+para aceptarlo, revisarlo o rechazarlo (HAB-03). HAB-03 es código del núcleo y
+se especifica aparte, antes de planear esta función.
 
 ## Quién lo usa
 
@@ -37,24 +42,38 @@ prueba, A y B.
 2. **Funciona sin red.** Con el teléfono en modo avión, la app abre y muestra
    el negocio y su local con lo último que bajó.
 3. **Sube una sola vez, en orden.** Lo que se hizo sin red espera en el
-   teléfono, en el orden en que se hizo. Cuando vuelve la señal, primero sube
-   lo del teléfono y después recibe lo nuevo. Si algo sube dos veces, el
-   servidor lo guarda una sola vez.
+   teléfono, en el orden en que se hizo, sin depender del reloj del teléfono.
+   Cuando vuelve la señal, primero sube lo del teléfono y después recibe lo
+   nuevo. Si algo sube dos veces, el servidor lo guarda una sola vez. Si dos
+   teléfonos suben a la vez, decide el servidor, y cada uno recibe lo que
+   quedó.
 4. **Nada se traba.** Si el servidor rechaza algo, el teléfono lo deshace, lo
-   dice en palabras y sigue subiendo lo demás.
+   dice en palabras y sigue subiendo lo demás. Qué se acepta, qué se marca
+   para revisar y qué se rechaza, también si la persona dejó de ser del
+   negocio mientras estaba sin red, lo dicen las reglas de HAB-03.
 5. **Su permiso se renueva solo.** El permiso para bajar datos dura poco, a lo
    más una hora, y el teléfono lo renueva sin que la persona lo note. Si
    vuelve la señal con el permiso vencido, primero lo renueva y después sube.
 6. **Si se cae un servicio, se sigue trabajando.** Si el servidor o el
    servicio que reparte los datos no responde, la app sigue funcionando con su
    copia y no pierde nada (RNF-DIS-03).
-7. **Mientras no exista entrar desde la app**, esta función se prueba con una
+7. **Un negocio por vez en el teléfono.** Quien está en dos negocios cambia de
+   uno a otro así: primero sube todo lo pendiente del que deja, después borra
+   su copia y baja la del otro. Sin red y con algo pendiente, la app no deja
+   cambiar y lo dice en palabras.
+8. **Lo guardado no se lee desde afuera.** La copia del teléfono va cifrada:
+   sacada del teléfono, no se puede leer. Al cerrar la sesión, la app sube lo
+   pendiente y borra su copia. Al saberse desconectado (RF-NEG-08), sube lo
+   pendiente, que el servidor guarda en «Por resolver», y borra su copia.
+9. **Mientras no exista entrar desde la app**, esta función se prueba con una
    sesión de prueba, que nunca llega a una tienda.
 
 ## Lo que cumple
 
 - RNF-SEG-01: un negocio nunca ve datos de otro, tampoco en lo que baja a la
-  app.
+  app. Esta función lo prueba con la base y el servicio en Docker. Como dice
+  `07-primer-alcance.md`, no cuenta como cumplido hasta correr en un proyecto
+  real, que autoriza un administrador.
 - RNF-DIS-03: si el servidor se cae, la app sigue sin conexión. Este
   requerimiento está propuesto: falta aprobarlo.
 
@@ -65,15 +84,17 @@ prueba, A y B.
 - Subir una venta, un gasto o cualquier operación de la ola 1: llegan con su
   pantalla. Aquí, lo que sube es una operación que existe solo en las
   pruebas.
-- La forma de lo que sube sin red, su versión y las reglas para aceptarlo,
-  revisarlo o rechazarlo (HAB-03): es código del núcleo, con su propia función.
-- Desconectar un aparato (RF-NEG-08).
+- La forma de lo que sube sin red y sus reglas (HAB-03): es su propia
+  función, antes que esta.
+- La pantalla y el flujo para desconectar un aparato (RF-NEG-08). Aquí solo se
+  cumple lo que hace la app al saberse desconectada.
 - La caja de la computadora sin internet (T16).
+- Un proyecto real en la nube: lo autoriza un administrador (HAB-06).
 
 ## Terminado cuando
 
-Con dos negocios de prueba, A y B, en un servidor de prueba armado por el mismo
-camino que producción:
+Con dos negocios de prueba, A y B, y la base y el servicio que reparte los
+datos corriendo en Docker, en GitHub, en cada solicitud que los toca:
 
 - el teléfono de A nunca recibe una fila de B;
 - con el teléfono en modo avión, la app abre y muestra el negocio y su local;
@@ -87,14 +108,25 @@ camino que producción:
   sube todo;
 - con el servicio que reparte los datos apagado, la app sigue funcionando con
   su copia;
-- todo pasa en un emulador de Android en GitHub, y una vez en un simulador de
-  iPhone.
+- al cambiar del negocio A al B, en el teléfono no queda ninguna fila de A; y
+  sin red, con algo pendiente, la app no deja cambiar;
+- la copia sacada del teléfono no se puede leer;
+- al cerrar la sesión, o al saberse desconectado, lo pendiente sube y la copia
+  se borra;
+- todo pasa en un emulador de Android en GitHub, y en el simulador de iPhone
+  del trabajo de macOS.
 
 ## Dudas
 
-- [NECESITA ACLARACIÓN: ¿El servicio que reparte los datos corre en su nube de São Paulo o en un servidor propio? La decisión P6 lo deja a la prueba T2 y al acuerdo de protección de datos del proveedor.]
-- [NECESITA ACLARACIÓN: ¿Qué forma tiene lo que sube sin red? Lo decide HAB-03, que se especifica aparte.]
-- [NECESITA ACLARACIÓN: Al cerrar la sesión o desconectar el teléfono, ¿se borra lo que bajó? Lo decide la prueba «El aparato desconectado» de la propuesta.]
-- [NECESITA ACLARACIÓN: ¿Un administrador aprueba los cimientos de la app como «Habilitadores de la ola 1» (decisión 1 de la propuesta)?]
+Ninguna.
 
 ## Aclaraciones
+
+- ¿Un administrador aprueba los cimientos de la app como «Habilitadores de la ola 1»? Sí: DR la aprueba como administrador del repositorio. DR, 2026-12-11.
+- ¿El servicio que reparte los datos corre en su nube de São Paulo o en un servidor propio (P6)? Es del cómo: el plan empieza por la prueba T2 y por el acuerdo de protección de datos del proveedor. DR, 2026-12-11.
+- ¿Qué forma tiene lo que sube sin red? La decide HAB-03, que se especifica aparte y antes de planear esta función. DR, 2026-12-11.
+- ¿Qué pasa con lo guardado al cerrar la sesión o al desconectar el teléfono? La copia va cifrada; al cerrar la sesión o al saberse desconectado, sube lo pendiente y la borra. DR, 2026-12-11.
+- ¿Qué pasa al cambiar de negocio en el mismo teléfono? Sube lo pendiente, borra la copia y baja la del otro; sin red y con algo pendiente, no deja cambiar. DR, 2026-12-11.
+- ¿Dónde se prueba? En Docker, en GitHub. La prueba en un proyecto real queda para cuando un administrador lo autorice (HAB-06). DR, 2026-12-11.
+- ¿Qué pasa si dos teléfonos suben a la vez? Decide el servidor, y cada teléfono recibe lo que quedó. DR, 2026-12-11.
+- ¿Qué pasa si la persona dejó de ser del negocio mientras estaba sin red? Lo dicen las reglas de HAB-03. DR, 2026-12-11.

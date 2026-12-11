@@ -16,7 +16,9 @@ cada arreglo cuesta en todas.
 Es la primera de las tres funciones de los cimientos de la app
 (`../../propuestas/la-app-del-telefono.md`, piezas 1, 4 y 5). Las otras dos son
 `2026-12-11-tema-y-componentes-de-la-app` y
-`2026-12-11-sincronizacion-en-la-app`.
+`2026-12-11-sincronizacion-en-la-app`. Las tres son «Habilitadores de la ola
+1»: se construyen con la ola 0 abierta (decisión 1 de la propuesta, aprobada
+por DR el 11-dic-2026).
 
 ## Quién lo usa
 
@@ -32,37 +34,49 @@ Es la primera de las tres funciones de los cimientos de la app
 Ejemplo: una persona del equipo cambia algo de la app y abre su solicitud.
 
 1. **La app abre.** En un Android 10 o superior y en un iPhone se abre una
-   pantalla de muestra, que existe solo en la versión de desarrollo y nunca
-   llega a una tienda. La pantalla muestra un importe, una fecha, «Hoy»,
-   «Ayer» y un dato que falta, para que cualquiera vea los formatos de un
-   vistazo.
+   pantalla de muestra. Existe en toda versión de la app que no va a una
+   tienda de aplicaciones, y nunca llega a una dueña. Muestra un importe, uno
+   de millones, una fecha, «Hoy», «Ayer» y un dato que falta, para que
+   cualquiera vea los formatos de un vistazo. Sus textos salen del catálogo,
+   con un espacio propio de la app (EX-19).
 2. **Los formatos son uno solo.** El importe y la fecha salen de un solo
-   lugar, compartido por la web y la app, con los decimales que dice la
-   moneda: nunca escritos a mano (PL-04). «Hoy» y «Ayer» se cuentan con el día
-   del local, no con la hora del teléfono, y un dato que falta es «—» (EX-19).
-   Hoy ese lugar es de Talento y la app no lo puede usar; pasa a ser de todos,
-   y Talento sigue viéndose igual.
-3. **Nada queda fijo en el Perú.** Los mismos formatos se prueban con un
-   segundo país, con otra moneda y otra forma de escribir los números.
+   lugar, compartido por la web y la app. Ese lugar no es el paquete de ningún
+   país: lee el país como un dato (FR-01).
+   - Los decimales los dice la moneda, nunca el código (PL-04).
+   - Al mostrar, un importe de cuatro decimales se redondea desde la mitad
+     hacia arriba: S/ 1.0050 se ve S/ 1.01 y S/ 1.0049 se ve S/ 1.00. El modo
+     de redondeo es un dato de la moneda o del país. Lo guardado no cambia.
+   - «Hoy» y «Ayer» se cuentan con el día del local, en su zona horaria. Un
+     teléfono con otra zona o con el reloj mal no los cambia.
+   - Un dato que falta se ve «—» (EX-19).
+   - Hoy el formateador es de Talento y la app no lo puede usar. Pasa a ser
+     de todos, y Talento sigue viéndose igual.
+3. **Nada queda fijo en el Perú.** Los mismos formatos se prueban con Chile,
+   que vive solo en las pruebas y nunca llega al producto. Su peso no lleva
+   decimales, escribe los miles con punto y su hora cambia en el año.
 4. **Lo del teléfono queda en su lugar.** Solo la app y los componentes del
-   teléfono usan lo que es propio del teléfono. Si una pantalla lo usa
-   directo, la revisión automática la rechaza (FR-01), y un caso de control
-   demuestra que la regla atrapa el error.
-5. **Las pruebas corren solas.** Las pruebas de la app y sus flujos en el
-   teléfono corren en cada solicitud que cambia la app. Los flujos corren en
-   GitHub en un emulador de Android, y una vez en un simulador de iPhone antes
-   de cerrar cada ola. Sus resultados llegan al informe por ola como los de la
-   web. Una solicitud que no toca la app no espera por ellas.
+   teléfono usan lo que es propio del teléfono, como pide la skill
+   `sistema-de-diseno`. Si una pantalla lo usa directo, la revisión automática
+   la rechaza, y un caso de control demuestra que la regla atrapa el error.
+5. **Las pruebas corren solas.** Las pruebas de la app corren en cada
+   solicitud que cambia la app o algo de lo que la app depende, como los
+   textos, el tema o el núcleo.
+   - Los flujos en el teléfono corren en GitHub, en un emulador de Android.
+   - En un simulador de iPhone corren en GitHub, en macOS, cuando alguien lo
+     pide y antes de cerrar cada ola.
+   - Sus resultados llegan al informe por ola como los de la web.
+   - Una solicitud que no cambia nada de eso no espera por ellas.
 6. **Nadie más tiene que instalar nada.** Quien trabaja solo en la web o en
    Talento sigue trabajando sin instalar lo que pide la app.
 
 ## Lo que cumple
 
 - EX-19: los números y las fechas no se arman a mano; «Hoy», «Ayer» y la raya
-  de lo que falta, iguales en la web y en la app.
+  de lo que falta, iguales en la web y en la app, y los textos desde el
+  catálogo.
 - PL-04: los decimales de una moneda son un dato.
-- FR-01: cada capa usa solo lo que declara; lo propio del teléfono no sale de
-  su lugar.
+- FR-01: la app usa solo el núcleo, los contratos y los módulos, y nunca el
+  paquete de un país por su nombre.
 
 No cumple todavía ningún requerimiento de la ola 1: deja todo listo para que
 cada uno se pruebe en la app (RNF-POR-03).
@@ -80,27 +94,39 @@ cada uno se pruebe en la app (RNF-POR-03).
 - Medir la velocidad en el aparato de referencia (EX-20): llega cuando se
   compre (decisión 4 de la propuesta).
 - Publicar en las tiendas de aplicaciones.
+- Cualquier dato de Chile en el producto.
 
 ## Terminado cuando
 
 - La pantalla de muestra abre en un emulador de Android y en un simulador de
   iPhone.
-- Un flujo en el teléfono ve «S/ 1,234.50», «11/12/2026», «Hoy» en la zona de
-  Lima, «Ayer» al cruzar la medianoche de Lima y «—» en el dato que falta. Lo
-  ve en Android en cada solicitud que cambia la app, y una vez en iPhone.
-- Un importe de cuatro decimales sale bien redondeado en la app, como en la
+- Un flujo en el teléfono ve, en la zona de Lima: «S/ 1,234.50», «S/
+  1,234,567.89», «11/12/2026», «Hoy», «Ayer» al cruzar la medianoche y «—» en
+  el dato que falta. Corre en Android en cada solicitud que cambia la app o lo
+  que la app usa, y en iPhone en el trabajo de macOS.
+- Con el teléfono en otra zona horaria, «Hoy» sigue siendo el día de Lima.
+- S/ 1.0050 se ve S/ 1.01 y S/ 1.0049 se ve S/ 1.00, igual en la app y en la
   web.
-- El segundo país pasa las mismas pruebas sin cambiar ninguna línea de código.
+- Chile pasa las mismas pruebas sin cambiar ninguna línea de código: su peso
+  se ve sin decimales, con los miles con punto, y «Hoy» se cuenta en su zona.
 - La revisión automática rechaza el caso de control: una pantalla que usa
   directo lo propio del teléfono.
 - El informe por ola de `pnpm verificar` muestra los resultados de las pruebas
   de la app, también en GitHub.
 - Talento pasa todas sus pruebas y se ve igual que antes.
-- Una solicitud que no toca la app no corre sus flujos.
+- Una solicitud que no cambia la app ni lo que la app usa no corre sus flujos.
 
 ## Dudas
 
-- [NECESITA ACLARACIÓN: ¿Un administrador aprueba los cimientos de la app como «Habilitadores de la ola 1» (decisión 1 de la propuesta)? Sin eso, esta función espera a que se abra la ola 1.]
-- [NECESITA ACLARACIÓN: ¿Cuál es el segundo país de prueba: uno real con sus datos, o uno inventado que vive solo en las pruebas?]
+Ninguna.
 
 ## Aclaraciones
+
+- ¿Un administrador aprueba los cimientos de la app como «Habilitadores de la ola 1» (decisión 1 de la propuesta)? Sí: DR la aprueba como administrador del repositorio. DR, 2026-12-11.
+- ¿Cuál es el segundo país de prueba? Chile, solo en las pruebas: su peso no lleva decimales, escribe los miles con punto y su hora cambia en el año. DR, 2026-12-11.
+- ¿Dónde corren los flujos en un simulador de iPhone? En GitHub, en macOS, cuando alguien lo pide y antes de cerrar cada ola. DR, 2026-12-11.
+- ¿Cómo se redondea al mostrar un importe de cuatro decimales? Desde la mitad hacia arriba (S/ 1.0050 se ve S/ 1.01), con el modo como dato de la moneda o del país; lo guardado no cambia. DR, 2026-12-11.
+- ¿«Solo en la versión de desarrollo» incluye lo que prueba GitHub? Sí: la pantalla de muestra existe en toda versión que no va a una tienda de aplicaciones. DR, 2026-12-11.
+- ¿Qué cuenta como «tocar la app» para correr sus flujos? La app y todo lo que usa: textos, tema, componentes y núcleo. DR, 2026-12-11.
+- ¿FR-01 es la regla de no usar lo propio del teléfono fuera de su lugar? No: FR-01 dice qué capa usa a cuál, y por ella la app no importa el paquete de un país por su nombre. Lo del teléfono lo pide la skill `sistema-de-diseno`. DR, 2026-12-11.
+- ¿«Hoy» cambia si el teléfono tiene otra zona o el reloj mal? No: se cuenta con el día del local (EX-19). DR, 2026-12-11.
