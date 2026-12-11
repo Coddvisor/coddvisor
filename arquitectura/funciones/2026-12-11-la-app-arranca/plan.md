@@ -22,7 +22,7 @@ El código va en **tres solicitudes**, en este orden, por el candado (decisión
 |---|---|---|---|
 | Plan | `arquitectura/bases/07-primer-alcance.md` | La fila «Habilitadores de la ola 1» (HAB-07), y HAB-02 pasa a ser uno de ellos. Va en la solicitud de este plan | — |
 | S1 | `herramientas/valores-fijos/` y `biome.json` | Una regla que frena un número de decimales escrito a mano (`toFixed(2)`, `maximumFractionDigits: 2`) fuera de las pruebas | PL-04 |
-| S1 | `biome.json` | La regla de lo propio del teléfono (decisión 10) | — (skill `sistema-de-diseno`) |
+| S1 | `biome.json` | La regla de lo propio del teléfono (decisión 10) | FR-01, EX-08 |
 | S1 | `.dependency-cruiser.cjs` | Una aplicación no importa un país; el formateador no importa un país; nadie fuera de su ruta usa la muestra; la regla de las pantallas se extiende a la app | FR-01 |
 | S1 | `herramientas/` | El reporter de jest-expo, el conversor de Maestro, la decisión de si corren los flujos, y el informe por ola, que espera los resultados de los flujos solo cuando corrieron (decisión 6) | — |
 | S1 | `herramientas/equipo.json` y `herramientas/LEEME.md` | Maestro deja de ser obligatorio; Java y Android, recomendados para quien trabaja en la app (decisión 9) | — |
@@ -228,7 +228,7 @@ porque el informe lo contaría como probado en la ola 1.
 | 6 | Lo generado de los países es igual a su fuente, y Chile no está en el producto | FR-01, PL-04 | Chile, nunca en el producto |
 | 7 | Dos casos de control: la app importa el Perú y `textos` importa un país; los dos fallan, y el repositorio real pasa | FR-01 | FR-01 |
 | 8 | `toFixed(2)` y `maximumFractionDigits: 2` fallan fuera de las pruebas; con los decimales de la moneda, pasan | PL-04 | PL-04 |
-| 9 | La regla de lo propio del teléfono rechaza sus casos de control | — (skill `sistema-de-diseno`) | El caso de control |
+| 9 | La regla de lo propio del teléfono rechaza sus casos de control | FR-01, EX-08 | El caso de control |
 | 10 | El reporter, el conversor, el informe que espera los flujos, la decisión de si corren, que nada de la app sea obligatorio, y la versión de React | — (skill `implementar`) | El informe; no espera; nadie instala |
 | 11 | Talento: sus pruebas de punta a punta, sin tocarlas | EX-19 | Talento igual |
 | 12 | La muestra con jest-expo, para el Perú y Chile; y el `package.json` de la app no nombra ningún país | EX-19, PL-04, FR-01 | En la app |

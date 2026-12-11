@@ -2,7 +2,7 @@
 
 Autor: DR
 Fecha: 2026-12-11
-Cumple: EX-19, PL-04, FR-01
+Cumple: EX-19, PL-04, FR-01, EX-08
 Aprobó: DR, 2026-12-11
 
 ## Para qué
@@ -80,6 +80,8 @@ Ejemplo: una persona del equipo cambia algo de la app y abre su solicitud.
 - PL-04: los decimales de una moneda son un dato.
 - FR-01: la app usa solo el núcleo, los contratos y los módulos, y nunca el
   paquete de un país por su nombre.
+- EX-08: una sola forma de cada cosa. Las pantallas de la app no arman
+  controles sueltos: los toman del catálogo de componentes.
 
 No cumple todavía ningún requerimiento de la ola 1: deja todo listo para que
 cada uno se pruebe en la app (RNF-POR-03).
@@ -135,4 +137,5 @@ Ninguna.
 - ¿«Hoy» cambia si el teléfono tiene otra zona o el reloj mal? No: se cuenta con el día del local (EX-19). DR, 2026-12-11.
 - Al planear: ¿cómo se ve un importe negativo, como −S/ 1.0050? −S/ 1.01: se redondea desde la mitad, lejos del cero, igual que el positivo y como la web muestra hoy. DR, 2026-12-11.
 - Al planear: ¿esta función corrige un teléfono con el reloj mal? No: sin red el teléfono solo tiene su reloj. Aquí se cumple lo de la zona horaria, y la hora llega como un dato; corregir el reloj con la hora del servidor pasa a `2026-12-11-sincronizacion-en-la-app`. DR, 2026-12-11.
+- Al dividir en tareas: ¿qué regla cumple la revisión que rechaza una pantalla que usa directo lo propio del teléfono? EX-08, una sola forma de cada cosa. Se suma a «Cumple». DR, 2026-12-11.
 - Al planear: ¿dónde vive el formateador y de dónde saca el país? En `paquetes/textos`, con el formato de cada país como dato, juntado sin nombrar ningún país (plan, decisión 2). DR, 2026-12-11.
