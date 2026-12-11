@@ -141,7 +141,7 @@ async function errorDe(
   db: PGlite,
   sql: string,
   params?: unknown[],
-): Promise<{ code?: string; message: string } | null> {
+): Promise<{ code: string | undefined; message: string } | null> {
   await db.exec("savepoint intento_con_mensaje");
   try {
     await db.query(sql, params);
