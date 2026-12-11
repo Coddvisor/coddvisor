@@ -24,10 +24,10 @@ los dos. Ninguna prueba nombra RF-CST-09: se acredita con su constancia.
   que no retira, la lista terminada que deja de verse, y sin caja sin los
   pasos de la caja. Cumple: RF-CST-04. Hecho cuando: corren y fallan como
   falla esperada. (hecha por DR, 2026-12-11)
-- [ ] T2 `evaluarPasos`, `pasosVisibles` y `ventasNetas`, puras, con el
+- [x] T2 `evaluarPasos`, `pasosVisibles` y `ventasNetas`, puras, con el
   criterio de cada paso de una lista cerrada y sus umbrales como datos.
   Necesita: T1. Cumple: RF-CST-04, RNF-CFG-01. Hecho cuando: las pruebas de
-  T1 pasan sin marca y ningún umbral está escrito en el código.
+  T1 pasan sin marca y ningún umbral está escrito en el código. (hecha por DR, 2026-12-11)
 - [ ] T3 Las pruebas de la meta de constancia: 3 de reserva con 2 días sin
   completar, dos sedes con 52 días, una sede que abre el día 15, sin meta,
   una meta de diciembre que sigue en enero, una meta cambiada a mitad de mes

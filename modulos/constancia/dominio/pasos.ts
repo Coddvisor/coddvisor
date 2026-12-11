@@ -38,11 +38,13 @@ export type HechoDelNegocio =
 
 /** Los códigos de los pasos que un hecho reconoce y todavía no estaban reconocidos. */
 export function evaluarPasos(
-  _lista: readonly PasoDeLista[],
-  _reconocidos: ReadonlySet<string>,
-  _hecho: HechoDelNegocio,
+  lista: readonly PasoDeLista[],
+  reconocidos: ReadonlySet<string>,
+  hecho: HechoDelNegocio,
 ): string[] {
-  throw new Error("Sin hacer: T2");
+  return lista
+    .filter((p) => !reconocidos.has(p.codigo) && loReconoce(p, hecho))
+    .map((p) => p.codigo);
 }
 
 export interface ListaVisible {
@@ -58,11 +60,17 @@ export interface ListaVisible {
  * verse cuando todo lo visible está hecho.
  */
 export function pasosVisibles(
-  _lista: readonly PasoDeLista[],
-  _reconocidos: ReadonlySet<string>,
-  _funcionesEncendidas: ReadonlySet<string>,
+  lista: readonly PasoDeLista[],
+  reconocidos: ReadonlySet<string>,
+  funcionesEncendidas: ReadonlySet<string>,
 ): ListaVisible {
-  throw new Error("Sin hacer: T2");
+  // Una copia ordenada con sort, no toSorted: el motor del teléfono puede no tenerlo.
+  const pasos = [...lista]
+    .filter((p) => p.requiereFuncion === null || funcionesEncendidas.has(p.requiereFuncion))
+    .sort((a, b) => a.orden - b.orden)
+    .map((p) => ({ codigo: p.codigo, hecho: reconocidos.has(p.codigo) }));
+  const hechos = pasos.filter((p) => p.hecho).length;
+  return { visible: hechos < pasos.length, pasos, hechos, total: pasos.length };
 }
 
 export interface VentaParaContar {
@@ -79,8 +87,31 @@ export function claveDeDia(sedeId: string, fecha: FechaLocal): string {
 
 /** Las ventas que cuentan para los hitos: sin anuladas, devueltas del todo ni días en alerta. */
 export function ventasNetas(
-  _ventas: readonly VentaParaContar[],
-  _diasEnAlerta: ReadonlySet<string>,
+  ventas: readonly VentaParaContar[],
+  diasEnAlerta: ReadonlySet<string>,
 ): number {
-  throw new Error("Sin hacer: T2");
+  return ventas.filter(
+    (v) => !v.anulada && !v.devueltaDelTodo && !diasEnAlerta.has(claveDeDia(v.sedeId, v.fecha)),
+  ).length;
+}
+
+/** Si un hecho cumple el criterio de un paso, con su umbral. */
+function loReconoce(p: PasoDeLista, hecho: HechoDelNegocio): boolean {
+  const alcanza = (cantidad: number) => p.umbral !== null && cantidad >= p.umbral;
+  switch (p.criterio) {
+    case "al_iniciar":
+      return hecho.tipo === "inicio";
+    case "catalogo_cargado":
+      return hecho.tipo === "productos_activos" && alcanza(hecho.cantidad);
+    case "primera_venta":
+      return hecho.tipo === "venta";
+    case "primera_caja_cerrada":
+      return hecho.tipo === "cierre";
+    case "primer_cierre_honesto":
+      return hecho.tipo === "cierre" && (!hecho.requiereExplicacion || hecho.tieneExplicacion);
+    case "ventas_netas":
+      return hecho.tipo === "ventas_netas" && alcanza(hecho.cantidad);
+    case "semana_cumplida":
+      return hecho.tipo === "semana_cumplida";
+  }
 }
