@@ -137,7 +137,7 @@ CREATE TRIGGER sin_vaciar BEFORE TRUNCATE ON control.cuenta FOR EACH STATEMENT E
 create table control.equipo_coddvisor (
   id uuid not null,  -- UUIDv7.
   cuenta_id uuid not null,  -- La cuenta de la persona del equipo.
-  rol_del_equipo text not null,  -- Qué hace en el equipo. Hoy solo revisor.
+  rol_del_equipo text not null,  -- Qué hace en el equipo: un rol de control.rol_del_equipo (solo_cifras, revisor o administrador), que dice qué parte del panel ve.
   exige_segundo_paso boolean not null default true,  -- Siempre verdadero: nadie del equipo entra sin segundo paso.
   vigente_desde timestamp with time zone not null,  -- Desde cuándo vale.
   vigente_hasta timestamp with time zone,  -- Hasta cuándo vale, sin incluirlo. Vacío: sin fin.
@@ -154,12 +154,15 @@ create table control.equipo_coddvisor (
 -- regla equipo_coddvisor_intentos_validos: CHECK (((intentos_del_segundo_paso >= 3) AND (intentos_del_segundo_paso <= 10)))
 -- regla equipo_coddvisor_minutos_de_bloqueo_validos: CHECK (((minutos_de_bloqueo >= 1) AND (minutos_de_bloqueo <= 1440)))
 -- regla equipo_coddvisor_pkey: PRIMARY KEY (id)
--- regla equipo_coddvisor_rol_valido: CHECK ((rol_del_equipo = 'revisor'::text))
+-- regla equipo_coddvisor_rol_fkey: FOREIGN KEY (rol_del_equipo) REFERENCES control.rol_del_equipo(codigo) ON DELETE RESTRICT
 -- regla equipo_coddvisor_vigencia: CHECK (((vigente_hasta IS NULL) OR (vigente_hasta > vigente_desde)))
 CREATE INDEX equipo_coddvisor_cuenta ON control.equipo_coddvisor USING btree (cuenta_id);
 CREATE UNIQUE INDEX equipo_coddvisor_pkey ON control.equipo_coddvisor USING btree (id);
+CREATE INDEX equipo_coddvisor_rol ON control.equipo_coddvisor USING btree (rol_del_equipo);
+CREATE TRIGGER equipo_con_rol_activo BEFORE INSERT OR UPDATE OF rol_del_equipo, estado ON control.equipo_coddvisor FOR EACH ROW EXECUTE FUNCTION control.equipo_con_rol_activo();
 CREATE TRIGGER sin_borrar BEFORE DELETE ON control.equipo_coddvisor FOR EACH ROW EXECUTE FUNCTION nucleo.rechazar_borrado();
 CREATE TRIGGER sin_vaciar BEFORE TRUNCATE ON control.equipo_coddvisor FOR EACH STATEMENT EXECUTE FUNCTION nucleo.rechazar_borrado();
+CREATE TRIGGER un_rol_vigente_del_equipo BEFORE INSERT OR UPDATE OF cuenta_id, vigente_desde, vigente_hasta, estado ON control.equipo_coddvisor FOR EACH ROW EXECUTE FUNCTION control.un_rol_vigente_del_equipo();
 -- permisos de coddvisor_puertas_empleo: SELECT
 -- permisos de coddvisor_puertas_identidad: SELECT
 
@@ -269,6 +272,27 @@ CREATE TRIGGER inmutable BEFORE UPDATE ON control.olvido FOR EACH ROW EXECUTE FU
 CREATE TRIGGER sin_borrar BEFORE DELETE ON control.olvido FOR EACH ROW EXECUTE FUNCTION nucleo.rechazar_borrado();
 CREATE TRIGGER sin_vaciar BEFORE TRUNCATE ON control.olvido FOR EACH STATEMENT EXECUTE FUNCTION nucleo.rechazar_borrado();
 -- permisos de coddvisor_puertas_empleo: INSERT, SELECT
+
+-- tabla control.parte_del_rol_del_equipo (clase control; seguridad por fila: no): Qué parte del panel del equipo ve cada rol, con fecha: cifras, cola o quienes. El código pregunta por la parte, nunca por el nombre del rol.
+create table control.parte_del_rol_del_equipo (
+  rol_codigo text not null,  -- El rol del equipo.
+  parte text not null,  -- La parte del panel: cifras, cola o quienes.
+  vigente_desde timestamp with time zone not null,  -- Desde cuándo el rol ve esta parte, como instante.
+  vigente_hasta timestamp with time zone,  -- Hasta cuándo, sin incluir ese instante. Vacío mientras rige.
+  creado_en timestamp with time zone not null default now(),  -- Cuándo entró al catálogo.
+  estado text not null default 'activo'::text  -- activo: se muestra y cuenta en los reportes. inactivo: se muestra y no cuenta. eliminado: no se muestra. La fila nunca se borra.
+);
+-- regla parte_del_rol_del_equipo_estado_valido: CHECK ((estado = ANY (ARRAY['activo'::text, 'inactivo'::text, 'eliminado'::text])))
+-- regla parte_del_rol_del_equipo_parte_valida: CHECK ((parte ~ '^[a-z][a-z_]*$'::text))
+-- regla parte_del_rol_del_equipo_pkey: PRIMARY KEY (rol_codigo, parte, vigente_desde)
+-- regla parte_del_rol_del_equipo_rol_fkey: FOREIGN KEY (rol_codigo) REFERENCES control.rol_del_equipo(codigo) ON DELETE RESTRICT
+-- regla parte_del_rol_del_equipo_vigencia: CHECK (((vigente_hasta IS NULL) OR (vigente_hasta > vigente_desde)))
+CREATE UNIQUE INDEX parte_del_rol_del_equipo_pkey ON control.parte_del_rol_del_equipo USING btree (rol_codigo, parte, vigente_desde);
+CREATE TRIGGER parte_dentro_del_rol BEFORE INSERT OR UPDATE ON control.parte_del_rol_del_equipo FOR EACH ROW EXECUTE FUNCTION control.parte_dentro_del_rol();
+CREATE TRIGGER parte_sin_cruces BEFORE INSERT OR UPDATE ON control.parte_del_rol_del_equipo FOR EACH ROW EXECUTE FUNCTION control.parte_sin_cruces();
+CREATE TRIGGER sin_borrar BEFORE DELETE ON control.parte_del_rol_del_equipo FOR EACH ROW EXECUTE FUNCTION nucleo.rechazar_borrado();
+CREATE TRIGGER sin_vaciar BEFORE TRUNCATE ON control.parte_del_rol_del_equipo FOR EACH STATEMENT EXECUTE FUNCTION nucleo.rechazar_borrado();
+-- permisos de coddvisor_puertas_identidad: SELECT
 
 -- tabla control.postulacion_vista (clase control; seguridad por fila: no): Cada lectura de una postulación por un negocio: quién, cuándo, por qué puerta y si gastó una lectura del día (RF-TAL-10). La escribe la puerta antes de entregar. Se anexa, y lo único que se edita es vaciar la postulación al olvidar a la persona: la lectura sigue contada. Lleva sus sellos (BD-09).
 create table control.postulacion_vista (
@@ -468,6 +492,27 @@ CREATE TRIGGER sin_borrar BEFORE DELETE ON control.revision_del_equipo FOR EACH 
 CREATE TRIGGER sin_vaciar BEFORE TRUNCATE ON control.revision_del_equipo FOR EACH STATEMENT EXECUTE FUNCTION nucleo.rechazar_borrado();
 -- permisos de coddvisor_puertas_empleo: INSERT, SELECT, UPDATE
 
+-- tabla control.rol_del_equipo (clase control; seguridad por fila: no): Los roles del equipo de Coddvisor, con fecha. Un negocio no los ve ni los da: son del equipo y los cambia una migración que aprueba un administrador del repositorio.
+create table control.rol_del_equipo (
+  codigo text not null,  -- El código estable del rol: solo_cifras, revisor o administrador.
+  clave_de_texto text not null,  -- La clave de su nombre en el catálogo de textos.
+  orden smallint not null,  -- En qué orden se muestran.
+  vigente_desde timestamp with time zone not null,  -- Desde cuándo existe el rol, como instante.
+  vigente_hasta timestamp with time zone,  -- Hasta cuándo, sin incluir ese instante. Vacío mientras rige.
+  creado_en timestamp with time zone not null default now(),  -- Cuándo entró al catálogo.
+  estado text not null default 'activo'::text  -- activo: se muestra y cuenta en los reportes. inactivo: se muestra y no cuenta. eliminado: no se muestra. La fila nunca se borra.
+);
+-- regla rol_con_partes: TRIGGER DEFERRABLE INITIALLY DEFERRED
+-- regla rol_del_equipo_codigo_valido: CHECK ((codigo ~ '^[a-z][a-z_]*$'::text))
+-- regla rol_del_equipo_estado_valido: CHECK ((estado = ANY (ARRAY['activo'::text, 'inactivo'::text, 'eliminado'::text])))
+-- regla rol_del_equipo_pkey: PRIMARY KEY (codigo)
+-- regla rol_del_equipo_vigencia: CHECK (((vigente_hasta IS NULL) OR (vigente_hasta > vigente_desde)))
+CREATE UNIQUE INDEX rol_del_equipo_pkey ON control.rol_del_equipo USING btree (codigo);
+CREATE CONSTRAINT TRIGGER rol_con_partes AFTER INSERT ON control.rol_del_equipo DEFERRABLE INITIALLY DEFERRED FOR EACH ROW EXECUTE FUNCTION control.rol_con_partes();
+CREATE TRIGGER sin_borrar BEFORE DELETE ON control.rol_del_equipo FOR EACH ROW EXECUTE FUNCTION nucleo.rechazar_borrado();
+CREATE TRIGGER sin_vaciar BEFORE TRUNCATE ON control.rol_del_equipo FOR EACH STATEMENT EXECUTE FUNCTION nucleo.rechazar_borrado();
+-- permisos de coddvisor_puertas_identidad: SELECT
+
 -- tabla control.secreto_del_portero (clase control; seguridad por fila: no): El secreto con que la base firma el contexto de cada transacción. Lo crea la base al migrar, nunca sale de ella y nadie lo lee: solo las funciones del contexto.
 create table control.secreto_del_portero (
   id uuid not null,  -- UUIDv7.
@@ -632,3 +677,101 @@ CREATE TRIGGER inmutable BEFORE UPDATE ON control.verificacion_negocio FOR EACH 
 CREATE TRIGGER sin_borrar BEFORE DELETE ON control.verificacion_negocio FOR EACH ROW EXECUTE FUNCTION nucleo.rechazar_borrado();
 CREATE TRIGGER sin_vaciar BEFORE TRUNCATE ON control.verificacion_negocio FOR EACH STATEMENT EXECUTE FUNCTION nucleo.rechazar_borrado();
 -- permisos de coddvisor_puertas_empleo: INSERT, SELECT
+
+-- Una persona del equipo activa tiene un rol activo del catálogo (23514).
+-- dueño: migrador; la ejecutan: solo su dueño
+CREATE OR REPLACE FUNCTION control.equipo_con_rol_activo()
+ RETURNS trigger
+ LANGUAGE plpgsql
+ SET search_path TO ''
+AS $function$
+begin
+  if new.estado = 'activo' and not exists (
+       select 1 from control.rol_del_equipo r where r.codigo = new.rol_del_equipo and r.estado = 'activo') then
+    raise exception 'El rol % del equipo no está activo en el catálogo', new.rol_del_equipo using errcode = '23514';
+  end if;
+  return new;
+end
+$function$
+;
+
+-- Una parte de un rol del equipo rige dentro de la vigencia del rol (23514).
+-- dueño: migrador; la ejecutan: solo su dueño
+CREATE OR REPLACE FUNCTION control.parte_dentro_del_rol()
+ RETURNS trigger
+ LANGUAGE plpgsql
+ SET search_path TO ''
+AS $function$
+declare
+  v_desde timestamptz;
+  v_hasta timestamptz;
+begin
+  select r.vigente_desde, r.vigente_hasta into v_desde, v_hasta
+    from control.rol_del_equipo r where r.codigo = new.rol_codigo for share;
+  if new.vigente_desde < v_desde
+     or (v_hasta is not null and (new.vigente_hasta is null or new.vigente_hasta > v_hasta)) then
+    raise exception 'La parte % del rol % tiene que regir dentro de la vigencia del rol', new.parte, new.rol_codigo
+      using errcode = '23514';
+  end if;
+  return new;
+end
+$function$
+;
+
+-- Dos periodos activos de la misma parte del mismo rol del equipo no se cruzan (23P01).
+-- dueño: migrador; la ejecutan: solo su dueño
+CREATE OR REPLACE FUNCTION control.parte_sin_cruces()
+ RETURNS trigger
+ LANGUAGE plpgsql
+ SET search_path TO ''
+AS $function$
+begin
+  perform pg_catalog.pg_advisory_xact_lock(pg_catalog.hashtext('control.parte_del_rol_del_equipo|' || new.rol_codigo || '|' || new.parte));
+  if new.estado = 'activo' and exists (
+       select 1 from control.parte_del_rol_del_equipo p
+       where p.rol_codigo = new.rol_codigo and p.parte = new.parte and p.estado = 'activo'
+         and p.vigente_desde <> new.vigente_desde
+         and pg_catalog.tstzrange(p.vigente_desde, p.vigente_hasta) && pg_catalog.tstzrange(new.vigente_desde, new.vigente_hasta)) then
+    raise exception 'La parte % del rol % ya tiene otro periodo que se cruza con este', new.parte, new.rol_codigo
+      using errcode = '23P01';
+  end if;
+  return new;
+end
+$function$
+;
+
+-- Un rol del equipo tiene al menos una parte al terminar la transacción (23514).
+-- dueño: migrador; la ejecutan: solo su dueño
+CREATE OR REPLACE FUNCTION control.rol_con_partes()
+ RETURNS trigger
+ LANGUAGE plpgsql
+ SET search_path TO ''
+AS $function$
+begin
+  if not exists (select 1 from control.parte_del_rol_del_equipo p where p.rol_codigo = new.codigo) then
+    raise exception 'El rol % del equipo no tiene ninguna parte', new.codigo using errcode = '23514';
+  end if;
+  return null;
+end
+$function$
+;
+
+-- Una persona del equipo tiene un solo rol vigente a la vez (23P01).
+-- dueño: migrador; la ejecutan: solo su dueño
+CREATE OR REPLACE FUNCTION control.un_rol_vigente_del_equipo()
+ RETURNS trigger
+ LANGUAGE plpgsql
+ SET search_path TO ''
+AS $function$
+begin
+  perform pg_catalog.pg_advisory_xact_lock(pg_catalog.hashtext('control.equipo_coddvisor|' || new.cuenta_id::text));
+  if new.estado = 'activo' and exists (
+       select 1 from control.equipo_coddvisor e
+       where e.cuenta_id = new.cuenta_id and e.estado = 'activo' and e.id <> new.id
+         and pg_catalog.tstzrange(e.vigente_desde, e.vigente_hasta) && pg_catalog.tstzrange(new.vigente_desde, new.vigente_hasta)) then
+    raise exception 'La persona del equipo ya tiene otro rol vigente en ese periodo' using errcode = '23P01';
+  end if;
+  return new;
+end
+$function$
+;

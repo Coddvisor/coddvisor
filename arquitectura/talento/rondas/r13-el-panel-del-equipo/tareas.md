@@ -13,24 +13,24 @@ ordena o cambia lo que hace, nunca los dos.
 
 ## Solicitud 1: los roles y lo anotado
 
-- [ ] T1 Las pruebas de los roles, que fallan, en
+- [x] T1 Las pruebas de los roles, que fallan, en
   `paquetes/base/pruebas/roles-del-equipo.test.ts`: solo cifras no recibe la
   cola ni los negocios aunque llame la puerta; quien revisa no recibe quién
   ve el panel y quien administra sí; una cuenta sin el segundo paso de esta
   sesión no recibe nada. Cumple: RF-TAL-25, RF-TAL-24. Hecho cuando: fallan
-  porque hoy todo rol del equipo pasa, y el resto de `pnpm verificar` pasa.
-- [ ] T2 El catálogo de roles: `control.rol_del_equipo` y
+  porque hoy todo rol del equipo pasa, y el resto de `pnpm verificar` pasa. (hecha por FE, 2026-12-11)
+- [x] T2 El catálogo de roles: `control.rol_del_equipo` y
   `control.parte_del_rol_del_equipo`, de clase control y en la lista de
   control de BD-16, con fecha, y sembrados con solo cifras, revisa y
   administra (el plan, decisión 3). `rol_del_equipo` de
   `control.equipo_coddvisor` pasa a ser una clave foránea hacia el catálogo
   (`-- reemplaza:`), y las filas `revisor` siguen valiendo. Necesita: T1.
   Cumple: RF-TAL-25. Hecho cuando: la migración aplica sobre la foto de
-  `main` y una fila `revisor` de antes sigue entrando a la cola.
-- [ ] T3 `identidad.equipo_puede(parte)` y `empleo.revisar_equipo(parte)`, que
+  `main` y una fila `revisor` de antes sigue entrando a la cola. (hecha por FE, 2026-12-11)
+- [x] T3 `identidad.equipo_puede(parte)` y `empleo.revisar_equipo(parte)`, que
   reemplaza a la de hoy. La cola, el caso y resolver piden la parte «cola».
   Necesita: T2. Cumple: RF-TAL-25, RF-TAL-06, RF-TAL-14, RF-TAL-17. Hecho
-  cuando: las pruebas de T1 pasan.
+  cuando: las pruebas de T1 pasan. (hecha por FE, 2026-12-11)
 - [ ] T4 Las pruebas de lo anotado, que fallan, en
   `paquetes/base/pruebas/lo-anotado.test.ts`: aprobar deja quién, cuándo y
   qué, y nadie lo cambia ni lo borra; abrir un caso y la lista de negocios

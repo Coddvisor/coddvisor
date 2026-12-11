@@ -1256,6 +1256,16 @@ el equipo leyó de cada negocio) y `control.aviso_publicado_de`, que dice de qu�
 negocio es cada aviso público sin ponerlo en su fila. Su porqué está en
 `../modulos/empleo.md`. Pendiente de la aprobación de un administrador.
 
+Con R13 de Talento (11-dic-2026) entran a la lista de control
+`control.rol_del_equipo` y `control.parte_del_rol_del_equipo`: los roles del
+equipo de Coddvisor y qué parte del panel ve cada uno, con fecha. Son del plano
+de control porque no son de ningún negocio, y porque `control.equipo_coddvisor`
+apunta a ellos con una clave foránea y la regla de fronteras (RF-TAL-10) no deja
+que una tabla de `control` apunte a una de `identidad`. La aplicación no lee
+nada de ellas: solo las puertas. Su porqué está en
+`../talento/rondas/r13-el-panel-del-equipo/plan.md`. Pendiente de la aprobación
+de un administrador.
+
 Con R3 de Talento (7-dic-2026) entran a la lista de control
 `control.postulacion_vista` (cada lectura de una postulación por un negocio,
 que solo se anexa y cuenta las lecturas del día), `control.olvido` (el resumen
