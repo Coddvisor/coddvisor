@@ -242,7 +242,6 @@
       });
       return;
     }
-    const con = a.requisitos.filter((r) => p.tiene.includes(r)).length;
     C.abrirPanel({
       titulo: `Postular a ${a.puesto}`,
       cuerpo: `
@@ -254,7 +253,7 @@
             <dl>
               <div class="dato"><dt>Experiencia</dt><dd>${p.trabajos.length ? esc(C.textoTrabajos(p)) : 'Busca su primer trabajo'}</dd></div>
               <div class="dato"><dt>Estudios</dt><dd>${esc(p.estudios)}</dd></div>
-              <div class="dato"><dt>Requisitos</dt><dd>${con} de ${a.requisitos.length}: ${a.requisitos.map((r) => (p.tiene.includes(r) ? esc(r) : `<span class="suave">${esc(r)}, por confirmar</span>`)).join(', ')}</dd></div>
+              <div class="dato"><dt>Requisitos</dt><dd>${a.requisitos.map((r) => (p.tiene.includes(r) ? esc(r) : `<span class="suave">${esc(r)}, por confirmar</span>`)).join(', ')}</dd></div>
               ${docsVivos(p).length ? `<div class="dato"><dt>Documentos</dt><dd>${esc(docsVivos(p).map((d) => d.tipo).join(', '))}</dd></div>` : ''}
               ${p.verSueldo ? `<div class="dato"><dt>Último sueldo</dt><dd>${soles(p.sueldoAnterior)} al mes</dd></div>` : ''}
             </dl>

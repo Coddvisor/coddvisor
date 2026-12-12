@@ -157,7 +157,7 @@ window.TALENTO_DATOS = {
     cualOpcion: '¿A cuál opción postula?', soloPara: 'Solo para {quien}',
     asiLeVera: 'Así le verá el negocio', cambiarPerfil: 'Cambiar en mi perfil',
     datoExperiencia: 'Experiencia', datoEstudios: 'Estudios', datoBusca: 'Busca trabajo de', datoPuede: 'Puede trabajar',
-    datoRequisitos: 'Requisitos', requisitosDe: '{n} de {m}: {lista}', porConfirmar: '{requisito}, por confirmar', datoFoco: 'Al postular tenía',
+    datoRequisitos: 'Requisitos', porConfirmar: '{requisito}, por confirmar', datoFoco: 'Al postular tenía',
     noVe: 'El negocio no ve a qué otros negocios postuló ni en qué distritos, ni cuántos cupos tiene.',
     muchasAreas: 'Si postula a muchas áreas distintas, el negocio puede pensar que no busca este trabajo en especial.',
     unaPregunta: 'Una pregunta del negocio', variasPreguntas: '{n} preguntas del negocio', si: 'Sí', no: 'No',
@@ -677,6 +677,7 @@ window.TALENTO_DATOS = {
         cerro: 'Cerró este aviso.', vencio: 'Este aviso venció el {fecha}.',
         siguen: 'Quienes le interesan siguen: puede conversar, invitar a una entrevista y responder.',
         corrigiendo: 'Lo está corrigiendo: publíquelo antes del {fecha} y no gasta. Nadie recibió nada.',
+        abrir: 'Primero, quien postuló al último. Abrir usa una de sus lecturas de hoy.',
       },
       // Responder después de Me interesa cancela la entrevista que todavía no ocurre, como si el negocio la cancelara.
       citaSeCancela: 'Su entrevista del {cuando} se cancela y cuenta como cancelada por usted.',
@@ -769,7 +770,6 @@ window.TALENTO_DATOS = {
   // en pantalla; adentro el dato sigue llamándose «vacantes»). A quien busca no se le dice «su
   // equipo»; al dueño no se le dice «equipo» para esto (ya es «Mi equipo», quienes revisan).
   personasDelAviso: {
-    seaParte: 'Sea parte de {negocio}',
     una: 'Buscan una persona para el equipo.',
     varias: 'Buscan {n} personas para el equipo.',
     yaEligieron: 'Ya eligieron a {k}. Buscan {m} más.',
@@ -1040,9 +1040,8 @@ window.TALENTO_DATOS = {
     dominiosCortos: ['maps.app.goo.gl', 'goo.gl'],
   },
 
-  // El pie de cada página, el de la maqueta aprobada (prototipos/talento-rediseno). En el celular la
-  // cabecera firma con el gato y «Talento»: por eso la frase dice que Talento es parte de Coddvisor
-  // (marca/LEEME.md, regla 4), y «Coddvisor» lleva al sitio. Cada enlace tiene su nombre: Mi cuenta
+  // El pie de cada página, el de la maqueta aprobada (prototipos/talento-rediseno). La frase dice
+  // que Talento es parte de Coddvisor (marca/LEEME.md, regla 4), y «Coddvisor» lleva al sitio. Cada enlace tiene su nombre: Mi cuenta
   // usa el libro y la privacidad sin depender del orden. Los términos de Talento se suman cuando
   // existan (arquitectura/talento/propuestas/talento-terminos-privacidad-y-libro.md).
   pie: {
@@ -2193,7 +2192,9 @@ window.TALENTO_DATOS = {
     },
   },
   marco: {
-    inicio: 'Talento de Coddvisor, inicio',
+    inicio: 'Coddvisor Talento, inicio',
+    // La misma frase de la web (talento.marco.linea_privada, en el catálogo de textos).
+    lineaPrivada: 'Servicio privado de Coddvisor. No es del Estado.',
     menuPrincipal: 'Menú principal',
     barra: 'Secciones',
     cuenta: 'Su cuenta',

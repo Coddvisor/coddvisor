@@ -641,7 +641,7 @@ describe('el prototipo de talento.coddvisor.com dice lo que los requerimientos',
   const nombres = (nav) => nav.evaluar(() => window.TalentoAlmacen.estado.empresas.map((e) => e.nombre));
   const FICHA = '.persona-grande, [data-deslizar]';
 
-  caso('RF-TAL-07: la tarjeta de la lista pública no dice qué negocio está detrás', { hasta: 'T7', por: /una tarjeta dice/ }, async () => {
+  caso('RF-TAL-07: la tarjeta de la lista pública no dice qué negocio está detrás', {}, async () => {
     const faltas = [];
     await abrirPrototipo(computadora, servidor.origen);
     for (const [cuenta, ruta] of [['', '/'], ['c-post', '/'], ['c-post', '/guardados']]) {
@@ -659,7 +659,7 @@ describe('el prototipo de talento.coddvisor.com dice lo que los requerimientos',
     assert.ok(dice);
   });
 
-  caso('RF-TAL-10: Postulantes no abre ninguna ficha sola y dice que abrir una gasta una lectura', { hasta: 'T7', por: /ficha abierta|gasta una lectura/ }, async () => {
+  caso('RF-TAL-10: Postulantes no abre ninguna ficha sola y dice que abrir una gasta una lectura', {}, async () => {
     const faltas = [];
     for (const nav of cadaUna()) {
       await abrirPrototipo(nav, servidor.origen);
@@ -669,7 +669,7 @@ describe('el prototipo de talento.coddvisor.com dice lo que los requerimientos',
     return faltas;
   });
 
-  caso('RF-TAL-21: nada ordena ni puntúa a quien postula, y va primero quien postuló al último', { hasta: 'T7', por: /ordenar a las personas|es un puntaje|no va de la más reciente/ }, async () => {
+  caso('RF-TAL-21: nada ordena ni puntúa a quien postula, y va primero quien postuló al último', {}, async () => {
     const faltas = [];
     await abrirPrototipo(computadora, servidor.origen);
     await irEnPrototipo(computadora, 'c-emp', '/empresa/aviso/a1');
@@ -685,7 +685,7 @@ describe('el prototipo de talento.coddvisor.com dice lo que los requerimientos',
     return faltas;
   });
 
-  caso('RF-TAL-19: cada pantalla, con cada cuenta, lleva la firma entera, la línea privada y el libro', { hasta: 'T7', por: /la firma (dice|se lee)|línea de servicio privado/ }, async () => {
+  caso('RF-TAL-19: cada pantalla, con cada cuenta, lleva la firma entera, la línea privada y el libro', {}, async () => {
     const faltas = [];
     assert.ok(PANTALLAS_DEL_PROTOTIPO.length > 60, `solo encontré ${PANTALLAS_DEL_PROTOTIPO.length} pantallas`);
     for (const [nav, { ancho }] of [[celular, CELULAR], [computadora, COMPUTADORA]]) {
@@ -698,7 +698,7 @@ describe('el prototipo de talento.coddvisor.com dice lo que los requerimientos',
     return faltas;
   });
 
-  caso('RF-TAL-12: responder a una persona no ofrece «Deshacer»', { hasta: 'T7', por: /Deshacer$|deshace una respuesta|promete deshacerlo/ }, async () => {
+  caso('RF-TAL-12: responder a una persona no ofrece «Deshacer»', {}, async () => {
     const faltas = [];
     const nuevaDeA1 = async () => {
       await abrirPrototipo(computadora, servidor.origen);
@@ -734,7 +734,7 @@ describe('el prototipo de talento.coddvisor.com dice lo que los requerimientos',
     faltas.push(...(await computadora.evaluar(vueltasAtras, 'el tablero')));
     return faltas;
   });
-  caso('RF-TAL-09: retirar una postulación no ofrece «Deshacer»', { hasta: 'T7', por: /ofrece Deshacer$/ }, async () => {
+  caso('RF-TAL-09: retirar una postulación no ofrece «Deshacer»', {}, async () => {
     await abrirPrototipo(computadora, servidor.origen);
     await irEnPrototipo(computadora, 'c-post', '/postulacion/q1');
     await tocar(computadora, '#app [data-accion="retirar"]');
