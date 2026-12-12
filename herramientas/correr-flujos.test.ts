@@ -58,7 +58,14 @@ describe("RNF-PRO-08: correr-flujos", () => {
   });
 
   it("RNF-PRO-08: ante la duda, corre", () => {
-    for (const salida of ["no es JSON", "{}", JSON.stringify({ tasks: [{ task: "flujos" }] })]) {
+    for (const salida of [
+      "no es JSON",
+      "{}",
+      JSON.stringify({ tasks: [{ task: "flujos" }] }),
+      // Otra versión de Turbo que no dice «task», o una lista vacía.
+      JSON.stringify({ tasks: [{ taskId: "@coddvisor/movil#flujos", hash: "a1", command: "x" }] }),
+      JSON.stringify({ tasks: [] }),
+    ]) {
       const decision = decidirFlujos(salida, ["a1"]);
       assert.isTrue(decision.corre, salida);
       assert.match(decision.motivo, /No se entiende la respuesta de Turbo/);

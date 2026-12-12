@@ -32,10 +32,12 @@ function huellasDeFlujos(enSeco: string): string[] | undefined {
     return undefined;
   }
   const tareas = (datos as { tasks?: unknown } | null)?.tasks;
-  if (!Array.isArray(tareas)) return undefined;
+  // Turbo lista toda tarea pedida en todos los paquetes: una lista vacía no se entiende.
+  if (!Array.isArray(tareas) || tareas.length === 0) return undefined;
   const huellas: string[] = [];
   for (const tarea of tareas as unknown[]) {
     const { task, hash, command } = (tarea ?? {}) as Record<string, unknown>;
+    if (typeof task !== "string") return undefined;
     if (task !== "flujos") continue;
     if (typeof hash !== "string" || typeof command !== "string") return undefined;
     if (command !== NO_EXISTE) huellas.push(hash);
