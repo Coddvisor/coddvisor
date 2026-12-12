@@ -1145,18 +1145,26 @@ el portero el negocio que abrió una puerta de identidad. (Cambio del
 26-nov-2026, tramo 2a de la identidad.) `migraciones.candado.json` guarda la
 huella de cada archivo. Nadie ejecuta SQL a mano en producción.
 
-Olvidar a personas tampoco es contraer el esquema. Una migración que empieza
-con `-- olvidar: motivo` puede, y solo eso: quitarle el `not null` a una
-columna para vaciarla (`alter table ... alter column ... drop not null`, una
-por sentencia), apagar el candado de un libro (`disable trigger inmutable`) si
-lo vuelve a encender después en la misma migración, y borrar filas de las
-tablas de huellas (`control.cupo_usado` y `control.alta_permitida`, siempre
-con su condición: las vencidas) o del esquema de cuentas del proveedor
-(`auth`). Todo lo demás sigue siendo destructivo. Que la columna que pierde su
-`not null` sea `[personal]`, y que la condición diga «vencidas», lo revisa una
-persona: el verificador lee el archivo, no la base. La lista cerrada está en `configuracion.olvidar` del verificador
-de `sistema/`; el de `paquetes/base` todavía no reconoce la marca, así que allí
-se rechaza todo eso. (Cambio del 11-dic-2026,
+Olvidar a personas tampoco es contraer el esquema. Una migración cuya primera
+línea es `-- olvidar: motivo` puede, y solo eso, y solo sobre las listas
+cerradas de `configuracion.olvidar` del verificador de `sistema/`:
+- quitarle el `not null` a una columna de las que se vacían al olvidar
+  (`columnasQueSeVacian`, todas `[personal]`: una prueba lo exige);
+- apagar el candado de un libro de los que se vacían (`librosQueSeVacian`,
+  hoy solo `configuracion.detalle_del_rubro`) y volver a encenderlo después en
+  la misma migración. Nunca el del registro de clases ni el de migraciones;
+- borrar las huellas vencidas (`tablasDeHuellas`, siempre con su condición) y
+  las cuentas del proveedor (`tablasDeCuentasDelProveedor`: `auth.users` y lo
+  que Supabase Auth guarda de ellas sin una clave que borre en cascada).
+
+Cada una va en su propia sentencia, suelta: dentro de otra no cuenta. Todo lo
+demás sigue siendo destructivo. Lo que el archivo no deja ver lo revisa una
+persona (que la condición diga «vencidas», que el `update` del libro solo
+vacíe), y que el libro quede con su candado lo revisa además BD-10 sobre la
+base migrada. Sumar algo a una lista es cambiar esta regla, con su porqué. El
+verificador de `paquetes/base` todavía no reconoce la marca, así que allí se
+rechaza todo eso; si la suma, el candado del libro vuelve con
+`enable always trigger`, como allí se pone. (Cambio del 11-dic-2026,
 `../propuestas/borrar-las-cuentas-de-la-entrada-vieja.md`: antes solo existía
 `-- contraer:`, que deja hacer cualquier cosa.)
 
@@ -1423,18 +1431,23 @@ aprobación.)
 **Olvidar a una persona es vaciar.** Cuando su dato ya no tiene finalidad (la
 Ley 29733 pide guardarlo solo ese tiempo), sus columnas `[personal]` quedan
 vacías y la fila queda `eliminado`. Una regla de la tabla ata lo vacío a
-`eliminado`, para que nada quede vacío a medias. Lo que queda (identificadores,
-fechas, códigos) no dice quién era, y lo que nombra la fila no falla. Es lo que
-ya hacían `comunidad.olvidar_perfil` y la clase `persona`. En un libro se vacía
-la columna y la fila sigue `activo` (BD-10).
+`eliminado`, para que nada quede vacío a medias, y un disparador
+(`olvidado_no_cambia`, CV004) no deja que una fila olvidada vuelva a tener
+datos ni a estar activa: solo admite vaciarse más. Lo que queda
+(identificadores, fechas, códigos) no dice quién era, y lo que nombra la fila
+no falla. Es lo que ya hacían `comunidad.olvidar_perfil` y la clase `persona`.
+En un libro se vacía la columna y la fila sigue `activo` (BD-10); otro
+disparador (CV005) impide anexar una fila que nazca vacía.
 
 **Las huellas vencidas se borran.** En `control.cupo_usado` y
 `control.alta_permitida` cada fila es entera la huella de una persona (una IP,
 un correo), y la huella es su clave: no se puede vaciar. Pasada su ventana no
-cuenta para nada ni explica ningún número, así que se borra. Es la única fila
-de Coddvisor que se borra, y solo en esas dos tablas, por una migración de
-olvido (BD-15). (Cambio del 11-dic-2026,
-`../propuestas/borrar-las-cuentas-de-la-entrada-vieja.md`.)
+cuenta para nada ni explica ningún número, así que se borra. Es la única
+excepción a esta regla en las tablas de Coddvisor, y solo en esas dos tablas.
+Hoy las borra una migración de olvido (BD-15); cuando las borre un trabajo de
+fondo, esta regla cambia con él para decirlo. Las cuentas de Supabase Auth no
+son tablas de Coddvisor: al olvidar a la persona se borran enteras. (Cambio del
+11-dic-2026, `../propuestas/borrar-las-cuentas-de-la-entrada-vieja.md`.)
 
 ## Reglas que revisa una persona
 
@@ -1484,8 +1497,8 @@ Los cimientos no cierran estas piezas. Cada una llega con su documento:
 | Abrir un negocio con una cuenta real. Ya existen el proveedor real, el gancho que deja pasar solo las altas con Google cuyo correo pasó por «Abra su negocio» o, desde la etapa 1 de la comunidad, por «Entrar a la comunidad» (`ganchos.antes_de_crear_cuenta` y `control.alta_permitida`, que dice de qué botón vino cada permiso) y las rutas y las pantallas para pedir el correo de Google antes de ir a Google y para inscribir la app de códigos (`aplicaciones/oficina/entrar/abrir-con-google.html` y `app-de-codigos.html`). Falta: el alta con correo y su enlace de un solo uso (el programa aparte con la llave de administrador, que usa `POST /admin/users` y nunca `/invite`: según el código de GoTrue, las invitaciones pasan por el gancho y las altas del administrador no; se confirma en el proyecto de pruebas), y que el programa de administrador revise él mismo la prueba de que no es un robot (Supabase no la pide a `POST /admin/users`). La prueba (Cloudflare Turnstile) y los cupos compartidos de permisos y de altas por día ya existen (`sistema/supabase/turnstile.md`); el de negocios abiertos por cuenta lo pone `abrir_negocio`. La pantalla que pide el correo dice que use exactamente el de su cuenta de Google: el permiso se compara con la huella exacta, y Google devuelve el correo principal (sin los puntos o el googlemail.com que la persona pueda escribir). La primera cuenta, la del fundador, nace por una excepción única: la crea él en el panel sin confirmar y Google la confirma al unirse por «Abra su negocio» (decisión 10 de identidad, nota del 28-nov-2026; `sistema/supabase/LEEME.md`, «La primera cuenta, la del fundador») | Pantallas de «Abra su negocio» y programa de administrador (decisiones 8 bis y 10) |
 | Aceptar una invitación entrando con Google, para alguien que todavía no tiene cuenta: el gancho la niega porque su correo no tiene un permiso de «Abra su negocio». La invitación tendrá que anotar su propio permiso (la huella del correo en `control.alta_permitida` o en una tabla hermana). La decisión 8 bis lo pone como condición: la barrera no está completa sin esto | Invitaciones (decisión 8 bis) |
 | Cómo pasar a Supabase la IP de la persona sin la llave secreta (decisión 10). Y el camino directo a Supabase Auth con la clave pública, que no pasa por los cupos del servicio: su segundo paso admite 15 códigos por minuto por IP, sin poder cambiarlo (`sistema/supabase/LEEME.md`, «Lo que los cupos del servicio no cubren»). Que la función acepte solo pedidos del Worker ya existe (`aplicaciones/servicio/rutas/puerta.ts`) | Fundador, antes de abrir al público (`sistema/supabase/LEEME.md`) |
-| Borrar los permisos de alta vencidos (`control.alta_permitida`): solo importan diez minutos, y son la huella de un correo (BD-18, «Las huellas vencidas se borran»). Los de antes del 12-dic-2026 los borró `20261212010000_olvidar_las_cuentas_de_la_entrada_vieja.sql`; desde el corte de `/api` del panel nadie anota otros | Primer trabajo de fondo (decisión 7), si alguien vuelve a anotarlos |
-| Borrar las filas de `control.cupo_usado` cuya ventana ya venció: solo importan cinco minutos o un día, son la huella de una IP o de un correo, y la tabla crece con cada clave y cada ventana (BD-18). Las de antes del 12-dic-2026 las borró la misma migración | Primer trabajo de fondo (decisión 7), si alguien vuelve a gastar cupos |
+| Borrar los permisos de alta vencidos (`control.alta_permitida`): solo importan diez minutos, y son la huella de un correo (BD-18, «Las huellas vencidas se borran»). Los vencidos cuando corre `20261212010000_olvidar_las_cuentas_de_la_entrada_vieja.sql` los borra esa migración; desde el corte de `/api` del panel nadie anota otros | Primer trabajo de fondo (decisión 7), si alguien vuelve a anotarlos, y con él el cambio de BD-18 que lo deje borrar |
+| Borrar las filas de `control.cupo_usado` cuya ventana ya venció: solo importan cinco minutos o un día, son la huella de una IP o de un correo, y la tabla crece con cada clave y cada ventana (BD-18). Las vencidas cuando corre esa misma migración las borra ella | Primer trabajo de fondo (decisión 7), si alguien vuelve a gastar cupos, y con él el cambio de BD-18 |
 | Que cada rubro proponga sus plantillas (la tabla que une `configuracion.rubro` con `plantilla`) | La primera plantilla publicada (`molde-de-rubro.md`) |
 | Las pantallas para escribir en la comunidad (preguntar, responder, «Me sirvió», elegir, retirar, lo sin firma y su enlace) y el código que firma esas puertas. Las páginas para leer, lo que leen y los textos de sus catálogos ya existen (`modulos/comunidad/`, `aplicaciones/servicio/comunidad/`). La tercera solicitud pasa siempre el perfil de la propia cuenta (de `comunidad.perfil_de_la_cuenta`), nunca uno que venga del pedido: dejar la comunidad y olvidar responden distinto con el perfil de otra cuenta, y eso diría quién pidió que la olviden | Tercera solicitud de la etapa 2 de la comunidad, con «Entrar a la comunidad» |
 | Que comunidad.coddvisor.com llegue a las páginas. El repartidor ya la atiende en dos direcciones: guarda 60 segundos lo que es igual para todos, con la llave por ruta (`vista` y `desde` en el inicio y en cada espacio, `q` en `/buscar`, nada en lo demás), pone el tipo de cada página desde `x-coddvisor-tipo` (Supabase cambia el HTML a texto) y frena aparte `/buscar` (`sistema/herramientas/repartidor/LEEME.md`). Falta que la fundadora contrate el plan de Workers (lo decidió el 29-nov-2026), ponga en el entorno `base-real` de GitHub `CODDVISOR_COMUNIDAD_PAIS`, `CODDVISOR_COMUNIDAD_ORIGEN` (de ahí sacan la dirección de la comunidad el repartidor y el servicio) y `CODDVISOR_SITIO_ORIGEN`, y agregue el dominio al Worker. Sin el país, el servicio no atiende la comunidad; con algo mal escrito, tampoco, y lo deja en el registro, pero el `/api` de los negocios arranca igual | Los pasos de la fundadora antes de abrir para leer (comunidad-etapa-2.md, sección 20, y el paso 8 de la guía del repartidor) |

@@ -16,16 +16,19 @@ borran. Es el punto 3 de «Lo que queda pendiente de un administrador» en
 - **En la base de `sistema/`**, olvidar es vaciar. Cada dato personal de las
   cuentas y de los negocios que abrieron queda vacío, y las filas quedan con
   `estado = 'eliminado'`. Así nada que las nombre falla, y no queda nada que
-  diga quién era cada persona.
+  diga quién era cada persona. Lo olvidado no cambia: un candado en cada tabla
+  vaciada impide que una fila vuelva a tener datos.
 - **Las huellas vencidas se borran** (la IP o el correo de los cupos y de los
-  permisos de alta). Es la única fila que se borra en la base: no se puede
-  vaciar, porque la huella es su clave, y no explica ningún número.
+  permisos de alta). Es la única fila de una tabla de Coddvisor que se borra:
+  no se puede vaciar, porque la huella es su clave, y no explica ningún número.
 - **Supabase Auth borra sus cuentas** en la misma migración: el correo, las
   formas de entrar, las apps de códigos, las sesiones y su registro. Si
   Supabase no deja hacerlo a quien migra, esa parte se deshace sola y lo hace un
   administrador en el panel (sección 3, «Si la migración no pudo»).
 - **La regla «nada se borra» cambia a la vista**, en esta solicitud: olvidar a
-  una persona es vaciar sus datos, y hay dos excepciones escritas (sección 2).
+  una persona es vaciar sus datos, con dos excepciones escritas, y las cuentas
+  del proveedor se borran (sección 2). El verificador lo hace cumplir con
+  listas cerradas (sección 5).
 - **Costo: S/ 0.** No se contrata nada y no hace falta ninguna llave nueva.
 - **El aviso de privacidad no se retira aquí**: se retira en la solicitud
   siguiente, cuando ninguna copia de respaldo guarde ya las cuentas, a lo más 63
@@ -127,7 +130,17 @@ nueva en cada tabla impide que una fila quede vacía sin estar eliminada.
 
 **DECIDÍ: las cuentas de Supabase Auth se borran enteras.** No son tablas de
 Coddvisor: son del proveedor, y la regla no las cubre. Guardarlas vacías no
-tiene sentido: Supabase no tiene «eliminado».
+tiene sentido: Supabase no tiene «eliminado». Se nombra en la regla 4 de
+`CLAUDE.md` junto a las dos excepciones, para que no sea una tercera a
+escondidas, y el verificador solo deja borrar las cuatro tablas de Supabase Auth
+que guardan algo de la persona sin una clave que borre en cascada.
+
+**DECIDÍ: lo olvidado no cambia.** Una fila olvidada no vuelve a activo ni
+recibe un nombre, un RUC o un correo, ni por la aplicación ni por quien migra:
+un disparador en cada tabla vaciada lo rechaza (CV004) y solo deja vaciar más.
+Lo encontró la revisión adversaria: sin él, la aplicación podía devolver a
+`activo` una empresa olvidada con su nombre y su RUC. Y en el libro del
+detalle, nada anexa un texto vacío (CV005): vacío lo deja solo el olvido.
 
 DESCARTÉ:
 - **Dejar las filas `eliminado` sin vaciarlas.** Cumple la regla de hoy y no la
@@ -147,7 +160,8 @@ DESCARTÉ:
 
 | Qué | Cómo queda |
 |---|---|
-| Correo, nombre e identificador de Supabase de cada cuenta | Vacíos. La cuenta, `cerrada` y `eliminado` |
+| Correo y nombre de cada cuenta | Vacíos. La cuenta, `cerrada` y `eliminado` |
+| El identificador de Supabase de cada cuenta | Vacío si Supabase borró sus cuentas en la misma migración. Si no pudo, queda hasta que el administrador las borra en el panel: así la misma cuenta de Supabase no puede registrarse como una cuenta nueva mientras siga existiendo. Lo vacía la solicitud siguiente |
 | Nombre del negocio, de la empresa y del local; RUC, régimen y distrito | Vacíos. Negocio, empresa y local, archivados y `eliminado` |
 | La copia del nombre en `control.negocio` | Vacía; archivada y `eliminado` |
 | Accesos, membresías (también la automática de cada negocio) y roles | De baja y `eliminado` |
@@ -205,10 +219,11 @@ despliega hasta corregirla. Por eso el paso 2 de abajo lo mira antes de unir.
 ### Si la migración no pudo con Supabase Auth
 
 Si Supabase no deja borrar a quien migra (por permisos, por una clave que no
-borra en cascada o por un candado que no suelta en 10 segundos), esa parte se
-deshace entera, lo demás queda olvidado igual y la corrida dice en su
-registro: «Las cuentas de Supabase Auth no se borraron». Sin datos: el
-registro es público.
+borra en cascada, por un candado que no suelta en 10 segundos o por otra
+cosa), esa parte se deshace entera, también el vaciado del identificador de
+Supabase, y lo demás queda olvidado igual. La migración lo dice en un aviso,
+con el código de Postgres y sin datos, pero el migrador de hoy no muestra los
+avisos en su registro: por eso el paso 4 mira siempre el panel.
 
 ### Los pasos del administrador, en orden
 
@@ -227,18 +242,20 @@ Antes de unir:
 
 Después de unir:
 
-4. **Leer el registro** de la corrida «Migraciones a la base real», paso
-   «Migrar la base real». Si dice «Las cuentas de Supabase Auth no se
-   borraron», siga con el paso 5. Si no, pase al 6.
-5. **Solo si la migración no pudo:** en Supabase, proyecto **coddvisor-sistema**,
-   **Authentication → Users**. Marque la casilla de arriba de la lista (todas)
-   → **Delete users** → confirme. Repita hasta que la lista quede vacía. El
-   registro de Supabase Auth (`auth.audit_log_entries`) no se borra desde el
-   panel: avíselo en la solicitud siguiente, que lo resuelve con otra
-   migración o con el soporte de Supabase.
-6. **Comprobar.** **Authentication → Users** dice que no hay usuarios. En
-   **Table Editor**, `control.cuenta`: ninguna fila tiene correo.
-7. **Opcional, sin apuro:** apagar el proveedor Google en **Authentication →
+4. **Comprobar en el panel**, cuando la corrida «Migraciones a la base real»
+   termine en verde. En Supabase, proyecto **coddvisor-sistema**:
+   **Authentication → Users** dice que no hay usuarios, y en **Table Editor**,
+   `control.cuenta`, ninguna fila tiene correo. Si las dos cosas se cumplen,
+   terminó (el 6 es opcional).
+5. **Solo si quedan usuarios** (la migración no pudo con Supabase Auth): en
+   **Authentication → Users**, marque la casilla de arriba de la lista (todas)
+   → **Delete users** → confirme. Repita hasta que la lista quede vacía. Dos
+   cosas no se hacen desde el panel: borrar el registro de Supabase Auth
+   (`auth.audit_log_entries`) y vaciar el identificador de Supabase que quedó
+   en `control.cuenta`. Avíselo en la solicitud siguiente, que lo resuelve con
+   otra migración de olvido (lo olvidado deja vaciarse más) o, el registro,
+   con el soporte de Supabase.
+6. **Opcional, sin apuro:** apagar el proveedor Google en **Authentication →
    Sign In / Providers** y el widget de Turnstile de `app.coddvisor.com` en
    Cloudflare (punto 4 de la propuesta del retiro).
 
@@ -253,7 +270,7 @@ DECIDÍ: **se retira en la solicitud siguiente, no en esta.**
   cuándo, y cómo ejercer sus derechos.
 
 **Cuándo se retira.** Cuando se cumplan las dos cosas:
-1. La migración corrió y Supabase Auth no tiene ninguna cuenta (paso 6).
+1. La migración corrió y Supabase Auth no tiene ninguna cuenta (paso 4).
 2. La copia semanal más vieja que guarda las cuentas ya se destruyó: en
    `coddvisor-copias`, todas las copias son de después del borrado. Si las
    copias corren cada domingo, a lo más 63 días después del borrado. Las de
@@ -271,17 +288,26 @@ nacional, se modifica o se cancela, gratis
 DESCARTÉ: retirarlo en esta solicitud. Quedaría una ventana, desde que se une
 hasta que las copias salen, con datos guardados y sin aviso.
 
+**Lo que el aviso de hoy dice de más y de menos, mientras sigue publicado.**
+Dice que las huellas vencidas y el registro de Supabase «hoy siguen guardados»
+y que «estamos preparando que se borren solos» (`privacidad.tiempo.4`): cuando
+corra la migración ya no estarán. Dice más de lo que se guarda, no menos, y no
+cambia de versión por eso. Y nombra solo las copias diarias de Supabase, de
+siete días (`privacidad.tiempo.5`), no las semanales de `coddvisor-copias`, que
+también guardan las cuentas: es la pregunta 3 para el abogado.
+
 ## 5. Las reglas que cambian, en esta solicitud
 
 | Dónde | Qué cambia |
 |---|---|
-| `CLAUDE.md`, regla 4, y `00-constitucion.md`, punto 5 | Olvidar a una persona es vaciar sus datos; las dos excepciones |
+| `CLAUDE.md`, regla 4, y `00-constitucion.md`, punto 5 | Olvidar a una persona es vaciar sus datos y lo olvidado no cambia; las dos excepciones, y las cuentas del proveedor se borran |
 | `01-principios.md`, principio 5 | Lo mismo, con el porqué |
 | `02-base-de-datos.md`, BD-10 | El libro se vacía en una migración de olvido, y nada más |
-| `02-base-de-datos.md`, BD-15 | La marca `-- olvidar: motivo` y lo único que deja hacer |
-| `02-base-de-datos.md`, BD-18 | Olvidar es vaciar; las huellas vencidas se borran |
+| `02-base-de-datos.md`, BD-15 | La marca `-- olvidar: motivo`, en la primera línea, y lo único que deja hacer, sentencia por sentencia |
+| `02-base-de-datos.md`, BD-18 | Olvidar es vaciar y lo olvidado no cambia (CV004, CV005); las huellas vencidas se borran |
 | `02-base-de-datos.md`, «Lo que todavía no existe» | Las filas de las huellas vencidas |
-| `sistema/base-de-datos/verificador/` | La marca nueva y su lista cerrada (`configuracion.olvidar`), con sus pruebas |
+| `sistema/base-de-datos/verificador/` | La marca nueva y sus cuatro listas cerradas (`configuracion.olvidar`): las columnas que se vacían, los libros que se vacían, las tablas de huellas y las tablas de cuentas del proveedor. Con sus pruebas, que incluyen cada forma de colarse que encontró la revisión adversaria |
+| `arquitectura/brujula/17-datos-ley.md`, `datos-personales.md`, `aviso-de-privacidad-del-sistema.md`, `sistema/supabase/turnstile.md` | Lo pendiente que esta solicitud resuelve, y las tres columnas marcadas `[personal]` ahora |
 
 La marca la reconoce hoy el verificador de `sistema/`. El de `paquetes/base`
 la suma cuando la necesite una migración del monorepo: hasta entonces, allí lo
@@ -300,6 +326,22 @@ que la marca permite sigue rechazado, que es lo más estricto.
 - SE ROMPE SI Supabase cambia lo que deja hacer a `postgres` en `auth`: lo cubre
   el camino de respaldo (paso 5).
 
+**Lo que la revisión encontró y no arregla esta solicitud**, porque ya estaba
+antes y no lo empeora:
+- La revisión de BD-15 tiene tres huecos viejos: `-- contraer:` deja hacer
+  cualquier cosa, también borrar filas; un `delete` dentro de un `do $$` escrito
+  en una sola línea pasa sin marca; y `sinComentarios` corta desde un `--`
+  aunque esté dentro de un texto, así que lo que sigue no se revisa. Van en su
+  propia solicitud.
+- La caja todavía abre un negocio eliminado con la membresía de baja de quien
+  lo abrió (`portero.abrir_caja_con_vendedor` acepta membresías de baja, para
+  subir ventas sin conexión), y la aplicación puede anexarle filas nuevas, como
+  un local. No puede devolverle los datos olvidados (CV004). Hoy no hay ninguna
+  caja: lo resuelve el contrato de la caja antes de publicarse.
+- `identidad.registrar_entrada` acepta una entrada de una membresía de baja:
+  podría anotar la IP de una persona olvidada en un libro. Nadie llama a esa
+  puerta.
+
 ## Qué decide quien aprueba
 
 1. **Aprobar el cambio de la regla «nada se borra»** (sección 2 y 5). Se
@@ -317,8 +359,9 @@ que la marca permite sigue rechazado, que es lo más estricto.
    códigos (país, moneda, rubro), cuenta como anonimizada (Ley 29733, art. 2,
    numeral 12)?
 2. ¿En qué artículo de la ley está el plazo de conservación (sección 2)?
-3. ¿Basta con que las cuentas salgan solas de las copias de respaldo a los 63
-   días, como dice el aviso, o hay que pedir algo más?
+3. ¿Basta con que las cuentas salgan solas de las copias de respaldo: las
+   diarias de Supabase a los 7 días, que el aviso nombra, y las semanales de
+   `coddvisor-copias` a lo más a los 63, que el aviso no nombra?
 
 ## Cómo se comprobó
 
@@ -329,8 +372,12 @@ que la marca permite sigue rechazado, que es lo más estricto.
   la persona en todas las tablas registradas: no queda en ninguna. Comprueba
   también lo que queda eliminado, que solo se borran las huellas vencidas, que
   el libro vuelve a tener su candado, que una fila vacía no puede quedar sin
-  eliminar, lo de Supabase Auth con un esquema `auth` armado para la prueba
-  (todo, y el camino de respaldo si niega el permiso) y las tres guardias.
+  eliminar, que lo olvidado no cambia (tampoco por la aplicación con la caja
+  abierta), que el libro no anexa un texto vacío, que cada columna que se puede
+  vaciar es `[personal]`, que BD-10 ve un libro sin candado, lo de Supabase
+  Auth con un esquema `auth` armado para la prueba (todo; y el camino de
+  respaldo si niega el permiso, sin que la misma cuenta de Supabase nazca otra
+  vez) y las tres guardias.
 - `sistema/base-de-datos/pruebas/migraciones.test.mjs`: lo que la marca
   `-- olvidar:` deja hacer y lo que sigue rechazando.
 - «Ensayo en una base como la de Supabase» aplica la migración con el rol

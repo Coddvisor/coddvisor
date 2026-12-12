@@ -18,8 +18,9 @@ import { createHash } from 'node:crypto';
 import { describe, test } from 'node:test';
 
 import { crearBase, revisarBase } from '../verificador/base.mjs';
+import { configuracion } from '../verificador/configuracion.mjs';
 import { leerMigraciones } from '../verificador/migraciones.mjs';
-import { firmar, instalarLlaveDePrueba, uuid7 } from './apoyo.mjs';
+import { firmar, instalarLlaveDePrueba, ROL_DE_ENTRADA, uuid7 } from './apoyo.mjs';
 
 const MIGRACION = '20261212010000_olvidar_las_cuentas_de_la_entrada_vieja.sql';
 const todas = await leerMigraciones();
@@ -28,6 +29,9 @@ const antes = todas.slice(0, indice);
 const desde = todas.slice(indice);
 
 const LIBRO_SOLO_SE_ANEXA = 'CV002';
+const OLVIDADO_NO_CAMBIA = 'CV004';
+const TEXTO_NO_NACE_VACIO = 'CV005';
+const REGLA_DE_LA_TABLA = '23514';
 
 const u = (valor) => Buffer.from(valor.replaceAll('-', ''), 'hex');
 const t = (texto) => Buffer.from(texto, 'utf8');
@@ -243,15 +247,88 @@ describe('olvidar las cuentas de la entrada vieja', () => {
   test('una fila vaciada que no está eliminada no se acepta', async () => {
     const db = await baseDeAntes();
     try {
-      await registrarCuenta(db, 'Luis Mamani');
       await migrarDesdeAqui(db);
       const nueva = await registrarCuenta(db, 'Carla Ríos');
-      for (const sql of [
-        'update control.cuenta set correo = null where id = $1',
-        "update control.cuenta set estado = 'activo' where correo is null and id <> $1",
+      await assert.rejects(db.query('update control.cuenta set correo = null where id = $1', [nueva.id]),
+        (error) => error.code === REGLA_DE_LA_TABLA);
+    } finally {
+      await db.close();
+    }
+  });
+
+  test('lo olvidado no cambia: no vuelve a activo ni recibe datos, ni por la aplicación ni por quien migra', async () => {
+    const db = await baseDeAntes();
+    try {
+      const rosa = await registrarCuenta(db, 'Rosa Quispe Mamani');
+      const negocio = await abrirNegocio(db, rosa, { nombre: 'Bodega Rosita Quispe', ruc: '10457788991', regimen: 'nuevo_rus', localidad: 'Cerro Colorado' });
+      await migrarDesdeAqui(db);
+
+      for (const [sql, parametros] of [
+        ["update nucleo.empresa set nombre = 'Bodega Rosita Quispe', identificador_tributario = '10457788991', archivado_en = null, estado = 'activo' where id = $1", [negocio.empresa]],
+        ["update nucleo.empresa set nombre = 'Otra' where id = $1", [negocio.empresa]],
+        ["update nucleo.establecimiento set localidad = 'Cerro Colorado' where id = $1", [negocio.establecimiento]],
+        ["update nucleo.tenant set estado = 'activo', archivado_en = null, nombre = 'Bodega' where id = $1", [negocio.tenant]],
+        ["update control.negocio set nombre = 'Bodega' where tenant_id = $1", [negocio.tenant]],
+        ["update control.cuenta set situacion = 'activa' where id = $1", [rosa.id]],
+        ["update control.cuenta set correo = $2, nombre = 'Rosa', estado = 'activo' where id = $1", [rosa.id, rosa.correo]],
       ]) {
-        await assert.rejects(db.query(sql, [nueva.id]), (error) => error.code === '23514', sql);
+        await assert.rejects(db.query(sql, parametros), (error) => error.code === OLVIDADO_NO_CAMBIA, sql);
       }
+
+      // Tampoco la aplicación, con un negocio abierto por la caja de la membresía olvidada.
+      const caja = uuid7();
+      await db.exec('begin');
+      try {
+        await db.exec(`set local role ${ROL_DE_ENTRADA}`);
+        await db.query('select portero.abrir_caja_con_vendedor($1, $2, $3, $4, $5, $6)',
+          [negocio.tenant, caja, negocio.membresia, ...firmar('abrir_caja_vendedor', [u(negocio.tenant), u(caja), u(negocio.membresia)])]);
+        await assert.rejects(db.query("update nucleo.empresa set nombre = 'Bodega Rosita Quispe', estado = 'activo', archivado_en = null"),
+          (error) => error.code === OLVIDADO_NO_CAMBIA);
+      } finally {
+        await db.exec('rollback');
+      }
+
+      const { rows: [empresa] } = await db.query('select nombre, estado from nucleo.empresa where id = $1', [negocio.empresa]);
+      assert.deepEqual(empresa, { nombre: null, estado: 'eliminado' });
+    } finally {
+      await db.close();
+    }
+  });
+
+  test('en el libro del detalle, nada anexa un texto vacío', async () => {
+    const db = await baseDeAntes();
+    try {
+      const ana = await registrarCuenta(db, 'Ana Torres');
+      const negocio = await abrirNegocio(db, ana, { nombre: 'Lavandería Ana', ruc: null, regimen: null, localidad: null });
+      await migrarDesdeAqui(db);
+      await assert.rejects(db.query('insert into configuracion.detalle_del_rubro (tenant_id, id, rubro_elegido_id, texto) values ($1, $2, $3, null)',
+        [negocio.tenant, uuid7(), negocio.rubroElegido]), (error) => error.code === TEXTO_NO_NACE_VACIO);
+    } finally {
+      await db.close();
+    }
+  });
+
+  test('las columnas que una migración de olvido puede vaciar son todas personales', async () => {
+    const db = await crearBase();
+    try {
+      for (const columna of configuracion.olvidar.columnasQueSeVacian) {
+        const [esquema, tabla, nombre] = columna.split('.');
+        const { rows: [r] } = await db.query(
+          `select col_description(format('%I.%I', $1::text, $2::text)::regclass, a.attnum) as comentario
+             from pg_attribute a where a.attrelid = format('%I.%I', $1::text, $2::text)::regclass and a.attname = $3`, [esquema, tabla, nombre]);
+        assert.match(r?.comentario ?? '', /^\[personal\]/, columna);
+      }
+    } finally {
+      await db.close();
+    }
+  });
+
+  test('un libro que queda sin su candado lo ve BD-10 en la base migrada', async () => {
+    const db = await crearBase();
+    try {
+      await db.exec('alter table configuracion.detalle_del_rubro disable trigger inmutable');
+      const faltas = (await revisarBase(db)).filter((r) => r.violaciones.length > 0).map((r) => r.id);
+      assert.deepEqual(faltas, ['BD-10']);
     } finally {
       await db.close();
     }
@@ -338,6 +415,16 @@ describe('olvidar las cuentas de la entrada vieja', () => {
         // Lo de Coddvisor quedó olvidado.
         assert.deepEqual(await dondeAparece(db, rosa.nombre), ['auth.users']);
         assert.equal(await contar(db, "select count(*)::int as cantidad from control.cuenta where estado <> 'eliminado'"), 0);
+        // El identificador de Supabase queda mientras su cuenta sigue ahí: la
+        // misma cuenta de Supabase no se registra como una cuenta nueva.
+        assert.ok((await dondeAparece(db, rosa.proveedor)).includes('control.cuenta'));
+        const otroId = uuid7();
+        const { rows: [otra] } = await db.query('select identidad.registrar_cuenta($1, $2, $3, $4, $5, $6, $7)::text as id', [
+          otroId, rosa.proveedor, rosa.correo, rosa.nombre,
+          ...firmar('identidad_registrar_cuenta', [u(otroId), u(rosa.proveedor), t(rosa.correo), t(rosa.nombre)])]);
+        assert.equal(await contar(db, "select count(*)::int as cantidad from control.cuenta where situacion <> 'cerrada'"), 0, `no nace otra cuenta (${otra?.id})`);
+        // Cuando el administrador la borra en el panel, lo que queda se puede vaciar más.
+        await db.query('update control.cuenta set proveedor_cuenta_id = null where id = $1', [rosa.id]);
       } finally {
         await db.close();
       }

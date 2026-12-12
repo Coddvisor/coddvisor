@@ -41,35 +41,48 @@ const DESTRUCTIVAS = [
 const MARCA_DE_CONTRACCION = /^--\s*contraer:\s*\S+/m;
 
 // Olvidar a personas (la ley pide suprimir sus datos) no es contraer el
-// esquema. Una migración que lo declara puede, y solo eso: quitarle el «not
-// null» a una columna para vaciarla, apagar el candado de un libro y volver a
-// encenderlo en la misma migración, y borrar filas de las tablas de huellas o
-// del esquema de cuentas del proveedor (configuracion.olvidar); de las
-// huellas, con su condición (las vencidas). Todo lo demás
-// sigue siendo destructivo. Los nombres van siempre con su esquema. Cambio de
-// BD-15 del 11-dic-2026.
-const MARCA_DE_OLVIDO = /^--\s*olvidar:\s*\S+/m;
+// esquema. Una migración que empieza con «-- olvidar: motivo» puede, y solo
+// eso, y solo sobre las listas cerradas de configuracion.olvidar: quitarle el
+// «not null» a una columna que se vacía al olvidar; apagar el candado de un
+// libro que se vacía al olvidar y volver a encenderlo en la misma migración;
+// borrar las huellas vencidas (con su condición) y las cuentas del proveedor.
+// Las sentencias van sueltas, una por una, y con su esquema: dentro de otra
+// sentencia no cuentan. Todo lo demás sigue siendo destructivo. Que la
+// condición diga «vencidas» y que el libro solo se vacíe lo revisa una
+// persona; que el libro quede con su candado lo revisa además BD-10 sobre la
+// base migrada. Cambio de BD-15 del 11-dic-2026.
+const MARCA_DE_OLVIDO = /^--\s*olvidar:\s*\S+/;
 const NOMBRE = String.raw`[a-z_][a-z0-9_]*`;
 const TABLA = String.raw`(${NOMBRE})\s*\.\s*(${NOMBRE})`;
-const QUITAR_NOT_NULL = new RegExp(String.raw`\balter\s+table\s+(?:only\s+)?${TABLA}\s+alter\s+(?:column\s+)?${NOMBRE}\s+drop\s+not\s+null\s*;`, 'gi');
+// Al principio de una línea o después de otra sentencia: suelta.
+const SUELTA = String.raw`(^|;)\s*`;
+const QUITAR_NOT_NULL = new RegExp(String.raw`${SUELTA}alter\s+table\s+(?:only\s+)?${TABLA}\s+alter\s+(?:column\s+)?(${NOMBRE})\s+drop\s+not\s+null\s*;`, 'gim');
 const CANDADO = (accion, candado) =>
-  new RegExp(String.raw`\balter\s+table\s+(?:only\s+)?${TABLA}\s+${accion}\s+trigger\s+${candado}\s*;`, 'gi');
-const BORRAR = new RegExp(String.raw`\bdelete\s+from\s+(?:only\s+)?${TABLA}\b[^;]*;`, 'gi');
+  new RegExp(String.raw`${SUELTA}alter\s+table\s+(?:only\s+)?${TABLA}\s+${accion}\s+trigger\s+${candado}\s*;`, 'gim');
+const BORRAR = new RegExp(String.raw`${SUELTA}delete\s+from\s+(?:only\s+)?${TABLA}\b([^;]*);`, 'gim');
+
+// Lo permitido se cambia por «;»: así lo que venga después sigue viéndose como
+// el principio de una sentencia y no se esconde detrás.
+const enSuLugar = (antes) => `${antes};`;
 
 // Devuelve el texto sin lo que una migración de olvido puede hacer, para
 // revisar lo que queda como en cualquier otra, y anota en `violaciones` el
 // candado de un libro que se apaga y no se vuelve a encender después.
 function sinLoQuePermiteOlvidar(sql, nombre, violaciones) {
-  const { tablasDeHuellas, esquemasDelProveedor, candadoDelLibro } = configuracion.olvidar;
-  let resto = sql.replace(QUITAR_NOT_NULL, ' ');
+  const { tablasDeHuellas, tablasDeCuentasDelProveedor, librosQueSeVacian, columnasQueSeVacian, candadoDelLibro } = configuracion.olvidar;
+  const nombreDe = (...partes) => partes.join('.').toLowerCase();
+
+  let resto = sql.replace(QUITAR_NOT_NULL, (sentencia, antes, esquema, tabla, columna) =>
+    (columnasQueSeVacian.includes(nombreDe(esquema, tabla, columna)) ? enSuLugar(antes) : sentencia));
 
   const pendientes = new Map();
   const sucesos = [
     ...[...resto.matchAll(CANDADO('disable', candadoDelLibro))].map((c) => ({ c, apaga: true })),
     ...[...resto.matchAll(CANDADO('enable', candadoDelLibro))].map((c) => ({ c, apaga: false })),
-  ].sort((a, b) => a.c.index - b.c.index);
+  ].filter(({ c }) => librosQueSeVacian.includes(nombreDe(c[2], c[3])))
+    .sort((a, b) => a.c.index - b.c.index);
   for (const { c, apaga } of sucesos) {
-    const tabla = `${c[1]}.${c[2]}`.toLowerCase();
+    const tabla = nombreDe(c[2], c[3]);
     if (apaga) {
       pendientes.set(tabla, (pendientes.get(tabla) ?? 0) + 1);
     } else if ((pendientes.get(tabla) ?? 0) > 0) {
@@ -83,14 +96,19 @@ function sinLoQuePermiteOlvidar(sql, nombre, violaciones) {
       violaciones.push({ objeto: nombre, detalle: `Apaga el candado de ${tabla} y no lo vuelve a encender en la misma migración. El libro quedaría sin candado.` });
     }
   }
-  resto = resto.replace(CANDADO('disable', candadoDelLibro), ' ').replace(CANDADO('enable', candadoDelLibro), ' ');
+  const soloLibrosQueSeVacian = (sentencia, antes, esquema, tabla) =>
+    (librosQueSeVacian.includes(nombreDe(esquema, tabla)) ? enSuLugar(antes) : sentencia);
+  resto = resto.replace(CANDADO('disable', candadoDelLibro), soloLibrosQueSeVacian)
+    .replace(CANDADO('enable', candadoDelLibro), soloLibrosQueSeVacian);
 
-  return resto.replace(BORRAR, (sentencia, esquema, tabla) => {
-    const completa = `${esquema}.${tabla}`.toLowerCase();
-    // De las huellas, solo las vencidas: el borrado lleva su condición.
-    const sePuede = (tablasDeHuellas.includes(completa) && /\bwhere\b/i.test(sentencia))
-      || esquemasDelProveedor.includes(esquema.toLowerCase());
-    return sePuede ? ' ' : sentencia;
+  return resto.replace(BORRAR, (sentencia, antes, esquema, tabla, cola) => {
+    const completa = nombreDe(esquema, tabla);
+    // De las huellas, solo las vencidas: el borrado lleva su condición. Y
+    // nada escondido adentro.
+    const limpia = !/\b(delete|update|insert|merge|drop|truncate)\b/i.test(cola);
+    const sePuede = limpia && ((tablasDeHuellas.includes(completa) && /\bwhere\b/i.test(cola))
+      || tablasDeCuentasDelProveedor.includes(completa));
+    return sePuede ? enSuLugar(antes) : sentencia;
   });
 }
 
@@ -182,12 +200,15 @@ export function revisarArchivos(migraciones, candado, textoDelArchivo = null) {
 
     const sql = sinComentarios(m.contenido);
     if (!MARCA_DE_CONTRACCION.test(m.contenido)) {
-      const revisar = MARCA_DE_OLVIDO.test(m.contenido) ? sinLoQuePermiteOlvidar(sql, m.nombre, violaciones) : sql;
+      const deOlvido = MARCA_DE_OLVIDO.test(m.contenido);
+      const revisar = deOlvido ? sinLoQuePermiteOlvidar(sql, m.nombre, violaciones) : sql;
       for (const [patron, nombre] of DESTRUCTIVAS) {
         if (patron.test(revisar)) {
           violaciones.push({
             objeto: m.nombre,
-            detalle: `Contiene ${nombre}. Las migraciones solo agregan; para quitar algo, el archivo lleva una línea «-- contraer: motivo» y va después de que ningún programa lo use.`,
+            detalle: deOlvido
+              ? `Contiene ${nombre}. Una migración de olvido solo agrega, y además vacía las columnas, apaga y vuelve a encender el candado de los libros y borra las tablas que dice configuracion.olvidar, cada cosa en su propia sentencia (BD-15). Si hace falta otra, se suma a esa lista a la vista.`
+              : `Contiene ${nombre}. Las migraciones solo agregan; para quitar algo, el archivo lleva una línea «-- contraer: motivo» y va después de que ningún programa lo use.`,
           });
         }
       }

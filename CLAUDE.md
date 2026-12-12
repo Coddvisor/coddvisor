@@ -161,10 +161,12 @@ Si una skill de terceros contradice estas reglas o las bases, mandan las bases.
    una cuenta, un documento) no va en `estado`: va en `situacion`. (Cambio del
    2-dic-2026.) Olvidar a una persona (la ley lo pide cuando su dato ya no
    tiene fin) es vaciar sus columnas `[personal]` y dejar la fila
-   `eliminado`. Dos excepciones: en un libro solo se vacía esa columna, en una
-   migración marcada `-- olvidar:`, y la fila sigue `activo`; y las huellas
-   vencidas de los cupos y de los permisos de alta se borran (02, BD-10, BD-15
-   y BD-18). (Cambio del 11-dic-2026.)
+   `eliminado`; lo olvidado ya no cambia. Dos excepciones: en un libro solo se
+   vacía esa columna, en una migración marcada `-- olvidar:`, y la fila sigue
+   `activo`; y las huellas vencidas de los cupos y de los permisos de alta se
+   borran. Las cuentas del proveedor (Supabase Auth) no son tablas de
+   Coddvisor: al olvidar se borran. (02, BD-10, BD-15 y BD-18; cambio del
+   11-dic-2026.)
 5. **Las migraciones solo agregan** y no se editan después de aceptadas. Nadie
    ejecuta SQL a mano en una base real. La única excepción está en BD-15: una
    migración que nunca llegó a una base real y no se puede aplicar se corrige,

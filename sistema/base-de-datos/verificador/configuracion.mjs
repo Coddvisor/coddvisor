@@ -549,15 +549,25 @@ export const configuracion = {
   lenguajes: ['sql', 'plpgsql'],
 
   // Lo que puede hacer una migración que olvida a personas («-- olvidar:
-  // motivo», BD-15, cambio del 11-dic-2026). Vaciar una columna personal
-  // (quitarle el «not null») y apagar el candado de un libro mientras la vacía,
-  // en la misma migración. Borrar filas, solo de estas tablas: cada fila es
-  // entera la huella de una persona, con vencimiento, y no explica ningún
-  // número (BD-18). Y las cuentas del proveedor, en su esquema: no son tablas
-  // de Coddvisor.
+  // motivo», BD-15, cambio del 11-dic-2026). Son listas cerradas: sumar algo
+  // es cambiar la regla, con su porqué en 02-base-de-datos.md.
   olvidar: {
-    tablasDeHuellas: ['control.cupo_usado', 'control.alta_permitida'],
-    esquemasDelProveedor: ['auth'],
+    // Las columnas [personal] que pueden quedar vacías al olvidar a quien las
+    // dio. Una prueba exige que cada una esté marcada [personal].
+    columnasQueSeVacian: [
+      'nucleo.tenant.nombre', 'nucleo.empresa.nombre', 'nucleo.establecimiento.nombre', 'control.negocio.nombre',
+      'control.cuenta.correo', 'control.cuenta.nombre', 'control.cuenta.proveedor_cuenta_id',
+      'configuracion.detalle_del_rubro.texto',
+    ],
+    // Los libros donde se vacía una de esas columnas, con su candado apagado
+    // mientras tanto (BD-10). Ni el registro de clases ni el de migraciones.
+    librosQueSeVacian: ['configuracion.detalle_del_rubro'],
     candadoDelLibro: 'inmutable',
+    // Cada fila es entera la huella de una persona, con vencimiento, y no
+    // explica ningún número: se borran las vencidas (BD-18).
+    tablasDeHuellas: ['control.cupo_usado', 'control.alta_permitida'],
+    // Las cuentas de Supabase Auth y lo que guarda de ellas sin una clave que
+    // borre en cascada. No son tablas de Coddvisor.
+    tablasDeCuentasDelProveedor: ['auth.users', 'auth.audit_log_entries', 'auth.flow_state', 'auth.refresh_tokens'],
   },
 };

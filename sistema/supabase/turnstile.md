@@ -203,8 +203,10 @@ acción. Sin el Worker delante, todos los pedidos cuentan como «sin IP».
   administrador, decisión 10): Supabase no pide la prueba a las altas del
   administrador (`POST /admin/users`), así que ese programa la revisará él
   mismo con siteverify, como el servicio en «Abra su negocio».
-- **El trabajo que archiva las ventanas vencidas** de `control.cupo_usado`: solo
-  importan mientras dura su ventana (llega con el primer trabajo de fondo).
+- **El trabajo que borra las ventanas vencidas** de `control.cupo_usado`: solo
+  importan mientras dura su ventana. Las que hay al olvidar las cuentas de la
+  entrada vieja las borra esa migración (`20261212010000`); las que vengan,
+  el primer trabajo de fondo.
 - **Que el flujo «Desplegar el servicio» lea la configuración de la protección
   de Supabase** (la API de administración dice `security_captcha_enabled` y
   `security_captcha_provider` en `config/auth`). Hoy la comprueba de lado: con

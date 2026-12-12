@@ -38,9 +38,15 @@
 -- su API de administración: así todo ocurre entero o no ocurre, no hace falta
 -- otra llave, y borrar por la API anotaría en el registro de Supabase un
 -- «user_deleted» con el correo de cada cuenta. Si Supabase no deja borrar a
--- quien migra, esa parte se deshace sola, la migración sigue con lo demás y
--- lo dice en su registro: entonces las borra un administrador en el panel
--- (la propuesta dice cómo).
+-- quien migra, esa parte se deshace sola y la migración sigue con lo demás.
+-- Lo dice en un aviso, que el migrador de hoy no muestra: lo que vale es
+-- mirar el panel después, y si quedan cuentas las borra un administrador ahí
+-- (la propuesta dice cómo). En ese caso el identificador de Supabase de cada
+-- cuenta queda, para que la misma cuenta de Supabase no pueda registrarse
+-- otra vez como una cuenta nueva mientras siga existiendo.
+--
+-- Lo olvidado no cambia: al final, un candado en cada tabla vaciada rechaza
+-- todo cambio de una fila olvidada que no sea vaciarla más.
 
 -- ---------------------------------------------------------------------------
 -- Antes de tocar nada
@@ -117,19 +123,26 @@ comment on constraint cuenta_vacia_solo_eliminada on control.cuenta is 'El corre
 comment on column nucleo.tenant.nombre is '[personal] Nombre con el que el cliente se reconoce. Puede ser el de su dueña. Vacío solo en un negocio eliminado, al olvidar a quien lo abrió.';
 comment on column nucleo.empresa.nombre is '[personal] Nombre con el que el dueño reconoce el negocio. Puede ser el de su dueña. Vacío solo en una empresa eliminada, al olvidar a quien la abrió.';
 comment on column nucleo.empresa.identificador_tributario is '[personal] Número con que la empresa está inscrita ante el fisco de su país: en el Perú, el RUC. Vacío si todavía no lo tiene, o en una empresa eliminada. El de una persona natural lleva dentro su número de documento. Su forma la revisa el paquete del país.';
-comment on column nucleo.empresa.regimen_codigo is 'Régimen tributario que eligió, del catálogo de su país. Vacío si no eligió ninguno (no lo sabe y lo ve con su contador), si todavía no tiene número tributario, o en una empresa eliminada.';
+comment on column nucleo.empresa.regimen_codigo is '[personal] Régimen tributario que eligió, del catálogo de su país. El de una persona natural deja ver en qué rango están sus ingresos. Vacío si no eligió ninguno (no lo sabe y lo ve con su contador), si todavía no tiene número tributario, o en una empresa eliminada.';
 comment on column nucleo.establecimiento.localidad is '[personal] Distrito, comuna o barrio del local, como lo escribe el dueño: en el Perú, el distrito. Vacía si no la dijo, o en un local eliminado. Puede ser donde vive su dueña. El código oficial llega después, con el paquete del país.';
 comment on column control.negocio.nombre is '[personal] Copia del nombre del negocio, para mostrarlo sin abrirlo. Puede ser el de su dueña. Vacío solo en un negocio eliminado.';
 comment on column control.cuenta.correo is '[personal] Correo con el que la persona entra. Puede cambiar: la cuenta se reconoce por su id, no por el correo. Único entre las cuentas que no están cerradas, sin importar mayúsculas. Vacío solo en una cuenta eliminada.';
 comment on column control.cuenta.nombre is '[personal] Nombre con el que la persona se presenta. Vacío solo en una cuenta eliminada.';
 comment on column configuracion.detalle_del_rubro.texto is '[personal] Lo que la persona escribió en «¿A qué se dedica?», tal cual, sin espacios alrededor (los que quita trim() de JavaScript, con los de Unicode), de 2 a 60 caracteres. Puede llevar datos suyos, como su nombre. No se compara con nada. Vacío solo si una migración de olvido lo vació: la fila sigue, porque un libro no se borra.';
 
--- Dos columnas que guardan algo de una persona y no lo decían (BD-13): el
--- nombre del local, que suele ser el del negocio, y el identificador que le da
--- Supabase a la cuenta, que lleva a su correo en Supabase Auth. Sin resúmenes
--- de la base (BD-17).
+-- Tres columnas que guardan algo de una persona y no lo decían (BD-13): el
+-- nombre del local, que suele ser el del negocio; el régimen, que deja ver los
+-- ingresos de una persona natural; y el identificador que le da Supabase a la
+-- cuenta, que lleva a su correo en Supabase Auth. Sin resúmenes de la base
+-- (BD-17).
 alter table nucleo.establecimiento alter column nombre set statistics 0;
+alter table nucleo.empresa alter column regimen_codigo set statistics 0;
 alter table control.cuenta alter column proveedor_cuenta_id set statistics 0;
+
+-- Las huellas vencidas se borran (BD-18): lo dicen ahora sus comentarios.
+comment on table control.alta_permitida is 'Permisos de alta: el correo de Google con que alguien tocó «Abra su negocio». El gancho de Supabase Auth deja crear la cuenta solo si su correo tiene uno vigente. Solo se anexa; el vencido se borra, porque es entero la huella de un correo (BD-18).';
+comment on column control.alta_permitida.estado is 'activo: se muestra y cuenta en los reportes. inactivo: se desactivó; se sigue mostrando, pero no cuenta en los reportes. eliminado: ya no se muestra. La fila no se borra mientras vale; vencida, se borra entera (BD-18).';
+comment on column control.cupo_usado.estado is 'activo: se muestra y cuenta en los reportes. inactivo: se desactivó; se sigue mostrando, pero no cuenta en los reportes. eliminado: ya no se muestra. La fila no se borra mientras corre su ventana; vencida, se borra entera (BD-18).';
 comment on column nucleo.establecimiento.nombre is '[personal] Nombre con el que el equipo reconoce el local. Suele ser el del negocio, que puede ser el de su dueña. Vacío solo en un local eliminado, al olvidar a quien lo abrió.';
 comment on column control.cuenta.proveedor_cuenta_id is '[personal] Identificador que le da a la cuenta el proveedor de cuentas (hoy, Supabase Auth): lleva a su correo ahí. Único: una cuenta del proveedor es una sola cuenta de Coddvisor. Vacío solo en una cuenta eliminada.';
 
@@ -180,10 +193,10 @@ update control.sesion_cerrada
    set estado = 'eliminado';
 
 -- La versión del aviso que se le mostró, la fecha de su app de códigos y la de
--- sus pases quedan: no dicen quién era.
+-- sus pases quedan: no dicen quién era. El identificador de Supabase se vacía
+-- abajo, con las cuentas de Supabase Auth.
 update control.cuenta
-   set correo = null, nombre = null, proveedor_cuenta_id = null,
-       situacion = 'cerrada', estado = 'eliminado';
+   set correo = null, nombre = null, situacion = 'cerrada', estado = 'eliminado';
 
 -- ---------------------------------------------------------------------------
 -- Las huellas vencidas
@@ -209,7 +222,10 @@ delete from control.alta_permitida a
 -- Google a medio hacer y los pases de renovar.
 do $$
 begin
+  -- Fuera de Supabase no hay cuentas del proveedor: el identificador ya no
+  -- lleva a nada y se vacía.
   if to_regclass('auth.users') is null then
+    update control.cuenta set proveedor_cuenta_id = null;
     return;
   end if;
   begin
@@ -223,8 +239,81 @@ begin
       delete from auth.refresh_tokens;
     end if;
     delete from auth.users;
-  exception when insufficient_privilege or foreign_key_violation or lock_not_available then
-    raise notice 'Las cuentas de Supabase Auth no se borraron: quien migra no pudo. Lo demás sí quedó olvidado. Las borra un administrador en el panel, como dice arquitectura/propuestas/borrar-las-cuentas-de-la-entrada-vieja.md.';
+    -- Recién borradas en Supabase, su identificador ya no lleva a nadie.
+    update control.cuenta set proveedor_cuenta_id = null;
+  exception when others then
+    -- Cualquier cosa que Supabase no deje (permisos, una clave sin cascada, un
+    -- candado que no suelta): se deshace esta parte, también el identificador,
+    -- y sigue lo demás. El aviso dice el código de Postgres, nunca un dato.
+    raise notice 'Las cuentas de Supabase Auth no se borraron (código %): quien migra no pudo. Lo demás sí quedó olvidado. Las borra un administrador en el panel, como dice arquitectura/propuestas/borrar-las-cuentas-de-la-entrada-vieja.md.', sqlstate;
   end;
 end
 $$;
+
+-- ---------------------------------------------------------------------------
+-- Lo olvidado no cambia
+-- ---------------------------------------------------------------------------
+-- Una fila olvidada no vuelve: ni a activo, ni con un nombre, ni con un RUC.
+-- Lo único que admite es vaciarse más (por ejemplo, el identificador de
+-- Supabase si esa parte no pudo arriba). Vale para todos, también para quien
+-- migra: deshacerlo pide una migración que lo diga.
+--   CV004  una fila olvidada no cambia
+create function nucleo.rechazar_cambio_de_lo_olvidado() returns trigger
+  language plpgsql
+  set search_path = ''
+  as $f$
+declare
+  c_sellos constant text[] := array['actualizado_en', 'actualizado_por', 'version'];
+  v_antes jsonb := to_jsonb(old) - c_sellos;
+  v_despues jsonb := to_jsonb(new) - c_sellos;
+  v_columna text;
+begin
+  for v_columna in select jsonb_object_keys(v_despues) loop
+    if v_despues -> v_columna is distinct from v_antes -> v_columna
+       and v_despues -> v_columna <> 'null'::jsonb then
+      raise exception 'Una fila olvidada de %.% no cambia: solo se puede vaciar más', tg_table_schema, tg_table_name
+        using errcode = 'CV004';
+    end if;
+  end loop;
+  return new;
+end
+$f$;
+
+comment on function nucleo.rechazar_cambio_de_lo_olvidado() is 'Disparador de las tablas que se vacían al olvidar a una persona: una fila olvidada (eliminada y vacía) no vuelve a tener datos ni a estar activa. Solo admite vaciar más columnas.';
+revoke all on function nucleo.rechazar_cambio_de_lo_olvidado() from public;
+
+create trigger olvidado_no_cambia before update on nucleo.tenant
+  for each row when (old.estado = 'eliminado' and old.nombre is null)
+  execute function nucleo.rechazar_cambio_de_lo_olvidado();
+create trigger olvidado_no_cambia before update on nucleo.empresa
+  for each row when (old.estado = 'eliminado' and old.nombre is null)
+  execute function nucleo.rechazar_cambio_de_lo_olvidado();
+create trigger olvidado_no_cambia before update on nucleo.establecimiento
+  for each row when (old.estado = 'eliminado' and old.nombre is null)
+  execute function nucleo.rechazar_cambio_de_lo_olvidado();
+create trigger olvidado_no_cambia before update on control.negocio
+  for each row when (old.estado = 'eliminado' and old.nombre is null)
+  execute function nucleo.rechazar_cambio_de_lo_olvidado();
+create trigger olvidado_no_cambia before update on control.cuenta
+  for each row when (old.estado = 'eliminado' and old.correo is null)
+  execute function nucleo.rechazar_cambio_de_lo_olvidado();
+
+-- En el libro del detalle, el texto vacío lo deja solo una migración de
+-- olvido: nada lo anexa vacío.
+--   CV005  un texto personal no nace vacío
+create function nucleo.rechazar_texto_vacio_al_anexar() returns trigger
+  language plpgsql
+  set search_path = ''
+  as $f$
+begin
+  raise exception 'En %.% el texto no nace vacío: vacío lo deja solo una migración de olvido', tg_table_schema, tg_table_name
+    using errcode = 'CV005';
+end
+$f$;
+
+comment on function nucleo.rechazar_texto_vacio_al_anexar() is 'Disparador de un libro cuya columna personal puede quedar vacía al olvidar: impide anexar una fila que ya nace vacía.';
+revoke all on function nucleo.rechazar_texto_vacio_al_anexar() from public;
+
+create trigger texto_no_nace_vacio before insert on configuracion.detalle_del_rubro
+  for each row when (new.texto is null)
+  execute function nucleo.rechazar_texto_vacio_al_anexar();

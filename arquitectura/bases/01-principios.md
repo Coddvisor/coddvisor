@@ -46,7 +46,9 @@ su correo, lo que escribió) y dejar la fila eliminada: el número que la fila
 explicaba sigue explicado y no queda de quién era. Un libro también se vacía,
 sin cambiar sus números. Solo se borra la fila que es entera el dato de la
 persona y no explica ningún número: la huella de una IP o de un correo cuando
-vence. (BD-10, BD-15 y BD-18, del 11-dic-2026)
+vence. Lo olvidado no vuelve. Las cuentas que guarda el proveedor de cuentas
+(Supabase Auth) no son tablas de Coddvisor: al olvidar a la persona, se
+borran. (BD-10, BD-15 y BD-18, del 11-dic-2026)
 
 ## 6. Una operación ocurre entera o no ocurre
 

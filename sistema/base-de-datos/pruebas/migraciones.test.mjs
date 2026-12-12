@@ -147,6 +147,13 @@ $$;`);
     ['borra filas de una tabla que no es de huellas', "delete from control.cuenta where correo is null;"],
     ['borra filas de un libro', 'delete from configuracion.detalle_del_rubro;'],
     ['borra todas las huellas, también las que corren', 'delete from control.cupo_usado;'],
+    ['borra de una tabla del proveedor que no es de cuentas', 'delete from auth.schema_migrations;'],
+    ['esconde un borrado detrás de uno permitido', 'delete from control.cupo_usado where ventana_empieza_en < now();delete from control.cuenta;'],
+    ['esconde un borrado dentro de uno permitido', 'delete from control.cupo_usado where clave_huella in (select 1 from (delete from control.cuenta returning 1) x);'],
+    ['quita el not null de una columna que no es de las que se vacían', 'alter table nucleo.empresa alter column moneda_funcional_codigo drop not null;'],
+    ['apaga el candado del registro de clases', "alter table nucleo.tabla_registrada disable trigger inmutable;\nupdate nucleo.tabla_registrada set clase = 'negocio' where tabla = 'membresia';\nalter table nucleo.tabla_registrada enable trigger inmutable;"],
+    ['apaga el candado del registro de migraciones', "alter table control.migracion_aplicada disable trigger inmutable;\nalter table control.migracion_aplicada enable trigger inmutable;"],
+    ['apaga el candado de un libro que no se vacía', "alter table configuracion.rubro_elegido disable trigger inmutable;\nupdate configuracion.rubro_elegido set rubro_codigo = 'bodega';\nalter table configuracion.rubro_elegido enable trigger inmutable;"],
     ['borra una tabla', 'drop table control.cupo_usado;'],
     ['quita una columna', 'alter table control.cuenta drop column correo;'],
     ['quita una regla', 'alter table control.cuenta drop constraint cuenta_correo_check;'],
@@ -158,9 +165,14 @@ $$;`);
   ]) {
     test(`rechaza una migración de olvido que ${caso}`, () => {
       const m = migracion('20270102030405_olvidar.sql', `${OLVIDO}${sql}`);
-      assert.match(detalles(revisarArchivos([m], sellar(m))), /solo agregan/);
+      assert.match(detalles(revisarArchivos([m], sellar(m))), /migración de olvido solo agrega/);
     });
   }
+
+  test('la marca de olvido va al empezar el archivo', () => {
+    const m = migracion('20270102030405_olvidar.sql', 'delete from control.cupo_usado where ventana_empieza_en < now();\n-- olvidar: al final no vale\n');
+    assert.match(detalles(revisarArchivos([m], sellar(m))), /solo agregan/);
+  });
 
   test('rechaza una migración de olvido que apaga el candado de un libro y no lo vuelve a encender', () => {
     const sinEncender = migracion('20270102030405_olvidar.sql',
