@@ -82,7 +82,9 @@ en `sistema/LEEME.md`.
 | Docker      | Corre PostgreSQL de verdad en las pruebas y empaqueta el servidor                             | cualquiera                                             | F0: obligatoria desde el principio                  |
 | Claude Code | Usa el set de desarrollo: las skills, los subagentes y las reglas de `.claude/`               | cualquiera                                             | F0: recomendada desde el principio                  |
 | GitHub CLI  | Abre y revisa solicitudes de revisión desde la terminal                                       | cualquiera                                             | F0: recomendada desde el principio                  |
-| Maestro     | Prueba flujos completos de la app en un teléfono o un emulador                                | cualquiera                                             | F4: obligatoria cuando exista `aplicaciones/movil/` |
+| Maestro     | Prueba flujos completos de la app en un teléfono o un emulador                                | cualquiera                                             | F4: recomendada desde `aplicaciones/movil/`         |
+| Java        | Compila la app para Android en su computadora                                                 | el JDK 17                                              | F4: recomendada desde `aplicaciones/movil/`         |
+| Android     | Abre la app en un emulador o en un teléfono conectado (Android Studio, con `adb`)             | cualquiera                                             | F4: recomendada desde `aplicaciones/movil/`         |
 | Playwright  | Prueba la caja y los flujos completos de la web en un navegador de verdad                     | la que fije la web en el catálogo de pnpm              | F5: recomendada desde `aplicaciones/talento/`       |
 
 Cómo instalar cada una está en `equipo.json` y lo repite `pnpm preparar` cuando
@@ -148,9 +150,17 @@ Las fases F0 a F6 son capas del stack, no el calendario: cada ola del primer
 alcance las atraviesa todas (`arquitectura/bases/07-primer-alcance.md`). Por
 eso nadie cambia una fase a mano. Cada herramienta de `equipo.json` dice su
 `capa`, y la que dice `carpeta` se exige desde que esa carpeta existe en el
-repositorio: Maestro, cuando nace `aplicaciones/movil/`. Las demás se exigen
-desde el principio. (Cambio del 3-dic-2026: antes, `equipo.json` llevaba la
-fase actual y se cambiaba al empezar cada una.)
+repositorio. Las demás se exigen desde el principio. (Cambio del 3-dic-2026:
+antes, `equipo.json` llevaba la fase actual y se cambiaba al empezar cada una.)
+
+Lo de la app (Maestro, Java y Android) espera a `aplicaciones/movil/`, y aun
+entonces solo se recomienda: quien trabaja en la web o en Talento no instala
+nada de la app y ve un aviso, no un freno. No hace falta: GitHub compila la
+app y corre sus flujos en un emulador en cada solicitud que cambia la app o lo
+que usa (el trabajo «App en Android»). Quien trabaja en la app sí los
+instala, para abrirla y correr sus flujos en su computadora. (Cambio del
+12-dic-2026, «La app arranca»: antes, Maestro era obligatorio desde que
+naciera la app, y habría frenado «pnpm install» en todas las computadoras.)
 
 Playwright también espera su carpeta, `aplicaciones/talento/`, pero solo se
 recomienda. No se instala aparte: la baja `pnpm install`, y esta revisión

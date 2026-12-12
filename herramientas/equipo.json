@@ -64,8 +64,28 @@
       "orden": ["maestro", "--version"],
       "capa": "F4",
       "carpeta": "aplicaciones/movil",
-      "obligatoria": true,
-      "instalar": "Desde maestro.dev, cuando exista la app (aplicaciones/movil/)."
+      "obligatoria": false,
+      "instalar": "Solo si trabaja en la app (aplicaciones/movil/): desde maestro.dev. No es obligatoria porque GitHub corre los flujos de la app en cada solicitud que la cambia, y quien trabaja en la web o en Talento no la necesita."
+    },
+    {
+      "id": "java",
+      "nombre": "Java",
+      "para": "Compila la app para Android en su computadora",
+      "orden": ["java", "--version"],
+      "capa": "F4",
+      "carpeta": "aplicaciones/movil",
+      "obligatoria": false,
+      "instalar": "Solo si trabaja en la app (aplicaciones/movil/): el JDK 17, como dice la guía de Expo para preparar Android. No es obligatoria por lo mismo que Maestro."
+    },
+    {
+      "id": "android",
+      "nombre": "Android",
+      "para": "Abre la app en un emulador o en un teléfono conectado",
+      "orden": ["adb", "--version"],
+      "capa": "F4",
+      "carpeta": "aplicaciones/movil",
+      "obligatoria": false,
+      "instalar": "Solo si trabaja en la app (aplicaciones/movil/): Android Studio, con el SDK de Android, un emulador y «adb» en su PATH, como dice la guía de Expo para preparar Android. No es obligatoria por lo mismo que Maestro."
     },
     {
       "id": "playwright",
