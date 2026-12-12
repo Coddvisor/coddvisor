@@ -1,0 +1,218 @@
+-- La foto del esquema contabilidad: cómo queda después de todas las migraciones.
+-- La escribe `pnpm foto`; no se ejecuta ni se edita (BD-15).
+
+-- esquema contabilidad: El módulo contabilidad: el asiento de cada hecho, con cuentas y reglas que son datos por país. No llama a ningún módulo: cada uno le entrega su hecho por contabilidad.contabilizar.
+-- permisos del esquema: coddvisor_app: USAGE, coddvisor_libros: USAGE
+
+-- tabla contabilidad.asiento (clase libro; seguridad por fila: forzada): El libro de los asientos (RF-CON-01): uno por hecho, en la misma transacción que el hecho. Anular deja otro asiento, inverso y enlazado; ninguno se edita. Lo escriben solo las puertas de contabilidad.
+create table contabilidad.asiento (
+  tenant_id uuid not null,  -- El negocio.
+  id uuid not null,  -- UUIDv7.
+  tipo_de_hecho text not null,  -- Qué hecho asienta: pago, anulacion_de_pago y los que vengan.
+  hecho_id uuid not null,  -- El id del hecho en su módulo. Sin clave foránea: es de otro módulo (05, regla 2).
+  fecha date not null,  -- El día del asiento, en la fecha del país: la del pago, o la de la anulación en un reverso.
+  moneda_codigo text not null,  -- La moneda de sus líneas.
+  moneda_decimales smallint not null,  -- Los decimales de esa moneda (BD-07).
+  revierte_a_id uuid,  -- Si es un reverso, el asiento que revierte. Uno solo por asiento.
+  creado_en timestamp with time zone not null,  -- Cuándo se asentó. Lo pone la base.
+  creado_por uuid,  -- Quién hizo el hecho. Lo pone la base.
+  estado text not null default 'activo'::text  -- Siempre activo: un libro solo se anexa. Un error se corrige con un movimiento inverso.
+);
+-- regla asiento_con_su_moneda: UNIQUE (tenant_id, id, moneda_codigo, moneda_decimales)
+-- regla asiento_creado_por_fkey: FOREIGN KEY (creado_por) REFERENCES control.cuenta(id) ON DELETE RESTRICT
+-- regla asiento_estado_valido: CHECK ((estado = 'activo'::text))
+-- regla asiento_no_se_revierte_a_si_mismo: CHECK ((revierte_a_id IS DISTINCT FROM id))
+-- regla asiento_pkey: PRIMARY KEY (tenant_id, id)
+-- regla asiento_revierte_fkey: FOREIGN KEY (tenant_id, revierte_a_id) REFERENCES contabilidad.asiento(tenant_id, id) ON DELETE RESTRICT
+-- regla asiento_tenant_fkey: FOREIGN KEY (tenant_id) REFERENCES nucleo.tenant(id) ON DELETE RESTRICT
+-- regla asiento_tipo_valido: CHECK ((tipo_de_hecho ~ '^[a-z][a-z_]*$'::text))
+-- regla asiento_un_hecho_un_asiento: UNIQUE (tenant_id, tipo_de_hecho, hecho_id)
+-- regla asiento_un_solo_reverso: UNIQUE (tenant_id, revierte_a_id)
+-- regla cuadra: TRIGGER DEFERRABLE INITIALLY DEFERRED
+CREATE UNIQUE INDEX asiento_con_su_moneda ON contabilidad.asiento USING btree (tenant_id, id, moneda_codigo, moneda_decimales);
+CREATE UNIQUE INDEX asiento_pkey ON contabilidad.asiento USING btree (tenant_id, id);
+CREATE UNIQUE INDEX asiento_un_hecho_un_asiento ON contabilidad.asiento USING btree (tenant_id, tipo_de_hecho, hecho_id);
+CREATE UNIQUE INDEX asiento_un_solo_reverso ON contabilidad.asiento USING btree (tenant_id, revierte_a_id);
+CREATE CONSTRAINT TRIGGER cuadra AFTER INSERT ON contabilidad.asiento DEFERRABLE INITIALLY DEFERRED FOR EACH ROW EXECUTE FUNCTION contabilidad.revisar_cuadre();
+CREATE TRIGGER inmutable BEFORE DELETE OR UPDATE ON contabilidad.asiento FOR EACH ROW EXECUTE FUNCTION nucleo.rechazar_cambio_en_libro();
+CREATE TRIGGER inmutable_al_vaciar BEFORE TRUNCATE ON contabilidad.asiento FOR EACH STATEMENT EXECUTE FUNCTION nucleo.rechazar_cambio_en_libro();
+CREATE TRIGGER sello BEFORE INSERT ON contabilidad.asiento FOR EACH ROW EXECUTE FUNCTION nucleo.sellar_libro();
+-- política aislamiento (todo) para public usando (tenant_id = ( SELECT nucleo.tenant_actual() AS tenant_actual)) revisando (tenant_id = ( SELECT nucleo.tenant_actual() AS tenant_actual))
+-- permisos de coddvisor_app: SELECT
+-- permisos de coddvisor_libros: INSERT, SELECT
+
+-- tabla contabilidad.cuenta (clase catalogo; seguridad por fila: no): Las cuentas mínimas de cada país, con la fecha desde la que rigen. Las siembra el paquete del país, con la constancia del contador asesor (RNF-CFG-02).
+create table contabilidad.cuenta (
+  pais_codigo text not null,  -- El país, en ISO 3166-1 de dos letras.
+  codigo text not null,  -- El código de la cuenta en el plan de cuentas del país.
+  vigente_desde date not null,  -- Primer día en que rige, en la fecha del país.
+  nombre text not null,  -- El nombre de la cuenta en el plan del país.
+  naturaleza text not null,  -- Si su saldo crece por el debe (deudora) o por el haber (acreedora).
+  constancia text not null,  -- Quién la confirmó y dónde consta: el contador asesor y su documento.
+  creado_en timestamp with time zone not null default now(),  -- Cuándo entró al catálogo.
+  estado text not null default 'activo'::text  -- activo: se muestra y cuenta en los reportes. inactivo: se muestra y no cuenta. eliminado: no se muestra. La fila nunca se borra.
+);
+-- regla cuenta_codigo_valido: CHECK ((codigo ~ '^[A-Za-z0-9][A-Za-z0-9._-]*$'::text))
+-- regla cuenta_constancia_presente: CHECK ((btrim(constancia) <> ''::text))
+-- regla cuenta_estado_valido: CHECK ((estado = ANY (ARRAY['activo'::text, 'inactivo'::text, 'eliminado'::text])))
+-- regla cuenta_naturaleza_valida: CHECK ((naturaleza = ANY (ARRAY['deudora'::text, 'acreedora'::text])))
+-- regla cuenta_nombre_presente: CHECK ((btrim(nombre) <> ''::text))
+-- regla cuenta_pais_valido: CHECK ((pais_codigo ~ '^[A-Z]{2}$'::text))
+-- regla cuenta_pkey: PRIMARY KEY (pais_codigo, codigo, vigente_desde)
+CREATE UNIQUE INDEX cuenta_pkey ON contabilidad.cuenta USING btree (pais_codigo, codigo, vigente_desde);
+CREATE TRIGGER identidad BEFORE UPDATE OF pais_codigo, codigo, vigente_desde ON contabilidad.cuenta FOR EACH ROW WHEN (((old.pais_codigo IS DISTINCT FROM new.pais_codigo) OR (old.codigo IS DISTINCT FROM new.codigo) OR (old.vigente_desde IS DISTINCT FROM new.vigente_desde))) EXECUTE FUNCTION nucleo.rechazar_cambio_de_identidad();
+CREATE TRIGGER sin_borrar BEFORE DELETE ON contabilidad.cuenta FOR EACH ROW EXECUTE FUNCTION nucleo.rechazar_borrado();
+CREATE TRIGGER sin_vaciar BEFORE TRUNCATE ON contabilidad.cuenta FOR EACH STATEMENT EXECUTE FUNCTION nucleo.rechazar_borrado();
+-- permisos de coddvisor_app: SELECT
+-- permisos de coddvisor_libros: SELECT
+
+-- tabla contabilidad.cuenta_por_clave (clase catalogo; seguridad por fila: no): Qué cuenta corresponde a cada clave en un país, desde una fecha. Una clave junta una parte del hecho y su valor: concepto.gasto, concepto.compra, destino.caja. Así una regla de asiento no nombra cuentas.
+create table contabilidad.cuenta_por_clave (
+  pais_codigo text not null,  -- El país, en ISO 3166-1 de dos letras.
+  clave text not null,  -- La parte del hecho y su valor, separadas por un punto (concepto.gasto, destino.caja).
+  vigente_desde date not null,  -- Primer día en que rige, en la fecha del país.
+  cuenta_codigo text not null,  -- La cuenta del país (contabilidad.cuenta) que rige ese día.
+  creado_en timestamp with time zone not null default now(),  -- Cuándo entró al catálogo.
+  estado text not null default 'activo'::text  -- activo: se muestra y cuenta en los reportes. inactivo: se muestra y no cuenta. eliminado: no se muestra. La fila nunca se borra.
+);
+-- regla con_su_cuenta: TRIGGER DEFERRABLE INITIALLY DEFERRED
+-- regla cuenta_por_clave_clave_valida: CHECK ((clave ~ '^[a-z][a-z_]*\.[a-z][a-z_]*$'::text))
+-- regla cuenta_por_clave_estado_valido: CHECK ((estado = ANY (ARRAY['activo'::text, 'inactivo'::text, 'eliminado'::text])))
+-- regla cuenta_por_clave_pais_valido: CHECK ((pais_codigo ~ '^[A-Z]{2}$'::text))
+-- regla cuenta_por_clave_pkey: PRIMARY KEY (pais_codigo, clave, vigente_desde)
+CREATE UNIQUE INDEX cuenta_por_clave_pkey ON contabilidad.cuenta_por_clave USING btree (pais_codigo, clave, vigente_desde);
+CREATE CONSTRAINT TRIGGER con_su_cuenta AFTER INSERT OR UPDATE ON contabilidad.cuenta_por_clave DEFERRABLE INITIALLY DEFERRED FOR EACH ROW EXECUTE FUNCTION contabilidad.revisar_cuenta_por_clave();
+CREATE TRIGGER identidad BEFORE UPDATE OF pais_codigo, clave, vigente_desde ON contabilidad.cuenta_por_clave FOR EACH ROW WHEN (((old.pais_codigo IS DISTINCT FROM new.pais_codigo) OR (old.clave IS DISTINCT FROM new.clave) OR (old.vigente_desde IS DISTINCT FROM new.vigente_desde))) EXECUTE FUNCTION nucleo.rechazar_cambio_de_identidad();
+CREATE TRIGGER sin_borrar BEFORE DELETE ON contabilidad.cuenta_por_clave FOR EACH ROW EXECUTE FUNCTION nucleo.rechazar_borrado();
+CREATE TRIGGER sin_vaciar BEFORE TRUNCATE ON contabilidad.cuenta_por_clave FOR EACH STATEMENT EXECUTE FUNCTION nucleo.rechazar_borrado();
+-- permisos de coddvisor_app: SELECT
+-- permisos de coddvisor_libros: SELECT
+
+-- tabla contabilidad.linea_de_asiento (clase libro; seguridad por fila: forzada): Las líneas de cada asiento: una cuenta y un importe, en el debe o en el haber. Al final de la transacción, el debe y el haber de cada asiento son iguales (CV150).
+create table contabilidad.linea_de_asiento (
+  tenant_id uuid not null,  -- El negocio.
+  id uuid not null,  -- UUIDv7.
+  asiento_id uuid not null,  -- El asiento de la línea.
+  cuenta_codigo text not null,  -- La cuenta del país que regía el día del asiento (contabilidad.cuenta). Se guarda el código: una cuenta nueva con fecha no cambia lo asentado.
+  debe nucleo.importe not null,  -- El importe en el debe, o 0.
+  haber nucleo.importe not null,  -- El importe en el haber, o 0.
+  categoria_id uuid,  -- La categoría del hecho en su módulo, si tiene: así una cuenta por categoría llega después como dato. Sin clave foránea: es de otro módulo.
+  moneda_codigo text not null,  -- La moneda del asiento: la copia la base.
+  moneda_decimales smallint not null,  -- Los decimales de esa moneda (BD-07): los copia la base.
+  creado_en timestamp with time zone not null,  -- Cuándo se asentó. Lo pone la base.
+  creado_por uuid,  -- Quién hizo el hecho. Lo pone la base.
+  estado text not null default 'activo'::text  -- Siempre activo: un libro solo se anexa. Un error se corrige con un movimiento inverso.
+);
+-- regla cuadra: TRIGGER DEFERRABLE INITIALLY DEFERRED
+-- regla linea_de_asiento_asiento_fkey: FOREIGN KEY (tenant_id, asiento_id, moneda_codigo, moneda_decimales) REFERENCES contabilidad.asiento(tenant_id, id, moneda_codigo, moneda_decimales) ON DELETE RESTRICT
+-- regla linea_de_asiento_creado_por_fkey: FOREIGN KEY (creado_por) REFERENCES control.cuenta(id) ON DELETE RESTRICT
+-- regla linea_de_asiento_debe_en_su_moneda: CHECK (((debe)::numeric = round((debe)::numeric, (moneda_decimales)::integer)))
+-- regla linea_de_asiento_estado_valido: CHECK ((estado = 'activo'::text))
+-- regla linea_de_asiento_haber_en_su_moneda: CHECK (((haber)::numeric = round((haber)::numeric, (moneda_decimales)::integer)))
+-- regla linea_de_asiento_moneda_fkey: FOREIGN KEY (moneda_codigo, moneda_decimales) REFERENCES nucleo.moneda(codigo, decimales) ON UPDATE RESTRICT ON DELETE RESTRICT
+-- regla linea_de_asiento_pkey: PRIMARY KEY (tenant_id, id)
+-- regla linea_de_asiento_tenant_fkey: FOREIGN KEY (tenant_id) REFERENCES nucleo.tenant(id) ON DELETE RESTRICT
+-- regla linea_de_asiento_un_lado: CHECK (((((debe)::numeric > (0)::numeric) AND ((haber)::numeric = (0)::numeric)) OR (((debe)::numeric = (0)::numeric) AND ((haber)::numeric > (0)::numeric))))
+CREATE INDEX linea_de_asiento_asiento ON contabilidad.linea_de_asiento USING btree (tenant_id, asiento_id, moneda_codigo, moneda_decimales);
+CREATE UNIQUE INDEX linea_de_asiento_pkey ON contabilidad.linea_de_asiento USING btree (tenant_id, id);
+CREATE TRIGGER con_la_moneda_del_asiento BEFORE INSERT ON contabilidad.linea_de_asiento FOR EACH ROW EXECUTE FUNCTION contabilidad.moneda_del_asiento();
+CREATE CONSTRAINT TRIGGER cuadra AFTER INSERT ON contabilidad.linea_de_asiento DEFERRABLE INITIALLY DEFERRED FOR EACH ROW EXECUTE FUNCTION contabilidad.revisar_cuadre();
+CREATE TRIGGER inmutable BEFORE DELETE OR UPDATE ON contabilidad.linea_de_asiento FOR EACH ROW EXECUTE FUNCTION nucleo.rechazar_cambio_en_libro();
+CREATE TRIGGER inmutable_al_vaciar BEFORE TRUNCATE ON contabilidad.linea_de_asiento FOR EACH STATEMENT EXECUTE FUNCTION nucleo.rechazar_cambio_en_libro();
+CREATE TRIGGER sello BEFORE INSERT ON contabilidad.linea_de_asiento FOR EACH ROW EXECUTE FUNCTION nucleo.sellar_libro();
+-- política aislamiento (todo) para public usando (tenant_id = ( SELECT nucleo.tenant_actual() AS tenant_actual)) revisando (tenant_id = ( SELECT nucleo.tenant_actual() AS tenant_actual))
+-- permisos de coddvisor_app: SELECT
+-- permisos de coddvisor_libros: INSERT, SELECT
+
+-- tabla contabilidad.regla_de_asiento (clase catalogo; seguridad por fila: no): Las líneas que lleva cada tipo de hecho en un país, desde una fecha. Cada línea dice su lado y de qué parte del hecho sale su cuenta: con la parte concepto y un gasto, la cuenta de concepto.gasto. Una regla con fecha nueva rige desde ese día, entera.
+create table contabilidad.regla_de_asiento (
+  pais_codigo text not null,  -- El país, en ISO 3166-1 de dos letras.
+  tipo_de_hecho text not null,  -- El hecho que asienta: pago, anulacion_de_pago y los que vengan.
+  vigente_desde date not null,  -- Primer día en que rige, en la fecha del país. Rigen juntas todas las líneas de esa fecha.
+  orden integer not null,  -- El lugar de la línea en el asiento.
+  lado text not null,  -- Debe o haber.
+  parte text not null,  -- De qué parte del hecho sale la cuenta (concepto, destino): su valor arma la clave de cuenta_por_clave.
+  creado_en timestamp with time zone not null default now(),  -- Cuándo entró al catálogo.
+  estado text not null default 'activo'::text  -- activo: se muestra y cuenta en los reportes. inactivo: se muestra y no cuenta. eliminado: no se muestra. La fila nunca se borra.
+);
+-- regla regla_de_asiento_estado_valido: CHECK ((estado = ANY (ARRAY['activo'::text, 'inactivo'::text, 'eliminado'::text])))
+-- regla regla_de_asiento_lado_valido: CHECK ((lado = ANY (ARRAY['debe'::text, 'haber'::text])))
+-- regla regla_de_asiento_orden_positivo: CHECK ((orden > 0))
+-- regla regla_de_asiento_pais_valido: CHECK ((pais_codigo ~ '^[A-Z]{2}$'::text))
+-- regla regla_de_asiento_parte_valida: CHECK ((parte ~ '^[a-z][a-z_]*$'::text))
+-- regla regla_de_asiento_pkey: PRIMARY KEY (pais_codigo, tipo_de_hecho, vigente_desde, orden)
+-- regla regla_de_asiento_tipo_valido: CHECK ((tipo_de_hecho ~ '^[a-z][a-z_]*$'::text))
+CREATE UNIQUE INDEX regla_de_asiento_pkey ON contabilidad.regla_de_asiento USING btree (pais_codigo, tipo_de_hecho, vigente_desde, orden);
+CREATE TRIGGER identidad BEFORE UPDATE OF pais_codigo, tipo_de_hecho, vigente_desde, orden ON contabilidad.regla_de_asiento FOR EACH ROW WHEN (((old.pais_codigo IS DISTINCT FROM new.pais_codigo) OR (old.tipo_de_hecho IS DISTINCT FROM new.tipo_de_hecho) OR (old.vigente_desde IS DISTINCT FROM new.vigente_desde) OR (old.orden IS DISTINCT FROM new.orden))) EXECUTE FUNCTION nucleo.rechazar_cambio_de_identidad();
+CREATE TRIGGER sin_borrar BEFORE DELETE ON contabilidad.regla_de_asiento FOR EACH ROW EXECUTE FUNCTION nucleo.rechazar_borrado();
+CREATE TRIGGER sin_vaciar BEFORE TRUNCATE ON contabilidad.regla_de_asiento FOR EACH STATEMENT EXECUTE FUNCTION nucleo.rechazar_borrado();
+-- permisos de coddvisor_app: SELECT
+-- permisos de coddvisor_libros: SELECT
+
+-- Copia en la línea la moneda de su asiento antes de guardarla.
+-- dueño: migrador; la ejecutan: solo su dueño
+CREATE OR REPLACE FUNCTION contabilidad.moneda_del_asiento()
+ RETURNS trigger
+ LANGUAGE plpgsql
+ SET search_path TO ''
+AS $function$
+begin
+  select a.moneda_codigo, a.moneda_decimales into new.moneda_codigo, new.moneda_decimales
+    from contabilidad.asiento a
+   where a.tenant_id = new.tenant_id and a.id = new.asiento_id
+     for share;
+  return new;
+end
+$function$
+;
+
+-- Al final de la transacción, frena un asiento sin líneas o cuyo debe y haber no son iguales (CV150).
+-- dueño: migrador; la ejecutan: solo su dueño
+CREATE OR REPLACE FUNCTION contabilidad.revisar_cuadre()
+ RETURNS trigger
+ LANGUAGE plpgsql
+ SET search_path TO ''
+AS $function$
+declare
+  v_asiento uuid;
+  v_debe numeric;
+  v_haber numeric;
+  v_lineas integer;
+begin
+  -- Cada tabla tiene su columna: plpgsql no deja nombrar la de la otra.
+  if tg_table_name = 'asiento' then
+    v_asiento := new.id;
+  else
+    v_asiento := new.asiento_id;
+  end if;
+  select coalesce(pg_catalog.sum(l.debe), 0), coalesce(pg_catalog.sum(l.haber), 0), pg_catalog.count(*)
+    into v_debe, v_haber, v_lineas
+    from contabilidad.linea_de_asiento l
+   where l.tenant_id = new.tenant_id and l.asiento_id = v_asiento;
+  if v_lineas = 0 or v_debe <> v_haber then
+    raise exception 'El asiento no cuadra: debe %, haber %', v_debe, v_haber
+      using errcode = 'CV150', detail = v_asiento::text;
+  end if;
+  return null;
+end
+$function$
+;
+
+-- Al final de la transacción, frena una clave cuya cuenta no rige en su país el día que la clave empieza a regir (23503).
+-- dueño: migrador; la ejecutan: solo su dueño
+CREATE OR REPLACE FUNCTION contabilidad.revisar_cuenta_por_clave()
+ RETURNS trigger
+ LANGUAGE plpgsql
+ SET search_path TO ''
+AS $function$
+begin
+  if not exists (select 1 from contabilidad.cuenta c
+                  where c.pais_codigo = new.pais_codigo and c.codigo = new.cuenta_codigo
+                    and c.vigente_desde <= new.vigente_desde) then
+    raise exception 'La cuenta % no rige en % el %', new.cuenta_codigo, new.pais_codigo, new.vigente_desde
+      using errcode = '23503';
+  end if;
+  return null;
+end
+$function$
+;

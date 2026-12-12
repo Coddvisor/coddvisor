@@ -208,6 +208,31 @@ async function conMediosDeCobro(
   return { idsDeA, idsDeB: [deB], marcasDeB: [deB, nombre] };
 }
 
+/**
+ * Un asiento de B con sus dos líneas, como lo dejará un pago. Una base detenida
+ * antes de la contabilidad no lo tiene.
+ */
+async function conAsientoDeB(db: PGlite, b: Negocio): Promise<void> {
+  const hay = await db.query<{ hay: boolean }>(
+    "select to_regclass('contabilidad.asiento') is not null as hay",
+  );
+  if (!hay.rows[0]?.hay) return;
+  const asiento = crypto.randomUUID();
+  // El asiento y sus líneas, juntos: uno sin líneas no se confirma (CV150).
+  await db.transaction(async (tx) => {
+    await tx.query(
+      `insert into contabilidad.asiento (tenant_id, id, tipo_de_hecho, hecho_id, fecha, moneda_codigo, moneda_decimales)
+     values ($1, $2, 'pago', gen_random_uuid(), current_date, 'XAA', 2)`,
+      [b.negocio, asiento],
+    );
+    await tx.query(
+      `insert into contabilidad.linea_de_asiento (tenant_id, id, asiento_id, cuenta_codigo, debe, haber)
+     values ($1, gen_random_uuid(), $2, 'GASTO', 6, 0), ($1, gen_random_uuid(), $2, 'CAJA', 0, 6)`,
+      [b.negocio, asiento],
+    );
+  });
+}
+
 /** Si la base ya tiene los módulos: una prueba corre el recorrido sobre una base migrada solo hasta antes de R11. */
 const conModulos = async (db: PGlite) =>
   (
@@ -324,6 +349,7 @@ export async function dosNegocios(db: PGlite, t: Equipo): Promise<DosNegocios> {
   const opcionDeB = (await opcionDe(db, avisoB)).opcion;
 
   const cobro = await conMediosDeCobro(db, a, b);
+  await conAsientoDeB(db, b);
 
   const marcasDeB = [
     b.negocio,

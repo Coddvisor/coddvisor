@@ -890,6 +890,8 @@ AS $function$
     when 'empleo' then 'coddvisor_puertas_empleo'
     when 'configuracion' then 'coddvisor_puertas_configuracion'
     when 'tesoreria' then 'coddvisor_puertas_tesoreria'
+    when 'contabilidad' then 'coddvisor_puertas_contabilidad'
+    when 'terceros' then 'coddvisor_puertas_terceros'
   end::name
 $function$
 ;

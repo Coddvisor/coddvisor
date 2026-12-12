@@ -55,8 +55,15 @@ async function asientoSuelto(
   return id;
 }
 
-/** Corre ahora las revisiones diferidas, como al confirmar, y devuelve su código o null. */
-const alConfirmar = () => codigoDeError(db, "set constraints all immediate");
+/**
+ * Corre ahora las revisiones diferidas, como al confirmar, y devuelve su código
+ * o null. Después las deja diferidas otra vez, como al empezar otra transacción.
+ */
+async function alConfirmar(): Promise<string | null> {
+  const codigo = await codigoDeError(db, "set constraints all immediate");
+  await db.exec("set constraints all deferred");
+  return codigo;
+}
 
 describe("RF-CON-01: el libro contable", () => {
   it("RF-CON-01: un asiento descuadrado no se confirma", () =>
