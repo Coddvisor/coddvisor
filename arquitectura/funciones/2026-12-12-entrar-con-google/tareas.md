@@ -16,8 +16,8 @@ base: pueden ir a la vez que la solicitud 1, en otra rama.
   Hecho cuando: T1 pasa, las pruebas de Talento pasan sin tocarlas, el verificador no tiene faltas, y el candado y la foto están rehechos. (hecha por DR, 2026-12-12)
 - [x] T3 Una sesión es de un solo sistema, en la base: `sistema_codigo` y `ultimo_uso_en` en `control.sesion`, y el disparador que exige el acceso al nacer. Necesita: T2. Cumple: RF-NEG-01.
   Hecho cuando: pasan «insertar a mano una sesión del sistema para quien solo está en Talento falla», «una sesión que ya existía queda como de Talento» y «una sesión no cambia de sistema». (hecha por DR, 2026-12-12)
-- [ ] T4 Una sesión es de un solo sistema, en el servidor: el adaptador de Better Auth solo ve las suyas, al leer y al cambiar. Necesita: T3. Cumple: RF-NEG-01, RNF-SEG-01.
-  Hecho cuando: con la misma llave y la cookie renombrada, pasan «la de Talento no abre el sistema», «la del sistema no abre Talento ni se alarga ahí» y «`/api/auth/update-session` no cambia el sistema ni el último uso».
+- [x] T4 Una sesión es de un solo sistema, en el servidor: el adaptador de Better Auth solo ve las suyas, al leer y al cambiar. Necesita: T3. Cumple: RF-NEG-01, RNF-SEG-01.
+  Hecho cuando: con la misma llave y la cookie renombrada, pasan «la de Talento no abre el sistema», «la del sistema no abre Talento ni se alarga ahí» y «`/api/auth/update-session` no cambia el sistema ni el último uso». (hecha por DR, 2026-12-12)
 - [ ] T5 Los tiempos como datos: los catálogos `identidad.sesion_de_rol` e `identidad.sin_uso_permitido`, la tabla `identidad.sesion_del_negocio`, y la pausa y el día de más en `identidad.regla`. Cumple: RF-NEG-13.
   Hecho cuando: pasan «un tiempo fuera de la lista lo rechaza la base», «uno mayor que el máximo también», «sembrar dos veces no cambia nada» y «otro negocio no lo ve».
 - [ ] T6 Cuándo vence: `identidad.vencimiento_de_sesion`. Necesita: T3, T5. Cumple: RF-NEG-13.

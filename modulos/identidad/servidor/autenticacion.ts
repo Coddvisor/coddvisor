@@ -34,6 +34,13 @@ export interface EntradaDeLaAplicacion {
   readonly urlDeError: string;
   /** El nombre con que la app de códigos del equipo muestra esta aplicación. */
   readonly nombreParaLaAppDeCodigos: string;
+  /**
+   * El sistema de la aplicación, como lo nombra control.sistema_del_equipo:
+   * sus sesiones son de él y no ve las de otro (servidor/adaptador.ts, punto
+   * 6). Obligatorio: una aplicación que no lo dijera vería las sesiones de
+   * todas.
+   */
+  readonly sistema: string;
 }
 
 export interface OpcionesDeAutenticacion {
@@ -76,6 +83,8 @@ function revisarEntrada(a: EntradaDeLaAplicacion): void {
     );
   if (!a.origenesDeConfianza.includes(new URL(a.urlDeError).origin))
     throw new Error("identidad: la dirección de error tiene que ser de un origen de confianza");
+  if (!/^[a-z][a-z_]*$/.test(a.sistema))
+    throw new Error("identidad: el sistema de la aplicación es un código del catálogo de sistemas");
 }
 
 export function crearAutenticacion(o: OpcionesDeAutenticacion) {
@@ -99,10 +108,12 @@ export function crearAutenticacion(o: OpcionesDeAutenticacion) {
           },
         );
       });
+  const sistema = o.aplicacion.sistema;
   const database =
     o.envolverAdaptador === false
       ? adaptadorDrizzle
-      : (opciones: Opciones) => envolver(adaptadorDrizzle(opciones), transaccion(opciones));
+      : (opciones: Opciones) =>
+          envolver(adaptadorDrizzle(opciones), transaccion(opciones), undefined, sistema);
 
   const auth = betterAuth({
     baseURL: o.aplicacion.origen,
@@ -163,6 +174,8 @@ export function crearAutenticacion(o: OpcionesDeAutenticacion) {
       additionalFields: {
         ...estado,
         negocioActivo: { type: "string", required: false, input: false },
+        // Lo pone el adaptador con el sistema de la aplicación; nadie lo cambia.
+        sistemaCodigo: { type: "string", required: false, input: false },
       },
     },
     account: {
