@@ -12,7 +12,7 @@ export { armarHilo, type RamaDelHilo, type RespuestaDelHilo } from "./dominio/hi
 export { verificadaDesde, type FuenteDelSello, type ProcedenciaDelSello } from "./dominio/sello.ts";
 export { negocioJuntoASusEspacios, type LoQueDiceUnEspacio, type NegocioDescrito } from "./dominio/negocio.ts";
 export {
-  buscar, espaciosDeCadaPerfil, leerHilo, listarEspacios, listarHilos, listarParaElMapa, permiteLeer,
+  buscar, espaciosDeCadaPerfil, leerHilo, listarEspacios, listarHilos, listarParaElMapa, permiteLeer, zonaDelPais,
   type Alcance, type Autor, type Autoria, type Encontradas, type Espacio, type EspacioDeLaPublicacion, type FirmaDeGuia, type FuenteLeida, type HiloEnLista, type HiloLeido,
   type LoDelMapa,
   type PrimeraRespuesta,

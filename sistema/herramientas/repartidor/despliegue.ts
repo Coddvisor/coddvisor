@@ -27,8 +27,8 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import {
-  ARCHIVOS_DE_LA_COMUNIDAD, AVISOS_DE_LA_COMUNIDAD, ENCABEZADOS, esCookieAjena, esNombreDeDireccion, ESTADO_HACIA_LA_PORTADA, FRENOS, LIMITES_DEL_REPARTIDOR, OFICINA_FUERA_DE_SU_DIRECCION, PORTADA_DEL_PANEL,
-  PRIMER_ESTADO_DE_FALLA, SALIO_DE_LO_GUARDADO, SEGURIDAD_DE_LA_COMUNIDAD, SEGURIDAD_DE_LAS_PAGINAS, SOLO_CON_CIFRADO, TIPOS_DE_LA_COMUNIDAD, VARIABLES as DEL_WORKER,
+  API_RETIRADA, ARCHIVOS_DE_LA_COMUNIDAD, AVISOS_DE_LA_COMUNIDAD, ENCABEZADOS, ERRORES, esCookieAjena, esNombreDeDireccion, ESTADO_HACIA_LA_PORTADA, FRENOS, LIMITES_DEL_REPARTIDOR, OFICINA_FUERA_DE_SU_DIRECCION, PORTADA_DEL_PANEL,
+  PREFIJO_DE_LA_API, PRIMER_ESTADO_DE_FALLA, SALIO_DE_LO_GUARDADO, SEGURIDAD_DE_LA_COMUNIDAD, SEGURIDAD_DE_LAS_PAGINAS, SOLO_CON_CIFRADO, TIPOS_DE_LA_COMUNIDAD, VARIABLES as DEL_WORKER,
 } from '../../aplicaciones/repartidor/publico.ts';
 // Los avisos de la comunidad se arman con la página de «algo falló» del servicio,
 // para que lleven su mismo marco; y los orígenes del panel, de la comunidad y del
@@ -250,7 +250,8 @@ export function avisosDeLaComunidad({ catalogo, origen, sitio }: { catalogo: Rea
     if (valor === undefined) throw new Error(`Falta el texto ${clave} en ${CATALOGO.archivo}.`);
     return valor;
   };
-  const contexto = (textos: Textos) => ({ textos, idioma: IDIOMA, ahoraMs: 0, origen, sitio });
+  // La página de «algo falló» no muestra fechas: no lleva la zona del país.
+  const contexto = (textos: Textos) => ({ textos, idioma: IDIOMA, ahoraMs: 0, zona: null, origen, sitio });
   const demasiados: Textos = {
     ...TEXTOS,
     'comunidad.error.titulo-de-la-pagina': texto(`${CATALOGO.prefijo}demasiados.titulo-de-la-pagina`),
@@ -494,16 +495,21 @@ export async function publicar(opciones: OpcionesDePublicar): Promise<void> {
  * Lo que mira «Comprobar», el paso del flujo después de «Publicar», y cuánto
  * espera. Del panel, solo lo que garantiza este código: la raíz la responde el
  * Worker, que lleva con ESTADO_HACIA_LA_PORTADA a PORTADA_DEL_PANEL (con la
- * dirección del panel equivocada, da su 404), y entrar lo sirven los archivos
- * fijos, como página. Con la comunidad, además, las comprobaciones del paso 8.6
- * de la guía que no piden un navegador (comprobarLaComunidad), con un veredicto
+ * dirección del panel equivocada, da su 404), la portada (la página de espera
+ * desde el 11-dic-2026; antes, entrar) la sirven los archivos fijos, como
+ * página, y /api del panel responde que se retiró (API_RETIRADA), sin llegar a
+ * la función. «Desplegar el servicio» no puede exigir eso último: este flujo
+ * espera a que aquel termine, y lo vería con el Worker de antes. Con la comunidad, además, las comprobaciones del paso 8.6 de la guía
+ * que no piden un navegador (comprobarLaComunidad), con un veredicto
  * en palabras simples. Eso es solo un aviso, nunca un rojo: su dirección se
  * conecta aparte, en Cloudflare (LEEME.md, paso 8.5). La guía dice estos mismos
  * tiempos, con su cuenta: una prueba exige que digan igual.
  */
 export const COMPROBACION = {
-  /** Con qué estado responde entrar cuando está: la página, sin redirección. */
-  estadoDeEntrar: 200,
+  /** Con qué estado responde la portada del panel cuando está: la página, sin redirección. */
+  estadoDeLaPortada: 200,
+  /** Un camino de /api del panel, que tiene que responder que se retiró: cualquiera sirve, porque ninguno llega a la función. */
+  apiDelPanel: `${PREFIJO_DE_LA_API}comprobar-el-corte`,
   /** La página de la comunidad que se pide, la misma del paso 8.6 de la guía. */
   paginaDeLaComunidad: CAMINOS.espacios,
   /** Con qué estado puede responder esa página: 404 con la comunidad cerrada («La comunidad abre pronto»), 200 abierta. */
@@ -571,20 +577,35 @@ function direccionEntera(direccion: string, base: string): string | null {
 const origenDe = (nombre: string): string => `https://${nombre}`;
 
 /**
- * La raíz del panel: tiene que llevar a entrar con ESTADO_HACIA_LA_PORTADA, como
- * la responde el Worker. null si está bien; si no, lo que respondió, en palabras.
+ * La raíz del panel: tiene que llevar a la portada con ESTADO_HACIA_LA_PORTADA,
+ * como la responde el Worker. null si está bien; si no, lo que respondió, en palabras.
  */
 export function revisarLaRaiz(r: LoQueRespondio, origen: string): string | null {
   const hacia = r.headers.get('location');
-  const aEntrar = hacia !== null && direccionEntera(hacia, origen) === direccionEntera(PORTADA_DEL_PANEL, origen);
-  if (r.status === ESTADO_HACIA_LA_PORTADA && aEntrar) return null;
+  const aLaPortada = hacia !== null && direccionEntera(hacia, origen) === direccionEntera(PORTADA_DEL_PANEL, origen);
+  if (r.status === ESTADO_HACIA_LA_PORTADA && aLaPortada) return null;
   return `${origen}/ respondió ${String(r.status)}${hacia === null ? '' : ` hacia ${hacia}`}, y tenía que llevar con ${String(ESTADO_HACIA_LA_PORTADA)} a ${PORTADA_DEL_PANEL}`;
 }
 
-/** Entrar: tiene que responder la página, sin redirección. null si está bien; si no, lo que respondió. */
-export function revisarEntrar(r: LoQueRespondio, origen: string): string | null {
-  if (r.status === COMPROBACION.estadoDeEntrar && esPagina(r)) return null;
-  return `${origen}${PORTADA_DEL_PANEL} respondió ${String(r.status)} con ${tipoQueTrae(r)}, y tenía que responder ${String(COMPROBACION.estadoDeEntrar)} con una página (html)`;
+/** La portada (PORTADA_DEL_PANEL): tiene que responder la página, sin redirección. null si está bien; si no, lo que respondió. */
+export function revisarLaPortada(r: LoQueRespondio, origen: string): string | null {
+  if (r.status === COMPROBACION.estadoDeLaPortada && esPagina(r)) return null;
+  return `${origen}${PORTADA_DEL_PANEL} respondió ${String(r.status)} con ${tipoQueTrae(r)}, y tenía que responder ${String(COMPROBACION.estadoDeLaPortada)} con una página (html)`;
+}
+
+/**
+ * /api del panel: tiene que responder API_RETIRADA.estado con «no_disponible»,
+ * en JSON y sin llegar a la función. null si está bien; si no, lo que respondió.
+ */
+export function revisarLaApiDelPanel(r: LoQueRespondio, origen: string): string | null {
+  let error: unknown = null;
+  try {
+    error = (JSON.parse(r.cuerpo ?? '') as { readonly error?: unknown }).error ?? null;
+  } catch {
+    error = null;
+  }
+  if (r.status === API_RETIRADA.estado && error === ERRORES.noDisponible) return null;
+  return `${origen}${COMPROBACION.apiDelPanel} respondió ${String(r.status)}${typeof error === 'string' ? ` «${error}»` : ''}, y tenía que responder ${String(API_RETIRADA.estado)} «${ERRORES.noDisponible}»: /api del panel no puede llegar a la función`;
 }
 
 // ---------- Comprobar la comunidad (paso 8.6) ----------
@@ -669,7 +690,8 @@ export function revisarLaPaginaDeLaComunidad(r: LoQueRespondio, direccion: strin
 }
 
 /**
- * Entrar, pedida por la dirección de la comunidad: la sirven los archivos fijos,
+ * La portada del panel (PORTADA_DEL_PANEL), pedida por la dirección de la
+ * comunidad: la sirven los archivos fijos,
  * y tiene que salir aislada (OFICINA_FUERA_DE_SU_DIRECCION, que pone _headers):
  * «sandbox» en su política, después de la del panel, y «noindex».
  */
@@ -889,7 +911,7 @@ export interface VeredictoDeLaComunidad {
 /**
  * Las comprobaciones del paso 8.6 de la guía que no piden un navegador, en su
  * orden, como cualquiera desde afuera: la página (hasta que responda bien,
- * porque la versión nueva tarda en llegar), entrar aislada, un HEAD a una
+ * porque la versión nueva tarda en llegar), la portada del panel aislada, un HEAD a una
  * dirección nueva, la misma página otra vez (que salga de lo guardado),
  * robots.txt y el aviso del freno. Escribe en el registro qué salió bien (✔) y
  * qué no (✘), y termina con un solo veredicto: o está lista, o qué hacer con lo
@@ -968,7 +990,7 @@ export async function comprobarLaComunidad({ comunidad, pedir = fetch, dormir = 
 /**
  * Comprueba lo publicado como cualquiera desde afuera, sin ningún secreto:
  * espera a que la versión nueva llegue, y prueba el panel hasta que responde
- * como el panel. Si se acaban los intentos, lanza un error que dice qué vio y
+ * como el panel (la raíz, la portada y /api retirada). Si se acaban los intentos, lanza un error que dice qué vio y
  * qué hacer (LEEME.md, «Si el paso Comprobar termina en rojo»). Con la
  * comunidad, después la comprueba (comprobarLaComunidad) y devuelve su
  * veredicto, sin lanzar: su dirección se conecta aparte.
@@ -983,8 +1005,11 @@ export async function comprobarLoPublicado({ configuracion, pedir = fetch, dormi
     if (typeof raiz === 'string') return raiz;
     const mal = revisarLaRaiz(raiz, origen);
     if (mal !== null) return mal;
-    const entrar = await pedirSinSeguir(pedir, `${origen}${PORTADA_DEL_PANEL}`);
-    return typeof entrar === 'string' ? entrar : revisarEntrar(entrar, origen);
+    const portada = await pedirSinSeguir(pedir, `${origen}${PORTADA_DEL_PANEL}`);
+    const malPortada = typeof portada === 'string' ? portada : revisarLaPortada(portada, origen);
+    if (malPortada !== null) return malPortada;
+    const api = await pedirSinSeguir(pedir, `${origen}${COMPROBACION.apiDelPanel}`, { conCuerpo: true });
+    return typeof api === 'string' ? api : revisarLaApiDelPanel(api, origen);
   }, dormir, informar);
   if (delPanel !== null) {
     throw new Error(
@@ -993,7 +1018,7 @@ export async function comprobarLoPublicado({ configuracion, pedir = fetch, dormi
       `Si no, vuelva a la versión anterior en Cloudflare, revise ${VARIABLES.origenDelPanel} en base-real y publique otra vez (LEEME.md, «Si el paso Comprobar termina en rojo»). ` +
       'Si respondió 403, mire antes en Cloudflare, Security → Events, si le pidió a la máquina de GitHub que pruebe que es una persona: entonces el panel puede estar bien.');
   }
-  informar(`El panel responde como el panel: ${origen}/ lleva a ${PORTADA_DEL_PANEL}, y ${PORTADA_DEL_PANEL} sale como página.`);
+  informar(`El panel responde como el panel: ${origen}/ lleva a ${PORTADA_DEL_PANEL}, ${PORTADA_DEL_PANEL} sale como página, y ${COMPROBACION.apiDelPanel} responde ${String(API_RETIRADA.estado)} «${ERRORES.noDisponible}», sin llegar a la función.`);
   if (comunidad === null) return { comunidad: null };
   return { comunidad: await comprobarLaComunidad({ comunidad, pedir, dormir, informar, ahora }) };
 }

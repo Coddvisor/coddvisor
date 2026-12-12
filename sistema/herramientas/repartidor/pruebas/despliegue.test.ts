@@ -10,13 +10,12 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import { after, before, describe, it } from "node:test";
 import {
-  ARCHIVOS_DE_LA_COMUNIDAD, AVISOS_DE_LA_COMUNIDAD, ENCABEZADOS, esDeEntrar, FRENOS, SEGURIDAD_DE_LAS_PAGINAS, SOLO_CON_CIFRADO, VARIABLES as DEL_WORKER,
+  ARCHIVOS_DE_LA_COMUNIDAD, AVISOS_DE_LA_COMUNIDAD, ENCABEZADOS, FRENOS, SEGURIDAD_DE_LAS_PAGINAS, SOLO_CON_CIFRADO, VARIABLES as DEL_WORKER,
 } from "../../../aplicaciones/repartidor/publico.ts";
 import { DEL_SITIO, paginaDeError } from "../../../aplicaciones/servicio/comunidad/paginas.ts";
 import { IDIOMA, TEXTOS } from "../../../aplicaciones/servicio/comunidad/textos.ts";
 import { leerConfiguracion, VARIABLES as DE_LA_FUNCION, VARIABLES_DE_LA_COMUNIDAD } from "../../../aplicaciones/servicio/configuracion.ts";
 import { ENCABEZADOS_DEL_WORKER, puertaDelWorker } from "../../../aplicaciones/servicio/rutas/puerta.ts";
-import { RUTAS } from "../../../aplicaciones/servicio/rutas/rutas.ts";
 import {
   armarElDespliegue, avisosDeLaComunidad, CARPETAS, CATALOGO, configuracionDeWrangler, DESPLIEGUE, publicar, revisarProyecto, secretoNuevo, SISTEMA, VARIABLES,
   type Programa,
@@ -51,9 +50,11 @@ describe("lo que se arma para Cloudflare", () => {
   });
 
   it("trae las páginas, sin sus pruebas, y solo lo que usan de diseno y marca", () => {
-    for (const a of ["entrar/index.html", "entrar/segundo-paso.html", "comun/oficina.js", "inicio/index.html", "diseno/medidas.css", "diseno/textos/es-PE.json", "marca/colores.css", "marca/logo/favicon.svg"]) {
+    for (const a of ["pronto/index.html", "pronto/pronto.js", "privacidad/index.html", "comun/oficina.js", "diseno/medidas.css", "diseno/textos/es-PE.json", "marca/colores.css", "marca/logo/favicon.svg"]) {
       assert.ok(armado.archivos.includes(a), a);
     }
+    // Las pantallas de entrar y el inicio se retiraron el 11-dic-2026: no se publican.
+    assert.ok(!armado.archivos.some((a) => a.startsWith("entrar/") || a.startsWith("inicio/")), "no se publica entrar/ ni inicio/");
     for (const a of armado.archivos) {
       assert.ok(!a.split("/").includes("pruebas"), a);
       assert.ok(!a.endsWith(".md") && !a.endsWith(".ts"), a);
@@ -66,7 +67,7 @@ describe("lo que se arma para Cloudflare", () => {
     assert.ok(paginas.length > 0);
     for (const pagina of paginas) {
       const html = await leer(path.join(armado.paginas, pagina));
-      for (const m of html.matchAll(/(?:href|src|srcset)="(\/(?:marca|diseno|comun|entrar|inicio)\/[^"?#]+\.[a-z]+)"/g)) {
+      for (const m of html.matchAll(/(?:href|src|srcset)="(\/(?:marca|diseno|comun|pronto|privacidad)\/[^"?#]+\.[a-z]+)"/g)) {
         const camino = (m[1] ?? "").slice(1);
         assert.ok(existsSync(path.join(armado.paginas, camino)), `${pagina} pide /${camino}`);
       }
@@ -92,7 +93,7 @@ describe("lo que se arma para Cloudflare", () => {
     assert.ok(existsSync(String(c["main"])));
     // Cada carpeta de primer nivel de lo armado sale sin correr el Worker; lo demás, con él.
     const carpetas = (await readdir(armado.paginas, { withFileTypes: true })).filter((e) => e.isDirectory()).map((e) => e.name).sort();
-    assert.ok(["comun", "diseno", "entrar", "inicio", "marca"].every((c) => carpetas.includes(c)));
+    assert.ok(["comun", "diseno", "pronto", "privacidad", "marca"].every((c) => carpetas.includes(c)));
     const fijas = carpetas.map((c) => `!/${c}/*`);
     assert.deepEqual(c["assets"], { directory: armado.paginas, binding: DEL_WORKER.paginas, run_worker_first: ["/*", ...fijas], html_handling: "auto-trailing-slash", not_found_handling: "none" });
     assert.deepEqual(c["ratelimits"], Object.values(FRENOS).map((f) => ({ name: f.binding, namespace_id: f.espacio, simple: { limit: f.pedidos, period: f.periodoS } })));
@@ -133,7 +134,7 @@ describe("lo que se arma para Cloudflare", () => {
       // El reloj que despierta la copia de las guías; cada cuánto copia lo dice la base.
       assert.deepEqual(c["triggers"], { crons: [DESPLIEGUE.relojDeLaCopia] });
       const encabezados = await leer(path.join(conComunidad.paginas, "_headers"));
-      for (const carpeta of ["comun", "entrar", "inicio"]) {
+      for (const carpeta of ["comun", "pronto", "privacidad"]) {
         assert.ok(encabezados.includes(`https://${NOMBRE_DE_LA_COMUNIDAD}/${carpeta}/*\n  content-security-policy: sandbox\n  x-robots-tag: noindex\n`), carpeta);
       }
       // Lo de la comunidad no se aísla: son sus estilos, sus avisos, los colores y los logos.
@@ -217,7 +218,7 @@ describe("lo que se arma para Cloudflare", () => {
 describe("los avisos de la comunidad", () => {
   let salida = "";
   let armado: Awaited<ReturnType<typeof armarElDespliegue>>;
-  const contexto = { textos: TEXTOS, idioma: IDIOMA, ahoraMs: 0, origen: COMUNIDAD, sitio: SITIO };
+  const contexto = { textos: TEXTOS, idioma: IDIOMA, ahoraMs: 0, zona: null, origen: COMUNIDAD, sitio: SITIO };
   const aviso = (camino: string): Promise<string> => leer(path.join(armado.paginas, `${camino}.html`));
   before(async () => {
     salida = await mkdtemp(path.join(tmpdir(), "coddvisor-armado-avisos-"));
@@ -425,16 +426,14 @@ describe("el contrato con la función", () => {
     assert.equal(await puerta(new Request("https://servicio.ejemplo.test/api/negocios", { headers: { [ENCABEZADOS.ip]: "203.0.113.7" } })), null);
   });
 
-  it("el freno corto del Worker cubre todas las rutas de la función que cuentan cupos o piden la prueba de Turnstile", () => {
-    for (const ruta of [RUTAS.entrarConCorreo, RUTAS.segundoPaso, RUTAS.confirmarInscripcion, RUTAS.permisoDeAlta, RUTAS.captcha]) assert.ok(esDeEntrar(ruta), ruta);
-  });
-
-  it("las páginas del Worker dejan cargar el script y el marco de Turnstile", () => {
+  // Hasta el 11-dic-2026 dejaban cargar el script y el marco de Turnstile, que pedían las pantallas de entrar.
+  it("las páginas del Worker no dejan cargar nada de otro sitio: tampoco el script ni el marco de Turnstile", () => {
     const politica = SEGURIDAD_DE_LAS_PAGINAS["content-security-policy"] ?? "";
-    for (const directiva of ["script-src", "frame-src"]) {
-      const valor = politica.split(";").map((d) => d.trim()).find((d) => d.startsWith(`${directiva} `)) ?? "";
-      assert.ok(valor.split(" ").includes("https://challenges.cloudflare.com"), directiva);
-    }
+    const directiva = (nombre: string): string | undefined => politica.split(";").map((d) => d.trim()).find((d) => d.startsWith(`${nombre} `));
+    assert.equal(directiva("default-src"), "default-src 'self'");
+    assert.equal(directiva("script-src"), "script-src 'self'");
+    assert.equal(directiva("frame-src"), undefined, "sin frame-src, el marco sigue a default-src");
+    assert.doesNotMatch(politica, /https?:|challenges\.cloudflare\.com/);
   });
 });
 

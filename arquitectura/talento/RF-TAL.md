@@ -98,7 +98,9 @@ ocurre entero o no ocurre, y el mismo número de operación no abre dos
 negocios. Un RUC tiene un solo negocio activo en cada país: quien llega con un
 RUC que ya usa otro negocio no abre uno nuevo, y lee que le pida a su dueño
 que lo invite (RF-TAL-18). (Cambio del 9-dic-2026, R10: antes, el mismo RUC
-podía abrir varios negocios.)
+podía abrir varios negocios.) (Cambio del 11-dic-2026: antes, desde R14 ese
+mismo día, quien lo abría decía su cargo, y su plazo para subir la Ficha RUC
+empezaba ese día. La Ficha queda como no funcional, en RNF-SEG-07.)
 
 **De fábrica.** Nada: es igual en todo negocio.
 
@@ -266,9 +268,15 @@ paso obligatorio. Cada lectura del equipo queda anotada, con quién, cuándo y
 por qué puerta. El equipo no ve postulaciones, salvo las de un aviso
 reportado. Aprobar libera el aviso; rechazar lo deja sin publicar, con su
 motivo de una lista cerrada. (Decisión D4 de la fundadora, del 6-dic-2026.)
+(Cambio del 11-dic-2026: antes, desde R14 ese mismo día, el primer aviso de
+un negocio que abrió un cargo de apoyo no se aprobaba sin la Ficha RUC.)
 
 **De fábrica.** Quién forma el equipo es una lista que cambia un
-administrador del repositorio, no un negocio.
+administrador del repositorio, no un negocio. Esa lista es el piso fijo (la
+fundadora y un administrador del repositorio): ningún pedido de acceso entre
+sistemas la quita. Además entran quienes tienen un pedido aceptado por las dos
+partes (RF-NEG-12). (Cambio del 10-dic-2026: antes, la lista era la única forma
+de entrar al equipo.)
 
 **Casos que cubre su prueba:**
 
@@ -900,3 +908,90 @@ cambia un administrador del repositorio.
 - Dado una persona que se retira en el mismo instante en que el negocio
   cierra, entonces su postulación queda en una sola de las dos, la que llegó
   primero.
+
+## RF-TAL-24 El equipo ve las cifras de Talento, nunca a una persona
+
+Ola: 5
+
+**La regla.** El equipo de Coddvisor ve en su panel cuánta gente visita
+Talento y cómo se usa, por día, semana o mes: las visitas, las postulaciones,
+cuántas recibieron respuesta dentro de los 10 días de RF-TAL-15, los negocios
+verificados, los avisos abiertos y pausados, lo más visto, de dónde llegan y
+desde qué equipo. Todo son cifras sumadas: ninguna nombra a una persona ni a
+un negocio, ni deja llegar a ellos. Lo más visto se cuenta por tipo de
+página, nunca por cada aviso. Las visitas las cuenta el mismo Talento, en su
+propia base, por hora y por tipo de página: sin cookies, sin la dirección de
+quien visita y sin un servicio de afuera. Cuenta solo la web real, no el
+prototipo. No se cuentan los robots, las recargas ni las páginas del panel.
+El día es el del país donde opera Talento. Contar una visita nunca frena ni
+rompe la página que se visita: una visita que no se pudo anotar se pierde. (Decidido por la fundadora el
+10-dic-2026: `propuestas/talento.md`, «Lo que se decidió el 10 de diciembre
+de 2026: el panel del equipo (R13)».)
+
+**De fábrica.** Qué cuenta como robot es una lista que cambia un
+administrador del repositorio. La zona horaria del día es la del país, un
+dato.
+
+**Casos que cubre su prueba:**
+
+- Dado tres visitas a la lista de avisos en un día, cuando el equipo abre sus
+  cifras, entonces ve tres en ese día y en esa página, y ningún dato de quien
+  visitó.
+- Dado una visita de un robot, una recarga o una página del panel, entonces
+  no se cuenta.
+- Dado visitas a dos avisos de dos negocios, cuando el equipo mira lo más
+  visto, entonces ve «Un aviso» con dos visitas y el nombre de ningún
+  negocio.
+- Dado un día sin visitas en la semana que se mira, entonces ese día muestra
+  cero.
+- Dado que contar la visita falla, entonces la página se ve igual.
+- Dado una persona del equipo con el rol de solo cifras, cuando pide la cola
+  o la lista de negocios, entonces no la recibe.
+- Dado una cuenta que no es del equipo, o una del equipo sin el segundo paso
+  de esta sesión, cuando pide las cifras, entonces no las recibe.
+
+## RF-TAL-25 Quién ve el panel del equipo, y lo que leyó
+
+Ola: 5
+
+**La regla.** Cada persona del equipo de Coddvisor tiene un rol, y su rol
+dice qué parte del panel ve: solo las cifras (RF-TAL-24); además, los
+negocios y la cola que revisa (RF-TAL-06, 14 y 17); o, además, quién ve el
+panel. Revisar y administrar son de quienes nombra RF-TAL-06. Todos entran
+con Google y con el segundo paso de RF-TAL-06. Quién forma el equipo y con
+qué rol lo cambia un administrador del repositorio, por un flujo revisado,
+nunca a mano en la base. Desde el panel solo se puede sumar a quien ya es del
+equipo de Coddvisor en otro sistema, por un pedido que aceptan las dos partes
+con el segundo paso (RF-NEG-12), y solo con los roles de solo cifras o de
+revisar: el rol de administrar y el piso fijo solo cambian por el flujo
+revisado. (Cambio del 11-dic-2026, a aprobar por la fundadora: antes, nunca
+desde el panel.) El panel lo muestra: cada
+persona, su rol y su última vez. Cada lectura que nombra a un negocio o a una
+persona (abrir un caso, la lista de negocios) y cada decisión quedan
+anotadas con quién, cuándo y qué; mirar las cifras sumadas no se anota. Lo
+anotado solo se anexa. Pasados 2 años, la anotación sigue, sin quién, y
+tampoco dice quién resolvió el caso.
+(Decidido por la fundadora el 10-dic-2026.)
+
+**De fábrica.** Los tres roles y lo que ve cada uno son datos con fecha, que
+cambia un administrador del repositorio. Los 2 años del nombre en lo
+anotado también son un dato.
+
+**Casos que cubre su prueba:**
+
+- Dado una persona del equipo con el rol de solo cifras, cuando abre el
+  panel, entonces su menú y sus pedidos solo llegan a las cifras.
+- Dado una persona del equipo que revisa, cuando pide quién ve el panel,
+  entonces no lo recibe; un administrador del equipo, sí.
+- Dado una persona del equipo que aprueba un caso de la cola, entonces queda
+  anotado con su nombre, el día y lo que decidió, y nadie puede cambiar ni
+  quitar esa anotación.
+- Dado una persona del equipo que mira las cifras, entonces no queda nada
+  anotado.
+- Dado una anotación de hace más de 2 años, cuando quien administra mira lo
+  anotado, entonces dice qué se decidió y cuándo, pero no quién.
+- Dado un intento de agregar al equipo, desde el panel, a alguien que no es
+  del equipo de Coddvisor en otro sistema, entonces no existe la forma de
+  hacerlo.
+- Dado un pedido aceptado por las dos partes, cuando se elige el rol de
+  administrar, entonces no se acepta: solo se da por el flujo revisado.

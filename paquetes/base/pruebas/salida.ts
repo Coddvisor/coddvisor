@@ -382,6 +382,7 @@ async function textosDelCamino(
   );
   return {
     p_pais_codigo: local.pais,
+    p_pais: local.pais,
     p_zona_horaria: local.zona,
     p_division_territorial: local.division,
     p_distrito: local.distrito,
@@ -399,6 +400,8 @@ async function textosDelCamino(
       [local.pais],
     ),
     "empleo.anotar_verificacion.p_situacion": "activo_y_habido",
+    // Las cifras del equipo, por día (R13).
+    "empleo.cifras_de_talento.p_unidad": "dia",
     // Publicar desde lo que vio la persona: el aviso del recorrido está a la vista.
     "empleo.publicar_aviso.p_desde": "publicado",
     p_toque: "me_interesa",
@@ -494,7 +497,12 @@ export async function funcionesDeLaApp(db: PGlite): Promise<Firma[]> {
  * cada una con su motivo. Una función nueva que no responde no pasa hasta que
  * se le busque el camino feliz o se diga aquí por qué no lo tiene.
  */
-export const NO_RESPONDEN: Readonly<Record<string, string>> = {};
+export const NO_RESPONDEN: Readonly<Record<string, string>> = {
+  "identidad.decidir_pedido":
+    "RF-NEG-12: la decide quien administra el equipo con un sistema abierto (portero.abrir_equipo_de) y sobre un pedido de ese sistema; el barrido abre al equipo en Talento con un revisor, que no administra accesos. Su camino feliz, su rechazo por contexto y su idempotencia los prueba decidir-pedido.test.ts. No lee nada de un negocio: es del plano de control.",
+  "identidad.pedir_acceso":
+    "RF-NEG-12: la pide quien administra el equipo con un sistema abierto (portero.abrir_equipo_de) y una persona del equipo con su acceso en ese sistema; el barrido abre al equipo en Talento con un revisor, que no administra accesos. Su camino feliz y su aislamiento los prueba pedir-acceso.test.ts. No lee nada de un negocio: es del plano de control.",
+};
 
 /** Lo que llama a cada puerta por su camino feliz, sacado del recorrido y de los catálogos. */
 export interface Camino {

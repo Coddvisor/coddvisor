@@ -453,6 +453,32 @@ end
 $function$
 ;
 
+-- Una anotación nace con quién, y frena todo cambio que no sea vaciar a la persona pasados los años de identidad.anos_de_retencion_del_equipo (RF-NEG-12).
+-- dueño: migrador; la ejecutan: solo su dueño
+CREATE OR REPLACE FUNCTION identidad.anotacion_solo_vacia_la_persona()
+ RETURNS trigger
+ LANGUAGE plpgsql
+ SET search_path TO ''
+AS $function$
+begin
+  if tg_op = 'INSERT' then
+    if new.actor_id is null or new.cuenta_id is null then
+      raise exception 'Lo anotado por el equipo dice quién' using errcode = '23502';
+    end if;
+    return new;
+  end if;
+  if (pg_catalog.to_jsonb(new) - 'actor_id' - 'cuenta_id') = (pg_catalog.to_jsonb(old) - 'actor_id' - 'cuenta_id')
+     and (new.actor_id is null or new.actor_id = old.actor_id)
+     and (new.cuenta_id is null or new.cuenta_id = old.cuenta_id)
+     and (new.actor_id, new.cuenta_id) is distinct from (old.actor_id, old.cuenta_id)
+     and old.creado_en < pg_catalog.now() - pg_catalog.make_interval(years => identidad.regla_de('identidad.anos_de_retencion_del_equipo')) then
+    return new;
+  end if;
+  raise exception 'Lo anotado por el equipo solo se anexa: lo único que cambia es quién, que se vacía pasados los años de retención' using errcode = 'CV002';
+end
+$function$
+;
+
 -- Anota el secreto cifrado de la app de códigos de la cuenta abierta, pendiente de confirmar. Una ya activa no se cambia desde la aplicación (CV053); bloqueada, tampoco (CV056).
 -- dueño: coddvisor_puertas_identidad; la ejecutan: coddvisor_app
 CREATE OR REPLACE FUNCTION identidad.anotar_mi_segundo_paso(p_secreto_cifrado text)
@@ -801,6 +827,133 @@ end
 $function$
 ;
 
+-- Quien administra el equipo de Coddvisor en el sistema destino de un pedido, con su segundo paso, lo acepta eligiendo el rol (solo uno que se ofrezca por pedido en este sistema y rija hoy, con sus partes: CV110; y mientras la cuenta siga activa, CV100, y no tenga ya acceso en este sistema, CV103) o lo rechaza. Aceptar deja el pedido esperando a la persona; rechazar inicia la espera de 24 horas. Para quien administra otro sistema el pedido no existe (CV107); uno ya decidido es CV108 y uno vencido, CV109. Repetir con el mismo op_id da lo mismo; con otros datos, CV051. Devuelve la situación nueva del pedido.
+-- dueño: coddvisor_puertas_identidad; la ejecutan: coddvisor_app
+CREATE OR REPLACE FUNCTION identidad.decidir_pedido(p_op_id uuid, p_pedido uuid, p_acepta boolean, p_rol text)
+ RETURNS text
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+declare
+  v_actor uuid := nucleo.equipo_actual();
+  v_sistema text := nucleo.equipo_sistema_actual();
+  v_huella text;
+  v_hecha record;
+  v_pedido record;
+  v_rol record;
+  v_hacia text;
+begin
+  if v_actor is null or v_sistema is null or not identidad.equipo_puede('accesos') then
+    raise exception 'Solo quien administra el equipo de Coddvisor en este sistema, con su segundo paso, decide pedidos' using errcode = 'CV052';
+  end if;
+  if p_op_id is null or p_pedido is null or p_acepta is null then
+    raise exception 'Decidir un pedido pide su op_id, el pedido y si se acepta' using errcode = '22004';
+  end if;
+  perform pg_catalog.pg_advisory_xact_lock(
+    pg_catalog.hashtextextended('identidad.equipo.operacion|' || v_actor::text || '|' || p_op_id::text, 0));
+  v_huella := identidad.huella(pg_catalog.jsonb_build_object(
+    'pedido', p_pedido, 'acepta', p_acepta, 'rol', p_rol, 'sistema', v_sistema));
+  select o.tipo, o.huella, o.resultado into v_hecha
+    from control.operacion_del_equipo o where o.cuenta_id = v_actor and o.op_id = p_op_id;
+  if found then
+    if v_hecha.tipo <> 'decidir' or v_hecha.huella <> v_huella then
+      raise exception 'El op_id % ya se usó con otros datos', p_op_id using errcode = 'CV051';
+    end if;
+    return v_hecha.resultado ->> 'situacion';
+  end if;
+
+  -- El pedido tiene que ser de este sistema: para quien administra otro, no existe.
+  select p.cuenta_id into v_pedido from control.pedido_de_acceso p
+    where p.id = p_pedido and p.sistema_destino = v_sistema;
+  if not found then
+    raise exception 'El pedido no existe para este sistema' using errcode = 'CV107';
+  end if;
+  -- Mismo candado de la pareja que pedir_acceso, y después la fila.
+  perform pg_catalog.pg_advisory_xact_lock(
+    pg_catalog.hashtextextended('identidad.equipo.acceso|' || v_pedido.cuenta_id::text || '|' || v_sistema, 0));
+  select p.cuenta_id, p.situacion, p.vence_en into v_pedido from control.pedido_de_acceso p
+    where p.id = p_pedido and p.sistema_destino = v_sistema for update;
+  if v_pedido.situacion <> 'pendiente_destino' then
+    raise exception 'El pedido ya no espera la decisión de este sistema' using errcode = 'CV108';
+  end if;
+  if v_pedido.vence_en <= pg_catalog.now() then
+    raise exception 'El pedido venció: hay que pedirlo de nuevo' using errcode = 'CV109';
+  end if;
+
+  if p_acepta then
+    -- Lo que pedir_acceso miró de la persona, se mira otra vez: pudo cambiar desde que se pidió.
+    if not exists (select 1 from control.cuenta c where c.id = v_pedido.cuenta_id and c.estado = 'activo' and c.situacion = 'activa') then
+      raise exception 'La cuenta de la persona ya no está activa' using errcode = 'CV100';
+    end if;
+    if identidad.es_del_equipo_en(v_pedido.cuenta_id, v_sistema) then
+      raise exception 'La persona ya tiene acceso en este sistema' using errcode = 'CV103';
+    end if;
+    -- El rol lo elige el destino, entre los que se ofrecen por pedido en este sistema y rigen hoy.
+    -- El candado de aviso del rol va primero: el catálogo no lo cambia a mitad de la decisión.
+    if p_rol is not null then
+      perform pg_catalog.pg_advisory_xact_lock_shared(pg_catalog.hashtextextended('identidad.equipo.rol|' || p_rol, 0));
+    end if;
+    select r.estado, r.sistema, r.ofrecible_por_pedido, r.vigente_desde, r.vigente_hasta,
+           exists (select 1 from control.parte_del_rol_del_equipo t
+                   where t.rol_codigo = r.codigo and t.estado = 'activo'
+                     and t.vigente_desde <= pg_catalog.clock_timestamp()
+                     and (t.vigente_hasta is null or pg_catalog.clock_timestamp() < t.vigente_hasta)) as con_partes
+      into v_rol from control.rol_del_equipo r where r.codigo = p_rol;
+    if p_rol is null or not found or v_rol.estado <> 'activo' or v_rol.sistema <> v_sistema or not v_rol.ofrecible_por_pedido
+       or v_rol.vigente_desde > pg_catalog.clock_timestamp()
+       or (v_rol.vigente_hasta is not null and pg_catalog.clock_timestamp() >= v_rol.vigente_hasta)
+       or not v_rol.con_partes then
+      raise exception 'Ese rol no se da por pedido en este sistema' using errcode = 'CV110';
+    end if;
+    v_hacia := 'pendiente_persona';
+    update control.pedido_de_acceso set situacion = v_hacia, rol_dado = p_rol, decidio_por = v_actor, decidio_en = pg_catalog.now()
+      where id = p_pedido;
+  else
+    v_hacia := 'rechazado_destino';
+    update control.pedido_de_acceso set situacion = v_hacia, decidio_por = v_actor, decidio_en = pg_catalog.now(), rechazado_en = pg_catalog.now()
+      where id = p_pedido;
+  end if;
+  insert into control.anotacion_del_equipo (id, tipo, actor_id, cuenta_id, sistema, pedido_id)
+    values (nucleo.uuid_nuevo(), 'decision_destino', v_actor, v_pedido.cuenta_id, v_sistema, p_pedido);
+  insert into control.operacion_del_equipo (id, cuenta_id, op_id, tipo, huella, resultado)
+    values (nucleo.uuid_nuevo(), v_actor, p_op_id, 'decidir', v_huella, pg_catalog.jsonb_build_object('situacion', v_hacia));
+  return v_hacia;
+end
+$function$
+;
+
+-- Si la persona del equipo abierta por el portero tiene, en el sistema en que se abrió y a la hora del reloj, un rol que ve esa parte del panel (cifras, cola, quienes o accesos). Sin persona o sin sistema abiertos, falso: falla cerrado.
+-- dueño: coddvisor_puertas_identidad; la ejecutan: coddvisor_puertas_empleo
+CREATE OR REPLACE FUNCTION identidad.equipo_puede(p_parte text)
+ RETURNS boolean
+ LANGUAGE sql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+    select coalesce((
+      select true
+      from control.equipo_coddvisor e
+      join control.rol_del_equipo r on r.codigo = e.rol_del_equipo
+      join control.parte_del_rol_del_equipo p on p.rol_codigo = r.codigo
+      cross join (select pg_catalog.clock_timestamp() as ahora) h
+      where e.cuenta_id = nucleo.equipo_actual()
+        and e.sistema = nucleo.equipo_sistema_actual()
+        and e.estado = 'activo'
+        and e.vigente_desde <= h.ahora
+        and (e.vigente_hasta is null or h.ahora < e.vigente_hasta)
+        and r.estado = 'activo'
+        and r.vigente_desde <= h.ahora
+        and (r.vigente_hasta is null or h.ahora < r.vigente_hasta)
+        and p.estado = 'activo'
+        and p.parte = p_parte
+        and p.vigente_desde <= h.ahora
+        and (p.vigente_hasta is null or h.ahora < p.vigente_hasta)
+      limit 1
+    ), false)
+  $function$
+;
+
 -- Si la cuenta es hoy del equipo de Coddvisor (control.equipo_coddvisor vigente).
 -- dueño: coddvisor_puertas_identidad; la ejecutan: coddvisor_puertas_nucleo
 CREATE OR REPLACE FUNCTION identidad.es_del_equipo(p_cuenta uuid)
@@ -811,6 +964,24 @@ CREATE OR REPLACE FUNCTION identidad.es_del_equipo(p_cuenta uuid)
 AS $function$
     select exists (select 1 from control.equipo_coddvisor e
                    where e.cuenta_id = p_cuenta and e.estado = 'activo'
+                     and e.vigente_desde <= pg_catalog.now()
+                     and (e.vigente_hasta is null or pg_catalog.now() < e.vigente_hasta))
+  $function$
+;
+
+-- Si la cuenta tiene hoy su acceso del equipo de Coddvisor en ese sistema, que tiene que estar en el catálogo y activo.
+-- dueño: coddvisor_puertas_identidad; la ejecutan: coddvisor_puertas_nucleo
+CREATE OR REPLACE FUNCTION identidad.es_del_equipo_en(p_cuenta uuid, p_sistema text)
+ RETURNS boolean
+ LANGUAGE sql
+ STABLE SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+    select exists (select 1
+                   from control.equipo_coddvisor e
+                   join control.sistema_del_equipo s on s.codigo = e.sistema
+                   where e.cuenta_id = p_cuenta and e.sistema = p_sistema
+                     and e.estado = 'activo' and s.estado = 'activo'
                      and e.vigente_desde <= pg_catalog.now()
                      and (e.vigente_hasta is null or pg_catalog.now() < e.vigente_hasta))
   $function$
@@ -1242,6 +1413,140 @@ begin
     raise exception 'El op_id % ya se usó con otros datos', p_op_id using errcode = 'CV051';
   end if;
   return v_resultado;
+end
+$function$
+;
+
+-- Una operación nace con su cuenta, y frena todo cambio que no sea vaciarla pasados los años de identidad.anos_de_retencion_del_equipo (RF-NEG-12).
+-- dueño: migrador; la ejecutan: solo su dueño
+CREATE OR REPLACE FUNCTION identidad.operacion_solo_vacia_la_cuenta()
+ RETURNS trigger
+ LANGUAGE plpgsql
+ SET search_path TO ''
+AS $function$
+begin
+  if tg_op = 'INSERT' then
+    if new.cuenta_id is null then
+      raise exception 'Una operación dice de quién es' using errcode = '23502';
+    end if;
+    return new;
+  end if;
+  if (pg_catalog.to_jsonb(new) - 'cuenta_id') = (pg_catalog.to_jsonb(old) - 'cuenta_id')
+     and new.cuenta_id is null and old.cuenta_id is not null
+     and old.creado_en < pg_catalog.now() - pg_catalog.make_interval(years => identidad.regla_de('identidad.anos_de_retencion_del_equipo')) then
+    return new;
+  end if;
+  raise exception 'Una operación solo se anexa: lo único que cambia es su cuenta, que se vacía pasados los años de retención' using errcode = 'CV002';
+end
+$function$
+;
+
+-- Quien administra el equipo de Coddvisor en el sistema en que se abrió pide que una persona del equipo, con su acceso allí, entre también al sistema destino. El origen sale del contexto firmado, no de un parámetro. Sin cadenas (CV102), solo cuentas que existen (CV100) con su acceso en el origen (CV101), no a quien ya tiene acceso (CV103) ni con un pedido abierto (CV104); un rechazo espera sus horas (CV105); hay un tope por día y sistema (CV106); un pedido vencido se marca y se pide de inmediato. Repetir con el mismo op_id da el mismo pedido; con otros datos, CV051. Devuelve el pedido.
+-- dueño: coddvisor_puertas_identidad; la ejecutan: coddvisor_app
+CREATE OR REPLACE FUNCTION identidad.pedir_acceso(p_op_id uuid, p_cuenta uuid, p_destino text)
+ RETURNS uuid
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+declare
+  v_actor uuid := nucleo.equipo_actual();
+  v_origen text := nucleo.equipo_sistema_actual();
+  v_huella text;
+  v_hecha record;
+  v_acceso record;
+  v_pedido uuid;
+  v_ultimo_rechazo timestamptz;
+  v_espera integer;
+  v_tope integer;
+  v_pedidos integer;
+begin
+  if v_actor is null or v_origen is null or not identidad.equipo_puede('accesos') then
+    raise exception 'Solo quien administra el equipo de Coddvisor en este sistema, con su segundo paso, pide accesos' using errcode = 'CV052';
+  end if;
+  if p_op_id is null or p_cuenta is null or p_destino is null then
+    raise exception 'Pedir un acceso pide su op_id, la cuenta y el sistema' using errcode = '22004';
+  end if;
+  -- El mismo número de operación de la misma persona: o es el mismo pedido, o es un error.
+  perform pg_catalog.pg_advisory_xact_lock(
+    pg_catalog.hashtextextended('identidad.equipo.operacion|' || v_actor::text || '|' || p_op_id::text, 0));
+  v_huella := identidad.huella(pg_catalog.jsonb_build_object('cuenta', p_cuenta, 'destino', p_destino, 'origen', v_origen));
+  select o.tipo, o.huella, o.resultado into v_hecha
+    from control.operacion_del_equipo o where o.cuenta_id = v_actor and o.op_id = p_op_id;
+  if found then
+    if v_hecha.tipo <> 'pedir' or v_hecha.huella <> v_huella then
+      raise exception 'El op_id % ya se usó con otros datos', p_op_id using errcode = 'CV051';
+    end if;
+    return (v_hecha.resultado ->> 'pedido')::uuid;
+  end if;
+
+  if p_destino = v_origen or not exists (select 1 from control.sistema_del_equipo s where s.codigo = p_destino and s.estado = 'activo') then
+    raise exception 'El sistema % no es otro sistema de Coddvisor', p_destino using errcode = '22023';
+  end if;
+  if not exists (select 1 from control.cuenta c where c.id = p_cuenta and c.estado = 'activo' and c.situacion = 'activa') then
+    raise exception 'Solo se pide para cuentas que ya existen: a quien no tiene cuenta se lo invita con el enlace' using errcode = 'CV100';
+  end if;
+  select e.rol_del_equipo, e.origen into v_acceso from control.equipo_coddvisor e
+    where e.cuenta_id = p_cuenta and e.sistema = v_origen and e.estado = 'activo'
+      and e.vigente_desde <= pg_catalog.now() and (e.vigente_hasta is null or pg_catalog.now() < e.vigente_hasta);
+  if not found then
+    raise exception 'La persona no tiene su acceso en el sistema desde donde se pide' using errcode = 'CV101';
+  end if;
+  -- Sin cadenas, en el primer lugar: un acceso que vino de un pedido no sirve para pedir otro.
+  if v_acceso.origen = 'pedido' or exists (
+       select 1 from control.equipo_coddvisor e
+       where e.cuenta_id = v_actor and e.sistema = v_origen and e.estado = 'activo' and e.origen = 'pedido'
+         and e.vigente_desde <= pg_catalog.now() and (e.vigente_hasta is null or pg_catalog.now() < e.vigente_hasta)) then
+    raise exception 'Un acceso que se consiguió por un pedido no sirve para pedir otro' using errcode = 'CV102';
+  end if;
+
+  -- Los candados, siempre en este orden: la pareja persona y destino, y luego el sistema de origen.
+  perform pg_catalog.pg_advisory_xact_lock(
+    pg_catalog.hashtextextended('identidad.equipo.acceso|' || p_cuenta::text || '|' || p_destino, 0));
+  perform pg_catalog.pg_advisory_xact_lock(
+    pg_catalog.hashtextextended('identidad.equipo.tope|' || v_origen, 0));
+
+  if identidad.es_del_equipo_en(p_cuenta, p_destino) then
+    raise exception 'La persona ya tiene acceso en ese sistema' using errcode = 'CV103';
+  end if;
+  -- Vence al escribir: los pendientes de esta pareja que ya pasaron su fecha se marcan vencidos.
+  -- Cada pedido que se marca vencido queda anotado (RF-NEG-12: cada pedido y cada decisión).
+  with vencidos as (
+    update control.pedido_de_acceso p set situacion = 'vencido'
+      where p.cuenta_id = p_cuenta and p.sistema_destino = p_destino
+        and p.situacion in ('pendiente_destino', 'pendiente_persona') and p.vence_en <= pg_catalog.now()
+        and not exists (select 1 from control.equipo_coddvisor e where e.pedido_id = p.id)
+      returning p.id
+  )
+  insert into control.anotacion_del_equipo (id, tipo, actor_id, cuenta_id, sistema, pedido_id)
+    select nucleo.uuid_nuevo(), 'vencio', v_actor, p_cuenta, p_destino, v.id from vencidos v;
+  if exists (select 1 from control.pedido_de_acceso p
+             where p.cuenta_id = p_cuenta and p.sistema_destino = p_destino
+               and p.situacion in ('pendiente_destino', 'pendiente_persona')) then
+    raise exception 'Ya hay un pedido abierto para esta persona en ese sistema' using errcode = 'CV104';
+  end if;
+  select max(p.rechazado_en) into v_ultimo_rechazo from control.pedido_de_acceso p
+    where p.cuenta_id = p_cuenta and p.sistema_destino = p_destino and p.rechazado_en is not null;
+  v_espera := identidad.regla_de('identidad.horas_de_espera_tras_rechazo');
+  if v_ultimo_rechazo is not null and v_ultimo_rechazo > pg_catalog.now() - pg_catalog.make_interval(hours => v_espera) then
+    raise exception 'El pedido anterior se rechazó hace menos de % horas', v_espera using errcode = 'CV105';
+  end if;
+  v_tope := identidad.regla_de('identidad.pedidos_por_dia_y_sistema');
+  select pg_catalog.count(*)::integer into v_pedidos from control.pedido_de_acceso p
+    where p.sistema_origen = v_origen and p.creado_en > pg_catalog.now() - pg_catalog.make_interval(hours => 24);
+  if v_pedidos >= v_tope then
+    raise exception 'Este sistema ya envió el máximo de pedidos de hoy' using errcode = 'CV106';
+  end if;
+
+  v_pedido := nucleo.uuid_nuevo();
+  insert into control.pedido_de_acceso (id, cuenta_id, sistema_origen, sistema_destino, pidio_cuenta, rol_de_origen, vence_en)
+    values (v_pedido, p_cuenta, v_origen, p_destino, v_actor, v_acceso.rol_del_equipo,
+            pg_catalog.now() + pg_catalog.make_interval(days => identidad.regla_de('identidad.dias_de_vencimiento_del_pedido')));
+  insert into control.anotacion_del_equipo (id, tipo, actor_id, cuenta_id, sistema, pedido_id)
+    values (nucleo.uuid_nuevo(), 'pedido', v_actor, p_cuenta, p_destino, v_pedido);
+  insert into control.operacion_del_equipo (id, cuenta_id, op_id, tipo, huella, resultado)
+    values (nucleo.uuid_nuevo(), v_actor, p_op_id, 'pedir', v_huella, pg_catalog.jsonb_build_object('pedido', v_pedido));
+  return v_pedido;
 end
 $function$
 ;

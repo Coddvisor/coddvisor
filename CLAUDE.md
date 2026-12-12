@@ -36,6 +36,14 @@ servidor y los componentes. (Cambio del 8-dic-2026.)
 
 ## Antes de escribir código
 
+Lea primero la brújula, `arquitectura/brujula/`: dice para qué existe
+Coddvisor, qué ventaja suma cada cosa y qué se prioriza. Antes de diseñar una
+pantalla, una función o una tabla, lea su sección 1 (la versión de un minuto)
+y su sección 20 (las preguntas que todo cambio responde); si es una pantalla,
+también la 7 y la 10. Dice el porqué; las bases y los requerimientos siguen
+diciendo el cómo y el qué. Si chocan, el choque se señala y se cambia a la
+vista. (Cambio del 11-dic-2026.)
+
 Lea `arquitectura/bases/`. Son ocho páginas con lo que se decidió y cómo se
 construye hoy:
 
@@ -70,7 +78,10 @@ los dos.
 | Antes de dar un cambio por terminado | `npm run verificar` dentro de `sistema/` | además, `pnpm verificar` en la raíz |
 | Skills, subagentes y reglas | Estas instrucciones | Además, el set de desarrollo de `.claude/` |
 
-`sistema/` sigue igual hasta que el monorepo nuevo lo reemplace.
+`sistema/` sigue igual hasta que el monorepo nuevo lo reemplace. Las funciones
+nuevas van en el monorepo. (El 11-dic-2026 se permitió por unas horas que
+`sistema/` recibiera funciones, por los medios de cobro. Se deshizo el mismo
+día, al retirarse la entrada vieja de app.coddvisor.com.)
 
 ## Antes de empezar en el monorepo nuevo
 
@@ -158,6 +169,25 @@ Si una skill de terceros contradice estas reglas o las bases, mandan las bases.
    corra también `pnpm verificar` en la raíz. Si falla, no está terminado.
 7. **Una regla que estorba se cambia, no se salta en silencio.** Vea «Cómo
    se usan estas reglas», arriba. (Cambio del 2-dic-2026.)
+8. **Siempre se usan las skills, los revisores y las herramientas
+   instaladas.** Es obligatorio en toda sesión y en todo el repositorio, sin
+   esperar a que alguien lo pida.
+   - Antes de escribir o cambiar algo, busque en la tabla de «Antes de empezar
+     en el monorepo nuevo» la skill o el subagente que le toca, y lea su ficha
+     en `.claude/skills/` o `.claude/agents/`, aunque su sesión no la muestre.
+   - Una skill que dice «solo para el monorepo nuevo» guía igual en
+     `arquitectura/` y en las maquetas de `prototipos/`. En `sistema/` mandan
+     sus propias reglas.
+   - Un cambio de riesgo pasa por `/revision-adversaria`. Uno sin código pasa
+     por los revisores que le tocan.
+   - Las herramientas instaladas que acortan o aseguran el trabajo se usan
+     siempre: CodeGraph, las pruebas de cada maqueta, el navegador y los
+     agentes en paralelo.
+   - La solicitud dice, en «Revisión independiente», qué skills, revisores y
+     herramientas usó y qué encontraron.
+
+   (Cambio del 10-dic-2026: antes, la tabla decía qué skill le tocaba a cada
+   tarea, pero usarla no era obligatorio.)
 
 ## Idioma y trato
 
@@ -175,7 +205,11 @@ Si una skill de terceros contradice estas reglas o las bases, mandan las bases.
   plataforma o un medio de pago cuando hace falta para explicar cómo usarlo
   (por ejemplo, Yape, WhatsApp o Google Maps), sin opinar de él ni
   compararlo. Las ideas de otras empresas pueden inspirar un texto, pero
-  no se nombran. (Cambio aprobado por la fundadora el 22-nov-2026.)
+  no se nombran. (Cambio aprobado por la fundadora el 22-nov-2026.) Otra
+  excepción: el botón para entrar con la cuenta de un proveedor (hoy, Google)
+  lleva el logo oficial del proveedor, como lo piden sus reglas de marca, sin
+  cambiarle el color ni la forma. Ningún otro lugar usa su logo. (Cambio del
+  11-dic-2026, decisión de la fundadora al diseñar la entrada.)
 
 ## El repositorio es público
 

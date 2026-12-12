@@ -34,6 +34,8 @@ export interface DependenciasDelServidor {
   readonly ahora?: () => number;
   /** El freno por IP de los reportes. Si falta, uno con el tope del entorno. */
   readonly frenoDeReportes?: FrenoPorIp;
+  /** El freno por IP de las visitas. Si falta, uno con el tope del entorno. */
+  readonly frenoDeVisitas?: FrenoPorIp;
 }
 
 /** Lo único que puede guardarse en caché: lo que Talento muestra a todos. */
@@ -47,6 +49,7 @@ export function crearApp({
   consultas = {},
   ahora,
   frenoDeReportes = crearFrenoPorIp(entorno.REPORTES_POR_IP_POR_HORA),
+  frenoDeVisitas = crearFrenoPorIp(entorno.VISITAS_POR_IP_POR_HORA),
 }: DependenciasDelServidor) {
   const auth = crearAutenticacion({
     db: conexion.autenticacion as Parameters<typeof crearAutenticacion>[0]["db"],
@@ -107,6 +110,8 @@ export function crearApp({
       consultas,
       frenoDeReportes,
       cabeceraDeLaIp: entorno.CABECERA_DE_LA_IP,
+      frenoDeVisitas,
+      visitas: { origen: aplicacion.origen, pais: entorno.TALENTO_PAIS },
     }),
   );
 

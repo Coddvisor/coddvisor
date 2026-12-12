@@ -37,6 +37,12 @@ D3). **Vale solo para el monorepo nuevo:** `aplicaciones/`, `paquetes/` y
 descripción de cada pieza, para que una sesión que trabaja en `sistema/` no lo
 cargue.
 
+Desde el 10-dic-2026, usarlo es obligatorio (CLAUDE.md, regla 8): antes de
+escribir o cambiar algo, cada sesión lee la skill o el subagente que le toca,
+aunque no aparezca en su lista. Sus skills guían también en `arquitectura/` y
+en las maquetas de `prototipos/`. La solicitud dice cuáles usó y qué
+encontraron.
+
 Antes de usarlo, la computadora tiene que pasar `pnpm preparar`
 (`herramientas/LEEME.md`). La versión con todo el detalle, en tarjetas y con lo
 que se superpone, la arma «Consultar Skills» (`arquitectura/consultas/skills.html`).

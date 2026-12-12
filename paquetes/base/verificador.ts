@@ -116,6 +116,8 @@ export const APERTURAS_SIN_NEGOCIO: Readonly<Record<string, string>> = {
     "olvidar a una persona vacía lo suyo en todos los negocios a los que postuló",
   "empleo.trabajo_anonimizar_vencidos":
     "el trabajo de cada noche vacía las postulaciones vencidas de todos los negocios",
+  "empleo.cifras_de_talento":
+    "las cifras del equipo de Coddvisor cuentan las postulaciones de todos los negocios (RF-TAL-24, R13); solo devuelve sumas, nunca una fila, un nombre ni un id",
 };
 
 // Los esquemas del propio PostgreSQL y los de proveedor. Los de Supabase
@@ -149,6 +151,7 @@ const CUSTODIA_SIN_LECTURA: readonly string[] = ["identidad.invitacion", "identi
 const TABLAS_DE_CONTROL: readonly string[] = [
   "control.alta_de_negocio",
   "control.alta_permitida",
+  "control.anotacion_del_equipo",
   "control.aviso_publicado_de",
   "control.cancelacion_del_negocio",
   "control.cuenta",
@@ -158,18 +161,24 @@ const TABLAS_DE_CONTROL: readonly string[] = [
   "control.llave_del_portero",
   "control.membresia_de_cuenta",
   "control.olvido",
+  "control.operacion_del_equipo",
+  "control.parte_del_rol_del_equipo",
+  "control.pedido_de_acceso",
   "control.postulacion_vista",
   "control.proveedor_cuenta",
   "control.reporte_contado_de_cuenta",
   "control.reporte_de_aviso",
   "control.reportes_del_dia",
   "control.revision_del_equipo",
+  "control.rol_del_equipo",
   "control.secreto_del_portero",
   "control.segundo_paso",
   "control.segundo_paso_dado",
   "control.sesion",
+  "control.sistema_del_equipo",
   "control.verificacion",
   "control.verificacion_negocio",
+  "control.visita_por_hora",
   // El registro de tablas del núcleo: tampoco es de un negocio.
   "nucleo.tabla_registrada",
 ];
