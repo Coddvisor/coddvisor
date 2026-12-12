@@ -254,7 +254,7 @@ describe("RNF-INT-03: una tabla ya preparada puede sumar un importe", () => {
   });
 });
 
-describe("HAB-05 (BD-03, BD-04, BD-14, BD-17): lo demás que el verificador revisa", () => {
+describe("HAB-05 (BD-03, BD-04, BD-08, BD-14, BD-17): lo demás que el verificador revisa", () => {
   it("una vista sin security_invoker y una vista materializada", async () => {
     await enTransaccion(db, async () => {
       await db.exec(`
@@ -295,6 +295,36 @@ describe("HAB-05 (BD-03, BD-04, BD-14, BD-17): lo demás que el verificador revi
       const f = await faltas();
       assert.include(f, "prueba.persona.correo: es [personal] y guarda estadísticas");
       assert.include(f, "prueba.f: no fija search_path = pg_catalog, pg_temp");
+    });
+  });
+
+  it("BD-08: un sí o no sin su prefijo, una fecha sin fecha_ y un instante que no termina en _en ni abre o cierra un periodo son faltas", async () => {
+    await enTransaccion(db, async () => {
+      await db.exec(`
+        create schema prueba;
+        create domain prueba.dia as date;
+        create table prueba.nombres (
+          id uuid primary key,
+          activo boolean, es_bueno boolean, esta_lista boolean, tiene_ruc boolean, permite_vuelto boolean,
+          requiere_firma boolean, usa_cupo boolean, incluye_igv boolean,
+          dia date, cierre prueba.dia, fecha_local date, vigente_desde date, vigente_hasta date,
+          ocurrido timestamptz, ocurrido_en timestamptz, rige_desde timestamptz, bloqueado_hasta timestamptz,
+          negocio_activo uuid, negocio_id uuid, creado_por uuid,
+          cancelada_por text, pedido_id text
+        );
+      `);
+      const f = (await revisarCatalogo(consultar)).filter(
+        (x) => x.startsWith("prueba.nombres.") && x.endsWith("(BD-08)"),
+      );
+      assert.sameMembers(f, [
+        "prueba.nombres.activo: es un sí o no y no empieza con es_, esta_, tiene_, permite_, requiere_, usa_ ni incluye_ (BD-08)",
+        "prueba.nombres.dia: es una fecha y no empieza con fecha_ ni termina en _desde o _hasta (BD-08)",
+        "prueba.nombres.cierre: es una fecha y no empieza con fecha_ ni termina en _desde o _hasta (BD-08)",
+        "prueba.nombres.ocurrido: es un instante y no termina en _en, ni en _desde o _hasta del periodo que abre o cierra (BD-08)",
+        "prueba.nombres.negocio_activo: es un identificador y no se llama id ni termina en _id o _por (BD-08)",
+        "prueba.nombres.cancelada_por: termina en _id o _por y no es un identificador (BD-08)",
+        "prueba.nombres.pedido_id: termina en _id o _por y no es un identificador (BD-08)",
+      ]);
     });
   });
 

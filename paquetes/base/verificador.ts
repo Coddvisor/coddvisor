@@ -569,6 +569,41 @@ export async function revisarCatalogo(consultar: Consultar): Promise<string[]> {
     "no tiene comentario",
   );
 
+  // BD-08: el nombre de una columna dice qué guarda. Se mira el tipo de base,
+  // así un dominio sobre date o boolean también cuenta. Un instante puede
+  // terminar en _desde o _hasta cuando abre o cierra un periodo.
+  const columnas = (tipo: string) =>
+    `select ${NOMBRE} || '.' || a.attname as donde from pg_attribute a
+     join pg_class c on c.oid = a.attrelid join pg_namespace n on n.oid = c.relnamespace
+     join pg_type t on t.oid = a.atttypid
+     where a.attnum > 0 and not a.attisdropped and c.relkind in ('r', 'p') and ${PROPIO("n")}
+       and ${tipo}`;
+  const tipoDeBase = "(case when t.typtype = 'd' then t.typbasetype else t.oid end)";
+  await regla(
+    columnas(
+      `${tipoDeBase} = 'boolean'::regtype and a.attname !~ '^(es|esta|tiene|permite|requiere|usa|incluye)_'`,
+    ),
+    "es un sí o no y no empieza con es_, esta_, tiene_, permite_, requiere_, usa_ ni incluye_ (BD-08)",
+  );
+  await regla(
+    columnas(
+      `${tipoDeBase} = 'date'::regtype and a.attname !~ '^fecha_' and a.attname !~ '_(desde|hasta)$'`,
+    ),
+    "es una fecha y no empieza con fecha_ ni termina en _desde o _hasta (BD-08)",
+  );
+  await regla(
+    columnas(`${tipoDeBase} = 'timestamptz'::regtype and a.attname !~ '_(en|desde|hasta)$'`),
+    "es un instante y no termina en _en, ni en _desde o _hasta del periodo que abre o cierra (BD-08)",
+  );
+  await regla(
+    columnas(`${tipoDeBase} = 'uuid'::regtype and a.attname <> 'id' and a.attname !~ '_(id|por)$'`),
+    "es un identificador y no se llama id ni termina en _id o _por (BD-08)",
+  );
+  await regla(
+    columnas(`${tipoDeBase} <> 'uuid'::regtype and a.attname ~ '_(id|por)$'`),
+    "termina en _id o _por y no es un identificador (BD-08)",
+  );
+
   // BD-17: una columna con datos de una persona no deja muestras en las estadísticas.
   await regla(
     `select ${NOMBRE} || '.' || a.attname as donde from pg_attribute a
