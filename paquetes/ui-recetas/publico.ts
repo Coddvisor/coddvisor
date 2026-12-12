@@ -4,6 +4,7 @@ export {
   avisoDeError,
   avisoFijo,
   boton,
+  botonDeGoogle,
   campo,
   confirmacion,
   conversacion,

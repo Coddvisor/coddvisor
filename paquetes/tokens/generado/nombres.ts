@@ -70,6 +70,7 @@ export const variables = [
   "--focus-ring-offset",
   "--focus-ring-radius",
   "--focus-ring-width",
+  "--font-family-google",
   "--font-family-grotesk",
   "--font-family-mono",
   "--font-family-sans",

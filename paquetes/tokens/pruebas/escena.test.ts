@@ -188,6 +188,15 @@ describe("EX-18: la noche de la entrada, en los dos modos", () => {
     }
   });
 
+  it("el botón de Google lleva la letra de sus reglas de marca, Google Sans, con la del sistema detrás (leídas el 12-dic-2026)", async () => {
+    const t = await tokens();
+    const letra = valor<string[]>(t, "font.family.google");
+    assert.equal(letra[0], "Google Sans");
+    assert.equal(letra.at(-1), "sans-serif");
+    // La de la marca (Geist) no la cambia: el botón es la excepción, no la regla.
+    assert.equal(valor<string[]>(t, "font.family.sans")[0], "Geist");
+  });
+
   it("el botón de Google lleva los colores de sus reglas de marca, de noche y de día (leídas el 12-dic-2026)", async () => {
     // developers.google.com/identity/branding-guidelines, tema claro: fondo #FFFFFF, borde #747775
     // de 1 px y texto #1F1F1F. Bajo el puntero y presionado, los grises de sus otros dos temas

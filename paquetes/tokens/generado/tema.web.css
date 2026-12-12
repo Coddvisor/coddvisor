@@ -139,6 +139,7 @@
   --radius-control: var(--radius-control);
   --radius-panel: var(--radius-panel);
   --radius-pill: var(--radius-pill);
+  --font-google: var(--font-family-google);
   --font-grotesk: var(--font-family-grotesk);
   --font-mono: var(--font-family-mono);
   --font-sans: var(--font-family-sans);

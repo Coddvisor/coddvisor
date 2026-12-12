@@ -60,6 +60,31 @@ export const boton = tv({
 });
 export type PropsDeBoton = VariantProps<typeof boton>;
 
+/**
+ * El botón para entrar con la cuenta de Google (EX-10, EX-18). Su fondo, su borde, su texto y su letra
+ * los fijan las reglas de marca de Google (los tokens color.google-* y font.family.google), no la
+ * paleta: nunca va en ámbar. Su forma sigue la escala de radios, como el botón de al lado: rectangular
+ * o píldora, las dos que sus reglas permiten. Se mueve como el secundario; con «reducir movimiento», al
+ * presionarlo toma el gris de Google.
+ */
+export const botonDeGoogle = tv({
+  slots: {
+    raiz: [
+      "inline-flex w-full items-center justify-center gap-3 min-h-control px-3 rounded-button",
+      "border border-google-border bg-google text-google-foreground",
+      "font-google text-body leading-body font-medium no-underline cursor-pointer select-none",
+      "transition-[translate,scale,background-color] duration-(--duration-press) ease-ui",
+      "enabled:hover:bg-google-hover hover:duration-(--duration-hover-in)",
+      "motion-safe:enabled:active:translate-y-(--motion-press-offset) motion-safe:enabled:active:scale-(--motion-press-scale)",
+      "motion-reduce:enabled:active:bg-google-pressed",
+      "disabled:not-aria-busy:opacity-(--opacity-disabled) disabled:cursor-not-allowed aria-busy:cursor-progress",
+      FOCO,
+    ],
+    logo: "size-icon-md shrink-0",
+    espera: "size-icon-md shrink-0",
+  },
+});
+
 /** El marco de cada página: la cabecera con el nombre completo, la línea fija y el pie. */
 export const marco = tv({
   slots: {

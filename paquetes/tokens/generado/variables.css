@@ -35,6 +35,7 @@
   --focus-ring-offset: 2px;
   --focus-ring-radius: 2px;
   --focus-ring-width: 2px;
+  --font-family-google: "Google Sans", "Roboto", "Arial", sans-serif;
   --font-family-grotesk: "Space Grotesk", system-ui, -apple-system, "Segoe UI", "Roboto", sans-serif;
   --font-family-mono: "Geist Mono", ui-monospace, "Menlo", monospace;
   --font-family-sans: "Geist", system-ui, -apple-system, "Segoe UI", "Roboto", sans-serif;
@@ -398,6 +399,7 @@
 }
 
 [data-producto="talento"] {
+  --font-family-google: "Google Sans", "Roboto", "Arial", sans-serif;
   --font-family-grotesk: "Space Grotesk", system-ui, -apple-system, "Segoe UI", "Roboto", sans-serif;
   --font-family-mono: var(--font-family-space-mono);
   --font-family-sans: var(--font-family-grotesk);

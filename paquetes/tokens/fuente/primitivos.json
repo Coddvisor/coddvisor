@@ -466,6 +466,10 @@
         "$value": ["Geist Mono", "ui-monospace", "Menlo", "monospace"],
         "$description": "Geist Mono, para códigos y comprobantes (D10)."
       },
+      "google": {
+        "$value": ["Google Sans", "Roboto", "Arial", "sans-serif"],
+        "$description": "Solo el texto del botón para entrar con Google: sus reglas de marca piden Google Sans Medium (developers.google.com/identity/branding-guidelines, leídas el 12-dic-2026). El archivo lo trae cada web con su licencia; sin él, la letra del sistema."
+      },
       "grotesk": {
         "$value": [
           "Space Grotesk",
