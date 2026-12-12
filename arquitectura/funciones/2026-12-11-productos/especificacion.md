@@ -65,7 +65,9 @@ Las trece preguntas de la brújula (`../../brujula/20-como-usar-brujula-construi
 3. **¿Cuánto cuesta en el plan Básico?** Guardar textos y números de 500
    productos no tiene un costo por uso [HIPÓTESIS: menos de S/ 0.10 al mes por
    negocio; se mide en el piloto]. Las fotos sí ocupan espacio: cada una se
-   achica antes de guardarse. El tope está en «Dudas».
+   achica a unos 100 KB antes de guardarse. El plan Básico guarda una foto por
+   producto y hasta 500 fotos, unos 50 MB por negocio. El tope es un dato de
+   cada plan, no del código (RNF-CFG-01).
 4. **¿Se entiende sin nadie que explique?** Solo el nombre y el precio son
    obligatorios. Se comprueba con 5 personas sin contexto técnico: al menos 4
    crean un producto, cargan una hoja y dicen cuánto les deja un producto, sin
@@ -161,6 +163,12 @@ Es para todos los planes, en la web y en la app.
    combinación exacta. El lector de códigos funciona sin configurar nada. Si lo
    que busca ya no se vende, lo dice y ofrece volver a venderlo. Si no existe,
    ofrece crearlo con ese nombre o con ese código.
+   - **Sin internet** se busca y se crea con nombre, precio y código. Cambiar
+     precios, cargar una hoja y cambiar, juntar o dejar de usar algo de sus
+     listas esperan a que vuelva la señal, y la pantalla lo dice.
+   - Si dos teléfonos sin señal crean el mismo código, al subir entran los dos y
+     el segundo queda por resolver: se le pide elegir cuál se queda con el
+     código. Si los dos crean «Carteras», queda una sola.
 6. **Cargar desde una hoja de cálculo** (RF-CAT-03). La plantilla trae solo las
    columnas que el negocio usa.
    - Una fila es una combinación: la talla, el color, el precio y el código de
@@ -187,8 +195,17 @@ Es para todos los planes, en la web y en la app.
      todo o nada, y subir la misma hoja dos veces no repite nada.
 7. **Cambiar varios precios a la vez.** «Subir 5 % a los polos» muestra el
    precio de antes y el nuevo de cada uno antes de confirmar, también el de las
-   tallas con precio propio, y se puede deshacer. El precio nuevo se redondea
-   hacia arriba a los 10 céntimos, que es un dato.
+   tallas con precio propio. El precio nuevo se redondea hacia arriba a los 10
+   céntimos, que es un dato.
+   - **Cada cambio de precios queda en su historial** (falta su requerimiento; se
+     escribe en la solicitud del plan). Dice quién lo hizo, cuándo, a qué
+     productos y de cuánto a cuánto. Desde ahí la dueña vuelve a los precios de
+     antes cuando quiera, también días después y aunque ya haya vendido con el
+     precio nuevo: lo vendido conserva el precio con que se cobró (RF-VEN-08).
+   - Volver atrás es otro cambio, que también queda en el historial: nada se
+     borra. Si después otra persona cambió el precio de alguno, ese no lo pisa:
+     lo muestra y ella decide.
+   - Ver el historial y volver atrás es de quien puede cambiar precios.
 8. **Dejar de vender un producto.** Sale de la venta y sigue en el historial.
    Se puede volver a vender cuando quiera. Nada se borra.
 9. **Sus listas: categorías, colores y tallas propias.** Cada negocio nace con las
@@ -270,6 +287,9 @@ Es para todos los planes, en la web y en la app.
     - **En la ficha de un producto:** si pierde o le deja poco, dice en qué
       talla, y un precio con que le deje el 20 %. Si está sano, «Lo vende a S/ 25.00, le cuesta S/ 12.00 y
       le deja S/ 13.00», y aparte, lo que le haría una rebaja.
+    - **Uno al día.** El primero se queda todo el día; «Ver otro consejo» muestra
+      los demás solo si la dueña lo pide. Lo urgente que aparece en el día, como
+      un producto que empezó a perder, sale primero igual (brújula, 7.2).
     - Las cifras van dentro de una frase, no como la cifra grande de una tarjeta
       (EX-21), y cada consejo dice una sola cosa.
     - Los consejos con costo salen solo a quien tiene «Ver costo y ganancia».
@@ -340,6 +360,20 @@ mayor, promociones, etiquetas y el catálogo público.
   puede existir dos veces aunque dos personas la creen a la vez.
 - Con «polo neg» aparecen los polos en negro en menos de 100 milisegundos, sin
   internet, en el teléfono de referencia y con 5,000 combinaciones cargadas.
+- Sin internet se crea un polo con nombre, precio y código, y se vende. Cambiar
+  un precio sin señal no se puede, y la pantalla lo dice. Dos teléfonos sin
+  señal que crean el mismo código dejan dos productos, y el segundo pide
+  resolverse al subir.
+- La dueña sube 50 % a los polos en vez de 5 % y vende 3. Dos días después
+  vuelve a los precios de antes desde el historial: los polos quedan al precio
+  viejo, los 3 vendidos conservan el que se cobró y el historial muestra los dos
+  cambios. Si el encargado cambió después uno de esos polos, ese no se pisa.
+- En el plan Básico, la foto 501 no se guarda, y la pantalla dice por qué y qué
+  puede hacer. Cada foto guardada pesa unos 100 KB.
+- El encargado no ve el costo ni lo que le deja cada producto hasta que la
+  dueña lo permite.
+- El consejo de Productos es el mismo todo el día, salvo que aparezca algo
+  urgente.
 - Un doble toque en «Crear producto», o un reintento porque la conexión se cortó
   al crear, deja un solo producto.
 - Una hoja de 400 filas con 3 errores muestra esas 3 filas y no guarda nada
@@ -417,20 +451,7 @@ mayor, promociones, etiquetas y el catálogo público.
 
 ## Dudas
 
-- [NECESITA ACLARACIÓN: ¿cuántas fotos y de qué tamaño puede guardar un negocio
-  del plan Básico?]
-- [NECESITA ACLARACIÓN: ¿cuánto tiempo se puede deshacer un cambio de precios
-  si ya se vendió con el precio nuevo?]
-- [NECESITA ACLARACIÓN: ¿el encargado de sede ve el costo de fábrica, o solo
-  cuando la dueña lo enciende? Propuesta: solo cuando lo enciende.]
-- [NECESITA ACLARACIÓN: ¿qué se puede hacer sin internet? Propuesta: buscar y
-  crear con nombre, precio y código, sí; cambiar precios y cargar una hoja piden
-  conexión, y también cambiar, juntar o dejar de usar algo de sus listas. Si dos
-  teléfonos crean el mismo código sin red, entran los dos y el segundo queda por
-  resolver. Si los dos crean «Carteras», al subir queda una sola.]
-- [NECESITA ACLARACIÓN: ¿cada cuánto cambia el consejo de una pantalla? La brújula
-  pide como máximo uno al día. Propuesta: el primero se queda todo el día, y «Ver
-  otro consejo» muestra los demás solo si la dueña los pide.]
+Ninguna.
 
 ## Aclaraciones
 
@@ -450,3 +471,14 @@ mayor, promociones, etiquetas y el catálogo público.
   Sí, las de los últimos 30 días, y la pantalla lo dice. (FA, 2026-12-12)
 - ¿Se puede invitar a encender el costo a quien lo tiene apagado? Sí, solo a la
   dueña. (FA, 2026-12-12)
+- ¿Cuántas fotos guarda el plan Básico? Una por producto, achicada a unos 100
+  KB, y hasta 500. El tope es un dato del plan. (FA, 2026-12-12)
+- ¿Hasta cuándo se puede deshacer un cambio de precios si ya se vendió con el
+  nuevo? Siempre, desde un historial de cambios de precio. Lo vendido conserva
+  el precio cobrado. (FA, 2026-12-12)
+- ¿El encargado de sede ve el costo? Solo si la dueña lo enciende. (FA,
+  2026-12-12)
+- ¿Qué se puede hacer sin internet? Buscar y crear con nombre, precio y código.
+  Lo demás espera la señal. (FA, 2026-12-12)
+- ¿Cada cuánto cambia el consejo? Uno al día, salvo lo urgente; los demás, si la
+  dueña los pide. (FA, 2026-12-12)
