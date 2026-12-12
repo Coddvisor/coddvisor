@@ -102,6 +102,15 @@ el sistema a todos hacen falta tres cosas. Van como trabajo aparte:
    (`auth.audit_log_entries`). Si se puede apagar, apagarlo y sacar la frase del
    aviso con una versión nueva; si no, borrarlo con el punto 1.
 
+Nota del 11-dic-2026: las cuentas del sistema no pasan al sistema nuevo y se
+olvidan todas ([borrar-las-cuentas-de-la-entrada-vieja.md](borrar-las-cuentas-de-la-entrada-vieja.md)).
+Esa migración borra las huellas vencidas (punto 1, con la excepción de la
+regla que pedía), vacía las cuentas y las borra de Supabase Auth con su
+registro (puntos 2 y 3, para estas cuentas). La puerta para cerrar una cuenta a
+pedido ya no se construye en `sistema/`: la entrada nueva la trae en el
+monorepo. Este aviso se retira cuando las cuentas ya no estén en ninguna copia
+de respaldo.
+
 ## Para la fundadora
 
 1. **Aprobar el aviso propio** (lo decidido arriba). Si no responde, queda así.

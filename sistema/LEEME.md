@@ -189,5 +189,9 @@ Google y la que inscribía la app de códigos se retiraron el 11-dic-2026, con l
 demás de entrar: la entrada nueva se construye en el monorepo. Lo que el
 fundador hace en el panel de Supabase está en `supabase/LEEME.md`. El registro
 de Supabase queda apagado: lo que falta hacer ahí, fuera del código, está en
-`arquitectura/propuestas/retirar-la-entrada-vieja.md`. La lista de lo pendiente
+`arquitectura/propuestas/retirar-la-entrada-vieja.md`. Las cuentas que existían
+no pasan al sistema nuevo: la migración
+`20261212010000_olvidar_las_cuentas_de_la_entrada_vieja.sql` vacía sus datos,
+deja eliminado lo que colgaba de ellas y las borra de Supabase Auth
+(`arquitectura/propuestas/borrar-las-cuentas-de-la-entrada-vieja.md`). La lista de lo pendiente
 de la base está al final de `arquitectura/bases/02-base-de-datos.md`.
