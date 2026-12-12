@@ -1,7 +1,9 @@
 # RF-NEG Negocio, personas y acceso
 
-Un negocio se registra solo y nace con su estructura completa: su empresa y
-su sede. Su caja nace cuando el negocio activa vender. Varios dueños pueden
+Al sistema se entra solo por invitación: el equipo de Coddvisor da el acceso, y
+el negocio nace con su estructura completa, su empresa y su sede, cuando su
+dueño crea su acceso. (Cambio del 11-dic-2026: antes, un negocio se registraba
+solo.) Su caja nace cuando el negocio activa vender. Varios dueños pueden
 mandar, pero solo el principal decide sobre los demás dueños. (Cambio del
 6-dic-2026: la caja nace cuando el negocio activa vender. Una tienda lo activa
 al registrarse en el sistema, y para ella nada cambia. Antes: todo negocio
@@ -9,24 +11,37 @@ nacía con caja.)
 
 Cómo se lee, cómo se cambia y qué es cada parte: `LEEME.md`, en esta carpeta.
 
-## RF-NEG-01 Registrarse solo con Google
+## RF-NEG-01 Entrar al sistema solo con invitación
 
 Ola: 0
 
-**La regla.** Un negocio se registra solo, sin que nadie lo dé de alta, entrando
-con su cuenta de Google. (Cambio del 6-dic-2026: desde Coddvisor Talento,
-entrar crea solo la cuenta; el negocio nace al publicar su primer aviso
-(RF-TAL-02). Si Google no responde, desde Talento se dice en palabras del dueño
-y se deja reintentar, sin correo y contraseña. Antes: entrar siempre creaba el
-negocio y ofrecía correo y contraseña.)
+**La regla.** Al sistema nadie se registra solo. Quien quiere usar Coddvisor
+escribe al equipo de Coddvisor, y el equipo le da acceso: una invitación a su
+correo, con vigencia, que la base guarda como un alta permitida. Con ella, la
+persona crea su acceso con la cuenta de Google de ese correo, o con ese correo y
+una contraseña (RF-NEG-02), y entra. Al crearlo nace su negocio, y ella queda como dueño
+principal. Quien entra sin invitación no crea nada: la pantalla le dice cómo
+pedir acceso. (Cambio del 11-dic-2026, decisión de la fundadora: antes, un
+negocio se registraba solo, sin que nadie lo diera de alta, entrando con su
+Google.) Desde Coddvisor Talento no cambia: entrar con Google crea solo la
+cuenta, sin invitación, y el negocio nace al publicar su primer aviso
+(RF-TAL-02); si Google no responde, se dice en palabras del dueño y se deja
+reintentar, sin correo y contraseña. (Cambio del 6-dic-2026.)
 
 **De fábrica.** Nada: es igual en toda tienda.
 
 **Casos que cubre su prueba:**
 
-- Dado que una persona no tiene cuenta, cuando entra con su Google desde el
-  sistema, entonces nace su negocio y esa persona queda como dueño principal.
-  Cuando entra desde Coddvisor Talento, nace solo su cuenta, sin negocio.
+- Dado que una persona no tiene invitación, cuando entra con su Google desde el
+  sistema, entonces no se crea ninguna cuenta ni ningún negocio, y la pantalla
+  le dice cómo pedir acceso.
+- Dado que el equipo de Coddvisor invitó un correo, cuando esa persona abre su
+  invitación y crea su acceso con el Google de ese correo, o con ese correo y
+  una contraseña, entonces nace su negocio y ella queda como dueño principal.
+- Dado que la invitación venció o ya se usó, cuando la abre, entonces no crea
+  nada y la pantalla le dice que pida otra.
+- Dado que una persona entra con su Google desde Coddvisor Talento, entonces
+  nace solo su cuenta, sin negocio y sin invitación.
 - Dado que Google no responde, cuando esa persona intenta entrar desde el
   sistema, entonces se le ofrece correo y contraseña (RF-NEG-02) sin perder lo
   que ya escribió. Desde Coddvisor Talento, la pantalla le dice que Google no

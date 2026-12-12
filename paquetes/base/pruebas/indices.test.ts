@@ -60,4 +60,28 @@ describe("RNF-SEG-01: índices de las tablas de un cliente (BD-11)", () => {
       .filter((f) => !SIN_TENANT_ID.includes(f));
     assert.deepStrictEqual(faltas, []);
   });
+
+  it("BD-11: toda clave de una tabla de persona hacia la cuenta tiene un índice que empieza por sus columnas", async () => {
+    // Las tablas de persona no llevan tenant_id: se buscan por cuenta, y olvidar
+    // a la persona recorre todo lo que cuelga de su cuenta. Un índice parcial
+    // sirve si solo deja fuera las filas sin cuenta (la clave solo busca
+    // cuentas que existen).
+    const faltas = (
+      await db.query<{ falta: string }>(`
+        select n.nspname || '.' || c.relname || ' ' || k.conname as falta
+        from pg_constraint k
+        join pg_class c on c.oid = k.conrelid join pg_namespace n on n.oid = c.relnamespace
+        join pg_class fc on fc.oid = k.confrelid join pg_namespace fn on fn.oid = fc.relnamespace
+        join nucleo.tabla_registrada t on t.esquema = n.nspname and t.tabla = c.relname
+        where k.contype = 'f' and t.clase = 'persona'
+          and fn.nspname = 'control' and fc.relname = 'cuenta'
+          and not exists (
+            select 1 from pg_index i
+            where i.indrelid = k.conrelid
+              and (i.indpred is null or pg_get_expr(i.indpred, i.indrelid) ~ 'IS NOT NULL')
+              and (i.indkey::int2[])[0:array_length(k.conkey, 1) - 1] = k.conkey)
+        order by 1`)
+    ).rows.map((f) => f.falta);
+    assert.deepStrictEqual(faltas, []);
+  });
 });

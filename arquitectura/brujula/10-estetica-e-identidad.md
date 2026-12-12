@@ -282,7 +282,7 @@ El porqué salió en la misma reunión del 10-dic. Se probó pedirle a una IA un
 
 - Copiar ilustraciones, personajes o animaciones de otra empresa. Se puede estudiar cómo están hechas; nunca usarlas.
 - Nombrar a otra empresa en lo que ve la persona: el sitio, el sistema y los materiales (`CLAUDE.md`, «Idioma y trato»). En los documentos internos, como esta brújula, una empresa global se nombra solo para explicar un mecanismo, con su fuente, nunca como comparación de mercado ni como argumento público. Una empresa de software de gestión, nunca. [DECIDIDO 11-dic: reglas de forma de esta brújula]
-- Usar un logo de otra empresa. Un medio de pago se nombra con un ícono genérico («Recordar por WhatsApp»).
+- Usar un logo de otra empresa. Un medio de pago se nombra con un ícono genérico («Recordar por WhatsApp»). La única excepción es el botón para entrar con la cuenta de un proveedor (hoy, Google), que lleva su logo oficial porque sus reglas de marca lo piden (`CLAUDE.md`, cambio del 11-dic-2026).
 
 **Accesibilidad de las ilustraciones.** Una ilustración que solo adorna lleva texto alternativo vacío, para que el lector de pantalla la salte. Nunca es la única forma de entender algo: el texto al lado dice lo mismo. [APROBADO: EX-18]
 
@@ -388,6 +388,7 @@ Cada fila va en su propia solicitud, como dice la regla 7 del `CLAUDE.md`. Ningu
 | 4 | G4 de `propuestas/fase-0.md` (por aprobar): se celebra con texto, sin animaciones que demoren | Animaciones que celebran | Ya lo resolvió RF-CST-03: siempre texto e ícono; animación solo en hitos raros. G4 se ajusta a ese texto | `propuestas/fase-0.md`. Va con C10 |
 | 5 | EX-01, RNF-USA-01, `CLAUDE.md` y la guía de marca: «tratamos de usted, siempre» | Trato de tú | Su propia solicitud, probada con dueñas antes de la tanda A. Como todo texto vive en el catálogo (EX-19), cambiarlo es cambiar datos, no pantallas | Todas las fuentes que lista C1 (sección 21), a la vez |
 | 6 | La maqueta del Básico y los títulos de RF-REP dicen «Reportes» | «Mi negocio» | La pantalla se llama «Mi negocio». Los códigos RF-REP no se renombran: son internos | `prototipos/basico/PLAN.md`, el catálogo de textos. Va en C2 |
+| 7 | `design-taste-frontend`: un solo juego de íconos de línea, nunca a color, con Lucide | Íconos propios, amables y conocidos, que no parezcan de cualquier app | Dos familias: la barra (contorno que se llena al elegir) y los accesos del inicio (llenos y a color sobre un cuadrado blanco), en `marca/taller/iconos.md` | La skill `design-taste-frontend` y su `references/medidas.md`. Va en C24 |
 
 ---
 
