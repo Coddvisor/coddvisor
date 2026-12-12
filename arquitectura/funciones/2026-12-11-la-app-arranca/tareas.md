@@ -34,8 +34,8 @@ ola.
   Hecho cuando: la prueba «lo del teléfono queda en su lugar» rechaza los casos de control de las tres reglas. (hecha por FA, 2026-12-12)
 - [ ] T11 El trabajo «App en Android» en `cimientos.yml`, primera parte: límite de 40 minutos, el emulador de Android 10 (API 29), la compilación con lo nativo guardado por su huella desde `main`, y Maestro con su versión y su suma de comprobación. Mientras no exista la app, no hace nada. Necesita: T4, T7. Cumple: EX-19, PL-04, RNF-PRO-08.
   Hecho cuando: la prueba que lee el flujo comprueba el límite y el emulador, y en la solicitud S1 el trabajo termina bien diciendo que no hay app que probar.
-- [ ] T12 El trabajo «App en Android», segunda parte: las tres corridas (el Perú, Chile y el Perú en otra zona), un reintento si el emulador no arranca, la pausa leída de `main`, y el paso que llama a la tarea `revisar-tienda` de la app, que no hace nada mientras la app no exista. Necesita: T5, T11. Cumple: EX-19, PL-04, RNF-PRO-08.
-  Hecho cuando: la prueba que lee el flujo comprueba las tres corridas, el reintento, la pausa y el paso de la tienda.
+- [x] T12 El trabajo «App en Android», segunda parte: las tres corridas (el Perú, Chile y el Perú en otra zona), un reintento si el emulador no arranca, la pausa leída de `main`, y el paso que llama a la tarea `revisar-tienda` de la app, que no hace nada mientras la app no exista. Necesita: T5, T11. Cumple: EX-19, PL-04, RNF-PRO-08.
+  Hecho cuando: la prueba que lee el flujo comprueba las tres corridas, el reintento, la pausa y el paso de la tienda. (hecha por FA, 2026-12-12)
 - [ ] T13 La verificación espera al trabajo de Android, falla si no terminó bien, y baja sus resultados antes del informe. Necesita: T3, T12. Cumple: RNF-PRO-08.
   Hecho cuando: la prueba que lee el flujo comprueba que la verificación espera y falla si el trabajo de Android no terminó bien.
 - [ ] T14 El flujo `app-iphone.yml` en macOS: se lanza a mano y en la solicitud que cambia `olas.json`, compila para el simulador y corre los mismos flujos. Necesita: T7. Cumple: EX-19, PL-04, RNF-PRO-08.

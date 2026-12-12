@@ -7,6 +7,7 @@
 // <huellas de main> tiene una línea por resultado de flujos que guardó main:
 // «<huella> <número de la corrida>».
 
+import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 
 const [enSeco, deMain] = process.argv.slice(2);
@@ -14,7 +15,21 @@ if (enSeco === undefined || deMain === undefined) {
   console.error("Uso: node herramientas/correr-flujos.mjs <en-seco.json> <huellas-de-main.txt>");
   process.exit(1);
 }
-const { decidirFlujos } = await import("./correr-flujos.ts");
+const { decidirFlujos, huellasDeFlujos } = await import("./correr-flujos.ts");
+const { leerPausaDeFlujos, RUTA_DE_LA_PAUSA } = await import("./flujos-en-pausa.ts");
+
+// La pausa, de main, como el candado: una solicitud no se pausa a sí misma.
+// Sin origin/main o sin el archivo en main, no hay pausa. Una pausa mal escrita frena.
+let textoDeLaPausa;
+try {
+  textoDeLaPausa = execFileSync("git", ["show", `origin/main:${RUTA_DE_LA_PAUSA}`], {
+    encoding: "utf8",
+    stdio: ["ignore", "pipe", "ignore"],
+  });
+} catch {
+  textoDeLaPausa = undefined;
+}
+const pausa = textoDeLaPausa === undefined ? null : leerPausaDeFlujos(textoDeLaPausa);
 
 const guardadas = new Map(
   readFileSync(deMain, "utf8")
@@ -23,10 +38,21 @@ const guardadas = new Map(
     .filter(([huella, corrida]) => huella && corrida)
     .map(([huella, corrida]) => [huella, corrida]),
 );
-const decision = decidirFlujos(readFileSync(enSeco, "utf8"), [...guardadas.keys()]);
-const estado = decision.corre ? "corren" : decision.deMain.length > 0 ? "de-main" : "sin-app";
+const texto = readFileSync(enSeco, "utf8");
+const decision = decidirFlujos(texto, [...guardadas.keys()], pausa);
+const huellas = huellasDeFlujos(texto) ?? [];
+const estado = decision.corre
+  ? "corren"
+  : decision.deMain.length > 0
+    ? "de-main"
+    : huellas.length > 0
+      ? "en-pausa"
+      : "sin-app";
 
 console.log(`corre=${decision.corre}`);
 console.log(`estado=${estado}`);
 console.log(`de_main=${decision.deMain.map((h) => `${h}:${guardadas.get(h)}`).join(" ")}`);
 console.log(`motivo=${decision.motivo}`);
+console.log(`huellas=${huellas.join(" ")}`);
+// La pausa que vio este trabajo, en una línea: la verificación usa esta misma.
+console.log(`pausa=${JSON.stringify(pausa)}`);

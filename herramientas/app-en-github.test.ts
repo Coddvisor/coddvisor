@@ -70,6 +70,36 @@ describe("RNF-PRO-08: el trabajo «App en Android»", () => {
   });
 });
 
+describe("RNF-PRO-08: el trabajo «App en Android», segunda parte", () => {
+  it("RNF-PRO-08: corre las tres corridas con flujos-en-el-aparato.mjs", () => {
+    assert.match(android, /node herramientas\/flujos-en-el-aparato\.mjs android/);
+  });
+
+  it("RNF-PRO-08: si el emulador no arranca, lo intenta una vez más", () => {
+    assert.match(android, /arrancar \|\| \{[^}]*arrancar; \}/);
+  });
+
+  it("RNF-PRO-08: la pausa se lee de main, y con ella no corre nada", () => {
+    // correr-flujos.mjs lee la pausa de origin/main; el trabajo trae toda la historia.
+    assert.match(leer("herramientas/correr-flujos.mjs"), /origin\/main:\$\{RUTA_DE_LA_PAUSA\}/);
+    assert.match(android, /fetch-depth: 0/);
+    assert.match(android, /pausa: \$\{\{ steps\.decidir\.outputs\.pausa \}\}/);
+  });
+
+  it("RNF-PRO-08: llama a la tarea revisar-tienda de la app, que sin app no hace nada", () => {
+    const paso = android.split(/\n {6}- /).find((p) => p.includes("revisar-tienda"));
+    assert.isDefined(paso);
+    assert.match(paso ?? "", /\[ -d aplicaciones\/movil \]/);
+    assert.match(paso ?? "", /pnpm --dir aplicaciones\/movil run revisar-tienda/);
+  });
+
+  it("RNF-PRO-08: sube los resultados de esta corrida, y main los guarda por su huella", () => {
+    assert.match(android, /name: resultados-de-flujos$/m);
+    const guardar = android.split(/\n {6}- /).find((p) => p.includes("name: flujos-"));
+    assert.match(guardar ?? "", /github\.event_name == 'push'/);
+  });
+});
+
 describe("RNF-PRO-08: correr-flujos.mjs", () => {
   it("RNF-PRO-08: sin app, dice que no hay app que probar y no corre", () => {
     const carpeta = mkdtempSync(join(tmpdir(), "correr-flujos-"));

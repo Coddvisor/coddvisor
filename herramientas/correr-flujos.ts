@@ -10,8 +10,11 @@
 // todas esas huellas, no corre y devuelve cuáles bajar. Sin ningún paquete con
 // la tarea «flujos» (Turbo la lista igual, con «<NONEXISTENT>»), no hay app que
 // probar. Si no entiende la respuesta de Turbo, corre: ante la duda, se prueba.
+// Con la pausa de main (flujos-en-pausa.json), no corre ni usa nada de main.
 // Asume: «guardadas» son las huellas de los resultados de flujos que guardó una
 // corrida de main que terminó bien.
+
+import type { PausaDeFlujos } from "./flujos-en-pausa.ts";
 
 export interface Decision {
   /** Si el trabajo corre los flujos en el emulador. */
@@ -24,7 +27,8 @@ export interface Decision {
 
 const NO_EXISTE = "<NONEXISTENT>";
 
-function huellasDeFlujos(enSeco: string): string[] | undefined {
+/** Las huellas de la tarea «flujos» de cada app, o undefined si no se entiende a Turbo. */
+export function huellasDeFlujos(enSeco: string): string[] | undefined {
   let datos: unknown;
   try {
     datos = JSON.parse(enSeco);
@@ -46,7 +50,11 @@ function huellasDeFlujos(enSeco: string): string[] | undefined {
 }
 
 /** Si corren los flujos, según la salida en seco de Turbo y lo que guardó main. */
-export function decidirFlujos(enSeco: string, guardadas: readonly string[]): Decision {
+export function decidirFlujos(
+  enSeco: string,
+  guardadas: readonly string[],
+  pausa: PausaDeFlujos | null = null,
+): Decision {
   const huellas = huellasDeFlujos(enSeco);
   if (huellas === undefined) {
     return {
@@ -60,6 +68,14 @@ export function decidirFlujos(enSeco: string, guardadas: readonly string[]): Dec
       corre: false,
       deMain: [],
       motivo: "No hay app que probar: ningún paquete tiene la tarea «flujos».",
+    };
+  }
+  // Con la pausa, nada corre ni se baja: el informe dice desde cuándo y por qué.
+  if (pausa !== null) {
+    return {
+      corre: false,
+      deMain: [],
+      motivo: `Los flujos de la app están en pausa desde el ${pausa.desde}: ${pausa.motivo}.`,
     };
   }
   const nuevas = huellas.filter((h) => !guardadas.includes(h));

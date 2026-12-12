@@ -213,7 +213,10 @@ jobs:
   # La app del teléfono, en un emulador de Android («La app arranca», decisión
   # 7). Corre los flujos de Maestro solo si cambió la app o algo que usa: lo
   # dice la huella de Turbo de la tarea «flujos» (herramientas/correr-flujos.ts).
-  # Si main ya guardó los resultados de esa huella, usa esos. Mientras no exista
+  # Si main ya guardó los resultados de esa huella, usa esos. Con la pausa de
+  # main (herramientas/flujos-en-pausa.json), no corre nada y lo dice. Los
+  # flujos corren tres veces (herramientas/corridas-de-flujos.json): el Perú en
+  # Lima, Chile, y el Perú con el aparato en otra zona. Mientras no exista
   # aplicaciones/movil, no hace nada y lo dice. Lo que pide de la app (T26): la
   # tarea «construir» con PLATAFORMA=android deja dist/android/app.apk, y lo
   # nativo ya compilado en .nativo/, que se guarda por su huella.
@@ -223,6 +226,7 @@ jobs:
     timeout-minutes: 40
     outputs:
       estado: ${{ steps.decidir.outputs.estado }}
+      pausa: ${{ steps.decidir.outputs.pausa }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -293,7 +297,8 @@ jobs:
           unzip -q "$RUNNER_TEMP/maestro.zip" -d "$RUNNER_TEMP"
           echo "$RUNNER_TEMP/maestro/bin" >> "$GITHUB_PATH"
           echo "MAESTRO_DISABLE_UPDATE_CHECK=true" >> "$GITHUB_ENV"
-      # El emulador, con el SDK de Android que trae la máquina de GitHub.
+      # El emulador, con el SDK de Android que trae la máquina de GitHub. Si no
+      # arranca, se apaga y se intenta una vez más.
       - if: steps.decidir.outputs.corre == 'true'
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm.rules
@@ -301,6 +306,63 @@ jobs:
           sudo udevadm trigger --name-match=kvm
           yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --install "system-images;android-$API_DEL_EMULADOR;default;x86_64" emulator platform-tools > /dev/null
           echo no | "$ANDROID_HOME/cmdline-tools/latest/bin/avdmanager" create avd --force -n coddvisor -k "system-images;android-$API_DEL_EMULADOR;default;x86_64"
-          nohup "$ANDROID_HOME/emulator/emulator" -avd coddvisor -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect > "$RUNNER_TEMP/emulador.log" 2>&1 &
-          timeout 300 adb wait-for-device
-          timeout 300 sh -c 'until [ "$(adb shell getprop sys.boot_completed | tr -d "\r")" = 1 ]; do sleep 2; done'
+          arrancar() {
+            nohup "$ANDROID_HOME/emulator/emulator" -avd coddvisor -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect >> "$RUNNER_TEMP/emulador.log" 2>&1 &
+            timeout 300 adb wait-for-device &&
+              timeout 300 sh -c 'until [ "$(adb shell getprop sys.boot_completed | tr -d "\r")" = 1 ]; do sleep 2; done'
+          }
+          arrancar || { echo "El emulador no arrancó: se intenta otra vez."; adb emu kill || true; sleep 5; arrancar; }
+      - if: steps.decidir.outputs.corre == 'true'
+        run: |
+          adb install -r aplicaciones/movil/dist/android/app.apk
+          node herramientas/flujos-en-el-aparato.mjs android
+      # Que la versión para las tiendas no lleve la muestra, ni Chile, ni los
+      # textos de Talento (decisión 11). La tarea es de la app (T29): sin app,
+      # no hay nada que revisar.
+      - if: steps.decidir.outputs.corre == 'true'
+        run: |
+          if [ -d aplicaciones/movil ]; then
+            pnpm --dir aplicaciones/movil run revisar-tienda
+          else
+            echo "No hay app: no hay versión para las tiendas que revisar."
+          fi
+      # Los resultados que usa la verificación de esta corrida: los de recién, o
+      # los que guardó main para la misma huella, de una corrida de un push a
+      # main cuyo commit está en la historia de main.
+      - if: steps.decidir.outputs.estado == 'corren'
+        run: |
+          mkdir -p "$RUNNER_TEMP/resultados-de-flujos"
+          cp aplicaciones/movil/.resultados/*-flujos.json "$RUNNER_TEMP/resultados-de-flujos/"
+      - if: steps.decidir.outputs.estado == 'de-main'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          DE_MAIN: ${{ steps.decidir.outputs.de_main }}
+        run: |
+          for par in $DE_MAIN; do
+            huella="${par%%:*}"
+            corrida="${par##*:}"
+            datos=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$corrida" --jq '"\(.event) \(.head_branch) \(.head_sha)"')
+            read -r evento rama commit <<< "$datos"
+            if [ "$evento" != push ] || [ "$rama" != main ] || ! git merge-base --is-ancestor "$commit" origin/main; then
+              echo "La corrida $corrida no es un push a main: no se usan sus resultados." >&2
+              exit 1
+            fi
+            gh run download "$corrida" --repo "$GITHUB_REPOSITORY" --name "flujos-$huella" --dir "$RUNNER_TEMP/resultados-de-flujos"
+          done
+      - if: steps.decidir.outputs.estado == 'corren' || steps.decidir.outputs.estado == 'de-main'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: resultados-de-flujos
+          path: ${{ runner.temp }}/resultados-de-flujos
+          if-no-files-found: error
+          retention-days: 2
+          overwrite: true
+      # Main los guarda por su huella, para las solicitudes que no cambian la app.
+      - if: steps.decidir.outputs.estado == 'corren' && github.event_name == 'push'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: flujos-${{ steps.decidir.outputs.huellas }}
+          path: ${{ runner.temp }}/resultados-de-flujos
+          if-no-files-found: error
+          retention-days: 7
+          overwrite: true

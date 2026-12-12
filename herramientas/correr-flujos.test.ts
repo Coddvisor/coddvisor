@@ -3,7 +3,7 @@
 // tarea «flujos». Si una corrida de main ya guardó los resultados de esa huella,
 // usa esos.
 import { assert, describe, it } from "vitest";
-import { decidirFlujos } from "./correr-flujos.ts";
+import { decidirFlujos, huellasDeFlujos } from "./correr-flujos.ts";
 
 // La salida de «turbo run flujos --dry=json», con lo que la decisión lee.
 const enSeco = (...tareas: { task: string; package: string; hash: string; command: string }[]) =>
@@ -70,5 +70,23 @@ describe("RNF-PRO-08: correr-flujos", () => {
       assert.isTrue(decision.corre, salida);
       assert.match(decision.motivo, /No se entiende la respuesta de Turbo/);
     }
+  });
+
+  it("RNF-PRO-08: con la pausa en main, no corre ni usa nada de main, y lo dice con su fecha", () => {
+    const pausa = { desde: "2026-12-12", motivo: "El emulador no arranca" };
+    for (const guardadas of [[], ["a1"]]) {
+      const decision = decidirFlujos(enSeco(flujosDeLaApp("a1")), guardadas, pausa);
+      assert.isFalse(decision.corre);
+      assert.deepStrictEqual(decision.deMain, []);
+      assert.match(decision.motivo, /en pausa desde el 2026-12-12: El emulador no arranca/);
+    }
+    // Sin app, la pausa no cambia nada: no hay qué pausar.
+    assert.match(decidirFlujos(enSeco(sinLaTarea), [], pausa).motivo, /No hay app/);
+  });
+
+  it("RNF-PRO-08: las huellas de la tarea «flujos», para guardar sus resultados", () => {
+    assert.deepStrictEqual(huellasDeFlujos(enSeco(flujosDeLaApp("a1"), sinLaTarea, construir)), [
+      "a1",
+    ]);
   });
 });
