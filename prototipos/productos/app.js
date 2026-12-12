@@ -420,7 +420,7 @@ function cargarEjemplo(r) {
     }
   });
   // Lo ya vendido guarda el precio y el costo de su día: cambiarlos hoy no cambia lo que ganó ayer
-  S.productos.forEach(p => { p.vendio30Precio = p.precio; p.vendio30Costo = costoVigente(p); });
+  S.productos.forEach(p => { p.vendio30Precio = p.precio; p.vendio30Costo = costoVigente(p); p.costoDespues = null; });
   guardar();
 }
 function crearProducto({ nombre, categoria, precio, unidad = 'unidad', codigo = null, foto = null, nivel = 'sin', tallas = [], colores = [], umbral = null, preciosTalla = {} }, cuando = hoyISO()) {
@@ -443,7 +443,7 @@ function armarVariantes(nivel, tallas, colores, preciosTalla = {}) {
 function anotarCosto(producto, costoD, motivo, cuando = hoyISO(), compra = null) {
   S.costos.push({ id: nuevoId(), producto, costo: costoD, motivo, fecha: cuando, compra, por: rubro().quien });
   // El primer costo completa lo vendido sin costo; los siguientes no lo tocan
-  const p = prod(producto); if (p && p.vendio30Costo == null) p.vendio30Costo = costoD;
+  const p = prod(producto); if (p && p.vendio30Costo == null) { p.vendio30Costo = costoD; if (p.vendio30) p.costoDespues = cuando; }
 }
 
 /* ---------- Lo que se calcula de un producto ---------- */
@@ -563,6 +563,12 @@ function cuentaDe30Dias() {
   // Le costó es la resta, para que las tres cifras cuadren a la vista
   return { vendidos, con, faltan, vendio, dejo, costo: vendio - dejo, vendioSinCosto: suma(faltan, vendioEnSoles) };
 }
+// Lo vendido antes de saber el costo se cuenta con el que anotó después, y se dice: no es el de aquel día
+function fraseCostoDespues(con) {
+  const ps = con.filter(p => p.costoDespues && Date.now() - new Date(p.costoDespues) < 30 * 864e5); if (!ps.length) return '';
+  const f = fecha(ps.map(p => p.costoDespues).sort().at(-1)), cuando = /^\d/.test(f) ? `hasta el ${f}` : f.toLowerCase();
+  return `<p class="ganando__falta" id="gn-despues">${ic('info')}<span><strong>Con el costo que anotó ${cuando}.</strong> En ${plural(ps.length, 'producto', 'productos')}, también cuenta lo que vendió antes de anotarlo.</span></p>`;
+}
 function tarjetaGanando() {
   const c = cuentaDe30Dias();
   const caja = (t, cuerpo) => `<section class="tarjeta ganando" aria-labelledby="gn-t"><h2 id="gn-t">${t}</h2>${cuerpo}</section>`;
@@ -579,6 +585,7 @@ function tarjetaGanando() {
     <div class="cifra cifra--grande"><span class="cifra__etiqueta">${pierde ? 'En sus productos perdió en 30 días' : 'Sus productos le dejaron en 30 días'}</span><span class="cifra__valor">${soles(Math.abs(c.dejo))}</span>
       <span class="cifra__nota">${pierde ? 'Le costaron más de lo que cobró por ellos. ' : ''}Sin restar alquiler ni otros gastos.</span></div>
     ${n ? `<p class="ganando__falta">${ic('info')}<span><strong>Cifra incompleta.</strong> Falta el costo de ${plural(n, 'producto que vendió', 'productos que vendió')}.</span></p>${completar}` : ''}
+    ${fraseCostoDespues(c.con)}
     <details class="mas" id="gn-cuenta" ${cuentaAbierta ? 'open' : ''}><summary><span>Cómo sale la cuenta</span>${ic('abajo', 'flecha')}</summary><dl class="cuenta">
       <div><dt>Vendió${n ? ', de los que tienen costo' : ''}</dt><dd>${soles(c.vendio)}</dd></div><div><dt>Le costó</dt><dd>${c.costo ? '− ' : ''}${soles(c.costo)}</dd></div><div class="cuenta__total"><dt>${pierde ? 'Perdió' : 'Le dejó'}</dt><dd>${soles(Math.abs(c.dejo))}</dd></div></dl>
       ${n ? `<p class="texto-suave">Aparte vendió ${soles(c.vendioSinCosto)} sin costo anotado. No entra en la cuenta.</p>` : ''}</details>`);

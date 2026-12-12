@@ -36,6 +36,10 @@ precio por talla en la ola 0, y la 7 en la ola 1; en
 `../../requerimientos/RF-REP.md`, la 10 en la ola 1. Lo que no quede escrito sale
 de esta función.
 
+El primer costo completa las ventas de los últimos 30 días, también las hechas
+con el costo apagado (partes 3 y 10). Hoy RF-REP-01 dice que esas quedan
+incompletas: se cambia en la solicitud del plan, a la vista.
+
 La parte 10 invita a encender el costo a quien lo tiene apagado. Hoy RF-REG-02,
 RF-REP-01 y RF-REP-06 dicen que lo apagado no aparece en ninguna pantalla; solo
 RF-REP-09 deja mostrar el camino para encenderlo. Esa misma excepción se suma a
@@ -133,7 +137,10 @@ Es para todos los planes, en la web y en la app.
      - **«Lo había anotado mal».** Corrige también la ganancia de lo ya
        vendido, que muestra que se corrigió.
      - **No lo había anotado.** El primer costo completa las ventas que
-       estaban marcadas «costo por completar».
+       estaban marcadas «costo por completar», y las de los últimos 30 días
+       hechas con el costo apagado. Las más antiguas quedan incompletas. Cada
+       venta guarda que su costo se anotó después. Un segundo costo ya no las
+       cambia.
 
      En los tres queda quién lo cambió, cuándo y por qué.
 4. **Tallas y colores** (RF-CAT-01), si el negocio los usa. Se tocan las tallas
@@ -234,6 +241,9 @@ Es para todos los planes, en la web y en la app.
       productos son, y ofrece completarlos ahí, hasta cinco a la vez. Cuenta
       productos y no prendas, porque el costo se anota una vez por producto. El
       botón sale solo a quien puede cambiar un costo: el contador ve la cifra.
+    - Si cuenta ventas de antes con un costo anotado después, lo dice: «Con el costo
+      que anotó hoy. En 5 productos, también cuenta lo que vendió antes de
+      anotarlo».
     - Una pérdida se dice en palabras («En sus productos perdió en 30 días S/
       20.00»), en el color del texto.
     - Sin ventas, explica qué verá ahí. Con el costo apagado invita a empezar con
@@ -382,6 +392,10 @@ mayor, promociones, etiquetas y el catálogo público.
   precio no cambia esa cifra.
 - Si vendió además 5 gorros sin costo, dice que la cifra está incompleta y que
   falta 1 producto, aunque el gorro ya no se venda.
+- Con el costo apagado vendió 10 polos a S/ 25.00 hace 20 días y 4 hace 40. Al
+  anotar S/ 12.00, dice que le dejaron S/ 130.00, con el costo que anotó hoy. Los
+  4 de hace 40 días siguen incompletos. Si mañana el costo sube a S/ 14.00, esos
+  S/ 130.00 no cambian.
 - Una prenda vendida hace 40 días y devuelta ayer resta en los 30 días. Un polo de
   S/ 35.00 con 10 % de descuento y costo S/ 15.00 suma S/ 16.50.
 - Si lo vendido costó S/ 20.00 más de lo cobrado, dice que perdió S/ 20.00, en el
@@ -413,13 +427,6 @@ mayor, promociones, etiquetas y el catálogo público.
   conexión, y también cambiar, juntar o dejar de usar algo de sus listas. Si dos
   teléfonos crean el mismo código sin red, entran los dos y el segundo queda por
   resolver. Si los dos crean «Carteras», al subir queda una sola.]
-- [NECESITA ACLARACIÓN: ¿el primer costo completa también las ventas hechas antes
-  de encender el costo? Hoy RF-REP-01 dice que no: quedan incompletas. Así, quien
-  acepta la invitación anota sus 5 costos y no ve ninguna cifra hasta su próxima
-  venta, ni una completa hasta 30 días después. Propuesta: sí, las de los últimos 30
-  días, y la pantalla dice «Con el costo que anotó hoy». Es lo que hace la maqueta,
-  que todavía no muestra esa frase. Si se aprueba, se cambia RF-REP-01 en la
-  solicitud del plan.]
 - [NECESITA ACLARACIÓN: ¿cada cuánto cambia el consejo de una pantalla? La brújula
   pide como máximo uno al día. Propuesta: el primero se queda todo el día, y «Ver
   otro consejo» muestra los demás solo si la dueña los pide.]
@@ -438,3 +445,5 @@ mayor, promociones, etiquetas y el catálogo público.
 - ¿Qué le faltaba a la primera maqueta? Las tarjetas o frases que enseñan, y saber
   cuánto va ganando. En qué pantallas salen y cómo lo dicen es propuesta de las
   partes 10 y 11. (FA, 2026-12-11)
+- ¿El primer costo completa también las ventas hechas antes de encender el costo?
+  Sí, las de los últimos 30 días, y la pantalla lo dice. (FA, 2026-12-12)
