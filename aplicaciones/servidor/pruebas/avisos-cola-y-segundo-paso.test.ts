@@ -5,7 +5,7 @@
 
 import { type GoogleFalso, iniciarGoogleFalso } from "@coddvisor/identidad/pruebas/google-falso";
 import { codigoDelPaso, deBase32, pasoDe } from "@coddvisor/identidad/servidor";
-import { consultaFalsaDelRuc, RUC_DE_PRUEBA } from "@coddvisor/pais-pe";
+import { consultaFalsaDelRuc, rucDePrueba } from "@coddvisor/pais-pe";
 import type { PGlite } from "@electric-sql/pglite";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import {
@@ -57,13 +57,12 @@ interface Negocio {
   n: Navegador;
   negocioId: string;
   localId: string;
+  /** El RUC de prueba con que se abrió, propio de este negocio. */
+  ruc: string;
 }
 
 /** Una persona entra, registra su negocio del Perú y queda con él activo. */
-async function negocioQuePublica(
-  ruc: string = RUC_DE_PRUEBA.activo,
-  nombre?: string,
-): Promise<Negocio> {
+async function negocioQuePublica(ruc: string = rucDePrueba(), nombre?: string): Promise<Negocio> {
   const { n } = await personaQueEntro();
   const r = await n.pedir("/api/negocios", {
     method: "POST",
@@ -73,7 +72,7 @@ async function negocioQuePublica(
   const { negocioId } = (await r.json()) as { negocioId: string };
   const negocio = (await (await n.pedir("/api/negocio")).json()) as { locales: { id: string }[] };
   const localId = negocio.locales[0]?.id ?? "";
-  return { n, negocioId, localId };
+  return { n, negocioId, localId, ruc };
 }
 
 type Opcion = {
@@ -163,7 +162,7 @@ describe("empleo: el aviso pausado, la cola y el segundo paso", () => {
     const id = await guardar(g);
     expect((await publicar(g, id)).status).toBe(200);
     await aprobarPrimero(g);
-    consulta.poner(RUC_DE_PRUEBA.activo, "no_habido");
+    consulta.poner(g.ruc, "no_habido");
     expect((await publicar(g, await guardar(g))).status).toBe(422);
     const [f] = await consultar<{ situacion: string }>(
       "select situacion from empleo.aviso where id = $1",
@@ -200,7 +199,7 @@ describe("empleo: el aviso pausado, la cola y el segundo paso", () => {
     const { g, id } = await pausado();
     // Pausado no se cambia; al volver a publicarse sale lo que ya estaba publicado.
     expect((await cambiar(g, id, "10.00")).status).toBe(409);
-    consulta.poner(RUC_DE_PRUEBA.activo, "activo_y_habido");
+    consulta.poner(g.ruc, "activo_y_habido");
     const r = await publicar(g, id);
     const privado = (await (await g.n.pedir(`/api/talento/avisos/${id}`)).json()) as {
       situacion: string;

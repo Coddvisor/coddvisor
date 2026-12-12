@@ -3,7 +3,7 @@
 
 import { type GoogleFalso, iniciarGoogleFalso } from "@coddvisor/identidad/pruebas/google-falso";
 import { codigoDelPaso, deBase32, pasoDe } from "@coddvisor/identidad/servidor";
-import { consultaFalsaDelRuc, RUC_DE_PRUEBA } from "@coddvisor/pais-pe";
+import { consultaFalsaDelRuc, rucDePrueba } from "@coddvisor/pais-pe";
 import type { PGlite } from "@electric-sql/pglite";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import {
@@ -75,10 +75,7 @@ interface Negocio {
 }
 
 /** Una persona entra, registra su negocio del Perú y queda con él activo. */
-async function negocioQuePublica(
-  ruc: string = RUC_DE_PRUEBA.activo,
-  nombre?: string,
-): Promise<Negocio> {
+async function negocioQuePublica(ruc: string = rucDePrueba(), nombre?: string): Promise<Negocio> {
   const { n } = await personaQueEntro();
   const r = await n.pedir("/api/negocios", {
     method: "POST",
@@ -192,8 +189,8 @@ describe("empleo: lo de un negocio no pasa a otro", () => {
       const neg = (await (await n.pedir("/api/negocio")).json()) as { locales: { id: string }[] };
       return { negocioId, localId: neg.locales[0]?.id ?? "" };
     };
-    const a = await abrir(RUC_DE_PRUEBA.activo);
-    const b = await abrir(RUC_DE_PRUEBA.noHabido);
+    const a = await abrir(rucDePrueba());
+    const b = await abrir(rucDePrueba("noHabido"));
     // B, solo, no publica: su RUC no está habido.
     const propio = crypto.randomUUID();
     await guardarCon(n, b.localId, propio);
@@ -254,8 +251,8 @@ describe("empleo: lo de un negocio no pasa a otro", () => {
       const neg = (await (await n.pedir("/api/negocio")).json()) as { locales: { id: string }[] };
       return { negocioId, localId: neg.locales[0]?.id ?? "" };
     };
-    const a = await abrir(RUC_DE_PRUEBA.activo, "Pollería de Prueba");
-    const b = await abrir(RUC_DE_PRUEBA.personaNatural, "Rosa Quispe Mamani");
+    const a = await abrir(rucDePrueba(), "Pollería de Prueba");
+    const b = await abrir(rucDePrueba("personaNatural"), "Rosa Quispe Mamani");
     const id = crypto.randomUUID();
     await guardarCon(n, b.localId, id);
     expect((await elegir(n, a.negocioId)).status).toBe(200);

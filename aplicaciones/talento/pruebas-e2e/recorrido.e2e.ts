@@ -9,6 +9,7 @@
 import { mkdirSync } from "node:fs";
 import { join } from "node:path";
 import AxeBuilder from "@axe-core/playwright";
+import { rucDePrueba } from "@coddvisor/pais-pe";
 import { texto } from "@coddvisor/textos";
 import { expect, type Page, test } from "@playwright/test";
 import { ORIGEN, PERSONAS } from "./personas.ts";
@@ -56,11 +57,14 @@ async function entrarComo(page: Page, perfil: Perfil) {
 }
 
 /** Llena el formulario de registrar el negocio, con el distrito por nombre. */
-async function llenarNegocio(page: Page, razonSocial: string) {
-  await page.getByLabel(texto("talento.abrir.ruc")).fill("20123456789");
+async function llenarNegocio(page: Page, razonSocial: string): Promise<string> {
+  // Un RUC, un negocio (R10): cada negocio de prueba con el suyo.
+  const ruc = rucDePrueba();
+  await page.getByLabel(texto("talento.abrir.ruc")).fill(ruc);
   await page.getByLabel(texto("talento.abrir.razon_social")).fill(razonSocial);
   await page.getByLabel(texto("talento.abrir.direccion")).fill("Calle de Prueba 123");
   await page.getByLabel(texto("talento.abrir.distrito")).fill("San Juan de Lurigancho");
+  return ruc;
 }
 
 /**
@@ -142,14 +146,14 @@ test("RF-TAL-02: sin cuenta abre el inicio, entra con Google, abre su negocio, l
   await expect(page.getByLabel(texto("talento.abrir.local_nombre"))).toHaveValue(
     texto("talento.abrir.local_nombre_sugerido"),
   );
-  await llenarNegocio(page, "Bodega de Prueba S.A.C.");
+  const ruc = await llenarNegocio(page, "Bodega de Prueba S.A.C.");
   await page.getByRole("button", { name: texto("talento.abrir.enviar") }).click();
 
   // 5. Vuelve a su cuenta y ve su negocio, también al volver desde el inicio.
   const negocio = page.getByRole("region", { name: texto("talento.cuenta.su_negocio") });
   await expect(page).toHaveURL(/\/cuenta$/);
   await expect(negocio).toContainText("Bodega de Prueba S.A.C.");
-  await expect(negocio).toContainText("20123456789");
+  await expect(negocio).toContainText(ruc);
   await expect(negocio).toContainText(
     texto("talento.cuenta.local_valor", {
       nombre: texto("talento.abrir.local_nombre_sugerido"),

@@ -63,7 +63,7 @@ describe("RF-TAL-06: cerrar y aprobar a la vez", () => {
     const [abierto] = await s1.begin(async (tx) => {
       await tx`select portero.abrir_persona(${LLAVE}, ${duena})`;
       return tx<{ n: string }[]>`
-        select identidad.abrir_negocio(${crypto.randomUUID()}, 'N', '1', 'XA', 'L', 'D', 'Distrito', 'XA-01', 'UTC') as n`;
+        select identidad.abrir_negocio(${crypto.randomUUID()}, 'N', 'ruc-' || gen_random_uuid(), 'XA', 'L', 'D', 'Distrito', 'XA-01', 'UTC') as n`;
     });
     const negocio = abierto?.n as string;
     const [local] = await b.dueno<{ id: string }[]>`

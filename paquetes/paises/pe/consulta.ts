@@ -62,6 +62,14 @@ export function rucDePrueba(familia: FamiliaDeRuc = "activo"): string {
   return `${diez}${digitoDelRuc(diez)}`;
 }
 
+/** Si el RUC es inventado para las pruebas: uno de RUC_DE_PRUEBA o de una familia de rucDePrueba. */
+export function esRucDePrueba(ruc: string): boolean {
+  return (
+    (Object.values(RUC_DE_PRUEBA) as string[]).includes(ruc) ||
+    (esRucValido(ruc) && (Object.values(FAMILIAS) as string[]).includes(ruc.slice(0, 4)))
+  );
+}
+
 /**
  * La consulta falsa: todo RUC válido está activo y habido, salvo los de prueba
  * que dicen otra cosa (por su valor o por su familia), o los que se le cambien

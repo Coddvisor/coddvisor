@@ -144,7 +144,8 @@ export const negocioEnPeru = (ruc: string, nombre = "Pollería de Prueba") => ({
 export const negocioDePrueba = (opId = crypto.randomUUID(), nombre = "Bodega de Prueba") => ({
   opId,
   nombre,
-  empresa: { identificadorTributario: "20123456789", paisCodigo: "XA" },
+  // Un RUC, un negocio (R10): cada negocio de prueba con su propio identificador.
+  empresa: { identificadorTributario: `x-${crypto.randomUUID().slice(0, 18)}`, paisCodigo: "XA" },
   local: {
     nombre: "Local principal",
     direccion: "Calle de Prueba 123",

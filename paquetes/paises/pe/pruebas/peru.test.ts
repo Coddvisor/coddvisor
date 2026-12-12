@@ -6,6 +6,7 @@ import { describe, expect, it } from "vitest";
 import {
   consultaFalsaDelRuc,
   esDePersonaNatural,
+  esRucDePrueba,
   esRucValido,
   PARAMETROS,
   RUC_DE_PRUEBA,
@@ -63,6 +64,9 @@ describe("RF-TAL-02: un RUC de prueba distinto por negocio", () => {
       situacion: "activo_y_habido",
       personaNatural: true,
     });
+    expect(esRucDePrueba(rucDePrueba("deBaja"))).toBe(true);
+    expect(esRucDePrueba(RUC_DE_PRUEBA.activo)).toBe(true);
+    expect(esRucDePrueba("20100047218")).toBe(false);
     const cambiado = rucDePrueba("activo");
     c.poner(cambiado, "no_habido");
     expect((await c.consultar(cambiado))?.situacion).toBe("no_habido");

@@ -11,7 +11,7 @@ import type {
 } from "@coddvisor/empleo/servidor";
 import { trabajosDeEmpleo } from "@coddvisor/empleo/servidor";
 import { type GoogleFalso, iniciarGoogleFalso } from "@coddvisor/identidad/pruebas/google-falso";
-import { consultaFalsaDelRuc, RUC_DE_PRUEBA } from "@coddvisor/pais-pe";
+import { consultaFalsaDelRuc, rucDePrueba } from "@coddvisor/pais-pe";
 import type { PGlite } from "@electric-sql/pglite";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { leerEntornoDeTrabajos, lotesDelEntorno } from "../src/trabajos.ts";
@@ -97,7 +97,7 @@ describe("RF-TAL-04: revisar_ruc vuelve a consultar el RUC", () => {
     const g = await negocio(e);
     const aviso = await avisoVisible(e, g);
     const consulta = consultaFalsaDelRuc();
-    consulta.poner(RUC_DE_PRUEBA.activo, "no_habido");
+    consulta.poner(g.ruc ?? "", "no_habido");
     const { de } = trabajos({ PE: consulta });
     const antes = await verificaciones(g.negocioId);
     const id = crypto.randomUUID();

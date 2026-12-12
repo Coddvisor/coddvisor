@@ -11,7 +11,7 @@
 //   datos personales de una cuenta olvidada.
 // Corre sobre la imagen de Supabase.
 import { type GoogleFalso, iniciarGoogleFalso } from "@coddvisor/identidad/pruebas/google-falso";
-import { RUC_DE_PRUEBA } from "@coddvisor/pais-pe";
+import { rucDePrueba } from "@coddvisor/pais-pe";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { negocioEnPeru } from "../apoyo.ts";
 import { entrar, guardarPerfil, type Persona } from "../postulaciones-apoyo.ts";
@@ -57,7 +57,7 @@ describe("RF-TAL-16: olvidar mientras nace una membresía", () => {
     const [olvido, alta] = await olvidarPrimero(p, () =>
       p.n.pedir("/api/negocios", {
         method: "POST",
-        body: JSON.stringify(negocioEnPeru(RUC_DE_PRUEBA.activo)),
+        body: JSON.stringify(negocioEnPeru(rucDePrueba())),
       }),
     );
     expect(olvido.status).toBe(200);

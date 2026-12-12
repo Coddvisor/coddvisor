@@ -5,7 +5,7 @@
 
 import { type GoogleFalso, iniciarGoogleFalso } from "@coddvisor/identidad/pruebas/google-falso";
 import { codigoDelPaso, deBase32, pasoDe } from "@coddvisor/identidad/servidor";
-import { consultaFalsaDelRuc, RUC_DE_PRUEBA } from "@coddvisor/pais-pe";
+import { consultaFalsaDelRuc, rucDePrueba } from "@coddvisor/pais-pe";
 import type { PGlite } from "@electric-sql/pglite";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import {
@@ -57,13 +57,12 @@ interface Negocio {
   n: Navegador;
   negocioId: string;
   localId: string;
+  /** El RUC de prueba con que se abrió, propio de este negocio. */
+  ruc: string;
 }
 
 /** Una persona entra, registra su negocio del Perú y queda con él activo. */
-async function negocioQuePublica(
-  ruc: string = RUC_DE_PRUEBA.activo,
-  nombre?: string,
-): Promise<Negocio> {
+async function negocioQuePublica(ruc: string = rucDePrueba(), nombre?: string): Promise<Negocio> {
   const { n } = await personaQueEntro();
   const r = await n.pedir("/api/negocios", {
     method: "POST",
@@ -73,7 +72,7 @@ async function negocioQuePublica(
   const { negocioId } = (await r.json()) as { negocioId: string };
   const negocio = (await (await n.pedir("/api/negocio")).json()) as { locales: { id: string }[] };
   const localId = negocio.locales[0]?.id ?? "";
-  return { n, negocioId, localId };
+  return { n, negocioId, localId, ruc };
 }
 
 type Opcion = {
@@ -425,8 +424,8 @@ describe("RF-TAL-03: sueldo y unidad obligatorios, nunca bajo el mínimo", () =>
 describe("RF-TAL-04: solo publica un negocio con RUC activo y habido", () => {
   it("RF-TAL-04: un negocio con RUC de baja o no habido no publica, y se le dice por qué", async () => {
     for (const [ruc, situacion] of [
-      [RUC_DE_PRUEBA.deBaja, "de_baja"],
-      [RUC_DE_PRUEBA.noHabido, "no_habido"],
+      [rucDePrueba("deBaja"), "de_baja"],
+      [rucDePrueba("noHabido"), "no_habido"],
     ] as const) {
       const g = await negocioQuePublica(ruc);
       const r = await publicar(g, await guardar(g));
@@ -499,7 +498,7 @@ describe("RF-TAL-04: solo publica un negocio con RUC activo y habido", () => {
     await aprobarPrimero(g);
     expect((await anonimo().pedir(`/api/talento/publico/avisos/${visible}`)).status).toBe(200);
 
-    consulta.poner(RUC_DE_PRUEBA.activo, "no_habido");
+    consulta.poner(g.ruc, "no_habido");
     const otro = await publicar(g, await guardar(g));
     expect(otro.status).toBe(422);
     expect((await anonimo().pedir(`/api/talento/publico/avisos/${visible}`)).status).toBe(404);
@@ -510,7 +509,7 @@ describe("RF-TAL-04: solo publica un negocio con RUC activo y habido", () => {
     expect(fila?.situacion).toBe("pausado");
 
     // Vuelve a estar activo y habido: el aviso pausado vuelve sin gastar otra publicación.
-    consulta.poner(RUC_DE_PRUEBA.activo, "activo_y_habido");
+    consulta.poner(g.ruc, "activo_y_habido");
     const antes = await consultar<{ n: string }>(
       "select count(*) as n from empleo.publicacion_usada",
     );
@@ -559,7 +558,7 @@ describe("RF-TAL-04: solo publica un negocio con RUC activo y habido", () => {
   });
 
   it("RF-TAL-04: con un RUC 10, lo público muestra la insignia sin el número ni el nombre de la persona", async () => {
-    const g = await negocioQuePublica(RUC_DE_PRUEBA.personaNatural, "Rosa Quispe Mamani");
+    const g = await negocioQuePublica(rucDePrueba("personaNatural"), "Rosa Quispe Mamani");
     const id = await guardar(g);
     expect((await publicar(g, id)).status).toBe(200);
     await aprobarPrimero(g);
@@ -567,7 +566,7 @@ describe("RF-TAL-04: solo publica un negocio con RUC activo y habido", () => {
     const texto = await ficha.text();
     expect(ficha.status).toBe(200);
     expect(JSON.parse(texto)).toMatchObject({ rucActivoYHabido: true, nombrePublico: null });
-    expect(texto).not.toContain(RUC_DE_PRUEBA.personaNatural);
+    expect(texto).not.toContain(g.ruc);
     expect(texto).not.toContain("Rosa Quispe");
   });
 });
@@ -781,7 +780,7 @@ describe("RF-TAL-07: la lista pública se ve sin cuenta", () => {
         ],
       }),
     ]);
-    for (const nada of ["Jirón Secreto", "Pollería de Prueba", RUC_DE_PRUEBA.activo])
+    for (const nada of ["Jirón Secreto", "Pollería de Prueba", g.ruc])
       expect(texto).not.toContain(nada);
     const ficha = await (await anonimo().pedir(`/api/talento/publico/avisos/${id}`)).text();
     expect(ficha).not.toContain("Jirón Secreto");
