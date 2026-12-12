@@ -21,6 +21,6 @@
     "despues": "c5b36662754bc9f875940262e0034c01e92bd20649c9e3cbc92aba0e18599029",
     "fecha": "2026-12-12",
     "motivo": "La corrida contra la base real (Migraciones a la base real, corrida 48988939730) falló aquí: «hay huellas que todavía corren: espere a que venzan (a lo más un día)». Su transacción se deshizo entera y la base quedó con las 45 migraciones de antes: esta nunca llegó a una base real. Se quita esa espera para las huellas de los cupos: la que todavía corre no se borra (BD-18) y queda hasta la próxima migración de olvido, en vez de detener el olvido de las cuentas. Con un permiso de alta vigente (diez minutos) se sigue deteniendo. Lo demás no cambia.",
-    "aprobo": "un administrador del repositorio, al unir la solicitud, 12-dic-2026"
+    "aprobo": "el administrador que unió la solicitud #390 de Coddvisor/coddvisor, 12-dic-2026"
   }
 ]

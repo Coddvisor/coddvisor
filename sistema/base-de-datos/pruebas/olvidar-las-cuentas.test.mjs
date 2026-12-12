@@ -232,7 +232,7 @@ describe('olvidar las cuentas de la entrada vieja', () => {
       assert.equal(await contar(db, "select count(*)::int as cantidad from control.cuenta where estado <> 'eliminado'"), 0);
       assert.equal(await contar(db, corren), antes, 'una huella no se borra antes de vencer (BD-18)');
       assert.equal(await contar(db, 'select count(*)::int as cantidad from control.cupo_usado'), antes, 'las vencidas sí se borraron');
-      assert.deepEqual(await dondeAparece(db, '198.51.100.4'), [], 'la que queda guarda una huella, no la dirección');
+      assert.deepEqual((await revisarBase(db)).filter((r) => r.violaciones.length > 0), [], 'la base sigue cumpliendo sus reglas');
     } finally {
       await db.close();
     }
