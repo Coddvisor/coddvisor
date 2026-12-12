@@ -76,6 +76,146 @@
         "alpha": 0.06
       },
       "$description": "En oscuro la tarjeta casi no se separa del fondo: una luz de 1 px arriba la despega."
+    },
+    "scene-sky-a": {
+      "$value": {
+        "colorSpace": "srgb",
+        "components": [0.0824, 0.3294, 0.8784],
+        "hex": "#1554E0",
+        "alpha": 0.32
+      },
+      "$description": "La luz del cielo de arriba a la izquierda, de noche: azul real. En el teléfono se toca con la de la derecha: con más, el anillo de foco no llega a 3 a 1 sobre el cielo.",
+      "$extensions": {
+        "coddvisor": {
+          "de": "palette.royal-blue"
+        }
+      }
+    },
+    "scene-sky-b": {
+      "$value": {
+        "colorSpace": "srgb",
+        "components": [0.1725, 0.7176, 0.9608],
+        "hex": "#2CB7F5",
+        "alpha": 0.18
+      },
+      "$description": "La luz del cielo de arriba a la derecha, de noche: celeste.",
+      "$extensions": {
+        "coddvisor": {
+          "de": "palette.sky"
+        }
+      }
+    },
+    "scene-sky-c": {
+      "$value": {
+        "colorSpace": "srgb",
+        "components": [1.0, 0.5608, 0.1216],
+        "hex": "#FF8F1F",
+        "alpha": 0.16
+      },
+      "$description": "La luz del cielo de abajo, de noche: ámbar.",
+      "$extensions": {
+        "coddvisor": {
+          "de": "palette.amber"
+        }
+      }
+    },
+    "scene-dots": {
+      "$value": {
+        "colorSpace": "srgb",
+        "components": [0.9333, 0.949, 1.0],
+        "hex": "#EEF2FF",
+        "alpha": 0.14
+      },
+      "$description": "La trama de puntos del cielo: la tinta, muy suave.",
+      "$extensions": {
+        "coddvisor": {
+          "de": "color.foreground"
+        }
+      }
+    },
+    "scene-glow": {
+      "$value": {
+        "colorSpace": "srgb",
+        "components": [0.1725, 0.7176, 0.9608],
+        "hex": "#2CB7F5",
+        "alpha": 0.16
+      },
+      "$description": "El resplandor celeste detrás de la tarjeta.",
+      "$extensions": {
+        "coddvisor": {
+          "de": "palette.sky"
+        }
+      }
+    },
+    "scene-halo": {
+      "$value": {
+        "colorSpace": "srgb",
+        "components": [0.1725, 0.7176, 0.9608],
+        "hex": "#2CB7F5",
+        "alpha": 0.3
+      },
+      "$description": "El halo detrás del gato, de noche: celeste. Va detrás de la tarjeta, nunca sobre su texto.",
+      "$extensions": {
+        "coddvisor": {
+          "de": "palette.sky"
+        }
+      }
+    },
+    "scene-glass": {
+      "$value": {
+        "colorSpace": "srgb",
+        "components": [0.0431, 0.0941, 0.2549],
+        "hex": "#0B1841",
+        "alpha": 0.86
+      },
+      "$description": "La tarjeta de vidrio: la tarjeta, con el cielo apenas detrás. Con cualquier luz detrás, su texto llega a 4.5 a 1.",
+      "$extensions": {
+        "coddvisor": {
+          "de": "color.card"
+        }
+      }
+    },
+    "scene-glass-edge-start": {
+      "$value": {
+        "colorSpace": "srgb",
+        "components": [0.1725, 0.7176, 0.9608],
+        "hex": "#2CB7F5",
+        "alpha": 0.55
+      },
+      "$description": "El borde de luz de la tarjeta, arriba a la izquierda: celeste.",
+      "$extensions": {
+        "coddvisor": {
+          "de": "palette.sky"
+        }
+      }
+    },
+    "scene-glass-edge": {
+      "$value": {
+        "colorSpace": "srgb",
+        "components": [0.9333, 0.949, 1.0],
+        "hex": "#EEF2FF",
+        "alpha": 0.08
+      },
+      "$description": "El borde de luz de la tarjeta, a los lados: la tinta, muy suave.",
+      "$extensions": {
+        "coddvisor": {
+          "de": "color.foreground"
+        }
+      }
+    },
+    "scene-glass-edge-end": {
+      "$value": {
+        "colorSpace": "srgb",
+        "components": [1.0, 0.5608, 0.1216],
+        "hex": "#FF8F1F",
+        "alpha": 0.5
+      },
+      "$description": "El borde de luz de la tarjeta, abajo a la derecha: ámbar.",
+      "$extensions": {
+        "coddvisor": {
+          "de": "palette.amber"
+        }
+      }
     }
   },
   "shadow": {

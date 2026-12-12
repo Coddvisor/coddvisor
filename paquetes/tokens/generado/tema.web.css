@@ -42,6 +42,11 @@
   --color-error: var(--error);
   --color-error-surface: var(--error-surface);
   --color-foreground: var(--foreground);
+  --color-google: var(--google);
+  --color-google-border: var(--google-border);
+  --color-google-foreground: var(--google-foreground);
+  --color-google-hover: var(--google-hover);
+  --color-google-pressed: var(--google-pressed);
   --color-link: var(--link);
   --color-muted: var(--muted);
   --color-muted-foreground: var(--muted-foreground);
@@ -54,6 +59,16 @@
   --color-qr: var(--qr);
   --color-qr-background: var(--qr-background);
   --color-ring: var(--ring);
+  --color-scene-dots: var(--scene-dots);
+  --color-scene-glass: var(--scene-glass);
+  --color-scene-glass-edge: var(--scene-glass-edge);
+  --color-scene-glass-edge-end: var(--scene-glass-edge-end);
+  --color-scene-glass-edge-start: var(--scene-glass-edge-start);
+  --color-scene-glow: var(--scene-glow);
+  --color-scene-halo: var(--scene-halo);
+  --color-scene-sky-a: var(--scene-sky-a);
+  --color-scene-sky-b: var(--scene-sky-b);
+  --color-scene-sky-c: var(--scene-sky-c);
   --color-secondary: var(--secondary);
   --color-secondary-foreground: var(--secondary-foreground);
   --color-subtle-foreground: var(--subtle-foreground);

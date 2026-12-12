@@ -47,8 +47,8 @@ base: pueden ir a la vez que la solicitud 1, en otra rama.
   Hecho cuando: las pruebas de Talento pasan sin tocarlas, Talento ya no tiene su copia, y la revisión de fronteras pasa. (hecha por DR, 2026-12-12)
 - [ ] T17 `pedir` manda la persona y el negocio de la pestaña, y devuelve aparte el 409 de la pestaña. Necesita: T12, T16. Cumple: RNF-SEG-01.
   Hecho cuando: su prueba cubre con y sin negocio, y Talento sigue sin mandarlos.
-- [ ] T18 Los tokens de la escena, de la noche de la entrada y del botón de Google, con su porqué en la lista de excepciones de la marca. Cumple: EX-17, EX-18.
-  Hecho cuando: pasan «lo que responde a la persona en la escena no pasa de 500 ms» y «lo que se repite en el fondo dura segundos», la prueba de 200 ms sigue igual para lo demás, y el contraste de cada par llega a WCAG AA de noche y de día.
+- [x] T18 Los tokens de la escena, de la noche de la entrada y del botón de Google, con su porqué en la lista de excepciones de la marca. Cumple: EX-17, EX-18.
+  Hecho cuando: pasan «lo que responde a la persona en la escena no pasa de 500 ms» y «lo que se repite en el fondo dura segundos», la prueba de 200 ms sigue igual para lo demás, y el contraste de cada par llega a WCAG AA de noche y de día. (hecha por DR, 2026-12-12)
 - [ ] T19 `BotonDeGoogle`, con el logo oficial y las reglas de marca de Google leídas ese día. Necesita: T18. Cumple: EX-10, EX-18.
   Hecho cuando: sus historias cubren normal, foco, presionado, trabajando y apagado; mide 48 píxeles o más; trabajando no se puede tocar otra vez, y al volver con «atrás» deja de trabajar.
 - [ ] T20 `MarcoDeEntrada`: el cielo, la tarjeta, noche y día a un toque, y el botón que detiene el fondo. Necesita: T18. Cumple: EX-10, EX-17, EX-18.
