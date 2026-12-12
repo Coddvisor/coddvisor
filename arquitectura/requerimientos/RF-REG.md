@@ -23,7 +23,9 @@ que se enciende y se apaga (RF-REG-02), el medidor del régimen, las
 categorías de gastos y lo más vendido, y la nota dice qué reglas son de la ola
 6 o rigen solo con algo encendido.) (Cambio del 11-dic-2026: antes, la tabla no
 tenía las reglas de la constancia de registrar, RF-CST, que entran en la ola
-3.)
+3.) (Cambio del 12-dic-2026, a pedido de DN, y lo confirma el administrador que
+une la solicitud del plan de la caja: la tabla suma los motivos de la caja, y
+el cajero ve lo esperado antes de contar; antes, no lo veía.)
 
 **De fábrica.** Las reglas de hoy y su valor de fábrica están en la tabla de
 abajo. Lo que hace esperar a otra persona, su autorización o su PIN, viene
@@ -51,7 +53,8 @@ cambia el dueño. El encargado de sede ve el panel, pero no lo cambia.
 | PIN de quien autoriza | Apagado | RF-VEN-04 | Ola 6 |
 | Llevar la caja: abrirla con su fondo, anotar sus entradas y salidas y cerrarla | Apagada | RF-CAJ-07 |  |
 | Tolerancia de diferencia en caja | S/ 0.50 en efectivo | RF-CAJ-04 | Si lleva la caja |
-| El cajero ve lo esperado antes de contar | No; el dueño lo cambia por rol | RF-CAJ-04 | Si lleva la caja |
+| El cajero ve lo esperado antes de contar | Sí; el dueño se lo puede ocultar | RF-CAJ-04 | Si lleva la caja |
+| Motivos de lo que entra y de lo que sale de la caja | Entra: sencillo para el vuelto, dinero de la casa y otro. Sale: para la casa, depósito al banco y otro | RF-CAJ-03 | Si lleva la caja |
 | El vendedor ve costo y ganancia | No | RF-NEG-05 |  |
 | Pasar el cupo de cajas del plan | Deja abrir y avisa al dueño | RF-PLA-02 | Propuesto |
 | Meta del mes | Sin meta | RF-REP-05 |  |

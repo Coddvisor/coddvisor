@@ -135,6 +135,9 @@ esa persona ese día. (Cambio del 10-dic-2026, decisión de la fundadora: la tab
 gastos y compras y ver el historial de ventas, y dice qué cambia sin caja y en
 la ola 1.) (Cambio del 11-dic-2026: antes, la tabla no
 decía quién ve la semana del negocio, RF-CST-07, que entra en la ola 3.)
+(Cambio del 12-dic-2026, a pedido de DN, y lo confirma el administrador que une
+la solicitud del plan de la caja: la tabla suma anotar lo que entra y lo que
+sale de la caja, cerrar la que abrió otra persona y ver las anteriores.)
 
 | Acción | Dueño | Encargado | Vendedor o cajero | Contador |
 |---|---|---|---|---|
@@ -143,6 +146,8 @@ decía quién ve la semana del negocio, RF-CST-07, que entra en la ola 3.)
 | Vincular un aparato | Sí | Sí | No | No |
 | Crear modelos, precios y carga inicial | Sí | Sí | Alta rápida en caja | No |
 | Abrir y cerrar caja | Sí | Sí | Sí | No |
+| Anotar lo que entra y lo que sale de la caja | Sí | Sí | Sí | No |
+| Cerrar la caja que abrió otra persona | Sí | De su sede | No | No |
 | Vender y cobrar | Sí | Sí | Sí | No |
 | Dar descuento | Sin tope | Sin tope en la ola 1; desde la ola 6, hasta su tope | Sin tope en la ola 1; desde la ola 6, hasta su tope | No |
 | Autorizar descuento, saldo por cobrar, devolución y anulación | Sí | Sí | No | No |
@@ -150,6 +155,7 @@ decía quién ve la semana del negocio, RF-CST-07, que entra en la ola 3.)
 | Ingresar mercadería y ajustar stock | Sí | Sí; no aprueba lo que propuso | Propone | No |
 | Ver costo y ganancia | Sí | Según la regla | No | Sí |
 | Ver lo esperado antes de contar la caja | Sí | Sí | Según la regla | No aplica |
+| Ver las cajas anteriores | Sí | De su sede | Solo las que abrió | Sí |
 | Ver los reportes del día | Sí | Sí | Solo su turno, o lo suyo del día si no hay caja | Sí |
 | Ver el historial de ventas | Sí | De su sede | Solo sus ventas | Sí |
 | Anotar un gasto | Sí | Sí | Sí | No |
