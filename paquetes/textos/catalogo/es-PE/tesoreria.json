@@ -1,0 +1,10 @@
+{
+  "tesoreria.errores.medio_no_esta": "Ese medio de cobro ya no está en su negocio. Vuelva a abrir la página para ver los que tiene.",
+  "tesoreria.errores.medios_cambiaron": "Alguien cambió los medios de cobro hace un momento. Vuelva a abrir la página, revise cómo quedaron e inténtelo otra vez.",
+  "tesoreria.errores.nombre_vacio": "Escriba un nombre para el medio de cobro.",
+  "tesoreria.errores.nombre_largo": "El nombre es muy largo. Escriba uno de hasta 60 letras.",
+  "tesoreria.errores.nombre_repetido": "Ya tiene un medio de cobro con ese nombre. Si está apagado, préndalo; si no, escriba otro nombre.",
+  "tesoreria.errores.medio_siempre_esta": "Este medio de cobro siempre está y su dinero cae en la caja. Lo que sí puede cambiar es su nombre y su lugar.",
+  "tesoreria.errores.medio_usado": "Este medio ya se usó, así que no se puede eliminar. Apáguelo y dejará de salir al cobrar.",
+  "tesoreria.errores.sin_medios": "Este negocio todavía no tiene sus medios de cobro. Vuelva a elegirlo en la lista de sus negocios."
+}

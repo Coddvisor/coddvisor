@@ -4,7 +4,7 @@
 // toma la prueba y suelta cuando las dos esperan: no depende de la suerte.
 import { type GoogleFalso, iniciarGoogleFalso } from "@coddvisor/identidad/pruebas/google-falso";
 import { codigoDelPaso, deBase32, pasoDe } from "@coddvisor/identidad/servidor";
-import { consultaFalsaDelRuc, RUC_DE_PRUEBA, sembrarPeru } from "@coddvisor/pais-pe";
+import { consultaFalsaDelRuc, rucDePrueba, sembrarPeru } from "@coddvisor/pais-pe";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { crearApp } from "../../src/app.ts";
 import { type Conexion, conexionPostgres } from "../../src/conexion.ts";
@@ -85,7 +85,7 @@ async function negocioQuePublica(): Promise<Negocio> {
   const n = await personaQueEntro();
   const r = await n.pedir("/api/negocios", {
     method: "POST",
-    body: JSON.stringify(negocioEnPeru(RUC_DE_PRUEBA.activo)),
+    body: JSON.stringify(negocioEnPeru(rucDePrueba())),
   });
   expect(r.status, await r.clone().text()).toBe(201);
   const { negocioId } = (await r.json()) as { negocioId: string };

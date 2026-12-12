@@ -1108,10 +1108,14 @@ la entrada vieja, `../propuestas/borrar-las-cuentas-de-la-entrada-vieja.md`.)
 **BD-11. Todo índice empieza por `tenant_id` y toda relación entre datos de un cliente tiene su índice.**
 El filtro de aislamiento usa ese índice en cada consulta. Una relación sin
 índice obliga a recorrer la tabla entera, y eso se nota recién con muchos datos.
-Una sola excepción, en una lista cerrada que revisa la prueba
-`paquetes/base/pruebas/indices.test.ts`: `identidad.membresia_cuenta`, por
-`cuenta_id`, porque una cuenta lista sus negocios, que son de varios clientes.
-(Cambio del 6-dic-2026, revisión de R1.)
+Las excepciones van en una lista cerrada que revisa la prueba
+`paquetes/base/pruebas/indices.test.ts`:
+
+- `identidad.membresia_cuenta`, por `cuenta_id`, porque una cuenta lista sus
+  negocios, que son de varios clientes. (Cambio del 6-dic-2026, revisión de R1.)
+- `nucleo.empresa_un_negocio_por_identificador`, por país e identificador
+  tributario, porque compara entre negocios a propósito: un RUC, un negocio.
+  (Cambio del 12-dic-2026, R10 de Talento, decisión 10.)
 
 ### Claridad
 
@@ -1141,7 +1145,9 @@ mismo fin; así lo revisa el verificador de `paquetes/base` desde el principio.
 
 El dueño de una puerta es el rol de puertas de su área:
 `coddvisor_puertas_nucleo` (el núcleo y el portero),
-`coddvisor_puertas_identidad` o `coddvisor_puertas_empleo`. El área de cada
+`coddvisor_puertas_identidad`, `coddvisor_puertas_empleo`,
+`coddvisor_puertas_configuracion` o `coddvisor_puertas_tesoreria` (los dos
+últimos, desde el 12-dic-2026). El área de cada
 esquema la dice `nucleo.rol_de_puertas`, en un solo lugar. La migración que
 crea la puerta llama a `nucleo.preparar_puerta('esquema.funcion(argumentos)')`,
 que le pone ese dueño y le quita el permiso a PUBLIC; un `create or replace`
@@ -1541,7 +1547,7 @@ Los cimientos no cierran estas piezas. Cada una llega con su documento:
 | Aceptar una invitación entrando con Google, para alguien que todavía no tiene cuenta: el gancho la niega porque su correo no tiene un permiso de «Abra su negocio». La invitación tendrá que anotar su propio permiso (la huella del correo en `control.alta_permitida` o en una tabla hermana). La decisión 8 bis lo pone como condición: la barrera no está completa sin esto | Invitaciones (decisión 8 bis) |
 | Cómo pasar a Supabase la IP de la persona sin la llave secreta (decisión 10). Y el camino directo a Supabase Auth con la clave pública, que no pasa por los cupos del servicio: su segundo paso admite 15 códigos por minuto por IP, sin poder cambiarlo (`sistema/supabase/LEEME.md`, «Lo que los cupos del servicio no cubren»). Que la función acepte solo pedidos del Worker ya existe (`aplicaciones/servicio/rutas/puerta.ts`) | Fundador, antes de abrir al público (`sistema/supabase/LEEME.md`) |
 | Borrar los permisos de alta vencidos (`control.alta_permitida`): solo importan diez minutos, y son la huella de un correo (BD-18, «Las huellas vencidas se borran»). Los vencidos cuando corre `20261212010000_olvidar_las_cuentas_de_la_entrada_vieja.sql` los borra esa migración; desde el corte de `/api` del panel nadie anota otros | Primer trabajo de fondo (decisión 7), si alguien vuelve a anotarlos, y con él el cambio de BD-18 que lo deje borrar |
-| Borrar las filas de `control.cupo_usado` cuya ventana ya venció: solo importan cinco minutos o un día, son la huella de una IP o de un correo, y la tabla crece con cada clave y cada ventana (BD-18). Las vencidas cuando corre esa misma migración las borra ella | Primer trabajo de fondo (decisión 7), si alguien vuelve a gastar cupos, y con él el cambio de BD-18 |
+| Borrar las filas de `control.cupo_usado` cuya ventana ya venció: solo importan cinco minutos o un día, son la huella de una IP o de un correo, y la tabla crece con cada clave y cada ventana (BD-18). Las vencidas cuando corre esa misma migración las borra ella; las que todavía corrían ese día quedan por borrar | La migración de olvido que acompaña el retiro del aviso de privacidad (`../propuestas/borrar-las-cuentas-de-la-entrada-vieja.md`, sección 4), para las que quedaron. Si alguien vuelve a gastar cupos, el primer trabajo de fondo (decisión 7), y con él el cambio de BD-18 |
 | Que cada rubro proponga sus plantillas (la tabla que une `configuracion.rubro` con `plantilla`) | La primera plantilla publicada (`molde-de-rubro.md`) |
 | Las pantallas para escribir en la comunidad (preguntar, responder, «Me sirvió», elegir, retirar, lo sin firma y su enlace) y el código que firma esas puertas. Las páginas para leer, lo que leen y los textos de sus catálogos ya existen (`modulos/comunidad/`, `aplicaciones/servicio/comunidad/`). La tercera solicitud pasa siempre el perfil de la propia cuenta (de `comunidad.perfil_de_la_cuenta`), nunca uno que venga del pedido: dejar la comunidad y olvidar responden distinto con el perfil de otra cuenta, y eso diría quién pidió que la olviden | Tercera solicitud de la etapa 2 de la comunidad, con «Entrar a la comunidad» |
 | Que comunidad.coddvisor.com llegue a las páginas. El repartidor ya la atiende en dos direcciones: guarda 60 segundos lo que es igual para todos, con la llave por ruta (`vista` y `desde` en el inicio y en cada espacio, `q` en `/buscar`, nada en lo demás), pone el tipo de cada página desde `x-coddvisor-tipo` (Supabase cambia el HTML a texto) y frena aparte `/buscar` (`sistema/herramientas/repartidor/LEEME.md`). Falta que la fundadora contrate el plan de Workers (lo decidió el 29-nov-2026), ponga en el entorno `base-real` de GitHub `CODDVISOR_COMUNIDAD_PAIS`, `CODDVISOR_COMUNIDAD_ORIGEN` (de ahí sacan la dirección de la comunidad el repartidor y el servicio) y `CODDVISOR_SITIO_ORIGEN`, y agregue el dominio al Worker. Sin el país, el servicio no atiende la comunidad; con algo mal escrito, tampoco, y lo deja en el registro, pero el `/api` de los negocios arranca igual | Los pasos de la fundadora antes de abrir para leer (comunidad-etapa-2.md, sección 20, y el paso 8 de la guía del repartidor) |

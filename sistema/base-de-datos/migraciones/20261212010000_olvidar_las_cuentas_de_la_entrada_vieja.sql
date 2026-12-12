@@ -20,7 +20,9 @@
 --   * Borra las huellas vencidas de los cupos y de los permisos de alta. Cada
 --     fila es entera la huella de una persona (una IP, un correo), ya no sirve
 --     y no explica ningún número: guardarla vacía no se puede, porque la
---     huella es su clave.
+--     huella es su clave. Una huella de cupo que todavía corre (a lo más un
+--     día) no se borra (BD-18): queda, y la borra vencida la próxima migración
+--     de olvido, la que acompaña el retiro del aviso de privacidad.
 --   * Borra las cuentas de Supabase Auth, con sus formas de entrar, sus apps
 --     de códigos, sus sesiones y su registro. Fuera de Supabase (la base de
 --     prueba) ese esquema no existe y no se toca.
@@ -85,13 +87,10 @@ begin
   if exists (select 1 from identidad.entrada e where e.direccion_internet is not null) then
     raise exception 'hay entradas anotadas con su dirección de internet: esta migración no las olvida';
   end if;
-  -- Una huella que todavía corre no se borra (BD-18), y desde el corte de /api
-  -- del panel nada la borraría después: quedaría para siempre. La migración
-  -- espera a que venza. Un día después del corte, ninguna corre.
-  if exists (select 1 from control.cupo_usado c
-             where c.ventana_empieza_en + make_interval(secs => c.ventana_segundos) > now())
-     or exists (select 1 from control.alta_permitida a where a.vence_en > now()) then
-    raise exception 'hay huellas que todavía corren: espere a que venzan (a lo más un día) y vuelva a correr las migraciones';
+  -- Con un permiso de alta vigente (dura diez minutos) alguien todavía podría
+  -- abrir una cuenta mientras se olvidan las demás: se espera a que venza.
+  if exists (select 1 from control.alta_permitida a where a.vence_en > now()) then
+    raise exception 'hay un permiso de alta vigente: espere diez minutos a que venza y vuelva a correr las migraciones';
   end if;
 end
 $$;
@@ -214,8 +213,10 @@ update control.cuenta
 -- ---------------------------------------------------------------------------
 -- La huella de una IP, de un correo o de una cuenta, por ventana de tiempo, y
 -- la del correo de cada permiso de alta. Pasada su ventana no cuentan para
--- nada. Se borran las vencidas, que a esta altura son todas: si alguna
--- todavía corría, la migración se detuvo arriba.
+-- nada. Se borran las vencidas. Los permisos de alta, a esta altura, lo están
+-- todos: con uno vigente, la migración se detuvo arriba. Una huella de cupo
+-- que todavía corre queda: no se borra antes de vencer (BD-18), y desde el
+-- corte de /api nada la usa. La borra la próxima migración de olvido.
 delete from control.cupo_usado c
  where c.ventana_empieza_en + make_interval(secs => c.ventana_segundos) <= now();
 
