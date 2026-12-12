@@ -22,9 +22,12 @@ fundadora el 8-dic-2026. Reemplaza las tres reglas del dominio que había
 aquí, que son los principios 2, 8 y 9.)
 
 1. La especificación manda. Nada se construye sin su requerimiento en
-   este archivo. Si falta una decisión, se detiene el trabajo y se pregunta.
-   Se comprueba: el informe por ola de `pnpm verificar` frena toda prueba de
-   `aplicaciones/talento/` o `modulos/empleo/` que no nombra un RF-TAL.
+   este archivo o una regla de las bases que lo pida (como el peso de EX-20).
+   Si falta una decisión, se detiene el trabajo y se pregunta. Se comprueba:
+   el informe por ola de `pnpm verificar` frena toda prueba de
+   `aplicaciones/talento/` o `modulos/empleo/` que no nombra un RF-TAL ni una
+   regla de las bases. (Cambio del 12-dic-2026: antes solo valía un RF-TAL, y
+   una prueba que cumple una regla de las bases tenía que inventarse uno.)
 2. Nada automático decide sobre personas. Ninguna regla ni inteligencia
    artificial ordena, filtra ni esconde a quien postula. Se comprueba:
    RF-TAL-21, con su prueba todavía por escribir.

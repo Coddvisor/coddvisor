@@ -113,6 +113,29 @@ export const PIDEN_SU_REQUERIMIENTO: ReadonlyArray<{
   { carpeta: "modulos/empleo/", modulo: "RF-TAL" },
 ];
 
+/**
+ * Una regla de las bases (arquitectura/bases/) empieza su párrafo con su código
+ * en negrita: «**EX-20. La velocidad se mide…**». Solo esa línea la define; una
+ * cita como «(EX-08)» no.
+ */
+const REGLA_DE_LAS_BASES = /^\*\*([A-Z]{2,3}-\d{2})\./gm;
+
+/**
+ * Los códigos de las reglas de las bases. En las carpetas de Talento, una prueba
+ * que cumple una de ellas (el peso de EX-20, una sola forma de EX-08) la nombra
+ * en vez de un RF-TAL: también es lo que pidió construirla.
+ */
+export function leerReglasDeLasBases(archivos: readonly Archivo[]): ReadonlySet<string> {
+  return new Set(
+    archivos.flatMap(({ texto }) => [...texto.matchAll(REGLA_DE_LAS_BASES)].map((m) => m[1] ?? "")),
+  );
+}
+
+/** Si el nombre trae la regla como palabra entera, no pegada a otra. */
+function nombraLaRegla(nombre: string, regla: string): boolean {
+  return new RegExp(`(?<![\\p{L}\\p{N}_-])${regla}(?![\\p{L}\\p{N}_])`, "u").test(nombre);
+}
+
 /** Si el nombre es el del archivo de un módulo: RF-TAL.md, RNF-SEG.md. */
 export function esDeUnModulo(nombre: string): boolean {
   return ARCHIVO.test(nombre);
@@ -742,6 +765,7 @@ export function informar(
   olas: readonly Ola[],
   pruebas: readonly NombreDePrueba[],
   constancias: readonly Constancia[],
+  reglas: ReadonlySet<string> = new Set(),
 ): Informe {
   const faltas = [...leidos.faltas];
   const codigos = new Set(leidos.requerimientos.map((r) => r.codigo));
@@ -799,9 +823,13 @@ export function informar(
       }
     }
     const pide = PIDEN_SU_REQUERIMIENTO.find(({ carpeta }) => prueba.ruta.startsWith(carpeta));
-    if (pide !== undefined && !nombrados.some((c) => c.startsWith(`${pide.modulo}-`))) {
+    if (
+      pide !== undefined &&
+      !nombrados.some((c) => c.startsWith(`${pide.modulo}-`)) &&
+      ![...reglas].some((regla) => nombraLaRegla(prueba.nombre, regla))
+    ) {
       faltas.push(
-        `${prueba.ruta}: «${prueba.nombre}» no nombra ningún requerimiento de ${pide.modulo}. En ${pide.carpeta} toda prueba cumple uno, con su código en el nombre: lo pide el principio 1 de ${CARPETAS.talento}/RF-TAL.md. Si lo que prueba no está en ningún requerimiento, primero se escribe el requerimiento.`,
+        `${prueba.ruta}: «${prueba.nombre}» no nombra ningún requerimiento de ${pide.modulo} ni una regla de las bases (como EX-20 o BD-09). En ${pide.carpeta} toda prueba cumple uno de los dos, con su código en el nombre: lo pide el principio 1 de ${CARPETAS.talento}/RF-TAL.md. Si lo que prueba no está en ninguno, primero se escribe el requerimiento.`,
       );
     }
   }

@@ -51,6 +51,7 @@ const {
   informar,
   leerConstancias,
   leerOlas,
+  leerReglasDeLasBases,
   leerRequerimientos,
   leerResultados,
 } = await import("./requerimientos.ts");
@@ -115,6 +116,12 @@ try {
     leerOlas(leer(join(carpeta, "olas.json"))),
     leerResultados(corridas, esperados),
     leerConstancias(leer(join(carpeta, "constancias.json")), hoyEnAlgunLugar()),
+    // Las reglas de las bases: en Talento, una prueba puede cumplir una de ellas.
+    leerReglasDeLasBases(
+      readdirSync(join(raiz, "arquitectura/bases"))
+        .filter((nombre) => nombre.endsWith(".md"))
+        .map((nombre) => ({ ruta: nombre, texto: leer(join(raiz, "arquitectura/bases", nombre)) })),
+    ),
   );
 } catch (error) {
   console.error(`\n✗ ${error instanceof Error ? error.message : String(error)}\n`);

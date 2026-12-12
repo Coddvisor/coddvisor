@@ -8,6 +8,7 @@ import {
   informar,
   leerConstancias,
   leerOlas,
+  leerReglasDeLasBases,
   leerRequerimientos,
   leerResultados,
   type NombreDePrueba,
@@ -91,8 +92,9 @@ function correr(
   pruebas: NombreDePrueba[],
   estados = olas,
   constancias: readonly Constancia[] = [],
+  reglas: ReadonlySet<string> = new Set(),
 ) {
-  return informar(leerRequerimientos(requerimientos), estados, pruebas, constancias);
+  return informar(leerRequerimientos(requerimientos), estados, pruebas, constancias, reglas);
 }
 
 describe("leerRequerimientos", () => {
@@ -1125,6 +1127,47 @@ describe("RNF-PRO-08: informar", () => {
       }
     });
 
+    const EX20 = codigo("EX", "20");
+    const reglas = leerReglasDeLasBases([
+      { ruta: "04-experiencia.md", texto: `**${EX20}. La velocidad se mide.** Algo.\n` },
+    ]);
+
+    it("con una regla de las bases que existe en el nombre, no frena", () => {
+      for (const ruta of [DEL_MODULO, DE_LA_WEB]) {
+        const resultado = correr(
+          [tal],
+          [paso(`${EX20}: la página pesa poco`, ruta)],
+          olas,
+          [],
+          reglas,
+        );
+        expect(resultado.faltas, ruta).toEqual([]);
+      }
+    });
+
+    it("una regla que las bases no tienen no alcanza", () => {
+      const otra = codigo("EX", "99");
+      const resultado = correr(
+        [tal],
+        [paso(`${otra}: la página pesa poco`, DE_LA_WEB)],
+        olas,
+        [],
+        reglas,
+      );
+      expect(resultado.faltas.join("\n")).toMatch(NO_NOMBRA);
+    });
+
+    it("la regla cuenta solo como palabra entera, no dentro de otra", () => {
+      const pegada = `X${EX20}1: la página pesa poco`;
+      const resultado = correr([tal], [paso(pegada, DE_LA_WEB)], olas, [], reglas);
+      expect(resultado.faltas.join("\n")).toMatch(NO_NOMBRA);
+    });
+
+    it("la falta dice que también vale una regla de las bases", () => {
+      const resultado = correr([tal], [paso("publica", DE_LA_WEB)], olas, [], reglas);
+      expect(resultado.faltas.join("\n")).toMatch(/ni una regla de las bases/);
+    });
+
     it("fuera de las carpetas de Talento, una prueba sin código no frena", () => {
       for (const ruta of ["modulos/a.test.ts", "aplicaciones/servidor/pruebas/x.test.ts"]) {
         expect(correr([tal], [paso("algo", ruta)]).faltas, ruta).toEqual([]);
@@ -1137,6 +1180,22 @@ describe("RNF-PRO-08: informar", () => {
         { carpeta: "modulos/empleo/", modulo: "RF-TAL" },
       ]);
     });
+  });
+});
+
+describe("leerReglasDeLasBases", () => {
+  it("saca el código de cada regla que empieza en negrita, y no las que solo se citan", () => {
+    const BD01 = codigo("BD", "01");
+    const EX08 = codigo("EX", "08");
+    const EX20 = codigo("EX", "20");
+    const reglas = leerReglasDeLasBases([
+      { ruta: "02-base-de-datos.md", texto: `**${BD01}. Toda tabla está registrada.**\n` },
+      {
+        ruta: "04-experiencia.md",
+        texto: `**${EX20}. La velocidad se mide.** Cuenta como dice ${EX08}.\n(${EX08})\n`,
+      },
+    ]);
+    expect([...reglas].sort()).toEqual([BD01, EX20]);
   });
 });
 

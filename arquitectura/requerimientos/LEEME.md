@@ -45,7 +45,9 @@ demás de Talento (`../talento/CLAUDE.md`). Sus no funcionales sí: van en el
 archivo de su categoría, como todo no funcional, y su nombre dice que son de
 Talento (RNF-SEG-07). Una prueba de `aplicaciones/talento/` o
 `modulos/empleo/` igual nombra un RF-TAL, además del no funcional que cumpla.
-(Cambio del 11-dic-2026: antes no había no funcionales solo de Talento.) El informe los lee igual, con las mismas
+(Cambio del 11-dic-2026: antes no había no funcionales solo de Talento.) La
+que cumple una regla de las bases (el peso de EX-20, una sola forma de EX-08)
+puede nombrar esa regla en vez de un RF-TAL. (Cambio del 12-dic-2026.) El informe los lee igual, con las mismas
 olas y las mismas constancias. Cada requerimiento empieza con su código y su
 nombre, y dice cuatro cosas:
 
