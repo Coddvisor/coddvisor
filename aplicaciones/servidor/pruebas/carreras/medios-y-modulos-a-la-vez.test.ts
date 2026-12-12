@@ -168,7 +168,8 @@ async function negocio(sembrar = true): Promise<Negocio> {
   const s = await Sesion.abrir(null, a);
   const r = await s.q(
     "select identidad.abrir_negocio($1, 'N', $2, 'XA', 'L', 'D', 'Distrito', 'XA-01', 'UTC') as n",
-    [uuid(), "1"],
+    // Un RUC, un negocio (R10): cada negocio de prueba con su propio identificador.
+    [uuid(), `ruc-${uuid()}`],
   );
   await s.fin();
   if (r.e) throw new Error(`abrir_negocio: ${r.e}`);

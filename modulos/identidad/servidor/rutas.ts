@@ -100,6 +100,7 @@ const rutaAbrirNegocio = createRoute({
     400: problema("Datos inválidos"),
     401: problema("Sin sesión"),
     404: problema("La cuenta no está activa, o el negocio de ese op_id ya no es suyo"),
+    409: problema("Ese identificador tributario ya tiene un negocio activo en su país"),
     503: problema("Se cruzó con otra operación: se puede repetir con el mismo op_id"),
   },
 });
@@ -242,7 +243,7 @@ export function rutasDeIdentidad(d: DependenciasDeIdentidad) {
     const s = await sesion(c.req.raw.headers);
     if (!s) return c.json(cuerpoDeProblema(401, "identidad.errores.sin_sesion"), 401, PROBLEM_JSON);
     const pedido = c.req.valid("json");
-    type Resultado = { negocioId: string } | { estado: 400 | 404 | 503 };
+    type Resultado = { negocioId: string } | { estado: 400 | 404 | 409 | 503 };
     const resultado: Resultado = await d.base
       .enTransaccion(async (tx): Promise<Resultado> => {
         if (!(await d.portero.abrirPersona(tx, s.cuenta.id))) return { estado: 404 };
@@ -275,15 +276,42 @@ export function rutasDeIdentidad(d: DependenciasDeIdentidad) {
         // se soltó a tiempo es 503 y se repite con el mismo op_id.
         if (codigo === "CV037" || codigo === "CV073" || codigo === "CV090") return { estado: 404 };
         if (codigo === "CV038") return { estado: 400 };
+        // CV095: un RUC, un negocio. Otra cuenta ya tiene un negocio activo con
+        // ese identificador en el país: 409, sin decir de quién es.
+        if (codigo === "CV095") return { estado: 409 };
+        // Mientras se aplica la migración que trae el índice, una apertura que
+        // ya había entrado a la versión anterior de la puerta choca con el
+        // índice sin pasar por CV095: es lo mismo, 409.
+        if (
+          codigo === "23505" &&
+          (e as { constraint_name?: unknown }).constraint_name ===
+            "empresa_un_negocio_por_identificador"
+        )
+          return { estado: 409 };
         if (falloDeIdentidad(e)?.status === 503) return { estado: 503 };
         throw e;
       });
-    if ("estado" in resultado && resultado.estado === 503)
-      return c.json(cuerpoDeProblema(503, "identidad.errores.intente_de_nuevo"), 503, PROBLEM_JSON);
-    if ("estado" in resultado)
-      return resultado.estado === 400
-        ? c.json(cuerpoDeProblema(400, "identidad.errores.datos_invalidos"), 400, PROBLEM_JSON)
-        : c.json(cuerpoDeProblema(404, "identidad.errores.no_encontrado"), 404, PROBLEM_JSON);
+    if ("estado" in resultado) {
+      if (resultado.estado === 503)
+        return c.json(
+          cuerpoDeProblema(503, "identidad.errores.intente_de_nuevo"),
+          503,
+          PROBLEM_JSON,
+        );
+      if (resultado.estado === 400)
+        return c.json(
+          cuerpoDeProblema(400, "identidad.errores.datos_invalidos"),
+          400,
+          PROBLEM_JSON,
+        );
+      if (resultado.estado === 409)
+        return c.json(
+          cuerpoDeProblema(409, "identidad.errores.identificador_con_otro_negocio"),
+          409,
+          PROBLEM_JSON,
+        );
+      return c.json(cuerpoDeProblema(404, "identidad.errores.no_encontrado"), 404, PROBLEM_JSON);
+    }
     const { negocioId } = resultado;
     await anotarNegocioActivo(s.token, negocioId);
     return c.json({ negocioId }, 201);

@@ -6,7 +6,7 @@
 // equipo fuera del servidor: el alta permitida y quién es del equipo.
 import type { GoogleFalso } from "@coddvisor/identidad/pruebas/google-falso";
 import { codigoDelPaso, deBase32, pasoDe } from "@coddvisor/identidad/servidor";
-import { consultaFalsaDelRuc, RUC_DE_PRUEBA } from "@coddvisor/pais-pe";
+import { consultaFalsaDelRuc, rucDePrueba } from "@coddvisor/pais-pe";
 import type { PGlite } from "@electric-sql/pglite";
 import { expect } from "vitest";
 import type { DependenciasDelServidor } from "../src/app.ts";
@@ -53,6 +53,8 @@ export interface Persona {
 export interface Negocio extends Persona {
   readonly negocioId: string;
   readonly localId: string;
+  /** El RUC de prueba con que se abrió, propio de este negocio. */
+  readonly ruc?: string;
 }
 
 export const problema = async (r: Response) =>
@@ -71,16 +73,18 @@ export async function entrar(e: Escenario): Promise<Persona> {
 /** Una persona entra, registra su negocio del Perú y queda con él activo. */
 export async function negocio(e: Escenario): Promise<Negocio> {
   const persona = await entrar(e);
+  // Un RUC, un negocio (R10): cada negocio de prueba con el suyo.
+  const ruc = rucDePrueba();
   const r = await persona.n.pedir("/api/negocios", {
     method: "POST",
-    body: JSON.stringify(negocioEnPeru(RUC_DE_PRUEBA.activo)),
+    body: JSON.stringify(negocioEnPeru(ruc)),
   });
   expect(r.status, await r.clone().text()).toBe(201);
   const { negocioId } = (await r.json()) as { negocioId: string };
   const { locales } = (await (await persona.n.pedir("/api/negocio")).json()) as {
     locales: { id: string }[];
   };
-  return { ...persona, negocioId, localId: locales[0]?.id ?? "" };
+  return { ...persona, negocioId, localId: locales[0]?.id ?? "", ruc };
 }
 
 /** Suma a la cuenta como integrante del negocio, con un rol de fábrica, y lo deja activo en su sesión. */

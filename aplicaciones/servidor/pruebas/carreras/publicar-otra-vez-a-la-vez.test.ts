@@ -6,7 +6,6 @@
 // la carrera ocurra siempre, la prueba toma antes el mismo candado y lo suelta
 // cuando las dos esperan. Corre sobre la imagen de Supabase (PostgreSQL 17).
 import { type GoogleFalso, iniciarGoogleFalso } from "@coddvisor/identidad/pruebas/google-falso";
-import { RUC_DE_PRUEBA } from "@coddvisor/pais-pe";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { avisoVisible, negocio } from "../postulaciones-apoyo.ts";
 import { type TalentoEnSupabase, talentoEnSupabase } from "./talento-en-supabase.ts";
@@ -31,7 +30,7 @@ describe("RF-TAL-04: dos «Publicar otra vez» a la vez", () => {
     const id = await avisoVisible(t, g);
 
     // El RUC deja de figurar habido: al publicar otro aviso se anota, y el visible se pausa.
-    t.consulta.poner(RUC_DE_PRUEBA.activo, "no_habido");
+    t.consulta.poner(g.ruc ?? "", "no_habido");
     const otro = crypto.randomUUID();
     const guardado = await g.n.pedir("/api/talento/avisos", {
       method: "POST",
@@ -54,7 +53,7 @@ describe("RF-TAL-04: dos «Publicar otra vez» a la vez", () => {
       body: JSON.stringify({ opId: crypto.randomUUID() }),
     });
     expect(rechazado.status).toBe(422);
-    t.consulta.poner(RUC_DE_PRUEBA.activo, "activo_y_habido");
+    t.consulta.poner(g.ruc ?? "", "activo_y_habido");
 
     const huella = async () =>
       (

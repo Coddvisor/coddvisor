@@ -44,7 +44,8 @@ export interface DatosDelNegocio {
 /** Un negocio de XA con su dueño principal y su local. */
 export async function negocioNuevo(
   db: PGlite,
-  datos: DatosDelNegocio = { nombre: "N", ruc: "1", direccion: "D" },
+  // Cada negocio, su propio identificador: un RUC, un negocio (R10, T18).
+  datos: DatosDelNegocio = { nombre: "N", ruc: `ruc-${crypto.randomUUID()}`, direccion: "D" },
 ): Promise<Negocio> {
   const cuenta = await cuentaDePrueba(db);
   await db.exec("begin");
