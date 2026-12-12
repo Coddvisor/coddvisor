@@ -12,8 +12,8 @@ base: pueden ir a la vez que la solicitud 1, en otra rama.
 
 - [x] T1 Las pruebas del acceso, que fallan: «con la llave del sistema, un negocio sin el sistema no se abre», «con la de Talento, el mismo negocio se abre», «dos períodos del mismo sistema no se cruzan» y «la aplicación no escribe el acceso». Cumple: RF-NEG-01, RNF-SEG-01.
   Hecho cuando: las cuatro fallan por lo que falta, no por un error de la prueba. (hecha por DR, 2026-12-12)
-- [ ] T2 La migración del acceso: `control.sistema_del_negocio`, `requiere_acceso`, el sistema de cada llave del portero y el cuerpo nuevo de `portero.abrir_negocio`; la tabla entra a la lista del plano de control en el verificador y en BD-16. Necesita: T1. Cumple: RF-NEG-01, RNF-SEG-01.
-  Hecho cuando: T1 pasa, las pruebas de Talento pasan sin tocarlas, el verificador no tiene faltas, y el candado y la foto están rehechos.
+- [x] T2 La migración del acceso: `control.sistema_del_negocio`, `requiere_acceso`, el sistema de cada llave del portero y el cuerpo nuevo de `portero.abrir_negocio`; la tabla entra a la lista del plano de control en el verificador y en BD-16. Necesita: T1. Cumple: RF-NEG-01, RNF-SEG-01.
+  Hecho cuando: T1 pasa, las pruebas de Talento pasan sin tocarlas, el verificador no tiene faltas, y el candado y la foto están rehechos. (hecha por DR, 2026-12-12)
 - [ ] T3 Una sesión es de un solo sistema, en la base: `sistema_codigo` y `ultimo_uso_en` en `control.sesion`, y el disparador que exige el acceso al nacer. Necesita: T2. Cumple: RF-NEG-01.
   Hecho cuando: pasan «insertar a mano una sesión del sistema para quien solo está en Talento falla», «una sesión que ya existía queda como de Talento» y «una sesión no cambia de sistema».
 - [ ] T4 Una sesión es de un solo sistema, en el servidor: el adaptador de Better Auth solo ve las suyas, al leer y al cambiar. Necesita: T3. Cumple: RF-NEG-01, RNF-SEG-01.

@@ -1366,6 +1366,16 @@ del sistema destino y del rol dado. Su porqué está en
 `../funciones/2026-12-10-acceso-entre-sistemas/plan.md`. Pendiente de la
 aprobación de un administrador.
 
+Con «Entrar con Google» (12-dic-2026) entra a la lista de control
+`control.sistema_del_negocio`: qué negocio tiene qué sistema, desde cuándo y
+quién se lo dio, sin períodos cruzados. El acceso al sistema es del negocio y no
+de la cuenta (RF-NEG-01), y lo da el equipo de Coddvisor: no es de ningún
+negocio. El portero la lee en cada pedido, porque la llave con que abre dice de
+qué sistema es. La aplicación no la lee ni la escribe: solo el portero y las
+puertas de identidad. Su porqué está en
+`../funciones/2026-12-12-entrar-con-google/plan.md`, decisión 1. Pendiente de la
+aprobación de un administrador.
+
 Con R3 de Talento (7-dic-2026) entran a la lista de control
 `control.postulacion_vista` (cada lectura de una postulación por un negocio,
 que solo se anexa y cuenta las lecturas del día), `control.olvido` (el resumen

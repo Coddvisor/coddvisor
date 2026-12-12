@@ -289,12 +289,17 @@ create table control.llave_del_portero (
   vigente_desde timestamp with time zone not null default now(),  -- Desde cuándo vale.
   vigente_hasta timestamp with time zone,  -- Hasta cuándo vale, sin incluirlo. Vacío: sin fin. Dos vigentes a la vez permiten cambiar la llave sin cortar el servicio.
   creado_en timestamp with time zone not null default now(),  -- Cuándo se anotó.
-  estado text not null default 'activo'::text  -- activo: se muestra y cuenta en los reportes. inactivo: se muestra y no cuenta. eliminado: no se muestra. La fila nunca se borra.
+  estado text not null default 'activo'::text,  -- activo: se muestra y cuenta en los reportes. inactivo: se muestra y no cuenta. eliminado: no se muestra. La fila nunca se borra.
+  sistema_codigo text not null default 'talento'::text  -- El sistema del servidor que tiene esta llave. Con la llave de un sistema que pide acceso, el portero abre solo los negocios que lo tienen. Las llaves de antes de esta columna, y la que se anota sin decir su sistema, son de Talento. La misma llave no se anota en dos sistemas.
 );
 -- regla llave_del_portero_es_resumen: CHECK ((resumen ~ '^[0-9a-f]{64}$'::text))
 -- regla llave_del_portero_estado_valido: CHECK ((estado = ANY (ARRAY['activo'::text, 'inactivo'::text, 'eliminado'::text])))
 -- regla llave_del_portero_pkey: PRIMARY KEY (id)
+-- regla llave_del_portero_sistema_fkey: FOREIGN KEY (sistema_codigo) REFERENCES control.sistema_del_equipo(codigo) ON DELETE RESTRICT
+-- regla llave_del_portero_un_sistema: EXCLUDE USING gist (resumen WITH =, sistema_codigo WITH <>) WHERE ((estado = 'activo'::text))
 CREATE UNIQUE INDEX llave_del_portero_pkey ON control.llave_del_portero USING btree (id);
+CREATE INDEX llave_del_portero_sistema ON control.llave_del_portero USING btree (sistema_codigo);
+CREATE INDEX llave_del_portero_un_sistema ON control.llave_del_portero USING gist (resumen, sistema_codigo) WHERE (estado = 'activo'::text);
 CREATE TRIGGER sin_borrar BEFORE DELETE ON control.llave_del_portero FOR EACH ROW EXECUTE FUNCTION nucleo.rechazar_borrado();
 CREATE TRIGGER sin_vaciar BEFORE TRUNCATE ON control.llave_del_portero FOR EACH STATEMENT EXECUTE FUNCTION nucleo.rechazar_borrado();
 -- permisos de coddvisor_puertas_nucleo: SELECT
@@ -827,7 +832,8 @@ create table control.sistema_del_equipo (
   clave_de_texto text not null,  -- La clave de su nombre en el catálogo de textos.
   orden smallint not null,  -- En qué orden se muestran.
   creado_en timestamp with time zone not null default now(),  -- Cuándo entró al catálogo.
-  estado text not null default 'activo'::text  -- activo: se muestra y cuenta en los reportes. inactivo: se muestra y no cuenta. eliminado: no se muestra. La fila nunca se borra.
+  estado text not null default 'activo'::text,  -- activo: se muestra y cuenta en los reportes. inactivo: se muestra y no cuenta. eliminado: no se muestra. La fila nunca se borra.
+  requiere_acceso boolean not null default true  -- Verdadero si en ese sistema entra solo quien trabaja en un negocio que lo tiene (control.sistema_del_negocio): el sistema, y todo sistema nuevo salvo que su migración diga lo contrario. Falso si basta con ser integrante del negocio: Talento.
 );
 -- regla sistema_del_equipo_codigo_valido: CHECK ((codigo ~ '^[a-z][a-z_]*$'::text))
 -- regla sistema_del_equipo_estado_valido: CHECK ((estado = ANY (ARRAY['activo'::text, 'inactivo'::text, 'eliminado'::text])))
@@ -838,6 +844,42 @@ CREATE TRIGGER sin_vaciar BEFORE TRUNCATE ON control.sistema_del_equipo FOR EACH
 -- permisos: solo su dueño
 -- permisos de coddvisor_puertas_identidad sobre codigo: SELECT
 -- permisos de coddvisor_puertas_identidad sobre estado: SELECT
+-- permisos de coddvisor_puertas_identidad sobre requiere_acceso: SELECT
+
+-- tabla control.sistema_del_negocio (clase control; seguridad por fila: no): Qué negocio tiene qué sistema, desde cuándo y quién se lo dio (RF-NEG-01, decisión 1 del plan de «Entrar con Google»). El acceso es del negocio, no de la cuenta: sin una fila vigente, nadie entra a ese negocio en ese sistema. Dos períodos del mismo negocio y sistema no se cruzan. No es de ningún negocio porque lo da el equipo de Coddvisor; la aplicación no la lee: la leen el portero y las puertas de identidad.
+create table control.sistema_del_negocio (
+  id uuid not null,  -- UUIDv7.
+  negocio_id uuid not null,  -- El negocio. No se llama tenant_id: esta tabla es del plano de control.
+  sistema_codigo text not null,  -- El sistema que tiene, del catálogo control.sistema_del_equipo.
+  vigente_desde timestamp with time zone not null,  -- Desde cuándo lo tiene.
+  vigente_hasta timestamp with time zone,  -- Hasta cuándo, sin incluirlo. Vacío: sin fin.
+  creado_en timestamp with time zone not null,  -- Cuándo se anotó. Lo pone la base.
+  creado_por uuid,  -- Quién lo dio: la persona del equipo de Coddvisor que abrió el portero. Vacío cuando lo anota quien despliega, fuera del servidor. Lo pone la base.
+  actualizado_en timestamp with time zone not null,  -- Cuándo cambió por última vez (al cerrar el período). Lo pone la base.
+  actualizado_por uuid,  -- Quién lo cambió por última vez. Lo pone la base.
+  version integer not null,  -- Sube en cada cambio. La pone la base.
+  estado text not null default 'activo'::text  -- activo: se muestra y cuenta en los reportes. inactivo: se muestra y no cuenta. eliminado: no se muestra. La fila nunca se borra.
+);
+-- regla sistema_del_negocio_actualizado_por_fkey: FOREIGN KEY (actualizado_por) REFERENCES control.cuenta(id) ON DELETE RESTRICT
+-- regla sistema_del_negocio_creado_por_fkey: FOREIGN KEY (creado_por) REFERENCES control.cuenta(id) ON DELETE RESTRICT
+-- regla sistema_del_negocio_estado_valido: CHECK ((estado = ANY (ARRAY['activo'::text, 'inactivo'::text, 'eliminado'::text])))
+-- regla sistema_del_negocio_negocio_fkey: FOREIGN KEY (negocio_id) REFERENCES nucleo.tenant(id) ON DELETE RESTRICT
+-- regla sistema_del_negocio_pkey: PRIMARY KEY (id)
+-- regla sistema_del_negocio_sin_cruces: EXCLUDE USING gist (negocio_id WITH =, sistema_codigo WITH =, tstzrange(vigente_desde, vigente_hasta, '[)'::text) WITH &&) WHERE ((estado = 'activo'::text))
+-- regla sistema_del_negocio_sistema_fkey: FOREIGN KEY (sistema_codigo) REFERENCES control.sistema_del_equipo(codigo) ON DELETE RESTRICT
+-- regla sistema_del_negocio_vigencia: CHECK (((vigente_hasta IS NULL) OR (vigente_hasta > vigente_desde)))
+CREATE UNIQUE INDEX sistema_del_negocio_pkey ON control.sistema_del_negocio USING btree (id);
+CREATE INDEX sistema_del_negocio_sin_cruces ON control.sistema_del_negocio USING gist (negocio_id, sistema_codigo, tstzrange(vigente_desde, vigente_hasta, '[)'::text)) WHERE (estado = 'activo'::text);
+CREATE INDEX sistema_del_negocio_sistema ON control.sistema_del_negocio USING btree (sistema_codigo);
+CREATE TRIGGER sello BEFORE INSERT OR UPDATE ON control.sistema_del_negocio FOR EACH ROW EXECUTE FUNCTION nucleo.sellar_fila_de_control();
+CREATE TRIGGER sin_borrar BEFORE DELETE ON control.sistema_del_negocio FOR EACH ROW EXECUTE FUNCTION nucleo.rechazar_borrado();
+CREATE TRIGGER sin_vaciar BEFORE TRUNCATE ON control.sistema_del_negocio FOR EACH STATEMENT EXECUTE FUNCTION nucleo.rechazar_borrado();
+-- permisos: solo su dueño
+-- permisos de coddvisor_puertas_identidad sobre estado: SELECT
+-- permisos de coddvisor_puertas_identidad sobre negocio_id: SELECT
+-- permisos de coddvisor_puertas_identidad sobre sistema_codigo: SELECT
+-- permisos de coddvisor_puertas_identidad sobre vigente_desde: SELECT
+-- permisos de coddvisor_puertas_identidad sobre vigente_hasta: SELECT
 
 -- tabla control.verificacion (clase control; seguridad por fila: no): Las verificaciones de entrada con Google: una fila de un solo uso que vence a los 10 minutos. Usarla la deja eliminada.
 create table control.verificacion (

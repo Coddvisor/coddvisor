@@ -48,7 +48,7 @@ end
 $function$
 ;
 
--- Abre el negocio en la transacción si la cuenta tiene en este momento una membresía activa en él. Si no, no abre nada y devuelve falso: el pedido responde 404.
+-- Abre el negocio en la transacción si la cuenta tiene en este momento una membresía activa en él y, con la llave de un sistema que pide acceso, si el negocio tiene hoy ese sistema. Si no, no abre nada y devuelve falso: el pedido responde 404.
 -- dueño: coddvisor_puertas_nucleo; la ejecutan: coddvisor_app
 CREATE OR REPLACE FUNCTION portero.abrir_negocio(p_llave text, p_cuenta uuid, p_tenant uuid)
  RETURNS boolean
@@ -56,10 +56,12 @@ CREATE OR REPLACE FUNCTION portero.abrir_negocio(p_llave text, p_cuenta uuid, p_
  SECURITY DEFINER
  SET search_path TO ''
 AS $function$
+declare
+  v_sistema text := portero.sistema_de_la_llave(p_llave);
 begin
-  perform portero.revisar_llave(p_llave);
   if p_tenant is null or not exists (select 1 from control.cuenta c
-                 where c.id = p_cuenta and c.estado = 'activo' and c.situacion = 'activa') then
+                 where c.id = p_cuenta and c.estado = 'activo' and c.situacion = 'activa')
+     or not identidad.negocio_con_el_sistema(p_tenant, v_sistema) then
     perform nucleo.firmar_contexto(null, null);
     return false;
   end if;
@@ -99,14 +101,26 @@ end
 $function$
 ;
 
--- Anota el resumen de la llave del servidor. Solo la ejecuta quien despliega (HAB-06), nunca la aplicación.
+-- Anota el resumen de la llave del servidor de Talento. Solo la ejecuta quien despliega (HAB-06), nunca la aplicación. Para otro sistema, portero.poner_llave_de.
 -- dueño: migrador; la ejecutan: solo su dueño
 CREATE OR REPLACE FUNCTION portero.poner_llave(p_resumen text)
  RETURNS void
  LANGUAGE sql
  SET search_path TO ''
 AS $function$
-    insert into control.llave_del_portero (id, resumen) values (nucleo.uuid_nuevo(), pg_catalog.lower(p_resumen))
+    select portero.poner_llave_de(p_resumen, 'talento')
+  $function$
+;
+
+-- Anota el resumen de la llave del servidor de un sistema. Solo la ejecuta quien despliega (HAB-06), nunca la aplicación.
+-- dueño: migrador; la ejecutan: solo su dueño
+CREATE OR REPLACE FUNCTION portero.poner_llave_de(p_resumen text, p_sistema text)
+ RETURNS void
+ LANGUAGE sql
+ SET search_path TO ''
+AS $function$
+    insert into control.llave_del_portero (id, resumen, sistema_codigo)
+      values (nucleo.uuid_nuevo(), pg_catalog.lower(p_resumen), p_sistema)
   $function$
 ;
 
@@ -127,6 +141,32 @@ begin
         and (l.vigente_hasta is null or pg_catalog.now() < l.vigente_hasta)) then
     raise exception 'La llave del portero no es la del servidor' using errcode = 'CV035';
   end if;
+end
+$function$
+;
+
+-- El sistema de una llave vigente del servidor. Si la llave no es una vigente, CV035. La usa el portero para saber si exige el acceso del negocio, y el servidor al arrancar, para no arrancar con la llave de otro sistema.
+-- dueño: coddvisor_puertas_nucleo; la ejecutan: coddvisor_app
+CREATE OR REPLACE FUNCTION portero.sistema_de_la_llave(p_llave text)
+ RETURNS text
+ LANGUAGE plpgsql
+ STABLE SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+declare
+  v_sistema text;
+begin
+  select l.sistema_codigo into v_sistema
+    from control.llave_del_portero l
+   where l.estado = 'activo'
+     and l.resumen = pg_catalog.encode(pg_catalog.sha256(pg_catalog.convert_to(p_llave, 'UTF8')), 'hex')
+     and l.vigente_desde <= pg_catalog.now()
+     and (l.vigente_hasta is null or pg_catalog.now() < l.vigente_hasta)
+   limit 1;
+  if v_sistema is null then
+    raise exception 'La llave del portero no es la del servidor' using errcode = 'CV035';
+  end if;
+  return v_sistema;
 end
 $function$
 ;

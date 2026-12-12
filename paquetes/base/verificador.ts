@@ -209,6 +209,7 @@ const TABLAS_DE_CONTROL: readonly string[] = [
   "control.segundo_paso_dado",
   "control.sesion",
   "control.sistema_del_equipo",
+  "control.sistema_del_negocio",
   "control.verificacion",
   "control.verificacion_negocio",
   "control.visita_por_hora",

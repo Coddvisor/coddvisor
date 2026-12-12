@@ -1347,6 +1347,27 @@ end
 $function$
 ;
 
+-- Si el negocio tiene hoy ese sistema. Un sistema que no pide acceso (Talento) lo tiene todo negocio; uno que no está en el catálogo o está inactivo, ninguno: falla cerrado.
+-- dueño: coddvisor_puertas_identidad; la ejecutan: coddvisor_puertas_nucleo
+CREATE OR REPLACE FUNCTION identidad.negocio_con_el_sistema(p_negocio uuid, p_sistema text)
+ RETURNS boolean
+ LANGUAGE sql
+ STABLE SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+    -- Un sistema que no pide acceso lo tiene todo negocio; uno que no está en
+    -- el catálogo, o está inactivo, ninguno.
+    select case
+      when not coalesce((select s.requiere_acceso from control.sistema_del_equipo s
+                          where s.codigo = p_sistema and s.estado = 'activo'), true) then true
+      else exists (select 1 from control.sistema_del_negocio n
+                    where n.negocio_id = p_negocio and n.sistema_codigo = p_sistema and n.estado = 'activo'
+                      and n.vigente_desde <= pg_catalog.now()
+                      and (n.vigente_hasta is null or pg_catalog.now() < n.vigente_hasta))
+    end
+  $function$
+;
+
 -- Lo que queda del correo de una invitación que dejó de estar pendiente (RF-TAL-20): su alta permitida pasa a <marcador>:<id> y queda inactiva, y la huella de la operación invitar pasa a la que no lleva el correo. La invitación misma la vacía quien llama. Con el negocio de la invitación abierto.
 -- dueño: migrador; la ejecutan: coddvisor_puertas_identidad
 CREATE OR REPLACE FUNCTION identidad.olvidar_correo_de_invitacion(p_invitacion uuid, p_marcador text)

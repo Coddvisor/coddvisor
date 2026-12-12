@@ -10,7 +10,14 @@ import type { PGlite } from "@electric-sql/pglite";
 import { afterAll, assert, beforeAll, describe, it } from "vitest";
 import { baseMigrada, codigoDeError, comoRol, enTransaccion } from "./apoyo.ts";
 import { darElSistema, LLAVE_DEL_SISTEMA, sembrarElSistema } from "./sistema.ts";
-import { integrante, LLAVE, type Negocio, negocioNuevo, sembrarTalento } from "./talento.ts";
+import {
+  integrante,
+  LLAVE,
+  type Negocio,
+  negocioNuevo,
+  resumen,
+  sembrarTalento,
+} from "./talento.ts";
 
 let db: PGlite;
 beforeAll(async () => {
@@ -159,11 +166,7 @@ describe("RNF-SEG-01: la llave dice de qué sistema es", () => {
   it("RNF-SEG-01: la misma llave no se anota en dos sistemas", async () => {
     await enTransaccion(db, async () => {
       assert.equal(
-        await codigoDeError(
-          db,
-          "select portero.poner_llave_de(encode(sha256($1::bytea), 'hex'), 'sistema')",
-          [LLAVE],
-        ),
+        await codigoDeError(db, "select portero.poner_llave_de($1, 'sistema')", [resumen(LLAVE)]),
         "23P01",
       );
     });
@@ -171,8 +174,8 @@ describe("RNF-SEG-01: la llave dice de qué sistema es", () => {
 
   it("RNF-SEG-01: las llaves de antes quedan como de Talento", async () => {
     const r = await db.query<{ s: string }>(
-      "select distinct sistema_codigo as s from control.llave_del_portero where resumen = encode(sha256($1::bytea), 'hex')",
-      [LLAVE],
+      "select distinct sistema_codigo as s from control.llave_del_portero where resumen = $1",
+      [resumen(LLAVE)],
     );
     assert.deepEqual(
       r.rows.map((f) => f.s),
