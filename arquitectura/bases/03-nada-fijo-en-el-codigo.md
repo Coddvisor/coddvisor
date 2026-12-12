@@ -188,14 +188,23 @@ atrapa algo más:
   (Cambio del 12-dic-2026.)
 
 - VF-08 existe solo aquí. Atrapa un número de decimales escrito a mano:
-  `total.toFixed(2)`, y `maximumFractionDigits: 2` o `minimumFractionDigits: 2`
-  en un formato. Los decimales de una moneda son un dato de `nucleo.moneda`
-  (PL-04, en `05-modulos.md`): se usan los de la moneda
-  (`toFixed(moneda.decimales)`) o el formateador de importes, y así el peso
-  chileno, sin decimales, sale bien sin cambiar el código. Como VF-07, no
-  revisa las carpetas `pruebas/` y `pruebas-e2e/`. Lo que no alcanza a ver, y
-  mira quien revisa el cambio: un número guardado antes en una constante
-  (`toFixed(DECIMALES)`). (Cambio del 12-dic-2026, «La app arranca».)
+  `total.toFixed(2)` (también `total["toFixed"](2)`, con un comentario dentro
+  o con `2.0`), y `maximumFractionDigits: 2` o `minimumFractionDigits: 2` en
+  un formato, también asignados después (`opciones.maximumFractionDigits = 2`)
+  o con `as const`. Los decimales de una moneda son un dato de
+  `nucleo.moneda` (PL-04, en `05-modulos.md`): un importe se muestra con el
+  formateador de importes, que redondea con enteros y nunca pasa por un número
+  de coma flotante (skill `dinero-y-leyes`), y así el peso chileno, sin
+  decimales, sale bien sin cambiar el código. La regla frena todo número de
+  decimales, no solo el de un importe: lo que no es dinero (un tiempo, un
+  porcentaje) va exento con su motivo, para que quien revisa lo lea. No
+  revisa las carpetas `pruebas/` y `pruebas-e2e/` de un paquete. Lo que no
+  alcanza a ver, y mira quien revisa el cambio: un número guardado antes en
+  una constante (`toFixed(DECIMALES)`), un redondeo hecho a mano
+  (`Math.round(x * 100) / 100`), las cifras significativas (`toPrecision(4)`,
+  `maximumSignificantDigits`) y una clave calculada
+  (`{ ["maximumFractionDigits"]: 2 }`). (Cambio del 12-dic-2026, «La app
+  arranca».)
 
 Las pruebas (`*.test.*`) no se revisan. Una línea queda exenta con el
 comentario de Biome justo encima, con el nombre del complemento y el motivo:

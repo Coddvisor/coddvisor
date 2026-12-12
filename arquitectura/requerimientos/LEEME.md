@@ -120,8 +120,9 @@ cada carpeta los cuatro que escriben resultados: Vitest
 
 - **Solo cuenta una prueba que corrió y pasó** en esa misma verificación, o
   con exactamente el mismo código en una verificación anterior cuyo resultado
-  devuelve la memoria de Turbo (ver «Solo valen los resultados de esta
-  verificación», abajo). No
+  devuelve la memoria de Turbo; un flujo de la app, en el trabajo «App en
+  Android» de la misma corrida de GitHub, o en una de `main` con la misma
+  huella (ver «Solo valen los resultados de esta verificación», abajo). No
   cuenta una comentada, saltada (`skip`, `skipIf`, `runIf`, `ctx.skip()`),
   pendiente (`todo`), que falló, que se espera que falle (`fails`), ni una que
   está en un archivo o una carpeta que Vitest no corre.
@@ -149,7 +150,7 @@ cada carpeta los cuatro que escriben resultados: Vitest
   paquete con la tarea «pruebas» o «e2e» (`pnpm-workspace.yaml`). Si falta
   uno, o si hay uno que ninguna corrida dejó (escrito a mano o de otra vez),
   frena. Si una prueba escribe el archivo mientras corre, Vitest lo borra y
-  la corrida falla. La única excepción es la memoria de Turbo (`turbo.json`):
+  la corrida falla. Hay dos excepciones. La primera es la memoria de Turbo (`turbo.json`):
   si un paquete tiene exactamente el mismo código, los mismos paquetes de los
   que depende y los mismos archivos compartidos (`globalDependencies`) que en
   una corrida que pasó, Turbo no vuelve a correr sus pruebas y devuelve el
@@ -160,7 +161,7 @@ cada carpeta los cuatro que escriben resultados: Vitest
   `paquetes/textos` corren siempre, sin memoria: leen todo el repositorio. En su computadora, `TURBO_FORCE=true pnpm
   verificar` corre todo sin memoria. (Cambio del 8-dic-2026: antes, todo
   corría en cada verificación.)
-  Los flujos de la app son la otra excepción: no corren en `pnpm verificar`,
+  La segunda son los flujos de la app: no corren en `pnpm verificar`,
   porque piden un emulador, sino en el trabajo «App en Android» de GitHub, de
   la misma corrida. La verificación de GitHub baja sus resultados (un
   `<carpeta>-flujos.json` por cada paquete con la tarea «flujos») a la carpeta
