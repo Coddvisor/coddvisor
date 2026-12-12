@@ -567,6 +567,8 @@ export async function funcionesDeLaApp(db: PGlite): Promise<Firma[]> {
  * se le busque el camino feliz o se diga aquí por qué no lo tiene.
  */
 export const NO_RESPONDEN: Readonly<Record<string, string>> = {
+  "identidad.suspender_en_todos":
+    "RF-NEG-12: la usa quien administra el equipo con un sistema abierto (portero.abrir_equipo_de) sobre otra persona del equipo de ese sistema; el barrido abre al equipo en Talento con un revisor, que no administra accesos. Su camino feliz, el piso, nadie a sí mismo y su idempotencia los prueba suspender-en-todos.test.ts. Cierra accesos y pedidos del plano de control: no toca nada de un negocio.",
   "identidad.responder_pedido":
     "RF-NEG-12: la responde la persona del equipo a quien se le pidió el acceso, con un pedido que el destino ya aceptó y, si ya usa su app de códigos, su código en la sesión; el barrido no arma ese pedido. Su camino feliz, su rechazo por contexto y su idempotencia los prueba responder-pedido.test.ts. Escribe el acceso de esa persona y su pedido, ambos del plano de control: no toca nada de un negocio.",
   "identidad.decidir_pedido":

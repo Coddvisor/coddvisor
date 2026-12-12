@@ -2021,6 +2021,79 @@ AS $function$
   $function$
 ;
 
+-- Quien administra el equipo de Coddvisor en el sistema en que se abrió, con su segundo paso, cierra de una vez todos los accesos por pedido de una persona del equipo de ese sistema, en todos los sistemas, y cierra sus pedidos abiertos o ya cumplidos. Cada acceso cerrado queda anotado con quién y dónde. El piso no se toca; nadie se suspende a sí mismo (CV113); la persona tiene que tener acceso en el sistema de quien suspende (CV101). Repetir con el mismo op_id da lo mismo; con otros datos, CV051. Devuelve cuántos accesos cerró.
+-- dueño: coddvisor_puertas_identidad; la ejecutan: coddvisor_app
+CREATE OR REPLACE FUNCTION identidad.suspender_en_todos(p_op_id uuid, p_cuenta uuid)
+ RETURNS integer
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+declare
+  v_actor uuid := nucleo.equipo_actual();
+  v_sistema text := nucleo.equipo_sistema_actual();
+  v_huella text;
+  v_hecha record;
+  v_acceso record;
+  v_cerrados integer := 0;
+begin
+  if v_actor is null or v_sistema is null or not identidad.equipo_puede('accesos') then
+    raise exception 'Solo quien administra el equipo de Coddvisor en este sistema, con su segundo paso, suspende accesos' using errcode = 'CV052';
+  end if;
+  if p_op_id is null or p_cuenta is null then
+    raise exception 'Suspender pide su op_id y la cuenta' using errcode = '22004';
+  end if;
+  perform pg_catalog.pg_advisory_xact_lock(
+    pg_catalog.hashtextextended('identidad.equipo.operacion|' || v_actor::text || '|' || p_op_id::text, 0));
+  v_huella := identidad.huella(pg_catalog.jsonb_build_object('cuenta', p_cuenta, 'sistema', v_sistema, 'suspende', true));
+  select o.tipo, o.huella, o.resultado into v_hecha
+    from control.operacion_del_equipo o where o.cuenta_id = v_actor and o.op_id = p_op_id;
+  if found then
+    if v_hecha.tipo <> 'suspender' or v_hecha.huella <> v_huella then
+      raise exception 'El op_id % ya se usó con otros datos', p_op_id using errcode = 'CV051';
+    end if;
+    return (v_hecha.resultado ->> 'cerrados')::integer;
+  end if;
+  if p_cuenta = v_actor then
+    raise exception 'Nadie se suspende a sí mismo' using errcode = 'CV113';
+  end if;
+  -- La persona va en fila con lo que acepta o cambia sus accesos.
+  perform pg_catalog.pg_advisory_xact_lock(pg_catalog.hashtext('control.equipo_coddvisor|' || p_cuenta::text));
+  if not identidad.es_del_equipo_en(p_cuenta, v_sistema) then
+    raise exception 'La persona no tiene acceso en este sistema' using errcode = 'CV101';
+  end if;
+
+  -- Los accesos por pedido, en todos los sistemas. El piso no se toca.
+  for v_acceso in
+    select e.id, e.sistema, e.pedido_id, e.vigente_desde from control.equipo_coddvisor e
+     where e.cuenta_id = p_cuenta and e.origen = 'pedido' and e.estado = 'activo'
+       and (e.vigente_hasta is null or pg_catalog.clock_timestamp() < e.vigente_hasta)
+     order by e.sistema, e.id
+     for update
+  loop
+    update control.equipo_coddvisor
+       set estado = 'inactivo',
+           vigente_hasta = case when v_acceso.vigente_desde < pg_catalog.clock_timestamp()
+                                then pg_catalog.clock_timestamp() else vigente_hasta end
+     where id = v_acceso.id;
+    insert into control.anotacion_del_equipo (id, tipo, actor_id, cuenta_id, sistema, pedido_id)
+      values (nucleo.uuid_nuevo(), 'suspension', v_actor, p_cuenta, v_acceso.sistema, null);
+    v_cerrados := v_cerrados + 1;
+  end loop;
+  -- Los pedidos de la persona que siguen abiertos, o que dieron un acceso que se cerró, se cierran.
+  update control.pedido_de_acceso p set situacion = 'cerrado'
+   where p.cuenta_id = p_cuenta
+     and (p.situacion in ('pendiente_destino', 'pendiente_persona')
+          or (p.situacion = 'aceptado' and exists (
+                select 1 from control.equipo_coddvisor e where e.pedido_id = p.id and e.estado <> 'activo')));
+
+  insert into control.operacion_del_equipo (id, cuenta_id, op_id, tipo, huella, resultado)
+    values (nucleo.uuid_nuevo(), v_actor, p_op_id, 'suspender', v_huella, pg_catalog.jsonb_build_object('cerrados', v_cerrados));
+  return v_cerrados;
+end
+$function$
+;
+
 -- Si la cuenta abierta por el portero tiene hoy el permiso en el negocio abierto. Con un local, el permiso que vale solo en su local (el encargado) cuenta solo en ese local. Sin local, cuenta el permiso en cualquier local.
 -- dueño: coddvisor_puertas_identidad; la ejecutan: coddvisor_app, coddvisor_puertas_empleo
 CREATE OR REPLACE FUNCTION identidad.tiene_permiso(p_permiso text, p_establecimiento uuid)
