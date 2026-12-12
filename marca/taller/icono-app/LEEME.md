@@ -1,0 +1,84 @@
+# El ícono de la app
+
+Estado: **propuesta**. Lo aprueba la fundadora, porque toca la identidad (C26
+de la brújula). Mientras tanto, el ícono oficial sigue siendo
+`marca/logo/coddvisor-icono.svg`.
+
+Está inspirado en la cabeza del logo, **redibujada**: las orejas son de punta
+redonda, los ojos van llenos y con un punto de luz, y el ámbar lleva una luz suave
+del mismo tono. El gato muestra una boleta, para que se entienda que la app es de
+un negocio. No lleva boca, nariz ni bigotes. La otra propuesta
+(`prototipos/entrar/propuesta-icono/icono-app.svg`) sí usa el trazado exacto del
+logo.
+
+## Para quién y qué debe decir
+
+- **Para quién:** quien atiende un negocio chico, a veces en la calle y a pleno
+  sol, y busca la app de un vistazo.
+- **Qué siente:** tranquilidad, porque alguien de confianza cuida su negocio.
+  Nunca debe parecer de un banco, del Estado ni un juego para niños.
+- **Qué recuerda:** «Es la app del gato que cuida mi negocio».
+
+## Los archivos
+
+| Archivo | Para qué | Cómo es |
+|---|---|---|
+| `iphone-claro`, `iphone-oscuro`, `iphone-tenido` | El ícono del iPhone y sus dos variantes | Cuadrado entero de 1024, sin esquinas redondas ni transparencia: el recorte lo hace el teléfono |
+| `android-delante`, `android-fondo` | Las dos capas del ícono de Android | Lienzo de 108 exportado a 1024. La cara va dentro del círculo seguro de 66; la boleta sale por abajo a propósito |
+| `android-un-color` | El ícono cuando la persona pide íconos del color de su fondo de pantalla | Una sola tinta; los ojos y los renglones son huecos |
+| `ronda-1-sin-boleta.svg` | La versión que no pasó la ronda 1 | Solo como registro |
+| `paleta.json` | Los tonos que la marca todavía no tiene | Los demás salen de `marca/colores.css` |
+| `fuente.mjs` | El dibujo | Escribe los seis SVG |
+
+Cada dibujo está en SVG y en PNG. Para cambiarlo se corrige `fuente.mjs` o
+`paleta.json` y se corre, desde la raíz del repositorio:
+
+```bash
+node marca/taller/icono-app/fuente.mjs
+```
+
+Los PNG se sacan de los SVG con la orden de Chrome que está en `../RELEVO.md`, «Las
+herramientas».
+
+## Qué dijeron las personas
+
+Dos rondas el 12-dic-2026, con cinco personas cada una. Son pocas: sirven para
+ver los problemas grandes, no para sacar porcentajes. Las metas se fijaron antes
+de cada ronda.
+
+| Pregunta | Ronda 1, sin boleta | Ronda 2, con boleta | Meta de la ronda 2 |
+|---|---|---|---|
+| Ven un gato | 5 de 5 | 5 de 5 | 4 o más. Cumple |
+| Piensan en plata, ventas o negocio | 1 de 5 | 4 de 5 | 3 o más. Cumple |
+| Creen que es un juego o algo para niños | 2 de 5 | 0 de 5 | 1 o menos. Cumple |
+| Sienten tranquilidad o confianza | 3 de 5 | 3 de 5 | Sin meta |
+| Sienten desconfianza | 0 de 5 | 0 de 5 | Sin meta |
+| Prefieren el ícono que se probaba | 5 de 5, contra el oficial | 3 de 5, contra el de la ronda 1; a 2 les da lo mismo | Sin meta |
+| Segundos en encontrarlo, valor del medio | 1.5, contra 2.1 del oficial | 0.9, contra 0.8 del de la ronda 1 | No tardar más. No cumple por 0.1 |
+
+**El tiempo de la ronda 2 es un empate.** Cada persona buscó los dos íconos, uno
+después del otro, y el segundo se encuentra más rápido porque ya conoce la
+pantalla. Tres buscaron primero el de la boleta. Con cinco personas, una décima
+no dice nada. Queda escrito porque la meta decía «no tardar más».
+
+**Lo que no se sabe:**
+
+- Para qué creen las personas que sirve el ícono oficial. No se preguntó, así
+  que no se puede decir que este explique mejor el negocio que aquel.
+- Cuánto tarda en encontrarse este contra el oficial: nadie buscó los dos.
+- Si las diez personas tenían un negocio. Falta anotarlo.
+- Cómo se ve en el teléfono de referencia, a pleno sol. Se miró solo una
+  simulación.
+
+El que se probaba se vio primero y en grande, y eso lo ayuda un poco en la
+pregunta de cuál prefieren.
+
+## Qué falta
+
+1. Que la fundadora lo apruebe, o pida cambios.
+2. Elegir entre este y la otra propuesta que ya existe,
+   `prototipos/entrar/propuesta-icono/icono-app.svg`. C26 dice qué cambia con cada
+   una.
+3. Verlo en un iPhone y en el Android de referencia.
+4. Si se aprueba, pasa a `marca/logo/`, y la guía de marca y `aplicaciones/movil`
+   lo usan, en su propia solicitud.

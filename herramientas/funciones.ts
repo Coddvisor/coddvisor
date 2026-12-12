@@ -109,6 +109,34 @@ function linea(texto: string, nombre: string): string | null {
   return encontrada === undefined ? null : encontrada.slice(nombre.length + 1).trim();
 }
 
+/** La pausa escrita como se pide: al empezar la línea, «En pausa: », y el día. */
+const PAUSA = /^En pausa: (.*)$/;
+/** Cualquier otra forma de escribirla (mayúsculas, sangría, negrita, cita, otro espacio): también pausa. */
+const PAUSA_PARECIDA = /^[\s>*_]*en\s+pausa[\s*_]*:/i;
+
+/** La cabecera de un documento: lo que va antes de su primer «## ». */
+function cabecera(texto: string): string[] {
+  const lineas = texto.replace(/\r\n?/g, "\n").split("\n");
+  const fin = lineas.findIndex((l) => /^\s*#{2,}\s/.test(l));
+  return fin === -1 ? lineas : lineas.slice(0, fin);
+}
+
+/**
+ * El día desde el que un plan está en pausa («En pausa: AAAA-MM-DD», en la
+ * cabecera de su especificación), o null si sigue. Lo leen esta revisión, la
+ * de GitHub y el gancho: un plan en pausa no se construye. Escrita de otra
+ * forma, también cuenta como pausa (devuelve la línea entera, que no es un
+ * día): ante la duda, se frena, y pnpm funciones pide la forma exacta.
+ */
+export function enPausa(texto: string): string | null {
+  for (const renglon of cabecera(texto)) {
+    const exacta = renglon.match(PAUSA);
+    if (exacta) return (exacta[1] ?? "").trim();
+    if (PAUSA_PARECIDA.test(renglon)) return renglon.trim();
+  }
+  return null;
+}
+
 /** Los códigos de «a, b, c», o las faltas si alguno no es un código o no existe. */
 function revisarCodigos(segmento: string, codigos: ReadonlySet<string>): string[] {
   const piezas = segmento
@@ -314,6 +342,15 @@ export function revisarFunciones(
         if (cumple === null)
           faltas.push(en(ESPECIFICACION)("le falta la línea «Cumple:» con los códigos que cumple"));
         else faltas.push(...revisarCodigos(cumple, codigos).map(en(ESPECIFICACION)));
+        const pausa = enPausa(especificacion);
+        if (pausa !== null && !esFecha(pausa))
+          faltas.push(
+            en(ESPECIFICACION)(
+              `«${pausa}»: la pausa se escribe «En pausa: AAAA-MM-DD», al empezar una línea de la cabecera`,
+            ),
+          );
+        else if (pausa !== null && pausa > hoy)
+          faltas.push(en(ESPECIFICACION)(`en «En pausa:», la fecha ${pausa} todavía no llegó`));
         faltas.push(
           ...revisarAprobo(
             especificacion,
@@ -331,6 +368,12 @@ export function revisarFunciones(
             ),
           );
       }
+      for (const [archivo, texto] of [
+        [PLAN, plan],
+        [TAREAS, tareas],
+      ] as const)
+        if (texto !== null && enPausa(texto) !== null)
+          faltas.push(en(archivo)("«En pausa:» va solo en la cabecera de la especificación"));
       if (plan !== null) {
         faltas.push(...revisarCabecera(plan, equipo, hoy).map(en(PLAN)));
         faltas.push(

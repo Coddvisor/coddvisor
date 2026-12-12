@@ -25,8 +25,8 @@ Cada tarea empieza por la prueba que falla.
   Hecho cuando: las pruebas de esos casos pasan, incluida «un acceso por pedido no puede pedir un tercer sistema». (hecha por FE, 2026-12-11)
 - [x] T9 Puerta `decidir_pedido`: la parte «accesos» de `equipo_puede`, segundo paso y rol ofrecible. Necesita: T8. Cumple: RF-NEG-12.
   Hecho cuando: las pruebas «sin segundo paso no se acepta», «el rol es el elegido» y «un rol no ofrecible, como administra, se rechaza» pasan. (hecha por FE, 2026-12-11)
-- [ ] T10 Puerta `responder_pedido`: aceptación de la persona, con su segundo paso o la anotación de su app. Necesita: T9. Cumple: RF-NEG-12.
-  Hecho cuando: las pruebas «sin la aceptación de la persona no entra» y «con app da el código; sin app la anota» pasan.
+- [x] T10 Puerta `responder_pedido`: aceptación de la persona, con su segundo paso o la anotación de su app. Necesita: T9. Cumple: RF-NEG-12.
+  Hecho cuando: las pruebas «sin la aceptación de la persona no entra» y «con app da el código; sin app la anota» pasan. (hecha por FE, 2026-12-12)
 - [ ] T11 Puerta `suspender_en_todos`: respeta el piso y no se aplica a uno mismo. Necesita: T3, T8. Cumple: RF-NEG-12, RF-TAL-06.
   Hecho cuando: las pruebas «suspender todo cierra los dos accesos y anota quién», «el piso no se suspende» y «nadie se suspende a sí mismo» pasan.
 - [ ] T12 Lecturas: pedidos, accesos de una cuenta, personas del equipo y mis accesos. Necesita: T8. Cumple: RF-NEG-12.
