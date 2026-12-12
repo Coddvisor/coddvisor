@@ -1,0 +1,90 @@
+// VF-07: una decisión por el nombre de un medio de cobro o de un módulo,
+// comparando contra un texto. Como VF-01, mira la propiedad que se compara y no
+// una lista de nombres: los medios los escribe cada negocio y los módulos son
+// datos, así que una lista aquí sería otro valor fijo que envejece.
+//
+// Mira palabras enteras (medio, pago.medio, medioElegido, modulo.codigo), no las
+// que las contienen (promedio, submodulo). El destino, el estado, el tipo o el
+// orden de un medio no son su nombre: esos sí se comparan. Tampoco cuenta un
+// texto vacío ni la ruta de un archivo.
+// Las pruebas no se revisan, tampoco la carpeta «pruebas». Qué no alcanza a ver:
+// arquitectura/bases/03-nada-fijo-en-el-codigo.md.
+language js
+
+// Un texto escrito a mano que puede ser un nombre.
+pattern texto_con_nombre() {
+  or {
+    JsStringLiteralExpression(),
+    JsTemplateExpression()
+  } as $texto where { $texto <: r"(?s)[\x22\x27\x60]\s*\w[^/:$]*[\x22\x27\x60]" }
+}
+
+// Lo que dice qué medio o qué módulo es: el valor mismo (modulo), el que sale de
+// nombrarlo (nombreDe(medio)) o su nombre, código, clave o id (medio.nombre).
+pattern cual_es() {
+  $cual where {
+    $cual <: or {
+      r"(?s)(?:.*[^\w$])?(?:(?:[\w$]*_)?(?:medio|modulo)|[\w$]*(?:Medio|Modulo)|(?:[\w$]*_)?(?:MEDIO|MODULO))[sS]?(?:[A-Z0-9_$][\w$]*)?(?:!|[\x22\x27\x60]\]|\.(?:toLowerCase|toUpperCase|toLocaleLowerCase|toLocaleUpperCase|trim|normalize)\([^()]*\))*",
+      r"(?s)(?:.*[^\w$])?[\w$]*(?:[nN]ombre|[cC]odigo|[cC]lave|String)[\w$]*\((?:(?:[\w$]*_)?(?:medio|modulo)|[\w$]*(?:Medio|Modulo)|(?:[\w$]*_)?(?:MEDIO|MODULO))[sS]?(?:[A-Z0-9_$][\w$]*)?\)(?:!|[\x22\x27\x60]\]|\.(?:toLowerCase|toUpperCase|toLocaleLowerCase|toLocaleUpperCase|trim|normalize)\([^()]*\))*",
+      r"(?s)(?:.*[^\w$])?(?:(?:[\w$]*_)?(?:medio|modulo)|[\w$]*(?:Medio|Modulo)|(?:[\w$]*_)?(?:MEDIO|MODULO))[sS]?(?:[A-Z0-9_$][\w$]*)?(?:\?|!|\[[^\]]*\])*\.(?:nombre|codigo|clave|id|slug|name|code)(?:[A-Z][\w$]*)?(?:!|\)|\.(?:toLowerCase|toUpperCase|toLocaleLowerCase|toLocaleUpperCase|trim|normalize)\([^()]*\))*"
+    },
+    not $cual <: r"(?s)(?:typeof\s.*|.*(?:(?i:destino|estado|situacion|tipo|clase|orden)(?:De|Del)?(?i:medio|modulo)|(?i:medio|modulo)[sS]?(?:De)?(?i:destino|estado|situacion|tipo|clase|orden)|(?i:destino|estado|situacion|tipo|clase|orden)(?:De[\w$]*)?\().*)"
+  }
+}
+
+pattern comparacion($izquierda, $derecha) {
+  or {
+    `$izquierda === $derecha`,
+    `$izquierda !== $derecha`,
+    `$izquierda == $derecha`,
+    `$izquierda != $derecha`
+  }
+}
+
+or {
+  comparacion(izquierda=$a, derecha=$b) as $aviso where {
+    or {
+      and { $b <: texto_con_nombre(), $a <: cual_es() },
+      and { $a <: texto_con_nombre(), $b <: cual_es() }
+    }
+  },
+  JsSwitchStatement(discriminant=$a, cases=$casos) as $aviso where {
+    $a <: cual_es(),
+    $casos <: contains JsCaseClause(test=texto_con_nombre())
+  },
+  // ["yape"].includes(medio.nombre), modulos.has("tesoreria")
+  `$lista.$metodo($dato)` as $aviso where {
+    $metodo <: r"includes|has|indexOf|startsWith|endsWith",
+    or {
+      and {
+        $lista <: contains texto_con_nombre(),
+        $lista <: r"(?s)(?:new Set\()?\[.*",
+        $dato <: cual_es()
+      },
+      and { $dato <: r"(?s)\s*[\x22\x27\x60]\w[^/:$]*[\x22\x27\x60]\s*", $lista <: cual_es() }
+    }
+  },
+  // medios.find((m) => m.nombre === "Yape")
+  comparacion(izquierda=$a, derecha=$b) as $aviso where {
+    or {
+      and {
+        $b <: texto_con_nombre(),
+        $a <: r"(?s)(?:[\w$]+[?!]?\.)?(?:nombre|codigo|clave|id|slug|name|code)(?:[A-Z][\w$]*)?(?:!|\)|\.(?:toLowerCase|toUpperCase|toLocaleLowerCase|toLocaleUpperCase|trim|normalize)\([^()]*\))*",
+        not $a <: cual_es()
+      },
+      and {
+        $a <: texto_con_nombre(),
+        $b <: r"(?s)(?:[\w$]+[?!]?\.)?(?:nombre|codigo|clave|id|slug|name|code)(?:[A-Z][\w$]*)?(?:!|\)|\.(?:toLowerCase|toUpperCase|toLocaleLowerCase|toLocaleUpperCase|trim|normalize)\([^()]*\))*",
+        not $b <: cual_es()
+      }
+    },
+    $aviso <: within `$lista.$metodo($funcion)` where {
+      $metodo <: r"find|findIndex|findLast|some|every|filter",
+      $lista <: r"(?s)(?:[\w$]+[?!]?\.)*(?:(?:[\w$]*_)?(?:medio|modulo)|[\w$]*(?:Medio|Modulo)|(?:[\w$]*_)?(?:MEDIO|MODULO))[sS]?(?:[A-Z0-9_$][\w$]*)?(?:[.?!(\[].*)?",
+      $funcion <: contains $aviso
+    }
+  }
+} where {
+  not $filename <: r".*\.test\.[cm]?[jt]sx?|(?:.*/)?pruebas(?:-e2e)?/.*",
+  register_diagnostic(span=$aviso, message="VF-07: una decisión por el nombre de un medio de cobro o de un módulo, comparando contra un texto. El negocio renombra sus medios y enciende o apaga sus módulos: pregunte por el dato que decide (el destino del medio, si siempre está, si el módulo está encendido). Detalle en arquitectura/bases/03-nada-fijo-en-el-codigo.md. Si de verdad hace falta, exente la línea con // biome-ignore lint/plugin/vf-07: motivo", severity="error")
+}
