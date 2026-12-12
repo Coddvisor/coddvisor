@@ -27,7 +27,7 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import {
-  API_RETIRADA, ARCHIVOS_DE_LA_COMUNIDAD, AVISOS_DE_LA_COMUNIDAD, ENCABEZADOS, ERRORES, esCookieAjena, esNombreDeDireccion, ESTADO_HACIA_LA_PORTADA, FRENOS, LIMITES_DEL_REPARTIDOR, OFICINA_FUERA_DE_SU_DIRECCION, PORTADA_DEL_PANEL,
+  API_RETIRADA, ARCHIVOS_DE_LA_COMUNIDAD, AVISOS_DE_LA_COMUNIDAD, ENCABEZADOS, ERRORES, esCookieAjena, esNombreDeDireccion, ESTADO_HACIA_LA_PORTADA, FRENOS, HACIA_LA_ENTRADA, LIMITES_DEL_REPARTIDOR, OFICINA_FUERA_DE_SU_DIRECCION, PORTADA_DEL_PANEL,
   PREFIJO_DE_LA_API, PRIMER_ESTADO_DE_FALLA, SALIO_DE_LO_GUARDADO, SEGURIDAD_DE_LA_COMUNIDAD, SEGURIDAD_DE_LAS_PAGINAS, SOLO_CON_CIFRADO, TIPOS_DE_LA_COMUNIDAD, VARIABLES as DEL_WORKER,
 } from '../../aplicaciones/repartidor/publico.ts';
 // Los avisos de la comunidad se arman con la página de «algo falló» del servicio,
@@ -435,7 +435,9 @@ export function configuracionDeWrangler({ sistema, paginas, proyecto, region, ca
       directory: paginas,
       binding: DEL_WORKER.paginas,
       // Las carpetas de archivos fijos no corren el Worker: son gratis y no cuentan para el tope diario.
-      run_worker_first: ['/*', ...[...carpetasFijas].sort().map((c) => `!/${c}/*`)],
+      // Con la web nueva encendida, las que llevan a la entrada (la de espera) sí
+      // lo corren: si no, Cloudflare las serviría sin preguntarle.
+      run_worker_first: ['/*', ...[...carpetasFijas].filter((c) => gestion === null || !HACIA_LA_ENTRADA.includes(`/${c}`)).sort().map((c) => `!/${c}/*`)],
       html_handling: 'auto-trailing-slash',
       not_found_handling: 'none',
     },

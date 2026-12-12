@@ -12,7 +12,7 @@ import { mkdtemp, readFile, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { describe, it } from "node:test";
-import { VARIABLES as DEL_WORKER } from "../../../aplicaciones/repartidor/publico.ts";
+import { HACIA_LA_ENTRADA, VARIABLES as DEL_WORKER } from "../../../aplicaciones/repartidor/publico.ts";
 import { armarElDespliegue, configuracionDeWrangler, proyectoDelSitio, revisarGestion, SISTEMA, VARIABLES } from "../despliegue.ts";
 
 const BASE_VIEJA = "abcdefghijklmnopqrst";
@@ -120,6 +120,17 @@ describe("RNF-SEG-06: el interruptor en el armado", () => {
     } finally {
       await rm(salida, { recursive: true, force: true });
     }
+  });
+
+  it("RF-NEG-01: encendida, la página de espera corre el Worker, para llevar a la entrada; apagada, sale de los archivos fijos como hoy", () => {
+    const carpetasFijas = ["comun", "diseno", "marca", "privacidad", "pronto", "web"];
+    const comoQuede = (gestion: { direccion: string | null; region: string | null }): string[] =>
+      ((configuracionDeWrangler({ sistema: SISTEMA, paginas: "/t/paginas", proyecto: BASE_VIEJA, region: REGION, panel: PANEL, carpetasFijas, gestion, proyectoDelSitio: delSitio })["assets"] as { run_worker_first: string[] }).run_worker_first);
+    assert.deepEqual(comoQuede({ direccion: null, region: null }), ["/*", ...carpetasFijas.map((c) => `!/${c}/*`)]);
+    const encendida = comoQuede({ direccion: gestionEn(NUEVA), region: REGION });
+    assert.ok(!encendida.includes("!/pronto/*"), "la espera corre el Worker");
+    for (const c of ["comun", "diseno", "marca", "privacidad", "web"]) assert.ok(encendida.includes(`!/${c}/*`), `${c} sigue sin el Worker`);
+    for (const base of HACIA_LA_ENTRADA) assert.ok(!encendida.includes(`!${base}/*`), base);
   });
 
   it("las variables de base-real se llaman como las del Worker: el interruptor es el mismo en los dos lados", () => {

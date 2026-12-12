@@ -22,6 +22,10 @@
  *   ni pasar por el freno, y a una navegación (la vuelta de Google), la lleva a
  *   la página de espera (API_RETIRADA). Las páginas y las respuestas llevan
  *   strict-transport-security.
+ * - Con la web nueva encendida (VARIABLES.gestion y VARIABLES.regionDeGestion,
+ *   las dos), el panel es la web: /api va a la función «gestion» con su propio
+ *   secreto, la espera lleva a la entrada y toda otra página recibe el index.html
+ *   de la web (repartirLaWeb). Sin las dos, lo de arriba, como hasta hoy.
  *
  * - La dirección de la comunidad (comunidad.coddvisor.com, si su variable está
  *   puesta): sus archivos fijos salen de Cloudflare; lo demás va a la función
@@ -64,10 +68,10 @@
  * que llegan como opciones.
  */
 import {
-  API_RETIRADA, ARCHIVOS_DE_LA_COMUNIDAD, PAGINAS_RETIRADAS, AVISOS_DE_LA_COMUNIDAD, CAMINO_DE_BUSCAR, CAMINO_DE_LA_COPIA, CAMINO_DEL_ICONO, RELOJ_DE_LA_COPIA, ENCABEZADOS, ERRORES, ESTADO_HACIA_LA_PORTADA,
-  LIMITES_DEL_REPARTIDOR, NO_SE_REENVIAN, PARAMETROS_DE_LA_COMUNIDAD, PARTES_DE_LA_RED_IPV6, PORTADA_DEL_PANEL, PREFIJO_DE_LA_API,
-  PREFIJO_DE_LA_COMUNIDAD, PREFIJO_DE_LAS_COOKIES, PRIMER_ESTADO_DE_FALLA, PROTOCOLO_DE_LA_API, SALIO_DE_LO_GUARDADO, SEGURIDAD_DE_LA_COMUNIDAD, SEGURIDAD_DE_LAS_PAGINAS,
-  SIN_IP, SOLO_CON_CIFRADO, TIPOS_DE_LA_COMUNIDAD, VARIABLES,
+  API_RETIRADA, ARCHIVOS_DE_LA_COMUNIDAD, PAGINAS_RETIRADAS, AVISOS_DE_LA_COMUNIDAD, CAMINO_DE_BUSCAR, CAMINO_DE_LA_COPIA, CAMINO_DEL_ICONO, CARPETA_DE_LA_WEB, RELOJ_DE_LA_COPIA, ENCABEZADOS,
+  ENTRADA_DE_LA_WEB, ERRORES, ERRORES_DE_LA_WEB, ESTADO_HACIA_LA_PORTADA, HACIA_LA_ENTRADA, LIMITES_DEL_REPARTIDOR, NO_SE_REENVIAN, PARAMETROS_DE_LA_COMUNIDAD, PARTES_DE_LA_RED_IPV6,
+  PORTADA_DEL_PANEL, PREFIJO_DE_LA_API, PREFIJO_DE_LA_COMUNIDAD, PREFIJO_DE_LAS_COOKIES, PRIMER_ESTADO_DE_FALLA, PROTOCOLO_DE_LA_API, SALIO_DE_LO_GUARDADO, SEGURIDAD_DE_LA_COMUNIDAD,
+  SEGURIDAD_DE_LAS_PAGINAS, SIN_GUARDAR_EN_EL_CAMINO, SIN_IP, SOLO_CON_CIFRADO, TIPO_DEL_PROBLEMA, TIPOS_DE_LA_COMUNIDAD, VARIABLES,
 } from "./configuracion.ts";
 
 /** Los archivos fijos del Worker (Workers static assets, el enlace ASSETS). */
@@ -114,10 +118,12 @@ export interface Configuracion {
   readonly gestion: Gestion | null;
 }
 
-/** Adónde va /api del panel con la web nueva encendida: la función «gestion» y su región. */
+/** Adónde va /api del panel con la web nueva encendida: la función «gestion», su región y su propio secreto. */
 export interface Gestion {
   readonly funcion: URL;
   readonly region: string;
+  /** null si falta o es corto: entonces /api del panel responde que no se pudo, y las páginas de la web siguen. */
+  readonly secreto: string | null;
 }
 
 /**
@@ -214,7 +220,8 @@ function leerGestion(env: EntornoDelRepartidor): { readonly gestion: Gestion | n
   if (direccion !== "" && funcion === null) avisos.push(`${VARIABLES.gestion}: no es una dirección https sin consulta, y la web nueva sigue apagada`);
   if (region !== "" && !REGION.test(region)) avisos.push(`${VARIABLES.regionDeGestion}: no tiene la forma de una región (sa-east-1), y la web nueva sigue apagada`);
   if (avisos.length > 0 || funcion === null) return { gestion: null, avisosDeLaWeb: avisos };
-  return { gestion: { funcion, region }, avisosDeLaWeb: [] };
+  const secreto = texto(env[VARIABLES.secretoDeGestion]);
+  return { gestion: { funcion, region, secreto: secreto.length < LIMITES_DEL_REPARTIDOR.largoMinimoDelSecreto ? null : secreto }, avisosDeLaWeb: [] };
 }
 
 const SIN_GUARDAR = { "cache-control": "no-store", "content-type": "application/json; charset=utf-8" };
@@ -290,7 +297,11 @@ export function direccionEnLaFuncion(funcion: URL, pedida: URL, prefijo = ""): U
 
 /** Una página fija, con los mismos encabezados de seguridad que pone _headers. */
 async function servirPagina(pedido: Request, paginas: ArchivosFijos): Promise<Response> {
-  const original = await paginas.fetch(pedido);
+  return conSeguridad(await paginas.fetch(pedido));
+}
+
+/** Una respuesta de los archivos fijos con los encabezados de seguridad de las páginas (los mismos de _headers). */
+function conSeguridad(original: Response): Response {
   const respuesta = new Response(original.body, original);
   for (const [nombre, valor] of Object.entries({ ...SEGURIDAD_DE_LAS_PAGINAS, ...SOLO_CON_CIFRADO })) respuesta.headers.set(nombre, valor);
   return respuesta;
@@ -338,6 +349,9 @@ async function pasaElFreno(freno: Freno, clave: string, nombre: string, anotar: 
   }
 }
 
+/** Adónde se reenvía: la función, su región y el secreto que ella exige (el servicio o gestion, cada una con el suyo). */
+type Destino = Pick<Configuracion, "funcion" | "region" | "secreto">;
+
 /**
  * Lo que se le manda a la función: el mismo pedido, con lo del contrato puesto
  * por el repartidor. `pedida` es la dirección que se reenvía (por omisión, la del
@@ -345,7 +359,7 @@ async function pasaElFreno(freno: Freno, clave: string, nombre: string, anotar: 
  * el método con que se pide (por omisión, el del pedido; en la comunidad, un
  * HEAD se pide como GET).
  */
-async function pedidoParaLaFuncion(pedido: Request, configuracion: Configuracion, ip: string, prefijo = "", pedida = new URL(pedido.url), metodo = pedido.method): Promise<Request | null> {
+async function pedidoParaLaFuncion(pedido: Request, configuracion: Destino, ip: string, prefijo = "", pedida = new URL(pedido.url), metodo = pedido.method): Promise<Request | null> {
   const encabezados = new Headers(pedido.headers);
   for (const nombre of NO_SE_REENVIAN) encabezados.delete(nombre);
   encabezados.set(ENCABEZADOS.region, configuracion.region);
@@ -742,6 +756,8 @@ async function atender(pedido: Request, env: EntornoDelRepartidor, opciones: Opc
     anotar(["Llegó un pedido a una dirección que este Worker no atiende: respondió que no existe.", ...lectura.avisos].join("\n  - "));
     return fallo(404, ERRORES.noExiste);
   }
+  // Con el interruptor encendido, el panel es la web nueva (repartirLaWeb).
+  if (configuracion.gestion !== null) return await repartirLaWeb(pedido, configuracion, configuracion.gestion, anotar, pedirALaFuncion);
   const camino = direccion.pathname;
   // La raíz del panel lleva a la página de espera. Ya no hay archivo _redirects:
   // no se aplica a lo que responde el Worker, y el Worker corre primero en la raíz.
@@ -753,16 +769,112 @@ async function atender(pedido: Request, env: EntornoDelRepartidor, opciones: Opc
   return apiRetirada(pedido);
 }
 
+/** Si el pedido es una navegación del navegador (un GET o HEAD que pide una página, como la vuelta de Google), y no un programa. */
+const esNavegacion = (pedido: Request): boolean =>
+  (pedido.method === "GET" || pedido.method === "HEAD") && (pedido.headers.get("accept") ?? "").toLowerCase().includes(API_RETIRADA.navegacion);
+
 /**
  * /api en la dirección del panel, desde que se retiró la entrada vieja
  * (API_RETIRADA): 410 «no_disponible» en JSON, sin leer el cuerpo, sin la
  * función ni el freno, por https o sin cifrar. A una navegación, la portada.
  */
 function apiRetirada(pedido: Request): Response {
-  const paraLeer = pedido.method === "GET" || pedido.method === "HEAD";
-  if (paraLeer && (pedido.headers.get("accept") ?? "").toLowerCase().includes(API_RETIRADA.navegacion)) {
+  if (esNavegacion(pedido)) {
     return new Response(null, { status: ESTADO_HACIA_LA_PORTADA, headers: { location: PORTADA_DEL_PANEL, "cache-control": "no-store", ...SOLO_CON_CIFRADO } });
   }
   return fallo(API_RETIRADA.estado, ERRORES.noDisponible, SOLO_CON_CIFRADO);
+}
+
+// ---------------------------------------------------------------------------
+// La web nueva (con el interruptor encendido)
+// ---------------------------------------------------------------------------
+
+/**
+ * El panel con la web nueva encendida
+ * (arquitectura/funciones/2026-12-12-la-web-se-publica-sola):
+ *   - /api va a la función gestion (apiDeGestion);
+ *   - la espera y el inicio viejo (HACIA_LA_ENTRADA) llevan a la entrada;
+ *   - un archivo fijo que existe sale como hoy, con su seguridad: el aviso de
+ *     privacidad, la marca;
+ *   - toda otra página, también la raíz, recibe el index.html de la web
+ *     (CARPETA_DE_LA_WEB), que arma la página en el navegador.
+ */
+async function repartirLaWeb(pedido: Request, configuracion: Configuracion, gestion: Gestion, anotar: (mensaje: string) => void, pedirALaFuncion: (pedido: Request) => Promise<Response>): Promise<Response> {
+  const camino = new URL(pedido.url).pathname;
+  if (esDeLaApi(camino)) return await apiDeGestion(pedido, configuracion, gestion, anotar, pedirALaFuncion);
+  if (HACIA_LA_ENTRADA.some((base) => camino === base || camino.startsWith(`${base}/`))) {
+    return new Response(null, { status: ESTADO_HACIA_LA_PORTADA, headers: { location: ENTRADA_DE_LA_WEB, "cache-control": "no-store", ...SOLO_CON_CIFRADO } });
+  }
+  if (camino !== "/") {
+    const archivo = await configuracion.paginas.fetch(pedido);
+    if (archivo.status !== 404) return conSeguridad(archivo);
+  }
+  const metodo = pedido.method === "HEAD" ? "HEAD" : "GET";
+  const indice = await configuracion.paginas.fetch(new Request(new URL(CARPETA_DE_LA_WEB, pedido.url), { method: metodo }));
+  if (indice.status !== 200) anotar(`La web no está entre los archivos fijos: ${CARPETA_DE_LA_WEB} respondió ${String(indice.status)}.`);
+  return conSeguridad(indice);
+}
+
+/**
+ * Un error de /api del panel con la web encendida, como los del servidor: un
+ * problema (TIPO_DEL_PROBLEMA) con la clave de su texto, que nadie guarda en el
+ * camino. A una navegación, la entrada: una persona nunca ve un JSON.
+ */
+function errorDeLaWeb(pedido: Request, estado: number, clave: string, extra: Readonly<Record<string, string>> = {}): Response {
+  if (esNavegacion(pedido)) {
+    return new Response(null, { status: ESTADO_HACIA_LA_PORTADA, headers: { location: ENTRADA_DE_LA_WEB, "cache-control": SIN_GUARDAR_EN_EL_CAMINO, ...SOLO_CON_CIFRADO } });
+  }
+  return new Response(JSON.stringify({ type: "about:blank", title: clave, status: estado, clave }), {
+    status: estado,
+    headers: { "content-type": TIPO_DEL_PROBLEMA, "cache-control": SIN_GUARDAR_EN_EL_CAMINO, ...SOLO_CON_CIFRADO, ...extra },
+  });
+}
+
+/** El tipo de una respuesta sin sus parámetros y en minúsculas. */
+const esenciaDelTipo = (respuesta: Response): string => (respuesta.headers.get("content-type") ?? "").split(";")[0]?.trim().toLowerCase() ?? "";
+
+/**
+ * /api del panel con la web encendida: solo por https (si no, a la misma
+ * dirección por https, sin leer nada), con el freno por IP de /api, a la función
+ * gestion con su región, la IP de la persona y su propio secreto (no el de la
+ * comunidad). Lo que responde sale con SIN_GUARDAR_EN_EL_CAMINO y sin las cookies
+ * que el navegador rechazaría. Si el freno corta, el freno o la función no
+ * responden, o responde Supabase en su lugar con su propia falla (500 o más, sin
+ * ser un problema del servidor), un error con su clave (ERRORES_DE_LA_WEB).
+ */
+async function apiDeGestion(pedido: Request, configuracion: Configuracion, gestion: Gestion, anotar: (mensaje: string) => void, pedirALaFuncion: (pedido: Request) => Promise<Response>): Promise<Response> {
+  const direccion = new URL(pedido.url);
+  if (direccion.protocol !== PROTOCOLO_DE_LA_API) {
+    const segura = new URL(direccion.href);
+    segura.protocol = PROTOCOLO_DE_LA_API;
+    return new Response(null, { status: 308, headers: { location: segura.href, "cache-control": SIN_GUARDAR_EN_EL_CAMINO } });
+  }
+  if (gestion.secreto === null) {
+    anotar(`${VARIABLES.secretoDeGestion}: falta, o tiene menos de ${String(LIMITES_DEL_REPARTIDOR.largoMinimoDelSecreto)} caracteres: /api del panel no llega a gestion.`);
+    return errorDeLaWeb(pedido, 503, ERRORES_DE_LA_WEB.sinServidor);
+  }
+  const ip = ipDe(pedido);
+  const pasa = await pasaElFreno(configuracion.frenoDeLaApi, claveDelFreno(ip), VARIABLES.frenoDeLaApi, anotar);
+  if (pasa === null) return errorDeLaWeb(pedido, 503, ERRORES_DE_LA_WEB.sinServidor);
+  if (!pasa) return errorDeLaWeb(pedido, 429, ERRORES_DE_LA_WEB.demasiados, { "retry-after": String(LIMITES_DEL_REPARTIDOR.esperaTrasElFrenoS) });
+  const reenviado = await pedidoParaLaFuncion(pedido, { funcion: gestion.funcion, region: gestion.region, secreto: gestion.secreto }, ip);
+  if (reenviado === null) return errorDeLaWeb(pedido, 413, ERRORES.largo);
+  let respuesta: Response;
+  try {
+    respuesta = await pedirALaFuncion(reenviado);
+  } catch (error) {
+    anotar(`La función gestion no respondió: ${nombreDelError(error)}`);
+    return errorDeLaWeb(pedido, 502, ERRORES_DE_LA_WEB.sinServidor);
+  }
+  if (respuesta.status >= PRIMER_ESTADO_DE_FALLA && esenciaDelTipo(respuesta) !== TIPO_DEL_PROBLEMA) {
+    anotar(`La función gestion respondió ${String(respuesta.status)} sin un problema del servidor: lo respondió Supabase en su lugar.`);
+    await respuesta.body?.cancel();
+    return errorDeLaWeb(pedido, respuesta.status, ERRORES_DE_LA_WEB.sinServidor);
+  }
+  const salida = new Response(respuesta.body, respuesta);
+  salida.headers.set("cache-control", SIN_GUARDAR_EN_EL_CAMINO);
+  for (const [nombre, valor] of Object.entries(SOLO_CON_CIFRADO)) salida.headers.set(nombre, valor);
+  quitarLasCookiesAjenas(salida.headers, direccion.hostname);
+  return salida;
 }
 

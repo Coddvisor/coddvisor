@@ -162,6 +162,38 @@ nombre. Ninguna es un secreto:
   escrita, el Worker sigue como hoy y anota en su registro cuál falta, sin su
   valor.
 
+### El Worker encendido
+
+Con las dos variables, en `app.coddvisor.com` (la comunidad no cambia):
+
+| Lo que se pide | Qué responde |
+|---|---|
+| `/api/...` | La función `gestion`, con `x-region` (su región), `x-coddvisor-ip` (la IP de la persona) y `x-coddvisor-repartidor` con **su propio secreto**, `CODDVISOR_GESTION_SECRETO`, no el de la comunidad: quien tuviera uno no abre las dos. Antes, el freno de `/api` por IP (`FRENO_DE_LA_API`). Lo que la persona mande en esos encabezados se descarta. Todo sale con `cache-control: private, no-store`, también los errores, y sin la cookie de bots de Supabase. Sin cifrar, lleva con 308 a la misma dirección por `https` |
+| `/pronto`, `/inicio` y lo que cuelga de ellas | Llevan con 303 a la entrada, `/entrar`. Para eso, encendida, la carpeta de la espera corre el Worker |
+| Un archivo fijo que existe (`/privacidad/`, la marca) | El mismo de hoy, con su seguridad |
+| `/` y toda otra página | El `index.html` de la web, de la carpeta `/web/` de lo publicado, con la política de seguridad de las páginas |
+
+Cuando el Worker no puede llevar un pedido a `gestion`, responde como el
+servidor, un problema (`application/problem+json`) con la clave de su texto:
+
+| Qué pasó | Estado | Clave |
+|---|---|---|
+| La función no respondió, respondió Supabase en su lugar (500 o más sin ser un problema del servidor), el freno mismo falló, o falta `CODDVISOR_GESTION_SECRETO` | El que corresponda (502, 503...) | `oficina.errores.sin_servidor` |
+| El freno cortó | 429, con `retry-after: 60` | `oficina.errores.demasiados_pedidos` |
+
+A una navegación (como la vuelta de Google), en vez del problema, la lleva a
+`/entrar`: una persona nunca ve un JSON. Las dos claves entran al catálogo de
+textos, con su frase, en la tarea T10. Un cuerpo de más de 1 MB recibe 413 con
+la clave `pedido_invalido`, la misma de la comunidad.
+
+**Lo que todavía falta para encender**, y por eso estas variables no se ponen
+antes de la solicitud 3: la web armada en `/web/` (T10), el secreto de `gestion`
+en el Worker (T9) y la comprobación de la web encendida (T11 y T13). Si alguien
+las pusiera antes, la publicación en dos pasos la frena: espera la página de
+espera, la versión encendida no responde así, y se retira con el 0 % sin que
+nadie la vea. Solo si Cloudflare no respetara el encabezado («Publicar en dos
+pasos») llegaría al 100 % unos minutos, hasta volver sola a la anterior.
+
 ## El registro del Worker
 
 Lo que el Worker anota cuando algo falla queda guardado en Cloudflare, en

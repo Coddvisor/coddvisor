@@ -217,8 +217,8 @@ export const PAGINAS_RETIRADAS: readonly string[] = ["/entrar", "/inicio"];
 export const ESTADO_HACIA_LA_PORTADA = 303;
 
 /**
- * Lo que responde /api en la dirección del panel desde el 11-dic-2026: la entrada
- * vieja se retiró, y nada de /api llega por ahí a la función ni pasa por el
+ * Lo que responde /api en la dirección del panel desde el 11-dic-2026, con la web
+ * nueva apagada: la entrada vieja se retiró, y nada de /api llega por ahí a la función ni pasa por el
  * freno (arquitectura/propuestas/retirar-la-entrada-vieja.md). Así nadie abre
  * una cuenta vieja, ni entra a una, sin aviso. La comunidad sigue llegando a la
  * función por su dirección.
@@ -237,6 +237,50 @@ export const API_RETIRADA = {
   estado: 410,
   navegacion: "text/html",
 } as const;
+
+/**
+ * Con la web nueva encendida (VARIABLES.gestion), dónde están sus archivos
+ * entre lo publicado: su index.html es el de esta carpeta, y lo recibe toda
+ * página del panel que no es de otro (no es /api, ni un archivo fijo que existe,
+ * ni una de HACIA_LA_ENTRADA). Sus archivos cuelgan de aquí y los sirve
+ * Cloudflare sin correr el Worker, con los encabezados de _headers.
+ */
+export const CARPETA_DE_LA_WEB = "/web/";
+
+/** La entrada de la web nueva: adonde llevan HACIA_LA_ENTRADA y una navegación a /api que no se pudo atender. */
+export const ENTRADA_DE_LA_WEB = "/entrar";
+
+/**
+ * Con la web nueva encendida, las páginas que llevan a la entrada, con lo que
+ * cuelga de ellas: la de espera, que hoy es la portada, y el inicio de la
+ * entrada vieja. Un nombre que solo empieza igual (/prontos) no. El armado hace
+ * que la carpeta de la espera corra el Worker, para que pueda llevar
+ * (herramientas/repartidor/despliegue.ts).
+ */
+export const HACIA_LA_ENTRADA: readonly string[] = ["/pronto", "/inicio"];
+
+/**
+ * Los errores que pone el Worker en /api del panel con la web encendida. Van como
+ * los del servidor (problem+json, TIPO_DEL_PROBLEMA), con la clave de su texto:
+ * la web arma la frase desde su catálogo (paquetes/textos; las suma la tarea T10
+ * de la-web-se-publica-sola, con su frase de usted).
+ */
+export const ERRORES_DE_LA_WEB = {
+  /** La función gestion no respondió, respondió Supabase en su lugar, o el freno mismo falló. */
+  sinServidor: "oficina.errores.sin_servidor",
+  /** El freno por IP cortó. */
+  demasiados: "oficina.errores.demasiados_pedidos",
+} as const;
+
+/** El tipo de un error como los del servidor (RFC 9457): lo que lee la web para buscar su clave. */
+export const TIPO_DEL_PROBLEMA = "application/problem+json";
+
+/**
+ * Cómo sale todo lo que responde /api del panel con la web encendida, venga de
+ * gestion o del Worker: ningún intermediario lo guarda, porque es de un negocio
+ * o de una persona (RNF-SEG-01).
+ */
+export const SIN_GUARDAR_EN_EL_CAMINO = "private, no-store";
 
 /**
  * Cómo empiezan las cookies de Coddvisor: las del panel
