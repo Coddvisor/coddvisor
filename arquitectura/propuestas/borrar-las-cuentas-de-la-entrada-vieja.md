@@ -2,9 +2,10 @@
 
 Estado: **propuesta construida, para aprobar**. Va en la misma solicitud que su
 migración y sus pruebas. Escrita el 11-dic-2026, leyendo `main` en `2d15c1e2`
-(con #377 ya unida). Sigue la decisión de la fundadora del 11-dic-2026: las
-cuentas que existen en `coddvisor-sistema` no pasan al sistema nuevo, se
-borran. Es el punto 3 de «Lo que queda pendiente de un administrador» en
+(con #377 ya unida), y puesta al día el 12-dic-2026 con `319cd244`. Sigue la
+decisión de la fundadora del 11-dic-2026: las cuentas que existen en
+`coddvisor-sistema` no pasan al sistema nuevo, se borran. Es el punto 3 de «Lo
+que queda pendiente de un administrador» en
 [retirar-la-entrada-vieja.md](retirar-la-entrada-vieja.md).
 
 ## En corto
@@ -255,11 +256,20 @@ Antes de unir:
    esquema `identidad`, tabla `entrada`. Si alguna tiene filas, no se une: se
    avisa en la solicitud. Y en **Authentication → Users**: todas las cuentas
    son de la entrada vieja (la migración las borra todas).
-3. **Unir, desde el 13-dic-2026 a las 19:00 de Lima** (00:00 UTC). Antes,
-   las huellas de cupos de un día que empezó antes del corte todavía corren, y
-   la migración se detiene para no dejarlas para siempre: habría que volver a
-   correr «Migraciones a la base real» al día siguiente. «Migraciones a la
-   base real» aplica la migración sola.
+3. **Unir, desde el 12-dic-2026 a las 19:00 de Lima** (el 13-dic a las 00:00
+   UTC). «Migraciones a la base real» aplica la migración sola.
+   - **De dónde sale la hora.** Los cupos más largos son de un día, y ese día
+     empieza a las 00:00 UTC (`identidad.usar_cupos`). El corte de `/api` del
+     panel se publicó el 12-dic a las 00:26 UTC («Desplegar el repartidor»,
+     corrida 48905293509). La última ventana que pudo abrirse antes es la del
+     12-dic, y cierra el 13-dic a las 00:00 UTC. Los permisos de alta duran
+     diez minutos.
+   - **Después del corte nada escribe cupos.** Solo los gastan las rutas de
+     entrar, que llegaban por el panel. La comunidad se atiende antes de
+     llegar a ellas y no los usa.
+   - **Si se une antes** y queda una huella que todavía corre, la migración se
+     detiene sin tocar nada. Se vuelve a correr «Migraciones a la base real» a
+     mano después de esa hora.
 
 Después de unir:
 
