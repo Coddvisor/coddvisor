@@ -5,7 +5,7 @@
 //
 // La forma de la respuesta es la del puerto ConsultaDeIdentificadorTributario
 // de empleo, que el servidor conecta: empleo no importa este paquete.
-import { esDePersonaNatural, esRucValido } from "./ruc.ts";
+import { digitoDelRuc, esDePersonaNatural, esRucValido } from "./ruc.ts";
 
 export type SituacionDelRuc = "activo_y_habido" | "no_habido" | "de_baja" | "no_existe";
 
@@ -30,8 +30,42 @@ export const RUC_DE_PRUEBA = {
 } as const;
 
 /**
+ * Las familias de los RUC de prueba: los cuatro primeros números dicen el
+ * estado que responde la consulta falsa. Ningún RUC real empieza así en las
+ * pruebas: son inventados y de nadie.
+ */
+const FAMILIAS = {
+  activo: "2091",
+  noHabido: "2092",
+  deBaja: "2093",
+  personaNatural: "1091",
+} as const;
+
+export type FamiliaDeRuc = keyof typeof FAMILIAS;
+
+const ESTADO_DE_LA_FAMILIA: Readonly<Record<string, SituacionDelRuc>> = {
+  [FAMILIAS.noHabido]: "no_habido",
+  [FAMILIAS.deBaja]: "de_baja",
+};
+
+// Un contador que empieza en un número al azar: cada llamada da un RUC nuevo
+// en este proceso, y dos procesos casi nunca empiezan en el mismo lugar.
+let siguiente = Math.floor(Math.random() * 1_000_000);
+
+/**
+ * Un RUC de prueba válido y distinto en cada llamada, de la familia pedida.
+ * Desde «un RUC, un negocio» (R10), cada negocio de una prueba necesita el suyo.
+ */
+export function rucDePrueba(familia: FamiliaDeRuc = "activo"): string {
+  siguiente = (siguiente + 1) % 1_000_000;
+  const diez = `${FAMILIAS[familia]}${String(siguiente).padStart(6, "0")}`;
+  return `${diez}${digitoDelRuc(diez)}`;
+}
+
+/**
  * La consulta falsa: todo RUC válido está activo y habido, salvo los de prueba
- * que dicen otra cosa, o los que se le cambien con poner().
+ * que dicen otra cosa (por su valor o por su familia), o los que se le cambien
+ * con poner().
  */
 export function consultaFalsaDelRuc(): ConsultaDelRuc & {
   poner(ruc: string, situacion: SituacionDelRuc): void;
@@ -47,7 +81,8 @@ export function consultaFalsaDelRuc(): ConsultaDelRuc & {
       if (sinRespuesta) return null;
       if (!esRucValido(ruc)) return { situacion: "no_existe", personaNatural: false };
       return {
-        situacion: situaciones.get(ruc) ?? "activo_y_habido",
+        situacion:
+          situaciones.get(ruc) ?? ESTADO_DE_LA_FAMILIA[ruc.slice(0, 4)] ?? "activo_y_habido",
         personaNatural: esDePersonaNatural(ruc),
       };
     },

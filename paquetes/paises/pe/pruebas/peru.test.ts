@@ -9,6 +9,7 @@ import {
   esRucValido,
   PARAMETROS,
   RUC_DE_PRUEBA,
+  rucDePrueba,
   sembrarPeru,
 } from "../publico.ts";
 
@@ -36,6 +37,35 @@ describe("RF-TAL-04: el RUC del Perú", () => {
     });
     c.caida(true);
     expect(await c.consultar(RUC_DE_PRUEBA.activo)).toBeNull();
+  });
+});
+
+describe("RF-TAL-02: un RUC de prueba distinto por negocio", () => {
+  it("RF-TAL-02: cada llamada da un RUC válido y nuevo, de la clase pedida", () => {
+    const vistos = new Set<string>();
+    for (const familia of ["activo", "noHabido", "deBaja", "personaNatural"] as const) {
+      for (let i = 0; i < 200; i++) {
+        const ruc = rucDePrueba(familia);
+        expect(esRucValido(ruc), ruc).toBe(true);
+        expect(esDePersonaNatural(ruc), ruc).toBe(familia === "personaNatural");
+        expect(vistos.has(ruc), ruc).toBe(false);
+        vistos.add(ruc);
+      }
+    }
+  });
+
+  it("RF-TAL-02: la consulta falsa reconoce el estado por la familia del RUC", async () => {
+    const c = consultaFalsaDelRuc();
+    expect((await c.consultar(rucDePrueba("activo")))?.situacion).toBe("activo_y_habido");
+    expect((await c.consultar(rucDePrueba("noHabido")))?.situacion).toBe("no_habido");
+    expect((await c.consultar(rucDePrueba("deBaja")))?.situacion).toBe("de_baja");
+    expect(await c.consultar(rucDePrueba("personaNatural"))).toEqual({
+      situacion: "activo_y_habido",
+      personaNatural: true,
+    });
+    const cambiado = rucDePrueba("activo");
+    c.poner(cambiado, "no_habido");
+    expect((await c.consultar(cambiado))?.situacion).toBe("no_habido");
   });
 });
 
