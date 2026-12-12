@@ -547,6 +547,28 @@ describe('las herramientas de los conectores', () => {
   });
 });
 
+// Seguir una solicitud (subscribe_pr_activity, del conector claude-code-remote)
+// solo hace que los avisos de GitHub de esa solicitud lleguen a la sesión: no
+// escribe nada en GitHub. Desde el 12-dic-2026 pasa, como lo que lee.
+describe('seguir una solicitud de GitHub desde la sesión', () => {
+  test('deja suscribirse y dejar de seguirla', () => {
+    for (const nombre of ['subscribe_pr_activity', 'unsubscribe_pr_activity']) {
+      assert.equal(herramienta(`mcp__claude-code-remote__${nombre}`, { owner: 'Coddvisor', repo: 'no-existe', pullNumber: 99999 }).decision, 'seguir', nombre);
+    }
+  });
+
+  test('con otro conector, la misma herramienta sigue cerrada', () => {
+    assert.equal(herramienta('mcp__inventado__subscribe_pr_activity', {}).decision, 'negar');
+    assert.equal(herramienta('mcp__github__subscribe_pr_activity', {}).decision, 'negar');
+  });
+
+  test('lo demás del conector que escribe sigue cerrado', () => {
+    for (const nombre of ['create_trigger', 'archive_session', 'watch_url']) {
+      assert.equal(herramienta(`mcp__claude-code-remote__${nombre}`, {}).decision, 'negar', nombre);
+    }
+  });
+});
+
 // --- La pared se cuida sola ---
 
 // Así trabaja la app: la sesión corre en su copia de trabajo, y la pared que
