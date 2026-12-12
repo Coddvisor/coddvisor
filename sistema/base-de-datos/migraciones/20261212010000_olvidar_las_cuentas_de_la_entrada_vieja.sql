@@ -85,6 +85,14 @@ begin
   if exists (select 1 from identidad.entrada e where e.direccion_internet is not null) then
     raise exception 'hay entradas anotadas con su dirección de internet: esta migración no las olvida';
   end if;
+  -- Una huella que todavía corre no se borra (BD-18), y desde el corte de /api
+  -- del panel nada la borraría después: quedaría para siempre. La migración
+  -- espera a que venza. Un día después del corte, ninguna corre.
+  if exists (select 1 from control.cupo_usado c
+             where c.ventana_empieza_en + make_interval(secs => c.ventana_segundos) > now())
+     or exists (select 1 from control.alta_permitida a where a.vence_en > now()) then
+    raise exception 'hay huellas que todavía corren: espere a que venzan (a lo más un día) y vuelva a correr las migraciones';
+  end if;
 end
 $$;
 
@@ -134,10 +142,8 @@ comment on column configuracion.detalle_del_rubro.texto is '[personal] Lo que la
 -- nombre del local, que suele ser el del negocio; el régimen, que deja ver los
 -- ingresos de una persona natural; y el identificador que le da Supabase a la
 -- cuenta, que lleva a su correo en Supabase Auth. Sin resúmenes de la base
--- (BD-17).
-alter table nucleo.establecimiento alter column nombre set statistics 0;
-alter table nucleo.empresa alter column regimen_codigo set statistics 0;
-alter table control.cuenta alter column proveedor_cuenta_id set statistics 0;
+-- (BD-17): eso va al final, después de vaciarlas (abajo, «Los resúmenes de la
+-- base»).
 
 -- Las huellas vencidas se borran (BD-18): lo dicen ahora sus comentarios.
 comment on table control.alta_permitida is 'Permisos de alta: el correo de Google con que alguien tocó «Abra su negocio». El gancho de Supabase Auth deja crear la cuenta solo si su correo tiene uno vigente. Solo se anexa; el vencido se borra, porque es entero la huella de un correo (BD-18).';
@@ -188,9 +194,14 @@ update control.acceso
    set situacion = 'de_baja', estado = 'eliminado';
 
 -- El identificador de cada sesión cerrada era de Supabase Auth, que las borra
--- abajo: ya no lleva a nadie.
+-- abajo: ya no lleva a nadie. La fila se edita una vez, al olvidar: lo dicen
+-- sus comentarios.
 update control.sesion_cerrada
    set estado = 'eliminado';
+
+comment on column control.sesion_cerrada.actualizado_en is 'Última modificación. Lo pone la base. No cambia, salvo cuando se olvida la cuenta y la fila queda eliminada.';
+comment on column control.sesion_cerrada.actualizado_por is 'Quién hizo la última modificación. Vacío: la fila no se edita, salvo al olvidar la cuenta, que hace el sistema.';
+comment on column control.sesion_cerrada.version is 'Sube en cada modificación. Queda en 1 mientras la cuenta vive; en 2 cuando se olvida.';
 
 -- La versión del aviso que se le mostró, la fecha de su app de códigos y la de
 -- sus pases quedan: no dicen quién era. El identificador de Supabase se vacía
@@ -203,8 +214,8 @@ update control.cuenta
 -- ---------------------------------------------------------------------------
 -- La huella de una IP, de un correo o de una cuenta, por ventana de tiempo, y
 -- la del correo de cada permiso de alta. Pasada su ventana no cuentan para
--- nada. Se borran solo las vencidas: una que todavía corre, si la hubiera,
--- sigue frenando.
+-- nada. Se borran las vencidas, que a esta altura son todas: si alguna
+-- todavía corría, la migración se detuvo arriba.
 delete from control.cupo_usado c
  where c.ventana_empieza_en + make_interval(secs => c.ventana_segundos) <= now();
 
@@ -249,6 +260,23 @@ begin
   end;
 end
 $$;
+
+-- ---------------------------------------------------------------------------
+-- Los resúmenes de la base
+-- ---------------------------------------------------------------------------
+-- La base guarda un resumen de cada columna, con una muestra de sus valores,
+-- para planear las consultas. «set statistics 0» no borra el resumen que ya
+-- hay: solo deja de rehacerlo. Las tres columnas marcadas arriba quizá ya se
+-- resumieron, así que primero se rehace su resumen, ya vacías, y recién
+-- después se apaga (BD-17). Las demás columnas personales nacieron sin
+-- resumen. Una tabla vacía no se resume: lo que Supabase Auth resumió de sus
+-- cuentas queda en su resumen (la propuesta dice qué se hace con eso).
+analyze nucleo.establecimiento (nombre);
+analyze nucleo.empresa (regimen_codigo);
+analyze control.cuenta (proveedor_cuenta_id);
+alter table nucleo.establecimiento alter column nombre set statistics 0;
+alter table nucleo.empresa alter column regimen_codigo set statistics 0;
+alter table control.cuenta alter column proveedor_cuenta_id set statistics 0;
 
 -- ---------------------------------------------------------------------------
 -- Lo olvidado no cambia

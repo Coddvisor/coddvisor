@@ -85,6 +85,22 @@ renovar más viejos, no cuelgan de ninguna clave: la migración las borra aparte
 - **Cloudflare Turnstile** usó las señales del navegador de quien probó que era
   una persona, con su propio plazo. No hay nada que borrar de nuestro lado.
 
+### Dentro de la base, pero fuera de las filas
+
+Los encontró la revisión adversaria:
+- **Los resúmenes de la base** (`pg_stats`): para planear las consultas, la
+  base guarda una muestra de los valores de cada columna. Vaciar o borrar las
+  filas no la borra. Las columnas personales de Coddvisor nacieron sin resumen
+  (BD-17), salvo tres que la migración marca ahora: rehace su resumen ya
+  vacías y después lo apaga. Las de Supabase Auth sí tienen resumen, y una
+  tabla vacía no se vuelve a resumir: ahí quedan una muestra de correos,
+  nombres e IP (sección 6).
+- **Las versiones viejas de cada fila** en las páginas de la tabla: un
+  `update` o un `delete` las deja hasta que la limpieza de la base (`vacuum`)
+  las quita, y con pocas filas la limpieza automática no llega a correr. No se
+  leen por SQL ni salen en las copias semanales; sí en las copias físicas
+  diarias de Supabase y en su registro de cambios (sección 6).
+
 ## 2. «Nada se borra» y lo que pide la ley
 
 **Lo que pide la ley.** Los datos personales se guardan solo el tiempo que
@@ -237,8 +253,13 @@ Antes de unir:
    (compruébelo arriba a la izquierda): **Table Editor**, esquema `comunidad`,
    tabla `participante`: tiene que decir que no hay filas. Lo mismo en el
    esquema `identidad`, tabla `entrada`. Si alguna tiene filas, no se une: se
-   avisa en la solicitud.
-3. **Unir.** «Migraciones a la base real» aplica la migración sola.
+   avisa en la solicitud. Y en **Authentication → Users**: todas las cuentas
+   son de la entrada vieja (la migración las borra todas).
+3. **Unir, desde el 13-dic-2026 a las 19:00 de Lima** (00:00 UTC). Antes,
+   las huellas de cupos de un día que empezó antes del corte todavía corren, y
+   la migración se detiene para no dejarlas para siempre: habría que volver a
+   correr «Migraciones a la base real» al día siguiente. «Migraciones a la
+   base real» aplica la migración sola.
 
 Después de unir:
 
@@ -269,12 +290,15 @@ DECIDÍ: **se retira en la solicitud siguiente, no en esta.**
   salen. El aviso es lo que les dice a esas personas que siguen ahí, hasta
   cuándo, y cómo ejercer sus derechos.
 
-**Cuándo se retira.** Cuando se cumplan las dos cosas:
+**Cuándo se retira.** Cuando se cumplan las tres cosas:
 1. La migración corrió y Supabase Auth no tiene ninguna cuenta (paso 4).
 2. La copia semanal más vieja que guarda las cuentas ya se destruyó: en
    `coddvisor-copias`, todas las copias son de después del borrado. Si las
    copias corren cada domingo, a lo más 63 días después del borrado. Las de
-   Supabase salen a los 7.
+   Supabase salen a los 7. Mientras tanto, «Copias de respaldo» tiene que
+   seguir corriendo: si se apaga, las copias viejas no se destruyen.
+3. Lo que queda dentro de la base fuera de las filas (sección 6) se resolvió,
+   o el abogado dice que puede quedar.
 
 **Qué se retira entonces:** la página `sistema/aplicaciones/oficina/privacidad/`,
 sus textos (`privacidad.*`) y las tres notas que la acompañan (`comun.privacidad`,
@@ -326,13 +350,35 @@ que la marca permite sigue rechazado, que es lo más estricto.
 - SE ROMPE SI Supabase cambia lo que deja hacer a `postgres` en `auth`: lo cubre
   el camino de respaldo (paso 5).
 
+**Lo que queda dentro de la base y una migración no puede quitar:**
+- **Los resúmenes de Supabase Auth.** Guardan una muestra de correos, nombres,
+  IP y números de cuenta de Google de las cuentas borradas, y como sus tablas
+  quedan vacías la base no los rehace. En PostgreSQL 17 solo los borra un
+  superusuario; la base real no da ese permiso a nadie de Coddvisor. Los ven
+  solo los roles con permiso sobre esas columnas (los de Supabase y
+  `postgres`), no la aplicación. Se resuelven con el soporte de Supabase, o
+  cuando la base pase a PostgreSQL 18, que trae `pg_clear_attribute_stats`.
+  Va en la solicitud siguiente.
+- **Las versiones viejas de las filas.** Quedan en las páginas de las tablas
+  hasta un `vacuum`, que el migrador no puede correr (va en una transacción).
+  Las copias físicas diarias de Supabase las llevan mientras sigan ahí. Se
+  resuelven con un `vacuum` de las tablas olvidadas por un flujo revisado, en
+  la solicitud siguiente; las de Supabase Auth, con su soporte.
+- **`auth.scim_users`**, si el proyecto lo usara (solo con inicio de sesión
+  empresarial, que no está encendido): su clave hacia las cuentas pone vacío,
+  no borra.
+- **Los identificadores de las sesiones cerradas** coinciden con los registros
+  de Supabase mientras esos registros duren.
+
 **Lo que la revisión encontró y no arregla esta solicitud**, porque ya estaba
 antes y no lo empeora:
 - La revisión de BD-15 tiene tres huecos viejos: `-- contraer:` deja hacer
   cualquier cosa, también borrar filas; un `delete` dentro de un `do $$` escrito
   en una sola línea pasa sin marca; y `sinComentarios` corta desde un `--`
-  aunque esté dentro de un texto, así que lo que sigue no se revisa. Van en su
-  propia solicitud.
+  aunque esté dentro de un texto, así que lo que sigue no se revisa. Tampoco
+  ve un `delete` dentro de un `with`. Van en su propia solicitud. (Uno de la
+  misma familia sí entra aquí: BD-10 contaba como encendido un candado en modo
+  réplica, que en una sesión normal no corre; ahora no.)
 - La caja todavía abre un negocio eliminado con la membresía de baja de quien
   lo abrió (`portero.abrir_caja_con_vendedor` acepta membresías de baja, para
   subir ventas sin conexión), y la aplicación puede anexarle filas nuevas, como

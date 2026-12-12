@@ -1396,6 +1396,14 @@ saber qué expresión usa qué columna. (Cambio del 26-nov-2026, auditoría de
 seguridad de la identidad.) Lo que esto no cierra, y se acepta: la base igual
 deja estimar cuántas filas tiene otro negocio.
 
+`SET STATISTICS 0` no borra el resumen que ya existe: solo deja de rehacerlo.
+Una columna que se marca personal después de nacer, y que la base quizá ya
+resumió, se vacía o se rehace su resumen antes de apagarlo; si sus valores
+quedan, el resumen viejo queda con ellos hasta PostgreSQL 18
+(`pg_clear_attribute_stats`), o hasta que lo borre un superusuario. Por eso la
+marca va desde que la columna nace. (Cambio del 11-dic-2026: lo encontró la
+revisión de `../propuestas/borrar-las-cuentas-de-la-entrada-vieja.md`.)
+
 ### Estado de cada fila
 
 **BD-18. Toda tabla lleva su `estado`, y en un libro siempre es `activo`.**

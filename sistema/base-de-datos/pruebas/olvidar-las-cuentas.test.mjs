@@ -203,21 +203,34 @@ describe('olvidar las cuentas de la entrada vieja', () => {
     }
   });
 
-  test('borra solo las huellas vencidas: una que todavía corre sigue frenando', async () => {
+  test('borra las huellas vencidas, también las del correo de quien nunca tuvo cuenta', async () => {
     const db = await baseDeAntes();
     try {
       await anotarHuellasVencidas(db, 'alguien@ejemplo.test');
-      await permitirAlta(db, 'vigente@ejemplo.test');
-      await gastarCupo(db, 'intentos_fallidos_por_ip', '198.51.100.4');
-      const vigentesDeCupos = await contar(db, 'select count(*)::int as cantidad from control.cupo_usado where clave_huella = $1', [huellaDe('198.51.100.4')]);
-      assert.ok(vigentesDeCupos > 0);
-
       await migrarDesdeAqui(db);
+      assert.equal(await contar(db, 'select count(*)::int as cantidad from control.alta_permitida'), 0);
+      assert.equal(await contar(db, 'select count(*)::int as cantidad from control.cupo_usado'), 0);
+    } finally {
+      await db.close();
+    }
+  });
 
-      const { rows: altas } = await db.query('select correo_huella from control.alta_permitida');
-      assert.deepEqual(altas.map((a) => Buffer.from(a.correo_huella).toString('hex')), [huellaDe('vigente@ejemplo.test').toString('hex')]);
-      assert.equal(await contar(db, 'select count(*)::int as cantidad from control.cupo_usado'), vigentesDeCupos);
-      assert.equal(await contar(db, 'select count(*)::int as cantidad from control.cupo_usado where clave_huella = $1', [huellaDe('198.51.100.4')]), vigentesDeCupos);
+  test('los resúmenes de la base no guardan el nombre del local ni el identificador de Supabase', async () => {
+    const db = await baseDeAntes();
+    try {
+      const rosa = await registrarCuenta(db, 'Rosa Quispe Mamani');
+      await abrirNegocio(db, rosa, { nombre: 'Bodega Rosita Quispe', ruc: '10457788991', regimen: 'nuevo_rus', localidad: 'Cerro Colorado' });
+      // Lo que hace sola la base (autovacuum) cuando una tabla cambió lo bastante.
+      await db.exec('analyze');
+      await migrarDesdeAqui(db);
+      await db.exec('analyze');
+      for (const dato of ['Bodega Rosita', rosa.proveedor, 'nuevo_rus']) {
+        // En las tablas que se vacían: el régimen también está en su catálogo, que no es de nadie.
+        const { rows } = await db.query(`select format('%s.%s.%s', schemaname, tablename, attname) as columna from pg_stats s
+          where format('%s.%s', schemaname, tablename) in ('nucleo.tenant', 'nucleo.empresa', 'nucleo.establecimiento', 'control.negocio', 'control.cuenta')
+            and s::text ilike '%' || $1 || '%'`, [dato]);
+        assert.deepEqual(rows, [], `${dato} no queda en los resúmenes de la base`);
+      }
     } finally {
       await db.close();
     }
@@ -450,6 +463,23 @@ describe('olvidar las cuentas de la entrada vieja', () => {
         assert.equal(await contar(db, 'select count(*)::int as cantidad from control.cuenta where correo = $1', [rosa.correo]), 1, 'no tocó nada');
       } finally {
         await db.close();
+      }
+    });
+
+    test('si hay huellas que todavía corren: nada las borraría después', async () => {
+      const db = await baseDeAntes();
+      try {
+        await gastarCupo(db, 'intentos_fallidos_por_ip', '198.51.100.4');
+        assert.match(await intentar(db), /huellas que todavía corren/);
+      } finally {
+        await db.close();
+      }
+      const otra = await baseDeAntes();
+      try {
+        await permitirAlta(otra, 'vigente@ejemplo.test');
+        assert.match(await intentar(otra), /huellas que todavía corren/);
+      } finally {
+        await otra.close();
       }
     });
 
