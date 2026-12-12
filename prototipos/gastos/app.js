@@ -444,7 +444,7 @@
       <div class="campo"><label for="fecha">Fecha de pago</label><input id="fecha" type="date" max="${isoDia(Date.now())}" value="${esc(b.fecha)}"${mal('fecha')}>${err('fecha')}</div>
       <div class="campo"><label for="aquien">Proveedor <span class="texto-suave">(opcional)</span></label><input id="aquien" list="proveedores" value="${esc(b.aQuien)}" autocomplete="off"><datalist id="proveedores">${proveedores.map((x) => `<option value="${esc(x)}">`).join('')}</datalist></div>
       <div class="campo entero"><label for="detalle">Nota <span class="texto-suave">(opcional)</span></label><input id="detalle" placeholder="${b.tipo === 'compra' ? 'Por ejemplo: 20 blusas talla M' : 'Por ejemplo: recibo de noviembre'}" value="${esc(b.detalle)}"></div>
-      ${b.tipo === 'gasto' && puede.repetidos() ? `<label class="casilla entero"><input type="checkbox" id="repite"${b.repite ? ' checked' : ''}><span>Pago mensual: recordármelo el día ${new Date(b.fecha + 'T12:00').getDate() || ''} de cada mes</span></label>` : ''}`;
+      ${b.tipo === 'gasto' && puede.repetidos() ? `<label class="casilla entero"><input type="checkbox" id="repite"${b.repite ? ' checked' : ''}><span>Pago mensual: recordármelo el día <span id="dia-repite">${new Date(b.fecha + 'T12:00').getDate() || ''}</span> de cada mes</span></label>` : ''}`;
     const resumen = `<button type="button" class="gx-resumen" data-accion="mas-datos" aria-expanded="${b.mas}">${icono('calendar')}<span>${esc(b.fecha === isoDia(Date.now()) ? 'Hoy' : fechaCorta(new Date(b.fecha + 'T12:00')))}, ${esc(medio(b.medio).nombre)}${b.aQuien ? `, ${esc(b.aQuien)}` : ''}${b.repite ? ', se repite' : ''}</span><span class="gx-resumen__mas">Más datos ${icono(b.mas ? 'chevron-down' : 'chevron-right')}</span></button>
       ${b.mas ? `<div class="formulario gx-mas">${masCampos}</div>` : ''}`;
     let cuerpo;
@@ -739,7 +739,15 @@
     leerCampos();
     if (t.name === 'tipo-pago') { borrador.tipo = t.value; if (!cats(t.value).some((c) => c.nombre === borrador.categoria)) borrador.categoria = ''; return pintar(); }
     if (t.name === 'medio') { borrador.medio = t.value; return pintar(); }
-    if (t.id === 'fecha' || t.id === 'repite') { if (borrador.campo === 'fecha') borrador.error = null; return pintar(); }
+    if (t.id === 'fecha') {
+      // Sin volver a dibujar: el campo de fecha pierde lo que se escribe si se reemplaza a mitad del año
+      if (borrador.campo === 'fecha' && borrador.error) { borrador.error = null; t.removeAttribute('aria-invalid'); const er = document.getElementById('err-fecha'); if (er) er.remove(); }
+      const diaRep = document.getElementById('dia-repite');
+      const n = new Date(borrador.fecha + 'T12:00').getDate();
+      if (diaRep && n) diaRep.textContent = String(n);
+      return;
+    }
+    if (t.id === 'repite') return;
   });
   document.addEventListener('submit', (e) => {
     if (!e.target.matches('[data-anotar]')) return;
@@ -748,6 +756,14 @@
     anotar();
   });
   document.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter' && e.target.matches('[data-anotar] input:not([type="radio"]):not(#nueva-cat)')) {
+      e.preventDefault();
+      const campos = [...document.querySelectorAll('[data-anotar] input:not([type="radio"]):not([type="hidden"]), [data-anotar] button[type="submit"]')].filter((x) => x.offsetParent !== null);
+      const i = campos.indexOf(e.target);
+      const sig = campos[i + 1];
+      if (sig) { sig.focus({ preventScroll: true }); sig.scrollIntoView({ block: 'nearest' }); }
+      return;
+    }
     if (e.target.id === 'nueva-cat' && e.key === 'Enter') { e.preventDefault(); const b = document.querySelector('[data-accion="guardar-categoria"]'); if (b) b.click(); return; }
     if (e.target.id === 'nueva-cat' && e.key === 'Escape') { e.preventDefault(); const b = document.querySelector('[data-accion="cancelar-categoria"]'); if (b) b.click(); return; }
     // En «Monto primero», el teclado de la computadora también escribe el monto
