@@ -304,6 +304,10 @@ const ATRAPA: Record<string, readonly Caso[]> = {
     ["toFixed sin decimales", "const entero = monto.toFixed(0);"],
     ["toFixed con el importe opcional", "const texto = total?.toFixed(2);"],
     ["toFixed llamado como opcional", "const texto = total.toFixed?.(2);"],
+    ["toFixed con un comentario dentro", "const texto = total.toFixed(2 /* soles */);"],
+    ["toFixed con un decimal", "const texto = total.toFixed(2.0);"],
+    ["los decimales como constante", "const opciones = { minimumFractionDigits: 2 as const };"],
+    ["los decimales asignados después", "opciones.maximumFractionDigits = 2;"],
     [
       "el máximo de decimales de un formato",
       'const f = new Intl.NumberFormat("es-PE", { maximumFractionDigits: 2 });',

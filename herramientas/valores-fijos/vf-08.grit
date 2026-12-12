@@ -1,5 +1,7 @@
 // VF-08: un número de decimales escrito a mano: «total.toFixed(2)», o
-// «maximumFractionDigits: 2» y «minimumFractionDigits: 2» en un formato. Los
+// «maximumFractionDigits: 2» y «minimumFractionDigits: 2» en un formato o asignados
+// después («opciones.maximumFractionDigits = 2»), también con un comentario, un
+// decimal («2.0») o «as const». Los
 // decimales de una moneda son un dato (PL-04, nucleo.moneda): se escriben con
 // los de la moneda («toFixed(moneda.decimales)») o con el formateador de
 // importes. Solo en el monorepo nuevo (desde el 12-dic-2026). Las pruebas no se
@@ -11,11 +13,14 @@ language js
 or {
   JsCallExpression(callee=$llamada, arguments=$argumentos) as $aviso where {
     $llamada <: r"(?s).*\.\s*toFixed\s*",
-    $argumentos <: r"(?s)\s*\(\s*\d[\d_]*\s*,?\s*\)\s*"
+    $argumentos <: r"(?s)\s*\((?:\s|/\*.*?\*/)*\d[\d_.]*(?:\s|/\*.*?\*/)*,?\s*\)\s*"
   },
-  JsPropertyObjectMember(name=$nombre, value=$valor) as $aviso where {
-    $nombre <: r"(?s)\s*['\x22]?(?:maximum|minimum)FractionDigits['\x22]?\s*",
-    $valor <: r"(?s)\s*\d[\d_]*\s*"
+  or {
+    JsPropertyObjectMember(name=$nombre, value=$valor),
+    JsAssignmentExpression(left=$nombre, right=$valor)
+  } as $aviso where {
+    $nombre <: r"(?s).*(?:^|[.\s'\x22\[])(?:maximum|minimum)FractionDigits['\x22\]]?\s*",
+    $valor <: r"(?s)\s*\d[\d_.]*\s*(?:as\s+const\s*)?"
   }
 } where {
   not $filename <: r".*\.test\.[cm]?[jt]sx?|(?:.*/)?pruebas(?:-e2e)?/.*",
