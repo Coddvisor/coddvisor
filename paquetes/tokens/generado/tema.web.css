@@ -8,7 +8,8 @@
    espacios fuera de la escala (p-5, h-9), ni sus anchos (md:). Solo existen las clases de abajo. */
 @theme {
   --*: initial;
-  --breakpoint-desktop: 64rem;
+  --breakpoint-desktop: 61.25rem;
+  --breakpoint-tablet: 47.5rem;
   --breakpoint-wide: 75rem;
   /* La letra y la curva de lo que no dice otra. Un movimiento sin su tiempo
      dura 0 s: el tiempo se pide siempre por su nombre (EX-17). */
@@ -25,6 +26,13 @@
   --color-border: var(--border);
   --color-border-control: var(--border-control);
   --color-border-strong: var(--border-strong);
+  --color-brand-stripe-1: var(--brand-stripe-1);
+  --color-brand-stripe-2: var(--brand-stripe-2);
+  --color-brand-stripe-3: var(--brand-stripe-3);
+  --color-brand-stripe-4: var(--brand-stripe-4);
+  --color-brand-stripe-5: var(--brand-stripe-5);
+  --color-brand-stripe-6: var(--brand-stripe-6);
+  --color-brand-stripe-7: var(--brand-stripe-7);
   --color-card: var(--card);
   --color-card-foreground: var(--card-foreground);
   --color-card-highlight: var(--card-highlight);
@@ -79,15 +87,27 @@
   --spacing-action-tile-icon: var(--size-action-tile-icon);
   --spacing-actionbar: var(--size-actionbar);
   --spacing-amount-field: var(--size-amount-field);
+  --spacing-aside: var(--size-aside);
+  --spacing-aside-narrow: var(--size-aside-narrow);
   --spacing-check: var(--size-check);
   --spacing-column: var(--size-column);
+  --spacing-content-entry: var(--size-content-entry);
+  --spacing-content-narrow: var(--size-content-narrow);
+  --spacing-content-wide: var(--size-content-wide);
   --spacing-control: var(--size-control);
   --spacing-control-md: var(--size-control-md);
   --spacing-control-sm: var(--size-control-sm);
+  --spacing-dialog: var(--size-dialog);
   --spacing-icon-lg: var(--size-icon-lg);
   --spacing-icon-md: var(--size-icon-md);
   --spacing-icon-sm: var(--size-icon-sm);
   --spacing-icon-xl: var(--size-icon-xl);
+  --spacing-inbox: var(--size-inbox);
+  --spacing-master: var(--size-master);
+  --spacing-master-narrow: var(--size-master-narrow);
+  --spacing-masthead: var(--size-masthead);
+  --spacing-masthead-phone: var(--size-masthead-phone);
+  --spacing-panel: var(--size-panel);
   --spacing-radio: var(--size-radio);
   --spacing-sidebar: var(--size-sidebar);
   --spacing-sidebar-collapsed: var(--size-sidebar-collapsed);
@@ -104,8 +124,10 @@
   --radius-control: var(--radius-control);
   --radius-panel: var(--radius-panel);
   --radius-pill: var(--radius-pill);
+  --font-grotesk: var(--font-family-grotesk);
   --font-mono: var(--font-family-mono);
   --font-sans: var(--font-family-sans);
+  --font-space-mono: var(--font-family-space-mono);
   --font-weight-medium: var(--font-weight-medium);
   --font-weight-regular: var(--font-weight-regular);
   --text-body: var(--font-size-body);

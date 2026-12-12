@@ -3,11 +3,19 @@
 /** Todas las variables CSS que trae el tema, en orden alfabético de su token. */
 export const variables = [
   "--breakpoint-desktop",
+  "--breakpoint-tablet",
   "--breakpoint-wide",
   "--background",
   "--border",
   "--border-control",
   "--border-strong",
+  "--brand-stripe-1",
+  "--brand-stripe-2",
+  "--brand-stripe-3",
+  "--brand-stripe-4",
+  "--brand-stripe-5",
+  "--brand-stripe-6",
+  "--brand-stripe-7",
   "--card",
   "--card-foreground",
   "--card-highlight",
@@ -47,8 +55,10 @@ export const variables = [
   "--focus-ring-offset",
   "--focus-ring-radius",
   "--focus-ring-width",
+  "--font-family-grotesk",
   "--font-family-mono",
   "--font-family-sans",
+  "--font-family-space-mono",
   "--font-size-body",
   "--font-size-card-title",
   "--font-size-card-title-wide",
@@ -73,6 +83,7 @@ export const variables = [
   "--leading-label",
   "--leading-lead",
   "--leading-small",
+  "--line-brand-stripe",
   "--line-primary-edge",
   "--line-radio",
   "--line-selected",
@@ -144,15 +155,27 @@ export const variables = [
   "--size-action-tile-icon",
   "--size-actionbar",
   "--size-amount-field",
+  "--size-aside",
+  "--size-aside-narrow",
   "--size-check",
   "--size-column",
+  "--size-content-entry",
+  "--size-content-narrow",
+  "--size-content-wide",
   "--size-control",
   "--size-control-md",
   "--size-control-sm",
+  "--size-dialog",
   "--size-icon-lg",
   "--size-icon-md",
   "--size-icon-sm",
   "--size-icon-xl",
+  "--size-inbox",
+  "--size-master",
+  "--size-master-narrow",
+  "--size-masthead",
+  "--size-masthead-phone",
+  "--size-panel",
   "--size-radio",
   "--size-sidebar",
   "--size-sidebar-collapsed",
@@ -209,6 +232,14 @@ export const escalasDeRadio = [
 ] as const;
 
 export type EscalaDeRadio = (typeof escalasDeRadio)[number];
+
+/** Los productos con su variante de letra: el valor de data-producto. El primero es el de fábrica. */
+export const productos = [
+  "sistema",
+  "talento",
+] as const;
+
+export type Producto = (typeof productos)[number];
 
 /** Lo único que cambia el color del negocio. Nunca los neutros, el texto, los
  * estados ni el anillo de foco (skill sistema-de-diseno, tema del negocio). */

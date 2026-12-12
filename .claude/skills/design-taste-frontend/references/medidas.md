@@ -116,9 +116,9 @@ el 3-dic-2026). Los tamaños valen con cualquier familia de la lista cerrada.
 | `font-size-label` | 13 px, peso 500, alto 1.4, espaciado +0.01em | rótulos y cabeceras de tabla; el mínimo | G base `.t-label` |
 | `font-size-small` | 14 px, alto 1.5 | tablas densas, notas, campos de filtro | G base `.t-small` |
 | `font-size-body` | 16 px, alto 1.55 | texto corrido, botones, campos | G base `body` |
-| `font-size-lead` | 18 px; 20 desde 1024 px | importes en listas | G base `--t-lead` |
-| `font-size-card` | 18 px; 20 desde 1024 px, peso 500, alto 1.3, espaciado -0.01em | título de tarjeta y acciones grandes | G base `.t-card` |
-| `font-size-h2` | 24 px; 28 desde 1024 px, alto 1.2 | título de bloque en la web | G base `--t-h3` |
+| `font-size-lead` | 18 px; 20 desde 980 px | importes en listas | G base `--t-lead` |
+| `font-size-card` | 18 px; 20 desde 980 px, peso 500, alto 1.3, espaciado -0.01em | título de tarjeta y acciones grandes | G base `.t-card` |
+| `font-size-h2` | 24 px; 28 desde 980 px, alto 1.2 | título de bloque en la web | G base `--t-h3` |
 | `font-size-h1` | de 30 a 48 px según el ancho, alto 1.1 | título de la pantalla en la web | G base `--t-h2`; ver nota |
 | `font-size-h1-phone` | 30 px, alto 1.1 | título de la pantalla en el teléfono | G móvil `h1` |
 | `font-size-h2-phone` | 16 px, peso 500, alto 1.4 | título de bloque en el teléfono | G móvil `h2` |

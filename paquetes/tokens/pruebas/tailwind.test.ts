@@ -154,7 +154,8 @@ describe("el tema de la web en Tailwind 4", () => {
   });
 
   it("los anchos son los de los tokens", async () => {
-    assert.include(await clases("desktop:p-4"), "@media (width >= 64rem)");
+    assert.include(await clases("tablet:p-4"), "@media (width >= 47.5rem)");
+    assert.include(await clases("desktop:p-4"), "@media (width >= 61.25rem)");
     assert.include(await clases("wide:p-4"), "@media (width >= 75rem)");
   });
 
