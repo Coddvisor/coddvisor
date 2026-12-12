@@ -1,9 +1,10 @@
 // El verificador de Turnstile: deja pasar solo una prueba que Cloudflare dice
-// que vale, resuelta en el dominio del panel y con la acción de la ruta; y las
-// páginas dan al widget las mismas acciones que exige el servicio.
+// que vale, resuelta en el dominio del panel y con la acción de la ruta. Que las
+// páginas dieran al widget las mismas acciones lo revisaba aquí hasta que las
+// pantallas de entrar se retiraron, el 11-dic-2026
+// (arquitectura/propuestas/retirar-la-entrada-vieja.md).
 
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
 import { describe, it } from "node:test";
 import { ACCIONES_DEL_CAPTCHA, crearVerificadorDeTurnstile } from "../proveedor/turnstile.ts";
 import { LIMITES_DEL_SERVICIO } from "../configuracion.ts";
@@ -58,15 +59,5 @@ describe("el verificador de Turnstile", () => {
     await assert.rejects(con(async () => await Promise.reject(sinRed)), conCodigo("turnstile_sin_respuesta", sinRed));
     const larga = "x".repeat(LIMITES_DEL_SERVICIO.largoMaximoDeLaRespuestaDelCaptcha + 1);
     await assert.rejects(con(async () => new Response(larga)), conCodigo("turnstile_sin_respuesta", "respuesta_demasiado_larga"));
-  });
-});
-
-describe("las acciones del widget en las páginas", () => {
-  it("cada página da a su widget la acción que exige el servicio", () => {
-    const paginas = [["index.html", ACCIONES_DEL_CAPTCHA.entrar], ["abrir-con-google.html", ACCIONES_DEL_CAPTCHA.abrirConGoogle]] as const;
-    for (const [pagina, esperada] of paginas) {
-      const html = readFileSync(new URL(`../../oficina/entrar/${pagina}`, import.meta.url), "utf8");
-      assert.ok(html.includes(`<div class="captcha" id="captcha" data-accion="${esperada}"></div>`), pagina);
-    }
   });
 });

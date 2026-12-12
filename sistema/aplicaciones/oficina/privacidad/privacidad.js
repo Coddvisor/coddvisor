@@ -5,9 +5,9 @@
 //   - la fecha de la versión (privacidad.version: AAAA-MM-DD, con «.2» si cambió
 //     más de una vez ese día), escrita por el formateador del idioma (EX-19);
 //   - el enlace del correo del equipo, que es el mismo texto que se lee;
-//   - «Volver»: si se llegó desde otra pantalla de Coddvisor, vuelve a ella, al
-//     mismo paso y con lo escrito, que esa pantalla guardó en la pestaña. Si no,
-//     lleva a entrar.
+//   - «Volver»: si se llegó desde otra pantalla de Coddvisor, vuelve a ella. Si
+//     no, lleva a la página de espera (pronto/), que es la portada del panel
+//     mientras se prepara la nueva entrada.
 
 import { arrancar, texto } from "../comun/oficina.js";
 

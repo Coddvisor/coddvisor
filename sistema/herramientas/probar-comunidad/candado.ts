@@ -1,4 +1,7 @@
-// El candado del modo de prueba: decide si puede arrancar. Falla cerrado.
+// El candado del modo de prueba: decide si puede arrancar. Falla cerrado. Lo
+// usa el modo de prueba de la comunidad (npm run probar:comunidad); hasta el
+// 11-dic-2026 lo usaba también el de entrar, que se retiró con sus pantallas
+// (arquitectura/propuestas/retirar-la-entrada-vieja.md).
 //
 // El modo de prueba no puede llegar a producción por tres lados:
 //   1. Su código no es del producto: vive en herramientas/ y usa las pruebas del
@@ -12,7 +15,7 @@
 import { err, ok, type Result } from "#nucleo";
 import { VARIABLES, type Entorno } from "#aplicaciones/servicio";
 
-/** La marca que tiene que traer la orden. La pone `npm run probar:entrar`. */
+/** La marca que tiene que traer la orden. La pone `npm run probar:comunidad`. */
 export const MARCA_DEL_MODO_DE_PRUEBA = "--solo-en-esta-computadora";
 
 /** Donde puede escuchar: solo esta computadora. */
@@ -31,7 +34,7 @@ export interface Arranque {
 export function revisarModoDePrueba(a: Arranque): Result<true, readonly string[]> {
   const faltas: string[] = [];
   const hay = (nombre: string): boolean => (a.entorno[nombre]?.trim() ?? "") !== "";
-  if (!a.argumentos.includes(MARCA_DEL_MODO_DE_PRUEBA)) faltas.push(`Falta la marca ${MARCA_DEL_MODO_DE_PRUEBA}. Arránquelo con: npm run probar:entrar`);
+  if (!a.argumentos.includes(MARCA_DEL_MODO_DE_PRUEBA)) faltas.push(`Falta la marca ${MARCA_DEL_MODO_DE_PRUEBA}. Arránquelo con: npm run probar:comunidad`);
   if (!ANFITRIONES_LOCALES.includes(a.anfitrion)) faltas.push(`Solo escucha en esta computadora (${ANFITRIONES_LOCALES.join(", ")}), no en ${a.anfitrion}.`);
   for (const nombre of Object.values(VARIABLES)) {
     if (hay(nombre)) faltas.push(`Este modo nunca usa llaves ni direcciones reales: quite ${nombre} del entorno.`);
