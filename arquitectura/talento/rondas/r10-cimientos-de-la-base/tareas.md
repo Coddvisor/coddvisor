@@ -141,8 +141,8 @@ solicitud, como hizo R9 con su solicitud 1.
 
 ## Solicitud 7: lo que RF-TAL ya dice, con su prueba (sin migración)
 
-- [ ] T27 Las pruebas de RF-TAL-21: el orden, la que no responde como el
-  negocio querría y la retirada. Cumple: RF-TAL-21. Hecho cuando: pasan.
+- [x] T27 Las pruebas de RF-TAL-21: el orden, la que no responde como el
+  negocio querría y la retirada. Cumple: RF-TAL-21. Hecho cuando: pasan. (hecha por FE, 2026-12-12)
 - [ ] T28 Las pruebas de RF-TAL-22: postular, conversar y aceptar sin plan ni
   pago, y el 409 del cupo lleno. Cumple: RF-TAL-22. Hecho cuando: pasan.
 - [ ] T29 La cobertura de RF-TAL-11, 13 y 14 en el informe por ola, y la guía
