@@ -24,8 +24,8 @@ ola.
   Hecho cuando: la prueba «con la pausa, los flujos salen saltados y el informe lo dice» pasa. (hecha por FA, 2026-12-12)
 - [x] T6 En `herramientas/equipo.json`, Maestro deja de ser obligatorio, y Java y Android entran como recomendados para quien trabaja en la app; `herramientas/LEEME.md` lo explica. Cumple: RNF-PRO-08.
   Hecho cuando: la prueba «nada de la app es obligatorio» pasa. (hecha por FA, 2026-12-12)
-- [ ] T7 En `turbo.json`, la tarea `flujos`, fuera de `pnpm verificar`, con sus variables de entorno y los archivos nuevos que escriben resultados. Necesita: T1, T2. Cumple: RNF-PRO-08.
-  Hecho cuando: la prueba de la configuración de Turbo comprueba que `pnpm verificar` no corre ninguna tarea `flujos`.
+- [x] T7 En `turbo.json`, la tarea `flujos`, fuera de `pnpm verificar`, con sus variables de entorno y los archivos nuevos que escriben resultados. Necesita: T1, T2. Cumple: RNF-PRO-08.
+  Hecho cuando: la prueba de la configuración de Turbo comprueba que `pnpm verificar` no corre ninguna tarea `flujos`. (hecha por FA, 2026-12-12)
 - [ ] T8 La regla de valores fijos frena un número de decimales escrito a mano (`toFixed(2)`, `maximumFractionDigits: 2`) fuera de las pruebas; `03-nada-fijo-en-el-codigo.md` y la constitución dicen que el monorepo ya tiene ese control. Cumple: PL-04.
   Hecho cuando: la prueba «toFixed(2) falla y los decimales de la moneda pasan» pasa.
 - [ ] T9 Las reglas de dependency-cruiser: una aplicación no importa un país, el formateador no importa un país, nadie fuera de su ruta usa la muestra, y la regla de las pantallas se extiende a `aplicaciones/movil/`. Cumple: FR-01.

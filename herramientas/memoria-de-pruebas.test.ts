@@ -21,6 +21,7 @@ import {
   usaElDirectorioDeTrabajo,
   usaGit,
 } from "./memoria-de-pruebas.ts";
+import { archivoDeFlujos as hojaDeMaestro } from "./flujos-corridos.ts";
 import { archivoDeResultados as hojaDeVitest } from "./pruebas-corridas.ts";
 import { archivoDeResultados as hojaDePlaywright } from "./reporter-playwright.ts";
 
@@ -316,6 +317,58 @@ describe("la memoria de Turbo", () => {
     const todos = archivos();
     const sobran = compartidos.filter((linea) => !todos.some((ruta) => cubre([linea], ruta)));
     assert.deepStrictEqual(sobran, []);
+  });
+});
+
+describe("RNF-PRO-08: la tarea flujos", () => {
+  const app = join(raiz, "aplicaciones", "movil");
+  const hoja = (archivo: string) => relative(app, archivo).split(sep).join("/");
+
+  it("RNF-PRO-08: «pnpm verificar» no corre ninguna tarea «flujos»", () => {
+    assert.isDefined(turbo.tasks.flujos, "turbo.json no tiene la tarea «flujos»");
+    const scripts = JSON.parse(leer("package.json")).scripts as Record<string, string>;
+    // Las tareas que corre cada verificación, y las que esas piden antes.
+    const pedidas = Object.entries(scripts)
+      .filter(([nombre]) => nombre.startsWith("verificar"))
+      .flatMap(([, orden]) =>
+        [...orden.matchAll(/turbo run ([\w:# -]+?)(?:&&|$)/g)].flatMap((m) =>
+          (m[1] ?? "").trim().split(/\s+/),
+        ),
+      );
+    const vistas = new Set<string>();
+    const pendientes = [...pedidas];
+    while (pendientes.length > 0) {
+      const tarea = (pendientes.pop() ?? "").replace(/^\^/, "");
+      if (vistas.has(tarea)) continue;
+      vistas.add(tarea);
+      const deTurbo = Object.entries(turbo.tasks).filter(
+        ([nombre]) => nombre === tarea || nombre.endsWith(`#${tarea}`),
+      );
+      for (const [, definicion] of deTurbo) pendientes.push(...(definicion.dependsOn ?? []));
+    }
+    assert.include([...vistas], "pruebas");
+    assert.notInclude([...vistas], "flujos");
+  });
+
+  it("RNF-PRO-08: guarda la hoja de Maestro con «flujos», y no con «pruebas» ni «e2e»", () => {
+    const deMaestro = hoja(hojaDeMaestro(app));
+    assert.isTrue(cubre(turbo.tasks.flujos?.outputs ?? [], deMaestro), deMaestro);
+    assert.isFalse(cubre(turbo.tasks.pruebas?.outputs ?? [], deMaestro), deMaestro);
+    assert.isFalse(cubre(turbo.tasks.e2e?.outputs ?? [], deMaestro), deMaestro);
+    // Y «flujos» no se lleva la hoja de jest-expo, que es de «pruebas».
+    assert.isFalse(cubre(turbo.tasks.flujos?.outputs ?? [], hoja(hojaDeVitest(app))));
+  });
+
+  it("RNF-PRO-08: los archivos que escriben resultados están en la huella de todas las tareas", () => {
+    for (const archivo of [
+      "herramientas/pruebas-corridas.ts",
+      "herramientas/reporter-playwright.ts",
+      "herramientas/reporter-jest.ts",
+      "herramientas/flujos-corridos.ts",
+      "herramientas/flujos-corridos.mjs",
+    ]) {
+      assert.isTrue(cubre(compartidos, archivo), archivo);
+    }
   });
 });
 

@@ -5,6 +5,9 @@
     "pnpm-workspace.yaml",
     "herramientas/pruebas-corridas.ts",
     "herramientas/reporter-playwright.ts",
+    "herramientas/reporter-jest.ts",
+    "herramientas/flujos-corridos.ts",
+    "herramientas/flujos-corridos.mjs",
     "herramientas/puerto-libre.ts",
     "marca/**"
   ],
@@ -15,11 +18,11 @@
     },
     "pruebas": {
       "dependsOn": ["^tipos", "^pruebas"],
-      "outputs": [".resultados/*.json", "!.resultados/*-e2e.json"]
+      "outputs": [".resultados/*.json", "!.resultados/*-e2e.json", "!.resultados/*-flujos.json"]
     },
     "@coddvisor/base#pruebas": {
       "dependsOn": ["^tipos", "^pruebas"],
-      "outputs": [".resultados/*.json", "!.resultados/*-e2e.json"],
+      "outputs": [".resultados/*.json", "!.resultados/*-e2e.json", "!.resultados/*-flujos.json"],
       "env": ["CANDADO_DE_MAIN"]
     },
     "@coddvisor/textos#pruebas": {
@@ -33,6 +36,10 @@
     "e2e": {
       "dependsOn": ["construir", "^pruebas"],
       "outputs": [".resultados/*-e2e.json"]
+    },
+    "flujos": {
+      "dependsOn": ["construir", "^pruebas"],
+      "outputs": [".resultados/*-flujos.json"]
     }
   }
 }
