@@ -2,7 +2,7 @@
 
 Autor: DR
 Fecha: 2026-12-12
-Cumple: RF-NEG-01, RNF-POR-01, RNF-SEG-01, RNF-SEG-02, RNF-SEG-05, RNF-SEG-06, RNF-PRI-04, RNF-DIS-03
+Cumple: RF-NEG-01, RNF-POR-01, RNF-SEG-01, RNF-SEG-02, RNF-SEG-06, RNF-PRI-04, RNF-DIS-03
 Aprobó: DR, 2026-12-12
 
 ## Para qué
@@ -74,10 +74,11 @@ Las preguntas de la brújula (20.1) que pesan aquí:
 - **RNF-POR-01:** la web abre en Chrome y Edge desde la computadora del local.
 - **RNF-SEG-01:** el servidor solo atiende lo que llega por app.coddvisor.com, y
   nada de un negocio queda guardado en el camino.
-- **RNF-SEG-02 y RNF-SEG-05:** ninguna llave en el repositorio, y ningún
-  asistente cambia la base real.
+- **RNF-SEG-02:** ninguna llave en el repositorio ni en el registro, y solo
+  publica lo que está en `main`.
 - **RNF-SEG-06 y RNF-PRI-04:** la base del sistema no es la del sitio, y vive en
-  São Paulo.
+  São Paulo. RNF-PRI-04 se acredita con su constancia, no con una prueba: aquí
+  solo se asegura que la publicación se niegue a otra región.
 - **RNF-DIS-03:** dice qué pasa si falla el servicio de páginas, el servidor o la
   base.
 
@@ -91,6 +92,8 @@ Las preguntas de la brújula (20.1) que pesan aquí:
 - **Una dirección de prueba para cada solicitud:** su propia función, si hace
   falta.
 - **La app del teléfono.**
+- **Que ningún asistente pueda cambiar la base real (RNF-SEG-05):** la llave de
+  solo lectura del conector la pone la ronda R9, en su paso A6.
 
 ## Terminado cuando
 
@@ -108,7 +111,8 @@ Encendida:
 - Una solicitud que cambia un texto de la entrada se ve publicada sin que nadie
   haga nada después de unirla.
 - El servidor rechaza a quien lo llama directo.
-- Cada código de «Cumple» tiene su prueba, que corrió y pasó.
+- Cada código de «Cumple» tiene su prueba, que corrió y pasó, salvo RNF-PRI-04,
+  que se acredita con su constancia.
 
 Antes de encenderla hacen falta cinco cosas. Las da un administrador, o dependen
 de otra ronda:
@@ -127,3 +131,8 @@ Ninguna.
 
 - ¿Por qué no va con «Entrar con Google»? Porque espera a la base real y la
   entrada no, y porque la construye otra sesión. DR, 2026-12-12.
+- ¿Por qué sale RNF-SEG-05, y RNF-PRI-04 no tiene prueba? El único caso de
+  RNF-SEG-05 es la llave de solo lectura del conector, que pone R9. RNF-PRI-04 se
+  acredita con una constancia, y una prueba que lo nombre hace fallar el informe
+  por ola. Lo escribió la sesión, 2026-12-12, por la revisión de las reglas del
+  proyecto.

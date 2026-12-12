@@ -409,14 +409,16 @@ valen los tiempos más cortos de los dos, porque una misma sesión abre ambos. A
 volver a entrar, la persona sigue donde estaba y no pierde lo que escribió. Si la
 computadora la usa otra persona, no ve nada de eso. Sin internet, la sesión no se
 cierra: espera a que vuelva la red, y nunca borra algo que falta subir
-(RNF-DIS-01). Los tiempos como datos son de la ola 0, y la pantalla del dueño, de
+(RNF-DIS-01). En la app del celular se sigue vendiendo; en la web, que sin red no
+guarda nada, la pantalla se tapa al vencer el tiempo. Los tiempos como datos son de la ola 0, y la pantalla del dueño, de
 la ola 1 (RF-REG-01). (Requerimiento nuevo del 12-dic-2026, a pedido de DR.)
 
 **De fábrica.** Dueño, encargado y contador: se cierra tras 12 horas sin uso, con
-un tope de 24 horas. Vendedor: tras 7 días sin uso, con un tope de 30 días. Es
+un tope de 24 horas. Vendedor o cajero: tras 7 días sin uso, con un tope de 30
+días. Es
 también lo más largo que se puede poner: el dueño solo lo acorta. Dueño, encargado
-y contador: 15 minutos, 30 minutos, 1 hora, 4 horas o 12 horas. Vendedor: 1 hora,
-1 día o 7 días.
+y contador: 15 minutos, 30 minutos, 1 hora, 4 horas o 12 horas. Vendedor o
+cajero: 1 hora, 1 día o 7 días.
 
 **Casos que cubre su prueba:**
 
@@ -437,8 +439,8 @@ y contador: 15 minutos, 30 minutos, 1 hora, 4 horas o 12 horas. Vendedor: 1 hora
   negocio no cambian.
 - Dado un pedido con un tiempo que no está en la lista, o mayor que el máximo de
   Coddvisor, entonces no se guarda y la base lo impide.
-- Dado una persona que es vendedora en un negocio y dueña de otro, cuando pasan 12
-  horas sin uso mientras atiende en el primero, entonces su sesión se cerró.
+- Dado una persona que es vendedora en un negocio y dueña de otro, cuando entra a
+  atender en el primero y pasan 12 horas sin uso, entonces su sesión se cerró.
 - Dado un encargado, un vendedor o un contador, cuando intenta cambiar los
   tiempos, entonces no puede.
 - Dado una persona que dejó un formulario a medias y cuya sesión se cerró, cuando
@@ -447,6 +449,9 @@ y contador: 15 minutos, 30 minutos, 1 hora, 4 horas o 12 horas. Vendedor: 1 hora
 - Dado un dueño que dejó un gasto a medias y cuya sesión se cerró sola, cuando
   su ayudante entra en esa misma computadora, entonces no ve el gasto ni la
   pantalla del dueño.
-- Dado un dueño que vende desde su celular sin señal, cuando pasan 12 horas sin
-  una venta, entonces sigue adentro y puede vender. La sesión se revisa cuando
-  vuelve la red.
+- Dado un dueño que vende desde la app de su celular sin señal, cuando pasan 12
+  horas sin una venta, entonces sigue adentro y puede vender. La sesión se revisa
+  cuando vuelve la red.
+- Dado un dueño en la web sin internet, cuando vence su tiempo sin uso, entonces
+  la pantalla se tapa, no se borra nada y la sesión se revisa cuando vuelve la
+  red.

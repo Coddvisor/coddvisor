@@ -43,7 +43,7 @@ carpeta y lo que aquí se enlaza.
 | **La función `gestion`.** El arranque del servidor del sistema en el motor de Supabase. El nombre de la función deja de estar fijo en `servir.ts`. Sus llaves llevan nombre propio (`GESTION_…`), porque en Supabase las llaves son de todo el proyecto y Talento vive en el mismo | `aplicaciones/servidor/src/edge/`, `vite.edge.config.ts`, `supabase/config.toml` | RF-NEG-01, RNF-SEG-02 |
 | **La puerta acepta el secreto que sigue.** Así se cambia sin que nadie reciba un error | `aplicaciones/servidor/src/puerta.ts` | RNF-SEG-01, RNF-SEG-02 |
 | **`GET /api/salud/base`.** Dice si el servidor llega a la base, sin decir nada más. Guarda su respuesta unos segundos en la memoria, para que nadie la use contra la base | `aplicaciones/servidor/src/app.ts` | RNF-DIS-03 |
-| **El flujo del servidor.** «Desplegar la gestión»: espera a las migraciones, revisa, empaqueta sin ninguna llave, publica y comprueba. Si falla, vuelve a publicar la versión anterior. A mano, genera el secreto que comparte con el Worker | `.github/workflows/desplegar-gestion.yml`, `herramientas/` | RF-NEG-01, RNF-SEG-02, RNF-SEG-05, RNF-PRI-04 |
+| **El flujo del servidor.** «Desplegar la gestión»: espera a las migraciones, revisa, empaqueta sin ninguna llave, publica y comprueba. Si falla, vuelve a publicar la versión anterior. A mano, genera el secreto que comparte con el Worker. Sin las llaves de su entorno, que llegan con R9, no publica, termina en gris y lo dice: el repartidor no queda frenado | `.github/workflows/desplegar-gestion.yml`, `herramientas/` | RF-NEG-01, RNF-SEG-02, RNF-SEG-06, RNF-PRI-04 |
 | **El flujo de la web.** «Desplegar el repartidor» suma un trabajo sin llaves que arma la web, espera al servidor, y publica en dos pasos: primero a nadie, y a todos si respondió bien | `.github/workflows/desplegar-repartidor.yml`, `sistema/herramientas/repartidor/` | RF-NEG-01, RNF-SEG-02 |
 | **El aviso al equipo.** Si una publicación falla, un comentario en la solicitud que la causó dice qué pasó, qué quedó en línea y qué hacer | Los dos flujos | RNF-DIS-03 |
 | **Las guías.** Encender, apagar, cambiar el secreto y volver atrás. Además, lo que cambia en las comprobaciones de «Desplegar el servicio» | `sistema/herramientas/repartidor/LEEME.md`, `aplicaciones/web/LEEME.md` | RNF-SEG-06 |
@@ -75,8 +75,12 @@ errores que pone el Worker.
   otra, las dueñas ven la versión rota.
 - Por comprobar en T2, porque la documentación no lo dice: que el encabezado sirva en
   un dominio propio y también para los archivos fijos, y que el reloj de la comunidad
-  siga con este modo de publicar (`wrangler triggers deploy`). Si algo de eso no
-  anda, se publica directo y se vuelve atrás sola.
+  siga con este modo de publicar (`wrangler triggers deploy`). Para saberlo, el Worker
+  dice qué versión respondió, solo cuando el pedido trae el encabezado, y la prueba
+  exige esa versión. Si responde otra, o algo de lo demás no anda, se publica directo
+  y se vuelve atrás sola.
+- Toda versión del Worker pasa por los dos pasos: también la que cambia el secreto
+  (T9) y la del modo «nuevo» de hoy.
 - Se rompe si: dos publicaciones corren a la vez. Todo lo que toca el Worker va en la
   misma fila (`concurrency: repartidor`).
 
@@ -131,8 +135,8 @@ errores que pone el Worker.
 ## Pruebas
 
 R es el Worker (`sistema/aplicaciones/repartidor/pruebas/`); H, las herramientas y los
-flujos; S, el servidor; M, el servidor en la imagen del motor de Supabase; E,
-encendida, en la dirección de verdad.
+flujos; S, el servidor; M, el servidor en la imagen del motor de Supabase; W, la web
+armada con el Worker, en el navegador; E, encendida, en la dirección de verdad.
 
 | Código | Caso | Dónde |
 |---|---|---|
@@ -140,20 +144,23 @@ encendida, en la dirección de verdad.
 | RF-NEG-01 | Encendida: `/`, `/entrar` y una página cualquiera reciben la web; `/pronto` lleva a la entrada; la comunidad no ve la web | R |
 | RF-NEG-01 | Entrar con el Google falso, del principio al fin, en la imagen del motor | M |
 | RF-NEG-01 | Un Google sin acceso lee su mensaje y no queda ninguna cuenta | E |
-| RNF-POR-01 | La web anda con la política de seguridad puesta, en Chrome y Edge | R, E |
+| RNF-POR-01 | Cada respuesta de la web lleva la política de seguridad, y la web armada anda con ella en Chrome y Edge | R, W, E |
 | RNF-SEG-01 | La función llamada directo responde 403, también con encabezados inventados | M, E |
 | RNF-SEG-01 | Nada de `/api` se guarda en el camino, y lo que manda la persona no reemplaza la IP, la región ni el secreto | R, E |
 | RNF-SEG-02 | Ningún flujo escribe una llave en el registro, y el trabajo que las tiene no instala | H |
 | RNF-SEG-02 | Cambiar el secreto: en cada paso, el Worker y la función se entienden | S, H |
-| RNF-SEG-05 | Ningún flujo publica fuera de `main` ni desde una solicitud | H |
-| RNF-SEG-06, RNF-PRI-04 | El armado se niega si la función es del proyecto del sitio o de la base vieja, o si la región no es la de São Paulo | H |
+| RNF-SEG-02 | Ningún flujo publica fuera de `main` ni desde una solicitud | H |
+| RNF-SEG-06 | El armado se niega si la función es del proyecto del sitio o de la base vieja, o si la región no es la de São Paulo. Los proyectos y la región se leen de la configuración, no del código | H |
+| RNF-PRI-04 | Se acredita con su constancia (el aviso y el trámite antes de la primera tienda), no con una prueba | Constancia |
 | RNF-DIS-03 | La función no responde, el freno corta, o la base no llega: cada uno con su mensaje | R, S |
 | RNF-DIS-03 | Una versión que falla con el 0 % no llega a nadie; una que falla después vuelve sola. Las dos dejan su comentario | H |
 
 ## Riesgos
 
-- **Dos publicaciones a la vez.** Una fila para todo lo que toca el Worker, y
-  `sigue-vigente.mjs` para no poner lo viejo encima de lo nuevo.
+- **Dos publicaciones a la vez.** Una fila para el trabajo que publica el Worker,
+  también el cambio de secreto, y `sigue-vigente.mjs` para no poner lo viejo encima
+  de lo nuevo, también al volver atrás. Esperar a la gestión queda fuera de la fila,
+  para que dos publicaciones no se frenen entre sí.
 - **La comunidad comparte el Worker.** Un error aquí la puede tumbar. Por eso la
   comprobación con el 0 % la incluye, y sus pruebas no se tocan.
 - **La función cae o Supabase no responde.** La entrada se ve igual, porque la sirve
