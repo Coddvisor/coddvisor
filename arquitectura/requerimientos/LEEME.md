@@ -165,7 +165,8 @@ cada carpeta los cuatro que escriben resultados: Vitest
   la misma corrida. La verificación de GitHub baja sus resultados (un
   `<carpeta>-flujos.json` por cada paquete con la tarea «flujos») a la carpeta
   que dice la variable `RESULTADOS_DE_FLUJOS`, fuera de los `.resultados/` que
-  vacía, y solo entonces el informe los espera: si falta uno, frena. Esos
+  vacía, y solo entonces el informe los espera: si falta uno, frena. La
+  variable solo vale en GitHub Actions: fuera de ahí, frena. Esos
   resultados vienen de esa corrida, o de una corrida de `main` con la misma
   huella de la tarea «flujos» cuando la app y lo que usa no cambiaron. Sin la
   variable (en su computadora, o si GitHub no los corrió), el informe no los
