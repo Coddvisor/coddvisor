@@ -686,7 +686,8 @@ export interface ComoVanLosFlujos {
 /**
  * Si el informe espera los flujos de la app: solo cuando GitHub los corrió
  * («resultados» es la carpeta donde la verificación los bajó) y no están en
- * pausa. La pausa (herramientas/flujos-en-pausa.json, leída de main) los deja
+ * pausa. Fuera de GitHub Actions la variable frena: ahí nadie bajó nada, y un
+ * archivo puesto a mano contaría. La pausa (herramientas/flujos-en-pausa.json, leída de main) los deja
  * saltados a la vista: no se esperan, sus requerimientos no cuentan, y el aviso
  * dice desde cuándo y por qué. Sin ningún paquete con la tarea «flujos», no
  * hay nada que decir.
@@ -696,8 +697,19 @@ export function comoVanLosFlujos(
   {
     resultados,
     pausa,
-  }: { readonly resultados: string | undefined; readonly pausa: PausaDeFlujos | null },
+    enGitHub,
+  }: {
+    readonly resultados: string | undefined;
+    readonly pausa: PausaDeFlujos | null;
+    /** Si corre en GitHub Actions: solo ahí la verificación baja los flujos. */
+    readonly enGitHub: boolean;
+  },
 ): ComoVanLosFlujos {
+  if (resultados !== undefined && !enGitHub) {
+    throw new Error(
+      "RESULTADOS_DE_FLUJOS solo vale en GitHub Actions, donde la verificación baja los resultados del trabajo «App en Android». Fuera de GitHub, los flujos no se cuentan: quite la variable.",
+    );
+  }
   if (flujosEsperados(paquetes, true).length === 0) return { esperados: [], aviso: null };
   if (pausa !== null) {
     return {

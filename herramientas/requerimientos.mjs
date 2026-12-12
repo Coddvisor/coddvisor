@@ -113,7 +113,17 @@ function pausaDeMain() {
   }
 }
 const deFlujos = process.env.RESULTADOS_DE_FLUJOS || undefined;
-const flujos = comoVanLosFlujos(paquetes, { resultados: deFlujos, pausa: pausaDeMain() });
+let flujos;
+try {
+  flujos = comoVanLosFlujos(paquetes, {
+    resultados: deFlujos,
+    pausa: pausaDeMain(),
+    enGitHub: process.env.GITHUB_ACTIONS === "true",
+  });
+} catch (error) {
+  console.error(`\n✗ ${error instanceof Error ? error.message : String(error)}\n`);
+  process.exit(1);
+}
 const esperados = [
   "raiz",
   ...paquetes.flatMap(({ carpeta, scripts }) => {
