@@ -10,8 +10,8 @@ la prueba que falla.
 
 - [x] T1 Las páginas de `tesoreria`, `contabilidad` y `terceros` en `arquitectura/modulos/`, y la fila de tesorería en 05 con «nucleo, identidad, terceros, contabilidad». Cumple: RF-CAJ-08, RF-CON-01, RNF-PRI-01.
   Hecho cuando: las tres páginas dicen sus tablas, su puerta y de quién dependen, y `pnpm verificar` pasa. (hecha por FE, 2026-12-12)
-- [ ] T2 La prueba de fronteras de la base: compara la tabla de 05 con quién ejecuta las puertas de cada esquema y con las claves foráneas entre esquemas. Necesita: T1. Cumple: RF-CON-01.
-  Hecho cuando: `fronteras-de-modulos.test.ts` frena un permiso o una clave foránea que 05 no deja, con un caso que lo demuestra.
+- [x] T2 La prueba de fronteras de la base: compara la tabla de 05 con quién ejecuta las puertas de cada esquema y con las claves foráneas entre esquemas. Necesita: T1. Cumple: RF-CON-01.
+  Hecho cuando: `fronteras-de-modulos.test.ts` frena un permiso o una clave foránea que 05 no deja, con un caso que lo demuestra. (hecha por FE, 2026-12-12)
 - [ ] T3 Las pruebas del libro contable, que fallan: «un asiento descuadrado no se confirma», «una línea no se edita ni se borra», «un hecho, un asiento», «un solo reverso» y «la aplicación no ejecuta contabilizar». Cumple: RF-CON-01, RNF-INT-01.
   Hecho cuando: las cinco fallan por lo que falta, no por un error de la prueba.
 - [ ] T4 La migración de la contabilidad básica: los dos libros, los tres catálogos por país con vigencia, el disparador que exige el cuadre y el reemplazo de `nucleo.rol_de_puertas`. Necesita: T3. Cumple: RF-CON-01, RNF-INT-03.
