@@ -308,9 +308,15 @@ create function configuracion.sembrar_modulos() returns boolean
   set search_path = ''
   as $$
 declare
-  v_tenant uuid := configuracion.trabar_modulos();
+  v_tenant uuid := nucleo.tenant_actual();
 begin
-  -- Todo o nada: con un solo módulo anotado, el negocio ya nació. Completar lo
+  -- Se llama cada vez que alguien entra al negocio: si ya tiene sus módulos, no
+  -- espera a quien los esté cambiando ni lo hace esperar.
+  if exists (select 1 from configuracion.modulo_del_negocio n where n.tenant_id = v_tenant) then
+    return false;
+  end if;
+  v_tenant := configuracion.trabar_modulos();
+  -- Otra vez, ya con el candado: pudo sembrarlos quien lo tenía. Todo o nada: con un solo módulo anotado, el negocio ya nació. Completar lo
   -- que falta le cambiaría a uno de antes lo que su plan trae desde después.
   if exists (select 1 from configuracion.modulo_del_negocio n where n.tenant_id = v_tenant) then
     return false;

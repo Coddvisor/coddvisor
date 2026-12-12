@@ -767,6 +767,12 @@ begin
   if identidad.membresia_vigente() is null then
     raise exception 'Sin una membresía vigente en el negocio' using errcode = 'CV090';
   end if;
+  -- Se llama cada vez que alguien entra al negocio: si ya tiene sus medios, no
+  -- espera a quien los esté cambiando.
+  select v.version into v_version from tesoreria.version_de_medios v where v.tenant_id = v_tenant;
+  if found then
+    return v_version;
+  end if;
   perform tesoreria.revisar_aislamiento();
   -- Dos siembras a la vez: la segunda espera aquí, y después no hace nada.
   insert into tesoreria.version_de_medios (tenant_id, id) values (v_tenant, nucleo.uuid_nuevo())
