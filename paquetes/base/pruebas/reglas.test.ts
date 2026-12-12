@@ -17,8 +17,54 @@ afterAll(async () => {
 const consultar = <T>(sql: string) => db.query<T>(sql).then((r) => r.rows);
 
 describe("HAB-05: el verificador de la base", () => {
-  it("la base recién migrada no rompe ninguna regla", async () => {
-    assert.deepStrictEqual(await revisarCatalogo(consultar), []);
+  it("BD-08: la base recién migrada rompe solo los 32 nombres de la decisión 11 de R10, que cambia T23", async () => {
+    const nombre = (c: string, que: string) => `${c}: ${que} (BD-08)`;
+    const siNo =
+      "es un sí o no y no empieza con es_, esta_, tiene_, permite_, requiere_, usa_ ni incluye_";
+    const fecha = "es una fecha y no empieza con fecha_ ni termina en _desde o _hasta";
+    const id = "es un identificador y no se llama id ni termina en _id o _por";
+    const noId = "termina en _id o _por y no es un identificador";
+    assert.sameMembers(await revisarCatalogo(consultar), [
+      ...[
+        "configuracion.modulo.se_puede_apagar",
+        "configuracion.modulo_de_fabrica.encendido",
+        "configuracion.modulo_del_negocio.encendido",
+        "configuracion.plan.de_fabrica",
+        "control.cuenta.correo_verificado",
+        "control.direccion_verificada.verificada",
+        "control.equipo_coddvisor.exige_segundo_paso",
+        "control.postulacion_vista.gasta_cupo",
+        "control.rol_del_equipo.ofrecible_por_pedido",
+        "control.verificacion_negocio.persona_natural",
+        "empleo.aviso.pide_experiencia",
+        "empleo.aviso_publicado.pide_experiencia",
+        "empleo.aviso_publicado.ruc_activo_y_habido",
+        "empleo.postulacion.cumple_la_edad",
+        "empleo.silencio.silenciada",
+        "identidad.membresia.principal",
+        "identidad.permiso_de_rol.solo_su_local",
+        "identidad.rol.lo_maneja_solo_el_principal",
+        "tesoreria.medio_de_cobro.da_vuelto",
+        "tesoreria.medio_de_cobro.pide_numero_de_operacion",
+        "tesoreria.medio_de_cobro.siempre_esta",
+        "tesoreria.medio_de_fabrica.da_vuelto",
+        "tesoreria.medio_de_fabrica.pide_numero_de_operacion",
+        "tesoreria.medio_de_fabrica.siempre_esta",
+      ].map((c) => nombre(c, siNo)),
+      ...[
+        "control.reportes_del_dia.dia",
+        "control.visita_por_hora.dia",
+        "empleo.publicacion_usada.mes",
+      ].map((c) => nombre(c, fecha)),
+      ...[
+        "control.pedido_de_acceso.pidio_cuenta",
+        "control.sesion.negocio_activo",
+        "identidad.invitacion.cuenta_que_acepto",
+      ].map((c) => nombre(c, id)),
+      ...["empleo.entrevista.cancelada_por", "empleo.origen_de_visita.se_reconoce_por"].map((c) =>
+        nombre(c, noId),
+      ),
+    ]);
   });
 
   it("una tabla bien hecha por un módulo tampoco", async () => {
