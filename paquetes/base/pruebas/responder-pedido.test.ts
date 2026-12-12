@@ -249,6 +249,105 @@ describe("RF-NEG-12: la persona responde a un pedido de acceso", () => {
     });
   });
 
+  it("RF-NEG-12: una app de códigos anotada y sin confirmar no se reemplaza al aceptar (CV112): antes se confirma con su código", async () => {
+    await conTransaccion(async () => {
+      const { persona, pedido } = await escena({ conApp: false });
+      await db.query(
+        "insert into control.segundo_paso (id, cuenta_id, secreto_cifrado, situacion) values (gen_random_uuid(), $1, 'secreto-original', 'pendiente')",
+        [persona.cuenta],
+      );
+      await abrirPersona(persona.cuenta);
+      assert.equal(
+        await responder(
+          crypto.randomUUID(),
+          pedido.id,
+          true,
+          persona.sesion,
+          "secreto-del-atacante",
+        ),
+        "CV112",
+      );
+      await db.exec("reset role");
+      const app = (
+        await db.query<{ secreto_cifrado: string; situacion: string }>(
+          "select secreto_cifrado, situacion from control.segundo_paso where cuenta_id = $1 and estado = 'activo'",
+          [persona.cuenta],
+        )
+      ).rows;
+      assert.deepEqual(app, [{ secreto_cifrado: "secreto-original", situacion: "pendiente" }]);
+      assert.equal((await del(pedido.id))?.situacion, "pendiente_persona");
+    });
+  });
+
+  it("RF-NEG-12: sin app, un secreto en blanco, con tabuladores o saltos de línea no se acepta (CV111)", async () => {
+    for (const secreto of ["", "   ", "\t", "\n", " \t\n "]) {
+      await conTransaccion(async () => {
+        const { persona, pedido } = await escena({ conApp: false });
+        await abrirPersona(persona.cuenta);
+        assert.equal(
+          await responder(crypto.randomUUID(), pedido.id, true, persona.sesion, secreto),
+          "CV111",
+          JSON.stringify(secreto),
+        );
+      });
+    }
+  });
+
+  it("RF-NEG-12: con la app bloqueada por códigos equivocados no se acepta (CV056), ni con un código dado antes", async () => {
+    await conTransaccion(async () => {
+      const { persona, pedido } = await escena({ conApp: true });
+      await db.query(
+        "update control.segundo_paso set bloqueado_hasta = now() + interval '10 minutes' where cuenta_id = $1",
+        [persona.cuenta],
+      );
+      await abrirPersona(persona.cuenta);
+      assert.equal(await responder(crypto.randomUUID(), pedido.id, true, persona.sesion), "CV056");
+    });
+  });
+
+  it("RF-NEG-12: la cuenta que dejó de estar activa no acepta (CV100); rechazar sí se puede", async () => {
+    await conTransaccion(async () => {
+      const { persona, pedido } = await escena();
+      await abrirPersona(persona.cuenta);
+      await db.exec("reset role");
+      await db.query("update control.cuenta set situacion = 'suspendida' where id = $1", [
+        persona.cuenta,
+      ]);
+      await comoRol(db, "coddvisor_app");
+      assert.equal(await responder(crypto.randomUUID(), pedido.id, true, persona.sesion), "CV100");
+      assert.equal(
+        await responderYLeer(crypto.randomUUID(), pedido.id, false, null),
+        "rechazado_persona",
+      );
+    });
+  });
+
+  it("RF-NEG-12: lo que pasó durante la espera de un candado se mide con la hora del reloj: acceso de origen terminado (CV101) y pedido vencido (CV109)", async () => {
+    await conTransaccion(async () => {
+      const { persona, pedido } = await escena();
+      // Pasa un rato desde que empezó la transacción, y el acceso de origen terminó hace un instante.
+      await db.exec("select pg_sleep(0.05)");
+      await db.query(
+        "update control.equipo_coddvisor set vigente_hasta = clock_timestamp() - interval '10 milliseconds' where cuenta_id = $1 and sistema = 'sistema'",
+        [persona.cuenta],
+      );
+      await abrirPersona(persona.cuenta);
+      assert.equal(await responder(crypto.randomUUID(), pedido.id, true, persona.sesion), "CV101");
+    });
+    await conTransaccion(async () => {
+      const { persona, pedido } = await escena();
+      await db.exec("select pg_sleep(0.05)");
+      await db.exec("alter table control.pedido_de_acceso disable trigger ciclo");
+      await db.query(
+        "update control.pedido_de_acceso set vence_en = clock_timestamp() - interval '10 milliseconds' where id = $1",
+        [pedido.id],
+      );
+      await db.exec("alter table control.pedido_de_acceso enable always trigger ciclo");
+      await abrirPersona(persona.cuenta);
+      assert.equal(await responder(crypto.randomUUID(), pedido.id, true, persona.sesion), "CV109");
+    });
+  });
+
   it("RF-NEG-12: solo responde la persona del pedido (CV107), y solo mientras espera su respuesta (CV108) y no ha vencido (CV109)", async () => {
     await conTransaccion(async () => {
       const { pedido } = await escena();

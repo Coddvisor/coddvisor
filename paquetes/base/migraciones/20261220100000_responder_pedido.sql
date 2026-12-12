@@ -21,7 +21,8 @@
 --     puerta, que no tiene permiso de bloqueo (BD-14): lo suple el candado de aviso por rol.
 --
 -- Errores (los mapea a texto T17): CV052 no es la persona con su cuenta abierta, CV051 op_id con otros
--- datos, CV088 falta el código de la sesión, CV101 ya no tiene su acceso en el origen, CV103 ya tiene
+-- datos, CV056 su app de códigos está bloqueada un rato, CV088 falta el código de la sesión, CV100 su
+-- cuenta ya no está activa, CV112 tiene una app anotada sin confirmar (hay que confirmarla con un código), CV101 ya no tiene su acceso en el origen, CV103 ya tiene
 -- acceso en el destino, CV107 el pedido no existe para esta persona, CV108 el pedido ya no espera su
 -- respuesta, CV109 venció, CV110 el rol ya no se da por pedido, CV111 falta anotar su app de códigos;
 -- 22004 falta un dato.
@@ -195,7 +196,8 @@ begin
   if v_pedido.situacion <> 'pendiente_persona' then
     raise exception 'El pedido ya no espera su respuesta' using errcode = 'CV108';
   end if;
-  if v_pedido.vence_en <= pg_catalog.now() then
+  -- Con la hora del reloj y no la del inicio de la transacción: la respuesta pudo esperar un candado.
+  if v_pedido.vence_en <= pg_catalog.clock_timestamp() then
     raise exception 'El pedido venció: hay que pedirlo de nuevo' using errcode = 'CV109';
   end if;
 
@@ -205,7 +207,16 @@ begin
       where id = p_pedido;
   else
     -- Lo que pudo cambiar desde que se pidió y se decidió.
-    if not identidad.es_del_equipo_en(v_cuenta, v_pedido.sistema_origen) then
+    if not exists (select 1 from control.cuenta c where c.id = v_cuenta and c.estado = 'activo' and c.situacion = 'activa') then
+      raise exception 'La cuenta de la persona ya no está activa' using errcode = 'CV100';
+    end if;
+    -- Su acceso en el origen, a la hora del reloj: pudo terminar mientras la respuesta esperaba un candado.
+    if not exists (select 1 from control.equipo_coddvisor e
+                   join control.sistema_del_equipo s on s.codigo = e.sistema
+                   where e.cuenta_id = v_cuenta and e.sistema = v_pedido.sistema_origen
+                     and e.estado = 'activo' and s.estado = 'activo'
+                     and e.vigente_desde <= pg_catalog.clock_timestamp()
+                     and (e.vigente_hasta is null or pg_catalog.clock_timestamp() < e.vigente_hasta)) then
       raise exception 'La persona ya no tiene su acceso en el sistema desde donde se pidió' using errcode = 'CV101';
     end if;
     if identidad.es_del_equipo_en(v_cuenta, v_pedido.sistema_destino) then
@@ -214,11 +225,17 @@ begin
     -- El segundo paso: con su app, el código de esta sesión; sin ella, la anota ahora.
     select * into v_app from identidad.mi_segundo_paso();
     if v_app.situacion = 'activo' then
+      if v_app.bloqueada then
+        raise exception 'La app de códigos está bloqueada un rato' using errcode = 'CV056';
+      end if;
       if not identidad.segundo_paso_vigente(p_sesion) then
         raise exception 'Falta el segundo paso de esta sesión' using errcode = 'CV088';
       end if;
+    elsif v_app.situacion = 'pendiente' then
+      -- Una app anotada y sin confirmar no se reemplaza al aceptar: antes se confirma con su código.
+      raise exception 'Confirme primero su app de códigos con un código' using errcode = 'CV112';
     else
-      if p_secreto_cifrado is null or pg_catalog.btrim(p_secreto_cifrado) = '' then
+      if p_secreto_cifrado is null or p_secreto_cifrado !~ '[^[:space:]]' then
         raise exception 'Para aceptar, anote primero su app de códigos' using errcode = 'CV111';
       end if;
       perform identidad.anotar_mi_segundo_paso(p_secreto_cifrado);
