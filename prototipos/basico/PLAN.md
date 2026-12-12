@@ -404,6 +404,10 @@ Todo lo que puede variar por país, rubro, plan o negocio, nunca en un módulo:
 | `D.regimenSimple` | Las categorías del Nuevo RUS con su tope, su cuota y su fecha, marcadas «Lo revisa un contador» |
 | `D.guiaRuc` | Los pasos y los requisitos para sacar el RUC, con su fecha |
 | `D.menu`, `D.listas`, `D.duenos` | El menú, con el permiso y la regla que pide cada fila y su nombre cuando la persona solo ve lo suyo; las pantallas que son tablas; y quién escribe cada colección, con la siembra a la vista |
+| `D.filasPorPagina` | Cuántas filas lleva una página, el mismo número en todas las tablas (EX-29). Ninguna pantalla escribe el suyo |
+| `D.tiposDeGasto` | Los tipos de lo que se paga, compra o gasto, cada uno con su nombre, su plural, su ícono y su tono. No es `D.categoriasGasto`, que dice en qué se gastó |
+| `D.tintes`, `D.tintesDeCategoria` | La lista cerrada de tintes, cada uno con su clase `.tinte--<nombre>` en la propuesta de tokens de `estilo.css`, y el tinte de cada categoría de fábrica |
+| `D.periodos` | Hoy, Semana, Mes, Todo y Fechas, en ese orden, cada uno con su `id`, su `nombre`, desde cuándo cuenta (`inicio`) y cómo se dice en una frase (`frase`, `fraseDe`); en Fechas, además, los nombres de Desde y Hasta y los textos de los calendarios. Ninguna pantalla escribe su lista ni su cuenta (EX-32). Cómo se dice un rango de días va en los datos del país (`D.paises`, `fecha.rango`) |
 | `D.zonaHoraria`, el inicio de la semana y la forma de la fecha | Del país |
 | `D.ejemplo` | La semilla y las respuestas del negocio de ejemplo |
 
@@ -416,7 +420,7 @@ Todo lo que puede variar por país, rubro, plan o negocio, nunca en un módulo:
 | Lo encendido | `C.regla('id')`: la que rige hoy, o la que regía en un momento (`C.regla('id', ms)`). Ninguna pantalla nombra a otra: cada fila de `D.menu` dice la regla y el permiso que pide, y el menú la muestra o la esconde con esos datos |
 | La caja, para todos | `C.turnoAbierto()`, `C.ventasDelTurno(id)`, `C.reversosDelTurno(id)`, `C.pagosDelTurno(id)`, `C.gastosDelTurno(id)` (gastos y compras), `C.esperadoEnCaja(id)`: el fondo, más lo cobrado que cae en la caja (ventas, pagos de lo fiado y diferencias de los cambios), menos lo devuelto, lo gastado y lo comprado desde la caja, más las entradas y menos las salidas |
 | Las ventas, para todos | `C.reversosDe(idVenta)`, `C.anulada(idVenta)`, `C.saldoDe(idVenta)`, `C.leDeben()`: los clientes con saldo y cuánto. `C.porResolver()`: el fiado vencido y las ventas sin stock |
-| Gastos y compras, para todos | `C.anuladoGasto(id)`: si tiene una anulación activa |
+| Gastos y compras, para todos | `C.anuladoGasto(id)`: si tiene una anulación activa. `C.tipoDeGasto(id)`: su tipo, de `D.tiposDeGasto`, con el que Gastos y compras, Reportes y la Caja lo nombran y lo dibujan |
 | Lo que vende, para todos | `C.costoVigente(producto, variante)`: el último costo anotado, en `costos` o en una compra. `C.costoDeLinea(venta, linea)`: el congelado o, si no tenía, el que la completó. `C.stock(producto, variante)`: el último conteo más lo comprado y menos lo vendido después, con los reversos; `null` si no se contó desde que se encendió |
 | Las cifras, para todos | `C.cobrado(desde, hasta, persona)`, por medio de cobro. `C.quedo(dia, persona)`: lo que le quedó por medio de cobro y lo que quedó por cobrar (RF-REP-07). `C.ganancia(desde, hasta)`: la cifra y cuántas prendas no tienen costo (RF-REP-06, RF-REP-09). Las usan el inicio, Reportes y el cierre de la caja |
 | Plan y régimen | `C.tiene('funcion')`, `C.negocio()` |
@@ -426,6 +430,13 @@ Todo lo que puede variar por país, rubro, plan o negocio, nunca en un módulo:
 | Fechas | `C.ahora()`, `C.inicioDelDia(ms)`, `C.inicioDeSemana(ms)`, `C.inicioDelMes(ms)`, con la zona horaria (`D.zonaHoraria`), el día en que empieza la semana y la forma de la fecha del país, que están en `datos.js`. El día se cuenta con `Intl.DateTimeFormat(…, { timeZone })`, nunca con `setHours`, `getDate()` ni restando 86 400 000 ms. Los datos de ejemplo arman cada momento con `C.haceDias(n, 'hh:mm')`, a esa hora del país |
 | Pantallas | `C.ruta(id, { titulo, dibujar })`, `C.ir('#ruta')`, `C.alCambiar(fn)`. El menú es un dato (`D.menu`): `nucleo.js` lo dibuja y muestra cada fila según la regla y el permiso que ella misma declara; los módulos solo registran sus rutas |
 | Piezas de pantalla | `C.modal(...)`, `C.confirmar(...)`, `C.avisar(texto)`, `C.vacio(...)`, `C.icono(nombre)`, `C.cifra(...)`, `C.avance(texto, parte, total)` (la meta y el medidor: el texto primero y la barra después, EX-21), `C.pestanas(grupo, opciones, elegida)`, `C.pildoras(...)`, `C.barras(...)`, `C.interruptor(...)` (Ajustes) y `C.tabla({ nombre, columnas, filas, pie, vacio })`, la única forma de dibujar una lista de registros (EX-29) |
+| Tablas largas | `C.paginas(total, pagina, { uno, varios })`: la barra de páginas al pie de una tabla («51 a 100 de 1,480 ventas», «Anterior» y «Siguiente»); da la página, `desde`, `hasta` y su HTML, que se pasa a `C.tabla(..., { paginas })`. `D.filasPorPagina` (en `datos.js`): cuántas filas lleva una página, el mismo número en todas las tablas; ninguna pantalla escribe el suyo. Una tabla con páginas no lleva fila de total (EX-29) |
+| Lo cobrado por medio | `C.tablaPorMedio(filas, opciones)`: «Cómo le pagaron», una tabla plegable con una fila por medio usado, con su ícono, en cuántas ventas y cuánto. Es la misma pieza en el Historial y en la Caja, así las cifras de arriba no crecen con los medios (EX-23) |
+| Color de las categorías | `C.tinteDeCategoria(nombre)`: el tinte del cuadro de un producto, de `D.tintesDeCategoria`, o `null` si su categoría no tiene, y el cuadro va en gris |
+| El rango de un período | `C.rangoDelPeriodo(id, fechas)` → `{ desde, hasta }` en ms, con `hasta` excluido, en días enteros de la zona del país: Hoy, Semana y Mes, de su inicio a las 00:00 de mañana; Todo, de `-Infinity` a `Infinity`; Fechas, de las 00:00 de Desde a las 00:00 del día después de Hasta. `fechas` es `{ desde, hasta }` en `AAAA-MM-DD`, el texto de los campos; si no vale, da `null`. Un registro cuenta si `desde <= fecha < hasta` |
+| Los días de Fechas | `C.fechasDelPeriodo(id)` → `{ desde, hasta }` en `AAAA-MM-DD`: los días con que empiezan Desde y Hasta al elegir Fechas después de ese período. Hoy, de hoy a hoy; Semana, del primer día de la semana a hoy; Mes y Todo, del día 1 a hoy |
+| El período en una frase | `C.frasesDelPeriodo(id, fechas, forma)` → «hoy», «esta semana», «este mes»; Todo, `null`; Fechas, con las fechas de `C.fecha` (EX-19): «del 01/12/2026 al 08/12/2026», «del 01/12/2026 a hoy», «el 05/12/2026», «hoy» o «ayer». Con `forma` `'de'`, para ir después de un nombre: «de esta semana», «del 05/12/2026». La pantalla la pone donde decía «esta semana» o «de esta semana» |
+| Elegir el período | `C.elegirPeriodo({ nombre, ids, elegido, fechas, etiqueta })` → HTML: las píldoras de los períodos que pide la pantalla (`C.pildoras`, a todo el ancho y en una fila en el celular, `.pildoras--una-fila`; con cinco, en el celular cada una mide su nombre más una parte igual del resto y la elegida se rellena en su lugar, porque cinco partes iguales no dejan aire a «Semana» ni a «Fechas») y, con Fechas, un solo campo debajo (`[data-periodo-abrir]`, un botón con forma de campo, de 48 px) que dice el rango en cifras, «01/12/2026 - 11/12/2026», también hoy, como todo campo de fecha (EX-19). En la computadora, el campo va a la derecha de las píldoras; en la tableta y el celular, debajo. Al tocarlo se abren a la vez los dos calendarios de la base, Desde y Hasta (`[data-calendario]`), flotando sobre lo de abajo sin moverlo, con días de 36 px: lado a lado en la computadora; en el celular y la tableta, uno solo, con las píldoras Desde y Hasta arriba (`[data-periodo-lados]`), que pasa solo a Hasta después de elegir Desde. Cada uno en el mes de su día, con los días después de hoy apagados. Elegir Desde después de Hasta lleva Hasta a ese día, y al revés: el rango nunca queda al revés y no hay errores que decir. Se cierran con «Listo», Escape o al tocar fuera. Los títulos y los textos de los calendarios están en `D.periodos`, y la forma del campo, en `D.paises` (`fecha.rango.campo`). Pedido de la persona del 11-dic-2026: «Lo de las fechas solo debe ser un input» y «al presionar sobre ese único input debe abrirme los 2 al mismo tiempo». Al cambiar el período o un día, dispara en su contenedor el evento `periodo`, que burbujea, con `detail: { nombre, id, fechas }` (`fechas`, `null` si no es Fechas). La pantalla escucha `periodo` y nada más, guarda `id` y `fechas` en su vista y vuelve a la página 1 |
 | Formato | `C.soles(centimos)`, `C.aCentimos(texto)`, `C.fecha(ms)`: «Hoy», «Ayer» o 08/12/2026, solo en tablas y fichas (EX-19). `C.fechaCompleta(ms)`: siempre 08/12/2026, para los campos y las frases con fecha, que tienen una clave para hoy y otra para los demás días. `C.hora(ms)`, `C.esc(texto)`. Ninguna pantalla arma una fecha por su cuenta |
 
 (Cambio del 11-dic-2026: entran `C.persona`, `C.puede`, `C.regla` con su
@@ -433,7 +444,10 @@ momento, `C.pagosDelTurno`, `C.reversosDe` en lugar de `C.reversoDe`,
 `C.anulada`, `C.saldoDe`, `C.leDeben`, `C.porResolver`, `C.anuladoGasto`,
 `C.costoVigente`, `C.costoDeLinea`, `C.stock`, `C.sembrar`,
 `C.cobrado`, `C.quedo`, `C.ganancia`, `C.porcentaje`, `C.repartir`,
-`C.enLinea`, `C.avance` y `C.interruptor`.)
+`C.enLinea`, `C.avance` y `C.interruptor`. El mismo día, al revisar la
+maqueta, entran `C.paginas`, `C.tablaPorMedio`, `C.tipoDeGasto`,
+`C.tinteDeCategoria`, `C.rangoDelPeriodo`, `C.fechasDelPeriodo`,
+`C.frasesDelPeriodo` y `C.elegirPeriodo`.)
 
 **Las tablas** (EX-29). Las ventas, lo que le deben, los gastos, los que se
 repiten, las compras, los productos, los movimientos de la caja, las líneas
@@ -454,15 +468,17 @@ que está encendido: con la caja apagada, `#caja` no se abre.
   `C.soles`) y la alineación: `importe` y `cantidad` van a la derecha, y su
   encabezado también. Ninguna pantalla pasa un valor ya formateado ni HTML.
   Una `fecha` va en un `<time datetime="AAAA-MM-DD">` y lleva su hora debajo,
-  en la misma celda. Como mucho cinco columnas: lo demás se ve al abrir el
-  registro.
+  en la misma celda. Como mucho seis columnas: lo demás se ve al abrir el
+  registro. (Cambio del 11-dic-2026: antes, cinco. El Historial suma la
+  columna Estado, para que lo anulado se note, EX-29.)
 - `filas`: `[{ id, abre, valores, anulada }]`. `abre` es la ruta del
   registro, o `null`, y entonces la fila no se toca (los movimientos de la
   caja no tienen pantalla propia). Una fila anulada sigue en la tabla con su
   estado «Anulada», con ícono y texto, y no suma. Una venta con devolución o
   cambio dice «Con devolución» o «Con cambio» y suma lo que quedó.
 - `pie`: el total de cada columna de importes, de todas las filas que pasan
-  el filtro, con «Total» en su primera celda.
+  el filtro, con «Total» en su primera celda. Solo en una tabla sin páginas:
+  con páginas, el total va arriba, en su cifra (EX-29).
 - `vacio`: lo que dice `C.vacio` si no hay filas (EX-14).
 - De la más reciente a la más vieja, con `D.filasPorPagina` filas por página
   y Anterior y Siguiente.
@@ -488,7 +504,8 @@ columnas, ni sus medidas, que no son las de los tokens.
 
 Las clases de `estilo.css` (botones, campos, tarjetas, filas, pestañas,
 interruptores, avisos, cifras, barras de avance) son el catálogo: **un
-componente, un diseño**. Ninguna pantalla escribe un color, un tamaño ni una
+componente, un diseño**. `.oculto` es lo que lee el lector de pantalla y no se
+ve ni ocupa lugar; ninguna pantalla repite su receta. Ninguna pantalla escribe un color, un tamaño ni una
 sombra; todo sale de `paquetes/tokens/generado/variables.css`. Si falta una
 pieza, se pide al contrato, no se dibuja en el módulo. Los textos siguen la
 skill `textos`: de usted, en palabras de dueña, sin jerga y sin el punto
@@ -740,3 +757,226 @@ archivo.
 - `pdv.js`: qué dice el aviso del límite de saldo a un ayudante que no puede
   ver lo que le deben. Se propone «Este cliente pasa su límite», sin el
   saldo.
+
+Lo que sigue es de la **versión aparte de la persona A**, del 11-dic-2026, que
+trae todas las pantallas. Está hecha sobre el contrato del 10-dic-2026: una
+bodega de ejemplo, la caja prendida de fábrica, una sola persona y seis
+pantallas. Todavía no sigue lo que este plan pide desde el 11-dic-2026.
+
+### El Punto de venta (`pdv.js`)
+
+Cada una es una Propuesta de la maqueta, con su prueba en
+`pruebas/pdv.prueba.js` (el número es el de `PRUEBAS-A.md`).
+
+- **Los cinco valores de `D.puntoDeVenta`** (`datos.js`), que vivían escritos
+  en `pdv.js` hasta la revisión del 11-dic-2026 (prueba 75):
+  - «Lo que más vende» cuenta los últimos **30 días** y muestra hasta **12**
+    productos (prueba 39).
+  - La lista muestra hasta **40** productos; con más, dice cuántos hay y pide
+    escribir (prueba 48).
+  - El cobro en efectivo propone lo justo y **3** montos redondos, juntados
+    con hasta **3** billetes iguales (prueba 40).
+- **Cuántos toques:** una venta simple toma tres, con la caja apagada y con la
+  caja abierta (pruebas 33 y 34).
+- **El lector, Enter y Enter:** con el buscador vacío, Enter abre el cobro con
+  el cursor en lo recibido y Enter lo confirma; un Enter sostenido o sobre el
+  medio de pago no cobra (pruebas 44, 70 y 71).
+- **Si la caja se cierra con una venta armada,** la venta sigue intacta, el
+  cobro lleva a `#caja` y se cobra al abrir otra (prueba 38).
+- **Lo que se toca dos veces:** un doble toque en «Cobrar» o en «Confirmar
+  cobro» cuenta como uno, y el segundo no llega a lo que queda debajo (pruebas
+  28, 72 y 73).
+- **Deshacer:** quitar una línea y descartar la venta no preguntan y se
+  deshacen; «Deshacer» no cruza de una venta cobrada a otra (pruebas 51b y
+  74).
+- **Lo recibido:** se acepta en cualquier formato; con dos medios va dentro
+  del pago en efectivo (pruebas 24 y 79). ¿Redondear el efectivo cuando el
+  total termina en 5 céntimos, que casi no circulan? Ningún requerimiento lo
+  pide todavía.
+- **Cómo se ve:** los productos en cuadros con el tinte de su categoría,
+  «Lo que más vende» primero, los medios en píldoras de 48 (hasta seis; con
+  más, una lista), el cobro en un panel o una hoja, la venta cobrada con una
+  sola cifra (el vuelto) y «Pagar con dos medios» como enlace (pruebas 39,
+  41, 47, 48, 51c, 53, 64, 65 y 69).
+- **En el celular:** la barra con «La venta» y «Cobrar» siempre sobre el
+  menú, también vacía; tocar un producto no mueve la lista; la venta cobrada
+  tapa solo su título, el vuelto y «Nueva venta» (pruebas 43, 49, 51f y 59).
+- **Avisos:** un número que no es un código y está en varios nombres no dice
+  que no hay ninguno; un producto que se desactiva sale de la venta armada
+  con un aviso (pruebas 76 y 77).
+
+### Reportes (`reportes.js`)
+
+Decidido por la persona A el 11-dic-2026 («Sí, aplícalas»), con sus pruebas
+en `pruebas/reportes.prueba.js` (el número es el de `PRUEBAS-A.md`):
+
+- **Lo cobrado explica la diferencia con el Historial.** Reportes resta lo
+  anulado el día en que se anula (RF-REP-01) y el Historial no cuenta la
+  venta anulada. Si en el período se anularon ventas de antes, la cifra lleva
+  la nota «Restó S/ 20.00 de ventas de antes.», con su monto, siempre que
+  pase: en negativo y en positivo, un solo texto para los dos (antes, solo en
+  negativo y «Devolvió S/ 20.00 de ventas de antes.»). Esa nota va en lugar
+  de la comparación, porque la cifra lleva un solo renglón: la nota explica
+  por qué no coincide con el Historial, que sin ella parece un error, y el
+  porcentaje mezclaría lo vendido en el período con lo devuelto de otro.
+  Entra en un renglón a 1280 y a 375, con caja y sin ella (prueba 66).
+- **La nota de la ganancia completa** dice «Cobrado sin el costo.». Se
+  aprobó «Lo cobrado menos lo que costó.» si entraba en un renglón a 375, y
+  si no, el texto más cercano que entre: ahí la nota tiene 139 px, esa frase
+  mide 202, «Cobrado menos lo que costó.» 185 y «Cobrado menos costo.» 143;
+  «Cobrado sin el costo.», 134 (prueba 36b). Antes, «Venta menos costo.».
+- **Sin ventas en el período y con la caja abierta,** Ventas muestra igual
+  «Debe haber en la caja», que no depende de las ventas. El mensaje
+  «Todavía no hay ventas…» sigue primero; con la caja cerrada no hay cifras
+  (pruebas 69 y 70).
+- **La etiqueta «Incompleta» sigue dentro de la cifra de la ganancia,** junto
+  al monto, porque avisa sobre esa misma cifra (prueba 36).
+
+Hecho el 11-dic-2026 por la tarde, a pedido de la persona, con sus pruebas:
+
+- **Lo más vendido sin la columna «Parte».** «En lo más vendido me causa
+  confusión la columna "parte"». La tabla va por unidades y la parte era de
+  lo cobrado; con 40 productos iba del 0 % al 6 %; y repetía «Lo cobrado»
+  (EX-31). Quedan Producto, Unidades, Ganancia aproximada y Lo cobrado, a
+  1280 y a 375. Por categoría la sigue llevando: son pocas filas y se lee
+  (pruebas 57 y 71).
+- **El período «Fechas», con Desde y Hasta.** «También debe existir uno
+  personalizado donde aparecen 2 calendarios, uno desde y otro hasta».
+  Reportes usa los períodos de la base, Hoy, Semana, Mes y Fechas, sin Todo,
+  y las tres pestañas cuentan el rango elegido (prueba 72). Lo elegido sigue
+  al cambiar de pestaña y al volver (76). Con Fechas, la cifra se compara
+  con la misma cantidad de días justo antes: «12 % más que los 5 días
+  antes», en un renglón a 375, y el lector de pantalla oye cuáles (73). Si
+  el rango llega a hoy, los días de antes se cortan a la misma hora (74). Las
+  barras siguen siendo los últimos siete días con cualquier período, como
+  pide RF-REP-04 (75).
+
+Propuesto el mismo día, para decidir:
+
+- **«No hay ventas» para días que ya pasaron.** «Todavía no hay ventas»
+  promete que puede cambiar. Con Fechas que no llegan a hoy, Ventas y Lo más
+  vendido dicen «No hay ventas del 07/12/2026 al 08/12/2026», como el
+  Historial (prueba 77).
+- **Por día, solo con más de un día.** Con un período de un solo día, como
+  Fechas de un día o Semana un lunes, la tabla por día tendría una fila igual
+  a la cifra (EX-31): no sale. Antes no salía solo con Hoy (prueba 48).
+
+### El menú de abajo del celular (`nucleo.js`, `estilo.css`)
+
+- Cada lugar lleva el nombre de su fila (EX-22) en dos renglones de letra de
+  13 px, y la barra mide unos 69 px; la del ERP mide 63 porque sus nombres son
+  de una palabra. Llegar a 63 pide nombres más cortos para las pantallas
+  («Vender», «Ventas», «Gastos»), que cambiarían también su título y su fila
+  del menú: es una decisión de nombres, no de la barra.
+- **Decidido por la persona A el 11-dic-2026** («Sí, aplícalas»): el menú de
+  abajo queda con los nombres de hoy, porque coinciden con el título de cada
+  pantalla (EX-22). La barra sigue en unos 69 px.
+
+### La Caja (`caja.js`)
+
+Cada una es una Propuesta de la maqueta, con su prueba en
+`pruebas/caja.prueba.js` (entre comillas, el comienzo de su nombre).
+
+- **El fondo que se sugiere:** el de la última caja; sin cajas anteriores, el
+  campo empieza vacío y pide el monto. Por qué: el fondo suele repetirse de un
+  día a otro, y sin cajas el programa no inventa un monto. La otra salida es
+  un fondo de fábrica como regla del negocio, en Ajustes. Prueba: «el fondo
+  que se sugiere es el de la última caja».
+- **El tono de las flechas** de La cuenta de la caja: verde lo que entra y
+  amarillo lo que sale, con su signo al lado, como los mosaicos de toda la
+  maqueta. Por qué: restar no es un error, y el rojo queda para lo que sí lo
+  es (EX-18). Prueba: «en La cuenta de la caja, la flecha de lo que entra».
+- **La dirección de antes, `#caja/<caja>`:** abre el cierre de esa caja en su
+  dirección nueva, `#caja/anteriores/<caja>`. Por qué se queda: son pocas
+  líneas y sirve para los enlaces guardados y las capturas de las revisiones;
+  ninguna pantalla la arma ya. Si al terminar la maqueta nadie la usa, se
+  quita con su prueba. Prueba: «la dirección de antes».
+- **Lo contado no se pierde:** si la ventana del cierre se cierra sin querer
+  (un toque fuera de ella, Escape), al volver a abrirla sigue escrito; se
+  olvida al cerrar la caja. Por qué: la base cierra cualquier ventana al tocar
+  el fondo, y en el cierre es donde más cuesta. La otra salida, que la base
+  deje ventanas que no se cierran al tocar el fondo, es de `nucleo.js`.
+  Prueba: «si la ventana del cierre se cierra sin querer».
+- **Guardar lo que debía haber al cerrar** (sin hacer todavía): hoy el cierre
+  de una caja anterior vuelve a calcular lo esperado con los datos de hoy, y
+  Cajas anteriores lo calcula fila por fila leyendo todas las ventas. Que el
+  turno guarde al cerrarse lo que debía haber, por medio, deja fijo el cierre
+  (RF-CAJ-04) y la lista cuesta lo mismo con un año de ventas. Pide un campo
+  nuevo en «turnos» y un acuerdo en el contrato. Sin prueba todavía.
+
+Decidido en la revisión independiente del 11-dic-2026 (parte 3):
+
+- **Contar primero, sin ver lo esperado:** se quitó. RF-CAJ-04 lo pide para
+  el cajero que no es encargado; en el Básico hay una sola persona, la dueña
+  (decisión 7), y «Debe haber en la caja» ya está al pie de La cuenta de la
+  caja, a un toque. El cierre muestra lo que debe haber desde la primera
+  ventana y, con dos medios en la caja, lo de cada uno junto a su campo.
+  Cuando haya roles, la primera ventana y el pie siguen la regla de RF-CAJ-04
+  por rol. Prueba: «al cerrar, la dueña ve lo que debe haber».
+- **Por decidir: el cierre en una sola ventana.** La revisión propone una sola,
+  con la diferencia en vivo. Quedan dos, contar y ver la cuenta, porque cerrar
+  no se deshace y la segunda muestra la diferencia, pide qué pasó y deja
+  contar de nuevo; además el recorrido de `pruebas/pdv.prueba.js` cierra con
+  «Ver la cuenta». Se decide con la fundadora al recorrer la maqueta.
+  La persona A decidió el 11-dic-2026 («Sí, aplícalas») que sigan las dos
+  ventanas: primero se cuenta y después se ve la cuenta. **Pregunta para la
+  fundadora:** ¿lo quiere en una sola ventana?
+
+Las cinco decisiones que quedaron abiertas al rehacer la Caja, con el juicio
+de esa revisión y lo que se hizo:
+
+- **(a) La fila de las ventas, bruta, y cada devolución en su fila:** sí. Es
+  la única forma de que una caja cerrada no cambie cuando después se anula una
+  de sus ventas. Además, lo cobrado en una caja ya no resta lo devuelto de una
+  venta de otra caja (`C.esperadoEnCaja`).
+- **(b) «Ventas en la caja»:** cambiado por los medios de la caja en que se
+  cobró, desde los datos («Ventas en Efectivo»), con «2 ventas, 1 anulada»
+  debajo.
+- **(c) El cierre de una caja anterior con la misma tabla:** sí. La fecha va
+  una vez, en el título, y la tabla ya no se aplasta en la ventana.
+- **(d) `#caja/<caja>`:** se queda, como Propuesta (arriba).
+- **(e) La página de Cajas anteriores se conserva al abrir y cerrar un
+  cierre:** sí, como está. El primer «Atrás» después de cerrar un cierre
+  vuelve a la caja.
+
+Y dos que no son de `caja.js`:
+
+- **La movilidad, ¿salida o gasto?** «Movilidad» se ofrece como motivo de
+  salida (`D.motivosCaja`, en `datos.js`) en la ventana que dice que una
+  salida no es un gasto, y es también una categoría de gasto. Como salida no
+  cuenta en Reportes. RF-CAJ-03 la pone de ejemplo de salida: la duda es del
+  requerimiento. Hay que elegir un camino y quitarla de una de las dos listas.
+- **«Otro» se reconoce por su texto** al tocarlo entre los motivos: pide una
+  marca en `D.motivosCaja` (`datos.js`) para no comparar palabras.
+
+### Gastos y compras (`gastos.js`)
+
+Cada una es una Propuesta de la maqueta, con su prueba en
+`pruebas/gastos.prueba.js` (entre comillas, el comienzo de su nombre).
+
+- **Los períodos son los de la base** (pedido de la persona del 11-dic-2026,
+  «también debe existir uno personalizado donde aparecen 2 calendarios, uno
+  desde y otro hasta»): Hoy, Semana, Mes, Todo y Fechas, como en el
+  Historial; de fábrica, Mes. Con Fechas, la franja, las píldoras de tipo, la
+  tabla, su título y la barra de páginas cuentan solo de Desde a Hasta, y la
+  frase sale de la base: «Lo que pagó del 01/12/2026 al 05/12/2026», «Pagos
+  del 05/12/2026». Pruebas: «con Fechas del 01/12/2026 al 05/12/2026» y «con
+  Fechas de un solo día».
+- **Lo recién guardado fuera de Desde y Hasta:** la lista pasa al primer
+  período, del más corto al más largo, que lo trae (Hoy, Semana, Mes o Todo),
+  como ya hacía con los demás; si cae dentro, sigue en Fechas con sus días.
+  Por qué: lo guardado se ve sin buscarlo (revisión independiente del
+  11-dic-2026, parte 2, M3). La otra salida es estirar Desde o Hasta hasta ese
+  día y quedarse en Fechas: guarda el modo elegido, pero cambia sus días sin
+  que la persona lo pida. Prueba: «con Fechas, un pago guardado fuera de esos
+  días se ve».
+
+### Los calendarios de «Fechas» (`nucleo.js`)
+
+- **Tocar fuera de los calendarios los cierra, y ese mismo toque también hace lo
+  suyo.** Si la persona toca una venta de la lista para cerrarlos, la venta se
+  abre. Se deja así porque es un toque menos para quien ya eligió sus días y
+  sigue con otra cosa. La otra salida es que el primer toque solo cierre: evita
+  abrir algo sin querer, pero obliga a tocar dos veces. Para cerrar sin tocar
+  nada más están «Listo», el campo y la tecla Escape. Lo encontró la segunda
+  revisión independiente del 11-dic-2026, 9.
