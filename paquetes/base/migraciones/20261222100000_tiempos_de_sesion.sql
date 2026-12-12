@@ -416,3 +416,191 @@ $$;
 comment on function identidad.anotar_uso_de_sesion(uuid, integer) is 'Anota que la persona abierta usó su sesión del sistema hace tantos segundos, y devuelve cuándo vence y cuántos minutos sin uso aguanta hoy (decisiones 2 y 3). Un uso nunca adelanta el cierre; uno del futuro cuenta como ahora; uno de antes del último no cambia nada; y uno que llega tarde no revive una sesión vencida o cerrada. Una sesión de Talento no cambia y no dice minutos. Una sesión que no es de la persona, o sin persona abierta, CV090.';
 grant execute on function identidad.anotar_uso_de_sesion(uuid, integer) to coddvisor_app;
 select nucleo.preparar_puerta('identidad.anotar_uso_de_sesion(uuid, integer)');
+
+-- ---------------------------------------------------------------------------
+-- Lo que acorta (T8, decisión 2). Acortar cuenta ese momento como un uso:
+-- quien está trabajando tiene todo el tiempo nuevo por delante. Solo acorta;
+-- alargar lo hace el próximo uso.
+-- ---------------------------------------------------------------------------
+insert into identidad.permiso (codigo, clave_de_texto) values
+  ('identidad.tiempos_de_sesion', 'identidad.permisos.identidad_tiempos_de_sesion');
+insert into identidad.permiso_de_rol (rol_codigo, permiso_codigo, solo_su_local) values
+  ('dueno', 'identidad.tiempos_de_sesion', false);
+comment on column identidad.operacion.tipo is 'Qué operación: invitar, cancelar_invitacion, cambiar_rol, cambiar_situacion, agregar_local, encender_modulo o cambiar_tiempo_de_sesion.';
+
+create function identidad.acortar_sesiones_de(p_cuenta uuid) returns void
+  language plpgsql volatile
+  security definer
+  set search_path = ''
+  as $$
+declare
+  v_sistema text;
+  v_tiempos record;
+  v_ahora timestamptz;
+begin
+  perform identidad.trabar_sesiones_de(p_cuenta);
+  v_ahora := pg_catalog.clock_timestamp();
+  for v_sistema in
+    select distinct s.sistema_codigo from control.sesion s
+      join control.sistema_del_equipo q on q.codigo = s.sistema_codigo and q.requiere_acceso
+     where s.cuenta_id = p_cuenta and s.estado = 'activo' and s.vence_en > v_ahora
+     order by s.sistema_codigo
+  loop
+    select t.minutos_sin_uso, t.minutos_de_tope into v_tiempos
+      from identidad.tiempos_de_sesion(p_cuenta, v_sistema) t;
+    -- Lo que daría un uso en este momento, si es menos que lo que tiene.
+    update control.sesion s
+       set vence_en = identidad.calcular_vencimiento(s.creado_en, v_ahora,
+                        v_tiempos.minutos_sin_uso, v_tiempos.minutos_de_tope)
+     where s.cuenta_id = p_cuenta and s.sistema_codigo = v_sistema and s.estado = 'activo'
+       and s.vence_en > v_ahora
+       and identidad.calcular_vencimiento(s.creado_en, v_ahora,
+             v_tiempos.minutos_sin_uso, v_tiempos.minutos_de_tope) < s.vence_en;
+  end loop;
+end
+$$;
+comment on function identidad.acortar_sesiones_de(uuid) is 'Acorta las sesiones abiertas de la cuenta en cada sistema con tiempos, si con sus tiempos de hoy les toca uno más corto, contando este momento como un uso: quien está trabajando tiene todo el tiempo nuevo por delante (decisión 2). Nunca las alarga. Con el candado de las sesiones de la cuenta.';
+
+create function identidad.acortar_sesiones_del_negocio(p_negocio uuid) returns void
+  language plpgsql volatile
+  security definer
+  set search_path = ''
+  as $$
+declare
+  v_cuenta uuid;
+begin
+  -- En orden, para que dos que acortan a la vez no se esperen en círculo.
+  for v_cuenta in
+    select distinct m.cuenta_id from control.membresia_de_cuenta m where m.negocio_id = p_negocio order by m.cuenta_id
+  loop
+    perform identidad.acortar_sesiones_de(v_cuenta);
+  end loop;
+end
+$$;
+comment on function identidad.acortar_sesiones_del_negocio(uuid) is 'Acorta, si les toca, las sesiones abiertas de cada cuenta que trabaja o trabajó en el negocio, en orden de cuenta.';
+
+-- Lo disparan, al final de la transacción, un cambio de rol, de situación, de
+-- tiempos o de acceso: así ve el cambio entero (la membresía con sus roles).
+create function identidad.acortar_por_membresia() returns trigger
+  language plpgsql
+  security definer
+  set search_path = ''
+  as $$
+begin
+  perform identidad.acortar_sesiones_de(new.cuenta_id);
+  return null;
+end
+$$;
+comment on function identidad.acortar_por_membresia() is 'Al final de la transacción en que una membresía nace o cambia de situación o de estado, acorta las sesiones de su cuenta si les toca.';
+create constraint trigger acortar_sesiones after insert or update of situacion, estado on identidad.membresia
+  deferrable initially deferred for each row execute function identidad.acortar_por_membresia();
+
+create function identidad.acortar_por_asignacion() returns trigger
+  language plpgsql
+  security definer
+  set search_path = ''
+  as $$
+declare
+  v_cuenta uuid;
+begin
+  -- El índice del plano de control: sin depender del negocio abierto.
+  select m.cuenta_id into v_cuenta from control.membresia_de_cuenta m
+   where m.negocio_id = new.tenant_id and m.membresia_id = new.membresia_id;
+  if v_cuenta is not null then
+    perform identidad.acortar_sesiones_de(v_cuenta);
+  end if;
+  return null;
+end
+$$;
+comment on function identidad.acortar_por_asignacion() is 'Al final de la transacción en que una asignación nace o cambia (un rol nuevo, otro rol), acorta las sesiones de su cuenta si les toca.';
+create constraint trigger acortar_sesiones after insert or update on identidad.asignacion
+  deferrable initially deferred for each row execute function identidad.acortar_por_asignacion();
+
+create function identidad.acortar_por_tiempos() returns trigger
+  language plpgsql
+  security definer
+  set search_path = ''
+  as $$
+begin
+  perform identidad.acortar_sesiones_del_negocio(new.tenant_id);
+  return null;
+end
+$$;
+comment on function identidad.acortar_por_tiempos() is 'Al final de la transacción en que cambian los tiempos de la sesión de un negocio, acorta las sesiones de su gente si les toca.';
+create constraint trigger acortar_sesiones after insert or update on identidad.sesion_del_negocio
+  deferrable initially deferred for each row execute function identidad.acortar_por_tiempos();
+
+create function identidad.acortar_por_acceso() returns trigger
+  language plpgsql
+  security definer
+  set search_path = ''
+  as $$
+begin
+  perform identidad.acortar_sesiones_del_negocio(new.negocio_id);
+  return null;
+end
+$$;
+comment on function identidad.acortar_por_acceso() is 'Al final de la transacción en que un negocio recibe o pierde un sistema, acorta las sesiones de su gente si les toca.';
+create constraint trigger acortar_sesiones after insert or update on control.sistema_del_negocio
+  deferrable initially deferred for each row execute function identidad.acortar_por_acceso();
+
+create function identidad.cambiar_tiempo_de_sesion(p_op_id uuid, p_rol text, p_minutos integer) returns integer
+  language plpgsql volatile
+  security definer
+  set search_path = ''
+  as $$
+declare
+  v_tenant uuid;
+  v_huella text;
+  v_hecha jsonb;
+  v_hoy integer;
+  v_momento timestamptz;
+begin
+  perform identidad.revisar_contexto();
+  -- Antes de mirar el permiso: si hay que esperar a otro dueño, el permiso se
+  -- revisa después de la espera.
+  v_tenant := identidad.trabar_tiempos_de_sesion();
+  v_huella := identidad.huella(pg_catalog.jsonb_build_object('rol', p_rol, 'minutos', p_minutos));
+  v_hecha := identidad.operacion_hecha(p_op_id, 'cambiar_tiempo_de_sesion', v_huella);
+  perform identidad.exigir_permiso('identidad.tiempos_de_sesion', null, true, null, false);
+  if v_hecha is not null then
+    return (v_hecha ->> 'minutos')::integer;
+  end if;
+  if p_rol is null or p_minutos is null then
+    raise exception 'Falta el rol o el tiempo' using errcode = '22004';
+  end if;
+  if not exists (select 1 from identidad.sin_uso_permitido p
+                   join identidad.sesion_de_rol r on r.rol_codigo = p.rol_codigo and r.estado = 'activo'
+                  where p.rol_codigo = p_rol and p.minutos = p_minutos and p.estado = 'activo'
+                    and p.minutos <= r.minutos_sin_uso) then
+    raise exception 'Ese tiempo no está en la lista del rol %', p_rol using errcode = 'CV145';
+  end if;
+  perform identidad.sembrar_tiempos_de_sesion();
+  select n.minutos_sin_uso into v_hoy from identidad.sesion_del_negocio n
+   where n.tenant_id = v_tenant and n.rol_codigo = p_rol and n.estado = 'activo' and n.vigente_hasta is null;
+  if v_hoy is distinct from p_minutos then
+    -- La hora del momento y no la de now(), que es de antes de esperar el
+    -- candado; y siempre después del tramo que se cierra.
+    select greatest(pg_catalog.clock_timestamp(), pg_catalog.max(n.vigente_desde) + interval '1 microsecond')
+      into v_momento
+      from identidad.sesion_del_negocio n where n.tenant_id = v_tenant and n.rol_codigo = p_rol;
+    update identidad.sesion_del_negocio set vigente_hasta = v_momento
+     where tenant_id = v_tenant and rol_codigo = p_rol and estado = 'activo' and vigente_hasta is null;
+    insert into identidad.sesion_del_negocio (tenant_id, id, rol_codigo, minutos_sin_uso, vigente_desde)
+      values (v_tenant, nucleo.uuid_nuevo(), p_rol, p_minutos, v_momento);
+  end if;
+  perform identidad.anotar_operacion(p_op_id, 'cambiar_tiempo_de_sesion', v_huella,
+    pg_catalog.jsonb_build_object('minutos', p_minutos));
+  return p_minutos;
+end
+$$;
+comment on function identidad.cambiar_tiempo_de_sesion(uuid, text, integer) is 'La cuenta con identidad.tiempos_de_sesion en todo el negocio (hoy, solo el dueño; CV044) elige cuántos minutos sin uso aguanta la sesión del sistema de un rol, de la lista corta de ese rol y nunca más que su máximo (CV145). Rige desde este momento, también en las sesiones abiertas de ese rol en este negocio, al final de la transacción: quien está trabajando tiene todo el tiempo nuevo por delante. Sin una membresía vigente, CV090. Devuelve los minutos. El mismo op_id devuelve lo mismo; con otros datos, CV051.';
+grant execute on function identidad.cambiar_tiempo_de_sesion(uuid, text, integer) to coddvisor_app;
+
+select nucleo.preparar_puerta('identidad.acortar_sesiones_de(uuid)');
+select nucleo.preparar_puerta('identidad.acortar_sesiones_del_negocio(uuid)');
+select nucleo.preparar_puerta('identidad.acortar_por_membresia()');
+select nucleo.preparar_puerta('identidad.acortar_por_asignacion()');
+select nucleo.preparar_puerta('identidad.acortar_por_tiempos()');
+select nucleo.preparar_puerta('identidad.acortar_por_acceso()');
+select nucleo.preparar_puerta('identidad.cambiar_tiempo_de_sesion(uuid, text, integer)');

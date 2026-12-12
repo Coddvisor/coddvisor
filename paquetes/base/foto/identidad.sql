@@ -18,6 +18,7 @@ create table identidad.asignacion (
   version integer not null,  -- Sube en cada cambio. La pone la base.
   estado text not null default 'activo'::text  -- activo: se muestra y cuenta en los reportes. inactivo: se muestra y no cuenta. eliminado: no se muestra. La fila nunca se borra.
 );
+-- regla acortar_sesiones: TRIGGER DEFERRABLE INITIALLY DEFERRED
 -- regla asignacion_actualizado_por_fkey: FOREIGN KEY (actualizado_por) REFERENCES control.cuenta(id) ON DELETE RESTRICT
 -- regla asignacion_creado_por_fkey: FOREIGN KEY (creado_por) REFERENCES control.cuenta(id) ON DELETE RESTRICT
 -- regla asignacion_establecimiento_fkey: FOREIGN KEY (tenant_id, establecimiento_id) REFERENCES nucleo.establecimiento(tenant_id, id) ON DELETE RESTRICT
@@ -30,6 +31,7 @@ CREATE INDEX asignacion_establecimiento ON identidad.asignacion USING btree (ten
 CREATE INDEX asignacion_membresia ON identidad.asignacion USING btree (tenant_id, membresia_id);
 CREATE UNIQUE INDEX asignacion_pkey ON identidad.asignacion USING btree (tenant_id, id);
 CREATE UNIQUE INDEX asignacion_unica ON identidad.asignacion USING btree (tenant_id, membresia_id, rol_codigo, establecimiento_id) NULLS NOT DISTINCT WHERE (estado <> 'eliminado'::text);
+CREATE CONSTRAINT TRIGGER acortar_sesiones AFTER INSERT OR UPDATE ON identidad.asignacion DEFERRABLE INITIALLY DEFERRED FOR EACH ROW EXECUTE FUNCTION identidad.acortar_por_asignacion();
 CREATE TRIGGER identidad BEFORE UPDATE OF tenant_id, id ON identidad.asignacion FOR EACH ROW WHEN (((old.tenant_id IS DISTINCT FROM new.tenant_id) OR (old.id IS DISTINCT FROM new.id))) EXECUTE FUNCTION nucleo.rechazar_cambio_de_identidad();
 CREATE TRIGGER sello BEFORE INSERT OR UPDATE ON identidad.asignacion FOR EACH ROW EXECUTE FUNCTION nucleo.sellar_fila();
 CREATE TRIGGER sin_borrar BEFORE DELETE ON identidad.asignacion FOR EACH ROW EXECUTE FUNCTION nucleo.rechazar_borrado();
@@ -103,6 +105,7 @@ create table identidad.membresia (
   version integer not null,  -- Sube en cada cambio. La pone la base.
   estado text not null default 'activo'::text  -- activo: se muestra y cuenta en los reportes. inactivo: se muestra y no cuenta. eliminado: no se muestra. La fila nunca se borra.
 );
+-- regla acortar_sesiones: TRIGGER DEFERRABLE INITIALLY DEFERRED
 -- regla membresia_actualizado_por_fkey: FOREIGN KEY (actualizado_por) REFERENCES control.cuenta(id) ON DELETE RESTRICT
 -- regla membresia_creado_por_fkey: FOREIGN KEY (creado_por) REFERENCES control.cuenta(id) ON DELETE RESTRICT
 -- regla membresia_cuenta_fkey: FOREIGN KEY (cuenta_id) REFERENCES control.cuenta(id) ON DELETE RESTRICT
@@ -115,6 +118,7 @@ CREATE INDEX membresia_cuenta ON identidad.membresia USING btree (cuenta_id) WHE
 CREATE UNIQUE INDEX membresia_cuenta_unica ON identidad.membresia USING btree (tenant_id, cuenta_id) WHERE (estado <> 'eliminado'::text);
 CREATE UNIQUE INDEX membresia_pkey ON identidad.membresia USING btree (tenant_id, id);
 CREATE UNIQUE INDEX membresia_un_principal ON identidad.membresia USING btree (tenant_id) WHERE (principal AND (situacion = 'activa'::text) AND (estado = 'activo'::text));
+CREATE CONSTRAINT TRIGGER acortar_sesiones AFTER INSERT OR UPDATE OF situacion, estado ON identidad.membresia DEFERRABLE INITIALLY DEFERRED FOR EACH ROW EXECUTE FUNCTION identidad.acortar_por_membresia();
 CREATE TRIGGER copia_en_el_indice AFTER INSERT OR UPDATE ON identidad.membresia FOR EACH ROW EXECUTE FUNCTION identidad.copiar_membresia();
 CREATE TRIGGER identidad BEFORE UPDATE OF tenant_id, id ON identidad.membresia FOR EACH ROW WHEN (((old.tenant_id IS DISTINCT FROM new.tenant_id) OR (old.id IS DISTINCT FROM new.id))) EXECUTE FUNCTION nucleo.rechazar_cambio_de_identidad();
 CREATE TRIGGER sello BEFORE INSERT OR UPDATE ON identidad.membresia FOR EACH ROW EXECUTE FUNCTION nucleo.sellar_fila();
@@ -133,7 +137,7 @@ create table identidad.operacion (
   tenant_id uuid not null,  -- El negocio.
   id uuid not null,  -- UUIDv7.
   op_id uuid not null,  -- El número de la operación, que manda el cliente.
-  tipo text not null,  -- Qué operación: invitar, cancelar_invitacion, cambiar_rol, cambiar_situacion, agregar_local o encender_modulo.
+  tipo text not null,  -- Qué operación: invitar, cancelar_invitacion, cambiar_rol, cambiar_situacion, agregar_local, encender_modulo o cambiar_tiempo_de_sesion.
   huella text not null (estadísticas 0),  -- [personal] La huella de lo pedido, firmada con el secreto de la base (identidad.huella): el mismo op_id con otros datos es CV051. La de invitar lleva el correo mientras la invitación está pendiente; al vaciarla, pasa a la huella sin el correo.
   resultado jsonb not null,  -- Lo que respondió: identificadores y versiones, nunca un correo.
   creado_en timestamp with time zone not null,  -- Cuándo se hizo. Lo pone la base.
@@ -285,6 +289,7 @@ create table identidad.sesion_del_negocio (
   version integer not null,  -- Sube en cada cambio. La pone la base.
   estado text not null default 'activo'::text  -- activo: se muestra y cuenta en los reportes. inactivo: se muestra y no cuenta. eliminado: no se muestra. La fila nunca se borra.
 );
+-- regla acortar_sesiones: TRIGGER DEFERRABLE INITIALLY DEFERRED
 -- regla sesion_del_negocio_actualizado_por_fkey: FOREIGN KEY (actualizado_por) REFERENCES control.cuenta(id) ON DELETE RESTRICT
 -- regla sesion_del_negocio_creado_por_fkey: FOREIGN KEY (creado_por) REFERENCES control.cuenta(id) ON DELETE RESTRICT
 -- regla sesion_del_negocio_estado_valido: CHECK ((estado = ANY (ARRAY['activo'::text, 'inactivo'::text, 'eliminado'::text])))
@@ -295,6 +300,7 @@ create table identidad.sesion_del_negocio (
 -- regla sesion_del_negocio_vigencia: CHECK (((vigente_hasta IS NULL) OR (vigente_hasta > vigente_desde)))
 CREATE UNIQUE INDEX sesion_del_negocio_pkey ON identidad.sesion_del_negocio USING btree (tenant_id, id);
 CREATE INDEX sesion_del_negocio_sin_cruces ON identidad.sesion_del_negocio USING gist (tenant_id, rol_codigo, tstzrange(vigente_desde, vigente_hasta, '[)'::text)) WHERE (estado = 'activo'::text);
+CREATE CONSTRAINT TRIGGER acortar_sesiones AFTER INSERT OR UPDATE ON identidad.sesion_del_negocio DEFERRABLE INITIALLY DEFERRED FOR EACH ROW EXECUTE FUNCTION identidad.acortar_por_tiempos();
 CREATE TRIGGER identidad BEFORE UPDATE OF tenant_id, id ON identidad.sesion_del_negocio FOR EACH ROW WHEN (((old.tenant_id IS DISTINCT FROM new.tenant_id) OR (old.id IS DISTINCT FROM new.id))) EXECUTE FUNCTION nucleo.rechazar_cambio_de_identidad();
 CREATE TRIGGER sello BEFORE INSERT OR UPDATE ON identidad.sesion_del_negocio FOR EACH ROW EXECUTE FUNCTION nucleo.sellar_fila();
 CREATE TRIGGER sin_borrar BEFORE DELETE ON identidad.sesion_del_negocio FOR EACH ROW EXECUTE FUNCTION nucleo.rechazar_borrado();
@@ -484,6 +490,130 @@ begin
     where tenant_id = p_negocio and id = v_invitacion.id;
   perform identidad.olvidar_correo_de_invitacion(v_invitacion.id, 'aceptada');
   return v_id;
+end
+$function$
+;
+
+-- Al final de la transacción en que un negocio recibe o pierde un sistema, acorta las sesiones de su gente si les toca.
+-- dueño: coddvisor_puertas_identidad; la ejecutan: solo su dueño
+CREATE OR REPLACE FUNCTION identidad.acortar_por_acceso()
+ RETURNS trigger
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+begin
+  perform identidad.acortar_sesiones_del_negocio(new.negocio_id);
+  return null;
+end
+$function$
+;
+
+-- Al final de la transacción en que una asignación nace o cambia (un rol nuevo, otro rol), acorta las sesiones de su cuenta si les toca.
+-- dueño: coddvisor_puertas_identidad; la ejecutan: solo su dueño
+CREATE OR REPLACE FUNCTION identidad.acortar_por_asignacion()
+ RETURNS trigger
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+declare
+  v_cuenta uuid;
+begin
+  -- El índice del plano de control: sin depender del negocio abierto.
+  select m.cuenta_id into v_cuenta from control.membresia_de_cuenta m
+   where m.negocio_id = new.tenant_id and m.membresia_id = new.membresia_id;
+  if v_cuenta is not null then
+    perform identidad.acortar_sesiones_de(v_cuenta);
+  end if;
+  return null;
+end
+$function$
+;
+
+-- Al final de la transacción en que una membresía nace o cambia de situación o de estado, acorta las sesiones de su cuenta si les toca.
+-- dueño: coddvisor_puertas_identidad; la ejecutan: solo su dueño
+CREATE OR REPLACE FUNCTION identidad.acortar_por_membresia()
+ RETURNS trigger
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+begin
+  perform identidad.acortar_sesiones_de(new.cuenta_id);
+  return null;
+end
+$function$
+;
+
+-- Al final de la transacción en que cambian los tiempos de la sesión de un negocio, acorta las sesiones de su gente si les toca.
+-- dueño: coddvisor_puertas_identidad; la ejecutan: solo su dueño
+CREATE OR REPLACE FUNCTION identidad.acortar_por_tiempos()
+ RETURNS trigger
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+begin
+  perform identidad.acortar_sesiones_del_negocio(new.tenant_id);
+  return null;
+end
+$function$
+;
+
+-- Acorta las sesiones abiertas de la cuenta en cada sistema con tiempos, si con sus tiempos de hoy les toca uno más corto, contando este momento como un uso: quien está trabajando tiene todo el tiempo nuevo por delante (decisión 2). Nunca las alarga. Con el candado de las sesiones de la cuenta.
+-- dueño: coddvisor_puertas_identidad; la ejecutan: solo su dueño
+CREATE OR REPLACE FUNCTION identidad.acortar_sesiones_de(p_cuenta uuid)
+ RETURNS void
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+declare
+  v_sistema text;
+  v_tiempos record;
+  v_ahora timestamptz;
+begin
+  perform identidad.trabar_sesiones_de(p_cuenta);
+  v_ahora := pg_catalog.clock_timestamp();
+  for v_sistema in
+    select distinct s.sistema_codigo from control.sesion s
+      join control.sistema_del_equipo q on q.codigo = s.sistema_codigo and q.requiere_acceso
+     where s.cuenta_id = p_cuenta and s.estado = 'activo' and s.vence_en > v_ahora
+     order by s.sistema_codigo
+  loop
+    select t.minutos_sin_uso, t.minutos_de_tope into v_tiempos
+      from identidad.tiempos_de_sesion(p_cuenta, v_sistema) t;
+    -- Lo que daría un uso en este momento, si es menos que lo que tiene.
+    update control.sesion s
+       set vence_en = identidad.calcular_vencimiento(s.creado_en, v_ahora,
+                        v_tiempos.minutos_sin_uso, v_tiempos.minutos_de_tope)
+     where s.cuenta_id = p_cuenta and s.sistema_codigo = v_sistema and s.estado = 'activo'
+       and s.vence_en > v_ahora
+       and identidad.calcular_vencimiento(s.creado_en, v_ahora,
+             v_tiempos.minutos_sin_uso, v_tiempos.minutos_de_tope) < s.vence_en;
+  end loop;
+end
+$function$
+;
+
+-- Acorta, si les toca, las sesiones abiertas de cada cuenta que trabaja o trabajó en el negocio, en orden de cuenta.
+-- dueño: coddvisor_puertas_identidad; la ejecutan: solo su dueño
+CREATE OR REPLACE FUNCTION identidad.acortar_sesiones_del_negocio(p_negocio uuid)
+ RETURNS void
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+declare
+  v_cuenta uuid;
+begin
+  -- En orden, para que dos que acortan a la vez no se esperen en círculo.
+  for v_cuenta in
+    select distinct m.cuenta_id from control.membresia_de_cuenta m where m.negocio_id = p_negocio order by m.cuenta_id
+  loop
+    perform identidad.acortar_sesiones_de(v_cuenta);
+  end loop;
 end
 $function$
 ;
@@ -834,6 +964,61 @@ begin
   end if;
   perform identidad.anotar_operacion(p_op_id, 'cambiar_situacion', v_huella, pg_catalog.jsonb_build_object('version', v_version));
   return v_version;
+end
+$function$
+;
+
+-- La cuenta con identidad.tiempos_de_sesion en todo el negocio (hoy, solo el dueño; CV044) elige cuántos minutos sin uso aguanta la sesión del sistema de un rol, de la lista corta de ese rol y nunca más que su máximo (CV145). Rige desde este momento, también en las sesiones abiertas de ese rol en este negocio, al final de la transacción: quien está trabajando tiene todo el tiempo nuevo por delante. Sin una membresía vigente, CV090. Devuelve los minutos. El mismo op_id devuelve lo mismo; con otros datos, CV051.
+-- dueño: coddvisor_puertas_identidad; la ejecutan: coddvisor_app
+CREATE OR REPLACE FUNCTION identidad.cambiar_tiempo_de_sesion(p_op_id uuid, p_rol text, p_minutos integer)
+ RETURNS integer
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+declare
+  v_tenant uuid;
+  v_huella text;
+  v_hecha jsonb;
+  v_hoy integer;
+  v_momento timestamptz;
+begin
+  perform identidad.revisar_contexto();
+  -- Antes de mirar el permiso: si hay que esperar a otro dueño, el permiso se
+  -- revisa después de la espera.
+  v_tenant := identidad.trabar_tiempos_de_sesion();
+  v_huella := identidad.huella(pg_catalog.jsonb_build_object('rol', p_rol, 'minutos', p_minutos));
+  v_hecha := identidad.operacion_hecha(p_op_id, 'cambiar_tiempo_de_sesion', v_huella);
+  perform identidad.exigir_permiso('identidad.tiempos_de_sesion', null, true, null, false);
+  if v_hecha is not null then
+    return (v_hecha ->> 'minutos')::integer;
+  end if;
+  if p_rol is null or p_minutos is null then
+    raise exception 'Falta el rol o el tiempo' using errcode = '22004';
+  end if;
+  if not exists (select 1 from identidad.sin_uso_permitido p
+                   join identidad.sesion_de_rol r on r.rol_codigo = p.rol_codigo and r.estado = 'activo'
+                  where p.rol_codigo = p_rol and p.minutos = p_minutos and p.estado = 'activo'
+                    and p.minutos <= r.minutos_sin_uso) then
+    raise exception 'Ese tiempo no está en la lista del rol %', p_rol using errcode = 'CV145';
+  end if;
+  perform identidad.sembrar_tiempos_de_sesion();
+  select n.minutos_sin_uso into v_hoy from identidad.sesion_del_negocio n
+   where n.tenant_id = v_tenant and n.rol_codigo = p_rol and n.estado = 'activo' and n.vigente_hasta is null;
+  if v_hoy is distinct from p_minutos then
+    -- La hora del momento y no la de now(), que es de antes de esperar el
+    -- candado; y siempre después del tramo que se cierra.
+    select greatest(pg_catalog.clock_timestamp(), pg_catalog.max(n.vigente_desde) + interval '1 microsecond')
+      into v_momento
+      from identidad.sesion_del_negocio n where n.tenant_id = v_tenant and n.rol_codigo = p_rol;
+    update identidad.sesion_del_negocio set vigente_hasta = v_momento
+     where tenant_id = v_tenant and rol_codigo = p_rol and estado = 'activo' and vigente_hasta is null;
+    insert into identidad.sesion_del_negocio (tenant_id, id, rol_codigo, minutos_sin_uso, vigente_desde)
+      values (v_tenant, nucleo.uuid_nuevo(), p_rol, p_minutos, v_momento);
+  end if;
+  perform identidad.anotar_operacion(p_op_id, 'cambiar_tiempo_de_sesion', v_huella,
+    pg_catalog.jsonb_build_object('minutos', p_minutos));
+  return p_minutos;
 end
 $function$
 ;

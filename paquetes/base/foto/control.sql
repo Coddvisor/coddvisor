@@ -872,6 +872,7 @@ create table control.sistema_del_negocio (
   version integer not null,  -- Sube en cada cambio. La pone la base.
   estado text not null default 'activo'::text  -- activo: se muestra y cuenta en los reportes. inactivo: se muestra y no cuenta. eliminado: no se muestra. La fila nunca se borra.
 );
+-- regla acortar_sesiones: TRIGGER DEFERRABLE INITIALLY DEFERRED
 -- regla sistema_del_negocio_actualizado_por_fkey: FOREIGN KEY (actualizado_por) REFERENCES control.cuenta(id) ON DELETE RESTRICT
 -- regla sistema_del_negocio_creado_por_fkey: FOREIGN KEY (creado_por) REFERENCES control.cuenta(id) ON DELETE RESTRICT
 -- regla sistema_del_negocio_estado_valido: CHECK ((estado = ANY (ARRAY['activo'::text, 'inactivo'::text, 'eliminado'::text])))
@@ -883,6 +884,7 @@ create table control.sistema_del_negocio (
 CREATE UNIQUE INDEX sistema_del_negocio_pkey ON control.sistema_del_negocio USING btree (id);
 CREATE INDEX sistema_del_negocio_sin_cruces ON control.sistema_del_negocio USING gist (negocio_id, sistema_codigo, tstzrange(vigente_desde, vigente_hasta, '[)'::text)) WHERE (estado = 'activo'::text);
 CREATE INDEX sistema_del_negocio_sistema ON control.sistema_del_negocio USING btree (sistema_codigo);
+CREATE CONSTRAINT TRIGGER acortar_sesiones AFTER INSERT OR UPDATE ON control.sistema_del_negocio DEFERRABLE INITIALLY DEFERRED FOR EACH ROW EXECUTE FUNCTION identidad.acortar_por_acceso();
 CREATE TRIGGER sello BEFORE INSERT OR UPDATE ON control.sistema_del_negocio FOR EACH ROW EXECUTE FUNCTION nucleo.sellar_fila_de_control();
 CREATE TRIGGER sin_borrar BEFORE DELETE ON control.sistema_del_negocio FOR EACH ROW EXECUTE FUNCTION nucleo.rechazar_borrado();
 CREATE TRIGGER sin_vaciar BEFORE TRUNCATE ON control.sistema_del_negocio FOR EACH STATEMENT EXECUTE FUNCTION nucleo.rechazar_borrado();

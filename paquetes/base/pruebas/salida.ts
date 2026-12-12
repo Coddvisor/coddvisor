@@ -624,6 +624,8 @@ function valor(
   }
   if (tipo === "uuid[]") return [uuid];
   if (tipo === "bigint" && /paso/.test(nombre)) return pasoDeAhora();
+  // Los minutos sin uso de la sesión: uno de la lista corta del rol del barrido (RF-NEG-13).
+  if (f.funcion === "identidad.cambiar_tiempo_de_sesion" && nombre === "p_minutos") return 60;
   if (["integer", "bigint", "smallint"].includes(tipo))
     return /version/.test(nombre) ? version : /limite/.test(nombre) ? 50 : 1;
   if (tipo === "boolean") return true;

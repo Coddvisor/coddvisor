@@ -30,3 +30,38 @@ export async function darElSistema(
   );
   return id;
 }
+
+/** Corre fn como la aplicación del sistema, con el negocio abierto por su portero, y confirma. */
+export async function enNegocioDelSistema<T>(
+  db: PGlite,
+  negocio: string,
+  cuenta: string,
+  fn: () => Promise<T>,
+): Promise<T> {
+  await db.exec("begin");
+  try {
+    await db.exec("set local role coddvisor_app");
+    const r = await db.query<{ ok: boolean }>("select portero.abrir_negocio($1, $2, $3) as ok", [
+      LLAVE_DEL_SISTEMA,
+      cuenta,
+      negocio,
+    ]);
+    if (r.rows[0]?.ok !== true) throw new Error("el portero del sistema no abrió el negocio");
+    const v = await fn();
+    await db.exec("commit");
+    return v;
+  } catch (e) {
+    await db.exec("rollback");
+    throw e;
+  }
+}
+
+/** Una sesión del sistema de la cuenta, como la crea Better Auth: nace con su vencimiento. Devuelve su id. */
+export async function sesionDelSistema(db: PGlite, cuenta: string): Promise<string> {
+  const id = crypto.randomUUID();
+  await db.query(
+    "insert into control.sesion (id, cuenta_id, token_resumido, vence_en, sistema_codigo) values ($1, $2, $3, now() + interval '60 days', 'sistema')",
+    [id, cuenta, resumen(id)],
+  );
+  return id;
+}
