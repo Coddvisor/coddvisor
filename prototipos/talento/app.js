@@ -895,9 +895,10 @@
   function pasaLosFiltros(a, s, origen) {
     var e = A.empresa(a.empresaId), F = D.filtrosDeBusqueda, l = lugarDe(a), ops = A.opcionesDe(a);
     var q = A.normalizar(filtros.q).trim();
+    // No busca por el negocio: encontrarlo por su nombre diría de quién es la tarjeta (RF-TAL-07).
     if (q) {
       var o = oficio(a.oficio) || {};
-      var pajar = A.normalizar(a.titulo + ' ' + (o.nombre || '') + ' ' + (o.alias || []).join(' ') + ' ' + e.nombre);
+      var pajar = A.normalizar(a.titulo + ' ' + (o.nombre || '') + ' ' + (o.alias || []).join(' '));
       if (!q.split(' ').every(function (w) { return pajar.indexOf(w) !== -1; })) return false;
     }
     if (!coincideLugar(filtros.distrito, l.distrito)) return false;

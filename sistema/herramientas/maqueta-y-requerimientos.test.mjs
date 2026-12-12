@@ -652,6 +652,22 @@ describe('el prototipo de talento.coddvisor.com dice lo que los requerimientos',
     }
     return faltas;
   });
+  test('RF-TAL-07: buscar el nombre de un negocio no encuentra sus avisos', async () => {
+    await abrirPrototipo(computadora, servidor.origen);
+    await irEnPrototipo(computadora, '', '/');
+    const buscar = (q) =>
+      computadora.evaluar(async (texto) => {
+        const campo = document.querySelector('#buscar-q');
+        campo.value = texto;
+        campo.form.requestSubmit();
+        await globalThis.__ver.quieta();
+        return { puesto: document.querySelector('#buscar-q').value, avisos: document.querySelectorAll('.av').length };
+      }, q);
+    // «Don Pancho» es de un minimarket con avisos abiertos; ningún puesto lo lleva.
+    assert.deepEqual(await buscar('Don Pancho'), { puesto: 'Don Pancho', avisos: 0 });
+    // Control: la misma búsqueda sí encuentra por el puesto.
+    assert.ok((await buscar('caja')).avisos > 0);
+  });
   test('RF-TAL-07: el aviso abierto sí dice el negocio', async () => {
     await abrirPrototipo(computadora, servidor.origen);
     await irEnPrototipo(computadora, '', '/aviso/a1');
