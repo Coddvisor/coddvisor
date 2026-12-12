@@ -66,11 +66,7 @@ async function alConfirmar(): Promise<string | null> {
 }
 
 describe("RF-CON-01: el libro contable", () => {
-  // Pruebas primero (Gastos y compras, T3): fallan porque el esquema
-  // `contabilidad` todavía no existe. Marcadas «fails» para que main siga en
-  // verde; la migración de T4 y las puertas de T5 las hacen pasar, y entonces
-  // vitest avisa que pasaron y se les quita la marca.
-  it.fails("RF-CON-01: un asiento descuadrado no se confirma", () =>
+  it("RF-CON-01: un asiento descuadrado no se confirma", () =>
     enTransaccion(db, async () => {
       await asientoSuelto(CUADRA);
       assert.isNull(await alConfirmar(), "uno que cuadra se confirma");
@@ -81,7 +77,7 @@ describe("RF-CON-01: el libro contable", () => {
       assert.equal(await alConfirmar(), "CV150");
     }));
 
-  it.fails("RF-CON-01: una línea no se edita ni se borra", () =>
+  it("RF-CON-01: una línea no se edita ni se borra", () =>
     enTransaccion(db, async () => {
       const id = await asientoSuelto(CUADRA);
       assert.equal(
@@ -106,7 +102,7 @@ describe("RF-CON-01: el libro contable", () => {
       );
     }));
 
-  it.fails("RF-CON-01, RNF-INT-01: un hecho, un asiento", () =>
+  it("RF-CON-01, RNF-INT-01: un hecho, un asiento", () =>
     enTransaccion(db, async () => {
       const hecho = crypto.randomUUID();
       await asientoSuelto(CUADRA, { hecho });
@@ -120,7 +116,7 @@ describe("RF-CON-01: el libro contable", () => {
       }
     }));
 
-  it.fails("RF-CON-01: un asiento se revierte una sola vez", () =>
+  it("RF-CON-01: un asiento se revierte una sola vez", () =>
     enTransaccion(db, async () => {
       const primero = await asientoSuelto(CUADRA);
       const inverso: readonly Linea[] = [
@@ -138,7 +134,7 @@ describe("RF-CON-01: el libro contable", () => {
       }
     }));
 
-  it.fails("RF-CON-01: la aplicación no ejecuta contabilizar ni revertir, ni escribe los libros", async () => {
+  it("RF-CON-01: la aplicación no ejecuta contabilizar ni revertir, ni escribe los libros", async () => {
     const puertas = await db.query<{ nombre: string; app: boolean }>(
       `select p.proname as nombre, has_function_privilege('coddvisor_app', p.oid, 'execute') as app
          from pg_proc p join pg_namespace n on n.oid = p.pronamespace
