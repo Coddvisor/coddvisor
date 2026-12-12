@@ -18,6 +18,7 @@
 // fuera de los .resultados/ que «--antes» vacía. Solo con esa variable el
 // informe los espera.
 
+import { execFileSync } from "node:child_process";
 import { existsSync, readdirSync, readFileSync, rmSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -51,10 +52,11 @@ if (process.argv.includes("--antes")) {
   process.exit(0);
 }
 
+const { leerPausaDeFlujos, RUTA_DE_LA_PAUSA } = await import("./flujos-en-pausa.ts");
 const {
   CARPETAS,
+  comoVanLosFlujos,
   esDeUnModulo,
-  flujosEsperados,
   informar,
   leerConstancias,
   leerOlas,
@@ -89,7 +91,29 @@ const requerimientos = [
 // cada paquete con la tarea «flujos». El nombre es el que les ponen
 // pruebas-corridas.ts, reporter-playwright.ts, reporter-jest.ts y
 // flujos-corridos.ts: su carpeta, con «-» en vez de «/».
+// La pausa se lee de main, como el candado: una solicitud no se pausa a sí misma.
+// Sin origin/main, o sin el archivo en main, no hay pausa: si el trabajo de
+// Android sí la vio, faltan sus resultados y el informe frena.
+function pausaDeMain() {
+  let texto;
+  try {
+    texto = execFileSync("git", ["show", `origin/main:${RUTA_DE_LA_PAUSA}`], {
+      cwd: raiz,
+      encoding: "utf8",
+      stdio: ["ignore", "pipe", "ignore"],
+    });
+  } catch {
+    return null;
+  }
+  try {
+    return leerPausaDeFlujos(texto);
+  } catch (error) {
+    console.error(`\n✗ En main, ${error instanceof Error ? error.message : String(error)}\n`);
+    process.exit(1);
+  }
+}
 const deFlujos = process.env.RESULTADOS_DE_FLUJOS || undefined;
+const flujos = comoVanLosFlujos(paquetes, { resultados: deFlujos, pausa: pausaDeMain() });
 const esperados = [
   "raiz",
   ...paquetes.flatMap(({ carpeta, scripts }) => {
@@ -99,7 +123,7 @@ const esperados = [
       (n) => n !== null,
     );
   }),
-  ...flujosEsperados(paquetes, deFlujos !== undefined),
+  ...flujos.esperados,
 ];
 
 // 3. Lo que corrió, o lo que devolvió la memoria de Turbo de una corrida con el
@@ -151,11 +175,7 @@ try {
 console.log(
   "\nRequerimientos cumplidos, por ola: con una prueba que corrió y pasó, o con su constancia:\n",
 );
-if (deFlujos === undefined && flujosEsperados(paquetes, true).length > 0) {
-  console.log(
-    "  Los flujos de la app no cuentan aquí: no corrieron en esta verificación. Los corre el trabajo «App en Android» de GitHub.\n",
-  );
-}
+if (flujos.aviso !== null) console.log(`  ${flujos.aviso}\n`);
 for (const { ola, conPrueba, sinPrueba, conConstancia, sinConstancia } of informe.olas) {
   const conPruebaTotal = conPrueba.length + sinPrueba.length;
   const conConstanciaTotal = conConstancia.length + sinConstancia.length;

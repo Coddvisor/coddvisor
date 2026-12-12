@@ -12,6 +12,8 @@
 // Asume: recibe el texto ya leído. Es código puro, como requisitos.ts:
 // requerimientos.mjs lee los archivos y le pasa lo que encontró.
 
+import type { PausaDeFlujos } from "./flujos-en-pausa.ts";
+
 /** Un archivo leído: su ruta, para los mensajes, y su texto. */
 export interface Archivo {
   readonly ruta: string;
@@ -671,6 +673,46 @@ export function flujosEsperados(paquetes: readonly Paquete[], corrieron: boolean
   return paquetes
     .filter(({ scripts }) => scripts?.flujos !== undefined)
     .map(({ carpeta }) => `${carpeta.split("/").join("-")}-flujos`);
+}
+
+/** Lo que el informe espera de los flujos de la app, y lo que dice de ellos. */
+export interface ComoVanLosFlujos {
+  /** Los archivos de flujos que tiene que haber, como en flujosEsperados. */
+  readonly esperados: string[];
+  /** Lo que el informe dice de los flujos, o null si no hay nada que decir. */
+  readonly aviso: string | null;
+}
+
+/**
+ * Si el informe espera los flujos de la app: solo cuando GitHub los corrió
+ * («resultados» es la carpeta donde la verificación los bajó) y no están en
+ * pausa. La pausa (herramientas/flujos-en-pausa.json, leída de main) los deja
+ * saltados a la vista: no se esperan, sus requerimientos no cuentan, y el aviso
+ * dice desde cuándo y por qué. Sin ningún paquete con la tarea «flujos», no
+ * hay nada que decir.
+ */
+export function comoVanLosFlujos(
+  paquetes: readonly Paquete[],
+  {
+    resultados,
+    pausa,
+  }: { readonly resultados: string | undefined; readonly pausa: PausaDeFlujos | null },
+): ComoVanLosFlujos {
+  if (flujosEsperados(paquetes, true).length === 0) return { esperados: [], aviso: null };
+  if (pausa !== null) {
+    return {
+      esperados: [],
+      aviso: `Los flujos de la app están en pausa desde el ${pausa.desde}: ${pausa.motivo}. Salen saltados: los requerimientos que solo prueban ellos no cuentan. La pausa está en herramientas/flujos-en-pausa.json, en main.`,
+    };
+  }
+  if (resultados === undefined) {
+    return {
+      esperados: [],
+      aviso:
+        "Los flujos de la app no cuentan aquí: no corrieron en esta verificación. Los corre el trabajo «App en Android» de GitHub.",
+    };
+  }
+  return { esperados: flujosEsperados(paquetes, true), aviso: null };
 }
 
 /**

@@ -20,8 +20,8 @@ ola.
   Hecho cuando: las pruebas «sin flujos no los espera» y «con flujos y sin su archivo, frena» pasan. (hecha por FA, 2026-12-12)
 - [x] T4 La decisión pura de si el trabajo de Android corre los flujos: la huella de la tarea `flujos` y los resultados guardados por `main`. Cumple: RNF-PRO-08.
   Hecho cuando: la prueba «sin cambios en la app ni en lo que usa, no corre los flujos» pasa, y su contraria también. (hecha por FA, 2026-12-12)
-- [ ] T5 El archivo de la pausa de los flujos, con su fecha y su motivo, que se lee de `main`; con la pausa, el informe muestra los flujos saltados y su fecha. Necesita: T3. Cumple: RNF-PRO-08.
-  Hecho cuando: la prueba «con la pausa, los flujos salen saltados y el informe lo dice» pasa.
+- [x] T5 El archivo de la pausa de los flujos, con su fecha y su motivo, que se lee de `main`; con la pausa, el informe muestra los flujos saltados y su fecha. Necesita: T3. Cumple: RNF-PRO-08.
+  Hecho cuando: la prueba «con la pausa, los flujos salen saltados y el informe lo dice» pasa. (hecha por FA, 2026-12-12)
 - [ ] T6 En `herramientas/equipo.json`, Maestro deja de ser obligatorio, y Java y Android entran como recomendados para quien trabaja en la app; `herramientas/LEEME.md` lo explica. Cumple: RNF-PRO-08.
   Hecho cuando: la prueba «nada de la app es obligatorio» pasa.
 - [ ] T7 En `turbo.json`, la tarea `flujos`, fuera de `pnpm verificar`, con sus variables de entorno y los archivos nuevos que escriben resultados. Necesita: T1, T2. Cumple: RNF-PRO-08.

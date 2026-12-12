@@ -1,0 +1,4 @@
+{
+  "comentario": "La pausa de los flujos de la app (Maestro, en el emulador de GitHub). Si el trabajo «App en Android» falla seguido sin que cambie el código, un administrador del repositorio pone aquí, por una solicitud, la fecha y el motivo: «pausa»: { «desde»: «AAAA-MM-DD», «motivo»: «…» }. El trabajo de Android y el informe por ola la leen de main, como el candado lee candado.json: una solicitud no se pausa a sí misma. Con la pausa, los flujos no corren, el informe lo dice con su fecha, y los requerimientos que solo prueban los flujos no cuentan. Se quita volviendo «pausa» a null. Lo explica arquitectura/requerimientos/LEEME.md.",
+  "pausa": null
+}

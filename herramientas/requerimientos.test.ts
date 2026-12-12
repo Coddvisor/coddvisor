@@ -4,6 +4,7 @@ import {
   type Archivo,
   CARPETAS,
   type Constancia,
+  comoVanLosFlujos,
   esDeUnModulo,
   flujosEsperados,
   informar,
@@ -894,6 +895,28 @@ describe("RNF-PRO-08: los flujos de la app", () => {
     );
     const flujos = archivo(".turbo/flujos/aplicaciones-movil-flujos.json");
     expect(() => leerResultados([...deLasPruebas, flujos], conFlujos)).not.toThrow();
+  });
+
+  it("RNF-PRO-08: con la pausa, los flujos salen saltados y el informe lo dice", () => {
+    const pausa = { desde: "2026-12-12", motivo: "El emulador de GitHub no arranca" };
+    // Aunque la verificación diga dónde bajó resultados, con la pausa no los espera.
+    const enPausa = comoVanLosFlujos([app, web], { resultados: ".turbo/flujos", pausa });
+    expect(enPausa.esperados).toEqual([]);
+    expect(enPausa.aviso).toMatch(/en pausa desde el 2026-12-12/);
+    expect(enPausa.aviso).toMatch(/El emulador de GitHub no arranca/);
+    expect(enPausa.aviso).toMatch(/saltados/);
+    expect(comoVanLosFlujos([app, web], { resultados: ".turbo/flujos", pausa: null })).toEqual({
+      esperados: ["aplicaciones-movil-flujos"],
+      aviso: null,
+    });
+    expect(comoVanLosFlujos([app, web], { resultados: undefined, pausa: null }).aviso).toMatch(
+      /no corrieron en esta verificación/,
+    );
+    // Sin app, no hay nada que decir.
+    expect(comoVanLosFlujos([web], { resultados: undefined, pausa })).toEqual({
+      esperados: [],
+      aviso: null,
+    });
   });
 });
 

@@ -170,7 +170,13 @@ cada carpeta los cuatro que escriben resultados: Vitest
   huella de la tarea «flujos» cuando la app y lo que usa no cambiaron. Sin la
   variable (en su computadora, o si GitHub no los corrió), el informe no los
   espera y lo dice, y un archivo de flujos que aparezca igual frena: nadie los
-  escribe a mano. (Cambio del 12-dic-2026, «La app arranca».)
+  escribe a mano. Si el emulador de GitHub falla seguido sin que cambie el
+  código, un administrador del repositorio pone la pausa en
+  `herramientas/flujos-en-pausa.json`, con su fecha y su motivo, por una
+  solicitud. Se lee de `main`, como el candado: una solicitud no se pausa a sí
+  misma. Con la pausa, los flujos no corren ni se esperan, el informe dice
+  desde cuándo y por qué, y los requerimientos que solo prueban los flujos no
+  cuentan. (Cambio del 12-dic-2026, «La app arranca».)
 
 Un nombre de prueba no lleva «RF» o «RNF» seguido de una o dos palabras y un
 número si no es un código («RF de venta 2»): el informe lo toma por un código
