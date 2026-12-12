@@ -464,6 +464,24 @@ describe("los módulos", () => {
       ]);
     });
 
+  it("RF-CAJ-01 y RF-REG-03: entrar a un negocio ya sembrado no espera a quien cambia sus medios o sus módulos", async () => {
+    const g = await negocio();
+    const cambia = await Sesion.abrir(g.id, g.a);
+    expect(
+      (await cambia.q("select identidad.encender_modulo($1, 'tesoreria', false, 1) as v", [uuid()]))
+        .e,
+    ).toBeUndefined();
+    expect(
+      (await cambia.q("select * from tesoreria.agregar_medio($1, 1, 'Vales', 'caja')", [uuid()])).e,
+    ).toBeUndefined();
+    // Con el cambio sin confirmar, entrar no llega a esperar ni 50 ms.
+    const entra = await Sesion.abrir(g.id, g.b, "50ms");
+    expect((await entra.q(SEMBRAR_MODULOS)).e).toBeUndefined();
+    expect((await entra.q(SEMBRAR_MEDIOS)).v?.v).toBe(1);
+    await entra.fin();
+    await cambia.fin();
+  });
+
   it("RF-REG-03: apagar y encender el mismo módulo a la vez: uno gana y el otro recibe CV057", async () => {
     const n = await negocio();
     const [r1, r2] = await enFila(
