@@ -571,7 +571,7 @@ function fraseCostoDespues(con) {
 }
 function tarjetaGanando() {
   const c = cuentaDe30Dias();
-  const caja = (t, cuerpo) => `<section class="tarjeta ganando" aria-labelledby="gn-t"><h2 id="gn-t">${t}</h2>${cuerpo}</section>`;
+  const caja = (t, cuerpo) => `<section class="tarjeta ganando" aria-labelledby="gn-t"><h2 id="gn-t" tabindex="-1">${t}</h2>${cuerpo}</section>`;
   if (!regla('costo')) {
     const ps = paraEmpezar();
     if (!ps.length) return S.productos.length ? caja('¿Cuánto va ganando?', '<p class="ganando__texto">Sus productos ya tienen su costo. Enciéndalo y aquí verá cuánto le dejan.</p><div><button class="btn btn-2" type="button" data-costos="encender">Ver cuánto me dejan</button></div>') : '';
@@ -647,7 +647,7 @@ function consejero(lugar, todos) {
   });
   return `<section class="consejero ${c.urgente ? 'consejero--urgente' : ''}" aria-labelledby="cj-t">
     <div class="consejero__cabeza"><span class="consejero__icono">${ic(c.urgente ? 'alerta' : 'chispa')}</span><span>${c.urgente ? 'Para ver hoy' : 'Un consejo con sus cifras'}</span></div>
-    <div class="consejero__texto" id="cj-texto"><h2 id="cj-t">${conMontos(c.t)}</h2><p>${conMontos(c.s)}</p></div>
+    <div class="consejero__texto" id="cj-texto"><h2 id="cj-t" tabindex="-1">${conMontos(c.t)}</h2><p>${conMontos(c.s)}</p></div>
     <div class="consejero__botones">${c.b ? `<button class="btn btn-2" type="button" data-consejo-hacer>${esc(c.b)}</button>` : ''}${quedan.length > 1 ? `<button class="btn btn-2" type="button" data-consejo-otro aria-describedby="cj-texto">Ver otro consejo</button>` : ''}<button class="enlace" type="button" data-consejo-callar>No mostrar más esto</button></div>
   </section>${volver}`;
 }
@@ -705,7 +705,9 @@ function pantallaLista0() {
         <div class="fila-flex"><a class="btn btn-2" href="#cargar">${ic('lista')}Cargar varios</a><button class="btn btn-1" type="button" data-rapido>${ic('mas')}Nuevo producto</button></div></div></div>
     </div>`;
   if (filtro.categoria && !valores('categoria').some(c => c.nombre === filtro.categoria)) filtro.categoria = null;
-  const arriba = tarjetaGanando() + ponerConsejero('lista', consejosDeProductos(activos));
+  const ganando = tarjetaGanando(), consejo = ponerConsejero('lista', consejosDeProductos(activos)), arriba = ganando + consejo;
+  // El botón de plegar dice qué abre: la cuenta (solo si hay cifra) y el consejo
+  queAbre = [ganando.includes('cifra__valor') && 'la cuenta', consejo.includes('consejero__texto') && 'el consejo'].filter(Boolean).join(' y ');
   const vistas = [
     ['se-acaban', 'Se acaban', seAcaba, regla('stock')],
     ['sin-costo', 'Sin costo', sinCosto, regla('costo')],
@@ -729,7 +731,7 @@ function pantallaLista0() {
       <button class="btn btn-2" type="button" id="escanear" aria-label="Escanear un código">${ic('escanear')}<span class="esconder-celular">Escanear</span></button>
     </div>
     ${arriba ? `<div class="para-aprender ${arribaAbierto ? 'abierto' : ''}" id="arriba" ${buscaOFiltra() ? 'hidden' : ''}>${arriba}
-      <button class="enlace plegar solo-celular" type="button" id="arriba-plegar" aria-expanded="${arribaAbierto}">${textoPlegar()}${ic('abajo', 'flecha')}</button></div>` : ''}
+      ${queAbre ? `<button class="enlace plegar solo-celular" type="button" id="arriba-plegar" aria-controls="arriba" aria-expanded="${arribaAbierto}">${textoPlegar()}${ic('abajo', 'flecha')}</button>` : ''}</div>` : ''}
     <div class="fichas fichas--renglon" role="group" aria-label="Categorías">
       <button class="ficha" type="button" data-cat="" aria-pressed="${!filtro.categoria && !filtro.vista}">Todas</button>
       ${valores('categoria').filter(c => S.productos.some(p => p.categoria === c.nombre)).map(({ nombre: n, icono: i }) => `<button class="ficha" type="button" data-cat="${esc(n)}" aria-pressed="${filtro.categoria === n}">${ic(i)}${esc(n)}</button>`).join('')}
@@ -738,10 +740,11 @@ function pantallaLista0() {
     <div id="lista-cuerpo" tabindex="-1"></div>
   </div>`;
 }
-// En el celular, lo de arriba se muestra plegado: la cifra y el titular del consejo, y la lista ya en la primera
-// pantalla. «Ver más» abre la cuenta y los botones del consejo. En la computadora todo va abierto
-let arribaAbierto = false;
-const textoPlegar = () => arribaAbierto ? 'Ver menos' : 'Ver más';
+// En el celular, lo de arriba se muestra plegado, para que la lista empiece antes: la cifra con su salvedad y el
+// titular del consejo, con su botón si es urgente. Lo que enseña («Cómo sale la cuenta», la explicación del consejo y
+// sus otros botones) se abre con «Ver la cuenta y el consejo» o tocando la tarjeta. En la computadora todo va abierto
+let arribaAbierto = false, queAbre = '';
+const textoPlegar = () => arribaAbierto ? 'Ver menos' : `Ver ${queAbre}`;
 // Cuando busca o filtra, lo de arriba se esconde: en el celular los resultados quedan a la vista
 const buscaOFiltra = () => !!(filtro.q.trim() || filtro.categoria || filtro.vista);
 function cuerpoLista() {
@@ -820,12 +823,18 @@ function enganchaLista() {
   $('#escanear')?.addEventListener('click', simularEscaneo);
   $('[data-costos]')?.addEventListener('click', abrirCostos);
   $('#gn-cuenta')?.addEventListener('toggle', e => { cuentaAbierta = e.target.open; });
-  $('#arriba-plegar')?.addEventListener('click', e => {
-    arribaAbierto = !arribaAbierto; $('#arriba').classList.toggle('abierto', arribaAbierto);
-    const b = e.currentTarget; b.setAttribute('aria-expanded', String(arribaAbierto)); b.firstChild.textContent = textoPlegar();
+  const plegar = abrir => {
+    arribaAbierto = abrir; $('#arriba').classList.toggle('abierto', abrir);
+    const b = $('#arriba-plegar'); b.setAttribute('aria-expanded', String(abrir)); b.firstChild.textContent = textoPlegar();
+  };
+  // Con el botón, el foco pasa a lo que se abrió, que está antes que el botón: así el teclado y el lector siguen
+  // leyendo desde ahí. La pantalla no se mueve: lo abierto empieza donde estaba
+  $('#arriba-plegar')?.addEventListener('click', () => {
+    plegar(!arribaAbierto);
+    if (arribaAbierto) { const t = $('#gn-t') && $('.ganando .cifra__valor') ? $('#gn-t') : $('#cj-t'); t?.focus({ preventScroll: true }); }
   });
-  // Quien toca la tarjeta plegada busca lo que falta: se abre igual que con «Ver más»
-  $('#arriba')?.addEventListener('click', e => { const b = $('#arriba-plegar'); if (!arribaAbierto && b?.offsetParent && !e.target.closest('button, a, summary')) { b.click(); b.focus(); } });
+  // Quien toca la tarjeta plegada busca lo que falta: se abre ahí mismo, sin mover la pantalla ni el foco
+  $('#arriba')?.addEventListener('click', e => { if (!arribaAbierto && $('#arriba-plegar')?.offsetParent && !e.target.closest('button, a, summary')) plegar(true); });
 }
 function simularEscaneo() {
   // En el teléfono abre la cámara; en la computadora, el lector USB escribe en el buscador. Aquí se simula: a veces

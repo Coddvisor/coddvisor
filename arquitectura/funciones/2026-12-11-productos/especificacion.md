@@ -269,9 +269,12 @@ Es para todos los planes, en la web y en la app.
       la ve solo la dueña, que es quien enciende y apaga (RF-REG-02).
     - Se esconde al buscar o filtrar, para que en el celular los resultados no
       queden abajo.
-    - En el celular, la tarjeta y el consejo se muestran plegados: la cifra en un
-      renglón y el titular del consejo. «Ver más», o tocar la tarjeta, abre la
-      cuenta y los botones. Así la lista empieza en la primera pantalla.
+    - En el celular, la tarjeta y el consejo se muestran plegados, para que la
+      lista empiece antes. La cifra conserva toda su salvedad («Sin restar
+      alquiler ni otros gastos», «Cifra incompleta»), y un consejo urgente, su
+      palabra y su botón. Se pliega lo que enseña: «Cómo sale la cuenta», la
+      explicación del consejo y sus otros botones. «Ver la cuenta y el consejo»,
+      o tocar la tarjeta, lo abre sin mover la pantalla.
     - La lista se puede ordenar por «Lo que más le dejó en 30 días».
 
     No reemplaza la ganancia del día ni la del mes de los reportes: usa la misma

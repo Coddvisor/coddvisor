@@ -146,15 +146,41 @@ try{
  valorDe('color','Beige').usa=false; await go('#listas'); await toca('color','Azul'); set('#vl-nombre','Beige'); $('#capas form').requestSubmit(); await w(); ok('renombrar a uno que dejó de usar tiene salida',!!$('#vl-si')); cerrarCapa(); valorDe('color','Beige').usa=true;
  await toca('categoria','Calzado'); $('#vl-lugar').value=''; $('#capas form').requestSubmit(); await w(); ok('ordenar: primera',nombres('categoria')[0]==='Calzado'); await toca('color','Azul'); $$('input[name=vl-tono]').find(i=>i.dataset.nombre==='Celeste').click(); $('#capas form').requestSubmit(); await w(); ok('elegir el tono',valorDe('color','Azul').tono===D.tonos.Celeste);
  nace({talla:false}); pon('Pan',100,50,1); await go('#listas'); ok('sin tallas, solo categorías',$$('.contenido section').length===1);
- // ---- en el celular, la lista empieza en la primera pantalla: lo de arriba se muestra plegado
- cargarEjemplo('ropa'); S.vista='celular'; arribaAbierto=false; delete turnos.lista; await go('#productos'); await w(120);
- const enPrimera=()=>{const c=$('.contenido'); return $('#lista-cuerpo').getBoundingClientRect().top-c.getBoundingClientRect().top+c.scrollTop<c.clientHeight;};
- ok('celular: la lista empieza en la primera pantalla',enPrimera(),Math.round($('#lista-cuerpo').getBoundingClientRect().top-$('.contenido').getBoundingClientRect().top)+' de '+$('.contenido').clientHeight);
- ok('celular: la cifra y el consejo se ven plegados',!!$('.ganando .cifra__valor')?.offsetParent&&!!$('#cj-t')?.offsetParent&&!$('.consejero__botones')?.offsetParent);
- $('#arriba-plegar')?.focus(); $('#arriba-plegar')?.click(); await w(); ok('celular: «Ver más» abre la cuenta y el consejo',!!$('.consejero__botones')?.offsetParent&&$('#arriba-plegar')?.getAttribute('aria-expanded')==='true'&&document.activeElement===$('#arriba-plegar'));
- $('#arriba-plegar')?.click(); await w(); ok('celular: «Ver menos» lo vuelve a plegar',!$('.consejero__botones')?.offsetParent&&$('#arriba-plegar')?.getAttribute('aria-expanded')==='false');
- $('.consejero').click(); await w(); ok('celular: tocar el consejo plegado lo abre',arribaAbierto&&!!$('.consejero__botones')?.offsetParent); $('#arriba-plegar').click(); await w();
- S.vista='computadora'; render(); await w(); if($('#marco').clientWidth>720) ok('computadora: todo abierto y sin «Ver más»',!!$('.consejero__botones')?.offsetParent&&!$('#arriba-plegar')?.offsetParent);
+ // ---- en el celular, lo de arriba se muestra plegado. Se mide en el marco del celular de referencia (52.75rem de alto),
+ // para que el resultado no dependa del alto de esta ventana
+ const marco=$('#marco'), altoFijo=on=>{marco.style.height=on?'52.75rem':''; marco.style.maxHeight=on?'none':'';};
+ const desde=e=>{const c=$('.contenido'); return Math.round(e.getBoundingClientRect().top-c.getBoundingClientRect().top+c.scrollTop);};
+ const plegado=async(prep)=>{ prep(); S.vista='celular'; arribaAbierto=false; delete turnos.lista; await go('#productos'); await w(120); };
+ const visible=e=>!!e?.offsetParent;
+ await plegado(()=>cargarEjemplo('ropa')); altoFijo(true); await w();
+ const hPleg=$('#arriba').offsetHeight, fichas=desde($('[data-cat=""]')), lista=desde($('#lista-cuerpo')), primero=desde($('#lista-cuerpo tbody tr')), pantalla=$('.contenido').clientHeight;
+ ok('celular: las categorías y el comienzo de la lista caben en la primera pantalla',fichas<pantalla&&lista<pantalla,`categorías en ${fichas}, lista en ${lista}, primer producto en ${primero}, pantalla de ${pantalla}`);
+ arribaAbierto=true; render(); await w(); const hAb=$('#arriba').offsetHeight; arribaAbierto=false; render(); await w(); altoFijo(false);
+ ok('celular: plegado ocupa como mucho el 55 % de abierto',hPleg<=hAb*0.55,`${hPleg} de ${hAb}`);
+ ok('celular: la cifra se ve con su salvedad',visible($('.ganando .cifra__valor'))&&visible($('.ganando .cifra__nota')));
+ ok('celular: el consejo urgente dice «Para ver hoy» y deja su botón',/Para ver hoy/.test($('.consejero__cabeza').innerText)&&visible($('[data-consejo-hacer]'))&&!visible($('[data-consejo-otro]'))&&!visible($('.consejero__texto p')));
+ ok('celular: el botón dice qué abre',/^Ver la cuenta y el consejo/.test($('#arriba-plegar').innerText.trim())&&$('#arriba-plegar').getAttribute('aria-controls')==='arriba',$('#arriba-plegar').innerText);
+ let c0=$('.contenido').scrollTop; $('#arriba-plegar').focus(); $('#arriba-plegar').click(); await w();
+ ok('celular: «Ver la cuenta…» abre y lleva el foco a lo abierto',arribaAbierto&&visible($('[data-consejo-otro]'))&&visible($('#gn-cuenta'))&&document.activeElement===$('#gn-t')&&$('#arriba-plegar').getAttribute('aria-expanded')==='true',document.activeElement?.id);
+ $('#arriba-plegar').click(); await w(); ok('celular: «Ver menos» lo vuelve a plegar',!arribaAbierto&&!visible($('[data-consejo-otro]'))&&$('#arriba-plegar').getAttribute('aria-expanded')==='false');
+ $('.contenido').scrollTop=0; c0=$('.contenido').scrollTop; const f0=document.activeElement; $('.ganando .cifra__valor').click(); await w();
+ ok('celular: tocar la cifra plegada la abre sin mover la pantalla ni el foco',arribaAbierto&&visible($('#gn-cuenta'))&&$('.contenido').scrollTop===c0&&document.activeElement===f0,`scroll ${c0} → ${$('.contenido').scrollTop}`);
+ // cada estado de la tarjeta, plegado, dice algo más que su título
+ const estados={
+  'cifra incompleta':()=>{nace(); pon('Polo',2500,1200,34); pon('Jean',7900,null,14);},
+  'pérdida':()=>{nace(); pon('Polo',2500,3000,10);},
+  'sin ventas':()=>{nace(); pon('Nuevo',1000,500,0);},
+  'vendió sin costo':()=>{nace(); pon('Solo',1000,null,4);},
+  'costo apagado':()=>{nace({costo:false}); for(let i=1;i<=7;i++) pon('Producto '+i,1000*i,null,i);}};
+ for (const [n,prep] of Object.entries(estados)) {
+  await plegado(prep); const g=$('.ganando'), t=g?.innerText.trim()||'', h=$('#gn-t')?.innerText.trim()||'';
+  ok(`celular, ${n}: plegada no queda como un título solo`,!!g&&t!==h&&t.length>h.length+10,t);
+  if (g?.querySelector('.cifra__valor')) ok(`celular, ${n}: la salvedad de la cifra se ve`,visible(g.querySelector('.cifra__nota'))&&(!g.querySelector('.ganando__falta')||visible(g.querySelector('.ganando__falta'))));
+  if (g?.querySelector('[data-costos]')) ok(`celular, ${n}: su botón se ve`,visible(g.querySelector('[data-costos]')));
+ }
+ cargarEjemplo('ropa'); S.vista='computadora'; arribaAbierto=false; delete turnos.lista; await go('#productos'); await w(120);
+ if($('#marco').clientWidth>720) ok('computadora: todo abierto y sin el botón de plegar',visible($('#arriba .consejero__botones'))&&!visible($('#arriba-plegar')));
+ else out.push('SALTADO computadora: todo abierto (esta ventana es angosta; córralo a 1280 px)');
  // todas las pantallas, con y sin stock
  for (const rb of ['ropa', 'bodega', 'comida', 'otro']) for (const sinStock of [false, true]) {
    cargarEjemplo(rb); if (sinStock) S.reglas.stock = false;
