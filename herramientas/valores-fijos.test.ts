@@ -308,6 +308,17 @@ const ATRAPA: Record<string, readonly Caso[]> = {
     ["toFixed con un decimal", "const texto = total.toFixed(2.0);"],
     ["los decimales como constante", "const opciones = { minimumFractionDigits: 2 as const };"],
     ["los decimales asignados después", "opciones.maximumFractionDigits = 2;"],
+    ["toFixed leído con corchetes", 'const texto = total["toFixed"](2);'],
+    [
+      "los decimales en una carpeta que termina en «pruebas»",
+      "const texto = total.toFixed(2);",
+      "paquetes/mispruebas/total.ts",
+    ],
+    [
+      "los decimales con el repositorio dentro de una carpeta «pruebas»",
+      "const texto = total.toFixed(2);",
+      "pruebas/coddvisor/paquetes/ventas/total.ts",
+    ],
     [
       "el máximo de decimales de un formato",
       'const f = new Intl.NumberFormat("es-PE", { maximumFractionDigits: 2 });',
@@ -511,7 +522,7 @@ const DEJA_PASAR: readonly Caso[] = [
   [
     "los decimales en el apoyo de las pruebas",
     "const texto = total.toFixed(2);",
-    "ventas/pruebas/apoyo.ts",
+    "paquetes/ventas/pruebas/apoyo.ts",
   ],
   ["un ejemplo dentro de una prueba", "const IGV = 0.18;", "ventas/calculo.test.ts"],
   [
