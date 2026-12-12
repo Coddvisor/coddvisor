@@ -473,7 +473,7 @@ async function textosDelCamino(
     // Publicar desde lo que vio la persona: el aviso del recorrido está a la vista.
     "empleo.publicar_aviso.p_desde": "publicado",
     p_toque: "me_interesa",
-    p_modalidad: "en_local",
+    p_modalidad: "por_llamada",
     p_permiso: "talento.revisar_postulantes",
     p_hacia: "suspendida",
     p_rol: "vendedor",

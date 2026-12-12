@@ -8,6 +8,7 @@ import { baseMigrada, codigoDeError } from "./apoyo.ts";
 import {
   aceptar,
   type Caso,
+  direccionVerificada,
   type Equipo,
   enDias,
   enEquipo,
@@ -101,8 +102,14 @@ const contadas = async (e: string) =>
   ).rows[0]?.n;
 
 /** Una entrevista aceptada cuya hora ya pasó hace las horas dadas. */
-async function aceptadaQuePaso(c: Caso, horas: number): Promise<string> {
-  const e = await enNegocio(db, c.g, () => proponer(db, c.id));
+async function aceptadaQuePaso(
+  c: Caso,
+  horas: number,
+  modalidad: "en_local" | "por_llamada" = "por_llamada",
+): Promise<string> {
+  const e = await enNegocio(db, c.g, () =>
+    proponer(db, c.id, undefined, undefined, undefined, modalidad),
+  );
   await enPersona(db, c.cuenta, () => aceptar(db, e));
   await db.query(
     "update empleo.entrevista set inicia_en = now() - make_interval(hours => $2) where id = $1",
@@ -219,7 +226,9 @@ describe("Revisión adversaria R4: una entrevista aceptada que ya pasó", () => 
 
   it("RF-TAL-14: la persona y el negocio la ven realizada, con la dirección y sin poder cancelarla", async () => {
     const c = await postulacionCon(db, t);
-    await aceptadaQuePaso(c, 2);
+    // En el local, la primera pide la dirección verificada (decisión del 12-dic-2026).
+    await direccionVerificada(db, c.g, t);
+    await aceptadaQuePaso(c, 2, "en_local");
     const m = await miEntrevista(c);
     assert.strictEqual(m?.situacion, "realizada");
     assert.isNotNull(m?.direccion, "la dirección se ve después de aceptar, sin ventana (decisión)");

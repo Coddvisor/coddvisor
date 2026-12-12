@@ -1422,6 +1422,16 @@ sola visita en la hora el instante del sello sería el de esa visita y se
 podría cruzar con los registros del servidor. (Revisión adversaria de la
 solicitud 2 de R13, 11-dic-2026.)
 
+Con la primera entrevista por llamada (decisión de la fundadora del
+12-dic-2026, R15 de Talento) entra a la lista de control
+`control.direccion_verificada`: cada marca del equipo de Coddvisor sobre la
+dirección de un local, con la huella de la dirección y no la dirección, que
+solo se anexa y en la que manda la última. No es de un negocio: el negocio no
+la escribe ni la lee, y sin una marca vigente su primera entrevista no es en el
+local. Su porqué está en `../talento/propuestas/talento.md`, «Lo que se decidió
+el 12 de diciembre de 2026: la primera entrevista». Pendiente de la aprobación
+de un administrador.
+
 **BD-17. Los datos personales no dejan rastro en los resúmenes de la base.**
 La base guarda resúmenes de cada columna (los valores más frecuentes, los
 rangos) para planear las consultas, y los guarda mezclando a todos los

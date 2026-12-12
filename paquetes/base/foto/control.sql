@@ -161,6 +161,32 @@ CREATE TRIGGER sin_vaciar BEFORE TRUNCATE ON control.cuenta FOR EACH STATEMENT E
 -- permisos de coddvisor_puertas_nucleo sobre id: SELECT
 -- permisos de coddvisor_puertas_nucleo sobre situacion: SELECT
 
+-- tabla control.direccion_verificada (clase control; seguridad por fila: no): Cada marca del equipo de Coddvisor sobre la dirección de un local (RF-TAL-14, decisión del 12-dic-2026): sin una vigente, la primera entrevista no es en el local. Solo se anexa y manda la última. Nunca de una persona natural.
+create table control.direccion_verificada (
+  id uuid not null,  -- UUIDv7.
+  negocio_id uuid not null,  -- El negocio del local. No se llama tenant_id: esta tabla es del plano de control.
+  establecimiento_id uuid not null,  -- El local cuya dirección se verificó o se revocó.
+  huella_de_la_direccion text not null,  -- SHA-256 de la dirección, el distrito y la división territorial del local, sin mayúsculas ni espacios de más, al marcar. Si la dirección cambia, la huella ya no coincide y la marca deja de valer. No guarda la dirección.
+  verificada boolean not null,  -- Verdadero si el equipo la verificó; falso si la revocó.
+  fuente text not null,  -- Quién la revisó: equipo (el equipo de Coddvisor). Otra fuente llega con su lista.
+  verificada_por uuid,  -- La cuenta del equipo que marcó.
+  verificada_en timestamp with time zone not null,  -- Cuándo se marcó (la hora del reloj): manda la más reciente.
+  estado text not null default 'activo'::text  -- activo: se muestra y cuenta en los reportes. inactivo: se muestra y no cuenta. eliminado: no se muestra. La fila nunca se borra.
+);
+-- regla direccion_verificada_estado_valido: CHECK ((estado = ANY (ARRAY['activo'::text, 'inactivo'::text, 'eliminado'::text])))
+-- regla direccion_verificada_fuente_valida: CHECK ((fuente = 'equipo'::text))
+-- regla direccion_verificada_huella_valida: CHECK ((huella_de_la_direccion ~ '^[0-9a-f]{64}$'::text))
+-- regla direccion_verificada_local_fkey: FOREIGN KEY (negocio_id, establecimiento_id) REFERENCES nucleo.establecimiento(tenant_id, id) ON DELETE RESTRICT
+-- regla direccion_verificada_pkey: PRIMARY KEY (id)
+-- regla direccion_verificada_verificada_por_fkey: FOREIGN KEY (verificada_por) REFERENCES control.cuenta(id) ON DELETE RESTRICT
+CREATE UNIQUE INDEX direccion_verificada_pkey ON control.direccion_verificada USING btree (id);
+CREATE INDEX direccion_verificada_ultima ON control.direccion_verificada USING btree (negocio_id, establecimiento_id, verificada_en DESC);
+CREATE INDEX direccion_verificada_verificada_por ON control.direccion_verificada USING btree (verificada_por);
+CREATE TRIGGER inmutable BEFORE UPDATE ON control.direccion_verificada FOR EACH ROW EXECUTE FUNCTION nucleo.rechazar_cambio_en_libro();
+CREATE TRIGGER sin_borrar BEFORE DELETE ON control.direccion_verificada FOR EACH ROW EXECUTE FUNCTION nucleo.rechazar_borrado();
+CREATE TRIGGER sin_vaciar BEFORE TRUNCATE ON control.direccion_verificada FOR EACH STATEMENT EXECUTE FUNCTION nucleo.rechazar_borrado();
+-- permisos de coddvisor_puertas_empleo: INSERT, SELECT
+
 -- tabla control.equipo_coddvisor (clase control; seguridad por fila: no): Las personas del equipo de Coddvisor y el sistema donde tienen su rol (decisión D4). El piso (la fundadora y un administrador del repositorio) y lo que da un pedido de acceso entre sistemas. No son de ningún negocio y siempre con segundo paso. Se llama así para no confundirla con un integrante de un negocio.
 create table control.equipo_coddvisor (
   id uuid not null,  -- UUIDv7.

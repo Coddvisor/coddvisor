@@ -8,6 +8,7 @@ import { baseMigrada, codigoDeError, comoRol } from "./apoyo.ts";
 import {
   aceptar,
   type Caso,
+  direccionVerificada,
   type Equipo,
   enNegocio,
   enPersona,
@@ -98,7 +99,11 @@ describe("RF-TAL-11: el celular y la dirección, solo con la entrevista aceptada
 
   it("RF-TAL-11: con la entrevista aceptada, el negocio ve el celular y la persona la dirección del local", async () => {
     const c = await postulacionCon(db, t);
-    const e = await enNegocio(db, c.g, () => proponer(db, c.id));
+    // En el local, la primera pide la dirección verificada (decisión del 12-dic-2026).
+    await direccionVerificada(db, c.g, t);
+    const e = await enNegocio(db, c.g, () =>
+      proponer(db, c.id, undefined, undefined, undefined, "en_local"),
+    );
     const propuesta = await miEntrevista(c);
     assert.strictEqual(propuesta?.situacion, "propuesta");
     assert.isNull(propuesta?.direccion ?? null, "una propuesta no da la dirección");
