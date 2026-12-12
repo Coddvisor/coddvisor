@@ -30,6 +30,7 @@ create table nucleo.empresa (
 -- regla empresa_pkey: PRIMARY KEY (tenant_id, id)
 -- regla empresa_tenant_fkey: FOREIGN KEY (tenant_id) REFERENCES nucleo.tenant(id) ON DELETE RESTRICT
 CREATE UNIQUE INDEX empresa_pkey ON nucleo.empresa USING btree (tenant_id, id);
+CREATE UNIQUE INDEX empresa_un_negocio_por_identificador ON nucleo.empresa USING btree (pais_codigo, identificador_tributario) WHERE (estado = 'activo'::text);
 CREATE TRIGGER identidad BEFORE UPDATE OF tenant_id, id ON nucleo.empresa FOR EACH ROW WHEN (((old.tenant_id IS DISTINCT FROM new.tenant_id) OR (old.id IS DISTINCT FROM new.id))) EXECUTE FUNCTION nucleo.rechazar_cambio_de_identidad();
 CREATE TRIGGER sello BEFORE INSERT OR UPDATE ON nucleo.empresa FOR EACH ROW EXECUTE FUNCTION nucleo.sellar_fila();
 CREATE TRIGGER sin_borrar BEFORE DELETE ON nucleo.empresa FOR EACH ROW EXECUTE FUNCTION nucleo.rechazar_borrado();
