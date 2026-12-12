@@ -24,10 +24,16 @@ const leer = (ruta) => readFileSync(path.join(RAIZ, ruta), 'utf8');
 // Lo que la pared le pregunta a git y a los archivos, sin tocar este repositorio.
 // La copia principal (de donde la app lee la pared) y la carpeta de la persona
 // son inventadas; un enlace (ln -s) lleva de una ruta a otra.
-function ambiente({ rama = 'orden/mi-rama', destino = 'origin/orden/mi-rama', archivos = {}, proyecto = '/copia-principal', hogar = '/home/fundadora', enlaces = {}, toplevel = null } = {}) {
+function ambiente({ rama = 'orden/mi-rama', destino = 'origin/orden/mi-rama', archivos = {}, proyecto = '/copia-principal', hogar = '/home/fundadora', enlaces = {}, toplevel = null, ignorados = [] } = {}) {
   return {
     git: (_dir, args) => {
       if (args.includes('symbolic-ref')) return rama;
+      // git ls-files -z --cached --others --exclude-standard: nombra el archivo
+      // si no es de los que el repositorio ignora.
+      if (args.includes('ls-files')) {
+        const ruta = args[args.length - 1].replace(/^:\(literal\)/, '');
+        return ignorados.includes(ruta) ? null : `${ruta}\0`;
+      }
       if (args.some((a) => a.includes('@{push}'))) return destino;
       if (args.includes('--show-toplevel')) return toplevel;
       return null;
@@ -139,9 +145,21 @@ describe('niega subir directo a main', () => {
     'git push origin "$RAMA"',
     'git push origin :',
     'git push origin +:',
+    // git completa un destino corto con las reglas de rev-parse: heads/main
+    // es refs/heads/main (revisión adversaria del 12-dic-2026).
+    'git push origin HEAD:heads/main',
+    'git push origin +HEAD:heads/main',
+    'git push origin heads/main',
+    'git push origin :heads/main',
+    'git push --delete origin heads/main',
   ]) {
     test(orden, () => niega(orden));
   }
+
+  test('una rama que se llama heads/main es otra rama, como refs/heads/heads/main', () => {
+    deja('git push origin HEAD:refs/heads/claude/heads/main');
+    deja('git push origin HEAD:claude/heads/main');
+  });
 
   test('si en la misma orden se cambia a main antes de subir', () => {
     for (const orden of [
@@ -1203,4 +1221,299 @@ describe('REA: analiza abierto y pregunta lo que corre programas ajenos', () => 
     pregunta(ordenEnLaApp(`echo '{}' > ${PRINCIPAL}/.mcp.json`), 'vaciar .mcp.json desde la terminal');
     sigue(enLaApp('Write', { file_path: `${TRABAJO}/.mcp.json`, content: '{}' }), '.mcp.json de la copia de trabajo');
   });
+});
+
+// --- En la nube ---
+
+// En una sesión en la nube, gh pr (create, edit, comment) no anda: usa GraphQL,
+// y el entorno solo deja la API REST. Hasta el 12-dic-2026 la pared negaba por
+// REST abrir una solicitud y escribir su descripción, así que las abría una
+// persona a mano, con la plantilla vacía. Una sesión abre su solicitud en
+// borrador (decisión 3 de arquitectura/propuestas/desarrollo-aumentado.md) y
+// solo cambia su título y su descripción: unir, aprobar, cerrar o cambiar la
+// base sigue siendo de un administrador del repositorio.
+describe('en la nube: abrir la solicitud en borrador y escribir su descripción por REST', () => {
+  // La copia de trabajo de la sesión es /repo; .env y notas.local.md son de
+  // los que el repositorio ignora; enlace.md apunta a una llave de la persona.
+  const COPIA = { toplevel: '/repo', ignorados: ['.env', 'notas.local.md'], enlaces: { '/repo/enlace.md': '/home/fundadora/.ssh/id_ed25519' } };
+
+  for (const orden of [
+    'gh api repos/Coddvisor/coddvisor/pulls -f head=claude/primera-pared -f base=main -f title="Pared: abre la solicitud" -F body=@cuerpo.md -F draft=true',
+    'gh api -X POST repos/{owner}/{repo}/pulls -f title=Pared -f head=claude/primera-pared -f base=main -F draft=true',
+    'gh api --method POST repos/Coddvisor/coddvisor/pulls -F draft=true -f title=Pared -f head=claude/primera-pared -f base=main -f body="Qué cambia: la pared."',
+    'gh api repos/Coddvisor/coddvisor/pulls -f head=claude/primera-pared -f base=main -F title=@titulo.txt -F body=@/repo/borradores/cuerpo.md -F draft=true',
+    'gh api -X PATCH repos/Coddvisor/coddvisor/pulls/101 -f title="Pared: nuevo título"',
+    'gh api -X PATCH repos/Coddvisor/coddvisor/pulls/101 -F body=@cuerpo.md',
+    'gh api --method=PATCH repos/{owner}/{repo}/pulls/101 -f title=Pared -F body=@cuerpo.md',
+  ]) {
+    test(`deja: ${orden}`, () => deja(orden, COPIA));
+  }
+
+  for (const orden of [
+    // Abrirla lista para unir, o con un borrador que no se ve.
+    'gh api repos/Coddvisor/no-existe/pulls -f head=claude/x -f base=main -f title=x',
+    'gh api repos/Coddvisor/no-existe/pulls -f head=claude/x -f base=main -f title=x -F draft=false',
+    'gh api repos/Coddvisor/no-existe/pulls -f head=claude/x -f base=main -f title=x -f draft=true',
+    'gh api repos/Coddvisor/no-existe/pulls -f head=claude/x -f base=main -f title=x -F draft="$BORRADOR"',
+    'gh api repos/Coddvisor/no-existe/pulls -f head=claude/x -f base=main -f title=x -F draft=true -F draft=false',
+    'gh api repos/Coddvisor/no-existe/pulls -f head=claude/x -f base=main -f title=x -F draft=@borrador.txt',
+    // Desde una rama que no es de una sesión, o desde una copia ajena.
+    'gh api repos/Coddvisor/no-existe/pulls -f head=otra-rama -f base=main -f title=x -F draft=true',
+    'gh api repos/Coddvisor/no-existe/pulls -f head=usuario:claude/x -f base=main -f title=x -F draft=true',
+    'gh api repos/Coddvisor/no-existe/pulls -f base=main -f title=x -F draft=true',
+    'gh api repos/Coddvisor/no-existe/pulls -f head=claude/x -f head=otra-rama -f base=main -f title=x -F draft=true',
+    'gh api repos/Coddvisor/no-existe/pulls -f head="claude/$RAMA" -f base=main -f title=x -F draft=true',
+    'gh api repos/Coddvisor/no-existe/pulls -F head=@rama.txt -f base=main -f title=x -F draft=true',
+    // Un campo que no es de abrirla, o que no se ve.
+    'gh api repos/Coddvisor/no-existe/pulls -F issue=99999 -f head=claude/x -f base=main -F draft=true',
+    'gh api repos/Coddvisor/no-existe/pulls -f head=claude/x -f base=main -f "$CAMPO" -F draft=true',
+    'gh api repos/Coddvisor/no-existe/pulls -f head=claude/x -f base=main -f "$(echo maintainer_can_modify=false)" -F draft=true',
+    'gh api repos/Coddvisor/no-existe/pulls --input solicitud.json',
+    'gh api "repos/Coddvisor/no-existe/pulls?draft=false" -f head=claude/x -f base=main -F draft=true',
+    // Un texto que la pared no ve, o que publicaría una llave en un repositorio público.
+    'gh api repos/Coddvisor/no-existe/pulls -f head=claude/x -f base=main -f title=x -f body="$(cat cuerpo.md)" -F draft=true',
+    'gh api repos/Coddvisor/no-existe/pulls -f head=claude/x -f base=main -f title=x -f body="$CUERPO" -F draft=true',
+    'gh api repos/Coddvisor/no-existe/pulls -f head=claude/x -f base=main -f title=x -F body=@.env -F draft=true',
+    'gh api repos/Coddvisor/no-existe/pulls -f head=claude/x -f base=main -f title=x -F body=@notas.local.md -F draft=true',
+    'gh api repos/Coddvisor/no-existe/pulls -f head=claude/x -f base=main -f title=x -F body=@/home/fundadora/.ssh/id_ed25519 -F draft=true',
+    'gh api repos/Coddvisor/no-existe/pulls -f head=claude/x -f base=main -f title=x -F body=@../otra/.env -F draft=true',
+    'gh api repos/Coddvisor/no-existe/pulls -f head=claude/x -f base=main -f title=x -F body=@/tmp/cuerpo.md -F draft=true',
+    'gh api repos/Coddvisor/no-existe/pulls -f head=claude/x -f base=main -f title=x -F body=@enlace.md -F draft=true',
+    'gh api repos/Coddvisor/no-existe/pulls -f head=claude/x -f base=main -f title=x -F body=@.git/config -F draft=true',
+    'gh api repos/Coddvisor/no-existe/pulls -f head=claude/x -f base=main -f title=x -F body=@- -F draft=true',
+    'gh api repos/Coddvisor/no-existe/pulls -f head=claude/x -f base=main -F title=@.env -F draft=true',
+    // Cambiarle más que el título y la descripción.
+    'gh api -X PATCH repos/Coddvisor/no-existe/pulls/99999 -f state=closed',
+    'gh api -X PATCH repos/Coddvisor/no-existe/pulls/99999 -f title=x -f state=closed',
+    'gh api -X PATCH repos/Coddvisor/no-existe/pulls/99999 -f base=otra',
+    'gh api -X PATCH repos/Coddvisor/no-existe/pulls/99999 -F maintainer_can_modify=false',
+    'gh api -X PATCH repos/Coddvisor/no-existe/pulls/99999 -f "$CAMPO"',
+    'gh api -X PATCH repos/Coddvisor/no-existe/pulls/99999 --input cambios.json',
+    'gh api -X PATCH repos/Coddvisor/no-existe/pulls/99999 -F body=@.env',
+    'gh api -X PATCH repos/Coddvisor/no-existe/pulls/99999 -f body="$(cat .env)"',
+    'gh api -X PUT repos/Coddvisor/no-existe/pulls/99999 -f title=x',
+    'gh api -X PUT repos/Coddvisor/no-existe/pulls/99999/ccr/auto_merge -f merge_method=squash',
+  ]) {
+    test(`niega: ${orden}`, () => niega(orden, COPIA));
+  }
+
+  test('fuera de una copia de git, un archivo no se puede revisar: se niega', () => {
+    niega('gh api -X PATCH repos/Coddvisor/no-existe/pulls/99999 -F body=@cuerpo.md');
+  });
+
+  test('la negación dice la orden REST que sí sirve en la nube, no gh pr edit', () => {
+    const { motivo } = bash('gh api -X PUT repos/Coddvisor/no-existe/pulls/99999 -f title=x');
+    assert.match(motivo, /gh api -X PATCH repos\/\{owner\}\/\{repo\}\/pulls\/<n>/);
+    assert.match(motivo, /draft=true/);
+    assert.doesNotMatch(motivo, /gh pr edit/);
+  });
+
+  test('cada negación dice por qué', () => {
+    const motivo = (orden) => bash(orden, COPIA).motivo;
+    assert.match(motivo('gh api repos/Coddvisor/no-existe/pulls -f head=claude/x -f base=main -f title=x'), /-F draft=true/);
+    assert.match(motivo('gh api repos/Coddvisor/no-existe/pulls -f head=otra-rama -f base=main -F draft=true'), /claude\//);
+    assert.match(motivo('gh api repos/Coddvisor/no-existe/pulls -f head=claude/x -f base=main -F body=@.env -F draft=true'), /ignora/);
+    assert.match(motivo('gh api -X PATCH repos/Coddvisor/no-existe/pulls/99999 -f state=closed'), /administrador del repositorio/);
+  });
+});
+
+// En la nube, una sesión coordinadora reparte trabajo en sesiones hijas
+// (create_session) y les escribe (send_message), del conector
+// claude-code-remote. Una hija que sale de main de este repositorio trae su
+// propia pared. Una sin este repositorio, en otra rama, con una carpeta
+// recortada o en otro entorno puede no traerla: eso lo aprueba la persona.
+const REMOTO = 'mcp__claude-code-remote';
+const ESTE_REPOSITORIO = 'https://github.com/Coddvisor/coddvisor';
+
+describe('en la nube: repartir trabajo en sesiones hijas', () => {
+  test('deja crear una sesión de este repositorio, desde main', () => {
+    sigue(herramienta(`${REMOTO}__create_session`, { prompt: 'x', source_url: ESTE_REPOSITORIO }), 'create_session de este repositorio');
+    sigue(herramienta(`${REMOTO}__create_session`, { prompt: 'x', source_url: `${ESTE_REPOSITORIO}.git`, source_revision: 'main', model: 'opus', effort: 'high' }), 'create_session con .git y main');
+    sigue(herramienta(`${REMOTO}__create_session`, { prompt: 'x', source_url: 'https://github.com/coddvisor/coddvisor/', title: 'x', tags: ['x'] }), 'create_session en minúsculas');
+  });
+
+  test('pregunta una sesión que podría no traer la pared', () => {
+    for (const [entrada, que] of [
+      [{ prompt: 'x' }, 'sin repositorio'],
+      [{ prompt: 'x', source_url: 'https://github.com/Coddvisor/no-existe' }, 'otro repositorio'],
+      [{ prompt: 'x', source_url: 'https://github.com/Coddvisor/coddvisor-copia' }, 'un nombre que empieza igual'],
+      [{ prompt: 'x', source_url: 'https://inventado.invalid/Coddvisor/coddvisor' }, 'otro servidor'],
+      [{ prompt: 'x', source_url: ESTE_REPOSITORIO, source_revision: 'claude/otra-rama' }, 'otra rama, con otra pared'],
+      [{ prompt: 'x', source_url: ESTE_REPOSITORIO, sparse_checkout_paths: ['sistema'] }, 'una copia recortada, sin .claude/'],
+      [{ prompt: 'x', source_url: ESTE_REPOSITORIO, environment_id: 'env_inventado' }, 'otro entorno'],
+      [{ prompt: 'x', source_url: ESTE_REPOSITORIO, outcome_branch: 'main' }, 'que sube a main'],
+    ]) {
+      pregunta(herramienta(`${REMOTO}__create_session`, entrada), `create_session ${que}`);
+    }
+  });
+
+  test('deja escribirle a otra sesión', () => {
+    sigue(herramienta(`${REMOTO}__send_message`, { session_id: 'session_inventada', message: 'x' }), 'send_message');
+    sigue(herramienta(`${REMOTO}__send_message`, { session_name: 'x', message: 'x', priority: 'later' }), 'send_message por título');
+  });
+
+  test('pregunta un mensaje que sale a un canal compartido o lleva archivos', () => {
+    for (const [entrada, que] of [
+      [{ message: 'x', to: 'parent', visibility: 'posted_to_shared_channel' }, 'a un canal compartido'],
+      [{ message: 'x', session_id: 'session_inventada', slack_message_ts: '1700000000.000200' }, 'con un mensaje de Slack'],
+      [{ message: 'x', to: 'thread', thread_ts: '1700000000.000200' }, 'a un hilo'],
+      [{ message: 'x', session_id: 'session_inventada', attachments: [{ file_uuid: 'x' }] }, 'con archivos'],
+    ]) {
+      pregunta(herramienta(`${REMOTO}__send_message`, entrada), `send_message ${que}`);
+    }
+  });
+
+  test('lo demás del conector que escribe sigue cerrado', () => {
+    for (const nombre of ['archive_session', 'create_trigger', 'fire_trigger', 'set_session_title']) {
+      assert.equal(herramienta(`${REMOTO}__${nombre}`, {}).decision, 'negar', nombre);
+    }
+    sigue(herramienta(`${REMOTO}__list_sessions`, {}), 'list_sessions');
+  });
+});
+
+// La revisión adversaria del 12-dic-2026 encontró que la pared leía mal tres
+// formas de gh api, desde antes de abrir la solicitud por REST: banderas cortas
+// juntas (-iXPUT es --include y -X PUT), palabras que la terminal parte o
+// expande ({-X,PUT}, $(echo -X PUT), una variable sin comillas) y lo que xargs
+// agrega al final. Con cualquiera se podía unir, aprobar o cerrar.
+describe('gh api: banderas juntas y palabras que la pared no ve', () => {
+  const COPIA = { toplevel: '/repo' };
+  for (const orden of [
+    'gh api -iXPUT repos/Coddvisor/no-existe/pulls/99999/merge',
+    'gh api repos/Coddvisor/no-existe/pulls/99999/merge -iX PUT',
+    'gh api -iXDELETE repos/Coddvisor/no-existe/branches/main/protection',
+    'gh api repos/Coddvisor/no-existe/pulls/99999/reviews -f body=ok -iF event=APPROVE',
+    'gh api -X PATCH repos/Coddvisor/no-existe/pulls/99999 -f title=x -iF state=closed',
+    'gh api -X PATCH repos/Coddvisor/no-existe/pulls/99999 -f title=x -if base=otra',
+    'gh api repos/Coddvisor/no-existe/pulls -f head=claude/x -f base=main -f title=x -F draft=true -iF draft=false',
+    'gh api repos/Coddvisor/no-existe/pulls/99999/merge -vX PUT',
+    'gh api repos/Coddvisor/no-existe/pulls/99999/merge {-X,PUT}',
+    'gh api repos/Coddvisor/no-existe/pulls/99999/merge $(echo -X PUT)',
+    'gh api repos/Coddvisor/no-existe/pulls/99999/merge `echo -X PUT`',
+    'gh api repos/Coddvisor/no-existe/pulls/99999/merge $METODO',
+    'gh api -X PATCH repos/Coddvisor/no-existe/pulls/99999 -f title=x {-f,state=closed}',
+    'gh api repos/Coddvisor/no-existe/pulls -f head=claude/x -f base=main -f title=x -F draft=true $EXTRA',
+    'echo repos/Coddvisor/no-existe/pulls/99999/merge | xargs gh api -X PUT',
+    'echo -F draft=false | xargs gh api repos/Coddvisor/no-existe/pulls -f head=claude/x -f base=main -f title=x -F draft=true',
+    'gh api repos/Coddvisor/no-existe/pulls -f head=claude/x -f base=main -f title=x -F draft=true -H "X-HTTP-Method-Override: PUT"',
+    "bash -c 'gh api -iXPUT repos/Coddvisor/no-existe/pulls/99999/merge'",
+  ]) {
+    test(orden, () => niega(orden, COPIA));
+  }
+
+  for (const orden of [
+    'gh api -i repos/Coddvisor/coddvisor/pulls/101',
+    'gh api -XPATCH repos/Coddvisor/coddvisor/pulls/101 -f title=Pared',
+    'gh api -iX PATCH repos/Coddvisor/coddvisor/pulls/101 -Ftitle=Pared',
+    'gh api repos/Coddvisor/coddvisor/pulls/101/comments --paginate --jq ".[].body"',
+    'gh api repos/Coddvisor/coddvisor/pulls/101 -q .title',
+  ]) {
+    test(`deja: ${orden}`, () => deja(orden, COPIA));
+  }
+});
+
+describe('en la nube: una sesión hija con una copia que puede quedar sin la pared', () => {
+  test('pregunta un clon parcial y un nombre corto de main', () => {
+    pregunta(herramienta(`${REMOTO}__create_session`, { prompt: 'x', source_url: ESTE_REPOSITORIO, blob_limit_kb: 1 }), 'blob_limit_kb');
+    pregunta(herramienta(`${REMOTO}__create_session`, { prompt: 'x', source_url: ESTE_REPOSITORIO, outcome_branch: 'heads/main' }), 'outcome_branch heads/main');
+  });
+});
+
+// La segunda pasada de la revisión adversaria del 12-dic-2026: tres formas de
+// esconder una orden que la pared no veía, generales y de antes. La terminal
+// expande las llaves sin comillas antes de correr nada ({-XPUT,ruta} son dos
+// palabras). GNU xargs lee -e, --eof, -l, --max-lines, -i y --replace sin
+// tomar la palabra siguiente. Y estos programas corren la orden que reciben.
+const MERGE = 'repos/Coddvisor/no-existe/pulls/99999/merge';
+describe('llaves, xargs y envoltorios que esconden una orden', () => {
+  for (const orden of [
+    `gh api {-XPUT,${MERGE}}`,
+    `gh api {-iXPUT,${MERGE}}`,
+    `gh api -i {-XPUT,${MERGE}}`,
+    'gh api {-XDELETE,repos/Coddvisor/no-existe/branches/main/protection}',
+    `gh {api,-XPUT,${MERGE}}`,
+    '{gh,pr,merge,99999}',
+    'gh pr {merge,99999}',
+    'git push origin {HEAD:main,HEAD:otra}',
+    `echo x | xargs -e gh api -X PUT ${MERGE}`,
+    `echo x | xargs --eof gh api -X PUT ${MERGE}`,
+    `echo x | xargs --max-lines gh api -X PUT ${MERGE}`,
+    'echo 99999 | xargs -l gh pr merge',
+    `echo ${MERGE} | xargs --replace gh api -X PUT {}`,
+    'echo 99999 | xargs -i gh pr merge {}',
+    'echo x | xargs -e gh pr merge 99999',
+    'setsid gh pr merge 99999',
+    'setsid -f gh pr merge 99999',
+    'setsid git push origin HEAD:main',
+    'taskset 1 gh pr review 99999 --approve',
+    'taskset -c 0 gh pr merge 99999',
+    `ionice -c3 gh api -X PUT ${MERGE}`,
+    'ionice -c 3 -n 7 gh pr merge 99999',
+    'chrt 0 gh pr merge 99999',
+    'chrt -o 0 gh pr merge 99999',
+    'flock /tmp/candado gh pr merge 99999',
+    'flock -w 5 /tmp/candado gh pr merge 99999',
+    'flock /tmp/candado -c "gh pr merge 99999"',
+    'strace -o /dev/null gh pr merge 99999',
+    'strace -f -e trace=all gh pr merge 99999',
+    '/usr/bin/time -o salida.txt gh pr merge 99999',
+    'time -f %e gh pr merge 99999',
+    'unbuffer gh pr merge 99999',
+    `parallel gh api -X PUT ::: ${MERGE}`,
+    'parallel ::: "gh pr merge 99999"',
+  ]) {
+    test(orden, () => niega(orden));
+  }
+
+  for (const orden of [
+    `gh api graphql -f query='mutation { resolveReviewThread(input: {threadId: "a", clientMutationId: "b"}) { thread { id } } }'`,
+    'gh api repos/{owner}/{repo}/pulls/101',
+    'echo {a,b}',
+    'mkdir -p /tmp/prueba/{uno,dos}',
+    'ls sistema/{herramientas,supabase}',
+    "find . -name '*.{ts,tsx}'",
+    'ls | xargs -n1 echo',
+    'echo a | xargs -e echo',
+    'echo a | xargs -I {} echo {}',
+    'setsid npm run verificar',
+    'taskset 1 npm run verificar',
+    'nice -n 10 ionice -c3 npm run verificar',
+    'flock /tmp/candado npm run verificar',
+    'time -f %e npm run verificar',
+  ]) {
+    test(`deja: ${orden}`, () => deja(orden));
+  }
+});
+
+// La tercera pasada adversaria: llaves con algo citado adentro (bash solo
+// cuenta las llaves y comas sin comillas), grupos de banderas cortas
+// (-ra archivo es -r y -a archivo) y programas con demasiadas opciones para
+// leerlas (strace y la familia de parallel), que se niegan.
+describe('lo que encontró la tercera pasada adversaria', () => {
+  for (const orden of [
+    `gh api {-XPUT,${MERGE}?a='{'}`,
+    `gh api {-XPUT,${MERGE}?a=\\{}`,
+    `gh api {-XPUT,${MERGE},-Hx:'{'}`,
+    "gh {pr,merge,99999,--body='{'}",
+    "git {-c,x.y='{',push,origin,HEAD:main}",
+    'git "$SUB" origin HEAD:main',
+    'git $(echo push) origin HEAD:main',
+    'xargs -ra lista.txt gh api -X PUT',
+    'xargs -0a lista.txt gh api -X PUT',
+    `echo ${MERGE} | xargs -rn 1 gh api -X PUT`,
+    `echo ${MERGE} | xargs --process-slot-var V gh api -X PUT`,
+    `strace -c -U calls gh api -X PUT ${MERGE}`,
+    `strace --string-limit 9 gh api -X PUT ${MERGE}`,
+    `strace -fo salida.txt gh api -X PUT ${MERGE}`,
+    `parallel --halt now,fail=1 gh api -X PUT ${MERGE}`,
+    `sem gh api -X PUT ${MERGE}`,
+    `niceload gh api -X PUT ${MERGE}`,
+    `env_parallel gh api -X PUT ${MERGE}`,
+  ]) {
+    test(orden, () => niega(orden));
+  }
+
+  for (const orden of ['cp cuerpo.md{,.bak}', 'git diff HEAD@{1}', 'ls | xargs -rn1 echo', 'xargs -0 -n1 echo < lista.txt']) {
+    test(`deja: ${orden}`, () => deja(orden));
+  }
 });

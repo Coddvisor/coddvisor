@@ -1,9 +1,23 @@
 # Propuesta: que una sesión pueda abrir la solicitud, sin poder unirla
 
-Estado: **propuesta para aprobar**, escrita el 11-dic-2026 a pedido de FE. No
-cambia la pared: la pared la cambia un administrador del repositorio, en su
-propia solicitud, con la prueba que sale de abajo (`CLAUDE.md`, «Cómo se usan
-estas reglas»: las protecciones también se pueden proponer cambiar, a la vista).
+Estado: **construida el 12-dic-2026, para aprobar**, en su propia solicitud de
+la pared (`.claude/hooks/pared-reglas.mjs` y su prueba,
+`sistema/herramientas/pared.test.mjs`). Escrita el 11-dic-2026 a pedido de FE.
+Cumple las cuatro condiciones de abajo, con dos diferencias que decide quien
+aprueba esa solicitud:
+
+1. **Solo en borrador.** Abrirla exige `-F draft=true`, no lo deja opcional.
+   Así sigue la decisión 3 de `desarrollo-aumentado.md` (borrador desde el
+   primer commit) y nadie une algo que la sesión todavía no dio por listo.
+   Marcarla lista es un clic de una persona.
+2. **`PATCH pulls/{n}` con solo `title` y `body`.** Esta propuesta lo dejaba
+   negado, pero su propia tabla de «Por qué» cuenta que el texto de una
+   solicitud quedó viejo porque la sesión no lo podía corregir. El estado, la
+   base y lo demás siguen negados, y el texto pasa por las mismas reglas que
+   al abrir (escrito en la orden o de un archivo de la copia que no se
+   ignora).
+
+El texto de abajo queda como se escribió.
 
 ## En corto
 
