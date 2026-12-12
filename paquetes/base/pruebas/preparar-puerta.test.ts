@@ -53,6 +53,7 @@ describe("BD-14: nucleo.preparar_puerta le da a cada puerta el dueño de su áre
     ["portero", "coddvisor_puertas_nucleo"],
     ["identidad", "coddvisor_puertas_identidad"],
     ["empleo", "coddvisor_puertas_empleo"],
+    ["tesoreria", "coddvisor_puertas_tesoreria"],
   ] as const) {
     it(`BD-14: una puerta de ${esquema} queda de ${rol}, sin permiso para PUBLIC y sin create en su esquema`, () =>
       enTransaccion(db, async () => {

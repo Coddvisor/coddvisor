@@ -2,7 +2,7 @@
 -- La escribe `pnpm foto`; no se ejecuta ni se edita (BD-15).
 
 -- esquema configuracion: El módulo configuracion: los planes y sus derechos, y qué plan tiene cada negocio. No sabe de Talento ni de ventas.
--- permisos del esquema: coddvisor_app: USAGE, coddvisor_libros: USAGE, coddvisor_puertas_empleo: USAGE, coddvisor_puertas_identidad: USAGE
+-- permisos del esquema: coddvisor_app: USAGE, coddvisor_libros: USAGE, coddvisor_puertas_empleo: USAGE, coddvisor_puertas_identidad: USAGE, coddvisor_puertas_tesoreria: USAGE
 
 -- tabla configuracion.derecho (clase catalogo; seguridad por fila: no): Lo que trae cada plan, como un número: publicaciones al mes, lecturas al día, opciones por aviso. Lo cambia una migración que aprueba un administrador del repositorio, nunca el negocio.
 create table configuracion.derecho (

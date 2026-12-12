@@ -15,9 +15,10 @@ propias funciones y suman aquí lo suyo.
 
 ## De quién depende y quién depende de él
 
-Usa a `nucleo`, `identidad`, `terceros` y `contabilidad`, como dice la tabla de
-`../bases/05-modulos.md`. Para sus medios de cobro le bastan `nucleo`, por el
-dinero exacto, e `identidad`, por los permisos; `terceros` y `contabilidad`
+Usa a `nucleo`, `configuracion`, `identidad`, `terceros` y `contabilidad`, como
+dice la tabla de `../bases/05-modulos.md`. Para sus medios de cobro le bastan
+`nucleo`, por el dinero exacto y el país del negocio; `configuracion`, por el
+plan del negocio; e `identidad`, por los permisos. `terceros` y `contabilidad`
 llegan con los gastos y las compras. `identidad` no usa a `tesoreria`: sería un
 círculo. Por eso los medios de un negocio nuevo los siembra el servidor, en la
 misma transacción que lo abre.
@@ -41,8 +42,24 @@ web y en el teléfono sin conexión. Ninguna nombra un medio.
 
 ## Las tablas
 
-Todavía no hay. Llegan con T5, en el esquema `tesoreria`: `medio_de_fabrica`,
-`medio_de_cobro`, `version_de_medios`, `cambio_de_medios` y `operacion`.
+En el esquema `tesoreria` (`paquetes/base/migraciones/20261221090000_tesoreria_medios.sql`).
+Cómo está hoy cada una, en `paquetes/base/foto/tesoreria.sql`.
+
+| Tabla | Clase | Qué guarda |
+|---|---|---|
+| `medio_de_fabrica` | catálogo | Con qué medios nace un negocio, por país, por plan y desde una fecha. Cambiar un plan es agregar una fila: rige la última de cada nombre, y una inactiva lo quita. Cada plan trae exactamente un medio que da vuelto y cae en la caja (CV124) |
+| `medio_de_cobro` | custodia | Los medios de cada negocio. Prendido es `activo`, apagado es `inactivo`, y `eliminado` es uno que nunca se usó. `usado_en` dice cuándo se usó por primera vez |
+| `version_de_medios` | custodia | Una fila por negocio: su versión sube en cada cambio |
+| `cambio_de_medios` | libro | Cómo quedó cada medio después de cada cambio, y desde cuándo rige |
+| `operacion` | custodia | Cada operación hecha, por su `op_id` |
+
+Las tablas mismas impiden lo que no puede pasar, aunque una puerta se equivoque:
+dos medios con el mismo nombre o en el mismo lugar, apagar o mover el que siempre
+está, eliminar uno usado y revivir uno eliminado.
+
+El nombre comparable está en dos lugares, `nombreComparable` y
+`tesoreria.nombre_comparable`. Una prueba les da la misma lista y cada carácter
+que la base conoce (`modulos/tesoreria/pruebas/nombre-en-la-base.test.ts`).
 
 ## La puerta
 
@@ -53,4 +70,5 @@ su orden y si está prendido.
 
 ## Lo que registra
 
-`registro.ts`: el espacio de textos `tesoreria`. Los permisos llegan con T5.
+`registro.ts`: el espacio de textos `tesoreria` y el permiso
+`tesoreria.medios_de_cobro`, que de fábrica tiene solo el dueño.

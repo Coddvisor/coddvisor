@@ -34,12 +34,12 @@ como pendiente, y la tarea que la cumple le quita la marca.
   el efectivo no se apaga ni se mueve, la aplicación no escribe los medios y un
   negocio no ve los de otro. Necesita: T3. Cumple: RF-CAJ-01, RNF-CFG-01. Hecho
   cuando: corren y quedan pendientes. (hecha por DN, 2026-12-12)
-- [ ] T5 La migración de tesorería: el esquema, el rol
+- [x] T5 La migración de tesorería: el esquema, el rol
   `coddvisor_puertas_tesoreria` con el reemplazo de `nucleo.rol_de_puertas`, las
   cinco tablas, el nombre comparable en SQL y el permiso
   `tesoreria.medios_de_cobro`. Necesita: T4. Cumple: RF-CAJ-01, RF-NEG-05. Hecho
   cuando: T4 pasa, el nombre comparable da lo mismo en SQL y en TypeScript, y el
-  candado y la foto están rehechos.
+  candado y la foto están rehechos. (hecha por DN, 2026-12-12)
 - [ ] T6 Los medios de fábrica del Perú en las semillas, y la puerta
   `sembrar_medios`: efectivo, Yape y Plin en orden, repetirla no duplica, otro
   país siembra los suyos y «Transferencia» agregada a un plan llega solo a los

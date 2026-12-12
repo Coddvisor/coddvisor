@@ -22,7 +22,7 @@ afterAll(async () => {
 const EFECTIVO = DE_FABRICA[0] as (typeof DE_FABRICA)[number];
 
 describe("RF-CAJ-01: lo que cuidan las tablas de los medios de cobro", () => {
-  it.fails("RNF-CFG-01: un plan sin un medio que dé vuelto y caiga en la caja no se guarda", async () => {
+  it("RNF-CFG-01: un plan sin un medio que dé vuelto y caiga en la caja no se guarda", async () => {
     const guardar = async (medios: Parameters<typeof medioDeFabrica>[1]) => {
       try {
         await medioDeFabrica(db, medios, { pais: "XZ" });
@@ -45,7 +45,7 @@ describe("RF-CAJ-01: lo que cuidan las tablas de los medios de cobro", () => {
     }
   });
 
-  it.fails("RF-CAJ-01: dos medios de un negocio no se llaman igual; los de otro negocio no cuentan", () =>
+  it("RF-CAJ-01: dos medios de un negocio no se llaman igual; los de otro negocio no cuentan", () =>
     enTransaccion(db, async () => {
       await medioSuelto(db, a.negocio, { nombre: "Yape", orden: 1 });
       await medioSuelto(db, b.negocio, { nombre: "Yape", orden: 1 });
@@ -56,7 +56,7 @@ describe("RF-CAJ-01: lo que cuidan las tablas de los medios de cobro", () => {
       assert.isNull(await codigoDeError(db, repetir, [a.negocio, "Plin"]));
     }));
 
-  it.fails("RF-CAJ-01: el efectivo no se apaga, no se elimina, no sale de la caja ni pierde su marca, aunque se renombre", () =>
+  it("RF-CAJ-01: el efectivo no se apaga, no se elimina, no sale de la caja ni pierde su marca, aunque se renombre", () =>
     enTransaccion(db, async () => {
       const id = await medioSuelto(db, a.negocio, { ...EFECTIVO, nombre: "Contado" });
       const cambiar = (que: string) =>
@@ -68,7 +68,7 @@ describe("RF-CAJ-01: lo que cuidan las tablas de los medios de cobro", () => {
       assert.isNull(await cambiar("nombre = 'Efectivo'"));
     }));
 
-  it.fails("RF-CAJ-01: la aplicación lee los medios de su negocio, pero no los escribe", async () => {
+  it("RF-CAJ-01: la aplicación lee los medios de su negocio, pero no los escribe", async () => {
     await enNegocio(db, a, async () => {
       for (const tabla of ["medio_de_cobro", "version_de_medios", "cambio_de_medios", "operacion"])
         assert.equal(
@@ -85,7 +85,7 @@ describe("RF-CAJ-01: lo que cuidan las tablas de los medios de cobro", () => {
     });
   });
 
-  it.fails("RF-CAJ-01: un negocio no ve los medios de otro", async () => {
+  it("RF-CAJ-01: un negocio no ve los medios de otro", async () => {
     await medioSuelto(db, a.negocio, EFECTIVO);
     const ve = (g: Negocio) =>
       enNegocio(db, g, async () => {

@@ -26,6 +26,7 @@
   "identidad.errores.demasiados_codigos": "Escribió varios códigos que no corresponden. Por seguridad, espere unos minutos y vuelva a intentarlo.",
   "identidad.permisos.identidad_invitar": "Invitar a su equipo",
   "identidad.permisos.identidad_administrar": "Administrar a su equipo",
+  "identidad.permisos.tesoreria_medios_de_cobro": "Cambiar los medios de cobro",
   "identidad.errores.sin_permiso": "Su rol no le permite hacer esto. Pídaselo al dueño del negocio.",
   "identidad.errores.tope_de_integrantes": "Su plan ya tiene a todas las personas que incluye. Para sumar a alguien más, cambie de plan.",
   "identidad.errores.invitacion_no_vale": "Esta invitación ya no vale: venció, la cancelaron o ya se usó. Pida una nueva a quien le invitó.",
