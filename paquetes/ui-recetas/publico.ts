@@ -14,6 +14,7 @@ export {
   listaDeDatos,
   listaDeFilas,
   marco,
+  marcoDeEntrada,
   type PropsDeBoton,
   type PropsDeParrafo,
   type PropsDePastilla,

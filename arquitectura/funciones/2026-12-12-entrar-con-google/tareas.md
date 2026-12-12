@@ -51,8 +51,8 @@ base: pueden ir a la vez que la solicitud 1, en otra rama.
   Hecho cuando: pasan «lo que responde a la persona en la escena no pasa de 500 ms» y «lo que se repite en el fondo dura segundos», la prueba de 200 ms sigue igual para lo demás, y el contraste de cada par llega a WCAG AA de noche y de día. (hecha por DR, 2026-12-12)
 - [x] T19 `BotonDeGoogle`, con el logo oficial y las reglas de marca de Google leídas ese día. Necesita: T18. Cumple: EX-10, EX-18.
   Hecho cuando: sus historias cubren normal, foco, presionado, trabajando y apagado; mide 48 píxeles o más; trabajando no se puede tocar otra vez, y al volver con «atrás» deja de trabajar. (hecha por DR, 2026-12-12)
-- [ ] T20 `MarcoDeEntrada`: el cielo, la tarjeta, noche y día a un toque, y el botón que detiene el fondo. Necesita: T18. Cumple: EX-10, EX-17, EX-18.
-  Hecho cuando: sus historias pasan axe en los dos modos a 375 y 1280 píxeles, el modo y la pausa se recuerdan en el equipo, y con «reducir movimiento» el fondo está quieto.
+- [x] T20 `MarcoDeEntrada`: el cielo, la tarjeta, noche y día a un toque, y el botón que detiene el fondo. Necesita: T18. Cumple: EX-10, EX-17, EX-18.
+  Hecho cuando: sus historias pasan axe en los dos modos a 375 y 1280 píxeles, el modo y la pausa se recuerdan en el equipo, y con «reducir movimiento» el fondo está quieto. (hecha por DR, 2026-12-12)
 - [ ] T21 `EscenaDeEntrada` (el gato) y `ListaParaElegir`. Necesita: T20. Cumple: EX-17, EX-18.
   Hecho cuando: pasan «la pantalla se usa entera sin la escena», «se detiene fuera de la vista y con la pestaña oculta», «con reducir movimiento no se mueve» y la lista se usa solo con el teclado.
 - [ ] T22 El armazón de `aplicaciones/web`: rutas, letra Outfit con su licencia y las dos fronteras. Necesita: T17. Cumple: RNF-POR-01.

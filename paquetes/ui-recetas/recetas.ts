@@ -23,7 +23,7 @@ export const boton = tv({
     // El relleno de los lados va en cada variante: sin fusión de clases, uno en
     // la base y otro en la variante quedarían los dos, y ganaría el que el CSS
     // escriba después.
-    "inline-flex items-center justify-center gap-2 min-h-control rounded-control",
+    "inline-flex items-center justify-center gap-2 min-h-control rounded-button",
     "font-sans text-body leading-body font-medium no-underline cursor-pointer select-none",
     "transition-[translate,scale,background-color,color,box-shadow,text-decoration-color] duration-(--duration-press) ease-ui",
     // Ocupado (aria-busy) no se apaga: sigue a la vista, con su ícono de espera (EX-20).
@@ -118,6 +118,58 @@ export const marco = tv({
       FOCO,
     ],
   },
+});
+
+/**
+ * El marco de las pantallas de entrada (EX-17, EX-18): una noche con la luz de la marca, una tarjeta de
+ * vidrio de una columna, igual en el teléfono y en la computadora, y el gato que se asoma sobre ella.
+ * Abre de noche y usa la escala de radios redonda. Sobre el cielo solo va la tinta (el lema); lo que
+ * se toca va en la tarjeta o en un botón con su propio fondo. Las luces se mueven solo con
+ * «movimiento» permitido y se detienen con el botón del pie (WCAG 2.2.2). El dibujo está en
+ * ui-web/src/escena.css.
+ */
+export const marcoDeEntrada = tv({
+  slots: {
+    raiz: [
+      "group/entrada relative isolate min-h-dvh flex flex-col overflow-x-clip",
+      "text-foreground font-sans text-body leading-body",
+    ],
+    cielo: "fixed inset-0 -z-10 overflow-hidden bg-background pointer-events-none",
+    luzA: "cielo-luz cielo-luz-a motion-safe:animate-cielo-a group-data-[fondo=quieto]/entrada:[animation-play-state:paused]",
+    luzB: "cielo-luz cielo-luz-b motion-safe:animate-cielo-b group-data-[fondo=quieto]/entrada:[animation-play-state:paused]",
+    luzC: "cielo-luz cielo-luz-c motion-safe:animate-cielo-c group-data-[fondo=quieto]/entrada:[animation-play-state:paused]",
+    puntos: "cielo-puntos",
+    cabecera: [
+      "mx-auto w-full max-w-content-wide flex items-center justify-between gap-4",
+      "px-4 py-3 desktop:px-8 desktop:py-4",
+    ],
+    // El logo de cada modo: sigue al data-tema del marco.
+    logoDia: "h-icon-md w-auto dark:hidden",
+    logoNoche: "h-icon-md w-auto hidden dark:block",
+    principal: [
+      "flex-1 flex flex-col items-center px-4 pt-2 pb-4",
+      "desktop:justify-center desktop:px-8",
+    ],
+    escenario: "escenario-de-entrada w-full max-w-content-entry flex flex-col items-center",
+    // Sin z-index: así el gato queda sobre la tarjeta y su halo, detrás.
+    lugarDeLaEscena: "escena-asoma relative flex justify-center",
+    tarjeta: "vidrio relative w-full rounded-card px-6 pb-8 desktop:px-8 flex flex-col gap-4",
+    pieDeLaTarjeta: "flex flex-wrap justify-center gap-x-6 border-t border-border pt-2",
+    enlace: [
+      "inline-flex items-center min-h-control rounded-control",
+      "text-small text-link underline underline-offset-4",
+      FOCO,
+    ],
+    lema: "mt-6 desktop:mt-4 max-w-content-entry text-center text-lead text-foreground text-balance",
+    pie: "flex justify-center px-4 pb-6 motion-reduce:hidden",
+  },
+  variants: {
+    conEscena: {
+      true: { tarjeta: "tarjeta-bajo-la-escena" },
+      false: { tarjeta: "pt-8" },
+    },
+  },
+  defaultVariants: { conEscena: false },
 });
 
 export const titulo = tv({

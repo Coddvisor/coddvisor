@@ -26,5 +26,10 @@ export { LineaDeTiempo, type PasoDelTiempo, Pastilla } from "./Estados.tsx";
 export { IconoEntrar } from "./Iconos.tsx";
 export { type FilaDeLista, ListaDeFilas } from "./ListaDeFilas.tsx";
 export { type EnlaceDelPie, Marco, type PropsDelMarco } from "./Marco.tsx";
+export {
+  MarcoDeEntrada,
+  type PropsDelMarcoDeEntrada,
+  type TextosDelMarcoDeEntrada,
+} from "./MarcoDeEntrada.tsx";
 export { PanelLateral, type PropsDelPanelLateral } from "./PanelLateral.tsx";
 export { Parrafo, Titulo } from "./Texto.tsx";

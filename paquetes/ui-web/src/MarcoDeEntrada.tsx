@@ -1,0 +1,160 @@
+// El marco de las pantallas de entrada (EX-17, EX-18): el cielo con la luz de la marca, la tarjeta de
+// vidrio donde va el formulario, noche y día a un toque, y el botón que detiene el fondo (WCAG 2.2.2).
+// La pantalla pone lo suyo dentro de la tarjeta y, si quiere, el gato (escena) encima: sin él, la
+// pantalla se usa entera. Los textos llegan del catálogo: el marco no escribe ninguno.
+//
+// Abre de noche (EX-18), y lo que la persona elige (el modo y la pausa) se recuerda en ese equipo. El
+// modo va también en la raíz de la página: con el equipo en oscuro, «claro» solo vale ahí.
+import { type Tema, temas } from "@coddvisor/tokens";
+import { marcoDeEntrada } from "@coddvisor/ui-recetas";
+import { createContext, type ReactNode, useLayoutEffect, useState } from "react";
+import { Boton } from "./Boton.tsx";
+import { IconoLuna, IconoPausa, IconoSeguir, IconoSol } from "./Iconos.tsx";
+import type { EnlaceDelPie } from "./Marco.tsx";
+
+const [claro, oscuro] = temas;
+
+/** Dónde se recuerda, en ese equipo, lo que eligió la persona. */
+const RECUERDA_MODO = "coddvisor.entrada.modo";
+const RECUERDA_FONDO = "coddvisor.entrada.fondo";
+const QUIETO = "quieto";
+const VIVO = "vivo";
+
+/** Si la persona detuvo el fondo: la escena del gato también deja de moverse sola. */
+export const FondoDeEntrada = createContext<{ readonly quieto: boolean }>({ quieto: false });
+
+export interface TextosDelMarcoDeEntrada {
+  /** El botón que pasa al modo día, de noche. */
+  readonly aDia: string;
+  /** El botón que pasa al modo noche, de día. */
+  readonly aNoche: string;
+  /** El botón que detiene lo que se mueve en el fondo. */
+  readonly detenerFondo: string;
+  /** El botón que lo vuelve a mover. */
+  readonly moverFondo: string;
+}
+
+export interface PropsDelMarcoDeEntrada {
+  /** El nombre de la marca: lo dice el logo a quien no lo ve. */
+  readonly nombre: string;
+  /** El logo de palabra para el día y para la noche. */
+  readonly logo: string;
+  readonly logoOscuro: string;
+  readonly textos: TextosDelMarcoDeEntrada;
+  /** El gato (EscenaDeEntrada), sobre la tarjeta. Es adorno: sin él, la pantalla se usa entera. */
+  readonly escena?: ReactNode;
+  /** La frase de la marca, bajo la tarjeta. */
+  readonly lema?: string | undefined;
+  /** Los enlaces que van al pie de la tarjeta, como el aviso de privacidad. */
+  readonly enlacesDelPie?: readonly EnlaceDelPie[] | undefined;
+  readonly children: ReactNode;
+}
+
+function leer(clave: string): string | null {
+  try {
+    return localStorage.getItem(clave);
+  } catch {
+    // Sin almacenamiento (el navegador lo bloquea, o se dibuja en el servidor): lo de fábrica.
+    return null;
+  }
+}
+
+function recordar(clave: string, valor: string) {
+  try {
+    localStorage.setItem(clave, valor);
+  } catch {
+    // Si el navegador no deja guardar, vale para esta visita.
+  }
+}
+
+export function MarcoDeEntrada({
+  nombre,
+  logo,
+  logoOscuro,
+  textos,
+  escena,
+  lema,
+  enlacesDelPie = [],
+  children,
+}: PropsDelMarcoDeEntrada) {
+  const [modo, setModo] = useState<Tema>(() => (leer(RECUERDA_MODO) === claro ? claro : oscuro));
+  const [quieto, setQuieto] = useState(() => leer(RECUERDA_FONDO) === QUIETO);
+
+  useLayoutEffect(() => {
+    const raiz = document.documentElement;
+    const antes = raiz.dataset.tema;
+    raiz.dataset.tema = modo;
+    return () => {
+      if (antes === undefined) delete raiz.dataset.tema;
+      else raiz.dataset.tema = antes;
+    };
+  }, [modo]);
+
+  function cambiarModo() {
+    const nuevo = modo === oscuro ? claro : oscuro;
+    recordar(RECUERDA_MODO, nuevo);
+    setModo(nuevo);
+  }
+
+  function cambiarFondo() {
+    recordar(RECUERDA_FONDO, quieto ? VIVO : QUIETO);
+    setQuieto(!quieto);
+  }
+
+  const s = marcoDeEntrada({ conEscena: escena !== undefined && escena !== null });
+  return (
+    <FondoDeEntrada.Provider value={{ quieto }}>
+      <div
+        data-tema={modo}
+        data-radio="redondo"
+        data-fondo={quieto ? QUIETO : VIVO}
+        className={s.raiz()}
+      >
+        <div aria-hidden="true" className={s.cielo()}>
+          <span className={s.luzA()} />
+          <span className={s.luzB()} />
+          <span className={s.luzC()} />
+          <span className={s.puntos()} />
+        </div>
+        <header className={s.cabecera()}>
+          <img src={logo} alt={nombre} className={s.logoDia()} />
+          <img src={logoOscuro} alt={nombre} className={s.logoNoche()} />
+          <Boton
+            intent="secundario"
+            icono={modo === oscuro ? <IconoSol /> : <IconoLuna />}
+            onClick={cambiarModo}
+          >
+            {modo === oscuro ? textos.aDia : textos.aNoche}
+          </Boton>
+        </header>
+        <main className={s.principal()}>
+          <div className={s.escenario()}>
+            {escena ? <div className={s.lugarDeLaEscena()}>{escena}</div> : null}
+            <div className={s.tarjeta()}>
+              {children}
+              {enlacesDelPie.length > 0 ? (
+                <div className={s.pieDeLaTarjeta()}>
+                  {enlacesDelPie.map((e) => (
+                    <a key={e.href} href={e.href} className={s.enlace()}>
+                      {e.texto}
+                    </a>
+                  ))}
+                </div>
+              ) : null}
+            </div>
+          </div>
+          {lema ? <p className={s.lema()}>{lema}</p> : null}
+        </main>
+        <footer className={s.pie()}>
+          <Boton
+            intent="secundario"
+            icono={quieto ? <IconoSeguir /> : <IconoPausa />}
+            onClick={cambiarFondo}
+          >
+            {quieto ? textos.moverFondo : textos.detenerFondo}
+          </Boton>
+        </footer>
+      </div>
+    </FondoDeEntrada.Provider>
+  );
+}
