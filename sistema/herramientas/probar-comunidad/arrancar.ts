@@ -19,7 +19,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { PREFIJO_DE_LA_COMUNIDAD } from "../../aplicaciones/servicio/comunidad/rutas.ts";
 import { montarLaComunidad } from "../../aplicaciones/servicio/comunidad/pruebas/montaje.ts";
-import { esPedidoLocal, revisarModoDePrueba } from "../probar-entrar/candado.ts";
+import { esPedidoLocal, revisarModoDePrueba } from "./candado.ts";
 
 const ANFITRION = "127.0.0.1";
 const PUERTO_POR_OMISION = 8081;
@@ -141,7 +141,7 @@ await new Promise<void>((listo) => {
 });
 console.log(`\nLa comunidad de prueba está en ${ORIGEN}\n(solo en esta computadora; Ctrl+C para cerrarla)\n`);
 
-// Un pedido a la vez, como en el modo de prueba de entrar: la base en memoria tiene una sola conexión.
+// Un pedido a la vez: la base en memoria tiene una sola conexión.
 try {
   for await (const [pedido, salida] of on(servidor, "request", { signal: parar.signal })) {
     await atenderSinCaerse(pedido as IncomingMessage, salida as ServerResponse);

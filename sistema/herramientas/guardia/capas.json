@@ -97,5 +97,5 @@
     ],
     "porque": "Una prueba puede usar Node, datos inventados y atajos. Si el código de producción importara una, heredaría esos atajos."
   },
-  "portatil_porque": "Los módulos y las aplicaciones corren en una función de Supabase (Deno) y en Node sin reescribirse (donde-corre-el-sistema.md, decisiones 3 y 6). Por eso no usan piezas que solo existen en Node: ni node:, ni Buffer, process, require, global o setImmediate. Usan lo que traen los dos: WebCrypto, fetch, Request, Response, TextEncoder (regla PO-01, 26-nov-2026). Lo propio de Node vive en un arranque fuera del producto, como herramientas/probar-entrar."
+  "portatil_porque": "Los módulos y las aplicaciones corren en una función de Supabase (Deno) y en Node sin reescribirse (donde-corre-el-sistema.md, decisiones 3 y 6). Por eso no usan piezas que solo existen en Node: ni node:, ni Buffer, process, require, global o setImmediate. Usan lo que traen los dos: WebCrypto, fetch, Request, Response, TextEncoder (regla PO-01, 26-nov-2026). Lo propio de Node vive en un arranque fuera del producto, como herramientas/probar-comunidad."
 }

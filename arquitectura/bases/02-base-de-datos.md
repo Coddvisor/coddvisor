@@ -80,9 +80,11 @@ Cada tabla de la persona tiene sus políticas, cada una para quien la usa:
   firmado el contexto con que se abrió. Sin negocio firmado no abre (CV098).
 - `puerta_sin_negocio`, solo para ese rol: las filas de todas las personas,
   mientras está abierta la puerta sin negocio
-  (`nucleo.abrir_puerta_sin_negocio`). La abren solo tres puertas, las de la
-  lista `APERTURAS_SIN_NEGOCIO` del verificador: retirar una postulación,
-  olvidar a una persona y anonimizar lo vencido.
+  (`nucleo.abrir_puerta_sin_negocio`). La abren solo cuatro puertas, las de
+  la lista `APERTURAS_SIN_NEGOCIO` del verificador: retirar una postulación,
+  olvidar a una persona, anonimizar lo vencido y las cifras del equipo de
+  Coddvisor, que solo suman las postulaciones de todos los negocios y nunca
+  devuelven una fila, un nombre ni un id (R13, RF-TAL-24).
 
 Una puerta de la persona empieza sin nada escrito en la puerta (CV099): con
 una puerta abierta y no cerrada, olvidar o retirar no vería lo de la persona y
@@ -1335,6 +1337,17 @@ BD-09: los sellos de `control.lectura_del_equipo` no repiten a la persona
 nombre seguiría ahí al vaciar la cuenta. Por lo mismo, lo que el equipo
 escribe en las tablas del negocio al resolver un caso se firma sin cuenta,
 como el sistema. (Revisión adversaria de R13, 11-dic-2026.)
+
+Con la solicitud 2 de R13 (11-dic-2026) entra a la lista de control
+`control.visita_por_hora`: cuántas visitas tuvo Talento en cada hora del día
+del país, por tipo de página, origen y equipo. No es de un negocio ni de una
+persona, solo suma y no guarda a quién ni qué aviso; la escribe la puerta que
+anota cada visita y la leen las cifras del equipo. Su porqué está en el plan de
+R13, decisión 1. Pendiente de la aprobación de un administrador. Excepción a
+BD-09: sus sellos guardan solo la hora, sin minutos ni quién, porque con una
+sola visita en la hora el instante del sello sería el de esa visita y se
+podría cruzar con los registros del servidor. (Revisión adversaria de la
+solicitud 2 de R13, 11-dic-2026.)
 
 **BD-17. Los datos personales no dejan rastro en los resúmenes de la base.**
 La base guarda resúmenes de cada columna (los valores más frecuentes, los

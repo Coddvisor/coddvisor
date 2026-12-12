@@ -99,7 +99,6 @@ export function cloudflareDePrueba({ armado, conectadas, funcion, sinMemoria = f
     ...(armado.configuracion["vars"] as Record<string, string>),
     [DEL_WORKER.paginas]: archivosFijos,
     [DEL_WORKER.frenoDeLaApi]: sinFreno,
-    [DEL_WORKER.frenoDeEntrar]: sinFreno,
     [DEL_WORKER.frenoDeBuscar]: sinFreno,
     [DEL_WORKER.secreto]: "s".repeat(LIMITES_DEL_REPARTIDOR.largoMinimoDelSecreto),
   };
