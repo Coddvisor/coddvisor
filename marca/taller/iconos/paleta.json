@@ -1,0 +1,34 @@
+{
+  "descripcion": "Paleta de volumen de los íconos (propuesta de tokens de ilustración, C24 de la brújula). Cada material tiene luz, base y sombra, en ese orden. Nunca pinta un botón ni un estado.",
+  "claro": {
+    "ambar": ["#FFC25E", "#FF9A2E", "#E8740C"],
+    "cobalto": ["#3A4F9A", "#1A2862", "#0B1841"],
+    "celeste": ["#86DEFF", "#3BB9F2", "#138CD2"],
+    "crema": ["#FFE6C4", "#FFD8A8", "#F5BE80"],
+    "papel": ["#FFFFFF", "#EEF2F9", "#D3DCEC"],
+    "borde": "#D9E1EF",
+    "sombra": "#0B1841",
+    "opacidadSombra": 0.16,
+    "oclusion": 0.22,
+    "brillo": 0.5
+  },
+  "oscuro": {
+    "ambar": ["#FFC25E", "#FF9A2E", "#E8740C"],
+    "cobalto": ["#8197F2", "#5A72DC", "#3A52B8"],
+    "celeste": ["#86DEFF", "#3BB9F2", "#138CD2"],
+    "crema": ["#FFE6C4", "#FFD8A8", "#F5BE80"],
+    "papel": ["#E6ECF7", "#DDE4F2", "#AEB9D3"],
+    "borde": "#AEB9D3",
+    "sombra": "#000000",
+    "opacidadSombra": 0,
+    "oclusion": 0.3,
+    "brillo": 0.35
+  },
+  "oclusionColor": "#0B1841",
+  "ranura": "#060D26",
+  "brilloColor": "#FFFFFF",
+  "mancha": {
+    "elegido": ["#FFB547", "#EC7A12"],
+    "opacidadFondo": { "claro": 0.5, "oscuro": 0.42 }
+  }
+}

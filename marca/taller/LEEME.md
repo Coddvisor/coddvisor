@@ -1,0 +1,58 @@
+# Taller Coddvisor
+
+Las hojas de trabajo para dibujar los íconos, los personajes y las
+ilustraciones de la app. Son la etapa 1 de la ruta de diseño: se abren en
+Figma y se dibuja encima.
+
+| Hoja | Para qué |
+|---|---|
+| `01-marca.svg` | Los colores, las letras, los radios y los tiempos de movimiento que ya existen. Todo lo nuevo sale de aquí |
+| `02-grilla-de-iconos.svg` | La grilla de la Mancha: 24 ampliada, con su área viva de 20, las cuatro guías, un ejemplo encima, el juego a 24 y 16 px y la grilla chica para copiar |
+| `03-tablero-de-iconos.svg` | Las casillas de los primeros 20 íconos (la caja y la barra de abajo) y las filas para probarlos a 16, 20, 24 y 28, en claro y en oscuro |
+| `04-hoja-de-modelo.svg` | El gato ilustrado desde cuatro lados, con las líneas guía de orejas, ojos, cabeza y suelo |
+| `05-hoja-de-expresiones.svg` | Las seis caras que pide la app: atento, contento, pensando, preocupado sin asustar, dormido y celebrando |
+| `06-vitrina.svg` | Los marcos de las doce escenas de la vitrina, cada una en claro y en oscuro |
+| `07-grilla-recortado.svg` | La grilla del Recortado: 48 con su área viva de 40, las reglas de luz y volumen, un ejemplo encima y el juego en claro y en oscuro |
+| `iconos/` | El juego de íconos, un SVG por ícono, con su fuente (`fuente.mjs`) y su paleta de volumen (`paleta.json`) |
+| `iconos.md` | Las reglas de las dos familias de íconos, la Mancha y el Recortado |
+
+## Cómo se llevan a Figma
+
+1. Cree un archivo nuevo en Figma con el nombre «Taller Coddvisor».
+2. Cree siete páginas: Marca, Grilla, Íconos, Personaje, Expresiones, Vitrina y Recortado.
+3. En cada página, arrastre su hoja desde esta carpeta. Figma la abre como
+   capas que se pueden editar.
+4. Bloquee las guías (clic derecho y «Lock») para dibujar encima sin moverlas.
+5. Si Figma no tiene Space Grotesk o Geist, las cambia por otra letra. Las dos
+   están en Google Fonts y Figma las ofrece; si no aparecen, instálelas desde
+   `marca/fuentes/` (Space Grotesk) o desde Google Fonts (Geist).
+
+Los colores de `01-marca.svg` se pueden copiar con el cuentagotas. Más
+adelante se pasan a variables de Figma con sus modos claro y oscuro.
+
+## Reglas al dibujar
+
+- El gato del logo no se estira, no se gira ni se recolorea. El gato de los
+  personajes es una versión ilustrada aparte, con su propia hoja.
+- Los íconos siguen `iconos.md`: la Mancha en toda la app y el Recortado en la
+  vitrina. El juego entra entero cuando esté completo, en lugar de Lucide, y
+  nunca se mezclan los dos.
+- Las ilustraciones van sin texto dentro, en vector, y se revisan en claro y
+  en oscuro.
+- Lo que se dibuja es propio: nada copiado ni parecido a lo de otra empresa.
+
+Las reglas completas están en la brújula, sección 10
+(`arquitectura/brujula/10-estetica-e-identidad.md`).
+
+## Cómo se cambian las hojas
+
+Las hojas salen de `generar.mjs`. Para cambiar una, se corrige el script y se
+vuelve a generar desde la raíz del repositorio:
+
+```bash
+node marca/taller/generar.mjs marca/taller
+```
+
+El script lee los colores de `marca/colores.css` y los de los íconos de
+`iconos/paleta.json`: si cambian allá, basta con volver a generar las hojas y
+los íconos.
