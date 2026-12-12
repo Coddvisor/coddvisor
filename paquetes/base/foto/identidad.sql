@@ -249,6 +249,80 @@ CREATE TRIGGER sin_vaciar BEFORE TRUNCATE ON identidad.rol_que_se_da FOR EACH ST
 -- permisos de coddvisor_libros: SELECT
 -- permisos de coddvisor_puertas_identidad: SELECT
 
+-- tabla identidad.sesion_de_rol (clase catalogo; seguridad por fila: no): Cuánto dura la sesión del sistema de cada rol (RF-NEG-13): el tiempo sin uso de fábrica, que es también el máximo, y el tope total, que no se configura. Un rol sin fila usa los más cortos del catálogo. Lo cambia una migración que aprueba un administrador del repositorio, nunca el negocio.
+create table identidad.sesion_de_rol (
+  rol_codigo text not null,  -- El rol.
+  minutos_sin_uso integer not null,  -- Cuántos minutos sin uso aguanta la sesión, de fábrica. Es también el máximo: la dueña solo lo acorta, con uno de identidad.sin_uso_permitido.
+  minutos_de_tope integer not null,  -- Cuántos minutos puede vivir la sesión en total, aunque se use, para que una robada no viva para siempre. Al llegar espera una pausa (identidad.minutos_de_pausa_al_tope) y nunca pasa de identidad.minutos_de_mas_al_tope más. No lo configura el negocio.
+  creado_en timestamp with time zone not null default now(),  -- Cuándo entró al catálogo.
+  estado text not null default 'activo'::text  -- activo: se muestra y cuenta en los reportes. inactivo: se muestra y no cuenta. eliminado: no se muestra. La fila nunca se borra.
+);
+-- regla sesion_de_rol_estado_valido: CHECK ((estado = ANY (ARRAY['activo'::text, 'inactivo'::text, 'eliminado'::text])))
+-- regla sesion_de_rol_pkey: PRIMARY KEY (rol_codigo)
+-- regla sesion_de_rol_rol_fkey: FOREIGN KEY (rol_codigo) REFERENCES identidad.rol(codigo) ON DELETE RESTRICT
+-- regla sesion_de_rol_sin_uso_dentro_del_tope: CHECK ((minutos_sin_uso <= minutos_de_tope))
+-- regla sesion_de_rol_sin_uso_fkey: FOREIGN KEY (rol_codigo, minutos_sin_uso) REFERENCES identidad.sin_uso_permitido(rol_codigo, minutos) ON DELETE RESTRICT
+-- regla sesion_de_rol_tope_positivo: CHECK ((minutos_de_tope > 0))
+CREATE UNIQUE INDEX sesion_de_rol_pkey ON identidad.sesion_de_rol USING btree (rol_codigo);
+CREATE TRIGGER sin_borrar BEFORE DELETE ON identidad.sesion_de_rol FOR EACH ROW EXECUTE FUNCTION nucleo.rechazar_borrado();
+CREATE TRIGGER sin_vaciar BEFORE TRUNCATE ON identidad.sesion_de_rol FOR EACH STATEMENT EXECUTE FUNCTION nucleo.rechazar_borrado();
+-- permisos de coddvisor_app: SELECT
+-- permisos de coddvisor_libros: SELECT
+-- permisos de coddvisor_puertas_identidad: SELECT
+
+-- tabla identidad.sesion_del_negocio (clase custodia; seguridad por fila: forzada): Cuántos minutos sin uso aguanta la sesión del sistema de cada rol en el negocio, por tramos con fecha (RF-NEG-13, RNF-CFG-02). Cada cambio cierra el tramo abierto y abre otro: lo de antes no se pisa. Es custodia: la escriben solo las puertas de identidad, nunca la aplicación. Solo acepta un tiempo de la lista corta (identidad.sin_uso_permitido) y nunca mayor que el máximo del rol (CV144).
+create table identidad.sesion_del_negocio (
+  tenant_id uuid not null,  -- El negocio.
+  id uuid not null,  -- UUIDv7.
+  rol_codigo text not null,  -- El rol.
+  minutos_sin_uso integer not null,  -- Cuántos minutos sin uso aguanta la sesión de ese rol en este negocio, de la lista corta.
+  vigente_desde timestamp with time zone not null,  -- Desde cuándo vale.
+  vigente_hasta timestamp with time zone,  -- Hasta cuándo vale, sin incluirlo. Vacío: es como está hoy.
+  creado_en timestamp with time zone not null,  -- Cuándo nació. Lo pone la base.
+  creado_por uuid,  -- Quién hizo el cambio. Lo pone la base.
+  actualizado_en timestamp with time zone not null,  -- Cuándo cambió por última vez. Lo pone la base.
+  actualizado_por uuid,  -- Quién la cambió por última vez. Lo pone la base.
+  version integer not null,  -- Sube en cada cambio. La pone la base.
+  estado text not null default 'activo'::text  -- activo: se muestra y cuenta en los reportes. inactivo: se muestra y no cuenta. eliminado: no se muestra. La fila nunca se borra.
+);
+-- regla sesion_del_negocio_actualizado_por_fkey: FOREIGN KEY (actualizado_por) REFERENCES control.cuenta(id) ON DELETE RESTRICT
+-- regla sesion_del_negocio_creado_por_fkey: FOREIGN KEY (creado_por) REFERENCES control.cuenta(id) ON DELETE RESTRICT
+-- regla sesion_del_negocio_estado_valido: CHECK ((estado = ANY (ARRAY['activo'::text, 'inactivo'::text, 'eliminado'::text])))
+-- regla sesion_del_negocio_permitido_fkey: FOREIGN KEY (rol_codigo, minutos_sin_uso) REFERENCES identidad.sin_uso_permitido(rol_codigo, minutos) ON DELETE RESTRICT
+-- regla sesion_del_negocio_pkey: PRIMARY KEY (tenant_id, id)
+-- regla sesion_del_negocio_sin_cruces: EXCLUDE USING gist (tenant_id WITH =, rol_codigo WITH =, tstzrange(vigente_desde, vigente_hasta, '[)'::text) WITH &&) WHERE ((estado = 'activo'::text))
+-- regla sesion_del_negocio_tenant_fkey: FOREIGN KEY (tenant_id) REFERENCES nucleo.tenant(id) ON DELETE RESTRICT
+-- regla sesion_del_negocio_vigencia: CHECK (((vigente_hasta IS NULL) OR (vigente_hasta > vigente_desde)))
+CREATE UNIQUE INDEX sesion_del_negocio_pkey ON identidad.sesion_del_negocio USING btree (tenant_id, id);
+CREATE INDEX sesion_del_negocio_sin_cruces ON identidad.sesion_del_negocio USING gist (tenant_id, rol_codigo, tstzrange(vigente_desde, vigente_hasta, '[)'::text)) WHERE (estado = 'activo'::text);
+CREATE TRIGGER identidad BEFORE UPDATE OF tenant_id, id ON identidad.sesion_del_negocio FOR EACH ROW WHEN (((old.tenant_id IS DISTINCT FROM new.tenant_id) OR (old.id IS DISTINCT FROM new.id))) EXECUTE FUNCTION nucleo.rechazar_cambio_de_identidad();
+CREATE TRIGGER sello BEFORE INSERT OR UPDATE ON identidad.sesion_del_negocio FOR EACH ROW EXECUTE FUNCTION nucleo.sellar_fila();
+CREATE TRIGGER sin_borrar BEFORE DELETE ON identidad.sesion_del_negocio FOR EACH ROW EXECUTE FUNCTION nucleo.rechazar_borrado();
+CREATE TRIGGER sin_uso_dentro_del_maximo BEFORE INSERT OR UPDATE OF rol_codigo, minutos_sin_uso ON identidad.sesion_del_negocio FOR EACH ROW EXECUTE FUNCTION identidad.revisar_sin_uso_del_negocio();
+CREATE TRIGGER sin_vaciar BEFORE TRUNCATE ON identidad.sesion_del_negocio FOR EACH STATEMENT EXECUTE FUNCTION nucleo.rechazar_borrado();
+-- política aislamiento (todo) para public usando (tenant_id = ( SELECT nucleo.tenant_actual() AS tenant_actual)) revisando (tenant_id = ( SELECT nucleo.tenant_actual() AS tenant_actual))
+-- permisos de coddvisor_app: SELECT
+-- permisos de coddvisor_libros: SELECT
+-- permisos de coddvisor_puertas_identidad: INSERT, SELECT, UPDATE
+
+-- tabla identidad.sin_uso_permitido (clase catalogo; seguridad por fila: no): Los tiempos sin uso que la dueña puede elegir para cada rol de su negocio: una lista corta (RF-NEG-13). Lo cambia una migración que aprueba un administrador del repositorio, nunca el negocio.
+create table identidad.sin_uso_permitido (
+  rol_codigo text not null,  -- El rol.
+  minutos integer not null,  -- Un tiempo sin uso que se puede elegir, en minutos. Nunca mayor que el de fábrica del rol (identidad.sesion_de_rol), que es el máximo.
+  creado_en timestamp with time zone not null default now(),  -- Cuándo entró al catálogo.
+  estado text not null default 'activo'::text  -- activo: se muestra y cuenta en los reportes. inactivo: se muestra y no cuenta. eliminado: no se muestra. La fila nunca se borra.
+);
+-- regla sin_uso_permitido_estado_valido: CHECK ((estado = ANY (ARRAY['activo'::text, 'inactivo'::text, 'eliminado'::text])))
+-- regla sin_uso_permitido_minutos_positivos: CHECK ((minutos > 0))
+-- regla sin_uso_permitido_pkey: PRIMARY KEY (rol_codigo, minutos)
+-- regla sin_uso_permitido_rol_fkey: FOREIGN KEY (rol_codigo) REFERENCES identidad.rol(codigo) ON DELETE RESTRICT
+CREATE UNIQUE INDEX sin_uso_permitido_pkey ON identidad.sin_uso_permitido USING btree (rol_codigo, minutos);
+CREATE TRIGGER sin_borrar BEFORE DELETE ON identidad.sin_uso_permitido FOR EACH ROW EXECUTE FUNCTION nucleo.rechazar_borrado();
+CREATE TRIGGER sin_vaciar BEFORE TRUNCATE ON identidad.sin_uso_permitido FOR EACH STATEMENT EXECUTE FUNCTION nucleo.rechazar_borrado();
+-- permisos de coddvisor_app: SELECT
+-- permisos de coddvisor_libros: SELECT
+-- permisos de coddvisor_puertas_identidad: SELECT
+
 -- Abre un negocio para la cuenta abierta por el portero: el negocio, su empresa, su local (con el nombre de su distrito y, si lo hay, su código) y su membresía de dueño principal, enteros o nada. Si el identificador tributario ya tiene un negocio activo en el país, CV095 y no abre nada (un RUC, un negocio). El mismo op_id devuelve el mismo negocio, abierto, solo si la cuenta sigue con una membresía activa en él y el negocio sigue activo; si no, CV037 y no abre nada.
 -- dueño: coddvisor_puertas_identidad; la ejecutan: coddvisor_app
 CREATE OR REPLACE FUNCTION identidad.abrir_negocio(p_op_id uuid, p_nombre text, p_identificador_tributario text, p_pais_codigo text, p_local_nombre text, p_local_direccion text, p_distrito text, p_division_territorial text, p_zona_horaria text)
@@ -1945,6 +2019,24 @@ end
 $function$
 ;
 
+-- Frena (CV144) un tiempo sin uso mayor que el de fábrica de su rol, que es el máximo, o de un rol sin tiempos en el catálogo.
+-- dueño: migrador; la ejecutan: solo su dueño
+CREATE OR REPLACE FUNCTION identidad.revisar_sin_uso_del_negocio()
+ RETURNS trigger
+ LANGUAGE plpgsql
+ SET search_path TO ''
+AS $function$
+begin
+  if not exists (select 1 from identidad.sesion_de_rol r
+                  where r.rol_codigo = new.rol_codigo and r.estado = 'activo'
+                    and new.minutos_sin_uso <= r.minutos_sin_uso) then
+    raise exception 'El tiempo sin uso del rol % es mayor que su máximo', new.rol_codigo using errcode = 'CV144';
+  end if;
+  return new;
+end
+$function$
+;
+
 -- Que quien actúa pueda tocar esa membresía: nunca la propia (CV092) ni la del principal (CV089); la de otro dueño, solo el principal (CV089); y con identidad.administrar en el lugar de cada rol que tiene (CV044 en todo el negocio, CV043 en otro local).
 -- dueño: migrador; la ejecutan: coddvisor_puertas_identidad
 CREATE OR REPLACE FUNCTION identidad.revisar_sobre(p_actor uuid, p_membresia identidad.membresia)
@@ -2073,6 +2165,37 @@ AS $function$
   $function$
 ;
 
+-- Le da al negocio abierto el tiempo sin uso de fábrica de cada rol del catálogo, y dice si se lo dio. La llama el servidor del sistema al entrar a un negocio, en la misma transacción. Se puede repetir: si el negocio ya tiene algún tiempo anotado, no hace nada. No pide permiso: solo escribe lo de fábrica. Sin un negocio abierto, CV090.
+-- dueño: coddvisor_puertas_identidad; la ejecutan: coddvisor_app
+CREATE OR REPLACE FUNCTION identidad.sembrar_tiempos_de_sesion()
+ RETURNS boolean
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+declare
+  v_tenant uuid := nucleo.tenant_actual();
+begin
+  if v_tenant is null then
+    raise exception 'Los tiempos de la sesión se siembran con un negocio abierto por el portero' using errcode = 'CV090';
+  end if;
+  -- Se llama cada vez que alguien entra al negocio: si ya los tiene, no espera
+  -- a quien los esté cambiando ni lo hace esperar.
+  if exists (select 1 from identidad.sesion_del_negocio n where n.tenant_id = v_tenant) then
+    return false;
+  end if;
+  v_tenant := identidad.trabar_tiempos_de_sesion();
+  if exists (select 1 from identidad.sesion_del_negocio n where n.tenant_id = v_tenant) then
+    return false;
+  end if;
+  insert into identidad.sesion_del_negocio (tenant_id, id, rol_codigo, minutos_sin_uso, vigente_desde)
+    select v_tenant, nucleo.uuid_nuevo(), r.rol_codigo, r.minutos_sin_uso, pg_catalog.now()
+      from identidad.sesion_de_rol r where r.estado = 'activo';
+  return found;
+end
+$function$
+;
+
 -- Si la cuenta abierta por el portero tiene hoy el permiso en el negocio abierto. Con un local, el permiso que vale solo en su local (el encargado) cuenta solo en ese local. Sin local, cuenta el permiso en cualquier local.
 -- dueño: coddvisor_puertas_identidad; la ejecutan: coddvisor_app, coddvisor_puertas_empleo
 CREATE OR REPLACE FUNCTION identidad.tiene_permiso(p_permiso text, p_establecimiento uuid)
@@ -2148,6 +2271,29 @@ CREATE OR REPLACE FUNCTION identidad.trabar_integrantes(p_tenant uuid)
  LANGUAGE sql
  SET search_path TO ''
 AS $function$ select pg_catalog.pg_advisory_xact_lock(pg_catalog.hashtextextended('identidad.integrantes|' || p_tenant::text, 0)) $function$
+;
+
+-- El primer candado de toda puerta que cambia los tiempos de la sesión de un negocio: van en fila. Devuelve el negocio abierto. Sin él, CV090; fuera de read committed, donde el candado no protege, CV055.
+-- dueño: migrador; la ejecutan: coddvisor_puertas_identidad
+CREATE OR REPLACE FUNCTION identidad.trabar_tiempos_de_sesion()
+ RETURNS uuid
+ LANGUAGE plpgsql
+ SET search_path TO ''
+AS $function$
+declare
+  v_tenant uuid := nucleo.tenant_actual();
+begin
+  if v_tenant is null then
+    raise exception 'Los tiempos de la sesión se cambian con un negocio abierto por el portero' using errcode = 'CV090';
+  end if;
+  if pg_catalog.current_setting('transaction_isolation') <> 'read committed' then
+    raise exception 'Los tiempos de la sesión se cambian en read committed' using errcode = 'CV055';
+  end if;
+  perform pg_catalog.pg_advisory_xact_lock(
+    pg_catalog.hashtextextended('identidad.tiempos|' || v_tenant::text, 0));
+  return v_tenant;
+end
+$function$
 ;
 
 -- De las cuentas dadas, las vivas que nacieron antes de la fecha y no entraron ni usaron una sesión desde entonces, en orden de id. Es la puerta de identidad para saber qué perfiles no se usan (RF-TAL-20): empleo no lee control.sesion. La llama solo empleo.trabajo_anonimizar_vencidos (antes de olvidar, otra vez con el candado de la persona tomado); la aplicación no la ejecuta.

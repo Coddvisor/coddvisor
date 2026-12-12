@@ -216,6 +216,14 @@ const conModulos = async (db: PGlite) =>
     )
   ).rows[0]?.si === true;
 
+/** Si la base ya tiene los tiempos de la sesión de cada negocio (RF-NEG-13). */
+const conTiemposDeSesion = async (db: PGlite) =>
+  (
+    await db.query<{ si: boolean }>(
+      "select to_regclass('identidad.sesion_del_negocio') is not null as si",
+    )
+  ).rows[0]?.si === true;
+
 export async function dosNegocios(db: PGlite, t: Equipo): Promise<DosNegocios> {
   const datosDeA = { nombre: marca("Negocio A"), ruc: marca("RUC A"), direccion: marca("Calle A") };
   const datosDeB = { nombre: marca("Negocio B"), ruc: marca("RUC B"), direccion: marca("Calle B") };
@@ -235,6 +243,10 @@ export async function dosNegocios(db: PGlite, t: Equipo): Promise<DosNegocios> {
       ),
     );
   }
+  // Los dos tienen los tiempos de la sesión de cada rol.
+  if (await conTiemposDeSesion(db))
+    for (const g of [a, b])
+      await enNegocio(db, g, () => db.query("select identidad.sembrar_tiempos_de_sesion()"));
   const avisoA = await avisoVisible(db, a, t);
   const avisoB = await avisoVisible(db, b, t);
   const revisorDeB = await integrante(db, b, "encargado");

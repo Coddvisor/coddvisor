@@ -18,8 +18,8 @@ base: pueden ir a la vez que la solicitud 1, en otra rama.
   Hecho cuando: pasan «insertar a mano una sesión del sistema para quien solo está en Talento falla», «una sesión que ya existía queda como de Talento» y «una sesión no cambia de sistema». (hecha por DR, 2026-12-12)
 - [x] T4 Una sesión es de un solo sistema, en el servidor: el adaptador de Better Auth solo ve las suyas, al leer y al cambiar. Necesita: T3. Cumple: RF-NEG-01, RNF-SEG-01.
   Hecho cuando: con la misma llave y la cookie renombrada, pasan «la de Talento no abre el sistema», «la del sistema no abre Talento ni se alarga ahí» y «`/api/auth/update-session` no cambia el sistema ni el último uso». (hecha por DR, 2026-12-12)
-- [ ] T5 Los tiempos como datos: los catálogos `identidad.sesion_de_rol` e `identidad.sin_uso_permitido`, la tabla `identidad.sesion_del_negocio`, y la pausa y el día de más en `identidad.regla`. Cumple: RF-NEG-13.
-  Hecho cuando: pasan «un tiempo fuera de la lista lo rechaza la base», «uno mayor que el máximo también», «sembrar dos veces no cambia nada» y «otro negocio no lo ve».
+- [x] T5 Los tiempos como datos: los catálogos `identidad.sesion_de_rol` e `identidad.sin_uso_permitido`, la tabla `identidad.sesion_del_negocio`, y la pausa y el día de más en `identidad.regla`. Cumple: RF-NEG-13.
+  Hecho cuando: pasan «un tiempo fuera de la lista lo rechaza la base», «uno mayor que el máximo también», «sembrar dos veces no cambia nada» y «otro negocio no lo ve». (hecha por DR, 2026-12-12)
 - [ ] T6 Cuándo vence: `identidad.vencimiento_de_sesion`. Necesita: T3, T5. Cumple: RF-NEG-13.
   Hecho cuando: con el reloj como dato pasan «a las 2 horas sigue, a las 12 sin uso se cerró», «el vendedor del lunes sigue el martes», «a las 24 horas trabajando no se corta», «con 15 minutos de pausa después del tope se cierra», «un día después del tope se cierra igual», «vendedora en uno y dueña de otro tiene los de dueña» y «un rol sin tiempos usa los más cortos».
 - [ ] T7 La puerta `anotar_uso_de_sesion`. Necesita: T6. Cumple: RF-NEG-13.
