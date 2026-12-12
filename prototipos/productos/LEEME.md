@@ -26,6 +26,11 @@ tamaño (computadora o celular), el tema, ver el registro o empezar de cero.
   códigos y la lectura de una foto se simulan.
 - Los rubros que no son ropa y calzado dicen «Llega más adelante».
 - «Solo mis ventas y gastos» es una propuesta: no tiene requerimiento todavía.
+- El ejemplo trae sus ventas de 30 días ya hechas, para ver «Lo que va ganando» y
+  los consejos. Al anotar el primer costo, la maqueta completa esas ventas y lo
+  dice en la tarjeta, como hará el sistema.
+- La maqueta guarda en cada producto el nombre de su categoría, color y talla. El
+  sistema guardará su id: ahí cambiar un nombre es cambiar una sola fila.
 
 ## Antes de cambiarla
 
