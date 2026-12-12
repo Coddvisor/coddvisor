@@ -61,14 +61,14 @@ export function exigirLaPestana(reglas: ReglasDeLaPestana): MiddlewareHandler {
       coincide(reglas.libres, metodo, camino)
     )
       return next();
+    // Sin sesión, la ruta responde lo suyo (401): no hay pestaña que comparar.
+    const s = await reglas.sesion(c.req.raw.headers);
+    if (s === null) return next();
     const pideNegocio = !coincide(reglas.deLaPersona, metodo, camino);
     const cuenta = c.req.header(ENCABEZADO_DE_LA_CUENTA) ?? "";
     const negocio = c.req.header(ENCABEZADO_DEL_NEGOCIO) ?? "";
     if (cuenta === "" || (pideNegocio && negocio === ""))
       return respuestaDeProblema(400, "identidad.errores.pestana_sin_datos");
-    const s = await reglas.sesion(c.req.raw.headers);
-    // Sin sesión, la ruta responde lo suyo (401).
-    if (s === null) return next();
     if (cuenta !== s.cuenta) return respuestaDeProblema(409, "identidad.errores.otra_persona");
     if (pideNegocio && negocio !== s.negocioActivo)
       return respuestaDeProblema(409, "identidad.errores.otro_negocio_activo");
