@@ -135,7 +135,6 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .insignia .ic { width: var(--size-icon-sm); height: var(--size-icon-sm); }
 .insignia--bien { color: var(--success); }
 .insignia--ojo { color: var(--warning); }
-.insignia--mal { color: var(--error); }
 .aviso { display: flex; gap: var(--space-3); align-items: flex-start; padding: var(--space-3) var(--space-4); border: var(--line-width) solid var(--border-strong); border-radius: var(--radius-panel); background: var(--card); color: var(--subtle-foreground); font-size: var(--font-size-small); }
 .aviso > .ic { margin-top: calc((1lh - var(--size-icon-md)) / 2); }
 .aviso strong { font-weight: var(--font-weight-medium); color: var(--foreground); }
@@ -165,7 +164,10 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .consejero__texto p { color: var(--subtle-foreground); }
 .consejero__botones { display: flex; align-items: center; flex-wrap: wrap; gap: var(--space-2) var(--space-3); }
 .consejero__botones .btn-2 { background: var(--card); }
-.consejero__botones .enlace { min-height: var(--size-touch); }
+.consejero__botones .enlace, #vl-usar { min-height: var(--size-touch); }
+/* El dedo necesita más que el renglón: el enlace crece sin mover el texto */
+.cabeza__sub a { display: inline-block; padding: var(--space-3) var(--space-2); margin: calc(var(--space-3) * -1) calc(var(--space-2) * -1); }
+#contenido:focus, #lista-cuerpo:focus, .modal:focus { outline: none; }
 .consejero__volver { margin-top: var(--space-2); }
 
 /* ---------- Campos ---------- */
@@ -198,6 +200,8 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .segmento button { border: 0; background: transparent; padding: 0 var(--space-4); border-radius: var(--radius-control); cursor: pointer; min-height: var(--size-control-sm); color: var(--subtle-foreground); font-weight: var(--font-weight-medium); }
 .segmento button[aria-pressed="true"] { background: var(--card); color: var(--foreground); box-shadow: 0 0 0 var(--line-width) var(--border); }
 .fichas { display: flex; flex-wrap: wrap; gap: var(--space-2); }
+/* Un nombre largo baja de renglón: no ensancha la pantalla */
+.fichas:not(.fichas--renglon) > .ficha { max-width: 100%; padding-block: var(--space-2); white-space: normal; overflow-wrap: anywhere; text-align: left; }
 .fichas--renglon { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; margin: calc(var(--space-1) * -1); padding: var(--space-1); }
 .fichas--renglon::-webkit-scrollbar { display: none; }
 .ficha { display: inline-flex; align-items: center; gap: var(--space-2); flex: none; min-height: var(--size-control); padding: 0 var(--space-4); border-radius: var(--radius-pill); border: var(--line-width) solid var(--border-control); background: var(--card); color: var(--foreground); cursor: pointer; font-size: var(--font-size-small); font-weight: var(--font-weight-medium); white-space: nowrap; }
@@ -356,7 +360,7 @@ details[data-dia] .doble { display: flex; flex-direction: column; }
   .tabla .doble > :is(strong, span) { white-space: normal; }
   .tabla .prod .cuadro { display: none; }
   .tabla--productos tr > :first-child { min-width: 40cqw; }
-  .tabla--productos tr > :nth-child(2) { position: sticky; right: 0; z-index: 1; border-left: var(--line-width) solid var(--border); }
+  .tabla--productos tr > .fija { position: sticky; right: 0; z-index: 1; border-left: var(--line-width) solid var(--border); }
   .tabla:has(.casilla) tr > :first-child { max-width: none; position: static; }
   .esconder-celular { display: none !important; }
   .barra-accion { display: flex; gap: var(--space-3); padding: var(--space-3) var(--relleno-contenido); background: var(--card); border-top: var(--line-width) solid var(--border); margin-inline: calc(var(--relleno-contenido) * -1); }

@@ -2,7 +2,7 @@
 
 Autor: FA
 Fecha: 2026-12-11
-Cumple: RF-CAT-01, RF-CAT-02, RF-CAT-03, RF-CAT-04, RF-CAT-05, RF-CAT-09, RF-NEG-05, RF-REG-02, RF-REP-06, RF-REP-09, RNF-CFG-01, RNF-INT-03, RNF-USA-01
+Cumple: RF-CAT-01, RF-CAT-02, RF-CAT-03, RF-CAT-04, RF-CAT-05, RF-CAT-09, RF-NEG-05, RF-REG-02, RF-REP-01, RNF-CFG-01, RNF-INT-03, RNF-USA-01
 
 ## Para qué
 
@@ -29,16 +29,24 @@ Hasta que llegue RF-REG-02, las tallas y los colores se ven siempre, cerrados y
 opcionales, y la plantilla trae sus columnas. Esconderlos a quien no los usa y
 ofrecer encenderlos es de la entrega 2.
 
-Las partes 2, 7, 8 y 9 y el precio propio de una talla no tienen requerimiento
-todavía. Se escriben en `../../requerimientos/RF-CAT.md` en la solicitud del
-plan: la 2, la 8, la 9 y el precio por talla en la ola 0, y la 7 en la ola 1. Lo
-que no quede escrito sale de esta función.
+Las partes 2, 7, 8, 9 y 10 y el precio propio de una talla no tienen
+requerimiento todavía. Se escriben en la solicitud del plan, con la estimación de
+su ola recalculada: en `../../requerimientos/RF-CAT.md`, la 2, la 8, la 9 y el
+precio por talla en la ola 0, y la 7 en la ola 1; en
+`../../requerimientos/RF-REP.md`, la 10 en la ola 1. Lo que no quede escrito sale
+de esta función.
+
+La parte 10 invita a encender el costo a quien lo tiene apagado. Hoy RF-REG-02,
+RF-REP-01 y RF-REP-06 dicen que lo apagado no aparece en ninguna pantalla; solo
+RF-REP-09 deja mostrar el camino para encenderlo. Esa misma excepción se suma a
+los tres en la solicitud del plan. Si no se aprueba, la invitación no se hace.
 
 La parte 11, el consejero, tampoco tiene requerimiento: la brújula lo pide en 7.2
 y anota que falta escribirlo
 (`../../brujula/21-decisiones-abiertas-cambios-reglas.md`, C14). Vale para todo el
-sistema, no solo para Productos, así que se escribe en su propia solicitud, junto
-con los topes de RF-CST-06. Hasta que exista, la parte 11 no se construye.
+sistema, no solo para Productos, así que se escribe en su propia solicitud, en la
+ola 1, y se coordina con los topes de RF-CST-06. Hasta que exista, la parte 11 no
+se construye, y sus criterios de «Terminado cuando» esperan con ella.
 
 Las trece preguntas de la brújula (`../../brujula/20-como-usar-brujula-construir.md`):
 
@@ -73,7 +81,8 @@ Las trece preguntas de la brújula (`../../brujula/20-como-usar-brujula-construi
     sugeridas, las tallas, los colores y las preguntas son datos con su valor
     de fábrica, y la dueña cambia sus categorías, colores y tallas en «Sus
     listas». También son datos los 30 días de la cuenta, cuántos costos se piden
-    a la vez y el porcentaje de la rebaja del ejemplo.
+    a la vez, el porcentaje de la rebaja del ejemplo y desde cuándo un producto
+    le deja poco (menos del 10 %, con un precio que le deje el 20 %).
 11. **¿Bonito, cercano y rápido?** La cifra más grande de la ficha del producto
     es la que la dueña busca: el precio y lo que le deja. Usa solo componentes
     del catálogo, en claro y en oscuro, y en el teléfono de referencia.
@@ -158,7 +167,8 @@ Es para todos los planes, en la web y en la app.
      pierde callada. Si lo que trae es otro nombre de algo que ya tiene («Polo»),
      va en lo que ya tiene (Polos), y también lo dice.
    - Si la hoja trae otra categoría para un producto que ya tiene, el producto
-     pasa a esa, y la revisión lo dice. Si la columna viene vacía, no cambia.
+     pasa a esa, y la revisión lo dice. Si la columna viene vacía, no cambia. Si
+     sus filas traen dos categorías distintas, queda en la primera, y lo dice.
    - Si la hoja trae solo algunas tallas de un producto, el precio distinto queda
      en esas tallas. El precio y el costo de las demás no cambian, y lo dice.
    - Si la hoja cambia costos, pregunta una sola vez por toda la hoja: «Ahora me
@@ -180,40 +190,55 @@ Es para todos los planes, en la web y en la app.
      Si deja el producto a medias, no se crea nada.
    - **No se repiten por escribirlas distinto.** «Negra» es Negro, «Polo» es Polos
      y «xxl» es 2XL. En las categorías el género sí cuenta: Gorros y Gorras son
-     dos. Lo que dejó de usar vuelve solo si lo escribe otra vez.
+     dos. Lo que dejó de usar vuelve solo si lo escribe otra vez, y la revisión
+     de la hoja lo dice («Vuelve a usar Polos»).
    - **«Sus listas» es opcional.** Se llega por un enlace en Productos. Muestra las
      tallas y los colores solo a quien los usa. Ahí se cambia un nombre, el lugar
      en que sale y el tono de un color, se junta una repetida con otra, se deja de
      usar y se vuelve a usar. Todo tiene su «Deshacer» y nada se borra.
    - **Cambiar un nombre lo corrige en todos sus productos.** Cada producto apunta
      a su categoría, y cada combinación a su color y a su talla, por su id, no por
-     la palabra. Cambiar «Rosado» por «Palo rosa» es cambiar una fila, aunque haya
-     diez mil combinaciones, y no toca lo ya vendido ni lo que tiene.
+     la palabra. Por eso «Rosado» pasa a «Palo rosa» en todos a la vez. Un
+     comprobante ya emitido conserva el nombre que llevaba.
    - **El nombre de antes se sigue reconociendo.** Al cambiar un nombre o juntar
      dos, el viejo queda como otro nombre de la que sigue, para que la próxima
      hoja no lo cree de nuevo. Un nombre es de un solo valor, y se puede quitar.
+   - **«Deshacer» dura lo que dura el aviso.** Si en ese rato otra persona cambió
+     lo mismo, no deshace y lo dice. Juntar no se separa después: por eso, antes
+     de juntar, dice cuántos productos pasan.
    - **Dejar de usar** solo deja de ofrecerla. Los productos que la tienen la
      conservan, y editarlos no la vuelve a encender.
    - **Juntar dos que chocan no se puede todavía.** Si un producto tiene los dos
-     colores en la misma talla, hay que sumar sus cantidades, y eso va con «Lo
-     que tiene». La pantalla no junta nada y dice qué productos son.
+     colores en la misma talla, hay que elegir uno de sus dos códigos y precios, y
+     sumar sus cantidades: va con «Lo que tiene». Lo mismo con dos tallas en el
+     mismo color. La pantalla no junta nada, dice qué productos son y qué hacer:
+     quitar ahí el que está de más, o dejarlos así si son distintos.
    - Lo que solo describe, como la tela o la temporada, queda fuera.
    - Las crea quien puede crear productos. Cambiar un nombre, juntar y dejar de
-     usar es de quien puede cambiar el catálogo: la dueña y el encargado.
-10. **Lo que va ganando** (RF-REP-06 y RF-REP-09), si el negocio lleva costo y la
-    persona tiene el permiso «Ver costo y ganancia». Arriba de la lista, una
+     usar es de quien puede cambiar el catálogo: la dueña y el encargado. Esa
+     fila se suma a la tabla de RF-NEG-05 en la solicitud del plan.
+10. **Lo que va ganando**, si el negocio lleva costo y la persona tiene el permiso
+    «Ver costo y ganancia». La cuenta de cada prenda es la de RF-REP-01, y la
+    cifra se dice como en RF-REP-06 y RF-REP-09. Arriba de la lista, una
     tarjeta con una sola cifra: «Sus productos le dejaron en 30 días S/ 3,778.00»,
     y «Sin restar alquiler ni otros gastos».
-    - Suma todos los productos, también los que ya no vende, con el precio y el
-      costo que tenía cada venta, menos sus devoluciones. Cambiar hoy un precio o
-      un costo no cambia la cifra, salvo que corrija uno mal anotado.
+    - Suma todos los productos, también los que ya no vende: lo cobrado, con su
+      descuento, menos el costo que tenía cada venta. Una devolución resta el día
+      en que se devuelve. Cambiar hoy un precio o un costo no cambia la cifra,
+      salvo que corrija uno mal anotado.
+    - Son los últimos 30 días con hoy, en la hora del negocio. La dueña ve todo el
+      negocio; el encargado, su sede. Mientras se cuenta la caja se esconde a
+      quien se esconde la ganancia del día (RF-REP-06).
     - «Cómo sale la cuenta» abre las tres cifras: vendió, le costó, le dejó.
     - Si a algo de lo vendido le falta el costo, dice «Cifra incompleta» y cuántos
-      productos son, y ofrece completarlos ahí, hasta cinco a la vez.
+      productos son, y ofrece completarlos ahí, hasta cinco a la vez. Cuenta
+      productos y no prendas, porque el costo se anota una vez por producto. El
+      botón sale solo a quien puede cambiar un costo: el contador ve la cifra.
     - Una pérdida se dice en palabras («En sus productos perdió en 30 días S/
       20.00»), en el color del texto.
     - Sin ventas, explica qué verá ahí. Con el costo apagado invita a empezar con
-      sus 5 más vendidos, y al guardar el primer costo lo enciende.
+      sus 5 más vendidos, y al guardar el primer costo lo enciende. Esa invitación
+      la ve solo la dueña, que es quien enciende y apaga (RF-REG-02).
     - Se esconde al buscar o filtrar, para que en el celular los resultados no
       queden abajo.
     - La lista se puede ordenar por «Lo que más le dejó en 30 días».
@@ -224,13 +249,19 @@ Es para todos los planes, en la web y en la app.
 11. **El consejero** (brújula, 7.2; falta su requerimiento). Una sola tarjeta por
     pantalla, con una regla simple y las cifras de la dueña en soles.
     - Primero lo que pide una decisión, y después las que enseñan. Los botones son
-      la acción, «Ver otra» y «No mostrar más esto», que se puede deshacer. Si
-      quitó alguno, un enlace los vuelve a mostrar.
+      la acción, «Ver otro consejo» y «No mostrar más esto», que se puede
+      deshacer. Si quitó alguno, un enlace los vuelve a mostrar. Quitarlo vale
+      para esa persona, no para todo el negocio.
     - **En Productos:** lo que más vende no siempre es lo que más le deja; de cada
-      S/ 10 que vende, cuánto le queda; con 10 % menos, cuántos tendría que vender
-      para quedar igual; y la plata parada en lo que no se vende.
-    - **En la ficha de un producto sano:** «Lo vende a S/ 25.00, le cuesta
-      S/ 12.00 y le deja S/ 13.00», con lo que le haría una rebaja.
+      S/ 10 que vende, cuánto le queda; y con 10 % menos, cuántos tendría que
+      vender para quedar igual. La plata parada en lo que no se vende ya está en
+      la maqueta, y llega con «Lo que tiene».
+    - **En la ficha de un producto:** si pierde o le deja poco, dice en qué
+      talla, y un precio con que le deje el 20 %. Si está sano, «Lo vende a S/ 25.00, le cuesta S/ 12.00 y
+      le deja S/ 13.00», y aparte, lo que le haría una rebaja.
+    - Las cifras van dentro de una frase, no como la cifra grande de una tarjeta
+      (EX-21), y cada consejo dice una sola cosa.
+    - Los consejos con costo salen solo a quien tiene «Ver costo y ganancia».
     - Un consejo sale solo si tiene las cifras para decirlo. Nunca promete que
       ganará más, y nunca dice «utilidad» ni «margen».
     - En un producto, quitar lo urgente («Pierde S/ 5.00») vale solo para ese
@@ -250,9 +281,12 @@ Es para todos los planes, en la web y en la app.
   la venta, donde se eligen los productos por su foto.
 - RF-CAT-09: solo el costo anotado en el producto y su corrección. Quedan fuera
   los casos del lote y del ingreso de mercadería: van con «Lo que tiene».
-- RF-REP-06 y RF-REP-09: solo sus reglas para decir la cifra, en la tarjeta de
-  Productos (una sola cifra, incompleta si falta un costo, la pérdida en palabras
-  y quién la ve). La ganancia del día y la del mes son de los reportes.
+- RF-REP-01: la cuenta de cada prenda en la tarjeta de Productos. Que cada venta
+  guarde su costo es de la venta.
+- RF-REP-06 y RF-REP-09 no se cumplen aquí: la ganancia del día y la del mes son
+  de los reportes. La tarjeta sigue su forma de decir la cifra (una sola,
+  incompleta si falta un costo, la pérdida en palabras y quién la ve), y su
+  prueba nombra su propio código, para que nadie dé esas dos por hechas.
 - RF-NEG-05: quién crea, quién ve el costo y quién solo lee.
 - RF-REG-02: el costo y las tallas y colores aparecen solo si están encendidos.
 - RNF-CFG-01, RNF-INT-03 y RNF-USA-01: lo que varía es un dato, los importes
@@ -326,14 +360,20 @@ mayor, promociones, etiquetas y el catálogo público.
   invitación.
 - Escribir «Carteras» en «Otra categoría» y crear el producto deja la categoría en
   la lista. Escribir «polo» lo deja en Polos, sin otra categoría. Dos personas que
-  crean «Carteras» a la vez dejan una sola.
+  crean «Carteras» a la vez dejan una sola. Salir sin crear el producto no deja
+  ninguna. «Gorros» y «Gorras» son dos.
+- Quien vende puede crear «Carteras» al crear un producto, y no puede cambiarle el
+  nombre, juntarla ni dejar de usarla.
 - Una hoja con las categorías «Mochilas» y «polo», y los colores «negra», «Lila» y
   «lilas» avisa una categoría nueva y un color nuevo, y crea solo esos dos.
 - Cambiar «Rosado» por «Palo rosa» se ve en todos sus productos. La siguiente hoja
   que diga «rosado» va en Palo rosa y no crea otro color. «Deshacer» lo deja todo
   como estaba.
 - Juntar Azul con Verde, si un producto tiene los dos en la S, no cambia nada y
-  nombra ese producto. Si ninguno los tiene juntos, deja uno solo.
+  nombra ese producto. Si ninguno los tiene juntos, deja uno solo. Si mientras los
+  junta otra persona crea un polo azul, ese polo queda en Verde.
+- Una hoja que trae otra categoría para un producto lo pasa a esa y lo dice. Con
+  la columna vacía, no cambia.
 - Dejar de usar Polos no toca los productos que la tienen, y editar uno no la
   vuelve a encender.
 - Con 34 polos a S/ 25.00 que cuestan S/ 12.00 y 14 jeans a S/ 79.00 que cuestan
@@ -342,10 +382,18 @@ mayor, promociones, etiquetas y el catálogo público.
   precio no cambia esa cifra.
 - Si vendió además 5 gorros sin costo, dice que la cifra está incompleta y que
   falta 1 producto, aunque el gorro ya no se venda.
+- Una prenda vendida hace 40 días y devuelta ayer resta en los 30 días. Un polo de
+  S/ 35.00 con 10 % de descuento y costo S/ 15.00 suma S/ 16.50.
+- Si lo vendido costó S/ 20.00 más de lo cobrado, dice que perdió S/ 20.00, en el
+  color del texto. Sin ventas, explica qué verá ahí y no muestra un cero.
+- El encargado con permiso ve la cifra de su sede. El contador la ve, y no ve
+  ningún botón para anotar costos. Con el costo apagado, solo la dueña ve la
+  invitación.
 - Con 10 % menos, ese polo le dejaría S/ 10.50, y el consejo dice que para quedar
   igual tendría que vender 43 en vez de 34.
 - Un consejo que quitó no vuelve a salir hasta que lo pide. Nunca hay dos a la vez
-  en una pantalla.
+  en una pantalla. Quitar «Pierde S/ 5.00» en un producto no lo quita en otro. Si
+  aparece algo urgente que no estaba, sale primero.
 - Dos personas editan el mismo producto a la vez: la segunda ve que otra
   persona lo cambió y decide. Nada se pierde en silencio.
 - Dos negocios de prueba no ven los productos del otro.
@@ -362,16 +410,19 @@ mayor, promociones, etiquetas y el catálogo público.
   cuando la dueña lo enciende? Propuesta: solo cuando lo enciende.]
 - [NECESITA ACLARACIÓN: ¿qué se puede hacer sin internet? Propuesta: buscar y
   crear con nombre, precio y código, sí; cambiar precios y cargar una hoja piden
-  conexión. Si dos teléfonos crean el mismo código sin red, entran los dos y el
-  segundo queda por resolver.]
+  conexión, y también cambiar, juntar o dejar de usar algo de sus listas. Si dos
+  teléfonos crean el mismo código sin red, entran los dos y el segundo queda por
+  resolver. Si los dos crean «Carteras», al subir queda una sola.]
 - [NECESITA ACLARACIÓN: ¿el primer costo completa también las ventas hechas antes
-  de encender el costo? Propuesta: no. Completa solo las que se hicieron con el
-  costo encendido y sin anotar; las de antes siguen incompletas, como dice
-  RF-REP-01. Así, «Lo que va ganando» sale incompleta los primeros 30 días
-  después de encenderlo, y la pantalla tiene que decirlo.]
+  de encender el costo? Hoy RF-REP-01 dice que no: quedan incompletas. Así, quien
+  acepta la invitación anota sus 5 costos y no ve ninguna cifra hasta su próxima
+  venta, ni una completa hasta 30 días después. Propuesta: sí, las de los últimos 30
+  días, y la pantalla dice «Con el costo que anotó hoy». Es lo que hace la maqueta,
+  que todavía no muestra esa frase. Si se aprueba, se cambia RF-REP-01 en la
+  solicitud del plan.]
 - [NECESITA ACLARACIÓN: ¿cada cuánto cambia el consejo de una pantalla? La brújula
   pide como máximo uno al día. Propuesta: el primero se queda todo el día, y «Ver
-  otra» muestra los demás solo si la dueña los pide.]
+  otro consejo» muestra los demás solo si la dueña los pide.]
 
 ## Aclaraciones
 
@@ -382,9 +433,8 @@ mayor, promociones, etiquetas y el catálogo público.
   (FA, 2026-12-11)
 - ¿La dueña puede agregar sus propios colores? Sí, además de los de la lista.
   (FA, 2026-12-11)
-- ¿También sus propias categorías, y una pantalla para ordenar sus listas? Sí: las
-  categorías, los colores y las tallas. (FA, 2026-12-11)
-- ¿Dónde ve cuánto va ganando? Arriba de su lista de Productos, con una sola
-  cifra, y en Hoy, cuánto le quedó en el mes. (FA, 2026-12-11)
-- ¿Las tarjetas que enseñan van en la maqueta? Sí: en Productos, en la ficha de un
-  producto y en Hoy. (FA, 2026-12-11)
+- ¿También sus propias categorías, y una pantalla «Sus listas»? Sí, agréguela.
+  (FA, 2026-12-11)
+- ¿Qué le faltaba a la primera maqueta? Las tarjetas o frases que enseñan, y saber
+  cuánto va ganando. En qué pantallas salen y cómo lo dicen es propuesta de las
+  partes 10 y 11. (FA, 2026-12-11)

@@ -98,7 +98,7 @@ const D = {
   },
   // El consejero: cuántos costos pide a la vez, de cuánto es la rebaja del ejemplo, por cuántas ventas la explica si
   // todavía no vende, y con cuántos días de ventas ya se puede hablar del mejor
-  consejos: { costosALaVez: 5, rebaja: 10, ejemplo: 10, diasParaElMejor: 3 },
+  consejos: { costosALaVez: 5, rebaja: 10, ejemplo: 10, diasParaElMejor: 3, dejaPoco: 10, dejaBien: 20 },
   // El tinte de una categoría suya: se usa el que menos se repite
   tintes: ['turquesa', 'ciruela', 'azulino', 'lila', 'pino', 'oliva', 'hoja'],
   // En qué se va la plata, para quien solo anota ventas y gastos
@@ -335,11 +335,13 @@ const LISTA = {
 // La misma cosa escrita de otra forma: «negra» y «Negros» son Negro, «Polo» es Polos y «xxl» es 2XL. En las categorías
 // no se toca el género: las gorras y los gorros no son lo mismo
 function claveDe(tipo, t) {
-  const x = sinTilde(limpio(t));
-  if (tipo === 'talla') return x.replace(/\s+/g, '').replace(/^(x{2,})([sl])$/, (_, e, l) => e.length + 'x' + l);
+  // La ñ se guarda aparte: los moños no son monos
+  const x = sinTilde(limpio(t).normalize('NFC').replace(/ñ/gi, '~'));
+  if (tipo === 'talla') return x.replace(/\s+/g, '').replace(',', '.').replace(/^(x{2,})([sl])$/, (_, e, l) => e.length + 'x' + l).replace(/^([a-z~]{3,})s$/, '$1');
   return x.split(' ').map(w => {
-    const uno = w.length < 3 ? w : /[ií]ses$/.test(w) ? w.slice(0, -2) : /is$/.test(w) && w.length < 6 ? w : w.replace(/s$/, '');
-    return uno.length < 3 ? uno : uno.replace(tipo === 'color' ? /[aoe]$/ : /e$/, '');
+    // Disfraces y disfraz, grises y gris, arneses y arnés, bodies y body
+    const uno = w.length < 3 ? w : w.replace(/ces$/, 'z').replace(/([ei]s)es$/, '$1').replace(/(ie|y)s?$/, 'i').replace(/s$/, '');
+    return uno.length < 3 ? uno : uno.replace(tipo === 'color' ? /[aoe]$/ : /e$/, '').replace(/c$/, 'z');
   }).join(' ');
 }
 // Lo que se juntó con otro ya no cuenta: su nombre es uno de los «otros» del que quedó
@@ -464,6 +466,8 @@ function stock(p, varianteId) {
   if (!ms.length) return null;
   return ms.slice(Math.max(0, ultimo)).reduce((s, m) => m.tipo === 'conteo' ? m.cantidad : m.tipo === 'entra' ? s + m.cantidad : s - m.cantidad, 0);
 }
+// Los precios a que de verdad lo vende, de menor a mayor: si todas sus tallas tienen el suyo, el del producto no cuenta
+const preciosDe = p => [...new Set(p.variantes.length ? p.variantes.map(v => v.precio || p.precio) : [p.precio])].sort((a, b) => a - b);
 const umbralDe = p => p.umbral ?? rubro().umbral * 1000;
 const ritmoDia = p => p.vendio30 / 30; // milésimas por día
 const diasQueAlcanza = p => { const s = stock(p); const r = ritmoDia(p); return s == null || !r ? null : Math.floor(s / r); };
@@ -510,7 +514,7 @@ function marcoApp(contenido) {
     </div>
     <a class="lateral__item lateral__item--apagado" aria-disabled="true">${ic('ajustes')}Ajustes</a>
   </nav>
-  <main class="contenido" id="contenido">${contenido}</main>
+  <main class="contenido" id="contenido" tabindex="-1">${contenido}</main>
   <nav class="barra" aria-label="Menú">
     ${(simple ? navDia : [['carrito', 'Vender'], ['recibo', 'Ventas'], ['paquete', 'Productos', '#productos'], ['grafico', 'Mi negocio'], ['mas2', 'Más']]).map(([i, n, h]) => h ? `<a class="barra__item" href="${h}" ${!simple || aqui(h) ? 'aria-current="page"' : ''}>${ic(i)}${n}</a>` : `<a class="barra__item barra__item--apagado" aria-disabled="true">${ic(i)}${n}</a>`).join('')}
   </nav>`;
@@ -540,7 +544,7 @@ function render() {
   ultimaVista = clave;
   $('#app').innerHTML = partes[0] === 'registro' ? `<main class="contenido" id="contenido" style="grid-column:1/-1">${html}</main>` : marcoApp(html);
   despues.splice(0).forEach(f => f());
-  if (misma) { const c = $('.contenido'); if (c) c.scrollTop = lugar; if (foco && document.activeElement === document.body) $(foco)?.focus({ preventScroll: true }); }
+  if (misma) { const c = $('.contenido'); if (c) c.scrollTop = lugar; if (foco && document.activeElement === document.body) { const f = $(foco); (f?.checkVisibility() ? f : c)?.focus({ preventScroll: true }); } }
 }
 let ultimaVista = null;
 const despues = [];
@@ -565,10 +569,10 @@ function tarjetaGanando() {
   if (!regla('costo')) {
     const ps = paraEmpezar();
     if (!ps.length) return S.productos.length ? caja('¿Cuánto va ganando?', '<p class="ganando__texto">Sus productos ya tienen su costo. Enciéndalo y aquí verá cuánto le dejan.</p><div><button class="btn btn-2" type="button" data-costos="encender">Ver cuánto me dejan</button></div>') : '';
-    return caja('¿Cuánto va ganando?', `<p class="ganando__texto">${c.vendidos.length ? `Ya sabemos cuánto vende. Díganos cuánto le ${ps.length === 1 ? 'cuesta su producto más vendido' : `cuestan sus ${ps.length} más vendidos`}, y aquí verá cuánto le dejan.` : `Cuando venda, aquí verá en soles cuánto le dejaron sus productos. Para eso necesita anotar cuánto le cuestan.`}</p><div><button class="btn btn-2" type="button" data-costos="empezar">Empezar con ${ps.length === 1 ? 'ese' : ps.length}</button></div>`);
+    return caja('¿Cuánto va ganando?', `<p class="ganando__texto">${c.vendidos.length ? `Ya sabemos cuánto vende. Díganos cuánto le ${ps.length === 1 ? `cuesta ${esc(ps[0].nombre)}` : c.con.length ? `cuestan los ${ps.length} que vendió y no tienen costo` : `cuestan sus ${ps.length} más vendidos`}, y aquí verá cuánto le dejan.` : `Cuando venda, aquí verá en soles cuánto le dejaron sus productos. Para eso necesita anotar cuánto le cuestan.`}</p><div><button class="btn btn-2" type="button" data-costos="empezar">${ps.length === 1 ? 'Anotar su costo' : `Empezar con ${ps.length}`}</button></div>`);
   }
   if (!c.vendidos.length) return caja('Lo que va ganando', `<p class="ganando__texto">Todavía no tiene ventas. Con la primera, aquí verá en soles cuánto le dejaron sus productos: lo que vendió menos lo que le costó.</p>${paraEmpezar().length ? '<div><button class="btn btn-2" type="button" data-costos="completar">Anotar lo que le cuestan</button></div>' : ''}`);
-  const n = c.faltan.length, completar = n ? `<div><button class="btn btn-2" type="button" data-costos="completar">${n === 1 ? 'Completar el que falta' : 'Completar los que faltan'}</button></div>` : '';
+  const n = c.faltan.length, completar = n ? `<div><button class="btn btn-2" type="button" data-costos="completar">${n === 1 ? 'Completar el que falta' : n > D.consejos.costosALaVez ? `Empezar con los ${D.consejos.costosALaVez} que más vende` : 'Completar los que faltan'}</button></div>` : '';
   if (!c.con.length) return caja('Lo que va ganando', `<p class="ganando__texto">Vendió ${soles(c.vendioSinCosto)} en 30 días. Para decirle cuánto le dejaron, falta el costo de ${n === 1 ? 'ese producto' : `esos ${n} productos`}.</p>${completar}`);
   const pierde = c.dejo < 0;
   return caja('Lo que va ganando', `
@@ -580,8 +584,9 @@ function tarjetaGanando() {
       ${n ? `<p class="texto-suave">Aparte vendió ${soles(c.vendioSinCosto)} sin costo anotado. No entra en la cuenta.</p>` : ''}</details>`);
 }
 let cuentaAbierta = false;
-// Con qué empezar: los más vendidos que todavía no tienen su costo, pocos a la vez para que se animen
-const paraEmpezar = () => S.productos.filter(p => costoVigente(p) == null && (p.vendio30 || p.estado === 'activo')).sort((a, b) => vendioEnSoles(b) - vendioEnSoles(a)).slice(0, D.consejos.costosALaVez);
+// Con qué empezar: los más vendidos que todavía no tienen su costo, pocos a la vez para que se animen. Los que no vendió
+// van solo si todavía no vende nada: lo que pide el diálogo es lo mismo que cuenta la tarjeta
+const paraEmpezar = () => { const c = cuentaDe30Dias(); return (c.vendidos.length ? c.faltan : S.productos.filter(p => p.estado === 'activo' && costoVigente(p) == null)).slice(0, D.consejos.costosALaVez); };
 function abrirCostos() {
   const prende = !regla('costo'), ps = paraEmpezar();
   if (!ps.length) { S.reglas.costo = true; guardar(); render(); aviso('Listo: ya ve cuánto le dejan.', 'Deshacer', () => { S.reglas.costo = false; guardar(); render(); }); return; }
@@ -592,7 +597,7 @@ function abrirCostos() {
       <p class="campo__ayuda">¿Compra por caja o paquete? Anótelo en el producto: ahí hacemos la división.</p></div>
     <div class="modal__pie"><button type="button" class="btn btn-2" data-cerrar>Cancelar</button><button type="submit" class="btn btn-1">Guardar</button></div></form></div>`);
   const is = $$('[data-cs]');
-  is.forEach(i => i.addEventListener('input', () => { const p = prod(i.dataset.cs), c = leerSoles(i.value), g = c ? leDeja(p.precio, c * 100) : null; $(`#${i.id}-g`).textContent = g == null ? '' : g < 0 ? `Pierde ${soles(-g)} ${D.unidades[p.unidad].por}.` : `Le deja ${soles(g)} ${D.unidades[p.unidad].por}.`; }));
+  is.forEach(i => i.addEventListener('input', () => { mostrarError(i.id, ''); const p = prod(i.dataset.cs), c = leerSoles(i.value), g = c ? leDeja(p.precio, c * 100) : null; $(`#${i.id}-g`).textContent = g == null ? '' : g < 0 ? `Pierde ${soles(-g)} ${D.unidades[p.unidad].por}.` : `Le deja ${soles(g)} ${D.unidades[p.unidad].por}.`; }));
   $('#capas form').addEventListener('submit', e => {
     e.preventDefault();
     const llenos = is.filter(i => i.value.trim()), malos = llenos.filter(i => !leerSoles(i.value));
@@ -611,62 +616,73 @@ function abrirCostos() {
 const turnos = {};
 // Un importe nunca se parte en dos renglones
 const conMontos = t => esc(t).replace(/S\/ [\d,]+(\.\d\d)?/g, m => `<span class="monto">${m}</span>`);
+// Un consejo de varios productos se quita producto por producto: si mañana se acaba otro, vuelve a salir
+const idsDe = c => c.ids || [c.id];
+// Recuerda cuál mostraba, no en qué lugar iba. Si aparece algo urgente que no estaba, eso va primero
+function turnoDe(lugar, quedan) {
+  const t = turnos[lugar]; if (!t) return 0;
+  if (quedan.some(c => c.urgente && idsDe(c).some(x => !t.urgentes.includes(x)))) return 0;
+  return Math.max(0, quedan.findIndex(c => c.id === t.id));
+}
 function consejero(lugar, todos) {
-  const cs = todos.filter(Boolean), quedan = cs.filter(c => !S.callados.includes(c.id)), quitados = cs.length - quedan.length;
+  const cs = todos.filter(Boolean), quedan = cs.filter(c => !idsDe(c).every(x => S.callados.includes(x))), quitados = cs.length - quedan.length;
   const volver = quitados ? `<button class="enlace consejero__volver" type="button" data-consejo-volver>Volver a mostrar ${plural(quitados, 'consejo que quitó', 'consejos que quitó')}</button>` : '';
   if (!quedan.length) return volver ? `<div>${volver}</div>` : '';
-  const c = quedan[(turnos[lugar] || 0) % quedan.length];
+  const i = turnoDe(lugar, quedan), c = quedan[i], sigue = quedan[(i + 1) % quedan.length];
+  const pasar = () => { turnos[lugar] = { id: sigue.id, urgentes: quedan.filter(x => x.urgente).flatMap(idsDe) }; };
   despues.push(() => {
     $('[data-consejo-hacer]')?.addEventListener('click', () => c.hacer());
-    $('[data-consejo-otro]')?.addEventListener('click', () => { turnos[lugar] = ((turnos[lugar] || 0) % quedan.length) + 1; render(); });
+    $('[data-consejo-otro]')?.addEventListener('click', () => { pasar(); render(); });
     $('[data-consejo-callar]')?.addEventListener('click', () => {
-      S.callados.push(c.id); guardar(); render();
-      aviso('No le mostramos más ese consejo.', 'Deshacer', () => { S.callados = S.callados.filter(x => x !== c.id); guardar(); render(); });
+      const nuevos = idsDe(c).filter(x => !S.callados.includes(x)); pasar(); S.callados.push(...nuevos); guardar(); render();
+      aviso('No le mostramos más ese consejo.', 'Deshacer', () => { S.callados = S.callados.filter(x => !nuevos.includes(x)); guardar(); render(); });
     });
   });
   return `<section class="consejero ${c.urgente ? 'consejero--urgente' : ''}" aria-labelledby="cj-t">
     <div class="consejero__cabeza"><span class="consejero__icono">${ic(c.urgente ? 'alerta' : 'chispa')}</span><span>${c.urgente ? 'Para ver hoy' : 'Un consejo con sus cifras'}</span></div>
     <div class="consejero__texto" id="cj-texto"><h2 id="cj-t">${conMontos(c.t)}</h2><p>${conMontos(c.s)}</p></div>
-    <div class="consejero__botones">${c.b ? `<button class="btn btn-2" type="button" data-consejo-hacer>${esc(c.b)}</button>` : ''}${quedan.length > 1 ? `<button class="btn btn-2" type="button" data-consejo-otro aria-describedby="cj-texto">Ver otra</button>` : ''}<button class="enlace" type="button" data-consejo-callar>No mostrar más esto</button></div>
+    <div class="consejero__botones">${c.b ? `<button class="btn btn-2" type="button" data-consejo-hacer>${esc(c.b)}</button>` : ''}${quedan.length > 1 ? `<button class="btn btn-2" type="button" data-consejo-otro aria-describedby="cj-texto">Ver otro consejo</button>` : ''}<button class="enlace" type="button" data-consejo-callar>No mostrar más esto</button></div>
   </section>${volver}`;
 }
 // «Volver a mostrar» devuelve solo los de esta pantalla
-function engancharVolver(todos) { $('[data-consejo-volver]')?.addEventListener('click', () => { const ids = todos.filter(Boolean).map(c => c.id); S.callados = S.callados.filter(x => !ids.includes(x)); guardar(); render(); aviso('Listo: vuelve a verlos.'); }); }
+function engancharVolver(todos) { $('[data-consejo-volver]')?.addEventListener('click', () => { const ids = todos.filter(Boolean).flatMap(idsDe); S.callados = S.callados.filter(x => !ids.includes(x)); guardar(); render(); aviso('Listo: vuelve a verlos.'); }); }
 const ponerConsejero = (lugar, todos) => { despues.push(() => engancharVolver(todos)); return consejero(lugar, todos); };
-const verEnLista = cambios => { filtro = { ...filtro, categoria: null, vista: null, q: '', ...cambios }; render(); $('#lista-cuerpo')?.scrollIntoView({ block: 'start' }); };
+const verEnLista = cambios => { filtro = { ...filtro, categoria: null, vista: null, q: '', ...cambios }; render(); $('#lista-cuerpo')?.scrollIntoView({ block: 'start' }); $('#lista-cuerpo')?.focus({ preventScroll: true }); };
 // Una rebaja: cuánto le dejaría cada uno y cuántos tendría que vender para quedar igual que hoy
 function cuentaDeRebaja(p) {
   const c = costoVigente(p), pct = D.consejos.rebaja; if (c == null) return null;
-  const precio = Math.ceil(p.precio * (100 - pct) / 100), hoy = p.precio * 100 - c, luego = precio * 100 - c;
-  if (hoy <= 0) return null;
+  const [normal, otro] = preciosDe(p); if (otro) return null; // con varios precios no hay una sola cuenta
+  const precio = Math.ceil(normal * (100 - pct) / 1000) * 10, hoy = normal * 100 - c, luego = precio * 100 - c;
+  if (hoy <= 0 || precio >= normal) return null;
   const paso = p.unidad === 'unidad' ? 1000 : 100, q = p.vendio30 || D.consejos.ejemplo * 1000;
   return { pct, precio, deja: leDeja(precio, c), queda: luego > 0, q, igual: luego > 0 ? Math.ceil(q * hoy / luego / paso) * paso : null };
 }
 function fraseDeRebaja(p) {
   const r = cuentaDeRebaja(p); if (!r) return null;
-  if (!r.queda) return `Con ${r.pct} % menos lo vendería a ${soles(r.precio)}, y ya no le dejaría nada.`;
+  if (!r.queda) return `Con una rebaja de ${r.pct} % lo vendería a ${soles(r.precio)}, y ${r.deja < 0 ? `perdería ${soles(-r.deja)} ${D.unidades[p.unidad].por}` : 'ya no le dejaría nada'}.`;
   const igual = cant(r.igual, p.unidad), q = cant(r.q, p.unidad);
-  return `Con ${r.pct} % menos, a ${soles(r.precio)}, le dejaría ${soles(r.deja)} ${D.unidades[p.unidad].por}. Para quedar igual ${p.vendio30 ? `tendría que vender ${igual} en 30 días, en vez de ${q}` : `tendría que vender ${igual} por cada ${q} de hoy`}.`;
+  return `Con una rebaja de ${r.pct} %, a ${soles(r.precio)}, le dejaría ${soles(r.deja)} ${D.unidades[p.unidad].por}. Para quedar igual ${p.vendio30 ? `tendría que vender ${igual} en 30 días, en vez de ${q}` : `tendría que vender ${igual} por cada ${q} que vendería sin ella`}.`;
 }
 function consejosDeProductos(activos) {
   const out = [], cuenta = cuentaDe30Dias(), conCosto = regla('costo');
   const sa = activos.filter(seAcaba).sort((a, b) => (diasQueAlcanza(a) ?? 99) - (diasQueAlcanza(b) ?? 99));
   if (sa.length) {
     const p = sa[0], d = diasQueAlcanza(p), semana = vendioEnSoles(p) ? Math.round(vendioEnSoles(p) * 7 / 30) : 0;
-    out.push({ id: 'se-acaban', urgente: true, t: `Se están acabando ${plural(sa.length, 'producto', 'productos')}.`, s: (d != null && !p.variantes.length ? `${p.nombre}: le quedan ${cant(stock(p), p.unidad)}, le alcanza para ${plural(d, 'día', 'días')}.` : `${p.nombre} tiene tallas o colores por acabarse.`) + (semana ? ` De ese producto vende más o menos ${soles(semana)} por semana.` : ''), b: 'Ver cuáles', hacer: () => verEnLista({ vista: 'se-acaban' }) });
+    out.push({ id: 'se-acaban', ids: sa.map(x => 'se-acaban:' + x.id), urgente: true, t: `${sa.length === 1 ? 'Se está acabando' : 'Se están acabando'} ${plural(sa.length, 'producto', 'productos')}.`, s: (!p.variantes.length && stock(p) <= 0 ? `${p.nombre} ya se acabó.` : d != null && !p.variantes.length ? `${p.nombre}: le ${stock(p) === 1000 ? 'queda' : 'quedan'} ${cant(stock(p), p.unidad)}, le alcanza ${d < 1 ? 'solo para hoy' : `para ${plural(d, 'día', 'días')}`}.` : `${p.nombre} tiene tallas o colores por acabarse.`) + (semana ? ` De ese producto vende más o menos ${soles(semana)} por semana.` : ''), b: 'Ver cuáles', hacer: () => verEnLista({ vista: 'se-acaban' }) });
   }
   if (!conCosto) return out;
   // Los vendidos sin costo ya los pide la tarjeta de lo que va ganando: aquí van solo los que todavía no vende
   const sc = activos.filter(p => sinCosto(p) && !p.vendio30);
   if (sc.length && !cuenta.faltan.length) out.push({ id: 'sin-costo', t: `${plural(sc.length, 'producto no tiene', 'productos no tienen')} costo.`, s: `${sc[0].nombre} lo vende a ${precioTxt(sc[0])}. Anote cuánto le cuesta y sabrá cuánto le deja antes de venderlo.`, b: 'Ver cuáles', hacer: () => verEnLista({ vista: 'sin-costo' }) });
-  const porCantidad = [...cuenta.vendidos].sort((a, b) => b.vendio30 - a.vendio30)[0], porSoles = [...cuenta.con].sort((a, b) => leDejo30(b) - leDejo30(a))[0];
-  if (porCantidad && porSoles && porCantidad !== porSoles && porCantidad.vendio30Costo != null && leDejo30(porSoles) > Math.max(0, leDejo30(porCantidad))) out.push({ id: 'vende-no-deja', t: 'Lo que más vende no siempre es lo que más le deja.', s: `Vendió ${cant(porCantidad.vendio30, porCantidad.unidad)} de ${porCantidad.nombre} y ${leDejo30(porCantidad) < 0 ? `perdió ${soles(-leDejo30(porCantidad))}` : `le dejó ${soles(leDejo30(porCantidad))}`}. ${porSoles.nombre} le dejó ${soles(leDejo30(porSoles))} con ${cant(porSoles.vendio30, porSoles.unidad)}.`, b: 'Ver lo que más le dejó', hacer: () => verEnLista({ orden: 'dejo' }) });
+  const porCantidad = [...cuenta.vendidos].sort((a, b) => b.vendio30 - a.vendio30)[0], porSoles = cuenta.con.filter(p => p.estado === 'activo').sort((a, b) => leDejo30(b) - leDejo30(a))[0];
+  if (porCantidad && porSoles && porCantidad.vendio30 > porSoles.vendio30 && porCantidad.vendio30Costo != null && leDejo30(porSoles) > Math.max(0, leDejo30(porCantidad))) out.push({ id: 'vende-no-deja', t: 'Lo que más vende no siempre es lo que más le deja.', s: `Vendió ${cant(porCantidad.vendio30, porCantidad.unidad)} de ${porCantidad.nombre} y ${leDejo30(porCantidad) < 0 ? `perdió ${soles(-leDejo30(porCantidad))}` : `le dejó ${soles(leDejo30(porCantidad))}`}. ${porSoles.nombre} le dejó ${soles(leDejo30(porSoles))} con ${cant(porSoles.vendio30, porSoles.unidad)}.`, b: 'Ver lo que más le dejó', hacer: () => verEnLista({ orden: 'dejo' }) });
   if (cuenta.vendio) { const x = Math.floor(cuenta.dejo * 1000 / cuenta.vendio); out.push({ id: 'de-cada-10', t: 'Vender no es ganar.', s: x < 0 ? `De cada S/ 10 que vende, pierde ${soles(-x)}: sus productos le cuestan más de lo que cobra.` : `De cada S/ 10 que vende, ${soles(1000 - x)} pagan la mercadería y le quedan ${soles(x)}. De ahí salen el alquiler y sus otros gastos.${cuenta.faltan.length ? ' Es la cuenta de los que tienen costo.' : ''}`, b: 'Ver cuánto le deja cada uno', hacer: () => verEnLista({ orden: 'gana' }) }); }
   const top = activos.filter(p => p.vendio30 && cuentaDeRebaja(p)).sort((a, b) => b.vendio30 - a.vendio30)[0];
-  if (top) out.push({ id: 'rebaja', t: 'Una rebaja cuesta más de lo que parece.', s: `${top.nombre} lo vende a ${precioTxt(top)} y le deja ${soles(leDeja(top.precio, costoVigente(top)))}. ${fraseDeRebaja(top)}`, b: 'Ver ese producto', hacer: () => ir('#productos/' + top.id) });
+  if (top) out.push({ id: 'rebaja', t: 'Una rebaja cuesta más de lo que parece.', s: `${top.nombre} lo vende a ${soles(preciosDe(top)[0])} y le deja ${soles(leDeja(preciosDe(top)[0], costoVigente(top)))}. ${fraseDeRebaja(top)}`, b: 'Ver ese producto', hacer: () => ir('#productos/' + top.id) });
   const parado = p => { const st = stock(p), c = costoVigente(p); return st != null && c != null ? Math.ceil(st * c / 100000) : 0; };
   const sv = activos.filter(p => sinVender(p) && parado(p) > 0).sort((a, b) => parado(b) - parado(a));
-  if (sv.length) out.push({ id: 'plata-parada', t: `Tiene ${soles(sv.reduce((a, p) => a + parado(p), 0))} parados en lo que no se vende.`, s: `${enLista(sv.map(p => p.nombre))}: ${sv.length === 1 ? 'no se vende' : 'no se venden'} hace 30 días. Es plata que ya pagó. Póngalos a la vista antes de comprar más.`.replace('Póngalos', sv.length === 1 ? 'Póngalo' : 'Póngalos'), b: 'Ver cuáles', hacer: () => verEnLista({ vista: 'sin-vender' }) });
+  const sinSaber = activos.filter(p => sinVender(p) && stock(p) > 0 && costoVigente(p) == null);
+  if (sv.length) out.push({ id: 'plata-parada', t: `Tiene ${soles(sv.reduce((a, p) => a + parado(p), 0))} parados en lo que no se vende.`, s: `${enLista(sv.map(p => p.nombre))}: ${sv.length === 1 ? 'no se vende' : 'no se venden'} hace 30 días. Es plata que ya pagó. ${sv.length === 1 ? 'Póngalo' : 'Póngalos'} a la vista antes de comprar más.${sinSaber.length ? ` ${enLista(sinSaber.map(p => p.nombre))} tampoco se ${sinSaber.length === 1 ? 'vende, pero no tiene costo y no entra' : 'venden, pero no tienen costo y no entran'} en la cuenta.` : ''}`, b: 'Ver cuáles', hacer: () => verEnLista({ vista: 'sin-vender' }) });
   return out;
 }
 
@@ -711,7 +727,7 @@ function pantallaLista0() {
       ${valores('categoria').filter(c => S.productos.some(p => p.categoria === c.nombre)).map(({ nombre: n, icono: i }) => `<button class="ficha" type="button" data-cat="${esc(n)}" aria-pressed="${filtro.categoria === n}">${ic(i)}${esc(n)}</button>`).join('')}
     </div>
     ${vistas.length ? `<div class="fichas fichas--renglon" role="group" aria-label="Mostrar">${vistas.map(([k, n, q]) => `<button class="ficha" type="button" data-vista-btn="${k}" aria-pressed="${filtro.vista === k}">${n} <span class="ficha__cuantos">${q}</span></button>`).join('')}</div>` : ''}
-    <div id="lista-cuerpo"></div>
+    <div id="lista-cuerpo" tabindex="-1"></div>
   </div>`;
 }
 // Cuando busca o filtra, lo de arriba se esconde: en el celular los resultados quedan a la vista
@@ -740,6 +756,9 @@ function cuerpoLista() {
     return `<div class="tarjeta"><div class="vacio">${ic('visto')}<h2>Nada por aquí</h2><p>No hay productos con lo que eligió.</p><button class="btn btn-2" type="button" data-todos>Ver todos los productos</button></div></div>`;
   }
   const conCosto = regla('costo'), conStock = regla('stock');
+  // En el celular queda fija la columna de lo que pidió ver; si no pidió nada, el precio
+  const fija = { 'se-acaban': 'quedan', 'sin-costo': 'deja', 'sin-vender': 'quedan' }[filtro.vista] || (conCosto && { gana: 'deja', dejo: 'dejo' }[filtro.orden]) || 'precio', laFija = fija === 'quedan' && !conStock ? 'precio' : fija;
+  const der = col => `der${col === laFija ? ' fija' : ''}`;
   const cambiarPrecios = filtro.categoria && !filtro.vista && !q ? `<button class="enlace" type="button" id="cambiar-precios">${ic('sube')}Cambiar los precios de ${esc(filtro.categoria)}</button>` : '';
   return `
   <div class="fila-flex" style="justify-content:space-between">
@@ -749,21 +768,21 @@ function cuerpoLista() {
       <select id="orden" style="height:var(--size-control-sm);border:var(--line-width) solid var(--border-control);border-radius:var(--radius-control);background:var(--card);padding:0 var(--space-2)">
         <option value="vendido" ${filtro.orden === 'vendido' ? 'selected' : ''}>Lo más vendido</option>
         <option value="nombre" ${filtro.orden === 'nombre' ? 'selected' : ''}>Por nombre</option>
-        ${conCosto ? `<option value="gana" ${filtro.orden === 'gana' ? 'selected' : ''}>Lo que más le deja cada uno</option><option value="dejo" ${filtro.orden === 'dejo' ? 'selected' : ''}>Lo que más le dejó en 30 días</option>` : ''}
+        ${conCosto ? `<option value="gana" ${filtro.orden === 'gana' ? 'selected' : ''}>Lo que más le deja por unidad</option><option value="dejo" ${filtro.orden === 'dejo' ? 'selected' : ''}>Lo que más le dejó en 30 días</option>` : ''}
       </select></label>
   </div>
   <div class="tabla-caja"><div class="tabla-scroll"><table class="tabla tabla--productos">
-    <thead><tr><th>Producto</th><th class="der">Precio</th>${conCosto ? '<th class="der">Le deja</th>' : ''}${conStock ? '<th class="der">Le quedan</th>' : ''}<th class="der">Vendió en 30 días</th>${conCosto ? '<th class="der">Le dejó en 30 días</th>' : ''}</tr></thead>
+    <thead><tr><th>Producto</th><th class="${der('precio')}">Precio</th>${conCosto ? `<th class="${der('deja')}">Le deja cada uno</th>` : ''}${conStock ? `<th class="${der('quedan')}">Le quedan</th>` : ''}<th class="${der('vendio')}">Vendió en 30 días</th>${conCosto ? `<th class="${der('dejo')}">Le dejó en 30 días</th>` : ''}</tr></thead>
     <tbody>${ps.map(p => {
       const c = costoVigente(p), g = leDeja(p.precio, c), pc = porcentaje(p.precio, c), st = stock(p), dejo = leDejo30(p);
       const sub = p.variantes.length ? resumenVariantes(p) : p.unidad !== 'unidad' ? D.unidades[p.unidad].nombre : (p.categoria || '');
       return `<tr class="clic ${p.estado === 'inactivo' ? 'apagada' : ''}" data-ir="#productos/${p.id}" tabindex="0">
         <td><span class="prod">${cuadro(p)}<span class="doble"><strong>${esc(p.nombre)}</strong><span>${esc(sub)}</span></span></span></td>
-        <td class="der">${soles(p.precio)}${p.unidad !== 'unidad' ? `<span class="texto-suave"> /${D.unidades[p.unidad].corto}</span>` : ''}</td>
-        ${conCosto ? `<td class="der">${g == null ? '<span class="insignia insignia--ojo">' + ic('info') + 'Falta el costo</span>' : g < 0 ? `<span class="insignia insignia--mal">${ic('alerta')}Pierde ${soles(-g)}</span>` : `<span class="doble" style="align-items:flex-end"><strong>${soles(g)}</strong><span>${pc} %</span></span>`}</td>` : ''}
-        ${conStock ? `<td class="der">${st == null ? '<span class="nada">—</span>' : seAcaba(p) ? `<span class="doble" style="align-items:flex-end"><strong>${cant(st, p.unidad)}</strong><span class="insignia insignia--ojo">${ic('alerta')}Se acaba</span></span>` : cant(st, p.unidad)}</td>` : ''}
-        <td class="der">${p.vendio30 ? cant(p.vendio30, p.unidad) : '<span class="nada">—</span>'}</td>
-        ${conCosto ? `<td class="der">${dejo == null ? '<span class="nada">—</span>' : dejo < 0 ? `Perdió ${soles(-dejo)}` : soles(dejo)}</td>` : ''}
+        <td class="${der('precio')}">${soles(p.precio)}${p.unidad !== 'unidad' ? `<span class="texto-suave"> /${D.unidades[p.unidad].corto}</span>` : ''}</td>
+        ${conCosto ? `<td class="${der('deja')}">${g == null ? '<span class="insignia insignia--ojo">' + ic('info') + 'Falta el costo</span>' : g < 0 ? `Pierde ${soles(-g)}` : `<span class="doble" style="align-items:flex-end"><strong>${soles(g)}</strong><span>${pc} %</span></span>`}</td>` : ''}
+        ${conStock ? `<td class="${der('quedan')}">${st == null ? '<span class="nada">—</span>' : seAcaba(p) ? `<span class="doble" style="align-items:flex-end"><strong>${cant(st, p.unidad)}</strong><span class="insignia insignia--ojo">${ic('alerta')}Se acaba</span></span>` : cant(st, p.unidad)}</td>` : ''}
+        <td class="${der('vendio')}">${p.vendio30 ? cant(p.vendio30, p.unidad) : '<span class="nada">—</span>'}</td>
+        ${conCosto ? `<td class="${der('dejo')}">${dejo == null ? '<span class="nada">—</span>' : dejo < 0 ? `Perdió ${soles(-dejo)}` : soles(dejo)}</td>` : ''}
       </tr>`;
     }).join('')}</tbody></table></div></div>`;
 }
@@ -871,7 +890,7 @@ function abrirRapido(con = '') {
           <div class="campo"><span class="campo__etiqueta">Toque sus colores</span><div class="fichas" role="group" aria-label="Colores">${nombres('color').map(c => `<button type="button" class="ficha" data-rcolor="${esc(c)}" aria-pressed="false">${muestra(c)}${esc(c)}</button>`).join('')}</div><span class="campo__ayuda">¿Otro color, o tallas de calzado? Use «Agregar más datos».</span></div></div></details>` : ''}
         <details class="mas"><summary>${ic('etiqueta')}<span>Categoría: <strong id="r-cat-nombre">sin elegir</strong> <small id="r-cat-ayuda"></small></span>${ic('abajo', 'flecha')}</summary><div class="seccion">
           <div class="fichas" role="group" aria-label="Categoría" id="r-cats"></div>
-          <div class="campo"><label for="r-cat-otra">Otra categoría</label><input id="r-cat-otra" class="campo-chico" autocomplete="off" placeholder="Por ejemplo, ${LISTA.categoria.ejemplo}"><span class="campo__ayuda" id="r-cat-es"></span></div></div></details>
+          <div class="campo"><label for="r-cat-otra">Otra categoría</label><input id="r-cat-otra" autocomplete="off" placeholder="Por ejemplo, ${LISTA.categoria.ejemplo}"><span class="campo__ayuda" id="r-cat-es"></span></div></div></details>
         ${esCodigo ? `<p class="aviso" id="r-codigo">${ic('escanear')}<span>Con el código <strong>${esc(con)}</strong>.</span></p>` : ''}
         <button type="button" class="enlace" id="r-mas">${ic('lapiz')}Agregar más datos: foto, código${regla('stock') ? ', lo que tiene' : ''}${regla('talla') ? ', tallas' : ''}</button>
       </div>
@@ -970,7 +989,8 @@ function revisarNombre(id, nombre, p = null) {
   return !!nombre && !otro;
 }
 function mostrarError(id, msg) {
-  const e = $('#' + id + '-e'), i = $('#' + id);
+  // Por id y no por selector: una talla puede llamarse «38.5»
+  const e = document.getElementById(id + '-e'), i = document.getElementById(id);
   if (!e || !i) return;
   e.hidden = !msg; e.textContent = msg; i.setAttribute('aria-invalid', msg ? 'true' : 'false');
   if (msg) i.setAttribute('aria-describedby', id + '-e'); else i.removeAttribute('aria-describedby');
@@ -1020,7 +1040,7 @@ function pantallaFormulario(p) {
       <div class="formulario">
         <div class="campo campo--monto"><label for="f-precio" id="f-precio-et">${D.unidades[unidad].precio}</label><div class="con-prefijo"><span>S/</span><input id="f-precio" inputmode="decimal" autocomplete="off" value="${esc(b.precio || '')}" placeholder="0.00"></div><span class="campo__error" id="f-precio-e" hidden></span></div>
         <div class="campo"><label for="f-cat">Categoría <small>(opcional)</small></label><select id="f-cat"><option value="">Sin categoría</option>${[...new Set([...nombres('categoria'), ...(catB && !catNueva ? [catB] : [])])].map(n => `<option ${catB === n ? 'selected' : ''}>${esc(n)}</option>`).join('')}<option value="${OTRA}" ${catNueva ? 'selected' : ''}>Otra categoría…</option></select>
-          <div class="campo" id="f-cat-otra-campo" ${catNueva ? '' : 'hidden'}><label for="f-cat-otra" class="oculto">Escriba su categoría</label><input id="f-cat-otra" autocomplete="off" placeholder="Escríbala, por ejemplo ${LISTA.categoria.ejemplo}" value="${catNueva ? esc(catB) : ''}"><span class="campo__ayuda" id="f-cat-es"></span></div></div>
+          <div class="campo" id="f-cat-otra-campo" ${catNueva ? '' : 'hidden'}><label for="f-cat-otra" class="oculto">Escriba su categoría</label><input id="f-cat-otra" autocomplete="off" placeholder="Escríbala, por ejemplo ${LISTA.categoria.ejemplo}" value="${catNueva ? esc(catB) : ''}"><span class="campo__error" id="f-cat-otra-e" hidden></span><span class="campo__ayuda" id="f-cat-es"></span></div></div>
       </div>
       ${regla('medida') ? `<p class="campo__ayuda" id="f-peso-ayuda" ${unidad === 'unidad' ? 'hidden' : ''}>${ic('info')} Al vender puede escribir la cantidad o lo que le piden en soles, y el sistema calcula cuánto es.</p>` : ''}
     </section>
@@ -1129,9 +1149,10 @@ function enganchaFormulario(p, b) {
     if ($('#f-peso-ayuda')) $('#f-peso-ayuda').hidden = u === 'unidad';
     lectura();
   }));
+  const faltaCat = () => $('#f-cat').value === OTRA && !limpio($('#f-cat-otra').value) ? 'Escriba la categoría, o elija «Sin categoría».' : '';
   const catElegida = () => $('#f-cat').value === OTRA ? nombreDe('categoria', $('#f-cat-otra').value) || null : $('#f-cat').value || null;
   $('#f-cat').addEventListener('change', e => { const otra = $('#f-cat').value === OTRA; $('#f-cat-otra-campo').hidden = !otra; if (otra && e.isTrusted) $('#f-cat-otra').focus(); if (!foto) $('#f-foto-cuadro').innerHTML = cuadro({ categoria: catElegida(), foto: null }, true); });
-  $('#f-cat-otra').addEventListener('input', e => { $('#f-cat-es').textContent = queEs('categoria', e.target.value); });
+  $('#f-cat-otra').addEventListener('input', e => { $('#f-cat-es').textContent = queEs('categoria', e.target.value); mostrarError('f-cat-otra', ''); });
   $('#f-nombre').addEventListener('input', e => { if (!$('#f-cat').value) { const g = adivinarCategoria(e.target.value); if (g) { $('#f-cat').value = g; $('#f-cat').dispatchEvent(new Event('change')); } } });
   $('#f-foto').addEventListener('change', e => {
     const file = e.target.files[0]; if (!file) return;
@@ -1165,7 +1186,7 @@ function enganchaFormulario(p, b) {
     if (!ts.length && !cs.length) { el.innerHTML = '<p class="texto-suave">Sin tallas ni colores, se vende como un solo producto.</p>'; return; }
     const filas = cs.length ? cs : [null], cols = ts.length ? ts : [null];
     const conStock = regla('stock');
-    if (!conStock) { el.innerHTML = `<p class="texto-suave">${plural(filas.length * cols.length, 'combinación', 'combinaciones')}: ${[cols[0] && ts.join(', '), filas[0] && 'en ' + cs.join(', ')].filter(Boolean).join(' ')}.</p>`; pintarPreciosTalla(); return; }
+    if (!conStock) { el.innerHTML = `<p class="texto-suave">${plural(filas.length * cols.length, 'combinación', 'combinaciones')}: ${[cols[0] && esc(ts.join(', ')), filas[0] && 'en ' + esc(cs.join(', '))].filter(Boolean).join(' ')}.</p>`; pintarPreciosTalla(); return; }
     const existente = (t, c) => p?.variantes.find(v => v.talla === t && v.color === c);
     el.innerHTML = `<p class="campo__etiqueta">${plural(filas.length * cols.length, 'combinación', 'combinaciones')}${conStock ? '. Escriba cuántas tiene de cada una.' : '.'}</p>
       <div class="tabla-caja"><div class="tabla-scroll"><table class="tabla rejilla-variantes"><thead><tr><th>${cs.length ? 'Color' : ''}</th>${cols.map(t => `<th class="der">${t ? esc(t) : 'Cantidad'}</th>`).join('')}</tr></thead>
@@ -1228,7 +1249,8 @@ function enganchaFormulario(p, b) {
     const errU = $('#f-umbral')?.value.trim() && leerCantidad($('#f-umbral').value, u) == null ? errorDeCantidad(u) : '';
     mostrarError('f-umbral', errU);
     mostrarError('f-precio', errP); mostrarError('f-codigo', errC); mostrarError('f-tiene', errT);
-    const primero = errN ? '#f-nombre' : errP ? '#f-precio' : errC ? '#f-codigo' : errT ? '#f-tiene' : errU ? '#f-umbral' : null;
+    const errK = faltaCat(); mostrarError('f-cat-otra', errK);
+    const primero = errN ? '#f-nombre' : errP ? '#f-precio' : errK ? '#f-cat-otra' : errC ? '#f-codigo' : errT ? '#f-tiene' : errU ? '#f-umbral' : null;
     if (primero) { if (errC) $('details.mas').open = true; $(primero).focus(); return; }
     if ($('#f-costo') && !revisarCosto(['f-costo', 'f-paq-pago', 'f-paq-cuantas'], compra === 'paquete', u, false)) return;
     const c = costoD();
@@ -1313,15 +1335,18 @@ function achicarFoto(file) {
 // Primero lo que pide una decisión; si está sano, su cuenta en palabras y lo que le haría una rebaja
 function consejosDelProducto(p) {
   if (p.estado === 'inactivo') return [];
-  const c = costoVigente(p), g = leDeja(p.precio, c), pc = porcentaje(p.precio, c), st = stock(p), d = diasQueAlcanza(p), por = D.unidades[p.unidad].por, conCosto = regla('costo'), out = [];
+  // Con varios precios manda el más bajo: ahí es donde puede perder
+  const [precio, masCaro] = preciosDe(p), baratas = masCaro ? enLista(p.variantes.filter(v => (v.precio || p.precio) === precio).map(nombreVariante)) : '', suPrecio = p.variantes.some(v => (v.precio || p.precio) === precio && v.precio);
+  const c = costoVigente(p), g = leDeja(precio, c), pc = porcentaje(precio, c), st = stock(p), d = diasQueAlcanza(p), por = D.unidades[p.unidad].por, conCosto = regla('costo'), out = [];
   // Quitar uno de estos vale solo para este producto: en otro puede ser una pérdida que no vio
-  const suyo = (id, x) => out.push({ id: id + ':' + p.id, urgente: true, ...x }), sube = c == null ? 0 : precioParaGanar(c, 20);
+  const suyo = (id, x) => out.push({ id: id + ':' + p.id, urgente: true, ...x }), sube = c == null ? 0 : precioParaGanar(c, D.consejos.dejaBien), conEso = c == null ? '' : `A ${soles(sube)} le dejaría ${soles(leDeja(sube, c))}, el ${porcentaje(sube, c)} % de lo que vende.`, subir = suPrecio ? { b: 'Cambiar sus precios', hacer: () => ir(`#productos/${p.id}/editar`) } : { b: `Venderlo a ${soles(sube)}`, hacer: () => abrirPrecio(p, sube) };
   if (conCosto && c == null) suyo('costo', { t: 'Sin el costo no sabemos cuánto le deja.', s: `Lo vende a ${precioTxt(p)}. Anote una vez cuánto le cuesta, y desde ahí cada venta le dice cuánto le dejó.`, b: 'Anotar el costo', hacer: () => abrirCosto(p) });
-  else if (conCosto && g < 0) suyo('pierde', { t: `Pierde ${soles(-g)} ${por}.`, s: `Le cuesta ${costoEnSoles(c)} y lo vende a ${soles(p.precio)}.`, b: `Venderlo a ${soles(sube)}`, hacer: () => abrirPrecio(p, sube) });
-  else if (conCosto && pc < 10) suyo('poco', { t: `Le deja poco: ${soles(g)} ${por}.`, s: `A ${soles(sube)} le dejaría ${soles(leDeja(sube, c))}, el 20 % de lo que vende.`, b: `Venderlo a ${soles(sube)}`, hacer: () => abrirPrecio(p, sube) });
-  if (seAcaba(p)) suyo('se-acaba', { t: p.variantes.length ? 'Se están acabando algunas tallas o colores.' : `Le quedan ${cant(st, p.unidad)}.`, s: d != null && !p.variantes.length ? `Vende más o menos ${porSemana(p)} por semana: le ${d < 1 ? 'alcanza solo para hoy' : `alcanza para ${plural(d, 'día', 'días')}`}.` : 'Mire la tabla de abajo.', b: 'Anotar lo que llegó', hacer: () => abrirMovimiento(p, 'entra') });
+  else if (conCosto && g < 0) suyo('pierde', { t: `Pierde ${soles(-g)} ${por}${baratas ? ` en ${baratas}` : ''}.`, s: `Le cuesta ${costoEnSoles(c)} y lo vende a ${soles(precio)}. ${conEso}`, ...subir });
+  else if (conCosto && pc < D.consejos.dejaPoco) suyo('poco', { t: `Le deja poco: ${soles(g)} ${por}${baratas ? ` en ${baratas}` : ''}.`, s: conEso, ...subir });
+  if (seAcaba(p)) suyo('se-acaba', { t: p.variantes.length ? 'Se están acabando algunas tallas o colores.' : st <= 0 ? 'Se acabó.' : `Le ${st === 1000 ? 'queda' : 'quedan'} ${cant(st, p.unidad)}.`, s: !p.variantes.length && st <= 0 ? (p.vendio30 ? `Vende más o menos ${porSemana(p)} por semana.` : 'Si ya llegó más, anótelo aquí.') : d != null && !p.variantes.length ? `Vende más o menos ${porSemana(p)} por semana: le ${d < 1 ? 'alcanza solo para hoy' : `alcanza para ${plural(d, 'día', 'días')}`}.` : 'Mire la tabla de abajo.', b: 'Anotar lo que llegó', hacer: () => abrirMovimiento(p, 'entra') });
   if (sinVender(p)) suyo('sin-vender', { urgente: false, t: 'No se vende hace 30 días.', s: conCosto && st && c ? `Tiene ${soles(Math.ceil(st * c / 100000))} parados en él. Póngalo a la vista antes de comprar más.` : 'Póngalo a la vista antes de comprar más.' });
-  if (conCosto && g != null && g >= 0) out.push({ id: 'cuenta', t: `Lo vende a ${soles(p.precio)}, le cuesta ${costoEnSoles(c)} y le deja ${soles(g)}.`, s: [fraseDeRebaja(p), 'No resta el alquiler ni otros gastos.'].filter(Boolean).join(' '), b: 'Probar otro precio', hacer: () => abrirPrecio(p) });
+  if (conCosto && g != null && g >= 0) out.push({ id: 'cuenta', t: `Lo vende ${masCaro ? 'desde' : 'a'} ${soles(precio)}, le cuesta ${costoEnSoles(c)} y le deja ${masCaro ? 'desde ' : ''}${soles(g)}.`, s: 'Todavía falta restar el alquiler y sus otros gastos.', b: 'Cambiar el precio', hacer: () => abrirPrecio(p) });
+  if (conCosto && fraseDeRebaja(p)) out.push({ id: 'rebaja', t: 'Una rebaja cuesta más de lo que parece.', s: fraseDeRebaja(p) });
   return out;
 }
 function pantallaDetalle(p) {
@@ -1561,7 +1586,7 @@ function porProducto(filas) {
   filas.forEach(f => { const p = productoDe(f), k = p?.id || 'n:' + sinTilde(limpio(f.nombre)); if (!grupos.has(k)) grupos.set(k, { p, filas: [] }); grupos.get(k).filas.push(f); de.set(f, grupos.get(k)); });
   grupos.forEach(g => {
     const { p } = g;
-    g.categoria = g.filas.map(f => f.categoria).find(Boolean) || null;
+    const cats = [...new Set(g.filas.map(f => f.categoria).filter(Boolean))]; g.categoria = cats[0] || null; g.otrasCategorias = cats.slice(1);
     g.completa = !p || !p.variantes.length || g.filas.some(f => nivelFila(f) === 'sin') || p.variantes.every(v => g.filas.some(f => mismaVariante(v, f)));
     g.precio = masRepetido(g.filas.map(f => f.precio).filter(Boolean)); g.costo = masRepetido(g.filas.map(f => f.costo).filter(Boolean));
     const hoy = p ? costoVigente(p) : null;
@@ -1596,9 +1621,11 @@ const delMes = () => { const de = iso => fechaTxt(iso).slice(3), hoy = de(Date.n
 function consejosDeHoy() {
   const mes = delMes(), v = sumar(mes, 'venta'), g = sumar(mes, 'gasto'), out = [];
   const porQue = {}; mes.filter(m => m.tipo === 'gasto' && m.nota).forEach(m => { porQue[m.nota] = (porQue[m.nota] || 0) + m.monto; });
-  const compra = porQue[D.gastos[0]] || 0, mayor = Object.entries(porQue).sort((a, b) => b[1] - a[1])[0];
-  if (v > g) out.push({ id: 'no-es-suyo', t: 'Lo que le quedó no es todo suyo.', s: `Este mes le quedaron ${soles(v - g)}. De ahí sale su próxima mercadería${compra ? `: ya gastó ${soles(compra)} en ella este mes` : ''}. Separe esa parte antes de usar lo demás en su casa.` });
-  if (mayor) out.push({ id: 'mas-gasto', t: `En lo que más gasta: ${mayor[0]}.`, s: `Este mes van ${soles(mayor[1])} de los ${soles(g)} que gastó. Antes de volver a pagar, pregunte el precio en otro lado.`, b: 'Anotar gasto', hacer: () => anotarEnDiario('gasto') });
+  const compra = porQue[D.gastos[0]] || 0, mayor = Object.entries(porQue).filter(([k]) => k !== D.gastos.at(-1)).sort((a, b) => b[1] - a[1])[0], deMercaderia = mayor?.[0] === D.gastos[0];
+  // Si lo que no dice en qué fue pesa más, no se puede saber en qué gasta más
+  const sinDecir = g - Object.entries(porQue).reduce((a, [k, m]) => a + (k === D.gastos.at(-1) ? 0 : m), 0);
+  if (v > g) out.push({ id: 'no-es-suyo', t: 'Lo que le quedó no es todo suyo.', s: `Este mes le quedaron ${soles(v - g)}. Antes de usarlos en su casa, separe lo de su próxima mercadería${compra ? `: este mes gastó ${soles(compra)} en ella` : ''}.` });
+  if (mayor && mayor[1] > sinDecir) out.push({ id: 'mas-gasto', t: `En lo que más gasta: ${mayor[0]}.`, s: `Este mes van ${soles(mayor[1])} de los ${soles(g)} que gastó. ${deMercaderia ? 'Antes de volver a comprar, pregunte el precio en otro lado.' : 'Anótelo cada vez que lo paga, y verá si sube o baja.'}`, ...(deMercaderia ? {} : { b: 'Anotar gasto', hacer: () => anotarEnDiario('gasto') }) });
   // El mejor día, de los últimos 30: con pocos días anotados todavía no dice nada
   const dias = {}; S.diario.filter(m => m.estado === 'activo' && m.tipo === 'venta' && Date.now() - new Date(m.fecha) < 30 * 864e5).forEach(m => { const d = fechaTxt(m.fecha); (dias[d] ||= { d, f: m.fecha, t: 0 }).t += m.monto; });
   const ds = Object.values(dias), mejor = [...ds].sort((a, b) => b.t - a.t)[0];
@@ -1790,14 +1817,14 @@ function guardarFilas(filas, motivo, { boleta = false, volver = false, costoMal 
       cambiados.push(p.id);
       if (g.completa && g.precio && g.precio !== p.precio) cambiarPrecio(p, g.precio, motivo);
       if (volver) p.estado = 'activo';
-      if (g.categoria && nombreDe('categoria', g.categoria) !== p.categoria) p.categoria = asegurar('categoria', g.categoria);
+      if (g.categoria) p.categoria = asegurar('categoria', g.categoria);
       if (!p.codigo && f.codigo && nivel === 'sin') p.codigo = f.codigo;
     }
     if (nivel !== 'sin') {
       if (!p.variantes.length) p.nivel = nivel;
-      const yo = { talla: nombreDe('talla', f.talla), color: nombreDe('color', f.color) };
+      const yo = { talla: asegurar('talla', f.talla), color: asegurar('color', f.color) };
       v = p.variantes.find(x => mismaVariante(x, yo));
-      if (!v) { v = { id: nuevoId(), talla: asegurar('talla', f.talla), color: asegurar('color', f.color), precio: null }; p.variantes.push(v); }
+      if (!v) { v = { id: nuevoId(), ...yo, precio: null }; p.variantes.push(v); }
       if (f.codigo && !v.codigo) v.codigo = f.codigo;
       if (f.precio) v.precio = f.precio !== p.precio ? f.precio : null;
     }
@@ -1830,7 +1857,8 @@ function pantallaLista() {
   const e = listaEstado;
   despues.push(enganchaListaRubro);
   const q = sinTilde(e.q);
-  const grupos = valores('categoria').map(({ nombre: n, icono: i }) => [n, i, e.filas.filter(f => nombreDe('categoria', f.categoria) === n && (!q || sinTilde(f.nombre).includes(q)))]).filter(g => g[2].length);
+  const grupos = valores('categoria').map(({ nombre: n, icono: i }) => [n, i, e.filas.filter(f => nombreDe('categoria', f.categoria) === n && (!q || sinTilde(f.nombre).includes(q)))])
+    .concat([['Otros', 'etiqueta', e.filas.filter(f => !valorDe('categoria', f.categoria) && (!q || sinTilde(f.nombre).includes(q)))]]).filter(g => g[2].length);
   const n = e.filas.filter(f => f.marcar && !existe(f.nombre)).length;
   return `
   <div class="pagina pagina--angosta">
@@ -1874,7 +1902,7 @@ function validarFila(f, todas) {
   const err = [], antes = todas.slice(0, todas.indexOf(f)), nombre = sinTilde((f.nombre || '').trim());
   if (!nombre) err.push(['nombre', 'Falta el nombre']);
   if (!leerSoles(f.precio)) err.push(['precio', f.precio ? `No entendimos el precio «${f.precio}»` : 'Falta el precio']);
-  if (f.costo && leerSoles(f.costo) == null) err.push(['costo', `No entendimos el costo «${f.costo}»`]);
+  if (f.costo && !leerSoles(f.costo)) err.push(['costo', `No entendimos el costo «${f.costo}»`]);
   const u = unidadLeida(f.unidad);
   if (!u) err.push(['unidad', `No entendimos «${f.unidad}»: elija cómo se vende`]);
   if (f.cantidad && leerCantidad(f.cantidad, u || 'unidad') == null) err.push(['cantidad', (u || 'unidad') === 'unidad' ? 'Se vende por unidad: escriba un número entero, como 3' : `No entendimos la cantidad «${f.cantidad}»`]);
@@ -1947,6 +1975,7 @@ function pantallaExcel() {
   const leidas = [...new Set(e.filas.map(f => limpio(f.categoria)).filter(Boolean))].map(t => [t, valorDe('categoria', t)]).filter(([, v]) => v);
   const otroNombre = leidas.filter(([t, v]) => sinTilde(t) !== sinTilde(v.nombre)).map(([t, v]) => `«${esc(t)}» es su categoría ${esc(v.nombre)}.`);
   const vuelven = Object.entries({ categoria: prods.map(g => g.categoria), color: e.filas.map(f => f.color), talla: e.filas.map(f => f.talla) }).flatMap(([tipo, ts]) => [...new Set(ts.map(t => valorDe(tipo, t)).filter(v => v && !v.usa))].map(v => v.nombre));
+  const conDos = prods.filter(g => g.otrasCategorias.length);
   const mudan = ya.filter(g => g.categoria && g.p.categoria && g.categoria !== g.p.categoria);
   const campo = (f, k, er) => `<label class="campo"><span class="campo__etiqueta">${ETIQUETAS[k]}</span>${k === 'unidad' ? `<select data-x="${f.fila}" data-k="unidad" aria-invalid="true"><option value="">Elija</option>${Object.entries(D.unidades).map(([id, u]) => `<option value="${id}">${u.nombre}</option>`).join('')}</select>` : `<input data-x="${f.fila}" data-k="${k}" value="${esc(f[k])}" ${er.some(x => x[0] === k) ? 'aria-invalid="true"' : ''}>`}</label>`;
   const campos = er => [...new Set(['nombre', 'precio', ...er.flatMap(x => x[0] === 'talla' ? ['talla', 'color'] : [x[0]])])];
@@ -1958,8 +1987,9 @@ function pantallaExcel() {
       <tbody>${conErr.map(([f, er]) => `<tr><td>${f.fila}${f.talla || f.color ? `<br><small class="texto-suave">${esc(nombreVariante(f))}</small>` : ''}</td><td>${er.map(x => `<span class="insignia insignia--ojo">${ic('alerta')}${esc(x[1])}</span>`).join('<br>')}</td><td><div class="corrija">${campos(er).map(k => campo(f, k, er)).join('')}</div></td></tr>`).join('')}</tbody></table></div></div>
     <div><button class="enlace" type="button" id="xl-saltar">${conErr.length === 1 ? 'Saltar esta fila' : `Saltar estas ${conErr.length} filas`} y seguir</button></div>`
     : `<div class="aviso aviso--bien">${ic('visto')}<span><strong>${e.filas.length === 1 ? 'La fila está bien' : `Las ${e.filas.length} filas están bien`}.</strong> ${regla('talla') && prods.length !== e.filas.length ? `Son ${plural(prods.length, 'producto', 'productos')} con sus tallas y colores. ` : ''}${ya.length ? `${ya.length === 1 ? '1 ya lo tiene: se actualiza, no se repite' : `${ya.length} ya los tiene: se actualizan, no se repiten`}.` : ''}</span></div>
-    ${estrena.length || otroNombre.length || vuelven.length ? `<div class="aviso" id="xl-listas">${ic('etiqueta')}<span>${estrena.join(' ')}${estrena.length ? ' Al guardar quedan en sus listas. Si es un error, corrija su hoja y súbala otra vez.' : ''} ${otroNombre.join(' ')}${vuelven.length ? ` Vuelve a usar ${esc(enLista(vuelven, 4))}.` : ''}</span></div>` : ''}
+    ${estrena.length || otroNombre.length || vuelven.length ? `<div class="aviso" id="xl-listas">${ic('etiqueta')}<span>${estrena.join(' ')}${estrena.length ? ` Al guardar ${estrena.length > 1 || /nuevas|nuevos/.test(estrena[0]) ? 'quedan' : 'queda'} en sus listas. Si es un error, corrija su hoja y súbala otra vez.` : ''} ${otroNombre.join(' ')}${vuelven.length ? ` Vuelve a usar ${esc(enLista(vuelven, 4))}.` : ''}</span></div>` : ''}
     ${mudan.length ? `<div class="aviso">${ic('info')}<span><strong>${mudan.length === 1 ? `${esc(mudan[0].p.nombre)} pasa` : `${mudan.length} productos pasan`} a otra categoría.</strong> Así lo dice su hoja: ${mudan.slice(0, 3).map(g => `${esc(g.p.nombre)}, de ${esc(g.p.categoria)} a ${esc(g.categoria)}`).join('; ')}${mudan.length > 3 ? `, y ${mudan.length - 3} más` : ''}.</span></div>` : ''}
+    ${conDos.length ? `<div class="aviso aviso--ojo" id="xl-dos">${ic('alerta')}<span><strong>${conDos.length === 1 ? 'Un producto viene' : `${conDos.length} productos vienen`} con dos categorías.</strong> ${conDos.slice(0, 3).map(g => `${esc(g.filas[0].nombre)} queda en ${esc(g.categoria)}, no en ${esc(enLista(g.otrasCategorias))}`).join('; ')}. Si no es así, corrija su hoja.</span></div>` : ''}
     ${quietos ? `<div class="aviso">${ic('info')}<span><strong>${quietos === 1 ? 'De 1 fila, lo que tiene no cambia' : `De ${quietos} filas, lo que tiene no cambia`}.</strong> Ya lo contó, y la hoja no borra su cuenta. Si llegó más, anótelo en el producto.</span></div>` : ''}
     ${cambiaCosto.length ? `<div class="aviso">${ic('info')}<div class="campo"><span><strong>Su hoja cambia el costo de ${plural(cambiaCosto.length, 'producto', 'productos')}.</strong> ¿Por qué?</span><div class="pildoras" role="radiogroup" aria-label="Por qué cambia el costo"><label class="pildora"><input type="radio" name="xl-costo" value="nuevo" ${e.costoMal ? '' : 'checked'}><span>Ahora me cuesta esto</span></label><label class="pildora"><input type="radio" name="xl-costo" value="mal" ${e.costoMal ? 'checked' : ''}><span>Lo había anotado mal</span></label></div></div></div>` : ''}
     ${costoQuieto.length ? `<div class="aviso">${ic('info')}<span><strong>El costo de ${esc(costoQuieto.map(g => g.p.nombre).slice(0, 3).join(', '))}${costoQuieto.length > 3 ? ` y ${costoQuieto.length - 3} más` : ''} no cambia.</strong> Su hoja trae solo algunas de sus tallas. Si cambió, anótelo en el producto.</span></div>` : ''}
@@ -2011,14 +2041,14 @@ const dibujoDe = (tipo, v) => tipo === 'categoria' ? ic(v.icono) : tipo === 'col
 function pantallaListas() {
   const tipos = tiposDeLista();
   despues.push(() => $$('[data-valor]').forEach(b => b.addEventListener('click', () => abrirValor(b.dataset.tipo, b.dataset.valor))));
-  const fichas = (tipo, vs) => `<div class="fichas">${vs.map(v => { const n = conValor(tipo, v.nombre).length; return `<button type="button" class="ficha" data-tipo="${tipo}" data-valor="${v.id}">${dibujoDe(tipo, v)}${esc(v.nombre)}${n ? ` <span class="ficha__cuantos">${n}<span class="oculto"> ${n === 1 ? 'producto' : 'productos'}</span></span>` : ''}</button>`; }).join('')}</div>`;
+  const fichas = (tipo, vs) => `<div class="fichas">${vs.map(v => { const n = conValor(tipo, v.nombre).length; return `<button type="button" class="ficha" data-tipo="${tipo}" data-valor="${v.id}">${dibujoDe(tipo, v)}${esc(v.nombre)}${n && tipo !== 'talla' ? ` <span class="ficha__cuantos">${n}<span class="oculto"> ${n === 1 ? 'producto' : 'productos'}</span></span>` : ''}</button>`; }).join('')}</div>`;
   return `<div class="pagina pagina--angosta">
     <a class="volver" href="#productos">${ic('volver')}Productos</a>
-    <div class="cabeza__titulo"><h1>Sus listas</h1><p class="cabeza__sub">Toque una para cambiarle el nombre, moverla o juntarla con otra. El cambio se ve en todos sus productos.</p></div>
+    <div class="cabeza__titulo"><h1>Sus listas</h1><p class="cabeza__sub">Toque un nombre para cambiarlo, moverlo o juntarlo con otro. El cambio se ve en todos sus productos.</p></div>
     ${tipos.map(tipo => {
       const L = LISTA[tipo], vs = enUso(tipo), no = valores(tipo).filter(v => !v.usa), juegos = [...new Set(vs.map(v => v.juego || ''))];
       return `<section class="tarjeta seccion" aria-labelledby="ls-${tipo}">
-        <div class="cabeza__titulo"><h2 id="ls-${tipo}">${L.titulo}</h2><p class="texto-suave">${tipo === 'categoria' ? 'El número dice cuántos productos tiene cada una. ' : ''}Para agregar ${L.otro === 'otro' ? 'uno' : 'una'}, escríba${L.lo} al crear un producto.</p></div>
+        <div class="cabeza__titulo"><h2 id="ls-${tipo}">${L.titulo}</h2><p class="texto-suave">${tipo === 'talla' ? '' : `El número dice cuántos productos tiene cada ${L.otro === 'otro' ? 'uno' : 'una'}. `}Para agregar ${L.otro === 'otro' ? 'uno' : 'una'}, escríba${L.lo} al crear un producto${tipo === 'categoria' ? '' : ', en «Agregar más datos»'}.</p></div>
         ${tipo === 'talla' && juegos.length > 1 ? juegos.map(j => `<div class="campo"><h3 class="campo__etiqueta">${esc(j || 'Otras')}</h3>${fichas(tipo, vs.filter(v => (v.juego || '') === j))}</div>`).join('') : vs.length ? fichas(tipo, vs) : `<p class="texto-suave">No usa ${L.otro === 'otro' ? 'ninguno' : 'ninguna'} por ahora.</p>`}
         ${no.length ? `<details class="mas" data-no-usa="${tipo}" ${noUsaAbiertos.has(tipo) ? 'open' : ''}><summary>${ic('apagar')}<span>Ya no usa <small>(${no.length})</small></span>${ic('abajo', 'flecha')}</summary><div class="seccion">${fichas(tipo, no)}</div></details>` : ''}
       </section>`;
@@ -2055,7 +2085,7 @@ function abrirValor(tipo, id) {
   const n = conValor(tipo, v.nombre).length, demas = enUso(tipo).filter(x => x !== v), vecinos = demas.filter(x => (x.juego || null) === (v.juego || null));
   const todos = valores(tipo), antesDe = todos.slice(0, todos.indexOf(v)).filter(x => vecinos.includes(x)).pop();
   let tono = v.tono || null, otros = [...v.otros];
-  abrirCapa(`<div class="modal-fondo"><form class="modal" role="dialog" aria-modal="true" aria-labelledby="vl-t" novalidate>
+  abrirCapa(`<div class="modal-fondo"><form class="modal" role="dialog" aria-modal="true" aria-labelledby="vl-t" tabindex="-1" novalidate>
     <div class="modal__cabeza"><h2 id="vl-t">${esc(v.nombre)}</h2><button type="button" class="btn-ico" data-cerrar aria-label="Cerrar">${ic('cerrar')}</button></div>
     <div class="modal__cuerpo">
       <div class="campo"><label for="vl-nombre">Nombre</label><input id="vl-nombre" autocomplete="off" value="${esc(v.nombre)}"><span class="campo__error" id="vl-nombre-e" hidden></span><div class="fila-flex" id="vl-nombre-p" hidden></div>${n ? `<span class="campo__ayuda">Si lo cambia, se corrige en ${plural(n, 'producto', 'productos')}.</span>` : ''}</div>
@@ -2064,24 +2094,29 @@ function abrirValor(tipo, id) {
       ${otros.length ? `<div class="campo"><span class="campo__etiqueta">También ${L.lo} reconocemos como</span><div class="fichas" id="vl-otros"></div><span class="campo__ayuda">Si su hoja trae uno de estos nombres, va en ${esc(v.nombre)}. Toque uno para quitarlo.</span></div>` : ''}
       ${v.usa && demas.length ? `<details class="mas" id="vl-juntar-caja"><summary>${ic('lista')}<span>¿Está repetid${L.otro === 'otro' ? 'o' : 'a'}? Júntel${L.otro === 'otro' ? 'o' : 'a'} con ${L.otro}</span>${ic('abajo', 'flecha')}</summary><div class="seccion">
         <div class="campo"><label for="vl-con">Pasar todo lo de ${esc(v.nombre)} a</label><select id="vl-con"><option value="">Elija</option>${demas.map(x => `<option value="${x.id}">${esc(x.nombre)}</option>`).join('')}</select><span class="campo__error" id="vl-con-e" role="alert" hidden></span></div>
-        <p class="campo__ayuda">${n ? `${n === 1 ? 'Su producto pasa' : `Sus ${n} productos pasan`} ahí. ` : ''}Si después escribe «${esc(v.nombre)}», sabremos cuál es.</p>
+        <p class="campo__ayuda" id="vl-con-a">${n ? `${n === 1 ? 'Su producto pasa' : `Sus ${n} productos pasan`} ahí. ` : ''}Si después escribe «${esc(v.nombre)}», sabremos cuál es.</p>
         <button type="button" class="btn btn-2" id="vl-juntar">Juntar</button></div></details>` : ''}
+      <span class="campo__error" id="vl-antes" role="alert" hidden>Toque «Guardar» primero: cambió algo y se perdería.</span>
       <button type="button" class="enlace" id="vl-usar">${ic(v.usa ? 'apagar' : 'visto')}${v.usa ? 'Dejar de usar' : 'Volver a usar'}</button>
     </div>
     <div class="modal__pie"><button type="button" class="btn btn-2" data-cerrar>Cancelar</button><button type="submit" class="btn btn-1">Guardar</button></div>
   </form></div>`);
-  const pintarOtros = () => { if (!$('#vl-otros')) return; $('#vl-otros').innerHTML = otros.map(o => `<button type="button" class="ficha" data-otro="${esc(o)}" aria-label="Quitar ${esc(o)}">${esc(o)}${ic('cerrar')}</button>`).join('') || '<span class="texto-suave">Ninguno.</span>'; $$('[data-otro]').forEach(b => b.addEventListener('click', () => { otros = otros.filter(o => o !== b.dataset.otro); pintarOtros(); })); };
-  pintarOtros();
+  const pintarOtros = () => { if (!$('#vl-otros')) return; $('#vl-otros').innerHTML = otros.map(o => `<button type="button" class="ficha" data-otro="${esc(o)}" aria-label="Quitar ${esc(o)}">${esc(o)}${ic('cerrar')}</button>`).join('') || '<span class="texto-suave">Ninguno.</span>'; $$('[data-otro]').forEach(b => b.addEventListener('click', () => { otros = otros.filter(o => o !== b.dataset.otro); pintarOtros(); ($('[data-otro]') || $('#capas form')).focus(); })); };
+  pintarOtros(); $('#capas form').focus({ preventScroll: true });
+  // Dejar de usar o juntar no guarda lo escrito: si cambió algo, primero se guarda
+  const cambioAlgo = () => limpio($('#vl-nombre').value) !== v.nombre || otros.length !== v.otros.length || (tipo === 'color' && tono !== v.tono) || ($('#vl-lugar') && $('#vl-lugar').value !== (antesDe?.id || ''));
+  const puede = () => { const si = !cambioAlgo(); $('#vl-antes').hidden = si; if (!si) $('#vl-antes').scrollIntoView({ block: 'nearest' }); return si; };
   const decirTono = () => { if ($('#vl-tono-n')) $('#vl-tono-n').textContent = $('input[name=vl-tono]:checked')?.dataset.nombre || 'sin elegir'; };
   $$('input[name=vl-tono]').forEach(i => i.addEventListener('change', () => { tono = i.value; decirTono(); })); decirTono();
   const juntar = b => {
-    const ch = chocan(tipo, v.nombre, b.nombre), msg = ch.length ? `No se pueden juntar todavía: ${enLista(ch.map(p => p.nombre))} ${ch.length === 1 ? 'tiene' : 'tienen'} ${v.nombre} y ${b.nombre} en ${tipo === 'color' ? (ch[0].nivel === 'color' ? 'el mismo producto' : 'la misma talla') : (ch[0].nivel === 'talla' ? 'el mismo producto' : 'el mismo color')}. Para eso hay que sumar lo que tiene de cada ${L.otro === 'otro' ? 'uno' : 'una'}, y llega con «Lo que tiene».` : '';
-    const e = $('#vl-con-e'); if (msg && e) { $('#vl-juntar-caja').open = true; e.hidden = false; e.textContent = msg; $('#vl-con').value = b.id; e.scrollIntoView({ block: 'nearest' }); return; }
+    const ch = chocan(tipo, v.nombre, b.nombre), msg = ch.length ? `No se pueden juntar: ${enLista(ch.map(p => p.nombre))} ${ch.length === 1 ? 'tiene' : 'tienen'} ${v.nombre} y ${b.nombre} en ${tipo === 'color' ? (ch[0].nivel === 'color' ? 'el mismo producto' : 'la misma talla') : (ch[0].nivel === 'talla' ? 'el mismo producto' : 'el mismo color')}. Si uno está de más, quítelo en ese producto y vuelva a juntar. Si son distintos, déjelos así.` : '';
+    const e = $('#vl-con-e'); if (msg && e) { $('#vl-juntar-caja').open = true; mostrarError('vl-con', msg); $('#vl-con-a').hidden = true; $('#vl-con').value = b.id; $('#vl-con').focus({ preventScroll: true }); e.scrollIntoView({ block: 'nearest' }); return; }
     juntarValores(tipo, v, b);
   };
-  $('#vl-juntar')?.addEventListener('click', () => { const b = demas.find(x => x.id === $('#vl-con').value); if (!b) { $('#vl-con-e').hidden = false; $('#vl-con-e').textContent = `Elija con cuál ${L.lo} junta.`; $('#vl-con').focus(); return; } juntar(b); });
-  $('#vl-con')?.addEventListener('change', () => { $('#vl-con-e').hidden = true; });
+  $('#vl-juntar')?.addEventListener('click', () => { const b = demas.find(x => x.id === $('#vl-con').value); if (!b) { mostrarError('vl-con', `Elija con cuál ${L.lo} junta.`); $('#vl-con').focus(); return; } if (puede()) juntar(b); });
+  $('#vl-con')?.addEventListener('change', () => { mostrarError('vl-con', ''); $('#vl-con-a').hidden = false; });
   $('#vl-usar').addEventListener('click', () => {
+    if (!puede()) return;
     if (v.usa) cambiarListas(`Ya no le ofrecemos ${v.nombre}.${n ? ` ${n === 1 ? 'Su producto sigue igual' : `Sus ${n} productos siguen igual`}.` : ''}`, () => { v.usa = false; });
     else cambiarListas(`Volvió a usar ${v.nombre}.`, () => { v.usa = true; });
   });
@@ -2090,7 +2125,7 @@ function abrirValor(tipo, id) {
     const escrito = limpio($('#vl-nombre').value), nombre = escrito === v.nombre ? v.nombre : tipo === 'talla' ? escrito.toUpperCase() : escrito && escrito[0].toUpperCase() + escrito.slice(1), ya = nombre && nombre !== v.nombre ? valores(tipo).find(x => x !== v && [x.nombre, ...x.otros].some(o => claveDe(tipo, o) === claveDe(tipo, nombre))) : null;
     const suNombre = ya && claveDe(tipo, ya.nombre) === claveDe(tipo, nombre), caja = $('#vl-nombre-p');
     mostrarError('vl-nombre', !nombre ? 'Escriba el nombre.' : !ya ? '' : suNombre ? `Ya tiene ${ya.nombre}. ¿Quiere juntar${L.lo === 'lo' ? 'los' : 'las'}?` : `«${nombre}» es otro nombre de ${ya.nombre}. Quítelo de ahí primero, o escriba otro.`);
-    caja.hidden = !(ya && suNombre && ya.usa && v.usa); caja.innerHTML = caja.hidden ? '' : `<button type="button" class="btn btn-2 btn-chico" id="vl-si">Sí, juntar con ${esc(ya.nombre)}</button>`;
+    caja.hidden = !(ya && suNombre); caja.innerHTML = caja.hidden ? '' : `<button type="button" class="btn btn-2" id="vl-si">Sí, juntar con ${esc(ya.nombre)}</button>`;
     $('#vl-si')?.addEventListener('click', () => juntar(ya));
     if (!nombre || ya) { $('#vl-nombre').focus(); return; }
     const lugar = $('#vl-lugar') ? $('#vl-lugar').value : null, movio = lugar !== null && lugar !== (antesDe?.id || ''), cambioNombre = nombre !== v.nombre, cambioTono = tipo === 'color' && tono !== v.tono;
@@ -2181,7 +2216,7 @@ function aviso(texto, accion, alTocar) {
   clearTimeout(avisoT);
   const d = document.createElement('div');
   d.className = 'aviso-flotante'; d.setAttribute('role', 'status');
-  d.innerHTML = `${ic(/^(Falta|No |Solo )/.test(texto) ? 'alerta' : 'visto')}<span>${esc(texto)}</span>${accion ? `<button class="btn-ico" style="width:auto;height:auto;padding:0 var(--space-2);color:inherit;text-decoration:underline">${esc(accion)}</button>` : ''}`;
+  d.innerHTML = `${ic(/^(Falta|No |Solo )/.test(texto) ? 'alerta' : 'visto')}<span>${conMontos(texto)}</span>${accion ? `<button class="btn-ico" style="width:auto;height:auto;padding:0 var(--space-2);color:inherit;text-decoration:underline">${esc(accion)}</button>` : ''}`;
   if (accion) d.querySelector('button').addEventListener('click', () => { d.remove(); alTocar(); });
   $('#capas').appendChild(d);
   avisoT = setTimeout(() => d.remove(), accion ? 8000 : 3500);
