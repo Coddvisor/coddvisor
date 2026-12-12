@@ -104,13 +104,13 @@ ordena o cambia lo que hace, nunca los dos.
 
 ## Solicitud 3: las rutas del equipo
 
-- [ ] T18 Las pruebas de las rutas, que fallan, en
+- [x] T18 Las pruebas de las rutas, que fallan, en
   `aplicaciones/servidor/pruebas/panel-del-equipo.test.ts`: cada ruta según
   el rol, y 404 a lo que no ve; ninguna ruta suma a alguien al equipo; la
   lista de negocios dice si el RUC figura activo y habido y desde cuándo; un
   caso de cada tipo se decide con su motivo cuando corresponde. Necesita:
   T17. Cumple: RF-TAL-25, RF-TAL-24, RF-TAL-04, RF-TAL-06, RF-TAL-14,
-  RF-TAL-17. Hecho cuando: fallan porque no hay rutas.
+  RF-TAL-17. Hecho cuando: fallan porque no hay rutas. (hecha por FE, 2026-12-11)
 - [ ] T19 `empleo.negocios_del_equipo(cursor, limite)`, que anota `negocios`,
   `empleo.quienes_ven_el_panel()` y `empleo.lo_anotado(cursor)`, con sus
   pruebas en la base. Necesita: T18. Cumple: RF-TAL-25, RF-TAL-04. Hecho

@@ -31,7 +31,13 @@ export interface Escenario {
 /** La app sobre PGlite, con la consulta falsa del RUC, como escenario. */
 export async function escenarioEnPGlite(
   google: GoogleFalso,
-  extra: Pick<DependenciasDelServidor, "frenoDeReportes"> = {},
+  extra: Pick<DependenciasDelServidor, "frenoDeReportes"> & {
+    entorno?: Parameters<typeof servidorEnPGlite>[0] extends infer P
+      ? P extends { entorno?: infer E }
+        ? E
+        : never
+      : never;
+  } = {},
 ): Promise<Escenario & { s: Servidor & { pg: PGlite } }> {
   const s = await servidorEnPGlite({ consultas: { PE: consultaFalsaDelRuc() }, ...extra });
   const dueno = async <T>(sql: string, params: unknown[] = []): Promise<T[]> => {
