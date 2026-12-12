@@ -109,8 +109,9 @@ export const ENCABEZADOS = {
   pedirVersion: "cloudflare-workers-version-overrides",
   /**
    * El número de la versión que respondió (VARIABLES.version). Va solo en lo que
-   * se pidió con ENCABEZADOS.pedirVersion: así la publicación sabe si Cloudflare
-   * respetó el pedido, y a nadie más le dice nada nuevo.
+   * se pidió con ENCABEZADOS.pedirVersion, y solo si ese encabezado pide esta
+   * misma versión: así la publicación sabe si respondió la que quería, y a nadie
+   * le dice un número que no conocía.
    */
   version: "x-coddvisor-version",
 } as const;

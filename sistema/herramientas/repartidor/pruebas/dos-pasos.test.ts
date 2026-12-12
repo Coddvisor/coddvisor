@@ -97,7 +97,7 @@ describe("RNF-DIS-03: publicar en dos pasos", () => {
   });
 
   it("RNF-DIS-03: una que falla después del 100 % vuelve sola a la anterior", async () => {
-    const w = ensayo({ comportamientos: ["rotaSinElEncabezado"] });
+    const w = ensayo({ comportamientos: ["rotaAlCien"] });
     await assert.rejects(publicarCon(w), /volvió sola/);
     assert.deepEqual(repartos(w), ["anterior 100", "anterior 100, v1 0", "v1 100", "anterior 100"]);
     const vuelta = w.llamadas.find((l) => l.argumentos[0] === "rollback");
@@ -115,6 +115,20 @@ describe("RNF-DIS-03: publicar en dos pasos", () => {
     const rota = ensayo({ respetaElEncabezado: false, comportamientos: ["rota"] });
     await assert.rejects(publicarCon(rota), /volvió sola/);
     assert.deepEqual(repartos(rota), ["anterior 100", "anterior 100, v1 0", "v1 100", "anterior 100"]);
+  });
+
+  it("RNF-DIS-03: después del 100 %, la comprobación exige que responda la versión nueva: si sigue respondiendo la anterior, vuelve", async () => {
+    // Cloudflare no respeta el encabezado y el reparto nuevo no llega: sin esta
+    // exigencia, la comprobación vería la anterior, que anda, y daría por buena la nueva.
+    const w = ensayo({ respetaElEncabezado: false, nuncaLlega: true, comportamientos: ["rota"] });
+    await assert.rejects(publicarCon(w), /se pidió la[\s\S]*volvió sola/);
+    assert.deepEqual(repartos(w), ["anterior 100", "anterior 100, v1 0", "v1 100", "anterior 100"]);
+  });
+
+  it("RNF-DIS-03: si no se pueden poner el reloj y los dominios de ninguna forma, vuelve a la anterior", async () => {
+    const w = ensayo({ fallan: ["triggers deploy", "deploy"] });
+    await assert.rejects(publicarCon(w), /reloj[\s\S]*volvió sola/);
+    assert.equal(w.enLinea.get(ANTERIOR), 100);
   });
 
   it("RNF-DIS-03: una versión que rompe la comunidad no pasa del 0 %, aunque el panel ande", async () => {
@@ -188,8 +202,12 @@ describe("RNF-DIS-03: publicar en dos pasos", () => {
   it("RNF-DIS-03: si no se pueden poner el reloj y los dominios, publica directo y comprueba", async () => {
     const w = ensayo({ fallan: ["triggers deploy"] });
     await publicarCon(w);
-    const ultima = w.llamadas.filter((l) => l.programa === "/t/wrangler").map((l) => l.argumentos[0]);
-    assert.equal(ultima.at(-1), "deploy", "el despliegue directo pone el reloj y los dominios");
+    const ordenes = w.llamadas.filter((l) => l.programa === "/t/wrangler").map((l) => l.argumentos.slice(0, 2).join(" "));
+    assert.ok(ordenes.lastIndexOf("deploy --config") > ordenes.indexOf("triggers deploy"), "el despliegue directo, que pone el reloj y los dominios, va después");
+    const [, directa] = w.subidasHastaAhora;
+    assert.ok(directa);
+    assert.equal(w.enLinea.get(directa), 100, "queda en línea la que dejó el despliegue directo, y es la que se comprobó");
+    assert.ok(w.respondidas.some((r) => r.conEncabezado && r.version === directa));
   });
 
   it("los archivos del secreto y del número de la versión se borran al terminar, salga bien o mal", async () => {
@@ -222,7 +240,7 @@ describe("RNF-DIS-03: el Worker dice qué versión respondió", () => {
   });
   const pedirVersion = { [ENCABEZADOS.pedirVersion]: `${DESPLIEGUE.nombre}="la-version"` };
 
-  it("RNF-DIS-03: solo cuando el pedido trae el encabezado que pide una versión", async () => {
+  it("RNF-DIS-03: solo cuando el pedido trae el encabezado que pide esa misma versión", async () => {
     for (const camino of ["/", "/api/negocios", "/pronto"]) {
       const conEncabezado = await repartir(new Request(`https://${PANEL}${camino}`, { headers: pedirVersion }), env());
       const sinEncabezado = await repartir(new Request(`https://${PANEL}${camino}`), env());
@@ -233,6 +251,9 @@ describe("RNF-DIS-03: el Worker dice qué versión respondió", () => {
     // También en una dirección que no atiende, y sin los metadatos de la versión, no dice nada.
     assert.equal((await repartir(new Request("https://otra.coddvisor.test/", { headers: pedirVersion }), env(), { anotar: () => undefined })).headers.get(ENCABEZADOS.version), "la-version");
     assert.equal((await repartir(new Request(`https://${PANEL}/`, { headers: pedirVersion }), env({ [DEL_WORKER.version]: undefined }))).headers.get(ENCABEZADOS.version), null);
+    // Si el encabezado pide otra versión, no dice la suya: a quien la pide no le revela nada nuevo.
+    const otra = { [ENCABEZADOS.pedirVersion]: `${DESPLIEGUE.nombre}="otra-version"` };
+    assert.equal((await repartir(new Request(`https://${PANEL}/`, { headers: otra }), env())).headers.get(ENCABEZADOS.version), null);
   });
 
   it("la configuración le da al Worker los metadatos de su versión", () => {

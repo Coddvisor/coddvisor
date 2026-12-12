@@ -724,14 +724,17 @@ export async function repartir(pedido: Request, env: EntornoDelRepartidor, opcio
 
 /**
  * La respuesta con el número de la versión que la dio (ENCABEZADOS.version), solo
- * si el pedido trae el encabezado que pide una versión y Cloudflare le dio al
- * Worker sus metadatos. Lo demás de la respuesta no cambia.
+ * si el pedido trae el encabezado que pide una versión, ese encabezado pide esta
+ * misma (su número entre comillas), y Cloudflare le dio al Worker sus metadatos.
+ * Así no le dice a nadie un número que no conocía. Lo demás de la respuesta no
+ * cambia.
  */
 function conLaVersion(pedido: Request, env: EntornoDelRepartidor, respuesta: Response): Response {
-  if (!pedido.headers.has(ENCABEZADOS.pedirVersion)) return respuesta;
+  const pedida = pedido.headers.get(ENCABEZADOS.pedirVersion);
+  if (pedida === null) return respuesta;
   const metadatos = env[VARIABLES.version];
   const id = typeof metadatos === "object" && metadatos !== null ? (metadatos as { readonly id?: unknown }).id : undefined;
-  if (typeof id !== "string" || id === "") return respuesta;
+  if (typeof id !== "string" || id === "" || !pedida.includes(`"${id}"`)) return respuesta;
   const copia = new Response(respuesta.body, respuesta);
   copia.headers.set(ENCABEZADOS.version, id);
   return copia;

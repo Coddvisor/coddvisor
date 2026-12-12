@@ -160,8 +160,10 @@ jobs:
       # herramientas/sitio.mjs. Con la web nueva encendida, el armado lee de ahí el
       # proyecto de la base del sitio (servidor/supabase.js) para negarse a usarlo.
       # Solo se lee: nada del sitio se instala ni se corre, y baja sin credenciales.
+      # Apagada no hace falta, y no se baja: así una falla de GitHub con el sitio no
+      # frena publicar el panel de hoy.
       - name: Bajar la copia del sitio
-        if: steps.vigente.outputs.publicar == 'true'
+        if: steps.vigente.outputs.publicar == 'true' && (vars.CODDVISOR_GESTION_DIRECCION != '' || vars.CODDVISOR_GESTION_REGION != '')
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: Coddvisor/web

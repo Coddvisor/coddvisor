@@ -929,10 +929,11 @@ el paso «Publicar» del flujo (`despliegue.ts`, `publicarEnDosPasos`), con
    (developers.cloudflare.com/workers/versions-and-deployments/version-overrides/,
    leída el 12-dic-2026). Mira lo mismo que «Comprobar»: la raíz, la página de
    espera y `/api`. El Worker dice qué versión respondió en
-   `x-coddvisor-version`, solo cuando el pedido trae ese encabezado, y la prueba
-   exige la pedida. Con la comunidad, su página no puede andar peor que con la
-   versión en línea: si con la nueva sale mal y con la anterior bien, la nueva la
-   rompió. Si sale mal con las dos (la función no arranca, la dirección todavía
+   `x-coddvisor-version`, solo cuando el encabezado pide esa misma versión (así
+   no le revela a nadie un número que no conocía), y la prueba exige la pedida.
+   Con la comunidad, su página no puede andar peor que con la versión en línea:
+   si con la nueva sale mal y con la anterior bien (con sus propios intentos), la
+   nueva la rompió. Si sale mal con las dos (la función no arranca, la dirección todavía
    no está conectada), no es culpa de la nueva y se sigue. Con «nuevo» la
    comunidad no se prueba aquí: Supabase todavía no tiene el secreto.
    - **Si no responde bien**, se retira (`versions deploy <anterior>@100%`):
@@ -945,10 +946,14 @@ el paso «Publicar» del flujo (`despliegue.ts`, `publicarEnDosPasos`), con
 6. **El 100 %.** `wrangler versions deploy <nueva>@100%`, que además pone el
    registro del Worker (`observability`), y `wrangler triggers deploy`, que pone
    el reloj de la comunidad y lo demás que no va en una versión. Si `triggers
-   deploy` falla, publica directo (`wrangler deploy`), que lo pone.
-7. **Comprobar otra vez**, sin el encabezado. Si el panel no responde como el
-   panel, **vuelve sola** a la anterior (`wrangler rollback <anterior>`), lo
-   confirma con `deployments status` y termina en rojo diciéndolo.
+   deploy` falla, publica directo (`wrangler deploy`), que lo pone; si eso
+   también falla, vuelve sola a la anterior.
+7. **Comprobar otra vez**, ahora que la nueva tiene todas las visitas, pidiéndola
+   por su número: mientras el reparto llega a todo Cloudflare puede responder la
+   anterior, y sin pedirla la comprobación la daría por buena. Si el panel no
+   responde como el panel, o al final sigue respondiendo otra versión, **vuelve
+   sola** a la anterior (`wrangler rollback <anterior>`), lo confirma con
+   `deployments status` y termina en rojo diciéndolo.
 
 Si Wrangler no dice qué versión está en línea, o no sube la versión, «Publicar»
 publica directo, como antes (`wrangler deploy`), y lo dice: sin la anterior no

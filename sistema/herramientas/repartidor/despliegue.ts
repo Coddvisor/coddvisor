@@ -768,21 +768,31 @@ export async function publicarEnDosPasos(opciones: OpcionesDePublicarEnDosPasos)
     informar(`Se pasa la versión ${nueva} al 100 % de las visitas.`);
     const alCien = conWrangler(['versions', 'deploy', `${nueva}@100%`, '-y', ...mensaje, ...conConfig]);
     if (alCien.status !== 0) throw new Error(`Wrangler no pasó la versión nueva al 100 %: ${alCien.stderr.trim()}.${retirar()}${yaTieneElNuevo}`);
+    const volverALaAnterior = (por: string): Error => {
+      const vuelta = conWrangler(['rollback', anterior, '-y', ...mensaje, ...conConfig]);
+      if (vuelta.status !== 0 || leerLaVersionEnLinea() !== anterior) {
+        return new Error(`${por}, y no se pudo volver sola a la anterior (${anterior}). Vuelva a mano: LEEME.md, «Si el paso Comprobar termina en rojo».${yaTieneElNuevo}`);
+      }
+      return new Error(`${por}, y volvió sola a la anterior (${anterior}).${yaTieneElNuevo}`);
+    };
+
+    // La que se comprueba: la nueva, o la que dejó en línea el despliegue directo.
+    let laQueSeComprueba = nueva;
     const disparadores = conWrangler(['triggers', 'deploy', ...conConfig]);
     if (disparadores.status !== 0) {
       informar(`Wrangler no puso el reloj y los dominios con «triggers deploy» (${disparadores.stderr.trim()}). Se publica directo, que los pone, y se comprueba.`);
       const d = conWrangler(['deploy', ...conConfig]);
-      if (d.status !== 0) informar(`Wrangler tampoco publicó directo (${d.stderr.trim()}): la versión nueva sigue en línea, sin el reloj ni los dominios nuevos.`);
+      if (d.status !== 0) throw volverALaAnterior(`Wrangler no puso el reloj y los dominios de la versión nueva, ni con «triggers deploy» ni publicando directo (${d.stderr.trim()})`);
+      laQueSeComprueba = leerLaVersionEnLinea() ?? nueva;
     }
 
     try {
-      await comprobarElPanel({ configuracion: publicada, ...comprobacion });
+      // Pidiendo la versión nueva por su número: el Worker dice cuál respondió solo
+      // si es esa, así la comprobación no da por buena a la anterior mientras el
+      // reparto nuevo llega a todo Cloudflare. Si al final responde otra, falla.
+      await comprobarElPanel({ configuracion: publicada, version: laQueSeComprueba, ...comprobacion });
     } catch (error) {
-      const vuelta = conWrangler(['rollback', anterior, '-y', ...mensaje, ...conConfig]);
-      if (vuelta.status !== 0 || leerLaVersionEnLinea() !== anterior) {
-        throw new Error(`La versión nueva no anduvo con todas las visitas, y no se pudo volver sola a la anterior (${anterior}). ${motivo(error)} Vuelva a mano: LEEME.md, «Si el paso Comprobar termina en rojo».${yaTieneElNuevo}`);
-      }
-      throw new Error(`La versión nueva no anduvo con todas las visitas, y volvió sola a la anterior (${anterior}). ${motivo(error)}${yaTieneElNuevo}`);
+      throw volverALaAnterior(`La versión nueva no anduvo con todas las visitas (${motivo(error)})`);
     }
     informar(secreto === null
       ? `Listo: la versión ${nueva} del repartidor está publicada.`
@@ -1374,11 +1384,13 @@ async function esperarYProbarElPanel({ origen, pedir, dormir, informar, version 
 
 /**
  * Comprueba el panel publicado, sin ningún secreto y sin la comunidad: lanza si
- * no responde como el panel. Lo usa la publicación en dos pasos después del 100 %,
- * para volver sola a la anterior si falla.
+ * no responde como el panel. Con `version`, la pide por su número y exige que
+ * responda ella: si al final responde otra, también falla. Lo usa la publicación
+ * en dos pasos después del 100 %, para volver sola a la anterior si falla.
  */
-export async function comprobarElPanel({ configuracion, pedir = fetch, dormir = dormirDeVerdad, informar = informarDeVerdad }: Omit<OpcionesDeComprobar, 'ahora'>): Promise<void> {
-  const { visto } = await esperarYProbarElPanel({ origen: origenDe(direccionesPublicadas(configuracion).panel), pedir, dormir, informar });
+export async function comprobarElPanel({ configuracion, version, pedir = fetch, dormir = dormirDeVerdad, informar = informarDeVerdad }: Omit<OpcionesDeComprobar, 'ahora'> & { readonly version?: string }): Promise<void> {
+  const conLaVersion = version === undefined ? pedir : pidiendoLaVersion(pedir, pedidoDeVersion(nombreDelWorker(configuracion), version));
+  const { visto } = await esperarYProbarElPanel({ origen: origenDe(direccionesPublicadas(configuracion).panel), pedir: conLaVersion, dormir, informar, ...(version === undefined ? {} : { version }) });
   if (visto !== null) throw new Error(`Después de ${String(COMPROBACION.intentos)} intentos, el panel no responde como el panel: ${visto}.`);
 }
 
@@ -1417,8 +1429,13 @@ export async function comprobarLaVersion({ configuracion, version, conLaComunida
     informar(`La comunidad responde como debe con la versión ${version}.`);
     return;
   }
-  const conLaAnterior = await pedirSinSeguir(pedir, pagina);
-  const andabaConLaAnterior = typeof conLaAnterior !== 'string' && revisarLaPaginaDeLaComunidad(conLaAnterior, pagina) === null;
+  // La versión en línea, sin el encabezado, con sus propios intentos: una falla de un
+  // momento no alcanza para disculpar a la nueva.
+  const conLaAnterior = await hastaQuePase('La comunidad con la versión en línea', async () => {
+    const r = await pedirSinSeguir(pedir, pagina);
+    return typeof r === 'string' ? r : revisarLaPaginaDeLaComunidad(r, pagina)?.visto ?? null;
+  }, dormir, informar, COMPROBACION.intentosDeLoGuardado);
+  const andabaConLaAnterior = conLaAnterior === null;
   if (andabaConLaAnterior) throw new Error(`La comunidad responde como debe con la versión en línea y no con la nueva: ${conLaVersionNueva}.`);
   informar(`La comunidad no responde como debe con la versión nueva (${conLaVersionNueva}), pero tampoco con la que está en línea: no es culpa de la versión nueva, y la publicación sigue.`);
 }

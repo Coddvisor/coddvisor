@@ -174,5 +174,7 @@ describe("RNF-SEG-06: el interruptor en el flujo «Desplegar el repartidor»", (
     assert.match(paso, /persist-credentials: false/);
     assert.match(paso, /ref: main/);
     assert.match(paso, /path: web\n/, "donde la busca herramientas/sitio.mjs");
+    // Apagada no hace falta: una falla de GitHub con el sitio no frena publicar el panel de hoy.
+    for (const nombre of [VARIABLES.direccionDeGestion, VARIABLES.regionDeGestion]) assert.ok(paso.includes(`vars.${nombre} != ''`), nombre);
   });
 });

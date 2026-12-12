@@ -15,8 +15,8 @@
 //     poder probar.
 // Cada versión responde como el panel apagado (la raíz lleva con 303 a la
 // espera, la espera es una página, /api responde 410), o rota, según su
-// comportamiento. Dice qué versión respondió solo si se lo piden con el
-// encabezado y la versión trae los metadatos (las de antes no los traen).
+// comportamiento. Dice qué versión respondió solo si el encabezado pide esa
+// misma versión y ella trae los metadatos (las de antes no los traen).
 // No es un archivo de pruebas: lo usa dos-pasos.test.ts.
 
 import { appendFileSync, readFileSync } from "node:fs";
@@ -24,11 +24,11 @@ import { ENCABEZADOS, SEGURIDAD_DE_LA_COMUNIDAD, SOLO_CON_CIFRADO, TIPOS_DE_LA_C
 import type { Programa } from "../despliegue.ts";
 
 /**
- * Cómo responde una versión: bien; rota para todos; rota solo cuando responde
- * sin que la pidan (falla recién con el 100 %); o bien en el panel y rota en la
+ * Cómo responde una versión: bien; rota para todos; rota recién cuando tiene el
+ * 100 % de las visitas (con el 0 % anda); o bien en el panel y rota en la
  * comunidad.
  */
-export type Comportamiento = "bien" | "rota" | "rotaSinElEncabezado" | "rompeLaComunidad";
+export type Comportamiento = "bien" | "rota" | "rotaAlCien" | "rompeLaComunidad";
 
 export interface Llamada {
   readonly programa: string;
@@ -45,6 +45,12 @@ export interface OpcionesDelEnsayo {
   readonly comportamientos?: readonly Comportamiento[];
   /** Si Cloudflare elige la versión que pide el encabezado. */
   readonly respetaElEncabezado?: boolean;
+  /**
+   * Si un reparto nuevo nunca llega a todos los centros de datos: después de cada
+   * «versions deploy», «rollback» o «deploy», sigue respondiendo la versión que
+   * tenía el 100 % antes (Cloudflare tarda en llevarlo, y aquí no llega nunca).
+   */
+  readonly nuncaLlega?: boolean;
   /** Las órdenes que fallan, como «versions upload» o «triggers deploy». */
   readonly fallan?: readonly string[];
   /** El nombre del Worker y las direcciones que atiende. */
@@ -160,12 +166,14 @@ export class WranglerDeEnsayo {
     const url = new URL(direccion);
     const encabezado = new Headers(opciones.headers).get(ENCABEZADOS.pedirVersion);
     const pedida = encabezado === null ? null : new RegExp(`(?:^|,)\\s*${this.opciones.worker}="([^"]+)"`).exec(encabezado)?.[1] ?? null;
-    const alCien = [...this.enLinea.entries()].sort((a, b) => b[1] - a[1])[0]?.[0] ?? "";
-    const version = pedida !== null && this.opciones.respetaElEncabezado !== false && this.enLinea.has(pedida) ? pedida : alCien;
+    const enLinea = this.opciones.nuncaLlega === true ? (this.despliegues[0] ?? new Map<string, number>()) : this.enLinea;
+    const alCien = [...enLinea.entries()].sort((a, b) => b[1] - a[1])[0]?.[0] ?? "";
+    const version = pedida !== null && this.opciones.respetaElEncabezado !== false && enLinea.has(pedida) ? pedida : alCien;
     this.respondidas.push({ version, conEncabezado: pedida !== null });
     const comportamiento = this.comportamientos.get(version) ?? "rota";
-    const extra: Record<string, string> = pedida !== null && this.conMetadatos.has(version) ? { [ENCABEZADOS.version]: version } : {};
-    const rota = comportamiento === "rota" || (comportamiento === "rotaSinElEncabezado" && pedida === null);
+    // Como el Worker: dice su versión solo si el encabezado pide esa misma.
+    const extra: Record<string, string> = pedida === version && this.conMetadatos.has(version) ? { [ENCABEZADOS.version]: version } : {};
+    const rota = comportamiento === "rota" || (comportamiento === "rotaAlCien" && enLinea.get(version) === 100);
     if (rota) return Promise.resolve(new Response("rota", { status: 500, headers: { "content-type": "text/plain", ...extra } }));
     if (url.hostname === this.opciones.comunidad) {
       if (comportamiento === "rompeLaComunidad") return Promise.resolve(new Response("{}", { status: 500, headers: { "content-type": "application/json", ...extra } }));
