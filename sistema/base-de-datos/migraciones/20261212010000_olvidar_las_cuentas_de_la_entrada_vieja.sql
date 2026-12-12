@@ -74,9 +74,10 @@ begin
     raise exception 'hay datos de la comunidad atados a una cuenta: esta migración no los olvida';
   end if;
   -- El registro de entradas existe, pero nadie lo escribe. Es un libro con la
-  -- IP de cada entrada, y su regla de origen no deja vaciarla.
-  if exists (select 1 from identidad.entrada) then
-    raise exception 'hay entradas anotadas: esta migración no las olvida';
+  -- IP de cada entrada, y su regla de origen no deja vaciarla. Una entrada sin
+  -- IP (de una caja o automática) no dice quién era: no detiene nada.
+  if exists (select 1 from identidad.entrada e where e.direccion_internet is not null) then
+    raise exception 'hay entradas anotadas con su dirección de internet: esta migración no las olvida';
   end if;
 end
 $$;

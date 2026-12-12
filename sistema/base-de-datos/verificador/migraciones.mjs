@@ -44,7 +44,8 @@ const MARCA_DE_CONTRACCION = /^--\s*contraer:\s*\S+/m;
 // esquema. Una migración que lo declara puede, y solo eso: quitarle el «not
 // null» a una columna para vaciarla, apagar el candado de un libro y volver a
 // encenderlo en la misma migración, y borrar filas de las tablas de huellas o
-// del esquema de cuentas del proveedor (configuracion.olvidar). Todo lo demás
+// del esquema de cuentas del proveedor (configuracion.olvidar); de las
+// huellas, con su condición (las vencidas). Todo lo demás
 // sigue siendo destructivo. Los nombres van siempre con su esquema. Cambio de
 // BD-15 del 11-dic-2026.
 const MARCA_DE_OLVIDO = /^--\s*olvidar:\s*\S+/m;
@@ -86,7 +87,9 @@ function sinLoQuePermiteOlvidar(sql, nombre, violaciones) {
 
   return resto.replace(BORRAR, (sentencia, esquema, tabla) => {
     const completa = `${esquema}.${tabla}`.toLowerCase();
-    const sePuede = tablasDeHuellas.includes(completa) || esquemasDelProveedor.includes(esquema.toLowerCase());
+    // De las huellas, solo las vencidas: el borrado lleva su condición.
+    const sePuede = (tablasDeHuellas.includes(completa) && /\bwhere\b/i.test(sentencia))
+      || esquemasDelProveedor.includes(esquema.toLowerCase());
     return sePuede ? ' ' : sentencia;
   });
 }

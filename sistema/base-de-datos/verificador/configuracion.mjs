@@ -4,7 +4,8 @@
 
 export const configuracion = {
   // Qué puede hacer cada rol de la aplicación según la clase de la tabla.
-  // Nadie tiene DELETE ni TRUNCATE: en Coddvisor nada se borra.
+  // Nadie tiene DELETE ni TRUNCATE: en Coddvisor la aplicación no borra. Las
+  // huellas vencidas las borra solo una migración de olvido (olvidar, abajo).
   // custodia: datos de un cliente que la aplicación solo lee y que escribe una
   // sola puerta (la membresía y sus roles). Por clase nadie escribe en ella.
   // comun: datos de todos, que no son de ningún negocio (la comunidad). La

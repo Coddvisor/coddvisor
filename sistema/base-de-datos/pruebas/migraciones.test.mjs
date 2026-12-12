@@ -146,6 +146,7 @@ $$;`);
   for (const [caso, sql] of [
     ['borra filas de una tabla que no es de huellas', "delete from control.cuenta where correo is null;"],
     ['borra filas de un libro', 'delete from configuracion.detalle_del_rubro;'],
+    ['borra todas las huellas, también las que corren', 'delete from control.cupo_usado;'],
     ['borra una tabla', 'drop table control.cupo_usado;'],
     ['quita una columna', 'alter table control.cuenta drop column correo;'],
     ['quita una regla', 'alter table control.cuenta drop constraint cuenta_correo_check;'],

@@ -1150,9 +1150,11 @@ con `-- olvidar: motivo` puede, y solo eso: quitarle el `not null` a una
 columna para vaciarla (`alter table ... alter column ... drop not null`, una
 por sentencia), apagar el candado de un libro (`disable trigger inmutable`) si
 lo vuelve a encender después en la misma migración, y borrar filas de las
-tablas de huellas (`control.cupo_usado` y `control.alta_permitida`) o del
-esquema de cuentas del proveedor (`auth`). Todo lo demás sigue siendo
-destructivo. La lista cerrada está en `configuracion.olvidar` del verificador
+tablas de huellas (`control.cupo_usado` y `control.alta_permitida`, siempre
+con su condición: las vencidas) o del esquema de cuentas del proveedor
+(`auth`). Todo lo demás sigue siendo destructivo. Que la columna que pierde su
+`not null` sea `[personal]`, y que la condición diga «vencidas», lo revisa una
+persona: el verificador lee el archivo, no la base. La lista cerrada está en `configuracion.olvidar` del verificador
 de `sistema/`; el de `paquetes/base` todavía no reconoce la marca, así que allí
 se rechaza todo eso. (Cambio del 11-dic-2026,
 `../propuestas/borrar-las-cuentas-de-la-entrada-vieja.md`: antes solo existía

@@ -85,12 +85,13 @@ renovar más viejos, no cuelgan de ninguna clave: la migración las borra aparte
 ## 2. «Nada se borra» y lo que pide la ley
 
 **Lo que pide la ley.** Los datos personales se guardan solo el tiempo que
-hace falta para su finalidad (Ley 29733, art. 8, principio de calidad). Desde
-el 11-dic-2026 estas cuentas no tienen producto detrás: su finalidad terminó.
-No borrar un dato que cumplió su fin es infracción leve (reglamento, D.S.
-016-2024-JUS, art. 132.3). La ley llama anonimizar a tratar los datos de forma
-que ya no se pueda saber de quién son, sin vuelta atrás (Ley 29733, art. 2,
-definiciones).
+hace falta para su finalidad (Ley 29733, título I, los principios; el número
+del artículo no lo pude leer en el texto oficial, que es una imagen: lo
+confirma el abogado). Desde el 11-dic-2026 estas cuentas no tienen producto
+detrás: su finalidad terminó. No borrar un dato que cumplió su fin es
+infracción leve (reglamento, D.S. 016-2024-JUS, art. 132.3). La ley llama
+procedimiento de anonimización al tratamiento que impide identificar a la
+persona (Ley 29733, art. 2, numeral 12).
 
 **Lo que dice la regla.** «Nada se borra»: eliminar es cambiar el `estado` y la
 fila queda (`CLAUDE.md`, regla 4; 02, BD-18). Se escribió para poder explicar
@@ -313,8 +314,10 @@ que la marca permite sigue rechazado, que es lo más estricto.
 ## Para el abogado
 
 1. ¿Una fila vaciada, de la que solo quedan identificadores al azar, fechas y
-   códigos (país, moneda, rubro), cuenta como anonimizada (Ley 29733, art. 2)?
-2. ¿Basta con que las cuentas salgan solas de las copias de respaldo a los 63
+   códigos (país, moneda, rubro), cuenta como anonimizada (Ley 29733, art. 2,
+   numeral 12)?
+2. ¿En qué artículo de la ley está el plazo de conservación (sección 2)?
+3. ¿Basta con que las cuentas salgan solas de las copias de respaldo a los 63
    días, como dice el aviso, o hay que pedir algo más?
 
 ## Cómo se comprobó

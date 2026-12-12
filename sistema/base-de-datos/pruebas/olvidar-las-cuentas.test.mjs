@@ -373,7 +373,7 @@ describe('olvidar las cuentas de la entrada vieja', () => {
         const negocio = await abrirNegocio(db, rosa, { nombre: 'Bodega Rosita', ruc: null, regimen: null, localidad: null });
         await db.query("insert into identidad.entrada (tenant_id, id, membresia_id, entro_en, forma, direccion_internet) values ($1, $2, $3, now(), 'google', '203.0.113.7')",
           [negocio.tenant, uuid7(), negocio.membresia]);
-        assert.match(await intentar(db), /entradas anotadas/);
+        assert.match(await intentar(db), /entradas anotadas con su dirección de internet/);
         assert.equal(await contar(db, "select count(*)::int as cantidad from nucleo.tenant where nombre = 'Bodega Rosita'"), 1, 'no tocó nada');
       } finally {
         await db.close();
