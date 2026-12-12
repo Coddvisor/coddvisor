@@ -215,6 +215,29 @@ describe('olvidar las cuentas de la entrada vieja', () => {
     }
   });
 
+  // Corrección del 12-dic-2026 (migraciones.correcciones.json): antes la migración
+  // se detenía con una huella de cupo que todavía corría, y así falló en la base real.
+  test('una huella de cupo que todavía corre no la detiene: olvida las cuentas, borra las vencidas y deja esa', async () => {
+    const db = await baseDeAntes();
+    try {
+      const rosa = await registrarCuenta(db, 'Rosa Quispe Mamani');
+      await anotarHuellasVencidas(db, 'alguien@ejemplo.test');
+      await gastarCupo(db, 'intentos_fallidos_por_ip', '198.51.100.4');
+      const corren = `select count(*)::int as cantidad from control.cupo_usado
+                       where ventana_empieza_en + make_interval(secs => ventana_segundos) > now()`;
+      const antes = await contar(db, corren);
+      assert.ok(antes > 0, 'hay huellas que todavía corren');
+      await migrarDesdeAqui(db);
+      assert.deepEqual(await dondeAparece(db, rosa.correo), [], 'las cuentas quedaron olvidadas');
+      assert.equal(await contar(db, "select count(*)::int as cantidad from control.cuenta where estado <> 'eliminado'"), 0);
+      assert.equal(await contar(db, corren), antes, 'una huella no se borra antes de vencer (BD-18)');
+      assert.equal(await contar(db, 'select count(*)::int as cantidad from control.cupo_usado'), antes, 'las vencidas sí se borraron');
+      assert.deepEqual(await dondeAparece(db, '198.51.100.4'), [], 'la que queda guarda una huella, no la dirección');
+    } finally {
+      await db.close();
+    }
+  });
+
   test('los resúmenes de la base no guardan el nombre del local ni el identificador de Supabase', async () => {
     const db = await baseDeAntes();
     try {
@@ -466,20 +489,15 @@ describe('olvidar las cuentas de la entrada vieja', () => {
       }
     });
 
-    test('si hay huellas que todavía corren: nada las borraría después', async () => {
+    test('si hay un permiso de alta vigente: alguien todavía podría abrir una cuenta', async () => {
       const db = await baseDeAntes();
       try {
-        await gastarCupo(db, 'intentos_fallidos_por_ip', '198.51.100.4');
-        assert.match(await intentar(db), /huellas que todavía corren/);
+        const rosa = await registrarCuenta(db, 'Rosa Quispe Mamani');
+        await permitirAlta(db, 'vigente@ejemplo.test');
+        assert.match(await intentar(db), /un permiso de alta vigente/);
+        assert.equal(await contar(db, 'select count(*)::int as cantidad from control.cuenta where correo = $1', [rosa.correo]), 1, 'no tocó nada');
       } finally {
         await db.close();
-      }
-      const otra = await baseDeAntes();
-      try {
-        await permitirAlta(otra, 'vigente@ejemplo.test');
-        assert.match(await intentar(otra), /huellas que todavía corren/);
-      } finally {
-        await otra.close();
       }
     });
 

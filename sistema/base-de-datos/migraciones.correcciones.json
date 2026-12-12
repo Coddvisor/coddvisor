@@ -14,5 +14,13 @@
     "fecha": "2026-11-27",
     "motivo": "Tiene el mismo error que la barrera de altas, encontrado en el ensayo con la base de Supabase: «permission denied for function usar_cupos». No llegó a la base real, porque la corrida se detuvo antes. Solo cambia el orden: el dueño cambia después de quitar los permisos de anon, authenticated y service_role.",
     "aprobo": "fundador, 27-nov-2026"
+  },
+  {
+    "archivo": "20261212010000_olvidar_las_cuentas_de_la_entrada_vieja.sql",
+    "antes": "c418b08d03cab5ecc99ce1330bf713e78509c060b4314d98ed6230ee4bff25f9",
+    "despues": "c5b36662754bc9f875940262e0034c01e92bd20649c9e3cbc92aba0e18599029",
+    "fecha": "2026-12-12",
+    "motivo": "La corrida contra la base real (Migraciones a la base real, corrida 48988939730) falló aquí: «hay huellas que todavía corren: espere a que venzan (a lo más un día)». Su transacción se deshizo entera y la base quedó con las 45 migraciones de antes: esta nunca llegó a una base real. Se quita esa espera para las huellas de los cupos: la que todavía corre no se borra (BD-18) y queda hasta la próxima migración de olvido, en vez de detener el olvido de las cuentas. Con un permiso de alta vigente (diez minutos) se sigue deteniendo. Lo demás no cambia.",
+    "aprobo": "un administrador del repositorio, al unir la solicitud, 12-dic-2026"
   }
 ]
