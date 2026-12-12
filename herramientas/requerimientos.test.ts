@@ -887,6 +887,26 @@ describe("RNF-PRO-08: los flujos de la app", () => {
     );
   });
 
+  it("RNF-PRO-08: el mismo archivo dos veces frena, aunque venga de dos carpetas", () => {
+    const flujos = "aplicaciones-movil-flujos.json";
+    expect(() =>
+      leerResultados(
+        [
+          ...deLasPruebas,
+          archivo(`aplicaciones/movil/.resultados/${flujos}`),
+          archivo(`.turbo/flujos/${flujos}`),
+        ],
+        [...esperados, "aplicaciones-movil-flujos"],
+      ),
+    ).toThrow(/dos veces/);
+  });
+
+  it("RNF-PRO-08: un resultado que no es JSON frena sin copiar lo que trae", () => {
+    const roto = { ruta: ".resultados/raiz.json", texto: "TOKEN=ghp_SECRETO1" };
+    expect(() => leerResultados([roto], ["raiz"])).toThrow(/raiz\.json: no es JSON/);
+    expect(() => leerResultados([roto], ["raiz"])).not.toThrow(/SECRETO/);
+  });
+
   it("RNF-PRO-08: con flujos y sin su archivo, frena", () => {
     const conFlujos = [...esperados, ...flujosEsperados([app, web], true)];
     expect(conFlujos).toEqual(["raiz", "aplicaciones-movil", "aplicaciones-movil-flujos"]);

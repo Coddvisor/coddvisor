@@ -738,6 +738,17 @@ export function leerResultados(
   esperados: readonly string[],
 ): NombreDePrueba[] {
   const nombres = archivos.map((a) => (a.ruta.split("/").pop() ?? "").replace(/\.json$/, ""));
+  // Dos archivos con el mismo nombre (uno en .resultados/ y otro en la carpeta de
+  // los flujos) contarían dos veces lo mismo, y uno no lo dejó ninguna corrida.
+  const repetidos = nombres.filter((n, i) => nombres.indexOf(n) !== i);
+  if (repetidos.length > 0) {
+    throw new Error(
+      `Llegaron dos veces los resultados de ${[...new Set(repetidos)].map((n) => `${n}.json`).join(", ")}: ${archivos
+        .filter((a) => repetidos.some((n) => a.ruta.endsWith(`/${n}.json`)))
+        .map((a) => a.ruta)
+        .join(", ")}. Cada uno sale de un solo lugar.`,
+    );
+  }
   const demas = nombres.filter((n) => !esperados.includes(n));
   if (demas.length > 0) {
     throw new Error(
@@ -754,7 +765,15 @@ export function leerResultados(
     );
   }
   return archivos.flatMap((archivo) => {
-    const datos: unknown = JSON.parse(archivo.texto);
+    // El error de JSON.parse copia un trozo del texto: no se muestra, por si trae algo privado.
+    let datos: unknown;
+    try {
+      datos = JSON.parse(archivo.texto);
+    } catch {
+      throw new Error(
+        `${archivo.ruta}: no es JSON. Ahí solo escriben los cuatro que escriben resultados.`,
+      );
+    }
     const pruebas =
       typeof datos === "object" && datos !== null && "pruebas" in datos ? datos.pruebas : undefined;
     if (!Array.isArray(pruebas)) throw new Error(`${archivo.ruta}: le falta la lista «pruebas».`);
