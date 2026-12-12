@@ -819,6 +819,26 @@ terminados. A cambio:
 Agregar un esquema a la lista es cambiar la lista y esta página en la misma
 solicitud, con su porqué, y lo aprueba un administrador.
 
+**Extensiones de la base.** (R10 de Talento, T14, decisión 7 de su plan,
+9-dic-2026.) Una extensión de PostgreSQL vive en el esquema `extensions`, como
+en Supabase, y solo una de la lista cerrada `EXTENSIONES_DE_LA_BASE` del
+verificador: hoy `btree_gist`, para las exclusiones de vigencias (los tramos
+del plan de un negocio). Supabase tiene el esquema y la extensión disponible,
+pero no instalada: la migración la crea con
+`create extension if not exists ... with schema extensions`, y antes se
+detiene si ya estaba instalada en otro esquema, porque entonces quedaría ahí
+sin aviso. Lo que trae la extensión no es nuestro: no lleva comentarios ni
+nuestras reglas, y la foto muestra el esquema pero no lo que trae. A cambio,
+el verificador revisa que en `extensions` no haya nada nuestro (de un rol que
+no es superusuario, como el que migra) que no traiga una extensión de la
+lista: ni relación, ni función, ni tipo, ni operador, ni clase de operadores,
+ni colación. Lo que puso un superusuario, como las funciones propias de
+Supabase, no es nuestro. También revisa que ni la aplicación, ni un rol de
+puertas, ni PUBLIC puedan crear ahí. Los roles de la aplicación no necesitan
+permiso sobre `extensions`: la exclusión se revisa al escribir, y la tabla de
+los tramos la escribe solo quien cobra. Agregar una extensión es cambiar la
+lista y esta página en la misma solicitud, con su porqué.
+
 **BD-02. Toda tabla de un cliente lleva `tenant_id` e `id`, y su clave es `(tenant_id, id)`.**
 Con el cliente dentro de la clave, la tabla se puede repartir entre varias
 bases el día que una sola no alcance, sin rediseñar nada.
@@ -845,15 +865,30 @@ comunidad. Una tabla común puede apuntar a los catálogos y, del plano de
 control, solo a `control.cuenta` (`controlQueCitaLoComun` en la configuración
 del verificador). (Cambio del 27-nov-2026, etapa 1 de la comunidad.)
 
-Una tabla de control no apunta a una tabla común ni a un catálogo. Una clave
-foránea traba la fila a la que apunta cada vez que se escribe, y Postgres anota
-en esa fila qué transacción la trabó. La aplicación lee lo común y los
-catálogos: con una clave así vería cuándo escribió el plano de control, por
-ejemplo cuándo alguien publicó sin firma. Lo que la tabla de control necesita de
-lo común o de un catálogo lo comprueba la puerta que escribe. Del plano de
-control a sí mismo, sí: `control.acceso` apunta a `control.cuenta`. (Cambio del
-28-nov-2026, etapa 2 de la comunidad,
-[comunidad-etapa-2.md](../propuestas/comunidad-etapa-2.md), sección 17.)
+Una tabla de control no apunta a una tabla común, a un catálogo, a una tabla de
+custodia ni a una de persona. Una clave foránea traba la fila a la que apunta
+cada vez que se escribe, y Postgres anota en esa fila qué transacción la trabó.
+La aplicación lee lo común, los catálogos, la custodia y lo de la persona: con
+una clave así vería cuándo escribió el plano de control, por ejemplo cuándo
+alguien publicó sin firma o cuándo reportó un aviso. Lo que la tabla de control
+necesita de allí lo comprueba la puerta que escribe. Del plano de control a sí
+mismo, sí: `control.acceso` apunta a `control.cuenta`. Hacia la raíz
+(`nucleo.tenant`) también puede apuntar. Hay una lista cerrada de tres
+excepciones, cada una con su razón (`CONTROL_QUE_APUNTA_FUERA` en
+`paquetes/base/verificador.ts`):
+
+- `control.aviso_publicado_de` hacia `empleo.aviso`: la escribe el mismo
+  negocio al publicar, que ya traba su propio aviso;
+- `control.cancelacion_del_negocio` hacia `empleo.entrevista`: la misma
+  transacción que cancela ya traba la entrevista;
+- `control.postulacion_vista` hacia `empleo.postulacion`: la primera vista ya se
+  muestra como `vista_primera_en`, así que la marca no dice nada nuevo.
+
+Una excepción cuya clave ya no existe se quita de la lista, y el verificador
+la señala. (Cambio del 28-nov-2026, etapa 2 de la comunidad,
+[comunidad-etapa-2.md](../propuestas/comunidad-etapa-2.md), sección 17.
+Ampliado el 10-dic-2026, R10 de Talento: custodia y persona, y la lista
+cerrada.)
 
 En el monorepo nuevo, `control.cuenta` es parte del núcleo (`05-modulos.md`,
 regla 2): toda tabla, de un cliente o de una persona, puede apuntarle con
