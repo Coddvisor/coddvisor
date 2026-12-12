@@ -58,5 +58,7 @@
   "identidad.invitacion.ya_aceptada": "Ya aceptó esta invitación. Ya es parte de este equipo.",
   "identidad.invitacion.ir_a_avisos": "Ir a los avisos",
   "identidad.invitacion.sin_codigo": "Este enlace está incompleto. Pida a quien le invitó que se lo mande otra vez.",
-  "identidad.errores.otro_negocio_activo": "Ahora tiene abierto otro negocio, quizás en otra pestaña. No cambiamos nada. Vuelva a elegir el negocio e inténtelo otra vez."
+  "identidad.errores.otro_negocio_activo": "Ahora tiene abierto otro negocio, quizás en otra pestaña. No cambiamos nada. Vuelva a elegir el negocio e inténtelo otra vez.",
+  "identidad.errores.otra_persona": "En esta computadora entró otra persona, quizás en otra pestaña. No cambiamos nada. Vuelva a entrar con su cuenta.",
+  "identidad.errores.pestana_sin_datos": "No sabemos en qué negocio está esta pestaña. Vuelva a cargar la página e inténtelo otra vez."
 }

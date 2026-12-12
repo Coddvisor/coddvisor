@@ -1,0 +1,77 @@
+// La persona y el negocio de la pestaña (RNF-SEG-01; plan de «Entrar con
+// Google», decisión 5). La sesión es de la computadora, no de la pestaña: si en
+// otra pestaña cambió de negocio, o entró otra persona, lo que intenta la
+// primera no tiene que caer donde no corresponde. Cada pestaña manda en qué
+// persona y en qué negocio cree estar; si no son los de la sesión, 409, al leer
+// y al guardar; si faltan, 400. Los encabezados solo comprueban: la persona y el
+// negocio siguen saliendo de la sesión. Lo monta la aplicación que lo pide (el
+// sistema); Talento no.
+import type { MiddlewareHandler } from "hono";
+import { respuestaDeProblema } from "./problema.ts";
+
+export const ENCABEZADO_DE_LA_CUENTA = "x-coddvisor-cuenta";
+export const ENCABEZADO_DEL_NEGOCIO = "x-coddvisor-negocio";
+
+/** Una ruta, por su método (si falta, cualquiera) y su camino. */
+export interface Ruta {
+  readonly metodo?: string;
+  readonly camino: RegExp;
+}
+
+export interface ReglasDeLaPestana {
+  /** La sesión del pedido: la cuenta y el negocio activo. */
+  readonly sesion: (
+    headers: Headers,
+  ) => Promise<{ readonly cuenta: string; readonly negocioActivo: string | null } | null>;
+  /** Lo que no es de una persona ni de un negocio, o que la pestaña todavía no sabe: no pide nada. */
+  readonly libres: readonly Ruta[];
+  /** Lo que es de la persona y no de un negocio: pide solo la cuenta. */
+  readonly deLaPersona: readonly Ruta[];
+}
+
+/** Las rutas de identidad que no son de un negocio: entrar, la cuenta, elegir el negocio, una invitación. */
+export const LIBRES_DE_IDENTIDAD: readonly Ruta[] = [
+  { camino: /^\/api\/auth\// },
+  { metodo: "GET", camino: /^\/api\/cuenta$/ },
+  { camino: /^\/api\/(cuenta|equipo)\/segundo-paso(\/app)?$/ },
+  { metodo: "GET", camino: /^\/api\/negocios$/ },
+  { metodo: "POST", camino: /^\/api\/sesion\/negocio$/ },
+  { camino: /^\/api\/invitaciones\/(ver|aceptar)$/ },
+];
+
+/** Las rutas de identidad que son de la persona y no de un negocio: avisar que usó su sesión. */
+export const DE_LA_PERSONA_EN_IDENTIDAD: readonly Ruta[] = [
+  { metodo: "POST", camino: /^\/api\/sesion\/uso$/ },
+];
+
+const coincide = (rutas: readonly Ruta[], metodo: string, camino: string) =>
+  rutas.some((r) => (r.metodo === undefined || r.metodo === metodo) && r.camino.test(camino));
+
+/**
+ * Todo lo demás bajo /api es de un negocio y pide las dos cosas: falla cerrado
+ * para una ruta nueva que nadie anotó.
+ */
+export function exigirLaPestana(reglas: ReglasDeLaPestana): MiddlewareHandler {
+  return async (c, next) => {
+    const camino = c.req.path;
+    const metodo = c.req.method;
+    if (
+      !camino.startsWith("/api/") ||
+      metodo === "OPTIONS" ||
+      coincide(reglas.libres, metodo, camino)
+    )
+      return next();
+    const pideNegocio = !coincide(reglas.deLaPersona, metodo, camino);
+    const cuenta = c.req.header(ENCABEZADO_DE_LA_CUENTA) ?? "";
+    const negocio = c.req.header(ENCABEZADO_DEL_NEGOCIO) ?? "";
+    if (cuenta === "" || (pideNegocio && negocio === ""))
+      return respuestaDeProblema(400, "identidad.errores.pestana_sin_datos");
+    const s = await reglas.sesion(c.req.raw.headers);
+    // Sin sesión, la ruta responde lo suyo (401).
+    if (s === null) return next();
+    if (cuenta !== s.cuenta) return respuestaDeProblema(409, "identidad.errores.otra_persona");
+    if (pideNegocio && negocio !== s.negocioActivo)
+      return respuestaDeProblema(409, "identidad.errores.otro_negocio_activo");
+    return next();
+  };
+}

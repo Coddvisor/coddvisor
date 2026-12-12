@@ -6,6 +6,7 @@ export type {
   OpcionesDeAutenticacion,
 } from "./autenticacion.ts";
 export { crearAutenticacion } from "./autenticacion.ts";
+export type { ReglasDeLaPestana, Ruta } from "./pestana.ts";
 export {
   DE_LA_PERSONA_EN_IDENTIDAD,
   ENCABEZADO_DE_LA_CUENTA,
