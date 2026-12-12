@@ -15,6 +15,12 @@ export interface PausaDeFlujos {
 
 const FECHA = /^\d{4}-\d{2}-\d{2}$/;
 
+/** Si la fecha existe: «2026-02-31» tiene la forma, pero no es un día. */
+function existe(fecha: string): boolean {
+  const dia = new Date(`${fecha}T00:00:00Z`);
+  return !Number.isNaN(dia.getTime()) && dia.toISOString().slice(0, 10) === fecha;
+}
+
 function falta(detalle: string): Error {
   return new Error(
     `${RUTA_DE_LA_PAUSA}: ${detalle} Se escribe «pausa»: null, o { «desde»: «AAAA-MM-DD», «motivo»: «…» }.`,
@@ -35,8 +41,8 @@ export function leerPausaDeFlujos(texto: string): PausaDeFlujos | null {
   const { pausa } = datos;
   if (pausa === null) return null;
   const { desde, motivo } = (typeof pausa === "object" ? pausa : {}) as Record<string, unknown>;
-  if (typeof desde !== "string" || !FECHA.test(desde)) {
-    throw falta("la pausa no dice desde cuándo, como AAAA-MM-DD.");
+  if (typeof desde !== "string" || !FECHA.test(desde) || !existe(desde)) {
+    throw falta("la pausa no dice desde cuándo, con una fecha que existe, como AAAA-MM-DD.");
   }
   if (typeof motivo !== "string" || motivo.trim() === "") {
     throw falta("la pausa no dice su motivo.");

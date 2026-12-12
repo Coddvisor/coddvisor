@@ -28,6 +28,7 @@ describe("RNF-PRO-08: flujos-en-pausa", () => {
       { motivo: "algo" },
       { desde: "12/12/2026", motivo: "algo" },
       { desde: "2026-12-12" },
+      { desde: "2026-02-31", motivo: "una fecha que no existe" },
       { desde: "2026-12-12", motivo: "  " },
       "sí",
     ]) {
