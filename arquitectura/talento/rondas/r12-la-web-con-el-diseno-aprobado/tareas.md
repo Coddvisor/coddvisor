@@ -66,61 +66,61 @@ Al unirse, publica el prototipo en talento.coddvisor.com.
 
 ## Solicitud 2: los cimientos
 
-- [ ] T9 Las pruebas de las medidas: tres cortes en orden (760, 980 y 1200),
+- [x] T9 Las pruebas de las medidas: tres cortes en orden (760, 980 y 1200),
   los anchos con nombre de la decisión 2, y la variante `talento` que solo
   cambia `font.family.*`. Cumple: EX-17. Hecho cuando: corren como falla
-  esperada porque faltan los cortes, los anchos y la variante.
-- [ ] T10 Los cortes y los anchos con nombre en
+  esperada porque faltan los cortes, los anchos y la variante. (hecha por FE, 2026-12-10)
+- [x] T10 Los cortes y los anchos con nombre en
   `paquetes/tokens/fuente/medidas.json`, y lo generado al día. Necesita: T9.
   Cumple: EX-17. Hecho cuando: sus casos pasan sin la marca, y las pruebas
-  de punta a punta de hoy pasan.
-- [ ] T11 La franja: siete papeles de color que apuntan a los valores que ya
+  de punta a punta de hoy pasan. (hecha por FE, 2026-12-10)
+- [x] T11 La franja: siete papeles de color que apuntan a los valores que ya
   existen, y `line.brand-stripe` de 4 px, en la lista de `marca.test.ts`.
   Necesita: T9. Cumple: EX-17. Hecho cuando: `marca.test.ts` pasa con los
-  siete papeles.
-- [ ] T12 La variante `producto`, con `font.family.grotesk` y
+  siete papeles. (hecha por FE, 2026-12-10)
+- [x] T12 La variante `producto`, con `font.family.grotesk` y
   `font.family.space-mono`. `generar.ts` arma `[data-producto="talento"]`, la
   web lo pone en `<html>`, y `aplicaciones/talento/src/estilos.css` queda
   solo con sus importaciones. Necesita: T9. Cumple: EX-17. Hecho cuando: el
   caso de la variante pasa sin la marca, y la web se ve con la misma letra
-  de hoy.
-- [ ] T13 Las guías del repositorio que dicen 1024 dicen los cortes nuevos,
+  de hoy. (hecha por FE, 2026-12-10)
+- [x] T13 Las guías del repositorio que dicen 1024 dicen los cortes nuevos,
   empezando por el `LEEME.md` de `paquetes/tokens`. Necesita: T10. Cumple:
-  EX-17. Hecho cuando: ninguna guía vigente nombra 1024 como corte.
-- [ ] T14 Storybook en claro y en oscuro. Primero `historias.test.ts`: cada
+  EX-17. Hecho cuando: ninguna guía vigente nombra 1024 como corte. (hecha por FE, 2026-12-10)
+- [x] T14 Storybook en claro y en oscuro. Primero `historias.test.ts`: cada
   componente exportado tiene su historia, y Storybook pone `data-tema` con
   los nombres de los temas. Después `preview.tsx`. Cumple: EX-17, EX-18.
-  Hecho cuando: la prueba pasa, y con `data-theme` falla.
-- [ ] T15 La licencia ISC de Lucide en `paquetes/ui-web/LICENCIA-lucide.txt`,
+  Hecho cuando: la prueba pasa, y con `data-theme` falla. (hecha por FE, 2026-12-10)
+- [x] T15 La licencia ISC de Lucide en `paquetes/ui-web/LICENCIA-lucide.txt`,
   y la prueba que revisa que esté y que cada ícono nuevo diga su nombre en
   Lucide. Cumple: EX-18. Hecho cuando: la prueba pasa, y un ícono sin su
-  nombre la hace fallar.
-- [ ] T16 Primero un commit que solo ordena: el chequeo visual copiado en
+  nombre la hace fallar. (hecha por FE, 2026-12-10)
+- [x] T16 Primero un commit que solo ordena: el chequeo visual copiado en
   cinco pruebas de punta a punta pasa a `pruebas-e2e/revisar.ts`, sin cambiar
   lo que comprueba. Cumple: EX-10, EX-17, EX-18. Hecho cuando: las pruebas de
-  punta a punta pasan con el mismo número de `expect`.
-- [ ] T17 `revisar.ts` corre axe en claro y en oscuro, a 375 y a 1280 px.
+  punta a punta pasan con el mismo número de `expect`. (hecha por FE, 2026-12-10)
+- [x] T17 `revisar.ts` corre axe en claro y en oscuro, a 375 y a 1280 px.
   Necesita: T16. Cumple: RF-TAL-19, EX-18. Hecho cuando: pasa en las
   pantallas de hoy, y una falta de contraste puesta a propósito la hace
-  fallar.
-- [ ] T18 `herramientas/pantallas-sin-estilos.test.ts`: ninguna pantalla de
+  fallar. (hecha por FE, 2026-12-10)
+- [x] T18 `herramientas/pantallas-sin-estilos.test.ts`: ninguna pantalla de
   `aplicaciones/` escribe `className`, `style` ni una hoja con valores. Lo
   que hoy lo hace queda en una lista que solo puede achicarse. Cumple:
   EX-17. Hecho cuando: pasa, y una pantalla con `className` nuevo la hace
-  fallar.
-- [ ] T19 `pruebas-e2e/peso.e2e.ts` suma, sin comprimir, el JavaScript que
+  fallar. (hecha por FE, 2026-12-10)
+- [x] T19 `pruebas-e2e/peso.e2e.ts` suma, sin comprimir, el JavaScript que
   baja cada página sin caché, y fija el techo en el peso de `main` más 60
   KiB. Cumple: EX-20. Hecho cuando: pasa, el techo queda escrito con la
-  fecha de su medición, y 70 KiB más lo hacen fallar.
-- [ ] T20 `pruebas-e2e/escenario.ts`: un negocio, un aviso con el puesto de
+  fecha de su medición, y 70 KiB más lo hacen fallar. (hecha por FE, 2026-12-10)
+- [x] T20 `pruebas-e2e/escenario.ts`: un negocio, un aviso con el puesto de
   120 caracteres y varias opciones, una postulación en cada situación, una
   entrevista aceptada y una conversación. Cumple: EX-08. Hecho cuando: el
-  escenario se siembra en el servidor de prueba y una prueba lo comprueba.
-- [ ] T21 `aplicaciones/talento/herramientas/comparar.ts`, que se corre con
+  escenario se siembra en el servidor de prueba y una prueba lo comprueba. (hecha por FE, 2026-12-10)
+- [x] T21 `aplicaciones/talento/herramientas/comparar.ts`, que se corre con
   `pnpm --dir aplicaciones/talento comparar <carpeta> [pantallas]`. Saca
   cada pantalla junto a su par de la maqueta, a 360 y a 1280 px, en claro y
   en oscuro. Necesita: T20. Cumple: EX-08. Hecho cuando: deja las capturas
-  de las pantallas de hoy fuera del repositorio, y dice qué par no abrió.
+  de las pantallas de hoy fuera del repositorio, y dice qué par no abrió. (hecha por FE, 2026-12-10)
 
 ## Solicitud 3: el marco
 

@@ -154,6 +154,18 @@ describe("plan antes del código: el gancho", () => {
     expect(motivo(r)).toContain("administrador");
   });
 
+  it("una ronda en pausa en main se niega, aunque le queden tareas pendientes", () => {
+    const r = decide(`${COPIA}/aplicaciones/talento/x.ts`, {
+      marca: marcaPlan(RONDA, ["T1"]),
+      enMain: { ...PLAN_EN_MAIN, [`${RONDA}/especificacion.md`]: "# R8\n\nEn pausa: 2026-12-09\n" },
+    });
+    expect(r.decision).toBe("negar");
+    expect(motivo(r)).toContain("en pausa desde el 2026-12-09");
+    expect(motivo(r)).toContain("/especificar");
+    // Si la pausa ya se quitó en main, la copia puede tener un main viejo.
+    expect(motivo(r)).toContain("git fetch origin main");
+  });
+
   it("si las tareas en curso ya están hechas en main, niega: la marca venció", () => {
     const r = decide(`${COPIA}/modulos/x.ts`, { marca: marcaPlan(FUNCION, ["T1"]) });
     expect(r.decision).toBe("negar");

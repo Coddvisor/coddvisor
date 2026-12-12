@@ -216,18 +216,18 @@ CREATE TRIGGER un_rol_vigente_del_equipo BEFORE INSERT OR UPDATE OF cuenta_id, s
 -- permisos de coddvisor_puertas_empleo sobre vigente_desde: SELECT
 -- permisos de coddvisor_puertas_empleo sobre vigente_hasta: SELECT
 -- permisos de coddvisor_puertas_identidad sobre creado_en: SELECT
--- permisos de coddvisor_puertas_identidad sobre cuenta_id: SELECT
+-- permisos de coddvisor_puertas_identidad sobre cuenta_id: INSERT, SELECT
 -- permisos de coddvisor_puertas_identidad sobre estado: SELECT
 -- permisos de coddvisor_puertas_identidad sobre exige_segundo_paso: SELECT
 -- permisos de coddvisor_puertas_identidad sobre horas_del_segundo_paso: SELECT
--- permisos de coddvisor_puertas_identidad sobre id: SELECT
+-- permisos de coddvisor_puertas_identidad sobre id: INSERT, SELECT
 -- permisos de coddvisor_puertas_identidad sobre intentos_del_segundo_paso: SELECT
 -- permisos de coddvisor_puertas_identidad sobre minutos_de_bloqueo: SELECT
--- permisos de coddvisor_puertas_identidad sobre origen: SELECT
--- permisos de coddvisor_puertas_identidad sobre pedido_id: SELECT
--- permisos de coddvisor_puertas_identidad sobre rol_del_equipo: SELECT
--- permisos de coddvisor_puertas_identidad sobre sistema: SELECT
--- permisos de coddvisor_puertas_identidad sobre vigente_desde: SELECT
+-- permisos de coddvisor_puertas_identidad sobre origen: INSERT, SELECT
+-- permisos de coddvisor_puertas_identidad sobre pedido_id: INSERT, SELECT
+-- permisos de coddvisor_puertas_identidad sobre rol_del_equipo: INSERT, SELECT
+-- permisos de coddvisor_puertas_identidad sobre sistema: INSERT, SELECT
+-- permisos de coddvisor_puertas_identidad sobre vigente_desde: INSERT, SELECT
 -- permisos de coddvisor_puertas_identidad sobre vigente_hasta: SELECT
 
 -- tabla control.intento_de_revisar_ruc (clase control; seguridad por fila: no): Cuándo el trabajo revisar_ruc planeó por última vez consultar el RUC de cada negocio (RF-TAL-04), haya respondido o no la consulta. Ordena la vuelta siguiente: el negocio que no se pudo consultar va después de los que esperan, y no los tapa. Una fila por negocio, que se actualiza. Sin datos de una persona.
@@ -462,14 +462,16 @@ CREATE TRIGGER sello BEFORE INSERT OR UPDATE ON control.pedido_de_acceso FOR EAC
 CREATE TRIGGER sin_borrar BEFORE DELETE ON control.pedido_de_acceso FOR EACH ROW EXECUTE FUNCTION nucleo.rechazar_borrado();
 CREATE TRIGGER sin_vaciar BEFORE TRUNCATE ON control.pedido_de_acceso FOR EACH STATEMENT EXECUTE FUNCTION nucleo.rechazar_borrado();
 -- permisos: solo su dueño
+-- permisos de coddvisor_puertas_identidad sobre acceso_id: UPDATE
 -- permisos de coddvisor_puertas_identidad sobre creado_en: SELECT
 -- permisos de coddvisor_puertas_identidad sobre cuenta_id: INSERT, SELECT
 -- permisos de coddvisor_puertas_identidad sobre decidio_en: UPDATE
 -- permisos de coddvisor_puertas_identidad sobre decidio_por: UPDATE
 -- permisos de coddvisor_puertas_identidad sobre id: INSERT, SELECT
+-- permisos de coddvisor_puertas_identidad sobre persona_respondio_en: UPDATE
 -- permisos de coddvisor_puertas_identidad sobre pidio_cuenta: INSERT
 -- permisos de coddvisor_puertas_identidad sobre rechazado_en: SELECT, UPDATE
--- permisos de coddvisor_puertas_identidad sobre rol_dado: UPDATE
+-- permisos de coddvisor_puertas_identidad sobre rol_dado: SELECT, UPDATE
 -- permisos de coddvisor_puertas_identidad sobre rol_de_origen: INSERT
 -- permisos de coddvisor_puertas_identidad sobre sistema_destino: INSERT, SELECT
 -- permisos de coddvisor_puertas_identidad sobre sistema_origen: INSERT, SELECT
@@ -924,7 +926,7 @@ CREATE TRIGGER sin_vaciar BEFORE TRUNCATE ON control.visita_por_hora FOR EACH ST
 -- permisos de coddvisor_puertas_empleo sobre pais_codigo: INSERT, SELECT
 -- permisos de coddvisor_puertas_empleo sobre tipo_de_pagina_codigo: INSERT, SELECT
 
--- Una persona del equipo activa tiene un rol activo del catálogo y de su sistema, y un pedido solo da un rol que se ofrece por pedido (23514).
+-- Una persona del equipo activa tiene un rol activo del catálogo y de su sistema, y un pedido solo da un rol que se ofrece por pedido de acceso (23514).
 -- dueño: migrador; la ejecutan: solo su dueño
 CREATE OR REPLACE FUNCTION control.equipo_con_rol_activo()
  RETURNS trigger
@@ -939,8 +941,16 @@ begin
   if new.estado <> 'activo' then
     return new;
   end if;
-  select r.estado, r.sistema, r.ofrecible_por_pedido into v_estado, v_sistema, v_ofrecible
-    from control.rol_del_equipo r where r.codigo = new.rol_del_equipo for share;
+  if new.origen = 'pedido' then
+    -- El acceso por pedido lo escribe una puerta sin permiso de bloqueo sobre el catálogo: lee el rol sin
+    -- candado de fila, y el candado de aviso por rol (compartido en la puerta, exclusivo en el catálogo)
+    -- hace que el catálogo espere a esta transacción.
+    select r.estado, r.sistema, r.ofrecible_por_pedido into v_estado, v_sistema, v_ofrecible
+      from control.rol_del_equipo r where r.codigo = new.rol_del_equipo;
+  else
+    select r.estado, r.sistema, r.ofrecible_por_pedido into v_estado, v_sistema, v_ofrecible
+      from control.rol_del_equipo r where r.codigo = new.rol_del_equipo for share;
+  end if;
   if not found or v_estado <> 'activo' or v_sistema <> new.sistema then
     raise exception 'El rol % del equipo no está activo en el catálogo o no es del sistema %', new.rol_del_equipo, new.sistema using errcode = '23514';
   end if;
@@ -1100,7 +1110,7 @@ begin
     if new.situacion = 'aceptado' then
       -- El acceso que da el pedido existe y es de esta persona, de este sistema y de este rol.
       select e.cuenta_id, e.sistema, e.rol_del_equipo, e.origen, e.pedido_id into v_acceso
-        from control.equipo_coddvisor e where e.id = new.acceso_id for share;
+        from control.equipo_coddvisor e where e.id = new.acceso_id;
       if not found or v_acceso.origen <> 'pedido' or v_acceso.pedido_id is distinct from new.id
          or v_acceso.cuenta_id <> new.cuenta_id or v_acceso.sistema <> new.sistema_destino
          or v_acceso.rol_del_equipo is distinct from new.rol_dado then

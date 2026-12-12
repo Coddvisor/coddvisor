@@ -16,5 +16,5 @@
     "skipLibCheck": true,
     "resolveJsonModule": true
   },
-  "include": ["src/**/*.ts", "src/**/*.tsx", "pruebas-e2e/**/*.ts", "*.ts"]
+  "include": ["src/**/*.ts", "src/**/*.tsx", "pruebas-e2e/**/*.ts", "herramientas/**/*.ts", "*.ts"]
 }

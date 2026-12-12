@@ -78,6 +78,22 @@ Aprobó: DR, 2026-12-10
   persona aprueba. No hay plan sin la especificación aprobada, ni tareas sin
   el plan aprobado. Es una constancia, no una firma: GitHub no comprueba que
   las iniciales sean de quien une.
+- **En pausa** (solo en la cabecera de la especificación, y solo si el plan
+  está en pausa): `En pausa: AAAA-MM-DD`, el día en que se pausó, escrita así,
+  al empezar la línea. Escrita de otra forma, también pausa, y `pnpm funciones`
+  pide esta.
+  - **Qué hace:** un plan en pausa sigue en `main` pero no se construye con su
+    plan. El gancho no deja escribir su código, y la revisión «Plan antes del
+    código» frena la solicitud que lo nombra, aunque traiga también una salida.
+  - **Lo que no ve:** lo que entre por una salida («arreglo», «ordenar» o la
+    transición) sin nombrar el plan lo juzga quien aprueba la solicitud.
+  - **Arriba de sus tres archivos**, un párrafo dice por qué está en pausa y
+    qué hace falta para retomarlo.
+  - **Se retoma** con `/especificar` en modo cambio, en su propia solicitud:
+    se quitan la línea y el párrafo, «Aclaraciones» dice por qué se retoma, y
+    la especificación se vuelve a aprobar.
+
+  (Cambio del 12-dic-2026: antes, la pausa solo la veía quien revisaba.)
 
 ### La especificación
 
@@ -140,7 +156,8 @@ con la misma regla, y frena si:
 - una carpeta no tiene la forma de su lugar, tiene una fecha que no llegó, lleva
   otro archivo, o repite el número de otra ronda;
 - falta la especificación;
-- una cabecera no tiene autor del equipo o fecha válida;
+- una cabecera no tiene autor del equipo o fecha válida, o un «En pausa:» no
+  es un día que ya pasó;
 - un código de «Cumple» no existe en los requerimientos ni en las bases;
 - hay plan y la especificación todavía tiene un «[NECESITA ACLARACIÓN» o no
   dice «Aprobó:»; hay tareas y el plan no dice «Aprobó:»; o un «Aprobó:» no
@@ -161,10 +178,12 @@ antes del código.
 
 - **En la sesión, el gancho «plan antes del código»**
   (`../../.claude/hooks/plan-reglas.ts`). Antes de que Claude escriba en
-  `aplicaciones/`, `paquetes/` o `modulos/`, pide que la copia tenga un plan
-  en curso, completo en `origin/main` y con alguna de sus tareas en curso
-  todavía pendiente en `main`, o una salida declarada en la rama actual. Las
-  deja `/implementar` en `.funcion-en-curso.json`, en la raíz de la copia (git
+  `aplicaciones/`, `paquetes/` o `modulos/`, pide una de dos cosas:
+  - un plan en curso, completo en `origin/main`, que no esté en pausa y con
+    alguna de sus tareas en curso todavía pendiente en `main`;
+  - una salida declarada en la rama actual.
+
+  Las deja `/implementar` en `.funcion-en-curso.json`, en la raíz de la copia (git
   lo ignora), y `/validar` la borra. Los subagentes de la revisión adversaria
   pueden escribir pruebas, no código. Si no puede leer `main`, niega. Lo que se
   escribe con la terminal no lo ve: es una red, no el muro.
@@ -174,8 +193,9 @@ antes del código.
   solicitud no puede apagarla. Una solicitud que cambia código de esas
   carpetas dice en su descripción, en una línea propia,
   `Plan: arquitectura/funciones/<carpeta>` o
-  `Plan: arquitectura/talento/rondas/<rN-nombre>` (el plan completo ya en `main`;
-  una línea por plan) y marca como hechas tareas de ese plan. Esa solicitud no
+  `Plan: arquitectura/talento/rondas/<rN-nombre>` (el plan completo ya en `main`
+  y que no esté en pausa; una línea por plan) y marca como hechas tareas de ese
+  plan. Esa solicitud no
   cambia ni crea ninguna especificación ni plan, en `tareas.md` solo
   marca tareas, y no toca el candado (su flujo, sus reglas ni `candado.json`):
   cada uno de esos cambios va en su propia solicitud. Lo que una solicitud

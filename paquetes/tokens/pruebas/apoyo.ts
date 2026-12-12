@@ -10,9 +10,7 @@ import { escalasDeRadio, temas } from "../generado/nombres.ts";
 export const PAQUETE = new URL("../", import.meta.url);
 const RESOLVER = new URL("fuente/resolver.json", PAQUETE);
 
-let lector:
-  | Promise<(entrada: { tema: Tema; radio: EscalaDeRadio }) => TokenNormalizedSet>
-  | undefined;
+let lector: Promise<(entrada: Record<string, string>) => TokenNormalizedSet> | undefined;
 
 async function crearLector() {
   const config = defineConfig(
@@ -26,16 +24,18 @@ async function crearLector() {
       req: async (url) => readFile(url, "utf8"),
     },
   );
-  return (entrada: { tema: Tema; radio: EscalaDeRadio }) => resolver.apply(entrada);
+  return (entrada: Record<string, string>) => resolver.apply(entrada);
 }
 
-/** Los tokens con sus alias ya resueltos, para un modo y una escala de radio. */
+/** Los tokens con sus alias ya resueltos, para un modo y una escala de radio. Con `producto`, la variante
+ * de un producto (la letra de Talento): sin él, la de fábrica. */
 export async function tokens(
   tema: Tema = temas[0],
   radio: EscalaDeRadio = escalasDeRadio[0],
+  producto?: string,
 ): Promise<TokenNormalizedSet> {
   lector ??= crearLector();
-  return (await lector)({ tema, radio });
+  return (await lector)({ tema, radio, ...(producto ? { producto } : {}) });
 }
 
 interface Color {

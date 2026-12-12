@@ -8,11 +8,11 @@
 // un código de un solo uso, como lo haría Google.
 import { mkdirSync } from "node:fs";
 import { join } from "node:path";
-import AxeBuilder from "@axe-core/playwright";
 import { rucDePrueba } from "@coddvisor/pais-pe";
 import { texto } from "@coddvisor/textos";
 import { expect, type Page, test } from "@playwright/test";
 import { ORIGEN, PERSONAS } from "./personas.ts";
+import { revisarConAxe, revisarReglasVisuales } from "./revisar.ts";
 
 interface Perfil {
   readonly sub: string;
@@ -65,36 +65,6 @@ async function llenarNegocio(page: Page, razonSocial: string): Promise<string> {
   await page.getByLabel(texto("talento.abrir.direccion")).fill("Calle de Prueba 123");
   await page.getByLabel(texto("talento.abrir.distrito")).fill("San Juan de Lurigancho");
   return ruc;
-}
-
-/**
- * Lo que 04 pide revisar solo (EX-10, EX-17, EX-18): un solo botón ámbar,
- * botones, enlaces y campos de 48 de alto, y nada con sombra en reposo salvo
- * la que va hacia adentro.
- */
-async function revisarReglasVisuales(page: Page, donde: string) {
-  const faltas = await page.evaluate(() => {
-    const salida: string[] = [];
-    const nombre = (e: Element) =>
-      `${e.tagName.toLowerCase()} «${(e.textContent ?? "").trim().slice(0, 30)}»`;
-    const ambar = [...document.querySelectorAll("[class]")].filter((e) =>
-      e.classList.contains("bg-primary"),
-    );
-    if (ambar.length > 1) salida.push(`${ambar.length} botones ámbar`);
-    for (const e of document.querySelectorAll("button, a, input, select")) {
-      const caja = e.getBoundingClientRect();
-      // Lo oculto hasta el foco («Ir al contenido») mide 1 px: no se toca así.
-      if (caja.width <= 1 || caja.height <= 1) continue;
-      if (caja.height < 48) salida.push(`${nombre(e)} mide ${caja.height} de alto`);
-    }
-    for (const e of document.querySelectorAll("body *")) {
-      const sombra = getComputedStyle(e).boxShadow;
-      if (sombra !== "none" && !sombra.includes("inset"))
-        salida.push(`${nombre(e)} tiene sombra: ${sombra}`);
-    }
-    return salida;
-  });
-  expect(faltas, donde).toEqual([]);
 }
 
 /** Lo que toda página dice (RF-TAL-19). */
@@ -221,23 +191,14 @@ test("RF-TAL-19: cada página dice Coddvisor Talento, la línea de servicio priv
 
   const revisar = async (nombre: string) => {
     await revisarReglasVisuales(page, nombre);
+    // Axe en claro y en oscuro, a 375 y a 1280 px. Las capturas, en cada modo, a 375.
+    await revisarConAxe(page, nombre);
     for (const modo of ["light", "dark"] as const) {
       await page.emulateMedia({ colorScheme: modo });
-      // Los colores cambian con su transición: axe mira cuando ya llegaron.
       await page.waitForFunction(() =>
         document.getAnimations().every((a) => a.playState !== "running"),
       );
       await revisarMarco(page);
-      const { violations } = await new AxeBuilder({ page })
-        .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa", "best-practice"])
-        .analyze();
-      expect(
-        violations.map(
-          (v) =>
-            `${v.id}: ${v.nodes.map((n) => `${n.target.join(" ")} ${n.failureSummary}`).join(", ")}`,
-        ),
-        `${nombre}, ${modo}`,
-      ).toEqual([]);
       await capturar(`${nombre}-${modo === "light" ? "claro" : "oscuro"}`);
     }
     // En la web también a 1280 (skill pantalla), en claro.

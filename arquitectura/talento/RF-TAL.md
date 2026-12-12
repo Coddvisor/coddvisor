@@ -37,8 +37,9 @@ aquí, que son los principios 2, 8 y 9.)
 6. A quien busca trabajo nunca se le cobra; paga el negocio. Se
    comprueba: RF-TAL-22, con su prueba todavía por escribir.
 7. Rápido, y sin red no se pierde nada. Un pedido repetido con el mismo
-   número de operación da lo mismo que uno. Se comprueba: RF-TAL-02, 08 y 16.
-   El borrador que se guarda sin red todavía no se comprueba.
+   número de operación da lo mismo que uno. Se comprueba: RF-TAL-02, 08 y 16,
+   y el peso de cada página, RF-TAL-26. El borrador que se guarda sin red
+   todavía no se comprueba.
 8. El primer día no se cuenta fuera de Talento. Todavía no se comprueba:
    llega con el primer día, en R12.
 9. La valoración y los motivos los ven solo la persona y ese negocio. Se
@@ -995,3 +996,28 @@ anotado también son un dato.
   hacerlo.
 - Dado un pedido aceptado por las dos partes, cuando se elige el rol de
   administrar, entonces no se acepta: solo se da por el flujo revisado.
+
+## RF-TAL-26 Cada página baja poco JavaScript
+
+Ola: 5
+
+**La regla.** Talento se abre en el celular de quien busca trabajo, que suele
+ser uno de gama baja con una red lenta (EX-20). Ninguna página que se abre sin
+cuenta baja más JavaScript que el techo, contado sin comprimir y sin caché,
+como en la primera visita: el teléfono lee todos los bytes aunque la red
+lleve menos. Si una página pasa el techo, la prueba dice cuánto pesa y de qué
+archivo. El techo solo baja: hoy es el peso de `main` el 10-dic-2026 más 60
+KiB para las piezas de R12 (902 KiB), y bajar a los 300 KiB de EX-20 es la
+ronda que saca Zod de la web, antes de abrir. Es lo que comprueba el
+principio 7, «Rápido». (Escrito el 12-dic-2026, a aprobar por la fundadora:
+la prueba del peso de R12 no nombraba ningún requerimiento de Talento.)
+
+**De fábrica.** El techo, con la fecha de su medición, escrito junto a su
+prueba. Lo cambia una solicitud revisada, y solo para bajarlo.
+
+**Casos que cubre su prueba:**
+
+- Dado cada página que se abre sin cuenta, cuando se abre sin caché,
+  entonces el JavaScript que baja, sin comprimir, no pasa el techo.
+- Dado 70 KiB de JavaScript de más, como si alguien sumara una librería,
+  cuando se mide la página, entonces pasa el techo y la prueba falla.

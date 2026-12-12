@@ -250,10 +250,24 @@ describe("la memoria de Turbo", () => {
   });
 
   it("un paquete que sube hasta la raíz del repositorio, o lee desde donde se corre, no usa la memoria", () => {
-    const { paqueteDe, sinMemoria, archivosDePaquetes, pruebaPropia } = repositorio();
+    const { paquetes, paqueteDe, sinMemoria, archivosDePaquetes, pruebaPropia } = repositorio();
+    // Una herramienta que se corre a mano (herramientas/ de un paquete, con su propio script, como
+    // `comparar`) no la corre ninguna tarea de Turbo: no hay memoria que se pueda quedar vieja.
+    const aMano = (ruta: string, carpeta: string) => {
+      const scripts = paquetes.find((p) => p.carpeta === carpeta)?.scripts ?? {};
+      const propio = ruta.slice(carpeta.length + 1);
+      return (
+        propio.startsWith("herramientas/") &&
+        Object.entries(scripts).some(
+          ([nombre, orden]) =>
+            !["tipos", "pruebas", "e2e", "construir"].includes(nombre) &&
+            String(orden).includes(propio),
+        )
+      );
+    };
     const sueltos = archivosDePaquetes.flatMap((ruta) => {
       const paquete = paqueteDe(ruta);
-      if (!paquete) return [];
+      if (!paquete || aMano(ruta, paquete)) return [];
       const motivos = [
         lee(ruta, paquete).includes("./") ? "sube hasta la raíz" : "",
         usaElDirectorioDeTrabajo(leer(ruta)) ? "lee desde donde se corre (process.cwd)" : "",

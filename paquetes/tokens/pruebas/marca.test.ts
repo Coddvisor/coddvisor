@@ -4,7 +4,7 @@
 import { readFile } from "node:fs/promises";
 import { assert, describe, it } from "vitest";
 import { temas } from "../generado/nombres.ts";
-import { hex, ids, PAQUETE, tokens } from "./apoyo.ts";
+import { hex, ids, PAQUETE, px, tokens } from "./apoyo.ts";
 
 const MARCA = new URL("../../marca/colores.css", PAQUETE);
 
@@ -57,7 +57,21 @@ const SOLO_EN_LOS_TOKENS = new Set([
   "color.ring", // el anillo de foco: el enlace
   "color.primary-edge", // el borde tostado del botón principal: el ámbar tostado
   "color.card-highlight", // la luz de la tarjeta en oscuro: transparente
+  // La franja de la marca, de izquierda a derecha: siete papeles que apuntan a los valores de la paleta.
+  // La marca la dice como un solo degradado (--franja), no como siete colores con nombre.
+  ...[1, 2, 3, 4, 5, 6, 7].map((n) => `color.brand-stripe-${n}`),
 ]);
+
+/** La franja de la marca, de izquierda a derecha, y el valor de la paleta que cada tono usa. */
+const FRANJA = [
+  "palette.cobalt",
+  "palette.royal-blue",
+  "palette.sky",
+  "palette.sky-light",
+  "palette.amber-light",
+  "palette.amber",
+  "palette.amber-toasted",
+];
 
 /** Las declaraciones de un bloque de colores.css. */
 function declaraciones(bloque: string): Map<string, string> {
@@ -134,6 +148,20 @@ describe("EX-17: los tokens y marca/colores.css dicen lo mismo", () => {
       assert.equal(hex(t, "color.popover-foreground"), hex(t, "color.foreground"));
       assert.equal(hex(t, "color.primary-edge"), hex(t, "palette.amber-toasted"));
     }
+  });
+
+  it("la franja son siete papeles que apuntan a la paleta, en el orden de la marca, y mide 4 px", async () => {
+    for (const tema of temas) {
+      const t = await tokens(tema);
+      FRANJA.forEach((valor, i) => {
+        assert.equal(
+          hex(t, `color.brand-stripe-${i + 1}`),
+          hex(t, valor),
+          `${tema}: tono ${i + 1}`,
+        );
+      });
+    }
+    assert.equal(px(await tokens(), "line.brand-stripe"), 4);
   });
 
   it("las sombras y la luz de la tarjeta, que la marca no tiene, cambian en el modo oscuro", async () => {

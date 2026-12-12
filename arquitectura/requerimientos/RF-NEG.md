@@ -19,11 +19,20 @@ Ola: 0
 escribe al equipo de Coddvisor, y el equipo le da acceso: una invitación a su
 correo, con vigencia, que la base guarda como un alta permitida. Con ella, la
 persona crea su acceso con la cuenta de Google de ese correo, o con ese correo y
-una contraseña (RF-NEG-02), y entra. Al crearlo nace su negocio, y ella queda como dueño
-principal. Quien entra sin invitación no crea nada: la pantalla le dice cómo
-pedir acceso. (Cambio del 11-dic-2026, decisión de la fundadora: antes, un
-negocio se registraba solo, sin que nadie lo diera de alta, entrando con su
-Google.) Desde Coddvisor Talento no cambia: entrar con Google crea solo la
+una contraseña (RF-NEG-02), y entra. Al crearlo nace su negocio, y ella queda
+como dueño principal. Si ya tiene un negocio en Coddvisor Talento, la invitación
+le enciende el sistema a ese mismo negocio, cuando su situación tributaria está
+disponible (RF-PLA-03). Quien ya usa el sistema abre otro negocio con otra
+invitación y su cuenta de siempre. Quien entra sin invitación no crea nada: la pantalla le
+dice cómo pedir acceso. (Cambio del 11-dic-2026, decisión de la fundadora:
+antes, un negocio se registraba solo, sin que nadie lo diera de alta, entrando
+con su Google.) A un negocio nuevo le da el acceso solo quien administra el
+equipo de Coddvisor, con su segundo paso, y queda anotado quién invitó y cuándo.
+A su gente la invita el dueño (RF-NEG-05). El acceso al sistema es del negocio,
+no de la cuenta: un negocio que nació en Talento no entra al sistema, ni su
+dueño ni sus integrantes, hasta que el equipo se lo dé. (Cambio del 12-dic-2026:
+antes, la regla no decía quién del equipo, ni qué pasa con un negocio de
+Talento o con quien abre un segundo negocio.) Desde Coddvisor Talento no cambia: entrar con Google crea solo la
 cuenta, sin invitación, y el negocio nace al publicar su primer aviso
 (RF-TAL-02); si Google no responde, se dice en palabras del dueño y se deja
 reintentar, sin correo y contraseña. (Cambio del 6-dic-2026.)
@@ -40,6 +49,18 @@ reintentar, sin correo y contraseña. (Cambio del 6-dic-2026.)
   una contraseña, entonces nace su negocio y ella queda como dueño principal.
 - Dado que la invitación venció o ya se usó, cuando la abre, entonces no crea
   nada y la pantalla le dice que pida otra.
+- Dado alguien del equipo de Coddvisor que no lo administra, o que no dio su
+  segundo paso, cuando intenta dar acceso a un negocio nuevo, entonces no puede.
+- Dado que se dio un acceso, entonces queda anotado quién lo dio y cuándo.
+- Dado un dueño que ya publica avisos en Coddvisor Talento y a quien nadie
+  invitó al sistema, cuando él o su encargado entran al sistema, entonces no
+  ven ningún negocio y la pantalla les dice cómo pedir acceso.
+- Dado un dueño con un negocio en Talento cuya situación tributaria está
+  disponible, cuando usa su invitación, entonces ese mismo negocio tiene el
+  sistema y no nace otro. Si no está disponible, entonces el equipo lo lee al
+  invitarlo y no sale ninguna invitación.
+- Dado un dueño que ya usa el sistema, cuando usa una segunda invitación con su
+  cuenta, entonces tiene dos negocios, y ninguno ve los datos del otro.
 - Dado que una persona entra con su Google desde Coddvisor Talento, entonces
   nace solo su cuenta, sin negocio y sin invitación.
 - Dado que Google no responde, cuando esa persona intenta entrar desde el
@@ -52,18 +73,37 @@ reintentar, sin correo y contraseña. (Cambio del 6-dic-2026.)
 Ola: 0
 
 **La regla.** Quien no entra con Google entra con correo y contraseña. Si es
-dueño, además confirma con un segundo paso: un código que le llega al correo.
+dueño, además confirma con un segundo paso, un código que le llega al correo, la
+primera vez que entra desde cada computadora o celular, y otra vez cuando pasan
+30 días. Quien creó su acceso con Google puede crear después una contraseña, con
+un código que le llega al correo. (Cambio del 12-dic-2026: antes, el dueño
+confirmaba con el código en cada entrada, y la regla no decía qué pasa con quien
+entró con Google. La sesión del dueño se cierra sola (RF-NEG-13), y pedirlo
+siempre era un correo y un paso más cada mañana.)
 
-**De fábrica.** Nada: es igual en toda tienda.
+**De fábrica.** Nada: es igual en toda tienda. Los 30 días son un dato de
+Coddvisor.
 
 **Casos que cubre su prueba:**
 
 - Dado que el dueño elige una contraseña que aparece en listas de contraseñas
   robadas, entonces el sistema la rechaza y le explica por qué.
-- Dado un dueño que puso bien su contraseña, entonces recibe en su correo un
-  código de 6 dígitos que vence a los 10 minutos, y sin ese código no entra.
+- Dado un dueño que puso bien su contraseña en una computadora donde nunca
+  entró, entonces recibe en su correo un código de 6 dígitos que vence a los 10
+  minutos, y sin ese código no entra.
+- Dado ese dueño en la misma computadora, cuando vuelve a entrar al día
+  siguiente, entonces entra solo con su contraseña. Cuando pasaron más de 30
+  días desde el último código, entonces se le pide otro.
 - Dado un código ya usado o vencido, cuando se ingresa, entonces no abre la
   sesión.
+- Dado alguien que prueba códigos al azar, cuando llega al tope de intentos,
+  entonces ese código deja de valer. Cuando pide demasiados códigos para un
+  correo, entonces no sale otro hasta que pase la espera.
+- Dado alguien que prueba contraseñas con el correo de un dueño desde otra
+  computadora, entonces ese dueño sigue entrando desde la suya.
+- Dado una persona que creó su acceso con Google, cuando Google no responde y
+  pide una contraseña, entonces le llega un código a su correo, elige su
+  contraseña y entra.
 
 ## RF-NEG-03 Nacer con empresa, sede y caja
 
@@ -360,3 +400,66 @@ del equipo; esos números los cambia un administrador del repositorio.
   rechaza; pasadas las 24 horas, se acepta como pedido nuevo.
 - Dado un pedido para una persona sin cuenta, cuando se envía, entonces no se
   acepta y se indica la invitación por enlace.
+
+## RF-NEG-13 Cuánto dura la sesión
+
+Ola: 0 y 1
+
+**La regla.** La sesión no se cierra mientras se usa. Se cierra sola cuando nadie
+la usa por un rato, y cada uso empieza la cuenta otra vez. Cuenta como uso lo que
+hace la persona, no lo que la pantalla actualiza sola. Hay además un tope total,
+para que una sesión robada no viva para siempre: cuando llega, espera a que la
+persona haga una pausa de 15 minutos, y nunca pasa de un día más. Los tiempos
+dependen del rol, porque el dueño ve y cambia más que un vendedor, y la
+computadora del local la usa toda la tienda. El dueño cambia el tiempo sin uso de
+cada rol de su negocio, de una lista corta. A quien trabaja en dos negocios le
+valen los tiempos más cortos de los dos, porque una misma sesión abre ambos. Al
+volver a entrar, la persona sigue donde estaba y no pierde lo que escribió. Si la
+computadora la usa otra persona, no ve nada de eso. Sin internet, la sesión no se
+cierra: espera a que vuelva la red, y nunca borra algo que falta subir
+(RNF-DIS-01). En la app del celular se sigue vendiendo; en la web, que sin red no
+guarda nada, la pantalla se tapa al vencer el tiempo. Los tiempos como datos son de la ola 0, y la pantalla del dueño, de
+la ola 1 (RF-REG-01). (Requerimiento nuevo del 12-dic-2026, a pedido de DR.)
+
+**De fábrica.** Dueño, encargado y contador: se cierra tras 12 horas sin uso, con
+un tope de 24 horas. Vendedor o cajero: tras 7 días sin uso, con un tope de 30
+días. Es
+también lo más largo que se puede poner: el dueño solo lo acorta. Dueño, encargado
+y contador: 15 minutos, 30 minutos, 1 hora, 4 horas o 12 horas. Vendedor o
+cajero: 1 hora, 1 día o 7 días.
+
+**Casos que cubre su prueba:**
+
+- Dado un dueño que dejó abierta la computadora del local al cerrar, cuando nadie
+  la usó en 12 horas, entonces la sesión se cerró y para seguir hay que entrar
+  otra vez.
+- Dado un dueño que sale a atender y vuelve a las 2 horas, entonces sigue adentro
+  y sus 12 horas empiezan otra vez.
+- Dado un dueño que no toca nada mientras la pantalla se actualiza sola, entonces
+  eso no cuenta como uso.
+- Dado un dueño que llega a las 24 horas mientras trabaja, entonces no se le
+  interrumpe. Cuando deja de usarla 15 minutos, entonces se cierra. Cuando pasó un
+  día más sin hacer una pausa, entonces se cierra igual.
+- Dado un vendedor que entró el lunes, cuando vuelve el martes, entonces sigue
+  adentro.
+- Dado un dueño que baja a 1 hora el tiempo sin uso de un rol, entonces rige para
+  las sesiones de su negocio, también las que ya están abiertas, y las de otro
+  negocio no cambian.
+- Dado un pedido con un tiempo que no está en la lista, o mayor que el máximo de
+  Coddvisor, entonces no se guarda y la base lo impide.
+- Dado una persona que es vendedora en un negocio y dueña de otro, cuando entra a
+  atender en el primero y pasan 12 horas sin uso, entonces su sesión se cerró.
+- Dado un encargado, un vendedor o un contador, cuando intenta cambiar los
+  tiempos, entonces no puede.
+- Dado una persona que dejó un formulario a medias y cuya sesión se cerró, cuando
+  vuelve a entrar en esa computadora, entonces está en la misma pantalla con lo
+  que escribió.
+- Dado un dueño que dejó un gasto a medias y cuya sesión se cerró sola, cuando
+  su ayudante entra en esa misma computadora, entonces no ve el gasto ni la
+  pantalla del dueño.
+- Dado un dueño que vende desde la app de su celular sin señal, cuando pasan 12
+  horas sin una venta, entonces sigue adentro y puede vender. La sesión se revisa
+  cuando vuelve la red.
+- Dado un dueño en la web sin internet, cuando vence su tiempo sin uso, entonces
+  la pantalla se tapa, no se borra nada y la sesión se revisa cuando vuelve la
+  red.
