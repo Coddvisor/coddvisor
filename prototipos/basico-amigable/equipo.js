@@ -24,7 +24,9 @@
   /** El busto de una persona, redondo: el de siempre o el feliz. */
   function persona(id, { feliz = false, clase = '' } = {}) {
     const p = PERSONAS[id];
-    return `<img class="persona persona--${id} ${clase}" src="${IMAGEN[feliz ? `${id}-feliz` : id]}" alt="${p.nombre}" draggable="false">`;
+    // Otra maqueta que usa este archivo dice dónde están las imágenes (RUTA_PERSONAJES); empaquetada, ya van adentro
+    const src = IMAGEN[feliz ? `${id}-feliz` : id];
+    return `<img class="persona persona--${id} ${clase}" src="${src.startsWith('data:') ? src : (window.RUTA_PERSONAJES || '') + src}" alt="${p.nombre}" draggable="false">`;
   }
 
   window.EQUIPO = { persona, PERSONAS };

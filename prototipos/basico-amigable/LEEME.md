@@ -112,7 +112,7 @@ node prototipos/basico/empaquetar.mjs personajes.html prototipos/basico-amigable
 
 ## Sus archivos
 
-Son propios `equipo.js` (pone los bustos del equipo), `personajes/` (la biblioteca de personajes V1), `personajes.html` (la hoja), `estilo.css` (el aspecto de base), `propuestas.css` (lo que suma «Original amigable» y sus cuatro variantes) y `tema.js` (el color de cada
+Son propios `ilustraciones.js` (las ilustraciones de cada sección, que también usa la maqueta madre amigable, `../erp-amigable/`), `equipo.js` (pone los bustos del equipo; otra maqueta dice con `RUTA_PERSONAJES` dónde están sus imágenes), `personajes/` (la biblioteca de personajes V1), `personajes.html` (la hoja), `estilo.css` (el aspecto de base), `propuestas.css` (lo que suma «Original amigable» y sus cuatro variantes) y `tema.js` (el color de cada
 ícono, las ilustraciones, el gato guía, la nota, los primeros pasos, el resumen del
 cierre, los sonidos, los íconos de dos tonos y el selector). No cambia ningún dato ni ninguna regla.
 

@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="es-PE" data-tema="claro">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title>Coddvisor | Maqueta madre amigable</title>
+  <script>window.RUTA_MARCA = window.RUTA_MARCA || '../../marca/';</script>
+  <link rel="icon" href="../../marca/logo/favicon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&display=swap">
+  <link rel="stylesheet" href="../../marca/colores.css">
+  <link rel="stylesheet" href="../../paquetes/tokens/generado/variables.css">
+  <link rel="stylesheet" href="../erp/estilo.css">
+  <!-- Lo único propio de esta maqueta: el aspecto amigable -->
+  <link rel="stylesheet" href="amigable.css">
+</head>
+<body>
+  <header class="prueba" aria-label="Controles de la maqueta">
+    <span class="prueba__marca"><img class="logo-claro" src="../../marca/logo/coddvisor-isotipo.svg" alt=""><img class="logo-oscuro" src="../../marca/logo/coddvisor-isotipo-fondo-oscuro.svg" alt="">Maqueta</span>
+    <span class="prueba__texto">Datos de ejemplo. Lo que cambie se guarda solo en este navegador.</span>
+    <span class="prueba__acciones">
+      <button class="btn btn-2" data-accion="menu-pantallas" aria-haspopup="menu">Pantallas</button>
+      <span class="segmento" role="group" aria-label="Ver como">
+        <button data-accion="ver-compu" aria-pressed="true">Computadora</button>
+        <button data-accion="ver-celular" aria-pressed="false">Celular</button>
+      </span>
+      <button class="btn-ico" data-accion="tema" aria-label="Cambiar a modo oscuro"></button>
+      <button class="btn btn-2" data-accion="reiniciar"><span class="prueba__largo">Empezar de cero</span><span class="prueba__corto">Reiniciar</span></button>
+    </span>
+  </header>
+  <div id="escenario">
+    <div id="marco">
+      <div id="app"></div>
+      <div id="capas"></div>
+    </div>
+  </div>
+  <script src="../erp/datos.js"></script>
+  <script src="../erp/iconos.js"></script>
+  <script src="../erp/nucleo.js"></script>
+  <!-- El aspecto amigable: las ilustraciones y el equipo, compartidos con la maqueta amigable del Básico sin RUC -->
+  <script src="../basico-amigable/ilustraciones.js"></script>
+  <script>window.RUTA_PERSONAJES = '../basico-amigable/';</script>
+  <script src="../basico-amigable/equipo.js"></script>
+  <script src="tema.js"></script>
+  <script src="../erp/entrar.js"></script>
+  <script src="../erp/inicio.js"></script>
+  <script src="../erp/ventas.js"></script>
+  <script src="../erp/pdv.js"></script>
+  <script src="../erp/compras.js"></script>
+  <script src="../erp/productos.js"></script>
+  <script src="../erp/alta.js"></script>
+  <script src="../erp/equipo.js"></script>
+  <script src="../erp/clientes.js"></script>
+  <script src="../erp/dinero.js"></script>
+  <script src="../erp/reportes.js"></script>
+  <script src="../erp/ajustes.js"></script>
+  <script src="../erp/emitir.js"></script>
+  <script src="../erp/tienda.js"></script>
+  <script src="../erp/etiquetas.js"></script>
+  <script src="../erp/canales.js"></script>
+  <script src="../erp/gestion.js"></script>
+  <script src="../erp/gastos.js"></script>
+  <script src="../erp/reclamos.js"></script>
+  <script src="../erp/personal.js"></script>
+  <script src="../erp/trabajadores.js"></script>
+  <script src="../erp/asistencia.js"></script>
+  <script src="../erp/planilla.js"></script>
+  <script src="../erp/informes.js"></script>
+  <script src="../erp/control.js"></script>
+  <script src="../erp/personalizar.js"></script>
+  <script src="../erp/automatizar.js"></script>
+  <script src="../erp/fidelidad.js"></script>
+  <script src="../erp/bancos.js"></script>
+  <script src="../erp/contratos.js"></script>
+  <script src="../erp/ayuda-pantallas.js"></script>
+  <script>C.arrancar();</script>
+</body>
+</html>

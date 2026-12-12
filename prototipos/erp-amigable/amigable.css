@@ -1,0 +1,191 @@
+/* Coddvisor, maqueta madre amigable: lo que cambia del aspecto.
+   Las mismas pantallas, datos y reglas que prototipos/erp/ (se cargan de ahí);
+   este archivo va después de ../erp/estilo.css y suma lo amigable de
+   prototipos/basico-amigable/: el color de cada sección como acento (en el
+   ícono del menú, en lo elegido y junto al título), una ilustración plana por
+   sección, la persona del equipo que guía cada pantalla con su nota, los
+   íconos de dos tonos y una entrada suave. Los colores salen de la paleta de
+   Coddvisor (paquetes/tokens) y de marca/colores.css; aquí no se escribe
+   ninguno. tema.js pone en <html> data-propuesta (el diseño elegido) y
+   data-seccion (el color de la pantalla que se ve). */
+
+:root {
+  /* Una pareja por sección: el fondo de la baldosa y el color del ícono (como en la maqueta amigable del Básico) */
+  --ambar-fondo: color-mix(in srgb, var(--palette-amber-light) 40%, var(--palette-white));
+  --ambar-tinta: var(--palette-amber-toasted);
+  --verde-fondo: var(--palette-green-100);
+  --verde-tinta: var(--palette-green-800);
+  --azul-fondo: var(--palette-night-50);
+  --azul-tinta: var(--palette-royal-blue);
+  --celeste-fondo: var(--palette-ice);
+  --celeste-tinta: var(--palette-sky-deep);
+  --rojo-fondo: var(--palette-red-50);
+  --rojo-tinta: var(--palette-red-600);
+  --amarillo-fondo: var(--palette-yellow-100);
+  --amarillo-tinta: var(--palette-yellow-900);
+  --cobalto-fondo: var(--palette-night-50);
+  --cobalto-tinta: var(--palette-cobalt);
+}
+[data-tema="oscuro"] {
+  --ambar-fondo: color-mix(in srgb, var(--palette-amber) 14%, var(--palette-night-900));
+  --ambar-tinta: var(--palette-amber);
+  --verde-fondo: var(--palette-green-950);
+  --verde-tinta: var(--palette-green-300);
+  --azul-fondo: var(--palette-night-800);
+  --azul-tinta: var(--palette-night-300);
+  --celeste-fondo: color-mix(in srgb, var(--palette-sky) 14%, var(--palette-night-900));
+  --celeste-tinta: var(--palette-sky);
+  --rojo-fondo: var(--palette-red-950);
+  --rojo-tinta: var(--palette-red-200);
+  --amarillo-fondo: var(--palette-yellow-950);
+  --amarillo-tinta: var(--palette-yellow-200);
+  --cobalto-fondo: var(--palette-night-800);
+  --cobalto-tinta: var(--palette-night-50);
+}
+
+/* Cada pieza lleva el color de su sección (tema.js le pone data-color) */
+[data-color="ambar"] { --t-fondo: var(--ambar-fondo); --t-tinta: var(--ambar-tinta); }
+[data-color="verde"] { --t-fondo: var(--verde-fondo); --t-tinta: var(--verde-tinta); }
+[data-color="azul"] { --t-fondo: var(--azul-fondo); --t-tinta: var(--azul-tinta); }
+[data-color="celeste"] { --t-fondo: var(--celeste-fondo); --t-tinta: var(--celeste-tinta); }
+[data-color="rojo"] { --t-fondo: var(--rojo-fondo); --t-tinta: var(--rojo-tinta); }
+[data-color="amarillo"] { --t-fondo: var(--amarillo-fondo); --t-tinta: var(--amarillo-tinta); }
+[data-color="cobalto"] { --t-fondo: var(--cobalto-fondo); --t-tinta: var(--cobalto-tinta); }
+html[data-seccion] { --sec-fondo: var(--t-fondo); --sec-tinta: var(--t-tinta); }
+
+/* Íconos de dos tonos: la forma principal lleva un relleno suave del mismo color */
+.ic .t { fill: currentColor; fill-opacity: 0.16; stroke: none; }
+
+/* ---------- El menú: el ícono de cada fila sobre el color suave de su sección ---------- */
+.nav a[data-color] > .ic, .nav button.nav-grupo[data-color] > .ic:first-child {
+  box-sizing: content-box; padding: 5px; margin: -5px 0; border-radius: 9px;
+  background: var(--t-fondo); color: var(--t-tinta);
+}
+.nav .sub a[data-color] > .ic { background: none; padding: 0; margin: 0; color: var(--t-tinta); }
+.nav a[data-color][aria-current="page"] { background: var(--t-fondo); color: var(--tinta); box-shadow: none; }
+.nav a[data-color][aria-current="page"] > .ic { background: var(--tarjeta); }
+.nav .sub a[data-color][aria-current="page"] > .ic { background: none; }
+.nav button.nav-grupo.dentro { color: var(--tinta); }
+
+/* La franja de la marca arriba del menú, como en la web: el gato naranja y «coddvisor» en blanco sobre cobalto */
+.lateral__marca { display: flex; align-items: center; margin: calc(var(--s-4) * -1) calc(var(--s-4) * -1) var(--s-3); padding: var(--s-5) var(--s-5); background: var(--palette-cobalt); border-bottom: 1px solid var(--palette-night-750); }
+.lateral__marca img { height: 24px; width: auto; display: block; }
+
+/* ---------- Junto al título: la ilustración de la sección ---------- */
+.enc h1 { display: flex; align-items: center; gap: var(--s-4); }
+.seccion-ico { display: inline-flex; flex: none; width: 4.5rem; height: 4.5rem; color: var(--t-tinta); }
+.seccion-ico .ilustra { width: 100%; height: 100%; }
+.seccion-ico--chica { width: 2.75rem; height: 2.75rem; border-radius: 14px; background: var(--t-fondo); align-items: center; justify-content: center; }
+.seccion-ico--chica .ic { width: 24px; height: 24px; }
+.vacio > .ilustra { width: 8rem; height: 8rem; }
+
+/* ---------- La nota: qué es la pantalla y cómo se usa, con quien la guía ---------- */
+.nota {
+  display: flex; align-items: flex-start; gap: var(--s-3); margin: 0 0 var(--s-5);
+  padding: var(--s-4); background: var(--tarjeta); border: 1px solid var(--borde);
+  border-radius: var(--r-card); box-shadow: inset 3px 0 0 var(--palette-sky), var(--sombra-hover);
+  animation: am-aparece var(--m-panel) var(--ease);
+}
+.nota--sale { opacity: 0; transform: translateY(-6px); transition: opacity var(--m-cerrar) var(--ease), transform var(--m-cerrar) var(--ease); }
+.nota__gato { width: 4rem; height: 4rem; flex: none; }
+.nota__cuerpo { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: var(--s-1); }
+.nota__cuerpo strong { font-weight: 600; }
+.nota__cuerpo p { margin: 0; font-size: var(--t-small); color: var(--texto-2); }
+.nota__pie { display: flex; align-items: center; gap: var(--s-3); flex-wrap: wrap; margin-top: var(--s-1); }
+.nota__pie .nota__pasos { flex: 1; min-width: 12rem; }
+.nota__pie .nota__pasos[open] { flex-basis: 100%; }
+.nota__pasos summary { white-space: nowrap; cursor: pointer; font-size: var(--t-small); font-weight: 500; color: var(--enlace); width: fit-content; list-style: none; display: inline-flex; align-items: center; gap: var(--s-1); min-height: 32px; }
+.nota__pasos summary::-webkit-details-marker { display: none; }
+.nota__pasos summary::after { content: "›"; display: inline-block; transition: transform var(--m-slide) var(--ease); }
+.nota__pasos[open] summary::after { transform: rotate(90deg); }
+.nota__pasos ol { margin: var(--s-2) 0 0; padding: 0; list-style: none; counter-reset: paso; display: flex; flex-direction: column; gap: var(--s-2); }
+.nota__pasos li { counter-increment: paso; display: flex; gap: var(--s-2); align-items: baseline; font-size: var(--t-small); }
+.nota__pasos li::before { content: counter(paso); flex: none; display: inline-flex; align-items: center; justify-content: center; width: 20px; height: 20px; border-radius: 999px; background: var(--superficie); color: var(--tinta); font-size: var(--t-label); font-weight: 500; }
+.nota__video { font-size: var(--t-small); }
+.nota__cerrar { flex: none; margin-left: auto; min-height: 36px; padding: 0 var(--s-3); border: 1px solid var(--borde); border-radius: var(--r-control); background: var(--tarjeta); color: var(--tinta); font: inherit; font-size: var(--t-small); font-weight: 500; cursor: pointer; }
+.nota__cerrar:hover { background: var(--fila-hover); }
+
+/* ---------- Primeros pasos, en Inicio ---------- */
+.am-pasos { display: flex; flex-direction: column; gap: var(--s-4); margin: 0 0 var(--s-5); padding: var(--s-5); background: var(--tarjeta); border: 1px solid var(--borde); border-radius: var(--r-card); }
+.am-pasos__cabeza { display: flex; align-items: flex-start; justify-content: space-between; gap: var(--s-3); }
+.am-pasos__cabeza h2 { margin: 0; font-size: var(--t-card); }
+.am-pasos__cabeza p { margin: 2px 0 0; font-size: var(--t-small); color: var(--texto-2); }
+.am-pasos__barra { display: grid; grid-template-columns: repeat(5, 1fr); gap: var(--s-1); }
+.am-pasos__barra span { height: 6px; border-radius: 999px; background: var(--superficie); overflow: hidden; position: relative; }
+.am-pasos__barra span.hecho::after { content: ""; position: absolute; inset: 0; background: var(--verde-tinta); transform-origin: left; animation: am-llena var(--m-slide) var(--ease); }
+.am-pasos__lista { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
+.am-pasos__lista li { display: flex; align-items: center; gap: var(--s-3); min-height: 48px; padding: var(--s-2) 0; border-top: 1px solid var(--borde); }
+.am-pasos__lista li:first-child { border-top: 0; }
+.am-pasos__lista li.sigue { background: var(--superficie); border-radius: var(--r-control); padding-inline: var(--s-2); border-top-color: transparent; }
+.am-pasos__lista li.sigue + li { border-top-color: transparent; }
+.am-pasos__lista li.hecho .am-pasos__texto { color: var(--texto-2); }
+.am-pasos__lista .btn { margin-left: auto; }
+.am-pasos__marca { flex: none; display: inline-flex; align-items: center; justify-content: center; width: 24px; height: 24px; border-radius: 999px; border: 1px solid var(--borde-control); font-size: var(--t-label); color: var(--texto-2); }
+.am-pasos__lista li.sigue .am-pasos__marca { border-color: var(--tinta); color: var(--tinta); }
+.am-pasos__lista li.hecho .am-pasos__marca { background: var(--verde-tinta); border-color: var(--verde-tinta); color: var(--tarjeta); }
+.am-pasos__texto { font-weight: 500; }
+.am-pasos__gato { flex: none; width: 24px; height: 24px; }
+
+/* ---------- El equipo guía: la persona de la pantalla y su cara feliz ---------- */
+.guia { position: relative; display: block; width: 100%; height: 100%; }
+.guia .persona { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; transition: opacity var(--m-in) var(--ease); }
+.guia .persona--feliz { opacity: 0; }
+.guia--feliz .persona--feliz { opacity: 1; }
+.guia--feliz .persona:not(.persona--feliz) { opacity: 0; }
+.guia--feliz { animation: am-brinca 480ms var(--ease) 2; }
+/* Se mecen como respirando, cada uno a su ritmo, y asoman al abrirse la nota. Al pasar el puntero no se inclinan */
+.guia .persona { transform-origin: 50% 100%; animation: am-respira 4.2s ease-in-out infinite; user-select: none; }
+.persona--felipe { animation-delay: -0.8s !important; }
+.persona--diego { animation-delay: -1.9s !important; }
+.persona--fernanda { animation-delay: -2.7s !important; }
+.nota .guia { animation: am-asoma 420ms var(--ease) both; }
+.nota .guia.guia--feliz { animation: am-brinca 480ms var(--ease) 2; }
+
+/* ---------- Movimientos: pocos, cortos y con una sola curva ---------- */
+.contenido[data-entrada] .pagina > * { animation: am-aparece var(--m-panel) var(--ease) backwards; }
+.contenido[data-entrada] .pagina > *:nth-child(2) { animation-delay: 30ms; }
+.contenido[data-entrada] .pagina > *:nth-child(3) { animation-delay: 60ms; }
+.contenido[data-entrada] .pagina > *:nth-child(n+4) { animation-delay: 90ms; }
+@keyframes am-aparece { from { opacity: 0; transform: translateY(6px); } }
+@keyframes am-llena { from { transform: scaleX(0); } }
+@keyframes am-brinca { 45% { transform: translateY(-10%); } }
+@keyframes am-respira { 0%, 100% { transform: translateY(0) rotate(0deg); } 50% { transform: translateY(-2%) rotate(-1.5deg); } }
+@keyframes am-asoma { from { transform: translateY(18%) scale(0.85); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) {
+  .contenido[data-entrada] .pagina > *, .nota, .guia--feliz, .guia .persona, .nota .guia, .am-pasos__barra span.hecho::after { animation: none; }
+}
+
+/* ---------- El selector de diseño, en la franja de la maqueta ---------- */
+.prueba__diseno { display: inline-flex; align-items: center; gap: var(--s-2); font-size: var(--t-small); }
+.prueba__diseno select { min-height: 36px; border-radius: var(--r-control); border: 1px solid var(--borde); background: var(--tarjeta); color: var(--tinta); font: inherit; padding: 0 var(--s-2); }
+
+/* ==========================================================================
+   Los cuatro diseños (los de la maqueta amigable del Básico), en el modo claro
+   ========================================================================== */
+/* Claro: blanco y limpio */
+[data-tema="claro"][data-propuesta^="o"] .contenido, [data-tema="claro"][data-propuesta^="o"] .lateral { background: var(--palette-white); }
+/* Hielo: el fondo pasa del hielo al blanco y las tarjetas flotan con una sombra azul muy suave */
+[data-tema="claro"][data-propuesta="oh"] .contenido { background: linear-gradient(var(--palette-ice), var(--palette-white) 32rem) local; }
+[data-tema="claro"][data-propuesta="oh"] .lateral { background: var(--palette-ice); border-right: 0; }
+[data-tema="claro"][data-propuesta="oh"] .tarjeta, [data-tema="claro"][data-propuesta="oh"] .tarjeta-plana,
+[data-tema="claro"][data-propuesta="oh"] .am-pasos, [data-tema="claro"][data-propuesta="oh"] .nota { border-color: transparent; box-shadow: 0 10px 28px -18px color-mix(in srgb, var(--palette-sky-deep) 55%, transparent); }
+/* Cálido: fondo de ámbar muy claro y el título en una tarjeta de bienvenida */
+[data-tema="claro"][data-propuesta="oc"] .contenido { background: color-mix(in srgb, var(--palette-amber-light) 16%, var(--palette-white)); }
+[data-tema="claro"][data-propuesta="oc"] .pagina > .enc:first-child { padding: var(--s-4) var(--s-5); background: var(--palette-white); border: 1px solid color-mix(in srgb, var(--palette-amber) 30%, var(--palette-white)); border-radius: var(--r-card); }
+[data-tema="claro"][data-propuesta="oc"] .tarjeta, [data-tema="claro"][data-propuesta="oc"] .tarjeta-plana,
+[data-tema="claro"][data-propuesta="oc"] .am-pasos, [data-tema="claro"][data-propuesta="oc"] .nota { border-color: color-mix(in srgb, var(--palette-amber) 22%, var(--palette-white)); }
+/* Sección suave: el título en una franja del color suave de su sección, con una curva */
+[data-tema="claro"][data-propuesta="os"] .pagina > .enc:first-child { padding: var(--s-5); border-radius: var(--r-card) var(--r-card) var(--r-card) var(--s-7); background: var(--sec-fondo); }
+[data-tema="claro"][data-propuesta="os"] .seccion-ico .ilustra circle:first-child { fill: var(--palette-white); }
+
+/* ---------- Celular: al final, para que gane sobre lo de arriba ---------- */
+@container app (max-width: 699px) {
+  .seccion-ico { width: 3.5rem; height: 3.5rem; }
+  .vacio > .ilustra { width: 6.5rem; height: 6.5rem; }
+  .nota { padding: var(--s-3); }
+  .nota__gato { width: 3.25rem; height: 3.25rem; }
+  .nota__pie .nota__pasos { min-width: 0; }
+  .am-pasos { padding: var(--s-4); }
+  .am-pasos__texto { flex: 1; min-width: 0; font-size: var(--t-small); }
+  .pestanas-celular [data-color][aria-current] .ic { color: var(--t-tinta); }
+}
