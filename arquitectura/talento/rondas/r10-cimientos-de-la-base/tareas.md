@@ -120,8 +120,9 @@ solicitud, como hizo R9 con su solicitud 1.
 
 - [ ] T22 La regla BD-08 en el revisor, y BD-08 acepta `_desde` y `_hasta` en
   el instante que abre o cierra un periodo. Necesita: T19. Cumple: BD-08.
-  Hecho cuando: la prueba pasa y la base lista exactamente las 18 columnas.
-- [ ] T23 Los 18 nombres cambian (`-- contraer:`), y cada función que los usa
+  Hecho cuando: la prueba pasa y la base lista exactamente las 31 columnas
+  (las 18 de la decisión 11 y las 13 de su cambio del 12-dic-2026).
+- [ ] T23 Los 31 nombres cambian (`-- contraer:`), y cada función que los usa
   se reemplaza en la misma migración; cambian también el código y las
   pruebas que los nombran (ordenar). Necesita: T22. Cumple: BD-08. Hecho
   cuando: el revisor no da faltas y la suite pasa.
