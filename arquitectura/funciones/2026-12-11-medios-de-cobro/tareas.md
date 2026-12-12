@@ -17,10 +17,10 @@ como pendiente, y la tarea que la cumple le quita la marca.
   `../../bases/05-modulos.md` y el paquete `modulos/tesoreria` vacío. Cumple:
   RF-CAJ-01. Hecho cuando: la página dice sus tablas, su puerta y de quién
   depende, y la prueba de fronteras pasa. (hecha por DN, 2026-12-12)
-- [ ] T2 `nombreComparable` y las reglas del medio que siempre está: «yape»,
+- [x] T2 `nombreComparable` y las reglas del medio que siempre está: «yape»,
   «Yápe» y «Y ape» son el mismo nombre; «Contado», que era el efectivo, sigue
   sin apagarse, eliminarse ni moverse. Necesita: T1. Cumple: RF-CAJ-01. Hecho
-  cuando: sus pruebas fallaron primero y pasan.
+  cuando: sus pruebas fallaron primero y pasan. (hecha por DN, 2026-12-12)
 - [ ] T3 `mediosAlCobrar`, `esperadoEnCaja` y `resumenPorMedio` sobre fotos de
   cobros, con Dinero exacto: Yape en una cuenta no suma, «Vales» suma S/ 30,
   Plin apagado sigue en el cierre con S/ 30, renombrar o mover no cambia un
