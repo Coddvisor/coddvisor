@@ -29,11 +29,11 @@ como pendiente, y la tarea que la cumple le quita la marca.
 
 ## Entrega 1, solicitud 2: la base
 
-- [ ] T4 Las pruebas del esquema de tesorería, pendientes: un plan sin un medio
+- [x] T4 Las pruebas del esquema de tesorería, pendientes: un plan sin un medio
   que dé vuelto y caiga en la caja no se guarda, dos medios no se llaman igual,
   el efectivo no se apaga ni se mueve, la aplicación no escribe los medios y un
   negocio no ve los de otro. Necesita: T3. Cumple: RF-CAJ-01, RNF-CFG-01. Hecho
-  cuando: corren y quedan pendientes.
+  cuando: corren y quedan pendientes. (hecha por DN, 2026-12-12)
 - [ ] T5 La migración de tesorería: el esquema, el rol
   `coddvisor_puertas_tesoreria` con el reemplazo de `nucleo.rol_de_puertas`, las
   cinco tablas, el nombre comparable en SQL y el permiso
