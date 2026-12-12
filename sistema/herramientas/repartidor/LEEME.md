@@ -227,6 +227,10 @@ enlace a la comunidad que circula por WhatsApp) dejan sin `/api` a todos los
 negocios hasta la medianoche UTC, las 7 p. m. en Lima: Cloudflare responde su
 error 1027 (developers.cloudflare.com/workers/platform/limits/). Esto ya podía
 pasar con `/api`; la comunidad lo vuelve público y fácil de disparar sin querer.
+Desde el 11-dic-2026, `/api` del panel ya no llega a la función
+(`arquitectura/propuestas/retirar-la-entrada-vieja.md`): donde esta guía dice
+que el tope deja «sin `/api` a los negocios», hoy deja sin la comunidad y sin la
+raíz del panel, que corren el Worker.
 Solo actúan antes del Worker una regla del WAF de Cloudflare (el plan gratuito
 trae una) o el plan de pago, que no corta: cobra lo que pase de 10 millones al
 mes. Lo decide usted («Lo que decide usted», abajo).
@@ -235,8 +239,9 @@ mes. Lo decide usted («Lo que decide usted», abajo).
 regla de límite de velocidad del WAF: el plan gratuito trae **una** regla, que
 cuenta por IP en 10 segundos y bloquea 10 segundos, y puede mirar el camino
 (developers.cloudflare.com/waf/rate-limiting-rules/, leída el 27-nov-2026). Se
-haría una sola, para `/api/entrar/` y `/api/abrir/`, en **Security → WAF → Rate
-limiting rules**, y se quitarían los dos frenos del código en el mismo cambio.
+haría una sola, para la búsqueda de la comunidad, en **Security → WAF → Rate
+limiting rules**, y se quitarían los frenos del código en el mismo cambio. (Hasta
+el 11-dic-2026 habría sido para `/api/entrar/` y `/api/abrir/`.)
 Esa regla vive en el panel, no en el repositorio: por eso no es la primera opción.
 
 ## Lo que hace el fundador
@@ -847,8 +852,9 @@ hasta 6 veces y la memoria hasta 3, y deja su veredicto en el resumen de la
 corrida: con la comunidad, tarda hasta 200 segundos más. Nunca la pone en
 rojo: su dirección se conecta aparte (paso 8.5).
 
-Si termina en rojo, el Worker nuevo **ya está publicado**, y puede que ningún
-negocio pueda entrar al panel. En este orden:
+Si termina en rojo, el Worker nuevo **ya está publicado**, y puede que el panel
+no muestre su página de espera, o que `/api` del panel llegue otra vez a la
+función. En este orden:
 
 1. **Vuelva a la versión anterior**, sin esperar: en Cloudflare, **Workers &
    Pages → coddvisor-app → Deployments**, el ícono de tres puntos a la derecha

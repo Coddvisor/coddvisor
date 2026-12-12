@@ -320,22 +320,42 @@ describe('la comprobación por el Worker: la base, por la comunidad, y /api del 
     await assert.rejects(con(worker({ comunidad: () => json(403, { error: 'sin_repartidor' }, REGION) }).pedir), /«nuevo»/);
   });
 
-  test('una respuesta en JSON es el servicio que no atiende la comunidad o el Worker que no conoce su dirección', async () => {
-    await assert.rejects(con(worker({ comunidad: () => json(404, { error: 'no_existe' }) }).pedir), /no atiende la comunidad.*CODDVISOR_COMUNIDAD_ORIGEN/s);
+  test('si la función responde en JSON (no atiende la comunidad), la base no queda comprobada: un aviso, no un rojo', async () => {
+    const r = await con(worker({ comunidad: () => json(404, { error: 'no_existe' }, REGION) }).pedir);
+    assert.equal(r.region, null);
+    assert.equal(r.avisos.length, 1);
+    assert.match(r.avisos[0], /no atiende la comunidad.*no comprobó que la función llegue a la base.*CODDVISOR_COMUNIDAD_ORIGEN/s);
+  });
+
+  // El repartidor espera a este flujo para publicar: si esto fuera rojo, no podría publicar el arreglo.
+  test('si la comunidad no responde o responde sin llegar a la función (sin conectar, o el Worker solo), la base no queda comprobada: un aviso, no un rojo', async () => {
+    for (const [nombre, comunidad] of [
+      ['no responde', () => { throw new Error('getaddrinfo ENOTFOUND'); }],
+      ['el Worker no conoce su dirección', () => json(404, { error: 'no_existe' })],
+      ['el aviso del Worker cuando la función no arranca', () => html(503, null)],
+      ['el desafío de Cloudflare', () => new Response('<html>desafío</html>', { status: 403, headers: { 'content-type': 'text/html' } })],
+    ]) {
+      const r = await con(worker({ comunidad }).pedir);
+      assert.equal(r.region, null, nombre);
+      assert.equal(r.cortada, true, nombre);
+      assert.equal(r.avisos.length, 1, nombre);
+      assert.match(r.avisos[0], /no comprobó que la función llegue a la base/, nombre);
+    }
   });
 
   test('falla si el Worker pidió otra región', async () => {
     await assert.rejects(con(worker({ comunidad: () => html(200, 'us-east-1') }).pedir), /el Worker pide otra región/);
   });
 
-  test('vuelve a intentar si no respondió o respondió 503, y se rinde después de los intentos', async () => {
+  test('vuelve a intentar si no respondió o respondió 503, y se rinde después de los intentos, con un aviso', async () => {
     let veces = 0;
     const r = await con(worker({ comunidad: () => { veces += 1; if (veces === 1) throw new Error('sin red'); return veces === 2 ? html(503, null) : html(200); } }).pedir);
     assert.equal(r.region, REGION);
     assert.equal(veces, 3);
     veces = 0;
-    await assert.rejects(con(worker({ comunidad: () => { veces += 1; return html(503, null); } }).pedir), /dominio/);
+    const rendida = await con(worker({ comunidad: () => { veces += 1; return html(503, null); } }).pedir);
     assert.equal(veces, C.intentos);
+    assert.match(rendida.avisos[0] ?? '', /después de 3 intentos.*dominio/s);
   });
 
   test('con el Worker de antes del corte, /api del panel llega a la función: lo dice como aviso, sin rojo, porque el repartidor publica después', async () => {
@@ -345,9 +365,18 @@ describe('la comprobación por el Worker: la base, por la comunidad, y /api del 
     assert.match(r.avisos[0], /todavía lleva .*\/api a la función.*Desplegar el repartidor/s);
   });
 
-  test('/api del panel que no responde ni retirada ni desde la función falla y dice qué revisar', async () => {
-    await assert.rejects(con(worker({ panel: () => json(404, { error: 'no_existe' }) }).pedir), /tenía que responder 410 «no_disponible».*pasos 6 y 7/s);
-    await assert.rejects(con(worker({ panel: () => new Response('<html>desafío</html>', { status: 403, headers: { 'content-type': 'text/html' } }) }).pedir), /pruebe que es una persona/);
+  test('/api del panel que no responde, ni retirada ni desde la función, es un aviso que dice qué revisar: lo exige «Desplegar el repartidor»', async () => {
+    for (const panel of [
+      () => json(404, { error: 'no_existe' }),
+      () => new Response('<html>desafío</html>', { status: 403, headers: { 'content-type': 'text/html' } }),
+      () => { throw new Error('getaddrinfo ENOTFOUND'); },
+    ]) {
+      const r = await con(worker({ panel }).pedir);
+      assert.equal(r.cortada, false);
+      assert.equal(r.region, REGION, 'la base sí quedó comprobada por la comunidad');
+      assert.equal(r.avisos.length, 1);
+      assert.match(r.avisos[0], /pasos 6, 7 y 8\.5.*pruebe que es una persona.*Desplegar el repartidor/s);
+    }
   });
 
   test('sin la comunidad, no hay página que lea la base por el Worker: no la pide, y lo dice como aviso', async () => {

@@ -638,13 +638,22 @@ describe("la página de espera (pronto/)", () => {
     assert.match(catalogo["pronto.correo"] ?? "", /^[^@\s]+@[^@\s]+$/);
   });
 
+  // Las palabras del tuteo que más se cuelan. Se compara palabra por palabra: en
+  // JavaScript, \b no ve las letras con tilde, y «tú» pasaría.
+  const TUTEO: ReadonlySet<string> = new Set(["tú", "tu", "tus", "te", "ti", "contigo", "puedes", "tienes", "quieres", "eres", "estás", "entra", "conoce", "lee", "escríbenos", "contáctanos", "escribe"]);
+  const palabras = (texto: string): string[] => texto.toLowerCase().split(/[^\p{L}]+/u).filter((p) => p !== "");
+  const tutea = (texto: string): boolean => palabras(texto).some((p) => TUTEO.has(p));
+
   it("habla de usted y sin signos de admiración", () => {
     const textos = Object.entries(catalogo).filter(([clave]) => clave.startsWith("pronto."));
     assert.ok(textos.length > 0);
     for (const [clave, valor] of textos) {
       assert.doesNotMatch(valor, /[!¡]/, clave);
-      assert.doesNotMatch(valor, /\b(tú|tu|te|puedes|tienes|escríbenos)\b/i, clave);
+      assert.ok(!tutea(valor), `${clave}: ${valor}`);
     }
+    // La revisión misma: ve el tuteo con tilde y al comienzo, y deja pasar el usted.
+    for (const muestra of ["Si tú quieres, entra aquí", "Escríbenos a equipo@ejemplo.test", "¿Tienes una pregunta?", "Conoce Coddvisor"]) assert.ok(tutea(muestra), muestra);
+    for (const muestra of ["¿Tiene una pregunta? Escríbanos a", "Conocer Coddvisor", "Leer el aviso de privacidad", "Estamos preparando la nueva entrada"]) assert.ok(!tutea(muestra), muestra);
   });
 });
 

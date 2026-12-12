@@ -163,6 +163,15 @@ export const RELOJ_DE_LA_COPIA = "copia-de-las-guias";
 export const PORTADA_DEL_PANEL = "/pronto/";
 
 /**
+ * Las páginas del panel que se retiraron el 11-dic-2026 con la entrada vieja
+ * (arquitectura/propuestas/retirar-la-entrada-vieja.md). Ya no son carpetas de
+ * archivos fijos, así que pasan por el Worker: un enlace guardado a una de ellas,
+ * o a lo que cuelga de ella (/entrar/segundo-paso), lleva a la portada en vez de
+ * a una página en blanco. Un nombre que solo empieza igual (/entrarlo) no.
+ */
+export const PAGINAS_RETIRADAS: readonly string[] = ["/entrar", "/inicio"];
+
+/**
  * Con qué estado lleva la raíz a la portada: 303, «véase otra» (RFC 9110,
  * sección 15.4.4), que el navegador sigue siempre con GET. La comprobación de
  * después de publicar exige este mismo estado (herramientas/repartidor/despliegue.ts).
@@ -179,8 +188,10 @@ export const ESTADO_HACIA_LA_PORTADA = 303;
  *
  * - estado: 410, «ya no está» (RFC 9110, sección 15.5.11), y no 503, que dice
  *   «falla por un rato»: estas rutas no vuelven, la entrada nueva tendrá las
- *   suyas. La comprobación de «Desplegar el servicio» exige este estado y este
- *   error por el Worker (herramientas/desplegar/configuracion.mjs).
+ *   suyas. La comprobación de «Desplegar el repartidor» exige este estado y este
+ *   error (herramientas/repartidor/despliegue.ts); la de «Desplegar el
+ *   servicio» los mira y solo avisa, porque el repartidor la espera para
+ *   publicar (herramientas/desplegar/configuracion.mjs).
  * - navegacion: a un GET o HEAD que pide una página (como la vuelta de Google),
  *   la portada con ESTADO_HACIA_LA_PORTADA en vez del JSON: una persona nunca ve
  *   un código.

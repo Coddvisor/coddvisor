@@ -48,6 +48,7 @@ el 11-dic-2026, leyendo `main` en `88682606`.
 | `pronto/` | Nueva: la página de espera. Sale de `entrar/pronto.html` |
 | `privacidad/` | Se queda. La ley pide el aviso mientras `coddvisor-sistema` guarde las cuentas que existen (`aviso-de-privacidad-del-sistema.md`). Su «Volver», sin pantalla de antes, lleva a la espera |
 | La raíz `/` | El Worker la lleva con 303 a `/pronto/` (antes, a `/entrar/`) |
+| Un enlace guardado a `/entrar/...` o `/inicio/...` | El Worker lo lleva con 303 a `/pronto/`, en vez de una página en blanco |
 | `/api/...` en `app.coddvisor.com` | El Worker ya no la reenvía a la función. Detalle en «Lo que responde /api» |
 | La política de seguridad de las páginas | Deja de permitir Turnstile (`challenges.cloudflare.com`): ninguna página lo pide |
 | `npm run probar:entrar` | Se retira: mostraba esas pantallas. Su candado se muda a `herramientas/probar-comunidad/`, que lo sigue usando |
@@ -108,6 +109,11 @@ Worker, a la base y a Supabase Auth. Ahora:
   salir como página, con 200 (abierta) o 404 (cerrada, «abre pronto»), y desde
   la región de la base. Un 500 es la base que no responde: rojo. El 11-dic-2026
   esa página respondió 200 desde `sa-east-1`.
+- **Si la página no llega a la función**, la corrida pasa con un aviso amarillo
+  que dice que la base no quedó comprobada. Pasa si la dirección no responde,
+  todavía no está conectada o la responde el Worker solo. También si la función
+  no atiende la comunidad. No es un rojo porque lo que falta lo arregla el
+  repartidor, y el repartidor espera a este flujo para publicar.
 - **Sin `CODDVISOR_COMUNIDAD_ORIGEN` en `base-real`**, ninguna página pública
   lee la base por el Worker. La corrida pasa con un aviso amarillo que lo dice:
   es una pérdida de cobertura a la vista, no un rojo.
@@ -117,6 +123,12 @@ Worker, a la base y a Supabase Auth. Ahora:
   (`esperar-al-servicio`). Si este flujo exigiera el 410, en la unión de esta
   misma solicitud vería todavía el Worker de antes, terminaría en rojo, y el
   repartidor no publicaría nunca el corte.
+- **La regla:** este flujo termina en rojo solo por lo que es de la función.
+  Pasa si falla la base, si la función corre en otra región o si no reconoce
+  el secreto del Worker. Lo del Worker y sus dominios es un aviso aquí y un
+  rojo en «Desplegar el repartidor». Lo encontró la revisión independiente: con
+  la comunidad configurada y su dominio sin responder, la primera versión de
+  este cambio terminaba en rojo y no dejaba publicar al repartidor.
 
 ### Lo que deja de probarse: Supabase Auth por el Worker
 
@@ -159,6 +171,16 @@ corre en la región de la base.
 
 ## Cómo se vuelve atrás
 
-Revertir esta solicitud y unir la reversión. «Desplegar el repartidor» publica
-otra vez el Worker de antes, con las pantallas y el reenvío de `/api`. La base
-no cambió.
+En este orden, porque al unir, «Desplegar el repartidor» espera a que
+«Desplegar el servicio» termine bien:
+
+1. **Primero, el Worker en Cloudflare.** **Workers & Pages → coddvisor-app →
+   Deployments**, la versión de antes de esta solicitud → **Rollback**. Esa
+   versión lleva otra vez `/api` del panel a la función.
+2. **Después, revertir esta solicitud y unir la reversión.** «Desplegar el
+   servicio» corre con su comprobación de antes, que entra con contraseña por
+   `/api/entrar/correo`, y pasa porque el Worker ya la lleva a la función. Después
+   «Desplegar el repartidor» publica el Worker de antes, con las pantallas.
+
+Sin el paso 1, la comprobación de antes recibe el 410 del Worker nuevo y
+termina en rojo, y el repartidor no publica. La base no cambia en ningún caso.

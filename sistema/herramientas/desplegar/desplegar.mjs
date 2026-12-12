@@ -265,8 +265,8 @@ async function leerLaRespuesta(r) {
 
 /**
  * Pide una dirección por el Worker hasta que responde algo que no es un 502,
- * 503 o 504, con su espera entre intentos. Devuelve lo que respondió, o lanza un
- * error que dice qué revisar si nunca respondió.
+ * 503 o 504, con su espera entre intentos. Devuelve lo que respondió, o
+ * { sinRespuesta } con lo que vio si nunca respondió: decide quien la llama.
  */
 async function pedirPorElWorker({ direccion, init, que, pedir, dormir, informar }) {
   const C = COMPROBACION_POR_EL_REPARTIDOR;
@@ -286,12 +286,17 @@ async function pedirPorElWorker({ direccion, init, que, pedir, dormir, informar 
     if (!C.sigueIntentando.includes(leida.estado)) return leida;
     ultimo = `respondió ${String(leida.estado)}`;
   }
-  throw new Error(
-    `Después de ${String(C.intentos)} intentos, ${direccion} ${ultimo}. Revise que el dominio esté en el Worker ` +
-    '(herramientas/repartidor/LEEME.md, pasos 6, 7 y 8.5) y que Cloudflare no le pida a la máquina de GitHub que pruebe que es una persona.');
+  return { sinRespuesta: `después de ${String(C.intentos)} intentos, ${direccion} ${ultimo}` };
 }
 
-/** Qué hacer según lo que respondió la página de la comunidad, cuando no es la página. null si está bien. */
+/** Lo que revisar cuando una dirección no responde por el Worker, o responde sin llegar a la función. */
+const REVISE_EL_DOMINIO = 'Revise que el dominio esté en el Worker (herramientas/repartidor/LEEME.md, pasos 6, 7 y 8.5) y que Cloudflare no le pida a la máquina de GitHub que pruebe que es una persona';
+
+/**
+ * Qué hacer según lo que respondió la página de la comunidad, cuando no es la
+ * página. null si está bien. Solo se llama con lo que llegó a la función (trae
+ * la región de Supabase): lo que no llegó es un aviso (comprobarPorElRepartidor).
+ */
 function queDiceLaComunidad({ estado, corrio, tipo, error }, region) {
   const C = COMPROBACION_POR_EL_REPARTIDOR.comunidad;
   if (C.estados.includes(estado) && tipo === C.tipo) {
@@ -309,11 +314,22 @@ function queDiceLaComunidad({ estado, corrio, tipo, error }, region) {
       `${VARIABLES.direccionDeLaBase} no sirve (corra otra vez «Contraseña de la entrada») o la conexión con verify-full no reconoce el certificado de la base. ` +
       'En Supabase, Edge Functions → servicio → Logs dice cuál.';
   }
+  return null;
+}
+
+/**
+ * Lo que respondió la función por la comunidad sin leer la base ni fallar en
+ * ella (no atiende la comunidad, u otra cosa): un aviso, porque la base no
+ * quedó comprobada. null si no es el caso.
+ */
+function avisoDeLaComunidad({ estado, tipo, error }) {
+  const C = COMPROBACION_POR_EL_REPARTIDOR.comunidad;
+  if (C.estados.includes(estado) && tipo === C.tipo) return null;
   if (tipo === 'application/json') {
-    return `Por la comunidad respondió ${String(estado)}${error === null ? '' : ` «${error}»`} en JSON: el servicio no atiende la comunidad, o el Worker no reconoce su dirección. ` +
+    return `Por la comunidad, la función respondió ${String(estado)}${error === null ? '' : ` «${error}»`} en JSON: no atiende la comunidad, así que esta corrida no comprobó que la función llegue a la base por el Worker. ` +
       `Revise ${Object.values(VARIABLES_DE_LA_COMUNIDAD).filter((n) => n !== VARIABLES_DE_LA_COMUNIDAD.baseDelSitio && n !== VARIABLES_DE_LA_COMUNIDAD.clavePublicaDelSitio).join(', ')} en base-real y el paso 8 de herramientas/repartidor/LEEME.md.`;
   }
-  return `Por la comunidad respondió ${String(estado)} con ${tipo === '' ? 'ningún tipo' : tipo}, y se esperaba ${C.estados.join(' o ')} con una página (html).`;
+  return `Por la comunidad, la función respondió ${String(estado)} con ${tipo === '' ? 'ningún tipo' : tipo}, y se esperaba ${C.estados.join(' o ')} con una página (html): esta corrida no comprobó que la función llegue a la base por el Worker.`;
 }
 
 /**
@@ -322,13 +338,20 @@ function queDiceLaComunidad({ estado, corrio, tipo, error }, region) {
  *   1. Con la comunidad: pide una página que lee la base, con una cookie de
  *      Coddvisor para que el Worker no la sirva de lo guardado. Tiene que salir
  *      como página, con 200 o 404, y en la región de la base: entonces la
- *      función llega a la base por el Worker. Si no, lanza un error que dice qué
- *      revisar. Sin la comunidad, ninguna página pública lee la base por el
- *      Worker: lo dice como aviso, para que la pérdida se vea.
- *   2. El panel: /api tiene que responder 410 «no_disponible». Si llegó a la
- *      función (trae la región de Supabase), es el Worker de antes del corte: lo
- *      dice como aviso, porque «Desplegar el repartidor» publica después de este
- *      flujo y exige el corte en su comprobación. Cualquier otra cosa lanza.
+ *      función llega a la base por el Worker. Lanza solo si la función
+ *      respondió y falló en la base (500 o más), corrió en otra región o no
+ *      reconoce el secreto del Worker. Si la página no llegó a la función (la
+ *      dirección no responde, todavía no está conectada o la responde el Worker
+ *      solo), o si la función no atiende la comunidad, lo dice como aviso: la
+ *      base no quedó comprobada, y lo que falta lo arregla el repartidor, que
+ *      espera a este flujo para publicar. Sin la comunidad, también un aviso.
+ *   2. El panel: /api tiene que responder 410 «no_disponible». Si no, es un
+ *      aviso: si llegó a la función (trae la región de Supabase), es el Worker de
+ *      antes del corte; si no respondió, el dominio. Los dos los exige
+ *      «Desplegar el repartidor», que publica después de este flujo.
+ * Este flujo termina en rojo solo por lo que es de la función: si fuera por lo
+ * del Worker o de sus dominios, el repartidor, que espera a que este termine
+ * bien, no podría publicar el arreglo.
  * Supabase Auth ya no se prueba aquí: desde que se retiró la entrada vieja,
  * ninguna ruta pública llega a él. Devuelve la región en que corrió la función
  * (null sin la comunidad), si /api del panel ya está cortada y los avisos.
@@ -345,18 +368,26 @@ export async function comprobarPorElRepartidor({ origen, comunidad = null, regio
     const leida = await pedirPorElWorker({
       direccion: `${comunidad}${C.comunidad.ruta}`, init: { method: 'GET', headers: { accept: C.comunidad.tipo, cookie: C.comunidad.cookie } }, que: 'Por la comunidad', pedir, dormir, informar,
     });
-    const mal = queDiceLaComunidad(leida, region);
-    if (mal !== null) throw new Error(mal);
-    corrio = leida.corrio;
+    if ('sinRespuesta' in leida || leida.corrio === null) {
+      const visto = 'sinRespuesta' in leida ? leida.sinRespuesta : `${comunidad}${C.comunidad.ruta} respondió ${String(leida.estado)} sin llegar a la función`;
+      avisos.push(`Por la comunidad, ${visto}: esta corrida no comprobó que la función llegue a la base por el Worker. Si la comunidad ya está conectada, ${REVISE_EL_DOMINIO.charAt(0).toLowerCase()}${REVISE_EL_DOMINIO.slice(1)}.`);
+    } else {
+      const mal = queDiceLaComunidad(leida, region);
+      if (mal !== null) throw new Error(mal);
+      const aviso = avisoDeLaComunidad(leida);
+      if (aviso === null) corrio = leida.corrio;
+      else avisos.push(aviso);
+    }
   }
   const panel = await pedirPorElWorker({ direccion: `${origen}${C.panel.ruta}`, init: { method: 'GET', headers: { accept: 'application/json' } }, que: 'Por el panel', pedir, dormir, informar });
-  const cortada = panel.estado === C.panel.estado && panel.error === C.panel.error;
-  if (!cortada) {
-    if (panel.corrio === null) {
-      throw new Error(
-        `Por el Worker, ${origen}${C.panel.ruta} respondió ${String(panel.estado)}${panel.error === null ? '' : ` «${panel.error}»`}, y tenía que responder ${String(C.panel.estado)} «${C.panel.error}». ` +
-        'Revise que el dominio del panel esté en el Worker (herramientas/repartidor/LEEME.md, pasos 6 y 7) y que Cloudflare no le pida a la máquina de GitHub que pruebe que es una persona.');
-    }
+  const cortada = !('sinRespuesta' in panel) && panel.estado === C.panel.estado && panel.error === C.panel.error;
+  if ('sinRespuesta' in panel) {
+    avisos.push(`Por el panel, ${panel.sinRespuesta}. ${REVISE_EL_DOMINIO}. Lo exige «Desplegar el repartidor».`);
+  } else if (!cortada && panel.corrio === null) {
+    avisos.push(
+      `Por el Worker, ${origen}${C.panel.ruta} respondió ${String(panel.estado)}${panel.error === null ? '' : ` «${panel.error}»`}, y tenía que responder ${String(C.panel.estado)} «${C.panel.error}». ` +
+      `${REVISE_EL_DOMINIO}. Lo exige «Desplegar el repartidor».`);
+  } else if (!cortada) {
     avisos.push(
       `El Worker publicado todavía lleva ${origen}/api a la función (respondió ${String(panel.estado)}): es el de antes del corte de la entrada vieja. ` +
       '«Desplegar el repartidor» espera a este flujo, publica el corte y lo exige en su comprobación. Si ya publicó y este aviso sigue, avise.');
@@ -392,8 +423,8 @@ async function principal(orden) {
       const p = await comprobarPorElRepartidor({ origen: revision.origen, comunidad: revision.comunidad, region });
       // GitHub muestra «::warning::» como aviso en el resumen de la corrida.
       for (const aviso of p.avisos) console.log(`::warning::${aviso}`);
-      const base = p.region === null ? 'sin comprobar la base por el Worker (no hay comunidad)' : `por el Worker y la comunidad, la función llega a la base y corre en ${p.region}`;
-      const panel = p.cortada ? '/api del panel ya no llega a la función' : '/api del panel todavía llega a la función, hasta que se publique el repartidor';
+      const base = p.region === null ? 'sin comprobar la base por el Worker (lo dice el aviso)' : `por el Worker y la comunidad, la función llega a la base y corre en ${p.region}`;
+      const panel = p.cortada ? '/api del panel ya no llega a la función' : 'el corte de /api del panel sin confirmar (lo dice el aviso; lo exige «Desplegar el repartidor»)';
       console.log(`Listo: ${base}; ${panel}. Supabase Auth ya no se prueba por el Worker: desde que se retiró la entrada vieja, ninguna ruta pública llega a él.`);
       return;
     }

@@ -1,5 +1,13 @@
 # La prueba de que es una persona y los cupos compartidos
 
+> **Desde el 11-dic-2026, ninguna página pide la prueba.** Las pantallas de
+> entrar y «Abra su negocio» se retiraron, `/api` de `app.coddvisor.com` ya no
+> llega a la función, y la política de seguridad de las páginas ya no permite
+> `challenges.cloudflare.com` (`arquitectura/propuestas/retirar-la-entrada-vieja.md`).
+> Esta guía queda como registro de cómo funcionaba. No la siga para volver a
+> encender nada: la entrada nueva se construye en el monorepo, con su propio
+> plan.
+
 Esta guía es para el fundador. Explica qué protege a «Entrar» y a «Abra su
 negocio» antes de abrir el registro al público (decisión 8 bis de identidad y
 pasos 22 y 23 del plan de despliegue), y qué hace usted, paso a paso. Nada de
@@ -174,14 +182,14 @@ Con la función desplegada, el paso 2 hecho y `app.coddvisor.com` andando:
 
 | Lo que ve la persona | Qué revisar |
 |---|---|
-| «No cargó la comprobación de que usted es una persona» | Que la página pueda cargar `https://challenges.cloudflare.com` (su internet, o un bloqueador de anuncios). La política de seguridad de las páginas del Worker debe permitir esa dirección en `script-src` y `frame-src`. Si en quince segundos no carga, la página lo dice |
+| «No cargó la comprobación de que usted es una persona» | Que la página pueda cargar `https://challenges.cloudflare.com` (su internet, o un bloqueador de anuncios). Mientras existieron las pantallas, la política de seguridad de las páginas del Worker permitía esa dirección en `script-src` y `frame-src`; desde el 11-dic-2026 ya no, a propósito. Si en quince segundos no carga, la página lo dice |
 | «No pudimos comprobar que usted es una persona» al entrar | Que la llave secreta del paso 2 sea la del mismo widget que la llave del sitio del paso 3 |
 | «No pudimos comprobar...» en «Abra su negocio» | Que `CODDVISOR_CAPTCHA_SECRETO` sea la del mismo widget, que `app.coddvisor.com` esté en sus dominios y que `CODDVISOR_ORIGEN` sea `https://app.coddvisor.com`: el servicio exige que la prueba venga de ese dominio y de esa pantalla |
 | «Por hoy no podemos abrir más negocios nuevos» | Se llenó el tope de altas de todo el sistema (1000 por día). Vuelve a abrirse a las 19:00 de Lima. Si fue un ataque, mire en Cloudflare las cifras de Turnstile |
 
 ## En la computadora (modo de prueba)
 
-`npm run probar:entrar` usa las llaves de prueba oficiales de Cloudflare
+`npm run probar:entrar`, retirado el 11-dic-2026, usaba las llaves de prueba oficiales de Cloudflare
 (developers.cloudflare.com/turnstile/troubleshooting/testing): la del sitio
 `1x00000000000000000000AA` y su llave secreta de prueba, que siempre pasan.
 Necesita internet, porque el recuadro y la revisión son los de Cloudflare. Con

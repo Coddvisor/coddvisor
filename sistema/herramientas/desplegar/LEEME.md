@@ -61,13 +61,19 @@ Cambio del 2-dic-2026: antes esperaba la aprobación de un administrador,
       comunidad que lee la base (`/espacios`, con una cookie de Coddvisor para
       que el Worker no la sirva de lo guardado). Tiene que salir como página,
       con 200 (abierta) o 404 (cerrada) y desde la región de la base. Un 500 es
-      la base que no responde: la corrida falla y dice qué revisar. Sin
-      `CODDVISOR_COMUNIDAD_ORIGEN` en `base-real` no hay página pública que lea
-      la base por el Worker: la corrida pasa con un aviso que lo dice.
+      la base que no responde: la corrida falla y dice qué revisar. Si la
+      página no llega a la función (la dirección no responde, todavía no está
+      conectada o la responde el Worker solo), si la función no atiende la
+      comunidad, o si falta `CODDVISOR_COMUNIDAD_ORIGEN` en `base-real`, la base
+      no queda comprobada por el Worker: la corrida pasa con un aviso que lo
+      dice. Termina en rojo solo por lo que es de la función (la base, la
+      región, el secreto): lo del Worker lo arregla «Desplegar el repartidor»,
+      que espera a que este flujo termine bien para publicar.
    8. Pide también `/api/negocios` de `app.coddvisor.com`: tiene que responder
-      410 «no_disponible», sin llegar a la función. Si llega (el Worker de antes
-      del corte), pasa con un aviso: «Desplegar el repartidor» espera a este
-      flujo, publica el corte y lo exige en su propia comprobación.
+      410 «no_disponible», sin llegar a la función. Si no (el Worker de antes
+      del corte, o el dominio que no responde), pasa con un aviso: «Desplegar el
+      repartidor» espera a este flujo, publica el corte y lo exige en su propia
+      comprobación.
 
    Hasta el 11-dic-2026, el paso 7 entraba con contraseña por
    `app.coddvisor.com` y probaba también Supabase Auth y su protección con
@@ -94,8 +100,8 @@ Worker de Cloudflare:
   primera diferencia, para que el tiempo de la respuesta no lo delate.
 - La IP de `x-coddvisor-ip` se cree solo cuando el secreto es el correcto. La de
   `cf-connecting-ip` ya no se lee.
-- El modo de prueba en su computadora (`npm run probar:entrar`) no tiene Worker
-  y no lo exige.
+- Los modos de prueba en su computadora (hoy, `npm run probar:comunidad`; hasta
+  el 11-dic-2026, también `npm run probar:entrar`) no tienen Worker y no lo exigen.
 
 El código está en `aplicaciones/servicio/rutas/puerta.ts`; el del Worker, en
 `aplicaciones/repartidor/`. El secreto lo genera y lo guarda en los dos lados el
@@ -455,18 +461,20 @@ el acto) y después cree otro con estos pasos.
   abra el registro hasta que esta comprobación pase.
 - **«El Worker llegó a la función, pero ella no reconoce su secreto»**: corra
   «Desplegar el repartidor» con «nuevo».
-- **«Por la comunidad respondió ... en JSON»**: el servicio no atiende la
-  comunidad (revise sus variables en `base-real`) o el Worker no reconoce su
-  dirección (`herramientas/repartidor/LEEME.md`, paso 8).
-- **«Después de 3 intentos, https://app.coddvisor.com/api/negocios (o la página
-  de la comunidad) no respondió»**, o **«tenía que responder 410
-  «no_disponible»»**: falta el dominio en el Worker
-  (`herramientas/repartidor/LEEME.md`, pasos 6, 7 y 8.5), o Cloudflare le pidió
-  a la máquina de GitHub que pruebe que es una persona. Lo segundo se ve en
-  **Security → Events** de Cloudflare.
+- **Un aviso amarillo «Por la comunidad, la función respondió ... en JSON»**: el
+  servicio no atiende la comunidad (revise sus variables en `base-real`).
+- **Un aviso amarillo «después de 3 intentos, ... no respondió»**, «sin llegar a
+  la función» o «tenía que responder 410 «no_disponible»»: falta el dominio en
+  el Worker (`herramientas/repartidor/LEEME.md`, pasos 6, 7 y 8.5), o
+  Cloudflare le pidió a la máquina de GitHub que pruebe que es una persona. Lo
+  segundo se ve en **Security → Events** de Cloudflare. La corrida pasa: lo
+  exige «Desplegar el repartidor».
 
 Volver a la versión anterior es correr el flujo otra vez después de deshacer el
-cambio en `main` por una solicitud de revisión. Nada se despliega a mano.
+cambio en `main` por una solicitud de revisión. Nada se despliega a mano. Para
+deshacer el retiro de la entrada vieja (11-dic-2026), primero se vuelve atrás el
+Worker en Cloudflare y después se revierte: el orden está en
+`arquitectura/propuestas/retirar-la-entrada-vieja.md`, «Cómo se vuelve atrás».
 
 ## Lo que no está confirmado
 

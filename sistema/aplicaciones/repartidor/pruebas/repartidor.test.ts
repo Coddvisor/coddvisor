@@ -14,7 +14,7 @@ import assert from "node:assert/strict";
 import { existsSync } from "node:fs";
 import { describe, it } from "node:test";
 import Worker, {
-  API_RETIRADA, claveDelFreno, ENCABEZADOS, ERRORES, FRENOS, LIMITES_DEL_REPARTIDOR, PORTADA_DEL_PANEL, PREFIJO_DE_LA_COMUNIDAD, repartir, SEGURIDAD_DE_LAS_PAGINAS, SOLO_CON_CIFRADO, VARIABLES,
+  API_RETIRADA, claveDelFreno, PAGINAS_RETIRADAS, ENCABEZADOS, ERRORES, FRENOS, LIMITES_DEL_REPARTIDOR, PORTADA_DEL_PANEL, PREFIJO_DE_LA_COMUNIDAD, repartir, SEGURIDAD_DE_LAS_PAGINAS, SOLO_CON_CIFRADO, VARIABLES,
   type EntornoDelRepartidor, type Freno,
 } from "../publico.ts";
 
@@ -312,6 +312,20 @@ describe("las páginas", () => {
     assert.equal(m.pedidos.length + m.paginas.length, 0);
   });
 
+  it("un enlace guardado a una página retirada (entrar, el inicio, o lo que cuelga de ellas) lleva a la espera, no a una página en blanco", async () => {
+    const m = montar();
+    assert.deepEqual([...PAGINAS_RETIRADAS], ["/entrar", "/inicio"]);
+    for (const camino of ["/entrar", "/entrar/", "/entrar/segundo-paso?desde=x", "/entrar/abrir-con-google", "/inicio/", "/inicio"]) {
+      const r = await m.pedir(new Request(`${APP}${camino}`));
+      assert.equal(r.status, 303, camino);
+      assert.equal(r.headers.get("location"), PORTADA_DEL_PANEL, camino);
+    }
+    assert.equal(m.paginas.length + m.pedidos.length, 0);
+    // Un nombre que solo empieza igual sale de los archivos fijos, como cualquier otro.
+    await m.pedir(new Request(`${APP}/entrarlo`));
+    assert.equal(m.paginas.length, 1);
+  });
+
   it("la portada es una página de la oficina que existe, y las pantallas de entrar ya no están", () => {
     const oficina = new URL("../../oficina/", import.meta.url);
     assert.ok(existsSync(new URL(`.${PORTADA_DEL_PANEL}index.html`, oficina)), PORTADA_DEL_PANEL);
@@ -351,6 +365,19 @@ describe("el freno por IP", () => {
   // Desde el 11-dic-2026 el freno cuenta solo lo de la comunidad: /api del panel
   // responde retirada sin pasar por él. Que el freno ancho corte con el aviso
   // «demasiados» y que su falla muestre el aviso «interno» lo prueba comunidad.test.ts.
+
+  it("si un freno falla, no llega a la función y anota una sola línea, con solo el nombre del error y sin la IP", async () => {
+    const roto: Freno = { limit: () => Promise.reject(new RangeError("sin enlace 203.0.113.7")) };
+    for (const cambios of [{ [VARIABLES.frenoDeLaApi]: roto }, { [VARIABLES.frenoDeBuscar]: roto }]) {
+      const m = montar({ cambios });
+      const r = await m.pedir(new Request(`${CO}/buscar?q=caja`, { headers: { "cf-connecting-ip": "203.0.113.7" } }));
+      assert.equal(r.status, 503);
+      assert.equal(m.pedidos.length, 0);
+      assert.equal(m.anotado.length, 1);
+      assert.match(m.anotado[0] ?? "", /RangeError$/);
+      assert.ok(!(m.anotado[0] ?? "").includes("203.0.113.7"), "lo anotado no lleva la IP");
+    }
+  });
 
   it("con IPv6 cuenta por la red /64: dos direcciones de la misma red comparten cupo, y la función recibe la IP entera", async () => {
     const m = montar({ frenoDeLaApi: freno(1) });
