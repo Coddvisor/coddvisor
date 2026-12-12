@@ -143,12 +143,30 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .aviso--ojo strong { color: inherit; }
 .aviso--bien { background: var(--success-surface); color: var(--success); border-color: transparent; }
 .aviso--bien strong { color: inherit; }
-/* El consejo: la tarjeta del consejero, una sola por pantalla (brújula, 7.2). Lleva el ámbar solo en su raya, como
-   el consejo de la portada de la brújula; el botón de la tarjeta es secundario. */
-.consejo { display: flex; gap: var(--space-4); align-items: center; padding: var(--space-4) var(--space-card); background: var(--card); border: var(--line-width) solid var(--border); border-left: var(--line-primary-edge) solid var(--primary); border-radius: var(--radius-panel); flex-wrap: wrap; }
-.consejo__texto { flex: 1; min-width: 14rem; display: flex; flex-direction: column; gap: var(--space-1); }
-.consejo__texto strong { font-weight: var(--font-weight-medium); }
-.consejo__texto span { color: var(--subtle-foreground); font-size: var(--font-size-small); }
+/* Lo que va ganando y el consejero, lado a lado si hay lugar. Se esconden al buscar o filtrar */
+.para-aprender { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr)); gap: var(--space-4); align-items: start; }
+.ganando { gap: var(--space-3); }
+.ganando__texto { color: var(--subtle-foreground); }
+.ganando__falta { display: flex; gap: var(--space-2); font-size: var(--font-size-small); color: var(--subtle-foreground); }
+.ganando__falta strong { font-weight: var(--font-weight-medium); color: var(--foreground); }
+.ganando details.mas { padding-top: var(--space-1); }
+.ganando details.mas > summary { min-height: var(--size-touch); font-size: var(--font-size-small); }
+.cuenta { margin: 0; display: flex; flex-direction: column; gap: var(--space-2); font-size: var(--font-size-small); }
+.cuenta > div { display: flex; justify-content: space-between; gap: var(--space-4); }
+.cuenta dd { margin: 0; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.cuenta__total { border-top: var(--line-width) solid var(--border); padding-top: var(--space-2); font-weight: var(--font-weight-medium); }
+.cuenta + p { margin-top: var(--space-2); }
+/* El consejero: una sola tarjeta por pantalla (brújula, 7.2). Se reconoce por su fondo y su ícono en ámbar, la misma
+   pareja del botón principal; sus botones son secundarios para no competir con él */
+.consejero { display: flex; flex-direction: column; gap: var(--space-3); padding: var(--space-card); background: var(--secondary); border: var(--line-width) solid color-mix(in srgb, var(--secondary-foreground) 30%, var(--secondary)); border-radius: var(--radius-card); }
+.consejero__cabeza { display: flex; align-items: center; gap: var(--space-2); font-size: var(--font-size-label); line-height: var(--leading-label); font-weight: var(--font-weight-medium); color: var(--subtle-foreground); }
+.consejero__icono { display: inline-grid; place-items: center; width: var(--size-control-sm); height: var(--size-control-sm); border-radius: var(--radius-pill); background: var(--primary); color: var(--primary-foreground); }
+.consejero__texto { display: flex; flex-direction: column; gap: var(--space-1); }
+.consejero__texto p { color: var(--subtle-foreground); }
+.consejero__botones { display: flex; align-items: center; flex-wrap: wrap; gap: var(--space-2) var(--space-3); }
+.consejero__botones .btn-2 { background: var(--card); }
+.consejero__botones .enlace { min-height: var(--size-touch); }
+.consejero__volver { margin-top: var(--space-2); }
 
 /* ---------- Campos ---------- */
 .formulario { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-4); }
@@ -188,6 +206,13 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .ficha[aria-pressed="true"] { background: var(--foreground); color: var(--background); border-color: var(--foreground); }
 .ficha__cuantos { font-variant-numeric: tabular-nums; opacity: .75; }
 .muestra { width: var(--size-icon-sm); height: var(--size-icon-sm); border-radius: var(--radius-pill); border: var(--line-width) solid var(--border-strong); flex: none; }
+
+/* Los tonos para elegir el de un color: se ve el tono y su nombre se dice arriba */
+.tonos { display: flex; flex-wrap: wrap; gap: var(--space-1); }
+.tono { display: grid; place-items: center; width: var(--size-control); height: var(--size-control); cursor: pointer; border-radius: var(--radius-pill); }
+.tono input { appearance: none; margin: 0; width: var(--size-icon-xl); height: var(--size-icon-xl); border-radius: var(--radius-pill); border: var(--line-width) solid var(--border-control); background: var(--tono); cursor: pointer; }
+.tono input:checked { outline: var(--line-selected) solid var(--foreground); outline-offset: var(--focus-ring-offset); }
+.tono:has(input:focus-visible) { outline: var(--focus-ring-width) solid var(--ring); }
 
 .interruptor { display: flex; align-items: center; justify-content: space-between; gap: var(--space-4); cursor: pointer; min-height: var(--size-touch); }
 .interruptor > span { display: flex; flex-direction: column; }
