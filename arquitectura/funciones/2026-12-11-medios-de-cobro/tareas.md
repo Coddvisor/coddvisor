@@ -13,10 +13,10 @@ como pendiente, y la tarea que la cumple le quita la marca.
 
 ## Entrega 1, solicitud 1: las reglas
 
-- [ ] T1 La página `arquitectura/modulos/tesoreria.md`, la fila de tesorería en
+- [x] T1 La página `arquitectura/modulos/tesoreria.md`, la fila de tesorería en
   `../../bases/05-modulos.md` y el paquete `modulos/tesoreria` vacío. Cumple:
   RF-CAJ-01. Hecho cuando: la página dice sus tablas, su puerta y de quién
-  depende, y la prueba de fronteras pasa.
+  depende, y la prueba de fronteras pasa. (hecha por DN, 2026-12-12)
 - [ ] T2 `nombreComparable` y las reglas del medio que siempre está: «yape»,
   «Yápe» y «Y ape» son el mismo nombre; «Contado», que era el efectivo, sigue
   sin apagarse, eliminarse ni moverse. Necesita: T1. Cumple: RF-CAJ-01. Hecho
