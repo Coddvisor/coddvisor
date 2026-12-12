@@ -21,11 +21,11 @@ como pendiente, y la tarea que la cumple le quita la marca.
   «Yápe» y «Y ape» son el mismo nombre; «Contado», que era el efectivo, sigue
   sin apagarse, eliminarse ni moverse. Necesita: T1. Cumple: RF-CAJ-01. Hecho
   cuando: sus pruebas fallaron primero y pasan. (hecha por DN, 2026-12-12)
-- [ ] T3 `mediosAlCobrar`, `esperadoEnCaja` y `resumenPorMedio` sobre fotos de
+- [x] T3 `mediosAlCobrar`, `esperadoEnCaja` y `resumenPorMedio` sobre fotos de
   cobros, con Dinero exacto: Yape en una cuenta no suma, «Vales» suma S/ 30,
   Plin apagado sigue en el cierre con S/ 30, renombrar o mover no cambia un
   cierre hecho y un cobro sin red con Plin apagado se acepta. Necesita: T2.
-  Cumple: RF-CAJ-01, RNF-CFG-02. Hecho cuando: pasan los cinco casos.
+  Cumple: RF-CAJ-01, RNF-CFG-02. Hecho cuando: pasan los cinco casos. (hecha por DN, 2026-12-12)
 
 ## Entrega 1, solicitud 2: la base
 
