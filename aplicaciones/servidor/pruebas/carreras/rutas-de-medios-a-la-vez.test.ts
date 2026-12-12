@@ -35,6 +35,9 @@ const MEDIOS = "/api/tesoreria/medios";
 const op = () => crypto.randomUUID();
 const enviar = (p: Pick<Persona, "n">, ruta: string, cuerpo: object) =>
   p.n.pedir(ruta, { method: "POST", body: JSON.stringify(cuerpo) });
+/** Un cambio sobre el negocio que la persona está viendo. */
+const cambiarEn = (g: Pick<Negocio, "n" | "negocioId">, ruta: string, cuerpo: object) =>
+  enviar(g, ruta, { negocioId: g.negocioId, ...cuerpo });
 const medios = async (p: Pick<Persona, "n">) =>
   (await (await p.n.pedir(MEDIOS)).json()) as MediosDeCobro;
 async function dosDuenos(): Promise<[Negocio, Negocio]> {
@@ -48,8 +51,8 @@ describe("las rutas de los medios y de los módulos, a la vez", () => {
     const [a, b] = await dosDuenos();
     const plin = (await medios(a)).medios.at(-1)?.id;
     const rs = await Promise.all([
-      enviar(a, `${MEDIOS}/${plin}/nombre`, { opId: op(), version: 1, nombre: "Plin de A" }),
-      enviar(b, `${MEDIOS}/${plin}/nombre`, { opId: op(), version: 1, nombre: "Plin de B" }),
+      cambiarEn(a, `${MEDIOS}/${plin}/nombre`, { opId: op(), version: 1, nombre: "Plin de A" }),
+      cambiarEn(b, `${MEDIOS}/${plin}/nombre`, { opId: op(), version: 1, nombre: "Plin de B" }),
     ]);
     expect(estados(rs)).toEqual([200, 409]);
     const perdio = rs.find((r) => r.status === 409) as Response;
@@ -62,13 +65,13 @@ describe("las rutas de los medios y de los módulos, a la vez", () => {
   it("RF-CAJ-01: la misma operación dos veces a la vez agrega un solo medio y responde lo mismo", async () => {
     const g = await negocio(t);
     const pedido = { opId: op(), version: 1, nombre: "Vales", destino: "caja" };
-    const rs = await Promise.all([enviar(g, MEDIOS, pedido), enviar(g, MEDIOS, pedido)]);
+    const rs = await Promise.all([cambiarEn(g, MEDIOS, pedido), cambiarEn(g, MEDIOS, pedido)]);
     expect(estados(rs)).toEqual([201, 201]);
     expect(await rs[0]?.json()).toEqual(await rs[1]?.json());
     const { version, medios: lista } = await medios(g);
     expect([version, lista.length]).toEqual([2, 4]);
     // Ordenar manda una lista de ids: también pasa por el conector de verdad.
-    const r = await enviar(g, `${MEDIOS}/orden`, {
+    const r = await cambiarEn(g, `${MEDIOS}/orden`, {
       opId: op(),
       version: 2,
       medios: lista.map((m) => m.id).reverse(),
@@ -85,7 +88,7 @@ describe("las rutas de los medios y de los módulos, a la vez", () => {
       enviar(persona, "/api/negocios", pedido),
     ]);
     expect(estados(abiertos)).toEqual([201, 201]);
-    const { negocioId } = (await abiertos[0]?.json()) as { negocioId: string };
+    const { negocioId } = (await (abiertos[0] as Response).json()) as { negocioId: string };
     const elegidos = await Promise.all(
       Array.from({ length: 4 }, () => enviar(persona, "/api/sesion/negocio", { negocioId })),
     );
@@ -97,8 +100,8 @@ describe("las rutas de los medios y de los módulos, a la vez", () => {
   it("RF-REG-03: un dueño apaga tesorería mientras otro cambia los medios: las dos cosas quedan", async () => {
     const [a, b] = await dosDuenos();
     const rs = await Promise.all([
-      enviar(a, "/api/modulos/tesoreria", { opId: op(), version: 1, encendido: false }),
-      enviar(b, MEDIOS, { opId: op(), version: 1, nombre: "Vales", destino: "caja" }),
+      cambiarEn(a, "/api/modulos/tesoreria", { opId: op(), version: 1, encendido: false }),
+      cambiarEn(b, MEDIOS, { opId: op(), version: 1, nombre: "Vales", destino: "caja" }),
     ]);
     expect(estados(rs)).toEqual([200, 201]);
     const { modulos } = (await (await a.n.pedir("/api/modulos")).json()) as Modulos;

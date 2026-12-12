@@ -70,7 +70,7 @@ en la cabecera de la migración.
 
 | Puerta | Qué hace | Quién | Rechaza |
 |---|---|---|---|
-| `tesoreria.sembrar_medios()` | Le da al negocio los medios de fábrica de su país y de su plan. Repetirla no cambia nada. La llama el servidor en la transacción que abre el negocio | Todo integrante | CV090, CV055, CV125 |
+| `tesoreria.sembrar_medios()` | Le da al negocio los medios de fábrica de su país y de su plan. Repetirla no cambia nada. La llama el servidor en la transacción que abre el negocio, lo elige o acepta una invitación | Todo integrante | CV090, CV055, CV125 |
 | `tesoreria.medios()` | Los medios no eliminados, en su orden, con la versión de los medios del negocio | Todo integrante | CV090 |
 | `tesoreria.medio(id)` | Lo mismo de uno solo, también apagado. Uno eliminado no da ninguna fila | Todo integrante | CV090 |
 | `tesoreria.marcar_medio_usado(id)` | La llama quien cobra o paga, en su misma transacción: anota que el medio ya se usó y entrega el nombre y el destino que esa operación guarda como copia. Acepta uno apagado. Nunca espera a otra venta ni al dueño que cambia los medios, salvo que lo esté eliminando | Solo las puertas que cobran o pagan: la aplicación no la ejecuta. Cada una le da el permiso a su rol | CV090, CV055, CV043 |
@@ -94,8 +94,9 @@ El plan del negocio lo pide a `configuracion.plan_vigente`: no lee sus tablas.
 ## Las rutas
 
 En `modulos/tesoreria/servidor/rutas.ts`, con sus contratos en `contratos/`.
-Todas usan el negocio activo de la sesión. Cada cambio manda su `opId` y la
-`version` que vio el dueño, y responde la versión que quedó.
+Todas usan el negocio activo de la sesión. Cada cambio manda su `opId`, la
+`version` y el `negocioId` que vio el dueño, y responde la versión que quedó. Si
+en otra pestaña eligió otro negocio, responde 409 y no cambia nada.
 
 | Ruta | Qué hace |
 |---|---|
@@ -116,7 +117,7 @@ nueva enciende `gestion` al montarse.
 - **Sembrar el Perú otra vez.** Los medios de fábrica están en las semillas del
   país (`sembrarPeru`, en `paises/pe`). En una base real es un paso aparte, que
   corre un administrador (`../talento/propuestas/talento-ensayo-de-salida.md`).
-  Sin él, `sembrar_medios` responde CV125 y no se puede abrir un negocio en el
+  Sin él, `sembrar_medios` responde CV125 y no se puede abrir, elegir ni aceptar entrar a un negocio en el
   sistema de gestión.
 - **Pendiente para ventas.** Un cobro hecho sin red con un medio que el dueño
   eliminó antes de que llegara recibe CV043. Qué se hace con esa venta lo

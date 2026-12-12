@@ -9,7 +9,13 @@ import { Problema } from "../contratos/problema.ts";
 import type { Autenticacion } from "./autenticacion.ts";
 import type { BaseDeLaApp, Portero, Transaccion } from "./portero.ts";
 import { respuestaDeProblema } from "./problema.ts";
-import { rutasDeIntegrantes } from "./rutas-de-integrantes.ts";
+import {
+  type Fallo,
+  falloDeIdentidad,
+  NO_ENCONTRADO,
+  rutasDeIntegrantes,
+  SinMembresia,
+} from "./rutas-de-integrantes.ts";
 import {
   cifrar,
   descifrar,
@@ -94,6 +100,7 @@ const rutaAbrirNegocio = createRoute({
     400: problema("Datos inválidos"),
     401: problema("Sin sesión"),
     404: problema("La cuenta no está activa, o el negocio de ese op_id ya no es suyo"),
+    503: problema("Se cruzó con otra operación: se puede repetir con el mismo op_id"),
   },
 });
 const rutaElegirNegocio = createRoute({
@@ -104,6 +111,7 @@ const rutaElegirNegocio = createRoute({
     200: json(ElegirNegocio, "El negocio activo de la sesión"),
     401: problema("Sin sesión"),
     404: problema("No es un negocio de la cuenta"),
+    503: problema("Se cruzó con otra operación: se puede repetir"),
   },
 });
 const rutaMiNegocio = createRoute({
@@ -234,7 +242,7 @@ export function rutasDeIdentidad(d: DependenciasDeIdentidad) {
     const s = await sesion(c.req.raw.headers);
     if (!s) return c.json(cuerpoDeProblema(401, "identidad.errores.sin_sesion"), 401, PROBLEM_JSON);
     const pedido = c.req.valid("json");
-    type Resultado = { negocioId: string } | { estado: 400 | 404 };
+    type Resultado = { negocioId: string } | { estado: 400 | 404 | 503 };
     const resultado: Resultado = await d.base
       .enTransaccion(async (tx): Promise<Resultado> => {
         if (!(await d.portero.abrirPersona(tx, s.cuenta.id))) return { estado: 404 };
@@ -252,7 +260,9 @@ export function rutasDeIdentidad(d: DependenciasDeIdentidad) {
             pedido.local.zonaHoraria,
           ],
         );
-        if (!fila || !(await entrar(tx, s.cuenta.id, fila.negocio))) return { estado: 404 };
+        if (!fila) return { estado: 404 };
+        // Se lanza, y no se responde, para que no quede un negocio sin lo suyo.
+        if (!(await entrar(tx, s.cuenta.id, fila.negocio))) throw new SinMembresia();
         return { negocioId: fila.negocio };
       })
       .catch((e: unknown): Resultado => {
@@ -261,10 +271,15 @@ export function rutasDeIdentidad(d: DependenciasDeIdentidad) {
         // CV073: la cuenta se olvidó mientras se abría el negocio: 404, como
         // una cuenta que el portero ya no abre.
         const codigo = (e as { code?: unknown }).code;
-        if (codigo === "CV037" || codigo === "CV073") return { estado: 404 };
+        // CV090: dejó de ser integrante mientras se abría: 404. Un candado que no
+        // se soltó a tiempo es 503 y se repite con el mismo op_id.
+        if (codigo === "CV037" || codigo === "CV073" || codigo === "CV090") return { estado: 404 };
         if (codigo === "CV038") return { estado: 400 };
+        if (falloDeIdentidad(e)?.status === 503) return { estado: 503 };
         throw e;
       });
+    if ("estado" in resultado && resultado.estado === 503)
+      return c.json(cuerpoDeProblema(503, "identidad.errores.intente_de_nuevo"), 503, PROBLEM_JSON);
     if ("estado" in resultado)
       return resultado.estado === 400
         ? c.json(cuerpoDeProblema(400, "identidad.errores.datos_invalidos"), 400, PROBLEM_JSON)
@@ -278,9 +293,17 @@ export function rutasDeIdentidad(d: DependenciasDeIdentidad) {
     const s = await sesion(c.req.raw.headers);
     if (!s) return c.json(cuerpoDeProblema(401, "identidad.errores.sin_sesion"), 401, PROBLEM_JSON);
     const { negocioId } = c.req.valid("json");
-    const puede = await d.base.enTransaccion((tx) => entrar(tx, s.cuenta.id, negocioId));
-    if (!puede)
-      return c.json(cuerpoDeProblema(404, "identidad.errores.no_encontrado"), 404, PROBLEM_JSON);
+    const fallo = await d.base
+      .enTransaccion(
+        async (tx): Promise<Fallo | null> =>
+          (await entrar(tx, s.cuenta.id, negocioId)) ? null : NO_ENCONTRADO,
+      )
+      .catch((e: unknown): Fallo => {
+        const conocido = falloDeIdentidad(e);
+        if (conocido) return conocido;
+        throw e;
+      });
+    if (fallo) return respuestaDeProblema(fallo.status, fallo.clave) as never;
     await anotarNegocioActivo(s.token, negocioId);
     return c.json({ negocioId }, 200);
   });

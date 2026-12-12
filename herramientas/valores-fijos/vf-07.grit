@@ -5,7 +5,8 @@
 //
 // Mira palabras enteras (medio, pago.medio, medioElegido, modulo.codigo), no las
 // que las contienen (promedio, submodulo). El destino, el estado, el tipo o el
-// orden de un medio no son su nombre: esos sí se comparan. Tampoco cuenta un
+// orden de un medio no son su nombre: esos sí se comparan. Tampoco lo son la
+// acción, la vista o el error de una pantalla (accionDelMedio), ni cuenta un
 // texto vacío ni la ruta de un archivo.
 // Las pruebas no se revisan, tampoco la carpeta «pruebas». Qué no alcanza a ver:
 // arquitectura/bases/03-nada-fijo-en-el-codigo.md.
@@ -28,7 +29,31 @@ pattern cual_es() {
       r"(?s)(?:.*[^\w$])?[\w$]*(?:[nN]ombre|[cC]odigo|[cC]lave|String)[\w$]*\((?:(?:[\w$]*_)?(?:medio|modulo)|[\w$]*(?:Medio|Modulo)|(?:[\w$]*_)?(?:MEDIO|MODULO))[sS]?(?:[A-Z0-9_$][\w$]*)?\)(?:!|[\x22\x27\x60]\]|\.(?:toLowerCase|toUpperCase|toLocaleLowerCase|toLocaleUpperCase|trim|normalize)\([^()]*\))*",
       r"(?s)(?:.*[^\w$])?(?:(?:[\w$]*_)?(?:medio|modulo)|[\w$]*(?:Medio|Modulo)|(?:[\w$]*_)?(?:MEDIO|MODULO))[sS]?(?:[A-Z0-9_$][\w$]*)?(?:\?|!|\[[^\]]*\])*\.(?:nombre|codigo|clave|id|slug|name|code)(?:[A-Z][\w$]*)?(?:!|\)|\.(?:toLowerCase|toUpperCase|toLocaleLowerCase|toLocaleUpperCase|trim|normalize)\([^()]*\))*"
     },
-    not $cual <: r"(?s)(?:typeof\s.*|.*(?:(?i:destino|estado|situacion|tipo|clase|orden)(?:De|Del)?(?i:medio|modulo)|(?i:medio|modulo)[sS]?(?:De)?(?i:destino|estado|situacion|tipo|clase|orden)|(?i:destino|estado|situacion|tipo|clase|orden)(?:De[\w$]*)?\().*)"
+    not $cual <: r"(?s)(?:typeof\s.*|.*(?:(?i:destino|estado|situacion|tipo|clase|orden|accion|cambio|campo|vista|pantalla|resultado|respuesta|error|fallo|problema|donde[a-z]*)(?:De|Del|El|_)?(?i:medio|modulo)|(?i:medio|modulo)[sS]?(?:De|_)?(?i:destino|estado|situacion|tipo|clase|orden|error|fallo)|(?i:destino|estado|situacion|tipo|clase|orden)(?:De[\w$]*)?\().*)"
+  }
+}
+
+// Lo mismo, dicho desde dentro de una búsqueda o un recorrido: m.nombre, nombre
+// o nombreComparable(m.nombre). No cuenta el código de un error (e.code).
+pattern nombre_suelto() {
+  $suelto where {
+    $suelto <: or {
+      r"(?s)(?:[\w$]+[?!]?\.)?(?:nombre|codigo|clave|id|slug|name|code)(?:[A-Z][\w$]*)?(?:!|\)|\.(?:toLowerCase|toUpperCase|toLocaleLowerCase|toLocaleUpperCase|trim|normalize)\([^()]*\))*",
+      r"(?s)[\w$]*(?:[nN]ombre|[cC]odigo|[cC]lave|String)[\w$]*\((?:[\w$]+[?!]?\.)?(?:nombre|codigo|clave|id|slug|name|code)(?:[A-Z][\w$]*)?\)(?:\.(?:toLowerCase|toUpperCase|toLocaleLowerCase|toLocaleUpperCase|trim|normalize)\([^()]*\))*"
+    },
+    not $suelto <: r"(?:e|err|error|fallo|[\w$]*(?:Error|Fallo))[?!]?\..*",
+    not $suelto <: cual_es()
+  }
+}
+
+// Está dentro de la función con que se recorren los medios o los módulos.
+pattern en_un_recorrido() {
+  $dentro where {
+    $dentro <: within `$lista.$metodo($argumentos)` where {
+      $metodo <: r"find|findIndex|findLast|findLastIndex|some|every|filter|map|flatMap|forEach|reduce",
+      $lista <: r"(?s)(?:[\w$]+[?!]?\.)*(?:(?:[\w$]*_)?(?:medio|modulo)|[\w$]*(?:Medio|Modulo)|(?:[\w$]*_)?(?:MEDIO|MODULO))[sS]?(?:[A-Z0-9_$][\w$]*)?(?:[.?!(\[].*)?",
+      $argumentos <: contains $dentro
+    }
   }
 }
 
@@ -67,22 +92,28 @@ or {
   // medios.find((m) => m.nombre === "Yape")
   comparacion(izquierda=$a, derecha=$b) as $aviso where {
     or {
-      and {
-        $b <: texto_con_nombre(),
-        $a <: r"(?s)(?:[\w$]+[?!]?\.)?(?:nombre|codigo|clave|id|slug|name|code)(?:[A-Z][\w$]*)?(?:!|\)|\.(?:toLowerCase|toUpperCase|toLocaleLowerCase|toLocaleUpperCase|trim|normalize)\([^()]*\))*",
-        not $a <: cual_es()
-      },
-      and {
-        $a <: texto_con_nombre(),
-        $b <: r"(?s)(?:[\w$]+[?!]?\.)?(?:nombre|codigo|clave|id|slug|name|code)(?:[A-Z][\w$]*)?(?:!|\)|\.(?:toLowerCase|toUpperCase|toLocaleLowerCase|toLocaleUpperCase|trim|normalize)\([^()]*\))*",
-        not $b <: cual_es()
-      }
+      and { $b <: texto_con_nombre(), $a <: nombre_suelto() },
+      and { $a <: texto_con_nombre(), $b <: nombre_suelto() }
     },
-    $aviso <: within `$lista.$metodo($funcion)` where {
-      $metodo <: r"find|findIndex|findLast|some|every|filter",
-      $lista <: r"(?s)(?:[\w$]+[?!]?\.)*(?:(?:[\w$]*_)?(?:medio|modulo)|[\w$]*(?:Medio|Modulo)|(?:[\w$]*_)?(?:MEDIO|MODULO))[sS]?(?:[A-Z0-9_$][\w$]*)?(?:[.?!(\[].*)?",
-      $funcion <: contains $aviso
-    }
+    $aviso <: en_un_recorrido()
+  },
+  // medios.find((m) => ["yape"].includes(m.nombre)), medios.some((m) => m.nombre.startsWith("Ya"))
+  `$lista.$metodo($dato)` as $aviso where {
+    $metodo <: r"includes|has|indexOf|startsWith|endsWith",
+    or {
+      and {
+        $lista <: contains texto_con_nombre(),
+        $lista <: r"(?s)(?:new Set\()?\[.*",
+        $dato <: nombre_suelto()
+      },
+      and { $dato <: r"(?s)\s*[\x22\x27\x60]\w[^/:$]*[\x22\x27\x60]\s*", $lista <: nombre_suelto() }
+    },
+    $aviso <: en_un_recorrido()
+  },
+  // modulos["tesoreria"]
+  `$lista[$clave]` as $aviso where {
+    $clave <: texto_con_nombre(),
+    $lista <: r"(?s)(?:.*[^\w$])?(?:medios|modulos|[\w$]*(?:Medios|Modulos))(?:[A-Z][\w$]*)?[?!]?"
   }
 } where {
   not $filename <: r".*\.test\.[cm]?[jt]sx?|(?:.*/)?pruebas(?:-e2e)?/.*",

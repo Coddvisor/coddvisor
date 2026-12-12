@@ -1,5 +1,5 @@
 {
   "configuracion.modulos.tesoreria": "Tesorería",
   "configuracion.errores.modulo_cambio": "Alguien cambió este módulo hace un momento. Vuelva a abrir la página y revise cómo quedó.",
-  "configuracion.errores.modulo_siempre_encendido": "Este módulo siempre está encendido. Los demás dependen de él."
+  "configuracion.errores.modulo_siempre_encendido": "Este módulo siempre está encendido. No se puede apagar."
 }

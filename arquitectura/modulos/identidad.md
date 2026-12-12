@@ -386,14 +386,18 @@ parte F.)
   `POST /api/modulos/{codigo}`, para el dueño (`servidor/rutas-de-modulos.ts`).
 - **Al entrar a un negocio,** la aplicación puede sumar su propio paso
   (`alEntrarAlNegocio`), en la misma transacción que lo abre, lo elige o acepta
-  la invitación. Identidad no sabe qué hace: lo conecta el servidor.
+  la invitación. Identidad no sabe qué hace: lo conecta el servidor. Si el
+  portero ya no abre el negocio, la operación se deshace entera y responde 404.
+- **El negocio activo es de la sesión,** y dos pestañas la comparten: gana la
+  última respuesta, aunque se haya pedido antes. Por eso encender un módulo
+  manda el `negocioId` que vio el dueño; si ya no es el activo, 409.
 - **`identidad.exigir_permiso` pasó a ser una puerta** para que tesorería la
   use sin leer las tablas de identidad. El cuerpo es el mismo y la aplicación
   sigue sin ejecutarla.
 - **Leer y sembrar no pasan por identidad.** Todo integrante lee
   `configuracion.modulos_del_negocio`: de ahí sale el menú. El servidor siembra
-  con `configuracion.sembrar_modulos` al abrir el negocio. Ver
-  `configuracion.md`.
+  con `configuracion.sembrar_modulos` al abrir el negocio, al elegirlo y al
+  aceptar una invitación. Ver `configuracion.md`.
 - **Orden de los candados.** `configuracion.modulos|negocio`, después la
   operación. El permiso se revisa después de la espera.
 

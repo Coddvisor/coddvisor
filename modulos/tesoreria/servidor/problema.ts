@@ -8,6 +8,10 @@ export interface Fallo {
 }
 export const SIN_SESION: Fallo = { status: 401, clave: "identidad.errores.sin_sesion" };
 export const NO_ENCONTRADO: Fallo = { status: 404, clave: "identidad.errores.no_encontrado" };
+export const OTRO_NEGOCIO: Fallo = {
+  status: 409,
+  clave: "identidad.errores.otro_negocio_activo",
+};
 export const DATOS_INVALIDOS: Fallo = { status: 400, clave: "identidad.errores.datos_invalidos" };
 
 export function respuesta({ status, clave }: Fallo): Response {
@@ -32,6 +36,8 @@ export function falloDeLaBase(e: unknown): Fallo | null {
       return { status: 409, clave: "identidad.errores.operacion_repetida" };
     case "CV057":
       return { status: 409, clave: "tesoreria.errores.medios_cambiaron" };
+    case "CV125":
+      return { status: 409, clave: "tesoreria.errores.sin_medios" };
     case "CV120":
       return {
         status: 400,
@@ -44,10 +50,13 @@ export function falloDeLaBase(e: unknown): Fallo | null {
       return { status: 409, clave: "tesoreria.errores.medio_siempre_esta" };
     case "CV123":
       return { status: 409, clave: "tesoreria.errores.medio_usado" };
+    case "22003":
+    case "22021":
     case "22023":
     case "22004":
     case "22P02":
       return DATOS_INVALIDOS;
+    case "CV055":
     case "40P01":
     case "55P03":
     case "40001":

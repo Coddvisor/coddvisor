@@ -277,6 +277,27 @@ const ATRAPA: Record<string, readonly Caso[]> = {
       "buscar un módulo en la lista, con la variable entera",
       'const hay = negocio.modulos.some((modulo) => modulo.codigo === "tesoreria");',
     ],
+    [
+      "dibujar distinto un medio al recorrer la lista",
+      'const filas = medios.map((m) => (m.nombre === "Yape" ? uno : otro));',
+    ],
+    [
+      "sumar un medio por su nombre al recorrer",
+      'medios.forEach((m) => {\n  if (m.nombre === "Yape") sumar();\n});',
+    ],
+    [
+      "buscar un medio por su nombre ya comparable",
+      'const y = medios.find((m) => nombreComparable(m.nombre) === "yape");',
+    ],
+    [
+      "buscar un medio en una lista escrita, desde dentro",
+      'const y = medios.filter((m) => ["yape", "plin"].includes(m.nombre));',
+    ],
+    [
+      "buscar un medio por cómo empieza, desde dentro",
+      'const y = medios.find((m) => m.nombre.startsWith("Ya"));',
+    ],
+    ["leer un módulo por su clave", 'if (modulos["tesoreria"]) mostrar();'],
   ],
 };
 
@@ -404,6 +425,21 @@ const DEJA_PASAR: readonly Caso[] = [
   ["decidir por el estado de cada medio", 'const a = medios.filter((m) => m.estado === "activo");'],
   ["decidir por el tipo de un módulo", 'if (modulo.tipo === "opcional") mostrar();'],
   ["decidir por lo que calcula una función", 'if (dondeCae(medio) === "caja") sumar();'],
+  ["decidir por la acción que se pidió", 'if (accionDelMedio === "apagar") pedir();'],
+  [
+    "decidir por el error que respondió el servidor",
+    'if (errorDelMedio.clave === "tesoreria.errores.medio_usado") ofrecerApagar();',
+  ],
+  [
+    "decidir por el resultado de guardar un medio",
+    'if (resultadoDelMedio === "guardado") cerrar();',
+  ],
+  ["decidir por el destino, dicho al revés", 'if (medio_destino === "caja") sumar();'],
+  [
+    "el código de un error dentro de una búsqueda",
+    'const x = medios.some((m) => {\n  try {\n    return leer(m);\n  } catch (e) {\n    return e.code === "CV043";\n  }\n});',
+  ],
+  ["leer el primer medio de la lista", "const primero = medios[0];"],
   ["comparar dos medios entre sí", "const mismo = medio.nombre === otro.nombre;"],
   ["revisar que el medio tenga nombre", 'if (medio.nombre === "") avisar();'],
   ["revisar que un módulo sea un texto", 'if (typeof modulo === "string") leer(modulo);'],

@@ -7,8 +7,15 @@ import type { MediosDeCobro } from "@coddvisor/tesoreria/contratos";
 import { existe } from "@coddvisor/textos";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { crearApp } from "../src/app.ts";
-import { Navegador, negocioEnPeru } from "./apoyo.ts";
-import { conPlan, invitada } from "./integrantes-apoyo.ts";
+import type { Conexion } from "../src/conexion.ts";
+import { Navegador, negocioEnPeru, perfil, type QuienAtiende } from "./apoyo.ts";
+import {
+  codigoDelEnlace,
+  conPlan,
+  darSegundoPaso,
+  invitada,
+  invitar,
+} from "./integrantes-apoyo.ts";
 import {
   entrar,
   escenarioEnPGlite,
@@ -35,6 +42,9 @@ const op = () => crypto.randomUUID();
 const MEDIOS = "/api/tesoreria/medios";
 const enviar = (g: Pick<Negocio, "n">, ruta: string, cuerpo: object) =>
   g.n.pedir(ruta, { method: "POST", body: JSON.stringify(cuerpo) });
+/** Un cambio sobre el negocio que la persona está viendo. */
+const cambiarEn = (g: Pick<Negocio, "n" | "negocioId">, ruta: string, cuerpo: object) =>
+  enviar(g, ruta, { negocioId: g.negocioId, ...cuerpo });
 async function medios(g: Pick<Negocio, "n">): Promise<MediosDeCobro> {
   const r = await g.n.pedir(MEDIOS);
   expect(r.status, await r.clone().text()).toBe(200);
@@ -93,7 +103,12 @@ describe("RF-CAJ-01 y RF-REG-03: con qué nace un negocio", () => {
     const primera = (await (await abrir()).json()) as { negocioId: string };
     const plin = await elMedio(persona, "Plin");
     expect(
-      (await enviar(persona, `${MEDIOS}/${plin.id}/apagar`, { opId: op(), version: 1 })).status,
+      (
+        await cambiarEn({ ...persona, ...primera }, `${MEDIOS}/${plin.id}/apagar`, {
+          opId: op(),
+          version: 1,
+        })
+      ).status,
     ).toBe(200);
     expect(await (await abrir()).json()).toEqual(primera);
     const elegir = await enviar(persona, "/api/sesion/negocio", primera);
@@ -149,12 +164,17 @@ describe("RF-CAJ-01 y RF-REG-03: con qué nace un negocio", () => {
 describe("RF-CAJ-01: cambiar los medios de cobro", () => {
   it("RF-CAJ-01: el dueño agrega, renombra, mueve, apaga, prende, ordena y elimina", async () => {
     const g = await negocio(e);
-    const r = await enviar(g, MEDIOS, { opId: op(), version: 1, nombre: "Vales", destino: "caja" });
+    const r = await cambiarEn(g, MEDIOS, {
+      opId: op(),
+      version: 1,
+      nombre: "Vales",
+      destino: "caja",
+    });
     expect(r.status).toBe(201);
     const vales = (await r.json()) as { id: string; version: number };
     expect(vales.version).toBe(2);
     const hacer = async (ruta: string, version: number, datos: object = {}) => {
-      const x = await enviar(g, `${MEDIOS}/${ruta}`, { opId: op(), version, ...datos });
+      const x = await cambiarEn(g, `${MEDIOS}/${ruta}`, { opId: op(), version, ...datos });
       expect(x.status, await x.clone().text()).toBe(200);
       expect(await x.json()).toEqual({ version: version + 1 });
     };
@@ -177,11 +197,11 @@ describe("RF-CAJ-01: cambiar los medios de cobro", () => {
   it("RF-CAJ-01: el mismo pedido dos veces se aplica una vez; con otros datos, 409", async () => {
     const g = await negocio(e);
     const pedido = { opId: op(), version: 1, nombre: "Vales", destino: "caja" };
-    const primera = await (await enviar(g, MEDIOS, pedido)).json();
-    const segunda = await enviar(g, MEDIOS, pedido);
+    const primera = await (await cambiarEn(g, MEDIOS, pedido)).json();
+    const segunda = await cambiarEn(g, MEDIOS, pedido);
     expect([segunda.status, await segunda.json()]).toEqual([201, primera]);
     expect(await nombres(g)).toHaveLength(4);
-    expect(await rechazo(await enviar(g, MEDIOS, { ...pedido, nombre: "Otro" }))).toEqual([
+    expect(await rechazo(await cambiarEn(g, MEDIOS, { ...pedido, nombre: "Otro" }))).toEqual([
       409,
       "identidad.errores.operacion_repetida",
     ]);
@@ -191,7 +211,7 @@ describe("RF-CAJ-01: cambiar los medios de cobro", () => {
     const g = await negocio(e);
     const yape = await elMedio(g, "Yape");
     const cambio = (nombre: string) =>
-      enviar(g, `${MEDIOS}/${yape.id}/nombre`, { opId: op(), version: 1, nombre });
+      cambiarEn(g, `${MEDIOS}/${yape.id}/nombre`, { opId: op(), version: 1, nombre });
     expect((await cambio("Yape 1")).status).toBe(200);
     expect(await rechazo(await cambio("Yape 2"))).toEqual([
       409,
@@ -217,8 +237,11 @@ describe("RF-CAJ-01: cambiar los medios de cobro", () => {
       ["/orden", { medios: [plin.id] }, [400, "identidad.errores.datos_invalidos"]],
       ["", { nombre: "Vales", destino: "banco" }, [400, "identidad.errores.datos_invalidos"]],
       ["", {}, [400, "identidad.errores.datos_invalidos"]],
+      ["", { nombre: "a".repeat(300) }, [400, "tesoreria.errores.nombre_largo"]],
+      ["", { nombre: "Va\u0000les" }, [400, "identidad.errores.datos_invalidos"]],
+      ["", { nombre: "Vales", version: 2 ** 31 }, [400, "identidad.errores.datos_invalidos"]],
     ] as const) {
-      const r = await enviar(g, `${MEDIOS}${ruta}`, { opId: op(), ...base, ...datos });
+      const r = await cambiarEn(g, `${MEDIOS}${ruta}`, { opId: op(), ...base, ...datos });
       expect(await rechazo(r), `${ruta} ${JSON.stringify(datos)}`).toEqual(esperado);
     }
     expect((await medios(g)).version).toBe(1);
@@ -232,9 +255,9 @@ describe("RF-CAJ-01: cambiar los medios de cobro", () => {
       expect(await nombres(otro), rol).toHaveLength(3);
       const cambio = { opId: op(), version: 1 };
       const pedidos = [
-        enviar(otro, MEDIOS, { ...cambio, nombre: "Vales", destino: "caja" }),
-        enviar(otro, `${MEDIOS}/${yape.id}/destino`, { ...cambio, destino: "caja" }),
-        enviar(otro, "/api/modulos/tesoreria", { ...cambio, encendido: false }),
+        cambiarEn(otro, MEDIOS, { ...cambio, nombre: "Vales", destino: "caja" }),
+        cambiarEn(otro, `${MEDIOS}/${yape.id}/destino`, { ...cambio, destino: "caja" }),
+        cambiarEn(otro, "/api/modulos/tesoreria", { ...cambio, encendido: false }),
       ];
       for (const r of pedidos)
         expect(await rechazo(await r), rol).toEqual([403, "identidad.errores.sin_permiso"]);
@@ -246,7 +269,7 @@ describe("RF-CAJ-01: cambiar los medios de cobro", () => {
     const a = await negocio(e);
     const b = await negocio(e);
     const deB = await elMedio(b, "Yape");
-    const r = await enviar(a, `${MEDIOS}/${deB.id}/nombre`, {
+    const r = await cambiarEn(a, `${MEDIOS}/${deB.id}/nombre`, {
       opId: op(),
       version: 1,
       nombre: "Mío",
@@ -267,7 +290,7 @@ describe("RF-REG-03: encender y apagar módulos", () => {
     const g = await negocio(e);
     const antes = await medios(g);
     const cambiar = (encendido: boolean, version: number, opId = op()) =>
-      enviar(g, "/api/modulos/tesoreria", { opId, version, encendido });
+      cambiarEn(g, "/api/modulos/tesoreria", { opId, version, encendido });
     const opId = op();
     for (let i = 0; i < 2; i++) {
       const r = await cambiar(false, 1, opId);
@@ -292,7 +315,7 @@ describe("RF-REG-03: encender y apagar módulos", () => {
     );
     const g = await negocio(e);
     const apagar = (codigo: string) =>
-      enviar(g, `/api/modulos/${codigo}`, { opId: op(), version: 1, encendido: false });
+      cambiarEn(g, `/api/modulos/${codigo}`, { opId: op(), version: 1, encendido: false });
     expect(await rechazo(await apagar("no_existe"))).toEqual([
       404,
       "identidad.errores.no_encontrado",
@@ -301,5 +324,127 @@ describe("RF-REG-03: encender y apagar módulos", () => {
       409,
       "configuracion.errores.modulo_siempre_encendido",
     ]);
+  });
+});
+
+/** La app sobre una conexión que hace algo, o falla, justo después de una consulta. */
+function conIntruso(
+  intruso: (sql: string, correr: (q: string, p: unknown[]) => Promise<unknown>) => Promise<void>,
+) {
+  const conexion: Conexion = {
+    ...e.s.conexion,
+    enTransaccion: (fn) =>
+      e.s.pg.transaction(async (tx) => {
+        await tx.exec("set local role coddvisor_app");
+        return fn({
+          async consultar<F>(sql: string, p: readonly unknown[] = []) {
+            const { rows } = await tx.query<F>(sql, [...p]);
+            await intruso(sql, async (q, v) => {
+              await tx.exec("set local role postgres");
+              await tx.query(q, v);
+              await tx.exec("set local role coddvisor_app");
+            });
+            return rows;
+          },
+        });
+      }),
+  };
+  return crearApp({ entorno: e.s.entorno, conexion, gestion: true });
+}
+/** La misma sesión, en otra app. */
+function enOtraApp(g: Pick<Negocio, "n">, app: QuienAtiende) {
+  const n = new Navegador(app);
+  for (const [nombre, valor] of g.n.cookies) n.cookies.set(nombre, valor);
+  return { n };
+}
+const noSeSolto = async (sql: string) => {
+  if (sql.includes("sembrar_m")) throw Object.assign(new Error("candado"), { code: "55P03" });
+};
+
+describe("RF-CAJ-01 y RF-REG-03: lo que encontró la revisión adversaria", () => {
+  it("RF-CAJ-01 y RF-REG-03: si otra pestaña eligió otro negocio, el cambio no cae en ese, ni al repetirlo", async () => {
+    const a = await negocio(e);
+    const r = await enviar(a, "/api/negocios", negocioEnPeru("20123456786", "Segundo"));
+    const b = { n: a.n, ...((await r.json()) as { negocioId: string }) };
+    await enviar(a, "/api/sesion/negocio", { negocioId: a.negocioId });
+    const vales = { opId: op(), version: 1, nombre: "Vales", destino: "caja" };
+    expect((await cambiarEn(a, MEDIOS, vales)).status).toBe(201);
+    await enviar(a, "/api/sesion/negocio", { negocioId: b.negocioId });
+    const otro = [409, "identidad.errores.otro_negocio_activo"];
+    expect(await rechazo(await cambiarEn(a, MEDIOS, vales))).toEqual(otro);
+    const apagar = { opId: op(), version: 1, encendido: false };
+    expect(await rechazo(await cambiarEn(a, "/api/modulos/tesoreria", apagar))).toEqual(otro);
+    expect(await nombres(b)).toEqual(["Efectivo", "Yape", "Plin"]);
+    expect((await modulos(b))[0]).toMatchObject({ encendido: true, version: 1 });
+  });
+
+  it("RF-CAJ-01: cambiar los medios de un negocio sin sembrar no es una falla del servidor", async () => {
+    const { conexion, entorno } = e.s;
+    const deTalento = await negocio({ ...e, app: crearApp({ entorno, conexion }) });
+    const g = { ...enOtraApp(deTalento, e.app), negocioId: deTalento.negocioId };
+    const vales = { opId: op(), version: 1, nombre: "Vales", destino: "caja" };
+    expect(await rechazo(await cambiarEn(g, MEDIOS, vales))).toEqual([
+      409,
+      "tesoreria.errores.sin_medios",
+    ]);
+  });
+
+  it("RF-CAJ-01: con un candado que no se suelta, abrir, elegir y aceptar responden 503 y se pueden repetir", async () => {
+    const trabada = conIntruso(noSeSolto);
+    const espera = [503, "identidad.errores.intente_de_nuevo"];
+    const persona = await entrar(e);
+    const pedido = negocioEnPeru("20123456786");
+    const p = enOtraApp(persona, trabada);
+    expect(await rechazo(await enviar(p, "/api/negocios", pedido))).toEqual(espera);
+    const r = await enviar(persona, "/api/negocios", pedido);
+    expect(r.status).toBe(201);
+    const elegido = await r.json();
+    expect(await rechazo(await enviar(p, "/api/sesion/negocio", elegido as object))).toEqual(
+      espera,
+    );
+    const g = await negocio(e);
+    await conPlan(e, g);
+    await darSegundoPaso(g.n);
+    const nueva = perfil();
+    const { enlace } = (await (await invitar(g, nueva.email, "vendedor", g.localId)).json()) as {
+      enlace: string;
+    };
+    const n = new Navegador(e.app);
+    await n.entrar(google, nueva);
+    const codigo = { codigo: codigoDelEnlace(enlace) };
+    const aceptar = "/api/invitaciones/aceptar";
+    expect(await rechazo(await enviar(enOtraApp({ n }, trabada), aceptar, codigo))).toEqual(espera);
+    expect((await enviar({ n }, aceptar, codigo)).status).toBe(200);
+  });
+
+  it("RF-NEG-05: suspendido mientras elige el negocio, 404 como lo ajeno", async () => {
+    const g = await negocio(e);
+    const v = await integrante(e, g, "vendedor");
+    const app = conIntruso(async (sql, correr) => {
+      if (sql.includes("sembrar_modulos"))
+        await correr(
+          "update identidad.membresia set situacion = 'suspendida' where tenant_id = $1 and cuenta_id = $2",
+          [g.negocioId, v.cuenta],
+        );
+    });
+    const r = await enviar(enOtraApp(v, app), "/api/sesion/negocio", { negocioId: g.negocioId });
+    expect(await rechazo(r)).toEqual([404, "identidad.errores.no_encontrado"]);
+  });
+
+  it("RF-CAJ-01: si la cuenta deja de estar activa mientras abre, no queda un negocio sin sus medios", async () => {
+    const persona = await entrar(e);
+    const app = conIntruso(async (sql, correr) => {
+      if (sql.includes("identidad.abrir_negocio"))
+        await correr(
+          "update identidad.membresia set situacion = 'suspendida' where cuenta_id = $1",
+          [persona.cuenta],
+        );
+    });
+    const r = await enviar(enOtraApp(persona, app), "/api/negocios", negocioEnPeru("20123456786"));
+    expect(await rechazo(r)).toEqual([404, "identidad.errores.no_encontrado"]);
+    const filas = await e.dueno("select 1 from identidad.membresia where cuenta_id = $1", [
+      persona.cuenta,
+    ]);
+    expect(filas).toHaveLength(0);
   });
 });

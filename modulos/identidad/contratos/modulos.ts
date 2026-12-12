@@ -24,9 +24,18 @@ export type ModuloDelNegocio = z.infer<typeof ModuloDelNegocio>;
 export const Modulos = z.object({ modulos: z.array(ModuloDelNegocio) }).openapi("Modulos");
 export type Modulos = z.infer<typeof Modulos>;
 
-/** Cómo debe quedar. La versión es la que vio el dueño; 0 si nunca se cambió. */
+/**
+ * Cómo debe quedar. negocioId es el negocio que veía el dueño: si en otra
+ * pestaña eligió otro, el cambio no cae en el equivocado (409). La versión es la
+ * que vio; 0 si nunca se cambió.
+ */
 export const EncenderModulo = z
-  .object({ opId: z.uuid(), version: z.number().int().min(0), encendido: z.boolean() })
+  .object({
+    opId: z.uuid(),
+    negocioId: z.uuid(),
+    version: z.int32().min(0),
+    encendido: z.boolean(),
+  })
   .openapi("EncenderModulo");
 export type EncenderModulo = z.infer<typeof EncenderModulo>;
 

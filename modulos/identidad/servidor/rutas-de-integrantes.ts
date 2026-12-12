@@ -52,6 +52,11 @@ export interface Fallo {
 export const NO_ENCONTRADO: Fallo = { status: 404, clave: "identidad.errores.no_encontrado" };
 export const SIN_SESION: Fallo = { status: 401, clave: "identidad.errores.sin_sesion" };
 
+/** El portero no abrió el negocio dentro de una operación: se deshace entera y responde 404. */
+export class SinMembresia extends Error {
+  readonly code = "CV090";
+}
+
 /** El fallo de un error de la base, o null si es del servidor (500). El mensaje de la base nunca sale. */
 export function falloDeIdentidad(e: unknown): Fallo | null {
   switch ((e as { code?: unknown }).code) {
@@ -86,6 +91,8 @@ export function falloDeIdentidad(e: unknown): Fallo | null {
         ? { status: 409, clave: "identidad.errores.de_baja_se_invita" }
         : { status: 409, clave: "identidad.errores.paso_no_permitido" };
     case "CV038":
+    case "22003":
+    case "22021":
     case "22023":
     case "22004":
     case "22P02":
@@ -484,10 +491,10 @@ export function rutasDeIntegrantes(d: DependenciasDeIntegrantes) {
     const { negocio, token } = delCodigo(c.req.valid("json").codigo);
     const r = await enPersona(c.req.raw.headers, async (tx, s) => {
       await tx.consultar("select identidad.aceptar_invitacion($1, $2)", [negocio, token]);
-      return d.entrar(tx, s.cuenta, negocio);
+      // Se lanza, y no se responde, para que la invitación no quede gastada.
+      if (!(await d.entrar(tx, s.cuenta, negocio))) throw new SinMembresia();
     });
     if ("fallo" in r) return fallar(r.fallo);
-    if (!r.ok) return fallar(NO_ENCONTRADO);
     if (r.s) await d.anotarNegocioActivo(r.s.token, negocio);
     return c.json({ negocioId: negocio }, 200);
   });

@@ -20,6 +20,7 @@ import {
   type Fallo,
   falloDeLaBase,
   NO_ENCONTRADO,
+  OTRO_NEGOCIO,
   respuesta,
   SIN_SESION,
 } from "./problema.ts";
@@ -50,7 +51,10 @@ const FALLOS = {
   401: problema("Sin sesión"),
   403: problema("No es el dueño"),
   404: problema("El medio no es del negocio activo, o no hay negocio activo"),
-  409: problema("Alguien los cambió antes, o la regla del medio no lo permite"),
+  409: problema(
+    "Alguien los cambió antes, el negocio activo ya es otro, o la regla del medio no lo permite",
+  ),
+  503: problema("Se cruzó con otra operación: se puede repetir con el mismo op_id"),
 };
 
 const rutaMedios = createRoute({
@@ -60,6 +64,7 @@ const rutaMedios = createRoute({
     200: json(MediosDeCobro, "Los medios del negocio activo, en su orden"),
     401: problema("Sin sesión"),
     404: problema("Sin negocio activo o sin membresía vigente"),
+    503: problema("Se cruzó con otra operación: se puede repetir"),
   },
 });
 const rutaAgregar = createRoute({
@@ -110,11 +115,14 @@ export function rutasDeTesoreria(d: DependenciasDeTesoreria) {
   const enNegocio = async <T>(
     headers: Headers,
     fn: (tx: Transaccion) => Promise<T>,
+    /** El negocio que veía quien pide, si cambia algo. */
+    visto?: string,
   ): Promise<{ ok: T } | { fallo: Fallo }> => {
     const s = await d.sesion(headers);
     if (!s) return { fallo: SIN_SESION };
     const negocio = s.negocioActivo;
     if (negocio === null) return { fallo: NO_ENCONTRADO };
+    if (visto !== undefined && visto !== negocio) return { fallo: OTRO_NEGOCIO };
     try {
       return await d.base.enTransaccion(async (tx) =>
         (await d.portero.abrirNegocio(tx, s.cuenta, negocio))
@@ -129,11 +137,15 @@ export function rutasDeTesoreria(d: DependenciasDeTesoreria) {
   };
   const fallar = (f: Fallo) => respuesta(f) as never;
   /** Llama a una puerta que devuelve la versión que quedó. */
-  const cambiar = (headers: Headers, sql: string, datos: readonly unknown[]) =>
-    enNegocio(headers, async (tx) => {
-      const [f] = await tx.consultar<{ version: number }>(`select ${sql} as version`, datos);
-      return { version: f?.version ?? 0 };
-    });
+  const cambiar = (headers: Headers, visto: string, sql: string, datos: readonly unknown[]) =>
+    enNegocio(
+      headers,
+      async (tx) => {
+        const [f] = await tx.consultar<{ version: number }>(`select ${sql} as version`, datos);
+        return { version: f?.version ?? 0 };
+      },
+      visto,
+    );
 
   app.openapi(rutaMedios, async (c) => {
     const r = await enNegocio(c.req.raw.headers, (tx) =>
@@ -155,13 +167,17 @@ export function rutasDeTesoreria(d: DependenciasDeTesoreria) {
 
   app.openapi(rutaAgregar, async (c) => {
     const p = c.req.valid("json");
-    const r = await enNegocio(c.req.raw.headers, async (tx) => {
-      const [f] = await tx.consultar<{ id: string; version: number }>(
-        "select id, version from tesoreria.agregar_medio($1, $2, $3, $4)",
-        [p.opId, p.version, p.nombre, p.destino],
-      );
-      return f;
-    });
+    const r = await enNegocio(
+      c.req.raw.headers,
+      async (tx) => {
+        const [f] = await tx.consultar<{ id: string; version: number }>(
+          "select id, version from tesoreria.agregar_medio($1, $2, $3, $4)",
+          [p.opId, p.version, p.nombre, p.destino],
+        );
+        return f;
+      },
+      p.negocioId,
+    );
     if ("fallo" in r) return fallar(r.fallo);
     if (!r.ok) return fallar(NO_ENCONTRADO);
     return c.json(r.ok, 201);
@@ -169,40 +185,41 @@ export function rutasDeTesoreria(d: DependenciasDeTesoreria) {
 
   app.openapi(rutaOrdenar, async (c) => {
     const p = c.req.valid("json");
-    const r = await cambiar(c.req.raw.headers, "tesoreria.ordenar_medios($1, $2, $3::uuid[])", [
-      p.opId,
-      p.version,
-      p.medios,
-    ]);
+    const r = await cambiar(
+      c.req.raw.headers,
+      p.negocioId,
+      "tesoreria.ordenar_medios($1, $2, $3::uuid[])",
+      [p.opId, p.version, p.medios],
+    );
     return "fallo" in r ? fallar(r.fallo) : c.json(r.ok, 200);
   });
 
   app.openapi(rutaRenombrar, async (c) => {
     const p = c.req.valid("json");
-    const r = await cambiar(c.req.raw.headers, "tesoreria.renombrar_medio($1, $2, $3, $4)", [
-      p.opId,
-      p.version,
-      c.req.valid("param").id,
-      p.nombre,
-    ]);
+    const r = await cambiar(
+      c.req.raw.headers,
+      p.negocioId,
+      "tesoreria.renombrar_medio($1, $2, $3, $4)",
+      [p.opId, p.version, c.req.valid("param").id, p.nombre],
+    );
     return "fallo" in r ? fallar(r.fallo) : c.json(r.ok, 200);
   });
 
   app.openapi(rutaMover, async (c) => {
     const p = c.req.valid("json");
-    const r = await cambiar(c.req.raw.headers, "tesoreria.mover_medio($1, $2, $3, $4)", [
-      p.opId,
-      p.version,
-      c.req.valid("param").id,
-      p.destino,
-    ]);
+    const r = await cambiar(
+      c.req.raw.headers,
+      p.negocioId,
+      "tesoreria.mover_medio($1, $2, $3, $4)",
+      [p.opId, p.version, c.req.valid("param").id, p.destino],
+    );
     return "fallo" in r ? fallar(r.fallo) : c.json(r.ok, 200);
   });
 
   app.openapi(rutaAccion, async (c) => {
     const { id, accion } = c.req.valid("param");
     const p = c.req.valid("json");
-    const r = await cambiar(c.req.raw.headers, `${PUERTAS[accion]}($1, $2, $3)`, [
+    const r = await cambiar(c.req.raw.headers, p.negocioId, `${PUERTAS[accion]}($1, $2, $3)`, [
       p.opId,
       p.version,
       id,

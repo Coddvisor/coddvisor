@@ -49,5 +49,5 @@ negocios que se abren después.
 |---|---|---|
 | `configuracion.plan_vigente(fecha)` | El plan del negocio abierto, desde cuándo, y cuál es el de fábrica. Otro módulo lo pide aquí, sin leer las tablas | Todo integrante y las puertas de tesorería |
 | `configuracion.modulos_del_negocio(fecha)` | Los módulos del negocio, con la versión que pide encenderlos o apagarlos. De aquí sale el menú | Todo integrante |
-| `configuracion.sembrar_modulos()` | Le da al negocio los módulos de su plan. Repetirla no cambia nada. La llama el servidor al abrir el negocio | Todo integrante |
+| `configuracion.sembrar_modulos()` | Le da al negocio los módulos de su plan. Repetirla no cambia nada. La llama el servidor al abrir el negocio, al elegirlo y al aceptar una invitación | Todo integrante |
 | `configuracion.anotar_modulo(módulo, encendido, versión)` | Enciende o apaga uno. No revisa el permiso | Solo `identidad.encender_modulo` |

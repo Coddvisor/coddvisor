@@ -5,5 +5,6 @@
   "tesoreria.errores.nombre_largo": "El nombre es muy largo. Escriba uno de hasta 60 letras.",
   "tesoreria.errores.nombre_repetido": "Ya tiene un medio de cobro con ese nombre. Si está apagado, préndalo; si no, escriba otro nombre.",
   "tesoreria.errores.medio_siempre_esta": "Este medio de cobro siempre está y su dinero cae en la caja. Lo que sí puede cambiar es su nombre y su lugar.",
-  "tesoreria.errores.medio_usado": "Ya cobró con este medio, así que no se puede eliminar. Apáguelo y dejará de salir al cobrar."
+  "tesoreria.errores.medio_usado": "Este medio ya se usó, así que no se puede eliminar. Apáguelo y dejará de salir al cobrar.",
+  "tesoreria.errores.sin_medios": "Este negocio todavía no tiene sus medios de cobro. Vuelva a elegirlo en la lista de sus negocios."
 }

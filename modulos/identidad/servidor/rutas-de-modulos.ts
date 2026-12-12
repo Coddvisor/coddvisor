@@ -16,6 +16,8 @@ export interface DependenciasDeModulos {
   ) => Promise<{ readonly cuenta: string; readonly negocioActivo: string | null } | null>;
 }
 
+const OTRO_NEGOCIO: Fallo = { status: 409, clave: "identidad.errores.otro_negocio_activo" };
+
 function falloDeModulos(e: unknown): Fallo | null {
   switch ((e as { code?: unknown }).code) {
     case "CV057":
@@ -33,7 +35,10 @@ const json = <T extends z.ZodType>(schema: T, description: string) => ({
   content: { "application/json": { schema } },
   description,
 });
-const problema = (description: string) => json(Problema, description);
+const problema = (description: string) => ({
+  content: { "application/problem+json": { schema: Problema } },
+  description,
+});
 
 const rutaModulos = createRoute({
   method: "get",
@@ -42,6 +47,7 @@ const rutaModulos = createRoute({
     200: json(Modulos, "Los módulos que tiene el negocio activo"),
     401: problema("Sin sesión"),
     404: problema("Sin negocio activo o sin membresía vigente"),
+    503: problema("Se cruzó con otra operación: se puede repetir"),
   },
 });
 const rutaEncender = createRoute({
@@ -57,7 +63,10 @@ const rutaEncender = createRoute({
     401: problema("Sin sesión"),
     403: problema("No es el dueño"),
     404: problema("El negocio no tiene ese módulo, o no hay negocio activo"),
-    409: problema("Alguien lo cambió antes, no se puede apagar, o el op_id trae otros datos"),
+    409: problema(
+      "Alguien lo cambió antes, no se puede apagar, el negocio activo ya es otro, o el op_id trae otros datos",
+    ),
+    503: problema("Se cruzó con otra operación: se puede repetir con el mismo op_id"),
   },
 });
 
@@ -69,11 +78,14 @@ export function rutasDeModulos(d: DependenciasDeModulos) {
   const enNegocio = async <T>(
     headers: Headers,
     fn: (tx: Transaccion) => Promise<T>,
+    /** El negocio que veía quien pide, si cambia algo. */
+    visto?: string,
   ): Promise<{ ok: T } | { fallo: Fallo }> => {
     const s = await d.sesion(headers);
     if (!s) return { fallo: SIN_SESION };
     const negocio = s.negocioActivo;
     if (negocio === null) return { fallo: NO_ENCONTRADO };
+    if (visto !== undefined && visto !== negocio) return { fallo: OTRO_NEGOCIO };
     try {
       return await d.base.enTransaccion(async (tx) =>
         (await d.portero.abrirNegocio(tx, s.cuenta, negocio))
@@ -102,13 +114,17 @@ export function rutasDeModulos(d: DependenciasDeModulos) {
   app.openapi(rutaEncender, async (c) => {
     const { codigo } = c.req.valid("param");
     const p = c.req.valid("json");
-    const r = await enNegocio(c.req.raw.headers, async (tx) => {
-      const [f] = await tx.consultar<{ version: number }>(
-        "select identidad.encender_modulo($1, $2, $3, $4) as version",
-        [p.opId, codigo, p.encendido, p.version],
-      );
-      return f?.version ?? 0;
-    });
+    const r = await enNegocio(
+      c.req.raw.headers,
+      async (tx) => {
+        const [f] = await tx.consultar<{ version: number }>(
+          "select identidad.encender_modulo($1, $2, $3, $4) as version",
+          [p.opId, codigo, p.encendido, p.version],
+        );
+        return f?.version ?? 0;
+      },
+      p.negocioId,
+    );
     if ("fallo" in r) return fallar(r.fallo);
     return c.json({ version: r.ok }, 200);
   });

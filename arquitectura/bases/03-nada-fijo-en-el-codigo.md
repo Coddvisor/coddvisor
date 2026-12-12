@@ -158,14 +158,16 @@ atrapa algo más:
     `nombreComparable(medio.nombre) === "yape"`) o un `switch`;
   - una búsqueda en una lista escrita o en los módulos del negocio
     (`["yape", "plin"].includes(medio.nombre)`, `modulos.has("tesoreria")`);
-  - una búsqueda dentro de los medios o los módulos
-    (`medios.find((m) => m.nombre === "Yape")`).
+  - lo mismo dentro de la función con que se buscan o se recorren los medios o
+    los módulos (`medios.find((m) => m.nombre === "Yape")`, `map`, `forEach`);
+  - un módulo leído por su clave (`modulos["tesoreria"]`).
 
   Mira la propiedad que se compara, como VF-01, y no una lista de nombres: cada
   negocio escribe los suyos y otro país trae otros, así que esa lista sería otro
   valor fijo que envejece. El destino, el estado, el tipo y el orden sí se
   comparan (`medio.destino === "caja"`): son valores que el programa entiende
-  caso por caso. Tampoco cuentan un texto vacío ni la ruta de un archivo. Además
+  caso por caso. Tampoco son un nombre la acción, la vista o el error de una
+  pantalla (`accionDelMedio === "apagar"`), ni cuentan un texto vacío ni la ruta de un archivo. Además
   de las pruebas, no revisa las carpetas `pruebas/` y `pruebas-e2e/`.
 
   Lo que no alcanza a ver, y mira quien revisa el cambio:
@@ -173,6 +175,10 @@ atrapa algo más:
     (`nombre === "Yape"`, o `m.nombre === "Yape"` dentro de un `for`);
   - un nombre guardado antes en una constante (`medio.nombre === YAPE`,
     `BILLETERAS.includes(medio.nombre)`);
+  - un módulo leído con un punto (`modulos.tesoreria`) o pedido a una función
+    (`encendido("tesoreria")`);
+  - el nombre envuelto de otra forma (`medio["nombre"]`, `medio.nombre ?? ""`,
+    `medio.nombre.replace(...)`), o un nombre escrito con `/`, `:` o `$`;
   - un objeto con los nombres como claves (`{ Yape: 1 }[medio.nombre]`) o una
     expresión regular (`/yape/i.test(medio.nombre)`);
   - un nombre en inglés (`paymentMethod`, `module`);

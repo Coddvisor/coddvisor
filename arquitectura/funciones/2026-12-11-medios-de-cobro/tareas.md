@@ -81,11 +81,11 @@ como pendiente, y la tarea que la cumple le quita la marca.
 - [x] T14 Las carreras: dos dueños a la vez, la misma operación dos veces a la
   vez, y sembrar dos veces a la vez. Necesita: T12, T13. Cumple: RF-CAJ-01,
   RF-REG-03. Hecho cuando: nadie pisa a nadie y no hay medios repetidos. (hecha por DN, 2026-12-12)
-- [ ] T15 VF-07 con su prueba y su fila en
+- [x] T15 VF-07 con su prueba y su fila en
   `../../bases/03-nada-fijo-en-el-codigo.md`, `/revision-adversaria` de la
   entrega 1 y `pnpm verificar`. Necesita: T14. Cumple: RNF-CFG-01, RF-CAJ-01.
   Hecho cuando: VF-07 atrapa «yape» en una condición, y lo que encontró la
-  revisión está resuelto o anotado.
+  revisión está resuelto o anotado. (hecha por DN, 2026-12-12)
 
 ## Entrega 2, solicitud 4: lo que ve la dueña
 
