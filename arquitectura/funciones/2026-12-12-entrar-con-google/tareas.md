@@ -22,8 +22,8 @@ base: pueden ir a la vez que la solicitud 1, en otra rama.
   Hecho cuando: pasan «un tiempo fuera de la lista lo rechaza la base», «uno mayor que el máximo también», «sembrar dos veces no cambia nada» y «otro negocio no lo ve». (hecha por DR, 2026-12-12)
 - [x] T6 Cuándo vence: `identidad.vencimiento_de_sesion`. Necesita: T3, T5. Cumple: RF-NEG-13.
   Hecho cuando: con el reloj como dato pasan «a las 2 horas sigue, a las 12 sin uso se cerró», «el vendedor del lunes sigue el martes», «a las 24 horas trabajando no se corta», «con 15 minutos de pausa después del tope se cierra», «un día después del tope se cierra igual», «vendedora en uno y dueña de otro tiene los de dueña» y «un rol sin tiempos usa los más cortos». (hecha por DR, 2026-12-12)
-- [ ] T7 La puerta `anotar_uso_de_sesion`. Necesita: T6. Cumple: RF-NEG-13.
-  Hecho cuando: pasan «un uso nunca adelanta el cierre», «un uso del futuro cuenta como ahora», «un uso que llega tarde no revive una sesión vencida» y «una sesión de Talento no cambia».
+- [x] T7 La puerta `anotar_uso_de_sesion`. Necesita: T6. Cumple: RF-NEG-13.
+  Hecho cuando: pasan «un uso nunca adelanta el cierre», «un uso del futuro cuenta como ahora», «un uso que llega tarde no revive una sesión vencida» y «una sesión de Talento no cambia». (hecha por DR, 2026-12-12)
 - [ ] T8 Lo que acorta: la puerta `cambiar_tiempo_de_sesion` con su permiso `identidad.tiempos_de_sesion`, y el cambio de rol, de situación y de acceso. Necesita: T7. Cumple: RF-NEG-13.
   Hecho cuando: pasan «bajar a 1 hora rige en las sesiones abiertas de ese rol en su negocio y no en otro», «bajar a 15 minutos no corta a quien usó el sistema hace media hora, tampoco a la dueña que lo cambió», «la vendedora que pasa a encargada tiene sus tiempos» y «encargado, vendedor y contador no pueden».
 - [ ] T9 Las carreras en PostgreSQL real: acortar mientras alguien entra, acortar mientras se anota un uso, y cambiar el rol mientras se anota un uso. Necesita: T8. Cumple: RF-NEG-13.

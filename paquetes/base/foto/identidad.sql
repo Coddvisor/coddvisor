@@ -631,6 +631,62 @@ end
 $function$
 ;
 
+-- Anota que la persona abierta usó su sesión del sistema hace tantos segundos, y devuelve cuándo vence y cuántos minutos sin uso aguanta hoy (decisiones 2 y 3). Un uso nunca adelanta el cierre; uno del futuro cuenta como ahora; uno de antes del último no cambia nada; y uno que llega tarde no revive una sesión vencida o cerrada. Una sesión de Talento no cambia y no dice minutos. Una sesión que no es de la persona, o sin persona abierta, CV090.
+-- dueño: coddvisor_puertas_identidad; la ejecutan: coddvisor_app
+CREATE OR REPLACE FUNCTION identidad.anotar_uso_de_sesion(p_sesion uuid, p_hace_segundos integer, OUT vence_en timestamp with time zone, OUT minutos_sin_uso integer)
+ RETURNS record
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+declare
+  v_cuenta uuid := nucleo.cuenta_actual();
+  v_sesion record;
+  v_tiempos record;
+  v_ahora timestamptz;
+  v_uso timestamptz;
+  v_vence timestamptz;
+begin
+  if v_cuenta is null then
+    raise exception 'Un uso se anota con la persona abierta por el portero' using errcode = 'CV090';
+  end if;
+  -- En fila con entrar y con acortar los tiempos de esta cuenta.
+  perform identidad.trabar_sesiones_de(v_cuenta);
+  select s.cuenta_id, s.sistema_codigo, s.creado_en, s.ultimo_uso_en, s.vence_en, s.estado into v_sesion
+    from control.sesion s where s.id = p_sesion
+    for update;
+  if not found or v_sesion.cuenta_id <> v_cuenta then
+    raise exception 'Esa no es una sesión de la persona abierta' using errcode = 'CV090';
+  end if;
+  vence_en := v_sesion.vence_en;
+  -- Una sesión de un sistema sin tiempos (Talento) no cambia.
+  if not exists (select 1 from control.sistema_del_equipo q
+                  where q.codigo = v_sesion.sistema_codigo and q.requiere_acceso and q.estado = 'activo') then
+    return;
+  end if;
+  select t.minutos_sin_uso, t.minutos_de_tope into v_tiempos
+    from identidad.tiempos_de_sesion(v_cuenta, v_sesion.sistema_codigo) t;
+  minutos_sin_uso := v_tiempos.minutos_sin_uso;
+  -- La hora de ahora, no la de now(): pudo esperar el candado.
+  v_ahora := pg_catalog.clock_timestamp();
+  -- Un uso que llega tarde no revive una sesión vencida o cerrada.
+  if v_sesion.estado <> 'activo' or v_sesion.vence_en <= v_ahora then
+    return;
+  end if;
+  -- Uno del futuro cuenta como ahora; uno de antes del último no cambia nada.
+  v_uso := v_ahora - pg_catalog.make_interval(secs => greatest(coalesce(p_hace_segundos, 0), 0));
+  if v_sesion.ultimo_uso_en is not null and v_uso <= v_sesion.ultimo_uso_en then
+    return;
+  end if;
+  -- Nunca adelanta el cierre.
+  v_vence := greatest(v_sesion.vence_en,
+    identidad.calcular_vencimiento(v_sesion.creado_en, v_uso, v_tiempos.minutos_sin_uso, v_tiempos.minutos_de_tope));
+  update control.sesion s set ultimo_uso_en = v_uso, vence_en = v_vence where s.id = p_sesion;
+  vence_en := v_vence;
+end
+$function$
+;
+
 -- Cuándo vence una sesión que nació y se usó por última vez en esos momentos, con esos tiempos: lo más temprano entre el último uso más el tiempo sin uso; el tope, o el último uso más la pausa, lo que llegue después; y el tope más el día de más (decisión 2).
 -- dueño: migrador; la ejecutan: coddvisor_puertas_identidad
 CREATE OR REPLACE FUNCTION identidad.calcular_vencimiento(p_creada timestamp with time zone, p_ultimo_uso timestamp with time zone, p_minutos_sin_uso integer, p_minutos_de_tope integer)
