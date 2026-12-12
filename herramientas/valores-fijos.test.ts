@@ -302,6 +302,8 @@ const ATRAPA: Record<string, readonly Caso[]> = {
   "VF-08": [
     ["los decimales de un importe con toFixed", "const texto = total.toFixed(2);"],
     ["toFixed sin decimales", "const entero = monto.toFixed(0);"],
+    ["toFixed con el importe opcional", "const texto = total?.toFixed(2);"],
+    ["toFixed llamado como opcional", "const texto = total.toFixed?.(2);"],
     [
       "el máximo de decimales de un formato",
       'const f = new Intl.NumberFormat("es-PE", { maximumFractionDigits: 2 });',
