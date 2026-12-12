@@ -8,6 +8,8 @@ import { readdir, readFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
 
+import { configuracion } from './configuracion.mjs';
+
 export const CARPETA_MIGRACIONES = fileURLToPath(new URL('../migraciones/', import.meta.url));
 export const ARCHIVO_CANDADO = fileURLToPath(new URL('../migraciones.candado.json', import.meta.url));
 
@@ -37,6 +39,78 @@ const DESTRUCTIVAS = [
 ];
 
 const MARCA_DE_CONTRACCION = /^--\s*contraer:\s*\S+/m;
+
+// Olvidar a personas (la ley pide suprimir sus datos) no es contraer el
+// esquema. Una migración que empieza con «-- olvidar: motivo» puede, y solo
+// eso, y solo sobre las listas cerradas de configuracion.olvidar: quitarle el
+// «not null» a una columna que se vacía al olvidar; apagar el candado de un
+// libro que se vacía al olvidar y volver a encenderlo en la misma migración;
+// borrar las huellas vencidas (con su condición) y las cuentas del proveedor.
+// Las sentencias van sueltas, una por una, y con su esquema: dentro de otra
+// sentencia no cuentan. Todo lo demás sigue siendo destructivo. Que la
+// condición diga «vencidas» y que el libro solo se vacíe lo revisa una
+// persona; que el libro quede con su candado lo revisa además BD-10 sobre la
+// base migrada. Cambio de BD-15 del 11-dic-2026.
+const MARCA_DE_OLVIDO = /^--\s*olvidar:\s*\S+/;
+const NOMBRE = String.raw`[a-z_][a-z0-9_]*`;
+const TABLA = String.raw`(${NOMBRE})\s*\.\s*(${NOMBRE})`;
+// Al principio de una línea o después de otra sentencia: suelta.
+const SUELTA = String.raw`(^|;)\s*`;
+const QUITAR_NOT_NULL = new RegExp(String.raw`${SUELTA}alter\s+table\s+(?:only\s+)?${TABLA}\s+alter\s+(?:column\s+)?(${NOMBRE})\s+drop\s+not\s+null\s*;`, 'gim');
+const CANDADO = (accion, candado) =>
+  new RegExp(String.raw`${SUELTA}alter\s+table\s+(?:only\s+)?${TABLA}\s+${accion}\s+trigger\s+${candado}\s*;`, 'gim');
+const BORRAR = new RegExp(String.raw`${SUELTA}delete\s+from\s+(?:only\s+)?${TABLA}\b([^;]*);`, 'gim');
+
+// Lo permitido se cambia por «;»: así lo que venga después sigue viéndose como
+// el principio de una sentencia y no se esconde detrás.
+const enSuLugar = (antes) => `${antes};`;
+
+// Devuelve el texto sin lo que una migración de olvido puede hacer, para
+// revisar lo que queda como en cualquier otra, y anota en `violaciones` el
+// candado de un libro que se apaga y no se vuelve a encender después.
+function sinLoQuePermiteOlvidar(sql, nombre, violaciones) {
+  const { tablasDeHuellas, tablasDeCuentasDelProveedor, librosQueSeVacian, columnasQueSeVacian, candadoDelLibro } = configuracion.olvidar;
+  const nombreDe = (...partes) => partes.join('.').toLowerCase();
+
+  let resto = sql.replace(QUITAR_NOT_NULL, (sentencia, antes, esquema, tabla, columna) =>
+    (columnasQueSeVacian.includes(nombreDe(esquema, tabla, columna)) ? enSuLugar(antes) : sentencia));
+
+  const pendientes = new Map();
+  const sucesos = [
+    ...[...resto.matchAll(CANDADO('disable', candadoDelLibro))].map((c) => ({ c, apaga: true })),
+    ...[...resto.matchAll(CANDADO('enable', candadoDelLibro))].map((c) => ({ c, apaga: false })),
+  ].filter(({ c }) => librosQueSeVacian.includes(nombreDe(c[2], c[3])))
+    .sort((a, b) => a.c.index - b.c.index);
+  for (const { c, apaga } of sucesos) {
+    const tabla = nombreDe(c[2], c[3]);
+    if (apaga) {
+      pendientes.set(tabla, (pendientes.get(tabla) ?? 0) + 1);
+    } else if ((pendientes.get(tabla) ?? 0) > 0) {
+      pendientes.set(tabla, pendientes.get(tabla) - 1);
+    } else {
+      violaciones.push({ objeto: nombre, detalle: `Enciende el candado de ${tabla} sin haberlo apagado antes en la misma migración. Una migración de olvido lo apaga y lo vuelve a encender después, en ese orden.` });
+    }
+  }
+  for (const [tabla, quedan] of pendientes) {
+    if (quedan > 0) {
+      violaciones.push({ objeto: nombre, detalle: `Apaga el candado de ${tabla} y no lo vuelve a encender en la misma migración. El libro quedaría sin candado.` });
+    }
+  }
+  const soloLibrosQueSeVacian = (sentencia, antes, esquema, tabla) =>
+    (librosQueSeVacian.includes(nombreDe(esquema, tabla)) ? enSuLugar(antes) : sentencia);
+  resto = resto.replace(CANDADO('disable', candadoDelLibro), soloLibrosQueSeVacian)
+    .replace(CANDADO('enable', candadoDelLibro), soloLibrosQueSeVacian);
+
+  return resto.replace(BORRAR, (sentencia, antes, esquema, tabla, cola) => {
+    const completa = nombreDe(esquema, tabla);
+    // De las huellas, solo las vencidas: el borrado lleva su condición. Y
+    // nada escondido adentro.
+    const limpia = !/\b(delete|update|insert|merge|drop|truncate)\b/i.test(cola);
+    const sePuede = limpia && ((tablasDeHuellas.includes(completa) && /\bwhere\b/i.test(cola))
+      || tablasDeCuentasDelProveedor.includes(completa));
+    return sePuede ? enSuLugar(antes) : sentencia;
+  });
+}
 
 // Reemplazar el cuerpo de algo que ya existe tampoco es agregar: quien revisa
 // ve una función entera y no qué cambió. Solo vale si la migración lo declara.
@@ -126,11 +200,15 @@ export function revisarArchivos(migraciones, candado, textoDelArchivo = null) {
 
     const sql = sinComentarios(m.contenido);
     if (!MARCA_DE_CONTRACCION.test(m.contenido)) {
+      const deOlvido = MARCA_DE_OLVIDO.test(m.contenido);
+      const revisar = deOlvido ? sinLoQuePermiteOlvidar(sql, m.nombre, violaciones) : sql;
       for (const [patron, nombre] of DESTRUCTIVAS) {
-        if (patron.test(sql)) {
+        if (patron.test(revisar)) {
           violaciones.push({
             objeto: m.nombre,
-            detalle: `Contiene ${nombre}. Las migraciones solo agregan; para quitar algo, el archivo lleva una línea «-- contraer: motivo» y va después de que ningún programa lo use.`,
+            detalle: deOlvido
+              ? `Contiene ${nombre}. Una migración de olvido solo agrega, y además vacía las columnas, apaga y vuelve a encender el candado de los libros y borra las tablas que dice configuracion.olvidar, cada cosa en su propia sentencia (BD-15). Si hace falta otra, se suma a esa lista a la vista.`
+              : `Contiene ${nombre}. Las migraciones solo agregan; para quitar algo, el archivo lleva una línea «-- contraer: motivo» y va después de que ningún programa lo use.`,
           });
         }
       }

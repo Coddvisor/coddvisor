@@ -119,7 +119,9 @@ export async function abrirChrome({ ancho, alto, antes, zona, menosMovimiento })
   // abre páginas de este repositorio, servidas en este mismo equipo.
   if (process.platform === 'linux' && process.env.CI) argumentos.unshift('--no-sandbox');
   const proceso = spawn(ejecutable, argumentos, { stdio: ['ignore', 'ignore', 'pipe'] });
-  const terminado = new Promise((fin) => proceso.once('exit', fin));
+  // Al terminar se suelta su canal de salida: el ayudante de Chrome que reporta fallas puede
+  // quedar vivo y retenerlo, y entonces el proceso de la prueba no terminaría nunca.
+  const terminado = new Promise((fin) => proceso.once('exit', fin)).then(() => proceso.stderr.destroy());
 
   let ws;
   try {

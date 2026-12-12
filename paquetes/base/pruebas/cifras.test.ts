@@ -140,7 +140,7 @@ describe("RF-TAL-24: las cifras de Talento", () => {
   it("RF-TAL-24: ninguna cifra nombra a un negocio, a un aviso ni a una persona", async () => {
     const g = await negocioNuevo(db, {
       nombre: "Panadería Nombre Que No Sale",
-      ruc: "1",
+      ruc: `ruc-${crypto.randomUUID()}`,
       direccion: "Calle Que No Sale 123",
     });
     const aviso = await avisoVisible(db, g, revisa);

@@ -808,7 +808,7 @@
   },
   "c-emp /empresa/postulantes": {
     "llega": "/empresa/aviso/a1",
-    "acciones": ["cerrar-aviso","favorito","gesto","nota-foco-vista","ver","ver-cv"],
+    "acciones": ["cerrar-aviso","gesto","ver"],
     "formularios": [],
     "enlaces": ["#/empresa","#/empresa/aviso/:id?col","#/empresa/planes","#/empresa/postulante/:id"]
   },
@@ -890,7 +890,7 @@
     "enlaces": []
   },
   "c-emp /empresa/aviso/a1": {
-    "acciones": ["cerrar-aviso","favorito","gesto","nota-foco-vista","ver","ver-cv"],
+    "acciones": ["cerrar-aviso","gesto","ver"],
     "formularios": [],
     "enlaces": ["#/empresa","#/empresa/aviso/:id?col","#/empresa/planes","#/empresa/postulante/:id"]
   },
@@ -900,7 +900,7 @@
     "enlaces": ["#/empresa","#/empresa/aviso/:id?col","#/empresa/planes","#/empresa/postulante/:id"]
   },
   "c-emp /empresa/aviso/a24": {
-    "acciones": ["corregir-aviso","favorito","gesto","nota-foco-vista","ver","ver-cv"],
+    "acciones": ["corregir-aviso","gesto","ver"],
     "formularios": [],
     "enlaces": ["#/empresa","#/empresa/aviso/:id?col","#/empresa/planes","#/empresa/postulante/:id"]
   },
@@ -925,7 +925,7 @@
     "enlaces": ["#/empresa/aviso/:id"]
   },
   "c-emp /empresa/postulante/q7": {
-    "acciones": ["favorito","gesto","nota-foco-vista"],
+    "acciones": ["favorito","nota-foco-vista"],
     "formularios": [],
     "enlaces": ["#/empresa/aviso/:id"]
   },
@@ -1020,7 +1020,7 @@
   },
   "c-emp2 /empresa/postulantes": {
     "llega": "/empresa/aviso/a15",
-    "acciones": ["cerrar-aviso","favorito","gesto","nota-foco-vista","ver"],
+    "acciones": ["cerrar-aviso","gesto","ver"],
     "formularios": [],
     "enlaces": ["#/empresa","#/empresa/aviso/:id?col","#/empresa/postulante/:id"]
   },
@@ -1117,12 +1117,12 @@
     "enlaces": []
   },
   "c-emp2 /empresa/aviso/a3": {
-    "acciones": ["cerrar-aviso","favorito","gesto","nota-foco-vista","ver","ver-cv"],
+    "acciones": ["cerrar-aviso","gesto","ver"],
     "formularios": [],
     "enlaces": ["#/empresa","#/empresa/aviso/:id?col","#/empresa/postulante/:id"]
   },
   "c-emp2 /empresa/aviso/a10": {
-    "acciones": ["cerrar-aviso","favorito","gesto","nota-foco-vista","ver"],
+    "acciones": ["cerrar-aviso","gesto","ver"],
     "formularios": [],
     "enlaces": ["#/empresa","#/empresa/aviso/:id?col","#/empresa/postulante/:id"]
   },
@@ -1137,17 +1137,17 @@
     "enlaces": ["#/empresa","#/empresa/aviso/:id?col"]
   },
   "c-emp2 /empresa/aviso/a21": {
-    "acciones": ["cerrar-aviso","favorito","gesto","nota-foco-vista","ver"],
+    "acciones": ["cerrar-aviso","gesto","ver"],
     "formularios": [],
     "enlaces": ["#/empresa","#/empresa/aviso/:id?col","#/empresa/postulante/:id"]
   },
   "c-emp2 /empresa/aviso/a14": {
-    "acciones": ["cerrar-aviso","favorito","gesto","nota-foco-vista","ver"],
+    "acciones": ["cerrar-aviso","gesto","ver"],
     "formularios": [],
     "enlaces": ["#/empresa","#/empresa/aviso/:id?col","#/empresa/postulante/:id"]
   },
   "c-emp2 /empresa/aviso/a15": {
-    "acciones": ["cerrar-aviso","favorito","gesto","nota-foco-vista","ver"],
+    "acciones": ["cerrar-aviso","gesto","ver"],
     "formularios": [],
     "enlaces": ["#/empresa","#/empresa/aviso/:id?col","#/empresa/postulante/:id"]
   },
@@ -1162,7 +1162,7 @@
     "enlaces": ["#/empresa/aviso/:id"]
   },
   "c-emp2 /empresa/postulante/qg54": {
-    "acciones": ["favorito","gesto","nota-foco-vista"],
+    "acciones": ["favorito","nota-foco-vista"],
     "formularios": [],
     "enlaces": ["#/empresa/aviso/:id"]
   },
@@ -1257,7 +1257,7 @@
   },
   "c-emp3 /empresa/postulantes": {
     "llega": "/empresa/aviso/a4",
-    "acciones": ["cerrar-aviso","favorito","gesto","nota-foco-vista","ver"],
+    "acciones": ["cerrar-aviso","gesto","ver"],
     "formularios": [],
     "enlaces": ["#/empresa","#/empresa/aviso/:id?col","#/empresa/planes","#/empresa/postulante/:id"]
   },
@@ -1329,12 +1329,12 @@
     "enlaces": []
   },
   "c-emp3 /empresa/aviso/a4": {
-    "acciones": ["cerrar-aviso","favorito","gesto","nota-foco-vista","ver"],
+    "acciones": ["cerrar-aviso","gesto","ver"],
     "formularios": [],
     "enlaces": ["#/empresa","#/empresa/aviso/:id?col","#/empresa/planes","#/empresa/postulante/:id"]
   },
   "c-emp3 /empresa/aviso/a5": {
-    "acciones": ["cerrar-aviso","favorito","gesto","nota-foco-vista","ver"],
+    "acciones": ["cerrar-aviso","gesto","ver"],
     "formularios": [],
     "enlaces": ["#/empresa","#/empresa/aviso/:id?col","#/empresa/planes","#/empresa/postulante/:id"]
   },
@@ -1344,7 +1344,7 @@
     "enlaces": ["#/empresa/aviso/:id"]
   },
   "c-emp3 /empresa/postulante/qx1": {
-    "acciones": ["asistio","favorito","gesto","nota-foco-vista","ver-cv"],
+    "acciones": ["asistio","favorito","nota-foco-vista","ver-cv"],
     "formularios": [],
     "enlaces": ["#/empresa/aviso/:id"]
   },
@@ -1434,7 +1434,7 @@
   },
   "c-emp4 /empresa/postulantes": {
     "llega": "/empresa/aviso/a17",
-    "acciones": ["cerrar-aviso","favorito","gesto","nota-foco-vista","ver"],
+    "acciones": ["cerrar-aviso","gesto","ver"],
     "formularios": [],
     "enlaces": ["#/empresa","#/empresa/aviso/:id?col","#/empresa/postulante/:id"]
   },
@@ -1531,7 +1531,7 @@
     "enlaces": []
   },
   "c-emp4 /empresa/aviso/a6": {
-    "acciones": ["cerrar-aviso","favorito","gesto","nota-foco-vista","ver"],
+    "acciones": ["cerrar-aviso","gesto","ver"],
     "formularios": [],
     "enlaces": ["#/empresa","#/empresa/aviso/:id?col","#/empresa/postulante/:id"]
   },
@@ -1551,17 +1551,17 @@
     "enlaces": ["#/empresa","#/empresa/aviso/:id?col"]
   },
   "c-emp4 /empresa/aviso/a16": {
-    "acciones": ["cerrar-aviso","favorito","gesto","nota-foco-vista","ver"],
+    "acciones": ["cerrar-aviso","gesto","ver"],
     "formularios": [],
     "enlaces": ["#/empresa","#/empresa/aviso/:id?col","#/empresa/postulante/:id"]
   },
   "c-emp4 /empresa/aviso/a17": {
-    "acciones": ["cerrar-aviso","favorito","gesto","nota-foco-vista","ver"],
+    "acciones": ["cerrar-aviso","gesto","ver"],
     "formularios": [],
     "enlaces": ["#/empresa","#/empresa/aviso/:id?col","#/empresa/postulante/:id"]
   },
   "c-emp4 /empresa/aviso/a18": {
-    "acciones": ["cerrar-aviso","favorito","gesto","nota-foco-vista","ver"],
+    "acciones": ["cerrar-aviso","gesto","ver"],
     "formularios": [],
     "enlaces": ["#/empresa","#/empresa/aviso/:id?col","#/empresa/postulante/:id"]
   },
@@ -1576,7 +1576,7 @@
     "enlaces": ["#/empresa/aviso/:id"]
   },
   "c-emp4 /empresa/postulante/qg73": {
-    "acciones": ["favorito","gesto","nota-foco-vista"],
+    "acciones": ["favorito","nota-foco-vista"],
     "formularios": [],
     "enlaces": ["#/empresa/aviso/:id"]
   },
@@ -1671,7 +1671,7 @@
   },
   "c-emp5 /empresa/postulantes": {
     "llega": "/empresa/aviso/a19",
-    "acciones": ["cerrar-aviso","favorito","gesto","nota-foco-vista","ver"],
+    "acciones": ["cerrar-aviso","gesto","ver"],
     "formularios": [],
     "enlaces": ["#/empresa","#/empresa/aviso/:id?col","#/empresa/planes","#/empresa/postulante/:id"]
   },
@@ -1758,17 +1758,17 @@
     "enlaces": []
   },
   "c-emp5 /empresa/aviso/a7": {
-    "acciones": ["cerrar-aviso","favorito","gesto","nota-foco-vista","ver"],
+    "acciones": ["cerrar-aviso","gesto","ver"],
     "formularios": [],
     "enlaces": ["#/empresa","#/empresa/aviso/:id?col","#/empresa/planes","#/empresa/postulante/:id"]
   },
   "c-emp5 /empresa/aviso/a12": {
-    "acciones": ["cerrar-aviso","favorito","gesto","nota-foco-vista","ver"],
+    "acciones": ["cerrar-aviso","gesto","ver"],
     "formularios": [],
     "enlaces": ["#/empresa","#/empresa/aviso/:id?col","#/empresa/planes","#/empresa/postulante/:id"]
   },
   "c-emp5 /empresa/aviso/a19": {
-    "acciones": ["cerrar-aviso","favorito","gesto","nota-foco-vista","ver"],
+    "acciones": ["cerrar-aviso","gesto","ver"],
     "formularios": [],
     "enlaces": ["#/empresa","#/empresa/aviso/:id?col","#/empresa/planes","#/empresa/postulante/:id"]
   },
@@ -1783,7 +1783,7 @@
     "enlaces": ["#/empresa","#/empresa/aviso/:id?col","#/empresa/planes"]
   },
   "c-emp5 /empresa/postulante/qg84": {
-    "acciones": ["favorito","gesto","nota-foco-vista"],
+    "acciones": ["favorito","nota-foco-vista"],
     "formularios": [],
     "enlaces": ["#/empresa/aviso/:id"]
   },
@@ -2830,7 +2830,7 @@
     "enlaces": ["#/aviso/:id","#/empresa/aviso/:id","#/empresa/planes","#/empresa/publicar"]
   },
   "r8 corregir, c-emp /empresa/aviso/a1": {
-    "acciones": ["corregir-aviso","favorito","gesto","nota-foco-vista","ver","ver-cv"],
+    "acciones": ["corregir-aviso","gesto","ver"],
     "formularios": [],
     "enlaces": ["#/empresa","#/empresa/aviso/:id?col","#/empresa/planes","#/empresa/postulante/:id"]
   },

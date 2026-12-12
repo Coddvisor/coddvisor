@@ -1,6 +1,7 @@
 // La revisión de GitHub «Plan antes del código»: una solicitud que cambia
 // código de aplicaciones/, paquetes/ o modulos/ nombra su plan, ya unido a
-// main, y marca como hechas tareas suyas; o una salida a la vista. El porqué:
+// main y que no esté en pausa, y marca como hechas tareas suyas; o una salida
+// a la vista. Nombrar un plan en pausa frena, aunque haya también una salida. El porqué:
 // arquitectura/propuestas/siete-fases-antes-del-codigo.md.
 //
 // Contrato (lo que promete y lo que asume):
@@ -26,9 +27,10 @@ import {
   enCarpetaDePlan,
   LUGARES_DE_PLAN,
   leerPlan,
+  PLAN_EN_PAUSA,
   PRUEBA,
 } from "../.claude/hooks/plan-reglas.ts";
-import { leerCasillas, sinCasillas } from "./funciones.ts";
+import { enPausa, leerCasillas, sinCasillas } from "./funciones.ts";
 
 export interface Solicitud {
   /** Quién la abrió en GitHub. */
@@ -235,6 +237,16 @@ function revisarLoNuevo(s: Solicitud, base: Base, candado: Candado): Resultado {
     return frena(
       `Esta solicitud cambia código y también ${deOtroPlan.join(", ")}. Una especificación, un alcance o un plan nuevo o cambiado va en su propia solicitud, antes del código (/especificar).`,
     );
+
+  // Un plan en pausa no se construye: nombrarlo frena, aunque haya una salida.
+  const enPausaHoy = planes.flatMap((p) => {
+    const plan = leerPlan(p);
+    const pausa = plan && enPausa(base.leerEnBase(plan.documentos[0] ?? "") ?? "");
+    return plan && pausa !== null && pausa !== undefined
+      ? [PLAN_EN_PAUSA(plan.carpeta, pausa)]
+      : [];
+  });
+  if (enPausaHoy.length > 0) return frena(enPausaHoy.map((f) => `- ${f}`).join("\n"));
 
   const faltas: string[] = [];
   if (planes.length > 0) {

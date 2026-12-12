@@ -42,7 +42,7 @@
     const E = C.E, cerca = D.distritosCerca[E.persona.distrito] || [];
     let l = E.avisos.filter((a) => !a.estado);
     if (f.tipo) l = l.filter((a) => a.tipo === f.tipo);
-    if (f.q) { const q = C.norm(f.q); l = l.filter((a) => C.norm(`${a.puesto} ${a.area} ${a.turno} ${C.neg(a.negocio).nombre}`).includes(q)); }
+    if (f.q) { const q = C.norm(f.q); l = l.filter((a) => C.norm(`${a.puesto} ${a.area} ${a.turno}`).includes(q)); }
     if (f.donde) l = l.filter((a) => C.lugar(a).distrito === f.donde);
     if (f.jornada) l = l.filter((a) => a.jornada === f.jornada);
     if (f.dias) l = l.filter((a) => a.hace <= +f.dias);
@@ -61,6 +61,8 @@
   C.filtrar = filtrar;
 
   // ---------- La tarjeta de un aviso ----------
+  // No dice qué negocio está detrás, y la búsqueda tampoco lo delata: su nombre y su insignia salen al
+  // abrir el aviso (RF-TAL-07).
   C.tarjetaAviso = (a, { sel = false } = {}) => {
     const E = C.E, n = C.neg(a.negocio), p = C.pagoCorto(a);
     const post = E.rol === 'persona' && suPostulacion(a.id);
@@ -75,7 +77,7 @@
       <div class="av__pago"><b class="cifra">${p.monto}</b><span>${p.por}</span></div>
       <h3 class="av__puesto"><a href="#aviso-${a.id}" data-accion="sel" data-id="${a.id}">${esc(a.puesto)}</a></h3>
       ${a.resumen ? `<p class="av__resumen">${esc(a.resumen)}</p>` : ''}
-      <p class="av__neg"><span>Sea parte de ${esc(n.nombre)}</span>${n.responde ? `<span class="sello-mini">${ic('rayo', 'ic-16')}Responde en ${n.responde.dias} días</span>` : ''}</p>
+      ${n.responde ? `<p class="av__neg"><span class="sello-mini">${ic('rayo', 'ic-16')}Responde en ${n.responde.dias} días</span></p>` : ''}
       <p class="av__meta"><span>${esc(C.lugar(a).distrito)}. ${meta}</span><span>${C.hace(a.hace)}</span></p>
       ${senal.length ? `<div class="av__senal">${senal.join('')}</div>` : ''}
       ${E.rol === 'negocio' ? '' : `<div class="av__acc"><button class="btn-ico" data-accion="guardar" data-id="${a.id}" aria-pressed="${guardado}" aria-label="${guardado ? 'Quitar de guardados' : 'Guardar el aviso'}">${ic('corazon')}</button></div>`}
@@ -197,7 +199,7 @@
       : `<div class="cifras-v"><div><b class="cifra">${E.avisos.filter((a) => !a.estado).length}</b><span>avisos abiertos hoy</span></div><div><b class="cifra">${soles(D.minimo.mensual)}</b><span>el sueldo mínimo. Ningún aviso paga menos.</span></div><div><b class="cifra">${D.plazoRespuesta} días</b><span>como máximo para que le respondan</span></div></div>`;
     const atajos = ATAJOS.filter((x) => !x.persona || persona);
     const extras = ['donde', 'jornada', 'dias', 'pagoMin'].filter((k) => f[k]).length;
-    const ordenar = `<label class="chico medio nw" style="display:flex;gap:8px;align-items:center">Ordenar por <select class="entrada" data-cambio="orden" style="width:auto;height:40px">${[['recientes', 'Más recientes'], ['pago', 'Mejor pagados'], ...(persona ? [['cerca', 'Más cerca']] : [])].map(([v, t]) => `<option value="${v}"${v === f.orden ? ' selected' : ''}>${t}</option>`).join('')}</select></label>`;
+    const ordenar = `<label class="chico medio nw" style="display:flex;gap:8px;align-items:center">Ordenar por <select class="entrada" data-cambio="orden" style="width:auto">${[['recientes', 'Más recientes'], ['pago', 'Mejor pagados'], ...(persona ? [['cerca', 'Más cerca']] : [])].map(([v, t]) => `<option value="${v}"${v === f.orden ? ' selected' : ''}>${t}</option>`).join('')}</select></label>`;
     const vacio = `<div class="vacio tarjeta">${ic('buscar', 'ic-24')}<p><b>No hay avisos con esos filtros.</b><br>Quite un filtro o busque en toda Lima.</p><button class="btn btn-2" data-accion="limpiar-filtros">Quitar los filtros</button></div>`;
     const cuerpo = `
       <div class="que-busca"><span class="rotulo">¿Qué busca hoy?</span><div class="fichas">${atajos.map((x) => `<button type="button" class="ficha-t" data-accion="atajo" data-v="${x.v}" aria-pressed="${f.atajos.includes(x.v)}">${ic(x.ic)}${x.t}</button>`).join('')}</div></div>
@@ -240,7 +242,6 @@
       });
       return;
     }
-    const con = a.requisitos.filter((r) => p.tiene.includes(r)).length;
     C.abrirPanel({
       titulo: `Postular a ${a.puesto}`,
       cuerpo: `
@@ -252,7 +253,7 @@
             <dl>
               <div class="dato"><dt>Experiencia</dt><dd>${p.trabajos.length ? esc(C.textoTrabajos(p)) : 'Busca su primer trabajo'}</dd></div>
               <div class="dato"><dt>Estudios</dt><dd>${esc(p.estudios)}</dd></div>
-              <div class="dato"><dt>Requisitos</dt><dd>${con} de ${a.requisitos.length}: ${a.requisitos.map((r) => (p.tiene.includes(r) ? esc(r) : `<span class="suave">${esc(r)}, por confirmar</span>`)).join(', ')}</dd></div>
+              <div class="dato"><dt>Requisitos</dt><dd>${a.requisitos.map((r) => (p.tiene.includes(r) ? esc(r) : `<span class="suave">${esc(r)}, por confirmar</span>`)).join(', ')}</dd></div>
               ${docsVivos(p).length ? `<div class="dato"><dt>Documentos</dt><dd>${esc(docsVivos(p).map((d) => d.tipo).join(', '))}</dd></div>` : ''}
               ${p.verSueldo ? `<div class="dato"><dt>Último sueldo</dt><dd>${soles(p.sueldoAnterior)} al mes</dd></div>` : ''}
             </dl>
@@ -309,14 +310,16 @@
     const msg = [...p.chat].reverse().find((m) => m.de === 'negocio');
     const pie = p.cita ? `${ic('calendario', 'ic-16')}<span>Su entrevista: <b>${esc(C.cita(p.cita))}</b></span>`
       : n.responde ? `${ic('rayo', 'ic-16')}<span>Responde al <b class="cifra">${n.responde.pct} %</b> en ${n.responde.dias} días</span>` : '';
+    // El ejemplo sale de un aviso de la lista, y la lista no dice de qué negocio es (RF-TAL-07).
+    const quien = real ? n.nombre : 'El negocio';
     const cuerpo = `<div class="flota__cab"><i></i><i></i><i></i><span>${real ? 'Su postulación más avanzada' : 'Así ve su postulación'}</span></div>
       <div class="flota__cuerpo">
-        <div class="neg-mini"><span class="avatar avatar-40">${C.iniciales(n.corto)}</span><span><b>${esc(n.nombre)}</b><small>${esc(C.lugar(a).distrito)}</small></span></div>
+        <div class="neg-mini"><span class="avatar avatar-40">${real ? C.iniciales(n.corto) : ic('tienda')}</span><span><b>${esc(quien)}</b><small>${esc(C.lugar(a).distrito)}</small></span></div>
         <h3>${esc(a.puesto)}</h3>
         <p class="flota__pago"><b class="cifra">${pg.monto}</b> <span>${pg.por}</span></p>
         <span class="etiqueta ${cl === 'neutro' ? '' : cl}">${ic(icono)}${txt}</span>
         <ol class="pasos-h">${pasos}</ol>
-        ${msg ? `<div class="msg">${esc(msg.t)}<small>${esc(n.nombre)}</small></div>` : ''}
+        ${msg ? `<div class="msg">${esc(msg.t)}<small>${esc(quien)}</small></div>` : ''}
         ${pie ? `<p class="flota__pie">${pie}</p>` : ''}
       </div>`;
     return real
@@ -746,15 +749,16 @@
     'reporte-ok': () => { C.cerrar(); C.toast('Reporte enviado. Gracias por avisar.'); },
     retirar: (el) => C.abrirDialogo({
       titulo: '¿Retirar su postulación?',
-      cuerpo: `<p class="medio">Se libera un lugar de sus ${D.cupo}. El negocio verá que la retiró, sin el motivo.</p>
+      cuerpo: `<p class="medio">El negocio deja de ver sus datos y se libera un lugar de sus ${D.cupo}. No podrá volver a postular a este aviso.</p>
         <div class="campo"><span class="rotulo-campo">¿Por qué la retira? (opcional)</span>${C.pildoras('motivo-r', [{ v: 'otro', t: 'Encontré otro trabajo' }, { v: 'horario', t: 'El horario ya no me sirve' }, { v: 'lejos', t: 'Me queda lejos' }, { v: 'nodecir', t: 'Prefiero no decir' }], 'nodecir', { leyenda: 'Motivo' })}</div>`,
       pie: `<button class="btn btn-3" data-accion="cerrar">Volver</button><button class="btn btn-1" data-accion="retirar-si" data-id="${el.dataset.id}">Retirar postulación</button>`,
     }),
     'retirar-si': (el) => {
-      const E = C.E, p = E.postulaciones.find((x) => x.id === el.dataset.id), antes = { etapa: p.etapa, cierre: p.cierre, paso: p.paso };
+      const p = C.E.postulaciones.find((x) => x.id === el.dataset.id);
       p.etapa = 'cerrada'; p.cierre = 'Usted la retiró.'; p.paso = `Se liberó un lugar: tiene ${C.abiertas().length} de ${D.cupo} abiertas.`;
       C.cerrar(); C.render();
-      C.toast('Retiró su postulación.', { accion: 'Deshacer', fn: () => { Object.assign(p, antes); C.render(); } });
+      // Retirar revoca el permiso sobre sus datos: no se deshace (RF-TAL-09).
+      C.toast('Retiró su postulación.');
     },
     // Quitar de su lista lo que ya terminó (RF-TAL-09). No le quita volver a postular si el aviso vuelve (RF-TAL-08).
     'quitar-p': (el) => {
@@ -876,7 +880,7 @@
     },
     avisos: {
       mejora: ['El sueldo va primero y en grande: es lo primero que se mira.', 'Lista y aviso lado a lado en la computadora: se revisan diez avisos sin perder la búsqueda.', 'Los filtros caben en una fila; los menos usados van en «Más filtros».'],
-      nuevo: ['«¿Qué busca hoy?»: atajos de un toque (cerca de casa, sin experiencia, medio tiempo, pago por día).', 'Cada aviso dice en cuántos días responde el negocio y, en dos líneas, de qué trata el puesto.', 'En la computadora, la portada conserva la luz, el brillo y la tarjeta flotante de hoy, en blanco. En el celular, solo el color.', 'Arriba del título, la frase de producción con el sello de la franja: «Muestre su talento y consiga trabajo cerca de casa».', 'La lista sale completa al instante, sin aparecer al bajar.'],
+      nuevo: ['«¿Qué busca hoy?»: atajos de un toque (cerca de casa, sin experiencia, medio tiempo, pago por día).', 'Cada aviso dice en cuántos días responde el negocio y, en dos líneas, de qué trata el puesto.', 'La tarjeta no dice qué negocio está detrás, y buscar su nombre no trae sus avisos: se sabe al abrir el aviso.', 'La portada queda quieta: conserva la luz y la tarjeta de hoy, sin brillo, sin flotar y sin cifras que cuentan.', 'Arriba del título, la frase de producción con el sello de la franja: «Muestre su talento y consiga trabajo cerca de casa».', 'La lista sale completa al instante, sin aparecer al bajar.'],
       decidir: ['¿El orden de fábrica es «Más recientes» o «Más cerca»?', '¿Los avisos de negocios sin RUC verificado salen al mismo nivel?'],
     },
     aviso: {
@@ -891,7 +895,7 @@
     },
     postulacion: {
       mejora: ['Una sola pantalla con el camino, la conversación y la cita.'],
-      nuevo: ['Confirmar la entrevista con un toque, o proponer otro día.', 'Una advertencia fija contra pedidos de dinero, con «Reportar».', 'Retirar la postulación, con «Deshacer».', 'Si el aviso terminó: avisos parecidos, postular otra vez si vuelve y quitarla de su lista.', 'Si el negocio corrigió el aviso, lo que aceptó y lo que dice ahora, lado a lado.'],
+      nuevo: ['Confirmar la entrevista con un toque, o proponer otro día.', 'Una advertencia fija contra pedidos de dinero, con «Reportar».', 'Retirar la postulación pregunta antes y no se deshace: el negocio deja de ver sus datos y no se puede volver a postular a ese aviso.', 'Si el aviso terminó: avisos parecidos, postular otra vez si vuelve y quitarla de su lista.', 'Si el negocio corrigió el aviso, lo que aceptó y lo que dice ahora, lado a lado.'],
       decidir: ['¿El negocio ve el motivo cuando la persona retira? Hoy, no.'],
     },
     camino: {
@@ -906,7 +910,7 @@
     },
     perfil: {
       mejora: ['El formulario a la izquierda y «Así le ven los negocios» a la derecha.', 'Oficios y horarios con fichas de un toque, sin listas largas.'],
-      nuevo: ['«Lo que ya tiene»: los requisitos se marcan una vez y sirven para todos los avisos.', 'Si su oficio no está en la lista, lo escribe.', '«Dónde trabajó antes»: hasta cinco trabajos, con qué hizo, en qué negocio y cuánto tiempo.', 'Sus documentos y su CV, opcionales, como hoy: con su fecha de vencimiento y un recordatorio por correo.', 'La línea «Ya completó 4 de 5. Lo que sigue: …».'],
+      nuevo: ['«Lo que ya tiene»: los requisitos se marcan una vez y sirven para todos los avisos.', 'Si su oficio no está en la lista, lo escribe.', '«Dónde trabajó antes»: hasta cinco trabajos, con qué hizo, en qué negocio y cuánto tiempo.', 'Sus documentos y su CV, opcionales, como hoy: con su fecha de vencimiento y un recordatorio por correo.', 'La línea «Ya completó 4 de 5. Lo que sigue: …» la ve solo usted: el negocio no recibe ninguna cuenta.'],
       decidir: ['¿Se pide foto? Puede abrir la puerta a que se elija por la apariencia. La maqueta no la pide.', '¿Coddvisor revisa los documentos o solo los guarda? La maqueta dice que no los verifica.'],
     },
     cuenta: {

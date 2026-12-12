@@ -15,7 +15,7 @@ import {
   SEGUNDOS_POR_TRANSACCION,
 } from "@coddvisor/empleo/servidor";
 import { type GoogleFalso, iniciarGoogleFalso } from "@coddvisor/identidad/pruebas/google-falso";
-import { consultaFalsaDelRuc, RUC_DE_PRUEBA } from "@coddvisor/pais-pe";
+import { consultaFalsaDelRuc } from "@coddvisor/pais-pe";
 import type postgres from "postgres";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { iniciarTrabajos, type Trabajos } from "../../src/trabajos.ts";
@@ -322,7 +322,7 @@ describe("RNF-PRO-05: pg-boss de punta a punta, sin tocar el esquema", () => {
   it("RF-TAL-04: revisar_ruc encolado corre y pausa los avisos de un RUC que dejó de estar activo", async () => {
     const g = await negocio(t);
     const aviso = await avisoVisible(t, g);
-    consulta.poner(RUC_DE_PRUEBA.activo, "no_habido");
+    consulta.poner(g.ruc ?? "", "no_habido");
     try {
       await trabajos.cola.encolar(
         "revisar_ruc",
@@ -337,7 +337,7 @@ describe("RNF-PRO-05: pg-boss de punta a punta, sin tocar el esquema", () => {
       );
       expect(a?.s).toBe("pausado");
     } finally {
-      consulta.poner(RUC_DE_PRUEBA.activo, "activo_y_habido");
+      consulta.poner(g.ruc ?? "", "activo_y_habido");
     }
   });
 

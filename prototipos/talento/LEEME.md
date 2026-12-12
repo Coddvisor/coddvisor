@@ -200,10 +200,11 @@ el prototipo empieza con los datos de ejemplo de nuevo.
    cuenta»). Llene el perfil rápido (el CV es opcional), responda las
    preguntas y envíe. Verá el estado y el plazo.
 3. **El tablero del negocio.** «Ver como: Rosa». En la computadora, columnas.
-   En el celular, una tarjeta por persona con tres toques: ✕ Esta vez no,
-   ★ Para la próxima y ♥ Me interesa. Contratar se marca desde ♥ y pide el
-   primer día (paso 29).
-   También se desliza.
+   En el celular, la lista de una columna por vez. Cada persona lleva sus
+   toques: ♥ Me interesa, ★ Para la próxima, ✕ Esta vez no y Ver. Las
+   postulaciones más recientes van primero, y ninguna ficha se abre sola: abrir una usa una
+   lectura del día. Contratar se marca desde ♥ y pide el primer día (paso 29).
+   Responder no se deshace, porque le llega a la persona.
 4. **Conversar.** Al marcar ♥ se abre el chat. Escriba «debe pagar el
    uniforme por Yape» y vea la alerta en los dos lados.
 5. **Publicar un aviso.** Como negocio nuevo, entre con Google («Otra cuenta»)
@@ -420,11 +421,10 @@ caché: la memoria del prototipo pasó a la versión 10.
 
 26. **El inicio y la tarjeta.** Arriba está «¿Qué busca hoy?». «Mi primer
     trabajo» pone primero los avisos que aceptan sin experiencia y dice por
-    qué; tocarla otra vez vuelve al orden de siempre. Cada tarjeta trae tres
-    cosas: el pago (con «▲ S/ … más que su trabajo anterior (solo usted lo
-    ve)» si Carlos dio permiso), el puesto con «Sea parte de» y el próximo
-    paso: «Aquí 2 personas pasaron a maestro panadero este año» en la
-    panadería, o la mejor señal comprobada del negocio. Abajo está la barra:
+    qué; tocarla otra vez vuelve al orden de siempre. Cada tarjeta trae
+    el pago, el puesto, en cuántos días responden y dónde es, sin decir qué
+    negocio está detrás. «▲ S/ … más que su trabajo anterior» y el próximo
+    paso se ven al abrir el aviso. Abajo está la barra:
     Avisos, Mis postulaciones y Mi camino.
 27. **El aviso en seis bloques.** Abra el aviso de la panadería: fotos del
     local, y en orden «Su próximo paso aquí» (la escalera con sueldos y lo que
@@ -630,14 +630,15 @@ producción por etapas (la 1, el marco, desde el 7-dic-2026):
 
 - **La cabecera** es una franja cobalto de una sola fila con la franja de siete tonos debajo. Lleva
   la firma de Talento (`marca/LEEME.md`, regla 4): el logotipo entero, una línea fina y «Talento»;
-  en un celular (menos de 48rem), el gato y «Talento». Desde 60rem lleva el menú de cada lado; a
+  en un celular (menos de 48rem), el gato y «Coddvisor Talento» en texto. Encima va la línea
+  «Servicio privado de Coddvisor. No es del Estado.», que se va al bajar. Desde 60rem lleva el menú de cada lado; a
   la derecha, la campana, «Publicar» para el negocio o «Entrar» para quien no entró, y la inicial
   de la cuenta, que abre su menú (Mi perfil o Mi negocio, Mi cuenta, Salir).
 - **La barra de abajo**, por debajo de 60rem, en el mismo ancho en que el menú sale de la cabecera:
   ningún ancho se queda sin uno de los dos. Quien no entró ve Avisos, Negocios y Entrar; quien
   busca trabajo, Avisos, Postulaciones, Mi camino y Guardados. Cuatro como máximo: «Postulaciones»
   no entra en un quinto de un celular de 360 px. El negocio tendrá la suya con sus pantallas (etapa 3).
-- **El pie** dice que Talento es parte de Coddvisor (la firma del celular no lo dice) y lleva la
+- **El pie** dice que Talento es parte de Coddvisor y lleva la
   privacidad y el libro de reclamaciones a la vista.
 
 Los textos y destinos del marco están en `datos.js` (`marco` y `pie`).

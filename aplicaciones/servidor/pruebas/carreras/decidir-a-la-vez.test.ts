@@ -57,7 +57,7 @@ async function casoPendiente(): Promise<string> {
   const [abierto] = await s.begin(async (tx) => {
     await tx`select portero.abrir_persona(${LLAVE}, ${duena})`;
     return tx<{ n: string }[]>`
-      select identidad.abrir_negocio(${crypto.randomUUID()}, 'N', '1', 'XA', 'L', 'D', 'Distrito', 'XA-01', 'UTC') as n`;
+      select identidad.abrir_negocio(${crypto.randomUUID()}, 'N', 'ruc-' || gen_random_uuid(), 'XA', 'L', 'D', 'Distrito', 'XA-01', 'UTC') as n`;
   });
   const negocio = abierto?.n as string;
   const [local] = await b.dueno<{ id: string }[]>`

@@ -2,7 +2,7 @@
 -- La escribe `pnpm foto`; no se ejecuta ni se edita (BD-15).
 
 -- esquema identidad: El módulo identidad: quién entra a cada negocio, con qué rol y en qué local. No sabe de Talento ni de ventas.
--- permisos del esquema: coddvisor_app: USAGE, coddvisor_libros: USAGE, coddvisor_puertas_empleo: USAGE, coddvisor_puertas_identidad: USAGE, coddvisor_puertas_nucleo: USAGE
+-- permisos del esquema: coddvisor_app: USAGE, coddvisor_libros: USAGE, coddvisor_puertas_empleo: USAGE, coddvisor_puertas_identidad: USAGE, coddvisor_puertas_nucleo: USAGE, coddvisor_puertas_tesoreria: USAGE
 
 -- tabla identidad.asignacion (clase custodia; seguridad por fila: forzada): Qué rol tiene cada membresía, en todo el negocio o en un local. Es custodia: la escriben solo las puertas de identidad, nunca la aplicación (RF-NEG-05).
 create table identidad.asignacion (
@@ -133,7 +133,7 @@ create table identidad.operacion (
   tenant_id uuid not null,  -- El negocio.
   id uuid not null,  -- UUIDv7.
   op_id uuid not null,  -- El número de la operación, que manda el cliente.
-  tipo text not null,  -- Qué operación: invitar, cancelar_invitacion, cambiar_rol, cambiar_situacion o agregar_local.
+  tipo text not null,  -- Qué operación: invitar, cancelar_invitacion, cambiar_rol, cambiar_situacion, agregar_local o encender_modulo.
   huella text not null (estadísticas 0),  -- [personal] La huella de lo pedido, firmada con el secreto de la base (identidad.huella): el mismo op_id con otros datos es CV051. La de invitar lleva el correo mientras la invitación está pendiente; al vaciarla, pasa a la huella sin el correo.
   resultado jsonb not null,  -- Lo que respondió: identificadores y versiones, nunca un correo.
   creado_en timestamp with time zone not null,  -- Cuándo se hizo. Lo pone la base.
@@ -249,7 +249,7 @@ CREATE TRIGGER sin_vaciar BEFORE TRUNCATE ON identidad.rol_que_se_da FOR EACH ST
 -- permisos de coddvisor_libros: SELECT
 -- permisos de coddvisor_puertas_identidad: SELECT
 
--- Abre un negocio para la cuenta abierta por el portero: el negocio, su empresa, su local (con el nombre de su distrito y, si lo hay, su código) y su membresía de dueño principal, enteros o nada. El mismo op_id devuelve el mismo negocio, abierto, solo si la cuenta sigue con una membresía activa en él y el negocio sigue activo; si no, CV037 y no abre nada.
+-- Abre un negocio para la cuenta abierta por el portero: el negocio, su empresa, su local (con el nombre de su distrito y, si lo hay, su código) y su membresía de dueño principal, enteros o nada. Si el identificador tributario ya tiene un negocio activo en el país, CV095 y no abre nada (un RUC, un negocio). El mismo op_id devuelve el mismo negocio, abierto, solo si la cuenta sigue con una membresía activa en él y el negocio sigue activo; si no, CV037 y no abre nada.
 -- dueño: coddvisor_puertas_identidad; la ejecutan: coddvisor_app
 CREATE OR REPLACE FUNCTION identidad.abrir_negocio(p_op_id uuid, p_nombre text, p_identificador_tributario text, p_pais_codigo text, p_local_nombre text, p_local_direccion text, p_distrito text, p_division_territorial text, p_zona_horaria text)
  RETURNS uuid
@@ -263,6 +263,7 @@ declare
   v_empresa uuid := nucleo.uuid_nuevo();
   v_local uuid := nucleo.uuid_nuevo();
   v_membresia uuid := nucleo.uuid_nuevo();
+  v_restriccion text;
 begin
   if v_cuenta is null or nucleo.tenant_actual() is not null then
     raise exception 'Abrir un negocio pide una cuenta abierta por el portero, sin negocio activo'
@@ -290,11 +291,29 @@ begin
     return v_tenant;
   end if;
 
+  -- La zona horaria se revisa antes que el RUC: si no, un RUC con negocio
+  -- respondería distinto que uno libre sin abrir nada, y cualquiera podría
+  -- averiguar qué RUC tienen negocio (revisión adversaria de R10, solicitud 4).
+  if not exists (select 1 from pg_catalog.pg_timezone_names z where z.name = p_zona_horaria) then
+    raise exception 'La zona horaria % no existe', p_zona_horaria using errcode = 'CV038';
+  end if;
+
   v_tenant := nucleo.uuid_nuevo();
   perform nucleo.firmar_contexto(v_tenant, v_cuenta);
   insert into nucleo.tenant (id, nombre) values (v_tenant, p_nombre);
-  insert into nucleo.empresa (tenant_id, id, identificador_tributario, pais_codigo)
-    values (v_tenant, v_empresa, p_identificador_tributario, p_pais_codigo);
+  -- Un RUC, un negocio: el índice único lo cumple sin mirar la seguridad por
+  -- fila, y aquí se vuelve CV095. De otro negocio solo se sabe que existe.
+  begin
+    insert into nucleo.empresa (tenant_id, id, identificador_tributario, pais_codigo)
+      values (v_tenant, v_empresa, p_identificador_tributario, p_pais_codigo);
+  exception when unique_violation then
+    get stacked diagnostics v_restriccion = constraint_name;
+    if v_restriccion = 'empresa_un_negocio_por_identificador' then
+      raise exception 'Ese identificador tributario ya tiene un negocio activo en el país'
+        using errcode = 'CV095';
+    end if;
+    raise;
+  end;
   insert into nucleo.establecimiento (tenant_id, id, empresa_id, nombre, direccion, distrito, division_territorial, zona_horaria)
     values (v_tenant, v_local, v_empresa, p_local_nombre, p_local_direccion, p_distrito, p_division_territorial, p_zona_horaria);
   insert into identidad.membresia (tenant_id, id, cuenta_id, principal, situacion)
@@ -923,6 +942,38 @@ end
 $function$
 ;
 
+-- La cuenta con configuracion.modulos en todo el negocio (hoy, solo el dueño; CV044) enciende o apaga un módulo, sobre la versión que vio (CV057). Un módulo que no existe o que el plan no trae es CV140; uno que no se puede apagar, CV141. Sin una membresía vigente, CV090. Apagarlo no borra nada. Devuelve la versión nueva, o la misma si ya estaba así. El mismo op_id devuelve lo mismo; con otros datos, CV051.
+-- dueño: coddvisor_puertas_identidad; la ejecutan: coddvisor_app
+CREATE OR REPLACE FUNCTION identidad.encender_modulo(p_op_id uuid, p_modulo text, p_encendido boolean, p_version integer)
+ RETURNS integer
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+declare
+  v_huella text;
+  v_hecha jsonb;
+  v_version integer;
+begin
+  perform identidad.revisar_contexto();
+  -- Antes de mirar el permiso: si hay que esperar a otro dueño, el permiso se
+  -- revisa después de la espera.
+  perform configuracion.trabar_modulos();
+  v_huella := identidad.huella(pg_catalog.jsonb_build_object(
+    'modulo', p_modulo, 'encendido', p_encendido, 'version', p_version));
+  v_hecha := identidad.operacion_hecha(p_op_id, 'encender_modulo', v_huella);
+  perform identidad.exigir_permiso('configuracion.modulos', null, true, null, false);
+  if v_hecha is not null then
+    return (v_hecha ->> 'version')::integer;
+  end if;
+  v_version := configuracion.anotar_modulo(p_modulo, p_encendido, p_version);
+  perform identidad.anotar_operacion(p_op_id, 'encender_modulo', v_huella,
+    pg_catalog.jsonb_build_object('version', v_version));
+  return v_version;
+end
+$function$
+;
+
 -- Si la persona del equipo abierta por el portero tiene, en el sistema en que se abrió y a la hora del reloj, un rol que ve esa parte del panel (cifras, cola, quienes o accesos). Sin persona o sin sistema abiertos, falso: falla cerrado.
 -- dueño: coddvisor_puertas_identidad; la ejecutan: coddvisor_puertas_empleo
 CREATE OR REPLACE FUNCTION identidad.equipo_puede(p_parte text)
@@ -1014,12 +1065,12 @@ AS $function$
   $function$
 ;
 
--- La pregunta del permiso de las puertas de identidad. Sin membresía vigente, CV090; sin el permiso (o sin él en todo el negocio, si se pide), CV044; con el permiso solo en otro local, CV043; para lo que da acceso con un permiso grave, sin el segundo paso de la sesión, CV088. Devuelve la membresía de quien actúa.
--- dueño: migrador; la ejecutan: coddvisor_puertas_identidad
+-- La pregunta del permiso, para las puertas de identidad y de los módulos que la usan; la aplicación no la ejecuta. Sin membresía vigente, CV090; sin el permiso (o sin él en todo el negocio, si se pide), CV044; con el permiso solo en otro local, CV043; para lo que da acceso con un permiso grave, sin el segundo paso de la sesión, CV088. Devuelve la membresía de quien actúa.
+-- dueño: coddvisor_puertas_identidad; la ejecutan: coddvisor_puertas_tesoreria
 CREATE OR REPLACE FUNCTION identidad.exigir_permiso(p_permiso text, p_local uuid, p_en_todo boolean, p_sesion uuid, p_da_acceso boolean)
  RETURNS uuid
  LANGUAGE plpgsql
- STABLE
+ STABLE SECURITY DEFINER
  SET search_path TO ''
 AS $function$
 declare
@@ -1201,7 +1252,7 @@ AS $function$
 ;
 
 -- La membresía activa, en este momento, de la cuenta abierta en el negocio abierto. Vacía si ya no está vigente: la puerta responde como a un negocio ajeno.
--- dueño: coddvisor_puertas_identidad; la ejecutan: coddvisor_app, coddvisor_puertas_empleo
+-- dueño: coddvisor_puertas_identidad; la ejecutan: coddvisor_app, coddvisor_puertas_empleo, coddvisor_puertas_tesoreria
 CREATE OR REPLACE FUNCTION identidad.membresia_vigente()
  RETURNS uuid
  LANGUAGE sql
@@ -1609,6 +1660,135 @@ begin
     raise exception 'Falta la regla %', p_clave using errcode = 'CV041';
   end if;
   return v_valor;
+end
+$function$
+;
+
+-- La persona del equipo a quien se le pidió el acceso, con su cuenta abierta y sin negocio, acepta o rechaza el pedido que el destino ya aceptó. Aceptar pide el segundo paso: con su app, el código de esta sesión (CV088); sin ella, la anota al aceptar (CV111). Se vuelve a mirar que siga con su acceso en el origen (CV101), que no haya entrado ya al destino (CV103) y que el rol elegido siga rigiendo (CV110); crea su acceso por pedido con ese rol y anota la respuesta. Para otra persona el pedido no existe (CV107); uno que no espera su respuesta es CV108 y uno vencido, CV109. Repetir con el mismo op_id da lo mismo; con otros datos, CV051. Devuelve la situación nueva del pedido.
+-- dueño: coddvisor_puertas_identidad; la ejecutan: coddvisor_app
+CREATE OR REPLACE FUNCTION identidad.responder_pedido(p_op_id uuid, p_pedido uuid, p_acepta boolean, p_sesion uuid, p_secreto_cifrado text)
+ RETURNS text
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+declare
+  v_cuenta uuid := nucleo.cuenta_actual();
+  v_huella text;
+  v_hecha record;
+  v_pedido record;
+  v_rol record;
+  v_app record;
+  v_acceso uuid;
+  v_hacia text;
+begin
+  if v_cuenta is null or nucleo.tenant_actual() is not null then
+    raise exception 'Solo la persona del pedido, con su cuenta abierta y sin negocio, responde a un pedido de acceso' using errcode = 'CV052';
+  end if;
+  if p_op_id is null or p_pedido is null or p_acepta is null then
+    raise exception 'Responder a un pedido pide su op_id, el pedido y si se acepta' using errcode = '22004';
+  end if;
+  perform pg_catalog.pg_advisory_xact_lock(
+    pg_catalog.hashtextextended('identidad.equipo.operacion|' || v_cuenta::text || '|' || p_op_id::text, 0));
+  v_huella := identidad.huella(pg_catalog.jsonb_build_object('pedido', p_pedido, 'acepta', p_acepta, 'responde', true));
+  select o.tipo, o.huella, o.resultado into v_hecha
+    from control.operacion_del_equipo o where o.cuenta_id = v_cuenta and o.op_id = p_op_id;
+  if found then
+    if v_hecha.tipo <> 'responder' or v_hecha.huella <> v_huella then
+      raise exception 'El op_id % ya se usó con otros datos', p_op_id using errcode = 'CV051';
+    end if;
+    return v_hecha.resultado ->> 'situacion';
+  end if;
+
+  -- El pedido tiene que ser de esta persona: para otra, no existe.
+  select p.sistema_destino, p.rol_dado into v_pedido from control.pedido_de_acceso p
+    where p.id = p_pedido and p.cuenta_id = v_cuenta;
+  if not found then
+    raise exception 'El pedido no existe para esta persona' using errcode = 'CV107';
+  end if;
+  -- Los candados, siempre en este orden: la persona y luego la pareja persona-destino.
+  perform pg_catalog.pg_advisory_xact_lock(pg_catalog.hashtext('control.equipo_coddvisor|' || v_cuenta::text));
+  perform pg_catalog.pg_advisory_xact_lock(
+    pg_catalog.hashtextextended('identidad.equipo.acceso|' || v_cuenta::text || '|' || v_pedido.sistema_destino, 0));
+  -- Luego el candado de aviso del rol dado, antes que la fila del pedido: el disparador del catálogo toma el
+  -- exclusivo del rol y después actualiza esos pedidos, así que el orden es el mismo y no se interbloquean.
+  if v_pedido.rol_dado is not null then
+    perform pg_catalog.pg_advisory_xact_lock_shared(pg_catalog.hashtextextended('identidad.equipo.rol|' || v_pedido.rol_dado, 0));
+  end if;
+  select p.sistema_origen, p.sistema_destino, p.situacion, p.vence_en, p.rol_dado into v_pedido
+    from control.pedido_de_acceso p where p.id = p_pedido and p.cuenta_id = v_cuenta for update;
+  if v_pedido.situacion <> 'pendiente_persona' then
+    raise exception 'El pedido ya no espera su respuesta' using errcode = 'CV108';
+  end if;
+  -- Con la hora del reloj y no la del inicio de la transacción: la respuesta pudo esperar un candado.
+  if v_pedido.vence_en <= pg_catalog.clock_timestamp() then
+    raise exception 'El pedido venció: hay que pedirlo de nuevo' using errcode = 'CV109';
+  end if;
+
+  if not p_acepta then
+    v_hacia := 'rechazado_persona';
+    update control.pedido_de_acceso set situacion = v_hacia, persona_respondio_en = pg_catalog.now(), rechazado_en = pg_catalog.now()
+      where id = p_pedido;
+  else
+    -- Lo que pudo cambiar desde que se pidió y se decidió.
+    if not exists (select 1 from control.cuenta c where c.id = v_cuenta and c.estado = 'activo' and c.situacion = 'activa') then
+      raise exception 'La cuenta de la persona ya no está activa' using errcode = 'CV100';
+    end if;
+    -- Su acceso en el origen, a la hora del reloj: pudo terminar mientras la respuesta esperaba un candado.
+    if not exists (select 1 from control.equipo_coddvisor e
+                   join control.sistema_del_equipo s on s.codigo = e.sistema
+                   where e.cuenta_id = v_cuenta and e.sistema = v_pedido.sistema_origen
+                     and e.estado = 'activo' and s.estado = 'activo'
+                     and e.vigente_desde <= pg_catalog.clock_timestamp()
+                     and (e.vigente_hasta is null or pg_catalog.clock_timestamp() < e.vigente_hasta)) then
+      raise exception 'La persona ya no tiene su acceso en el sistema desde donde se pidió' using errcode = 'CV101';
+    end if;
+    if identidad.es_del_equipo_en(v_cuenta, v_pedido.sistema_destino) then
+      raise exception 'La persona ya tiene acceso en este sistema' using errcode = 'CV103';
+    end if;
+    -- El segundo paso: con su app, el código de esta sesión; sin ella, la anota ahora.
+    select * into v_app from identidad.mi_segundo_paso();
+    if v_app.situacion = 'activo' then
+      if v_app.bloqueada then
+        raise exception 'La app de códigos está bloqueada un rato' using errcode = 'CV056';
+      end if;
+      if not identidad.segundo_paso_vigente(p_sesion) then
+        raise exception 'Falta el segundo paso de esta sesión' using errcode = 'CV088';
+      end if;
+    elsif v_app.situacion = 'pendiente' then
+      -- Una app anotada y sin confirmar no se reemplaza al aceptar: antes se confirma con su código.
+      raise exception 'Confirme primero su app de códigos con un código' using errcode = 'CV112';
+    else
+      if p_secreto_cifrado is null or p_secreto_cifrado !~ '[^[:space:]]' then
+        raise exception 'Para aceptar, anote primero su app de códigos' using errcode = 'CV111';
+      end if;
+      perform identidad.anotar_mi_segundo_paso(p_secreto_cifrado);
+    end if;
+    -- El rol que eligió el destino tiene que regir todavía (su candado de aviso ya se tomó arriba).
+    select r.estado, r.sistema, r.ofrecible_por_pedido, r.vigente_desde, r.vigente_hasta,
+           exists (select 1 from control.parte_del_rol_del_equipo t
+                   where t.rol_codigo = r.codigo and t.estado = 'activo'
+                     and t.vigente_desde <= pg_catalog.clock_timestamp()
+                     and (t.vigente_hasta is null or pg_catalog.clock_timestamp() < t.vigente_hasta)) as con_partes
+      into v_rol from control.rol_del_equipo r where r.codigo = v_pedido.rol_dado;
+    if not found or v_rol.estado <> 'activo' or v_rol.sistema <> v_pedido.sistema_destino or not v_rol.ofrecible_por_pedido
+       or v_rol.vigente_desde > pg_catalog.clock_timestamp()
+       or (v_rol.vigente_hasta is not null and pg_catalog.clock_timestamp() >= v_rol.vigente_hasta)
+       or not v_rol.con_partes then
+      raise exception 'Ese rol ya no se da por pedido en este sistema' using errcode = 'CV110';
+    end if;
+    v_acceso := nucleo.uuid_nuevo();
+    insert into control.equipo_coddvisor (id, cuenta_id, rol_del_equipo, vigente_desde, sistema, origen, pedido_id)
+      values (v_acceso, v_cuenta, v_pedido.rol_dado, pg_catalog.now(), v_pedido.sistema_destino, 'pedido', p_pedido);
+    v_hacia := 'aceptado';
+    update control.pedido_de_acceso set situacion = v_hacia, persona_respondio_en = pg_catalog.now(), acceso_id = v_acceso
+      where id = p_pedido;
+  end if;
+  insert into control.anotacion_del_equipo (id, tipo, actor_id, cuenta_id, sistema, pedido_id)
+    values (nucleo.uuid_nuevo(), 'respuesta_persona', v_cuenta, v_cuenta, v_pedido.sistema_destino, p_pedido);
+  insert into control.operacion_del_equipo (id, cuenta_id, op_id, tipo, huella, resultado)
+    values (nucleo.uuid_nuevo(), v_cuenta, p_op_id, 'responder', v_huella, pg_catalog.jsonb_build_object('situacion', v_hacia));
+  return v_hacia;
 end
 $function$
 ;

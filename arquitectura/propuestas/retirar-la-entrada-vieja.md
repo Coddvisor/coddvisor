@@ -171,6 +171,11 @@ corre en la región de la base.
    membresías, sesiones cerradas, cupos y permisos de alta, y los negocios que
    abrieron). Hasta que termine, el aviso de privacidad sigue publicado; después
    se retira, en la misma solicitud o en la siguiente.
+   - **Cómo:** [borrar-las-cuentas-de-la-entrada-vieja.md](borrar-las-cuentas-de-la-entrada-vieja.md).
+     Una migración las olvida al unir, también en Supabase Auth; el
+     administrador apaga antes el registro (punto 1), mira dos tablas y
+     comprueba después. El aviso se retira en la solicitud siguiente, cuando
+     las cuentas ya no estén en ninguna copia de respaldo.
 4. **Opcional, sin apuro:** el proveedor Google y el widget de Turnstile de
    `app.coddvisor.com` ya no tienen quién los use. Se pueden apagar en Supabase
    y en Cloudflare cuando se decida lo de las cuentas.
