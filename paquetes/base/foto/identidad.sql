@@ -631,6 +631,23 @@ end
 $function$
 ;
 
+-- Cuándo vence una sesión que nació y se usó por última vez en esos momentos, con esos tiempos: lo más temprano entre el último uso más el tiempo sin uso; el tope, o el último uso más la pausa, lo que llegue después; y el tope más el día de más (decisión 2).
+-- dueño: migrador; la ejecutan: coddvisor_puertas_identidad
+CREATE OR REPLACE FUNCTION identidad.calcular_vencimiento(p_creada timestamp with time zone, p_ultimo_uso timestamp with time zone, p_minutos_sin_uso integer, p_minutos_de_tope integer)
+ RETURNS timestamp with time zone
+ LANGUAGE sql
+ STABLE
+ SET search_path TO ''
+AS $function$
+    select least(
+      p_ultimo_uso + pg_catalog.make_interval(mins => p_minutos_sin_uso),
+      greatest(p_creada + pg_catalog.make_interval(mins => p_minutos_de_tope),
+               p_ultimo_uso + pg_catalog.make_interval(mins => identidad.regla_de('identidad.minutos_de_pausa_al_tope'))),
+      p_creada + pg_catalog.make_interval(mins => p_minutos_de_tope)
+        + pg_catalog.make_interval(mins => identidad.regla_de('identidad.minutos_de_mas_al_tope')))
+  $function$
+;
+
 -- La cuenta con identidad.administrar, con su segundo paso en esta sesión (CV088), le da a otro integrante un rol que puede dar (CV087, CV089) en lugar del que tenía, sobre la versión que vio (CV057). Nunca la propia ni la del principal; a otro dueño, solo el principal (revisar_sobre). Devuelve la versión nueva de la membresía. El mismo op_id devuelve lo mismo.
 -- dueño: coddvisor_puertas_identidad; la ejecutan: coddvisor_app
 CREATE OR REPLACE FUNCTION identidad.cambiar_rol(p_op_id uuid, p_sesion uuid, p_membresia uuid, p_version integer, p_rol text, p_local uuid)
@@ -1990,7 +2007,7 @@ end
 $function$
 ;
 
--- Frena (CV142) una sesión de un sistema que pide acceso, para quien no trabaja en un negocio que lo tiene; y (CV143) una que cambia de sistema o de cuenta, y una del sistema que vuelve a abrirse o se alarga sin un uso nuevo. A la del sistema le pone su primer uso al nacer; la de Talento nace sin último uso, como siempre y también para quien no tiene negocio.
+-- Frena (CV142) una sesión de un sistema que pide acceso, para quien no trabaja en un negocio que lo tiene; y (CV143) una que cambia de sistema o de cuenta, y una del sistema que vuelve a abrirse o se alarga sin un uso nuevo. La del sistema nace con su primer uso y su vencimiento (decisión 2), con el candado de las sesiones de la cuenta; la de Talento nace sin último uso, como siempre y también para quien no tiene negocio.
 -- dueño: coddvisor_puertas_identidad; la ejecutan: solo su dueño
 CREATE OR REPLACE FUNCTION identidad.revisar_sesion_del_sistema()
  RETURNS trigger
@@ -2025,10 +2042,14 @@ begin
     new.ultimo_uso_en := null;
     return new;
   end if;
+  -- Entrar va en fila con acortar los tiempos y con anotar un uso.
+  perform identidad.trabar_sesiones_de(new.cuenta_id);
   if not identidad.trabaja_con_el_sistema(new.cuenta_id, new.sistema_codigo) then
     raise exception 'Esa cuenta no trabaja en ningún negocio con el sistema %', new.sistema_codigo using errcode = 'CV142';
   end if;
   new.ultimo_uso_en := pg_catalog.now();
+  new.vence_en := least(new.vence_en,
+    identidad.vencimiento_de_sesion(new.cuenta_id, new.sistema_codigo, pg_catalog.now(), pg_catalog.now()));
   return new;
 end
 $function$
@@ -2211,6 +2232,62 @@ end
 $function$
 ;
 
+-- Cuántos minutos sin uso y cuántos en total aguanta hoy la sesión de la cuenta en ese sistema: los más cortos entre los de sus roles en todos sus negocios con el sistema, con lo que eligió cada negocio o, si no eligió, lo de fábrica. Un rol sin tiempos, o quien no trabaja en ninguno, usa los más cortos del catálogo. Recorre cada negocio con su seguridad por fila y deja el contexto como estaba.
+-- dueño: coddvisor_puertas_identidad; la ejecutan: solo su dueño
+CREATE OR REPLACE FUNCTION identidad.tiempos_de_sesion(p_cuenta uuid, p_sistema text, OUT minutos_sin_uso integer, OUT minutos_de_tope integer)
+ RETURNS record
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+declare
+  v_corto_sin_uso integer;
+  v_corto_tope integer;
+  v_contexto record;
+  v_negocio uuid;
+  v_ahora timestamptz := pg_catalog.clock_timestamp();
+  v_sin_uso integer;
+  v_tope integer;
+begin
+  -- Los más cortos del catálogo: los de un rol sin tiempos, y los de quien no
+  -- trabaja en ningún negocio con el sistema.
+  select pg_catalog.min(r.minutos_sin_uso), pg_catalog.min(r.minutos_de_tope)
+    into v_corto_sin_uso, v_corto_tope
+    from identidad.sesion_de_rol r where r.estado = 'activo';
+  select c.tenant, c.cuenta into v_contexto from nucleo.contexto_firmado() c;
+  for v_negocio in
+    select m.negocio_id from control.membresia_de_cuenta m
+     where m.cuenta_id = p_cuenta and m.estado = 'activo'
+       and m.situacion_de_la_membresia = 'activa' and m.estado_de_la_membresia = 'activo'
+       and identidad.negocio_con_el_sistema(m.negocio_id, p_sistema)
+     order by m.negocio_id
+  loop
+    -- Se firma ese negocio solo para leer sus roles y sus tiempos, con su
+    -- seguridad por fila; al terminar vuelve el contexto de antes.
+    perform nucleo.firmar_contexto(v_negocio, null);
+    select pg_catalog.min(coalesce(n.minutos_sin_uso, r.minutos_sin_uso, v_corto_sin_uso)),
+           pg_catalog.min(coalesce(r.minutos_de_tope, v_corto_tope))
+      into v_sin_uso, v_tope
+      from identidad.membresia mb
+      join nucleo.tenant t on t.id = mb.tenant_id and t.estado = 'activo'
+      left join identidad.asignacion a
+        on a.tenant_id = mb.tenant_id and a.membresia_id = mb.id and a.estado = 'activo'
+      left join identidad.sesion_de_rol r on r.rol_codigo = a.rol_codigo and r.estado = 'activo'
+      left join identidad.sesion_del_negocio n
+        on n.tenant_id = mb.tenant_id and n.rol_codigo = a.rol_codigo and n.estado = 'activo'
+       and n.vigente_desde <= v_ahora and (n.vigente_hasta is null or v_ahora < n.vigente_hasta)
+     where mb.tenant_id = v_negocio and mb.cuenta_id = p_cuenta
+       and mb.situacion = 'activa' and mb.estado = 'activo';
+    minutos_sin_uso := least(minutos_sin_uso, v_sin_uso);
+    minutos_de_tope := least(minutos_de_tope, v_tope);
+  end loop;
+  perform nucleo.firmar_contexto(v_contexto.tenant, v_contexto.cuenta);
+  minutos_sin_uso := coalesce(minutos_sin_uso, v_corto_sin_uso);
+  minutos_de_tope := coalesce(minutos_de_tope, v_corto_tope);
+end
+$function$
+;
+
 -- Si la cuenta abierta por el portero tiene hoy el permiso en el negocio abierto. Con un local, el permiso que vale solo en su local (el encargado) cuenta solo en ese local. Sin local, cuenta el permiso en cualquier local.
 -- dueño: coddvisor_puertas_identidad; la ejecutan: coddvisor_app, coddvisor_puertas_empleo
 CREATE OR REPLACE FUNCTION identidad.tiene_permiso(p_permiso text, p_establecimiento uuid)
@@ -2288,6 +2365,17 @@ CREATE OR REPLACE FUNCTION identidad.trabar_integrantes(p_tenant uuid)
  LANGUAGE sql
  SET search_path TO ''
 AS $function$ select pg_catalog.pg_advisory_xact_lock(pg_catalog.hashtextextended('identidad.integrantes|' || p_tenant::text, 0)) $function$
+;
+
+-- El candado de las sesiones de una cuenta: entrar, anotar un uso y acortar sus tiempos van en fila (plan de «Entrar con Google», «Riesgos»). Varias cuentas se traban en orden.
+-- dueño: migrador; la ejecutan: coddvisor_puertas_identidad
+CREATE OR REPLACE FUNCTION identidad.trabar_sesiones_de(p_cuenta uuid)
+ RETURNS void
+ LANGUAGE sql
+ SET search_path TO ''
+AS $function$
+    select pg_catalog.pg_advisory_xact_lock(pg_catalog.hashtextextended('identidad.sesion|' || p_cuenta::text, 0))
+  $function$
 ;
 
 -- El primer candado de toda puerta que cambia los tiempos de la sesión de un negocio: van en fila. Devuelve el negocio abierto. Sin él, CV090; fuera de read committed, donde el candado no protege, CV055.
@@ -2411,6 +2499,23 @@ begin
   loop
     perform identidad.olvidar_correo_de_invitacion(v_id, 'vencida');
   end loop;
+end
+$function$
+;
+
+-- Cuándo vence la sesión de la cuenta en ese sistema, si nació y se usó por última vez en esos momentos, con sus tiempos de hoy (decisión 2). La llaman las puertas de identidad; la aplicación no la ejecuta.
+-- dueño: coddvisor_puertas_identidad; la ejecutan: solo su dueño
+CREATE OR REPLACE FUNCTION identidad.vencimiento_de_sesion(p_cuenta uuid, p_sistema text, p_creada timestamp with time zone, p_ultimo_uso timestamp with time zone)
+ RETURNS timestamp with time zone
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+declare
+  v_t record;
+begin
+  select t.minutos_sin_uso, t.minutos_de_tope into v_t from identidad.tiempos_de_sesion(p_cuenta, p_sistema) t;
+  return identidad.calcular_vencimiento(p_creada, p_ultimo_uso, v_t.minutos_sin_uso, v_t.minutos_de_tope);
 end
 $function$
 ;

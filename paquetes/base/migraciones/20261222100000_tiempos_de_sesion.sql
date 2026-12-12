@@ -205,3 +205,154 @@ grant select on identidad.sin_uso_permitido, identidad.sesion_de_rol to coddviso
 grant select, insert, update on identidad.sesion_del_negocio to coddvisor_puertas_identidad;
 grant execute on function identidad.trabar_tiempos_de_sesion() to coddvisor_puertas_identidad;
 select nucleo.preparar_puerta('identidad.sembrar_tiempos_de_sesion()');
+
+-- ---------------------------------------------------------------------------
+-- Cuándo vence (T6, decisión 2). Es lo más temprano de tres momentos: el
+-- último uso más el tiempo sin uso; el tope, o el último uso más la pausa, lo
+-- que llegue después; y el tope más el día de más. Los tiempos son los más
+-- cortos entre los de sus roles, en todos sus negocios con el sistema.
+-- ---------------------------------------------------------------------------
+create function identidad.trabar_sesiones_de(p_cuenta uuid) returns void
+  language sql volatile
+  set search_path = ''
+  as $$
+    select pg_catalog.pg_advisory_xact_lock(pg_catalog.hashtextextended('identidad.sesion|' || p_cuenta::text, 0))
+  $$;
+comment on function identidad.trabar_sesiones_de(uuid) is 'El candado de las sesiones de una cuenta: entrar, anotar un uso y acortar sus tiempos van en fila (plan de «Entrar con Google», «Riesgos»). Varias cuentas se traban en orden.';
+
+create function identidad.tiempos_de_sesion(p_cuenta uuid, p_sistema text,
+    out minutos_sin_uso integer, out minutos_de_tope integer)
+  language plpgsql volatile
+  security definer
+  set search_path = ''
+  as $$
+declare
+  v_corto_sin_uso integer;
+  v_corto_tope integer;
+  v_contexto record;
+  v_negocio uuid;
+  v_ahora timestamptz := pg_catalog.clock_timestamp();
+  v_sin_uso integer;
+  v_tope integer;
+begin
+  -- Los más cortos del catálogo: los de un rol sin tiempos, y los de quien no
+  -- trabaja en ningún negocio con el sistema.
+  select pg_catalog.min(r.minutos_sin_uso), pg_catalog.min(r.minutos_de_tope)
+    into v_corto_sin_uso, v_corto_tope
+    from identidad.sesion_de_rol r where r.estado = 'activo';
+  select c.tenant, c.cuenta into v_contexto from nucleo.contexto_firmado() c;
+  for v_negocio in
+    select m.negocio_id from control.membresia_de_cuenta m
+     where m.cuenta_id = p_cuenta and m.estado = 'activo'
+       and m.situacion_de_la_membresia = 'activa' and m.estado_de_la_membresia = 'activo'
+       and identidad.negocio_con_el_sistema(m.negocio_id, p_sistema)
+     order by m.negocio_id
+  loop
+    -- Se firma ese negocio solo para leer sus roles y sus tiempos, con su
+    -- seguridad por fila; al terminar vuelve el contexto de antes.
+    perform nucleo.firmar_contexto(v_negocio, null);
+    select pg_catalog.min(coalesce(n.minutos_sin_uso, r.minutos_sin_uso, v_corto_sin_uso)),
+           pg_catalog.min(coalesce(r.minutos_de_tope, v_corto_tope))
+      into v_sin_uso, v_tope
+      from identidad.membresia mb
+      join nucleo.tenant t on t.id = mb.tenant_id and t.estado = 'activo'
+      left join identidad.asignacion a
+        on a.tenant_id = mb.tenant_id and a.membresia_id = mb.id and a.estado = 'activo'
+      left join identidad.sesion_de_rol r on r.rol_codigo = a.rol_codigo and r.estado = 'activo'
+      left join identidad.sesion_del_negocio n
+        on n.tenant_id = mb.tenant_id and n.rol_codigo = a.rol_codigo and n.estado = 'activo'
+       and n.vigente_desde <= v_ahora and (n.vigente_hasta is null or v_ahora < n.vigente_hasta)
+     where mb.tenant_id = v_negocio and mb.cuenta_id = p_cuenta
+       and mb.situacion = 'activa' and mb.estado = 'activo';
+    minutos_sin_uso := least(minutos_sin_uso, v_sin_uso);
+    minutos_de_tope := least(minutos_de_tope, v_tope);
+  end loop;
+  perform nucleo.firmar_contexto(v_contexto.tenant, v_contexto.cuenta);
+  minutos_sin_uso := coalesce(minutos_sin_uso, v_corto_sin_uso);
+  minutos_de_tope := coalesce(minutos_de_tope, v_corto_tope);
+end
+$$;
+comment on function identidad.tiempos_de_sesion(uuid, text) is 'Cuántos minutos sin uso y cuántos en total aguanta hoy la sesión de la cuenta en ese sistema: los más cortos entre los de sus roles en todos sus negocios con el sistema, con lo que eligió cada negocio o, si no eligió, lo de fábrica. Un rol sin tiempos, o quien no trabaja en ninguno, usa los más cortos del catálogo. Recorre cada negocio con su seguridad por fila y deja el contexto como estaba.';
+
+create function identidad.calcular_vencimiento(p_creada timestamptz, p_ultimo_uso timestamptz,
+    p_minutos_sin_uso integer, p_minutos_de_tope integer) returns timestamptz
+  language sql stable
+  set search_path = ''
+  as $$
+    select least(
+      p_ultimo_uso + pg_catalog.make_interval(mins => p_minutos_sin_uso),
+      greatest(p_creada + pg_catalog.make_interval(mins => p_minutos_de_tope),
+               p_ultimo_uso + pg_catalog.make_interval(mins => identidad.regla_de('identidad.minutos_de_pausa_al_tope'))),
+      p_creada + pg_catalog.make_interval(mins => p_minutos_de_tope)
+        + pg_catalog.make_interval(mins => identidad.regla_de('identidad.minutos_de_mas_al_tope')))
+  $$;
+comment on function identidad.calcular_vencimiento(timestamptz, timestamptz, integer, integer) is 'Cuándo vence una sesión que nació y se usó por última vez en esos momentos, con esos tiempos: lo más temprano entre el último uso más el tiempo sin uso; el tope, o el último uso más la pausa, lo que llegue después; y el tope más el día de más (decisión 2).';
+
+create function identidad.vencimiento_de_sesion(p_cuenta uuid, p_sistema text, p_creada timestamptz, p_ultimo_uso timestamptz)
+  returns timestamptz
+  language plpgsql volatile
+  security definer
+  set search_path = ''
+  as $$
+declare
+  v_t record;
+begin
+  select t.minutos_sin_uso, t.minutos_de_tope into v_t from identidad.tiempos_de_sesion(p_cuenta, p_sistema) t;
+  return identidad.calcular_vencimiento(p_creada, p_ultimo_uso, v_t.minutos_sin_uso, v_t.minutos_de_tope);
+end
+$$;
+comment on function identidad.vencimiento_de_sesion(uuid, text, timestamptz, timestamptz) is 'Cuándo vence la sesión de la cuenta en ese sistema, si nació y se usó por última vez en esos momentos, con sus tiempos de hoy (decisión 2). La llaman las puertas de identidad; la aplicación no la ejecuta.';
+
+-- reemplaza: identidad.revisar_sesion_del_sistema() (20261222090000_acceso_al_sistema.sql). Misma firma; además, la sesión del sistema nace con su vencimiento, con el candado de las sesiones de la cuenta.
+create or replace function identidad.revisar_sesion_del_sistema() returns trigger
+  language plpgsql
+  security definer
+  set search_path = ''
+  as $$
+declare
+  -- Un sistema que no pide acceso (Talento) abre sesión a toda cuenta, también
+  -- a quien no trabaja en ningún negocio, como siempre. Uno que no está en el
+  -- catálogo o está inactivo lo pide: falla cerrado.
+  v_pide boolean := coalesce((select s.requiere_acceso from control.sistema_del_equipo s
+                               where s.codigo = new.sistema_codigo and s.estado = 'activo'), true);
+begin
+  if tg_op = 'UPDATE' then
+    if new.sistema_codigo is distinct from old.sistema_codigo or new.cuenta_id is distinct from old.cuenta_id then
+      raise exception 'Una sesión no cambia de sistema ni de cuenta' using errcode = 'CV143';
+    end if;
+    if v_pide then
+      -- Cerrada, no vuelve a abrirse; y no se alarga sin un uso nuevo, que solo
+      -- anotan las puertas de identidad.
+      if old.estado <> 'activo' and new.estado = 'activo' then
+        raise exception 'Una sesión cerrada no vuelve a abrirse' using errcode = 'CV143';
+      end if;
+      if new.vence_en > old.vence_en and new.ultimo_uso_en is not distinct from old.ultimo_uso_en then
+        raise exception 'Una sesión del sistema no se alarga sin un uso nuevo' using errcode = 'CV143';
+      end if;
+    end if;
+    return new;
+  end if;
+  if not v_pide then
+    new.ultimo_uso_en := null;
+    return new;
+  end if;
+  -- Entrar va en fila con acortar los tiempos y con anotar un uso.
+  perform identidad.trabar_sesiones_de(new.cuenta_id);
+  if not identidad.trabaja_con_el_sistema(new.cuenta_id, new.sistema_codigo) then
+    raise exception 'Esa cuenta no trabaja en ningún negocio con el sistema %', new.sistema_codigo using errcode = 'CV142';
+  end if;
+  new.ultimo_uso_en := pg_catalog.now();
+  new.vence_en := least(new.vence_en,
+    identidad.vencimiento_de_sesion(new.cuenta_id, new.sistema_codigo, pg_catalog.now(), pg_catalog.now()));
+  return new;
+end
+$$;
+comment on function identidad.revisar_sesion_del_sistema() is 'Frena (CV142) una sesión de un sistema que pide acceso, para quien no trabaja en un negocio que lo tiene; y (CV143) una que cambia de sistema o de cuenta, y una del sistema que vuelve a abrirse o se alarga sin un uso nuevo. La del sistema nace con su primer uso y su vencimiento (decisión 2), con el candado de las sesiones de la cuenta; la de Talento nace sin último uso, como siempre y también para quien no tiene negocio.';
+
+grant select (sistema_codigo, ultimo_uso_en) on control.sesion to coddvisor_puertas_identidad;
+grant execute on function
+  identidad.trabar_sesiones_de(uuid),
+  identidad.calcular_vencimiento(timestamptz, timestamptz, integer, integer)
+  to coddvisor_puertas_identidad;
+select nucleo.preparar_puerta('identidad.tiempos_de_sesion(uuid, text)');
+select nucleo.preparar_puerta('identidad.vencimiento_de_sesion(uuid, text, timestamptz, timestamptz)');
