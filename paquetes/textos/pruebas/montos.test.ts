@@ -8,8 +8,8 @@ const SOL = { decimales: 2, simbolo: "S/" } as const;
 
 describe("leer el monto escrito (EX-13)", () => {
   it("EX-13: acepta 35, 35.50, S/ 35.50, 35,50 y 1,234.50", () => {
-    const leidos = ["35", "35.50", "S/ 35.50", "35,50", "1,234.50", " 35.5 ", "S/35", "1,234"].map((t) =>
-      leerMonto(t, SOL),
+    const leidos = ["35", "35.50", "S/ 35.50", "35,50", "1,234.50", " 35.5 ", "S/35", "1,234"].map(
+      (t) => leerMonto(t, SOL),
     );
     assert.deepEqual(
       leidos.map((r) => (r.ok ? r.value : r.error)),
@@ -18,9 +18,19 @@ describe("leer el monto escrito (EX-13)", () => {
   });
 
   it("RNF-INT-03: rechaza 35.505, 0 y abc, cada uno con su motivo", () => {
-    const leidos = ["35.505", "0", "0.00", "abc", "", "  ", "-5", "1,23,4", "35.", ".5", "1.234,50"].map((t) =>
-      leerMonto(t, SOL),
-    );
+    const leidos = [
+      "35.505",
+      "0",
+      "0.00",
+      "abc",
+      "",
+      "  ",
+      "-5",
+      "1,23,4",
+      "35.",
+      ".5",
+      "1.234,50",
+    ].map((t) => leerMonto(t, SOL));
     assert.deepEqual(
       leidos.map((r) => (r.ok ? r.value : r.error)),
       [
