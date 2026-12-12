@@ -33,6 +33,9 @@ describe("HAB-05 (BD-01): el registro de tablas", () => {
   it("nace con las tablas del núcleo, las de identidad, configuracion y empleo (ola 5, hasta R6 de Talento), ni una más", async () => {
     assert.deepStrictEqual(await registradas(), [
       "configuracion.derecho",
+      "configuracion.modulo",
+      "configuracion.modulo_de_fabrica",
+      "configuracion.modulo_del_negocio",
       "configuracion.plan",
       "configuracion.plan_del_negocio",
       "control.alta_de_negocio",

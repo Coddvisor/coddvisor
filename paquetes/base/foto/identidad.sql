@@ -133,7 +133,7 @@ create table identidad.operacion (
   tenant_id uuid not null,  -- El negocio.
   id uuid not null,  -- UUIDv7.
   op_id uuid not null,  -- El número de la operación, que manda el cliente.
-  tipo text not null,  -- Qué operación: invitar, cancelar_invitacion, cambiar_rol, cambiar_situacion o agregar_local.
+  tipo text not null,  -- Qué operación: invitar, cancelar_invitacion, cambiar_rol, cambiar_situacion, agregar_local o encender_modulo.
   huella text not null (estadísticas 0),  -- [personal] La huella de lo pedido, firmada con el secreto de la base (identidad.huella): el mismo op_id con otros datos es CV051. La de invitar lleva el correo mientras la invitación está pendiente; al vaciarla, pasa a la huella sin el correo.
   resultado jsonb not null,  -- Lo que respondió: identificadores y versiones, nunca un correo.
   creado_en timestamp with time zone not null,  -- Cuándo se hizo. Lo pone la base.
@@ -919,6 +919,38 @@ begin
   insert into control.operacion_del_equipo (id, cuenta_id, op_id, tipo, huella, resultado)
     values (nucleo.uuid_nuevo(), v_actor, p_op_id, 'decidir', v_huella, pg_catalog.jsonb_build_object('situacion', v_hacia));
   return v_hacia;
+end
+$function$
+;
+
+-- La cuenta con configuracion.modulos en todo el negocio (hoy, solo el dueño; CV044) enciende o apaga un módulo, sobre la versión que vio (CV057). Un módulo que no existe o que el plan no trae es CV140; uno que no se puede apagar, CV141. Sin una membresía vigente, CV090. Apagarlo no borra nada. Devuelve la versión nueva, o la misma si ya estaba así. El mismo op_id devuelve lo mismo; con otros datos, CV051.
+-- dueño: coddvisor_puertas_identidad; la ejecutan: coddvisor_app
+CREATE OR REPLACE FUNCTION identidad.encender_modulo(p_op_id uuid, p_modulo text, p_encendido boolean, p_version integer)
+ RETURNS integer
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+declare
+  v_huella text;
+  v_hecha jsonb;
+  v_version integer;
+begin
+  perform identidad.revisar_contexto();
+  -- Antes de mirar el permiso: si hay que esperar a otro dueño, el permiso se
+  -- revisa después de la espera.
+  perform configuracion.trabar_modulos();
+  v_huella := identidad.huella(pg_catalog.jsonb_build_object(
+    'modulo', p_modulo, 'encendido', p_encendido, 'version', p_version));
+  v_hecha := identidad.operacion_hecha(p_op_id, 'encender_modulo', v_huella);
+  perform identidad.exigir_permiso('configuracion.modulos', null, true, null, false);
+  if v_hecha is not null then
+    return (v_hecha ->> 'version')::integer;
+  end if;
+  v_version := configuracion.anotar_modulo(p_modulo, p_encendido, p_version);
+  perform identidad.anotar_operacion(p_op_id, 'encender_modulo', v_huella,
+    pg_catalog.jsonb_build_object('version', v_version));
+  return v_version;
 end
 $function$
 ;

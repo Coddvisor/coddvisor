@@ -148,12 +148,13 @@ const tienePermiso = (g: Negocio, cuenta: string, permiso: string, local: string
   );
 
 describe("RF-NEG-05: los permisos de fábrica", () => {
-  it("RF-NEG-05: el dueño invita y administra en todo el negocio; el encargado publica y revisa en su local; vendedor y contador, nada", async () => {
+  it("RF-NEG-05: el dueño invita, administra y enciende módulos en todo el negocio; el encargado publica y revisa en su local; vendedor y contador, nada", async () => {
     const r = await db.query<{ rol: string; permiso: string; solo: boolean }>(
       `select rol_codigo as rol, permiso_codigo as permiso, solo_su_local as solo
          from identidad.permiso_de_rol where estado = 'activo' order by 1, 2`,
     );
     assert.deepStrictEqual(r.rows, [
+      { rol: "dueno", permiso: "configuracion.modulos", solo: false },
       { rol: "dueno", permiso: "identidad.administrar", solo: false },
       { rol: "dueno", permiso: "identidad.invitar", solo: false },
       { rol: "dueno", permiso: "talento.publicar_avisos", solo: false },

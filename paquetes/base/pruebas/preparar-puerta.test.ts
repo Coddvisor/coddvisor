@@ -53,6 +53,7 @@ describe("BD-14: nucleo.preparar_puerta le da a cada puerta el dueño de su áre
     ["portero", "coddvisor_puertas_nucleo"],
     ["identidad", "coddvisor_puertas_identidad"],
     ["empleo", "coddvisor_puertas_empleo"],
+    ["configuracion", "coddvisor_puertas_configuracion"],
   ] as const) {
     it(`BD-14: una puerta de ${esquema} queda de ${rol}, sin permiso para PUBLIC y sin create en su esquema`, () =>
       enTransaccion(db, async () => {
@@ -96,7 +97,7 @@ describe("BD-14: nucleo.preparar_puerta le da a cada puerta el dueño de su áre
 
   it("BD-14: una puerta de un esquema sin rol de puertas no se prepara: CV097", () =>
     enTransaccion(db, async () => {
-      const firma = await crear("configuracion");
+      const firma = await crear("control");
       assert.strictEqual(
         await codigoDeError(db, "select nucleo.preparar_puerta($1::regprocedure)", [firma]),
         "CV097",
@@ -144,6 +145,12 @@ describe("BD-14: los roles de puertas son del clúster", () => {
   it("BD-14: si uno ya existe con permisos de más, la migración frena con CV028", async () =>
     assert.strictEqual(
       await codigoAlMigrar("create role coddvisor_puertas_empleo login;"),
+      "CV028",
+    ));
+
+  it("BD-14: lo mismo el de configuracion, que nace después: CV028", async () =>
+    assert.strictEqual(
+      await codigoAlMigrar("create role coddvisor_puertas_configuracion login;"),
       "CV028",
     ));
 
