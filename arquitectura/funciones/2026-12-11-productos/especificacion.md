@@ -40,10 +40,11 @@ El primer costo completa las ventas de los últimos 30 días, también las hecha
 con el costo apagado (partes 3 y 10). Hoy RF-REP-01 dice que esas quedan
 incompletas: se cambia en la solicitud del plan, a la vista.
 
-La parte 10 invita a encender el costo a quien lo tiene apagado. Hoy RF-REG-02,
+La parte 10 invita a la dueña a encender el costo si lo tiene apagado. Hoy RF-REG-02,
 RF-REP-01 y RF-REP-06 dicen que lo apagado no aparece en ninguna pantalla; solo
 RF-REP-09 deja mostrar el camino para encenderlo. Esa misma excepción se suma a
-los tres en la solicitud del plan. Si no se aprueba, la invitación no se hace.
+los tres en la solicitud del plan, y solo para la dueña: nadie más ve nada del
+costo apagado.
 
 La parte 11, el consejero, tampoco tiene requerimiento: la brújula lo pide en 7.2
 y anota que falta escribirlo
@@ -447,3 +448,5 @@ mayor, promociones, etiquetas y el catálogo público.
   partes 10 y 11. (FA, 2026-12-11)
 - ¿El primer costo completa también las ventas hechas antes de encender el costo?
   Sí, las de los últimos 30 días, y la pantalla lo dice. (FA, 2026-12-12)
+- ¿Se puede invitar a encender el costo a quien lo tiene apagado? Sí, solo a la
+  dueña. (FA, 2026-12-12)
