@@ -2,7 +2,7 @@
 // trabajo «App en Android» de cimientos.yml, la verificación que lo espera y el
 // flujo del iPhone. Se leen como texto: cada prueba busca lo que el plan pide.
 import { spawnSync } from "node:child_process";
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -127,6 +127,53 @@ describe("RNF-PRO-08: la verificación espera al trabajo de Android", () => {
 
   it("RNF-PRO-08: el informe usa la pausa que vio el trabajo de Android", () => {
     assert.match(verificar, /PAUSA_DE_FLUJOS: \$\{\{ needs\.app-en-android\.outputs\.pausa \}\}/);
+  });
+});
+
+describe("RNF-PRO-08: el flujo del iPhone", () => {
+  const ruta = ".github/workflows/app-iphone.yml";
+  const iphone = existsSync(join(raiz, ruta)) ? leer(ruta) : "";
+
+  it("RNF-PRO-08: corre a mano y en la solicitud que cambia olas.json, y en nada más", () => {
+    assert.notStrictEqual(iphone, "", `falta ${ruta}`);
+    const al = iphone.slice(iphone.indexOf("\non:"), iphone.indexOf("\npermissions:"));
+    assert.match(al, /^ {2}workflow_dispatch:/m);
+    assert.match(
+      al,
+      /^ {2}pull_request:\n {4}paths:\n {6}- arquitectura\/requerimientos\/olas\.json\n/m,
+    );
+    assert.notMatch(al, /push:|schedule:/);
+  });
+
+  it("EX-19: corre en macOS, compila para el simulador y corre los mismos flujos", () => {
+    assert.match(iphone, /runs-on: macos-/);
+    assert.match(iphone, /PLATAFORMA: ios/);
+    assert.match(iphone, /xcrun simctl boot/);
+    assert.match(iphone, /node herramientas\/flujos-en-el-aparato\.mjs ios/);
+  });
+
+  it("RNF-PRO-08: sin app, dice que no hay app que probar y no hace nada más", () => {
+    assert.match(iphone, /\[ -d aplicaciones\/movil \]/);
+    assert.match(iphone, /No hay app que probar/);
+    const pasos = iphone.split(/\n {6}- /).slice(1);
+    const pesados = pasos.filter((p) =>
+      /pnpm install|construir|simctl|maestro\.zip|flujos-en-el-aparato/.test(p),
+    );
+    assert.isAbove(pesados.length, 0);
+    for (const paso of pesados) assert.match(paso, /steps\.app\.outputs\.hay == 'si'/);
+  });
+
+  it("RNF-PRO-08: Maestro, con la misma versión y la misma suma que en Android", () => {
+    for (const variable of ["VERSION_DE_MAESTRO", "SUMA_DE_MAESTRO"]) {
+      const valor = (texto: string) => new RegExp(`${variable}=([\\w.]+)`).exec(texto)?.[1];
+      assert.isDefined(valor(iphone), variable);
+      assert.strictEqual(valor(iphone), valor(android), variable);
+    }
+    assert.match(iphone, /sha256sum -c|shasum -a 256 -c/);
+  });
+
+  it("RNF-PRO-08: no es una revisión obligatoria: su trabajo no se llama como la de cimientos", () => {
+    assert.notMatch(iphone, /name: Herramientas, formato, tipos y pruebas/);
   });
 });
 
