@@ -424,8 +424,9 @@
     const grupos = general ? ['gasto', 'compra'] : [b.tipo];
     const elegida = (tipo, c) => b.tipo === tipo && c.nombre === b.categoria;
     const titGrupo = { gasto: 'Gasto del negocio', compra: 'Mercadería para vender' };
-    const anadir = ''; // FE, 11-dic-2026: «Otros» lleva directo a escribir la categoría nueva; no hay un cuadro aparte
-    const campoNueva = false ? `<div class="gx-nueva"><div class="campo"><label for="nueva-cat">Nueva categoría de ${b.tipo === 'compra' ? 'compra' : 'gasto'}</label><input id="nueva-cat" autocomplete="off" placeholder="${b.tipo === 'compra' ? 'Por ejemplo: Ropa de niños' : 'Por ejemplo: Publicidad'}" value="${esc(b.nueva || '')}"${b.errorNueva ? ' aria-invalid="true" aria-describedby="err-nueva"' : ''}>${b.errorNueva ? `<p class="campo__error" id="err-nueva">${esc(b.errorNueva)}</p>` : ''}</div><div class="gx-nueva__acciones"><button type="button" class="btn btn-2" data-accion="guardar-categoria">Añadir</button><button type="button" class="btn btn-2" data-accion="cancelar-categoria">Cancelar</button></div></div>` : '';
+    // «Añadir categoría», el último cuadro (FE, 11-dic-2026: se queda, junto con «Otros», que también lleva a escribir)
+    const anadir = puede.repetidos() ? `<button type="button" class="gx-tile gx-tile--anadir" data-accion="anadir-categoria" aria-expanded="${Boolean(b.anadiendo)}">${icono('plus')}<span>Añadir categoría</span></button>` : '';
+    const campoNueva = b.anadiendo ? `<div class="gx-nueva"><div class="campo"><label for="nueva-cat">Nueva categoría de ${b.tipo === 'compra' ? 'compra' : 'gasto'}</label><input id="nueva-cat" autocomplete="off" placeholder="${b.tipo === 'compra' ? 'Por ejemplo: Ropa de niños' : 'Por ejemplo: Publicidad'}" value="${esc(b.nueva || '')}"${b.errorNueva ? ' aria-invalid="true" aria-describedby="err-nueva"' : ''}>${b.errorNueva ? `<p class="campo__error" id="err-nueva">${esc(b.errorNueva)}</p>` : ''}</div><div class="gx-nueva__acciones"><button type="button" class="btn btn-2" data-accion="guardar-categoria">Añadir</button><button type="button" class="btn btn-2" data-accion="cancelar-categoria">Cancelar</button></div></div>` : '';
     const tiles = grupos.map((tipo) => `${general ? `<div class="gx-grupo"><strong>${esc(titGrupo[tipo])}</strong><span>${esc(D.tipos[tipo].ayuda)}</span></div>` : ''}<div class="gx-tiles" role="radiogroup" aria-label="${esc(general ? titGrupo[tipo] : 'Categoría')}">${cats(tipo).map((c) => `<button type="button" class="gx-tile" role="radio" aria-checked="${elegida(tipo, c)}" data-categoria="${esc(c.nombre)}" data-tipo="${tipo}">${mosaico(c.icono, tipo === 'gasto' ? 'sale' : null)}<span>${esc(c.nombre)}</span></button>`).join('')}${anadir}</div>`).join('') + campoNueva + err('categoria');
     const fichas = grupos.map((tipo) => `${general ? `<div class="gx-grupo"><strong>${esc(titGrupo[tipo])}</strong><span>${esc(D.tipos[tipo].ayuda)}</span></div>` : ''}<div class="fichas" role="group" aria-label="${esc(general ? titGrupo[tipo] : 'Categoría')}">${cats(tipo).map((c) => `<button type="button" class="ficha" aria-pressed="${elegida(tipo, c)}" data-categoria="${esc(c.nombre)}" data-tipo="${tipo}">${esc(c.nombre)}</button>`).join('')}</div>`).join('') + err('categoria');
     const pregunta = general ? 'Tipo de pago y categoría' : 'Categoría';
@@ -645,6 +646,7 @@
     if (d.categoria && borrador) {
       leerCampos();
       if (d.tipo) { borrador.tipo = d.tipo; if (d.tipo === 'compra') borrador.repite = false; }
+      borrador.anadiendo = false; borrador.errorNueva = null;
       borrador.categoria = d.categoria;
       if (borrador.campo === 'categoria' || borrador.campo === 'otro') borrador.error = null;
       pintar();
@@ -674,20 +676,22 @@
       borrador.paso = 2; borrador.error = null; return pintar();
     }
     if (accion === 'volver-monto' && borrador) { borrador.paso = 1; return pintar(); }
-    if (accion === 'anadir-categoria' && borrador) { leerCampos(); borrador.anadiendo = true; borrador.errorNueva = null; pintar(); const n = document.getElementById('nueva-cat'); if (n) n.focus(); return; }
+    if (accion === 'anadir-categoria' && borrador) { leerCampos(); borrador.anadiendo = true; borrador.errorNueva = null; if (/^Otros/.test(borrador.categoria)) borrador.categoria = ''; pintar(); enfocar(document.getElementById('nueva-cat')); return; }
     if (accion === 'cancelar-categoria' && borrador) { borrador.anadiendo = false; borrador.nueva = ''; borrador.errorNueva = null; return pintar(); }
     if (accion === 'guardar-categoria' && borrador) {
       leerCampos();
       const nombre = (borrador.nueva || '').replace(/\s+/g, ' ').trim();
-      if (!nombre) { borrador.errorNueva = 'Escriba el nombre de la categoría.'; pintar(); document.getElementById('nueva-cat').focus(); return; }
-      if (cats(borrador.tipo).some((c) => comparable(c.nombre) === comparable(nombre))) { borrador.errorNueva = 'Ya existe una categoría con ese nombre.'; pintar(); document.getElementById('nueva-cat').focus(); return; }
+      if (!nombre) { borrador.errorNueva = 'Escriba el nombre de la categoría.'; pintar(); enfocar(document.getElementById('nueva-cat')); return; }
+      const ya = cats(borrador.tipo).find((c) => comparable(c.nombre) === comparable(nombre));
+      if (ya) { borrador.errorNueva = `Ya existe la categoría «${ya.nombre}». Selecciónela arriba.`; pintar(); enfocar(document.getElementById('nueva-cat')); return; }
       const propia = nombre.charAt(0).toUpperCase() + nombre.slice(1);
       datos.propias[borrador.tipo].push(propia);
       guardar();
       borrador.categoria = propia; borrador.anadiendo = false; borrador.nueva = ''; borrador.errorNueva = null;
       if (borrador.campo === 'categoria') borrador.error = null;
       avisoFlotante(`Se añadió la categoría «${propia}».`);
-      return pintar();
+      pintar(); const m = document.getElementById('monto'); if (m) enfocar(m);
+      return;
     }
     if (accion === 'anular') return ventanaAnular(d.id);
     if (accion === 'quitar-repetido') { const r = datos.repetidos.find((y) => y.id === d.r); if (r) { r.activo = false; guardar(); avisoFlotante('Este pago ya no se recordará. Lo registrado se mantiene.'); pintar(); } return; }

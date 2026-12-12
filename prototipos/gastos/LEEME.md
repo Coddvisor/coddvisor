@@ -25,7 +25,8 @@ formulario tiene dos pestañas, «Gasto» y «Compra», cada una con sus categor
 su línea que explica: mezclar las dos listas confunde (FE, 11-dic-2026). Con
 «Otros» u «Otros productos», el cursor va directo a escribir: la dueña crea ahí una
 categoría nueva («Guardarla para los próximos pagos»), y la ayudante especifica
-cuál. Los textos
+cuál. La dueña también tiene el cuadro «Añadir categoría», al final de las
+categorías. Los textos
 van en registro formal, de usted, con «(opcional)».
 Al guardar un gasto, el consejero dice lo que le queda del mes (brújula,
 7.1). Lo que se repite cada mes sale arriba como un pendiente de un toque:

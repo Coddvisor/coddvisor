@@ -61,8 +61,8 @@ registro formal, siempre de usted y sin jerga.
    opción, y cambiar de opción conserva lo escrito. Debajo, la línea que
    explica el tipo elegido. Nada va plegado. Pide, en
    este orden:
-   - **«Categoría»:** las de la pestaña elegida, como cuadros grandes con su
-     ícono. Al tocar una, el cursor va al monto.
+   - **«Categoría»:** las de la opción elegida, como cuadros grandes con su
+     ícono, y al final, para la dueña, «Añadir categoría» (ver el punto 9). Al tocar una, el cursor va al monto.
    - **Con «Otros» u «Otros productos», el cursor va directo a escribir.** La
      dueña y el encargado ven «Nombre de la nueva categoría (opcional)», con
      «Guardarla para los próximos pagos» marcada (ver el punto 9). El ayudante
@@ -169,7 +169,11 @@ registro formal, siempre de usted y sin jerga.
      - de gasto, las de fábrica de RF-CAJ-08: Alquiler, Luz y agua, Internet y
        teléfono, Pasajes, Bolsas y empaques, Sueldos y Otros;
      - de compra, propuestas: Ropa, Calzado, Accesorios y Otros productos.
-   - **Una categoría nueva se crea desde «Otros».** Al tocar «Otros», el
+   - **Una categoría nueva se crea de dos formas.** Con el cuadro «Añadir
+     categoría», que abre «Nueva categoría de gasto» o «de compra» con el
+     cursor adentro, y «Añadir» y «Cancelar»: la nueva queda creada y elegida,
+     y el cursor pasa al monto; un nombre vacío dice «Escriba el nombre de la
+     categoría.». O con «Otros»: al tocarlo, el
      cursor va a «Nombre de la nueva categoría (opcional)». Si escribe un
      nombre y deja marcada «Guardarla para los próximos pagos», al guardar el
      pago la categoría queda creada y sale en los pagos siguientes, antes de
@@ -328,8 +332,9 @@ Necesita:
   aparece el 30 en un mes de 30 días.
 - Dos toques en «Guardar» y dos anulaciones a la vez dejan un solo pago y una
   sola anulación.
-- La dueña toca «Otros», escribe «Publicidad» y la usa en ese pago y en los
-  siguientes; una con el nombre de otra no se crea.
+- La dueña añade «Ropa de niños» con «Añadir categoría», y crea «Publicidad»
+  desde «Otros»; las dos salen en los pagos siguientes, y una con el nombre de
+  otra no se crea.
 - Cada pago y cada anulación tienen su asiento, el debe y el haber de cada día
   cuadran al céntimo, y una prueba que corta el guardado a la mitad no deja
   nada.
@@ -387,5 +392,7 @@ Ninguna: las resolvió la aclaración del 11-dic-2026.
 - ¿Puede el negocio añadir sus propias categorías de gasto y de compra? Sí,
   desde el formulario. (FE, 2026-12-11)
 - ¿Cómo se crea una categoría? Desde «Otros»: al tocarlo, el cursor va directo
-  a escribir su nombre, sin un cuadro aparte. Cada toque lleva el foco al campo
-  que sigue. (FE, 2026-12-11)
+  a escribir su nombre. Cada toque lleva el foco al campo que sigue.
+  (FE, 2026-12-11)
+- ¿Se quita el cuadro «Añadir categoría»? No: se queda, junto con «Otros». Las
+  dos formas llevan el cursor directo a escribir. (FE, 2026-12-11)
