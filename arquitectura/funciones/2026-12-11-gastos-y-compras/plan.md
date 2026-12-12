@@ -12,8 +12,7 @@ maqueta del Básico sin RUC.
 
 ## Antes de empezar
 
-- **La entrada nueva de app.coddvisor.com unida a `main`.** La construye la
-  función del chat «Login Coddvisor diseño» (plan aprobado el 11-dic-2026):
+- **La entrada nueva de app.coddvisor.com unida a `main`.** La construye la función de la entrada nueva de app.coddvisor.com (Google, y después correo y clave), que prepara otra sesión del equipo; su plan todavía no está en `main`:
   crea `aplicaciones/web`, la sesión con la identidad del monorepo y el camino
   para publicar al unir.
 - **«La web arranca» unida a `main`** (`../2026-12-11-la-web-arranca/`): el
@@ -33,10 +32,11 @@ maqueta del Básico sin RUC.
 | Páginas de `tesoreria`, `contabilidad` y `terceros`. En 05, la fila de tesorería pasa a «nucleo, identidad, terceros, contabilidad»: pregunta el permiso y el nombre de quien anotó | `arquitectura/modulos/`, `arquitectura/bases/05-modulos.md` | RF-CAJ-08, RF-CON-01, RNF-PRI-01 |
 | Prueba de fronteras de la base: compara la tabla de 05 con quién ejecuta las puertas de cada esquema y con las claves foráneas entre esquemas. Hoy solo se revisa TypeScript | `paquetes/base/pruebas/fronteras-de-modulos.test.ts` | RF-CON-01 |
 | **Contabilidad básica.** Libros `contabilidad.asiento` (un asiento por hecho, `revierte_a_id` único) y `contabilidad.linea_de_asiento` (un solo lado mayor que cero). Catálogos por país y con vigencia: `cuenta`, `cuenta_por_clave` y `regla_de_asiento`. Un disparador diferido exige que cada asiento cuadre | migración `…_contabilidad_basica.sql`, `modulos/contabilidad/` | RF-CON-01, RNF-INT-01, RNF-INT-03 |
+| El reemplazo de `nucleo.rol_de_puertas` (con `-- reemplaza:`), para que conozca los roles de puertas de contabilidad, terceros y tesorería | la migración de la contabilidad básica | RF-CON-01 |
 | Puertas `contabilidad.contabilizar` y `contabilidad.revertir`, que se pueden repetir sin daño. Solo las ejecuta el rol de puertas de tesorería, nunca la aplicación | la misma migración | RF-CON-01, RNF-DIS-02 |
 | **`terceros` mínimo.** `terceros.tercero` (custodia): el nombre `[personal]`, su forma para comparar y `olvidado_en`. Puertas para anotar un proveedor, sugerir hasta 10 nombres y dar nombres por id | `modulos/terceros/`, migración `…_terceros.sql` | RNF-PRI-01 |
 | **Los pagos en `tesoreria`.**<br>• `operacion` (custodia): el op_id, su huella y lo que respondió.<br>• `nota` (custodia): la nota, lo especificado en «Otros» y el motivo de una anulación, que pueden traer un nombre.<br>• Catálogo `categoria_de_fabrica` (país, rubro o todos, tipo, orden, vigencia) y `categoria_de_pago` (custodia) con las del negocio.<br>• Libro `pago`: tipo, sede, fecha del pago, importe y moneda, categoría, medio, y el nombre y el destino del medio congelados.<br>• Libro `anulacion_de_pago`, uno por pago.<br>• Índices que empiezan por `tenant_id` | migración `…_tesoreria_pagos.sql`, `modulos/tesoreria/` | RF-CAJ-08, RF-CAJ-10, RNF-PRI-01, RNF-INT-03, RNF-CFG-01 |
-| Permisos como filas de identidad: `tesoreria.anotar_gasto` (dueño; encargado y vendedor, en su local), `anotar_compra` (dueño, encargado), `anular_pago` (dueño, encargado), `ver_pagos` (dueño; encargado, en su local; contador) y `manejar_repetidos` (dueño, encargado) y `anadir_categoria` (dueño, encargado) | la misma migración | RF-NEG-05 |
+| Permisos como filas de identidad: `tesoreria.anotar_gasto` (dueño; encargado y vendedor, en su local), `anotar_compra` (dueño, encargado), `anular_pago` (dueño, encargado), `ver_pagos` (dueño; encargado, en su local; contador) y `manejar_repetidos` (dueño, encargado) y `anadir_categoria` (solo el dueño, como dice RF-CAJ-08). Se siembran con una migración de identidad, como sus demás permisos, hasta que exista el registro de permisos por módulo (`modulos/identidad.md`) | la misma migración | RF-NEG-05 |
 | Puerta de lectura nueva en identidad: los nombres de los integrantes del negocio abierto, 50 como mucho, solo para el rol de tesorería | la misma migración | RF-NEG-05, RF-CAJ-08 |
 | Puertas de los pagos:<br>• `registrar_pago`: el pago, su tercero, su nota y su asiento, juntos;<br>• `anular_pago`: la anulación y el asiento inverso;<br>• `pagos`: por cursor, de a 50, con el total;<br>• `pagado_en(desde, hasta)`: lo vigente por tipo, medio y categoría, y cuántos anulados;<br>• `pago(id)` y `opciones_para_pagar()` | la misma migración | RF-CAJ-08, RF-CAJ-10, RF-CON-01, RF-NEG-05, RNF-INT-01, RNF-DIS-02 |
 | **Lo que se repite.**<br>• `gasto_que_se_repite` (custodia).<br>• Libro `version_de_gasto_que_se_repite` (desde qué mes rige, día de 1 a 31, importe, categoría, medio y lo que fue).<br>• Libro `mes_de_gasto_que_se_repite` (mes, número, «pagado» o «no pagado» y el pago).<br>• Puertas `recordatorios`, `confirmar_mes`, `descartar_mes`, `cambiar_repetido` y `quitar_repetido` | migración `…_tesoreria_repetidos.sql` | RF-CAJ-09, RNF-DIS-02 |
@@ -47,7 +47,7 @@ maqueta del Básico sin RUC.
 | Rutas Hono bajo `/api/tesoreria/`: opciones, proveedores, pagos (listar, cifras, ficha, registrar, anular), recordatorios y lo que se repite (ver «Las rutas») | `modulos/tesoreria/servidor/`, montadas en el servidor de la web | RF-CAJ-08, RF-CAJ-09, RF-CAJ-10, RF-NEG-05, RNF-DIS-02 |
 | Componentes nuevos del catálogo, como en la maqueta: Tabla (EX-29), Píldoras, Fichas, cifra, campo de monto, de fecha y con sugerencias, mosaico, aviso flotante, ventana, pendiente y pantalla vacía. Antes se revisa si los de hoy ya cubren algo | `paquetes/ui-web/` | EX-14, EX-29, RNF-POR-03 |
 | Textos `tesoreria` y `contabilidad` en es-PE, cada texto de la especificación con su clave | `paquetes/textos/` | RNF-CFG-01, EX-14 |
-| Pantallas, como el prototipo elegido:<br>• `/gastos`: «Registrar gasto» y «Registrar compra», cada uno con su línea; los pagos pendientes arriba; el consejero al guardar; el período, las tres cifras y la tabla.<br>• `/gastos/nuevo/gasto` y `/gastos/nuevo/compra`: el formulario con las pestañas «Gasto» y «Compra», los cuadros de categorías y todos los campos a la vista; «Especifique cuál (opcional)» con «Otros».<br>• `/gastos/:id`: la ficha, con la ventana de anular.<br>• `/gastos/mensuales`: los pagos mensuales | `aplicaciones/web/` | RF-CAJ-08, RF-CAJ-09, RF-CAJ-10, RNF-POR-03, EX-14, EX-29 |
+| Pantallas, como el prototipo elegido:<br>• `/gastos`: «Registrar gasto» y «Registrar compra», cada uno con su línea; los pagos pendientes arriba; el consejero al guardar; el período, las tres cifras y la tabla.<br>• `/gastos/nuevo/gasto` y `/gastos/nuevo/compra`: el formulario con el selector «Gasto» y «Compra» en lugar del título, los cuadros de categorías y todos los campos a la vista; con «Otros», el cursor va a escribir la categoría nueva (la dueña) o a «Especifique cuál» (el encargado y el ayudante).<br>• `/gastos/:id`: la ficha, con la ventana de anular.<br>• `/gastos/mensuales`: los pagos mensuales | `aplicaciones/web/` | RF-CAJ-08, RF-CAJ-09, RF-CAJ-10, RNF-POR-03, EX-14, EX-29 |
 | El borrador del formulario, con su op_id, en el navegador. Sin red, «Guardar» lo dice | `aplicaciones/web/` | EX-12, RNF-DIS-02 |
 | La fila «Gastos y compras» del menú, como dato. Sale con `anotar_gasto` o `ver_pagos`; la trae el régimen sin RUC | el menú de «La web arranca» | RNF-POR-03, RF-NEG-05 |
 
@@ -145,7 +145,7 @@ queda listo: los ids los crea el cliente y el pago tiene `unique (id)`.
     actual si su recordatorio todavía no llegó; si no, desde el siguiente.
   - Confirmar anota el pago y el mes juntos, con un candado por negocio,
     repetido y mes. Si el mes ya se decidió, devuelve lo que ya se hizo.
-  - Marcar «Se repite» al registrar deja ese mes pagado por ese gasto.
+  - Marcar «Pago mensual» al registrar deja ese mes pagado por ese gasto.
   - Anular el gasto de un recordatorio lo vuelve a recordar (`numero` lo
     permite sin cambiar la tabla). Lo decidió la sesión, porque un gasto
     anulado no está pagado.
@@ -265,8 +265,8 @@ queda listo: los ids los crea el cliente y el pago tiene `unique (id)`.
 - Se decidió: la pantalla se construye como el prototipo de
   `prototipos/gastos/` que eligió FE:
   - dos acciones sobre una sola lista;
-  - un formulario con las pestañas «Gasto» y «Compra», cuadros de categorías y
-    todos los campos a la vista;
+  - un formulario con el selector «Gasto» y «Compra» en lugar del título,
+    cuadros de categorías y todos los campos a la vista;
   - «Especifique cuál (opcional)» con «Otros»;
   - el consejero al guardar;
   - los textos formales de la especificación, cada uno con su clave en el
@@ -301,16 +301,16 @@ PostgreSQL real con Testcontainers.
 | Código o caso | Prueba | Nivel |
 |---|---|---|
 | RF-CAJ-08, el pasaje de S/ 15 por Yape | «queda con su categoría, su medio y su día, y `pagado_en` resta S/ 15 de Yape» | Base |
-| RF-CAJ-08, sin monto o sin categoría | 400 del contrato; «Escriba el monto…» y «Elija una categoría.» | Contrato, reglas y web |
+| RF-CAJ-08, sin monto o sin categoría | 400 del contrato; «Ingrese el monto…» y «Seleccione una categoría.» | Contrato, reglas y web |
 | RF-CAJ-08, anulado | «deja de contar y los dos registros quedan, con autor y motivo» | Base y ruta |
 | RF-CAJ-08, la categoría nueva | «una categoría puesta como dato sale en el siguiente pago» | Base |
 | RF-CAJ-08, el asiento | «si el asiento falla, no queda ni el gasto ni nada» | Base |
 | RF-CAJ-08, la caja abierta, cerrada o apagada, y sin conexión | Nombrados para la función de la caja y para la sincronización | — |
 | RF-CAJ-09, los cuatro casos | «el 5 sale S/ 600 y al confirmarlo queda el gasto»; «queda S/ 650 y el mes siguiente recuerda S/ 600»; «sin confirmar no cuenta y sigue a la vista»; «el del 31 sale el 30» (y en febrero) | Reglas, base y web |
 | Especificación, los meses | «el 2 de enero se confirma diciembre y enero no queda pagado»; «dos meses juntos salen los dos» | Reglas |
-| Especificación, dos personas | «dos "Ya lo pagué" a la vez dejan un gasto» | Testcontainers |
+| Especificación, dos personas | «dos "Registrar pago" a la vez dejan un gasto» | Testcontainers |
 | RF-CAJ-10, los 30 polos | «la compra resta en efectivo y no entra en la suma de gastos del mes» | Base |
-| RF-CAJ-10, S/ 650 en Mercadería | «queda con monto, categoría y medio, sin líneas, y ninguna otra tabla cambia» | Base |
+| RF-CAJ-10, S/ 650 en Ropa | «queda con monto, categoría y medio, sin líneas, y ninguna otra tabla cambia» | Base |
 | RF-CAJ-10, anulada; con su asiento | «deja de restar»; «la compra y su asiento, o nada» | Base |
 | RF-CAJ-10, stock, costo, reparto, pestaña de reportes, sin conexión | Nombrados para Productos, Reportes y la sincronización | — |
 | RF-CON-01 | «el reverso queda enlazado y ningún asiento se edita»; «cada día cuadra»; «un asiento descuadrado no se confirma» | Base |
@@ -323,7 +323,7 @@ PostgreSQL real con Testcontainers.
 | RNF-POR-03 | Las pruebas de la web en el informe por ola | Web |
 | EX-12 | Sin red, «Guardar» lo dice y lo escrito sigue al recargar | Playwright |
 | EX-13 | Se aceptan «35», «35.50», «S/ 35.50», «35,50» y «1,234.50»; no «35.505», «0» ni «abc» | Textos y web |
-| EX-14 | «Todavía no registró pagos» y «No registró pagos hoy» | Playwright |
+| EX-14 | «Aún no hay pagos registrados» y «No hay pagos registrados hoy» | Playwright |
 | EX-29 | La tabla con encabezados; a 375 px, la primera columna y el monto quedan fijos | Playwright |
 
 ## Riesgos
@@ -341,7 +341,7 @@ PostgreSQL real con Testcontainers.
 - **Una persona sin ayuda.**
   - El ayudante no ve «Compra», «Anular» ni lo que se repite (EX-22).
   - El contador no ve «Registrar gasto».
-  - Un recordatorio cuyo medio se apagó abre «Pagué otra cifra» en vez de
+  - Un recordatorio cuyo medio se apagó abre «Registrar otro monto» en vez de
     fallar.
   - La ficha de otra persona dice «No encontramos este registro».
 - **Cien mil negocios.** Las categorías de fábrica se comparten. La clave
@@ -377,7 +377,7 @@ PostgreSQL real con Testcontainers.
   - `base-de-datos`, `dinero-y-leyes`, `personalizacion` y `sin-conexion`;
   - `ruta-de-api`, salvo su paso de `set_config`: choca con 02, que manda abrir
     el negocio con el portero, y se sigue 02. El cambio de la skill se propone
-    en la solicitud de este plan;
+    en su propia solicitud, aparte de esta;
   - `pantalla`, `sistema-de-diseno`, `design-taste-frontend` y `textos`.
 - **Revisores:** `revisor-de-base`, `revisor-concurrencia`,
   `revisor-privacidad`, `revisor-estados-imposibles`,

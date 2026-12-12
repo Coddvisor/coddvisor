@@ -1,5 +1,7 @@
 /* Gastos y compras: lo nuevo del prototipo. Solo var() de los tokens (variables.css) y de la base (estilo.css): ningún
-   color, tamaño ni sombra escrito a mano. Va después de estilo.css. */
+   color, tamaño ni sombra escrito a mano. Las excepciones son las de la base: los cortes de pantalla (40rem y 45rem,
+   los mismos de estilo.css, porque una consulta de medios no lee var()) y las mezclas de color con color-mix, como las
+   que la base usa para el puntero. Va después de estilo.css. */
 
 /* ---------- La franja: elegir estructura, forma de anotar y quién la usa ---------- */
 .prueba__acciones { flex-wrap: wrap; row-gap: var(--space-2); }
@@ -14,9 +16,9 @@
 }
 
 /* ---------- Estructura A: dos acciones, cada una con su línea que explica (brújula 7.3, C3) ---------- */
-.gx-dos { display: grid; grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr)); gap: var(--space-4); }
+.gx-dos { display: grid; grid-template-columns: repeat(auto-fit, minmax(calc(var(--space-32) * 2), 1fr)); gap: var(--space-4); }
 .gx-dos__una { display: flex; flex-direction: column; align-items: flex-start; gap: var(--space-2); }
-.gx-dos__una > span { font-size: var(--font-size-small); color: var(--muted-foreground); max-width: 28rem; }
+.gx-dos__una > span { font-size: var(--font-size-small); color: var(--muted-foreground); max-width: var(--size-column); }
 
 /* ---------- Estructura B: pestañas de botón, con su raya en la elegida ---------- */
 .gx-pestanas [role="tab"] { background: none; border: 0; padding: 0; font: inherit; font-weight: var(--font-weight-medium); cursor: pointer; }
@@ -32,7 +34,7 @@ a.aviso { text-decoration: none; }
 .gx-consejo { gap: var(--space-3); border-color: color-mix(in srgb, var(--success) 35%, var(--border)); }
 .gx-consejo__cabeza { display: flex; align-items: center; gap: var(--space-3); }
 .gx-consejo__cabeza h2 { flex: 1; }
-.gx-consejo__desglose { max-width: 26rem; }
+.gx-consejo__desglose { max-width: var(--size-column); }
 
 /* ---------- Lo que se repite: el pendiente de un toque (EX-15) ---------- */
 .gx-recordatorios { gap: var(--space-3); }
@@ -62,7 +64,7 @@ a.aviso { text-decoration: none; }
   border: var(--line-width) solid var(--border-control); border-radius: var(--radius-panel); cursor: pointer;
   transition: border-color var(--duration-hover-out) var(--ease-ui), background var(--duration-hover-out) var(--ease-ui);
 }
-@media (hover: hover) { .gx-tile:hover { background: color-mix(in srgb, var(--foreground) 4%, var(--card)); transition-duration: var(--duration-hover-in); } }
+@media (hover: hover) { .gx-tile:hover { background: color-mix(in srgb, var(--foreground) 6%, var(--card)); transition-duration: var(--duration-hover-in); } }
 /* La elegida, con el borde en tinta del grueso de lo elegido: no la mueve ni la agranda */
 .gx-tile[aria-checked="true"] { border-color: var(--foreground); box-shadow: 0 0 0 var(--line-width) var(--foreground); }
 
@@ -88,7 +90,7 @@ a.aviso { text-decoration: none; }
 .gx-tile--anadir { border-style: dashed; color: var(--link); background: transparent; }
 .gx-tile--anadir > .ic { width: var(--size-icon-lg); height: var(--size-icon-lg); }
 .gx-nueva { display: flex; flex-wrap: wrap; align-items: flex-end; gap: var(--space-3); padding: var(--space-4); border: var(--line-width) solid var(--border); border-radius: var(--radius-panel); background: var(--muted); }
-.gx-nueva .campo { flex: 1 1 16rem; }
+.gx-nueva .campo { flex: 1 1 calc(var(--space-32) * 2); }
 .gx-nueva__acciones { display: flex; gap: var(--space-2); }
 
 /* El resumen de lo que viene puesto (hoy, efectivo) y «Más datos» */
@@ -104,7 +106,7 @@ a.aviso { text-decoration: none; }
 /* Forma 2: el monto primero, con su teclado */
 .gx-teclado-caja { display: flex; flex-direction: column; align-items: center; gap: var(--space-3); padding-block: var(--space-2); }
 .gx-pantalla { font-size: var(--font-size-figure); line-height: var(--leading-figure); letter-spacing: var(--tracking-figure); font-weight: var(--font-weight-medium); font-variant-numeric: tabular-nums; }
-.gx-teclado { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--space-2); width: 100%; max-width: calc(var(--size-column) * 0.75); }
+.gx-teclado { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--space-2); width: 100%; max-width: calc(var(--size-column) - var(--space-24)); }
 .gx-teclado button {
   display: inline-grid; place-items: center; height: var(--size-amount-field);
   background: var(--card); color: var(--foreground); font: inherit; font-size: var(--font-size-card-title); font-weight: var(--font-weight-medium); font-variant-numeric: tabular-nums;

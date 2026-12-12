@@ -5,8 +5,7 @@ Fecha: 2026-12-11
 
 Antes de T12 tienen que estar en `main` los medios de cobro
 (`2026-12-11-medios-de-cobro`). Antes de T29 tienen que estar la entrada nueva
-de app.coddvisor.com (la función del chat «Login Coddvisor diseño») y «La web
-arranca». T1 a T11, T21 y T25 a T28 no esperan a nadie. Cada tarea empieza por
+de app.coddvisor.com (la función de la entrada nueva de app.coddvisor.com (Google, y después correo y clave), que prepara otra sesión del equipo; su plan todavía no está en `main`) y «La web arranca». T1 a T11, T21 y T25 a T28 no esperan a nadie. Cada tarea empieza por
 la prueba que falla.
 
 - [ ] T1 Las páginas de `tesoreria`, `contabilidad` y `terceros` en `arquitectura/modulos/`, y la fila de tesorería en 05 con «nucleo, identidad, terceros, contabilidad». Cumple: RF-CAJ-08, RF-CON-01, RNF-PRI-01.
@@ -15,7 +14,7 @@ la prueba que falla.
   Hecho cuando: `fronteras-de-modulos.test.ts` frena un permiso o una clave foránea que 05 no deja, con un caso que lo demuestra.
 - [ ] T3 Las pruebas del libro contable, que fallan: «un asiento descuadrado no se confirma», «una línea no se edita ni se borra», «un hecho, un asiento», «un solo reverso» y «la aplicación no ejecuta contabilizar». Cumple: RF-CON-01, RNF-INT-01.
   Hecho cuando: las cinco fallan por lo que falta, no por un error de la prueba.
-- [ ] T4 La migración de la contabilidad básica: los dos libros, los tres catálogos por país con vigencia y el disparador que exige el cuadre. Necesita: T3. Cumple: RF-CON-01, RNF-INT-03.
+- [ ] T4 La migración de la contabilidad básica: los dos libros, los tres catálogos por país con vigencia, el disparador que exige el cuadre y el reemplazo de `nucleo.rol_de_puertas`. Necesita: T3. Cumple: RF-CON-01, RNF-INT-03.
   Hecho cuando: T3 pasa, el verificador no tiene faltas, y el candado y la foto están rehechos.
 - [ ] T5 Las puertas `contabilizar` y `revertir`. Necesita: T4. Cumple: RF-CON-01, RNF-DIS-02.
   Hecho cuando: pasan «S/ 6.00 en efectivo deja dos líneas que cuadran», «el inverso queda enlazado», «una regla nueva con fecha no cambia lo anterior» y «sin regla del país no queda nada».
@@ -31,8 +30,8 @@ la prueba que falla.
   Hecho cuando: pasan «un error a la vez, en orden», «la fecha de pago no puede ser posterior a hoy», «cambiar de pestaña quita la categoría del otro tipo y conserva el monto», «el medio de fábrica cae en la caja» y los cinco períodos, con el primer día de la semana como dato.
 - [ ] T11 Las pruebas del esquema de tesorería, que fallan: «un pago no se edita ni se borra», «una anulación por pago», «S/ 35.555 se rechaza», «ningún libro con `[personal]`» y «otro negocio no lo ve». Necesita: T4, T7. Cumple: RF-CAJ-08, RNF-PRI-01, RNF-INT-03.
   Hecho cuando: las cinco fallan por lo que falta.
-- [ ] T12 La migración de los pagos: `operacion`, `nota`, las categorías, el libro `pago`, el libro `anulacion_de_pago`, sus índices y los cinco permisos como filas de identidad. Necesita: T11. Cumple: RF-CAJ-08, RF-CAJ-10, RF-NEG-05.
-  Hecho cuando: T11 pasa, los cinco permisos son filas, y el candado y la foto están rehechos.
+- [ ] T12 La migración de los pagos: `operacion`, `nota`, las categorías, el libro `pago`, el libro `anulacion_de_pago`, y sus índices; los seis permisos van como filas en una migración de identidad. Necesita: T11. Cumple: RF-CAJ-08, RF-CAJ-10, RF-NEG-05.
+  Hecho cuando: T11 pasa, los seis permisos son filas, y el candado y la foto están rehechos.
 - [ ] T13 Las categorías como datos. Necesita: T6, T12. Cumple: RNF-CFG-01, RF-CAJ-08.
   Hecho cuando: pasan «las 7 de gasto y las 4 de compra del rubro ropa y calzado, en su orden», «una puesta como dato sale en el siguiente pago» y «una desactivada no se ofrece y sus pagos la siguen nombrando».
 - [ ] T14 La puerta de identidad con los nombres de los integrantes del negocio abierto. Cumple: RF-NEG-05.
@@ -67,15 +66,15 @@ la prueba que falla.
   Hecho cuando: cada texto de la especificación es una clave, y una prueba revisa que toda clave usada exista.
 - [ ] T29 La lista `/gastos`: los dos botones con su línea, las tres cifras, el período, la tabla con «Concepto», «Proveedor» y «Medio de pago», lo anulado apagado y la pantalla vacía. Necesita: T20, T25, T27, T28. Cumple: RF-CAJ-08, RF-CAJ-10, EX-14, EX-29, RNF-POR-03.
   Hecho cuando: Playwright cubre Mes de fábrica, las tres cifras, «Registrar compra» que el ayudante no ve, las páginas, la pantalla vacía y que el ayudante ve solo lo suyo, a 375 y 1280 px.
-- [ ] T30 El formulario, con las pestañas «Gasto» y «Compra» y todo a la vista: los cuadros de categorías, «Especifique cuál (opcional)», monto, medio, fecha, proveedor, nota y pago mensual. Necesita: T26, T29. Cumple: RF-CAJ-08, RF-CAJ-10, EX-12, EX-13, RNF-DIS-02.
-  Hecho cuando: Playwright cubre un error a la vez con sus textos, cambiar de pestaña sin perder el monto, «Otros» con su campo, que dos toques en «Guardar» dejan un pago, el borrador sin red y que el ayudante no ve la pestaña «Compra».
+- [ ] T30 El formulario, con el selector «Gasto» y «Compra» en lugar del título y todo a la vista: los cuadros de categorías, «Especifique cuál (opcional)», monto, medio, fecha, proveedor, nota y pago mensual. Necesita: T26, T29. Cumple: RF-CAJ-08, RF-CAJ-10, EX-12, EX-13, RNF-DIS-02.
+  Hecho cuando: Playwright cubre un error a la vez con sus textos, cambiar entre «Gasto» y «Compra» sin perder el monto, que la vista no salte al tocar, «Otros» con su campo, que dos toques en «Guardar» dejan un pago, el borrador sin red y que el ayudante no ve «Compra».
 - [ ] T31 El consejero al guardar: «Gasto registrado» con las ventas, los gastos y lo que le queda del mes, y «Compra registrada» con las compras del mes; el ayudante, sin cifras. Necesita: T30. Cumple: RF-CAJ-08, RF-CAJ-10, RF-NEG-05.
   Hecho cuando: Playwright cubre los tres casos, y la tarjeta queda a la vista arriba de la lista.
 - [ ] T32 La ficha y anular. Necesita: T30. Cumple: RF-CAJ-08, RF-NEG-05.
   Hecho cuando: Playwright cubre el título y la bajada, quién lo registró, «Indique el motivo.», «Anulado. Este pago ya no cuenta en sus cuentas.», que el ayudante no ve el botón y «No encontramos este registro».
 - [ ] T33 Los pagos mensuales en la pantalla: la casilla del formulario, la tarjeta «Pagos pendientes» con «Registrar pago», «Registrar otro monto» y «Omitir este mes», y la página «Pagos mensuales». Necesita: T24, T32. Cumple: RF-CAJ-09.
   Hecho cuando: Playwright, con el reloj fijo, cubre el alquiler de S/ 600 que se registra con un toque, que S/ 650 deja S/ 600 el mes siguiente, que el ayudante no lo ve, y cambiar y quitar un pago mensual.
-- [ ] T34 La fila «Gastos y compras» del menú y el recorrido completo. Necesita: T33. Cumple: RNF-POR-03, RF-NEG-05, EX-29.
+- [ ] T34 Crear una categoría propia desde «Otros»: la puerta y la ruta `POST /api/tesoreria/categorias`, y en el formulario «Nombre de la nueva categoría (opcional)» con el cursor adentro y «Guardarla para los próximos pagos». Necesita: T13, T20, T30. Cumple: RF-CAJ-08, RNF-CFG-01, RF-NEG-05.
+  Hecho cuando: pasan «al tocar Otros, el foco va al nombre», «la nueva sale en los pagos siguientes, antes de Otros», «sin la casilla, el pago queda en Otros con lo escrito», «Ya existe la categoría «Pasajes». Selecciónela arriba.» sin contar mayúsculas ni tildes, «el mismo op_id deja una sola» y «el encargado y el ayudante solo especifican cuál», en la base y en Playwright.
+- [ ] T35 La fila «Gastos y compras» del menú y el recorrido completo. Necesita: T33, T34. Cumple: RNF-POR-03, RF-NEG-05, EX-29.
   Hecho cuando: pasa «Terminado cuando» de la especificación a 375 y 1280 px, en claro y en oscuro, axe no encuentra faltas AA, la pantalla se ve como el prototipo elegido y pesa unos 300 KiB de JavaScript.
-- [ ] T35 Crear una categoría propia desde «Otros»: la puerta y la ruta `POST /api/tesoreria/categorias`, y en el formulario «Nombre de la nueva categoría (opcional)» con el cursor adentro y «Guardarla para los próximos pagos». Necesita: T13, T20, T30. Cumple: RF-CAJ-08, RNF-CFG-01, RF-NEG-05.
-  Hecho cuando: pasan «al tocar Otros, el foco va al nombre», «la nueva sale en los pagos siguientes, antes de Otros», «sin la casilla, el pago queda en Otros con lo escrito», «Ya existe la categoría «Pasajes». Selecciónela arriba.» sin contar mayúsculas ni tildes, «el mismo op_id deja una sola» y «el ayudante solo especifica cuál», en la base y en Playwright.

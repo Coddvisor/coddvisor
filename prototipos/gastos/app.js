@@ -131,12 +131,12 @@
       if (d.getDate() === 15 || d.getDate() === 28) anota(h(19, 30), 'gasto', 'Sueldos', 56500, 'efectivo', '', 'Quincena de Rosa');
       if (dow === 0) continue;
       if (dow === 2) {
-        anota(h(10, 30), 'compra', 'Ropa', entre(45000, 90000), i % 14 < 7 ? 'yape' : 'plin', 'Confecciones del Sur', 'Blusas y polos, tallas S a L');
+        anota(h(10, 30), 'compra', 'Ropa', entre(45000, 90000), i % 14 < 7 ? 'yape' : 'plin', 'Proveedor de blusas', 'Blusas y polos, tallas S a L');
         anota(h(9, 15), 'gasto', 'Pasajes', entre(800, 1400), 'efectivo', '', 'Pasaje para traer la mercadería', 'ayudante');
       }
-      if (dow === 4 && i % 14 < 7) anota(h(11, 40), 'compra', 'Calzado', entre(60000, 110000), 'yape', 'Calzados Andinos', 'Zapatillas, tallas 36 a 40');
-      if (dow === 5 && azar() < 0.5) anota(h(16, 10), 'compra', 'Accesorios', entre(12000, 25000), 'efectivo', 'Accesorios Mayoristas Lima', 'Correas y carteras');
-      if (azar() < 0.12) anota(h(15, 30), 'gasto', 'Bolsas y empaques', entre(1500, 3500), 'efectivo', 'Mayorista San Pedro', 'Bolsas con asa, un ciento', 'ayudante');
+      if (dow === 4 && i % 14 < 7) anota(h(11, 40), 'compra', 'Calzado', entre(60000, 110000), 'yape', 'Proveedor de zapatillas', 'Zapatillas, tallas 36 a 40');
+      if (dow === 5 && azar() < 0.5) anota(h(16, 10), 'compra', 'Accesorios', entre(12000, 25000), 'efectivo', 'Proveedor de accesorios', 'Correas y carteras');
+      if (azar() < 0.12) anota(h(15, 30), 'gasto', 'Bolsas y empaques', entre(1500, 3500), 'efectivo', 'Proveedor de bolsas', 'Bolsas con asa, un ciento', 'ayudante');
     }
     // Dos anotados dos veces, anulados con su motivo
     [pagos.find((p) => p.tipo === 'compra' && p.fecha < hoy - 3 * DIA), pagos.find((p) => p.categoria === 'Bolsas y empaques')].filter(Boolean).forEach((orig) => {

@@ -38,12 +38,14 @@ es lo que se construye.
 
 ## Lo que hace
 
-Ejemplo: la dueña de la Bodega Mery abre app.coddvisor.com en Chrome.
+Ejemplo: la dueña de la Tienda Mery, de ropa y calzado, abre app.coddvisor.com
+en Chrome.
 
 1. **Entra por la entrada nueva.** La dueña entra por la entrada nueva de
    app.coddvisor.com, con la identidad del monorepo (`modulos/identidad`):
    Google primero, y después correo y clave. Esa entrada la construye su
-   propia función, la del chat «Login Coddvisor diseño», con su plan aprobado.
+   propia función, que prepara otra sesión del equipo; su plan todavía no está
+   en `main`.
    Esta función no hace otra entrada ni un puente con la sesión de `sistema/`:
    la web vive detrás de esa entrada y usa su sesión. Si trabaja en dos
    negocios, elige en cuál entra.
@@ -116,7 +118,7 @@ integrantes y sus roles (`modulos/identidad`), y los colores y medidas
 - **El registro con sus cuatro preguntas y Ajustes.** Tienen sus propias
   funciones.
 - **Entrar, y retirar las páginas viejas de `sistema/`.** Lo hace la función de
-  la entrada nueva (chat «Login Coddvisor diseño»).
+  la entrada nueva, que prepara otra sesión del equipo.
 - **La web nueva para el negocio con RUC o del Nuevo RUS.** Se prende cambiando
   el dato de su régimen, en otra función.
 
@@ -154,8 +156,9 @@ Ninguna: las resolvió la aclaración del 11-dic-2026.
   nueva? No: sigue con ella y con todo lo que anotó. (FE, 2026-12-11)
 - ¿Cómo sabe la web nueva quién entró? Como decidieron los otros chats, que FE
   pidió revisar: por la entrada nueva de app.coddvisor.com, con la identidad
-  del monorepo, que construye la función del chat «Login Coddvisor diseño»
-  (plan aprobado el 11-dic-2026). Sin puente con la sesión de `sistema/`.
+  del monorepo, que construye la función de la entrada nueva, que prepara otra
+  sesión del equipo (su plan, aprobado en esa sesión el 11-dic-2026, todavía
+  no está en `main`). Sin puente con la sesión de `sistema/`.
   Esto reemplaza la aclaración de que entrar y el inicio de `sistema/` seguían
   igual: esa función los retira. Lo decidió la sesión, a pedido de FE.
   (FE, 2026-12-11)

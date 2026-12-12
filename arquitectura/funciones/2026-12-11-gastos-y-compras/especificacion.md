@@ -40,7 +40,7 @@ pero lo construye la función de la caja.
 ## Lo que hace
 
 Ejemplo: la tienda de ropa de Mery paga el martes S/ 650 por Yape a
-Confecciones del Sur (blusas y polos) y S/ 6 de pasaje en efectivo.
+su proveedor de blusas y S/ 6 de pasaje en efectivo.
 
 El diseño lo eligió FE en el prototipo navegable de `prototipos/gastos/`
 (https://claude.ai/artifact/Sdbec7hvb66yH9DLwkSBwS): dos acciones sobre una
@@ -54,10 +54,12 @@ registro formal, siempre de usted y sin jerga.
    - «Registrar compra», secundario: «Ropa, calzado y accesorios que compra
      para vender. Se consideran costo recién cuando los vende.» El ayudante no
      lo ve.
-2. **El formulario, con dos pestañas y todo a la vista.** Arriba, las
-   pestañas «Gasto» y «Compra»: mezclar las dos listas de categorías confunde.
-   Cada botón abre su pestaña, y cambiar de pestaña conserva lo escrito.
-   Debajo, la línea que explica el tipo elegido. Nada va plegado. Pide, en
+2. **El formulario, con «Gasto» y «Compra» arriba y todo a la vista.** En
+   lugar del título, un selector de dos opciones a todo el ancho, «Gasto» y
+   «Compra», cada una con su ícono, relleno en tinta en la elegida como «Medio
+   de pago»: mezclar las dos listas de categorías confunde. Cada botón abre su
+   opción, y cambiar de opción conserva lo escrito. Debajo, la línea que
+   explica el tipo elegido. Nada va plegado. Pide, en
    este orden:
    - **«Categoría»:** las de la pestaña elegida, como cuadros grandes con su
      ícono. Al tocar una, el cursor va al monto.
@@ -79,7 +81,8 @@ registro formal, siempre de usted y sin jerga.
    - **«Pago mensual: recordármelo el día 11 de cada mes»**, solo en un gasto y
      solo para la dueña y el encargado (ver «Los pagos mensuales»).
    - **«Guardar»**, abajo, siempre a la vista.
-   Un gasto común son tres toques: «Pasajes», el monto y «Guardar».
+   Un gasto común son tres toques y el monto: «Registrar gasto», «Pasajes»,
+   el monto y «Guardar» (EX-09).
 3. **Un error a la vez.** Se revisan en orden, junto a su campo, y cada uno se
    borra al corregirlo:
    - monto: «Ingrese el monto, por ejemplo 35 o 35.50.»;
@@ -173,8 +176,8 @@ registro formal, siempre de usted y sin jerga.
      «Otros», sin tocar el programa. Si desmarca la casilla, el pago queda en
      «Otros» con lo escrito. Un nombre que ya existe, sin contar mayúsculas,
      tildes ni espacios, no se crea: «Ya existe la categoría «Pasajes».
-     Selecciónela arriba.» Crean la dueña y el encargado; el ayudante solo
-     especifica cuál.
+     Selecciónela arriba.» Crea categorías solo la dueña, como dice RF-CAJ-08;
+     el encargado y el ayudante especifican cuál.
    - Una categoría desactivada no se ofrece, pero los pagos que la usaron la
      siguen nombrando.
 10. **El asiento de cada pago** (RF-CON-01). Cada pago guarda su asiento
@@ -291,7 +294,7 @@ Necesita:
 
 - **La web** (`2026-12-11-la-web-arranca`).
 - **Los medios de cobro** (`2026-12-11-medios-de-cobro`), que se especifican
-  en otra sesión. «¿Cómo pagó?» ofrece los que estén prendidos en el negocio.
+  en otra sesión. «Medio de pago» ofrece los que estén prendidos en el negocio.
 
 ## Fuera de alcance
 
@@ -371,7 +374,8 @@ Ninguna: las resolvió la aclaración del 11-dic-2026.
   y todos los campos abiertos, sin «Más datos». (FE, 2026-12-11)
 - ¿Qué dice la pantalla al guardar un gasto? Lo que le queda del mes, con lo
   vendido y lo gastado (brújula, 7.1). (FE, 2026-12-11)
-- Los textos pasan a palabras de dueña: «¿Cuánto pagó?», «¿Cómo pagó?»,
+- (La reemplaza la aclaración de los textos formales, más abajo.) Los textos
+  pasan a palabras de dueña: «¿Cuánto pagó?», «¿Cómo pagó?»,
   «¿Cuándo pagó?», «Nota», «Registrar otro monto», «Omitir este mes» y la columna
   «Cómo pagó». FE pidió mejorar el lenguaje. (FE, 2026-12-11)
 - Gastos y compras es un solo módulo, construido con el método del de

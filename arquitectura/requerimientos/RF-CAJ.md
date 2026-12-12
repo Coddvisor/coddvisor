@@ -272,15 +272,16 @@ edita: se anula y se anota de nuevo, y los dos quedan registrados. Anotar un
 gasto funciona sin conexión, como vender. En la web de la ola 1, que sale
 primero (RNF-POR-03), mientras la web todavía no sincroniza, anotar y anular
 piden conexión: sin ella, la pantalla lo dice y guarda lo escrito hasta que
-vuelva la red (EX-12). (Cambio del 11-dic-2026, a pedido de FE y pendiente de
-que lo apruebe un administrador: antes, también la primera entrega en la web
-anotaba sin conexión.)
+vuelva la red (EX-12). (Cambio del 11-dic-2026, a pedido de FE, y lo confirma el administrador que une la solicitud del plan de Gastos y compras: antes, también la primera entrega en la
+web anotaba sin conexión.)
 
 **De fábrica.** Las categorías de fábrica son datos de la plantilla del rubro
 y del país, no del programa. Para una tienda de ropa en el Perú: alquiler, luz
 y agua, internet y teléfono, pasajes, bolsas y empaques, sueldos y otros. La
 mercadería no es un gasto: es una compra (RF-CAJ-10). El dueño agrega, cambia de nombre o desactiva las suyas en el
-panel de reglas (RF-REG-01). Quién anota gastos sigue los roles (RF-NEG-05).
+panel de reglas (RF-REG-01), y también agrega una desde el formulario de un
+gasto o de una compra, con «Otros». Quién anota gastos sigue los roles
+(RF-NEG-05). (Cambio del 11-dic-2026, a pedido de FE, y lo confirma el administrador que une la solicitud del plan de Gastos y compras: antes, el dueño agregaba categorías solo en el panel de reglas.)
 
 **Casos que cubre su prueba:**
 
@@ -297,6 +298,12 @@ panel de reglas (RF-REG-01). Quién anota gastos sigue los roles (RF-NEG-05).
   en el siguiente gasto, sin tocar el programa (RNF-CFG-01).
 - Dado un gasto anotado sin conexión, entonces sube una sola vez cuando vuelve
   la red (RNF-DIS-02).
+- Dado la web de la ola 1, que todavía no sincroniza, cuando la dueña toca
+  «Guardar» sin conexión, entonces la pantalla dice que falta la conexión, lo
+  escrito sigue ahí y, al volver la red, se guarda una sola vez.
+- Dado que la dueña toca «Otros» y escribe «Publicidad», cuando guarda el
+  gasto, entonces «Publicidad» queda como categoría para los gastos
+  siguientes, sin tocar el programa.
 - Dado la caja prendida pero cerrada, cuando se anota un gasto pagado en
   efectivo, entonces queda sin turno y no cambia ninguna caja.
 - Dado un gasto, entonces su asiento se guarda junto con él, y si uno falla no
@@ -336,12 +343,7 @@ stock o lleva costo y ganancia (RF-REG-02), dice qué se compró: una línea por
 prenda con su cantidad y su costo, o el total del lote, que se reparte como en
 RF-CAT-09. Si no lleva ninguna de las dos, como viene de fábrica, la compra es
 su monto, su categoría de compra (de la plantilla del rubro, como las de los
-gastos de RF-CAJ-08) y, si quiere, qué fue, sin líneas por prenda.
-(Cambio del 11-dic-2026, propuesto en
-`../funciones/2026-12-11-gastos-y-compras/especificacion.md` para seguir la
-maqueta del Básico sin RUC, y pendiente de que lo apruebe un administrador:
-antes, toda compra pedía sus líneas por prenda o el total del lote, y no tenía
-categoría.) El nombre de a quién se compró, si es una persona, es un dato
+gastos de RF-CAJ-08) y, si quiere, qué fue, sin líneas por prenda. El nombre de a quién se compró, si es una persona, es un dato
 personal y se guarda aparte (RNF-PRI-01).
 No es un gasto: la mercadería se convierte en costo recién cuando se vende
 (RF-REP-01), por eso una compra no resta en la ganancia del mes (RF-REP-09).
@@ -358,9 +360,17 @@ su salida de caja, si los hay, se guardan juntos o no se guarda nada
 si después se prende el stock, rige el costo del ingreso de cada lote
 (RF-CAT-09) desde ese momento, y lo vendido antes conserva su costo congelado. Pagada en efectivo con la caja abierta, sale
 de esa caja (RF-CAJ-03).
+(Cambio del 11-dic-2026, propuesto en
+`../funciones/2026-12-11-gastos-y-compras/especificacion.md` para seguir la
+maqueta del Básico sin RUC, y lo confirma el administrador que une la solicitud del plan de Gastos y compras: antes, toda compra pedía sus líneas por prenda o el total del lote, y no
+tenía categoría.)
 
-**De fábrica.** Nada: es igual en toda tienda. Quién anota compras sigue los
-roles (RF-NEG-05).
+**De fábrica.** Las categorías de compra son datos de la plantilla del rubro y
+del país, no del programa. Para una tienda de ropa en el Perú: ropa, calzado,
+accesorios y otros productos; están propuestas. El dueño agrega las suyas como
+en RF-CAJ-08. Quién anota compras sigue los roles (RF-NEG-05). (Cambio del
+11-dic-2026: antes, «Nada: es igual en toda tienda», porque la compra no tenía
+categoría.)
 
 **Casos que cubre su prueba:**
 
