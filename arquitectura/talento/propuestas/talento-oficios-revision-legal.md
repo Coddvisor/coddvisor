@@ -44,7 +44,9 @@ hogar, y la persona cuidada puede ser un niño, un adulto mayor o alguien enferm
 | ¿Hace falta alguna verificación adicional para proteger a la persona cuidada? | Se define si se limita a negocios con RUC |
 
 **Condición que no se discute:** la primera entrevista nunca es en un domicilio
-(ya está en `talento-negocio.md`).
+(ya está en `talento-negocio.md`). Desde el 12-dic-2026, por decisión de la
+fundadora, lo hace cumplir la base: la primera es por llamada, salvo el local
+verificado de una persona jurídica (RF-TAL-14).
 
 **Plantilla propuesta:** «Buscamos a una persona responsable para acompañar y
 cuidar a personas en su día a día». Tareas: acompañar y ayudar en su aseo y

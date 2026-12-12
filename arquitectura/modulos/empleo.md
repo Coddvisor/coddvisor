@@ -86,6 +86,7 @@ Del plano de control:
 |---|---|
 | `control.verificacion_negocio` | Cómo se verificó el RUC del negocio y cuándo. Sin DNI |
 | `control.revision_del_equipo` | La cola del equipo: el primer aviso de cada negocio, el negocio que cancela demasiadas entrevistas aceptadas, los reportes y el aviso retirado que se vuelve a publicar, con su resolución, su gravedad (la del motivo más grave de sus reportes, para ordenar la cola) y su segundo paso |
+| `control.direccion_verificada` | La marca del equipo de Coddvisor sobre la dirección de un local: revisada o revocada, con quién y cuándo, y la huella de la dirección que vio. Solo se anexa; vale la última, y solo si la dirección no cambió. Sin ella, la primera entrevista es por llamada |
 | `control.cancelacion_del_negocio` | Cada entrevista aceptada que un negocio canceló, sin datos de la persona: cuenta las cancelaciones de la política sin recorrer postulaciones, que son de la persona |
 | `control.reporte_de_aviso` | Los reportes, con su motivo de una lista cerrada (`empleo.motivo_de_reporte`) y el caso de la cola al que se sumaron. Sin IP ni texto libre; la cuenta de quien reportó solo cuenta su tope y se vacía al olvidarla. El equipo nunca la ve |
 | `control.reportes_del_dia` | Los reportes de un aviso pasado el tope del día (`talento.reportes_por_aviso_al_dia`): solo se cuentan por motivo, sin fila propia, para que una avalancha no llene la base; su motivo sube igual la prioridad del caso |
@@ -126,7 +127,8 @@ relación laboral, el descarte anticipado, el primer día y el CV.
 | `empleo.postular`, `empleo.retirar_postulacion` | La persona, con `portero.abrir_persona` | Revisa la edad mínima, el cupo y que el aviso siga público; guarda la copia y sus versiones |
 | `empleo.responder` | Un integrante con permiso para revisar | Los tres toques, solo por las transiciones del catálogo y con un motivo que el aviso respalda |
 | `empleo.escribir_mensaje` | La persona o un integrante | Desde Me interesa, con el aviso de no escribir datos sensibles |
-| `empleo.proponer_entrevista`, `empleo.aceptar_entrevista`, `empleo.cancelar_entrevista` | El negocio y la persona | Una cita vigente por postulación. Al aceptar se liberan el celular y la dirección |
+| `empleo.proponer_entrevista`, `empleo.aceptar_entrevista`, `empleo.cancelar_entrevista` | El negocio y la persona | Una cita vigente por postulación. Al aceptar se liberan el celular y la dirección. La primera es por llamada, salvo el local verificado de una persona jurídica (CV142, CV143) |
+| `empleo.verificar_direccion_del_local` | El equipo de Coddvisor, con el segundo paso | Marca o revoca la dirección de un local de una persona jurídica (CV144 si es persona natural). Repetir lo mismo no anexa |
 | `empleo.olvidar_persona` | La persona, o el equipo al descubrir a un menor | Vacía todo lo suyo en las tablas de la persona y en las operaciones guardadas, y el navegador de sus sesiones; deja el identificador resumido en `control.olvido` y no toca los libros. Se puede repetir. Ver «Olvidarme: integrantes y equipo», abajo |
 | `empleo.reportar_aviso` | Cualquiera | Deja el caso en la cola del equipo |
 | `empleo.resolver_revision` | Una persona de `control.equipo_coddvisor`, con segundo paso | Aprueba o rechaza, con su motivo. Cada lectura queda anotada. No ve postulaciones salvo las de un aviso reportado |
@@ -208,8 +210,10 @@ Negocio que revisa: `GET /api/talento/negocio/avisos/{id}/postulaciones`,
 `POST /api/talento/negocio/postulaciones/{id}/entrevistas` y
 `POST /api/talento/entrevistas/{id}/aceptar` y `/cancelar`.
 
-Equipo: `GET /api/equipo/talento/revisiones` y
-`POST /api/equipo/talento/revisiones/{id}/resolver`.
+Equipo: `GET /api/equipo/talento/revisiones`,
+`POST /api/equipo/talento/revisiones/{id}/resolver` y
+`POST /api/equipo/talento/negocios/{negocio}/locales/{local}/direccion`
+(marca o revoca la dirección del local, `{verificada}`).
 
 ## La puerta de Cloudflare: el diseño escrito
 

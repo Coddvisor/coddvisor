@@ -130,9 +130,10 @@ Es común en una micro y pequeña empresa y es el caso más delicado para quien 
 Reglas:
 
 - La zona es más amplia (600 m).
-- El sistema **no deja citar en el domicilio**: la primera entrevista es en un
-  lugar público cercano o por videollamada. El prototipo lo impide al enviar la
-  invitación.
+- El sistema **no deja citar en el domicilio**: la primera entrevista es por
+  llamada o videollamada. Desde el 12-dic-2026, por decisión de la fundadora,
+  lo hace cumplir la base: la primera en el local solo se puede en el local
+  verificado de una persona jurídica (RF-TAL-14).
 - Sin RUC, el equipo además confirma la dirección por teléfono.
 - El aviso lo dice a quien mira: «este negocio funciona en una casa».
 
@@ -218,7 +219,10 @@ dudosas.** Lo demás es ajuste.
    el enlace a Google Maps alcanzan para probar con cinco dueños; se contrata
    cuando el uso lo pida y lo apruebe el fundador.
 3. **Un negocio en una casa solo cita en un lugar público o por videollamada**
-   la primera vez.
+   la primera vez. (Cambio del 12-dic-2026, decidido por la fundadora: toda
+   primera entrevista es por llamada o videollamada, salvo el local verificado
+   de una persona jurídica, y lo hace cumplir la base; `talento.md`, «Lo que se
+   decidió el 12 de diciembre de 2026: la primera entrevista».)
 4. **El cargo de apoyo siempre pasa por el equipo** al inicio; se afloja con
    datos. (Cambio del 10-dic-2026: si envía la Ficha RUC de SUNAT, queda
    verificado sin esa llamada; ver

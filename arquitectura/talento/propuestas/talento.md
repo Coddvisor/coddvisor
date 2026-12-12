@@ -292,7 +292,10 @@ La fundadora decidió cinco puntos de la rebanada R4:
    llamada» (una llamada o videollamada al celular de la persona, a la hora
    acordada). Nadie escribe enlaces ni direcciones a mano. La persona ve la
    modalidad antes de aceptar. El motivo: ahorrarle el pasaje en un primer
-   filtro.
+   filtro. (Cambio del 12-dic-2026, decidido por la fundadora: la primera
+   entrevista es por llamada salvo un local verificado de una persona
+   jurídica; vea «Lo que se decidió el 12 de diciembre de 2026: la primera
+   entrevista».)
 2. **El celular, con ventana y rastro.** El negocio ve el celular desde que la
    persona acepta hasta 24 horas después de la hora de la entrevista
    (`talento.horas_celular_despues`, un dato con fecha). Si la entrevista se
@@ -808,6 +811,34 @@ con su recomendación (la ronda que lo construye:
 Recibir de verdad la Ficha RUC (la dirección de un solo uso, el correo y la
 revisión de la firma) va en su propia ronda, también decidido el 10-dic-2026.
 R13 deja el lugar para su plazo y su caso en la cola.
+
+## Lo que se decidió el 12 de diciembre de 2026: la primera entrevista
+
+La fundadora decidió que la primera entrevista de cada postulación se propone
+primero por llamada o videollamada. La ronda que lo construye es
+`rondas/r15-primera-entrevista/`; la regla y sus casos, RF-TAL-14.
+
+1. **Por llamada, primero.** El negocio ve por llamada elegida y primero, con
+   la línea «Conviene conocerse primero por llamada o videollamada». El
+   motivo: quien busca trabajo no va a un lugar que nadie revisó.
+2. **En el local, solo un local verificado de una persona jurídica.** La
+   última consulta del RUC dice si es persona jurídica, y el equipo de
+   Coddvisor marca la dirección del local como revisada desde el caso del
+   primer aviso. La marca vale para esa dirección tal como está: si cambia, ya
+   no vale. Revocar la marca se anexa, como todo lo que anota el equipo.
+3. **Desde la segunda, como antes.** Con una entrevista realizada, el negocio
+   elige libre. Una cancelada no cuenta.
+4. **El RUC, cerrado por defecto.** Qué prefijo es de persona jurídica es un
+   dato del paquete del Perú, con su fuente. Hoy solo el 20; los 15, 16 y 17
+   quedan como «otro» hasta que el contador confirme su clase.
+5. **Nunca en un domicilio**, como decía `talento-negocio.md`: ahora lo hace
+   cumplir la base, porque una persona natural no puede citar en el local en
+   la primera.
+
+Queda abierto, para la fundadora: una primera por llamada aceptada y no hecha
+se ve «realizada» al pasar su hora y abre la segunda en el local; revocar la
+marca no cancela las entrevistas en el local ya propuestas; y cómo pide un
+negocio que se revise un local que no salió en su primer aviso.
 
 ## Lo que encontró la investigación
 
