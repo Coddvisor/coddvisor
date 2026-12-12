@@ -6,6 +6,7 @@
     "herramientas/pruebas-corridas.ts",
     "herramientas/reporter-playwright.ts",
     "herramientas/puerto-libre.ts",
+    "arquitectura/bases/02-base-de-datos.md",
     "marca/**"
   ],
   "globalEnv": ["VERSION_DE_NODE", "ImageOS", "ImageVersion"],
