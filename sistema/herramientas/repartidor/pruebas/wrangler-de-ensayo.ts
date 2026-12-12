@@ -15,8 +15,9 @@
 //     poder probar.
 // Cada versión responde como el panel apagado (la raíz lleva con 303 a la
 // espera, la espera es una página, /api responde 410), o rota, según su
-// comportamiento. Dice qué versión respondió solo si el encabezado pide esa
-// misma versión y ella trae los metadatos (las de antes no los traen).
+// comportamiento. Dice qué versión respondió si el encabezado pide esa misma
+// versión, o si se le pregunta cuál es (ENCABEZADOS.preguntarVersion), y ella
+// trae los metadatos (las de antes no los traen).
 // No es un archivo de pruebas: lo usa dos-pasos.test.ts.
 
 import { appendFileSync, readFileSync } from "node:fs";
@@ -25,10 +26,10 @@ import type { Programa } from "../despliegue.ts";
 
 /**
  * Cómo responde una versión: bien; rota para todos; rota recién cuando tiene el
- * 100 % de las visitas (con el 0 % anda); o bien en el panel y rota en la
- * comunidad.
+ * 100 % de las visitas (con el 0 % anda); rota para quien no la pide con el
+ * encabezado; o bien en el panel y rota en la comunidad.
  */
-export type Comportamiento = "bien" | "rota" | "rotaAlCien" | "rompeLaComunidad";
+export type Comportamiento = "bien" | "rota" | "rotaAlCien" | "rotaSinElEncabezado" | "rompeLaComunidad";
 
 export interface Llamada {
   readonly programa: string;
@@ -171,9 +172,10 @@ export class WranglerDeEnsayo {
     const version = pedida !== null && this.opciones.respetaElEncabezado !== false && enLinea.has(pedida) ? pedida : alCien;
     this.respondidas.push({ version, conEncabezado: pedida !== null });
     const comportamiento = this.comportamientos.get(version) ?? "rota";
-    // Como el Worker: dice su versión solo si el encabezado pide esa misma.
-    const extra: Record<string, string> = pedida === version && this.conMetadatos.has(version) ? { [ENCABEZADOS.version]: version } : {};
-    const rota = comportamiento === "rota" || (comportamiento === "rotaAlCien" && enLinea.get(version) === 100);
+    // Como el Worker: dice su versión si el encabezado pide esa misma, o si se le pregunta cuál es.
+    const pregunta = new Headers(opciones.headers).has(ENCABEZADOS.preguntarVersion);
+    const extra: Record<string, string> = (pedida === version || pregunta) && this.conMetadatos.has(version) ? { [ENCABEZADOS.version]: version } : {};
+    const rota = comportamiento === "rota" || (comportamiento === "rotaAlCien" && enLinea.get(version) === 100) || (comportamiento === "rotaSinElEncabezado" && pedida === null);
     if (rota) return Promise.resolve(new Response("rota", { status: 500, headers: { "content-type": "text/plain", ...extra } }));
     if (url.hostname === this.opciones.comunidad) {
       if (comportamiento === "rompeLaComunidad") return Promise.resolve(new Response("{}", { status: 500, headers: { "content-type": "application/json", ...extra } }));

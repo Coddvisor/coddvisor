@@ -110,7 +110,7 @@ describe("RNF-DIS-03: publicar en dos pasos", () => {
     const w = ensayo({ respetaElEncabezado: false });
     const { informado } = await publicarCon(w);
     assert.deepEqual(repartos(w), ["anterior 100", "anterior 100, v1 0", "v1 100"]);
-    assert.ok(informado.some((m) => /otra versión/.test(m) && /directo/.test(m)), informado.join("\n"));
+    assert.ok(informado.some((m) => /otra versión/.test(m) && /100 %/.test(m) && /vuelta atrás/.test(m)), informado.join("\n"));
     // Y si la nueva está rota, después del 100 % vuelve sola.
     const rota = ensayo({ respetaElEncabezado: false, comportamientos: ["rota"] });
     await assert.rejects(publicarCon(rota), /volvió sola/);
@@ -133,7 +133,7 @@ describe("RNF-DIS-03: publicar en dos pasos", () => {
 
   it("RNF-DIS-03: una versión que rompe la comunidad no pasa del 0 %, aunque el panel ande", async () => {
     const w = ensayo({ comunidad: COMUNIDAD, comportamientos: ["rompeLaComunidad"] });
-    await assert.rejects(publicarCon(w, { config: conLaComunidad }), /nadie la vio[\s\S]*comunidad/);
+    await assert.rejects(publicarCon(w, { config: conLaComunidad }), /comunidad[\s\S]*nadie la vio/);
     assert.deepEqual(repartos(w), ["anterior 100", "anterior 100, v1 0", "anterior 100"]);
     // Con la comunidad sana, pasa.
     const sana = ensayo({ comunidad: COMUNIDAD });
@@ -207,10 +207,10 @@ describe("RNF-DIS-03: publicar en dos pasos", () => {
     const [, directa] = w.subidasHastaAhora;
     assert.ok(directa);
     assert.equal(w.enLinea.get(directa), 100, "queda en línea la que dejó el despliegue directo, y es la que se comprobó");
-    assert.ok(w.respondidas.some((r) => r.conEncabezado && r.version === directa));
+    assert.ok(w.respondidas.some((r) => !r.conEncabezado && r.version === directa), "se comprobó la que quedó, como la recibe cualquiera");
   });
 
-  it("los archivos del secreto y del número de la versión se borran al terminar, salga bien o mal", async () => {
+  it("RNF-SEG-02: los archivos del secreto y del número de la versión se borran al terminar, salga bien o mal", async () => {
     for (const comportamientos of [[], ["rota"]] as const) {
       const w = ensayo({ comportamientos });
       await publicarCon(w, { modo: "nuevo" }).catch(() => undefined);

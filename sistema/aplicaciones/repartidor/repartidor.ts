@@ -69,7 +69,7 @@
  */
 import {
   API_RETIRADA, ARCHIVOS_DE_LA_COMUNIDAD, PAGINAS_RETIRADAS, AVISOS_DE_LA_COMUNIDAD, CAMINO_DE_BUSCAR, CAMINO_DE_LA_COPIA, CAMINO_DEL_ICONO, CARPETA_DE_LA_WEB, RELOJ_DE_LA_COPIA, ENCABEZADOS,
-  ENTRADA_DE_LA_WEB, ERRORES, ERRORES_DE_LA_WEB, ESTADO_HACIA_LA_PORTADA, HACIA_LA_ENTRADA, LIMITES_DEL_REPARTIDOR, NO_SE_REENVIAN, PARAMETROS_DE_LA_COMUNIDAD, PARTES_DE_LA_RED_IPV6,
+  ENCABEZADOS_DE_LAS_CACHES, ENTRADA_DE_LA_WEB, ERRORES, ERRORES_DE_LA_WEB, ESTADO_HACIA_LA_PORTADA, HACIA_LA_ENTRADA, OFICINA_FUERA_DE_SU_DIRECCION, PARAMETRO_DE_LA_REGION, LIMITES_DEL_REPARTIDOR, NO_SE_REENVIAN, PARAMETROS_DE_LA_COMUNIDAD, PARTES_DE_LA_RED_IPV6,
   PORTADA_DEL_PANEL, PREFIJO_DE_LA_API, PREFIJO_DE_LA_COMUNIDAD, PREFIJO_DE_LAS_COOKIES, PRIMER_ESTADO_DE_FALLA, PROTOCOLO_DE_LA_API, SALIO_DE_LO_GUARDADO, SEGURIDAD_DE_LA_COMUNIDAD,
   SEGURIDAD_DE_LAS_PAGINAS, SIN_GUARDAR_EN_EL_CAMINO, SIN_IP, SOLO_CON_CIFRADO, TIPO_DEL_PROBLEMA, TIPOS_DE_LA_COMUNIDAD, VARIABLES,
 } from "./configuracion.ts";
@@ -349,6 +349,16 @@ async function pasaElFreno(freno: Freno, clave: string, nombre: string, anotar: 
   }
 }
 
+/** Los encabezados del pedido, sin los del contrato que mande la persona, y con los del contrato puestos por el repartidor. */
+function encabezadosParaLaFuncion(pedido: Request, destino: Destino, ip: string): Headers {
+  const encabezados = new Headers(pedido.headers);
+  for (const nombre of NO_SE_REENVIAN) encabezados.delete(nombre);
+  encabezados.set(ENCABEZADOS.region, destino.region);
+  encabezados.set(ENCABEZADOS.secreto, destino.secreto);
+  encabezados.set(ENCABEZADOS.ip, ip);
+  return encabezados;
+}
+
 /** Adónde se reenvía: la función, su región y el secreto que ella exige (el servicio o gestion, cada una con el suyo). */
 type Destino = Pick<Configuracion, "funcion" | "region" | "secreto">;
 
@@ -360,11 +370,7 @@ type Destino = Pick<Configuracion, "funcion" | "region" | "secreto">;
  * HEAD se pide como GET).
  */
 async function pedidoParaLaFuncion(pedido: Request, configuracion: Destino, ip: string, prefijo = "", pedida = new URL(pedido.url), metodo = pedido.method): Promise<Request | null> {
-  const encabezados = new Headers(pedido.headers);
-  for (const nombre of NO_SE_REENVIAN) encabezados.delete(nombre);
-  encabezados.set(ENCABEZADOS.region, configuracion.region);
-  encabezados.set(ENCABEZADOS.secreto, configuracion.secreto);
-  encabezados.set(ENCABEZADOS.ip, ip);
+  const encabezados = encabezadosParaLaFuncion(pedido, configuracion, ip);
   const sinCuerpo = metodo === "GET" || metodo === "HEAD";
   const cuerpo = sinCuerpo ? null : await cuerpoConTope(pedido);
   if (!sinCuerpo && cuerpo === null) return null;
@@ -625,7 +631,10 @@ async function repartirLaComunidad(pedido: Request, configuracion: Configuracion
   // Lo guardado se busca por la dirección sola, con solo lo que cambia la página:
   // sin cookies ni encabezados de nadie. Un HEAD, con la misma llave del GET.
   const clave = new Request(normal.href, { method: "GET" });
-  const guardado = paraLeer && !traeUnaCookieDeCoddvisor(pedido) ? opciones.guardado : undefined;
+  // Un pedido que pide una versión (la publicación en dos pasos) tampoco: las
+  // versiones comparten lo guardado, y lo que respondiera la del 0 % mientras se
+  // prueba le llegaría a todos.
+  const guardado = paraLeer && !traeUnaCookieDeCoddvisor(pedido) && !pedido.headers.has(ENCABEZADOS.pedirVersion) ? opciones.guardado : undefined;
   if (guardado !== undefined) {
     const guardada = await buscarLoGuardado(guardado, clave, opciones.anotar);
     if (guardada !== undefined) return deLoGuardado(guardada, pedido.method);
@@ -723,18 +732,19 @@ export async function repartir(pedido: Request, env: EntornoDelRepartidor, opcio
 }
 
 /**
- * La respuesta con el número de la versión que la dio (ENCABEZADOS.version), solo
- * si el pedido trae el encabezado que pide una versión, ese encabezado pide esta
- * misma (su número entre comillas), y Cloudflare le dio al Worker sus metadatos.
- * Así no le dice a nadie un número que no conocía. Lo demás de la respuesta no
- * cambia.
+ * La respuesta con el número de la versión que la dio (ENCABEZADOS.version), si
+ * Cloudflare le dio al Worker sus metadatos y el pedido lo pregunta: o con el
+ * encabezado que pide una versión, y pide esta misma (su número entre comillas),
+ * o con ENCABEZADOS.preguntarVersion, que no elige ninguna. Así a nadie le dice
+ * el número de una versión que no recibe. Lo demás de la respuesta no cambia.
  */
 function conLaVersion(pedido: Request, env: EntornoDelRepartidor, respuesta: Response): Response {
   const pedida = pedido.headers.get(ENCABEZADOS.pedirVersion);
-  if (pedida === null) return respuesta;
+  const pregunta = pedido.headers.has(ENCABEZADOS.preguntarVersion);
+  if (pedida === null && !pregunta) return respuesta;
   const metadatos = env[VARIABLES.version];
   const id = typeof metadatos === "object" && metadatos !== null ? (metadatos as { readonly id?: unknown }).id : undefined;
-  if (typeof id !== "string" || id === "" || !pedida.includes(`"${id}"`)) return respuesta;
+  if (typeof id !== "string" || id === "" || (!pregunta && !(pedida ?? "").includes(`"${id}"`))) return respuesta;
   const copia = new Response(respuesta.body, respuesta);
   copia.headers.set(ENCABEZADOS.version, id);
   return copia;
@@ -750,6 +760,14 @@ async function atender(pedido: Request, env: EntornoDelRepartidor, opciones: Opc
   }
   const configuracion = lectura.valor;
   const direccion = new URL(pedido.url);
+  // Encendida, la carpeta de la espera corre el Worker en toda dirección (las
+  // reglas de Cloudflare miran solo el camino): por la de la comunidad sale como
+  // hoy, la página fija aislada, sin la función ni el freno.
+  if (configuracion.gestion !== null && configuracion.comunidad !== null && direccion.hostname === configuracion.comunidad && esHaciaLaEntrada(direccion.pathname)) {
+    const aislada = conSeguridad(await configuracion.paginas.fetch(pedido));
+    for (const [nombre, valor] of Object.entries(OFICINA_FUERA_DE_SU_DIRECCION)) aislada.headers.append(nombre, valor);
+    return aislada;
+  }
   if (configuracion.comunidad !== null && direccion.hostname === configuracion.comunidad) {
     return await repartirLaComunidad(pedido, configuracion, { ...opciones, anotar, pedirALaFuncion });
   }
@@ -805,7 +823,7 @@ function apiRetirada(pedido: Request): Response {
 async function repartirLaWeb(pedido: Request, configuracion: Configuracion, gestion: Gestion, anotar: (mensaje: string) => void, pedirALaFuncion: (pedido: Request) => Promise<Response>): Promise<Response> {
   const camino = new URL(pedido.url).pathname;
   if (esDeLaApi(camino)) return await apiDeGestion(pedido, configuracion, gestion, anotar, pedirALaFuncion);
-  if (HACIA_LA_ENTRADA.some((base) => camino === base || camino.startsWith(`${base}/`))) {
+  if (esHaciaLaEntrada(camino)) {
     return new Response(null, { status: ESTADO_HACIA_LA_PORTADA, headers: { location: ENTRADA_DE_LA_WEB, "cache-control": "no-store", ...SOLO_CON_CIFRADO } });
   }
   if (camino !== "/") {
@@ -817,6 +835,9 @@ async function repartirLaWeb(pedido: Request, configuracion: Configuracion, gest
   if (indice.status !== 200) anotar(`La web no está entre los archivos fijos: ${CARPETA_DE_LA_WEB} respondió ${String(indice.status)}.`);
   return conSeguridad(indice);
 }
+
+/** Si un camino es una de las páginas que, encendida, llevan a la entrada (HACIA_LA_ENTRADA), o cuelga de ellas. */
+const esHaciaLaEntrada = (camino: string): boolean => HACIA_LA_ENTRADA.some((base) => camino === base || camino.startsWith(`${base}/`));
 
 /**
  * Un error de /api del panel con la web encendida, como los del servidor: un
@@ -831,6 +852,21 @@ function errorDeLaWeb(pedido: Request, estado: number, clave: string, extra: Rea
     status: estado,
     headers: { "content-type": TIPO_DEL_PROBLEMA, "cache-control": SIN_GUARDAR_EN_EL_CAMINO, ...SOLO_CON_CIFRADO, ...extra },
   });
+}
+
+/**
+ * Quita de lo que responde gestion toda cookie con Domain: las del panel son solo
+ * de su dirección (__Host-coddvisor-gestion). Con Domain, el navegador la
+ * mandaría también a la comunidad, a www y a talento, y la comunidad la
+ * reenviaría a su función. Lo anota sin la cookie.
+ */
+function quitarLasCookiesDeLaZona(encabezados: Headers, anotar: (mensaje: string) => void): void {
+  const cookies = encabezados.getSetCookie();
+  const propias = cookies.filter((cookie) => dominioDeLaCookie(cookie) === null);
+  if (propias.length === cookies.length) return;
+  anotar(`gestion respondió ${String(cookies.length - propias.length)} cookie(s) con Domain: no salen del panel.`);
+  encabezados.delete("set-cookie");
+  for (const cookie of propias) encabezados.append("set-cookie", cookie);
 }
 
 /** El tipo de una respuesta sin sus parámetros y en minúsculas. */
@@ -856,12 +892,27 @@ async function apiDeGestion(pedido: Request, configuracion: Configuracion, gesti
     anotar(`${VARIABLES.secretoDeGestion}: falta, o tiene menos de ${String(LIMITES_DEL_REPARTIDOR.largoMinimoDelSecreto)} caracteres: /api del panel no llega a gestion.`);
     return errorDeLaWeb(pedido, 503, ERRORES_DE_LA_WEB.sinServidor);
   }
+  if (gestion.secreto === configuracion.secreto) {
+    anotar(`${VARIABLES.secretoDeGestion} es el mismo de ${VARIABLES.secreto}: quien tuviera uno abriría las dos funciones, y /api del panel no llega a gestion.`);
+    return errorDeLaWeb(pedido, 503, ERRORES_DE_LA_WEB.sinServidor);
+  }
   const ip = ipDe(pedido);
   const pasa = await pasaElFreno(configuracion.frenoDeLaApi, claveDelFreno(ip), VARIABLES.frenoDeLaApi, anotar);
   if (pasa === null) return errorDeLaWeb(pedido, 503, ERRORES_DE_LA_WEB.sinServidor);
   if (!pasa) return errorDeLaWeb(pedido, 429, ERRORES_DE_LA_WEB.demasiados, { "retry-after": String(LIMITES_DEL_REPARTIDOR.esperaTrasElFrenoS) });
-  const reenviado = await pedidoParaLaFuncion(pedido, { funcion: gestion.funcion, region: gestion.region, secreto: gestion.secreto }, ip);
-  if (reenviado === null) return errorDeLaWeb(pedido, 413, ERRORES.largo);
+  // La consulta va entera, menos el parámetro con que Supabase deja elegir la región.
+  const pedida = new URL(direccion.href);
+  for (const nombre of [...pedida.searchParams.keys()]) if (nombre.toLowerCase() === PARAMETRO_DE_LA_REGION.toLowerCase()) pedida.searchParams.delete(nombre);
+  // Un HEAD se pide como GET, como en la comunidad: Supabase no atiende HEAD. El
+  // cuerpo pasa tal cual, sin leerlo: el tope lo pone gestion, con su propio error.
+  const esHead = pedido.method === "HEAD";
+  const conCuerpo = pedido.method !== "GET" && !esHead && pedido.body !== null;
+  const reenviado = new Request(direccionEnLaFuncion(gestion.funcion, pedida), {
+    method: esHead ? "GET" : pedido.method,
+    headers: encabezadosParaLaFuncion(pedido, { funcion: gestion.funcion, region: gestion.region, secreto: gestion.secreto }, ip),
+    redirect: "manual",
+    ...(conCuerpo ? { body: pedido.body, duplex: "half" } : {}),
+  } as RequestInit);
   let respuesta: Response;
   try {
     respuesta = await pedirALaFuncion(reenviado);
@@ -874,10 +925,20 @@ async function apiDeGestion(pedido: Request, configuracion: Configuracion, gesti
     await respuesta.body?.cancel();
     return errorDeLaWeb(pedido, respuesta.status, ERRORES_DE_LA_WEB.sinServidor);
   }
-  const salida = new Response(respuesta.body, respuesta);
+  // A una navegación, un error (el del servidor, o uno que respondió Supabase en su
+  // lugar, como 404 si la función no está o 401 si pide un JWT) la lleva a la
+  // entrada: una persona nunca ve un JSON. A lo que pide la web, pasa como vino.
+  if (respuesta.status >= 400 && esNavegacion(pedido)) {
+    await respuesta.body?.cancel();
+    return errorDeLaWeb(pedido, respuesta.status, ERRORES_DE_LA_WEB.sinServidor);
+  }
+  const salida = new Response(esHead ? null : respuesta.body, respuesta);
+  if (esHead) await respuesta.body?.cancel();
   salida.headers.set("cache-control", SIN_GUARDAR_EN_EL_CAMINO);
+  for (const nombre of ENCABEZADOS_DE_LAS_CACHES) salida.headers.delete(nombre);
   for (const [nombre, valor] of Object.entries(SOLO_CON_CIFRADO)) salida.headers.set(nombre, valor);
   quitarLasCookiesAjenas(salida.headers, direccion.hostname);
+  quitarLasCookiesDeLaZona(salida.headers, anotar);
   return salida;
 }
 

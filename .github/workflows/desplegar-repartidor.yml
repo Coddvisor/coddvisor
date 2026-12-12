@@ -131,8 +131,10 @@ jobs:
     needs: [revisar, esperar-al-servicio]
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-24.04
-    # Hasta tres comprobaciones con sus esperas: con el 0 %, con el 100 % y la del final.
-    timeout-minutes: 25
+    # Las comprobaciones de «Publicar» (cómo andaba, con el 0 % y con el 100 %) y la
+    # de «Comprobar» tardan hasta 27 minutos si todo falla: el tope es más del
+    # doble (sistema/herramientas/repartidor/pruebas/tiempos-del-flujo.test.ts).
+    timeout-minutes: 60
     environment: base-real
     # Si la revisión de vigencia dice que no se publica, «anotar» cancela la corrida.
     outputs:
@@ -245,9 +247,10 @@ jobs:
       # también hace las comprobaciones del paso 8.6 de la guía y deja su
       # veredicto en el resumen de la corrida, como nota si está lista o como
       # aviso si no; nunca la pone en rojo: su dirección se conecta aparte.
-      # Antes de publicar no se comprueba nada, a propósito: si el panel ya
-      # estuviera caído por otra causa, esa comprobación impediría publicar el
-      # arreglo.
+      # «Publicar» prueba la versión nueva con el 0 % antes de que la vea nadie,
+      # pero no frena un arreglo: si el panel ya estaba caído por otra causa con
+      # la versión en línea, una falla igual de la nueva no es culpa de ella, y
+      # sigue (sistema/herramientas/repartidor/LEEME.md, «Publicar en dos pasos»).
       - name: Comprobar
         if: steps.vigente.outputs.publicar == 'true'
         run: node herramientas/repartidor/comprobar.ts --config "$RUNNER_TEMP/repartidor/wrangler.json"

@@ -114,6 +114,13 @@ export const ENCABEZADOS = {
    * le dice un número que no conocía.
    */
   version: "x-coddvisor-version",
+  /**
+   * Pregunta qué versión responde, sin elegirla: con él, el Worker dice su número
+   * (ENCABEZADOS.version) aunque el pedido no pida ninguna. Lo usa la publicación
+   * después del 100 %, para saber que ya responde la nueva a quien no pide nada.
+   * Solo revela la versión que recibe cualquiera.
+   */
+  preguntarVersion: "x-coddvisor-que-version",
 } as const;
 
 /**
@@ -272,6 +279,21 @@ export const ERRORES_DE_LA_WEB = {
   /** El freno por IP cortó. */
   demasiados: "oficina.errores.demasiados_pedidos",
 } as const;
+
+/**
+ * El parámetro de la consulta con que Supabase deja elegir la región de una
+ * función, además de x-region (supabase.com/docs/guides/functions/regional-invocation,
+ * leída el 12-dic-2026). Lo que va a gestion nunca lo lleva, escrito como sea:
+ * la región la pone el Worker.
+ */
+export const PARAMETRO_DE_LA_REGION = "forceFunctionRegion";
+
+/**
+ * Lo que le dice a una caché de Cloudflare o de otro intermediario cuánto guardar,
+ * por encima de cache-control (developers.cloudflare.com/cache/concepts/cdn-cache-control/).
+ * Lo que responde gestion sale sin ellos: nada de /api se guarda en el camino.
+ */
+export const ENCABEZADOS_DE_LAS_CACHES: readonly string[] = ["cdn-cache-control", "cloudflare-cdn-cache-control", "surrogate-control"];
 
 /** El tipo de un error como los del servidor (RFC 9457): lo que lee la web para buscar su clave. */
 export const TIPO_DEL_PROBLEMA = "application/problem+json";
