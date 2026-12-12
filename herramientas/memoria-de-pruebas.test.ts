@@ -10,6 +10,7 @@ import { existsSync, readFileSync } from "node:fs";
 import { join, posix, relative, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 import { assert, describe, it } from "vitest";
+import { archivoDeFlujos as hojaDeMaestro } from "./flujos-corridos.ts";
 import {
   bases,
   cubre,
@@ -21,7 +22,6 @@ import {
   usaElDirectorioDeTrabajo,
   usaGit,
 } from "./memoria-de-pruebas.ts";
-import { archivoDeFlujos as hojaDeMaestro } from "./flujos-corridos.ts";
 import { archivoDeResultados as hojaDeVitest } from "./pruebas-corridas.ts";
 import { archivoDeResultados as hojaDePlaywright } from "./reporter-playwright.ts";
 

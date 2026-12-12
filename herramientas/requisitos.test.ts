@@ -210,9 +210,7 @@ describe("la lista de verdad: equipo.json y package.json", () => {
     );
     expect(resultados.filter((r) => r.frena)).toEqual([]);
     expect(
-      resultados
-        .filter((r) => r.herramienta.carpeta === "aplicaciones/movil")
-        .map((r) => r.estado),
+      resultados.filter((r) => r.herramienta.carpeta === "aplicaciones/movil").map((r) => r.estado),
     ).toEqual(["falta", "falta", "falta"]);
   });
 
