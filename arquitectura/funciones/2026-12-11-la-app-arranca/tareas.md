@@ -14,8 +14,8 @@ ola.
 
 - [x] T1 El reporter de jest-expo deja `.resultados/<carpeta>.json` con el mismo contrato que `herramientas/pruebas-corridas.ts`: borra su archivo al empezar y falla si otro lo escribió. Cumple: RNF-PRO-08.
   Hecho cuando: la prueba «el reporter de jest deja el mismo archivo que el de Vitest» pasa, con una prueba que pasa, una saltada y una que falla. (hecha por FA, 2026-12-12)
-- [ ] T2 El conversor lee el informe JUnit de Maestro y deja los resultados de los flujos donde el informe por ola los busca. Cumple: RNF-PRO-08.
-  Hecho cuando: la prueba «el conversor de Maestro lee una salida real» pasa, con un flujo que pasa y uno que falla.
+- [x] T2 El conversor lee el informe JUnit de Maestro y deja los resultados de los flujos donde el informe por ola los busca. Cumple: RNF-PRO-08.
+  Hecho cuando: la prueba «el conversor de Maestro lee una salida real» pasa, con un flujo que pasa y uno que falla. (hecha por FA, 2026-12-12)
 - [ ] T3 El informe por ola espera los resultados de los flujos solo cuando GitHub los corrió. `arquitectura/requerimientos/LEEME.md` nombra a los cuatro que escriben resultados y reescribe «Solo valen los resultados de esta verificación» para los flujos. Necesita: T1, T2. Cumple: RNF-PRO-08.
   Hecho cuando: las pruebas «sin flujos no los espera» y «con flujos y sin su archivo, frena» pasan.
 - [ ] T4 La decisión pura de si el trabajo de Android corre los flujos: la huella de la tarea `flujos` y los resultados guardados por `main`. Cumple: RNF-PRO-08.
