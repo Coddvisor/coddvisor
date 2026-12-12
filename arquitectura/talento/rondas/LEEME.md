@@ -31,7 +31,9 @@ especificación (`../../funciones/LEEME.md`, «La cabecera»), lo dice arriba de
 sus tres archivos, con el porqué y qué hace falta para retomarla, y su
 especificación lo anota en «Aclaraciones». Mientras esté en pausa, el gancho
 no deja escribir su código y la revisión «Plan antes del código» frena la
-solicitud que la nombra. Se retoma con `/especificar` en modo cambio. (Cambio
+solicitud que la nombra, aunque traiga también una salida. Lo que entre por
+una salida sin nombrarla lo juzga quien aprueba. Se retoma con `/especificar`
+en modo cambio. (Cambio
 del 11-dic-2026: R14 es la primera ronda en pausa. Cambio del 12-dic-2026:
 antes, la pausa solo la veía quien revisaba la solicitud.)
 

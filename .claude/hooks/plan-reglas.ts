@@ -7,9 +7,10 @@
 //   - Promete: antes de que Claude escriba o edite un archivo dentro de
 //     aplicaciones/, paquetes/ o modulos/ de una copia de Coddvisor (Edit,
 //     Write, MultiEdit, NotebookEdit), lo niega salvo que la copia tenga un plan
-//     en curso, completo en origin/main y con alguna de sus tareas en curso
-//     todavía pendiente en main, o una salida declarada en la rama actual. El
-//     motivo dice el camino: /especificar o /implementar.
+//     en curso, completo en origin/main, que no esté en pausa y con alguna de
+//     sus tareas en curso todavía pendiente en main, o una salida declarada en
+//     la rama actual. El motivo dice el camino: /especificar o /implementar.
+//     Lo que entra por una salida lo juzga quien aprueba la solicitud.
 //   - Deja escribir pruebas a los subagentes de la revisión adversaria, que
 //     demuestran un hallazgo con una prueba en su propia copia.
 //   - Asume: la entrada de PreToolUse de Claude Code. Lo que no entiende, lo
@@ -278,7 +279,10 @@ function decidirPlanEnCurso(
   if (textos.some((t) => t === null) || tareasEnMain === null || tareasEnMain === undefined)
     return negar(PLAN_NO_EN_MAIN(plan.carpeta));
   const pausa = enPausa(textos[0] ?? "");
-  if (pausa !== null) return negar(PLAN_EN_PAUSA(plan.carpeta, pausa));
+  if (pausa !== null)
+    return negar(
+      `${PLAN_EN_PAUSA(plan.carpeta, pausa)} Si la pausa ya se quitó en main, corra git fetch origin main.`,
+    );
   const casillas = leerCasillas(tareasEnMain);
   const estado = enCurso.tareas.map((t) => {
     const casilla = casillas.find(

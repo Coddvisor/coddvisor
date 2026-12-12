@@ -184,6 +184,23 @@ describe("plan antes del código: qué pasa y qué se frena", () => {
     expect(r.motivo).toContain("/especificar");
   });
 
+  it("una ronda en pausa frena aunque la solicitud declare también una salida", () => {
+    const marcada =
+      "- [x] T1 Qué se hace. Cumple: X. Hecho cuando: pasa. (hecha por FA, 2026-12-10)\n";
+    const r = revisar(
+      {
+        cuerpo: `Plan: ${RONDA}\nSin plan: ordenar. Mueve una función.`,
+        cambiados: ["aplicaciones/talento/a.ts", `${RONDA}/tareas.md`],
+      },
+      base(
+        { ...EN_LA_BASE, [`${RONDA}/especificacion.md`]: "# R8\n\nEn pausa: 2026-12-09\n" },
+        { [`${RONDA}/tareas.md`]: marcada },
+      ),
+    );
+    expect(r.pasa).toBe(false);
+    expect(r.motivo).toContain("en pausa desde el 2026-12-09");
+  });
+
   it("R14, la ronda en pausa del repositorio, se lee en pausa", () => {
     const r14 = readFileSync(
       path.join(RAIZ, "arquitectura/talento/rondas/r14-verificar-el-negocio/especificacion.md"),

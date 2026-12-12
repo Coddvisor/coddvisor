@@ -465,8 +465,78 @@ describe("un plan en pausa (En pausa: AAAA-MM-DD, en la cabecera de su especific
     for (const mala of ["2026-13-01", "ayer", ""]) {
       const faltas = revisar(conPausa(mala));
       expect(faltas.length, mala).toBe(1);
-      expect(faltas[0]).toContain("«En pausa:»");
+      expect(faltas[0]).toContain("«En pausa: AAAA-MM-DD»");
     }
     expect(revisar(conPausa("2026-12-31"))[0]).toContain("todavía no llegó");
+  });
+
+  it("una pausa escrita de otra forma cuenta como pausa, y pnpm funciones pide la forma exacta", () => {
+    for (const forma of [
+      "  En pausa: 2026-12-09",
+      "En Pausa: 2026-12-09",
+      "en pausa: 2026-12-09",
+      "**En pausa:** 2026-12-09",
+      "En pausa : 2026-12-09",
+      "En\u00a0pausa: 2026-12-09",
+      "> En pausa: 2026-12-09",
+      "En pausa:2026-12-09",
+    ]) {
+      const texto = especificacion().replace("Aprobó:", `${forma}\nAprobó:`);
+      expect(enPausa(texto), forma).not.toBeNull();
+      const faltas = revisar(
+        carpeta(NOMBRE, {
+          "especificacion.md": texto,
+          "plan.md": plan(),
+          "tareas.md": tareas(tarea(1)),
+        }),
+      );
+      expect(faltas.length, forma).toBe(1);
+      expect(faltas[0]).toContain("«En pausa: AAAA-MM-DD»");
+    }
+  });
+
+  it("solo se lee en la cabecera: una línea del texto que empieza igual no pausa", () => {
+    const texto = `${especificacion()}\nEn pausa: el aviso no se ve y nadie postula.\n`;
+    expect(enPausa(texto)).toBeNull();
+    expect(
+      revisar(
+        carpeta(NOMBRE, {
+          "especificacion.md": texto,
+          "plan.md": plan(),
+          "tareas.md": tareas(tarea(1)),
+        }),
+      ),
+    ).toEqual([]);
+  });
+
+  it("va solo en la especificación: en el plan o en las tareas es una falta", () => {
+    const conLinea = (texto: string) =>
+      texto.replace("Fecha: 2026-12-09\n", "Fecha: 2026-12-09\nEn pausa: 2026-12-09\n");
+    for (const [archivo, faltas] of [
+      [
+        "plan.md",
+        revisar(
+          carpeta(NOMBRE, {
+            "especificacion.md": especificacion(),
+            "plan.md": conLinea(plan()),
+            "tareas.md": tareas(tarea(1)),
+          }),
+        ),
+      ],
+      [
+        "tareas.md",
+        revisar(
+          carpeta(NOMBRE, {
+            "especificacion.md": especificacion(),
+            "plan.md": plan(),
+            "tareas.md": conLinea(tareas(tarea(1))),
+          }),
+        ),
+      ],
+    ] as const) {
+      expect(faltas.length, archivo).toBe(1);
+      expect(faltas[0]).toContain(archivo);
+      expect(faltas[0]).toContain("solo en la cabecera de la especificación");
+    }
   });
 });

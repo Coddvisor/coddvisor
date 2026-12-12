@@ -16,7 +16,7 @@ tendrá un código nuevo, porque RF-TAL-26 no se vuelve a usar. Sus «Cumple»
 nombran RNF-SEG-07 para que el plan siga en regla, pero ningún requerimiento
 de hoy pide el plazo, la pausa, el cargo ni la subida que describen sus
 tareas. Mientras esté en pausa, el gancho y la revisión «Plan antes del
-código» no dejan construirla (`../LEEME.md`).
+código» no dejan construirla con este plan (`../LEEME.md`).
 
 ## Para qué
 
@@ -189,3 +189,6 @@ Ninguna. Las tres que tenía se resolvieron en Aclaraciones.
   No: sale de los requerimientos funcionales, queda como no funcional en
   RNF-SEG-07 y la ronda queda en pausa. RF-TAL-02 y RF-TAL-06 vuelven a como
   estaban, sin el cargo. FE, 2026-12-11.
+- ¿Cómo se hace cumplir la pausa? La especificación lleva «En pausa:
+  2026-12-11» en su cabecera: el gancho y la revisión «Plan antes del código»
+  no dejan construir esta ronda con su plan mientras esté. FE, 2026-12-12.
