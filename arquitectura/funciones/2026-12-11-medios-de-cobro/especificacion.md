@@ -106,6 +106,15 @@ Ejemplos de tienda, que son los casos de RF-CAJ-01:
 Todos los textos tratan de usted y hablan como el dueño de un negocio
 (RNF-USA-01).
 
+Se construye en dos entregas, porque las pantallas necesitan una puerta por
+donde entrar:
+
+- **Entrega 1, ahora:** los medios y los módulos como datos, sus reglas y lo
+  que piden las demás piezas (partes 2 a 12, sin sus pantallas). «Gastos y
+  compras» la espera para usar los medios.
+- **Entrega 2, cuando existan la entrada nueva y el marco de la web:** elegir
+  el plan al registrarse (parte 1) y las pantallas de Ajustes (partes 5 y 11).
+
 ## Lo que cumple
 
 - **RF-CAJ-01**, entero, con la pantalla del dueño en Ajustes. DN decidió
@@ -137,6 +146,8 @@ confirmar, ola 6).
   en la caja, una cuenta o un aplicativo, como en la maqueta.
 - **Lo demás de tesorería** (cuentas, bancos, cobros y pagos): este alcance
   crea el módulo solo con sus medios de cobro.
+- **Entrar, el marco con su menú y guardar un negocio sin RUC**: son de la
+  entrada nueva y de «La web arranca», que preparan otras sesiones del equipo.
 - **Cobrar**: la pantalla de vender y el vuelto al cobrar son de RF-VEN-05.
   Esta función deja listos los medios prendidos, su orden y cuál da vuelto.
 - **Abrir y cerrar la caja**, entradas, salidas, gastos y compras
@@ -160,7 +171,7 @@ confirmar, ola 6).
   Básico sin RUC, y lo demás sale deshabilitado.
 - Cada caso de RF-REG-03 tiene su prueba y pasa: apagar tesorería la saca de
   todo menú y pantalla, y se sigue cobrando.
-- `pnpm verificar` y `npm run verificar` pasan.
+- `pnpm verificar` pasa.
 
 ## Dudas
 
@@ -200,3 +211,9 @@ Aclaró DN el 11-dic-2026.
 - Los nombres de los planes que no son el Básico todavía no están definidos
   como datos: hasta que la fundadora los defina, el registro muestra solo los
   planes que existan en el catálogo. DN, 2026-12-11.
+- ¿Dónde se construye? En el programa nuevo (el monorepo), no en `sistema/`.
+  El plan unido en la solicitud 378 decía `sistema/`, porque servía la entrada
+  de app.coddvisor.com. La solicitud 377, unida el mismo día, retiró esas
+  pantallas y cortó su `/api`: la función habría quedado sin puerta. Lo que la
+  función hace no cambia; cambian el plan, las tareas y que se entregue en dos
+  partes. DN, 2026-12-11.

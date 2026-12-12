@@ -1,5 +1,13 @@
 # Pruebas de carga con k6
 
+> **No la corra por ahora.** Desde el 11-dic-2026, `/api` de `app.coddvisor.com`
+> ya no llega a la función: el Worker responde 410 «no_disponible» sin llamar a
+> nadie (`arquitectura/propuestas/retirar-la-entrada-vieja.md`). Los tres
+> escenarios medirían esa respuesta, no la función ni la base. Se apunta al
+> servidor nuevo cuando tenga base real; adónde, lo dice la propuesta, en «Lo que
+> queda pendiente». Lo de abajo describe cómo funcionaba. `npm run probar:entrar`,
+> que se nombra abajo, también se retiró.
+
 Miden cuánto tarda el panel cuando muchos pedidos llegan a la vez, y si cada
 pedido recibe lo de su negocio y nada de otro. Son los puntos 5 y 7 de «Lo que
 falta probar en el proyecto real» (`sistema/supabase/LEEME.md`). El porqué de

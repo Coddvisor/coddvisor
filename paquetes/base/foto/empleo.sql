@@ -25,6 +25,7 @@ create table empleo.aviso (
   estado text not null default 'activo'::text  -- activo: se muestra y cuenta en los reportes. inactivo: se muestra y no cuenta. eliminado: no se muestra. La fila nunca se borra.
 );
 -- regla aviso_actualizado_por_fkey: FOREIGN KEY (actualizado_por) REFERENCES control.cuenta(id) ON DELETE RESTRICT
+-- regla aviso_con_sus_fechas: CHECK (((situacion <> ALL (ARRAY['publicado'::text, 'pausado'::text])) OR ((publicado_en IS NOT NULL) AND (vence_en IS NOT NULL))))
 -- regla aviso_creado_por_fkey: FOREIGN KEY (creado_por) REFERENCES control.cuenta(id) ON DELETE RESTRICT
 -- regla aviso_establecimiento_fkey: FOREIGN KEY (tenant_id, establecimiento_id) REFERENCES nucleo.establecimiento(tenant_id, id) ON DELETE RESTRICT
 -- regla aviso_estado_valido: CHECK ((estado = ANY (ARRAY['activo'::text, 'inactivo'::text, 'eliminado'::text])))
@@ -32,6 +33,7 @@ create table empleo.aviso (
 -- regla aviso_oficio_fkey: FOREIGN KEY (oficio_codigo) REFERENCES empleo.oficio(codigo) ON DELETE RESTRICT
 -- regla aviso_pkey: PRIMARY KEY (tenant_id, id)
 -- regla aviso_puesto_presente: CHECK (((btrim(puesto) <> ''::text) AND (char_length(puesto) <= 120)))
+-- regla aviso_rechazado_con_motivo: CHECK (((situacion <> 'rechazado'::text) OR (motivo_del_equipo IS NOT NULL)))
 -- regla aviso_situacion_valida: CHECK ((situacion = ANY (ARRAY['borrador'::text, 'en_revision'::text, 'publicado'::text, 'pausado'::text, 'rechazado'::text, 'cerrado'::text])))
 -- regla aviso_tareas_largo: CHECK ((char_length(tareas) <= 2000))
 -- regla aviso_vigencia: CHECK (((vence_en IS NULL) OR ((publicado_en IS NOT NULL) AND (vence_en > publicado_en))))
@@ -346,6 +348,7 @@ create table empleo.mensaje (
 -- regla mensaje_quien_valido: CHECK ((quien = ANY (ARRAY['persona'::text, 'negocio'::text])))
 -- regla mensaje_texto_largo: CHECK (((texto IS NULL) OR ((btrim(texto) <> ''::text) AND (char_length(texto) <= 1000))))
 -- regla mensaje_texto_presente: CHECK (((texto IS NOT NULL) OR (olvidado_en IS NOT NULL)))
+CREATE INDEX mensaje_de_la_cuenta ON empleo.mensaje USING btree (cuenta_id) WHERE (cuenta_id IS NOT NULL);
 CREATE INDEX mensaje_de_la_postulacion ON empleo.mensaje USING btree (postulacion_id, escrito_en, id);
 CREATE UNIQUE INDEX mensaje_pkey ON empleo.mensaje USING btree (id);
 CREATE TRIGGER identidad BEFORE UPDATE OF id, cuenta_id, negocio_id, postulacion_id ON empleo.mensaje FOR EACH ROW WHEN (((old.id IS DISTINCT FROM new.id) OR ((new.cuenta_id IS NOT NULL) AND (old.cuenta_id IS DISTINCT FROM new.cuenta_id)) OR (old.negocio_id IS DISTINCT FROM new.negocio_id) OR (old.postulacion_id IS DISTINCT FROM new.postulacion_id))) EXECUTE FUNCTION nucleo.rechazar_cambio_de_identidad();

@@ -385,8 +385,29 @@ sale de la vista o la persona cambia de pestaña, para no gastar batería. Con
 su archivo no carga, la página sale igual, sin ella. Solo mueve la posición y la
 opacidad, nunca el ancho, el alto ni los márgenes, y ningún botón, enlace o
 campo se mueve por ella. Las pantallas del sistema, donde la persona trabaja,
-siguen con la regla de arriba sin excepción. (Cambio del 10-dic-2026, decisión
-de la fundadora: antes, nada se movía sin que la persona lo pidiera.)
+siguen con la regla de arriba, salvo la escena de la bienvenida, abajo.
+(Cambio del 10-dic-2026, decisión de la fundadora: antes, nada se movía sin que
+la persona lo pidiera.)
+
+Una segunda excepción, para la escena de la bienvenida: las pantallas de entrada
+(entrar, crear la cuenta y recuperar la clave) pueden llevar una escena de
+vitrina: el gato de la marca que mira el campo donde se escribe, parpadea y
+cierra los ojos mientras se escribe la clave, y un cielo con la luz de la marca
+detrás. Cumple las tres condiciones de la excepción de arriba y siete más. El
+formulario se usa desde el primer cuadro y la escena carga después. Nada que se
+toca se mueve por ella ni espera a que termine: los botones, los campos, los
+avisos y el cambio de paso siguen con los tiempos de arriba. Lo que responde a
+la persona (mirar, parpadear, cerrar los ojos, dudar) no pasa de 500 ms. Lo
+único que se repite es de fondo y lento: el gato que flota unos píxeles y la luz
+del cielo que se corre, con ciclos de segundos, sin destellos. Solo mueve con
+transformación (posición, giro y escala) y opacidad, sin desenfoques. Con
+«reducir movimiento», todo queda quieto y los cambios de ánimo se ven de una
+vez, de forma y no de lugar. Y su JavaScript cuenta dentro del peso de EX-20, y
+su costo se mide en el teléfono de referencia antes de publicar. Las demás
+pantallas del sistema siguen con la regla de arriba. (Cambio del 11-dic-2026,
+decisión de la fundadora: la entrada con el gato vivo y la noche con luz de
+marca, aprobadas al planear el login y al rehacer su maqueta; es parte de la
+vitrina que propone la brújula en C19.)
 
 **EX-18. Se lee y se toca sin esfuerzo.** Contraste según WCAG 2.2 nivel AA.
 Un estado nunca depende solo del color: lleva ícono y texto. Los colores de
@@ -397,7 +418,9 @@ reconocen por su forma. Si el borde es lo único que dice dónde está un campo,
 una casilla o un control, ese borde llega a 3 a 1: es el borde de control, más
 fuerte que el que separa. Ningún objetivo táctil mide menos de 24 por 24
 píxeles; las acciones principales, 48. Modo claro por defecto y modo oscuro
-disponible, los dos desde las mismas medidas. (Cambio del 4-dic-2026: los
+disponible, los dos desde las mismas medidas. Las pantallas de entrada son la
+excepción: abren de noche, con la luz de la marca, y el día queda a un toque y
+se recuerda en el equipo. (Cambio del 11-dic-2026, decisión de la fundadora.) (Cambio del 4-dic-2026: los
 colores de estado y los enlaces. Cambio del 7-dic-2026, decisión de la
 fundadora: el borde de control.)
 
@@ -538,6 +561,13 @@ con usuarios el trato de usted, porque otras aplicaciones peruanas de pagos tute
   muestra una tabla con sus encabezados o su pantalla vacía (EX-29), o si una
   fecha de una tabla no dice «Hoy», «Ayer» o día/mes/año según el día del
   local (EX-19). Que una lista nueva entre en esa revisión lo ve el revisor.
+- Desde el 11-dic-2026, la escena de la bienvenida (EX-17) la revisan las pruebas
+  de su maqueta (`prototipos/entrar/pruebas/`): que el formulario funcione sin
+  ella, que se detenga fuera de la vista, que quede quieta con «reducir
+  movimiento», que el cambio de paso no pase de 200 ms ni cambie el ancho o el
+  alto, y que axe no encuentre fallas de WCAG 2.2 AA. Al construir la entrada,
+  esas revisiones pasan a sus pruebas de Playwright, y la de tiempos de
+  `paquetes/tokens` nombra la excepción.
 - El catálogo de textos vive en `sistema/diseno/textos/`, un archivo por idioma
   y país, con claves. Una frase con datos lleva sus huecos con nombre
   («{negocio} en Coddvisor»): nunca se arma pegando pedazos.

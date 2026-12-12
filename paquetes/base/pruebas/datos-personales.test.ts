@@ -3,7 +3,8 @@
 // de una persona natural lleva su DNI en el RUC y su nombre en la razón
 // social; el local de una microempresa suele ser su casa; el nombre del
 // negocio suele ser el de la dueña; el navegador de la sesión liga un equipo a
-// una persona (revisión adversaria de R1).
+// una persona (revisión adversaria de R1). La cuenta de quien reportó un aviso
+// también es de una persona (R10, BD-13).
 import type { PGlite } from "@electric-sql/pglite";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { baseMigrada } from "./apoyo.ts";
@@ -24,6 +25,9 @@ const PERSONALES = [
   ["nucleo", "establecimiento", "division_territorial"],
   ["nucleo", "establecimiento", "distrito"],
   ["control", "sesion", "agente"],
+  // R10: quien reportó un aviso. Con su cuenta se cuenta su tope del día.
+  ["control", "reporte_de_aviso", "cuenta_id"],
+  ["control", "reporte_contado_de_cuenta", "cuenta_id"],
 ] as const;
 
 describe("RNF-PRI-01: lo personal está marcado y sin estadísticas", () => {
