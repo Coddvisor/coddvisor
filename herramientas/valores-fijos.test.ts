@@ -2,7 +2,7 @@
 // en GritQL (herramientas/valores-fijos/*.grit). Corren en «biome ci», dentro de
 // «pnpm verificar», y en el gancho de formato de cada edición. Las reglas y su
 // porqué están en arquitectura/bases/03-nada-fijo-en-el-codigo.md, con el mismo
-// código (VF-01 a VF-07). Cumplen RNF-CFG-01: la verificación busca valores
+// código (VF-01 a VF-08). Cumplen RNF-CFG-01: la verificación busca valores
 // fijos en el código y frena el cambio que tenga uno. Frenar quiere decir que
 // cada aviso es un error, porque «biome ci» deja pasar las advertencias.
 //
@@ -299,6 +299,23 @@ const ATRAPA: Record<string, readonly Caso[]> = {
     ],
     ["leer un módulo por su clave", 'if (modulos["tesoreria"]) mostrar();'],
   ],
+  "VF-08": [
+    ["los decimales de un importe con toFixed", "const texto = total.toFixed(2);"],
+    ["toFixed sin decimales", "const entero = monto.toFixed(0);"],
+    [
+      "el máximo de decimales de un formato",
+      'const f = new Intl.NumberFormat("es-PE", { maximumFractionDigits: 2 });',
+    ],
+    [
+      "el mínimo de decimales de un formato",
+      'const opciones = { minimumFractionDigits: 2, style: "decimal" };',
+    ],
+    [
+      "los decimales al dibujar un importe",
+      "export const A = () => <span>{x.toFixed(2)}</span>;",
+      "ventas/total.tsx",
+    ],
+  ],
 };
 
 const DEJA_PASAR: readonly Caso[] = [
@@ -478,6 +495,18 @@ const DEJA_PASAR: readonly Caso[] = [
     'if (medio.nombre === "Yape") revisar();',
     "tesoreria/pruebas/apoyo.ts",
   ],
+  ["los decimales de la moneda con toFixed", "const texto = total.toFixed(moneda.decimales);"],
+  [
+    "los decimales de la moneda en un formato",
+    "const opciones = { maximumFractionDigits: moneda.decimales, minimumFractionDigits: moneda.decimales };",
+  ],
+  ["un número que se llama toFixed sin ser decimales", 'const ayuda = { toFixed: "redondear" };'],
+  ["los decimales dentro de una prueba", "const texto = total.toFixed(2);", "ventas/total.test.ts"],
+  [
+    "los decimales en el apoyo de las pruebas",
+    "const texto = total.toFixed(2);",
+    "ventas/pruebas/apoyo.ts",
+  ],
   ["un ejemplo dentro de una prueba", "const IGV = 0.18;", "ventas/calculo.test.ts"],
   [
     "una excepción declarada con su motivo",
@@ -538,6 +567,17 @@ const codigosDe = (caso: Caso) => avisos.get(carpetaDe(todos.indexOf(caso))) ?? 
 function esConfiguracionDeBiome(archivo: string): boolean {
   return /(^|\/)\.?biome\.jsonc?$/.test(archivo);
 }
+
+describe("PL-04: los decimales de una moneda son un dato", () => {
+  it("PL-04: toFixed(2) falla y los decimales de la moneda pasan", () => {
+    const caso = (nombre: string) => todos.find(([c]) => c === nombre) as Caso;
+    expect(codigosDe(caso("los decimales de un importe con toFixed"))).toEqual(["VF-08"]);
+    expect(codigosDe(caso("el máximo de decimales de un formato"))).toEqual(["VF-08"]);
+    expect(codigosDe(caso("los decimales de la moneda con toFixed"))).toEqual([]);
+    expect(codigosDe(caso("los decimales de la moneda en un formato"))).toEqual([]);
+    expect(codigosDe(caso("los decimales dentro de una prueba"))).toEqual([]);
+  });
+});
 
 describe("RNF-CFG-01: nadie apaga la guardia en una carpeta", () => {
   it("el único biome.json del monorepo es el de la raíz", () => {
