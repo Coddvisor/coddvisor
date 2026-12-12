@@ -1,0 +1,76 @@
+// Decide si el trabajo «App en Android» de GitHub corre los flujos de la app
+// (Maestro, en un emulador), sin correr nada: lee la salida de
+// «turbo run flujos --dry=json» y las huellas de las que main ya guardó
+// resultados.
+//
+// Promete: corre los flujos solo si cambió la app o algo que usa (los textos,
+// el tema, el núcleo). Eso lo dice la huella de Turbo de la tarea «flujos», que
+// incluye el código de la app, el de los paquetes de los que depende y la imagen
+// de la máquina (turbo.json). Si una corrida de main ya guardó los resultados de
+// todas esas huellas, no corre y devuelve cuáles bajar. Sin ningún paquete con
+// la tarea «flujos» (Turbo la lista igual, con «<NONEXISTENT>»), no hay app que
+// probar. Si no entiende la respuesta de Turbo, corre: ante la duda, se prueba.
+// Asume: «guardadas» son las huellas de los resultados de flujos que guardó una
+// corrida de main que terminó bien.
+
+export interface Decision {
+  /** Si el trabajo corre los flujos en el emulador. */
+  readonly corre: boolean;
+  /** Las huellas cuyos resultados se bajan de main, cuando no corre. */
+  readonly deMain: readonly string[];
+  /** Por qué, para el registro del trabajo. */
+  readonly motivo: string;
+}
+
+const NO_EXISTE = "<NONEXISTENT>";
+
+function huellasDeFlujos(enSeco: string): string[] | undefined {
+  let datos: unknown;
+  try {
+    datos = JSON.parse(enSeco);
+  } catch {
+    return undefined;
+  }
+  const tareas = (datos as { tasks?: unknown } | null)?.tasks;
+  if (!Array.isArray(tareas)) return undefined;
+  const huellas: string[] = [];
+  for (const tarea of tareas as unknown[]) {
+    const { task, hash, command } = (tarea ?? {}) as Record<string, unknown>;
+    if (task !== "flujos") continue;
+    if (typeof hash !== "string" || typeof command !== "string") return undefined;
+    if (command !== NO_EXISTE) huellas.push(hash);
+  }
+  return huellas;
+}
+
+/** Si corren los flujos, según la salida en seco de Turbo y lo que guardó main. */
+export function decidirFlujos(enSeco: string, guardadas: readonly string[]): Decision {
+  const huellas = huellasDeFlujos(enSeco);
+  if (huellas === undefined) {
+    return {
+      corre: true,
+      deMain: [],
+      motivo: "No se entiende la respuesta de Turbo: se corren los flujos.",
+    };
+  }
+  if (huellas.length === 0) {
+    return {
+      corre: false,
+      deMain: [],
+      motivo: "No hay app que probar: ningún paquete tiene la tarea «flujos».",
+    };
+  }
+  const nuevas = huellas.filter((h) => !guardadas.includes(h));
+  if (nuevas.length > 0) {
+    return {
+      corre: true,
+      deMain: [],
+      motivo: `Cambió la app o algo que usa: main no guardó resultados de la huella ${nuevas.join(", ")}.`,
+    };
+  }
+  return {
+    corre: false,
+    deMain: huellas,
+    motivo: "La app y lo que usa no cambiaron: se usan los resultados que guardó main.",
+  };
+}

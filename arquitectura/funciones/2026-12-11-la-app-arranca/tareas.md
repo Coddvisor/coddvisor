@@ -18,8 +18,8 @@ ola.
   Hecho cuando: la prueba «el conversor de Maestro lee una salida real» pasa, con un flujo que pasa y uno que falla. (hecha por FA, 2026-12-12)
 - [x] T3 El informe por ola espera los resultados de los flujos solo cuando GitHub los corrió. `arquitectura/requerimientos/LEEME.md` nombra a los cuatro que escriben resultados y reescribe «Solo valen los resultados de esta verificación» para los flujos. Necesita: T1, T2. Cumple: RNF-PRO-08.
   Hecho cuando: las pruebas «sin flujos no los espera» y «con flujos y sin su archivo, frena» pasan. (hecha por FA, 2026-12-12)
-- [ ] T4 La decisión pura de si el trabajo de Android corre los flujos: la huella de la tarea `flujos` y los resultados guardados por `main`. Cumple: RNF-PRO-08.
-  Hecho cuando: la prueba «sin cambios en la app ni en lo que usa, no corre los flujos» pasa, y su contraria también.
+- [x] T4 La decisión pura de si el trabajo de Android corre los flujos: la huella de la tarea `flujos` y los resultados guardados por `main`. Cumple: RNF-PRO-08.
+  Hecho cuando: la prueba «sin cambios en la app ni en lo que usa, no corre los flujos» pasa, y su contraria también. (hecha por FA, 2026-12-12)
 - [ ] T5 El archivo de la pausa de los flujos, con su fecha y su motivo, que se lee de `main`; con la pausa, el informe muestra los flujos saltados y su fecha. Necesita: T3. Cumple: RNF-PRO-08.
   Hecho cuando: la prueba «con la pausa, los flujos salen saltados y el informe lo dice» pasa.
 - [ ] T6 En `herramientas/equipo.json`, Maestro deja de ser obligatorio, y Java y Android entran como recomendados para quien trabaja en la app; `herramientas/LEEME.md` lo explica. Cumple: RNF-PRO-08.
