@@ -147,3 +147,20 @@ describe("RF-TAL-03: el sueldo mínimo como dato con fecha y norma", () => {
     for (const r of rows) expect(r.norma).toMatch(/001-96-TR/);
   });
 });
+
+describe("RF-TAL-24: el día de las cifras es el del país", () => {
+  it("RF-TAL-24: la zona horaria del Perú es un dato con su norma, y hoy se lee America/Lima", async () => {
+    const pg = await baseMigrada();
+    await sembrarPeru((q, v) => pg.query(q, [...v]));
+    const { rows } = await pg.query<{ tipo: string; valor: string; norma: string }>(
+      `select p.tipo, p.valor, p.norma_fuente as norma
+         from nucleo.parametro_vigente('PE', 'pais.zona_horaria', current_date) p`,
+    );
+    expect(rows[0]?.tipo).toBe("texto");
+    expect(rows[0]?.valor).toBe("America/Lima");
+    expect(rows[0]?.norma).not.toBe("");
+    // La zona sirve para el día de la base: la reconoce PostgreSQL.
+    const dia = await pg.query("select pg_catalog.now() at time zone $1 as hoy", [rows[0]?.valor]);
+    expect(dia.rows).toHaveLength(1);
+  });
+});

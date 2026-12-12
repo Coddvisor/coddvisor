@@ -892,6 +892,44 @@ CREATE TRIGGER sin_borrar BEFORE DELETE ON control.verificacion_negocio FOR EACH
 CREATE TRIGGER sin_vaciar BEFORE TRUNCATE ON control.verificacion_negocio FOR EACH STATEMENT EXECUTE FUNCTION nucleo.rechazar_borrado();
 -- permisos de coddvisor_puertas_empleo: INSERT, SELECT
 
+-- tabla control.visita_por_hora (clase control; seguridad por fila: no): Cuántas visitas tuvo Talento en cada hora del día del país, por tipo de página, origen y equipo (RF-TAL-24, R13). Solo suma: no guarda a quién, ni qué aviso, ni la hora exacta de una visita. La escribe empleo.anotar_visita y la lee empleo.cifras_de_talento.
+create table control.visita_por_hora (
+  pais_codigo text not null,  -- El país donde opera Talento, en ISO 3166-1 de dos letras. Su zona (pais.zona_horaria) dice el día y la hora.
+  dia date not null,  -- El día, en la zona del país.
+  hora smallint not null,  -- La hora del día, de 0 a 23, en la zona del país.
+  tipo_de_pagina_codigo text not null,  -- El tipo de página, de empleo.tipo_de_pagina. Nunca qué aviso.
+  origen_codigo text not null,  -- De dónde llegó, de empleo.origen_de_visita.
+  equipo text not null,  -- Desde qué equipo, de empleo.equipo_de_visita.
+  entradas integer not null,  -- Cuántas visitas entraron en esa hora con esa combinación.
+  creado_en timestamp with time zone not null,  -- La hora en que entró la primera, sin minutos: el instante de una visita no se guarda. Lo pone la base.
+  creado_por uuid,  -- Siempre vacío: se escribe sin cuenta. Lo pone la base.
+  actualizado_en timestamp with time zone not null,  -- La hora en que entró la última, sin minutos. Lo pone la base.
+  actualizado_por uuid,  -- Siempre vacío: se escribe sin cuenta. Lo pone la base.
+  version integer not null,  -- Sube en cada visita sumada. La pone la base.
+  estado text not null default 'activo'::text  -- activo: se muestra y cuenta en los reportes. inactivo: se muestra y no cuenta. eliminado: no se muestra. La fila nunca se borra.
+);
+-- regla visita_por_hora_entradas_validas: CHECK ((entradas >= 1))
+-- regla visita_por_hora_equipo_valido: CHECK ((equipo ~ '^[a-z][a-z_]*$'::text))
+-- regla visita_por_hora_estado_valido: CHECK ((estado = ANY (ARRAY['activo'::text, 'inactivo'::text, 'eliminado'::text])))
+-- regla visita_por_hora_hora_valida: CHECK (((hora >= 0) AND (hora <= 23)))
+-- regla visita_por_hora_origen_valido: CHECK ((origen_codigo ~ '^[a-z][a-z_]*$'::text))
+-- regla visita_por_hora_pais_valido: CHECK ((pais_codigo ~ '^[A-Z]{2}$'::text))
+-- regla visita_por_hora_pkey: PRIMARY KEY (pais_codigo, dia, hora, tipo_de_pagina_codigo, origen_codigo, equipo)
+-- regla visita_por_hora_tipo_valido: CHECK ((tipo_de_pagina_codigo ~ '^[a-z][a-z_]*$'::text))
+CREATE UNIQUE INDEX visita_por_hora_pkey ON control.visita_por_hora USING btree (pais_codigo, dia, hora, tipo_de_pagina_codigo, origen_codigo, equipo);
+CREATE TRIGGER sello BEFORE INSERT OR UPDATE ON control.visita_por_hora FOR EACH ROW EXECUTE FUNCTION empleo.sellar_visita();
+CREATE TRIGGER sin_borrar BEFORE DELETE ON control.visita_por_hora FOR EACH ROW EXECUTE FUNCTION nucleo.rechazar_borrado();
+CREATE TRIGGER sin_vaciar BEFORE TRUNCATE ON control.visita_por_hora FOR EACH STATEMENT EXECUTE FUNCTION nucleo.rechazar_borrado();
+-- permisos: solo su dueño
+-- permisos de coddvisor_puertas_empleo sobre dia: INSERT, SELECT
+-- permisos de coddvisor_puertas_empleo sobre entradas: INSERT, SELECT, UPDATE
+-- permisos de coddvisor_puertas_empleo sobre equipo: INSERT, SELECT
+-- permisos de coddvisor_puertas_empleo sobre estado: SELECT
+-- permisos de coddvisor_puertas_empleo sobre hora: INSERT, SELECT
+-- permisos de coddvisor_puertas_empleo sobre origen_codigo: INSERT, SELECT
+-- permisos de coddvisor_puertas_empleo sobre pais_codigo: INSERT, SELECT
+-- permisos de coddvisor_puertas_empleo sobre tipo_de_pagina_codigo: INSERT, SELECT
+
 -- Una persona del equipo activa tiene un rol activo del catálogo y de su sistema, y un pedido solo da un rol que se ofrece por pedido (23514).
 -- dueño: migrador; la ejecutan: solo su dueño
 CREATE OR REPLACE FUNCTION control.equipo_con_rol_activo()

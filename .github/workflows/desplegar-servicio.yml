@@ -1,5 +1,5 @@
-# Despliega la función «servicio» de Supabase (la que atiende /api de
-# app.coddvisor.com) en el proyecto de la base real, y carga en sus secretos las
+# Despliega la función «servicio» de Supabase (la que atiende la comunidad y,
+# hasta el 11-dic-2026, atendía /api de app.coddvisor.com) en el proyecto de la base real, y carga en sus secretos las
 # variables que no son secretas (también las de la comunidad, si ya están en
 # base-real) y la llave secreta de Turnstile, que no tiene ceremonia propia. Nadie despliega desde su computadora
 # (donde-corre-el-sistema.md, decisión 8).
@@ -21,9 +21,12 @@
 #      todavía no corrió); revisa
 #      las variables, mira que los secretos de sus ceremonias ya estén en
 #      Supabase, guarda las variables, despliega y comprueba que la función niega
-#      lo que no viene del Worker, que corre en la región de la base y que,
-#      entrando por app.coddvisor.com como una persona, llega a la base y a
-#      Supabase Auth.
+#      lo que no viene del Worker, que corre en la región de la base y que, por
+#      el Worker y una página de la comunidad, llega a la base. Mira también que
+#      /api del panel ya no llegue a la función (un aviso, no un rojo: el
+#      repartidor publica el corte después de este flujo). Supabase Auth ya no se
+#      prueba por el Worker desde que se retiró la entrada vieja
+#      (arquitectura/propuestas/retirar-la-entrada-vieja.md).
 #
 # Cada paso ve solo lo que usa. El proyecto y la región, que no son secretos, van
 # en todo el trabajo. Lo demás del servicio, y la llave secreta de Turnstile, solo
@@ -214,11 +217,13 @@ jobs:
         env:
           SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
         run: supabase functions deploy servicio --project-ref "$SUPABASE_PROYECTO_REF" --no-verify-jwt --use-docker --yes
-      # Sin token: llama como cualquiera desde afuera, directo y por app.coddvisor.com.
-      - name: Comprobar la puerta, la región, la base y Supabase Auth
+      # Sin token: llama como cualquiera desde afuera, directo y por el Worker
+      # (la comunidad, si está en base-real, y app.coddvisor.com).
+      - name: Comprobar la puerta, la región y la base
         if: steps.vigente.outputs.publicar == 'true'
         env:
           CODDVISOR_ORIGEN: ${{ vars.CODDVISOR_ORIGEN }}
+          CODDVISOR_COMUNIDAD_ORIGEN: ${{ vars.CODDVISOR_COMUNIDAD_ORIGEN }}
         run: node herramientas/desplegar/desplegar.mjs comprobar
 
   # Cuando la corrida quedó reemplazada por un cambio más nuevo, la cancela: así

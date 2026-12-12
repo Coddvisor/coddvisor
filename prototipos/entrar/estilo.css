@@ -1,0 +1,771 @@
+/* La entrada de la oficina, maqueta: «noche con luz de marca» (11-dic-2026).
+   Toda medida, color, tiempo y curva sale de paquetes/tokens (variables.css): los colores por su
+   papel, o la paleta de la marca mezclada con transparencia para la luz. El único color escrito a
+   mano es el del botón de Google, que fijan sus reglas de marca, y va marcado donde está. Las cifras propias son de la ilustración (el tamaño del gato, la luz del cielo, sus
+   tiempos lentos) y van juntas al final de cada bloque, con su porqué. */
+
+/* ---------- La letra: Outfit, la que eligió la fundadora para esta propuesta ---------- */
+@font-face {
+  font-family: "Outfit";
+  src: url("fuentes/outfit-latin-wght.woff2") format("woff2");
+  font-weight: 100 900;
+  font-style: normal;
+  font-display: swap;
+}
+:root { --font-family-sans: "Outfit", system-ui, -apple-system, "Segoe UI", "Roboto", sans-serif; }
+
+/* ---------- Base ---------- */
+*,
+*::before,
+*::after { box-sizing: border-box; }
+
+html { -webkit-text-size-adjust: 100%; }
+
+/* Lo que está oculto no se ve, aunque su estilo diga otra cosa (un botón es inline-flex). */
+[hidden] { display: none !important; }
+
+body {
+  margin: 0;
+  min-block-size: 100dvh;
+  background: var(--background);
+  color: var(--foreground);
+  font-family: var(--font-family-sans);
+  font-size: var(--font-size-body);
+  line-height: var(--leading-body);
+  font-weight: var(--font-weight-regular);
+  -webkit-font-smoothing: antialiased;
+}
+
+.sprite { position: absolute; width: 0; height: 0; overflow: hidden; }
+
+.icono {
+  inline-size: var(--size-icon-md);
+  block-size: var(--size-icon-md);
+  flex: none;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+h1 {
+  margin: 0;
+  font-size: var(--font-size-h1);
+  line-height: var(--leading-h1);
+  letter-spacing: var(--tracking-figure);
+  font-weight: var(--font-weight-medium);
+}
+h1:focus { outline: none; }
+
+p { margin: 0; }
+
+.suave { color: var(--muted-foreground); }
+
+/* ---------- El cielo: la luz de la marca detrás de todo ----------
+   Tres luces redondas, hechas con degradados (sin desenfoque, que cuesta en un teléfono barato), y
+   una trama de puntos que se apaga hacia los bordes. De noche: cobalto, celeste y ámbar; de día, sus
+   tonos claros. Se corren muy despacio, solo con transformación, y quedan quietas con «reducir
+   movimiento». */
+.cielo {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  overflow: hidden;
+  background: var(--background);
+  --luz-a: color-mix(in srgb, var(--palette-royal-blue) 50%, transparent);
+  --luz-b: color-mix(in srgb, var(--palette-sky) 30%, transparent);
+  --luz-c: color-mix(in srgb, var(--palette-amber) 20%, transparent);
+}
+:root[data-tema="claro"] .cielo {
+  --luz-a: color-mix(in srgb, var(--palette-sky-light) 85%, transparent);
+  --luz-b: color-mix(in srgb, var(--palette-ice) 95%, transparent);
+  --luz-c: color-mix(in srgb, var(--palette-amber-light) 60%, transparent);
+}
+.cielo::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background-image: radial-gradient(color-mix(in srgb, var(--foreground) 14%, transparent) 1px, transparent 1.6px);
+  background-size: var(--space-6) var(--space-6);
+  mask-image: radial-gradient(ellipse 75% 55% at 50% 30%, var(--palette-cobalt) 15%, transparent 75%);
+}
+.cielo__luz {
+  position: absolute;
+  inline-size: 95vmax;
+  aspect-ratio: 1;
+  border-radius: var(--radius-pill);
+}
+.cielo__luz--a { inset-block-start: -45vmax; inset-inline-start: -40vmax; background: radial-gradient(closest-side, var(--luz-a), transparent); }
+.cielo__luz--b { inset-block-start: -35vmax; inset-inline-end: -45vmax; background: radial-gradient(closest-side, var(--luz-b), transparent); }
+.cielo__luz--c { inset-block-end: -60vmax; inset-inline-start: -10vmax; background: radial-gradient(closest-side, var(--luz-c), transparent); }
+@media (prefers-reduced-motion: no-preference) {
+  :root:not(.menos-movimiento) .cielo__luz--a { animation: cielo-a 32s ease-in-out infinite alternate; }
+  :root:not(.menos-movimiento) .cielo__luz--b { animation: cielo-b 38s ease-in-out infinite alternate; }
+  :root:not(.menos-movimiento) .cielo__luz--c { animation: cielo-c 28s ease-in-out infinite alternate; }
+}
+@keyframes cielo-a { to { translate: 9vmax 7vmax; scale: 1.08; } }
+@keyframes cielo-b { to { translate: -8vmax 9vmax; scale: 0.94; } }
+@keyframes cielo-c { to { translate: 6vmax -7vmax; scale: 1.1; } }
+
+/* ---------- La página ---------- */
+.pagina {
+  min-block-size: 100dvh;
+  display: flex;
+  flex-direction: column;
+  overflow-x: clip; /* la luz de la tarjeta y del gato no ensancha la página */
+}
+
+.cabecera {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4);
+  inline-size: 100%;
+  max-inline-size: 72rem;
+  margin-inline: auto;
+  padding: var(--space-3) var(--space-4);
+}
+.cabecera__marca { block-size: var(--size-icon-md); inline-size: auto; }
+:root[data-tema="claro"] .cabecera__marca--noche,
+:root:not([data-tema="claro"]) .cabecera__marca--dia { display: none; }
+
+.tema {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-block-size: var(--size-control);
+  padding: 0 var(--space-4);
+  border: var(--line-width) solid color-mix(in srgb, var(--foreground) 16%, transparent);
+  border-radius: var(--radius-pill);
+  background: color-mix(in srgb, var(--foreground) 6%, transparent);
+  color: var(--foreground);
+  font: inherit;
+  font-size: var(--font-size-small);
+  font-weight: var(--font-weight-medium);
+  cursor: pointer;
+  transition: background-color var(--duration-hover-out) var(--ease-ui);
+}
+.tema:hover { background: color-mix(in srgb, var(--foreground) 11%, transparent); transition-duration: var(--duration-hover-in); }
+.tema:focus-visible { outline: var(--focus-ring-width) solid var(--ring); outline-offset: var(--focus-ring-offset); }
+.tema .icono { inline-size: var(--size-icon-sm); block-size: var(--size-icon-sm); }
+:root[data-tema="claro"] .tema .icono--sol,
+:root:not([data-tema="claro"]) .tema .icono--luna { display: none; }
+
+.principal {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: var(--space-2) var(--space-4) var(--space-4);
+}
+.principal:focus { outline: none; }
+
+/* El escenario: el gato asomado sobre la tarjeta, con la luz celeste detrás. */
+.escenario {
+  --gato: 8rem;
+  position: relative;
+  inline-size: 100%;
+  max-inline-size: calc(var(--size-column) + var(--space-4));
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+.escenario::before {
+  content: "";
+  position: absolute;
+  inset-inline: -20%;
+  inset-block-start: calc(var(--gato) * 0.2);
+  block-size: 70%;
+  background: radial-gradient(closest-side, color-mix(in srgb, var(--palette-sky) 16%, transparent), transparent);
+  pointer-events: none;
+}
+@media (width < 64rem) {
+  body[data-compacta] .escenario { --gato: 5.5rem; }
+}
+
+.tarjeta {
+  position: relative;
+  inline-size: 100%;
+  padding: calc(var(--gato) * 0.34 + var(--space-4)) var(--space-6) var(--space-8);
+  border: var(--line-width) solid transparent;
+  border-radius: calc(var(--radius-scale-24) + var(--space-1));
+  background:
+    linear-gradient(color-mix(in srgb, var(--card) 86%, transparent), color-mix(in srgb, var(--card) 86%, transparent)) padding-box,
+    linear-gradient(150deg,
+      color-mix(in srgb, var(--palette-sky) 55%, transparent),
+      color-mix(in srgb, var(--foreground) 8%, transparent) 40%,
+      color-mix(in srgb, var(--foreground) 8%, transparent) 65%,
+      color-mix(in srgb, var(--palette-amber) 50%, transparent)) border-box;
+}
+
+.columna { inline-size: 100%; view-transition-name: columna; }
+
+.lema {
+  margin-block-start: var(--space-6);
+  color: var(--muted-foreground);
+  font-size: var(--font-size-lead);
+  letter-spacing: var(--tracking-card-title);
+  text-align: center;
+}
+
+.pie {
+  display: flex;
+  gap: var(--space-6);
+  justify-content: center;
+  margin-block-start: auto;
+  padding-block-start: var(--space-8);
+  font-size: var(--font-size-small);
+}
+
+@media (width >= 64rem) {
+  .cabecera { padding: var(--space-4) var(--space-8); }
+  .principal { justify-content: center; padding: 0 var(--space-8) var(--space-4); }
+  .escenario { --gato: 8.5rem; }
+  .tarjeta { padding-inline: var(--space-8); padding-block-end: var(--space-6); }
+  .lema { margin-block-start: var(--space-4); }
+  .pie { margin-block-start: var(--space-4); padding-block-start: 0; }
+}
+
+/* ---------- Las vistas ---------- */
+.vista {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+.vista[hidden] { display: none; }
+.vista > h1,
+.vista > .suave,
+.listo__marca { text-align: center; }
+.vista > h1 + .suave { margin-block-start: calc(var(--space-2) - var(--space-4)); }
+
+.pila {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  margin-block-start: var(--space-2);
+}
+.pila--chica { gap: var(--space-2); }
+.pila--sola { margin-block-start: 0; }
+
+.otra {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  column-gap: var(--space-1);
+  color: var(--muted-foreground);
+}
+.otra .enlace,
+.pie .enlace {
+  display: inline-flex;
+  align-items: center;
+  min-block-size: var(--size-control);
+}
+[data-codigo-texto] { overflow-wrap: anywhere; }
+
+.nota {
+  font-size: var(--font-size-small);
+  line-height: var(--leading-small);
+  color: var(--muted-foreground);
+  text-align: center;
+}
+.nota:empty { display: none; }
+
+.separador {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  color: var(--muted-foreground);
+  font-size: var(--font-size-small);
+}
+.separador::before,
+.separador::after {
+  content: "";
+  flex: 1;
+  border-block-start: var(--line-width) solid color-mix(in srgb, var(--foreground) 14%, transparent);
+}
+
+/* Los tres pasos para tener acceso: un número en un círculo de luz y la frase al lado. */
+.pasos {
+  display: grid;
+  gap: var(--space-3);
+  margin: 0;
+  padding: var(--space-4);
+  list-style: none;
+  border-radius: var(--radius-scale-16);
+  background: color-mix(in srgb, var(--foreground) 5%, transparent);
+}
+.pasos li {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-3);
+}
+.pasos__numero {
+  flex: none;
+  display: grid;
+  place-items: center;
+  inline-size: var(--size-icon-xl);
+  block-size: var(--size-icon-xl);
+  border-radius: var(--radius-pill);
+  border: var(--line-width) solid color-mix(in srgb, var(--palette-sky) 55%, transparent);
+  background: color-mix(in srgb, var(--palette-sky) 14%, transparent);
+  color: var(--foreground);
+  font-size: var(--font-size-small);
+  font-weight: var(--font-weight-medium);
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---------- Botones: redondos, un solo ámbar por vista ---------- */
+.boton {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-button-gap);
+  inline-size: 100%;
+  min-block-size: var(--size-amount-field);
+  padding: 0 var(--space-button-x);
+  border: var(--line-width) solid transparent;
+  border-radius: var(--radius-pill);
+  font: inherit;
+  font-weight: var(--font-weight-medium);
+  text-decoration: none;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  transition:
+    translate var(--duration-press) var(--ease-ui),
+    scale var(--duration-press) var(--ease-ui),
+    background-color var(--duration-hover-out) var(--ease-ui);
+}
+.boton:focus-visible {
+  outline: var(--focus-ring-width) solid var(--ring);
+  outline-offset: var(--focus-ring-offset);
+}
+.boton:disabled,
+.boton[aria-disabled="true"] {
+  opacity: var(--opacity-disabled);
+  cursor: not-allowed;
+}
+
+/* El ámbar, con una luz arriba y su filete tostado hacia adentro (una línea, no una sombra). */
+.boton--principal {
+  background: linear-gradient(180deg, color-mix(in srgb, var(--primary) 70%, var(--palette-amber-light)), var(--primary));
+  color: var(--primary-foreground);
+  box-shadow: inset 0 calc(-1 * var(--line-primary-edge)) 0 color-mix(in srgb, var(--primary-edge) 55%, transparent);
+}
+
+/* El secundario es de vidrio: el color de la tinta, muy suave, y un borde fino. */
+.boton--secundario {
+  background: color-mix(in srgb, var(--foreground) 7%, transparent);
+  border-color: color-mix(in srgb, var(--foreground) 18%, transparent);
+  color: var(--foreground);
+}
+.boton--secundario:not(:disabled):hover {
+  background: color-mix(in srgb, var(--foreground) 11%, transparent);
+  transition-duration: var(--duration-hover-in);
+}
+
+/* El botón de Google: el blanco, el borde, el texto y el logo vienen de las reglas de marca de Google
+   para entrar con su cuenta (developers.google.com/identity/branding-guidelines), no de la paleta de
+   Coddvisor. Es la única excepción a «ningún color escrito a mano» (CLAUDE.md, cambio del
+   11-dic-2026); en la función pasan a los tokens del BotonDeGoogle. Va blanco de noche y de día: así
+   se ve primero, y nunca en ámbar. */
+.boton--google {
+  --google-fondo: #FFFFFF;
+  --google-borde: #747775;
+  --google-texto: #1F1F1F;
+  gap: var(--space-3);
+  background: var(--google-fondo);
+  border-color: var(--google-borde);
+  color: var(--google-texto);
+}
+.boton--google:not(:disabled):hover {
+  background: color-mix(in srgb, var(--google-fondo) 94%, var(--google-texto));
+  transition-duration: var(--duration-hover-in);
+}
+.logo-google { stroke: none; }
+
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  :root:not(.menos-movimiento) .boton:not(:disabled):hover {
+    translate: 0 var(--motion-hover-lift);
+    transition-duration: var(--duration-hover-in);
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  :root:not(.menos-movimiento) .boton:not(:disabled):active {
+    translate: 0 var(--motion-press-offset);
+    scale: var(--motion-press-scale);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .boton--principal:not(:disabled):active { background: var(--primary-pressed); }
+}
+.menos-movimiento .boton--principal:not(:disabled):active { background: var(--primary-pressed); }
+
+/* Ocupado: el reloj de arena reemplaza al ícono y no se puede presionar dos veces. */
+.icono--espera { display: none; }
+[aria-busy="true"] { cursor: progress; }
+[aria-busy="true"] .icono:not(.icono--espera) { display: none; }
+[aria-busy="true"] .icono--espera { display: inline-block; }
+
+/* ---------- Enlaces ---------- */
+.enlace,
+.volver,
+.campo__mostrar span {
+  text-decoration-line: underline;
+  text-decoration-thickness: var(--line-width);
+  text-underline-offset: 0.22em;
+  text-decoration-color: color-mix(in srgb, currentColor 40%, transparent);
+  transition: text-decoration-color var(--duration-hover-out) var(--ease-ui);
+}
+.enlace { color: var(--link); border-radius: var(--focus-ring-radius); }
+.enlace:hover,
+.volver:hover,
+.campo__mostrar:hover span {
+  text-decoration-color: currentColor;
+  transition-duration: var(--duration-hover-in);
+}
+.enlace:focus-visible,
+.volver:focus-visible,
+.campo__mostrar:focus-visible {
+  outline: var(--focus-ring-width) solid var(--ring);
+  outline-offset: var(--focus-ring-offset);
+}
+.enlace--chico {
+  font-size: var(--font-size-small);
+  display: inline-flex;
+  align-items: center;
+  min-block-size: var(--size-touch-min);
+}
+.enlace--suave { color: var(--muted-foreground); }
+.enlace--boton {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  inline-size: 100%;
+  min-block-size: var(--size-control);
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  cursor: pointer;
+}
+.pila--chica > .enlace {
+  align-self: center;
+  display: inline-flex;
+  align-items: center;
+  min-block-size: var(--size-control);
+}
+
+.volver {
+  align-self: flex-start;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-block-size: var(--size-control);
+  margin-block: calc(-1 * var(--space-3)) calc(-1 * var(--space-2));
+  color: var(--link);
+  font-weight: var(--font-weight-medium);
+  border-radius: var(--focus-ring-radius);
+}
+
+/* ---------- Campos: altos, redondeados, hundidos en la tarjeta ---------- */
+.campo {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-field-label);
+}
+.campo label {
+  font-size: var(--font-size-small);
+  font-weight: var(--font-weight-medium);
+  line-height: var(--leading-label);
+}
+.campo__fila {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4);
+}
+.campo input:not([type="checkbox"]) {
+  inline-size: 100%;
+  min-block-size: var(--size-amount-field);
+  padding: 0 var(--space-4);
+  border: var(--line-width) solid var(--border-control);
+  border-radius: var(--radius-scale-16);
+  background: var(--background);
+  color: var(--foreground);
+  font: inherit;
+  font-size: var(--font-size-body);
+  transition: border-color var(--duration-hover-out) var(--ease-ui);
+}
+.campo input:focus-visible {
+  outline: var(--focus-ring-width) solid var(--ring);
+  outline-offset: var(--focus-ring-offset);
+  border-color: var(--ring);
+}
+.campo input[aria-invalid="true"] { border-color: var(--error); }
+
+.campo__caja { position: relative; }
+.campo__caja input { padding-inline-end: calc(var(--space-24) + var(--space-2)); }
+
+.campo__mostrar {
+  position: absolute;
+  inset-block: 0;
+  inset-inline-end: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  padding: 0 var(--space-4);
+  border: 0;
+  border-radius: 0 var(--radius-scale-16) var(--radius-scale-16) 0;
+  background: transparent;
+  color: var(--link);
+  font: inherit;
+  font-size: var(--font-size-small);
+  font-weight: var(--font-weight-medium);
+  cursor: pointer;
+}
+.campo__mostrar .icono--tapar,
+.campo__mostrar[aria-pressed="true"] .icono--ver { display: none; }
+.campo__mostrar[aria-pressed="true"] .icono--tapar { display: inline-block; }
+
+.campo__ayuda,
+.campo__nota,
+.campo__error {
+  font-size: var(--font-size-small);
+  line-height: var(--leading-small);
+}
+.campo__ayuda { color: var(--muted-foreground); }
+.campo__nota,
+.campo__error {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-2);
+}
+.campo__nota { color: var(--muted-foreground); }
+.campo__nota[data-mayusculas] { color: var(--warning); }
+.campo__error { color: var(--error); }
+.campo__nota[hidden],
+.campo__error[hidden] { display: none; }
+.campo__nota .icono,
+.campo__error .icono {
+  inline-size: var(--size-icon-sm);
+  block-size: var(--size-icon-sm);
+  margin-block-start: 0.15em;
+}
+
+.campo input.campo__codigo {
+  font-size: var(--font-size-figure);
+  font-weight: var(--font-weight-medium);
+  letter-spacing: 0.5em;
+  text-align: center;
+  padding-inline-start: calc(var(--space-4) + 0.5em);
+  font-variant-numeric: tabular-nums;
+}
+
+/* El largo de la clave nueva: primero el texto, después una barra que crece con transformación. */
+.largo {
+  block-size: var(--line-primary-edge);
+  border-radius: var(--radius-pill);
+  background: color-mix(in srgb, var(--foreground) 10%, transparent);
+  overflow: hidden;
+}
+.largo__barra {
+  display: block;
+  block-size: 100%;
+  background: var(--muted-foreground);
+  transform-origin: left center;
+  scale: var(--avance, 0) 1;
+  transition: background-color var(--duration-slide) var(--ease-ui);
+  @media (prefers-reduced-motion: no-preference) {
+    transition: scale var(--duration-slide) var(--ease-ui), background-color var(--duration-slide) var(--ease-ui);
+  }
+}
+.menos-movimiento .largo__barra { transition: background-color var(--duration-slide) var(--ease-ui); }
+.largo[data-alcanza] .largo__barra { background: var(--success); }
+.campo__nota--largo .icono--alcanza { display: none; }
+.campo__nota--largo[data-alcanza] { color: var(--success); }
+.campo__nota--largo[data-alcanza] .icono--alcanza { display: inline-block; }
+
+/* ---------- Avisos: entran con 200 ms y 4 px, como un panel ---------- */
+.aviso {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-scale-16);
+  transition:
+    opacity var(--duration-panel-open) var(--ease-ui),
+    translate var(--duration-panel-open) var(--ease-ui),
+    display var(--duration-panel-open) allow-discrete;
+  @starting-style {
+    opacity: 0;
+    translate: 0 calc(-1 * var(--motion-panel-drop));
+  }
+  @media (prefers-reduced-motion: reduce) {
+    @starting-style { translate: 0 0; }
+  }
+}
+.aviso[hidden] { display: none; }
+.aviso:focus { outline: none; }
+.aviso:focus-visible {
+  outline: var(--focus-ring-width) solid var(--ring);
+  outline-offset: var(--focus-ring-offset);
+}
+.aviso .icono { margin-block-start: 0.15em; }
+.aviso--error { background: var(--error-surface); color: var(--error); }
+.aviso--fijo { background: var(--warning-surface); color: var(--warning); margin-block-end: var(--space-6); }
+
+/* ---------- Ya entró ---------- */
+.listo__marca { color: var(--success); display: flex; justify-content: center; }
+.listo__marca .icono { inline-size: var(--size-icon-xl); block-size: var(--size-icon-xl); }
+
+/* ---------- El cambio de paso: la columna se funde y se corre 8 px en la dirección del paso ---------- */
+/* La página no entra en la transición: solo la columna se funde. Lo demás, el gato y el cielo
+   incluidos, sigue vivo debajo. */
+:root { view-transition-name: none; }
+/* La caja de la columna no viaja ni cambia de tamaño: el paso nuevo aparece en su lugar. */
+::view-transition-group(columna) { animation: none; }
+::view-transition-old(columna) {
+  animation: vista-sale var(--duration-panel-close) var(--ease-ui) both;
+}
+::view-transition-new(columna) {
+  animation: vista-entra var(--duration-panel-open) var(--ease-ui) both;
+}
+@keyframes vista-sale {
+  to { opacity: 0; translate: calc(var(--paso, 1) * -1 * var(--space-2)) 0; }
+}
+@keyframes vista-entra {
+  from { opacity: 0; translate: calc(var(--paso, 1) * var(--space-2)) 0; }
+}
+:root[data-direccion="atras"] { --paso: -1; }
+/* Con «reducir movimiento», la columna solo se funde: no se corre. */
+@media (prefers-reduced-motion: reduce) {
+  :root, :root[data-direccion="atras"] { --paso: 0; }
+}
+:root.menos-movimiento, :root.menos-movimiento[data-direccion="atras"] { --paso: 0; }
+
+/* ---------- La escena del gato ----------
+   Cifras propias de la ilustración: el tamaño del gato (--gato, arriba), cuánto asoma sobre la
+   tarjeta, su halo, y sus dos tiempos lentos: aparece en 480 ms y flota en un vaivén de 3 s. En la
+   función pasan a tokens de la escena (sección 10.8 de la brújula: medidas aparte, que nunca pintan
+   un botón). */
+.escena {
+  position: relative;
+  z-index: 1;
+  inline-size: var(--gato);
+  aspect-ratio: 1;
+  margin-block-end: calc(var(--gato) * -0.34);
+  display: grid;
+  place-items: center;
+}
+.escena::before {
+  content: "";
+  position: absolute;
+  inset: -35%;
+  border-radius: var(--radius-pill);
+  background: radial-gradient(closest-side, color-mix(in srgb, var(--palette-sky) 30%, transparent), transparent 70%);
+}
+:root[data-tema="claro"] .escena::before {
+  background: radial-gradient(closest-side, color-mix(in srgb, var(--palette-amber-light) 70%, transparent), transparent 70%);
+}
+.escena__quieto,
+.gato {
+  position: relative;
+  inline-size: 100%;
+  block-size: 100%;
+}
+.gato { overflow: visible; }
+
+.gato__tono-1 { stop-color: color-mix(in srgb, var(--palette-amber) 55%, var(--palette-amber-light)); }
+.gato__tono-2 { stop-color: var(--palette-amber); }
+.gato__tono-3 { stop-color: color-mix(in srgb, var(--palette-amber-deep) 70%, var(--palette-amber-toasted)); }
+.gato__brillo-1 { stop-color: var(--palette-white); stop-opacity: 0.5; }
+.gato__brillo-2 { stop-color: var(--palette-white); stop-opacity: 0; }
+.gato__cuenca-1 { stop-color: var(--palette-night-800); }
+.gato__cuenca-2 { stop-color: var(--palette-night-950); }
+.gato__pupila-1 { stop-color: var(--palette-amber-light); }
+.gato__pupila-2 { stop-color: var(--palette-amber); }
+/* El trazo redondea las puntas, como en el isotipo; con el mismo degradado, dibuja un borde de luz. */
+.gato__cara { fill: url(#escena-cara); stroke: url(#escena-cara); stroke-width: 4.2; stroke-linejoin: round; }
+.gato__reflejo { fill: url(#escena-brillo); }
+.gato__cuenca { fill: url(#escena-cuenca); }
+.gato__pupila { fill: url(#escena-pupila); }
+.gato__chispa { fill: var(--palette-white); }
+.gato__parpado { fill: color-mix(in srgb, var(--palette-amber) 85%, var(--palette-amber-light)); }
+.gato__linea {
+  fill: none;
+  stroke: var(--palette-cobalt);
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  opacity: 0;
+}
+
+.gato__cuerpo { transform-box: fill-box; transform-origin: 50% 100%; }
+.gato__cabeza { transform-box: fill-box; transform-origin: 50% 100%; }
+.gato__mirada { translate: var(--mira-x, 0) var(--mira-y, 0); }
+.gato__parpado { transform-box: fill-box; transform-origin: 50% 0; scale: 1 0; }
+
+/* Lo que se mueve solo cuando la persona no pidió «reducir movimiento». */
+@media (prefers-reduced-motion: no-preference) {
+  .gato:not(.gato--quieto) {
+    .gato__mirada { transition: translate var(--duration-slide) var(--ease-ui); }
+    .gato__parpado { transition: scale var(--duration-panel-close) var(--ease-ui); }
+    .gato__cabeza { transition: rotate var(--duration-panel-open) var(--ease-ui); }
+    .gato__linea { transition: opacity var(--duration-panel-close) var(--ease-ui); }
+  }
+  .gato--entra { animation: gato-entra 480ms var(--ease-ui) both; }
+  .gato--flota .gato__cuerpo { animation: gato-flota 3s ease-in-out infinite alternate; }
+  .gato--parpadea .gato__parpado { animation: gato-parpadeo 180ms var(--ease-ui); }
+}
+@keyframes gato-entra {
+  from { opacity: 0; translate: 0 12%; scale: 0.92; }
+}
+@keyframes gato-flota {
+  to { translate: 0 -4%; }
+}
+@keyframes gato-parpadeo {
+  50% { scale: 1 1; }
+}
+
+/* Los ánimos del gato. Con «reducir movimiento» también cambian, pero de una vez: de forma, no de lugar. */
+.gato[data-animo="tapa"] .gato__parpado { scale: 1 1; }
+.gato[data-animo="tapa"] .gato__linea--cerrado { opacity: 1; }
+.gato[data-animo="espia"] .gato__parpado--izq { scale: 1 1; }
+.gato[data-animo="espia"] .gato__parpado--der { scale: 1 0.45; }
+.gato[data-animo="espia"] .gato__linea--izq { opacity: 1; }
+.gato[data-animo="duda"] .gato__cabeza { rotate: -7deg; }
+.gato[data-animo="contento"] .gato__parpado { scale: 1 1; }
+.gato[data-animo="contento"] .gato__linea--contento { opacity: 1; }
+.gato--quieto .gato__mirada { translate: none; }
+
+/* ---------- El panel de la maqueta (no es parte del diseño) ---------- */
+.maqueta {
+  position: fixed;
+  inset-inline-end: var(--space-4);
+  inset-block-end: var(--space-4);
+  z-index: 3;
+  max-inline-size: calc(100vw - var(--space-8));
+  background: var(--card);
+  color: var(--foreground);
+  border: var(--line-width) solid var(--border-strong);
+  border-radius: var(--radius-scale-16);
+  font-size: var(--font-size-small);
+}
+.maqueta summary {
+  min-block-size: var(--size-control-sm);
+  display: flex;
+  align-items: center;
+  padding: 0 var(--space-4);
+  cursor: pointer;
+  font-weight: var(--font-weight-medium);
+}
+.maqueta__cuerpo {
+  display: grid;
+  gap: var(--space-3);
+  padding: 0 var(--space-4) var(--space-4);
+}
+.maqueta label { display: grid; gap: var(--space-1); }
+.maqueta select { font: inherit; min-block-size: var(--size-control-sm); }
+.maqueta .maqueta__casilla { display: flex; align-items: center; gap: var(--space-2); }
