@@ -4,6 +4,9 @@ Las hojas de trabajo para dibujar los íconos, los personajes y las
 ilustraciones de la app. Son la etapa 1 de la ruta de diseño: se abren en
 Figma y se dibuja encima.
 
+**Quien sigue este trabajo empieza por `RELEVO.md`:** dice cómo está cada pieza,
+qué falta decidir y qué ya se descartó.
+
 | Hoja | Para qué |
 |---|---|
 | `01-marca.svg` | Los colores, las letras, los radios y los tiempos de movimiento que ya existen. Todo lo nuevo sale de aquí |
@@ -15,6 +18,8 @@ Figma y se dibuja encima.
 | `07-grilla-de-accesos.svg` | La grilla de los accesos del inicio: el cuadrado de 48, el dibujo al 56 %, un ejemplo encima y los 20 sobre la franja, en claro y en oscuro |
 | `iconos/` | El juego de íconos, un SVG por ícono, con su fuente (`fuente.mjs`) y los tonos de los accesos (`paleta.json`) |
 | `iconos.md` | Las reglas de las dos familias de íconos: la barra y los accesos |
+| `gato/` | Los bocetos del gato ilustrado: tres caminos con seis expresiones, para elegir y calcar |
+| `icono-app/` | La propuesta del ícono de la app, para iPhone y Android, con su fuente, sus tonos y lo que dijeron diez personas |
 
 ## Cómo se llevan a Figma
 
