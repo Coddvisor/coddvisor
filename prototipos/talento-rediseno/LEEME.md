@@ -13,8 +13,10 @@ La cabecera lleva la firma de Talento que eligió la fundadora el 7-dic-2026,
 entre tres propuestas: el logotipo entero, una línea fina y «Talento» con la
 letra del sitio, en el color del texto. Antes, «talento» iba dibujado en ámbar
 al lado del logo; competía con el gato y con el botón principal, y en celular
-el navegador aplastaba el logo para que entrara. En celular van el gato y
-«Talento», a pedido de la fundadora el mismo día.
+el navegador aplastaba el logo para que entrara. En celular van el gato y el
+nombre entero en texto, «Coddvisor Talento» (RF-TAL-19): desde el 11-dic-2026,
+antes decía solo «Talento». Encima de la cabecera va la línea de servicio
+privado, que se va al bajar.
 
 En la portada, las palabras resaltadas del título, la luz de fondo y la sombra
 de la tarjeta que flota van en celeste, aprobado por la fundadora el 7-dic-2026.
@@ -26,6 +28,14 @@ próximo que cambie en Talento sigue este diseño, que une la estética del siti
 con lo que se conservó de producción. Una pantalla nueva o un cambio en
 `prototipos/talento/` se mira primero aquí. Si algo se resuelve distinto en
 producción, se cambia también aquí, para que no haya dos diseños de Talento.
+
+**Las medidas son las del sistema de diseño** desde el 11-dic-2026 (EX-08,
+EX-17, EX-18 y EX-26, la ronda R12): todo lo que se toca mide 48 px, los títulos
+van en 48, 30, 24 y 20, las tarjetas no llevan sombra, los enlaces van
+subrayados y siempre hay una pestaña marcada. Lo que se mueve responde a un
+toque: la portada no se anima sola. Lo revisa
+`sistema/herramientas/maqueta-y-requerimientos.test.mjs`, que abre cada
+pantalla y la compara con lo que pide cada requerimiento.
 
 **No es el sistema ni se publica.** Vive aparte de `prototipos/talento/`, que es
 lo que se despliega en `talento.coddvisor.com`, para no tocarlo. Los negocios,
@@ -78,7 +88,7 @@ código de la app de códigos, como en producción. Después, según el rol:
 ## Lo que viene de producción
 
 Lo que la fundadora pidió conservar de `prototipos/talento/` está aquí con la
-estética del sitio: la luz y la tarjeta flotante de la portada (solo en
+estética del sitio: la luz y la tarjeta de la portada (solo en
 computadora), sus documentos y su CV, «Su local» con la zona del mapa (ahora
 una vez por sede), la tarjeta de Coddvisor ERP y los planes con su
 calculadora. La zona del mapa, la revisión cuando un local con avisos

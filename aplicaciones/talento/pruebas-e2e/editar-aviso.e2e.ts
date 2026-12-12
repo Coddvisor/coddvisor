@@ -9,7 +9,7 @@
 // Las ayudas (entrar con el Google falso, pedir a la API) son las de
 // reportar.e2e.ts.
 import AxeBuilder from "@axe-core/playwright";
-import { RUC_DE_PRUEBA } from "@coddvisor/pais-pe";
+import { rucDePrueba } from "@coddvisor/pais-pe";
 import { texto } from "@coddvisor/textos";
 import { expect, type Page, test } from "@playwright/test";
 import { ORIGEN, PERSONAS } from "./personas.ts";
@@ -47,7 +47,7 @@ async function entrarComo(page: Page, correo: string, nombre: string) {
 /** Abre su negocio con el RUC activo de prueba y vuelve a su cuenta. */
 async function abrirNegocio(page: Page, razonSocial: string) {
   await page.getByRole("link", { name: texto("talento.cuenta.abrir_negocio") }).click();
-  await page.getByLabel(texto("talento.abrir.ruc")).fill(RUC_DE_PRUEBA.activo);
+  await page.getByLabel(texto("talento.abrir.ruc")).fill(rucDePrueba());
   await page.getByLabel(texto("talento.abrir.razon_social")).fill(razonSocial);
   await page.getByLabel(texto("talento.abrir.direccion")).fill("Calle de Prueba 123");
   await page.getByLabel(texto("talento.abrir.distrito")).fill("San Juan de Lurigancho");

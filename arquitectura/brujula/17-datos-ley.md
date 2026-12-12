@@ -231,9 +231,9 @@ Aquí hay un choque entre dos reglas que hay que resolver a la vista.
 
 **Lo que falta** [ABIERTO: `aviso-de-privacidad-del-sistema.md`, «Lo que el código todavía no hace»]:
 
-1. Proponer, en su propia solicitud, la excepción a la regla 4 para los datos personales que cumplieron su fin.
-2. Una puerta para cerrar una cuenta a pedido, que vacíe el correo y el nombre, como ya hace `comunidad.olvidar_perfil`.
-3. Borrar las huellas vencidas de los cupos de intentos.
+1. Proponer, en su propia solicitud, la excepción a la regla 4 para los datos personales que cumplieron su fin. [PROPUESTA: `borrar-las-cuentas-de-la-entrada-vieja.md`, 11-dic-2026: olvidar es vaciar, con dos excepciones]
+2. Una puerta para cerrar una cuenta a pedido, que vacíe el correo y el nombre, como ya hace `comunidad.olvidar_perfil`. [ABIERTO: ya no en `sistema/`, cuyas cuentas se olvidan todas; la trae la entrada nueva del monorepo]
+3. Borrar las huellas vencidas de los cupos de intentos. [PROPUESTA: la misma solicitud las borra con una migración de olvido]
 
 ### 17.10 Las preguntas que van al abogado
 
