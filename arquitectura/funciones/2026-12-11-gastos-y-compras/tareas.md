@@ -26,8 +26,8 @@ la prueba que falla.
   Hecho cuando: se aceptan «35», «35.50», «S/ 35.50», «35,50» y «1,234.50», y se rechazan «35.505», «0» y «abc». (hecha por FE, 2026-12-12)
 - [x] T9 Los contratos de Gastos y compras, con el importe como texto. Cumple: RF-CAJ-08, RF-CAJ-10, RNF-INT-03.
   Hecho cuando: Zod rechaza un pago sin monto, sin categoría, con el importe como número o sin op_id. (hecha por FE, 2026-12-12)
-- [ ] T10 Las reglas puras del formulario y del período: los errores en su orden y con sus textos, la categoría que se quita al cambiar de pestaña, «Otros» con lo especificado, el medio de fábrica y los cinco períodos. Cumple: RF-CAJ-08, EX-13.
-  Hecho cuando: pasan «un error a la vez, en orden», «la fecha de pago no puede ser posterior a hoy», «cambiar de pestaña quita la categoría del otro tipo y conserva el monto», «el medio de fábrica cae en la caja» y los cinco períodos, con el primer día de la semana como dato.
+- [x] T10 Las reglas puras del formulario y del período: los errores en su orden y con sus textos, la categoría que se quita al cambiar de pestaña, «Otros» con lo especificado, el medio de fábrica y los cinco períodos. Cumple: RF-CAJ-08, EX-13.
+  Hecho cuando: pasan «un error a la vez, en orden», «la fecha de pago no puede ser posterior a hoy», «cambiar de pestaña quita la categoría del otro tipo y conserva el monto», «el medio de fábrica cae en la caja» y los cinco períodos, con el primer día de la semana como dato. (hecha por FE, 2026-12-12)
 - [ ] T11 Las pruebas del esquema de tesorería, que fallan: «un pago no se edita ni se borra», «una anulación por pago», «S/ 35.555 se rechaza», «ningún libro con `[personal]`» y «otro negocio no lo ve». Necesita: T4, T7. Cumple: RF-CAJ-08, RNF-PRI-01, RNF-INT-03.
   Hecho cuando: las cinco fallan por lo que falta.
 - [ ] T12 La migración de los pagos: `operacion`, `nota`, las categorías, el libro `pago`, el libro `anulacion_de_pago`, y sus índices; los seis permisos van como filas en una migración de identidad. Necesita: T11. Cumple: RF-CAJ-08, RF-CAJ-10, RF-NEG-05.

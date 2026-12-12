@@ -9,3 +9,19 @@ export {
   revisarMover,
   revisarNombre,
 } from "./medio.ts";
+export type {
+  CampoDelPago,
+  ErrorDelPago,
+  Formulario,
+  Periodo,
+  PeriodoPedido,
+  Rango,
+  TipoDePago,
+} from "./pago.ts";
+export {
+  cambiarTipo,
+  medioDeFabrica,
+  rangoDelPeriodo,
+  revisarFormulario,
+  revisarOtros,
+} from "./pago.ts";
