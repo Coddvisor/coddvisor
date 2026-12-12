@@ -20,7 +20,7 @@ export interface Equipo {
   sesion: string;
 }
 
-/** La llave del portero y un país de prueba, XA, con su moneda, su mínimo y su edad para postular. */
+/** La llave del portero y un país de prueba, XA, con su moneda, su mínimo, su edad para postular y su zona horaria. */
 export async function sembrarTalento(db: PGlite): Promise<void> {
   await db.query("select portero.poner_llave($1)", [resumen(LLAVE)]);
   await db.exec(`
@@ -28,7 +28,8 @@ export async function sembrarTalento(db: PGlite): Promise<void> {
     insert into nucleo.parametro_legal (pais_codigo, clave, vigente_desde, tipo, valor, moneda_codigo, norma_fuente) values
       ('XA', 'laboral.sueldo_minimo.mensual', '2000-01-01', 'importe', '1000', 'XAA', 'norma de prueba'),
       ('XA', 'laboral.sueldo_minimo.por_unidad.mes', '2000-01-01', 'fraccion', '1/1', null, 'norma de prueba'),
-      ('XA', 'laboral.edad_minima_para_postular', '2000-01-01', 'entero', '18', null, 'norma de prueba')
+      ('XA', 'laboral.edad_minima_para_postular', '2000-01-01', 'entero', '18', null, 'norma de prueba'),
+      ('XA', 'pais.zona_horaria', '2000-01-01', 'texto', 'America/Lima', null, 'zona de prueba')
       on conflict do nothing;
   `);
 }

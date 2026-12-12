@@ -66,41 +66,41 @@ ordena o cambia lo que hace, nunca los dos.
 
 ## Solicitud 2: el contador y las cifras
 
-- [ ] T10 Las pruebas del contador, que fallan, en
+- [x] T10 Las pruebas del contador, que fallan, en
   `paquetes/base/pruebas/contador.test.ts`: tres visitas a la lista de avisos
   dan tres en esa hora y esa página, sin datos de nadie; dos visitas a dos
   avisos de dos negocios dan «Un aviso» con 2 y ningún nombre; un día sin
   visitas da cero; un navegador de la lista de robots no se cuenta. Necesita:
   T9. Cumple: RF-TAL-24. Hecho cuando: fallan porque no hay contador, y el
-  resto pasa.
-- [ ] T11 La zona horaria como dato del país: `pais.zona_horaria` en
+  resto pasa. (hecha por FE, 2026-12-11)
+- [x] T11 La zona horaria como dato del país: `pais.zona_horaria` en
   `nucleo.parametro_legal`, de tipo texto, sembrada para el Perú en
   `paquetes/paises/pe/semillas.ts`. Necesita: T10. Cumple: RF-TAL-24. Hecho
-  cuando: su prueba lee `America/Lima` para el Perú con la fecha de hoy.
-- [ ] T12 Los catálogos de `empleo`: `tipo_de_pagina`, `origen_de_visita` y
+  cuando: su prueba lee `America/Lima` para el Perú con la fecha de hoy. (hecha por FE, 2026-12-11)
+- [x] T12 Los catálogos de `empleo`: `tipo_de_pagina`, `origen_de_visita` y
   `patron_de_robot`, con fecha y sembrados. Necesita: T10. Cumple: RF-TAL-24.
-  Hecho cuando: la migración aplica y el revisor de la base los acepta.
-- [ ] T13 `control.visita_por_hora` en la lista de control de BD-16, a la
+  Hecho cuando: la migración aplica y el revisor de la base los acepta. (hecha por FE, 2026-12-11)
+- [x] T13 `control.visita_por_hora` en la lista de control de BD-16, a la
   vista, y `empleo.anotar_visita`, que suma en su fila en una transacción
   corta. Necesita: T11, T12. Cumple: RF-TAL-24. Hecho cuando: las pruebas de
-  T10 sobre contar pasan.
-- [ ] T14 Las pruebas de las cifras, que fallan: postulaciones y respondidas a
+  T10 sobre contar pasan. (hecha por FE, 2026-12-11)
+- [x] T14 Las pruebas de las cifras, que fallan: postulaciones y respondidas a
   tiempo por hora y por día en la zona del país, negocios verificados y
   avisos abiertos y pausados, sin un nombre. Necesita: T13. Cumple:
-  RF-TAL-24. Hecho cuando: fallan porque no hay cifras.
-- [ ] T15 `empleo.cifras_de_talento`, el índice sobre
+  RF-TAL-24. Hecho cuando: fallan porque no hay cifras. (hecha por FE, 2026-12-11)
+- [x] T15 `empleo.cifras_de_talento`, el índice sobre
   `empleo.postulacion (enviada_en)` y su lugar en `APERTURAS_SIN_NEGOCIO`, con
   su porqué. Necesita: T14. Cumple: RF-TAL-24. Hecho cuando: las pruebas de
-  T14 pasan y el revisor acepta la apertura nueva.
-- [ ] T16 La ruta `POST /api/talento/visitas`: solo el origen de la web real,
+  T14 pasan y el revisor acepta la apertura nueva. (hecha por FE, 2026-12-11)
+- [x] T16 La ruta `POST /api/talento/visitas`: solo el origen de la web real,
   que sale del entorno; los patrones de robot; un freno por dirección en la
   memoria, sin guardarla ni anotarla; responde 204 aunque no cuente. Primero
   sus pruebas. Necesita: T13. Cumple: RF-TAL-24. Hecho cuando: sus pruebas
-  pasan, también la de la base caída.
-- [ ] T17 La revisión de esta solicitud: `revisor-de-base` y
+  pasan, también la de la base caída. (hecha por FE, 2026-12-11)
+- [x] T17 La revisión de esta solicitud: `revisor-de-base` y
   `/revision-adversaria` (una ruta pública que escribe). Necesita: T15, T16.
   Cumple: RF-TAL-24. Hecho cuando: cada hallazgo que se reproduce tiene su
-  prueba y su arreglo.
+  prueba y su arreglo. (hecha por FE, 2026-12-11)
 
 ## Solicitud 3: las rutas del equipo
 

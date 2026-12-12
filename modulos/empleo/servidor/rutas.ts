@@ -23,6 +23,7 @@ import {
 import { Caso, Cola, Resolver, Resuelto } from "../contratos/equipo.ts";
 import type { ConsultasPorPais } from "../contratos/puertos.ts";
 import { ReportarAviso, ReporteRecibido } from "../contratos/reporte.ts";
+import { AnotarVisita } from "../contratos/visita.ts";
 import { ConId, crearContextos, cuerpo, fecha, json, problema, SIN_SESION } from "./comun.ts";
 import type { FrenoPorIp } from "./freno.ts";
 import { falloDeLaBase, NO_ENCONTRADO, respuesta } from "./problema.ts";
@@ -41,6 +42,14 @@ export interface DependenciasDeEmpleo {
   readonly frenoDeReportes: FrenoPorIp;
   /** El encabezado de confianza del que sale la IP de quien reporta (lo da el entorno). */
   readonly cabeceraDeLaIp: string;
+  /** El freno por IP de las visitas, con el tope que da el entorno. */
+  readonly frenoDeVisitas?: FrenoPorIp;
+  /**
+   * La web real cuyas visitas se cuentan (RF-TAL-24): su origen y el país
+   * donde opera Talento, los dos del entorno. Sin ellos, o sin freno, no se
+   * cuenta nada.
+   */
+  readonly visitas?: { readonly origen: string; readonly pais?: string | undefined };
 }
 
 const LIMITE_PUBLICO = 20;
@@ -86,6 +95,18 @@ const rutaReportar = createRoute({
     409: problema("El op_id se usó con otros datos"),
     429: problema("Demasiados reportes de esta cuenta o de esta conexión"),
     503: problema("La política de los reportes no tiene un valor vigente"),
+  },
+});
+const rutaVisitas = createRoute({
+  method: "post",
+  path: "/api/talento/visitas",
+  request: cuerpo(AnotarVisita),
+  responses: {
+    204: {
+      description:
+        "Recibida. No dice si se contó: un robot, una ráfaga o la base caída no se cuentan",
+    },
+    400: problema("Datos inválidos"),
   },
 });
 const rutaMisAvisos = createRoute({
@@ -476,6 +497,49 @@ export function rutasDeEmpleo(d: DependenciasDeEmpleo) {
     return c.json({ recibido: true as const }, 202, { "cache-control": "private, no-store" });
   });
 
+  // RF-TAL-24: contar una visita nunca frena ni rompe la página. Responde 204
+  // siempre: lo que no se cuenta (otro origen, un robot, una ráfaga, la base
+  // caída) se pierde en silencio.
+  app.openapi(rutaVisitas, async (c) => {
+    const { pagina, referente, marca } = c.req.valid("json");
+    const recibida = () =>
+      new Response(null, {
+        status: 204,
+        headers: { "cache-control": "private, no-store" },
+      }) as never;
+    const web = d.visitas;
+    const freno = d.frenoDeVisitas;
+    if (!web?.pais || !freno || c.req.header("origin") !== web.origen) return recibida();
+    const pais = web.pais;
+    // La IP solo se usa aquí, en memoria: nunca se guarda ni se anota.
+    if (!freno.permitir(c.req.header(d.cabeceraDeLaIp) ?? null)) return recibida();
+    const navegador = c.req.header("user-agent") ?? "";
+    try {
+      await d.base.enTransaccion(async (tx) => {
+        // Contar espera un candado a lo sumo 200 ms (decisión 1), también al
+        // leer el catálogo: si no, una migración que lo traba dejaría a la
+        // visita con la espera de toda transacción y sin conexión al resto.
+        await tx.consultar("select pg_catalog.set_config('lock_timeout', '200ms', true)");
+        const origenes = await tx.consultar<OrigenDeVisita>(
+          `select codigo, se_reconoce_por as forma, dominios, marca from empleo.origen_de_visita
+            where estado = 'activo' and vigente_desde <= now() and (vigente_hasta is null or now() < vigente_hasta)`,
+        );
+        const origen = origenDeLaVisita(origenes, referente ?? null, marca ?? null, web.origen);
+        if (!origen) return;
+        await tx.consultar("select empleo.anotar_visita($1, $2, $3, $4, $5)", [
+          pais,
+          pagina,
+          origen,
+          equipoDelNavegador(navegador),
+          navegador,
+        ]);
+      });
+    } catch {
+      // Una visita que no se pudo anotar se pierde (RF-TAL-24).
+    }
+    return recibida();
+  });
+
   app.openapi(rutaMisAvisos, async (c) => {
     const r = await conNegocio(c.req.raw.headers, (tx) =>
       tx.consultar<FilaDeAviso>(`${SELECT_AVISO} order by a.creado_en desc, a.id desc limit 200`),
@@ -717,3 +781,54 @@ export function rutasDeEmpleo(d: DependenciasDeEmpleo) {
 }
 
 type ResultadoDePublicarSituacion = z.infer<typeof ResultadoDePublicar>["situacion"];
+
+/** Un origen del catálogo, como lo lee la ruta de visitas. */
+interface OrigenDeVisita {
+  codigo: string;
+  forma: "marca" | "dominio" | "sin_enlace" | "el_resto";
+  dominios: string[];
+  marca: string | null;
+}
+
+/**
+ * De dónde llega una visita, con el catálogo (empleo.origen_de_visita): la
+ * marca del enlace primero; si no, el dominio de la página de donde viene (o
+ * el nombre de la app que el celular da como referente); sin una, o desde la
+ * misma web, el origen sin enlace; y cualquier otro dominio, el del resto.
+ */
+export function origenDeLaVisita(
+  origenes: readonly OrigenDeVisita[],
+  referente: string | null,
+  marca: string | null,
+  origenDeLaWeb: string,
+): string | undefined {
+  const de = (forma: OrigenDeVisita["forma"]) => origenes.find((o) => o.forma === forma)?.codigo;
+  if (marca) {
+    const conMarca = origenes.find((o) => o.forma === "marca" && o.marca === marca);
+    if (conMarca) return conMarca.codigo;
+  }
+  let dominio = "";
+  try {
+    dominio = referente ? new URL(referente).hostname.toLowerCase().replace(/^www\./, "") : "";
+  } catch {
+    dominio = "";
+  }
+  const web = new URL(origenDeLaWeb).hostname.toLowerCase().replace(/^www\./, "");
+  if (!dominio || dominio === web) return de("sin_enlace");
+  const porDominio = origenes.find(
+    (o) =>
+      o.forma === "dominio" && o.dominios.some((x) => dominio === x || dominio.endsWith(`.${x}`)),
+  );
+  return porDominio?.codigo ?? de("el_resto");
+}
+
+/**
+ * Desde qué equipo, por lo que dice el navegador: una tableta (iPad, o
+ * Android sin «Mobile»), un celular o una computadora. Es cómo se lee un
+ * navegador, no una regla del negocio: no varía por cliente ni por país.
+ */
+export function equipoDelNavegador(navegador: string): "celular" | "computadora" | "tableta" {
+  if (/ipad|tablet|kindle|silk|android(?!.*mobile)/i.test(navegador)) return "tableta";
+  if (/mobi|android|iphone|ipod|opera mini|kaios/i.test(navegador)) return "celular";
+  return "computadora";
+}
