@@ -1,4 +1,4 @@
-// EX-20: lo que pesa cada página. Abre cada página sin caché y suma el JavaScript que baja, sin comprimir:
+// RF-TAL-26 y EX-20: lo que pesa cada página. Abre cada página sin caché y suma el JavaScript que baja, sin comprimir:
 // el teléfono lee todos los bytes aunque la red lleve menos. El techo es el peso de main el 10-dic-2026 más
 // 60 KiB para las piezas de R12 (plan, decisión 13). Bajar a los 300 KiB de EX-20 es otra ronda: la que
 // saca Zod de la web, antes de abrir. Si una página pesa más, la prueba dice cuánto y de qué archivo.
@@ -39,7 +39,7 @@ async function jsDe(page: Page, ruta: string): Promise<{ total: number; archivos
 const dentroDelTecho = (total: number) => total <= TECHO;
 
 for (const ruta of PAGINAS) {
-  test(`EX-20: ${ruta} baja menos JavaScript que el techo (${(TECHO / 1024).toFixed(0)} KiB sin comprimir)`, async ({
+  test(`RF-TAL-26 y EX-20: ${ruta} baja menos JavaScript que el techo (${(TECHO / 1024).toFixed(0)} KiB sin comprimir)`, async ({
     browser,
   }) => {
     // Un contexto nuevo: sin caché, como la primera visita.
@@ -55,7 +55,7 @@ for (const ruta of PAGINAS) {
   });
 }
 
-test("EX-20: 70 KiB de JavaScript de más pasan el techo, así que la prueba frena el peso", async ({
+test("RF-TAL-26 y EX-20: 70 KiB de JavaScript de más pasan el techo, así que la prueba frena el peso", async ({
   browser,
 }) => {
   const contexto = await browser.newContext();

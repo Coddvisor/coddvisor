@@ -110,11 +110,11 @@ Al unirse, publica el prototipo en talento.coddvisor.com.
   fallar. (hecha por FE, 2026-12-10)
 - [x] T19 `pruebas-e2e/peso.e2e.ts` suma, sin comprimir, el JavaScript que
   baja cada página sin caché, y fija el techo en el peso de `main` más 60
-  KiB. Cumple: EX-20. Hecho cuando: pasa, el techo queda escrito con la
+  KiB. Cumple: RF-TAL-26, EX-20. Hecho cuando: pasa, el techo queda escrito con la
   fecha de su medición, y 70 KiB más lo hacen fallar. (hecha por FE, 2026-12-10)
 - [x] T20 `pruebas-e2e/escenario.ts`: un negocio, un aviso con el puesto de
   120 caracteres y varias opciones, una postulación en cada situación, una
-  entrevista aceptada y una conversación. Cumple: EX-08. Hecho cuando: el
+  entrevista aceptada y una conversación. Cumple: RF-TAL-12, EX-08. Hecho cuando: el
   escenario se siembra en el servidor de prueba y una prueba lo comprueba. (hecha por FE, 2026-12-10)
 - [x] T21 `aplicaciones/talento/herramientas/comparar.ts`, que se corre con
   `pnpm --dir aplicaciones/talento comparar <carpeta> [pantallas]`. Saca

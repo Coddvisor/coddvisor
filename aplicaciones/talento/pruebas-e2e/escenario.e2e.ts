@@ -4,7 +4,7 @@
 import { expect, test } from "@playwright/test";
 import { api, entrarComo, otraPagina, PUESTO_LARGO, sembrarEscenario } from "./escenario.ts";
 
-test("EX-08: el escenario deja el aviso largo, una postulación en cada situación, la entrevista aceptada y la conversación", async ({
+test("RF-TAL-12 y EX-08: el escenario deja el aviso largo, una postulación en cada situación, la entrevista aceptada y la conversación", async ({
   browser,
   page,
 }) => {
