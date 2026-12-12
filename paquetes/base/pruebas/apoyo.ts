@@ -18,8 +18,8 @@ export const MIGRADOR = "prueba_migrador";
 
 /**
  * El único lugar que crea una base de prueba en PGlite, vacía o desde una
- * copia guardada. Carga las extensiones que la base real ya trae (btree_gist,
- * en Supabase), para que ninguna prueba arme su base de otra forma.
+ * copia guardada. Carga las extensiones que la base real tiene disponibles
+ * (btree_gist, en Supabase), para que ninguna prueba arme su base de otra forma.
  */
 export async function baseVacia(copia?: Blob): Promise<PGlite> {
   return PGlite.create({ extensions: { btree_gist }, ...(copia ? { loadDataDir: copia } : {}) });

@@ -24,6 +24,7 @@ export const entornoDePrueba = (base = "postgres://no-se-usa"): Entorno => ({
   BASE_DE_DATOS_URL: base,
   BASE_DE_DATOS_URL_AUTENTICACION: base,
   REPORTES_POR_IP_POR_HORA: 30,
+  VISITAS_POR_IP_POR_HORA: 300,
   CABECERA_DE_LA_IP: "cf-connecting-ip",
   BASE_DE_DATOS_CONEXIONES: 2,
   PUERTO: 8787,
@@ -41,10 +42,12 @@ export interface Servidor {
  * La app sobre PGlite con todas las migraciones, la llave del portero puesta y
  * el Perú sembrado. Las consultas del país y el reloj, si la prueba los pasa.
  */
-export async function servidorEnPGlite(
-  extra: Pick<DependenciasDelServidor, "consultas" | "ahora" | "frenoDeReportes"> = {},
-): Promise<Servidor & { pg: PGlite }> {
-  const entorno = entornoDePrueba();
+export async function servidorEnPGlite({
+  entorno = entornoDePrueba(),
+  ...extra
+}: Pick<DependenciasDelServidor, "consultas" | "ahora" | "frenoDeReportes" | "frenoDeVisitas"> & {
+  entorno?: Entorno;
+} = {}): Promise<Servidor & { pg: PGlite }> {
   const pg = await baseMigrada();
   await pg.query("select portero.poner_llave($1)", [resumen(entorno.PORTERO_LLAVE)]);
   await sembrarPeru((q, v) => pg.query(q, [...v]));

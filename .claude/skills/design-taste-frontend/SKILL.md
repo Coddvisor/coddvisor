@@ -186,6 +186,9 @@ con nombre, nunca un número suelto.
 - Una plataforma o un medio de pago se nombra solo para decir por dónde sale
   algo («Recordar por WhatsApp»), con un ícono genérico del juego. Nunca su
   logo ni un parecido: `CLAUDE.md` no deja usar logos de otras empresas.
+  La única excepción es el botón para entrar con la cuenta de un proveedor
+  (hoy, Google): lleva su logo oficial a color, en el fondo blanco o oscuro
+  que piden sus reglas de marca, nunca en ámbar (cambio del 11-dic-2026).
 - Un ícono nunca se mueve solo.
 
 ## El movimiento
@@ -233,9 +236,20 @@ una de ellas de ida y vuelta para lo que viaja. EX-17 lo cambió.)
 - animar ancho, alto, márgenes o rellenos: solo transformación y opacidad, y el
   color al pasar el puntero;
 - aparecer al desplazarse, paralaje, carruseles, pestañas que cambian solas,
-  inclinar, brillar o parpadear;
+  inclinar, brillar o parpadear (salvo la escena de la bienvenida, abajo);
 - un importe que cuenta hacia arriba: la cifra se muestra de una vez;
 - una espera antes de que un botón responda (EX-20: 200 ms o menos).
+
+**La escena de la bienvenida** (EX-17, cambio del 11-dic-2026). En entrar,
+crear la cuenta y recuperar la clave, el gato de la marca puede vivir: mira el
+campo donde se escribe, parpadea cada 4 a 7 segundos y cierra los ojos mientras
+se escribe la clave oculta. Detrás, un cielo con la luz de la marca. Es
+ilustración, no control: nada que se toca se mueve por él ni lo espera, el
+formulario se usa antes de que cargue y se detiene fuera de la vista. Lo que
+responde a la persona no pasa de 500 ms; lo único que se repite es de fondo y
+lento (el gato que flota, la luz que se corre). Con «reducir movimiento» queda
+quieto y cambia de ánimo de una vez. Esas pantallas abren de noche (EX-18). El
+modelo es la maqueta `prototipos/entrar/`.
 
 **Con «reducir movimiento»** los colores siguen cambiando y nada sube, baja ni
 se encoge. La presión se ve como un tono más hondo, la marca de la pestaña o
@@ -307,7 +321,7 @@ Además de lo que piden `pantalla` y `sistema-de-diseno`:
       que llega a 3 a 1; nunca `border-strong`.
 - [ ] Solo la tarjeta con enlace se mueve, y solo 2 px.
 - [ ] Un solo juego de íconos, en el color del texto, y ningún logo de otra
-      empresa.
+      empresa, salvo el del botón para entrar con un proveedor de cuenta.
 - [ ] En la web, botones, enlaces y campos de 48.
 - [ ] Con «reducir movimiento», nada se desplaza y todo se entiende.
 - [ ] Capturas en claro y en oscuro, también con foco y al presionar.

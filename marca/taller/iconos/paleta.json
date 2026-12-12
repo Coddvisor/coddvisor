@@ -1,0 +1,37 @@
+{
+  "descripcion": "Tonos de los accesos del inicio (propuesta de tokens de ilustración, C24 de la brújula). Cada tono va de su luz a su base; el ámbar suma una sombra para la cara oscura del paquete. Nunca pinta un botón ni un estado. En oscuro, el cobalto y el azul pasan a tonosOscuro para llegar a 3 a 1 sobre el cuadrado azul profundo. Cada base llega a 3 a 1 sobre el cuadrado blanco y sobre el azul profundo.",
+  "tonos": {
+    "ambar": [
+      "#FFB24D",
+      "#E06A00",
+      "#C25A00"
+    ],
+    "azul": [
+      "#5B8DF2",
+      "#1554E0"
+    ],
+    "celeste": [
+      "#7FD3F7",
+      "#1590D4"
+    ],
+    "cobalto": [
+      "#4A5FA8",
+      "#0B1841"
+    ]
+  },
+  "blanco": "#FFFFFF",
+  "mosaico": {
+    "claro": "#FFFFFF",
+    "oscuro": "#14245E"
+  },
+  "tonosOscuro": {
+    "cobalto": [
+      "#B9C6F5",
+      "#7489E6"
+    ],
+    "azul": [
+      "#8FB0FF",
+      "#4A7DF2"
+    ]
+  }
+}

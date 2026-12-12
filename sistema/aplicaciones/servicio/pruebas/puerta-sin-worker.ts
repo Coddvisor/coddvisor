@@ -1,4 +1,4 @@
-// La puerta de las pruebas y del modo de prueba local (npm run probar:entrar),
+// La puerta de las pruebas y de los modos de prueba locales (npm run probar:comunidad),
 // donde no hay Worker de Cloudflare delante: deja pasar todo pedido y toma la IP
 // del mismo encabezado que pondría el Worker, para poder probar los límites por
 // IP. Vive en pruebas/ a propósito: la puerta pública del servicio (publico.ts)

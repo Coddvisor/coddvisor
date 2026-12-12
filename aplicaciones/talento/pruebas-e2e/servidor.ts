@@ -64,6 +64,7 @@ const entorno = {
   BASE_DE_DATOS_URL_AUTENTICACION: "postgres://no-se-usa",
   PUERTO,
   REPORTES_POR_IP_POR_HORA: 30,
+  VISITAS_POR_IP_POR_HORA: 300,
   CABECERA_DE_LA_IP: "cf-connecting-ip",
   BASE_DE_DATOS_CONEXIONES: 2,
 };
@@ -96,7 +97,7 @@ app.post("/__prueba/equipo", async (c) => {
   await pg.exec("reset role");
   try {
     await pg.query(
-      "insert into control.equipo_coddvisor (id, cuenta_id, rol_del_equipo, vigente_desde) select nucleo.uuid_nuevo(), id, 'revisor', now() - interval '1 minute' from control.cuenta where correo = $1",
+      "insert into control.equipo_coddvisor (id, cuenta_id, rol_del_equipo, vigente_desde, sistema, origen) select nucleo.uuid_nuevo(), id, 'revisor', now() - interval '1 minute', 'talento', 'piso' from control.cuenta where correo = $1",
       [correo],
     );
   } finally {

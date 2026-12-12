@@ -124,6 +124,17 @@ export const PARAMETROS: readonly ParametroLegal[] = [
     valor: "18",
     normaFuente: "Código Civil, art. 42 (mayoría de edad); por confirmar con el abogado",
   },
+  // RF-TAL-24: el día de las cifras de Talento es el del país. La zona es un
+  // nombre de la base de zonas horarias de IANA, que PostgreSQL entiende.
+  // Rige desde el fin del último horario de verano del Perú.
+  {
+    clave: "pais.zona_horaria",
+    vigenteDesde: "1994-04-01",
+    tipo: "texto",
+    valor: ZONA_HORARIA,
+    normaFuente:
+      "Hora oficial del Perú, UTC-5 sin horario de verano desde el 1-abr-1994 (base de zonas horarias de IANA, America/Lima); la norma que la fija, por confirmar con el abogado",
+  },
 ];
 
 /** Ejecuta un texto SQL con parámetros, con el rol de quien migra. */

@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="es-PE">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <meta name="robots" content="noindex">
+  <title data-texto="pronto.titulo-de-la-pagina"></title>
+  <link rel="icon" href="/marca/logo/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/marca/colores.css">
+  <link rel="stylesheet" href="/diseno/medidas.css">
+  <link rel="stylesheet" href="/comun/oficina.css">
+  <script type="module" src="/pronto/pronto.js"></script>
+</head>
+<body class="cargando">
+  <!-- La página de espera de app.coddvisor.com: la raíz lleva aquí mientras se prepara la
+       nueva entrada (arquitectura/propuestas/retirar-la-entrada-vieja.md). No pide nada ni
+       llama a /api: dice que aquí no se puede entrar ni abrir un negocio, y lleva al sitio,
+       al aviso de privacidad y al correo del equipo. -->
+  <main class="marco">
+    <header class="cabecera">
+      <picture>
+        <source srcset="/marca/logo/coddvisor-logotipo-horizontal-fondo-oscuro.svg" media="(prefers-color-scheme: dark)">
+        <img class="logo" src="/marca/logo/coddvisor-logotipo-horizontal.svg" width="160" height="24" data-texto-alt="marca.nombre">
+      </picture>
+    </header>
+
+    <h1 data-texto="pronto.titulo"></h1>
+    <p data-texto="pronto.texto"></p>
+    <p class="ayuda" data-texto="pronto.cuentas"></p>
+
+    <div class="acciones">
+      <a class="boton boton-principal boton-ancho" id="sitio" data-texto="pronto.conocer"></a>
+      <a class="boton boton-secundario boton-ancho" href="/privacidad/" data-texto="pronto.privacidad"></a>
+    </div>
+
+    <p class="nota"><span data-texto="pronto.pregunta"></span> <a class="enlace" id="correo" data-texto="pronto.correo"></a></p>
+  </main>
+</body>
+</html>

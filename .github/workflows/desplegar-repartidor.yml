@@ -1,7 +1,9 @@
 # Publica el repartidor: el Worker de Cloudflare que atiende app.coddvisor.com
 # (y comunidad.coddvisor.com, cuando se abra), sirve las páginas de la oficina y
-# lleva /api a la función «servicio» de Supabase en São Paulo. Al final comprueba,
-# sin ningún secreto, que el panel responde como el panel.
+# lleva la comunidad a la función «servicio» de Supabase en São Paulo. Desde el
+# 11-dic-2026, /api del panel ya no llega a la función
+# (arquitectura/propuestas/retirar-la-entrada-vieja.md). Al final comprueba,
+# sin ningún secreto, que el panel responde como el panel, también ese corte.
 #
 # Corre solo al unir a main un cambio de lo que publica (el Worker o las
 # páginas), o a mano desde la pestaña Actions; solo desde main y en el entorno

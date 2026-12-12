@@ -2,10 +2,11 @@
 
 Lo que el sistema debe hacer (requerimientos funcionales, RF) y cómo debe
 comportarse siempre (requerimientos no funcionales, RNF), con la ola en que
-entra cada uno. Hoy están completos los de las olas 0, 5 y 1, en ese orden. Los
-de las olas 2 a 4 se pasan aquí al empezar cada una. El orden de las olas está
-en `../bases/07-primer-alcance.md`. (Cambio del 6-dic-2026: antes, solo las
-olas 0 y 1 estaban completas, y no había ola 5.)
+entra cada uno. Hoy están completos los de las olas 0, 5, 1 y 6, en ese orden.
+Los de las olas 2 a 4 se pasan aquí al empezar cada una. El orden de las olas
+está en `../bases/07-primer-alcance.md`. (Cambio del 10-dic-2026: la ola 6 sale
+de la ola 1. Cambio del 6-dic-2026: antes, solo las olas 0 y 1 estaban
+completas, y no había ola 5.)
 
 ## Esta carpeta manda
 
@@ -38,9 +39,13 @@ pasar uno de una ola a otra.
 ## Cómo se lee
 
 Hay un archivo por módulo: `RF-NEG.md` (negocio, personas y acceso),
-`RF-VEN.md` (vender y cobrar), `RNF-SEG.md` (seguridad), y así. Los de
-Talento no están aquí: viven en `../talento/RF-TAL.md`, con lo demás de
-Talento (`../talento/CLAUDE.md`). El informe los lee igual, con las mismas
+`RF-VEN.md` (vender y cobrar), `RNF-SEG.md` (seguridad), y así. Los
+funcionales de Talento no están aquí: viven en `../talento/RF-TAL.md`, con lo
+demás de Talento (`../talento/CLAUDE.md`). Sus no funcionales sí: van en el
+archivo de su categoría, como todo no funcional, y su nombre dice que son de
+Talento (RNF-SEG-07). Una prueba de `aplicaciones/talento/` o
+`modulos/empleo/` igual nombra un RF-TAL, además del no funcional que cumpla.
+(Cambio del 11-dic-2026: antes no había no funcionales solo de Talento.) El informe los lee igual, con las mismas
 olas y las mismas constancias. Cada requerimiento empieza con su código y su
 nombre, y dice cuatro cosas:
 
@@ -70,6 +75,9 @@ Ola: 1
   ordena los números de menor a mayor, y «1 y 5» se leería al revés del orden
   real, en el que la ola 5 va antes que la 1. Lo de Talento que usa una pieza
   de la ola 0 lo dice en su regla, y esa pieza se cumple en la ola 0.
+- **La ola 6 se reparte solo con la 0 o la 1.** Va después de la 1 y antes de
+  la 2, y «2 y 6» se leería al revés del orden real. «Ola: 1 y 6» sí va.
+  (Cambio del 10-dic-2026.)
 - **De fábrica.** Lo que el dueño cambia está en el panel de reglas de la
   tienda (`RF-REG.md`), con su valor de fábrica. «Nada» quiere decir que
   ninguna tienda lo cambia: se cambia cambiando el requerimiento.
@@ -79,8 +87,8 @@ Ola: 1
   autoridad, un ensayo, la configuración de GitHub) cambia su tercera parte:
   en vez de «Casos que cubre su prueba», dice «**Qué acredita su
   constancia:**». Se cumple con una constancia, no con una prueba (abajo, «La
-  constancia»). Hoy son seis: RNF-PRI-02, RNF-PRI-04, RNF-PRO-01, RNF-PRO-03,
-  RNF-PRO-04 y RNF-USA-02. Pasar un requerimiento a constancia es cambiarlo:
+  constancia»). Hoy son siete: RNF-PRI-02, RNF-PRI-04, RNF-PRO-01, RNF-PRO-03,
+  RNF-PRO-04, RNF-USA-02 y RF-CST-09. Pasar un requerimiento a constancia es cambiarlo:
   lo aprueba un administrador, y solo vale si de verdad no hay prueba que lo
   compruebe.
 

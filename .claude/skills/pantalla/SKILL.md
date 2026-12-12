@@ -49,9 +49,15 @@ del módulo, nunca su base ni su servidor.
 - **Formularios.** React Hook Form con el esquema Zod del contrato del módulo.
   Los campos propios del negocio se dibujan con el registro de tipos de campo
   (`CampoPropio`), que elige el componente del catálogo para cada tipo.
-- **Listas.** TanStack Table en la web, FlashList en la app. Siempre por
-  cursor y con límite. El estado de la tabla (columnas, orden, filtros) se
-  guarda como vista con nombre.
+- **Listas.** Una lista de registros es una tabla (EX-29), también en el
+  teléfono: TanStack Table en la web; en la app, FlashList para las filas,
+  con la primera columna fija, la del importe principal fija a la derecha y
+  las demás corriendo de lado juntas. Nunca tarjetas en su lugar. La fecha va
+  en su columna, no como título de un grupo; los importes, a la derecha, y el
+  total, al pie. Siempre por cursor y con límite. El estado de la tabla
+  (columnas, orden, filtros) se guarda como vista con nombre. Una lista corta
+  de cosas que se ajustan una por una con su botón (el equipo, los locales,
+  los medios de cobro) es una lista de filas (`ListaDeFilas`), no una tabla.
 - **Textos.** Solo claves del catálogo (skill `textos`). Importes y fechas, con
   el formateador del país.
 - **Estados.** Los cuatro, siempre:
@@ -59,8 +65,9 @@ del módulo, nunca su base ni su servidor.
   - cargando: muestra avance si tarda más de un segundo;
   - error: qué pasó y qué hacer (EX-04);
   - sin red: «Guardado en este teléfono» (EX-12).
-- **Densidad.** En el teléfono, una columna y una decisión. En el escritorio,
-  listas densas con acciones sobre varias filas.
+- **Densidad.** En el teléfono, la página en una columna y una decisión; sus
+  tablas, con las mismas columnas que en el escritorio (EX-29). En el
+  escritorio, listas densas con acciones sobre varias filas.
 - **Lo reversible no pregunta:** se hace y se ofrece deshacer (EX-11).
 - **Menú.** Una pestaña separa lo que ya está en la pantalla: nunca lleva a
   otra fila del menú. El «…» no repite las filas de su grupo. Ni el menú ni el

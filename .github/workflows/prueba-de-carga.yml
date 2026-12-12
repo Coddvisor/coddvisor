@@ -19,6 +19,11 @@
 # k6 ve solo el origen del panel y, en los escenarios con cuentas de prueba, sus
 # sesiones (el secreto CODDVISOR_CARGA_SESIONES). Ningún otro secreto de
 # «base-real». La guía está en sistema/herramientas/carga/LEEME.md.
+#
+# No la corra por ahora: desde el 11-dic-2026, /api del panel responde 410 en el
+# Worker y ya no llega a la función, así que mediría esa respuesta y no la base.
+# Se apunta al servidor nuevo cuando tenga base real
+# (arquitectura/propuestas/retirar-la-entrada-vieja.md, «Lo que queda pendiente»).
 name: Prueba de carga
 
 on:

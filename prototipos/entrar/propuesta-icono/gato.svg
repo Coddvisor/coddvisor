@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="240" height="240" role="img" aria-label="El gato de Coddvisor, con volumen">
+  <title>El gato de Coddvisor, con volumen</title>
+  <!-- La cabeza del isotipo de siempre (marca/logo/coddvisor-isotipo.svg), la misma figura y los
+       mismos ojos huecos, con volumen: un degradado ámbar que se oscurece hacia abajo, un brillo
+       arriba a la izquierda, ojos hondos en cobalto y pupilas ámbar con su punto de luz.
+       Propuesta del 11-dic-2026: no reemplaza a marca/logo hasta que se apruebe. -->
+  <defs>
+    <linearGradient id="cara" x1="0.15" y1="0" x2="0.85" y2="1">
+      <stop offset="0" stop-color="#FFB869"/>
+      <stop offset="0.5" stop-color="#FF8F1F"/>
+      <stop offset="1" stop-color="#D96A0A"/>
+    </linearGradient>
+    <radialGradient id="brillo" cx="0.3" cy="0.22" r="0.55">
+      <stop offset="0" stop-color="#FFFFFF" stop-opacity="0.5"/>
+      <stop offset="1" stop-color="#FFFFFF" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="cuenca" cx="0.5" cy="0.38" r="0.6">
+      <stop offset="0" stop-color="#14245E"/>
+      <stop offset="1" stop-color="#060B22"/>
+    </radialGradient>
+    <radialGradient id="pupila" cx="0.4" cy="0.35" r="0.7">
+      <stop offset="0" stop-color="#FFD3A1"/>
+      <stop offset="1" stop-color="#FF8F1F"/>
+    </radialGradient>
+  </defs>
+  <g transform="translate(-11.52 -13.9) scale(1.36)">
+    <path fill="url(#cara)" fill-rule="evenodd" stroke="url(#cara)" stroke-width="4.2" stroke-linejoin="round" d="M11.5 14L26 26.17H38L52.5 14V40A13.5 13.5 0 0 1 39 53.5H25A13.5 13.5 0 0 1 11.5 40ZM14.6 39.2a8 8 0 1 0 16 0a8 8 0 1 0-16 0ZM33.4 39.2a8 8 0 1 0 16 0a8 8 0 1 0-16 0Z"/>
+    <path fill="url(#brillo)" fill-rule="evenodd" d="M11.5 14L26 26.17H38L52.5 14V40A13.5 13.5 0 0 1 39 53.5H25A13.5 13.5 0 0 1 11.5 40ZM14.6 39.2a8 8 0 1 0 16 0a8 8 0 1 0-16 0ZM33.4 39.2a8 8 0 1 0 16 0a8 8 0 1 0-16 0Z"/>
+    <circle cx="22.6" cy="39.2" r="5.95" fill="url(#cuenca)"/>
+    <circle cx="41.4" cy="39.2" r="5.95" fill="url(#cuenca)"/>
+    <circle cx="22.6" cy="39.2" r="2.6" fill="url(#pupila)"/>
+    <circle cx="41.4" cy="39.2" r="2.6" fill="url(#pupila)"/>
+    <circle cx="21.7" cy="38.3" r="0.8" fill="#FFFFFF"/>
+    <circle cx="40.5" cy="38.3" r="0.8" fill="#FFFFFF"/>
+  </g>
+</svg>

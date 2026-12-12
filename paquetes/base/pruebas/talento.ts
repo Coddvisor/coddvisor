@@ -20,7 +20,7 @@ export interface Equipo {
   sesion: string;
 }
 
-/** La llave del portero y un país de prueba, XA, con su moneda, su mínimo y su edad para postular. */
+/** La llave del portero y un país de prueba, XA, con su moneda, su mínimo, su edad para postular y su zona horaria. */
 export async function sembrarTalento(db: PGlite): Promise<void> {
   await db.query("select portero.poner_llave($1)", [resumen(LLAVE)]);
   await db.exec(`
@@ -28,7 +28,8 @@ export async function sembrarTalento(db: PGlite): Promise<void> {
     insert into nucleo.parametro_legal (pais_codigo, clave, vigente_desde, tipo, valor, moneda_codigo, norma_fuente) values
       ('XA', 'laboral.sueldo_minimo.mensual', '2000-01-01', 'importe', '1000', 'XAA', 'norma de prueba'),
       ('XA', 'laboral.sueldo_minimo.por_unidad.mes', '2000-01-01', 'fraccion', '1/1', null, 'norma de prueba'),
-      ('XA', 'laboral.edad_minima_para_postular', '2000-01-01', 'entero', '18', null, 'norma de prueba')
+      ('XA', 'laboral.edad_minima_para_postular', '2000-01-01', 'entero', '18', null, 'norma de prueba'),
+      ('XA', 'pais.zona_horaria', '2000-01-01', 'texto', 'America/Lima', null, 'zona de prueba')
       on conflict do nothing;
   `);
 }
@@ -140,22 +141,42 @@ export function enEquipo<T>(db: PGlite, t: Equipo, fn: () => Promise<T>): Promis
   );
 }
 
-/** Una persona del equipo de Coddvisor con su segundo paso dado. */
-export async function equipo(db: PGlite): Promise<Equipo> {
+/** Una persona del equipo de Coddvisor con su rol (por defecto, revisor) y, si se pide, su segundo paso dado. */
+export async function equipo(
+  db: PGlite,
+  rol = "revisor",
+  conSegundoPaso = true,
+  sistema = "talento",
+): Promise<Equipo> {
   const cuenta = await cuentaDePrueba(db);
   const sesion = crypto.randomUUID();
-  await db.query(
-    "insert into control.equipo_coddvisor (id, cuenta_id, rol_del_equipo, vigente_desde) values (gen_random_uuid(), $1, 'revisor', now() - interval '1 hour')",
-    [cuenta],
-  );
+  // Algunas pruebas corren sobre una base migrada solo hasta una migración vieja, antes de que existan sistema y origen.
+  const conSistema = (
+    await db.query<{ n: number }>(
+      "select count(*)::int as n from information_schema.columns where table_schema = 'control' and table_name = 'equipo_coddvisor' and column_name = 'sistema'",
+    )
+  ).rows[0]?.n;
+  if (conSistema) {
+    await db.query(
+      "insert into control.equipo_coddvisor (id, cuenta_id, rol_del_equipo, vigente_desde, sistema, origen) values (gen_random_uuid(), $1, $2, now() - interval '1 hour', $3, 'piso')",
+      [cuenta, rol, sistema],
+    );
+  } else {
+    await db.query(
+      "insert into control.equipo_coddvisor (id, cuenta_id, rol_del_equipo, vigente_desde) values (gen_random_uuid(), $1, $2, now() - interval '1 hour')",
+      [cuenta, rol],
+    );
+  }
   await db.query(
     "insert into control.sesion (id, cuenta_id, token_resumido, vence_en) values ($1, $2, $3, now() + interval '1 hour')",
     [sesion, cuenta, resumen(sesion)],
   );
-  await db.query(
-    "insert into control.segundo_paso_dado (id, cuenta_id, sesion_id, vence_en) values (gen_random_uuid(), $1, $2, now() + interval '1 hour')",
-    [cuenta, sesion],
-  );
+  if (conSegundoPaso) {
+    await db.query(
+      "insert into control.segundo_paso_dado (id, cuenta_id, sesion_id, vence_en) values (gen_random_uuid(), $1, $2, now() + interval '1 hour')",
+      [cuenta, sesion],
+    );
+  }
   return { cuenta, sesion };
 }
 

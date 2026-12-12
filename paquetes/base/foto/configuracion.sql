@@ -64,11 +64,12 @@ create table configuracion.plan_del_negocio (
 -- regla plan_del_negocio_estado_valido: CHECK ((estado = ANY (ARRAY['activo'::text, 'inactivo'::text, 'eliminado'::text])))
 -- regla plan_del_negocio_pkey: PRIMARY KEY (tenant_id, id)
 -- regla plan_del_negocio_plan_fkey: FOREIGN KEY (plan_codigo) REFERENCES configuracion.plan(codigo) ON DELETE RESTRICT
+-- regla plan_del_negocio_sin_cruces: EXCLUDE USING gist (tenant_id WITH =, tstzrange(vigente_desde, vigente_hasta, '[)'::text) WITH &&) WHERE ((estado = 'activo'::text))
 -- regla plan_del_negocio_tenant_fkey: FOREIGN KEY (tenant_id) REFERENCES nucleo.tenant(id) ON DELETE RESTRICT
 -- regla plan_del_negocio_vigencia: CHECK (((vigente_hasta IS NULL) OR (vigente_hasta > vigente_desde)))
 CREATE UNIQUE INDEX plan_del_negocio_pkey ON configuracion.plan_del_negocio USING btree (tenant_id, id);
 CREATE INDEX plan_del_negocio_plan ON configuracion.plan_del_negocio USING btree (tenant_id, plan_codigo);
-CREATE UNIQUE INDEX plan_del_negocio_uno_abierto ON configuracion.plan_del_negocio USING btree (tenant_id) WHERE ((vigente_hasta IS NULL) AND (estado = 'activo'::text));
+CREATE INDEX plan_del_negocio_sin_cruces ON configuracion.plan_del_negocio USING gist (tenant_id, tstzrange(vigente_desde, vigente_hasta, '[)'::text)) WHERE (estado = 'activo'::text);
 CREATE INDEX plan_del_negocio_vigente ON configuracion.plan_del_negocio USING btree (tenant_id, vigente_desde) WHERE (estado = 'activo'::text);
 CREATE TRIGGER identidad BEFORE UPDATE OF tenant_id, id ON configuracion.plan_del_negocio FOR EACH ROW WHEN (((old.tenant_id IS DISTINCT FROM new.tenant_id) OR (old.id IS DISTINCT FROM new.id))) EXECUTE FUNCTION nucleo.rechazar_cambio_de_identidad();
 CREATE TRIGGER sello BEFORE INSERT OR UPDATE ON configuracion.plan_del_negocio FOR EACH ROW EXECUTE FUNCTION nucleo.sellar_fila();

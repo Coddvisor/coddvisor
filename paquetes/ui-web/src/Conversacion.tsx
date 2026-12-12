@@ -18,7 +18,7 @@ export interface MensajeDeLaConversacion {
   /** Si lo escribió quien mira la pantalla. */
   readonly propio: boolean;
   readonly texto: string;
-  /** Quién y cuándo: «Usted, 7 de diciembre, 10:30». */
+  /** Quién y cuándo, como lo escribe EX-19: «Usted, hoy, 10:30» o «Usted, 08/12/2026, 10:30». */
   readonly pie: string;
 }
 

@@ -18,7 +18,7 @@ import { createRoute, useRouter } from "@tanstack/react-router";
 import { useState } from "react";
 import { pedir } from "../api.ts";
 import { BotonALaPagina } from "../enlaces.ts";
-import { fecha } from "../formato.ts";
+import { momento } from "../formato.ts";
 import { entrarConGoogle } from "../google.ts";
 import { raiz } from "./raiz.tsx";
 
@@ -123,7 +123,7 @@ function Ficha({ codigo, vista }: { codigo: string; vista: Vista }) {
           },
           ...(aceptada
             ? []
-            : [{ etiqueta: texto("identidad.invitacion.vence"), valor: fecha(vista.venceEn) }]),
+            : [{ etiqueta: texto("identidad.invitacion.vence"), valor: momento(vista.venceEn) }]),
         ]}
       />
       {error ? <AvisoDeError>{error}</AvisoDeError> : null}

@@ -11,9 +11,9 @@ existe.
 
 | Lo que se pide | Quién lo atiende |
 |---|---|
-| Las pantallas (`/entrar/`, `/inicio/`, sus estilos y logos) | Los archivos fijos de Cloudflare, sin correr el Worker: no cuestan y no cuentan para el tope diario del plan gratuito |
-| `/` | El Worker: lleva a `/entrar/`, como en el modo de prueba de la computadora |
-| `/api/...` | El Worker: frena por IP y lo pasa a la función `servicio` de Supabase, en São Paulo |
+| Las páginas: la de espera (`/pronto/`) y el aviso de privacidad (`/privacidad/`), con sus estilos y logos | Los archivos fijos de Cloudflare, sin correr el Worker: no cuestan y no cuentan para el tope diario del plan gratuito. Las pantallas de entrar (`/entrar/`) y el inicio (`/inicio/`) se retiraron el 11-dic-2026 (`arquitectura/propuestas/retirar-la-entrada-vieja.md`) |
+| `/` | El Worker: lleva a la página de espera, `/pronto/`, mientras se prepara la nueva entrada |
+| `/api/...` | El Worker: desde el 11-dic-2026 responde 410 «no_disponible», sin llamar a la función ni pasar por el freno, y a una navegación (como la vuelta de Google) la lleva a `/pronto/`. Hasta entonces, la frenaba por IP y la pasaba a la función `servicio` de Supabase, en São Paulo |
 | En `comunidad.coddvisor.com`, sus estilos, colores y logos (`/comunidad/`, `/marca/`, `/diseno/`) | Los archivos fijos, sin correr el Worker |
 | En `comunidad.coddvisor.com`, todo lo demás (las páginas, `/sitemap.xml`, `/robots.txt`) | El Worker: lo que tiene guardado lo sirve sin llamar a nadie, también a un pedido `HEAD`; si no, frena por IP (la búsqueda, además, por su freno) y lo pasa a la función con `/comunidad` delante. Un `HEAD` que no está guardado se lo pide a la función como `GET`, porque Supabase no nombra `HEAD` entre lo que atienden sus funciones: lo guarda igual y responde sin cuerpo. De la consulta pasa solo lo que lee cada página: `vista` y `desde` en el inicio y en cada espacio, `q` en la búsqueda, nada en las demás. Lo que la función marca como igual para todos se guarda hasta 60 segundos, después de responder (nadie espera a que se guarde), y nunca para quien trae una cookie de Coddvisor. Si un freno corta, la función no responde o Supabase responde en su lugar con su propia falla, quien lee ve un aviso de la comunidad, no un código. `/favicon.ico` responde que no existe, sin llamar a la función |
 | Cualquier otra dirección | El Worker responde que no existe (404) a todo lo que pasa por él (la raíz, `/api`, las páginas de la comunidad), sin llamar a nadie. Las carpetas de archivos fijos no pasan por el Worker y salen en cualquier dominio conectado: en la comunidad las aísla `_headers`, que solo conoce la dirección de su variable. Por eso un dominio se conecta después de poner su variable, y se quita antes que ella (paso 8) |
@@ -55,8 +55,10 @@ guía para mudar el DNS sin cortar el correo está en
 
 ## Lo que el Worker le dice a la función
 
-Es el contrato entre las dos piezas. Cada pedido a `/api/...` llega a
-`https://<ref>.supabase.co/functions/v1/servicio/api/...` con:
+Es el contrato entre las dos piezas. Cada pedido de la comunidad llega a
+`https://<ref>.supabase.co/functions/v1/servicio/comunidad/...` con lo de
+abajo. Hasta el 11-dic-2026, también cada pedido a `/api/...` del panel, a
+`.../servicio/api/...`:
 
 | Encabezado | Qué lleva |
 |---|---|
@@ -84,8 +86,9 @@ vería el código de la página. El Worker pone el tipo de verdad desde su propi
 lista, la misma del servicio (una prueba exige que digan igual), y quita ese
 encabezado. Si el nombre falta o no está en su lista, deja el tipo que vino.
 
-`/api` solo se reenvía por `https`: un pedido por `http` recibe 403 «origen» (lo
-mismo que responde la función cuando el origen no es el del panel). Las páginas
+En la comunidad, lo que cambia algo solo se reenvía por `https`: por `http`
+recibe 403 «origen» (lo mismo que responde la función cuando el origen no es el
+suyo), y una página para leer va a la misma por `https`. Las páginas
 y las respuestas llevan `strict-transport-security: max-age=31536000`, sin
 `includeSubDomains` para no tocar a `www` ni al correo: el navegador que entró una
 vez por `https` no vuelve a probar `http` en un año. Lo que de verdad cierra
@@ -166,9 +169,12 @@ límite de velocidad de Workers (rate limiting binding):
 
 | Freno | A qué | Cuántos, por minuto |
 |---|---|---|
-| `FRENO_DE_LA_API` | Todo `/api` | 600 |
-| `FRENO_DE_ENTRAR` | Además, `/api/entrar` y `/api/abrir`, solos o con lo que cuelga de ellos (`/api/entrar/correo`) | 30 |
+| `FRENO_DE_LA_API` | Cada página de la comunidad que no está guardada (hasta el 11-dic-2026, también todo `/api` del panel) | 600 |
 | `FRENO_DE_BUSCAR` | Además, `/buscar` de la comunidad, cuando no está guardada: es la página que más le cuesta a la base | 60 |
+
+Hasta el 11-dic-2026 había un tercero, `FRENO_DE_ENTRAR` (30 por minuto), para
+`/api/entrar` y `/api/abrir`. Se fue con `/api` del panel
+(`arquitectura/propuestas/retirar-la-entrada-vieja.md`).
 
 En la comunidad, el freno ancho (`FRENO_DE_LA_API`) cuenta cada página que no
 está guardada; lo guardado no gasta ningún freno.
@@ -221,6 +227,10 @@ enlace a la comunidad que circula por WhatsApp) dejan sin `/api` a todos los
 negocios hasta la medianoche UTC, las 7 p. m. en Lima: Cloudflare responde su
 error 1027 (developers.cloudflare.com/workers/platform/limits/). Esto ya podía
 pasar con `/api`; la comunidad lo vuelve público y fácil de disparar sin querer.
+Desde el 11-dic-2026, `/api` del panel ya no llega a la función
+(`arquitectura/propuestas/retirar-la-entrada-vieja.md`): donde esta guía dice
+que el tope deja «sin `/api` a los negocios», hoy deja sin la comunidad y sin la
+raíz del panel, que corren el Worker.
 Solo actúan antes del Worker una regla del WAF de Cloudflare (el plan gratuito
 trae una) o el plan de pago, que no corta: cobra lo que pase de 10 millones al
 mes. Lo decide usted («Lo que decide usted», abajo).
@@ -229,8 +239,9 @@ mes. Lo decide usted («Lo que decide usted», abajo).
 regla de límite de velocidad del WAF: el plan gratuito trae **una** regla, que
 cuenta por IP en 10 segundos y bloquea 10 segundos, y puede mirar el camino
 (developers.cloudflare.com/waf/rate-limiting-rules/, leída el 27-nov-2026). Se
-haría una sola, para `/api/entrar/` y `/api/abrir/`, en **Security → WAF → Rate
-limiting rules**, y se quitarían los dos frenos del código en el mismo cambio.
+haría una sola, para la búsqueda de la comunidad, en **Security → WAF → Rate
+limiting rules**, y se quitarían los frenos del código en el mismo cambio. (Hasta
+el 11-dic-2026 habría sido para `/api/entrar/` y `/api/abrir/`.)
 Esa regla vive en el panel, no en el repositorio: por eso no es la primera opción.
 
 ## Lo que hace el fundador
@@ -324,8 +335,8 @@ en `base-real` como `SUPABASE_ACCESS_TOKEN` (`herramientas/desplegar/LEEME.md`,
    verde.
 
 **Si falla en el paso 2** (Supabase), nada cambió. **Si falla en el paso 3**
-(Wrangler), Supabase ya tiene el secreto nuevo y el Worker no: `/api` responde
-403 hasta que corra otra vez el flujo con «nuevo». El error lo dice. **Si falla
+(Wrangler), Supabase ya tiene el secreto nuevo y el Worker no: la comunidad
+responde 403 hasta que corra otra vez el flujo con «nuevo». El error lo dice. **Si falla
 «Comprobar»** después de la primera vez, siga
 [Si el paso Comprobar termina en rojo](#si-el-paso-comprobar-termina-en-rojo).
 
@@ -345,24 +356,24 @@ propósito: así el token de GitHub no necesita permisos sobre el DNS.
 ### 7. Comprobar a mano
 
 Cada corrida del flujo ya termina comprobando lo más importante (su paso
-«Comprobar»: la raíz y `/entrar/`). Esto es lo demás, una vez, desde una
+«Comprobar»: la raíz y `/pronto/`). Esto es lo demás, una vez, desde una
 terminal cualquiera:
 
 ```bash
-curl -sI https://app.coddvisor.com/entrar/
+curl -sI https://app.coddvisor.com/pronto/
 ```
 
 Tiene que responder 200 con `content-security-policy`, `x-content-type-options:
 nosniff`, `referrer-policy: same-origin` y `strict-transport-security`. La
-política deja cargar solo lo de `app.coddvisor.com` y, para la prueba de que es
-una persona (Turnstile, `sistema/supabase/turnstile.md`),
-`https://challenges.cloudflare.com` en `script-src` y `frame-src`.
+política deja cargar solo lo de `app.coddvisor.com`. Hasta el 11-dic-2026
+dejaba pasar también `https://challenges.cloudflare.com`, para la prueba de que
+es una persona (Turnstile) de las pantallas de entrar, que se retiraron.
 
 ```bash
-curl -sI http://app.coddvisor.com/entrar/ | head -3
+curl -sI http://app.coddvisor.com/pronto/ | head -3
 ```
 
-Tiene que responder 301 (o 308) hacia `https://app.coddvisor.com/entrar/`. Si
+Tiene que responder 301 (o 308) hacia `https://app.coddvisor.com/pronto/`. Si
 responde 200, falta encender **Always Use HTTPS** (paso 5 de
 [mudar-el-dns.md](mudar-el-dns.md)).
 
@@ -370,28 +381,37 @@ responde 200, falta encender **Always Use HTTPS** (paso 5 de
 curl -sI https://app.coddvisor.com/
 ```
 
-Tiene que responder 303 hacia `/entrar/`.
+Tiene que responder 303 hacia `/pronto/`.
 
-Cuando la función `servicio` esté desplegada:
+Y `/api` del panel:
 
 ```bash
 curl -s -D - https://app.coddvisor.com/api/negocios -o /dev/null
 ```
 
-Tiene que traer `x-sb-edge-region: sa-east-1` (la función corrió en São Paulo) y
-responder 401 (no hay sesión). Y la función llamada directo, sin pasar por el
+Tiene que responder 410 con `{"error":"no_disponible"}` y sin
+`x-sb-edge-region`: desde el 11-dic-2026, `/api` del panel no llega a la
+función. Que el Worker llegue a la función con su secreto se ve por la
+comunidad:
+
+```bash
+curl -s -D - -H 'cookie: __Host-coddvisor-comprobacion=1' https://comunidad.coddvisor.com/espacios -o /dev/null
+```
+
+Tiene que traer `x-sb-edge-region: sa-east-1` (la función corrió en São Paulo)
+y responder 200, o 404 con la comunidad cerrada. La cookie hace que el Worker
+no la sirva de lo guardado. Y la función llamada directo, sin pasar por el
 Worker, tiene que responder 403:
 
 ```bash
 curl -s -o /dev/null -w '%{http_code}\n' https://<ref>.supabase.co/functions/v1/servicio/api/negocios
 ```
 
-Estos dos solo prueban que el Worker llega a la función con su secreto: el 401 de
-`/api/negocios` sale antes de tocar la base. Que la función llegue a la base y a
-Supabase Auth lo prueba la comprobación del final del flujo «Desplegar el
-servicio», que entra con contraseña por `app.coddvisor.com`
-(`herramientas/desplegar/LEEME.md`, «Qué hace el flujo», paso 2, punto 7). Esa es la que
-vale antes de abrir el registro.
+La página de la comunidad lee la base: si responde así, la función llega a ella
+por el Worker. Lo mismo hace la comprobación del final del flujo «Desplegar el
+servicio» (`herramientas/desplegar/LEEME.md`, «Qué hace el flujo», paso 2,
+puntos 7 y 8). Supabase Auth ya no se prueba por el Worker: desde que se retiró
+la entrada vieja, ninguna ruta pública llega a él.
 
 ### 8. La comunidad, para abrirla a la lectura
 
@@ -530,8 +550,8 @@ siempre es un registro que ya existe (paso 8.4). Para quitar el dominio, vea
 **Qué hacer.** **Actions → Desplegar el repartidor → Run workflow**, rama `main`,
 «El secreto»: **conservar**, **Run workflow**, y apruebe la corrida, igual que
 en el paso 8.3. Publica otra vez el mismo Worker, y su paso «Comprobar» pide la
-comunidad como cualquiera desde afuera: la página `/espacios`, la pantalla
-`/entrar/` por la dirección de la comunidad, un pedido `HEAD` a una dirección
+comunidad como cualquiera desde afuera: la página `/espacios`, la página de
+espera del panel (`/pronto/`) por la dirección de la comunidad, un pedido `HEAD` a una dirección
 nueva, la misma página otra vez (para ver que la memoria de 60 segundos
 guarda), `robots.txt` y el aviso del freno. Al final dice un solo veredicto en
 palabras simples: no hace falta leer encabezados. La corrida tarda unos minutos.
@@ -539,7 +559,7 @@ palabras simples: no hace falta leer encabezados. La corrida tarda unos minutos.
 Hágalo con la comunidad todavía cerrada: cada página responde «La comunidad
 abre pronto», y cada comprobación funciona igual que con la comunidad abierta.
 Lo que depende de Cloudflare o de Supabase de verdad (el tipo que cambia
-Supabase, la memoria de 60 segundos, el aislamiento de `/entrar/`, el `HEAD`) se
+Supabase, la memoria de 60 segundos, el aislamiento de `/pronto/`, el `HEAD`) se
 ve así antes de abrir.
 
 Lo mismo, sin publicar: una sesión de Claude puede correr, dentro de `sistema/`,
@@ -802,8 +822,8 @@ Supabase, pero sin el dominio nadie llega a esas páginas.
   sola (queda en gris, no en rojo) y la del cambio nuevo publica lo último; si el cambio nuevo es de otra cosa,
   sigue (`herramientas/desplegar/LEEME.md`, «En cada despliegue»).
 - **Cambiar el secreto** (por ejemplo, si cree que se filtró): el flujo a mano
-  con «nuevo» (usa el token de Supabase del paso 4). Mientras corre, `/api` puede
-  responder 403 unos segundos, entre que Supabase guarda el nuevo y el Worker
+  con «nuevo» (usa el token de Supabase del paso 4). Mientras corre, la comunidad
+  puede responder 403 unos segundos, entre que Supabase guarda el nuevo y el Worker
   se publica. Para cambiarlo sin ese corte haría falta que la función acepte dos
   secretos a la vez por un rato; hoy no lo hace.
 - **El token de Cloudflare vence** en la fecha del paso 2: cree otro igual, por
@@ -816,20 +836,25 @@ Supabase, pero sin el dominio nadie llega a esas páginas.
 
 El último paso del flujo, «Comprobar», pide el panel como cualquiera desde
 afuera, sin ningún secreto, en la dirección con que se publicó el Worker (la
-que sale de `CODDVISOR_ORIGEN`). La raíz tiene que llevar con 303 a `/entrar/`,
-y `/entrar/` tiene que responder 200 con una página. Primero espera 30
+que sale de `CODDVISOR_ORIGEN`). La raíz tiene que llevar con 303 a `/pronto/`,
+`/pronto/` tiene que responder 200 con una página, y `/api/` del panel, 410
+«no_disponible», sin llegar a la función: desde el 11-dic-2026 la entrada vieja
+está retirada (`arquitectura/propuestas/retirar-la-entrada-vieja.md`). Esa
+última la exige solo este flujo: «Desplegar el servicio» corre antes, y este lo
+espera. Primero espera 30
 segundos, porque la publicación tarda en llegar a todo Cloudflare, y después
 prueba hasta 6 veces, con 10 segundos entre una y otra. Si el panel nunca
-responde bien, tarda como mucho 200 segundos en terminar en rojo: 30 de
-espera, 50 entre los 6 intentos (5 esperas de 10) y hasta 120 en los pedidos (2
+responde bien, tarda como mucho 260 segundos en terminar en rojo: 30 de
+espera, 50 entre los 6 intentos (5 esperas de 10) y hasta 180 en los pedidos (3
 por intento, de hasta 10 segundos cada uno). Si la comunidad está publicada,
 después hace en su dirección las comprobaciones del paso 8.6, con la página
 hasta 6 veces y la memoria hasta 3, y deja su veredicto en el resumen de la
 corrida: con la comunidad, tarda hasta 200 segundos más. Nunca la pone en
 rojo: su dirección se conecta aparte (paso 8.5).
 
-Si termina en rojo, el Worker nuevo **ya está publicado**, y puede que ningún
-negocio pueda entrar al panel. En este orden:
+Si termina en rojo, el Worker nuevo **ya está publicado**, y puede que el panel
+no muestre su página de espera, o que `/api` del panel llegue otra vez a la
+función. En este orden:
 
 1. **Vuelva a la versión anterior**, sin esperar: en Cloudflare, **Workers &
    Pages → coddvisor-app → Deployments**, el ícono de tres puntos a la derecha
@@ -857,8 +882,8 @@ Dos casos en que el rojo no viene del Worker, y no hace falta volver atrás:
 Si la corrida que terminó en rojo era con «nuevo», la versión anterior puede
 traer el secreto viejo: Cloudflare crea una versión nueva cada vez que cambia
 un secreto, y no dice qué hace con él la vuelta atrás (leída el 28-nov-2026).
-Después de volver, si `/api/negocios` responde 403 (paso 7), el Worker y la
-función ya no comparten el secreto: cuando el panel ande, corra el flujo con
+Después de volver, si la página de la comunidad del paso 7 responde 403, el
+Worker y la función ya no comparten el secreto: cuando el panel ande, corra el flujo con
 «nuevo».
 
 La vuelta atrás no la hace el flujo solo, a propósito: si el rojo viniera de la
@@ -889,7 +914,7 @@ un cambio bueno, quizá con su secreto nuevo, sin que nadie lo mire.
   prueba en Node. Lo comprueba «Comprobar» (paso 8.6). Si no guardara,
   cada página llamaría a la función.
 - Que Cloudflare sirva los avisos de la comunidad (`/comunidad/avisos/demasiados`)
-  desde su archivo `.html`, como sirve `/entrar/segundo-paso`. Si no, quien lee
+  desde su archivo `.html`, sin la extensión en la dirección. Si no, quien lee
   vería el freno en JSON y el Worker lo anota en su registro. Lo comprueba
   «Comprobar» (paso 8.6).
 - **Lo guardado y el navegador: confirmado el 1-dic-2026, salvo una medición.**

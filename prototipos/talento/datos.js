@@ -104,7 +104,7 @@ window.TALENTO_DATOS = {
     queBusca: 'Qué trabajo busca', ejemploPuesto: 'Puesto u oficio, por ejemplo: caja', donde: 'Dónde', ejemploLugar: 'En todo el país', buscar: 'Buscar',
     abiertosHoy: 'avisos abiertos hoy', minimo: 'el sueldo mínimo. Ningún aviso paga menos.',
     plazo: '{dias} días', plazoTexto: 'como máximo para que le respondan',
-    ejemplo: 'Así ve su postulación', mensajeEjemplo: 'Hola, gracias por postular. ¿Podría venir a conocernos el jueves?',
+    ejemplo: 'Así ve su postulación', negocioDelEjemplo: 'El negocio', mensajeDelEjemplo: 'Hola, gracias por postular. ¿Podría venir a conocernos el jueves?',
     suEntrevista: 'Su entrevista:', respondeAl: 'Responde al {porcentaje} en {dias}', respondeEn: 'Responde en {dias}',
     subvencion: 'de subvención', unaOpcionMas: ', y {n} opción más', opcionesMas: ', y {n} opciones más',
     venceHoy: 'Vence hoy', venceManana: 'Vence mañana', venceEn: 'Vence en {n} días', avisarVenceDias: 5,
@@ -157,7 +157,7 @@ window.TALENTO_DATOS = {
     cualOpcion: '¿A cuál opción postula?', soloPara: 'Solo para {quien}',
     asiLeVera: 'Así le verá el negocio', cambiarPerfil: 'Cambiar en mi perfil',
     datoExperiencia: 'Experiencia', datoEstudios: 'Estudios', datoBusca: 'Busca trabajo de', datoPuede: 'Puede trabajar',
-    datoRequisitos: 'Requisitos', requisitosDe: '{n} de {m}: {lista}', porConfirmar: '{requisito}, por confirmar', datoFoco: 'Al postular tenía',
+    datoRequisitos: 'Requisitos', porConfirmar: '{requisito}, por confirmar', datoFoco: 'Al postular tenía',
     noVe: 'El negocio no ve a qué otros negocios postuló ni en qué distritos, ni cuántos cupos tiene.',
     muchasAreas: 'Si postula a muchas áreas distintas, el negocio puede pensar que no busca este trabajo en especial.',
     unaPregunta: 'Una pregunta del negocio', variasPreguntas: '{n} preguntas del negocio', si: 'Sí', no: 'No',
@@ -677,6 +677,7 @@ window.TALENTO_DATOS = {
         cerro: 'Cerró este aviso.', vencio: 'Este aviso venció el {fecha}.',
         siguen: 'Quienes le interesan siguen: puede conversar, invitar a una entrevista y responder.',
         corrigiendo: 'Lo está corrigiendo: publíquelo antes del {fecha} y no gasta. Nadie recibió nada.',
+        abrir: 'Las postulaciones más recientes van primero. Abrir usa una de sus lecturas de hoy.',
       },
       // Responder después de Me interesa cancela la entrevista que todavía no ocurre, como si el negocio la cancelara.
       citaSeCancela: 'Su entrevista del {cuando} se cancela y cuenta como cancelada por usted.',
@@ -769,7 +770,6 @@ window.TALENTO_DATOS = {
   // en pantalla; adentro el dato sigue llamándose «vacantes»). A quien busca no se le dice «su
   // equipo»; al dueño no se le dice «equipo» para esto (ya es «Mi equipo», quienes revisan).
   personasDelAviso: {
-    seaParte: 'Sea parte de {negocio}',
     una: 'Buscan una persona para el equipo.',
     varias: 'Buscan {n} personas para el equipo.',
     yaEligieron: 'Ya eligieron a {k}. Buscan {m} más.',
@@ -822,6 +822,10 @@ window.TALENTO_DATOS = {
       ruc: { texto: 'RUC activo y habido', explica: 'Coddvisor revisó en SUNAT que el RUC está activo y habido.' },
       sinRuc: { texto: 'Negocio revisado por Coddvisor', explica: 'Una persona de Coddvisor revisó los datos del dueño y la dirección del local.' },
       revision: { texto: 'En revisión', explica: 'Coddvisor está revisando los datos de este negocio.' },
+      // Las dos que suben de nivel (propuesta del 10-dic-2026, abajo en «pruebas»). Cada una dice qué
+      // se comprobó y qué no: un sello que promete más de lo revisado hace confiar de más.
+      sunat: { texto: 'Ficha RUC enviada desde SUNAT', explica: 'Quien publica entró a SUNAT con la clave de este negocio y nos envió su Ficha RUC firmada por SUNAT. No comprueba quién es esa persona.' },
+      identidad: { texto: 'Firmó con DNI electrónico', explica: 'El titular o un representante del RUC firmó con su DNI electrónico que publica en nombre del negocio.' },
       ninguna: { texto: 'Sin verificar', explica: 'Este negocio todavía no comprobó sus datos.' },
     },
     consentimiento: 'Acepto que Coddvisor use estos datos solo para comprobar que el negocio es real. No se muestran a quienes postulan ni se usan para nada más.',
@@ -841,6 +845,71 @@ window.TALENTO_DATOS = {
       conRuc: 'Es su primer aviso: una persona de Coddvisor lo lee hoy mismo. Sigue publicado mientras tanto.',
       conRucDespues: 'Una persona de Coddvisor está leyendo su primer aviso. Sigue publicado mientras tanto.',
       sinRuc: 'Es su primer aviso: una persona de Coddvisor lo revisa antes de publicarlo, normalmente en el día. Lo verá en «Mis avisos» cuando salga.',
+    },
+    // Las pruebas que suben de nivel, gratis para el negocio y para Coddvisor. Es una propuesta del
+    // 10-dic-2026 que decide la fundadora (arquitectura/talento/propuestas/talento-verificacion-gratuita.md).
+    // Los cuatro filtros prueban que los datos cuadran; estas prueban que quien publica tiene algo que
+    // solo tiene el dueño. Ninguna pide la Clave SOL, foto del DNI ni selfie: ese es justo el guion de
+    // los estafadores.
+    pruebas: {
+      // Con RUC: la Ficha RUC, que SUNAT firma. El dueño entra a SUNAT con su propia clave y la envía,
+      // desde SUNAT, a una dirección de un solo uso. Coddvisor valida la firma de SUNAT, que sea
+      // reciente y que sea del mismo RUC, y no guarda el PDF. Prueba que maneja el RUC en SUNAT; no
+      // prueba quién es la persona (también la puede enviar su contador).
+      // Opcional desde el 11-dic-2026: no hubo una Ficha real para comprobar su firma, y lo que pide de
+      // seguridad quedó como no funcional (RNF-SEG-07). Del 10 al 11-dic-2026 fue obligatoria para todo
+      // negocio con RUC, con un plazo de «diasDePlazo» desde que verificó; si vencía sin la Ficha, sus avisos
+      // se pausaban. Con «obligatoria: true» vuelve ese plazo, por si se retoma la ronda R14.
+      // «avisarDesdeDias»: desde cuántos días antes el aviso del plazo pasa a ser urgente.
+      fichaRuc: {
+        obligatoria: false,
+        diasDePlazo: 30,
+        // Qué habilita, decidido el 10-dic-2026: la insignia y que un cargo de apoyo quede verificado sin la
+        // llamada del equipo (y, si es obligatoria, seguir publicando pasado el plazo). No cambia el orden de
+        // la lista ni los cupos.
+        liberaCargoDeApoyo: true,
+        avisarDesdeDias: 7,
+        dominio: 'verifica.coddvisor.com', // de ejemplo: la dirección real se decide al configurar el correo
+        horasDeVigencia: 72,               // una Ficha más vieja no vale: podría ser de otro momento
+        textos: {
+          plazo: 'Envíe su Ficha RUC de SUNAT antes del {fecha}. Le {quedan}. Si no, sus avisos se pausan hasta que la envíe.',
+          pausados: 'Sus avisos están pausados: pasó el plazo para enviar su Ficha RUC de SUNAT. Vuelven apenas la envíe, y toma unos 3 minutos.',
+          noPublica: 'Para publicar, envíe primero su Ficha RUC en «Mi negocio». Toma unos 3 minutos.',
+          pendiente: { t: 'Envíe su Ficha RUC de SUNAT', d: 'Es obligatoria. Le {quedan}, hasta el {fecha}.', b: 'Enviarla' },
+          pendientePausa: { t: 'Sus avisos están pausados', d: 'Falta su Ficha RUC de SUNAT. Vuelven apenas la envíe.', b: 'Enviarla' },
+          avisoPausado: 'Pausado',
+        },
+        pasos: [
+          'Entre a SUNAT Operaciones en Línea con su RUC, su usuario y su clave. La clave la escribe usted, en la página de SUNAT.',
+          'Busque «Reporte de ficha RUC» y elija enviarla por correo.',
+          'Escriba la dirección de abajo. Sirve una sola vez y solo para su negocio.',
+        ],
+      },
+      // La firma con el DNI electrónico (la tarjeta y su PIN) de una declaración corta con un código del
+      // momento. Coddvisor valida la firma gratis, coteja que el DNI del certificado sea el que va dentro
+      // del RUC 10 o el de un representante de la Ficha RUC, y lo descarta: guarda solo el resultado.
+      firmaDnie: {
+        herramientas: 'con ReFirma en una computadora con lector de tarjetas, o con una app de firma en un celular con NFC',
+        declaracion: 'Declaro que publico avisos de trabajo en Coddvisor Talento en nombre de este negocio. Código: {codigo}.',
+      },
+      // Sin RUC el Estado no ofrece una prueba gratuita del negocio: el equipo aprueba cuando reúne
+      // al menos «minimas» señales independientes. Ninguna sola prueba la identidad; juntas encarecen
+      // el engaño. La foto y la videollamada no se guardan: queda solo la nota de quien revisó.
+      // Decidido el 10-dic-2026: dos señales, y al menos «minimasDelEquipo» las hace una persona de Coddvisor
+      // (la llamada o la videollamada). Las del dueño solas no alcanzan: un impostor junta su propio Yape y la
+      // foto de cualquier local. Vale cuando se abra el camino sin RUC (al abrir, solo con RUC).
+      senalesSinRuc: {
+        minimas: 2,
+        minimasDelEquipo: 1,
+        montoPago: 1,                    // se devuelve el mismo día
+        numeroDePago: '900 000 000',     // de ejemplo: el número real se decide al abrir la cuenta
+        lista: [
+          { clave: 'pago', texto: 'Un pago de S/ {monto} por Yape o Plin, con el código en el mensaje', ayuda: 'Desde una billetera a nombre del dueño. Se lo devolvemos el mismo día.', revisado: 'Pago de verificación desde una billetera a nombre del dueño' },
+          { clave: 'foto', texto: 'Una foto del local tomada ahora, con el código escrito en un papel', ayuda: 'Se toma desde esta página, no desde la galería. La ve una persona del equipo y no se guarda.', revisado: 'Foto del local tomada en el momento, con el código del día' },
+          { clave: 'llamada', texto: 'Una llamada de Coddvisor al teléfono que su negocio ya tenía publicado en Google Maps', ayuda: 'La hace una persona del equipo, si su negocio aparece en el mapa.', delEquipo: true, revisado: 'Llamada de Coddvisor al teléfono público del negocio' },
+          { clave: 'video', texto: 'Una videollamada corta con usted en el local', ayuda: 'La hace una persona del equipo. No se graba.', delEquipo: true, revisado: 'Videollamada con el dueño en el local, sin grabar' },
+        ],
+      },
     },
   },
   // El padrón de prueba. En el sistema real es el padrón reducido de SUNAT, que se descarga
@@ -971,9 +1040,8 @@ window.TALENTO_DATOS = {
     dominiosCortos: ['maps.app.goo.gl', 'goo.gl'],
   },
 
-  // El pie de cada página, el de la maqueta aprobada (prototipos/talento-rediseno). En el celular la
-  // cabecera firma con el gato y «Talento»: por eso la frase dice que Talento es parte de Coddvisor
-  // (marca/LEEME.md, regla 4), y «Coddvisor» lleva al sitio. Cada enlace tiene su nombre: Mi cuenta
+  // El pie de cada página, el de la maqueta aprobada (prototipos/talento-rediseno). La frase dice
+  // que Talento es parte de Coddvisor (marca/LEEME.md, regla 4), y «Coddvisor» lleva al sitio. Cada enlace tiene su nombre: Mi cuenta
   // usa el libro y la privacidad sin depender del orden. Los términos de Talento se suman cuando
   // existan (arquitectura/talento/propuestas/talento-terminos-privacidad-y-libro.md).
   pie: {
@@ -1366,6 +1434,8 @@ window.TALENTO_DATOS = {
     'yape', 'plin', 'deposit', 'transferen', 'pagar la', 'pagar el', 'pague', 'cuota de',
     'uniforme', 'examen médico', 'examen medico', 'curso de', 'inscripción', 'inscripcion',
     'adelanto', 'derecho de', 'número de tarjeta', 'clave de',
+    // Pedir foto del DNI, una selfie o la Clave SOL es el guion del robo de identidad (10-dic-2026).
+    'foto de su dni', 'foto de tu dni', 'foto del dni', 'selfie', 'clave sol',
   ],
 
   // Los motivos para reportar un aviso, en palabras de la persona.
@@ -2064,8 +2134,67 @@ window.TALENTO_DATOS = {
   // va solo en el menú de la cuenta (la maqueta lo tenía en los dos lugares). El negocio tiene la barra
   // de la maqueta desde la etapa 3a, sin «Mi gente» (llega en la etapa 4) ni «Más»: lo demás está en el
   // menú de la cuenta, como en el lado de quien busca trabajo.
+  // El panel del equipo de Coddvisor (decidido por la fundadora el 10-dic-2026; la ronda R13). Las personas y
+  // el tráfico son inventados; las demás cifras salen de los datos de ejemplo. En el producto, el tráfico sale
+  // de un contador propio en la base de Talento (por día y por página, sin cookies ni direcciones) y la lista
+  // de quién ve el panel la cambia un administrador del repositorio por una solicitud revisada.
+  equipoCoddvisor: {
+    personas: [
+      { id: 'lucia', nombre: 'Lucía Paredes', rol: 'administrador', ultima: 0 },
+      { id: 'diego', nombre: 'Diego Salas', rol: 'revisor', ultima: 1 },
+      { id: 'marta', nombre: 'Marta Ríos', rol: 'lector', ultima: 3 },
+    ],
+    roles: {
+      lector: { nombre: 'Solo cifras', ve: ['cifras'], texto: 'Ve las cifras y el tráfico, sin nombres de personas ni de negocios.' },
+      revisor: { nombre: 'Revisor', ve: ['cifras', 'negocios', 'cola'], texto: 'Además, revisa los negocios, las Fichas RUC y la cola.' },
+      administrador: { nombre: 'Administrador', ve: ['cifras', 'negocios', 'cola', 'quienes'], texto: 'Además, ve quién entra al panel y lo que leyó cada uno.' },
+    },
+    // Las cifras se miran por día, semana o mes (aclarado el 10-dic-2026). Las visitas son de ejemplo: el prototipo
+    // no cuenta visitas. Por hora el día; por día la semana y el mes, la última es hoy. «dias»: cuántos días mira el
+    // período, para contar las postulaciones de los datos.
+    periodos: [
+      { clave: 'dia', texto: 'Día', dias: 1, grafico: 'Visitas por hora', hoy: 'La última barra es esta hora', bajada: 'Hoy',
+        visitas: [4, 2, 1, 1, 0, 3, 9, 18, 26, 31, 28, 24, 22, 19, 21, 25, 27, 30, 34, 29, 22, 15, 4, 2] },
+      { clave: 'semana', texto: 'Semana', dias: 7, grafico: 'Visitas por día', hoy: 'La última barra es hoy', bajada: 'Los últimos 7 días, hasta hoy',
+        visitas: [438, 476, 512, 534, 498, 421, 396] },
+      { clave: 'mes', texto: 'Mes', dias: 30, grafico: 'Visitas por día', hoy: 'La última barra es hoy', bajada: 'Los últimos 30 días, hasta hoy',
+        visitas: [301, 322, 318, 355, 340, 298, 276, 344, 362, 371, 390, 365, 330, 312, 380, 398, 412, 405, 431, 398, 455, 501, 467, 389, 352, 438, 476, 512, 534, 396] },
+    ],
+    registroAnios: 2, // cuánto guarda lo anotado el nombre de quien leyó o decidió (aclarado el 10-dic-2026)
+    paginas: [{ t: 'Avisos', n: 2310 }, { t: 'Un aviso', n: 1874 }, { t: 'Portada', n: 1250 }, { t: 'Para negocios', n: 402 }, { t: 'Publicar un aviso', n: 188 }],
+    origenes: [{ t: 'WhatsApp', n: 2140 }, { t: 'Directo', n: 1720 }, { t: 'El cartel de la puerta', n: 860 }, { t: 'Buscadores', n: 610 }, { t: 'Facebook', n: 520 }],
+    dispositivos: [{ t: 'Celular', n: 84 }, { t: 'Computadora', n: 14 }, { t: 'Tableta', n: 2 }],
+    // La lista cerrada para no aceptar una Ficha RUC: el negocio lee el motivo tal cual.
+    motivosFicha: [
+      { clave: 'no_es_de_sunat', texto: 'El documento no es una Ficha RUC enviada desde SUNAT.' },
+      { clave: 'no_se_lee', texto: 'No se puede leer el documento.' },
+      { clave: 'vieja', texto: 'La Ficha es de hace más de {horas} horas.' },
+    ],
+    textos: {
+      soloEquipo: 'Esta página es solo para el equipo de Coddvisor.',
+      soloEquipoPrueba: 'Para verla, elija una persona del equipo en «Ver como», abajo.',
+      sinRol: 'Esta parte no está en su rol.',
+      entro: 'En el prototipo, «Ver como» da por hechos Google y el código de su app. En Talento, el panel pide los dos.',
+      listaFija: 'Esta lista la cambia un administrador del repositorio, con una solicitud revisada. Aquí solo se ve.',
+      traficoDeEjemplo: 'De ejemplo: el prototipo no cuenta visitas. En Talento las cuenta un contador propio, solo en la web real, por día y por tipo de página, sin cookies ni direcciones.',
+      masVisto: 'Por tipo de página: nunca un aviso ni un negocio.',
+      registro: 'Se anota lo que nombra a un negocio o a una persona; mirar las cifras, no. El nombre se guarda {anios} años; después la anotación sigue, sin quién.',
+      plazoParejo: 'La firma de SUNAT se revisa sola. Aquí llega solo la Ficha que no se pudo revisar así. El plazo es el mismo para todos: no se alarga.',
+      // Desde el 11-dic-2026 la Ficha RUC es opcional (RNF-SEG-07): el panel no habla de plazos.
+      revisaSola: 'La firma de SUNAT se revisa sola. Aquí llega solo la Ficha que no se pudo revisar así.',
+      fichaOpcional: 'La Ficha RUC de SUNAT es opcional: da su insignia, y un cargo de apoyo que la envía queda verificado sin la llamada. No hay plazo ni avisos pausados.',
+      fichasPorRevisar: 'Fichas que llegaron y esperan al equipo.',
+      colaVacia: 'La cola está al día.',
+      colaComo: 'Para ver un caso: entre como un negocio y envíe una Ficha que no se revisa sola, o como un negocio sin RUC y pida la revisión.',
+      loHaceElEquipo: 'Lo resuelve una persona del equipo de Coddvisor. Para probarlo, elija al equipo en «Ver como», abajo.',
+      fichaEnRevision: 'Llegó reenviada y su firma no se pudo revisar sola: una persona de Coddvisor la revisa, normalmente en el día. Mientras tanto, sus avisos siguen.',
+      fichaNoAceptada: 'No aceptamos la Ficha que envió: {motivo} Envíela otra vez desde SUNAT, con los pasos de arriba.',
+    },
+  },
   marco: {
-    inicio: 'Talento de Coddvisor, inicio',
+    inicio: 'Coddvisor Talento, inicio',
+    // La misma frase de la web (talento.marco.linea_privada, en el catálogo de textos).
+    lineaPrivada: 'Servicio privado de Coddvisor. No es del Estado.',
     menuPrincipal: 'Menú principal',
     barra: 'Secciones',
     cuenta: 'Su cuenta',
@@ -2100,6 +2229,22 @@ window.TALENTO_DATOS = {
         { texto: 'Mi perfil', href: '#/perfil', icono: 'usuario' },
         { texto: 'Mi cuenta', href: '#/configuracion', icono: 'ajustes' },
       ],
+    },
+    // El equipo de Coddvisor: cada enlace dice qué parte del rol pide.
+    equipo: {
+      cabecera: [
+        { texto: 'Cifras', href: '#/equipo', parte: 'cifras' },
+        { texto: 'Negocios', href: '#/equipo/negocios', parte: 'negocios' },
+        { texto: 'La cola', href: '#/equipo/cola', parte: 'cola' },
+        { texto: 'Quién lo ve', href: '#/equipo/quienes', parte: 'quienes' },
+      ],
+      barra: [
+        { texto: 'Cifras', href: '#/equipo', icono: 'grafico', parte: 'cifras' },
+        { texto: 'Negocios', href: '#/equipo/negocios', icono: 'escudo', parte: 'negocios' },
+        { texto: 'La cola', href: '#/equipo/cola', icono: 'bandeja', parte: 'cola' },
+        { texto: 'Quién lo ve', href: '#/equipo/quienes', icono: 'usuarios', parte: 'quienes' },
+      ],
+      cuenta: [],
     },
     empresa: {
       cabecera: [

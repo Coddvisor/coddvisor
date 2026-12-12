@@ -27,7 +27,7 @@ queda esperando una respuesta que no llega.
 | **Un aviso, varias opciones** | El mismo puesto se ofrece de varias formas (tiempo completo, medio tiempo, por horas, prácticas), cada una con su tipo de persona, horario, pago y vacantes. Quien postula elige una |
 | **Tres publicaciones gratis al mes; los planes, después** | Publicar o renovar un aviso usa una publicación. Vuelven el día 1. Ver y hablar con los postulantes no cuenta ni se cobra. Los planes de pago se definen después, y son datos («Los planes», abajo) |
 | **La empresa se califica en público; la persona, en privado** | Quien postuló o trabajó opina de la empresa con preguntas cerradas, y el sistema suma cifras propias. La empresa anota hechos de la persona que no se publican |
-| **Tarjetas en el celular, columnas en la computadora** | Tres gestos: ✕ No esta vez, ♥ Me interesa y ✓ Contratar. En el celular también se desliza |
+| **Tarjetas en el celular, columnas en la computadora** | Tres gestos: ✕ No esta vez, ♥ Me interesa y ✓ Contratar. (Cambio del 11-dic-2026, R12: en el celular es una lista y ya no se desliza) |
 | **Chat interno, sin WhatsApp** | El chat se abre cuando la empresa marca ♥. La conversación queda dentro de Talento. Cambió el 30-nov-2026: antes, WhatsApp si la persona lo autorizaba |
 | **Se mira sin cuenta y se postula con un perfil rápido** | Se entra al postular, con Google. El CV es un añadido opcional. (Cambio del 30-nov-2026: decía «con Google o con el celular y un código». El código por celular queda para después, ver «Las cuentas», abajo. Cambio del 1-dic-2026: la persona puede subir su CV desde que Talento abra, y si no tiene uno, Coddvisor lo arma en PDF desde lo que envió; ver «Una sola versión», abajo) |
 | **Sueldo obligatorio** | Ningún aviso se publica sin un monto o un rango y su unidad: por hora, por día, por semana o al mes. (Cambio del 30-nov-2026: se sumó la semana) |
@@ -752,6 +752,57 @@ Lo que se paga: el ensayo espera a las tres cosas legales de D1, porque los
 datos son reales desde el primer día. Conviene escribirle al abogado cuanto
 antes.
 
+## Lo que se decidió el 10 de diciembre de 2026: el panel del equipo (R13)
+
+La fundadora pidió ver el tráfico y las estadísticas de Talento como las ve
+el equipo en el panel del sitio, quién puede verlas, y revisar desde el
+navegador la Ficha RUC de cada negocio. Decidió cuatro cosas, entre opciones
+con su recomendación (la ronda que lo construye:
+`../rondas/r13-el-panel-del-equipo/especificacion.md`):
+
+1. **Primero se prueba en la maqueta y en el prototipo, y se construye como
+   ronda nueva.** La maqueta (`prototipos/talento-rediseno/equipo.js`) y el
+   prototipo de talento.coddvisor.com tienen el panel: las cifras y el
+   tráfico, los negocios con el plazo de su Ficha RUC (sin plazo desde el
+   11-dic-2026: la Ficha es opcional), la cola y quién ve el panel. En el prototipo, el equipo hace ahí lo que antes eran botones
+   «Prototipo: el equipo...» en las pantallas del negocio.
+   - Se descartó construirlo directo, sin probarlo antes, y esperar a que
+     termine R9: el panel real necesita a Talento alojado, pero la
+     experiencia se puede probar ya.
+   - Se rompe si lo que se prueba en el prototipo no se puede construir igual.
+     Entonces la maqueta cambia, para que no haya dos diseños.
+2. **El tráfico lo cuenta Talento, en su base.** Por día y por página, sin
+   cookies, sin la dirección de quien visita y sin un servicio de afuera, como
+   el contador del sitio. No suma un costo. Hasta tener a Talento alojado, el
+   prototipo muestra cifras de ejemplo.
+   - Se descartó contar talento.coddvisor.com en el panel del sitio: es otro
+     proyecto, y R9 dice que Talento no vive en el de otro sistema. También un
+     servicio de afuera, aunque sea gratis: lo decide un administrador.
+   - Se rompe si contar en la base pesa en las páginas con más visitas.
+     Entonces se cuenta aparte y se suma de noche.
+3. **La lista de quién ve el panel la sigue cambiando un administrador del
+   repositorio**, por un flujo revisado, como pide RF-TAL-06. El panel solo
+   la muestra, con el rol de cada uno y lo que leyó y decidió. Los roles son
+   tres: solo cifras, revisa y administra (RF-TAL-25).
+   - Se descartó administrarla desde el panel, como en el sitio: el equipo
+     puede ver datos de personas, y cambiar quién entra pide una revisión.
+   - Se rompe si el equipo crece tanto que cada cambio por solicitud frena el
+     trabajo. Entonces se cambia RF-TAL-06, a la vista.
+4. **El plazo de la Ficha RUC no se alarga.** (Sin efecto desde el
+   11-dic-2026: la Ficha es opcional y no hay plazo.) Es parejo para todos: el
+   negocio sigue el aviso del plazo y sus avisos vuelven apenas llega la
+   Ficha. La Ficha que no se pudo revisar sola espera al equipo, y mientras
+   espera el plazo no corre: llegó a tiempo. El equipo la acepta, o no la
+   acepta con un motivo de una lista cerrada, que el negocio lee tal cual.
+   - Se descartó que el equipo pudiera dar unos días más con un motivo: un
+     plazo que se alarga a pedido deja de ser parejo.
+   - Se rompe si SUNAT se cae varios días y nadie puede bajar su Ficha.
+     Entonces el plazo de todos se corre, como dato, y no a un negocio.
+
+Recibir de verdad la Ficha RUC (la dirección de un solo uso, el correo y la
+revisión de la firma) va en su propia ronda, también decidido el 10-dic-2026.
+R13 deja el lugar para su plazo y su caso en la cola.
+
 ## Lo que encontró la investigación
 
 Se revisaron las bolsas de trabajo del Perú y de otros países, sus precios, sus
@@ -1203,6 +1254,24 @@ Productos del Reino Unido, 2023).
   fundador lo pide.
 - Revisar de nuevo el RUC cada día contra el padrón: si pasa a baja o no
   habido, sus avisos se pausan.
+- **Pruebas gratuitas que suben de nivel, propuesta del 10-dic-2026**
+  ([talento-verificacion-gratuita.md](talento-verificacion-gratuita.md)).
+  Los cuatro filtros prueban que los datos cuadran, no que quien escribe
+  maneje el negocio. Con RUC suma la Ficha RUC que SUNAT firma, enviada por
+  el dueño con su propia clave, y la firma opcional con DNI electrónico, que
+  no guarda el DNI. Sin RUC, el equipo aprueba con dos señales. Ninguna pide
+  la Clave SOL, foto del DNI ni selfie. **Decidido el 10-dic-2026: la Ficha
+  RUC es obligatoria, con un mes de plazo; si vence, los avisos del negocio se
+  pausan hasta que la envíe.** El mismo día: la firma con DNI electrónico entra
+  como nivel opcional (se lee del certificado para comparar y no se guarda),
+  y sin RUC se aprueba con dos señales, al menos una del equipo. El Nuevo RUS
+  entra por el camino con RUC, como todo régimen. Y lo que habilita cada
+  nivel: la Ficha deja seguir publicando y verifica sin llamada a un cargo de
+  apoyo; la firma da solo su insignia; ningún nivel cambia el orden ni los
+  cupos. **Cambio del 11-dic-2026: la Ficha RUC vuelve a ser opcional**, sin
+  plazo ni avisos pausados, porque no hubo una Ficha real para comprobar su
+  firma. Lo que pide de seguridad queda como no funcional, en RNF-SEG-07, y la
+  ronda R14 queda en pausa.
 
 ## El lugar y las opciones del aviso
 

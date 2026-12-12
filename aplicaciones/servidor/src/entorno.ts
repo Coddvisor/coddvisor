@@ -49,6 +49,26 @@ const Esquema = z.object({
     z.coerce.number().int().min(1).max(10_000).default(30),
   ),
   /**
+   * El país donde opera Talento, en ISO 3166-1 de dos letras: el de sus
+   * visitas, cuya zona dice el día y la hora del contador (RF-TAL-24). Sin él,
+   * las visitas no se cuentan y la web se ve igual.
+   */
+  TALENTO_PAIS: z.preprocess(
+    (v) => (v === "" || v === undefined ? undefined : v),
+    z
+      .string()
+      .regex(/^[A-Z]{2}$/)
+      .optional(),
+  ),
+  /**
+   * El freno técnico de las visitas: cuántas por IP y por hora se cuentan,
+   * en la memoria del proceso. La IP nunca se guarda (RF-TAL-24).
+   */
+  VISITAS_POR_IP_POR_HORA: z.preprocess(
+    (v) => (v === "" || v === undefined ? undefined : v),
+    z.coerce.number().int().min(1).max(100_000).default(300),
+  ),
+  /**
    * El encabezado del que se lee la IP de quien reporta: el que pone el
    * borde de confianza delante del servidor. Si el servidor queda detrás de
    * otro borde, se cambia aquí, no en el código. En el motor de Supabase no

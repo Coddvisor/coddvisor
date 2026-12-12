@@ -5,9 +5,9 @@
 //   - la fecha de la versión (privacidad.version: AAAA-MM-DD, con «.2» si cambió
 //     más de una vez ese día), escrita por el formateador del idioma (EX-19);
 //   - el enlace del correo del equipo, que es el mismo texto que se lee;
-//   - «Volver»: si se llegó desde otra pantalla de Coddvisor, vuelve a ella, al
-//     mismo paso y con lo escrito, que esa pantalla guardó en la pestaña. Si no,
-//     lleva a entrar.
+//   - «Volver»: si se llegó desde otra pantalla de Coddvisor, vuelve a ella. Si
+//     no, lleva a la página de espera (pronto/), que es la portada del panel
+//     mientras se prepara la nueva entrada.
 
 import { arrancar, texto } from "../comun/oficina.js";
 
@@ -27,7 +27,8 @@ function vieneDeCoddvisor() {
 }
 
 arrancar(async () => {
-  const fecha = new Intl.DateTimeFormat(document.documentElement.lang, { dateStyle: "long", timeZone: "UTC" }).format(fechaDeLaVersion());
+  // Día, mes y año en números («29/11/2026»): el aviso se lee otro día (EX-19).
+  const fecha = new Intl.DateTimeFormat(document.documentElement.lang, { day: "2-digit", month: "2-digit", year: "numeric", timeZone: "UTC" }).format(fechaDeLaVersion());
   /** @type {HTMLElement} */ (document.getElementById("vigente")).textContent = texto("privacidad.vigente", { fecha });
   /** @type {HTMLAnchorElement} */ (document.getElementById("correo")).href = `mailto:${texto("privacidad.correo")}`;
   if (vieneDeCoddvisor()) {

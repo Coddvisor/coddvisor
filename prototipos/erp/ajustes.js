@@ -213,21 +213,29 @@
     var c = (D.emiteRegimen[r] || []).map(function (id) { return C.tipoComp(id).nombre.toLowerCase(); });
     return c.length ? 'Entrega ' + c.join(' y ') + '.' : '';
   }
-  // Lo que cabe en un régimen, si la ley le pone tope (D.limitesRegimen)
+  // Lo que cabe en un régimen, si la ley le pone tope (D.limitesRegimen): «Un solo local. Hasta S/ 96,000
+  // al año y S/ 8,000 al mes en ventas, y lo mismo en compras.» Cada tope sale de su dato
+  var PERIODO = { anio: 'al año', mes: 'al mes' };
   function topesTxt(r) {
     var lim = C.limiteRegimen(r);
     if (!lim) return '';
-    var t = [lim.sedes ? (lim.sedes === 1 ? 'un solo local' : 'hasta ' + C.cuenta(lim.sedes, 'local', 'locales')) : '',
-      lim.ventasAnio ? 'hasta ' + C.soles(lim.ventasAnio) + ' de ventas al año' : ''].filter(Boolean).join(' y ');
-    return t ? t.charAt(0).toUpperCase() + t.slice(1) + '.' : '';
+    var porCifra = {};
+    (lim.topes || []).forEach(function (t) { (porCifra[t.cifra] = porCifra[t.cifra] || []).push(C.soles(t.monto) + ' ' + PERIODO[t.periodo]); });
+    var cifras = Object.keys(porCifra).map(function (k) { return 'hasta ' + porCifra[k].join(' y ') + ' en ' + k; });
+    var t = [lim.sedes ? (lim.sedes === 1 ? 'Un solo local.' : 'Hasta ' + C.cuenta(lim.sedes, 'local', 'locales') + '.') : '',
+      cifras.length ? cifras.join(', y ').replace(/^h/, 'H') + '.' : ''].filter(Boolean).join(' ');
+    return t;
   }
-  // Lo que hoy no cabría en ese régimen. Se guarda igual y se avisa (RF-TRI-05)
+  // Lo que hoy no cabría en ese régimen, si empezara este mes. Se guarda igual y se avisa (RF-TRI-05)
   function noCabeEn(r) {
     var lim = C.limiteRegimen(r), out = [];
     if (!lim) return out;
-    var sedes = C.sedesDelNegocio(), vendido = C.vendidoEnElAnio();
+    var sedes = C.sedesDelNegocio(), mes = new Date(C.ahora());
     if (lim.sedes && sedes > lim.sedes) out.push('tiene ' + C.cuenta(sedes, 'sede', 'sedes') + ' y permite ' + (lim.sedes === 1 ? 'un solo local' : C.cuenta(lim.sedes, 'local', 'locales')));
-    if (lim.ventasAnio && vendido >= lim.ventasAnio * lim.avisarAl) out.push(vendido >= lim.ventasAnio ? 'sus ventas del año ya pasan su tope' : 'sus ventas del año están cerca de su tope');
+    C.cifrasRegimen(r, new Date(mes.getFullYear(), mes.getMonth(), 1).getTime()).forEach(function (x) {
+      if (x.parte < x.lim.avisarAl) return;
+      out.push('sus ' + x.cifra + (x.periodo === 'anio' ? ' del año' : ' de este mes') + (x.suma > x.tope ? ' ya pasan su tope' : ' están cerca de su tope'));
+    });
     return out;
   }
   function historiaRegimen() {
@@ -336,7 +344,7 @@
             errorEn(el, 'rg-regimen', '');
             // Si algo no cabe en el régimen nuevo, se dice antes de guardar. No se bloquea (RF-TRI-05)
             var no = noCabeEn(elegido);
-            el.querySelector('#rg-cabe').innerHTML = no.length ? '<p class="aviso">' + C.ic('alert', 'ic-16') + '<span><b>No todo cabe en ' + e(nombreRegimen(elegido)) + ':</b> ' + e(no.join(' y ')) + '. Se guarda igual y nada se detiene: le dejamos el aviso en Inicio.</span></p>' : '';
+            el.querySelector('#rg-cabe').innerHTML = no.length ? '<p class="aviso">' + C.ic('alert', 'ic-16') + '<span><b>No todo cabe en ' + e(nombreRegimen(elegido)) + ':</b> ' + e(C.listaY(no)) + '. Se guarda igual y nada se detiene: le dejamos el aviso en Inicio.</span></p>' : '';
           });
         });
         el.querySelector('#form-regimen').addEventListener('submit', function (ev) {

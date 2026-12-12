@@ -397,13 +397,38 @@
     moldes: { 'Ropa y calzado': 'Le dejamos listas las tallas de ropa y de calzado, los colores y categorías como polos, jeans y zapatillas. Puede cambiarlas cuando quiera.' },
     regimenes: ['Nuevo RUS', 'Régimen Especial (RER)', 'Régimen MYPE Tributario', 'Régimen General'],
     // Lo que cabe en cada régimen, con su vigencia y su norma (RF-TRI-05). Son datos de una ley:
-    // si cambian, se agrega una fila nueva y el programa no se toca. «avisarAl»: desde qué parte
-    // del tope se avisa; no es de la ley, es de Coddvisor.
+    // si cambian, se agrega una fila nueva desde su fecha y el programa no se toca.
+    // «topes»: en el Nuevo RUS son cuatro y cada uno se mide por separado, ventas y compras, del año
+    // y de cada mes; basta que una cifra pase el suyo para que ese mes ya no quepa (D. Leg. 937,
+    // art. 3.1; los montos rigen desde 2017 por el D. Leg. 1270). «siPasa»: dónde queda el negocio
+    // si ese mes no elige otro régimen (art. 12.1). «avisarAl»: desde qué parte de cada tope se
+    // avisa; no es de la ley, es de Coddvisor.
     limitesRegimen: [
-      { regimen: 'Nuevo RUS', desde: [2017, 0, 1], ventasAnio: 96000, avisarAl: 0.8, sedes: 1, norma: 'Decreto Legislativo 1270' }
+      { regimen: 'Nuevo RUS', desde: [2017, 0, 1], sedes: 1, avisarAl: 0.8, siPasa: 'Régimen General',
+        norma: 'artículo 3.1 del Decreto Legislativo 937',
+        topes: [
+          { cifra: 'ventas', periodo: 'anio', monto: 96000 },
+          { cifra: 'ventas', periodo: 'mes', monto: 8000 },
+          { cifra: 'compras', periodo: 'anio', monto: 96000 },
+          { cifra: 'compras', periodo: 'mes', monto: 8000 }
+        ] }
     ],
-    // Lo vendido este año antes de los 30 días de ejemplo, para sumar las ventas del año
-    vendidoAntes: { anio: 2026, monto: 352840 },
+    // Lo que la tienda de ejemplo vendió y compró este año antes de los días de ejemplo (las ventas
+    // empiezan 30 días atrás y las compras, 58), para sumar el año y cada mes. Cada fila cuenta en el
+    // mes de su fecha (RF-TRI-05)
+    antesDeLosEjemplos: [
+      { fecha: [2026, 0, 1], ventas: 27900, compras: 16400 },
+      { fecha: [2026, 1, 1], ventas: 24600, compras: 19800 },
+      { fecha: [2026, 2, 1], ventas: 35200, compras: 18600 },
+      { fecha: [2026, 3, 1], ventas: 29400, compras: 24300 },
+      { fecha: [2026, 4, 1], ventas: 42700, compras: 21500 },
+      { fecha: [2026, 5, 1], ventas: 33100, compras: 27900 },
+      { fecha: [2026, 6, 1], ventas: 52800, compras: 17200 },
+      { fecha: [2026, 7, 1], ventas: 32500, compras: 18900 },
+      { fecha: [2026, 8, 1], ventas: 30200, compras: 22600 },
+      { fecha: [2026, 9, 1], ventas: 38840, compras: 0 },
+      { fecha: [2026, 10, 1], ventas: 5600, compras: 0 }
+    ],
 
     // El plan es un dato aparte del régimen (RF-PLA-01). Sus derechos y su precio también son
     // datos (RF-PLA-02): el programa lee «cajas», «sedes» o «funciones», nunca el nombre del plan.

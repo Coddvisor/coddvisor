@@ -21,11 +21,12 @@ simple. Sus datos se guardan aparte, y la venta solo lo referencia (RNF-PRI-01).
 
 ## RF-DAT-02 Permiso para recibir mensajes
 
-Ola: 1
+Ola: 6
 
 **La regla.** Se guarda el permiso de quien compra para recibir mensajes, con su
 origen, su fecha y su retiro. Enviarle su propio comprobante no necesita este
-permiso. Está propuesto: falta aprobarlo.
+permiso. Está propuesto: falta aprobarlo. (Cambio del 10-dic-2026, decisión
+de la fundadora: antes era de la ola 1, que no envía mensajes.)
 
 **De fábrica.** Nada: es igual en toda tienda.
 

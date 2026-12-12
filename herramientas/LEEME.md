@@ -64,6 +64,14 @@ en `sistema/LEEME.md`.
    leen todo el repositorio corre sin memoria (`"cache": false`, las de
    `paquetes/textos`). `memoria-de-pruebas.test.ts` frena si falta algo.
 
+   Una solicitud que solo cambia documentos (los `.md` de la raíz, de
+   `arquitectura/` y de `prototipos/`, y los `.json` de `arquitectura/`) va por
+   un camino corto si va hacia `main`: GitHub corre `pnpm verificar:documentos`,
+   que hace lo mismo salvo los tipos y las pruebas de los paquetes que no leen
+   documentos, y toma los resultados de esas pruebas de la última corrida buena
+   de `main`. Si no termina bien, corre todo. En su
+   computadora use siempre `pnpm verificar`. (Cambio del 11-dic-2026.)
+
 ## Lo que debe tener su computadora
 
 | Herramienta | Para qué                                                                                      | Versión                                                | Cuándo                                              |
@@ -130,6 +138,7 @@ con Node. En `sistema/`, que se va a reemplazar, solo llegan arreglos.
 | `requerimientos.test.ts` | Sus pruebas: códigos mal escritos, que no existen, sin ola, y olas cerradas sin prueba                                                                                                                                                                                                                                                                                                                                 |
 | `pruebas-corridas.ts`    | Un informe de Vitest que deja en el `.resultados/` de su carpeta el nombre de cada prueba y cómo terminó, donde la memoria de Turbo lo guarda. Lo registra `vitest.config.mjs` de cada paquete                                                                                                                                                                                                                         |
 | `memoria-de-pruebas.ts`  | La guardia de la memoria de Turbo: qué rutas nombra un archivo y si `turbo.json` las cubre. Su prueba frena cuando un paquete lee algo fuera de su carpeta que no está en `globalDependencies`, y cuando la hoja de una tarea no queda guardada                                                                                                                                                                        |
+| `solo-documentos.mjs`    | El camino corto de una solicitud de solo documentos: decide si lo es, y reemplaza las tareas de Turbo en `pnpm verificar:documentos`. Su lógica pura está en `solo-documentos.ts` y sus pruebas, en `solo-documentos.test.ts`                                                                                                                                                                                          |
 | `valores-fijos/`         | La guardia de valores fijos (VF-01 a VF-06): un complemento de Biome por regla, que corre en `pnpm verificar` y al editar. Las reglas están en `arquitectura/bases/03-nada-fijo-en-el-codigo.md`                                                                                                                                                                                                                       |
 | `valores-fijos.test.ts`  | Sus pruebas: qué atrapa y qué deja pasar                                                                                                                                                                                                                                                                                                                                                                               |
 

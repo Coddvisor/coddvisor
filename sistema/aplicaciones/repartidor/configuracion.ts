@@ -16,8 +16,6 @@ export const VARIABLES = {
   paginas: "ASSETS",
   /** El freno por IP de todo /api (enlace de límite de velocidad de Workers). */
   frenoDeLaApi: "FRENO_DE_LA_API",
-  /** El freno por IP, más corto, de entrar y abrir un negocio. */
-  frenoDeEntrar: "FRENO_DE_ENTRAR",
   /** El freno por IP de la búsqueda de la comunidad, la página que más le cuesta a la base. */
   frenoDeBuscar: "FRENO_DE_BUSCAR",
   /** La dirección de la función «servicio»: https://<ref>.supabase.co/functions/v1/servicio. */
@@ -157,15 +155,51 @@ export const CAMINO_DE_LA_COPIA = "/copia-de-las-guias";
 /** Lo que lleva ENCABEZADOS.reloj en el pedido de la copia: el mismo valor del servicio. */
 export const RELOJ_DE_LA_COPIA = "copia-de-las-guias";
 
-/** Adonde lleva la raíz de app.coddvisor.com: a entrar, como en el modo de prueba local. */
-export const PORTADA_DEL_PANEL = "/entrar/";
+/**
+ * Adonde lleva la raíz de app.coddvisor.com: a la página de espera, mientras se
+ * prepara la nueva entrada. Hasta el 11-dic-2026 llevaba a entrar
+ * (arquitectura/propuestas/retirar-la-entrada-vieja.md).
+ */
+export const PORTADA_DEL_PANEL = "/pronto/";
+
+/**
+ * Las páginas del panel que se retiraron el 11-dic-2026 con la entrada vieja
+ * (arquitectura/propuestas/retirar-la-entrada-vieja.md). Ya no son carpetas de
+ * archivos fijos, así que pasan por el Worker: un enlace guardado a una de ellas,
+ * o a lo que cuelga de ella (/entrar/segundo-paso), lleva a la portada en vez de
+ * a una página en blanco. Un nombre que solo empieza igual (/entrarlo) no.
+ */
+export const PAGINAS_RETIRADAS: readonly string[] = ["/entrar", "/inicio"];
 
 /**
  * Con qué estado lleva la raíz a la portada: 303, «véase otra» (RFC 9110,
  * sección 15.4.4), que el navegador sigue siempre con GET. La comprobación de
  * después de publicar exige este mismo estado (herramientas/repartidor/despliegue.ts).
+ * Con el mismo lleva a la portada una navegación a /api del panel (API_RETIRADA).
  */
 export const ESTADO_HACIA_LA_PORTADA = 303;
+
+/**
+ * Lo que responde /api en la dirección del panel desde el 11-dic-2026: la entrada
+ * vieja se retiró, y nada de /api llega por ahí a la función ni pasa por el
+ * freno (arquitectura/propuestas/retirar-la-entrada-vieja.md). Así nadie abre
+ * una cuenta vieja, ni entra a una, sin aviso. La comunidad sigue llegando a la
+ * función por su dirección.
+ *
+ * - estado: 410, «ya no está» (RFC 9110, sección 15.5.11), y no 503, que dice
+ *   «falla por un rato»: estas rutas no vuelven, la entrada nueva tendrá las
+ *   suyas. La comprobación de «Desplegar el repartidor» exige este estado y este
+ *   error (herramientas/repartidor/despliegue.ts); la de «Desplegar el
+ *   servicio» los mira y solo avisa, porque el repartidor la espera para
+ *   publicar (herramientas/desplegar/configuracion.mjs).
+ * - navegacion: a un GET o HEAD que pide una página (como la vuelta de Google),
+ *   la portada con ESTADO_HACIA_LA_PORTADA en vez del JSON: una persona nunca ve
+ *   un código.
+ */
+export const API_RETIRADA = {
+  estado: 410,
+  navegacion: "text/html",
+} as const;
 
 /**
  * Cómo empiezan las cookies de Coddvisor: las del panel
@@ -203,25 +237,14 @@ export const AVISOS_DE_LA_COMUNIDAD = {
 export const PRIMER_ESTADO_DE_FALLA = 500;
 
 /**
- * Los caminos del freno corto: entrar (contraseña, Google, segundo paso) y
- * abrir un negocio (el permiso de alta, la cuenta). Son los que un programa
- * prueba a la fuerza. Cada uno vale solo (`/api/abrir`, la ruta que abre el
- * negocio) y con todo lo que cuelga de él (`/api/abrir/...`), nunca con otro
- * nombre que empiece igual (`/api/abrirx`).
- */
-export const CAMINOS_DE_ENTRAR: readonly string[] = ["/api/entrar", "/api/abrir"];
-
-/**
- * Nada de afuera ni en línea, salvo Cloudflare Turnstile, la prueba de que es una
- * persona en /entrar/ y en «Abra su negocio con Google»: su script y su marco
- * piden script-src y frame-src https://challenges.cloudflare.com
- * (developers.cloudflare.com/turnstile/reference/content-security-policy, leída
- * el 27-nov-2026). Lo leen el Worker y el archivo _headers de las páginas. El
- * modo local de la computadora pide lo mismo, y una prueba del repartidor exige
- * que los dos digan igual: se cambian juntos.
+ * Nada de afuera ni en línea. Lo leen el Worker y el archivo _headers de las
+ * páginas. Hasta el 11-dic-2026 dejaba pasar Cloudflare Turnstile (script-src y
+ * frame-src https://challenges.cloudflare.com), la prueba de que es una persona
+ * en /entrar/ y en «Abra su negocio con Google»: se fue con esas pantallas
+ * (arquitectura/propuestas/retirar-la-entrada-vieja.md).
  */
 export const SEGURIDAD_DE_LAS_PAGINAS: Readonly<Record<string, string>> = {
-  "content-security-policy": "default-src 'self'; script-src 'self' https://challenges.cloudflare.com; frame-src https://challenges.cloudflare.com; style-src 'self'; img-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'",
+  "content-security-policy": "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'",
   "x-content-type-options": "nosniff",
   "referrer-policy": "same-origin",
   "cache-control": "no-cache",
@@ -274,6 +297,8 @@ export const ERRORES = {
   sinCifrar: "origen",
   /** Una dirección que este Worker no atiende. Es el mismo que da la función a lo que no es una ruta. */
   noExiste: "no_existe",
+  /** /api en la dirección del panel, desde que se retiró la entrada vieja (API_RETIRADA). */
+  noDisponible: "no_disponible",
 } as const;
 
 /** El único protocolo por el que /api se reenvía. */
@@ -310,7 +335,8 @@ export const LIMITES_DEL_REPARTIDOR = {
  */
 export const FRENOS = {
   api: { binding: VARIABLES.frenoDeLaApi, espacio: "1001", pedidos: 600, periodoS: 60 },
-  entrar: { binding: VARIABLES.frenoDeEntrar, espacio: "1002", pedidos: 30, periodoS: 60 },
+  // El espacio 1002 era el del freno de entrar y abrir un negocio, que se fue con
+  // /api del panel el 11-dic-2026 (arquitectura/propuestas/retirar-la-entrada-vieja.md).
   // Una búsqueda que no está guardada cuesta una consulta entera a la base: 60
   // por minuto deja buscar a una persona sin apuro, y aun detrás de la IP
   // compartida de una operadora de celular.

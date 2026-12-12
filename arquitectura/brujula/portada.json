@@ -1,0 +1,14 @@
+{
+  "publico": {
+    "Básico": "Sin RUC y Nuevo RUS",
+    "Emprende": "Sale del Nuevo RUS: 3 meses de premio",
+    "Negocio": "Más cajas y sedes",
+    "Empresa": "Régimen general"
+  },
+  "cifras": [
+    { "valor": "16", "texto": "negocios nuevos al mes en el plan escrito hoy", "seccion": 15 },
+    { "valor": "11.000", "texto": "negocios activos que hacen falta, si pagan 5 de cada 100", "seccion": 15 },
+    { "valor": "550", "texto": "negocios pagando para cubrir el gasto fijo", "seccion": 14 }
+  ],
+  "nota": "Nunca se corta una venta. El precio no sale de las ventas anotadas: la línea de S/ 8,000 la confirma el padrón de la SUNAT. Las cuotas son hipótesis para los pilotos."
+}

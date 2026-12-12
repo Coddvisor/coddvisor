@@ -50,7 +50,8 @@ no-existe no-existe__escena no-existe__texto no-existe__nota gato-error gato-err
 gato-error__vueltas gato-error__gato gato-error__giro gato-error__svg gato-error__sombra gato-error__arriba gato-error__cola gato-error__cola-echada
 gato-error__pata gato-error__pata--lejos gato-error__pata--cerca gato-error__pata--a gato-error__pata--b gato-error__cuerpo gato-error__cabeza
 gato-error__cara gato-error__parpados gato-error__zzz gato-error__bicho gato-error__ala gato-error__bicho-cuerpo gato-error__luz
-gato-error__bicho--ve gato-error__gato--anda gato-error__gato--corre gato-error__gato--echado gato-error__gato--duerme gato-error__gato--parpadea`.split(/\s+/));
+gato-error__bicho--ve gato-error__gato--anda gato-error__gato--corre gato-error__gato--echado gato-error__gato--duerme gato-error__gato--parpadea
+dos-iguales grafico-eq hoy lista-eq sin-barra caso-eq botones-eq pendientes-eq`.split(/\s+/));
 
 // Las reglas de base de la maqueta que no llevan clase: van con su selector de producción.
 const BASE = new Map([

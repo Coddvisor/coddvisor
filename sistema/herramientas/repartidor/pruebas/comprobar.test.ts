@@ -14,14 +14,14 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import { after, before, describe, it } from "node:test";
 import {
-  AVISOS_DE_LA_COMUNIDAD, ENCABEZADOS, ESTADO_HACIA_LA_PORTADA, OFICINA_FUERA_DE_SU_DIRECCION, PORTADA_DEL_PANEL, PREFIJO_DE_LA_COMUNIDAD, SALIO_DE_LO_GUARDADO, SEGURIDAD_DE_LA_COMUNIDAD,
+  API_RETIRADA, AVISOS_DE_LA_COMUNIDAD, ENCABEZADOS, ERRORES, ESTADO_HACIA_LA_PORTADA, OFICINA_FUERA_DE_SU_DIRECCION, PORTADA_DEL_PANEL, PREFIJO_DE_LA_COMUNIDAD, SALIO_DE_LO_GUARDADO, SEGURIDAD_DE_LA_COMUNIDAD,
   SEGURIDAD_DE_LAS_PAGINAS, SOLO_CON_CIFRADO, TIPOS_DE_LA_COMUNIDAD, VARIABLES as DEL_WORKER,
 } from "../../../aplicaciones/repartidor/publico.ts";
 import { robots } from "../../../aplicaciones/servicio/comunidad/mapa.ts";
 import { CAMINOS } from "../../../aplicaciones/servicio/comunidad/paginas.ts";
 import {
   anotacionDeGitHub, armarElDespliegue, COMPROBACION, comprobarLaComunidad, comprobarLoPublicado, configuracionDeWrangler, direccionDeLaComunidadParaComprobar, direccionesPublicadas,
-  revisarElAislamiento, revisarElAviso, revisarEntrar, revisarLaPaginaDeLaComunidad, revisarLaQueNoExiste, revisarLaRaiz, revisarLoGuardado, revisarRobots, SISTEMA,
+  revisarElAislamiento, revisarElAviso, revisarLaApiDelPanel, revisarLaPaginaDeLaComunidad, revisarLaPortada, revisarLaQueNoExiste, revisarLaRaiz, revisarLoGuardado, revisarRobots, SISTEMA,
   textoDeLosEncabezados, VARIABLES, type DireccionesDelDespliegue,
 } from "../despliegue.ts";
 import { cloudflareDePrueba, detrasDeSupabase, leerLoArmado, type LoArmado } from "./cloudflare-de-prueba.ts";
@@ -84,7 +84,7 @@ const deLaComunidad = (estado = 404, cambios: Readonly<Record<string, string | n
 const ENCABEZADOS_QUE_NO_SE_NOMBRAN = ["content-type", "content-security-policy", "strict-transport-security", "x-robots-tag", "cache-control", "max-age", ENCABEZADOS.guardada, ENCABEZADOS.tipo, "sandbox", "noindex"];
 
 describe("lo que mira «Comprobar» del panel", () => {
-  it("la raíz del panel: lleva con su estado a entrar, escrita la dirección entera o no", () => {
+  it("la raíz del panel: lleva con su estado a la portada, escrita la dirección entera o no", () => {
     const origen = `https://${PANEL}`;
     assert.equal(revisarLaRaiz(respuesta(ESTADO_HACIA_LA_PORTADA, { location: PORTADA_DEL_PANEL }), origen), null);
     assert.equal(revisarLaRaiz(respuesta(ESTADO_HACIA_LA_PORTADA, { location: `${origen}${PORTADA_DEL_PANEL}` }), origen), null);
@@ -92,6 +92,7 @@ describe("lo que mira «Comprobar» del panel", () => {
       ["el 404 de una dirección que no es la suya", respuesta(404)],
       ["otra redirección", respuesta(302, { location: PORTADA_DEL_PANEL })],
       ["hacia otra parte", respuesta(ESTADO_HACIA_LA_PORTADA, { location: "/inicio/" })],
+      ["hacia la portada de antes, entrar", respuesta(ESTADO_HACIA_LA_PORTADA, { location: "/entrar/" })],
       ["hacia otro sitio", respuesta(ESTADO_HACIA_LA_PORTADA, { location: `https://otro.ejemplo.test${PORTADA_DEL_PANEL}` })],
       ["una página", respuesta(200)],
       ["el desafío de Cloudflare", respuesta(403)],
@@ -100,11 +101,27 @@ describe("lo que mira «Comprobar» del panel", () => {
     }
   });
 
-  it("entrar: la página, con 200 y como html, sin redirección", () => {
+  it("la portada (la página de espera): la página, con 200 y como html, sin redirección", () => {
     const origen = `https://${PANEL}`;
-    for (const tipo of [HTML, "text/html", "TEXT/HTML; charset=UTF-8"]) assert.equal(revisarEntrar(respuesta(COMPROBACION.estadoDeEntrar, { "content-type": tipo }), origen), null, tipo);
-    for (const r of [respuesta(COMPROBACION.estadoDeEntrar, { "content-type": "application/json" }), respuesta(COMPROBACION.estadoDeEntrar), respuesta(307, { location: PORTADA_DEL_PANEL }), respuesta(404, { "content-type": HTML })]) {
-      assert.notEqual(revisarEntrar(r, origen), null, String(r.status));
+    for (const tipo of [HTML, "text/html", "TEXT/HTML; charset=UTF-8"]) assert.equal(revisarLaPortada(respuesta(COMPROBACION.estadoDeLaPortada, { "content-type": tipo }), origen), null, tipo);
+    for (const r of [respuesta(COMPROBACION.estadoDeLaPortada, { "content-type": "application/json" }), respuesta(COMPROBACION.estadoDeLaPortada), respuesta(307, { location: PORTADA_DEL_PANEL }), respuesta(404, { "content-type": HTML })]) {
+      assert.notEqual(revisarLaPortada(r, origen), null, String(r.status));
+    }
+  });
+
+  it("/api del panel: 410 «no_disponible», sin llegar a la función", () => {
+    const origen = `https://${PANEL}`;
+    const json = { "content-type": "application/json; charset=utf-8" };
+    assert.equal(revisarLaApiDelPanel(respuesta(API_RETIRADA.estado, json, JSON.stringify({ error: ERRORES.noDisponible })), origen), null);
+    for (const [nombre, r] of [
+      ["la función, que contesta sin sesión", respuesta(401, json, JSON.stringify({ error: "sin_sesion" }))],
+      ["la puerta de la función", respuesta(403, json, JSON.stringify({ error: "sin_repartidor" }))],
+      ["410 con otro error", respuesta(410, json, JSON.stringify({ error: "otro" }))],
+      ["410 sin cuerpo", respuesta(410)],
+      ["la página de espera", respuesta(303, { location: PORTADA_DEL_PANEL })],
+      ["el 404 de una dirección que no es la suya", respuesta(404, json, JSON.stringify({ error: ERRORES.noExiste }))],
+    ] as const) {
+      assert.match(revisarLaApiDelPanel(r, origen) ?? "", /no puede llegar a la función/, nombre);
     }
   });
 
@@ -149,18 +166,18 @@ describe("lo que mira «Comprobar» de la comunidad: el paso 8.6, una por una", 
     }
   });
 
-  it("entrar, por la dirección de la comunidad: aislada, con sandbox después de la política del panel y noindex", () => {
-    const entrar = `https://${COMUNIDAD}${PORTADA_DEL_PANEL}`;
+  it("la portada del panel, por la dirección de la comunidad: aislada, con sandbox después de la política del panel y noindex", () => {
+    const portada = `https://${COMUNIDAD}${PORTADA_DEL_PANEL}`;
     const politica = SEGURIDAD_DE_LAS_PAGINAS["content-security-policy"] ?? "";
-    assert.equal(revisarElAislamiento(respuesta(200, { "content-security-policy": `${politica}, sandbox`, "x-robots-tag": "noindex" }), entrar), null);
-    assert.equal(revisarElAislamiento(respuesta(200, { ...OFICINA_FUERA_DE_SU_DIRECCION }), entrar), null);
+    assert.equal(revisarElAislamiento(respuesta(200, { "content-security-policy": `${politica}, sandbox`, "x-robots-tag": "noindex" }), portada), null);
+    assert.equal(revisarElAislamiento(respuesta(200, { ...OFICINA_FUERA_DE_SU_DIRECCION }), portada), null);
     for (const r of [
       respuesta(200, { "content-security-policy": politica, "x-robots-tag": "noindex" }),
       respuesta(200, { "content-security-policy": `${politica}, sandbox` }),
       respuesta(200, { "content-security-policy": `${politica}, sandbox allow-scripts`, "x-robots-tag": "noindex" }),
       respuesta(404, { "content-type": "application/json" }),
     ]) {
-      assert.match(revisarElAislamiento(r, entrar)?.queHacer ?? "", /sin su aislamiento/, r.headers.get("content-security-policy") ?? String(r.status));
+      assert.match(revisarElAislamiento(r, portada)?.queHacer ?? "", /sin su aislamiento/, r.headers.get("content-security-policy") ?? String(r.status));
     }
   });
 
@@ -283,13 +300,13 @@ describe("«Comprobar» después de publicar", () => {
     await rm(carpeta, { recursive: true, force: true });
   });
 
-  it("con lo publicado y su dominio conectado, pasa: espera a que llegue la versión nueva, y pide la raíz y entrar sin seguir la redirección", async () => {
+  it("con lo publicado y su dominio conectado, pasa: espera a que llegue la versión nueva, y pide la raíz, la portada y /api retirada sin seguir la redirección", async () => {
     const pedidas: string[] = [];
     const { dormidas, dormir } = reloj();
     const r = await comprobarLoPublicado({ configuracion: delPanel.configuracion, pedir: cloudflareDePrueba({ armado: delPanel, conectadas: [PANEL], funcion: servicioCerrado(), pedidas }), dormir, informar: () => undefined });
     assert.deepEqual(r, { comunidad: null });
     assert.deepEqual(dormidas, [COMPROBACION.esperaAntesDeEmpezarMs]);
-    assert.deepEqual(pedidas, [`GET manual https://${PANEL}/`, `GET manual https://${PANEL}${PORTADA_DEL_PANEL}`]);
+    assert.deepEqual(pedidas, [`GET manual https://${PANEL}/`, `GET manual https://${PANEL}${PORTADA_DEL_PANEL}`, `GET manual https://${PANEL}${COMPROBACION.apiDelPanel}`]);
   });
 
   it(`con ${VARIABLES.origenDelPanel} bien escrito pero equivocado, termina en rojo después de sus intentos, y dice qué hacer`, async () => {
@@ -336,7 +353,7 @@ describe("«Comprobar» después de publicar", () => {
     const guia = readFileSync(path.join(SISTEMA, "herramientas/repartidor/LEEME.md"), "utf8").replace(/\s+/g, " ");
     assert.ok(guia.includes(comunidad.veredicto.slice(0, comunidad.veredicto.indexOf(" en https://"))), comunidad.veredicto);
     const origen = `https://${COMUNIDAD}`;
-    assert.deepEqual(pedidas.slice(2), [
+    assert.deepEqual(pedidas.slice(3), [
       `GET manual ${origen}${CAMINOS.espacios}`,
       `GET manual ${origen}${PORTADA_DEL_PANEL}`,
       `HEAD manual ${origen}${COMPROBACION.laQueNoExiste}${String(AHORA)}`,
@@ -435,7 +452,7 @@ describe("«Comprobar» después de publicar", () => {
     const MAL_ESCRITA = "comunidad.codvisor.test";
     const montar = (): { armado: LoArmado; pedir: (d: string, o: RequestInit) => Promise<Response> } => {
       const mal = conOtrasDirecciones(conComunidad, { panel: `https://${PANEL}`, comunidad: `https://${MAL_ESCRITA}` });
-      const armado = { ...mal, encabezados: textoDeLosEncabezados(MAL_ESCRITA, ["comun", "entrar", "inicio"]) };
+      const armado = { ...mal, encabezados: textoDeLosEncabezados(MAL_ESCRITA, ["comun", "pronto", "privacidad"]) };
       return { armado, pedir: cloudflareDePrueba({ armado, conectadas: [PANEL, COMUNIDAD], funcion: servicioCerrado() }) };
     };
 
@@ -487,7 +504,8 @@ describe("«Comprobar» después de publicar", () => {
     const guia = readFileSync(path.join(SISTEMA, "herramientas/repartidor/LEEME.md"), "utf8").replace(/\s+/g, " ");
     const segundos = (ms: number): number => ms / 1000;
     const { esperaAntesDeEmpezarMs, intentos, intentosDeLoGuardado, esperaEntreIntentosMs, esperaPorRespuestaMs } = COMPROBACION;
-    const pedidosPorIntento = 2;
+    // La raíz, la portada y /api del panel.
+    const pedidosPorIntento = 3;
     // La página y lo guardado, cada uno con todos sus intentos y sus esperas, y los otros cuatro pedidos de la comunidad una vez.
     const conSusEsperas = (veces: number): number => (veces - 1) * segundos(esperaEntreIntentosMs) + veces * segundos(esperaPorRespuestaMs);
     const conLaComunidad = conSusEsperas(intentos) + conSusEsperas(intentosDeLoGuardado) + 4 * segundos(esperaPorRespuestaMs);

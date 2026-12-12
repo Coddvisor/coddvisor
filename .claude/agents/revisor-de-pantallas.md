@@ -58,7 +58,8 @@ Lea `arquitectura/bases/04-experiencia.md` y el diff del cambio. Luego:
      de su grupo o «Más». Una pantalla que ocupa todo, como la caja, no lleva
      la barra;
    - el dinero dice cómo entró (EX-23): el resumen de un turno o de un día va
-     por medio de pago, con cuántas ventas y cuánto suma cada uno. Lo que no
+     por medio de cobro, uno por cada medio con que se cobró, aunque hoy esté
+     apagado, con cuántas ventas y cuánto suma cada uno. Lo que no
      es venta va aparte, con su motivo, y quien cuenta a ciegas no ve lo que
      debería haber en la caja;
    - lo que le toca a otra persona sigue a la vista (EX-24): dice a quién le
@@ -72,10 +73,20 @@ Lea `arquitectura/bases/04-experiencia.md` y el diff del cambio. Luego:
      cierre de una caja que está a nombre de otra persona;
    - lo que arma la tienda, como la etiqueta (EX-28): la vista previa es a
      escala y cambia con cada cambio, y lo que no entra se avisa ahí mismo,
-     sin bloquear.
+     sin bloquear;
+   - toda lista de registros es una tabla (EX-29): una columna por dato con su
+     encabezado, la fecha en su columna y no como título de un grupo, los
+     importes a la derecha y el total al pie. A 375 px es la misma tabla, con
+     la primera columna fija y la del importe fija a la derecha, nunca
+     tarjetas. Una lista corta de cosas que se ajustan con su botón es una
+     lista de filas;
+   - toda fecha de una tabla o junto a un registro dice «Hoy», «Ayer» o
+     día/mes/año, contados en la zona del local; lo exportado y las frases
+     llevan la fecha completa (EX-19).
 
-   En el monorepo todavía no hay prueba de EX-22 a EX-28: hoy las prueba la
-   maqueta (`prototipos/erp/pruebas/`; 04, «Lo que se revisa solo»). Revíselas
+   En el monorepo todavía no hay prueba de EX-22 a EX-29: hoy las prueban las
+   maquetas (`prototipos/erp/pruebas/` y, para EX-29 y las fechas,
+   `prototipos/basico/pruebas/`; 04, «Lo que se revisa solo»). Revíselas
    en el código y en las capturas. Si el cambio toca el menú, mírelo con dos
    roles y dos planes distintos.
 4. **Tema del negocio.** Si el cambio toca colores, pruebe con un color de

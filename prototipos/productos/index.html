@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="es-PE" data-tema="claro">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title>Coddvisor | Maqueta de Productos</title>
+  <meta name="claude:search" content="Maqueta navegable de la pantalla de Productos de un sistema de gestión para pequeños negocios del Perú, empezando por las tiendas de ropa y calzado. Se crea un producto con nombre y precio, y si hace falta se suman tallas, colores, código de barras, costo con la ganancia en soles y stock. Se cargan muchos con una hoja de cálculo que se revisa antes de guardar. Quien no quiere cargar productos anota solo sus ventas y gastos del día.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500&family=Geist+Mono:wght@400;500&display=swap">
+  <link rel="stylesheet" href="variables.css">
+  <link rel="stylesheet" href="estilo.css">
+</head>
+<body>
+  <div class="prueba" role="region" aria-label="Controles de la maqueta">
+    <span class="prueba__marca"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 8 12 3 3 8v8l9 5 9-5Z"/><path d="m3 8 9 5 9-5M12 13v8"/></svg>Maqueta de Productos</span>
+    <span class="prueba__texto">Lo que cambie se guarda solo en este navegador. No es el sistema real.</span>
+    <div class="prueba__acciones">
+      <label class="oculto" for="prueba-rubro">Rubro del negocio</label>
+      <select id="prueba-rubro"></select>
+      <div class="segmento" role="group" aria-label="Ver como">
+        <button type="button" data-vista="computadora" aria-pressed="true">Computadora</button>
+        <button type="button" data-vista="celular" aria-pressed="false">Celular</button>
+      </div>
+      <button type="button" class="btn-ico" id="prueba-tema" aria-label="Cambiar a modo oscuro"></button>
+      <button type="button" class="btn btn-2 btn-chico" id="prueba-registro">Ver el registro</button>
+      <button type="button" class="btn btn-2 btn-chico" id="prueba-cero">Empezar de cero</button>
+    </div>
+  </div>
+  <div id="escenario">
+    <div id="marco">
+      <div id="app"></div>
+      <div id="capas"></div>
+    </div>
+  </div>
+  <script src="app.js"></script>
+</body>
+</html>

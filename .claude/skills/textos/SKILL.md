@@ -74,7 +74,13 @@ buscadores.
 - Una frase con datos lleva huecos con nombre («Le deben {monto}»); nunca se
   arma pegando pedazos.
 - Importes, fechas y horas los escribe el formateador del idioma y el país:
-  «S/ 1,234.50» y «19/11/26» en el Perú. Nunca a mano.
+  «S/ 1,234.50» y «19/11/2026» en el Perú. Nunca a mano (EX-19).
+- En una tabla o junto a un registro, hoy y ayer se escriben «Hoy» y «Ayer»,
+  contados con el día del local, en su zona horaria. Lo que se exporta, se
+  imprime o se envía, el campo de una fecha y una frase con fecha llevan
+  siempre día, mes y año. Una frase con fecha tiene una clave para hoy y otra
+  para los demás días («Se anuló hoy», «Se anuló el {fecha}»). Nunca «mar
+  8-dic», «8 de diciembre» ni «08/12/26».
 
 ## Términos del negocio
 

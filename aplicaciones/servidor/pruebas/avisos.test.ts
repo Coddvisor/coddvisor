@@ -140,7 +140,7 @@ async function personaDelEquipo(conSegundoPaso = true): Promise<Navegador> {
   const { n } = await personaQueEntro();
   const cuenta = (await (await n.pedir("/api/cuenta")).json()) as { id: string };
   await consultar(
-    "insert into control.equipo_coddvisor (id, cuenta_id, rol_del_equipo, vigente_desde) values (nucleo.uuid_nuevo(), $1, 'revisor', now() - interval '1 minute')",
+    "insert into control.equipo_coddvisor (id, cuenta_id, rol_del_equipo, vigente_desde, sistema, origen) values (nucleo.uuid_nuevo(), $1, 'revisor', now() - interval '1 minute', 'talento', 'piso')",
     [cuenta.id],
   );
   if (!conSegundoPaso) return n;
@@ -634,7 +634,7 @@ describe("RF-TAL-06: el equipo de Coddvisor lee el primer aviso", () => {
     const { n } = await personaQueEntro();
     const cuenta = (await (await n.pedir("/api/cuenta")).json()) as { id: string };
     await consultar(
-      "insert into control.equipo_coddvisor (id, cuenta_id, rol_del_equipo, vigente_desde) values (nucleo.uuid_nuevo(), $1, 'revisor', now() - interval '1 minute')",
+      "insert into control.equipo_coddvisor (id, cuenta_id, rol_del_equipo, vigente_desde, sistema, origen) values (nucleo.uuid_nuevo(), $1, 'revisor', now() - interval '1 minute', 'talento', 'piso')",
       [cuenta.id],
     );
     const { direccion } = (await (
@@ -661,7 +661,7 @@ describe("RF-TAL-06: el equipo de Coddvisor lee el primer aviso", () => {
     const { n } = await personaQueEntro();
     const cuenta = (await (await n.pedir("/api/cuenta")).json()) as { id: string };
     await consultar(
-      "insert into control.equipo_coddvisor (id, cuenta_id, rol_del_equipo, vigente_desde) values (nucleo.uuid_nuevo(), $1, 'revisor', now() - interval '1 minute')",
+      "insert into control.equipo_coddvisor (id, cuenta_id, rol_del_equipo, vigente_desde, sistema, origen) values (nucleo.uuid_nuevo(), $1, 'revisor', now() - interval '1 minute', 'talento', 'piso')",
       [cuenta.id],
     );
     const [limite] = await consultar<{ intentos: number }>(
