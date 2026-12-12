@@ -21,7 +21,7 @@ import {
 } from "@coddvisor/identidad/pruebas/google-falso";
 import {
   consultaFalsaDelRuc,
-  RUC_DE_PRUEBA,
+  esRucDePrueba,
   type SituacionDelRuc,
   sembrarPeru,
 } from "@coddvisor/pais-pe";
@@ -123,7 +123,7 @@ app.post("/__prueba/plan", async (c) => {
 app.post("/__prueba/ruc", async (c) => {
   const { ruc, situacion } = (await c.req.json()) as { ruc: string; situacion: SituacionDelRuc };
   // Solo los RUC inventados de la prueba.
-  if (!(Object.values(RUC_DE_PRUEBA) as string[]).includes(ruc)) return c.json({}, 400);
+  if (!esRucDePrueba(ruc)) return c.json({}, 400);
   consultaDelRuc.poner(ruc, situacion);
   return c.json({ ruc, situacion });
 });

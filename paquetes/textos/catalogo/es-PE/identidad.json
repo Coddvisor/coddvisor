@@ -7,6 +7,7 @@
   "identidad.errores.sin_repartidor": "No pudimos atender su pedido por una falla de nuestro lado. Inténtelo otra vez en unos minutos.",
   "identidad.errores.no_encontrado": "No encontramos lo que busca.",
   "identidad.errores.datos_invalidos": "Revise los datos e inténtelo otra vez.",
+  "identidad.errores.identificador_con_otro_negocio": "Ese RUC ya tiene un negocio registrado. Pídale a quien lo maneja que le envíe una invitación a su equipo.",
   "identidad.errores.algo_fallo": "Algo falló de nuestro lado. Inténtelo otra vez en un momento.",
   "identidad.errores.sin_red": "No hay internet. Revise su conexión y vuelva a intentarlo.",
   "identidad.roles.dueno": "Dueño",

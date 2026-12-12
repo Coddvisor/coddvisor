@@ -1108,10 +1108,14 @@ la entrada vieja, `../propuestas/borrar-las-cuentas-de-la-entrada-vieja.md`.)
 **BD-11. Todo índice empieza por `tenant_id` y toda relación entre datos de un cliente tiene su índice.**
 El filtro de aislamiento usa ese índice en cada consulta. Una relación sin
 índice obliga a recorrer la tabla entera, y eso se nota recién con muchos datos.
-Una sola excepción, en una lista cerrada que revisa la prueba
-`paquetes/base/pruebas/indices.test.ts`: `identidad.membresia_cuenta`, por
-`cuenta_id`, porque una cuenta lista sus negocios, que son de varios clientes.
-(Cambio del 6-dic-2026, revisión de R1.)
+Las excepciones van en una lista cerrada que revisa la prueba
+`paquetes/base/pruebas/indices.test.ts`:
+
+- `identidad.membresia_cuenta`, por `cuenta_id`, porque una cuenta lista sus
+  negocios, que son de varios clientes. (Cambio del 6-dic-2026, revisión de R1.)
+- `nucleo.empresa_un_negocio_por_identificador`, por país e identificador
+  tributario, porque compara entre negocios a propósito: un RUC, un negocio.
+  (Cambio del 12-dic-2026, R10 de Talento, decisión 10.)
 
 ### Claridad
 

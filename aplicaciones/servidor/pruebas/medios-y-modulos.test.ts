@@ -3,6 +3,7 @@
 
 import type { Modulos } from "@coddvisor/identidad/contratos";
 import { type GoogleFalso, iniciarGoogleFalso } from "@coddvisor/identidad/pruebas/google-falso";
+import { rucDePrueba } from "@coddvisor/pais-pe";
 import type { MediosDeCobro } from "@coddvisor/tesoreria/contratos";
 import { existe } from "@coddvisor/textos";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
@@ -98,7 +99,7 @@ describe("RF-CAJ-01 y RF-REG-03: con qué nace un negocio", () => {
 
   it("RF-CAJ-01: repetir el pedido de abrir, o volver a elegir el negocio, no repite los medios ni deshace sus cambios", async () => {
     const persona = await entrar(e);
-    const pedido = negocioEnPeru("20123456786");
+    const pedido = negocioEnPeru(rucDePrueba());
     const abrir = () => enviar(persona, "/api/negocios", pedido);
     const primera = (await (await abrir()).json()) as { negocioId: string };
     const plin = await elMedio(persona, "Plin");
@@ -121,8 +122,8 @@ describe("RF-CAJ-01 y RF-REG-03: con qué nace un negocio", () => {
     const persona = await entrar(e);
     // Un país sin medios de fábrica: es una falla nuestra, no de la persona.
     const r = await enviar(persona, "/api/negocios", {
-      ...negocioEnPeru("20123456786"),
-      empresa: { identificadorTributario: "20123456786", paisCodigo: "XA" },
+      ...negocioEnPeru(rucDePrueba()),
+      empresa: { identificadorTributario: rucDePrueba(), paisCodigo: "XA" },
     });
     expect(await rechazo(r)).toEqual([500, "identidad.errores.algo_fallo"]);
     const [{ n } = { n: -1 }] = await e.dueno<{ n: number }>(
@@ -364,7 +365,7 @@ const noSeSolto = async (sql: string) => {
 describe("RF-CAJ-01 y RF-REG-03: lo que encontró la revisión adversaria", () => {
   it("RF-CAJ-01 y RF-REG-03: si otra pestaña eligió otro negocio, el cambio no cae en ese, ni al repetirlo", async () => {
     const a = await negocio(e);
-    const r = await enviar(a, "/api/negocios", negocioEnPeru("20123456786", "Segundo"));
+    const r = await enviar(a, "/api/negocios", negocioEnPeru(rucDePrueba(), "Segundo"));
     const b = { n: a.n, ...((await r.json()) as { negocioId: string }) };
     await enviar(a, "/api/sesion/negocio", { negocioId: a.negocioId });
     const vales = { opId: op(), version: 1, nombre: "Vales", destino: "caja" };
@@ -393,7 +394,7 @@ describe("RF-CAJ-01 y RF-REG-03: lo que encontró la revisión adversaria", () =
     const trabada = conIntruso(noSeSolto);
     const espera = [503, "identidad.errores.intente_de_nuevo"];
     const persona = await entrar(e);
-    const pedido = negocioEnPeru("20123456786");
+    const pedido = negocioEnPeru(rucDePrueba());
     const p = enOtraApp(persona, trabada);
     expect(await rechazo(await enviar(p, "/api/negocios", pedido))).toEqual(espera);
     const r = await enviar(persona, "/api/negocios", pedido);
@@ -440,7 +441,7 @@ describe("RF-CAJ-01 y RF-REG-03: lo que encontró la revisión adversaria", () =
           [persona.cuenta],
         );
     });
-    const r = await enviar(enOtraApp(persona, app), "/api/negocios", negocioEnPeru("20123456786"));
+    const r = await enviar(enOtraApp(persona, app), "/api/negocios", negocioEnPeru(rucDePrueba()));
     expect(await rechazo(r)).toEqual([404, "identidad.errores.no_encontrado"]);
     const filas = await e.dueno("select 1 from identidad.membresia where cuenta_id = $1", [
       persona.cuenta,

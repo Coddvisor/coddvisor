@@ -249,7 +249,7 @@ CREATE TRIGGER sin_vaciar BEFORE TRUNCATE ON identidad.rol_que_se_da FOR EACH ST
 -- permisos de coddvisor_libros: SELECT
 -- permisos de coddvisor_puertas_identidad: SELECT
 
--- Abre un negocio para la cuenta abierta por el portero: el negocio, su empresa, su local (con el nombre de su distrito y, si lo hay, su código) y su membresía de dueño principal, enteros o nada. El mismo op_id devuelve el mismo negocio, abierto, solo si la cuenta sigue con una membresía activa en él y el negocio sigue activo; si no, CV037 y no abre nada.
+-- Abre un negocio para la cuenta abierta por el portero: el negocio, su empresa, su local (con el nombre de su distrito y, si lo hay, su código) y su membresía de dueño principal, enteros o nada. Si el identificador tributario ya tiene un negocio activo en el país, CV095 y no abre nada (un RUC, un negocio). El mismo op_id devuelve el mismo negocio, abierto, solo si la cuenta sigue con una membresía activa en él y el negocio sigue activo; si no, CV037 y no abre nada.
 -- dueño: coddvisor_puertas_identidad; la ejecutan: coddvisor_app
 CREATE OR REPLACE FUNCTION identidad.abrir_negocio(p_op_id uuid, p_nombre text, p_identificador_tributario text, p_pais_codigo text, p_local_nombre text, p_local_direccion text, p_distrito text, p_division_territorial text, p_zona_horaria text)
  RETURNS uuid
@@ -263,6 +263,7 @@ declare
   v_empresa uuid := nucleo.uuid_nuevo();
   v_local uuid := nucleo.uuid_nuevo();
   v_membresia uuid := nucleo.uuid_nuevo();
+  v_restriccion text;
 begin
   if v_cuenta is null or nucleo.tenant_actual() is not null then
     raise exception 'Abrir un negocio pide una cuenta abierta por el portero, sin negocio activo'
@@ -290,11 +291,29 @@ begin
     return v_tenant;
   end if;
 
+  -- La zona horaria se revisa antes que el RUC: si no, un RUC con negocio
+  -- respondería distinto que uno libre sin abrir nada, y cualquiera podría
+  -- averiguar qué RUC tienen negocio (revisión adversaria de R10, solicitud 4).
+  if not exists (select 1 from pg_catalog.pg_timezone_names z where z.name = p_zona_horaria) then
+    raise exception 'La zona horaria % no existe', p_zona_horaria using errcode = 'CV038';
+  end if;
+
   v_tenant := nucleo.uuid_nuevo();
   perform nucleo.firmar_contexto(v_tenant, v_cuenta);
   insert into nucleo.tenant (id, nombre) values (v_tenant, p_nombre);
-  insert into nucleo.empresa (tenant_id, id, identificador_tributario, pais_codigo)
-    values (v_tenant, v_empresa, p_identificador_tributario, p_pais_codigo);
+  -- Un RUC, un negocio: el índice único lo cumple sin mirar la seguridad por
+  -- fila, y aquí se vuelve CV095. De otro negocio solo se sabe que existe.
+  begin
+    insert into nucleo.empresa (tenant_id, id, identificador_tributario, pais_codigo)
+      values (v_tenant, v_empresa, p_identificador_tributario, p_pais_codigo);
+  exception when unique_violation then
+    get stacked diagnostics v_restriccion = constraint_name;
+    if v_restriccion = 'empresa_un_negocio_por_identificador' then
+      raise exception 'Ese identificador tributario ya tiene un negocio activo en el país'
+        using errcode = 'CV095';
+    end if;
+    raise;
+  end;
   insert into nucleo.establecimiento (tenant_id, id, empresa_id, nombre, direccion, distrito, division_territorial, zona_horaria)
     values (v_tenant, v_local, v_empresa, p_local_nombre, p_local_direccion, p_distrito, p_division_territorial, p_zona_horaria);
   insert into identidad.membresia (tenant_id, id, cuenta_id, principal, situacion)
