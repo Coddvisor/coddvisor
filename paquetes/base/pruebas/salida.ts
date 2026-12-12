@@ -217,6 +217,12 @@ async function conAsientoDeB(db: PGlite, b: Negocio): Promise<void> {
     "select to_regclass('contabilidad.asiento') is not null as hay",
   );
   if (!hay.rows[0]?.hay) return;
+  // Un proveedor de B, sin pasar por la puerta.
+  await db.query(
+    `insert into terceros.tercero (tenant_id, id, nombre, nombre_comparable)
+     values ($1, gen_random_uuid(), 'Proveedor de B', 'proveedor de b')`,
+    [b.negocio],
+  );
   // Las cuentas del país de prueba: una línea solo asienta una cuenta que rige.
   await db.exec(`
     insert into contabilidad.cuenta (pais_codigo, codigo, vigente_desde, nombre, naturaleza, constancia) values

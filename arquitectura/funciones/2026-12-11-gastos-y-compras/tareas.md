@@ -20,8 +20,8 @@ la prueba que falla.
   Hecho cuando: pasan «S/ 6.00 en efectivo deja dos líneas que cuadran», «el inverso queda enlazado», «una regla nueva con fecha no cambia lo anterior» y «sin regla del país no queda nada». (hecha por FE, 2026-12-12)
 - [ ] T6 Las semillas del Perú: las cuentas mínimas, la regla de asiento de un pago y de su anulación, la moneda de curso legal y el primer día de la semana. Necesita: T4. Cumple: RNF-CFG-01, RNF-INT-03.
   Hecho cuando: sembrar dos veces no cambia nada, cada clave de la regla tiene su cuenta, y está la constancia del contador asesor.
-- [ ] T7 `terceros` mínimo: las pruebas, la migración y sus puertas (anotar un proveedor, sugerir hasta 10 nombres y dar nombres por id). Cumple: RNF-PRI-01.
-  Hecho cuando: pasan «el nombre es `[personal]` con estadísticas 0», «el mismo nombre con otras tildes o mayúsculas da el mismo proveedor» y «hasta 10 sugerencias, solo del negocio».
+- [x] T7 `terceros` mínimo: las pruebas, la migración y sus puertas (anotar un proveedor, sugerir hasta 10 nombres y dar nombres por id). Cumple: RNF-PRI-01.
+  Hecho cuando: pasan «el nombre es `[personal]` con estadísticas 0», «el mismo nombre con otras tildes o mayúsculas da el mismo proveedor» y «hasta 10 sugerencias, solo del negocio». (hecha por FE, 2026-12-12)
 - [ ] T8 Leer el monto escrito, con los separadores del idioma. Cumple: EX-13, RNF-INT-03.
   Hecho cuando: se aceptan «35», «35.50», «S/ 35.50», «35,50» y «1,234.50», y se rechazan «35.505», «0» y «abc».
 - [ ] T9 Los contratos de Gastos y compras, con el importe como texto. Cumple: RF-CAJ-08, RF-CAJ-10, RNF-INT-03.

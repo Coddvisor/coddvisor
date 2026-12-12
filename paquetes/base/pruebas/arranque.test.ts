@@ -68,6 +68,12 @@ describe("HAB-05: la base de las pruebas", () => {
         rolcanlogin: false,
       },
       {
+        rolname: "coddvisor_puertas_terceros",
+        rolsuper: false,
+        rolbypassrls: false,
+        rolcanlogin: false,
+      },
+      {
         rolname: "coddvisor_puertas_tesoreria",
         rolsuper: false,
         rolbypassrls: false,
