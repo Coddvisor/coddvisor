@@ -334,9 +334,9 @@ describe("BD-14: el verificador revisa los roles de puertas", () => {
         comment on function empleo.de_otra_area() is 'x';
         revoke execute on function empleo.de_otra_area() from public;
         alter function empleo.de_otra_area() owner to coddvisor_puertas_identidad;
-        create function configuracion.sin_area() returns int language sql security definer set search_path = '' as 'select 1';
-        comment on function configuracion.sin_area() is 'x';
-        revoke execute on function configuracion.sin_area() from public;
+        create function control.sin_area() returns int language sql security definer set search_path = '' as 'select 1';
+        comment on function control.sin_area() is 'x';
+        revoke execute on function control.sin_area() from public;
       `);
       const f = await faltas();
       assert.include(
@@ -347,7 +347,7 @@ describe("BD-14: el verificador revisa los roles de puertas", () => {
         f,
         "empleo.de_otra_area: es una puerta y su dueño, coddvisor_puertas_identidad, no es coddvisor_puertas_empleo",
       );
-      assert.include(f, "configuracion.sin_area: es una puerta en un esquema sin rol de puertas");
+      assert.include(f, "control.sin_area: es una puerta en un esquema sin rol de puertas");
     });
   });
 

@@ -1,0 +1,24 @@
+{
+  "name": "@coddvisor/tesoreria",
+  "private": true,
+  "description": "El módulo tesorería: hoy, los medios de cobro de cada negocio y dónde cae su dinero. Lo explica arquitectura/modulos/tesoreria.md.",
+  "type": "module",
+  "exports": {
+    ".": "./publico.ts",
+    "./dominio": "./dominio/publico.ts"
+  },
+  "scripts": {
+    "tipos": "tsc",
+    "pruebas": "vitest run"
+  },
+  "dependencies": {
+    "@coddvisor/nucleo": "workspace:*"
+  },
+  "devDependencies": {
+    "@coddvisor/base": "workspace:*",
+    "@electric-sql/pglite": "catalog:",
+    "@types/node": "catalog:",
+    "typescript": "catalog:",
+    "vitest": "catalog:"
+  }
+}

@@ -1,6 +1,7 @@
-// Lo que el Perú pone en los catálogos de la base: su moneda y sus parámetros
-// legales, cada uno con su norma y la fecha desde la que rige (03, «Nada fijo
-// en el código»; skill dinero-y-leyes). Ninguna fila de un país vive en una
+// Lo que el Perú pone en los catálogos de la base: su moneda, sus parámetros
+// legales, cada uno con su norma y la fecha desde la que rige, y los medios de
+// cobro con que nace un negocio (03, «Nada fijo en el código»; skill
+// dinero-y-leyes). Ninguna fila de un país vive en una
 // migración (05, regla 5): las siembra este paquete, con quien migra, y se
 // puede repetir sin daño.
 
@@ -23,10 +24,10 @@ export interface ParametroLegal {
   readonly normaFuente: string;
 }
 
-export const MONEDAS: readonly Moneda[] = [
-  // biome-ignore lint/plugin/vf-05: el paquete del país es donde vive su moneda como dato; de aquí la siembra en nucleo.moneda
-  { codigo: "PEN", simbolo: "S/", decimales: 2 },
-];
+// biome-ignore lint/plugin/vf-05: el paquete del país es donde vive su moneda como dato; de aquí la siembra en nucleo.moneda
+const MONEDA_DEL_PAIS: Moneda = { codigo: "PEN", simbolo: "S/", decimales: 2 };
+
+export const MONEDAS: readonly Moneda[] = [MONEDA_DEL_PAIS];
 
 /**
  * El sueldo mínimo (la remuneración mínima vital) y cómo se lleva a cada
@@ -137,10 +138,42 @@ export const PARAMETROS: readonly ParametroLegal[] = [
   },
 ];
 
+export interface MedioDeFabrica {
+  /** El plan que lo trae (configuracion.plan). Un plan sin medios propios toma los del plan de fábrica. */
+  readonly planCodigo: string;
+  readonly nombre: string;
+  /** Desde cuándo rige. Vale para los negocios que se abren después. */
+  readonly vigenteDesde: string;
+  readonly orden: number;
+  readonly destino: "caja" | "cuenta" | "aplicativo";
+  /** No se apaga, no se elimina, cae en la caja y da vuelto. Cada plan trae uno. */
+  readonly siempreEsta: boolean;
+}
+
+/**
+ * RF-CAJ-01: los medios de cobro del Básico, que es el plan de fábrica. Para
+ * cambiarlos se agrega una fila con su fecha, sin tocar las de antes. El
+ * número de operación y el monto por confirmar (RF-VEN-06) son de la ola 6.
+ */
+export const MEDIOS_DE_COBRO: readonly MedioDeFabrica[] = (
+  [
+    ["Efectivo", "caja", true],
+    ["Yape", "cuenta", false],
+    ["Plin", "cuenta", false],
+  ] as const
+).map(([nombre, destino, siempreEsta], i) => ({
+  planCodigo: "gratis",
+  nombre,
+  vigenteDesde: "2026-12-11T00:00:00-05:00",
+  orden: i + 1,
+  destino,
+  siempreEsta,
+}));
+
 /** Ejecuta un texto SQL con parámetros, con el rol de quien migra. */
 export type EjecutarConParametros = (sql: string, params: readonly unknown[]) => Promise<unknown>;
 
-/** Siembra la moneda y los parámetros del Perú. Repetirla no cambia nada. */
+/** Siembra la moneda, los parámetros y los medios de cobro del Perú. Repetirla no cambia nada. */
 export async function sembrarPeru(ejecutar: EjecutarConParametros): Promise<void> {
   for (const m of MONEDAS)
     await ejecutar(
@@ -153,4 +186,16 @@ export async function sembrarPeru(ejecutar: EjecutarConParametros): Promise<void
        values ($1, $2, $3, $4, $5, $6, $7) on conflict do nothing`,
       [PAIS, p.clave, p.vigenteDesde, p.tipo, p.valor, p.monedaCodigo ?? null, p.normaFuente],
     );
+  // Todos en una sola sentencia: la base no guarda un plan a medias, sin el
+  // medio que da vuelto. Va como texto y la base lo lee como JSON: si el
+  // parámetro fuera jsonb, el conector de PostgreSQL lo convertiría otra vez.
+  await ejecutar(
+    `insert into tesoreria.medio_de_fabrica
+       (pais_codigo, plan_codigo, nombre, vigente_desde, orden, destino, siempre_esta, da_vuelto, moneda_codigo, moneda_decimales)
+     select $1, m."planCodigo", m.nombre, m."vigenteDesde", m.orden, m.destino, m."siempreEsta", m."siempreEsta", $2, $3
+       from jsonb_to_recordset($4::text::jsonb) as m("planCodigo" text, nombre text, "vigenteDesde" timestamptz,
+                                               orden int, destino text, "siempreEsta" boolean)
+     on conflict do nothing`,
+    [PAIS, MONEDA_DEL_PAIS.codigo, MONEDA_DEL_PAIS.decimales, JSON.stringify(MEDIOS_DE_COBRO)],
+  );
 }

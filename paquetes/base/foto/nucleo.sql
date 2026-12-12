@@ -2,7 +2,7 @@
 -- La escribe `pnpm foto`; no se ejecuta ni se edita (BD-15).
 
 -- esquema nucleo: El núcleo: lo que comparten todos los módulos (el dinero, el registro de tablas, los catálogos globales). No conoce módulos, países ni rubros.
--- permisos del esquema: coddvisor_app: USAGE, coddvisor_libros: USAGE, coddvisor_puertas_empleo: USAGE, coddvisor_puertas_identidad: USAGE, coddvisor_puertas_nucleo: USAGE
+-- permisos del esquema: coddvisor_app: USAGE, coddvisor_libros: USAGE, coddvisor_puertas_configuracion: USAGE, coddvisor_puertas_empleo: USAGE, coddvisor_puertas_identidad: USAGE, coddvisor_puertas_nucleo: USAGE, coddvisor_puertas_tesoreria: USAGE
 
 -- dominio importe: Un monto de dinero exacto, hasta 4 decimales (ESCALA_DE_LA_BASE), dentro del tope del Dinero del núcleo. Rechaza lo que no cabe; nunca redondea. Siempre va con moneda_codigo y moneda_decimales en su tabla.
 create domain nucleo.importe as numeric
@@ -39,6 +39,11 @@ CREATE TRIGGER sin_vaciar BEFORE TRUNCATE ON nucleo.empresa FOR EACH STATEMENT E
 -- permisos de coddvisor_libros: SELECT
 -- permisos de coddvisor_puertas_empleo: SELECT
 -- permisos de coddvisor_puertas_identidad: INSERT, SELECT
+-- permisos de coddvisor_puertas_tesoreria sobre creado_en: SELECT
+-- permisos de coddvisor_puertas_tesoreria sobre estado: SELECT
+-- permisos de coddvisor_puertas_tesoreria sobre id: SELECT
+-- permisos de coddvisor_puertas_tesoreria sobre pais_codigo: SELECT
+-- permisos de coddvisor_puertas_tesoreria sobre tenant_id: SELECT
 
 -- tabla nucleo.establecimiento (clase negocio; seguridad por fila: forzada): Cada local (sede) del negocio: su dirección, su división territorial y su zona horaria. En Talento se llama «local».
 create table nucleo.establecimiento (
@@ -222,7 +227,7 @@ $function$
 ;
 
 -- Quién actúa en la transacción: la cuenta que abrió el portero. De aquí salen creado_por y actualizado_por.
--- dueño: migrador; la ejecutan: coddvisor_app, coddvisor_libros, coddvisor_puertas_empleo, coddvisor_puertas_identidad, coddvisor_puertas_nucleo
+-- dueño: migrador; la ejecutan: coddvisor_app, coddvisor_libros, coddvisor_puertas_configuracion, coddvisor_puertas_empleo, coddvisor_puertas_identidad, coddvisor_puertas_nucleo, coddvisor_puertas_tesoreria
 CREATE OR REPLACE FUNCTION nucleo.actor_actual()
  RETURNS uuid
  LANGUAGE sql
@@ -241,7 +246,7 @@ AS $function$ select pg_catalog.set_config('coddvisor.puerta', '', true); $funct
 ;
 
 -- El negocio y la cuenta de la transacción, si su firma cuadra con esta conexión y esta transacción. Si no, los dos vacíos: falla cerrado.
--- dueño: coddvisor_puertas_nucleo; la ejecutan: coddvisor_app, coddvisor_libros, coddvisor_puertas_empleo, coddvisor_puertas_identidad
+-- dueño: coddvisor_puertas_nucleo; la ejecutan: coddvisor_app, coddvisor_libros, coddvisor_puertas_configuracion, coddvisor_puertas_empleo, coddvisor_puertas_identidad, coddvisor_puertas_tesoreria
 CREATE OR REPLACE FUNCTION nucleo.contexto_firmado(OUT tenant uuid, OUT cuenta uuid)
  RETURNS record
  LANGUAGE plpgsql
@@ -300,7 +305,7 @@ AS $function$
 ;
 
 -- La cuenta de la transacción, que abrió el portero (abrir_persona o abrir_negocio). Sin cuenta abierta, NULL.
--- dueño: migrador; la ejecutan: coddvisor_app, coddvisor_libros, coddvisor_puertas_empleo, coddvisor_puertas_identidad, coddvisor_puertas_nucleo
+-- dueño: migrador; la ejecutan: coddvisor_app, coddvisor_libros, coddvisor_puertas_configuracion, coddvisor_puertas_empleo, coddvisor_puertas_identidad, coddvisor_puertas_nucleo, coddvisor_puertas_tesoreria
 CREATE OR REPLACE FUNCTION nucleo.cuenta_actual()
  RETURNS uuid
  LANGUAGE sql
@@ -882,6 +887,8 @@ AS $function$
     when 'portero' then 'coddvisor_puertas_nucleo'
     when 'identidad' then 'coddvisor_puertas_identidad'
     when 'empleo' then 'coddvisor_puertas_empleo'
+    when 'configuracion' then 'coddvisor_puertas_configuracion'
+    when 'tesoreria' then 'coddvisor_puertas_tesoreria'
   end::name
 $function$
 ;
@@ -977,7 +984,7 @@ $function$
 ;
 
 -- El negocio activo de la transacción, que abrió el portero con su firma. Sin negocio abierto, NULL: no se ve ninguna fila de un negocio.
--- dueño: migrador; la ejecutan: coddvisor_app, coddvisor_libros, coddvisor_puertas_empleo, coddvisor_puertas_identidad, coddvisor_puertas_nucleo
+-- dueño: migrador; la ejecutan: coddvisor_app, coddvisor_libros, coddvisor_puertas_configuracion, coddvisor_puertas_empleo, coddvisor_puertas_identidad, coddvisor_puertas_nucleo, coddvisor_puertas_tesoreria
 CREATE OR REPLACE FUNCTION nucleo.tenant_actual()
  RETURNS uuid
  LANGUAGE sql
@@ -987,7 +994,7 @@ AS $function$ select (nucleo.contexto_firmado()).tenant $function$
 ;
 
 -- Un UUIDv7 nuevo: ordenado por tiempo, para que las claves no se dispersen en el índice.
--- dueño: migrador; la ejecutan: coddvisor_app, coddvisor_libros, coddvisor_puertas_empleo, coddvisor_puertas_identidad
+-- dueño: migrador; la ejecutan: coddvisor_app, coddvisor_libros, coddvisor_puertas_configuracion, coddvisor_puertas_empleo, coddvisor_puertas_identidad, coddvisor_puertas_tesoreria
 CREATE OR REPLACE FUNCTION nucleo.uuid_nuevo()
  RETURNS uuid
  LANGUAGE sql
