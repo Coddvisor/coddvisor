@@ -1,14 +1,17 @@
-// RF-TAL-03 y RF-TAL-04: lo del Perú como datos. El RUC con su dígito, los RUC
+// RF-TAL-03, RF-TAL-04 y RF-CAJ-01: lo del Perú como datos. El RUC con su dígito, los RUC
 // de prueba de la consulta falsa, y el mínimo con su conversión por unidad,
-// sembrados en la base con su norma y su fecha.
+// sembrados en la base con su norma y su fecha. Y los medios de cobro con que
+// nace un negocio del plan Básico.
 import { baseMigrada } from "@coddvisor/base/pruebas";
 import { describe, expect, it } from "vitest";
 import {
   consultaFalsaDelRuc,
   esDePersonaNatural,
+  esRucDePrueba,
   esRucValido,
   PARAMETROS,
   RUC_DE_PRUEBA,
+  rucDePrueba,
   sembrarPeru,
 } from "../publico.ts";
 
@@ -36,6 +39,38 @@ describe("RF-TAL-04: el RUC del Perú", () => {
     });
     c.caida(true);
     expect(await c.consultar(RUC_DE_PRUEBA.activo)).toBeNull();
+  });
+});
+
+describe("RF-TAL-02: un RUC de prueba distinto por negocio", () => {
+  it("RF-TAL-02: cada llamada da un RUC válido y nuevo, de la clase pedida", () => {
+    const vistos = new Set<string>();
+    for (const familia of ["activo", "noHabido", "deBaja", "personaNatural"] as const) {
+      for (let i = 0; i < 200; i++) {
+        const ruc = rucDePrueba(familia);
+        expect(esRucValido(ruc), ruc).toBe(true);
+        expect(esDePersonaNatural(ruc), ruc).toBe(familia === "personaNatural");
+        expect(vistos.has(ruc), ruc).toBe(false);
+        vistos.add(ruc);
+      }
+    }
+  });
+
+  it("RF-TAL-02: la consulta falsa reconoce el estado por la familia del RUC", async () => {
+    const c = consultaFalsaDelRuc();
+    expect((await c.consultar(rucDePrueba("activo")))?.situacion).toBe("activo_y_habido");
+    expect((await c.consultar(rucDePrueba("noHabido")))?.situacion).toBe("no_habido");
+    expect((await c.consultar(rucDePrueba("deBaja")))?.situacion).toBe("de_baja");
+    expect(await c.consultar(rucDePrueba("personaNatural"))).toEqual({
+      situacion: "activo_y_habido",
+      personaNatural: true,
+    });
+    expect(esRucDePrueba(rucDePrueba("deBaja"))).toBe(true);
+    expect(esRucDePrueba(RUC_DE_PRUEBA.activo)).toBe(true);
+    expect(esRucDePrueba("20100047218")).toBe(false);
+    const cambiado = rucDePrueba("activo");
+    c.poner(cambiado, "no_habido");
+    expect((await c.consultar(cambiado))?.situacion).toBe("no_habido");
   });
 });
 
@@ -162,5 +197,27 @@ describe("RF-TAL-24: el día de las cifras es el del país", () => {
     // La zona sirve para el día de la base: la reconoce PostgreSQL.
     const dia = await pg.query("select pg_catalog.now() at time zone $1 as hoy", [rows[0]?.valor]);
     expect(dia.rows).toHaveLength(1);
+  });
+});
+
+describe("RF-CAJ-01: los medios de cobro de fábrica del Perú", () => {
+  it("RF-CAJ-01: el plan de fábrica trae efectivo en la caja, Yape y Plin en una cuenta, en ese orden, y sembrar dos veces no duplica", async () => {
+    const pg = await baseMigrada();
+    const ejecutar = (q: string, v: readonly unknown[]) => pg.query(q, [...v]);
+    await sembrarPeru(ejecutar);
+    await sembrarPeru(ejecutar);
+    const { rows } = await pg.query(
+      `select f.nombre, f.destino, f.siempre_esta, f.da_vuelto, f.pide_numero_de_operacion, f.por_confirmar_desde
+         from tesoreria.medio_de_fabrica f
+         join configuracion.plan p on p.codigo = f.plan_codigo and p.de_fabrica
+        where f.pais_codigo = 'PE' and f.estado = 'activo' and f.vigente_desde <= now()
+        order by f.orden`,
+    );
+    const olaSeis = { pide_numero_de_operacion: false, por_confirmar_desde: null };
+    expect(rows).toEqual([
+      { nombre: "Efectivo", destino: "caja", siempre_esta: true, da_vuelto: true, ...olaSeis },
+      { nombre: "Yape", destino: "cuenta", siempre_esta: false, da_vuelto: false, ...olaSeis },
+      { nombre: "Plin", destino: "cuenta", siempre_esta: false, da_vuelto: false, ...olaSeis },
+    ]);
   });
 });

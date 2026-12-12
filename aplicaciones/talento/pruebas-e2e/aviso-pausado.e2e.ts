@@ -13,7 +13,7 @@
 // consulta falsa del RUC (/__prueba/ruc y /__prueba/ruc-caida). Usa un RUC de
 // prueba que ninguna otra prueba usa, y lo deja activo y habido al terminar.
 import { codigoDelPaso, deBase32, pasoDe } from "@coddvisor/identidad/servidor";
-import { RUC_DE_PRUEBA } from "@coddvisor/pais-pe";
+import { rucDePrueba } from "@coddvisor/pais-pe";
 import { texto } from "@coddvisor/textos";
 import { type Browser, expect, type Page, test } from "@playwright/test";
 import { aLaMano, retenerLaLectura } from "./mientras-carga.ts";
@@ -35,7 +35,8 @@ const perfilDe = (p: Persona): Perfil => ({
   name: p.nombre,
 });
 
-const RUC = RUC_DE_PRUEBA.otroActivo;
+// Un RUC, un negocio (R10): este negocio con su propio RUC de prueba.
+const RUC = rucDePrueba();
 
 async function alServidor(ruta: string, cuerpo: unknown): Promise<unknown> {
   const r = await fetch(`${ORIGEN}${ruta}`, {

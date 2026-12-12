@@ -29,7 +29,7 @@ describe("RF-TAL-06: la cola de Talento exige un acceso vigente a Talento", () =
   async function casoPendiente(): Promise<string> {
     const g = await negocioNuevo(db, {
       nombre: "NEGOCIO-SECRETO-DE-TALENTO",
-      ruc: "20999999991",
+      ruc: `ruc-${crypto.randomUUID()}`,
       direccion: "Calle Secreta 123",
     });
     const id = crypto.randomUUID();

@@ -171,7 +171,8 @@ describe("RF-TAL-02: abrir el negocio", () => {
     division: "XA-01" as string | null,
     zona: "UTC",
   };
-  const abrir = (op: string, d = datos) =>
+  // Cada apertura, su propio identificador: un RUC, un negocio (R10, T18).
+  const abrir = (op: string, d = { ...datos, identificador: `ruc-${crypto.randomUUID()}` }) =>
     db.query<{ negocio: string }>(
       "select identidad.abrir_negocio($1, $2, $3, $4, $5, $6, $7, $8, $9) as negocio",
       [op, d.nombre, d.identificador, d.pais, d.local, d.direccion, d.distrito, d.division, d.zona],
@@ -286,7 +287,12 @@ describe("RF-TAL-02: abrir el negocio", () => {
       let fallo: unknown;
       try {
         await comoPersona(cuenta, () =>
-          abrir(crypto.randomUUID(), { ...datos, distrito, division: null }),
+          abrir(crypto.randomUUID(), {
+            ...datos,
+            identificador: `ruc-${crypto.randomUUID()}`,
+            distrito,
+            division: null,
+          }),
         );
       } catch (e) {
         fallo = e;
@@ -301,7 +307,7 @@ describe("RF-TAL-02: abrir el negocio", () => {
       assert.strictEqual(
         await codigoDeError(
           db,
-          "select identidad.abrir_negocio($1, 'x', '1', 'XA', 'x', 'x', 'XA-01', 'UTC')",
+          "select identidad.abrir_negocio($1, 'x', 'ruc-' || gen_random_uuid(), 'XA', 'x', 'x', 'XA-01', 'UTC')",
           [crypto.randomUUID()],
         ),
         "42883",
@@ -315,7 +321,7 @@ describe("RF-TAL-02: abrir el negocio", () => {
       assert.strictEqual(
         await codigoDeError(
           db,
-          "select identidad.abrir_negocio($1, 'x', '1', 'XA', 'x', 'x', 'Distrito', 'XA-01', 'UTC')",
+          "select identidad.abrir_negocio($1, 'x', 'ruc-' || gen_random_uuid(), 'XA', 'x', 'x', 'Distrito', 'XA-01', 'UTC')",
           [crypto.randomUUID()],
         ),
         "CV036",
@@ -384,7 +390,7 @@ describe("HAB-05 (BD-04): el negocio activo lo abre solo el portero", () => {
     await db.query("select portero.abrir_persona($1, $2)", [LLAVE, duena]);
     const negocio = (
       await uno<{ n: string }>(
-        "select identidad.abrir_negocio($1, 'N', '1', 'XA', 'L', 'D', 'Distrito', 'XA-01', 'UTC') as n",
+        "select identidad.abrir_negocio($1, 'N', 'ruc-' || gen_random_uuid(), 'XA', 'L', 'D', 'Distrito', 'XA-01', 'UTC') as n",
         [crypto.randomUUID()],
       )
     ).n;

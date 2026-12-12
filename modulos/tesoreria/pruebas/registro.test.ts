@@ -7,4 +7,8 @@ describe("RF-CAJ-01: el módulo tesorería", () => {
     assert.equal(registroDeTesoreria.modulo, "tesoreria");
     assert.equal(registroDeTesoreria.textos, registroDeTesoreria.modulo);
   });
+
+  it("RF-NEG-05: cambiar los medios de cobro pide su permiso, que empieza con el nombre del módulo", () => {
+    assert.deepEqual(Object.keys(registroDeTesoreria.permisos), ["tesoreria.medios_de_cobro"]);
+  });
 });

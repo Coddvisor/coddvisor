@@ -1,10 +1,17 @@
 // El catálogo de textos por claves. Una pantalla o un error nunca escriben la
 // frase: piden su clave, y la frase sale de aquí (skill textos). Hoy hay un solo
 // idioma, es-PE; otro idioma es otra carpeta con las mismas claves.
+import configuracion from "./catalogo/es-PE/configuracion.json" with { type: "json" };
 import identidad from "./catalogo/es-PE/identidad.json" with { type: "json" };
 import talento from "./catalogo/es-PE/talento.json" with { type: "json" };
+import tesoreria from "./catalogo/es-PE/tesoreria.json" with { type: "json" };
 
-const CATALOGO: Readonly<Record<string, string>> = { ...identidad, ...talento };
+const CATALOGO: Readonly<Record<string, string>> = {
+  ...configuracion,
+  ...identidad,
+  ...talento,
+  ...tesoreria,
+};
 
 /** El idioma y el país del catálogo que se sirve: la página lo declara en su lang. */
 export const IDIOMA = "es-PE";

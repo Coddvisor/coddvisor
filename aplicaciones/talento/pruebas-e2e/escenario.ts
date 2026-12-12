@@ -6,7 +6,7 @@
 // postulación enviada, una a la que le interesa (con su entrevista aceptada y una conversación), una para la
 // próxima, una a la que no se le siguió, y una que retiró la suya.
 import { codigoDelPaso, deBase32, pasoDe } from "@coddvisor/identidad/servidor";
-import { RUC_DE_PRUEBA } from "@coddvisor/pais-pe";
+import { rucDePrueba } from "@coddvisor/pais-pe";
 import { texto } from "@coddvisor/textos";
 import { type Browser, expect, type Page } from "@playwright/test";
 import { ORIGEN, PERSONAS } from "./personas.ts";
@@ -186,7 +186,7 @@ export async function sembrarEscenario(browser: Browser, duenaPage: Page): Promi
   const duena = perfilDe(PERSONAS.duenaEscenario);
   await entrarComo(duenaPage, duena);
   await duenaPage.getByRole("link", { name: texto("talento.cuenta.abrir_negocio") }).click();
-  await duenaPage.getByLabel(texto("talento.abrir.ruc")).fill(RUC_DE_PRUEBA.activo);
+  await duenaPage.getByLabel(texto("talento.abrir.ruc")).fill(rucDePrueba());
   await duenaPage.getByLabel(texto("talento.abrir.razon_social")).fill("Pollería de Prueba S.A.C.");
   await duenaPage.getByLabel(texto("talento.abrir.direccion")).fill("Calle de Prueba 123");
   await duenaPage.getByLabel(texto("talento.abrir.distrito")).fill("San Juan de Lurigancho");
