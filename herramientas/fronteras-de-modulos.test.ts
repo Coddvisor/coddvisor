@@ -6,12 +6,17 @@
 //   de otro (BD-14: cada esquema tiene su rol, nucleo.rol_de_puertas);
 // - una clave foránea entre módulos apunta solo al núcleo (regla 2). El plano
 //   de control (control) y el portero son del núcleo.
-// La tabla de 05 es la fuente: esta prueba la lee de ahí en cada corrida.
+// La tabla de 05 es la fuente: esta prueba la lee de ahí en cada corrida. Vive
+// en herramientas/ y no en paquetes/base/: un documento no puede ser parte de la
+// memoria de Turbo (solo-documentos.test.ts), y estas pruebas corren siempre,
+// también en una solicitud de solo documentos.
 import { readFile } from "node:fs/promises";
-import type { PGlite } from "@electric-sql/pglite";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { CONTROL_QUE_APUNTA_FUERA } from "../verificador.ts";
-import { baseMigrada } from "./apoyo.ts";
+import { baseMigrada } from "../paquetes/base/pruebas/apoyo.ts";
+import { CONTROL_QUE_APUNTA_FUERA } from "../paquetes/base/verificador.ts";
+
+/** La base de prueba, como la da paquetes/base: la raíz no depende de PGlite. */
+type Base = Awaited<ReturnType<typeof baseMigrada>>;
 
 const NUCLEO = "nucleo";
 
@@ -43,7 +48,7 @@ const NUCLEO_QUE_LLAMA_A_UN_MODULO: Readonly<Record<string, string>> = {
 /** La tabla «Qué depende de qué» de 05-modulos.md: cada módulo y los que usa. */
 async function tablaDe05(): Promise<Map<string, Set<string>>> {
   const texto = await readFile(
-    new URL("../../../arquitectura/bases/05-modulos.md", import.meta.url),
+    new URL("../arquitectura/bases/05-modulos.md", import.meta.url),
     "utf8",
   );
   const usa = new Map<string, Set<string>>();
@@ -58,7 +63,7 @@ async function tablaDe05(): Promise<Map<string, Set<string>>> {
 }
 
 /** Las faltas de frontera de la base, comparadas con la tabla de 05. */
-async function faltasDeFrontera(db: PGlite, usa: Map<string, Set<string>>): Promise<string[]> {
+async function faltasDeFrontera(db: Base, usa: Map<string, Set<string>>): Promise<string[]> {
   const faltas: string[] = [];
   const esquemas = (
     await db.query<{ esquema: string; rol: string | null }>(
@@ -142,7 +147,7 @@ async function faltasDeFrontera(db: PGlite, usa: Map<string, Set<string>>): Prom
   return faltas;
 }
 
-let db: PGlite;
+let db: Base;
 let usa: Map<string, Set<string>>;
 beforeAll(async () => {
   db = await baseMigrada();
