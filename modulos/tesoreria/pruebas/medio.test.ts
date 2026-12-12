@@ -34,6 +34,30 @@ describe("RF-CAJ-01: dos medios no se llaman igual", () => {
     },
   );
 
+  // Lo que una persona no ve en la pantalla no puede hacer distinto a un nombre.
+  const INVISIBLES = [
+    0x01, 0xad, 0x61c, 0x200b, 0x200c, 0x200d, 0x200e, 0x202e, 0x2060, 0x2066, 0x3164, 0xfe0f,
+    0xfeff, 0xe0020,
+  ];
+  it.each(INVISIBLES.map((n) => [n.toString(16), String.fromCodePoint(n)]))(
+    "RF-CAJ-01: el carácter invisible U+%s no hace distinto a un nombre, no sirve solo ni se guarda a los lados",
+    (_codigo, invisible) => {
+      assert.deepEqual(revisarNombre(TODOS, `Ya${invisible}pe`), {
+        ok: false,
+        error: "nombre_repetido",
+      });
+      assert.deepEqual(revisarNombre(TODOS, invisible), { ok: false, error: "nombre_vacio" });
+      assert.deepEqual(revisarNombre(TODOS, `${invisible}Vales${invisible}`), {
+        ok: true,
+        value: "Vales",
+      });
+    },
+  );
+
+  it("RF-CAJ-01: una tilde escrita suelta al final del nombre se guarda", () => {
+    assert.deepEqual(revisarNombre(TODOS, "Cafe\u0301"), { ok: true, value: "Café" });
+  });
+
   it("RF-CAJ-01: nombres distintos no se confunden, aunque cambie solo un número o un signo", () => {
     assert.notEqual(nombreComparable("Yape 1"), nombreComparable("Yape 2"));
     assert.notEqual(nombreComparable("Vale+"), nombreComparable("Vale"));
@@ -77,6 +101,10 @@ describe("RF-CAJ-01: el medio que siempre está", () => {
       assert.deepEqual(revisarMover(efectivo, "aplicativo"), { ok: false, error: "siempre_esta" });
     },
   );
+
+  it("RF-CAJ-01: dejar el efectivo en la caja, donde ya cae, no es moverlo", () => {
+    assert.isTrue(revisarMover(EFECTIVO, "caja").ok);
+  });
 
   it("RF-CAJ-01: otro medio llamado «Efectivo 2», sin la marca, sí se apaga, se mueve y se elimina", () => {
     const otro = medio({ id: "m9", nombre: "Efectivo 2", destino: "caja" });

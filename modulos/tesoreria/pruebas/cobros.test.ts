@@ -60,6 +60,12 @@ describe("RF-CAJ-01: los medios al cobrar", () => {
     assert.deepEqual(llegada, [PLIN, EFECTIVO, YAPE], "la lista que llega no se toca");
   });
 
+  it("RF-CAJ-01: dos medios en el mismo lugar salen siempre igual", () => {
+    const junto = { ...PLIN, orden: YAPE.orden };
+    assert.deepEqual(nombres([junto, YAPE]), ["Yape", "Plin"]);
+    assert.deepEqual(nombres([YAPE, junto]), ["Yape", "Plin"]);
+  });
+
   it("RF-CAJ-01: Yape puesto primero sale primero", () => {
     assert.deepEqual(nombres([EFECTIVO, { ...YAPE, orden: 0 }, PLIN]), [
       "Yape",

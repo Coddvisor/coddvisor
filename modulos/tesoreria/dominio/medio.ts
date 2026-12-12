@@ -17,10 +17,18 @@ export interface MedioDeCobro {
   readonly siempreEsta: boolean;
 }
 
-// Lo que no distingue a un nombre de otro: las tildes sueltas, los espacios y lo
-// que no se ve. Va con sus rangos escritos porque la base tiene una función
-// gemela (T5), y las dos tienen que dar lo mismo.
-const NO_DISTINGUE = /[̀-ͯ\s​-‍⁠]/gu;
+// Los espacios y lo que una persona no ve: controles, marcas de dirección,
+// uniones y rellenos. Va con sus rangos escritos porque la base tendrá una
+// función gemela (T5), y las dos tienen que dar lo mismo.
+const INVISIBLE =
+  "\\s\\u0001-\\u001f\\u007f-\\u009f\\u00ad\\u061c\\u115f\\u1160\\u17b4\\u17b5\\u180b-\\u180f" +
+  "\\u200b-\\u200f\\u202a-\\u202e\\u2060-\\u206f\\u3164\\ufe00-\\ufe0f\\ufeff\\uffa0\\u{e0000}-\\u{e0fff}";
+// Las tildes, sueltas tras normalizar. También la de la ñ: «Peña» y «Pena» son
+// el mismo nombre, porque en una lista corta se confunden.
+const TILDES = "\\u0300-\\u036f";
+
+const NO_DISTINGUE = new RegExp(`[${INVISIBLE}${TILDES}]`, "gu");
+const A_LOS_LADOS = new RegExp(`^[${INVISIBLE}]+|[${INVISIBLE}]+$`, "gu");
 
 /** El nombre sin mayúsculas, tildes ni espacios. Es para comparar, nunca para mostrar. */
 export function nombreComparable(nombre: string): string {
@@ -42,7 +50,7 @@ export function revisarNombre(
   const repetido = medios.some(
     (m) => m.id !== propio && m.estado !== "eliminado" && nombreComparable(m.nombre) === comparable,
   );
-  return repetido ? err("nombre_repetido") : ok(nombre.trim());
+  return repetido ? err("nombre_repetido") : ok(nombre.normalize("NFC").replace(A_LOS_LADOS, ""));
 }
 
 export function revisarApagar(medio: MedioDeCobro): Result<void, "siempre_esta"> {

@@ -31,7 +31,7 @@ web y en el teléfono sin conexión. Ninguna nombra un medio.
 
 | Función | Qué decide | Cumple |
 |---|---|---|
-| `nombreComparable` | Si dos nombres son el mismo, sin contar mayúsculas, tildes ni espacios | RF-CAJ-01 |
+| `nombreComparable` | Si dos nombres son el mismo, sin contar mayúsculas, tildes (tampoco la de la ñ), espacios ni lo que no se ve | RF-CAJ-01 |
 | `revisarNombre` | Si un nombre sirve para un medio nuevo o renombrado | RF-CAJ-01 |
 | `revisarApagar`, `revisarMover` y `revisarEliminar` | Qué no se le puede hacer a un medio: al que siempre está, nada de eso; el que ya se usó no se elimina | RF-CAJ-01 |
 | `mediosAlCobrar` | Los medios prendidos, en su orden | RF-CAJ-01 |
