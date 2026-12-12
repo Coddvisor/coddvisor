@@ -81,12 +81,11 @@ No son tareas de código. Van antes de desplegar (solicitud 4). Cambiaron el
 10-dic-2026: se hacen una sola vez, para la base de Talento, y no para un
 entorno de prueba.
 
-- A1. Usar el proyecto `coddvisor-web`, que ya existe en sa-east-1 en la
-  organización del plan Pro (cambio del 12-dic-2026, decisión 16). No se
-  crea `coddvisor-talento` ni se suma cobro. Antes de la primera migración,
-  un administrador mira en el panel que la base no tiene ninguno de los
-  esquemas de Talento y que la API de datos solo expone `public` y
-  `graphql_public`. Nunca en `coddvisor-sistema`.
+- A1. Crear el proyecto `coddvisor-talento` en sa-east-1, en la organización
+  gratuita «CODDVISOR Talento», aparte de la del plan Pro (cambio del
+  12-dic-2026, decisión 16). No suma cobro. Sin la integración de GitHub de
+  Supabase: las migraciones solo entran por `migraciones-talento.yml`. Lo
+  crea un administrador. Nunca en el proyecto de otro sistema.
 - A2. Crear el entorno de GitHub `talento`, solo para `main`, con sus
   variables (la referencia del proyecto, el origen, la región) y sus secretos
   (la llave de Supabase limitada a ese proyecto, la conexión para migrar en
@@ -100,15 +99,12 @@ entorno de prueba.
 - A5. Elegir quien atiende la cola y los negocios y las cuentas del equipo
   que hacen el otro lado del ensayo. Los participantes se eligen e invitan
   después, cuando está lo legal de D1. Nada de esto entra al repositorio.
-- A6. La llave del conector de IA, de solo lectura y limitada al proyecto
-  `coddvisor-web` [proveedor]. Alcanza también lo del sitio, que vive en el
-  mismo proyecto (decisión 16). Ninguna llave de Talento alcanza
-  `coddvisor-sistema`.
-- A7. La conexión de la copia en el entorno `copias`. Como el proyecto es el
-  del sitio, la copia del sitio y la de Talento salen de la misma base: T44
-  separa en la configuración de las copias qué esquemas son de cada uno.
-- A8. Revisar el cobro del mes siguiente: no trae ningún proyecto nuevo, y
-  el uso de `coddvisor-web` cabe en su instancia Micro.
+- A6. La llave del conector de IA, de solo lectura y limitada al proyecto de
+  Talento [proveedor]. Si la organización guarda otros proyectos, ninguna
+  llave de Talento los alcanza.
+- A7. La conexión de la copia en el entorno `copias`.
+- A8. Revisar el mes siguiente: la organización gratuita no trae cobro, y el
+  uso cabe en los topes del plan gratuito (decisión 16).
 
 ## Decisiones
 
@@ -328,10 +324,9 @@ migraciones.**
   imagen. La prueba contra la base real lo cubre.
 
 **14. Una sola base, la de Talento, con una apertura cerrada (10-dic-2026).**
-- Se decidió: Talento se monta una sola vez, en el proyecto `coddvisor-web`
-  del plan Pro (hasta el 12-dic-2026, un proyecto propio, `coddvisor-talento`;
-  vea la decisión 16), por el camino de producción, en una dirección
-  provisional.
+- Se decidió: Talento se monta una sola vez, en el proyecto `coddvisor-talento`
+  (desde el 12-dic-2026, en el plan gratuito; vea la decisión 16), por el
+  camino de producción, en una dirección provisional.
   Solo entran las cuentas invitadas: la lista es el alta permitida que ya
   existe, y la llena el flujo de N. El ensayo es el primer uso real. Abrir es
   quitar la lista y llevar talento.coddvisor.com al producto, en su propia
@@ -360,36 +355,33 @@ ensayo es el equipo (10-dic-2026).**
   uno solo, el aislamiento entre transacciones espera al primer dueño
   invitado.
 
-**16. Talento vive en el proyecto del sitio, `coddvisor-web`, en sus propios
-esquemas (12-dic-2026).**
-- Se decidió: no se crea `coddvisor-talento`. Las migraciones del monorepo
-  van a la base de `coddvisor-web`, en sa-east-1, que hoy solo tiene el
-  esquema `sitio`, sus funciones `public.sitio_*`, Supabase Auth para el
-  panel del sitio y pg_net [código: la copia del sitio en `web/`]. Ninguna
-  migración del monorepo crea algo en `public` ni da permisos a `anon` o a
-  `authenticated` [código], así que la API de datos del sitio no ve nada de
-  Talento. Talento entra con su propio Better Auth, en `control`, y no toca
-  `auth`. Dato de Talento es todo lo que está en sus esquemas; dato del sitio,
-  lo de `sitio` y `public.sitio_*`. Se decidió para no sumar unos USD 10 al
-  mes (`../../propuestas/talento.md`, decisión del 12-dic-2026).
-- Cambia: A1, A6, A7 y A8; el entorno `talento` guarda la referencia de
-  `coddvisor-web`; `region.test.ts` sigue pidiendo sa-east-1 y ya la cumple;
-  el migrador (decisión 11) se sigue negando ante una base con las
-  migraciones del sistema, y además ante una que no trae `sitio.pedidos_contacto`,
-  para no migrar Talento en un proyecto equivocado; T44 separa en la
-  configuración de las copias los esquemas del sitio y los de Talento, y la
-  prueba de la copia lo exige; T48 suma que la API de datos no expone ningún
-  esquema de Talento y que el sitio responde después de la primera carga del
-  padrón.
-- Se descartó: `coddvisor-sistema`, porque las dos historias crean las mismas
-  tablas (hallazgo 9); una segunda base de datos dentro de un proyecto, que
-  Supabase no documenta y donde pg_net trabaja con una sola base; y un
-  proyecto propio, por su costo, mientras el uso quepa en una instancia.
-- Se rompe si: la instancia pasa de un 70 % de CPU o de memoria sostenido, o
-  Talento pasa de 1 000 negocios con avisos [estimado]. Entonces Talento se
-  muda a su propio proyecto en su propia solicitud. También si el sitio suma
-  un esquema con el nombre de uno de Talento: la prueba de la copia lo
-  detecta, porque cada esquema tiene un solo dueño.
+**16. El proyecto de Talento empieza en el plan gratuito (12-dic-2026).**
+- Se decidió: `coddvisor-talento` vive en una organización de Supabase
+  aparte, «CODDVISOR Talento», en el plan gratuito y en sa-east-1. Lo que
+  pide R9 está en ese plan: las funciones, pg_cron, pg_net y Vault
+  [proveedor]. Topes del plan gratuito [proveedor]: 500 MB de base (el
+  padrón pesa unos 36 MB, 72 MB como máximo, decisión 7), 500 000 llamadas a
+  funciones al mes (se usan unas 1 500 de `trabajos` y menos de 50 000 del
+  ensayo, «Riesgos») y 5 GB de salida (treinta copias son unos 600 MB). Se
+  pasa a la organización Pro con una transferencia, sin mudar datos
+  [proveedor]. Se decidió para no sumar unos USD 10 al mes
+  (`../../propuestas/talento.md`, decisión del 12-dic-2026).
+- Cambia: A1 y A8. La copia de cada noche (O, T44) es la única copia: el plan
+  gratuito no hace copias solas [proveedor]. La vigía de K suma el tamaño
+  contra 500 MB y las llamadas del mes. Como cada organización es aparte,
+  ninguna llave de Talento alcanza los proyectos del plan Pro.
+- Se descartó: `coddvisor-sistema` (hallazgo 9); `coddvisor-web`, el del
+  sitio, que comparte instancia, llaves, copia y restauración, y cuyo
+  conector de IA escribe (revisión de la base del 12-dic-2026); una segunda
+  base de datos dentro de un proyecto, que Supabase no documenta y donde
+  pg_net trabaja con una sola; y un proyecto en el plan Pro, por su costo,
+  mientras el uso quepa.
+- Se rompe si: Supabase avisa que va a pausar el proyecto por poca
+  actividad, la base pasa de 350 MB o las llamadas pasan de 350 000 en un
+  mes [estimado: el 70 % de cada tope]. Entonces se transfiere a la
+  organización Pro en su propia solicitud. La pausa no debería llegar: la
+  carga del padrón consulta la base cada día, y Supabase dice que unas pocas
+  consultas al día bastan [proveedor].
 
 ## Pruebas
 
@@ -461,24 +453,21 @@ debilita.
   72 MB como máximo, registro del reloj unos 2,5 MB, datos del ensayo de
   pocos MB y lo propio de Supabase, que se mide [estimado]. La vigía falla al
   pasar 6 GB, tres cuartos de lo incluido.
-- **Los límites del plan Pro.** 2 millones de llamadas a funciones al mes,
-  compartidas con los demás proyectos de la organización [proveedor]: se
-  usarían unas 1 500 de `trabajos` y menos de 50 000 del ensayo. Treinta
+- **Los límites del plan.** Desde la decisión 16, el gratuito: 500 000
+  llamadas a funciones al mes [proveedor]; se usarían unas 1 500 de
+  `trabajos` y menos de 50 000 del ensayo. Antes, el Pro: 2 millones,
+  compartidas con los demás proyectos de la organización. Treinta
   copias de menos de 20 MB son unos 600 MB de salida [estimado].
 - **Una persona sin ayuda.** Google en modo de prueba muestra una advertencia
   de app no verificada que asusta: el cliente se publica con lo básico, y la
   entrada la limita la lista de invitados, que es el alta permitida que ya
   existe. La dirección provisional se ve igual que la definitiva.
-- **La base de Talento cuesta.** Hasta el 12-dic-2026 se planeó un proyecto
-  propio, de unos USD 10 al mes [proveedor]. Desde la decisión 16 vive en
-  `coddvisor-web` y no suma cobro. Las dos historias de migraciones del
-  sistema y del monorepo crean los mismos esquemas (hallazgo 9), así que
-  Talento sigue sin poder vivir en la base del sistema mientras convivan.
-- **El sitio y Talento en una instancia** (decisión 16). La carga del padrón,
-  los trabajos y las visitas de Talento comparten la instancia Micro con los
-  formularios del sitio. La vigía de K mira el tamaño de la base; T48 suma
-  mirar que lo del sitio sigue respondiendo después de la primera carga del
-  padrón [estimado].
+- **La base de Talento.** Desde la decisión 16 no cuesta: plan gratuito, con
+  pausa por poca actividad, 500 MB y sin copias de Supabase. Al pasar a la
+  organización Pro, unos USD 10 al mes [proveedor]. Las dos historias de
+  migraciones crean los mismos esquemas (hallazgo 9), así que Talento no
+  puede vivir en la base del sistema mientras convivan. Decidido el
+  10-dic-2026.
 - **Lo legal marca la fecha del ensayo.** Con datos reales desde el primer
   día, nadie de fuera del equipo entra antes de las tres cosas de D1
   (decisión 14).
