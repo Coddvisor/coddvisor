@@ -109,6 +109,21 @@ describe("RF-TAL-25: cada ruta según el rol, y 404 a lo que no ve", () => {
     expect(r.cifras).toBe(r.quienes);
   });
 
+  it("RF-TAL-24: una persona del equipo sin el segundo paso de esta sesión no recibe las cifras", async () => {
+    const { n, cuenta } = await entrar(e);
+    await e.dueno(
+      "insert into control.equipo_coddvisor (id, cuenta_id, rol_del_equipo, vigente_desde, sistema, origen) values (nucleo.uuid_nuevo(), $1, 'administrador', now() - interval '1 minute', 'talento', 'piso')",
+      [cuenta],
+    );
+    expect(await estados(n)).toEqual({
+      cifras: 404,
+      negocios: 404,
+      cola: 404,
+      quienes: 404,
+      anotado: 404,
+    });
+  });
+
   it("RF-TAL-24: las cifras se piden por día, semana o mes, y otro período es un dato inválido", async () => {
     const n = await delEquipo("solo_cifras");
     for (const periodo of ["dia", "semana", "mes"]) {

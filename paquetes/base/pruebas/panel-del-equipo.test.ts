@@ -265,3 +265,59 @@ describe("RF-TAL-25: quién ve el panel y lo anotado", () => {
     assert.equal(await contar(), antes);
   });
 });
+
+describe("RF-TAL-25: lo anotado pasados los 2 años", () => {
+  /** Corre el trabajo que vacía lo vencido hasta que no queda nada. */
+  async function vaciarLoVencido(): Promise<void> {
+    let cursor: string | null = null;
+    for (let i = 0; i < 20; i++) {
+      await db.exec("begin");
+      try {
+        await db.exec("set local role coddvisor_trabajos");
+        const v = (
+          await db.query<{ r: Record<string, number | string | null> }>(
+            "select empleo.trabajo_anonimizar_vencidos(500, $1) as r",
+            [cursor],
+          )
+        ).rows[0]?.r as Record<string, number | string | null>;
+        await db.exec("commit");
+        cursor = (v.cursor as string | null) ?? null;
+        const hecho = Object.entries(v)
+          .filter(([k]) => k !== "cursor")
+          .every(([, n]) => n === 0);
+        if (hecho && !cursor) return;
+      } catch (e) {
+        await db.exec("rollback");
+        throw e;
+      }
+    }
+  }
+
+  it("RF-TAL-25: pasados los años de la política, quien administra ve qué se leyó y cuándo, pero no quién", async () => {
+    await negocios(revisa, null, 10);
+    await comoSuperusuario(db);
+    // Con la política en 0 años, todo lo anotado ya pasó su plazo.
+    await db.query(
+      "insert into empleo.politica (id, pais_codigo, clave, vigente_desde, valor, fuente) values (gen_random_uuid(), null, 'talento.anios_con_nombre_en_lo_anotado', current_date, 0, 'prueba')",
+    );
+    await vaciarLoVencido();
+    const filas = await enEquipo(db, administra, async () => {
+      const r = await db.query<{
+        p: Pagina<{
+          cuentaId: string | null;
+          nombre: string | null;
+          puerta: string;
+          cuando: string;
+        }>;
+      }>("select empleo.lo_anotado(null, 100) as p");
+      return r.rows[0]?.p.filas ?? [];
+    });
+    assert.isNotEmpty(filas);
+    for (const f of filas) {
+      assert.isNull(f.cuentaId, "lo anotado sigue diciendo quién");
+      assert.isNull(f.nombre, "lo anotado sigue diciendo el nombre");
+      assert.isString(f.puerta);
+      assert.isString(f.cuando);
+    }
+  });
+});
