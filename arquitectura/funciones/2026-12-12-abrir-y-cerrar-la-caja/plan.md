@@ -2,16 +2,12 @@
 
 Autor: DN
 Fecha: 2026-12-12
+Aprobó: DN, 2026-12-12
 
-**Borrador, sin aprobar.** Lo escribió la sesión después de leer las bases, los
-planes vecinos y el código de hoy. El 12-dic-2026 lo revisaron el subagente
-`arquitecto` y cinco revisores, y DN decidió lo que estaba «Por aprobar». No
-tiene `Aprobó:` ni tareas: ningún código empieza con él.
-
-## Para terminar este plan
-
-1. La aprobación de DN y `tareas.md`.
-2. Quien une la solicitud confirma los requerimientos y la base que cambian.
+Lo escribió la sesión después de leer las bases, los planes vecinos y el código
+de hoy. El 12-dic-2026 lo revisaron el subagente `arquitecto` y cinco
+revisores, y DN decidió lo que quedaba abierto. Quien une la solicitud confirma
+los requerimientos y la base que cambian.
 
 ## Antes de empezar
 
