@@ -1,13 +1,15 @@
 // Lo que tesorería registra, en un solo lugar (skill modulo, «Lo que registra
-// cada módulo»). Los permisos llegan con su tabla
-// (arquitectura/funciones/2026-12-11-medios-de-cobro/tareas.md, T5).
+// cada módulo»). Qué rol tiene cada permiso es un dato de la base
+// (identidad.permiso_de_rol); aquí va su código.
 
 export const registroDeTesoreria = {
   modulo: "tesoreria",
   /** El espacio de nombres de sus textos en el catálogo (paquetes/textos). */
   textos: "tesoreria",
-  /** Todavía no define permisos: llegan con la base (T5). */
-  permisos: {},
+  /** Los permisos que define, con su gravedad. Ver los medios no pide ninguno. */
+  permisos: {
+    "tesoreria.medios_de_cobro": { gravedad: "normal" },
+  },
   /** Todavía no publica eventos. */
   eventos: {},
   /** Todavía no baja nada al teléfono. */

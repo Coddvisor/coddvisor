@@ -18,8 +18,9 @@ export interface MedioDeCobro {
 }
 
 // Los espacios y lo que una persona no ve: controles, marcas de dirección,
-// uniones y rellenos. Va con sus rangos escritos porque la base tendrá una
-// función gemela (T5), y las dos tienen que dar lo mismo.
+// uniones y rellenos. Va con sus rangos escritos porque la base tiene una
+// función gemela (tesoreria.nombre_comparable), y las dos tienen que dar lo
+// mismo: lo prueba nombre-en-la-base.test.ts.
 const INVISIBLE =
   "\\s\\u0001-\\u001f\\u007f-\\u009f\\u00ad\\u061c\\u115f\\u1160\\u17b4\\u17b5\\u180b-\\u180f" +
   "\\u200b-\\u200f\\u202a-\\u202e\\u2060-\\u206f\\u3164\\ufe00-\\ufe0f\\ufeff\\uffa0\\u{e0000}-\\u{e0fff}";
@@ -32,7 +33,9 @@ const A_LOS_LADOS = new RegExp(`^[${INVISIBLE}]+|[${INVISIBLE}]+$`, "gu");
 
 /** El nombre sin mayúsculas, tildes ni espacios. Es para comparar, nunca para mostrar. */
 export function nombreComparable(nombre: string): string {
-  return nombre.normalize("NFD").replace(NO_DISTINGUE, "").toLowerCase();
+  // La sigma griega tiene dos minúsculas según su lugar en la palabra, y solo
+  // JavaScript lo mira: con una sola, la base da lo mismo.
+  return nombre.normalize("NFD").replace(NO_DISTINGUE, "").toLowerCase().replaceAll("ς", "σ");
 }
 
 /**

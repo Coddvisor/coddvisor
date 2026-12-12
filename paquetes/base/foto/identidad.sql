@@ -2,7 +2,7 @@
 -- La escribe `pnpm foto`; no se ejecuta ni se edita (BD-15).
 
 -- esquema identidad: El módulo identidad: quién entra a cada negocio, con qué rol y en qué local. No sabe de Talento ni de ventas.
--- permisos del esquema: coddvisor_app: USAGE, coddvisor_libros: USAGE, coddvisor_puertas_empleo: USAGE, coddvisor_puertas_identidad: USAGE, coddvisor_puertas_nucleo: USAGE
+-- permisos del esquema: coddvisor_app: USAGE, coddvisor_libros: USAGE, coddvisor_puertas_empleo: USAGE, coddvisor_puertas_identidad: USAGE, coddvisor_puertas_nucleo: USAGE, coddvisor_puertas_tesoreria: USAGE
 
 -- tabla identidad.asignacion (clase custodia; seguridad por fila: forzada): Qué rol tiene cada membresía, en todo el negocio o en un local. Es custodia: la escriben solo las puertas de identidad, nunca la aplicación (RF-NEG-05).
 create table identidad.asignacion (
@@ -133,7 +133,7 @@ create table identidad.operacion (
   tenant_id uuid not null,  -- El negocio.
   id uuid not null,  -- UUIDv7.
   op_id uuid not null,  -- El número de la operación, que manda el cliente.
-  tipo text not null,  -- Qué operación: invitar, cancelar_invitacion, cambiar_rol, cambiar_situacion o agregar_local.
+  tipo text not null,  -- Qué operación: invitar, cancelar_invitacion, cambiar_rol, cambiar_situacion, agregar_local o encender_modulo.
   huella text not null (estadísticas 0),  -- [personal] La huella de lo pedido, firmada con el secreto de la base (identidad.huella): el mismo op_id con otros datos es CV051. La de invitar lleva el correo mientras la invitación está pendiente; al vaciarla, pasa a la huella sin el correo.
   resultado jsonb not null,  -- Lo que respondió: identificadores y versiones, nunca un correo.
   creado_en timestamp with time zone not null,  -- Cuándo se hizo. Lo pone la base.
@@ -923,6 +923,38 @@ end
 $function$
 ;
 
+-- La cuenta con configuracion.modulos en todo el negocio (hoy, solo el dueño; CV044) enciende o apaga un módulo, sobre la versión que vio (CV057). Un módulo que no existe o que el plan no trae es CV140; uno que no se puede apagar, CV141. Sin una membresía vigente, CV090. Apagarlo no borra nada. Devuelve la versión nueva, o la misma si ya estaba así. El mismo op_id devuelve lo mismo; con otros datos, CV051.
+-- dueño: coddvisor_puertas_identidad; la ejecutan: coddvisor_app
+CREATE OR REPLACE FUNCTION identidad.encender_modulo(p_op_id uuid, p_modulo text, p_encendido boolean, p_version integer)
+ RETURNS integer
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+declare
+  v_huella text;
+  v_hecha jsonb;
+  v_version integer;
+begin
+  perform identidad.revisar_contexto();
+  -- Antes de mirar el permiso: si hay que esperar a otro dueño, el permiso se
+  -- revisa después de la espera.
+  perform configuracion.trabar_modulos();
+  v_huella := identidad.huella(pg_catalog.jsonb_build_object(
+    'modulo', p_modulo, 'encendido', p_encendido, 'version', p_version));
+  v_hecha := identidad.operacion_hecha(p_op_id, 'encender_modulo', v_huella);
+  perform identidad.exigir_permiso('configuracion.modulos', null, true, null, false);
+  if v_hecha is not null then
+    return (v_hecha ->> 'version')::integer;
+  end if;
+  v_version := configuracion.anotar_modulo(p_modulo, p_encendido, p_version);
+  perform identidad.anotar_operacion(p_op_id, 'encender_modulo', v_huella,
+    pg_catalog.jsonb_build_object('version', v_version));
+  return v_version;
+end
+$function$
+;
+
 -- Si la persona del equipo abierta por el portero tiene, en el sistema en que se abrió y a la hora del reloj, un rol que ve esa parte del panel (cifras, cola, quienes o accesos). Sin persona o sin sistema abiertos, falso: falla cerrado.
 -- dueño: coddvisor_puertas_identidad; la ejecutan: coddvisor_puertas_empleo
 CREATE OR REPLACE FUNCTION identidad.equipo_puede(p_parte text)
@@ -1014,12 +1046,12 @@ AS $function$
   $function$
 ;
 
--- La pregunta del permiso de las puertas de identidad. Sin membresía vigente, CV090; sin el permiso (o sin él en todo el negocio, si se pide), CV044; con el permiso solo en otro local, CV043; para lo que da acceso con un permiso grave, sin el segundo paso de la sesión, CV088. Devuelve la membresía de quien actúa.
--- dueño: migrador; la ejecutan: coddvisor_puertas_identidad
+-- La pregunta del permiso, para las puertas de identidad y de los módulos que la usan; la aplicación no la ejecuta. Sin membresía vigente, CV090; sin el permiso (o sin él en todo el negocio, si se pide), CV044; con el permiso solo en otro local, CV043; para lo que da acceso con un permiso grave, sin el segundo paso de la sesión, CV088. Devuelve la membresía de quien actúa.
+-- dueño: coddvisor_puertas_identidad; la ejecutan: coddvisor_puertas_tesoreria
 CREATE OR REPLACE FUNCTION identidad.exigir_permiso(p_permiso text, p_local uuid, p_en_todo boolean, p_sesion uuid, p_da_acceso boolean)
  RETURNS uuid
  LANGUAGE plpgsql
- STABLE
+ STABLE SECURITY DEFINER
  SET search_path TO ''
 AS $function$
 declare
@@ -1201,7 +1233,7 @@ AS $function$
 ;
 
 -- La membresía activa, en este momento, de la cuenta abierta en el negocio abierto. Vacía si ya no está vigente: la puerta responde como a un negocio ajeno.
--- dueño: coddvisor_puertas_identidad; la ejecutan: coddvisor_app, coddvisor_puertas_empleo
+-- dueño: coddvisor_puertas_identidad; la ejecutan: coddvisor_app, coddvisor_puertas_empleo, coddvisor_puertas_tesoreria
 CREATE OR REPLACE FUNCTION identidad.membresia_vigente()
  RETURNS uuid
  LANGUAGE sql

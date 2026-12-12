@@ -51,7 +51,7 @@ inventario, contabilidad. Cada módulo tiene:
 | `catalogo`      | Productos, servicios y precios                       | nucleo                                                  |
 | `contabilidad`  | Asientos y cuentas, con un motor único de posteo     | nucleo, configuracion                                   |
 | `inventario`    | Existencias por local, como libro                    | nucleo, catalogo, contabilidad                          |
-| `tesoreria`     | Caja, bancos, billeteras, cobros y pagos             | nucleo, identidad, terceros, contabilidad               |
+| `tesoreria`     | Caja, bancos, billeteras, cobros y pagos             | nucleo, configuracion, identidad, terceros, contabilidad |
 | `ventas`        | Cotizar, vender, cobrar                              | nucleo, terceros, catalogo, inventario, tesoreria, contabilidad |
 | `compras`       | Comprar, recibir, pagar                              | nucleo, terceros, catalogo, inventario, tesoreria, contabilidad |
 | `comunidad`     | Perfiles, conversaciones y grupos de la comunidad, que no son de ningún negocio | nucleo, identidad |
@@ -62,7 +62,9 @@ Nadie usa a compras, y solo `constancia` usa a ventas, para leer: ventas no
 sabe que existe. Están arriba de todo, y nadie usa a `constancia` (cambio del
 11-dic-2026, «La semana del negocio»: antes, nadie usaba a ventas; el día
 siguiente de una caja que queda abierta cuenta si tuvo ventas, y ese dato es
-de ventas). Ningún módulo de negocio
+de ventas). Tesorería usa a configuracion para saber qué plan tiene un negocio:
+de él depende con qué medios de cobro nace (cambio del 12-dic-2026, RF-CAJ-01).
+Ningún módulo de negocio
 usa a `comunidad`: la comunidad no lee nada de los negocios, y de identidad usa
 solo la cuenta (si está activa, por `identidad.cuenta_activa`, y, desde la
 etapa 3, su dirección en el momento de mandar el correo del día, por
