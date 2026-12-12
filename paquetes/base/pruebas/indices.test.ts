@@ -21,7 +21,11 @@ const DE_UN_CLIENTE = "('negocio', 'libro', 'custodia')";
  * - identidad.membresia_cuenta: una cuenta lista sus negocios, que son de
  *   varios clientes; la búsqueda va por cuenta, no por negocio.
  */
-const SIN_TENANT_ID = ["identidad.membresia_cuenta"];
+const SIN_TENANT_ID = [
+  "identidad.membresia_cuenta",
+  // Un RUC, un negocio (R10, decisión 10): compara entre negocios a propósito.
+  "nucleo.empresa_un_negocio_por_identificador",
+];
 
 describe("RNF-SEG-01: índices de las tablas de un cliente (BD-11)", () => {
   it("RNF-SEG-01: toda clave foránea entre datos de un cliente tiene un índice que empieza por sus columnas", async () => {

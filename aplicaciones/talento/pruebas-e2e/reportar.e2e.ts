@@ -9,7 +9,7 @@
 // estas ayudas.
 import AxeBuilder from "@axe-core/playwright";
 import { codigoDelPaso, deBase32, pasoDe } from "@coddvisor/identidad/servidor";
-import { RUC_DE_PRUEBA } from "@coddvisor/pais-pe";
+import { rucDePrueba } from "@coddvisor/pais-pe";
 import { texto } from "@coddvisor/textos";
 import { type Browser, expect, type Page, test } from "@playwright/test";
 import { ORIGEN, PERSONAS } from "./personas.ts";
@@ -102,7 +102,7 @@ async function avisoVisible(
 ): Promise<{ id: string; equipo: Page }> {
   await entrarComo(page, duena);
   await page.getByRole("link", { name: texto("talento.cuenta.abrir_negocio") }).click();
-  await page.getByLabel(texto("talento.abrir.ruc")).fill(RUC_DE_PRUEBA.activo);
+  await page.getByLabel(texto("talento.abrir.ruc")).fill(rucDePrueba());
   await page.getByLabel(texto("talento.abrir.razon_social")).fill("Pollería de Prueba S.A.C.");
   await page.getByLabel(texto("talento.abrir.direccion")).fill("Calle de Prueba 123");
   await page.getByLabel(texto("talento.abrir.distrito")).fill("San Juan de Lurigancho");

@@ -90,19 +90,19 @@ solicitud, como hizo R9 con su solicitud 1.
 
 ## Solicitud 4: un RUC, un negocio (migración 3)
 
-- [ ] T17 Un RUC de prueba distinto por negocio: un generador de RUC válido
+- [x] T17 Un RUC de prueba distinto por negocio: un generador de RUC válido
   por llamada, y la consulta falsa reconoce los estados especiales por
   familia (ordenar). Necesita: T16. Cumple: RF-TAL-02. Hecho cuando: `pnpm
-  verificar` pasa igual.
-- [ ] T18 La regla en la base: el índice único por país, CV095 en
+  verificar` pasa igual. (hecha por FE, 2026-12-12)
+- [x] T18 La regla en la base: el índice único por país, CV095 en
   `identidad.abrir_negocio` (`-- reemplaza:`) y la excepción en BD-11, con
   sus pruebas primero. Necesita: T17. Cumple: RF-TAL-02, RF-NEG-03, BD-11.
-  Hecho cuando: pasan las de la base y la de carreras.
-- [ ] T19 La ruta responde 409 con
+  Hecho cuando: pasan las de la base y la de carreras. (hecha por FE, 2026-12-12)
+- [x] T19 La ruta responde 409 con
   `identidad.errores.identificador_con_otro_negocio`, con su respuesta en
   OpenAPI y su texto revisado con `textos`. Necesita: T18. Cumple:
   RF-TAL-02. Hecho cuando: la prueba de la ruta pasa, y la solicitud pide a un
-  administrador aprobar RF-NEG-03.
+  administrador aprobar RF-NEG-03. (hecha por FE, 2026-12-12)
 
 ## Solicitud 5: lo vencido no pesa (migración 4)
 

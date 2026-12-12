@@ -166,4 +166,26 @@ describe("Los errores de quien pide son 400, con su clave", () => {
     });
     expect(await contar("select count(*) as n from nucleo.tenant")).toBe(0);
   });
+
+  it("RF-TAL-02: con un RUC que ya tiene negocio activo, otra cuenta recibe 409 con su clave y no abre nada", async () => {
+    const ana = await personaQueEntro();
+    const pedido = negocioDePrueba();
+    const primero = await ana.n.pedir("/api/negocios", {
+      method: "POST",
+      body: JSON.stringify(pedido),
+    });
+    expect(primero.status).toBe(201);
+    const antes = await contar("select count(*) as n from nucleo.tenant");
+    const beto = await personaQueEntro();
+    const r = await beto.n.pedir("/api/negocios", {
+      method: "POST",
+      body: JSON.stringify({ ...negocioDePrueba(), empresa: pedido.empresa }),
+    });
+    const cuerpo = (await r.json()) as { clave: string };
+    expect({ status: r.status, clave: cuerpo.clave }).toEqual({
+      status: 409,
+      clave: "identidad.errores.identificador_con_otro_negocio",
+    });
+    expect(await contar("select count(*) as n from nucleo.tenant")).toBe(antes);
+  });
 });

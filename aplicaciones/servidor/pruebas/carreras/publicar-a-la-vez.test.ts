@@ -4,7 +4,7 @@
 // prueba toma antes el mismo candado y lo suelta cuando las dos esperan.
 // Corre sobre la imagen de Supabase (PostgreSQL 17), la de la base real.
 import { type GoogleFalso, iniciarGoogleFalso } from "@coddvisor/identidad/pruebas/google-falso";
-import { consultaFalsaDelRuc, RUC_DE_PRUEBA, sembrarPeru } from "@coddvisor/pais-pe";
+import { consultaFalsaDelRuc, rucDePrueba, sembrarPeru } from "@coddvisor/pais-pe";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { crearApp } from "../../src/app.ts";
 import { type Conexion, conexionPostgres } from "../../src/conexion.ts";
@@ -62,7 +62,7 @@ describe("RF-TAL-05: dos publicaciones a la vez", () => {
     await n.entrar(google, p);
     const abierto = await n.pedir("/api/negocios", {
       method: "POST",
-      body: JSON.stringify(negocioEnPeru(RUC_DE_PRUEBA.activo)),
+      body: JSON.stringify(negocioEnPeru(rucDePrueba())),
     });
     expect(abierto.status, await abierto.clone().text()).toBe(201);
     const { negocioId } = (await abierto.json()) as { negocioId: string };
