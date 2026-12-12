@@ -8,7 +8,7 @@ import { texto } from "@coddvisor/textos";
 import { AvisoDeError, Boton, IconoEntrar, Parrafo, Titulo } from "@coddvisor/ui-web";
 import { createRoute } from "@tanstack/react-router";
 import { useState } from "react";
-import { entrarConGoogle } from "../google.ts";
+import { entrarConGoogle } from "../cliente.ts";
 import { raiz } from "./raiz.tsx";
 
 function Entrar() {

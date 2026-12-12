@@ -27,8 +27,8 @@ import {
 } from "@coddvisor/ui-web";
 import { createRoute, redirect, useRouter } from "@tanstack/react-router";
 import { type FormEvent, useState } from "react";
-import { pedir } from "../api.ts";
 import { catalogos, nombre } from "../catalogos.ts";
+import { pedir } from "../cliente.ts";
 import { EnlaceALaPagina } from "../enlaces.ts";
 import { frase, momento, numero } from "../formato.ts";
 import { resumenDeOpcion } from "../opciones.ts";

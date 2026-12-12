@@ -29,9 +29,9 @@ import {
 import { useRouter } from "@tanstack/react-router";
 import { type FormEvent, useRef, useState } from "react";
 import { flushSync } from "react-dom";
+import { operar } from "./cliente.ts";
 import { textoDelFallo } from "./fallo.ts";
 import { hoy, momento } from "./formato.ts";
-import { operar } from "./operacion.ts";
 import { MODALIDAD, MODALIDAD_AL_ELEGIR } from "./postulaciones.ts";
 
 type Faltan = { fecha: boolean; hora: boolean; modalidad: boolean };

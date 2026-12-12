@@ -43,8 +43,8 @@ base: pueden ir a la vez que la solicitud 1, en otra rama.
 
 ## Solicitud 2: la web
 
-- [ ] T16 `paquetes/cliente-web`: `pedir`, `operar` y el viaje a Google salen de Talento sin cambiar lo que hacen. Cada web le pasa cómo se dice un error, porque un paquete no usa un módulo. Es un commit que solo ordena. Cumple: EX-04.
-  Hecho cuando: las pruebas de Talento pasan sin tocarlas, Talento ya no tiene su copia, y la revisión de fronteras pasa.
+- [x] T16 `paquetes/cliente-web`: `pedir`, `operar` y el viaje a Google salen de Talento sin cambiar lo que hacen. Cada web le pasa cómo se dice un error, porque un paquete no usa un módulo. Es un commit que solo ordena. Cumple: EX-04.
+  Hecho cuando: las pruebas de Talento pasan sin tocarlas, Talento ya no tiene su copia, y la revisión de fronteras pasa. (hecha por DR, 2026-12-12)
 - [ ] T17 `pedir` manda la persona y el negocio de la pestaña, y devuelve aparte el 409 de la pestaña. Necesita: T12, T16. Cumple: RNF-SEG-01.
   Hecho cuando: su prueba cubre con y sin negocio, y Talento sigue sin mandarlos.
 - [ ] T18 Los tokens de la escena, de la noche de la entrada y del botón de Google, con su porqué en la lista de excepciones de la marca. Cumple: EX-17, EX-18.

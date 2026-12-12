@@ -11,6 +11,7 @@
     "comparar": "node herramientas/comparar.ts"
   },
   "dependencies": {
+    "@coddvisor/cliente-web": "workspace:*",
     "@coddvisor/empleo": "workspace:*",
     "@coddvisor/identidad": "workspace:*",
     "@coddvisor/textos": "workspace:*",
