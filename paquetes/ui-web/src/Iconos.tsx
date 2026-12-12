@@ -1,6 +1,8 @@
 // Los íconos del catálogo: de línea, con trazo de 2, en el color del texto que
 // acompañan (design-taste-frontend). Los trazos son los de Lucide (licencia
-// ISC, lucide.dev), copiados aquí para no sumar un paquete por tres íconos.
+// ISC, lucide.dev, versión 1.83.0), copiados aquí para no sumar un paquete. Su licencia
+// va completa en LICENCIA-lucide.txt, y cada ícono dice en su comentario cómo se llama
+// en Lucide («Lucide: log-in»): una prueba revisa las dos cosas.
 // Un ícono acompaña a un texto: es decorativo y no se anuncia. Dentro de un
 // botón, el botón le da su tamaño.
 import type { ReactNode } from "react";
@@ -32,7 +34,7 @@ function Icono({
   );
 }
 
-/** Entrar. */
+/** Entrar. Lucide: log-in. */
 export function IconoEntrar({ clase }: { clase?: string | undefined }) {
   return (
     <Icono nombre="entrar" clase={clase}>
@@ -43,7 +45,7 @@ export function IconoEntrar({ clase }: { clase?: string | undefined }) {
   );
 }
 
-/** Algo salió mal. */
+/** Algo salió mal. Lucide: circle-alert. */
 export function IconoAlerta({ clase }: { clase?: string | undefined }) {
   return (
     <Icono nombre="alerta" clase={clase}>
@@ -54,7 +56,7 @@ export function IconoAlerta({ clase }: { clase?: string | undefined }) {
   );
 }
 
-/** Esperando una respuesta: un reloj de arena quieto, que se entiende sin moverse. */
+/** Esperando una respuesta: un reloj de arena quieto, que se entiende sin moverse. Lucide: hourglass. */
 export function IconoEspera({ clase }: { clase?: string | undefined }) {
   return (
     <Icono nombre="espera" clase={clase}>
@@ -66,7 +68,7 @@ export function IconoEspera({ clase }: { clase?: string | undefined }) {
   );
 }
 
-/** Espera una respuesta. */
+/** Espera una respuesta. Lucide: clock. */
 export function IconoReloj({ clase }: { clase?: string | undefined }) {
   return (
     <Icono nombre="reloj" clase={clase}>
@@ -76,7 +78,7 @@ export function IconoReloj({ clase }: { clase?: string | undefined }) {
   );
 }
 
-/** Salió bien. */
+/** Salió bien. Lucide: circle-check. */
 export function IconoCorrecto({ clase }: { clase?: string | undefined }) {
   return (
     <Icono nombre="correcto" clase={clase}>
@@ -86,7 +88,7 @@ export function IconoCorrecto({ clase }: { clase?: string | undefined }) {
   );
 }
 
-/** Se cerró. */
+/** Se cerró. Lucide: circle-x. */
 export function IconoCerrado({ clase }: { clase?: string | undefined }) {
   return (
     <Icono nombre="cerrado" clase={clase}>
@@ -97,7 +99,7 @@ export function IconoCerrado({ clase }: { clase?: string | undefined }) {
   );
 }
 
-/** Un cuidado que conviene tener a la vista: un escudo. */
+/** Un cuidado que conviene tener a la vista: un escudo. Lucide: shield. */
 export function IconoEscudo({ clase }: { clase?: string | undefined }) {
   return (
     <Icono nombre="escudo" clase={clase}>
@@ -106,7 +108,7 @@ export function IconoEscudo({ clase }: { clase?: string | undefined }) {
   );
 }
 
-/** Copiar: dos hojas, una sobre otra. */
+/** Copiar: dos hojas, una sobre otra. Lucide: copy. */
 export function IconoCopiar({ clase }: { clase?: string | undefined }) {
   return (
     <Icono nombre="copiar" clase={clase}>
