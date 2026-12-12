@@ -11,7 +11,7 @@ export type SituacionDelRuc = "activo_y_habido" | "no_habido" | "de_baja" | "no_
 
 export interface ResultadoDelRuc {
   readonly situacion: SituacionDelRuc;
-  /** Verdadero en un RUC 10: no se muestra su número ni su nombre en lo público. */
+  /** Verdadero en todo RUC que CLASES_DEL_RUC no marca como persona jurídica: no se muestra su número ni su nombre en lo público. */
   readonly personaNatural: boolean;
 }
 
