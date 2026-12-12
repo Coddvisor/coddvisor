@@ -217,6 +217,12 @@ async function conAsientoDeB(db: PGlite, b: Negocio): Promise<void> {
     "select to_regclass('contabilidad.asiento') is not null as hay",
   );
   if (!hay.rows[0]?.hay) return;
+  // Las cuentas del país de prueba: una línea solo asienta una cuenta que rige.
+  await db.exec(`
+    insert into contabilidad.cuenta (pais_codigo, codigo, vigente_desde, nombre, naturaleza, constancia) values
+      ('XA', 'GASTO', '2000-01-01', 'Gastos', 'deudora', 'prueba'),
+      ('XA', 'CAJA', '2000-01-01', 'Caja', 'deudora', 'prueba')
+    on conflict do nothing`);
   const asiento = crypto.randomUUID();
   // El asiento y sus líneas, juntos: uno sin líneas no se confirma (CV150).
   await db.transaction(async (tx) => {

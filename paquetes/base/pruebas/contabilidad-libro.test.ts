@@ -13,6 +13,11 @@ beforeAll(async () => {
   db = await baseMigrada();
   await sembrarTalento(db);
   a = await negocioNuevo(db);
+  // Una línea solo asienta una cuenta que rige en el país del negocio.
+  await db.exec(`
+    insert into contabilidad.cuenta (pais_codigo, codigo, vigente_desde, nombre, naturaleza, constancia) values
+      ('XA', 'GASTO', '2000-01-01', 'Gastos', 'deudora', 'prueba'),
+      ('XA', 'CAJA', '2000-01-01', 'Caja', 'deudora', 'prueba');`);
 });
 afterAll(async () => {
   await db.close();
