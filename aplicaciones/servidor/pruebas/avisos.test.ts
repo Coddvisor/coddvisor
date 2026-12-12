@@ -626,7 +626,7 @@ describe("RF-TAL-06: el equipo de Coddvisor lee el primer aviso", () => {
     // pantalla pregunta después por el segundo paso (/api/equipo/segundo-paso).
     const r = await equipo.pedir("/api/equipo/talento/revisiones");
     expect(r.status).toBe(404);
-    expect((await problema(r)).clave).toBe("talento.errores.no_encontrado");
+    expect((await problema(r)).clave).toBe("talento.errores.panel_no_encontrado");
     // Un negocio cualquiera tampoco la ve.
     expect((await g.n.pedir("/api/equipo/talento/revisiones")).status).toBe(404);
   });

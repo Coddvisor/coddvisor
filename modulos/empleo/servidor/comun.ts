@@ -4,7 +4,7 @@
 // base salen traducidos a su clave; lo que no se reconoce es del servidor.
 import { z } from "@hono/zod-openapi";
 import { ProblemaDeEmpleo } from "../contratos/problema.ts";
-import { type Fallo, falloDeLaBase, NO_ENCONTRADO } from "./problema.ts";
+import { type Fallo, falloDeLaBase, NO_ENCONTRADO, NO_ESTA_EN_EL_PANEL } from "./problema.ts";
 import type {
   BaseDeEmpleo,
   LeerSesion,
@@ -84,7 +84,7 @@ export function crearContextos(d: Dependencias) {
       return correr(
         headers,
         async (tx, s) =>
-          (await d.portero.abrirEquipo(tx, s.cuenta, s.sesion)) ? null : NO_ENCONTRADO,
+          (await d.portero.abrirEquipo(tx, s.cuenta, s.sesion)) ? null : NO_ESTA_EN_EL_PANEL,
         (tx) => fn(tx),
       );
     },

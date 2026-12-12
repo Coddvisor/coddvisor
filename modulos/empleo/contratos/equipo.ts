@@ -139,6 +139,17 @@ export const CifrasDeTalento = z
   .openapi("CifrasDeTalento");
 export type CifrasDeTalento = z.infer<typeof CifrasDeTalento>;
 
+/**
+ * Lo que llega en la dirección, tal cual. La ruta revisa primero que el rol vea
+ * la parte y después el pedido, con PedirCifras, PedirNegocios o PedirAnotado:
+ * a quien no la ve, un pedido mal hecho también responde 404 (R13, decisión 6).
+ */
+export const PedirCifrasSinRevisar = z.object({ periodo: z.string().optional() });
+export const PaginaSinRevisar = z.object({
+  cursor: z.string().optional(),
+  limite: z.string().optional(),
+});
+
 /** Una página de una lista del panel: el cursor que devolvió la anterior y cuántas filas. */
 const Limite = z.coerce.number().int().min(1).max(100).optional();
 export const PedirNegocios = z.object({
@@ -195,7 +206,7 @@ export const LoAnotado = z
     filas: z.array(
       z.object({
         id: z.uuid(),
-        /** Quién, mientras la fila lo guarde (2 años); después, vacío. */
+        /** Quién, mientras la fila lo guarde (los años de talento.anios_con_nombre_en_lo_anotado); después, vacío. */
         cuentaId: z.uuid().nullable(),
         nombre: z.string().nullable(),
         /** cola, caso, negocios o decision. */

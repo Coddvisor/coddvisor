@@ -13,12 +13,17 @@ import { codigoDelPaso, deBase32, pasoDe } from "@coddvisor/identidad/servidor";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import type { Navegador } from "./apoyo.ts";
 import { entornoDePrueba } from "./apoyo.ts";
+import { aceptada, cancelarDelNegocio, postulacionCon, seguimiento } from "./entrevistas-apoyo.ts";
 import {
   avisoVisible,
   type Escenario,
   entrar,
   escenarioEnPGlite,
+  leer,
   negocio,
+  personaConPerfil,
+  postulada,
+  responder,
 } from "./postulaciones-apoyo.ts";
 
 let google: GoogleFalso;
@@ -105,8 +110,7 @@ describe("RF-TAL-25: cada ruta según el rol, y 404 a lo que no ve", () => {
   it("RF-TAL-24, RF-TAL-25: una cuenta que no es del equipo no recibe nada, y no sabe qué existe", async () => {
     const { n } = await entrar(e);
     const r = await estados(n);
-    expect(Object.values(r).every((s) => s === 404 || s === 401)).toBe(true);
-    expect(r.cifras).toBe(r.quienes);
+    expect(r).toEqual({ cifras: 404, negocios: 404, cola: 404, quienes: 404, anotado: 404 });
   });
 
   it("RF-TAL-24: una persona del equipo sin el segundo paso de esta sesión no recibe las cifras", async () => {
@@ -139,6 +143,13 @@ describe("RF-TAL-25: cada ruta según el rol, y 404 a lo que no ve", () => {
 describe("RF-TAL-25: ninguna ruta suma a alguien al equipo", () => {
   it("RF-TAL-25: pedir sumar a alguien a quién ve el panel no existe", async () => {
     const n = await delEquipo("administrador");
+    const equipoDeTalento = async () =>
+      (
+        await e.dueno<{ n: number }>(
+          "select count(*)::int as n from control.equipo_coddvisor where sistema = 'talento'",
+        )
+      )[0]?.n ?? 0;
+    const antes = await equipoDeTalento();
     for (const metodo of ["POST", "PUT", "PATCH", "DELETE"]) {
       const r = await n.pedir(`${PANEL}/quienes`, {
         method: metodo,
@@ -146,10 +157,7 @@ describe("RF-TAL-25: ninguna ruta suma a alguien al equipo", () => {
       });
       expect([404, 405], metodo).toContain(r.status);
     }
-    const [{ n: personas = 0 } = { n: 0 }] = await e.dueno<{ n: number }>(
-      "select count(*)::int as n from control.equipo_coddvisor where rol_del_equipo = 'administrador' and estado = 'activo'",
-    );
-    expect(personas).toBeGreaterThan(0);
+    expect(await equipoDeTalento()).toBe(antes);
   });
 });
 
@@ -170,7 +178,7 @@ describe("RF-TAL-04: la lista de negocios dice lo que se sabe de su RUC", () => 
   });
 });
 
-describe("RF-TAL-06 y RF-TAL-17: un caso de cada tipo se decide desde el panel, con su motivo cuando corresponde", () => {
+describe("RF-TAL-06, RF-TAL-14 y RF-TAL-17: un caso de cada tipo se decide desde el panel, con su motivo cuando corresponde", () => {
   /** El caso pendiente de un aviso en la cola: la cola no muestra el id del aviso. */
   const casoPendienteDe = async (aviso: string, motivoDeEntrada: string) =>
     (
@@ -224,6 +232,39 @@ describe("RF-TAL-06 y RF-TAL-17: un caso de cada tipo se decide desde el panel, 
     });
     expect(r.status, await r.clone().text()).toBe(200);
     expect(((await r.json()) as { situacion: string }).situacion).toBe("rechazada");
+  });
+
+  it("RF-TAL-14: el negocio que canceló tres entrevistas aceptadas entra a la cola, y el panel lo aprueba sin motivo", async () => {
+    const c = await postulacionCon(e);
+    const otra = async () => {
+      const p = await personaConPerfil(e);
+      const id = await postulada(e, p, c.aviso);
+      const { version } = (await (await leer(c.g, id)).json()) as { version: number };
+      expect((await responder(c.g, id, "me_interesa", version, null)).status).toBe(200);
+      return { ...c, p, id };
+    };
+    for (const x of [c, await otra(), await otra()]) {
+      const entrevista = await aceptada(x.g, x.p, x.id);
+      const s = (await (await seguimiento(x.g, x.id)).json()) as {
+        entrevista: { version: number } | null;
+      };
+      const r = await cancelarDelNegocio(x.g, entrevista, s.entrevista?.version ?? 0);
+      expect(r.status, await r.clone().text()).toBe(200);
+    }
+    const n = await delEquipo("revisor");
+    const caso = (
+      await e.dueno<{ id: string }>(
+        "select id from control.revision_del_equipo where negocio_id = $1 and motivo_de_entrada = 'cancelaciones' and situacion = 'pendiente'",
+        [c.g.negocioId],
+      )
+    )[0];
+    expect(caso).toBeDefined();
+    const r = await n.pedir(`${PANEL}/revisiones/${caso?.id}/resolver`, {
+      method: "POST",
+      body: JSON.stringify({ decision: "aprobar" }),
+    });
+    expect(r.status, await r.clone().text()).toBe(200);
+    expect(await r.json()).toEqual({ id: caso?.id, situacion: "aprobada" });
   });
 
   it("RF-TAL-17: un aviso reportado se retira con su motivo desde el panel", async () => {

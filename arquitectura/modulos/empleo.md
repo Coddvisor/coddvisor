@@ -312,7 +312,14 @@ servidor de Fly en São Paulo.
   decidido, de lo más nuevo a lo más viejo) piden la parte «quienes» y no
   anotan nada. Las puertas de empleo siguen sin leer el nombre de una cuenta:
   lo pide la puerta a `identidad.nombres_del_equipo`, que solo da el de quien
-  es o fue del equipo.
+  es o fue del equipo del sistema abierto, y quién ve el panel lo da
+  `identidad.vigentes_del_equipo()`, que cuenta el rol del catálogo y sus
+  partes vigentes. Las dos piden, como las puertas, una persona del equipo
+  abierta con la parte «quienes». Un negocio eliminado no sale en la lista, y
+  los dos grupos de una página salen de una misma foto. El servidor llama a
+  `empleo.equipo_ve(parte)` antes de revisar el pedido: a quien no ve la parte,
+  un pedido mal hecho también responde que no existe (decisión 6). Sin el país
+  o su zona horaria, las cifras y la lista responden que el panel no está listo.
 
 - **Lo que dejó la revisión de base de R2.** El revisor encontró que otro
   negocio podía cerrar o reescribir un aviso público ajeno con su id, y que la

@@ -60,8 +60,9 @@ type Estado =
 async function estadoDelEquipo(): Promise<Estado> {
   const cola = await pedir<Cola>("/api/equipo/talento/revisiones");
   if (cola.ok) return { paso: "cola", cola: cola.datos, cat: await catalogos() };
-  // Sin el segundo paso, o sin ser del equipo, la cola responde que no existe
-  // (R13, decisión 6): el segundo paso dice cuál de los dos es.
+  // Sin el segundo paso, sin ser del equipo o con un rol que no ve la cola, la
+  // cola responde que no existe (R13, decisión 6). El segundo paso dice si falta
+  // el código; el menú según el rol llega con las pantallas del panel (R13, T25).
   if (cola.estado !== 404) throw new Error(cola.clave);
   const app = await pedir<{ situacion: "sin_anotar" | "pendiente" | "activo" }>(
     "/api/equipo/segundo-paso",
@@ -255,6 +256,9 @@ function CasoDelEquipo() {
       { metodo: "POST", cuerpo },
     );
     setOcupado(false);
+    // Sin el segundo paso vigente, el caso responde que no existe (R13,
+    // decisión 6): el panel vuelve a preguntar por el código.
+    if (!r.ok && r.estado === 404) return router.navigate({ to: "/equipo" });
     if (!r.ok) return setError(texto(r.clave));
     setResultado(texto(RESULTADO[tipo ?? "primer_aviso"][r.datos.situacion]));
     await router.invalidate();
@@ -416,7 +420,9 @@ export const casoDelEquipo = createRoute({
       catalogos(),
     ]);
     if (!r.ok) {
-      if (r.estado === 403) throw redirect({ to: "/equipo" });
+      // Sin el segundo paso vigente, o un caso que no existe, responde 404 (R13,
+      // decisión 6): el panel dice cuál es, y si falta el código lo pide.
+      if (r.estado === 404) throw redirect({ to: "/equipo" });
       throw new Error(r.clave);
     }
     return { caso: r.datos, cat };
