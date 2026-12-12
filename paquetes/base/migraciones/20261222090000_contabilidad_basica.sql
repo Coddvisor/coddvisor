@@ -9,6 +9,9 @@
 --
 -- Errores propios (el bloque CV150 a CV159 es de contabilidad):
 --   CV150  el asiento no cuadra: el debe y el haber no son iguales, o no tiene líneas (detail: el id del asiento)
+--   CV151  el país del negocio no tiene regla de asiento para ese hecho en esa fecha (detail: el tipo de hecho)
+--   CV152  una clave de la regla no tiene cuenta en esa fecha (detail: la clave)
+--   CV153  el asiento que se revierte no existe en este negocio, o ya es un reverso
 -- Usa también CV001 y CV002, como todo el núcleo.
 -- Corre en una sola transacción, la del aplicador: aquí no hay begin ni commit.
 set local lock_timeout = '1s';
@@ -236,15 +239,15 @@ comment on column contabilidad.linea_de_asiento.moneda_decimales is 'Los decimal
 comment on column contabilidad.linea_de_asiento.creado_en is 'Cuándo se asentó. Lo pone la base.';
 comment on column contabilidad.linea_de_asiento.creado_por is 'Quién hizo el hecho. Lo pone la base.';
 
--- La línea toma la moneda de su asiento: quien la anota no la elige. Lee al
--- asiento «for share», que ya no cambia porque es un libro.
+-- La línea toma la moneda de su asiento: quien la anota no la elige. Lee sin
+-- trabar: el asiento es un libro y no cambia, y la clave foránea ya lo traba
+-- («for share» pediría permiso de cambiarlo, que un libro no da).
 create function contabilidad.moneda_del_asiento() returns trigger
 language plpgsql set search_path = '' as $$
 begin
   select a.moneda_codigo, a.moneda_decimales into new.moneda_codigo, new.moneda_decimales
     from contabilidad.asiento a
-   where a.tenant_id = new.tenant_id and a.id = new.asiento_id
-     for share;
+   where a.tenant_id = new.tenant_id and a.id = new.asiento_id;
   return new;
 end
 $$;
@@ -293,3 +296,153 @@ create constraint trigger cuadra after insert on contabilidad.asiento
   deferrable initially deferred for each row execute function contabilidad.revisar_cuadre();
 create constraint trigger cuadra after insert on contabilidad.linea_de_asiento
   deferrable initially deferred for each row execute function contabilidad.revisar_cuadre();
+
+-- ---------------------------------------------------------------------------
+-- 5. Las puertas: contabilizar y revertir. Corren dentro de la transacción de
+--    quien las llama y se pueden repetir sin daño. Solo las ejecuta el rol de
+--    puertas de tesorería: la aplicación nunca (RF-CON-01).
+-- ---------------------------------------------------------------------------
+grant usage on schema nucleo, contabilidad to coddvisor_puertas_contabilidad;
+grant select on contabilidad.cuenta, contabilidad.cuenta_por_clave, contabilidad.regla_de_asiento
+  to coddvisor_puertas_contabilidad;
+grant select, insert on contabilidad.asiento, contabilidad.linea_de_asiento to coddvisor_puertas_contabilidad;
+grant select (codigo, decimales) on nucleo.moneda to coddvisor_puertas_contabilidad;
+-- Del negocio, solo su país: la razón social y el identificador tributario no los lee.
+grant select (tenant_id, id, pais_codigo, creado_en, estado) on nucleo.empresa to coddvisor_puertas_contabilidad;
+-- actor_actual la usan los sellos de quién asentó.
+grant execute on function nucleo.actor_actual(), nucleo.contexto_firmado(), nucleo.tenant_actual(), nucleo.uuid_nuevo()
+  to coddvisor_puertas_contabilidad;
+
+create function contabilidad.contabilizar(
+  p_tipo_de_hecho text,
+  p_hecho_id uuid,
+  p_fecha date,
+  p_moneda text,
+  p_importe nucleo.importe,
+  p_partes jsonb,
+  p_categoria_id uuid
+) returns uuid
+language plpgsql security definer set search_path = '' as $$
+declare
+  v_tenant uuid := nucleo.tenant_actual();
+  v_pais text;
+  v_desde date;
+  v_asiento uuid;
+  v_decimales smallint;
+  v_regla record;
+  v_clave text;
+  v_cuenta text;
+begin
+  if v_tenant is null then
+    raise exception 'Sin un negocio abierto' using errcode = 'CV090';
+  end if;
+  -- El mismo hecho, el mismo asiento.
+  select a.id into v_asiento from contabilidad.asiento a
+   where a.tenant_id = v_tenant and a.tipo_de_hecho = p_tipo_de_hecho and a.hecho_id = p_hecho_id;
+  if found then
+    return v_asiento;
+  end if;
+
+  select e.pais_codigo into v_pais from nucleo.empresa e
+   where e.tenant_id = v_tenant and e.estado = 'activo' order by e.creado_en, e.id limit 1;
+  -- Rige entera la regla de la última fecha que no pasa del hecho.
+  select pg_catalog.max(r.vigente_desde) into v_desde from contabilidad.regla_de_asiento r
+   where r.pais_codigo = v_pais and r.tipo_de_hecho = p_tipo_de_hecho and r.vigente_desde <= p_fecha;
+  if v_desde is null or not exists (
+       select 1 from contabilidad.regla_de_asiento r
+        where r.pais_codigo = v_pais and r.tipo_de_hecho = p_tipo_de_hecho and r.vigente_desde = v_desde
+          and r.estado = 'activo') then
+    raise exception 'El país % no tiene regla de asiento para % el %', v_pais, p_tipo_de_hecho, p_fecha
+      using errcode = 'CV151', detail = p_tipo_de_hecho;
+  end if;
+  select m.decimales into v_decimales from nucleo.moneda m where m.codigo = p_moneda;
+
+  v_asiento := nucleo.uuid_nuevo();
+  insert into contabilidad.asiento (tenant_id, id, tipo_de_hecho, hecho_id, fecha, moneda_codigo, moneda_decimales)
+  values (v_tenant, v_asiento, p_tipo_de_hecho, p_hecho_id, p_fecha, p_moneda, v_decimales)
+  on conflict (tenant_id, tipo_de_hecho, hecho_id) do nothing;
+  if not found then
+    -- Otro lo asentó mientras tanto: se devuelve el suyo.
+    select a.id into v_asiento from contabilidad.asiento a
+     where a.tenant_id = v_tenant and a.tipo_de_hecho = p_tipo_de_hecho and a.hecho_id = p_hecho_id;
+    return v_asiento;
+  end if;
+
+  for v_regla in
+    select r.orden, r.lado, r.parte from contabilidad.regla_de_asiento r
+     where r.pais_codigo = v_pais and r.tipo_de_hecho = p_tipo_de_hecho and r.vigente_desde = v_desde
+       and r.estado = 'activo'
+     order by r.orden
+  loop
+    v_clave := v_regla.parte || '.' || coalesce(p_partes ->> v_regla.parte, '');
+    select c.cuenta_codigo into v_cuenta from contabilidad.cuenta_por_clave c
+     where c.pais_codigo = v_pais and c.clave = v_clave and c.vigente_desde <= p_fecha
+       and c.estado = 'activo'
+       and c.vigente_desde = (select pg_catalog.max(c2.vigente_desde) from contabilidad.cuenta_por_clave c2
+                               where c2.pais_codigo = v_pais and c2.clave = v_clave and c2.vigente_desde <= p_fecha);
+    if v_cuenta is null then
+      raise exception 'La clave % no tiene cuenta en % el %', v_clave, v_pais, p_fecha
+        using errcode = 'CV152', detail = v_clave;
+    end if;
+    insert into contabilidad.linea_de_asiento (tenant_id, id, asiento_id, cuenta_codigo, debe, haber, categoria_id)
+    values (v_tenant, nucleo.uuid_nuevo(), v_asiento, v_cuenta,
+            case v_regla.lado when 'debe' then p_importe else 0 end,
+            case v_regla.lado when 'haber' then p_importe else 0 end,
+            p_categoria_id);
+  end loop;
+  return v_asiento;
+end
+$$;
+comment on function contabilidad.contabilizar(text, uuid, date, text, nucleo.importe, jsonb, uuid) is 'Asienta un hecho del negocio abierto con la regla de su país que rige en la fecha del hecho: cada línea toma la cuenta de la clave parte.valor (p_partes: {"concepto": "gasto", "destino": "caja"}). Repetirla con el mismo hecho devuelve el mismo asiento. Errores: CV090, CV151 (sin regla), CV152 (una clave sin cuenta) y, al confirmar, CV150.';
+
+create function contabilidad.revertir(p_asiento_id uuid, p_tipo_de_hecho text, p_hecho_id uuid, p_fecha date)
+returns uuid
+language plpgsql security definer set search_path = '' as $$
+declare
+  v_tenant uuid := nucleo.tenant_actual();
+  v_original contabilidad.asiento;
+  v_inverso uuid;
+begin
+  if v_tenant is null then
+    raise exception 'Sin un negocio abierto' using errcode = 'CV090';
+  end if;
+  select a.* into v_original from contabilidad.asiento a
+   where a.tenant_id = v_tenant and a.id = p_asiento_id;
+  if not found or v_original.revierte_a_id is not null then
+    raise exception 'El asiento no existe en este negocio o ya es un reverso' using errcode = 'CV153';
+  end if;
+  -- Un asiento, un solo reverso: repetirlo devuelve el que ya está.
+  select a.id into v_inverso from contabilidad.asiento a
+   where a.tenant_id = v_tenant and a.revierte_a_id = p_asiento_id;
+  if found then
+    return v_inverso;
+  end if;
+
+  v_inverso := nucleo.uuid_nuevo();
+  insert into contabilidad.asiento
+    (tenant_id, id, tipo_de_hecho, hecho_id, fecha, moneda_codigo, moneda_decimales, revierte_a_id)
+  values (v_tenant, v_inverso, p_tipo_de_hecho, p_hecho_id, p_fecha,
+          v_original.moneda_codigo, v_original.moneda_decimales, p_asiento_id)
+  on conflict (tenant_id, revierte_a_id) do nothing;
+  if not found then
+    select a.id into v_inverso from contabilidad.asiento a
+     where a.tenant_id = v_tenant and a.revierte_a_id = p_asiento_id;
+    return v_inverso;
+  end if;
+  insert into contabilidad.linea_de_asiento (tenant_id, id, asiento_id, cuenta_codigo, debe, haber, categoria_id)
+  select v_tenant, nucleo.uuid_nuevo(), v_inverso, l.cuenta_codigo, l.haber, l.debe, l.categoria_id
+    from contabilidad.linea_de_asiento l
+   where l.tenant_id = v_tenant and l.asiento_id = p_asiento_id;
+  return v_inverso;
+end
+$$;
+comment on function contabilidad.revertir(uuid, text, uuid, date) is 'Guarda el asiento inverso de uno del negocio abierto, enlazado a él y con la fecha del hecho que lo revierte (la anulación): las mismas cuentas, con el debe y el haber cambiados. Repetirla devuelve el mismo reverso. Errores: CV090 y CV153.';
+
+select nucleo.preparar_puerta('contabilidad.contabilizar(text, uuid, date, text, nucleo.importe, jsonb, uuid)');
+select nucleo.preparar_puerta('contabilidad.revertir(uuid, text, uuid, date)');
+-- Solo las puertas de tesorería las llaman (05: tesorería usa a contabilidad).
+grant usage on schema contabilidad to coddvisor_puertas_tesoreria;
+grant execute on function
+  contabilidad.contabilizar(text, uuid, date, text, nucleo.importe, jsonb, uuid),
+  contabilidad.revertir(uuid, text, uuid, date)
+  to coddvisor_puertas_tesoreria;

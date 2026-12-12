@@ -2,7 +2,7 @@
 -- La escribe `pnpm foto`; no se ejecuta ni se edita (BD-15).
 
 -- esquema contabilidad: El módulo contabilidad: el asiento de cada hecho, con cuentas y reglas que son datos por país. No llama a ningún módulo: cada uno le entrega su hecho por contabilidad.contabilizar.
--- permisos del esquema: coddvisor_app: USAGE, coddvisor_libros: USAGE
+-- permisos del esquema: coddvisor_app: USAGE, coddvisor_libros: USAGE, coddvisor_puertas_contabilidad: USAGE, coddvisor_puertas_tesoreria: USAGE
 
 -- tabla contabilidad.asiento (clase libro; seguridad por fila: forzada): El libro de los asientos (RF-CON-01): uno por hecho, en la misma transacción que el hecho. Anular deja otro asiento, inverso y enlazado; ninguno se edita. Lo escriben solo las puertas de contabilidad.
 create table contabilidad.asiento (
@@ -40,6 +40,7 @@ CREATE TRIGGER sello BEFORE INSERT ON contabilidad.asiento FOR EACH ROW EXECUTE 
 -- política aislamiento (todo) para public usando (tenant_id = ( SELECT nucleo.tenant_actual() AS tenant_actual)) revisando (tenant_id = ( SELECT nucleo.tenant_actual() AS tenant_actual))
 -- permisos de coddvisor_app: SELECT
 -- permisos de coddvisor_libros: INSERT, SELECT
+-- permisos de coddvisor_puertas_contabilidad: INSERT, SELECT
 
 -- tabla contabilidad.cuenta (clase catalogo; seguridad por fila: no): Las cuentas mínimas de cada país, con la fecha desde la que rigen. Las siembra el paquete del país, con la constancia del contador asesor (RNF-CFG-02).
 create table contabilidad.cuenta (
@@ -65,6 +66,7 @@ CREATE TRIGGER sin_borrar BEFORE DELETE ON contabilidad.cuenta FOR EACH ROW EXEC
 CREATE TRIGGER sin_vaciar BEFORE TRUNCATE ON contabilidad.cuenta FOR EACH STATEMENT EXECUTE FUNCTION nucleo.rechazar_borrado();
 -- permisos de coddvisor_app: SELECT
 -- permisos de coddvisor_libros: SELECT
+-- permisos de coddvisor_puertas_contabilidad: SELECT
 
 -- tabla contabilidad.cuenta_por_clave (clase catalogo; seguridad por fila: no): Qué cuenta corresponde a cada clave en un país, desde una fecha. Una clave junta una parte del hecho y su valor: concepto.gasto, concepto.compra, destino.caja. Así una regla de asiento no nombra cuentas.
 create table contabilidad.cuenta_por_clave (
@@ -87,6 +89,7 @@ CREATE TRIGGER sin_borrar BEFORE DELETE ON contabilidad.cuenta_por_clave FOR EAC
 CREATE TRIGGER sin_vaciar BEFORE TRUNCATE ON contabilidad.cuenta_por_clave FOR EACH STATEMENT EXECUTE FUNCTION nucleo.rechazar_borrado();
 -- permisos de coddvisor_app: SELECT
 -- permisos de coddvisor_libros: SELECT
+-- permisos de coddvisor_puertas_contabilidad: SELECT
 
 -- tabla contabilidad.linea_de_asiento (clase libro; seguridad por fila: forzada): Las líneas de cada asiento: una cuenta y un importe, en el debe o en el haber. Al final de la transacción, el debe y el haber de cada asiento son iguales (CV150).
 create table contabilidad.linea_de_asiento (
@@ -123,6 +126,7 @@ CREATE TRIGGER sello BEFORE INSERT ON contabilidad.linea_de_asiento FOR EACH ROW
 -- política aislamiento (todo) para public usando (tenant_id = ( SELECT nucleo.tenant_actual() AS tenant_actual)) revisando (tenant_id = ( SELECT nucleo.tenant_actual() AS tenant_actual))
 -- permisos de coddvisor_app: SELECT
 -- permisos de coddvisor_libros: INSERT, SELECT
+-- permisos de coddvisor_puertas_contabilidad: INSERT, SELECT
 
 -- tabla contabilidad.regla_de_asiento (clase catalogo; seguridad por fila: no): Las líneas que lleva cada tipo de hecho en un país, desde una fecha. Cada línea dice su lado y de qué parte del hecho sale su cuenta: con la parte concepto y un gasto, la cuenta de concepto.gasto. Una regla con fecha nueva rige desde ese día, entera.
 create table contabilidad.regla_de_asiento (
@@ -148,6 +152,87 @@ CREATE TRIGGER sin_borrar BEFORE DELETE ON contabilidad.regla_de_asiento FOR EAC
 CREATE TRIGGER sin_vaciar BEFORE TRUNCATE ON contabilidad.regla_de_asiento FOR EACH STATEMENT EXECUTE FUNCTION nucleo.rechazar_borrado();
 -- permisos de coddvisor_app: SELECT
 -- permisos de coddvisor_libros: SELECT
+-- permisos de coddvisor_puertas_contabilidad: SELECT
+
+-- Asienta un hecho del negocio abierto con la regla de su país que rige en la fecha del hecho: cada línea toma la cuenta de la clave parte.valor (p_partes: {"concepto": "gasto", "destino": "caja"}). Repetirla con el mismo hecho devuelve el mismo asiento. Errores: CV090, CV151 (sin regla), CV152 (una clave sin cuenta) y, al confirmar, CV150.
+-- dueño: coddvisor_puertas_contabilidad; la ejecutan: coddvisor_puertas_tesoreria
+CREATE OR REPLACE FUNCTION contabilidad.contabilizar(p_tipo_de_hecho text, p_hecho_id uuid, p_fecha date, p_moneda text, p_importe nucleo.importe, p_partes jsonb, p_categoria_id uuid)
+ RETURNS uuid
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+declare
+  v_tenant uuid := nucleo.tenant_actual();
+  v_pais text;
+  v_desde date;
+  v_asiento uuid;
+  v_decimales smallint;
+  v_regla record;
+  v_clave text;
+  v_cuenta text;
+begin
+  if v_tenant is null then
+    raise exception 'Sin un negocio abierto' using errcode = 'CV090';
+  end if;
+  -- El mismo hecho, el mismo asiento.
+  select a.id into v_asiento from contabilidad.asiento a
+   where a.tenant_id = v_tenant and a.tipo_de_hecho = p_tipo_de_hecho and a.hecho_id = p_hecho_id;
+  if found then
+    return v_asiento;
+  end if;
+
+  select e.pais_codigo into v_pais from nucleo.empresa e
+   where e.tenant_id = v_tenant and e.estado = 'activo' order by e.creado_en, e.id limit 1;
+  -- Rige entera la regla de la última fecha que no pasa del hecho.
+  select pg_catalog.max(r.vigente_desde) into v_desde from contabilidad.regla_de_asiento r
+   where r.pais_codigo = v_pais and r.tipo_de_hecho = p_tipo_de_hecho and r.vigente_desde <= p_fecha;
+  if v_desde is null or not exists (
+       select 1 from contabilidad.regla_de_asiento r
+        where r.pais_codigo = v_pais and r.tipo_de_hecho = p_tipo_de_hecho and r.vigente_desde = v_desde
+          and r.estado = 'activo') then
+    raise exception 'El país % no tiene regla de asiento para % el %', v_pais, p_tipo_de_hecho, p_fecha
+      using errcode = 'CV151', detail = p_tipo_de_hecho;
+  end if;
+  select m.decimales into v_decimales from nucleo.moneda m where m.codigo = p_moneda;
+
+  v_asiento := nucleo.uuid_nuevo();
+  insert into contabilidad.asiento (tenant_id, id, tipo_de_hecho, hecho_id, fecha, moneda_codigo, moneda_decimales)
+  values (v_tenant, v_asiento, p_tipo_de_hecho, p_hecho_id, p_fecha, p_moneda, v_decimales)
+  on conflict (tenant_id, tipo_de_hecho, hecho_id) do nothing;
+  if not found then
+    -- Otro lo asentó mientras tanto: se devuelve el suyo.
+    select a.id into v_asiento from contabilidad.asiento a
+     where a.tenant_id = v_tenant and a.tipo_de_hecho = p_tipo_de_hecho and a.hecho_id = p_hecho_id;
+    return v_asiento;
+  end if;
+
+  for v_regla in
+    select r.orden, r.lado, r.parte from contabilidad.regla_de_asiento r
+     where r.pais_codigo = v_pais and r.tipo_de_hecho = p_tipo_de_hecho and r.vigente_desde = v_desde
+       and r.estado = 'activo'
+     order by r.orden
+  loop
+    v_clave := v_regla.parte || '.' || coalesce(p_partes ->> v_regla.parte, '');
+    select c.cuenta_codigo into v_cuenta from contabilidad.cuenta_por_clave c
+     where c.pais_codigo = v_pais and c.clave = v_clave and c.vigente_desde <= p_fecha
+       and c.estado = 'activo'
+       and c.vigente_desde = (select pg_catalog.max(c2.vigente_desde) from contabilidad.cuenta_por_clave c2
+                               where c2.pais_codigo = v_pais and c2.clave = v_clave and c2.vigente_desde <= p_fecha);
+    if v_cuenta is null then
+      raise exception 'La clave % no tiene cuenta en % el %', v_clave, v_pais, p_fecha
+        using errcode = 'CV152', detail = v_clave;
+    end if;
+    insert into contabilidad.linea_de_asiento (tenant_id, id, asiento_id, cuenta_codigo, debe, haber, categoria_id)
+    values (v_tenant, nucleo.uuid_nuevo(), v_asiento, v_cuenta,
+            case v_regla.lado when 'debe' then p_importe else 0 end,
+            case v_regla.lado when 'haber' then p_importe else 0 end,
+            p_categoria_id);
+  end loop;
+  return v_asiento;
+end
+$function$
+;
 
 -- Copia en la línea la moneda de su asiento antes de guardarla.
 -- dueño: migrador; la ejecutan: solo su dueño
@@ -159,9 +244,56 @@ AS $function$
 begin
   select a.moneda_codigo, a.moneda_decimales into new.moneda_codigo, new.moneda_decimales
     from contabilidad.asiento a
-   where a.tenant_id = new.tenant_id and a.id = new.asiento_id
-     for share;
+   where a.tenant_id = new.tenant_id and a.id = new.asiento_id;
   return new;
+end
+$function$
+;
+
+-- Guarda el asiento inverso de uno del negocio abierto, enlazado a él y con la fecha del hecho que lo revierte (la anulación): las mismas cuentas, con el debe y el haber cambiados. Repetirla devuelve el mismo reverso. Errores: CV090 y CV153.
+-- dueño: coddvisor_puertas_contabilidad; la ejecutan: coddvisor_puertas_tesoreria
+CREATE OR REPLACE FUNCTION contabilidad.revertir(p_asiento_id uuid, p_tipo_de_hecho text, p_hecho_id uuid, p_fecha date)
+ RETURNS uuid
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+declare
+  v_tenant uuid := nucleo.tenant_actual();
+  v_original contabilidad.asiento;
+  v_inverso uuid;
+begin
+  if v_tenant is null then
+    raise exception 'Sin un negocio abierto' using errcode = 'CV090';
+  end if;
+  select a.* into v_original from contabilidad.asiento a
+   where a.tenant_id = v_tenant and a.id = p_asiento_id;
+  if not found or v_original.revierte_a_id is not null then
+    raise exception 'El asiento no existe en este negocio o ya es un reverso' using errcode = 'CV153';
+  end if;
+  -- Un asiento, un solo reverso: repetirlo devuelve el que ya está.
+  select a.id into v_inverso from contabilidad.asiento a
+   where a.tenant_id = v_tenant and a.revierte_a_id = p_asiento_id;
+  if found then
+    return v_inverso;
+  end if;
+
+  v_inverso := nucleo.uuid_nuevo();
+  insert into contabilidad.asiento
+    (tenant_id, id, tipo_de_hecho, hecho_id, fecha, moneda_codigo, moneda_decimales, revierte_a_id)
+  values (v_tenant, v_inverso, p_tipo_de_hecho, p_hecho_id, p_fecha,
+          v_original.moneda_codigo, v_original.moneda_decimales, p_asiento_id)
+  on conflict (tenant_id, revierte_a_id) do nothing;
+  if not found then
+    select a.id into v_inverso from contabilidad.asiento a
+     where a.tenant_id = v_tenant and a.revierte_a_id = p_asiento_id;
+    return v_inverso;
+  end if;
+  insert into contabilidad.linea_de_asiento (tenant_id, id, asiento_id, cuenta_codigo, debe, haber, categoria_id)
+  select v_tenant, nucleo.uuid_nuevo(), v_inverso, l.cuenta_codigo, l.haber, l.debe, l.categoria_id
+    from contabilidad.linea_de_asiento l
+   where l.tenant_id = v_tenant and l.asiento_id = p_asiento_id;
+  return v_inverso;
 end
 $function$
 ;

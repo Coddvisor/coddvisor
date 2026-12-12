@@ -16,8 +16,8 @@ la prueba que falla.
   Hecho cuando: las cinco fallan por lo que falta, no por un error de la prueba. (hecha por FE, 2026-12-12)
 - [x] T4 La migración de la contabilidad básica: los dos libros, los tres catálogos por país con vigencia, el disparador que exige el cuadre y el reemplazo de `nucleo.rol_de_puertas`. Necesita: T3. Cumple: RF-CON-01, RNF-INT-03.
   Hecho cuando: T3 pasa, el verificador no tiene faltas, y el candado y la foto están rehechos. (hecha por FE, 2026-12-12)
-- [ ] T5 Las puertas `contabilizar` y `revertir`. Necesita: T4. Cumple: RF-CON-01, RNF-DIS-02.
-  Hecho cuando: pasan «S/ 6.00 en efectivo deja dos líneas que cuadran», «el inverso queda enlazado», «una regla nueva con fecha no cambia lo anterior» y «sin regla del país no queda nada».
+- [x] T5 Las puertas `contabilizar` y `revertir`. Necesita: T4. Cumple: RF-CON-01, RNF-DIS-02.
+  Hecho cuando: pasan «S/ 6.00 en efectivo deja dos líneas que cuadran», «el inverso queda enlazado», «una regla nueva con fecha no cambia lo anterior» y «sin regla del país no queda nada». (hecha por FE, 2026-12-12)
 - [ ] T6 Las semillas del Perú: las cuentas mínimas, la regla de asiento de un pago y de su anulación, la moneda de curso legal y el primer día de la semana. Necesita: T4. Cumple: RNF-CFG-01, RNF-INT-03.
   Hecho cuando: sembrar dos veces no cambia nada, cada clave de la regla tiene su cuenta, y está la constancia del contador asesor.
 - [ ] T7 `terceros` mínimo: las pruebas, la migración y sus puertas (anotar un proveedor, sugerir hasta 10 nombres y dar nombres por id). Cumple: RNF-PRI-01.
