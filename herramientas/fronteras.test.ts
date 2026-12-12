@@ -1,9 +1,11 @@
 // Las fronteras entre módulos, con dependency-cruiser (.dependency-cruiser.cjs):
 // sin círculos y nadie entra a la base ni al servidor de otro módulo. Así lo
 // de un negocio solo se lee por la puerta que abre el portero (RNF-SEG-01).
-import { execFileSync } from "node:child_process";
+import { spawnSync } from "node:child_process";
+import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { createRequire } from "node:module";
-import { join } from "node:path";
+import { tmpdir } from "node:os";
+import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import type { ICruiseResult, IViolation } from "dependency-cruiser";
 import { assert, describe, it } from "vitest";
@@ -12,21 +14,23 @@ const raiz = fileURLToPath(new URL("../", import.meta.url));
 const configuracion = createRequire(import.meta.url)("../.dependency-cruiser.cjs");
 
 /** Corre dependency-cruiser como lo corre una persona, con la configuración de la raíz. */
-function cruzar(carpetas: string[]): ICruiseResult {
-  const salida = execFileSync(
+function cruzar(carpetas: string[], desde = raiz): ICruiseResult {
+  // Con una violación termina con error, pero igual escribe su informe.
+  const corrida = spawnSync(
     process.execPath,
     [
       join(raiz, "node_modules", "dependency-cruiser", "bin", "dependency-cruiser.mjs"),
       ...carpetas,
       "--config",
-      ".dependency-cruiser.cjs",
+      join(raiz, ".dependency-cruiser.cjs"),
       "--output-type",
       "json",
       "--no-progress",
     ],
-    { cwd: raiz, encoding: "utf8", maxBuffer: 64 * 1024 * 1024 },
+    { cwd: desde, encoding: "utf8", maxBuffer: 64 * 1024 * 1024 },
   );
-  return JSON.parse(salida) as ICruiseResult;
+  if (!corrida.stdout) throw new Error(`dependency-cruiser no respondió: ${corrida.stderr}`);
+  return JSON.parse(corrida.stdout) as ICruiseResult;
 }
 
 const escribir = (v: IViolation) => `${v.rule.name}: ${v.from} → ${v.to}`;
@@ -55,4 +59,91 @@ describe("fronteras", () => {
       destinos.some((d) => new RegExp(d).test("modulos/identidad/contratos/errores.ts")),
     );
   });
+});
+
+/**
+ * Arma una copia mínima del monorepo en una carpeta temporal: cada archivo con
+ * su texto. Así un caso de control no ensucia el repositorio real.
+ */
+function enUnaCopia(archivos: Record<string, string>): { carpeta: string; violaciones: string[] } {
+  const carpeta = mkdtempSync(join(tmpdir(), "fronteras-"));
+  for (const [ruta, texto] of Object.entries(archivos)) {
+    mkdirSync(dirname(join(carpeta, ruta)), { recursive: true });
+    writeFileSync(join(carpeta, ruta), texto);
+  }
+  try {
+    const r = cruzar(
+      ["aplicaciones", "paquetes"].filter((c) => existsSync(join(carpeta, c))),
+      carpeta,
+    );
+    return { carpeta, violaciones: r.summary.violations.map(escribir) };
+  } finally {
+    rmSync(carpeta, { recursive: true, force: true });
+  }
+}
+
+const PERU = { "paquetes/paises/pe/publico.ts": "export const peru = 1;\n" };
+
+describe("FR-01: ni la app ni el formateador importan un país", () => {
+  it("FR-01: la app que importa el Perú, frena", () => {
+    const { violaciones } = enUnaCopia({
+      ...PERU,
+      "aplicaciones/movil/src/inicio.ts":
+        'import { peru } from "../../../paquetes/paises/pe/publico.ts";\nexport const x = peru;\n',
+    });
+    assert.deepStrictEqual(violaciones, [
+      "aplicacion-importa-un-pais: aplicaciones/movil/src/inicio.ts → paquetes/paises/pe/publico.ts",
+    ]);
+  }, 60_000);
+
+  it("FR-01: textos que importa un país, frena", () => {
+    const { violaciones } = enUnaCopia({
+      ...PERU,
+      "paquetes/textos/src/formato.ts":
+        'import { peru } from "../../paises/pe/publico.ts";\nexport const x = peru;\n',
+    });
+    assert.deepStrictEqual(violaciones, [
+      "formateador-importa-un-pais: paquetes/textos/src/formato.ts → paquetes/paises/pe/publico.ts",
+    ]);
+  }, 60_000);
+
+  it("FR-01: las pruebas de una aplicación sí arman las piezas con un país", () => {
+    const { violaciones } = enUnaCopia({
+      ...PERU,
+      "aplicaciones/servidor/pruebas/apoyo.ts":
+        'import { peru } from "../../../paquetes/paises/pe/publico.ts";\nexport const x = peru;\n',
+    });
+    assert.deepStrictEqual(violaciones, []);
+  }, 60_000);
+
+  it("FR-01: solo la ruta de la muestra usa la muestra", () => {
+    const muestra = {
+      "aplicaciones/movil/src/muestra/pantalla.tsx": "export const Muestra = 1;\n",
+    };
+    const desdeOtra = enUnaCopia({
+      ...muestra,
+      "aplicaciones/movil/app/inicio.tsx":
+        'import { Muestra } from "../src/muestra/pantalla.tsx";\nexport default Muestra;\n',
+    });
+    assert.deepStrictEqual(desdeOtra.violaciones, [
+      "solo-su-ruta-usa-la-muestra: aplicaciones/movil/app/inicio.tsx → aplicaciones/movil/src/muestra/pantalla.tsx",
+    ]);
+    const desdeSuRuta = enUnaCopia({
+      ...muestra,
+      "aplicaciones/movil/app/muestra.tsx":
+        'import { Muestra } from "../src/muestra/pantalla.tsx";\nexport default Muestra;\n',
+    });
+    assert.deepStrictEqual(desdeSuRuta.violaciones, []);
+  }, 60_000);
+
+  it("FR-01: una pantalla de la app que entra al servidor, frena", () => {
+    const { violaciones } = enUnaCopia({
+      "aplicaciones/servidor/src/app.ts": "export const app = 1;\n",
+      "aplicaciones/movil/app/inicio.tsx":
+        'import { app } from "../../servidor/src/app.ts";\nexport default app;\n',
+    });
+    assert.deepStrictEqual(violaciones, [
+      "pantalla-entra-a-base-o-servidor: aplicaciones/movil/app/inicio.tsx → aplicaciones/servidor/src/app.ts",
+    ]);
+  }, 60_000);
 });

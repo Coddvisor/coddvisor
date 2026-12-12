@@ -28,8 +28,8 @@ ola.
   Hecho cuando: la prueba de la configuración de Turbo comprueba que `pnpm verificar` no corre ninguna tarea `flujos`. (hecha por FA, 2026-12-12)
 - [x] T8 La regla de valores fijos frena un número de decimales escrito a mano (`toFixed(2)`, `maximumFractionDigits: 2`) fuera de las pruebas; `03-nada-fijo-en-el-codigo.md` y la constitución dicen que el monorepo ya tiene ese control. Cumple: PL-04.
   Hecho cuando: la prueba «toFixed(2) falla y los decimales de la moneda pasan» pasa. (hecha por FA, 2026-12-12)
-- [ ] T9 Las reglas de dependency-cruiser: una aplicación no importa un país, el formateador no importa un país, nadie fuera de su ruta usa la muestra, y la regla de las pantallas se extiende a `aplicaciones/movil/`. Cumple: FR-01.
-  Hecho cuando: la prueba de fronteras rechaza sus dos casos de control en una carpeta temporal, y el repositorio real pasa.
+- [x] T9 Las reglas de dependency-cruiser: una aplicación no importa un país, el formateador no importa un país, nadie fuera de su ruta usa la muestra, y la regla de las pantallas se extiende a `aplicaciones/movil/`. Cumple: FR-01.
+  Hecho cuando: la prueba de fronteras rechaza sus dos casos de control en una carpeta temporal, y el repositorio real pasa. (hecha por FA, 2026-12-12)
 - [ ] T10 Las reglas de Biome de lo propio del teléfono: fuera de la app y de `ui-movil` nadie importa `react-native` ni `expo`; dentro de la app ninguna pantalla importa sus controles sueltos, salvo la excepción declarada de la muestra; y la app no importa la entrada de la web de `textos`. Cumple: FR-01, EX-08.
   Hecho cuando: la prueba «lo del teléfono queda en su lugar» rechaza los casos de control de las tres reglas.
 - [ ] T11 El trabajo «App en Android» en `cimientos.yml`, primera parte: límite de 40 minutos, el emulador de Android 10 (API 29), la compilación con lo nativo guardado por su huella desde `main`, y Maestro con su versión y su suma de comprobación. Mientras no exista la app, no hace nada. Necesita: T4, T7. Cumple: EX-19, PL-04, RNF-PRO-08.
