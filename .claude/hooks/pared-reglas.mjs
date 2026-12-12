@@ -111,6 +111,8 @@ const M = {
   copiaQuizas: 'la pared no sabe en qué carpeta corre esta orden de git: sale de una variable o de otra orden. Si fuera la copia principal, cambiaría la pared de todas las sesiones. Escriba la carpeta, o apruebe solo si usted lo pidió.',
   configDeGit: 'esta orden cambia la configuración de git, que comparten la copia principal y todas las copias de trabajo: de ahí sale de dónde trae los cambios la copia principal y qué programas corre git solo. Apruebe solo si usted lo pidió.',
   sesionFuera: (lugar) => `esto abre una sesión en «${lugar}», fuera de la carpeta del proyecto: ahí no rige la pared de Coddvisor. Apruebe solo si usted lo pidió.`,
+  hijaSinPared: (por) => `la sesión nueva ${por}. Una sesión en la nube trae la pared de Coddvisor solo si sale entera de main de Coddvisor/coddvisor, en este mismo entorno; sin ella podría unir una solicitud o escribir en la base real. Apruebe solo si usted lo pidió.`,
+  mensajeAfuera: (campos) => `este mensaje lleva ${campos}: puede salir a un canal de Slack que leen otras personas o llevar archivos de esta conversación. Entre sesiones bastan session_id (o session_name) y message. Apruebe solo si usted lo pidió.`,
   gitDesconocido: 'la pared no sabe qué hace esta orden de git: el subcomando sale de una variable, de otra orden o de unas llaves con comillas. Escríbalo (git push, git commit...).',
   envoltorioSinLeer: (nombre) => `«${nombre}» corre otra orden con tantas opciones que la pared no sabe cuál es. Corra la orden directamente, sin ${nombre}.`,
   tareaProgramada: 'esto crea, cambia o corre una tarea programada: una sesión que trabaja sola, más tarde. Apruebe solo si usted lo pidió.',
@@ -650,10 +652,36 @@ function revisarConector(nombre, datos, cwd, ambiente) {
   if (ultimo === 'scheduled-tasks' && !LEE.test(herramienta)) return preguntar(M.tareaProgramada);
   if (ultimo === 'Claude_Browser' && herramienta === 'preview_start') return revisarArranque(datos, cwd, ambiente);
   if (servidor === 'rea') return revisarRea(herramienta, datos, ambiente);
+  if (ultimo === 'claude-code-remote' && herramienta === 'create_session') return revisarSesionHija(datos ?? {});
+  if (ultimo === 'claude-code-remote' && herramienta === 'send_message') return revisarMensaje(datos ?? {});
   if (SERVIDORES_DE_LA_APP.has(tramos[0]) || tramos[0].startsWith('ccd_')) return SEGUIR;
   if (CONFIRMAR.has(herramienta)) return preguntar(M.confirmar);
   const lee = LECTURAS.has(herramienta) || (LEE.test(herramienta) && !herramienta.split('_').some((p) => VERBOS_QUE_ESCRIBEN.has(p)));
   return lee ? SEGUIR : negar(M.conector(herramienta || nombre, servidor));
+}
+
+// En la nube, una sesión coordinadora reparte trabajo en sesiones hijas
+// (create_session del conector claude-code-remote) y les escribe
+// (send_message). Una hija trae la pared de la rama de la que sale: se deja
+// pasar la que sale entera de main de este repositorio, en este entorno. Lo
+// demás (sin repositorio, otra rama, una copia recortada sin .claude/, otro
+// entorno, subir a main) lo aprueba la persona.
+const ESTE_REPOSITORIO = /^https:\/\/github\.com\/coddvisor\/coddvisor(\.git)?\/?$/i;
+function revisarSesionHija(datos) {
+  if (typeof datos.source_url !== 'string' || !ESTE_REPOSITORIO.test(datos.source_url)) return preguntar(M.hijaSinPared('no sale de este repositorio'));
+  if (datos.source_revision !== undefined && datos.source_revision !== 'main') return preguntar(M.hijaSinPared(`sale de «${datos.source_revision}», no de main, y trae la pared de esa rama`));
+  if (datos.sparse_checkout_paths !== undefined || datos.blob_limit_kb !== undefined) return preguntar(M.hijaSinPared('trae solo una parte de los archivos, y puede quedar sin .claude/'));
+  if (datos.environment_id !== undefined) return preguntar(M.hijaSinPared('corre en otro entorno, con otra red y otras llaves'));
+  if (typeof datos.outcome_branch === 'string' && RAMAS_PROTEGIDAS.has(datos.outcome_branch.replace(/^(refs\/)?(heads\/)?/, ''))) return preguntar(M.hijaSinPared('subiría directo a main'));
+  return SEGUIR;
+}
+
+// Un mensaje entre sesiones es un dato para la otra, que tiene su propia
+// pared. Lo que lo saca a un canal de Slack o le suma archivos se pregunta.
+const CAMPOS_DE_MENSAJE = new Set(['session_id', 'session_name', 'message', 'priority']);
+function revisarMensaje(datos) {
+  const otros = Object.keys(datos).filter((k) => !CAMPOS_DE_MENSAJE.has(k));
+  return otros.length === 0 ? SEGUIR : preguntar(M.mensajeAfuera(otros.join(', ')));
 }
 
 // REA (Reverse Engineer Anything, github.com/morluto/rea): el servidor de

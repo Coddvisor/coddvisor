@@ -236,6 +236,12 @@ le pregunta a la persona.
   de la carpeta donde corre, y una sesión puede cambiarla en su copia de
   trabajo sin solicitud. Lo mismo una sesión de la app fuera de la carpeta del
   proyecto, y crear o correr una tarea programada.
+- En la nube, crear una sesión hija (`create_session`) que podría no traer la
+  pared: sin este repositorio, desde otra rama que no sea `main`, con una copia
+  recortada (`sparse_checkout_paths`), en otro entorno o subiendo a `main`. La
+  que sale entera de `main` de este repositorio pasa sin preguntar, y también
+  escribirle a otra sesión (`send_message`); un mensaje que sale a un canal de
+  Slack o lleva archivos se pregunta (desde el 12-dic-2026).
 - Arrancar con `preview_start` algo que la pared no encuentra en
   `.claude/launch.json`. Lo que sí encuentra lo revisa como cualquier orden.
 

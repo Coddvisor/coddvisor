@@ -1317,6 +1317,60 @@ describe('en la nube: abrir la solicitud en borrador y escribir su descripción 
   });
 });
 
+// En la nube, una sesión coordinadora reparte trabajo en sesiones hijas
+// (create_session) y les escribe (send_message), del conector
+// claude-code-remote. Una hija que sale de main de este repositorio trae su
+// propia pared. Una sin este repositorio, en otra rama, con una carpeta
+// recortada o en otro entorno puede no traerla: eso lo aprueba la persona.
+const REMOTO = 'mcp__claude-code-remote';
+const ESTE_REPOSITORIO = 'https://github.com/Coddvisor/coddvisor';
+
+describe('en la nube: repartir trabajo en sesiones hijas', () => {
+  test('deja crear una sesión de este repositorio, desde main', () => {
+    sigue(herramienta(`${REMOTO}__create_session`, { prompt: 'x', source_url: ESTE_REPOSITORIO }), 'create_session de este repositorio');
+    sigue(herramienta(`${REMOTO}__create_session`, { prompt: 'x', source_url: `${ESTE_REPOSITORIO}.git`, source_revision: 'main', model: 'opus', effort: 'high' }), 'create_session con .git y main');
+    sigue(herramienta(`${REMOTO}__create_session`, { prompt: 'x', source_url: 'https://github.com/coddvisor/coddvisor/', title: 'x', tags: ['x'] }), 'create_session en minúsculas');
+  });
+
+  test('pregunta una sesión que podría no traer la pared', () => {
+    for (const [entrada, que] of [
+      [{ prompt: 'x' }, 'sin repositorio'],
+      [{ prompt: 'x', source_url: 'https://github.com/Coddvisor/no-existe' }, 'otro repositorio'],
+      [{ prompt: 'x', source_url: 'https://github.com/Coddvisor/coddvisor-copia' }, 'un nombre que empieza igual'],
+      [{ prompt: 'x', source_url: 'https://inventado.invalid/Coddvisor/coddvisor' }, 'otro servidor'],
+      [{ prompt: 'x', source_url: ESTE_REPOSITORIO, source_revision: 'claude/otra-rama' }, 'otra rama, con otra pared'],
+      [{ prompt: 'x', source_url: ESTE_REPOSITORIO, sparse_checkout_paths: ['sistema'] }, 'una copia recortada, sin .claude/'],
+      [{ prompt: 'x', source_url: ESTE_REPOSITORIO, environment_id: 'env_inventado' }, 'otro entorno'],
+      [{ prompt: 'x', source_url: ESTE_REPOSITORIO, outcome_branch: 'main' }, 'que sube a main'],
+    ]) {
+      pregunta(herramienta(`${REMOTO}__create_session`, entrada), `create_session ${que}`);
+    }
+  });
+
+  test('deja escribirle a otra sesión', () => {
+    sigue(herramienta(`${REMOTO}__send_message`, { session_id: 'session_inventada', message: 'x' }), 'send_message');
+    sigue(herramienta(`${REMOTO}__send_message`, { session_name: 'x', message: 'x', priority: 'later' }), 'send_message por título');
+  });
+
+  test('pregunta un mensaje que sale a un canal compartido o lleva archivos', () => {
+    for (const [entrada, que] of [
+      [{ message: 'x', to: 'parent', visibility: 'posted_to_shared_channel' }, 'a un canal compartido'],
+      [{ message: 'x', session_id: 'session_inventada', slack_message_ts: '1700000000.000200' }, 'con un mensaje de Slack'],
+      [{ message: 'x', to: 'thread', thread_ts: '1700000000.000200' }, 'a un hilo'],
+      [{ message: 'x', session_id: 'session_inventada', attachments: [{ file_uuid: 'x' }] }, 'con archivos'],
+    ]) {
+      pregunta(herramienta(`${REMOTO}__send_message`, entrada), `send_message ${que}`);
+    }
+  });
+
+  test('lo demás del conector que escribe sigue cerrado', () => {
+    for (const nombre of ['archive_session', 'create_trigger', 'fire_trigger', 'set_session_title']) {
+      assert.equal(herramienta(`${REMOTO}__${nombre}`, {}).decision, 'negar', nombre);
+    }
+    sigue(herramienta(`${REMOTO}__list_sessions`, {}), 'list_sessions');
+  });
+});
+
 // La revisión adversaria del 12-dic-2026 encontró que la pared leía mal tres
 // formas de gh api, desde antes de abrir la solicitud por REST: banderas cortas
 // juntas (-iXPUT es --include y -X PUT), palabras que la terminal parte o
@@ -1356,6 +1410,13 @@ describe('gh api: banderas juntas y palabras que la pared no ve', () => {
   ]) {
     test(`deja: ${orden}`, () => deja(orden, COPIA));
   }
+});
+
+describe('en la nube: una sesión hija con una copia que puede quedar sin la pared', () => {
+  test('pregunta un clon parcial y un nombre corto de main', () => {
+    pregunta(herramienta(`${REMOTO}__create_session`, { prompt: 'x', source_url: ESTE_REPOSITORIO, blob_limit_kb: 1 }), 'blob_limit_kb');
+    pregunta(herramienta(`${REMOTO}__create_session`, { prompt: 'x', source_url: ESTE_REPOSITORIO, outcome_branch: 'heads/main' }), 'outcome_branch heads/main');
+  });
 });
 
 // La segunda pasada de la revisión adversaria del 12-dic-2026: tres formas de
