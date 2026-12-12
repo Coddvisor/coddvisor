@@ -111,9 +111,12 @@ it("RF-VEN-01: la venta, el stock y la caja se guardan juntos o no se guarda nad
 `pnpm verificar` muestra, al final y para cada ola, cuántos requerimientos
 tienen una prueba que corrió y pasó, cuántos de los que piden constancia la
 tienen, y cuáles faltan. Lo arma
-`herramientas/requerimientos.mjs` con lo que dejaron Vitest y Playwright en
-el `.resultados/` de cada carpeta (`herramientas/pruebas-corridas.ts` y
-`herramientas/reporter-playwright.ts`).
+`herramientas/requerimientos.mjs` con lo que dejaron en el `.resultados/` de
+cada carpeta los cuatro que escriben resultados: Vitest
+(`herramientas/pruebas-corridas.ts`), Playwright
+(`herramientas/reporter-playwright.ts`), jest-expo, las pruebas de la app
+(`herramientas/reporter-jest.ts`), y Maestro, los flujos de la app
+(`herramientas/flujos-corridos.ts`).
 
 - **Solo cuenta una prueba que corrió y pasó** en esa misma verificación, o
   con exactamente el mismo código en una verificación anterior cuyo resultado
@@ -157,6 +160,17 @@ el `.resultados/` de cada carpeta (`herramientas/pruebas-corridas.ts` y
   `paquetes/textos` corren siempre, sin memoria: leen todo el repositorio. En su computadora, `TURBO_FORCE=true pnpm
   verificar` corre todo sin memoria. (Cambio del 8-dic-2026: antes, todo
   corría en cada verificación.)
+  Los flujos de la app son la otra excepción: no corren en `pnpm verificar`,
+  porque piden un emulador, sino en el trabajo «App en Android» de GitHub, de
+  la misma corrida. La verificación de GitHub baja sus resultados (un
+  `<carpeta>-flujos.json` por cada paquete con la tarea «flujos») a la carpeta
+  que dice la variable `RESULTADOS_DE_FLUJOS`, fuera de los `.resultados/` que
+  vacía, y solo entonces el informe los espera: si falta uno, frena. Esos
+  resultados vienen de esa corrida, o de una corrida de `main` con la misma
+  huella de la tarea «flujos» cuando la app y lo que usa no cambiaron. Sin la
+  variable (en su computadora, o si GitHub no los corrió), el informe no los
+  espera y lo dice, y un archivo de flujos que aparezca igual frena: nadie los
+  escribe a mano. (Cambio del 12-dic-2026, «La app arranca».)
 
 Un nombre de prueba no lleva «RF» o «RNF» seguido de una o dos palabras y un
 número si no es un código («RF de venta 2»): el informe lo toma por un código
@@ -182,12 +196,15 @@ Lo que el informe no sabe:
   se pierda cuando Turbo la salta. Playwright (la web)
   deja los suyos desde el 6-dic-2026 con `herramientas/reporter-playwright.ts`:
   un paquete con la tarea «e2e» deja `<carpeta>-e2e.json`, y el informe lo
-  espera igual. Maestro (la app) tendrá que dejar los suyos de la misma forma.
+  espera igual. La app deja los de jest-expo con `herramientas/reporter-jest.ts`
+  (`<carpeta>.json`, como Vitest) y los de Maestro con
+  `herramientas/flujos-corridos.ts` (`<carpeta>-flujos.json`), desde el
+  12-dic-2026.
 - **Una prueba hecha para engañarlo.** El código de una prueba corre con los
   mismos permisos que el informe: puede, por ejemplo, dejar un proceso que
   escriba en `.resultados/` cuando Vitest ya terminó. Eso no lo frena ninguna
-  regla. Lo ve quien revisa la solicitud: nada fuera de
-  `herramientas/pruebas-corridas.ts` escribe en `.resultados/`.
+  regla. Lo ve quien revisa la solicitud: nada fuera de los cuatro que escriben
+  resultados escribe en `.resultados/` ni en `RESULTADOS_DE_FLUJOS`.
 
 ## La constancia
 

@@ -653,6 +653,26 @@ export function leerConstancias(texto: string, hoy: string): Constancia[] {
   });
 }
 
+/** Un paquete del monorepo, con su carpeta y sus tareas de package.json. */
+export interface Paquete {
+  readonly carpeta: string;
+  readonly scripts?: Readonly<Record<string, string>>;
+}
+
+/**
+ * Los archivos de flujos de la app que el informe espera: «<carpeta>-flujos»
+ * por cada paquete con la tarea «flujos». Solo cuando GitHub los corrió: los
+ * corre el trabajo «App en Android», no «pnpm verificar», y la verificación de
+ * GitHub baja sus resultados (herramientas/flujos-corridos.ts) antes del
+ * informe. Sin eso no se esperan, y un archivo de flujos que llegue igual frena.
+ */
+export function flujosEsperados(paquetes: readonly Paquete[], corrieron: boolean): string[] {
+  if (!corrieron) return [];
+  return paquetes
+    .filter(({ scripts }) => scripts?.flujos !== undefined)
+    .map(({ carpeta }) => `${carpeta.split("/").join("-")}-flujos`);
+}
+
 /**
  * Lee lo que dejó herramientas/pruebas-corridas.ts en .resultados/. `esperados`
  * son los nombres de los archivos que tiene que haber («raiz» y uno por paquete
@@ -667,13 +687,16 @@ export function leerResultados(
   const demas = nombres.filter((n) => !esperados.includes(n));
   if (demas.length > 0) {
     throw new Error(
-      `.resultados/ tiene ${demas.map((n) => `${n}.json`).join(", ")}, que no dejó ninguna corrida de las pruebas. Ahí solo escriben herramientas/pruebas-corridas.ts y reporter-playwright.ts, o la memoria de Turbo: «pnpm verificar» vacía esas carpetas antes de empezar.`,
+      `.resultados/ tiene ${demas.map((n) => `${n}.json`).join(", ")}, que no dejó ninguna corrida de las pruebas. Ahí solo escriben herramientas/pruebas-corridas.ts, reporter-playwright.ts, reporter-jest.ts y flujos-corridos.ts, o la memoria de Turbo: «pnpm verificar» vacía esas carpetas antes de empezar, y los flujos de la app solo se esperan cuando GitHub los corrió.`,
     );
   }
   const faltan = esperados.filter((e) => !nombres.includes(e));
   if (faltan.length > 0) {
+    const deFlujos = faltan.some((n) => n.endsWith("-flujos"))
+      ? " Los de «-flujos» los deja el trabajo «App en Android» de GitHub, con herramientas/flujos-corridos.ts, y la verificación los baja antes del informe: revise que ese trabajo terminó bien y subió sus resultados."
+      : "";
     throw new Error(
-      `Faltan los resultados de ${faltan.map((n) => `${n}.json`).join(", ")} en el .resultados/ de su carpeta. Los deja Vitest al correr, con herramientas/pruebas-corridas.ts (Playwright, con reporter-playwright.ts), o la memoria de Turbo cuando repite esas pruebas: corra «pnpm verificar», y revise que la configuración de esa carpeta lo tenga entre sus reporters y que turbo.json guarde .resultados/ en las «outputs» de su tarea.`,
+      `Faltan los resultados de ${faltan.map((n) => `${n}.json`).join(", ")} en el .resultados/ de su carpeta. Los deja Vitest al correr, con herramientas/pruebas-corridas.ts (Playwright, con reporter-playwright.ts; jest-expo, con reporter-jest.ts), o la memoria de Turbo cuando repite esas pruebas: corra «pnpm verificar», y revise que la configuración de esa carpeta lo tenga entre sus reporters y que turbo.json guarde .resultados/ en las «outputs» de su tarea.${deFlujos}`,
     );
   }
   return archivos.flatMap((archivo) => {

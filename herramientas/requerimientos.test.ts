@@ -5,6 +5,7 @@ import {
   CARPETAS,
   type Constancia,
   esDeUnModulo,
+  flujosEsperados,
   informar,
   leerConstancias,
   leerOlas,
@@ -859,6 +860,40 @@ describe("leerResultados", () => {
       ["raiz"],
     );
     expect(leidas.map((p) => p.cuenta)).toEqual([true, false, false, false, false]);
+  });
+});
+
+describe("RNF-PRO-08: los flujos de la app", () => {
+  const app = { carpeta: "aplicaciones/movil", scripts: { pruebas: "jest", flujos: "maestro" } };
+  const web = {
+    carpeta: "aplicaciones/talento",
+    scripts: { pruebas: "vitest", e2e: "playwright" },
+  };
+  const archivo = (ruta: string): Archivo => ({ ruta, texto: JSON.stringify({ pruebas: [] }) });
+  const deLasPruebas = [
+    archivo(".resultados/raiz.json"),
+    archivo("aplicaciones/movil/.resultados/aplicaciones-movil.json"),
+  ];
+  const esperados = ["raiz", "aplicaciones-movil"];
+
+  it("RNF-PRO-08: sin flujos no los espera", () => {
+    expect(flujosEsperados([app, web], false)).toEqual([]);
+    expect(() => leerResultados(deLasPruebas, esperados)).not.toThrow();
+    // Un archivo de flujos sin que GitHub los corriera lo dejó otro: frena.
+    const suelto = archivo("aplicaciones/movil/.resultados/aplicaciones-movil-flujos.json");
+    expect(() => leerResultados([...deLasPruebas, suelto], esperados)).toThrow(
+      /aplicaciones-movil-flujos\.json/,
+    );
+  });
+
+  it("RNF-PRO-08: con flujos y sin su archivo, frena", () => {
+    const conFlujos = [...esperados, ...flujosEsperados([app, web], true)];
+    expect(conFlujos).toEqual(["raiz", "aplicaciones-movil", "aplicaciones-movil-flujos"]);
+    expect(() => leerResultados(deLasPruebas, conFlujos)).toThrow(
+      /Faltan los resultados de aplicaciones-movil-flujos\.json[\s\S]*App en Android/,
+    );
+    const flujos = archivo(".turbo/flujos/aplicaciones-movil-flujos.json");
+    expect(() => leerResultados([...deLasPruebas, flujos], conFlujos)).not.toThrow();
   });
 });
 
