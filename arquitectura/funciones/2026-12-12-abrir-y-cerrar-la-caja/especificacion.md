@@ -81,10 +81,13 @@ cierra.
    Lo vendido antes sigue sin caja. Para apagarla no puede haber una caja
    abierta: el sistema dice quién la abrió y pide cerrarla. Apagada, ninguna
    pantalla habla de la caja ni de sus reglas. Lo guardado queda, y vuelve a
-   verse al prenderla. Apagar el módulo de tesorería entero (RF-REG-03) la
+   verse al prenderla. La primera caja después de prenderla de nuevo se abre
+   como la primera vez, sin monto propuesto: mientras estuvo apagada nadie
+   llevó la cuenta. Apagar el módulo de tesorería entero (RF-REG-03) la
    esconde igual, y pide lo mismo: que no haya una caja abierta.
 2. **Se abre con su fondo** (RF-CAJ-02). Rosa dice con cuánto efectivo empieza.
-   La primera vez, el campo está vacío: el sistema no inventa un monto. Después
+   La primera vez, y la primera después de volver a prender la caja, el campo
+   está vacío: el sistema no inventa un monto. Después
    trae lo que se dejó al cerrar la última vez, y Rosa lo confirma o escribe lo
    que hay. Si se dejaron S/ 100.00 y encuentra S/ 80.00, dice qué pasó antes de
    abrir, y la dueña lo encuentra al entrar. Si sobra, es igual. Una diferencia
@@ -217,7 +220,7 @@ saldría mal: faltarían las ventas, y cada cierre diría que sobra dinero.
 - **RNF-PRI-01:** lo que puede nombrar a una persona va aparte.
 - **RNF-USA-01:** trato de usted, en palabras de quien atiende.
 
-Cambia cinco requerimientos, a pedido de DN y con su nota del 12-dic-2026. Lo
+Cambia seis requerimientos, a pedido de DN y con su nota del 12-dic-2026. Lo
 confirma el administrador que une esta solicitud:
 
 - **RF-CAJ-02:** el fondo trae lo que se dejó al cerrar, y otro monto se
@@ -226,6 +229,7 @@ confirma el administrador que une esta solicitud:
 - **RF-CAJ-04:** de fábrica, quien cuenta ve lo que debe haber, también el
   cajero. Antes contaba sin verlo. Y al cerrar se pregunta cuánto se deja.
 - **RF-REG-01:** lo mismo en su tabla, que suma los motivos.
+- **RF-REG-03:** apagar tesorería pide cerrar antes la caja abierta.
 - **RF-NEG-05:** la tabla suma quién anota lo que entra y lo que sale, quién
   cierra la caja de otra persona y quién ve las anteriores.
 

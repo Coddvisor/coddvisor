@@ -150,8 +150,11 @@ los medios del negocio (RF-CAJ-01), y al encenderla se ven los mismos, sin
 perder nada. Qué módulos existen y cuáles se pueden apagar son datos, no
 nombres escritos en el programa. Cada cambio es un dato con fecha, como toda
 regla (RNF-CFG-02). Solo el dueño lo cambia (RF-NEG-05). Lo que el plan no
-trae no aparece, como dice RF-PLA-02. (Requerimiento nuevo del 11-dic-2026, a
-pedido de DN.)
+trae no aparece, como dice RF-PLA-02. Tesorería no se apaga con una caja
+abierta (RF-CAJ-07): el sistema dice quién la abrió y pide cerrarla antes.
+(Requerimiento nuevo del 11-dic-2026, a pedido de DN.) (Cambio del
+12-dic-2026, a pedido de DN, y lo confirma el administrador que une la
+solicitud del plan de la caja: antes, apagar tesorería no miraba la caja.)
 
 **De fábrica.** Qué módulos vienen encendidos es un dato de cada plan, que
 Coddvisor cambia sin tocar el programa. En el plan Básico, el gratuito,
@@ -166,6 +169,8 @@ tesorería viene encendida.
 - Dado tesorería apagada, cuando la dueña la vuelve a encender, entonces ve
   sus medios tal como estaban.
 - Dado un módulo que no se puede apagar, entonces Ajustes no ofrece apagarlo.
+- Dado una caja abierta, cuando la dueña intenta apagar tesorería, entonces no
+  se apaga, y el sistema dice quién la abrió y que primero hay que cerrarla.
 - Dado que Coddvisor cambia qué módulos trae encendidos un plan, entonces los
   negocios que se abren después nacen así, y los de antes no cambian.
 - Dado un encargado o un vendedor, entonces no ve cómo encender ni apagar un

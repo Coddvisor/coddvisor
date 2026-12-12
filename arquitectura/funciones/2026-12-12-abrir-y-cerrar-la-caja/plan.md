@@ -123,6 +123,9 @@ Entrega 2:
 
 **D6. El dinero que pasa de un turno a otro no es nuevo.**
 - Se decidió: el primer movimiento de un turno trae lo que se dejó, sin asiento.
+  Lo propuesto sale del último cierre de esa caja dentro del tramo en que la
+  caja está prendida: si la dueña la apagó y la volvió a prender, no hay
+  cierre en el tramo y no se propone nada.
   La diferencia al abrir o al cerrar, y lo guardado, son movimientos con el suyo.
   Un cobro o un pago usa el asiento de su documento, nunca un segundo asiento.
 - Cada motivo lleva por dentro su concepto contable, que es un dato; el que
@@ -167,11 +170,12 @@ un gasto van con un cobro y un pago de prueba.
 
 | Código | Casos | Nivel |
 |---|---|---|
-| RF-CAJ-02 | El fondo y el responsable; no hay dos turnos; propone lo que se dejó; la primera vez, vacío; con S/ 80 en vez de S/ 100 pide explicar y avisa; sin caja, nada la pide | D, B, R, C, P |
+| RF-CAJ-02 | El fondo y el responsable; no hay dos turnos; propone lo que se dejó; la primera vez, vacío, y también al prenderla de nuevo; con S/ 80 en vez de S/ 100 pide explicar y avisa; sin caja, nada la pide | D, B, R, C, P |
 | RF-CAJ-03 | La salida de S/ 15 con su motivo; sin motivo no; S/ 150 con S/ 120 no se guarda; anular deja los dos registros; una entrada ya gastada no se anula; un motivo apagado sigue en lo anotado | D, B, R, C, P |
 | RF-CAJ-04 | S/ 539.70 cierra sin explicar; S/ 520 pide explicación y avisa; el cajero ve lo que debe haber; oculto, no lo recibe en ninguna respuesta; deja S/ 100 y guarda S/ 34.70; no se reabre | D, B, R, C, P |
 | RF-CAJ-05 | Dos ayudantes, una sola caja; ninguna ruta agrega otra; sin cerrar, el día sale incompleto | B, R, P |
 | RF-CAJ-07 | Apagada de fábrica; con un turno abierto no se apaga, tampoco si se abre a la vez; prenderla a media jornada no toca lo de antes; solo la dueña | B, R, C, P |
+| RF-REG-03 | Con una caja abierta, tesorería no se apaga, y dice quién la abrió | B, R, C |
 | RF-REG-01, RNF-CFG-01 y RNF-CFG-02 | Una regla nueva entra como fila; un día a cada lado de un cambio; otro país trae los suyos | B |
 | RF-NEG-03 | La sede nace con su caja, y un negocio de Talento no la tiene | B, R |
 | RF-NEG-05 | Cada fila de la tabla, por rol y por sede; fuera de su alcance, 404 | B, R, P |

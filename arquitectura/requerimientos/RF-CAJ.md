@@ -95,8 +95,9 @@ Ola: 1
 
 **La regla.** En un negocio que lleva la caja (RF-CAJ-07), cada caja se abre con su
 fondo y con un responsable. Nunca hay dos turnos abiertos en la misma caja. El
-fondo trae propuesto lo que se dejó al cerrar la última vez (RF-CAJ-04), y la
-primera vez está vacío. Si se abre con otro monto y la diferencia pasa de la
+fondo trae propuesto lo que se dejó al cerrar la última vez (RF-CAJ-04). La
+primera vez está vacío, y también la primera después de volver a prender la
+caja (RF-CAJ-07): mientras estuvo apagada nadie llevó la cuenta. Si se abre con otro monto y la diferencia pasa de la
 tolerancia de RF-CAJ-04, quien abre dice qué pasó antes de abrir, y el sistema
 avisa al dueño. Un negocio que no usa caja vende sin abrirla, y sabe cuánta
 plata le quedó con el resumen del día (RF-REP-07). (Cambio del 10-dic-2026,
@@ -117,6 +118,8 @@ comparaba con lo que se dejó.)
   pantalla le pide abrirla ni cerrarla.
 - Dado una caja que se cerró dejando S/ 100, cuando alguien va a abrirla,
   entonces el fondo propuesto es S/ 100. La primera vez no propone ninguno.
+- Dado que la dueña apagó la caja después de dejar S/ 100 y la vuelve a
+  prender, cuando alguien la abre, entonces no propone ningún monto.
 - Dado que se dejaron S/ 100, cuando se abre con S/ 80, entonces el sistema
   pide decir qué pasó antes de abrir y avisa al dueño.
 
