@@ -1,0 +1,352 @@
+<!doctype html>
+<html lang="es-PE" data-tema="oscuro">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark light">
+  <title>Entrar | Coddvisor (maqueta)</title>
+  <link rel="icon" href="propuesta-icono/icono-app.svg" type="image/svg+xml">
+  <link rel="preload" href="fuentes/outfit-latin-wght.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="../../paquetes/tokens/generado/variables.css">
+  <link rel="stylesheet" href="estilo.css">
+</head>
+<!-- Maqueta de la entrada de app.coddvisor.com (P0 del plan del login). No se publica: se abre desde
+     la raíz del repositorio con un servidor local. Lo que dice cada parte, en LEEME.md. -->
+<body data-variante="a">
+  <svg class="sprite" aria-hidden="true" focusable="false">
+    <symbol id="i-entrar" viewBox="0 0 24 24"><path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"/><polyline points="10 17 15 12 10 7"/><line x1="15" x2="3" y1="12" y2="12"/></symbol>
+    <symbol id="i-correo" viewBox="0 0 24 24"><rect width="20" height="16" x="2" y="4" rx="2"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/></symbol>
+    <symbol id="i-ojo" viewBox="0 0 24 24"><path d="M2.06 12.35a1 1 0 0 1 0-.7 10.75 10.75 0 0 1 19.88 0 1 1 0 0 1 0 .7 10.75 10.75 0 0 1-19.88 0"/><circle cx="12" cy="12" r="3"/></symbol>
+    <symbol id="i-ojo-no" viewBox="0 0 24 24"><path d="M10.73 5.08a10.74 10.74 0 0 1 11.2 6.57 1 1 0 0 1 0 .7 10.75 10.75 0 0 1-1.44 2.49"/><path d="M14.08 14.16a3 3 0 0 1-4.24-4.24"/><path d="M17.48 17.5a10.75 10.75 0 0 1-15.42-5.15 1 1 0 0 1 0-.7 10.75 10.75 0 0 1 4.45-5.14"/><path d="m2 2 20 20"/></symbol>
+    <symbol id="i-volver" viewBox="0 0 24 24"><path d="m12 19-7-7 7-7"/><path d="M19 12H5"/></symbol>
+    <symbol id="i-alerta" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><line x1="12" x2="12" y1="8" y2="12"/><line x1="12" x2="12.01" y1="16" y2="16"/></symbol>
+    <symbol id="i-correcto" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/></symbol>
+    <symbol id="i-mayusculas" viewBox="0 0 24 24"><path d="M9 18v-6H5l7-7 7 7h-4v6H9z"/></symbol>
+    <symbol id="i-sin-red" viewBox="0 0 24 24"><path d="M12 20h.01"/><path d="M8.5 16.43a5 5 0 0 1 7 0"/><path d="M5 12.86a10 10 0 0 1 5.17-2.69"/><path d="M19 12.86a10 10 0 0 0-2-1.52"/><path d="M2 8.82a15 15 0 0 1 4.18-2.64"/><path d="M22 8.82a15 15 0 0 0-11.29-3.76"/><path d="m2 2 20 20"/></symbol>
+    <symbol id="i-enviar" viewBox="0 0 24 24"><path d="M14.54 21.69a.5.5 0 0 0 .94-.03l6.5-19a.5.5 0 0 0-.64-.63l-19 6.5a.5.5 0 0 0-.02.93l7.93 3.18a2 2 0 0 1 1.11 1.11z"/><path d="m21.85 2.15-10.94 10.94"/></symbol>
+    <!-- El logo de Google, a color y sin cambios, como piden sus reglas de marca para el botón de entrar
+         (developers.google.com/identity/branding-guidelines). Es la única marca ajena de la página. -->
+    <symbol id="logo-google" viewBox="0 0 48 48"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/><path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/></symbol>
+    <symbol id="i-sol" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/></symbol>
+    <symbol id="i-luna" viewBox="0 0 24 24"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></symbol>
+    <symbol id="i-espera" viewBox="0 0 24 24"><path d="M5 22h14"/><path d="M5 2h14"/><path d="M17 22v-4.17a2 2 0 0 0-.59-1.42L12 12l-4.41 4.41A2 2 0 0 0 7 17.83V22"/><path d="M7 2v4.17a2 2 0 0 0 .59 1.42L12 12l4.41-4.41A2 2 0 0 0 17 6.17V2"/></symbol>
+  </svg>
+
+  <!-- El cielo: la luz de la marca (cobalto, celeste y ámbar) detrás de todo. Es adorno: sin él, la
+       página sale igual. Con «reducir movimiento» queda quieto. -->
+  <div class="cielo" aria-hidden="true">
+    <span class="cielo__luz cielo__luz--a"></span>
+    <span class="cielo__luz cielo__luz--b"></span>
+    <span class="cielo__luz cielo__luz--c"></span>
+  </div>
+
+  <div class="pagina">
+    <header class="cabecera">
+      <img class="cabecera__marca cabecera__marca--noche" src="../../marca/logo/coddvisor-palabra-fondo-oscuro.svg" alt="" data-texto-alt="oficina.marca" width="120" height="22">
+      <img class="cabecera__marca cabecera__marca--dia" src="../../marca/logo/coddvisor-palabra.svg" alt="" data-texto-alt="oficina.marca" width="120" height="22">
+      <button class="tema" type="button" data-cambiar-tema>
+        <svg class="icono icono--sol" aria-hidden="true"><use href="#i-sol"/></svg>
+        <svg class="icono icono--luna" aria-hidden="true"><use href="#i-luna"/></svg>
+        <span data-tema-texto></span>
+      </button>
+    </header>
+
+    <main class="principal" id="formulario" tabindex="-1">
+      <div class="escenario">
+        <!-- El gato asoma sobre la tarjeta. Si gato.js no llega, queda su dibujo quieto. -->
+        <div class="escena" id="escena" aria-hidden="true">
+          <img class="escena__quieto" src="propuesta-icono/gato.svg" alt="" width="140" height="140">
+        </div>
+        <div class="tarjeta">
+      <div class="columna">
+        <div class="aviso aviso--fijo" id="aviso-red" role="status" tabindex="-1" hidden>
+          <svg class="icono" aria-hidden="true"><use href="#i-sin-red"/></svg>
+          <p data-texto="oficina.aviso.sin_red"></p>
+        </div>
+
+        <!-- 1. Entrar: Google como acción principal, el correo como segunda. -->
+        <section class="vista" data-vista="entrar" aria-labelledby="t-entrar">
+          <h1 id="t-entrar" tabindex="-1" data-texto="oficina.entrar.titulo"></h1>
+          <p class="suave" data-texto="oficina.entrar.texto"></p>
+          <div class="aviso aviso--error" role="alert" tabindex="-1" data-aviso hidden><svg class="icono" aria-hidden="true"><use href="#i-alerta"/></svg><p></p></div>
+          <form class="pila" data-accion="google" method="post" action="/api/auth/sign-in/social">
+<button class="boton boton--google" type="submit">
+              <svg class="icono logo-google" aria-hidden="true"><use href="#logo-google"/></svg>
+              <span data-texto="oficina.entrar.con_google"></span>
+            </button>
+            <a class="boton boton--secundario" href="#correo">
+              <svg class="icono" aria-hidden="true"><use href="#i-correo"/></svg>
+              <span data-texto="oficina.entrar.con_correo"></span>
+            </a>
+          </form>
+          <p class="otra"><span data-texto="oficina.entrar.sin_cuenta"></span> <a class="enlace" href="#pedir" data-texto="oficina.entrar.pedir_acceso"></a></p>
+        </section>
+
+        <!-- 1b. Entrar, variante clásica: todo en una vista y «Entrar» como acción principal. -->
+        <section class="vista" data-vista="entrar-b" aria-labelledby="t-entrar-b" hidden>
+          <h1 id="t-entrar-b" tabindex="-1" data-texto="oficina.entrar.titulo"></h1>
+          <p class="suave" data-texto="oficina.entrar.texto"></p>
+          <div class="aviso aviso--error" role="alert" tabindex="-1" data-aviso hidden><svg class="icono" aria-hidden="true"><use href="#i-alerta"/></svg><p></p></div>
+          <form class="pila" data-accion="google" method="post" action="/api/auth/sign-in/social">
+<button class="boton boton--google" type="submit">
+              <svg class="icono logo-google" aria-hidden="true"><use href="#logo-google"/></svg>
+              <span data-texto="oficina.entrar.con_google"></span>
+            </button>
+          </form>
+          <p class="separador"><span data-texto="oficina.entrar.o"></span></p>
+          <form class="pila" data-accion="entrar" method="post" action="/api/auth/sign-in/email" novalidate>
+            <div class="campo">
+              <label for="correo-b" data-texto="oficina.correo.campo"></label>
+              <input id="correo-b" name="email" type="email" autocomplete="username" spellcheck="false" enterkeyhint="next" required data-mira="correo" data-correo-compartido>
+              <p class="campo__error" hidden><svg class="icono" aria-hidden="true"><use href="#i-alerta"/></svg><span></span></p>
+            </div>
+            <div class="campo" data-clave>
+              <div class="campo__fila">
+                <label for="clave-b" data-texto="oficina.clave.campo"></label>
+                <a class="enlace enlace--chico" href="#recuperar" data-texto="oficina.clave.olvido"></a>
+              </div>
+              <div class="campo__caja">
+                <input id="clave-b" name="password" type="password" autocomplete="current-password" enterkeyhint="done" required data-mira="clave">
+                <button class="campo__mostrar" type="button" aria-pressed="false" aria-controls="clave-b" data-mostrar>
+                  <svg class="icono icono--ver" aria-hidden="true"><use href="#i-ojo"/></svg>
+                  <svg class="icono icono--tapar" aria-hidden="true"><use href="#i-ojo-no"/></svg>
+                  <span data-texto="oficina.clave.mostrar"></span>
+                </button>
+              </div>
+              <p class="campo__nota" data-mayusculas hidden><svg class="icono" aria-hidden="true"><use href="#i-mayusculas"/></svg><span data-texto="oficina.clave.mayusculas"></span></p>
+              <p class="campo__error" hidden><svg class="icono" aria-hidden="true"><use href="#i-alerta"/></svg><span></span></p>
+            </div>
+            <button class="boton boton--principal" type="submit">
+              <span data-texto="oficina.correo.boton"></span>
+            </button>
+          </form>
+          <p class="otra"><span data-texto="oficina.entrar.sin_cuenta"></span> <a class="enlace" href="#pedir" data-texto="oficina.entrar.pedir_acceso"></a></p>
+        </section>
+
+        <!-- 2. Entrar con el correo. -->
+        <section class="vista" data-vista="correo" aria-labelledby="t-correo" hidden>
+          <a class="volver" href="#entrar"><svg class="icono" aria-hidden="true"><use href="#i-volver"/></svg><span data-texto="oficina.correo.volver"></span></a>
+          <h1 id="t-correo" tabindex="-1" data-texto="oficina.correo.titulo"></h1>
+          <div class="aviso aviso--error" role="alert" tabindex="-1" data-aviso hidden><svg class="icono" aria-hidden="true"><use href="#i-alerta"/></svg><p></p></div>
+          <form class="pila" data-accion="entrar" method="post" action="/api/auth/sign-in/email" novalidate>
+            <div class="campo">
+              <label for="campo-correo" data-texto="oficina.correo.campo"></label>
+              <input id="campo-correo" name="email" type="email" autocomplete="username" spellcheck="false" enterkeyhint="next" required data-mira="correo" data-correo-compartido>
+              <p class="campo__error" hidden><svg class="icono" aria-hidden="true"><use href="#i-alerta"/></svg><span></span></p>
+            </div>
+            <div class="campo" data-clave>
+              <div class="campo__fila">
+                <label for="campo-clave" data-texto="oficina.clave.campo"></label>
+                <a class="enlace enlace--chico" href="#recuperar" data-texto="oficina.clave.olvido"></a>
+              </div>
+              <div class="campo__caja">
+                <input id="campo-clave" name="password" type="password" autocomplete="current-password" enterkeyhint="done" required data-mira="clave">
+                <button class="campo__mostrar" type="button" aria-pressed="false" aria-controls="campo-clave" data-mostrar>
+                  <svg class="icono icono--ver" aria-hidden="true"><use href="#i-ojo"/></svg>
+                  <svg class="icono icono--tapar" aria-hidden="true"><use href="#i-ojo-no"/></svg>
+                  <span data-texto="oficina.clave.mostrar"></span>
+                </button>
+              </div>
+              <p class="campo__nota" data-mayusculas hidden><svg class="icono" aria-hidden="true"><use href="#i-mayusculas"/></svg><span data-texto="oficina.clave.mayusculas"></span></p>
+              <p class="campo__error" hidden><svg class="icono" aria-hidden="true"><use href="#i-alerta"/></svg><span></span></p>
+            </div>
+            <button class="boton boton--principal" type="submit">
+              <span data-texto="oficina.correo.boton"></span>
+            </button>
+          </form>
+          <p class="separador"><span data-texto="oficina.entrar.o"></span></p>
+          <form class="pila pila--sola" data-accion="google" method="post" action="/api/auth/sign-in/social">
+            <button class="boton boton--google" type="submit">
+              <svg class="icono logo-google" aria-hidden="true"><use href="#logo-google"/></svg>
+              <span data-texto="oficina.entrar.con_google"></span>
+            </button>
+          </form>
+        </section>
+
+        <!-- 3. El código de 6 números al correo: al entrar la dueña, al crear la cuenta y al recuperar la clave. -->
+        <section class="vista" data-vista="codigo" aria-labelledby="t-codigo" hidden>
+          <h1 id="t-codigo" tabindex="-1" data-texto="oficina.codigo.titulo"></h1>
+          <p class="suave" data-codigo-texto></p>
+          <div class="aviso aviso--error" role="alert" tabindex="-1" data-aviso hidden><svg class="icono" aria-hidden="true"><use href="#i-alerta"/></svg><p></p></div>
+          <form class="pila" data-accion="codigo" method="post" action="/api/entrar/codigo" novalidate>
+            <div class="campo">
+              <label for="campo-codigo" data-texto="oficina.codigo.campo"></label>
+              <p class="campo__ayuda" id="codigo-ayuda" data-texto="oficina.codigo.campo_ayuda"></p>
+              <input class="campo__codigo" id="campo-codigo" name="codigo" type="text" inputmode="numeric" autocomplete="one-time-code" pattern="\d{6}" maxlength="6" enterkeyhint="done" required aria-describedby="codigo-ayuda" data-mira="codigo">
+              <p class="campo__error" hidden><svg class="icono" aria-hidden="true"><use href="#i-alerta"/></svg><span></span></p>
+            </div>
+            <button class="boton boton--principal" type="submit">
+              <span data-texto="oficina.codigo.boton"></span>
+            </button>
+          </form>
+          <div class="pila pila--chica">
+            <button class="boton boton--secundario" type="button" data-reenviar disabled>
+              <svg class="icono" aria-hidden="true"><use href="#i-enviar"/></svg>
+              <span data-texto="oficina.codigo.reenviar"></span>
+            </button>
+            <p class="nota" data-espera></p>
+            <p class="nota" role="status" data-reenviado></p>
+            <p class="nota" data-texto="oficina.codigo.no_llega"></p>
+            <a class="enlace" href="#correo" data-otro-correo data-texto="oficina.codigo.otro_correo"></a>
+          </div>
+        </section>
+
+        <!-- 4. Pedir el acceso: nadie se registra solo (RF-NEG-01). La persona escribe a Coddvisor y el
+             equipo le da acceso con una invitación a su correo. -->
+        <section class="vista" data-vista="pedir" aria-labelledby="t-pedir" hidden>
+          <a class="volver" href="#entrar"><svg class="icono" aria-hidden="true"><use href="#i-volver"/></svg><span data-texto="oficina.pedir.volver"></span></a>
+          <h1 id="t-pedir" tabindex="-1" data-texto="oficina.pedir.titulo"></h1>
+          <p class="suave" data-texto="oficina.pedir.texto"></p>
+          <ol class="pasos">
+            <li><span class="pasos__numero" aria-hidden="true">1</span><span data-texto="oficina.pedir.paso_1"></span></li>
+            <li><span class="pasos__numero" aria-hidden="true">2</span><span data-texto="oficina.pedir.paso_2"></span></li>
+            <li><span class="pasos__numero" aria-hidden="true">3</span><span data-texto="oficina.pedir.paso_3"></span></li>
+          </ol>
+          <div class="pila">
+            <!-- El destino es la sección de contacto del sitio, con su formulario. En la función es un dato. -->
+            <a class="boton boton--principal" href="https://www.coddvisor.com/#contacto" data-contacto>
+              <svg class="icono" aria-hidden="true"><use href="#i-enviar"/></svg>
+              <span data-texto="oficina.pedir.boton"></span>
+            </a>
+            <a class="boton boton--secundario" href="mailto:equipo@coddvisor.com">
+              <svg class="icono" aria-hidden="true"><use href="#i-correo"/></svg>
+              <span data-texto="oficina.pedir.correo"></span>
+            </a>
+          </div>
+        </section>
+
+        <!-- 5. La invitación: llega por un enlace en el correo. Con ella se crea el acceso, con el Google
+             de ese correo o con una clave, y nace el negocio. -->
+        <section class="vista" data-vista="invitacion" aria-labelledby="t-invitacion" hidden>
+          <h1 id="t-invitacion" tabindex="-1" data-texto="oficina.invitacion.titulo"></h1>
+          <p class="suave" data-invitacion-texto></p>
+          <div class="aviso aviso--error" role="alert" tabindex="-1" data-aviso hidden><svg class="icono" aria-hidden="true"><use href="#i-alerta"/></svg><p></p></div>
+          <div class="pila" data-invitacion-acciones>
+            <form class="pila pila--sola" data-accion="google" method="post" action="/api/auth/sign-in/social">
+              <button class="boton boton--google" type="submit">
+                <svg class="icono logo-google" aria-hidden="true"><use href="#logo-google"/></svg>
+                <span data-texto="oficina.invitacion.con_google"></span>
+              </button>
+            </form>
+            <p class="nota" data-texto="oficina.invitacion.mismo_correo"></p>
+            <a class="boton boton--secundario" href="#clave-nueva" data-crear-con-correo>
+              <svg class="icono" aria-hidden="true"><use href="#i-correo"/></svg>
+              <span data-texto="oficina.invitacion.con_correo"></span>
+            </a>
+          </div>
+          <a class="boton boton--principal" href="#pedir" data-invitacion-pedir hidden>
+            <svg class="icono" aria-hidden="true"><use href="#i-enviar"/></svg>
+            <span data-texto="oficina.pedir.boton"></span>
+          </a>
+        </section>
+
+        <!-- 6. Recuperar la clave. -->
+        <section class="vista" data-vista="recuperar" aria-labelledby="t-recuperar" hidden>
+          <a class="volver" href="#correo"><svg class="icono" aria-hidden="true"><use href="#i-volver"/></svg><span data-texto="oficina.recuperar.volver"></span></a>
+          <h1 id="t-recuperar" tabindex="-1" data-texto="oficina.recuperar.titulo"></h1>
+          <p class="suave" data-texto="oficina.recuperar.texto"></p>
+          <div class="aviso aviso--error" role="alert" tabindex="-1" data-aviso hidden><svg class="icono" aria-hidden="true"><use href="#i-alerta"/></svg><p></p></div>
+          <form class="pila" data-accion="pedir-codigo" data-para="recuperar" method="post" action="/api/entrar/recuperar" novalidate>
+            <div class="campo">
+              <label for="correo-recuperar" data-texto="oficina.correo.campo"></label>
+              <input id="correo-recuperar" name="email" type="email" autocomplete="username" spellcheck="false" enterkeyhint="send" required data-mira="correo" data-correo-compartido>
+              <p class="campo__error" hidden><svg class="icono" aria-hidden="true"><use href="#i-alerta"/></svg><span></span></p>
+            </div>
+            <button class="boton boton--principal" type="submit">
+              <svg class="icono" aria-hidden="true"><use href="#i-enviar"/></svg>
+              <span data-texto="oficina.recuperar.enviar_codigo"></span>
+            </button>
+          </form>
+        </section>
+
+        <!-- 7. La clave nueva: al crear la cuenta o al recuperarla. -->
+        <section class="vista" data-vista="clave-nueva" aria-labelledby="t-clave-nueva" hidden>
+          <h1 id="t-clave-nueva" tabindex="-1" data-texto="oficina.clave_nueva.titulo"></h1>
+          <p class="suave" data-texto="oficina.clave_nueva.texto"></p>
+          <div class="aviso aviso--error" role="alert" tabindex="-1" data-aviso hidden><svg class="icono" aria-hidden="true"><use href="#i-alerta"/></svg><p></p></div>
+          <form class="pila" data-accion="clave-nueva" method="post" action="/api/entrar/clave" novalidate>
+            <!-- Para que el gestor de claves guarde la clave nueva junto a su correo. -->
+            <input type="email" name="email" autocomplete="username" hidden data-correo-oculto>
+            <div class="campo" data-clave>
+              <label for="campo-clave-nueva" data-texto="oficina.clave_nueva.campo"></label>
+              <p class="campo__ayuda" id="clave-nueva-ayuda" data-texto="oficina.clave_nueva.ayuda"></p>
+              <div class="campo__caja">
+                <input id="campo-clave-nueva" name="new-password" type="password" autocomplete="new-password" minlength="15" enterkeyhint="done" required aria-describedby="clave-nueva-ayuda clave-nueva-largo" data-mira="clave" data-largo>
+                <button class="campo__mostrar" type="button" aria-pressed="false" aria-controls="campo-clave-nueva" data-mostrar>
+                  <svg class="icono icono--ver" aria-hidden="true"><use href="#i-ojo"/></svg>
+                  <svg class="icono icono--tapar" aria-hidden="true"><use href="#i-ojo-no"/></svg>
+                  <span data-texto="oficina.clave.mostrar"></span>
+                </button>
+              </div>
+              <p class="campo__nota campo__nota--largo" id="clave-nueva-largo" data-largo-texto><svg class="icono icono--alcanza" aria-hidden="true"><use href="#i-correcto"/></svg><span></span></p>
+              <div class="largo" aria-hidden="true"><span class="largo__barra" data-largo-barra></span></div>
+              <p class="campo__nota" data-mayusculas hidden><svg class="icono" aria-hidden="true"><use href="#i-mayusculas"/></svg><span data-texto="oficina.clave.mayusculas"></span></p>
+              <p class="campo__error" hidden><svg class="icono" aria-hidden="true"><use href="#i-alerta"/></svg><span></span></p>
+            </div>
+            <button class="boton boton--principal" type="submit">
+              <span data-boton-clave-nueva></span>
+            </button>
+          </form>
+        </section>
+
+        <!-- 8. Ya entró. -->
+        <section class="vista" data-vista="listo" aria-labelledby="t-listo" hidden>
+          <p class="listo__marca"><svg class="icono" aria-hidden="true"><use href="#i-correcto"/></svg></p>
+          <h1 id="t-listo" tabindex="-1" data-texto="oficina.listo.titulo"></h1>
+          <p class="suave" data-texto="oficina.listo.texto"></p>
+          <p class="otra"><a class="enlace" href="#entrar" data-salir data-texto="oficina.listo.salir"></a></p>
+        </section>
+      </div>
+        </div>
+        <p class="lema" data-texto="oficina.vitrina.frase"></p>
+      </div>
+
+      <footer class="pie">
+        <a class="enlace enlace--suave" href="/privacidad/" data-texto="oficina.pie.privacidad"></a>
+        <a class="enlace enlace--suave" href="#ayuda" data-texto="oficina.pie.ayuda"></a>
+      </footer>
+    </main>
+  </div>
+
+  <!-- Solo de la maqueta: no es parte del diseño. Cambia la variante, el tema y lo que responde el
+       servidor simulado, para ver cada estado sin un servidor de verdad. -->
+  <details class="maqueta" data-maqueta>
+    <summary>Maqueta</summary>
+    <div class="maqueta__cuerpo">
+      <label>Variante de «Entrar»
+        <select data-ajuste="variante">
+          <option value="a">A: Google, y el correo en otro paso</option>
+          <option value="b">B: clásica, todo en una vista</option>
+        </select>
+      </label>
+      <label>Tema
+        <select data-ajuste="tema">
+          <option value="">Noche (de fábrica)</option>
+          <option value="claro">Día</option>
+        </select>
+      </label>
+      <label>Qué responde el servidor
+        <select data-ajuste="respuesta">
+          <option value="duena">Entra la dueña: pide el código</option>
+          <option value="bien">Entra directo (no es dueña)</option>
+          <option value="no-corresponde">El correo o la clave no corresponden</option>
+          <option value="demasiados">Demasiados intentos</option>
+          <option value="google-no">Google no responde</option>
+          <option value="sin-acceso">Google sin invitación</option>
+          <option value="invitacion-vencida">La invitación venció</option>
+          <option value="filtrada">La clave nueva está filtrada</option>
+          <option value="codigo-no">El código no corresponde</option>
+        </select>
+      </label>
+      <label class="maqueta__casilla"><input type="checkbox" data-ajuste="menos"> Simular «reducir movimiento»</label>
+      <label class="maqueta__casilla"><input type="checkbox" data-ajuste="sin-red"> Simular sin internet</label>
+      <p>Código que vale: 246810</p>
+      <p><a href="#invitacion">Abrir una invitación</a></p>
+    </div>
+  </details>
+
+  <script src="textos.js"></script>
+  <script src="entrar.js"></script>
+  <script src="gato.js" defer></script>
+</body>
+</html>
