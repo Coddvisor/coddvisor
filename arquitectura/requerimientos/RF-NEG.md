@@ -463,3 +463,46 @@ cajero: 1 hora, 1 día o 7 días.
 - Dado un dueño en la web sin internet, cuando vence su tiempo sin uso, entonces
   la pantalla se tapa, no se borra nada y la sesión se revisa cuando vuelve la
   red.
+
+## RF-NEG-14 De dónde llegó cada negocio
+
+Ola: 1
+
+**La regla.** Cada negocio nuevo guarda por qué canal llegó a Coddvisor, para
+saber qué canal sirve (brújula, 15.6). Se anota de dos lados, y ninguno pisa al
+otro. Quien administra el equipo, al invitar, elige el canal por el que escribió
+la dueña y, si lo trae, el código del enlace por el que llegó. Y la dueña, al
+crear su acceso, responde «¿Cómo conoció Coddvisor?», que se puede saltar. El
+canal y el código dicen el canal y la pieza (un video, un artículo, una
+herramienta), nunca quién es la persona: no llevan nombres, correos ni
+teléfonos. Lo que se cuenta es cuántos negocios llegaron por cada canal en cada
+mes, sin nombres. (Nuevo el 12-dic-2026: decisión C23 de la brújula, piezas 1
+y 2 de 15.9. Lo decidió FA.)
+
+**De fábrica.** Las opciones de la pregunta son contador, otro negocio, un
+video, búsqueda en internet, una publicación en redes, el catálogo de otro
+negocio y otro. Son un dato de Coddvisor: se cambian sin tocar el programa, y
+una opción retirada no cambia lo que ya se respondió. Ninguna tienda las
+cambia.
+
+**Casos que cubre su prueba:**
+
+- Dado una dueña que vio un video y escribió por el enlace de ese video,
+  cuando el equipo la invita eligiendo «video» y el código del enlace, y ella
+  crea su acceso y responde «Vi un video», entonces su negocio nace con los dos
+  datos.
+- Dado una dueña que toca «Saltar», entonces su negocio nace igual, con lo que
+  anotó el equipo, y nada la vuelve a frenar.
+- Dado que el equipo anotó «contador» y la dueña responde «Busqué en internet»,
+  entonces quedan las dos respuestas, cada una con quién la dio.
+- Dado un código de canal con un correo, un teléfono o un nombre, entonces no se
+  guarda y la base lo impide.
+- Dado dos negocios que llegaron por video en marzo y uno por un contador,
+  cuando el equipo pide los conteos de marzo, entonces lee 2 y 1, sin nombres.
+- Dado una dueña que ya usa el sistema y abre un segundo negocio, entonces no se
+  le pregunta otra vez, y ese negocio queda como llegado de un negocio que ya
+  usaba Coddvisor.
+- Dado que la dueña cierra la página en la pregunta, cuando vuelve con su
+  invitación, entonces la pregunta sigue ahí y no nace un negocio a medias.
+- Dado alguien del equipo o de otro negocio, cuando intenta ver de dónde llegó
+  un negocio con su nombre, entonces no puede: solo ve conteos.
