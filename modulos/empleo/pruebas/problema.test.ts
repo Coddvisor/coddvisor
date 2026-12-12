@@ -25,3 +25,20 @@ describe("RF-TAL-20: un cruce con los trabajos de fondo se puede repetir", () =>
       });
   });
 });
+
+describe("RF-TAL-14: la primera entrevista por llamada, en palabras del dueño", () => {
+  it("RF-TAL-14: CV142, CV143 y CV144 salen 422 con su texto", () => {
+    expect(falloDeLaBase({ code: "CV142" })).toEqual({
+      status: 422,
+      clave: "talento.errores.primera_entrevista_por_llamada",
+    });
+    expect(falloDeLaBase({ code: "CV143" })).toEqual({
+      status: 422,
+      clave: "talento.errores.direccion_sin_verificar",
+    });
+    expect(falloDeLaBase({ code: "CV144" })).toEqual({
+      status: 422,
+      clave: "talento.errores.direccion_de_persona_natural",
+    });
+  });
+});

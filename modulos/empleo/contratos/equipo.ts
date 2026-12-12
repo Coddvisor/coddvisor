@@ -63,6 +63,23 @@ export const Caso = z
       .nullable(),
     /** Desde R5, un caso de reporte: cuántos por motivo y cuándo, nunca quién. null en otro caso. */
     reportes: ReportesDelCaso.nullable().optional(),
+    /**
+     * Desde el 12-dic-2026, el caso del primer aviso de una persona jurídica: la
+     * dirección de su local y si la marca del equipo sigue valiendo, para
+     * verificarla (RF-TAL-14). null en otro caso, y siempre en una persona natural.
+     */
+    direccionDelLocal: z
+      .object({
+        /** El id del negocio y el del local: los pide la ruta que verifica. */
+        negocio: z.uuid(),
+        local: z.uuid(),
+        nombre: z.string(),
+        direccion: z.string(),
+        verificada: z.boolean(),
+        verificadaEn: z.string().nullable(),
+      })
+      .nullable()
+      .optional(),
     opciones: z.array(
       z.object({
         orden: z.number().int(),
@@ -97,3 +114,25 @@ export type Resolver = z.infer<typeof Resolver>;
 export const Resuelto = z
   .object({ id: z.uuid(), situacion: z.enum(["aprobada", "rechazada"]) })
   .openapi("CasoResuelto");
+
+/** El negocio y el local cuya dirección verifica o revoca el equipo. */
+export const ConLocalDelNegocio = z.object({ negocio: z.uuid(), local: z.uuid() });
+
+/**
+ * El equipo verifica (true) o revoca (false) la dirección de un local, tal como
+ * está hoy (RF-TAL-14, decisión del 12-dic-2026). Repetir lo mismo no cambia nada.
+ */
+export const VerificarDireccion = z
+  .object({ verificada: z.boolean() })
+  .openapi("VerificarDireccionDelLocal");
+export type VerificarDireccion = z.infer<typeof VerificarDireccion>;
+
+/** Cómo quedó la marca: cuándo se verificó o se revocó (null si nunca hubo una). */
+export const DireccionMarcada = z
+  .object({
+    local: z.uuid(),
+    verificada: z.boolean(),
+    verificadaEn: z.string().nullable(),
+  })
+  .openapi("DireccionDelLocalMarcada");
+export type DireccionMarcada = z.infer<typeof DireccionMarcada>;

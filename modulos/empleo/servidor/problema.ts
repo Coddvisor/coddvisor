@@ -121,6 +121,15 @@ export function falloDeLaBase(e: unknown): Fallo | null {
     case "CV082":
       // La cuenta llegó a su tope de reportes del día: el detalle dice cuándo se libera.
       return con({ status: 429, clave: "talento.errores.tope_de_reportes" });
+    case "CV142":
+      // La primera entrevista es por llamada: el negocio no es persona jurídica.
+      return { status: 422, clave: "talento.errores.primera_entrevista_por_llamada" };
+    case "CV143":
+      // La primera entrevista es por llamada hasta que el equipo verifique la dirección del local.
+      return { status: 422, clave: "talento.errores.direccion_sin_verificar" };
+    case "CV144":
+      // El equipo no verifica la dirección de una persona natural.
+      return { status: 422, clave: "talento.errores.direccion_de_persona_natural" };
     case "CV093":
       // Quien postuló y después se sumó al negocio no revisa su propia postulación.
       return { status: 403, clave: "talento.errores.postulacion_propia" };

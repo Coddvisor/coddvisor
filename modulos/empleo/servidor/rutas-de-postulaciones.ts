@@ -367,7 +367,9 @@ const rutaProponer = createRoute({
     409: problema(
       "No está en Me interesa, ya tiene una entrevista vigente, la persona bloqueó al negocio, o el op_id se usó con otros datos",
     ),
-    422: problema("El día ya pasó o queda fuera del plazo (detalle: los días del plazo)"),
+    422: problema(
+      "El día ya pasó o queda fuera del plazo (detalle: los días del plazo), o la primera entrevista en el local no se puede: el negocio es persona natural o la dirección del local no está verificada",
+    ),
     503: problema("Las entrevistas no están disponibles"),
   },
 });
@@ -512,6 +514,8 @@ interface JsonDelSeguimiento {
   situacion: SituacionDePostulacion;
   motivo: string | null;
   version: number;
+  primeraEntrevista: boolean;
+  enLocal: Seguimiento["enLocal"];
   entrevista: {
     id: string;
     situacion: SituacionDeEntrevista;
@@ -940,6 +944,8 @@ export function rutasDePostulaciones(d: DependenciasDePostulaciones) {
         situacion: s.situacion,
         motivo: s.motivo,
         version: s.version,
+        primeraEntrevista: s.primeraEntrevista,
+        enLocal: s.enLocal,
         entrevista: s.entrevista && {
           ...s.entrevista,
           iniciaEn: iso(s.entrevista.iniciaEn),
