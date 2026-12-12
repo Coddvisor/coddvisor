@@ -217,6 +217,74 @@ AS $function$
 $function$
 ;
 
+-- La llama quien cobra o paga con un medio, en su misma transacción: anota que ya se usó (desde ahí no se elimina) y entrega el nombre y el destino que esa operación guarda como copia. Acepta uno apagado, porque una caja sin red pudo cobrar con él. Uno eliminado o de otro negocio es CV043. No cambia la versión de los medios.
+-- dueño: coddvisor_puertas_tesoreria; la ejecutan: coddvisor_app
+CREATE OR REPLACE FUNCTION tesoreria.marcar_medio_usado(p_id uuid)
+ RETURNS TABLE(nombre text, destino text)
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+#variable_conflict use_column
+declare
+  v_medio tesoreria.medio_de_cobro;
+begin
+  if identidad.membresia_vigente() is null then
+    raise exception 'Sin una membresía vigente en el negocio' using errcode = 'CV090';
+  end if;
+  perform tesoreria.revisar_aislamiento();
+  select m.* into v_medio from tesoreria.medio_de_cobro m
+    where m.tenant_id = nucleo.tenant_actual() and m.id = p_id;
+  if v_medio.usado_en is null then
+    select m.* into v_medio from tesoreria.medio_de_cobro m
+      where m.tenant_id = nucleo.tenant_actual() and m.id = p_id and m.estado <> 'eliminado' for update;
+    if not found then
+      raise exception 'El medio de cobro no existe en este negocio' using errcode = 'CV043';
+    end if;
+    update tesoreria.medio_de_cobro m set usado_en = pg_catalog.now()
+      where m.tenant_id = nucleo.tenant_actual() and m.id = p_id and m.usado_en is null;
+  end if;
+  return query select v_medio.nombre, v_medio.destino;
+end
+$function$
+;
+
+-- Un medio del negocio abierto por su id, también uno apagado, con lo mismo que tesoreria.medios(). Uno eliminado o de otro negocio no da ninguna fila.
+-- dueño: coddvisor_puertas_tesoreria; la ejecutan: coddvisor_app
+CREATE OR REPLACE FUNCTION tesoreria.medio(p_id uuid)
+ RETURNS TABLE(id uuid, nombre text, destino text, orden integer, prendido boolean, siempre_esta boolean, da_vuelto boolean, version integer)
+ LANGUAGE sql
+ STABLE SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+  select m.id, m.nombre, m.destino, m.orden, m.prendido, m.siempre_esta, m.da_vuelto, m.version
+    from tesoreria.medios() m where m.id = p_id
+$function$
+;
+
+-- Los medios del negocio abierto que no están eliminados, en su orden: su id, su nombre, dónde cae su dinero, si está prendido, si siempre está y si da vuelto, cada uno con la versión de los medios del negocio, que se manda para cambiarlos. Al cobrar salen solo los prendidos. Para todo integrante (CV090).
+-- dueño: coddvisor_puertas_tesoreria; la ejecutan: coddvisor_app
+CREATE OR REPLACE FUNCTION tesoreria.medios()
+ RETURNS TABLE(id uuid, nombre text, destino text, orden integer, prendido boolean, siempre_esta boolean, da_vuelto boolean, version integer)
+ LANGUAGE plpgsql
+ STABLE SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+#variable_conflict use_column
+begin
+  if identidad.membresia_vigente() is null then
+    raise exception 'Sin una membresía vigente en el negocio' using errcode = 'CV090';
+  end if;
+  return query
+    select m.id, m.nombre, m.destino, m.orden, m.estado = 'activo', m.siempre_esta, m.da_vuelto, v.version
+      from tesoreria.medio_de_cobro m
+      join tesoreria.version_de_medios v on v.tenant_id = m.tenant_id
+     where m.tenant_id = nucleo.tenant_actual() and m.estado <> 'eliminado'
+     order by m.orden, m.id;
+end
+$function$
+;
+
 -- Los medios de fábrica de un país y un plan que rigen en un momento: la última fila de cada nombre, sin las que lo quitan.
 -- dueño: migrador; la ejecutan: coddvisor_puertas_tesoreria
 CREATE OR REPLACE FUNCTION tesoreria.medios_de_fabrica_de(p_pais text, p_plan text, p_en timestamp with time zone)

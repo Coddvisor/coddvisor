@@ -33,5 +33,5 @@
   "20261219120000_decidir_pedido.sql": "6a75ee1e80a52ba4a0bcd5163ad9e850d83a7e55355a003cb8a0b288d8e228c5",
   "20261219130000_contador_de_visitas.sql": "916bc35ddad69464ffd9db45261c14cdaca2cb99ac36ed7ae6930ad6a3906018",
   "20261220090000_reglas_del_aviso_y_del_reporte.sql": "4a13e82532c3d94243038ad20fe53a023f3e4347b3c5a8a066b50da2e0ce6863",
-  "20261221090000_tesoreria_medios.sql": "91db520c6deb85f5dcf6588c6dd661b3b6ff63cbcc2b7ff8a25cedfc448a188b"
+  "20261221090000_tesoreria_medios.sql": "e26589f88230355ae66b26beedcc05f618cc6ba74b957bb280a6e2ad7c6ab99e"
 }

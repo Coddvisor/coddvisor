@@ -45,10 +45,10 @@ como pendiente, y la tarea que la cumple le quita la marca.
   país siembra los suyos y «Transferencia» agregada a un plan llega solo a los
   negocios nuevos. Necesita: T5. Cumple: RF-CAJ-01, RNF-CFG-01. Hecho cuando:
   pasan los cuatro casos. (hecha por DN, 2026-12-12)
-- [ ] T7 Las puertas para leer: `medios()`, `medio(id)` y `marcar_medio_usado`,
+- [x] T7 Las puertas para leer: `medios()`, `medio(id)` y `marcar_medio_usado`,
   que entrega la copia del nombre y del destino. Necesita: T6. Cumple:
   RF-CAJ-01. Hecho cuando: un medio apagado sale por su id, uno eliminado no, y
-  lo que piden «Gastos y compras» (su D9) está en la respuesta.
+  lo que piden «Gastos y compras» (su D9) está en la respuesta. (hecha por DN, 2026-12-12)
 - [ ] T8 Las puertas para agregar, renombrar, prender, apagar y mover, con la
   versión, el `op_id` y el libro de cambios. Necesita: T7. Cumple: RF-CAJ-01,
   RF-NEG-05, RNF-CFG-02. Hecho cuando: pasan «yape» repetido, el efectivo

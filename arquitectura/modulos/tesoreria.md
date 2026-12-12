@@ -70,6 +70,9 @@ en la cabecera de la migración.
 | Puerta | Qué hace | Quién | Rechaza |
 |---|---|---|---|
 | `tesoreria.sembrar_medios()` | Le da al negocio los medios de fábrica de su país y de su plan. Repetirla no cambia nada. La llama el servidor en la transacción que abre el negocio | Todo integrante | CV090, CV055, CV125 |
+| `tesoreria.medios()` | Los medios no eliminados, en su orden, con la versión de los medios del negocio | Todo integrante | CV090 |
+| `tesoreria.medio(id)` | Lo mismo de uno solo, también apagado. Uno eliminado no da ninguna fila | Todo integrante | CV090 |
+| `tesoreria.marcar_medio_usado(id)` | La llama quien cobra o paga, en su misma transacción: anota que el medio ya se usó y entrega el nombre y el destino que esa operación guarda como copia. Acepta uno apagado | Todo integrante | CV090, CV055, CV043 |
 
 ## Lo que registra
 

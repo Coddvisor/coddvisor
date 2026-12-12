@@ -483,3 +483,69 @@ $$;
 comment on function tesoreria.sembrar_medios() is 'Le da al negocio abierto los medios de fábrica de su país y de su plan, prendidos y en orden, y devuelve la versión de sus medios. Un plan sin medios propios toma los del plan de fábrica. Repetirla no cambia nada. La llama el servidor en la misma transacción que abre el negocio, o la primera vez que se elige uno que ya existía: por eso basta ser integrante (CV090). Sin medios de fábrica en el país, CV125.';
 select nucleo.preparar_puerta('tesoreria.sembrar_medios()');
 grant execute on function tesoreria.sembrar_medios() to coddvisor_app;
+
+-- ---------------------------------------------------------------------------
+-- 9. Leer los medios, y avisar que uno se usó.
+-- ---------------------------------------------------------------------------
+create function tesoreria.medios()
+returns table (id uuid, nombre text, destino text, orden integer, prendido boolean,
+               siempre_esta boolean, da_vuelto boolean, version integer)
+language plpgsql stable security definer set search_path = '' as $$
+#variable_conflict use_column
+begin
+  if identidad.membresia_vigente() is null then
+    raise exception 'Sin una membresía vigente en el negocio' using errcode = 'CV090';
+  end if;
+  return query
+    select m.id, m.nombre, m.destino, m.orden, m.estado = 'activo', m.siempre_esta, m.da_vuelto, v.version
+      from tesoreria.medio_de_cobro m
+      join tesoreria.version_de_medios v on v.tenant_id = m.tenant_id
+     where m.tenant_id = nucleo.tenant_actual() and m.estado <> 'eliminado'
+     order by m.orden, m.id;
+end
+$$;
+comment on function tesoreria.medios() is 'Los medios del negocio abierto que no están eliminados, en su orden: su id, su nombre, dónde cae su dinero, si está prendido, si siempre está y si da vuelto, cada uno con la versión de los medios del negocio, que se manda para cambiarlos. Al cobrar salen solo los prendidos. Para todo integrante (CV090).';
+
+create function tesoreria.medio(p_id uuid)
+returns table (id uuid, nombre text, destino text, orden integer, prendido boolean,
+               siempre_esta boolean, da_vuelto boolean, version integer)
+language sql stable security definer set search_path = '' as $$
+  select m.id, m.nombre, m.destino, m.orden, m.prendido, m.siempre_esta, m.da_vuelto, m.version
+    from tesoreria.medios() m where m.id = p_id
+$$;
+comment on function tesoreria.medio(uuid) is 'Un medio del negocio abierto por su id, también uno apagado, con lo mismo que tesoreria.medios(). Uno eliminado o de otro negocio no da ninguna fila.';
+
+-- La mayoría de las veces el medio ya se usó, y uno usado nunca se elimina:
+-- se lee sin trabar nada, para que dos cajas cobren con Yape a la vez. Solo la
+-- primera vez se traba, por si alguien lo está eliminando.
+create function tesoreria.marcar_medio_usado(p_id uuid)
+returns table (nombre text, destino text)
+language plpgsql security definer set search_path = '' as $$
+#variable_conflict use_column
+declare
+  v_medio tesoreria.medio_de_cobro;
+begin
+  if identidad.membresia_vigente() is null then
+    raise exception 'Sin una membresía vigente en el negocio' using errcode = 'CV090';
+  end if;
+  perform tesoreria.revisar_aislamiento();
+  select m.* into v_medio from tesoreria.medio_de_cobro m
+    where m.tenant_id = nucleo.tenant_actual() and m.id = p_id;
+  if v_medio.usado_en is null then
+    select m.* into v_medio from tesoreria.medio_de_cobro m
+      where m.tenant_id = nucleo.tenant_actual() and m.id = p_id and m.estado <> 'eliminado' for update;
+    if not found then
+      raise exception 'El medio de cobro no existe en este negocio' using errcode = 'CV043';
+    end if;
+    update tesoreria.medio_de_cobro m set usado_en = pg_catalog.now()
+      where m.tenant_id = nucleo.tenant_actual() and m.id = p_id and m.usado_en is null;
+  end if;
+  return query select v_medio.nombre, v_medio.destino;
+end
+$$;
+comment on function tesoreria.marcar_medio_usado(uuid) is 'La llama quien cobra o paga con un medio, en su misma transacción: anota que ya se usó (desde ahí no se elimina) y entrega el nombre y el destino que esa operación guarda como copia. Acepta uno apagado, porque una caja sin red pudo cobrar con él. Uno eliminado o de otro negocio es CV043. No cambia la versión de los medios.';
+
+select nucleo.preparar_puerta('tesoreria.medios()');
+select nucleo.preparar_puerta('tesoreria.medio(uuid)');
+select nucleo.preparar_puerta('tesoreria.marcar_medio_usado(uuid)');
+grant execute on function tesoreria.medios(), tesoreria.medio(uuid), tesoreria.marcar_medio_usado(uuid) to coddvisor_app;

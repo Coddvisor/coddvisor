@@ -74,3 +74,15 @@ export async function guardados(db: PGlite, negocio: string): Promise<string[]> 
   );
   return r.rows.map((f) => f.m);
 }
+
+/** Los medios como los da su puerta, con el negocio abierto. */
+export async function medios(db: PGlite): Promise<Medio[]> {
+  return (await db.query<Medio>("select * from tesoreria.medios()")).rows;
+}
+
+/** Un medio por su nombre, como lo da la puerta, con el negocio abierto. */
+export async function elMedio(db: PGlite, nombre: string): Promise<Medio> {
+  const m = (await medios(db)).find((x) => x.nombre === nombre);
+  if (!m) throw new Error(`no hay un medio ${nombre}`);
+  return m;
+}
