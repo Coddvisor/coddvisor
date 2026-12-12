@@ -464,9 +464,12 @@ CREATE TRIGGER sin_vaciar BEFORE TRUNCATE ON control.pedido_de_acceso FOR EACH S
 -- permisos: solo su dueño
 -- permisos de coddvisor_puertas_identidad sobre creado_en: SELECT
 -- permisos de coddvisor_puertas_identidad sobre cuenta_id: INSERT, SELECT
+-- permisos de coddvisor_puertas_identidad sobre decidio_en: UPDATE
+-- permisos de coddvisor_puertas_identidad sobre decidio_por: UPDATE
 -- permisos de coddvisor_puertas_identidad sobre id: INSERT, SELECT
 -- permisos de coddvisor_puertas_identidad sobre pidio_cuenta: INSERT
--- permisos de coddvisor_puertas_identidad sobre rechazado_en: SELECT
+-- permisos de coddvisor_puertas_identidad sobre rechazado_en: SELECT, UPDATE
+-- permisos de coddvisor_puertas_identidad sobre rol_dado: UPDATE
 -- permisos de coddvisor_puertas_identidad sobre rol_de_origen: INSERT
 -- permisos de coddvisor_puertas_identidad sobre sistema_destino: INSERT, SELECT
 -- permisos de coddvisor_puertas_identidad sobre sistema_origen: INSERT, SELECT
@@ -687,6 +690,7 @@ create table control.rol_del_equipo (
 -- regla rol_del_equipo_vigencia: CHECK (((vigente_hasta IS NULL) OR (vigente_hasta > vigente_desde)))
 CREATE UNIQUE INDEX rol_del_equipo_pkey ON control.rol_del_equipo USING btree (codigo);
 CREATE INDEX rol_del_equipo_sistema ON control.rol_del_equipo USING btree (sistema);
+CREATE TRIGGER espera_decisiones BEFORE UPDATE OF ofrecible_por_pedido, estado, sistema, vigente_desde, vigente_hasta ON control.rol_del_equipo FOR EACH ROW EXECUTE FUNCTION control.rol_del_equipo_espera_decisiones();
 CREATE CONSTRAINT TRIGGER rol_con_partes AFTER INSERT ON control.rol_del_equipo DEFERRABLE INITIALLY DEFERRED FOR EACH ROW EXECUTE FUNCTION control.rol_con_partes();
 CREATE TRIGGER rol_del_equipo_sin_cadenas BEFORE INSERT OR UPDATE OF ofrecible_por_pedido, sistema ON control.rol_del_equipo FOR EACH ROW EXECUTE FUNCTION control.rol_del_equipo_sin_cadenas();
 CREATE TRIGGER sin_borrar BEFORE DELETE ON control.rol_del_equipo FOR EACH ROW EXECUTE FUNCTION nucleo.rechazar_borrado();
@@ -1041,7 +1045,7 @@ begin
   -- El rol que da el destino: de su sistema, activo y de los que se ofrecen por pedido.
   if new.rol_dado is not null and (tg_op = 'INSERT' or new.rol_dado is distinct from old.rol_dado) then
     select r.estado, r.sistema, r.ofrecible_por_pedido into v_rol
-      from control.rol_del_equipo r where r.codigo = new.rol_dado for share;
+      from control.rol_del_equipo r where r.codigo = new.rol_dado;
     if not found or v_rol.estado <> 'activo' or v_rol.sistema <> new.sistema_destino or not v_rol.ofrecible_por_pedido then
       raise exception 'El rol % no se da por pedido en el sistema %', new.rol_dado, new.sistema_destino using errcode = '23514';
     end if;
@@ -1105,6 +1109,28 @@ begin
     raise exception 'El rol % del equipo no tiene ninguna parte', new.codigo using errcode = '23514';
   end if;
   return null;
+end
+$function$
+;
+
+-- Antes de cambiar si un rol se ofrece por pedido, su estado, su sistema o su vigencia, toma el candado exclusivo de aviso de ese rol: espera a las decisiones de pedidos en curso, que toman el compartido (identidad.decidir_pedido). Si el rol deja de regir, cierra los pedidos que esperaban a la persona con ese rol.
+-- dueño: migrador; la ejecutan: solo su dueño
+CREATE OR REPLACE FUNCTION control.rol_del_equipo_espera_decisiones()
+ RETURNS trigger
+ LANGUAGE plpgsql
+ SET search_path TO ''
+AS $function$
+begin
+  perform pg_catalog.pg_advisory_xact_lock(pg_catalog.hashtextextended('identidad.equipo.rol|' || old.codigo, 0));
+  -- Si el rol deja de regir, los pedidos que esperaban a la persona con ese rol se cierran: ya no se
+  -- podrían cumplir, y quedarían sin salida hasta vencer (la persona aún puede rechazarlos).
+  if not (new.ofrecible_por_pedido and new.estado = 'activo' and new.sistema = old.sistema
+          and new.vigente_desde <= pg_catalog.now()
+          and (new.vigente_hasta is null or pg_catalog.now() < new.vigente_hasta)) then
+    update control.pedido_de_acceso set situacion = 'cerrado'
+      where rol_dado = old.codigo and situacion = 'pendiente_persona';
+  end if;
+  return new;
 end
 $function$
 ;
