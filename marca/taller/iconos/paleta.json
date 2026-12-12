@@ -1,34 +1,37 @@
 {
-  "descripcion": "Paleta de volumen de los íconos (propuesta de tokens de ilustración, C24 de la brújula). Cada material tiene luz, base y sombra, en ese orden. Nunca pinta un botón ni un estado.",
-  "claro": {
-    "ambar": ["#FFC25E", "#FF9A2E", "#E8740C"],
-    "cobalto": ["#3A4F9A", "#1A2862", "#0B1841"],
-    "celeste": ["#86DEFF", "#3BB9F2", "#138CD2"],
-    "crema": ["#FFE6C4", "#FFD8A8", "#F5BE80"],
-    "papel": ["#FFFFFF", "#EEF2F9", "#D3DCEC"],
-    "borde": "#D9E1EF",
-    "sombra": "#0B1841",
-    "opacidadSombra": 0.16,
-    "oclusion": 0.22,
-    "brillo": 0.5
+  "descripcion": "Tonos de los accesos del inicio (propuesta de tokens de ilustración, C24 de la brújula). Cada tono va de su luz a su base; el ámbar suma una sombra para la cara oscura del paquete. Nunca pinta un botón ni un estado. En oscuro, el cobalto y el azul pasan a tonosOscuro para llegar a 3 a 1 sobre el cuadrado azul profundo. Cada base llega a 3 a 1 sobre el cuadrado blanco y sobre el azul profundo.",
+  "tonos": {
+    "ambar": [
+      "#FFB24D",
+      "#E06A00",
+      "#C25A00"
+    ],
+    "azul": [
+      "#5B8DF2",
+      "#1554E0"
+    ],
+    "celeste": [
+      "#7FD3F7",
+      "#1590D4"
+    ],
+    "cobalto": [
+      "#4A5FA8",
+      "#0B1841"
+    ]
   },
-  "oscuro": {
-    "ambar": ["#FFC25E", "#FF9A2E", "#E8740C"],
-    "cobalto": ["#8197F2", "#5A72DC", "#3A52B8"],
-    "celeste": ["#86DEFF", "#3BB9F2", "#138CD2"],
-    "crema": ["#FFE6C4", "#FFD8A8", "#F5BE80"],
-    "papel": ["#E6ECF7", "#DDE4F2", "#AEB9D3"],
-    "borde": "#AEB9D3",
-    "sombra": "#000000",
-    "opacidadSombra": 0,
-    "oclusion": 0.3,
-    "brillo": 0.35
+  "blanco": "#FFFFFF",
+  "mosaico": {
+    "claro": "#FFFFFF",
+    "oscuro": "#14245E"
   },
-  "oclusionColor": "#0B1841",
-  "ranura": "#060D26",
-  "brilloColor": "#FFFFFF",
-  "mancha": {
-    "elegido": ["#FFB547", "#EC7A12"],
-    "opacidadFondo": { "claro": 0.5, "oscuro": 0.42 }
+  "tonosOscuro": {
+    "cobalto": [
+      "#B9C6F5",
+      "#7489E6"
+    ],
+    "azul": [
+      "#8FB0FF",
+      "#4A7DF2"
+    ]
   }
 }

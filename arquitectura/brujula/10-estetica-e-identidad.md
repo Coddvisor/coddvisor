@@ -388,7 +388,7 @@ Cada fila va en su propia solicitud, como dice la regla 7 del `CLAUDE.md`. Ningu
 | 4 | G4 de `propuestas/fase-0.md` (por aprobar): se celebra con texto, sin animaciones que demoren | Animaciones que celebran | Ya lo resolvió RF-CST-03: siempre texto e ícono; animación solo en hitos raros. G4 se ajusta a ese texto | `propuestas/fase-0.md`. Va con C10 |
 | 5 | EX-01, RNF-USA-01, `CLAUDE.md` y la guía de marca: «tratamos de usted, siempre» | Trato de tú | Su propia solicitud, probada con dueñas antes de la tanda A. Como todo texto vive en el catálogo (EX-19), cambiarlo es cambiar datos, no pantallas | Todas las fuentes que lista C1 (sección 21), a la vez |
 | 6 | La maqueta del Básico y los títulos de RF-REP dicen «Reportes» | «Mi negocio» | La pantalla se llama «Mi negocio». Los códigos RF-REP no se renombran: son internos | `prototipos/basico/PLAN.md`, el catálogo de textos. Va en C2 |
-| 7 | `design-taste-frontend`: un solo juego de íconos de línea, con trazo de 2 y nunca a color | Íconos propios, únicos y cálidos, que no parezcan de cualquier app | Dos familias que nacen del gato: la Mancha en toda la app y el Recortado en la vitrina (`marca/taller/iconos.md`) | La skill `design-taste-frontend` y su `references/medidas.md`. Va en C24 |
+| 7 | `design-taste-frontend`: un solo juego de íconos de línea, nunca a color, con Lucide | Íconos propios, amables y conocidos, que no parezcan de cualquier app | Dos familias: la barra (contorno que se llena al elegir) y los accesos del inicio (llenos y a color sobre un cuadrado blanco), en `marca/taller/iconos.md` | La skill `design-taste-frontend` y su `references/medidas.md`. Va en C24 |
 
 ---
 

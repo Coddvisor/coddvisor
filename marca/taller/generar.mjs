@@ -2,7 +2,7 @@
 // Los colores se leen de marca/colores.css: el script no escribe ninguno a mano.
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
-import { mancha as manchaIcono, recortado as recortadoIcono, nombresMancha, nombresRecortado, opacidadFondo } from './iconos/fuente.mjs';
+import { icono, mosaicoAcceso, nombres } from './iconos/fuente.mjs';
 
 const out = process.argv[2];
 if (!out) throw new Error('Falta la carpeta de destino');
@@ -111,13 +111,13 @@ function grillaIcono(x, y, s, { lineas = true, keylines = false, fondo = C.tarje
   writeFileSync(path.join(out, '01-marca.svg'), svg(W, H, b, 'Taller Coddvisor: la marca'));
 }
 
-// 2. La grilla de la Mancha
+// 2. La grilla de la barra
 let uidN = 0;
 const uid = () => `h${uidN++}`;
-const mancha = (k, x, y, tam, color, activo = false, oscuro = false) =>
-  `<svg x="${x}" y="${y}" width="${tam}" height="${tam}" viewBox="0 0 24 24" fill="${color}" color="${color}">${manchaIcono(k, activo, uid(), oscuro ? opacidadFondo.oscuro : opacidadFondo.claro)}</svg>`;
-const recorte = (k, x, y, tam, oscuro = false) =>
-  `<svg x="${x}" y="${y}" width="${tam}" height="${tam}" viewBox="0 0 48 48">${recortadoIcono(k, oscuro ? 'oscuro' : 'claro', uid())}</svg>`;
+const barra = (k, x, y, tam, color, elegido = false) =>
+  `<svg x="${x}" y="${y}" width="${tam}" height="${tam}" viewBox="0 0 24 24" color="${color}">${icono(k, elegido)}</svg>`;
+const accesoEn = (k, x, y, tam, oscuro = false) =>
+  `<svg x="${x}" y="${y}" width="${tam}" height="${tam}" viewBox="0 0 48 48">${mosaicoAcceso(k, { uid: uid(), oscuro })}</svg>`;
 const parrafos = (X, y0, notas, paso, ancho = 84) => {
   let b = '';
   notas.forEach(([t, d], i) => {
@@ -130,33 +130,31 @@ const parrafos = (X, y0, notas, paso, ancho = 84) => {
   return b;
 };
 {
-  const W = 1440, H = 1130, s = 20;
-  let b = `<rect width="${W}" height="${H}" fill="${C.fondo}"/>` + encabezado(W, 'La grilla de la Mancha', 'Un ícono mide 24. Dos valores del mismo color: el frente entero y el fondo más suave. Reglas en iconos.md.');
+  const W = 1440, H = 1180, s = 20;
+  let b = `<rect width="${W}" height="${H}" fill="${C.fondo}"/>` + encabezado(W, 'La grilla de la barra', 'Un ícono mide 24. Contorno de 2 en reposo; relleno cuando está elegido. Reglas en iconos.md.');
   b += grillaIcono(48, 180, s, { keylines: true });
-  b += `<g opacity="0.85">${mancha('fiado', 48, 180, 24 * s, C.tinta)}</g>`;
+  b += `<g opacity="0.85">${barra('fiado', 48, 180, 24 * s, C.tinta)}</g>`;
   b += parrafos(600, 200, [
-    ['Dos valores del mismo color', 'El frente entero y el fondo al 50 % en claro y al 42 % en oscuro: profundidad con un solo color. En el cuaderno, el lomo es el fondo.'],
-    ['El elegido, en ámbar', 'Cuando el ícono está elegido, su fondo pasa a un degradado ámbar y va dentro de la píldora. El frente no cambia.'],
-    ['Nada en punta', 'Radio de 3 en las formas grandes y de 1.5 en las chicas. Los bordes caen en números enteros de la grilla.'],
-    ['Huecos de 1.6 o más', 'Todo recorte y toda separación entre el frente y el fondo, para que no se cierren a 16 px.'],
-    ['Cada uno distinto a 16 px', 'Dos íconos nunca comparten silueta. Si a 16 px se confunden, se cambia uno.'],
-    ['Las cuatro guías', 'Círculo de 20, cuadrado de 18, ancho de 20 por 16 y alto de 16 por 20. Una forma redonda toca el círculo; una cuadrada, el cuadrado.'],
-    ['En Figma, sin pluma', 'Rectángulos y círculos; Unir (Union) para sumarlos; Restar (Subtract) para los huecos; luego el radio de las esquinas.'],
+    ['Contorno de 2, todo redondeado', 'Puntas y uniones redondas. Radio de 2.5 en las formas grandes y de 2 en las chicas. El trazo no es más fino: se lee con lentes y bajo el sol.'],
+    ['Relleno cuando está elegido', 'El elegido es su contorno engordado hasta el borde del trazo, con los huecos recortados, dentro de la píldora. La lupa no se llena: se engrosa.'],
+    ['Del color del texto', 'Un solo color, el del texto que acompaña. El color vive en los accesos del inicio, no en la barra.'],
+    ['Nunca más chico que 20 px', 'A 16 px el trazo se emborrona en pantallas baratas. 16 solo dentro de una etiqueta.'],
+    ['Cada uno distinto a 20 px', 'Dos íconos nunca comparten silueta. Si se confunden, se cambia uno.'],
+    ['Un solo guiño del gato', '«Mi negocio» lleva dos ventanitas redondas, como los ojos del gato. Ningún otro ícono las lleva.'],
+    ['En Figma, sin pluma', 'Rectángulos, círculos y líneas con trazo de 2; Unir (Union) y Restar (Subtract) para el relleno.'],
   ], 98);
   b += txt(48, 920, 'La grilla a tamaño real, para copiar en cada ícono', { size: 18, weight: 700, font: T });
   b += grillaIcono(48, 940, 1, { lineas: false });
   b += grillaIcono(96, 940, 2, { lineas: true });
   b += grillaIcono(168, 940, 4, { lineas: true });
-  b += txt(600, 920, 'El juego a 24 y a 16, en claro y en oscuro', { size: 18, weight: 700, font: T });
-  b += `<rect x="600" y="940" width="380" height="120" rx="12" fill="${C.fondo}" stroke="${C.borde}"/><rect x="996" y="940" width="380" height="120" rx="12" fill="${C.fondoOsc}"/>`;
-  [[C.tinta, 616, false], [C.tintaOsc, 1012, true]].forEach(([color, x0, oscuro]) => {
-    nombresMancha.forEach((k, i) => {
-      b += mancha(k, x0 + i * 50, 960, 24, color, i === 0, oscuro);
-      b += mancha(k, x0 + 4 + i * 50, 1020, 16, color, false, oscuro);
-    });
+  b += txt(600, 920, 'Los 20 a 24 px, en claro y en oscuro; arriba, el primero elegido', { size: 18, weight: 700, font: T });
+  b += `<rect x="600" y="940" width="392" height="200" rx="12" fill="${C.fondo}" stroke="${C.borde}"/><rect x="1004" y="940" width="392" height="200" rx="12" fill="${C.fondoOsc}"/>`;
+  [[C.tinta, 616], [C.tintaOsc, 1020]].forEach(([color, x0]) => {
+    nombres.forEach((k, i) => { b += barra(k, x0 + (i % 10) * 37, 960 + Math.floor(i / 10) * 44, 24, color, i === 0); });
+    nombres.slice(0, 10).forEach((k, i) => { b += barra(k, x0 + i * 37, 1060, 20, color); });
   });
-  b += txt(48, 1100, 'El juego completo de esta hoja está en iconos/: un SVG por ícono, listo para la app.', { size: 15, fill: C.texto3 });
-  writeFileSync(path.join(out, '02-grilla-de-iconos.svg'), svg(W, H, b, 'La grilla de la Mancha'));
+  b += txt(48, 1160, 'El juego completo está en iconos/: un SVG por ícono, listo para la app.', { size: 15, fill: C.texto3 });
+  writeFileSync(path.join(out, '02-grilla-de-iconos.svg'), svg(W, H, b, 'La grilla de la barra'));
 }
 
 // 3. Tablero de los primeros 20 íconos
@@ -241,33 +239,30 @@ const parrafos = (X, y0, notas, paso, ancho = 84) => {
   });
   writeFileSync(path.join(out, '06-vitrina.svg'), svg(W, H, b, 'La vitrina'));
 }
-// 7. La grilla del Recortado
+// 7. La grilla de los accesos del inicio
 {
-  const W = 1440, H = 1100, s = 10;
-  let b = `<rect width="${W}" height="${H}" fill="${C.fondo}"/>` + encabezado(W, 'La grilla del Recortado', 'Para la vitrina, de 40 px para arriba. Papel recortado con una sola luz, volumen y sombra de piso. Reglas en iconos.md.');
+  const W = 1440, H = 1240, s = 10;
+  let b = `<rect width="${W}" height="${H}" fill="${C.fondo}"/>` + encabezado(W, 'La grilla de los accesos', 'Los accesos del inicio: llenos, a color, sobre un cuadrado blanco de esquinas muy redondas. Reglas en iconos.md.');
   const L = 48 * s;
   let d = ''; for (let i = 1; i < 48; i++) d += `M${i * s} 0V${L}M0 ${i * s}H${L}`;
-  b += `<g transform="translate(48 180)"><rect width="${L}" height="${L}" fill="${C.tarjeta}" stroke="${C.borde}"/>`;
-  b += `<path d="M0 0H${L}V${L}H0Z M${4 * s} ${4 * s}V${44 * s}H${44 * s}V${4 * s}Z" fill="${C.ambarClaro}" fill-opacity="0.35" fill-rule="evenodd"/>`;
-  b += `<path d="${d}" stroke="${C.borde}" stroke-width="0.5"/>`;
-  b += `<rect x="${4 * s}" y="${4 * s}" width="${40 * s}" height="${40 * s}" fill="none" stroke="${C.ambarTostado}" stroke-width="2"/>`;
-  b += `<path d="M${24 * s} 0V${L}M0 ${24 * s}H${L}" stroke="${C.azul}" stroke-width="1.5" stroke-dasharray="4 4"/></g>`;
-  b += `<g opacity="0.9">${recorte('negocio', 48, 180, L)}</g>`;
+  b += `<g transform="translate(48 180)"><rect width="${L}" height="${L}" fill="${C.superficie}" stroke="${C.borde}"/><path d="${d}" stroke="${C.borde}" stroke-width="0.5"/></g>`;
+  b += accesoEn('negocio', 48, 180, L);
+  b += `<g transform="translate(48 180)"><rect x="${10.5 * s}" y="${10.5 * s}" width="${27 * s}" height="${27 * s}" fill="none" stroke="${C.ambarTostado}" stroke-width="2" stroke-dasharray="8 6"/><path d="M${24 * s} 0V${L}M0 ${24 * s}H${L}" stroke="${C.azul}" stroke-width="1.5" stroke-dasharray="4 4"/></g>`;
   b += parrafos(600, 200, [
-    ['Una sola luz', 'Viene de arriba a la izquierda para todo el ícono: el degradado se mide sobre la grilla entera, no pieza por pieza. Lo de abajo a la derecha queda más oscuro.'],
-    ['Tres tonos por material', 'Luz, base y sombra del mismo color, nunca hacia el gris. Salen de iconos/paleta.json, que propone los tokens de ilustración.'],
-    ['Oclusión y sombra de piso', 'Una franja oscura donde una pieza se apoya en otra y una sombra de piso suave, corrida a la derecha. En oscuro, sin sombra de piso.'],
-    ['Una sola cámara', 'De frente y un poco desde arriba: lo que tiene tapa la muestra como una franja más clara.'],
-    ['Lo claro lleva borde', 'El papel y las franjas blancas llevan un tono crema o un borde fino, para no perderse sobre el fondo blanco.'],
-    ['Nada que parezca una cara', 'Si las ventanas y la puerta forman una cara, se cambian: la tienda lleva una vitrina, no dos ojos.'],
-  ], 100);
-  b += txt(48, 760, 'El juego en claro y en oscuro, a 72 px', { size: 18, weight: 700, font: T });
-  b += `<rect x="48" y="780" width="660" height="140" rx="12" fill="${C.fondo}" stroke="${C.borde}"/><rect x="732" y="780" width="660" height="140" rx="12" fill="${C.fondoOsc}"/>`;
-  [[false, 64], [true, 748]].forEach(([oscuro, x0]) => {
-    nombresRecortado.forEach((k, i) => { b += recorte(k, x0 + i * 106, 814, 72, oscuro); });
+    ['El cuadrado', 'Blanco, de 48 con esquinas de 15: casi un tercio del lado. En oscuro, azul profundo. El dibujo ocupa el 56 % (la línea tostada).'],
+    ['Lleno, sin contorno', 'Formas gruesas de una o dos piezas, que se ven sin lentes y desde lejos.'],
+    ['Un tono por ícono', 'Ámbar, azul real, celeste o cobalto. El color ayuda a recordar dónde está cada cosa.'],
+    ['Un degradado suave del mismo tono', 'De su luz a su base, de arriba a la izquierda hacia abajo. Sin sombras, sin relieve, sin brillos marcados. Los tonos salen de iconos/paleta.json.'],
+    ['Objeto más insignia', 'Una insignia chica con borde del color del cuadrado da el sentido: la flecha que entra en «Cobrar», la equis en «Sin internet».'],
+    ['Lo distinto, con otra forma', '«Más» va en un círculo, para distinguirse de los accesos sin leer. Los accesos van sobre la franja cobalto, cuatro por fila, con su palabra debajo.'],
+  ], 96);
+  b += txt(48, 800, 'Los 20 sobre la franja, en claro y en oscuro', { size: 18, weight: 700, font: T });
+  b += `<rect x="48" y="820" width="664" height="360" rx="16" fill="${C.cobalto}"/><rect x="728" y="820" width="664" height="360" rx="16" fill="${C.fondoOsc}" stroke="${C.bordeOsc}"/>`;
+  [[false, 68], [true, 748]].forEach(([oscuro, x0]) => {
+    nombres.forEach((k, i) => { b += accesoEn(k, x0 + (i % 5) * 128, 840 + Math.floor(i / 5) * 82, 64, oscuro); });
   });
-  b += txt(48, 960, 'Cada ícono de esta hoja está en iconos/, en claro y en oscuro.', { size: 15, fill: C.texto3 });
-  writeFileSync(path.join(out, '07-grilla-recortado.svg'), svg(W, H, b, 'La grilla del Recortado'));
+  b += txt(48, 1210, 'Cada acceso de esta hoja está en iconos/, en claro y en oscuro.', { size: 15, fill: C.texto3 });
+  writeFileSync(path.join(out, '07-grilla-de-accesos.svg'), svg(W, H, b, 'La grilla de los accesos'));
 }
 
 // 8. El juego, un SVG por ícono
@@ -275,12 +270,10 @@ const parrafos = (X, y0, notas, paso, ancho = 84) => {
   const carpeta = path.join(out, 'iconos');
   mkdirSync(carpeta, { recursive: true });
   const solo = (vb, cuerpo) => `<svg xmlns="http://www.w3.org/2000/svg" width="${vb}" height="${vb}" viewBox="0 0 ${vb} ${vb}">${cuerpo}</svg>\n`;
-  for (const k of nombresMancha) {
-    writeFileSync(path.join(carpeta, `mancha-${k}.svg`), solo(24, manchaIcono(k, false, `mancha-${k}`)));
-    writeFileSync(path.join(carpeta, `mancha-${k}-elegido.svg`), solo(24, manchaIcono(k, true, `mancha-${k}-elegido`)));
-  }
-  for (const k of nombresRecortado) for (const m of ['claro', 'oscuro']) {
-    writeFileSync(path.join(carpeta, `recortado-${k}-${m}.svg`), solo(48, recortadoIcono(k, m, `recortado-${k}-${m}`)));
+  for (const k of nombres) {
+    writeFileSync(path.join(carpeta, `barra-${k}.svg`), solo(24, icono(k, false)));
+    if (icono(k, true) !== icono(k, false)) writeFileSync(path.join(carpeta, `barra-${k}-elegido.svg`), solo(24, icono(k, true)));
+    for (const m of ['claro', 'oscuro']) writeFileSync(path.join(carpeta, `acceso-${k}-${m}.svg`), solo(48, mosaicoAcceso(k, { uid: `acceso-${k}-${m}`, oscuro: m === 'oscuro' })));
   }
 }
 
