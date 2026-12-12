@@ -23,7 +23,8 @@ que se enciende y se apaga (RF-REG-02), el medidor del régimen, las
 categorías de gastos y lo más vendido, y la nota dice qué reglas son de la ola
 6 o rigen solo con algo encendido.) (Cambio del 11-dic-2026: antes, la tabla no
 tenía las reglas de la constancia de registrar, RF-CST, que entran en la ola
-3.)
+3.) (Cambio del 12-dic-2026: la tabla suma cuánto dura la sesión de cada rol,
+RF-NEG-13.)
 
 **De fábrica.** Las reglas de hoy y su valor de fábrica están en la tabla de
 abajo. Lo que hace esperar a otra persona, su autorización o su PIN, viene
@@ -48,6 +49,7 @@ cambia el dueño. El encargado de sede ve el panel, pero no lo cambia.
 | Plazo para cambios | 7 días | RF-REV-04 | Ola 6 |
 | Aceptar un cambio fuera de plazo | No se pide, queda anotado | RF-REV-04 | Ola 6 |
 | PIN para cambiar quién vende | Apagado | RF-NEG-07 |  |
+| Cuánto aguanta sin uso la sesión de cada rol | Dueño, encargado y contador: 12 horas. Vendedor: 7 días | RF-NEG-13 | Solo se acorta |
 | PIN de quien autoriza | Apagado | RF-VEN-04 | Ola 6 |
 | Llevar la caja: abrirla con su fondo, anotar sus entradas y salidas y cerrarla | Apagada | RF-CAJ-07 |  |
 | Tolerancia de diferencia en caja | S/ 0.50 en efectivo | RF-CAJ-04 | Si lleva la caja |
