@@ -8,7 +8,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import { type Candado, LUGARES_DE_PLAN, leerCandado } from "../.claude/hooks/plan-reglas.ts";
-import { revisarFunciones } from "./funciones.ts";
+import { enPausa, revisarFunciones } from "./funciones.ts";
 import {
   type Base,
   PROTEGIDOS,
@@ -164,6 +164,32 @@ describe("plan antes del código: qué pasa y qué se frena", () => {
       base(EN_LA_BASE, { [`${RONDA}/tareas.md`]: marcada }),
     );
     expect(r.pasa, r.motivo).toBe(true);
+  });
+
+  it("una ronda en pausa no vale como plan: frena y dice cómo se retoma", () => {
+    const marcada =
+      "- [x] T1 Qué se hace. Cumple: X. Hecho cuando: pasa. (hecha por FA, 2026-12-10)\n";
+    const r = revisar(
+      { cuerpo: `Plan: ${RONDA}`, cambiados: ["aplicaciones/talento/a.ts", `${RONDA}/tareas.md`] },
+      base(
+        {
+          ...EN_LA_BASE,
+          [`${RONDA}/especificacion.md`]: "# R8\n\nAutor: FE\nEn pausa: 2026-12-09\n",
+        },
+        { [`${RONDA}/tareas.md`]: marcada },
+      ),
+    );
+    expect(r.pasa).toBe(false);
+    expect(r.motivo).toContain("en pausa desde el 2026-12-09");
+    expect(r.motivo).toContain("/especificar");
+  });
+
+  it("R14, la ronda en pausa del repositorio, se lee en pausa", () => {
+    const r14 = readFileSync(
+      path.join(RAIZ, "arquitectura/talento/rondas/r14-verificar-el-negocio/especificacion.md"),
+      "utf8",
+    );
+    expect(enPausa(r14)).toBe("2026-12-11");
   });
 
   it("con un nombre que no es la carpeta de un plan, frena", () => {

@@ -109,6 +109,15 @@ function linea(texto: string, nombre: string): string | null {
   return encontrada === undefined ? null : encontrada.slice(nombre.length + 1).trim();
 }
 
+/**
+ * El día desde el que un plan está en pausa («En pausa: AAAA-MM-DD», en la
+ * cabecera de su especificación), o null si sigue. Lo leen esta revisión, la
+ * de GitHub y el gancho: un plan en pausa no se construye.
+ */
+export function enPausa(especificacion: string): string | null {
+  return linea(especificacion, "En pausa");
+}
+
 /** Los códigos de «a, b, c», o las faltas si alguno no es un código o no existe. */
 function revisarCodigos(segmento: string, codigos: ReadonlySet<string>): string[] {
   const piezas = segmento
@@ -314,6 +323,11 @@ export function revisarFunciones(
         if (cumple === null)
           faltas.push(en(ESPECIFICACION)("le falta la línea «Cumple:» con los códigos que cumple"));
         else faltas.push(...revisarCodigos(cumple, codigos).map(en(ESPECIFICACION)));
+        const pausa = enPausa(especificacion);
+        if (pausa !== null && !esFecha(pausa))
+          faltas.push(en(ESPECIFICACION)(`en «En pausa:», «${pausa}» no es una fecha AAAA-MM-DD`));
+        else if (pausa !== null && pausa > hoy)
+          faltas.push(en(ESPECIFICACION)(`en «En pausa:», la fecha ${pausa} todavía no llegó`));
         faltas.push(
           ...revisarAprobo(
             especificacion,

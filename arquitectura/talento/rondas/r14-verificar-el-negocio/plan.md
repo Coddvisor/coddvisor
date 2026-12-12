@@ -13,8 +13,8 @@ aprobó antes de la pausa, y no se construye así. Para retomarla se vuelve a
 tendrá un código nuevo, porque RF-TAL-26 no se vuelve a usar. Sus «Cumple»
 nombran RNF-SEG-07 para que el plan siga en regla, pero ningún requerimiento
 de hoy pide el plazo, la pausa, el cargo ni la subida que describen sus
-tareas. Ninguna solicitud de código nombra esta ronda mientras esté en pausa
-(`../LEEME.md`).
+tareas. Mientras esté en pausa, el gancho y la revisión «Plan antes del
+código» no dejan construirla (`../LEEME.md`).
 
 La especificación está en `especificacion.md`, junto a este archivo. El
 recorrido del código lo hizo el subagente `arquitecto` el 11-dic-2026 sobre la

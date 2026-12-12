@@ -3,6 +3,7 @@ import { LUGARES_DE_PLAN, type LugarDePlan } from "../.claude/hooks/plan-reglas.
 import {
   type Carpeta,
   codigosDeLasBases,
+  enPausa,
   type Integrante,
   leerCasillas,
   leerEquipo,
@@ -441,5 +442,31 @@ describe("las rondas de Talento (arquitectura/talento/rondas)", () => {
       "tareas.md": tareas(tarea(1), `- [ ] T3 Algo. Hecho cuando: pasa.`),
     });
     expect(revisarRondas(mala).length).toBeGreaterThan(0);
+  });
+});
+
+describe("un plan en pausa (En pausa: AAAA-MM-DD, en la cabecera de su especificación)", () => {
+  const conPausa = (pausa: string) =>
+    carpeta(NOMBRE, {
+      "especificacion.md": especificacion().replace("Aprobó:", `En pausa: ${pausa}\nAprobó:`),
+      "plan.md": plan(),
+      "tareas.md": tareas(tarea(1)),
+    });
+
+  it("se lee el día de la pausa, o null si el plan sigue", () => {
+    expect(enPausa(especificacion())).toBeNull();
+    expect(enPausa(especificacion().replace("Aprobó:", "En pausa: 2026-12-09\nAprobó:"))).toBe(
+      "2026-12-09",
+    );
+  });
+
+  it("un plan en pausa sigue en regla, con un día que existe y que ya pasó", () => {
+    expect(revisar(conPausa("2026-12-09"))).toEqual([]);
+    for (const mala of ["2026-13-01", "ayer", ""]) {
+      const faltas = revisar(conPausa(mala));
+      expect(faltas.length, mala).toBe(1);
+      expect(faltas[0]).toContain("«En pausa:»");
+    }
+    expect(revisar(conPausa("2026-12-31"))[0]).toContain("todavía no llegó");
   });
 });

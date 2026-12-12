@@ -21,7 +21,12 @@
 // lo que encontró. El porqué: arquitectura/propuestas/siete-fases-antes-del-codigo.md.
 
 import path from "node:path";
-import { type LugarDePlan, leerCasillas, numeroDeTarea } from "../../herramientas/funciones.ts";
+import {
+  enPausa,
+  type LugarDePlan,
+  leerCasillas,
+  numeroDeTarea,
+} from "../../herramientas/funciones.ts";
 
 export type { LugarDePlan };
 
@@ -59,6 +64,10 @@ export const LUGARES_DE_PLAN: readonly LugarDePlan[] = [
     arriba: ["LEEME.md"],
   },
 ];
+
+/** Por qué no se construye un plan en pausa, y cómo se retoma. Lo dicen el gancho y GitHub. */
+export const PLAN_EN_PAUSA = (carpeta: string, dia: string) =>
+  `el plan ${carpeta} está en pausa desde el ${dia}: no se construye mientras tanto. Se retoma con /especificar en modo cambio, que quita la pausa en su propia solicitud.`;
 
 /** Los documentos de todo plan, en cualquier lugar; después van sus tareas. */
 export const DOCUMENTOS_DEL_PLAN = ["especificacion.md", "plan.md"] as const;
@@ -268,6 +277,8 @@ function decidirPlanEnCurso(
   const tareasEnMain = textos.at(-1);
   if (textos.some((t) => t === null) || tareasEnMain === null || tareasEnMain === undefined)
     return negar(PLAN_NO_EN_MAIN(plan.carpeta));
+  const pausa = enPausa(textos[0] ?? "");
+  if (pausa !== null) return negar(PLAN_EN_PAUSA(plan.carpeta, pausa));
   const casillas = leerCasillas(tareasEnMain);
   const estado = enCurso.tareas.map((t) => {
     const casilla = casillas.find(

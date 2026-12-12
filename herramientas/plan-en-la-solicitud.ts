@@ -26,9 +26,10 @@ import {
   enCarpetaDePlan,
   LUGARES_DE_PLAN,
   leerPlan,
+  PLAN_EN_PAUSA,
   PRUEBA,
 } from "../.claude/hooks/plan-reglas.ts";
-import { leerCasillas, sinCasillas } from "./funciones.ts";
+import { enPausa, leerCasillas, sinCasillas } from "./funciones.ts";
 
 export interface Solicitud {
   /** Quién la abrió en GitHub. */
@@ -158,6 +159,8 @@ function faltaDelPlan(ruta: string, s: Solicitud, base: Base): string | null {
   const faltan = plan.archivos.filter((archivo) => base.leerEnBase(archivo) === null);
   if (faltan.length > 0)
     return `el plan ${plan.carpeta} no está completo en main (falta ${faltan.join(", ")}). Primero se une la solicitud del plan.`;
+  const pausa = enPausa(base.leerEnBase(plan.documentos[0] ?? "") ?? "");
+  if (pausa !== null) return PLAN_EN_PAUSA(plan.carpeta, pausa);
   const enLaBase = base.leerEnBase(plan.tareas) ?? "";
   const enLaCabeza = s.cambiados.includes(plan.tareas)
     ? (base.leerEnCabeza(plan.tareas) ?? "")

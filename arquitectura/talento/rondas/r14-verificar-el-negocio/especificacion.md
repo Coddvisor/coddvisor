@@ -4,6 +4,7 @@ Autor: FE
 Fecha: 2026-12-11
 Cumple: RNF-SEG-07, RF-TAL-04
 Aprobó: FE, 2026-12-11
+En pausa: 2026-12-11
 
 **En pausa desde el 11-dic-2026.** No hubo una Ficha RUC real para la
 primera tarea (T1), y la Ficha obligatoria salió de los requerimientos:
@@ -14,8 +15,8 @@ aprobó antes de la pausa, y no se construye así. Para retomarla se vuelve a
 tendrá un código nuevo, porque RF-TAL-26 no se vuelve a usar. Sus «Cumple»
 nombran RNF-SEG-07 para que el plan siga en regla, pero ningún requerimiento
 de hoy pide el plazo, la pausa, el cargo ni la subida que describen sus
-tareas. Ninguna solicitud de código nombra esta ronda mientras esté en pausa
-(`../LEEME.md`).
+tareas. Mientras esté en pausa, el gancho y la revisión «Plan antes del
+código» no dejan construirla (`../LEEME.md`).
 
 ## Para qué
 
