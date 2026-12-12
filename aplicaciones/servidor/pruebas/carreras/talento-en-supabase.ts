@@ -27,6 +27,8 @@ export interface TalentoEnSupabase extends Escenario {
 export async function talentoEnSupabase(
   google: GoogleFalso,
   migraciones?: readonly Migracion[],
+  /** Verdadero: la app del sistema de gestión, con los medios y los módulos. */
+  gestion = false,
 ): Promise<TalentoEnSupabase> {
   const entorno = entornoDePrueba();
   const b = await baseDeSupabase(entorno, undefined, migraciones);
@@ -47,6 +49,7 @@ export async function talentoEnSupabase(
     },
     conexion,
     consultas: { PE: consulta },
+    gestion,
   });
   return {
     app,

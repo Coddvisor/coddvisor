@@ -78,9 +78,9 @@ como pendiente, y la tarea que la cumple le quita la marca.
 - [x] T13 Los contratos y las rutas de `/api/modulos`, con sus textos. Necesita:
   T11. Cumple: RF-REG-03, RF-NEG-05. Hecho cuando: el dueño apaga y enciende
   tesorería, los medios siguen iguales, y el encargado recibe 403. (hecha por DN, 2026-12-12)
-- [ ] T14 Las carreras: dos dueños a la vez, la misma operación dos veces a la
+- [x] T14 Las carreras: dos dueños a la vez, la misma operación dos veces a la
   vez, y sembrar dos veces a la vez. Necesita: T12, T13. Cumple: RF-CAJ-01,
-  RF-REG-03. Hecho cuando: nadie pisa a nadie y no hay medios repetidos.
+  RF-REG-03. Hecho cuando: nadie pisa a nadie y no hay medios repetidos. (hecha por DN, 2026-12-12)
 - [ ] T15 VF-07 con su prueba y su fila en
   `../../bases/03-nada-fijo-en-el-codigo.md`, `/revision-adversaria` de la
   entrega 1 y `pnpm verificar`. Necesita: T14. Cumple: RNF-CFG-01, RF-CAJ-01.
