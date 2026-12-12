@@ -683,12 +683,13 @@ export interface OpcionesDePublicarEnDosPasos extends OpcionesDePublicar {
  * decisión 2), también con un secreto nuevo. La guía, «Publicar en dos pasos»,
  * dice lo mismo en palabras:
  *   1. lee qué versión está en línea («deployments status»), y mira si con ella
- *      andaban el panel y la comunidad: si no andaban, no se vuelve a ella;
+ *      andaban el panel y la comunidad, para decirlo en los errores y para
+ *      comparar la comunidad;
  *   2. sube la versión nueva sin ponerla en línea («versions upload»); con
  *      «nuevo», con el secreto nuevo, que todavía no tiene Supabase;
  *   3. la pone en línea con el 0 % de las visitas y la prueba pidiéndola con el
- *      encabezado de Cloudflare (comprobarLaVersion). Si no responde bien y con
- *      la anterior sí andaba, se retira y nadie la vio;
+ *      encabezado de Cloudflare (comprobarLaVersion). Si no responde bien, se
+ *      retira y nadie la vio;
  *   4. con «nuevo», recién cuando respondió bien guarda el secreto en Supabase;
  *   5. la pasa al 100 %, pone el reloj y los dominios («triggers deploy») y la
  *      comprueba otra vez, pidiéndola por su número, con la comunidad si andaba.
@@ -727,7 +728,7 @@ export async function publicarEnDosPasos(opciones: OpcionesDePublicarEnDosPasos)
   informar(`La versión en línea es ${anterior}. Se mira cómo andan con ella el panel y la comunidad: si andan, se vuelve a ella si algo sale mal.`);
   const comoEstabaElPanel = await elPanelAnda({ configuracion: publicada, ...comprobacion });
   const andaban = { panel: comoEstabaElPanel === null, comunidad: await laComunidadAnda({ configuracion: publicada, ...comprobacion }) };
-  if (comoEstabaElPanel !== null) informar(`Con la versión en línea, el panel ya no responde como el panel (${comoEstabaElPanel}): si la nueva tampoco, no es culpa de ella, y no se vuelve a la anterior.${pistaDelDesafio(comoEstabaElPanel)}`);
+  if (comoEstabaElPanel !== null) informar(`Con la versión en línea, el panel ya no responde como el panel (${comoEstabaElPanel}).${pistaDelDesafio(comoEstabaElPanel)}`);
 
   /** Lo que se sabe del secreto nuevo («nuevo»): si ya lo tiene Supabase. */
   const estado = { supabaseLoTiene: false };
@@ -746,18 +747,18 @@ export async function publicarEnDosPasos(opciones: OpcionesDePublicarEnDosPasos)
       `Las versiones en línea cambiaron mientras corría esta publicación: tiene el 100 % ${ahora ?? 'una versión que Wrangler no dijo'}, y esta corrida esperaba ${esperada}. ` +
       `No se toca nada más. Revise en Cloudflare, Workers & Pages → ${nombre} → Deployments, y corra el flujo otra vez.${notaDelSecreto(enLineaLaNueva)}`);
   };
-  /** Vuelve a la anterior, si con ella andaba el panel, y arma el error que dice dónde quedó todo. */
+  /** Vuelve a la anterior y arma el error que dice dónde quedó todo, también si con ella el panel tampoco andaba. */
   const volver = (por: string, enLinea: string | null): Error => {
     const cual = enLinea ?? 'la versión nueva';
-    if (!andaban.panel) {
-      return new Error(`${por}. Con la versión anterior el panel tampoco andaba al empezar, así que no se volvió a ella: sigue en línea ${cual}.${pistaDelDesafio(por)}${notaDelSecreto(true)}`);
-    }
     if (enLinea !== null) exigirQueSigue(enLinea, true);
     const vuelta = conWrangler(['rollback', anterior, '-y', ...mensaje, ...conConfig]);
     if (vuelta.status !== 0) {
       return new Error(`${por}, y no se pudo volver sola a la anterior (${anterior}): ${vuelta.stderr.trim()}. Sigue en línea ${cual}. Vuelva a mano: LEEME.md, «Si el paso Comprobar termina en rojo».${pistaDelDesafio(por)}${notaDelSecreto(true)}`);
     }
     const confirmada = leerLaVersionEnLinea() === anterior ? '' : ` (Wrangler no pudo confirmarlo: mírelo en Cloudflare, Workers & Pages → ${nombre} → Deployments)`;
+    if (!andaban.panel) {
+      return new Error(`${por}. Se volvió a la anterior (${anterior})${confirmada}, pero con ella el panel tampoco respondía como el panel al empezar: el panel sigue sin andar. Revise qué pasa antes de publicar otra vez.${pistaDelDesafio(por)}${notaDelSecreto(false)}`);
+    }
     return new Error(`${por}, y volvió sola a la anterior (${anterior})${confirmada}.${pistaDelDesafio(por)}${notaDelSecreto(false)}`);
   };
   /** Comprueba con todas las visitas la versión en línea (el panel y, si andaba y se pide, la comunidad), y vuelve si falla. */
@@ -834,17 +835,17 @@ export async function publicarEnDosPasos(opciones: OpcionesDePublicarEnDosPasos)
     if (alCero.status !== 0) return await directo(`Wrangler no puso la versión nueva con el 0 % de las visitas: ${alCero.stderr.trim()}.`);
 
     // Con «nuevo», la comunidad no se prueba con el 0 %: Supabase todavía no tiene el secreto.
-    const probar = (): Promise<'bien' | 'igual'> => comprobarLaVersion({
+    const probar = (): Promise<void> => comprobarLaVersion({
       configuracion: publicada, version: nueva, panelAndaba: andaban.panel, comunidadAndaba: secreto === null ? andaban.comunidad : null, ...comprobacion,
     });
-    let resultado: 'bien' | 'igual' | 'otra';
+    let resultado: 'bien' | 'otra' = 'bien';
     try {
-      resultado = await probar();
+      await probar();
     } catch (error) {
       if (!(error instanceof OtraVersion)) throw alRetirarla(`La versión nueva no respondió bien con el 0 % de las visitas (${motivo(error)})${pistaDelDesafio(motivo(error))}`);
       informar(`Respondió otra versión que la pedida (${error.message}). Puede que el reparto todavía no llegue a todo Cloudflare: se prueba otra vez.`);
       try {
-        resultado = await probar();
+        await probar();
       } catch (otraVez) {
         if (!(otraVez instanceof OtraVersion)) throw alRetirarla(`La versión nueva no respondió bien con el 0 % de las visitas (${motivo(otraVez)})${pistaDelDesafio(motivo(otraVez))}`);
         informar(`Sigue respondiendo otra versión que la pedida: Cloudflare no respeta el encabezado. Se pasa al 100 % y se comprueba con todas las visitas, con la vuelta atrás.`);
@@ -852,7 +853,6 @@ export async function publicarEnDosPasos(opciones: OpcionesDePublicarEnDosPasos)
       }
     }
     if (resultado === 'bien') informar(`La versión ${nueva} respondió bien con el 0 % de las visitas.`);
-    if (resultado === 'igual') informar(`La versión ${nueva} no anduvo con el 0 %, igual que la anterior: no es culpa de ella, y se publica.`);
 
     // Supabase recibe el secreto solo si la versión respondió bien con el 0 %. Si
     // no se la pudo probar, después del 100 % y de comprobarla.
@@ -1574,8 +1574,9 @@ export async function comprobarElPanel({ configuracion, version, pedir = fetch, 
  * con el encabezado de Cloudflare (ENCABEZADOS.pedirVersion), sin ningún secreto:
  *   - el panel tiene que responder como el panel, y la raíz decir que respondió
  *     esa versión. Si responde bien pero otra versión, lanza OtraVersion. Si
- *     responde mal y con la versión en línea andaba (panelAndaba), lanza; si con
- *     la en línea tampoco andaba, no es culpa de la nueva: devuelve «igual»;
+ *     responde mal, lanza; si con la versión en línea tampoco andaba
+ *     (panelAndaba), lo dice: puede que no sea culpa de la nueva, pero no pasa
+ *     (decisión 2 del plan: si no responde bien, se retira);
  *   - con la comunidad, su página no puede andar peor que con la versión en línea
  *     (comunidadAndaba; sin decirlo, se mira ahora). Si con la en línea tampoco
  *     anda (la función no arranca, la dirección no está conectada), no se compara.
@@ -1584,31 +1585,29 @@ export async function comprobarElPanel({ configuracion, version, pedir = fetch, 
  */
 export async function comprobarLaVersion({ configuracion, version, panelAndaba = true, comunidadAndaba, pedir = fetch, dormir = dormirDeVerdad, informar = informarDeVerdad }: Omit<OpcionesDeComprobar, 'ahora'> & {
   readonly version: string; readonly panelAndaba?: boolean; readonly comunidadAndaba?: boolean | null;
-}): Promise<'bien' | 'igual'> {
+}): Promise<void> {
   const { panel, comunidad } = direccionesPublicadas(configuracion);
   const conLaNueva = pidiendoLaVersion(pedir, pedidoDeVersion(nombreDelWorker(configuracion), version));
   const { visto, otraVersion } = await esperarYProbarElPanel({ origen: origenDe(panel), pedir: conLaNueva, dormir, informar, version });
   if (otraVersion) throw new OtraVersion(visto ?? '');
-  let resultado: 'bien' | 'igual' = 'bien';
   if (visto !== null) {
-    if (panelAndaba) throw new Error(`Después de ${String(COMPROBACION.intentos)} intentos, el panel no responde como el panel con la versión nueva: ${visto}.`);
-    resultado = 'igual';
+    const tampoco = panelAndaba ? '' : ' Con la versión en línea el panel tampoco andaba al empezar: puede que no sea culpa de la nueva.';
+    throw new Error(`Después de ${String(COMPROBACION.intentos)} intentos, el panel no responde como el panel con la versión nueva: ${visto}.${tampoco}`);
   }
-  if (comunidad === null) return resultado;
+  if (comunidad === null) return;
   const andaba = comunidadAndaba === undefined ? await laComunidadAnda({ configuracion, pedir, dormir, informar }) : comunidadAndaba;
   if (andaba === null) {
     informar('La comunidad no se prueba con el 0 %: con un secreto nuevo que Supabase todavía no tiene, la función rechaza a la versión nueva hasta el paso siguiente.');
-    return resultado;
+    return;
   }
   if (!andaba) {
     informar('La comunidad tampoco respondía como debe con la versión en línea: no es culpa de la nueva, y no se la compara.');
-    return resultado;
+    return;
   }
   if (!(await laComunidadAnda({ configuracion, version, eligiendola: true, intentos: COMPROBACION.intentos, pedir, dormir, informar }))) {
     throw new Error('La comunidad responde como debe con la versión en línea y no con la nueva.');
   }
   informar(`La comunidad responde como debe con la versión ${version}.`);
-  return resultado;
 }
 
 /**

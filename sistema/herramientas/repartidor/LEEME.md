@@ -930,10 +930,10 @@ el paso «Publicar» del flujo (`despliegue.ts`, `publicarEnDosPasos`), con
 1. **Qué versión está en línea, y cómo anda.** `wrangler deployments status
    --json` dice la versión con el 100 %: es a la que se vuelve si algo sale mal.
    Antes de tocar nada, se pide el panel y la comunidad como cualquiera, sin
-   esperar. Si con esa versión el panel ya no respondía como el panel (por
+   esperar: si con esa versión el panel ya no respondía como el panel (por
    ejemplo, Cloudflare le pide a la máquina de GitHub que pruebe que es una
-   persona), una falla igual de la nueva no es culpa de ella, y no se vuelve a
-   la anterior: no arreglaría nada.
+   persona), los errores lo dicen; y la comunidad de la nueva se compara con
+   cómo andaba.
 2. **Subir sin publicar.** `wrangler versions upload` sube la versión nueva,
    con sus archivos fijos, sin ponerla en línea. Con «nuevo», con el secreto
    nuevo (`--secrets-file`, que se suma a los que ya tiene). Su número lo deja
@@ -952,10 +952,12 @@ el paso «Publicar» del flujo (`despliegue.ts`, `publicarEnDosPasos`), con
    comunidad, si andaba con la versión en línea, tiene que andar con la nueva.
    Con «nuevo» la comunidad no se prueba aquí: Supabase todavía no tiene el
    secreto.
-   - **Si no responde bien**, y con la anterior andaba, se retira
-     (`versions deploy <anterior>@100%`): nadie la vio sin pedirla. El flujo
-     termina en rojo y lo dice. Si con la anterior el panel tampoco andaba,
-     sigue: no es culpa de la nueva.
+   - **Si no responde bien**, se retira (`versions deploy <anterior>@100%`):
+     nadie la vio sin pedirla. El flujo termina en rojo y lo dice; si respondió
+     403, con la pista de Security → Events, y si con la anterior el panel
+     tampoco andaba, también lo dice: puede que no sea culpa de la nueva. Así un
+     arreglo no pasa mientras el panel falle con cualquier versión: se arregla
+     primero la causa (decisión 2 del plan).
    - **Si responde bien pero otra versión**, puede que el reparto todavía no
      llegue a todo Cloudflare: se prueba otra vez. Si sigue así (Cloudflare no
      respeta el encabezado), pasa al 100 % y se comprueba con todas las visitas,
@@ -977,7 +979,9 @@ el paso «Publicar» del flujo (`despliegue.ts`, `publicarEnDosPasos`), con
    reintenta. Con la comunidad, si andaba, también. Si el panel o la comunidad no
    responden como deben, o al final sigue respondiendo otra versión, **vuelve
    sola** a la anterior (`wrangler rollback <anterior>`), lo confirma con
-   `deployments status` y termina en rojo diciéndolo.
+   `deployments status` y termina en rojo diciéndolo. Si con la anterior el
+   panel tampoco andaba al empezar (por ejemplo, la dejó una corrida que se
+   cortó), lo dice: el panel sigue sin andar.
 
 Antes de cada cambio en Cloudflare (el 0 %, el retiro, el 100 % y la vuelta
 atrás), «Publicar» lee otra vez qué versión está en línea. Si no es la que dejó

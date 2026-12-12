@@ -247,10 +247,10 @@ jobs:
       # también hace las comprobaciones del paso 8.6 de la guía y deja su
       # veredicto en el resumen de la corrida, como nota si está lista o como
       # aviso si no; nunca la pone en rojo: su dirección se conecta aparte.
-      # «Publicar» prueba la versión nueva con el 0 % antes de que la vea nadie,
-      # pero no frena un arreglo: si el panel ya estaba caído por otra causa con
-      # la versión en línea, una falla igual de la nueva no es culpa de ella, y
-      # sigue (sistema/herramientas/repartidor/LEEME.md, «Publicar en dos pasos»).
+      # «Publicar» ya probó la versión nueva con el 0 %, antes de que la viera
+      # nadie, y la retiró si no respondía bien, también si el panel ya fallaba
+      # por otra causa: entonces el error lo dice, para arreglar la causa
+      # primero (sistema/herramientas/repartidor/LEEME.md, «Publicar en dos pasos»).
       - name: Comprobar
         if: steps.vigente.outputs.publicar == 'true'
         run: node herramientas/repartidor/comprobar.ts --config "$RUNNER_TEMP/repartidor/wrangler.json"
