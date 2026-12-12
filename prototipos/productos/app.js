@@ -728,7 +728,8 @@ function pantallaLista0() {
       <label class="buscador campo" style="flex:1"><span class="oculto">Buscar producto</span>${ic('buscar')}<input id="buscar" type="search" placeholder="Busque por nombre o código" value="${esc(filtro.q)}" autocomplete="off"></label>
       <button class="btn btn-2" type="button" id="escanear" aria-label="Escanear un código">${ic('escanear')}<span class="esconder-celular">Escanear</span></button>
     </div>
-    ${arriba ? `<div class="para-aprender" id="arriba" ${buscaOFiltra() ? 'hidden' : ''}>${arriba}</div>` : ''}
+    ${arriba ? `<div class="para-aprender ${arribaAbierto ? 'abierto' : ''}" id="arriba" ${buscaOFiltra() ? 'hidden' : ''}>${arriba}
+      <button class="enlace plegar solo-celular" type="button" id="arriba-plegar" aria-expanded="${arribaAbierto}">${textoPlegar()}${ic('abajo', 'flecha')}</button></div>` : ''}
     <div class="fichas fichas--renglon" role="group" aria-label="Categorías">
       <button class="ficha" type="button" data-cat="" aria-pressed="${!filtro.categoria && !filtro.vista}">Todas</button>
       ${valores('categoria').filter(c => S.productos.some(p => p.categoria === c.nombre)).map(({ nombre: n, icono: i }) => `<button class="ficha" type="button" data-cat="${esc(n)}" aria-pressed="${filtro.categoria === n}">${ic(i)}${esc(n)}</button>`).join('')}
@@ -737,6 +738,10 @@ function pantallaLista0() {
     <div id="lista-cuerpo" tabindex="-1"></div>
   </div>`;
 }
+// En el celular, lo de arriba se muestra plegado: la cifra y el titular del consejo, y la lista ya en la primera
+// pantalla. «Ver más» abre la cuenta y los botones del consejo. En la computadora todo va abierto
+let arribaAbierto = false;
+const textoPlegar = () => arribaAbierto ? 'Ver menos' : 'Ver más';
 // Cuando busca o filtra, lo de arriba se esconde: en el celular los resultados quedan a la vista
 const buscaOFiltra = () => !!(filtro.q.trim() || filtro.categoria || filtro.vista);
 function cuerpoLista() {
@@ -815,6 +820,12 @@ function enganchaLista() {
   $('#escanear')?.addEventListener('click', simularEscaneo);
   $('[data-costos]')?.addEventListener('click', abrirCostos);
   $('#gn-cuenta')?.addEventListener('toggle', e => { cuentaAbierta = e.target.open; });
+  $('#arriba-plegar')?.addEventListener('click', e => {
+    arribaAbierto = !arribaAbierto; $('#arriba').classList.toggle('abierto', arribaAbierto);
+    const b = e.currentTarget; b.setAttribute('aria-expanded', String(arribaAbierto)); b.firstChild.textContent = textoPlegar();
+  });
+  // Quien toca la tarjeta plegada busca lo que falta: se abre igual que con «Ver más»
+  $('#arriba')?.addEventListener('click', e => { const b = $('#arriba-plegar'); if (!arribaAbierto && b?.offsetParent && !e.target.closest('button, a, summary')) { b.click(); b.focus(); } });
 }
 function simularEscaneo() {
   // En el teléfono abre la cámara; en la computadora, el lector USB escribe en el buscador. Aquí se simula: a veces

@@ -363,6 +363,18 @@ details[data-dia] .doble { display: flex; flex-direction: column; }
   .tabla--productos tr > .fija { position: sticky; right: 0; z-index: 1; border-left: var(--line-width) solid var(--border); }
   .tabla:has(.casilla) tr > :first-child { max-width: none; position: static; }
   .esconder-celular { display: none !important; }
+  /* Lo de arriba de Productos, plegado: la cifra en un renglón y el titular del consejo junto a su ícono. Así la
+     lista empieza en la primera pantalla. «Ver más» abre la cuenta y los botones */
+  .para-aprender { gap: var(--space-2); }
+  .para-aprender:not(.abierto) :is(.ganando, .consejero) { padding: var(--space-3) var(--space-4); gap: var(--space-2); }
+  .para-aprender:not(.abierto) :is(.ganando:has(.cifra) > h2, .cifra__nota, .ganando details.mas, #gn-despues, .ganando__texto, .ganando > div:has(> .btn), .consejero__cabeza > span:last-child, .consejero__texto p, .consejero__botones) { display: none; }
+  .para-aprender:not(.abierto) .cifra--grande { flex-direction: row; flex-wrap: wrap; align-items: baseline; justify-content: space-between; column-gap: var(--space-3); }
+  .para-aprender:not(.abierto) .cifra--grande .cifra__valor { font-size: var(--font-size-card-title); line-height: var(--leading-card-title); }
+  .para-aprender:not(.abierto) .consejero { flex-direction: row; align-items: center; }
+  .para-aprender:not(.abierto) .consejero__texto h2 { font-size: var(--font-size-body); }
+  /* El dedo tiene sus 48 px, pero el renglón se ve más bajo: el borde de arriba invade el espacio entre tarjetas */
+  .plegar { justify-self: start; min-height: var(--size-touch); margin-block: calc(var(--space-2) * -1); }
+  .plegar[aria-expanded="true"] .flecha { transform: rotate(180deg); }
   .barra-accion { display: flex; gap: var(--space-3); padding: var(--space-3) var(--relleno-contenido); background: var(--card); border-top: var(--line-width) solid var(--border); margin-inline: calc(var(--relleno-contenido) * -1); }
   .barra-accion .btn { flex: 1 1 auto; min-width: 0; padding-inline: var(--space-3); }
   .camino[data-rubro] { display: grid; grid-template-columns: auto 1fr; align-items: center; column-gap: var(--space-4); row-gap: 0; padding: var(--space-4); }

@@ -10,6 +10,7 @@ const txt=()=>document.body.innerText;
 const guardado=JSON.stringify(S);
 const errs=[]; window.addEventListener('error',e=>errs.push(e.message));
 Object.keys(turnos).forEach(k=>delete turnos[k]); // cada corrida empieza por el primer consejo
+arribaAbierto=true; // los casos leen lo de arriba abierto: en un celular, plegado, su texto no se ve
 try{
  S=estadoVacio('ropa'); S.reglas={costo:true,stock:true,talla:true,medida:false}; S.modo='productos';
  // color y talla sin tocar Agregar
@@ -145,6 +146,15 @@ try{
  valorDe('color','Beige').usa=false; await go('#listas'); await toca('color','Azul'); set('#vl-nombre','Beige'); $('#capas form').requestSubmit(); await w(); ok('renombrar a uno que dejó de usar tiene salida',!!$('#vl-si')); cerrarCapa(); valorDe('color','Beige').usa=true;
  await toca('categoria','Calzado'); $('#vl-lugar').value=''; $('#capas form').requestSubmit(); await w(); ok('ordenar: primera',nombres('categoria')[0]==='Calzado'); await toca('color','Azul'); $$('input[name=vl-tono]').find(i=>i.dataset.nombre==='Celeste').click(); $('#capas form').requestSubmit(); await w(); ok('elegir el tono',valorDe('color','Azul').tono===D.tonos.Celeste);
  nace({talla:false}); pon('Pan',100,50,1); await go('#listas'); ok('sin tallas, solo categorías',$$('.contenido section').length===1);
+ // ---- en el celular, la lista empieza en la primera pantalla: lo de arriba se muestra plegado
+ cargarEjemplo('ropa'); S.vista='celular'; arribaAbierto=false; delete turnos.lista; await go('#productos'); await w(120);
+ const enPrimera=()=>{const c=$('.contenido'); return $('#lista-cuerpo').getBoundingClientRect().top-c.getBoundingClientRect().top+c.scrollTop<c.clientHeight;};
+ ok('celular: la lista empieza en la primera pantalla',enPrimera(),Math.round($('#lista-cuerpo').getBoundingClientRect().top-$('.contenido').getBoundingClientRect().top)+' de '+$('.contenido').clientHeight);
+ ok('celular: la cifra y el consejo se ven plegados',!!$('.ganando .cifra__valor')?.offsetParent&&!!$('#cj-t')?.offsetParent&&!$('.consejero__botones')?.offsetParent);
+ $('#arriba-plegar')?.focus(); $('#arriba-plegar')?.click(); await w(); ok('celular: «Ver más» abre la cuenta y el consejo',!!$('.consejero__botones')?.offsetParent&&$('#arriba-plegar')?.getAttribute('aria-expanded')==='true'&&document.activeElement===$('#arriba-plegar'));
+ $('#arriba-plegar')?.click(); await w(); ok('celular: «Ver menos» lo vuelve a plegar',!$('.consejero__botones')?.offsetParent&&$('#arriba-plegar')?.getAttribute('aria-expanded')==='false');
+ $('.consejero').click(); await w(); ok('celular: tocar el consejo plegado lo abre',arribaAbierto&&!!$('.consejero__botones')?.offsetParent); $('#arriba-plegar').click(); await w();
+ S.vista='computadora'; render(); await w(); if($('#marco').clientWidth>720) ok('computadora: todo abierto y sin «Ver más»',!!$('.consejero__botones')?.offsetParent&&!$('#arriba-plegar')?.offsetParent);
  // todas las pantallas, con y sin stock
  for (const rb of ['ropa', 'bodega', 'comida', 'otro']) for (const sinStock of [false, true]) {
    cargarEjemplo(rb); if (sinStock) S.reglas.stock = false;
@@ -153,6 +163,6 @@ try{
    for (const h of hs) { borrador = null; await go(h); const c = $('.contenido') || document.documentElement; if (/undefined|NaN/.test(txt()) || c.scrollWidth > c.clientWidth + 1) ok(`${rb} ${h}`, false, 'texto vacío o se desborda'); }
  }
 }catch(e){ out.push('EXCEPCIÓN '+e.message+' '+(e.stack||'').slice(0,300)); }
-S=JSON.parse(guardado); borrador=null; guardar(); location.hash='#productos'; await w(100);
+S=JSON.parse(guardado); borrador=null; arribaAbierto=false; guardar(); location.hash='#productos'; await w(100);
 return [...out, ...errs.map(e => 'ERROR ' + e)].join('\n');
 })();
