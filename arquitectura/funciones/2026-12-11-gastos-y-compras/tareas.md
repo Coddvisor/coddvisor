@@ -8,8 +8,8 @@ Antes de T12 tienen que estar en `main` los medios de cobro
 de app.coddvisor.com (la función de la entrada nueva de app.coddvisor.com (Google, y después correo y clave), que prepara otra sesión del equipo; su plan todavía no está en `main`) y «La web arranca». T1 a T11, T21 y T25 a T28 no esperan a nadie. Cada tarea empieza por
 la prueba que falla.
 
-- [ ] T1 Las páginas de `tesoreria`, `contabilidad` y `terceros` en `arquitectura/modulos/`, y la fila de tesorería en 05 con «nucleo, identidad, terceros, contabilidad». Cumple: RF-CAJ-08, RF-CON-01, RNF-PRI-01.
-  Hecho cuando: las tres páginas dicen sus tablas, su puerta y de quién dependen, y `pnpm verificar` pasa.
+- [x] T1 Las páginas de `tesoreria`, `contabilidad` y `terceros` en `arquitectura/modulos/`, y la fila de tesorería en 05 con «nucleo, identidad, terceros, contabilidad». Cumple: RF-CAJ-08, RF-CON-01, RNF-PRI-01.
+  Hecho cuando: las tres páginas dicen sus tablas, su puerta y de quién dependen, y `pnpm verificar` pasa. (hecha por FE, 2026-12-12)
 - [ ] T2 La prueba de fronteras de la base: compara la tabla de 05 con quién ejecuta las puertas de cada esquema y con las claves foráneas entre esquemas. Necesita: T1. Cumple: RF-CON-01.
   Hecho cuando: `fronteras-de-modulos.test.ts` frena un permiso o una clave foránea que 05 no deja, con un caso que lo demuestra.
 - [ ] T3 Las pruebas del libro contable, que fallan: «un asiento descuadrado no se confirma», «una línea no se edita ni se borra», «un hecho, un asiento», «un solo reverso» y «la aplicación no ejecuta contabilizar». Cumple: RF-CON-01, RNF-INT-01.

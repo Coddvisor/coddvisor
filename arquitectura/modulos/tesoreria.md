@@ -1,9 +1,11 @@
 # Módulo `tesoreria`: los medios de cobro y la plata del negocio
 
-Estado: **en construcción, solo sus medios de cobro** (12-dic-2026). La función
+Estado: **en construcción, sus medios de cobro** (12-dic-2026). La función
 y sus decisiones están en `../funciones/2026-12-11-medios-de-cobro/` y en
-`../requerimientos/RF-CAJ.md`. Los gastos, las compras y la caja llegan con sus
-propias funciones y suman aquí lo suyo.
+`../requerimientos/RF-CAJ.md`. **Los gastos y las compras**, con su plan
+aprobado en `../funciones/2026-12-11-gastos-y-compras/`, son todavía página
+antes del código: su parte está en «Gastos y compras», abajo. La caja llega con
+su propia función.
 
 ## Qué resuelve
 
@@ -12,14 +14,17 @@ propias funciones y suman aquí lo suyo.
   caja, una cuenta o un aplicativo).
 - **Que lo de antes no cambie.** Cada cobro guarda una foto de su medio: su
   nombre y dónde cayó su dinero ese día.
+- **Lo que se paga** (RF-CAJ-08, RF-CAJ-09, RF-CAJ-10). Toda compra y todo
+  gasto del negocio, en una sola tabla con su tipo, y lo que se paga cada mes.
 
 ## De quién depende y quién depende de él
 
 Usa a `nucleo`, `configuracion`, `identidad`, `terceros` y `contabilidad`, como
 dice la tabla de `../bases/05-modulos.md`. Para sus medios de cobro le bastan
 `nucleo`, por el dinero exacto y el país del negocio; `configuracion`, por el
-plan del negocio; e `identidad`, por los permisos. `terceros` y `contabilidad`
-llegan con los gastos y las compras. `identidad` no usa a `tesoreria`: sería un
+plan del negocio; e `identidad`, por los permisos. Los gastos y las compras
+suman `identidad` para los nombres de quien anotó, `terceros` para el nombre
+del proveedor y `contabilidad` para el asiento de cada pago. `identidad` no usa a `tesoreria`: sería un
 círculo. Por eso los medios de un negocio nuevo los siembra el servidor, en la
 misma transacción que lo abre.
 
@@ -122,6 +127,48 @@ nueva enciende `gestion` al montarse.
 - **Pendiente para ventas.** Un cobro hecho sin red con un medio que el dueño
   eliminó antes de que llegara recibe CV043. Qué se hace con esa venta lo
   decide el plan de ventas.
+
+## Gastos y compras
+
+Lo que suma la función `../funciones/2026-12-11-gastos-y-compras/`. Es página
+antes del código: cada parte entra con su tarea.
+
+### Las tablas
+
+| Tabla | Clase | Qué guarda |
+|---|---|---|
+| `operacion` | custodia | La que ya existe, con su huella: el op_id, el sha256 de lo que no es personal y lo que respondió |
+| `nota` | custodia | La nota de un pago, lo especificado en «Otros» y el motivo de una anulación. Puede traer un nombre: por eso va aparte del libro |
+| `categoria_de_fabrica` | catálogo | Las categorías de cada país (y de cada rubro, cuando el rubro llegue), por tipo, orden y vigencia |
+| `categoria_de_pago` | custodia | Las del negocio: las de fábrica que ya usó y las que añadió la dueña. El nombre no se repite por tipo, sin contar mayúsculas, tildes ni espacios |
+| `pago` | libro | Tipo (gasto o compra), sede, fecha del pago, importe y moneda, categoría, medio, y el nombre y el destino del medio congelados. Sin columnas `[personal]` |
+| `anulacion_de_pago` | libro | Una por pago, con su fecha, su nota y quién anuló. Si tiene anulación, el pago está anulado |
+| `gasto_que_se_repite` | custodia | Lo que se paga cada mes |
+| `version_de_gasto_que_se_repite` | libro | Desde qué mes rige, el día (1 a 31), el importe, la categoría y el medio |
+| `mes_de_gasto_que_se_repite` | libro | Cada mes decidido: pagado (con su pago) o no pagado |
+
+### La puerta
+
+| Puerta | Qué hace | Quién |
+|---|---|---|
+| `registrar_pago` | El pago, su tercero, su nota y su asiento, juntos o nada, con su op_id | `anotar_gasto` o `anotar_compra`, según el tipo |
+| `anular_pago` | La anulación y el asiento inverso | `anular_pago` |
+| `pagos`, `pagado_en`, `pago(id)` | La lista por cursor, las cifras y la ficha, con el alcance de quien lee | `ver_pagos`, o solo lo suyo con `anotar_gasto` |
+| `opciones_para_pagar` | Las categorías y los medios para el formulario | `anotar_gasto` |
+| `anadir_categoria` | Una categoría propia del negocio | `anadir_categoria` |
+| `recordatorios`, `confirmar_mes`, `descartar_mes`, `cambiar_repetido`, `quitar_repetido` | Lo que se paga cada mes | `manejar_repetidos` |
+
+Llama, dentro de su misma transacción, a `contabilidad.contabilizar` y
+`contabilidad.revertir`, a `terceros.anotar_proveedor`, `terceros.sugerir` y
+`terceros.nombres`, a una puerta nueva de identidad con los nombres de los
+integrantes del negocio, y a `marcar_medio_usado` para congelar el medio.
+
+### Los permisos
+
+`anotar_gasto` (dueño; encargado y vendedor, en su local), `anotar_compra`
+(dueño, encargado), `anular_pago` (dueño, encargado), `ver_pagos` (dueño;
+encargado, en su local; contador), `manejar_repetidos` (dueño, encargado) y
+`anadir_categoria` (dueño). Son filas de identidad, como sus demás permisos.
 
 ## Lo que registra
 
