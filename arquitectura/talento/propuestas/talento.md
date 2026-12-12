@@ -348,6 +348,12 @@ fundadora puede cambiarlos:
    (`identidad.errores.de_baja_se_invita`, 409). Al aceptar la invitación
    nueva vuelve con la misma membresía y el rol nuevo.
 
+**Recuperar la app de códigos** (decidido por la fundadora el 12-dic-2026).
+Quien pierde el teléfono con su app de códigos la recupera con «entrar con
+correo y clave», cuando se construya. Hasta entonces, la recupera el equipo
+de Coddvisor revisando la identidad de la persona; nunca por un pedido que
+llega sin esa revisión.
+
 ## Lo que se decidió el 8 de diciembre de 2026: cerrar un aviso (R8)
 
 Hasta R7, cerrar un aviso era un toque sin confirmar y no le avisaba a nadie:
