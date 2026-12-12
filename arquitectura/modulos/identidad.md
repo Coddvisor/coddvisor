@@ -382,6 +382,11 @@ parte F.)
 - **Encender o apagar** va sobre la versión que vio la pantalla (CV057) y con
   su `op_id`. Un módulo que no existe, o que el plan no trae, es CV140; uno que
   no se puede apagar, CV141. Si ya estaba así, no se escribe un tramo nuevo.
+- **Las rutas** son `GET /api/modulos`, para todo integrante, y
+  `POST /api/modulos/{codigo}`, para el dueño (`servidor/rutas-de-modulos.ts`).
+- **Al entrar a un negocio,** la aplicación puede sumar su propio paso
+  (`alEntrarAlNegocio`), en la misma transacción que lo abre, lo elige o acepta
+  la invitación. Identidad no sabe qué hace: lo conecta el servidor.
 - **`identidad.exigir_permiso` pasó a ser una puerta** para que tesorería la
   use sin leer las tablas de identidad. El cuerpo es el mismo y la aplicación
   sigue sin ejecutarla.

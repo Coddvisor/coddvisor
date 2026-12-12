@@ -18,10 +18,20 @@ import {
   secretoNuevo,
 } from "./segundo-paso.ts";
 
+/**
+ * Lo que la aplicación hace cuando una cuenta abre, elige o acepta entrar a un
+ * negocio: en la misma transacción y con el negocio ya abierto. Se repite cada
+ * vez que se elige, así que repetirlo no cambia nada. Nunca llama a un servicio
+ * de fuera: la transacción quedaría abierta esperándolo. Si falla, no queda nada.
+ */
+export type AlEntrarAlNegocio = (tx: Transaccion) => Promise<void>;
+
 export interface DependenciasDeIdentidad {
   readonly auth: Autenticacion;
   readonly base: BaseDeLaApp;
   readonly portero: Portero;
+  /** Si falta, entrar a un negocio no hace nada más. */
+  readonly alEntrarAlNegocio?: AlEntrarAlNegocio;
   /** El origen de la aplicación: el enlace de una invitación lleva a su pantalla. */
   readonly origen: string;
   /** El segundo paso del equipo de Coddvisor: la llave que cifra los secretos y el nombre que ve la app de códigos. */
@@ -190,6 +200,12 @@ export function rutasDeIdentidad(d: DependenciasDeIdentidad) {
     const s = await leer(headers);
     return s ? { ...s, cuenta: s.usuario } : null;
   };
+  /** Abre el negocio y corre lo de la aplicación. Falso si la cuenta no es integrante. */
+  const entrar = async (tx: Transaccion, cuenta: string, negocio: string): Promise<boolean> => {
+    if (!(await d.portero.abrirNegocio(tx, cuenta, negocio))) return false;
+    await d.alEntrarAlNegocio?.(tx);
+    return true;
+  };
   const anotarNegocioActivo = async (token: string, negocioActivo: string) => {
     const contexto = await d.auth.$context;
     await contexto.internalAdapter.updateSession(token, { negocioActivo });
@@ -236,7 +252,8 @@ export function rutasDeIdentidad(d: DependenciasDeIdentidad) {
             pedido.local.zonaHoraria,
           ],
         );
-        return fila ? { negocioId: fila.negocio } : { estado: 404 };
+        if (!fila || !(await entrar(tx, s.cuenta.id, fila.negocio))) return { estado: 404 };
+        return { negocioId: fila.negocio };
       })
       .catch((e: unknown): Resultado => {
         // CV037: el op_id es de un negocio donde la cuenta ya no es integrante
@@ -261,9 +278,7 @@ export function rutasDeIdentidad(d: DependenciasDeIdentidad) {
     const s = await sesion(c.req.raw.headers);
     if (!s) return c.json(cuerpoDeProblema(401, "identidad.errores.sin_sesion"), 401, PROBLEM_JSON);
     const { negocioId } = c.req.valid("json");
-    const puede = await d.base.enTransaccion((tx) =>
-      d.portero.abrirNegocio(tx, s.cuenta.id, negocioId),
-    );
+    const puede = await d.base.enTransaccion((tx) => entrar(tx, s.cuenta.id, negocioId));
     if (!puede)
       return c.json(cuerpoDeProblema(404, "identidad.errores.no_encontrado"), 404, PROBLEM_JSON);
     await anotarNegocioActivo(s.token, negocioId);
@@ -424,6 +439,7 @@ export function rutasDeIdentidad(d: DependenciasDeIdentidad) {
       origen: d.origen,
       sesion: leer,
       anotarNegocioActivo,
+      entrar,
     }),
   );
 

@@ -91,12 +91,33 @@ sube la versión.
 
 El plan del negocio lo pide a `configuracion.plan_vigente`: no lee sus tablas.
 
+## Las rutas
+
+En `modulos/tesoreria/servidor/rutas.ts`, con sus contratos en `contratos/`.
+Todas usan el negocio activo de la sesión. Cada cambio manda su `opId` y la
+`version` que vio el dueño, y responde la versión que quedó.
+
+| Ruta | Qué hace |
+|---|---|
+| `GET /api/tesoreria/medios` | Los medios y su versión. Todo integrante |
+| `POST /api/tesoreria/medios` | Agregar, con `nombre` y `destino` |
+| `POST /api/tesoreria/medios/{id}/nombre` y `/destino` | Renombrar y mover |
+| `POST /api/tesoreria/medios/{id}/prender`, `/apagar` y `/eliminar` | Lo que dicen |
+| `POST /api/tesoreria/medios/orden` | Ordenar, con todos los ids |
+
+La app del servidor las monta solo en la entrada del sistema de gestión
+(`gestion` en `aplicaciones/servidor/src/app.ts`). Con ella, abrir, elegir o
+aceptar entrar a un negocio le siembra sus módulos y sus medios en la misma
+transacción (`src/gestion.ts`). Talento no las monta ni siembra nada. La entrada
+nueva enciende `gestion` al montarse.
+
 ## Antes de publicar
 
 - **Sembrar el Perú otra vez.** Los medios de fábrica están en las semillas del
   país (`sembrarPeru`, en `paises/pe`). En una base real es un paso aparte, que
   corre un administrador (`../talento/propuestas/talento-ensayo-de-salida.md`).
-  Sin él, `sembrar_medios` responde CV125.
+  Sin él, `sembrar_medios` responde CV125 y no se puede abrir un negocio en el
+  sistema de gestión.
 - **Pendiente para ventas.** Un cobro hecho sin red con un medio que el dueño
   eliminó antes de que llegara recibe CV043. Qué se hace con esa venta lo
   decide el plan de ventas.

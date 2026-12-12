@@ -358,6 +358,9 @@ importers:
       '@coddvisor/identidad':
         specifier: workspace:*
         version: link:../../modulos/identidad
+      '@coddvisor/tesoreria':
+        specifier: workspace:*
+        version: link:../../modulos/tesoreria
       '@hono/node-server':
         specifier: 'catalog:'
         version: 2.1.11(hono@4.13.23)
@@ -576,6 +579,15 @@ importers:
       '@coddvisor/nucleo':
         specifier: workspace:*
         version: link:../../paquetes/nucleo
+      '@hono/zod-openapi':
+        specifier: 'catalog:'
+        version: 1.6.3(hono@4.13.23)(zod@4.6.7)
+      hono:
+        specifier: 'catalog:'
+        version: 4.13.23
+      zod:
+        specifier: 'catalog:'
+        version: 4.6.7
     devDependencies:
       '@coddvisor/base':
         specifier: workspace:*

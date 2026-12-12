@@ -39,16 +39,18 @@ export interface DependenciasDeIntegrantes {
   readonly sesion: (headers: Headers) => Promise<SesionDeIntegrantes | null>;
   /** Anota el negocio activo en la sesión, al aceptar una invitación. */
   readonly anotarNegocioActivo: (token: string, negocio: string) => Promise<void>;
+  /** Abre el negocio y corre lo que hace la aplicación al entrar. */
+  readonly entrar: (tx: Transaccion, cuenta: string, negocio: string) => Promise<boolean>;
   /** El origen de la aplicación: el enlace de la invitación va a su pantalla /invitacion. */
   readonly origen: string;
 }
 
-interface Fallo {
+export interface Fallo {
   readonly status: 400 | 401 | 403 | 404 | 409 | 410 | 422 | 503;
   readonly clave: string;
 }
-const NO_ENCONTRADO: Fallo = { status: 404, clave: "identidad.errores.no_encontrado" };
-const SIN_SESION: Fallo = { status: 401, clave: "identidad.errores.sin_sesion" };
+export const NO_ENCONTRADO: Fallo = { status: 404, clave: "identidad.errores.no_encontrado" };
+export const SIN_SESION: Fallo = { status: 401, clave: "identidad.errores.sin_sesion" };
 
 /** El fallo de un error de la base, o null si es del servidor (500). El mensaje de la base nunca sale. */
 export function falloDeIdentidad(e: unknown): Fallo | null {
@@ -480,10 +482,12 @@ export function rutasDeIntegrantes(d: DependenciasDeIntegrantes) {
 
   app.openapi(rutaAceptar, async (c) => {
     const { negocio, token } = delCodigo(c.req.valid("json").codigo);
-    const r = await enPersona(c.req.raw.headers, (tx) =>
-      tx.consultar("select identidad.aceptar_invitacion($1, $2)", [negocio, token]),
-    );
+    const r = await enPersona(c.req.raw.headers, async (tx, s) => {
+      await tx.consultar("select identidad.aceptar_invitacion($1, $2)", [negocio, token]);
+      return d.entrar(tx, s.cuenta, negocio);
+    });
     if ("fallo" in r) return fallar(r.fallo);
+    if (!r.ok) return fallar(NO_ENCONTRADO);
     if (r.s) await d.anotarNegocioActivo(r.s.token, negocio);
     return c.json({ negocioId: negocio }, 200);
   });

@@ -66,18 +66,18 @@ como pendiente, y la tarea que la cumple le quita la marca.
 
 ## Entrega 1, solicitud 3: el servidor
 
-- [ ] T11 Los pasos al abrir un negocio y al elegirlo por primera vez, en la
+- [x] T11 Los pasos al abrir un negocio y al elegirlo por primera vez, en la
   misma transacción, que siembran los medios y los módulos. Necesita: T9, T10.
   Cumple: RF-CAJ-01, RF-REG-03. Hecho cuando: un negocio nuevo nace con
   efectivo, Yape y Plin y tesorería encendida, si la siembra falla no queda
-  negocio, y las pruebas de abrir de Talento siguen pasando.
-- [ ] T12 Los contratos y las rutas de `/api/tesoreria/medios`, con sus textos.
+  negocio, y las pruebas de abrir de Talento siguen pasando. (hecha por DN, 2026-12-12)
+- [x] T12 Los contratos y las rutas de `/api/tesoreria/medios`, con sus textos.
   Necesita: T11. Cumple: RF-CAJ-01, RF-REG-01, RF-NEG-05, RNF-USA-01. Hecho
   cuando: pasan 200, 403 sin permiso, 404 en otro negocio, y 409 por versión,
-  por nombre repetido y por medio usado, cada uno con su texto.
-- [ ] T13 Los contratos y las rutas de `/api/modulos`, con sus textos. Necesita:
+  por nombre repetido y por medio usado, cada uno con su texto. (hecha por DN, 2026-12-12)
+- [x] T13 Los contratos y las rutas de `/api/modulos`, con sus textos. Necesita:
   T11. Cumple: RF-REG-03, RF-NEG-05. Hecho cuando: el dueño apaga y enciende
-  tesorería, los medios siguen iguales, y el encargado recibe 403.
+  tesorería, los medios siguen iguales, y el encargado recibe 403. (hecha por DN, 2026-12-12)
 - [ ] T14 Las carreras: dos dueños a la vez, la misma operación dos veces a la
   vez, y sembrar dos veces a la vez. Necesita: T12, T13. Cumple: RF-CAJ-01,
   RF-REG-03. Hecho cuando: nadie pisa a nadie y no hay medios repetidos.
