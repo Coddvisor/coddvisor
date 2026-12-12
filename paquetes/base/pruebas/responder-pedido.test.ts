@@ -369,6 +369,23 @@ describe("RF-NEG-12: la persona responde a un pedido de acceso", () => {
     });
   });
 
+  it("RF-NEG-12: responder toma el candado compartido del rol dado antes que la fila del pedido, el mismo orden del catálogo (sin interbloqueo)", async () => {
+    await conTransaccion(async () => {
+      const { persona, pedido } = await escena({ rol: "solo_cifras" });
+      await abrirPersona(persona.cuenta);
+      await responderYLeer(crypto.randomUUID(), pedido.id, true, persona.sesion);
+      await db.exec("reset role");
+      const n = (
+        await db.query<{ n: number }>(
+          `select count(*)::int as n from pg_locks
+            where locktype = 'advisory' and mode = 'ShareLock' and granted
+              and ((classid::bigint << 32) | objid::bigint) = pg_catalog.hashtextextended('identidad.equipo.rol|solo_cifras', 0)`,
+        )
+      ).rows[0]?.n;
+      assert.equal(n, 1, "responder no toma el candado compartido del rol dado");
+    });
+  });
+
   it("RF-NEG-12: es una puerta con su dueño (BD-14): la aplicación la ejecuta; el rol de libros y el público, no", async () => {
     const r = (
       await db.query<{ dueno: string; app: boolean; libros: boolean; publico: boolean }>(

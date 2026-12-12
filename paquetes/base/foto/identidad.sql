@@ -1650,7 +1650,7 @@ begin
   end if;
 
   -- El pedido tiene que ser de esta persona: para otra, no existe.
-  select p.sistema_destino into v_pedido from control.pedido_de_acceso p
+  select p.sistema_destino, p.rol_dado into v_pedido from control.pedido_de_acceso p
     where p.id = p_pedido and p.cuenta_id = v_cuenta;
   if not found then
     raise exception 'El pedido no existe para esta persona' using errcode = 'CV107';
@@ -1659,6 +1659,11 @@ begin
   perform pg_catalog.pg_advisory_xact_lock(pg_catalog.hashtext('control.equipo_coddvisor|' || v_cuenta::text));
   perform pg_catalog.pg_advisory_xact_lock(
     pg_catalog.hashtextextended('identidad.equipo.acceso|' || v_cuenta::text || '|' || v_pedido.sistema_destino, 0));
+  -- Luego el candado de aviso del rol dado, antes que la fila del pedido: el disparador del catálogo toma el
+  -- exclusivo del rol y después actualiza esos pedidos, así que el orden es el mismo y no se interbloquean.
+  if v_pedido.rol_dado is not null then
+    perform pg_catalog.pg_advisory_xact_lock_shared(pg_catalog.hashtextextended('identidad.equipo.rol|' || v_pedido.rol_dado, 0));
+  end if;
   select p.sistema_origen, p.sistema_destino, p.situacion, p.vence_en, p.rol_dado into v_pedido
     from control.pedido_de_acceso p where p.id = p_pedido and p.cuenta_id = v_cuenta for update;
   if v_pedido.situacion <> 'pendiente_persona' then
@@ -1692,8 +1697,7 @@ begin
       end if;
       perform identidad.anotar_mi_segundo_paso(p_secreto_cifrado);
     end if;
-    -- El rol que eligió el destino tiene que regir todavía, con el catálogo quieto mientras se escribe.
-    perform pg_catalog.pg_advisory_xact_lock_shared(pg_catalog.hashtextextended('identidad.equipo.rol|' || v_pedido.rol_dado, 0));
+    -- El rol que eligió el destino tiene que regir todavía (su candado de aviso ya se tomó arriba).
     select r.estado, r.sistema, r.ofrecible_por_pedido, r.vigente_desde, r.vigente_hasta,
            exists (select 1 from control.parte_del_rol_del_equipo t
                    where t.rol_codigo = r.codigo and t.estado = 'activo'
