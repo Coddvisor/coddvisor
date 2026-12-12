@@ -797,7 +797,7 @@
               <label class="casilla"><input type="radio" name="iv-modo" value="llamada" checked> Por llamada o videollamada a su celular</label>
               ${enLocal ? `<label class="casilla"><input type="radio" name="iv-modo" value="local"> En el local: ${esc(s.nombre)}, ${esc(s.distrito)}</label>` : ''}</div>
             <p class="ayuda">Conviene conocerse primero por llamada o videollamada, antes de que la persona vaya a su local.</p>
-            ${enLocal ? '' : '<p class="ayuda">Para invitar a su local en la primera entrevista, Coddvisor revisa antes su dirección. Mientras tanto, es por llamada.</p>'}
+            ${enLocal ? '' : '<p class="ayuda">Para invitar a su local en la primera entrevista, Coddvisor debe revisar antes su dirección. Mientras tanto, es por llamada.</p>'}
             <p class="ayuda">La persona ve cómo será antes de aceptar. La dirección exacta y su celular se ven recién cuando acepta.</p></div>`; })()}
           <div class="campo"><label for="iv-msg">Mensaje</label><textarea class="entrada" id="iv-msg" rows="3">${esc(D.plantillas[0].m.replace('{nombre}', nom))}</textarea></div>`,
         pie: `<button class="btn btn-3" data-accion="cerrar">Cancelar</button><button class="btn btn-1" data-accion="invitar-si" data-id="${p.id}">Enviar invitación</button>`,
