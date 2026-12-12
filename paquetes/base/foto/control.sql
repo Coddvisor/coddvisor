@@ -794,7 +794,9 @@ create table control.sesion (
   estado text not null default 'activo'::text,  -- activo: se muestra y cuenta en los reportes. inactivo: se muestra y no cuenta. eliminado: no se muestra. La fila nunca se borra.
   creado_por uuid,  -- Quién la creó, si actuó una cuenta abierta por el portero. Vacío cuando escribe Better Auth. Lo pone la base.
   actualizado_por uuid,  -- Quién la cambió por última vez, si actuó una cuenta abierta por el portero. Lo pone la base.
-  version integer not null default 1  -- Sube en cada cambio. La pone la base.
+  version integer not null default 1,  -- Sube en cada cambio. La pone la base.
+  sistema_codigo text not null default 'talento'::text,  -- El sistema de la sesión: talento (la de antes de esta columna y la que no lo dice) o sistema. Cada aplicación ve solo las suyas, y ninguna cambia de sistema (CV143). Una del sistema nace solo para quien trabaja en un negocio que lo tiene (CV142).
+  ultimo_uso_en timestamp with time zone  -- Cuándo la persona la usó por última vez, según lo que hizo y no lo que la pantalla actualizó sola. En una del sistema, nace con la sesión y lo cambian solo las puertas de identidad; Better Auth no puede. Vacío en Talento.
 );
 -- regla sesion_actualizado_por_fkey: FOREIGN KEY (actualizado_por) REFERENCES control.cuenta(id) ON DELETE RESTRICT
 -- regla sesion_creado_por_fkey: FOREIGN KEY (creado_por) REFERENCES control.cuenta(id) ON DELETE RESTRICT
@@ -803,6 +805,7 @@ create table control.sesion (
 -- regla sesion_negocio_activo_fkey: FOREIGN KEY (negocio_activo) REFERENCES nucleo.tenant(id) ON DELETE RESTRICT
 -- regla sesion_pkey: PRIMARY KEY (id)
 -- regla sesion_sin_ip: CHECK ((direccion_ip IS NULL))
+-- regla sesion_sistema_fkey: FOREIGN KEY (sistema_codigo) REFERENCES control.sistema_del_equipo(codigo) ON DELETE RESTRICT
 -- regla sesion_token_es_resumen: CHECK ((token_resumido ~ '^[0-9a-f]{64}$'::text))
 -- regla sesion_token_resumido_key: UNIQUE (token_resumido)
 CREATE INDEX sesion_de_la_cuenta ON control.sesion USING btree (cuenta_id, actualizado_en);
@@ -810,10 +813,17 @@ CREATE UNIQUE INDEX sesion_pkey ON control.sesion USING btree (id);
 CREATE UNIQUE INDEX sesion_token_resumido_key ON control.sesion USING btree (token_resumido);
 CREATE INDEX sesion_vigente ON control.sesion USING btree (cuenta_id, vence_en) WHERE (estado <> 'eliminado'::text);
 CREATE TRIGGER sello BEFORE INSERT OR UPDATE ON control.sesion FOR EACH ROW EXECUTE FUNCTION nucleo.sellar_fila_de_control();
+CREATE TRIGGER sesion_del_sistema BEFORE INSERT OR UPDATE OF sistema_codigo ON control.sesion FOR EACH ROW EXECUTE FUNCTION identidad.revisar_sesion_del_sistema();
 CREATE TRIGGER sin_borrar BEFORE DELETE ON control.sesion FOR EACH ROW EXECUTE FUNCTION nucleo.rechazar_borrado();
 CREATE TRIGGER sin_vaciar BEFORE TRUNCATE ON control.sesion FOR EACH STATEMENT EXECUTE FUNCTION nucleo.rechazar_borrado();
--- permisos de coddvisor_autenticacion: INSERT, SELECT, UPDATE
+-- permisos de coddvisor_autenticacion: INSERT, SELECT
 -- permisos de coddvisor_puertas_identidad: UPDATE
+-- permisos de coddvisor_autenticacion sobre actualizado_en: UPDATE
+-- permisos de coddvisor_autenticacion sobre agente: UPDATE
+-- permisos de coddvisor_autenticacion sobre direccion_ip: UPDATE
+-- permisos de coddvisor_autenticacion sobre estado: UPDATE
+-- permisos de coddvisor_autenticacion sobre negocio_activo: UPDATE
+-- permisos de coddvisor_autenticacion sobre vence_en: UPDATE
 -- permisos de coddvisor_puertas_identidad sobre actualizado_en: SELECT
 -- permisos de coddvisor_puertas_identidad sobre agente: SELECT
 -- permisos de coddvisor_puertas_identidad sobre creado_en: SELECT

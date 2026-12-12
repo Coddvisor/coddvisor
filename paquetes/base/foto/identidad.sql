@@ -1914,6 +1914,37 @@ end
 $function$
 ;
 
+-- Frena (CV142) una sesión de un sistema que pide acceso, para quien no trabaja en un negocio que lo tiene, y (CV143) una que cambia de sistema. A la del sistema le pone su primer uso al nacer. Una de Talento nace como siempre, también para quien no tiene negocio.
+-- dueño: coddvisor_puertas_identidad; la ejecutan: solo su dueño
+CREATE OR REPLACE FUNCTION identidad.revisar_sesion_del_sistema()
+ RETURNS trigger
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+begin
+  if tg_op = 'UPDATE' then
+    if new.sistema_codigo is distinct from old.sistema_codigo then
+      raise exception 'Una sesión no cambia de sistema' using errcode = 'CV143';
+    end if;
+    return new;
+  end if;
+  -- Un sistema que no pide acceso (Talento) abre sesión a toda cuenta, también
+  -- a quien no trabaja en ningún negocio, como siempre. Uno que no está en el
+  -- catálogo lo pide: falla cerrado.
+  if not coalesce((select s.requiere_acceso from control.sistema_del_equipo s
+                    where s.codigo = new.sistema_codigo and s.estado = 'activo'), true) then
+    return new;
+  end if;
+  if not identidad.trabaja_con_el_sistema(new.cuenta_id, new.sistema_codigo) then
+    raise exception 'Esa cuenta no trabaja en ningún negocio con el sistema %', new.sistema_codigo using errcode = 'CV142';
+  end if;
+  new.ultimo_uso_en := pg_catalog.now();
+  return new;
+end
+$function$
+;
+
 -- Que quien actúa pueda tocar esa membresía: nunca la propia (CV092) ni la del principal (CV089); la de otro dueño, solo el principal (CV089); y con identidad.administrar en el lugar de cada rol que tiene (CV044 en todo el negocio, CV043 en otro local).
 -- dueño: migrador; la ejecutan: coddvisor_puertas_identidad
 CREATE OR REPLACE FUNCTION identidad.revisar_sobre(p_actor uuid, p_membresia identidad.membresia)
@@ -2089,6 +2120,25 @@ CREATE OR REPLACE FUNCTION identidad.token_de_invitacion(p_tenant uuid, p_op_id 
  STABLE
  SET search_path TO ''
 AS $function$ select nucleo.firma_del_contexto('identidad.invitacion|' || p_tenant::text || '|' || p_op_id::text) $function$
+;
+
+-- Si la cuenta, activa, tiene hoy una membresía activa en algún negocio que tiene ese sistema. Para un sistema que no pide acceso basta con una membresía activa.
+-- dueño: coddvisor_puertas_identidad; la ejecutan: solo su dueño
+CREATE OR REPLACE FUNCTION identidad.trabaja_con_el_sistema(p_cuenta uuid, p_sistema text)
+ RETURNS boolean
+ LANGUAGE sql
+ STABLE SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+    -- Lee el índice de membresías del plano de control: así no abre cada
+    -- negocio de la persona.
+    select exists (select 1 from control.cuenta c
+                    where c.id = p_cuenta and c.estado = 'activo' and c.situacion = 'activa')
+       and exists (select 1 from control.membresia_de_cuenta m
+                    where m.cuenta_id = p_cuenta and m.estado = 'activo'
+                      and m.situacion_de_la_membresia = 'activa' and m.estado_de_la_membresia = 'activo'
+                      and identidad.negocio_con_el_sistema(m.negocio_id, p_sistema))
+  $function$
 ;
 
 -- El primer candado de toda puerta que suma, quita o cambia integrantes de un negocio: invitar, aceptar, cancelar, cambiar el rol y la situación van en fila.

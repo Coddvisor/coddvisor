@@ -17,9 +17,16 @@
 --     puede olvidarse de preguntarlo.
 --   * portero.sistema_de_la_llave: el servidor pregunta al arrancar de qué
 --     sistema es su llave; si no es la suya, no arranca.
+--   * control.sesion.sistema_codigo y ultimo_uso_en (T3): una sesión es de un
+--     solo sistema, y las que ya existían son de Talento. Una del sistema nace
+--     solo para quien trabaja en un negocio que lo tiene. Better Auth no cambia
+--     ni el sistema ni el último uso.
 --
--- Errores propios: ninguno nuevo. Una llave que no es del servidor sigue
--- siendo CV035; quien no puede abrir recibe falso, como antes.
+-- Errores propios nuevos:
+--   CV142  una sesión del sistema para quien no trabaja en ningún negocio con él
+--   CV143  una sesión que cambia de sistema
+-- Una llave que no es del servidor sigue siendo CV035; quien no puede abrir
+-- recibe falso, como antes.
 -- Corre en una sola transacción, la del aplicador: aquí no hay begin ni commit.
 set local lock_timeout = '1s';
 set local statement_timeout = '30s';
@@ -197,3 +204,70 @@ grant select (negocio_id, sistema_codigo, vigente_desde, vigente_hasta, estado)
 grant execute on function identidad.negocio_con_el_sistema(uuid, text) to coddvisor_puertas_nucleo;
 select nucleo.preparar_puerta('identidad.negocio_con_el_sistema(uuid, text)');
 select nucleo.preparar_puerta('portero.sistema_de_la_llave(text)');
+
+-- ---------------------------------------------------------------------------
+-- Una sesión es de un solo sistema (T3). Las que ya existían son de Talento.
+-- ---------------------------------------------------------------------------
+alter table control.sesion add column sistema_codigo text not null default 'talento';
+alter table control.sesion add column ultimo_uso_en timestamptz;
+alter table control.sesion
+  add constraint sesion_sistema_fkey foreign key (sistema_codigo) references control.sistema_del_equipo (codigo) on delete restrict
+  not valid;
+alter table control.sesion validate constraint sesion_sistema_fkey;
+comment on column control.sesion.sistema_codigo is 'El sistema de la sesión: talento (la de antes de esta columna y la que no lo dice) o sistema. Cada aplicación ve solo las suyas, y ninguna cambia de sistema (CV143). Una del sistema nace solo para quien trabaja en un negocio que lo tiene (CV142).';
+comment on column control.sesion.ultimo_uso_en is 'Cuándo la persona la usó por última vez, según lo que hizo y no lo que la pantalla actualizó sola. En una del sistema, nace con la sesión y lo cambian solo las puertas de identidad; Better Auth no puede. Vacío en Talento.';
+
+-- Better Auth no cambia el sistema ni el último uso: solo las columnas que usa.
+revoke update on control.sesion from coddvisor_autenticacion;
+grant update (vence_en, actualizado_en, estado, negocio_activo, agente, direccion_ip)
+  on control.sesion to coddvisor_autenticacion;
+
+create function identidad.trabaja_con_el_sistema(p_cuenta uuid, p_sistema text) returns boolean
+  language sql stable
+  security definer
+  set search_path = ''
+  as $$
+    -- Lee el índice de membresías del plano de control: así no abre cada
+    -- negocio de la persona.
+    select exists (select 1 from control.cuenta c
+                    where c.id = p_cuenta and c.estado = 'activo' and c.situacion = 'activa')
+       and exists (select 1 from control.membresia_de_cuenta m
+                    where m.cuenta_id = p_cuenta and m.estado = 'activo'
+                      and m.situacion_de_la_membresia = 'activa' and m.estado_de_la_membresia = 'activo'
+                      and identidad.negocio_con_el_sistema(m.negocio_id, p_sistema))
+  $$;
+comment on function identidad.trabaja_con_el_sistema(uuid, text) is 'Si la cuenta, activa, tiene hoy una membresía activa en algún negocio que tiene ese sistema. Para un sistema que no pide acceso basta con una membresía activa.';
+
+create function identidad.revisar_sesion_del_sistema() returns trigger
+  language plpgsql
+  security definer
+  set search_path = ''
+  as $$
+begin
+  if tg_op = 'UPDATE' then
+    if new.sistema_codigo is distinct from old.sistema_codigo then
+      raise exception 'Una sesión no cambia de sistema' using errcode = 'CV143';
+    end if;
+    return new;
+  end if;
+  -- Un sistema que no pide acceso (Talento) abre sesión a toda cuenta, también
+  -- a quien no trabaja en ningún negocio, como siempre. Uno que no está en el
+  -- catálogo lo pide: falla cerrado.
+  if not coalesce((select s.requiere_acceso from control.sistema_del_equipo s
+                    where s.codigo = new.sistema_codigo and s.estado = 'activo'), true) then
+    return new;
+  end if;
+  if not identidad.trabaja_con_el_sistema(new.cuenta_id, new.sistema_codigo) then
+    raise exception 'Esa cuenta no trabaja en ningún negocio con el sistema %', new.sistema_codigo using errcode = 'CV142';
+  end if;
+  new.ultimo_uso_en := pg_catalog.now();
+  return new;
+end
+$$;
+comment on function identidad.revisar_sesion_del_sistema() is 'Frena (CV142) una sesión de un sistema que pide acceso, para quien no trabaja en un negocio que lo tiene, y (CV143) una que cambia de sistema. A la del sistema le pone su primer uso al nacer. Una de Talento nace como siempre, también para quien no tiene negocio.';
+create trigger sesion_del_sistema before insert or update of sistema_codigo on control.sesion
+  for each row execute function identidad.revisar_sesion_del_sistema();
+alter table control.sesion enable always trigger sesion_del_sistema;
+
+select nucleo.preparar_puerta('identidad.trabaja_con_el_sistema(uuid, text)');
+select nucleo.preparar_puerta('identidad.revisar_sesion_del_sistema()');

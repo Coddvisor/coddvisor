@@ -50,6 +50,11 @@ export const sesion = control.table("sesion", {
   negocioActivo: uuid("negocio_activo"),
   direccionIp: text("direccion_ip"),
   agente: text("agente"),
+  // De qué sistema es la sesión: cada aplicación ve solo las suyas (servidor/adaptador.ts).
+  // Lo pone siempre el adaptador; la base tiene el suyo para las de antes.
+  sistemaCodigo: text("sistema_codigo").notNull(),
+  // Lo escriben solo las puertas de identidad; Better Auth no puede.
+  ultimoUsoEn: timestamp("ultimo_uso_en", { withTimezone: true }),
   estado,
   ...cuandoCambia,
 });
