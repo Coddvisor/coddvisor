@@ -24,7 +24,7 @@ catálogo con su clave en la tarea que los muestra.
 
 Al unirse, publica el prototipo en talento.coddvisor.com.
 
-- [ ] T1 La prueba `sistema/herramientas/maqueta-y-requerimientos.test.mjs`,
+- [x] T1 La prueba `sistema/herramientas/maqueta-y-requerimientos.test.mjs`,
   con los seis puntos de la sección 5 en la maqueta y en el prototipo: la
   tarjeta pública sin el negocio; Postulantes sin ficha abierta y con el
   aviso de la lectura; sin «Ordenar por» ni «N de M requisitos»; «Coddvisor
@@ -33,36 +33,36 @@ Al unirse, publica el prototipo en talento.coddvisor.com.
   RF-TAL-07, RF-TAL-09, RF-TAL-10, RF-TAL-12, RF-TAL-19, RF-TAL-21. Hecho
   cuando: `npm run verificar` la corre, sus casos fallan como falla esperada
   donde hoy hay contradicción, y la solicitud anota qué puntos tiene el
-  prototipo.
-- [ ] T2 En la misma prueba, las reglas de las bases sobre la maqueta: lo
+  prototipo. (hecha por FA, 2026-12-11)
+- [x] T2 En la misma prueba, las reglas de las bases sobre la maqueta: lo
   que se toca mide 48 px, nada lleva sombra en reposo, un enlace va
   subrayado, las letras, los pesos, los radios y los movimientos son los
   comunes, y en el celular hay una sola pestaña marcada. Necesita: T1.
   Cumple: EX-08, EX-17, EX-18, EX-26. Hecho cuando: cada falta sale con su
-  pantalla, como falla esperada.
-- [ ] T3 La maqueta: la tarjeta de la lista pública no dice el negocio, y el
+  pantalla, como falla esperada. (hecha por FA, 2026-12-11)
+- [x] T3 La maqueta: la tarjeta de la lista pública no dice el negocio, y el
   aviso sí, con su insignia. Necesita: T1. Cumple: RF-TAL-07. Hecho cuando:
-  el caso de RF-TAL-07 pasa en la maqueta sin la marca.
-- [ ] T4 La maqueta: Postulantes no abre ninguna ficha sola, dice antes que
+  el caso de RF-TAL-07 pasa en la maqueta sin la marca. (hecha por FA, 2026-12-11)
+- [x] T4 La maqueta: Postulantes no abre ninguna ficha sola, dice antes que
   abrir una gasta una lectura, y no tiene «Ordenar por» ni el conteo de
   requisitos. Necesita: T1. Cumple: RF-TAL-10, RF-TAL-21. Hecho cuando: sus
-  dos casos pasan en la maqueta sin la marca.
-- [ ] T5 La maqueta: responder y retirar no ofrecen «Deshacer», la firma
+  dos casos pasan en la maqueta sin la marca. (hecha por FA, 2026-12-11)
+- [x] T5 La maqueta: responder y retirar no ofrecen «Deshacer», la firma
   dice «Coddvisor Talento» también en el celular, y la línea privada va en
   la cabecera. Necesita: T1. Cumple: RF-TAL-09, RF-TAL-12, RF-TAL-19. Hecho
-  cuando: sus casos pasan en la maqueta sin la marca.
-- [ ] T6 La maqueta cumple las bases de T2, y en el celular la última
+  cuando: sus casos pasan en la maqueta sin la marca. (hecha por FA, 2026-12-11)
+- [x] T6 La maqueta cumple las bases de T2, y en el celular la última
   pestaña es la cuenta. Necesita: T2. Cumple: EX-08, EX-17, EX-18, EX-26.
   Hecho cuando: los casos de T2 pasan sin la marca, y `comparar-talento.mjs`
-  sigue abriendo cada par.
-- [ ] T7 El prototipo corrige los puntos que T1 encontró en él. Necesita:
+  sigue abriendo cada par. (hecha por FA, 2026-12-11)
+- [x] T7 El prototipo corrige los puntos que T1 encontró en él. Necesita:
   T3, T4, T5. Cumple: RF-TAL-07, RF-TAL-09, RF-TAL-10, RF-TAL-12, RF-TAL-19,
   RF-TAL-21. Hecho cuando: la prueba pasa sin ninguna marca, y
-  `pantallas-de-talento.test.mjs` sigue pasando.
-- [ ] T8 Las notas de la maqueta y `prototipos/talento/rediseno-que-falta.md`
+  `pantallas-de-talento.test.mjs` sigue pasando. (hecha por FA, 2026-12-11)
+- [x] T8 Las notas de la maqueta y `prototipos/talento/rediseno-que-falta.md`
   dicen lo decidido, y la solicitud lleva las capturas de antes y después.
   Necesita: T6, T7. Cumple: RF-TAL-19, EX-08. Hecho cuando: `npm run
-  verificar` y `pnpm verificar` pasan.
+  verificar` y `pnpm verificar` pasan. (hecha por FA, 2026-12-11)
 
 ## Solicitud 2: los cimientos
 

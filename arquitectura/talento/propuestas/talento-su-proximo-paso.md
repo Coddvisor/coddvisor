@@ -192,7 +192,7 @@ datos, en un catálogo por país; el glosario da los valores de fábrica.
 |---|---|
 | «empleado» | Nunca. Para la gente del negocio, «integrante» de fábrica; el negocio puede elegir «colaborador» o «su gente» |
 | «empleo» | «Avisos nuevos para usted», «su primer trabajo» |
-| «vacante» | «Sea parte de {negocio}» y «Buscan {n} personas para el equipo». Al dueño: «¿Cuántas personas necesita?» y «{puesto}: contrató a {k} de {n}. Le faltan {m}.» |
+| «vacante» | «Buscan {n} personas para el equipo». Al dueño: «¿Cuántas personas necesita?» y «{puesto}: contrató a {k} de {n}. Le faltan {m}.» |
 | «Postular gratis» | «Postular no le cuesta nada»: «gratis» es la palabra de los avisos falsos que cobran. Al dueño sí: «Conocer a quienes postulan es gratis» |
 | «oportunidad» como nombre general | Solo «oportunidad de crecer», con un ascenso comprobado en la planilla |
 | «Ganar más», «beneficios» sueltos | «Un mejor sueldo»; «Además del sueldo: …» con la lista al lado |

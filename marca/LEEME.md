@@ -40,6 +40,9 @@ Cuatro reglas de uso:
 4. Un producto de Coddvisor, como Talento, firma con el logotipo entero, una línea fina y su
    nombre en Space Grotesk, en el color del texto: nunca en ámbar, nunca dibujado con el trazo
    de «coddvisor» y nunca dentro de una píldora. Donde el logotipo y el nombre no entran sin
-   achicarlo bajo su tamaño mínimo, como en la cabecera de un celular, van el gato y el nombre, y
-   el pie de la página dice que el producto es parte de Coddvisor. Las medidas están en la guía,
-   «La firma de un producto». (Decidido por la fundadora el 7-dic-2026.)
+   achicarlo bajo su tamaño mínimo, como en la cabecera de un celular, van el gato y el nombre
+   entero en texto, «Coddvisor Talento», y el pie de la página dice que el producto es parte de
+   Coddvisor. Ahí el nombre es texto, no el logo: la regla 2 sigue igual. Las medidas están en la
+   guía, «La firma de un producto». (Decidido por la fundadora el 7-dic-2026. Cambio del
+   10-dic-2026: antes, en el celular decía solo «Talento»; cada página dice el nombre completo,
+   RF-TAL-19.)

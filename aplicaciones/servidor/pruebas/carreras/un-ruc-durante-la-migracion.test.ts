@@ -22,7 +22,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { entornoDePrueba } from "../apoyo.ts";
 import { type BaseDeSupabase, baseDeSupabase } from "./supabase.ts";
 
-const R10 = "20261220100000_un_ruc_un_negocio.sql";
+const R10 = "20261221100000_un_ruc_un_negocio.sql";
 const entorno = entornoDePrueba();
 const LLAVE = entorno.PORTERO_LLAVE;
 let b: BaseDeSupabase;

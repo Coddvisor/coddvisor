@@ -12,6 +12,10 @@
 # que una solicitud usa solo si tiene menos de un día.
 # Así, una solicitud que solo cambia documentos no paga las pruebas de la base,
 # y una que cambia Talento paga solo las de Talento.
+# Una solicitud de solo documentos no espera esa memoria: recién unido un cambio
+# de código, la de main tarda unos diez minutos en estar lista, y la solicitud
+# 378 (11-dic-2026, solo documentos) repitió todo por abrirse antes. Va por el
+# camino corto (el paso «documentos»).
 name: Cimientos del monorepo
 
 on:
@@ -75,6 +79,41 @@ jobs:
       - run: |
           echo "VERSION_DE_NODE=$(node --version)" >> "$GITHUB_ENV"
           echo "CANDADO_DE_MAIN=$(git rev-parse origin/main:paquetes/base/migraciones.candado.json)" >> "$GITHUB_ENV"
+      # El camino corto: si la solicitud solo cambia documentos, corre lo que los
+      # lee (pnpm verificar:documentos) y toma los resultados de las demás pruebas
+      # de la última corrida buena de main de las últimas 24 horas. Esos resultados
+      # solo llenan el informe por ola, y pueden ser de un código algo anterior al
+      # de main: la memoria de abajo pide el mismo código, esto no. Es a propósito:
+      # los documentos no cambian cómo funciona el código, y la corrida de main
+      # comprueba todo al unir. Solo hacia main: una solicitud apilada sobre otra
+      # rama trae también el código de esa rama. Este paso nunca frena: si algo no
+      # termina bien o tarda de más, los pasos que siguen revisan todo.
+      - id: documentos
+        if: github.event_name == 'pull_request' && github.base_ref == 'main'
+        timeout-minutes: 3
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          node herramientas/solo-documentos.mjs revisar || exit 0
+          corridas="$RUNNER_TEMP/corridas-buenas-de-main.txt"
+          gh run list --repo "$GITHUB_REPOSITORY" --workflow cimientos.yml --branch main \
+            --event push --status success --limit 20 --json databaseId,headSha,createdAt \
+            --jq '.[] | select((.createdAt | fromdateiso8601) > (now - 86400)) | "\(.databaseId) \(.headSha)"' \
+            > "$corridas" || : > "$corridas"
+          while read -r corrida commit; do
+            if git merge-base --is-ancestor "$commit" origin/main &&
+              gh run download "$corrida" --repo "$GITHUB_REPOSITORY" --name resultados-de-pruebas --dir .turbo/resultados-de-main; then
+              echo "Resultados de la corrida $corrida de main (commit $commit)."
+              if pnpm verificar:documentos; then
+                echo "listo=si" >> "$GITHUB_OUTPUT"
+              else
+                echo "El camino corto no terminó bien: se revisa todo."
+              fi
+              exit 0
+            fi
+          done < "$corridas"
+          echo "No hay resultados de main de las últimas 24 horas: se revisa todo."
       # La memoria de Turbo de la corrida de main más nueva de las últimas 24
       # horas. Viaja como artefacto de esa corrida: una solicitud la baja, pero
       # no la puede escribir (en el caché compartido de GitHub, una solicitud sí
@@ -83,7 +122,7 @@ jobs:
       # main: no una solicitud que sale de main, ni una etiqueta que se llame
       # main, ni una corrida lanzada a mano. Si una no tiene memoria, se prueba
       # la siguiente; sin ninguna, todo corre de nuevo.
-      - if: github.event_name != 'push'
+      - if: github.event_name != 'push' && steps.documentos.outputs.listo != 'si'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
@@ -112,6 +151,7 @@ jobs:
       # lo que pide Ubuntu (8 min 34 s el 8-dic-2026) solo frena a las
       # solicitudes que tocan Talento.
       - id: navegador
+        if: steps.documentos.outputs.listo != 'si'
         run: |
           if [ "$GITHUB_EVENT_NAME" != push ] &&
             pnpm exec turbo run e2e --dry=json |
@@ -126,7 +166,7 @@ jobs:
       - if: steps.navegador.outputs.falta == 'si'
         timeout-minutes: 5
         run: pnpm --dir aplicaciones/talento exec playwright install --with-deps chromium
-      - if: github.event_name != 'push'
+      - if: github.event_name != 'push' && steps.documentos.outputs.listo != 'si'
         run: pnpm verificar
       # En main, todo de nuevo (TURBO_FORCE): lo que la memoria no ve (la fecha
       # de hoy, otra versión de PostgreSQL en Docker) se comprueba en cada unión,
@@ -152,3 +192,20 @@ jobs:
           retention-days: 2
           overwrite: true
           compression-level: 0
+      # Los resultados de las pruebas de cada paquete, para el camino corto de una
+      # solicitud de solo documentos. Solo los de una corrida buena. Una línea por
+      # grupo de pnpm-workspace.yaml. Si no hay nada que subir, main no falla: esa
+      # solicitud revisa todo.
+      - if: success() && github.event_name == 'push'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: resultados-de-pruebas
+          path: |
+            aplicaciones/*/.resultados/*.json
+            paquetes/*/.resultados/*.json
+            paquetes/paises/*/.resultados/*.json
+            modulos/*/.resultados/*.json
+          include-hidden-files: true
+          if-no-files-found: warn
+          retention-days: 2
+          overwrite: true

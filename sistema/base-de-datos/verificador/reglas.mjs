@@ -759,8 +759,11 @@ export const reglas = [
         ) as falta(funcion, bits, detalle)
         where t.clase = 'libro'
           and not exists (
+            -- Encendido de verdad: «O» (siempre, salvo en réplica) o «A»
+            -- (siempre). «D» está apagado y «R» solo corre en réplica: para la
+            -- base es lo mismo que apagado (revisión del 11-dic-2026).
             select 1 from pg_trigger g
-            where g.tgrelid = t.oid and not g.tgisinternal and g.tgenabled <> 'D'
+            where g.tgrelid = t.oid and not g.tgisinternal and g.tgenabled in ('O', 'A')
               and g.tgfoid = falta.funcion and (g.tgtype & falta.bits) = falta.bits
               and ((falta.bits & 1) = 1) = ((g.tgtype & 1) = 1))
         order by 1`);

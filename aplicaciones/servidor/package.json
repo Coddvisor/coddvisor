@@ -21,6 +21,7 @@
   "dependencies": {
     "@coddvisor/empleo": "workspace:*",
     "@coddvisor/identidad": "workspace:*",
+    "@coddvisor/tesoreria": "workspace:*",
     "@hono/node-server": "catalog:",
     "@hono/zod-openapi": "catalog:",
     "drizzle-orm": "catalog:",
