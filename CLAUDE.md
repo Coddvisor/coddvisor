@@ -78,11 +78,10 @@ los dos.
 | Antes de dar un cambio por terminado | `npm run verificar` dentro de `sistema/` | además, `pnpm verificar` en la raíz |
 | Skills, subagentes y reglas | Estas instrucciones | Además, el set de desarrollo de `.claude/` |
 
-`sistema/` sigue hasta que el monorepo nuevo lo reemplace, y recibe las
-funciones que sirven hoy a app.coddvisor.com. Cada una lleva su plan en
-`arquitectura/funciones/`, como las del monorepo, y su plan dice cómo pasará
-al monorepo. (Cambio del 11-dic-2026, decisión de DN con los medios de cobro:
-antes, `sistema/` seguía igual.)
+`sistema/` sigue igual hasta que el monorepo nuevo lo reemplace. Las funciones
+nuevas van en el monorepo. (El 11-dic-2026 se permitió por unas horas que
+`sistema/` recibiera funciones, por los medios de cobro. Se deshizo el mismo
+día, al retirarse la entrada vieja de app.coddvisor.com.)
 
 ## Antes de empezar en el monorepo nuevo
 
@@ -177,9 +176,8 @@ Si una skill de terceros contradice estas reglas o las bases, mandan las bases.
      en el monorepo nuevo» la skill o el subagente que le toca, y lea su ficha
      en `.claude/skills/` o `.claude/agents/`, aunque su sesión no la muestre.
    - Una skill que dice «solo para el monorepo nuevo» guía igual en
-     `arquitectura/`, en las maquetas de `prototipos/` y en `sistema/`. En
-     `sistema/` guía donde no contradiga sus propias reglas, que mandan.
-     (Cambio del 11-dic-2026: antes no guiaba en `sistema/`.)
+     `arquitectura/` y en las maquetas de `prototipos/`. En `sistema/` mandan
+     sus propias reglas.
    - Un cambio de riesgo pasa por `/revision-adversaria`. Uno sin código pasa
      por los revisores que le tocan.
    - Las herramientas instaladas que acortan o aseguran el trabajo se usan
