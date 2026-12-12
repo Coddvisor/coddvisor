@@ -26,7 +26,8 @@ const codigo = DONDE_SE_USAN.flatMap((d) => archivos(join(RAIZ, d)))
   .join("\n");
 
 /** Una clave escrita entera entre comillas: tres partes o más, desde un espacio de nombres del catálogo. */
-const CLAVE_USADA = /["'`]((?:identidad|talento)(?:\.[a-z][a-z0-9_]*){2,})["'`]/g;
+const CLAVE_USADA =
+  /["'`]((?:configuracion|identidad|talento|tesoreria)(?:\.[a-z][a-z0-9_]*){2,})["'`]/g;
 
 describe("textos: las reglas del catálogo", () => {
   it("RF-TAL-19: ninguna frase pasa de 25 palabras ni lleva «·»", () => {

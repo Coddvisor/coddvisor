@@ -358,6 +358,9 @@ importers:
       '@coddvisor/identidad':
         specifier: workspace:*
         version: link:../../modulos/identidad
+      '@coddvisor/tesoreria':
+        specifier: workspace:*
+        version: link:../../modulos/tesoreria
       '@hono/node-server':
         specifier: 'catalog:'
         version: 2.1.11(hono@4.13.23)
@@ -564,6 +567,37 @@ importers:
       jose:
         specifier: 'catalog:'
         version: 6.2.18
+      typescript:
+        specifier: 'catalog:'
+        version: 7.0.2
+      vitest:
+        specifier: 'catalog:'
+        version: 5.1.2(@opentelemetry/api@1.10.0)(@types/node@26.6.11)(vite@8.4.0(@types/node@26.6.11)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.1))
+
+  modulos/tesoreria:
+    dependencies:
+      '@coddvisor/nucleo':
+        specifier: workspace:*
+        version: link:../../paquetes/nucleo
+      '@hono/zod-openapi':
+        specifier: 'catalog:'
+        version: 1.6.3(hono@4.13.23)(zod@4.6.7)
+      hono:
+        specifier: 'catalog:'
+        version: 4.13.23
+      zod:
+        specifier: 'catalog:'
+        version: 4.6.7
+    devDependencies:
+      '@coddvisor/base':
+        specifier: workspace:*
+        version: link:../../paquetes/base
+      '@electric-sql/pglite':
+        specifier: 'catalog:'
+        version: 0.4.6
+      '@types/node':
+        specifier: 'catalog:'
+        version: 26.6.11
       typescript:
         specifier: 'catalog:'
         version: 7.0.2

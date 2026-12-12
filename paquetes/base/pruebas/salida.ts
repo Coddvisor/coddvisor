@@ -27,6 +27,7 @@ import {
   responder,
   resumen,
 } from "./talento.ts";
+import { elMedio, medioDeFabrica, medios, sembrar } from "./tesoreria.ts";
 
 /** Una cadena que no aparece en ningún otro dato de la base. */
 export const marca = (que: string) => `${que} ${crypto.randomUUID().slice(0, 8)}`;
@@ -171,6 +172,50 @@ export interface DosNegocios {
   publicasDeB: string[];
 }
 
+/**
+ * Los dos negocios con sus medios de cobro, y B con uno de un nombre suyo. Una
+ * base detenida antes de tesorería (puerta-del-negocio-migracion) no los tiene;
+ * en la de hoy, la prueba de las tablas falla si a B le faltan sus filas.
+ */
+async function conMediosDeCobro(
+  db: PGlite,
+  a: Negocio,
+  b: Negocio,
+): Promise<{ idsDeA: string[]; idsDeB: string[]; marcasDeB: string[] }> {
+  const hay = await db.query<{ hay: boolean }>(
+    "select to_regclass('tesoreria.medio_de_cobro') is not null as hay",
+  );
+  if (!hay.rows[0]?.hay) return { idsDeA: [], idsDeB: [], marcasDeB: [] };
+  await medioDeFabrica(db);
+  const idsDeA = await enNegocio(db, a, async () => {
+    await sembrar(db);
+    return (await medios(db)).map((m) => m.id);
+  });
+  const nombre = marca("Medio de B");
+  const deB = await enNegocio(db, b, async () => {
+    const version = await sembrar(db);
+    await db.query("select * from tesoreria.agregar_medio(gen_random_uuid(), $1, $2, 'caja')", [
+      version,
+      nombre,
+    ]);
+    return (await elMedio(db, nombre)).id;
+  });
+  // Ya se usó: la puerta que cobra llega con las ventas y los gastos.
+  await db.query(
+    "insert into tesoreria.uso_de_medio (tenant_id, id, medio_id) values ($1, gen_random_uuid(), $2)",
+    [b.negocio, deB],
+  );
+  return { idsDeA, idsDeB: [deB], marcasDeB: [deB, nombre] };
+}
+
+/** Si la base ya tiene los módulos: una prueba corre el recorrido sobre una base migrada solo hasta antes de R11. */
+const conModulos = async (db: PGlite) =>
+  (
+    await db.query<{ si: boolean }>(
+      "select to_regclass('configuracion.modulo_del_negocio') is not null as si",
+    )
+  ).rows[0]?.si === true;
+
 export async function dosNegocios(db: PGlite, t: Equipo): Promise<DosNegocios> {
   const datosDeA = { nombre: marca("Negocio A"), ruc: marca("RUC A"), direccion: marca("Calle A") };
   const datosDeB = { nombre: marca("Negocio B"), ruc: marca("RUC B"), direccion: marca("Calle B") };
@@ -179,6 +224,17 @@ export async function dosNegocios(db: PGlite, t: Equipo): Promise<DosNegocios> {
   // A tiene lugar en su equipo para un integrante, una invitación y una más.
   await conPlan(db, a, "varias_sedes");
   await conPlan(db, b);
+  // Los dos tienen sus módulos, y A apagó el que se puede apagar: encenderlo
+  // en el barrido escribe de verdad.
+  if (await conModulos(db)) {
+    for (const g of [a, b])
+      await enNegocio(db, g, () => db.query("select configuracion.sembrar_modulos()"));
+    await enNegocio(db, a, () =>
+      db.query(
+        "select identidad.encender_modulo(gen_random_uuid(), m.codigo, false, m.version) from configuracion.modulos_del_negocio() m where m.se_puede_apagar",
+      ),
+    );
+  }
   const avisoA = await avisoVisible(db, a, t);
   const avisoB = await avisoVisible(db, b, t);
   const revisorDeB = await integrante(db, b, "encargado");
@@ -267,6 +323,8 @@ export async function dosNegocios(db: PGlite, t: Equipo): Promise<DosNegocios> {
   const opcionDeA = (await opcionDe(db, avisoA)).opcion;
   const opcionDeB = (await opcionDe(db, avisoB)).opcion;
 
+  const cobro = await conMediosDeCobro(db, a, b);
+
   const marcasDeB = [
     b.negocio,
     b.cuenta,
@@ -282,6 +340,7 @@ export async function dosNegocios(db: PGlite, t: Equipo): Promise<DosNegocios> {
     deB.id,
     deB.entrevista,
     mensajeDeB,
+    ...cobro.marcasDeB,
     ...marcasDe(pDeB, deB.mensaje),
     ...marcasDe(sinPostular),
     deQuienBloquea,
@@ -304,6 +363,7 @@ export async function dosNegocios(db: PGlite, t: Equipo): Promise<DosNegocios> {
     enlaceDeA.id,
     sesionDeA,
     t.sesion,
+    ...cobro.idsDeA.slice(-1),
     pSinLeer.cuenta,
     pConEntrevista.cuenta,
     b.negocio,
@@ -320,6 +380,7 @@ export async function dosNegocios(db: PGlite, t: Equipo): Promise<DosNegocios> {
     deQuienBloquea,
     bloquea.cuenta,
     caso,
+    ...cobro.idsDeB,
     crypto.randomUUID(),
   ];
   return {
@@ -345,6 +406,8 @@ export async function dosNegocios(db: PGlite, t: Equipo): Promise<DosNegocios> {
         "empleo.anotar_verificacion.p_identificador": datosDeA.ruc,
       }),
       fijos: { p_sesion: [sesionDeA], p_local: [a.local], p_establecimiento: [a.local] },
+      // Ordenar los medios pide nombrarlos todos, no uno solo.
+      listas: { "tesoreria.ordenar_medios.p_ids": cobro.idsDeA },
       jsonb: {
         p_datos: JSON.stringify(PERFIL_COMPLETO),
         p_opciones: JSON.stringify([
@@ -395,6 +458,11 @@ async function textosDelCamino(
       "select clave as v from configuracion.derecho where plan_codigo = $1 order by clave limit 1",
       [plan],
     ),
+    "identidad.encender_modulo.p_modulo": (await conModulos(db))
+      ? await uno(
+          "select codigo as v from configuracion.modulo where se_puede_apagar order by codigo limit 1",
+        )
+      : null,
     "nucleo.parametro_vigente.p_clave": await uno(
       "select clave as v from nucleo.parametro_legal where pais_codigo = $1 order by clave limit 1",
       [local.pais],
@@ -410,6 +478,7 @@ async function textosDelCamino(
     p_hacia: "suspendida",
     p_rol: "vendedor",
     p_texto: "Hola",
+    p_destino: "caja",
     p_nombre: "Nombre de prueba",
     p_local_nombre: "Local de prueba",
     p_direccion: "Calle de prueba",
@@ -512,6 +581,8 @@ export interface Camino {
   textos: Readonly<Record<string, string | null>>;
   /** Lo que lleva un parámetro uuid cuando el id del barrido va en otro (la sesión, el local). */
   fijos: Readonly<Record<string, readonly string[]>>;
+  /** Una lista de ids que se prueba además de cada id solo, por «esquema.funcion.parametro». */
+  listas: Readonly<Record<string, readonly string[]>>;
   /** Los valores jsonb, por nombre del parámetro. */
   jsonb: Readonly<Record<string, string>>;
 }
@@ -598,7 +669,9 @@ export function llamadas(firmas: readonly Firma[], c: Camino): Llamada[] {
                 const fijos = c.fijos[p.nombre];
                 if (fijos) return [...fijos];
               }
-              return [valor(f, p, id, cursor, version, c)];
+              const lista = p.tipo === "uuid[]" && c.listas[`${f.funcion}.${p.nombre}`];
+              const uno = valor(f, p, id, cursor, version, c);
+              return lista ? [uno, [...lista]] : [uno];
             });
             for (const params of combinar(opciones)) {
               // El op_id es nuevo en cada una: no cuenta para repetir.

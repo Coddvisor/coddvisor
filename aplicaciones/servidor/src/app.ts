@@ -11,11 +11,14 @@ import {
   lectorDeSesion,
   respuestaDeProblema,
   rutasDeIdentidad,
+  rutasDeModulos,
 } from "@coddvisor/identidad/servidor";
+import { rutasDeTesoreria } from "@coddvisor/tesoreria/servidor";
 import { OpenAPIHono } from "@hono/zod-openapi";
 import { HTTPException } from "hono/http-exception";
 import type { Conexion } from "./conexion.ts";
 import type { Entorno } from "./entorno.ts";
+import { darLoDeFabrica } from "./gestion.ts";
 import { entradaDeTalento } from "./talento.ts";
 
 export interface DependenciasDelServidor {
@@ -30,6 +33,12 @@ export interface DependenciasDelServidor {
    * contratada; las pruebas pasan la falsa.
    */
   readonly consultas?: ConsultasPorPais;
+  /**
+   * Verdadero en la entrada del sistema de gestión: suma las rutas de los medios
+   * de cobro y de los módulos, y un negocio recibe los suyos al entrar a él. Si
+   * falta, la app es la de Talento, que no los usa.
+   */
+  readonly gestion?: boolean;
   /** El reloj del segundo paso, para las pruebas. */
   readonly ahora?: () => number;
   /** El freno por IP de los reportes. Si falta, uno con el tope del entorno. */
@@ -47,6 +56,7 @@ export function crearApp({
   conexion,
   aplicacion = entradaDeTalento(entorno),
   consultas = {},
+  gestion = false,
   ahora,
   frenoDeReportes = crearFrenoPorIp(entorno.REPORTES_POR_IP_POR_HORA),
   frenoDeVisitas = crearFrenoPorIp(entorno.VISITAS_POR_IP_POR_HORA),
@@ -93,6 +103,7 @@ export function crearApp({
       base: conexion,
       portero,
       origen: aplicacion.origen,
+      ...(gestion ? { alEntrarAlNegocio: darLoDeFabrica } : {}),
       segundoPaso: {
         llave: entorno.SEGUNDO_PASO_LLAVE,
         emisor: aplicacion.nombreParaLaAppDeCodigos,
@@ -114,6 +125,11 @@ export function crearApp({
       visitas: { origen: aplicacion.origen, pais: entorno.TALENTO_PAIS },
     }),
   );
+
+  if (gestion) {
+    app.route("/", rutasDeModulos({ base: conexion, portero, sesion }));
+    app.route("/", rutasDeTesoreria({ base: conexion, portero, sesion }));
+  }
 
   app.notFound(() => respuestaDeProblema(404, "identidad.errores.no_encontrado"));
   // Un error de quien pide (un cuerpo que no es JSON, por ejemplo) es 400, no

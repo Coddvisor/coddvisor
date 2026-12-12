@@ -26,6 +26,8 @@
   "identidad.errores.demasiados_codigos": "Escribió varios códigos que no corresponden. Por seguridad, espere unos minutos y vuelva a intentarlo.",
   "identidad.permisos.identidad_invitar": "Invitar a su equipo",
   "identidad.permisos.identidad_administrar": "Administrar a su equipo",
+  "identidad.permisos.tesoreria_medios_de_cobro": "Cambiar los medios de cobro",
+  "identidad.permisos.configuracion_modulos": "Encender y apagar módulos",
   "identidad.errores.sin_permiso": "Su rol no le permite hacer esto. Pídaselo al dueño del negocio.",
   "identidad.errores.tope_de_integrantes": "Su plan ya tiene a todas las personas que incluye. Para sumar a alguien más, cambie de plan.",
   "identidad.errores.invitacion_no_vale": "Esta invitación ya no vale: venció, la cancelaron o ya se usó. Pida una nueva a quien le invitó.",
@@ -51,5 +53,6 @@
   "identidad.invitacion.entrar_texto": "Entre con la cuenta de Google del correo que recibió la invitación. Después vuelve aquí.",
   "identidad.invitacion.ya_aceptada": "Ya aceptó esta invitación. Ya es parte de este equipo.",
   "identidad.invitacion.ir_a_avisos": "Ir a los avisos",
-  "identidad.invitacion.sin_codigo": "Este enlace está incompleto. Pida a quien le invitó que se lo mande otra vez."
+  "identidad.invitacion.sin_codigo": "Este enlace está incompleto. Pida a quien le invitó que se lo mande otra vez.",
+  "identidad.errores.otro_negocio_activo": "Ahora tiene abierto otro negocio, quizás en otra pestaña. No cambiamos nada. Vuelva a elegir el negocio e inténtelo otra vez."
 }
