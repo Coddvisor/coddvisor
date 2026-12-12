@@ -51,7 +51,7 @@ inventario, contabilidad. Cada módulo tiene:
 | `catalogo`      | Productos, servicios y precios                       | nucleo                                                  |
 | `contabilidad`  | Asientos y cuentas, con un motor único de posteo     | nucleo, configuracion                                   |
 | `inventario`    | Existencias por local, como libro                    | nucleo, catalogo, contabilidad                          |
-| `tesoreria`     | Caja, bancos, billeteras, cobros y pagos             | nucleo, terceros, contabilidad                          |
+| `tesoreria`     | Caja, bancos, billeteras, cobros y pagos             | nucleo, identidad, terceros, contabilidad               |
 | `ventas`        | Cotizar, vender, cobrar                              | nucleo, terceros, catalogo, inventario, tesoreria, contabilidad |
 | `compras`       | Comprar, recibir, pagar                              | nucleo, terceros, catalogo, inventario, tesoreria, contabilidad |
 | `comunidad`     | Perfiles, conversaciones y grupos de la comunidad, que no son de ningún negocio | nucleo, identidad |
