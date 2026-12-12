@@ -791,8 +791,8 @@
         cuerpo: `<div class="rejilla-2"><div class="campo"><label for="iv-dia">Día</label><select class="entrada" id="iv-dia">${opcionesDias(1, 6)}</select></div>
             <div class="campo"><label for="iv-hora">Hora</label><select class="entrada" id="iv-hora">${['8:00', '9:00', '10:00', '11:00', '15:00', '16:00'].map((h) => `<option${h === '10:00' ? ' selected' : ''}>${h}</option>`).join('')}</select></div></div>
           ${(() => { const s = C.lugar(C.aviso(p.aviso)); return `<div class="campo"><span class="rotulo-campo">Cómo</span><div class="fichas-casillas">
-              <label class="ficha-casilla"><input type="radio" name="iv-modo" value="local" checked> En el local: ${esc(s.nombre)}, ${esc(s.distrito)}</label>
-              <label class="ficha-casilla"><input type="radio" name="iv-modo" value="llamada"> Por llamada o videollamada a su celular</label></div>
+              <label class="casilla"><input type="radio" name="iv-modo" value="local" checked> En el local: ${esc(s.nombre)}, ${esc(s.distrito)}</label>
+              <label class="casilla"><input type="radio" name="iv-modo" value="llamada"> Por llamada o videollamada a su celular</label></div>
             <p class="ayuda">La persona ve cómo será antes de aceptar. La dirección exacta y su celular se ven recién cuando acepta.</p></div>`; })()}
           <div class="campo"><label for="iv-msg">Mensaje</label><textarea class="entrada" id="iv-msg" rows="3">${esc(D.plantillas[0].m.replace('{nombre}', nom))}</textarea></div>`,
         pie: `<button class="btn btn-3" data-accion="cerrar">Cancelar</button><button class="btn btn-1" data-accion="invitar-si" data-id="${p.id}">Enviar invitación</button>`,

@@ -593,7 +593,7 @@ describe('la maqueta de Talento cumple las bases', () => {
     ['EX-26: en el celular hay siempre una pestaña marcada, y solo una', 'pestana', /pestañas marcadas/],
   ];
   for (const [nombre, regla, por] of reglas) {
-    caso(nombre, { hasta: 'T6', por }, async () => {
+    caso(nombre, {}, async () => {
       const faltas = (await recorrer())[regla];
       return regla === 'movimiento' ? [...faltas, ...movimientosSueltos(leer('prototipos/talento-rediseno/estilo.css'))] : faltas;
     });
