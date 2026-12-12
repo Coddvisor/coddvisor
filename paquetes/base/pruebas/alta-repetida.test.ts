@@ -10,7 +10,7 @@ import { baseMigrada, codigoDeError, comoRol, cuentaDePrueba, enTransaccion } fr
 const LLAVE = `llave-de-prueba-${crypto.randomUUID()}`;
 const resumen = (texto: string) => createHash("sha256").update(texto).digest("hex");
 const ABRIR =
-  "select identidad.abrir_negocio($1, 'Negocio B', '20123456789', 'XA', 'Local', 'Calle 42', 'Distrito', 'XA-01', 'UTC') as n";
+  "select identidad.abrir_negocio($1, 'Negocio B', 'ruc-' || gen_random_uuid(), 'XA', 'Local', 'Calle 42', 'Distrito', 'XA-01', 'UTC') as n";
 
 let db: PGlite;
 beforeAll(async () => {
