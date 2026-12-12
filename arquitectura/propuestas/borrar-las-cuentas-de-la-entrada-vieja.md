@@ -16,12 +16,13 @@ que queda pendiente de un administrador» en
   entera o no ocurre.
 - **En la base de `sistema/`**, olvidar es vaciar. Cada dato personal de las
   cuentas y de los negocios que abrieron queda vacío, y las filas quedan con
-  `estado = 'eliminado'`. Así nada que las nombre falla, y no queda nada que
-  diga quién era cada persona. Lo olvidado no cambia: un candado en cada tabla
+  `estado = 'eliminado'`. Así nada que las nombre falla, y en esas filas no
+  queda nada que diga quién era cada persona. Lo olvidado no cambia: un candado en cada tabla
   vaciada impide que una fila vuelva a tener datos.
 - **Las huellas vencidas se borran** (la IP o el correo de los cupos y de los
   permisos de alta). Es la única fila de una tabla de Coddvisor que se borra:
   no se puede vaciar, porque la huella es su clave, y no explica ningún número.
+  Una que todavía corre queda hasta la próxima migración de olvido.
 - **Supabase Auth borra sus cuentas** en la misma migración: el correo, las
   formas de entrar, las apps de códigos, las sesiones y su registro. Si
   Supabase no deja hacerlo a quien migra, esa parte se deshace sola y lo hace un
@@ -229,6 +230,8 @@ La migración se detiene, sin cambiar nada, si:
   y olvidarlos pide su propio trabajo: la comunidad ya tiene su puerta para
   olvidar, que no cubre todo, y las entradas tienen una regla que no deja
   vaciar la IP.
+- **Hay un permiso de alta vigente.** Dura diez minutos: se vuelve a correr
+  cuando vence.
 
 Si se detiene, el migrador no aplica nada más y «Desplegar el servicio» no
 despliega hasta corregirla. Por eso el paso 2 de abajo lo mira antes de unir.
@@ -256,20 +259,17 @@ Antes de unir:
    esquema `identidad`, tabla `entrada`. Si alguna tiene filas, no se une: se
    avisa en la solicitud. Y en **Authentication → Users**: todas las cuentas
    son de la entrada vieja (la migración las borra todas).
-3. **Unir, desde el 12-dic-2026 a las 19:00 de Lima** (el 13-dic a las 00:00
-   UTC). «Migraciones a la base real» aplica la migración sola.
-   - **De dónde sale la hora.** Los cupos más largos son de un día, y ese día
-     empieza a las 00:00 UTC (`identidad.usar_cupos`). El corte de `/api` del
-     panel se publicó el 12-dic a las 00:26 UTC («Desplegar el repartidor»,
-     corrida 48905293509). La última ventana que pudo abrirse antes es la del
-     12-dic, y cierra el 13-dic a las 00:00 UTC. Los permisos de alta duran
-     diez minutos.
-   - **Después del corte nada escribe cupos.** Solo los gastan las rutas de
-     entrar, que llegaban por el panel. La comunidad se atiende antes de
-     llegar a ellas y no los usa.
-   - **Si se une antes** y queda una huella que todavía corre, la migración se
-     detiene sin tocar nada. Se vuelve a correr «Migraciones a la base real» a
-     mano después de esa hora.
+3. **Unir.** «Migraciones a la base real» aplica la migración sola.
+   - **Ya no hay que esperar ninguna hora** (corrección del 12-dic-2026). La
+     primera versión se detenía si una huella de cupo todavía corría, y así
+     falló en la base real al unir #385 (corrida 48988939730), sin cambiar
+     nada. Las huellas de un día vencían esa noche a las 19:00 de Lima.
+   - **Qué pasa ahora con una huella que todavía corre:** queda. No se borra
+     antes de vencer (BD-18), y desde el corte de `/api` del panel nada la usa
+     ni escribe otra. La borra, ya vencida, la migración de olvido que
+     acompaña el retiro del aviso de privacidad (sección 4).
+   - **Con un permiso de alta vigente se sigue deteniendo.** Dura diez minutos,
+     y mientras corre alguien podría abrir una cuenta.
 
 Después de unir:
 
@@ -300,7 +300,7 @@ DECIDÍ: **se retira en la solicitud siguiente, no en esta.**
   salen. El aviso es lo que les dice a esas personas que siguen ahí, hasta
   cuándo, y cómo ejercer sus derechos.
 
-**Cuándo se retira.** Cuando se cumplan las tres cosas:
+**Cuándo se retira.** Cuando se cumplan las cuatro cosas:
 1. La migración corrió y Supabase Auth no tiene ninguna cuenta (paso 4).
 2. La copia semanal más vieja que guarda las cuentas ya se destruyó: en
    `coddvisor-copias`, todas las copias son de después del borrado. Si las
@@ -309,6 +309,9 @@ DECIDÍ: **se retira en la solicitud siguiente, no en esta.**
    seguir corriendo: si se apaga, las copias viejas no se destruyen.
 3. Lo que queda dentro de la base fuera de las filas (sección 6) se resolvió,
    o el abogado dice que puede quedar.
+4. Las huellas de cupos que todavía corrían cuando se olvidaron las cuentas
+   se borraron: lo hace una migración de olvido en esa misma solicitud
+   (sección 3, paso 3).
 
 **Qué se retira entonces:** la página `sistema/aplicaciones/oficina/privacidad/`,
 sus textos (`privacidad.*`) y las tres notas que la acompañan (`comun.privacidad`,
@@ -324,9 +327,10 @@ hasta que las copias salen, con datos guardados y sin aviso.
 
 **Lo que el aviso de hoy dice de más y de menos, mientras sigue publicado.**
 Dice que las huellas vencidas y el registro de Supabase «hoy siguen guardados»
-y que «estamos preparando que se borren solos» (`privacidad.tiempo.4`): cuando
-corra la migración ya no estarán. Dice más de lo que se guarda, no menos, y no
-cambia de versión por eso. Y nombra solo las copias diarias de Supabase, de
+y que «estamos preparando que se borren solos» (`privacidad.tiempo.4`). Cuando
+corra la migración, el registro ya no estará, y de las huellas quedarán solo
+las de cupos que todavía corrían ese día. Lo que dice sigue siendo cierto para
+esas, y no cambia de versión por eso. Y nombra solo las copias diarias de Supabase, de
 siete días (`privacidad.tiempo.5`), no las semanales de `coddvisor-copias`, que
 también guardan las cuentas: es la pregunta 3 para el abogado.
 
@@ -353,6 +357,11 @@ que la marca permite sigue rechazado, que es lo más estricto.
   sabe.** Con pocas cuentas, quien sepa cuándo abrió alguien su negocio puede
   suponer cuál fila vacía es la suya. La fila no le dice nada más: ni nombre,
   ni correo, ni RUC, ni distrito. Es la pregunta 1 para el abogado.
+- **Las huellas de cupos que todavía corrían al olvidar las cuentas** quedan en
+  `control.cupo_usado`: las de una ventana de un día del 12-dic-2026, de una IP
+  (que se recupera en segundos) o del identificador de una cuenta en Supabase
+  (que es al azar y ya no lleva a nadie). Nada las usa. Las borra la migración
+  de olvido que acompaña el retiro del aviso (sección 4).
 - SE ROMPE SI alguien escribe en la comunidad o en el registro de entradas
   antes de que corra la migración: la migración se detiene (sección 3).
 - SE ROMPE SI el registro de Supabase Auth sigue encendido después del
@@ -438,7 +447,8 @@ antes y no lo empeora:
   vaciar es `[personal]`, que BD-10 ve un libro sin candado, lo de Supabase
   Auth con un esquema `auth` armado para la prueba (todo; y el camino de
   respaldo si niega el permiso, sin que la misma cuenta de Supabase nazca otra
-  vez) y las tres guardias.
+  vez), que una huella de cupo que todavía corre no la detiene y queda, y las
+  cuatro guardias.
 - `sistema/base-de-datos/pruebas/migraciones.test.mjs`: lo que la marca
   `-- olvidar:` deja hacer y lo que sigue rechazando.
 - «Ensayo en una base como la de Supabase» aplica la migración con el rol
