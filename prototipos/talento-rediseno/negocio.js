@@ -216,7 +216,7 @@
         ${a.estado === 'pausado' ? `<div class="aviso-s">${ic('alerta')}<span>${PAUSADO}</span></div><div><button type="button" class="btn btn-1" data-accion="publicar-otra-vez" data-id="${a.id}">Publicar otra vez</button></div>` : ''}
         ${a.estado === 'cerrado' || a.estado === 'vencido' ? `<div class="aviso-s info">${ic('info')}<span>${a.estado === 'cerrado' ? 'Cerró este aviso.' : C.frase(a.vence, { hoy: 'Este aviso venció hoy.', ayer: 'Este aviso venció ayer.', otro: (f) => `Este aviso venció el ${f}.` })} Quienes le interesan siguen: puede conversar, invitar a una entrevista y responder.</span></div>` : ''}
         ${a.estado === 'corrigiendo' ? `<div class="aviso-s">${ic('nota')}<span>${C.frase(a.corregirHasta, { hoy: 'Lo está corrigiendo: publíquelo hoy y no gasta.', otro: (f) => `Lo está corrigiendo: publíquelo antes del ${f} y no gasta.` })} Nadie recibió nada.</span></div><div><button type="button" class="btn btn-1" data-accion="corregir-aviso" data-id="${a.id}">Corregir y publicar</button></div>` : ''}
-        ${qs.length ? `<p class="nota-ico chico medio">${ic('info', 'ic-16')}<span>Primero, quien postuló al último. Abrir usa una de sus lecturas de hoy.</span></p>` : ''}
+        ${qs.length ? `<p class="nota-ico chico medio">${ic('info', 'ic-16')}<span>Las postulaciones más recientes van primero. Abrir usa una de sus lecturas de hoy.</span></p>` : ''}
         ${modo === 'columnas' ? columnas : bandeja}
       </div>`,
       despues: (r) => { const m = r.querySelector('#msgs-q'); if (m) m.scrollTop = m.scrollHeight; },
@@ -1057,7 +1057,7 @@
     },
     postulantes: {
       mejora: ['Bandeja de lista y ficha lado a lado. Ninguna ficha se abre sola: abrir una usa una lectura del día, y la pantalla lo dice antes.', 'Tres decisiones por persona: No sigue, Le interesa e Invitar a entrevista.'],
-      nuevo: ['Va primero quien postuló al último. No hay otro orden, ni se cuentan los requisitos de nadie.', 'Responder no se deshace: le llega a la persona. Si cambia de idea, «Volver a considerar».', 'Vista en columnas por etapa.', 'Elegir varias personas y responder a todas.', 'Notas privadas y etiquetas.', '«Cuántas tenía abiertas»: dice qué tan enfocada está la persona.', 'El motivo de «No sigue» sale de una lista y se ve la frase exacta que leerá.', 'El chat frena cualquier pedido de pago.'],
+      nuevo: ['Las postulaciones más recientes van primero. No hay otro orden, ni se cuentan los requisitos de nadie.', 'Responder no se deshace: le llega a la persona.', 'Vista en columnas por etapa.', 'Elegir varias personas y responder a todas.', 'Notas privadas y etiquetas.', '«Cuántas tenía abiertas»: dice qué tan enfocada está la persona.', 'El motivo de «No sigue» sale de una lista y se ve la frase exacta que leerá.', 'El chat frena cualquier pedido de pago.'],
       decidir: ['¿Las notas privadas las ve todo el equipo o solo quien las escribe?'],
     },
     publicar: {

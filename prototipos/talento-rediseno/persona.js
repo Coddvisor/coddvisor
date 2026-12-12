@@ -310,14 +310,16 @@
     const msg = [...p.chat].reverse().find((m) => m.de === 'negocio');
     const pie = p.cita ? `${ic('calendario', 'ic-16')}<span>Su entrevista: <b>${esc(C.cita(p.cita))}</b></span>`
       : n.responde ? `${ic('rayo', 'ic-16')}<span>Responde al <b class="cifra">${n.responde.pct} %</b> en ${n.responde.dias} días</span>` : '';
+    // El ejemplo sale de un aviso de la lista, y la lista no dice de qué negocio es (RF-TAL-07).
+    const quien = real ? n.nombre : 'El negocio';
     const cuerpo = `<div class="flota__cab"><i></i><i></i><i></i><span>${real ? 'Su postulación más avanzada' : 'Así ve su postulación'}</span></div>
       <div class="flota__cuerpo">
-        <div class="neg-mini"><span class="avatar avatar-40">${C.iniciales(n.corto)}</span><span><b>${esc(n.nombre)}</b><small>${esc(C.lugar(a).distrito)}</small></span></div>
+        <div class="neg-mini"><span class="avatar avatar-40">${real ? C.iniciales(n.corto) : ic('tienda')}</span><span><b>${esc(quien)}</b><small>${esc(C.lugar(a).distrito)}</small></span></div>
         <h3>${esc(a.puesto)}</h3>
         <p class="flota__pago"><b class="cifra">${pg.monto}</b> <span>${pg.por}</span></p>
         <span class="etiqueta ${cl === 'neutro' ? '' : cl}">${ic(icono)}${txt}</span>
         <ol class="pasos-h">${pasos}</ol>
-        ${msg ? `<div class="msg">${esc(msg.t)}<small>${esc(n.nombre)}</small></div>` : ''}
+        ${msg ? `<div class="msg">${esc(msg.t)}<small>${esc(quien)}</small></div>` : ''}
         ${pie ? `<p class="flota__pie">${pie}</p>` : ''}
       </div>`;
     return real

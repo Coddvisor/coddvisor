@@ -201,8 +201,8 @@ el prototipo empieza con los datos de ejemplo de nuevo.
    preguntas y envíe. Verá el estado y el plazo.
 3. **El tablero del negocio.** «Ver como: Rosa». En la computadora, columnas.
    En el celular, la lista de una columna por vez. Cada persona lleva sus
-   toques: ♥ Me interesa, ★ Para la próxima, ✕ Esta vez no y Ver. Va primero
-   quien postuló al último, y ninguna ficha se abre sola: abrir una usa una
+   toques: ♥ Me interesa, ★ Para la próxima, ✕ Esta vez no y Ver. Las
+   postulaciones más recientes van primero, y ninguna ficha se abre sola: abrir una usa una
    lectura del día. Contratar se marca desde ♥ y pide el primer día (paso 29).
    Responder no se deshace, porque le llega a la persona.
 4. **Conversar.** Al marcar ♥ se abre el chat. Escriba «debe pagar el
@@ -421,11 +421,10 @@ caché: la memoria del prototipo pasó a la versión 10.
 
 26. **El inicio y la tarjeta.** Arriba está «¿Qué busca hoy?». «Mi primer
     trabajo» pone primero los avisos que aceptan sin experiencia y dice por
-    qué; tocarla otra vez vuelve al orden de siempre. Cada tarjeta trae tres
-    cosas: el pago (con «▲ S/ … más que su trabajo anterior (solo usted lo
-    ve)» si Carlos dio permiso), el puesto, sin decir qué negocio está detrás, y el próximo
-    paso: «Aquí 2 personas pasaron a maestro panadero este año» en la
-    panadería, o la mejor señal comprobada del negocio. Abajo está la barra:
+    qué; tocarla otra vez vuelve al orden de siempre. Cada tarjeta trae
+    el pago, el puesto, en cuántos días responden y dónde es, sin decir qué
+    negocio está detrás. «▲ S/ … más que su trabajo anterior» y el próximo
+    paso se ven al abrir el aviso. Abajo está la barra:
     Avisos, Mis postulaciones y Mi camino.
 27. **El aviso en seis bloques.** Abra el aviso de la panadería: fotos del
     local, y en orden «Su próximo paso aquí» (la escalera con sueldos y lo que

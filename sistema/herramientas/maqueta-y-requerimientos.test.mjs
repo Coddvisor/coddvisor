@@ -32,6 +32,9 @@ const TEXTOS = JSON.parse(leer('paquetes/textos/catalogo/es-PE/talento.json'));
 const LINEA_PRIVADA = TEXTOS['talento.marco.linea_privada'];
 /** Lo que se dice antes de abrir una ficha (RF-TAL-10). */
 const GASTA_LECTURA = TEXTOS['talento.postulantes.gasta'];
+/** Lo único que ofrece «Deshacer» en cada página: cosas propias de quien las toca. */
+const MAQUETA_DESHACE = ['cv-quitar', 'doc-quitar', 'guardar', 'quitar-busqueda', 'renovar', 'sede-quitar', 'subirCv'];
+const PROTOTIPO_DESHACE = ['favorito', 'guardar-aviso', 'olvidar-confirmacion', 'pd-alta', 'quitar-cv', 'quitar-cv-extra', 'quitar-doc', 'quitar-equipo', 'tengo-requisito'];
 /** La clave del estado guardado sube de número con la maqueta: se lee de ella. */
 const CLAVE_MAQUETA = /'(talento-maqueta-\d+)'/.exec(leer('prototipos/talento-rediseno/nucleo.js'))?.[1];
 
@@ -99,6 +102,20 @@ const AYUDAS = `globalThis.__ver = {
     const r = el.getBoundingClientRect(), e = getComputedStyle(el);
     return r.width > 1 && r.height > 1 && e.visibility !== 'hidden' && e.opacity !== '0';
   },
+  // Que una persona lo pueda leer: ni tapado, ni transparente, ni recortado a un punto.
+  hojaCon: (raiz, texto) => [...raiz.querySelectorAll('*')].filter((n) => globalThis.__ver.plano(n.textContent).includes(texto)).pop(),
+  seLee(raiz, texto) {
+    const v = globalThis.__ver;
+    const hoja = v.hojaCon(raiz, texto);
+    if (!hoja || !v.visible(hoja) || !hoja.checkVisibility({ opacityProperty: true, visibilityProperty: true })) return false;
+    const e = getComputedStyle(hoja);
+    if (/, 0\\)$/.test(e.color) || Number.parseFloat(e.fontSize) < 10) return false;
+    for (let n = hoja; n && n !== document.body; n = n.parentElement) {
+      const suyo = getComputedStyle(n), caja = n.getBoundingClientRect();
+      if (suyo.clipPath !== 'none' || /^rect\\(/.test(suyo.clip) || (suyo.overflow === 'hidden' && (caja.width <= 1 || caja.height <= 1))) return false;
+    }
+    return true;
+  },
   plano: (t) => String(t ?? '').replace(/\\s+/g, ' ').trim(),
   quieta: async () => {
     for (;;) {
@@ -110,20 +127,33 @@ const AYUDAS = `globalThis.__ver = {
   },
 };`;
 
-/** RF-TAL-07: ninguna tarjeta de la lista dice qué negocio está detrás. */
+/** RF-TAL-07: ninguna tarjeta de la lista dice qué negocio está detrás: ni su nombre, ni su insignia, ni en voz alta. */
 function tarjetasConNegocio(selector, nombres) {
-  const tarjetas = [...document.querySelectorAll(selector)].filter(globalThis.__ver.visible);
+  const { plano, visible } = globalThis.__ver;
+  const igual = (t) => plano(t).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+  const tarjetas = [...document.querySelectorAll(selector)].filter(visible);
   if (!tarjetas.length) return [`no hay ninguna tarjeta (${selector}) en ${location.hash}`];
-  return tarjetas.flatMap((t) => nombres.filter((n) => globalThis.__ver.plano(t.innerText).includes(n)).map((n) => `${location.hash}: una tarjeta dice «${n}»`));
+  return tarjetas.flatMap((t) => {
+    const voz = [t, ...t.querySelectorAll('*')].flatMap((n) => ['aria-label', 'title', 'alt'].map((x) => n.getAttribute(x) ?? ''));
+    // Cada texto por separado: pegados, «ayer» y «RUC» se leerían «ayerRUC».
+    const suelto = [t, ...t.querySelectorAll('*')].flatMap((n) => [...n.childNodes].filter((x) => x.nodeType === 3).map((x) => x.textContent));
+    const dice = igual([t.innerText, ...suelto, ...voz].join(' '));
+    const faltas = nombres.filter((n) => dice.includes(igual(n))).map((n) => `${location.hash}: una tarjeta dice «${n}»`);
+    if (/\bruc\b|verificad/.test(dice)) faltas.push(`${location.hash}: una tarjeta lleva la insignia del negocio`);
+    return faltas;
+  });
 }
 
 /** RF-TAL-10: la lista de postulantes no trae ninguna ficha abierta, y antes de abrir dice que gasta una lectura. */
-function postulantesSinAbrir(ficha, gasta) {
-  const { visible, plano } = globalThis.__ver;
+async function postulantesSinAbrir(ficha, gasta) {
+  const { visible, seLee, hojaCon } = globalThis.__ver;
   const faltas = [];
+  const app = document.querySelector('#app');
+  // Algunas piezas aparecen al llegar a ellas: se baja hasta la frase y se espera a que termine de entrar.
+  hojaCon(app, gasta)?.scrollIntoView({ block: 'center', behavior: 'instant' });
+  for (let i = 0; i < 60 && hojaCon(app, gasta) && !seLee(app, gasta); i++) await new Promise((listo) => setTimeout(listo, 20));
   if ([...document.querySelectorAll(ficha)].some(visible)) faltas.push(`${location.hash}: hay una ficha abierta sin tocarla`);
-  const pagina = plano(document.querySelector('#app').innerText);
-  if (!pagina.includes(gasta)) faltas.push(`${location.hash}: no dice que abrir una ficha gasta una lectura`);
+  if (!seLee(app, gasta)) faltas.push(`${location.hash}: no dice que abrir una ficha gasta una lectura`);
   return faltas;
 }
 
@@ -132,8 +162,9 @@ function puntajeUOrden() {
   const { plano } = globalThis.__ver;
   const textos = [document.querySelector('#app'), document.querySelector('#capas')].filter(Boolean).map((n) => plano(n.innerText)).join(' ');
   const faltas = [];
-  if (document.querySelector('[data-cambio="orden-q"]') || /Ordenar por/i.test(textos)) faltas.push(`${location.hash}: ofrece ordenar a las personas`);
-  for (const patron of [/\d+ de \d+ requisitos?/i, /Requisitos \d+ de \d+/i, /como usted busca: \d+ de \d+/i]) {
+  const ordena = [...document.querySelectorAll('#app select, #app [data-accion*="orden"]')].some((n) => /orden|requisito|puntaj/i.test(`${n.getAttribute('data-cambio')} ${n.getAttribute('data-accion')} ${n.textContent}`));
+  if (ordena || /Ordenar (por|a)\b/i.test(textos)) faltas.push(`${location.hash}: ofrece ordenar a las personas`);
+  for (const patron of [/\d+ de \d+ requisitos?/i, /(requisitos?|cumple|completó|busca):? (con )?\d+ de \d+/i, /\d+ ?% (de )?(coincid|compatib|afin)/i, /puntaje|mejor(es)? candidat/i]) {
     const halla = patron.exec(textos);
     if (halla) faltas.push(`${location.hash}: «${halla[0]}» es un puntaje`);
   }
@@ -154,7 +185,7 @@ function marcoCompleto(donde, linea) {
   if (firma.getBoundingClientRect().left < 0 || [...cabecera.querySelectorAll('a, button')].some((b) => visible(b) && b.getBoundingClientRect().right > innerWidth + 1)) faltas.push(`${donde}: la cabecera se sale del ancho`);
   const seTapan = [...firma.parentElement.children].filter((n) => n !== firma && visible(n)).some((n) => n.getBoundingClientRect().left < firma.getBoundingClientRect().right - 1);
   if (seTapan) faltas.push(`${donde}: la firma se tapa con lo que sigue`);
-  if (!plano(cabecera.innerText).includes(linea)) faltas.push(`${donde}: la cabecera no lleva la línea de servicio privado`);
+  if (!globalThis.__ver.seLee(cabecera, linea)) faltas.push(`${donde}: la cabecera no lleva la línea de servicio privado`);
   const libro = [...document.querySelectorAll('footer a')].find((a) => visible(a) && /libro-de-reclamaciones/.test(a.href));
   if (!libro) faltas.push(`${donde}: no lleva el libro de reclamaciones`);
   return faltas;
@@ -173,12 +204,13 @@ function mensajePasajero(esperado) {
 }
 
 /** Cuando ya se respondió, ningún botón de la ficha lo deshace con otro nombre. */
-function vueltasAtras(donde) {
+async function vueltasAtras(donde) {
+  await new Promise((listo) => setTimeout(listo, 50));
   return [...document.querySelectorAll('#app button, #capas button')]
     // El mensaje pasajero tiene su propio caso.
     .filter((b) => globalThis.__ver.visible(b) && !b.closest('.toast, #flotante'))
     .map((b) => globalThis.__ver.plano(b.innerText))
-    .filter((t) => /deshacer|volver a considerar/i.test(t))
+    .filter((t) => /deshacer|volver a considerar|cambiar (mi|la|su) respuesta|anular/i.test(t))
     .map((t) => `${donde}: «${t}» deshace una respuesta que ya llegó`);
 }
 
@@ -225,6 +257,7 @@ function faltasDeBases(donde, medidas) {
       const p = parte ? getComputedStyle(el, parte) : e;
       if (parte && p.content === 'none') continue;
       const capas = p.boxShadow === 'none' ? [] : p.boxShadow.split(/,(?![^(]*\))/);
+      if (/drop-shadow/.test(p.filter) && !el.matches(FLOTA)) anotar('sombra', el, 'lleva con un filtro una sombra en reposo');
       if (capas.some((c) => !c.includes('inset')) && !el.matches(FLOTA) && el !== document.activeElement) anotar('sombra', el, `lleva sombra en reposo (${p.boxShadow.slice(0, 60)})`);
     }
     // EX-18: un enlace suelto se subraya. Un botón, una tarjeta, un menú o una fila con su título se reconocen por su forma.
@@ -267,6 +300,10 @@ function faltasDeBases(donde, medidas) {
   for (const barra of document.querySelectorAll('.tabs-cel')) {
     if (!visible(barra)) continue;
     const marcadas = barra.querySelectorAll('[aria-current="page"]').length;
+    // Si la pantalla tiene su propia pestaña, es esa la marcada.
+    const { C } = window, ruta = C?.leer().ruta;
+    const suyas = [...barra.querySelectorAll('a')].filter((a) => C?.leer(a.getAttribute('href').slice(1)).ruta === ruta);
+    if (suyas.length && !suyas.some((a) => a.hasAttribute('aria-current'))) anotar('pestana', barra, 'no tiene la suya entre las pestañas marcadas');
     if (marcadas !== 1) anotar('pestana', barra, `tiene ${marcadas} pestañas marcadas`);
   }
   return faltas;
@@ -378,17 +415,20 @@ describe('la maqueta de Talento dice lo que los requerimientos', () => {
 
   caso('RF-TAL-07: la tarjeta de la lista pública no dice qué negocio está detrás', {}, async () => {
     const faltas = [];
-    for (const [rol, ruta] of [['visita', 'avisos'], ['persona', 'avisos'], ['persona', 'guardados']]) {
-      await abrirMaqueta(computadora, servidor.origen, rol, ruta);
-      faltas.push(...(await computadora.evaluar(tarjetasConNegocio, '.av', await nombres(computadora))));
+    for (const nav of cadaUna()) for (const [rol, ruta] of [['visita', 'avisos'], ['persona', 'avisos'], ['persona', 'guardados']]) {
+      await abrirMaqueta(nav, servidor.origen, rol, ruta);
+      faltas.push(...(await nav.evaluar(tarjetasConNegocio, '.av', await nombres(nav))));
     }
+    // El ejemplo de la portada usa un aviso de la lista: tampoco dice de quién es.
+    await abrirMaqueta(computadora, servidor.origen, 'visita', 'avisos');
+    faltas.push(...(await computadora.evaluar(tarjetasConNegocio, '.flota', await nombres(computadora))));
     return faltas;
   });
   test('RF-TAL-07: buscar el nombre de un negocio no encuentra sus avisos, ni en la lista ni en el buscador rápido', async () => {
     await abrirMaqueta(computadora, servidor.origen, 'visita', 'avisos');
     const halla = await computadora.evaluar(() => {
       const { C, D } = window;
-      const porNombre = D.negocios.flatMap((n) => C.filtrar({ ...C.E.filtro, atajos: [], q: n.nombre }).map((a) => `${n.nombre}: ${a.puesto}`));
+      const porNombre = D.negocios.flatMap((n) => [n.nombre, n.corto].flatMap((q) => C.filtrar({ ...C.E.filtro, atajos: [], q }).map((a) => `${q}: ${a.puesto}`)));
       C.A.paleta();
       const rapido = [...document.querySelectorAll('.paleta__item')].map((i) => i.innerText).filter((t) => D.negocios.some((n) => t.includes(n.nombre) && !/Negocio,/.test(t)));
       return { porNombre, rapido, filas: document.querySelectorAll('.paleta__item').length };
@@ -434,6 +474,10 @@ describe('la maqueta de Talento dice lo que los requerimientos', () => {
     await irEnMaqueta(computadora, 'negocio', 'postulantes-a1');
     assert.equal(await abierta(), null);
   });
+  test('RF-TAL-10: volver a cargar la página tampoco abre a nadie', async () => {
+    await abrirMaqueta(computadora, servidor.origen, 'negocio', 'postulantes-a1', { selQ: 'q2' });
+    assert.equal(await computadora.evaluar(() => document.querySelectorAll('.ficha').length), 0);
+  });
   test('RF-TAL-10, control: tocar a una persona sí abre su ficha, y abierta sola es una falta', async () => {
     for (const nav of cadaUna()) {
       await abrirMaqueta(nav, servidor.origen, 'negocio', 'postulantes-a1');
@@ -458,6 +502,12 @@ describe('la maqueta de Talento dice lo que los requerimientos', () => {
         }, bandeja)),
       );
     }
+    // Están todas: no se esconde a nadie por lo que le falta.
+    await abrirMaqueta(computadora, servidor.origen, 'negocio', 'postulantes-a1', { pestanaQ: 'todos' });
+    faltas.push(...(await computadora.evaluar(() => {
+      const ve = new Set([...document.querySelectorAll('.bandeja .lista button[data-id]')].map((b) => b.dataset.id));
+      return window.C.E.postulantes.filter((p) => (p.aviso ?? 'a1') === 'a1' && !ve.has(p.id)).map((p) => `la lista esconde a ${p.nombre}`);
+    })));
     // Y la ficha abierta tampoco cuenta los requisitos.
     await abrirMaqueta(computadora, servidor.origen, 'negocio', 'postulantes-a1');
     await tocar(computadora, '[data-accion="ver-q"]');
@@ -509,6 +559,9 @@ describe('la maqueta de Talento dice lo que los requerimientos', () => {
     await desdeCero();
     await tocar(computadora, '[data-cambio="elegir-todos"]', '[data-accion="lote-no"]', '[data-accion="no-sigue-si"]');
     faltas.push(...(await computadora.evaluar(mensajePasajero, 'Respuesta enviada a')));
+    await desdeCero();
+    await tocar(computadora, '[data-cambio="elegir-todos"]', '[data-accion="lote-interesa"]');
+    faltas.push(...(await computadora.evaluar(mensajePasajero, 'Les avisamos a')));
     // Quien ya recibió su respuesta: la ficha tampoco la deshace con otro botón.
     await abrirMaqueta(computadora, servidor.origen, 'negocio', 'postulantes-a1', { pestanaQ: 'no' });
     await tocar(computadora, '[data-accion="ver-q"]');
@@ -518,7 +571,8 @@ describe('la maqueta de Talento dice lo que los requerimientos', () => {
   caso('RF-TAL-09: retirar una postulación no ofrece «Deshacer»', {}, async () => {
     await abrirMaqueta(computadora, servidor.origen, 'persona', 'postulacion-p1');
     await tocar(computadora, '[data-accion="retirar"]', '[data-accion="retirar-si"]');
-    return computadora.evaluar(mensajePasajero, 'Retiró su postulación');
+    const faltas = await computadora.evaluar(mensajePasajero, 'Retiró su postulación');
+    return [...faltas, ...(await computadora.evaluar(vueltasAtras, 'la postulación retirada'))];
   });
   test('RF-TAL-09 y RF-TAL-12, control: un mensaje que sí se deshace es una falta', async () => {
     await abrirMaqueta(computadora, servidor.origen, 'persona', 'avisos');
@@ -527,6 +581,33 @@ describe('la maqueta de Talento dice lo que los requerimientos', () => {
     assert.deepEqual(await computadora.evaluar(mensajePasajero, 'Lo quitó de guardados'), ['«Lo quitó de guardados» ofrece Deshacer']);
     await computadora.evaluar(() => document.querySelector('#app main').append(Object.assign(document.createElement('button'), { textContent: 'Volver a considerar' })));
     assert.equal((await computadora.evaluar(vueltasAtras, 'control')).length, 1);
+  });
+});
+
+/**
+ * Decisión 10 del plan: «Deshacer» solo donde a nadie le llegó nada. La lista es cerrada: uno nuevo se suma aquí
+ * a propósito, después de comprobar que ninguna otra persona se entera ni pierde nada.
+ */
+describe('«Deshacer» solo donde a nadie le llegó nada (RF-TAL-09, RF-TAL-12)', () => {
+  /** La acción (la clave del objeto) que contiene cada mensaje con «Deshacer». */
+  const conDeshacer = (codigo, patron) => {
+    let accion = '';
+    return codigo.split('\n').flatMap((linea) => {
+      accion = /^ {2}function (\w+)/.exec(linea)?.[1] ?? /^ {4}'?([\w-]+)'?(?:: (?:async )?(?:function|\()|\()/.exec(linea)?.[1] ?? accion;
+      return patron.test(linea) ? [accion] : [];
+    });
+  };
+  const EN_LA_MAQUETA = /Deshacer'/, EN_EL_PROTOTIPO = /flotante\(.*(?:, true\)|', function)/;
+  test('en la maqueta', () => {
+    const hay = ['persona', 'negocio', 'equipo', 'nucleo'].flatMap((f) => conDeshacer(leer(`prototipos/talento-rediseno/${f}.js`), EN_LA_MAQUETA));
+    assert.deepEqual(hay.sort(), MAQUETA_DESHACE);
+  });
+  test('en el prototipo', () => {
+    assert.deepEqual(conDeshacer(leer('prototipos/talento/app.js'), EN_EL_PROTOTIPO).sort(), PROTOTIPO_DESHACE);
+  });
+  test('control: uno nuevo sale en la lista', () => {
+    assert.deepEqual(conDeshacer("    'contratar': function (f) {\n      flotante('Listo.', true);\n    },", EN_EL_PROTOTIPO), ['contratar']);
+    assert.deepEqual(conDeshacer("    invitar: (el) => {\n      C.toast('Listo.', { accion: 'Deshacer', fn });\n    },", EN_LA_MAQUETA), ['invitar']);
   });
 });
 
@@ -558,7 +639,7 @@ describe('la maqueta de Talento cumple las bases', () => {
         if (rol === 'equipo' && !estado) await irEnMaqueta(nav, rol, ruta);
         await nav.evaluar(() => { window.print = () => {}; window.open = () => null; });
       };
-      for (const [rol, ruta, estado] of [...pantallas, ['negocio', 'postulantes-a1', { bandeja: 'columnas' }], ['negocio', 'postulantes-a1', { selQ: 'q2' }]]) {
+      for (const [rol, ruta, estado] of [...pantallas, ['negocio', 'postulantes-a1', { bandeja: 'columnas' }]]) {
         await abrir(rol, ruta, estado);
         const donde = `${ancho} px, ${rol}, ${ruta}`;
         sumar(await nav.evaluar(faltasDeBases, donde, MEDIDAS));
@@ -577,6 +658,21 @@ describe('la maqueta de Talento cumple las bases', () => {
           capas += 1;
           sumar(await nav.evaluar(faltasDeBases, `${donde}, al tocar «${accion}»`, MEDIDAS));
         }
+      }
+    }
+    // Entre el celular y la computadora hay tabletas y ventanas a medias: cada pantalla, sin abrir sus capas.
+    for (const ancho of [600, 1000]) {
+      const medio = await abrirChrome({ ancho, alto: 860, antes: AYUDAS, zona: 'America/Lima' });
+      try {
+        await abrirMaqueta(medio, servidor.origen, 'visita', 'avisos');
+        const pantallas = await medio.evaluar(() => Object.entries(window.C.RUTAS).flatMap(([ruta, r]) => r.roles.map((rol) => [rol, r.p ? `${ruta}-${r.p}` : ruta])));
+        for (const [rol, ruta] of pantallas) {
+          await irEnMaqueta(medio, rol, ruta);
+          await medio.evaluar(() => document.activeElement?.blur());
+          sumar(await medio.evaluar(faltasDeBases, `${ancho} px, ${rol}, ${ruta}`, MEDIDAS));
+        }
+      } finally {
+        await medio.cerrar();
       }
     }
     assert.ok(capas > 30, `solo abrí ${capas} menús, paneles y diálogos`);
@@ -639,17 +735,23 @@ describe('el prototipo de talento.coddvisor.com dice lo que los requerimientos',
   });
   const cadaUna = () => [celular, computadora];
   const nombres = (nav) => nav.evaluar(() => window.TalentoAlmacen.estado.empresas.map((e) => e.nombre));
-  const FICHA = '.persona-grande, [data-deslizar]';
+  // Lo que solo tiene la ficha: guardar a la persona, su CV, su asistencia o la nota del foco.
+  const FICHA = '.tablero [data-accion="favorito"], .tarjetero [data-accion="favorito"], [data-accion="nota-foco-vista"], .foco-postulante, [data-accion="ver-cv"], #app blockquote, #app .aviso-cabeza h2';
 
   caso('RF-TAL-07: la tarjeta de la lista pública no dice qué negocio está detrás', {}, async () => {
     const faltas = [];
-    await abrirPrototipo(computadora, servidor.origen);
-    for (const [cuenta, ruta] of [['', '/'], ['c-post', '/'], ['c-post', '/guardados']]) {
-      // La cuenta de ejemplo no guardó ninguno: se guarda el primero de la lista.
-      if (ruta === '/guardados') await tocar(computadora, '.av [data-accion="guardar-aviso"]');
-      await irEnPrototipo(computadora, cuenta, ruta);
-      faltas.push(...(await computadora.evaluar(tarjetasConNegocio, '.av', await nombres(computadora))));
+    for (const nav of cadaUna()) {
+      await abrirPrototipo(nav, servidor.origen);
+      for (const [cuenta, ruta] of [['', '/'], ['c-post', '/'], ['c-post', '/guardados']]) {
+        // La cuenta de ejemplo no guardó ninguno: se guarda el primero de la lista.
+        if (ruta === '/guardados') await tocar(nav, '.av [data-accion="guardar-aviso"]');
+        await irEnPrototipo(nav, cuenta, ruta);
+        faltas.push(...(await nav.evaluar(tarjetasConNegocio, '.av', await nombres(nav))));
+      }
     }
+    // El ejemplo de la portada usa un aviso de la lista: tampoco dice de quién es.
+    await irEnPrototipo(computadora, '', '/');
+    faltas.push(...(await computadora.evaluar(tarjetasConNegocio, '.flota', await nombres(computadora))));
     return faltas;
   });
   test('RF-TAL-07: buscar el nombre de un negocio no encuentra sus avisos', async () => {
@@ -679,10 +781,24 @@ describe('el prototipo de talento.coddvisor.com dice lo que los requerimientos',
     const faltas = [];
     for (const nav of cadaUna()) {
       await abrirPrototipo(nav, servidor.origen);
-      await irEnPrototipo(nav, 'c-emp', '/empresa/aviso/a1');
-      faltas.push(...(await nav.evaluar(postulantesSinAbrir, FICHA, GASTA_LECTURA)));
+      for (const col of ['', '?col=interesa', '?col=entrevista', '?col=contratado', '?col=reserva', '?col=descartado']) {
+        await irEnPrototipo(nav, 'c-emp', `/empresa/aviso/a1${col}`);
+        faltas.push(...(await nav.evaluar(postulantesSinAbrir, FICHA, GASTA_LECTURA)));
+      }
     }
     return faltas;
+  });
+  test('RF-TAL-10: mirar la lista no le dice a nadie que lo vieron; abrir su ficha, sí', async () => {
+    await abrirPrototipo(computadora, servidor.origen);
+    const vistas = () => computadora.evaluar(() => window.TalentoAlmacen.postulacionesDeAviso('a1').filter((p) => p.vista).map((p) => p.id));
+    const antes = await vistas();
+    await irEnPrototipo(computadora, 'c-emp', '/empresa/aviso/a1');
+    assert.deepEqual(await vistas(), antes);
+    const pid = await computadora.evaluar(() => window.TalentoAlmacen.postulacionesDeAviso('a1').find((p) => !p.vista && window.TalentoAlmacen.lecturaDe(p) === 'nueva').id);
+    await irEnPrototipo(computadora, 'c-emp', `/empresa/postulante/${pid}`);
+    assert.deepEqual((await vistas()).sort(), [...antes, pid].sort());
+    // Control: la ficha abierta es lo que la revisión busca en la lista.
+    assert.equal((await computadora.evaluar(postulantesSinAbrir, FICHA, 'Una frase que nadie escribió.')).length, 2);
   });
 
   caso('RF-TAL-21: nada ordena ni puntúa a quien postula, y va primero quien postuló al último', {}, async () => {
@@ -697,7 +813,26 @@ describe('el prototipo de talento.coddvisor.com dice lo que los requerimientos',
           return dias.some((d, i) => i && d > dias[i - 1]) ? [`${c.getAttribute('aria-label')}: no va de la más reciente a la más antigua (${dias})`] : [];
         }),
       )),
+      // Están todas: no se esconde a nadie por lo que le falta.
+      ...(await computadora.evaluar(() => {
+        const A = window.TalentoAlmacen, dice = document.querySelector('#app').textContent;
+        return A.postulacionesDeAviso('a1').filter((p) => p.etapa !== 'retirada').map((p) => A.postulante(p.postulanteId).nombre).filter((n) => !dice.includes(n)).map((n) => `el tablero esconde a ${n}`);
+      })),
     );
+    // «Así le verá el negocio», al postular, tampoco: muestra lo que el negocio ve.
+    let espejo = null;
+    for (const { cuenta, ruta } of PANTALLAS_DEL_PROTOTIPO) {
+      // No todo aviso abre el panel: a algunos ya postuló. Vale el primero que lo abra.
+      if (cuenta !== 'c-post' || !ruta.startsWith('/postular/') || espejo) continue;
+      await irEnPrototipo(computadora, cuenta, ruta);
+      espejo = await computadora.evaluar(() => document.querySelector('.espejo')?.innerText ?? null);
+    }
+    assert.ok(espejo, 'ningún aviso mostró «Así le verá el negocio»');
+    if (/\d+ de \d+/.test(espejo)) faltas.push(`«Así le verá el negocio» cuenta los requisitos: ${espejo}`);
+    // Ni la ficha abierta cuenta los requisitos.
+    const pid = await computadora.evaluar(() => window.TalentoAlmacen.postulacionesDeAviso('a1').find((p) => window.TalentoAlmacen.lecturaDe(p) === 'nueva').id);
+    await irEnPrototipo(computadora, 'c-emp', `/empresa/postulante/${pid}`);
+    faltas.push(...(await computadora.evaluar(puntajeUOrden)));
     return faltas;
   });
 
@@ -750,6 +885,36 @@ describe('el prototipo de talento.coddvisor.com dice lo que los requerimientos',
     faltas.push(...(await computadora.evaluar(vueltasAtras, 'el tablero')));
     return faltas;
   });
+  test('RF-TAL-09: antes de retirar, el diálogo dice que es definitivo y qué pasa con sus datos', async () => {
+    await abrirPrototipo(computadora, servidor.origen);
+    await irEnPrototipo(computadora, 'c-post', '/postulacion/q1');
+    await tocar(computadora, '#app [data-accion="retirar"]');
+    const dice = await computadora.evaluar(() => document.querySelector('#dialogo').innerText);
+    assert.match(dice, /El negocio deja de ver sus datos/);
+    assert.match(dice, /No podrá volver a postular a este aviso/);
+  });
+  test('RF-TAL-19: a 320 px, nada de la cabecera se sale ni se corta, con cada papel', async () => {
+    const chico = await abrirChrome({ ancho: 320, alto: 700, antes: AYUDAS, zona: 'America/Lima' });
+    try {
+      await abrirPrototipo(chico, servidor.origen);
+      for (const [cuenta, ruta] of [['', '/'], ['c-post', '/'], ['c-emp', '/empresa']]) {
+        await irEnPrototipo(chico, cuenta, ruta);
+        assert.deepEqual(await chico.evaluar(marcoCompleto, `320 px, ${cuenta}`, LINEA_PRIVADA), []);
+      }
+    } finally {
+      await chico.cerrar();
+    }
+  });
+  test('ninguna pantalla muestra una cuenta rota («NaN», «undefined»)', async () => {
+    const faltas = [];
+    await abrirPrototipo(computadora, servidor.origen);
+    for (const { cuenta, ruta } of PANTALLAS_DEL_PROTOTIPO) {
+      await irEnPrototipo(computadora, cuenta, ruta);
+      const halla = await computadora.evaluar(() => /.{0,30}(NaN|undefined).{0,20}/.exec(document.querySelector('#app').innerText)?.[0] ?? null);
+      if (halla) faltas.push(`${cuenta} ${ruta}: «${halla}»`);
+    }
+    assert.deepEqual(faltas, []);
+  });
   caso('RF-TAL-09: retirar una postulación no ofrece «Deshacer»', {}, async () => {
     await abrirPrototipo(computadora, servidor.origen);
     await irEnPrototipo(computadora, 'c-post', '/postulacion/q1');
@@ -760,6 +925,26 @@ describe('el prototipo de talento.coddvisor.com dice lo que los requerimientos',
       f.requestSubmit();
       await globalThis.__ver.quieta();
     });
-    return computadora.evaluar(mensajePasajero, 'Retiró su postulación');
+    const faltas = await computadora.evaluar(mensajePasajero, 'Retiró su postulación');
+    return [...faltas, ...(await computadora.evaluar(vueltasAtras, 'la postulación retirada'))];
+  });
+  test('RF-TAL-09 y RF-TAL-21: quien retiró su postulación desaparece para el negocio', async () => {
+    await abrirPrototipo(computadora, servidor.origen);
+    const quien = await computadora.evaluar(() => {
+      const A = window.TalentoAlmacen, p = A.postulacion('q1');
+      return { aviso: p.avisoId, nombre: A.postulante(p.postulanteId).nombre };
+    });
+    const tablero = async () => {
+      await irEnPrototipo(computadora, 'c-emp', '/empresa');
+      await irEnPrototipo(computadora, 'c-emp', `/empresa/aviso/${quien.aviso}`);
+      return computadora.evaluar(() => document.querySelector('#app').textContent);
+    };
+    assert.ok((await tablero()).includes(quien.nombre), 'control: antes de retirar sí está');
+    await computadora.evaluar(() => window.TalentoAlmacen.cambiar(() => window.TalentoAlmacen.retirarPostulacion(window.TalentoAlmacen.postulacion('q1'), 'otro')));
+    const queda = await tablero();
+    assert.ok(!queda.includes(quien.nombre), queda.slice(Math.max(0, queda.indexOf(quien.nombre) - 150), queda.indexOf(quien.nombre) + 100));
+    await irEnPrototipo(computadora, 'c-emp', '/empresa/postulante/q1');
+    const ficha = await computadora.evaluar(() => ({ dice: document.querySelector('#app').textContent, ruta: location.hash }));
+    assert.ok(!ficha.dice.includes(quien.nombre), ficha.ruta);
   });
 });

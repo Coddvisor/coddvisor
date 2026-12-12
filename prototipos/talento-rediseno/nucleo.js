@@ -180,6 +180,8 @@
   }
   let E;
   try { E = Object.assign(inicial(), JSON.parse(localStorage.getItem(CLAVE) || '{}')); } catch { E = inicial(); }
+  // Nadie queda abierto de la vez pasada: abrir una ficha usa una lectura (RF-TAL-10).
+  E.selQ = null;
   Object.defineProperty(C, 'E', { get: () => E });
   C.guardar = () => { try { localStorage.setItem(CLAVE, JSON.stringify(E)); } catch { /* sin almacenamiento: la maqueta sigue, sin recordar */ } };
 

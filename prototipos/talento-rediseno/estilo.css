@@ -740,7 +740,7 @@ small { font-size: var(--t-label); }
   .cab-v__fin { gap: 0; }
   .cab-v__fin .btn, .cab-v__fin .btn-ico { width: 40px; padding: 0; }
   .pie-v__dentro { padding: var(--s-5) var(--s-4); flex-direction: column; align-items: flex-start; gap: var(--s-3); }
-  .pie-v__dentro .fin { margin-left: 0; gap: var(--s-2) var(--s-4); }
+  .pie-v__dentro .fin { margin-left: 0; }
   .pagina { padding: var(--s-4) var(--s-4) var(--s-6); gap: var(--s-4); }
   .banda-v__dentro { padding: var(--s-5) var(--s-4) var(--s-4); gap: var(--s-4); }
   h1 { font-size: 24px; }

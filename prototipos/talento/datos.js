@@ -104,7 +104,7 @@ window.TALENTO_DATOS = {
     queBusca: 'Qué trabajo busca', ejemploPuesto: 'Puesto u oficio, por ejemplo: caja', donde: 'Dónde', ejemploLugar: 'En todo el país', buscar: 'Buscar',
     abiertosHoy: 'avisos abiertos hoy', minimo: 'el sueldo mínimo. Ningún aviso paga menos.',
     plazo: '{dias} días', plazoTexto: 'como máximo para que le respondan',
-    ejemplo: 'Así ve su postulación', mensajeEjemplo: 'Hola, gracias por postular. ¿Podría venir a conocernos el jueves?',
+    ejemplo: 'Así ve su postulación', negocioDelEjemplo: 'El negocio', mensajeDelEjemplo: 'Hola, gracias por postular. ¿Podría venir a conocernos el jueves?',
     suEntrevista: 'Su entrevista:', respondeAl: 'Responde al {porcentaje} en {dias}', respondeEn: 'Responde en {dias}',
     subvencion: 'de subvención', unaOpcionMas: ', y {n} opción más', opcionesMas: ', y {n} opciones más',
     venceHoy: 'Vence hoy', venceManana: 'Vence mañana', venceEn: 'Vence en {n} días', avisarVenceDias: 5,
@@ -677,7 +677,7 @@ window.TALENTO_DATOS = {
         cerro: 'Cerró este aviso.', vencio: 'Este aviso venció el {fecha}.',
         siguen: 'Quienes le interesan siguen: puede conversar, invitar a una entrevista y responder.',
         corrigiendo: 'Lo está corrigiendo: publíquelo antes del {fecha} y no gasta. Nadie recibió nada.',
-        abrir: 'Primero, quien postuló al último. Abrir usa una de sus lecturas de hoy.',
+        abrir: 'Las postulaciones más recientes van primero. Abrir usa una de sus lecturas de hoy.',
       },
       // Responder después de Me interesa cancela la entrevista que todavía no ocurre, como si el negocio la cancelara.
       citaSeCancela: 'Su entrevista del {cuando} se cancela y cuenta como cancelada por usted.',

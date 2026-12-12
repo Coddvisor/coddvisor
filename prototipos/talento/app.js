@@ -1096,15 +1096,17 @@
       var cl = s.hecha ? 'h' : i === x.ahora ? 'a' : '';
       return '<li' + (cl ? ' class="' + cl + '"' : '') + '><i>' + (s.hecha ? ic('check') : '') + '</i><span>' + h(s.t) + '</span></li>';
     }).join('');
-    var msg = real ? A.mensajesDe(p.id).filter(function (m) { return m.de === 'empresa'; }).pop() : { texto: VT.mensajeEjemplo };
+    var msg = real ? A.mensajesDe(p.id).filter(function (m) { return m.de === 'empresa'; }).pop() : { texto: VT.mensajeDelEjemplo };
     var cita = p.entrevista && p.entrevista.situacion === 'aceptada' && p.entrevista.hora ? p.entrevista : null;
     var pie = cita ? ic('calendario', 'ic-16') + '<span>' + h(VT.suEntrevista) + ' <b>' + h(diaCorto(cita.dia) + ', ' + horaTexto(cita.hora)) + '</b></span>'
       : c ? ic('rayo', 'ic-16') + '<span>' + rellenar(h(VT.respondeAl), { porcentaje: '<b class="cifra">' + c.porcentaje + ' %</b>', dias: c.dias + (c.dias === 1 ? ' día' : ' días') }) + '</span>' : '';
+    // El ejemplo sale de un aviso de la lista, y la lista no dice de qué negocio es (RF-TAL-07).
+    var quien = real ? e.nombre : VT.negocioDelEjemplo;
     var cuerpo = '<div class="flota__cab"><i></i><i></i><i></i><span>' + h(real ? T.panel : VT.ejemplo) + '</span></div>' +
-      '<div class="flota__cuerpo"><div class="neg-mini">' + avatarV(e.nombre) + '<span><b>' + h(e.nombre) + '</b><small>' + h(lugarDe(a).distrito) + '</small></span></div>' +
+      '<div class="flota__cuerpo"><div class="neg-mini">' + (real ? avatarV(e.nombre) : '<span class="avatar avatar-40">' + ic('tienda') + '</span>') + '<span><b>' + h(quien) + '</b><small>' + h(lugarDe(a).distrito) + '</small></span></div>' +
       '<h3>' + h(a.titulo) + '</h3><p class="flota__pago"><b class="cifra">' + h(pg.monto) + '</b> <span>' + h(pg.por) + '</span></p>' +
       etiquetaDeEtapa(p) + '<ol class="pasos-h">' + pasos + '</ol>' +
-      (msg ? '<div class="msg">' + h(msg.texto) + '<small>' + h(e.nombre) + '</small></div>' : '') +
+      (msg ? '<div class="msg">' + h(msg.texto) + '<small>' + h(quien) + '</small></div>' : '') +
       (pie ? '<p class="flota__pie">' + pie + '</p>' : '') + '</div>';
     return real ? '<a class="flota" href="#/postulacion/' + p.id + '" data-tema="' + temaDeLaPagina() + '">' + cuerpo + '</a>'
       : '<div class="flota" aria-hidden="true" data-tema="' + temaDeLaPagina() + '">' + cuerpo + '</div>';
@@ -3719,7 +3721,7 @@
     return sigue ? (sigue === 1 ? V.sigueUno : rellenar(V.siguen, { n: sigue })) : V.nadieEspera;
   }
   function filaMiAviso(a, conVistas) {
-    var V = VN.avisos, ps = A.postulacionesDeAviso(a.id);
+    var V = VN.avisos, ps = A.postulacionesDeAviso(a.id).filter(sigueALaVista);
     var pg = partesDePago(a), jornadas = unicos(A.opcionesDe(a).map(function (x) { return x.jornada; }).filter(Boolean)).join(', ').toLowerCase();
     return '<tr><td><div class="doble"><a href="#/empresa/aviso/' + a.id + '">' + h(a.titulo) + '</a><span>' + h((jornadas ? mayuscula(jornadas) + '. ' : '') + pg.monto + ' ' + pg.por) + '</span></div></td>' +
       '<td><div class="doble"><span class="cuenta-t">' + ps.length + '</span><span>' + h(lineaDelAviso(a)) + '</span></div></td>' +
@@ -3947,19 +3949,16 @@
   }
 
   // ---------- Tablero de postulantes ----------
+  // Retirar revoca el permiso: el negocio deja de ver a la persona en todas partes.
+  function sigueALaVista(p) { return p.etapa !== 'retirada'; }
   function vistaTablero(id, consulta) {
     var s = sesion();
     var a = A.aviso(id);
     if (s.papel !== 'empresa' || !s.empresa || !a || a.empresaId !== s.empresa.id) { ir('/empresa'); return ''; }
-    // Abrir el tablero es ver las postulaciones nuevas: el postulante lo sabe.
-    var sinVer = A.postulacionesDeAviso(id).filter(function (p) { return A.lecturaDe(p) === 'nueva' && !p.vista; });
-    if (sinVer.length) {
-      sinVer.forEach(function (p) { p.vista = E().hoy; });
-      A.guardar();
-    }
+    // Mirar la lista no es leer a nadie: se anota «la vio» al abrir su ficha (RF-TAL-10). Quien retiró ya no está (RF-TAL-09).
     // Cada postulación va en la columna de lo que se lee: la que esperaba en un aviso que terminó ya no está entre las
     // nuevas y no recibe toques (RF-TAL-23). De la más reciente a la más antigua, sin orden que elegir (RF-TAL-21).
-    var ps = A.postulacionesDeAviso(id).map(function (p) { return { p: p, etapa: A.lecturaDe(p) }; })
+    var ps = A.postulacionesDeAviso(id).filter(sigueALaVista).map(function (p) { return { p: p, etapa: A.lecturaDe(p) }; })
       .sort(function (x, y) { return y.p.fecha - x.p.fecha; });
     var col = consulta.col || 'nueva';
     var contratados = ps.filter(function (x) { return x.etapa === 'contratado'; }).length;
@@ -4030,11 +4029,11 @@
     else html += col === 'nueva' ? '<div class="tarjeta"><p>Revisó a todos los nuevos.</p><p class="ayuda">Cuando llegue alguien más, aparecerá aquí.</p></div>' : '<p class="vacio">Nadie por ahora.</p>';
     html += '</div>';
 
-    var cerradas = ps.filter(function (x) { return ['sin_respuesta', 'cerrada', 'aviso_vencido', 'retirada'].indexOf(x.etapa) !== -1; });
+    var cerradas = ps.filter(function (x) { return ['sin_respuesta', 'cerrada', 'aviso_vencido'].indexOf(x.etapa) !== -1; });
     if (cerradas.length) {
       html += '<details class="tarjeta"><summary>Cerradas (' + cerradas.length + ')</summary><table class="tabla-simple"><tbody>' + cerradas.map(function (x) {
         var p = x.p, desde = p.etapa === 'nueva' ? A.finDeLaEspera(p) : p.movida;
-        return '<tr><td>' + h(A.postulante(p.postulanteId).nombre) + '</td><td>' + h({ sin_respuesta: 'Se cerró sin respuesta', cerrada: 'Aviso cerrado', aviso_vencido: 'El aviso venció', retirada: 'La persona la retiró' }[x.etapa]) + '</td><td>' + h(cuando(desde)) + '</td></tr>';
+        return '<tr><td>' + h(A.postulante(p.postulanteId).nombre) + '</td><td>' + h({ sin_respuesta: 'Se cerró sin respuesta', cerrada: 'Aviso cerrado', aviso_vencido: 'El aviso venció' }[x.etapa]) + '</td><td>' + h(cuando(desde)) + '</td></tr>';
       }).join('') + '</tbody></table></details>';
     }
     return { html: html + '</div>' };
@@ -4127,6 +4126,7 @@
     var s = sesion();
     var p = A.postulacion(id);
     if (!p || s.papel !== 'empresa' || !s.empresa || A.aviso(p.avisoId).empresaId !== s.empresa.id) { ir('/empresa'); return ''; }
+    if (!sigueALaVista(p)) { ir('/empresa/aviso/' + p.avisoId); return ''; }
     if (!p.vista) { p.vista = E().hoy; A.guardar(); }
     var per = A.postulante(p.postulanteId), a = A.aviso(p.avisoId);
     var conversan = ['interesa', 'entrevista', 'contratado'].indexOf(p.etapa) !== -1;
@@ -4922,7 +4922,7 @@
     },
     retirar: function (el) {
       var pid = el.getAttribute('data-pid');
-      dialogo('<form data-form="retiro" data-pid="' + pid + '"><h2>¿Por qué la retira?</h2><p class="nota">El negocio no ve el motivo. Retirar no le castiga: el cupo le vuelve' +
+      dialogo('<form data-form="retiro" data-pid="' + pid + '"><h2>¿Por qué la retira?</h2><p>El negocio deja de ver sus datos. No podrá volver a postular a este aviso.</p><p class="nota">El negocio no ve el motivo. Retirar no le castiga: el cupo le vuelve' +
         ' al instante, salvo con «Ya no me interesa», que vuelve en ' + CR.motivosDeRetiro.filter(function (m) { return m.diasCupo; })[0].diasCupo * 24 + ' horas.</p>' +
         '<div class="campo">' + CR.motivosDeRetiro.map(function (m, i) { return '<label class="check"><input type="radio" name="motivo" value="' + m.clave + '"' + (i === 0 ? ' required' : '') + '> ' + h(m.texto) + '</label>'; }).join('') + '</div>' +
         '<p class="nota">Si le pidieron dinero o no se sintió con seguridad, también se lo contamos a una persona de Coddvisor, en privado.</p>' +
@@ -6096,14 +6096,14 @@
     return { sinMarco: true, html: '<div class="vitrina">' + html + '</div>', montar: montarVitrina };
   }
   // La fecha en una tabla o junto a un registro (EX-19): «Hoy», «Ayer» o día, mes y año, con el día del país.
-  function diaCorto(dia) {
+  function fechaCorta(dia) {
     if (dia === E().hoy) return 'Hoy';
     if (dia === E().hoy - 1) return 'Ayer';
     var d = new Date(dia * 86400000), dos = function (n) { return (n < 10 ? '0' : '') + n; };
     return dos(d.getUTCDate()) + '/' + dos(d.getUTCMonth() + 1) + '/' + d.getUTCFullYear();
   }
   // La misma fecha dentro de una frase, con su caso: «hoy», «ayer» o «el 08/12/2026».
-  function elDia(dia) { return dia === E().hoy ? 'hoy' : dia === E().hoy - 1 ? 'ayer' : 'el ' + diaCorto(dia); }
+  function elDia(dia) { return dia === E().hoy ? 'hoy' : dia === E().hoy - 1 ? 'ayer' : 'el ' + fechaCorta(dia); }
   function encDelEquipo(titulo, bajada) { return '<div class="enc"><div>' + lemaV('El equipo de Coddvisor') + '<h1>' + h(titulo) + '</h1><p class="enc__bajada">' + h(bajada) + '</p></div></div>'; }
   function listaConBarra(xs, unidad) {
     var max = Math.max.apply(null, xs.map(function (x) { return x.n; }));
@@ -6251,9 +6251,9 @@
         }).join('') + '</fieldset>' +
         '<div class="tabla-caja"><div class="tabla-scroll"><table class="tabla"><thead><tr><th>Negocio</th><th>RUC verificado</th><th>Ficha RUC</th>' + (conPlazo ? '<th>Vence</th>' : '') + '</tr></thead><tbody>' + (filtroDeNegocios === 'todos' ? todos : porVencer).map(function (n) {
           return '<tr><td><div class="doble"><b>' + h(n.e.nombre) + '</b><span>' + h(n.e.distrito) + (n.v.ruc ? ', RUC ' + h(n.v.ruc) : '') + '</span></div></td>' +
-            '<td class="nw">' + (A.conRuc(n.e) ? h(diaCorto(n.v.revisada != null ? n.v.revisada : n.v.enviada)) : '<span class="suave">No tiene</span>') + '</td>' +
+            '<td class="nw">' + (A.conRuc(n.e) ? h(fechaCorta(n.v.revisada != null ? n.v.revisada : n.v.enviada)) : '<span class="suave">No tiene</span>') + '</td>' +
             '<td>' + estado(n) + (n.v.fichaNoAceptada ? '<p class="chico medio">No se aceptó: ' + h(n.v.fichaNoAceptada.motivo) + '</p>' : '') + '</td>' +
-            (conPlazo ? '<td><span class="nw">' + (n.pl ? h(diaCorto(n.pl.vence)) : '<span class="suave">—</span>') + '</span></td>' : '') + '</tr>';
+            (conPlazo ? '<td><span class="nw">' + (n.pl ? h(fechaCorta(n.pl.vence)) : '<span class="suave">—</span>') + '</span></td>' : '') + '</tr>';
         }).join('') + ((filtroDeNegocios === 'todos' ? todos : porVencer).length ? '' : '<tr><td colspan="' + (conPlazo ? 4 : 3) + '"><p class="vacio">' + (conPlazo ? 'Ningún negocio tiene la Ficha por vencer.' : 'Ninguna Ficha espera revisión.') + '</p></td></tr>') + '</tbody></table></div></div>';
     });
   }
@@ -6272,7 +6272,7 @@
       return encDelEquipo('Quién lo ve', 'Todos entran con Google y el código de su app de códigos. ' + EQ.textos.entro) +
         '<div class="aviso-s info">' + ic('info') + '<span>' + h(EQ.textos.listaFija) + '</span></div>' +
         '<div class="tabla-caja"><div class="tabla-scroll"><table class="tabla"><thead><tr><th>Persona</th><th>Rol</th><th>Última vez</th></tr></thead><tbody>' + EQ.personas.map(function (p) {
-          return '<tr><td><div class="doble"><b>' + h(p.nombre) + '</b>' + (p.id === yo.id ? '<span>Usted</span>' : '') + '</div></td><td><div class="doble"><b>' + h(rolDelEquipo(p).nombre) + '</b><span>' + h(rolDelEquipo(p).texto) + '</span></div></td><td class="nw">' + h(diaCorto(E().hoy - (p.id === yo.id ? 0 : p.ultima))) + '</td></tr>';
+          return '<tr><td><div class="doble"><b>' + h(p.nombre) + '</b>' + (p.id === yo.id ? '<span>Usted</span>' : '') + '</div></td><td><div class="doble"><b>' + h(rolDelEquipo(p).nombre) + '</b><span>' + h(rolDelEquipo(p).texto) + '</span></div></td><td class="nw">' + h(fechaCorta(E().hoy - (p.id === yo.id ? 0 : p.ultima))) + '</td></tr>';
         }).join('') + '</tbody></table></div></div>' +
         '<section class="bloque"><h2>Qué ve cada rol</h2><div class="tabla-caja"><div class="tabla-scroll"><table class="tabla"><thead><tr><th>Parte</th>' + roles.map(function (r) { return '<th>' + h(r.nombre) + '</th>'; }).join('') + '</tr></thead><tbody>' + partes.map(function (pa) {
           return '<tr><td>' + h(pa[1]) + '</td>' + roles.map(function (r) { return '<td>' + (r.ve.indexOf(pa[0]) >= 0 ? estadoV('ok', 'check', 'Sí') : estadoV('neutro', 'x', 'No')); }).join('') + '</tr>';
@@ -6280,7 +6280,7 @@
         '<section class="bloque"><h2>Lo que leyó y decidió el equipo</h2><p class="chico medio">' + h(rellenar(EQ.textos.registro, { anios: EQ.registroAnios })) + '</p>' +
         '<div class="tabla-caja"><div class="tabla-scroll"><table class="tabla"><thead><tr><th>Qué</th><th>Quién</th><th>Cuándo</th></tr></thead><tbody>' + lecturas.map(function (l) {
           var q = personaDelEquipo(l.quien);
-          return '<tr><td>' + h(l.que) + '</td><td>' + h(q ? q.nombre : '') + '</td><td class="nw">' + h(diaCorto(l.fecha)) + '</td></tr>';
+          return '<tr><td>' + h(l.que) + '</td><td>' + h(q ? q.nombre : '') + '</td><td class="nw">' + h(fechaCorta(l.fecha)) + '</td></tr>';
         }).join('') + '</tbody></table></div></div></section>';
     });
   }

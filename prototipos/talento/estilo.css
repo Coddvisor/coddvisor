@@ -114,6 +114,12 @@ p:where(:not(.vitrina *)) { margin: 0 0 var(--espacio-3); }
 .cabecera-fin .boton-chico { width: var(--toque); padding: 0; border-radius: var(--radio); }
 .cabecera-fin .boton-chico span { display: none; }
 .cabecera-fin .boton-chico .icono { width: var(--icono); height: var(--icono); }
+/* En un celular muy angosto (320 px) la firma entera y tres botones no entran con 48 de ancho: van de 40. */
+@media (max-width: 22rem) {
+  .cabecera-dentro { gap: 0; padding-right: 0; }
+  .cabecera-fin { gap: 0; }
+  .cabecera-fin .boton-cabecera, .cabecera-fin .boton-chico { width: var(--alto-boton-chico); }
+}
 .inicial { display: grid; place-items: center; width: var(--inicial); height: var(--inicial); border-radius: 50%; background: var(--tinta); color: var(--fondo); font-size: var(--tamano-rotulo); font-weight: var(--peso-medio); letter-spacing: 0.02em; }
 .boton-cuenta:hover { background: transparent; }
 .boton-cuenta:hover .inicial { box-shadow: 0 0 0 3px color-mix(in srgb, var(--blanco) 16%, transparent); }
@@ -323,6 +329,7 @@ input[type=range] { width: 100%; accent-color: var(--ambar); min-height: var(--t
 .vacio:where(:not(.vitrina *)) { color: var(--texto-3); font-size: var(--tamano-chico); padding: var(--espacio-3) var(--espacio-2); }
 .selector-columnas { display: flex; gap: var(--espacio-2); overflow-x: auto; margin-bottom: var(--espacio-3); padding-bottom: var(--espacio-1); }
 .selector-columnas a, .selector-columnas button { flex: none; }
+.tarjetero > .tarjeta + .tarjeta { margin-top: var(--espacio-3); }
 .tarjetero .acciones-mini button { min-height: var(--toque); }
 .respuesta-filtro { display: flex; justify-content: space-between; gap: var(--espacio-2); padding: var(--espacio-1) 0; border-bottom: var(--linea) solid var(--borde); font-size: var(--tamano-chico); }
 .respuesta-filtro:last-child { border-bottom: 0; }
