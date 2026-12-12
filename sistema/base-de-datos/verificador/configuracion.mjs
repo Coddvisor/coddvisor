@@ -546,4 +546,17 @@ export const configuracion = {
 
   // Lenguajes admitidos para funciones.
   lenguajes: ['sql', 'plpgsql'],
+
+  // Lo que puede hacer una migración que olvida a personas («-- olvidar:
+  // motivo», BD-15, cambio del 11-dic-2026). Vaciar una columna personal
+  // (quitarle el «not null») y apagar el candado de un libro mientras la vacía,
+  // en la misma migración. Borrar filas, solo de estas tablas: cada fila es
+  // entera la huella de una persona, con vencimiento, y no explica ningún
+  // número (BD-18). Y las cuentas del proveedor, en su esquema: no son tablas
+  // de Coddvisor.
+  olvidar: {
+    tablasDeHuellas: ['control.cupo_usado', 'control.alta_permitida'],
+    esquemasDelProveedor: ['auth'],
+    candadoDelLibro: 'inmutable',
+  },
 };

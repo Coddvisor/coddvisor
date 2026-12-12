@@ -40,6 +40,14 @@ de estado: `inactivo` se sigue viendo y no cuenta en los reportes, `eliminado`
 ya no se ve, y la fila queda. Así siempre se puede explicar de dónde sale cada
 número. (D9, D10; BD-18, del 2-dic-2026)
 
+Lo que se guarda de una persona dura lo que dura su finalidad: después, la
+ley pide no guardarlo. Olvidar a una persona es vaciar sus datos (su nombre,
+su correo, lo que escribió) y dejar la fila eliminada: el número que la fila
+explicaba sigue explicado y no queda de quién era. Un libro también se vacía,
+sin cambiar sus números. Solo se borra la fila que es entera el dato de la
+persona y no explica ningún número: la huella de una IP o de un correo cuando
+vence. (BD-10, BD-15 y BD-18, del 11-dic-2026)
+
 ## 6. Una operación ocurre entera o no ocurre
 
 La venta, su salida de stock, su ingreso de caja y su asiento se escriben

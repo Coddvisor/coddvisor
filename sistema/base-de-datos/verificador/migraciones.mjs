@@ -8,6 +8,8 @@ import { readdir, readFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
 
+import { configuracion } from './configuracion.mjs';
+
 export const CARPETA_MIGRACIONES = fileURLToPath(new URL('../migraciones/', import.meta.url));
 export const ARCHIVO_CANDADO = fileURLToPath(new URL('../migraciones.candado.json', import.meta.url));
 
@@ -37,6 +39,57 @@ const DESTRUCTIVAS = [
 ];
 
 const MARCA_DE_CONTRACCION = /^--\s*contraer:\s*\S+/m;
+
+// Olvidar a personas (la ley pide suprimir sus datos) no es contraer el
+// esquema. Una migración que lo declara puede, y solo eso: quitarle el «not
+// null» a una columna para vaciarla, apagar el candado de un libro y volver a
+// encenderlo en la misma migración, y borrar filas de las tablas de huellas o
+// del esquema de cuentas del proveedor (configuracion.olvidar). Todo lo demás
+// sigue siendo destructivo. Los nombres van siempre con su esquema. Cambio de
+// BD-15 del 11-dic-2026.
+const MARCA_DE_OLVIDO = /^--\s*olvidar:\s*\S+/m;
+const NOMBRE = String.raw`[a-z_][a-z0-9_]*`;
+const TABLA = String.raw`(${NOMBRE})\s*\.\s*(${NOMBRE})`;
+const QUITAR_NOT_NULL = new RegExp(String.raw`\balter\s+table\s+(?:only\s+)?${TABLA}\s+alter\s+(?:column\s+)?${NOMBRE}\s+drop\s+not\s+null\s*;`, 'gi');
+const CANDADO = (accion, candado) =>
+  new RegExp(String.raw`\balter\s+table\s+(?:only\s+)?${TABLA}\s+${accion}\s+trigger\s+${candado}\s*;`, 'gi');
+const BORRAR = new RegExp(String.raw`\bdelete\s+from\s+(?:only\s+)?${TABLA}\b[^;]*;`, 'gi');
+
+// Devuelve el texto sin lo que una migración de olvido puede hacer, para
+// revisar lo que queda como en cualquier otra, y anota en `violaciones` el
+// candado de un libro que se apaga y no se vuelve a encender después.
+function sinLoQuePermiteOlvidar(sql, nombre, violaciones) {
+  const { tablasDeHuellas, esquemasDelProveedor, candadoDelLibro } = configuracion.olvidar;
+  let resto = sql.replace(QUITAR_NOT_NULL, ' ');
+
+  const pendientes = new Map();
+  const sucesos = [
+    ...[...resto.matchAll(CANDADO('disable', candadoDelLibro))].map((c) => ({ c, apaga: true })),
+    ...[...resto.matchAll(CANDADO('enable', candadoDelLibro))].map((c) => ({ c, apaga: false })),
+  ].sort((a, b) => a.c.index - b.c.index);
+  for (const { c, apaga } of sucesos) {
+    const tabla = `${c[1]}.${c[2]}`.toLowerCase();
+    if (apaga) {
+      pendientes.set(tabla, (pendientes.get(tabla) ?? 0) + 1);
+    } else if ((pendientes.get(tabla) ?? 0) > 0) {
+      pendientes.set(tabla, pendientes.get(tabla) - 1);
+    } else {
+      violaciones.push({ objeto: nombre, detalle: `Enciende el candado de ${tabla} sin haberlo apagado antes en la misma migración. Una migración de olvido lo apaga y lo vuelve a encender después, en ese orden.` });
+    }
+  }
+  for (const [tabla, quedan] of pendientes) {
+    if (quedan > 0) {
+      violaciones.push({ objeto: nombre, detalle: `Apaga el candado de ${tabla} y no lo vuelve a encender en la misma migración. El libro quedaría sin candado.` });
+    }
+  }
+  resto = resto.replace(CANDADO('disable', candadoDelLibro), ' ').replace(CANDADO('enable', candadoDelLibro), ' ');
+
+  return resto.replace(BORRAR, (sentencia, esquema, tabla) => {
+    const completa = `${esquema}.${tabla}`.toLowerCase();
+    const sePuede = tablasDeHuellas.includes(completa) || esquemasDelProveedor.includes(esquema.toLowerCase());
+    return sePuede ? ' ' : sentencia;
+  });
+}
 
 // Reemplazar el cuerpo de algo que ya existe tampoco es agregar: quien revisa
 // ve una función entera y no qué cambió. Solo vale si la migración lo declara.
@@ -126,8 +179,9 @@ export function revisarArchivos(migraciones, candado, textoDelArchivo = null) {
 
     const sql = sinComentarios(m.contenido);
     if (!MARCA_DE_CONTRACCION.test(m.contenido)) {
+      const revisar = MARCA_DE_OLVIDO.test(m.contenido) ? sinLoQuePermiteOlvidar(sql, m.nombre, violaciones) : sql;
       for (const [patron, nombre] of DESTRUCTIVAS) {
-        if (patron.test(sql)) {
+        if (patron.test(revisar)) {
           violaciones.push({
             objeto: m.nombre,
             detalle: `Contiene ${nombre}. Las migraciones solo agregan; para quitar algo, el archivo lleva una línea «-- contraer: motivo» y va después de que ningún programa lo use.`,
