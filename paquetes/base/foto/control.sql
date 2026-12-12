@@ -546,7 +546,7 @@ CREATE TRIGGER sin_vaciar BEFORE TRUNCATE ON control.proveedor_cuenta FOR EACH S
 -- tabla control.reporte_contado_de_cuenta (clase control; seguridad por fila: no): Cada reporte con cuenta que llegó pasado el tope del aviso (RF-TAL-17): solo se contó en control.reportes_del_dia, y aquí queda su cuenta y su hora para que cuente en el tope de la cuenta (talento.reportes_por_cuenta_al_dia). Sin el aviso, sin el motivo y nunca la IP. Solo se anexa; lo único que cambia es la cuenta, que se vacía al olvidar a la persona o cuando ya pasó el día que cuenta.
 create table control.reporte_contado_de_cuenta (
   id uuid not null,  -- UUIDv7.
-  cuenta_id uuid,  -- La cuenta que reportó. Vacía si se olvidó a la persona o si ya pasó el día que cuenta para su tope. El equipo nunca la ve.
+  cuenta_id uuid (estadísticas 0),  -- [personal] La cuenta que reportó. Vacía si se olvidó a la persona o si ya pasó el día que cuenta para su tope. El equipo nunca la ve.
   reportado_en timestamp with time zone not null,  -- Cuándo reportó.
   creado_en timestamp with time zone not null,  -- Cuándo se anotó. Lo pone la base.
   creado_por uuid,  -- Siempre vacío: la puerta lo escribe sin cuenta. Lo pone la base.
@@ -577,7 +577,7 @@ create table control.reporte_de_aviso (
   motivo_codigo text not null,  -- El motivo, de empleo.motivo_de_reporte.
   origen text not null,  -- De dónde vino: ficha (la ficha pública, con cuenta o sin ella) o postulacion (Mis postulaciones, decisión D5).
   numero_de_version integer not null,  -- La versión publicada del aviso que se reportó: si el aviso cambia de versión, un reporte después de desestimar abre un caso nuevo (D4).
-  cuenta_id uuid,  -- La cuenta de quien reportó, si entró. Vacía si reportó sin entrar o si se olvidó a la persona. Cuenta el tope por cuenta (talento.reportes_por_cuenta_al_dia); el equipo nunca la ve.
+  cuenta_id uuid (estadísticas 0),  -- [personal] La cuenta de quien reportó, si entró. Vacía si reportó sin entrar o si se olvidó a la persona. Cuenta el tope por cuenta (talento.reportes_por_cuenta_al_dia); el equipo nunca la ve.
   reportado_en timestamp with time zone not null,  -- Cuándo reportó.
   creado_en timestamp with time zone not null,  -- Cuándo se anotó. Lo pone la base.
   creado_por uuid,  -- Siempre vacío: la puerta lo escribe sin cuenta, para que nunca diga quién reportó. Lo pone la base.
@@ -586,13 +586,10 @@ create table control.reporte_de_aviso (
   version integer not null,  -- Sube en cada cambio. La pone la base.
   estado text not null default 'activo'::text  -- activo: se muestra y cuenta en los reportes. inactivo: se muestra y no cuenta. eliminado: no se muestra. La fila nunca se borra.
 );
--- regla reporte_de_aviso_aviso_fkey: FOREIGN KEY (negocio_id, aviso_publicado_id) REFERENCES empleo.aviso(tenant_id, id) ON DELETE RESTRICT
 -- regla reporte_de_aviso_cuenta_fkey: FOREIGN KEY (cuenta_id) REFERENCES control.cuenta(id) ON DELETE RESTRICT
 -- regla reporte_de_aviso_estado_valido: CHECK ((estado = ANY (ARRAY['activo'::text, 'inactivo'::text, 'eliminado'::text])))
--- regla reporte_de_aviso_motivo_fkey: FOREIGN KEY (motivo_codigo) REFERENCES empleo.motivo_de_reporte(codigo) ON DELETE RESTRICT
 -- regla reporte_de_aviso_origen_valido: CHECK ((origen = ANY (ARRAY['ficha'::text, 'postulacion'::text])))
 -- regla reporte_de_aviso_pkey: PRIMARY KEY (id)
--- regla reporte_de_aviso_publicado_fkey: FOREIGN KEY (aviso_publicado_id) REFERENCES empleo.aviso_publicado(id) ON DELETE RESTRICT
 -- regla reporte_de_aviso_revision_fkey: FOREIGN KEY (revision_id) REFERENCES control.revision_del_equipo(id) ON DELETE RESTRICT
 -- regla reporte_de_aviso_version_valida: CHECK ((numero_de_version >= 1))
 CREATE INDEX reporte_de_aviso_de_la_cuenta ON control.reporte_de_aviso USING btree (cuenta_id, reportado_en) WHERE (cuenta_id IS NOT NULL);
@@ -622,10 +619,8 @@ create table control.reportes_del_dia (
   version integer not null,  -- Sube en cada cambio. La pone la base.
   estado text not null default 'activo'::text  -- activo: se muestra y cuenta en los reportes. inactivo: se muestra y no cuenta. eliminado: no se muestra. La fila nunca se borra.
 );
--- regla reportes_del_dia_aviso_fkey: FOREIGN KEY (aviso_publicado_id) REFERENCES empleo.aviso_publicado(id) ON DELETE RESTRICT
 -- regla reportes_del_dia_de_mas_valido: CHECK ((de_mas >= 1))
 -- regla reportes_del_dia_estado_valido: CHECK ((estado = ANY (ARRAY['activo'::text, 'inactivo'::text, 'eliminado'::text])))
--- regla reportes_del_dia_motivo_fkey: FOREIGN KEY (motivo_codigo) REFERENCES empleo.motivo_de_reporte(codigo) ON DELETE RESTRICT
 -- regla reportes_del_dia_pkey: PRIMARY KEY (revision_id, dia, motivo_codigo)
 -- regla reportes_del_dia_revision_fkey: FOREIGN KEY (revision_id) REFERENCES control.revision_del_equipo(id) ON DELETE RESTRICT
 CREATE INDEX reportes_del_dia_aviso ON control.reportes_del_dia USING btree (aviso_publicado_id, dia);
@@ -654,7 +649,6 @@ create table control.revision_del_equipo (
   gravedad smallint not null default 0  -- La gravedad del motivo más grave de sus reportes (empleo.motivo_de_reporte.gravedad), que sube con cada reporte; cero en un caso sin reportes. La cola muestra primero el más grave (D1).
 );
 -- regla revision_del_equipo_actualizado_por_fkey: FOREIGN KEY (actualizado_por) REFERENCES control.cuenta(id) ON DELETE RESTRICT
--- regla revision_del_equipo_aviso_fkey: FOREIGN KEY (negocio_id, aviso_id) REFERENCES empleo.aviso(tenant_id, id) ON DELETE RESTRICT
 -- regla revision_del_equipo_creado_por_fkey: FOREIGN KEY (creado_por) REFERENCES control.cuenta(id) ON DELETE RESTRICT
 -- regla revision_del_equipo_entrada_valida: CHECK ((motivo_de_entrada = ANY (ARRAY['primer_aviso'::text, 'cancelaciones'::text, 'reporte'::text, 'aviso_retirado'::text])))
 -- regla revision_del_equipo_estado_valido: CHECK ((estado = ANY (ARRAY['activo'::text, 'inactivo'::text, 'eliminado'::text])))
