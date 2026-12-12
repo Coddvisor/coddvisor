@@ -166,6 +166,17 @@ Las notas de investigación que citan las skills están en
   `find_`, `read_`). Aplicar una migración o subir una función pide
   confirmación, hasta que la base del sitio tenga su camino por GitHub
   (decisión 2).
+- Por `gh api`, toda escritura salvo comentar, responder, revisar sin aprobar,
+  reaccionar, pedir revisión y la solicitud propia: abrirla solo en borrador
+  (`-F draft=true`) desde una rama `claude/…`, con `head`, `base`, `title` y
+  `body`, y cambiarle solo el título y la descripción (`-X PATCH` con `title`
+  y `body`). Cada campo va escrito en la orden, sin variables; el texto largo,
+  de un archivo de la copia de trabajo que el repositorio no ignore
+  (`-F body=@cuerpo.md`), para que una llave de `.env` o de `*.local.md` no
+  termine en una solicitud pública. Cerrarla, reabrirla o cambiar su base, no.
+  Es el camino de las sesiones en la nube, donde `gh pr` no anda porque usa
+  GraphQL (desde el 12-dic-2026, con
+  `arquitectura/propuestas/sesiones-abren-solicitudes.md`).
 - Abrir otra sesión de Claude Code sin la pared o con más permisos
   (`--dangerously-skip-permissions`, `--permission-mode bypassPermissions` o
   `auto`, `--settings`, `--allowedTools`, `--setting-sources` sin `project`,
@@ -173,13 +184,29 @@ Las notas de investigación que citan las skills están en
   `CLAUDE_CONFIG_DIR`). También con su nombre de archivo (`claude.exe`), desde
   `node` o detrás de `screen`, `script` o los atajos de zsh.
 
+Antes de revisar una orden, expande las llaves sin comillas como la terminal
+(`{-XPUT,ruta}` son dos palabras; `{gh,pr,merge}` es una orden). Unas llaves
+con algo citado adentro quedan como una palabra que no conoce. Mira adentro de
+los programas que corren otra orden: `sudo`, `env`, `nice`, `timeout`,
+`nohup`, `time`, `xargs` (con las opciones de GNU que llevan su valor pegado o
+ninguno: `-e`, `-l`, `-i`, `--replace`), `setsid`, `taskset`, `chrt`,
+`ionice`, `flock` y `unbuffer`, entre otros, con sus banderas cortas juntas
+separadas como getopt. Niega `strace` y la familia de `parallel` (`sem`,
+`niceload`, `env_parallel`) delante de una orden: tienen demasiadas opciones
+para leerlas. Y niega un subcomando de git que no ve (desde el 12-dic-2026).
+
 Un script de `package.json` se revisa por lo que corre, en el paquete donde
 corre: con `--filter` (`-F`), `-r` o `-w` de pnpm, en los paquetes del espacio
 de trabajo que elige. Un filtro con patrón los revisa todos.
 
 Lo que no puede saber, lo niega cuando podría ser algo de lo de arriba: una
 orden, una rama o una dirección que sale de una variable o de lo que imprime
-otra orden. Lo que no sabe leer, también. Si el gancho falla o no arranca,
+otra orden. Lo que no sabe leer, también. En `gh api` separa las banderas
+cortas juntas como gh (`-iXPUT` es `-i -X PUT`), y niega una palabra que sale
+de una variable, de otra orden o de `xargs`, una segunda dirección y una
+cabecera que cambia el método: por ahí se podía unir sin que la viera (desde
+el 12-dic-2026). Por eso la dirección se escribe entera, también al leer
+(`pulls/101`, no `pulls/$N`). Si el gancho falla o no arranca,
 niega.
 
 ## Lo que la pared pregunta
