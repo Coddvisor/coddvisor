@@ -1,0 +1,96 @@
+// EX-17: una pantalla de aplicaciones/ no dibuja un control ni escribe un color, un tamaño o una clase: llama
+// los componentes del catálogo (paquetes/ui-web), que salen de los tokens. Esta prueba frena tres cosas en
+// el código de cada aplicación: un `className`, un `style` y una hoja de estilos con valores. Lo que hoy lo
+// hace va en una lista cerrada que solo puede achicarse: cada entrada dice por qué sigue.
+import { readdirSync, readFileSync, statSync } from "node:fs";
+import { join, relative } from "node:path";
+import { describe, expect, it } from "vitest";
+
+const RAIZ = new URL("../", import.meta.url).pathname;
+const APLICACIONES = join(RAIZ, "aplicaciones");
+
+/**
+ * Los archivos que hoy escriben una clase, un estilo o una hoja con valores, y por qué. Un archivo se
+ * quita cuando deja de hacerlo, y la prueba falla si sigue en la lista sin hacerlo. Una pantalla nueva
+ * no entra aquí: se arregla.
+ */
+export const PENDIENTES: Readonly<Record<string, string>> = {};
+
+/** Lo que una pantalla en TypeScript no escribe: una clase, un estilo en línea. */
+export function faltasDeUnaPantalla(codigo: string): string[] {
+  const faltas: string[] = [];
+  if (/\bclassName\s*=/.test(codigo)) faltas.push("className");
+  if (/\bstyle\s*=\s*\{/.test(codigo)) faltas.push("style");
+  return faltas;
+}
+
+/** Lo que una hoja de una aplicación no tiene: una regla con valores. Solo importa hojas y declara letras. */
+export function faltasDeUnaHoja(hoja: string): string[] {
+  const sinComentarios = hoja.replace(/\/\*[\s\S]*?\*\//g, "");
+  const sinLetras = sinComentarios.replace(/@font-face\s*\{[^}]*\}/g, "");
+  const sinImportaciones = sinLetras.replace(/@import\s[^;]+;/g, "");
+  return sinImportaciones.trim() === "" ? [] : ["una hoja con reglas y valores"];
+}
+
+function archivos(carpeta: string): string[] {
+  return readdirSync(carpeta).flatMap((nombre) => {
+    if (["node_modules", "dist", "pruebas-e2e", ".resultados"].includes(nombre)) return [];
+    const ruta = join(carpeta, nombre);
+    return statSync(ruta).isDirectory() ? archivos(ruta) : [ruta];
+  });
+}
+
+/** El código de las pantallas: lo que está en src/ de cada aplicación. */
+function delCodigo(): string[] {
+  return readdirSync(APLICACIONES)
+    .map((app) => join(APLICACIONES, app, "src"))
+    .filter((src) => {
+      try {
+        return statSync(src).isDirectory();
+      } catch {
+        return false;
+      }
+    })
+    .flatMap(archivos)
+    .filter((ruta) => /\.(tsx|css)$/.test(ruta));
+}
+
+describe("EX-17: las pantallas no escriben estilos", () => {
+  const faltas = (ruta: string) => {
+    const texto = readFileSync(ruta, "utf8");
+    return ruta.endsWith(".css") ? faltasDeUnaHoja(texto) : faltasDeUnaPantalla(texto);
+  };
+
+  it("EX-17: ninguna pantalla de aplicaciones/ escribe className, style ni una hoja con valores", () => {
+    const encontradas = delCodigo()
+      .map((ruta) => ({ archivo: relative(RAIZ, ruta), cosas: faltas(ruta) }))
+      .filter((f) => f.cosas.length > 0 && !(f.archivo in PENDIENTES))
+      .map((f) => `${f.archivo}: ${f.cosas.join(", ")}`);
+    expect(encontradas).toEqual([]);
+  });
+
+  it("EX-17: un archivo de la lista de pendientes que ya no escribe estilos se quita de la lista", () => {
+    const sobran = Object.keys(PENDIENTES).filter((archivo) => {
+      try {
+        return faltas(join(RAIZ, archivo)).length === 0;
+      } catch {
+        return true;
+      }
+    });
+    expect(sobran).toEqual([]);
+  });
+
+  it("control: una pantalla con className, o con style, o una hoja con valores, se ve como falta", () => {
+    expect(faltasDeUnaPantalla('<div className="p-4">x</div>')).toEqual(["className"]);
+    expect(faltasDeUnaPantalla('<div style={{ color: "red" }}>x</div>')).toEqual(["style"]);
+    expect(faltasDeUnaHoja(".x { color: red; }")).toHaveLength(1);
+    expect(faltasDeUnaPantalla("<Boton intent='principal'>Guardar</Boton>")).toEqual([]);
+    expect(
+      faltasDeUnaHoja('@import "x.css"; @font-face { font-family: "A"; src: url(a.woff2); }'),
+    ).toEqual([]);
+  });
+
+  it("EX-17: encuentra el código de las pantallas, así que no pasa vacía", () => {
+    expect(delCodigo().length).toBeGreaterThan(5);
+  });
+});

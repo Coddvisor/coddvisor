@@ -48,7 +48,9 @@ Con el sí:
 3. Abra la solicitud con la plantilla de `.github/pull_request_template.md`,
    llena, con `gh pr create --body-file`. En «Qué cambia», qué hará la
    función para quien usa el sistema; en «Qué decide quien aprueba», las
-   decisiones del plan que más pesan.
+   decisiones del plan que más pesan. En la nube, donde `gh pr` no
+   anda, se abre por REST y en borrador: la orden está en el paso 5 de
+   `.claude/skills/validar/SKILL.md`.
 
 ## 5. Pare
 

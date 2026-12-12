@@ -75,7 +75,9 @@ algo o se descarta. No escriba el archivo hasta tener el sí.
 
 Con el sí: escriba `arquitectura/bases/00-constitucion.md` con la cabecera
 `Autor:` y `Fecha:` del `LEEME.md` de las funciones, cambie lo de la lista 3, y
-abra una solicitud con la plantilla (`gh pr create --body-file`). La une un
+abra una solicitud con la plantilla (`gh pr create --body-file`). En la nube, donde `gh pr` no
+anda, se abre por REST y en borrador: la orden está en el paso 5 de
+`.claude/skills/validar/SKILL.md`. La une un
 administrador; una sesión nunca une.
 
 Las demás fases leen la constitución. Mientras no exista, revisan contra las

@@ -41,4 +41,19 @@ export const PERSONAS = {
   // RF-TAL-04: la dueña cuyo aviso se pausa por el RUC, y quien del equipo aprueba su primero.
   duenaPausado: { correo: "duena-con-aviso-pausado@example.com", nombre: "Dueña de Prueba" },
   equipoPausado: { correo: "equipo-de-aviso-pausado@example.com", nombre: "Equipo de Prueba" },
+  // R12: el escenario con todo lo que la web muestra (escenario.ts): un negocio, su aviso de 120 caracteres con
+  // varias opciones, una postulación en cada situación, una entrevista aceptada y una conversación.
+  duenaEscenario: { correo: "duena-del-escenario@example.com", nombre: "Dueña de Prueba" },
+  equipoEscenario: { correo: "equipo-del-escenario@example.com", nombre: "Equipo de Prueba" },
+  personaEnviada: {
+    correo: "persona-con-postulacion-enviada@example.com",
+    nombre: "Persona Enviada",
+  },
+  personaInteresa: { correo: "persona-que-le-interesa@example.com", nombre: "Persona Interesa" },
+  personaProxima: { correo: "persona-para-la-proxima@example.com", nombre: "Persona Proxima" },
+  personaNoSigue: { correo: "persona-que-no-sigue@example.com", nombre: "Persona No Sigue" },
+  personaRetirada: {
+    correo: "persona-que-retira-su-postulacion@example.com",
+    nombre: "Persona Retirada",
+  },
 } as const;
