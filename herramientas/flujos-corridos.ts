@@ -56,6 +56,10 @@ function sinEntidades(texto: string): string {
   });
 }
 
+// Lo de adentro de una etiqueta, saltando lo que va entre comillas: un «>» o un
+// «/» dentro de un atributo («total > 0») no la cierra.
+const ETIQUETA = `(?:[^>"'/]|"[^"]*"|'[^']*'|/(?!>))*`;
+
 function atributos(etiqueta: string): Record<string, string> {
   const leidos: Record<string, string> = {};
   for (const m of etiqueta.matchAll(/([\w:.-]+)\s*=\s*(?:"([^"]*)"|'([^']*)')/g)) {
@@ -77,9 +81,15 @@ export function leerJUnitDeMaestro(texto: string, carpeta: string): FlujoCorrido
     throw new Error("Lo que se le pasó no es un informe JUnit de Maestro: no tiene <testsuites>.");
   }
   const flujos: FlujoCorrido[] = [];
-  for (const suite of texto.matchAll(/<testsuite\b([^>]*)>([\s\S]*?)<\/testsuite>/g)) {
+  // Una corrida sin flujos se cierra sola («<testsuite .../>»): no tiene casos y
+  // no se queda con los de la siguiente.
+  for (const suite of texto.matchAll(
+    new RegExp(`<testsuite\\b(${ETIQUETA})(?:\\/>|>([\\s\\S]*?)<\\/testsuite>)`, "g"),
+  )) {
     const corrida = atributos(suite[1] ?? "").name ?? "";
-    for (const caso of (suite[2] ?? "").matchAll(/<testcase\b([^>]*?)\/?>/g)) {
+    for (const caso of (suite[2] ?? "").matchAll(
+      new RegExp(`<testcase\\b(${ETIQUETA})\\/?>`, "g"),
+    )) {
       const { name, status, file } = atributos(caso[1] ?? "");
       if (name === undefined || status === undefined) {
         throw new Error(

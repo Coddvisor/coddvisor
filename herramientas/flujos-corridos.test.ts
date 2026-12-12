@@ -70,6 +70,27 @@ describe("RNF-PRO-08: flujos-corridos", () => {
     );
   });
 
+  it("RNF-PRO-08: una corrida sin flujos no se queda con los de la siguiente", () => {
+    const texto = `<testsuites>
+  <testsuite name="Chile" tests="0" failures="0"/>
+  <testsuite name="Perú en Lima" tests="1" failures="0">
+    <testcase id="a" name="EX-19: a" classname="a" file="a.yaml" status="SUCCESS"/>
+  </testsuite>
+</testsuites>`;
+    assert.deepStrictEqual(
+      leerJUnitDeMaestro(texto, carpeta).map((p) => p.nombre),
+      ["Perú en Lima > EX-19: a"],
+    );
+  });
+
+  it("RNF-PRO-08: un «>» dentro de un atributo no corta el flujo", () => {
+    const texto = `<testsuites><testsuite name="s"><testcase id="a" name="total > 0" classname="a" file="a.yaml" status="SUCCESS"/></testsuite></testsuites>`;
+    assert.deepStrictEqual(
+      leerJUnitDeMaestro(texto, carpeta).map((p) => [p.nombre, p.estado]),
+      [["s > total > 0", "passed"]],
+    );
+  });
+
   it("RNF-PRO-08: lo que no es un informe de Maestro frena", () => {
     assert.throws(() => leerJUnitDeMaestro("<html></html>", carpeta), /no es un informe JUnit/);
     assert.throws(
