@@ -1,12 +1,14 @@
 // Revisión adversaria de R10, solicitud 4. La lista cerrada de BD-11 vive en dos
 // lugares: la prueba de índices y el texto de 02-base-de-datos.md. Esta prueba
 // falla mientras BD-11 no nombre cada índice de la lista (T18: «y la excepción
-// en BD-11»).
+// en BD-11»). Vive en herramientas/ y no en paquetes/base: lee un documento, y
+// lo que corre bajo la memoria de Turbo no puede leer documentos
+// (herramientas/solo-documentos.test.ts).
 import { readFileSync } from "node:fs";
 import { assert, describe, it } from "vitest";
 
 const BD = readFileSync(
-  new URL("../../../arquitectura/bases/02-base-de-datos.md", import.meta.url),
+  new URL("../arquitectura/bases/02-base-de-datos.md", import.meta.url),
   "utf8",
 );
 const BD11 = BD.slice(BD.indexOf("**BD-11."), BD.indexOf("**BD-12."));
