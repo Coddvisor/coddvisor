@@ -146,7 +146,7 @@ comment on column configuracion.detalle_del_rubro.texto is '[personal] Lo que la
 -- base»).
 
 -- Las huellas vencidas se borran (BD-18): lo dicen ahora sus comentarios.
-comment on table control.alta_permitida is 'Permisos de alta: el correo de Google con que alguien tocó «Abra su negocio». El gancho de Supabase Auth deja crear la cuenta solo si su correo tiene uno vigente. Solo se anexa; el vencido se borra, porque es entero la huella de un correo (BD-18).';
+comment on table control.alta_permitida is 'Permisos de alta: el correo de Google con que alguien tocó «Abra su negocio» o «Entrar a la comunidad». El gancho de Supabase Auth deja crear la cuenta solo si su correo tiene uno vigente. Solo se anexa; el vencido se borra, porque es entero la huella de un correo (BD-18).';
 comment on column control.alta_permitida.estado is 'activo: se muestra y cuenta en los reportes. inactivo: se desactivó; se sigue mostrando, pero no cuenta en los reportes. eliminado: ya no se muestra. La fila no se borra mientras vale; vencida, se borra entera (BD-18).';
 comment on column control.cupo_usado.estado is 'activo: se muestra y cuenta en los reportes. inactivo: se desactivó; se sigue mostrando, pero no cuenta en los reportes. eliminado: ya no se muestra. La fila no se borra mientras corre su ventana; vencida, se borra entera (BD-18).';
 comment on column nucleo.establecimiento.nombre is '[personal] Nombre con el que el equipo reconoce el local. Suele ser el del negocio, que puede ser el de su dueña. Vacío solo en un local eliminado, al olvidar a quien lo abrió.';

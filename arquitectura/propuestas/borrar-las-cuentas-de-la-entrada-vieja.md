@@ -387,6 +387,11 @@ antes y no lo empeora:
 - `identidad.registrar_entrada` acepta una entrada de una membresía de baja:
   podría anotar la IP de una persona olvidada en un libro. Nadie llama a esa
   puerta.
+- La aplicación puede vaciar el nombre de una empresa viva al eliminarla
+  (pone `estado = 'eliminado'` y el nombre vacío a la vez): la regla «vacío
+  solo si está eliminado» lo deja, aunque eliminar no es olvidar. Una vez
+  vacío, ya no vuelve (CV004). Ninguna ruta escribe empresas hoy; lo cierra la
+  pantalla que las edite, en el sistema nuevo.
 
 ## Qué decide quien aprueba
 
