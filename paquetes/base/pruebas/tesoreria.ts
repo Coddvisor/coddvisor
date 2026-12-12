@@ -47,3 +47,30 @@ export async function medioSuelto(
   );
   return id;
 }
+
+export interface Medio {
+  readonly id: string;
+  readonly nombre: string;
+  readonly destino: string;
+  readonly orden: number;
+  readonly prendido: boolean;
+  readonly siempre_esta: boolean;
+  readonly da_vuelto: boolean;
+  readonly version: number;
+}
+
+/** Siembra los medios del negocio abierto. Devuelve la versión de sus medios. */
+export async function sembrar(db: PGlite): Promise<number> {
+  const r = await db.query<{ v: number }>("select tesoreria.sembrar_medios() as v");
+  return r.rows[0]?.v as number;
+}
+
+/** Los medios guardados de un negocio, sin pasar por su puerta: «nombre destino estado», en su orden. */
+export async function guardados(db: PGlite, negocio: string): Promise<string[]> {
+  const r = await db.query<{ m: string }>(
+    `select concat_ws(' ', nombre, destino, estado) as m
+       from tesoreria.medio_de_cobro where tenant_id = $1 order by orden, id`,
+    [negocio],
+  );
+  return r.rows.map((f) => f.m);
+}

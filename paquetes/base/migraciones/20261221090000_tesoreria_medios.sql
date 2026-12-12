@@ -390,3 +390,96 @@ grant execute on function
   tesoreria.nombre_comparable(text),
   tesoreria.nombre_limpio(text)
   to coddvisor_puertas_tesoreria;
+-- Del plan del negocio, cuál es. Del negocio, solo su país: la razón social y
+-- el identificador tributario no los lee tesorería.
+grant select on configuracion.plan, configuracion.plan_del_negocio to coddvisor_puertas_tesoreria;
+grant select (tenant_id, id, pais_codigo, creado_en, estado) on nucleo.empresa to coddvisor_puertas_tesoreria;
+
+-- ---------------------------------------------------------------------------
+-- 8. Sembrar los medios de un negocio.
+-- ---------------------------------------------------------------------------
+create function tesoreria.revisar_aislamiento() returns void
+language plpgsql stable set search_path = '' as $$
+begin
+  if pg_catalog.current_setting('transaction_isolation') <> 'read committed' then
+    raise exception 'Tesorería corre en read committed' using errcode = 'CV055';
+  end if;
+end
+$$;
+comment on function tesoreria.revisar_aislamiento() is 'Frena una puerta que escribe fuera de read committed (CV055): después de esperar un candado tiene que ver lo que dejó el otro.';
+
+create function tesoreria.anotar_en_el_libro(p_tipo text, p_version integer, p_medios uuid[]) returns void
+language plpgsql set search_path = '' as $$
+declare
+  -- La misma hora para todos los medios de un cambio.
+  v_ahora timestamptz := pg_catalog.clock_timestamp();
+begin
+  insert into tesoreria.cambio_de_medios
+    (tenant_id, id, medio_id, version_de_medios, tipo, rige_desde, nombre, orden, destino, situacion)
+  select m.tenant_id, nucleo.uuid_nuevo(), m.id, p_version, p_tipo, v_ahora, m.nombre, m.orden, m.destino,
+         case m.estado when 'activo' then 'prendido' when 'inactivo' then 'apagado' else 'eliminado' end
+    from tesoreria.medio_de_cobro m
+   where m.tenant_id = nucleo.tenant_actual() and m.id = any (p_medios);
+end
+$$;
+comment on function tesoreria.anotar_en_el_libro(text, integer, uuid[]) is 'Anexa al libro cómo quedaron esos medios del negocio abierto. Se llama con la versión ya trabada y los medios ya cambiados.';
+revoke all on function tesoreria.revisar_aislamiento(), tesoreria.anotar_en_el_libro(text, integer, uuid[]) from public;
+grant execute on function tesoreria.revisar_aislamiento(), tesoreria.anotar_en_el_libro(text, integer, uuid[])
+  to coddvisor_puertas_tesoreria;
+
+create function tesoreria.sembrar_medios() returns integer
+language plpgsql security definer set search_path = '' as $$
+declare
+  v_tenant uuid := nucleo.tenant_actual();
+  v_pais text;
+  v_plan text;
+  v_de_fabrica text;
+  v_version integer;
+  v_medios uuid[];
+begin
+  if identidad.membresia_vigente() is null then
+    raise exception 'Sin una membresía vigente en el negocio' using errcode = 'CV090';
+  end if;
+  perform tesoreria.revisar_aislamiento();
+  -- Dos siembras a la vez: la segunda espera aquí, y después no hace nada.
+  insert into tesoreria.version_de_medios (tenant_id, id) values (v_tenant, nucleo.uuid_nuevo())
+    on conflict (tenant_id) do nothing returning version into v_version;
+  if v_version is null then
+    select v.version into v_version from tesoreria.version_de_medios v where v.tenant_id = v_tenant;
+    return v_version;
+  end if;
+
+  select e.pais_codigo into v_pais from nucleo.empresa e
+    where e.tenant_id = v_tenant and e.estado = 'activo' order by e.creado_en, e.id limit 1;
+  -- El plan vigente, igual que configuracion.derecho_del_negocio.
+  select p.codigo into v_de_fabrica from configuracion.plan p where p.de_fabrica and p.estado = 'activo';
+  select p.plan_codigo into v_plan from configuracion.plan_del_negocio p
+    where p.tenant_id = v_tenant and p.estado = 'activo'
+      and p.vigente_desde <= pg_catalog.now() and (p.vigente_hasta is null or pg_catalog.now() < p.vigente_hasta)
+    order by p.vigente_desde desc
+    limit 1;
+  if v_plan is null or not exists (select 1 from tesoreria.medios_de_fabrica_de(v_pais, v_plan, pg_catalog.now())) then
+    v_plan := v_de_fabrica;
+  end if;
+
+  with nacidos as (
+    insert into tesoreria.medio_de_cobro
+      (tenant_id, id, nombre, orden, destino, siempre_esta, da_vuelto, pide_numero_de_operacion,
+       por_confirmar_desde, moneda_codigo, moneda_decimales)
+    select v_tenant, nucleo.uuid_nuevo(), f.nombre, pg_catalog.row_number() over (order by f.orden, f.nombre),
+           f.destino, f.siempre_esta, f.da_vuelto, f.pide_numero_de_operacion, f.por_confirmar_desde,
+           f.moneda_codigo, f.moneda_decimales
+      from tesoreria.medios_de_fabrica_de(v_pais, v_plan, pg_catalog.now()) f
+    returning id
+  )
+  select pg_catalog.array_agg(n.id) into v_medios from nacidos n;
+  if v_medios is null then
+    raise exception 'El país % no trae medios de cobro de fábrica', v_pais using errcode = 'CV125';
+  end if;
+  perform tesoreria.anotar_en_el_libro('sembrar', v_version, v_medios);
+  return v_version;
+end
+$$;
+comment on function tesoreria.sembrar_medios() is 'Le da al negocio abierto los medios de fábrica de su país y de su plan, prendidos y en orden, y devuelve la versión de sus medios. Un plan sin medios propios toma los del plan de fábrica. Repetirla no cambia nada. La llama el servidor en la misma transacción que abre el negocio, o la primera vez que se elige uno que ya existía: por eso basta ser integrante (CV090). Sin medios de fábrica en el país, CV125.';
+select nucleo.preparar_puerta('tesoreria.sembrar_medios()');
+grant execute on function tesoreria.sembrar_medios() to coddvisor_app;

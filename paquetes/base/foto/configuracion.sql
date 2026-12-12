@@ -44,6 +44,7 @@ CREATE TRIGGER sin_vaciar BEFORE TRUNCATE ON configuracion.plan FOR EACH STATEME
 -- permisos de coddvisor_libros: SELECT
 -- permisos de coddvisor_puertas_empleo: SELECT
 -- permisos de coddvisor_puertas_identidad: SELECT
+-- permisos de coddvisor_puertas_tesoreria: SELECT
 
 -- tabla configuracion.plan_del_negocio (clase custodia; seguridad por fila: forzada): El plan que tiene cada negocio, con vigencia. Sin una fila vigente, el negocio tiene el plan de fábrica. Es custodia: la escribe solo quien cobra, nunca la aplicación.
 create table configuracion.plan_del_negocio (
@@ -80,6 +81,7 @@ CREATE TRIGGER sin_vaciar BEFORE TRUNCATE ON configuracion.plan_del_negocio FOR 
 -- permisos de coddvisor_libros: SELECT
 -- permisos de coddvisor_puertas_empleo: SELECT
 -- permisos de coddvisor_puertas_identidad: SELECT
+-- permisos de coddvisor_puertas_tesoreria: SELECT
 
 -- Cuánto trae hoy el plan del negocio abierto de un derecho. Sin plan propio vigente, el de fábrica. Un derecho que el plan no tiene es CV041, nunca un cero escondido.
 -- dueño: migrador; la ejecutan: coddvisor_app, coddvisor_puertas_empleo, coddvisor_puertas_identidad

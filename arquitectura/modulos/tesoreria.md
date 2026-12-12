@@ -63,10 +63,13 @@ que la base conoce (`modulos/tesoreria/pruebas/nombre-en-la-base.test.ts`).
 
 ## La puerta
 
-Hoy, `publico.ts` ofrece el dominio. Con T7 llega la lectura para los demás
-módulos: los medios no eliminados de un negocio, en su orden, y cualquiera de
-ellos por su id, también uno apagado. Cada uno con su id, su nombre, su destino,
-su orden y si está prendido.
+`publico.ts` ofrece el dominio. La base ofrece estas puertas, con el negocio
+abierto por el portero. La fila de cada una dice qué rechaza; los códigos están
+en la cabecera de la migración.
+
+| Puerta | Qué hace | Quién | Rechaza |
+|---|---|---|---|
+| `tesoreria.sembrar_medios()` | Le da al negocio los medios de fábrica de su país y de su plan. Repetirla no cambia nada. La llama el servidor en la transacción que abre el negocio | Todo integrante | CV090, CV055, CV125 |
 
 ## Lo que registra
 

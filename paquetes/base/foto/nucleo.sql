@@ -39,6 +39,11 @@ CREATE TRIGGER sin_vaciar BEFORE TRUNCATE ON nucleo.empresa FOR EACH STATEMENT E
 -- permisos de coddvisor_libros: SELECT
 -- permisos de coddvisor_puertas_empleo: SELECT
 -- permisos de coddvisor_puertas_identidad: INSERT, SELECT
+-- permisos de coddvisor_puertas_tesoreria sobre creado_en: SELECT
+-- permisos de coddvisor_puertas_tesoreria sobre estado: SELECT
+-- permisos de coddvisor_puertas_tesoreria sobre id: SELECT
+-- permisos de coddvisor_puertas_tesoreria sobre pais_codigo: SELECT
+-- permisos de coddvisor_puertas_tesoreria sobre tenant_id: SELECT
 
 -- tabla nucleo.establecimiento (clase negocio; seguridad por fila: forzada): Cada local (sede) del negocio: su dirección, su división territorial y su zona horaria. En Talento se llama «local».
 create table nucleo.establecimiento (

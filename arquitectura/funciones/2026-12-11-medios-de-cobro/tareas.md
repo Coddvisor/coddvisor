@@ -40,11 +40,11 @@ como pendiente, y la tarea que la cumple le quita la marca.
   `tesoreria.medios_de_cobro`. Necesita: T4. Cumple: RF-CAJ-01, RF-NEG-05. Hecho
   cuando: T4 pasa, el nombre comparable da lo mismo en SQL y en TypeScript, y el
   candado y la foto están rehechos. (hecha por DN, 2026-12-12)
-- [ ] T6 Los medios de fábrica del Perú en las semillas, y la puerta
+- [x] T6 Los medios de fábrica del Perú en las semillas, y la puerta
   `sembrar_medios`: efectivo, Yape y Plin en orden, repetirla no duplica, otro
   país siembra los suyos y «Transferencia» agregada a un plan llega solo a los
   negocios nuevos. Necesita: T5. Cumple: RF-CAJ-01, RNF-CFG-01. Hecho cuando:
-  pasan los cuatro casos.
+  pasan los cuatro casos. (hecha por DN, 2026-12-12)
 - [ ] T7 Las puertas para leer: `medios()`, `medio(id)` y `marcar_medio_usado`,
   que entrega la copia del nombre y del destino. Necesita: T6. Cumple:
   RF-CAJ-01. Hecho cuando: un medio apagado sale por su id, uno eliminado no, y

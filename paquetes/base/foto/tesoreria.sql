@@ -183,6 +183,27 @@ CREATE TRIGGER sin_vaciar BEFORE TRUNCATE ON tesoreria.version_de_medios FOR EAC
 -- permisos de coddvisor_libros: SELECT
 -- permisos de coddvisor_puertas_tesoreria: INSERT, SELECT, UPDATE
 
+-- Anexa al libro cómo quedaron esos medios del negocio abierto. Se llama con la versión ya trabada y los medios ya cambiados.
+-- dueño: migrador; la ejecutan: coddvisor_puertas_tesoreria
+CREATE OR REPLACE FUNCTION tesoreria.anotar_en_el_libro(p_tipo text, p_version integer, p_medios uuid[])
+ RETURNS void
+ LANGUAGE plpgsql
+ SET search_path TO ''
+AS $function$
+declare
+  -- La misma hora para todos los medios de un cambio.
+  v_ahora timestamptz := pg_catalog.clock_timestamp();
+begin
+  insert into tesoreria.cambio_de_medios
+    (tenant_id, id, medio_id, version_de_medios, tipo, rige_desde, nombre, orden, destino, situacion)
+  select m.tenant_id, nucleo.uuid_nuevo(), m.id, p_version, p_tipo, v_ahora, m.nombre, m.orden, m.destino,
+         case m.estado when 'activo' then 'prendido' when 'inactivo' then 'apagado' else 'eliminado' end
+    from tesoreria.medio_de_cobro m
+   where m.tenant_id = nucleo.tenant_actual() and m.id = any (p_medios);
+end
+$function$
+;
+
 -- Los espacios y los caracteres que una persona no ve (controles, marcas de dirección, uniones y rellenos), como rangos para una expresión regular. Los mismos de modulos/tesoreria/dominio/medio.ts.
 -- dueño: migrador; la ejecutan: coddvisor_puertas_tesoreria
 CREATE OR REPLACE FUNCTION tesoreria.lo_que_no_se_ve()
@@ -240,6 +261,22 @@ AS $function$
 $function$
 ;
 
+-- Frena una puerta que escribe fuera de read committed (CV055): después de esperar un candado tiene que ver lo que dejó el otro.
+-- dueño: migrador; la ejecutan: coddvisor_puertas_tesoreria
+CREATE OR REPLACE FUNCTION tesoreria.revisar_aislamiento()
+ RETURNS void
+ LANGUAGE plpgsql
+ STABLE
+ SET search_path TO ''
+AS $function$
+begin
+  if pg_catalog.current_setting('transaction_isolation') <> 'read committed' then
+    raise exception 'Tesorería corre en read committed' using errcode = 'CV055';
+  end if;
+end
+$function$
+;
+
 -- Al final de la transacción, frena un plan que en alguna fecha no trae exactamente un medio que dé vuelto y caiga en la caja (CV124), o un plan que no existe (23503).
 -- dueño: migrador; la ejecutan: solo su dueño
 CREATE OR REPLACE FUNCTION tesoreria.revisar_medios_de_fabrica()
@@ -264,6 +301,67 @@ begin
     end if;
   end loop;
   return null;
+end
+$function$
+;
+
+-- Le da al negocio abierto los medios de fábrica de su país y de su plan, prendidos y en orden, y devuelve la versión de sus medios. Un plan sin medios propios toma los del plan de fábrica. Repetirla no cambia nada. La llama el servidor en la misma transacción que abre el negocio, o la primera vez que se elige uno que ya existía: por eso basta ser integrante (CV090). Sin medios de fábrica en el país, CV125.
+-- dueño: coddvisor_puertas_tesoreria; la ejecutan: coddvisor_app
+CREATE OR REPLACE FUNCTION tesoreria.sembrar_medios()
+ RETURNS integer
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+declare
+  v_tenant uuid := nucleo.tenant_actual();
+  v_pais text;
+  v_plan text;
+  v_de_fabrica text;
+  v_version integer;
+  v_medios uuid[];
+begin
+  if identidad.membresia_vigente() is null then
+    raise exception 'Sin una membresía vigente en el negocio' using errcode = 'CV090';
+  end if;
+  perform tesoreria.revisar_aislamiento();
+  -- Dos siembras a la vez: la segunda espera aquí, y después no hace nada.
+  insert into tesoreria.version_de_medios (tenant_id, id) values (v_tenant, nucleo.uuid_nuevo())
+    on conflict (tenant_id) do nothing returning version into v_version;
+  if v_version is null then
+    select v.version into v_version from tesoreria.version_de_medios v where v.tenant_id = v_tenant;
+    return v_version;
+  end if;
+
+  select e.pais_codigo into v_pais from nucleo.empresa e
+    where e.tenant_id = v_tenant and e.estado = 'activo' order by e.creado_en, e.id limit 1;
+  -- El plan vigente, igual que configuracion.derecho_del_negocio.
+  select p.codigo into v_de_fabrica from configuracion.plan p where p.de_fabrica and p.estado = 'activo';
+  select p.plan_codigo into v_plan from configuracion.plan_del_negocio p
+    where p.tenant_id = v_tenant and p.estado = 'activo'
+      and p.vigente_desde <= pg_catalog.now() and (p.vigente_hasta is null or pg_catalog.now() < p.vigente_hasta)
+    order by p.vigente_desde desc
+    limit 1;
+  if v_plan is null or not exists (select 1 from tesoreria.medios_de_fabrica_de(v_pais, v_plan, pg_catalog.now())) then
+    v_plan := v_de_fabrica;
+  end if;
+
+  with nacidos as (
+    insert into tesoreria.medio_de_cobro
+      (tenant_id, id, nombre, orden, destino, siempre_esta, da_vuelto, pide_numero_de_operacion,
+       por_confirmar_desde, moneda_codigo, moneda_decimales)
+    select v_tenant, nucleo.uuid_nuevo(), f.nombre, pg_catalog.row_number() over (order by f.orden, f.nombre),
+           f.destino, f.siempre_esta, f.da_vuelto, f.pide_numero_de_operacion, f.por_confirmar_desde,
+           f.moneda_codigo, f.moneda_decimales
+      from tesoreria.medios_de_fabrica_de(v_pais, v_plan, pg_catalog.now()) f
+    returning id
+  )
+  select pg_catalog.array_agg(n.id) into v_medios from nacidos n;
+  if v_medios is null then
+    raise exception 'El país % no trae medios de cobro de fábrica', v_pais using errcode = 'CV125';
+  end if;
+  perform tesoreria.anotar_en_el_libro('sembrar', v_version, v_medios);
+  return v_version;
 end
 $function$
 ;
