@@ -1,0 +1,101 @@
+// Los flujos de GitHub de la app («La app arranca», decisiones 7 y 8): el
+// trabajo «App en Android» de cimientos.yml, la verificación que lo espera y el
+// flujo del iPhone. Se leen como texto: cada prueba busca lo que el plan pide.
+import { spawnSync } from "node:child_process";
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { fileURLToPath } from "node:url";
+import { assert, describe, it } from "vitest";
+
+const raiz = fileURLToPath(new URL("../", import.meta.url));
+const leer = (ruta: string) => readFileSync(join(raiz, ruta), "utf8");
+
+/** El bloque de un trabajo de un flujo: desde «  nombre:» hasta el trabajo siguiente. */
+export function trabajo(flujo: string, nombre: string): string {
+  const lineas = flujo.split("\n");
+  const desde = lineas.findIndex((l) => l === `  ${nombre}:`);
+  if (desde < 0) return "";
+  const hasta = lineas.findIndex((l, i) => i > desde && /^ {2}[\w-]+:\s*$/.test(l));
+  return lineas.slice(desde, hasta < 0 ? undefined : hasta).join("\n");
+}
+
+const cimientos = leer(".github/workflows/cimientos.yml");
+const android = trabajo(cimientos, "app-en-android");
+
+describe("RNF-PRO-08: el trabajo «App en Android»", () => {
+  it("RNF-PRO-08: existe, con su nombre y un límite de 40 minutos", () => {
+    assert.notStrictEqual(android, "", "cimientos.yml no tiene el trabajo app-en-android");
+    assert.match(android, /^ {4}name: App en Android$/m);
+    assert.match(android, /^ {4}timeout-minutes: 40$/m);
+  });
+
+  it("EX-19: el emulador es Android 10 (API 29), el mínimo de RNF-POR-01", () => {
+    assert.match(android, /API_DEL_EMULADOR=29/);
+    assert.match(android, /system-images;android-\$API_DEL_EMULADOR;/);
+    assert.match(android, /emulator\/emulator" -avd/);
+  });
+
+  it("RNF-PRO-08: Maestro se baja con su versión y su suma de comprobación", () => {
+    const version = /VERSION_DE_MAESTRO=(\d+\.\d+\.\d+)/.exec(android)?.[1];
+    assert.isDefined(version, "falta la versión de Maestro");
+    assert.match(android, /releases\/download\/cli-\$VERSION_DE_MAESTRO\/maestro\.zip/);
+    assert.match(android, /SUMA_DE_MAESTRO=[0-9a-f]{64}/);
+    assert.match(android, /sha256sum -c/);
+  });
+
+  it("RNF-PRO-08: lo nativo se guarda por su huella, y solo main lo guarda", () => {
+    assert.match(android, /nativo-\$\{\{ steps\.nativo\.outputs\.huella \}\}/);
+    const guardar = android.split("- ").find((paso) => paso.includes("name: nativo-"));
+    assert.isDefined(guardar);
+    assert.match(guardar ?? "", /github\.event_name == 'push'/);
+  });
+
+  it("RNF-PRO-08: decide con correr-flujos.mjs, y sin app no hace nada más", () => {
+    assert.match(android, /node herramientas\/correr-flujos\.mjs/);
+    // Cada paso que compila, arranca el emulador o corre los flujos espera la decisión.
+    const pasos = android.split(/\n {6}- /).slice(1);
+    const pesados = pasos.filter((p) =>
+      /construir|emulator\/emulator|maestro\.zip|flujos-en-el-aparato/.test(p),
+    );
+    assert.isAbove(pesados.length, 0);
+    for (const paso of pesados) assert.match(paso, /steps\.decidir\.outputs\.corre == 'true'/);
+  });
+
+  it("RNF-PRO-08: las variables de la huella de «flujos» las llena este trabajo", () => {
+    const turbo = JSON.parse(leer("turbo.json")) as {
+      tasks: Record<string, { env?: string[] }>;
+    };
+    assert.deepStrictEqual(turbo.tasks.flujos?.env, ["API_DEL_EMULADOR", "VERSION_DE_MAESTRO"]);
+  });
+});
+
+describe("RNF-PRO-08: correr-flujos.mjs", () => {
+  it("RNF-PRO-08: sin app, dice que no hay app que probar y no corre", () => {
+    const carpeta = mkdtempSync(join(tmpdir(), "correr-flujos-"));
+    try {
+      const enSeco = join(carpeta, "en-seco.json");
+      const deMain = join(carpeta, "de-main.txt");
+      writeFileSync(
+        enSeco,
+        JSON.stringify({
+          tasks: [
+            { task: "flujos", package: "@coddvisor/base", hash: "b", command: "<NONEXISTENT>" },
+          ],
+        }),
+      );
+      writeFileSync(deMain, "");
+      const corrida = spawnSync(
+        process.execPath,
+        [join(raiz, "herramientas/correr-flujos.mjs"), enSeco, deMain],
+        { cwd: raiz, encoding: "utf8" },
+      );
+      assert.strictEqual(corrida.status, 0, corrida.stderr);
+      assert.include(corrida.stdout, "corre=false\n");
+      assert.include(corrida.stdout, "estado=sin-app\n");
+      assert.include(corrida.stdout, "motivo=No hay app que probar");
+    } finally {
+      rmSync(carpeta, { recursive: true, force: true });
+    }
+  });
+});

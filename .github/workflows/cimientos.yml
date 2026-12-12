@@ -209,3 +209,98 @@ jobs:
           if-no-files-found: warn
           retention-days: 2
           overwrite: true
+
+  # La app del teléfono, en un emulador de Android («La app arranca», decisión
+  # 7). Corre los flujos de Maestro solo si cambió la app o algo que usa: lo
+  # dice la huella de Turbo de la tarea «flujos» (herramientas/correr-flujos.ts).
+  # Si main ya guardó los resultados de esa huella, usa esos. Mientras no exista
+  # aplicaciones/movil, no hace nada y lo dice. Lo que pide de la app (T26): la
+  # tarea «construir» con PLATAFORMA=android deja dist/android/app.apk, y lo
+  # nativo ya compilado en .nativo/, que se guarda por su huella.
+  app-en-android:
+    name: App en Android
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    outputs:
+      estado: ${{ steps.decidir.outputs.estado }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .nvmrc
+      - run: npm install --global --ignore-scripts corepack@0.36.0
+      - run: corepack enable
+      - run: pnpm install --frozen-lockfile
+      # Lo que entra en la huella de «flujos», como en «verificar», más el
+      # emulador y Maestro (turbo.json). Android 10 (API 29) es el mínimo de
+      # RNF-POR-01. Maestro se sube a mano: su versión y su suma, juntas.
+      - run: |
+          echo "VERSION_DE_NODE=$(node --version)" >> "$GITHUB_ENV"
+          echo "CANDADO_DE_MAIN=$(git rev-parse origin/main:paquetes/base/migraciones.candado.json)" >> "$GITHUB_ENV"
+          echo "API_DEL_EMULADOR=29" >> "$GITHUB_ENV"
+          echo "VERSION_DE_MAESTRO=2.13.0" >> "$GITHUB_ENV"
+          echo "SUMA_DE_MAESTRO=ccc536679ed35e3a84b7e9e5c364f2371204c291fb331fec8c00e3e496dda5ff" >> "$GITHUB_ENV"
+      # Las huellas de las que main guardó resultados de flujos: solo de una
+      # corrida de este flujo por un push a main. La decisión la toma
+      # correr-flujos.mjs; si no entiende a Turbo, corre.
+      - id: decidir
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          pnpm exec turbo run flujos --dry=json > "$RUNNER_TEMP/flujos-en-seco.json" || echo "no se entiende" > "$RUNNER_TEMP/flujos-en-seco.json"
+          gh api "repos/$GITHUB_REPOSITORY/actions/artifacts?per_page=100" \
+            --jq '.artifacts[] | select(.expired | not) | select(.workflow_run.head_branch == "main") | select(.name | startswith("flujos-")) | "\(.name | ltrimstr("flujos-")) \(.workflow_run.id)"' \
+            > "$RUNNER_TEMP/flujos-de-main.txt" || : > "$RUNNER_TEMP/flujos-de-main.txt"
+          node herramientas/correr-flujos.mjs "$RUNNER_TEMP/flujos-en-seco.json" "$RUNNER_TEMP/flujos-de-main.txt" | tee -a "$GITHUB_OUTPUT"
+      # La huella de lo nativo (@expo/fingerprint): si no cambió, se baja lo que
+      # compiló main y la compilación solo arma el JavaScript.
+      - id: nativo
+        if: steps.decidir.outputs.corre == 'true'
+        run: echo "huella=$(pnpm --dir aplicaciones/movil exec fingerprint fingerprint:generate | jq -r .hash)" >> "$GITHUB_OUTPUT"
+      - if: steps.decidir.outputs.corre == 'true' && github.event_name != 'push'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          NOMBRE: nativo-${{ steps.nativo.outputs.huella }}
+        run: |
+          corrida=$(gh api "repos/$GITHUB_REPOSITORY/actions/artifacts?name=$NOMBRE&per_page=1" \
+            --jq '.artifacts[] | select(.expired | not) | select(.workflow_run.head_branch == "main") | .workflow_run.id' || true)
+          if [ -n "$corrida" ] && gh run download "$corrida" --repo "$GITHUB_REPOSITORY" --name "$NOMBRE" --dir aplicaciones/movil/.nativo; then
+            echo "Lo nativo de la corrida $corrida de main."
+          else
+            echo "Main no guardó lo nativo de esta huella: se compila entero."
+          fi
+      - if: steps.decidir.outputs.corre == 'true'
+        run: pnpm --dir aplicaciones/movil run construir
+        env:
+          PLATAFORMA: android
+      - if: steps.decidir.outputs.corre == 'true' && github.event_name == 'push'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: nativo-${{ steps.nativo.outputs.huella }}
+          path: aplicaciones/movil/.nativo
+          include-hidden-files: true
+          if-no-files-found: ignore
+          retention-days: 7
+          overwrite: true
+      # Maestro, con su versión exacta y su suma de comprobación.
+      - if: steps.decidir.outputs.corre == 'true'
+        run: |
+          curl -fsSL -o "$RUNNER_TEMP/maestro.zip" "https://github.com/mobile-dev-inc/maestro/releases/download/cli-$VERSION_DE_MAESTRO/maestro.zip"
+          echo "$SUMA_DE_MAESTRO  $RUNNER_TEMP/maestro.zip" | sha256sum -c
+          unzip -q "$RUNNER_TEMP/maestro.zip" -d "$RUNNER_TEMP"
+          echo "$RUNNER_TEMP/maestro/bin" >> "$GITHUB_PATH"
+          echo "MAESTRO_DISABLE_UPDATE_CHECK=true" >> "$GITHUB_ENV"
+      # El emulador, con el SDK de Android que trae la máquina de GitHub.
+      - if: steps.decidir.outputs.corre == 'true'
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --install "system-images;android-$API_DEL_EMULADOR;default;x86_64" emulator platform-tools > /dev/null
+          echo no | "$ANDROID_HOME/cmdline-tools/latest/bin/avdmanager" create avd --force -n coddvisor -k "system-images;android-$API_DEL_EMULADOR;default;x86_64"
+          nohup "$ANDROID_HOME/emulator/emulator" -avd coddvisor -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect > "$RUNNER_TEMP/emulador.log" 2>&1 &
+          timeout 300 adb wait-for-device
+          timeout 300 sh -c 'until [ "$(adb shell getprop sys.boot_completed | tr -d "\r")" = 1 ]; do sleep 2; done'

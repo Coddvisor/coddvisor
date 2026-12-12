@@ -39,7 +39,9 @@
     },
     "flujos": {
       "dependsOn": ["construir", "^pruebas"],
-      "outputs": [".resultados/*-flujos.json"]
+      "outputs": [".resultados/*-flujos.json"],
+      "env": ["API_DEL_EMULADOR", "VERSION_DE_MAESTRO"],
+      "passThroughEnv": ["JAVA_HOME", "ANDROID_HOME", "PLATAFORMA"]
     }
   }
 }
