@@ -11,7 +11,7 @@ import type {
 } from "@coddvisor/empleo/servidor";
 import { trabajosDeEmpleo } from "@coddvisor/empleo/servidor";
 import { type GoogleFalso, iniciarGoogleFalso } from "@coddvisor/identidad/pruebas/google-falso";
-import { consultaFalsaDelRuc, rucDePrueba } from "@coddvisor/pais-pe";
+import { consultaFalsaDelRuc } from "@coddvisor/pais-pe";
 import type { PGlite } from "@electric-sql/pglite";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { leerEntornoDeTrabajos, lotesDelEntorno } from "../src/trabajos.ts";

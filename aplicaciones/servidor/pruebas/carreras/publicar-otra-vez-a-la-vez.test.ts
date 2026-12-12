@@ -6,7 +6,6 @@
 // la carrera ocurra siempre, la prueba toma antes el mismo candado y lo suelta
 // cuando las dos esperan. Corre sobre la imagen de Supabase (PostgreSQL 17).
 import { type GoogleFalso, iniciarGoogleFalso } from "@coddvisor/identidad/pruebas/google-falso";
-import { rucDePrueba } from "@coddvisor/pais-pe";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { avisoVisible, negocio } from "../postulaciones-apoyo.ts";
 import { type TalentoEnSupabase, talentoEnSupabase } from "./talento-en-supabase.ts";

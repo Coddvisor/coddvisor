@@ -15,7 +15,7 @@ import {
   SEGUNDOS_POR_TRANSACCION,
 } from "@coddvisor/empleo/servidor";
 import { type GoogleFalso, iniciarGoogleFalso } from "@coddvisor/identidad/pruebas/google-falso";
-import { consultaFalsaDelRuc, rucDePrueba } from "@coddvisor/pais-pe";
+import { consultaFalsaDelRuc } from "@coddvisor/pais-pe";
 import type postgres from "postgres";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { iniciarTrabajos, type Trabajos } from "../../src/trabajos.ts";

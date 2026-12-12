@@ -250,6 +250,15 @@ export function rutasDeIdentidad(d: DependenciasDeIdentidad) {
         // CV095: un RUC, un negocio. Otra cuenta ya tiene un negocio activo con
         // ese identificador en el país: 409, sin decir de quién es.
         if (codigo === "CV095") return { estado: 409 };
+        // Mientras se aplica la migración que trae el índice, una apertura que
+        // ya había entrado a la versión anterior de la puerta choca con el
+        // índice sin pasar por CV095: es lo mismo, 409.
+        if (
+          codigo === "23505" &&
+          (e as { constraint_name?: unknown }).constraint_name ===
+            "empresa_un_negocio_por_identificador"
+        )
+          return { estado: 409 };
         throw e;
       });
     if ("estado" in resultado) {

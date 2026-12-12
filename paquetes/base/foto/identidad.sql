@@ -291,6 +291,13 @@ begin
     return v_tenant;
   end if;
 
+  -- La zona horaria se revisa antes que el RUC: si no, un RUC con negocio
+  -- respondería distinto que uno libre sin abrir nada, y cualquiera podría
+  -- averiguar qué RUC tienen negocio (revisión adversaria de R10, solicitud 4).
+  if not exists (select 1 from pg_catalog.pg_timezone_names z where z.name = p_zona_horaria) then
+    raise exception 'La zona horaria % no existe', p_zona_horaria using errcode = 'CV038';
+  end if;
+
   v_tenant := nucleo.uuid_nuevo();
   perform nucleo.firmar_contexto(v_tenant, v_cuenta);
   insert into nucleo.tenant (id, nombre) values (v_tenant, p_nombre);

@@ -49,8 +49,8 @@ const negociosCon = async (identificador: string) =>
     ).rows[0]?.n,
   );
 
-describe("RF-TAL-02: un RUC, un negocio", () => {
-  it("RF-TAL-02: con un RUC que ya tiene negocio activo en el país, otra cuenta no abre nada y recibe CV095", async () => {
+describe("RF-TAL-02 y RF-NEG-03: un RUC, un negocio", () => {
+  it("RF-NEG-03: con un RUC que ya tiene negocio activo en el país, otra cuenta no abre nada y recibe CV095", async () => {
     const ruc = `ruc-${crypto.randomUUID()}`;
     assert.isNull(await abrir(ruc));
     assert.equal(await abrir(ruc), "CV095");
