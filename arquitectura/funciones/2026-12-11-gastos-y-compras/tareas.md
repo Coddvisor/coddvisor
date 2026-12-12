@@ -22,8 +22,8 @@ la prueba que falla.
   Hecho cuando: sembrar dos veces no cambia nada, cada clave de la regla tiene su cuenta, y está la constancia del contador asesor.
 - [x] T7 `terceros` mínimo: las pruebas, la migración y sus puertas (anotar un proveedor, sugerir hasta 10 nombres y dar nombres por id). Cumple: RNF-PRI-01.
   Hecho cuando: pasan «el nombre es `[personal]` con estadísticas 0», «el mismo nombre con otras tildes o mayúsculas da el mismo proveedor» y «hasta 10 sugerencias, solo del negocio». (hecha por FE, 2026-12-12)
-- [ ] T8 Leer el monto escrito, con los separadores del idioma. Cumple: EX-13, RNF-INT-03.
-  Hecho cuando: se aceptan «35», «35.50», «S/ 35.50», «35,50» y «1,234.50», y se rechazan «35.505», «0» y «abc».
+- [x] T8 Leer el monto escrito, con los separadores del idioma. Cumple: EX-13, RNF-INT-03.
+  Hecho cuando: se aceptan «35», «35.50», «S/ 35.50», «35,50» y «1,234.50», y se rechazan «35.505», «0» y «abc». (hecha por FE, 2026-12-12)
 - [ ] T9 Los contratos de Gastos y compras, con el importe como texto. Cumple: RF-CAJ-08, RF-CAJ-10, RNF-INT-03.
   Hecho cuando: Zod rechaza un pago sin monto, sin categoría, con el importe como número o sin op_id.
 - [ ] T10 Las reglas puras del formulario y del período: los errores en su orden y con sus textos, la categoría que se quita al cambiar de pestaña, «Otros» con lo especificado, el medio de fábrica y los cinco períodos. Cumple: RF-CAJ-08, EX-13.
