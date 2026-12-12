@@ -202,6 +202,13 @@ async function conMediosDeCobro(
   });
   return { idsDeA, idsDeB: [deB], marcasDeB: [deB, nombre] };
 }
+/** Si la base ya tiene los módulos: una prueba corre el recorrido sobre una base migrada solo hasta antes de R11. */
+const conModulos = async (db: PGlite) =>
+  (
+    await db.query<{ si: boolean }>(
+      "select to_regclass('configuracion.modulo_del_negocio') is not null as si",
+    )
+  ).rows[0]?.si === true;
 
 export async function dosNegocios(db: PGlite, t: Equipo): Promise<DosNegocios> {
   const datosDeA = { nombre: marca("Negocio A"), ruc: marca("RUC A"), direccion: marca("Calle A") };
@@ -211,6 +218,17 @@ export async function dosNegocios(db: PGlite, t: Equipo): Promise<DosNegocios> {
   // A tiene lugar en su equipo para un integrante, una invitación y una más.
   await conPlan(db, a, "varias_sedes");
   await conPlan(db, b);
+  // Los dos tienen sus módulos, y A apagó el que se puede apagar: encenderlo
+  // en el barrido escribe de verdad.
+  if (await conModulos(db)) {
+    for (const g of [a, b])
+      await enNegocio(db, g, () => db.query("select configuracion.sembrar_modulos()"));
+    await enNegocio(db, a, () =>
+      db.query(
+        "select identidad.encender_modulo(gen_random_uuid(), m.codigo, false, m.version) from configuracion.modulos_del_negocio() m where m.se_puede_apagar",
+      ),
+    );
+  }
   const avisoA = await avisoVisible(db, a, t);
   const avisoB = await avisoVisible(db, b, t);
   const revisorDeB = await integrante(db, b, "encargado");
@@ -434,6 +452,11 @@ async function textosDelCamino(
       "select clave as v from configuracion.derecho where plan_codigo = $1 order by clave limit 1",
       [plan],
     ),
+    "identidad.encender_modulo.p_modulo": (await conModulos(db))
+      ? await uno(
+          "select codigo as v from configuracion.modulo where se_puede_apagar order by codigo limit 1",
+        )
+      : null,
     "nucleo.parametro_vigente.p_clave": await uno(
       "select clave as v from nucleo.parametro_legal where pais_codigo = $1 order by clave limit 1",
       [local.pais],

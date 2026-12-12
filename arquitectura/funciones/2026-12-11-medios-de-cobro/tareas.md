@@ -57,12 +57,12 @@ como pendiente, y la tarea que la cumple le quita la marca.
 - [x] T9 Las puertas para eliminar y ordenar. Necesita: T8. Cumple: RF-CAJ-01.
   Hecho cuando: Plin usado no se elimina, uno sin usar pasa a eliminado sin
   borrar la fila y Yape primero sale primero. (hecha por DN, 2026-12-12)
-- [ ] T10 La migración de los módulos del negocio, con el rol
+- [x] T10 La migración de los módulos del negocio, con el rol
   `coddvisor_puertas_configuracion`, sus tres tablas, el permiso
   `configuracion.modulos` y las puertas `configuracion.anotar_modulo` e
   `identidad.encender_modulo`. Necesita: T5. Cumple: RF-REG-03, RF-NEG-05,
   RNF-CFG-02. Hecho cuando: pasan los casos de la base de RF-REG-03, y la
-  aplicación no ejecuta `anotar_modulo`.
+  aplicación no ejecuta `anotar_modulo`. (hecha por DN, 2026-12-12)
 
 ## Entrega 1, solicitud 3: el servidor
 

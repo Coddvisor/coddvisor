@@ -31,7 +31,7 @@ Nace con la rebanada R1 de la ola 5. Lo que pide está en
 | Usa a | Para qué |
 |---|---|
 | `nucleo` | La cuenta (`control.cuenta`), el negocio (`nucleo.tenant`), la empresa y el local, y el contexto de la transacción (`nucleo.tenant_actual()`, `nucleo.actor_actual()` y `nucleo.cuenta_actual()`) |
-| `configuracion` | Anotar el rubro y el plan del negocio que abre |
+| `configuracion` | Anotar el rubro y el plan del negocio que abre, y encender o apagar sus módulos (`configuracion.anotar_modulo`) |
 
 Lo usan `empleo` y los módulos de negocio que vengan. `identidad` no sabe que
 `empleo` existe. Es la fila que ya tiene `../bases/05-modulos.md`.
@@ -93,6 +93,7 @@ y sesiones, y eliminar es cambiar el `estado` (RNF-INT-02).
 | `identidad.abrir_negocio` | El servidor, en la ruta que abre el negocio | Crea el negocio, la empresa, el local y la membresía del dueño principal, y anota el rubro y el plan en `configuracion`. Con su `op_id` |
 | `identidad.quedan_duenos` | Las puertas que quitan o ceden | Dice si el negocio sigue con un dueño principal |
 | `identidad.invitar`, `identidad.cancelar_invitacion`, `identidad.cambiar_rol`, `identidad.cambiar_situacion`, `identidad.agregar_local` | El servidor, con el negocio abierto. Cada una revisa el permiso con `identidad.exigir_permiso` | Invitar con un rol, cancelar, cambiar el rol, suspender, reactivar o dar de baja, y sumar un local (RF-TAL-18, R6). Ver «Integrantes (R6)» |
+| `identidad.encender_modulo` | El servidor, con el negocio abierto. Revisa el permiso `configuracion.modulos` | Enciende o apaga un módulo del negocio (RF-REG-03). Ver «Encender y apagar módulos» |
 | `identidad.ver_invitacion`, `identidad.aceptar_invitacion` | El servidor, con la persona abierta, sin negocio | Mirar y aceptar la invitación del enlace (R6) |
 | `identidad.membresia_vigente`, `identidad.locales_con_permiso`, `identidad.mis_permisos`, `identidad.roles_que_doy`, `identidad.integrantes`, `identidad.invitaciones_pendientes` | El servidor y las puertas de otros módulos | Lo que se lee: la membresía activa de este momento, dónde vale un permiso, los permisos y roles que da la cuenta, y la lista del equipo (R6) |
 | `identidad.ceder_principal` | Todavía no existe | La cesión del principal (RF-NEG-04). Pendiente |
@@ -363,6 +364,29 @@ decidió el 8 de diciembre de 2026: integrantes (R6)».
   asignaciones, invitaciones y el segundo paso; no borra nada. Lee el plan del
   negocio (`configuracion`) y el equipo de Coddvisor. La lista exacta, tabla
   por tabla, está en la foto (`paquetes/base/foto/`).
+
+## Encender y apagar módulos (12-dic-2026)
+
+(RF-REG-03, RF-NEG-05. Plan: `../funciones/2026-12-11-medios-de-cobro/`,
+parte F.)
+
+- **Los módulos son de `configuracion`; el permiso, de identidad.**
+  `configuracion` guarda qué módulos existen, cuáles se pueden apagar, cuáles
+  trae cada plan y cuáles tiene encendidos cada negocio, con su fecha. Como no
+  puede usar a identidad (`../bases/05-modulos.md`), su puerta
+  `configuracion.anotar_modulo` no revisa el permiso: la ejecuta solo
+  `coddvisor_puertas_identidad`, detrás de `identidad.encender_modulo`. La
+  aplicación no la ejecuta.
+- **El permiso `configuracion.modulos`** lo tiene solo el rol dueño, en todo el
+  negocio. No es grave: encender un módulo no le da acceso a nadie.
+- **Encender o apagar** va sobre la versión que vio la pantalla (CV057) y con
+  su `op_id`. Un módulo que no existe, o que el plan no trae, es CV140; uno que
+  no se puede apagar, CV141. Si ya estaba así, no se escribe un tramo nuevo.
+- **Leer y sembrar no pasan por identidad.** Todo integrante lee
+  `configuracion.modulos_del_negocio`: de ahí sale el menú. El servidor siembra
+  con `configuracion.sembrar_modulos` al abrir el negocio.
+- **Orden de los candados.** `configuracion.modulos|negocio`, después la
+  operación. El permiso se revisa después de la espera.
 
 ## Lo que no hace
 
