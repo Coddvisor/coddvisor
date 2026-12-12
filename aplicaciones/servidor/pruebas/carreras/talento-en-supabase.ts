@@ -30,7 +30,11 @@ export async function talentoEnSupabase(
 ): Promise<TalentoEnSupabase> {
   const entorno = entornoDePrueba();
   const b = await baseDeSupabase(entorno, undefined, migraciones);
-  await sembrarPeru((q, v) => b.dueno.unsafe(q, v as never[]));
+  // Una base migrada solo hasta una migración vieja todavía no tiene tesorería.
+  const [t] = await b.dueno`select to_regclass('tesoreria.medio_de_fabrica') is not null as hay`;
+  await sembrarPeru(async (q, v) => {
+    if (t?.hay || !q.includes("tesoreria.")) await b.dueno.unsafe(q, v as never[]);
+  });
   const url = `postgres://prueba_servidor:prueba@${b.base}`;
   const urlAutenticacion = `postgres://prueba_autenticacion:prueba@${b.base}`;
   const conexion: Conexion = await conexionPostgres(url, urlAutenticacion);
