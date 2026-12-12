@@ -28,8 +28,8 @@ la prueba que falla.
   Hecho cuando: Zod rechaza un pago sin monto, sin categoría, con el importe como número o sin op_id. (hecha por FE, 2026-12-12)
 - [x] T10 Las reglas puras del formulario y del período: los errores en su orden y con sus textos, la categoría que se quita al cambiar de pestaña, «Otros» con lo especificado, el medio de fábrica y los cinco períodos. Cumple: RF-CAJ-08, EX-13.
   Hecho cuando: pasan «un error a la vez, en orden», «la fecha de pago no puede ser posterior a hoy», «cambiar de pestaña quita la categoría del otro tipo y conserva el monto», «el medio de fábrica cae en la caja» y los cinco períodos, con el primer día de la semana como dato. (hecha por FE, 2026-12-12)
-- [ ] T11 Las pruebas del esquema de tesorería, que fallan: «un pago no se edita ni se borra», «una anulación por pago», «S/ 35.555 se rechaza», «ningún libro con `[personal]`» y «otro negocio no lo ve». Necesita: T4, T7. Cumple: RF-CAJ-08, RNF-PRI-01, RNF-INT-03.
-  Hecho cuando: las cinco fallan por lo que falta.
+- [x] T11 Las pruebas del esquema de tesorería, que fallan: «un pago no se edita ni se borra», «una anulación por pago», «S/ 35.555 se rechaza», «ningún libro con `[personal]`» y «otro negocio no lo ve». Necesita: T4, T7. Cumple: RF-CAJ-08, RNF-PRI-01, RNF-INT-03.
+  Hecho cuando: las cinco fallan por lo que falta. (hecha por FE, 2026-12-12)
 - [ ] T12 La migración de los pagos: `operacion`, `nota`, las categorías, el libro `pago`, el libro `anulacion_de_pago`, y sus índices; los seis permisos van como filas en una migración de identidad. Necesita: T11. Cumple: RF-CAJ-08, RF-CAJ-10, RF-NEG-05.
   Hecho cuando: T11 pasa, los seis permisos son filas, y el candado y la foto están rehechos.
 - [ ] T13 Las categorías como datos. Necesita: T6, T12. Cumple: RNF-CFG-01, RF-CAJ-08.
