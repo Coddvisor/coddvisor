@@ -1,0 +1,16 @@
+{
+  "$description": "La variante de producto talento: solo cambia las letras. Lo demás es de todo Coddvisor.",
+  "font": {
+    "family": {
+      "$type": "fontFamily",
+      "sans": {
+        "$value": "{font.family.grotesk}",
+        "$description": "La letra de Talento."
+      },
+      "mono": {
+        "$value": "{font.family.space-mono}",
+        "$description": "La letra de las cifras de Talento."
+      }
+    }
+  }
+}

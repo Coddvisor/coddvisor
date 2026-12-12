@@ -335,12 +335,17 @@ unos 4 MB y el guion las vuelve a armar igual.
   siguen, y si los afina el diseñador antes de entrar a `marca/`.
 - **Por dónde se pide el acceso**: la sección de contacto del sitio y el correo,
   como está, o también por WhatsApp cuando el sitio tenga su número.
-- **«Clave» o «contraseña».** «Clave» ya nombra el secreto de la app de códigos
-  y el PIN de la caja en `sistema/`, y RF-NEG dice «contraseña». Una idea, una
-  palabra (EX-01): se elige una y se renombran las otras en la misma solicitud.
-- **«Google no respondió. Puede entrar con su correo».** Quien creó su cuenta
-  con Google no tiene clave, e identidad no une cuentas por correo. ¿Se le
-  ofrece igual, o el aviso cambia según cómo creó su cuenta?
-- **Variante A o B** de «Entrar».
 - **«Mostrar» que no dice «Ocultar»**: con la clave a la vista solo cambia el
   ícono.
+
+### Ya respondido (DR, 12-dic-2026)
+
+Lo dicen las especificaciones en `arquitectura/funciones/`, que mandan sobre esta
+maqueta. Aquí no se cambió:
+
+- **Se dice «contraseña»,** no «clave»: «clave» ya nombra la clave de caja y la
+  Clave SOL de la SUNAT.
+- **Va la variante B** de «Entrar»: Google, la línea «o», y el correo con su
+  contraseña en la misma vista.
+- **Quien creó su acceso con Google** y encuentra a Google caído puede crear una
+  contraseña con un código a su correo.
