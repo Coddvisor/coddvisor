@@ -498,6 +498,8 @@ export async function funcionesDeLaApp(db: PGlite): Promise<Firma[]> {
  * se le busque el camino feliz o se diga aquí por qué no lo tiene.
  */
 export const NO_RESPONDEN: Readonly<Record<string, string>> = {
+  "identidad.responder_pedido":
+    "RF-NEG-12: la responde la persona del equipo a quien se le pidió el acceso, con un pedido que el destino ya aceptó y, si ya usa su app de códigos, su código en la sesión; el barrido no arma ese pedido. Su camino feliz, su rechazo por contexto y su idempotencia los prueba responder-pedido.test.ts. Solo lee y escribe lo de su propia cuenta: es del plano de control.",
   "identidad.decidir_pedido":
     "RF-NEG-12: la decide quien administra el equipo con un sistema abierto (portero.abrir_equipo_de) y sobre un pedido de ese sistema; el barrido abre al equipo en Talento con un revisor, que no administra accesos. Su camino feliz, su rechazo por contexto y su idempotencia los prueba decidir-pedido.test.ts. No lee nada de un negocio: es del plano de control.",
   "identidad.pedir_acceso":

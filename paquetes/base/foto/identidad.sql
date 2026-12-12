@@ -1613,6 +1613,115 @@ end
 $function$
 ;
 
+-- La persona del equipo a quien se le pidió el acceso, con su cuenta abierta y sin negocio, acepta o rechaza el pedido que el destino ya aceptó. Aceptar pide el segundo paso: con su app, el código de esta sesión (CV088); sin ella, la anota al aceptar (CV111). Se vuelve a mirar que siga con su acceso en el origen (CV101), que no haya entrado ya al destino (CV103) y que el rol elegido siga rigiendo (CV110); crea su acceso por pedido con ese rol y anota la respuesta. Para otra persona el pedido no existe (CV107); uno que no espera su respuesta es CV108 y uno vencido, CV109. Repetir con el mismo op_id da lo mismo; con otros datos, CV051. Devuelve la situación nueva del pedido.
+-- dueño: coddvisor_puertas_identidad; la ejecutan: coddvisor_app
+CREATE OR REPLACE FUNCTION identidad.responder_pedido(p_op_id uuid, p_pedido uuid, p_acepta boolean, p_sesion uuid, p_secreto_cifrado text)
+ RETURNS text
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+declare
+  v_cuenta uuid := nucleo.cuenta_actual();
+  v_huella text;
+  v_hecha record;
+  v_pedido record;
+  v_rol record;
+  v_app record;
+  v_acceso uuid;
+  v_hacia text;
+begin
+  if v_cuenta is null or nucleo.tenant_actual() is not null then
+    raise exception 'Solo la persona del pedido, con su cuenta abierta y sin negocio, responde a un pedido de acceso' using errcode = 'CV052';
+  end if;
+  if p_op_id is null or p_pedido is null or p_acepta is null then
+    raise exception 'Responder a un pedido pide su op_id, el pedido y si se acepta' using errcode = '22004';
+  end if;
+  perform pg_catalog.pg_advisory_xact_lock(
+    pg_catalog.hashtextextended('identidad.equipo.operacion|' || v_cuenta::text || '|' || p_op_id::text, 0));
+  v_huella := identidad.huella(pg_catalog.jsonb_build_object('pedido', p_pedido, 'acepta', p_acepta, 'responde', true));
+  select o.tipo, o.huella, o.resultado into v_hecha
+    from control.operacion_del_equipo o where o.cuenta_id = v_cuenta and o.op_id = p_op_id;
+  if found then
+    if v_hecha.tipo <> 'responder' or v_hecha.huella <> v_huella then
+      raise exception 'El op_id % ya se usó con otros datos', p_op_id using errcode = 'CV051';
+    end if;
+    return v_hecha.resultado ->> 'situacion';
+  end if;
+
+  -- El pedido tiene que ser de esta persona: para otra, no existe.
+  select p.sistema_destino into v_pedido from control.pedido_de_acceso p
+    where p.id = p_pedido and p.cuenta_id = v_cuenta;
+  if not found then
+    raise exception 'El pedido no existe para esta persona' using errcode = 'CV107';
+  end if;
+  -- Los candados, siempre en este orden: la persona y luego la pareja persona-destino.
+  perform pg_catalog.pg_advisory_xact_lock(pg_catalog.hashtext('control.equipo_coddvisor|' || v_cuenta::text));
+  perform pg_catalog.pg_advisory_xact_lock(
+    pg_catalog.hashtextextended('identidad.equipo.acceso|' || v_cuenta::text || '|' || v_pedido.sistema_destino, 0));
+  select p.sistema_origen, p.sistema_destino, p.situacion, p.vence_en, p.rol_dado into v_pedido
+    from control.pedido_de_acceso p where p.id = p_pedido and p.cuenta_id = v_cuenta for update;
+  if v_pedido.situacion <> 'pendiente_persona' then
+    raise exception 'El pedido ya no espera su respuesta' using errcode = 'CV108';
+  end if;
+  if v_pedido.vence_en <= pg_catalog.now() then
+    raise exception 'El pedido venció: hay que pedirlo de nuevo' using errcode = 'CV109';
+  end if;
+
+  if not p_acepta then
+    v_hacia := 'rechazado_persona';
+    update control.pedido_de_acceso set situacion = v_hacia, persona_respondio_en = pg_catalog.now(), rechazado_en = pg_catalog.now()
+      where id = p_pedido;
+  else
+    -- Lo que pudo cambiar desde que se pidió y se decidió.
+    if not identidad.es_del_equipo_en(v_cuenta, v_pedido.sistema_origen) then
+      raise exception 'La persona ya no tiene su acceso en el sistema desde donde se pidió' using errcode = 'CV101';
+    end if;
+    if identidad.es_del_equipo_en(v_cuenta, v_pedido.sistema_destino) then
+      raise exception 'La persona ya tiene acceso en este sistema' using errcode = 'CV103';
+    end if;
+    -- El segundo paso: con su app, el código de esta sesión; sin ella, la anota ahora.
+    select * into v_app from identidad.mi_segundo_paso();
+    if v_app.situacion = 'activo' then
+      if not identidad.segundo_paso_vigente(p_sesion) then
+        raise exception 'Falta el segundo paso de esta sesión' using errcode = 'CV088';
+      end if;
+    else
+      if p_secreto_cifrado is null or pg_catalog.btrim(p_secreto_cifrado) = '' then
+        raise exception 'Para aceptar, anote primero su app de códigos' using errcode = 'CV111';
+      end if;
+      perform identidad.anotar_mi_segundo_paso(p_secreto_cifrado);
+    end if;
+    -- El rol que eligió el destino tiene que regir todavía, con el catálogo quieto mientras se escribe.
+    perform pg_catalog.pg_advisory_xact_lock_shared(pg_catalog.hashtextextended('identidad.equipo.rol|' || v_pedido.rol_dado, 0));
+    select r.estado, r.sistema, r.ofrecible_por_pedido, r.vigente_desde, r.vigente_hasta,
+           exists (select 1 from control.parte_del_rol_del_equipo t
+                   where t.rol_codigo = r.codigo and t.estado = 'activo'
+                     and t.vigente_desde <= pg_catalog.clock_timestamp()
+                     and (t.vigente_hasta is null or pg_catalog.clock_timestamp() < t.vigente_hasta)) as con_partes
+      into v_rol from control.rol_del_equipo r where r.codigo = v_pedido.rol_dado;
+    if not found or v_rol.estado <> 'activo' or v_rol.sistema <> v_pedido.sistema_destino or not v_rol.ofrecible_por_pedido
+       or v_rol.vigente_desde > pg_catalog.clock_timestamp()
+       or (v_rol.vigente_hasta is not null and pg_catalog.clock_timestamp() >= v_rol.vigente_hasta)
+       or not v_rol.con_partes then
+      raise exception 'Ese rol ya no se da por pedido en este sistema' using errcode = 'CV110';
+    end if;
+    v_acceso := nucleo.uuid_nuevo();
+    insert into control.equipo_coddvisor (id, cuenta_id, rol_del_equipo, vigente_desde, sistema, origen, pedido_id)
+      values (v_acceso, v_cuenta, v_pedido.rol_dado, pg_catalog.now(), v_pedido.sistema_destino, 'pedido', p_pedido);
+    v_hacia := 'aceptado';
+    update control.pedido_de_acceso set situacion = v_hacia, persona_respondio_en = pg_catalog.now(), acceso_id = v_acceso
+      where id = p_pedido;
+  end if;
+  insert into control.anotacion_del_equipo (id, tipo, actor_id, cuenta_id, sistema, pedido_id)
+    values (nucleo.uuid_nuevo(), 'respuesta_persona', v_cuenta, v_cuenta, v_pedido.sistema_destino, p_pedido);
+  insert into control.operacion_del_equipo (id, cuenta_id, op_id, tipo, huella, resultado)
+    values (nucleo.uuid_nuevo(), v_cuenta, p_op_id, 'responder', v_huella, pg_catalog.jsonb_build_object('situacion', v_hacia));
+  return v_hacia;
+end
+$function$
+;
+
 -- Frena (CV039) una cuenta que nace sin un alta permitida vigente para su correo (RF-TAL-01).
 -- dueño: coddvisor_puertas_identidad; la ejecutan: solo su dueño
 CREATE OR REPLACE FUNCTION identidad.revisar_alta_de_cuenta()

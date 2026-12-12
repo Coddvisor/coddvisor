@@ -373,13 +373,14 @@ describe("RF-NEG-12: pedir acceso para alguien del equipo en otro sistema", () =
       "situacion",
       "vence_en",
       "rechazado_en",
+      // T10: responder_pedido lee el rol que eligió el destino.
+      "rol_dado",
     ]) {
       assert.isTrue(await lee(usada), `la puerta no lee ${usada}`);
     }
     for (const ajena of [
       "pidio_cuenta",
       "rol_de_origen",
-      "rol_dado",
       "decidio_por",
       "decidio_en",
       "persona_respondio_en",
