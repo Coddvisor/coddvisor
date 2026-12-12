@@ -58,10 +58,14 @@ tiene su stock.
 
 ## RF-CAT-03 Carga desde hoja de cálculo
 
-Ola: 0
+Ola: 0 y 1
 
 **La regla.** El catálogo y el stock inicial se cargan desde una hoja de
 cálculo, con una plantilla. El sistema avisa de los errores antes de guardar.
+
+En la ola 0 se carga el catálogo. La cantidad inicial se carga desde la ola 1,
+porque el stock viene apagado y se enciende con RF-REG-02. (Cambio del
+11-dic-2026: antes, todo era de la ola 0.)
 
 **De fábrica.** Nada: es igual en toda tienda.
 
@@ -69,7 +73,8 @@ cálculo, con una plantilla. El sistema avisa de los errores antes de guardar.
 
 - Dado una hoja de 400 filas con 3 errores, cuando se sube, entonces el sistema
   muestra esas 3 filas con su error en palabras de tienda y no guarda nada hasta
-  que se corrijan.
+  que se corrijan o la persona elija saltarlas. Al terminar dice cuáles saltó.
+  (Cambio del 11-dic-2026: antes, había que corregirlas todas.)
 - Dado filas de stock inicial sin costo, cuando se cargan, entonces quedan
   marcadas como «costo por completar» y la ganancia de esas prendas se muestra
   incompleta (RF-REP-01).

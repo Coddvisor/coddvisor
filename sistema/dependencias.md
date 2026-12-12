@@ -136,8 +136,10 @@ la que GitHub muestra para el archivo. El porqué de k6 está en
   (`supabase/functions/servicio/index.ts`). Apagar esa consulta
   (`fetch_types: false`) no sirve: con eso, una conexión nueva nunca se entrega a
   quien la pidió.
-- **Una librería de códigos QR, y el QR que da Supabase.** El código QR de la app
-  de códigos se dibuja en el navegador de la persona, a partir del enlace
+- **Una librería de códigos QR, y el QR que da Supabase.** (Hasta el 11-dic-2026:
+  la pantalla de la app de códigos y `comun/qr.js` se retiraron con la entrada
+  vieja, `arquitectura/propuestas/retirar-la-entrada-vieja.md`.) El código QR de la app
+  de códigos se dibujaba en el navegador de la persona, a partir del enlace
   `otpauth://`: `aplicaciones/oficina/comun/qr.js`, unos 14 KiB que siguen la
   norma (bytes, nivel M, la versión más chica y la mejor máscara). Su
   corrección de errores da la del ejemplo de la norma

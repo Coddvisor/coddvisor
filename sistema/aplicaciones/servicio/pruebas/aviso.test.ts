@@ -1,8 +1,10 @@
 // Las versiones publicadas del aviso de privacidad (aviso.ts). El servicio anota
 // en cada cuenta nueva el aviso que la página dice que mostró, solo si es uno de
 // esa lista. Aquí se revisa que la lista esté al día con lo que dice el aviso
-// hoy, que tenga la forma que acepta la base, y que la página y el servicio
-// hablen del mismo dato con el mismo nombre.
+// hoy y que tenga la forma que acepta la base. Que «Abra su negocio con Google»
+// dijera el aviso con el mismo nombre que lee el servicio (AVISO_EN_LA_IDA) lo
+// revisaba aquí hasta que esa pantalla se retiró, el 11-dic-2026
+// (arquitectura/propuestas/retirar-la-entrada-vieja.md).
 
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
@@ -12,7 +14,6 @@ import { describe, it } from "node:test";
 import { fileURLToPath } from "node:url";
 import { AVISOS_PUBLICADOS, avisoPublicado } from "../aviso.ts";
 import { LIMITES_DEL_SERVICIO } from "../configuracion.ts";
-import { AVISO_EN_LA_IDA } from "../rutas/rutas.ts";
 
 const SISTEMA = fileURLToPath(new URL("../../../", import.meta.url));
 const OFICINA = path.join(SISTEMA, "aplicaciones/oficina");
@@ -23,8 +24,10 @@ const catalogoDe = (idioma: string): Record<string, string> => JSON.parse(leer(S
 const FORMA = /^[a-z]{2}-[A-Z]{2}\/[0-9]{4}-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])([.][1-9][0-9]*)?$/;
 
 /**
- * Las notas cortas que se leen en las pantallas que piden datos: son parte de
- * lo que se informa, aunque no estén en la página del aviso.
+ * Las notas cortas que se leían en las pantallas que pedían datos: son parte de
+ * lo que se informó con el aviso, aunque no estén en su página. Las pantallas se
+ * retiraron el 11-dic-2026 (arquitectura/propuestas/retirar-la-entrada-vieja.md);
+ * las notas siguen en el catálogo mientras esta versión del aviso siga vigente.
  */
 const NOTAS_DE_LAS_PANTALLAS = ["comun.privacidad", "entrar.google-nota", "abrir.google.privacidad"];
 
@@ -63,11 +66,6 @@ describe("las versiones publicadas del aviso de privacidad", () => {
     for (const otro of [null, undefined, "", "2026-11-29", `${idioma}/1999-01-01`, "toString", "__proto__", `${vigente} `]) {
       assert.equal(avisoPublicado(otro), null, String(otro));
     }
-  });
-
-  it("la página dice el aviso que mostró con el mismo nombre que lee el servicio, y antes de ir a Google", () => {
-    const js = leer(OFICINA, "entrar", "abrir-con-google.js");
-    assert.match(js, new RegExp(`irA\\(IR_A_GOOGLE, \\{ ${AVISO_EN_LA_IDA}: \`\\$\\{document\\.documentElement\\.lang\\}/\\$\\{texto\\("privacidad\\.version"\\)\\}\` \\}\\)`));
   });
 
   it("el aviso dice cuánto vale el permiso para abrir un negocio, en minutos", () => {

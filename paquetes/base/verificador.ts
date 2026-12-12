@@ -132,6 +132,8 @@ export const APERTURAS_SIN_NEGOCIO: Readonly<Record<string, string>> = {
     "olvidar a una persona vacía lo suyo en todos los negocios a los que postuló",
   "empleo.trabajo_anonimizar_vencidos":
     "el trabajo de cada noche vacía las postulaciones vencidas de todos los negocios",
+  "empleo.cifras_de_talento":
+    "las cifras del equipo de Coddvisor cuentan las postulaciones de todos los negocios (RF-TAL-24, R13); solo devuelve sumas, nunca una fila, un nombre ni un id",
 };
 
 /**
@@ -209,6 +211,7 @@ const TABLAS_DE_CONTROL: readonly string[] = [
   "control.sistema_del_equipo",
   "control.verificacion",
   "control.verificacion_negocio",
+  "control.visita_por_hora",
   // El registro de tablas del núcleo: tampoco es de un negocio.
   "nucleo.tabla_registrada",
 ];
