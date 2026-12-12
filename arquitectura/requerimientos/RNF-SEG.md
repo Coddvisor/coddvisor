@@ -35,7 +35,9 @@ público.
 Ola: 0
 
 **La regla.** La contraseña de respaldo se compara contra listas de contraseñas
-robadas, y el dueño confirma con un código que llega a su correo.
+robadas, y el dueño confirma con un código que llega a su correo cuando entra
+desde un equipo nuevo, y otra vez cada 30 días (RF-NEG-02). (Cambio del
+12-dic-2026: antes, en cada entrada.)
 
 **De fábrica.** Nada: no es una regla de la tienda.
 
