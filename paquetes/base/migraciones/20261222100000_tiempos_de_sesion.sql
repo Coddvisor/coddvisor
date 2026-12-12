@@ -631,3 +631,83 @@ comment on function identidad.entrada_al_sistema(uuid, text) is 'Si la cuenta en
 grant usage on schema identidad to coddvisor_autenticacion;
 grant execute on function identidad.entrada_al_sistema(uuid, text) to coddvisor_autenticacion;
 select nucleo.preparar_puerta('identidad.entrada_al_sistema(uuid, text)');
+
+-- ---------------------------------------------------------------------------
+-- Lo que leen las rutas de la sesión (T11): los negocios de la cuenta y el
+-- plazo de su sesión. Ninguna de las dos cuenta como uso.
+-- ---------------------------------------------------------------------------
+create function identidad.negocios_de_la_cuenta()
+  returns table (negocio_id uuid, nombre text, roles text[], usado_en timestamptz)
+  language plpgsql volatile
+  security definer
+  set search_path = ''
+  as $$
+declare
+  v_cuenta uuid := nucleo.cuenta_actual();
+  -- El sistema de la llave con que abrió el portero: nunca lo dice el pedido.
+  v_sistema text := nucleo.sistema_firmado();
+  v_contexto record;
+  v_negocio uuid;
+begin
+  if v_cuenta is null or v_sistema is null or nucleo.tenant_actual() is not null then
+    raise exception 'La lista de negocios se pide con la persona abierta por el portero, sin negocio' using errcode = 'CV090';
+  end if;
+  select c.tenant, c.cuenta into v_contexto from nucleo.contexto_firmado() c;
+  for v_negocio in
+    select m.negocio_id from control.membresia_de_cuenta m
+     where m.cuenta_id = v_cuenta and m.estado = 'activo'
+       and m.situacion_de_la_membresia = 'activa' and m.estado_de_la_membresia = 'activo'
+       and identidad.negocio_con_el_sistema(m.negocio_id, v_sistema)
+     order by m.negocio_id
+  loop
+    -- Se firma ese negocio solo para leer su nombre y los roles de la persona.
+    perform nucleo.firmar_contexto(v_negocio, v_cuenta);
+    return query
+      select t.id, t.nombre,
+             coalesce((select pg_catalog.array_agg(a.rol_codigo order by a.rol_codigo)
+                         from identidad.asignacion a
+                        where a.tenant_id = t.id and a.membresia_id = mb.id and a.estado = 'activo'),
+                      '{}'::text[]),
+             (select pg_catalog.max(s.actualizado_en) from control.sesion s
+               where s.cuenta_id = v_cuenta and s.sistema_codigo = v_sistema and s.negocio_activo = t.id)
+        from nucleo.tenant t
+        join identidad.membresia mb
+          on mb.tenant_id = t.id and mb.cuenta_id = v_cuenta and mb.situacion = 'activa' and mb.estado = 'activo'
+       where t.id = v_negocio and t.estado = 'activo';
+  end loop;
+  perform nucleo.firmar_contexto(v_contexto.tenant, v_contexto.cuenta);
+end
+$$;
+comment on function identidad.negocios_de_la_cuenta() is 'Los negocios donde la persona abierta trabaja hoy y que tienen el sistema de la llave del portero: su nombre, sus roles y cuándo los usó por última vez en ese sistema (para poner primero el último). Recorre cada uno con su seguridad por fila y deja el contexto como estaba. Sin persona abierta, o con un negocio abierto, CV090.';
+grant execute on function identidad.negocios_de_la_cuenta() to coddvisor_app;
+
+create function identidad.plazo_de_sesion(p_sesion uuid, out vence_en timestamptz, out minutos_sin_uso integer)
+  language plpgsql volatile
+  security definer
+  set search_path = ''
+  as $$
+declare
+  v_cuenta uuid := nucleo.cuenta_actual();
+  v_sesion record;
+begin
+  if v_cuenta is null then
+    raise exception 'El plazo se pide con la persona abierta por el portero' using errcode = 'CV090';
+  end if;
+  select s.cuenta_id, s.sistema_codigo, s.vence_en into v_sesion from control.sesion s where s.id = p_sesion;
+  if not found or v_sesion.cuenta_id <> v_cuenta then
+    raise exception 'Esa no es una sesión de la persona abierta' using errcode = 'CV090';
+  end if;
+  vence_en := v_sesion.vence_en;
+  if exists (select 1 from control.sistema_del_equipo q
+              where q.codigo = v_sesion.sistema_codigo and q.requiere_acceso and q.estado = 'activo') then
+    select t.minutos_sin_uso into minutos_sin_uso from identidad.tiempos_de_sesion(v_cuenta, v_sesion.sistema_codigo) t;
+  end if;
+end
+$$;
+comment on function identidad.plazo_de_sesion(uuid) is 'Cuándo vence la sesión de la persona abierta y cuántos minutos sin uso aguanta hoy, sin contarlo como uso: la pestaña lo pregunta para enterarse si alguien acortó el tiempo (decisión 3). Una de Talento no dice minutos. Una sesión ajena, o sin persona abierta, CV090.';
+grant execute on function identidad.plazo_de_sesion(uuid) to coddvisor_app;
+
+grant select (negocio_activo) on control.sesion to coddvisor_puertas_identidad;
+grant execute on function nucleo.sistema_firmado() to coddvisor_puertas_identidad;
+select nucleo.preparar_puerta('identidad.negocios_de_la_cuenta()');
+select nucleo.preparar_puerta('identidad.plazo_de_sesion(uuid)');

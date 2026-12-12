@@ -11,6 +11,7 @@ import {
   crearAutenticacion,
   type EntradaDeLaAplicacion,
 } from "../servidor/autenticacion.ts";
+import type { BaseDeLaApp, Transaccion } from "../servidor/portero.ts";
 import { CLIENTE, type GoogleFalso, type Perfil } from "./google-falso.ts";
 
 export const ORIGEN = "https://talento.coddvisor.test";
@@ -184,16 +185,14 @@ export async function sesionActual(
 export async function negocioDePrueba(
   pg: PGlite,
   cuenta: string,
-  { conElSistema = true, rol = "dueno" } = {},
+  { conElSistema = true, rol = "dueno", nombre = "Tienda de prueba" } = {},
 ): Promise<string> {
   const negocio = crypto.randomUUID();
   const membresia = crypto.randomUUID();
   await comoAdmin(pg, async () => {
     await pg.exec("begin");
     try {
-      await pg.query("insert into nucleo.tenant (id, nombre) values ($1, 'Tienda de prueba')", [
-        negocio,
-      ]);
+      await pg.query("insert into nucleo.tenant (id, nombre) values ($1, $2)", [negocio, nombre]);
       const duena = rol === "dueno" ? cuenta : await cuentaSuelta(pg);
       await pg.query(
         "insert into identidad.membresia (tenant_id, id, cuenta_id, principal, situacion) values ($1, $2, $3, true, 'activa')",
@@ -251,3 +250,30 @@ export async function cuentaDe(pg: PGlite, correo: string): Promise<string> {
   return r.rows[0]?.id as string;
 }
 
+/** La llave del portero del servidor del sistema: distinta de la de Talento. */
+export const LLAVE_DEL_SISTEMA = `llave-del-sistema-${crypto.randomUUID()}`;
+
+/** Anota la llave del servidor del sistema, como quien despliega. */
+export async function ponerLlaveDelSistema(pg: PGlite): Promise<void> {
+  await comoAdmin(pg, () =>
+    pg.query("select portero.poner_llave_de($1, 'sistema')", [
+      createHash("sha256").update(LLAVE_DEL_SISTEMA).digest("hex"),
+    ]),
+  );
+}
+
+/** La base de la aplicación sobre PGlite: cada transacción con el rol de la aplicación. */
+export function baseDeLaApp(pg: PGlite): BaseDeLaApp {
+  return {
+    enTransaccion<T>(fn: (tx: Transaccion) => Promise<T>) {
+      return pg.transaction(async (tx) => {
+        await tx.exec("set local role coddvisor_app");
+        return fn({
+          async consultar<F>(sql: string, params: readonly unknown[] = []) {
+            return (await tx.query<F>(sql, [...params])).rows;
+          },
+        });
+      });
+    },
+  };
+}

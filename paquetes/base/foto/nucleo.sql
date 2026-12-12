@@ -1008,7 +1008,7 @@ $function$
 ;
 
 -- El sistema de la llave con que el portero abrió esta transacción. Sin portero, o con la firma rota o de otra transacción, NULL.
--- dueño: coddvisor_puertas_nucleo; la ejecutan: solo su dueño
+-- dueño: coddvisor_puertas_nucleo; la ejecutan: coddvisor_puertas_identidad
 CREATE OR REPLACE FUNCTION nucleo.sistema_firmado()
  RETURNS text
  LANGUAGE plpgsql
