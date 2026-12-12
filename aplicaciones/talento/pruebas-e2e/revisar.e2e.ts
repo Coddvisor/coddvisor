@@ -6,13 +6,15 @@ import { revisarConAxe } from "./revisar.ts";
 const PAGINA = (estilo: string) =>
   `<!doctype html><html lang="es"><head><title>Prueba</title></head><body><main><h1 style="${estilo}">Su negocio</h1></main></body></html>`;
 
-test("EX-18: una página con buen contraste pasa la revisión de axe", async ({ page }) => {
+test("RF-TAL-19 y EX-18: una página con buen contraste pasa la revisión de axe", async ({
+  page,
+}) => {
   // biome-ignore lint/plugin/vf-03: el contraste es el punto de la prueba: se pide un color exacto
   await page.setContent(PAGINA("color:#000;background:#fff"));
   await revisarConAxe(page, "buen contraste");
 });
 
-test("EX-18: una falta de contraste puesta a propósito hace fallar la revisión de axe", async ({
+test("RF-TAL-19 y EX-18: una falta de contraste puesta a propósito hace fallar la revisión de axe", async ({
   page,
 }) => {
   // biome-ignore lint/plugin/vf-03: el contraste es el punto de la prueba: se pide un color exacto
