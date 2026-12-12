@@ -604,3 +604,30 @@ select nucleo.preparar_puerta('identidad.acortar_por_asignacion()');
 select nucleo.preparar_puerta('identidad.acortar_por_tiempos()');
 select nucleo.preparar_puerta('identidad.acortar_por_acceso()');
 select nucleo.preparar_puerta('identidad.cambiar_tiempo_de_sesion(uuid, text, integer)');
+
+-- ---------------------------------------------------------------------------
+-- La entrada al sistema (T10, decisión 4). La pregunta el gancho de Better
+-- Auth antes de crear la sesión; la base lo exige otra vez al insertarla
+-- (CV142).
+-- ---------------------------------------------------------------------------
+create function identidad.entrada_al_sistema(p_cuenta uuid, p_sistema text) returns text
+  language sql stable
+  security definer
+  set search_path = ''
+  as $$
+    select case
+      when identidad.trabaja_con_el_sistema(p_cuenta, p_sistema) then 'entra'
+      -- Trabajó en un negocio que tiene o tuvo el sistema: ya no trabaja ahí.
+      when exists (select 1 from control.membresia_de_cuenta m
+                     join control.sistema_del_negocio n
+                       on n.negocio_id = m.negocio_id and n.sistema_codigo = p_sistema and n.estado = 'activo'
+                      and n.vigente_desde <= pg_catalog.now()
+                    where m.cuenta_id = p_cuenta and m.estado = 'activo') then 'sin_negocio'
+      else 'sin_acceso'
+    end
+  $$;
+comment on function identidad.entrada_al_sistema(uuid, text) is 'Si la cuenta entra hoy al sistema: entra (trabaja en un negocio que lo tiene), sin_negocio (trabajó en uno que lo tiene o tuvo, y ya no) o sin_acceso (nunca). Solo dice eso, sin datos de nadie. La pregunta Better Auth antes de crear la sesión del sistema.';
+-- Better Auth la pregunta con su propio rol: solo esta puerta, nada más de identidad.
+grant usage on schema identidad to coddvisor_autenticacion;
+grant execute on function identidad.entrada_al_sistema(uuid, text) to coddvisor_autenticacion;
+select nucleo.preparar_puerta('identidad.entrada_al_sistema(uuid, text)');

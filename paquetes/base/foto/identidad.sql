@@ -2,7 +2,7 @@
 -- La escribe `pnpm foto`; no se ejecuta ni se edita (BD-15).
 
 -- esquema identidad: El módulo identidad: quién entra a cada negocio, con qué rol y en qué local. No sabe de Talento ni de ventas.
--- permisos del esquema: coddvisor_app: USAGE, coddvisor_libros: USAGE, coddvisor_puertas_empleo: USAGE, coddvisor_puertas_identidad: USAGE, coddvisor_puertas_nucleo: USAGE, coddvisor_puertas_tesoreria: USAGE
+-- permisos del esquema: coddvisor_app: USAGE, coddvisor_autenticacion: USAGE, coddvisor_libros: USAGE, coddvisor_puertas_empleo: USAGE, coddvisor_puertas_identidad: USAGE, coddvisor_puertas_nucleo: USAGE, coddvisor_puertas_tesoreria: USAGE
 
 -- tabla identidad.asignacion (clase custodia; seguridad por fila: forzada): Qué rol tiene cada membresía, en todo el negocio o en un local. Es custodia: la escriben solo las puertas de identidad, nunca la aplicación (RF-NEG-05).
 create table identidad.asignacion (
@@ -1304,6 +1304,27 @@ begin
   return v_version;
 end
 $function$
+;
+
+-- Si la cuenta entra hoy al sistema: entra (trabaja en un negocio que lo tiene), sin_negocio (trabajó en uno que lo tiene o tuvo, y ya no) o sin_acceso (nunca). Solo dice eso, sin datos de nadie. La pregunta Better Auth antes de crear la sesión del sistema.
+-- dueño: coddvisor_puertas_identidad; la ejecutan: coddvisor_autenticacion
+CREATE OR REPLACE FUNCTION identidad.entrada_al_sistema(p_cuenta uuid, p_sistema text)
+ RETURNS text
+ LANGUAGE sql
+ STABLE SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+    select case
+      when identidad.trabaja_con_el_sistema(p_cuenta, p_sistema) then 'entra'
+      -- Trabajó en un negocio que tiene o tuvo el sistema: ya no trabaja ahí.
+      when exists (select 1 from control.membresia_de_cuenta m
+                     join control.sistema_del_negocio n
+                       on n.negocio_id = m.negocio_id and n.sistema_codigo = p_sistema and n.estado = 'activo'
+                      and n.vigente_desde <= pg_catalog.now()
+                    where m.cuenta_id = p_cuenta and m.estado = 'activo') then 'sin_negocio'
+      else 'sin_acceso'
+    end
+  $function$
 ;
 
 -- Si la persona del equipo abierta por el portero tiene, en el sistema en que se abrió y a la hora del reloj, un rol que ve esa parte del panel (cifras, cola, quienes o accesos). Sin persona o sin sistema abiertos, falso: falla cerrado.

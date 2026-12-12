@@ -2,6 +2,8 @@
   "identidad.entrar.errores.cuenta_ya_existe": "Ese correo ya tiene una cuenta en Coddvisor, con otra cuenta de Google. Por su seguridad no podemos entrar así. Escríbanos a soporte y le ayudamos.",
   "identidad.entrar.errores.sin_alta": "Por ahora solo pueden entrar los negocios invitados. Si recibió una invitación, escríbanos a soporte con este correo.",
   "identidad.entrar.errores.google_no_responde": "Google no respondió. Inténtelo otra vez en un momento.",
+  "identidad.entrar.errores.sin_acceso": "Ese correo todavía no tiene acceso a Coddvisor. Pídalo y le enviaremos una invitación.",
+  "identidad.entrar.errores.sin_negocio": "Su cuenta ya no trabaja en ningún negocio de Coddvisor. Si es un error, hable con el dueño de su negocio.",
   "identidad.errores.sin_sesion": "Para seguir, entre con su cuenta de Google.",
   "identidad.errores.otro_origen": "Este cambio no se puede hacer desde aquí. Vuelva a Coddvisor Talento e inténtelo otra vez.",
   "identidad.errores.sin_repartidor": "No pudimos atender su pedido por una falla de nuestro lado. Inténtelo otra vez en unos minutos.",

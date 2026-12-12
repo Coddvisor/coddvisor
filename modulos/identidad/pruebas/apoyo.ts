@@ -38,6 +38,11 @@ export const SISTEMA: EntradaDeLaAplicacion = {
   urlDeError: `${ORIGEN_DEL_SISTEMA}/entrar`,
   nombreParaLaAppDeCodigos: "Sistema de prueba",
   sistema: "sistema",
+  pideAcceso: true,
+  renuevaLaSesion: false,
+  diasDeLaCookie: 31,
+  eligeLaCuenta: true,
+  cancelarSinError: true,
 };
 
 /** Una base migrada, con la llave del portero puesta y Better Auth con su rol. */
@@ -245,3 +250,4 @@ export async function cuentaDe(pg: PGlite, correo: string): Promise<string> {
   );
   return r.rows[0]?.id as string;
 }
+
