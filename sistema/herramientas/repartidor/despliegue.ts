@@ -39,7 +39,7 @@ import { IDIOMA, TEXTOS, type Textos } from '../../aplicaciones/servicio/comunid
 import { normalizarOrigen, VARIABLES as DEL_SERVICIO, VARIABLES_DE_LA_COMUNIDAD } from '../../aplicaciones/servicio/configuracion.ts';
 // La dirección de la función y la forma del proyecto y de la región salen del
 // mismo lugar que usa «Desplegar el servicio» para comprobarla.
-import { DEL_ENTORNO, direccionDeLaFuncion, FORMA_DE_LA_REGION, FORMA_DEL_PROYECTO } from '../desplegar/supabase.ts';
+import { DEL_ENTORNO, direccionDeLaFuncion, direccionDelProyecto, FORMA_DE_LA_REGION, FORMA_DEL_PROYECTO, SUPABASE } from '../desplegar/supabase.ts';
 
 export const SISTEMA = fileURLToPath(new URL('../../', import.meta.url));
 
@@ -74,7 +74,27 @@ export const VARIABLES = {
    * reclamaciones, la privacidad y las guías). Sin ella, ni se lee.
    */
   origenDelSitio: VARIABLES_DE_LA_COMUNIDAD.sitio,
+  /**
+   * El interruptor de la web nueva (arquitectura/funciones/2026-12-12-la-web-se-publica-sola):
+   * la dirección de la función «gestion» y su región, las dos juntas o ninguna
+   * (revisarGestion). No son secretos. Se llaman igual que las variables que
+   * recibe el Worker.
+   */
+  direccionDeGestion: DEL_WORKER.gestion,
+  regionDeGestion: DEL_WORKER.regionDeGestion,
 } as const;
+
+/** El nombre de la función del servidor del sistema nuevo en Supabase (aplicaciones/servidor/supabase/config.toml). */
+export const FUNCION_DE_GESTION = 'gestion';
+
+/**
+ * El archivo de Coddvisor/web que dice la dirección de la base del sitio
+ * (SUPABASE_URL): de ahí sale el proyecto del sitio, al que la web nueva nunca
+ * llama (RNF-SEG-06). Lo lee construir.ts de la copia del sitio
+ * (herramientas/sitio.mjs), solo con la web encendida. Un acuerdo con el sitio
+ * prueba que sigue ahí (pruebas/proyecto-del-sitio.test.ts).
+ */
+export const ARCHIVO_DEL_PROYECTO_DEL_SITIO = 'servidor/supabase.js';
 
 /** El catálogo de textos del que salen los avisos de la comunidad, y su idioma. */
 export const CATALOGO = { archivo: `diseno/textos/${IDIOMA}.json`, prefijo: 'repartidor.' } as const;
@@ -204,6 +224,95 @@ export function revisarSitio(origen: string | null): string {
   return normal;
 }
 
+/** La dirección de la función «gestion» de un proyecto. */
+const direccionDeGestion = (proyecto: string): string => `${direccionDelProyecto(proyecto)}${SUPABASE.caminoDeLasFunciones}/${FUNCION_DE_GESTION}`;
+
+/** El proyecto de una dirección que es exactamente la de la función «gestion» de un proyecto de Supabase, o null. */
+function proyectoDeGestion(direccion: string): string | null {
+  let url: URL;
+  try {
+    url = new URL(direccion);
+  } catch {
+    return null;
+  }
+  const sufijo = `.${SUPABASE.dominio}`;
+  const proyecto = url.hostname.endsWith(sufijo) ? url.hostname.slice(0, -sufijo.length) : '';
+  return FORMA_DEL_PROYECTO.test(proyecto) && direccion === direccionDeGestion(proyecto) ? proyecto : null;
+}
+
+const SUPABASE_URL_DEL_SITIO = /\bSUPABASE_URL\s*=\s*(['"])https:\/\/([a-z0-9]+)\.supabase\.co\/?\1/g;
+
+/**
+ * El proyecto de la base del sitio, de lo que dice su servidor/supabase.js
+ * (ARCHIVO_DEL_PROYECTO_DEL_SITIO). Si no lo encuentra, o encuentra dos, lo dice
+ * en vez de adivinar.
+ */
+export function proyectoDelSitio(texto: string): string {
+  const encontrados = [...texto.matchAll(SUPABASE_URL_DEL_SITIO)].map((m) => m[2] ?? '');
+  const [proyecto] = encontrados;
+  if (encontrados.length !== 1 || proyecto === undefined || !FORMA_DEL_PROYECTO.test(proyecto)) {
+    throw new Error(`No se encontró una sola dirección de la base del sitio en ${ARCHIVO_DEL_PROYECTO_DEL_SITIO} de Coddvisor/web (SUPABASE_URL = 'https://<proyecto>.supabase.co'): sin ella no se sabe si ${VARIABLES.direccionDeGestion} es del sitio, y la web nueva no se enciende.`);
+  }
+  return proyecto;
+}
+
+/** Las dos variables del interruptor, como llegan de base-real: vacías o sin poner, apagada. */
+export interface VariablesDeGestion {
+  readonly direccion: string | null;
+  readonly region: string | null;
+}
+
+/** Con qué se comparan: el proyecto y la región de la base (base-real), y el proyecto del sitio, que se lee solo si hace falta. */
+export interface LoQueNoEsDeGestion {
+  readonly proyecto: string;
+  readonly region: string;
+  readonly proyectoDelSitio: () => string;
+}
+
+/**
+ * El interruptor de la web nueva: null si está apagada (ninguna de las dos
+ * variables). Con una sola, se detiene y dice cuál falta. Se niega si la
+ * dirección no es la de la función «gestion» de un proyecto de Supabase, si ese
+ * proyecto es el de la base vieja (SUPABASE_PROYECTO_REF) o el del sitio
+ * (proyectoDelSitio), o si la región no es la de la base (SUPABASE_REGION, D30).
+ * Todo sale de la configuración: ningún proyecto ni región está escrito aquí.
+ * Los mensajes nombran las variables, nunca sus valores.
+ */
+export function revisarGestion({ direccion, region }: VariablesDeGestion, base: LoQueNoEsDeGestion): { readonly direccion: string; readonly region: string } | null {
+  const escrita = (direccion ?? '').trim();
+  const suRegion = (region ?? '').trim();
+  if (escrita === '' && suRegion === '') return null;
+  const juntas = `la web nueva se enciende con las dos juntas, ${VARIABLES.direccionDeGestion} y ${VARIABLES.regionDeGestion} (LEEME.md, «La web nueva»)`;
+  if (escrita === '') throw new Error(`Falta ${VARIABLES.direccionDeGestion}: ${juntas}. Para dejarla apagada, quite también ${VARIABLES.regionDeGestion}.`);
+  if (suRegion === '') throw new Error(`Falta ${VARIABLES.regionDeGestion}: ${juntas}. Para dejarla apagada, quite también ${VARIABLES.direccionDeGestion}.`);
+  const proyecto = proyectoDeGestion(escrita);
+  if (proyecto === null) {
+    throw new Error(`${VARIABLES.direccionDeGestion} no es la dirección de la función «${FUNCION_DE_GESTION}» de un proyecto de Supabase (https://<proyecto>.${SUPABASE.dominio}${SUPABASE.caminoDeLasFunciones}/${FUNCION_DE_GESTION}), sin barra al final ni nada más.`);
+  }
+  if (proyecto === revisarProyecto(base.proyecto)) {
+    throw new Error(`${VARIABLES.direccionDeGestion} es del mismo proyecto que ${VARIABLES.proyectoDeSupabase}, el de la base vieja: la web nueva va con la base del sistema nuevo, en su propio proyecto.`);
+  }
+  if (proyecto === base.proyectoDelSitio()) {
+    throw new Error(`${VARIABLES.direccionDeGestion} es del proyecto de la base del sitio (${ARCHIVO_DEL_PROYECTO_DEL_SITIO} de Coddvisor/web): la base del sistema no es la del sitio.`);
+  }
+  if (suRegion !== revisarRegion(base.region)) {
+    throw new Error(`${VARIABLES.regionDeGestion} no es la región de la base (${VARIABLES.regionDeSupabase}): la función corre junto a la base.`);
+  }
+  return { direccion: escrita, region: suRegion };
+}
+
+/** Lo que el armado recibe del interruptor de la web nueva. Sin nada, apagada. */
+export interface ElInterruptor {
+  /** Las dos variables de base-real (VARIABLES.direccionDeGestion y VARIABLES.regionDeGestion). */
+  readonly gestion?: VariablesDeGestion;
+  /** Cómo se lee el proyecto de la base del sitio: solo se llama con la web encendida. */
+  readonly proyectoDelSitio?: () => string;
+}
+
+const sinElSitio = (): string => {
+  throw new Error(`Para encender la web nueva hace falta la copia del sitio, de donde se lee su proyecto (${ARCHIVO_DEL_PROYECTO_DEL_SITIO}).`);
+};
+
 /** Lo que el armado sabe de la comunidad cuando se abre: su dirección, su origen y el del sitio, siempre juntos. */
 export interface LaComunidad {
   /** El nombre de su dirección (comunidad.coddvisor.com): el Worker la atiende solo ahí. */
@@ -308,8 +417,9 @@ export function textoDeLosEncabezados(comunidad: string | null = null, carpetas:
  * reglas de Cloudflare miran solo el camino, nunca la dirección: lo que es de
  * cada dirección lo decide el Worker.
  */
-export function configuracionDeWrangler({ sistema, paginas, proyecto, region, carpetasFijas = [], ...direcciones }: { sistema: string; paginas: string; proyecto: string; region: string; carpetasFijas?: readonly string[] } & DireccionesDelDespliegue): Record<string, unknown> {
+export function configuracionDeWrangler({ sistema, paginas, proyecto, region, carpetasFijas = [], gestion: variables = { direccion: null, region: null }, proyectoDelSitio: delSitio = sinElSitio, ...direcciones }: { sistema: string; paginas: string; proyecto: string; region: string; carpetasFijas?: readonly string[] } & DireccionesDelDespliegue & ElInterruptor): Record<string, unknown> {
   const { panel, comunidad } = revisarDirecciones(direcciones);
+  const gestion = revisarGestion(variables, { proyecto, region, proyectoDelSitio: delSitio });
   return {
     name: DESPLIEGUE.nombre,
     main: path.join(sistema, 'aplicaciones/repartidor/publico.ts'),
@@ -343,6 +453,8 @@ export function configuracionDeWrangler({ sistema, paginas, proyecto, region, ca
       [DEL_WORKER.region]: revisarRegion(region),
       [DEL_WORKER.panel]: panel,
       ...(comunidad === null ? {} : { [DEL_WORKER.comunidad]: comunidad.nombre }),
+      // La web nueva, solo con el interruptor encendido: sin estas dos, el panel es el de hoy.
+      ...(gestion === null ? {} : { [DEL_WORKER.gestion]: gestion.direccion, [DEL_WORKER.regionDeGestion]: gestion.region }),
     },
   };
 }
@@ -352,8 +464,10 @@ export function configuracionDeWrangler({ sistema, paginas, proyecto, region, ca
  * (salida/wrangler.json). Con la comunidad, también sus avisos fijos, entre sus
  * archivos (AVISOS_DE_LA_COMUNIDAD): ninguno pisa un archivo del repositorio.
  */
-export async function armarElDespliegue({ sistema = SISTEMA, salida, proyecto, region, ...entrada }: { sistema?: string; salida: string; proyecto: string; region: string } & DireccionesDelDespliegue): Promise<{ configuracion: string; paginas: string; archivos: string[] }> {
+export async function armarElDespliegue({ sistema = SISTEMA, salida, proyecto, region, ...entrada }: { sistema?: string; salida: string; proyecto: string; region: string } & DireccionesDelDespliegue & ElInterruptor): Promise<{ configuracion: string; paginas: string; archivos: string[] }> {
   const { comunidad } = revisarDirecciones(entrada);
+  // El interruptor se revisa antes de tocar nada: con una sola variable, no se arma.
+  revisarGestion(entrada.gestion ?? { direccion: null, region: null }, { proyecto, region, proyectoDelSitio: entrada.proyectoDelSitio ?? sinElSitio });
   const paginas = path.join(salida, 'paginas');
   await rm(paginas, { recursive: true, force: true });
   const archivos: string[] = [];

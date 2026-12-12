@@ -39,6 +39,22 @@ export const VARIABLES = {
    * que no existe.
    */
   comunidad: "CODDVISOR_COMUNIDAD_DIRECCION",
+  /**
+   * El interruptor de la web nueva (arquitectura/funciones/2026-12-12-la-web-se-publica-sola):
+   * la dirección de la función «gestion» (https://<proyecto>.supabase.co/functions/v1/gestion)
+   * y su región. Van las dos o ninguna. Sin las dos, el panel responde como hoy:
+   * la página de espera y /api retirada. Las pone el armado desde las variables
+   * de base-real del mismo nombre (herramientas/repartidor/despliegue.ts,
+   * revisarGestion), que se niega con una sola.
+   */
+  gestion: "CODDVISOR_GESTION_DIRECCION",
+  regionDeGestion: "CODDVISOR_GESTION_REGION",
+  /**
+   * El secreto que la función «gestion» exige (GESTION_REPARTIDOR_SECRETO en
+   * Supabase): uno propio, no el de la comunidad, para que quien tenga uno no
+   * abra las dos. Lo pone el flujo «Desplegar la gestión» con «nuevo».
+   */
+  secretoDeGestion: "CODDVISOR_GESTION_SECRETO",
 } as const;
 
 /**

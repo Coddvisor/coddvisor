@@ -148,6 +148,18 @@ jobs:
       - name: Nada de lo que publica cambió en main después de esta corrida
         id: vigente
         run: node herramientas/desplegar/sigue-vigente.mjs desplegar-repartidor.yml
+      # La copia del sitio (Coddvisor/web, público), en web/, donde la busca
+      # herramientas/sitio.mjs. Con la web nueva encendida, el armado lee de ahí el
+      # proyecto de la base del sitio (servidor/supabase.js) para negarse a usarlo.
+      # Solo se lee: nada del sitio se instala ni se corre, y baja sin credenciales.
+      - name: Bajar la copia del sitio
+        if: steps.vigente.outputs.publicar == 'true'
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: Coddvisor/web
+          ref: main
+          persist-credentials: false
+          path: web
       # Wrangler en la versión exacta de su candado (herramientas/repartidor/wrangler/),
       # instalado fuera del repositorio y sin correr programas al instalarse.
       - name: Instalar Wrangler
@@ -169,7 +181,9 @@ jobs:
       # las dos de la comunidad que lee el servicio: de su origen sale la dirección
       # en que el Worker la atiende, y el del sitio es adonde lleva el pie de sus
       # avisos. Sin el origen de la comunidad, el Worker atiende solo el panel y el
-      # del sitio ni se lee.
+      # del sitio ni se lee. Las dos de la web nueva son su interruptor: sin ellas,
+      # el panel es el de hoy; con una sola, el armado se detiene y dice cuál falta
+      # (sistema/herramientas/repartidor/LEEME.md, «La web nueva»).
       - name: Armar las páginas y la configuración
         if: steps.vigente.outputs.publicar == 'true'
         env:
@@ -178,6 +192,8 @@ jobs:
           CODDVISOR_ORIGEN: ${{ vars.CODDVISOR_ORIGEN }}
           CODDVISOR_COMUNIDAD_ORIGEN: ${{ vars.CODDVISOR_COMUNIDAD_ORIGEN }}
           CODDVISOR_SITIO_ORIGEN: ${{ vars.CODDVISOR_SITIO_ORIGEN }}
+          CODDVISOR_GESTION_DIRECCION: ${{ vars.CODDVISOR_GESTION_DIRECCION }}
+          CODDVISOR_GESTION_REGION: ${{ vars.CODDVISOR_GESTION_REGION }}
         run: node herramientas/repartidor/construir.ts --salida "$RUNNER_TEMP/repartidor"
       # Arma el Worker sin publicarlo y sin ningún token: si la configuración no
       # sirve, se sabe aquí, antes de tocar Supabase o Cloudflare.

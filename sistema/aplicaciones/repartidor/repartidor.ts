@@ -110,6 +110,14 @@ export interface Configuracion {
   readonly panel: string;
   /** El nombre de la dirección de la comunidad, o null si este Worker no la atiende. */
   readonly comunidad: string | null;
+  /** La función «gestion» de la web nueva, o null si el interruptor está apagado (VARIABLES.gestion). */
+  readonly gestion: Gestion | null;
+}
+
+/** Adónde va /api del panel con la web nueva encendida: la función «gestion» y su región. */
+export interface Gestion {
+  readonly funcion: URL;
+  readonly region: string;
 }
 
 /**
@@ -118,7 +126,11 @@ export interface Configuracion {
  * llega un pedido a una dirección que no se atiende.
  */
 export type LecturaDelEntorno =
-  | { readonly ok: true; readonly valor: Configuracion; readonly avisos: readonly string[] }
+  | {
+    readonly ok: true; readonly valor: Configuracion; readonly avisos: readonly string[];
+    /** Por qué la web nueva sigue apagada aunque una de sus variables esté puesta: se anotan cuando llega un pedido a /api del panel. */
+    readonly avisosDeLaWeb: readonly string[];
+  }
   | { readonly ok: false; readonly faltas: readonly string[] };
 
 const tieneFetch = (valor: unknown): valor is ArchivosFijos =>
@@ -143,16 +155,8 @@ export function leerEntorno(env: EntornoDelRepartidor): LecturaDelEntorno {
   if (!tieneLimit(frenoDeLaApi)) faltas.push(`${VARIABLES.frenoDeLaApi}: falta el freno de /api`);
   if (!tieneLimit(frenoDeBuscar)) faltas.push(`${VARIABLES.frenoDeBuscar}: falta el freno de buscar en la comunidad`);
 
-  let funcion: URL | null = null;
-  try {
-    funcion = new URL(texto(env[VARIABLES.funcion]));
-  } catch {
-    funcion = null;
-  }
-  if (funcion === null || funcion.protocol !== "https:" || funcion.search !== "" || funcion.hash !== "" || funcion.username !== "" || funcion.password !== "") {
-    faltas.push(`${VARIABLES.funcion}: falta, o no es una dirección https sin consulta`);
-    funcion = null;
-  }
+  const funcion = direccionHttps(texto(env[VARIABLES.funcion]));
+  if (funcion === null) faltas.push(`${VARIABLES.funcion}: falta, o no es una dirección https sin consulta`);
 
   const region = texto(env[VARIABLES.region]);
   if (!REGION.test(region)) faltas.push(`${VARIABLES.region}: falta, o no tiene la forma de una región (sa-east-1)`);
@@ -173,10 +177,44 @@ export function leerEntorno(env: EntornoDelRepartidor): LecturaDelEntorno {
   else if (escrita !== "" && escrita === panel) avisos.push(`${VARIABLES.comunidad}: es la misma dirección de ${VARIABLES.panel}, y la comunidad no se atiende`);
   const comunidad = escrita === "" || avisos.length > 0 ? null : escrita;
 
+  const { gestion, avisosDeLaWeb } = leerGestion(env);
+
   if (faltas.length > 0 || funcion === null || !tieneFetch(paginas) || !tieneLimit(frenoDeLaApi) || !tieneLimit(frenoDeBuscar)) {
     return { ok: false, faltas };
   }
-  return { ok: true, valor: { paginas, frenoDeLaApi, frenoDeBuscar, funcion, region, secreto, panel, comunidad }, avisos };
+  return { ok: true, valor: { paginas, frenoDeLaApi, frenoDeBuscar, funcion, region, secreto, panel, comunidad, gestion }, avisos, avisosDeLaWeb };
+}
+
+/** Una dirección https sin consulta, fragmento ni usuario, o null. */
+function direccionHttps(escrita: string): URL | null {
+  let url: URL;
+  try {
+    url = new URL(escrita);
+  } catch {
+    return null;
+  }
+  return url.protocol === "https:" && url.search === "" && url.hash === "" && url.username === "" && url.password === "" ? url : null;
+}
+
+/**
+ * El interruptor de la web nueva: las dos variables, o ninguna. Con una sola, o
+ * mal escritas, la web sigue apagada y el panel responde como hoy, con el aviso
+ * de por qué: el armado ya se niega a eso (herramientas/repartidor/despliegue.ts),
+ * así que solo pasa si alguien las cambió a mano en Cloudflare. Los avisos
+ * nombran la variable, nunca su valor.
+ */
+function leerGestion(env: EntornoDelRepartidor): { readonly gestion: Gestion | null; readonly avisosDeLaWeb: readonly string[] } {
+  const direccion = texto(env[VARIABLES.gestion]);
+  const region = texto(env[VARIABLES.regionDeGestion]);
+  if (direccion === "" && region === "") return { gestion: null, avisosDeLaWeb: [] };
+  const avisos: string[] = [];
+  if (direccion === "") avisos.push(`${VARIABLES.gestion}: falta, y ${VARIABLES.regionDeGestion} sola no enciende la web nueva`);
+  if (region === "") avisos.push(`${VARIABLES.regionDeGestion}: falta, y ${VARIABLES.gestion} sola no enciende la web nueva`);
+  const funcion = direccion === "" ? null : direccionHttps(direccion);
+  if (direccion !== "" && funcion === null) avisos.push(`${VARIABLES.gestion}: no es una dirección https sin consulta, y la web nueva sigue apagada`);
+  if (region !== "" && !REGION.test(region)) avisos.push(`${VARIABLES.regionDeGestion}: no tiene la forma de una región (sa-east-1), y la web nueva sigue apagada`);
+  if (avisos.length > 0 || funcion === null) return { gestion: null, avisosDeLaWeb: avisos };
+  return { gestion: { funcion, region }, avisosDeLaWeb: [] };
 }
 
 const SIN_GUARDAR = { "cache-control": "no-store", "content-type": "application/json; charset=utf-8" };
@@ -689,6 +727,7 @@ export async function repartir(pedido: Request, env: EntornoDelRepartidor, opcio
   const retirada = PAGINAS_RETIRADAS.some((base) => camino === base || camino.startsWith(`${base}/`));
   if (camino === "/" || retirada) return new Response(null, { status: ESTADO_HACIA_LA_PORTADA, headers: { location: PORTADA_DEL_PANEL, "cache-control": "no-store", ...SOLO_CON_CIFRADO } });
   if (!esDeLaApi(camino)) return servirPagina(pedido, configuracion.paginas);
+  if (lectura.avisosDeLaWeb.length > 0) anotar(["La web nueva sigue apagada: /api del panel respondió como hoy.", ...lectura.avisosDeLaWeb].join("\n  - "));
   return apiRetirada(pedido);
 }
 

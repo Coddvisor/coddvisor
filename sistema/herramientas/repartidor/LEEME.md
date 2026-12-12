@@ -126,6 +126,42 @@ pedidos de nadie. La copia necesita, además, las dos variables de la base del
 sitio en el servicio (`herramientas/desplegar/LEEME.md`): sin ellas, la función
 responde que ese camino no existe, y el Worker lo anota en cada vuelta.
 
+## La web nueva
+
+La web del sistema nuevo («Entrar con Google») sale por este mismo Worker
+(`arquitectura/funciones/2026-12-12-la-web-se-publica-sola/`, decisión 1).
+Se une **apagada**: lo que ve el público no cambia hasta que un administrador
+la enciende. La guía para encenderla, apagarla, cambiar su secreto y volver
+atrás llega con la solicitud 3 de esa función (su tarea T13). Hasta entonces,
+estas dos variables no se ponen.
+
+### El interruptor
+
+Son dos variables de `base-real`, que el armado le pasa al Worker con el mismo
+nombre. Ninguna es un secreto:
+
+| Variable | Qué lleva |
+|---|---|
+| `CODDVISOR_GESTION_DIRECCION` | La dirección de la función `gestion` del sistema nuevo: `https://<proyecto>.supabase.co/functions/v1/gestion`, sin barra al final |
+| `CODDVISOR_GESTION_REGION` | Su región: la misma de `SUPABASE_REGION`, la de la base |
+
+- **Sin las dos**, el panel responde como hoy: la raíz lleva a la página de
+  espera y `/api` responde 410.
+- **Con una sola**, el paso «Armar las páginas y la configuración» se detiene y
+  dice cuál falta, nunca su valor. Nada se publica.
+- **El armado se niega** si la dirección no es la de la función `gestion` de un
+  proyecto de Supabase, si es del mismo proyecto que `SUPABASE_PROYECTO_REF`
+  (la base vieja) o del proyecto de la base del sitio, o si la región no es la
+  de `SUPABASE_REGION`. Ningún proyecto ni región está escrito en el código: la
+  base vieja y la región salen de `base-real`, y el proyecto del sitio, de su
+  propia configuración (`servidor/supabase.js` de Coddvisor/web). Por eso el
+  trabajo que publica baja una copia del sitio, sin credenciales y sin correr
+  nada de ella. Si el sitio mueve ese archivo, un acuerdo con el sitio lo dice
+  (`herramientas/repartidor/pruebas/proyecto-del-sitio.test.ts`).
+- Si alguien pusiera a mano en Cloudflare una sola de las dos, o una mal
+  escrita, el Worker sigue como hoy y anota en su registro cuál falta, sin su
+  valor.
+
 ## El registro del Worker
 
 Lo que el Worker anota cuando algo falla queda guardado en Cloudflare, en
