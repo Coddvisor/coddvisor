@@ -140,6 +140,8 @@ export const DESPLIEGUE = {
    * dejen de estarlo podría: por eso se apagan por su nombre.
    */
   registro: { enabled: true, head_sampling_rate: 1, logs: { enabled: true, invocation_logs: false }, traces: { enabled: false } },
+  /** Lo que dice cada versión y cada reparto de visitas en la lista de Cloudflare (Deployments). */
+  mensaje: 'Desplegar el repartidor',
 } as const;
 
 /** Lo que entra en las páginas: qué carpeta del repositorio va a qué camino. */
@@ -443,6 +445,9 @@ export function configuracionDeWrangler({ sistema, paginas, proyecto, region, ca
     triggers: { crons: comunidad === null ? [] : [DESPLIEGUE.relojDeLaCopia] },
     // Lo que el Worker anota queda guardado para mirarlo después (DESPLIEGUE.registro).
     observability: DESPLIEGUE.registro,
+    // El número de cada versión, para que diga cuál respondió a la publicación en
+    // dos pasos (publicarEnDosPasos), solo cuando se lo piden con el encabezado.
+    version_metadata: { binding: DEL_WORKER.version },
     ratelimits: Object.values(FRENOS).map((f) => ({
       name: f.binding,
       namespace_id: f.espacio,
@@ -498,8 +503,12 @@ export async function armarElDespliegue({ sistema = SISTEMA, salida, proyecto, r
 export type Modo = 'conservar' | 'nuevo';
 
 export interface Programa {
-  /** Corre un programa y devuelve su código de salida y lo que dijo por el error. Nunca recibe un secreto en los argumentos. */
-  (programa: string, argumentos: readonly string[], entorno: Readonly<Record<string, string>>): { status: number | null; stderr: string };
+  /**
+   * Corre un programa y devuelve su código de salida y lo que dijo por el error;
+   * con «conSalida», también lo que escribió (si no, va al registro de la
+   * corrida). Nunca recibe un secreto en los argumentos.
+   */
+  (programa: string, argumentos: readonly string[], entorno: Readonly<Record<string, string>>, opciones?: { readonly conSalida?: boolean }): { status: number | null; stderr: string; stdout?: string };
 }
 
 export interface OpcionesDePublicar {
@@ -529,10 +538,11 @@ export function enmascararEnGitHub(valor: string): void {
   process.stdout.write(`::add-mask::${valor}\n`);
 }
 
-export const correrDeVerdad: Programa = (programa, argumentos, entorno) => {
-  const r = spawnSync(programa, argumentos, { env: entorno, encoding: 'utf8', stdio: ['ignore', 'inherit', 'pipe'], timeout: DESPLIEGUE.esperaPorUnProgramaMs });
+export const correrDeVerdad: Programa = (programa, argumentos, entorno, opciones = {}) => {
+  const conSalida = opciones.conSalida === true;
+  const r = spawnSync(programa, argumentos, { env: entorno, encoding: 'utf8', stdio: ['ignore', conSalida ? 'pipe' : 'inherit', 'pipe'], timeout: DESPLIEGUE.esperaPorUnProgramaMs });
   if (r.error) return { status: null, stderr: r.error.message };
-  return { status: r.status, stderr: r.stderr };
+  return { status: r.status, stderr: r.stderr, ...(conSalida ? { stdout: r.stdout } : {}) };
 };
 
 /** El entorno para un programa: sin los tokens que no son suyos. */
@@ -555,18 +565,10 @@ function exigir(entorno: Readonly<Record<string, string | undefined>>, nombre: s
  * despliegues.
  */
 export async function publicar(opciones: OpcionesDePublicar): Promise<void> {
-  const { modo, configuracion, wrangler, entorno } = opciones;
+  const { modo, configuracion, wrangler } = opciones;
   const correr = opciones.correr ?? correrDeVerdad;
   const informar = opciones.informar ?? ((m: string): void => { console.log(m); });
-  const proyecto = revisarProyecto(opciones.proyecto);
-  if (modo !== 'conservar' && modo !== 'nuevo') throw new Error('El secreto se «conserva» o se pide «nuevo».');
-  exigir(entorno, VARIABLES.tokenDeCloudflare, 'el token de Cloudflare (LEEME.md, paso 2)');
-  exigir(entorno, VARIABLES.cuentaDeCloudflare, 'la cuenta de Cloudflare (LEEME.md, paso 3)');
-  if (modo === 'nuevo') exigir(entorno, VARIABLES.tokenDeSupabase, 'el token de Supabase que queda guardado en base-real (LEEME.md, paso 4; cómo se renueva: herramientas/desplegar/LEEME.md, «Los tokens que quedan guardados»)');
-
-  // Wrangler no ve el token de Supabase, ni la CLI de Supabase el de Cloudflare.
-  const paraWrangler = { ...entornoSin(entorno, [VARIABLES.tokenDeSupabase]), WRANGLER_SEND_METRICS: 'false' };
-  const paraSupabase = entornoSin(entorno, [VARIABLES.tokenDeCloudflare]);
+  const { proyecto, paraWrangler, paraSupabase } = loQueNecesitaPublicar(opciones);
   const desplegar = ['deploy', '--config', configuracion];
 
   if (modo === 'conservar') {
@@ -598,6 +600,191 @@ export async function publicar(opciones: OpcionesDePublicar): Promise<void> {
         'Hasta arreglarlo, /api responde 403 (la función no reconoce al Worker). Corrija lo que dice el error y corra otra vez el flujo con «nuevo».');
     }
     informar(`Listo: el repartidor está publicado, y el Worker y la función comparten un secreto nuevo (${DEL_WORKER.secreto}).`);
+  } finally {
+    await rm(carpeta, { recursive: true, force: true });
+  }
+}
+
+/**
+ * Revisa lo que hace falta para publicar, antes de correr nada: el proyecto, el
+ * modo y los tokens. Devuelve el entorno de cada programa: Wrangler no ve el
+ * token de Supabase, ni la CLI de Supabase el de Cloudflare.
+ */
+function loQueNecesitaPublicar({ modo, entorno, proyecto }: Pick<OpcionesDePublicar, 'modo' | 'entorno' | 'proyecto'>): { proyecto: string; paraWrangler: Record<string, string>; paraSupabase: Record<string, string> } {
+  const revisado = revisarProyecto(proyecto);
+  if (modo !== 'conservar' && modo !== 'nuevo') throw new Error('El secreto se «conserva» o se pide «nuevo».');
+  exigir(entorno, VARIABLES.tokenDeCloudflare, 'el token de Cloudflare (LEEME.md, paso 2)');
+  exigir(entorno, VARIABLES.cuentaDeCloudflare, 'la cuenta de Cloudflare (LEEME.md, paso 3)');
+  if (modo === 'nuevo') exigir(entorno, VARIABLES.tokenDeSupabase, 'el token de Supabase que queda guardado en base-real (LEEME.md, paso 4; cómo se renueva: herramientas/desplegar/LEEME.md, «Los tokens que quedan guardados»)');
+  return {
+    proyecto: revisado,
+    paraWrangler: { ...entornoSin(entorno, [VARIABLES.tokenDeSupabase]), WRANGLER_SEND_METRICS: 'false' },
+    paraSupabase: entornoSin(entorno, [VARIABLES.tokenDeCloudflare]),
+  };
+}
+
+// ---------- Publicar en dos pasos ----------
+
+/** Dónde deja Wrangler lo que hizo, una línea JSON por orden: de ahí sale el número de la versión subida. */
+const SALIDA_DE_WRANGLER = 'WRANGLER_OUTPUT_FILE_PATH';
+/** El número de una versión de un Worker. */
+const FORMA_DE_LA_VERSION = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
+
+/** La versión con más visitas del reparto en línea, de lo que dice «deployments status --json»; null si no lo dice. */
+export function versionEnLinea(salida: string | undefined): string | null {
+  const texto = salida ?? '';
+  let reparto: unknown;
+  try {
+    reparto = JSON.parse(texto.slice(texto.indexOf('{'), texto.lastIndexOf('}') + 1));
+  } catch {
+    return null;
+  }
+  const versiones = typeof reparto === 'object' && reparto !== null ? (reparto as { readonly versions?: unknown }).versions : undefined;
+  if (!Array.isArray(versiones)) return null;
+  const leidas = versiones
+    .map((v: unknown) => (typeof v === 'object' && v !== null ? v as { readonly version_id?: unknown; readonly percentage?: unknown } : {}))
+    .filter((v): v is { version_id: string; percentage: number } => typeof v.version_id === 'string' && FORMA_DE_LA_VERSION.test(v.version_id) && typeof v.percentage === 'number')
+    .sort((a, b) => b.percentage - a.percentage);
+  return leidas[0]?.version_id ?? null;
+}
+
+/** Lo que tiene un archivo, o nada si no está: Wrangler lo crea solo si llegó a escribir. */
+async function leerSiEsta(archivo: string): Promise<string> {
+  try {
+    return await readFile(archivo, 'utf8');
+  } catch {
+    return '';
+  }
+}
+
+/** El número de la versión que subió «versions upload», de lo que dejó en SALIDA_DE_WRANGLER; null si no lo dice. */
+export function versionSubida(salida: string): string | null {
+  for (const linea of salida.split('\n')) {
+    try {
+      const registro = JSON.parse(linea) as { readonly type?: unknown; readonly version_id?: unknown };
+      if (registro.type === 'version-upload' && typeof registro.version_id === 'string' && FORMA_DE_LA_VERSION.test(registro.version_id)) return registro.version_id;
+    } catch {
+      // Una línea que no es JSON: la que sigue.
+    }
+  }
+  return null;
+}
+
+export interface OpcionesDePublicarEnDosPasos extends OpcionesDePublicar {
+  /** Cómo se comprueba lo publicado. En el flujo, el fetch de Node y esperas de verdad. */
+  readonly comprobacion?: Pick<OpcionesDeComprobar, 'pedir' | 'dormir' | 'informar'>;
+}
+
+/**
+ * Publica el Worker en dos pasos (arquitectura/funciones/2026-12-12-la-web-se-publica-sola,
+ * decisión 2), también con un secreto nuevo:
+ *   1. lee qué versión está en línea («deployments status»): es a la que se vuelve;
+ *   2. sube la versión nueva sin ponerla en línea («versions upload»); con
+ *      «nuevo», con el secreto nuevo, que todavía no tiene Supabase;
+ *   3. la pone en línea con el 0 % de las visitas y la prueba pidiéndola con el
+ *      encabezado de Cloudflare (comprobarLaVersion): el panel, y la comunidad si
+ *      está, que no puede andar peor que con la anterior. Si no responde bien, se
+ *      retira y nadie la vio;
+ *   4. con «nuevo», recién ahora guarda el secreto en Supabase (desde ahí la
+ *      función rechaza a la versión anterior);
+ *   5. la pasa al 100 %, pone el reloj y los dominios («triggers deploy») y la
+ *      comprueba otra vez, sin el encabezado. Si falla, vuelve sola a la anterior
+ *      («rollback»).
+ * Si responde otra versión que la pedida (Cloudflare no respetó el encabezado),
+ * no pasa al 100 % por lo que vio con el encabezado: publica directo y comprueba,
+ * con la misma vuelta atrás. Si Wrangler no dice qué versión está en línea o no
+ * sube la versión, publica directo, como antes (publicar), y lo dice.
+ */
+export async function publicarEnDosPasos(opciones: OpcionesDePublicarEnDosPasos): Promise<void> {
+  const { modo, configuracion, wrangler } = opciones;
+  const correr = opciones.correr ?? correrDeVerdad;
+  const informar = opciones.informar ?? ((m: string): void => { console.log(m); });
+  const { proyecto, paraWrangler, paraSupabase } = loQueNecesitaPublicar(opciones);
+  const publicada: unknown = JSON.parse(await readFile(configuracion, 'utf8'));
+  const comprobacion = opciones.comprobacion ?? {};
+  const conConfig = ['--config', configuracion];
+  const mensaje = ['--message', DESPLIEGUE.mensaje];
+  const conWrangler = (argumentos: readonly string[], extra: Readonly<Record<string, string>> = {}, conSalida = false): ReturnType<Programa> =>
+    correr(wrangler, argumentos, { ...paraWrangler, ...extra }, { conSalida });
+  const leerLaVersionEnLinea = (): string | null => {
+    const r = conWrangler(['deployments', 'status', '--json', ...conConfig], {}, true);
+    return r.status === 0 ? versionEnLinea(r.stdout) : null;
+  };
+  const directo = async (por: string): Promise<void> => {
+    informar(`${por} Se publica directo, como antes de los dos pasos (LEEME.md, «Publicar en dos pasos»).`);
+    await publicar(opciones);
+  };
+
+  const anterior = leerLaVersionEnLinea();
+  if (anterior === null) return await directo('Wrangler no dijo qué versión está en línea, y sin ella no hay a qué volver.');
+  informar(`La versión en línea es ${anterior}: si algo sale mal, se vuelve a ella.`);
+
+  const carpeta = await mkdtemp(path.join(tmpdir(), 'coddvisor-repartidor-'));
+  try {
+    let secreto: string | null = null;
+    const paraLaVersion: string[] = [];
+    if (modo === 'nuevo') {
+      secreto = (opciones.generar ?? secretoNuevo)();
+      (opciones.enmascarar ?? enmascararEnGitHub)(secreto);
+      const archivo = path.join(carpeta, 'worker.json');
+      await writeFile(archivo, JSON.stringify({ [DEL_WORKER.secreto]: secreto }), { mode: 0o600 });
+      paraLaVersion.push('--secrets-file', archivo);
+    }
+
+    const salida = path.join(carpeta, 'wrangler-salida.json');
+    informar(modo === 'nuevo' ? `Se sube la versión nueva, con un secreto nuevo (${DEL_WORKER.secreto}), sin ponerla en línea.` : 'Se sube la versión nueva, sin ponerla en línea.');
+    const subida = conWrangler(['versions', 'upload', ...conConfig, ...mensaje, ...paraLaVersion], { [SALIDA_DE_WRANGLER]: salida });
+    const nueva = subida.status === 0 ? versionSubida(await leerSiEsta(salida)) : null;
+    if (nueva === null) return await directo(`Wrangler no subió la versión nueva sin publicarla${subida.status === 0 ? ', o no dijo su número' : `: ${subida.stderr.trim()}`}.`);
+
+    const retirar = (): string => {
+      const r = conWrangler(['versions', 'deploy', `${anterior}@100%`, '-y', ...mensaje, ...conConfig]);
+      return r.status === 0 ? '' : ` Y no se pudo retirar (${r.stderr.trim()}): sigue con el 0 %, así que solo la ve quien la pide por su número. Quítela en Cloudflare, Workers & Pages → coddvisor-app → Deployments.`;
+    };
+
+    informar(`Se pone la versión ${nueva} con el 0 % de las visitas, junto a la anterior con el 100 %.`);
+    const alCero = conWrangler(['versions', 'deploy', `${anterior}@100%`, `${nueva}@0%`, '-y', ...mensaje, ...conConfig]);
+    if (alCero.status !== 0) return await directo(`Wrangler no puso la versión nueva con el 0 % de las visitas: ${alCero.stderr.trim()}.`);
+
+    try {
+      await comprobarLaVersion({ configuracion: publicada, version: nueva, conLaComunidad: secreto === null, ...comprobacion });
+      informar(`La versión ${nueva} respondió bien con el 0 % de las visitas.`);
+    } catch (error) {
+      if (!(error instanceof OtraVersion)) throw new Error(`La versión nueva no respondió bien con el 0 % de las visitas, y se retiró: nadie la vio. ${motivo(error)}${retirar()}`);
+      informar(`Respondió otra versión que la pedida (${error.message}): Cloudflare no respetó el encabezado. Se publica directo y se comprueba después, con la vuelta atrás.`);
+    }
+
+    if (secreto !== null) {
+      const archivo = path.join(carpeta, 'supabase.env');
+      await writeFile(archivo, `${DEL_WORKER.secreto}="${secreto}"\n`, { mode: 0o600 });
+      informar(`Se guarda el secreto nuevo en Supabase (${DEL_WORKER.secreto}).`);
+      const s = correr('supabase', ['secrets', 'set', '--project-ref', proyecto, '--env-file', archivo], paraSupabase);
+      if (s.status !== 0) throw new Error(`Supabase no guardó el secreto nuevo: la versión nueva se retiró, y nada cambió. ${s.stderr.trim()}${retirar()}`);
+    }
+    const yaTieneElNuevo = secreto === null ? '' : ' Supabase ya tiene el secreto nuevo y la versión anterior el viejo: la comunidad responde 403 hasta correr otra vez el flujo con «nuevo».';
+
+    informar(`Se pasa la versión ${nueva} al 100 % de las visitas.`);
+    const alCien = conWrangler(['versions', 'deploy', `${nueva}@100%`, '-y', ...mensaje, ...conConfig]);
+    if (alCien.status !== 0) throw new Error(`Wrangler no pasó la versión nueva al 100 %: ${alCien.stderr.trim()}.${retirar()}${yaTieneElNuevo}`);
+    const disparadores = conWrangler(['triggers', 'deploy', ...conConfig]);
+    if (disparadores.status !== 0) {
+      informar(`Wrangler no puso el reloj y los dominios con «triggers deploy» (${disparadores.stderr.trim()}). Se publica directo, que los pone, y se comprueba.`);
+      const d = conWrangler(['deploy', ...conConfig]);
+      if (d.status !== 0) informar(`Wrangler tampoco publicó directo (${d.stderr.trim()}): la versión nueva sigue en línea, sin el reloj ni los dominios nuevos.`);
+    }
+
+    try {
+      await comprobarElPanel({ configuracion: publicada, ...comprobacion });
+    } catch (error) {
+      const vuelta = conWrangler(['rollback', anterior, '-y', ...mensaje, ...conConfig]);
+      if (vuelta.status !== 0 || leerLaVersionEnLinea() !== anterior) {
+        throw new Error(`La versión nueva no anduvo con todas las visitas, y no se pudo volver sola a la anterior (${anterior}). ${motivo(error)} Vuelva a mano: LEEME.md, «Si el paso Comprobar termina en rojo».${yaTieneElNuevo}`);
+      }
+      throw new Error(`La versión nueva no anduvo con todas las visitas, y volvió sola a la anterior (${anterior}). ${motivo(error)}${yaTieneElNuevo}`);
+    }
+    informar(secreto === null
+      ? `Listo: la versión ${nueva} del repartidor está publicada.`
+      : `Listo: la versión ${nueva} del repartidor está publicada, y el Worker y la función comparten un secreto nuevo (${DEL_WORKER.secreto}).`);
   } finally {
     await rm(carpeta, { recursive: true, force: true });
   }
@@ -1112,19 +1299,7 @@ export async function comprobarLaComunidad({ comunidad, pedir = fetch, dormir = 
 export async function comprobarLoPublicado({ configuracion, pedir = fetch, dormir = dormirDeVerdad, informar = informarDeVerdad, ahora = Date.now }: OpcionesDeComprobar): Promise<{ readonly comunidad: VeredictoDeLaComunidad | null }> {
   const { panel, comunidad } = direccionesPublicadas(configuracion);
   const origen = origenDe(panel);
-  informar(`Se esperan ${String(COMPROBACION.esperaAntesDeEmpezarMs / 1000)} segundos a que la versión nueva llegue a Cloudflare, y se prueba ${origen}.`);
-  await dormir(COMPROBACION.esperaAntesDeEmpezarMs);
-  const delPanel = await hastaQuePase('El panel', async () => {
-    const raiz = await pedirSinSeguir(pedir, `${origen}/`);
-    if (typeof raiz === 'string') return raiz;
-    const mal = revisarLaRaiz(raiz, origen);
-    if (mal !== null) return mal;
-    const portada = await pedirSinSeguir(pedir, `${origen}${PORTADA_DEL_PANEL}`);
-    const malPortada = typeof portada === 'string' ? portada : revisarLaPortada(portada, origen);
-    if (malPortada !== null) return malPortada;
-    const api = await pedirSinSeguir(pedir, `${origen}${COMPROBACION.apiDelPanel}`, { conCuerpo: true });
-    return typeof api === 'string' ? api : revisarLaApiDelPanel(api, origen);
-  }, dormir, informar);
+  const { visto: delPanel } = await esperarYProbarElPanel({ origen, pedir, dormir, informar });
   if (delPanel !== null) {
     throw new Error(
       `Después de ${String(COMPROBACION.intentos)} intentos, el panel no responde como el panel: ${delPanel}. El Worker nuevo ya está publicado. ` +
@@ -1135,6 +1310,115 @@ export async function comprobarLoPublicado({ configuracion, pedir = fetch, dormi
   informar(`El panel responde como el panel: ${origen}/ lleva a ${PORTADA_DEL_PANEL}, ${PORTADA_DEL_PANEL} sale como página, y ${COMPROBACION.apiDelPanel} responde ${String(API_RETIRADA.estado)} «${ERRORES.noDisponible}», sin llegar a la función.`);
   if (comunidad === null) return { comunidad: null };
   return { comunidad: await comprobarLaComunidad({ comunidad, pedir, dormir, informar, ahora }) };
+}
+
+/**
+ * La versión que respondió no es la que se pidió con el encabezado: Cloudflare
+ * no lo respetó (por ejemplo, en un dominio propio o en los archivos fijos, que
+ * su documentación no nombra). Entonces la publicación no pasa al 100 % por lo
+ * que vio: publica directo y comprueba (publicarEnDosPasos).
+ */
+export class OtraVersion extends Error {}
+
+/** Lo que lleva el encabezado que pide una versión: «<Worker>="<versión>"», un diccionario de los encabezados estructurados. */
+export const pedidoDeVersion = (worker: string, version: string): string => `${worker}="${version}"`;
+
+/** El nombre del Worker publicado, de su configuración. */
+function nombreDelWorker(configuracion: unknown): string {
+  const nombre = typeof configuracion === 'object' && configuracion !== null ? (configuracion as { readonly name?: unknown }).name : undefined;
+  return typeof nombre === 'string' && nombre !== '' ? nombre : DESPLIEGUE.nombre;
+}
+
+type Pedir = NonNullable<OpcionesDeComprobar['pedir']>;
+
+/** Pide como `pedir`, con el encabezado que pide una versión. */
+const pidiendoLaVersion = (pedir: Pedir, encabezado: string): Pedir => (direccion, opciones) => {
+  const encabezados = new Headers(opciones.headers);
+  encabezados.set(ENCABEZADOS.pedirVersion, encabezado);
+  return pedir(direccion, { ...opciones, headers: encabezados });
+};
+
+/**
+ * Espera a que lo publicado llegue a Cloudflare, y prueba el panel hasta que
+ * responde como el panel (la raíz, la portada y /api retirada), como cualquiera
+ * desde afuera. Con `version`, además la raíz, que la responde el Worker, tiene
+ * que decir que respondió esa versión: se mira después de ver que responde bien,
+ * así una versión rota nunca pasa por «otra versión». Devuelve lo último que vio
+ * (null si respondió bien) y si eso fue otra versión.
+ */
+async function esperarYProbarElPanel({ origen, pedir, dormir, informar, version }: { readonly origen: string; readonly pedir: Pedir; readonly dormir: (ms: number) => Promise<void>; readonly informar: (mensaje: string) => void; readonly version?: string }): Promise<{ readonly visto: string | null; readonly otraVersion: boolean }> {
+  informar(`Se esperan ${String(COMPROBACION.esperaAntesDeEmpezarMs / 1000)} segundos a que la versión nueva llegue a Cloudflare, y se prueba ${origen}${version === undefined ? '' : `, pidiendo la versión ${version} con el encabezado ${ENCABEZADOS.pedirVersion}`}.`);
+  await dormir(COMPROBACION.esperaAntesDeEmpezarMs);
+  let otraVersion = false;
+  const visto = await hastaQuePase(version === undefined ? 'El panel' : `El panel con la versión ${version}`, async () => {
+    otraVersion = false;
+    const raiz = await pedirSinSeguir(pedir, `${origen}/`);
+    if (typeof raiz === 'string') return raiz;
+    const mal = revisarLaRaiz(raiz, origen);
+    if (mal !== null) return mal;
+    const respondio = raiz.headers.get(ENCABEZADOS.version);
+    if (version !== undefined && respondio !== version) {
+      otraVersion = true;
+      return `${origen}/ respondió ${respondio === null ? 'sin decir qué versión es' : `con la versión ${respondio}`}, y se pidió la ${version}`;
+    }
+    const portada = await pedirSinSeguir(pedir, `${origen}${PORTADA_DEL_PANEL}`);
+    const malPortada = typeof portada === 'string' ? portada : revisarLaPortada(portada, origen);
+    if (malPortada !== null) return malPortada;
+    const api = await pedirSinSeguir(pedir, `${origen}${COMPROBACION.apiDelPanel}`, { conCuerpo: true });
+    return typeof api === 'string' ? api : revisarLaApiDelPanel(api, origen);
+  }, dormir, informar);
+  return { visto, otraVersion: visto !== null && otraVersion };
+}
+
+/**
+ * Comprueba el panel publicado, sin ningún secreto y sin la comunidad: lanza si
+ * no responde como el panel. Lo usa la publicación en dos pasos después del 100 %,
+ * para volver sola a la anterior si falla.
+ */
+export async function comprobarElPanel({ configuracion, pedir = fetch, dormir = dormirDeVerdad, informar = informarDeVerdad }: Omit<OpcionesDeComprobar, 'ahora'>): Promise<void> {
+  const { visto } = await esperarYProbarElPanel({ origen: origenDe(direccionesPublicadas(configuracion).panel), pedir, dormir, informar });
+  if (visto !== null) throw new Error(`Después de ${String(COMPROBACION.intentos)} intentos, el panel no responde como el panel: ${visto}.`);
+}
+
+/**
+ * La prueba de una versión que está en línea con el 0 % de las visitas, pidiéndola
+ * con el encabezado de Cloudflare (ENCABEZADOS.pedirVersion), sin ningún secreto:
+ *   - el panel tiene que responder como el panel, y la raíz decir que respondió
+ *     esa versión. Si responde bien pero otra versión, lanza OtraVersion;
+ *   - con la comunidad, su página no puede andar peor que con la versión en
+ *     línea: si con la nueva no sale como debe y con la anterior sí, la nueva la
+ *     rompió. Si tampoco anda con la anterior (la función no arranca, la
+ *     dirección no está conectada), no es culpa de la versión nueva, y lo dice.
+ *     Con un secreto nuevo (conLaComunidad: false) no se prueba: Supabase todavía
+ *     no lo tiene, y la función rechaza a la versión nueva hasta el paso siguiente.
+ */
+export async function comprobarLaVersion({ configuracion, version, conLaComunidad = true, pedir = fetch, dormir = dormirDeVerdad, informar = informarDeVerdad }: Omit<OpcionesDeComprobar, 'ahora'> & { readonly version: string; readonly conLaComunidad?: boolean }): Promise<void> {
+  const { panel, comunidad } = direccionesPublicadas(configuracion);
+  const conLaNueva = pidiendoLaVersion(pedir, pedidoDeVersion(nombreDelWorker(configuracion), version));
+  const { visto, otraVersion } = await esperarYProbarElPanel({ origen: origenDe(panel), pedir: conLaNueva, dormir, informar, version });
+  if (otraVersion) throw new OtraVersion(visto ?? '');
+  if (visto !== null) throw new Error(`Después de ${String(COMPROBACION.intentos)} intentos, el panel no responde como el panel con la versión nueva: ${visto}.`);
+  if (comunidad === null) return;
+  if (!conLaComunidad) {
+    informar('La comunidad no se prueba con el 0 %: con un secreto nuevo que Supabase todavía no tiene, la función rechaza a la versión nueva hasta el paso siguiente.');
+    return;
+  }
+  const pagina = `${origenDe(comunidad)}${COMPROBACION.paginaDeLaComunidad}`;
+  const conLaVersionNueva = await hastaQuePase(`La comunidad con la versión ${version}`, async () => {
+    const r = await pedirSinSeguir(conLaNueva, pagina);
+    if (typeof r === 'string') return r;
+    const falla = revisarLaPaginaDeLaComunidad(r, pagina);
+    if (falla !== null) return falla.visto;
+    return r.headers.get(ENCABEZADOS.version) === version ? null : `${pagina} respondió bien, pero no la versión ${version}`;
+  }, dormir, informar);
+  if (conLaVersionNueva === null) {
+    informar(`La comunidad responde como debe con la versión ${version}.`);
+    return;
+  }
+  const conLaAnterior = await pedirSinSeguir(pedir, pagina);
+  const andabaConLaAnterior = typeof conLaAnterior !== 'string' && revisarLaPaginaDeLaComunidad(conLaAnterior, pagina) === null;
+  if (andabaConLaAnterior) throw new Error(`La comunidad responde como debe con la versión en línea y no con la nueva: ${conLaVersionNueva}.`);
+  informar(`La comunidad no responde como debe con la versión nueva (${conLaVersionNueva}), pero tampoco con la que está en línea: no es culpa de la versión nueva, y la publicación sigue.`);
 }
 
 /**

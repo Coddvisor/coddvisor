@@ -12,10 +12,17 @@
 # Worker desde su computadora (donde-corre-el-sistema.md, decisión 8). Un cambio
 # que solo toca guías (.md) no publica.
 #
+# Publica en dos pasos: la versión nueva sale con el 0 % de las visitas, se
+# prueba pidiéndola con el encabezado de Cloudflare, y pasa al 100 % o se retira
+# sin que nadie la vea. Después del 100 % se comprueba otra vez, y si falla
+# vuelve sola a la anterior (arquitectura/funciones/2026-12-12-la-web-se-publica-sola,
+# decisión 2).
+#
 # «Secreto»: «conservar» publica el código y deja el secreto que ya tiene el
-# Worker. «nuevo» genera aquí un secreto al azar, lo guarda en Supabase y en el
-# Worker, y nunca lo escribe en el registro. La primera vez es «nuevo». Al
-# unir a main siempre es «conservar»: un secreto nuevo se pide solo a mano.
+# Worker. «nuevo» genera aquí un secreto al azar, lo pone en la versión nueva y,
+# cuando ella respondió bien con el 0 %, en Supabase; nunca lo escribe en el
+# registro. La primera vez es «nuevo». Al unir a main siempre es «conservar»:
+# un secreto nuevo se pide solo a mano.
 #
 # La guía está en sistema/herramientas/repartidor/LEEME.md.
 name: Desplegar el repartidor
@@ -124,7 +131,8 @@ jobs:
     needs: [revisar, esperar-al-servicio]
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-24.04
-    timeout-minutes: 15
+    # Hasta tres comprobaciones con sus esperas: con el 0 %, con el 100 % y la del final.
+    timeout-minutes: 25
     environment: base-real
     # Si la revisión de vigencia dice que no se publica, «anotar» cancela la corrida.
     outputs:
@@ -205,6 +213,12 @@ jobs:
           "$RUNNER_TEMP/wrangler/node_modules/.bin/wrangler" deploy --dry-run
           --config "$RUNNER_TEMP/repartidor/wrangler.json"
           --outdir "$RUNNER_TEMP/repartidor/ensayo"
+      # En dos pasos (herramientas/repartidor/despliegue.ts, publicarEnDosPasos):
+      # sube la versión sin ponerla en línea, la pone con el 0 % y la prueba
+      # pidiéndola con el encabezado de Cloudflare, sin ningún secreto. Si responde
+      # bien, la pasa al 100 %, pone el reloj y los dominios, y la comprueba otra
+      # vez: si falla, vuelve sola a la anterior. Si no responde bien con el 0 %,
+      # la retira y nadie la vio.
       - name: Publicar
         if: steps.vigente.outputs.publicar == 'true'
         env:
@@ -219,11 +233,12 @@ jobs:
           --config "$RUNNER_TEMP/repartidor/wrangler.json"
           --wrangler "$RUNNER_TEMP/wrangler/node_modules/.bin/wrangler"
       # Después de publicar, el panel tiene que responder como el panel en la
-      # dirección con que se publicó el Worker: la raíz lleva con 303 a /entrar/,
-      # y /entrar/ sale como página. Lo pide como cualquiera desde afuera, sin
-      # ningún secreto, primero espera y después reintenta cada tanto, porque la
-      # publicación tarda en llegar a todo Cloudflare. Si no responde así, el flujo
-      # termina en rojo y dice qué hacer; volver a la versión anterior es a mano
+      # dirección con que se publicó el Worker: la raíz lleva con 303 a /pronto/,
+      # /pronto/ sale como página y /api responde 410. Lo pide como cualquiera
+      # desde afuera, sin ningún secreto, primero espera y después reintenta cada
+      # tanto, porque la publicación tarda en llegar a todo Cloudflare. «Publicar»
+      # ya lo comprobó y volvió sola si hacía falta: si aquí no responde así, el
+      # flujo termina en rojo y dice qué hacer; volver es a mano
       # (LEEME.md, «Si el paso Comprobar termina en rojo»). Con la comunidad,
       # también hace las comprobaciones del paso 8.6 de la guía y deja su
       # veredicto en el resumen de la corrida, como nota si está lista o como

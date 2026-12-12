@@ -353,15 +353,20 @@ en `base-real` como `SUPABASE_ACCESS_TOKEN` (`herramientas/desplegar/LEEME.md`,
    sin ver ningún secreto. Solo si pasa, «Desplegar el repartidor» instala Wrangler, arma las páginas, hace un ensayo sin publicar,
    publica y comprueba que el panel responde como el panel. Ese segundo trabajo
    no instala las dependencias del sistema: así ninguna de ellas puede leer los
-   tokens. Con «nuevo»:
+   tokens. Publica en dos pasos («Publicar en dos pasos», abajo). Con «nuevo»
+   (desde el 12-dic-2026):
    1. genera en la máquina de GitHub 32 bytes al azar y le pide a GitHub que los
       tape en el registro;
-   2. los guarda en Supabase como `CODDVISOR_REPARTIDOR_SECRETO` (desde ese
-      momento la función rechaza al Worker viejo);
-   3. publica el Worker con el mismo valor (vuelve a pasar).
+   2. sube la versión nueva del Worker con ese valor, sin ponerla en línea, y la
+      prueba con el 0 % de las visitas;
+   3. recién si respondió bien, los guarda en Supabase como
+      `CODDVISOR_REPARTIDOR_SECRETO` (desde ese momento la función rechaza a la
+      versión anterior);
+   4. pasa la versión nueva al 100 % (vuelve a pasar).
 
    Nadie ve el secreto: ni usted, ni el registro, ni el repositorio. Viaja por
    dos archivos temporales que solo lee el programa y que se borran al terminar.
+   Hasta el 12-dic-2026 el orden era otro: primero Supabase, después el Worker.
 3. «Publicar» termina con «Listo: el repartidor está publicado, y el Worker y
    la función comparten un secreto nuevo».
 4. Después viene el paso «Comprobar», que pide `app.coddvisor.com`. **La
@@ -370,9 +375,12 @@ en `base-real` como `SUPABASE_ACCESS_TOKEN` (`herramientas/desplegar/LEEME.md`,
    corra el flujo otra vez, con «conservar»: esa corrida tiene que terminar en
    verde.
 
-**Si falla en el paso 2** (Supabase), nada cambió. **Si falla en el paso 3**
-(Wrangler), Supabase ya tiene el secreto nuevo y el Worker no: la comunidad
-responde 403 hasta que corra otra vez el flujo con «nuevo». El error lo dice. **Si falla
+**Si falla antes del paso 3**, o en él (Supabase), la versión nueva se retira y
+nada cambió. **Si falla después** (Wrangler no la pasa al 100 %, o no anda con
+todas las visitas y vuelve sola), Supabase ya tiene el secreto nuevo y la versión
+en línea el viejo: la comunidad responde 403 hasta que corra otra vez el flujo
+con «nuevo». El error lo dice. Si Wrangler no deja subir la versión, publica
+directo, con el orden de antes. **Si falla
 «Comprobar»** después de la primera vez, siga
 [Si el paso Comprobar termina en rojo](#si-el-paso-comprobar-termina-en-rojo).
 
@@ -868,6 +876,65 @@ Supabase, pero sin el dominio nadie llega a esas páginas.
   `herramientas/desplegar/LEEME.md`, «Renovar o cambiar el token de
   Cloudflare».
 
+## Publicar en dos pasos
+
+Desde el 12-dic-2026, toda versión del Worker sale primero a nadie
+(`arquitectura/funciones/2026-12-12-la-web-se-publica-sola/`, decisión 2). Es
+el paso «Publicar» del flujo (`despliegue.ts`, `publicarEnDosPasos`), con
+«conservar» y con «nuevo»:
+
+1. **Qué versión está en línea.** `wrangler deployments status --json`. Es a la
+   que se vuelve si algo sale mal.
+2. **Subir sin publicar.** `wrangler versions upload` sube la versión nueva,
+   con sus archivos fijos, sin ponerla en línea. Con «nuevo», con el secreto
+   nuevo (`--secrets-file`, que se suma a los que ya tiene). Su número lo deja
+   Wrangler en el archivo de `WRANGLER_OUTPUT_FILE_PATH`.
+3. **El 0 %.** `wrangler versions deploy <anterior>@100% <nueva>@0%`: la nueva
+   está en línea, pero nadie la recibe sin pedirla.
+4. **Probarla.** «Publicar» pide `app.coddvisor.com` con el encabezado
+   `Cloudflare-Workers-Version-Overrides: coddvisor-app="<nueva>"`, que elige
+   esa versión aunque tenga el 0 %
+   (developers.cloudflare.com/workers/versions-and-deployments/version-overrides/,
+   leída el 12-dic-2026). Mira lo mismo que «Comprobar»: la raíz, la página de
+   espera y `/api`. El Worker dice qué versión respondió en
+   `x-coddvisor-version`, solo cuando el pedido trae ese encabezado, y la prueba
+   exige la pedida. Con la comunidad, su página no puede andar peor que con la
+   versión en línea: si con la nueva sale mal y con la anterior bien, la nueva la
+   rompió. Si sale mal con las dos (la función no arranca, la dirección todavía
+   no está conectada), no es culpa de la nueva y se sigue. Con «nuevo» la
+   comunidad no se prueba aquí: Supabase todavía no tiene el secreto.
+   - **Si no responde bien**, se retira (`versions deploy <anterior>@100%`):
+     nadie la vio. El flujo termina en rojo y lo dice.
+   - **Si responde bien pero otra versión** (Cloudflare no respetó el
+     encabezado), no pasa al 100 % por lo que vio: publica directo y comprueba
+     después, con la misma vuelta atrás. Lo dice en el registro.
+5. **Con «nuevo», Supabase.** Recién ahora guarda el secreto en Supabase. Si no
+   puede, retira la versión nueva y nada cambió.
+6. **El 100 %.** `wrangler versions deploy <nueva>@100%`, que además pone el
+   registro del Worker (`observability`), y `wrangler triggers deploy`, que pone
+   el reloj de la comunidad y lo demás que no va en una versión. Si `triggers
+   deploy` falla, publica directo (`wrangler deploy`), que lo pone.
+7. **Comprobar otra vez**, sin el encabezado. Si el panel no responde como el
+   panel, **vuelve sola** a la anterior (`wrangler rollback <anterior>`), lo
+   confirma con `deployments status` y termina en rojo diciéndolo.
+
+Si Wrangler no dice qué versión está en línea, o no sube la versión, «Publicar»
+publica directo, como antes (`wrangler deploy`), y lo dice: sin la anterior no
+hay a qué volver solo. Las pruebas de todo esto corren contra un Wrangler de
+ensayo (`pruebas/wrangler-de-ensayo.ts` y `pruebas/dos-pasos.test.ts`).
+
+Después de «Publicar» sigue el paso «Comprobar», como antes: mira el panel
+otra vez y deja el veredicto de la comunidad. El trabajo puede tardar hasta 25
+minutos si todo falla y se reintenta.
+
+**Lo que dirá la primera publicación en `main`**, y se anota aquí después de
+unir: que el encabezado elige la versión también en `app.coddvisor.com`, que
+es un dominio propio, y en los archivos fijos (la documentación dice que elige
+«la versión y sus archivos», no nombra los dominios propios); que el reloj de
+la comunidad sigue con `triggers deploy`; y que `versions deploy` deja puesto
+el registro. Si el encabezado no anduviera, «Publicar» lo dice («respondió otra
+versión que la pedida») y publica directo: no hace falta hacer nada.
+
 ## Si el paso Comprobar termina en rojo
 
 El último paso del flujo, «Comprobar», pide el panel como cualquiera desde
@@ -922,9 +989,12 @@ Después de volver, si la página de la comunidad del paso 7 responde 403, el
 Worker y la función ya no comparten el secreto: cuando el panel ande, corra el flujo con
 «nuevo».
 
-La vuelta atrás no la hace el flujo solo, a propósito: si el rojo viniera de la
-comprobación y no del Worker (el caso del 403), una vuelta automática desharía
-un cambio bueno, quizá con su secreto nuevo, sin que nadie lo mire.
+Este paso no vuelve atrás solo: «Publicar» ya probó la versión con el 0 % y con
+el 100 %, y si fallaba volvió sola («Publicar en dos pasos», arriba). Si el rojo
+llega recién aquí, lo más probable es que venga de la comprobación y no del
+Worker (el caso del 403), y una vuelta automática desharía un cambio bueno, quizá
+con su secreto nuevo, sin que nadie lo mire. Hasta el 12-dic-2026, ningún paso
+volvía atrás solo.
 
 ## Lo que decide usted
 

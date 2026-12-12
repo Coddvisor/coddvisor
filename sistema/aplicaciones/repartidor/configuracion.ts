@@ -55,6 +55,13 @@ export const VARIABLES = {
    * abra las dos. Lo pone el flujo «Desplegar la gestión» con «nuevo».
    */
   secretoDeGestion: "CODDVISOR_GESTION_SECRETO",
+  /**
+   * Los metadatos de la versión que corre (version metadata binding: su número
+   * en «id»), para decir qué versión respondió (ENCABEZADOS.version). Los pone
+   * Cloudflare con la configuración que arma el despliegue
+   * (developers.cloudflare.com/workers/runtime-apis/bindings/version-metadata/).
+   */
+  version: "CF_VERSION_METADATA",
 } as const;
 
 /**
@@ -92,6 +99,20 @@ export const ENCABEZADOS = {
    * curl que la memoria guarda (herramientas/repartidor/LEEME.md, paso 8).
    */
   guardada: "x-coddvisor-guardada",
+  /**
+   * El encabezado de Cloudflare que pide una versión del Worker que está en
+   * línea, también con el 0 % de las visitas: «coddvisor-app="<versión>"»
+   * (developers.cloudflare.com/workers/versions-and-deployments/version-overrides/,
+   * leída el 12-dic-2026). Lo usa la publicación en dos pasos para probar la
+   * versión nueva antes de que la vea nadie (herramientas/repartidor/despliegue.ts).
+   */
+  pedirVersion: "cloudflare-workers-version-overrides",
+  /**
+   * El número de la versión que respondió (VARIABLES.version). Va solo en lo que
+   * se pidió con ENCABEZADOS.pedirVersion: así la publicación sabe si Cloudflare
+   * respetó el pedido, y a nadie más le dice nada nuevo.
+   */
+  version: "x-coddvisor-version",
 } as const;
 
 /**

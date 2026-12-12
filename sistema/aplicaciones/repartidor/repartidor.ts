@@ -700,8 +700,30 @@ export async function pedirLaCopia(env: EntornoDelRepartidor, opciones: Pick<Opc
   }
 }
 
-/** Atiende un pedido que llegó al Worker. */
+/**
+ * Atiende un pedido que llegó al Worker. Si el pedido trae el encabezado que pide
+ * una versión (ENCABEZADOS.pedirVersion), la respuesta dice qué versión respondió.
+ */
 export async function repartir(pedido: Request, env: EntornoDelRepartidor, opciones: OpcionesDelRepartidor = {}): Promise<Response> {
+  return conLaVersion(pedido, env, await atender(pedido, env, opciones));
+}
+
+/**
+ * La respuesta con el número de la versión que la dio (ENCABEZADOS.version), solo
+ * si el pedido trae el encabezado que pide una versión y Cloudflare le dio al
+ * Worker sus metadatos. Lo demás de la respuesta no cambia.
+ */
+function conLaVersion(pedido: Request, env: EntornoDelRepartidor, respuesta: Response): Response {
+  if (!pedido.headers.has(ENCABEZADOS.pedirVersion)) return respuesta;
+  const metadatos = env[VARIABLES.version];
+  const id = typeof metadatos === "object" && metadatos !== null ? (metadatos as { readonly id?: unknown }).id : undefined;
+  if (typeof id !== "string" || id === "") return respuesta;
+  const copia = new Response(respuesta.body, respuesta);
+  copia.headers.set(ENCABEZADOS.version, id);
+  return copia;
+}
+
+async function atender(pedido: Request, env: EntornoDelRepartidor, opciones: OpcionesDelRepartidor): Promise<Response> {
   const anotar = opciones.anotar ?? ((mensaje: string): void => { console.error(mensaje); });
   const pedirALaFuncion = opciones.pedirALaFuncion ?? ((p: Request): Promise<Response> => fetch(p));
   const lectura = leerEntorno(env);
