@@ -74,14 +74,17 @@ export function crearContextos(d: Dependencias) {
         (tx) => fn(tx),
       );
     },
-    /** Con la persona del equipo de Coddvisor, si dio su segundo paso en esta sesión. */
+    /**
+     * Con la persona del equipo de Coddvisor, si dio su segundo paso en esta
+     * sesión. Si no, 404, igual que a quien no es del equipo (R13, decisión 6):
+     * el panel no dice qué existe. La pantalla sabe si falta el segundo paso
+     * por /api/equipo/segundo-paso.
+     */
     conEquipo<T>(headers: Headers, fn: (tx: Transaccion) => Promise<T>) {
       return correr(
         headers,
         async (tx, s) =>
-          (await d.portero.abrirEquipo(tx, s.cuenta, s.sesion))
-            ? null
-            : { status: 403, clave: "talento.errores.segundo_paso" },
+          (await d.portero.abrirEquipo(tx, s.cuenta, s.sesion)) ? null : NO_ENCONTRADO,
         (tx) => fn(tx),
       );
     },

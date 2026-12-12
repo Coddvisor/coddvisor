@@ -360,7 +360,8 @@ describe("empleo: lo de un negocio no pasa a otro", () => {
     });
     const cola = await n.pedir("/api/equipo/talento/revisiones");
     expect(r.status).not.toBe(204);
-    expect(cola.status).toBe(403);
+    // Sin el segundo paso, la cola responde que no existe (R13, decisión 6).
+    expect(cola.status).toBe(404);
   });
 });
 

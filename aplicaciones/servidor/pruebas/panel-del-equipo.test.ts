@@ -6,9 +6,8 @@
 // es del equipo: el panel no dice qué existe. Ninguna ruta suma a alguien al
 // equipo.
 //
-// Las que piden las rutas nuevas nacen con `it.fails`: no existen todavía, y
-// hoy la cola responde 403 a quien no tiene el rol (T19 y T20 las traen y las
-// vuelven normales). Las de la cola ya pasan: sus rutas existen desde R1 y R5.
+// Las que piden las rutas nuevas nacieron con `it.fails` en T18; T20 trajo las
+// rutas y las volvió normales.
 import { type GoogleFalso, iniciarGoogleFalso } from "@coddvisor/identidad/pruebas/google-falso";
 import { codigoDelPaso, deBase32, pasoDe } from "@coddvisor/identidad/servidor";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
@@ -73,7 +72,7 @@ async function estados(n: Navegador): Promise<Record<Parte, number>> {
 }
 
 describe("RF-TAL-25: cada ruta según el rol, y 404 a lo que no ve", () => {
-  it.fails("RF-TAL-25, RF-TAL-24: quien solo ve las cifras recibe las cifras y nada más", async () => {
+  it("RF-TAL-25, RF-TAL-24: quien solo ve las cifras recibe las cifras y nada más", async () => {
     expect(await estados(await delEquipo("solo_cifras"))).toEqual({
       cifras: 200,
       negocios: 404,
@@ -83,7 +82,7 @@ describe("RF-TAL-25: cada ruta según el rol, y 404 a lo que no ve", () => {
     });
   });
 
-  it.fails("RF-TAL-25: quien revisa recibe las cifras, los negocios y la cola, pero no quién ve el panel ni lo anotado", async () => {
+  it("RF-TAL-25: quien revisa recibe las cifras, los negocios y la cola, pero no quién ve el panel ni lo anotado", async () => {
     expect(await estados(await delEquipo("revisor"))).toEqual({
       cifras: 200,
       negocios: 200,
@@ -93,7 +92,7 @@ describe("RF-TAL-25: cada ruta según el rol, y 404 a lo que no ve", () => {
     });
   });
 
-  it.fails("RF-TAL-25: quien administra recibe todo", async () => {
+  it("RF-TAL-25: quien administra recibe todo", async () => {
     expect(await estados(await delEquipo("administrador"))).toEqual({
       cifras: 200,
       negocios: 200,
@@ -103,14 +102,14 @@ describe("RF-TAL-25: cada ruta según el rol, y 404 a lo que no ve", () => {
     });
   });
 
-  it.fails("RF-TAL-24, RF-TAL-25: una cuenta que no es del equipo no recibe nada, y no sabe qué existe", async () => {
+  it("RF-TAL-24, RF-TAL-25: una cuenta que no es del equipo no recibe nada, y no sabe qué existe", async () => {
     const { n } = await entrar(e);
     const r = await estados(n);
     expect(Object.values(r).every((s) => s === 404 || s === 401)).toBe(true);
     expect(r.cifras).toBe(r.quienes);
   });
 
-  it.fails("RF-TAL-24: las cifras se piden por día, semana o mes, y otro período es un dato inválido", async () => {
+  it("RF-TAL-24: las cifras se piden por día, semana o mes, y otro período es un dato inválido", async () => {
     const n = await delEquipo("solo_cifras");
     for (const periodo of ["dia", "semana", "mes"]) {
       const r = await n.pedir(`${PANEL}/cifras?periodo=${periodo}`);
@@ -140,7 +139,7 @@ describe("RF-TAL-25: ninguna ruta suma a alguien al equipo", () => {
 });
 
 describe("RF-TAL-04: la lista de negocios dice lo que se sabe de su RUC", () => {
-  it.fails("RF-TAL-04: un negocio con su aviso a la vista figura con su RUC activo y habido y desde cuándo", async () => {
+  it("RF-TAL-04: un negocio con su aviso a la vista figura con su RUC activo y habido y desde cuándo", async () => {
     const g = await negocio(e);
     await avisoVisible(e, g);
     const n = await delEquipo("revisor");

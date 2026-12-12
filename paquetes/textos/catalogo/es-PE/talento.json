@@ -104,7 +104,7 @@
   "talento.errores.bajo_el_minimo": "El sueldo de una opción queda debajo del sueldo mínimo. Súbalo para publicar.",
   "talento.errores.sin_publicaciones": "Ya usó las publicaciones de su plan este mes. El próximo mes vuelve a tenerlas.",
   "talento.errores.operacion_repetida": "Ese pedido ya se hizo con otro aviso. Recargue la página e inténtelo otra vez.",
-  "talento.errores.segundo_paso": "Para ver esto, dé el código de su app de códigos.",
+  "talento.errores.cifras_no_disponibles": "Las cifras todavía no se pueden mostrar: falta decir en qué país opera Talento. Avísele a quien administra Coddvisor.",
   "talento.errores.caso_resuelto": "Este caso ya no está pendiente: otra persona del equipo lo resolvió, o el negocio cerró el aviso.",
   "talento.errores.datos_invalidos": "Revise los datos e inténtelo otra vez.",
   "talento.errores.perfil_cambio": "Usted cambió su perfil en otra pestaña hace un momento. Vuelva a abrirlo para ver lo último y guárdelo otra vez.",

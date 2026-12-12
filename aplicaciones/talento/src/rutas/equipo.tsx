@@ -60,7 +60,9 @@ type Estado =
 async function estadoDelEquipo(): Promise<Estado> {
   const cola = await pedir<Cola>("/api/equipo/talento/revisiones");
   if (cola.ok) return { paso: "cola", cola: cola.datos, cat: await catalogos() };
-  if (cola.estado !== 403) throw new Error(cola.clave);
+  // Sin el segundo paso, o sin ser del equipo, la cola responde que no existe
+  // (R13, decisión 6): el segundo paso dice cuál de los dos es.
+  if (cola.estado !== 404) throw new Error(cola.clave);
   const app = await pedir<{ situacion: "sin_anotar" | "pendiente" | "activo" }>(
     "/api/equipo/segundo-paso",
   );

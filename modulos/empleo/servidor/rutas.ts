@@ -20,7 +20,20 @@ import {
   PedidoDePublicar,
   ResultadoDePublicar,
 } from "../contratos/aviso.ts";
-import { Caso, Cola, Resolver, Resuelto } from "../contratos/equipo.ts";
+import {
+  Caso,
+  CifrasDeTalento,
+  Cola,
+  LoAnotado,
+  NegociosDelEquipo,
+  PedirAnotado,
+  PedirCifras,
+  PedirNegocios,
+  type Periodo,
+  QuienesVenElPanel,
+  Resolver,
+  Resuelto,
+} from "../contratos/equipo.ts";
 import type { ConsultasPorPais } from "../contratos/puertos.ts";
 import { ReportarAviso, ReporteRecibido } from "../contratos/reporte.ts";
 import { AnotarVisita } from "../contratos/visita.ts";
@@ -177,7 +190,10 @@ const rutaCerrar = createRoute({
 const rutaCola = createRoute({
   method: "get",
   path: "/api/equipo/talento/revisiones",
-  responses: { 200: json(Cola, "Los casos pendientes"), 403: problema("Sin segundo paso") },
+  responses: {
+    200: json(Cola, "Los casos pendientes"),
+    404: problema("No es del equipo, sin segundo paso o no es de su rol"),
+  },
 });
 const rutaCaso = createRoute({
   method: "get",
@@ -185,8 +201,7 @@ const rutaCaso = createRoute({
   request: { params: ConId },
   responses: {
     200: json(Caso, "Un caso"),
-    403: problema("Sin segundo paso"),
-    404: problema("No existe"),
+    404: problema("No existe, o no es del equipo, sin segundo paso o no es de su rol"),
   },
 });
 const rutaResolver = createRoute({
@@ -196,11 +211,71 @@ const rutaResolver = createRoute({
   responses: {
     200: json(Resuelto, "El caso resuelto"),
     400: problema("Motivo inválido, o no publicar un caso de cancelaciones"),
-    403: problema("Sin segundo paso"),
-    404: problema("No existe"),
+    404: problema("No existe, o no es del equipo, sin segundo paso o no es de su rol"),
     409: problema("Ya se resolvió de otro modo"),
   },
 });
+
+// El panel del equipo (R13). Lo que el rol no ve responde 404, igual que a
+// quien no es del equipo (decisión 6).
+const NO_ES_DE_SU_ROL = "No es del equipo, sin segundo paso o no es de su rol";
+const rutaCifras = createRoute({
+  method: "get",
+  path: "/api/equipo/talento/cifras",
+  request: { query: PedirCifras },
+  responses: {
+    200: json(CifrasDeTalento, "Las cifras de Talento, sumadas"),
+    400: problema("Un período que no es día, semana ni mes"),
+    404: problema(NO_ES_DE_SU_ROL),
+    503: problema("Falta el país donde opera Talento, o su zona horaria"),
+  },
+});
+const rutaNegocios = createRoute({
+  method: "get",
+  path: "/api/equipo/talento/negocios",
+  request: { query: PedirNegocios },
+  responses: {
+    200: json(NegociosDelEquipo, "Los negocios y su RUC"),
+    400: problema("Un cursor o un límite inválido"),
+    404: problema(NO_ES_DE_SU_ROL),
+  },
+});
+const rutaQuienes = createRoute({
+  method: "get",
+  path: "/api/equipo/talento/quienes",
+  responses: {
+    200: json(QuienesVenElPanel, "Quién ve el panel"),
+    404: problema(NO_ES_DE_SU_ROL),
+  },
+});
+const rutaAnotado = createRoute({
+  method: "get",
+  path: "/api/equipo/talento/anotado",
+  request: { query: PedirAnotado },
+  responses: {
+    200: json(LoAnotado, "Lo que leyó y decidió el equipo"),
+    400: problema("Un cursor o un límite inválido"),
+    404: problema(NO_ES_DE_SU_ROL),
+  },
+});
+
+/** Cuántos días antes de hoy empieza cada período; dia va por hora. */
+const DIAS_ANTES: Readonly<Record<Periodo, number>> = { dia: 0, semana: 6, mes: 29 };
+const CIFRAS_NO_DISPONIBLES = {
+  status: 503,
+  clave: "talento.errores.cifras_no_disponibles",
+} as const;
+
+/** El día (AAAA-MM-DD) de un instante en una zona horaria. */
+const diaEn = (zona: string, instante: string | null): string | null =>
+  instante === null
+    ? null
+    : new Intl.DateTimeFormat("en-CA", {
+        timeZone: zona,
+        year: "numeric",
+        month: "2-digit",
+        day: "2-digit",
+      }).format(new Date(instante));
 
 // ---------------------------------------------------------------------------
 // Las filas, a sus contratos.
@@ -774,6 +849,98 @@ export function rutasDeEmpleo(d: DependenciasDeEmpleo) {
     if ("fallo" in r) return respuesta(r.fallo) as never;
     if (!r.ok) return respuesta(NO_ENCONTRADO) as never;
     return c.json({ id, situacion: r.ok }, 200);
+  });
+
+  app.openapi(rutaCifras, async (c) => {
+    const { periodo } = c.req.valid("query");
+    const pais = d.visitas?.pais;
+    const r = await conEquipo(c.req.raw.headers, async (tx) => {
+      if (!pais) return null;
+      // Hoy es el del país, con la zona horaria que rige hoy (un dato con fecha).
+      const [f] = await tx.consultar<{ cifras: Omit<CifrasDeTalento, "periodo"> }>(
+        `select empleo.cifras_de_talento($1, h.hoy - $2::integer, h.hoy, $3) as cifras
+           from (select (pg_catalog.now() at time zone
+                   (nucleo.parametro_vigente($1, 'pais.zona_horaria', (pg_catalog.now() at time zone 'UTC')::date)).valor
+                 )::date as hoy) h`,
+        [pais, DIAS_ANTES[periodo], periodo === "dia" ? "hora" : "dia"],
+      );
+      return f?.cifras ?? null;
+    });
+    if ("fallo" in r)
+      return respuesta(r.fallo.status === 503 ? CIFRAS_NO_DISPONIBLES : r.fallo) as never;
+    if (!r.ok) return respuesta(CIFRAS_NO_DISPONIBLES) as never;
+    return c.json({ periodo, ...r.ok }, 200);
+  });
+
+  app.openapi(rutaNegocios, async (c) => {
+    const { cursor, limite } = c.req.valid("query");
+    const pais = d.visitas?.pais;
+    const r = await conEquipo(c.req.raw.headers, async (tx) => {
+      const [f] = await tx.consultar<{
+        p: {
+          filas: (Omit<NegociosDelEquipo["negocios"][number], "desde"> & {
+            desde: string | null;
+          })[];
+          cursor: string | null;
+        };
+      }>("select empleo.negocios_del_equipo($1, $2) as p", [cursor ?? null, limite ?? 50]);
+      // «Desde» es un día del país donde opera Talento; sin país, del reloj universal.
+      const [z] = pais
+        ? await tx.consultar<{ zona: string }>(
+            "select (nucleo.parametro_vigente($1, 'pais.zona_horaria', (pg_catalog.now() at time zone 'UTC')::date)).valor as zona",
+            [pais],
+          )
+        : [];
+      return { p: f?.p ?? { filas: [], cursor: null }, zona: z?.zona ?? "UTC" };
+    });
+    if ("fallo" in r) return respuesta(r.fallo) as never;
+    const { p, zona } = r.ok;
+    return c.json(
+      {
+        negocios: p.filas.map((n) => ({ ...n, desde: diaEn(zona, n.desde) })),
+        cursor: p.cursor,
+      },
+      200,
+    );
+  });
+
+  app.openapi(rutaQuienes, async (c) => {
+    const r = await conEquipo(c.req.raw.headers, async (tx) => {
+      const [f] = await tx.consultar<{ p: QuienesVenElPanel["personas"] }>(
+        "select empleo.quienes_ven_el_panel() as p",
+      );
+      return f?.p ?? [];
+    });
+    if ("fallo" in r) return respuesta(r.fallo) as never;
+    return c.json(
+      {
+        personas: r.ok.map((x) => ({
+          ...x,
+          desde: new Date(x.desde).toISOString(),
+          ultimaVez: fecha(x.ultimaVez),
+        })),
+      },
+      200,
+    );
+  });
+
+  app.openapi(rutaAnotado, async (c) => {
+    const { cursor, limite } = c.req.valid("query");
+    const r = await conEquipo(c.req.raw.headers, async (tx) => {
+      const [f] = await tx.consultar<{ p: LoAnotado }>("select empleo.lo_anotado($1, $2) as p", [
+        cursor ?? null,
+        limite ?? 50,
+      ]);
+      return f?.p ?? { filas: [], cursor: null };
+    });
+    if ("fallo" in r) return respuesta(r.fallo) as never;
+    return c.json(
+      {
+        filas: r.ok.filas.map((x) => ({ ...x, cuando: new Date(x.cuando).toISOString() })),
+        cursor: r.ok.cursor,
+      },
+      200,
+    );
   });
 
   app.route("/", rutasDePostulaciones(d));

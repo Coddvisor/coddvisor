@@ -56,7 +56,9 @@ export function falloDeLaBase(e: unknown): Fallo | null {
     case "CV051":
       return { status: 409, clave: "talento.errores.operacion_repetida" };
     case "CV052":
-      return { status: 403, clave: "talento.errores.segundo_paso" };
+      // Solo lo levantan las puertas del equipo: lo que el rol no ve responde
+      // que no existe, igual que a quien no es del equipo (R13, decisión 6).
+      return NO_ENCONTRADO;
     case "CV054":
       return { status: 409, clave: "talento.errores.caso_resuelto" };
     case "CV057":
