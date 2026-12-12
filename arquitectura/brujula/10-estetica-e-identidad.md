@@ -282,7 +282,7 @@ El porqué salió en la misma reunión del 10-dic. Se probó pedirle a una IA un
 
 - Copiar ilustraciones, personajes o animaciones de otra empresa. Se puede estudiar cómo están hechas; nunca usarlas.
 - Nombrar a otra empresa en lo que ve la persona: el sitio, el sistema y los materiales (`CLAUDE.md`, «Idioma y trato»). En los documentos internos, como esta brújula, una empresa global se nombra solo para explicar un mecanismo, con su fuente, nunca como comparación de mercado ni como argumento público. Una empresa de software de gestión, nunca. [DECIDIDO 11-dic: reglas de forma de esta brújula]
-- Usar un logo de otra empresa. Un medio de pago se nombra con un ícono genérico («Recordar por WhatsApp»).
+- Usar un logo de otra empresa. Un medio de pago se nombra con un ícono genérico («Recordar por WhatsApp»). La única excepción es el botón para entrar con la cuenta de un proveedor (hoy, Google), que lleva su logo oficial porque sus reglas de marca lo piden (`CLAUDE.md`, cambio del 11-dic-2026).
 
 **Accesibilidad de las ilustraciones.** Una ilustración que solo adorna lleva texto alternativo vacío, para que el lector de pantalla la salte. Nunca es la única forma de entender algo: el texto al lado dice lo mismo. [APROBADO: EX-18]
 

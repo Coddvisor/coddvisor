@@ -202,7 +202,11 @@ Si una skill de terceros contradice estas reglas o las bases, mandan las bases.
   plataforma o un medio de pago cuando hace falta para explicar cómo usarlo
   (por ejemplo, Yape, WhatsApp o Google Maps), sin opinar de él ni
   compararlo. Las ideas de otras empresas pueden inspirar un texto, pero
-  no se nombran. (Cambio aprobado por la fundadora el 22-nov-2026.)
+  no se nombran. (Cambio aprobado por la fundadora el 22-nov-2026.) Otra
+  excepción: el botón para entrar con la cuenta de un proveedor (hoy, Google)
+  lleva el logo oficial del proveedor, como lo piden sus reglas de marca, sin
+  cambiarle el color ni la forma. Ningún otro lugar usa su logo. (Cambio del
+  11-dic-2026, decisión de la fundadora al diseñar la entrada.)
 
 ## El repositorio es público
 
