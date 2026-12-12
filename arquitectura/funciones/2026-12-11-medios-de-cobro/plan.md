@@ -16,6 +16,11 @@ planes de «Gastos y compras» y «La web arranca» (solicitud 380, abierta).
 - **La entrega 2 (T16 en adelante) espera a tener en `main`:** la entrada nueva
   de app.coddvisor.com, que crea `aplicaciones/web`, y «La web arranca», que
   trae el marco, el menú por datos y el negocio sin RUC.
+- **Dónde se elige el plan se confirma antes de T17.** La solicitud 381, abierta,
+  propone que al sistema se entre solo por invitación (RF-NEG-01). Si se une, la
+  dueña elige su plan al crear su acceso con la invitación, o lo fija el equipo
+  al invitarla. Lo decide DN con la fundadora. La entrega 1 no cambia: el
+  negocio nace igual con sus medios.
 - **«Gastos y compras» espera a la entrega 1** (su decisión D9): usa la puerta
   de los medios antes de su T12.
 
