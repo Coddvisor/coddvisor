@@ -25,6 +25,8 @@ los demás nacen con su capa. `cliente-web/` salió de Talento con «Entrar con
 Google», para que las dos webs pidan igual: cada web le pasa con qué claves de
 texto se dicen sus errores y a qué entrada vuelve Google, porque un paquete no
 usa un módulo ni conoce las rutas de una aplicación. Los componentes de `ui-web/` se ven en Storybook
-(`pnpm --dir paquetes/ui-web historias`). Un paquete pide cada herramienta con `catalog:` (la versión está en `pnpm-workspace.yaml`)
+(`pnpm --dir paquetes/ui-web historias`), y sus pruebas en el navegador
+(`pnpm --filter @coddvisor/ui-web e2e`) abren esas historias en Chromium: el
+teclado, lo que mide cada cosa, «reducir movimiento» y axe, de noche y de día. Un paquete pide cada herramienta con `catalog:` (la versión está en `pnpm-workspace.yaml`)
 y define sus tareas `tipos` y `pruebas` para Turborepo. Un componente o un token
 va por la skill `sistema-de-diseno`.

@@ -172,6 +172,84 @@ export const marcoDeEntrada = tv({
   defaultVariants: { conEscena: false },
 });
 
+/**
+ * La escena de la bienvenida (EX-17, su segunda excepción): el gato de la marca que asoma sobre la
+ * tarjeta. Mira lo que tiene el foco, parpadea, cierra los ojos ante una contraseña, duda ante un error
+ * y se contenta al entrar. Lo que responde a la persona dura scene.reply.*; flotar se repite en el
+ * fondo (scene.cycle.float) y se detiene con data-quieta. Con «reducir movimiento» nada se mueve y el
+ * ánimo cambia de una vez. Sus tonos son illustration.cat.*, que nunca pintan un control.
+ */
+export const escenaDeEntrada = tv({
+  slots: {
+    raiz: "group/gato relative grid place-items-center w-[var(--tamano-del-gato,var(--scene-size-cat))] aspect-square",
+    halo: "escena-halo",
+    // Sobre la tarjeta: su halo queda detrás de ella.
+    dibujo: "relative z-10 size-full overflow-visible motion-safe:animate-gato-entra",
+    cuerpo: [
+      "[transform-box:fill-box] origin-bottom motion-safe:animate-gato-flota",
+      "group-data-[quieta]/gato:[animation-play-state:paused]",
+    ],
+    cabeza: [
+      "[transform-box:fill-box] origin-bottom",
+      "motion-safe:transition-[rotate] motion-safe:duration-(--scene-reply-tilt) ease-ui",
+      "group-data-[animo=duda]/gato:-rotate-7",
+    ],
+    tonoArriba: "[stop-color:var(--illustration-cat-face-top)]",
+    tono: "[stop-color:var(--illustration-cat-face)]",
+    tonoAbajo: "[stop-color:var(--illustration-cat-face-bottom)]",
+    brillo: "[stop-color:var(--illustration-cat-shine)]",
+    brilloFin: "[stop-color:var(--illustration-cat-shine-end)]",
+    cuenca: "[stop-color:var(--illustration-cat-socket)]",
+    cuencaHonda: "[stop-color:var(--illustration-cat-socket-deep)]",
+    pupilaLuz: "[stop-color:var(--illustration-cat-pupil-light)]",
+    pupila: "[stop-color:var(--illustration-cat-pupil)]",
+    mirada: "motion-safe:transition-[translate] motion-safe:duration-(--scene-reply-look) ease-ui",
+    chispa: "fill-(--illustration-cat-spark)",
+    parpado: [
+      "fill-(--illustration-cat-lid) [transform-box:fill-box] origin-top scale-y-0",
+      "motion-safe:transition-[scale] motion-safe:duration-(--scene-reply-lid) ease-ui",
+      "group-data-[tapa]/gato:[scale:1_1] group-data-[animo=contento]/gato:[scale:1_1]",
+      "motion-safe:group-data-[parpadea]/gato:animate-gato-parpadea",
+    ],
+    lineaCerrada: [
+      "fill-none stroke-(--illustration-cat-line) opacity-0",
+      "motion-safe:transition-[opacity] motion-safe:duration-(--scene-reply-lid) ease-ui",
+      "group-data-[tapa]/gato:opacity-[1]",
+    ],
+    lineaContenta: [
+      "fill-none stroke-(--illustration-cat-line) opacity-0",
+      "motion-safe:transition-[opacity] motion-safe:duration-(--scene-reply-lid) ease-ui",
+      "group-data-[animo=contento]/gato:opacity-[1]",
+    ],
+  },
+});
+
+/**
+ * Una lista para elegir una cosa de pocas (EX-18): los negocios donde trabaja la persona. Cada opción
+ * es un botón entero, con su nombre, su detalle y una nota, y se toca en todo su ancho. Su borde es
+ * el de un control (3 a 1). Mientras abre una, esa trabaja y las demás no se tocan.
+ */
+export const listaParaElegir = tv({
+  slots: {
+    raiz: "flex flex-col gap-2 m-0 p-0 list-none",
+    fila: "flex",
+    opcion: [
+      "flex w-full items-center gap-3 min-h-control px-4 py-3 rounded-control text-left",
+      "border border-border-control bg-transparent text-foreground cursor-pointer select-none",
+      "transition-[translate,scale,background-color] duration-(--duration-press) ease-ui",
+      "enabled:hover:bg-muted hover:duration-(--duration-hover-in)",
+      "motion-safe:enabled:active:translate-y-(--motion-press-offset) motion-safe:enabled:active:scale-(--motion-press-scale)",
+      "disabled:not-aria-busy:opacity-(--opacity-disabled) disabled:cursor-not-allowed aria-busy:cursor-progress",
+      FOCO,
+    ],
+    cuerpo: "flex flex-col gap-1 min-w-0 flex-1",
+    titulo: "text-body font-medium text-foreground wrap-anywhere",
+    detalle: "text-small leading-small text-muted-foreground wrap-anywhere",
+    nota: "text-small leading-small text-subtle-foreground",
+    icono: "size-icon-md shrink-0 text-link",
+  },
+});
+
 export const titulo = tv({
   base: "font-sans font-medium tracking-title text-foreground text-balance",
   variants: {

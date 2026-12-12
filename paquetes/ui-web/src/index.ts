@@ -22,9 +22,19 @@ export {
   type PropsDeConversacion,
 } from "./Conversacion.tsx";
 export { CopiarEnlace, type PropsDeCopiarEnlace } from "./CopiarEnlace.tsx";
+export {
+  type AnimoDelGato,
+  EscenaDeEntrada,
+  type PropsDeLaEscenaDeEntrada,
+} from "./EscenaDeEntrada.tsx";
 export { LineaDeTiempo, type PasoDelTiempo, Pastilla } from "./Estados.tsx";
 export { IconoEntrar } from "./Iconos.tsx";
 export { type FilaDeLista, ListaDeFilas } from "./ListaDeFilas.tsx";
+export {
+  ListaParaElegir,
+  type OpcionParaElegir,
+  type PropsDeListaParaElegir,
+} from "./ListaParaElegir.tsx";
 export { type EnlaceDelPie, Marco, type PropsDelMarco } from "./Marco.tsx";
 export {
   MarcoDeEntrada,

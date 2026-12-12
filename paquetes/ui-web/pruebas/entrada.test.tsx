@@ -4,7 +4,7 @@
 import { readFileSync } from "node:fs";
 import { renderToStaticMarkup } from "react-dom/server";
 import { assert, describe, it } from "vitest";
-import { BotonDeGoogle, MarcoDeEntrada } from "../src/index.ts";
+import { BotonDeGoogle, EscenaDeEntrada, ListaParaElegir, MarcoDeEntrada } from "../src/index.ts";
 
 const html = (nodo: React.ReactNode) => renderToStaticMarkup(nodo);
 
@@ -113,5 +113,76 @@ describe("EX-17, EX-18: el marco de la entrada", () => {
     const conEscena = marco({ escena: <span data-prueba-escena="">gato</span> });
     assert.include(conEscena, "tarjeta-bajo-la-escena");
     assert.include(conEscena, "data-prueba-escena");
+  });
+});
+
+describe("EX-17: la escena de la bienvenida", () => {
+  it("es adorno: no se anuncia, no se toca y no lleva texto", () => {
+    const h = html(<EscenaDeEntrada />);
+    assert.match(h, /^<div[^>]*aria-hidden="true"/);
+    assert.notMatch(h, /<(button|a|input)\b/);
+    assert.notMatch(h, />[^<\s][^<]*</, "sin texto");
+  });
+
+  it("su ánimo lo dice la pantalla: duda ante un error, contento al entrar", () => {
+    assert.match(html(<EscenaDeEntrada animo="duda" />), /data-animo="duda"/);
+    assert.match(html(<EscenaDeEntrada animo="contento" />), /data-animo="contento"/);
+    assert.match(html(<EscenaDeEntrada />), /data-animo="normal"/);
+  });
+
+  it("en el teléfono, cuando el paso pide escribir, avisa que va chica", () => {
+    assert.match(html(<EscenaDeEntrada compacta />), /^<div[^>]*data-compacta=""/);
+    assert.notMatch(html(<EscenaDeEntrada />), /data-compacta/);
+  });
+
+  it("sus colores salen de los tokens del dibujo, nunca escritos a mano", () => {
+    const h = html(<EscenaDeEntrada />);
+    assert.notMatch(h, /#[0-9a-f]{3,8}\b|rgb\(/i);
+    assert.include(h, "--illustration-cat-face");
+  });
+
+  it("dos gatos en la misma página no comparten sus degradados", () => {
+    const h = html(
+      <>
+        <EscenaDeEntrada />
+        <EscenaDeEntrada />
+      </>,
+    );
+    const ids = [...h.matchAll(/<(?:linear|radial)Gradient id="([^"]+)"/g)].map((m) => m[1]);
+    assert.isAtLeast(ids.length, 8);
+    assert.equal(new Set(ids).size, ids.length);
+  });
+});
+
+describe("EX-18: la lista para elegir", () => {
+  const opciones = [
+    { id: "a", titulo: "Tienda Mery", detalle: "Dueño", nota: "El último que usó" },
+    { id: "b", titulo: "Bodega La Esquina", detalle: "Contador" },
+  ];
+
+  it("es una lista nombrada; cada opción es un botón con su nombre, su detalle y su nota", () => {
+    const h = html(
+      <ListaParaElegir nombre="Sus negocios" opciones={opciones} alElegir={() => {}} />,
+    );
+    assert.match(h, /^<ul[^>]*aria-label="Sus negocios"/);
+    const botones = [...h.matchAll(/<li[^>]*><button type="button"[^>]*>(.*?)<\/button><\/li>/gs)];
+    assert.lengthOf(botones, 2);
+    assert.match(botones[0]?.[1] ?? "", /Tienda Mery.*Dueño.*El último que usó/s);
+    assert.match(botones[1]?.[1] ?? "", /Bodega La Esquina.*Contador/s);
+  });
+
+  it("mientras abre una, esa se anuncia ocupada y las demás no se tocan", () => {
+    const h = html(
+      <ListaParaElegir
+        nombre="Sus negocios"
+        opciones={opciones}
+        abriendo="b"
+        alElegir={() => {}}
+      />,
+    );
+    const [primera, segunda] = [...h.matchAll(/<button[^>]*>/g)].map((m) => m[0]);
+    assert.match(segunda ?? "", /aria-busy="true"/);
+    assert.match(primera ?? "", /disabled=""/);
+    assert.notMatch(primera ?? "", /aria-busy="true"/);
   });
 });

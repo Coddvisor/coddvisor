@@ -6,6 +6,8 @@ import logoDia from "../../../marca/logo/coddvisor-palabra.svg";
 import logoNoche from "../../../marca/logo/coddvisor-palabra-fondo-oscuro.svg";
 import { Boton } from "./Boton.tsx";
 import { BotonDeGoogle } from "./BotonDeGoogle.tsx";
+import { EscenaDeEntrada } from "./EscenaDeEntrada.tsx";
+import { ListaParaElegir } from "./ListaParaElegir.tsx";
 import { MarcoDeEntrada } from "./MarcoDeEntrada.tsx";
 import { Parrafo, Titulo } from "./Texto.tsx";
 
@@ -62,5 +64,31 @@ export const DeDia: Historia = {
 export const FondoDetenido: Historia = {
   beforeEach: () => {
     localStorage.setItem("coddvisor.entrada.fondo", "quieto");
+  },
+};
+
+/** Con el gato asomado sobre la tarjeta: la entrada entera. */
+export const ConElGato: Historia = { args: { escena: <EscenaDeEntrada /> } };
+
+/** Con el gato chico: en el teléfono, cuando el paso pide escribir. En la computadora no cambia. */
+export const ConElGatoChico: Historia = { args: { escena: <EscenaDeEntrada compacta /> } };
+
+/** Quien trabaja en dos negocios o más elige en cuál entra. */
+export const EligiendoNegocio: Historia = {
+  args: {
+    escena: <EscenaDeEntrada />,
+    children: (
+      <>
+        <Titulo>¿En qué negocio entra?</Titulo>
+        <ListaParaElegir
+          nombre="Sus negocios"
+          opciones={[
+            { id: "a", titulo: "Tienda Mery", detalle: "Dueño", nota: "El último que usó" },
+            { id: "b", titulo: "Bodega La Esquina", detalle: "Contador" },
+          ]}
+          alElegir={() => new Promise(() => {})}
+        />
+      </>
+    ),
   },
 };
