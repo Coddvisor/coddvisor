@@ -140,8 +140,10 @@ plan.
   aplicadas. Cumple: RNF-PRO-05. Hecho cuando: `migrar.test.ts` falla solo
   por el migrador.
 - [ ] T34 `paquetes/base/migrar.ts`, con «solo mirar», la marca de la base y
-  la siembra del Perú. Necesita: T33. Cumple: RNF-PRO-05. Hecho cuando:
-  `migrar.test.ts` pasa.
+  la siembra del Perú. Se niega ante una base con las migraciones del sistema
+  y ante una sin `sitio.pedidos_contacto` (decisión 16, 12-dic-2026).
+  Necesita: T33. Cumple: RNF-PRO-05. Hecho cuando: `migrar.test.ts` pasa,
+  con los dos casos en que se niega.
 - [ ] T35 El flujo `migraciones-talento.yml`. Necesita: T34. Cumple:
   RNF-PRO-05. Hecho cuando: en una solicitud corre su ensayo en la imagen, y
   en `main` corre en el entorno `talento`.
@@ -173,7 +175,10 @@ plan.
 - [ ] T44 La copia de cada noche de la base de Talento, sin los datos del
   padrón ni de su carga, con su ensayo en las solicitudes. Necesita: T35.
   Cumple: RNF-PRI-04. Hecho cuando: el ensayo copia, restaura, cifra y abre,
-  y la base restaurada no responde en la consulta.
+  y la base restaurada no responde en la consulta. La configuración de las
+  copias dice qué esquemas son del sitio y cuáles de Talento, en la misma
+  base de `coddvisor-web`, y su prueba falla si un esquema no tiene dueño o
+  tiene dos (decisión 16).
 - [ ] T45 El asistente de IA solo lee: la prueba que falla, y después
   `.mcp.json` y `.claude/settings.json`. Cumple: RNF-SEG-05. Hecho cuando:
   `conector-solo-lectura.test.ts` pasa, y falla si se quita `--read-only`.
@@ -200,5 +205,7 @@ plan.
   reloj y una corrida repetida que anota una vez; una copia restaurada; una
   persona del equipo que, sin ayuda, entra con Google, postula y después
   queda olvidada; una cuenta no invitada que no entra; el aislamiento contra
-  la base de Talento en verde, sin filas nuevas; y el cobro del mes
-  siguiente con la base de Talento y nada más nuevo.
+  la base de Talento en verde, sin filas nuevas; la API de datos de
+  `coddvisor-web` sin ningún esquema de Talento expuesto; el sitio que
+  responde su formulario después de la primera carga del padrón; y el cobro
+  del mes siguiente sin ningún proyecto nuevo (decisión 16).

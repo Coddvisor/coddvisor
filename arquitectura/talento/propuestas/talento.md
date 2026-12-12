@@ -803,6 +803,47 @@ Recibir de verdad la Ficha RUC (la dirección de un solo uso, el correo y la
 revisión de la firma) va en su propia ronda, también decidido el 10-dic-2026.
 R13 deja el lugar para su plazo y su caso en la cola.
 
+## Lo que se decidió el 12 de diciembre de 2026: lanzar ya, en la base del sitio
+
+Se pidió lanzar Talento ya, con lo básico (entrar como negocio o como
+persona, publicar, ver avisos y postular, en el plan más bajo), y arreglar
+los detalles en la marcha. Lo legal de D1 está listo. No se quiere sumar un
+proyecto de Supabase que se cobre aparte. Se decidieron dos cosas, que
+quedan firmes al unir la solicitud que las trae:
+
+1. **El camino corto de [talento-primer-lanzamiento.md](talento-primer-lanzamiento.md).**
+   Antes del primer uso real van solo R10, solicitud 6, y R9, solicitudes 2
+   a 5. R12 (el diseño aprobado), R10 5 y 7, R8 y la ronda de apertura llegan
+   después, como actualizaciones. Cambia el punto 1 de la decisión del
+   9-dic-2026 sobre R12: los primeros negocios ven un diseño que después
+   cambia.
+   - Se descartó esperar a R12: con lo legal listo, el diseño pasó a ser lo
+     que más atrasa.
+   - Se rompe si un negocio o una persona no entiende la web de hoy en el
+     flujo básico. Entonces R12 sube de lugar.
+2. **Talento vive, por ahora, dentro del proyecto `coddvisor-web`.** No se
+   crea `coddvisor-talento`. Cada proyecto Micro suma unos USD 10 al mes
+   (el crédito del plan Pro cubre uno, y ya lo usan `coddvisor-sistema` y
+   `coddvisor-web`), y el del sitio está en sa-east-1. Lo de Talento queda
+   en sus propios esquemas (`nucleo`, `control`, `identidad`, `portero`,
+   `configuracion`, `empleo`, `tesoreria`, `cola` y los que sumen sus
+   migraciones); lo del sitio sigue en `sitio` y en sus funciones
+   `public.sitio_*`. Ninguno escribe en lo del otro. Reemplaza, solo en
+   dónde, el punto 1 de la decisión del 10-dic-2026: «nunca en el proyecto
+   de otro sistema».
+   - Se descartó `coddvisor-sistema`: el sistema y Talento crean las mismas
+     tablas (`control.cuenta`, `control.alta_permitida`, entre otras) y la
+     primera migración de Talento chocaría con la base en línea. Se descartó
+     también una segunda base de datos dentro de un proyecto: Supabase no la
+     documenta y pg_net trabaja con una sola base.
+   - Lo que se paga: el sitio y Talento comparten una instancia Micro, sus
+     llaves de despliegue y su copia; un error de Talento puede frenar los
+     formularios del sitio.
+   - Se rompe si la instancia pasa de un 70 % de CPU o de memoria sostenido,
+     o si Talento pasa de 1 000 negocios con avisos (umbrales propuestos, se
+     ajustan con la primera medición). Entonces Talento se muda a su propio
+     proyecto, en su propia solicitud, con una ventana anunciada.
+
 ## Lo que encontró la investigación
 
 Se revisaron las bolsas de trabajo del Perú y de otros países, sus precios, sus
