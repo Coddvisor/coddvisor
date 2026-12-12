@@ -23,6 +23,10 @@ están en `origin/main`
 - **Si no están:** no escriba código. Si la solicitud del plan está abierta,
   diga que falta que un administrador la una. Si no hay plan, la fase que toca
   es `/especificar`.
+- **Si su especificación dice `En pausa:`:** no escriba código. Diga desde
+  cuándo y por qué está en pausa (el párrafo de arriba de sus archivos), y que
+  se retoma con `/especificar` en modo cambio. El gancho y la revisión de
+  GitHub también lo frenan.
 - **Si la persona pide un arreglo, una actualización de dependencias u
   ordenar código**, vaya a «Las salidas», abajo.
 

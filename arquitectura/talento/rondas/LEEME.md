@@ -26,13 +26,16 @@ propio de Talento. (Cambio del 8-dic-2026: antes cada ronda tenía su
 Si al construir aparece algo que la especificación no previó, se detiene la
 tarea y se vuelve a `/especificar` en modo cambio. No se decide en el código.
 
-**Una ronda en pausa** lo dice arriba de sus tres archivos, con la fecha, el
-porqué y qué hace falta para retomarla, y su especificación lo anota en
-«Aclaraciones». Mientras esté en pausa, ninguna solicitud de código la nombra
-en su línea `Plan:`. Hoy eso no lo revisa una máquina: «Plan antes del
-código» todavía acepta una ronda en pausa, y lo frena quien revisa la
-solicitud. Se retoma con `/especificar` en modo cambio. (Cambio del
-11-dic-2026: R14 es la primera ronda en pausa.)
+**Una ronda en pausa** lleva `En pausa: AAAA-MM-DD` en la cabecera de su
+especificación (`../../funciones/LEEME.md`, «La cabecera»), lo dice arriba de
+sus tres archivos, con el porqué y qué hace falta para retomarla, y su
+especificación lo anota en «Aclaraciones». Mientras esté en pausa, el gancho
+no deja escribir su código y la revisión «Plan antes del código» frena la
+solicitud que la nombra, aunque traiga también una salida. Lo que entre por
+una salida sin nombrarla lo juzga quien aprueba. Se retoma con `/especificar`
+en modo cambio. (Cambio
+del 11-dic-2026: R14 es la primera ronda en pausa. Cambio del 12-dic-2026:
+antes, la pausa solo la veía quien revisaba la solicitud.)
 
 ## Las rondas anteriores
 
