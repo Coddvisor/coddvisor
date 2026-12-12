@@ -5,6 +5,7 @@ import type {
   EventoDePostulacion,
   ModalidadDeEntrevista,
   PasoDeLaLinea,
+  Seguimiento,
   SituacionDePostulacion,
 } from "@coddvisor/empleo/contratos";
 
@@ -90,6 +91,19 @@ export const MODALIDAD: Readonly<Record<ModalidadDeEntrevista, string>> = {
   en_local: "talento.entrevista.modalidad.en_local",
   por_llamada: "talento.entrevista.modalidad.por_llamada",
 };
+
+/**
+ * El orden en que el negocio elige la modalidad: primero por llamada, que es
+ * como conviene conocerse (decisión del 12-dic-2026).
+ */
+export const MODALIDADES_EN_ORDEN: readonly ModalidadDeEntrevista[] = ["por_llamada", "en_local"];
+
+/** Por qué la primera entrevista no se ofrece en el local, al negocio. */
+export const SIN_EN_LOCAL: Readonly<Record<NonNullable<Seguimiento["enLocal"]["motivo"]>, string>> =
+  {
+    persona_natural: "talento.entrevista_negocio.primera_por_llamada",
+    direccion_sin_verificar: "talento.entrevista_negocio.en_local_sin_verificar",
+  };
 
 /** Cómo se dice cada modalidad al negocio, cuando la elige. */
 export const MODALIDAD_AL_ELEGIR: Readonly<Record<ModalidadDeEntrevista, string>> = {

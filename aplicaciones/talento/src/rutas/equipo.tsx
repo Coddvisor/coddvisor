@@ -5,11 +5,15 @@
 // se marca como revisado. Un caso de reportes (RF-TAL-17) dice cuántos por
 // motivo y cuándo, nunca quién: se desestima, y el aviso sigue a la vista, o
 // se retira con un motivo de la lista. Quien no es del equipo no ve nada.
+// En el primer aviso de una persona jurídica, el equipo ve la dirección del
+// local y la marca como revisada o le quita la marca: sin ella, la primera
+// entrevista del negocio es por llamada (decisión del 12-dic-2026).
 import {
   type Caso,
   type Catalogos,
   CLAVE_DEL_MOTIVO_DE_ENTRADA,
   type Cola,
+  type DireccionMarcada,
   type MotivoDeEntrada,
 } from "@coddvisor/empleo/contratos";
 import { texto } from "@coddvisor/textos";
@@ -229,6 +233,67 @@ function Equipo() {
   );
 }
 
+/**
+ * La dirección del local de un primer aviso, para revisarla: el equipo la marca
+ * como revisada o le quita la marca. Repetir lo mismo no cambia nada.
+ */
+function DireccionDelLocal({
+  direccion,
+}: {
+  readonly direccion: NonNullable<Caso["direccionDelLocal"]>;
+}) {
+  const router = useRouter();
+  const [ocupado, setOcupado] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  async function marcar(verificada: boolean) {
+    setOcupado(true);
+    setError(null);
+    const r = await pedir<DireccionMarcada>(
+      `/api/equipo/talento/negocios/${direccion.negocio}/locales/${direccion.local}/direccion`,
+      { metodo: "POST", cuerpo: { verificada } },
+    );
+    setOcupado(false);
+    if (!r.ok) return setError(texto(r.clave));
+    await router.invalidate();
+  }
+
+  return (
+    <Tarjeta titulo={texto("talento.equipo.direccion.titulo")}>
+      <ListaDeDatos
+        datos={[
+          { etiqueta: texto("talento.equipo.direccion.local"), valor: direccion.nombre },
+          { etiqueta: texto("talento.equipo.direccion.direccion"), valor: direccion.direccion },
+          {
+            etiqueta: texto("talento.equipo.direccion.situacion"),
+            valor: direccion.verificadaEn
+              ? texto("talento.equipo.direccion.revisada_el", {
+                  fecha: momento(direccion.verificadaEn),
+                })
+              : texto("talento.equipo.direccion.sin_revisar"),
+          },
+        ]}
+      />
+      <Parrafo tono="suave">{texto("talento.equipo.direccion.texto")}</Parrafo>
+      {error ? <AvisoDeError>{error}</AvisoDeError> : null}
+      {direccion.verificada ? (
+        <Boton intent="enlace" cargando={ocupado} onClick={() => void marcar(false)}>
+          {texto("talento.equipo.direccion.quitar")}
+        </Boton>
+      ) : (
+        <Boton
+          intent="secundario"
+          ancho="completo"
+          cargando={ocupado}
+          onClick={() => void marcar(true)}
+        >
+          {texto("talento.equipo.direccion.marcar")}
+        </Boton>
+      )}
+    </Tarjeta>
+  );
+}
+
 export const equipo = createRoute({
   getParentRoute: () => raiz,
   path: "/equipo",
@@ -343,6 +408,7 @@ function CasoDelEquipo() {
           <Parrafo tono="suave">{texto("talento.equipo.reportes_texto")}</Parrafo>
         </Tarjeta>
       ) : null}
+      {caso.direccionDelLocal ? <DireccionDelLocal direccion={caso.direccionDelLocal} /> : null}
       {error ? <AvisoDeError>{error}</AvisoDeError> : null}
       {resultado ? (
         <Parrafo>{resultado}</Parrafo>
