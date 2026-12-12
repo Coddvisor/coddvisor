@@ -162,9 +162,15 @@ corre en la región de la base.
    `/api/salud`. «negocios» y «techo» pedirán la ruta que lista los negocios de
    la persona, la que traiga F1 «Entrar a la oficina», con sesiones de prueba
    de Better Auth.
-3. **Las cuentas que ya existen en `coddvisor-sistema`.** Se decide aparte si
-   pasan al sistema nuevo o se borran como dice el aviso. Hasta entonces, el
-   aviso de privacidad sigue publicado.
+3. **Las cuentas que ya existen en `coddvisor-sistema` se borran.** Decidido el
+   11-dic-2026: no pasan al sistema nuevo. El borrado va en su propia
+   solicitud, por los caminos de siempre: nada de SQL a mano en la base real, y
+   lo que sea dato de la base sigue la regla «nada se borra» (02, BD-18) con lo
+   que pida la ley para los datos personales. Abarca las cuentas en Supabase
+   Auth y lo que cuelga de ellas en la base (`control.cuenta`, accesos,
+   membresías, sesiones cerradas, cupos y permisos de alta, y los negocios que
+   abrieron). Hasta que termine, el aviso de privacidad sigue publicado; después
+   se retira, en la misma solicitud o en la siguiente.
 4. **Opcional, sin apuro:** el proveedor Google y el widget de Turnstile de
    `app.coddvisor.com` ya no tienen quién los use. Se pueden apagar en Supabase
    y en Cloudflare cuando se decida lo de las cuentas.
