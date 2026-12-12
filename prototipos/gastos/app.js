@@ -97,6 +97,9 @@
   let consejo = null; // lo que dice el consejero después de guardar
   let resaltar = null; // el id recién guardado
   let borrador = null; // el formulario abierto
+  let ultimaRuta = null; // la pantalla dibujada, para saber si se queda la posición
+  // Lleva el foco a un campo sin saltar: si no se ve, lo trae a la vista lo justo
+  function enfocar(el) { if (!el) return; el.focus({ preventScroll: true }); el.scrollIntoView({ block: 'nearest' }); }
   function leer(k) { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } }
   function guardar() {
     try { localStorage.setItem(CLAVE, JSON.stringify(datos)); localStorage.setItem(CLAVE_VISTA, JSON.stringify({ estructura: vista.estructura, forma: vista.forma, rol: vista.rol, tema: vista.tema, ver: vista.ver })); } catch (e) { /* sin espacio: sigue en memoria */ }
@@ -411,9 +414,13 @@
     const titulo = vista.estructura === 'C' && conPestanas ? 'Registrar gasto o compra' : b.tipo === 'compra' ? 'Registrar compra' : 'Registrar gasto';
     const err = (campo) => (b.error && b.campo === campo ? `<p class="campo__error" id="err-${campo}">${esc(b.error)}</p>` : '');
     const mal = (campo) => (b.error && b.campo === campo ? ' aria-invalid="true" aria-describedby="err-' + campo + '"' : '');
-    const queTipo = conPestanas
-      ? `<div class="pestanas gx-pestanas" role="tablist" aria-label="Tipo de pago">${['gasto', 'compra'].map((x) => `<button type="button" role="tab" data-tipo-form="${x}" aria-selected="${x === b.tipo}">${esc(D.tipos[x].nombre)}</button>`).join('')}</div><p class="campo__ayuda gx-linea">${icono('info')}<span>${esc(t.ayuda)}</span></p>`
-      : `<p class="campo__ayuda gx-linea">${icono('info')}<span>${esc(t.ayuda)}</span></p>`;
+    // FE, 11-dic-2026: «Gasto» y «Compra» se ven grandes y reemplazan al título; cada tarjeta trae su línea que explica
+    // FE, 11-dic-2026: «Gasto» y «Compra» en lugar del título, ni chicos ni llamativos: un selector de dos opciones a
+    // todo el ancho, como «Medio de pago», con su ícono, y debajo la línea del tipo elegido
+    const tiposGrandes = conPestanas
+      ? `<div class="gx-tipo-pildoras">${pildoras('tipo-pago', [['gasto', 'Gasto', 'tag'], ['compra', 'Compra', 'package']], b.tipo, 'Tipo de pago')}</div><p class="campo__ayuda gx-linea">${icono('info')}<span>${esc(t.ayuda)}</span></p>`
+      : '';
+    const queTipo = conPestanas ? '' : `<p class="campo__ayuda gx-linea">${icono('info')}<span>${esc(t.ayuda)}</span></p>`;
     const grupos = general ? ['gasto', 'compra'] : [b.tipo];
     const elegida = (tipo, c) => b.tipo === tipo && c.nombre === b.categoria;
     const titGrupo = { gasto: 'Gasto del negocio', compra: 'Mercadería para vender' };
@@ -456,7 +463,7 @@
     }
     const boton = vista.forma === '2' && b.paso === 1 ? `<button type="button" class="btn btn-1 btn-ancho" data-accion="siguiente">Siguiente: categoría${icono('chevron-right')}</button>` : `<button type="submit" class="btn btn-1 btn-ancho">Guardar</button>`;
     return `<div class="pagina pagina--angosta" data-gastos><a class="volver" href="#gastos">${icono('arrow-left')}Gastos y compras</a>
-      <div class="cabeza"><div class="cabeza__titulo"><h1>${esc(b.del ? 'Registrar otro monto' : titulo)}</h1>${b.del ? `<p class="cabeza__sub">${esc(b.detalle || b.categoria)}: corrija el monto que pagó</p>` : ''}</div></div>
+      ${conPestanas && !b.del ? `<h1 class="oculto">${esc(titulo)}</h1>${tiposGrandes}` : `<div class="cabeza"><div class="cabeza__titulo"><h1>${esc(b.del ? 'Registrar otro monto' : titulo)}</h1>${b.del ? `<p class="cabeza__sub">${esc(b.detalle || b.categoria)}: corrija el monto que pagó</p>` : ''}</div></div>`}
       <form class="tarjeta gx-form" novalidate data-anotar>${queTipo}${cuerpo}<div class="gastos-pie pie-fijo">${b.error && b.campo === 'general' ? `<p class="campo__error" role="alert">${esc(b.error)}</p>` : ''}${boton}</div></form></div>`;
   }
   function validar(b) {
@@ -476,8 +483,9 @@
       if (vista.forma !== '3' && ['fecha', 'medio'].includes(b.campo)) b.mas = true;
       if (vista.forma === '2' && b.campo === 'monto') b.paso = 1;
       pintar();
+      // El error se centra en la vista, con el foco en su campo
       const foco = document.getElementById(b.campo === 'categoria' ? '' : b.campo) || document.querySelector('.campo__error');
-      if (foco) (foco.focus ? foco.focus() : null), foco.scrollIntoView({ block: 'center' });
+      if (foco) { if (foco.focus) foco.focus({ preventScroll: true }); foco.scrollIntoView({ block: 'center' }); }
       return;
     }
     if (datos.pagos.some((p) => p.op === b.op)) return; // dos toques en «Guardar»: un solo pago (RNF-DIS-02)
@@ -487,7 +495,7 @@
       const existe = cats(b.tipo).find((c) => comparable(c.nombre) === comparable(otroFinal));
       if (existe && !/^Otros/.test(existe.nombre)) {
         b.campo = 'otro'; b.error = `Ya existe la categoría «${existe.nombre}». Selecciónela arriba.`;
-        pintar(); const o = document.getElementById('otro'); if (o) o.focus(); return;
+        pintar(); enfocar(document.getElementById('otro')); return;
       }
       if (!existe) {
         categoriaFinal = otroFinal.charAt(0).toUpperCase() + otroFinal.slice(1);
@@ -596,12 +604,19 @@
     else if (raiz === '#gastos' && a === 'repetidos') html = puede.repetidos() ? pantallaRepetidos() : pantallaLista();
     else if (raiz === '#gastos') html = pantallaFicha(a);
     else html = pantallaOtra((D.menu.find((m) => m.ruta === raiz) || { nombre: 'Más' }).nombre);
-    const scroll = document.getElementById('contenido') ? document.getElementById('contenido').scrollTop : 0;
+    // Cada toque vuelve a dibujar la pantalla: en la misma pantalla, la vista se queda donde estaba; solo una pantalla
+    // nueva empieza arriba (pedido de FE, 11-dic-2026: «siempre que le doy clic a algo me regresa arriba»)
+    const antes = document.getElementById('contenido');
+    const scroll = antes ? antes.scrollTop : 0;
+    const misma = location.hash === ultimaRuta;
+    ultimaRuta = location.hash;
     document.getElementById('app').innerHTML = marco(html);
-    if (location.hash.startsWith('#gastos/nuevo') && borrador && !borrador.error) {
+    const cont = document.getElementById('contenido');
+    cont.scrollTop = misma ? scroll : 0;
+    if (!misma && location.hash.startsWith('#gastos/nuevo') && borrador && !borrador.error) {
       const m = document.getElementById('monto');
       if (m && !m.value) m.focus({ preventScroll: true });
-    } else document.getElementById('contenido').scrollTop = scroll;
+    }
     // Lo recién guardado: arriba queda el consejero a la vista, y su fila se marca un momento sin mover la pantalla
     if (document.querySelector('tr.fila--nueva')) { document.getElementById('contenido').scrollTop = 0; setTimeout(() => { resaltar = null; }, 1800); }
     document.body.dataset.listo = 'si';
@@ -634,8 +649,8 @@
       if (borrador.campo === 'categoria' || borrador.campo === 'otro') borrador.error = null;
       pintar();
       const otro = document.getElementById('otro');
-      if (/^Otros/.test(d.categoria) && otro) { otro.focus(); return; }
-      const m = document.getElementById('monto'); if (m) { m.focus(); m.select(); }
+      if (/^Otros/.test(d.categoria) && otro) { enfocar(otro); return; }
+      const m = document.getElementById('monto'); if (m) { enfocar(m); m.select(); }
       return;
     }
     if (d.tecla && borrador) {

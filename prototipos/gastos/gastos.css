@@ -73,6 +73,12 @@ a.aviso { text-decoration: none; }
 .gx-grupo span { font-size: var(--font-size-small); color: var(--muted-foreground); }
 .campo .gx-tiles + .gx-grupo, .campo .fichas + .gx-grupo { margin-top: var(--space-4); }
 
+/* «Gasto» y «Compra» en lugar del título: las píldoras de la base, a todo el ancho y un poco más altas (56 px, el alto
+   del campo del monto), con su ícono. La elegida va rellena en tinta, como en «Medio de pago». */
+.gx-tipo-pildoras .pildoras { display: grid; width: 100%; }
+.gx-tipo-pildoras .pildora { min-height: var(--size-amount-field); font-size: var(--font-size-card-title); }
+.gx-tipo-pildoras .pildora .ic { width: var(--size-icon-md); height: var(--size-icon-md); }
+
 /* La línea que explica el tipo elegido, debajo de las pestañas Gasto y Compra (brújula, C3) */
 .gx-linea { display: flex; align-items: flex-start; gap: var(--space-2); margin: 0; }
 .gx-linea > .ic { width: var(--size-icon-sm); height: var(--size-icon-sm); margin-top: calc((1lh - var(--size-icon-sm)) / 2); flex: none; }
