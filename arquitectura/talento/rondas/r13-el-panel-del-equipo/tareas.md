@@ -111,10 +111,10 @@ ordena o cambia lo que hace, nunca los dos.
   caso de cada tipo se decide con su motivo cuando corresponde. Necesita:
   T17. Cumple: RF-TAL-25, RF-TAL-24, RF-TAL-04, RF-TAL-06, RF-TAL-14,
   RF-TAL-17. Hecho cuando: fallan porque no hay rutas. (hecha por FE, 2026-12-11)
-- [ ] T19 `empleo.negocios_del_equipo(cursor, limite)`, que anota `negocios`,
+- [x] T19 `empleo.negocios_del_equipo(cursor, limite)`, que anota `negocios`,
   `empleo.quienes_ven_el_panel()` y `empleo.lo_anotado(cursor)`, con sus
   pruebas en la base. Necesita: T18. Cumple: RF-TAL-25, RF-TAL-04. Hecho
-  cuando: sus pruebas pasan y la lista se pagina por cursor.
+  cuando: sus pruebas pasan y la lista se pagina por cursor. (hecha por FE, 2026-12-12)
 - [ ] T20 Los contratos en `modulos/empleo/contratos/equipo.ts` y las rutas
   `GET /api/equipo/talento/cifras?periodo=`, `/negocios`, `/quienes` y
   `/anotado`, con la skill `ruta-de-api`. Necesita: T15, T19. Cumple:

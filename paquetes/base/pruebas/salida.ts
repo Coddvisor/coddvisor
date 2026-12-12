@@ -470,6 +470,8 @@ async function textosDelCamino(
     "empleo.anotar_verificacion.p_situacion": "activo_y_habido",
     // Las cifras del equipo, por día (R13).
     "empleo.cifras_de_talento.p_unidad": "dia",
+    // La lista de negocios del panel, desde su primera página (R13).
+    "empleo.negocios_del_equipo.p_cursor": null,
     // Publicar desde lo que vio la persona: el aviso del recorrido está a la vista.
     "empleo.publicar_aviso.p_desde": "publicado",
     p_toque: "me_interesa",
@@ -567,6 +569,10 @@ export async function funcionesDeLaApp(db: PGlite): Promise<Firma[]> {
  * se le busque el camino feliz o se diga aquí por qué no lo tiene.
  */
 export const NO_RESPONDEN: Readonly<Record<string, string>> = {
+  "empleo.lo_anotado":
+    "RF-TAL-25: la lee quien administra el equipo de Talento (la parte «quienes»); el barrido abre al equipo con un revisor, que no la ve. Su camino feliz, su rechazo y su cursor los prueba panel-del-equipo.test.ts. No lee nada de un negocio: lo anotado es del plano de control y solo dice el id del caso.",
+  "empleo.quienes_ven_el_panel":
+    "RF-TAL-25: la lee quien administra el equipo de Talento (la parte «quienes»); el barrido abre al equipo con un revisor, que no la ve. Su camino feliz y su rechazo los prueban panel-del-equipo.test.ts y roles-del-equipo.test.ts. No lee nada de un negocio: es del plano de control.",
   "identidad.decidir_pedido":
     "RF-NEG-12: la decide quien administra el equipo con un sistema abierto (portero.abrir_equipo_de) y sobre un pedido de ese sistema; el barrido abre al equipo en Talento con un revisor, que no administra accesos. Su camino feliz, su rechazo por contexto y su idempotencia los prueba decidir-pedido.test.ts. No lee nada de un negocio: es del plano de control.",
   "identidad.pedir_acceso":

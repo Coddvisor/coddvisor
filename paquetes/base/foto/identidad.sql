@@ -1347,6 +1347,21 @@ end
 $function$
 ;
 
+-- El nombre de las cuentas pedidas que son o fueron del equipo de Coddvisor (una fila en control.equipo_coddvisor, de cualquier sistema y vigencia); las demás no salen. Vacío si la cuenta se olvidó. La llaman solo las puertas del panel del equipo (empleo.quienes_ven_el_panel y empleo.lo_anotado), después de revisar el rol; la aplicación no la ejecuta.
+-- dueño: coddvisor_puertas_identidad; la ejecutan: coddvisor_puertas_empleo
+CREATE OR REPLACE FUNCTION identidad.nombres_del_equipo(p_cuentas uuid[])
+ RETURNS TABLE(cuenta_id uuid, nombre text)
+ LANGUAGE sql
+ STABLE SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+    select c.id, c.nombre
+    from control.cuenta c
+    where c.id = any (p_cuentas)
+      and exists (select 1 from control.equipo_coddvisor e where e.cuenta_id = c.id)
+  $function$
+;
+
 -- Lo que queda del correo de una invitación que dejó de estar pendiente (RF-TAL-20): su alta permitida pasa a <marcador>:<id> y queda inactiva, y la huella de la operación invitar pasa a la que no lleva el correo. La invitación misma la vacía quien llama. Con el negocio de la invitación abierto.
 -- dueño: migrador; la ejecutan: coddvisor_puertas_identidad
 CREATE OR REPLACE FUNCTION identidad.olvidar_correo_de_invitacion(p_invitacion uuid, p_marcador text)
@@ -2097,4 +2112,22 @@ begin
   return query select v_negocio, v_invitacion.rol_codigo, v_rol_clave, v_local, v_invitacion.vence_en, v_situacion;
 end
 $function$
+;
+
+-- Quién tiene un rol vigente, a la hora del reloj, en ese sistema: su cuenta, su nombre (vacío si se olvidó), su rol, desde cuándo y su último segundo paso (vacío si nunca lo dio). La llama solo empleo.quienes_ven_el_panel, después de revisar el rol; la aplicación no la ejecuta.
+-- dueño: coddvisor_puertas_identidad; la ejecutan: coddvisor_puertas_empleo
+CREATE OR REPLACE FUNCTION identidad.vigentes_del_equipo(p_sistema text)
+ RETURNS TABLE(cuenta_id uuid, nombre text, rol_del_equipo text, vigente_desde timestamp with time zone, ultima_vez timestamp with time zone)
+ LANGUAGE sql
+ STABLE SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+    select e.cuenta_id, c.nombre, e.rol_del_equipo, e.vigente_desde,
+           (select max(d.creado_en) from control.segundo_paso_dado d where d.cuenta_id = e.cuenta_id)
+    from control.equipo_coddvisor e
+    join control.cuenta c on c.id = e.cuenta_id
+    cross join (select pg_catalog.clock_timestamp() as ahora) h
+    where e.sistema = p_sistema and e.estado = 'activo'
+      and e.vigente_desde <= h.ahora and (e.vigente_hasta is null or h.ahora < e.vigente_hasta)
+  $function$
 ;

@@ -2347,6 +2347,51 @@ end
 $function$
 ;
 
+-- Lo que leyó y decidió el equipo de Talento, de lo más nuevo a lo más viejo (RF-TAL-25): cada lectura o decisión con su puerta (cola, caso, negocios o decision), su caso si lo tiene, cuándo, y quién con su nombre mientras la fila guarde su cuenta (talento.anios_con_nombre_en_lo_anotado). Hasta 100 por página (50 si no se dice), con el id de la última como cursor de la siguiente, o vacío al final. Solo una persona del equipo abierta en Talento cuyo rol ve la parte «quienes» (CV052). No anota nada.
+-- dueño: coddvisor_puertas_empleo; la ejecutan: coddvisor_app
+CREATE OR REPLACE FUNCTION empleo.lo_anotado(p_cursor uuid, p_limite integer)
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ STABLE SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+declare
+  v_limite integer := least(greatest(coalesce(p_limite, 50), 1), 100);
+  v_filas jsonb;
+  v_ultimo uuid;
+  v_hay_mas boolean;
+begin
+  if nucleo.equipo_actual() is null
+     or nucleo.equipo_sistema_actual() is distinct from 'talento'
+     or not identidad.equipo_puede('quienes') then
+    raise exception 'Solo el equipo de Coddvisor, con su segundo paso y el rol que administra en Talento, ve lo anotado' using errcode = 'CV052';
+  end if;
+  -- La página se corta con la clave (UUIDv7, en el orden en que se anotó) antes
+  -- de buscar los nombres.
+  with pagina as (
+    select l.id, l.cuenta_id, l.puerta, l.revision_id, l.creado_en
+      from control.lectura_del_equipo l
+     where p_cursor is null or l.id < p_cursor
+     order by l.id desc
+     limit v_limite + 1
+  ), estas as (
+    select * from pagina order by id desc limit v_limite
+  )
+  select coalesce(pg_catalog.jsonb_agg(pg_catalog.jsonb_build_object(
+           'id', e.id, 'cuentaId', e.cuenta_id, 'nombre', n.nombre, 'puerta', e.puerta,
+           'revisionId', e.revision_id, 'cuando', e.creado_en) order by e.id desc), '[]'::jsonb),
+         (select x.id from estas x order by x.id limit 1),
+         (select count(*) > v_limite from pagina)
+    into v_filas, v_ultimo, v_hay_mas
+    from estas e
+    left join identidad.nombres_del_equipo((select pg_catalog.array_agg(distinct x.cuenta_id) from estas x)) n
+      on n.cuenta_id = e.cuenta_id;
+  return pg_catalog.jsonb_build_object('filas', v_filas,
+    'cursor', case when v_hay_mas then v_ultimo end);
+end
+$function$
+;
+
 -- El local del aviso de una postulación, su huso horario, la situación del aviso del negocio y el país del aviso público. Se llama con el negocio abierto.
 -- dueño: migrador; la ejecutan: coddvisor_puertas_empleo
 CREATE OR REPLACE FUNCTION empleo.local_de_la_postulacion(p_tenant uuid, p_aviso uuid, OUT establecimiento_id uuid, OUT zona_horaria text, OUT situacion_del_aviso text, OUT pais_codigo text)
@@ -2666,6 +2711,106 @@ AS $function$
     select exists (select 1 from empleo.bloqueo b
                    where b.cuenta_id = p_cuenta and b.negocio_id = p_negocio and b.estado = 'activo')
   $function$
+;
+
+-- Los negocios que consultaron su RUC en Talento, para el panel del equipo (RF-TAL-04): su id, su nombre, cómo figura su RUC según la consulta más reciente (situacionDelRuc) y desde la primera consulta seguida que dijo lo mismo (desde), y si algo suyo espera una revisión (esperaRevision). Primero lo que espera, después el resto; en cada grupo, el negocio más nuevo primero. Hasta 100 por página (50 si no se dice), con un cursor «grupo|id» para la siguiente, o vacío al final; un cursor ajeno, 22023. Nunca el RUC, la razón social ni la dirección. Solo una persona del equipo abierta en Talento cuyo rol ve la cola (CV052). Anota la lectura (puerta negocios) antes de entregar.
+-- dueño: coddvisor_puertas_empleo; la ejecutan: coddvisor_app
+CREATE OR REPLACE FUNCTION empleo.negocios_del_equipo(p_cursor text, p_limite integer)
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+declare
+  v_cuenta uuid := empleo.revisar_equipo();
+  v_limite integer := least(greatest(coalesce(p_limite, 50), 1), 100);
+  v_grupo integer := 0;
+  v_despues uuid;
+  v_ids uuid[] := '{}';
+  v_grupos integer[] := '{}';
+  v_mas uuid[];
+  v_n uuid;
+  v_i integer;
+  v_situacion text;
+  v_desde timestamptz;
+  v_nombre text;
+  v_filas jsonb := '[]'::jsonb;
+  v_cursor text;
+begin
+  if p_cursor is not null then
+    if p_cursor !~ '^[01]\|[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$' then
+      raise exception 'El cursor no es de esta lista' using errcode = '22023';
+    end if;
+    v_grupo := pg_catalog.split_part(p_cursor, '|', 1)::integer;
+    v_despues := pg_catalog.split_part(p_cursor, '|', 2)::uuid;
+  end if;
+  insert into control.lectura_del_equipo (id, cuenta_id, puerta) values (nucleo.uuid_nuevo(), v_cuenta, 'negocios');
+
+  -- Grupo 0: lo que espera al equipo. Son pocos: se leen del índice de la cola.
+  if v_grupo = 0 then
+    select coalesce(pg_catalog.array_agg(x.negocio_id order by x.negocio_id desc), '{}')
+      into v_mas
+      from (select distinct r.negocio_id
+              from control.revision_del_equipo r
+             where r.situacion = 'pendiente' and r.estado = 'activo'
+               and (v_despues is null or r.negocio_id < v_despues)
+               and exists (select 1 from control.verificacion_negocio v where v.negocio_id = r.negocio_id)
+             order by r.negocio_id desc
+             limit v_limite + 1) x;
+    v_ids := v_mas;
+    v_grupos := pg_catalog.array_fill(0, array[pg_catalog.cardinality(v_mas)]);
+  end if;
+
+  -- Grupo 1: los demás negocios que consultaron su RUC, del índice de la
+  -- verificación (negocio_id, consultado_en), cortando en el límite.
+  if pg_catalog.cardinality(v_ids) <= v_limite then
+    select coalesce(pg_catalog.array_agg(x.negocio_id order by x.negocio_id desc), '{}')
+      into v_mas
+      from (select v.negocio_id
+              from control.verificacion_negocio v
+             where (v_grupo = 0 or v_despues is null or v.negocio_id < v_despues)
+               and not exists (select 1 from control.revision_del_equipo r
+                                where r.negocio_id = v.negocio_id and r.situacion = 'pendiente' and r.estado = 'activo')
+             group by v.negocio_id
+             order by v.negocio_id desc
+             limit v_limite + 1 - pg_catalog.cardinality(v_ids)) x;
+    v_grupos := v_grupos || pg_catalog.array_fill(1, array[pg_catalog.cardinality(v_mas)]);
+    v_ids := v_ids || v_mas;
+  end if;
+
+  -- Uno de más dice que hay otra página.
+  if pg_catalog.cardinality(v_ids) > v_limite then
+    v_ids := v_ids[1:v_limite];
+    v_grupos := v_grupos[1:v_limite];
+    v_cursor := v_grupos[v_limite]::text || '|' || v_ids[v_limite]::text;
+  end if;
+
+  for v_i in 1 .. coalesce(pg_catalog.cardinality(v_ids), 0) loop
+    v_n := v_ids[v_i];
+    -- Cómo figura según la última consulta, y desde la primera consulta
+    -- seguida que dijo lo mismo: si dejó de estar habido y volvió, desde la vuelta.
+    select v.situacion into v_situacion
+      from control.verificacion_negocio v
+     where v.negocio_id = v_n
+     order by v.consultado_en desc, v.id desc
+     limit 1;
+    select min(v.consultado_en) into v_desde
+      from control.verificacion_negocio v
+     where v.negocio_id = v_n and v.situacion = v_situacion
+       and v.consultado_en > coalesce((select max(w.consultado_en) from control.verificacion_negocio w
+                                        where w.negocio_id = v_n and w.situacion <> v_situacion),
+                                      '-infinity'::timestamptz);
+    -- El nombre del negocio se lee con ese negocio abierto solo para leerlo.
+    perform nucleo.firmar_contexto(v_n, v_cuenta);
+    select t.nombre into v_nombre from nucleo.tenant t where t.id = v_n;
+    perform nucleo.firmar_contexto(null, v_cuenta);
+    v_filas := v_filas || pg_catalog.jsonb_build_array(pg_catalog.jsonb_build_object(
+      'id', v_n, 'nombre', v_nombre, 'situacionDelRuc', v_situacion, 'desde', v_desde,
+      'esperaRevision', v_grupos[v_i] = 0));
+  end loop;
+  return pg_catalog.jsonb_build_object('filas', v_filas, 'cursor', v_cursor);
+end
+$function$
 ;
 
 -- Olvida a la persona abierta por el portero; si es del equipo de Coddvisor con su rol vigente, CV072 y no toca nada. Vacía su perfil, la copia y el celular de sus postulaciones (que quedan olvidadas), sus eventos, sus entrevistas (olvidadas, sin su cuenta), sus conversaciones enteras (también lo que escribió el negocio, y la huella de su texto que el negocio guardó para repetirlo), las veces que se vio su celular, sus silencios y sus bloqueos (sin su cuenta y eliminados), la cuenta de sus reportes (que quedan en su caso), sus operaciones guardadas y las vistas de los negocios, sin tocar los libros ni las lecturas que los negocios gastaron. Sella como el sistema: su cuenta no queda en actualizado_por de nada. Vacía el navegador de sus sesiones. Anota el resumen de su cuenta en control.olvido y, si nunca fue integrante de un negocio, olvida su identidad y el alta de su correo. Devuelve si la cuenta quedó olvidada (y su sesión cerrada). Pide su op_id; se puede repetir.
@@ -3411,6 +3556,33 @@ begin
 
   perform empleo.anotar_operacion(p_op_id, 'publicar_aviso', p_aviso_id);
   return (select a.situacion from empleo.aviso a where a.tenant_id = v_tenant and a.id = p_aviso_id);
+end
+$function$
+;
+
+-- Las personas con un rol vigente en Talento, para el panel del equipo (RF-TAL-25): su cuenta, su nombre (vacío si se olvidó), su rol, desde cuándo lo tiene y su última vez (su último segundo paso; vacía si nunca lo dio). Las de otro sistema no salen. Solo una persona del equipo abierta en Talento cuyo rol ve la parte «quienes» (CV052). No anota nada: no nombra a nadie de fuera del equipo.
+-- dueño: coddvisor_puertas_empleo; la ejecutan: coddvisor_app
+CREATE OR REPLACE FUNCTION empleo.quienes_ven_el_panel()
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ STABLE SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+declare
+  v_resultado jsonb;
+begin
+  if nucleo.equipo_actual() is null
+     or nucleo.equipo_sistema_actual() is distinct from 'talento'
+     or not identidad.equipo_puede('quienes') then
+    raise exception 'Solo el equipo de Coddvisor, con su segundo paso y el rol que administra en Talento, ve quién ve el panel' using errcode = 'CV052';
+  end if;
+  select coalesce(pg_catalog.jsonb_agg(pg_catalog.jsonb_build_object(
+           'cuentaId', v.cuenta_id, 'nombre', v.nombre, 'rol', v.rol_del_equipo, 'desde', v.vigente_desde,
+           'ultimaVez', v.ultima_vez)
+           order by v.vigente_desde, v.cuenta_id), '[]'::jsonb)
+    into v_resultado
+    from identidad.vigentes_del_equipo('talento') v;
+  return v_resultado;
 end
 $function$
 ;
