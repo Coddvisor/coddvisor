@@ -9,7 +9,7 @@ Cómo se lee, cómo se cambia y qué es cada parte: `LEEME.md`, en esta carpeta.
 
 ## RF-CAJ-01 Medios de cobro y dónde cae el dinero
 
-Ola: 0 y 1
+Ola: 0
 
 **La regla.** Los medios de cobro son datos de cada tienda. El dueño los
 configura en Ajustes, en el panel de reglas (RF-REG-01). Agrega un medio con su
@@ -31,15 +31,21 @@ dónde cae rige para los cobros que empiezan después (RNF-CFG-02): las ventas,
 las cajas y los reportes de antes no cambian. Lo ya cobrado se cuenta y se
 devuelve también por los medios que hoy están apagados.
 
-Los medios como datos son de la ola 0; la pantalla del dueño, el orden al
-cobrar y el vuelto, de la ola 1.
+Todo es de la ola 0, también la pantalla del dueño, el orden al cobrar y el
+vuelto.
 
 (Cambio del 10-dic-2026: antes, la tienda registraba sus medios y dónde caía
 su dinero, el documento no decía con qué medios nacía, y el dueño podía
 agregar medios, pero no apagarlos ni ordenarlos.)
+(Cambio del 11-dic-2026, a pedido de DN: antes, los medios de fábrica eran
+solo un dato del país, no se decía cuándo nacían, y la pantalla del dueño
+era de la ola 1. Hoy son un dato del país y del plan, nacen al abrir el
+negocio y todo es de la ola 0.)
 
-**De fábrica.** Los medios de fábrica son un dato del país. En el Perú, la
-tienda nace con tres, prendidos y en este orden: efectivo, que cae en la caja;
+**De fábrica.** Los medios de fábrica son un dato del país y del plan, y
+nacen al abrir el negocio. Coddvisor agrega o quita medios de fábrica a cada
+plan, también al Básico, el gratuito, sin tocar el programa; lo ya nacido no
+cambia. En el Perú, en el Básico, la tienda nace con tres, prendidos y en este orden: efectivo, que cae en la caja;
 Yape y Plin, que caen en la cuenta del dueño, piden el número de operación y
 quedan por confirmar desde S/ 200 (RF-VEN-06). Eso último es de la ola 6: en
 la ola 1, Yape y Plin quedan cobrados al registrar, sin número de operación.
@@ -79,6 +85,9 @@ El orden está propuesto.
 - Dado que el dueño apaga Plin mientras otra caja, sin conexión, cobra con
   Plin, cuando esa venta sube, entonces queda cobrada con Plin, tal cual.
 - Dado un encargado, entonces ve los medios de cobro, pero no los cambia.
+- Dado que Coddvisor agrega «Transferencia» a los medios de fábrica del plan
+  del RUC, cuando se abre un negocio con ese plan, entonces nace con
+  efectivo, Yape, Plin y Transferencia, y los negocios de antes no cambian.
 
 ## RF-CAJ-02 Abrir la caja con su fondo
 
