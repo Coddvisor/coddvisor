@@ -70,7 +70,7 @@ export const PROHIBIDAS = [
   { patron: /\botra oportunidad\b/iu, palabra: 'Otra oportunidad', reemplazo: '«★ Para la próxima»' },
   { patron: /(?<!\botra )\boportunidad(?:es)?\b(?! de crecer)/iu, palabra: 'oportunidad', reemplazo: 'solo «oportunidad de crecer», con un ascenso comprobado con la planilla' },
   { patron: /\bpostul[ae]\w*\s+gratis\b/iu, palabra: 'Postular gratis', reemplazo: '«Postular no le cuesta nada»' },
-  { patron: /(?<!\p{L})únase\b/iu, palabra: 'Únase', reemplazo: 'solo en el cartel impreso; en la tarjeta, «Sea parte de {negocio}»', salvo: /postule con su celular y únase al equipo/giu },
+  { patron: /(?<!\p{L})únase\b/iu, palabra: 'Únase', reemplazo: 'solo en el cartel impreso; la tarjeta no nombra al negocio (RF-TAL-07)', salvo: /postule con su celular y únase al equipo/giu },
   { patron: /\besfuércese\b/iu, palabra: 'Esfuércese', reemplazo: 'el paso concreto que puede tocar' },
   { patron: /\bno pasó la prueba\b/iu, palabra: 'No pasó la prueba', reemplazo: 'el hecho, un motivo de la lista cerrada y un paso' },
   { patron: /\bno pide estudios\b/iu, palabra: 'No pide estudios', reemplazo: '«Cualquier nivel de estudios»' },
