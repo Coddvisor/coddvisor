@@ -48,7 +48,7 @@ end
 $function$
 ;
 
--- Abre el negocio en la transacción si la cuenta tiene en este momento una membresía activa en él y, con la llave de un sistema que pide acceso, si el negocio tiene hoy ese sistema. Si no, no abre nada y devuelve falso: el pedido responde 404.
+-- Abre el negocio en la transacción si la cuenta tiene en este momento una membresía activa en él y, con la llave de un sistema que pide acceso, si el negocio tiene hoy ese sistema. Firma el sistema de la llave. Si no, no abre nada y devuelve falso: el pedido responde 404.
 -- dueño: coddvisor_puertas_nucleo; la ejecutan: coddvisor_app
 CREATE OR REPLACE FUNCTION portero.abrir_negocio(p_llave text, p_cuenta uuid, p_tenant uuid)
  RETURNS boolean
@@ -59,6 +59,7 @@ AS $function$
 declare
   v_sistema text := portero.sistema_de_la_llave(p_llave);
 begin
+  perform nucleo.firmar_sistema(v_sistema);
   if p_tenant is null or not exists (select 1 from control.cuenta c
                  where c.id = p_cuenta and c.estado = 'activo' and c.situacion = 'activa')
      or not identidad.negocio_con_el_sistema(p_tenant, v_sistema) then
@@ -80,7 +81,7 @@ end
 $function$
 ;
 
--- Abre la cuenta en la transacción, sin abrir ningún negocio: para lo propio de una persona. Falso si la cuenta no está activa.
+-- Abre la cuenta en la transacción, sin abrir ningún negocio: para lo propio de una persona. Firma el sistema de la llave: con la de un sistema que pide acceso, ninguna puerta abre después un negocio que no lo tiene. Falso si la cuenta no está activa.
 -- dueño: coddvisor_puertas_nucleo; la ejecutan: coddvisor_app
 CREATE OR REPLACE FUNCTION portero.abrir_persona(p_llave text, p_cuenta uuid)
  RETURNS boolean
@@ -89,7 +90,7 @@ CREATE OR REPLACE FUNCTION portero.abrir_persona(p_llave text, p_cuenta uuid)
  SET search_path TO ''
 AS $function$
 begin
-  perform portero.revisar_llave(p_llave);
+  perform nucleo.firmar_sistema(portero.sistema_de_la_llave(p_llave));
   if not exists (select 1 from control.cuenta c
                  where c.id = p_cuenta and c.estado = 'activo' and c.situacion = 'activa') then
     perform nucleo.firmar_contexto(null, null);

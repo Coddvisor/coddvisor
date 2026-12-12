@@ -795,7 +795,7 @@ create table control.sesion (
   creado_por uuid,  -- Quién la creó, si actuó una cuenta abierta por el portero. Vacío cuando escribe Better Auth. Lo pone la base.
   actualizado_por uuid,  -- Quién la cambió por última vez, si actuó una cuenta abierta por el portero. Lo pone la base.
   version integer not null default 1,  -- Sube en cada cambio. La pone la base.
-  sistema_codigo text not null default 'talento'::text,  -- El sistema de la sesión: talento (la de antes de esta columna y la que no lo dice) o sistema. Cada aplicación ve solo las suyas, y ninguna cambia de sistema (CV143). Una del sistema nace solo para quien trabaja en un negocio que lo tiene (CV142).
+  sistema_codigo text not null default 'talento'::text,  -- El sistema de la sesión: talento (la de antes de esta columna y la que no lo dice) o sistema. Cada aplicación ve solo las suyas, y ninguna cambia de sistema ni de cuenta (CV143). Una del sistema nace solo para quien trabaja en un negocio que lo tiene (CV142).
   ultimo_uso_en timestamp with time zone  -- Cuándo la persona la usó por última vez, según lo que hizo y no lo que la pantalla actualizó sola. En una del sistema, nace con la sesión y lo cambian solo las puertas de identidad; Better Auth no puede. Vacío en Talento.
 );
 -- regla sesion_actualizado_por_fkey: FOREIGN KEY (actualizado_por) REFERENCES control.cuenta(id) ON DELETE RESTRICT
@@ -813,7 +813,7 @@ CREATE UNIQUE INDEX sesion_pkey ON control.sesion USING btree (id);
 CREATE UNIQUE INDEX sesion_token_resumido_key ON control.sesion USING btree (token_resumido);
 CREATE INDEX sesion_vigente ON control.sesion USING btree (cuenta_id, vence_en) WHERE (estado <> 'eliminado'::text);
 CREATE TRIGGER sello BEFORE INSERT OR UPDATE ON control.sesion FOR EACH ROW EXECUTE FUNCTION nucleo.sellar_fila_de_control();
-CREATE TRIGGER sesion_del_sistema BEFORE INSERT OR UPDATE OF sistema_codigo ON control.sesion FOR EACH ROW EXECUTE FUNCTION identidad.revisar_sesion_del_sistema();
+CREATE TRIGGER sesion_del_sistema BEFORE INSERT OR UPDATE ON control.sesion FOR EACH ROW EXECUTE FUNCTION identidad.revisar_sesion_del_sistema();
 CREATE TRIGGER sin_borrar BEFORE DELETE ON control.sesion FOR EACH ROW EXECUTE FUNCTION nucleo.rechazar_borrado();
 CREATE TRIGGER sin_vaciar BEFORE TRUNCATE ON control.sesion FOR EACH STATEMENT EXECUTE FUNCTION nucleo.rechazar_borrado();
 -- permisos de coddvisor_autenticacion: INSERT, SELECT

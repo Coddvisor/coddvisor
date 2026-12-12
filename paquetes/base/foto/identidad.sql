@@ -1431,14 +1431,16 @@ CREATE OR REPLACE FUNCTION identidad.negocio_con_el_sistema(p_negocio uuid, p_si
 AS $function$
     -- Un sistema que no pide acceso lo tiene todo negocio; uno que no está en
     -- el catálogo, o está inactivo, ninguno.
-    select case
-      when not coalesce((select s.requiere_acceso from control.sistema_del_equipo s
-                          where s.codigo = p_sistema and s.estado = 'activo'), true) then true
-      else exists (select 1 from control.sistema_del_negocio n
-                    where n.negocio_id = p_negocio and n.sistema_codigo = p_sistema and n.estado = 'activo'
-                      and n.vigente_desde <= pg_catalog.now()
-                      and (n.vigente_hasta is null or pg_catalog.now() < n.vigente_hasta))
-    end
+    select coalesce((
+      select case
+        when not s.requiere_acceso then true
+        else exists (select 1 from control.sistema_del_negocio n
+                      where n.negocio_id = p_negocio and n.sistema_codigo = s.codigo and n.estado = 'activo'
+                        and n.vigente_desde <= pg_catalog.now()
+                        and (n.vigente_hasta is null or pg_catalog.now() < n.vigente_hasta))
+      end
+      from control.sistema_del_equipo s
+     where s.codigo = p_sistema and s.estado = 'activo'), false)
   $function$
 ;
 
@@ -1988,7 +1990,7 @@ end
 $function$
 ;
 
--- Frena (CV142) una sesión de un sistema que pide acceso, para quien no trabaja en un negocio que lo tiene, y (CV143) una que cambia de sistema. A la del sistema le pone su primer uso al nacer. Una de Talento nace como siempre, también para quien no tiene negocio.
+-- Frena (CV142) una sesión de un sistema que pide acceso, para quien no trabaja en un negocio que lo tiene; y (CV143) una que cambia de sistema o de cuenta, y una del sistema que vuelve a abrirse o se alarga sin un uso nuevo. A la del sistema le pone su primer uso al nacer; la de Talento nace sin último uso, como siempre y también para quien no tiene negocio.
 -- dueño: coddvisor_puertas_identidad; la ejecutan: solo su dueño
 CREATE OR REPLACE FUNCTION identidad.revisar_sesion_del_sistema()
  RETURNS trigger
@@ -1996,18 +1998,31 @@ CREATE OR REPLACE FUNCTION identidad.revisar_sesion_del_sistema()
  SECURITY DEFINER
  SET search_path TO ''
 AS $function$
+declare
+  -- Un sistema que no pide acceso (Talento) abre sesión a toda cuenta, también
+  -- a quien no trabaja en ningún negocio, como siempre. Uno que no está en el
+  -- catálogo o está inactivo lo pide: falla cerrado.
+  v_pide boolean := coalesce((select s.requiere_acceso from control.sistema_del_equipo s
+                               where s.codigo = new.sistema_codigo and s.estado = 'activo'), true);
 begin
   if tg_op = 'UPDATE' then
-    if new.sistema_codigo is distinct from old.sistema_codigo then
-      raise exception 'Una sesión no cambia de sistema' using errcode = 'CV143';
+    if new.sistema_codigo is distinct from old.sistema_codigo or new.cuenta_id is distinct from old.cuenta_id then
+      raise exception 'Una sesión no cambia de sistema ni de cuenta' using errcode = 'CV143';
+    end if;
+    if v_pide then
+      -- Cerrada, no vuelve a abrirse; y no se alarga sin un uso nuevo, que solo
+      -- anotan las puertas de identidad.
+      if old.estado <> 'activo' and new.estado = 'activo' then
+        raise exception 'Una sesión cerrada no vuelve a abrirse' using errcode = 'CV143';
+      end if;
+      if new.vence_en > old.vence_en and new.ultimo_uso_en is not distinct from old.ultimo_uso_en then
+        raise exception 'Una sesión del sistema no se alarga sin un uso nuevo' using errcode = 'CV143';
+      end if;
     end if;
     return new;
   end if;
-  -- Un sistema que no pide acceso (Talento) abre sesión a toda cuenta, también
-  -- a quien no trabaja en ningún negocio, como siempre. Uno que no está en el
-  -- catálogo lo pide: falla cerrado.
-  if not coalesce((select s.requiere_acceso from control.sistema_del_equipo s
-                    where s.codigo = new.sistema_codigo and s.estado = 'activo'), true) then
+  if not v_pide then
+    new.ultimo_uso_en := null;
     return new;
   end if;
   if not identidad.trabaja_con_el_sistema(new.cuenta_id, new.sistema_codigo) then
@@ -2245,7 +2260,7 @@ CREATE OR REPLACE FUNCTION identidad.token_de_invitacion(p_tenant uuid, p_op_id 
 AS $function$ select nucleo.firma_del_contexto('identidad.invitacion|' || p_tenant::text || '|' || p_op_id::text) $function$
 ;
 
--- Si la cuenta, activa, tiene hoy una membresía activa en algún negocio que tiene ese sistema. Para un sistema que no pide acceso basta con una membresía activa.
+-- Si la cuenta, activa, tiene hoy una membresía activa en algún negocio que tiene ese sistema. Para un sistema que no pide acceso basta con una membresía activa. No mira si el negocio está activo: lo mira el portero al abrirlo.
 -- dueño: coddvisor_puertas_identidad; la ejecutan: solo su dueño
 CREATE OR REPLACE FUNCTION identidad.trabaja_con_el_sistema(p_cuenta uuid, p_sistema text)
  RETURNS boolean
@@ -2254,7 +2269,9 @@ CREATE OR REPLACE FUNCTION identidad.trabaja_con_el_sistema(p_cuenta uuid, p_sis
  SET search_path TO ''
 AS $function$
     -- Lee el índice de membresías del plano de control: así no abre cada
-    -- negocio de la persona.
+    -- negocio de la persona. Por eso no mira si el negocio está activo (la
+    -- seguridad por fila de nucleo.tenant lo esconde sin abrirlo): eso lo mira
+    -- el portero, que no abre un negocio inactivo.
     select exists (select 1 from control.cuenta c
                     where c.id = p_cuenta and c.estado = 'activo' and c.situacion = 'activa')
        and exists (select 1 from control.membresia_de_cuenta m
