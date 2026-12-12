@@ -38,7 +38,8 @@
     "./herramientas/valores-fijos/vf-04.grit",
     "./herramientas/valores-fijos/vf-05.grit",
     "./herramientas/valores-fijos/vf-06-css.grit",
-    "./herramientas/valores-fijos/vf-06.grit"
+    "./herramientas/valores-fijos/vf-06.grit",
+    "./herramientas/valores-fijos/vf-07.grit"
   ],
   "css": {
     "parser": {
