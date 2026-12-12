@@ -117,6 +117,86 @@ describe('archivos de migración', () => {
     assert.match(detalles(revisarArchivos([otra], sellar(otra))), /solo agregan/);
   });
 
+  // Olvidar a las personas (la ley pide suprimir sus datos personales) no es
+  // contraer el esquema: la migración que lo declara puede vaciar una columna,
+  // apagar un momento el candado de un libro y borrar huellas vencidas o las
+  // cuentas del proveedor, y nada más (BD-15, cambio del 11-dic-2026).
+  const OLVIDO = '-- olvidar: las cuentas de la entrada vieja no pasan al sistema nuevo\n';
+
+  test('acepta lo que hace una migración de olvido', () => {
+    const m = migracion('20270102030405_olvidar.sql', `${OLVIDO}
+alter table control.cuenta alter column correo drop not null;
+alter table configuracion.detalle_del_rubro alter texto drop not null;
+alter table configuracion.detalle_del_rubro disable trigger inmutable;
+update configuracion.detalle_del_rubro set texto = null;
+alter table configuracion.detalle_del_rubro enable trigger inmutable;
+delete from control.cupo_usado c where c.ventana_empieza_en < now();
+delete from only control.alta_permitida where vence_en <= now();
+do $$
+begin
+  if to_regclass('auth.users') is not null then
+    delete from auth.audit_log_entries;
+    delete from auth.users;
+  end if;
+end
+$$;`);
+    assert.deepEqual(revisarArchivos([m], sellar(m)), []);
+  });
+
+  for (const [caso, sql] of [
+    ['borra filas de una tabla que no es de huellas', "delete from control.cuenta where correo is null;"],
+    ['borra filas de un libro', 'delete from configuracion.detalle_del_rubro;'],
+    ['borra todas las huellas, también las que corren', 'delete from control.cupo_usado;'],
+    ['borra de una tabla del proveedor que no es de cuentas', 'delete from auth.schema_migrations;'],
+    ['esconde un borrado detrás de uno permitido', 'delete from control.cupo_usado where ventana_empieza_en < now();delete from control.cuenta;'],
+    ['esconde un borrado dentro de uno permitido', 'delete from control.cupo_usado where clave_huella in (select 1 from (delete from control.cuenta returning 1) x);'],
+    ['quita el not null de una columna que no es de las que se vacían', 'alter table nucleo.empresa alter column moneda_funcional_codigo drop not null;'],
+    ['apaga el candado del registro de clases', "alter table nucleo.tabla_registrada disable trigger inmutable;\nupdate nucleo.tabla_registrada set clase = 'negocio' where tabla = 'membresia';\nalter table nucleo.tabla_registrada enable trigger inmutable;"],
+    ['apaga el candado del registro de migraciones', "alter table control.migracion_aplicada disable trigger inmutable;\nalter table control.migracion_aplicada enable trigger inmutable;"],
+    ['apaga el candado de un libro que no se vacía', "alter table configuracion.rubro_elegido disable trigger inmutable;\nupdate configuracion.rubro_elegido set rubro_codigo = 'bodega';\nalter table configuracion.rubro_elegido enable trigger inmutable;"],
+    ['borra una tabla', 'drop table control.cupo_usado;'],
+    ['quita una columna', 'alter table control.cuenta drop column correo;'],
+    ['quita una regla', 'alter table control.cuenta drop constraint cuenta_correo_check;'],
+    ['vacía una tabla', 'truncate control.cupo_usado;'],
+    ['apaga la seguridad por fila', 'alter table nucleo.tenant disable row level security;'],
+    ['apaga otro disparador', 'alter table control.cuenta disable trigger revisar_cambio;\nalter table control.cuenta enable trigger revisar_cambio;'],
+    ['apaga todos los disparadores', 'alter table configuracion.detalle_del_rubro disable trigger all;\nalter table configuracion.detalle_del_rubro enable trigger all;'],
+    ['apaga los disparadores de la sesión', 'set session_replication_role = replica;'],
+  ]) {
+    test(`rechaza una migración de olvido que ${caso}`, () => {
+      const m = migracion('20270102030405_olvidar.sql', `${OLVIDO}${sql}`);
+      assert.match(detalles(revisarArchivos([m], sellar(m))), /migración de olvido solo agrega/);
+    });
+  }
+
+  test('la marca de olvido va al empezar el archivo', () => {
+    const m = migracion('20270102030405_olvidar.sql', 'delete from control.cupo_usado where ventana_empieza_en < now();\n-- olvidar: al final no vale\n');
+    assert.match(detalles(revisarArchivos([m], sellar(m))), /solo agregan/);
+  });
+
+  test('rechaza una migración de olvido que apaga el candado de un libro y no lo vuelve a encender', () => {
+    const sinEncender = migracion('20270102030405_olvidar.sql',
+      `${OLVIDO}alter table configuracion.detalle_del_rubro disable trigger inmutable;\nupdate configuracion.detalle_del_rubro set texto = null;`);
+    assert.match(detalles(revisarArchivos([sinEncender], sellar(sinEncender))), /vuelve a encender/);
+    const otroLibro = migracion('20270102030405_olvidar.sql',
+      `${OLVIDO}alter table configuracion.detalle_del_rubro disable trigger inmutable;\nalter table configuracion.rubro_elegido enable trigger inmutable;`);
+    assert.match(detalles(revisarArchivos([otroLibro], sellar(otroLibro))), /vuelve a encender/);
+    const alReves = migracion('20270102030405_olvidar.sql',
+      `${OLVIDO}alter table configuracion.detalle_del_rubro enable trigger inmutable;\nalter table configuracion.detalle_del_rubro disable trigger inmutable;`);
+    assert.match(detalles(revisarArchivos([alReves], sellar(alReves))), /vuelve a encender/);
+  });
+
+  test('sin la marca, lo que hace una migración de olvido se rechaza', () => {
+    for (const sql of [
+      'alter table control.cuenta alter column correo drop not null;',
+      'delete from control.cupo_usado where ventana_empieza_en < now();',
+      'alter table configuracion.detalle_del_rubro disable trigger inmutable;\nalter table configuracion.detalle_del_rubro enable trigger inmutable;',
+    ]) {
+      const m = migracion('20270102030405_cambio.sql', sql);
+      assert.match(detalles(revisarArchivos([m], sellar(m))), /solo agregan/, sql);
+    }
+  });
+
   test('no confunde un comentario ni un disparador con una sentencia que borra', () => {
     const m = migracion('20270102030405_disparador.sql',
       '-- aquí no hay ningún drop table\ncreate trigger t before update or delete on nucleo.algo for each row execute function nucleo.f();\ncreate trigger v before truncate on nucleo.algo for each statement execute function nucleo.f();');

@@ -24,9 +24,12 @@ una y qué la hace cumplir. Talento suma la suya, al inicio de
    Sale de: 01, principio 4; 02, «Aislamiento».
    La hace cumplir: las reglas BD de `npm run verificar`; el revisor de privacidad.
 5. **Nada se borra y los libros solo se anexan.** Eliminar es cambiar el
-   estado; un error se corrige con el movimiento inverso.
-   Sale de: 01, principio 5; 02, BD-18.
-   La hace cumplir: BD-18 en `npm run verificar`.
+   estado; un error se corrige con el movimiento inverso. Olvidar a una
+   persona es vaciar sus datos y dejar la fila eliminada (en un libro, solo
+   vaciarlos); solo las huellas vencidas y las cuentas del proveedor se borran.
+   Sale de: 01, principio 5; 02, BD-10 y BD-18.
+   La hace cumplir: BD-10 y BD-18 en `npm run verificar`, y BD-15 para lo que
+   puede hacer una migración de olvido.
 6. **Una operación ocurre entera y se puede repetir sin daño.** Va en una
    transacción, y aplicarla dos veces da lo mismo que una.
    Sale de: 01, principios 6 y 7.

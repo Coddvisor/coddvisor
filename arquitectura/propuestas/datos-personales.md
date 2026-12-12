@@ -44,10 +44,13 @@ que esta tabla es una foto del día y la fuente es la base.
 | `control.cuenta.nombre` | El nombre con que se presenta | personal | Usuario de Coddvisor |
 | `identidad.entrada.direccion_internet` | La dirección de internet desde la que entró por el panel | personal | Usuario de Coddvisor |
 | `control.alta_permitida.correo_huella` | La huella del correo de quien pidió abrir un negocio, no el correo | personal | Quien pide abrir un negocio |
-| `control.cupo_usado.clave_huella` | La huella SHA-256 sin sal de la dirección de internet (una IPv6, por su bloque), del correo o de la sesión que se cuenta en los cupos de intentos y de permisos de alta. Es un dato seudónimo, no anónimo: la huella de una dirección IPv4 se revierte en segundos, probando todas. Solo importa mientras dura su ventana (cinco minutos o un día), pero se guarda hasta que exista el trabajo que archiva las vencidas | personal | Quien intenta entrar o abrir un negocio |
+| `control.cupo_usado.clave_huella` | La huella SHA-256 sin sal de la dirección de internet (una IPv6, por su bloque), del correo o de la sesión que se cuenta en los cupos de intentos y de permisos de alta. Es un dato seudónimo, no anónimo: la huella de una dirección IPv4 se revierte en segundos, probando todas. Solo importa mientras dura su ventana (cinco minutos o un día), y la fila vencida se borra entera (BD-18): las que hay al olvidar las cuentas de la entrada vieja las borra esa migración | personal | Quien intenta entrar o abrir un negocio |
 | `nucleo.tenant.nombre`, `control.negocio.nombre`, `nucleo.empresa.nombre` | El nombre del negocio, que puede ser el de su dueña | personal | Cliente de Coddvisor |
 | `nucleo.empresa.identificador_tributario` | El RUC. El de una persona natural lleva dentro su DNI | personal | Cliente de Coddvisor |
 | `nucleo.establecimiento.localidad` | El distrito del local, que puede ser donde vive su dueña | personal | Cliente de Coddvisor |
+| `nucleo.establecimiento.nombre` | El nombre del local, que suele ser el del negocio y puede ser el de su dueña. Marcado desde el 11-dic-2026 | personal | Cliente de Coddvisor |
+| `nucleo.empresa.regimen_codigo` | El régimen tributario que eligió. El de una persona natural deja ver en qué rango están sus ingresos. Marcado desde el 11-dic-2026 | personal | Cliente de Coddvisor |
+| `control.cuenta.proveedor_cuenta_id` | El identificador que le da Supabase Auth a la cuenta: lleva a su correo ahí. Marcado desde el 11-dic-2026 | personal | Usuario de Coddvisor |
 | `configuracion.detalle_del_rubro.texto` | Lo que la persona escribió en «¿A qué se dedica?» al elegir «Otro», tal cual (de 2 a 60 caracteres). Se marca porque puede escribir datos suyos, como su nombre. Se guarda sin resúmenes de la base (BD-17). Desde el 28-nov-2026 | personal | Cliente de Coddvisor |
 | `portero.llave.secreto` | La llave con que firma el servicio. No es de una persona: se marca `[sensible]` para que nunca salga | sensible | Coddvisor |
 
