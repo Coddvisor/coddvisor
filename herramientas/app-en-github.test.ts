@@ -100,6 +100,36 @@ describe("RNF-PRO-08: el trabajo «App en Android», segunda parte", () => {
   });
 });
 
+describe("RNF-PRO-08: la verificación espera al trabajo de Android", () => {
+  const verificar = trabajo(cimientos, "verificar");
+  const pasos = verificar.split(/\n {6}- /);
+
+  it("RNF-PRO-08: lo espera, y corre aunque haya fallado, para fallar ella", () => {
+    assert.match(verificar, /^ {4}needs: app-en-android$/m);
+    assert.match(verificar, /^ {4}if: \$\{\{ !cancelled\(\) \}\}$/m);
+  });
+
+  it("RNF-PRO-08: falla si el trabajo de Android no terminó bien, antes que todo", () => {
+    const primero = pasos[1] ?? "";
+    assert.match(primero, /needs\.app-en-android\.result/);
+    assert.match(primero, /!= success/);
+    assert.match(primero, /exit 1/);
+  });
+
+  it("RNF-PRO-08: baja los resultados de los flujos antes del informe y los nombra", () => {
+    const bajar = pasos.findIndex((p) => p.includes("--name resultados-de-flujos"));
+    const informe = pasos.findIndex((p) => /run: pnpm verificar$/m.test(p));
+    assert.isAbove(bajar, 0);
+    assert.isAbove(informe, bajar);
+    assert.match(pasos[bajar] ?? "", /RESULTADOS_DE_FLUJOS=/);
+    assert.match(pasos[bajar] ?? "", /\$GITHUB_RUN_ID/);
+  });
+
+  it("RNF-PRO-08: el informe usa la pausa que vio el trabajo de Android", () => {
+    assert.match(verificar, /PAUSA_DE_FLUJOS: \$\{\{ needs\.app-en-android\.outputs\.pausa \}\}/);
+  });
+});
+
 describe("RNF-PRO-08: correr-flujos.mjs", () => {
   it("RNF-PRO-08: sin app, dice que no hay app que probar y no corre", () => {
     const carpeta = mkdtempSync(join(tmpdir(), "correr-flujos-"));

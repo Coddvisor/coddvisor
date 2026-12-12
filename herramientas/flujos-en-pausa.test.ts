@@ -4,7 +4,7 @@
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { assert, describe, it } from "vitest";
-import { leerPausaDeFlujos, RUTA_DE_LA_PAUSA } from "./flujos-en-pausa.ts";
+import { leerPausaDeFlujos, leerPausaVista, RUTA_DE_LA_PAUSA } from "./flujos-en-pausa.ts";
 
 const raiz = fileURLToPath(new URL("../", import.meta.url));
 const conPausa = (pausa: unknown) => JSON.stringify({ comentario: "algo", pausa });
@@ -36,5 +36,15 @@ describe("RNF-PRO-08: flujos-en-pausa", () => {
     }
     assert.throws(() => leerPausaDeFlujos("{}"), /flujos-en-pausa\.json/);
     assert.throws(() => leerPausaDeFlujos("no es JSON"), /flujos-en-pausa\.json/);
+  });
+
+  it("RNF-PRO-08: la pausa que vio el trabajo de Android se lee igual", () => {
+    assert.isNull(leerPausaVista("null"));
+    assert.deepStrictEqual(leerPausaVista('{"desde":"2026-12-12","motivo":"algo"}'), {
+      desde: "2026-12-12",
+      motivo: "algo",
+    });
+    assert.throws(() => leerPausaVista('{"desde":"2026-02-31","motivo":"algo"}'), /fecha/);
+    assert.throws(() => leerPausaVista(""), /flujos-en-pausa\.json/);
   });
 });

@@ -49,3 +49,18 @@ export function leerPausaDeFlujos(texto: string): PausaDeFlujos | null {
   }
   return { desde, motivo };
 }
+
+/**
+ * La pausa que vio el trabajo «App en Android», como la entrega en su salida
+ * «pausa» (correr-flujos.mjs): «null» o la pausa en JSON. La verificación de la
+ * misma corrida usa esta, no la de main de ese momento, que pudo cambiar.
+ */
+export function leerPausaVista(texto: string): PausaDeFlujos | null {
+  let pausa: unknown;
+  try {
+    pausa = JSON.parse(texto);
+  } catch {
+    throw falta("la pausa que vio el trabajo «App en Android» no es JSON.");
+  }
+  return leerPausaDeFlujos(JSON.stringify({ pausa }));
+}

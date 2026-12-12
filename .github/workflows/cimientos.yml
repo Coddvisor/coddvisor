@@ -44,12 +44,25 @@ jobs:
     name: Herramientas, formato, tipos y pruebas
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    # Espera al trabajo «App en Android» y corre aunque haya fallado, para
+    # fallar ella: un trabajo saltado cuenta como aprobado, y esta revisión es
+    # la obligatoria. Usa la pausa que vio ese trabajo, no la de main de ahora.
+    needs: app-en-android
+    if: ${{ !cancelled() }}
     # Dónde guarda Turbo su memoria, dicho a la vista: los pasos que la leen y
     # la guardan usan esta carpeta. (En una copia de trabajo de git, Turbo usa
     # la de la copia principal; aquí no hay otra.)
     env:
       TURBO_CACHE_DIR: .turbo/cache
+      PAUSA_DE_FLUJOS: ${{ needs.app-en-android.outputs.pausa }}
     steps:
+      - env:
+          RESULTADO: ${{ needs.app-en-android.result }}
+        run: |
+          if [ "$RESULTADO" != success ]; then
+            echo "El trabajo «App en Android» terminó «$RESULTADO»: la verificación no pasa."
+            exit 1
+          fi
       # Las acciones van fijadas a una versión exacta por su huella.
       # Con toda la historia, para que la prueba del candado de las migraciones
       # (paquetes/base, RNF-PRO-05) compare con el de origin/main: una migración
@@ -88,6 +101,17 @@ jobs:
       # comprueba todo al unir. Solo hacia main: una solicitud apilada sobre otra
       # rama trae también el código de esa rama. Este paso nunca frena: si algo no
       # termina bien o tarda de más, los pasos que siguen revisan todo.
+      # Los resultados de los flujos de la app, que dejó el trabajo «App en
+      # Android» de esta misma corrida, si corrieron o si usó los de main. El
+      # informe por ola los espera solo con RESULTADOS_DE_FLUJOS
+      # (arquitectura/requerimientos/LEEME.md). Fuera de los .resultados/, que
+      # «pnpm verificar» vacía al empezar.
+      - if: needs.app-en-android.outputs.estado == 'corren' || needs.app-en-android.outputs.estado == 'de-main'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh run download "$GITHUB_RUN_ID" --repo "$GITHUB_REPOSITORY" --name resultados-de-flujos --dir .turbo/flujos
+          echo "RESULTADOS_DE_FLUJOS=.turbo/flujos" >> "$GITHUB_ENV"
       - id: documentos
         if: github.event_name == 'pull_request' && github.base_ref == 'main'
         timeout-minutes: 3

@@ -52,7 +52,9 @@ if (process.argv.includes("--antes")) {
   process.exit(0);
 }
 
-const { leerPausaDeFlujos, RUTA_DE_LA_PAUSA } = await import("./flujos-en-pausa.ts");
+const { leerPausaDeFlujos, leerPausaVista, RUTA_DE_LA_PAUSA } = await import(
+  "./flujos-en-pausa.ts"
+);
 const {
   CARPETAS,
   comoVanLosFlujos,
@@ -95,6 +97,17 @@ const requerimientos = [
 // Sin origin/main, o sin el archivo en main, no hay pausa: si el trabajo de
 // Android sí la vio, faltan sus resultados y el informe frena.
 function pausaDeMain() {
+  // En GitHub, la verificación usa la pausa que vio el trabajo «App en Android»
+  // de la misma corrida (PAUSA_DE_FLUJOS): main pudo cambiarla entretanto.
+  const vista = process.env.PAUSA_DE_FLUJOS || undefined;
+  if (vista !== undefined && process.env.GITHUB_ACTIONS === "true") {
+    try {
+      return leerPausaVista(vista);
+    } catch (error) {
+      console.error(`\n✗ ${error instanceof Error ? error.message : String(error)}\n`);
+      process.exit(1);
+    }
+  }
   let texto;
   try {
     texto = execFileSync("git", ["show", `origin/main:${RUTA_DE_LA_PAUSA}`], {

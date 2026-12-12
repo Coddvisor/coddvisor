@@ -176,7 +176,9 @@ cada carpeta los cuatro que escriben resultados: Vitest
   código, un administrador del repositorio pone la pausa en
   `herramientas/flujos-en-pausa.json`, con su fecha y su motivo, por una
   solicitud. Se lee de `main`, como el candado: una solicitud no se pausa a sí
-  misma. Con la pausa, los flujos no corren ni se esperan, el informe dice
+  misma. En GitHub, la verificación usa la pausa que vio el trabajo
+  «App en Android» de la misma corrida (`PAUSA_DE_FLUJOS`), no la de `main` de
+  ese momento, que pudo cambiar entretanto. Con la pausa, los flujos no corren ni se esperan, el informe dice
   desde cuándo y por qué, y los requerimientos que solo prueban los flujos no
   cuentan. (Cambio del 12-dic-2026, «La app arranca».)
 
