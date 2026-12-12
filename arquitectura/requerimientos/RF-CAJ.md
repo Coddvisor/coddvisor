@@ -94,14 +94,16 @@ El orden está propuesto.
 Ola: 1
 
 **La regla.** En un negocio que lleva la caja (RF-CAJ-07), cada caja se abre con su
-fondo y con un responsable. Nunca hay dos turnos abiertos en la misma caja. El
-fondo trae propuesto lo que se dejó al cerrar la última vez (RF-CAJ-04). La
+fondo y con un responsable. Nunca hay dos turnos abiertos en la misma caja. Un
+negocio que no usa caja vende sin abrirla, y sabe cuánta plata le quedó con el
+resumen del día (RF-REP-07). (Cambio del 10-dic-2026, decisión de la
+fundadora: antes, toda tienda abría su caja.)
+
+El fondo trae propuesto lo que se dejó al cerrar la última vez (RF-CAJ-04). La
 primera vez está vacío, y también la primera después de volver a prender la
-caja (RF-CAJ-07): mientras estuvo apagada nadie llevó la cuenta. Si se abre con otro monto y la diferencia pasa de la
-tolerancia de RF-CAJ-04, quien abre dice qué pasó antes de abrir, y el sistema
-avisa al dueño. Un negocio que no usa caja vende sin abrirla, y sabe cuánta
-plata le quedó con el resumen del día (RF-REP-07). (Cambio del 10-dic-2026,
-decisión de la fundadora: antes, toda tienda abría su caja.) (Cambio del
+caja (RF-CAJ-07): mientras estuvo apagada nadie llevó la cuenta. Si se abre
+con otro monto y la diferencia pasa de la tolerancia de RF-CAJ-04, quien abre
+dice qué pasó antes de abrir, y el sistema avisa al dueño. (Cambio del
 12-dic-2026, a pedido de DN, y lo confirma el administrador que une la
 solicitud del plan de la caja: antes, el fondo se escribía cada vez y nadie lo
 comparaba con lo que se dejó.)
@@ -130,11 +132,13 @@ Ola: 1
 **La regla.** Toda entrada o salida de efectivo de una caja abierta que no sea
 una venta lleva su motivo. Un gasto o una compra pagados con el efectivo de la
 caja son de estas salidas, y su motivo es su categoría (RF-CAJ-08 y
-RF-CAJ-10). Una salida mayor que lo que debe haber en la caja no se guarda: el
-sistema lo dice y dice qué hacer. Una entrada o una salida anotada por error se
-anula mientras la caja sigue abierta, con su motivo, y los dos registros
-quedan. (Cambio del 10-dic-2026, decisión de la fundadora: antes, no se decía que un gasto
-fuera una salida de la caja.) (Cambio del 12-dic-2026, a pedido de DN, y lo
+RF-CAJ-10). (Cambio del 10-dic-2026, decisión de la fundadora: antes, no se
+decía que un gasto fuera una salida de la caja.)
+
+Una salida mayor que lo que debe haber en la caja no se guarda: el sistema lo
+dice y dice qué hacer. Una entrada o una salida anotada por error se anula
+mientras la caja sigue abierta, con su motivo, y los dos registros quedan.
+(Cambio del 12-dic-2026, a pedido de DN, y lo
 confirma el administrador que une la solicitud del plan de la caja: antes, no
 se decía qué pasa si se saca más de lo que hay, cómo se corrige un error ni de
 dónde salen los motivos.)
@@ -165,14 +169,14 @@ Ola: 1
 
 **La regla.** En un negocio que lleva la caja (RF-CAJ-07), la caja se cierra
 mostrando lo esperado, y la diferencia queda registrada. Un turno cerrado no
-se reabre: una corrección cae en el turno siguiente. Quien cuenta ve lo
-esperado: así sabe si le falta anotar algo. El dueño puede ocultárselo a quien
-vende, y entonces el sistema solo le dice si cuadra y guarda cada conteo. Al
-cerrar se dice cuánto efectivo se deja para la próxima vez, y el resto queda
-anotado como guardado. Después de registrar lo contado, quien puede ver la
-ganancia ve la del día (RF-REP-06). (Cambio del 10-dic-2026, decisión de la
-fundadora: antes, toda tienda cerraba su caja.)
-(Cambio del 12-dic-2026, a pedido de DN, y lo confirma el administrador que une
+se reabre: una corrección cae en el turno siguiente. Después de registrar lo
+contado, quien puede ver la ganancia ve la del día (RF-REP-06). (Cambio del
+10-dic-2026, decisión de la fundadora: antes, toda tienda cerraba su caja.)
+
+Quien cuenta ve lo esperado: así sabe si le falta anotar algo. El dueño puede
+ocultárselo a quien vende, y entonces el sistema solo le dice si cuadra y
+guarda cada conteo. Al cerrar se dice cuánto efectivo se deja para la próxima
+vez, y el resto queda anotado como guardado. (Cambio del 12-dic-2026, a pedido de DN, y lo confirma el administrador que une
 la solicitud del plan de la caja: antes, el cajero contaba sin ver lo esperado,
 para que no ajustara la cuenta, y no se decía cuánto se deja.)
 

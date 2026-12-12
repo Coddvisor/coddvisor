@@ -137,7 +137,8 @@ la ola 1.) (Cambio del 11-dic-2026: antes, la tabla no
 decía quién ve la semana del negocio, RF-CST-07, que entra en la ola 3.)
 (Cambio del 12-dic-2026, a pedido de DN, y lo confirma el administrador que une
 la solicitud del plan de la caja: la tabla suma anotar lo que entra y lo que
-sale de la caja, cerrar la que abrió otra persona y ver las anteriores.)
+sale de la caja, cerrar la que abrió otra persona, ver las anteriores y ver
+las diferencias de caja.)
 
 | Acción | Dueño | Encargado | Vendedor o cajero | Contador |
 |---|---|---|---|---|
@@ -156,6 +157,7 @@ sale de la caja, cerrar la que abrió otra persona y ver las anteriores.)
 | Ver costo y ganancia | Sí | Según la regla | No | Sí |
 | Ver lo esperado antes de contar la caja | Sí | Sí | Según la regla | No aplica |
 | Ver las cajas anteriores | Sí | De su sede | Solo las que abrió | Sí |
+| Ver las diferencias de caja por ver y marcarlas como vistas | Sí | No | No | No |
 | Ver los reportes del día | Sí | Sí | Solo su turno, o lo suyo del día si no hay caja | Sí |
 | Ver el historial de ventas | Sí | De su sede | Solo sus ventas | Sí |
 | Anotar un gasto | Sí | Sí | Sí | No |

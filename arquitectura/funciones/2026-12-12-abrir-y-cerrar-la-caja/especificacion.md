@@ -2,7 +2,7 @@
 
 Autor: DN
 Fecha: 2026-12-12
-Cumple: RF-CAJ-02, RF-CAJ-03, RF-CAJ-04, RF-CAJ-05, RF-CAJ-07, RF-REG-01, RF-NEG-03, RF-NEG-05, RF-CON-01, RNF-INT-01, RNF-INT-05, RNF-DIS-02, RNF-CFG-01, RNF-CFG-02, RNF-PRI-01, RNF-USA-01
+Cumple: RF-CAJ-02, RF-CAJ-03, RF-CAJ-04, RF-CAJ-05, RF-CAJ-07, RF-REG-01, RF-REG-03, RF-NEG-03, RF-NEG-05, RF-CON-01, RNF-INT-01, RNF-INT-05, RNF-DIS-02, RNF-CFG-01, RNF-CFG-02, RNF-PRI-01, RNF-USA-01
 Aprobó: DN, 2026-12-12
 
 ## Para qué
@@ -210,6 +210,7 @@ saldría mal: faltarían las ventas, y cada cierre diría que sobra dinero.
   registrarse es de RF-REG-02.
 - **RF-REG-01:** las reglas de la caja son datos con fecha, en un solo lugar
   para las reglas de todas las funciones.
+- **RF-REG-03:** tesorería no se apaga con una caja abierta.
 - **RF-NEG-03:** la sede nace con su caja, aunque nadie la haya nombrado.
 - **RF-NEG-05:** quién abre, anota, cierra y ve lo que debe haber.
 - **RF-CON-01 y RNF-INT-01:** cada movimiento de la caja lleva su asiento, y se
@@ -307,6 +308,19 @@ Ninguna: las resolvió `/aclarar` el 12-dic-2026.
 - ¿Cuándo se construye la entrega 1, si la caja es de la ola 1 y esa ola no está
   abierta? Apenas se apruebe el plan, como habilitador. Lo confirma el
   administrador que une esta solicitud. DN, 2026-12-12.
+- ¿Al volver a prender la caja, la primera apertura propone lo que se dejó? No:
+  va como la primera vez, sin monto, porque mientras estuvo apagada nadie llevó
+  la cuenta. DN, 2026-12-12.
+- ¿Se puede apagar tesorería con una caja abierta? No: igual que al apagar la
+  caja, el sistema dice quién la abrió y pide cerrarla. Cambia RF-REG-03. DN,
+  2026-12-12.
+- ¿Lo que debe haber queda oculto también sin internet? Esta función pide
+  internet para abrir, anotar y cerrar, así que el total oculto queda oculto.
+  Cuando llegue cerrar sin internet, se vuelve a decidir. DN, 2026-12-12.
+- ¿Se guardan las salidas rechazadas, para que nadie adivine el total oculto
+  probando montos? No: lo ideal es que quien vende vea lo que vendió y lo que
+  hay, que es lo de fábrica. Ocultar queda como opción de la dueña. DN,
+  2026-12-12.
 
 Lo que sigue lo resolvió la sesión con lo que ya dicen las reglas, sin preguntar:
 
