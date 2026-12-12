@@ -409,12 +409,26 @@ decisión de la fundadora: la entrada con el gato vivo y la noche con luz de
 marca, aprobadas al planear el login y al rehacer su maqueta; es parte de la
 vitrina que propone la brújula en C19.)
 
+En el sitio público, en las lecturas largas, la cabecera se aparta al bajar y
+vuelve al subir, y la barra «En esta página» ocupa su lugar: es lo único que
+responde al desplazamiento, solo con posición y opacidad, con los tiempos de
+esta regla. Con «reducir movimiento» la cabecera no se aparta. En el sistema no
+se usa. (Cambio del 12-dic-2026, decisión de la fundadora al refinar la marca:
+el sitio gana calma. La guía de marca, versión 6, muestra la barra «En esta
+página»; la cabecera que se aparta vive en el sitio, con su prueba en
+`Coddvisor/web`.)
+
 **EX-18. Se lee y se toca sin esfuerzo.** Contraste según WCAG 2.2 nivel AA.
 Un estado nunca depende solo del color: lleva ícono y texto. Los colores de
 estado (correcto, aviso, error) solo marcan un estado: nunca pintan un botón,
 un título ni un adorno, para que el rojo siempre quiera decir lo mismo. Un
 enlace suelto o dentro de una frase va subrayado; un botón o una tarjeta se
-reconocen por su forma. Si el borde es lo único que dice dónde está un campo,
+reconocen por su forma. La tarjeta de lectura del sitio y de la marca (imagen,
+etiqueta, título y fecha) no lleva caja: se reconoce por su imagen y su título,
+un solo enlace la cubre entera, y su título se subraya al pasar el puntero y al
+recibir el foco. (Cambio del 12-dic-2026, decisión de la fundadora al refinar
+la marca: una caja alrededor de cada tarjeta suma ruido, y la imagen y el título
+ya dicen dónde empieza y dónde termina.) Si el borde es lo único que dice dónde está un campo,
 una casilla o un control, ese borde llega a 3 a 1: es el borde de control, más
 fuerte que el que separa. Ningún objetivo táctil mide menos de 24 por 24
 píxeles; las acciones principales, 48. Modo claro por defecto y modo oscuro

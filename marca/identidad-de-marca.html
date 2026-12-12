@@ -14,61 +14,94 @@
 :root{
   --sans:"Space Grotesk",system-ui,-apple-system,"Segoe UI",sans-serif;
   --mono:"Space Mono",ui-monospace,Menlo,monospace;
+  /* La calma (versión 6): las secciones alternan dos fondos planos y un solo bloque lleva el color fuerte.
+     Son alias de los papeles de colores.css, no colores nuevos; el sitio repite estos nombres y valores. */
+  --seccion:var(--tarjeta);--seccion-alterna:var(--superficie);--bloque-fuerte:var(--cobalto);
+  /* Los títulos crecen por escalones, nunca con el ancho de la ventana, para que el texto crezca con el zoom. */
+  --letra-portada:40px;--letra-titulo-2:28px;--letra-titulo-3:20px;--letra-titulo-tarjeta:18px;--letra-bajada:18px;--letra-cuerpo:16px;
+  /* Los espacios salen de la escala de EX-17: 64 entre secciones en el celular y 96 en la computadora. */
+  --espacio-seccion:64px;--espacio-encabezado:32px;--alto-barra:64px;
+  /* La única sombra: el menú que flota sobre la página. */
+  --sombra-menu:0 16px 32px -16px color-mix(in srgb,var(--cobalto) 50%,transparent);
+  /* El adorno propio de la marca, escrito una sola vez. */
+  --franja:linear-gradient(90deg,var(--cobalto) 0 14.28%,var(--azul-real) 14.28% 28.57%,var(--celeste) 28.57% 42.85%,var(--celeste-claro) 42.85% 57.14%,var(--ambar-claro) 57.14% 71.42%,var(--ambar) 71.42% 85.71%,var(--ambar-tostado) 85.71%);
 }
+@media(min-width:48rem){:root{--letra-portada:52px;--letra-titulo-2:32px;--letra-titulo-tarjeta:20px;--letra-bajada:20px;--letra-cuerpo:17px}}
+@media(min-width:64rem){:root{--espacio-seccion:96px;--espacio-encabezado:48px}}
+@media(min-width:75rem){:root{--letra-portada:62px;--letra-titulo-2:40px}}
+:root[data-tema="oscuro"]{--seccion:var(--fondo);--seccion-alterna:var(--tarjeta);--bloque-fuerte:var(--hielo)}
+@media(prefers-color-scheme:dark){:root:not([data-tema="claro"]){--seccion:var(--fondo);--seccion-alterna:var(--tarjeta);--bloque-fuerte:var(--hielo)}}
 /* imágenes que cambian según el tema */
 .os{display:none}
 @media (prefers-color-scheme:dark){:root:not([data-tema="claro"]) .cl{display:none}:root:not([data-tema="claro"]) .os{display:revert}}
 :root[data-tema="oscuro"] .cl{display:none}:root[data-tema="oscuro"] .os{display:revert}
 
 *,*::before,*::after{box-sizing:border-box}
-body{margin:0;background:var(--fondo);color:var(--tinta);font:400 17px/1.6 var(--sans);-webkit-font-smoothing:antialiased}
+body{margin:0;background:var(--seccion);color:var(--tinta);font:400 var(--letra-cuerpo)/1.6 var(--sans);-webkit-font-smoothing:antialiased}
 h1,h2,h3,p,ul,ol,figure,table{margin:0}
 img,svg{display:block;max-width:100%}
 .col{max-width:1080px;margin:0 auto;padding:0 clamp(16px,4vw,40px)}
-.rot{font:700 12px/1.4 var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--texto-3)}
-h1{font-size:clamp(34px,4vw + 14px,56px);line-height:1.05;letter-spacing:-.03em;font-weight:600;max-width:18ch;text-wrap:balance}
-h2{font-size:clamp(26px,2vw + 16px,36px);line-height:1.1;letter-spacing:-.02em;font-weight:600;margin:6px 0 14px;text-wrap:balance}
-h3{font-size:19px;line-height:1.25;font-weight:600}
+/* El rótulo de una sección: en Space Mono, en minúsculas y sin espaciar, para que se lea como una nota y no como un grito. */
+.rot{font:400 14px/1.4 var(--mono);color:var(--texto-3)}
+h1{font-size:var(--letra-portada);line-height:1.05;letter-spacing:-.03em;font-weight:500;max-width:18ch;text-wrap:balance}
+h2{font-size:var(--letra-titulo-2);line-height:1.15;letter-spacing:-.02em;font-weight:500;margin:8px 0 16px;max-width:22ch;text-wrap:balance}
+h3{font-size:var(--letra-titulo-3);line-height:1.4;font-weight:500}
 p{text-wrap:pretty}
-.baj{font-size:20px;line-height:1.45;color:var(--texto-2);max-width:62ch}
+.baj{font-size:var(--letra-bajada);line-height:1.5;color:var(--texto-2);max-width:62ch}
 .txt{max-width:66ch}
 .txt+.txt{margin-top:12px}
-em{font-style:normal;color:var(--resalte)}
-section{padding:56px 0;border-top:1px solid var(--borde)}
-.barra{position:sticky;top:0;z-index:5;background:color-mix(in srgb,var(--fondo) 90%,transparent);backdrop-filter:blur(10px);border-bottom:1px solid var(--borde)}
-.barra .col{display:flex;align-items:center;gap:20px;height:60px}
+em{font-style:normal}
+html{scroll-padding-top:calc(var(--alto-barra) + 8px)}
+/* Cada sección tiene su fondo y su aire, sin líneas que la separen. Lo que va encima de una sección
+   toma el fondo contrario (--contrario), para que se distinga sin sombra. */
+section{padding:var(--espacio-seccion) 0;background:var(--seccion);--contrario:var(--seccion-alterna)}
+.seccion--alterna{background:var(--seccion-alterna);--contrario:var(--seccion)}
+/* La barra «En esta página»: el logotipo, la sección que se lee y un menú para saltar a otra. Plana, sin vidrio. */
+.barra{position:sticky;top:0;z-index:5;background:var(--seccion);border-bottom:1px solid var(--borde)}
+.barra .col{display:flex;align-items:center;gap:24px;min-height:var(--alto-barra)}
+.barra .marca{flex:none;display:block;line-height:0}
 .barra img{height:28px;width:auto}
-.barra nav{display:flex;gap:18px;margin-left:auto;font-size:14px;overflow-x:auto;white-space:nowrap}
-.barra a{color:var(--texto-2);text-decoration:none}.barra a:hover{color:var(--tinta)}
-.barra nav a{padding:12px 0}
-/* En el celular el menú baja a su propia fila: al lado del logotipo y del botón no le quedaba espacio. */
-@media(max-width:600px){.barra .col{flex-wrap:wrap;height:auto;padding-top:12px;padding-bottom:4px;row-gap:4px;column-gap:12px}.barra .tema{margin-left:auto}.barra nav{order:3;flex-basis:100%;margin-left:0}}
-.tema{font:700 12px/1 var(--mono);border:1px solid var(--borde-control);background:transparent;color:var(--tinta);border-radius:999px;padding:9px 12px;cursor:pointer;flex:none}
-.tema:focus-visible,a:focus-visible{outline:3px solid var(--ambar);outline-offset:3px}
-.portada{padding:64px 0 56px;border-top:0}
-.portada .col{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:48px;align-items:center}
-.portada figure{background:#0B1841;border-radius:20px;padding:44px;display:grid;place-items:center}
-.portada figure img{width:min(230px,100%)}
-.g2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px}
-.g3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px}
+.indice-menu{position:relative;flex:1;min-width:0}
+.indice-menu summary{display:flex;align-items:center;gap:12px;min-height:48px;cursor:pointer;list-style:none;border-radius:8px}
+.indice-menu summary::-webkit-details-marker{display:none}
+.indice-menu summary small{font-size:14px;color:var(--texto-3);flex:none}
+.indice-menu summary b{font-weight:500;font-size:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.indice-menu summary::after{content:"";flex:none;width:8px;height:8px;margin-left:4px;border:solid var(--tinta);border-width:0 2px 2px 0;transform:translateY(-2px) rotate(45deg)}
+.indice-menu[open] summary::after{transform:translateY(2px) rotate(-135deg)}
+.indice-menu nav{position:absolute;top:calc(100% + 8px);left:0;width:min(420px,calc(100vw - 32px));max-height:70vh;overflow:auto;background:var(--seccion);border:1px solid var(--borde);border-radius:12px;box-shadow:var(--sombra-menu);padding:8px}
+.indice-menu ol{list-style:none;margin:0;padding:0}
+.indice-menu nav a{display:flex;align-items:center;min-height:48px;padding:0 16px;border-radius:8px;color:var(--tinta);text-decoration:underline;text-underline-offset:4px}
+.indice-menu nav a[aria-current]{font-weight:500;box-shadow:inset 4px 0 0 var(--tinta)}
+/* En el celular, el menú baja a su propia fila: al lado del logotipo y del botón no le queda espacio. */
+@media(max-width:600px){:root{--alto-barra:104px}.barra img{height:24px}.tema{padding:0 12px}.barra .col{flex-wrap:wrap;row-gap:0;column-gap:12px;padding-top:8px}.barra .tema{margin-left:auto}.indice-menu{order:3;flex-basis:100%}}
+@media(prefers-reduced-motion:no-preference){.indice-menu[open] nav{animation:abre var(--duracion-panel) var(--curva-salida)}@keyframes abre{from{opacity:0;transform:translateY(-4px)}}}
+.tema{font:700 13px/1 var(--mono);border:1px solid var(--borde-control);background:transparent;color:var(--tinta);border-radius:999px;min-height:48px;padding:0 16px;cursor:pointer;flex:none}
+.tema:focus-visible,a:focus-visible,summary:focus-visible{outline:3px solid var(--enlace);outline-offset:3px}
+.portada{padding:var(--espacio-seccion) 0}
+.portada .col{display:grid;grid-template-columns:minmax(0,7fr) minmax(0,5fr);gap:48px;align-items:center}
+/* El único bloque de color fuerte de la página. */
+.bloque-fuerte{background:var(--bloque-fuerte);border-radius:20px;padding:48px;display:grid;place-items:center}
+.portada .bloque-fuerte img{width:min(230px,100%)}
+.g2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:24px}
+.g3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:24px}
 .g4{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px}
 @media(max-width:860px){.portada .col,.g2,.g3{grid-template-columns:minmax(0,1fr)}.g4{grid-template-columns:repeat(2,minmax(0,1fr))}}
-.caja{background:var(--tarjeta);border:1px solid var(--borde);border-radius:14px;padding:22px}
+.caja{background:var(--contrario);border:1px solid var(--borde);border-radius:12px;padding:24px}
 .caja h3{margin-bottom:8px}
 .caja p{font-size:16px}
 .caja p.pie{font:400 12px/1.5 var(--mono);margin-top:12px}
-.caja p.tipo-g{font:600 clamp(34px,4.6vw,54px)/1 var(--sans);letter-spacing:-.02em}
+.caja p.tipo-g{font:500 clamp(34px,4.6vw,54px)/1 var(--sans);letter-spacing:-.02em}
 .caja p.tipo-m{font:700 clamp(24px,3vw,36px)/1.1 var(--mono)}
 .mt{margin-top:24px}
 /* suma de ideas */
-.suma{background:#0B1841;color:#F7F9FC;border-radius:16px;padding:28px 18px;display:flex;flex-wrap:wrap;justify-content:center;gap:8px 16px;margin-top:24px}
+.suma{background:#0B1841;color:#F7F9FC;border-radius:20px;padding:32px 24px;display:flex;flex-wrap:wrap;justify-content:center;gap:8px 16px;margin-top:24px}
 .suma figure{width:128px;display:grid;justify-items:center;gap:10px;text-align:center}
 .suma svg{width:72px;height:72px}
 .suma figcaption{font:700 11px/1.35 var(--mono);letter-spacing:.06em;text-transform:uppercase}
 .suma span{font-size:32px;line-height:72px;color:#A9B4D6}
 /* voz */
-.voz{display:grid;grid-template-columns:1fr 1fr;gap:0;border:1px solid var(--borde);border-radius:14px;overflow:hidden;background:var(--tarjeta)}
-.voz>div{padding:18px 20px;border-top:1px solid var(--borde);font-size:16px}
+.voz{display:grid;grid-template-columns:1fr 1fr;gap:0;border:1px solid var(--borde);border-radius:12px;overflow:hidden;background:var(--contrario)}
+.voz>div{padding:16px 24px;border-top:1px solid var(--borde);font-size:16px}
 .voz>div:nth-child(-n+2){border-top:0}
 .voz>div:nth-child(odd){border-right:1px solid var(--borde)}
 .voz .cab{font:700 12px/1.4 var(--mono);letter-spacing:.08em;text-transform:uppercase}
@@ -83,14 +116,16 @@ section{padding:56px 0;border-top:1px solid var(--borde)}
   .voz>div:nth-child(n+3):nth-child(even) small{display:none}}
 table.pal{width:100%;border-collapse:collapse;font-size:15px}
 .pal th,.pal td{padding:10px 8px;border-bottom:1px solid var(--borde);text-align:left;vertical-align:middle}
-.pal th{font:700 11px/1.4 var(--mono);letter-spacing:.06em;text-transform:uppercase;color:var(--texto-3)}
+.pal th{font:400 13px/1.4 var(--mono);color:var(--texto-3)}
 .pal tr.grupo th{padding-top:22px;color:var(--tinta);border-bottom-color:var(--borde-fuerte)}
 .pal code,.hex{font:400 13px/1.3 var(--mono)}
-.mue{width:38px;height:38px;border-radius:9px;border:1px solid var(--borde-control)}
+.mue{width:38px;height:38px;border-radius:8px;border:1px solid var(--borde-control)}
 .ok{font:700 12px/1 var(--mono);color:var(--correcto)}.mal{font:700 12px/1 var(--mono);color:var(--error)}
-.tabla-scroll{overflow-x:auto}
+.tabla-scroll{overflow-x:auto;border-radius:8px}
+.tabla-scroll:focus-visible{outline:3px solid var(--enlace);outline-offset:3px}
+.pal code{white-space:nowrap}
 /* logo */
-.lienzo{border-radius:14px;border:1px solid var(--borde);display:grid;place-items:center;padding:28px;min-height:150px}
+.lienzo{border-radius:12px;border:1px solid var(--borde);display:grid;place-items:center;padding:32px;min-height:150px}
 .lienzo.claro{background:#F7F9FC}.lienzo.blanco{background:#fff}.lienzo.cob{background:#0B1841;border-color:#0B1841}.lienzo.amb{background:#FF8F1F;border-color:#FF8F1F}
 /* En oscuro, lo cobalto se separa de la tarjeta, que también es cobalto, con el borde de control. */
 :root[data-tema="oscuro"] .lienzo.cob,:root[data-tema="oscuro"] .franja-osc{border:1px solid var(--borde-control)}
@@ -121,11 +156,11 @@ table.pal{width:100%;border-collapse:collapse;font-size:15px}
 .pie{font:400 12px/1.4 var(--mono);color:var(--texto-3);margin-top:8px}
 .cons{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:28px;align-items:center}
 @media(max-width:860px){.cons{grid-template-columns:1fr}}
-.cons>svg{width:100%;height:auto;background:#fff;border:1px solid var(--borde);border-radius:14px}
+.cons>svg{width:100%;height:auto;background:#fff;border:1px solid var(--borde);border-radius:12px}
 .lista{padding-left:1.1em;display:grid;gap:8px;max-width:66ch}
 .tam{display:flex;flex-wrap:wrap;gap:28px;align-items:flex-end}
 .tam figure{display:grid;gap:8px;justify-items:start}
-.tam img[src*="icono"]{border-radius:22%;box-shadow:0 0 0 1px var(--borde-fuerte)}
+.tam img[src*="icono"]{border-radius:22%;outline:1px solid var(--borde-fuerte)}
 .mal-uso .lienzo{min-height:130px;overflow:hidden;position:relative}
 .mal-uso .lienzo::after{content:"✕";position:absolute;top:8px;right:10px;font:700 14px/1 var(--mono);color:#C4203F;background:#fff;border-radius:50%;width:22px;height:22px;display:grid;place-items:center;border:1px solid #D9DFEC}
 .mal-uso img{max-height:50px}
@@ -137,7 +172,7 @@ table.pal{width:100%;border-collapse:collapse;font-size:15px}
 .est{border-radius:12px;padding:8px 12px;font-size:14px}
 .est.av{background:var(--aviso-fondo);color:var(--aviso)}.est.er{background:var(--error-fondo);color:var(--error)}.est.co{background:var(--correcto-fondo);color:var(--correcto)}
 /* aplicados: maquetas con colores fijos, no cambian con el tema */
-.ap{background:var(--superficie);border-radius:16px;padding:24px;display:grid;grid-template-columns:minmax(0,1fr);place-items:center}
+.ap{background:var(--contrario);border-radius:20px;padding:24px;display:grid;grid-template-columns:minmax(0,1fr);place-items:center}
 .ui{width:100%;max-width:520px;background:#F7F9FC;color:#0B1841;border-radius:12px;overflow:hidden;border:1px solid #D9DFEC;font-size:14px;font-family:"Geist",system-ui,sans-serif}
 .ui-b{display:flex;align-items:center;gap:10px;background:#0B1841;color:#fff;padding:10px 14px}
 .ui-b img{height:22px}.ui-b span{margin-left:auto;font:400 11px/1 var(--mono);color:#A9B4D6}
@@ -151,24 +186,24 @@ table.pal{width:100%;border-collapse:collapse;font-size:15px}
 .ui-bt{background:#FF8F1F;color:#0B1841;font-weight:500;border-radius:8px;padding:12px 24px;font-size:14px;border-bottom:3px solid #B05008}
 .ui-bt2{background:#E3F5FE;color:#1554E0;font-weight:500;border-radius:8px;padding:12px 24px;font-size:14px}
 .ui-lk{color:#1554E0;font-weight:500;text-decoration:underline;font-size:13px;margin-left:auto}
-.bol{width:260px;max-width:100%;background:#fff;color:#0B1841;padding:18px 16px;font:400 12px/1.5 var(--mono);box-shadow:0 14px 30px -16px rgba(11,24,65,.5)}
+.bol{width:260px;max-width:100%;background:#fff;color:#0B1841;padding:18px 16px;font:400 12px/1.5 var(--mono);border:1px solid #D9DFEC}
 .bol img{margin:0 auto}
 .bol hr{border:0;border-top:1px dashed #A7B0C6;margin:8px 0}
 .bol .f{display:flex;justify-content:space-between;gap:8px}
 .bol .c{text-align:center}
-.tarj{width:320px;max-width:100%;aspect-ratio:9/5.5;border-radius:10px;padding:20px;display:flex;flex-direction:column;justify-content:space-between;box-shadow:0 14px 30px -16px rgba(11,24,65,.5)}
+.tarj{width:320px;max-width:100%;aspect-ratio:9/5.5;border-radius:8px;padding:24px;display:flex;flex-direction:column;justify-content:space-between}
 .tarj.a{background:#0B1841;color:#fff;align-items:center;justify-content:center}
 .tarj.a img{height:104px}
 .tarj.b{background:#fff;color:#0B1841;border:1px solid #D9DFEC}
 .tarj.b img{height:22px;align-self:flex-start}
 .tarj.b b{font-size:17px}.tarj.b small{font:400 11px/1.5 var(--mono);color:#5B6785;display:block}
-.post{width:300px;max-width:100%;aspect-ratio:1;background:#0B1841;color:#fff;border-radius:6px;padding:24px;display:flex;flex-direction:column;justify-content:space-between}
-.post p{font:600 27px/1.1 var(--sans);letter-spacing:-.02em}.post p em{color:#FF8F1F}
+.post{width:300px;max-width:100%;aspect-ratio:1;background:#0B1841;color:#fff;border-radius:8px;padding:24px;display:flex;flex-direction:column;justify-content:space-between}
+.post p{font:500 27px/1.1 var(--sans);letter-spacing:-.02em}
 .post img{height:26px;align-self:flex-start}
-.post i{display:block;height:6px;width:96px;border-radius:3px;background:linear-gradient(90deg,var(--cobalto) 0 14.28%,var(--azul-real) 14.28% 28.57%,var(--celeste) 28.57% 42.85%,var(--celeste-claro) 42.85% 57.14%,var(--ambar-claro) 57.14% 71.42%,var(--ambar) 71.42% 85.71%,var(--ambar-tostado) 85.71%)}
-.dos{display:flex;flex-wrap:wrap;gap:18px;justify-content:center;width:100%}
+.post i{display:block;height:6px;width:96px;border-radius:999px;background:var(--franja)}
+.dos{display:flex;flex-wrap:wrap;gap:16px;justify-content:center;width:100%}
 .dos>.tarj{min-width:0}
-footer{padding:40px 0 64px;border-top:1px solid var(--borde);color:var(--texto-3);font-size:14px}
+footer{padding:48px 0 64px;border-top:1px solid var(--borde);background:var(--seccion);color:var(--texto-3);font-size:14px}
 /* Movimiento (EX-17): los tiempos, la curva y el filete de sistema/diseno/medidas.css, con sus mismos nombres y valores.
    No son colores, así que no van en colores.css. Esta página los repite porque se abre sola, sin el sistema:
    si cambian en medidas.css, se cambian aquí también. */
@@ -178,19 +213,33 @@ footer{padding:40px 0 64px;border-top:1px solid var(--borde);color:var(--texto-3
 .etq{display:inline-flex;align-items:center;gap:6px;font:500 12px/1 "Geist",system-ui,sans-serif;padding:6px 10px;border-radius:999px;background:var(--aviso-fondo);color:var(--aviso);width:max-content}
 .etq.dec{background:var(--correcto-fondo);color:var(--correcto)}
 .etq.larga{width:auto;line-height:1.3;border-radius:12px}
-.indice{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;margin-top:20px}
-@media(max-width:860px){.indice{grid-template-columns:1fr}}
-.indice a{display:grid;gap:6px;text-decoration:none;color:var(--tinta);background:var(--tarjeta);border:1px solid var(--borde);border-radius:14px;padding:20px}
-.indice a:hover{border-color:var(--enlace)}
-.indice b{font-size:19px}.indice span{color:var(--texto-2);font-size:15px}
-.molde{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+/* La tarjeta de lectura: sin caja ni sombra. Imagen, etiqueta, título y una línea; un solo enlace la cubre
+   entera y su título se subraya al pasar el puntero o al recibir el foco (EX-18). */
+.indice,.lecturas{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:48px 32px;margin-top:var(--espacio-encabezado)}
+@media(max-width:860px){.indice,.lecturas{grid-template-columns:minmax(0,1fr)}}
+.lectura{position:relative;display:flex;flex-direction:column;align-items:flex-start;gap:12px}
+.lectura figure{width:100%;aspect-ratio:16/10;border-radius:12px;background:var(--contrario);display:grid;place-items:center;margin-bottom:4px}
+.lectura figure svg{width:46%;height:auto}
+.lectura .num-gr{font:500 var(--letra-titulo-2)/1 var(--sans);letter-spacing:-.03em;color:var(--tinta)}
+.lectura h3{font-size:var(--letra-titulo-tarjeta);font-weight:600;line-height:1.4}
+.lectura h3 a{color:var(--tinta);text-decoration:none}
+.lectura h3 a::after{content:"";position:absolute;top:0;right:0;bottom:0;left:0;border-radius:12px}
+/* Con :has, el foco rodea la tarjeta entera; sin :has, queda el del enlace. */
+@supports selector(:has(*)){.lectura h3 a:focus-visible{outline:0}.lectura:has(a:focus-visible){outline:3px solid var(--enlace);outline-offset:4px;border-radius:12px}}
+.lectura h3 a:focus-visible,.lectura:hover h3 a{text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:4px}
+.lectura p{font-size:16px;color:var(--texto-2)}
+.lectura .meta-l{font-size:14px;color:var(--texto-3)}
+/* La etiqueta: una píldora que informa el tema; no es un enlace ni lleva un color de estado. */
+.etiqueta{display:inline-flex;align-items:center;height:28px;padding:0 12px;border-radius:999px;background:var(--contrario);color:var(--texto-2);font-size:13px;font-weight:500}
+.molde{display:flex;flex-wrap:wrap;gap:8px}
 .molde span{border:1px solid var(--borde-fuerte);border-radius:8px;padding:6px 10px;font-size:14px;color:var(--texto-2)}
 .escalon{display:flex;border-radius:12px;overflow:hidden;border:1px solid var(--borde);margin-top:12px}
+.escalon div+div{border-left:1px solid var(--borde)}
 .escalon div{flex:1;padding:14px 10px;font-size:13px;color:var(--texto-2)}
-.demo{background:var(--superficie);border-radius:16px;padding:24px;display:grid;grid-template-columns:minmax(0,1fr);place-items:center;gap:12px}
+.demo{background:var(--contrario);border-radius:20px;padding:24px;display:grid;grid-template-columns:minmax(0,1fr);place-items:center;gap:12px}
 .demo .rot{width:100%;max-width:360px}
 @media(max-width:360px){.demo,.ap{padding:16px 12px}}
-.cel{width:100%;max-width:360px;background:var(--fondo);border:1px solid var(--borde);border-radius:24px;padding:16px;display:grid;gap:12px;color:var(--tinta)}
+.cel{width:100%;max-width:360px;background:var(--fondo);border:1px solid var(--borde);border-radius:20px;padding:16px;display:grid;gap:12px;color:var(--tinta)}
 .cel-cab{display:flex;align-items:center;justify-content:space-between;font-size:14px;color:var(--texto-2)}
 .bp,.bs{font:500 16px/1 "Geist",system-ui,sans-serif;border:0;border-radius:8px;min-height:48px;padding:0 24px;cursor:pointer}
 .bp{position:relative;background:var(--boton);color:var(--boton-texto);box-shadow:inset 0 calc(-1 * var(--filete)) 0 var(--ambar-tostado)}
@@ -218,8 +267,8 @@ footer{padding:40px 0 64px;border-top:1px solid var(--borde);color:var(--texto-3
 .tc .cmp{font-size:14px;color:var(--tinta);margin-top:4px}
 .barras{display:flex;align-items:flex-end;gap:8px;height:96px;margin-top:16px}
 /* Cada día es una columna que se toca entera, aunque su barra sea baja o no exista (EX-18 y EX-19). */
-.barras .dia{flex:1;height:100%;display:flex;align-items:flex-end;padding:0;border:0;border-radius:6px 6px 0 0;background:transparent;cursor:pointer}
-.barras .dia i{display:block;width:100%;border-radius:6px 6px 0 0;background:var(--grafico)}
+.barras .dia{flex:1;height:100%;display:flex;align-items:flex-end;padding:0;border:0;border-radius:8px 8px 0 0;background:transparent;cursor:pointer}
+.barras .dia i{display:block;width:100%;border-radius:8px 8px 0 0;background:var(--grafico)}
 .barras .dia.hoy i{background:var(--grafico-hoy)}
 .dias{display:flex;gap:8px;margin-top:4px;font-size:12px;color:var(--texto-3)}.dias span{flex:1;text-align:center}
 .meta-b{height:8px;border-radius:999px;background:var(--superficie);overflow:hidden;margin-top:8px}.meta-b i{display:block;height:100%;width:37%;background:var(--grafico);border-radius:999px}
@@ -235,38 +284,38 @@ footer{padding:40px 0 64px;border-top:1px solid var(--borde);color:var(--texto-3
 <body>
 
 <header class="barra"><div class="col">
-  <img class="cl" src="logo/coddvisor-logotipo-horizontal.svg" alt="Coddvisor">
-  <img class="os" src="logo/coddvisor-logotipo-horizontal-fondo-oscuro.svg" alt="Coddvisor">
-  <nav aria-label="Secciones"><a href="#proposito">Propósito</a><a href="#voz">Voz</a><a href="#logo">Logo</a><a href="#color">Color</a><a href="#tipo">Letras</a><a href="#pantallas">Pantallas</a><a href="#componentes">Componentes</a><a href="#movimiento">Movimiento</a><a href="#aplicado">Aplicado</a><a href="#propuestas">Propuestas</a><a href="#archivos">Archivos</a></nav>
+  <a class="marca" href="#arriba"><img class="cl" src="logo/coddvisor-logotipo-horizontal.svg" alt="Coddvisor, volver al inicio"><img class="os" src="logo/coddvisor-logotipo-horizontal-fondo-oscuro.svg" alt="Coddvisor, volver al inicio"></a>
+  <details class="indice-menu" id="indice-menu"><summary><small>En esta página</small><b id="seccion-actual">Inicio</b></summary>
+    <nav aria-label="En esta página"><ol><li><a href="#orden">Cómo está ordenada</a></li><li><a href="#proposito">1. Propósito</a></li><li><a href="#voz">2. Tono de voz</a></li><li><a href="#logo">3. El logo</a></li><li><a href="#color">4. Paleta</a></li><li><a href="#tipo">5. Letras</a></li><li><a href="#pantallas">6. Pantallas del sistema</a></li><li><a href="#componentes">7. Componentes</a></li><li><a href="#movimiento">8. Movimiento</a></li><li><a href="#aplicado">9. Ejemplos aplicados</a></li><li><a href="#propuestas">10. Propuestas</a></li><li><a href="#sitio">11. El sitio</a></li><li><a href="#archivos">12. Archivos</a></li></ol></nav></details>
   <button class="tema" id="tema" type="button">Claro / oscuro</button>
 </div></header>
 
 <main>
-<section class="portada"><div class="col">
+<section class="portada" id="arriba"><div class="col">
   <div>
-    <p class="rot">Marca y sistema de diseño, versión 5, diciembre de 2026</p>
-    <h1>Sepa cada día <em>cómo le va a su negocio.</em></h1>
+    <p class="rot">Marca y sistema de diseño, versión 6, diciembre de 2026</p>
+    <h1>Sepa cada día cómo le va a su negocio.</h1>
     <p class="baj" style="margin-top:20px">Esta página explica quién es Coddvisor, cómo habla, cómo se dibuja y cómo se ven sus pantallas. Sirve para que cualquier integrante del equipo, una imprenta o quien diseña una pantalla use la marca sin tener que preguntar.</p>
   </div>
-  <figure><img src="logo/coddvisor-isotipo-fondo-oscuro.svg" alt="Isotipo de Coddvisor: la cabeza de un gato ámbar con dos ojos redondos"></figure>
+  <figure class="bloque-fuerte"><div data-tema="oscuro"><img src="logo/coddvisor-isotipo-fondo-oscuro.svg" alt="Isotipo de Coddvisor: la cabeza de un gato ámbar con dos ojos redondos"></div></figure>
 </div></section>
 
-<section id="orden"><div class="col">
+<section id="orden" class="seccion--alterna"><div class="col">
   <p class="rot">Cómo está ordenada</p>
-  <h2>Tres partes, <em>y cada sección en el mismo orden.</em></h2>
+  <h2>Tres partes, y cada sección en el mismo orden.</h2>
   <p class="txt">Primero la marca, después cómo se ve en las pantallas del sistema y al final las piezas, las ideas por decidir y los archivos. Cada sección sigue el mismo molde, para que encuentre lo que busca sin leerla entera.</p>
   <nav class="indice" aria-label="Las tres partes">
-    <a href="#proposito"><b>La marca</b><span>1 a 5: propósito, voz, logo, color y letras.</span></a>
-    <a href="#pantallas"><b>El sistema</b><span>6 a 8: pantallas, componentes y movimiento.</span></a>
-    <a href="#aplicado"><b>Piezas y archivos</b><span>9 a 12: ejemplos, propuestas, el sitio y los archivos.</span></a>
+    <div class="lectura"><figure aria-hidden="true"><span class="num-gr">1 a 5</span></figure><span class="etiqueta">La marca</span><h3><a href="#proposito">Propósito, voz, logo, color y letras</a></h3><p>Quiénes somos, cómo hablamos y cómo nos dibujamos.</p></div>
+    <div class="lectura"><figure aria-hidden="true"><span class="num-gr">6 a 8</span></figure><span class="etiqueta">El sistema</span><h3><a href="#pantallas">Pantallas, componentes y movimiento</a></h3><p>Las medidas y las piezas de las pantallas del sistema.</p></div>
+    <div class="lectura"><figure aria-hidden="true"><span class="num-gr">9 a 12</span></figure><span class="etiqueta">Piezas y archivos</span><h3><a href="#aplicado">Ejemplos, propuestas, el sitio y los archivos</a></h3><p>Cómo se ve en el día a día y qué archivo usar.</p></div>
   </nav>
-  <div class="molde" aria-label="El molde de cada sección"><span>Qué es</span><span>Cómo se usa</span><span>Así sí y así no</span><span>Dónde vive el archivo</span></div>
+  <div class="molde mt" aria-label="El molde de cada sección"><span>Qué es</span><span>Cómo se usa</span><span>Así sí y así no</span><span>Dónde vive el archivo</span></div>
   <p class="pie">Las etiquetas dicen el estado de cada pieza: <span class="etq dec">Decidido</span> ya rige; <span class="etq">Propuesta, por decidir</span> es una idea que todavía no está aprobada.</p>
 </div></section>
 
 <section id="proposito"><div class="col">
   <p class="rot">1. Propósito y personalidad</p>
-  <h2>Para quien dirige <em>un negocio pequeño.</em></h2>
+  <h2>Para quien dirige un negocio pequeño.</h2>
   <p class="txt">Coddvisor es un sistema de gestión para micro y pequeñas empresas del Perú: venta, caja, inventario, comprobantes electrónicos y planilla en un solo lugar. Lo atiende un equipo que conoce el producto y conversa en persona con cada negocio.</p>
   <div class="caja mt"><h3>De dónde viene el nombre</h3><p>Coddvisor une dos palabras. <b>Codd</b>, por Edgar F. Codd, el científico que en 1970 propuso guardar la información en tablas que se relacionan entre sí; así ordenan sus datos casi todos los sistemas de gestión de hoy. Y <b>advisor</b>, que en inglés es «consejero». Dentro de advisor queda además la palabra <b>visor</b>: lo que le deja ver. El doble sentido es a propósito: Coddvisor le aconseja y le deja ver cómo va su negocio, apoyado en datos bien ordenados.</p></div>
   <div class="g4 mt">
@@ -281,9 +330,9 @@ footer{padding:40px 0 64px;border-top:1px solid var(--borde);color:var(--texto-3
   </div>
 </div></section>
 
-<section id="voz"><div class="col">
+<section id="voz" class="seccion--alterna"><div class="col">
   <p class="rot">2. Tono de voz</p>
-  <h2>Hablamos como se habla <em>en el mostrador.</em></h2>
+  <h2>Hablamos como se habla en el mostrador.</h2>
   <p class="txt">Tratamos de usted, siempre: en el sitio, el sistema, los comprobantes y las redes. Usamos las palabras del negocio (caja, vuelto, talla, sede, boleta), no las del software. Las cifras siempre con su fuente o su fecha.</p>
   <div class="voz mt">
     <div class="cab si">Así sí</div><div class="cab no">Así no</div>
@@ -300,7 +349,7 @@ footer{padding:40px 0 64px;border-top:1px solid var(--borde);color:var(--texto-3
 
 <section id="logo"><div class="col">
   <p class="rot">3. El logo</p>
-  <h2>Dos orejas, <em>dos ojos que no se cierran.</em></h2>
+  <h2>Dos orejas, dos ojos que no se cierran.</h2>
   <p class="txt">El isotipo es la cabeza de un gato hecha de una sola mancha, con dos huecos redondos: sus ojos, siempre abiertos. Son el «visor» del nombre: un gato que mira por su negocio. El gato tiene una historia real y un nombre: Aventurero, la leal mascota de nuestra oficina, a quien muchas veces le decimos Aventura. Se quedaba hasta altas horas de la noche acompañando al equipo y le gustaba subirse a los teclados. Y se parece a algo que nuestros clientes conocen: en muchas bodegas y talleres del Perú hay un gato que cuida la mercadería. Eso hace Coddvisor con las cuentas.</p>
   <p class="txt">Es sólido y no una línea por una razón práctica: una línea fina se borra en la pestaña del navegador, en una ticketera o en un sello. Una mancha con dos huecos se reconoce igual a 16 píxeles que en un letrero.</p>
   <div class="suma" role="img" aria-label="Binoculares, más gato de la tienda, más el signo mayor que y guion bajo del sitio, igual al isotipo">
@@ -348,7 +397,7 @@ footer{padding:40px 0 64px;border-top:1px solid var(--borde);color:var(--texto-3
     </ul>
   </div>
   <div class="g2 mt">
-    <div class="caja"><h3>El gato se sienta con las letras</h3><p>En el logotipo, el gato se apoya en la misma línea que las letras y su frente coincide con la altura de las minúsculas. Así se lee como una letra más y no como un dibujo pegado al lado.</p><div style="margin-top:14px;background:#fff;border:1px solid var(--borde);border-radius:10px;padding:16px"><svg style="width:100%;height:auto;max-width:520px" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 444.95 67" role="img" aria-label="Coddvisor"><title>Coddvisor</title><g transform="translate(-11.93 -6.54) scale(1.27)"><path fill="#0B1841" fill-rule="evenodd" stroke="#0B1841" stroke-width="4.2" stroke-linejoin="round" d="M11.5 14.0L26.0 26.17H38.0L52.5 14.0V40.0A13.5 13.5 0 0 1 39.0 53.5H25.0A13.5 13.5 0 0 1 11.5 40.0ZM14.6 39.2a8 8 0 1 0 16 0a8 8 0 1 0 -16 0ZM33.4 39.2a8 8 0 1 0 16 0a8 8 0 1 0 -16 0Z"/></g><g transform="translate(72.34 0)"><g fill="none" stroke="#0B1841" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"><path d="M30.91 32.3A16 16 0 1 0 30.91 55.7"/><circle cx="60.91" cy="44" r="16"/><circle cx="107.91" cy="44" r="16"/><path fill="#0B1841" stroke="none" d="M126.71 3.2Q127.91 3.2 127.91 4.4V60A4.0 4.0 0 0 1 119.91 60V10.51Q119.91 9.51 120.81 8.81Z"/><circle cx="159.91" cy="44" r="16"/><path fill="#0B1841" stroke="none" d="M178.71 3.2Q179.91 3.2 179.91 4.4V60A4.0 4.0 0 0 1 171.91 60V10.51Q171.91 9.51 172.81 8.81Z"/><path d="M192.91 28L207.91 60L222.91 28"/><path d="M240.41 28V60"/><circle fill="#FF8F1F" stroke="none" cx="240.41" cy="11" r="5.2"/><path d="M278.62 32.24A11 8 0 1 0 268.91 44A11 8 0 1 1 259.2 55.76"/><circle cx="310.91" cy="44" r="16"/><path d="M343.91 28V60"/><path d="M343.91 41A13 13 0 0 1 365.61 31.34"/></g></g><g stroke="#C4203F" stroke-width=".35"><path d="M0 64H441.95M0 24H441.95"/></g></svg>
+    <div class="caja"><h3>El gato se sienta con las letras</h3><p>En el logotipo, el gato se apoya en la misma línea que las letras y su frente coincide con la altura de las minúsculas. Así se lee como una letra más y no como un dibujo pegado al lado.</p><div style="margin-top:16px;background:#fff;border:1px solid var(--borde);border-radius:12px;padding:16px"><svg style="width:100%;height:auto;max-width:520px" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 444.95 67" role="img" aria-label="Coddvisor"><title>Coddvisor</title><g transform="translate(-11.93 -6.54) scale(1.27)"><path fill="#0B1841" fill-rule="evenodd" stroke="#0B1841" stroke-width="4.2" stroke-linejoin="round" d="M11.5 14.0L26.0 26.17H38.0L52.5 14.0V40.0A13.5 13.5 0 0 1 39.0 53.5H25.0A13.5 13.5 0 0 1 11.5 40.0ZM14.6 39.2a8 8 0 1 0 16 0a8 8 0 1 0 -16 0ZM33.4 39.2a8 8 0 1 0 16 0a8 8 0 1 0 -16 0Z"/></g><g transform="translate(72.34 0)"><g fill="none" stroke="#0B1841" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"><path d="M30.91 32.3A16 16 0 1 0 30.91 55.7"/><circle cx="60.91" cy="44" r="16"/><circle cx="107.91" cy="44" r="16"/><path fill="#0B1841" stroke="none" d="M126.71 3.2Q127.91 3.2 127.91 4.4V60A4.0 4.0 0 0 1 119.91 60V10.51Q119.91 9.51 120.81 8.81Z"/><circle cx="159.91" cy="44" r="16"/><path fill="#0B1841" stroke="none" d="M178.71 3.2Q179.91 3.2 179.91 4.4V60A4.0 4.0 0 0 1 171.91 60V10.51Q171.91 9.51 172.81 8.81Z"/><path d="M192.91 28L207.91 60L222.91 28"/><path d="M240.41 28V60"/><circle fill="#FF8F1F" stroke="none" cx="240.41" cy="11" r="5.2"/><path d="M278.62 32.24A11 8 0 1 0 268.91 44A11 8 0 1 1 259.2 55.76"/><circle cx="310.91" cy="44" r="16"/><path d="M343.91 28V60"/><path d="M343.91 41A13 13 0 0 1 365.61 31.34"/></g></g><g stroke="#C4203F" stroke-width=".35"><path d="M0 64H441.95M0 24H441.95"/></g></svg>
 </div></div>
     <div class="caja"><h3>Área de respeto</h3><p>Alrededor del logo queda libre, como mínimo, un cuarto de su alto (más o menos el ancho de una oreja). Nada entra ahí: ni texto, ni otro logo, ni el borde del papel.</p>
       <div class="lienzo claro" style="margin-top:14px;padding:0;min-height:0"><div style="padding:20px;outline:1px dashed #C4203F;outline-offset:-1px;margin:14px"><img src="logo/coddvisor-logotipo-horizontal.svg" alt="" style="max-height:60px"></div></div></div>
@@ -385,21 +434,21 @@ footer{padding:40px 0 64px;border-top:1px solid var(--borde);color:var(--texto-3
     <div><div class="lienzo claro"><img src="logo/coddvisor-logotipo-horizontal.svg" style="filter:hue-rotate(120deg) saturate(2.4)" alt=""></div><p class="pie">No cambiarle los colores</p></div>
     <div><div class="lienzo claro"><img src="logo/coddvisor-isotipo-fondo-oscuro.svg" style="max-height:70px" alt=""></div><p class="pie">No usar el gato ámbar sin fondo sobre claro: no se distingue</p></div>
     <div><div class="lienzo claro"><img src="logo/coddvisor-logotipo-horizontal.svg" style="transform:rotate(-12deg)" alt=""></div><p class="pie">No girarlo</p></div>
-    <div><div class="lienzo claro"><img src="logo/coddvisor-logotipo-horizontal.svg" style="filter:drop-shadow(4px 5px 3px rgba(0,0,0,.55))" alt=""></div><p class="pie">No ponerle sombras, brillos ni contornos</p></div>
+    <div><div class="lienzo claro"><img src="logo/coddvisor-logotipo-horizontal.svg" class="asi-no" style="filter:drop-shadow(4px 5px 3px rgba(0,0,0,.55))" alt=""></div><p class="pie">No ponerle sombras, brillos ni contornos</p></div>
     <div><div class="lienzo claro" style="font:700 30px/1 var(--sans);color:#0B1841;gap:10px;grid-auto-flow:column"><img src="logo/coddvisor-isotipo.svg" style="max-height:46px" alt="">Coddvisor</div><p class="pie">No reescribir la palabra con una tipografía</p></div>
   </div>
 </div></section>
 
-<section id="color"><div class="col">
+<section id="color" class="seccion--alterna"><div class="col">
   <p class="rot">4. Paleta</p>
-  <h2>Azul cobalto y ámbar, <em>con dos azules de apoyo.</em></h2>
+  <h2>Azul cobalto y ámbar, con dos azules de apoyo.</h2>
   <p class="txt">La marca se recuerda como «azul y naranja». El cobalto da la seriedad que necesita algo que emite comprobantes. El ámbar es el color vivo, el del gato y el del botón principal. El azul real y el celeste acompañan: uno para lo que se puede tocar, otro para lo que se mira.</p>
   <div class="g3 mt">
     <div class="caja regla"><h3>Están equilibrados</h3><div class="fl"><span class="mue" style="background:#FF8F1F;width:54px;height:54px"></span><span class="mue" style="background:#2CB7F5;width:54px;height:54px"></span></div><p>El ámbar y el celeste tienen la misma luminosidad (70,2 y 70,2 de 100) y son colores opuestos en la rueda de color: ninguno aplasta al otro.</p></div>
     <div class="caja regla"><h3>Son una sola familia de azul</h3><div class="fl"><span class="mue" style="background:#0B1841;width:54px;height:54px"></span><span class="mue" style="background:#1554E0;width:54px;height:54px"></span></div><p>El cobalto y el azul real tienen el mismo tono: uno oscuro para leer y uno vivo para actuar.</p></div>
-    <div class="caja regla"><h3>Proporción</h3><div class="fl" style="gap:0;border-radius:9px;overflow:hidden;height:54px;border:1px solid var(--borde-fuerte)"><span style="flex:6;background:#F7F9FC;height:100%"></span><span style="flex:3;background:#0B1841;height:100%"></span><span style="flex:1;background:#FF8F1F;height:100%"></span></div><p>De cada diez partes de una pantalla o una pieza: seis de blancos y neutros, tres de cobalto y una sola de color vivo.</p></div>
+    <div class="caja regla"><h3>Proporción</h3><div class="fl" style="gap:0;border-radius:8px;overflow:hidden;height:54px;border:1px solid var(--borde-fuerte)"><span style="flex:6;background:#F7F9FC;height:100%"></span><span style="flex:3;background:#0B1841;height:100%"></span><span style="flex:1;background:#FF8F1F;height:100%"></span></div><p>De cada diez partes de una pantalla o una pieza: seis de blancos y neutros, tres de cobalto y una sola de color vivo.</p></div>
   </div>
-  <div class="tabla-scroll mt"><table class="pal">
+  <div class="tabla-scroll mt" tabindex="0" role="region" aria-label="Tabla que se desplaza a los lados"><table class="pal">
     <thead><tr><th></th><th>Nombre</th><th>Hex</th><th>Para qué</th><th>Contraste comprobado</th></tr></thead>
     <tbody><tr class="grupo"><th colspan="5">Marca</th></tr><tr><td><div class="mue" style="background:#0B1841"></div></td><td>Cobalto</td><td><code>#0B1841</code></td><td>Texto, fondos oscuros, gato sobre claro</td><td>Sobre Fondo: 16,3 a 1 <span class="ok">pasa</span></td></tr><tr><td><div class="mue" style="background:#FF8F1F"></div></td><td>Ámbar</td><td><code>#FF8F1F</code></td><td>Gato sobre oscuro, botón principal, punto de la i</td><td>Sobre Cobalto: 7,5 a 1 <span class="ok">pasa</span><br>Sobre Fondo: 2,2 a 1 <span class="mal">no pasa</span></td></tr><tr><td><div class="mue" style="background:#1554E0"></div></td><td>Azul real</td><td><code>#1554E0</code></td><td>Enlaces, palabras resaltadas y botón secundario, sobre claro</td><td>Sobre Fondo: 5,9 a 1 <span class="ok">pasa</span><br>Sobre Cobalto: 2,8 a 1 <span class="mal">no pasa</span></td></tr><tr><td><div class="mue" style="background:#2CB7F5"></div></td><td>Celeste</td><td><code>#2CB7F5</code></td><td>Gráficos, etiquetas y enlaces, sobre oscuro</td><td>Sobre Cobalto: 7,5 a 1 <span class="ok">pasa</span><br>Sobre Fondo: 2,2 a 1 <span class="mal">no pasa</span></td></tr><tr class="grupo"><th colspan="5">Derivados</th></tr><tr><td><div class="mue" style="background:#B05008"></div></td><td>Ámbar tostado</td><td><code>#B05008</code></td><td>Texto ámbar sobre fondo claro</td><td>Sobre Fondo: 5,0 a 1 <span class="ok">pasa</span></td></tr><tr><td><div class="mue" style="background:#E87A12"></div></td><td>Ámbar hondo</td><td><code>#E87A12</code></td><td>El botón principal presionado, con «reducir movimiento»</td><td>Texto cobalto encima: 5,9 a 1 <span class="ok">pasa</span></td></tr><tr><td><div class="mue" style="background:#0A86C7"></div></td><td>Celeste oscuro</td><td><code>#0A86C7</code></td><td>Gráficos y trazos celestes sobre fondo claro</td><td>Sobre Fondo: 3,8 a 1, suficiente para un gráfico (mínimo 3)</td></tr><tr><td><div class="mue" style="background:#E3F5FE"></div></td><td>Hielo</td><td><code>#E3F5FE</code></td><td>Fondo de etiquetas y del botón secundario</td><td>Azul real encima: 5,6 a 1 <span class="ok">pasa</span></td></tr><tr><td><div class="mue" style="background:#BFE8FC"></div></td><td>Celeste claro</td><td><code>#BFE8FC</code></td><td>Solo en la franja de siete tonos</td><td>No lleva texto encima</td></tr><tr><td><div class="mue" style="background:#FFD3A1"></div></td><td>Ámbar claro</td><td><code>#FFD3A1</code></td><td>Solo en la franja de siete tonos</td><td>No lleva texto encima</td></tr><tr class="grupo"><th colspan="5">Neutros</th></tr><tr><td><div class="mue" style="background:#3A476B"></div></td><td>Texto secundario</td><td><code>#3A476B</code></td><td>Párrafos de apoyo</td><td>Sobre Fondo: 8,7 a 1 <span class="ok">pasa</span></td></tr><tr><td><div class="mue" style="background:#5B6785"></div></td><td>Texto terciario</td><td><code>#5B6785</code></td><td>Rótulos y notas</td><td>Sobre Fondo: 5,3 a 1 <span class="ok">pasa</span></td></tr><tr><td><div class="mue" style="background:#A7B0C6"></div></td><td>Borde fuerte</td><td><code>#A7B0C6</code></td><td>Separadores marcados. Nunca la única señal de un control: no llega a 3 a 1</td><td>—</td></tr><tr><td><div class="mue" style="background:#798096"></div></td><td>Borde de control</td><td><code>#798096</code></td><td>El borde de un campo, una casilla o un grupo de píldoras. En oscuro, <code>#8890AA</code></td><td>Sobre Tarjeta: 3,9 a 1 <span class="ok">pasa</span></td></tr><tr><td><div class="mue" style="background:#D9DFEC"></div></td><td>Borde</td><td><code>#D9DFEC</code></td><td>Tarjetas y líneas</td><td>—</td></tr><tr><td><div class="mue" style="background:#EEF1F7"></div></td><td>Superficie</td><td><code>#EEF1F7</code></td><td>Bandas y zonas de apoyo</td><td>Cobalto encima: 15,2 a 1 <span class="ok">pasa</span></td></tr><tr><td><div class="mue" style="background:#F7F9FC"></div></td><td>Fondo</td><td><code>#F7F9FC</code></td><td>Fondo general</td><td>—</td></tr><tr><td><div class="mue" style="background:#FFFFFF"></div></td><td>Blanco fijo</td><td><code>#FFFFFF</code></td><td>Lo que debe seguir blanco en el modo oscuro, como el fondo del código QR</td><td>Cobalto encima: 17,2 a 1 <span class="ok">pasa</span></td></tr><tr class="grupo"><th colspan="5">Estados</th></tr><tr><td><div class="mue" style="background:#0B6B41"></div></td><td>Correcto</td><td><code>#0B6B41</code></td><td>Texto sobre su fondo #DDF3E8</td><td>5,7 a 1 <span class="ok">pasa</span></td></tr><tr><td><div class="mue" style="background:#5C4300"></div></td><td>Aviso</td><td><code>#5C4300</code></td><td>Texto sobre su fondo #FFF1C2, siempre con ícono</td><td>8,2 a 1 <span class="ok">pasa</span></td></tr><tr><td><div class="mue" style="background:#C4203F"></div></td><td>Error</td><td><code>#C4203F</code></td><td>Texto sobre su fondo #FDE8EC</td><td>4,9 a 1 <span class="ok">pasa</span></td></tr></tbody></table></div>
   <p class="txt mt"><b>Cómo leer el contraste.</b> Es cuánto se distingue un color del que tiene detrás. Para texto normal hace falta 4,5 a 1 o más (norma internacional WCAG, nivel AA); para un dibujo o un gráfico, 3 a 1. Donde la tabla dice «no pasa», ese color no se usa de esa manera: para eso existen los derivados.</p>
@@ -414,31 +463,59 @@ footer{padding:40px 0 64px;border-top:1px solid var(--borde);color:var(--texto-3
   <p class="txt"><b>Dónde viven los colores.</b> Nacen en <code>colores.css</code>, que leen esta página y el sistema de hoy (<code>sistema/</code>). Las pantallas nuevas los toman de <code>paquetes/tokens</code>, que repite cada valor, y una prueba falla si los dos no dicen lo mismo. El sitio, en su propio repositorio, lleva su copia. Si un color cambia, se cambia en <code>colores.css</code> y en <code>paquetes/tokens</code> en la misma solicitud, y después en la copia del sitio.</p>
   <p class="txt"><b>El código QR no cambia con el tema.</b> Siempre va en cobalto sobre blanco fijo, también en el modo oscuro, porque las apps de códigos leen mal un QR al revés. Lo piden por su papel: <code>--qr</code> y <code>--qr-fondo</code>.</p>
   <p class="txt"><b>Las pantallas piden el color por su papel, nunca por su nombre.</b> Un botón pide <code>--boton</code>, no <code>--ambar</code>. Así el modo oscuro y un cambio de marca son cambiar valores, no pantallas (EX-17).</p>
+  <h3 class="mt">Los fondos de la calma</h3>
+  <p class="fl" style="margin:-4px 0 12px"><span class="etq dec">Decidido el 12 de diciembre de 2026</span></p>
+  <p class="txt" style="margin-top:12px">La página es blanca. Las secciones alternan con un gris azulado muy suave, sin líneas que las separen, y una sola vez por página aparece un bloque de color fuerte. Son tres papeles nuevos que piden colores que ya existen.</p>
+  <div class="tabla-scroll mt" tabindex="0" role="region" aria-label="Tabla que se desplaza a los lados"><table class="pal">
+    <thead><tr><th>Papel</th><th>En claro</th><th>En oscuro</th><th>Contraste con su texto</th></tr></thead>
+    <tbody>
+      <tr><td><code>--seccion</code><br><span class="pie">el fondo de la página</span></td><td><span class="hex">#FFFFFF</span>, la tarjeta</td><td><span class="hex">#080F2E</span>, el fondo</td><td>17,2 a 1 y 16,8 a 1 <span class="ok">pasa</span></td></tr>
+      <tr><td><code>--seccion-alterna</code><br><span class="pie">una sección sí y otra no</span></td><td><span class="hex">#EEF1F7</span>, la superficie</td><td><span class="hex">#0B1841</span>, la tarjeta</td><td>15,2 a 1 y 15,4 a 1 <span class="ok">pasa</span></td></tr>
+      <tr><td><code>--bloque-fuerte</code><br><span class="pie">uno por página, como máximo</span></td><td><span class="hex">#0B1841</span>, el cobalto</td><td><span class="hex">#14245E</span>, el hielo</td><td>Texto claro, <span class="hex">#EEF2FF</span>: 15,4 a 1 y 13,0 a 1 <span class="ok">pasa</span></td></tr>
+    </tbody></table></div>
+  <p class="txt mt">Lo que va encima de una sección, como una imagen o una maqueta, toma el fondo de la otra: así se distingue sin borde ni sombra. Lo que va dentro del bloque fuerte toma los colores del tema oscuro, también en una página clara, y no lleva píldoras ni el botón hielo. Las maquetas y los dibujos que muestran la marca sobre su fondo, como el del logo, no cuentan como bloque.</p>
   <div class="caja mt"><h3>La franja de siete tonos</h3><p>Del cobalto al ámbar tostado, es el adorno propio de la marca: una línea delgada para firmar una pieza. Nunca es fondo ni reemplaza al logo.</p>
-    <div style="height:10px;border-radius:5px;margin-top:14px;background:linear-gradient(90deg,var(--cobalto) 0 14.28%,var(--azul-real) 14.28% 28.57%,var(--celeste) 28.57% 42.85%,var(--celeste-claro) 42.85% 57.14%,var(--ambar-claro) 57.14% 71.42%,var(--ambar) 71.42% 85.71%,var(--ambar-tostado) 85.71%)"></div>
+    <div style="height:10px;border-radius:999px;margin-top:16px;background:var(--franja)"></div>
     <p class="pie">#0B1841, #1554E0, #2CB7F5, #BFE8FC, #FFD3A1, #FF8F1F, #B05008</p></div>
 </div></section>
 
 <section id="tipo"><div class="col">
   <p class="rot">5. Letras</p>
-  <h2>Unas para la marca, <em>otras para las pantallas.</em></h2>
+  <h2>Unas para la marca, otras para las pantallas.</h2>
   <p class="txt">Las cuatro son gratuitas y de licencia abierta (OFL). Space Grotesk y Space Mono llevan la voz de la marca. Geist y Geist Mono se leen mejor en las pantallas del sistema, donde se pasa el día entero.</p>
-  <h3 class="mt" style="margin-bottom:12px">Para la marca <span class="etq dec">Decidido</span></h3>
+  <h3 class="mt" style="margin-bottom:12px">Para la marca</h3>
+  <p class="fl" style="margin:-4px 0 12px"><span class="etq dec">Decidido</span></p>
   <div class="g2">
     <div class="caja"><p class="tipo-g">Cuadre la caja</p><h3 style="margin-top:14px">Space Grotesk</h3><p>Para el logo, el sitio, las piezas impresas y las redes. Pesos 400, 500, 600 y 700. Sus formas redondas combinan con la palabra del logo. Gratuita en Google Fonts, licencia abierta (OFL).</p></div>
     <div class="caja"><p class="tipo-m">S/ 1,284.50</p><h3 style="margin-top:14px">Space Mono</h3><p>Solo para rótulos cortos en mayúsculas, códigos y comprobantes, donde cada cifra debe ocupar el mismo ancho para que las columnas cuadren. Gratuita en Google Fonts (OFL).</p></div>
   </div>
-  <h3 class="mt" style="margin-bottom:12px">Para las pantallas del sistema <span class="etq dec">Decidido el 3 de diciembre de 2026</span></h3>
+  <h3 class="mt" style="margin-bottom:12px">Para las pantallas del sistema</h3>
+  <p class="fl" style="margin:-4px 0 12px"><span class="etq dec">Decidido el 3 de diciembre de 2026</span></p>
   <div class="g2 sis">
     <div class="caja"><p style="font:500 clamp(34px,4.6vw,54px)/1 'Geist',system-ui,sans-serif;letter-spacing:-.02em">Cuadre la caja</p><h3 style="margin-top:14px">Geist</h3><p>Para todo lo que se lee en la oficina y en la app de caja. Solo dos pesos: 400 para leer y 500 para títulos y botones. Mayúscula solo al inicio de la frase: en las pantallas no van rótulos en mayúsculas espaciadas.</p></div>
     <div class="caja"><p style="font:500 clamp(24px,3vw,36px)/1.1 'Geist Mono',ui-monospace,monospace">B001-00000123</p><h3 style="margin-top:14px">Geist Mono</h3><p>Solo para códigos y números de comprobante. Los importes van en Geist con cifras de ancho fijo, para que las columnas cuadren.</p></div>
   </div>
   <p class="txt mt">Si una no carga, el reemplazo es la letra del sistema de cada equipo. No se compra ninguna tipografía.</p>
+  <h3 class="mt" style="margin-bottom:12px">La escala de la marca</h3>
+  <p class="fl" style="margin:-4px 0 12px"><span class="etq dec">Decidido el 12 de diciembre de 2026</span></p>
+  <p class="txt">Los títulos son grandes y serenos: peso 500, letras un poco más juntas y un solo color. Crecen por escalones: uno para el celular, otro para la tableta y otro para la computadora. Nunca dependen del ancho de la ventana, para que el texto crezca con el zoom de quien lee. El título de una tarjeta de lectura va a 600, porque es chico y tiene que destacar entre su etiqueta y su fecha.</p>
+  <div class="tabla-scroll mt" tabindex="0" role="region" aria-label="Tabla que se desplaza a los lados"><table class="pal">
+    <thead><tr><th>Para qué</th><th>Celular</th><th>Tableta</th><th>Computadora</th><th>Peso</th></tr></thead>
+    <tbody>
+      <tr><td>Título de portada</td><td>40</td><td>52</td><td>62</td><td>500</td></tr>
+      <tr><td>Título de sección</td><td>28</td><td>32</td><td>40</td><td>500</td></tr>
+      <tr><td>Subtítulo</td><td>20</td><td>20</td><td>20</td><td>500</td></tr>
+      <tr><td>Título de una tarjeta</td><td>18</td><td>20</td><td>20</td><td>600</td></tr>
+      <tr><td>Bajada</td><td>18</td><td>20</td><td>20</td><td>400</td></tr>
+      <tr><td>Texto</td><td>16</td><td>17</td><td>17</td><td>400</td></tr>
+      <tr><td>Fecha, etiqueta, rótulo y nota al pie</td><td>12 a 14</td><td>12 a 14</td><td>12 a 14</td><td>400 y 500</td></tr>
+    </tbody></table></div>
+  <p class="txt mt"><b>Un título va en un solo color.</b> Antes, la segunda mitad de cada título iba en celeste o en ámbar. Ya no: el color queda para lo que se toca y lo que avisa, y el título se lee entero, de corrido.</p>
 </div></section>
 
-<section id="pantallas" class="sis"><div class="col">
+<section id="pantallas" class="seccion--alterna sis"><div class="col">
   <p class="rot">6. Pantallas del sistema</p>
-  <h2>Pocas medidas, <em>siempre las mismas.</em></h2>
+  <h2>Pocas medidas, siempre las mismas.</h2>
   <p class="txt">Ventas, caja, inventario y planilla los hacen personas distintas, pero tienen que verse de la misma familia. Por eso ninguna pantalla escribe un color, un tamaño o un espacio a mano: los pide por su nombre a sus medidas con nombre (<code>paquetes/tokens</code>; en <code>sistema/</code>, <code>colores.css</code> y <code>medidas.css</code>), y una máquina rechaza el color o el tiempo escrito a mano (VF-03 y VF-06). Un tamaño o un espacio suelto lo ve quien revisa el cambio.</p>
   <div class="g3 mt">
     <div class="caja regla"><span class="etq dec">Decidido (EX-17)</span><h3>Profundidad sin sombras</h3><p>Una tarjeta se separa por el escalón entre fondo, superficie y tarjeta, y por un borde fino. Nada lleva sombra en reposo: cuesta pintarla en un celular de gama baja y casi no se ve en oscuro. La sombra queda para lo que flota, como un menú o un diálogo.</p><div class="escalon"><div style="background:var(--superficie)">Superficie</div><div style="background:var(--fondo)">Fondo</div><div style="background:var(--tarjeta);border-left:1px solid var(--borde)">Tarjeta</div></div></div>
@@ -452,7 +529,7 @@ footer{padding:40px 0 64px;border-top:1px solid var(--borde);color:var(--texto-3
 
 <section id="componentes" class="sis"><div class="col">
   <p class="rot">7. Componentes</p>
-  <h2>El inicio de la caja, <em>pieza por pieza.</em></h2>
+  <h2>El inicio de la caja, pieza por pieza.</h2>
   <p class="txt">Dos maquetas vivas con datos inventados. La primera es el inicio de la caja, la pantalla de quien atiende mientras la caja está abierta: arriba lo cobrado hoy, debajo dos acciones y después una tarjeta por tema, con una sola cifra cada una. La segunda es el reporte del día, un nivel adentro: una tarjeta con la cifra y su comparación, y otra con las barras de los últimos siete días. Ahí puede tocar las píldoras y las barras. El inicio del negocio, el que ve el dueño, no es este: sigue lo que pide EX-07. La etiqueta de cada pieza dice qué la rige.</p>
   <div class="g2 mt" style="align-items:start">
     <div class="demo">
@@ -484,12 +561,12 @@ footer{padding:40px 0 64px;border-top:1px solid var(--borde);color:var(--texto-3
   </div>
 </div></section>
 
-<section id="movimiento" class="sis"><div class="col">
+<section id="movimiento" class="seccion--alterna sis"><div class="col">
   <p class="rot">8. Movimiento</p>
-  <h2>Se mueve poco <em>y siempre por algo.</em></h2>
-  <p class="txt">Solo se mueve lo que responde al dedo o al puntero, lo que cambia de estado y lo que entra en la pantalla. Nada se mueve porque la página bajó. Se animan la posición, la transparencia y el color, que un celular barato pinta sin esfuerzo.</p>
+  <h2>Se mueve poco y siempre por algo.</h2>
+  <p class="txt">Solo se mueve lo que responde al dedo o al puntero, lo que cambia de estado y lo que entra en la pantalla. Nada se mueve porque la página bajó, salvo la cabecera del sitio en las lecturas largas, que se aparta y vuelve (EX-17). Se animan la posición, la transparencia y el color, que un celular barato pinta sin esfuerzo.</p>
   <div class="g2 mt">
-    <div class="caja"><span class="etq dec">Decidido</span><h3 style="margin:10px 0">Los tiempos</h3><div class="tabla-scroll"><table class="pal"><thead><tr><th>Qué</th><th>Tiempo</th><th>Medida</th></tr></thead><tbody>
+    <div class="caja"><span class="etq dec">Decidido</span><h3 style="margin:10px 0">Los tiempos</h3><div class="tabla-scroll" tabindex="0" role="region" aria-label="Tabla que se desplaza a los lados"><table class="pal"><thead><tr><th>Qué</th><th>Tiempo</th><th>Medida</th></tr></thead><tbody>
       <tr><td>Presionar</td><td>90 ms</td><td><code>--duracion-presion</code></td></tr>
       <tr><td>Entra el puntero</td><td>150 ms</td><td><code>--duracion-puntero</code></td></tr>
       <tr><td>Sale el puntero</td><td>120 ms</td><td><code>--duracion-puntero-sale</code></td></tr>
@@ -497,14 +574,16 @@ footer{padding:40px 0 64px;border-top:1px solid var(--borde);color:var(--texto-3
       <tr><td>Cerrarlo</td><td>120 ms</td><td><code>--duracion-cierre</code></td></tr>
       <tr><td>La marca de la pestaña</td><td>200 ms</td><td><code>--duracion-panel</code></td></tr>
       <tr><td>La marca de la píldora</td><td>200 ms</td><td><code>--duracion-panel</code></td></tr>
+      <tr><td>En el sitio: la cabecera se aparta o vuelve</td><td>200 ms</td><td><code>--duracion-panel</code></td></tr>
+      <tr><td>En el sitio: el puntero sobre una etiqueta</td><td>150 ms</td><td><code>--duracion-puntero</code></td></tr>
     </tbody></table></div><p class="pie">Una sola curva de salida suave para todo, <code>--curva-salida</code>: arranca rápido y se asienta, sin rebotar ni pasarse de su sitio. Nada pasa de 200 ms. Antes la marca de la pestaña tardaba 240 ms y había tres curvas; EX-17 lo cambió el 6 de diciembre de 2026.</p></div>
-    <div class="caja"><span class="etq dec">Decidido</span><h3 style="margin:10px 0">Lo que nunca se hace</h3><ul class="lista"><li>Animar el ancho, el alto o los márgenes.</li><li>Aparecer al bajar la página, paralaje o carruseles que cambian solos.</li><li>Un importe que cuenta hacia arriba: la cifra se muestra de una vez.</li><li>Un botón que tarda más de 200 milisegundos en responder a un toque (EX-20).</li></ul><p style="margin-top:12px"><b>Con «reducir movimiento»</b> los colores siguen cambiando y nada sube, baja ni se encoge: el botón principal toma el ámbar hondo al presionarlo (<code>--boton-presionado</code>).</p><p style="margin-top:12px"><span class="etq dec">Decidido (EX-17 y VF-06)</span></p><p style="margin-top:8px">Los tiempos y la curva son medidas con nombre en <code>medidas.css</code>, como los colores, y la guardia VF-06 rechaza un tiempo o una curva escritos a mano. Esta página usa las mismas.</p></div>
+    <div class="caja"><span class="etq dec">Decidido</span><h3 style="margin:10px 0">Lo que nunca se hace</h3><ul class="lista"><li>Animar el ancho, el alto o los márgenes.</li><li>Aparecer al bajar la página (la única excepción es la cabecera del sitio en las lecturas largas, EX-17), paralaje o carruseles que cambian solos.</li><li>Un importe que cuenta hacia arriba: la cifra se muestra de una vez.</li><li>Un botón que tarda más de 200 milisegundos en responder a un toque (EX-20).</li></ul><p style="margin-top:12px"><b>Con «reducir movimiento»</b> los colores siguen cambiando y nada sube, baja ni se encoge: el botón principal toma el ámbar hondo al presionarlo (<code>--boton-presionado</code>).</p><p style="margin-top:12px"><span class="etq dec">Decidido (EX-17 y VF-06)</span></p><p style="margin-top:8px">Los tiempos y la curva son medidas con nombre en <code>medidas.css</code>, como los colores, y la guardia VF-06 rechaza un tiempo o una curva escritos a mano. Esta página usa las mismas.</p></div>
   </div>
 </div></section>
 
 <section id="aplicado"><div class="col">
   <p class="rot">9. Ejemplos aplicados</p>
-  <h2>Cómo se ve <em>en el día a día.</em></h2>
+  <h2>Cómo se ve en el día a día.</h2>
   <p class="txt">Son maquetas con datos inventados, no capturas del sistema.</p>
   <div class="g2 mt">
     <div><div class="ap">
@@ -523,14 +602,14 @@ footer{padding:40px 0 64px;border-top:1px solid var(--borde);color:var(--texto-3
       <div class="tarj b"><img src="logo/coddvisor-logotipo-horizontal.svg" alt=""><div><b>Nombre Apellido</b><small>Asesor comercial<br>nombre@coddvisor.com<br>9XX XXX XXX<br>coddvisor.com</small></div></div>
     </div></div><p class="pie">Tarjeta: 9 × 5,5 cm, anverso y reverso</p></div>
     <div><div class="ap">
-      <div class="post"><i></i><p>¿Cuánto vendió ayer? <em>Si tuvo que sacar el cuaderno, conversemos.</em></p><img src="logo/coddvisor-logotipo-horizontal-fondo-oscuro.svg" alt="Coddvisor"></div>
+      <div class="post"><i></i><p>¿Cuánto vendió ayer? Si tuvo que sacar el cuaderno, conversemos.</p><img src="logo/coddvisor-logotipo-horizontal-fondo-oscuro.svg" alt="Coddvisor"></div>
     </div><p class="pie">Red social: cuadrado, una sola idea, logo abajo a la izquierda</p></div>
   </div>
 </div></section>
 
-<section><div class="col">
-  <p class="rot" id="propuestas">10. Propuestas por decidir</p>
-  <h2>Ideas que <em>todavía no están aprobadas.</em></h2>
+<section id="propuestas" class="seccion--alterna"><div class="col">
+  <p class="rot">10. Propuestas por decidir</p>
+  <h2>Ideas que todavía no están aprobadas.</h2>
   <p class="txt">Salieron de estudiar cómo ordenan y dibujan sus productos otras plataformas, y pasaron una revisión contra las reglas de Coddvisor, contra la mirada de la dueña de una bodega y contra la escala. Ninguna rige hasta que se apruebe.</p>
   <div class="g2 mt">
     <div class="caja prop"><span class="etq">Propuesta, por decidir</span><h3>Empezar en pasos, con señal de «listo»</h3><p>Un negocio nuevo ve como mucho cuatro pasos numerados: la primera venta primero, después el catálogo desde la plantilla de su rubro y el primer cierre de caja. Cada paso dice cómo saber que salió bien y trae la ayuda del tropiezo más común. Qué pasos hay depende del país y del perfil del negocio, como dato.</p></div>
@@ -542,9 +621,21 @@ footer{padding:40px 0 64px;border-top:1px solid var(--borde);color:var(--texto-3
   <div class="caja mt"><h3>Lo que se estudió y se descartó</h3><ul class="lista" style="margin-top:8px"><li><b>Un menú que cambia según el nivel:</b> si la dueña toca otro nivel sin querer, sus opciones desaparecen.</li><li><b>Pestañas fijas en cada módulo:</b> suman un tercer nivel de navegación y no caben en 360 píxeles.</li><li><b>Módulos apagados en el menú:</b> ponen publicidad dentro de la herramienta de trabajo.</li><li><b>Sumar roles:</b> una asesora comercial que además es contadora vería costos en la caja sin que el dueño lo decida.</li><li><b>Un menú que se ordena solo por uso:</b> borra la memoria de dónde está cada cosa.</li></ul></div>
 </div></section>
 
-<section><div class="col">
-  <p class="rot">11. Coherencia con el sitio</p>
-  <h2>Qué cambia <em>en el sitio.</em></h2>
+<section id="sitio"><div class="col">
+  <p class="rot">11. El sitio</p>
+  <h2>El sitio: calma y orden.</h2>
+  <p class="txt" style="margin-bottom:12px">El sitio se lee como una revista bien ordenada: mucho aire, fondos planos que alternan, títulos grandes en un solo color y tarjetas sin caja. Lo que pide atención es el contenido, no el adorno. <span class="etq dec">Decidido el 12 de diciembre de 2026</span></p>
+  <div class="lecturas" role="group" aria-label="Ejemplo: tarjetas de lectura">
+    <div class="lectura"><figure aria-hidden="true"><svg viewBox="0 0 120 80" fill="none" stroke="var(--tinta)" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><rect x="22" y="18" width="76" height="48" rx="8"/><path d="M22 34h76M40 50h16M72 50h10"/></svg></figure><span class="etiqueta">Caja</span><h3><a href="#sitio">Cómo cuadrar la caja en cinco minutos</a></h3><p class="meta-l">Ejemplo, 12 de diciembre</p></div>
+    <div class="lectura"><figure aria-hidden="true"><svg viewBox="0 0 120 80" fill="none" stroke="var(--tinta)" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M34 16h44l10 12v40H34z"/><path d="M44 36h30M44 46h30M44 56h18"/></svg></figure><span class="etiqueta">Comprobantes</span><h3><a href="#sitio">Boleta o factura: cuál pedirle a cada cliente</a></h3><p class="meta-l">Ejemplo, 10 de diciembre</p></div>
+    <div class="lectura"><figure aria-hidden="true"><svg viewBox="0 0 120 80" fill="none" stroke="var(--tinta)" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M26 62h68"/><path d="M36 62V44M52 62V34M68 62V40M84 62V22"/></svg></figure><span class="etiqueta">Ventas</span><h3><a href="#sitio">Lo que le dicen las ventas de la semana</a></h3><p class="meta-l">Ejemplo, 8 de diciembre</p></div>
+  </div>
+  <p class="pie">Pase el puntero o llegue con el tabulador: el título se subraya y toda la tarjeta es un solo enlace.</p>
+  <div class="g2 mt">
+    <div class="caja"><h3>Lo que el sitio usa</h3><ul class="lista" style="margin-top:8px"><li>Una portada clara, partida en dos, con un solo bloque cobalto en la página.</li><li>Secciones que alternan blanco y gris azulado, separadas por aire: 64 píxeles en el celular, 96 en la computadora.</li><li>Tarjetas de lectura: un dibujo propio por tema, la etiqueta en píldora, el título y la fecha.</li><li>En los artículos largos, la barra «En esta página», como la de esta guía.</li></ul></div>
+    <div class="caja"><h3>Lo que el sitio no usa</h3><ul class="lista" style="margin-top:8px"><li>Títulos en dos colores.</li><li>Sombras, vidrio esmerilado, brillos ni resplandores de fondo.</li><li>Cosas que aparecen o se desenfocan al bajar la página. Lo único que responde al desplazamiento es la cabecera de las lecturas largas, que se aparta al bajar y vuelve al subir.</li><li>Una franja de avance de lectura.</li><li>Un gato que se mueve solo: queda quieto y parpadea al pasarle el puntero.</li></ul></div>
+  </div>
+  <h3 class="mt" style="margin-bottom:12px">Lo que sigue valiendo desde el cambio de colores</h3>
   <p class="txt" style="margin-bottom:12px">Desde el 2 de diciembre de 2026 el sitio público vive en su propio repositorio, con su propia copia de los colores y las letras. Lo de abajo sigue valiendo allá.</p>
   <p class="txt">El primer sitio usaba azul petróleo, papel cálido y un naranja más apagado, con el signo <code>&gt;_</code> como ícono. Esta identidad los reemplaza: la paleta nueva manda. El cambio es chico porque el sitio ya tiene sus colores como variables en un solo lugar; basta con que lea <code>colores.css</code>.</p>
   <ul class="lista mt">
@@ -557,10 +648,10 @@ footer{padding:40px 0 64px;border-top:1px solid var(--borde);color:var(--texto-3
   </ul>
 </div></section>
 
-<section><div class="col">
-  <p class="rot" id="archivos">12. Archivos</p>
-  <h2>Qué archivo usar <em>en cada caso.</em></h2>
-  <div class="tabla-scroll"><table class="pal">
+<section id="archivos" class="seccion--alterna"><div class="col">
+  <p class="rot">12. Archivos</p>
+  <h2>Qué archivo usar en cada caso.</h2>
+  <div class="tabla-scroll" tabindex="0" role="region" aria-label="Tabla que se desplaza a los lados"><table class="pal">
     <thead><tr><th>Si es para…</th><th>Archivo (carpeta <code>logo/</code>)</th></tr></thead>
     <tbody>
       <tr><td>Web, documentos y presentaciones en fondo claro</td><td><code>coddvisor-logotipo-horizontal.svg</code></td></tr>
@@ -584,7 +675,7 @@ footer{padding:40px 0 64px;border-top:1px solid var(--borde);color:var(--texto-3
 </div></section>
 </main>
 
-<footer><div class="col">Coddvisor, guía de marca y sistema de diseño, versión 5, diciembre de 2026.</div></footer>
+<footer><div class="col">Coddvisor, guía de marca y sistema de diseño, versión 6, diciembre de 2026.</div></footer>
 <script>
 {
   // Las barras son siempre los últimos siete días; la píldora cambia solo la cifra y su comparación (RF-REP-04).
@@ -628,6 +719,31 @@ footer{padding:40px 0 64px;border-top:1px solid var(--borde);color:var(--texto-3
 </script>
 
 <script>
+(function(){
+  // La barra «En esta página» dice qué sección se lee y la marca en el menú. Sin aria-live: no interrumpe al lector de pantalla.
+  var menu=document.getElementById("indice-menu"), actual=document.getElementById("seccion-actual");
+  var enlaces=[].slice.call(menu.querySelectorAll("nav a"));
+  var porId={}; enlaces.forEach(function(a){porId[a.getAttribute("href").slice(1)]=a;});
+  if("IntersectionObserver" in window){
+    var io=new IntersectionObserver(function(es){es.forEach(function(e){
+      if(!e.isIntersecting) return;
+      var a=porId[e.target.id];
+      enlaces.forEach(function(x){x.removeAttribute("aria-current");});
+      if(a){a.setAttribute("aria-current","location");actual.textContent=a.textContent;}else{actual.textContent="Inicio";}
+    });},{rootMargin:"-20% 0px -75% 0px"});
+    document.querySelectorAll("main section").forEach(function(sec){io.observe(sec);});
+  }
+  menu.addEventListener("click",function(e){if(e.target.closest("nav a")) menu.open=false;});
+  // Abierto, el menú tapa la página: se cierra cuando el foco sale de él o cuando se toca afuera (WCAG 2.4.11).
+  menu.addEventListener("focusout",function(e){if(menu.open&&!menu.contains(e.relatedTarget)) menu.open=false;});
+  document.addEventListener("click",function(e){if(menu.open&&!menu.contains(e.target)) menu.open=false;});
+  document.addEventListener("keydown",function(e){
+    if(e.key!=="Escape"||!menu.open) return;
+    var adentro=menu.contains(document.activeElement);
+    menu.open=false;
+    if(adentro) menu.querySelector("summary").focus();
+  });
+})();
 (function(){
   var r=document.documentElement, q=new URLSearchParams(location.search).get("tema");
   if(q==="oscuro"||q==="claro") r.setAttribute("data-tema",q);
