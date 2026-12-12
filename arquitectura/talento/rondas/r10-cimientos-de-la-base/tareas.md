@@ -98,11 +98,11 @@ solicitud, como hizo R9 con su solicitud 1.
   `identidad.abrir_negocio` (`-- reemplaza:`) y la excepción en BD-11, con
   sus pruebas primero. Necesita: T17. Cumple: RF-TAL-02, RF-NEG-03, BD-11.
   Hecho cuando: pasan las de la base y la de carreras. (hecha por FE, 2026-12-12)
-- [ ] T19 La ruta responde 409 con
+- [x] T19 La ruta responde 409 con
   `identidad.errores.identificador_con_otro_negocio`, con su respuesta en
   OpenAPI y su texto revisado con `textos`. Necesita: T18. Cumple:
   RF-TAL-02. Hecho cuando: la prueba de la ruta pasa, y la solicitud pide a un
-  administrador aprobar RF-NEG-03.
+  administrador aprobar RF-NEG-03. (hecha por FE, 2026-12-12)
 
 ## Solicitud 5: lo vencido no pesa (migración 4)
 

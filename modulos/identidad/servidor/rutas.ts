@@ -84,6 +84,7 @@ const rutaAbrirNegocio = createRoute({
     400: problema("Datos inválidos"),
     401: problema("Sin sesión"),
     404: problema("La cuenta no está activa, o el negocio de ese op_id ya no es suyo"),
+    409: problema("Ese identificador tributario ya tiene un negocio activo en su país"),
   },
 });
 const rutaElegirNegocio = createRoute({
@@ -218,7 +219,7 @@ export function rutasDeIdentidad(d: DependenciasDeIdentidad) {
     const s = await sesion(c.req.raw.headers);
     if (!s) return c.json(cuerpoDeProblema(401, "identidad.errores.sin_sesion"), 401, PROBLEM_JSON);
     const pedido = c.req.valid("json");
-    type Resultado = { negocioId: string } | { estado: 400 | 404 };
+    type Resultado = { negocioId: string } | { estado: 400 | 404 | 409 };
     const resultado: Resultado = await d.base
       .enTransaccion(async (tx): Promise<Resultado> => {
         if (!(await d.portero.abrirPersona(tx, s.cuenta.id))) return { estado: 404 };
@@ -246,12 +247,26 @@ export function rutasDeIdentidad(d: DependenciasDeIdentidad) {
         const codigo = (e as { code?: unknown }).code;
         if (codigo === "CV037" || codigo === "CV073") return { estado: 404 };
         if (codigo === "CV038") return { estado: 400 };
+        // CV095: un RUC, un negocio. Otra cuenta ya tiene un negocio activo con
+        // ese identificador en el país: 409, sin decir de quién es.
+        if (codigo === "CV095") return { estado: 409 };
         throw e;
       });
-    if ("estado" in resultado)
-      return resultado.estado === 400
-        ? c.json(cuerpoDeProblema(400, "identidad.errores.datos_invalidos"), 400, PROBLEM_JSON)
-        : c.json(cuerpoDeProblema(404, "identidad.errores.no_encontrado"), 404, PROBLEM_JSON);
+    if ("estado" in resultado) {
+      if (resultado.estado === 400)
+        return c.json(
+          cuerpoDeProblema(400, "identidad.errores.datos_invalidos"),
+          400,
+          PROBLEM_JSON,
+        );
+      if (resultado.estado === 409)
+        return c.json(
+          cuerpoDeProblema(409, "identidad.errores.identificador_con_otro_negocio"),
+          409,
+          PROBLEM_JSON,
+        );
+      return c.json(cuerpoDeProblema(404, "identidad.errores.no_encontrado"), 404, PROBLEM_JSON);
+    }
     const { negocioId } = resultado;
     await anotarNegocioActivo(s.token, negocioId);
     return c.json({ negocioId }, 201);
