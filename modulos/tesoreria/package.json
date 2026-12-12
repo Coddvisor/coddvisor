@@ -5,14 +5,19 @@
   "type": "module",
   "exports": {
     ".": "./publico.ts",
-    "./dominio": "./dominio/publico.ts"
+    "./contratos": "./contratos/publico.ts",
+    "./dominio": "./dominio/publico.ts",
+    "./servidor": "./servidor/publico.ts"
   },
   "scripts": {
     "tipos": "tsc",
     "pruebas": "vitest run"
   },
   "dependencies": {
-    "@coddvisor/nucleo": "workspace:*"
+    "@coddvisor/nucleo": "workspace:*",
+    "@hono/zod-openapi": "catalog:",
+    "hono": "catalog:",
+    "zod": "catalog:"
   },
   "devDependencies": {
     "@coddvisor/base": "workspace:*",
