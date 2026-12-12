@@ -13,8 +13,9 @@
 // «flujos» de Turbo. El nombre de cada flujo lleva delante el de su corrida
 // (el «testsuite» de JUnit), para que las tres corridas no se confundan. Solo
 // SUCCESS cuenta como pasado; WARNING, que es un paso opcional que falló, y
-// ERROR, como fallados; lo que no terminó, como saltado. Escribe el archivo solo
-// si no existía: si existía, lo borra y frena, porque nadie más escribe ahí.
+// ERROR, como fallados; lo que no terminó, como saltado. Lo de un comentario o un
+// CDATA no cuenta. Borra el archivo al empezar y lo escribe solo si nadie lo
+// escribió entretanto: si otro lo escribió, lo borra y frena.
 // La forma del JUnit se comprobó en el código de Maestro el 12-dic-2026
 // (maestro-cli, JUnitTestSuiteReporter.kt).
 
@@ -76,7 +77,9 @@ function estado(status: string): FlujoCorrido["estado"] {
 }
 
 /** Los flujos de un informe JUnit de Maestro. «carpeta» es desde donde corrió Maestro. */
-export function leerJUnitDeMaestro(texto: string, carpeta: string): FlujoCorrido[] {
+export function leerJUnitDeMaestro(junit: string, carpeta: string): FlujoCorrido[] {
+  // Lo que va en un comentario o en un CDATA (el texto de una falla) no es un flujo.
+  const texto = junit.replace(/<!--[\s\S]*?-->|<!\[CDATA\[[\s\S]*?\]\]>/g, "");
   if (!/<testsuites[\s>]/.test(texto)) {
     throw new Error("Lo que se le pasó no es un informe JUnit de Maestro: no tiene <testsuites>.");
   }
@@ -111,10 +114,13 @@ export function leerJUnitDeMaestro(texto: string, carpeta: string): FlujoCorrido
 
 /** Junta los informes JUnit de una app y deja su archivo -flujos.json. */
 export function escribirFlujos(carpeta: string, informes: readonly string[]): void {
+  // Borra al empezar, como reporter-jest.ts: el de una corrida anterior, o el que
+  // devolvió la memoria de Turbo, no frena a esta.
+  const archivo = archivoDeFlujos(carpeta);
+  rmSync(archivo, { force: true });
   const pruebas = informes.flatMap((informe) =>
     leerJUnitDeMaestro(readFileSync(informe, "utf8"), carpeta),
   );
-  const archivo = archivoDeFlujos(carpeta);
   mkdirSync(dirname(archivo), { recursive: true });
   try {
     writeFileSync(archivo, `${JSON.stringify({ pruebas }, null, 2)}\n`, { flag: "wx" });
