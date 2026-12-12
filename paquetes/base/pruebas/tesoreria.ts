@@ -86,3 +86,42 @@ export async function elMedio(db: PGlite, nombre: string): Promise<Medio> {
   if (!m) throw new Error(`no hay un medio ${nombre}`);
   return m;
 }
+
+/**
+ * Llama a una puerta que cambia los medios, con el negocio abierto: su op_id,
+ * la versión que vio el dueño y lo demás. Devuelve la versión que quedó.
+ */
+export async function cambiar(
+  db: PGlite,
+  puerta: string,
+  version: number,
+  datos: readonly unknown[],
+  op: string = crypto.randomUUID(),
+): Promise<number> {
+  const huecos = datos.map((_, i) => `, $${i + 3}`).join("");
+  const r = await db.query<{ version: number }>(
+    `select * from tesoreria.${puerta}($1, $2${huecos}) as version`,
+    [op, version, ...datos],
+  );
+  return r.rows[0]?.version as number;
+}
+
+/** El código y el detalle con que una puerta rechaza un cambio, o null si lo hizo. */
+export async function rechazo(
+  db: PGlite,
+  ...[puerta, version, datos, op]: Parameters<typeof cambiar> extends [unknown, ...infer R]
+    ? R
+    : never
+): Promise<{ codigo: string; detalle?: string } | null> {
+  await db.exec("savepoint rechazo");
+  try {
+    await cambiar(db, puerta, version, datos, op);
+    await db.exec("release savepoint rechazo");
+    return null;
+  } catch (e) {
+    await db.exec("rollback to savepoint rechazo");
+    const { code, detail } = e as { code?: string; detail?: string };
+    if (code === undefined) throw e;
+    return detail ? { codigo: code, detalle: detail } : { codigo: code };
+  }
+}

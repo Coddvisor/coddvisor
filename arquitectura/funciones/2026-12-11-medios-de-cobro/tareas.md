@@ -49,11 +49,11 @@ como pendiente, y la tarea que la cumple le quita la marca.
   que entrega la copia del nombre y del destino. Necesita: T6. Cumple:
   RF-CAJ-01. Hecho cuando: un medio apagado sale por su id, uno eliminado no, y
   lo que piden «Gastos y compras» (su D9) está en la respuesta. (hecha por DN, 2026-12-12)
-- [ ] T8 Las puertas para agregar, renombrar, prender, apagar y mover, con la
+- [x] T8 Las puertas para agregar, renombrar, prender, apagar y mover, con la
   versión, el `op_id` y el libro de cambios. Necesita: T7. Cumple: RF-CAJ-01,
   RF-NEG-05, RNF-CFG-02. Hecho cuando: pasan «yape» repetido, el efectivo
   intacto, el encargado, el vendedor y el contador sin cambiar, la misma
-  operación dos veces y la fecha a cada lado de un renombre.
+  operación dos veces y la fecha a cada lado de un renombre. (hecha por DN, 2026-12-12)
 - [ ] T9 Las puertas para eliminar y ordenar. Necesita: T8. Cumple: RF-CAJ-01.
   Hecho cuando: Plin usado no se elimina, uno sin usar pasa a eliminado sin
   borrar la fila y Yape primero sale primero.

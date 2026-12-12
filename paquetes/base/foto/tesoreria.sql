@@ -183,6 +183,40 @@ CREATE TRIGGER sin_vaciar BEFORE TRUNCATE ON tesoreria.version_de_medios FOR EAC
 -- permisos de coddvisor_libros: SELECT
 -- permisos de coddvisor_puertas_tesoreria: INSERT, SELECT, UPDATE
 
+-- El dueño agrega un medio con su nombre y dónde cae su dinero (caja, cuenta o aplicativo). Nace prendido y al final. Devuelve su id y la versión que quedó. Errores: CV044, CV051, CV057, CV120, CV121 y 22023.
+-- dueño: coddvisor_puertas_tesoreria; la ejecutan: coddvisor_app
+CREATE OR REPLACE FUNCTION tesoreria.agregar_medio(p_op_id uuid, p_version integer, p_nombre text, p_destino text)
+ RETURNS TABLE(id uuid, version integer)
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+#variable_conflict use_column
+declare
+  v_pedido jsonb := pg_catalog.jsonb_build_object('version', p_version, 'nombre', p_nombre, 'destino', p_destino);
+  v_hecha jsonb := tesoreria.empezar_cambio(p_op_id, 'agregar', p_version, v_pedido);
+  v_id uuid := nucleo.uuid_nuevo();
+  v_nombre text;
+begin
+  if v_hecha is not null then
+    return query select (v_hecha -> 'medios' ->> 0)::uuid, (v_hecha ->> 'version')::integer;
+    return;
+  end if;
+  perform tesoreria.revisar_destino(p_destino);
+  v_nombre := tesoreria.revisar_nombre(p_nombre, null);
+  -- Al final de los que hay, en la moneda del que siempre está.
+  insert into tesoreria.medio_de_cobro (tenant_id, id, nombre, orden, destino, moneda_codigo, moneda_decimales)
+    select m.tenant_id, v_id, v_nombre,
+           (select pg_catalog.max(o.orden) + 1 from tesoreria.medio_de_cobro o
+             where o.tenant_id = m.tenant_id and o.estado <> 'eliminado'),
+           p_destino, m.moneda_codigo, m.moneda_decimales
+      from tesoreria.medio_de_cobro m
+     where m.tenant_id = nucleo.tenant_actual() and m.siempre_esta;
+  return query select v_id, tesoreria.terminar_cambio(p_op_id, 'agregar', v_pedido, array[v_id]);
+end
+$function$
+;
+
 -- Anexa al libro cómo quedaron esos medios del negocio abierto. Se llama con la versión ya trabada y los medios ya cambiados.
 -- dueño: migrador; la ejecutan: coddvisor_puertas_tesoreria
 CREATE OR REPLACE FUNCTION tesoreria.anotar_en_el_libro(p_tipo text, p_version integer, p_medios uuid[])
@@ -201,6 +235,90 @@ begin
     from tesoreria.medio_de_cobro m
    where m.tenant_id = nucleo.tenant_actual() and m.id = any (p_medios);
 end
+$function$
+;
+
+-- El dueño apaga un medio: deja de salir al cobrar y conserva su lugar y su nombre. El que siempre está no se apaga (CV122). Devuelve la versión que quedó. Errores: CV043, CV044, CV051, CV057 y CV122.
+-- dueño: coddvisor_puertas_tesoreria; la ejecutan: coddvisor_app
+CREATE OR REPLACE FUNCTION tesoreria.apagar_medio(p_op_id uuid, p_version integer, p_id uuid)
+ RETURNS integer
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+declare
+  v_pedido jsonb := pg_catalog.jsonb_build_object('version', p_version, 'medio', p_id);
+  v_hecha jsonb := tesoreria.empezar_cambio(p_op_id, 'apagar', p_version, v_pedido);
+  v_medio tesoreria.medio_de_cobro;
+begin
+  if v_hecha is not null then
+    return (v_hecha ->> 'version')::integer;
+  end if;
+  v_medio := tesoreria.trabar_medio(p_id);
+  if v_medio.siempre_esta then
+    raise exception 'Este medio de cobro siempre está: no se apaga' using errcode = 'CV122';
+  end if;
+  if v_medio.estado = 'inactivo' then
+    return tesoreria.terminar_cambio(p_op_id, 'apagar', v_pedido, '{}');
+  end if;
+  update tesoreria.medio_de_cobro m set estado = 'inactivo' where m.tenant_id = v_medio.tenant_id and m.id = p_id;
+  return tesoreria.terminar_cambio(p_op_id, 'apagar', v_pedido, array[p_id]);
+end
+$function$
+;
+
+-- Lo primero de toda puerta que cambia los medios: el permiso en todo el negocio (CV044, CV090), si la operación ya se hizo (devuelve lo que respondió; con otros datos, CV051) y la versión, que queda trabada (CV057; sin medios sembrados, CV125). Devuelve vacío si hay que hacer el cambio.
+-- dueño: migrador; la ejecutan: coddvisor_puertas_tesoreria
+CREATE OR REPLACE FUNCTION tesoreria.empezar_cambio(p_op_id uuid, p_tipo text, p_version integer, p_pedido jsonb)
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ SET search_path TO ''
+AS $function$
+declare
+  v_tenant uuid := nucleo.tenant_actual();
+  v_tipo text;
+  v_huella text;
+  v_resultado jsonb;
+  v_version integer;
+begin
+  -- Los medios son de todo el negocio: no basta tener el permiso en un local.
+  perform identidad.exigir_permiso('tesoreria.medios_de_cobro', null, true, null, false);
+  perform tesoreria.revisar_aislamiento();
+  if p_op_id is null then
+    raise exception 'Cambiar un medio pide su op_id' using errcode = '22004';
+  end if;
+  -- La misma operación dos veces a la vez: la segunda espera a la primera.
+  perform pg_catalog.pg_advisory_xact_lock(
+    pg_catalog.hashtextextended('tesoreria.operacion|' || v_tenant::text || '|' || p_op_id::text, 0));
+  select o.tipo, o.huella, o.resultado into v_tipo, v_huella, v_resultado from tesoreria.operacion o
+    where o.tenant_id = v_tenant and o.op_id = p_op_id;
+  if found then
+    if v_tipo <> p_tipo or v_huella <> tesoreria.huella(p_pedido) then
+      raise exception 'El op_id % ya se usó con otros datos', p_op_id using errcode = 'CV051';
+    end if;
+    return v_resultado;
+  end if;
+  select v.version into v_version from tesoreria.version_de_medios v where v.tenant_id = v_tenant for update;
+  if not found then
+    raise exception 'El negocio todavía no tiene sus medios de cobro' using errcode = 'CV125';
+  end if;
+  if p_version is distinct from v_version then
+    raise exception 'Los medios de cobro cambiaron desde que se abrieron' using errcode = 'CV057';
+  end if;
+  return null;
+end
+$function$
+;
+
+-- El resumen de lo pedido en una operación. No guarda datos de personas: no lleva el secreto de la base.
+-- dueño: migrador; la ejecutan: coddvisor_puertas_tesoreria
+CREATE OR REPLACE FUNCTION tesoreria.huella(p_pedido jsonb)
+ RETURNS text
+ LANGUAGE sql
+ IMMUTABLE
+ SET search_path TO ''
+AS $function$
+  select pg_catalog.encode(pg_catalog.sha256(pg_catalog.convert_to(p_pedido::text, 'UTF8')), 'hex')
 $function$
 ;
 
@@ -302,6 +420,36 @@ AS $function$
 $function$
 ;
 
+-- El dueño cambia dónde cae el dinero de un medio. Rige para los cobros que siguen. El que siempre está no sale de la caja (CV122). Devuelve la versión que quedó. Errores: CV043, CV044, CV051, CV057, CV122 y 22023.
+-- dueño: coddvisor_puertas_tesoreria; la ejecutan: coddvisor_app
+CREATE OR REPLACE FUNCTION tesoreria.mover_medio(p_op_id uuid, p_version integer, p_id uuid, p_destino text)
+ RETURNS integer
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+declare
+  v_pedido jsonb := pg_catalog.jsonb_build_object('version', p_version, 'medio', p_id, 'destino', p_destino);
+  v_hecha jsonb := tesoreria.empezar_cambio(p_op_id, 'mover', p_version, v_pedido);
+  v_medio tesoreria.medio_de_cobro;
+begin
+  if v_hecha is not null then
+    return (v_hecha ->> 'version')::integer;
+  end if;
+  perform tesoreria.revisar_destino(p_destino);
+  v_medio := tesoreria.trabar_medio(p_id);
+  if v_medio.destino = p_destino then
+    return tesoreria.terminar_cambio(p_op_id, 'mover', v_pedido, '{}');
+  end if;
+  if v_medio.siempre_esta then
+    raise exception 'El dinero de este medio de cobro cae siempre en la caja' using errcode = 'CV122';
+  end if;
+  update tesoreria.medio_de_cobro m set destino = p_destino where m.tenant_id = v_medio.tenant_id and m.id = p_id;
+  return tesoreria.terminar_cambio(p_op_id, 'mover', v_pedido, array[p_id]);
+end
+$function$
+;
+
 -- El nombre de un medio sin mayúsculas, tildes (tampoco la de la ñ), espacios ni lo que no se ve. Es para comparar, nunca para mostrar. Da lo mismo que nombreComparable del dominio de tesorería.
 -- dueño: migrador; la ejecutan: coddvisor_puertas_tesoreria
 CREATE OR REPLACE FUNCTION tesoreria.nombre_comparable(p_nombre text)
@@ -329,6 +477,60 @@ AS $function$
 $function$
 ;
 
+-- El dueño prende un medio apagado: vuelve a salir al cobrar, en su lugar. Uno eliminado no vuelve (CV043). Devuelve la versión que quedó. Errores: CV043, CV044, CV051 y CV057.
+-- dueño: coddvisor_puertas_tesoreria; la ejecutan: coddvisor_app
+CREATE OR REPLACE FUNCTION tesoreria.prender_medio(p_op_id uuid, p_version integer, p_id uuid)
+ RETURNS integer
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+declare
+  v_pedido jsonb := pg_catalog.jsonb_build_object('version', p_version, 'medio', p_id);
+  v_hecha jsonb := tesoreria.empezar_cambio(p_op_id, 'prender', p_version, v_pedido);
+  v_medio tesoreria.medio_de_cobro;
+begin
+  if v_hecha is not null then
+    return (v_hecha ->> 'version')::integer;
+  end if;
+  v_medio := tesoreria.trabar_medio(p_id);
+  if v_medio.estado = 'activo' then
+    return tesoreria.terminar_cambio(p_op_id, 'prender', v_pedido, '{}');
+  end if;
+  update tesoreria.medio_de_cobro m set estado = 'activo' where m.tenant_id = v_medio.tenant_id and m.id = p_id;
+  return tesoreria.terminar_cambio(p_op_id, 'prender', v_pedido, array[p_id]);
+end
+$function$
+;
+
+-- El dueño cambia el nombre de un medio, también del que siempre está. Rige para los cobros que siguen: los de antes guardan su copia. Devuelve la versión que quedó. Errores: CV043, CV044, CV051, CV057, CV120 y CV121.
+-- dueño: coddvisor_puertas_tesoreria; la ejecutan: coddvisor_app
+CREATE OR REPLACE FUNCTION tesoreria.renombrar_medio(p_op_id uuid, p_version integer, p_id uuid, p_nombre text)
+ RETURNS integer
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+declare
+  v_pedido jsonb := pg_catalog.jsonb_build_object('version', p_version, 'medio', p_id, 'nombre', p_nombre);
+  v_hecha jsonb := tesoreria.empezar_cambio(p_op_id, 'renombrar', p_version, v_pedido);
+  v_medio tesoreria.medio_de_cobro;
+  v_nombre text;
+begin
+  if v_hecha is not null then
+    return (v_hecha ->> 'version')::integer;
+  end if;
+  v_medio := tesoreria.trabar_medio(p_id);
+  v_nombre := tesoreria.revisar_nombre(p_nombre, p_id);
+  if v_nombre = v_medio.nombre then
+    return tesoreria.terminar_cambio(p_op_id, 'renombrar', v_pedido, '{}');
+  end if;
+  update tesoreria.medio_de_cobro m set nombre = v_nombre where m.tenant_id = v_medio.tenant_id and m.id = p_id;
+  return tesoreria.terminar_cambio(p_op_id, 'renombrar', v_pedido, array[p_id]);
+end
+$function$
+;
+
 -- Frena una puerta que escribe fuera de read committed (CV055): después de esperar un candado tiene que ver lo que dejó el otro.
 -- dueño: migrador; la ejecutan: coddvisor_puertas_tesoreria
 CREATE OR REPLACE FUNCTION tesoreria.revisar_aislamiento()
@@ -340,6 +542,22 @@ AS $function$
 begin
   if pg_catalog.current_setting('transaction_isolation') <> 'read committed' then
     raise exception 'Tesorería corre en read committed' using errcode = 'CV055';
+  end if;
+end
+$function$
+;
+
+-- Rechaza (22023) un destino que no es la caja, una cuenta ni un aplicativo.
+-- dueño: migrador; la ejecutan: coddvisor_puertas_tesoreria
+CREATE OR REPLACE FUNCTION tesoreria.revisar_destino(p_destino text)
+ RETURNS void
+ LANGUAGE plpgsql
+ IMMUTABLE
+ SET search_path TO ''
+AS $function$
+begin
+  if p_destino is null or p_destino not in ('caja', 'cuenta', 'aplicativo') then
+    raise exception 'El dinero no cae en %', p_destino using errcode = '22023';
   end if;
 end
 $function$
@@ -369,6 +587,36 @@ begin
     end if;
   end loop;
   return null;
+end
+$function$
+;
+
+-- El nombre listo para guardar. Si no se ve o pasa de 60 letras, CV120; si otro medio del negocio, también uno apagado, ya se llama así, CV121 con su id. p_propio es el medio que se renombra.
+-- dueño: migrador; la ejecutan: coddvisor_puertas_tesoreria
+CREATE OR REPLACE FUNCTION tesoreria.revisar_nombre(p_nombre text, p_propio uuid)
+ RETURNS text
+ LANGUAGE plpgsql
+ STABLE
+ SET search_path TO ''
+AS $function$
+declare
+  v_limpio text := tesoreria.nombre_limpio(coalesce(p_nombre, ''));
+  v_comparable text := tesoreria.nombre_comparable(v_limpio);
+  v_otro uuid;
+begin
+  if v_comparable = '' then
+    raise exception 'El medio de cobro necesita un nombre' using errcode = 'CV120', detail = 'vacio';
+  end if;
+  if pg_catalog.char_length(v_limpio) > 60 then
+    raise exception 'El nombre del medio de cobro es muy largo' using errcode = 'CV120', detail = 'largo';
+  end if;
+  select m.id into v_otro from tesoreria.medio_de_cobro m
+    where m.tenant_id = nucleo.tenant_actual() and m.estado <> 'eliminado'
+      and tesoreria.nombre_comparable(m.nombre) = v_comparable and m.id is distinct from p_propio;
+  if found then
+    raise exception 'Otro medio de cobro ya se llama así' using errcode = 'CV121', detail = v_otro::text;
+  end if;
+  return v_limpio;
 end
 $function$
 ;
@@ -430,6 +678,53 @@ begin
   end if;
   perform tesoreria.anotar_en_el_libro('sembrar', v_version, v_medios);
   return v_version;
+end
+$function$
+;
+
+-- Lo último de toda puerta que cambia los medios: sube la versión, anexa al libro cómo quedaron los que cambiaron y anota la operación. Devuelve la versión que quedó. Sin medios que cambiaron, solo anota la operación.
+-- dueño: migrador; la ejecutan: coddvisor_puertas_tesoreria
+CREATE OR REPLACE FUNCTION tesoreria.terminar_cambio(p_op_id uuid, p_tipo text, p_pedido jsonb, p_medios uuid[])
+ RETURNS integer
+ LANGUAGE plpgsql
+ SET search_path TO ''
+AS $function$
+declare
+  v_tenant uuid := nucleo.tenant_actual();
+  v_version integer;
+begin
+  if pg_catalog.cardinality(p_medios) > 0 then
+    -- El disparador de sellos sube la versión y pone quién y cuándo.
+    update tesoreria.version_de_medios v set actualizado_en = pg_catalog.now()
+      where v.tenant_id = v_tenant returning v.version into v_version;
+    perform tesoreria.anotar_en_el_libro(p_tipo, v_version, p_medios);
+  else
+    select v.version into v_version from tesoreria.version_de_medios v where v.tenant_id = v_tenant;
+  end if;
+  insert into tesoreria.operacion (tenant_id, id, op_id, tipo, huella, resultado)
+    values (v_tenant, nucleo.uuid_nuevo(), p_op_id, p_tipo, tesoreria.huella(p_pedido),
+            pg_catalog.jsonb_build_object('version', v_version, 'medios', pg_catalog.to_jsonb(p_medios)));
+  return v_version;
+end
+$function$
+;
+
+-- Un medio del negocio abierto, trabado para cambiarlo. Uno eliminado o de otro negocio es CV043: uno eliminado no vuelve.
+-- dueño: migrador; la ejecutan: coddvisor_puertas_tesoreria
+CREATE OR REPLACE FUNCTION tesoreria.trabar_medio(p_id uuid)
+ RETURNS tesoreria.medio_de_cobro
+ LANGUAGE plpgsql
+ SET search_path TO ''
+AS $function$
+declare
+  v_medio tesoreria.medio_de_cobro;
+begin
+  select m.* into v_medio from tesoreria.medio_de_cobro m
+    where m.tenant_id = nucleo.tenant_actual() and m.id = p_id and m.estado <> 'eliminado' for update;
+  if not found then
+    raise exception 'El medio de cobro no existe en este negocio' using errcode = 'CV043';
+  end if;
+  return v_medio;
 end
 $function$
 ;

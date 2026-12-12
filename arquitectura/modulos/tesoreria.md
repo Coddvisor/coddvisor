@@ -73,6 +73,17 @@ en la cabecera de la migración.
 | `tesoreria.medios()` | Los medios no eliminados, en su orden, con la versión de los medios del negocio | Todo integrante | CV090 |
 | `tesoreria.medio(id)` | Lo mismo de uno solo, también apagado. Uno eliminado no da ninguna fila | Todo integrante | CV090 |
 | `tesoreria.marcar_medio_usado(id)` | La llama quien cobra o paga, en su misma transacción: anota que el medio ya se usó y entrega el nombre y el destino que esa operación guarda como copia. Acepta uno apagado | Todo integrante | CV090, CV055, CV043 |
+| `tesoreria.agregar_medio(op_id, versión, nombre, destino)` | Un medio nuevo, prendido y al final. Devuelve su id y la versión | Dueño | Las de todas, CV120, CV121, 22023 |
+| `tesoreria.renombrar_medio(op_id, versión, id, nombre)` | Cambia su nombre | Dueño | Las de todas, CV043, CV120, CV121 |
+| `tesoreria.prender_medio(op_id, versión, id)` y `tesoreria.apagar_medio(op_id, versión, id)` | Lo prende o lo apaga, sin que pierda su lugar | Dueño | Las de todas, CV043; apagar, CV122 |
+| `tesoreria.mover_medio(op_id, versión, id, destino)` | Cambia dónde cae su dinero | Dueño | Las de todas, CV043, CV122, 22023 |
+
+Cada puerta del dueño devuelve la versión que quedó y revisa en este orden: el
+permiso `tesoreria.medios_de_cobro` (CV090, CV044), si la operación ya se hizo
+(responde lo mismo; con otros datos, CV051), la versión, que queda trabada
+(CV057; sin medios sembrados, CV125), y al final la regla. Esas son «las de
+todas», junto con CV055 y, sin `op_id`, 22004. Dejar un medio como ya está no
+sube la versión.
 
 ## Lo que registra
 
