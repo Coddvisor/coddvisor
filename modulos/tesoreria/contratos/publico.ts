@@ -11,4 +11,20 @@ export {
   OrdenarMedios,
   RenombrarMedio,
 } from "./medios.ts";
+export {
+  AnularPago,
+  Categoria,
+  CifrasDePagos,
+  CrearCategoria,
+  Dia,
+  Importe,
+  Moneda,
+  OpcionesParaPagar,
+  PaginaDePagos,
+  Pago,
+  Periodo,
+  PeriodoDePagos,
+  RegistrarPago,
+  TipoDePago,
+} from "./pagos.ts";
 export { ProblemaDeTesoreria } from "./problema.ts";
