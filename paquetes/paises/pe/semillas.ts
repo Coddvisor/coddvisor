@@ -187,12 +187,13 @@ export async function sembrarPeru(ejecutar: EjecutarConParametros): Promise<void
       [PAIS, p.clave, p.vigenteDesde, p.tipo, p.valor, p.monedaCodigo ?? null, p.normaFuente],
     );
   // Todos en una sola sentencia: la base no guarda un plan a medias, sin el
-  // medio que da vuelto.
+  // medio que da vuelto. Va como texto y la base lo lee como JSON: si el
+  // parámetro fuera jsonb, el conector de PostgreSQL lo convertiría otra vez.
   await ejecutar(
     `insert into tesoreria.medio_de_fabrica
        (pais_codigo, plan_codigo, nombre, vigente_desde, orden, destino, siempre_esta, da_vuelto, moneda_codigo, moneda_decimales)
      select $1, m."planCodigo", m.nombre, m."vigenteDesde", m.orden, m.destino, m."siempreEsta", m."siempreEsta", $2, $3
-       from jsonb_to_recordset($4::jsonb) as m("planCodigo" text, nombre text, "vigenteDesde" timestamptz,
+       from jsonb_to_recordset($4::text::jsonb) as m("planCodigo" text, nombre text, "vigenteDesde" timestamptz,
                                                orden int, destino text, "siempreEsta" boolean)
      on conflict do nothing`,
     [PAIS, MONEDA_DEL_PAIS.codigo, MONEDA_DEL_PAIS.decimales, JSON.stringify(MEDIOS_DE_COBRO)],

@@ -3,6 +3,7 @@
 // el servidor, con su mismo lock_timeout. Donde importa el orden, se fuerza: se
 // espera a que el segundo esté trabado antes de soltar al primero.
 import { ESPERA_POR_UN_CANDADO } from "@coddvisor/identidad/servidor";
+import { sembrarPeru } from "@coddvisor/pais-pe";
 import postgres from "postgres";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { entornoDePrueba } from "../apoyo.ts";
@@ -213,6 +214,17 @@ const version = async (n: Negocio) =>
   )[0]?.version as number;
 const cuantos = async (sql: string, p: unknown[]) =>
   (await b.dueno.unsafe(`select count(*)::int as n from ${sql}`, p as never[]))[0]?.n as number;
+
+it("RF-CAJ-01: los medios de fábrica del Perú se siembran con el conector de verdad, y otra vez sin repetirse", async () => {
+  for (let i = 0; i < 2; i++) await sembrarPeru((q, v) => b.dueno.unsafe(q, v as never[]));
+  const filas = await b.dueno<{ nombre: string; destino: string }[]>`
+    select nombre, destino from tesoreria.medio_de_fabrica where pais_codigo = 'PE' order by orden`;
+  expect(filas.map((f) => [f.nombre, f.destino])).toEqual([
+    ["Efectivo", "caja"],
+    ["Yape", "cuenta"],
+    ["Plin", "cuenta"],
+  ]);
+});
 
 describe("los medios de cobro", () => {
   it("RF-CAJ-01: dos dueños con la misma versión: uno gana y el otro recibe CV057", async () => {
