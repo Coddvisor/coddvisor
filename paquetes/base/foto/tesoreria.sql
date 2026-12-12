@@ -267,6 +267,36 @@ end
 $function$
 ;
 
+-- El dueño elimina un medio que nunca se usó: la fila queda, deja de mostrarse, suelta su nombre y no vuelve. Uno que ya se usó no se elimina (CV123): la pantalla ofrece apagarlo. El que siempre está, tampoco (CV122). Devuelve la versión que quedó. Errores: CV043, CV044, CV051, CV057, CV122 y CV123.
+-- dueño: coddvisor_puertas_tesoreria; la ejecutan: coddvisor_app
+CREATE OR REPLACE FUNCTION tesoreria.eliminar_medio(p_op_id uuid, p_version integer, p_id uuid)
+ RETURNS integer
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+declare
+  v_pedido jsonb := pg_catalog.jsonb_build_object('version', p_version, 'medio', p_id);
+  v_hecha jsonb := tesoreria.empezar_cambio(p_op_id, 'eliminar', p_version, v_pedido);
+  v_medio tesoreria.medio_de_cobro;
+begin
+  if v_hecha is not null then
+    return (v_hecha ->> 'version')::integer;
+  end if;
+  -- Trabado: si alguien lo está usando por primera vez, se espera a que termine.
+  v_medio := tesoreria.trabar_medio(p_id);
+  if v_medio.siempre_esta then
+    raise exception 'Este medio de cobro siempre está: no se elimina' using errcode = 'CV122';
+  end if;
+  if v_medio.usado_en is not null then
+    raise exception 'Este medio de cobro ya se usó: se apaga, no se elimina' using errcode = 'CV123';
+  end if;
+  update tesoreria.medio_de_cobro m set estado = 'eliminado' where m.tenant_id = v_medio.tenant_id and m.id = p_id;
+  return tesoreria.terminar_cambio(p_op_id, 'eliminar', v_pedido, array[p_id]);
+end
+$function$
+;
+
 -- Lo primero de toda puerta que cambia los medios: el permiso en todo el negocio (CV044, CV090), si la operación ya se hizo (devuelve lo que respondió; con otros datos, CV051) y la versión, que queda trabada (CV057; sin medios sembrados, CV125). Devuelve vacío si hay que hacer el cambio.
 -- dueño: migrador; la ejecutan: coddvisor_puertas_tesoreria
 CREATE OR REPLACE FUNCTION tesoreria.empezar_cambio(p_op_id uuid, p_tipo text, p_version integer, p_pedido jsonb)
@@ -474,6 +504,42 @@ CREATE OR REPLACE FUNCTION tesoreria.nombre_limpio(p_nombre text)
 AS $function$
   select pg_catalog.regexp_replace(pg_catalog.normalize(p_nombre, 'NFC') collate pg_catalog.pg_c_utf8,
            '^[' || tesoreria.lo_que_no_se_ve() || ']+|[' || tesoreria.lo_que_no_se_ve() || ']+$', '', 'g')
+$function$
+;
+
+-- El dueño ordena cómo salen los medios al cobrar: la lista trae todos los que no están eliminados, también los apagados, cada uno una vez (si no, 22023). Devuelve la versión que quedó. Errores: CV044, CV051, CV057 y 22023.
+-- dueño: coddvisor_puertas_tesoreria; la ejecutan: coddvisor_app
+CREATE OR REPLACE FUNCTION tesoreria.ordenar_medios(p_op_id uuid, p_version integer, p_ids uuid[])
+ RETURNS integer
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+declare
+  v_tenant uuid := nucleo.tenant_actual();
+  v_pedido jsonb := pg_catalog.jsonb_build_object('version', p_version, 'medios', pg_catalog.to_jsonb(p_ids));
+  v_hecha jsonb := tesoreria.empezar_cambio(p_op_id, 'ordenar', p_version, v_pedido);
+  v_medios uuid[];
+begin
+  if v_hecha is not null then
+    return (v_hecha ->> 'version')::integer;
+  end if;
+  -- Todos los que no están eliminados, cada uno una vez: así uno apagado
+  -- también tiene su lugar para cuando vuelva.
+  if (select pg_catalog.array_agg(m.id order by m.id) from tesoreria.medio_de_cobro m
+       where m.tenant_id = v_tenant and m.estado <> 'eliminado')
+     is distinct from (select pg_catalog.array_agg(x.id order by x.id) from pg_catalog.unnest(p_ids) x(id)) then
+    raise exception 'El orden nuevo nombra cada medio de cobro del negocio una sola vez' using errcode = '22023';
+  end if;
+  with ordenados as (
+    update tesoreria.medio_de_cobro m set orden = x.lugar
+      from pg_catalog.unnest(p_ids) with ordinality x(id, lugar)
+     where m.tenant_id = v_tenant and m.id = x.id and m.orden <> x.lugar
+    returning m.id
+  )
+  select coalesce(pg_catalog.array_agg(o.id), '{}') into v_medios from ordenados o;
+  return tesoreria.terminar_cambio(p_op_id, 'ordenar', v_pedido, v_medios);
+end
 $function$
 ;
 

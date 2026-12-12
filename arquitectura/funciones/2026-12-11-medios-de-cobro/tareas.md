@@ -54,9 +54,9 @@ como pendiente, y la tarea que la cumple le quita la marca.
   RF-NEG-05, RNF-CFG-02. Hecho cuando: pasan «yape» repetido, el efectivo
   intacto, el encargado, el vendedor y el contador sin cambiar, la misma
   operación dos veces y la fecha a cada lado de un renombre. (hecha por DN, 2026-12-12)
-- [ ] T9 Las puertas para eliminar y ordenar. Necesita: T8. Cumple: RF-CAJ-01.
+- [x] T9 Las puertas para eliminar y ordenar. Necesita: T8. Cumple: RF-CAJ-01.
   Hecho cuando: Plin usado no se elimina, uno sin usar pasa a eliminado sin
-  borrar la fila y Yape primero sale primero.
+  borrar la fila y Yape primero sale primero. (hecha por DN, 2026-12-12)
 - [ ] T10 La migración de los módulos del negocio, con el rol
   `coddvisor_puertas_configuracion`, sus tres tablas, el permiso
   `configuracion.modulos` y las puertas `configuracion.anotar_modulo` e

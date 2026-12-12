@@ -77,6 +77,8 @@ en la cabecera de la migración.
 | `tesoreria.renombrar_medio(op_id, versión, id, nombre)` | Cambia su nombre | Dueño | Las de todas, CV043, CV120, CV121 |
 | `tesoreria.prender_medio(op_id, versión, id)` y `tesoreria.apagar_medio(op_id, versión, id)` | Lo prende o lo apaga, sin que pierda su lugar | Dueño | Las de todas, CV043; apagar, CV122 |
 | `tesoreria.mover_medio(op_id, versión, id, destino)` | Cambia dónde cae su dinero | Dueño | Las de todas, CV043, CV122, 22023 |
+| `tesoreria.eliminar_medio(op_id, versión, id)` | Elimina uno que nunca se usó: la fila queda, suelta su nombre y no vuelve | Dueño | Las de todas, CV043, CV122, CV123 |
+| `tesoreria.ordenar_medios(op_id, versión, ids)` | Ordena cómo salen al cobrar. La lista trae todos los no eliminados, también los apagados | Dueño | Las de todas, 22023 |
 
 Cada puerta del dueño devuelve la versión que quedó y revisa en este orden: el
 permiso `tesoreria.medios_de_cobro` (CV090, CV044), si la operación ya se hizo
