@@ -14,6 +14,6 @@ html = html.replace(/<link rel="stylesheet" href="((?!https)[^"]+)">/g, (_, ruta
 html = html.replace(/<script src="([^"]+)"><\/script>/g, (_, ruta) => `<script>\n${leer(ruta).replace(/<\/script/gi, '<\\/script')}\n</script>`);
 html = html.replace(/<link rel="icon"[^>]*>/, '');
 html = html.replace(/\.\.\/\.\.\/marca\/logo\/([a-z-]+\.svg)/g, (_, archivo) => `data:image/svg+xml;base64,${Buffer.from(leer(`../../marca/logo/${archivo}`)).toString('base64')}`);
-html = html.replace('<title>', '<title>').replace('</title>', '</title>\n  <meta name="claude:search" content="Maqueta navegable del plan Básico sin RUC de Coddvisor para una bodega de ejemplo. Se abre y se cierra la caja, se anotan gastos y compras y se ven los productos. Sistema de punto de venta para un negocio pequeño, con datos de ejemplo.">');
+html = html.replace('<title>', '<title>').replace('</title>', '</title>\n  <meta name="claude:search" content="Maqueta navegable del plan Básico sin RUC de Coddvisor, con una bodega de ejemplo. Se vende en el punto de venta, se revisan y se anulan ventas en el historial, y se ven los reportes de ventas, de compras y de lo más vendido. Se abre y se cierra la caja, se anotan gastos y compras, se ordenan los productos y se eligen los medios de cobro. Sistema de punto de venta para un negocio pequeño, con datos de ejemplo.">');
 writeFileSync(salida, html);
 console.log(`Listo: ${salida} (${Math.round(html.length / 1024)} KB)`);

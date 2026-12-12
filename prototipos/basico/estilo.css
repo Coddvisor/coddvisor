@@ -1,10 +1,65 @@
 /* Coddvisor, maqueta del plan Básico sin RUC: el catálogo de piezas.
    Archivo común (PLAN.md, «Un componente, un diseño»). Ningún módulo escribe un
-   color, un tamaño ni una sombra: todo sale de paquetes/tokens/generado/variables.css.
+   color, un tamaño ni una sombra: todo sale de paquetes/tokens/generado/variables.css,
+   salvo los colores del bloque que sigue, que esperan entrar en paquetes/tokens.
    Si falta una pieza, se pide al contrato (SINCRONIZACION.md). */
+
+/* ---------- Propuesta de tokens, pendiente en paquetes/tokens ----------
+   Los dos colores nuevos que la persona aprobó para esta maqueta el 11-dic-2026 («Los dos»). Su lugar es
+   paquetes/tokens, y cambiarlo lo aprueba un administrador del repositorio: hasta entonces viven aquí. Es el único
+   lugar de la maqueta con un color escrito a mano, y solo como variable: el resto del archivo los lee con var()
+   (base.prueba.js lo revisa). La razón y las medidas de cada valor, y dónde iría en el paquete, van en la solicitud
+   de revisión que proponga estos tokens a paquetes/tokens.
+   - El tono «cuenta», en índigo: lo cobrado que cae en una cuenta o un aplicativo (Yape, Plin). Reemplaza al celeste,
+     que en oscuro quedaba a 2 grados del azul. --cuenta es el ícono; --cuenta-fondo, su cuadro.
+   - Los tintes de categoría: el cuadro de un producto sin foto lleva el de su categoría, que hace de foto. Solo
+     distinguen categorías: nunca dicen un estado ni el dinero, y ninguno queda a menos de 30 grados del ámbar, del
+     rojo, ni del verde (--success) y el amarillo (--warning) que dicen «entra» y «sale». (Revisión independiente del
+     11-dic-2026, B5: «pino», «oliva» y «turquesa» se corrieron lo justo para eso.) --tinte-<nombre> es el ícono;
+     --tinte-<nombre>-fondo, el fondo.
+   En claro y en los mismos dos selectores de oscuro que paquetes/tokens/generado/variables.css. */
+:root {
+  --cuenta: #4A2B9B; --cuenta-fondo: #E8E7FD;
+  --tinte-oliva: #496700; --tinte-oliva-fondo: #E6EED4;
+  --tinte-hoja: #416E2B; --tinte-hoja-fondo: #E1F1DA;
+  --tinte-pino: #2A7127; --tinte-pino-fondo: #DBF1DA;
+  --tinte-turquesa: #11666F; --tinte-turquesa-fondo: #D2F0F3;
+  --tinte-azulino: #55589D; --tinte-azulino-fondo: #E5E8FE;
+  --tinte-lila: #714E90; --tinte-lila-fondo: #F1E5FE;
+  --tinte-ciruela: #82477E; --tinte-ciruela-fondo: #FBE2F8;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-tema="claro"]) {
+    --cuenta: #D7CCFB; --cuenta-fondo: #291F40;
+    --tinte-oliva: #ACC276; --tinte-oliva-fondo: #2D351A;
+    --tinte-hoja: #9DCA89; --tinte-hoja-fondo: #283821;
+    --tinte-pino: #8DCD8B; --tinte-pino-fondo: #223921;
+    --tinte-turquesa: #63C7CF; --tinte-turquesa-fondo: #11373A;
+    --tinte-azulino: #AEB4FA; --tinte-azulino-fondo: #2E3049;
+    --tinte-lila: #CCAAED; --tinte-lila-fondo: #392D45;
+    --tinte-ciruela: #DFA3DA; --tinte-ciruela-fondo: #402A3E;
+  }
+}
+[data-tema="oscuro"] {
+  --cuenta: #D7CCFB; --cuenta-fondo: #291F40;
+  --tinte-oliva: #ACC276; --tinte-oliva-fondo: #2D351A;
+  --tinte-hoja: #9DCA89; --tinte-hoja-fondo: #283821;
+  --tinte-pino: #8DCD8B; --tinte-pino-fondo: #223921;
+  --tinte-turquesa: #63C7CF; --tinte-turquesa-fondo: #11373A;
+  --tinte-azulino: #AEB4FA; --tinte-azulino-fondo: #2E3049;
+  --tinte-lila: #CCAAED; --tinte-lila-fondo: #392D45;
+  --tinte-ciruela: #DFA3DA; --tinte-ciruela-fondo: #402A3E;
+}
+/* ---------- Fin de la propuesta de tokens ---------- */
 
 * { box-sizing: border-box; }
 [hidden] { display: none !important; }
+/* Lo que se oye y no se ve (.oculto): el lector de pantalla lo lee y en la pantalla no se ve ni ocupa lugar. Va fuera
+   del renglón (position: absolute), así que no ensancha su celda. Es la receta «sr-only» del monorepo
+   (paquetes/ui-recetas) y de la maqueta del ERP; su píxel no es una medida del diseño. La usan el aviso del Punto de
+   venta (#pdv-aviso), «anulada» junto al total tachado del Historial y la página que se oye al pasar de página
+   ([data-anuncio], de C.paginas); ninguna pantalla repite su receta. */
+.oculto { position: absolute; width: 1px; height: 1px; margin: 0; padding: 0; border: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 html, body { margin: 0; height: 100%; }
 body {
   display: flex; flex-direction: column;
@@ -16,35 +71,54 @@ body {
   -webkit-font-smoothing: antialiased;
 }
 h1, h2, h3, p { margin: 0; }
-h1 { font-size: var(--font-size-h2); line-height: var(--leading-h2); font-weight: var(--font-weight-medium); letter-spacing: var(--tracking-title); }
+/* El título de la pantalla, como en la maqueta del ERP: el más grande de la vista; ninguna cifra lo pasa */
+h1 { font-size: var(--font-size-h1); line-height: var(--leading-h1); font-weight: var(--font-weight-medium); letter-spacing: var(--tracking-title); text-wrap: balance; }
 h2 { font-size: var(--font-size-card-title); line-height: var(--leading-card-title); font-weight: var(--font-weight-medium); letter-spacing: var(--tracking-card-title); }
+/* Un enlace va en --link y subrayado, con la raya un poco más clara que el texto (EX-18) */
 a { color: var(--link); }
+a:not([class]) {
+  font-weight: var(--font-weight-medium); text-decoration: underline; text-decoration-thickness: var(--line-width);
+  text-underline-offset: var(--space-1); text-decoration-color: color-mix(in srgb, currentColor 45%, transparent);
+}
+@media (hover: hover) { a:not([class]):hover { text-decoration-color: currentColor; } }
 button, input, select, textarea { font: inherit; color: inherit; }
 :focus-visible { outline: var(--focus-ring-width) solid var(--ring); outline-offset: var(--focus-ring-offset); border-radius: var(--focus-ring-radius); }
 .ic { width: var(--size-icon-md); height: var(--size-icon-md); flex: none; }
 [data-tema="oscuro"] .logo-claro, [data-tema="claro"] .logo-oscuro { display: none; }
 
 /* ---------- La franja de la maqueta (no es del sistema) ---------- */
+/* Como la de la maqueta del ERP: del color del fondo, con una línea debajo; no compite con la pantalla */
 .prueba {
-  display: flex; align-items: center; gap: var(--space-4); flex-wrap: wrap;
+  display: flex; align-items: center; gap: var(--space-3); flex-wrap: wrap;
   padding: var(--space-2) var(--space-4);
-  background: var(--foreground); color: var(--background);
+  background: var(--background); color: var(--foreground);
+  border-bottom: var(--line-width) solid var(--border);
   font-size: var(--font-size-small);
 }
-.prueba__marca { font-weight: var(--font-weight-medium); }
-.prueba__texto { opacity: 0.8; flex: 1; min-width: 12rem; }
-.prueba__acciones { display: flex; align-items: center; gap: var(--space-2); }
-.prueba .btn-ico { color: var(--background); }
-.prueba .segmento { background: transparent; border: var(--line-width) solid var(--muted-foreground); }
-.prueba .segmento button { color: var(--background); }
-.prueba .segmento button[aria-pressed="true"] { background: var(--background); color: var(--foreground); }
+.prueba__marca { display: flex; align-items: center; gap: var(--space-2); font-weight: var(--font-weight-medium); }
+.prueba__marca img { width: var(--size-icon-lg); height: var(--size-icon-lg); }
+.prueba__texto { color: var(--subtle-foreground); flex: 1; min-width: 12rem; }
+.prueba__acciones { display: flex; align-items: center; gap: var(--space-2); margin-left: auto; }
+.prueba .btn-ico { color: var(--subtle-foreground); }
+/* En una pantalla angosta la franja deja el texto y elegir la vista (ya es un celular), y queda en dos renglones:
+   la marca, y debajo sus botones */
+@media (max-width: 40rem) {
+  .prueba { gap: var(--space-1) var(--space-2); }
+  .prueba__texto, .prueba .segmento { display: none; }
+  /* Con menos aire en sus botones, y en otro renglón si no caben: a 360 px la franja medía 373 y el teléfono achicaba
+     la página entera (visto el 11-dic-2026, al probar los calendarios a 320 px) */
+  .prueba__acciones { width: 100%; margin-left: 0; flex-wrap: wrap; }
+  .prueba__acciones .btn { padding-inline: var(--space-2); }
+}
 
 /* ---------- El marco: computadora o celular ---------- */
 #escenario { flex: 1; min-height: 0; display: flex; justify-content: center; }
+/* El fondo de la página lleva un tinte suave, la superficie, y las tarjetas y las tablas van encima en --card: así
+   se separan, en claro y en oscuro. No es azul hielo: los botones secundarios lo son y no se verían sobre él. */
 #marco {
   position: relative; width: 100%; height: 100%;
   container-type: inline-size; container-name: marco;
-  background: var(--background); overflow: hidden;
+  background: var(--muted); overflow: hidden;
 }
 .ver-celular #escenario { padding: var(--space-4) 0; }
 .ver-celular #marco {
@@ -52,40 +126,86 @@ button, input, select, textarea { font: inherit; color: inherit; }
   border: var(--line-width) solid var(--border-strong); border-radius: var(--radius-panel);
   box-shadow: var(--shadow-menu);
 }
+/* En una pantalla angosta ya se ve como celular: el marco ocupa todo */
+@media (max-width: 40rem) {
+  .ver-celular #escenario { padding: 0; }
+  .ver-celular #marco { width: 100%; max-height: none; border: 0; border-radius: 0; box-shadow: none; }
+}
 #app { display: grid; grid-template-columns: var(--size-sidebar) 1fr; height: 100%; }
 #capas { position: absolute; inset: 0; pointer-events: none; z-index: 10; }
 #capas > * { pointer-events: auto; }
 
 /* El menú lateral, en la computadora */
-.lateral { border-right: var(--line-width) solid var(--border); background: var(--card); padding: var(--space-4); display: flex; flex-direction: column; gap: var(--space-6); overflow-y: auto; }
+/* El menú lateral, sobre la superficie. La fila elegida va con tinte azul, su ícono en azul y con más peso; las
+   demás, en el texto secundario y con el ícono tenue: el lugar no se dice solo con el color (EX-18, EX-26). Cada
+   fila mide 48 (EX-18). */
+.lateral { border-right: var(--line-width) solid var(--border); background: var(--muted); padding: var(--space-4) var(--space-3); display: flex; flex-direction: column; gap: var(--space-4); overflow-y: auto; }
 .lateral__negocio { display: flex; align-items: center; gap: var(--space-3); padding: var(--space-2); }
-.lateral__negocio img { width: var(--size-icon-xl); height: var(--size-icon-xl); }
-.lateral__negocio div { display: flex; flex-direction: column; line-height: var(--leading-label); }
+.lateral__negocio img {
+  width: var(--size-control-sm); height: var(--size-control-sm); padding: var(--space-1); flex: none;
+  background: var(--card); border: var(--line-width) solid var(--border); border-radius: var(--radius-control);
+}
+.lateral__negocio div { display: flex; flex-direction: column; line-height: var(--leading-label); min-width: 0; }
+.lateral__negocio strong { font-weight: var(--font-weight-medium); }
 .lateral__negocio span { font-size: var(--font-size-label); color: var(--muted-foreground); }
-.lateral__menu { display: flex; flex-direction: column; gap: var(--space-1); }
+.lateral__menu { flex: 1; display: flex; flex-direction: column; justify-content: space-between; gap: var(--space-6); }
+.lateral__grupo { display: flex; flex-direction: column; gap: var(--space-1); }
+/* Ajustes va al pie del menú, separado de los módulos (D.menu, «pie») */
+.lateral__pie { padding-top: var(--space-3); border-top: var(--line-width) solid var(--border); }
 .lateral__item {
   display: flex; align-items: center; gap: var(--space-3);
-  min-height: var(--size-control-md); padding: 0 var(--space-3);
-  border-radius: var(--radius-control); color: var(--foreground); text-decoration: none;
-  transition: background var(--duration-hover-out) var(--ease-ui);
+  min-height: var(--size-control); padding: 0 var(--space-3);
+  border-radius: var(--radius-control); color: var(--subtle-foreground); text-decoration: none;
+  transition: background var(--duration-hover-out) var(--ease-ui), color var(--duration-hover-out) var(--ease-ui);
 }
-.lateral__item:hover { background: var(--muted); transition-duration: var(--duration-hover-in); }
-.lateral__item[aria-current="page"] { background: var(--secondary); color: var(--secondary-foreground); font-weight: var(--font-weight-medium); }
+.lateral__item .ic { color: var(--muted-foreground); transition: color var(--duration-hover-out) var(--ease-ui); }
+/* El fondo de «pasar el puntero» solo donde hay puntero: en el celular quedaría pegado después de tocar */
+@media (hover: hover) {
+  .lateral__item:hover { background: color-mix(in srgb, var(--foreground) 6%, var(--muted)); color: var(--foreground); transition-duration: var(--duration-hover-in); }
+  .lateral__item:hover .ic { color: var(--foreground); }
+}
+.lateral__item[aria-current="page"] {
+  background: var(--secondary); color: var(--foreground); font-weight: var(--font-weight-medium);
+  box-shadow: 0 0 0 var(--line-width) color-mix(in srgb, var(--secondary-foreground) 18%, transparent);
+}
+.lateral__item[aria-current="page"] .ic { color: var(--secondary-foreground); }
 
 /* La barra de abajo, en el celular */
 .barra { display: none; }
-.contenido { overflow-y: auto; padding: var(--space-page); }
+/* --relleno-contenido: el margen de la pantalla, que también usa .pie-fijo para llegar a los bordes */
+.contenido { --relleno-contenido: var(--space-page); overflow-y: auto; padding: var(--relleno-contenido); scroll-padding-bottom: var(--size-actionbar); }
+/* Lo que queda pegado al pie de lo que se desplaza, como el total y «Cobrar» del Punto de venta en el celular.
+   Se come el margen de abajo de la pantalla: queda pegado a la barra, sin un hueco por donde se vea la lista que
+   pasa detrás. scroll-padding-bottom evita que una fila con foco quede debajo de esa barra. */
+.pie-fijo {
+  position: sticky; bottom: calc(var(--relleno-contenido) * -1); z-index: 2;
+  margin-bottom: calc(var(--relleno-contenido) * -1);
+}
 
 /* ---------- La página ---------- */
 .pagina { max-width: 60rem; margin: 0 auto; display: flex; flex-direction: column; gap: var(--space-page-gap); }
 .pagina--angosta { max-width: 40rem; }
-.cabeza { display: flex; align-items: center; justify-content: space-between; gap: var(--space-4); flex-wrap: wrap; }
-.cabeza__titulo { display: flex; flex-direction: column; gap: var(--space-1); }
-.cabeza__sub { color: var(--muted-foreground); font-size: var(--font-size-small); }
-.cabeza__acciones { display: flex; gap: var(--space-2); flex-wrap: wrap; }
-.volver { display: inline-flex; align-items: center; gap: var(--space-1); color: var(--muted-foreground); text-decoration: none; font-size: var(--font-size-small); }
-.volver:hover { color: var(--foreground); }
+/* La cabeza de la pantalla, como en la maqueta del ERP: el título y su bajada a la izquierda, las acciones a la
+   derecha; en el celular, las acciones bajan y se reparten el renglón */
+.cabeza { display: flex; align-items: center; justify-content: space-between; column-gap: var(--space-4); row-gap: var(--space-3); flex-wrap: wrap; }
+.cabeza__titulo { display: flex; flex-direction: column; gap: var(--space-2); min-width: 0; }
+.cabeza__sub { color: var(--subtle-foreground); }
+.cabeza__acciones { display: flex; gap: var(--space-3); flex-wrap: wrap; align-items: center; }
+/* «Volver» es un enlace suelto: en --link y subrayado (EX-18). Mide 24 de alto y el dedo tiene 48, arriba y abajo, sin que
+   ocupe más lugar en la pantalla. */
+.volver {
+  position: relative; display: inline-flex; align-items: center; gap: var(--space-1); align-self: flex-start;
+  min-height: var(--size-touch-min); color: var(--link); font-size: var(--font-size-small); font-weight: var(--font-weight-medium);
+  text-decoration: underline; text-decoration-thickness: var(--line-width); text-underline-offset: var(--space-1);
+  text-decoration-color: color-mix(in srgb, currentColor 45%, transparent);
+  transition: color var(--duration-hover-out) var(--ease-ui), text-decoration-color var(--duration-hover-out) var(--ease-ui);
+}
+.volver::before { content: ""; position: absolute; inset: calc((var(--size-touch-min) - var(--size-control)) / 2) 0; }
+.volver .ic { width: var(--size-icon-sm); height: var(--size-icon-sm); }
+@media (hover: hover) { .volver:hover { text-decoration-color: currentColor; transition-duration: var(--duration-hover-in); } }
 .rejilla { display: grid; grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr)); gap: var(--space-4); }
+/* Un nombre largo se corta dentro de su columna en vez de ensancharla (sobre todo en el celular) */
+.rejilla > * { min-width: 0; }
 .texto-suave { color: var(--muted-foreground); font-size: var(--font-size-small); }
 
 /* ---------- Botones ---------- */
@@ -93,44 +213,105 @@ button, input, select, textarea { font: inherit; color: inherit; }
   display: inline-flex; align-items: center; justify-content: center; gap: var(--space-button-gap);
   height: var(--size-control); padding: 0 var(--space-button-x);
   border: var(--line-width) solid transparent; border-radius: var(--radius-button);
-  font-weight: var(--font-weight-medium); text-decoration: none; cursor: pointer; white-space: nowrap;
-  transition: transform var(--duration-press) var(--ease-ui), background var(--duration-hover-out) var(--ease-ui);
+  font-weight: var(--font-weight-medium); line-height: 1; text-decoration: none; cursor: pointer; white-space: nowrap;
+  transition: transform var(--duration-hover-out) var(--ease-ui), background var(--duration-hover-out) var(--ease-ui), color var(--duration-hover-out) var(--ease-ui);
 }
-.btn:active { transform: scale(var(--motion-press-scale)); }
+/* Con puntero, el botón sube 1 px; al presionarlo baja 1 px y se encoge un poco (design-taste, «El movimiento») */
+@media (hover: hover) {
+  .btn:hover:not(:disabled) { transform: translateY(var(--motion-hover-lift)); transition-duration: var(--duration-hover-in); }
+}
+.btn:active:not(:disabled) { transform: translateY(var(--motion-press-offset)) scale(var(--motion-press-scale)); transition-duration: var(--duration-press); }
 .btn:disabled { opacity: var(--opacity-disabled); cursor: not-allowed; }
 /* Ámbar: la acción principal de la pantalla, una sola (EX-10). */
 .btn-1 { background: var(--primary); color: var(--primary-foreground); border-bottom: var(--line-primary-edge) solid var(--primary-edge); }
-.btn-1:hover { background: var(--primary-pressed); }
-.btn-2 { background: var(--secondary); color: var(--secondary-foreground); }
-.btn-2:hover { border-color: var(--secondary-foreground); }
-.btn-3 { background: transparent; color: var(--foreground); border-color: var(--border-strong); }
-.btn-3:hover { background: var(--muted); }
-.btn-peligro { background: var(--error); color: var(--background); }
+@media (hover: hover) { .btn-1:hover { background: var(--primary-pressed); } }
+/* El secundario, tonal como en la maqueta del ERP, con un borde de su mismo azul que llega a 3 a 1 como control
+   sobre el fondo de la página y sobre una tarjeta (EX-18): el tinte solo casi no se distingue del fondo. */
+.btn-2 {
+  background: var(--secondary); color: var(--secondary-foreground);
+  border-color: color-mix(in srgb, var(--secondary-foreground) 70%, var(--secondary));
+}
+@media (hover: hover) { .btn-2:hover { background: color-mix(in srgb, var(--secondary-foreground) 8%, var(--secondary)); } }
+/* Un solo par de botones (design-taste: nunca un tercer estilo, ni solo borde): .btn-3 se ve como el secundario.
+   Se conserva porque lo usan caja.js, gastos.js y productos.js de B. */
+.btn-3 {
+  background: var(--secondary); color: var(--secondary-foreground);
+  border-color: color-mix(in srgb, var(--secondary-foreground) 70%, var(--secondary));
+}
+@media (hover: hover) { .btn-3:hover { background: color-mix(in srgb, var(--secondary-foreground) 8%, var(--secondary)); } }
+/* Los colores de estado nunca pintan un botón (EX-18): .btn-peligro se ve como el principal. Se conserva porque
+   lo usa gastos.js de B, hasta que B lo quite. */
+.btn-peligro { background: var(--primary); color: var(--primary-foreground); border-bottom: var(--line-primary-edge) solid var(--primary-edge); }
+@media (hover: hover) { .btn-peligro:hover { background: var(--primary-pressed); } }
+/* Lo apagado tiene un solo fondo (--apagado-fondo): la tinta apagada al 20 % sobre la tarjeta. Lo usan el botón
+   principal desactivado y el mosaico de una fila apagada. Con la tinta apagada encima llega a 3 a 1 o más, y se
+   separa de la tarjeta y de --muted (la fila con el puntero) en claro y en oscuro (base.prueba.js). */
+:root { --apagado-fondo: color-mix(in srgb, var(--muted-foreground) 20%, var(--card)); }
+/* El principal desactivado («Cobrar S/ 0.00» con la venta vacía) deja el ámbar y se apaga como una fila apagada:
+   --apagado-fondo, con el texto en la tinta apagada y el borde de siempre. Va opaco: con media opacidad, el ámbar
+   sobre el fondo oscuro se veía marrón y sucio. Tiene la misma forma y el mismo alto que el prendido, y se distingue
+   de él a simple vista en los dos temas (base.prueba.js). (Cambio del 11-dic-2026: antes, media opacidad.) */
+.btn.btn-1:disabled, .btn.btn-peligro:disabled {
+  opacity: 1; background: var(--apagado-fondo); color: var(--muted-foreground); border-color: var(--border);
+}
 .btn-chico { height: var(--size-control-sm); padding: 0 var(--space-button-x-sm); font-size: var(--font-size-small); }
 .btn-ancho { width: 100%; }
 .btn-ico {
-  display: inline-flex; align-items: center; justify-content: center;
-  width: var(--size-control-sm); height: var(--size-control-sm);
-  border: 0; border-radius: var(--radius-button); background: transparent; cursor: pointer;
+  /* 48 por 48: lo que se toca con el dedo (EX-18) */
+  display: inline-flex; align-items: center; justify-content: center; flex: none;
+  width: var(--size-control); height: var(--size-control);
+  border: 0; border-radius: var(--radius-button); background: transparent; color: var(--subtle-foreground); cursor: pointer;
+  transition: background var(--duration-hover-out) var(--ease-ui), color var(--duration-hover-out) var(--ease-ui);
 }
-.btn-ico:hover { background: var(--muted); }
+@media (hover: hover) { .btn-ico:hover { background: color-mix(in srgb, var(--foreground) 6%, transparent); color: var(--foreground); transition-duration: var(--duration-hover-in); } }
 .acciones-par { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-3); }
+/* Un botón que queda solo en el par (como «Otro medio» en el cobro) ocupa todo el ancho, no la mitad */
+.acciones-par > :only-child { grid-column: 1 / -1; }
 
 /* ---------- Tarjetas y cifras ---------- */
+/* En oscuro, la tarjeta se separa del fondo por su borde y por una luz de 1 px arriba (design-taste) */
 .tarjeta {
+  --relleno-tarjeta: var(--space-card);
   background: var(--card); color: var(--card-foreground);
   border: var(--line-width) solid var(--border); border-radius: var(--radius-card);
-  padding: var(--space-card); display: flex; flex-direction: column; gap: var(--space-4);
+  box-shadow: inset 0 var(--line-width) 0 var(--card-highlight);
+  padding: var(--relleno-tarjeta); display: flex; flex-direction: column; gap: var(--space-4);
 }
 .tarjeta--plana { padding: 0; gap: 0; overflow: hidden; }
+/* El ícono en mosaico, como en la maqueta del ERP (las acciones rápidas, las tarjetas): un cuadro de esquinas
+   suaves con fondo de tinte y el ícono en azul. Es decorativo: el texto de al lado dice qué es. Todos van igual: el
+   ámbar es solo del botón principal (design-taste, «El acento casi nunca»). (Cambio del 10-dic-2026: ya no hay
+   mosaico principal en ámbar.) En el celular baja a 36 (abajo). */
+.icono-mosaico {
+  display: inline-grid; place-items: center; flex: none;
+  width: var(--size-control-md); height: var(--size-control-md); border-radius: var(--radius-panel);
+  background: var(--secondary); color: var(--secondary-foreground);
+}
+.icono-mosaico .ic { width: var(--size-icon-md); height: var(--size-icon-md); }
+/* El tono del mosaico dice qué cuenta la cifra, igual en todas las pantallas (C.mosaico): verde lo que entra,
+   índigo lo cobrado en una cuenta o un aplicativo, amarillo lo que sale, rojo lo anulado; sin tono, azul. Solo con
+   los tonos de estado y el de la cuenta, nunca el ámbar del botón principal. El ícono contrasta 4.5 a 1 o más con su
+   fondo, en claro y en oscuro (EX-18), y cada tono se distingue de los demás a simple vista (base.prueba.js).
+   (Cambio del 11-dic-2026: la persona pidió más color en los íconos de las cifras.) */
+.icono-mosaico--entra { background: var(--success-surface); color: var(--success); }
+/* La cuenta, en índigo (--cuenta y --cuenta-fondo, de la propuesta de tokens al comienzo): a 25 grados o más del azul
+   en claro y en oscuro, y también por la luz, a 1.5 a 1. El celeste de antes, mezclado a mano del --chart, quedaba en
+   oscuro a 2 grados del azul. (La persona aprobó el índigo el 11-dic-2026, «Los dos».) */
+.icono-mosaico--cuenta { background: var(--cuenta-fondo); color: var(--cuenta); }
+.icono-mosaico--sale { background: var(--warning-surface); color: var(--warning); }
+.icono-mosaico--anulado { background: var(--error-surface); color: var(--error); }
+/* Una lista dentro de una tarjeta con relleno llega a los bordes de la tarjeta: sus filas ya traen el relleno, y
+   así no se suman dos (el nombre no se corta en el celular y el texto va al ras del resto de la tarjeta) */
+.tarjeta:not(.tarjeta--plana) > .lista { margin-inline: calc(var(--relleno-tarjeta) * -1); }
 .tarjeta__cabeza { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); }
 .tarjeta--plana .tarjeta__cabeza { padding: var(--space-4) var(--space-card); border-bottom: var(--line-width) solid var(--border); }
 .cifra { display: flex; flex-direction: column; gap: var(--space-1); }
 .cifra__etiqueta { font-size: var(--font-size-label); line-height: var(--leading-label); letter-spacing: var(--tracking-label); color: var(--muted-foreground); }
-.cifra__valor { font-family: var(--font-family-mono); font-size: var(--font-size-card-title); font-weight: var(--font-weight-medium); }
+.cifra__valor { font-variant-numeric: tabular-nums; letter-spacing: var(--tracking-title); font-size: var(--font-size-card-title); font-weight: var(--font-weight-medium); }
 .cifra--grande .cifra__valor { font-size: var(--font-size-figure); line-height: var(--leading-figure); letter-spacing: var(--tracking-figure); }
 .cifra__nota { font-size: var(--font-size-small); color: var(--muted-foreground); }
-.monto { font-family: var(--font-family-mono); white-space: nowrap; }
+/* Los montos van en Geist con cifras de igual ancho: la letra mono queda solo para códigos y números de comprobante (D10). */
+.monto { font-variant-numeric: tabular-nums; white-space: nowrap; }
 .monto--menos { color: var(--error); }
 .monto--mas { color: var(--success); }
 
@@ -144,13 +325,27 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .lista { display: flex; flex-direction: column; }
 .fila {
   display: flex; align-items: center; gap: var(--space-3);
-  min-height: var(--size-table-row); padding: var(--space-3) var(--space-card);
+  min-height: var(--size-table-row); padding: var(--space-3) var(--relleno-tarjeta, var(--space-card));
   border-bottom: var(--line-width) solid var(--border); color: inherit; text-decoration: none;
 }
 .lista .fila:last-child { border-bottom: 0; }
-.fila--enlace { cursor: pointer; transition: background var(--duration-hover-out) var(--ease-ui); }
-.fila--enlace:hover { background: var(--muted); transition-duration: var(--duration-hover-in); }
+/* Una fila que se toca: un enlace (.fila--enlace) si lleva a otra pantalla, un button.fila si hace algo aquí */
+button.fila { width: 100%; margin: 0; border: 0; border-bottom: var(--line-width) solid var(--border); background: transparent; font: inherit; text-align: left; }
+.lista button.fila:last-child { border-bottom: 0; }
+.fila--enlace, button.fila { cursor: pointer; transition: background var(--duration-hover-out) var(--ease-ui); }
+@media (hover: hover) { .fila--enlace:hover, button.fila:hover { background: var(--muted); transition-duration: var(--duration-hover-in); } }
+.fila--enlace:focus-visible, button.fila:focus-visible { outline-offset: calc(var(--focus-ring-width) * -1); }
+button.fila:disabled { opacity: var(--opacity-disabled); cursor: not-allowed; }
 .fila--apagada { color: var(--muted-foreground); }
+/* En una fila apagada (lo anulado, lo desactivado), los íconos se apagan con ella, en todas las pantallas: el de un
+   medio (.con-icono) y el del mosaico van en el color apagado de la fila, y el mosaico deja su tono (también el azul)
+   por el fondo de lo apagado (--apagado-fondo, arriba, en «Botones»). Así queda sobre la tarjeta en claro y en
+   oscuro (--muted es más oscuro que la tarjeta en oscuro y se leía como un hueco), se sigue viendo con el puntero,
+   que pinta la fila en --muted, y el ícono llega a 3 a 1 o más de su fondo (base.prueba.js). (Cambio del
+   11-dic-2026: antes lo hacían el Historial y Gastos y compras cada uno por su lado, y en Productos el mosaico seguía
+   azul.) */
+.fila--apagada .con-icono > .ic { color: var(--muted-foreground); }
+.fila--apagada .icono-mosaico { background: var(--apagado-fondo); color: var(--muted-foreground); }
 .fila__ico { display: inline-flex; align-items: center; justify-content: center; width: var(--size-control-sm); height: var(--size-control-sm); border-radius: var(--radius-pill); background: var(--muted); flex: none; }
 .fila__texto { flex: 1; min-width: 0; display: flex; flex-direction: column; }
 .fila__texto strong { font-weight: var(--font-weight-medium); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -160,32 +355,71 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .separador-dia { padding: var(--space-2) var(--space-card); background: var(--muted); font-size: var(--font-size-label); color: var(--muted-foreground); letter-spacing: var(--tracking-label); }
 
 /* ---------- Insignias y avisos ---------- */
-.insignia { display: inline-flex; align-items: center; gap: var(--space-1); padding: 0 var(--space-2); border-radius: var(--radius-pill); font-size: var(--font-size-label); line-height: var(--leading-label); background: var(--muted); color: var(--muted-foreground); white-space: nowrap; }
-.insignia--bien { background: var(--success-surface); color: var(--success); }
-.insignia--ojo { background: var(--warning-surface); color: var(--warning); }
-.insignia--mal { background: var(--error-surface); color: var(--error); }
-.insignia--info { background: var(--secondary); color: var(--secondary-foreground); }
+/* Un estado: su ícono y su palabra, en el color del estado y sin fondo detrás (EX-18; «se resalta con peso, no
+   con color»). El color solo nunca dice nada: la palabra y el ícono lo dicen. */
+.insignia { display: inline-flex; align-items: center; gap: var(--space-1); font-size: var(--font-size-label); line-height: var(--leading-label); font-weight: var(--font-weight-medium); color: var(--muted-foreground); white-space: nowrap; }
+.insignia .ic { width: var(--size-icon-sm); height: var(--size-icon-sm); flex: none; }
+.insignia--bien { color: var(--success); }
+.insignia--ojo { color: var(--warning); }
+.insignia--mal { color: var(--error); }
+.insignia--info { color: var(--secondary-foreground); }
+/* Lo anulado se nota sin leer: su insignia va en rojo sobre su fondo de error, en forma de pastilla. La palabra y
+   el ícono siguen diciéndolo (EX-18). (Cambio del 11-dic-2026: en gris no se distinguía.) */
+/* Dentro de una celda doble de la tabla, lo de abajo va en gris (.tabla .doble span): la insignia de lo anulado lo
+   gana, con su rojo. */
+/* Su fondo lleva un poco de --error, mezclado en luz lineal (srgb-linear): en oscuro aclara la pastilla, que con el
+   --error-surface solo quedaba a 1.05 a 1 de la tarjeta y se leía como texto suelto, y en claro casi no la cambia,
+   así la palabra sigue a 4.5 a 1. Se separa de la tarjeta a 1.3 a 1 o más en oscuro y a 1.2 en claro, donde más
+   fondo bajaría la palabra de 4.5 a 1 (base.prueba.js).
+   (Revisión de colores del 11-dic-2026.) */
+.insignia--anulada, .tabla .doble .insignia--anulada { color: var(--error); background: color-mix(in srgb-linear, var(--error) 6%, var(--error-surface)); padding: 0 var(--space-2); border-radius: var(--radius-pill); width: fit-content; align-self: flex-start; }
 .propuesta { display: inline-flex; padding: 0 var(--space-2); border: var(--line-width) dashed var(--warning); border-radius: var(--radius-pill); font-size: var(--font-size-label); color: var(--warning); cursor: help; white-space: nowrap; }
-.aviso { display: flex; gap: var(--space-3); align-items: flex-start; padding: var(--space-3) var(--space-4); border-radius: var(--radius-control); background: var(--secondary); color: var(--secondary-foreground); font-size: var(--font-size-small); }
-.aviso--ojo { background: var(--warning-surface); color: var(--warning); }
-.aviso--mal { background: var(--error-surface); color: var(--error); }
-.aviso--bien { background: var(--success-surface); color: var(--success); }
+/* El aviso, como en la maqueta del ERP: radio de panel. El que solo informa va neutro, en el texto secundario: el
+   azul queda para lo que se toca (design-taste, «El acento casi nunca»). Va en el fondo de la tarjeta con un borde
+   que se ve (1.5 a 1 o más), sobre la página y dentro de una tarjeta, en claro y en oscuro: en la superficie de la
+   página no se distinguía de ella. Los de un estado llevan su fondo y su borde no se ve. (Cambio del 10-dic-2026.) */
+.aviso {
+  display: flex; gap: var(--space-3); align-items: flex-start; padding: var(--space-3) var(--space-4);
+  border: var(--line-width) solid var(--border-strong); border-radius: var(--radius-panel);
+  background: var(--card); color: var(--subtle-foreground); font-size: var(--font-size-small);
+}
+.aviso > .ic { margin-top: calc((1lh - var(--size-icon-md)) / 2); }
+.aviso strong, .aviso b { font-weight: var(--font-weight-medium); }
+.aviso--ojo { background: var(--warning-surface); color: var(--warning); border-color: transparent; }
+.aviso--mal { background: var(--error-surface); color: var(--error); border-color: transparent; }
+.aviso--bien { background: var(--success-surface); color: var(--success); border-color: transparent; }
 .aviso .btn { margin-left: auto; }
 
 /* ---------- Campos ---------- */
 .formulario { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-4); }
 .formulario .entero { grid-column: 1 / -1; }
 .campo { display: flex; flex-direction: column; gap: var(--space-field-label); }
-.campo > label, .campo__etiqueta { font-size: var(--font-size-label); line-height: var(--leading-label); color: var(--muted-foreground); }
+/* El campo, como en la maqueta del ERP: la etiqueta en tinta y con peso; el borde de control (3 a 1, EX-18), que se
+   oscurece con el puntero; con el foco, el borde en azul y un halo de 4 px (design-taste, «Foco») */
+.campo > label, .campo__etiqueta { font-size: var(--font-size-small); line-height: var(--leading-small); font-weight: var(--font-weight-medium); color: var(--foreground); }
 .campo input, .campo select, .campo textarea {
   height: var(--size-control); padding: 0 var(--space-field-x); width: 100%;
-  border: var(--line-width) solid var(--border-control); border-radius: var(--radius-control); background: var(--card);
+  border: var(--line-width) solid var(--border-control); border-radius: var(--radius-control); background: var(--card); color: var(--foreground);
+  transition: border-color var(--duration-hover-out) var(--ease-ui);
 }
-.campo textarea { height: auto; min-height: 6rem; padding: var(--space-3) var(--space-field-x); font-family: var(--font-family-mono); font-size: var(--font-size-small); }
-.campo--monto input { font-family: var(--font-family-mono); font-size: var(--font-size-card-title); height: var(--size-amount-field); }
+@media (hover: hover) { .campo input:hover, .campo select:hover, .campo textarea:hover { border-color: var(--muted-foreground); transition-duration: var(--duration-hover-in); } }
+.campo input:focus-visible, .campo select:focus-visible, .campo textarea:focus-visible {
+  outline: none; border-color: var(--ring);
+  box-shadow: 0 0 0 var(--line-width) var(--ring), 0 0 0 calc(var(--line-width) + var(--focus-halo)) color-mix(in srgb, var(--ring) 22%, transparent);
+}
+.campo input::placeholder, .campo textarea::placeholder { color: var(--muted-foreground); opacity: 1; }
+.campo textarea { height: auto; min-height: var(--space-24); padding: var(--space-3) var(--space-field-x); font-family: inherit; font-size: var(--font-size-small); }
+.campo--monto input { font-variant-numeric: tabular-nums; font-size: var(--font-size-card-title); height: var(--size-amount-field); }
 .campo__ayuda { font-size: var(--font-size-small); color: var(--muted-foreground); }
 .campo__error { font-size: var(--font-size-small); color: var(--error); }
 .campo--mal input, .campo--mal select { border-color: var(--error); }
+/* El campo con error lleva el borde de error también con el puntero y con el foco: el azul del foco lo tapaba. El
+   halo del foco va en el mismo color, y llega a 3 a 1 como el azul (EX-04, EX-18) */
+.campo :is(input, select, textarea)[aria-invalid="true"] { border-color: var(--error); }
+.campo :is(input, select, textarea)[aria-invalid="true"]:focus-visible {
+  border-color: var(--error);
+  box-shadow: 0 0 0 var(--line-width) var(--error), 0 0 0 calc(var(--line-width) + var(--focus-halo)) color-mix(in srgb, var(--error) 22%, transparent);
+}
 .casilla { display: flex; align-items: center; gap: var(--space-3); min-height: var(--size-touch); cursor: pointer; }
 .casilla input { width: var(--size-check); height: var(--size-check); accent-color: var(--emphasis); }
 .buscador { position: relative; flex: 1; }
@@ -193,21 +427,42 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .buscador input { padding-left: var(--space-12); }
 
 /* Segmentos y fichas: elegir una opción */
-.segmento { display: inline-flex; padding: var(--space-1); gap: var(--space-1); background: var(--muted); border-radius: var(--radius-control); }
-.segmento button { border: 0; background: transparent; padding: var(--space-1) var(--space-3); border-radius: var(--radius-scale-6); cursor: pointer; min-height: var(--size-control-sm); }
-.segmento button[aria-pressed="true"] { background: var(--card); font-weight: var(--font-weight-medium); box-shadow: var(--shadow-menu); }
+/* El segmentado, como en la maqueta del ERP: la elegida en blanco, con su borde, sobre la superficie */
+.segmento {
+  display: inline-flex; padding: var(--space-1); gap: var(--space-1); max-width: 100%;
+  background: var(--muted); border: var(--line-width) solid var(--border); border-radius: calc(var(--radius-control) + var(--space-1));
+}
+.segmento button {
+  border: 0; background: transparent; padding: 0 var(--space-4); border-radius: var(--radius-control); cursor: pointer; min-height: var(--size-control-sm);
+  color: var(--subtle-foreground); font-weight: var(--font-weight-medium);
+  transition: background var(--duration-hover-out) var(--ease-ui), color var(--duration-hover-out) var(--ease-ui);
+}
+@media (hover: hover) { .segmento button:hover { color: var(--foreground); } }
+.segmento button[aria-pressed="true"] { background: var(--card); color: var(--foreground); box-shadow: 0 0 0 var(--line-width) var(--border); }
 .segmento--ancho { display: flex; }
 .segmento--ancho button { flex: 1; }
 .fichas { display: flex; flex-wrap: wrap; gap: var(--space-2); }
-.ficha { min-height: var(--size-control-sm); padding: 0 var(--space-3); border: var(--line-width) solid var(--border-strong); border-radius: var(--radius-pill); background: var(--card); cursor: pointer; font-size: var(--font-size-small); }
-.ficha[aria-pressed="true"] { background: var(--secondary); color: var(--secondary-foreground); border-color: var(--secondary-foreground); font-weight: var(--font-weight-medium); }
+/* Un solo diseño de ficha en toda la maqueta, neutro como el de la maqueta del ERP (.chip): en el blanco de la
+   tarjeta, con la letra en tinta y el borde de los controles (--border-control), que llega a 3 a 1 (EX-18); mide 48
+   para el dedo. Con el puntero, se oscurece apenas. Hasta el 11-dic-2026 iba en el tinte azul del botón secundario, y
+   no era como en el ERP: ese día la persona aprobó un tinte por categoría en los cuadros del Punto de venta («Los
+   dos»), y con fichas azules la pantalla se llenaba de azul (design-taste, «El acento casi nunca»). */
+.ficha {
+  min-height: var(--size-control); padding: 0 var(--space-4); border-radius: var(--radius-pill);
+  border: var(--line-width) solid var(--border-control);
+  background: var(--card); color: var(--foreground); cursor: pointer; font-size: var(--font-size-small); font-weight: var(--font-weight-medium);
+  transition: background-color var(--duration-hover-out) var(--ease-ui), border-color var(--duration-hover-out) var(--ease-ui);
+}
+@media (hover: hover) { .ficha:hover { background: color-mix(in srgb, var(--foreground) 6%, var(--card)); transition-duration: var(--duration-hover-in); } }
+/* La elegida, rellena en tinta como la píldora elegida; nunca en ámbar ni en azul */
+.ficha[aria-pressed="true"] { background: var(--foreground); color: var(--background); border-color: var(--foreground); font-weight: var(--font-weight-medium); }
 
 /* El interruptor */
 .interruptor { display: flex; align-items: center; justify-content: space-between; gap: var(--space-4); cursor: pointer; }
-.interruptor input { appearance: none; width: 3rem; height: 1.75rem; border-radius: var(--radius-pill); background: var(--border-strong); position: relative; cursor: pointer; flex: none; transition: background var(--duration-slide) var(--ease-ui); }
-.interruptor input::after { content: ""; position: absolute; top: 0.25rem; left: 0.25rem; width: 1.25rem; height: 1.25rem; border-radius: var(--radius-pill); background: var(--card); transition: transform var(--duration-slide) var(--ease-ui); }
+.interruptor input { appearance: none; width: var(--space-12); height: calc(var(--space-6) + var(--space-1)); border-radius: var(--radius-pill); background: var(--border-control); position: relative; cursor: pointer; flex: none; transition: background var(--duration-slide) var(--ease-ui); }
+.interruptor input::after { content: ""; position: absolute; top: var(--space-1); left: var(--space-1); width: calc(var(--space-4) + var(--space-1)); height: calc(var(--space-4) + var(--space-1)); border-radius: var(--radius-pill); background: var(--card); transition: transform var(--duration-slide) var(--ease-ui); }
 .interruptor input:checked { background: var(--emphasis); }
-.interruptor input:checked::after { transform: translateX(1.25rem); }
+.interruptor input:checked::after { transform: translateX(calc(var(--space-4) + var(--space-1))); }
 .interruptor input:disabled { opacity: var(--opacity-disabled); cursor: not-allowed; }
 
 /* ---------- Vacío, diálogo y aviso que flota ---------- */
@@ -215,41 +470,996 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .vacio .ic { width: var(--size-icon-xl); height: var(--size-icon-xl); }
 .vacio h2 { color: var(--foreground); }
 .vacio p { max-width: 28rem; }
-.modal-fondo { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; padding: var(--space-4); background: color-mix(in srgb, var(--foreground) 40%, transparent); }
+/* El velo de un diálogo (--velo) oscurece la página en los dos temas, como en la maqueta del ERP: en claro, la tinta
+   al 40 %; en oscuro, el fondo de la página (el color más oscuro del tema) al 72 %, que apaga las tarjetas y deja la
+   página igual. Con la tinta, en oscuro la aclaraba. El paquete de tokens todavía no trae un velo: cuando lo traiga,
+   se usa el suyo. (Cambio del 11-dic-2026.) */
+:root { --velo: color-mix(in srgb, var(--foreground) 40%, transparent); }
+@media (prefers-color-scheme: dark) { :root:not([data-tema="claro"]) { --velo: color-mix(in srgb, var(--muted) 72%, transparent); } }
+[data-tema="oscuro"] { --velo: color-mix(in srgb, var(--muted) 72%, transparent); }
+.modal-fondo { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; padding: var(--space-4); background: var(--velo); }
 .modal { width: 100%; max-width: 30rem; max-height: 90%; display: flex; flex-direction: column; background: var(--popover); color: var(--popover-foreground); border-radius: var(--radius-panel); box-shadow: var(--shadow-menu); }
 .modal--ancho { max-width: 44rem; }
 .modal__cabeza { display: flex; align-items: center; justify-content: space-between; padding: var(--space-4) var(--space-card); border-bottom: var(--line-width) solid var(--border); }
 .modal__cuerpo { padding: var(--space-card); overflow-y: auto; display: flex; flex-direction: column; gap: var(--space-4); }
+/* Lo de adentro no se encoge: si no cabe, el cuerpo se desliza. Una tabla (.tabla-caja recorta lo suyo) se
+   aplastaba a renglón y medio en la ventana del cierre de una caja, y en el celular no se veía ningún monto.
+   (Repaso en el visor del 11-dic-2026, A1.) */
+.modal__cuerpo > * { flex-shrink: 0; }
 .modal__pie { display: flex; justify-content: flex-end; gap: var(--space-2); padding: var(--space-4) var(--space-card); border-top: var(--line-width) solid var(--border); }
 .aviso-flotante {
   position: absolute; left: 50%; bottom: var(--space-24); transform: translateX(-50%);
   display: flex; align-items: center; gap: var(--space-2); padding: var(--space-3) var(--space-4);
   background: var(--foreground); color: var(--background); border-radius: var(--radius-pill); box-shadow: var(--shadow-menu);
-  white-space: nowrap;
+  /* Del ancho de su texto, sin salirse de la pantalla: un aviso largo baja a otro renglón */
+  width: max-content; max-width: calc(100% - var(--space-8));
 }
+
+/* Un dato que falta: la raya «—» en el color apagado, nunca un cero (EX-19) */
+.nada { color: var(--subtle-foreground); }
+/* La comparación de una cifra: en el color del texto, con su ícono (EX-21). El ícono va a la altura del primer
+   renglón, como en el aviso: si la frase baja a dos o tres, no queda en medio de ellos */
+.comparacion { display: flex; align-items: flex-start; gap: var(--space-2); font-size: var(--font-size-small); color: var(--foreground); }
+.comparacion .ic { width: var(--size-icon-sm); height: var(--size-icon-sm); margin-top: calc((1lh - var(--size-icon-sm)) / 2); }
+.aviso-flotante__accion {
+  min-height: var(--size-control-sm); padding: 0 var(--space-2); margin-right: calc(var(--space-2) * -1);
+  border: 0; border-radius: var(--radius-pill); background: none; color: var(--background);
+  font-weight: var(--font-weight-medium); text-decoration: underline; cursor: pointer;
+}
+
+/* ---------- Pestañas de texto (C.pestanas): una línea fina debajo; la elegida en azul con su raya, las demás en tenue ---------- */
+.pestanas { position: relative; display: flex; gap: var(--space-6); border-bottom: var(--line-width) solid var(--border); overflow-x: auto; scrollbar-width: none; }
+.pestanas::-webkit-scrollbar { display: none; }
+.pestanas [role="tab"] {
+  display: inline-flex; align-items: center; min-height: var(--size-control);
+  color: var(--muted-foreground); font-weight: var(--font-weight-medium); text-decoration: none; white-space: nowrap;
+}
+@media (hover: hover) { .pestanas [role="tab"]:hover { color: var(--foreground); } }
+/* La elegida, en azul con su raya (no solo el color: la raya la marca, EX-18) */
+.pestanas [role="tab"][aria-selected="true"] { color: var(--link); }
+.pestanas [role="tab"]:focus-visible { outline-offset: calc(var(--focus-ring-offset) * -1); }
+/* La marca mide 100px y la escala nucleo.js al ancho de la elegida: se mueve solo con transform (EX-17) */
+.pestanas__marca { position: absolute; left: 0; bottom: 0; width: 100px; height: var(--line-selected); background: var(--link); transform-origin: 0 0; pointer-events: none; }
+
+/* ---------- Píldoras (C.pildoras): radios nativos, la elegida rellena en tinta (RF-REP-04, EX-08) ---------- */
+.pildoras {
+  position: relative; display: inline-grid; grid-template-columns: repeat(var(--cuantas), minmax(0, 1fr));
+  background: var(--card); box-shadow: inset 0 0 0 var(--line-width) var(--border); border-radius: var(--radius-pill); max-width: 100%;
+}
+/* Como el segmentado del referente: la pista en la superficie de las tarjetas, con su borde, que se separa del
+   fondo con tinte de la página. Las sueltas van sin relleno y en tinta, y la elegida, rellena en tinta (EX-08 y
+   design-taste, «Selector de pocas opciones»): el azul queda para el foco. (Cambio del 10-dic-2026: las sueltas
+   iban en el azul del botón secundario.) */
+.pildora {
+  position: relative; z-index: 1; display: flex; align-items: center; justify-content: center;
+  min-height: var(--size-control); padding: 0 var(--space-4); border-radius: var(--radius-pill);
+  color: var(--foreground); font-weight: var(--font-weight-medium); white-space: nowrap; cursor: pointer;
+  transition: background-color var(--duration-hover-out) var(--ease-ui);
+}
+.pildora input { position: absolute; inset: 0; margin: 0; opacity: 0; cursor: pointer; }
+/* Su nombre, con el ícono delante si la opción lo trae (C.pildoras, [valor, texto, icono]) */
+.pildora > span { display: inline-flex; align-items: center; gap: var(--space-2); }
+/* Con puntero, la suelta toma un tinte suave de la tinta; la elegida no cambia */
+@media (hover: hover) {
+  .pildora:not(:has(input:checked)):hover { background: color-mix(in srgb, var(--foreground) 6%, transparent); transition-duration: var(--duration-hover-in); }
+}
+.pildora:has(input:checked) { color: var(--background); }
+.pildora:has(input:focus-visible) { outline: var(--focus-ring-width) solid var(--ring); outline-offset: var(--focus-ring-offset); }
+/* La marca va metida 4 px dentro de la pista: la píldora elegida sigue rellena en tinta (EX-08), pero liviana, con
+   el tinte de la pista a su alrededor. Cada píldora mide 48 de alto para el dedo; la marca, 40. Se mueve de a una
+   píldora: su ancho más los 8 px que la separan de la siguiente. */
+.pildoras__marca {
+  position: absolute; top: var(--space-1); bottom: var(--space-1); left: var(--space-1);
+  width: calc(100% / var(--cuantas) - var(--space-1) * 2); border-radius: var(--radius-pill); background: var(--foreground); pointer-events: none;
+}
+.pildoras:not(:has(input:checked)) .pildoras__marca { opacity: 0; }
+.pildoras:has(.pildora:nth-of-type(2) input:checked) .pildoras__marca { transform: translateX(calc(100% + var(--space-1) * 2)); }
+.pildoras:has(.pildora:nth-of-type(3) input:checked) .pildoras__marca { transform: translateX(calc(200% + var(--space-1) * 4)); }
+.pildoras:has(.pildora:nth-of-type(4) input:checked) .pildoras__marca { transform: translateX(calc(300% + var(--space-1) * 6)); }
+.pildoras:has(.pildora:nth-of-type(5) input:checked) .pildoras__marca { transform: translateX(calc(400% + var(--space-1) * 8)); }
+.pildoras:has(.pildora:nth-of-type(6) input:checked) .pildoras__marca { transform: translateX(calc(500% + var(--space-1) * 10)); }
+
+/* ---------- El período (C.elegirPeriodo): Hoy, Semana, Mes, Todo y Fechas; con Fechas, un campo y dos calendarios ---------- */
+/* Las píldoras y, con «Fechas», el campo a su derecha, en la misma fila y a la distancia de un campo a otro (pedido
+   del 11-dic-2026: «por qué el input de fechas no se pone al lado derecho de donde está hoy, semana, mes, todo y
+   fechas»). En la tableta y el celular no cabe al lado: va debajo, y en el celular, a todo el ancho.
+   (Pedido de la persona del 11-dic-2026: «también debe existir uno personalizado donde aparecen 2 calendarios, uno
+   desde y otro hasta».) */
+.periodo { display: flex; flex-direction: row; align-items: center; gap: var(--space-3); width: fit-content; min-width: 0; max-width: 100%; }
+/* «Fechas» en un solo campo (pedido de la persona del 11-dic-2026: «solo debe ser un input por ejemplo 01/12/2026 -
+   11/12/2026» y «al presionar sobre ese único input debe abrirme los 2 al mismo tiempo»). El campo es un botón con la
+   forma de .campo: el borde de control (3 a 1, EX-18), 48 px de alto y el rango en cifras parejas. Al tocarlo se abren
+   los calendarios, flotando sobre lo de abajo, sin moverlo: en la computadora, Desde a la izquierda y Hasta a la
+   derecha; en el celular y en la tableta, uno solo, con las píldoras Desde y Hasta arriba. (Pedido del 11-dic-2026,
+   mirando los dos calendarios abiertos dentro de la página: «No es demasiado grande y está flotar encima del
+   contenido, no hacerlo hacia abajo y el responsive en el celular es demasiado espacio». Antes iban dentro de la
+   página, con días de 44 px, y empujaban lo de abajo; en el celular, uno encima del otro.) */
+/* El campo es el ancla de los calendarios: flotan desde su borde izquierdo, a la distancia de un campo a otro. Como no
+   ocupan lugar, abrirlos no ensancha el período ni mueve lo que hay al lado o debajo, como el buscador del Historial
+   (revisión independiente del 11-dic-2026, 4.2). */
+/* flex: none: en la computadora, si el ancho va justo (de 1025 a 1060 px), ceden las píldoras y no el campo, que
+   perdía el aire de su ícono (segunda revisión independiente del 11-dic-2026, 6) */
+.periodo__rango { position: relative; display: flex; flex: none; flex-direction: column; align-items: flex-start; min-width: 0; max-width: 100%; }
+.campo-fechas {
+  display: inline-flex; align-items: center; justify-content: space-between; gap: var(--space-3);
+  height: var(--size-control); padding: 0 var(--space-field-x); max-width: 100%; min-width: 0;
+  border: var(--line-width) solid var(--border-control); border-radius: var(--radius-control); background: var(--card); color: var(--foreground);
+  font: inherit; font-variant-numeric: tabular-nums; white-space: nowrap; cursor: pointer;
+  transition: border-color var(--duration-hover-out) var(--ease-ui);
+}
+.campo-fechas svg { width: var(--size-icon-md); height: var(--size-icon-md); flex: none; color: var(--muted-foreground); }
+@media (hover: hover) { .campo-fechas:hover { border-color: var(--muted-foreground); transition-duration: var(--duration-hover-in); } }
+.campo-fechas[aria-expanded="true"] { border-color: var(--ring); }
+.campo-fechas:focus-visible {
+  outline: none; border-color: var(--ring);
+  box-shadow: 0 0 0 var(--line-width) var(--ring), 0 0 0 calc(var(--line-width) + var(--focus-halo)) color-mix(in srgb, var(--ring) 22%, transparent);
+}
+/* Los dos calendarios en una tarjeta que flota, lado a lado, y «Listo» al pie, a la derecha. Flota sobre la
+   pantalla, como un menú, así que lleva la sombra de lo que flota (EX-17) y va sobre lo de abajo, también sobre las
+   columnas fijas de las tablas (z-index 2), y bajo las capas de los diálogos (#capas, 10). Mide unos 562 por 360 px.
+   En la computadora, con el campo a la derecha de las píldoras, se alinea con el borde derecho del campo y se abre
+   hacia la izquierda, sobre las píldoras: así no se sale de la pantalla aunque el campo quede cerca del borde. */
+.periodo__calendarios {
+  position: absolute; top: calc(100% + var(--space-2)); right: 0; z-index: 3;
+  /* Al abrirse, la página baja hasta verlos enteros, con un poco de aire (abrirFechas). Se descuenta el alto que
+     .contenido reserva para lo pegado al pie: donde hay calendarios no hay nada pegado, y la página bajaba 73 px de más
+     o bajaba sin necesidad (segunda revisión independiente del 11-dic-2026, 4) */
+  scroll-margin-block: var(--space-2) calc(var(--space-2) - var(--size-actionbar));
+  display: grid; grid-template-columns: repeat(2, max-content); gap: var(--space-3) var(--space-6); width: max-content;
+  padding: var(--space-4);
+  border: var(--line-width) solid var(--border); border-radius: var(--radius-card); background: var(--card); box-shadow: var(--shadow-menu);
+}
+.periodo__calendarios[hidden] { display: none; }
+.periodo__listo { grid-column: 1 / -1; display: flex; justify-content: flex-end; }
+/* Las píldoras Desde y Hasta solo van cuando hay un solo calendario (abajo, con el marco angosto) */
+.periodo__lados { display: none; grid-column: 1 / -1; }
+.periodo__lados .pildoras { display: grid; width: 100%; }
+.calendario { display: flex; flex-direction: column; gap: var(--space-2); min-width: 0; }
+.calendario__titulo { margin: 0; font-size: var(--font-size-small); line-height: var(--leading-small); font-weight: var(--font-weight-medium); color: var(--muted-foreground); }
+.calendario__mes { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: var(--space-2); }
+.calendario__nombre { text-align: center; font-weight: var(--font-weight-medium); }
+.calendario__flecha {
+  display: inline-grid; place-items: center; width: var(--size-control-sm); height: var(--size-control-sm);
+  border: 0; border-radius: var(--radius-control); background: transparent; color: var(--foreground); cursor: pointer;
+}
+.calendario__flecha svg { width: var(--size-icon-md); height: var(--size-icon-md); }
+.calendario__flecha:disabled { opacity: var(--opacity-disabled); cursor: not-allowed; }
+/* Siete columnas iguales de 36 px; con un solo calendario se reparten el ancho. Nunca menos de 24 (EX-18). */
+.calendario__dias { border-collapse: collapse; table-layout: fixed; width: calc(var(--size-control-sm) * 7); }
+.calendario__dias th { height: var(--space-6); padding: 0; text-align: center; font-size: var(--font-size-small); font-weight: var(--font-weight-medium); color: var(--muted-foreground); }
+.calendario__dias td { padding: 0; text-align: center; }
+/* Cada día: el rango lleva el tinte del secundario de punta a punta; el día elegido de este calendario va lleno en
+   tinta (como la píldora elegida, EX-08) y lo dice aria-pressed; el otro extremo, con un borde. Hoy, con un punto
+   debajo. Lo apagado (después de hoy) se ve más tenue y no se toca. */
+.calendario__dia {
+  position: relative; display: inline-grid; place-items: center; width: 100%; height: var(--size-control-sm);
+  border: 0; border-radius: var(--radius-control); background: transparent; color: var(--foreground);
+  font: inherit; font-variant-numeric: tabular-nums; cursor: pointer;
+}
+@media (hover: hover) { .calendario__dia:not(:disabled):not([aria-pressed="true"]):not(.calendario__dia--rango):hover { background: color-mix(in srgb, var(--foreground) 6%, transparent); } }
+.calendario__dia--rango { background: var(--secondary); color: var(--secondary-foreground); border-radius: 0; }
+/* Con el puntero, un día del rango se oscurece un poco, como el botón secundario: la franja no queda con un hueco */
+@media (hover: hover) { .calendario__dia--rango:not([aria-pressed="true"]):hover { background: color-mix(in srgb, var(--secondary-foreground) 8%, var(--secondary)); } }
+.calendario__dia--desde { border-start-start-radius: var(--radius-control); border-end-start-radius: var(--radius-control); }
+.calendario__dia--hasta { border-start-end-radius: var(--radius-control); border-end-end-radius: var(--radius-control); }
+.calendario__dia:is(.calendario__dia--desde, .calendario__dia--hasta) { box-shadow: inset 0 0 0 var(--line-selected) var(--secondary-foreground); }
+.calendario__dia[aria-pressed="true"] { background: var(--foreground); color: var(--background); box-shadow: none; font-weight: var(--font-weight-medium); }
+.calendario__dia[aria-current="date"]::after {
+  content: ''; position: absolute; bottom: calc(var(--space-1) / 2); left: 50%; width: var(--space-1); height: var(--space-1);
+  border-radius: var(--radius-pill); background: currentColor; transform: translateX(-50%);
+}
+.calendario__dia:disabled { color: var(--muted-foreground); opacity: var(--opacity-disabled); cursor: not-allowed; }
+.calendario__dia:focus-visible, .calendario__flecha:focus-visible { outline: var(--focus-ring-width) solid var(--ring); outline-offset: var(--focus-ring-offset); z-index: 1; }
+/* Un solo calendario por debajo del ancho de computadora (--breakpoint-desktop, 64rem): con el menú lateral a la
+   vista, la página no tiene los 562 px de los dos lado a lado (revisión independiente del 11-dic-2026, 1.1). Arriba,
+   las píldoras Desde y Hasta dicen cuál de los dos días cambia, y solo se ve el calendario de ese día; el título del
+   calendario no se ve, porque lo dice su píldora, pero sigue nombrando el grupo para el lector de pantalla. Los
+   días se reparten el ancho, de 36 px de alto. En la tableta, el panel mide siete columnas de 48 px (362 px), para que
+   «Desde 03/12/2026» quepa holgado en su píldora; en el celular, el ancho del campo. */
+@container marco (max-width: 64rem) {
+  /* El campo debajo de las píldoras, y el calendario desde su borde izquierdo */
+  .periodo { flex-direction: column; align-items: flex-start; }
+  .periodo__calendarios { left: 0; right: auto; }
+  .periodo__calendarios { grid-template-columns: minmax(0, 1fr); width: calc(var(--size-control) * 7 + var(--space-3) * 2 + var(--line-width) * 2); padding: var(--space-2) var(--space-3); gap: var(--space-2); }
+  /* Menos aire entre las partes, para que un mes de seis semanas no pase de la mitad de un celular de 812 px */
+  .calendario { gap: var(--space-1); }
+  .periodo__lados { display: block; }
+  .periodo__calendarios[data-lado="desde"] [data-calendario="hasta"],
+  .periodo__calendarios[data-lado="hasta"] [data-calendario="desde"] { display: none; }
+  .calendario__titulo { display: none; }
+  .calendario__dias { width: 100%; }
+}
+@container marco (max-width: 45rem) {
+  .periodo { width: auto; align-items: stretch; }
+  /* El campo de «Fechas» a todo el ancho, y el calendario que flota, del mismo ancho que el campo */
+  .periodo__rango { align-items: stretch; }
+  .periodo__calendarios { right: 0; width: auto; }
+  /* Los períodos en una fila (.pildoras--una-fila, C.pildoras): con el ancho repartido, cada nombre lleva menos aire
+     a los lados, nunca una letra más chica. */
+  .pildoras--una-fila .pildora { padding-inline: var(--space-1); }
+  /* Con cinco (el Historial y Gastos y compras), cinco partes iguales no alcanzan a 375 px: la marca de «Semana» medía
+     menos que la palabra y «Fechas» quedaba a 3 px de su borde. Por eso cada píldora mide su nombre más una parte
+     igual de lo que sobra, y todas las palabras quedan con el mismo aire, unos 9 px de cada lado. Con anchos
+     distintos, la marca no puede viajar solo con transform (EX-17): la elegida se rellena en su lugar, metida 4 px
+     como la marca, y aparece con la opacidad. Es lo que ya hacen las píldoras de más de cuatro que bajan de fila
+     (.pildoras--muchas). Con cuatro o menos, como Reportes, la marca sigue viajando. (Medido el 11-dic-2026, a pedido
+     del agente principal al revisar Gastos y compras.) */
+  .pildoras--una-fila:has(.pildora:nth-of-type(5)) { grid-template-columns: repeat(var(--cuantas), auto); }
+  .pildoras--una-fila:has(.pildora:nth-of-type(5)) .pildoras__marca { display: none; }
+  .pildoras--una-fila:has(.pildora:nth-of-type(5)) .pildora::before {
+    content: ''; position: absolute; inset: var(--space-1); z-index: -1; border-radius: var(--radius-pill); background: var(--foreground); opacity: 0;
+  }
+  .pildoras--una-fila:has(.pildora:nth-of-type(5)) .pildora:has(input:checked)::before { opacity: 1; }
+}
+/* En un celular muy angosto, «Desde 01/12/2026» no entra en su píldora en un renglón: va en dos, con la letra chica
+   (segunda revisión independiente del 11-dic-2026, 5: a 320 px se leía «esde 01/12/202») */
+@container marco (max-width: 23rem) {
+  .periodo__lados .pildora { padding-inline: var(--space-2); white-space: normal; text-align: center; font-size: var(--font-size-small); line-height: var(--leading-label); }
+}
+
+/* ---------- Barras de siete días (C.barras): hoy resaltado; sin cifras hasta tocar una (RF-REP-04, EX-21) ---------- */
+/* Como en el referente: un eje a la izquierda con sus líneas de guía, barras angostas centradas en su día, el día
+   y su fecha debajo, y «Ver como tabla» al pie. --barras-alto es lo alto del dibujo, del cero al tope del eje. */
+.tarjeta-barras { --barras-alto: calc(var(--space-32) + var(--space-12)); gap: var(--space-3); }
+.barras__lectura { display: flex; align-items: baseline; flex-wrap: wrap; gap: var(--space-2); min-height: var(--size-control-sm); }
+.barras__cifra { font-variant-numeric: tabular-nums; font-size: var(--font-size-card-title); font-weight: var(--font-weight-medium); }
+.barras__cifra:empty { display: none; }
+.barras__cuando { font-size: var(--font-size-small); color: var(--muted-foreground); }
+.barras__grafico { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: start; column-gap: var(--space-3); margin-top: var(--space-2); }
+/* El eje: cada marca a la altura de su línea, en soles redondos y sin el símbolo, del cero abajo al tope arriba */
+.barras__eje {
+  position: relative; height: var(--barras-alto); min-width: var(--space-6);
+  font-size: var(--font-size-label); line-height: 1; color: var(--muted-foreground); font-variant-numeric: tabular-nums;
+}
+.barras__eje > span { position: absolute; right: 0; bottom: calc(var(--y) * 100%); transform: translateY(50%); white-space: nowrap; }
+/* Mientras el eje está vacío (sin ventas en los siete días), su columna no ocupa nada */
+.barras__eje:empty { min-width: 0; }
+.barras__area { position: relative; }
+.barras__guias { position: absolute; top: 0; left: 0; right: 0; height: var(--barras-alto); pointer-events: none; }
+.barras__guias > span { position: absolute; left: 0; right: 0; bottom: calc(var(--y) * 100%); border-top: var(--line-width) solid var(--border); }
+.barras__guias > span:first-child { border-top-color: var(--border-strong); }
+.barras { position: relative; list-style: none; margin: 0; padding: 0; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: var(--space-2); }
+.barras__dia {
+  width: 100%; display: flex; flex-direction: column; align-items: stretch; gap: var(--space-2);
+  padding: 0; border: 0; border-radius: var(--radius-control); background: none; cursor: pointer;
+  color: var(--muted-foreground); font-size: var(--font-size-label); line-height: var(--leading-label);
+}
+.barras__pista { display: flex; align-items: flex-end; justify-content: center; height: var(--barras-alto); }
+.barras__barra { width: min(100%, var(--space-8)); height: calc(var(--alto) * 100%); border-radius: var(--radius-control) var(--radius-control) 0 0; background: var(--chart); }
+.barras__nombre { display: flex; flex-direction: column; align-items: center; text-align: center; white-space: nowrap; }
+.barras__fecha { color: var(--muted-foreground); font-weight: var(--font-weight-regular); }
+.barras__dia.es-hoy .barras__barra { background: var(--chart-today); }
+.barras__dia.es-hoy .barras__nombre, .barras__dia[aria-pressed="true"] .barras__nombre { color: var(--foreground); font-weight: var(--font-weight-medium); }
+.barras__dia[aria-pressed="true"] .barras__nombre { text-decoration: underline; text-underline-offset: var(--space-1); }
+/* «Ver como tabla»: un enlace suelto, subrayado (EX-18), de 48 de alto; la flecha gira al abrirse */
+.barras__tabla > summary {
+  display: inline-flex; align-items: center; gap: var(--space-2); min-height: var(--size-control); cursor: pointer; list-style: none;
+  color: var(--link); font-size: var(--font-size-small); font-weight: var(--font-weight-medium);
+  text-decoration: underline; text-decoration-thickness: var(--line-width); text-underline-offset: var(--space-1);
+}
+.barras__tabla > summary::-webkit-details-marker { display: none; }
+.barras__tabla > summary .ic { width: var(--size-icon-sm); height: var(--size-icon-sm); flex: none; }
+.barras__tabla[open] > summary .ic:last-child { transform: rotate(180deg); }
+.barras__tabla-cuerpo:not(:empty) { margin-top: var(--space-2); }
+
+/* ---------- Tablas (C.tabla): toda lista de registros es una tabla (EX-29) ---------- */
+.tabla-caja { background: var(--card); border: var(--line-width) solid var(--border); border-radius: var(--radius-card); overflow: hidden; box-shadow: inset 0 var(--line-width) 0 var(--card-highlight); }
+.tabla-scroll { overflow-x: auto; }
+.tabla { width: 100%; border-collapse: separate; border-spacing: 0; font-size: var(--font-size-small); }
+.tabla th {
+  height: var(--size-table-header); padding: 0 var(--space-3); text-align: left; white-space: nowrap;
+  font-size: var(--font-size-label); font-weight: var(--font-weight-medium); letter-spacing: var(--tracking-label);
+  color: var(--muted-foreground); background: var(--card); border-bottom: var(--line-width) solid var(--border);
+}
+.tabla td { height: var(--size-table-row); padding: var(--space-2) var(--space-3); background: var(--card); border-bottom: var(--line-width) solid var(--border); vertical-align: middle; }
+/* Lo que baja de renglón en la primera columna se reparte: ni una palabra sola abajo ni «1 / L» (con el espacio
+   duro que pone C.tabla entre una cifra y su unidad) */
+.tabla tr > :first-child { text-wrap: pretty; }
+.tabla tbody tr:last-child td { border-bottom: 0; }
+.tabla tbody tr.clic { cursor: pointer; }
+@media (hover: hover) { .tabla tbody tr:hover td { background: var(--muted); } }
+.tabla .der { text-align: right; }
+.tabla td.der { font-variant-numeric: tabular-nums; white-space: nowrap; }
+.tabla a.fila-enlace { color: var(--foreground); font-weight: var(--font-weight-medium); text-decoration: none; }
+@media (hover: hover) { .tabla a.fila-enlace:hover { text-decoration: underline; text-underline-offset: var(--space-1); } }
+.tabla .doble { display: flex; flex-direction: column; line-height: var(--leading-label); }
+.tabla .doble span { color: var(--muted-foreground); font-size: var(--font-size-label); }
+.tabla tfoot td { height: var(--size-control); font-weight: var(--font-weight-medium); border-top: var(--line-width) solid var(--border); border-bottom: 0; }
+/* La barra de páginas (C.paginas), como la de la maqueta del ERP: al pie de la tabla y dentro de su caja, separada de
+   la última fila por una línea. A la izquierda, cuáles se ven de cuántas; a la derecha, «Anterior» y «Siguiente», el
+   secundario de siempre, de 48 (EX-18). En el celular, abajo, cada cosa en su renglón. */
+.paginas {
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-2) var(--space-3);
+  padding: var(--space-2) var(--space-3) var(--space-2) var(--space-4); border-top: var(--line-width) solid var(--border);
+}
+.paginas__cuantas { font-size: var(--font-size-small); color: var(--muted-foreground); font-variant-numeric: tabular-nums; }
+.paginas__botones { display: flex; gap: var(--space-2); }
+/* Al cambiar de página, la vista sube a la tabla con un margen arriba, y el foco va a la tabla: su anillo va en la
+   caja, que no lo corta (la tabla corre de lado dentro de ella y lo cortaría) */
+.tabla-caja { scroll-margin-top: var(--space-4); }
+.tabla:focus-visible { outline: none; }
+.tabla-caja:has(> .tabla-scroll > .tabla:focus-visible) { outline: var(--focus-ring-width) solid var(--ring); outline-offset: var(--focus-ring-offset); }
 
 /* ---------- Relleno de un módulo que todavía no está ---------- */
 .relleno { border: var(--line-width) dashed var(--border-strong); border-radius: var(--radius-card); padding: var(--space-card); display: flex; flex-direction: column; gap: var(--space-3); }
 
+/* La tabla que no cabe corre de lado, en cualquier ancho (EX-29): en el celular y también en la computadora
+   angosta, con el menú al lado. La primera columna y el importe (la última, .der) quedan fijos, y solo cuando corre
+   (nucleo.js marca [data-corre]) una línea los separa de lo que pasa por debajo.
+   Lo de en medio corre de a páginas: nucleo.js (medirTablas) junta las columnas que caben enteras entre las dos
+   fijas, estira cada página hasta llenar ese lugar y marca [data-pagina] la columna con que empieza. Al soltarla,
+   se encaja en una página: ninguna columna queda partida bajo la primera ni tapada a medias por el importe.
+   --tabla-fija y --tabla-fija-fin son el ancho de las dos fijas, y su lugar se reserva al desplazar. Si el importe
+   no deja lugar para una columna entera, deja de estar fijo y corre con las demás ([data-fin-suelta]). */
+.tabla tr > :first-child:not(:last-child) { position: sticky; left: 0; z-index: 1; }
+.tabla tr > :last-child.der:not(:first-child) { position: sticky; right: 0; z-index: 1; }
+.tabla-scroll { scroll-snap-type: x mandatory; scroll-padding-inline: var(--tabla-fija, 0px) var(--tabla-fija-fin, 0px); scroll-timeline: --tabla-lado inline; overscroll-behavior-x: contain; }
+.tabla thead th[data-pagina] { scroll-snap-align: start; }
+/* El encabezado del medio que no cabe en lo que se ve entre las fijas baja a dos renglones (nucleo.js lo marca) */
+.tabla th[data-parte] { white-space: normal; }
+.tabla-scroll[data-corre] .tabla tr > :first-child:not(:last-child) { border-right: var(--line-width) solid var(--border); }
+/* Con dos columnas, la del importe no suma su línea a la de la primera: sería una de 2 px */
+.tabla-scroll[data-corre]:not([data-fin-suelta]) .tabla tr > :last-child.der:not(:first-child):not(:nth-child(2)) { border-left: var(--line-width) solid var(--border); }
+.tabla-scroll[data-fin-suelta] .tabla tr > :last-child.der:not(:first-child) { position: static; }
+.tabla-scroll[data-fin-suelta] .tabla tr > :last-child.der:not(:first-child)::before { display: none; }
+/* La sombra que avisa que la tabla corre: sigue al desplazamiento de .tabla-scroll. Se ve junto a la primera
+   columna cuando algo se esconde debajo de ella, y junto al importe mientras quede algo a la derecha; si la tabla
+   no corre, no se ve. No mueve nada: solo cambia su opacidad (EX-17). */
+@keyframes tabla-sombra-izq { from { opacity: 0; } 2% { opacity: 1; } to { opacity: 1; } }
+@keyframes tabla-sombra-der { from { opacity: 1; } 98% { opacity: 1; } to { opacity: 0; } }
+.tabla tr > :first-child:not(:last-child)::after, .tabla tr > :last-child.der:not(:first-child)::before {
+  content: ""; position: absolute; top: 0; bottom: 0; width: var(--space-3); pointer-events: none; opacity: 0;
+  animation: tabla-sombra-izq linear both; animation-timeline: --tabla-lado;
+}
+.tabla tr > :first-child:not(:last-child)::after {
+  left: calc(100% + var(--line-width));
+  background: linear-gradient(to right, color-mix(in srgb, var(--foreground) 14%, transparent), transparent);
+}
+.tabla tr > :last-child.der:not(:first-child)::before {
+  right: calc(100% + var(--line-width)); animation-name: tabla-sombra-der;
+  background: linear-gradient(to left, color-mix(in srgb, var(--foreground) 14%, transparent), transparent);
+}
+/* Con el importe suelto, la sombra de la derecha va en el borde de la caja, mientras quede algo por ver */
+.tabla-caja { position: relative; timeline-scope: --tabla-lado; }
+.tabla-caja:has(> .tabla-scroll[data-fin-suelta])::after {
+  content: ""; position: absolute; top: 0; bottom: 0; right: 0; z-index: 2; width: var(--space-3); pointer-events: none;
+  background: linear-gradient(to left, color-mix(in srgb, var(--foreground) 14%, transparent), transparent);
+  animation: tabla-sombra-der linear both; animation-timeline: --tabla-lado;
+}
+
 /* ---------- Celular: al final, para que gane sobre lo de arriba ---------- */
 @container marco (max-width: 45rem) {
-  #app { grid-template-columns: 1fr; grid-template-rows: 1fr var(--size-tabbar); }
+  #app { grid-template-columns: 1fr; grid-template-rows: minmax(0, 1fr) auto; }
   .lateral { display: none; }
-  .contenido { padding: var(--space-4); }
+  .contenido { --relleno-contenido: var(--space-4); }
+  /* La barra de abajo, como en la maqueta del ERP: íconos de 24 y, debajo, el nombre de la fila tal cual (EX-22).
+     Si no cabe en un renglón va en dos, parejos, y la barra crece; los íconos quedan a la misma altura. Como en el
+     menú lateral, la elegida lleva su ícono en azul sobre una píldora de tinte y su nombre con más peso; las demás,
+     el ícono tenue: el lugar no se dice solo con el color (EX-18, EX-26).
+     Con dos renglones medía 88 px (el repaso en el visor del 11-dic-2026, M3; la del ERP, con nombres de una
+     palabra, 63). Los nombres no se acortan, que son los de sus filas: se aprieta lo de alrededor. El nombre va
+     pegado a la píldora, con un interlineado justo y entero (el alto de --font-size-small, 14 px: con uno de medio
+     píxel, lo pegado al pie dejaba una raya), y el borde de arriba y el de abajo son de 4: 69 px. */
   .barra {
-    display: flex; border-top: var(--line-width) solid var(--border); background: var(--card);
+    display: flex; min-height: var(--size-tabbar); border-top: var(--line-width) solid var(--border); background: var(--card);
   }
   .barra__item {
-    flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--space-1);
-    border: 0; background: none; cursor: pointer; text-decoration: none; color: var(--muted-foreground);
-    font-size: var(--font-size-label); line-height: var(--leading-label);
+    position: relative; flex: 1 1 0; min-width: 0; min-height: var(--size-control);
+    display: flex; flex-direction: column; align-items: center; justify-content: flex-start; gap: 0;
+    padding: var(--space-1);
+    border: 0; background: none; cursor: pointer; text-decoration: none; color: var(--subtle-foreground);
+    font-size: var(--font-size-label); line-height: var(--font-size-small); font-weight: var(--font-weight-regular);
+    text-align: center; text-wrap: balance; overflow-wrap: normal;
+    transition: color var(--duration-hover-out) var(--ease-ui);
   }
-  .barra__item[aria-current="page"] { color: var(--secondary-foreground); font-weight: var(--font-weight-medium); }
+  .barra__item .ic {
+    box-sizing: content-box; width: var(--size-icon-lg); height: var(--size-icon-lg); padding: var(--space-1) var(--space-4);
+    border-radius: var(--radius-pill); color: var(--muted-foreground);
+    transition: background var(--duration-hover-out) var(--ease-ui), color var(--duration-hover-out) var(--ease-ui);
+  }
+  .barra__item[aria-current="page"] { color: var(--foreground); font-weight: var(--font-weight-medium); }
+  .barra__item[aria-current="page"] .ic { background: var(--secondary); color: var(--secondary-foreground); }
+  .icono-mosaico { width: var(--size-control-sm); height: var(--size-control-sm); }
+  /* Lo pegado al pie llega de borde a borde, como una barra sobre la de abajo, sin dejar ver lo que pasa detrás */
+  .pie-fijo { margin-inline: calc(var(--relleno-contenido) * -1); border-radius: 0; border-width: var(--line-width) 0 0; }
   .cabeza { flex-direction: column; align-items: stretch; }
   .cabeza__acciones { width: 100%; }
   .cabeza__acciones .btn { flex: 1; }
   .rejilla { grid-template-columns: 1fr; }
   .modal-fondo { align-items: flex-end; padding: 0; }
   .modal { max-width: none; border-radius: var(--radius-panel) var(--radius-panel) 0 0; max-height: 92%; }
+  /* Los botones del pie, a todo el ancho y dos por fila como máximo */
+  .modal__pie { flex-wrap: wrap; }
+  .modal__pie .btn { flex: 1 1 calc(50% - var(--space-2)); min-width: 0; }
+  /* Más de cuatro píldoras no caben en una fila: bajan a otra, y la elegida se rellena sola (la marca no viaja) */
+  .pildoras--muchas { display: flex; flex-wrap: wrap; gap: var(--space-2); background: none; }
+  .pildoras--muchas .pildora { flex: 1 1 auto; background: var(--card); box-shadow: inset 0 0 0 var(--line-width) var(--border); }
+  .pildoras--muchas .pildora:has(input:checked) { background: var(--foreground); }
+  .pildoras--muchas .pildoras__marca { display: none; }
+  /* Dos o tres píldoras ocupan todo el ancho, cada una su parte, como Hoy, Semana y Mes (EX-08). Con el ancho
+     repartido, su relleno de los lados es menor. Al lado del título de una sección, bajan a su propia fila. */
+  .pildoras:not(:has(.pildora:nth-of-type(4))) { display: grid; width: 100%; }
+  .pildoras:not(:has(.pildora:nth-of-type(4))) .pildora { padding-inline: var(--space-2); }
+  .seccion__cabeza > :has(> .pildoras:not(.pildoras--muchas)) { flex-basis: 100%; }
   .formulario { grid-template-columns: 1fr; }
+  /* La barra de páginas: arriba, cuáles se ven de cuántas; debajo, los dos botones a todo el ancho, cada uno su mitad
+     (design-taste: dos por fila como máximo, a todo el ancho en el teléfono) */
+  .paginas { padding-inline: var(--space-3); }
+  .paginas__cuantas, .paginas__botones { flex-basis: 100%; }
+  .paginas__botones .btn { flex: 1; min-width: 0; }
+  /* La misma tabla, no tarjetas: la primera columna y el importe quedan fijos y las demás corren hacia el lado
+     (EX-29, EX-08; lo fijo, arriba, vale en cualquier ancho) */
+  .tabla th, .tabla td { white-space: nowrap; }
+  /* La primera columna mide 8rem: no crece (para que quepa el importe a su lado) ni se encoge hasta su palabra más
+     larga (una nota del pie bajaría a seis renglones). Lo que no cabe baja de renglón. Solo si con 8rem el importe
+     tendría que soltarse (a 360 px, la fecha con su hora no cabe entre las dos fijas), nucleo.js la angosta lo que
+     falta, sin partir una palabra suya ni cortar un nombre que con 8rem se leía entero (--tabla-primera, medida en
+     la tabla, no del diseño; abajo, su nombre puede bajar a un renglón más). */
+  .tabla tr > :first-child:not(:last-child) {
+    white-space: normal; min-width: var(--tabla-primera, var(--space-32)); max-width: var(--tabla-primera, var(--space-32)); overflow-wrap: break-word;
+  }
+  /* Su nombre, en dos renglones como mucho, con «…» si no cabe: el enlace de la fila o el texto suelto, que C.tabla
+     envuelve en .tabla__nombre (una pantalla puede envolver así el nombre que lleva algo debajo). Lo de debajo, como
+     el detalle de un gasto, en un renglón. Así las filas quedan parejas. */
+  .tabla tbody tr > :first-child a.fila-enlace:not(:has(*)), .tabla tbody .tabla__nombre {
+    display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden;
+  }
+  /* Con la primera columna angosta (nucleo.js, [data-primera-angosta]), el nombre que con 8rem cabía en dos
+     renglones puede necesitar tres: así se sigue leyendo entero, y el importe, fijo */
+  .tabla-scroll[data-primera-angosta] tbody tr > :first-child a.fila-enlace:not(:has(*)), .tabla-scroll[data-primera-angosta] tbody .tabla__nombre {
+    -webkit-line-clamp: 3;
+  }
+  .tabla tbody tr > :first-child .doble > span:not(.insignia) { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  /* Lo que lo envuelve (el ícono con el nombre y su detalle) no pasa del ancho de la columna: sin esto, el detalle
+     se metía en la columna de al lado */
+  .tabla tbody tr > :first-child :is(.con-icono, .doble) { min-width: 0; max-width: 100%; }
+  /* Un texto del medio (los productos de una venta, un proveedor) va en un renglón, y lo que no cabe en lo que se ve
+     entre las dos columnas fijas (--tabla-ventana, que mide nucleo.js) se corta con «…»: su registro lo dice entero.
+     Los importes y la fecha con su hora no se cortan. (Cambio del 10-dic-2026: antes bajaba de renglón y las filas
+     de una tabla medían de 55 a 125 px.) */
+  .tabla td:not(:first-child):not(.der):not(:has(.doble)) { max-width: var(--tabla-ventana, none); overflow: hidden; text-overflow: ellipsis; }
+}
+
+/* ---------- El movimiento (EX-17): solo transform, opacidad y color, y solo sin «reducir movimiento» ---------- */
+@media (prefers-reduced-motion: no-preference) {
+  .pestanas__marca, .pildoras__marca { transition: transform var(--duration-slide) var(--ease-ui), opacity var(--duration-slide) var(--ease-ui); }
+  /* El relleno de la elegida, cuando la marca no viaja (cinco períodos en una fila del celular): solo su opacidad */
+  .pildora::before { transition: opacity var(--duration-slide) var(--ease-ui); }
+  .pestanas [role="tab"], .pildora { transition: color var(--duration-hover-out) var(--ease-ui); }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { transition: none !important; }
+  /* Nada sube ni baja; el botón ámbar no se hunde: se oscurece */
+  .btn:active, .btn:hover:not(:disabled), .btn:active:not(:disabled) { transform: none; }
+  .btn-1:active, .btn-peligro:active { background: var(--primary-pressed); }
+}
+
+/* ---------- Punto de venta (pdv.js, Persona A) ---------- */
+/* Como el Punto de venta de la maqueta del ERP (pedido de la persona del 11-dic-2026). En la computadora la página
+   no se desplaza: arriba el título y el estado de la caja; debajo, a la izquierda, el buscador y las categorías
+   quietos y los cuadros de los productos, que se deslizan solos; a la derecha, la venta de arriba abajo, con su pie
+   (el total y «Cobrar») siempre abajo. En el celular (al final del bloque), la página se desplaza entera, los
+   cuadros van de dos en dos y la barra de abajo está siempre. */
+.pdv-pagina { max-width: none; height: 100%; }
+/* La venta mide el 40 % del ancho, entre 256 y el ancho de una columna (--size-column): en una computadora angosta no
+   queda tan chica que sus líneas no quepan, y en una ancha no crece de más */
+.pdv-cuerpo {
+  flex: 1; min-height: 0; display: grid; gap: var(--space-page-gap);
+  grid-template-columns: minmax(0, 1fr) clamp(calc(var(--space-32) * 2), 40%, var(--size-column));
+}
+.pdv-productos { display: flex; flex-direction: column; gap: var(--space-4); min-width: 0; min-height: 0; }
+/* Arriba, el estado de la caja: su ícono en el verde de lo correcto, que es un estado (EX-18); el texto, en el de la
+   bajada del título */
+.pdv-caja { display: inline-flex; align-items: center; gap: var(--space-2); }
+.pdv-caja > .ic { width: var(--size-icon-sm); height: var(--size-icon-sm); color: var(--success); }
+/* El buscador, «Busque o escanee», con su tecla a la derecha en la computadora y la cámara al lado en el celular.
+   El ícono del código va en la computadora y la lupa en el celular, nunca los dos: cada uno en su envoltorio sin
+   caja (display: contents), para que el campo los ponga en su lugar como a cualquier ícono de buscador. */
+.pdv-busca { display: flex; gap: var(--space-2); }
+.pdv-busca .buscador input { padding-right: var(--space-12); }
+.pdv-busca .buscador > .pdv-tecla { position: absolute; right: var(--space-3); top: 50%; transform: translateY(-50%); }
+.pdv-ico-computadora { display: contents; }
+.pdv-ico-celular, .pdv-escanear { display: none; }
+.pdv-escanear { width: var(--size-control); padding: 0; flex: none; }
+/* Una tecla, en el buscador y en la tarjeta vacía: la letra de cifras en un recuadro fino */
+.pdv-tecla {
+  display: inline-grid; place-items: center; min-width: var(--size-icon-lg); height: var(--size-icon-lg); padding: 0 var(--space-1);
+  font-family: var(--font-family-mono); font-size: var(--font-size-label); line-height: 1; color: var(--muted-foreground);
+  background: var(--card); border: var(--line-width) solid var(--border); border-radius: var(--radius-control);
+}
+/* Las categorías usan la ficha de la base, la misma de Productos y Gastos (un componente, un diseño), en un solo
+   renglón que se desliza de lado, como en el ERP. El relleno de los cuatro lados deja ver el anillo del foco. */
+.pdv-categorias {
+  flex-wrap: nowrap; overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: thin; flex: none;
+  margin: calc(var(--space-1) * -1); padding: var(--space-1); scroll-padding-inline: var(--space-1);
+}
+.pdv-categorias .ficha { flex: none; white-space: nowrap; display: inline-flex; align-items: center; gap: var(--space-2); }
+.pdv-categorias .ficha .ic { width: var(--size-icon-sm); height: var(--size-icon-sm); }
+/* Los cuadros de los productos: tantos por hilera como quepan, de 160 o más. Se deslizan solos, con el lugar del
+   anillo del foco alrededor. */
+.pdv-rejilla {
+  flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain;
+  display: grid; grid-template-columns: repeat(auto-fill, minmax(calc(var(--space-32) + var(--space-8)), 1fr));
+  align-content: start; gap: var(--space-3);
+  margin: calc(var(--space-1) * -1); padding: var(--space-1);
+}
+.pdv-rejilla > :is(p, .vacio) { grid-column: 1 / -1; }
+/* Cada producto, un cuadro sobre la superficie, como en el ERP: arriba, el ícono de su categoría en grande sobre el
+   tinte suave de su categoría, que hace de foto (ni ámbar ni un color de estado; el ícono, a 4.5 a 1 o más); debajo,
+   el nombre entero, que baja de renglón y nunca se corta con «…», y el precio, al pie. El nombre va en la tarjeta,
+   nunca sobre el tinte. Los cuadros de una hilera miden lo mismo y su precio queda a la misma altura. */
+.pdv-producto {
+  position: relative; display: flex; flex-direction: column; gap: var(--space-2); min-width: 0;
+  padding: var(--space-2) var(--space-2) var(--space-3); text-align: left; font: inherit; cursor: pointer;
+  background: var(--card); color: var(--card-foreground);
+  border: var(--line-width) solid var(--border); border-radius: var(--radius-panel);
+  transition: border-color var(--duration-hover-out) var(--ease-ui), transform var(--duration-hover-out) var(--ease-ui);
+}
+/* El tinte del cuadro lo pone la clase de su categoría (C.tinteDeCategoria): cada una lleva su ícono y su fondo, de
+   la propuesta de tokens al comienzo. Una categoría sin tinte, «Otros» o una que agregue el dueño, queda en el gris
+   de --muted. Si Productos los usa también (el ícono de cada fila), estas clases pasan a la base. (La persona aprobó
+   los tintes el 11-dic-2026, «Los dos».) */
+.tinte--oliva { --tinte: var(--tinte-oliva); --tinte-fondo: var(--tinte-oliva-fondo); }
+.tinte--hoja { --tinte: var(--tinte-hoja); --tinte-fondo: var(--tinte-hoja-fondo); }
+.tinte--pino { --tinte: var(--tinte-pino); --tinte-fondo: var(--tinte-pino-fondo); }
+.tinte--turquesa { --tinte: var(--tinte-turquesa); --tinte-fondo: var(--tinte-turquesa-fondo); }
+.tinte--azulino { --tinte: var(--tinte-azulino); --tinte-fondo: var(--tinte-azulino-fondo); }
+.tinte--lila { --tinte: var(--tinte-lila); --tinte-fondo: var(--tinte-lila-fondo); }
+.tinte--ciruela { --tinte: var(--tinte-ciruela); --tinte-fondo: var(--tinte-ciruela-fondo); }
+.pdv-producto__cuadro {
+  display: grid; place-items: center; height: calc(var(--size-action-tile) + var(--space-6));
+  border-radius: var(--radius-control); background: var(--tinte-fondo, var(--muted)); color: var(--tinte, var(--muted-foreground));
+}
+.pdv-producto__cuadro .ic { width: var(--size-icon-xl); height: var(--size-icon-xl); }
+.pdv-producto > strong { padding-inline: var(--space-1); font-weight: var(--font-weight-medium); overflow-wrap: anywhere; text-wrap: pretty; }
+.pdv-producto > .monto { margin-top: auto; padding-inline: var(--space-1); font-weight: var(--font-weight-medium); }
+/* «2 en la venta», sobre el cuadro del ícono, en su esquina y sin tapar el ícono: no le quita lugar al nombre ni
+   agranda el cuadro, y tocar un producto no corre los demás (EX-09). Va rellena en tinta, como lo elegido (la ficha
+   elegida, la píldora), y el cuadro que está en la venta lleva su borde en tinta, del mismo grueso: no lo agranda. */
+.pdv-producto__cuantos {
+  position: absolute; top: var(--space-3); right: var(--space-3);
+  display: inline-flex; align-items: center; min-height: var(--size-touch-min); padding: 0 var(--space-2);
+  border-radius: var(--radius-pill); background: var(--foreground); color: var(--background);
+  font-size: var(--font-size-label); font-weight: var(--font-weight-medium); line-height: 1; white-space: nowrap;
+}
+.pdv-producto__cuantos:empty { display: none; }
+.pdv-producto:has(.pdv-producto__cuantos:not(:empty)) { border-color: var(--foreground); }
+@media (hover: hover) { .pdv-producto:hover { border-color: var(--border-control); transition-duration: var(--duration-hover-in); } }
+/* Al tocarlo baja apenas, como un botón; con «reducir movimiento», no */
+@media (prefers-reduced-motion: no-preference) {
+  .pdv-producto:active { transform: scale(var(--motion-press-scale)); transition-duration: var(--duration-press); }
+}
+/* La venta, de arriba abajo: lo que lleva se desliza dentro de la tarjeta y el pie queda siempre abajo */
+.pdv-col-venta { display: flex; min-width: 0; min-height: 0; }
+.pdv-venta { flex: 1; min-height: 0; padding: 0; gap: 0; }
+.pdv-venta__cuerpo { flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: var(--space-4); padding: var(--relleno-tarjeta); }
+/* Vacía, como en el ERP: el ícono del código, «Toque un producto o escanee su código» y las teclas, al medio */
+.pdv-vacia { margin-block: auto; padding: var(--space-8) 0; }
+.pdv-vacia h2 { font-size: var(--font-size-body); }
+.pdv-vacia .pdv-tecla { vertical-align: middle; }
+.pdv-venta__pie {
+  display: flex; flex-direction: column; gap: var(--space-3);
+  padding: var(--space-4) var(--relleno-tarjeta) var(--relleno-tarjeta); border-top: var(--line-width) solid var(--border);
+}
+.pdv-venta__cuantos { font-size: var(--font-size-small); color: var(--muted-foreground); }
+/* El total, la única cifra de la venta: grande, nunca más que el título de la pantalla */
+.pdv-total { display: flex; align-items: baseline; justify-content: space-between; gap: var(--space-3); font-weight: var(--font-weight-medium); }
+.pdv-total > .monto { font-size: var(--font-size-figure); line-height: var(--leading-figure); }
+/* Cada línea de la venta, como en el ERP (pedido de la persona del 11-dic-2026): a la izquierda, el nombre entero, en
+   dos renglones si no cabe en uno, y debajo cuántos por cuánto; a la derecha, el importe con más peso y, debajo, el
+   paso «− n +». Al bajar, el nombre no deja una palabra sola abajo («Azúcar rubia 1» y «kg»): el renglón se reparte
+   (text-wrap: pretty). */
+.pdv-linea {
+  display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "texto importe" "texto paso";
+  align-items: center; column-gap: var(--space-3); row-gap: var(--space-1);
+}
+.pdv-linea .fila__texto { grid-area: texto; align-self: start; }
+.pdv-linea .fila__texto strong { white-space: normal; overflow-wrap: anywhere; text-wrap: pretty; }
+.pdv-linea__importe { grid-area: importe; justify-self: end; font-weight: var(--font-weight-medium); }
+/* El paso: tres botones de 48 por 48 (EX-18) en un solo control, con el borde de los controles; el número, con
+   cifras del mismo ancho. Sin relleno de color: es secundario al lado de «Cobrar» (EX-10). */
+.pdv-paso { grid-area: paso; display: inline-flex; border: var(--line-width) solid var(--border-control); border-radius: var(--radius-control); background: var(--card); }
+.pdv-paso > button {
+  display: inline-grid; place-items: center; width: var(--size-control); height: var(--size-control); padding: 0;
+  background: none; border: 0; color: var(--foreground); font: inherit; font-weight: var(--font-weight-medium);
+  font-variant-numeric: tabular-nums; cursor: pointer; transition: background var(--duration-hover-out) var(--ease-ui);
+}
+.pdv-paso > button + button { border-left: var(--line-width) solid var(--border); }
+.pdv-paso > :first-child { border-radius: var(--radius-control) 0 0 var(--radius-control); }
+.pdv-paso > :last-child { border-radius: 0 var(--radius-control) var(--radius-control) 0; }
+.pdv-paso .ic { width: var(--size-icon-md); height: var(--size-icon-md); }
+@media (hover: hover) {
+  .pdv-paso > button:hover { background: color-mix(in srgb, var(--foreground) 6%, var(--card)); transition-duration: var(--duration-hover-in); }
+}
+/* La venta cobrada: su visto, en el verde de lo correcto, al medio del renglón del título */
+.pdv-hecho { display: flex; align-items: center; gap: var(--space-2); }
+.pdv-hecho > .ic { color: var(--success); }
+/* «Entregue S/ 80.00 de vuelto» se lee de corrido, como en el ERP: la etiqueta y la nota, en la letra del texto y en
+   tinta, porque es lo que hay que hacer; la cifra, en grande. En el cobro el panel sigue diciendo «Vuelto». */
+:is(#pdv-venta, #pdv-resultado) .pdv-vuelto :is(.cifra__etiqueta, .cifra__nota) { font-size: var(--font-size-body); line-height: var(--leading-body); color: var(--foreground); letter-spacing: normal; }
+/* «Nueva venta», con su tecla al lado, como en el ERP */
+#pdv-nueva .pdv-tecla { margin-left: var(--space-1); }
+/* Las barras de abajo del celular («La venta» y «Cobrar», y la venta cobrada): más bajas que una tarjeta, con
+   el margen de la pantalla a los lados, al ras de lo de arriba */
+.pdv-pie { --relleno-tarjeta: var(--space-3); padding: var(--space-3) var(--relleno-contenido); }
+/* «La venta» de su ancho y «Cobrar» con el total en el resto */
+.pdv-pie__acciones { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: var(--space-3); }
+/* Lo que cambió en la venta, para el lector de pantalla (#pdv-aviso, aria-live), se oye y no se ve: lleva .oculto, de
+   la base */
+/* Cada medio de cobro con su ícono delante del nombre, en las píldoras del cobro (en lo cobrado va en .con-icono) */
+.pdv-cobro .pildora > span { display: inline-flex; align-items: center; gap: var(--space-2); }
+.pdv-cobro .pildora .ic { width: var(--size-icon-sm); height: var(--size-icon-sm); }
+/* El vuelto, destacado: en su panel, sobre la superficie de abajo, con el ícono en mosaico del medio en que se
+   entrega. La cifra sigue en tinta: se destaca por su tamaño y su panel, no por su color */
+.pdv-vuelto { display: flex; align-items: center; gap: var(--space-4); padding: var(--space-4); border-radius: var(--radius-panel); background: var(--muted); }
+/* El cobro, como en el ERP (pedido de la persona del 11-dic-2026): en la computadora, un panel a la derecha, de arriba
+   abajo y del ancho de una columna, con «Confirmar cobro de S/ X» al pie, a todo su ancho; en el celular, la hoja
+   que sube desde abajo de la base (.modal). Aparece quieto, como toda ventana de la base: si entrara deslizándose,
+   el toque que llega en sus primeros 200 ms caería en lo que pasa debajo del dedo. */
+@container marco (width > 45rem) {
+  .pdv-cobro-fondo { justify-content: flex-end; align-items: stretch; padding: 0; }
+  .pdv-cobro-panel { max-width: var(--size-column); height: 100%; max-height: none; border-radius: 0; border-left: var(--line-width) solid var(--border); }
+}
+.pdv-cobro-panel .modal__cuerpo { flex: 1; }
+.pdv-cobro-panel .modal__pie .btn { flex: 1; }
+/* «Pagar con dos medios» y los otros enlaces del cobro, al final: el enlace suelto de la base, en un botón */
+.pdv-enlaces { display: flex; flex-wrap: wrap; column-gap: var(--space-6); }
+.pdv-enlace { gap: var(--space-1); padding: 0; background: none; border: 0; font-family: inherit; line-height: inherit; cursor: pointer; }
+.pdv-enlace .ic { width: var(--size-icon-sm); height: var(--size-icon-sm); }
+/* El hueco que guarda el lugar de la barra de abajo es solo del celular */
+.pdv-hueco { display: none; }
+@container marco (max-width: 45rem) {
+  /* La página se desplaza entera, y la barra de abajo queda pegada sobre el menú (.pie-fijo) */
+  .pdv-pagina { height: auto; }
+  .pdv-cuerpo { display: block; }
+  .pdv-rejilla { overflow: visible; margin: 0; padding: 0; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-2); }
+  /* El encabezado, compacto como en el ERP (pedido de la persona del 11-dic-2026: el título y el estado de la caja
+     ocupaban unos 150 px y se veía una sola hilera de cuadros). El nombre de la pantalla ya lo dice el menú de abajo:
+     el título queda para el lector de pantalla (pdv.js le pone .oculto, la pieza de la base, solo en el celular), y a
+     la vista va el estado de la caja, en letra chica. Con las separaciones más cortas y el cuadro del ícono un poco
+     más bajo, caben dos hileras enteras sobre la barra, a 375 por 812. */
+  .pdv-pagina > .cabeza { margin-bottom: calc(var(--space-3) - var(--space-page-gap)); }
+  .pdv-pagina > .cabeza .pdv-caja { font-size: var(--font-size-small); }
+  .pdv-productos { gap: var(--space-2); }
+  .pdv-producto { gap: var(--space-1); padding: var(--space-2); }
+  /* Más bajo que en la computadora, y con lugar arriba del ícono para «2 en la venta»: la marca no lo tapa */
+  .pdv-producto__cuadro { height: calc(var(--size-action-tile) + var(--space-2)); }
+  .pdv-venta__cuerpo { overflow: visible; }
+  /* Con la venta a la vista, su pie (el total y «Cobrar») queda pegado sobre el menú, como en el ERP: no hace falta
+     desplazar para cobrar una venta larga. Se come el margen de abajo de la pantalla, como .pie-fijo. */
+  .pdv-venta__pie {
+    position: sticky; bottom: calc(var(--relleno-contenido) * -1); z-index: 2;
+    background: var(--card); border-radius: 0 0 var(--radius-card) var(--radius-card);
+  }
+  /* La cámara al lado del buscador, y la lupa en vez del código; las teclas no, que en el celular no hay */
+  .pdv-escanear { display: inline-flex; }
+  .pdv-ico-celular { display: contents; }
+  .pdv-ico-computadora, .pdv-busca .pdv-tecla { display: none; }
+  .pdv-busca .buscador input { padding-right: var(--space-field-x); }
+  /* Las categorías se deslizan de borde a borde de la pantalla, sin barra: así se ve que hay más */
+  .pdv-categorias {
+    scrollbar-width: none;
+    margin-inline: calc(var(--relleno-contenido) * -1); padding-inline: var(--relleno-contenido); scroll-padding-inline: var(--relleno-contenido);
+  }
+  .pdv-categorias::-webkit-scrollbar { display: none; }
+  /* La lista deja el lugar de la barra de abajo cuando no está (en el lugar de lo cobrado, que es más alto, lo
+     agranda pdv.js, quieta). Va justo debajo de los cuadros: su margen se come la separación de la columna. Mientras
+     no hay barra ni lo cobrado, guarda lo que ocupará la barra: su alto (--size-actionbar) y la separación de la
+     página, menos el margen de abajo que la barra se come (.pie-fijo). Al volver, la barra cae en ese lugar: lo que
+     está bajo el dedo no se mueve y el último producto se ve entero sobre ella (EX-09). */
+  .pdv-hueco { display: block; margin-top: calc(var(--space-2) * -1); }
+  .pdv-pagina:not(:has(> .pdv-pie:not([hidden]))) .pdv-hueco {
+    min-height: calc(var(--space-page-gap) + var(--size-actionbar) - var(--relleno-contenido));
+  }
+  /* Los montos con que suelen pagar, de dos en dos y del mismo ancho */
+  .pdv-montos { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  /* Lo cobrado, en el lugar de la barra: su título, el vuelto de corrido y «Nueva venta», y nada más (pedido de la
+     persona del 11-dic-2026: tapaba unos 290 px). El desglose, el mosaico y la tecla quedan para la computadora. */
+  #pdv-resultado { gap: var(--space-2); }
+  #pdv-resultado :is(.desglose, .icono-mosaico), #pdv-nueva .pdv-tecla { display: none; }
+  #pdv-resultado .pdv-vuelto { padding: var(--space-2) var(--space-3); }
+  #pdv-resultado .cifra { flex-direction: row; flex-wrap: wrap; align-items: baseline; column-gap: var(--space-2); }
+  /* El aviso con «Deshacer» de quitar una línea va sobre el menú de abajo, que mientras se vende es lo que menos se
+     usa. Donde lo deja la base tapaba «La venta» y «Cobrar», en la barra o en el pie de la venta; arriba tapaba
+     «Seguir agregando» y el buscador; encima de las líneas, el «−» que se toca de nuevo podía caer en «Deshacer».
+     El menú se queda en el Punto de venta (el repaso en el visor del 11-dic-2026, M2): aquí es una pantalla del
+     menú, con el menú al costado en la computadora, y no la caja que ocupa todo de EX-26; esconderlo con el primer
+     producto movería «Cobrar» justo cuando se va a tocar (EX-09). Se achicó (de 88 a 69 px, .barra__item), y el aviso, de un renglón,
+     cabe en él sin tocar el pie: tapa el menú, como mucho, los 6 segundos de «Deshacer». */
+  #marco:has(.pdv-pagina) .aviso-flotante { bottom: var(--space-1); }
+  /* Cada línea de la venta: el nombre lleva todo el ancho y debajo van el importe y el paso. Al lado del paso, de 48
+     por 48, «Agua sin gas 625 ml» bajaba de renglón (revisión independiente del 11-dic-2026: el nombre que cabe va en
+     uno) */
+  .pdv-linea { grid-template-areas: "texto texto" "importe paso"; }
+  .pdv-linea__importe { justify-self: start; }
+}
+
+/* ---------- Reportes: piezas que nacen en Reportes y puede usar cualquier pantalla ---------- */
+/* La franja de cifras (.cifras), como en el referente: una sola superficie, una celda por cifra con su etiqueta,
+   todas del mismo alto. Cada celda es una .tarjeta con una sola .cifra (EX-21): dentro de la franja pierde su
+   borde y su fondo, y una línea fina la separa de la de al lado (la de la primera queda fuera, recortada). */
+/* La primera cifra, la principal, tiene un poco más de lugar: su comparación es la nota más larga */
+.cifras {
+  display: grid;
+  grid-template-columns: minmax(min(100%, calc(var(--space-32) + var(--space-24))), 1.4fr) repeat(auto-fit, minmax(min(100%, calc(var(--space-32) + var(--space-8))), 1fr));
+  background: var(--card); color: var(--card-foreground);
+  border: var(--line-width) solid var(--border); border-radius: var(--radius-card);
+  box-shadow: inset 0 var(--line-width) 0 var(--card-highlight); overflow: hidden;
+}
+.cifras > .tarjeta {
+  min-width: 0; gap: var(--space-3); padding: var(--space-4) var(--space-6);
+  background: none; box-shadow: none; border: 0; border-radius: 0;
+  border-left: var(--line-width) solid var(--border); border-top: var(--line-width) solid var(--border);
+  margin: calc(var(--line-width) * -1) 0 0 calc(var(--line-width) * -1);
+}
+.cifras .cifra { flex: 1; }
+/* El valor toma el alto que sobra en su celda: así la nota o la comparación de cada cifra queda al pie, y las de una
+   fila, a la misma altura, aunque en una el valor ocupe dos renglones (como un monto con «Incompleta» en una celda
+   angosta). (Revisión independiente del 11-dic-2026, parte 2, B3.) */
+.cifras .cifra__valor {
+  display: flex; align-items: center; flex-wrap: wrap; column-gap: var(--space-2); margin-bottom: auto;
+  font-size: var(--font-size-card-title-wide); line-height: var(--leading-card-title);
+}
+/* Un enlace en la nota de una cifra, como «Ver la caja» o «Faltan 2 costos»: su texto va en el renglón de la nota, a
+   la altura de las demás notas de la franja, y su toque mide 48 de alto con un relleno que no mueve el texto (el margen
+   negativo lo descuenta del renglón). (Revisión independiente del 11-dic-2026, parte 2, B3: antes el de la ganancia
+   medía 48 en el renglón y bajaba su texto, y el de la caja iba al pie de su celda: las notas quedaban a tres alturas.
+   Con eso se fueron también la regla del ícono de cada cifra, que ya no lleva, y la del enlace al pie.) */
+.cifras .cifra__nota > .enlace-suelto {
+  display: inline-block; min-height: 0;
+  padding-block: calc((var(--size-touch) - 1lh) / 2); margin-block: calc((var(--size-touch) - 1lh) / -2);
+}
+
+/* Un enlace suelto, fuera de un párrafo: subrayado (EX-18) y de 48 de alto para el dedo */
+.enlace-suelto {
+  display: inline-flex; align-items: center; align-self: flex-start; min-height: var(--size-touch);
+  color: var(--link); font-size: var(--font-size-small); font-weight: var(--font-weight-medium);
+  text-decoration: underline; text-decoration-thickness: var(--line-width); text-underline-offset: var(--space-1);
+}
+
+/* Una sección: su título (y a la derecha lo que la ordena), lo suyo y su nota, a la misma distancia: la nota nunca
+   queda pegada a la tabla */
+.seccion { display: flex; flex-direction: column; gap: var(--space-3); min-width: 0; }
+.seccion__cabeza { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: var(--space-3); }
+.seccion__nota { color: var(--muted-foreground); font-size: var(--font-size-small); }
+/* El total de una tabla que va por páginas, arriba de ella (totalArriba, en reportes.js): una cifra de un renglón, con
+   la etiqueta y el valor de las cifras de arriba y sin ícono. Una tabla con páginas no lleva fila de total.
+   (Revisión independiente del 11-dic-2026, parte 2, M4 y M5.) */
+.total-arriba { display: flex; align-items: baseline; gap: var(--space-2); min-width: 0; white-space: nowrap; }
+
+/* La columna «Parte» de una tabla: la barra de lo que pesa la fila en el total y su porcentaje. La barra no dice
+   nada sola: el porcentaje va siempre a su lado (EX-18). En el celular, .parte--bajo la repite bajo el nombre. */
+.parte { display: flex; align-items: center; gap: var(--space-2); }
+/* La pista va en el color de las líneas de guía: se ve igual sobre la tarjeta, sobre la fila abierta y con el puntero */
+.parte__pista { flex: 1; min-width: var(--space-12); height: var(--space-2); border-radius: var(--radius-pill); background: var(--border); overflow: hidden; }
+.parte__barra { display: block; width: calc(var(--parte) * 100%); height: 100%; border-radius: inherit; background: var(--chart); }
+.parte__pct { min-width: 4ch; text-align: right; font-variant-numeric: tabular-nums; font-size: var(--font-size-label); color: var(--subtle-foreground); white-space: nowrap; }
+.parte--bajo { display: none; margin-top: var(--space-1); }
+.parte--bajo .parte__pista { min-width: var(--space-8); }
+/* La columna toma un cuarto de la tabla y la barra la llena, como en el referente */
+.tabla th.col-parte { width: 25%; }
+
+/* Un nombre con su ícono delante, como cada medio de cobro: el ícono en el azul del botón secundario */
+.con-icono { display: inline-flex; align-items: center; gap: var(--space-2); vertical-align: middle; }
+.con-icono > .ic { width: var(--size-icon-sm); height: var(--size-icon-sm); flex: none; color: var(--secondary-foreground); }
+/* O en su mosaico chico (C.mosaico, con su tono), cuando el tono dice algo: el tipo de Por categoría, la compra en
+   azul y el gasto en amarillo. Mide el ícono de 16 con 6 de aire a cada lado (28): cabe en una fila de tabla sin
+   estirarla. (Revisión de colores del 11-dic-2026. Desde la revisión independiente del mismo día, parte 2, M6, cada
+   medio de Cómo le pagaron lleva el ícono de la base, sin mosaico.) */
+.con-icono--mosaico > .icono-mosaico { width: calc(var(--size-icon-sm) + var(--space-3)); height: calc(var(--size-icon-sm) + var(--space-3)); border-radius: var(--radius-control); }
+.con-icono--mosaico > .icono-mosaico .ic { width: var(--size-icon-sm); height: var(--size-icon-sm); }
+
+/* La fila abierta de una tabla, cuando lo suyo se ve debajo (como una categoría con sus registros) */
+.tabla tbody tr.es-elegida td { background: var(--muted); }
+
+@container marco (max-width: 45rem) {
+  /* La franja va de a dos; la primera cifra, la principal, a todo el ancho, y una última sola también */
+  .cifras { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .cifras > :first-child, .cifras > :last-child:nth-child(even) { grid-column: 1 / -1; }
+  .cifras > .tarjeta { padding: var(--space-4); }
+  .cifras .cifra__valor { font-size: var(--font-size-card-title); }
+  /* Una cabeza con una sola acción que no es lo principal: la acción queda al lado del título, de su ancho */
+  .cabeza--fila { flex-direction: row; align-items: center; }
+  .cabeza--fila .cabeza__acciones { width: auto; }
+  .cabeza--fila .cabeza__acciones .btn { flex: none; }
+  /* Píldoras a todo el ancho, cada una su parte */
+  .pildoras--ancho { display: grid; width: 100%; }
+  /* La columna «Parte» se esconde y la parte baja bajo el nombre, en la columna fija */
+  .tabla .col-parte { display: none; }
+  .parte--bajo { display: flex; }
+  /* En las barras, solo el día de la semana: la fecha entera no cabe */
+  .barras__fecha { display: none; }
+}
+
+/* ---------- Cómo le pagaron (C.tablaPorMedio, de nucleo.js): la usan el Historial y la Caja ---------- */
+/* Lo cobrado con cada medio, en una tabla que se abre y se cierra con un toque en su título: así las cifras de arriba
+   no crecen con los medios, que son configurables (cambio del 11-dic-2026, a pedido de la persona). El título se lee
+   como el de una sección (h2), con la flecha en su misma tinta, y mide 48 de alto para el dedo (EX-18). Ocupa el
+   lugar de un título de sección: lo que pasa de su renglón se mete en el espacio vacío de arriba y de abajo, donde no
+   hay nada más que tocar. Así no empuja la tabla de ventas hacia abajo en el celular (Historial, prueba 40). La
+   flecha mira abajo cerrado y arriba abierto, y gira de una vez, como la de «Ver como tabla»: no se mueve sola. El
+   foco es el de toda la maqueta. */
+.por-medio > summary {
+  display: flex; align-items: center; gap: var(--space-2); width: fit-content; min-height: var(--size-touch);
+  margin-block: calc(var(--space-3) * -1);
+  cursor: pointer; list-style: none; border-radius: var(--radius-control);
+  font-size: var(--font-size-card-title); line-height: var(--leading-card-title); font-weight: var(--font-weight-medium); letter-spacing: var(--tracking-card-title);
+}
+.por-medio > summary::-webkit-details-marker { display: none; }
+.por-medio > summary > .ic { width: var(--size-icon-md); height: var(--size-icon-md); flex: none; }
+.por-medio[open] > summary > .ic { transform: rotate(180deg); }
+/* La tabla y su nota, a la distancia de una sección (.seccion): el toque del título llega justo hasta la tabla */
+.por-medio__cuerpo { display: flex; flex-direction: column; gap: var(--space-3); margin-top: var(--space-3); }
+/* Cada medio con su ícono en la tinta de su nombre: el ícono toma el color del texto que acompaña (design-taste,
+   «Íconos»), no el azul que .con-icono le pone en la base. Va en la línea de las demás celdas de su fila: el ícono no
+   tiene línea de base y, sin esto, sube el nombre dos píxeles. */
+.por-medio .tabla .con-icono { vertical-align: middle; }
+.por-medio .tabla .con-icono > .ic { color: inherit; }
+
+/* ---------- Historial (ventas.js, Persona A) ---------- */
+/* El medio con su ícono (.con-icono) en la misma línea que las demás celdas de su fila: el ícono no tiene línea de
+   base y, sin esto, sube el nombre dos píxeles */
+[data-resultados] .tabla .con-icono, [data-ficha] .tabla .con-icono { vertical-align: middle; }
+/* En una venta anulada, la fila va apagada entera, con el ícono del medio: lo hace la base (.fila--apagada) */
+/* La columna Estado (.ventas__estado): «Cobrada» o «Anulada», con su ícono y su palabra (EX-18). La insignia va en la
+   línea de las demás celdas, como el medio: sin esto, sube dos píxeles. La pastilla de la anulada sale hacia los
+   lados tanto como su relleno, dentro del relleno de la celda: su ícono queda bajo el de «Cobrada» y bajo el
+   encabezado, y la columna no es más ancha que con una insignia sin fondo. En el celular, así cabe entera en la
+   página que deja el importe fijo; sin esto, se cortaba con «…». (Cambio del 11-dic-2026: la columna Estado.) */
+[data-resultados] .tabla .ventas__estado .insignia { vertical-align: middle; }
+[data-resultados] .tabla .ventas__estado .insignia--anulada { margin-inline: calc(var(--space-2) * -1); }
+/* El total de la anulada va tachado: el importe queda fijo en el celular, y así la anulada se distingue sin deslizar
+   y no solo por el gris de su fila (EX-18). Solo cambia la línea del texto, no el ancho ni el alto de la celda. */
+[data-resultados] .tabla .ventas__total-anulado { text-decoration: line-through; }
+/* «anulada» junto al total tachado, para el lector de pantalla, que no anuncia el tachado: se oye y no se ve, con
+   .oculto de la base, que no ensancha la columna */
+/* En la computadora, las celdas del medio (los productos, ya resumidos, y el medio de cobro) van en un renglón, como en
+   el celular: sin esto, la columna Venta se queda con el espacio que sobra y una venta con dos medios baja de
+   renglón, y las filas miden de 54 a 61 px. Si no caben, la tabla corre hacia el lado. Lo mismo valdría para toda
+   tabla de la base. */
+[data-resultados] .tabla td:not(:first-child) { white-space: nowrap; }
+/* Arriba, el período y el buscador en una fila, como los filtros del referente; en el celular, uno bajo el otro y a
+   todo el ancho, como las píldoras de Gastos y compras. Arriba de la fila: con Fechas, Desde y Hasta van debajo de las
+   píldoras (C.elegirPeriodo) y el buscador sigue al lado de ellas, no a media altura. */
+.ventas__filtros { display: flex; flex-wrap: wrap; align-items: flex-start; gap: var(--space-3); }
+.ventas__filtros > .buscador { flex: 1 1 var(--size-column); }
+/* La franja es la de la base (.cifras): tres cifras fijas, la primera, lo cobrado, con un poco más de lugar. En el
+   celular, lo cobrado a todo el ancho y debajo las ventas y lo anulado. (Cambio del 11-dic-2026, a pedido de la
+   persona: antes, una celda por medio, del mismo ancho, con su variante .cifras--pares, que ya nadie usa.) */
+/* Cómo le pagaron reparte lo cobrado de la franja: va pegado a ella, a un espacio chico (el toque de su título no
+   llega a la franja), y la tabla de ventas queda a la distancia de siempre. En el celular, así la primera venta se ve
+   sin bajar (prueba 40). */
+[data-ventas-cifras] + [data-ventas-medios] { margin-top: calc(var(--space-4) - var(--space-page-gap)); }
+/* «y 3 más», aparte del nombre del primer producto y en gris: un nombre con coma se lee entero */
+.ventas__mas { color: var(--muted-foreground); }
+@container marco (max-width: 45rem) {
+  .ventas__filtros { flex-direction: column; align-items: stretch; }
+  .ventas__filtros > .buscador { flex: none; }
+  /* Cada celda compacta: la etiqueta, la cifra y su nota, juntas y arriba de la celda aunque la de al lado sea más
+     alta, y con el relleno de los lados de una fila de tabla, para que su nota quepa en un renglón. Sin ícono: la
+     etiqueta dice qué es (pedido de la persona del 11-dic-2026, «Sí, quítalos»). */
+  [data-ventas-cifras] > .tarjeta { gap: var(--space-1); padding: var(--space-3); }
+  /* En el celular se viene a buscar una venta: la tabla sube. Lo cobrado, a todo el ancho, va en un renglón, con su
+     cifra a la derecha, como un total, y la pantalla va más junta. El orden es el de la computadora: lo que resume
+     arriba, Cómo le pagaron cerrado y la tabla. Así se ven tres ventas enteras al abrir (prueba 46). (Revisión en el
+     visor del 11-dic-2026, parte 4, M5: la tabla empezaba a 583 px y se veía una sola venta. Llevar Cómo le pagaron
+     debajo de la tabla lo dejaba detrás de 50 filas y de la barra de páginas.) */
+  [data-ventas] { --space-page-gap: var(--space-4); }
+  [data-ventas-cifra="cobrado"] .cifra { flex-direction: row; flex-wrap: wrap; align-items: baseline; justify-content: space-between; column-gap: var(--space-3); }
+}
+
+/* ---------- Ajustes (ajustes.js, Persona B) ---------- */
+/* Cada ajuste en su fila, como «fila-ajuste» del ERP: el ícono en mosaico arriba, junto al nombre; el nombre entero,
+   en dos renglones si no cabe, nunca cortado con «…»; lo de la derecha (el interruptor, el estado), al medio */
+.ajustes__fila { align-items: flex-start; }
+.ajustes__fila .fila__texto strong { white-space: normal; }
+.ajustes__fila > .fila__fin { align-self: center; }
+/* El interruptor con su estado al lado: todo se toca, y mide 48 de alto (EX-18) */
+.ajustes__fila .interruptor { min-height: var(--size-touch); }
+/* El aviso de la caja abierta va pegado a su fila, alineado con su texto */
+.ajustes__fila:has(+ .ajustes__traba) { border-bottom: 0; }
+.ajustes__traba {
+  padding: 0 var(--relleno-tarjeta) var(--space-4) calc(var(--relleno-tarjeta) + var(--size-control-md) + var(--space-3));
+  border-bottom: var(--line-width) solid var(--border);
+}
+.ajustes__traba:last-child { border-bottom: 0; }
+@container marco (max-width: 45rem) {
+  /* En el celular, lo de la derecha de una fila apilada (el interruptor, el monto) baja bajo el texto, alineado con
+     él, como en el ERP. El interruptor toma todo el ancho: su estado a la izquierda y él a la derecha. El aviso usa
+     todo el ancho de la tarjeta. */
+  .ajustes__fila--apilada { flex-wrap: wrap; }
+  .ajustes__fila--apilada > .fila__fin { flex-basis: 100%; align-items: flex-start; padding-left: calc(var(--size-control-sm) + var(--space-3)); }
+  .ajustes__fila--apilada .interruptor { align-self: stretch; }
+  .ajustes__traba { padding-left: var(--relleno-tarjeta); }
+}
+
+/* ---------- Productos (productos.js, Persona B) ---------- */
+/* Las fichas de las categorías son las del Punto de venta (.pdv-categorias): en el celular, un solo renglón que se
+   desliza de lado. Fuera de una tarjeta, llegan de borde a borde de la pantalla y la tabla empieza arriba. */
+.productos-fichas { --relleno-tarjeta: var(--relleno-contenido); }
+/* Lo vendido de todos los que se ven, arriba de la tabla: una franja de la base (.cifras) con una sola cifra, en un
+   renglón: la etiqueta, la cifra y lo que cuenta. (Revisión independiente del 11-dic-2026, parte 2, M4: era la fila
+   de total al pie, y una tabla con páginas no la lleva.) */
+.productos-cifra > .tarjeta { padding-block: var(--space-3); }
+.productos-cifra .cifra { flex-direction: row; flex-wrap: wrap; align-items: baseline; column-gap: var(--space-3); }
+/* La ficha de un producto: lo básico y el precio, dos tarjetas con la separación de la página */
+.productos-form { display: flex; flex-direction: column; gap: var(--space-page-gap); }
+/* El error y el botón ámbar, en un pie fijo sobre el fondo de la página, como el cobro (.pie-fijo): se ven sin bajar.
+   (Revisión en el visor del 11-dic-2026, parte 4, M9: «Guardar cambios» quedaba a 1323 px en el celular.) */
+.productos-pie {
+  display: flex; flex-direction: column; gap: var(--space-2);
+  padding-block: var(--space-3); background: var(--background); border-top: var(--line-width) solid var(--border);
+}
+@container marco (max-width: 45rem) {
+  /* En el celular, el nombre necesita todo el ancho de su columna fija: el ícono de la categoría se guarda, y la
+     categoría sigue en la columna de al lado */
+  .productos-tabla .tabla td:first-child .icono-mosaico { display: none; }
+}
+
+/* ---------- Gastos y compras (gastos.js, Persona B) ---------- */
+/* El medio que salió de la caja va en dos renglones (.doble): el medio, con su ícono, en el color y el tamaño de
+   la fila; solo «De la caja» va debajo, apagado */
+[data-gastos] .tabla .doble > .con-icono { color: inherit; font-size: inherit; }
+/* En lo anulado, la fila va apagada entera, con el ícono del medio y el mosaico del tipo sin su tono: lo hace la base
+   (.fila--apagada), igual que en el Historial y en Productos */
+/* Lo recién guardado, aquí y en Productos (.fila--nueva): su fila lleva un momento el fondo de lo elegido y vuelve al
+   suyo en 200 ms. Solo cambia el color, sin movimiento (EX-17); el puntero encima la pinta como a las demás al
+   terminar. (Revisión independiente del 11-dic-2026, parte 2, M3.) */
+:is([data-gastos], .productos-tabla) .tabla tbody tr.fila--nueva td {
+  --fila-nueva-dura: 1.6s;
+  animation: fila-nueva var(--duration-slide) var(--ease-ui) var(--fila-nueva-dura) backwards;
+}
+@keyframes fila-nueva { from { background: var(--secondary); } to { background: var(--card); } }
+/* El error general y «Guardar», en un pie fijo dentro de la tarjeta, como el cobro (.pie-fijo): se ven sin bajar.
+   (Revisión en el visor del 11-dic-2026, parte 4, M9: «Guardar» quedaba a 887 px en la computadora.) */
+.gastos-pie {
+  display: flex; flex-direction: column; gap: var(--space-2);
+  padding-block: var(--space-3); background: var(--card); border-top: var(--line-width) solid var(--border);
+}
+@container marco (max-width: 45rem) {
+  /* En el celular, la categoría necesita todo el ancho de su columna fija: el ícono del tipo se guarda, como en
+     Productos */
+  [data-gastos] .tabla td:first-child .icono-mosaico { display: none; }
+  /* El detalle de debajo de la categoría baja de renglón y se lee entero, como pide EX-29 de lo que no cabe en la
+     primera columna. (Revisión en el visor del 11-dic-2026, parte 4, M7: se cortaba con «…», «Arroz, azúcar, a…».) */
+  [data-gastos] .tabla tbody tr > :first-child .doble > span:not(.insignia) { white-space: normal; overflow: visible; text-overflow: clip; overflow-wrap: break-word; }
+}
+
+/* ---------- Caja (caja.js, Persona B) ---------- */
+/* Lo cobrado en esta caja es la cifra grande de la pantalla (RF-CAJ-06): dentro de la franja no baja al tamaño de
+   las demás celdas */
+[data-caja-cobrado] .cifra--grande .cifra__valor { font-size: var(--font-size-figure); line-height: var(--leading-figure); }
+/* La caja cerrada, como una tarea del ERP: el ícono, lo que pasa y la acción ámbar en una fila */
+.caja__cerrada { flex-direction: row; align-items: center; }
+.caja__cerrada-texto { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: var(--space-1); }
+/* Cómo cuadró, debajo de la fecha en las cajas anteriores, con el color de su estado: lo de abajo de una celda doble
+   va en gris (.tabla .doble span), y la insignia lo gana, como la de lo anulado. Baja de renglón si no cabe en la
+   columna fija del celular, para que se lea entera sin deslizar (repaso en el visor del 11-dic-2026, M4). */
+[data-caja-anteriores] .tabla .doble > .insignia { white-space: normal; }
+[data-caja-anteriores] .tabla .doble > .insignia--bien { color: var(--success); }
+[data-caja-anteriores] .tabla .doble > .insignia--mal { color: var(--error); }
+/* En La cuenta de la caja, la flecha de cada monto lleva el tono de lo que cuenta, como los mosaicos de toda la
+   maqueta (C.mosaico): verde lo que entra y amarillo lo que sale. El signo de al lado sigue diciendo qué es: el color
+   nunca va solo (EX-18). Las dos llegan a 3 a 1 o más con su fondo, en claro y en oscuro (caja.prueba.js). Van también
+   en el cierre de una caja anterior, que se abre en una ventana, fuera de la pantalla de la caja. (Cambio del
+   11-dic-2026: antes, en la columna «Tipo» de «Lo que entró y salió».) */
+.caja__flecha--entra > .ic { color: var(--success); }
+.caja__flecha--sale > .ic { color: var(--warning); }
+@container marco (max-width: 45rem) {
+  /* En el celular, el ícono y el texto arriba y la acción debajo, a todo el ancho */
+  .caja__cerrada { flex-wrap: wrap; align-items: flex-start; }
+  .caja__cerrada-texto { flex-basis: calc(100% - var(--size-control-sm) - var(--space-4)); }
+  .caja__cerrada .btn { flex-basis: 100%; }
+  /* «Cerrar la caja» al lado del título; la hora de apertura baja a dos renglones si no cabe */
+  [data-caja] .cabeza--fila { flex-wrap: nowrap; align-items: flex-start; }
+  [data-caja] .cabeza--fila .cabeza__titulo { flex: 1; }
+  /* Los botones de un par, mitad y mitad, con el ícono chico: el texto entero cabe en el celular (RF-CAJ-06) */
+  [data-caja] .acciones-par { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  [data-caja] .acciones-par .btn { padding-inline: var(--space-3); gap: var(--space-1); }
+  [data-caja] .acciones-par .btn .ic { width: var(--size-icon-sm); height: var(--size-icon-sm); }
+  /* En La cuenta de la caja, lo de debajo de cada fila («Anuló la venta N.º 1234», «2 ventas, 1 anulada») baja de
+     renglón y se lee entero, en vez de cortarse con «…» como en las demás tablas: es corto y dice cuál venta (EX-29;
+     revisión independiente del 11-dic-2026, parte 3, B8, y repaso en el visor, M6). La usan la caja abierta y el
+     cierre de una caja anterior. */
+  .caja__cuenta .tabla tbody tr > :first-child .doble > span:not(.insignia) { white-space: normal; overflow: visible; text-overflow: clip; }
 }
