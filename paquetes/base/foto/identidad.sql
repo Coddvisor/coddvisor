@@ -1046,7 +1046,7 @@ AS $function$
   $function$
 ;
 
--- La pregunta del permiso de las puertas de identidad. Sin membresía vigente, CV090; sin el permiso (o sin él en todo el negocio, si se pide), CV044; con el permiso solo en otro local, CV043; para lo que da acceso con un permiso grave, sin el segundo paso de la sesión, CV088. Devuelve la membresía de quien actúa.
+-- La pregunta del permiso, para las puertas de identidad y de los módulos que la usan; la aplicación no la ejecuta. Sin membresía vigente, CV090; sin el permiso (o sin él en todo el negocio, si se pide), CV044; con el permiso solo en otro local, CV043; para lo que da acceso con un permiso grave, sin el segundo paso de la sesión, CV088. Devuelve la membresía de quien actúa.
 -- dueño: coddvisor_puertas_identidad; la ejecutan: coddvisor_puertas_tesoreria
 CREATE OR REPLACE FUNCTION identidad.exigir_permiso(p_permiso text, p_local uuid, p_en_todo boolean, p_sesion uuid, p_da_acceso boolean)
  RETURNS uuid

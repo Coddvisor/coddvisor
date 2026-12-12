@@ -200,8 +200,14 @@ async function conMediosDeCobro(
     ]);
     return (await elMedio(db, nombre)).id;
   });
+  // Ya se usó: la puerta que cobra llega con las ventas y los gastos.
+  await db.query(
+    "insert into tesoreria.uso_de_medio (tenant_id, id, medio_id) values ($1, gen_random_uuid(), $2)",
+    [b.negocio, deB],
+  );
   return { idsDeA, idsDeB: [deB], marcasDeB: [deB, nombre] };
 }
+
 /** Si la base ya tiene los módulos: una prueba corre el recorrido sobre una base migrada solo hasta antes de R11. */
 const conModulos = async (db: PGlite) =>
   (

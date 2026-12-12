@@ -23,13 +23,18 @@ beforeAll(async () => {
   await sembrarTalento(db);
   await db.exec(`
     insert into configuracion.plan (codigo, clave_de_texto) values
-      ('prueba_propio', 'x'), ('prueba_cambia', 'x'), ('prueba_futuro', 'x'), ('prueba_sin_modulos', 'x');
+      ('prueba_propio', 'x'), ('prueba_cambia', 'x'), ('prueba_futuro', 'x'), ('prueba_sin_modulos', 'x'),
+      ('prueba_dos', 'x'), ('prueba_hereda', 'x'), ('prueba_quita', 'x');
     insert into configuracion.modulo (codigo, clave_de_texto, se_puede_apagar) values
       ('prueba_fijo', 'x', false), ('prueba_opcional', 'x', true), ('prueba_ajeno', 'x', true);
     insert into configuracion.modulo_de_fabrica (plan_codigo, modulo_codigo, vigente_desde, encendido) values
       ('prueba_propio', 'prueba_fijo', '2026-01-01', true),
       ('prueba_propio', 'prueba_opcional', '2026-01-01', false),
       ('prueba_cambia', 'prueba_opcional', '2026-01-01', true),
+      ('prueba_dos', 'prueba_ajeno', '2026-01-01', true),
+      ('prueba_dos', 'prueba_opcional', '2026-01-01', true),
+      ('prueba_quita', 'prueba_ajeno', '2026-01-01', true),
+      ('prueba_quita', 'prueba_opcional', '2026-01-01', true),
       ('prueba_futuro', 'prueba_opcional', now() + interval '1 year', true);
   `);
 }, 120_000);
@@ -47,14 +52,19 @@ interface Modulo {
 const sembrar = (g: Negocio) =>
   enNegocio(db, g, () => db.query("select configuracion.sembrar_modulos()"));
 
-/** Un negocio abierto hoy con ese plan (sin plan: el de fábrica) y sus módulos sembrados. */
-async function negocioCon(plan?: string): Promise<Negocio> {
+/** Un negocio abierto hoy con ese plan (sin plan: el de fábrica); negocioCon, además, le siembra sus módulos. */
+async function sinSembrar(plan?: string): Promise<Negocio> {
   const g = await negocioNuevo(db);
   if (plan)
     await db.query(
       "insert into configuracion.plan_del_negocio (tenant_id, id, plan_codigo, vigente_desde) values ($1, gen_random_uuid(), $2, now() - interval '1 minute')",
       [g.negocio, plan],
     );
+  return g;
+}
+
+async function negocioCon(plan?: string): Promise<Negocio> {
+  const g = await sinSembrar(plan);
   await sembrar(g);
   return g;
 }
@@ -73,6 +83,9 @@ const modulos = (g: Negocio, en: string | null = null, cuenta = g.cuenta): Promi
       ).rows,
     cuenta,
   );
+
+const comoEstan = async (g: Negocio): Promise<Record<string, boolean>> =>
+  Object.fromEntries((await modulos(g)).map((m) => [m.codigo, m.encendido]));
 
 const ENCENDER = "select identidad.encender_modulo($1, $2, $3, $4) as v";
 
@@ -176,11 +189,54 @@ describe("RF-REG-03: los módulos con que nace un negocio", () => {
     assert.lengthOf(await tramos(antes, "prueba_fijo"), 0);
   });
 
-  it("RF-REG-03: un negocio sin sembrar ve apagado lo que se puede apagar, y lo puede encender", async () => {
-    const g = await negocioNuevo(db);
-    assert.deepEqual(await modulos(g), apagada(0));
-    assert.equal(await cambiar(g, TESORERIA, true, 0), 1);
-    assert.deepEqual(await modulos(g), encendida(1));
+  it("RF-REG-03: un negocio sin sembrar ve sus módulos como nacerán", async () => {
+    assert.deepEqual(await modulos(await negocioNuevo(db)), encendida(0));
+  });
+
+  it("RF-REG-03: lo que el dueño apaga antes de la siembra sigue apagado después, y recibe los demás módulos", async () => {
+    const g = await sinSembrar("prueba_dos");
+    assert.equal(await cambiar(g, "prueba_opcional", false, 0), 2);
+    await sembrar(g);
+    assert.deepEqual(await comoEstan(g), { prueba_ajeno: true, prueba_opcional: false });
+    assert.lengthOf(await tramos(g, "prueba_ajeno"), 1);
+  });
+
+  it("RF-REG-03: encender un módulo antes de la siembra no deja apagados a los demás", async () => {
+    const g = await sinSembrar("prueba_dos");
+    assert.equal(await cambiar(g, "prueba_opcional", true, 0), 1);
+    assert.deepEqual(await comoEstan(g), { prueba_ajeno: true, prueba_opcional: true });
+  });
+
+  it("RF-REG-03: darle a un plan su primer módulo propio no les quita a los de antes los que heredaron", async () => {
+    const antes = await negocioCon("prueba_hereda");
+    await db.query(
+      "insert into configuracion.modulo_de_fabrica (plan_codigo, modulo_codigo, vigente_desde, encendido) values ('prueba_hereda', 'prueba_opcional', now() - interval '1 second', true)",
+    );
+    assert.deepEqual(await comoEstan(antes), { prueba_opcional: false, tesoreria: true });
+    assert.equal(await cambiar(antes, TESORERIA, false, 1), 2);
+    assert.deepEqual(await comoEstan(await negocioCon("prueba_hereda")), { prueba_opcional: true });
+  });
+
+  it("RF-REG-03: una fila inactiva quita el módulo a los negocios nuevos del plan, y no a los de antes", async () => {
+    const antes = await negocioCon("prueba_quita");
+    await db.query(
+      "insert into configuracion.modulo_de_fabrica (plan_codigo, modulo_codigo, vigente_desde, encendido, estado) values ('prueba_quita', 'prueba_opcional', now() - interval '1 second', true, 'inactivo')",
+    );
+    assert.deepEqual(await comoEstan(antes), { prueba_ajeno: true, prueba_opcional: true });
+    assert.deepEqual(await comoEstan(await negocioCon("prueba_quita")), { prueba_ajeno: true });
+  });
+
+  it("RF-PLA-02: al pasar a otro plan, el negocio deja de ver lo que ese plan no trae", async () => {
+    const g = await negocioCon("prueba_dos");
+    await db.query(
+      "update configuracion.plan_del_negocio set vigente_hasta = now() where tenant_id = $1",
+      [g.negocio],
+    );
+    await db.query(
+      "insert into configuracion.plan_del_negocio (tenant_id, id, plan_codigo, vigente_desde) values ($1, gen_random_uuid(), 'prueba_propio', now())",
+      [g.negocio],
+    );
+    assert.deepEqual(Object.keys(await comoEstan(g)), ["prueba_fijo", "prueba_opcional"]);
   });
 
   it("RF-REG-03: sin un negocio abierto no se siembra ni se lee: CV090", async () => {

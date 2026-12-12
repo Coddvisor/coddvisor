@@ -115,6 +115,7 @@ describe("HAB-05 (BD-01): el registro de tablas", () => {
       "tesoreria.medio_de_cobro",
       "tesoreria.medio_de_fabrica",
       "tesoreria.operacion",
+      "tesoreria.uso_de_medio",
       "tesoreria.version_de_medios",
     ]);
   });

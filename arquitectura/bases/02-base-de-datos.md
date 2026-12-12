@@ -1132,7 +1132,9 @@ mismo fin; así lo revisa el verificador de `paquetes/base` desde el principio.
 
 El dueño de una puerta es el rol de puertas de su área:
 `coddvisor_puertas_nucleo` (el núcleo y el portero),
-`coddvisor_puertas_identidad` o `coddvisor_puertas_empleo`. El área de cada
+`coddvisor_puertas_identidad`, `coddvisor_puertas_empleo`,
+`coddvisor_puertas_configuracion` o `coddvisor_puertas_tesoreria` (los dos
+últimos, desde el 12-dic-2026). El área de cada
 esquema la dice `nucleo.rol_de_puertas`, en un solo lugar. La migración que
 crea la puerta llama a `nucleo.preparar_puerta('esquema.funcion(argumentos)')`,
 que le pone ese dueño y le quita el permiso a PUBLIC; un `create or replace`

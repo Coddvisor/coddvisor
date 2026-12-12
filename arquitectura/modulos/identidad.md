@@ -382,9 +382,13 @@ parte F.)
 - **Encender o apagar** va sobre la versión que vio la pantalla (CV057) y con
   su `op_id`. Un módulo que no existe, o que el plan no trae, es CV140; uno que
   no se puede apagar, CV141. Si ya estaba así, no se escribe un tramo nuevo.
+- **`identidad.exigir_permiso` pasó a ser una puerta** para que tesorería la
+  use sin leer las tablas de identidad. El cuerpo es el mismo y la aplicación
+  sigue sin ejecutarla.
 - **Leer y sembrar no pasan por identidad.** Todo integrante lee
   `configuracion.modulos_del_negocio`: de ahí sale el menú. El servidor siembra
-  con `configuracion.sembrar_modulos` al abrir el negocio.
+  con `configuracion.sembrar_modulos` al abrir el negocio. Ver
+  `configuracion.md`.
 - **Orden de los candados.** `configuracion.modulos|negocio`, después la
   operación. El permiso se revisa después de la espera.
 

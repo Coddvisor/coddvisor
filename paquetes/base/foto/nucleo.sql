@@ -887,8 +887,8 @@ AS $function$
     when 'portero' then 'coddvisor_puertas_nucleo'
     when 'identidad' then 'coddvisor_puertas_identidad'
     when 'empleo' then 'coddvisor_puertas_empleo'
-    when 'tesoreria' then 'coddvisor_puertas_tesoreria'
     when 'configuracion' then 'coddvisor_puertas_configuracion'
+    when 'tesoreria' then 'coddvisor_puertas_tesoreria'
   end::name
 $function$
 ;

@@ -12,6 +12,7 @@ import {
   type Medio,
   medioDeFabrica,
   medios,
+  puertaQueCobra,
   rechazo,
   sembrar,
 } from "./tesoreria.ts";
@@ -25,6 +26,7 @@ beforeAll(async () => {
   db = await baseMigrada();
   await sembrarTalento(db);
   await medioDeFabrica(db);
+  await puertaQueCobra(db);
 });
 afterAll(async () => {
   await db.close();
@@ -286,11 +288,8 @@ describe("RNF-CFG-02: cada cambio rige desde su fecha", () => {
   it("RF-CAJ-01: la copia de un cobro de antes del renombre sigue diciendo «Plin»; la del siguiente, el nombre nuevo", async () => {
     await tienda();
     const copia = async () =>
-      (
-        await db.query<{ nombre: string }>("select * from tesoreria.marcar_medio_usado($1)", [
-          plin.id,
-        ])
-      ).rows[0];
+      (await db.query<{ nombre: string }>("select * from tesoreria.cobro_de_prueba($1)", [plin.id]))
+        .rows[0];
     await enNegocio(db, g, async () => {
       const deAntes = await copia();
       await cambiar(db, "renombrar_medio", 1, [plin.id, "Plin del negocio"]);

@@ -1,9 +1,9 @@
 -- Los medios de cobro de cada negocio (RF-CAJ-01, RF-NEG-05, RNF-CFG-01 y
 -- RNF-CFG-02). Plan: arquitectura/funciones/2026-12-11-medios-de-cobro.
 --
--- Nace el esquema tesoreria con su rol de puertas y cinco tablas: los medios
+-- Nace el esquema tesoreria con su rol de puertas y seis tablas: los medios
 -- de fábrica de cada país y plan, los medios de cada negocio, su versión, el
--- libro de sus cambios y las operaciones hechas. Ningún medio se nombra aquí:
+-- libro de sus cambios, el libro de sus usos y las operaciones hechas. Ningún medio se nombra aquí:
 -- los de un país los siembra su paquete (05, regla 5).
 --
 -- Errores propios:
@@ -51,7 +51,7 @@ $$;
 comment on role coddvisor_puertas_tesoreria is 'Dueño de las puertas de tesorería (los medios de cobro). No entra, no se salta la seguridad por fila y no borra; tiene solo lo que usan sus puertas, tabla por tabla.';
 grant coddvisor_puertas_tesoreria to current_user;
 
--- reemplaza: nucleo.rol_de_puertas (20261215090000_puertas_con_dueno.sql) suma tesoreria; lo demás es igual.
+-- reemplaza: nucleo.rol_de_puertas (20261221080000_modulos_del_negocio.sql) suma tesoreria; lo demás es igual.
 create or replace function nucleo.rol_de_puertas(p_esquema name)
 returns name
 language sql
@@ -63,6 +63,7 @@ as $$
     when 'portero' then 'coddvisor_puertas_nucleo'
     when 'identidad' then 'coddvisor_puertas_identidad'
     when 'empleo' then 'coddvisor_puertas_empleo'
+    when 'configuracion' then 'coddvisor_puertas_configuracion'
     when 'tesoreria' then 'coddvisor_puertas_tesoreria'
   end::name
 $$;
@@ -198,7 +199,6 @@ create table tesoreria.medio_de_cobro (
   destino text not null constraint medio_de_cobro_destino_valido check (destino in ('caja', 'cuenta', 'aplicativo')),
   siempre_esta boolean not null default false,
   da_vuelto boolean not null default false,
-  usado_en timestamptz,
   pide_numero_de_operacion boolean not null default false,
   por_confirmar_desde nucleo.importe,
   moneda_codigo text not null,
@@ -224,7 +224,6 @@ comment on column tesoreria.medio_de_cobro.orden is 'Su lugar al cobrar: primero
 comment on column tesoreria.medio_de_cobro.destino is 'Dónde cae su dinero: caja, cuenta o aplicativo. Solo lo que cae en la caja suma a su efectivo.';
 comment on column tesoreria.medio_de_cobro.siempre_esta is 'Verdadero en el medio que no se apaga, no se elimina y cae siempre en la caja. Uno por negocio; no cambia.';
 comment on column tesoreria.medio_de_cobro.da_vuelto is 'Verdadero en el medio que da vuelto: solo el que siempre está.';
-comment on column tesoreria.medio_de_cobro.usado_en is 'Cuándo se usó por primera vez. Vacío: nunca, y se puede eliminar.';
 comment on column tesoreria.medio_de_cobro.pide_numero_de_operacion is 'Si al cobrar pide el número de operación (RF-VEN-06, ola 6). Hasta entonces, no.';
 comment on column tesoreria.medio_de_cobro.por_confirmar_desde is 'Desde qué monto el cobro queda por confirmar (RF-VEN-06, ola 6). Vacío: nunca.';
 comment on column tesoreria.medio_de_cobro.moneda_codigo is 'La moneda de por_confirmar_desde.';
@@ -240,7 +239,6 @@ select nucleo.prohibir_borrado('tesoreria.medio_de_cobro');
 alter table tesoreria.medio_de_cobro
   add constraint medio_de_cobro_siempre_esta check (
     da_vuelto = siempre_esta and (not siempre_esta or (destino = 'caja' and estado = 'activo'))),
-  add constraint medio_de_cobro_usado_no_se_elimina check (usado_en is null or estado <> 'eliminado'),
   -- Dos medios no comparten lugar. Se revisa al final de cada sentencia, para
   -- que ordenar los cambie todos de una vez.
   add constraint medio_de_cobro_un_lugar exclude using btree (tenant_id with =, orden with =)
@@ -250,10 +248,9 @@ create unique index medio_de_cobro_nombre_unico
 create unique index medio_de_cobro_uno_siempre_esta
   on tesoreria.medio_de_cobro (tenant_id) where siempre_esta;
 
--- Lo que no vuelve atrás: su marca, su primer uso y haberse eliminado.
+-- Lo que no vuelve atrás: su marca y haberse eliminado.
 create trigger lo_que_no_vuelve before update on tesoreria.medio_de_cobro
   for each row when (old.siempre_esta is distinct from new.siempre_esta
-                     or (old.usado_en is not null and old.usado_en is distinct from new.usado_en)
                      or (old.estado = 'eliminado' and new.estado <> 'eliminado'))
   execute function nucleo.rechazar_cambio_de_identidad();
 
@@ -321,6 +318,61 @@ comment on column tesoreria.cambio_de_medios.creado_en is 'Cuándo se anotó. Lo
 comment on column tesoreria.cambio_de_medios.creado_por is 'Quién hizo el cambio. Lo pone la base.';
 select nucleo.preparar_tabla('tesoreria.cambio_de_medios', 'libro');
 
+-- Qué medios ya se usaron. Va en su propio libro y no en una columna del medio:
+-- dos ventas que estrenan el mismo medio a la vez anotan cada una su fila y
+-- ninguna espera a la otra.
+create table tesoreria.uso_de_medio (
+  tenant_id uuid not null,
+  id uuid not null,
+  medio_id uuid not null,
+  creado_en timestamptz not null,
+  creado_por uuid,
+  constraint uso_de_medio_pkey primary key (tenant_id, id),
+  constraint uso_de_medio_medio_fkey foreign key (tenant_id, medio_id)
+    references tesoreria.medio_de_cobro (tenant_id, id) on delete restrict,
+  constraint uso_de_medio_tenant_fkey foreign key (tenant_id) references nucleo.tenant (id) on delete restrict,
+  constraint uso_de_medio_creado_por_fkey foreign key (creado_por) references control.cuenta (id) on delete restrict
+);
+comment on table tesoreria.uso_de_medio is 'Que un medio ya se usó, y por eso no se elimina. Se anota solo la primera vez; si varias operaciones lo estrenan a la vez, cada una deja su fila. No cuenta los cobros: eso es de cada módulo que cobra o paga.';
+comment on column tesoreria.uso_de_medio.tenant_id is 'El negocio.';
+comment on column tesoreria.uso_de_medio.id is 'UUIDv7.';
+comment on column tesoreria.uso_de_medio.medio_id is 'El medio que se usó.';
+comment on column tesoreria.uso_de_medio.creado_en is 'Cuándo se usó por primera vez. Lo pone la base.';
+comment on column tesoreria.uso_de_medio.creado_por is 'Quién lo usó. Lo pone la base.';
+select nucleo.preparar_tabla('tesoreria.uso_de_medio', 'libro');
+create index uso_de_medio_medio on tesoreria.uso_de_medio (tenant_id, medio_id);
+
+-- Un medio usado no se elimina y uno eliminado no se usa, aunque una puerta se
+-- equivoque.
+create function tesoreria.frenar_eliminar_usado() returns trigger
+language plpgsql set search_path = '' as $$
+begin
+  if exists (select 1 from tesoreria.uso_de_medio u where u.tenant_id = new.tenant_id and u.medio_id = new.id) then
+    raise exception 'Este medio de cobro ya se usó: se apaga, no se elimina' using errcode = 'CV123';
+  end if;
+  return new;
+end
+$$;
+comment on function tesoreria.frenar_eliminar_usado() is 'Frena eliminar un medio que ya se usó (CV123).';
+create trigger usado_no_se_elimina before update of estado on tesoreria.medio_de_cobro
+  for each row when (new.estado = 'eliminado' and old.estado <> 'eliminado')
+  execute function tesoreria.frenar_eliminar_usado();
+
+create function tesoreria.frenar_usar_eliminado() returns trigger
+language plpgsql set search_path = '' as $$
+begin
+  if exists (select 1 from tesoreria.medio_de_cobro m
+              where m.tenant_id = new.tenant_id and m.id = new.medio_id and m.estado = 'eliminado') then
+    raise exception 'El medio de cobro no existe en este negocio' using errcode = 'CV043';
+  end if;
+  return new;
+end
+$$;
+comment on function tesoreria.frenar_usar_eliminado() is 'Frena anotar el uso de un medio eliminado (CV043).';
+create trigger eliminado_no_se_usa before insert on tesoreria.uso_de_medio
+  for each row execute function tesoreria.frenar_usar_eliminado();
+revoke all on function tesoreria.frenar_eliminar_usado(), tesoreria.frenar_usar_eliminado() from public;
+
 create table tesoreria.operacion (
   tenant_id uuid not null,
   id uuid not null,
@@ -369,15 +421,17 @@ insert into identidad.permiso_de_rol (rol_codigo, permiso_codigo, solo_su_local)
 -- cuerpo es el mismo, y quienes ya la llamaban son puertas del mismo dueño.
 alter function identidad.exigir_permiso(text, uuid, boolean, uuid, boolean) security definer;
 select nucleo.preparar_puerta('identidad.exigir_permiso(text, uuid, boolean, uuid, boolean)');
+comment on function identidad.exigir_permiso(text, uuid, boolean, uuid, boolean) is 'La pregunta del permiso, para las puertas de identidad y de los módulos que la usan; la aplicación no la ejecuta. Sin membresía vigente, CV090; sin el permiso (o sin él en todo el negocio, si se pide), CV044; con el permiso solo en otro local, CV043; para lo que da acceso con un permiso grave, sin el segundo paso de la sesión, CV088. Devuelve la membresía de quien actúa.';
 
 -- ---------------------------------------------------------------------------
 -- 7. Lo que usan las puertas de tesorería, tabla por tabla.
 -- ---------------------------------------------------------------------------
 grant usage on schema nucleo, identidad, configuracion, tesoreria to coddvisor_puertas_tesoreria;
 grant select, insert, update on tesoreria.medio_de_cobro, tesoreria.version_de_medios to coddvisor_puertas_tesoreria;
-grant select, insert on tesoreria.cambio_de_medios, tesoreria.operacion to coddvisor_puertas_tesoreria;
+grant select, insert on tesoreria.cambio_de_medios, tesoreria.uso_de_medio, tesoreria.operacion to coddvisor_puertas_tesoreria;
 grant select on tesoreria.medio_de_fabrica to coddvisor_puertas_tesoreria;
 grant execute on function
+  configuracion.plan_vigente(timestamptz),
   identidad.exigir_permiso(text, uuid, boolean, uuid, boolean),
   identidad.membresia_vigente(),
   nucleo.actor_actual(),
@@ -390,9 +444,8 @@ grant execute on function
   tesoreria.nombre_comparable(text),
   tesoreria.nombre_limpio(text)
   to coddvisor_puertas_tesoreria;
--- Del plan del negocio, cuál es. Del negocio, solo su país: la razón social y
+-- Del plan del negocio, cuál es, por su puerta. Del negocio, solo su país: la razón social y
 -- el identificador tributario no los lee tesorería.
-grant select on configuracion.plan, configuracion.plan_del_negocio to coddvisor_puertas_tesoreria;
 grant select (tenant_id, id, pais_codigo, creado_en, estado) on nucleo.empresa to coddvisor_puertas_tesoreria;
 
 -- ---------------------------------------------------------------------------
@@ -451,14 +504,8 @@ begin
 
   select e.pais_codigo into v_pais from nucleo.empresa e
     where e.tenant_id = v_tenant and e.estado = 'activo' order by e.creado_en, e.id limit 1;
-  -- El plan vigente, igual que configuracion.derecho_del_negocio.
-  select p.codigo into v_de_fabrica from configuracion.plan p where p.de_fabrica and p.estado = 'activo';
-  select p.plan_codigo into v_plan from configuracion.plan_del_negocio p
-    where p.tenant_id = v_tenant and p.estado = 'activo'
-      and p.vigente_desde <= pg_catalog.now() and (p.vigente_hasta is null or pg_catalog.now() < p.vigente_hasta)
-    order by p.vigente_desde desc
-    limit 1;
-  if v_plan is null or not exists (select 1 from tesoreria.medios_de_fabrica_de(v_pais, v_plan, pg_catalog.now())) then
+  select p.codigo, p.de_fabrica into v_plan, v_de_fabrica from configuracion.plan_vigente() p;
+  if not exists (select 1 from tesoreria.medios_de_fabrica_de(v_pais, v_plan, pg_catalog.now())) then
     v_plan := v_de_fabrica;
   end if;
 
@@ -515,40 +562,38 @@ language sql stable security definer set search_path = '' as $$
 $$;
 comment on function tesoreria.medio(uuid) is 'Un medio del negocio abierto por su id, también uno apagado, con lo mismo que tesoreria.medios(). Uno eliminado o de otro negocio no da ninguna fila.';
 
--- La mayoría de las veces el medio ya se usó, y uno usado nunca se elimina:
--- se lee sin trabar nada, para que dos cajas cobren con Yape a la vez. Solo la
--- primera vez se traba, por si alguien lo está eliminando.
+-- Uno que ya se usó nunca se elimina: se lee sin trabar nada. Al estrenarlo se
+-- traba en modo compartido: frena solo a quien lo quiera eliminar, nunca a otra
+-- venta ni al dueño que lo renombra, lo apaga o lo ordena.
 create function tesoreria.marcar_medio_usado(p_id uuid)
 returns table (nombre text, destino text)
 language plpgsql security definer set search_path = '' as $$
 #variable_conflict use_column
 declare
-  v_medio tesoreria.medio_de_cobro;
+  v_tenant uuid := nucleo.tenant_actual();
 begin
   if identidad.membresia_vigente() is null then
     raise exception 'Sin una membresía vigente en el negocio' using errcode = 'CV090';
   end if;
   perform tesoreria.revisar_aislamiento();
-  select m.* into v_medio from tesoreria.medio_de_cobro m
-    where m.tenant_id = nucleo.tenant_actual() and m.id = p_id;
-  if v_medio.usado_en is null then
-    select m.* into v_medio from tesoreria.medio_de_cobro m
-      where m.tenant_id = nucleo.tenant_actual() and m.id = p_id and m.estado <> 'eliminado' for update;
+  if not exists (select 1 from tesoreria.uso_de_medio u where u.tenant_id = v_tenant and u.medio_id = p_id) then
+    perform 1 from tesoreria.medio_de_cobro m
+      where m.tenant_id = v_tenant and m.id = p_id and m.estado <> 'eliminado' for key share;
     if not found then
       raise exception 'El medio de cobro no existe en este negocio' using errcode = 'CV043';
     end if;
-    update tesoreria.medio_de_cobro m set usado_en = pg_catalog.now()
-      where m.tenant_id = nucleo.tenant_actual() and m.id = p_id and m.usado_en is null;
+    insert into tesoreria.uso_de_medio (tenant_id, id, medio_id) values (v_tenant, nucleo.uuid_nuevo(), p_id);
   end if;
-  return query select v_medio.nombre, v_medio.destino;
+  return query select m.nombre, m.destino from tesoreria.medio_de_cobro m
+    where m.tenant_id = v_tenant and m.id = p_id;
 end
 $$;
-comment on function tesoreria.marcar_medio_usado(uuid) is 'La llama quien cobra o paga con un medio, en su misma transacción: anota que ya se usó (desde ahí no se elimina) y entrega el nombre y el destino que esa operación guarda como copia. Acepta uno apagado, porque una caja sin red pudo cobrar con él. Uno eliminado o de otro negocio es CV043. No cambia la versión de los medios.';
+comment on function tesoreria.marcar_medio_usado(uuid) is 'La llama quien cobra o paga con un medio, en su misma transacción: anota que ya se usó (desde ahí no se elimina) y entrega el nombre y el destino que esa operación guarda como copia. Acepta uno apagado, porque una caja sin red pudo cobrar con él. Uno eliminado o de otro negocio es CV043. No cambia la versión de los medios. No la ejecuta la aplicación: solo las puertas que cobran o pagan, que ya revisaron su propio permiso. Cada una suma aquí su rol.';
 
 select nucleo.preparar_puerta('tesoreria.medios()');
 select nucleo.preparar_puerta('tesoreria.medio(uuid)');
 select nucleo.preparar_puerta('tesoreria.marcar_medio_usado(uuid)');
-grant execute on function tesoreria.medios(), tesoreria.medio(uuid), tesoreria.marcar_medio_usado(uuid) to coddvisor_app;
+grant execute on function tesoreria.medios(), tesoreria.medio(uuid) to coddvisor_app;
 
 -- ---------------------------------------------------------------------------
 -- 10. Cambiar los medios. Toda puerta empieza por empezar_cambio y termina por
@@ -572,6 +617,8 @@ declare
   v_version integer;
 begin
   -- Los medios son de todo el negocio: no basta tener el permiso en un local.
+  -- Se pregunta dos veces: aquí, para que nadie sin permiso trabe nada, y con
+  -- los candados ya tomados, por si se lo quitaron mientras esperaba.
   perform identidad.exigir_permiso('tesoreria.medios_de_cobro', null, true, null, false);
   perform tesoreria.revisar_aislamiento();
   if p_op_id is null then
@@ -580,6 +627,11 @@ begin
   -- La misma operación dos veces a la vez: la segunda espera a la primera.
   perform pg_catalog.pg_advisory_xact_lock(
     pg_catalog.hashtextextended('tesoreria.operacion|' || v_tenant::text || '|' || p_op_id::text, 0));
+  select v.version into v_version from tesoreria.version_de_medios v where v.tenant_id = v_tenant for update;
+  if not found then
+    raise exception 'El negocio todavía no tiene sus medios de cobro' using errcode = 'CV125';
+  end if;
+  perform identidad.exigir_permiso('tesoreria.medios_de_cobro', null, true, null, false);
   select o.tipo, o.huella, o.resultado into v_tipo, v_huella, v_resultado from tesoreria.operacion o
     where o.tenant_id = v_tenant and o.op_id = p_op_id;
   if found then
@@ -588,17 +640,13 @@ begin
     end if;
     return v_resultado;
   end if;
-  select v.version into v_version from tesoreria.version_de_medios v where v.tenant_id = v_tenant for update;
-  if not found then
-    raise exception 'El negocio todavía no tiene sus medios de cobro' using errcode = 'CV125';
-  end if;
   if p_version is distinct from v_version then
     raise exception 'Los medios de cobro cambiaron desde que se abrieron' using errcode = 'CV057';
   end if;
   return null;
 end
 $$;
-comment on function tesoreria.empezar_cambio(uuid, text, integer, jsonb) is 'Lo primero de toda puerta que cambia los medios: el permiso en todo el negocio (CV044, CV090), si la operación ya se hizo (devuelve lo que respondió; con otros datos, CV051) y la versión, que queda trabada (CV057; sin medios sembrados, CV125). Devuelve vacío si hay que hacer el cambio.';
+comment on function tesoreria.empezar_cambio(uuid, text, integer, jsonb) is 'Lo primero de toda puerta que cambia los medios: el permiso en todo el negocio (CV044, CV090), antes y después de trabar la versión (sin medios sembrados, CV125); si la operación ya se hizo (devuelve lo que respondió; con otros datos, CV051), y si la versión es la que se vio (CV057). Devuelve vacío si hay que hacer el cambio.';
 
 -- Sin medios que cambiaron, la versión no sube: dejar algo como estaba no
 -- obliga a otro dueño a volver a mirar.
@@ -631,14 +679,14 @@ declare
   v_medio tesoreria.medio_de_cobro;
 begin
   select m.* into v_medio from tesoreria.medio_de_cobro m
-    where m.tenant_id = nucleo.tenant_actual() and m.id = p_id and m.estado <> 'eliminado' for update;
+    where m.tenant_id = nucleo.tenant_actual() and m.id = p_id and m.estado <> 'eliminado' for no key update;
   if not found then
     raise exception 'El medio de cobro no existe en este negocio' using errcode = 'CV043';
   end if;
   return v_medio;
 end
 $$;
-comment on function tesoreria.trabar_medio(uuid) is 'Un medio del negocio abierto, trabado para cambiarlo. Uno eliminado o de otro negocio es CV043: uno eliminado no vuelve.';
+comment on function tesoreria.trabar_medio(uuid) is 'Un medio del negocio abierto, trabado para cambiarlo, sin frenar a quien cobra con él. Uno eliminado o de otro negocio es CV043: uno eliminado no vuelve.';
 
 create function tesoreria.revisar_nombre(p_nombre text, p_propio uuid) returns text
 language plpgsql stable set search_path = '' as $$
@@ -837,12 +885,15 @@ begin
   if v_hecha is not null then
     return (v_hecha ->> 'version')::integer;
   end if;
-  -- Trabado: si alguien lo está usando por primera vez, se espera a que termine.
   v_medio := tesoreria.trabar_medio(p_id);
   if v_medio.siempre_esta then
     raise exception 'Este medio de cobro siempre está: no se elimina' using errcode = 'CV122';
   end if;
-  if v_medio.usado_en is not null then
+  -- Si alguien lo está estrenando, aquí se espera a que termine; y quien llegue
+  -- después a usarlo espera a este cambio (marcar_medio_usado).
+  perform 1 from tesoreria.medio_de_cobro m
+    where m.tenant_id = v_medio.tenant_id and m.id = p_id for update;
+  if exists (select 1 from tesoreria.uso_de_medio u where u.tenant_id = v_medio.tenant_id and u.medio_id = p_id) then
     raise exception 'Este medio de cobro ya se usó: se apaga, no se elimina' using errcode = 'CV123';
   end if;
   update tesoreria.medio_de_cobro m set estado = 'eliminado' where m.tenant_id = v_medio.tenant_id and m.id = p_id;

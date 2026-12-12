@@ -48,7 +48,8 @@ Cómo está hoy cada una, en `paquetes/base/foto/tesoreria.sql`.
 | Tabla | Clase | Qué guarda |
 |---|---|---|
 | `medio_de_fabrica` | catálogo | Con qué medios nace un negocio, por país, por plan y desde una fecha. Cambiar un plan es agregar una fila: rige la última de cada nombre, y una inactiva lo quita. Cada plan trae exactamente un medio que da vuelto y cae en la caja (CV124) |
-| `medio_de_cobro` | custodia | Los medios de cada negocio. Prendido es `activo`, apagado es `inactivo`, y `eliminado` es uno que nunca se usó. `usado_en` dice cuándo se usó por primera vez |
+| `medio_de_cobro` | custodia | Los medios de cada negocio. Prendido es `activo`, apagado es `inactivo`, y `eliminado` es uno que nunca se usó. |
+| `uso_de_medio` | libro | Qué medios ya se usaron. Va aparte para que dos ventas que estrenan el mismo medio a la vez no se esperen: cada una anota su fila. Solo se anota al estrenarlo; no cuenta los cobros |
 | `version_de_medios` | custodia | Una fila por negocio: su versión sube en cada cambio |
 | `cambio_de_medios` | libro | Cómo quedó cada medio después de cada cambio, y desde cuándo rige |
 | `operacion` | custodia | Cada operación hecha, por su `op_id` |
@@ -72,7 +73,7 @@ en la cabecera de la migración.
 | `tesoreria.sembrar_medios()` | Le da al negocio los medios de fábrica de su país y de su plan. Repetirla no cambia nada. La llama el servidor en la transacción que abre el negocio | Todo integrante | CV090, CV055, CV125 |
 | `tesoreria.medios()` | Los medios no eliminados, en su orden, con la versión de los medios del negocio | Todo integrante | CV090 |
 | `tesoreria.medio(id)` | Lo mismo de uno solo, también apagado. Uno eliminado no da ninguna fila | Todo integrante | CV090 |
-| `tesoreria.marcar_medio_usado(id)` | La llama quien cobra o paga, en su misma transacción: anota que el medio ya se usó y entrega el nombre y el destino que esa operación guarda como copia. Acepta uno apagado | Todo integrante | CV090, CV055, CV043 |
+| `tesoreria.marcar_medio_usado(id)` | La llama quien cobra o paga, en su misma transacción: anota que el medio ya se usó y entrega el nombre y el destino que esa operación guarda como copia. Acepta uno apagado. Nunca espera a otra venta ni al dueño que cambia los medios, salvo que lo esté eliminando | Solo las puertas que cobran o pagan: la aplicación no la ejecuta. Cada una le da el permiso a su rol | CV090, CV055, CV043 |
 | `tesoreria.agregar_medio(op_id, versión, nombre, destino)` | Un medio nuevo, prendido y al final. Devuelve su id y la versión | Dueño | Las de todas, CV120, CV121, 22023 |
 | `tesoreria.renombrar_medio(op_id, versión, id, nombre)` | Cambia su nombre | Dueño | Las de todas, CV043, CV120, CV121 |
 | `tesoreria.prender_medio(op_id, versión, id)` y `tesoreria.apagar_medio(op_id, versión, id)` | Lo prende o lo apaga, sin que pierda su lugar | Dueño | Las de todas, CV043; apagar, CV122 |
@@ -82,10 +83,23 @@ en la cabecera de la migración.
 
 Cada puerta del dueño devuelve la versión que quedó y revisa en este orden: el
 permiso `tesoreria.medios_de_cobro` (CV090, CV044), si la operación ya se hizo
-(responde lo mismo; con otros datos, CV051), la versión, que queda trabada
-(CV057; sin medios sembrados, CV125), y al final la regla. Esas son «las de
+(responde lo mismo; con otros datos, CV051), la versión (CV057; sin medios
+sembrados, CV125), y al final la regla. El permiso se vuelve a revisar cuando
+ya tiene su turno, por si se lo quitaron mientras esperaba a otro cambio. Esas son «las de
 todas», junto con CV055 y, sin `op_id`, 22004. Dejar un medio como ya está no
 sube la versión.
+
+El plan del negocio lo pide a `configuracion.plan_vigente`: no lee sus tablas.
+
+## Antes de publicar
+
+- **Sembrar el Perú otra vez.** Los medios de fábrica están en las semillas del
+  país (`sembrarPeru`, en `paises/pe`). En una base real es un paso aparte, que
+  corre un administrador (`../talento/propuestas/talento-ensayo-de-salida.md`).
+  Sin él, `sembrar_medios` responde CV125.
+- **Pendiente para ventas.** Un cobro hecho sin red con un medio que el dueño
+  eliminó antes de que llegara recibe CV043. Qué se hace con esa venta lo
+  decide el plan de ventas.
 
 ## Lo que registra
 

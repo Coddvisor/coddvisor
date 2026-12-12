@@ -10,6 +10,7 @@ import {
   type Medio,
   medioDeFabrica,
   medios,
+  puertaQueCobra,
   rechazo,
   sembrar,
 } from "./tesoreria.ts";
@@ -23,6 +24,7 @@ beforeAll(async () => {
   db = await baseMigrada();
   await sembrarTalento(db);
   await medioDeFabrica(db);
+  await puertaQueCobra(db);
 });
 beforeEach(async () => {
   g = await negocioNuevo(db);
@@ -36,7 +38,7 @@ afterAll(async () => {
 });
 
 const nombres = async () => (await medios(db)).map((m) => m.nombre);
-const usar = (id: string) => db.query("select tesoreria.marcar_medio_usado($1)", [id]);
+const usar = (id: string) => db.query("select tesoreria.cobro_de_prueba($1)", [id]);
 
 describe("RF-CAJ-01: eliminar un medio", () => {
   it("RF-CAJ-01: Plin, que ya se usó, no se elimina (CV123) y sí se apaga, aunque ya esté apagado", () =>
