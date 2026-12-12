@@ -5949,7 +5949,7 @@
       if (l.length > CR.confirmaciones.maxHabilidades) return error(f, 'Puede confirmar hasta ' + CR.confirmaciones.maxHabilidades + '.');
       A.cambiar(function () { A.confirmarHabilidades(p, l); });
       render();
-      flotante('Listo. Se ve en su perfil con el nombre de su negocio.', true);
+      flotante('Listo. Se ve en su perfil con el nombre de su negocio.');
     },
     'llamar-mi-gente': function (f) {
       var e = sesion().empresa, alerta = A.alertaDe ? A.alertaDe(f.mensaje.value) : null;
@@ -5966,7 +5966,7 @@
       if (!l.length) return error(f, 'Marque al menos un compromiso.');
       A.cambiar(function () { l.forEach(function (c) { A.firmarCompromiso(e, c); }); });
       render();
-      flotante('Listo. Su ficha ya dice a qué se comprometió.', true);
+      flotante('Listo. Su ficha ya dice a qué se comprometió.');
     },
     'elegir-hora': function (f) {
       var p = A.postulacion(f.getAttribute('data-pid')), per = A.postulante(p.postulanteId);

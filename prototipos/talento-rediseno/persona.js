@@ -878,7 +878,7 @@
     },
     avisos: {
       mejora: ['El sueldo va primero y en grande: es lo primero que se mira.', 'Lista y aviso lado a lado en la computadora: se revisan diez avisos sin perder la búsqueda.', 'Los filtros caben en una fila; los menos usados van en «Más filtros».'],
-      nuevo: ['«¿Qué busca hoy?»: atajos de un toque (cerca de casa, sin experiencia, medio tiempo, pago por día).', 'Cada aviso dice en cuántos días responde el negocio y, en dos líneas, de qué trata el puesto.', 'En la computadora, la portada conserva la luz, el brillo y la tarjeta flotante de hoy, en blanco. En el celular, solo el color.', 'Arriba del título, la frase de producción con el sello de la franja: «Muestre su talento y consiga trabajo cerca de casa».', 'La lista sale completa al instante, sin aparecer al bajar.'],
+      nuevo: ['«¿Qué busca hoy?»: atajos de un toque (cerca de casa, sin experiencia, medio tiempo, pago por día).', 'Cada aviso dice en cuántos días responde el negocio y, en dos líneas, de qué trata el puesto.', 'La tarjeta no dice qué negocio está detrás, y buscar su nombre no trae sus avisos: se sabe al abrir el aviso.', 'La portada queda quieta: conserva la luz y la tarjeta de hoy, sin brillo, sin flotar y sin cifras que cuentan.', 'Arriba del título, la frase de producción con el sello de la franja: «Muestre su talento y consiga trabajo cerca de casa».', 'La lista sale completa al instante, sin aparecer al bajar.'],
       decidir: ['¿El orden de fábrica es «Más recientes» o «Más cerca»?', '¿Los avisos de negocios sin RUC verificado salen al mismo nivel?'],
     },
     aviso: {
@@ -893,7 +893,7 @@
     },
     postulacion: {
       mejora: ['Una sola pantalla con el camino, la conversación y la cita.'],
-      nuevo: ['Confirmar la entrevista con un toque, o proponer otro día.', 'Una advertencia fija contra pedidos de dinero, con «Reportar».', 'Retirar la postulación, con «Deshacer».', 'Si el aviso terminó: avisos parecidos, postular otra vez si vuelve y quitarla de su lista.', 'Si el negocio corrigió el aviso, lo que aceptó y lo que dice ahora, lado a lado.'],
+      nuevo: ['Confirmar la entrevista con un toque, o proponer otro día.', 'Una advertencia fija contra pedidos de dinero, con «Reportar».', 'Retirar la postulación pregunta antes y no se deshace: el negocio deja de ver sus datos y no se puede volver a postular a ese aviso.', 'Si el aviso terminó: avisos parecidos, postular otra vez si vuelve y quitarla de su lista.', 'Si el negocio corrigió el aviso, lo que aceptó y lo que dice ahora, lado a lado.'],
       decidir: ['¿El negocio ve el motivo cuando la persona retira? Hoy, no.'],
     },
     camino: {
@@ -908,7 +908,7 @@
     },
     perfil: {
       mejora: ['El formulario a la izquierda y «Así le ven los negocios» a la derecha.', 'Oficios y horarios con fichas de un toque, sin listas largas.'],
-      nuevo: ['«Lo que ya tiene»: los requisitos se marcan una vez y sirven para todos los avisos.', 'Si su oficio no está en la lista, lo escribe.', '«Dónde trabajó antes»: hasta cinco trabajos, con qué hizo, en qué negocio y cuánto tiempo.', 'Sus documentos y su CV, opcionales, como hoy: con su fecha de vencimiento y un recordatorio por correo.', 'La línea «Ya completó 4 de 5. Lo que sigue: …».'],
+      nuevo: ['«Lo que ya tiene»: los requisitos se marcan una vez y sirven para todos los avisos.', 'Si su oficio no está en la lista, lo escribe.', '«Dónde trabajó antes»: hasta cinco trabajos, con qué hizo, en qué negocio y cuánto tiempo.', 'Sus documentos y su CV, opcionales, como hoy: con su fecha de vencimiento y un recordatorio por correo.', 'La línea «Ya completó 4 de 5. Lo que sigue: …» la ve solo usted: el negocio no recibe ninguna cuenta.'],
       decidir: ['¿Se pide foto? Puede abrir la puerta a que se elija por la apariencia. La maqueta no la pide.', '¿Coddvisor revisa los documentos o solo los guarda? La maqueta dice que no los verifica.'],
     },
     cuenta: {
