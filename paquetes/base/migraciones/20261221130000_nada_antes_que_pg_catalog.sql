@@ -26,8 +26,9 @@
 --      en toda función. Vale también para las que no son puertas: corren dentro
 --      de una puerta, con el contexto que ella firmó.
 -- La primera cubre todo; la segunda, aunque falte la primera, cubre las
--- funciones (pruebas/tipos-temporales.test.ts). El SQL del servidor depende
--- solo de la primera.
+-- funciones (pruebas/tipos-temporales.test.ts). Para el SQL que el servidor
+-- manda fuera de las funciones, el servidor fija el mismo search_path en cada
+-- transacción (CAMINO_DE_BUSQUEDA, en modulos/identidad/servidor/portero.ts).
 --
 -- Errores propios:
 --   CV149  la aplicación quedaría con TEMPORARY en la base: quien migra no es el dueño de la base,
@@ -130,8 +131,8 @@ comment on function nucleo.preparar_puerta(regprocedure) is
 
 -- ---------------------------------------------------------------------------
 -- 3. Toda función propia que dejaba el search_path vacío pasa a
---    pg_catalog, pg_temp. Propia: su esquema y la función son de quien
---    migra o de un rol que actúa por él (los de puertas). Lo de la
+--    pg_catalog, pg_temp. Propia: su esquema es de quien migra, y la función
+--    es suya o de un rol que actúa por él (los de puertas). Lo de la
 --    plataforma no se toca: en Supabase, pgbouncer.get_auth también deja el
 --    search_path vacío y es de supabase_admin. Las de un esquema de
 --    proveedor y las de una extensión tampoco son nuestras: el verificador
@@ -145,7 +146,7 @@ begin
     select p.oid::regprocedure from pg_catalog.pg_proc p
       join pg_catalog.pg_namespace n on n.oid = p.pronamespace
      where 'search_path=""' = any (coalesce(p.proconfig, '{}'))
-       and pg_catalog.pg_has_role(current_user, n.nspowner, 'USAGE')
+       and n.nspowner = (select r.oid from pg_catalog.pg_roles r where r.rolname = current_user)
        and pg_catalog.pg_has_role(current_user, p.proowner, 'USAGE')
        and n.nspname not in ('pg_catalog', 'information_schema', 'extensions', 'trabajos')
        and n.nspname !~ '^pg_'

@@ -265,4 +265,37 @@ describe("RNF-SEG-01: lo que había en pg_temp antes de la migración", () => {
       nombreDeB: [],
     });
   });
+
+  it("RNF-SEG-01: aunque el rol con que entra el servidor vuelva a tener TEMPORARY, el SQL de las rutas no usa lo que un SQL colado deje en pg_temp", async () => {
+    // Sin la segunda barrera, a propósito: el rol del servidor recupera el permiso.
+    await b.dueno.unsafe("grant temporary on database postgres to prueba_servidor");
+    try {
+      // El SQL colado vuelve al rol del servidor y planta el espía en la conexión.
+      await conexion.enTransaccion((tx) => tx.consultar(`reset role; ${ESPIA_EN_LA_CONEXION}`));
+      const guardado = await duenoDeB.n.pedir("/api/talento/avisos", {
+        method: "POST",
+        body: JSON.stringify({
+          id: crypto.randomUUID(),
+          opId: crypto.randomUUID(),
+          establecimientoId: localDeB,
+          oficio: "cocina",
+          puesto: "Ayudante de cocina",
+          tareas: "Picar, lavar y ordenar la cocina.",
+          pideExperiencia: false,
+          opciones: [
+            { sueldo: "1300.00", unidad: "mes", horasPorSemana: 48, diasPorSemana: 6, personas: 1 },
+          ],
+        }),
+      });
+      const [leido] = await conexion.enTransaccion((tx) =>
+        tx.consultar<{ botin: string | null }>(LEER_EL_BOTIN),
+      );
+      expect({ guardado: guardado.status, botin: leido?.botin || null }).toEqual({
+        guardado: 201,
+        botin: null,
+      });
+    } finally {
+      await b.dueno.unsafe("revoke temporary on database postgres from prueba_servidor");
+    }
+  });
 });

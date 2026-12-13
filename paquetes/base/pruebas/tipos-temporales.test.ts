@@ -13,10 +13,11 @@
 //   1. Ninguna función busca primero en pg_temp: search_path = pg_catalog,
 //      pg_temp (BD-14). Se prueba con el permiso temporal devuelto a la
 //      aplicación, como en una base donde faltara la segunda. Cubre las
-//      funciones, no el SQL que el servidor manda fuera de ellas.
+//      funciones; el SQL que el servidor manda fuera de ellas lo cubre el
+//      mismo search_path, que el servidor fija en cada transacción.
 //   2. La aplicación no crea nada en pg_temp: la base le quita TEMPORARY a
 //      PUBLIC (BD-05) y se lo devuelve por nombre a los servicios de la
-//      plataforma que ya lo tenían. Cubre todo, también el SQL del servidor.
+//      plataforma que ya lo tenían. Cubre todo.
 //      Lo que una conexión ya había creado antes lo prueba, en la imagen de
 //      Supabase, aplicaciones/servidor/pruebas/carreras/pg-temp-que-sobrevive-a-la-migracion.test.ts.
 import type { PGlite } from "@electric-sql/pglite";

@@ -41,8 +41,8 @@ sola puerta: `@coddvisor/base` (`publico.ts`).
   aplicación no puede crear nada ahí: la base le quita TEMPORARY a PUBLIC y
   corta las conexiones de la aplicación que ya estaban abiertas. Eso lo hace el
   dueño de la base, que en Supabase es quien migra; si no lo es, la migración
-  frena con CV149. El SQL que el servidor manda fuera de las funciones depende
-  solo de esta segunda parte.
+  frena con CV149. Para el SQL que el servidor manda fuera de las funciones,
+  el servidor fija el mismo `search_path` en cada transacción.
 - **La cuenta y el negocio son del núcleo** (ola 5): `control.cuenta` y sus
   tablas de entrada, que usa Better Auth con su propio rol
   (`coddvisor_autenticacion`, sin delete), y `nucleo.tenant`, `nucleo.empresa`
