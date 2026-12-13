@@ -458,7 +458,12 @@ parte F.)
   las sesiones abiertas a quien le toca uno más corto, contando ese momento
   como un uso; nunca las alarga. Un candado por cuenta
   (`identidad.trabar_sesiones_de`) pone en fila entrar, anotar un uso y
-  acortar.
+  acortar. Antes va el candado de la gente de cada negocio
+  (`identidad.trabar_gente_del_negocio`): lo que acorta a todo un negocio lo
+  toma sin compartir antes de leer su gente; quien entra, se suma o cambia de
+  rol, compartido. Solo se traba a quien tiene una sesión abierta. Dos cambios
+  que acortan a la misma gente en orden distinto pueden esperarse en círculo:
+  uno se deshace y la ruta responde 503, que se repite con el mismo `op_id`.
 - **Las rutas de la sesión** (`servidor/rutas-de-la-sesion.ts`):
   `GET /api/negocios` (los suyos con el sistema, el último usado primero),
   `GET /api/sesion` (cuánto le queda y las llaves de sus borradores: HKDF por
