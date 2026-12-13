@@ -6,6 +6,7 @@
 import type { PGlite } from "@electric-sql/pglite";
 import { afterAll, assert, beforeAll, describe, it } from "vitest";
 import { baseMigrada, codigoDeError } from "./apoyo.ts";
+import { columnas, restosDeLaCuenta, sha256 } from "./salida.ts";
 import {
   aceptar,
   type Caso,
@@ -336,5 +337,108 @@ describe("Revisión de R15: el equipo verifica la dirección que vio (RF-TAL-25)
     );
     assert.isNull(codigo);
     assert.strictEqual(await intentar(c), "CV143");
+  });
+});
+
+describe("Revisión de R15: la huella de la dirección no se confirma con una lista (RF-TAL-14)", () => {
+  it("RF-TAL-14: la huella va firmada con el secreto de la base, y la columna es [personal] sin resúmenes (BD-17)", async () => {
+    const c = await postulacionCon(db, t);
+    await direccionVerificada(db, c.g, t);
+    const fila = (
+      await db.query<{ huella: string; distrito: string; division: string }>(
+        `select d.huella_de_la_direccion as huella, l.distrito, l.division_territorial as division
+           from control.direccion_verificada d
+           join nucleo.establecimiento l on l.tenant_id = d.negocio_id and l.id = d.establecimiento_id
+          where d.negocio_id = $1`,
+        [c.g.negocio],
+      )
+    ).rows[0] as { huella: string; distrito: string; division: string };
+    // Con el distrito y la división (los dice el aviso público) y una lista de
+    // direcciones, un SHA-256 sin secreto se confirmaba. jsonb::text ordena las
+    // claves por largo: distrito, division, direccion.
+    const candidata = `{"distrito": ${JSON.stringify(fila.distrito.toLowerCase())}, "division": ${JSON.stringify(fila.division.toLowerCase())}, "direccion": "d"}`;
+    assert.isFalse(sha256(candidata) === fila.huella, "la huella se confirma sin el secreto");
+    const col = (
+      await db.query<{ comentario: string; estadisticas: number }>(
+        `select col_description(c.oid, a.attnum) as comentario, coalesce(a.attstattarget, -1)::int as estadisticas
+           from pg_attribute a join pg_class c on c.oid = a.attrelid join pg_namespace n on n.oid = c.relnamespace
+          where n.nspname = 'control' and c.relname = 'direccion_verificada' and a.attname = 'huella_de_la_direccion'`,
+      )
+    ).rows[0];
+    assert.match(col?.comentario ?? "", /^\[(personal|sensible)\]/);
+    assert.notInclude(col?.comentario ?? "", "No guarda la dirección");
+    assert.strictEqual(col?.estadisticas, 0);
+  });
+});
+
+describe("Revisión de R15: quién marcó la dirección deja de decirse (RF-TAL-25)", () => {
+  it("RF-TAL-25: antes del plazo, nadie vacía quién marcó, y una marca nace con quién", async () => {
+    const c = await postulacionCon(db, t);
+    await direccionVerificada(db, c.g, t);
+    await db.exec("begin");
+    const vaciar = await codigoDeError(
+      db,
+      "update control.direccion_verificada set verificada_por = null where negocio_id = $1",
+      [c.g.negocio],
+    );
+    const sinQuien = await codigoDeError(
+      db,
+      "insert into control.direccion_verificada (id, negocio_id, establecimiento_id, huella_de_la_direccion, verificada, fuente, verificada_por, verificada_en) values (gen_random_uuid(), $1, $2, repeat('a', 64), true, 'equipo', null, now())",
+      [c.g.negocio, c.g.local],
+    );
+    await db.exec("rollback");
+    assert.deepEqual({ vaciar, sinQuien }, { vaciar: "CV002", sinQuien: "23502" });
+  });
+
+  it("RF-TAL-16: olvidar a quien fue del equipo deja su cuenta en la marca solo con el motivo de lo anotado (GUARDAN_LA_CUENTA)", async () => {
+    const e = await equipo(db);
+    const c = await postulacionCon(db, t);
+    await direccionVerificada(db, c.g, e);
+    await db.query(
+      "update control.equipo_coddvisor set vigente_hasta = now() - interval '1 second', vigente_desde = now() - interval '2 hours' where cuenta_id = $1",
+      [e.cuenta],
+    );
+    await enPersona(db, e.cuenta, () =>
+      db.query("select empleo.olvidar_persona(gen_random_uuid())"),
+    );
+    const restos = await restosDeLaCuenta(db, await columnas(db), e.cuenta);
+    assert.notInclude(
+      restos,
+      "control.direccion_verificada.verificada_por",
+      JSON.stringify(restos),
+    );
+  });
+
+  // La última del archivo: cambia la política de los años con nombre para toda la base.
+  it("RF-TAL-25: pasados los años de la política, la marca de la dirección no dice quién la puso", async () => {
+    const c = await postulacionCon(db, t);
+    await direccionVerificada(db, c.g, t);
+    await db.query(
+      "insert into empleo.politica (id, pais_codigo, clave, vigente_desde, valor, fuente) values (gen_random_uuid(), null, 'talento.anios_con_nombre_en_lo_anotado', current_date, 0, 'prueba')",
+    );
+    let cursor: string | null = null;
+    for (let i = 0; i < 20; i++) {
+      await db.exec("begin");
+      try {
+        await db.exec("set local role coddvisor_trabajos");
+        const v = (
+          await db.query<{ r: Record<string, number | string | null> }>(
+            "select empleo.trabajo_anonimizar_vencidos(500, $1) as r",
+            [cursor],
+          )
+        ).rows[0]?.r as Record<string, number | string | null>;
+        await db.exec("commit");
+        cursor = (v.cursor as string | null) ?? null;
+        if (!cursor && Object.entries(v).every(([k, n]) => k === "cursor" || n === 0)) break;
+      } catch (e) {
+        await db.exec("rollback");
+        throw e;
+      }
+    }
+    const r = await db.query<{ n: number; marcas: number }>(
+      "select count(*) filter (where verificada_por is not null)::int as n, count(*)::int as marcas from control.direccion_verificada",
+    );
+    assert.strictEqual(r.rows[0]?.n, 0, "la marca sigue diciendo quién del equipo la puso");
+    assert.isAbove(r.rows[0]?.marcas ?? 0, 0, "las marcas siguen, sin quién");
   });
 });

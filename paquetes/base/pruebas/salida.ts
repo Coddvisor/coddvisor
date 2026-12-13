@@ -906,6 +906,8 @@ export const GUARDAN_LA_CUENTA: Readonly<Record<string, string>> = {
   "control.sesion.cuenta_id": "sus sesiones quedan cerradas y sin el navegador",
   "control.cuenta.correo":
     "el correo no admite vacío y es único: queda «olvidado:<id>», con el id de la propia fila, que ya queda",
+  "control.direccion_verificada.verificada_por":
+    "quien fue del equipo de Coddvisor y marcó la dirección de un local sigue en la marca, como en lo anotado por el equipo (control.lectura_del_equipo.cuenta_id y control.revision_del_equipo.resuelto_por), hasta que el trabajo anonimizar_vencidos la vacía pasados los años de talento.anios_con_nombre_en_lo_anotado; antes de ese plazo la base no deja vaciarla (R13, RF-TAL-25)",
 };
 
 /** Quita lo que una columna de GUARDAN_LA_CUENTA guarda de la cuenta: eso tiene su motivo. */

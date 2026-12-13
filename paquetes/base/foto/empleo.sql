@@ -1764,6 +1764,34 @@ AS $function$
   $function$
 ;
 
+-- La marca de la dirección nace con quién, y frena todo cambio de control.direccion_verificada que no sea vaciar quién la puso pasados los años de talento.anios_con_nombre_en_lo_anotado (R13, RF-TAL-25).
+-- dueño: migrador; la ejecutan: solo su dueño
+CREATE OR REPLACE FUNCTION empleo.direccion_solo_vacia_quien()
+ RETURNS trigger
+ LANGUAGE plpgsql
+ SET search_path TO ''
+AS $function$
+begin
+  if tg_op = 'INSERT' then
+    if new.verificada_por is null then
+      raise exception 'La marca de la dirección dice quién la puso' using errcode = '23502';
+    end if;
+    return new;
+  end if;
+  if new.verificada_por is null and old.verificada_por is not null
+     and (new.id, new.negocio_id, new.establecimiento_id, new.huella_de_la_direccion, new.verificada, new.fuente,
+          new.verificada_en, new.estado)
+         is not distinct from (old.id, old.negocio_id, old.establecimiento_id, old.huella_de_la_direccion, old.verificada,
+          old.fuente, old.verificada_en, old.estado)
+     and old.verificada_en < pg_catalog.now() - pg_catalog.make_interval(
+           years => empleo.politica_de_hoy(null, 'talento.anios_con_nombre_en_lo_anotado')) then
+    return new;
+  end if;
+  raise exception 'La marca de la dirección solo se anexa: lo único que cambia es quién la puso, que se vacía pasados los años de la política' using errcode = 'CV002';
+end
+$function$
+;
+
 -- La entrevista vigente (propuesta o aceptada) de una postulación, o vacía. Hay una sola: entrevista_una_vigente.
 -- dueño: migrador; la ejecutan: coddvisor_puertas_empleo
 CREATE OR REPLACE FUNCTION empleo.entrevista_vigente(p_postulacion uuid)
@@ -2192,18 +2220,18 @@ CREATE OR REPLACE FUNCTION empleo.huella(p_pedido jsonb)
 AS $function$ select pg_catalog.encode(pg_catalog.sha256(pg_catalog.convert_to(p_pedido::text, 'UTF8')), 'hex') $function$
 ;
 
--- La huella de la dirección de un local: SHA-256 de la dirección, el distrito y la división territorial sin mayúsculas ni espacios de más. La misma dirección escrita con otras mayúsculas da la misma huella.
+-- La huella de la dirección de un local: la dirección, el distrito y la división territorial sin mayúsculas ni espacios de más, firmada con el secreto de la base como identidad.huella: sin el secreto, una lista de direcciones no la confirma. La misma dirección escrita con otras mayúsculas da la misma huella. Si el secreto cambia, toda marca deja de valer y se verifica de nuevo (cerrado por defecto).
 -- dueño: migrador; la ejecutan: coddvisor_puertas_empleo
 CREATE OR REPLACE FUNCTION empleo.huella_de_la_direccion(p_direccion text, p_distrito text, p_division text)
  RETURNS text
  LANGUAGE sql
- IMMUTABLE
+ STABLE
  SET search_path TO ''
 AS $function$
-    select empleo.huella(pg_catalog.jsonb_build_object(
+    select nucleo.firma_del_contexto('empleo.direccion|' || pg_catalog.jsonb_build_object(
       'direccion', pg_catalog.lower(pg_catalog.btrim(pg_catalog.regexp_replace(coalesce(p_direccion, ''), '\s+', ' ', 'g'))),
       'distrito', pg_catalog.lower(pg_catalog.btrim(pg_catalog.regexp_replace(coalesce(p_distrito, ''), '\s+', ' ', 'g'))),
-      'division', pg_catalog.lower(pg_catalog.btrim(pg_catalog.regexp_replace(coalesce(p_division, ''), '\s+', ' ', 'g')))))
+      'division', pg_catalog.lower(pg_catalog.btrim(pg_catalog.regexp_replace(coalesce(p_division, ''), '\s+', ' ', 'g'))))::text)
   $function$
 ;
 
@@ -4444,7 +4472,7 @@ end
 $function$
 ;
 
--- Una vuelta del trabajo anonimizar_vencidos (RF-TAL-20), en este orden y hasta el lote (de 1 a 1000) en cada fase: vacía las postulaciones de avisos que terminaron (vencieron, o se cerraron antes) hace más de talento.dias_para_anonimizar_postulacion (empleo.vaciar_postulacion); quita la postulación de las vistas más viejas que talento.dias_de_vistas (la lectura sigue contada); si p_perfiles, olvida por completo el perfil sin uso por talento.dias_perfil_sin_uso (empleo.olvidar_persona_de, sin anotar control.olvido), recorriendo los perfiles desde el cursor y saltando al integrante activo de un negocio, a quien es del equipo de Coddvisor y a quien volvió a entrar; y vacía la cuenta de los reportes cuyo caso se resolvió hace más de talento.dias_de_reportes y la de lo que solo se contó hace más de un día; y vacía el correo de las invitaciones a un negocio que vencieron sin aceptarse y el de su alta permitida (identidad.vaciar_invitaciones_vencidas); y vacía quién leyó o decidió en lo anotado por el equipo y quién resolvió cada caso pasados los años de talento.anios_con_nombre_en_lo_anotado (R13). Rige la política vigente hoy del país del aviso (sin una, CV070). Primero prueba el candado de la persona y después la fila, sin esperar; el perfil sin uso, con el candado de la persona tomado, vuelve a mirar si es integrante y su última entrada, y se olvida en un punto de guardado con un lock_timeout de 50 ms: si otra operación tiene algo suyo, la salta enseguida sin deshacer la vuelta. Sella como el sistema. De los libros, solo vacía la cuenta de lo anotado por el equipo y de los reportes, que es lo único que cambia en ellos. Devuelve cuántas filas vació por fase (invitaciones, las de la quinta; equipo, las de la sexta) y el cursor de los perfiles (vacío si no quedan). Solo coddvisor_trabajos sin contexto (CV083).
+-- Una vuelta del trabajo anonimizar_vencidos (RF-TAL-20), en este orden y hasta el lote (de 1 a 1000) en cada fase: vacía las postulaciones de avisos que terminaron (vencieron, o se cerraron antes) hace más de talento.dias_para_anonimizar_postulacion (empleo.vaciar_postulacion); quita la postulación de las vistas más viejas que talento.dias_de_vistas (la lectura sigue contada); si p_perfiles, olvida por completo el perfil sin uso por talento.dias_perfil_sin_uso (empleo.olvidar_persona_de, sin anotar control.olvido), recorriendo los perfiles desde el cursor y saltando al integrante activo de un negocio, a quien es del equipo de Coddvisor y a quien volvió a entrar; y vacía la cuenta de los reportes cuyo caso se resolvió hace más de talento.dias_de_reportes y la de lo que solo se contó hace más de un día; y vacía el correo de las invitaciones a un negocio que vencieron sin aceptarse y el de su alta permitida (identidad.vaciar_invitaciones_vencidas); y vacía quién leyó o decidió en lo anotado por el equipo, quién resolvió cada caso y quién marcó la dirección de un local (control.direccion_verificada) pasados los años de talento.anios_con_nombre_en_lo_anotado (R13). Rige la política vigente hoy del país del aviso (sin una, CV070). Primero prueba el candado de la persona y después la fila, sin esperar; el perfil sin uso, con el candado de la persona tomado, vuelve a mirar si es integrante y su última entrada, y se olvida en un punto de guardado con un lock_timeout de 50 ms: si otra operación tiene algo suyo, la salta enseguida sin deshacer la vuelta. Sella como el sistema. De los libros, solo vacía la cuenta de lo anotado por el equipo, de las marcas de la dirección y de los reportes, que es lo único que cambia en ellos. Devuelve cuántas filas vació por fase (invitaciones, las de la quinta; equipo, las de la sexta) y el cursor de los perfiles (vacío si no quedan). Solo coddvisor_trabajos sin contexto (CV083).
 -- dueño: coddvisor_puertas_empleo; la ejecutan: coddvisor_trabajos
 CREATE OR REPLACE FUNCTION empleo.trabajo_anonimizar_vencidos(p_lote integer, p_cursor uuid, p_perfiles boolean DEFAULT true)
  RETURNS jsonb
@@ -4463,6 +4491,7 @@ declare
   v_invitaciones integer := 0;
   v_equipo integer := 0;
   v_casos_del_equipo integer;
+  v_marcas_del_equipo integer;
   v_leidas integer := 0;
   v_cursor uuid;
   v_hasta timestamptz;
@@ -4619,6 +4648,16 @@ begin
         for no key update of x skip locked);
   get diagnostics v_casos_del_equipo = row_count;
   v_equipo := v_equipo + v_casos_del_equipo;
+  -- Y quién marcó la dirección de un local (R15): la marca sigue, sin quién.
+  update control.direccion_verificada d set verificada_por = null
+    where d.id in (
+      select x.id from control.direccion_verificada x
+        where x.verificada_por is not null and x.verificada_en < v_hasta
+        order by x.verificada_en
+        limit p_lote
+        for no key update of x skip locked);
+  get diagnostics v_marcas_del_equipo = row_count;
+  v_equipo := v_equipo + v_marcas_del_equipo;
 
   perform nucleo.cerrar_puerta();
   return pg_catalog.jsonb_build_object(

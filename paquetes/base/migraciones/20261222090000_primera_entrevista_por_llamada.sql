@@ -11,7 +11,10 @@
 --     Desde la segunda (ya hubo una realizada), sin cambios. Una cancelada no cuenta.
 --   * control.direccion_verificada: cada marca del equipo sobre la dirección de
 --     un local. Solo se anexa y manda la última; guarda la huella de la dirección,
---     el distrito y la división, y si la dirección cambia la marca deja de valer.
+--     el distrito y la división, firmada con el secreto de la base, y si la
+--     dirección cambia la marca deja de valer. Quién la marcó se vacía pasados
+--     los años de talento.anios_con_nombre_en_lo_anotado, como lo anotado por el
+--     equipo (R13): lo hace la fase 6 del trabajo anonimizar_vencidos.
 --   * empleo.verificar_direccion_del_local: el equipo, con su segundo paso,
 --     verifica o revoca. Verificar pide la huella de la dirección que el equipo
 --     vio en el caso (CV145 si ya no es la de hoy). Nunca la de una persona
@@ -53,25 +56,57 @@ create table control.direccion_verificada (
   constraint direccion_verificada_verificada_por_fkey foreign key (verificada_por)
     references control.cuenta (id) on delete restrict
 );
-comment on table control.direccion_verificada is 'Cada marca del equipo de Coddvisor sobre la dirección de un local (RF-TAL-14, decisión del 12-dic-2026): sin una vigente, la primera entrevista no es en el local. Solo se anexa y manda la última. Nunca de una persona natural.';
+comment on table control.direccion_verificada is 'Cada marca del equipo de Coddvisor sobre la dirección de un local (RF-TAL-14, decisión del 12-dic-2026): sin una vigente, la primera entrevista no es en el local. Solo se anexa y manda la última. Nunca de una persona natural. Lo único que cambia es quién la marcó, que se vacía pasados los años de talento.anios_con_nombre_en_lo_anotado (R13, RF-TAL-25).';
 comment on column control.direccion_verificada.id is 'UUIDv7.';
 comment on column control.direccion_verificada.negocio_id is 'El negocio del local. No se llama tenant_id: esta tabla es del plano de control.';
 comment on column control.direccion_verificada.establecimiento_id is 'El local cuya dirección se verificó o se revocó.';
-comment on column control.direccion_verificada.huella_de_la_direccion is 'SHA-256 de la dirección, el distrito y la división territorial del local, sin mayúsculas ni espacios de más, al marcar. Si la dirección cambia, la huella ya no coincide y la marca deja de valer. No guarda la dirección.';
+comment on column control.direccion_verificada.huella_de_la_direccion is '[personal] La huella de la dirección, el distrito y la división territorial del local al marcar, sin mayúsculas ni espacios de más, firmada con el secreto de la base (empleo.huella_de_la_direccion): sin el secreto, una lista de direcciones no la confirma. Sale de un dato personal (la dirección puede ser la de una casa), por eso es [personal] y sin resúmenes (BD-17). Si la dirección cambia, la huella ya no coincide y la marca deja de valer.';
 comment on column control.direccion_verificada.verificada is 'Verdadero si el equipo la verificó; falso si la revocó.';
 comment on column control.direccion_verificada.fuente is 'Quién la revisó: equipo (el equipo de Coddvisor). Otra fuente llega con su lista.';
-comment on column control.direccion_verificada.verificada_por is 'La cuenta del equipo que marcó.';
+comment on column control.direccion_verificada.verificada_por is 'La cuenta del equipo que marcó. Vacía pasados los años de talento.anios_con_nombre_en_lo_anotado: la marca sigue, sin quién (R13, RF-TAL-25).';
 comment on column control.direccion_verificada.verificada_en is 'Cuándo se marcó (la hora del reloj): manda la más reciente.';
 select nucleo.preparar_tabla('control.direccion_verificada', 'control');
 select nucleo.prohibir_borrado('control.direccion_verificada');
-create trigger inmutable before update on control.direccion_verificada
-  for each row execute function nucleo.rechazar_cambio_en_libro();
-alter table control.direccion_verificada enable always trigger inmutable;
+alter table control.direccion_verificada alter column huella_de_la_direccion set statistics 0;
+
+-- Como lo anotado por el equipo (20261217100000_lo_anotado_del_equipo.sql): la
+-- marca nace con quién, y lo único que cambia es vaciar quién pasado el plazo.
+create function empleo.direccion_solo_vacia_quien() returns trigger
+  language plpgsql
+  set search_path = ''
+  as $$
+begin
+  if tg_op = 'INSERT' then
+    if new.verificada_por is null then
+      raise exception 'La marca de la dirección dice quién la puso' using errcode = '23502';
+    end if;
+    return new;
+  end if;
+  if new.verificada_por is null and old.verificada_por is not null
+     and (new.id, new.negocio_id, new.establecimiento_id, new.huella_de_la_direccion, new.verificada, new.fuente,
+          new.verificada_en, new.estado)
+         is not distinct from (old.id, old.negocio_id, old.establecimiento_id, old.huella_de_la_direccion, old.verificada,
+          old.fuente, old.verificada_en, old.estado)
+     and old.verificada_en < pg_catalog.now() - pg_catalog.make_interval(
+           years => empleo.politica_de_hoy(null, 'talento.anios_con_nombre_en_lo_anotado')) then
+    return new;
+  end if;
+  raise exception 'La marca de la dirección solo se anexa: lo único que cambia es quién la puso, que se vacía pasados los años de la política' using errcode = 'CV002';
+end
+$$;
+comment on function empleo.direccion_solo_vacia_quien() is 'La marca de la dirección nace con quién, y frena todo cambio de control.direccion_verificada que no sea vaciar quién la puso pasados los años de talento.anios_con_nombre_en_lo_anotado (R13, RF-TAL-25).';
+create trigger solo_vacia_quien before insert or update on control.direccion_verificada
+  for each row execute function empleo.direccion_solo_vacia_quien();
+alter table control.direccion_verificada enable always trigger solo_vacia_quien;
 create index direccion_verificada_ultima
   on control.direccion_verificada (negocio_id, establecimiento_id, verificada_en desc);
 create index direccion_verificada_verificada_por on control.direccion_verificada (verificada_por);
+-- Lo que la fase 6 del trabajo busca, de lo más viejo a lo más nuevo: solo lo que todavía dice quién.
+create index direccion_verificada_con_quien on control.direccion_verificada (verificada_en)
+  where verificada_por is not null;
 
 grant insert, select on control.direccion_verificada to coddvisor_puertas_empleo;
+grant update (verificada_por) on control.direccion_verificada to coddvisor_puertas_empleo;
 
 -- reemplaza: el comentario de empleo.entrevista.modalidad (20261210110000_decisiones_de_la_entrevista.sql).
 -- «Con su dirección revisada» nunca fue cierto: ahora lo revisa el equipo y lo exige la base.
@@ -81,15 +116,17 @@ comment on column empleo.entrevista.modalidad is 'Dónde es: en_local (el local 
 -- Lo que usan las puertas
 -- ---------------------------------------------------------------------------
 create function empleo.huella_de_la_direccion(p_direccion text, p_distrito text, p_division text) returns text
-  language sql immutable
+  language sql stable
   set search_path = ''
   as $$
-    select empleo.huella(pg_catalog.jsonb_build_object(
+    select nucleo.firma_del_contexto('empleo.direccion|' || pg_catalog.jsonb_build_object(
       'direccion', pg_catalog.lower(pg_catalog.btrim(pg_catalog.regexp_replace(coalesce(p_direccion, ''), '\s+', ' ', 'g'))),
       'distrito', pg_catalog.lower(pg_catalog.btrim(pg_catalog.regexp_replace(coalesce(p_distrito, ''), '\s+', ' ', 'g'))),
-      'division', pg_catalog.lower(pg_catalog.btrim(pg_catalog.regexp_replace(coalesce(p_division, ''), '\s+', ' ', 'g')))))
+      'division', pg_catalog.lower(pg_catalog.btrim(pg_catalog.regexp_replace(coalesce(p_division, ''), '\s+', ' ', 'g'))))::text)
   $$;
-comment on function empleo.huella_de_la_direccion(text, text, text) is 'La huella de la dirección de un local: SHA-256 de la dirección, el distrito y la división territorial sin mayúsculas ni espacios de más. La misma dirección escrita con otras mayúsculas da la misma huella.';
+comment on function empleo.huella_de_la_direccion(text, text, text) is 'La huella de la dirección de un local: la dirección, el distrito y la división territorial sin mayúsculas ni espacios de más, firmada con el secreto de la base como identidad.huella: sin el secreto, una lista de direcciones no la confirma. La misma dirección escrita con otras mayúsculas da la misma huella. Si el secreto cambia, toda marca deja de valer y se verifica de nuevo (cerrado por defecto).';
+-- La firma con el secreto, como la usan las puertas de identidad.
+grant execute on function nucleo.firma_del_contexto(text) to coddvisor_puertas_empleo;
 
 create function empleo.es_persona_juridica(p_negocio uuid) returns boolean
   language sql stable
@@ -654,3 +691,209 @@ comment on function empleo.verificar_direccion_del_local(uuid, uuid, boolean, te
 
 select nucleo.preparar_puerta('empleo.verificar_direccion_del_local(uuid, uuid, boolean, text)');
 grant execute on function empleo.verificar_direccion_del_local(uuid, uuid, boolean, text) to coddvisor_app;
+
+-- ---------------------------------------------------------------------------
+-- Quién marcó la dirección se vacía con lo anotado por el equipo
+-- ---------------------------------------------------------------------------
+-- reemplaza: empleo.trabajo_anonimizar_vencidos (20261217100000_lo_anotado_del_equipo.sql) suma a la fase 6 vaciar quién marcó la dirección de un local pasados los años de la política, contado en «equipo»; lo demás es igual.
+CREATE OR REPLACE FUNCTION empleo.trabajo_anonimizar_vencidos(p_lote integer, p_cursor uuid, p_perfiles boolean DEFAULT true)
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+declare
+  v_ahora timestamptz := pg_catalog.now();
+  v_fila record;
+  v_cuenta uuid;
+  v_postulaciones integer := 0;
+  v_vistas integer := 0;
+  v_perfiles integer := 0;
+  v_reportes integer := 0;
+  v_invitaciones integer := 0;
+  v_equipo integer := 0;
+  v_casos_del_equipo integer;
+  v_marcas_del_equipo integer;
+  v_leidas integer := 0;
+  v_cursor uuid;
+  v_hasta timestamptz;
+  v_sin_uso_desde timestamptz;
+  v_leidas_reportes integer;
+  v_cuentas uuid[];
+  v_espera text;
+begin
+  perform empleo.revisar_trabajo();
+  perform empleo.revisar_lote(p_lote);
+  -- Sella como el sistema; la puerta de la clase persona deja ver y vaciar lo de cualquiera.
+  perform nucleo.firmar_contexto(null, null);
+  perform nucleo.abrir_puerta_sin_negocio('empleo.anonimizar_vencidos');
+
+  -- 1. Las postulaciones de avisos que terminaron (vencieron, o se cerraron
+  -- antes) hace más que el plazo de su país vigente hoy.
+  -- El plazo más corto de hoy da el rango que sirve con los índices
+  -- (aviso_publicado_vence y aviso_publicado_cerrado); después rige el de cada país.
+  v_hasta := v_ahora - pg_catalog.make_interval(days => empleo.plazo_menor_de_hoy('talento.dias_para_anonimizar_postulacion'));
+  for v_fila in
+    select p.id, p.cuenta_id from empleo.aviso_publicado a
+      join empleo.postulacion p on p.aviso_publicado_id = a.id and p.situacion <> 'olvidada'
+      where (a.vence_en < v_hasta or (a.situacion = 'cerrado' and a.actualizado_en < v_hasta))
+        and least(a.vence_en, case when a.situacion = 'cerrado' then a.actualizado_en end)
+            < v_ahora - pg_catalog.make_interval(days => empleo.politica_de_hoy(a.pais_codigo, 'talento.dias_para_anonimizar_postulacion'))
+      order by p.id
+      limit p_lote
+  loop
+    -- Primero el candado de la persona, sin esperar; después la fila, sin
+    -- esperar. Si la persona hace algo ahora (postular, retirar, olvidarse),
+    -- queda para la próxima vuelta y su fila no queda trabada por esta.
+    if v_fila.cuenta_id is not null and not pg_catalog.pg_try_advisory_xact_lock(
+         pg_catalog.hashtextextended('empleo.persona|' || v_fila.cuenta_id::text, 0)) then
+      continue;
+    end if;
+    perform 1 from empleo.postulacion p where p.id = v_fila.id and p.situacion <> 'olvidada'
+      for update skip locked;
+    continue when not found;
+    perform empleo.vaciar_postulacion(v_fila.id);
+    v_postulaciones := v_postulaciones + 1;
+  end loop;
+
+  -- 2. Las vistas más viejas que el plazo pierden su postulación: la lectura sigue contada.
+  update control.postulacion_vista v set postulacion_id = null
+    where v.id in (
+      select x.id from control.postulacion_vista x
+        join empleo.postulacion p on p.id = x.postulacion_id
+        join empleo.aviso_publicado a on a.id = p.aviso_publicado_id
+        where x.postulacion_id is not null
+          and x.leido_en < v_ahora - pg_catalog.make_interval(days => empleo.plazo_menor_de_hoy('talento.dias_de_vistas'))
+          and x.leido_en < v_ahora - pg_catalog.make_interval(days => empleo.politica_de_hoy(a.pais_codigo, 'talento.dias_de_vistas'))
+        order by x.leido_en
+        limit p_lote
+        for update of x skip locked);
+  get diagnostics v_vistas = row_count;
+
+  -- 3. El perfil sin uso: olvido completo, por el camino de olvidar_persona
+  -- (D8), salvo si es integrante activo de un negocio o del equipo de
+  -- Coddvisor (RF-TAL-20). Una persona no es de un país: rige el plazo de
+  -- todo país. Recorre los perfiles (no todas las cuentas) en orden de
+  -- cuenta, desde el cursor. No anota control.olvido: si una copia vieja
+  -- vuelve, la próxima vuelta lo vence otra vez. Con p_perfiles en falso
+  -- (la corrida ya recorrió todos), no la hace.
+  if p_perfiles then
+    v_sin_uso_desde := v_ahora - pg_catalog.make_interval(days => empleo.politica_de_hoy(null, 'talento.dias_perfil_sin_uso'));
+    v_cuentas := array(select f.cuenta_id from empleo.perfil_postulante f
+                         where f.cuenta_id is not null and (p_cursor is null or f.cuenta_id > p_cursor)
+                         order by f.cuenta_id
+                         limit p_lote);
+    v_leidas := coalesce(pg_catalog.cardinality(v_cuentas), 0);
+    v_cursor := v_cuentas[v_leidas];
+    -- Olvidar a una persona no espera a nadie: si otra operación tiene una
+    -- fila suya (una lectura, una sesión, un reporte en revisión), la espera
+    -- se corta enseguida y la persona queda para la próxima vuelta. Sin esto,
+    -- cada persona así esperaba el lock_timeout del proceso (5 s). Solo en
+    -- esta fase; al terminarla vuelve el de antes.
+    v_espera := pg_catalog.current_setting('lock_timeout');
+    perform pg_catalog.set_config('lock_timeout', '50ms', true);
+    for v_cuenta in select u from identidad.ultima_entrada_antes_de(v_sin_uso_desde, v_cuentas) u loop
+      continue when not pg_catalog.pg_try_advisory_xact_lock(
+        pg_catalog.hashtextextended('empleo.persona|' || v_cuenta::text, 0));
+      -- Con su candado (el que toma también la membresía que nace): si se
+      -- volvió integrante de un negocio o entró mientras corría la vuelta, ya
+      -- no se olvida.
+      continue when identidad.es_integrante(v_cuenta);
+      continue when not exists (select 1 from identidad.ultima_entrada_antes_de(v_sin_uso_desde, array[v_cuenta]));
+      -- Una cuenta del equipo de Coddvisor con su rol vigente no se olvida (CV072): se salta.
+      continue when exists (select 1 from control.equipo_coddvisor e
+                            where e.cuenta_id = v_cuenta and e.estado = 'activo'
+                              and (e.vigente_hasta is null or v_ahora < e.vigente_hasta));
+      begin
+        -- Sus postulaciones, sin esperar a nadie: si otra operación tiene una
+        -- (retirar un aviso, una lectura), la persona queda para la próxima vuelta.
+        perform 1 from empleo.postulacion p where p.cuenta_id = v_cuenta order by p.id for update nowait;
+        perform empleo.olvidar_persona_de(v_cuenta, false);
+        v_perfiles := v_perfiles + 1;
+      exception when lock_not_available or deadlock_detected then
+        -- El punto de guardado se deshizo: nada de esta persona cambió.
+        null;
+      end;
+      -- Olvidar cierra la puerta al terminar: se vuelve a abrir para la siguiente.
+      perform nucleo.abrir_puerta_sin_negocio('empleo.anonimizar_vencidos');
+    end loop;
+    perform pg_catalog.set_config('lock_timeout', v_espera, true);
+  end if;
+
+  -- 4. La cuenta de quien reportó, pasado el plazo desde que su caso se resolvió.
+  update control.reporte_de_aviso r set cuenta_id = null
+    where r.id in (
+      select x.id from control.reporte_de_aviso x
+        join control.revision_del_equipo c on c.id = x.revision_id
+        join empleo.aviso_publicado a on a.id = x.aviso_publicado_id
+        where x.cuenta_id is not null and c.situacion <> 'pendiente' and c.resuelto_en is not null
+          and c.resuelto_en < v_ahora - pg_catalog.make_interval(days => empleo.politica_de_hoy(a.pais_codigo, 'talento.dias_de_reportes'))
+        order by x.id
+        limit p_lote
+        for update of x skip locked);
+  get diagnostics v_reportes = row_count;
+  -- Lo que solo se contó con una cuenta: pasado el día, ya no cuenta para su tope.
+  update control.reporte_contado_de_cuenta k set cuenta_id = null
+    where k.id in (
+      select x.id from control.reporte_contado_de_cuenta x
+        where x.cuenta_id is not null and x.reportado_en < v_ahora - interval '1 day'
+        order by x.reportado_en
+        limit p_lote
+        for update of x skip locked);
+  get diagnostics v_leidas_reportes = row_count;
+  v_reportes := v_reportes + v_leidas_reportes;
+
+  -- 5. Las invitaciones que vencieron sin aceptarse: identidad vacía su correo
+  -- y el de su alta permitida, sin esperar a nadie (RF-TAL-20). Empleo no
+  -- escribe las tablas de identidad: llama su puerta.
+  v_invitaciones := identidad.vaciar_invitaciones_vencidas(p_lote);
+
+  -- 6. Lo anotado por el equipo de Coddvisor y quién resolvió cada caso:
+  -- pasados los años de la política, la fila sigue y deja de decir quién
+  -- (R13, RF-TAL-25). El caso vuelve a sellarse como el sistema, así que su
+  -- «actualizado_por» tampoco dice quién.
+  v_hasta := v_ahora - pg_catalog.make_interval(years => empleo.politica_de_hoy(null, 'talento.anios_con_nombre_en_lo_anotado'));
+  update control.lectura_del_equipo l set cuenta_id = null
+    where l.id in (
+      select x.id from control.lectura_del_equipo x
+        where x.cuenta_id is not null and x.creado_en < v_hasta
+        order by x.creado_en
+        limit p_lote
+        for no key update of x skip locked);
+  get diagnostics v_equipo = row_count;
+  update control.revision_del_equipo c set resuelto_por = null
+    where c.id in (
+      select x.id from control.revision_del_equipo x
+        where x.resuelto_por is not null and x.resuelto_en < v_hasta
+        order by x.resuelto_en
+        limit p_lote
+        for no key update of x skip locked);
+  get diagnostics v_casos_del_equipo = row_count;
+  v_equipo := v_equipo + v_casos_del_equipo;
+  -- Y quién marcó la dirección de un local (R15): la marca sigue, sin quién.
+  update control.direccion_verificada d set verificada_por = null
+    where d.id in (
+      select x.id from control.direccion_verificada x
+        where x.verificada_por is not null and x.verificada_en < v_hasta
+        order by x.verificada_en
+        limit p_lote
+        for no key update of x skip locked);
+  get diagnostics v_marcas_del_equipo = row_count;
+  v_equipo := v_equipo + v_marcas_del_equipo;
+
+  perform nucleo.cerrar_puerta();
+  return pg_catalog.jsonb_build_object(
+    'postulaciones', v_postulaciones,
+    'vistas', v_vistas,
+    'perfiles', v_perfiles,
+    'reportes', v_reportes,
+    'invitaciones', v_invitaciones,
+    'equipo', v_equipo,
+    -- Si se leyó un lote entero de perfiles, la próxima llamada sigue desde aquí;
+    -- vacío, ya se recorrieron todos.
+    'cursor', case when v_leidas = p_lote then v_cursor end);
+end
+$function$
+;
+comment on function empleo.trabajo_anonimizar_vencidos(integer, uuid, boolean) is 'Una vuelta del trabajo anonimizar_vencidos (RF-TAL-20), en este orden y hasta el lote (de 1 a 1000) en cada fase: vacía las postulaciones de avisos que terminaron (vencieron, o se cerraron antes) hace más de talento.dias_para_anonimizar_postulacion (empleo.vaciar_postulacion); quita la postulación de las vistas más viejas que talento.dias_de_vistas (la lectura sigue contada); si p_perfiles, olvida por completo el perfil sin uso por talento.dias_perfil_sin_uso (empleo.olvidar_persona_de, sin anotar control.olvido), recorriendo los perfiles desde el cursor y saltando al integrante activo de un negocio, a quien es del equipo de Coddvisor y a quien volvió a entrar; y vacía la cuenta de los reportes cuyo caso se resolvió hace más de talento.dias_de_reportes y la de lo que solo se contó hace más de un día; y vacía el correo de las invitaciones a un negocio que vencieron sin aceptarse y el de su alta permitida (identidad.vaciar_invitaciones_vencidas); y vacía quién leyó o decidió en lo anotado por el equipo, quién resolvió cada caso y quién marcó la dirección de un local (control.direccion_verificada) pasados los años de talento.anios_con_nombre_en_lo_anotado (R13). Rige la política vigente hoy del país del aviso (sin una, CV070). Primero prueba el candado de la persona y después la fila, sin esperar; el perfil sin uso, con el candado de la persona tomado, vuelve a mirar si es integrante y su última entrada, y se olvida en un punto de guardado con un lock_timeout de 50 ms: si otra operación tiene algo suyo, la salta enseguida sin deshacer la vuelta. Sella como el sistema. De los libros, solo vacía la cuenta de lo anotado por el equipo, de las marcas de la dirección y de los reportes, que es lo único que cambia en ellos. Devuelve cuántas filas vació por fase (invitaciones, las de la quinta; equipo, las de la sexta) y el cursor de los perfiles (vacío si no quedan). Solo coddvisor_trabajos sin contexto (CV083).';
+
