@@ -761,7 +761,7 @@ end
 $function$
 ;
 
--- Anota que la persona abierta usó su sesión del sistema hace tantos segundos, y devuelve cuándo vence y cuántos minutos sin uso aguanta hoy (decisiones 2 y 3). Un uso nunca adelanta el cierre; uno del futuro cuenta como ahora; uno de antes del último no cambia nada; y uno que llega tarde no revive una sesión vencida o cerrada. Una sesión de Talento no cambia y no dice minutos. Una sesión que no es de la persona, o sin persona abierta, CV090.
+-- Anota que la persona abierta usó su sesión del sistema hace tantos segundos, y devuelve cuándo vence y cuántos minutos sin uso aguanta hoy (decisiones 2 y 3). Un uso nunca adelanta el cierre; uno del futuro cuenta como ahora; uno de antes del último no cambia nada; y uno que llega tarde no revive una sesión vencida o cerrada. Una sesión de Talento, o de un sistema que no es el de la llave del portero, no cambia y no dice minutos; la de quien ya no trabaja en ningún negocio con el sistema no se alarga. Una sesión que no es de la persona, o sin persona abierta, CV090.
 -- dueño: coddvisor_puertas_identidad; la ejecutan: coddvisor_app
 CREATE OR REPLACE FUNCTION identidad.anotar_uso_de_sesion(p_sesion uuid, p_hace_segundos integer, OUT vence_en timestamp with time zone, OUT minutos_sin_uso integer)
  RETURNS record
@@ -789,9 +789,11 @@ begin
     raise exception 'Esa no es una sesión de la persona abierta' using errcode = 'CV090';
   end if;
   vence_en := v_sesion.vence_en;
-  -- Una sesión de un sistema sin tiempos (Talento) no cambia.
+  -- Una sesión de un sistema sin tiempos (Talento) no cambia; tampoco la de un
+  -- sistema que no es el de la llave con que abrió el portero.
   if not exists (select 1 from control.sistema_del_equipo q
-                  where q.codigo = v_sesion.sistema_codigo and q.requiere_acceso and q.estado = 'activo') then
+                  where q.codigo = v_sesion.sistema_codigo and q.requiere_acceso and q.estado = 'activo')
+     or v_sesion.sistema_codigo is distinct from nucleo.sistema_firmado() then
     return;
   end if;
   select t.minutos_sin_uso, t.minutos_de_tope into v_tiempos
@@ -801,6 +803,10 @@ begin
   v_ahora := pg_catalog.clock_timestamp();
   -- Un uso que llega tarde no revive una sesión vencida o cerrada.
   if v_sesion.estado <> 'activo' or v_sesion.vence_en <= v_ahora then
+    return;
+  end if;
+  -- Quien ya no trabaja en ningún negocio con el sistema no la alarga.
+  if not identidad.trabaja_con_el_sistema(v_cuenta, v_sesion.sistema_codigo) then
     return;
   end if;
   -- Uno del futuro cuenta como ahora; uno de antes del último no cambia nada.
@@ -1320,7 +1326,7 @@ end
 $function$
 ;
 
--- Si la cuenta entra hoy al sistema: entra (trabaja en un negocio que lo tiene), sin_negocio (trabajó en uno que lo tiene o tuvo, y ya no) o sin_acceso (nunca). Solo dice eso, sin datos de nadie. La pregunta Better Auth antes de crear la sesión del sistema.
+-- Si la cuenta entra hoy al sistema: entra (trabaja en un negocio que lo tiene), sin_negocio (trabajó en uno que lo tiene o tuvo, y su membresía ya no está activa) o sin_acceso (ninguno de sus negocios lo tiene hoy). Solo dice eso, sin datos de nadie. La pregunta Better Auth antes de crear la sesión del sistema.
 -- dueño: coddvisor_puertas_identidad; la ejecutan: coddvisor_autenticacion
 CREATE OR REPLACE FUNCTION identidad.entrada_al_sistema(p_cuenta uuid, p_sistema text)
  RETURNS text
@@ -1330,12 +1336,15 @@ CREATE OR REPLACE FUNCTION identidad.entrada_al_sistema(p_cuenta uuid, p_sistema
 AS $function$
     select case
       when identidad.trabaja_con_el_sistema(p_cuenta, p_sistema) then 'entra'
-      -- Trabajó en un negocio que tiene o tuvo el sistema: ya no trabaja ahí.
+      -- Trabajó en un negocio que tiene o tuvo el sistema, y su membresía ya no
+      -- está activa: ya no trabaja ahí. Si sigue activa y es el negocio el que
+      -- perdió el sistema, no tiene acceso.
       when exists (select 1 from control.membresia_de_cuenta m
                      join control.sistema_del_negocio n
                        on n.negocio_id = m.negocio_id and n.sistema_codigo = p_sistema and n.estado = 'activo'
                       and n.vigente_desde <= pg_catalog.now()
-                    where m.cuenta_id = p_cuenta and m.estado = 'activo') then 'sin_negocio'
+                    where m.cuenta_id = p_cuenta and m.estado = 'activo'
+                      and not (m.situacion_de_la_membresia = 'activa' and m.estado_de_la_membresia = 'activo')) then 'sin_negocio'
       else 'sin_acceso'
     end
   $function$
@@ -1714,29 +1723,6 @@ end
 $function$
 ;
 
--- Si el negocio tiene hoy ese sistema. Un sistema que no pide acceso (Talento) lo tiene todo negocio; uno que no está en el catálogo o está inactivo, ninguno: falla cerrado.
--- dueño: coddvisor_puertas_identidad; la ejecutan: coddvisor_puertas_nucleo
-CREATE OR REPLACE FUNCTION identidad.negocio_con_el_sistema(p_negocio uuid, p_sistema text)
- RETURNS boolean
- LANGUAGE sql
- STABLE SECURITY DEFINER
- SET search_path TO ''
-AS $function$
-    -- Un sistema que no pide acceso lo tiene todo negocio; uno que no está en
-    -- el catálogo, o está inactivo, ninguno.
-    select coalesce((
-      select case
-        when not s.requiere_acceso then true
-        else exists (select 1 from control.sistema_del_negocio n
-                      where n.negocio_id = p_negocio and n.sistema_codigo = s.codigo and n.estado = 'activo'
-                        and n.vigente_desde <= pg_catalog.now()
-                        and (n.vigente_hasta is null or pg_catalog.now() < n.vigente_hasta))
-      end
-      from control.sistema_del_equipo s
-     where s.codigo = p_sistema and s.estado = 'activo'), false)
-  $function$
-;
-
 -- Los negocios donde la persona abierta trabaja hoy y que tienen el sistema de la llave del portero: su nombre, sus roles y cuándo los usó por última vez en ese sistema (para poner primero el último). Recorre cada uno con su seguridad por fila y deja el contexto como estaba. Sin persona abierta, o con un negocio abierto, CV090.
 -- dueño: coddvisor_puertas_identidad; la ejecutan: coddvisor_app
 CREATE OR REPLACE FUNCTION identidad.negocios_de_la_cuenta()
@@ -1760,7 +1746,7 @@ begin
     select m.negocio_id from control.membresia_de_cuenta m
      where m.cuenta_id = v_cuenta and m.estado = 'activo'
        and m.situacion_de_la_membresia = 'activa' and m.estado_de_la_membresia = 'activo'
-       and identidad.negocio_con_el_sistema(m.negocio_id, v_sistema)
+       and nucleo.negocio_con_el_sistema(m.negocio_id, v_sistema)
      order by m.negocio_id
   loop
     -- Se firma ese negocio solo para leer su nombre y los roles de la persona.
@@ -2059,7 +2045,8 @@ begin
   end if;
   vence_en := v_sesion.vence_en;
   if exists (select 1 from control.sistema_del_equipo q
-              where q.codigo = v_sesion.sistema_codigo and q.requiere_acceso and q.estado = 'activo') then
+              where q.codigo = v_sesion.sistema_codigo and q.requiere_acceso and q.estado = 'activo')
+     and v_sesion.sistema_codigo is not distinct from nucleo.sistema_firmado() then
     select t.minutos_sin_uso into minutos_sin_uso from identidad.tiempos_de_sesion(v_cuenta, v_sesion.sistema_codigo) t;
   end if;
 end
@@ -2632,13 +2619,16 @@ begin
     select m.negocio_id from control.membresia_de_cuenta m
      where m.cuenta_id = p_cuenta and m.estado = 'activo'
        and m.situacion_de_la_membresia = 'activa' and m.estado_de_la_membresia = 'activo'
-       and identidad.negocio_con_el_sistema(m.negocio_id, p_sistema)
+       and nucleo.negocio_con_el_sistema(m.negocio_id, p_sistema)
      order by m.negocio_id
   loop
     -- Se firma ese negocio solo para leer sus roles y sus tiempos, con su
     -- seguridad por fila; al terminar vuelve el contexto de antes.
     perform nucleo.firmar_contexto(v_negocio, null);
-    select pg_catalog.min(coalesce(n.minutos_sin_uso, r.minutos_sin_uso, v_corto_sin_uso)),
+    -- Lo que eligió el negocio nunca pasa el máximo de hoy del rol: si una
+    -- migración lo baja, rige también para lo que se eligió o se sembró antes.
+    select pg_catalog.min(least(coalesce(n.minutos_sin_uso, r.minutos_sin_uso, v_corto_sin_uso),
+                                coalesce(r.minutos_sin_uso, v_corto_sin_uso))),
            pg_catalog.min(coalesce(r.minutos_de_tope, v_corto_tope))
       into v_sin_uso, v_tope
       from identidad.membresia mb
@@ -2727,7 +2717,7 @@ AS $function$
        and exists (select 1 from control.membresia_de_cuenta m
                     where m.cuenta_id = p_cuenta and m.estado = 'activo'
                       and m.situacion_de_la_membresia = 'activa' and m.estado_de_la_membresia = 'activo'
-                      and identidad.negocio_con_el_sistema(m.negocio_id, p_sistema))
+                      and nucleo.negocio_con_el_sistema(m.negocio_id, p_sistema))
   $function$
 ;
 

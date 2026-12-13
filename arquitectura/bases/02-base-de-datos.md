@@ -1378,6 +1378,8 @@ aprobación de un administrador. Con la misma función entra
 `control.entrada_por_dia`: cuántas entradas a cada sistema terminaron en cada
 resultado, por día. No es de un negocio ni de una persona: solo suma, y sus
 sellos de quién quedan siempre vacíos, como los de `control.visita_por_hora`.
+Excepción a BD-09: sus sellos de cuándo guardan solo el día, sin la hora, para
+que no digan cuándo entró alguien.
 La escribe `identidad.contar_entrada`, con el rol de Better Auth; la aplicación
 no la lee. Pendiente de la aprobación de un administrador.
 

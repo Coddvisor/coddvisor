@@ -822,7 +822,7 @@ create table control.sesion (
   actualizado_por uuid,  -- Quién la cambió por última vez, si actuó una cuenta abierta por el portero. Lo pone la base.
   version integer not null default 1,  -- Sube en cada cambio. La pone la base.
   sistema_codigo text not null default 'talento'::text,  -- El sistema de la sesión: talento (la de antes de esta columna y la que no lo dice) o sistema. Cada aplicación ve solo las suyas, y ninguna cambia de sistema ni de cuenta (CV143). Una del sistema nace solo para quien trabaja en un negocio que lo tiene (CV142).
-  ultimo_uso_en timestamp with time zone  -- Cuándo la persona la usó por última vez, según lo que hizo y no lo que la pantalla actualizó sola. En una del sistema, nace con la sesión y lo cambian solo las puertas de identidad; Better Auth no puede. Vacío en Talento.
+  ultimo_uso_en timestamp with time zone (estadísticas 0)  -- [personal] Cuándo la persona la usó por última vez, según lo que hizo y no lo que la pantalla actualizó sola. En una del sistema, nace con la sesión y lo cambian solo las puertas de identidad; Better Auth no puede. Vacío en Talento.
 );
 -- regla sesion_actualizado_por_fkey: FOREIGN KEY (actualizado_por) REFERENCES control.cuenta(id) ON DELETE RESTRICT
 -- regla sesion_creado_por_fkey: FOREIGN KEY (creado_por) REFERENCES control.cuenta(id) ON DELETE RESTRICT
@@ -884,6 +884,9 @@ CREATE TRIGGER sin_vaciar BEFORE TRUNCATE ON control.sistema_del_equipo FOR EACH
 -- permisos de coddvisor_puertas_identidad sobre codigo: SELECT
 -- permisos de coddvisor_puertas_identidad sobre estado: SELECT
 -- permisos de coddvisor_puertas_identidad sobre requiere_acceso: SELECT
+-- permisos de coddvisor_puertas_nucleo sobre codigo: SELECT
+-- permisos de coddvisor_puertas_nucleo sobre estado: SELECT
+-- permisos de coddvisor_puertas_nucleo sobre requiere_acceso: SELECT
 
 -- tabla control.sistema_del_negocio (clase control; seguridad por fila: no): Qué negocio tiene qué sistema, desde cuándo y quién se lo dio (RF-NEG-01, decisión 1 del plan de «Entrar con Google»). El acceso es del negocio, no de la cuenta: sin una fila vigente, nadie entra a ese negocio en ese sistema. Dos períodos del mismo negocio y sistema no se cruzan. No es de ningún negocio porque lo da el equipo de Coddvisor; la aplicación no la lee: la leen el portero y las puertas de identidad.
 create table control.sistema_del_negocio (
@@ -921,6 +924,11 @@ CREATE TRIGGER sin_vaciar BEFORE TRUNCATE ON control.sistema_del_negocio FOR EAC
 -- permisos de coddvisor_puertas_identidad sobre sistema_codigo: SELECT
 -- permisos de coddvisor_puertas_identidad sobre vigente_desde: SELECT
 -- permisos de coddvisor_puertas_identidad sobre vigente_hasta: SELECT
+-- permisos de coddvisor_puertas_nucleo sobre estado: SELECT
+-- permisos de coddvisor_puertas_nucleo sobre negocio_id: SELECT
+-- permisos de coddvisor_puertas_nucleo sobre sistema_codigo: SELECT
+-- permisos de coddvisor_puertas_nucleo sobre vigente_desde: SELECT
+-- permisos de coddvisor_puertas_nucleo sobre vigente_hasta: SELECT
 
 -- tabla control.verificacion (clase control; seguridad por fila: no): Las verificaciones de entrada con Google: una fila de un solo uso que vence a los 10 minutos. Usarla la deja eliminada.
 create table control.verificacion (

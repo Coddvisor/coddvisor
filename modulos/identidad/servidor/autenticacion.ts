@@ -111,6 +111,9 @@ function revisarEntrada(a: EntradaDeLaAplicacion): void {
     throw new Error("identidad: los días de la cookie son un número entero mayor que cero");
 }
 
+/** Los errores de una vuelta de Google que no viene de una entrada empezada aquí. */
+const SIN_ENTRADA = new Set(["state_not_found", "state_mismatch", "please_restart_the_process"]);
+
 /** Lo que responde identidad.entrada_al_sistema. */
 type Entrada = "entra" | "sin_acceso" | "sin_negocio";
 
@@ -332,11 +335,21 @@ export function crearAutenticacion(o: OpcionesDeAutenticacion) {
     const error = destino.startsWith(a.urlDeError)
       ? new URL(destino).searchParams.get("error")
       : null;
+    // Una vuelta sin una entrada que empezó aquí (sin state, o recargada) no es
+    // una entrada: no se cuenta.
+    if (error !== null && SIN_ENTRADA.has(error)) return;
     const redirige = respuesta.status >= 300 && respuesta.status < 400 && destino !== "";
+    // Entró solo si nació su sesión: la cookie de la sesión vuelve con valor.
+    const nombre = a.cookie.nombre;
+    const nacio = respuesta.headers
+      .getSetCookie()
+      .some((c) => c.startsWith(`${nombre}=`) && !c.startsWith(`${nombre}=;`));
     const resultado = !redirige
       ? "google_fallo"
       : error === null
-        ? "entro"
+        ? nacio
+          ? "entro"
+          : "google_fallo"
         : error === "sin_acceso" || error === "sin_negocio"
           ? error
           : error === "access_denied"

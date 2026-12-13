@@ -419,7 +419,7 @@ parte F.)
   `portero.poner_llave_de` anota la del sistema). El portero firma en la
   transacción el sistema de su llave. Con la del sistema,
   `portero.abrir_negocio` abre solo un negocio que lo tiene hoy
-  (`identidad.negocio_con_el_sistema`), y `nucleo.firmar_contexto` no firma
+  (`nucleo.negocio_con_el_sistema`), y `nucleo.firmar_contexto` no firma
   después un negocio que no lo tiene (CV148): ninguna puerta lo deja abierto.
   Con la de Talento, todo sigue igual. El servidor del sistema pregunta al
   arrancar de qué sistema es su llave (`portero.sistema_de_la_llave`): con la

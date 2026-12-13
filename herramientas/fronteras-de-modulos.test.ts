@@ -43,8 +43,6 @@ const NUCLEO_QUE_LLAMA_A_UN_MODULO: Readonly<Record<string, string>> = {
     "el portero del equipo (portero.abrir_equipo) pregunta si la cuenta es del equipo de Coddvisor (20261212090000_integrantes.sql)",
   "identidad.es_del_equipo_en(uuid,text)":
     "el portero del equipo con sistema (portero.abrir_equipo_de) pregunta si la cuenta tiene acceso en ese sistema (20261219090000_portero_del_equipo_con_sistema.sql)",
-  "identidad.negocio_con_el_sistema(uuid,text)":
-    "el portero (portero.abrir_negocio y nucleo.firmar_contexto) pregunta si el negocio tiene el sistema de su llave: el acceso al sistema es del negocio (20261222090000_acceso_al_sistema.sql, decisión 1 de «Entrar con Google»)",
 };
 
 /** La tabla «Qué depende de qué» de 05-modulos.md: cada módulo y los que usa. */

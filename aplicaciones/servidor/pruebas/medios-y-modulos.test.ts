@@ -175,7 +175,7 @@ describe("RF-CAJ-01 y RF-REG-03: con qué nace un negocio", () => {
     expect(cuenta).toMatchObject({ negocioActivo: null });
   });
 
-  it("RF-CAJ-01: en Talento, abrir un negocio no siembra nada y estas rutas no existen; en el sistema, sin el acceso es 404 y nada sembrado, y con el acceso recibe lo suyo", async () => {
+  it("RF-CAJ-01 y RF-NEG-01: en Talento, abrir un negocio no siembra nada y estas rutas no existen; en el sistema, sin el acceso es 404 y nada sembrado, y con el acceso recibe lo suyo", async () => {
     const persona = await personaConCuenta(e);
     const { negocioId } = await abrirEnTalento(persona);
     for (const ruta of [MEDIOS, "/api/modulos"])

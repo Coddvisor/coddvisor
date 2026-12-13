@@ -62,7 +62,7 @@ begin
   perform nucleo.firmar_sistema(v_sistema);
   if p_tenant is null or not exists (select 1 from control.cuenta c
                  where c.id = p_cuenta and c.estado = 'activo' and c.situacion = 'activa')
-     or not identidad.negocio_con_el_sistema(p_tenant, v_sistema) then
+     or not nucleo.negocio_con_el_sistema(p_tenant, v_sistema) then
     perform nucleo.firmar_contexto(null, null);
     return false;
   end if;

@@ -403,7 +403,7 @@ declare
 begin
   if p_tenant is not null then
     v_sistema := nucleo.sistema_firmado();
-    if v_sistema is not null and not identidad.negocio_con_el_sistema(p_tenant, v_sistema) then
+    if v_sistema is not null and not nucleo.negocio_con_el_sistema(p_tenant, v_sistema) then
       raise exception 'Con la llave del sistema % no se abre un negocio que no lo tiene', v_sistema using errcode = 'CV148';
     end if;
   end if;
@@ -514,6 +514,29 @@ AS $function$
                    where l.locktype = 'virtualxid' and l.pid = pg_catalog.pg_backend_pid() and l.granted
                    limit 1), '') || ':'
       || pg_catalog.date_part('epoch', pg_catalog.transaction_timestamp())::text
+  $function$
+;
+
+-- Si el negocio tiene en este momento (la hora del reloj, no la de la transacción) ese sistema. Un sistema que no pide acceso (Talento) lo tiene todo negocio; uno que no está en el catálogo o está inactivo, ninguno: falla cerrado.
+-- dueño: coddvisor_puertas_nucleo; la ejecutan: coddvisor_puertas_identidad
+CREATE OR REPLACE FUNCTION nucleo.negocio_con_el_sistema(p_negocio uuid, p_sistema text)
+ RETURNS boolean
+ LANGUAGE sql
+ STABLE SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+    -- Un sistema que no pide acceso lo tiene todo negocio; uno que no está en
+    -- el catálogo, o está inactivo, ninguno.
+    select coalesce((
+      select case
+        when not s.requiere_acceso then true
+        else exists (select 1 from control.sistema_del_negocio n
+                      where n.negocio_id = p_negocio and n.sistema_codigo = s.codigo and n.estado = 'activo'
+                        and n.vigente_desde <= pg_catalog.clock_timestamp()
+                        and (n.vigente_hasta is null or pg_catalog.clock_timestamp() < n.vigente_hasta))
+      end
+      from control.sistema_del_equipo s
+     where s.codigo = p_sistema and s.estado = 'activo'), false)
   $function$
 ;
 

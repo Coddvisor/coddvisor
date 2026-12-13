@@ -32,10 +32,11 @@ export const SISTEMA = "sistema";
 export const COOKIE_DEL_SISTEMA = "__Host-coddvisor-gestion";
 
 /**
- * Cuántos días dura la cookie: más que la sesión más larga (30 días de tope
- * del vendedor y uno de más). La sesión la cierra la base antes.
+ * Cuántos días dura la cookie: lo más que guarda un navegador, para que nunca
+ * se borre antes que la sesión. La sesión la cierra la base, con los tiempos
+ * de su catálogo; la cookie no los copia.
  */
-const DIAS_DE_LA_COOKIE = 31;
+const DIAS_DE_LA_COOKIE = 400;
 
 /** Cómo monta identidad el sistema: su origen, su cookie, su sistema y lo que pide al entrar. */
 export function entradaDelSistema(

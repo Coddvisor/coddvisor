@@ -170,7 +170,7 @@ describe("RF-NEG-01: un sistema inactivo no abre ningún negocio", () => {
         "update control.sistema_del_equipo set estado = 'inactivo' where codigo = 'sistema'",
       );
       const r = await db.query<{ si: boolean }>(
-        "select identidad.negocio_con_el_sistema($1, 'sistema') as si",
+        "select nucleo.negocio_con_el_sistema($1, 'sistema') as si",
         [g.negocio],
       );
       assert.isFalse(r.rows[0]?.si, "un sistema inactivo sigue abriendo el negocio");

@@ -100,7 +100,7 @@ alter table control.sistema_del_negocio
   where (estado = 'activo');
 create index sistema_del_negocio_sistema on control.sistema_del_negocio (sistema_codigo);
 
-create function identidad.negocio_con_el_sistema(p_negocio uuid, p_sistema text) returns boolean
+create function nucleo.negocio_con_el_sistema(p_negocio uuid, p_sistema text) returns boolean
   language sql stable
   security definer
   set search_path = ''
@@ -112,13 +112,13 @@ create function identidad.negocio_con_el_sistema(p_negocio uuid, p_sistema text)
         when not s.requiere_acceso then true
         else exists (select 1 from control.sistema_del_negocio n
                       where n.negocio_id = p_negocio and n.sistema_codigo = s.codigo and n.estado = 'activo'
-                        and n.vigente_desde <= pg_catalog.now()
-                        and (n.vigente_hasta is null or pg_catalog.now() < n.vigente_hasta))
+                        and n.vigente_desde <= pg_catalog.clock_timestamp()
+                        and (n.vigente_hasta is null or pg_catalog.clock_timestamp() < n.vigente_hasta))
       end
       from control.sistema_del_equipo s
      where s.codigo = p_sistema and s.estado = 'activo'), false)
   $$;
-comment on function identidad.negocio_con_el_sistema(uuid, text) is 'Si el negocio tiene hoy ese sistema. Un sistema que no pide acceso (Talento) lo tiene todo negocio; uno que no está en el catálogo o está inactivo, ninguno: falla cerrado.';
+comment on function nucleo.negocio_con_el_sistema(uuid, text) is 'Si el negocio tiene en este momento (la hora del reloj, no la de la transacción) ese sistema. Un sistema que no pide acceso (Talento) lo tiene todo negocio; uno que no está en el catálogo o está inactivo, ninguno: falla cerrado.';
 
 create function identidad.trabaja_con_el_sistema(p_cuenta uuid, p_sistema text) returns boolean
   language sql stable
@@ -134,7 +134,7 @@ create function identidad.trabaja_con_el_sistema(p_cuenta uuid, p_sistema text) 
        and exists (select 1 from control.membresia_de_cuenta m
                     where m.cuenta_id = p_cuenta and m.estado = 'activo'
                       and m.situacion_de_la_membresia = 'activa' and m.estado_de_la_membresia = 'activo'
-                      and identidad.negocio_con_el_sistema(m.negocio_id, p_sistema))
+                      and nucleo.negocio_con_el_sistema(m.negocio_id, p_sistema))
   $$;
 comment on function identidad.trabaja_con_el_sistema(uuid, text) is 'Si la cuenta, activa, tiene hoy una membresía activa en algún negocio que tiene ese sistema. Para un sistema que no pide acceso basta con una membresía activa. No mira si el negocio está activo: lo mira el portero al abrirlo.';
 
@@ -189,7 +189,7 @@ declare
 begin
   if p_tenant is not null then
     v_sistema := nucleo.sistema_firmado();
-    if v_sistema is not null and not identidad.negocio_con_el_sistema(p_tenant, v_sistema) then
+    if v_sistema is not null and not nucleo.negocio_con_el_sistema(p_tenant, v_sistema) then
       raise exception 'Con la llave del sistema % no se abre un negocio que no lo tiene', v_sistema using errcode = 'CV148';
     end if;
   end if;
@@ -289,7 +289,7 @@ begin
   perform nucleo.firmar_sistema(v_sistema);
   if p_tenant is null or not exists (select 1 from control.cuenta c
                  where c.id = p_cuenta and c.estado = 'activo' and c.situacion = 'activa')
-     or not identidad.negocio_con_el_sistema(p_tenant, v_sistema) then
+     or not nucleo.negocio_con_el_sistema(p_tenant, v_sistema) then
     perform nucleo.firmar_contexto(null, null);
     return false;
   end if;
@@ -360,7 +360,8 @@ alter table control.sesion
   add constraint sesion_sistema_fkey foreign key (sistema_codigo) references control.sistema_del_equipo (codigo) on delete restrict
   not valid;
 comment on column control.sesion.sistema_codigo is 'El sistema de la sesión: talento (la de antes de esta columna y la que no lo dice) o sistema. Cada aplicación ve solo las suyas, y ninguna cambia de sistema ni de cuenta (CV143). Una del sistema nace solo para quien trabaja en un negocio que lo tiene (CV142).';
-comment on column control.sesion.ultimo_uso_en is 'Cuándo la persona la usó por última vez, según lo que hizo y no lo que la pantalla actualizó sola. En una del sistema, nace con la sesión y lo cambian solo las puertas de identidad; Better Auth no puede. Vacío en Talento.';
+alter table control.sesion alter column ultimo_uso_en set statistics 0;
+comment on column control.sesion.ultimo_uso_en is '[personal] Cuándo la persona la usó por última vez, según lo que hizo y no lo que la pantalla actualizó sola. En una del sistema, nace con la sesión y lo cambian solo las puertas de identidad; Better Auth no puede. Vacío en Talento.';
 
 -- Better Auth no cambia el sistema ni el último uso: solo las columnas que usa.
 revoke update on control.sesion from coddvisor_autenticacion;
@@ -374,11 +375,16 @@ alter table control.sesion enable always trigger sesion_del_sistema;
 -- ---------------------------------------------------------------------------
 -- Lo que puede cada rol de puertas (BD-14), y el dueño de cada puerta.
 -- ---------------------------------------------------------------------------
+-- Si el negocio tiene el sistema lo dice el núcleo, que lee solo el plano de
+-- control: así el portero no llama a un módulo (05, regla 4).
+grant select (codigo, estado, requiere_acceso) on control.sistema_del_equipo to coddvisor_puertas_nucleo;
+grant select (negocio_id, sistema_codigo, vigente_desde, vigente_hasta, estado)
+  on control.sistema_del_negocio to coddvisor_puertas_nucleo;
 grant select (requiere_acceso) on control.sistema_del_equipo to coddvisor_puertas_identidad;
 grant select (negocio_id, sistema_codigo, vigente_desde, vigente_hasta, estado)
   on control.sistema_del_negocio to coddvisor_puertas_identidad;
-grant execute on function identidad.negocio_con_el_sistema(uuid, text) to coddvisor_puertas_nucleo;
-select nucleo.preparar_puerta('identidad.negocio_con_el_sistema(uuid, text)');
+grant execute on function nucleo.negocio_con_el_sistema(uuid, text) to coddvisor_puertas_identidad;
+select nucleo.preparar_puerta('nucleo.negocio_con_el_sistema(uuid, text)');
 select nucleo.preparar_puerta('identidad.trabaja_con_el_sistema(uuid, text)');
 select nucleo.preparar_puerta('identidad.revisar_sesion_del_sistema()');
 select nucleo.preparar_puerta('nucleo.firmar_sistema(text)');
