@@ -438,6 +438,18 @@ insert into identidad.permiso_de_rol (rol_codigo, permiso_codigo, solo_su_local)
   ('dueno', 'identidad.tiempos_de_sesion', false);
 comment on column identidad.operacion.tipo is 'Qué operación: invitar, cancelar_invitacion, cambiar_rol, cambiar_situacion, agregar_local, encender_modulo o cambiar_tiempo_de_sesion.';
 
+create function identidad.trabar_gente_del_negocio(p_negocio uuid, p_compartido boolean) returns void
+  language sql volatile
+  set search_path = ''
+  as $$
+    select case when p_compartido
+      then pg_catalog.pg_advisory_xact_lock_shared(pg_catalog.hashtextextended('identidad.tiempos|' || p_negocio::text, 0))
+      else pg_catalog.pg_advisory_xact_lock(pg_catalog.hashtextextended('identidad.tiempos|' || p_negocio::text, 0))
+    end
+  $$;
+comment on function identidad.trabar_gente_del_negocio(uuid, boolean) is 'El candado de la gente de un negocio, que se toma antes que el de cada cuenta. Lo que acorta a todo el negocio lo toma sin compartir antes de leer su gente; quien se suma o cambia de rol lo toma compartido. Así ninguno de los dos calcula sin ver el cambio del otro (revisión de base de «Entrar con Google», hallazgo 5).';
+grant execute on function identidad.trabar_gente_del_negocio(uuid, boolean) to coddvisor_puertas_identidad;
+
 create function identidad.acortar_sesiones_de(p_cuenta uuid) returns void
   language plpgsql volatile
   security definer
@@ -479,15 +491,26 @@ create function identidad.acortar_sesiones_del_negocio(p_negocio uuid) returns v
 declare
   v_cuenta uuid;
 begin
-  -- En orden, para que dos que acortan a la vez no se esperen en círculo.
+  -- Antes de leer la lista: quien se suma al negocio a la vez espera a que
+  -- esto se confirme, y entonces ve el cambio del negocio.
+  perform identidad.trabar_gente_del_negocio(p_negocio, false);
+  -- Solo quien tiene una sesión abierta de un sistema con tiempos: los demás
+  -- no tienen nada que acortar, y no se les toma el candado. En orden, para
+  -- que dos que acortan a la vez no se esperen en círculo.
   for v_cuenta in
-    select distinct m.cuenta_id from control.membresia_de_cuenta m where m.negocio_id = p_negocio order by m.cuenta_id
+    select distinct m.cuenta_id from control.membresia_de_cuenta m
+     where m.negocio_id = p_negocio
+       and exists (select 1 from control.sesion s
+                     join control.sistema_del_equipo q on q.codigo = s.sistema_codigo and q.requiere_acceso
+                    where s.cuenta_id = m.cuenta_id and s.estado = 'activo'
+                      and s.vence_en > pg_catalog.clock_timestamp())
+     order by m.cuenta_id
   loop
     perform identidad.acortar_sesiones_de(v_cuenta);
   end loop;
 end
 $$;
-comment on function identidad.acortar_sesiones_del_negocio(uuid) is 'Acorta, si les toca, las sesiones abiertas de cada cuenta que trabaja o trabajó en el negocio, en orden de cuenta.';
+comment on function identidad.acortar_sesiones_del_negocio(uuid) is 'Acorta, si les toca, las sesiones abiertas de cada cuenta que trabaja o trabajó en el negocio y tiene una sesión abierta de un sistema con tiempos, en orden de cuenta. Primero toma, sin compartir, el candado de la gente del negocio.';
 
 -- Lo disparan, al final de la transacción, un cambio de rol, de situación, de
 -- tiempos o de acceso: así ve el cambio entero (la membresía con sus roles).
@@ -497,6 +520,7 @@ create function identidad.acortar_por_membresia() returns trigger
   set search_path = ''
   as $$
 begin
+  perform identidad.trabar_gente_del_negocio(new.tenant_id, true);
   perform identidad.acortar_sesiones_de(new.cuenta_id);
   return null;
 end
@@ -517,6 +541,7 @@ begin
   select m.cuenta_id into v_cuenta from control.membresia_de_cuenta m
    where m.negocio_id = new.tenant_id and m.membresia_id = new.membresia_id;
   if v_cuenta is not null then
+    perform identidad.trabar_gente_del_negocio(new.tenant_id, true);
     perform identidad.acortar_sesiones_de(v_cuenta);
   end if;
   return null;

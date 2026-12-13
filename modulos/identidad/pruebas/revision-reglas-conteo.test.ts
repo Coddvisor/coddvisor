@@ -37,7 +37,7 @@ const deHoy = async () =>
     Object.fromEntries(
       (
         await pg.query<{ resultado: string; veces: number }>(
-          "select resultado, veces from control.entrada_por_dia where sistema_codigo = 'sistema' and dia = (now() at time zone 'UTC')::date",
+          "select resultado, veces from control.entrada_por_dia where sistema_codigo = 'sistema' and fecha_utc = (now() at time zone 'UTC')::date",
         )
       ).rows.map((f) => [f.resultado, f.veces]),
     ),

@@ -216,7 +216,7 @@ describe("RF-NEG-01: cuántos entran", () => {
     Object.fromEntries(
       (
         await filas<{ resultado: string; veces: number }>(
-          "select resultado, veces from control.entrada_por_dia where sistema_codigo = 'sistema' and dia = (now() at time zone 'UTC')::date",
+          "select resultado, veces from control.entrada_por_dia where sistema_codigo = 'sistema' and fecha_utc = (now() at time zone 'UTC')::date",
         )
       ).map((f) => [f.resultado, f.veces]),
     ) as Record<string, number>;

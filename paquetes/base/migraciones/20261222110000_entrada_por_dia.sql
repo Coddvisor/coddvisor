@@ -18,7 +18,7 @@ set local statement_timeout = '30s';
 
 create table control.entrada_por_dia (
   sistema_codigo text not null,
-  dia date not null,
+  fecha_utc date not null,
   resultado text not null
     constraint entrada_por_dia_resultado_valido check (resultado in ('entro', 'sin_acceso', 'sin_negocio', 'cancelo', 'google_fallo')),
   veces integer not null constraint entrada_por_dia_veces_validas check (veces >= 1),
@@ -27,13 +27,13 @@ create table control.entrada_por_dia (
   actualizado_en timestamptz not null,
   actualizado_por uuid,
   version integer not null,
-  constraint entrada_por_dia_pkey primary key (sistema_codigo, dia, resultado),
+  constraint entrada_por_dia_pkey primary key (sistema_codigo, fecha_utc, resultado),
   constraint entrada_por_dia_sin_quien check (creado_por is null and actualizado_por is null),
   constraint entrada_por_dia_sistema_fkey foreign key (sistema_codigo) references control.sistema_del_equipo (codigo) on delete restrict
 );
 comment on table control.entrada_por_dia is 'Cuántas entradas a cada sistema terminaron en cada resultado, por día (RF-NEG-01, «Cuántos entran» del plan de «Entrar con Google»). Solo suma: no tiene dónde guardar de quién, ni la hora de una entrada. La escribe identidad.contar_entrada; la aplicación no la lee. Sus sellos de quién quedan siempre vacíos: una regla lo exige.';
 comment on column control.entrada_por_dia.sistema_codigo is 'El sistema al que se entró, del catálogo control.sistema_del_equipo.';
-comment on column control.entrada_por_dia.dia is 'El día, en UTC.';
+comment on column control.entrada_por_dia.fecha_utc is 'El día, en UTC.';
 comment on column control.entrada_por_dia.resultado is 'Cómo terminó la entrada: entro, sin_acceso (ese Google no tiene acceso), sin_negocio (ya no trabaja en ningún negocio con el sistema), cancelo (canceló en Google) o google_fallo (Google no respondió bien).';
 comment on column control.entrada_por_dia.veces is 'Cuántas entradas terminaron así ese día.';
 comment on column control.entrada_por_dia.creado_en is 'El día en que se contó la primera, sin la hora. Lo pone la base.';
@@ -73,9 +73,9 @@ create function identidad.contar_entrada(p_sistema text, p_resultado text) retur
   security definer
   set search_path = ''
   as $$
-    insert into control.entrada_por_dia (sistema_codigo, dia, resultado, veces)
+    insert into control.entrada_por_dia (sistema_codigo, fecha_utc, resultado, veces)
       values (p_sistema, (pg_catalog.now() at time zone 'UTC')::date, p_resultado, 1)
-      on conflict (sistema_codigo, dia, resultado) do update set veces = control.entrada_por_dia.veces + 1
+      on conflict (sistema_codigo, fecha_utc, resultado) do update set veces = control.entrada_por_dia.veces + 1
   $$;
 comment on function identidad.contar_entrada(text, text) is 'Suma una entrada al sistema, en el día de hoy (UTC), con su resultado. No recibe ni guarda de quién. La llama la entrada del sistema con el rol de Better Auth.';
 grant execute on function identidad.contar_entrada(text, text) to coddvisor_autenticacion;

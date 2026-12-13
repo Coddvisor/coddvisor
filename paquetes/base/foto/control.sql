@@ -164,7 +164,7 @@ CREATE TRIGGER sin_vaciar BEFORE TRUNCATE ON control.cuenta FOR EACH STATEMENT E
 -- tabla control.entrada_por_dia (clase control; seguridad por fila: no): Cuántas entradas a cada sistema terminaron en cada resultado, por día (RF-NEG-01, «Cuántos entran» del plan de «Entrar con Google»). Solo suma: no tiene dónde guardar de quién, ni la hora de una entrada. La escribe identidad.contar_entrada; la aplicación no la lee. Sus sellos de quién quedan siempre vacíos: una regla lo exige.
 create table control.entrada_por_dia (
   sistema_codigo text not null,  -- El sistema al que se entró, del catálogo control.sistema_del_equipo.
-  dia date not null,  -- El día, en UTC.
+  fecha_utc date not null,  -- El día, en UTC.
   resultado text not null,  -- Cómo terminó la entrada: entro, sin_acceso (ese Google no tiene acceso), sin_negocio (ya no trabaja en ningún negocio con el sistema), cancelo (canceló en Google) o google_fallo (Google no respondió bien).
   veces integer not null,  -- Cuántas entradas terminaron así ese día.
   creado_en timestamp with time zone not null,  -- El día en que se contó la primera, sin la hora. Lo pone la base.
@@ -175,12 +175,12 @@ create table control.entrada_por_dia (
   estado text not null default 'activo'::text  -- activo: se muestra y cuenta en los reportes. inactivo: se muestra y no cuenta. eliminado: no se muestra. La fila nunca se borra.
 );
 -- regla entrada_por_dia_estado_valido: CHECK ((estado = ANY (ARRAY['activo'::text, 'inactivo'::text, 'eliminado'::text])))
--- regla entrada_por_dia_pkey: PRIMARY KEY (sistema_codigo, dia, resultado)
+-- regla entrada_por_dia_pkey: PRIMARY KEY (sistema_codigo, fecha_utc, resultado)
 -- regla entrada_por_dia_resultado_valido: CHECK ((resultado = ANY (ARRAY['entro'::text, 'sin_acceso'::text, 'sin_negocio'::text, 'cancelo'::text, 'google_fallo'::text])))
 -- regla entrada_por_dia_sin_quien: CHECK (((creado_por IS NULL) AND (actualizado_por IS NULL)))
 -- regla entrada_por_dia_sistema_fkey: FOREIGN KEY (sistema_codigo) REFERENCES control.sistema_del_equipo(codigo) ON DELETE RESTRICT
 -- regla entrada_por_dia_veces_validas: CHECK ((veces >= 1))
-CREATE UNIQUE INDEX entrada_por_dia_pkey ON control.entrada_por_dia USING btree (sistema_codigo, dia, resultado);
+CREATE UNIQUE INDEX entrada_por_dia_pkey ON control.entrada_por_dia USING btree (sistema_codigo, fecha_utc, resultado);
 CREATE TRIGGER sello BEFORE INSERT OR UPDATE ON control.entrada_por_dia FOR EACH ROW EXECUTE FUNCTION identidad.sellar_entrada();
 CREATE TRIGGER sin_borrar BEFORE DELETE ON control.entrada_por_dia FOR EACH ROW EXECUTE FUNCTION nucleo.rechazar_borrado();
 CREATE TRIGGER sin_vaciar BEFORE TRUNCATE ON control.entrada_por_dia FOR EACH STATEMENT EXECUTE FUNCTION nucleo.rechazar_borrado();

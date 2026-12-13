@@ -524,6 +524,7 @@ begin
   select m.cuenta_id into v_cuenta from control.membresia_de_cuenta m
    where m.negocio_id = new.tenant_id and m.membresia_id = new.membresia_id;
   if v_cuenta is not null then
+    perform identidad.trabar_gente_del_negocio(new.tenant_id, true);
     perform identidad.acortar_sesiones_de(v_cuenta);
   end if;
   return null;
@@ -540,6 +541,7 @@ CREATE OR REPLACE FUNCTION identidad.acortar_por_membresia()
  SET search_path TO ''
 AS $function$
 begin
+  perform identidad.trabar_gente_del_negocio(new.tenant_id, true);
   perform identidad.acortar_sesiones_de(new.cuenta_id);
   return null;
 end
@@ -597,7 +599,7 @@ end
 $function$
 ;
 
--- Acorta, si les toca, las sesiones abiertas de cada cuenta que trabaja o trabajó en el negocio, en orden de cuenta.
+-- Acorta, si les toca, las sesiones abiertas de cada cuenta que trabaja o trabajó en el negocio y tiene una sesión abierta de un sistema con tiempos, en orden de cuenta. Primero toma, sin compartir, el candado de la gente del negocio.
 -- dueño: coddvisor_puertas_identidad; la ejecutan: solo su dueño
 CREATE OR REPLACE FUNCTION identidad.acortar_sesiones_del_negocio(p_negocio uuid)
  RETURNS void
@@ -608,9 +610,20 @@ AS $function$
 declare
   v_cuenta uuid;
 begin
-  -- En orden, para que dos que acortan a la vez no se esperen en círculo.
+  -- Antes de leer la lista: quien se suma al negocio a la vez espera a que
+  -- esto se confirme, y entonces ve el cambio del negocio.
+  perform identidad.trabar_gente_del_negocio(p_negocio, false);
+  -- Solo quien tiene una sesión abierta de un sistema con tiempos: los demás
+  -- no tienen nada que acortar, y no se les toma el candado. En orden, para
+  -- que dos que acortan a la vez no se esperen en círculo.
   for v_cuenta in
-    select distinct m.cuenta_id from control.membresia_de_cuenta m where m.negocio_id = p_negocio order by m.cuenta_id
+    select distinct m.cuenta_id from control.membresia_de_cuenta m
+     where m.negocio_id = p_negocio
+       and exists (select 1 from control.sesion s
+                     join control.sistema_del_equipo q on q.codigo = s.sistema_codigo and q.requiere_acceso
+                    where s.cuenta_id = m.cuenta_id and s.estado = 'activo'
+                      and s.vence_en > pg_catalog.clock_timestamp())
+     order by m.cuenta_id
   loop
     perform identidad.acortar_sesiones_de(v_cuenta);
   end loop;
@@ -1101,9 +1114,9 @@ CREATE OR REPLACE FUNCTION identidad.contar_entrada(p_sistema text, p_resultado 
  SECURITY DEFINER
  SET search_path TO ''
 AS $function$
-    insert into control.entrada_por_dia (sistema_codigo, dia, resultado, veces)
+    insert into control.entrada_por_dia (sistema_codigo, fecha_utc, resultado, veces)
       values (p_sistema, (pg_catalog.now() at time zone 'UTC')::date, p_resultado, 1)
-      on conflict (sistema_codigo, dia, resultado) do update set veces = control.entrada_por_dia.veces + 1
+      on conflict (sistema_codigo, fecha_utc, resultado) do update set veces = control.entrada_por_dia.veces + 1
   $function$
 ;
 
@@ -2718,6 +2731,20 @@ AS $function$
                     where m.cuenta_id = p_cuenta and m.estado = 'activo'
                       and m.situacion_de_la_membresia = 'activa' and m.estado_de_la_membresia = 'activo'
                       and nucleo.negocio_con_el_sistema(m.negocio_id, p_sistema))
+  $function$
+;
+
+-- El candado de la gente de un negocio, que se toma antes que el de cada cuenta. Lo que acorta a todo el negocio lo toma sin compartir antes de leer su gente; quien se suma o cambia de rol lo toma compartido. Así ninguno de los dos calcula sin ver el cambio del otro (revisión de base de «Entrar con Google», hallazgo 5).
+-- dueño: migrador; la ejecutan: coddvisor_puertas_identidad
+CREATE OR REPLACE FUNCTION identidad.trabar_gente_del_negocio(p_negocio uuid, p_compartido boolean)
+ RETURNS void
+ LANGUAGE sql
+ SET search_path TO ''
+AS $function$
+    select case when p_compartido
+      then pg_catalog.pg_advisory_xact_lock_shared(pg_catalog.hashtextextended('identidad.tiempos|' || p_negocio::text, 0))
+      else pg_catalog.pg_advisory_xact_lock(pg_catalog.hashtextextended('identidad.tiempos|' || p_negocio::text, 0))
+    end
   $function$
 ;
 
