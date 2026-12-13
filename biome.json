@@ -100,7 +100,7 @@
                       "expo-*/**",
                       "@expo/**"
                     ],
-                    "message": "Lo propio del teléfono (react-native, expo) solo lo usan aplicaciones/movil y paquetes/ui-movil (FR-01; skill sistema-de-diseno)."
+                    "message": "Lo propio del teléfono (react-native, expo) solo lo usan aplicaciones/movil y paquetes/ui-movil (EX-08; skill sistema-de-diseno)."
                   }
                 ]
               }
@@ -118,22 +118,35 @@
               "level": "error",
               "options": {
                 "paths": {
-                  "react-native": {
-                    "importNames": [
-                      "Text",
-                      "TextInput",
-                      "Pressable",
-                      "Switch",
-                      "Modal",
-                      "Button",
-                      "TouchableOpacity",
-                      "TouchableHighlight",
-                      "TouchableWithoutFeedback",
-                      "TouchableNativeFeedback"
-                    ],
-                    "message": "Una pantalla de la app no arma sus controles con react-native: los toma del catálogo, paquetes/ui-movil (EX-08; skill sistema-de-diseno)."
-                  },
                   "@coddvisor/textos": "La app no importa la entrada de la web de @coddvisor/textos, que trae los textos de Talento: use @coddvisor/textos/movil («La app arranca», decisión 12)."
+                },
+                "patterns": [
+                  {
+                    "group": ["react-native"],
+                    "importNamePattern": "(Text|TextInput|Pressable|Switch|Modal|Button|Touchable[A-Za-z]*|default|\\*)",
+                    "message": "Una pantalla de la app no arma sus controles con react-native: los toma del catálogo, paquetes/ui-movil (EX-08; skill sistema-de-diseno). Tampoco de una vez («import * as») ni lo que da por defecto."
+                  },
+                  {
+                    "group": ["react-native/**"],
+                    "message": "La app no entra por dentro de react-native: los controles salen del catálogo, paquetes/ui-movil (EX-08)."
+                  }
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "includes": ["paquetes/ui-movil/**"],
+      "linter": {
+        "rules": {
+          "style": {
+            "noRestrictedImports": {
+              "level": "error",
+              "options": {
+                "paths": {
+                  "@coddvisor/textos": "Ni la app ni ui-movil importan la entrada de la web de @coddvisor/textos, que trae los textos de Talento: use @coddvisor/textos/movil («La app arranca», decisión 12)."
                 }
               }
             }

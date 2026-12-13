@@ -1,7 +1,7 @@
 // Lo propio del teléfono queda en su lugar («La app arranca», decisión 10): las
 // reglas de Biome de biome.json, probadas con casos de control en una copia
 // temporal, con la misma configuración de la raíz.
-// - Fuera de la app y de ui-movil, nadie importa react-native ni expo (FR-01).
+// - Fuera de la app y de ui-movil, nadie importa react-native ni expo (EX-08).
 // - Dentro de la app, ninguna pantalla importa los controles sueltos de
 //   react-native: los toma del catálogo (EX-08). La muestra tiene una excepción
 //   declarada, que quita «Tema y componentes de la app».
@@ -55,6 +55,26 @@ const FRENA: readonly Caso[] = [
   [
     "la app con la entrada de la web de textos",
     "aplicaciones/movil/app/textos.tsx",
+    'import { texto } from "@coddvisor/textos";\nexport const A = texto;',
+  ],
+  [
+    "una pantalla de la app con todo react-native de una vez",
+    "aplicaciones/movil/app/todo.tsx",
+    'import * as RN from "react-native";\nexport const A = RN.Text;',
+  ],
+  [
+    "una pantalla de la app con lo que react-native da por defecto",
+    "aplicaciones/movil/app/defecto.tsx",
+    'import RN from "react-native";\nexport const A = RN;',
+  ],
+  [
+    "una pantalla de la app con un control por su ruta honda",
+    "aplicaciones/movil/app/hondo.tsx",
+    'import T from "react-native/Libraries/Text/Text";\nexport const A = T;',
+  ],
+  [
+    "ui-movil con la entrada de la web de textos",
+    "paquetes/ui-movil/textos.tsx",
     'import { texto } from "@coddvisor/textos";\nexport const A = texto;',
   ],
 ];
@@ -131,8 +151,8 @@ afterAll(() => {
 
 const REGLA = "lint/style/noRestrictedImports";
 
-describe("FR-01 y EX-08: lo del teléfono queda en su lugar", () => {
-  it("FR-01: lo del teléfono queda en su lugar: Biome rechaza los casos de control de las tres reglas", () => {
+describe("EX-08: lo del teléfono queda en su lugar", () => {
+  it("EX-08: lo del teléfono queda en su lugar: Biome rechaza los casos de control de las tres reglas", () => {
     expect(salida).not.toMatch(/title=parse/);
     for (const [caso, ruta] of FRENA) {
       expect(avisos.get(ruta) ?? [], caso).toContain(REGLA);
