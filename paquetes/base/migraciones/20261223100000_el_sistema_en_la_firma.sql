@@ -1,5 +1,5 @@
 -- La firma del contexto cubre también el sistema firmado (RNF-SEG-01, CV148).
--- Solo agrega, salvo dos funciones que se reemplazan con la misma firma (más
+-- Solo agrega, salvo tres funciones que se reemplazan con la misma firma (más
 -- abajo, con su marca).
 --
 -- Lo halló la revisión adversaria de «Entrar con Google». Con la llave de un
@@ -11,13 +11,32 @@
 -- un SQL colado lo vaciaba y abría un negocio sin el sistema
 -- (pruebas/fuga-sistema-borrado.test.ts).
 --
--- Ahora la firma del contexto se calcula sobre el negocio, la cuenta, la marca
--- de la transacción y el sistema firmado, tal cual está. Quien lo vacía o lo
--- cambia después de que el portero abrió deja sin valor el contexto: ya no
--- queda abierta ni la persona, y ninguna puerta sigue (CV036). Falla cerrado.
--- El portero firma siempre el sistema antes que el contexto, así que nada
--- legítimo cambia. Cuesta una concatenación más por cada nucleo.contexto_firmado
--- (unos 5 a 10 µs por llamada en PGlite, una vez por consulta).
+-- Dos cambios:
+--   * La firma del contexto se calcula sobre el negocio, la cuenta, la marca
+--     de la transacción y el sistema firmado, tal cual está. Quien lo vacía o
+--     lo cambia después de que el portero abrió deja sin valor el contexto: ya
+--     no queda abierta ni la persona, y ninguna puerta sigue (CV036). Falla
+--     cerrado. Cuesta una concatenación más por cada nucleo.contexto_firmado
+--     (unos 5 a 10 µs por llamada en PGlite, una vez por consulta).
+--   * portero.abrir_equipo_de firma el sistema de su llave, como ya lo hacían
+--     portero.abrir_persona y portero.abrir_negocio. Revisaba la llave pero no
+--     firmaba su sistema: con la llave del sistema, la persona del equipo
+--     quedaba abierta sin sistema firmado, y CV148 no corría al abrir un
+--     negocio ni en empleo.negocios_del_equipo. Con la llave de Talento nada
+--     cambia, porque Talento no pide acceso. Lo halló la revisión de privacidad
+--     de esta migración.
+-- Así, las tres aperturas del portero firman el sistema antes que el contexto,
+-- y nada legítimo cambia por atarlo a la firma.
+--
+-- Al desplegar: un pedido que el portero abrió antes de que esta migración
+-- termine y que sigue después pierde su contexto una vez, porque la firma ya
+-- no cuadra. Falla cerrado (404 o CV036), no se pierde ni se filtra nada, y la
+-- migración anterior (20261223090000) ya corta esas conexiones.
+--
+-- Errores propios: ninguno nuevo.
+-- Corre en una sola transacción, la del aplicador: aquí no hay begin ni commit.
+set local lock_timeout = '1s';
+set local statement_timeout = '30s';
 
 -- reemplaza: nucleo.firmar_contexto(uuid, uuid) (20261222090000_acceso_al_sistema.sql). Misma firma; la firma cubre también el sistema firmado, para que vaciarlo o cambiarlo después deje sin valor el contexto en vez de apagar CV148.
 create or replace function nucleo.firmar_contexto(p_tenant uuid, p_cuenta uuid) returns void
@@ -75,3 +94,31 @@ begin
 end
 $$;
 comment on function nucleo.contexto_firmado() is 'El negocio y la cuenta de la transacción, si su firma cuadra con esta conexión, esta transacción y el sistema firmado. Si no, los dos vacíos: falla cerrado.';
+
+-- reemplaza: portero.abrir_equipo_de(text, uuid, uuid, text) (20261219090000_portero_del_equipo_con_sistema.sql). Misma firma y mismo resultado; además firma el sistema de la llave antes del contexto, para que con la llave de un sistema que pide acceso CV148 corra también para la persona del equipo. portero.sistema_de_la_llave frena con CV035, como portero.revisar_llave, si la llave no es una vigente.
+create or replace function portero.abrir_equipo_de(p_llave text, p_cuenta uuid, p_sesion uuid, p_sistema text) returns boolean
+  language plpgsql volatile
+  security definer
+  set search_path = pg_catalog, pg_temp
+  as $$
+begin
+  perform nucleo.firmar_sistema(portero.sistema_de_la_llave(p_llave));
+  perform nucleo.firmar_contexto(null, null);
+  perform nucleo.firmar_equipo(null);
+  perform nucleo.firmar_equipo_de(null, null);
+  if not exists (select 1 from control.cuenta c where c.id = p_cuenta and c.estado = 'activo' and c.situacion = 'activa')
+     or not identidad.es_del_equipo_en(p_cuenta, p_sistema)
+     or not exists (select 1 from control.segundo_paso_dado d
+                    join control.sesion s on s.id = d.sesion_id
+                    where d.cuenta_id = p_cuenta and d.sesion_id = p_sesion and d.estado = 'activo'
+                      and d.vence_en > pg_catalog.now()
+                      and s.cuenta_id = p_cuenta and s.estado = 'activo' and s.vence_en > pg_catalog.now()) then
+    return false;
+  end if;
+  perform nucleo.firmar_contexto(null, p_cuenta);
+  perform nucleo.firmar_equipo(p_cuenta);
+  perform nucleo.firmar_equipo_de(p_cuenta, p_sistema);
+  return true;
+end
+$$;
+comment on function portero.abrir_equipo_de(text, uuid, uuid, text) is 'Abre a la persona del equipo de Coddvisor en un sistema, sin abrir ningún negocio, si hoy tiene su acceso en ese sistema y dio su segundo paso en esta sesión y sigue vigente. Firma el sistema con la persona, y antes el sistema de la llave: con la de un sistema que pide acceso, ninguna puerta abre después un negocio que no lo tiene (CV148). Si no, no abre nada y devuelve falso. El sistema lo pone la aplicación, nunca la solicitud.';

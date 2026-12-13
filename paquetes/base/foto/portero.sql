@@ -18,7 +18,7 @@ end
 $function$
 ;
 
--- Abre a la persona del equipo de Coddvisor en un sistema, sin abrir ningún negocio, si hoy tiene su acceso en ese sistema y dio su segundo paso en esta sesión y sigue vigente. Firma el sistema con la persona. Si no, no abre nada y devuelve falso. El sistema lo pone la aplicación, nunca la solicitud.
+-- Abre a la persona del equipo de Coddvisor en un sistema, sin abrir ningún negocio, si hoy tiene su acceso en ese sistema y dio su segundo paso en esta sesión y sigue vigente. Firma el sistema con la persona, y antes el sistema de la llave: con la de un sistema que pide acceso, ninguna puerta abre después un negocio que no lo tiene (CV148). Si no, no abre nada y devuelve falso. El sistema lo pone la aplicación, nunca la solicitud.
 -- dueño: coddvisor_puertas_nucleo; la ejecutan: coddvisor_app
 CREATE OR REPLACE FUNCTION portero.abrir_equipo_de(p_llave text, p_cuenta uuid, p_sesion uuid, p_sistema text)
  RETURNS boolean
@@ -27,7 +27,7 @@ CREATE OR REPLACE FUNCTION portero.abrir_equipo_de(p_llave text, p_cuenta uuid, 
  SET search_path TO 'pg_catalog', 'pg_temp'
 AS $function$
 begin
-  perform portero.revisar_llave(p_llave);
+  perform nucleo.firmar_sistema(portero.sistema_de_la_llave(p_llave));
   perform nucleo.firmar_contexto(null, null);
   perform nucleo.firmar_equipo(null);
   perform nucleo.firmar_equipo_de(null, null);
