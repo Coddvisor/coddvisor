@@ -54,25 +54,33 @@ describe("RF-TAL-05: dos tramos del plan a la vez", () => {
     const suelta = new Promise<void>((r) => {
       soltar = r;
     });
+    let escribio: () => void = () => {};
+    const escrito = new Promise<void>((r) => {
+      escribio = r;
+    });
     const primero = uno.begin(async (t) => {
       await t.unsafe(GUARDAR, [negocio, "2027-01-01", "2027-02-01"]);
+      escribio();
       await suelta;
     });
-    // Espera a que el primero haya escrito antes de lanzar el segundo.
-    for (let i = 0; i < 400; i++) {
-      const [f] = await b.dueno<{ n: number }[]>`
-        select count(*)::int as n from pg_stat_activity where state = 'idle in transaction' and usename = 'postgres'`;
-      if ((f?.n ?? 0) >= 1) break;
-      await new Promise((r) => setTimeout(r, 25));
+    // El segundo sale cuando el primero ya escribió. Mirar si su transacción
+    // está abierta no alcanza: lo está desde antes de escribir, y en una
+    // máquina lenta las dos escrituras se cruzaban y la base cortaba una por
+    // bloqueo mutuo (40P01) en vez de rechazarla por el cruce (23P01).
+    await Promise.race([escrito, primero]);
+    let segundo: Promise<string | null>;
+    try {
+      segundo = dos
+        .begin((t) => t.unsafe(GUARDAR, [negocio, "2027-01-15", "2027-02-15"]))
+        .then(
+          () => null,
+          (e: { code?: string }) => e.code ?? "sin código",
+        );
+      await esperando(1);
+    } finally {
+      // Si algo falla, se suelta igual, para no esperar al cerrar.
+      soltar();
     }
-    const segundo = dos
-      .begin((t) => t.unsafe(GUARDAR, [negocio, "2027-01-15", "2027-02-15"]))
-      .then(
-        () => null,
-        (e: { code?: string }) => e.code ?? "sin código",
-      );
-    await esperando(1);
-    soltar();
     await primero;
 
     expect(await segundo).toBe("23P01");
