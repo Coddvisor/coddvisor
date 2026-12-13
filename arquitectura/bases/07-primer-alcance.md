@@ -107,16 +107,18 @@ ola 0.)
 **La ola 0, al 12-dic-2026.** Se estima por tareas, porque cada plan ya está
 partido en tareas de unos 30 minutos. Para cerrarla falta esto:
 
-| Qué falta | Tareas | De dónde sale |
+| Qué falta | Tareas | Cómo se contó |
 |---|---|---|
-| Lo planeado de la ola 0: «Entrar con Google» (32), «Dar acceso por invitación» (42), «Correo y contraseña» (37), «La web se publica sola» (15) y la entrega 2 de «Medios de cobro» (7) | 133 | Sus `tareas.md`, sin marcar |
-| Lo de la ola 0 en planes de otras olas: HAB-01, HAB-06 y la copia de cada noche, en R9 (20), y el asiento básico de «Gastos y compras» (7) | 27 | Sus tareas sin marcar que nombran un código de la ola 0 |
-| Lo que todavía no tiene tareas, a 28 por función, el promedio de los 11 planes que las tenían: el catálogo y su carga por hoja de cálculo (2 funciones), «La web arranca» (1), la clave de caja y los aparatos (1), el acceso de soporte (1), el RUC y su régimen (1), y media función para cada uno de estos: el stock, HAB-03 y las reglas del taller que no tienen prueba | 210 | Los requerimientos de la ola 0 sin plan |
-| **Total** | **370** | |
+| Lo planeado de la ola 0: «Entrar con Google» (32), «Dar acceso por invitación» (42), «Correo y contraseña» (37), «La web se publica sola» (15) y «Medios de cobro» (6: su T17 a su T22; su T16 la trae la T5 de «Dar acceso») | 132 | Sus tareas sin marcar en `main` |
+| Lo de la ola 0 en planes de otras olas: R9 (20), el asiento básico en «Gastos y compras» (4: T4, T5, T15 y T17) y la caja con que nace la sede en «Abrir y cerrar la caja» (2: T8 y T9) | 26 | En R9, sus tareas sin marcar que nombran un código de la ola 0 (HAB-01, HAB-06, la base real y la copia). En los otros dos, las que nombran RF-CON-01 y RF-NEG-03 |
+| Lo que todavía no tiene tareas: el catálogo y su carga por hoja de cálculo (2 funciones), «La web arranca» (1), la clave de caja y los aparatos (1), el acceso de soporte (1), el RUC y su régimen (1), y media función para cada uno de estos: el stock, HAB-03 y las reglas del taller que no tienen prueba | 218 | 7,5 funciones a 29 tareas, el promedio de las 9 funciones que tenían tareas antes de estas dos: «Acceso entre sistemas» (21), «Semana del negocio» (32), «Gastos y compras» (35), «La app arranca» (31), «Medios de cobro» (22), «Primeros pasos y avisos» (33), «Abrir y cerrar la caja» (40), «Entrar con Google» (32) y «La web se publica sola» (15), 261 en total |
+| **Total** | **376** | |
 
-Del 8 al 12-dic-2026, el equipo marcó 130 tareas hechas en `main`: 26 por día
-hábil, unas 6,5 por jornada. Con ese ritmo, 370 tareas son unas 57 jornadas, y
-los días se cuentan desde el lunes 14-dic, con los supuestos de arriba:
+Los supuestos son los del cálculo de la ola 1, que siguen abajo: 4 personas de lunes
+a sábado, libres solo el 25-dic y el 1-ene, y 4 jornadas por día hábil. El ritmo se
+midió: del 8 al 12-dic-2026, el equipo marcó 130 tareas hechas en `main`, 26 por día
+hábil, unas 6,5 por jornada. Con ese ritmo, 376 tareas son unas 58 jornadas, y los
+días se cuentan desde el lunes 14-dic:
 
 - si todo el equipo trabajara solo en la ola 0, son 15 días hábiles, y queda
   completa el jueves 31-dic-2026;
@@ -127,11 +129,11 @@ los días se cuentan desde el lunes 14-dic, con los supuestos de arriba:
 No cuenta lo que espera afuera y depende de un administrador: la base real y sus
 llaves (R9 y R10), contratar Resend para el sistema, la revisión legal del aviso
 de privacidad y las cuatro constancias. Tampoco el ensayo con el catálogo real
-de una tienda, que pide la prueba de salida. El ritmo es de cinco días y casi
-todo de Talento: se recalcula cuando la ola 0 tenga una semana de ritmo propio,
-o cuando las funciones sin tareas tengan las suyas. (Cambio del 12-dic-2026,
-aprobado por DR al planear «Dar acceso por invitación» y «Correo y contraseña»:
-antes, la ola 0 estaba sin estimar.)
+de una tienda, que pide la prueba de salida. El ritmo es de cinco días, y dos
+tercios de lo medido fue de Talento: se recalcula cuando la ola 0 tenga una semana
+de ritmo propio, o cuando las funciones sin tareas tengan las suyas. (Cambio del
+12-dic-2026, aprobado por DR al planear «Dar acceso por invitación» y «Correo y
+contraseña»: antes, la ola 0 estaba sin estimar.)
 
 Las tiendas de la tanda A, 1 o 2 acompañadas por el equipo, entran cuando la
 ola 1 está completa: si termina antes de lo estimado, entran antes. Después

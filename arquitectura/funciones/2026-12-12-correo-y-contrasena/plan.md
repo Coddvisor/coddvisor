@@ -62,9 +62,9 @@ Lo que se encontró en el código, y que el plan resuelve:
   sal que se revierte.
 - **El servidor corre en el motor de Supabase:** 256 MB y 2 segundos de CPU por pedido,
   «por confirmar» (`propuestas/donde-corre-el-sistema.md`).
-- **La bandeja de «Dar acceso» no guarda ni el destinatario ni el contenido:** los saca
-  de la invitación al enviar. Un código no tiene invitación, y la vuelta de los trabajos
-  tarda hasta 5 minutos (R9).
+- **La bandeja de «Dar acceso» nace con lo que pide un código:** su motivo (código o
+  aviso), la cuenta a quien va y una parte cifrada opcional. Pero la vuelta de los
+  trabajos tarda hasta 5 minutos (R9), y un código vale 10.
 - **El segundo paso de lo grave es la app de códigos** (`control.segundo_paso`, 02
   «Lo grave»).
 - **`account_not_linked` lleva hoy a «escríbanos a soporte».**
@@ -76,9 +76,9 @@ Lo que se encontró en el código, y que el plan resuelve:
 | **La contraseña.** `control.contrasena` (clase control): una fila vigente por cuenta, con la huella cifrada (`[sensible]`, estadísticas 0) y de dónde salió (invitación, recuperar, crear). La anterior queda reemplazada y vacía. La aplicación y Better Auth no la leen; solo las puertas | Migración nueva; `TABLAS_DE_CONTROL` en `paquetes/base/verificador.ts`; BD-16 | RF-NEG-02, RNF-SEG-03 |
 | **El navegador reconocido.** `control.navegador_reconocido` (control): la cuenta, el SHA-256 de la cookie del navegador (`[personal]`), `confirmado_hasta` y `conocido_hasta` | La misma migración | RF-NEG-02 |
 | **El código al correo.** `control.codigo_al_correo` (control): la cuenta, para qué es, el navegador, el HMAC del código, `vence_en`, los intentos, la `situacion` (pendiente, usado, reemplazado, agotado, cancelado) y el `op_id` de quien lo usó | La misma migración | RF-NEG-02, RNF-SEG-03 |
-| **Los topes.** `control.cupo_usado` (control): cuántos por ventana y por huella (HMAC de un correo, una IP o un navegador con su cuenta), y hasta cuándo espera. `identidad.tope_de_cupo` (catálogo): cuántos por ventana, cuánto se espera y desde qué fecha rige | Migración nueva; BD-16, BD-18 y BD-05 en `02-base-de-datos.md` | RF-NEG-02, RNF-CFG-01 |
-| **Los números como datos.** Filas nuevas en `identidad.regla` (largo, cifras, minutos, intentos, días, el cupo de correos del día y su reserva para códigos). `identidad.rol.pide_codigo_en_navegador_nuevo`, verdadero solo para el dueño. El «De fábrica» de RF-NEG-02, que cambia en esta solicitud | Migración; `arquitectura/requerimientos/RF-NEG.md` | RF-NEG-02, RNF-CFG-01 |
-| **La bandeja de «Dar acceso» suma lo que un código necesita:** la clase del correo (invitación, código o aviso), la cuenta a quien va y una parte cifrada (el código), que se vacía al enviarse o al vencer. El cupo del día guarda una reserva para códigos | Migración nueva sobre `control.envio_de_correo` | RF-NEG-02, RNF-CFG-01 |
+| **Los topes.** `control.cupo_usado` (control, entra a `TABLAS_DE_CONTROL` y a BD-16): cuántos por ventana y por huella (HMAC de un correo, una IP o un navegador con su cuenta), y hasta cuándo espera. `identidad.tope_de_cupo` (catálogo): cuántos por ventana, cuánto se espera y desde qué fecha rige | Migración nueva; BD-05, BD-14, BD-16 y BD-18 en `02-base-de-datos.md` | RF-NEG-02, RNF-CFG-01 |
+| **Los números como datos.** Las claves de la tabla «Las claves», en `identidad.regla` e `identidad.tope_de_cupo`. `identidad.rol.pide_codigo_en_navegador_nuevo`, verdadero solo para el dueño. El «De fábrica» de RF-NEG-02, que cambia en esta solicitud | Migración; `arquitectura/requerimientos/RF-NEG.md` | RF-NEG-02, RNF-CFG-01 |
+| **El cupo de correos del día.** La bandeja de «Dar acceso» cuenta lo enviado por día UTC, guarda una reserva para códigos y dice cuándo se pasa del aviso | Puertas de la bandeja, en la migración nueva | RF-NEG-02, RNF-CFG-01 |
 | **La sesión respeta el cambio de contraseña.** `control.sesion` suma `credencial_verificada_en`, y el disparador de «Entrar con Google» rechaza una sesión verificada antes de la contraseña vigente | La misma migración, con `-- reemplaza:` | RF-NEG-02 |
 | **Las puertas de la entrada** (tabla de abajo). Exigen la llave del portero del sistema y toman un candado por cuenta o por huella | La misma migración | RF-NEG-02, RF-NEG-01 |
 | **Crear el acceso con contraseña desde la invitación.** La puerta `identidad.crear_cuenta_desde_invitacion` y la ruta `POST /api/acceso/contrasena`: con el enlace vigente como prueba del buzón, nace la cuenta con el nombre que escribe, su contraseña y el navegador confirmado, y sigue a nacer su negocio | Migración; `modulos/identidad/servidor/`; `aplicaciones/web/` (`/acceso`) | RF-NEG-01, RF-NEG-02 |
@@ -90,12 +90,37 @@ Lo que se encontró en el código, y que el plan resuelve:
 | **Lo que dice la entrada.** `GET /api/entrada` suma el largo, las cifras, los minutos y la espera. `control.entrada_por_dia` suma resultados: entró con contraseña, pidió código, confirmó un navegador, pidió su contraseña, la cambió, quedó frenada, robada, sin revisar, correo no disponible | Rutas de «Entrar con Google»; migración | RNF-CFG-01, RF-NEG-02 |
 | **Lo vencido se limpia.** Un trabajo diario de identidad. `identidad.olvidar_cuenta` vacía lo nuevo | Migración; los trabajos de identidad | RF-NEG-02 |
 | **Componentes del catálogo**, cada uno con su historia y su prueba: `CampoDeContrasena`, `CampoDeCodigo`, `Separador` y la espera del `Boton` | `paquetes/ui-recetas/`, `paquetes/ui-web/` | EX-10, EX-18 |
-| **La web.** `/entrar` con sus pasos: entrar, código, recuperar o crear, contraseña nueva. En `/acceso`, crear el acceso con una contraseña. En la pestaña del equipo, el cupo de correos del día | `aplicaciones/web/src/entrada/`, `aplicaciones/web/`, `aplicaciones/talento/src/rutas/equipo/` | RF-NEG-01, RF-NEG-02, EX-04, EX-10, EX-12, EX-18 |
+| **La web.** `/entrar` con sus pasos: entrar, código, recuperar o crear, contraseña nueva. En `/acceso`, crear el acceso con una contraseña. En la pestaña del equipo, el cupo de correos del día | `aplicaciones/web/src/entrada/`, `aplicaciones/web/`, `aplicaciones/talento/src/rutas/equipo/` | RF-NEG-01, RF-NEG-02, RF-TAL-25, EX-04, EX-10, EX-12, EX-18 |
 | **Textos.** La pantalla, los errores y los correos. El aviso de privacidad suma lo de la contraseña y sube su versión | `paquetes/textos/catalogo/es-PE/` | RNF-USA-01, EX-04, RNF-PRI-03 |
-| **Documentos.** La página de identidad (tablas, puertas y la decisión 10), BD-05, BD-16 y BD-18 | `arquitectura/modulos/identidad.md`, `arquitectura/bases/02-base-de-datos.md` | RF-NEG-02, RNF-PRI-03 |
+| **Documentos.** La página de identidad (tablas, puertas y la decisión 10), BD-05, BD-14, BD-16 y BD-18 | `arquitectura/modulos/identidad.md`, `arquitectura/bases/02-base-de-datos.md` | RF-NEG-02, RNF-PRI-03 |
 
 Todo lo de la base, las rutas y el servidor es de `identidad`, y esta función no
-cambia la tabla de módulos de 05. Nada baja al teléfono.
+cambia la tabla de módulos de 05. Nada baja al teléfono. Las cuatro tablas nuevas
+llevan los sellos de BD-09 que pone la base. Cuando quien actúa todavía no tiene
+sesión (entrar, pedir un código, un correo sin cuenta), `creado_por` y
+`actualizado_por` quedan vacíos; esa excepción se escribe en 02 en la solicitud 1
+(T2 y T4), como la de `control.lectura_del_equipo`.
+
+### Las claves
+
+Son claves nuevas: ninguna reusa `identidad.intentos_del_segundo_paso` ni
+`identidad.minutos_de_bloqueo`, que son del segundo paso.
+
+| Clave | De fábrica | Dónde |
+|---|---|---|
+| `largo_minimo_de_la_contrasena` y `largo_maximo_de_la_contrasena` | 15 y 128 | `identidad.regla` |
+| `cifras_del_codigo_al_correo`, `minutos_del_codigo_al_correo` e `intentos_del_codigo_al_correo` | 6, 10 y 5 | `identidad.regla` |
+| `segundos_entre_codigos` | 60 | `identidad.regla` |
+| `dias_del_navegador_confirmado` y `dias_del_navegador_conocido` | 30 y 30 | `identidad.regla` |
+| `dias_de_los_codigos` | 30 | `identidad.regla` |
+| `correos_por_dia`, `correos_reservados_para_codigos` y `aviso_del_cupo_de_correos` (por ciento) | 100, 30 y 80 | `identidad.regla` |
+| `contrasena_por_correo` y `contrasena_por_navegador` | 5 en 15 minutos, y 100 en un día | `identidad.tope_de_cupo` |
+| `contrasena_por_direccion` | 30 en 5 minutos, y 200 en un día | `identidad.tope_de_cupo` |
+| `codigos_por_correo` y `codigos_por_direccion` | 5 por hora y 10 por día; 10 por hora y 30 por día | `identidad.tope_de_cupo` |
+
+Los días de los cupos de correo se cuentan por el día UTC, que es el del proveedor de
+correo. Los demás límites, como los 3 segundos que se espera a Pwned Passwords, son
+límites técnicos con nombre en `servidor/limites.ts`.
 
 ### Las rutas y las puertas
 
@@ -233,8 +258,8 @@ Auth.**
     Dura lo que el navegador deja, 400 días, y «Salir» no la borra.
   - **La base:** guarda su SHA-256 junto a cada cuenta que entró ahí. `confirmado_hasta`
     son 30 días desde el último código y no se alargan al entrar. `conocido_hasta` son 30
-    días desde la última entrada buena, también la de un vendedor sin código, y solo
-    sirven al freno de la decisión 8.
+    días desde la última entrada buena, también la de un vendedor sin código
+    (`identidad.dias_del_navegador_conocido`), y solo sirven al freno de la decisión 8.
   - **Dos dueñas en la misma computadora** tienen dos filas: el código de una no vale
     para la otra, y ninguna pisa la de la otra.
   - **Recuperar la contraseña** vacía las fechas de todos sus navegadores y confirma el
@@ -274,7 +299,9 @@ Auth.**
     acierta lo marca usado. Al quinto equivocado queda agotado, y ni el correcto lo abre.
   - **El correo** dice el código, para qué es, cuánto vale, el navegador y su sistema en
     palabras del catálogo, la hora en la zona del país de su negocio, y qué hacer si no
-    fue ella. No lleva enlace.
+    fue ella. No lleva enlace. Nombrar el navegador («Edge en Windows») cabe en la
+    excepción de `CLAUDE.md`: hace falta para que ella reconozca el equipo, sin opinar
+    de él. Los nombres viven en el catálogo. Lo decidió DR el 12-dic-2026.
   - **No es el segundo paso de lo grave:** invitar sigue pidiendo la app de códigos.
 - Se descartó: un enlace mágico, que abre la sesión en el celular donde se lee el
   correo y no en la computadora donde se pidió; y un código atado solo al correo, porque
@@ -295,8 +322,9 @@ tope de 100 al día).
     correo, también si el correo no tiene cuenta. A las 100 en un día, hasta el día
     siguiente, como pide NIST (no más de 100 fallos seguidos por cuenta). Desde un
     navegador que esa cuenta conoce no cuenta el freno del correo, sino uno propio del
-    navegador con la cuenta, con los mismos números. Además hay un freno por dirección de
-    internet, para quien prueba muchos correos.
+    navegador con la cuenta, con los mismos números: así quien prueba desde otra parte
+    no la deja afuera de su computadora. Además hay un freno por dirección de internet,
+    para quien prueba muchos correos (30 en 5 minutos, y 200 en un día).
   - **Códigos:** un minuto entre uno y otro, más topes por correo y por dirección de
     internet, sumando los dos para qué.
   - **Sin dobles pasadas:** todo se revisa en la misma transacción que anota, con un
@@ -372,9 +400,12 @@ correo probado.**
   Pero quien la ve ya la sabía.
 
 **12. Si el correo no sale, se dice igual para todos y se ofrece Google.**
-- Se decidió: antes de anotar nada, la entrada pregunta a la bandeja si un código puede
-  salir ahora: si Resend no viene fallando y si queda cupo para códigos. Si no, responde
-  503 para cualquier correo: «No pudimos enviar códigos en este momento. Entre con Google
+- Se decidió: cuando la respuesta tendría que mandar un código (pedir uno, o una
+  dueña en un navegador sin confirmar), la entrada pregunta antes a la bandeja si puede
+  salir ahora: si Resend no viene fallando y si queda cupo para códigos. Si no, en
+  pedir un código responde 503 para cualquier correo, tenga cuenta o no; al entrar,
+  solo cuando la contraseña acertó y falta el código, porque quien la ve ya la sabía.
+  El texto es «No pudimos enviar códigos en este momento. Entre con Google
   o inténtelo en unos minutos». Siguen entrando el navegador confirmado, el vendedor y
   Google. El aviso de cambio no tiene apuro: espera y se reintenta un día.
 - Se descartó: aceptar el pedido y dejarla esperando un código que no llegará; y
@@ -415,11 +446,18 @@ correo probado.**
     huellas, como dice BD-18.
   - El mismo trabajo vacía y deja `eliminado` los códigos de más de 30 días
     (`identidad.dias_de_los_codigos`).
+  - El mismo trabajo vacía y deja `eliminado` los navegadores cuyas dos fechas vencieron:
+    cada ventana privada suma una fila, y su huella es de una persona.
   - `identidad.olvidar_cuenta` vacía la contraseña, los navegadores y los códigos de la
     persona.
-  - BD-18 dice hoy que esas huellas «las borra una migración de olvido» y que la regla
-    cambia cuando las borre un trabajo: cambia en la solicitud del código, a la vista.
-    BD-05 deja borrar a esa sola puerta en esa sola tabla, con su prueba.
+  - Cambian a la vista, en la solicitud 1 (T24), con su revisión y su prueba:
+    - BD-18, que dice hoy que esas huellas «las borra una migración de olvido» y que la
+      regla cambia cuando las borre un trabajo;
+    - BD-05, que deja borrar a esa sola puerta en esa sola tabla;
+    - BD-14 y la revisión del verificador que dice que un rol de puertas solo lee,
+      agrega y cambia: suma una excepción cerrada a `identidad.limpiar_la_entrada` y
+      `control.cupo_usado`. Una prueba comprueba que ningún otro rol ni otra tabla
+      borra, y que solo se borra lo vencido.
 - Se descartó: dejarlas para siempre, porque un ataque con un millón de correos
   inventados deja un millón de filas sin finalidad; y una migración cada tanto, porque
   alguien tiene que acordarse.
@@ -437,9 +475,10 @@ correo probado.**
   misma transacción. El servidor responde y, justo después, intenta enviarlo (en el
   motor, con `EdgeRuntime.waitUntil`; en las pruebas, con su versión falsa). Si Resend
   falla, el envío queda en la bandeja y la vuelta de los trabajos lo reintenta mientras
-  el código vale; la llave de idempotencia impide que salga dos veces. La bandeja suma la
-  clase del correo, la cuenta a quien va (identidad saca el correo de `control.cuenta`) y
-  la parte cifrada, que se vacía al enviarse o al vencer el código.
+  el código vale; la llave de idempotencia impide que salga dos veces. La bandeja ya
+  trae, desde «Dar acceso», el motivo, la cuenta a quien va (identidad saca el correo de
+  `control.cuenta`) y la parte cifrada, que se vacía al enviarse o al vencer el código:
+  esta función no le suma columnas.
 - Se descartó: solo la bandeja, porque la vuelta de los trabajos tarda hasta 5 minutos y
   el código vale 10; y enviar antes de responder, porque lo que tarda Resend delataría
   que la cuenta existe.
@@ -448,12 +487,14 @@ correo probado.**
   del motor.
 
 **17. El cupo de correos del día se reserva para los códigos** (DR, 12-dic-2026).
-- Se decidió: el cupo del día de Resend (100 en el plan gratis) y la parte reservada
-  para códigos (30) son filas de `identidad.regla`. Las invitaciones ya tienen su propio
-  tope (20). Cuando lo enviado del día llega al cupo menos la reserva, las invitaciones y
-  los avisos esperan al día siguiente y los códigos siguen saliendo. La pestaña del
-  equipo dice cuántos correos salieron hoy cuando pasa del 80 %, y una invitación que no
-  cupo dice que sale mañana.
+- Se decidió: el cupo del día de Resend (`correos_por_dia`, 100 en el plan gratis), la
+  parte reservada para códigos (`correos_reservados_para_codigos`, 30) y el aviso
+  (`aviso_del_cupo_de_correos`, 80 %) son filas de `identidad.regla`, y el día se cuenta
+  en UTC, como el del proveedor. Las invitaciones ya tienen su propio tope (20). Cuando
+  lo enviado del día llega al cupo menos la reserva, las invitaciones y los avisos
+  esperan al día siguiente y los códigos siguen saliendo. La pestaña del equipo dice
+  cuántos correos salieron hoy cuando pasa del aviso, y una invitación que no cupo dice
+  que sale mañana.
 - Se descartó: todos por igual, porque una tanda de invitaciones dejaría a una dueña sin
   su código hasta las 7 de la noche, cuando empieza el día de Resend.
 - Se rompe si: los códigos solos llenan el día. Entonces se paga el plan de Resend que
@@ -467,8 +508,13 @@ correo probado.**
   puerta `identidad.crear_cuenta_desde_invitacion` crea la cuenta con ese nombre y el
   correo invitado (o le suma la contraseña a la cuenta que ya tiene ese correo, como la
   decisión 10), guarda la contraseña y confirma el navegador en la misma transacción.
-  Después sigue al paso del nombre de su negocio de «Dar acceso». El mismo enlace no
-  sirve para crear otra contraseña después: para eso está «¿Olvidó su contraseña?».
+  Después sigue al paso del nombre de su negocio de «Dar acceso». El enlace nunca
+  reemplaza una contraseña que ya existe: si la cuenta de ese correo ya tiene una (por
+  ejemplo, quien ya usa el sistema y recibe una segunda invitación), la pantalla le pide
+  entrar con ella o recuperarla con «¿Olvidó su contraseña?», que cierra las demás
+  sesiones y avisa. Por eso el mismo enlace no sirve dos veces, sin otra columna. La
+  puerta toma primero el candado de la invitación y después el de la cuenta, en el
+  mismo orden que nacer, cancelar y vencer en «Dar acceso».
 - Se descartó: usar lo que va antes de la @, que pone «rosa.mery92» en la lista de su
   gente; y pedir además un código, que repite lo que el enlace ya probó.
 - Se rompe si: alguien reenvía el correo de la invitación a otra persona. Esa persona
@@ -499,26 +545,32 @@ Playwright; M, el servidor en la imagen del motor, como en «La web se publica s
 | RF-NEG-02 | Con el correo apagado o el cupo de códigos lleno, la misma respuesta para cualquier correo, con Google a la mano. El navegador confirmado y el vendedor siguen entrando | S, W |
 | RF-NEG-02 | Correo con cuenta, sin ella y solo con Google: la misma respuesta al entrar, al pedir código y al confirmar. En 30 intentos de cada uno, las medianas no se separan más del margen | S |
 | RF-NEG-02 | Tras 5 contraseñas que no coinciden, un correo con cuenta y uno sin ella esperan lo mismo | B, S |
+| RF-NEG-02 | Una dirección de internet que prueba muchos correos espera tras 30 fallos en 5 minutos o 200 en un día. Pasados 10 códigos por hora desde una dirección, no se encola otro | B, S |
 | RF-NEG-02 | 15 letras con espacios valen y 14 no. La ñ y las tildes escritas de dos formas dan la misma. 129 no se acepta ni se corta. La frase de ejemplo, con mayúsculas o un punto, no vale, también si cambia en el catálogo; el correo tampoco | S |
 | RF-NEG-02 | La base guarda solo la huella cifrada con su versión, y copiada a otra cuenta no abre. La contraseña no es parámetro de ninguna consulta ni sale en ningún registro | B, S |
-| RF-NEG-02 | La sesión con contraseña nace como la de Google: del sistema, con su `vence_en`, sin renovarse, y negada a quien no tiene el sistema | S |
-| RF-NEG-02 | Dos confirmaciones del mismo código a la vez dan una sola sesión. Diez fallos a la vez cuentan diez y frenan desde el quinto. Dos pedidos de código a la vez mandan un correo. La contraseña vieja mientras se recupera no deja sesión viva. Dos creaciones desde la misma invitación dejan una cuenta | C |
+| RF-NEG-02 | La sesión con contraseña nace como la de Google: del sistema, con su `vence_en`, sin renovarse, y negada a quien no tiene el sistema ni una invitación vigente | S |
+| RF-NEG-02 | Dos confirmaciones del mismo código a la vez dan una sola sesión. Diez fallos a la vez cuentan diez y frenan desde el quinto. Dos pedidos de código a la vez mandan un correo. La contraseña vieja mientras se recupera no deja sesión viva. Dos creaciones desde la misma invitación dejan una cuenta. Crear desde la invitación mientras se cancela o vence: queda una sola situación | C |
 | RF-NEG-02 | Una huella en la imagen del motor cabe en su CPU, y cuatro a la vez en su memoria | M |
 | RNF-SEG-03 | Una contraseña de la lista de robadas se rechaza. Solo salen cinco letras de la huella SHA-1, con relleno | S |
 | RNF-SEG-03 | Un código vencido no abre la sesión | B, S |
 | RF-NEG-01 | Google no responde: la pantalla lo dice, ofrece la contraseña, y el correo escrito sigue ahí | W |
-| RF-NEG-01 | Crear el acceso con contraseña desde la invitación: nace la cuenta con el nombre que escribió, el navegador queda confirmado, no se pide código y sigue a nacer su negocio. Vencida, usada o cancelada no crea nada. Si el correo ya tiene cuenta, se le suma la contraseña y no nace otra | B, S, W |
+| RF-NEG-01 | Crear el acceso con contraseña desde la invitación: nace la cuenta con el nombre que escribió, el navegador queda confirmado, no se pide código y sigue a nacer su negocio. Vencida, usada o cancelada no crea nada. Si el correo ya tiene cuenta, se le suma la contraseña y no nace otra. Si esa cuenta ya tiene contraseña, el enlace no la reemplaza | B, S, W |
 | RF-NEG-01 | En Talento, las rutas de la contraseña responden 404 y la puerta no abre con su llave. Sus pruebas pasan sin tocarlas | B, S |
 | RF-NEG-01 | Quien tiene contraseña y toca Google con ese correo lee por dónde entrar | S, W |
-| RF-NEG-01 | Al pasar el 80 % del día, la pestaña del equipo lo dice, y una invitación que no cupo dice que sale mañana | W |
+| RF-TAL-25 | Al pasar el aviso del cupo del día, la pestaña de accesos lo dice, y una invitación que no cupo dice que sale mañana | W |
 | RNF-PRI-03 | La lista de quién recibe datos nombra a Pwned Passwords, con su país, y dice que no recibe datos de la persona. Dice también que Resend recibe los códigos y los avisos | `herramientas/destinatarios.test.ts` |
 | RNF-CFG-01 | Cambiar en la base el largo, los minutos, los intentos, los días, un tope o el cupo cambia lo que hace el servidor y lo que dice la pantalla. Un tope nuevo rige desde su fecha | B, S, W |
 | RNF-CFG-01 | La guardia de valores fijos no encuentra nada en lo nuevo | `pnpm verificar` |
-| RNF-USA-01 | Todo texto de la entrada y de los correos sale del catálogo, trata de usted y dice «contraseña», nunca «clave». Cinco personas sin contexto: cuatro crean su contraseña y entran solas | `palabras.test.ts`, W, y a mano |
+| RNF-USA-01 | Todo texto de la entrada y de los correos sale del catálogo, trata de usted y dice «contraseña», nunca «clave» | `palabras.test.ts`, W |
 | EX-04 | Cada error dice qué pasó y qué hacer: no coinciden, frenada (cuánto falta y recuperar), código que no vale, robada, revisor caído, correo caído, sin internet | W |
 | EX-10 | Un solo botón ámbar en cada paso | W |
 | EX-12 | Un error, «atrás», recargar y el viaje a Google no borran el correo. Un código equivocado no borra la contraseña nueva | W |
 | EX-18 | axe de noche y de día en cada paso, a 375 y 1280 píxeles. Todo con el teclado, objetivos de 48 píxeles, y el lector anuncia errores, lo que falta y la espera | W |
+
+Lo que pide la brújula, que cuatro de cinco personas sin contexto creen su contraseña y
+entren solas, se mide a mano y se anota en la guía (T37). No es parte de la definición
+de terminado: RNF-USA-02 la dejó diferida, así que no va en el nombre de ninguna
+prueba.
 
 ## Riesgos
 
@@ -539,7 +591,10 @@ Playwright; M, el servidor en la imagen del motor, como en «La web se publica s
   empieza el día de Resend: el día UTC, a las 7 de la noche en Lima. Siguen entrando los
   navegadores confirmados, los vendedores y Google. Lo achican el código pendiente que se
   reusa, el minuto de espera, los topes por correo y por dirección, que a un correo sin
-  cuenta no se envía nada, y la reserva para códigos.
+  cuenta no se envía nada, y la reserva para códigos. Aun así se puede gastar a
+  propósito: quien conozca los correos de unas dueñas y use 4 direcciones de internet
+  pide 4 × 30 = 120 códigos en un día, más que los 100 gratis. Si pasa, el conteo de
+  «quedó frenada» lo muestra, y se paga el plan de Resend que sigue con una fila.
 - **Pwned Passwords caído.** Ese día nadie crea ni recupera contraseña. Entrar no cambia.
 - **Sin internet.** La web no entra sin red y lo dice. Nada de lo escrito se pierde.
 - **Una persona sin ayuda.** Si caen a la vez Google y el correo, la dueña sin un
@@ -582,20 +637,25 @@ Playwright; M, el servidor en la imagen del motor, como en «La web se publica s
   `control.entrada_por_dia` suma resultados; `/entrar` lleva el formulario bajo la línea
   «o»; en el sistema, `account_not_linked` cambia de texto; y «Salir» no borra la cookie
   del navegador.
-- **«Dar acceso por invitación»:** su bandeja suma la clase, la cuenta y la parte
-  cifrada, y su cupo del día guarda una reserva para códigos: una invitación que no cabe
-  sale al día siguiente. `/acceso` suma «Crear mi acceso con una contraseña». La lista
-  de RNF-PRI-03 dice que Resend recibe también los códigos y los avisos.
+- **«Dar acceso por invitación»:** usa su bandeja con el motivo código o aviso, la
+  cuenta y la parte cifrada, que ya trae, y su cupo del día guarda una reserva para
+  códigos: una invitación que no cabe sale al día siguiente. `/acceso` suma «Crear mi
+  acceso con una contraseña». La pestaña de accesos dice el cupo del día (RF-TAL-25).
+  La lista de RNF-PRI-03 dice que Resend recibe también los códigos y los avisos.
 - **Talento:** una dueña que creó su acceso con contraseña no entra a Talento con su
   Google (`account_not_linked`) hasta que exista «sumar Google a una cuenta».
 - **`empleo`:** `identidad.olvidar_cuenta`, que empleo llama, vacía además lo nuevo.
   Empleo no cambia.
 - **«La web se publica sola»:** la función `gestion` recibe `GESTION_ENTRADA_SECRETO` y
   `CONTRASENAS_LLAVE`, y debe pasar la IP del Worker, porque los topes la usan.
+- **R9:** el servidor de trabajos suma el trabajo diario `limpiar_la_entrada`, y el
+  reintento de los códigos en `enviar_correos`. Quien una segundo trae `main`.
 - **Ajustes, cuando exista:** cambiar la contraseña y ver los navegadores usan
   `control.contrasena` y `control.navegador_reconocido`.
-- **Las bases:** BD-05 (borrar los cupos vencidos), BD-16 (las cuatro tablas de control)
-  y BD-18 (un trabajo borra las huellas), en la solicitud 1 del código.
+- **Las bases:** BD-05 (borrar los cupos vencidos), BD-09 (sellos vacíos sin sesión),
+  BD-14 (un rol de puertas que borra, cerrado a una función y una tabla), BD-16 (las
+  cuatro tablas de control) y BD-18 (un trabajo borra las huellas), en la solicitud 1
+  del código, cada una con su revisión y su prueba.
 
 ## Skills y revisores
 

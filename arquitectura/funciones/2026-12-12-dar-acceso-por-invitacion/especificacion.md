@@ -2,7 +2,7 @@
 
 Autor: DR
 Fecha: 2026-12-12
-Cumple: RF-NEG-01, RF-NEG-03, RF-NEG-04, RF-TRI-02, RNF-SEG-01, RNF-PRI-03, RNF-CFG-01, RNF-USA-01, EX-04, EX-10, EX-13
+Cumple: RF-NEG-01, RF-NEG-03, RF-NEG-04, RF-TRI-02, RF-PLA-03, RNF-SEG-01, RNF-PRI-03, RNF-CFG-01, RNF-USA-01, RF-TAL-02, RF-TAL-04, RF-TAL-25, EX-04, EX-10, EX-13
 Aprobó: DR, 2026-12-12
 
 ## Para qué
@@ -140,10 +140,15 @@ correo. Alguien del equipo habló con ella y decide darle acceso.
   datos.
 - **RNF-USA-01, EX-04, EX-10 y EX-13:** trato de usted, errores que dicen qué
   hacer, una acción por pantalla y preguntar lo mínimo.
-
-Usa, sin cambiarlo, RF-PLA-03: la dueña elige su plan al crear su acceso. Es la
-respuesta a lo que «Medios de cobro» dejó por confirmar antes de su tarea T17
-(`../2026-12-11-medios-de-cobro/plan.md`).
+- **RF-PLA-03,** sin cambiarlo: qué planes y situaciones se ofrecen al crear el
+  acceso, como datos, y que el negocio nazca con el que elige. La dueña elige su
+  plan al crear su acceso. Es la respuesta a lo que «Medios de cobro» dejó por
+  confirmar antes de su tarea T17 (`../2026-12-11-medios-de-cobro/plan.md`). La
+  pantalla «Su plan» sigue siendo de «Medios de cobro».
+- **RF-TAL-25:** la pestaña de accesos es una parte más del panel del equipo, que
+  vive en Talento. Su regla cambia en esta misma solicitud para nombrarla.
+- **RF-TAL-02 y RF-TAL-04,** sin cambiarlos: un negocio nacido sin RUC ni
+  dirección se ve en la cuenta de Talento, y no publica avisos hasta tenerlos.
 
 ## Fuera de alcance
 
@@ -214,3 +219,9 @@ espera.
   tiene uno. Sale de «nada fijo en el código». Lo escribió la sesión, 2026-12-12.
 - Si quien invitó deja el equipo, ¿valen sus invitaciones? Sí, y otra persona las
   puede cancelar. Lo escribió la sesión, 2026-12-12.
+- Al planear, la revisión de las reglas encontró que lo que se cumple quedaba
+  corto. La pestaña de accesos vive en Talento, y toda prueba de Talento nombra
+  un RF-TAL. Por eso suma RF-TAL-25, y RF-TAL-02 para ver el negocio sin RUC en
+  su cuenta. Aflojar el RUC y la dirección pide probar que un negocio sin ellos
+  no publica (RF-TAL-04). Y la oferta de planes y situaciones es parte de
+  RF-PLA-03. Lo que hace la función no cambia. DR, 2026-12-12.
