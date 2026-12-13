@@ -190,6 +190,7 @@ const TABLAS_DE_CONTROL: readonly string[] = [
   "control.aviso_publicado_de",
   "control.cancelacion_del_negocio",
   "control.cuenta",
+  "control.entrada_por_dia",
   "control.equipo_coddvisor",
   "control.intento_de_revisar_ruc",
   "control.lectura_del_equipo",
@@ -211,6 +212,7 @@ const TABLAS_DE_CONTROL: readonly string[] = [
   "control.segundo_paso_dado",
   "control.sesion",
   "control.sistema_del_equipo",
+  "control.sistema_del_negocio",
   "control.verificacion",
   "control.verificacion_negocio",
   "control.visita_por_hora",
@@ -541,7 +543,7 @@ export async function revisarCatalogo(consultar: Consultar): Promise<string[]> {
     "cambia el search_path en su cuerpo; lo fija solo su declaración",
   );
   // BD-05: la aplicación no crea nada en pg_temp. La migración
-  // 20261221130000_nada_antes_que_pg_catalog.sql le quita TEMPORARY a PUBLIC.
+  // 20261223090000_nada_antes_que_pg_catalog.sql le quita TEMPORARY a PUBLIC.
   // Cuenta todo rol que actúa como uno de Coddvisor (él mismo o quien lo
   // hereda, como el rol con que entra el servicio, que no se llama así) y todo
   // rol que alguno de ellos puede tomar con SET ROLE. Solo el dueño de la base,

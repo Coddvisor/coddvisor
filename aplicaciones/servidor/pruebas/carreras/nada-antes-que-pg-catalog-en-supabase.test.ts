@@ -11,7 +11,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { entornoDePrueba } from "../apoyo.ts";
 import { type BaseDeSupabase, baseDeSupabase, migrarComoPostgres } from "./supabase.ts";
 
-const NUEVA = "20261221130000_nada_antes_que_pg_catalog.sql";
+const NUEVA = "20261223090000_nada_antes_que_pg_catalog.sql";
 
 let b: BaseDeSupabase;
 let todas: Awaited<ReturnType<typeof listarMigraciones>>;

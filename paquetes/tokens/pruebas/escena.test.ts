@@ -9,7 +9,7 @@
 // El contraste del cielo no lo puede medir axe: la luz es un degradado, y axe no sabe qué color queda
 // detrás de cada letra. Aquí se mide en el peor caso, con las capas que se pintan de verdad.
 import { assert, describe, it } from "vitest";
-import { temas } from "../generado/nombres.ts";
+import { escalasDeRadio, productos, temas } from "../generado/nombres.ts";
 import { conAlfa, contraste, hex, ids, px, sobre, tokens, valor } from "./apoyo.ts";
 
 const ms = (t: Awaited<ReturnType<typeof tokens>>, id: string) => {
@@ -203,6 +203,16 @@ describe("EX-18: la noche de la entrada, en los dos modos", () => {
     assert.equal(letra.at(-1), "sans-serif");
     // La de la marca (Geist) no la cambia: el botón es la excepción, no la regla.
     assert.equal(valor<string[]>(t, "font.family.sans")[0], "Geist");
+  });
+
+  it("sin la letra de Google, el botón sale con la de la página de cada producto, que sí se carga", async () => {
+    // Antes, en Talento caía a Geist, que su web no carga, y salía la letra del sistema operativo.
+    for (const producto of productos) {
+      const t = await tokens(temas[0], escalasDeRadio[0], producto);
+      const letra = valor<string[]>(t, "font.family.google");
+      assert.deepEqual(letra.slice(0, 2), ["Google Sans", "Roboto"], producto);
+      assert.equal(letra[2], valor<string[]>(t, "font.family.sans")[0], producto);
+    }
   });
 
   it("el botón de Google lleva los colores de sus reglas de marca, de noche y de día (leídas el 12-dic-2026)", async () => {

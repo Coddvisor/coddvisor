@@ -164,7 +164,11 @@ costaron S/ 700 ganó S/ 300. Va en su propia tarjeta, con una sola cifra
 de registrar lo contado y nunca antes, para que no ayude a ajustar la cuenta a
 lo esperado (RF-CAJ-04). Si alguna prenda vendida hoy no tiene costo, la
 tarjeta lo dice, con cuántas son y cómo completarlo (RF-CAT-09), y la cifra se
-muestra como incompleta, nunca como la ganancia del día. Una ganancia que baja
+muestra como incompleta, nunca como la ganancia del día. Lo mismo con una
+venta por monto (RF-VEN-13), que no tiene costo: la tarjeta dice cuánto se
+vendió sin producto. (Cambio del 12-dic-2026, propuesto en
+`../funciones/2026-12-12-entro-y-salio/especificacion.md`: antes, toda venta
+tenía prendas.) Una ganancia que baja
 de cero se dice con palabras («Hoy perdió S/ 25.00»), en el color del texto y
 nunca en el de un error. La cifra es la del día en las sedes que ve esa
 persona: el dueño, todo el negocio; el encargado, su sede. Es la promesa de
@@ -194,6 +198,8 @@ vendedor y el cajero no. El dueño lo cambia en el panel de reglas
   como incompleta, nunca como la ganancia del día.
 - Dado que se completa ese costo, entonces la ganancia del día se recalcula y
   deja de ser incompleta.
+- Dado una venta de S/ 120 por monto hoy, entonces la tarjeta muestra la
+  ganancia como incompleta y dice que S/ 120 se vendieron sin producto.
 - Dado un día en que se vendió con descuentos por debajo del costo, entonces
   dice que hoy perdió, con la cifra, en el color del texto y no en el de un
   error.
@@ -214,7 +220,18 @@ Ola: 1
 y salió hoy: lo cobrado por cada medio (efectivo, billetera, tarjeta,
 transferencia), menos los gastos y las compras pagados con ese medio
 (RF-CAJ-08 y RF-CAJ-10), y lo que
-le deben las ventas fiadas de hoy (RF-VEN-07). Primero va el texto, una idea
+le deben las ventas fiadas de hoy (RF-VEN-07). La plata que puso el dueño
+suma, y la que sacó para la casa resta (RF-CAJ-12), cada una en su propia
+línea y nunca en lo cobrado. Lo que salió sin clasificar (RF-CAJ-13) resta en
+su medio, en su propia línea. Las demás entradas y salidas de la caja
+(RF-CAJ-03), como el sencillo para el vuelto o el depósito al banco, suman o
+restan en el efectivo, cada una en su línea («Depositó S/ 300.00 en el
+banco»). Si en un medio salió más de lo que entró, se
+dice con palabras («En efectivo salieron S/ 50.00 más de lo que entró hoy»),
+en el color del texto y nunca en el de un error. (Cambio del 12-dic-2026,
+propuesto en
+`../funciones/2026-12-12-entro-y-salio/especificacion.md`: antes, solo restaban los gastos y las compras,
+y no se decía cómo se muestra un medio en negativo.) Primero va el texto, una idea
 por línea («En efectivo le quedaron S/ 320.00»), y las cifras van en el color
 del texto. Es lo que reemplaza la cuenta del cuaderno al final del día, y
 funciona igual si el negocio usa caja o no. Con caja, no reemplaza el cierre:
@@ -235,9 +252,21 @@ el aparato.
   cuentan en su medio y el resumen dice que hoy quedaron S/ 120.00 por cobrar.
 - Dado un día sin gastos, entonces el resumen no muestra una línea de gastos en
   cero.
+- Dado S/ 400 cobrados hoy en efectivo, S/ 500 que puso la dueña y S/ 100 que
+  sacó para la casa, ambos en efectivo, entonces el resumen dice que en
+  efectivo le quedaron S/ 800.00, y lo cobrado sigue siendo S/ 400.00.
+- Dado S/ 60 en efectivo anotados como «No sé todavía», entonces el resumen
+  los resta del efectivo, en una línea que dice que faltan clasificar.
+- Dado S/ 600 cobrados hoy en efectivo y S/ 300 depositados al banco desde la
+  caja, entonces el resumen dice en su línea que depositó S/ 300.00, y en
+  efectivo le quedaron S/ 300.00.
+- Dado S/ 100 cobrados en efectivo y S/ 150 sacados para la casa en efectivo,
+  entonces dice que en efectivo salieron S/ 50.00 más de lo que entró hoy, sin
+  color de error.
 - Dado un ayudante, entonces el resumen es solo de lo que cobró y gastó él.
-- Dado ventas hechas sin conexión en este aparato que todavía no suben,
-  entonces el resumen las cuenta y dice que hay ventas por subir.
+- Dado ventas, gastos o plata del dueño anotados sin conexión en este aparato
+  que todavía no suben, entonces el resumen los cuenta y dice que hay
+  anotaciones por subir.
 
 ## RF-REP-08 Lo más vendido
 
@@ -274,16 +303,27 @@ pedirlas, por partes. El dueño cambia los dos números en el panel de reglas
 
 Ola: 1
 
-**La regla.** El mes muestra lo que le quedó: la ganancia de las prendas
+**La regla.** El mes muestra lo que ganó: la ganancia de las prendas
 vendidas en el mes (RF-REP-01) menos los gastos del mes (RF-CAJ-08). Las
 compras de mercadería no se restan: lo comprado se vuelve costo cuando se
-vende (RF-CAJ-10). La cifra va con su comparación frente al mes anterior en palabras («Le quedaron S/ 2,140.00, sube
-8 % frente a noviembre»). Debajo, en su propia tarjeta, cuánto se gastó por
+vende (RF-CAJ-10). La cifra va con su comparación frente al mes anterior en palabras («En diciembre ganó S/ 2,140.00, sube
+8 % frente a noviembre»). Dice «ganó» solo con el costo; sin costo, nunca. Debajo, en su propia tarjeta, cuánto se gastó por
 categoría. Si el negocio no lleva costo y ganancia, la tarjeta muestra lo
 vendido y lo gastado en el mes, y explica que para ver la ganancia necesita
 anotar el costo, con el camino para encenderlo (RF-REG-02). Si a alguna prenda
-vendida le falta el costo, la cifra sale incompleta, como en RF-REP-06. Lo
-malo se dice claro y sin color de error.
+vendida le falta el costo, o si hubo ventas por monto (RF-VEN-13), la cifra
+sale incompleta, como en RF-REP-06. Lo
+malo se dice claro y sin color de error. La plata que el dueño puso o sacó
+para la casa (RF-CAJ-12) no cuenta. Lo que salió sin clasificar (RF-CAJ-13) no
+se resta, y mientras quede algo sin clasificar la cifra sale incompleta, como
+en RF-REP-06: junto a ella dice cuánto falta clasificar, con el camino para
+hacerlo, y no muestra el porcentaje frente al mes anterior. Si el negocio no
+lleva costo y ganancia, la tarjeta muestra también lo comprado de mercadería
+en el mes, en su propia línea. (Cambio del 12-dic-2026, propuesto en
+`../funciones/2026-12-12-entro-y-salio/especificacion.md`: antes, no
+existían la plata del dueño ni lo que salió sin clasificar, y sin costo la
+tarjeta no mostraba lo comprado. También: antes, la cifra decía «le
+quedaron», igual que la plata del resumen del día, que es otra cifra.)
 
 **De fábrica.** Quién lo ve sigue «Ver costo y ganancia» (RF-NEG-05). El mes
 empieza el día 1.
@@ -291,13 +331,22 @@ empieza el día 1.
 **Casos que cubre su prueba:**
 
 - Dado S/ 3,000 de ganancia de prendas en el mes y S/ 860 de gastos, entonces
-  dice que en el mes le quedaron S/ 2,140.00.
-- Dado S/ 1,982 que le quedaron el mes anterior, entonces dice que sube 8 %
+  dice que en el mes ganó S/ 2,140.00.
+- Dado S/ 1,982 que ganó el mes anterior, entonces dice que sube 8 %
   frente a ese mes.
 - Dado un mes anterior sin ventas o con pérdida, entonces no muestra un
-  porcentaje: dice cuánto le quedó en cada mes.
+  porcentaje: dice cuánto ganó o perdió en cada mes.
 - Dado gastos de S/ 600 en alquiler y S/ 260 en pasajes, entonces la tarjeta de
   gastos los muestra por categoría.
+- Dado S/ 300 que la dueña sacó para la casa en el mes, entonces lo que ganó en
+  el mes no cambia.
+- Dado un negocio sin costo, entonces la tarjeta del mes nunca dice «ganó».
+- Dado S/ 90 sin clasificar en el mes, entonces la cifra sale incompleta, dice
+  junto a ella que faltan clasificar S/ 90.00 y no muestra el porcentaje frente
+  al mes anterior.
+- Dado un negocio sin costo que vendió S/ 4,000, gastó S/ 600 y compró S/ 2,500
+  de mercadería en el mes, entonces la tarjeta muestra las tres cifras, cada
+  una en su línea.
 - Dado gastos mayores que la ganancia, entonces dice cuánto perdió en el mes,
   con su cifra, en el color del texto.
 - Dado un negocio que no lleva costo y ganancia, entonces muestra lo vendido y

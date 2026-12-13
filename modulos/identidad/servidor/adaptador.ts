@@ -14,6 +14,10 @@
 //    persona nueva (dos pestañas, un doble clic) se ordenan con un candado por
 //    correo, y la segunda recibe la cuenta que creó la primera. Solo si su
 //    proveedor es el mismo (proveedor, id_en_proveedor): nunca se une por correo.
+// 6. Una sesión es de un solo sistema: cada aplicación crea las suyas con su
+//    sistema y solo ve y cambia esas. La cookie de Talento con el nombre de la
+//    del sistema, firmada con la misma llave, no encuentra ninguna sesión. Nadie
+//    cambia por aquí el sistema ni el último uso (plan de «Entrar con Google»).
 // Sale del ensayo de Better Auth 1.7.29 (identidad.md, «Entrar»).
 import { AsyncLocalStorage } from "node:async_hooks";
 import { createHash } from "node:crypto";
@@ -27,6 +31,8 @@ export const resumir = (token: string): string => createHash("sha256").update(to
 
 const MODELOS = new Set(["user", "session", "account", "verification"]);
 const SESION = "session";
+/** Lo que nadie cambia de una sesión por Better Auth (punto 6). */
+const SOLO_DE_LA_BASE = ["sistemaCodigo", "ultimoUsoEn"] as const;
 /** El prefijo de un token que el adaptador entregó ya resumido. */
 const RESUMIDO = "resumido:";
 
@@ -38,12 +44,17 @@ export function enUnPedido<T>(fn: () => T): T {
   return delPedido.run(new Map(), fn);
 }
 
-/** Agrega estado <> 'eliminado' a un where. */
-function vivo(model: string, where: Where[] | undefined): Where[] | undefined {
+/** Agrega estado <> 'eliminado' a un where y, en la sesión, que sea del sistema de la aplicación. */
+function vivo(model: string, where: Where[] | undefined, sistema: string): Where[] | undefined {
   if (!MODELOS.has(model)) return where;
+  const deSuSistema: Where[] =
+    model === SESION
+      ? [{ field: "sistemaCodigo", value: sistema, operator: "eq", connector: "AND" }]
+      : [];
   return [
     ...(where ?? []),
     { field: "estado", value: "eliminado", operator: "ne", connector: "AND" },
+    ...deSuSistema,
   ];
 }
 
@@ -81,23 +92,25 @@ export type Transaccion = <T>(cb: (trx: Adaptador, bloquear: Bloquear) => Promis
 /**
  * Envuelve el adaptador. Con transaccion, cada transacción sabe tomar un
  * candado (pg_advisory_xact_lock) y crear la cuenta se puede repetir (punto 5).
+ * El sistema es el de la aplicación: solo ve y crea sesiones de él (punto 6).
  */
 export function envolver(
   base: Adaptador,
-  transaccion?: Transaccion,
-  bloquear?: Bloquear,
+  transaccion: Transaccion | undefined,
+  bloquear: Bloquear | undefined,
+  sistema: string,
 ): Adaptador {
   const prep = (model: string, where?: Where[]) => {
     const { where: w, claros } = resumirWhere(model, where);
-    return { where: vivo(model, w), claros };
+    return { where: vivo(model, w, sistema), claros };
   };
   /** Las cuentas que esta transacción no creó: ya existían cuando quiso crearlas. */
   const yaExistian = new Set<string>();
   return {
     ...base,
     async transaction(cb: (trx: Adaptador) => Promise<unknown>) {
-      if (transaccion) return transaccion((trx, b) => cb(envolver(trx, undefined, b)));
-      return base.transaction((trx: Adaptador) => cb(envolver(trx)));
+      if (transaccion) return transaccion((trx, b) => cb(envolver(trx, undefined, b, sistema)));
+      return base.transaction((trx: Adaptador) => cb(envolver(trx, undefined, undefined, sistema)));
     },
     async create(args: { model: string; data: Record<string, unknown> }) {
       if (args.model === "user" && bloquear && typeof args.data.email === "string") {
@@ -105,7 +118,7 @@ export function envolver(
         await bloquear(`cuenta|${correo}`);
         const existente = await base.findOne({
           model: "user",
-          where: vivo("user", [{ field: "email", value: correo }]),
+          where: vivo("user", [{ field: "email", value: correo }], sistema),
         });
         if (existente) {
           yaExistian.add(String(existente.id));
@@ -120,10 +133,14 @@ export function envolver(
           // proveedor. Otro identificador con el mismo correo no se une.
           const existente = await base.findOne({
             model: "account",
-            where: vivo("account", [
-              { field: "providerId", value: args.data.providerId },
-              { field: "accountId", value: args.data.accountId, connector: "AND" },
-            ]),
+            where: vivo(
+              "account",
+              [
+                { field: "providerId", value: args.data.providerId },
+                { field: "accountId", value: args.data.accountId, connector: "AND" },
+              ],
+              sistema,
+            ),
           });
           if (existente && String(existente.userId) === cuenta) return existente;
           throw new Error("La cuenta con ese correo es de otro proveedor: no se une por correo");
@@ -131,10 +148,13 @@ export function envolver(
         return base.create({ ...args, data: sinTokens(args.data) });
       }
       if (args.model === SESION && typeof args.data.token === "string") {
-        const { ipAddress: _ip, ...datos } = args.data;
+        const { ipAddress: _ip, ...datos } = sinLoDeLaBase(args.data);
         const claro = args.data.token;
         delPedido.getStore()?.set(resumir(claro), claro);
-        const fila = await base.create({ ...args, data: { ...datos, token: resumir(claro) } });
+        const fila = await base.create({
+          ...args,
+          data: { ...datos, token: resumir(claro), sistemaCodigo: sistema },
+        });
         return fila ? { ...fila, token: claro } : fila;
       }
       return base.create(args);
@@ -187,14 +207,21 @@ export function envolver(
   };
 }
 
-/** Lo que nunca se guarda al cambiar una fila: los tokens del proveedor y la IP de la sesión. */
+/** Lo que nunca se guarda al cambiar una fila: los tokens del proveedor, y de la sesión la IP, el sistema y el último uso. */
 function limpiar(model: string, datos: Record<string, unknown>): Record<string, unknown> {
   if (model === "account") return sinTokens(datos);
   if (model === SESION) {
-    const { ipAddress: _ip, ...resto } = datos;
+    const { ipAddress: _ip, ...resto } = sinLoDeLaBase(datos);
     return resto;
   }
   return datos;
+}
+
+/** Quita de una sesión lo que solo cambia la base (punto 6). */
+function sinLoDeLaBase(datos: Record<string, unknown>): Record<string, unknown> {
+  const resto = { ...datos };
+  for (const campo of SOLO_DE_LA_BASE) delete resto[campo];
+  return resto;
 }
 
 /** Quita los tokens del proveedor: control.proveedor_cuenta no tiene dónde guardarlos. */

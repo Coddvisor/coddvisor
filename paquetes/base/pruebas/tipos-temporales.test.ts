@@ -298,7 +298,7 @@ describe("BD-05: quitarle TEMPORARY a PUBLIC no se lo quita a la plataforma", ()
     try {
       await crearMigrador(vacia);
       const todas = await listarMigraciones();
-      const mia = "20261221130000_nada_antes_que_pg_catalog.sql";
+      const mia = "20261223090000_nada_antes_que_pg_catalog.sql";
       await aplicarMigraciones(
         (sql) => vacia.exec(sql),
         todas.filter((m) => m.nombre < mia),

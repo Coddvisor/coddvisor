@@ -45,10 +45,7 @@ export interface Servidor {
 export async function servidorEnPGlite({
   entorno = entornoDePrueba(),
   ...extra
-}: Pick<
-  DependenciasDelServidor,
-  "consultas" | "gestion" | "ahora" | "frenoDeReportes" | "frenoDeVisitas"
-> & {
+}: Pick<DependenciasDelServidor, "consultas" | "ahora" | "frenoDeReportes" | "frenoDeVisitas"> & {
   entorno?: Entorno;
 } = {}): Promise<Servidor & { pg: PGlite }> {
   const pg = await baseMigrada();

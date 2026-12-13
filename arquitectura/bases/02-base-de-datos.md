@@ -995,7 +995,7 @@ no pueden saltarse la seguridad por fila. Además:
 - Ningún rol de la aplicación es dueño de una tabla ni crea objetos.
 - La aplicación no crea tablas temporales ni ningún otro objeto en su esquema
   temporal. En el monorepo nuevo, la migración
-  `20261221130000_nada_antes_que_pg_catalog.sql` le quita TEMPORARY a PUBLIC y
+  `20261223090000_nada_antes_que_pg_catalog.sql` le quita TEMPORARY a PUBLIC y
   se lo devuelve, por nombre, a los servicios de la plataforma que lo tenían.
   Al final corta las conexiones abiertas de la aplicación: lo que ya habían
   creado en su esquema temporal no se borra con el permiso, y el SQL que el
@@ -1174,7 +1174,7 @@ contexto para usarlo después. Lo halló la revisión adversaria de «Entrar con
 Google» (`paquetes/base/pruebas/tipos-temporales.test.ts`). Vale para toda
 función, no solo para las puertas: la que no es puerta corre dentro de una, con
 el contexto que ella firmó. La migración
-`20261221130000_nada_antes_que_pg_catalog.sql` cambió todas,
+`20261223090000_nada_antes_que_pg_catalog.sql` cambió todas,
 `nucleo.preparar_puerta` exige el valor (CV096) y el verificador de
 `paquetes/base` lo revisa en cada función. La segunda barrera es de BD-05: la
 aplicación no crea nada en su esquema temporal. (Cambio del 12-dic-2026.)
@@ -1401,6 +1401,23 @@ que se ofrecen por pedido, y un acceso por pedido que es de la misma persona,
 del sistema destino y del rol dado. Su porqué está en
 `../funciones/2026-12-10-acceso-entre-sistemas/plan.md`. Pendiente de la
 aprobación de un administrador.
+
+Con «Entrar con Google» (12-dic-2026) entra a la lista de control
+`control.sistema_del_negocio`: qué negocio tiene qué sistema, desde cuándo y
+quién se lo dio, sin períodos cruzados. El acceso al sistema es del negocio y no
+de la cuenta (RF-NEG-01), y lo da el equipo de Coddvisor: no es de ningún
+negocio. El portero la lee en cada pedido, porque la llave con que abre dice de
+qué sistema es. La aplicación no la lee ni la escribe: solo el portero y las
+puertas de identidad. Su porqué está en
+`../funciones/2026-12-12-entrar-con-google/plan.md`, decisión 1. Pendiente de la
+aprobación de un administrador. Con la misma función entra
+`control.entrada_por_dia`: cuántas entradas a cada sistema terminaron en cada
+resultado, por día. No es de un negocio ni de una persona: solo suma, y sus
+sellos de quién quedan siempre vacíos, como los de `control.visita_por_hora`.
+Excepción a BD-09: sus sellos de cuándo guardan solo el día, sin la hora, para
+que no digan cuándo entró alguien.
+La escribe `identidad.contar_entrada`, con el rol de Better Auth; la aplicación
+no la lee. Pendiente de la aprobación de un administrador.
 
 Con R3 de Talento (7-dic-2026) entran a la lista de control
 `control.postulacion_vista` (cada lectura de una postulación por un negocio,

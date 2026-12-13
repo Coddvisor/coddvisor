@@ -1,5 +1,5 @@
 // RNF-SEG-01, BD-05 y BD-14: lo que un SQL colado dejó en el esquema temporal
-// de una conexión antes de la migración 20261221130000 no le sobrevive.
+// de una conexión antes de la migración 20261223090000 no le sobrevive.
 //
 // La migración le quita TEMPORARY a PUBLIC y fija search_path = pg_catalog,
 // pg_temp en las funciones, pero no toca las conexiones que ya están abiertas.
@@ -42,7 +42,7 @@ import { entornoDePrueba, negocioEnPeru } from "../apoyo.ts";
 import { type Escenario, entrar, type Persona } from "../postulaciones-apoyo.ts";
 import { type BaseDeSupabase, baseDeSupabase, migrarComoPostgres } from "./supabase.ts";
 
-const NUEVA = "20261221130000_nada_antes_que_pg_catalog.sql";
+const NUEVA = "20261223090000_nada_antes_que_pg_catalog.sql";
 const SECRETO_DE_B = "Bodega secreta de B";
 
 /**

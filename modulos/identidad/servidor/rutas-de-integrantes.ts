@@ -64,6 +64,8 @@ export function falloDeIdentidad(e: unknown): Fallo | null {
     case "CV043":
     case "CV073":
     case "CV090":
+    // Con la llave del sistema, un negocio que no tiene el sistema: como lo ajeno.
+    case "CV148":
       return NO_ENCONTRADO;
     case "CV044":
       return { status: 403, clave: "identidad.errores.sin_permiso" };

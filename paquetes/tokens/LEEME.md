@@ -61,7 +61,9 @@ lo que sale de `fuente/`.
   de las páginas, los lados y los paneles tienen su nombre en `size.*`
   (`content-wide`, `aside`, `panel`, `dialog`, `masthead`...).
 - **La letra de un producto** (EX-17): `<html data-producto="talento">` cambia
-  solo `font.family.sans` y `font.family.mono`, a Space Grotesk y Space Mono.
+  solo las letras: `font.family.sans` y `font.family.mono`, a Space Grotesk y
+  Space Mono, y `font.family.google`, que sin la letra de Google cae a Space
+  Grotesk, la que la web de Talento carga, y no a Geist.
   Un radio, un peso o un color en esa variante lo frena `generar.ts`.
 
 ## Cómo se usa en la web
