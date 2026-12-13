@@ -3,8 +3,35 @@
 // Lo que 04 pide revisar solo (EX-10, EX-17, EX-18): un solo botón ámbar, lo que se toca de 48 de alto
 // y nada con sombra en reposo, salvo la que va hacia adentro. Una casilla o una opción se toca en toda su
 // fila, que mide 48. Lo oculto hasta el foco («Ir al contenido») mide 1 px y no cuenta.
+import { readFileSync } from "node:fs";
 import AxeBuilder from "@axe-core/playwright";
-import { expect, type Page } from "@playwright/test";
+import { expect, type Locator, type Page } from "@playwright/test";
+
+/** La «G» oficial de Google: el archivo del catálogo que solo usa BotonDeGoogle (EX-18). */
+const LOGO_DE_GOOGLE = readFileSync(
+  new URL("../../../paquetes/ui-web/src/recursos/google-g.svg", import.meta.url),
+  "utf8",
+);
+
+/** Un SVG como lo deja Vite al ponerlo dentro de la página: sin espacios de más y con comillas simples. */
+const comoLoSirve = (svg: string) =>
+  svg.trim().replaceAll(/>\s+</g, "><").replaceAll('"', "'").replaceAll(/\s+/g, " ");
+
+/**
+ * El botón para entrar con Google es el del catálogo (EX-18): lleva la «G» oficial tal cual, y no es
+ * ámbar, porque las reglas de marca de Google no dejan recolorearlo. Donde está, la acción principal
+ * es él (EX-10).
+ */
+export async function revisarBotonDeGoogle(boton: Locator, donde: string) {
+  const logo = boton.locator("img");
+  await expect(logo, donde).toHaveCount(1);
+  const svg = await logo.evaluate(async (img: HTMLImageElement) => {
+    await img.decode();
+    return (await fetch(img.currentSrc)).text();
+  });
+  expect(comoLoSirve(svg), `${donde}: la «G» oficial`).toBe(comoLoSirve(LOGO_DE_GOOGLE));
+  await expect(boton, donde).not.toHaveClass(/\bbg-primary\b/);
+}
 
 /** Los dos anchos de la web: el teléfono, donde corren las pruebas, y la computadora (EX-26). */
 const TAMANOS = [
