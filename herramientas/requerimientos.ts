@@ -717,6 +717,11 @@ export function comoVanLosFlujos(
       aviso: `Los flujos de la app están en pausa desde el ${pausa.desde}: ${pausa.motivo}. Salen saltados: los requerimientos que solo prueban ellos no cuentan. La pausa está en herramientas/flujos-en-pausa.json, en main.`,
     };
   }
+  if (resultados === undefined && enGitHub) {
+    throw new Error(
+      "En GitHub, con la app y sin pausa, los flujos tienen que llegar: falta RESULTADOS_DE_FLUJOS. El trabajo «App en Android» no dejó lo que decidió; revise su paso «decidir».",
+    );
+  }
   if (resultados === undefined) {
     return {
       esperados: [],

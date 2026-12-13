@@ -942,6 +942,10 @@ describe("RNF-PRO-08: los flujos de la app", () => {
     expect(() =>
       comoVanLosFlujos([app, web], { resultados: ".turbo/flujos", pausa: null, enGitHub: false }),
     ).toThrow(/RESULTADOS_DE_FLUJOS[\s\S]*GitHub/);
+    // En GitHub, con la app y sin pausa, los flujos tienen que llegar.
+    expect(() =>
+      comoVanLosFlujos([app, web], { resultados: undefined, pausa: null, enGitHub: true }),
+    ).toThrow(/tienen que llegar/);
     // Sin app, no hay nada que decir.
     expect(comoVanLosFlujos([web], { resultados: undefined, pausa, enGitHub: false })).toEqual({
       esperados: [],
