@@ -50,6 +50,11 @@ create table control.direccion_verificada (
   fuente text not null constraint direccion_verificada_fuente_valida check (fuente in ('equipo')),
   verificada_por uuid,
   verificada_en timestamptz not null,
+  creado_en timestamptz not null default pg_catalog.now(),
+  creado_por uuid,
+  actualizado_en timestamptz not null default pg_catalog.now(),
+  actualizado_por uuid,
+  version integer not null default 1,
   constraint direccion_verificada_pkey primary key (id),
   constraint direccion_verificada_local_fkey foreign key (negocio_id, establecimiento_id)
     references nucleo.establecimiento (tenant_id, id) on delete restrict,
@@ -65,6 +70,11 @@ comment on column control.direccion_verificada.verificada is 'Verdadero si el eq
 comment on column control.direccion_verificada.fuente is 'Quién la revisó: equipo (el equipo de Coddvisor). Otra fuente llega con su lista.';
 comment on column control.direccion_verificada.verificada_por is 'La cuenta del equipo que marcó. Vacía pasados los años de talento.anios_con_nombre_en_lo_anotado: la marca sigue, sin quién (R13, RF-TAL-25).';
 comment on column control.direccion_verificada.verificada_en is 'Cuándo se marcó (la hora del reloj): manda la más reciente.';
+comment on column control.direccion_verificada.creado_en is 'Cuándo se anexó la fila. Lo pone la base.';
+comment on column control.direccion_verificada.creado_por is 'Siempre vacío: quién marcó está en verificada_por, que se vacía pasados los años de la política. Lo pone la base.';
+comment on column control.direccion_verificada.actualizado_en is 'Cuándo cambió por última vez (cuando se vació quién la marcó). Lo pone la base.';
+comment on column control.direccion_verificada.actualizado_por is 'Siempre vacío: lo único que cambia es quién la marcó, y lo vacía el sistema. Lo pone la base.';
+comment on column control.direccion_verificada.version is 'Sube en cada cambio. La pone la base.';
 select nucleo.preparar_tabla('control.direccion_verificada', 'control');
 select nucleo.prohibir_borrado('control.direccion_verificada');
 alter table control.direccion_verificada alter column huella_de_la_direccion set statistics 0;
@@ -98,6 +108,10 @@ comment on function empleo.direccion_solo_vacia_quien() is 'La marca de la direc
 create trigger solo_vacia_quien before insert or update on control.direccion_verificada
   for each row execute function empleo.direccion_solo_vacia_quien();
 alter table control.direccion_verificada enable always trigger solo_vacia_quien;
+-- Los cinco sellos (BD-09), sin repetir quién, como lo anotado por el equipo.
+create trigger sello before insert or update on control.direccion_verificada
+  for each row execute function empleo.sellar_lo_anotado();
+alter table control.direccion_verificada enable always trigger sello;
 create index direccion_verificada_ultima
   on control.direccion_verificada (negocio_id, establecimiento_id, verificada_en desc);
 create index direccion_verificada_verificada_por on control.direccion_verificada (verificada_por);

@@ -171,6 +171,11 @@ create table control.direccion_verificada (
   fuente text not null,  -- Quién la revisó: equipo (el equipo de Coddvisor). Otra fuente llega con su lista.
   verificada_por uuid,  -- La cuenta del equipo que marcó. Vacía pasados los años de talento.anios_con_nombre_en_lo_anotado: la marca sigue, sin quién (R13, RF-TAL-25).
   verificada_en timestamp with time zone not null,  -- Cuándo se marcó (la hora del reloj): manda la más reciente.
+  creado_en timestamp with time zone not null default now(),  -- Cuándo se anexó la fila. Lo pone la base.
+  creado_por uuid,  -- Siempre vacío: quién marcó está en verificada_por, que se vacía pasados los años de la política. Lo pone la base.
+  actualizado_en timestamp with time zone not null default now(),  -- Cuándo cambió por última vez (cuando se vació quién la marcó). Lo pone la base.
+  actualizado_por uuid,  -- Siempre vacío: lo único que cambia es quién la marcó, y lo vacía el sistema. Lo pone la base.
+  version integer not null default 1,  -- Sube en cada cambio. La pone la base.
   estado text not null default 'activo'::text  -- activo: se muestra y cuenta en los reportes. inactivo: se muestra y no cuenta. eliminado: no se muestra. La fila nunca se borra.
 );
 -- regla direccion_verificada_estado_valido: CHECK ((estado = ANY (ARRAY['activo'::text, 'inactivo'::text, 'eliminado'::text])))
@@ -183,6 +188,7 @@ CREATE INDEX direccion_verificada_con_quien ON control.direccion_verificada USIN
 CREATE UNIQUE INDEX direccion_verificada_pkey ON control.direccion_verificada USING btree (id);
 CREATE INDEX direccion_verificada_ultima ON control.direccion_verificada USING btree (negocio_id, establecimiento_id, verificada_en DESC);
 CREATE INDEX direccion_verificada_verificada_por ON control.direccion_verificada USING btree (verificada_por);
+CREATE TRIGGER sello BEFORE INSERT OR UPDATE ON control.direccion_verificada FOR EACH ROW EXECUTE FUNCTION empleo.sellar_lo_anotado();
 CREATE TRIGGER sin_borrar BEFORE DELETE ON control.direccion_verificada FOR EACH ROW EXECUTE FUNCTION nucleo.rechazar_borrado();
 CREATE TRIGGER sin_vaciar BEFORE TRUNCATE ON control.direccion_verificada FOR EACH STATEMENT EXECUTE FUNCTION nucleo.rechazar_borrado();
 CREATE TRIGGER solo_vacia_quien BEFORE INSERT OR UPDATE ON control.direccion_verificada FOR EACH ROW EXECUTE FUNCTION empleo.direccion_solo_vacia_quien();
