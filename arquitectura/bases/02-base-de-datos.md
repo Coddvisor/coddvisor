@@ -992,7 +992,14 @@ no pueden saltarse la seguridad por fila. Además:
   etapa 3, #143 y #180; lo vuelve a ver la fundadora en esta solicitud.)
 - Los permisos se dan por tabla, nunca por columna.
 - Ningún rol de la aplicación es dueño de una tabla ni crea objetos.
-- La aplicación no crea tablas temporales.
+- La aplicación no crea tablas temporales ni ningún otro objeto en su esquema
+  temporal. En el monorepo nuevo, la migración
+  `20261221130000_nada_antes_que_pg_catalog.sql` le quita TEMPORARY a PUBLIC y
+  se lo devuelve, por nombre, a los servicios de la plataforma que lo tenían.
+  Quitarlo lo puede solo el dueño de la base; en Supabase es `postgres`, el
+  mismo que migra. Si quien migra no es el dueño, la migración frena (CV149)
+  en vez de dejar el permiso. El verificador falla si un rol de Coddvisor lo
+  vuelve a tener. (Cambio del 12-dic-2026; ver BD-14.)
 - Una función que corre con los permisos de su dueño es una puerta: quién puede
   ejecutarla figura, con nombre, en la lista de puertas.
 - El permiso de quien actúa se pregunta solo por `identidad.exigir_permiso`:
@@ -1133,15 +1140,31 @@ personales que pide la ley sale de una consulta.
 **BD-14. Toda función fija su `search_path`, tiene una sola firma y no corre con permisos de más.**
 Al cambiar la firma de una función, la anterior se elimina en la misma
 migración. Una función que corre con los permisos de su dueño pertenece a un
-rol que no puede saltarse la seguridad por fila, y fija
-`search_path = pg_catalog, pg_temp`: con el esquema temporal nombrado al final,
-ninguna tabla temporal se usa antes que la de verdad.
+rol que no puede saltarse la seguridad por fila. Toda función, corra o no con
+los permisos de su dueño, fija `search_path = pg_catalog, pg_temp`: con el
+esquema temporal nombrado al final, ningún tipo ni tabla temporal se usa antes
+que el de verdad. Se escribe así, sin comillas: `'pg_catalog, pg_temp'` entre
+comillas es un solo esquema con ese nombre, que no existe, y el temporal
+volvería a ir primero.
 
 En el monorepo nuevo (cambio del 9-dic-2026, R10 de Talento), nadie ejecuta
 una función sin un permiso con nombre: PUBLIC no. Una puerta es una función
-que corre con los permisos de su dueño (`security definer`). Deja el
-`search_path` vacío y nombra cada tabla y cada función con su esquema, con el
-mismo fin; así lo revisa el verificador de `paquetes/base` desde el principio.
+que corre con los permisos de su dueño (`security definer`). Nombra cada
+tabla, cada función y cada tipo que no sea de PostgreSQL con su esquema.
+
+Hasta el 12-dic-2026 el monorepo dejaba el `search_path` vacío, y no
+alcanzaba: con el vacío, PostgreSQL busca los tipos y las tablas primero en el
+esquema temporal. La aplicación podía crear ahí un dominio `pg_temp.uuid` cuyo
+CHECK corría dentro de toda función que nombrara `uuid` sin esquema, también en
+medio de una puerta que había firmado el contexto de otro negocio, y anotar ese
+contexto para usarlo después. Lo halló la revisión adversaria de «Entrar con
+Google» (`paquetes/base/pruebas/tipos-temporales.test.ts`). Vale para toda
+función, no solo para las puertas: la que no es puerta corre dentro de una, con
+el contexto que ella firmó. La migración
+`20261221130000_nada_antes_que_pg_catalog.sql` cambió todas,
+`nucleo.preparar_puerta` exige el valor (CV096) y el verificador de
+`paquetes/base` lo revisa en cada función. La segunda barrera es de BD-05: la
+aplicación no crea nada en su esquema temporal. (Cambio del 12-dic-2026.)
 
 El dueño de una puerta es el rol de puertas de su área:
 `coddvisor_puertas_nucleo` (el núcleo y el portero),

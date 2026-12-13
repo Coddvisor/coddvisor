@@ -15,8 +15,10 @@ Intente que el negocio A vea algo del negocio B por cada camino:
 
 1. **La base.** Sin negocio activo, con el negocio equivocado, con
    `set_config` olvidado, con una vista que no es `security_invoker`, con una
-   función `security definer` sin `search_path` fijo. Pruebe siempre con
-   `set local role` a un rol de la aplicación: el superusuario se salta todo.
+   función sin `search_path = pg_catalog, pg_temp`, con un tipo o una tabla
+   que la aplicación deja en `pg_temp` para meterse en una puerta que firmó
+   otro negocio (BD-14). Pruebe siempre con `set local role` a un rol de la
+   aplicación: el superusuario se salta todo.
 2. **El teléfono.** Un Sync Stream que filtra por un parámetro que manda el
    teléfono en vez del token, o que no filtra en una tabla nueva.
 3. **El token.** Que lleve más que `sub` y el negocio activo; que no cambie al
