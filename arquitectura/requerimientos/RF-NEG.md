@@ -197,7 +197,10 @@ decía quién ve la semana del negocio, RF-CST-07, que entra en la ola 3.)
 (Cambio del 12-dic-2026, a pedido de DN, y lo confirma el administrador que une
 la solicitud del plan de la caja: la tabla suma anotar lo que entra y lo que
 sale de la caja, cerrar la que abrió otra persona, ver las anteriores y ver
-las diferencias de caja.)
+las diferencias de caja.) (Cambio del 12-dic-2026, propuesto en
+`../funciones/2026-12-12-entro-y-salio/especificacion.md`: la tabla suma anotar
+la plata que pone o saca el dueño, RF-CAJ-12; antes, cualquiera que anotaba en
+la caja la anotaba.)
 
 | Acción | Dueño | Encargado | Vendedor o cajero | Contador |
 |---|---|---|---|---|
@@ -207,6 +210,7 @@ las diferencias de caja.)
 | Crear modelos, precios y carga inicial | Sí | Sí | Alta rápida en caja | No |
 | Abrir y cerrar caja | Sí | Sí | Sí | No |
 | Anotar lo que entra y lo que sale de la caja | Sí | Sí | Sí | No |
+| Anotar la plata que pone o saca el dueño, con caja o sin ella | Sí | Según la regla | No | No |
 | Cerrar la caja que abrió otra persona | Sí | De su sede | No | No |
 | Vender y cobrar | Sí | Sí | Sí | No |
 | Dar descuento | Sin tope | Sin tope en la ola 1; desde la ola 6, hasta su tope | Sin tope en la ola 1; desde la ola 6, hasta su tope | No |
@@ -230,7 +234,8 @@ las diferencias de caja.)
 | Revisar a quienes postulan en Talento | Sí | De su sede | No | No |
 
 **De fábrica.** El vendedor no ve el costo ni la ganancia de una prenda, la
-meta del mes ni lo que le deben los clientes. El dueño lo cambia en el panel de
+meta del mes ni lo que le deben los clientes. El encargado no anota la plata
+que pone o saca el dueño. El dueño lo cambia en el panel de
 reglas (RF-REG-01). Que el vendedor no vea la meta ni lo que le deben está
 propuesto: falta aprobarlo.
 
