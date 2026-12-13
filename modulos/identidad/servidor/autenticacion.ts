@@ -6,6 +6,7 @@
 import { getCurrentAdapter } from "@better-auth/core/context";
 import { betterAuth } from "better-auth";
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
+import { APIError } from "better-auth/api";
 import { sql } from "drizzle-orm";
 import { esquema } from "../base/esquema.ts";
 import { puedeDarseDeAlta } from "../dominio/alta.ts";
@@ -34,6 +35,31 @@ export interface EntradaDeLaAplicacion {
   readonly urlDeError: string;
   /** El nombre con que la app de códigos del equipo muestra esta aplicación. */
   readonly nombreParaLaAppDeCodigos: string;
+  /**
+   * El sistema de la aplicación, como lo nombra control.sistema_del_equipo:
+   * sus sesiones son de él y no ve las de otro (servidor/adaptador.ts, punto
+   * 6). Obligatorio: una aplicación que no lo dijera vería las sesiones de
+   * todas.
+   */
+  readonly sistema: string;
+  /**
+   * Verdadero si en la aplicación entra solo quien trabaja en un negocio que
+   * tiene su sistema (RF-NEG-01): ninguna cuenta nace aquí, y la sesión nace
+   * solo si identidad.entrada_al_sistema dice que entra. Si no, vuelve a la
+   * entrada con ?error=sin_acceso o ?error=sin_negocio. Si falta, falso.
+   */
+  readonly pideAcceso?: boolean;
+  /**
+   * Falso si Better Auth no alarga la sesión sola: la alarga el uso que anotan
+   * las puertas de identidad (RF-NEG-13). Si falta, verdadero.
+   */
+  readonly renuevaLaSesion?: boolean;
+  /** Cuántos días dura la cookie de la sesión. Si falta, los de Better Auth. */
+  readonly diasDeLaCookie?: number;
+  /** Verdadero si Google siempre pide elegir la cuenta. Si falta, falso. */
+  readonly eligeLaCuenta?: boolean;
+  /** Verdadero si cancelar en Google vuelve a la entrada sin error. Si falta, falso. */
+  readonly cancelarSinError?: boolean;
 }
 
 export interface OpcionesDeAutenticacion {
@@ -76,6 +102,25 @@ function revisarEntrada(a: EntradaDeLaAplicacion): void {
     );
   if (!a.origenesDeConfianza.includes(new URL(a.urlDeError).origin))
     throw new Error("identidad: la dirección de error tiene que ser de un origen de confianza");
+  if (!/^[a-z][a-z_]*$/.test(a.sistema))
+    throw new Error("identidad: el sistema de la aplicación es un código del catálogo de sistemas");
+  if (
+    a.diasDeLaCookie !== undefined &&
+    !(Number.isInteger(a.diasDeLaCookie) && a.diasDeLaCookie > 0)
+  )
+    throw new Error("identidad: los días de la cookie son un número entero mayor que cero");
+}
+
+/** Los errores de una vuelta de Google que no viene de una entrada empezada aquí. */
+const SIN_ENTRADA = new Set(["state_not_found", "state_mismatch", "please_restart_the_process"]);
+
+/** Lo que responde identidad.entrada_al_sistema. */
+type Entrada = "entra" | "sin_acceso" | "sin_negocio";
+
+/** Las filas de una consulta de Drizzle, sea cual sea el controlador. */
+function filasDe<T>(resultado: unknown): T[] {
+  if (Array.isArray(resultado)) return resultado as T[];
+  return ((resultado as { rows?: T[] } | null)?.rows ?? []) as T[];
 }
 
 export function crearAutenticacion(o: OpcionesDeAutenticacion) {
@@ -99,10 +144,23 @@ export function crearAutenticacion(o: OpcionesDeAutenticacion) {
           },
         );
       });
+  const sistema = o.aplicacion.sistema;
   const database =
     o.envolverAdaptador === false
       ? adaptadorDrizzle
-      : (opciones: Opciones) => envolver(adaptadorDrizzle(opciones), transaccion(opciones));
+      : (opciones: Opciones) =>
+          envolver(adaptadorDrizzle(opciones), transaccion(opciones), undefined, sistema);
+
+  /** Si la cuenta entra hoy al sistema de la aplicación (decisión 4). */
+  const entradaAlSistema = async (cuenta: string): Promise<Entrada> => {
+    const [fila] = filasDe<{ entrada: Entrada }>(
+      await o.db.execute(
+        sql`select identidad.entrada_al_sistema(${cuenta}::uuid, ${sistema}) as entrada`,
+      ),
+    );
+    return fila?.entrada ?? "sin_acceso";
+  };
+  const a = o.aplicacion;
 
   const auth = betterAuth({
     baseURL: o.aplicacion.origen,
@@ -152,6 +210,11 @@ export function crearAutenticacion(o: OpcionesDeAutenticacion) {
     },
     session: {
       modelName: "sesion",
+      ...(a.diasDeLaCookie ? { expiresIn: a.diasDeLaCookie * 24 * 60 * 60 } : {}),
+      // Sin renovar: la alarga el uso (RF-NEG-13). Nunca en la cookie: una sesión
+      // acortada o cerrada en la base deja de valer en el pedido siguiente.
+      disableSessionRefresh: a.renuevaLaSesion === false,
+      cookieCache: { enabled: false },
       fields: {
         userId: "cuentaId",
         token: "tokenResumido",
@@ -163,6 +226,8 @@ export function crearAutenticacion(o: OpcionesDeAutenticacion) {
       additionalFields: {
         ...estado,
         negocioActivo: { type: "string", required: false, input: false },
+        // Lo pone el adaptador con el sistema de la aplicación; nadie lo cambia.
+        sistemaCodigo: { type: "string", required: false, input: false },
       },
     },
     account: {
@@ -207,12 +272,16 @@ export function crearAutenticacion(o: OpcionesDeAutenticacion) {
         clientId: o.google.clienteId,
         clientSecret: o.google.clienteSecreto,
         includeGrantedScopes: false,
+        ...(a.eligeLaCuenta ? { prompt: "select_account" as const } : {}),
       },
     },
     databaseHooks: {
       user: {
         create: {
           before: async (cuenta, ctx) => {
+            // Donde se pide el acceso, ninguna cuenta nace al entrar: nace con
+            // la invitación (RF-NEG-01). No queda nada.
+            if (a.pideAcceso) throw new APIError("FORBIDDEN", { code: "sin_acceso" });
             // Lee dentro de la misma transacción en que nace la cuenta.
             const contexto = (ctx as { context?: { adapter?: unknown } } | null)?.context;
             const adaptador = await getCurrentAdapter(
@@ -237,12 +306,73 @@ export function crearAutenticacion(o: OpcionesDeAutenticacion) {
           },
         },
       },
+      session: {
+        create: {
+          // Sin el acceso, la sesión no nace y la entrada vuelve con su código.
+          // La base lo exige otra vez al insertarla (CV142).
+          before: async (sesion) => {
+            if (!a.pideAcceso) return { data: sesion };
+            const entrada = await entradaAlSistema(String(sesion.userId));
+            if (entrada !== "entra") throw new APIError("FORBIDDEN", { code: entrada });
+            return { data: sesion };
+          },
+        },
+      },
     },
   });
   // Cada pedido recuerda los tokens en claro que vio, para que listar y cerrar
   // sesiones reconozcan la sesión propia (servidor/adaptador.ts).
   const handler = auth.handler;
-  return Object.assign(auth, { handler: (pedido: Request) => enUnPedido(() => handler(pedido)) });
+  const cancelo = `${a.urlDeError}?error=access_denied`;
+  /**
+   * Cuántos entran (RF-NEG-01): donde se pide el acceso, cada vuelta de Google
+   * suma uno a su resultado en el día, sin decir de quién. Si contar falla, la
+   * entrada sigue igual.
+   */
+  const contar = async (pedido: Request, respuesta: Response): Promise<void> => {
+    if (!a.pideAcceso || !new URL(pedido.url).pathname.endsWith("/callback/google")) return;
+    const destino = respuesta.headers.get("location") ?? "";
+    const error = destino.startsWith(a.urlDeError)
+      ? new URL(destino).searchParams.get("error")
+      : null;
+    // Una vuelta sin una entrada que empezó aquí (sin state, o recargada) no es
+    // una entrada: no se cuenta.
+    if (error !== null && SIN_ENTRADA.has(error)) return;
+    const redirige = respuesta.status >= 300 && respuesta.status < 400 && destino !== "";
+    // Entró solo si nació su sesión: la cookie de la sesión vuelve con valor.
+    const nombre = a.cookie.nombre;
+    const nacio = respuesta.headers
+      .getSetCookie()
+      .some((c) => c.startsWith(`${nombre}=`) && !c.startsWith(`${nombre}=;`));
+    const resultado = !redirige
+      ? "google_fallo"
+      : error === null
+        ? nacio
+          ? "entro"
+          : "google_fallo"
+        : error === "sin_acceso" || error === "sin_negocio"
+          ? error
+          : error === "access_denied"
+            ? "cancelo"
+            : "google_fallo";
+    try {
+      await o.db.execute(sql`select identidad.contar_entrada(${sistema}, ${resultado})`);
+    } catch (e) {
+      registroSinDatos("warn", "", e);
+    }
+  };
+  const manejar = async (pedido: Request): Promise<Response> => {
+    const respuesta = await enUnPedido(() => handler(pedido));
+    await contar(pedido, respuesta);
+    // Cancelar en Google no es un error: vuelve a la entrada sin mensaje.
+    if (a.cancelarSinError && respuesta.headers.get("location") === cancelo) {
+      const otra = new Response(null, respuesta);
+      otra.headers.set("location", a.urlDeError);
+      return otra;
+    }
+    return respuesta;
+  };
+  return Object.assign(auth, { handler: manejar });
 }
 
 export type Autenticacion = ReturnType<typeof crearAutenticacion>;

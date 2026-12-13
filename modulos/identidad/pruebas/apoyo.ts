@@ -11,6 +11,7 @@ import {
   crearAutenticacion,
   type EntradaDeLaAplicacion,
 } from "../servidor/autenticacion.ts";
+import type { BaseDeLaApp, Transaccion } from "../servidor/portero.ts";
 import { CLIENTE, type GoogleFalso, type Perfil } from "./google-falso.ts";
 
 export const ORIGEN = "https://talento.coddvisor.test";
@@ -23,8 +24,27 @@ export const TALENTO: EntradaDeLaAplicacion = {
   cookie: { nombre: NOMBRE_DE_LA_COOKIE, prefijo: "coddvisor-talento" },
   urlDeError: `${ORIGEN}/entrar`,
   nombreParaLaAppDeCodigos: "Aplicación de prueba",
+  sistema: "talento",
 };
 export const LLAVE_DEL_PORTERO = `llave-de-prueba-${crypto.randomUUID()}`;
+
+export const ORIGEN_DEL_SISTEMA = "https://app.coddvisor.test";
+export const COOKIE_DEL_SISTEMA = "__Host-coddvisor-gestion";
+
+/** El sistema monta la misma identidad con su origen, su cookie y su sistema. */
+export const SISTEMA: EntradaDeLaAplicacion = {
+  origen: ORIGEN_DEL_SISTEMA,
+  origenesDeConfianza: [ORIGEN_DEL_SISTEMA],
+  cookie: { nombre: COOKIE_DEL_SISTEMA, prefijo: "coddvisor-gestion" },
+  urlDeError: `${ORIGEN_DEL_SISTEMA}/entrar`,
+  nombreParaLaAppDeCodigos: "Sistema de prueba",
+  sistema: "sistema",
+  pideAcceso: true,
+  renuevaLaSesion: false,
+  diasDeLaCookie: 31,
+  eligeLaCuenta: true,
+  cancelarSinError: true,
+};
 
 /** Una base migrada, con la llave del portero puesta y Better Auth con su rol. */
 export async function baseDeEntrada(): Promise<PGlite> {
@@ -36,10 +56,14 @@ export async function baseDeEntrada(): Promise<PGlite> {
   return pg;
 }
 
-export function autenticacionDePrueba(pg: PGlite, envolverAdaptador = true): Autenticacion {
+export function autenticacionDePrueba(
+  pg: PGlite,
+  envolverAdaptador = true,
+  aplicacion: EntradaDeLaAplicacion = TALENTO,
+): Autenticacion {
   return crearAutenticacion({
     db: drizzle({ client: pg, schema: esquema }),
-    aplicacion: TALENTO,
+    aplicacion,
     secreto: "secreto-de-prueba-que-no-es-de-nadie-0123456789",
     google: { clienteId: CLIENTE, clienteSecreto: "secreto-del-cliente-de-prueba" },
     envolverAdaptador,
@@ -56,11 +80,16 @@ export interface Entrada {
 }
 
 /** La cookie de inicio (el state firmado) que deja pedir la entrada. */
-export async function pedirEntrada(auth: Autenticacion, callbackURL = "/") {
+export async function pedirEntrada(
+  auth: Autenticacion,
+  callbackURL = "/",
+  entrada: EntradaDeLaAplicacion = TALENTO,
+) {
+  const origen = entrada.origen;
   const inicio = await auth.handler(
-    new Request(`${ORIGEN}/api/auth/sign-in/social`, {
+    new Request(`${origen}/api/auth/sign-in/social`, {
       method: "POST",
-      headers: { "content-type": "application/json", origin: ORIGEN },
+      headers: { "content-type": "application/json", origin: origen },
       body: JSON.stringify({ provider: "google", callbackURL, disableRedirect: true }),
     }),
   );
@@ -72,8 +101,9 @@ export async function entrar(
   auth: Autenticacion,
   google: GoogleFalso,
   perfil: Perfil,
+  entrada: EntradaDeLaAplicacion = TALENTO,
 ): Promise<Entrada> {
-  const inicio = await pedirEntrada(auth);
+  const inicio = await pedirEntrada(auth, "/", entrada);
   if (inicio.status !== 200)
     throw new Error(`sign-in/social: ${inicio.status} ${await inicio.text()}`);
   const { url } = (await inicio.json()) as { url: string };
@@ -85,14 +115,13 @@ export async function entrar(
   const codigo = google.codigoPara(perfil);
   const respuesta = await auth.handler(
     new Request(
-      `${ORIGEN}/api/auth/callback/google?code=${encodeURIComponent(codigo)}&state=${encodeURIComponent(urlDeGoogle.searchParams.get("state") ?? "")}`,
+      `${entrada.origen}/api/auth/callback/google?code=${encodeURIComponent(codigo)}&state=${encodeURIComponent(urlDeGoogle.searchParams.get("state") ?? "")}`,
       { headers: { cookie: cookiesDeInicio } },
     ),
   );
   const cookies = respuesta.headers.getSetCookie();
-  const sesion = cookies.find(
-    (c) => c.startsWith(`${NOMBRE_DE_LA_COOKIE}=`) && !c.startsWith(`${NOMBRE_DE_LA_COOKIE}=;`),
-  );
+  const nombre = entrada.cookie.nombre;
+  const sesion = cookies.find((c) => c.startsWith(`${nombre}=`) && !c.startsWith(`${nombre}=;`));
   return {
     urlDeGoogle,
     respuesta,
@@ -134,12 +163,117 @@ export const perfil = (p: Partial<Perfil> = {}): Perfil => ({
   ...p,
 });
 
-export async function sesionActual(auth: Autenticacion, cookie: string) {
+export async function sesionActual(
+  auth: Autenticacion,
+  cookie: string,
+  entrada: EntradaDeLaAplicacion = TALENTO,
+) {
   const r = await auth.handler(
-    new Request(`${ORIGEN}/api/auth/get-session`, { headers: { cookie } }),
+    new Request(`${entrada.origen}/api/auth/get-session`, { headers: { cookie } }),
   );
   return (await r.json()) as {
     user: { id: string; email: string };
     session: { token: string };
   } | null;
+}
+
+/**
+ * Un negocio de ensayo con la cuenta como dueña principal y, si se pide, con el
+ * sistema desde hace un minuto. Lo escribe la prueba como dueña de la base:
+ * todavía nadie de la aplicación da el sistema. Devuelve el negocio.
+ */
+export async function negocioDePrueba(
+  pg: PGlite,
+  cuenta: string,
+  { conElSistema = true, rol = "dueno", nombre = "Tienda de prueba" } = {},
+): Promise<string> {
+  const negocio = crypto.randomUUID();
+  const membresia = crypto.randomUUID();
+  await comoAdmin(pg, async () => {
+    await pg.exec("begin");
+    try {
+      await pg.query("insert into nucleo.tenant (id, nombre) values ($1, $2)", [negocio, nombre]);
+      const duena = rol === "dueno" ? cuenta : await cuentaSuelta(pg);
+      await pg.query(
+        "insert into identidad.membresia (tenant_id, id, cuenta_id, principal, situacion) values ($1, $2, $3, true, 'activa')",
+        [negocio, membresia, duena],
+      );
+      await pg.query(
+        "insert into identidad.asignacion (tenant_id, id, membresia_id, rol_codigo) values ($1, gen_random_uuid(), $2, 'dueno')",
+        [negocio, membresia],
+      );
+      if (duena !== cuenta) {
+        const otra = crypto.randomUUID();
+        await pg.query(
+          "insert into identidad.membresia (tenant_id, id, cuenta_id, principal, situacion) values ($1, $2, $3, false, 'activa')",
+          [negocio, otra, cuenta],
+        );
+        await pg.query(
+          "insert into identidad.asignacion (tenant_id, id, membresia_id, rol_codigo) values ($1, gen_random_uuid(), $2, $3)",
+          [negocio, otra, rol],
+        );
+      }
+      if (conElSistema)
+        await pg.query(
+          "insert into control.sistema_del_negocio (id, negocio_id, sistema_codigo, vigente_desde) values (gen_random_uuid(), $1, 'sistema', now() - interval '1 minute')",
+          [negocio],
+        );
+      await pg.exec("commit");
+    } catch (e) {
+      await pg.exec("rollback");
+      throw e;
+    }
+  });
+  return negocio;
+}
+
+/** Una cuenta que nunca entró, con su alta permitida, como la deja Better Auth. Corre como dueña de la base. */
+async function cuentaSuelta(pg: PGlite): Promise<string> {
+  const id = crypto.randomUUID();
+  const correo = `persona-${id}@example.com`;
+  await pg.query(
+    "insert into control.alta_permitida (id, correo, vigente_desde) values (nucleo.uuid_nuevo(), $1, now() - interval '1 minute')",
+    [correo],
+  );
+  await pg.query(
+    "insert into control.cuenta (id, nombre, correo, correo_verificado) values ($1, 'Persona de Prueba', $2, true)",
+    [id, correo],
+  );
+  return id;
+}
+
+/** El id de la cuenta de un correo. */
+export async function cuentaDe(pg: PGlite, correo: string): Promise<string> {
+  const r = await comoAdmin(pg, () =>
+    pg.query<{ id: string }>("select id from control.cuenta where correo = $1", [correo]),
+  );
+  return r.rows[0]?.id as string;
+}
+
+/** La llave del portero del servidor del sistema: distinta de la de Talento. */
+export const LLAVE_DEL_SISTEMA = `llave-del-sistema-${crypto.randomUUID()}`;
+
+/** Anota la llave del servidor del sistema, como quien despliega. */
+export async function ponerLlaveDelSistema(pg: PGlite): Promise<void> {
+  await comoAdmin(pg, () =>
+    pg.query("select portero.poner_llave_de($1, 'sistema')", [
+      createHash("sha256").update(LLAVE_DEL_SISTEMA).digest("hex"),
+    ]),
+  );
+}
+
+/** La base de la aplicación sobre PGlite: cada transacción con el rol de la aplicación. */
+export function baseDeLaApp(pg: PGlite): BaseDeLaApp {
+  return {
+    enTransaccion<T>(fn: (tx: Transaccion) => Promise<T>) {
+      return pg.transaction(async (tx) => {
+        await tx.exec("set local role coddvisor_app");
+        return fn({
+          async consultar<F>(sql: string, params: readonly unknown[] = []) {
+            return (await tx.query<F>(sql, [...params])).rows;
+          },
+        });
+      });
+    },
+  };
 }
