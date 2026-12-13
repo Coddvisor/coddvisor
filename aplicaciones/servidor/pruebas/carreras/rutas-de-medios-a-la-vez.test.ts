@@ -1,29 +1,32 @@
 // RF-CAJ-01 y RF-REG-03: las rutas de los medios y de los módulos con dos
-// pedidos a la vez, por el servidor y con el conector de verdad, sobre la imagen
-// de Supabase. El orden forzado de los candados está en
+// pedidos a la vez, por el servidor del sistema y con el conector de verdad,
+// sobre la imagen de Supabase. El orden forzado de los candados está en
 // medios-y-modulos-a-la-vez.test.ts; aquí se mira lo que recibe cada persona.
+// Desde «Entrar con Google» (T13), el negocio se abre en Talento, recibe el
+// sistema y se elige en el sistema (sistema-apoyo.ts).
 import type { Modulos } from "@coddvisor/identidad/contratos";
 import { type GoogleFalso, iniciarGoogleFalso } from "@coddvisor/identidad/pruebas/google-falso";
 import { RUC_DE_PRUEBA } from "@coddvisor/pais-pe";
 import type { MediosDeCobro } from "@coddvisor/tesoreria/contratos";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { negocioEnPeru } from "../apoyo.ts";
+import { type Negocio, type Persona, problema } from "../postulaciones-apoyo.ts";
 import {
-  entrar,
-  integrante,
-  type Negocio,
-  negocio,
-  type Persona,
-  problema,
-} from "../postulaciones-apoyo.ts";
+  alSistema,
+  darElSistema,
+  type EscenarioDelSistema,
+  integranteDelSistema,
+  negocioDelSistema,
+  personaConCuenta,
+} from "../sistema-apoyo.ts";
 import { type TalentoEnSupabase, talentoEnSupabase } from "./talento-en-supabase.ts";
 
 let google: GoogleFalso;
-let t: TalentoEnSupabase;
+let t: TalentoEnSupabase & EscenarioDelSistema;
 beforeAll(async () => {
   google = await iniciarGoogleFalso();
   vi.stubGlobal("fetch", google.fetch);
-  t = await talentoEnSupabase(google, undefined, true);
+  t = (await talentoEnSupabase(google, undefined, true)) as TalentoEnSupabase & EscenarioDelSistema;
 }, 300_000);
 afterAll(async () => {
   vi.unstubAllGlobals();
@@ -40,9 +43,10 @@ const cambiarEn = (g: Pick<Negocio, "n" | "negocioId">, ruta: string, cuerpo: ob
   enviar(g, ruta, { negocioId: g.negocioId, ...cuerpo });
 const medios = async (p: Pick<Persona, "n">) =>
   (await (await p.n.pedir(MEDIOS)).json()) as MediosDeCobro;
+const negocio = (_: unknown) => negocioDelSistema(t);
 async function dosDuenos(): Promise<[Negocio, Negocio]> {
-  const g = await negocio(t);
-  return [g, await integrante(t, g, "dueno")];
+  const g = await negocioDelSistema(t);
+  return [g, await integranteDelSistema(t, g, "dueno")];
 }
 const estados = (rs: readonly Response[]) => rs.map((r) => r.status).sort();
 
@@ -81,14 +85,17 @@ describe("las rutas de los medios y de los módulos, a la vez", () => {
   });
 
   it("RF-CAJ-01: abrir el negocio dos veces a la vez, y elegirlo a la vez, lo siembra una sola vez", async () => {
-    const persona = await entrar(t);
+    const quien = await personaConCuenta(t);
+    const enTalento = { n: quien.enTalento };
     const pedido = negocioEnPeru(RUC_DE_PRUEBA.activo);
     const abiertos = await Promise.all([
-      enviar(persona, "/api/negocios", pedido),
-      enviar(persona, "/api/negocios", pedido),
+      enviar(enTalento, "/api/negocios", pedido),
+      enviar(enTalento, "/api/negocios", pedido),
     ]);
     expect(estados(abiertos)).toEqual([201, 201]);
     const { negocioId } = (await (abiertos[0] as Response).json()) as { negocioId: string };
+    await darElSistema(t, negocioId);
+    const persona = { n: await alSistema(t, quien) };
     const elegidos = await Promise.all(
       Array.from({ length: 4 }, () => enviar(persona, "/api/sesion/negocio", { negocioId })),
     );

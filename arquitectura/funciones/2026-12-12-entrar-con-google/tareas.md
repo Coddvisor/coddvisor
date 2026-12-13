@@ -34,8 +34,8 @@ base: pueden ir a la vez que la solicitud 1, en otra rama.
   Hecho cuando: pasan «la lista trae solo los suyos con el sistema, el último usado primero», «ningún otro pedido alarga la sesión», «dos personas en el mismo negocio tienen llaves distintas», «la de mañana no sale hoy», «quien ya no trabaja ahí no recibe ninguna» y «la llave no sale en ningún registro». (hecha por DR, 2026-12-12)
 - [x] T12 La persona y el negocio de la pestaña: los encabezados y sus respuestas 409 y 400. Necesita: T11. Cumple: RNF-SEG-01.
   Hecho cuando: pasan «con otro negocio activo, leer y guardar responden 409 y no se guarda nada», «con otra persona, también», «sin los encabezados, 400», «los encabezados no eligen el negocio» y «Talento no los pide». (hecha por DR, 2026-12-12)
-- [ ] T13 La preparación de las pruebas de los medios: dar el acceso y entrar por la puerta del sistema. Necesita: T10. Cumple: RF-NEG-01.
-  Hecho cuando: las 22 pruebas de `medios-y-modulos.test.ts` y `carreras/rutas-de-medios-a-la-vez.test.ts` pasan con lo que comprobaban, y la del negocio nacido en Talento comprueba las dos mitades: sin acceso, 404 y nada sembrado; con acceso, recibe sus medios.
+- [x] T13 La preparación de las pruebas de los medios: dar el acceso y entrar por la puerta del sistema. Necesita: T10. Cumple: RF-NEG-01.
+  Hecho cuando: las 22 pruebas de `medios-y-modulos.test.ts` y `carreras/rutas-de-medios-a-la-vez.test.ts` pasan con lo que comprobaban, y la del negocio nacido en Talento comprueba las dos mitades: sin acceso, 404 y nada sembrado; con acceso, recibe sus medios. (hecha por DR, 2026-12-12)
 - [ ] T14 El servidor del sistema: su entrada, su cookie, sus llaves y `GET /api/entrada`; sin las rutas de empleo ni `POST /api/negocios`. Necesita: T12, T13. Cumple: RF-NEG-01, RNF-SEG-01.
   Hecho cuando: pasan «con la llave de Talento no arranca», «sin una llave no arranca y dice cuál», «esas rutas responden 404», «`GET /api/entrada` responde sin sesión» y una que recorre las rutas de un negocio y falla si alguna responde sin el acceso.
 - [ ] T15 Cuántos entran, y la página de identidad. Necesita: T14. Cumple: RF-NEG-01.
