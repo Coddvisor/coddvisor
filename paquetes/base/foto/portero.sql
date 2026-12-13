@@ -10,7 +10,7 @@ CREATE OR REPLACE FUNCTION portero.abrir_equipo(p_llave text, p_cuenta uuid, p_s
  RETURNS boolean
  LANGUAGE plpgsql
  SECURITY DEFINER
- SET search_path TO ''
+ SET search_path TO 'pg_catalog', 'pg_temp'
 AS $function$
 begin
   return portero.abrir_equipo_de(p_llave, p_cuenta, p_sesion, 'talento');
@@ -24,7 +24,7 @@ CREATE OR REPLACE FUNCTION portero.abrir_equipo_de(p_llave text, p_cuenta uuid, 
  RETURNS boolean
  LANGUAGE plpgsql
  SECURITY DEFINER
- SET search_path TO ''
+ SET search_path TO 'pg_catalog', 'pg_temp'
 AS $function$
 begin
   perform portero.revisar_llave(p_llave);
@@ -54,7 +54,7 @@ CREATE OR REPLACE FUNCTION portero.abrir_negocio(p_llave text, p_cuenta uuid, p_
  RETURNS boolean
  LANGUAGE plpgsql
  SECURITY DEFINER
- SET search_path TO ''
+ SET search_path TO 'pg_catalog', 'pg_temp'
 AS $function$
 begin
   perform portero.revisar_llave(p_llave);
@@ -84,7 +84,7 @@ CREATE OR REPLACE FUNCTION portero.abrir_persona(p_llave text, p_cuenta uuid)
  RETURNS boolean
  LANGUAGE plpgsql
  SECURITY DEFINER
- SET search_path TO ''
+ SET search_path TO 'pg_catalog', 'pg_temp'
 AS $function$
 begin
   perform portero.revisar_llave(p_llave);
@@ -104,7 +104,7 @@ $function$
 CREATE OR REPLACE FUNCTION portero.poner_llave(p_resumen text)
  RETURNS void
  LANGUAGE sql
- SET search_path TO ''
+ SET search_path TO 'pg_catalog', 'pg_temp'
 AS $function$
     insert into control.llave_del_portero (id, resumen) values (nucleo.uuid_nuevo(), pg_catalog.lower(p_resumen))
   $function$
@@ -116,7 +116,7 @@ CREATE OR REPLACE FUNCTION portero.revisar_llave(p_llave text)
  RETURNS void
  LANGUAGE plpgsql
  STABLE SECURITY DEFINER
- SET search_path TO ''
+ SET search_path TO 'pg_catalog', 'pg_temp'
 AS $function$
 begin
   if p_llave is null or not exists (

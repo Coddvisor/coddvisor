@@ -28,12 +28,13 @@ export async function baseVacia(copia?: Blob): Promise<PGlite> {
 /**
  * Lo que crea el rol que migra, en PGlite o en Testcontainers: con los
  * permisos del «postgres» de Supabase que importan aquí (crea roles, se salta
- * la seguridad por fila y no es superusuario). Las carreras, en la imagen de
+ * la seguridad por fila, no es superusuario y es el dueño de la base, así que
+ * le quita TEMPORARY a PUBLIC; BD-05). Las carreras, en la imagen de
  * Supabase, migran con su propio «postgres». `base` es la base donde puede
  * crear esquemas.
  */
 export function sqlDelMigrador(base: string): string {
-  return `create role ${MIGRADOR} login createrole nosuperuser bypassrls; grant create on database ${base} to ${MIGRADOR};`;
+  return `create role ${MIGRADOR} login createrole nosuperuser bypassrls; alter database ${base} owner to ${MIGRADOR};`;
 }
 
 /**

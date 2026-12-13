@@ -51,7 +51,7 @@ beforeAll(async () => {
   try {
     await db.exec(`
       create function empleo.prueba_anotar_bloqueo(p_cuenta uuid, p_postulacion uuid) returns uuid
-      language plpgsql security definer set search_path = '' as $$
+      language plpgsql security definer set search_path = pg_catalog, pg_temp as $$
       declare
         v_id uuid := nucleo.uuid_nuevo();
       begin

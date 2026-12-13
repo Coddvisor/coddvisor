@@ -156,7 +156,7 @@ describe("RNF-SEG-01: la puerta del negocio, en la imagen de Supabase (R11 de Ta
     // puerta firmada y no filtra por negocio.
     await t.dueno(`
       create function empleo.prueba_sin_filtro() returns setof uuid language plpgsql security definer
-      set search_path = '' as $$
+      set search_path = pg_catalog, pg_temp as $$
       begin
         perform nucleo.abrir_puerta('empleo.prueba_sin_filtro');
         return query select p.id from empleo.postulacion p;

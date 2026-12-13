@@ -77,7 +77,7 @@ describe("RNF-SEG-01: el barrido de salida reconoce lo de B y nota una fuga pues
     async () => {
       const fugas = await barrerCon(
         `create function empleo.control_error(p_id uuid) returns text language plpgsql security definer
-         set search_path = '' as $$
+         set search_path = pg_catalog, pg_temp as $$
        declare v text;
        begin
          select po.copia ->> 'nombre' into v from empleo.postulacion po where po.id = p_id;
@@ -101,7 +101,7 @@ describe("RNF-SEG-01: el barrido de salida reconoce lo de B y nota una fuga pues
     async () => {
       const fugas = await barrerCon(
         `create function empleo.control_equipo(p_negocio uuid) returns setof text language sql security definer
-         set search_path = '' as $$
+         set search_path = pg_catalog, pg_temp as $$
          select c.nombre from identidad.membresia m
            join control.cuenta c on c.id = m.cuenta_id where m.tenant_id = p_negocio
        $$`,
@@ -120,7 +120,7 @@ describe("RNF-SEG-01: el barrido de salida reconoce lo de B y nota una fuga pues
     async () => {
       const fugas = await barrerCon(
         `create function empleo.control_escribe(p_local uuid) returns void language sql security definer
-         set search_path = '' as $$
+         set search_path = pg_catalog, pg_temp as $$
          update nucleo.establecimiento set nombre = nombre || ' cambiado' where id = p_local
        $$`,
         "empleo.control_escribe(uuid)",
@@ -151,7 +151,7 @@ describe("RNF-SEG-01: una puerta se salta la seguridad por fila solo si su dueñ
       try {
         await db.exec(
           `create function ${nombre}(p_id uuid) returns text language sql security definer
-           set search_path = '' as $$
+           set search_path = pg_catalog, pg_temp as $$
            select po.copia ->> 'nombre' from empleo.postulacion po where po.id = p_id
          $$`,
         );

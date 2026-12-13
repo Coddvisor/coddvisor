@@ -218,7 +218,7 @@ describe("RF-TAL-09: la clase persona en el registro y en preparar_tabla", () =>
         comment on column empleo.nota_de_prueba.estado is 'Estado.';
         grant select on table empleo.nota_de_prueba to coddvisor_puertas_empleo;
         create function empleo.prueba_nota(p_sin_negocio boolean) returns bigint language plpgsql
-        security definer set search_path = '' as $$
+        security definer set search_path = pg_catalog, pg_temp as $$
         declare v bigint;
         begin
           if p_sin_negocio then
