@@ -129,4 +129,12 @@ describe("RF-TAL-07: la lista pública se acota por los días más largos", () =
     expect(ids).toContain(ultimoDia);
     expect(ids).not.toContain(vencido);
   });
+  it("RF-TAL-07: sin el derecho de los días publicados, la base lo dice en vez de vaciar la lista en silencio", async () => {
+    await e.dueno(
+      "update configuracion.derecho set clave = 'talento.dias_de_publicacion' where clave = 'talento.dias_publicado'",
+    );
+    await expect(e.dueno("select empleo.dias_de_publicacion_mas_largos()")).rejects.toMatchObject({
+      code: "CV041",
+    });
+  });
 });
