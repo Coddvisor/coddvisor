@@ -16,7 +16,7 @@ ningún dato para decidir qué seguir haciendo y qué cortar.
 Esta función anota, para cada negocio que nace, por qué canal llegó. Lo hace sin
 juntar datos personales: cuenta negocios por canal y por mes, nunca personas.
 Son las piezas 1 y 2 de la brújula 15.9. La decisión C23 las puso en la ola 1 el
-12-dic-2026.
+12-dic-2026, por FA con la delegación de la fundadora.
 
 Va después de «Dar acceso por invitación»
 (`../2026-12-12-dar-acceso-por-invitacion/especificacion.md`), porque usa sus
@@ -86,9 +86,9 @@ pedir acceso. Su mensaje llegó con el código del video.
    - Elige «Vi un video» y sigue. O toca «Saltar», y sigue igual.
    - La pregunta no vuelve a aparecer, ni en ese negocio ni después.
    - «Otro» no pide escribir nada: un texto libre podría traer un nombre.
-   - Las opciones son un dato de Coddvisor, no del programa, con sus textos por
-     clave: un segundo país puede tener otras sin tocar el programa. Retirar
-     una no cambia lo que ya se respondió.
+   - Las opciones son un dato de Coddvisor, con sus textos por clave: se
+     cambian con una migración de datos, sin cambiar el código, y un segundo
+     país puede tener otras. Retirar una no cambia lo que ya se respondió.
 3. **El negocio nace con los dos datos.** Lo que anotó el equipo y lo que
    respondió Rosa quedan juntos, y ninguno pisa al otro. Si no coinciden (el
    equipo anotó «contador» y Rosa dice «internet»), quedan los dos, cada uno con
@@ -99,7 +99,7 @@ pedir acceso. Su mensaje llegó con el código del video.
    - **El canal del negocio es un dato personal.** En un negocio sin RUC, el
      negocio es casi la persona. Por eso el aviso de privacidad del sistema lo
      nombra (`../../propuestas/aviso-de-privacidad-del-sistema.md`), y si se
-     olvida a Rosa, su canal y su respuesta se vacían como sus demás datos
+     olvida a Rosa, su canal, su código y su respuesta se vacían como sus demás datos
      personales. Los conteos que ya se hicieron no cambian, porque no la
      nombran.
    - Si Rosa ya usa el sistema y abre un segundo negocio, no se le pregunta:
@@ -147,7 +147,7 @@ pedir acceso. Su mensaje llegó con el código del video.
 
 ## Terminado cuando
 
-- El equipo invita a una dueña eligiendo un canal y pegando un código, ella
+- El equipo invita a una dueña eligiendo el código de su enlace (el canal sale de él), ella
   responde la pregunta, y su negocio nace con los dos datos.
 - Una dueña que salta la pregunta crea su negocio igual, y la pregunta no vuelve.
 - Un código con un correo, un teléfono o un nombre no se guarda: lo impide la
@@ -163,8 +163,8 @@ pedir acceso. Su mensaje llegó con el código del video.
   no se corrige.
 - Al olvidar a una dueña, su canal y su respuesta se vacían, y los conteos no
   cambian.
-- Cambiar las opciones de la pregunta no pide tocar el programa, y no cambia lo
-  ya respondido.
+- Cambiar las opciones de la pregunta es una migración de datos, sin cambiar el
+  código, y no cambia lo ya respondido.
 - Cada código de «Cumple» tiene su prueba, que corrió y pasó.
 
 ## Dudas
@@ -172,6 +172,13 @@ pedir acceso. Su mensaje llegó con el código del video.
 Ninguna: las resolvió `/aclarar` el 12-dic-2026.
 
 ## Aclaraciones
+
+- ¿Quién decide C23? FA, con la delegación de la fundadora. FA, 2026-12-12.
+- ¿Una lista de códigos o dos, con la de Talento? Dos, con el porqué en el plan
+  (decisión 4). FA, 2026-12-12.
+- ¿En qué mes cuenta un negocio de Talento al que se le enciende el sistema? En
+  el mes en que se enciende. Lo escribió la sesión, 2026-12-12, tras la
+  revisión de reglas.
 
 - ¿Se guarda el canal de cada negocio o solo se suma al conteo? Se guarda, como
   dato personal, para poder medir después qué canal trae negocios que usan el
