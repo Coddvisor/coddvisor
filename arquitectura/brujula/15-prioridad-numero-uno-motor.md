@@ -209,7 +209,7 @@ La regla del tablero: si una cifra baja dos semanas seguidas, se habla de ella p
 
 ### 15.9 Qué tiene que construir el código para el motor
 
-Para un programador, el motor se traduce en piezas concretas. Ninguna tiene requerimiento todavía. [ABIERTO: cada una va en su propia solicitud] La recomendación de su ola está en 11.4, punto 11, y el cambio, en la sección 21 (C21 y C23).
+Para un programador, el motor se traduce en piezas concretas. Las piezas 1 y 2, en lo que toca al sistema, tienen requerimiento desde el 12-dic-2026: RF-NEG-14, en la ola 1. Llevar el código en los enlaces es del sitio. Las demás, todavía no. [ABIERTO: cada una va en su propia solicitud] La recomendación de su ola está en 11.4, punto 11, y el cambio, en la sección 21 (C21 y C23).
 
 1. **La pregunta «¿Cómo conoció Coddvisor?»** al registrarse, con «Saltar».
 2. **El código de canal** en los enlaces, guardado con el negocio al nacer, sin datos personales.

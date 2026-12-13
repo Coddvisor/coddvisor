@@ -31,7 +31,7 @@ export interface Escenario {
 /** La app sobre PGlite, con la consulta falsa del RUC, como escenario. */
 export async function escenarioEnPGlite(
   google: GoogleFalso,
-  extra: Pick<DependenciasDelServidor, "frenoDeReportes" | "gestion"> & {
+  extra: Pick<DependenciasDelServidor, "frenoDeReportes"> & {
     entorno?: Parameters<typeof servidorEnPGlite>[0] extends infer P
       ? P extends { entorno?: infer E }
         ? E

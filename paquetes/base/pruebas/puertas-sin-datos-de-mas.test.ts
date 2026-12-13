@@ -61,7 +61,7 @@ describe("BD-14: la seguridad por fila detrás de una puerta de empleo que olvid
     async () => {
       const fugas = await barrerPuerta(
         `create function empleo.fuga_abierta(p_id uuid) returns text language plpgsql security definer
-         set search_path = '' as $$
+         set search_path = pg_catalog, pg_temp as $$
          declare v text;
          begin
            perform nucleo.abrir_puerta('empleo.fuga_abierta');
@@ -83,7 +83,7 @@ describe("BD-14: la seguridad por fila detrás de una puerta de empleo que olvid
       await db.exec(`set local role ${MIGRADOR}`);
       await db.exec(
         `create function empleo.fuga_equipo(p_negocio uuid) returns setof text language sql security definer
-         set search_path = '' as $$
+         set search_path = pg_catalog, pg_temp as $$
          select c.nombre from control.membresia_de_cuenta m
            join control.cuenta c on c.id = m.cuenta_id where m.negocio_id = p_negocio
          $$`,

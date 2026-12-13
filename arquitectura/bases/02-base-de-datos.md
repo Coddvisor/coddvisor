@@ -809,8 +809,9 @@ terminados. A cambio:
     (`aplicaciones/servidor/pruebas/trabajos-sql.test.ts`) aplica el SQL de
     construcción de la versión instalada en una base vacía y compara lo que
     queda con la lista;
-  - que toda función `security definer` del esquema deje vacío su
-    `search_path`;
+  - que toda función `security definer` del esquema fije
+    `search_path = pg_catalog, pg_temp` (BD-14; hasta el 12-dic-2026, el
+    vacío);
   - y que ninguna columna del esquema diga guardar datos de una persona
     (`[personal]` o `[sensible]` en su comentario).
 
@@ -992,7 +993,23 @@ no pueden saltarse la seguridad por fila. Además:
   etapa 3, #143 y #180; lo vuelve a ver la fundadora en esta solicitud.)
 - Los permisos se dan por tabla, nunca por columna.
 - Ningún rol de la aplicación es dueño de una tabla ni crea objetos.
-- La aplicación no crea tablas temporales.
+- La aplicación no crea tablas temporales ni ningún otro objeto en su esquema
+  temporal. En el monorepo nuevo, la migración
+  `20261223090000_nada_antes_que_pg_catalog.sql` le quita TEMPORARY a PUBLIC y
+  se lo devuelve, por nombre, a los servicios de la plataforma que lo tenían.
+  Al final corta las conexiones abiertas de la aplicación: lo que ya habían
+  creado en su esquema temporal no se borra con el permiso, y el SQL que el
+  servidor manda fuera de las funciones buscaba ahí los tipos. Por eso el
+  servidor también fija `search_path = pg_catalog, pg_temp` en cada
+  transacción de la aplicación y de los trabajos (`CAMINO_DE_BUSQUEDA`).
+  Quitarlo lo puede solo el dueño de la base; en Supabase es `postgres`, el
+  mismo que migra. Si quien migra no es el dueño, la migración frena (CV149)
+  en vez de dejar el permiso. El verificador falla si lo vuelve a tener un rol
+  de Coddvisor o quien lo hereda, como el rol con que entra el servicio. Un
+  rol de la plataforma que se cree después y lo necesite lo recibe por nombre,
+  en una migración. El rol con que entra el servicio se crea sin él. Restaurar una copia en una base nueva no copia los
+  permisos de la base: la restauración se lo vuelve a quitar a PUBLIC.
+  (Cambio del 12-dic-2026; ver BD-14.)
 - Una función que corre con los permisos de su dueño es una puerta: quién puede
   ejecutarla figura, con nombre, en la lista de puertas.
 - El permiso de quien actúa se pregunta solo por `identidad.exigir_permiso`:
@@ -1133,15 +1150,34 @@ personales que pide la ley sale de una consulta.
 **BD-14. Toda función fija su `search_path`, tiene una sola firma y no corre con permisos de más.**
 Al cambiar la firma de una función, la anterior se elimina en la misma
 migración. Una función que corre con los permisos de su dueño pertenece a un
-rol que no puede saltarse la seguridad por fila, y fija
-`search_path = pg_catalog, pg_temp`: con el esquema temporal nombrado al final,
-ninguna tabla temporal se usa antes que la de verdad.
+rol que no puede saltarse la seguridad por fila y fija
+`search_path = pg_catalog, pg_temp`. En el monorepo nuevo, desde el
+12-dic-2026, toda función, corra o no con los permisos de su dueño, lo fija
+(en `sistema/`, que ya le quitó TEMPORARY a PUBLIC el 25-nov-2026, su
+verificador lo pide a las puertas): con el
+esquema temporal nombrado al final, ningún tipo ni tabla temporal se usa antes
+que el de verdad. Se escribe así, sin comillas: `'pg_catalog, pg_temp'` entre
+comillas es un solo esquema con ese nombre, que no existe, y el temporal
+volvería a ir primero.
 
 En el monorepo nuevo (cambio del 9-dic-2026, R10 de Talento), nadie ejecuta
 una función sin un permiso con nombre: PUBLIC no. Una puerta es una función
-que corre con los permisos de su dueño (`security definer`). Deja el
-`search_path` vacío y nombra cada tabla y cada función con su esquema, con el
-mismo fin; así lo revisa el verificador de `paquetes/base` desde el principio.
+que corre con los permisos de su dueño (`security definer`). Nombra cada
+tabla, cada función y cada tipo que no sea de PostgreSQL con su esquema.
+
+Hasta el 12-dic-2026 el monorepo dejaba el `search_path` vacío, y no
+alcanzaba: con el vacío, PostgreSQL busca los tipos y las tablas primero en el
+esquema temporal. La aplicación podía crear ahí un dominio `pg_temp.uuid` cuyo
+CHECK corría dentro de toda función que nombrara `uuid` sin esquema, también en
+medio de una puerta que había firmado el contexto de otro negocio, y anotar ese
+contexto para usarlo después. Lo halló la revisión adversaria de «Entrar con
+Google» (`paquetes/base/pruebas/tipos-temporales.test.ts`). Vale para toda
+función, no solo para las puertas: la que no es puerta corre dentro de una, con
+el contexto que ella firmó. La migración
+`20261223090000_nada_antes_que_pg_catalog.sql` cambió todas,
+`nucleo.preparar_puerta` exige el valor (CV096) y el verificador de
+`paquetes/base` lo revisa en cada función. La segunda barrera es de BD-05: la
+aplicación no crea nada en su esquema temporal. (Cambio del 12-dic-2026.)
 
 El dueño de una puerta es el rol de puertas de su área:
 `coddvisor_puertas_nucleo` (el núcleo y el portero),
@@ -1365,6 +1401,23 @@ que se ofrecen por pedido, y un acceso por pedido que es de la misma persona,
 del sistema destino y del rol dado. Su porqué está en
 `../funciones/2026-12-10-acceso-entre-sistemas/plan.md`. Pendiente de la
 aprobación de un administrador.
+
+Con «Entrar con Google» (12-dic-2026) entra a la lista de control
+`control.sistema_del_negocio`: qué negocio tiene qué sistema, desde cuándo y
+quién se lo dio, sin períodos cruzados. El acceso al sistema es del negocio y no
+de la cuenta (RF-NEG-01), y lo da el equipo de Coddvisor: no es de ningún
+negocio. El portero la lee en cada pedido, porque la llave con que abre dice de
+qué sistema es. La aplicación no la lee ni la escribe: solo el portero y las
+puertas de identidad. Su porqué está en
+`../funciones/2026-12-12-entrar-con-google/plan.md`, decisión 1. Pendiente de la
+aprobación de un administrador. Con la misma función entra
+`control.entrada_por_dia`: cuántas entradas a cada sistema terminaron en cada
+resultado, por día. No es de un negocio ni de una persona: solo suma, y sus
+sellos de quién quedan siempre vacíos, como los de `control.visita_por_hora`.
+Excepción a BD-09: sus sellos de cuándo guardan solo el día, sin la hora, para
+que no digan cuándo entró alguien.
+La escribe `identidad.contar_entrada`, con el rol de Better Auth; la aplicación
+no la lee. Pendiente de la aprobación de un administrador.
 
 Con R3 de Talento (7-dic-2026) entran a la lista de control
 `control.postulacion_vista` (cada lectura de una postulación por un negocio,

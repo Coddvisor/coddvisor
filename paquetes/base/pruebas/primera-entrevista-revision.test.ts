@@ -1,6 +1,6 @@
 // Revisión adversaria de R15, la primera entrevista por llamada (RF-TAL-14 y
 // RF-TAL-25). Cada prueba es un hallazgo de los revisores: falló con la
-// migración 20261222090000_primera_entrevista_por_llamada.sql como estaba y
+// migración 20261224090000_primera_entrevista_por_llamada.sql como estaba y
 // pasa con su arreglo. Cerrado por defecto: lo que no es una persona jurídica
 // con su RUC activo y habido cuenta como persona natural.
 import type { PGlite } from "@electric-sql/pglite";
@@ -111,19 +111,19 @@ describe("Revisión de R15: cerrado por defecto en la base (RF-TAL-14)", () => {
     const s = await seguimiento(c);
     assert.deepEqual(
       { motivo: s?.enLocal.motivo, verificar: await verificar(c.g) },
-      { motivo: "persona_natural", verificar: "CV144" },
+      { motivo: "persona_natural", verificar: "CV172" },
     );
     assert.isNull((await leerCaso(c.g))?.direccionDelLocal);
   });
 
-  it("RF-TAL-25: un RUC 10 mal escrito no deja verificar la dirección de su local (CV144)", async () => {
+  it("RF-TAL-25: un RUC 10 mal escrito no deja verificar la dirección de su local (CV172)", async () => {
     const g = await negocioNuevo(db, { nombre: "N", ruc: "10123456780", direccion: "Mi casa" });
     await enNegocio(db, g, () =>
       db.query(
         "select empleo.anotar_verificacion('10123456780', 'no_existe', false, 'consulta', now())",
       ),
     );
-    assert.strictEqual(await verificar(g), "CV144");
+    assert.strictEqual(await verificar(g), "CV172");
   });
 
   it("RF-TAL-14: un RUC no habido o de baja tampoco abre la primera en el local, aunque tuviera la marca", async () => {
@@ -133,7 +133,7 @@ describe("Revisión de R15: cerrado por defecto en la base (RF-TAL-14)", () => {
       await anotar(c.g, situacion, false);
       // Proponer ya no llega: un RUC no habido o de baja saca el aviso de la vista.
       assert.strictEqual((await seguimiento(c))?.enLocal.motivo, "persona_natural", situacion);
-      assert.strictEqual(await verificar(c.g), "CV144", situacion);
+      assert.strictEqual(await verificar(c.g), "CV172", situacion);
     }
   });
 });
@@ -157,7 +157,7 @@ describe("Revisión de R15: sospechas baratas de cerrar (RF-TAL-14)", () => {
     await direccionVerificada(db, c.g, t);
     await rucConsultado(db, c.g, true);
     await rucConsultado(db, c.g, false);
-    assert.strictEqual(await intentar(c), "CV143");
+    assert.strictEqual(await intentar(c), "CV171");
     // Con una marca nueva, posterior a la consulta, sí.
     await direccionVerificada(db, c.g, t);
     assert.isNull(await intentar(c));
@@ -187,7 +187,7 @@ const primeraEnElLocal = async (c: Caso) => {
 };
 
 describe("Revisión de R15: la dirección que recibe la persona es la que se verificó (RF-TAL-14)", () => {
-  it("RF-TAL-14: el negocio no muda la dirección después de proponer la primera en el local: aceptar falla (CV143)", async () => {
+  it("RF-TAL-14: el negocio no muda la dirección después de proponer la primera en el local: aceptar falla (CV171)", async () => {
     const c = await postulacionCon(db, t);
     const e = await primeraEnElLocal(c);
     // Con la entrevista ya propuesta, el negocio (coddvisor_app, su negocio
@@ -208,7 +208,7 @@ describe("Revisión de R15: la dirección que recibe la persona es la que se ver
         v,
       ]),
     );
-    assert.strictEqual(codigo, "CV143");
+    assert.strictEqual(codigo, "CV171");
     const vista = await miEntrevista(c);
     assert.isNull(vista?.direccion ?? null);
     assert.strictEqual(vista?.direccionPorRevisar, true);
@@ -312,7 +312,7 @@ describe("Revisión de R15: el equipo verifica la dirección que vio (RF-TAL-25)
     assert.isNull(await intentar(c));
   });
 
-  it("RF-TAL-25: si la dirección cambia entre que el equipo lee el caso y verifica, no se verifica (CV145)", async () => {
+  it("RF-TAL-25: si la dirección cambia entre que el equipo lee el caso y verifica, no se verifica (CV173)", async () => {
     const c = await postulacionCon(db, t);
     const caso = (await leerCaso(c.g)) as { direccionDelLocal: { huella: string } };
     const vista = caso.direccionDelLocal.huella;
@@ -323,8 +323,8 @@ describe("Revisión de R15: el equipo verifica la dirección que vio (RF-TAL-25)
         [c.g.negocio, c.g.local],
       ),
     );
-    assert.strictEqual(await verificar(c.g, c.g.local, vista), "CV145");
-    assert.strictEqual(await intentar(c), "CV143");
+    assert.strictEqual(await verificar(c.g, c.g.local, vista), "CV173");
+    assert.strictEqual(await intentar(c), "CV171");
   });
 
   it("RF-TAL-25: revocar no pide la huella: quitar la marca siempre se puede", async () => {
@@ -337,7 +337,7 @@ describe("Revisión de R15: el equipo verifica la dirección que vio (RF-TAL-25)
       ]),
     );
     assert.isNull(codigo);
-    assert.strictEqual(await intentar(c), "CV143");
+    assert.strictEqual(await intentar(c), "CV171");
   });
 });
 

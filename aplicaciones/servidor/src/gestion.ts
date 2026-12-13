@@ -6,11 +6,13 @@
 import type { AlEntrarAlNegocio } from "@coddvisor/identidad/servidor";
 
 /**
- * Le da al negocio los módulos y los medios de fábrica de su plan. Las dos
- * puertas se repiten sin daño: el que nació en Talento recibe los suyos la
- * primera vez que se lo elige aquí.
+ * Le da al negocio los módulos y los medios de fábrica de su plan, y los
+ * tiempos de la sesión de cada rol (RF-NEG-13). Las tres puertas se repiten sin
+ * daño: el que nació en Talento recibe lo suyo la primera vez que se lo elige
+ * aquí.
  */
 export const darLoDeFabrica: AlEntrarAlNegocio = async (tx) => {
   await tx.consultar("select configuracion.sembrar_modulos()");
   await tx.consultar("select tesoreria.sembrar_medios()");
+  await tx.consultar("select identidad.sembrar_tiempos_de_sesion()");
 };

@@ -22,6 +22,7 @@ describe("RF-TAL-01: la entrada de Talento la pone el servidor, no identidad", (
       cookie: { nombre: COOKIE, prefijo: "coddvisor-talento" },
       urlDeError: `${ORIGEN}/entrar`,
       nombreParaLaAppDeCodigos: "Coddvisor Talento",
+      sistema: "talento",
     });
   });
 

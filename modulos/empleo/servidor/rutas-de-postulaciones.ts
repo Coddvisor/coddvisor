@@ -102,7 +102,7 @@ const DE_LA_ENTREVISTA = {
   "talento.errores.no_encontrado": "talento.errores.entrevista_no_encontrada",
 } as const;
 /**
- * Al aceptar, CV143 dice a la persona que la dirección de su primera
+ * Al aceptar, CV171 dice a la persona que la dirección de su primera
  * entrevista en el local cambió y falta revisarla, no lo que se dice al negocio.
  */
 const AL_ACEPTAR = {

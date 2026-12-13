@@ -1,0 +1,202 @@
+// La persona y el negocio de la pestaña (RNF-SEG-01; plan de «Entrar con
+// Google», decisión 5). Con otro negocio activo, o con otra persona, leer y
+// guardar responden 409 y no se guarda nada; sin los encabezados, 400. Los
+// encabezados solo comprueban: no eligen el negocio. Lo monta solo quien lo
+// pide: Talento no.
+import type { PGlite } from "@electric-sql/pglite";
+import { OpenAPIHono } from "@hono/zod-openapi";
+import { afterAll, beforeAll, beforeEach, describe, expect, test, vi } from "vitest";
+import type { Autenticacion } from "../servidor/autenticacion.ts";
+import {
+  DE_LA_PERSONA_EN_IDENTIDAD,
+  ENCABEZADO_DE_LA_CUENTA,
+  ENCABEZADO_DEL_NEGOCIO,
+  exigirLaPestana,
+  LIBRES_DE_IDENTIDAD,
+} from "../servidor/pestana.ts";
+import { crearPortero } from "../servidor/portero.ts";
+import { lectorDeSesion } from "../servidor/rutas.ts";
+import { rutasDeLaSesion } from "../servidor/rutas-de-la-sesion.ts";
+import { rutasDeModulos } from "../servidor/rutas-de-modulos.ts";
+import {
+  autenticacionDePrueba,
+  baseDeEntrada,
+  baseDeLaApp,
+  comoAdmin,
+  cuentaDe,
+  entrar,
+  LLAVE_DEL_SISTEMA,
+  negocioDePrueba,
+  ORIGEN_DEL_SISTEMA,
+  perfil,
+  permitirAlta,
+  ponerLlaveDelSistema,
+  SISTEMA,
+  TALENTO,
+} from "./apoyo.ts";
+import { type GoogleFalso, iniciarGoogleFalso } from "./google-falso.ts";
+
+let google: GoogleFalso;
+let pg: PGlite;
+let talento: Autenticacion;
+let sistema: Autenticacion;
+
+beforeAll(async () => {
+  google = await iniciarGoogleFalso();
+  vi.stubGlobal("fetch", google.fetch);
+});
+afterAll(async () => {
+  vi.unstubAllGlobals();
+  await google.cerrar();
+});
+beforeEach(async () => {
+  pg = await baseDeEntrada();
+  await ponerLlaveDelSistema(pg);
+  talento = autenticacionDePrueba(pg, true, TALENTO);
+  sistema = autenticacionDePrueba(pg, true, SISTEMA);
+});
+
+/** Una app con las rutas de la sesión y de los módulos; con la pestaña, si se pide. */
+function app(conLaPestana: boolean) {
+  const sesion = lectorDeSesion(sistema);
+  const a = new OpenAPIHono();
+  if (conLaPestana)
+    a.use(
+      "*",
+      exigirLaPestana({
+        sesion,
+        libres: LIBRES_DE_IDENTIDAD,
+        deLaPersona: DE_LA_PERSONA_EN_IDENTIDAD,
+      }),
+    );
+  const base = baseDeLaApp(pg);
+  const portero = crearPortero(LLAVE_DEL_SISTEMA);
+  a.route(
+    "/",
+    rutasDeLaSesion({ base, portero, sesion, secretoDeBorradores: "secreto-de-prueba" }),
+  );
+  a.route("/", rutasDeModulos({ base, portero, sesion }));
+  return a;
+}
+
+/** Una persona con dos negocios con el sistema, con el primero activo en su sesión. */
+async function duenaDeDos() {
+  const p = perfil();
+  await permitirAlta(pg, p.email);
+  await entrar(talento, google, p);
+  const cuenta = await cuentaDe(pg, p.email);
+  const a = await negocioDePrueba(pg, cuenta, { nombre: "A" });
+  const b = await negocioDePrueba(pg, cuenta, { nombre: "B" });
+  const cookie = (await entrar(sistema, google, p, SISTEMA)).cookieDeSesion ?? "";
+  await comoAdmin(pg, () =>
+    pg.query(
+      "update control.sesion set negocio_activo = $1 where cuenta_id = $2 and sistema_codigo = 'sistema'",
+      [a, cuenta],
+    ),
+  );
+  return { cuenta, a, b, cookie };
+}
+
+const pedir = (
+  en: OpenAPIHono,
+  ruta: string,
+  cookie: string,
+  pestana: { cuenta?: string; negocio?: string },
+  cuerpo?: unknown,
+) => {
+  const headers: Record<string, string> = { cookie };
+  if (pestana.cuenta) headers[ENCABEZADO_DE_LA_CUENTA] = pestana.cuenta;
+  if (pestana.negocio) headers[ENCABEZADO_DEL_NEGOCIO] = pestana.negocio;
+  return en.request(
+    `${ORIGEN_DEL_SISTEMA}${ruta}`,
+    cuerpo === undefined
+      ? { headers }
+      : {
+          method: "POST",
+          headers: { ...headers, "content-type": "application/json", origin: ORIGEN_DEL_SISTEMA },
+          body: JSON.stringify(cuerpo),
+        },
+  );
+};
+const clave = async (r: Response) => ((await r.json()) as { clave: string }).clave;
+const apagar = (negocioId: string) => ({
+  opId: crypto.randomUUID(),
+  negocioId,
+  version: 0,
+  encendido: false,
+});
+const modulosGuardados = () =>
+  comoAdmin(pg, async () =>
+    Number(
+      (
+        await pg.query<{ n: number }>(
+          "select count(*)::int as n from configuracion.modulo_del_negocio",
+        )
+      ).rows[0]?.n,
+    ),
+  );
+
+describe("RNF-SEG-01: la pestaña dice en qué persona y en qué negocio está", () => {
+  test("RNF-SEG-01: con otro negocio activo, leer y guardar responden 409 y no se guarda nada", async () => {
+    const x = await duenaDeDos();
+    const en = app(true);
+    const deB = { cuenta: x.cuenta, negocio: x.b };
+    const leer = await pedir(en, "/api/modulos", x.cookie, deB);
+    expect(leer.status).toBe(409);
+    expect(await clave(leer)).toBe("identidad.errores.otro_negocio_activo");
+    expect((await pedir(en, "/api/sesion", x.cookie, deB)).status).toBe(409);
+    const antes = await modulosGuardados();
+    const guardar = await pedir(en, "/api/modulos/tesoreria", x.cookie, deB, apagar(x.b));
+    expect(guardar.status).toBe(409);
+    expect(await modulosGuardados()).toBe(antes);
+  });
+
+  test("RNF-SEG-01: con otra persona, también", async () => {
+    const x = await duenaDeDos();
+    const otra = await duenaDeDos();
+    const en = app(true);
+    const deOtra = { cuenta: otra.cuenta, negocio: x.a };
+    const leer = await pedir(en, "/api/sesion", x.cookie, deOtra);
+    expect(leer.status).toBe(409);
+    expect(await clave(leer)).toBe("identidad.errores.otra_persona");
+    const antes = await modulosGuardados();
+    expect((await pedir(en, "/api/modulos/tesoreria", x.cookie, deOtra, apagar(x.a))).status).toBe(
+      409,
+    );
+    expect(await modulosGuardados()).toBe(antes);
+    expect(
+      (await pedir(en, "/api/sesion/uso", x.cookie, { cuenta: otra.cuenta }, { haceSegundos: 0 }))
+        .status,
+    ).toBe(409);
+  });
+
+  test("RNF-SEG-01: sin los encabezados, 400; lo que no es de un negocio no los pide", async () => {
+    const x = await duenaDeDos();
+    const en = app(true);
+    const sinNada = await pedir(en, "/api/modulos", x.cookie, {});
+    expect(sinNada.status).toBe(400);
+    expect(await clave(sinNada)).toBe("identidad.errores.pestana_sin_datos");
+    expect((await pedir(en, "/api/sesion", x.cookie, { cuenta: x.cuenta })).status).toBe(400);
+    expect((await pedir(en, "/api/sesion/uso", x.cookie, {}, { haceSegundos: 0 })).status).toBe(
+      400,
+    );
+    expect(
+      (await pedir(en, "/api/sesion/uso", x.cookie, { cuenta: x.cuenta }, { haceSegundos: 0 }))
+        .status,
+    ).toBe(200);
+    expect((await pedir(en, "/api/negocios", x.cookie, {})).status).toBe(200);
+  });
+
+  test("RNF-SEG-01: los encabezados no eligen el negocio: sale el de la sesión", async () => {
+    const x = await duenaDeDos();
+    const en = app(true);
+    const r = await pedir(en, "/api/sesion", x.cookie, { cuenta: x.cuenta, negocio: x.a });
+    expect(r.status).toBe(200);
+    expect(((await r.json()) as { negocioId: string }).negocioId).toBe(x.a);
+  });
+
+  test("RNF-SEG-01: sin la pestaña montada (Talento) no se piden", async () => {
+    const x = await duenaDeDos();
+    expect((await pedir(app(false), "/api/modulos", x.cookie, {})).status).toBe(200);
+  });
+});

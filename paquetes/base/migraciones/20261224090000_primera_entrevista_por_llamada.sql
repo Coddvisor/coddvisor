@@ -17,7 +17,7 @@
 --     equipo (R13): lo hace la fase 6 del trabajo anonimizar_vencidos.
 --   * empleo.verificar_direccion_del_local: el equipo, con su segundo paso,
 --     verifica o revoca. Verificar pide la huella de la dirección que el equipo
---     vio en el caso (CV145 si ya no es la de hoy). Nunca la de una persona
+--     vio en el caso (CV173 si ya no es la de hoy). Nunca la de una persona
 --     natural. Repetir lo mismo no anexa.
 --   * El seguimiento dice si la entrevista que se propondría es la primera y si
 --     puede ser en el local (sin la dirección); el caso del primer aviso de una
@@ -25,12 +25,12 @@
 --   * La regla se vuelve a mirar al aceptar y al mostrar: una primera
 --     entrevista en el local cuyo local de hoy ya no la permite (la dirección
 --     cambió, el aviso pasó a otro local, la marca se revocó) no se acepta
---     (CV143) y la persona no recibe la dirección (direccionPorRevisar).
--- Errores propios nuevos:
---   CV142  la primera entrevista no es en el local: el negocio no es persona jurídica con su RUC activo y habido
---   CV143  la primera entrevista no es en el local: la dirección del local no está verificada
---   CV144  la dirección de una persona natural (o de un RUC sin una consulta válida) no se verifica
---   CV145  la dirección del local cambió desde que el equipo la vio: no se verifica
+--     (CV171) y la persona no recibe la dirección (direccionPorRevisar).
+-- Errores propios (el bloque CV170 a CV179 es de la primera entrevista):
+--   CV170  la primera entrevista no es en el local: el negocio no es persona jurídica con su RUC activo y habido
+--   CV171  la primera entrevista no es en el local: la dirección del local no está verificada
+--   CV172  la dirección de una persona natural (o de un RUC sin una consulta válida) no se verifica
+--   CV173  la dirección del local cambió desde que el equipo la vio: no se verifica
 -- Usa también CV042, CV052 y 22004.
 -- Candados: verificar toma empleo.direccion|<negocio>|<local>; proponer, los mismos de antes.
 -- Corre en una sola transacción, la del aplicador: aquí no hay begin ni commit.
@@ -83,7 +83,7 @@ alter table control.direccion_verificada alter column huella_de_la_direccion set
 -- marca nace con quién, y lo único que cambia es vaciar quién pasado el plazo.
 create function empleo.direccion_solo_vacia_quien() returns trigger
   language plpgsql
-  set search_path = ''
+  set search_path = pg_catalog, pg_temp
   as $$
 begin
   if tg_op = 'INSERT' then
@@ -131,7 +131,7 @@ comment on column empleo.entrevista.modalidad is 'Dónde es: en_local (el local 
 -- ---------------------------------------------------------------------------
 create function empleo.huella_de_la_direccion(p_direccion text, p_distrito text, p_division text) returns text
   language sql stable
-  set search_path = ''
+  set search_path = pg_catalog, pg_temp
   as $$
     select nucleo.firma_del_contexto('empleo.direccion|' || pg_catalog.jsonb_build_object(
       'direccion', pg_catalog.lower(pg_catalog.btrim(pg_catalog.regexp_replace(coalesce(p_direccion, ''), '\s+', ' ', 'g'))),
@@ -144,7 +144,7 @@ grant execute on function nucleo.firma_del_contexto(text) to coddvisor_puertas_e
 
 create function empleo.es_persona_juridica(p_negocio uuid) returns boolean
   language sql stable
-  set search_path = ''
+  set search_path = pg_catalog, pg_temp
   as $$
     select coalesce((
       select v.situacion = 'activo_y_habido' and v.persona_natural = false
@@ -157,7 +157,7 @@ comment on function empleo.es_persona_juridica(uuid) is 'Si el negocio cuenta co
 
 create function empleo.es_primera_entrevista(p_postulacion uuid) returns boolean
   language sql stable
-  set search_path = ''
+  set search_path = pg_catalog, pg_temp
   as $$
     select not exists (
       select 1 from empleo.entrevista e
@@ -168,7 +168,7 @@ comment on function empleo.es_primera_entrevista(uuid) is 'Si la entrevista que 
 
 create function empleo.motivo_sin_en_local(p_tenant uuid, p_local uuid) returns text
   language plpgsql stable
-  set search_path = ''
+  set search_path = pg_catalog, pg_temp
   as $$
 declare
   v_lugar record;
@@ -209,7 +209,7 @@ comment on function empleo.motivo_sin_en_local(uuid, uuid) is 'Por qué la prime
 create function empleo.fue_propuesta_como_primera(p_postulacion uuid, p_entrevista uuid, p_propuesta_en timestamptz)
   returns boolean
   language sql stable
-  set search_path = ''
+  set search_path = pg_catalog, pg_temp
   as $$
     select not exists (
       select 1 from empleo.entrevista o
@@ -233,7 +233,7 @@ create function empleo.motivo_sin_en_local_del_aviso(p_negocio uuid, p_aviso uui
   returns text
   language plpgsql volatile
   security definer
-  set search_path = ''
+  set search_path = pg_catalog, pg_temp
   as $$
 declare
   v_local uuid;
@@ -254,12 +254,12 @@ select nucleo.preparar_puerta('empleo.motivo_sin_en_local_del_aviso(uuid, uuid, 
 -- Proponer
 -- ---------------------------------------------------------------------------
 -- reemplaza: empleo.proponer_entrevista (20261210120000_correcciones_de_la_revision_r4.sql).
--- Misma firma; la primera entrevista en el local pide persona jurídica (CV142) y la dirección verificada (CV143).
+-- Misma firma; la primera entrevista en el local pide persona jurídica (CV170) y la dirección verificada (CV171).
 create or replace function empleo.proponer_entrevista(p_op_id uuid, p_postulacion uuid, p_fecha date, p_hora time, p_modalidad text)
   returns uuid
   language plpgsql volatile
   security definer
-  set search_path = ''
+  set search_path = pg_catalog, pg_temp
   as $$
 declare
   v_tenant uuid := nucleo.tenant_actual();
@@ -322,9 +322,9 @@ begin
   if p_modalidad = 'en_local' and empleo.es_primera_entrevista(p_postulacion) then
     v_motivo := empleo.motivo_sin_en_local(v_tenant, v_local.establecimiento_id);
     if v_motivo = 'persona_natural' then
-      raise exception 'La primera entrevista es por llamada: el negocio no es persona jurídica' using errcode = 'CV142';
+      raise exception 'La primera entrevista es por llamada: el negocio no es persona jurídica' using errcode = 'CV170';
     elsif v_motivo is not null then
-      raise exception 'La primera entrevista es por llamada: la dirección del local no está verificada' using errcode = 'CV143';
+      raise exception 'La primera entrevista es por llamada: la dirección del local no está verificada' using errcode = 'CV171';
     end if;
   end if;
   -- El día y la hora son los del local del aviso, también por llamada.
@@ -346,7 +346,7 @@ begin
   return v_id;
 end
 $$;
-comment on function empleo.proponer_entrevista(uuid, uuid, date, time, text) is 'El negocio abierto propone una entrevista en_local (el local del aviso) o por_llamada (22023 si es otra), el día y la hora dados en el huso del local. Pide el permiso de revisar en el local (CV044), una postulación a un aviso suyo a la vista (CV064) de un aviso publicado (pausado o cerrado: CV043), en Me interesa (CV074), sin otra entrevista vigente (CV075; una aceptada cuya hora ya pasó queda realizada y no cuenta), de una persona que no bloqueó al negocio (CV080). La primera entrevista (todavía no hubo una realizada) es en el local solo si el negocio es persona jurídica según la última consulta de su RUC (CV142) y el equipo verificó la dirección de ese local tal como está hoy (CV143). El momento no puede haber pasado ni quedar más allá de los días de talento.dias_maximos_para_entrevista (CV077, con los días en el detalle; sin política, CV070). Anota los pasos en la línea de tiempo. El mismo op_id repetido devuelve la misma entrevista; con otros datos, CV051. Devuelve su id.';
+comment on function empleo.proponer_entrevista(uuid, uuid, date, time, text) is 'El negocio abierto propone una entrevista en_local (el local del aviso) o por_llamada (22023 si es otra), el día y la hora dados en el huso del local. Pide el permiso de revisar en el local (CV044), una postulación a un aviso suyo a la vista (CV064) de un aviso publicado (pausado o cerrado: CV043), en Me interesa (CV074), sin otra entrevista vigente (CV075; una aceptada cuya hora ya pasó queda realizada y no cuenta), de una persona que no bloqueó al negocio (CV080). La primera entrevista (todavía no hubo una realizada) es en el local solo si el negocio es persona jurídica según la última consulta de su RUC (CV170) y el equipo verificó la dirección de ese local tal como está hoy (CV171). El momento no puede haber pasado ni quedar más allá de los días de talento.dias_maximos_para_entrevista (CV077, con los días en el detalle; sin política, CV070). Anota los pasos en la línea de tiempo. El mismo op_id repetido devuelve la misma entrevista; con otros datos, CV051. Devuelve su id.';
 
 -- ---------------------------------------------------------------------------
 -- El seguimiento
@@ -357,7 +357,7 @@ comment on function empleo.proponer_entrevista(uuid, uuid, date, time, text) is 
 create or replace function empleo.seguimiento_de_postulacion(p_id uuid) returns jsonb
   language plpgsql volatile
   security definer
-  set search_path = ''
+  set search_path = pg_catalog, pg_temp
   as $$
 declare
   v_tenant uuid := nucleo.tenant_actual();
@@ -421,11 +421,11 @@ comment on function empleo.seguimiento_de_postulacion(uuid) is 'Para el negocio 
 -- La persona: aceptar y ver su entrevista
 -- ---------------------------------------------------------------------------
 -- reemplaza: empleo.aceptar_entrevista (20261210120000_correcciones_de_la_revision_r4.sql).
--- Misma firma; una primera entrevista en el local cuyo local de hoy ya no la permite no se acepta (CV143).
+-- Misma firma; una primera entrevista en el local cuyo local de hoy ya no la permite no se acepta (CV171).
 create or replace function empleo.aceptar_entrevista(p_op_id uuid, p_entrevista uuid, p_version integer) returns text
   language plpgsql volatile
   security definer
-  set search_path = ''
+  set search_path = pg_catalog, pg_temp
   as $$
 declare
   v_cuenta uuid := empleo.revisar_persona();
@@ -463,7 +463,7 @@ begin
       from empleo.postulacion p join control.aviso_publicado_de d on d.aviso_publicado_id = p.aviso_publicado_id
       where p.id = v_entrevista.postulacion_id;
     if empleo.motivo_sin_en_local_del_aviso(v_negocio, v_aviso, v_cuenta, nucleo.tenant_actual()) is not null then
-      raise exception 'La primera entrevista en el local ya no tiene la dirección verificada' using errcode = 'CV143';
+      raise exception 'La primera entrevista en el local ya no tiene la dirección verificada' using errcode = 'CV171';
     end if;
   end if;
   update empleo.entrevista set situacion = 'aceptada', aceptada_en = pg_catalog.now()
@@ -476,7 +476,7 @@ begin
   return 'aceptada';
 end
 $$;
-comment on function empleo.aceptar_entrevista(uuid, uuid, integer) is 'La persona abierta por el portero acepta una entrevista suya (otra no existe para ella: CV043) de un aviso que sigue publicado (pausado o cerrado: CV043), que sigue propuesta en la versión que vio (CV076) y no pasó (CV077, con ya_paso en el detalle). Una primera entrevista en el local se acepta solo si el local de hoy del aviso todavía la permite (empleo.motivo_sin_en_local: persona jurídica y dirección verificada tal como está hoy); si no, CV143. Desde entonces el negocio recibe su celular y ella la dirección del local (RF-TAL-11). Anota el paso. Con el candado tomado, la cuenta tiene que seguir activa (CV058). El mismo op_id repetido devuelve lo mismo; con otra entrevista, CV051.';
+comment on function empleo.aceptar_entrevista(uuid, uuid, integer) is 'La persona abierta por el portero acepta una entrevista suya (otra no existe para ella: CV043) de un aviso que sigue publicado (pausado o cerrado: CV043), que sigue propuesta en la versión que vio (CV076) y no pasó (CV077, con ya_paso en el detalle). Una primera entrevista en el local se acepta solo si el local de hoy del aviso todavía la permite (empleo.motivo_sin_en_local: persona jurídica y dirección verificada tal como está hoy); si no, CV171. Desde entonces el negocio recibe su celular y ella la dirección del local (RF-TAL-11). Anota el paso. Con el candado tomado, la cuenta tiene que seguir activa (CV058). El mismo op_id repetido devuelve lo mismo; con otra entrevista, CV051.';
 
 -- reemplaza: empleo.mi_entrevista (20261210120000_correcciones_de_la_revision_r4.sql).
 -- Misma firma; una primera entrevista en el local cuyo local de hoy ya no la
@@ -484,7 +484,7 @@ comment on function empleo.aceptar_entrevista(uuid, uuid, integer) is 'La person
 create or replace function empleo.mi_entrevista(p_postulacion uuid) returns jsonb
   language plpgsql volatile
   security definer
-  set search_path = ''
+  set search_path = pg_catalog, pg_temp
   as $$
 declare
   v_cuenta uuid := empleo.revisar_persona();
@@ -548,7 +548,7 @@ comment on function empleo.mi_entrevista(uuid) is 'La última entrevista de una 
 create or replace function empleo.leer_caso(p_revision uuid) returns jsonb
   language plpgsql volatile
   security definer
-  set search_path = ''
+  set search_path = pg_catalog, pg_temp
   as $$
 declare
   v_cuenta uuid := empleo.revisar_equipo();
@@ -641,7 +641,7 @@ create function empleo.verificar_direccion_del_local(p_negocio uuid, p_local uui
   returns timestamptz
   language plpgsql volatile
   security definer
-  set search_path = ''
+  set search_path = pg_catalog, pg_temp
   as $$
 declare
   v_cuenta uuid := empleo.revisar_equipo();
@@ -670,12 +670,12 @@ begin
   -- Nunca la dirección de una persona natural, ni la de un RUC sin una consulta
   -- válida (cerrado por defecto: empleo.es_persona_juridica).
   if not empleo.es_persona_juridica(p_negocio) then
-    raise exception 'La dirección de una persona natural no se verifica' using errcode = 'CV144';
+    raise exception 'La dirección de una persona natural no se verifica' using errcode = 'CV172';
   end if;
   -- Se verifica la dirección que el equipo vio en el caso: si cambió desde
   -- entonces, no. Revocar no la pide: quitar la marca siempre es lo seguro.
   if p_verificada and p_huella is distinct from v_huella then
-    raise exception 'La dirección del local cambió desde que se vio' using errcode = 'CV145';
+    raise exception 'La dirección del local cambió desde que se vio' using errcode = 'CV173';
   end if;
   -- Repetir lo mismo no anexa; revocar lo que nunca se verificó, tampoco. Una
   -- marca que una consulta posterior dejó sin valor (persona natural o sin
@@ -701,7 +701,7 @@ begin
   return v_en;
 end
 $$;
-comment on function empleo.verificar_direccion_del_local(uuid, uuid, boolean, text) is 'El equipo de Coddvisor, con su segundo paso y el rol que revisa en Talento (CV052), verifica (verdadero) o revoca (falso) la dirección de un local activo de un negocio (CV042 si el local no es de ese negocio o no está activo), tal como está hoy: anexa una marca con la huella de la dirección, quién y cuándo. Verificar pide la huella que el equipo vio en el caso (leer_caso); si la dirección cambió desde entonces, CV145. Una marca que una consulta del RUC posterior dejó sin valor no cuenta como repetida. Nunca la de una persona natural ni la de un RUC sin una consulta que diga activo_y_habido de persona jurídica (CV144). Repetir lo mismo no anexa y devuelve cuándo quedó; revocar sin marca, tampoco (null). Revocar no cancela entrevistas ya propuestas. Devuelve cuándo quedó marcada.';
+comment on function empleo.verificar_direccion_del_local(uuid, uuid, boolean, text) is 'El equipo de Coddvisor, con su segundo paso y el rol que revisa en Talento (CV052), verifica (verdadero) o revoca (falso) la dirección de un local activo de un negocio (CV042 si el local no es de ese negocio o no está activo), tal como está hoy: anexa una marca con la huella de la dirección, quién y cuándo. Verificar pide la huella que el equipo vio en el caso (leer_caso); si la dirección cambió desde entonces, CV173. Una marca que una consulta del RUC posterior dejó sin valor no cuenta como repetida. Nunca la de una persona natural ni la de un RUC sin una consulta que diga activo_y_habido de persona jurídica (CV172). Repetir lo mismo no anexa y devuelve cuándo quedó; revocar sin marca, tampoco (null). Revocar no cancela entrevistas ya propuestas. Devuelve cuándo quedó marcada.';
 
 select nucleo.preparar_puerta('empleo.verificar_direccion_del_local(uuid, uuid, boolean, text)');
 grant execute on function empleo.verificar_direccion_del_local(uuid, uuid, boolean, text) to coddvisor_app;
@@ -714,7 +714,7 @@ CREATE OR REPLACE FUNCTION empleo.trabajo_anonimizar_vencidos(p_lote integer, p_
  RETURNS jsonb
  LANGUAGE plpgsql
  SECURITY DEFINER
- SET search_path TO ''
+ SET search_path TO pg_catalog, pg_temp
 AS $function$
 declare
   v_ahora timestamptz := pg_catalog.now();

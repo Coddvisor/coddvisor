@@ -197,7 +197,10 @@ decía quién ve la semana del negocio, RF-CST-07, que entra en la ola 3.)
 (Cambio del 12-dic-2026, a pedido de DN, y lo confirma el administrador que une
 la solicitud del plan de la caja: la tabla suma anotar lo que entra y lo que
 sale de la caja, cerrar la que abrió otra persona, ver las anteriores y ver
-las diferencias de caja.)
+las diferencias de caja.) (Cambio del 12-dic-2026, propuesto en
+`../funciones/2026-12-12-entro-y-salio/especificacion.md`: la tabla suma anotar
+la plata que pone o saca el dueño, RF-CAJ-12; antes, cualquiera que anotaba en
+la caja la anotaba.)
 
 | Acción | Dueño | Encargado | Vendedor o cajero | Contador |
 |---|---|---|---|---|
@@ -207,6 +210,7 @@ las diferencias de caja.)
 | Crear modelos, precios y carga inicial | Sí | Sí | Alta rápida en caja | No |
 | Abrir y cerrar caja | Sí | Sí | Sí | No |
 | Anotar lo que entra y lo que sale de la caja | Sí | Sí | Sí | No |
+| Anotar la plata que pone o saca el dueño, con caja o sin ella | Sí | Según la regla | No | No |
 | Cerrar la caja que abrió otra persona | Sí | De su sede | No | No |
 | Vender y cobrar | Sí | Sí | Sí | No |
 | Dar descuento | Sin tope | Sin tope en la ola 1; desde la ola 6, hasta su tope | Sin tope en la ola 1; desde la ola 6, hasta su tope | No |
@@ -230,7 +234,8 @@ las diferencias de caja.)
 | Revisar a quienes postulan en Talento | Sí | De su sede | No | No |
 
 **De fábrica.** El vendedor no ve el costo ni la ganancia de una prenda, la
-meta del mes ni lo que le deben los clientes. El dueño lo cambia en el panel de
+meta del mes ni lo que le deben los clientes. El encargado no anota la plata
+que pone o saca el dueño. El dueño lo cambia en el panel de
 reglas (RF-REG-01). Que el vendedor no vea la meta ni lo que le deben está
 propuesto: falta aprobarlo.
 
@@ -482,3 +487,58 @@ cajero: 1 hora, 1 día o 7 días.
 - Dado un dueño en la web sin internet, cuando vence su tiempo sin uso, entonces
   la pantalla se tapa, no se borra nada y la sesión se revisa cuando vuelve la
   red.
+
+## RF-NEG-14 De dónde llegó cada negocio
+
+Ola: 1
+
+**La regla.** Cada negocio nuevo guarda por qué canal llegó a Coddvisor, para
+saber qué canal sirve (brújula, 15.6). Se anota de dos lados, y ninguno pisa al
+otro. Quien administra el equipo, al invitar, elige el código del enlace por el
+que llegó el dueño, de la lista de códigos de Coddvisor, y el canal sale de ese
+código; si no trae código, elige solo el canal. Y el dueño, al crear su acceso,
+responde «¿Cómo conoció Coddvisor?», que se puede saltar. El canal y el código
+dicen el canal y la pieza (un video, un artículo, una herramienta), nunca quién
+es la persona: no llevan nombres, correos ni teléfonos. El canal de un negocio
+es un dato personal: en un negocio sin RUC, el negocio es casi la persona. Lo
+que se cuenta es cuántos negocios llegaron por cada canal y por cada código en
+cada mes, sin nombres. Un negocio de Talento al que se le enciende el sistema
+cuenta en el mes en que se enciende. (Nuevo el 12-dic-2026: decisión C23 de la
+brújula, piezas 1 y 2 de 15.9, que decidió FA por delegación de la fundadora.)
+
+**De fábrica.** Las opciones de la pregunta son contador, otro negocio, un
+video, búsqueda en internet, una publicación en redes, el catálogo de otro
+negocio y otro. Son un dato de Coddvisor, como la lista de canales: se cambian
+con una migración de datos, sin cambiar el código, y una opción retirada no
+cambia lo que ya se respondió. La lista de códigos la escribe el equipo desde
+su panel. Ninguna tienda los cambia.
+
+**Casos que cubre su prueba:**
+
+- Dado un dueño que vio un video y escribió por el enlace de ese video, cuando
+  el equipo lo invita eligiendo el código de ese video, y él crea su acceso y
+  responde «Vi un video», entonces su negocio nace con los dos datos.
+- Dado un dueño que toca «Saltar», entonces su negocio nace igual, con lo que
+  anotó el equipo, y nada lo vuelve a frenar.
+- Dado que el equipo anotó «contador» y el dueño responde «Busqué en
+  internet», entonces quedan las dos respuestas, cada una con quién la dio.
+- Dado un código de canal con un correo, un teléfono o un nombre, cuando el
+  equipo lo registra, entonces no se guarda y la base lo impide.
+- Dado una invitación pendiente con el canal equivocado, cuando quien
+  administra lo corrige, entonces queda el nuevo y anotado quién lo cambió.
+  Dado una invitación ya usada, entonces su canal no se cambia.
+- Dado dos negocios que llegaron por video en marzo y uno por un contador,
+  cuando el equipo pide los conteos de marzo, entonces lee 2 y 1, sin nombres.
+- Dado un dueño que ya usa el sistema y abre un segundo negocio, entonces no se
+  le pregunta otra vez, y ese negocio queda como llegado de un negocio que ya
+  usaba Coddvisor.
+- Dado un dueño con un negocio en Talento, cuando su invitación le enciende el
+  sistema en marzo, entonces se le pregunta igual y cuenta en marzo.
+- Dado que el dueño cierra la página en la pregunta, cuando vuelve con su
+  invitación, entonces la pregunta sigue ahí y no nace un negocio a medias.
+- Dado alguien del equipo o de otro negocio, cuando intenta ver de dónde llegó
+  un negocio con su nombre, entonces no puede: solo ve conteos. Solo quien
+  administra ve el canal de una invitación pendiente junto a su correo.
+- Dado que se olvida a un dueño, entonces su canal, su código y su respuesta se
+  vacían, los conteos de su mes no cambian, y nada en los conteos deja saber
+  cuándo nació su negocio.

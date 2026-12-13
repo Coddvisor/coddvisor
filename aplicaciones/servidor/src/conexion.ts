@@ -8,6 +8,7 @@
 import { esquema } from "@coddvisor/identidad/base";
 import {
   type BaseDeLaApp,
+  CAMINO_DE_BUSQUEDA,
   ESPERA_POR_UN_CANDADO,
   type Transaccion,
 } from "@coddvisor/identidad/servidor";
@@ -57,6 +58,7 @@ export async function conexionPostgres(
     async enTransaccion<T>(fn: (tx: Transaccion) => Promise<T>) {
       const r = await deLaApp.begin(async (tx) => {
         await tx.unsafe("set local role coddvisor_app");
+        await tx.unsafe(`set local search_path = ${CAMINO_DE_BUSQUEDA}`);
         await tx.unsafe(`set local lock_timeout = '${ESPERA_POR_UN_CANDADO}'`);
         return fn({
           async consultar<F>(sql: string, params: readonly unknown[] = []) {

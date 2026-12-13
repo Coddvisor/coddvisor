@@ -27,23 +27,23 @@ describe("RF-TAL-20: un cruce con los trabajos de fondo se puede repetir", () =>
 });
 
 describe("RF-TAL-14: la primera entrevista por llamada, en palabras del dueño", () => {
-  it("RF-TAL-14: CV142, CV143 y CV144 salen 422 con su texto", () => {
-    expect(falloDeLaBase({ code: "CV142" })).toEqual({
+  it("RF-TAL-14: CV170, CV171 y CV172 salen 422 con su texto", () => {
+    expect(falloDeLaBase({ code: "CV170" })).toEqual({
       status: 422,
       clave: "talento.errores.primera_entrevista_por_llamada",
     });
-    expect(falloDeLaBase({ code: "CV143" })).toEqual({
+    expect(falloDeLaBase({ code: "CV171" })).toEqual({
       status: 422,
       clave: "talento.errores.direccion_sin_verificar",
     });
-    expect(falloDeLaBase({ code: "CV144" })).toEqual({
+    expect(falloDeLaBase({ code: "CV172" })).toEqual({
       status: 422,
       clave: "talento.errores.direccion_de_persona_natural",
     });
   });
 
-  it("RF-TAL-25: CV145 (la dirección cambió desde que el equipo la vio) sale 409 con su texto", () => {
-    expect(falloDeLaBase({ code: "CV145" })).toEqual({
+  it("RF-TAL-25: CV173 (la dirección cambió desde que el equipo la vio) sale 409 con su texto", () => {
+    expect(falloDeLaBase({ code: "CV173" })).toEqual({
       status: 409,
       clave: "talento.errores.direccion_cambio",
     });

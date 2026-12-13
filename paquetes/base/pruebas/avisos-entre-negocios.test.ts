@@ -285,7 +285,8 @@ describe("empleo entre negocios, con el dueño de las funciones como el postgres
   beforeAll(async () => {
     db = await baseVacia();
     await db.exec(
-      "create role migrador_como_supabase login createrole nosuperuser bypassrls; grant create on database postgres to migrador_como_supabase;",
+      // Como el postgres de Supabase, también es el dueño de la base (BD-05).
+      "create role migrador_como_supabase login createrole nosuperuser bypassrls; alter database postgres owner to migrador_como_supabase;",
     );
     await aplicarMigraciones(
       (sql) => db.exec(sql),

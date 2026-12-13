@@ -70,7 +70,7 @@ describe("HAB-05: el verificador de la base", () => {
         "prueba.sin_registrar: no está registrada: toda tabla pasa por nucleo.preparar_tabla",
         "prueba.sin_registrar.precio: es un número con decimales fuera de un dominio del núcleo",
         "prueba.sin_registrar.monto: es un importe sin su moneda: llame a nucleo.poner_moneda o pase la tabla por nucleo.preparar_tabla",
-        "prueba.abierta: no fija su search_path",
+        "prueba.abierta: no fija search_path = pg_catalog, pg_temp",
         "prueba.abierta: la puede ejecutar cualquiera (PUBLIC)",
         "prueba.abierta: no tiene comentario",
         "coddvisor_libros: es un rol de la aplicación con permisos de más",

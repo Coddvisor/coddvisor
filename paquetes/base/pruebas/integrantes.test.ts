@@ -157,6 +157,7 @@ describe("RF-NEG-05: los permisos de fábrica", () => {
       { rol: "dueno", permiso: "configuracion.modulos", solo: false },
       { rol: "dueno", permiso: "identidad.administrar", solo: false },
       { rol: "dueno", permiso: "identidad.invitar", solo: false },
+      { rol: "dueno", permiso: "identidad.tiempos_de_sesion", solo: false },
       { rol: "dueno", permiso: "talento.publicar_avisos", solo: false },
       { rol: "dueno", permiso: "talento.revisar_postulantes", solo: false },
       { rol: "dueno", permiso: "tesoreria.medios_de_cobro", solo: false },

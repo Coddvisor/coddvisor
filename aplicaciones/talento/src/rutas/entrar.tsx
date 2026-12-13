@@ -1,11 +1,13 @@
-// Entrar con Google (RF-TAL-01). Si la entrada vuelve con un error, se dice en
-// palabras del dueño y el mismo botón deja reintentar. Nunca se muestra el código.
-// El botón lleva un ícono de entrar, nunca el logo de Google (CLAUDE.md: no se
-// usan logos de otras empresas; se nombra la plataforma para decir por dónde).
+// Entrar con Google (RF-TAL-01). El botón es el de Google del catálogo, el mismo
+// del sistema, con el logo oficial: CLAUDE.md lo permite en ese botón y en ningún
+// otro lugar (cambio del 11-dic-2026). No es ámbar, porque las reglas de Google no
+// lo dejan: aquí la acción principal es él (EX-10). Mientras va a Google, el botón
+// trabaja solo. Si la entrada vuelve con un error, se dice en palabras del dueño y
+// el mismo botón deja reintentar. Nunca se muestra el código.
 // Sin el resto de los contratos: la web no carga Zod para decir un error.
 import { claveDelErrorAlEntrar } from "@coddvisor/identidad/contratos/errores";
 import { texto } from "@coddvisor/textos";
-import { AvisoDeError, Boton, IconoEntrar, Parrafo, Titulo } from "@coddvisor/ui-web";
+import { AvisoDeError, BotonDeGoogle, Parrafo, Titulo } from "@coddvisor/ui-web";
 import { createRoute } from "@tanstack/react-router";
 import { useState } from "react";
 import { entrarConGoogle } from "../cliente.ts";
@@ -16,14 +18,10 @@ function Entrar() {
   const [clave, setClave] = useState<string | null>(
     error === undefined ? null : claveDelErrorAlEntrar(error),
   );
-  const [yendo, setYendo] = useState(false);
 
   async function irAGoogle() {
-    setYendo(true);
     setClave(null);
-    const clave = await entrarConGoogle("/cuenta");
-    setClave(clave);
-    setYendo(false);
+    setClave(await entrarConGoogle("/cuenta"));
   }
 
   return (
@@ -31,15 +29,7 @@ function Entrar() {
       <Titulo>{texto("talento.entrar.titulo")}</Titulo>
       <Parrafo>{texto("talento.entrar.texto")}</Parrafo>
       {clave ? <AvisoDeError>{texto(clave)}</AvisoDeError> : null}
-      <Boton
-        intent="principal"
-        ancho="completo"
-        icono={<IconoEntrar />}
-        cargando={yendo}
-        onClick={irAGoogle}
-      >
-        {texto(yendo ? "talento.entrar.boton_cargando" : "talento.entrar.boton")}
-      </Boton>
+      <BotonDeGoogle alTocar={irAGoogle}>{texto("talento.entrar.boton")}</BotonDeGoogle>
     </>
   );
 }

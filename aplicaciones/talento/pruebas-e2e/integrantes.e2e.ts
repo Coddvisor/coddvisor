@@ -14,7 +14,7 @@ import { texto } from "@coddvisor/textos";
 import { type Browser, expect, type Page, test } from "@playwright/test";
 import { aLaMano, retenerLaLectura } from "./mientras-carga.ts";
 import { ORIGEN, PERSONAS } from "./personas.ts";
-import { revisarConAxe, revisarReglasVisuales } from "./revisar.ts";
+import { revisarBotonDeGoogle, revisarConAxe, revisarReglasVisuales } from "./revisar.ts";
 
 interface Perfil {
   readonly sub: string;
@@ -219,7 +219,9 @@ test("RF-TAL-18: la dueña invita a una encargada de un local, ella acepta y ve 
   ).toBeVisible();
   await revisarReglasVisuales(suya, "la invitación sin entrar");
   await revisarConAxe(suya, "la invitación sin entrar");
-  await suya.getByRole("button", { name: texto("talento.entrar.boton") }).click();
+  const conGoogle = suya.getByRole("button", { name: texto("talento.entrar.boton") });
+  await revisarBotonDeGoogle(conGoogle, "la invitación sin entrar");
+  await conGoogle.click();
   await expect(suya).toHaveURL(/\/invitacion$/);
   const ficha = suya.locator("dl");
   await expect(ficha).toContainText("Pollería del Equipo S.A.C.");

@@ -97,16 +97,16 @@ const seguimiento = (c: Caso) =>
   );
 
 describe("RF-TAL-14: la primera entrevista es por llamada", () => {
-  it("RF-TAL-14: con un RUC de persona natural, la primera no es en el local (CV142) y por llamada sí", async () => {
+  it("RF-TAL-14: con un RUC de persona natural, la primera no es en el local (CV170) y por llamada sí", async () => {
     const c = await postulacionCon(db, t);
     await rucConsultado(db, c.g, true);
-    assert.strictEqual(await intentar(c, "en_local"), "CV142");
+    assert.strictEqual(await intentar(c, "en_local"), "CV170");
     assert.isNull(await intentar(c, "por_llamada"));
   });
 
-  it("RF-TAL-14: persona jurídica sin la dirección verificada no la propone en el local (CV143)", async () => {
+  it("RF-TAL-14: persona jurídica sin la dirección verificada no la propone en el local (CV171)", async () => {
     const c = await postulacionCon(db, t);
-    assert.strictEqual(await intentar(c, "en_local"), "CV143");
+    assert.strictEqual(await intentar(c, "en_local"), "CV171");
   });
 
   it("RF-TAL-14: persona jurídica con la dirección de su local verificada sí la propone en el local", async () => {
@@ -115,32 +115,32 @@ describe("RF-TAL-14: la primera entrevista es por llamada", () => {
     assert.isNull(await intentar(c, "en_local"));
   });
 
-  it("RF-TAL-14: la marca de otro local o de otro negocio no sirve (CV143)", async () => {
+  it("RF-TAL-14: la marca de otro local o de otro negocio no sirve (CV171)", async () => {
     const c = await postulacionCon(db, t);
     const otro = await otroLocal(c.g);
     await direccionVerificada(db, c.g, t, otro);
     const ajeno = await postulacionCon(db, t);
     await direccionVerificada(db, ajeno.g, t);
-    assert.strictEqual(await intentar(c, "en_local"), "CV143");
+    assert.strictEqual(await intentar(c, "en_local"), "CV171");
   });
 
-  it("RF-TAL-14: una marca revocada no sirve: manda la última (CV143)", async () => {
+  it("RF-TAL-14: una marca revocada no sirve: manda la última (CV171)", async () => {
     const c = await postulacionCon(db, t);
     await direccionVerificada(db, c.g, t);
     await direccionVerificada(db, c.g, t, c.g.local, false);
-    assert.strictEqual(await intentar(c, "en_local"), "CV143");
+    assert.strictEqual(await intentar(c, "en_local"), "CV171");
     await direccionVerificada(db, c.g, t);
     assert.isNull(await intentar(c, "en_local"));
   });
 
-  it("RF-TAL-14: si la dirección del local cambió después de verificarla, la marca deja de valer (CV143)", async () => {
+  it("RF-TAL-14: si la dirección del local cambió después de verificarla, la marca deja de valer (CV171)", async () => {
     const c = await postulacionCon(db, t);
     await direccionVerificada(db, c.g, t);
     await db.query(
       "update nucleo.establecimiento set direccion = direccion || ' 2' where tenant_id = $1 and id = $2",
       [c.g.negocio, c.g.local],
     );
-    assert.strictEqual(await intentar(c, "en_local"), "CV143");
+    assert.strictEqual(await intentar(c, "en_local"), "CV171");
   });
 
   it("RF-TAL-14: escribir la misma dirección con otras mayúsculas o espacios no cambia su huella", async () => {
@@ -153,11 +153,11 @@ describe("RF-TAL-14: la primera entrevista es por llamada", () => {
     assert.isNull(await intentar(c, "en_local"));
   });
 
-  it("RF-TAL-14: manda la última consulta del RUC: si ahora dice persona natural, la marca no basta (CV142)", async () => {
+  it("RF-TAL-14: manda la última consulta del RUC: si ahora dice persona natural, la marca no basta (CV170)", async () => {
     const c = await postulacionCon(db, t);
     await direccionVerificada(db, c.g, t);
     await rucConsultado(db, c.g, true);
-    assert.strictEqual(await intentar(c, "en_local"), "CV142");
+    assert.strictEqual(await intentar(c, "en_local"), "CV170");
   });
 
   it("RF-TAL-14: desde la segunda entrevista (ya hubo una realizada), en el local como antes", async () => {
@@ -171,7 +171,7 @@ describe("RF-TAL-14: la primera entrevista es por llamada", () => {
     assert.isNull(await intentar(c, "en_local", enDias(2)));
   });
 
-  it("RF-TAL-14: una primera cancelada no cuenta: la siguiente sigue siendo la primera (CV142)", async () => {
+  it("RF-TAL-14: una primera cancelada no cuenta: la siguiente sigue siendo la primera (CV170)", async () => {
     const c = await postulacionCon(db, t);
     await rucConsultado(db, c.g, true);
     const primera = await enNegocio(db, c.g, () =>
@@ -189,7 +189,7 @@ describe("RF-TAL-14: la primera entrevista es por llamada", () => {
         v,
       ]),
     );
-    assert.strictEqual(await intentar(c, "en_local", enDias(2)), "CV142");
+    assert.strictEqual(await intentar(c, "en_local", enDias(2)), "CV170");
   });
 
   it("RF-TAL-14: el seguimiento dice si es la primera y si puede ser en el local, sin la dirección", async () => {
@@ -240,10 +240,10 @@ describe("RF-TAL-25: el equipo verifica la dirección del local", () => {
     assert.strictEqual(await verificar(c.g, otro.g.local, true), "CV042");
   });
 
-  it("RF-TAL-25: nunca verifica la dirección de una persona natural (CV144)", async () => {
+  it("RF-TAL-25: nunca verifica la dirección de una persona natural (CV172)", async () => {
     const c = await postulacionCon(db, t);
     await rucConsultado(db, c.g, true);
-    assert.strictEqual(await verificar(c.g, c.g.local, true), "CV144");
+    assert.strictEqual(await verificar(c.g, c.g.local, true), "CV172");
     assert.strictEqual(await marcas(c.g), 0);
   });
 
