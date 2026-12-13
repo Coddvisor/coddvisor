@@ -150,14 +150,22 @@ async function avisoVisible(
     codigo: codigoDelPaso(secreto, pasoDe(Date.now())),
   });
   expect(paso.estado).toBe(204);
-  const cola = await api<{ casos: { id: string }[] }>(equipo, "/api/equipo/talento/revisiones");
-  for (const caso of cola.datos.casos) {
-    const r = await api(equipo, `/api/equipo/talento/revisiones/${caso.id}/resolver`, "POST", {
+  const cola = await api<{ casos: { id: string; motivoDeEntrada: string; puesto: string }[] }>(
+    equipo,
+    "/api/equipo/talento/revisiones",
+  );
+  // El caso del primer aviso de este negocio, por su puesto: la cola puede traer
+  // casos de otros negocios que dejaron las pruebas de antes en la misma base.
+  const caso =
+    cola.datos.casos.find((c) => c.motivoDeEntrada === "primer_aviso" && c.puesto === puesto)?.id ??
+    "";
+  expect(caso).not.toBe("");
+  for (const c of cola.datos.casos) {
+    const r = await api(equipo, `/api/equipo/talento/revisiones/${c.id}/resolver`, "POST", {
       decision: "aprobar",
     });
     expect(r.estado).toBe(200);
   }
-  const caso = cola.datos.casos[0]?.id ?? "";
   return { id, equipo, caso };
 }
 
