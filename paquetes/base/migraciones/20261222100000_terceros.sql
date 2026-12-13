@@ -19,7 +19,8 @@ set local statement_timeout = '30s';
 -- ---------------------------------------------------------------------------
 create schema terceros;
 comment on schema terceros is 'El módulo terceros: a quién le paga o le vende el negocio. Sus nombres pueden ser de una persona y se pueden olvidar. Solo lo usan las puertas de otros módulos.';
-grant usage on schema terceros to coddvisor_app, coddvisor_libros;
+-- Ni la aplicación ni el rol de los libros entran: los nombres salen solo por
+-- las puertas (02, «Lo que sale solo por una puerta»).
 
 -- El rol es del clúster: se crea si falta y, si ya existe, se exige que no
 -- tenga permisos de más, como en 20261215090000_puertas_con_dueno.sql.
@@ -50,12 +51,19 @@ grant coddvisor_puertas_terceros to current_user;
 -- ---------------------------------------------------------------------------
 -- 2. El nombre: cómo se guarda y cómo se compara.
 -- ---------------------------------------------------------------------------
--- Para guardar: sus tildes en una sola letra y sin espacios de más.
+-- Para guardar: sus tildes en una sola letra y sin espacios de más. Los
+-- espacios y lo que no se ve van escritos como rangos, sin \s, que depende del
+-- idioma de la base: así da lo mismo en cualquier base (revisión de base, T7).
 create function terceros.nombre_limpio(p_nombre text) returns text
 language sql immutable parallel safe set search_path = '' as $$
-  select pg_catalog.btrim(pg_catalog.regexp_replace(pg_catalog.normalize(p_nombre, 'NFC'), '\s+', ' ', 'g'))
+  select pg_catalog.btrim(pg_catalog.regexp_replace(
+           pg_catalog.regexp_replace(
+             pg_catalog.regexp_replace(pg_catalog.normalize(p_nombre, 'NFC'),
+               '[\u0009-\u000d\u0020\u0085\u00a0\u1680\u2000-\u200a\u2028\u2029\u202f\u205f\u3000]', ' ', 'g'),
+             '[\u0000-\u001f\u007f-\u009f\u00ad\u061c\u180e\u200b-\u200f\u202a-\u202e\u2060-\u206f\ufeff]', '', 'g'),
+           ' {2,}', ' ', 'g'), ' ')
 $$;
-comment on function terceros.nombre_limpio(text) is 'El nombre listo para guardar: sus tildes en una sola letra, sin espacios a los lados ni repetidos.';
+comment on function terceros.nombre_limpio(text) is 'El nombre listo para guardar: sus tildes en una sola letra, todo espacio como un espacio común, sin lo que no se ve (controles, anchos cero, marcas de dirección) y sin espacios a los lados ni repetidos.';
 
 -- Para comparar: sin mayúsculas, tildes (tampoco la de la ñ) ni espacios de
 -- más. pg_c_utf8 pasa a minúsculas igual en cualquier máquina.
@@ -107,6 +115,15 @@ alter table terceros.tercero alter column nombre set statistics 0;
 alter table terceros.tercero alter column nombre_comparable set statistics 0;
 select nucleo.preparar_tabla('terceros.tercero', 'custodia');
 select nucleo.prohibir_borrado('terceros.tercero');
+-- Los nombres salen solo por las puertas: ni la aplicación ni el rol de los
+-- libros leen la tabla (CUSTODIA_SIN_LECTURA del verificador).
+revoke select on terceros.tercero from coddvisor_app, coddvisor_libros;
+-- Lo olvidado queda eliminado y ya no cambia (CLAUDE.md, regla 4).
+alter table terceros.tercero
+  add constraint tercero_olvidado_eliminado check (olvidado_en is null or estado = 'eliminado');
+create trigger lo_olvidado_no_cambia before update on terceros.tercero
+  for each row when (old.olvidado_en is not null)
+  execute function nucleo.rechazar_cambio_de_identidad();
 -- Un nombre, un tercero por negocio. En "C" para buscar por cómo empieza.
 create unique index tercero_nombre_unico
   on terceros.tercero (tenant_id, nombre_comparable) where estado <> 'eliminado';
@@ -164,12 +181,12 @@ comment on function terceros.anotar_proveedor(text) is 'El id del tercero del ne
 
 create function terceros.sugerir(p_empieza text) returns table (id uuid, nombre text)
 language sql stable security definer set search_path = '' as $$
-  -- Por rango y no con LIKE: un comodín escrito no trae todo, y usa el índice.
-  select t.id, t.nombre from terceros.tercero t
-   where t.tenant_id = nucleo.tenant_actual() and t.estado = 'activo'
-     and terceros.nombre_comparable(p_empieza) <> ''
-     and t.nombre_comparable >= terceros.nombre_comparable(p_empieza)
-     and t.nombre_comparable < terceros.nombre_comparable(p_empieza) || pg_catalog.chr(1114111)
+  -- Con «empieza por» (^@) y no con LIKE: un comodín escrito no trae todo, y
+  -- en "C" usa el índice.
+  select t.id, t.nombre from (select terceros.nombre_comparable(p_empieza) as prefijo) p
+    join terceros.tercero t on t.tenant_id = nucleo.tenant_actual() and t.estado = 'activo'
+     and t.nombre_comparable ^@ p.prefijo
+   where p.prefijo <> ''
    order by t.nombre_comparable
    limit 10
 $$;

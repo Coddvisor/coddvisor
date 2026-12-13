@@ -956,10 +956,14 @@ no pueden saltarse la seguridad por fila. Además:
   debe leer cualquier integrante (el correo de una invitación, el resumen de su
   token, la huella firmada de lo pedido) no se lee directo, ni la aplicación ni
   el rol de los libros. Sale solo por la puerta de su módulo que pide el
-  permiso. Hoy son `identidad.invitacion` e `identidad.operacion`; la lista
-  cerrada vive en el verificador (`CUSTODIA_SIN_LECTURA`) y se cambia con su
-  porqué aquí. (Cambio del 8-dic-2026, revisión adversaria de Talento R6: una
-  vendedora leía con un select los correos invitados.)
+  permiso. Hoy son `identidad.invitacion`, `identidad.operacion` y
+  `terceros.tercero`; la lista cerrada vive en el verificador
+  (`CUSTODIA_SIN_LECTURA`) y se cambia con su porqué aquí. (Cambio del
+  8-dic-2026, revisión adversaria de Talento R6: una vendedora leía con un
+  select los correos invitados. `terceros.tercero`, el 13-dic-2026, revisión de
+  base de Gastos y compras: los nombres de proveedores y clientes pueden ser de
+  una persona, y se leen solo por las puertas de la tesorería, que piden su
+  permiso y su tope.)
 - Una tabla común, la aplicación solo la lee y el rol de los libros no la toca.
   La escriben las puertas de su módulo, y nadie por su clase. (Cambio del
   27-nov-2026, etapa 1 de la comunidad.)

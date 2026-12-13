@@ -2,7 +2,7 @@
 -- La escribe `pnpm foto`; no se ejecuta ni se edita (BD-15).
 
 -- esquema terceros: El módulo terceros: a quién le paga o le vende el negocio. Sus nombres pueden ser de una persona y se pueden olvidar. Solo lo usan las puertas de otros módulos.
--- permisos del esquema: coddvisor_app: USAGE, coddvisor_libros: USAGE, coddvisor_puertas_terceros: USAGE, coddvisor_puertas_tesoreria: USAGE
+-- permisos del esquema: coddvisor_puertas_terceros: USAGE, coddvisor_puertas_tesoreria: USAGE
 
 -- tabla terceros.tercero (clase custodia; seguridad por fila: forzada): A quién le paga o le vende el negocio (RNF-PRI-01). El nombre puede ser de una persona: olvidarla vacía su nombre y deja la fila eliminado, y los pagos que la nombraban siguen con su id. La escriben solo sus puertas.
 create table terceros.tercero (
@@ -22,17 +22,17 @@ create table terceros.tercero (
 -- regla tercero_creado_por_fkey: FOREIGN KEY (creado_por) REFERENCES control.cuenta(id) ON DELETE RESTRICT
 -- regla tercero_estado_valido: CHECK ((estado = ANY (ARRAY['activo'::text, 'inactivo'::text, 'eliminado'::text])))
 -- regla tercero_nombre_u_olvido: CHECK ((((olvidado_en IS NULL) AND (nombre IS NOT NULL) AND (nombre_comparable IS NOT NULL) AND (nombre_comparable <> ''::text) AND (char_length(nombre) <= 120)) OR ((olvidado_en IS NOT NULL) AND (nombre IS NULL) AND (nombre_comparable IS NULL))))
+-- regla tercero_olvidado_eliminado: CHECK (((olvidado_en IS NULL) OR (estado = 'eliminado'::text)))
 -- regla tercero_pkey: PRIMARY KEY (tenant_id, id)
 -- regla tercero_tenant_fkey: FOREIGN KEY (tenant_id) REFERENCES nucleo.tenant(id) ON DELETE RESTRICT
 CREATE UNIQUE INDEX tercero_nombre_unico ON terceros.tercero USING btree (tenant_id, nombre_comparable) WHERE (estado <> 'eliminado'::text);
 CREATE UNIQUE INDEX tercero_pkey ON terceros.tercero USING btree (tenant_id, id);
 CREATE TRIGGER identidad BEFORE UPDATE OF tenant_id, id ON terceros.tercero FOR EACH ROW WHEN (((old.tenant_id IS DISTINCT FROM new.tenant_id) OR (old.id IS DISTINCT FROM new.id))) EXECUTE FUNCTION nucleo.rechazar_cambio_de_identidad();
+CREATE TRIGGER lo_olvidado_no_cambia BEFORE UPDATE ON terceros.tercero FOR EACH ROW WHEN ((old.olvidado_en IS NOT NULL)) EXECUTE FUNCTION nucleo.rechazar_cambio_de_identidad();
 CREATE TRIGGER sello BEFORE INSERT OR UPDATE ON terceros.tercero FOR EACH ROW EXECUTE FUNCTION nucleo.sellar_fila();
 CREATE TRIGGER sin_borrar BEFORE DELETE ON terceros.tercero FOR EACH ROW EXECUTE FUNCTION nucleo.rechazar_borrado();
 CREATE TRIGGER sin_vaciar BEFORE TRUNCATE ON terceros.tercero FOR EACH STATEMENT EXECUTE FUNCTION nucleo.rechazar_borrado();
 -- política aislamiento (todo) para public usando (tenant_id = ( SELECT nucleo.tenant_actual() AS tenant_actual)) revisando (tenant_id = ( SELECT nucleo.tenant_actual() AS tenant_actual))
--- permisos de coddvisor_app: SELECT
--- permisos de coddvisor_libros: SELECT
 -- permisos de coddvisor_puertas_terceros: INSERT, SELECT
 
 -- El id del tercero del negocio abierto con ese nombre, sin contar mayúsculas, tildes ni espacios; si no hay, lo anota. Repetirla no crea otro. Errores: CV090 y CV160.
@@ -88,7 +88,7 @@ AS $function$
 $function$
 ;
 
--- El nombre listo para guardar: sus tildes en una sola letra, sin espacios a los lados ni repetidos.
+-- El nombre listo para guardar: sus tildes en una sola letra, todo espacio como un espacio común, sin lo que no se ve (controles, anchos cero, marcas de dirección) y sin espacios a los lados ni repetidos.
 -- dueño: migrador; la ejecutan: coddvisor_puertas_terceros
 CREATE OR REPLACE FUNCTION terceros.nombre_limpio(p_nombre text)
  RETURNS text
@@ -96,7 +96,12 @@ CREATE OR REPLACE FUNCTION terceros.nombre_limpio(p_nombre text)
  IMMUTABLE PARALLEL SAFE
  SET search_path TO ''
 AS $function$
-  select pg_catalog.btrim(pg_catalog.regexp_replace(pg_catalog.normalize(p_nombre, 'NFC'), '\s+', ' ', 'g'))
+  select pg_catalog.btrim(pg_catalog.regexp_replace(
+           pg_catalog.regexp_replace(
+             pg_catalog.regexp_replace(pg_catalog.normalize(p_nombre, 'NFC'),
+               '[\u0009-\u000d\u0020\u0085\u00a0\u1680\u2000-\u200a\u2028\u2029\u202f\u205f\u3000]', ' ', 'g'),
+             '[\u0000-\u001f\u007f-\u009f\u00ad\u061c\u180e\u200b-\u200f\u202a-\u202e\u2060-\u206f\ufeff]', '', 'g'),
+           ' {2,}', ' ', 'g'), ' ')
 $function$
 ;
 
@@ -121,12 +126,12 @@ CREATE OR REPLACE FUNCTION terceros.sugerir(p_empieza text)
  STABLE SECURITY DEFINER
  SET search_path TO ''
 AS $function$
-  -- Por rango y no con LIKE: un comodín escrito no trae todo, y usa el índice.
-  select t.id, t.nombre from terceros.tercero t
-   where t.tenant_id = nucleo.tenant_actual() and t.estado = 'activo'
-     and terceros.nombre_comparable(p_empieza) <> ''
-     and t.nombre_comparable >= terceros.nombre_comparable(p_empieza)
-     and t.nombre_comparable < terceros.nombre_comparable(p_empieza) || pg_catalog.chr(1114111)
+  -- Con «empieza por» (^@) y no con LIKE: un comodín escrito no trae todo, y
+  -- en "C" usa el índice.
+  select t.id, t.nombre from (select terceros.nombre_comparable(p_empieza) as prefijo) p
+    join terceros.tercero t on t.tenant_id = nucleo.tenant_actual() and t.estado = 'activo'
+     and t.nombre_comparable ^@ p.prefijo
+   where p.prefijo <> ''
    order by t.nombre_comparable
    limit 10
 $function$
