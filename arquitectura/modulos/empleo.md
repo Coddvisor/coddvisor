@@ -303,6 +303,23 @@ servidor de Fly en São Paulo.
   veces, y el segundo paso dado por sesión, que vence según la fila del
   equipo. La cola y cada caso se leen por funciones que abren el negocio solo
   dentro de la llamada, y cada lectura queda en `control.lectura_del_equipo`.
+- **El panel del equipo lee por tres puertas (R13, 12-dic-2026).**
+  `empleo.negocios_del_equipo` da cada negocio que consultó su RUC, con su
+  nombre, cómo figura su RUC y desde cuándo, y lo que espera una revisión
+  arriba; se pagina por cursor, pide la parte «cola» y anota la puerta
+  `negocios`. `empleo.quienes_ven_el_panel` (quién tiene un rol vigente en
+  Talento, su rol y su última vez) y `empleo.lo_anotado` (lo leído y lo
+  decidido, de lo más nuevo a lo más viejo) piden la parte «quienes» y no
+  anotan nada. Las puertas de empleo siguen sin leer el nombre de una cuenta:
+  lo pide la puerta a `identidad.nombres_del_equipo`, que solo da el de quien
+  es o fue del equipo del sistema abierto, y quién ve el panel lo da
+  `identidad.vigentes_del_equipo()`, que cuenta el rol del catálogo y sus
+  partes vigentes. Las dos piden, como las puertas, una persona del equipo
+  abierta con la parte «quienes». Un negocio eliminado no sale en la lista, y
+  los dos grupos de una página salen de una misma foto. El servidor llama a
+  `empleo.equipo_ve(parte)` antes de revisar el pedido: a quien no ve la parte,
+  un pedido mal hecho también responde que no existe (decisión 6). Sin el país
+  o su zona horaria, las cifras y la lista responden que el panel no está listo.
 
 - **Lo que dejó la revisión de base de R2.** El revisor encontró que otro
   negocio podía cerrar o reescribir un aviso público ajeno con su id, y que la
