@@ -64,9 +64,11 @@ window.D = {
   // equipo por sede. punto: [latitud, longitud] del local, o null si no lo dejó. zona: dónde
   // quedó el centro del círculo respecto del local, en metros hacia el norte y el este; se
   // sortea una vez y se guarda (ver «ubicacion»). revision: la sede es nueva o cambió de lugar
-  // y una persona de Coddvisor la revisa antes de que salga en un aviso.
+  // y una persona de Coddvisor la revisa antes de que salga en un aviso. direccionRevisada: el
+  // equipo de Coddvisor revisó que la dirección sea un local del negocio, que es persona
+  // jurídica: solo así la primera entrevista puede ser en el local (RF-TAL-14).
   sedes: [
-    { id: 's1', negocio: 'trigo', nombre: 'Local principal', principal: true, tipoLocal: 'calle', direccion: 'Av. Los Trigales 245', distrito: 'Los Olivos', referencia: 'Frente al parque Las Flores', punto: [-11.9684, -77.0716], zona: { n: 64, e: -92 } },
+    { id: 's1', negocio: 'trigo', nombre: 'Local principal', principal: true, tipoLocal: 'calle', direccion: 'Av. Los Trigales 245', distrito: 'Los Olivos', referencia: 'Frente al parque Las Flores', punto: [-11.9684, -77.0716], zona: { n: 64, e: -92 }, direccionRevisada: true },
     { id: 's2', negocio: 'trigo', nombre: 'Tienda de Comas', tipoLocal: 'galeria', direccion: 'Mercado Los Jazmines, puesto 112', distrito: 'Comas', referencia: 'Entrada por la avenida, al lado de las frutas', punto: [-11.9402, -77.0463], zona: { n: -71, e: 58 } },
     { id: 's3', negocio: 'tornillo', nombre: 'Local principal', principal: true, tipoLocal: 'calle', direccion: 'Jr. Los Pinos 880', distrito: 'Comas', referencia: 'A media cuadra del paradero', punto: [-11.9361, -77.0512], zona: { n: 40, e: 110 } },
     { id: 's4', negocio: 'pancho', nombre: 'Local de la avenida', principal: true, tipoLocal: 'calle', direccion: 'Av. Los Cedros 1520', distrito: 'Santiago de Surco', referencia: 'Esquina con la calle Las Gardenias', punto: [-12.1388, -76.9951], zona: { n: -96, e: -48 } },
@@ -307,7 +309,8 @@ window.D = {
 
   // Los postulantes del aviso a1, como los ve Rosa. etapa: nuevo, interesa, entrevista, contratado, reserva, no.
   postulantes: [
-    { id: 'q1', aviso: 'a1', nombre: 'Carlos Mendoza', inicial: 'CM', distrito: 'Los Olivos', km: 1.2, exp: 'Almacén, de 1 a 3 años', estudios: 'Secundaria completa', etapa: 'interesa', hace: 3,
+    // realizadas: las entrevistas que ya tuvo con este negocio; con una, la siguiente puede ser en el local.
+    { id: 'q1', aviso: 'a1', realizadas: 1, nombre: 'Carlos Mendoza', inicial: 'CM', distrito: 'Los Olivos', km: 1.2, exp: 'Almacén, de 1 a 3 años', estudios: 'Secundaria completa', etapa: 'interesa', hace: 3,
       tiene: ['Carné de sanidad vigente', 'Secundaria completa'], foco: 'Al postular tenía 7 abiertas: 3 de panadería.', cv: true,
       respuestas: ['Sí, vivo a 15 minutos caminando.', 'No con hornos, pero sí con masas en casa.'] },
     { id: 'q2', aviso: 'a1', nombre: 'Jorge Rojas', inicial: 'JR', distrito: 'San Martín de Porres', km: 3.4, exp: 'Panadería, menos de 1 año', estudios: 'Secundaria completa', etapa: 'nuevo', hace: 1,

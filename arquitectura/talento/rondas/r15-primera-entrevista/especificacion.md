@@ -5,6 +5,8 @@ Fecha: 2026-12-12
 Cumple: RF-TAL-14, RF-TAL-25
 Aprobó: FE, 2026-12-12
 
+Regla decidida por FE el 2026-12-12.
+
 ## Para qué
 
 Hasta hoy, el negocio elegía «En el local» para cualquier entrevista, también
@@ -14,7 +16,7 @@ entrevista se propone por llamada o videollamada, y que en el local solo se
 puede si el local es de una persona jurídica y el equipo de Coddvisor revisó
 su dirección.
 
-Ejemplo: la Pollería Doña Carmen S.A.C., con RUC 20, publica su primer aviso.
+Ejemplo: una pollería que es persona jurídica, con RUC 20, publica su primer aviso.
 El equipo lo aprueba y marca la dirección de su local como revisada. Desde ese
 día puede invitar a la primera entrevista en su local. Un taller a nombre de
 una persona, con RUC 10, hace la primera por llamada; la segunda, después de

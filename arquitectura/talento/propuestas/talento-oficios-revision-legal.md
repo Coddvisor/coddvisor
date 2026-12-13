@@ -45,8 +45,11 @@ hogar, y la persona cuidada puede ser un niño, un adulto mayor o alguien enferm
 
 **Condición que no se discute:** la primera entrevista nunca es en un domicilio
 (ya está en `talento-negocio.md`). Desde el 12-dic-2026, por decisión de la
-fundadora, lo hace cumplir la base: la primera es por llamada, salvo el local
-verificado de una persona jurídica (RF-TAL-14).
+fundadora, la base hace cumplir que la primera nunca sea en el local de una
+persona natural ni en una dirección que el equipo no revisó: es por llamada,
+salvo el local verificado de una persona jurídica (RF-TAL-14). Desde la
+segunda entrevista rigen las reglas de antes; la base no la impide en el local
+de una persona natural.
 
 **Plantilla propuesta:** «Buscamos a una persona responsable para acompañar y
 cuidar a personas en su día a día». Tareas: acompañar y ayudar en su aseo y

@@ -4,6 +4,8 @@ Autor: FE
 Fecha: 2026-12-12
 Aprobó: FE, 2026-12-12
 
+Regla decidida por FE el 2026-12-12.
+
 La especificación está en `especificacion.md`, junto a este archivo.
 
 ## Lo que se construye

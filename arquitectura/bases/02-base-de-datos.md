@@ -1426,9 +1426,12 @@ Con la primera entrevista por llamada (decisión de la fundadora del
 12-dic-2026, R15 de Talento) entra a la lista de control
 `control.direccion_verificada`: cada marca del equipo de Coddvisor sobre la
 dirección de un local, con la huella de la dirección y no la dirección, que
-solo se anexa y en la que manda la última. No es de un negocio: el negocio no
-la escribe ni la lee, y sin una marca vigente su primera entrevista no es en el
-local. Su porqué está en `../talento/propuestas/talento.md`, «Lo que se decidió
+solo se anexa y en la que manda la última. La huella va firmada con el secreto
+de la base y es `[personal]` (BD-17): sin el secreto, una lista de direcciones
+no la confirma. Lo único que cambia es quién marcó, que se vacía pasados los
+años de lo anotado por el equipo, como en `control.lectura_del_equipo`. No es
+de un negocio: el negocio no la escribe ni la lee, y sin una marca vigente su
+primera entrevista no es en el local. Su porqué está en `../talento/propuestas/talento.md`, «Lo que se decidió
 el 12 de diciembre de 2026: la primera entrevista». Pendiente de la aprobación
 de un administrador.
 
