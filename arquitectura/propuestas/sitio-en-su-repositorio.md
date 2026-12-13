@@ -41,6 +41,7 @@ orden»).
 |-------|-------------|--------------|
 | Las letras | `marca/fuentes/` (aquí) | El sistema (`sistema/diseno/fuentes/`) y el sitio (`public/fuentes/`), con copias fieles; Talento las lee directo |
 | Los colores | `marca/colores.css` (aquí) | El sistema y Talento lo leen directo; el sitio lleva una copia |
+| Los tiempos y la curva de movimiento | `sistema/diseno/medidas.css` (aquí) | El sistema los lee directo; el sitio lleva una copia, y un acuerdo la compara (cambio del 13-dic-2026) |
 | La firma de quien pregunta, los temas, las guías y el responsable ante la ley | `Coddvisor/web` (`servidor/firma.js`, `src/datos/temas.ts`, `src/articulos/`, `src/datos/herramientas.ts`, `servidor/titular.js`) | La comunidad y el aviso de privacidad del sistema |
 | Las migraciones de la base del sitio | `Coddvisor/web` (`supabase/migraciones/`) | Las copias de respaldo del sistema |
 
