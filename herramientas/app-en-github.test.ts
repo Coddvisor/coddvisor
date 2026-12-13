@@ -14,7 +14,7 @@ const leer = (ruta: string) => readFileSync(join(raiz, ruta), "utf8");
 /** El bloque de un trabajo de un flujo: desde «  nombre:» hasta el trabajo siguiente. */
 export function trabajo(flujo: string, nombre: string): string {
   const lineas = flujo.split("\n");
-  const desde = lineas.findIndex((l) => l === `  ${nombre}:`);
+  const desde = lineas.indexOf(`  ${nombre}:`);
   if (desde < 0) return "";
   const hasta = lineas.findIndex((l, i) => i > desde && /^ {2}[\w-]+:\s*$/.test(l));
   return lineas.slice(desde, hasta < 0 ? undefined : hasta).join("\n");
