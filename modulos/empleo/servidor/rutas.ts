@@ -66,7 +66,9 @@ const rutaCatalogos = createRoute({
 /**
  * La página de la lista pública (RF-TAL-07): lo visible y no vencido, del más
  * nuevo al más viejo, desde el cursor ($1 publicado_en, $2 id) y con $3
- * filas. Se exporta para su prueba.
+ * filas. Lee solo lo publicado dentro de los días más largos de cualquier
+ * plan (R10, decisión 8): lo vencido no pesa aunque siga visible en la tabla.
+ * Se exporta para su prueba.
  */
 export const CONSULTA_DE_LA_LISTA_PUBLICA = `select p.id, p.puesto, p.oficio_codigo, p.distrito, p.publicado_en,
                 to_char(p.publicado_en at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"') as cursor_en,
@@ -76,6 +78,7 @@ export const CONSULTA_DE_LA_LISTA_PUBLICA = `select p.id, p.puesto, p.oficio_cod
                   from empleo.opcion_publicada o where o.aviso_publicado_id = p.id and o.estado = 'activo'), '[]') as opciones
            from empleo.aviso_publicado p
           where p.situacion = 'visible' and p.estado = 'activo' and p.vence_en > now()
+            and p.publicado_en > now() - make_interval(days => empleo.dias_de_publicacion_mas_largos())
             and ($1::timestamptz is null or (p.publicado_en, p.id) < ($1::timestamptz, $2::uuid))
           order by p.publicado_en desc, p.id desc
           limit $3`;
