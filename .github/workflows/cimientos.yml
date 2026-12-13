@@ -43,7 +43,11 @@ jobs:
   verificar:
     name: Herramientas, formato, tipos y pruebas
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    # El tope corta una prueba colgada, no una revisión lenta. Con 15 minutos, el
+    # 12 y el 13-dic-2026 se cortaron corridas que seguían probando, en main y en
+    # las solicitudes 421 y 422; main tardaba de 10 a 15. Si vuelve a acercarse a
+    # 25, se reparte el trabajo en varias máquinas antes que subirlo otra vez.
+    timeout-minutes: 25
     # Dónde guarda Turbo su memoria, dicho a la vista: los pasos que la leen y
     # la guardan usan esta carpeta. (En una copia de trabajo de git, Turbo usa
     # la de la copia principal; aquí no hay otra.)
