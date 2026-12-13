@@ -3,8 +3,11 @@
 -- Solo agrega. Lo que cambia:
 --   * La primera entrevista de una postulación es por llamada o videollamada.
 --     En el local solo si el negocio es persona jurídica (la última consulta de
---     su RUC en control.verificacion_negocio dice persona_natural = false) y el
---     equipo de Coddvisor verificó la dirección de ese local tal como está hoy.
+--     su RUC en control.verificacion_negocio dice activo_y_habido y
+--     persona_natural = false; cerrado por defecto: todo lo demás cuenta como
+--     persona natural) y el equipo de Coddvisor verificó la dirección de ese
+--     local activo tal como está hoy, después de la última consulta que no lo
+--     dijo persona jurídica.
 --     Desde la segunda (ya hubo una realizada), sin cambios. Una cancelada no cuenta.
 --   * control.direccion_verificada: cada marca del equipo sobre la dirección de
 --     un local. Solo se anexa y manda la última; guarda la huella de la dirección,
@@ -15,9 +18,9 @@
 --     puede ser en el local (sin la dirección); el caso del primer aviso de una
 --     persona jurídica trae la dirección de su local y su marca.
 -- Errores propios nuevos:
---   CV142  la primera entrevista no es en el local: el negocio es persona natural o su RUC no está consultado
+--   CV142  la primera entrevista no es en el local: el negocio no es persona jurídica con su RUC activo y habido
 --   CV143  la primera entrevista no es en el local: la dirección del local no está verificada
---   CV144  la dirección de una persona natural (o de un RUC sin consultar) no se verifica
+--   CV144  la dirección de una persona natural (o de un RUC sin una consulta válida) no se verifica
 -- Usa también CV042, CV052 y 22004.
 -- Candados: verificar toma empleo.direccion|<negocio>|<local>; proponer, los mismos de antes.
 -- Corre en una sola transacción, la del aplicador: aquí no hay begin ni commit.
@@ -81,6 +84,19 @@ create function empleo.huella_de_la_direccion(p_direccion text, p_distrito text,
   $$;
 comment on function empleo.huella_de_la_direccion(text, text, text) is 'La huella de la dirección de un local: SHA-256 de la dirección, el distrito y la división territorial sin mayúsculas ni espacios de más. La misma dirección escrita con otras mayúsculas da la misma huella.';
 
+create function empleo.es_persona_juridica(p_negocio uuid) returns boolean
+  language sql stable
+  set search_path = ''
+  as $$
+    select coalesce((
+      select v.situacion = 'activo_y_habido' and v.persona_natural = false
+      from control.verificacion_negocio v
+      where v.negocio_id = p_negocio and v.estado = 'activo'
+      order by v.consultado_en desc, v.id desc
+      limit 1), false)
+  $$;
+comment on function empleo.es_persona_juridica(uuid) is 'Si el negocio cuenta como persona jurídica: la última consulta de su RUC dice activo_y_habido y no persona natural. Cerrado por defecto: sin consulta, con un RUC que no existe, no habido o de baja, o de persona natural, falso (mostrar menos es lo seguro).';
+
 create function empleo.es_primera_entrevista(p_postulacion uuid) returns boolean
   language sql stable
   set search_path = ''
@@ -97,23 +113,21 @@ create function empleo.motivo_sin_en_local(p_tenant uuid, p_local uuid) returns 
   set search_path = ''
   as $$
 declare
-  v_natural boolean;
   v_lugar record;
   v_marca record;
 begin
-  -- La última consulta del RUC manda. Sin consulta, como persona natural: mostrar menos es lo seguro.
-  select v.persona_natural into v_natural from control.verificacion_negocio v
-    where v.negocio_id = p_tenant and v.estado = 'activo'
-    order by v.consultado_en desc, v.id desc limit 1;
-  if v_natural is null or v_natural then
+  -- La última consulta del RUC manda. Cerrado por defecto: lo que no es una
+  -- persona jurídica activa y habida cuenta como persona natural.
+  if not empleo.es_persona_juridica(p_tenant) then
     return 'persona_natural';
   end if;
+  -- Solo un local activo: uno desactivado o eliminado no recibe a nadie.
   select l.direccion, l.distrito, l.division_territorial into v_lugar from nucleo.establecimiento l
-    where l.tenant_id = p_tenant and l.id = p_local;
+    where l.tenant_id = p_tenant and l.id = p_local and l.estado = 'activo';
   if not found then
     return 'direccion_sin_verificar';
   end if;
-  select d.verificada, d.huella_de_la_direccion into v_marca from control.direccion_verificada d
+  select d.verificada, d.huella_de_la_direccion, d.verificada_en into v_marca from control.direccion_verificada d
     where d.negocio_id = p_tenant and d.establecimiento_id = p_local and d.estado = 'activo'
     order by d.verificada_en desc, d.id desc limit 1;
   if not found or not v_marca.verificada
@@ -121,12 +135,21 @@ begin
         empleo.huella_de_la_direccion(v_lugar.direccion, v_lugar.distrito, v_lugar.division_territorial) then
     return 'direccion_sin_verificar';
   end if;
+  -- Una marca de antes de que una consulta lo dijera persona natural (o sin
+  -- situación válida) no vuelve a valer: se verifica de nuevo.
+  if exists (select 1 from control.verificacion_negocio v
+             where v.negocio_id = p_tenant and v.estado = 'activo'
+               and (v.persona_natural or v.situacion <> 'activo_y_habido')
+               and v.consultado_en >= v_marca.verificada_en) then
+    return 'direccion_sin_verificar';
+  end if;
   return null;
 end
 $$;
-comment on function empleo.motivo_sin_en_local(uuid, uuid) is 'Por qué la primera entrevista en ese local no puede ser en el local: persona_natural (la última consulta del RUC dice persona natural, o no hay consulta) o direccion_sin_verificar (la última marca del equipo sobre ese local no está, se revocó o su huella ya no es la de la dirección de hoy). Null si puede. Se llama con el negocio abierto.';
+comment on function empleo.motivo_sin_en_local(uuid, uuid) is 'Por qué la primera entrevista en ese local no puede ser en el local: persona_natural (empleo.es_persona_juridica es falso: la última consulta del RUC no dice activo_y_habido de persona jurídica, o no hay consulta) o direccion_sin_verificar (el local no está activo, o la última marca del equipo sobre ese local no está, se revocó, su huella ya no es la de la dirección de hoy o es anterior a una consulta que dijo persona natural o sin situación válida). Null si puede. Se llama con el negocio abierto.';
 
 grant execute on function
+  empleo.es_persona_juridica(uuid),
   empleo.huella_de_la_direccion(text, text, text),
   empleo.es_primera_entrevista(uuid),
   empleo.motivo_sin_en_local(uuid, uuid)
@@ -348,11 +371,8 @@ begin
   end if;
   -- El primer aviso de una persona jurídica: la dirección de su local y si la
   -- última marca del equipo sigue valiendo, para verificarla (RF-TAL-14). A una
-  -- persona natural, o sin consulta del RUC, nunca.
-  if v_caso.motivo_de_entrada = 'primer_aviso'
-     and coalesce((select not v.persona_natural from control.verificacion_negocio v
-                    where v.negocio_id = v_caso.negocio_id and v.estado = 'activo'
-                    order by v.consultado_en desc, v.id desc limit 1), false) then
+  -- persona natural, o sin una consulta válida del RUC, nunca.
+  if v_caso.motivo_de_entrada = 'primer_aviso' and empleo.es_persona_juridica(v_caso.negocio_id) then
     select pg_catalog.jsonb_build_object(
         'negocio', v_caso.negocio_id, 'local', l.id, 'nombre', l.nombre, 'direccion', l.direccion,
         'verificada', empleo.motivo_sin_en_local(v_caso.negocio_id, l.id) is null,
@@ -403,7 +423,6 @@ create function empleo.verificar_direccion_del_local(p_negocio uuid, p_local uui
 declare
   v_cuenta uuid := empleo.revisar_equipo();
   v_lugar record;
-  v_natural boolean;
   v_huella text;
   v_ultima record;
   v_en timestamptz;
@@ -425,18 +444,23 @@ begin
   end if;
   v_huella := empleo.huella_de_la_direccion(v_lugar.direccion, v_lugar.distrito, v_lugar.division_territorial);
   perform nucleo.firmar_contexto(null, v_cuenta);
-  -- Nunca la dirección de una persona natural, ni la de un RUC sin consultar.
-  select v.persona_natural into v_natural from control.verificacion_negocio v
-    where v.negocio_id = p_negocio and v.estado = 'activo'
-    order by v.consultado_en desc, v.id desc limit 1;
-  if v_natural is null or v_natural then
+  -- Nunca la dirección de una persona natural, ni la de un RUC sin una consulta
+  -- válida (cerrado por defecto: empleo.es_persona_juridica).
+  if not empleo.es_persona_juridica(p_negocio) then
     raise exception 'La dirección de una persona natural no se verifica' using errcode = 'CV144';
   end if;
-  -- Repetir lo mismo no anexa; revocar lo que nunca se verificó, tampoco.
+  -- Repetir lo mismo no anexa; revocar lo que nunca se verificó, tampoco. Una
+  -- marca que una consulta posterior dejó sin valor (persona natural o sin
+  -- situación válida) no es «lo mismo»: verificar de nuevo anexa otra.
   select d.verificada, d.huella_de_la_direccion, d.verificada_en into v_ultima from control.direccion_verificada d
     where d.negocio_id = p_negocio and d.establecimiento_id = p_local and d.estado = 'activo'
     order by d.verificada_en desc, d.id desc limit 1;
-  if found and v_ultima.verificada = p_verificada and v_ultima.huella_de_la_direccion = v_huella then
+  if found and v_ultima.verificada = p_verificada and v_ultima.huella_de_la_direccion = v_huella
+     and not (p_verificada and exists (
+       select 1 from control.verificacion_negocio v
+       where v.negocio_id = p_negocio and v.estado = 'activo'
+         and (v.persona_natural or v.situacion <> 'activo_y_habido')
+         and v.consultado_en >= v_ultima.verificada_en)) then
     return v_ultima.verificada_en;
   end if;
   if not found and not p_verificada then
@@ -449,7 +473,7 @@ begin
   return v_en;
 end
 $$;
-comment on function empleo.verificar_direccion_del_local(uuid, uuid, boolean) is 'El equipo de Coddvisor, con su segundo paso y el rol que revisa en Talento (CV052), verifica (verdadero) o revoca (falso) la dirección de un local de un negocio (CV042 si el local no es de ese negocio), tal como está hoy: anexa una marca con la huella de la dirección, quién y cuándo. Nunca la de una persona natural ni la de un RUC sin consultar (CV144). Repetir lo mismo no anexa y devuelve cuándo quedó; revocar sin marca, tampoco (null). Revocar no cancela entrevistas ya propuestas. Devuelve cuándo quedó marcada.';
+comment on function empleo.verificar_direccion_del_local(uuid, uuid, boolean) is 'El equipo de Coddvisor, con su segundo paso y el rol que revisa en Talento (CV052), verifica (verdadero) o revoca (falso) la dirección de un local de un negocio (CV042 si el local no es de ese negocio), tal como está hoy: anexa una marca con la huella de la dirección, quién y cuándo. Nunca la de una persona natural ni la de un RUC sin una consulta que diga activo_y_habido de persona jurídica (CV144). Repetir lo mismo no anexa y devuelve cuándo quedó; revocar sin marca, tampoco (null). Revocar no cancela entrevistas ya propuestas. Devuelve cuándo quedó marcada.';
 
 select nucleo.preparar_puerta('empleo.verificar_direccion_del_local(uuid, uuid, boolean)');
 grant execute on function empleo.verificar_direccion_del_local(uuid, uuid, boolean) to coddvisor_app;
