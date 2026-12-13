@@ -246,7 +246,7 @@ CREATE OR REPLACE FUNCTION nucleo.cerrar_puerta()
 AS $function$ select pg_catalog.set_config('coddvisor.puerta', '', true); $function$
 ;
 
--- El negocio y la cuenta de la transacción, si su firma cuadra con esta conexión y esta transacción. Si no, los dos vacíos: falla cerrado.
+-- El negocio y la cuenta de la transacción, si su firma cuadra con esta conexión, esta transacción y el sistema firmado. Si no, los dos vacíos: falla cerrado.
 -- dueño: coddvisor_puertas_nucleo; la ejecutan: coddvisor_app, coddvisor_libros, coddvisor_puertas_configuracion, coddvisor_puertas_empleo, coddvisor_puertas_identidad, coddvisor_puertas_tesoreria
 CREATE OR REPLACE FUNCTION nucleo.contexto_firmado(OUT tenant uuid, OUT cuenta uuid)
  RETURNS record
@@ -271,7 +271,8 @@ begin
     return;
   end if;
   v_texto := pg_catalog.array_to_string(v_partes[1:3], '|');
-  if nucleo.firma_del_contexto(v_texto) is distinct from v_partes[4] then
+  if nucleo.firma_del_contexto(v_texto || '|' || coalesce(pg_catalog.current_setting('coddvisor.sistema', true), ''))
+     is distinct from v_partes[4] then
     return;
   end if;
   tenant := nullif(v_partes[1], '')::uuid;
@@ -389,7 +390,7 @@ AS $function$
   $function$
 ;
 
--- Fija el negocio y la cuenta de la transacción en curso, firmados. Solo la llama el portero, después de revisar su llave y la membresía; la aplicación no la ejecuta. En una transacción que el portero abrió con la llave de un sistema que pide acceso, un negocio que no lo tiene no se firma (CV148): ninguna puerta lo deja abierto.
+-- Fija el negocio y la cuenta de la transacción en curso, firmados junto con el sistema firmado. Solo la llama el portero, después de revisar su llave y la membresía; la aplicación no la ejecuta. En una transacción que el portero abrió con la llave de un sistema que pide acceso, un negocio que no lo tiene no se firma (CV148): ninguna puerta lo deja abierto. Vaciar o cambiar después el sistema firmado deja sin valor el contexto.
 -- dueño: coddvisor_puertas_nucleo; la ejecutan: coddvisor_puertas_empleo, coddvisor_puertas_identidad
 CREATE OR REPLACE FUNCTION nucleo.firmar_contexto(p_tenant uuid, p_cuenta uuid)
  RETURNS void
@@ -409,7 +410,8 @@ begin
   end if;
   v_texto := coalesce(p_tenant::text, '') || '|' || coalesce(p_cuenta::text, '') || '|'
     || nucleo.marca_de_transaccion();
-  perform pg_catalog.set_config('coddvisor.contexto', v_texto || '|' || nucleo.firma_del_contexto(v_texto), true);
+  perform pg_catalog.set_config('coddvisor.contexto', v_texto || '|' || nucleo.firma_del_contexto(
+    v_texto || '|' || coalesce(pg_catalog.current_setting('coddvisor.sistema', true), '')), true);
 end
 $function$
 ;

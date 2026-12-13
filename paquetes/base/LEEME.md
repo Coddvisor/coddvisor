@@ -32,9 +32,10 @@ sola puerta: `@coddvisor/base` (`publico.ts`).
   `nucleo.actor_actual()` y `nucleo.cuenta_actual()` leen un contexto firmado
   que solo abre el portero (`portero.abrir_negocio` y `portero.abrir_persona`)
   con la llave del servidor. La base guarda solo el resumen de esa llave. El
-  contexto vale en la transacción que lo firmó: escrito a mano con
-  `set_config`, o copiado de otra transacción, devuelve NULL. El portero revisa
-  la membresía vigente en cada pedido.
+  contexto vale en la transacción que lo firmó y con el sistema que firmó el
+  portero: escrito a mano con `set_config`, copiado de otra transacción, o con
+  el sistema firmado vaciado o cambiado después, devuelve NULL. El portero
+  revisa la membresía vigente en cada pedido.
 - **Nada de la aplicación se mete en una puerta por el esquema temporal**
   (BD-05 y BD-14). Toda función fija `search_path = pg_catalog, pg_temp`, así
   que un tipo o una tabla en `pg_temp` nunca reemplaza al de PostgreSQL, y la
