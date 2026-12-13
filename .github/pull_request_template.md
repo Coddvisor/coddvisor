@@ -5,7 +5,9 @@ si cambia esa página, cambie también esta plantilla en el mismo cambio. Una pr
 `npm run verificar` (sistema/herramientas/plantilla-de-solicitud.test.mjs) falla si
 dejan de decir lo mismo.
 Desde la terminal, `gh pr create --body` no usa esta plantilla: copie este archivo,
-llénelo y páselo con `gh pr create --body-file`.
+llénelo y páselo con `gh pr create --body-file`. En la nube, donde gh pr no anda,
+por REST y en borrador: `gh api repos/{owner}/{repo}/pulls ... -F body=@cuerpo.md
+-F draft=true` (la orden completa está en .claude/skills/validar/SKILL.md).
 -->
 
 ## Plan

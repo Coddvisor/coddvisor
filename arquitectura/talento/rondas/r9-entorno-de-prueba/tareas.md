@@ -200,5 +200,6 @@ plan.
   reloj y una corrida repetida que anota una vez; una copia restaurada; una
   persona del equipo que, sin ayuda, entra con Google, postula y después
   queda olvidada; una cuenta no invitada que no entra; el aislamiento contra
-  la base de Talento en verde, sin filas nuevas; y el cobro del mes
-  siguiente con la base de Talento y nada más nuevo.
+  la base de Talento en verde, sin filas nuevas; el tamaño de la base y las
+  llamadas del mes por debajo del 70 % de los topes del plan gratuito; y el
+  mes siguiente sin cobro nuevo (decisión 16, 12-dic-2026).

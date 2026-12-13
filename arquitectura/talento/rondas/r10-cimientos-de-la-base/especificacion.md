@@ -75,8 +75,9 @@ aclararla, en la misma propuesta: «los cimientos de la base (R10)».
    - toda relación con una persona tiene su índice, y la prueba de índices
      también revisa lo de las personas (BD-11);
    - la cuenta de quien reporta lleva la marca de dato personal (BD-13);
-   - los nombres que no dicen qué guardan se corrigen (BD-08), los 18 de los
-     dos productos: los sí o no con su prefijo, las fechas con `fecha_`, y
+   - los nombres que no dicen qué guardan se corrigen (BD-08), los 31 de los
+     dos productos (18 al especificar y 13 que llegaron después; cambio del
+     12-dic-2026): los sí o no con su prefijo, las fechas con `fecha_`, y
      quién canceló una entrevista con un nombre que no se confunda con una
      cuenta. BD-08 acepta además `_desde` y `_hasta` en el instante que abre
      o cierra una vigencia. Hoy es cambiar un nombre; con datos, cada cambio
@@ -229,3 +230,10 @@ Ninguna: se aclararon el 9-dic-2026.
   - al aprobar el plan: la solicitud 4 de R9 espera solo lo que costaría una
     reparación con datos (las solicitudes 1, 2, 3, 4 y 6 de esta ronda), y no
     lo vencido ni las pruebas de RF-TAL-21 y RF-TAL-22.
+- Al implementar la solicitud 6, en modo cambio, FE decidió el 2026-12-12:
+  la regla BD-08, medida sobre `main`, marca 31 columnas, no 18. Las 13
+  nuevas llegaron con migraciones unidas después del plan: los módulos del
+  negocio, tesorería, el contador de visitas y el acceso entre sistemas. Se
+  suman a la misma migración, por la misma razón de la decisión 11 del plan:
+  con datos, cada nombre cuesta después dos migraciones, y una lista de
+  excepciones es lo que esa decisión descartó.
