@@ -242,6 +242,16 @@ async function roles(consultar: Consultar, migrador: string): Promise<string> {
       from pg_catalog.pg_auth_members m
      where pg_catalog.pg_get_userbyid(m.member) = '${migrador}'
      order by 1`);
+  // Los permisos sobre la base misma: así se ve a quién le queda TEMPORARY (BD-05).
+  const base = await consultar<{ l: string }>(`
+    select 'grant ' || pg_catalog.string_agg(pg_catalog.lower(x.privilege_type), ', ' order by x.privilege_type)
+           || ' on database to ' || case when x.grantee = 0 then 'public' else pg_catalog.pg_get_userbyid(x.grantee) end || ';' as l
+      from pg_catalog.pg_database d
+      cross join lateral pg_catalog.aclexplode(coalesce(d.datacl, pg_catalog.acldefault('d', d.datdba))) x
+     where d.datname = pg_catalog.current_database()
+       and (x.grantee = 0 or not exists (select 1 from pg_catalog.pg_roles r where r.oid = x.grantee and r.rolsuper))
+     group by x.grantee
+     order by 1`);
   return [
     "-- Los roles que crean las migraciones, con sus atributos y de quién heredan.",
     "-- La escribe `pnpm foto`; no se ejecuta ni se edita (BD-15).",
@@ -249,6 +259,9 @@ async function roles(consultar: Consultar, migrador: string): Promise<string> {
     ...lista(filas),
     "-- Lo que recibe el rol que migra:",
     ...(miembros.length > 0 ? lista(miembros) : ["-- nada"]),
+    "",
+    "-- Los permisos sobre la base:",
+    ...(base.length > 0 ? lista(base) : ["-- nada"]),
     "",
   ].join("\n");
 }

@@ -997,10 +997,17 @@ no pueden saltarse la seguridad por fila. Además:
   temporal. En el monorepo nuevo, la migración
   `20261221130000_nada_antes_que_pg_catalog.sql` le quita TEMPORARY a PUBLIC y
   se lo devuelve, por nombre, a los servicios de la plataforma que lo tenían.
-  Quitarlo lo puede solo el dueño de la base; en Supabase es `postgres`, el
+  Al final corta las conexiones abiertas de la aplicación: lo que ya habían
+  creado en su esquema temporal no se borra con el permiso, y el SQL que el
+  servidor manda fuera de las funciones busca ahí los tipos. Para ese SQL,
+  esta es la única barrera. Quitarlo lo puede solo el dueño de la base; en Supabase es `postgres`, el
   mismo que migra. Si quien migra no es el dueño, la migración frena (CV149)
-  en vez de dejar el permiso. El verificador falla si un rol de Coddvisor lo
-  vuelve a tener. (Cambio del 12-dic-2026; ver BD-14.)
+  en vez de dejar el permiso. El verificador falla si lo vuelve a tener un rol
+  de Coddvisor o quien lo hereda, como el rol con que entra el servicio. Un
+  rol de la plataforma que se cree después y lo necesite lo recibe por nombre,
+  en una migración. Restaurar una copia en una base nueva no copia los
+  permisos de la base: la restauración se lo vuelve a quitar a PUBLIC.
+  (Cambio del 12-dic-2026; ver BD-14.)
 - Una función que corre con los permisos de su dueño es una puerta: quién puede
   ejecutarla figura, con nombre, en la lista de puertas.
 - El permiso de quien actúa se pregunta solo por `identidad.exigir_permiso`:

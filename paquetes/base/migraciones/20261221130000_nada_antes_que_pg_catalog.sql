@@ -11,23 +11,30 @@
 -- un SQL colado firmaba y leía el negocio del aviso
 -- (pruebas/tipos-temporales.test.ts).
 --
--- Dos barreras, cada una suficiente:
+-- Dos barreras:
 --   1. La base le quita TEMPORARY a PUBLIC. Antes se lo devuelve, por nombre, a
 --      cada rol que lo tenía y no es de Coddvisor ni actúa como uno (los
 --      servicios de la plataforma). Lo hace el dueño de la base: en Supabase es
 --      «postgres», el mismo que migra. Si quien migra no lo es, frena (CV149).
+--      Al final corta las conexiones de la aplicación que estaban abiertas: lo
+--      que ya habían creado en su pg_temp no se borra con el permiso, y el SQL
+--      del servidor (fuera de las funciones) sí busca los tipos ahí.
 --   2. Toda función propia fija search_path = pg_catalog, pg_temp: pg_catalog
 --      primero y pg_temp nombrado al final, así nada temporal se usa antes que
 --      lo de PostgreSQL. Las funciones nunca buscan en pg_temp sin esquema.
 --      nucleo.preparar_puerta exige ese valor (CV096) y el verificador lo revisa
 --      en toda función. Vale también para las que no son puertas: corren dentro
 --      de una puerta, con el contexto que ella firmó.
+-- La primera cubre todo; la segunda, aunque falte la primera, cubre las
+-- funciones (pruebas/tipos-temporales.test.ts). El SQL del servidor depende
+-- solo de la primera.
 --
 -- Errores propios:
 --   CV149  la aplicación quedaría con TEMPORARY en la base: quien migra no es el dueño de la base,
 --          o un rol de Coddvisor lo recibe por nombre
 -- Corre en una sola transacción, la del aplicador: aquí no hay begin ni commit.
 set local lock_timeout = '1s';
+set local statement_timeout = '30s';
 
 -- ---------------------------------------------------------------------------
 -- 1. La aplicación no crea nada en pg_temp (BD-05).
@@ -60,12 +67,16 @@ begin
   end loop;
   execute pg_catalog.format('revoke temporary on database %I from public', v_base);
   -- Nadie que actúe como un rol de Coddvisor (él mismo o quien lo hereda, como el rol con que
-  -- entra el servicio) conserva el permiso, salvo el dueño, que migra, y un superusuario.
-  select r.rolname into v_rol from pg_catalog.pg_roles r
-   where not r.rolsuper and r.oid <> v_dueno
-     and pg_catalog.has_database_privilege(r.oid, v_base, 'TEMPORARY')
-     and exists (select 1 from pg_catalog.pg_roles c
-                  where c.rolname ~ '^coddvisor_' and pg_catalog.pg_has_role(r.oid, c.oid, 'MEMBER'))
+  -- entra el servicio) conserva el permiso, ni lo alcanza tomando otro rol con SET ROLE. Salvo el
+  -- dueño, que migra, y un superusuario.
+  select t.rolname into v_rol from pg_catalog.pg_roles t
+   where not t.rolsuper and t.oid <> v_dueno
+     and pg_catalog.has_database_privilege(t.oid, v_base, 'TEMPORARY')
+     and exists (select 1 from pg_catalog.pg_roles a
+                  where not a.rolsuper and a.oid <> v_dueno
+                    and (a.oid = t.oid or pg_catalog.pg_has_role(a.oid, t.oid, 'SET'))
+                    and exists (select 1 from pg_catalog.pg_roles c
+                                 where c.rolname ~ '^coddvisor_' and pg_catalog.pg_has_role(a.oid, c.oid, 'MEMBER')))
    order by 1 limit 1;
   if v_rol is not null then
     raise exception '% todavía puede crear en pg_temp: lo recibe por nombre o por otro rol', v_rol
@@ -138,9 +149,43 @@ begin
        and pg_catalog.pg_has_role(current_user, p.proowner, 'USAGE')
        and n.nspname not in ('pg_catalog', 'information_schema', 'extensions', 'trabajos')
        and n.nspname !~ '^pg_'
+       and not exists (select 1 from pg_catalog.pg_depend d
+                        where d.classid = 'pg_catalog.pg_proc'::pg_catalog.regclass
+                          and d.objid = p.oid and d.deptype = 'e')
      order by 1
   loop
     execute pg_catalog.format('alter routine %s set search_path = pg_catalog, pg_temp', v_funcion);
+  end loop;
+end
+$$;
+
+-- ---------------------------------------------------------------------------
+-- 4. Lo que una conexión de la aplicación ya creó en su pg_temp sigue ahí
+--    mientras la conexión viva, aunque ya no pueda crear nada (postgres.js la
+--    guarda hasta una hora y el repartidor la reparte entre pedidos de negocios
+--    distintos). Se cortan las conexiones abiertas de quien actúa como un rol
+--    de Coddvisor; al volver a conectarse ya no tienen TEMPORARY. Va al final,
+--    para que el tiempo hasta el commit sea el mínimo. En Supabase, «postgres»
+--    tiene pg_signal_backend.
+-- ---------------------------------------------------------------------------
+do $$
+declare
+  v_dueno oid;
+  v_pid integer;
+begin
+  select d.datdba into strict v_dueno from pg_catalog.pg_database d
+   where d.datname = pg_catalog.current_database();
+  for v_pid in
+    select a.pid from pg_catalog.pg_stat_activity a
+      join pg_catalog.pg_roles r on r.oid = a.usesysid
+     where a.datname = pg_catalog.current_database()
+       and a.pid <> pg_catalog.pg_backend_pid()
+       and not r.rolsuper and r.oid <> v_dueno
+       and exists (select 1 from pg_catalog.pg_roles c
+                    where c.rolname ~ '^coddvisor_' and pg_catalog.pg_has_role(r.oid, c.oid, 'MEMBER'))
+     order by 1
+  loop
+    perform pg_catalog.pg_terminate_backend(v_pid);
   end loop;
 end
 $$;

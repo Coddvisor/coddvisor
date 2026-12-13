@@ -12,10 +12,13 @@
 // Dos barreras, cada una probada sola:
 //   1. Ninguna función busca primero en pg_temp: search_path = pg_catalog,
 //      pg_temp (BD-14). Se prueba con el permiso temporal devuelto a la
-//      aplicación, como en una base donde faltara la segunda.
+//      aplicación, como en una base donde faltara la segunda. Cubre las
+//      funciones, no el SQL que el servidor manda fuera de ellas.
 //   2. La aplicación no crea nada en pg_temp: la base le quita TEMPORARY a
 //      PUBLIC (BD-05) y se lo devuelve por nombre a los servicios de la
-//      plataforma que ya lo tenían.
+//      plataforma que ya lo tenían. Cubre todo, también el SQL del servidor.
+//      Lo que una conexión ya había creado antes lo prueba, en la imagen de
+//      Supabase, aplicaciones/servidor/pruebas/carreras/pg-temp-que-sobrevive-a-la-migracion.test.ts.
 import type { PGlite } from "@electric-sql/pglite";
 import { afterAll, assert, beforeAll, describe, it } from "vitest";
 import { aplicarMigraciones, listarMigraciones, revisarCatalogo } from "../publico.ts";
@@ -187,6 +190,42 @@ describe("BD-05 y BD-14: el verificador vigila las dos barreras", () => {
         await revisarCatalogo(consultar),
         "coddvisor_libros: puede crear en pg_temp (TEMPORARY en la base); lo quita el dueño de la base, que es quien migra",
       );
+    }));
+
+  it("BD-05: un rol que la aplicación toma con SET ROLE, sin heredarlo, tampoco lo tiene", () =>
+    enTransaccion(db, async () => {
+      await db.exec(`
+        create role prueba_servicio nologin;
+        grant temporary on database ${await nombreDeLaBase()} to prueba_servicio;
+        grant prueba_servicio to coddvisor_app with inherit false, set true;
+      `);
+      assert.include(
+        await revisarCatalogo(consultar),
+        "prueba_servicio: puede crear en pg_temp (TEMPORARY en la base); lo quita el dueño de la base, que es quien migra",
+      );
+    }));
+
+  it("BD-14: una función que cambia el search_path en su cuerpo es una falta, aunque su declaración lo fije bien", () =>
+    enTransaccion(db, async () => {
+      await db.exec(`
+        create function nucleo.cambia_por_dentro() returns void language plpgsql
+          set search_path = pg_catalog, pg_temp as $f$
+        begin
+          perform pg_catalog.set_config('search_path', 'empleo', true);
+        end $f$;
+        create function nucleo.con_set() returns void language plpgsql
+          set search_path = pg_catalog, pg_temp as $f$
+        begin
+          set local search_path = empleo;
+        end $f$;
+      `);
+      const faltas = await revisarCatalogo(consultar);
+      for (const f of ["nucleo.cambia_por_dentro", "nucleo.con_set"]) {
+        assert.include(
+          faltas,
+          `${f}: cambia el search_path en su cuerpo; lo fija solo su declaración`,
+        );
+      }
     }));
 
   it("BD-05: el rol con que entra el servicio, que hereda la aplicación con otro nombre, tampoco lo tiene", () =>

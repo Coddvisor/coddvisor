@@ -38,9 +38,11 @@ sola puerta: `@coddvisor/base` (`publico.ts`).
 - **Nada de la aplicación se mete en una puerta por el esquema temporal**
   (BD-05 y BD-14). Toda función fija `search_path = pg_catalog, pg_temp`, así
   que un tipo o una tabla en `pg_temp` nunca reemplaza al de PostgreSQL, y la
-  aplicación no puede crear nada ahí: la base le quita TEMPORARY a PUBLIC. Eso
-  lo hace el dueño de la base, que en Supabase es quien migra; si no lo es, la
-  migración frena con CV149.
+  aplicación no puede crear nada ahí: la base le quita TEMPORARY a PUBLIC y
+  corta las conexiones de la aplicación que ya estaban abiertas. Eso lo hace el
+  dueño de la base, que en Supabase es quien migra; si no lo es, la migración
+  frena con CV149. El SQL que el servidor manda fuera de las funciones depende
+  solo de esta segunda parte.
 - **La cuenta y el negocio son del núcleo** (ola 5): `control.cuenta` y sus
   tablas de entrada, que usa Better Auth con su propio rol
   (`coddvisor_autenticacion`, sin delete), y `nucleo.tenant`, `nucleo.empresa`

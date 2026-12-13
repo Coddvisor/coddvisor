@@ -527,18 +527,35 @@ export async function revisarCatalogo(consultar: Consultar): Promise<string[]> {
      where ${PROPIO("n")} and not (${SEARCH_PATH} = any (coalesce(p.proconfig, '{}')))`,
     "no fija search_path = pg_catalog, pg_temp",
   );
+  // BD-14: el search_path lo fija la declaración de la función, no su cuerpo:
+  // un set_config('search_path', …) o un SET dentro de una puerta volvería a
+  // buscar en pg_temp, y ni preparar_puerta ni la regla de arriba lo ven. Se
+  // lee el cuerpo, también el de begin atomic; no ve un nombre armado en SQL
+  // dinámico.
+  await regla(
+    `select n.nspname || '.' || p.proname as donde from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+     where ${PROPIO("n")}
+       and (coalesce(p.prosrc, '') || ' ' || coalesce(pg_get_function_sqlbody(p.oid), ''))
+           ~* '(set_config\\s*\\(\\s*''search_path''|\\mset\\s+(local\\s+|session\\s+)?search_path\\M)'
+     order by 1`,
+    "cambia el search_path en su cuerpo; lo fija solo su declaración",
+  );
   // BD-05: la aplicación no crea nada en pg_temp. La migración
   // 20261221130000_nada_antes_que_pg_catalog.sql le quita TEMPORARY a PUBLIC.
-  // Cuenta todo rol que actúa como uno de Coddvisor: él mismo o quien lo
-  // hereda, como el rol con que entra el servicio, que no se llama así. Solo
-  // el dueño de la base, que migra, y un superusuario lo conservan.
+  // Cuenta todo rol que actúa como uno de Coddvisor (él mismo o quien lo
+  // hereda, como el rol con que entra el servicio, que no se llama así) y todo
+  // rol que alguno de ellos puede tomar con SET ROLE. Solo el dueño de la base,
+  // que migra, y un superusuario lo conservan.
   await regla(
-    `select r.rolname as donde from pg_roles r
-     where not r.rolsuper
-       and r.oid <> (select d.datdba from pg_database d where d.datname = current_database())
-       and has_database_privilege(r.oid, current_database(), 'TEMPORARY')
-       and exists (select 1 from pg_roles c
-                   where c.rolname like 'coddvisor\\_%' and pg_has_role(r.oid, c.oid, 'MEMBER'))
+    `with dueno as (select d.datdba as oid from pg_database d where d.datname = current_database())
+     select t.rolname as donde from pg_roles t
+     where not t.rolsuper and t.oid <> (select oid from dueno)
+       and has_database_privilege(t.oid, current_database(), 'TEMPORARY')
+       and exists (select 1 from pg_roles a
+                   where not a.rolsuper and a.oid <> (select oid from dueno)
+                     and (a.oid = t.oid or pg_has_role(a.oid, t.oid, 'SET'))
+                     and exists (select 1 from pg_roles c
+                                 where c.rolname like 'coddvisor\\_%' and pg_has_role(a.oid, c.oid, 'MEMBER')))
      order by 1`,
     "puede crear en pg_temp (TEMPORARY en la base); lo quita el dueño de la base, que es quien migra",
   );
