@@ -1762,6 +1762,9 @@ begin
        and nucleo.negocio_con_el_sistema(m.negocio_id, v_sistema)
      order by m.negocio_id
   loop
+    -- Pudo perder el sistema después de leer la lista (la lista se lee por
+    -- tandas y cada vuelta puede esperar): se pregunta de nuevo, y se salta.
+    continue when not nucleo.negocio_con_el_sistema(v_negocio, v_sistema);
     -- Se firma ese negocio solo para leer su nombre y los roles de la persona.
     perform nucleo.firmar_contexto(v_negocio, v_cuenta);
     return query
@@ -2392,7 +2395,10 @@ begin
     new.ultimo_uso_en := null;
     return new;
   end if;
-  -- Entrar va en fila con acortar los tiempos y con anotar un uso.
+  -- Entrar va en fila con acortar los tiempos y con anotar un uso. Primero
+  -- los negocios de la cuenta, después la cuenta: el mismo orden de lo que
+  -- acorta a todo un negocio.
+  perform identidad.trabar_negocios_de(new.cuenta_id);
   perform identidad.trabar_sesiones_de(new.cuenta_id);
   if not identidad.trabaja_con_el_sistema(new.cuenta_id, new.sistema_codigo) then
     raise exception 'Esa cuenta no trabaja en ningún negocio con el sistema %', new.sistema_codigo using errcode = 'CV142';
@@ -2755,6 +2761,25 @@ CREATE OR REPLACE FUNCTION identidad.trabar_integrantes(p_tenant uuid)
  LANGUAGE sql
  SET search_path TO ''
 AS $function$ select pg_catalog.pg_advisory_xact_lock(pg_catalog.hashtextextended('identidad.integrantes|' || p_tenant::text, 0)) $function$
+;
+
+-- Toma, compartido y en orden, el candado de la gente de cada negocio de la cuenta. Lo toma quien abre una sesión, antes que el candado de su cuenta: lo que acorta a todo un negocio a la vez la espera, y después ve la sesión nueva.
+-- dueño: migrador; la ejecutan: coddvisor_puertas_identidad
+CREATE OR REPLACE FUNCTION identidad.trabar_negocios_de(p_cuenta uuid)
+ RETURNS void
+ LANGUAGE plpgsql
+ SET search_path TO ''
+AS $function$
+declare
+  v_negocio uuid;
+begin
+  for v_negocio in
+    select distinct m.negocio_id from control.membresia_de_cuenta m where m.cuenta_id = p_cuenta order by m.negocio_id
+  loop
+    perform identidad.trabar_gente_del_negocio(v_negocio, true);
+  end loop;
+end
+$function$
 ;
 
 -- El candado de las sesiones de una cuenta: entrar, anotar un uso y acortar sus tiempos van en fila (plan de «Entrar con Google», «Riesgos»). Varias cuentas se traban en orden.

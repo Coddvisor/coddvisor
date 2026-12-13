@@ -30,15 +30,6 @@ const venceEn = async (sesion: string): Promise<number> =>
     )
   ).rows[0]?.s as number;
 
-/** Cuántos segundos después de nacer vence la sesión. */
-const vidaTotal = async (sesion: string): Promise<number> =>
-  (
-    await db.query<{ s: number }>(
-      "select extract(epoch from vence_en - creado_en)::int as s from control.sesion where id = $1",
-      [sesion],
-    )
-  ).rows[0]?.s as number;
-
 /** Suma una cuenta que ya existe a un negocio, con un rol. */
 async function sumar(g: Negocio, cuenta: string, rol: string): Promise<void> {
   await db.exec("begin");
@@ -161,7 +152,6 @@ describe("Estados imposibles: el acceso que empieza después de la transacción 
     );
   });
 });
-
 
 describe("Estados imposibles: una transacción de Talento alarga una sesión del sistema", () => {
   it("RF-NEG-01: con la llave de Talento, anotar un uso no alarga la sesión del sistema de la misma persona", async () => {

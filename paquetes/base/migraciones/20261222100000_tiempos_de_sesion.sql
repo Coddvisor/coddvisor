@@ -220,6 +220,35 @@ create function identidad.trabar_sesiones_de(p_cuenta uuid) returns void
   $$;
 comment on function identidad.trabar_sesiones_de(uuid) is 'El candado de las sesiones de una cuenta: entrar, anotar un uso y acortar sus tiempos van en fila (plan de «Entrar con Google», «Riesgos»). Varias cuentas se traban en orden.';
 
+create function identidad.trabar_gente_del_negocio(p_negocio uuid, p_compartido boolean) returns void
+  language sql volatile
+  set search_path = ''
+  as $$
+    select case when p_compartido
+      then pg_catalog.pg_advisory_xact_lock_shared(pg_catalog.hashtextextended('identidad.tiempos|' || p_negocio::text, 0))
+      else pg_catalog.pg_advisory_xact_lock(pg_catalog.hashtextextended('identidad.tiempos|' || p_negocio::text, 0))
+    end
+  $$;
+comment on function identidad.trabar_gente_del_negocio(uuid, boolean) is 'El candado de la gente de un negocio, que se toma antes que el de cada cuenta. Lo que acorta a todo el negocio lo toma sin compartir antes de leer su gente; quien se suma o cambia de rol lo toma compartido. Así ninguno de los dos calcula sin ver el cambio del otro (revisión de base de «Entrar con Google», hallazgo 5).';
+grant execute on function identidad.trabar_gente_del_negocio(uuid, boolean) to coddvisor_puertas_identidad;
+
+create function identidad.trabar_negocios_de(p_cuenta uuid) returns void
+  language plpgsql volatile
+  set search_path = ''
+  as $$
+declare
+  v_negocio uuid;
+begin
+  for v_negocio in
+    select distinct m.negocio_id from control.membresia_de_cuenta m where m.cuenta_id = p_cuenta order by m.negocio_id
+  loop
+    perform identidad.trabar_gente_del_negocio(v_negocio, true);
+  end loop;
+end
+$$;
+comment on function identidad.trabar_negocios_de(uuid) is 'Toma, compartido y en orden, el candado de la gente de cada negocio de la cuenta. Lo toma quien abre una sesión, antes que el candado de su cuenta: lo que acorta a todo un negocio a la vez la espera, y después ve la sesión nueva.';
+grant execute on function identidad.trabar_negocios_de(uuid) to coddvisor_puertas_identidad;
+
 create function identidad.tiempos_de_sesion(p_cuenta uuid, p_sistema text,
     out minutos_sin_uso integer, out minutos_de_tope integer)
   language plpgsql volatile
@@ -339,7 +368,10 @@ begin
     new.ultimo_uso_en := null;
     return new;
   end if;
-  -- Entrar va en fila con acortar los tiempos y con anotar un uso.
+  -- Entrar va en fila con acortar los tiempos y con anotar un uso. Primero
+  -- los negocios de la cuenta, después la cuenta: el mismo orden de lo que
+  -- acorta a todo un negocio.
+  perform identidad.trabar_negocios_de(new.cuenta_id);
   perform identidad.trabar_sesiones_de(new.cuenta_id);
   if not identidad.trabaja_con_el_sistema(new.cuenta_id, new.sistema_codigo) then
     raise exception 'Esa cuenta no trabaja en ningún negocio con el sistema %', new.sistema_codigo using errcode = 'CV142';
@@ -437,18 +469,6 @@ insert into identidad.permiso (codigo, clave_de_texto) values
 insert into identidad.permiso_de_rol (rol_codigo, permiso_codigo, solo_su_local) values
   ('dueno', 'identidad.tiempos_de_sesion', false);
 comment on column identidad.operacion.tipo is 'Qué operación: invitar, cancelar_invitacion, cambiar_rol, cambiar_situacion, agregar_local, encender_modulo o cambiar_tiempo_de_sesion.';
-
-create function identidad.trabar_gente_del_negocio(p_negocio uuid, p_compartido boolean) returns void
-  language sql volatile
-  set search_path = ''
-  as $$
-    select case when p_compartido
-      then pg_catalog.pg_advisory_xact_lock_shared(pg_catalog.hashtextextended('identidad.tiempos|' || p_negocio::text, 0))
-      else pg_catalog.pg_advisory_xact_lock(pg_catalog.hashtextextended('identidad.tiempos|' || p_negocio::text, 0))
-    end
-  $$;
-comment on function identidad.trabar_gente_del_negocio(uuid, boolean) is 'El candado de la gente de un negocio, que se toma antes que el de cada cuenta. Lo que acorta a todo el negocio lo toma sin compartir antes de leer su gente; quien se suma o cambia de rol lo toma compartido. Así ninguno de los dos calcula sin ver el cambio del otro (revisión de base de «Entrar con Google», hallazgo 5).';
-grant execute on function identidad.trabar_gente_del_negocio(uuid, boolean) to coddvisor_puertas_identidad;
 
 create function identidad.acortar_sesiones_de(p_cuenta uuid) returns void
   language plpgsql volatile
@@ -698,6 +718,9 @@ begin
        and nucleo.negocio_con_el_sistema(m.negocio_id, v_sistema)
      order by m.negocio_id
   loop
+    -- Pudo perder el sistema después de leer la lista (la lista se lee por
+    -- tandas y cada vuelta puede esperar): se pregunta de nuevo, y se salta.
+    continue when not nucleo.negocio_con_el_sistema(v_negocio, v_sistema);
     -- Se firma ese negocio solo para leer su nombre y los roles de la persona.
     perform nucleo.firmar_contexto(v_negocio, v_cuenta);
     return query
