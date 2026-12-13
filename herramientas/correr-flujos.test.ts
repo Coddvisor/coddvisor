@@ -89,4 +89,17 @@ describe("RNF-PRO-08: correr-flujos", () => {
       "a1",
     ]);
   });
+
+  it("RNF-PRO-08: con la pausa, no corre aunque no se entienda a Turbo", () => {
+    const pausa = { desde: "2026-12-12", motivo: "El emulador no arranca" };
+    const decision = decidirFlujos("no es JSON", [], pausa);
+    assert.isFalse(decision.corre);
+    assert.match(decision.motivo, /en pausa/);
+  });
+
+  it("RNF-PRO-08: si no se entiende a Turbo y la app no existe, no hay app que probar", () => {
+    const decision = decidirFlujos("no es JSON", [], null, false);
+    assert.isFalse(decision.corre);
+    assert.match(decision.motivo, /No hay app que probar/);
+  });
 });

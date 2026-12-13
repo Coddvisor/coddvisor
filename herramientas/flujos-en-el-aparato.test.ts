@@ -13,7 +13,7 @@ const corridas = leerCorridas(
 );
 
 describe("RNF-PRO-08: flujos-en-el-aparato", () => {
-  it("EX-19: las tres corridas: el Perú en Lima, Chile, y el Perú en otra zona", () => {
+  it("RNF-PRO-08: las tres corridas: el Perú en Lima, Chile, y el Perú en otra zona", () => {
     assert.strictEqual(corridas.length, 3);
     const [lima, chile, otraZona] = corridas as [Corrida, Corrida, Corrida];
     assert.deepStrictEqual([lima.pais, lima.zona], ["PE", "America/Lima"]);
@@ -50,6 +50,8 @@ describe("RNF-PRO-08: flujos-en-el-aparato", () => {
       "-e",
       "PAIS=PE",
     ]);
+    // adb termina bien aunque Android no cambie la zona: se comprueba después.
+    assert.deepStrictEqual(primero?.comprobar, ["adb", "shell", "getprop", "persist.sys.timezone"]);
     assert.deepStrictEqual(
       pasos.map((p) => p.informe),
       ["/tmp/f/1.xml", "/tmp/f/2.xml", "/tmp/f/3.xml"],
@@ -67,6 +69,11 @@ describe("RNF-PRO-08: flujos-en-el-aparato", () => {
     assert.throws(() => leerCorridas('[{"nombre":"x","pais":"PE"}]'), /corridas-de-flujos\.json/);
     assert.throws(
       () => leerCorridas('[{"nombre":"x","pais":"Perú","zona":"America/Lima"}]'),
+      /corridas-de-flujos\.json/,
+    );
+    // Una zona que no existe dejaría la corrida en la zona de siempre sin avisar.
+    assert.throws(
+      () => leerCorridas('[{"nombre":"x","pais":"PE","zona":"Mars/Olympus"}]'),
       /corridas-de-flujos\.json/,
     );
   });

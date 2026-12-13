@@ -92,15 +92,6 @@ jobs:
       - run: |
           echo "VERSION_DE_NODE=$(node --version)" >> "$GITHUB_ENV"
           echo "CANDADO_DE_MAIN=$(git rev-parse origin/main:paquetes/base/migraciones.candado.json)" >> "$GITHUB_ENV"
-      # El camino corto: si la solicitud solo cambia documentos, corre lo que los
-      # lee (pnpm verificar:documentos) y toma los resultados de las demás pruebas
-      # de la última corrida buena de main de las últimas 24 horas. Esos resultados
-      # solo llenan el informe por ola, y pueden ser de un código algo anterior al
-      # de main: la memoria de abajo pide el mismo código, esto no. Es a propósito:
-      # los documentos no cambian cómo funciona el código, y la corrida de main
-      # comprueba todo al unir. Solo hacia main: una solicitud apilada sobre otra
-      # rama trae también el código de esa rama. Este paso nunca frena: si algo no
-      # termina bien o tarda de más, los pasos que siguen revisan todo.
       # Los resultados de los flujos de la app, que dejó el trabajo «App en
       # Android» de esta misma corrida, si corrieron o si usó los de main. El
       # informe por ola los espera solo con RESULTADOS_DE_FLUJOS
@@ -112,6 +103,15 @@ jobs:
         run: |
           gh run download "$GITHUB_RUN_ID" --repo "$GITHUB_REPOSITORY" --name resultados-de-flujos --dir .turbo/flujos
           echo "RESULTADOS_DE_FLUJOS=.turbo/flujos" >> "$GITHUB_ENV"
+      # El camino corto: si la solicitud solo cambia documentos, corre lo que los
+      # lee (pnpm verificar:documentos) y toma los resultados de las demás pruebas
+      # de la última corrida buena de main de las últimas 24 horas. Esos resultados
+      # solo llenan el informe por ola, y pueden ser de un código algo anterior al
+      # de main: la memoria de abajo pide el mismo código, esto no. Es a propósito:
+      # los documentos no cambian cómo funciona el código, y la corrida de main
+      # comprueba todo al unir. Solo hacia main: una solicitud apilada sobre otra
+      # rama trae también el código de esa rama. Este paso nunca frena: si algo no
+      # termina bien o tarda de más, los pasos que siguen revisan todo.
       - id: documentos
         if: github.event_name == 'pull_request' && github.base_ref == 'main'
         timeout-minutes: 3
@@ -278,28 +278,40 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
+          # Si correr-flujos.mjs se cae, el paso falla: tee no se lo traga.
+          set -o pipefail
+          app=""
+          [ -d aplicaciones/movil ] || app=sin-app
           pnpm exec turbo run flujos --dry=json > "$RUNNER_TEMP/flujos-en-seco.json" || echo "no se entiende" > "$RUNNER_TEMP/flujos-en-seco.json"
           gh api "repos/$GITHUB_REPOSITORY/actions/artifacts?per_page=100" \
-            --jq '.artifacts[] | select(.expired | not) | select(.workflow_run.head_branch == "main") | select(.name | startswith("flujos-")) | "\(.name | ltrimstr("flujos-")) \(.workflow_run.id)"' \
+            --jq '.artifacts[] | select(.expired | not) | select(.workflow_run.head_branch == "main" and .workflow_run.head_repository_id == .workflow_run.repository_id) | select(.name | startswith("flujos-")) | "\(.name | ltrimstr("flujos-")) \(.workflow_run.id)"' \
             > "$RUNNER_TEMP/flujos-de-main.txt" || : > "$RUNNER_TEMP/flujos-de-main.txt"
-          node herramientas/correr-flujos.mjs "$RUNNER_TEMP/flujos-en-seco.json" "$RUNNER_TEMP/flujos-de-main.txt" | tee -a "$GITHUB_OUTPUT"
+          node herramientas/correr-flujos.mjs "$RUNNER_TEMP/flujos-en-seco.json" "$RUNNER_TEMP/flujos-de-main.txt" $app | tee -a "$GITHUB_OUTPUT"
       # La huella de lo nativo (@expo/fingerprint): si no cambió, se baja lo que
       # compiló main y la compilación solo arma el JavaScript.
       - id: nativo
         if: steps.decidir.outputs.corre == 'true'
         run: echo "huella=$(pnpm --dir aplicaciones/movil exec fingerprint fingerprint:generate | jq -r .hash)" >> "$GITHUB_OUTPUT"
+      # Solo de una corrida de un push a main de este repositorio, cuyo commit
+      # está en la historia de main: un fork también tiene una rama «main».
       - if: steps.decidir.outputs.corre == 'true' && github.event_name != 'push'
         env:
           GH_TOKEN: ${{ github.token }}
           NOMBRE: nativo-${{ steps.nativo.outputs.huella }}
         run: |
-          corrida=$(gh api "repos/$GITHUB_REPOSITORY/actions/artifacts?name=$NOMBRE&per_page=1" \
-            --jq '.artifacts[] | select(.expired | not) | select(.workflow_run.head_branch == "main") | .workflow_run.id' || true)
-          if [ -n "$corrida" ] && gh run download "$corrida" --repo "$GITHUB_REPOSITORY" --name "$NOMBRE" --dir aplicaciones/movil/.nativo; then
-            echo "Lo nativo de la corrida $corrida de main."
-          else
-            echo "Main no guardó lo nativo de esta huella: se compila entero."
-          fi
+          gh api "repos/$GITHUB_REPOSITORY/actions/artifacts?name=$NOMBRE&per_page=20" \
+            --jq '.artifacts[] | select(.expired | not) | select(.workflow_run.head_branch == "main" and .workflow_run.head_repository_id == .workflow_run.repository_id) | .workflow_run.id' \
+            > "$RUNNER_TEMP/nativo-de-main.txt" || : > "$RUNNER_TEMP/nativo-de-main.txt"
+          while read -r corrida; do
+            datos=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$corrida" --jq '"\(.event) \(.head_branch) \(.head_sha)"') || continue
+            read -r evento rama commit <<< "$datos"
+            if [ "$evento" = push ] && [ "$rama" = main ] && git merge-base --is-ancestor "$commit" origin/main &&
+              gh run download "$corrida" --repo "$GITHUB_REPOSITORY" --name "$NOMBRE" --dir aplicaciones/movil/.nativo; then
+              echo "Lo nativo de la corrida $corrida de main."
+              exit 0
+            fi
+          done < "$RUNNER_TEMP/nativo-de-main.txt"
+          echo "Main no guardó lo nativo de esta huella: se compila entero."
       - if: steps.decidir.outputs.corre == 'true'
         run: pnpm --dir aplicaciones/movil run construir
         env:
@@ -332,10 +344,13 @@ jobs:
           echo no | "$ANDROID_HOME/cmdline-tools/latest/bin/avdmanager" create avd --force -n coddvisor -k "system-images;android-$API_DEL_EMULADOR;default;x86_64"
           arrancar() {
             nohup "$ANDROID_HOME/emulator/emulator" -avd coddvisor -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect >> "$RUNNER_TEMP/emulador.log" 2>&1 &
+            emulador=$!
             timeout 300 adb wait-for-device &&
               timeout 300 sh -c 'until [ "$(adb shell getprop sys.boot_completed | tr -d "\r")" = 1 ]; do sleep 2; done'
           }
-          arrancar || { echo "El emulador no arrancó: se intenta otra vez."; adb emu kill || true; sleep 5; arrancar; }
+          # Antes de intentarlo otra vez se apaga el primero por su proceso: si adb
+          # nunca lo vio, «adb emu kill» no lo alcanza y quedarían dos.
+          arrancar || { echo "El emulador no arrancó: se intenta otra vez."; kill "$emulador" || true; wait "$emulador" || true; adb kill-server || true; arrancar; }
       - if: steps.decidir.outputs.corre == 'true'
         run: |
           adb install -r aplicaciones/movil/dist/android/app.apk

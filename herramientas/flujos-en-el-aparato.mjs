@@ -6,7 +6,8 @@
 //   node herramientas/flujos-en-el-aparato.mjs <android|ios>
 //
 // Corre las tres aunque una falle, para que el informe las vea todas, y termina
-// con error si alguna falló. En el iPhone, cambia la zona de la Mac y vuelve a
+// con error si alguna falló. Lee la zona que quedó: si no es la de la corrida,
+// esa corrida no vale. En el iPhone, cambia la zona de la Mac y vuelve a
 // arrancar el simulador que dice SIMULADOR (por confirmar en T31).
 
 import { spawnSync } from "node:child_process";
@@ -40,8 +41,14 @@ for (const paso of ordenes(plataforma, corridas, { app, salida })) {
   console.log(`\n== ${paso.corrida.nombre} (${paso.corrida.pais}, ${paso.corrida.zona})`);
   const simulador = process.env.SIMULADOR ?? "booted";
   if (plataforma === "ios") correr(["xcrun", "simctl", "shutdown", "all"]);
-  if (!correr(paso.zona)) {
-    console.error(`No se pudo poner la zona ${paso.corrida.zona}.`);
+  // Poner la zona termina bien aunque no cambie: se lee la que quedó.
+  correr(paso.zona);
+  const [programa, ...argumentos] = paso.comprobar;
+  const leida = spawnSync(programa, argumentos, { cwd: raiz, encoding: "utf8" }).stdout ?? "";
+  if (!leida.includes(paso.corrida.zona)) {
+    console.error(
+      `El aparato quedó en «${leida.trim()}», no en ${paso.corrida.zona}: la corrida no vale.`,
+    );
     todas = false;
     continue;
   }

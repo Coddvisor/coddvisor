@@ -22,6 +22,8 @@ export interface Corrida {
 export interface Paso {
   readonly corrida: Corrida;
   readonly zona: readonly string[];
+  /** La orden que lee la zona que quedó: la de poner la zona termina bien aunque falle. */
+  readonly comprobar: readonly string[];
   readonly maestro: readonly string[];
   readonly informe: string;
 }
@@ -35,22 +37,27 @@ export function leerCorridas(texto: string): Corrida[] {
     throw new Error(`${RUTA}: se espera una lista de corridas.`);
   }
   return datos.map((fila: unknown) => {
-    // «codigo» y no «pais»: es un dato de la corrida, no una decisión por país (VF-01).
-    const { nombre, pais: codigo, zona } = (fila ?? {}) as Record<string, unknown>;
+    const { nombre, pais, zona } = (fila ?? {}) as Record<string, unknown>;
     if (
       typeof nombre !== "string" ||
       nombre.trim() === "" ||
-      typeof codigo !== "string" ||
-      !/^[A-Z]{2}$/.test(codigo) ||
+      // biome-ignore lint/plugin/vf-01: typeof revisa el tipo del dato leído, no decide por país
+      typeof pais !== "string" ||
+      !/^[A-Z]{2}$/.test(pais) ||
       typeof zona !== "string" ||
-      !/^[A-Za-z_]+\/[A-Za-z_]+$/.test(zona)
+      !Intl.supportedValuesOf("timeZone").includes(zona)
     ) {
       throw new Error(
-        `${RUTA}: cada corrida lleva «nombre», «pais» en dos mayúsculas y «zona» como America/Lima.`,
+        `${RUTA}: cada corrida lleva «nombre», «pais» en dos mayúsculas y una «zona» que existe, como America/Lima.`,
       );
     }
-    return { nombre, pais: codigo, zona };
+    return { nombre, pais, zona };
   });
+}
+
+function ordenQueLeeLaZona(plataforma: Plataforma): string[] {
+  if (plataforma === "android") return ["adb", "shell", "getprop", "persist.sys.timezone"];
+  return ["sudo", "systemsetup", "-gettimezone"];
 }
 
 function ordenDeLaZona(plataforma: Plataforma, zona: string): string[] {
@@ -71,6 +78,7 @@ export function ordenes(
     return {
       corrida,
       zona: ordenDeLaZona(plataforma, corrida.zona),
+      comprobar: ordenQueLeeLaZona(plataforma),
       maestro: [
         "maestro",
         "test",

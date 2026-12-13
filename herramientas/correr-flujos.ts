@@ -54,8 +54,23 @@ export function decidirFlujos(
   enSeco: string,
   guardadas: readonly string[],
   pausa: PausaDeFlujos | null = null,
+  hayApp = true,
 ): Decision {
   const huellas = huellasDeFlujos(enSeco);
+  if (huellas === undefined && !hayApp) {
+    return {
+      corre: false,
+      deMain: [],
+      motivo: "No hay app que probar: aplicaciones/movil no existe.",
+    };
+  }
+  if (huellas === undefined && pausa !== null) {
+    return {
+      corre: false,
+      deMain: [],
+      motivo: `Los flujos de la app están en pausa desde el ${pausa.desde}: ${pausa.motivo}.`,
+    };
+  }
   if (huellas === undefined) {
     return {
       corre: true,

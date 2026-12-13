@@ -47,6 +47,10 @@ export function leerPausaDeFlujos(texto: string): PausaDeFlujos | null {
   if (typeof motivo !== "string" || motivo.trim() === "") {
     throw falta("la pausa no dice su motivo.");
   }
+  // En una sola línea: el motivo viaja como salida de un paso de GitHub.
+  if (/\p{Cc}/u.test(motivo)) {
+    throw falta("el motivo de la pausa va en una sola línea, sin caracteres de control.");
+  }
   return { desde, motivo };
 }
 
