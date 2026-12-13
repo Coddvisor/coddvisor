@@ -482,3 +482,58 @@ cajero: 1 hora, 1 día o 7 días.
 - Dado un dueño en la web sin internet, cuando vence su tiempo sin uso, entonces
   la pantalla se tapa, no se borra nada y la sesión se revisa cuando vuelve la
   red.
+
+## RF-NEG-14 De dónde llegó cada negocio
+
+Ola: 1
+
+**La regla.** Cada negocio nuevo guarda por qué canal llegó a Coddvisor, para
+saber qué canal sirve (brújula, 15.6). Se anota de dos lados, y ninguno pisa al
+otro. Quien administra el equipo, al invitar, elige el código del enlace por el
+que llegó el dueño, de la lista de códigos de Coddvisor, y el canal sale de ese
+código; si no trae código, elige solo el canal. Y el dueño, al crear su acceso,
+responde «¿Cómo conoció Coddvisor?», que se puede saltar. El canal y el código
+dicen el canal y la pieza (un video, un artículo, una herramienta), nunca quién
+es la persona: no llevan nombres, correos ni teléfonos. El canal de un negocio
+es un dato personal: en un negocio sin RUC, el negocio es casi la persona. Lo
+que se cuenta es cuántos negocios llegaron por cada canal y por cada código en
+cada mes, sin nombres. Un negocio de Talento al que se le enciende el sistema
+cuenta en el mes en que se enciende. (Nuevo el 12-dic-2026: decisión C23 de la
+brújula, piezas 1 y 2 de 15.9, que decidió FA por delegación de la fundadora.)
+
+**De fábrica.** Las opciones de la pregunta son contador, otro negocio, un
+video, búsqueda en internet, una publicación en redes, el catálogo de otro
+negocio y otro. Son un dato de Coddvisor, como la lista de canales: se cambian
+con una migración de datos, sin cambiar el código, y una opción retirada no
+cambia lo que ya se respondió. La lista de códigos la escribe el equipo desde
+su panel. Ninguna tienda los cambia.
+
+**Casos que cubre su prueba:**
+
+- Dado un dueño que vio un video y escribió por el enlace de ese video, cuando
+  el equipo lo invita eligiendo el código de ese video, y él crea su acceso y
+  responde «Vi un video», entonces su negocio nace con los dos datos.
+- Dado un dueño que toca «Saltar», entonces su negocio nace igual, con lo que
+  anotó el equipo, y nada lo vuelve a frenar.
+- Dado que el equipo anotó «contador» y el dueño responde «Busqué en
+  internet», entonces quedan las dos respuestas, cada una con quién la dio.
+- Dado un código de canal con un correo, un teléfono o un nombre, cuando el
+  equipo lo registra, entonces no se guarda y la base lo impide.
+- Dado una invitación pendiente con el canal equivocado, cuando quien
+  administra lo corrige, entonces queda el nuevo y anotado quién lo cambió.
+  Dado una invitación ya usada, entonces su canal no se cambia.
+- Dado dos negocios que llegaron por video en marzo y uno por un contador,
+  cuando el equipo pide los conteos de marzo, entonces lee 2 y 1, sin nombres.
+- Dado un dueño que ya usa el sistema y abre un segundo negocio, entonces no se
+  le pregunta otra vez, y ese negocio queda como llegado de un negocio que ya
+  usaba Coddvisor.
+- Dado un dueño con un negocio en Talento, cuando su invitación le enciende el
+  sistema en marzo, entonces se le pregunta igual y cuenta en marzo.
+- Dado que el dueño cierra la página en la pregunta, cuando vuelve con su
+  invitación, entonces la pregunta sigue ahí y no nace un negocio a medias.
+- Dado alguien del equipo o de otro negocio, cuando intenta ver de dónde llegó
+  un negocio con su nombre, entonces no puede: solo ve conteos. Solo quien
+  administra ve el canal de una invitación pendiente junto a su correo.
+- Dado que se olvida a un dueño, entonces su canal, su código y su respuesta se
+  vacían, los conteos de su mes no cambian, y nada en los conteos deja saber
+  cuándo nació su negocio.
