@@ -1374,7 +1374,12 @@ negocio. El portero la lee en cada pedido, porque la llave con que abre dice de
 qué sistema es. La aplicación no la lee ni la escribe: solo el portero y las
 puertas de identidad. Su porqué está en
 `../funciones/2026-12-12-entrar-con-google/plan.md`, decisión 1. Pendiente de la
-aprobación de un administrador.
+aprobación de un administrador. Con la misma función entra
+`control.entrada_por_dia`: cuántas entradas a cada sistema terminaron en cada
+resultado, por día. No es de un negocio ni de una persona: solo suma, y sus
+sellos de quién quedan siempre vacíos, como los de `control.visita_por_hora`.
+La escribe `identidad.contar_entrada`, con el rol de Better Auth; la aplicación
+no la lee. Pendiente de la aprobación de un administrador.
 
 Con R3 de Talento (7-dic-2026) entran a la lista de control
 `control.postulacion_vista` (cada lectura de una postulación por un negocio,

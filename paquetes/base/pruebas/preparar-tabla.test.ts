@@ -44,6 +44,7 @@ describe("HAB-05 (BD-01): el registro de tablas", () => {
       "control.aviso_publicado_de",
       "control.cancelacion_del_negocio",
       "control.cuenta",
+      "control.entrada_por_dia",
       "control.equipo_coddvisor",
       "control.intento_de_revisar_ruc",
       "control.lectura_del_equipo",

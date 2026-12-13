@@ -210,3 +210,41 @@ describe("RF-NEG-01: lo que pide la entrada a Google", () => {
     expect(await volver(talento, ORIGEN)).toBe(`${ORIGEN}/entrar?error=access_denied`);
   });
 });
+
+describe("RF-NEG-01: cuántos entran", () => {
+  const deHoy = async () =>
+    Object.fromEntries(
+      (
+        await filas<{ resultado: string; veces: number }>(
+          "select resultado, veces from control.entrada_por_dia where sistema_codigo = 'sistema' and dia = (now() at time zone 'UTC')::date",
+        )
+      ).map((f) => [f.resultado, f.veces]),
+    ) as Record<string, number>;
+
+  test("RF-NEG-01: el conteo del día suma cada resultado y no dice de quién", async () => {
+    const quien = await deTalento();
+    await negocioDePrueba(pg, quien.cuenta);
+    await entrar(sistema, google, quien.p, SISTEMA);
+    await entrar(sistema, google, perfil(), SISTEMA);
+    const inicio = await pedirEntrada(sistema, "/", SISTEMA);
+    const { url } = (await inicio.json()) as { url: string };
+    const state = new URL(url).searchParams.get("state") ?? "";
+    await sistema.handler(
+      new Request(
+        `${ORIGEN_DEL_SISTEMA}/api/auth/callback/google?error=access_denied&state=${encodeURIComponent(state)}`,
+        {
+          headers: {
+            cookie: inicio.headers
+              .getSetCookie()
+              .map((c) => c.split(";")[0])
+              .join("; "),
+          },
+        },
+      ),
+    );
+    expect(await deHoy()).toEqual({ entro: 1, sin_acceso: 1, cancelo: 1 });
+    // Talento no cuenta: no pide el acceso.
+    await entrar(talento, google, quien.p);
+    expect(await deHoy()).toEqual({ entro: 1, sin_acceso: 1, cancelo: 1 });
+  });
+});

@@ -38,8 +38,8 @@ base: pueden ir a la vez que la solicitud 1, en otra rama.
   Hecho cuando: las 22 pruebas de `medios-y-modulos.test.ts` y `carreras/rutas-de-medios-a-la-vez.test.ts` pasan con lo que comprobaban, y la del negocio nacido en Talento comprueba las dos mitades: sin acceso, 404 y nada sembrado; con acceso, recibe sus medios. (hecha por DR, 2026-12-12)
 - [x] T14 El servidor del sistema: su entrada, su cookie, sus llaves y `GET /api/entrada`; sin las rutas de empleo ni `POST /api/negocios`. Necesita: T12, T13. Cumple: RF-NEG-01, RNF-SEG-01.
   Hecho cuando: pasan «con la llave de Talento no arranca», «sin una llave no arranca y dice cuál», «esas rutas responden 404», «`GET /api/entrada` responde sin sesión» y una que recorre las rutas de un negocio y falla si alguna responde sin el acceso. (hecha por DR, 2026-12-12)
-- [ ] T15 Cuántos entran, y la página de identidad. Necesita: T14. Cumple: RF-NEG-01.
-  Hecho cuando: pasan «cada resultado suma uno en su día» y «la tabla no tiene dónde guardar de quién»; `arquitectura/modulos/identidad.md` dice el acceso, la sesión por sistema, los tiempos y las llaves, y `pnpm verificar` pasa.
+- [x] T15 Cuántos entran, y la página de identidad. Necesita: T14. Cumple: RF-NEG-01.
+  Hecho cuando: pasan «cada resultado suma uno en su día» y «la tabla no tiene dónde guardar de quién»; `arquitectura/modulos/identidad.md` dice el acceso, la sesión por sistema, los tiempos y las llaves, y `pnpm verificar` pasa. (hecha por DR, 2026-12-12)
 
 ## Solicitud 2: la web
 

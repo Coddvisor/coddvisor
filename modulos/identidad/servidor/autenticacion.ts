@@ -321,8 +321,34 @@ export function crearAutenticacion(o: OpcionesDeAutenticacion) {
   // sesiones reconozcan la sesión propia (servidor/adaptador.ts).
   const handler = auth.handler;
   const cancelo = `${a.urlDeError}?error=access_denied`;
+  /**
+   * Cuántos entran (RF-NEG-01): donde se pide el acceso, cada vuelta de Google
+   * suma uno a su resultado en el día, sin decir de quién. Si contar falla, la
+   * entrada sigue igual.
+   */
+  const contar = async (pedido: Request, respuesta: Response): Promise<void> => {
+    if (!a.pideAcceso || !new URL(pedido.url).pathname.endsWith("/callback/google")) return;
+    const destino = respuesta.headers.get("location") ?? "";
+    const error = destino.startsWith(a.urlDeError)
+      ? new URL(destino).searchParams.get("error")
+      : null;
+    const resultado =
+      error === null
+        ? "entro"
+        : error === "sin_acceso" || error === "sin_negocio"
+          ? error
+          : error === "access_denied"
+            ? "cancelo"
+            : "google_fallo";
+    try {
+      await o.db.execute(sql`select identidad.contar_entrada(${sistema}, ${resultado})`);
+    } catch (e) {
+      registroSinDatos("warn", "", e);
+    }
+  };
   const manejar = async (pedido: Request): Promise<Response> => {
     const respuesta = await enUnPedido(() => handler(pedido));
+    await contar(pedido, respuesta);
     // Cancelar en Google no es un error: vuelve a la entrada sin mensaje.
     if (a.cancelarSinError && respuesta.headers.get("location") === cancelo) {
       const otra = new Response(null, respuesta);

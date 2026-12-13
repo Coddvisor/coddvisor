@@ -1087,6 +1087,20 @@ end
 $function$
 ;
 
+-- Suma una entrada al sistema, en el día de hoy (UTC), con su resultado. No recibe ni guarda de quién. La llama la entrada del sistema con el rol de Better Auth.
+-- dueño: coddvisor_puertas_identidad; la ejecutan: coddvisor_autenticacion
+CREATE OR REPLACE FUNCTION identidad.contar_entrada(p_sistema text, p_resultado text)
+ RETURNS void
+ LANGUAGE sql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+    insert into control.entrada_por_dia (sistema_codigo, dia, resultado, veces)
+      values (p_sistema, (pg_catalog.now() at time zone 'UTC')::date, p_resultado, 1)
+      on conflict (sistema_codigo, dia, resultado) do update set veces = control.entrada_por_dia.veces + 1
+  $function$
+;
+
 -- Copia cada membresía, al nacer y al cambiar, en control.membresia_de_cuenta, en la misma transacción y con el candado de la persona (empleo.persona|<cuenta>) que toman postular y olvidar. Con el candado tomado, rechaza (CV073) una membresía que nace o pasa a una cuenta olvidada o eliminada.
 -- dueño: coddvisor_puertas_identidad; la ejecutan: solo su dueño
 CREATE OR REPLACE FUNCTION identidad.copiar_membresia()
@@ -2535,6 +2549,29 @@ AS $function$
       where d.cuenta_id = nucleo.cuenta_actual() and d.sesion_id = p_sesion and d.estado = 'activo'
         and d.vence_en > pg_catalog.now())
   $function$
+;
+
+-- Los sellos de control.entrada_por_dia (BD-09), sin la hora ni quién: el instante de una entrada no se guarda.
+-- dueño: migrador; la ejecutan: solo su dueño
+CREATE OR REPLACE FUNCTION identidad.sellar_entrada()
+ RETURNS trigger
+ LANGUAGE plpgsql
+ SET search_path TO ''
+AS $function$
+begin
+  if tg_op = 'INSERT' then
+    new.creado_en := pg_catalog.date_trunc('day', pg_catalog.now(), 'UTC');
+    new.version := 1;
+  else
+    new.creado_en := old.creado_en;
+    new.version := old.version + 1;
+  end if;
+  new.creado_por := null;
+  new.actualizado_en := pg_catalog.date_trunc('day', pg_catalog.now(), 'UTC');
+  new.actualizado_por := null;
+  return new;
+end
+$function$
 ;
 
 -- Le da al negocio abierto el tiempo sin uso de fábrica de cada rol del catálogo, y dice si se lo dio. La llama el servidor del sistema al entrar a un negocio, en la misma transacción. Se puede repetir: si el negocio ya tiene algún tiempo anotado, no hace nada. No pide permiso: solo escribe lo de fábrica. Sin un negocio abierto, CV090.
