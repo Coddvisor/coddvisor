@@ -10,11 +10,13 @@ Cómo se lee, cómo se cambia y qué es cada parte: `LEEME.md`, en esta carpeta.
 
 Ola: 1
 
-**La regla.** En el mostrador se arma una venta con una o varias prendas y se
-cierra. Cuánto tiempo y cuántos toques toma lo dice RNF-REN-01. La venta mueve
+**La regla.** En el mostrador se arma una venta con una o varias prendas, o
+solo con su monto (RF-VEN-13), y se cierra. Cuánto tiempo y cuántos toques toma lo dice RNF-REN-01. La venta mueve
 el stock solo si el negocio lo controla (RF-REG-02), y la caja solo si la
 lleva (RF-CAJ-07). (Cambio del 10-dic-2026, decisión de la fundadora: antes, toda
-venta movía stock y caja.)
+venta movía stock y caja.) (Cambio del 12-dic-2026, propuesto en
+`../funciones/2026-12-12-entro-y-salio/especificacion.md`: antes, toda venta
+llevaba al menos una prenda.)
 
 **De fábrica.** Nada: es igual en toda tienda.
 
@@ -340,3 +342,117 @@ el encargado, las de su sede (RF-NEG-05).
 - Dado un ayudante, entonces solo ve las ventas que hizo él.
 - Dado un negocio con 50 mil ventas, entonces la lista carga por partes y
   nunca trae todas de una vez.
+
+## RF-VEN-13 Vender solo con el monto
+
+Ola: 1
+
+**La regla.** Una venta se puede anotar solo con su monto, sin elegir
+producto: «S/ 25» de una venta. La pantalla de vender lo permite en todo
+negocio, tenga o no productos cargados. Se cobra con uno o varios medios
+(RF-VEN-05), o queda fiada en todo o en parte con «Me debe» (RF-VEN-07), con
+los datos de quien debe que pide RF-DAT-01. Queda con su fecha, quién la hizo
+y, si quiere, una nota corta («menú», «dos gaseosas»). Cuenta en lo vendido,
+en el resumen del día (RF-REP-07) y en el historial (RF-VEN-12), donde se ve
+con su nota.
+
+También se puede anotar todo lo vendido en el día de una vez («Hoy vendí
+S/ 380»). Lo elige quien anota, con «Lo que vendí hoy, todo junto»
+(RF-CAJ-11), y la venta queda marcada como el total del día: no se deduce del
+monto. El total del día no puede quedar fiado, porque no es la venta de una
+persona. Suma en lo vendido y hace que el día cuente (RF-CST-02). También
+cumple el paso de la primera venta (RF-CST-04). No suma en el número de ventas
+del día ni en los hitos de 10 y 100 ventas, para que anotar venta por venta no
+valga más que anotar el total.
+
+No mueve stock ni costo, aunque el negocio los lleve. Si el negocio controla
+stock, la pantalla lo dice al guardarla. Como toda venta, sin conexión se
+guarda en el aparato y sube una sola vez (RF-VEN-09), y no se edita
+(RF-VEN-08): un error se anula con su motivo. Cargar productos después no
+cambia lo ya anotado.
+
+Si ese día ya hay ventas sueltas, al anotar el total el sistema pregunta si
+las incluye. Si las incluye, guarda solo la diferencia como total del día, y
+si el total es menor que lo ya anotado, no se guarda y dice por qué. Así nada
+se cuenta dos veces y nada se borra. En un negocio que lleva costo, una venta
+por monto no tiene costo: la ganancia del día y la del mes salen incompletas y
+dicen cuánto se vendió sin producto (RF-REP-06 y RF-REP-09).
+(Requerimiento nuevo del 12-dic-2026, propuesto en
+`../funciones/2026-12-12-entro-y-salio/especificacion.md`, por la reunión del
+12-dic-2026 sobre el primer paso de los negocios sin productos.)
+
+**De fábrica.** Cualquiera que vende puede usarlo (RF-NEG-05). El dueño se lo
+puede apagar al vendedor en el panel de reglas (RF-REG-01), por ejemplo en una
+tienda que controla stock. La nota es opcional y corta; su largo máximo es un
+dato.
+
+**Casos que cubre su prueba:**
+
+- Dado una bodega sin productos, cuando anota S/ 25 en efectivo, entonces
+  queda una venta de S/ 25 cobrada en efectivo, con su hora y quién la hizo,
+  en 3 toques o menos (RNF-REN-01), y el número de ventas del día sube en 1.
+- Dado que la dueña elige «Lo que vendí hoy, todo junto» y anota S/ 380, S/ 300
+  en efectivo y S/ 80 por Yape, entonces lo vendido del día sube S/ 380, cada
+  medio suma lo suyo y el número de ventas del día no cambia.
+- Dado un negocio sin caja cuyo único registro del día es un total del día,
+  entonces ese día cuenta (RF-CST-02).
+- Dado una venta por monto de S/ 40 con S/ 10 pagados, cuando elige «Me debe» y
+  pone los datos de Rosa (RF-DAT-01), entonces quedan S/ 30 por cobrar a
+  nombre de Rosa (RF-VEN-07).
+- Dado un total del día, cuando quiere dejar saldo por cobrar, entonces no se
+  puede, y la pantalla dice que lo fiado se anota venta por venta.
+- Dado S/ 300 en ventas sueltas hoy, cuando la dueña anota un total del día de
+  S/ 380 y dice que las incluye, entonces se guardan S/ 80 como total del día y
+  lo vendido hoy es S/ 380.
+- Dado S/ 300 en ventas sueltas hoy, cuando anota un total de S/ 250 que las
+  incluye, entonces no se guarda y la pantalla dice que ya anotó más que eso.
+- Dado una tienda que lleva costo, cuando vende S/ 120 por monto, entonces la
+  ganancia del día sale incompleta y dice que S/ 120 se vendieron sin producto.
+- Dado que el dueño le apagó al vendedor la venta por monto, cuando el vendedor
+  vende, entonces no ve el camino del monto, y el dueño sí.
+- Dado una tienda que controla stock, cuando vende S/ 35 por monto, entonces
+  ningún stock cambia, y la pantalla dice que esa venta no descontó ningún
+  producto.
+- Dado un monto de cero o negativo, entonces no se guarda y la pantalla dice
+  por qué.
+- Dado una venta por monto anotada sin conexión, cuando vuelve la red, entonces
+  sube una sola vez (RNF-DIS-02).
+- Dado una venta por monto anotada por error, entonces no se edita: se anula
+  con su motivo y quedan los dos registros (RF-VEN-08).
+- Dado un negocio que carga sus productos después, entonces sus ventas por
+  monto de antes siguen iguales y cuentan en lo vendido.
+
+## RF-VEN-14 Lo que ya le debían antes de empezar
+
+Ola: 1
+
+**La regla.** Un negocio que empieza trae fiados de su cuaderno. Los anota con
+los datos de quien debe (RF-DAT-01), cuánto le debe y, si quiere, desde
+cuándo y para cuándo promete pagar. Queda como un saldo por cobrar igual que
+el de RF-VEN-07: se cobra en uno o varios pagos, aparece en lo que le deben,
+nunca suma interés y, si tiene fecha de pago y vence, llega a «Por resolver»
+(RF-VEN-11). No es una venta: no suma en lo vendido de ningún día ni en el
+resumen del día en que se anota. Se anota desde «Me pagó lo que me debía»
+cuando quien paga no está en la lista (RF-CAJ-11), o desde lo que le deben.
+No se edita: se anula con su motivo, y los dos registros quedan. Funciona sin
+conexión y sube una sola vez (RNF-DIS-02). (Requerimiento nuevo del
+12-dic-2026, propuesto en
+`../funciones/2026-12-12-entro-y-salio/especificacion.md`: sin él, el cobro de
+un fiado del cuaderno se anota como una venta y el mes dice que vendió más de
+lo real.)
+
+**De fábrica.** Lo anota quien ve lo que le deben los clientes (RF-NEG-05).
+
+**Casos que cubre su prueba:**
+
+- Dado que Rosa debía S/ 30 desde octubre, cuando la dueña lo anota hoy,
+  entonces lo que le deben sube S/ 30, y lo vendido hoy no cambia.
+- Dado ese saldo, cuando Rosa paga S/ 10 por Yape, entonces el saldo baja a
+  S/ 20 y los S/ 10 cuentan como cobrados hoy por Yape (RF-VEN-07).
+- Dado que quien paga no está en la lista, cuando la dueña toca «Me pagó lo que
+  me debía», entonces puede anotar lo que le debía de antes y el pago, en el
+  mismo camino.
+- Dado un saldo de antes anotado por error, cuando se anula con su motivo,
+  entonces deja de contar en lo que le deben y los dos registros quedan.
+- Dado un vendedor que no ve lo que le deben, entonces no puede anotar un saldo
+  de antes.
