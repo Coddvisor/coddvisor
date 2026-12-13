@@ -52,6 +52,17 @@ ensayo», abajo), y esas sesiones no cuentan.
 
 ## Cuándo se hace
 
+**En dos tiempos** (decidido por la fundadora el 12-dic-2026):
+
+1. **Primero, con cuentas de prueba del equipo en la base de prueba.** El
+   equipo hace el recorrido completo de los dos lados con sus cuentas de
+   prueba, en el entorno de prueba aparte (`../rondas/r9-entorno-de-prueba/`),
+   nunca en la base de Talento. Sirve para hallar lo que falla antes de
+   invitar a nadie de fuera, y no cuenta para «4 de 5».
+2. **Después, con unas pocas personas reales de confianza**, con su
+   consentimiento firmado antes de empezar, en la base de Talento. Esta es
+   la prueba que cuenta, y vale lo que dice el resto de esta sección.
+
 El ensayo se hace con personas reales y sus propias cuentas, y solo cuando se
 cumplen las tres cosas de D1: el abogado entregó el aviso de privacidad y el
 texto de consentimiento, y el banco de datos de postulantes está inscrito en
