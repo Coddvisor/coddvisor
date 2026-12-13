@@ -2,7 +2,7 @@
 
 Autor: FA
 Fecha: 2026-12-12
-Cumple: RF-NEG-14, RNF-CFG-01, RNF-USA-01, EX-04, EX-13
+Cumple: RF-NEG-14, RNF-CFG-01, RNF-PRI-01, RNF-USA-01, EX-04, EX-13
 Aprobó: FA, 2026-12-12
 
 ## Para qué
@@ -51,16 +51,23 @@ cuánto ganó este mes» y, desde el enlace de ese video, escribió al equipo pa
 pedir acceso. Su mensaje llegó con el código del video.
 
 1. **El equipo anota el canal al invitarla.** En la misma pantalla de invitar,
-   quien administra elige el canal por el que escribió Rosa («video») y pega el
-   código que trajo su mensaje, si lo trae. Las dos cosas son opcionales: la
-   invitación sale igual sin ellas.
-   - El código dice el canal y la pieza (este video, este artículo, esta
-     herramienta), nunca quién es la persona. Si alguien pega un correo, un
-     teléfono o un nombre, no se guarda, y la pantalla dice por qué.
-   - Si el código no es uno que Coddvisor conoce, se guarda igual y se cuenta
-     aparte, como «código desconocido», para no perder el dato por un error de
-     tecleo. [NECESITA ACLARACIÓN: ¿Coddvisor lleva una lista de los códigos
-     que reparte, o cualquier código corto vale?]
+   quien administra elige el código que trajo su mensaje («V12», el video
+   «Cómo saber cuánto ganó este mes»), y el canal sale de ese código. Si el
+   mensaje no traía código, elige solo el canal («video»). Las dos cosas son
+   opcionales: la invitación sale igual sin ellas.
+   - **Coddvisor lleva la lista de sus códigos.** Cada código dice su canal y
+     su pieza (este video, este artículo, esta herramienta), nunca quién es la
+     persona. El equipo registra un código antes de publicarlo, y al invitar
+     elige de esa lista: así «V12» y «v-12» no cuentan como dos piezas.
+   - Un código no puede llevar un correo, un teléfono ni un nombre: la base lo
+     impide al registrarlo.
+   - Mientras la invitación está pendiente, la lista de invitaciones muestra el
+     canal junto al correo, solo a quien administra: es quien ya habló con
+     Rosa. Cuando la invitación se usa, vence o se cancela, el correo se vacía,
+     y el canal queda solo en los conteos.
+   - Mientras está pendiente, quien administra puede corregir el canal o el
+     código, y queda anotado quién lo cambió. Una vez usada, ya no cambia.
+   - Si la reenvía, la invitación nueva lleva el mismo canal y el mismo código.
 2. **Rosa responde al crear su acceso.** Después de su nombre y antes de «Su
    plan», ve una sola pregunta:
 
@@ -79,24 +86,34 @@ pedir acceso. Su mensaje llegó con el código del video.
    - Elige «Vi un video» y sigue. O toca «Saltar», y sigue igual.
    - La pregunta no vuelve a aparecer, ni en ese negocio ni después.
    - «Otro» no pide escribir nada: un texto libre podría traer un nombre.
-   - Las opciones son un dato de Coddvisor, no del programa. Retirar una no
-     cambia lo que ya se respondió.
+   - Las opciones son un dato de Coddvisor, no del programa, con sus textos por
+     clave: un segundo país puede tener otras sin tocar el programa. Retirar
+     una no cambia lo que ya se respondió.
 3. **El negocio nace con los dos datos.** Lo que anotó el equipo y lo que
    respondió Rosa quedan juntos, y ninguno pisa al otro. Si no coinciden (el
    equipo anotó «contador» y Rosa dice «internet»), quedan los dos, cada uno con
    quién lo dio: esa diferencia también enseña.
    - Nace entero o no nace, como dice la invitación: si Rosa cierra la página en
-     la pregunta, al volver la pregunta sigue ahí.
+     la pregunta, al volver la pregunta sigue ahí. Si toca dos veces, queda una
+     sola respuesta.
+   - **El canal del negocio es un dato personal.** En un negocio sin RUC, el
+     negocio es casi la persona. Por eso el aviso de privacidad del sistema lo
+     nombra (`../../propuestas/aviso-de-privacidad-del-sistema.md`), y si se
+     olvida a Rosa, su canal y su respuesta se vacían como sus demás datos
+     personales. Los conteos que ya se hicieron no cambian, porque no la
+     nombran.
    - Si Rosa ya usa el sistema y abre un segundo negocio, no se le pregunta:
      ese negocio queda como llegado desde un negocio que ya usaba Coddvisor.
    - Si Rosa tiene un negocio en Talento y la invitación le enciende el
      sistema, se le pregunta igual: el dato es de cómo llegó al sistema.
-4. **El equipo lee los conteos.** Cuántos negocios nacieron por cada canal en
-   cada mes, según el equipo y según la dueña, y cuántas dueñas saltaron la
-   pregunta. Nunca el nombre de un negocio junto a su canal. [NECESITA
-   ACLARACIÓN: ¿dónde los lee el equipo mientras no existe el tablero del
-   motor (15.7)? Por ejemplo, una tabla simple en el panel del equipo, o una
-   consulta que corre quien administra.]
+4. **El equipo lee los conteos** en una tabla simple del panel del equipo:
+   los canales en filas, los meses en columnas. Muestra cuántos negocios
+   nacieron por cada canal, según el equipo y según la dueña; cuántas dueñas
+   saltaron la pregunta; cuántos negocios eran el segundo de alguien que ya
+   usaba el sistema, y cuántos trajo cada código. El mes es el del día en que
+   nació el negocio, con la hora de su país. La tabla nunca muestra el nombre
+   de un negocio junto a su canal. Cuando exista el tablero del motor (15.7),
+   lo reemplaza.
 
 ## Lo que cumple
 
@@ -105,8 +122,10 @@ pedir acceso. Su mensaje llegó con el código del video.
   misma solicitud (decisión C23, piezas 1 y 2). La ola 1 está sin estimar, así
   que no hay una estimación que recalcular: se estima con lo demás antes de
   abrirla (`../../bases/07-primer-alcance.md`).
-- **RNF-CFG-01:** las opciones de la pregunta y los canales del equipo son
-  datos.
+- **RNF-CFG-01:** las opciones de la pregunta, los canales del equipo y la
+  lista de códigos son datos.
+- **RNF-PRI-01:** el canal de un negocio es un dato personal: va marcado, el
+  aviso lo nombra y se vacía al olvidar a la persona.
 - **RNF-USA-01, EX-04 y EX-13:** trato de usted, errores que dicen qué hacer y
   preguntar lo mínimo, con «Saltar» a la vista.
 
@@ -137,23 +156,36 @@ pedir acceso. Su mensaje llegó con el código del video.
   lo dio.
 - Quien abre un segundo negocio no ve la pregunta.
 - Cerrar la página en la pregunta no deja un negocio a medias.
-- El equipo lee cuántos negocios llegaron por cada canal en un mes, y cuántas
-  dueñas saltaron, sin ver ningún nombre junto a un canal.
+- El equipo lee en su panel cuántos negocios llegaron por cada canal y por cada
+  código en un mes, y cuántas dueñas saltaron. Después de usada la invitación,
+  ningún nombre ni correo queda junto a un canal.
+- Una invitación pendiente se corrige y queda anotado quién lo hizo; una usada
+  no se corrige.
+- Al olvidar a una dueña, su canal y su respuesta se vacían, y los conteos no
+  cambian.
 - Cambiar las opciones de la pregunta no pide tocar el programa, y no cambia lo
   ya respondido.
 - Cada código de «Cumple» tiene su prueba, que corrió y pasó.
 
 ## Dudas
 
-- [NECESITA ACLARACIÓN: ¿Coddvisor lleva una lista de los códigos que reparte,
-  o cualquier código corto vale?] Con lista, los conteos dicen «este video trajo
-  3 negocios». Sin lista, hay menos que mantener, pero un error de tecleo parte
-  un canal en dos.
-- [NECESITA ACLARACIÓN: ¿dónde lee el equipo los conteos antes del tablero del
-  motor?]
-- [NECESITA ACLARACIÓN: ¿el canal de un negocio es un dato personal?] En un
-  negocio sin RUC, el negocio es casi la persona. Si lo es, el aviso de
-  privacidad del sistema lo nombra (`../../propuestas/aviso-de-privacidad-del-sistema.md`)
-  y el revisor de privacidad lo mira en `/revision-adversaria`.
+Ninguna: las resolvió `/aclarar` el 12-dic-2026.
 
 ## Aclaraciones
+
+- ¿Se guarda el canal de cada negocio o solo se suma al conteo? Se guarda, como
+  dato personal, para poder medir después qué canal trae negocios que usan el
+  sistema. FA, 2026-12-12.
+- ¿Coddvisor lleva una lista de sus códigos? Sí: cada código se registra con su
+  canal y su pieza antes de publicarlo. FA, 2026-12-12.
+- ¿Dónde ve el equipo los conteos antes del tablero del motor? En una tabla
+  simple del panel del equipo. FA, 2026-12-12.
+- ¿La lista de invitaciones muestra el canal junto al correo? Sí, mientras está
+  pendiente y solo a quien administra, que ya habló con la persona. Al usarse,
+  el correo se vacía. FA, 2026-12-12.
+- ¿Se corrige el canal de una invitación pendiente? Sí, y queda anotado quién lo
+  cambió. Una usada, no. FA, 2026-12-12.
+- ¿A qué mes pertenece un negocio? Al del día en que nació, con la hora de su
+  país. Sale de las bases. Lo escribió la sesión, 2026-12-12.
+- ¿Una invitación reenviada conserva el canal? Sí. Lo escribió la sesión,
+  2026-12-12.
