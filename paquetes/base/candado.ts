@@ -8,7 +8,6 @@ import { readFile } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
 import type { Migracion } from "./aplicar.ts";
 import { leerSql, todoElCodigo } from "./sql.ts";
-import { ESQUEMAS_DE_PROVEEDOR } from "./verificador.ts";
 
 export const ARCHIVO_CANDADO = fileURLToPath(
   new URL("./migraciones.candado.json", import.meta.url),
@@ -97,6 +96,11 @@ const CONTRAER = /^\s*--\s*contraer:\s*\S+/;
  * (02, «Esquemas de proveedor»). Solo en ella valen sus marcas: en cualquier
  * otra, lo que va entre ellas se revisa como lo nuestro. Subir la versión de
  * la herramienta es una migración nueva, que se agrega aquí.
+ *
+ * Es una lista histórica, aparte de la de los esquemas vivos
+ * (ESQUEMAS_DE_PROVEEDOR, en verificador.ts): una migración sellada no se
+ * edita, así que su bloque se sigue reconociendo aunque su esquema deje de
+ * vivir en la base.
  */
 export const MIGRACIONES_DE_PROVEEDOR: Readonly<Record<string, readonly string[]>> = {
   trabajos: ["20261211100000_trabajos.sql"],
@@ -240,9 +244,8 @@ function revisarBloque(bloque: string, esquema: string): Bloque {
 /**
  * Separa el SQL de un proveedor, tal cual lo da su herramienta, de lo que se
  * revisa (02, «Esquemas de proveedor»): va entre las líneas «-- proveedor:
- * esquema, desde aquí» y «-- proveedor: esquema, hasta aquí», el esquema está
- * en ESQUEMAS_DE_PROVEEDOR y la migración es la suya
- * (MIGRACIONES_DE_PROVEEDOR). Vale un solo bloque por esquema, el que
+ * esquema, desde aquí» y «-- proveedor: esquema, hasta aquí», y la migración
+ * es la de ese esquema en la lista histórica (MIGRACIONES_DE_PROVEEDOR). Vale un solo bloque por esquema, el que
  * aplicaciones/servidor/pruebas/trabajos-sql.test.ts compara con la
  * herramienta: un segundo bloque se revisa como lo nuestro y es una falta.
  * Sus cuerpos borran sus propios trabajos y particiones. Dentro del bloque se
@@ -258,8 +261,8 @@ export function separarProveedor(
 ): { readonly propio: string; readonly faltas: readonly string[] } {
   let propio = sql;
   const faltas: string[] = [];
-  for (const esquema of ESQUEMAS_DE_PROVEEDOR) {
-    if (!(MIGRACIONES_DE_PROVEEDOR[esquema] ?? []).includes(nombre)) continue;
+  for (const [esquema, suyas] of Object.entries(MIGRACIONES_DE_PROVEEDOR)) {
+    if (!suyas.includes(nombre)) continue;
     const marcaDesde = `-- proveedor: ${esquema}, desde aquí\n`;
     const marcaHasta = `-- proveedor: ${esquema}, hasta aquí\n`;
     const desde = new RegExp(`^${marcaDesde}`, "m");

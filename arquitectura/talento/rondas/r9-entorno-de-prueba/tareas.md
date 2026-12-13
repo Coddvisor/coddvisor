@@ -44,9 +44,9 @@ aparte, y Talento se monta en su propia base, con una apertura cerrada
 
 ## Solicitud 2: la cola en la base, y pg-boss se va
 
-- [ ] T9 Ordenar: el candado lee los bloques sellados de una lista histórica,
+- [x] T9 Ordenar: el candado lee los bloques sellados de una lista histórica,
   aparte de la lista de esquemas vivos. Cumple: RNF-PRO-05. Hecho cuando:
-  `guardias-de-proveedor.test.ts` pasa sin cambios.
+  `guardias-de-proveedor.test.ts` pasa sin cambios. (hecha por FE, 2026-12-13)
 - [ ] T10 La prueba que falla: `paquetes/base/pruebas/cola.test.ts`. Cumple:
   RF-TAL-04, RF-TAL-20. Hecho cuando: cubre la clave única, tomar,
   terminar, reintentar, abandonar y los roles, y falla.
