@@ -35,11 +35,10 @@ import {
 } from "@coddvisor/ui-web";
 import { createRoute, redirect, useRouter } from "@tanstack/react-router";
 import { type FormEvent, useMemo, useState } from "react";
-import { pedir } from "../api.ts";
+import { operar, pedir } from "../cliente.ts";
 import { EnlaceALaPagina } from "../enlaces.ts";
 import { fecha, frase } from "../formato.ts";
 import { misPermisos, puede, puedeEnTodo, sinNegocio, veSuEquipo } from "../negocio.ts";
-import { operar } from "../operacion.ts";
 import { zonas } from "../pais.ts";
 import { raiz } from "./raiz.tsx";
 

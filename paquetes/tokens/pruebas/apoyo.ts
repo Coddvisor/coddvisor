@@ -63,6 +63,36 @@ export function hex(conjunto: TokenNormalizedSet, id: string): string {
     .join("")}`.toUpperCase();
 }
 
+/** Un color sRGB con su transparencia: sus tres canales de 0 a 1 y su alfa. */
+export interface ColorConAlfa {
+  readonly canales: readonly [number, number, number];
+  readonly alfa: number;
+}
+
+/** El color de un token con su transparencia, para ponerlo sobre otro (la luz del cielo, el vidrio). */
+export function conAlfa(conjunto: TokenNormalizedSet, id: string): ColorConAlfa {
+  const token = conjunto[id];
+  if (!token) throw new Error(`no existe el token ${id}`);
+  if (token.$type !== "color") throw new Error(`${id} no es un color`);
+  const valor = token.$value as Color;
+  if (valor.colorSpace !== "srgb") throw new Error(`${id} no está en sRGB`);
+  const [r = 0, g = 0, b = 0] = valor.components;
+  return { canales: [r, g, b], alfa: valor.alpha ?? 1 };
+}
+
+/** Lo que se ve al poner un color con transparencia sobre otro opaco (#RRGGBB): mezcla en sRGB,
+ * como la pinta el navegador. */
+export function sobre(arriba: ColorConAlfa, abajo: string): string {
+  const fondo = [1, 3, 5].map((i) => Number.parseInt(abajo.slice(i, i + 2), 16) / 255);
+  return `#${arriba.canales
+    .map((c, i) =>
+      Math.round((c * arriba.alfa + (fondo[i] ?? 0) * (1 - arriba.alfa)) * 255)
+        .toString(16)
+        .padStart(2, "0"),
+    )
+    .join("")}`.toUpperCase();
+}
+
 function luminancia(color: string): number {
   const canales = [1, 3, 5].map((i) => Number.parseInt(color.slice(i, i + 2), 16) / 255);
   const [r, g, b] = canales.map((c) => (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4));

@@ -19,13 +19,12 @@ import {
 } from "@coddvisor/ui-web";
 import { createRoute, notFound, useRouter } from "@tanstack/react-router";
 import { type FormEvent, useEffect, useRef, useState } from "react";
-import { pedir } from "../api.ts";
 import { catalogos, nombre } from "../catalogos.ts";
+import { operar, pedir } from "../cliente.ts";
 import { EnlaceALaPagina } from "../enlaces.ts";
 import { textoDelFallo } from "../fallo.ts";
 import { frase } from "../formato.ts";
 import { detalleDeOpcion, resumenDeOpcion, sueldoDeOpcion } from "../opciones.ts";
-import { operar } from "../operacion.ts";
 import { ReportarAviso } from "../reportar.tsx";
 import { miPerfil, perfilCompleto } from "./perfil.tsx";
 import { raiz } from "./raiz.tsx";

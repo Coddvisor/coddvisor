@@ -2,7 +2,7 @@
 // servidor con la clave de su texto; la pantalla nunca los escribe a mano.
 import type { Catalogos } from "@coddvisor/empleo/contratos";
 import { texto } from "@coddvisor/textos";
-import { pedir } from "./api.ts";
+import { pedir } from "./cliente.ts";
 
 export async function catalogos({ sinCache = false } = {}): Promise<Catalogos> {
   const r = await pedir<Catalogos>("/api/talento/publico/catalogos", { sinCache });
