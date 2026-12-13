@@ -36,8 +36,8 @@ base: pueden ir a la vez que la solicitud 1, en otra rama.
   Hecho cuando: pasan «con otro negocio activo, leer y guardar responden 409 y no se guarda nada», «con otra persona, también», «sin los encabezados, 400», «los encabezados no eligen el negocio» y «Talento no los pide». (hecha por DR, 2026-12-12)
 - [x] T13 La preparación de las pruebas de los medios: dar el acceso y entrar por la puerta del sistema. Necesita: T10. Cumple: RF-NEG-01.
   Hecho cuando: las 22 pruebas de `medios-y-modulos.test.ts` y `carreras/rutas-de-medios-a-la-vez.test.ts` pasan con lo que comprobaban, y la del negocio nacido en Talento comprueba las dos mitades: sin acceso, 404 y nada sembrado; con acceso, recibe sus medios. (hecha por DR, 2026-12-12)
-- [ ] T14 El servidor del sistema: su entrada, su cookie, sus llaves y `GET /api/entrada`; sin las rutas de empleo ni `POST /api/negocios`. Necesita: T12, T13. Cumple: RF-NEG-01, RNF-SEG-01.
-  Hecho cuando: pasan «con la llave de Talento no arranca», «sin una llave no arranca y dice cuál», «esas rutas responden 404», «`GET /api/entrada` responde sin sesión» y una que recorre las rutas de un negocio y falla si alguna responde sin el acceso.
+- [x] T14 El servidor del sistema: su entrada, su cookie, sus llaves y `GET /api/entrada`; sin las rutas de empleo ni `POST /api/negocios`. Necesita: T12, T13. Cumple: RF-NEG-01, RNF-SEG-01.
+  Hecho cuando: pasan «con la llave de Talento no arranca», «sin una llave no arranca y dice cuál», «esas rutas responden 404», «`GET /api/entrada` responde sin sesión» y una que recorre las rutas de un negocio y falla si alguna responde sin el acceso. (hecha por DR, 2026-12-12)
 - [ ] T15 Cuántos entran, y la página de identidad. Necesita: T14. Cumple: RF-NEG-01.
   Hecho cuando: pasan «cada resultado suma uno en su día» y «la tabla no tiene dónde guardar de quién»; `arquitectura/modulos/identidad.md` dice el acceso, la sesión por sistema, los tiempos y las llaves, y `pnpm verificar` pasa.
 
