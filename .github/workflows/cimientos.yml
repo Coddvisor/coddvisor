@@ -43,11 +43,7 @@ jobs:
   verificar:
     name: Herramientas, formato, tipos y pruebas
     runs-on: ubuntu-latest
-    # El tope frena una corrida colgada; no es lo que debería tardar. Las pruebas
-    # van en cadena (turbo.json) y una solicitud que toca la base las corre casi
-    # todas: el 13-dic-2026 la 421 se cortó a los 15 minutos con las del servidor
-    # sin terminar, igual que dos corridas de main del día anterior.
-    timeout-minutes: 25
+    timeout-minutes: 15
     # Dónde guarda Turbo su memoria, dicho a la vista: los pasos que la leen y
     # la guardan usan esta carpeta. (En una copia de trabajo de git, Turbo usa
     # la de la copia principal; aquí no hay otra.)
