@@ -116,6 +116,38 @@ describe("Estados imposibles: el acceso que empieza después de la transacción 
     );
   });
 
+  it("RNF-SEG-01: si el negocio pierde el sistema, la sesión de su dueña no se alarga con un uso", async () => {
+    const g = await negocioNuevo(db);
+    await darElSistema(db, g.negocio);
+    const sesion = await sesionDelSistema(db, g.cuenta);
+    // Se usó hace 2 horas: le quedan unas 10.
+    await db.query(
+      "update control.sesion set ultimo_uso_en = now() - interval '2 hours', vence_en = now() + interval '10 hours' where id = $1",
+      [sesion],
+    );
+    await db.query(
+      "update control.sistema_del_negocio set vigente_hasta = now() where negocio_id = $1",
+      [g.negocio],
+    );
+    // Sigue en su negocio, que ya no tiene el sistema: la entrada le dice que
+    // ese Google no tiene acceso (EX-04), no que ya no trabaja ahí.
+    const entrada = (
+      await db.query<{ e: string }>("select identidad.entrada_al_sistema($1, 'sistema') as e", [
+        g.cuenta,
+      ])
+    ).rows[0]?.e;
+    assert.equal(entrada, "sin_acceso", "su negocio ya no tiene el sistema");
+    const antes = await venceEn(sesion);
+    assert.isAbove(antes, 0, "la sesión sigue viva sin negocio con el sistema");
+    const r = await anotar(g.cuenta, sesion);
+    assert.isTrue(r.abrio);
+    assert.isAtMost(
+      await venceEn(sesion),
+      antes + 2,
+      "un uso alargó la sesión del sistema de quien ya no trabaja en ningún negocio con él",
+    );
+  });
+
   it("RNF-SEG-01: si a la vendedora la dan de baja, su sesión no se alarga con un uso", async () => {
     const g = await negocioNuevo(db);
     await darElSistema(db, g.negocio);
