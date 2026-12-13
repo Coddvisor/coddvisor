@@ -188,6 +188,19 @@ describe("BD-05 y BD-14: el verificador vigila las dos barreras", () => {
         "coddvisor_libros: puede crear en pg_temp (TEMPORARY en la base); lo quita el dueño de la base, que es quien migra",
       );
     }));
+
+  it("BD-05: el rol con que entra el servicio, que hereda la aplicación con otro nombre, tampoco lo tiene", () =>
+    enTransaccion(db, async () => {
+      await db.exec(`
+        create role prueba_entrada login;
+        grant coddvisor_app to prueba_entrada;
+        grant temporary on database ${await nombreDeLaBase()} to prueba_entrada;
+      `);
+      assert.include(
+        await revisarCatalogo(consultar),
+        "prueba_entrada: puede crear en pg_temp (TEMPORARY en la base); lo quita el dueño de la base, que es quien migra",
+      );
+    }));
 });
 
 describe("BD-05: quitarle TEMPORARY a PUBLIC no se lo quita a la plataforma", () => {
@@ -195,14 +208,26 @@ describe("BD-05: quitarle TEMPORARY a PUBLIC no se lo quita a la plataforma", ()
     const vacia = await baseVacia();
     try {
       await crearMigrador(vacia);
-      await vacia.exec("create role prueba_servicio_de_la_plataforma nologin");
+      // Como en Supabase: un servicio de la plataforma, y una función suya que deja el search_path
+      // vacío y es de otro (pgbouncer.get_auth, de supabase_admin). La migración no la toca.
+      await vacia.exec(`
+        create role prueba_servicio_de_la_plataforma nologin;
+        create schema prueba_plataforma authorization prueba_servicio_de_la_plataforma;
+        create function prueba_plataforma.suya() returns int language sql set search_path = '' as 'select 1';
+        alter function prueba_plataforma.suya() owner to prueba_servicio_de_la_plataforma;
+      `);
       await aplicarMigraciones((sql) => vacia.exec(sql), await listarMigraciones(), MIGRADOR);
-      const r = await vacia.query<{ servicio: boolean; publico: boolean }>(
+      const r = await vacia.query<{ servicio: boolean; publico: boolean; suya: string[] }>(
         `select has_database_privilege('prueba_servicio_de_la_plataforma', current_database(), 'TEMPORARY') as servicio,
                 exists (select 1 from pg_database d, aclexplode(d.datacl) x
-                         where d.datname = current_database() and x.grantee = 0 and x.privilege_type = 'TEMPORARY') as publico`,
+                         where d.datname = current_database() and x.grantee = 0 and x.privilege_type = 'TEMPORARY') as publico,
+                (select p.proconfig from pg_proc p where p.oid = 'prueba_plataforma.suya()'::regprocedure) as suya`,
       );
-      assert.deepEqual(r.rows[0], { servicio: true, publico: false });
+      assert.deepEqual(r.rows[0], {
+        servicio: true,
+        publico: false,
+        suya: ['search_path=""'],
+      });
     } finally {
       await vacia.close();
     }
@@ -219,6 +244,36 @@ describe("BD-05: quitarle TEMPORARY a PUBLIC no se lo quita a la plataforma", ()
         `alter database ${base} owner to postgres; grant create on database ${base} to ${MIGRADOR};`,
       );
       await aplicarMigraciones((sql) => vacia.exec(sql), await listarMigraciones(), MIGRADOR);
+    } catch (e) {
+      codigo = ((e as Error).cause as { code?: unknown } | undefined)?.code;
+    } finally {
+      await vacia.close();
+    }
+    assert.strictEqual(codigo, "CV149");
+  }, 120_000);
+
+  it("BD-05: si un rol que hereda la aplicación ya tenía TEMPORARY con su nombre, la migración frena con CV149", async () => {
+    const vacia = await baseVacia();
+    let codigo: unknown;
+    try {
+      await crearMigrador(vacia);
+      const todas = await listarMigraciones();
+      const mia = "20261221130000_nada_antes_que_pg_catalog.sql";
+      await aplicarMigraciones(
+        (sql) => vacia.exec(sql),
+        todas.filter((m) => m.nombre < mia),
+        MIGRADOR,
+      );
+      await vacia.exec(`
+        create role prueba_entrada login;
+        grant coddvisor_app to prueba_entrada;
+        grant temporary on database ${await nombreDeLaBase(vacia)} to prueba_entrada;
+      `);
+      await aplicarMigraciones(
+        (sql) => vacia.exec(sql),
+        todas.filter((m) => m.nombre >= mia),
+        MIGRADOR,
+      );
     } catch (e) {
       codigo = ((e as Error).cause as { code?: unknown } | undefined)?.code;
     } finally {

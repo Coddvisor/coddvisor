@@ -59,8 +59,13 @@ begin
     execute pg_catalog.format('grant temporary on database %I to %I', v_base, v_rol);
   end loop;
   execute pg_catalog.format('revoke temporary on database %I from public', v_base);
+  -- Nadie que actúe como un rol de Coddvisor (él mismo o quien lo hereda, como el rol con que
+  -- entra el servicio) conserva el permiso, salvo el dueño, que migra, y un superusuario.
   select r.rolname into v_rol from pg_catalog.pg_roles r
-   where r.rolname ~ '^coddvisor_' and pg_catalog.has_database_privilege(r.oid, v_base, 'TEMPORARY')
+   where not r.rolsuper and r.oid <> v_dueno
+     and pg_catalog.has_database_privilege(r.oid, v_base, 'TEMPORARY')
+     and exists (select 1 from pg_catalog.pg_roles c
+                  where c.rolname ~ '^coddvisor_' and pg_catalog.pg_has_role(r.oid, c.oid, 'MEMBER'))
    order by 1 limit 1;
   if v_rol is not null then
     raise exception '% todavía puede crear en pg_temp: lo recibe por nombre o por otro rol', v_rol
@@ -114,8 +119,12 @@ comment on function nucleo.preparar_puerta(regprocedure) is
 
 -- ---------------------------------------------------------------------------
 -- 3. Toda función propia que dejaba el search_path vacío pasa a
---    pg_catalog, pg_temp. Las de un esquema de proveedor y las de una
---    extensión no son nuestras: el verificador las revisa aparte.
+--    pg_catalog, pg_temp. Propia: su esquema y la función son de quien
+--    migra o de un rol que actúa por él (los de puertas). Lo de la
+--    plataforma no se toca: en Supabase, pgbouncer.get_auth también deja el
+--    search_path vacío y es de supabase_admin. Las de un esquema de
+--    proveedor y las de una extensión tampoco son nuestras: el verificador
+--    las revisa aparte.
 -- ---------------------------------------------------------------------------
 do $$
 declare
@@ -125,6 +134,8 @@ begin
     select p.oid::regprocedure from pg_catalog.pg_proc p
       join pg_catalog.pg_namespace n on n.oid = p.pronamespace
      where 'search_path=""' = any (coalesce(p.proconfig, '{}'))
+       and pg_catalog.pg_has_role(current_user, n.nspowner, 'USAGE')
+       and pg_catalog.pg_has_role(current_user, p.proowner, 'USAGE')
        and n.nspname not in ('pg_catalog', 'information_schema', 'extensions', 'trabajos')
        and n.nspname !~ '^pg_'
      order by 1

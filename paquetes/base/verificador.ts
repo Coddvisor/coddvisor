@@ -529,9 +529,16 @@ export async function revisarCatalogo(consultar: Consultar): Promise<string[]> {
   );
   // BD-05: la aplicación no crea nada en pg_temp. La migración
   // 20261221130000_nada_antes_que_pg_catalog.sql le quita TEMPORARY a PUBLIC.
+  // Cuenta todo rol que actúa como uno de Coddvisor: él mismo o quien lo
+  // hereda, como el rol con que entra el servicio, que no se llama así. Solo
+  // el dueño de la base, que migra, y un superusuario lo conservan.
   await regla(
-    `select rolname as donde from pg_roles
-     where rolname like 'coddvisor\\_%' and has_database_privilege(oid, current_database(), 'TEMPORARY')
+    `select r.rolname as donde from pg_roles r
+     where not r.rolsuper
+       and r.oid <> (select d.datdba from pg_database d where d.datname = current_database())
+       and has_database_privilege(r.oid, current_database(), 'TEMPORARY')
+       and exists (select 1 from pg_roles c
+                   where c.rolname like 'coddvisor\\_%' and pg_has_role(r.oid, c.oid, 'MEMBER'))
      order by 1`,
     "puede crear en pg_temp (TEMPORARY en la base); lo quita el dueño de la base, que es quien migra",
   );

@@ -809,8 +809,9 @@ terminados. A cambio:
     (`aplicaciones/servidor/pruebas/trabajos-sql.test.ts`) aplica el SQL de
     construcción de la versión instalada en una base vacía y compara lo que
     queda con la lista;
-  - que toda función `security definer` del esquema deje vacío su
-    `search_path`;
+  - que toda función `security definer` del esquema fije
+    `search_path = pg_catalog, pg_temp` (BD-14; hasta el 12-dic-2026, el
+    vacío);
   - y que ninguna columna del esquema diga guardar datos de una persona
     (`[personal]` o `[sensible]` en su comentario).
 
@@ -1140,8 +1141,11 @@ personales que pide la ley sale de una consulta.
 **BD-14. Toda función fija su `search_path`, tiene una sola firma y no corre con permisos de más.**
 Al cambiar la firma de una función, la anterior se elimina en la misma
 migración. Una función que corre con los permisos de su dueño pertenece a un
-rol que no puede saltarse la seguridad por fila. Toda función, corra o no con
-los permisos de su dueño, fija `search_path = pg_catalog, pg_temp`: con el
+rol que no puede saltarse la seguridad por fila y fija
+`search_path = pg_catalog, pg_temp`. En el monorepo nuevo, desde el
+12-dic-2026, toda función, corra o no con los permisos de su dueño, lo fija
+(en `sistema/`, que ya le quitó TEMPORARY a PUBLIC el 25-nov-2026, su
+verificador lo pide a las puertas): con el
 esquema temporal nombrado al final, ningún tipo ni tabla temporal se usa antes
 que el de verdad. Se escribe así, sin comillas: `'pg_catalog, pg_temp'` entre
 comillas es un solo esquema con ese nombre, que no existe, y el temporal
