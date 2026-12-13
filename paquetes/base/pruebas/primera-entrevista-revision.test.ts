@@ -314,7 +314,8 @@ describe("Revisión de R15: el equipo verifica la dirección que vio (RF-TAL-25)
 
   it("RF-TAL-25: si la dirección cambia entre que el equipo lee el caso y verifica, no se verifica (CV145)", async () => {
     const c = await postulacionCon(db, t);
-    const vista = ((await leerCaso(c.g))?.direccionDelLocal as { huella: string }).huella;
+    const caso = (await leerCaso(c.g)) as { direccionDelLocal: { huella: string } };
+    const vista = caso.direccionDelLocal.huella;
     // Entre que el equipo lee el caso y pulsa «verificar», el negocio cambia la dirección.
     await enNegocio(db, c.g, () =>
       db.query(
