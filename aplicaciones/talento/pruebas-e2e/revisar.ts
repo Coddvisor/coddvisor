@@ -18,9 +18,37 @@ const comoLoSirve = (svg: string) =>
   svg.trim().replaceAll(/>\s+</g, "><").replaceAll('"', "'").replaceAll(/\s+/g, " ");
 
 /**
+ * Las letras con que Chromium pintó de verdad el texto de un elemento, ya cargadas las de la página.
+ * «De la página» es una que la página carga con @font-face; si no, el navegador la tomó del equipo.
+ */
+async function letrasPintadas(
+  elemento: Locator,
+): Promise<{ readonly nombre: string; readonly deLaPagina: boolean }[]> {
+  const page = elemento.page();
+  await page.evaluate(() => document.fonts.ready);
+  await elemento.evaluate((e) => e.setAttribute("data-revisar-letras", ""));
+  const cdp = await page.context().newCDPSession(page);
+  try {
+    await cdp.send("DOM.enable");
+    await cdp.send("CSS.enable");
+    const { root } = await cdp.send("DOM.getDocument");
+    const { nodeId } = await cdp.send("DOM.querySelector", {
+      nodeId: root.nodeId,
+      selector: "[data-revisar-letras]",
+    });
+    const { fonts } = await cdp.send("CSS.getPlatformFontsForNode", { nodeId });
+    return fonts.map((f) => ({ nombre: f.familyName, deLaPagina: f.isCustomFont }));
+  } finally {
+    await cdp.detach();
+    await elemento.evaluate((e) => e.removeAttribute("data-revisar-letras"));
+  }
+}
+
+/**
  * El botón para entrar con Google es el del catálogo (EX-18): lleva la «G» oficial tal cual, y no es
  * ámbar, porque las reglas de marca de Google no dejan recolorearlo. Donde está, la acción principal
- * es él (EX-10).
+ * es él (EX-10). Su texto sale en la letra de Google y, si el equipo no la tiene, en la de la página:
+ * nunca en otra que la página no carga (EX-17, un solo sistema de letras).
  */
 export async function revisarBotonDeGoogle(boton: Locator, donde: string) {
   const logo = boton.locator("img");
@@ -31,6 +59,11 @@ export async function revisarBotonDeGoogle(boton: Locator, donde: string) {
   });
   expect(comoLoSirve(svg), `${donde}: la «G» oficial`).toBe(comoLoSirve(LOGO_DE_GOOGLE));
   await expect(boton, donde).not.toHaveClass(/\bbg-primary\b/);
+
+  const otras = (await letrasPintadas(boton)).filter(
+    (l) => !l.deLaPagina && !/^(Google Sans|Roboto)\b/.test(l.nombre),
+  );
+  expect(otras, `${donde}: la letra del botón`).toEqual([]);
 }
 
 /** Los dos anchos de la web: el teléfono, donde corren las pruebas, y la computadora (EX-26). */
