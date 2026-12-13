@@ -74,6 +74,10 @@ async function huella(migraciones: readonly { nombre: string; sql: string }[]): 
   h.update(await readFile(new URL("../aplicar.ts", import.meta.url)));
   h.update(await readFile(new URL(import.meta.url)));
   for (const { nombre, sql } of migraciones) h.update(`${nombre}\0${sql}\0`);
+  // El día UTC de hoy: las tablas de estadísticas del planificador de trabajos
+  // llevan la fecha en su nombre (trabajos.queue_stats_AAAAMMDD), así que una
+  // copia migrada otro día ya no es la misma base que migrar de cero hoy.
+  h.update(new Date().toISOString().slice(0, 10));
   return h.digest("hex").slice(0, 24);
 }
 
