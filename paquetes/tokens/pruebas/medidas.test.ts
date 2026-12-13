@@ -176,7 +176,7 @@ describe("EX-17: la variante de producto talento", () => {
     const cambian = Object.keys(base).filter(
       (id) => JSON.stringify(base[id]?.$value) !== JSON.stringify(talento[id]?.$value),
     );
-    assert.deepEqual(cambian, ["font.family.mono", "font.family.sans"]);
+    assert.deepEqual(cambian, ["font.family.google", "font.family.mono", "font.family.sans"]);
     assert.equal(valor<string[]>(talento, "font.family.sans")[0], "Space Grotesk");
     assert.equal(valor<string[]>(talento, "font.family.mono")[0], "Space Mono");
   });
