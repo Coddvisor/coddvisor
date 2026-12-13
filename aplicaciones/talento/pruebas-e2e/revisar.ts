@@ -73,6 +73,11 @@ const TAMANOS = [
 ] as const;
 
 export async function revisarReglasVisuales(page: Page, donde: string) {
+  // Se mide lo que queda quieto: un panel que todavía entra corre medio píxel y una medida de 48
+  // sale 47,99997. Como en revisarConAxe, se espera a que terminen las transiciones.
+  await page.waitForFunction(() =>
+    document.getAnimations().every((a) => a.playState !== "running"),
+  );
   const faltas = await page.evaluate(() => {
     const salida: string[] = [];
     const nombre = (e: Element) =>

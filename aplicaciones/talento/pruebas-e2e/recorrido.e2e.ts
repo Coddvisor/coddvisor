@@ -233,6 +233,8 @@ test("RF-TAL-19: cada página dice Coddvisor Talento, la línea de servicio priv
 
   await entrarComo(page, perfilDe(PERSONAS.paginas));
   await expect(page).toHaveURL(/\/cuenta$/);
+  // Como las demás: se revisa cuando la página ya está, no apenas cambia la dirección.
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(texto("talento.cuenta.titulo"));
   await revisar("cuenta");
 
   await page.getByRole("link", { name: texto("talento.cuenta.abrir_negocio") }).click();
