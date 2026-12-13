@@ -630,6 +630,9 @@ const CERRADAS_EN_LA_APP = {
 const CONFIRMAR = new Set(['apply_migration', 'deploy_edge_function']);
 const LEE = /^(list|get|search|find|read)_/;
 const LECTURAS = new Set(['whoami', 'guide', 'read']);
+// Seguir una solicitud solo trae a la sesión los avisos de GitHub de esa
+// solicitud: no escribe nada en GitHub.
+const SEGUIR_SOLICITUD = new Set(['subscribe_pr_activity', 'unsubscribe_pr_activity']);
 // Una herramienta que empieza como lectura y escribe igual (get_or_create_drive).
 const VERBOS_QUE_ESCRIBEN = new Set(['create', 'delete', 'update', 'upsert', 'set', 'add', 'remove', 'deploy', 'buy', 'merge', 'pause', 'unpause', 'restore', 'reset', 'rebase', 'apply', 'execute', 'exec', 'run', 'cancel', 'revoke', 'transfer', 'share', 'trash', 'upload', 'write', 'patch', 'edit', 'enable', 'disable', 'invalidate', 'issue', 'activate', 'approve', 'promote', 'rollback', 'kill', 'stop', 'start', 'import', 'send', 'post', 'put', 'rename', 'move', 'copy', 'publish', 'submit', 'accept', 'assign', 'link', 'unlink', 'grant', 'purchase', 'order', 'pay', 'charge', 'refund', 'fork', 'replace', 'stage']);
 
@@ -656,6 +659,7 @@ function revisarConector(nombre, datos, cwd, ambiente) {
   if (ultimo === 'claude-code-remote' && herramienta === 'send_message') return revisarMensaje(datos ?? {});
   if (SERVIDORES_DE_LA_APP.has(tramos[0]) || tramos[0].startsWith('ccd_')) return SEGUIR;
   if (CONFIRMAR.has(herramienta)) return preguntar(M.confirmar);
+  if (ultimo === 'claude-code-remote' && SEGUIR_SOLICITUD.has(herramienta)) return SEGUIR;
   const lee = LECTURAS.has(herramienta) || (LEE.test(herramienta) && !herramienta.split('_').some((p) => VERBOS_QUE_ESCRIBEN.has(p)));
   return lee ? SEGUIR : negar(M.conector(herramienta || nombre, servidor));
 }

@@ -30,7 +30,7 @@ carpeta, con su solicitud de revisión como cualquier otro cambio:
   tengan los mismos nombres y valores, y que su tabla de tiempos no pase de 200 ms: si
   cambian allá, la prueba falla hasta que se cambien también en la guía.
 
-Cuatro reglas de uso:
+Reglas de uso:
 
 1. El gato va con la palabra «coddvisor». Solo se usa suelto en el ícono de la aplicación,
    la foto de perfil, la pestaña del navegador, dentro del sistema y en la cabecera de un
@@ -46,3 +46,20 @@ Cuatro reglas de uso:
    guía, «La firma de un producto». (Decidido por la fundadora el 7-dic-2026. Cambio del
    10-dic-2026: antes, en el celular decía solo «Talento»; cada página dice el nombre completo,
    RF-TAL-19.)
+
+Desde la versión 6 de la guía (12-dic-2026), la marca se ve con calma. La guía lo enseña
+y una prueba del sistema (`paginas.test.ts`, «la guía de marca enseña la calma que pide»)
+lo revisa en la guía misma:
+
+5. Un título va en un solo color y a peso 500; el de una tarjeta de lectura, que es chico, a
+   600. El color queda para lo que se toca y lo que avisa; el título se lee entero, de corrido,
+   y una etiqueta de estado va junto al título, no dentro.
+6. Nada brilla: sin sombras en reposo, sin vidrio esmerilado ni desenfoques, y sin degradados
+   fuera de la franja de siete tonos. La sombra queda para lo que flota, como pide EX-17; en la
+   guía, solo el menú «En esta página». Los radios son los de EX-17: 8, 12 y 20, y la píldora.
+7. Las secciones se separan con aire y alternan dos fondos planos (`--seccion` y
+   `--seccion-alterna`), sin líneas. Un solo bloque de color fuerte por página
+   (`--bloque-fuerte`); las maquetas y los dibujos que muestran la marca sobre su fondo no
+   cuentan. Estos tres no son colores nuevos: son alias que eligen entre los papeles de
+   `colores.css` (tarjeta, superficie, fondo, cobalto y hielo). Viven en la guía y el sitio los
+   repite. Si el sistema los usa algún día, pasan a `colores.css` y a `paquetes/tokens`.

@@ -163,7 +163,9 @@ Las notas de investigación que citan las skills están en
 - Publicar en Cloudflare o Vercel desde la terminal, y escribir por internet en
   GitHub, Cloudflare, Vercel o lo publicado de Coddvisor.
 - De los conectores, todo lo que no sea leer (`list_`, `get_`, `search_`,
-  `find_`, `read_`). Aplicar una migración o subir una función pide
+  `find_`, `read_`) o seguir una solicitud de GitHub desde la sesión
+  (`subscribe_pr_activity` y `unsubscribe_pr_activity` de claude-code-remote,
+  desde el 12-dic-2026). Aplicar una migración o subir una función pide
   confirmación, hasta que la base del sitio tenga su camino por GitHub
   (decisión 2).
 - Por `gh api`, toda escritura salvo comentar, responder, revisar sin aprobar,

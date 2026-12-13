@@ -38,7 +38,7 @@ aquí, que son los principios 2, 8 y 9.)
    comprueba: RF-TAL-22, con su prueba todavía por escribir.
 7. Rápido, y sin red no se pierde nada. Un pedido repetido con el mismo
    número de operación da lo mismo que uno. Se comprueba: RF-TAL-02, 08 y 16,
-   y el peso de cada página, RF-TAL-26. El borrador que se guarda sin red
+   y el peso de cada página, RF-TAL-27. El borrador que se guarda sin red
    todavía no se comprueba.
 8. El primer día no se cuenta fuera de Talento. Todavía no se comprueba:
    llega con el primer día, en R12.
@@ -1002,7 +1002,7 @@ anotado también son un dato.
 - Dado un pedido aceptado por las dos partes, cuando se elige el rol de
   administrar, entonces no se acepta: solo se da por el flujo revisado.
 
-## RF-TAL-26 Cada página baja poco JavaScript
+## RF-TAL-27 Cada página baja poco JavaScript
 
 Ola: 5
 
@@ -1015,7 +1015,9 @@ archivo. El techo solo baja: hoy es el peso de `main` el 10-dic-2026 más 60
 KiB para las piezas de R12 (902 KiB), y bajar a los 300 KiB de EX-20 es la
 ronda que saca Zod de la web, antes de abrir. Es lo que comprueba el
 principio 7, «Rápido». (Escrito el 12-dic-2026, a aprobar por la fundadora:
-la prueba del peso de R12 no nombraba ningún requerimiento de Talento.)
+la prueba del peso de R12 no nombraba ningún requerimiento de Talento. Se escribió
+como RF-TAL-26 y pasó a RF-TAL-27 el mismo día: RF-TAL-26 fue la Ficha RUC,
+descartada el 11-dic-2026, y no se vuelve a usar.)
 
 **De fábrica.** El techo, con la fecha de su medición, escrito junto a su
 prueba. Lo cambia una solicitud revisada, y solo para bajarlo.
