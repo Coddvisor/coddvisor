@@ -1,8 +1,19 @@
 # Revisa en cada cambio los cimientos del monorepo nuevo (F0): que la máquina
 # tenga lo que pide herramientas/equipo.json, el formato y las revisiones de
-# Biome, los tipos, las pruebas, las tareas de Turborepo (con la prueba de punta
-# a punta de Coddvisor Talento en Chromium) y el informe por ola de los
-# requerimientos (pnpm verificar).
+# Biome, los tipos, las pruebas, las tareas de Turborepo (con las pruebas de
+# punta a punta en Chromium) y el informe por ola de los requerimientos
+# (pnpm verificar).
+#
+# Corre repartido en varias máquinas (herramientas/reparto.ts), para que la
+# revisión no tarde la suma de todas las pruebas (cambio del 13-dic-2026: en una
+# sola máquina ya pasaba de los 15 minutos). Aquí las pruebas de un paquete no
+# esperan a las de otro, como sí hacen en turbo.json para su computadora:
+# - «Qué hay que revisar» arma la lista de partes y resuelve el camino corto de
+#   los documentos.
+# - «Pruebas: …», una máquina por parte: lo demás, la punta a punta, y los
+#   paquetes pesados en trozos.
+# - «Herramientas, formato, tipos y pruebas», la revisión obligatoria: falla si
+#   alguna parte no terminó bien, junta los resultados y da el informe por ola.
 #
 # Corre en TODA solicitud de revisión, sin filtrar por carpetas, para que se pueda
 # marcar como obligatoria (la misma razón que bases.yml). En una solicitud no
@@ -13,7 +24,7 @@
 # Así, una solicitud que solo cambia documentos no paga las pruebas de la base,
 # y una que cambia Talento paga solo las de Talento.
 # Una solicitud de solo documentos no espera esa memoria: recién unido un cambio
-# de código, la de main tarda unos diez minutos en estar lista, y la solicitud
+# de código, la de main tarda unos minutos en estar lista, y la solicitud
 # 378 (11-dic-2026, solo documentos) repitió todo por abrirse antes. Va por el
 # camino corto (el paso «documentos»).
 name: Cimientos del monorepo
@@ -28,7 +39,8 @@ on:
   # podría unir.
   workflow_dispatch:
 
-# actions: read, para bajar la memoria de Turbo que dejó la última corrida de main.
+# actions: read, para bajar la memoria de Turbo que dejó la última corrida de
+# main y los resultados de las otras máquinas de esta.
 permissions:
   contents: read
   actions: read
@@ -39,21 +51,27 @@ concurrency:
   group: cimientos-${{ github.event_name == 'pull_request' && github.ref || github.sha }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
+env:
+  # Dónde guarda Turbo su memoria, dicho a la vista: los pasos que la leen y la
+  # guardan usan esta carpeta. (En una copia de trabajo de git, Turbo usa la de
+  # la copia principal; aquí no hay otra.)
+  TURBO_CACHE_DIR: .turbo/cache
+  # Desde la versión 25, Node ya no trae Corepack: se instala aparte, con su
+  # versión exacta, igual que las acciones, y sin correr programas al instalarse
+  # (--ignore-scripts), como sistema/.npmrc. Dependabot no ve esta línea: la
+  # versión se sube a mano.
+  COREPACK: corepack@0.36.0
+
 jobs:
-  verificar:
-    name: Herramientas, formato, tipos y pruebas
+  antes:
+    name: Qué hay que revisar
     runs-on: ubuntu-latest
-    timeout-minutes: 15
-    # Dónde guarda Turbo su memoria, dicho a la vista: los pasos que la leen y
-    # la guardan usan esta carpeta. (En una copia de trabajo de git, Turbo usa
-    # la de la copia principal; aquí no hay otra.)
-    env:
-      TURBO_CACHE_DIR: .turbo/cache
+    timeout-minutes: 10
+    outputs:
+      partes: ${{ steps.partes.outputs.partes }}
+      documentos: ${{ steps.documentos.outputs.listo }}
     steps:
       # Las acciones van fijadas a una versión exacta por su huella.
-      # Con toda la historia, para que la prueba del candado de las migraciones
-      # (paquetes/base, RNF-PRO-05) compare con el de origin/main: una migración
-      # ya unida no se edita ni se vuelve a sellar en otra solicitud.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
@@ -61,33 +79,20 @@ jobs:
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version-file: .nvmrc
-      # Desde la versión 25, Node ya no trae Corepack: se instala aparte, con su
-      # versión exacta, igual que las acciones, y sin correr programas al
-      # instalarse (--ignore-scripts), como sistema/.npmrc. Dependabot no ve
-      # esta línea: la versión se sube a mano.
-      - run: npm install --global --ignore-scripts corepack@0.36.0
-      # Corepack baja el pnpm exacto de packageManager y comprueba su huella.
-      - run: corepack enable
-      # pnpm corre herramientas/preparar.mjs antes de instalar: si falta algo
-      # obligatorio, aquí se detiene.
-      - run: pnpm install --frozen-lockfile
-      # Lo que entra en la huella de Turbo sin estar en ningún archivo: la
-      # versión exacta de Node (.nvmrc dice solo «26») y el candado de las
-      # migraciones en origin/main, con el que compara la prueba del candado de
-      # paquetes/base. Si main une una migración, esa prueba vuelve a correr.
-      # La imagen de la máquina ya la da GitHub (ImageOS, ImageVersion).
-      - run: |
-          echo "VERSION_DE_NODE=$(node --version)" >> "$GITHUB_ENV"
-          echo "CANDADO_DE_MAIN=$(git rev-parse origin/main:paquetes/base/migraciones.candado.json)" >> "$GITHUB_ENV"
+      # En dos líneas: dentro de un echo, un fallo de «matriz» pasaría callado.
+      - id: partes
+        run: |
+          partes="$(node herramientas/reparto.mjs matriz)"
+          echo "partes=$partes" >> "$GITHUB_OUTPUT"
       # El camino corto: si la solicitud solo cambia documentos, corre lo que los
       # lee (pnpm verificar:documentos) y toma los resultados de las demás pruebas
       # de la última corrida buena de main de las últimas 24 horas. Esos resultados
       # solo llenan el informe por ola, y pueden ser de un código algo anterior al
-      # de main: la memoria de abajo pide el mismo código, esto no. Es a propósito:
+      # de main: la memoria de Turbo pide el mismo código, esto no. Es a propósito:
       # los documentos no cambian cómo funciona el código, y la corrida de main
       # comprueba todo al unir. Solo hacia main: una solicitud apilada sobre otra
       # rama trae también el código de esa rama. Este paso nunca frena: si algo no
-      # termina bien o tarda de más, los pasos que siguen revisan todo.
+      # termina bien o tarda de más, las partes revisan todo.
       - id: documentos
         if: github.event_name == 'pull_request' && github.base_ref == 'main'
         timeout-minutes: 3
@@ -96,6 +101,9 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           node herramientas/solo-documentos.mjs revisar || exit 0
+          npm install --global --ignore-scripts "$COREPACK"
+          corepack enable
+          pnpm install --frozen-lockfile
           corridas="$RUNNER_TEMP/corridas-buenas-de-main.txt"
           gh run list --repo "$GITHUB_REPOSITORY" --workflow cimientos.yml --branch main \
             --event push --status success --limit 20 --json databaseId,headSha,createdAt \
@@ -114,6 +122,46 @@ jobs:
             fi
           done < "$corridas"
           echo "No hay resultados de main de las últimas 24 horas: se revisa todo."
+
+  partes:
+    name: "Pruebas: ${{ matrix.parte.nombre }}"
+    needs: antes
+    if: needs.antes.outputs.documentos != 'si'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      # Una parte que falla no corta a las demás: se ven todos los errores de una
+      # vez, y lo que pasó queda en la memoria.
+      fail-fast: false
+      matrix:
+        parte: ${{ fromJSON(needs.antes.outputs.partes) }}
+    env:
+      PARTE: ${{ matrix.parte.id }}
+    steps:
+      # Con toda la historia, para que la prueba del candado de las migraciones
+      # (paquetes/base, RNF-PRO-05) compare con el de origin/main: una migración
+      # ya unida no se edita ni se vuelve a sellar en otra solicitud.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .nvmrc
+      - run: npm install --global --ignore-scripts "$COREPACK"
+      # Corepack baja el pnpm exacto de packageManager y comprueba su huella.
+      - run: corepack enable
+      # pnpm corre herramientas/preparar.mjs antes de instalar: si falta algo
+      # obligatorio, aquí se detiene.
+      - run: pnpm install --frozen-lockfile
+      # Lo que entra en la huella de Turbo sin estar en ningún archivo: la
+      # versión exacta de Node (.nvmrc dice solo «26») y el candado de las
+      # migraciones en origin/main, con el que compara la prueba del candado de
+      # paquetes/base. Si main une una migración, esa prueba vuelve a correr.
+      # La imagen de la máquina ya la da GitHub (ImageOS, ImageVersion).
+      - run: |
+          echo "VERSION_DE_NODE=$(node --version)" >> "$GITHUB_ENV"
+          echo "CANDADO_DE_MAIN=$(git rev-parse origin/main:paquetes/base/migraciones.candado.json)" >> "$GITHUB_ENV"
       # La memoria de Turbo de la corrida de main más nueva de las últimas 24
       # horas. Viaja como artefacto de esa corrida: una solicitud la baja, pero
       # no la puede escribir (en el caché compartido de GitHub, una solicitud sí
@@ -122,7 +170,7 @@ jobs:
       # main: no una solicitud que sale de main, ni una etiqueta que se llame
       # main, ni una corrida lanzada a mano. Si una no tiene memoria, se prueba
       # la siguiente; sin ninguna, todo corre de nuevo.
-      - if: github.event_name != 'push' && steps.documentos.outputs.listo != 'si'
+      - if: github.event_name != 'push'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
@@ -143,18 +191,19 @@ jobs:
           if [ "$bajada" = no ]; then
             echo "No hay memoria de main de las últimas 24 horas: todo corre de nuevo."
           fi
-      # El navegador solo hace falta si la prueba de punta a punta de Talento va
-      # a correr: en main, siempre; en una solicitud, si la memoria no tiene su
+      # El navegador solo lo usa la parte de la punta a punta, y solo si va a
+      # correr: en main, siempre; en una solicitud, si la memoria no tiene su
       # resultado. Ante cualquier duda (Turbo falla, no se entiende su
       # respuesta), se instala. Turbo lista «e2e» también en los paquetes que no
       # la tienen («<NONEXISTENT>»): esos no cuentan. Así, una descarga lenta de
       # lo que pide Ubuntu (8 min 34 s el 8-dic-2026) solo frena a las
-      # solicitudes que tocan Talento.
+      # solicitudes que tocan Talento o los componentes de la web.
       - id: navegador
-        if: steps.documentos.outputs.listo != 'si'
+        if: matrix.parte.id == 'navegador'
         run: |
+          turbo="$(node herramientas/reparto.mjs turbo)"
           if [ "$GITHUB_EVENT_NAME" != push ] &&
-            pnpm exec turbo run e2e --dry=json |
+            pnpm exec turbo run e2e --root-turbo-json="$turbo" --dry=json |
             jq -e 'all(.tasks[] | select(.task == "e2e" and .command != "<NONEXISTENT>"); .cache.status == "HIT")' >/dev/null; then
             echo "falta=no" >> "$GITHUB_OUTPUT"
           else
@@ -166,23 +215,68 @@ jobs:
       - if: steps.navegador.outputs.falta == 'si'
         timeout-minutes: 5
         run: pnpm --dir aplicaciones/talento exec playwright install --with-deps chromium
-      - if: github.event_name != 'push' && steps.documentos.outputs.listo != 'si'
-        run: pnpm verificar
+      - if: github.event_name != 'push'
+        run: pnpm verificar:parte "$PARTE"
       # En main, todo de nuevo (TURBO_FORCE): lo que la memoria no ve (la fecha
       # de hoy, otra versión de PostgreSQL en Docker) se comprueba en cada unión,
       # y una solicitud nunca repite un resultado de hace más de un día.
       - if: github.event_name == 'push'
-        run: pnpm verificar
+        run: pnpm verificar:parte "$PARTE"
         env:
           TURBO_FORCE: "true"
-      # La memoria nueva, para las solicitudes de las próximas 24 horas. Se sube
-      # aunque algo falle: Turbo nunca guarda una tarea que falló, así que esa
-      # vuelve a correr en cada solicitud hasta que main la arregle. No se sube
-      # si la corrida se canceló: Turbo pudo quedar a medio escribir. Solo tiene
-      # lo de esta corrida (en main no se baja la anterior), y al volver a
-      # correrla reemplaza la del intento anterior. Lo de Turbo ya viene
-      # comprimido: no se vuelve a comprimir.
+      # Lo que corrió en esta máquina, para el informe por ola. Al volver a
+      # correr solo las partes que fallaron, las demás conservan lo suyo.
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: resultados-de-parte-${{ matrix.parte.id }}
+          path: .turbo/resultados-de-parte
+          include-hidden-files: true
+          if-no-files-found: error
+          retention-days: 2
+          overwrite: true
+      # Su trozo de la memoria de Turbo; la revisión obligatoria los junta. Se
+      # sube aunque algo falle: Turbo nunca guarda una tarea que falló. No se
+      # sube si la corrida se canceló: Turbo pudo quedar a medio escribir.
       - if: (success() || failure()) && github.event_name == 'push'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: memoria-de-turbo-de-parte-${{ matrix.parte.id }}
+          path: .turbo/cache
+          include-hidden-files: true
+          if-no-files-found: ignore
+          retention-days: 2
+          overwrite: true
+          compression-level: 0
+
+  # La revisión obligatoria en main: su nombre no cambia. Corre siempre
+  # (always()): si se saltara porque algo falló, GitHub la daría por buena.
+  verificar:
+    name: Herramientas, formato, tipos y pruebas
+    needs: [antes, partes]
+    if: ${{ always() }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .nvmrc
+      # La memoria nueva, para las solicitudes de las próximas 24 horas: la de
+      # todas las partes en un solo artefacto. Va primero, para que se guarde
+      # aunque una parte haya fallado. Si falta la de alguna (cortada por
+      # tiempo), no se arma ni se sube nada, y las solicitudes siguen con la
+      # anterior. Lo de Turbo ya viene comprimido: no se vuelve a comprimir.
+      - if: github.event_name == 'push'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh run download "$GITHUB_RUN_ID" --repo "$GITHUB_REPOSITORY" \
+            --pattern 'memoria-de-turbo-de-parte-*' --dir "$RUNNER_TEMP/memorias" ||
+            echo "No se pudo bajar la memoria de ninguna parte."
+          node herramientas/reparto.mjs memoria "$RUNNER_TEMP/memorias"
+      - if: github.event_name == 'push'
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: memoria-de-turbo
@@ -192,6 +286,29 @@ jobs:
           retention-days: 2
           overwrite: true
           compression-level: 0
+      - env:
+          ANTES: ${{ needs.antes.result }}
+          PARTES: ${{ needs.partes.result }}
+          DOCUMENTOS: ${{ needs.antes.outputs.documentos }}
+        run: |
+          if [ "$ANTES" != success ]; then
+            echo "«Qué hay que revisar» no terminó bien ($ANTES): ábralo para ver por qué."
+            exit 1
+          fi
+          if [ "$DOCUMENTOS" = si ]; then
+            echo "Solo documentos: ya se revisó en «Qué hay que revisar»."
+          elif [ "$PARTES" != success ]; then
+            echo "Alguna parte no terminó bien ($PARTES): abra las revisiones «Pruebas: …» en rojo."
+            exit 1
+          fi
+      # El informe por ola, con lo que dejó cada máquina.
+      - if: needs.antes.outputs.documentos != 'si'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh run download "$GITHUB_RUN_ID" --repo "$GITHUB_REPOSITORY" \
+            --pattern 'resultados-de-parte-*' --dir "$RUNNER_TEMP/partes"
+          node herramientas/reparto.mjs juntar "$RUNNER_TEMP/partes"
       # Los resultados de las pruebas de cada paquete, para el camino corto de una
       # solicitud de solo documentos. Solo los de una corrida buena. Una línea por
       # grupo de pnpm-workspace.yaml. Si no hay nada que subir, main no falla: esa

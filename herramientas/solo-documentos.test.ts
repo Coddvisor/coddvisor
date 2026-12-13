@@ -95,10 +95,10 @@ describe("verificar:documentos", () => {
       flujo,
       /id: documentos\n\s+if: github\.event_name == 'pull_request' && github\.base_ref == 'main'\n\s+timeout-minutes: \d+\n\s+continue-on-error: true\n/,
     );
-    assert.match(
-      flujo,
-      /if: github\.event_name != 'push' && steps\.documentos\.outputs\.listo != 'si'\n\s+run: pnpm verificar\n/,
-    );
+    // Las partes revisan todo salvo que el camino corto haya terminado bien:
+    // ante cualquier otra respuesta, o ninguna, corren.
+    assert.match(flujo, /documentos: \$\{\{ steps\.documentos\.outputs\.listo \}\}\n/);
+    assert.match(flujo, /needs: antes\n\s+if: needs\.antes\.outputs\.documentos != 'si'\n/);
   });
 
   it("main guarda los resultados de cada grupo de paquetes de pnpm-workspace.yaml", () => {
