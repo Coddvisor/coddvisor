@@ -9,6 +9,9 @@
 //   - Cada palabra dice si lleva algo que la terminal reemplaza al correr
 //     ($VAR, $(...), `...`): ese valor no se conoce de antemano. Y guarda el
 //     texto de cada sustitución, para saber qué orden la reemplaza.
+//   - Cada palabra dice si lleva llaves sin comillas que la terminal expande
+//     antes de correrla ({a,b} o {1..3}): llaves: true. Si además lleva algo
+//     citado o sustituido, llavesInciertas: true.
 //   - De cada orden guarda lo que recibe por su entrada cuando está escrito ahí
 //     mismo (<<EOF y <<<), si recibe lo que sale de otra por una tubería, qué
 //     la cerró (un «;», un «)», una tubería...) y los archivos a los que
@@ -31,7 +34,11 @@ export function leerOrden(texto) {
   return lector.ordenes;
 }
 
-const palabraNueva = () => ({ texto: '', cambia: false, citada: false, sustituciones: [] });
+// crudo: la palabra como la ve la terminal antes de quitar comillas, con «q»
+// en lugar de lo citado o sustituido. Sirve para ver las llaves sin comillas.
+const palabraNueva = () => ({ texto: '', cambia: false, citada: false, sustituciones: [], crudo: '' });
+// {a,b} o {1..3} sin comillas: la terminal lo expande en varias palabras.
+const LLAVES_QUE_EXPANDEN = /\{[^{}]*(,|\.\.)[^{}]*\}/;
 
 class Lector {
   constructor(texto, anidada = false) {
@@ -62,7 +69,10 @@ class Lector {
         // El archivo al que la orden escribe. «>&2» copia otra salida: no es un archivo.
         orden.salidas.push({ texto: palabra.texto, cambia: palabra.cambia, sustituciones: palabra.sustituciones });
       } else if (!redireccion) {
-        orden.palabras.push({ texto: palabra.texto, cambia: palabra.cambia, sustituciones: palabra.sustituciones });
+        // Con algo citado o sustituido, las llaves y comas que cuenta la
+        // terminal no son las del texto: llavesInciertas.
+        const llaves = LLAVES_QUE_EXPANDEN.test(palabra.crudo);
+        orden.palabras.push({ texto: palabra.texto, cambia: palabra.cambia, sustituciones: palabra.sustituciones, llaves, llavesInciertas: llaves && palabra.crudo.includes('q') });
       }
       // El archivo de una redirección no es una palabra de la orden; el de < y
       // <& lo lee, así que no se guarda.
@@ -90,13 +100,14 @@ class Lector {
         const p = empezar();
         p.texto += s ?? '';
         p.citada = true;
+        p.crudo += 'q';
         this.i += 2;
         continue;
       }
-      if (c === "'") { this.comillasSimples(empezar()); continue; }
-      if (c === '"') { this.i++; this.comillasDobles(empezar()); continue; }
-      if (c === '`') { this.i++; this.acentoGrave(empezar()); continue; }
-      if (c === '$') { this.dolar(empezar(), false); continue; }
+      if (c === "'") { this.comillasSimples(empezar()); palabra.crudo += 'q'; continue; }
+      if (c === '"') { this.i++; this.comillasDobles(empezar()); palabra.crudo += 'q'; continue; }
+      if (c === '`') { this.i++; this.acentoGrave(empezar()); palabra.crudo += 'q'; continue; }
+      if (c === '$') { this.dolar(empezar(), false); palabra.crudo += 'q'; continue; }
       if (c === ' ' || c === '\t' || c === '\r') { cerrarPalabra(); this.i++; continue; }
       if (c === '#' && !palabra) {
         const fin = this.t.indexOf('\n', this.i);
@@ -160,6 +171,7 @@ class Lector {
         continue;
       }
       empezar().texto += c;
+      palabra.crudo += c;
       this.i++;
     }
     if (hastaCierre) throw new OrdenIlegible('un «$(» sin su «)»');

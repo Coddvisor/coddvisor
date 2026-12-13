@@ -4,9 +4,10 @@
 // hace va en una lista cerrada que solo puede achicarse: cada entrada dice por qué sigue.
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join, relative } from "node:path";
+import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 
-const RAIZ = new URL("../", import.meta.url).pathname;
+const RAIZ = fileURLToPath(new URL("../", import.meta.url));
 const APLICACIONES = join(RAIZ, "aplicaciones");
 
 /**

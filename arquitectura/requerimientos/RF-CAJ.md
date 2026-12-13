@@ -99,6 +99,15 @@ negocio que no usa caja vende sin abrirla, y sabe cuánta plata le quedó con el
 resumen del día (RF-REP-07). (Cambio del 10-dic-2026, decisión de la
 fundadora: antes, toda tienda abría su caja.)
 
+El fondo trae propuesto lo que se dejó al cerrar la última vez (RF-CAJ-04). La
+primera vez está vacío, y también la primera después de volver a prender la
+caja (RF-CAJ-07): mientras estuvo apagada nadie llevó la cuenta. Si se abre
+con otro monto y la diferencia pasa de la tolerancia de RF-CAJ-04, quien abre
+dice qué pasó antes de abrir, y el sistema avisa al dueño. (Cambio del
+12-dic-2026, a pedido de DN, y lo confirma el administrador que une la
+solicitud del plan de la caja: antes, el fondo se escribía cada vez y nadie lo
+comparaba con lo que se dejó.)
+
 **De fábrica.** Nada: es igual en toda tienda.
 
 **Casos que cubre su prueba:**
@@ -109,6 +118,12 @@ fundadora: antes, toda tienda abría su caja.)
   entonces la base de datos lo impide.
 - Dado un negocio que no usa caja, entonces vende sin abrir caja y ninguna
   pantalla le pide abrirla ni cerrarla.
+- Dado una caja que se cerró dejando S/ 100, cuando alguien va a abrirla,
+  entonces el fondo propuesto es S/ 100. La primera vez no propone ninguno.
+- Dado que la dueña apagó la caja después de dejar S/ 100 y la vuelve a
+  prender, cuando alguien la abre, entonces no propone ningún monto.
+- Dado que se dejaron S/ 100, cuando se abre con S/ 80, entonces el sistema
+  pide decir qué pasó antes de abrir y avisa al dueño.
 
 ## RF-CAJ-03 Entradas y salidas de dinero con motivo
 
@@ -117,10 +132,23 @@ Ola: 1
 **La regla.** Toda entrada o salida de efectivo de una caja abierta que no sea
 una venta lleva su motivo. Un gasto o una compra pagados con el efectivo de la
 caja son de estas salidas, y su motivo es su categoría (RF-CAJ-08 y
-RF-CAJ-10). (Cambio del 10-dic-2026, decisión de la fundadora: antes, no se decía que un gasto
-fuera una salida de la caja.)
+RF-CAJ-10). (Cambio del 10-dic-2026, decisión de la fundadora: antes, no se
+decía que un gasto fuera una salida de la caja.)
 
-**De fábrica.** Nada: es igual en toda tienda.
+Una salida mayor que lo que debe haber en la caja no se guarda: el sistema lo
+dice y dice qué hacer. Una entrada o una salida anotada por error se anula
+mientras la caja sigue abierta, con su motivo, y los dos registros quedan.
+(Cambio del 12-dic-2026, a pedido de DN, y lo
+confirma el administrador que une la solicitud del plan de la caja: antes, no
+se decía qué pasa si se saca más de lo que hay, cómo se corrige un error ni de
+dónde salen los motivos.)
+
+**De fábrica.** Los motivos son datos del país, no del programa. En el Perú,
+para lo que entra: sencillo para el vuelto, dinero de la casa y otro. Para lo
+que sale: para la casa, depósito al banco y otro. «Otro» pide escribir qué
+fue. El dueño agrega, cambia de nombre o apaga los suyos en el panel de reglas
+(RF-REG-01). Pagar algo del negocio, como la movilidad, no es uno de estos
+motivos: es un gasto, con su categoría (RF-CAJ-08).
 
 **Casos que cubre su prueba:**
 
@@ -128,6 +156,12 @@ fuera una salida de la caja.)
   registra, entonces el sistema exige el motivo y resta los S/ 15 de lo
   esperado.
 - Dado una salida sin motivo, entonces no se guarda.
+- Dado que debe haber S/ 120 en la caja, cuando alguien anota una salida de
+  S/ 150, entonces no se guarda y el sistema dice qué hacer.
+- Dado una salida anotada por error con la caja abierta, cuando se anula con su
+  motivo, entonces lo que debe haber vuelve a subir y los dos registros quedan.
+- Dado que el dueño apaga el motivo «Depósito al banco», entonces deja de salir
+  al anotar, y lo anotado antes lo sigue nombrando (RNF-CFG-02).
 
 ## RF-CAJ-04 Cerrar la caja viendo lo esperado
 
@@ -135,13 +169,21 @@ Ola: 1
 
 **La regla.** En un negocio que lleva la caja (RF-CAJ-07), la caja se cierra
 mostrando lo esperado, y la diferencia queda registrada. Un turno cerrado no
-se reabre: una corrección cae en el turno siguiente. Contar sin ver lo
-esperado evita ajustar la cuenta a lo esperado. Después de registrar lo
-contado, quien puede ver la ganancia ve la del día (RF-REP-06). (Cambio del 10-dic-2026, decisión de la fundadora: antes, toda tienda cerraba su caja.)
+se reabre: una corrección cae en el turno siguiente. Después de registrar lo
+contado, quien puede ver la ganancia ve la del día (RF-REP-06). (Cambio del
+10-dic-2026, decisión de la fundadora: antes, toda tienda cerraba su caja.)
 
-**De fábrica.** La tolerancia de diferencia es S/ 0.50 en efectivo. El cajero
-cuenta sin ver lo esperado, y el encargado sí lo ve. El dueño cambia las dos en
-el panel de reglas (RF-REG-01); la segunda, por rol.
+Quien cuenta ve lo esperado: así sabe si le falta anotar algo. El dueño puede
+ocultárselo a quien vende, y entonces el sistema solo le dice si cuadra y
+guarda cada conteo. Al cerrar se dice cuánto efectivo se deja para la próxima
+vez, y el resto queda anotado como guardado. (Cambio del 12-dic-2026, a pedido de DN, y lo confirma el administrador que une
+la solicitud del plan de la caja: antes, el cajero contaba sin ver lo esperado,
+para que no ajustara la cuenta, y no se decía cuánto se deja.)
+
+**De fábrica.** La tolerancia de diferencia es S/ 0.50 en efectivo. En otro
+medio que cae en la caja no hay tolerancia. Quien cuenta ve lo esperado,
+también el cajero. El dueño cambia las dos en el panel de reglas (RF-REG-01);
+la segunda, para el rol de vendedor o cajero.
 
 **Casos que cubre su prueba:**
 
@@ -149,8 +191,14 @@ el panel de reglas (RF-REG-01); la segunda, por rol.
   la caja cierra sin pedir explicación y la diferencia queda registrada.
 - Dado S/ 520 contados, entonces el sistema pide una explicación y avisa al
   dueño.
-- Dado la regla de fábrica, cuando el cajero cuenta, entonces no ve lo esperado;
-  el encargado sí lo ve.
+- Dado la regla de fábrica, cuando el cajero cuenta, entonces ve lo esperado,
+  igual que el encargado.
+- Dado que el dueño se lo oculta a quien vende, cuando el cajero cuenta,
+  entonces no ve lo esperado en ninguna parte y el sistema solo le dice si
+  cuadra. El dueño y el encargado ven lo esperado y todos los conteos.
+- Dado S/ 134.70 contados, cuando el cajero dice que deja S/ 100, entonces
+  quedan S/ 34.70 anotados como guardados, y la apertura siguiente propone
+  S/ 100 (RF-CAJ-02).
 - Dado un turno cerrado, entonces nadie puede reabrirlo. Una corrección cae en
   el turno siguiente.
 
