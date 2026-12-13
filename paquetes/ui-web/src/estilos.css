@@ -6,6 +6,8 @@
 @import "tailwindcss/preflight.css" layer(base);
 @import "tailwindcss/utilities.css" layer(utilities);
 @import "@coddvisor/tokens/tema.web.css";
+/* El dibujo de la noche de la entrada y de la escena del gato: sus luces, su vidrio y sus movimientos. */
+@import "./escena.css";
 
 /* Las clases de los componentes viven en las recetas y en estos archivos. */
 @source "./";

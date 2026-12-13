@@ -20,6 +20,8 @@
     "src/**/*.ts",
     "src/**/*.tsx",
     "pruebas/**/*.tsx",
+    "pruebas-navegador/**/*.ts",
+    "playwright.config.ts",
     ".storybook/*.ts",
     ".storybook/*.d.ts",
     ".storybook/*.tsx"

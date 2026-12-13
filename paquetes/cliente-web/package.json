@@ -1,0 +1,18 @@
+{
+  "name": "@coddvisor/cliente-web",
+  "private": true,
+  "description": "Lo que las webs de Coddvisor piden al servidor: pedir, operar con su op_id y el viaje a Google. Cada web le dice con qué claves de texto se dicen sus errores: un paquete no usa un módulo.",
+  "type": "module",
+  "exports": {
+    ".": "./publico.ts"
+  },
+  "scripts": {
+    "tipos": "tsc",
+    "pruebas": "vitest run"
+  },
+  "devDependencies": {
+    "@types/node": "catalog:",
+    "typescript": "catalog:",
+    "vitest": "catalog:"
+  }
+}
