@@ -43,13 +43,14 @@ export function sqlDelMigrador(base: string): string {
  * máquina se saturaba y las pruebas pasaban de 30 s. Por eso la primera llamada
  * migra y guarda la base en una carpeta temporal, y las demás la cargan (unas
  * seis veces más rápido). La copia se reconoce por una huella de las
- * migraciones, de cómo se aplican y de la versión de PGlite: si cambia
- * cualquiera, se migra de nuevo. plantilla.test.ts exige que la copia sea la
- * misma base que migrar de cero.
+ * migraciones, de cómo se aplican, de la versión de PGlite y del día UTC: si
+ * cambia cualquiera, se migra de nuevo. plantilla.test.ts exige que la copia
+ * sea la misma base que migrar de cero. `carpeta` es donde se guardan las
+ * copias; solo una prueba que necesita empezar sin copias la cambia.
  */
-export async function baseMigrada(): Promise<PGlite> {
+export async function baseMigrada(carpeta = join(tmpdir(), "coddvisor-pruebas")): Promise<PGlite> {
   const migraciones = await listarMigraciones();
-  const archivo = join(tmpdir(), "coddvisor-pruebas", `base-${await huella(migraciones)}.tar.gz`);
+  const archivo = join(carpeta, `base-${await huella(migraciones)}.tar.gz`);
   const guardada = await readFile(archivo).catch(() => null);
   if (guardada) return baseVacia(new Blob([guardada]));
 
@@ -57,7 +58,7 @@ export async function baseMigrada(): Promise<PGlite> {
   await crearMigrador(db);
   await aplicarMigraciones((sql) => db.exec(sql), migraciones, MIGRADOR);
   const copia = Buffer.from(await (await db.dumpDataDir("gzip")).arrayBuffer());
-  await mkdir(join(tmpdir(), "coddvisor-pruebas"), { recursive: true });
+  await mkdir(carpeta, { recursive: true });
   // Otro archivo puede estar guardando la misma copia: se escribe aparte y se
   // renombra, así nadie lee una copia a medias.
   const temporal = `${archivo}.${process.pid}.${Date.now()}`;
@@ -74,6 +75,9 @@ async function huella(migraciones: readonly { nombre: string; sql: string }[]): 
   h.update(await readFile(new URL("../aplicar.ts", import.meta.url)));
   h.update(await readFile(new URL(import.meta.url)));
   for (const { nombre, sql } of migraciones) h.update(`${nombre}\0${sql}\0`);
+  // La base crea objetos con la fecha UTC en el nombre (las particiones diarias
+  // de trabajos.queue_stats): una copia de otro día ya no es la de migrar hoy.
+  h.update(new Date().toISOString().slice(0, 10));
   return h.digest("hex").slice(0, 24);
 }
 
