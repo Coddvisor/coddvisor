@@ -8,7 +8,7 @@
 // a su cuenta, que ofrece registrar uno.
 import type { CuentaActual, MisPermisos } from "@coddvisor/identidad/contratos";
 import { redirect } from "@tanstack/react-router";
-import { pedir } from "./api.ts";
+import { pedir } from "./cliente.ts";
 
 /** La clave que la página de error dice con su propio paso: ir a su cuenta. */
 export const YA_NO_TIENE_ACCESO = "talento.errores.ya_no_tiene_acceso";

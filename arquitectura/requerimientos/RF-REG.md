@@ -23,7 +23,11 @@ que se enciende y se apaga (RF-REG-02), el medidor del régimen, las
 categorías de gastos y lo más vendido, y la nota dice qué reglas son de la ola
 6 o rigen solo con algo encendido.) (Cambio del 11-dic-2026: antes, la tabla no
 tenía las reglas de la constancia de registrar, RF-CST, que entran en la ola
-3.)
+3.) (Cambio del 12-dic-2026: antes, la tabla no tenía cuánto dura la sesión de
+cada rol, RF-NEG-13.) (Cambio del 12-dic-2026, a pedido de DN, y lo confirma el
+administrador que une la solicitud del plan de la caja: la tabla suma los
+motivos de la caja, y el cajero ve lo esperado antes de contar; antes, no lo
+veía.)
 
 **De fábrica.** Las reglas de hoy y su valor de fábrica están en la tabla de
 abajo. Lo que hace esperar a otra persona, su autorización o su PIN, viene
@@ -48,10 +52,12 @@ cambia el dueño. El encargado de sede ve el panel, pero no lo cambia.
 | Plazo para cambios | 7 días | RF-REV-04 | Ola 6 |
 | Aceptar un cambio fuera de plazo | No se pide, queda anotado | RF-REV-04 | Ola 6 |
 | PIN para cambiar quién vende | Apagado | RF-NEG-07 |  |
+| Cuánto aguanta sin uso la sesión de cada rol | Dueño, encargado y contador: 12 horas. Vendedor o cajero: 7 días | RF-NEG-13 | Solo se acorta |
 | PIN de quien autoriza | Apagado | RF-VEN-04 | Ola 6 |
 | Llevar la caja: abrirla con su fondo, anotar sus entradas y salidas y cerrarla | Apagada | RF-CAJ-07 |  |
 | Tolerancia de diferencia en caja | S/ 0.50 en efectivo | RF-CAJ-04 | Si lleva la caja |
-| El cajero ve lo esperado antes de contar | No; el dueño lo cambia por rol | RF-CAJ-04 | Si lleva la caja |
+| El cajero ve lo esperado antes de contar | Sí; el dueño se lo puede ocultar | RF-CAJ-04 | Si lleva la caja |
+| Motivos de lo que entra y de lo que sale de la caja | Entra: sencillo para el vuelto, dinero de la casa y otro. Sale: para la casa, depósito al banco y otro | RF-CAJ-03 | Si lleva la caja |
 | El vendedor ve costo y ganancia | No | RF-NEG-05 |  |
 | Pasar el cupo de cajas del plan | Deja abrir y avisa al dueño | RF-PLA-02 | Propuesto |
 | Meta del mes | Sin meta | RF-REP-05 |  |
@@ -147,8 +153,11 @@ los medios del negocio (RF-CAJ-01), y al encenderla se ven los mismos, sin
 perder nada. Qué módulos existen y cuáles se pueden apagar son datos, no
 nombres escritos en el programa. Cada cambio es un dato con fecha, como toda
 regla (RNF-CFG-02). Solo el dueño lo cambia (RF-NEG-05). Lo que el plan no
-trae no aparece, como dice RF-PLA-02. (Requerimiento nuevo del 11-dic-2026, a
-pedido de DN.)
+trae no aparece, como dice RF-PLA-02. Tesorería no se apaga con una caja
+abierta (RF-CAJ-07): el sistema dice quién la abrió y pide cerrarla antes.
+(Requerimiento nuevo del 11-dic-2026, a pedido de DN.) (Cambio del
+12-dic-2026, a pedido de DN, y lo confirma el administrador que une la
+solicitud del plan de la caja: antes, apagar tesorería no miraba la caja.)
 
 **De fábrica.** Qué módulos vienen encendidos es un dato de cada plan, que
 Coddvisor cambia sin tocar el programa. En el plan Básico, el gratuito,
@@ -163,6 +172,8 @@ tesorería viene encendida.
 - Dado tesorería apagada, cuando la dueña la vuelve a encender, entonces ve
   sus medios tal como estaban.
 - Dado un módulo que no se puede apagar, entonces Ajustes no ofrece apagarlo.
+- Dado una caja abierta, cuando la dueña intenta apagar tesorería, entonces no
+  se apaga, y el sistema dice quién la abrió y que primero hay que cerrarla.
 - Dado que Coddvisor cambia qué módulos trae encendidos un plan, entonces los
   negocios que se abren después nacen así, y los de antes no cambian.
 - Dado un encargado o un vendedor, entonces no ve cómo encender ni apagar un

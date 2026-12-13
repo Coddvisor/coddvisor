@@ -34,8 +34,8 @@ import {
 } from "@coddvisor/ui-web";
 import { createRoute, notFound, redirect, useRouter } from "@tanstack/react-router";
 import { useRef, useState } from "react";
-import { pedir } from "../api.ts";
 import { catalogos, nombre } from "../catalogos.ts";
+import { operar, pedir } from "../cliente.ts";
 import {
   ConversacionDeLaPostulacion,
   type PrimeraPagina,
@@ -44,7 +44,6 @@ import {
 import { BotonALaPagina, EnlaceALaPagina } from "../enlaces.ts";
 import { textoDelFallo } from "../fallo.ts";
 import { dia, frase, lista, momento, numero } from "../formato.ts";
-import { operar } from "../operacion.ts";
 import { paisDelCatalogo } from "../pais.ts";
 import { MODALIDAD, PARA_LA_PERSONA, pasoDeLaLinea, TONO } from "../postulaciones.ts";
 import { ReportarAviso } from "../reportar.tsx";

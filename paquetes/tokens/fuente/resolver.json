@@ -4,7 +4,7 @@
   "description": "Cómo se arman los tokens: los valores, los papeles del modo claro y las medidas; después el modo y la escala de radios que elija el negocio.",
   "sets": {
     "base": {
-      "description": "Lo que vale siempre, con el modo claro y la escala suave de fábrica.",
+      "description": "Lo que vale siempre, con el modo claro y la escala suave de fábrica, y la escena de la bienvenida.",
       "sources": [
         {
           "$ref": "primitivos.json"
@@ -14,6 +14,9 @@
         },
         {
           "$ref": "medidas.json"
+        },
+        {
+          "$ref": "escena.json"
         }
       ]
     }
@@ -47,6 +50,18 @@
         ]
       },
       "default": "suave"
+    },
+    "producto": {
+      "description": "El producto que usa la pantalla. Su nombre es el valor de data-producto. De fábrica, el sistema; Talento cambia solo la letra.",
+      "contexts": {
+        "sistema": [],
+        "talento": [
+          {
+            "$ref": "producto.talento.json"
+          }
+        ]
+      },
+      "default": "sistema"
     }
   },
   "resolutionOrder": [
@@ -58,6 +73,9 @@
     },
     {
       "$ref": "#/modifiers/radio"
+    },
+    {
+      "$ref": "#/modifiers/producto"
     }
   ]
 }

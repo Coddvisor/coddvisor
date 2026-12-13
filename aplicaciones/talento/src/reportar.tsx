@@ -7,8 +7,8 @@ import type { Catalogos, ReporteRecibido } from "@coddvisor/empleo/contratos";
 import { texto } from "@coddvisor/textos";
 import { Boton, Confirmacion, Eleccion, Formulario, Parrafo } from "@coddvisor/ui-web";
 import { useRef, useState } from "react";
+import { operar } from "./cliente.ts";
 import { textoDelFallo } from "./fallo.ts";
-import { operar } from "./operacion.ts";
 
 export function ReportarAviso({
   clave,

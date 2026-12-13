@@ -12,10 +12,17 @@
 # Worker desde su computadora (donde-corre-el-sistema.md, decisión 8). Un cambio
 # que solo toca guías (.md) no publica.
 #
+# Publica en dos pasos: la versión nueva sale con el 0 % de las visitas, se
+# prueba pidiéndola con el encabezado de Cloudflare, y pasa al 100 % o se retira
+# sin que nadie la vea. Después del 100 % se comprueba otra vez, y si falla
+# vuelve sola a la anterior (arquitectura/funciones/2026-12-12-la-web-se-publica-sola,
+# decisión 2).
+#
 # «Secreto»: «conservar» publica el código y deja el secreto que ya tiene el
-# Worker. «nuevo» genera aquí un secreto al azar, lo guarda en Supabase y en el
-# Worker, y nunca lo escribe en el registro. La primera vez es «nuevo». Al
-# unir a main siempre es «conservar»: un secreto nuevo se pide solo a mano.
+# Worker. «nuevo» genera aquí un secreto al azar, lo pone en la versión nueva y,
+# cuando ella respondió bien con el 0 %, en Supabase; nunca lo escribe en el
+# registro. La primera vez es «nuevo». Al unir a main siempre es «conservar»:
+# un secreto nuevo se pide solo a mano.
 #
 # La guía está en sistema/herramientas/repartidor/LEEME.md.
 name: Desplegar el repartidor
@@ -124,7 +131,10 @@ jobs:
     needs: [revisar, esperar-al-servicio]
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-24.04
-    timeout-minutes: 15
+    # Las comprobaciones de «Publicar» (cómo andaba, con el 0 % y con el 100 %) y la
+    # de «Comprobar» tardan hasta 27 minutos si todo falla: el tope es más del
+    # doble (sistema/herramientas/repartidor/pruebas/tiempos-del-flujo.test.ts).
+    timeout-minutes: 60
     environment: base-real
     # Si la revisión de vigencia dice que no se publica, «anotar» cancela la corrida.
     outputs:
@@ -148,6 +158,20 @@ jobs:
       - name: Nada de lo que publica cambió en main después de esta corrida
         id: vigente
         run: node herramientas/desplegar/sigue-vigente.mjs desplegar-repartidor.yml
+      # La copia del sitio (Coddvisor/web, público), en web/, donde la busca
+      # herramientas/sitio.mjs. Con la web nueva encendida, el armado lee de ahí el
+      # proyecto de la base del sitio (servidor/supabase.js) para negarse a usarlo.
+      # Solo se lee: nada del sitio se instala ni se corre, y baja sin credenciales.
+      # Apagada no hace falta, y no se baja: así una falla de GitHub con el sitio no
+      # frena publicar el panel de hoy.
+      - name: Bajar la copia del sitio
+        if: steps.vigente.outputs.publicar == 'true' && (vars.CODDVISOR_GESTION_DIRECCION != '' || vars.CODDVISOR_GESTION_REGION != '')
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: Coddvisor/web
+          ref: main
+          persist-credentials: false
+          path: web
       # Wrangler en la versión exacta de su candado (herramientas/repartidor/wrangler/),
       # instalado fuera del repositorio y sin correr programas al instalarse.
       - name: Instalar Wrangler
@@ -169,7 +193,9 @@ jobs:
       # las dos de la comunidad que lee el servicio: de su origen sale la dirección
       # en que el Worker la atiende, y el del sitio es adonde lleva el pie de sus
       # avisos. Sin el origen de la comunidad, el Worker atiende solo el panel y el
-      # del sitio ni se lee.
+      # del sitio ni se lee. Las dos de la web nueva son su interruptor: sin ellas,
+      # el panel es el de hoy; con una sola, el armado se detiene y dice cuál falta
+      # (sistema/herramientas/repartidor/LEEME.md, «La web nueva»).
       - name: Armar las páginas y la configuración
         if: steps.vigente.outputs.publicar == 'true'
         env:
@@ -178,6 +204,8 @@ jobs:
           CODDVISOR_ORIGEN: ${{ vars.CODDVISOR_ORIGEN }}
           CODDVISOR_COMUNIDAD_ORIGEN: ${{ vars.CODDVISOR_COMUNIDAD_ORIGEN }}
           CODDVISOR_SITIO_ORIGEN: ${{ vars.CODDVISOR_SITIO_ORIGEN }}
+          CODDVISOR_GESTION_DIRECCION: ${{ vars.CODDVISOR_GESTION_DIRECCION }}
+          CODDVISOR_GESTION_REGION: ${{ vars.CODDVISOR_GESTION_REGION }}
         run: node herramientas/repartidor/construir.ts --salida "$RUNNER_TEMP/repartidor"
       # Arma el Worker sin publicarlo y sin ningún token: si la configuración no
       # sirve, se sabe aquí, antes de tocar Supabase o Cloudflare.
@@ -189,6 +217,12 @@ jobs:
           "$RUNNER_TEMP/wrangler/node_modules/.bin/wrangler" deploy --dry-run
           --config "$RUNNER_TEMP/repartidor/wrangler.json"
           --outdir "$RUNNER_TEMP/repartidor/ensayo"
+      # En dos pasos (herramientas/repartidor/despliegue.ts, publicarEnDosPasos):
+      # sube la versión sin ponerla en línea, la pone con el 0 % y la prueba
+      # pidiéndola con el encabezado de Cloudflare, sin ningún secreto. Si responde
+      # bien, la pasa al 100 %, pone el reloj y los dominios, y la comprueba otra
+      # vez: si falla, vuelve sola a la anterior. Si no responde bien con el 0 %,
+      # la retira y nadie la vio.
       - name: Publicar
         if: steps.vigente.outputs.publicar == 'true'
         env:
@@ -203,18 +237,20 @@ jobs:
           --config "$RUNNER_TEMP/repartidor/wrangler.json"
           --wrangler "$RUNNER_TEMP/wrangler/node_modules/.bin/wrangler"
       # Después de publicar, el panel tiene que responder como el panel en la
-      # dirección con que se publicó el Worker: la raíz lleva con 303 a /entrar/,
-      # y /entrar/ sale como página. Lo pide como cualquiera desde afuera, sin
-      # ningún secreto, primero espera y después reintenta cada tanto, porque la
-      # publicación tarda en llegar a todo Cloudflare. Si no responde así, el flujo
-      # termina en rojo y dice qué hacer; volver a la versión anterior es a mano
+      # dirección con que se publicó el Worker: la raíz lleva con 303 a /pronto/,
+      # /pronto/ sale como página y /api responde 410. Lo pide como cualquiera
+      # desde afuera, sin ningún secreto, primero espera y después reintenta cada
+      # tanto, porque la publicación tarda en llegar a todo Cloudflare. «Publicar»
+      # ya lo comprobó y volvió sola si hacía falta: si aquí no responde así, el
+      # flujo termina en rojo y dice qué hacer; volver es a mano
       # (LEEME.md, «Si el paso Comprobar termina en rojo»). Con la comunidad,
       # también hace las comprobaciones del paso 8.6 de la guía y deja su
       # veredicto en el resumen de la corrida, como nota si está lista o como
       # aviso si no; nunca la pone en rojo: su dirección se conecta aparte.
-      # Antes de publicar no se comprueba nada, a propósito: si el panel ya
-      # estuviera caído por otra causa, esa comprobación impediría publicar el
-      # arreglo.
+      # «Publicar» ya probó la versión nueva con el 0 %, antes de que la viera
+      # nadie, y la retiró si no respondía bien, también si el panel ya fallaba
+      # por otra causa: entonces el error lo dice, para arreglar la causa
+      # primero (sistema/herramientas/repartidor/LEEME.md, «Publicar en dos pasos»).
       - name: Comprobar
         if: steps.vigente.outputs.publicar == 'true'
         run: node herramientas/repartidor/comprobar.ts --config "$RUNNER_TEMP/repartidor/wrangler.json"

@@ -7,9 +7,11 @@
     "dev": "vite",
     "construir": "vite build",
     "tipos": "tsc",
-    "e2e": "playwright test"
+    "e2e": "playwright test",
+    "comparar": "node herramientas/comparar.ts"
   },
   "dependencies": {
+    "@coddvisor/cliente-web": "workspace:*",
     "@coddvisor/empleo": "workspace:*",
     "@coddvisor/identidad": "workspace:*",
     "@coddvisor/textos": "workspace:*",

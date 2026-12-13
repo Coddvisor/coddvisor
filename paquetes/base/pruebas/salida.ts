@@ -515,6 +515,8 @@ async function textosDelCamino(
       : null,
     // Las cifras del equipo, por día (R13).
     "empleo.cifras_de_talento.p_unidad": "dia",
+    // La lista de negocios del panel, desde su primera página (R13).
+    "empleo.negocios_del_equipo.p_cursor": null,
     // Publicar desde lo que vio la persona: el aviso del recorrido está a la vista.
     "empleo.publicar_aviso.p_desde": "publicado",
     p_toque: "me_interesa",
@@ -612,6 +614,12 @@ export async function funcionesDeLaApp(db: PGlite): Promise<Firma[]> {
  * se le busque el camino feliz o se diga aquí por qué no lo tiene.
  */
 export const NO_RESPONDEN: Readonly<Record<string, string>> = {
+  "empleo.equipo_ve":
+    "RF-TAL-25 y la decisión 6 de R13: responde nada solo a la persona del equipo abierta en Talento con un rol que ve la parte que se le pasa; el barrido no le pasa una parte. Su camino feliz y su rechazo los prueban panel-del-equipo-fugas.test.ts y panel-del-equipo.test.ts del servidor. No lee ni escribe nada: es del plano de control.",
+  "empleo.lo_anotado":
+    "RF-TAL-25: la lee quien administra el equipo de Talento (la parte «quienes»); el barrido abre al equipo con un revisor, que no la ve. Su camino feliz, su rechazo y su cursor los prueba panel-del-equipo.test.ts. No lee nada de un negocio: lo anotado es del plano de control y solo dice el id del caso.",
+  "empleo.quienes_ven_el_panel":
+    "RF-TAL-25: la lee quien administra el equipo de Talento (la parte «quienes»); el barrido abre al equipo con un revisor, que no la ve. Su camino feliz y su rechazo los prueban panel-del-equipo.test.ts y roles-del-equipo.test.ts. No lee nada de un negocio: es del plano de control.",
   "identidad.responder_pedido":
     "RF-NEG-12: la responde la persona del equipo a quien se le pidió el acceso, con un pedido que el destino ya aceptó y, si ya usa su app de códigos, su código en la sesión; el barrido no arma ese pedido. Su camino feliz, su rechazo por contexto y su idempotencia los prueba responder-pedido.test.ts. Escribe el acceso de esa persona y su pedido, ambos del plano de control: no toca nada de un negocio.",
   "identidad.decidir_pedido":

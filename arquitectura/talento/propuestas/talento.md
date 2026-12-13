@@ -812,6 +812,47 @@ Recibir de verdad la Ficha RUC (la dirección de un solo uso, el correo y la
 revisión de la firma) va en su propia ronda, también decidido el 10-dic-2026.
 R13 deja el lugar para su plazo y su caso en la cola.
 
+## Lo que se decidió el 12 de diciembre de 2026: lanzar ya, en un proyecto gratis
+
+Se pidió lanzar Talento ya, con lo básico (entrar como negocio o como
+persona, publicar, ver avisos y postular, en el plan más bajo), y arreglar
+los detalles en la marcha. Lo legal de D1 está listo. No se quiere sumar un
+proyecto de Supabase que se cobre. Se decidieron dos cosas, que quedan
+firmes al unir la solicitud que las trae:
+
+1. **El camino corto de [talento-primer-lanzamiento.md](talento-primer-lanzamiento.md).**
+   Antes del primer uso real van solo R10, solicitud 6, y R9, solicitudes 2
+   a 5. R12 (el diseño aprobado), R10 5 y 7, R8 y la ronda de apertura llegan
+   después, como actualizaciones. Cambia el punto 1 de la decisión del
+   9-dic-2026 sobre R12: los primeros negocios ven un diseño que después
+   cambia.
+   - Se descartó esperar a R12: con lo legal listo, el diseño pasó a ser lo
+     que más atrasa.
+   - Se rompe si un negocio o una persona no entiende la web de hoy en el
+     flujo básico. Entonces R12 sube de lugar.
+2. **La base de Talento es un proyecto gratis, `coddvisor-talento`, en una
+   organización de Supabase aparte, «CODDVISOR Talento», en el plan
+   gratuito y en sa-east-1.** Supabase no mezcla proyectos gratis y pagados
+   en una organización. Cuando Talento lo necesite, el proyecto se transfiere
+   a la organización Pro sin mudar datos [proveedor]. Cambia, solo en el
+   plan de Supabase, el punto 1 de la decisión del 10-dic-2026.
+   - Se descartó `coddvisor-sistema`: el sistema y Talento crean las mismas
+     tablas (`control.cuenta`, `control.alta_permitida`, entre otras) y la
+     primera migración de Talento chocaría con la base en línea. Se descartó
+     `coddvisor-web`, el proyecto del sitio: comparte instancia, llaves,
+     copia y restauración con el sitio, su conector de IA escribe, y la
+     revisión de la base encontró que migrar Talento ahí toca permisos del
+     sitio. Se descartó una segunda base de datos dentro de un proyecto:
+     Supabase no la documenta y pg_net trabaja con una sola base.
+   - Lo que se paga: el proyecto gratis se pausa si una semana tiene poca
+     actividad, la base pasa a solo lectura sobre 500 MB, y Supabase no hace
+     copias solas [proveedor]. La copia de cada noche de R9 (T44) ya es
+     propia.
+   - Se rompe si Supabase avisa que va a pausar el proyecto, la base pasa de
+     350 MB, o las llamadas a funciones pasan de 350 000 en un mes (umbrales
+     propuestos, el 70 % de cada tope). Entonces el proyecto se transfiere a
+     la organización Pro, que suma unos USD 10 al mes.
+
 ## Lo que se decidió el 12 de diciembre de 2026: la primera entrevista
 
 La fundadora decidió que la primera entrevista de cada postulación se propone

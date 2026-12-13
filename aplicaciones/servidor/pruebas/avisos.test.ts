@@ -622,11 +622,13 @@ describe("RF-TAL-06: el equipo de Coddvisor lee el primer aviso", () => {
     const g = await negocioQuePublica();
     await publicar(g, await guardar(g));
     const equipo = await personaDelEquipo(false);
+    // Responde que no existe, como a quien no es del equipo (R13, decisión 6): la
+    // pantalla pregunta después por el segundo paso (/api/equipo/segundo-paso).
     const r = await equipo.pedir("/api/equipo/talento/revisiones");
-    expect(r.status).toBe(403);
-    expect((await problema(r)).clave).toBe("talento.errores.segundo_paso");
+    expect(r.status).toBe(404);
+    expect((await problema(r)).clave).toBe("talento.errores.panel_no_encontrado");
     // Un negocio cualquiera tampoco la ve.
-    expect((await g.n.pedir("/api/equipo/talento/revisiones")).status).toBe(403);
+    expect((await g.n.pedir("/api/equipo/talento/revisiones")).status).toBe(404);
   });
 
   it("RF-TAL-06: un código de la app de códigos no vale dos veces", async () => {

@@ -16,10 +16,9 @@ import {
 } from "@coddvisor/ui-web";
 import { createRoute, useRouter } from "@tanstack/react-router";
 import { useState } from "react";
-import { pedir } from "../api.ts";
+import { entrarConGoogle, pedir } from "../cliente.ts";
 import { BotonALaPagina } from "../enlaces.ts";
 import { momento } from "../formato.ts";
-import { entrarConGoogle } from "../google.ts";
 import { raiz } from "./raiz.tsx";
 
 type Vista = (typeof InvitacionVista)["_output"];

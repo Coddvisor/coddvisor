@@ -8,9 +8,8 @@ import { texto } from "@coddvisor/textos";
 import { Boton, Confirmacion, ListaDeDatos, Parrafo, Tarjeta, Titulo } from "@coddvisor/ui-web";
 import { createRoute, redirect, useRouter } from "@tanstack/react-router";
 import { useState } from "react";
-import { pedir } from "../api.ts";
+import { olvidarOperaciones, operar, pedir } from "../cliente.ts";
 import { BotonALaPagina, EnlaceALaPagina } from "../enlaces.ts";
-import { olvidarOperaciones, operar } from "../operacion.ts";
 import { olvidarBorrador } from "./perfil.tsx";
 import { raiz } from "./raiz.tsx";
 

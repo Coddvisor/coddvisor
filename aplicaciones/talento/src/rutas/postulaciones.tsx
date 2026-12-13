@@ -31,8 +31,8 @@ import {
 } from "@coddvisor/ui-web";
 import { createRoute, notFound, redirect, useRouter } from "@tanstack/react-router";
 import { type FormEvent, useState } from "react";
-import { pedir, type Respuesta } from "../api.ts";
 import { catalogos, nombre } from "../catalogos.ts";
+import { operar, pedir, type Respuesta } from "../cliente.ts";
 import {
   ConversacionDeLaPostulacion,
   type PrimeraPagina,
@@ -43,7 +43,6 @@ import { EntrevistaDeLaPostulacion } from "../entrevista-del-negocio.tsx";
 import { type Fallo, textoDelFallo } from "../fallo.ts";
 import { dia, frase, lista } from "../formato.ts";
 import { misPermisos } from "../negocio.ts";
-import { operar } from "../operacion.ts";
 import { PARA_EL_NEGOCIO, pasoDeLaLinea, TONO, TOQUES } from "../postulaciones.ts";
 import { raiz } from "./raiz.tsx";
 
@@ -424,7 +423,7 @@ export const postulacion = createRoute({
     | { leida: null; fallo: Fallo }
   > => {
     // Abrirla gasta una lectura del día: la lista lo dijo antes de llegar aquí.
-    // El op_id se reusa si la red falló, para no gastar dos (operacion.ts).
+    // El op_id se reusa si la red falló, para no gastar dos (operar, en paquetes/cliente-web).
     const [r, cat] = await Promise.all([
       operar<PostulacionLeida>(
         `leer:${params.id}`,

@@ -59,8 +59,14 @@ const DOMINIOS_PUBLICADOS = ['coddvisor.com', 'coddvisor-web.pages.dev', 'coddvi
 const M = {
   unir: 'unir una solicitud es de un administrador del repositorio, no de una sesión. Deje la solicitud lista, con la plantilla llena, y avise que está lista para revisar.',
   aprobar: 'aprobar una solicitud es de un administrador del repositorio, no de una sesión. Si revisó el cambio, deje su revisión como comentario (gh pr review --comment).',
-  ghApi: 'por «gh api» una sesión solo escribe comentarios, respuestas y revisiones que no aprueban. Unir, aprobar corridas, cambiar la protección de main o la configuración del repositorio es de un administrador del repositorio. Para comentar use gh pr comment; para la descripción, gh pr edit --body-file.',
-  ghDesconocido: 'la pared no sabe qué hace esta orden de gh: una parte sale de una variable o de otra orden. Escriba la orden completa.',
+  ghApi: 'por «gh api» una sesión solo escribe comentarios, respuestas y revisiones que no aprueban, y abre y describe su propia solicitud. Unir, aprobar corridas, cambiar la protección de main o la configuración del repositorio es de un administrador del repositorio. Por REST, que anda también en la nube: para abrir la solicitud, gh api repos/{owner}/{repo}/pulls -f head=<su-rama> -f base=main -f title="…" -F body=@cuerpo.md -F draft=true; para su título o su descripción, gh api -X PATCH repos/{owner}/{repo}/pulls/<n> -f title="…" -F body=@cuerpo.md; para comentar, gh api repos/{owner}/{repo}/issues/<n>/comments -F body=@comentario.md.',
+  solicitudBorrador: 'una sesión abre su solicitud en borrador: agregue -F draft=true (con -F, para que llegue como sí o no y no como texto). Así nadie la une antes de que esté lista.',
+  solicitudAlAbrir: 'al abrir una solicitud, una sesión solo da head, base, title, body y draft=true. Convertir un issue en solicitud o cambiar quién puede editarla lo hace una persona.',
+  solicitudAlCambiar: 'una sesión solo cambia el título y la descripción de una solicitud (title y body). Cerrarla, reabrirla o cambiar su base es de un administrador del repositorio.',
+  solicitudSinVer: 'la pared no ve qué campos lleva esta solicitud: salen de un archivo (--input), de una variable, de otra orden o de la dirección (?...). Escriba cada campo en la orden con -f o -F; el texto largo, en un archivo de su copia de trabajo: -F body=@cuerpo.md.',
+  solicitudRama: 'una sesión abre solicitudes solo desde su propia rama, escrita en la orden: -f head=claude/<su-rama>. Desde otra rama o desde una copia ajena (usuario:rama) la abre una persona.',
+  solicitudArchivo: (ruta) => `«${ruta}» no se puede publicar en una solicitud: el repositorio es público, y ese archivo está fuera de su copia de trabajo, dentro de .git, es un enlace hacia afuera, llega por la tubería o es de los que el repositorio ignora (.env, *.local.md), donde van las llaves. Escriba el texto en un archivo de su copia de trabajo y páselo con -F body=@cuerpo.md.`,
+  ghDesconocido: 'la pared no sabe qué hace esta orden de gh: una parte sale de una variable, de otra orden o de xargs, trae una bandera que no conoce, una cabecera que cambia el método o una segunda dirección. Escriba la orden completa, con la dirección y los números a la vista (pulls/101, no pulls/$N).',
   graphqlSinVer: "la pared no ve qué hace esta consulta de GraphQL. Escríbala en -f query='...' para que se pueda revisar.",
   revisionPorTuberia: 'la pared no ve la revisión que entra por la tubería (--input -), y una revisión puede aprobar. Escriba los campos con -f (event=COMMENT) o use gh pr review --comment.',
   flujos: 'lanzar, encender o apagar un flujo de GitHub cambia lo que corre solo: despliegues, migraciones y revisiones. Lo hace un administrador del repositorio; los flujos de main arrancan solos al unir.',
@@ -105,6 +111,10 @@ const M = {
   copiaQuizas: 'la pared no sabe en qué carpeta corre esta orden de git: sale de una variable o de otra orden. Si fuera la copia principal, cambiaría la pared de todas las sesiones. Escriba la carpeta, o apruebe solo si usted lo pidió.',
   configDeGit: 'esta orden cambia la configuración de git, que comparten la copia principal y todas las copias de trabajo: de ahí sale de dónde trae los cambios la copia principal y qué programas corre git solo. Apruebe solo si usted lo pidió.',
   sesionFuera: (lugar) => `esto abre una sesión en «${lugar}», fuera de la carpeta del proyecto: ahí no rige la pared de Coddvisor. Apruebe solo si usted lo pidió.`,
+  hijaSinPared: (por) => `la sesión nueva ${por}. Una sesión en la nube trae la pared de Coddvisor solo si sale entera de main de Coddvisor/coddvisor, en este mismo entorno; sin ella podría unir una solicitud o escribir en la base real. Apruebe solo si usted lo pidió.`,
+  mensajeAfuera: (campos) => `este mensaje lleva ${campos}: puede salir a un canal de Slack que leen otras personas o llevar archivos de esta conversación. Entre sesiones bastan session_id (o session_name) y message. Apruebe solo si usted lo pidió.`,
+  gitDesconocido: 'la pared no sabe qué hace esta orden de git: el subcomando sale de una variable, de otra orden o de unas llaves con comillas. Escríbalo (git push, git commit...).',
+  envoltorioSinLeer: (nombre) => `«${nombre}» corre otra orden con tantas opciones que la pared no sabe cuál es. Corra la orden directamente, sin ${nombre}.`,
   tareaProgramada: 'esto crea, cambia o corre una tarea programada: una sesión que trabaja sola, más tarde. Apruebe solo si usted lo pidió.',
   arranqueSinVer: (nombre) => `la pared no encontró en .claude/launch.json qué orden arranca «${nombre}», así que no sabe qué corre. Apruebe solo si usted lo pidió.`,
   carpetaDeLaPared: (dir) => `esta orden corre en ${dir}, donde están archivos de la pared, y puede escribir en ellos con un nombre que no se ve en la orden. Apruebe solo si usted lo pidió.`,
@@ -620,6 +630,9 @@ const CERRADAS_EN_LA_APP = {
 const CONFIRMAR = new Set(['apply_migration', 'deploy_edge_function']);
 const LEE = /^(list|get|search|find|read)_/;
 const LECTURAS = new Set(['whoami', 'guide', 'read']);
+// Seguir una solicitud solo trae a la sesión los avisos de GitHub de esa
+// solicitud: no escribe nada en GitHub.
+const SEGUIR_SOLICITUD = new Set(['subscribe_pr_activity', 'unsubscribe_pr_activity']);
 // Una herramienta que empieza como lectura y escribe igual (get_or_create_drive).
 const VERBOS_QUE_ESCRIBEN = new Set(['create', 'delete', 'update', 'upsert', 'set', 'add', 'remove', 'deploy', 'buy', 'merge', 'pause', 'unpause', 'restore', 'reset', 'rebase', 'apply', 'execute', 'exec', 'run', 'cancel', 'revoke', 'transfer', 'share', 'trash', 'upload', 'write', 'patch', 'edit', 'enable', 'disable', 'invalidate', 'issue', 'activate', 'approve', 'promote', 'rollback', 'kill', 'stop', 'start', 'import', 'send', 'post', 'put', 'rename', 'move', 'copy', 'publish', 'submit', 'accept', 'assign', 'link', 'unlink', 'grant', 'purchase', 'order', 'pay', 'charge', 'refund', 'fork', 'replace', 'stage']);
 
@@ -642,10 +655,37 @@ function revisarConector(nombre, datos, cwd, ambiente) {
   if (ultimo === 'scheduled-tasks' && !LEE.test(herramienta)) return preguntar(M.tareaProgramada);
   if (ultimo === 'Claude_Browser' && herramienta === 'preview_start') return revisarArranque(datos, cwd, ambiente);
   if (servidor === 'rea') return revisarRea(herramienta, datos, ambiente);
+  if (ultimo === 'claude-code-remote' && herramienta === 'create_session') return revisarSesionHija(datos ?? {});
+  if (ultimo === 'claude-code-remote' && herramienta === 'send_message') return revisarMensaje(datos ?? {});
   if (SERVIDORES_DE_LA_APP.has(tramos[0]) || tramos[0].startsWith('ccd_')) return SEGUIR;
   if (CONFIRMAR.has(herramienta)) return preguntar(M.confirmar);
+  if (ultimo === 'claude-code-remote' && SEGUIR_SOLICITUD.has(herramienta)) return SEGUIR;
   const lee = LECTURAS.has(herramienta) || (LEE.test(herramienta) && !herramienta.split('_').some((p) => VERBOS_QUE_ESCRIBEN.has(p)));
   return lee ? SEGUIR : negar(M.conector(herramienta || nombre, servidor));
+}
+
+// En la nube, una sesión coordinadora reparte trabajo en sesiones hijas
+// (create_session del conector claude-code-remote) y les escribe
+// (send_message). Una hija trae la pared de la rama de la que sale: se deja
+// pasar la que sale entera de main de este repositorio, en este entorno. Lo
+// demás (sin repositorio, otra rama, una copia recortada sin .claude/, otro
+// entorno, subir a main) lo aprueba la persona.
+const ESTE_REPOSITORIO = /^https:\/\/github\.com\/coddvisor\/coddvisor(\.git)?\/?$/i;
+function revisarSesionHija(datos) {
+  if (typeof datos.source_url !== 'string' || !ESTE_REPOSITORIO.test(datos.source_url)) return preguntar(M.hijaSinPared('no sale de este repositorio'));
+  if (datos.source_revision !== undefined && datos.source_revision !== 'main') return preguntar(M.hijaSinPared(`sale de «${datos.source_revision}», no de main, y trae la pared de esa rama`));
+  if (datos.sparse_checkout_paths !== undefined || datos.blob_limit_kb !== undefined) return preguntar(M.hijaSinPared('trae solo una parte de los archivos, y puede quedar sin .claude/'));
+  if (datos.environment_id !== undefined) return preguntar(M.hijaSinPared('corre en otro entorno, con otra red y otras llaves'));
+  if (typeof datos.outcome_branch === 'string' && RAMAS_PROTEGIDAS.has(datos.outcome_branch.replace(/^(refs\/)?(heads\/)?/, ''))) return preguntar(M.hijaSinPared('subiría directo a main'));
+  return SEGUIR;
+}
+
+// Un mensaje entre sesiones es un dato para la otra, que tiene su propia
+// pared. Lo que lo saca a un canal de Slack o le suma archivos se pregunta.
+const CAMPOS_DE_MENSAJE = new Set(['session_id', 'session_name', 'message', 'priority']);
+function revisarMensaje(datos) {
+  const otros = Object.keys(datos).filter((k) => !CAMPOS_DE_MENSAJE.has(k));
+  return otros.length === 0 ? SEGUIR : preguntar(M.mensajeAfuera(otros.join(', ')));
 }
 
 // REA (Reverse Engineer Anything, github.com/morluto/rea): el servidor de
@@ -719,14 +759,25 @@ const ENVOLTORIOS = {
   builtin: {},
   exec: { conValor: ['-a'] },
   nohup: {},
-  time: {},
+  time: { conValor: ['-o', '-f', '--output', '--format'] },
+  // Los que corren la orden con otra prioridad, otro grupo de procesos o un
+  // candado. taskset y chrt reciben antes una máscara o una
+  // prioridad; flock, un archivo, y con -c una cadena.
+  setsid: {},
+  unbuffer: {},
+  taskset: { saltar: 1 },
+  chrt: { conValor: ['-T', '-P', '-D', '--sched-runtime', '--sched-period', '--sched-deadline'], saltar: 1 },
+  ionice: { conValor: ['-c', '-n', '-p', '-P', '-u', '--class', '--classdata', '--pid', '--pgid', '--uid'] },
+  flock: { conValor: ['-w', '--timeout', '-E', '--conflict-exit-code'], cadena: ['-c', '--command'], saltar: 1, cadenaDespues: ['-c', '--command'] },
   noglob: {},
   stdbuf: { conValor: ['-i', '-o', '-e', '--input', '--output', '--error'] },
   nice: { conValor: ['-n', '--adjustment'] },
   timeout: { conValor: ['-s', '--signal', '-k', '--kill-after'], saltar: 1 },
   caffeinate: { conValor: ['-w', '-t'] },
   // Lo que xargs pone en lugar de -I {} sale de la entrada: no se conoce.
-  xargs: { conValor: ['-n', '-P', '-L', '-s', '-E', '-e', '-d', '-a', '--max-args', '--max-procs', '--max-lines', '--max-chars', '--delimiter', '--arg-file', '--eof'], reemplazo: ['-I', '-J', '--replace'] },
+  // -e, --eof, -l, --max-lines, -i y --replace llevan su valor pegado o
+  // ninguno; -i y --replace solos reemplazan {}.
+  xargs: { conValor: ['-n', '-P', '-L', '-s', '-E', '-d', '-a', '--max-args', '--max-procs', '--max-chars', '--delimiter', '--arg-file', '--process-slot-var'], reemplazo: ['-I', '-J'], reemplazoOpcional: ['-i', '--replace'] },
   watch: { conValor: ['-n', '--interval'], unir: true },
   npx: { conValor: ['-p', '--package'], cadena: ['-c', '--call'] },
   bunx: { conValor: ['-p', '--package'] },
@@ -779,8 +830,21 @@ function revisarSimple(orden, estado, ambiente, profundidad) {
   return peor(revisarPalabras(orden, estado, ambiente, profundidad), porSalidas);
 }
 
+// La terminal expande las llaves sin comillas antes que nada: {-XPUT,ruta}
+// son dos palabras, y {gh,pr,merge} es una orden. Un rango ({1..9}) o una
+// expansión muy larga quedan como una palabra que no se conoce.
+function expandirPalabras(palabras) {
+  return palabras.flatMap((p) => {
+    if (!p.llaves) return [p];
+    const desconocida = [{ ...p, llaves: false, cambia: true, texto: `${p.texto}${DESCONOCIDO}` }];
+    if (p.llavesInciertas || /\{[^{}]*\.\.[^{}]*\}/.test(p.texto)) return desconocida;
+    const opciones = expandirLlaves(p.texto);
+    return opciones.length >= 32 ? desconocida : opciones.map((texto) => ({ ...p, texto, llaves: false }));
+  });
+}
+
 function revisarPalabras(orden, estado, ambiente, profundidad) {
-  let palabras = orden.palabras.slice();
+  let palabras = expandirPalabras(orden.palabras);
   const cabeza = palabras[0];
   if (cabeza && !cabeza.cambia) {
     // La cabeza de un case, un for o un select no corre ninguna orden: lo de
@@ -808,6 +872,7 @@ function revisarPalabras(orden, estado, ambiente, profundidad) {
     const otra = rutaDe(desenvuelta.carpeta, estado, ambiente);
     estado = { ...estadoHijo(estado, otra === null ? estado.dir : path.resolve(otra)), dirDesconocido: otra === null };
   }
+  if (desenvuelta.negar) return negar(desenvuelta.negar);
   if (desenvuelta.cadena !== undefined) return revisarOrden(desenvuelta.cadena, estadoHijo(estado), ambiente, profundidad + 1);
   palabras = desenvuelta.palabras;
   if (palabras.length === 0) {
@@ -924,6 +989,7 @@ function quitarEnvoltorios(palabras, asignaciones) {
       resto = adentro;
       continue;
     }
+    if (SIN_LEER.has(nombre)) return { negar: M.envoltorioSinLeer(nombre) };
     const regla = Object.hasOwn(ENVOLTORIOS, nombre) ? ENVOLTORIOS[nombre] : null;
     if (!regla) break;
     const r = saltarOpciones(resto.slice(1), regla, asignaciones);
@@ -932,6 +998,9 @@ function quitarEnvoltorios(palabras, asignaciones) {
     if (r.cadena !== undefined) return { cadena: r.cadena, carpeta };
     if (regla.unir) return { cadena: paraReleer(r.resto.map((p) => p.texto).join(' '), r.resto.flatMap((p) => p.sustituciones)), carpeta };
     resto = r.reemplazo ? r.resto.map((p) => (p.texto.includes(r.reemplazo) ? { ...p, texto: p.texto.replaceAll(r.reemplazo, DESCONOCIDO), cambia: true, sustituciones: [...p.sustituciones, 'xargs'] } : p)) : r.resto;
+    // Sin -I, xargs agrega al final lo que lee de la entrada: una palabra que
+    // no se conoce.
+    if (nombre === 'xargs' && !r.reemplazo) resto = [...resto, { texto: DESCONOCIDO, cambia: true, sustituciones: ['xargs'] }];
   }
   return { palabras: resto, carpeta };
 }
@@ -942,6 +1011,7 @@ function saltarOpciones(palabras, regla, asignaciones) {
   const detener = new Set(regla.detener ?? []);
   const deCarpeta = new Set(regla.carpeta ?? []);
   const deReemplazo = new Set(regla.reemplazo ?? []);
+  const deReemplazoOpcional = new Set(regla.reemplazoOpcional ?? []);
   let carpeta;
   let reemplazo;
   let i = 0;
@@ -960,6 +1030,9 @@ function saltarOpciones(palabras, regla, asignaciones) {
     if (deCarpeta.has(t)) { carpeta = palabras[i + 1]; i += 2; continue; }
     if (t.includes('=') && deCarpeta.has(bandera)) { carpeta = { ...palabras[i], texto: t.slice(bandera.length + 1) }; i++; continue; }
     if (deReemplazo.has(t)) { reemplazo = palabras[i + 1]?.texto; i += 2; continue; }
+    if (deReemplazoOpcional.has(t)) { reemplazo = '{}'; i++; continue; }
+    if (t.includes('=') && deReemplazoOpcional.has(bandera)) { reemplazo = t.slice(bandera.length + 1); i++; continue; }
+    if (!t.startsWith('--') && t.length > 2 && deReemplazoOpcional.has(t.slice(0, 2))) { reemplazo = t.slice(2); i++; continue; }
     if (t.includes('=') && deReemplazo.has(bandera)) { reemplazo = t.slice(bandera.length + 1); i++; continue; }
     if (!t.startsWith('--') && t.length > 2 && deReemplazo.has(t.slice(0, 2))) { reemplazo = t.slice(2); i++; continue; }
     if (cadena.has(t)) {
@@ -967,10 +1040,26 @@ function saltarOpciones(palabras, regla, asignaciones) {
       return { cadena: p ? paraReleer(p.texto, p.sustituciones) : '', carpeta };
     }
     if (t.includes('=') && cadena.has(bandera)) return { cadena: paraReleer(t.slice(bandera.length + 1), palabras[i].sustituciones), carpeta };
+    // Banderas cortas juntas, como getopt: en -ra archivo, -a toma el
+    // archivo; en -rn1, -n toma el 1.
+    if (/^-[^-]{2,}$/.test(t)) {
+      const conSuValor = [...t.slice(1)].findIndex((letra) => conValor.has(`-${letra}`));
+      i += conSuValor === t.length - 2 ? 2 : 1;
+      continue;
+    }
     i += conValor.has(t) ? 2 : 1;
   }
-  return { resto: palabras.slice(i + (regla.saltar ?? 0)), carpeta, reemplazo };
+  const resto = palabras.slice(i + (regla.saltar ?? 0));
+  // flock archivo -c 'orden': la cadena va después del archivo.
+  if ((regla.cadenaDespues ?? []).includes(resto[0]?.texto)) return { cadena: resto[1] ? paraReleer(resto[1].texto, resto[1].sustituciones) : '', carpeta };
+  return { resto, carpeta, reemplazo };
 }
+
+// Corren otra orden con tantas opciones que la pared no puede leerlas todas:
+// strace, y GNU parallel con los suyos (sem, niceload, env_parallel), que
+// además corren su orden como una cadena con argumentos que no se conocen.
+// Se niegan.
+const SIN_LEER = new Set(['strace', 'parallel', 'sem', 'niceload', 'env_parallel']);
 
 // docker run IMAGEN orden..., docker exec CONTENEDOR orden..., docker compose
 // run|exec SERVICIO orden...: la orden de adentro corre igual, en un contenedor.
@@ -1079,11 +1168,43 @@ const ESCRITURAS_PERMITIDAS = [
 ];
 const MUTACIONES_PERMITIDAS = new Set(['addComment', 'updateIssueComment', 'addPullRequestReview', 'submitPullRequestReview', 'addPullRequestReviewComment', 'addPullRequestReviewThread', 'addPullRequestReviewThreadReply', 'updatePullRequestReviewComment', 'resolveReviewThread', 'unresolveReviewThread', 'addReaction', 'removeReaction', 'requestReviews', 'markPullRequestReadyForReview', 'convertPullRequestToDraft', 'minimizeComment']);
 const GH_API_CON_VALOR = new Set(['-H', '--header', '-q', '--jq', '-t', '--template', '--cache', '--hostname', '-p', '--preview']);
+// Las banderas cortas de gh api. Van juntas como en cualquier programa de Go
+// (-iXPUT es -i y -X PUT): las que llevan valor toman el resto de la palabra o
+// la siguiente.
+const GH_API_CORTAS_SIN_VALOR = new Set(['i']);
+const GH_API_CORTAS_CON_VALOR = new Set(['X', 'f', 'F', 'H', 'q', 't', 'p']);
 
-function revisarGhApi(args, estado, ambiente) {
+// Separa las banderas cortas juntas. null: una que gh api no tiene, o que
+// sale de una variable.
+function separarCortas(args) {
+  const separadas = [];
+  let soloPalabras = false;
+  for (const p of args) {
+    const t = p.texto;
+    if (soloPalabras || !/^-[^-]/.test(t)) {
+      if (t === '--') soloPalabras = true;
+      separadas.push(p);
+      continue;
+    }
+    for (let j = 1; j < t.length; j++) {
+      const c = t[j];
+      if (GH_API_CORTAS_SIN_VALOR.has(c)) { separadas.push({ ...p, texto: `-${c}`, cambia: false }); continue; }
+      if (!GH_API_CORTAS_CON_VALOR.has(c)) return null;
+      separadas.push({ ...p, texto: `-${c}`, cambia: false });
+      if (j + 1 < t.length) separadas.push({ ...p, texto: t.slice(j + 1) });
+      break;
+    }
+  }
+  return separadas;
+}
+
+function revisarGhApi(argsJuntos, estado, ambiente) {
+  const args = separarCortas(argsJuntos);
+  if (args === null) return negar(M.ghDesconocido);
   let metodo = null;
   let archivo = null;
   let ruta = null;
+  let soloPalabras = false;
   const campos = [];
   for (let i = 0; i < args.length; i++) {
     const p = args[i];
@@ -1108,9 +1229,20 @@ function revisarGhApi(args, estado, ambiente) {
     if (/^-[fF]./.test(t)) { campos.push({ tipado: t[1] === 'F', par: t.slice(2), cambia: p.cambia }); continue; }
     if (t === '--input') { archivo = args[++i]?.texto ?? ''; continue; }
     if (t.startsWith('--input=')) { archivo = t.slice('--input='.length); continue; }
+    // Una cabecera que cambia el método no se manda.
+    if (t === '-H' || t === '--header') {
+      if (/method/i.test(args[++i]?.texto ?? '')) return negar(M.ghDesconocido);
+      continue;
+    }
+    if (/^--header=/.test(t) && /method/i.test(t)) return negar(M.ghDesconocido);
     if (GH_API_CON_VALOR.has(t)) { i++; continue; }
-    if (t.startsWith('-')) continue;
-    if (ruta === null) ruta = t;
+    if (t === '--' && !soloPalabras) { soloPalabras = true; continue; }
+    if (t.startsWith('-') && !soloPalabras) continue;
+    // Una palabra que sale de una variable o de otra orden, o una segunda
+    // dirección ({-X,PUT} la parte en dos), puede traer banderas que la pared
+    // no ve: -X PUT, -f state=closed.
+    if (p.cambia || ruta !== null) return negar(M.ghDesconocido);
+    ruta = t;
   }
   if (ruta === null) return null;
   const campo = (nombre) => campos.find((c) => c.par.startsWith(`${nombre}=`));
@@ -1125,6 +1257,8 @@ function revisarGhApi(args, estado, ambiente) {
 
   const efectivo = metodo ?? (campos.length > 0 || archivo !== null ? 'POST' : 'GET');
   if (efectivo === 'GET' || efectivo === 'HEAD') return null;
+  const solicitud = revisarSolicitud(efectivo, ruta, limpia, campos, archivo, estado, ambiente);
+  if (solicitud !== undefined) return solicitud;
   const permitida = ESCRITURAS_PERMITIDAS.find(({ metodos, patron }) => metodos.includes(efectivo) && patron.test(limpia));
   if (!permitida) return negar(M.ghApi);
   if (permitida.revision) {
@@ -1137,6 +1271,65 @@ function revisarGhApi(args, estado, ambiente) {
     }
   }
   return null;
+}
+
+// La solicitud por REST. En la nube gh pr no anda (usa GraphQL, y el entorno
+// solo deja REST): una sesión abre su solicitud solo en borrador, desde su rama
+// claude/… (decisión 3 de arquitectura/propuestas/desarrollo-aumentado.md y
+// arquitectura/propuestas/sesiones-abren-solicitudes.md), y después le cambia
+// solo el título y la descripción. Cada campo va escrito en la orden, sin
+// variables ni otras órdenes. El texto largo puede salir de un archivo
+// (-F body=@cuerpo.md) de la copia de trabajo que el repositorio no ignore:
+// el repositorio es público, y las llaves viven en .env y *.local.md.
+// undefined: no es abrir ni cambiar una solicitud.
+const ABRIR_SOLICITUD = new RegExp(`^repos/${R}/pulls$`);
+const CAMBIAR_SOLICITUD = new RegExp(`^repos/${R}/pulls/\\d+$`);
+const CAMPOS_AL_ABRIR = new Set(['title', 'body', 'head', 'base', 'draft']);
+const CAMPOS_AL_CAMBIAR = new Set(['title', 'body']);
+const CAMPOS_DE_TEXTO = new Set(['title', 'body']);
+const RAMA_DE_SESION = /^claude\/[^\s:]+$/;
+
+function revisarSolicitud(metodo, ruta, limpia, campos, archivo, estado, ambiente) {
+  const abrir = metodo === 'POST' && ABRIR_SOLICITUD.test(limpia);
+  if (!abrir && !(metodo === 'PATCH' && CAMBIAR_SOLICITUD.test(limpia))) return undefined;
+  if (archivo !== null || /[?#]/.test(ruta)) return negar(M.solicitudSinVer);
+  const ramas = [];
+  const borradores = [];
+  for (const c of campos) {
+    const igual = c.par.indexOf('=');
+    const nombre = igual < 0 ? '' : c.par.slice(0, igual);
+    const valor = c.par.slice(igual + 1);
+    if (!/^[a-z_]+$/.test(nombre) || c.cambia) return negar(M.solicitudSinVer);
+    if (!(abrir ? CAMPOS_AL_ABRIR : CAMPOS_AL_CAMBIAR).has(nombre)) return negar(abrir ? M.solicitudAlAbrir : M.solicitudAlCambiar);
+    // Con -F, «@ruta» manda lo que tiene el archivo.
+    if (c.tipado && valor.startsWith('@')) {
+      if (!CAMPOS_DE_TEXTO.has(nombre)) return negar(M.solicitudSinVer);
+      if (!sePuedePublicar(valor.slice(1), estado, ambiente)) return negar(M.solicitudArchivo(valor.slice(1)));
+    }
+    if (nombre === 'head') ramas.push(valor);
+    if (nombre === 'draft') borradores.push(c);
+  }
+  if (!abrir) return null;
+  if (ramas.length === 0 || !ramas.every((r) => RAMA_DE_SESION.test(r))) return negar(M.solicitudRama);
+  // Todos los draft, por si viene más de uno: gh manda el último.
+  const enBorrador = borradores.length > 0 && borradores.every((c) => c.tipado && c.par === 'draft=true');
+  return enBorrador ? null : negar(M.solicitudBorrador);
+}
+
+// Un archivo que se puede publicar: dentro de la copia de trabajo donde corre
+// la orden (con los enlaces resueltos), fuera de .git y no ignorado por el
+// repositorio. Si git no responde, no se puede saber: no.
+function sePuedePublicar(ruta, estado, ambiente) {
+  if (ruta === '' || ruta === '-' || estado.dirDesconocido) return false;
+  const copia = ambiente.git(estado.dir, ['rev-parse', '--show-toplevel']);
+  if (copia === null) return false;
+  const relativa = path.relative(ambiente.real(path.resolve(copia)), ambiente.real(path.resolve(estado.dir, ruta)));
+  if (relativa === '' || relativa.startsWith('..') || path.isAbsolute(relativa) || relativa.split(path.sep)[0] === '.git') return false;
+  // ls-files nombra el archivo solo si está en el repositorio o se puede
+  // agregar; uno ignorado, uno que no existe o un error no devuelven nada.
+  const posix = relativa.split(path.sep).join('/');
+  const salida = ambiente.git(copia, ['ls-files', '-z', '--cached', '--others', '--exclude-standard', '--', `:(literal)${posix}`]);
+  return salida !== null && salida.split('\0').includes(posix);
 }
 
 function revisarGraphql(consulta) {
@@ -1241,6 +1434,8 @@ function revisarGit(args, orden, estado, ambiente, variables, profundidad) {
   // git lee el árbol después de todos los -C.
   const lugar = arbol === undefined ? dir : rutaEn(arbol, dir, estado, ambiente);
   const enGit = { ...estado, dir: dir ?? estado.dir, dirDesconocido: dir === null };
+  // Un subcomando que sale de una variable o de otra orden puede ser push.
+  if (args[i]?.cambia) return negar(M.gitDesconocido);
   const sub = args[i]?.texto;
   const resto = args.slice(i + 1);
 
@@ -1364,12 +1559,14 @@ function anotarCambioDeRama(args, estado) {
 }
 
 // La rama de GitHub que cambia un refspec: «origen:destino», «+rama», «:rama»
-// (borrar). Devuelve HEAD cuando es la rama de la sesión.
+// (borrar). Devuelve HEAD cuando es la rama de la sesión. Un destino corto lo
+// completa git con las reglas de rev-parse: heads/main es refs/heads/main.
 function destinoDeRefspec(refspec, borrar) {
   const s = refspec.replace(/^\+/, '');
   const dosPuntos = s.indexOf(':');
   const destino = borrar || dosPuntos < 0 ? s : s.slice(dosPuntos + 1) || s.slice(0, dosPuntos);
-  return destino === '@' ? 'HEAD' : destino.replace(/^refs\/heads\//, '');
+  if (destino === '@') return 'HEAD';
+  return destino.startsWith('refs/heads/') ? destino.slice('refs/heads/'.length) : destino.replace(/^heads\//, '');
 }
 
 // --- Scripts de package.json ---

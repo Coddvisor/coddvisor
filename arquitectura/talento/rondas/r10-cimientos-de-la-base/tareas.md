@@ -120,8 +120,9 @@ solicitud, como hizo R9 con su solicitud 1.
 
 - [ ] T22 La regla BD-08 en el revisor, y BD-08 acepta `_desde` y `_hasta` en
   el instante que abre o cierra un periodo. Necesita: T19. Cumple: BD-08.
-  Hecho cuando: la prueba pasa y la base lista exactamente las 18 columnas.
-- [ ] T23 Los 18 nombres cambian (`-- contraer:`), y cada función que los usa
+  Hecho cuando: la prueba pasa y la base lista exactamente las 31 columnas
+  (las 18 de la decisión 11 y las 13 de su cambio del 12-dic-2026).
+- [ ] T23 Los 31 nombres cambian (`-- contraer:`), y cada función que los usa
   se reemplaza en la misma migración; cambian también el código y las
   pruebas que los nombran (ordenar). Necesita: T22. Cumple: BD-08. Hecho
   cuando: el revisor no da faltas y la suite pasa.
@@ -141,10 +142,10 @@ solicitud, como hizo R9 con su solicitud 1.
 
 ## Solicitud 7: lo que RF-TAL ya dice, con su prueba (sin migración)
 
-- [ ] T27 Las pruebas de RF-TAL-21: el orden, la que no responde como el
-  negocio querría y la retirada. Cumple: RF-TAL-21. Hecho cuando: pasan.
-- [ ] T28 Las pruebas de RF-TAL-22: postular, conversar y aceptar sin plan ni
-  pago, y el 409 del cupo lleno. Cumple: RF-TAL-22. Hecho cuando: pasan.
+- [x] T27 Las pruebas de RF-TAL-21: el orden, la que no responde como el
+  negocio querría y la retirada. Cumple: RF-TAL-21. Hecho cuando: pasan. (hecha por FE, 2026-12-12)
+- [x] T28 Las pruebas de RF-TAL-22: postular, conversar y aceptar sin plan ni
+  pago, y el 409 del cupo lleno. Cumple: RF-TAL-22. Hecho cuando: pasan. (hecha por FE, 2026-12-12)
 - [ ] T29 La cobertura de RF-TAL-11, 13 y 14 en el informe por ola, y la guía
   del ensayo deja de decir «22 de 22». Necesita: T27, T28. Cumple:
   RF-TAL-11, RF-TAL-13, RF-TAL-14, RF-TAL-21, RF-TAL-22. Hecho cuando: el
