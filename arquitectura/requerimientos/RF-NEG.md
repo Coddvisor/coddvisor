@@ -81,8 +81,27 @@ confirmaba con el código en cada entrada, y la regla no decía qué pasa con qu
 entró con Google. La sesión del dueño se cierra sola (RF-NEG-13), y pedirlo
 siempre era un correo y un paso más cada mañana.)
 
-**De fábrica.** Nada: es igual en toda tienda. Los 30 días son un dato de
-Coddvisor.
+**De fábrica.** Nada que cambie una tienda: es igual en todas. Son datos de
+Coddvisor:
+
+- la contraseña tiene de 15 a 128 caracteres, contando los espacios;
+- el código tiene 6 números, vale 10 minutos y deja 5 intentos, y se puede
+  pedir otro pasado 1 minuto;
+- salen como mucho 5 códigos por hora y 10 por día para un correo, y 10 por
+  hora y 30 por día para una dirección de internet;
+- tras 5 contraseñas que no coinciden se esperan 15 minutos, y tras 100 en un
+  día, hasta el día siguiente. Desde un equipo que esa cuenta ya conoce, porque
+  entró bien ahí en los últimos 30 días, cuenta un freno propio con los mismos
+  números: quien prueba desde otra parte no la deja afuera;
+- una dirección de internet espera tras 30 fallos en 5 minutos o 200 en un día;
+- el código confirma el equipo por 30 días, y un código se vacía a los 30 días.
+
+(Cambio del 12-dic-2026, aprobado por DR al planear «Correo y contraseña»:
+antes, solo los 30 días del equipo eran un dato escrito aquí. Se suman el largo
+de la contraseña, el tope de intentos de un código, la espera para pedir otro,
+cuántos códigos se piden para un correo y para una dirección de internet, los
+frenos a las contraseñas que no coinciden, cuánto dura un equipo conocido y
+cuándo se vacía un código.)
 
 **Casos que cubre su prueba:**
 

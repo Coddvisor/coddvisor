@@ -1,0 +1,217 @@
+{
+  "$description": "La escena de la bienvenida (EX-17, su segunda excepción): el gato y el cielo de las pantallas de entrada. Sus tiempos no son los de la interfaz y van aparte: lo que responde a la persona no pasa de 500 ms y lo que se repite en el fondo dura segundos. Nada de aquí pinta ni mueve un botón, un campo o un aviso (brújula, 10.8). Los colores que cambian de noche a día están en claro.json y oscuro.json, como color.scene-*.",
+  "scene": {
+    "reply": {
+      "$type": "duration",
+      "$description": "Lo que hace el gato porque la persona hizo algo. Ninguno pasa de 500 ms.",
+      "look": {
+        "$value": {
+          "value": 200,
+          "unit": "ms"
+        },
+        "$description": "Las pupilas van hacia el campo con el foco, lo que se escribe o el puntero."
+      },
+      "blink": {
+        "$value": {
+          "value": 180,
+          "unit": "ms"
+        },
+        "$description": "Un parpadeo, de abrir a abrir."
+      },
+      "lid": {
+        "$value": {
+          "value": 120,
+          "unit": "ms"
+        },
+        "$description": "Cerrar o abrir los ojos: con la contraseña oculta, al espiar y al contentarse."
+      },
+      "tilt": {
+        "$value": {
+          "value": 200,
+          "unit": "ms"
+        },
+        "$description": "Inclinar la cabeza ante un error y enderezarla al volver a escribir."
+      },
+      "appear": {
+        "$value": {
+          "value": 480,
+          "unit": "ms"
+        },
+        "$description": "El gato aparece al abrir la página. El formulario ya se usa: nada lo espera."
+      }
+    },
+    "cycle": {
+      "$type": "duration",
+      "$description": "Lo que se repite en el fondo, lento y sin destellos. Se detiene con el botón de la pausa, fuera de la vista, con la pestaña oculta y con «reducir movimiento».",
+      "float": {
+        "$value": {
+          "value": 3,
+          "unit": "s"
+        },
+        "$description": "El gato flota unos píxeles, de ida y de vuelta: está despierto, esperándola."
+      },
+      "sky-a": {
+        "$value": {
+          "value": 32,
+          "unit": "s"
+        },
+        "$description": "La luz de arriba a la izquierda se corre muy despacio, de ida y de vuelta."
+      },
+      "sky-b": {
+        "$value": {
+          "value": 38,
+          "unit": "s"
+        },
+        "$description": "La luz de arriba a la derecha. Cada luz tiene su ciclo, para que nunca se repitan juntas."
+      },
+      "sky-c": {
+        "$value": {
+          "value": 28,
+          "unit": "s"
+        },
+        "$description": "La luz de abajo."
+      },
+      "blink-min": {
+        "$value": {
+          "value": 4,
+          "unit": "s"
+        },
+        "$description": "Lo menos que espera entre parpadeos."
+      },
+      "blink-max": {
+        "$value": {
+          "value": 7,
+          "unit": "s"
+        },
+        "$description": "Lo más que espera entre parpadeos."
+      }
+    },
+    "ease": {
+      "$type": "cubicBezier",
+      "drift": {
+        "$value": [0.37, 0, 0.63, 1],
+        "$description": "Lo que va y vuelve en el fondo: lento al salir y al llegar, sin rebotar. La interfaz sigue con ease.ui."
+      }
+    },
+    "size": {
+      "$type": "dimension",
+      "cat": {
+        "$value": {
+          "value": 8,
+          "unit": "rem"
+        },
+        "$description": "El gato, en el teléfono: 128 px."
+      },
+      "cat-wide": {
+        "$value": {
+          "value": 8.5,
+          "unit": "rem"
+        },
+        "$description": "El gato desde breakpoint.desktop: 136 px."
+      },
+      "cat-compact": {
+        "$value": {
+          "value": 5.5,
+          "unit": "rem"
+        },
+        "$description": "El gato en el teléfono cuando el paso pide escribir: se achica para que el teclado no tape el botón. 88 px."
+      }
+    },
+    "peek": {
+      "$type": "number",
+      "$value": 0.34,
+      "$description": "Cuánto del gato se apoya sobre la tarjeta, como parte de su alto: asoma sin tapar el título."
+    }
+  },
+  "illustration": {
+    "$type": "color",
+    "$description": "Los tonos de los dibujos. No son papeles: Tailwind no les da clase propia (bg-, text-), y solo la receta de la escena los lee por su variable; una prueba de ui-recetas lo revisa. Nunca pintan un control. Salen de la paleta de la marca.",
+    "cat": {
+      "face-top": {
+        "$value": {
+          "colorSpace": "srgb",
+          "components": [1.0, 0.6824, 0.3529],
+          "hex": "#FFAE5A"
+        },
+        "$description": "La cara, arriba: el ámbar aclarado.",
+        "$extensions": {
+          "coddvisor": {
+            "mezcla": ["palette.amber", "palette.amber-light", 0.55]
+          }
+        }
+      },
+      "face": {
+        "$value": "{palette.amber}",
+        "$description": "La cara, al medio: el ámbar de la marca."
+      },
+      "face-bottom": {
+        "$value": {
+          "colorSpace": "srgb",
+          "components": [0.8431, 0.4275, 0.0588],
+          "hex": "#D76D0F"
+        },
+        "$description": "La cara, abajo: el ámbar hondo, tostado.",
+        "$extensions": {
+          "coddvisor": {
+            "mezcla": ["palette.amber-deep", "palette.amber-toasted", 0.7]
+          }
+        }
+      },
+      "shine": {
+        "$value": {
+          "colorSpace": "srgb",
+          "components": [1.0, 1.0, 1.0],
+          "hex": "#FFFFFF",
+          "alpha": 0.5
+        },
+        "$description": "El brillo de arriba a la izquierda, donde empieza."
+      },
+      "shine-end": {
+        "$value": {
+          "colorSpace": "srgb",
+          "components": [1.0, 1.0, 1.0],
+          "hex": "#FFFFFF",
+          "alpha": 0
+        },
+        "$description": "Donde el brillo se apaga."
+      },
+      "socket": {
+        "$value": "{palette.night-800}",
+        "$description": "El hueco del ojo, al centro."
+      },
+      "socket-deep": {
+        "$value": "{palette.night-950}",
+        "$description": "El hueco del ojo, al borde: hondo."
+      },
+      "pupil-light": {
+        "$value": "{palette.amber-light}",
+        "$description": "La pupila, donde le da la luz."
+      },
+      "pupil": {
+        "$value": "{palette.amber}",
+        "$description": "La pupila."
+      },
+      "spark": {
+        "$value": "{palette.white}",
+        "$description": "El punto de luz de la pupila."
+      },
+      "lid": {
+        "$value": {
+          "colorSpace": "srgb",
+          "components": [1.0, 0.6, 0.2],
+          "hex": "#FF9933"
+        },
+        "$description": "El párpado: el tono de la cara a la altura de los ojos.",
+        "$extensions": {
+          "coddvisor": {
+            "mezcla": ["palette.amber", "palette.amber-light", 0.85]
+          }
+        }
+      },
+      "line": {
+        "$value": "{palette.cobalt}",
+        "$description": "Los ojos cerrados y los ojos contentos."
+      }
+    }
+  }
+}

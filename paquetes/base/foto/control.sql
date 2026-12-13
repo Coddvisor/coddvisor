@@ -281,6 +281,8 @@ CREATE TRIGGER solo_vacia_la_cuenta BEFORE INSERT OR UPDATE ON control.lectura_d
 -- permisos de coddvisor_puertas_empleo sobre creado_en: SELECT
 -- permisos de coddvisor_puertas_empleo sobre cuenta_id: SELECT, UPDATE
 -- permisos de coddvisor_puertas_empleo sobre id: SELECT
+-- permisos de coddvisor_puertas_empleo sobre puerta: SELECT
+-- permisos de coddvisor_puertas_empleo sobre revision_id: SELECT
 
 -- tabla control.llave_del_portero (clase control; seguridad por fila: no): El resumen (SHA-256) de la llave con que el servidor abre el portero. La llave vive en el entorno del servidor, nunca en el repositorio ni en la base.
 create table control.llave_del_portero (

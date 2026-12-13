@@ -45,9 +45,7 @@ describe("R13: los roles del equipo de Coddvisor", () => {
     assert.equal(await pedirLaCola(db, t), "CV052");
   });
 
-  it.fails("RF-TAL-25: quien revisa no recibe quién ve el panel, y quien administra sí", async () => {
-    // `empleo.quienes_ven_el_panel` nace en la solicitud 3 de R13; hasta
-    // entonces esta prueba falla porque la puerta no existe.
+  it("RF-TAL-25: quien revisa no recibe quién ve el panel, y quien administra sí", async () => {
     const revisa = await equipo(db, ROLES.revisa);
     const administra = await equipo(db, ROLES.administra);
     const quienes = (t: Equipo) =>

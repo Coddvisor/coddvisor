@@ -17,7 +17,7 @@ import {
 import { createRoute, useRouter } from "@tanstack/react-router";
 import { type FormEvent, useMemo, useState } from "react";
 import { flushSync } from "react-dom";
-import { pedir } from "../api.ts";
+import { pedir } from "../cliente.ts";
 import { EnlaceALaPagina } from "../enlaces.ts";
 import { paisDelCatalogo, zonas } from "../pais.ts";
 import { cuentaOEntrar } from "./cuenta.tsx";

@@ -7,15 +7,15 @@ interfaz. Cómo se usan y dónde va cada pieza lo dice la skill
 
 ## Qué hay
 
-| Carpeta o archivo        | Qué es                                                                                                                                                                                                                                           |
-| ------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `fuente/`                | Lo que se edita. Los tres niveles de EX-17: el valor (`primitivos.json`), el papel (`claro.json`, `oscuro.json`) y el componente (`medidas.json`). `resolver.json` dice en qué orden se arman y qué cambia con el modo y con la escala de radios |
-| `generar.ts`             | Lee `fuente/` con `@terrazzo/parser` y arma lo de `generado/`                                                                                                                                                                                    |
-| `escribir.ts`            | Escribe `generado/`: `pnpm --filter @coddvisor/tokens generar`                                                                                                                                                                                   |
-| `generado/variables.css` | Cada token como variable CSS: en `:root` el modo claro y los radios suaves; después el modo oscuro y las otras escalas de radio                                                                                                                  |
-| `generado/tema.web.css`  | Lo que importa la web, después de Tailwind 4: las variables, sin nada de lo que Tailwind trae de fábrica, y qué clase lee qué variable                                                                                                           |
-| `generado/nombres.ts`    | La lista tipada de las variables, los modos, las escalas de radio y lo que cambia el color del negocio                                                                                                                                           |
-| `publico.ts`             | La puerta para el código: `@coddvisor/tokens`                                                                                                                                                                                                    |
+| Carpeta o archivo        | Qué es                                                                                                                                                                                                                                                                                           |
+| ------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `fuente/`                | Lo que se edita. Los tres niveles de EX-17: el valor (`primitivos.json`), el papel (`claro.json`, `oscuro.json`) y el componente (`medidas.json`), más la escena de la bienvenida (`escena.json`). `resolver.json` dice en qué orden se arman y qué cambia con el modo y con la escala de radios |
+| `generar.ts`             | Lee `fuente/` con `@terrazzo/parser` y arma lo de `generado/`                                                                                                                                                                                                                                    |
+| `escribir.ts`            | Escribe `generado/`: `pnpm --filter @coddvisor/tokens generar`                                                                                                                                                                                                                                   |
+| `generado/variables.css` | Cada token como variable CSS: en `:root` el modo claro y los radios suaves; después el modo oscuro y las otras escalas de radio                                                                                                                                                                  |
+| `generado/tema.web.css`  | Lo que importa la web, después de Tailwind 4: las variables, sin nada de lo que Tailwind trae de fábrica, y qué clase lee qué variable                                                                                                                                                           |
+| `generado/nombres.ts`    | La lista tipada de las variables, los modos, las escalas de radio y lo que cambia el color del negocio                                                                                                                                                                                           |
+| `publico.ts`             | La puerta para el código: `@coddvisor/tokens`                                                                                                                                                                                                                                                    |
 
 Lo generado no se edita: se cambia `fuente/` y se corre
 `pnpm --filter @coddvisor/tokens generar`. Una prueba falla si lo guardado no es
@@ -25,7 +25,11 @@ lo que sale de `fuente/`.
 
 - **Los colores son los de la marca.** Cada color dice lo mismo que
   `marca/colores.css`, en claro y en oscuro: si uno cambia y el otro no, falla
-  una prueba. Un color nuevo entra en los dos lugares.
+  una prueba. Un color nuevo entra en los dos lugares. Las excepciones son
+  pocas y cada una dice por qué en `pruebas/marca.test.ts`: la franja, la luz
+  de la tarjeta, la noche de la entrada (`scene-*`, la paleta con
+  transparencia, y cada una dice de qué color sale) y el botón de Google
+  (`google-*`), cuyos colores fijan las reglas de marca de Google.
 - **Los nombres van en inglés** (D1, EX-17), como en los catálogos que se
   copian: `primary`, `foreground`, `border`. El error se llama `error` y no
   `destructive`: un color de estado nunca pinta un botón (EX-18).
@@ -34,7 +38,18 @@ lo que sale de `fuente/`.
   modos. El borde que dice dónde está un control es `border-control`;
   `border-strong` no llega y es solo para separar.
 - **Pocos tiempos y una sola curva** (EX-17): los seis tiempos con nombre,
-  ninguno de más de 200 ms, y `ease-ui`.
+  ninguno de más de 200 ms, y `ease-ui`. La única excepción es la escena de la
+  bienvenida (`scene.*`, en `escena.json`): lo que responde a la persona
+  (`scene.reply.*`) no pasa de 500 ms, lo que se repite en el fondo
+  (`scene.cycle.*`) dura segundos y va con su curva, `scene.ease.drift`. Los
+  tonos del gato (`illustration.cat.*`) no tienen clase propia de Tailwind:
+  solo la receta de la escena los lee por su variable, y una prueba de
+  `ui-recetas` cuida que ninguna otra lo haga.
+- **La noche de la entrada se lee entera** (EX-18): sobre el cielo solo va la
+  tinta; los enlaces, el texto suave y los controles van sobre la tarjeta de
+  vidrio. La prueba mide el contraste con las capas que se pintan de verdad
+  (cada luz, las dos de arriba juntas, la trama, el resplandor y el halo),
+  porque axe no sabe qué color queda detrás de un degradado.
 - **Tailwind no trae nada propio.** `bg-red-500`, `p-5`, `rounded-lg` o `md:`
   no existen. `bg-primary` lee `var(--primary)` sin copiar el valor, así que
   el tema del negocio cambia una variable y cambia en toda la pantalla. Un

@@ -3,6 +3,7 @@
 export { AvisoDeError } from "./AvisoDeError.tsx";
 export { AvisoFijo } from "./AvisoFijo.tsx";
 export { Boton, BotonEnlace, Enlace, type PropsDelBoton } from "./Boton.tsx";
+export { BotonDeGoogle, type PropsDelBotonDeGoogle } from "./BotonDeGoogle.tsx";
 export {
   AreaDeTexto,
   CampoDeTexto,
@@ -21,9 +22,24 @@ export {
   type PropsDeConversacion,
 } from "./Conversacion.tsx";
 export { CopiarEnlace, type PropsDeCopiarEnlace } from "./CopiarEnlace.tsx";
+export {
+  type AnimoDelGato,
+  EscenaDeEntrada,
+  type PropsDeLaEscenaDeEntrada,
+} from "./EscenaDeEntrada.tsx";
 export { LineaDeTiempo, type PasoDelTiempo, Pastilla } from "./Estados.tsx";
 export { IconoEntrar } from "./Iconos.tsx";
 export { type FilaDeLista, ListaDeFilas } from "./ListaDeFilas.tsx";
+export {
+  ListaParaElegir,
+  type OpcionParaElegir,
+  type PropsDeListaParaElegir,
+} from "./ListaParaElegir.tsx";
 export { type EnlaceDelPie, Marco, type PropsDelMarco } from "./Marco.tsx";
+export {
+  MarcoDeEntrada,
+  type PropsDelMarcoDeEntrada,
+  type TextosDelMarcoDeEntrada,
+} from "./MarcoDeEntrada.tsx";
 export { PanelLateral, type PropsDelPanelLateral } from "./PanelLateral.tsx";
 export { Parrafo, Titulo } from "./Texto.tsx";

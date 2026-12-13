@@ -9,6 +9,7 @@ import {
   avisoDeError,
   avisoFijo,
   boton,
+  botonDeGoogle,
   campo,
   confirmacion,
   conversacion,
@@ -91,5 +92,35 @@ describe("ui-recetas: el botón sin clases que se pisan", () => {
         .filter((c) => /^px-/.test(c));
       assert.lengthOf(rellenos, 1, `${intent}: ${rellenos.join(" ")}`);
     }
+  });
+});
+
+describe("ui-recetas: cada botón con el radio de los botones", () => {
+  // El negocio elige su escala de radios (EX-17): en la redonda, el botón es una píldora y el campo
+  // no. Si un botón usara el radio del campo, en esa escala se vería distinto del botón de al lado.
+  it("EX-17: el botón y el de Google usan radius.button, no el del campo", () => {
+    for (const intent of ["principal", "secundario", "enlace"] as const) {
+      const clases = boton({ intent }).split(/\s+/);
+      assert.include(clases, "rounded-button", intent);
+      assert.notInclude(clases, "rounded-control", intent);
+    }
+    assert.include(botonDeGoogle().raiz().split(/\s+/), "rounded-button");
+  });
+});
+
+describe("ui-recetas: los colores de las excepciones no salen de su lugar", () => {
+  /** Las recetas que leen un color, por su nombre: cada `export const x = tv(` hasta la siguiente. */
+  const recetasQueLeen = (color: RegExp) =>
+    FUENTE.split(/\nexport const /)
+      .slice(1)
+      .filter((bloque) => color.test(bloque))
+      .map((bloque) => bloque.slice(0, bloque.indexOf(" ")));
+
+  it("EX-17: los tonos del gato (illustration.cat.*) solo los lee la receta de la escena", () => {
+    assert.deepEqual(recetasQueLeen(/--illustration-/), ["escenaDeEntrada"]);
+  });
+
+  it("EX-18: los colores de Google (color.google-*) solo los lee la receta de su botón", () => {
+    assert.deepEqual(recetasQueLeen(/-google\b|-google-/), ["botonDeGoogle"]);
   });
 });

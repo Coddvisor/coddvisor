@@ -2,7 +2,7 @@
 // quien usa un lector de pantalla y lleva lo que pide RF-TAL-19. La revisión de
 // axe en un navegador de verdad la hace la prueba de punta a punta de
 // aplicaciones/talento.
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { confirmacion, marco, panelLateral } from "@coddvisor/ui-recetas";
 import { renderToStaticMarkup } from "react-dom/server";
@@ -118,8 +118,26 @@ describe("ui-web: los componentes del catálogo", () => {
     assert.include(ocupado, "disabled:not-aria-busy:opacity");
   });
 
-  it("RF-TAL-19: Entrar con Google es el botón del catálogo, no un componente aparte", () => {
-    assert.notProperty(catalogo, "BotonDeGoogle");
+  // Hasta el 11-dic-2026 ningún componente llevaba el logo de otra empresa, y entrar con Google era el
+  // Boton de siempre. Desde entonces CLAUDE.md permite el logo oficial en el botón para entrar con un
+  // proveedor («Ningún otro lugar usa su logo»), y el plan de «Entrar con Google» (12-dic-2026,
+  // decisión 8) lo trae al catálogo. Aquí, dentro del catálogo; en todo el monorepo lo revisa
+  // herramientas/logo-de-google.test.ts.
+  it("EX-18: en el catálogo, el logo de Google vive solo en BotonDeGoogle", () => {
+    assert.property(catalogo, "BotonDeGoogle");
+    const src = new URL("../src/", import.meta.url);
+    const archivos = (carpeta: string): string[] =>
+      readdirSync(new URL(carpeta, src), { withFileTypes: true }).flatMap((e) =>
+        e.isDirectory()
+          ? archivos(`${carpeta}${e.name}/`)
+          : /\.(tsx?|css)$/.test(e.name)
+            ? [`${carpeta}${e.name}`]
+            : [],
+      );
+    const usan = archivos("").filter((f) =>
+      /google-g\.svg|#4285F4|#34A853|#FBBC05|#EA4335/i.test(readFileSync(new URL(f, src), "utf8")),
+    );
+    assert.deepEqual(usan, ["BotonDeGoogle.tsx"]);
   });
 
   it("RF-TAL-19: el logo de cada modo sigue al data-tema de la página", () => {

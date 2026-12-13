@@ -966,7 +966,12 @@ equipo de Coddvisor en otro sistema, por un pedido que aceptan las dos partes
 con el segundo paso (RF-NEG-12), y solo con los roles de solo cifras o de
 revisar: el rol de administrar y el piso fijo solo cambian por el flujo
 revisado. (Cambio del 11-dic-2026, a aprobar por la fundadora: antes, nunca
-desde el panel.) El panel lo muestra: cada
+desde el panel.) Aparte de esas tres, el panel tiene una parte de accesos: dar
+acceso al sistema a un negocio nuevo, con su lista de invitaciones y sus cifras
+(RF-NEG-01). De fábrica la tiene solo el rol de administrar; dársela a otro rol
+es un dato con fecha, y nunca a un rol que se suma desde el panel. (Cambio del
+12-dic-2026, a aprobar por la fundadora: antes, el panel no daba acceso al
+sistema.) El panel lo muestra: cada
 persona, su rol y su última vez. Cada lectura que nombra a un negocio o a una
 persona (abrir un caso, la lista de negocios) y cada decisión quedan
 anotadas con quién, cuándo y qué; mirar las cifras sumadas no se anota. Lo

@@ -60,6 +60,26 @@ const SOLO_EN_LOS_TOKENS = new Set([
   // La franja de la marca, de izquierda a derecha: siete papeles que apuntan a los valores de la paleta.
   // La marca la dice como un solo degradado (--franja), no como siete colores con nombre.
   ...[1, 2, 3, 4, 5, 6, 7].map((n) => `color.brand-stripe-${n}`),
+  // La noche de las pantallas de entrada (EX-17, EX-18): la luz del cielo, el vidrio de la tarjeta y el
+  // halo del gato. Son valores de la paleta con transparencia, y cada uno dice de cuál sale
+  // ($extensions.coddvisor.de): la marca no nombra la luz, como no nombra la franja.
+  "color.scene-sky-a",
+  "color.scene-sky-b",
+  "color.scene-sky-c",
+  "color.scene-dots",
+  "color.scene-glow",
+  "color.scene-halo",
+  "color.scene-glass",
+  "color.scene-glass-edge-start",
+  "color.scene-glass-edge",
+  "color.scene-glass-edge-end",
+  // El botón para entrar con Google: sus colores los fijan las reglas de marca de Google, no la de
+  // Coddvisor (CLAUDE.md, la única excepción a los logos de otras empresas). Nunca pintan otra cosa.
+  "color.google",
+  "color.google-foreground",
+  "color.google-border",
+  "color.google-hover",
+  "color.google-pressed",
 ]);
 
 /** La franja de la marca, de izquierda a derecha, y el valor de la paleta que cada tono usa. */

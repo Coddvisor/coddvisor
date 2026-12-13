@@ -24,8 +24,22 @@ export function respuesta(f: Fallo): Response {
 
 const DATOS_INVALIDOS = new Set(["23503", "23514", "22P02", "22023", "22004", "23502", "22003"]);
 
+/**
+ * Un fallo que el servidor decide dentro de una transacción: al lanzarlo, la
+ * transacción se deshace (nada de lo que escribió queda) y la ruta responde
+ * con él.
+ */
+export class FalloEnLaTransaccion extends Error {
+  readonly fallo: Fallo;
+  constructor(fallo: Fallo) {
+    super(fallo.clave);
+    this.fallo = fallo;
+  }
+}
+
 /** El fallo de un error de la base, o null si es del servidor (500). */
 export function falloDeLaBase(e: unknown): Fallo | null {
+  if (e instanceof FalloEnLaTransaccion) return e.fallo;
   const error = e as {
     code?: unknown;
     detail?: unknown;
@@ -56,7 +70,9 @@ export function falloDeLaBase(e: unknown): Fallo | null {
     case "CV051":
       return { status: 409, clave: "talento.errores.operacion_repetida" };
     case "CV052":
-      return { status: 403, clave: "talento.errores.segundo_paso" };
+      // Solo lo levantan las puertas del equipo: lo que el rol no ve responde
+      // que no existe, igual que a quien no es del equipo (R13, decisión 6).
+      return NO_ESTA_EN_EL_PANEL;
     case "CV054":
       return { status: 409, clave: "talento.errores.caso_resuelto" };
     case "CV057":
@@ -149,6 +165,12 @@ export function falloDeLaBase(e: unknown): Fallo | null {
 }
 
 export const NO_ENCONTRADO: Fallo = { status: 404, clave: "talento.errores.no_encontrado" };
+
+/** Lo que el panel del equipo no muestra: no existe, o no es del equipo, o su rol no lo ve (R13, decisión 6). */
+export const NO_ESTA_EN_EL_PANEL: Fallo = {
+  status: 404,
+  clave: "talento.errores.panel_no_encontrado",
+};
 
 /** El mismo fallo con otra clave, cuando la de la base habla de otra cosa (un aviso, publicar). */
 export function conOtraClave(f: Fallo, cambios: Readonly<Record<string, string>>): Fallo {

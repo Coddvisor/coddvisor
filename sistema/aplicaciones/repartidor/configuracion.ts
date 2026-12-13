@@ -39,6 +39,29 @@ export const VARIABLES = {
    * que no existe.
    */
   comunidad: "CODDVISOR_COMUNIDAD_DIRECCION",
+  /**
+   * El interruptor de la web nueva (arquitectura/funciones/2026-12-12-la-web-se-publica-sola):
+   * la dirección de la función «gestion» (https://<proyecto>.supabase.co/functions/v1/gestion)
+   * y su región. Van las dos o ninguna. Sin las dos, el panel responde como hoy:
+   * la página de espera y /api retirada. Las pone el armado desde las variables
+   * de base-real del mismo nombre (herramientas/repartidor/despliegue.ts,
+   * revisarGestion), que se niega con una sola.
+   */
+  gestion: "CODDVISOR_GESTION_DIRECCION",
+  regionDeGestion: "CODDVISOR_GESTION_REGION",
+  /**
+   * El secreto que la función «gestion» exige (GESTION_REPARTIDOR_SECRETO en
+   * Supabase): uno propio, no el de la comunidad, para que quien tenga uno no
+   * abra las dos. Lo pone el flujo «Desplegar la gestión» con «nuevo».
+   */
+  secretoDeGestion: "CODDVISOR_GESTION_SECRETO",
+  /**
+   * Los metadatos de la versión que corre (version metadata binding: su número
+   * en «id»), para decir qué versión respondió (ENCABEZADOS.version). Los pone
+   * Cloudflare con la configuración que arma el despliegue
+   * (developers.cloudflare.com/workers/runtime-apis/bindings/version-metadata/).
+   */
+  version: "CF_VERSION_METADATA",
 } as const;
 
 /**
@@ -76,6 +99,28 @@ export const ENCABEZADOS = {
    * curl que la memoria guarda (herramientas/repartidor/LEEME.md, paso 8).
    */
   guardada: "x-coddvisor-guardada",
+  /**
+   * El encabezado de Cloudflare que pide una versión del Worker que está en
+   * línea, también con el 0 % de las visitas: «coddvisor-app="<versión>"»
+   * (developers.cloudflare.com/workers/versions-and-deployments/version-overrides/,
+   * leída el 12-dic-2026). Lo usa la publicación en dos pasos para probar la
+   * versión nueva antes de que la vea nadie (herramientas/repartidor/despliegue.ts).
+   */
+  pedirVersion: "cloudflare-workers-version-overrides",
+  /**
+   * El número de la versión que respondió (VARIABLES.version). Va solo en lo que
+   * se pidió con ENCABEZADOS.pedirVersion, y solo si ese encabezado pide esta
+   * misma versión: así la publicación sabe si respondió la que quería, y a nadie
+   * le dice un número que no conocía.
+   */
+  version: "x-coddvisor-version",
+  /**
+   * Pregunta qué versión responde, sin elegirla: con él, el Worker dice su número
+   * (ENCABEZADOS.version) aunque el pedido no pida ninguna. Lo usa la publicación
+   * después del 100 %, para saber que ya responde la nueva a quien no pide nada.
+   * Solo revela la versión que recibe cualquiera.
+   */
+  preguntarVersion: "x-coddvisor-que-version",
 } as const;
 
 /**
@@ -180,8 +225,8 @@ export const PAGINAS_RETIRADAS: readonly string[] = ["/entrar", "/inicio"];
 export const ESTADO_HACIA_LA_PORTADA = 303;
 
 /**
- * Lo que responde /api en la dirección del panel desde el 11-dic-2026: la entrada
- * vieja se retiró, y nada de /api llega por ahí a la función ni pasa por el
+ * Lo que responde /api en la dirección del panel desde el 11-dic-2026, con la web
+ * nueva apagada: la entrada vieja se retiró, y nada de /api llega por ahí a la función ni pasa por el
  * freno (arquitectura/propuestas/retirar-la-entrada-vieja.md). Así nadie abre
  * una cuenta vieja, ni entra a una, sin aviso. La comunidad sigue llegando a la
  * función por su dirección.
@@ -200,6 +245,65 @@ export const API_RETIRADA = {
   estado: 410,
   navegacion: "text/html",
 } as const;
+
+/**
+ * Con la web nueva encendida (VARIABLES.gestion), dónde están sus archivos
+ * entre lo publicado: su index.html es el de esta carpeta, y lo recibe toda
+ * página del panel que no es de otro (no es /api, ni un archivo fijo que existe,
+ * ni una de HACIA_LA_ENTRADA). Sus archivos cuelgan de aquí y los sirve
+ * Cloudflare sin correr el Worker, con los encabezados de _headers.
+ */
+export const CARPETA_DE_LA_WEB = "/web/";
+
+/** La entrada de la web nueva: adonde llevan HACIA_LA_ENTRADA y una navegación a /api que no se pudo atender. */
+export const ENTRADA_DE_LA_WEB = "/entrar";
+
+/**
+ * Con la web nueva encendida, las páginas que llevan a la entrada, con lo que
+ * cuelga de ellas: la de espera, que hoy es la portada, y el inicio de la
+ * entrada vieja. Un nombre que solo empieza igual (/prontos) no. El armado hace
+ * que la carpeta de la espera corra el Worker, para que pueda llevar
+ * (herramientas/repartidor/despliegue.ts).
+ */
+export const HACIA_LA_ENTRADA: readonly string[] = ["/pronto", "/inicio"];
+
+/**
+ * Los errores que pone el Worker en /api del panel con la web encendida. Van como
+ * los del servidor (problem+json, TIPO_DEL_PROBLEMA), con la clave de su texto:
+ * la web arma la frase desde su catálogo (paquetes/textos; las suma la tarea T10
+ * de la-web-se-publica-sola, con su frase de usted).
+ */
+export const ERRORES_DE_LA_WEB = {
+  /** La función gestion no respondió, respondió Supabase en su lugar, o el freno mismo falló. */
+  sinServidor: "oficina.errores.sin_servidor",
+  /** El freno por IP cortó. */
+  demasiados: "oficina.errores.demasiados_pedidos",
+} as const;
+
+/**
+ * El parámetro de la consulta con que Supabase deja elegir la región de una
+ * función, además de x-region (supabase.com/docs/guides/functions/regional-invocation,
+ * leída el 12-dic-2026). Lo que va a gestion nunca lo lleva, escrito como sea:
+ * la región la pone el Worker.
+ */
+export const PARAMETRO_DE_LA_REGION = "forceFunctionRegion";
+
+/**
+ * Lo que le dice a una caché de Cloudflare o de otro intermediario cuánto guardar,
+ * por encima de cache-control (developers.cloudflare.com/cache/concepts/cdn-cache-control/).
+ * Lo que responde gestion sale sin ellos: nada de /api se guarda en el camino.
+ */
+export const ENCABEZADOS_DE_LAS_CACHES: readonly string[] = ["cdn-cache-control", "cloudflare-cdn-cache-control", "surrogate-control"];
+
+/** El tipo de un error como los del servidor (RFC 9457): lo que lee la web para buscar su clave. */
+export const TIPO_DEL_PROBLEMA = "application/problem+json";
+
+/**
+ * Cómo sale todo lo que responde /api del panel con la web encendida, venga de
+ * gestion o del Worker: ningún intermediario lo guarda, porque es de un negocio
+ * o de una persona (RNF-SEG-01).
+ */
+export const SIN_GUARDAR_EN_EL_CAMINO = "private, no-store";
 
 /**
  * Cómo empiezan las cookies de Coddvisor: las del panel

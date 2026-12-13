@@ -2,7 +2,7 @@
 
 Autor: DR
 Fecha: 2026-12-12
-Cumple: RF-NEG-01, RF-NEG-02, RNF-SEG-03, RNF-PRI-03, RNF-CFG-01, RNF-USA-01, EX-04, EX-10, EX-12, EX-18
+Cumple: RF-NEG-01, RF-NEG-02, RNF-SEG-03, RNF-PRI-03, RNF-CFG-01, RNF-USA-01, RF-TAL-25, EX-04, EX-10, EX-12, EX-18
 Aprobó: DR, 2026-12-12
 
 ## Para qué
@@ -134,6 +134,9 @@ En Coddvisor Talento no cambia nada: ahí se entra solo con Google (RF-NEG-01).
 - **RNF-USA-01, EX-04, EX-10, EX-12 y EX-18:** trato de usted, errores que dicen
   qué hacer, un botón ámbar por pantalla, nada escrito que se pierda, y el
   contraste y lo que se toca.
+- **RF-TAL-25:** la pestaña de accesos del panel del equipo, que vive en Talento,
+  dice cuántos correos salieron en el día cuando se acercan al tope, para que el
+  equipo sepa por qué una invitación sale mañana.
 
 ## Fuera de alcance
 
@@ -198,3 +201,7 @@ invitación».
   intentar en un momento. DR, 2026-12-12.
 - En una computadora que usan dos dueñas, ¿el código de una vale para la otra? No:
   sale de lo que protege RF-NEG-02. Lo escribió la sesión, 2026-12-12.
+- Al planear se decidió guardar una parte del cupo de correos del día para los
+  códigos, y que la pestaña de accesos del equipo lo diga cuando se acerca al
+  tope. La pestaña vive en Talento, y toda prueba de Talento nombra un RF-TAL: por
+  eso suma RF-TAL-25. DR, 2026-12-12.
