@@ -467,8 +467,8 @@
         "$description": "Geist Mono, para códigos y comprobantes (D10)."
       },
       "google": {
-        "$value": ["Google Sans", "Roboto", "Arial", "sans-serif"],
-        "$description": "Solo el texto del botón para entrar con Google: sus reglas de marca piden Google Sans Medium (developers.google.com/identity/branding-guidelines, leídas el 12-dic-2026). El archivo lo trae cada web con su licencia; sin él, la letra del sistema."
+        "$value": ["Google Sans", "Roboto", "Geist", "system-ui", "sans-serif"],
+        "$description": "Solo el texto del botón para entrar con Google: sus reglas de marca piden Google Sans Medium (developers.google.com/identity/branding-guidelines, leídas el 12-dic-2026). Ninguna web trae todavía su archivo: hasta entonces sale Roboto donde está (Android) y, si no, la letra de la página."
       },
       "grotesk": {
         "$value": [

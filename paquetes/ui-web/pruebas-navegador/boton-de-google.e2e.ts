@@ -80,6 +80,8 @@ test("EX-18: con el teclado, el foco se ve y Enter va a Google", async ({ page }
   expect(anillo).toBe("solid");
   await page.keyboard.press("Enter");
   await expect(boton).toHaveAttribute("aria-busy", "true");
+  // Trabajando no suelta el foco: si no pudo ir, la persona sigue donde estaba (WCAG 2.4.3).
+  await expect(boton).toBeFocused();
 });
 
 test("EX-17: al presionarlo baja apenas; con «reducir movimiento» no se mueve y toma el gris de Google", async ({

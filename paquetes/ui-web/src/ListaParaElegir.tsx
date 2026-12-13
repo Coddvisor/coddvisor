@@ -83,7 +83,9 @@ export function ListaParaElegir({ nombre, opciones, alElegir, abriendo }: PropsD
         <li key={o.id} className={s.fila()}>
           <button
             type="button"
-            disabled={ocupada !== null}
+            // La que abre no suelta el foco (aria-disabled); las demás no se tocan.
+            disabled={ocupada !== null && ocupada !== o.id}
+            aria-disabled={ocupada === o.id || undefined}
             aria-busy={ocupada === o.id || undefined}
             onClick={() => void elegir(o.id)}
             onKeyDown={recorrer}

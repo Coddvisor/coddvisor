@@ -107,3 +107,20 @@ describe("ui-recetas: cada botón con el radio de los botones", () => {
     assert.include(botonDeGoogle().raiz().split(/\s+/), "rounded-button");
   });
 });
+
+describe("ui-recetas: los colores de las excepciones no salen de su lugar", () => {
+  /** Las recetas que leen un color, por su nombre: cada `export const x = tv(` hasta la siguiente. */
+  const recetasQueLeen = (color: RegExp) =>
+    FUENTE.split(/\nexport const /)
+      .slice(1)
+      .filter((bloque) => color.test(bloque))
+      .map((bloque) => bloque.slice(0, bloque.indexOf(" ")));
+
+  it("EX-17: los tonos del gato (illustration.cat.*) solo los lee la receta de la escena", () => {
+    assert.deepEqual(recetasQueLeen(/--illustration-/), ["escenaDeEntrada"]);
+  });
+
+  it("EX-18: los colores de Google (color.google-*) solo los lee la receta de su botón", () => {
+    assert.deepEqual(recetasQueLeen(/-google\b|-google-/), ["botonDeGoogle"]);
+  });
+});

@@ -70,18 +70,20 @@ export type PropsDeBoton = VariantProps<typeof boton>;
 export const botonDeGoogle = tv({
   slots: {
     raiz: [
-      "inline-flex w-full items-center justify-center gap-3 min-h-control px-3 rounded-button",
+      "relative inline-flex w-full items-center justify-center gap-3 min-h-control px-3 rounded-button",
       "border border-google-border bg-google text-google-foreground",
       "font-google text-body leading-body font-medium no-underline cursor-pointer select-none",
       "transition-[translate,scale,background-color] duration-(--duration-press) ease-ui",
-      "enabled:hover:bg-google-hover hover:duration-(--duration-hover-in)",
-      "motion-safe:enabled:active:translate-y-(--motion-press-offset) motion-safe:enabled:active:scale-(--motion-press-scale)",
-      "motion-reduce:enabled:active:bg-google-pressed",
-      "disabled:not-aria-busy:opacity-(--opacity-disabled) disabled:cursor-not-allowed aria-busy:cursor-progress",
+      // Trabajando va con aria-disabled, para no soltar el foco: ni se mueve ni cambia de fondo.
+      "enabled:not-aria-disabled:hover:bg-google-hover hover:duration-(--duration-hover-in)",
+      "motion-safe:enabled:not-aria-disabled:active:translate-y-(--motion-press-offset) motion-safe:enabled:not-aria-disabled:active:scale-(--motion-press-scale)",
+      "motion-reduce:enabled:not-aria-disabled:active:bg-google-pressed",
+      "disabled:opacity-(--opacity-disabled) disabled:cursor-not-allowed aria-disabled:not-aria-busy:opacity-(--opacity-disabled) aria-busy:cursor-progress",
       FOCO,
     ],
     logo: "size-icon-md shrink-0",
-    espera: "size-icon-md shrink-0",
+    // Trabajando, el reloj va al final, aparte: el logo y el texto no se mueven ni cambian.
+    espera: "absolute end-4 size-icon-md shrink-0",
   },
 });
 
@@ -125,7 +127,7 @@ export const marco = tv({
  * vidrio de una columna, igual en el teléfono y en la computadora, y el gato que se asoma sobre ella.
  * Abre de noche y usa la escala de radios redonda. Sobre el cielo solo va la tinta (el lema); lo que
  * se toca va en la tarjeta o en un botón con su propio fondo. Las luces se mueven solo con
- * «movimiento» permitido y se detienen con el botón del pie (WCAG 2.2.2). El dibujo está en
+ * «movimiento» permitido y se detienen con el botón de la cabecera (WCAG 2.2.2). El dibujo está en
  * ui-web/src/escena.css.
  */
 export const marcoDeEntrada = tv({
@@ -140,9 +142,14 @@ export const marcoDeEntrada = tv({
     luzC: "cielo-luz cielo-luz-c motion-safe:animate-cielo-c group-data-[fondo=quieto]/entrada:[animation-play-state:paused]",
     puntos: "cielo-puntos",
     cabecera: [
-      "mx-auto w-full max-w-content-wide flex items-center justify-between gap-4",
+      "mx-auto w-full max-w-content-wide flex flex-wrap items-center justify-between gap-x-4 gap-y-2",
       "px-4 py-3 desktop:px-8 desktop:py-4",
     ],
+    acciones: "flex items-center gap-2",
+    lugarDeLaPausa: "contents motion-reduce:hidden",
+    // En el teléfono, los dos botones de la cabecera van con su ícono: el nombre sigue ahí para el
+    // lector de pantalla, y la marca y los dos caben en una fila.
+    textoDeUnBoton: "max-tablet:sr-only",
     // El logo de cada modo: sigue al data-tema del marco.
     logoDia: "h-icon-md w-auto dark:hidden",
     logoNoche: "h-icon-md w-auto hidden dark:block",
@@ -153,15 +160,18 @@ export const marcoDeEntrada = tv({
     escenario: "escenario-de-entrada w-full max-w-content-entry flex flex-col items-center",
     // Sin z-index: así el gato queda sobre la tarjeta y su halo, detrás.
     lugarDeLaEscena: "escena-asoma relative flex justify-center",
-    tarjeta: "vidrio relative w-full rounded-card px-6 pb-8 desktop:px-8 flex flex-col gap-4",
+    // Un enlace o un botón suelto mide lo suyo y va con el texto; el que pide todo el ancho lo dice.
+    tarjeta: [
+      "vidrio relative w-full rounded-card px-6 pb-8 desktop:px-8 flex flex-col gap-4",
+      "[&>a]:self-start [&>button]:self-start",
+    ],
     pieDeLaTarjeta: "flex flex-wrap justify-center gap-x-6 border-t border-border pt-2",
     enlace: [
-      "inline-flex items-center min-h-control rounded-control",
+      "inline-flex items-center min-h-control px-1 rounded-control",
       "text-small text-link underline underline-offset-4",
       FOCO,
     ],
     lema: "mt-6 desktop:mt-4 max-w-content-entry text-center text-lead text-foreground text-balance",
-    pie: "flex justify-center px-4 pb-6 motion-reduce:hidden",
   },
   variants: {
     conEscena: {
@@ -231,21 +241,23 @@ export const escenaDeEntrada = tv({
  */
 export const listaParaElegir = tv({
   slots: {
-    raiz: "flex flex-col gap-2 m-0 p-0 list-none",
+    raiz: "flex flex-col gap-2 m-0 p-0 list-none w-full self-stretch",
     fila: "flex",
     opcion: [
       "flex w-full items-center gap-3 min-h-control px-4 py-3 rounded-control text-left",
       "border border-border-control bg-transparent text-foreground cursor-pointer select-none",
       "transition-[translate,scale,background-color] duration-(--duration-press) ease-ui",
-      "enabled:hover:bg-muted hover:duration-(--duration-hover-in)",
-      "motion-safe:enabled:active:translate-y-(--motion-press-offset) motion-safe:enabled:active:scale-(--motion-press-scale)",
-      "disabled:not-aria-busy:opacity-(--opacity-disabled) disabled:cursor-not-allowed aria-busy:cursor-progress",
+      // La que abre va con aria-disabled, para no soltar el foco: ni se mueve ni cambia de fondo.
+      "enabled:not-aria-disabled:hover:bg-muted hover:duration-(--duration-hover-in)",
+      "motion-safe:enabled:not-aria-disabled:active:translate-y-(--motion-press-offset) motion-safe:enabled:not-aria-disabled:active:scale-(--motion-press-scale)",
+      "disabled:opacity-(--opacity-disabled) disabled:cursor-not-allowed aria-busy:cursor-progress",
       FOCO,
     ],
     cuerpo: "flex flex-col gap-1 min-w-0 flex-1",
     titulo: "text-body font-medium text-foreground wrap-anywhere",
-    detalle: "text-small leading-small text-muted-foreground wrap-anywhere",
-    nota: "text-small leading-small text-subtle-foreground",
+    // El rol se lee antes que la nota: va en el texto de al lado del título, y la nota, más apagada.
+    detalle: "text-small leading-small text-subtle-foreground wrap-anywhere",
+    nota: "text-small leading-small text-muted-foreground",
     icono: "size-icon-md shrink-0 text-link",
   },
 });

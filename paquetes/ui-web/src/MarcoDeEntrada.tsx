@@ -1,5 +1,6 @@
 // El marco de las pantallas de entrada (EX-17, EX-18): el cielo con la luz de la marca, la tarjeta de
-// vidrio donde va el formulario, noche y día a un toque, y el botón que detiene el fondo (WCAG 2.2.2).
+// vidrio donde va el formulario, y en la cabecera noche y día a un toque y el botón que detiene el
+// fondo (WCAG 2.2.2).
 // La pantalla pone lo suyo dentro de la tarjeta y, si quiere, el gato (escena) encima: sin él, la
 // pantalla se usa entera. Los textos llegan del catálogo: el marco no escribe ninguno.
 //
@@ -101,7 +102,9 @@ export function MarcoDeEntrada({
     setQuieto(!quieto);
   }
 
-  const s = marcoDeEntrada({ conEscena: escena !== undefined && escena !== null });
+  // escena={mostrar && <EscenaDeEntrada />} llega como false: sin gato, la tarjeta no le guarda lugar.
+  const hayEscena = Boolean(escena);
+  const s = marcoDeEntrada({ conEscena: hayEscena });
   return (
     <FondoDeEntrada.Provider value={{ quieto }}>
       <div
@@ -119,17 +122,34 @@ export function MarcoDeEntrada({
         <header className={s.cabecera()}>
           <img src={logo} alt={nombre} className={s.logoDia()} />
           <img src={logoOscuro} alt={nombre} className={s.logoNoche()} />
-          <Boton
-            intent="secundario"
-            icono={modo === oscuro ? <IconoSol /> : <IconoLuna />}
-            onClick={cambiarModo}
-          >
-            {modo === oscuro ? textos.aDia : textos.aNoche}
-          </Boton>
+          <div className={s.acciones()}>
+            <Boton
+              intent="secundario"
+              icono={modo === oscuro ? <IconoSol /> : <IconoLuna />}
+              onClick={cambiarModo}
+            >
+              <span className={s.textoDeUnBoton()}>
+                {modo === oscuro ? textos.aDia : textos.aNoche}
+              </span>
+            </Boton>
+            {/* La pausa del fondo (WCAG 2.2.2), a la vista y entre los primeros Tab. Con «reducir
+                movimiento» nada se mueve, y no se ofrece. */}
+            <span className={s.lugarDeLaPausa()}>
+              <Boton
+                intent="secundario"
+                icono={quieto ? <IconoSeguir /> : <IconoPausa />}
+                onClick={cambiarFondo}
+              >
+                <span className={s.textoDeUnBoton()}>
+                  {quieto ? textos.moverFondo : textos.detenerFondo}
+                </span>
+              </Boton>
+            </span>
+          </div>
         </header>
         <main className={s.principal()}>
           <div className={s.escenario()}>
-            {escena ? <div className={s.lugarDeLaEscena()}>{escena}</div> : null}
+            {hayEscena ? <div className={s.lugarDeLaEscena()}>{escena}</div> : null}
             <div className={s.tarjeta()}>
               {children}
               {enlacesDelPie.length > 0 ? (
@@ -145,15 +165,6 @@ export function MarcoDeEntrada({
           </div>
           {lema ? <p className={s.lema()}>{lema}</p> : null}
         </main>
-        <footer className={s.pie()}>
-          <Boton
-            intent="secundario"
-            icono={quieto ? <IconoSeguir /> : <IconoPausa />}
-            onClick={cambiarFondo}
-          >
-            {quieto ? textos.moverFondo : textos.detenerFondo}
-          </Boton>
-        </footer>
       </div>
     </FondoDeEntrada.Provider>
   );

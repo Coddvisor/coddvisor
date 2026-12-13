@@ -23,12 +23,15 @@ describe("EX-10, EX-18: el botón de Google", () => {
     assert.notMatch(h, /aria-busy="/);
   });
 
-  it("trabajando, se anuncia, no se toca y muestra el reloj de arena en vez del logo", () => {
+  it("trabajando, se anuncia, no se toca y suma el reloj de arena sin quitar ni mover el logo", () => {
+    // CLAUDE.md: el botón lleva el logo oficial sin cambiarle la forma. El reloj va aparte, al final.
     const h = html(<BotonDeGoogle cargando>Continuar con Google</BotonDeGoogle>);
     assert.match(h, /aria-busy="true"/);
-    assert.match(h, /disabled=""/);
+    // No se toca (aria-disabled), pero no suelta el foco: no lleva disabled (WCAG 2.4.3).
+    assert.match(h, /aria-disabled="true"/);
+    assert.notMatch(h, /\sdisabled=""/);
     assert.include(h, 'data-icono="espera"');
-    assert.notMatch(h, /<img/);
+    assert.match(h, /<img[^>]*>Continuar con Google/, "el logo sigue antes del texto");
     assert.include(h, "Continuar con Google");
   });
 
@@ -82,7 +85,7 @@ describe("EX-17, EX-18: el marco de la entrada", () => {
     const raiz = /<div[^>]*>/.exec(h)?.[0] ?? "";
     assert.include(raiz, 'data-tema="oscuro"');
     assert.include(raiz, 'data-radio="redondo"');
-    assert.match(h, /<button[^>]*>.*Modo día<\/button>/s);
+    assert.match(h, /<button[^>]*>.*Modo día(?:<\/span>)?<\/button>/s);
     assert.notInclude(h, "Modo noche");
   });
 
@@ -91,12 +94,14 @@ describe("EX-17, EX-18: el marco de la entrada", () => {
     assert.match(h, /<div aria-hidden="true"[^>]*>(?:<span[^>]*><\/span>){4}<\/div>/);
   });
 
-  it("tiene sus regiones: la cabecera con la marca, el contenido en la tarjeta y el pie con la pausa", () => {
+  it("tiene sus regiones: la cabecera con la marca, el modo y la pausa, y el contenido en la tarjeta", () => {
     const h = marco();
-    assert.match(h, /<header[^>]*>.*<img[^>]*alt="Coddvisor"/s);
+    assert.match(
+      h,
+      /<header[^>]*>.*<img[^>]*alt="Coddvisor".*Modo día.*Detener el fondo.*<\/header>/s,
+    );
     assert.match(h, /<main[^>]*>.*<h1>Entre a su negocio<\/h1>.*Aviso de privacidad.*<\/main>/s);
     assert.match(h, /<main[^>]*>.*Sepa cuánto gana su negocio, cada día\..*<\/main>/s);
-    assert.match(h, /<footer[^>]*>.*Detener el fondo.*<\/footer>/s);
   });
 
   it("los enlaces del pie son enlaces de verdad, subrayados", () => {
@@ -110,6 +115,12 @@ describe("EX-17, EX-18: el marco de la entrada", () => {
   it("sin escena, la tarjeta no le guarda lugar al gato", () => {
     const h = marco();
     assert.notInclude(h, "tarjeta-bajo-la-escena");
+    // escena={mostrar && <EscenaDeEntrada />}: con false tampoco queda un hueco arriba.
+    for (const nada of [false, null, ""]) {
+      const sin = marco({ escena: nada });
+      assert.notInclude(sin, "tarjeta-bajo-la-escena", String(nada));
+      assert.notInclude(sin, "escena-asoma", String(nada));
+    }
     const conEscena = marco({ escena: <span data-prueba-escena="">gato</span> });
     assert.include(conEscena, "tarjeta-bajo-la-escena");
     assert.include(conEscena, "data-prueba-escena");
@@ -117,6 +128,25 @@ describe("EX-17, EX-18: el marco de la entrada", () => {
 });
 
 describe("EX-17: la escena de la bienvenida", () => {
+  it("no copia en el código ningún tiempo de la escena: los lee de los tokens", () => {
+    const escena = JSON.parse(
+      readFileSync(new URL("../../tokens/fuente/escena.json", import.meta.url), "utf8"),
+    ) as { scene: Record<string, Record<string, { $value?: { value: number; unit: string } }>> };
+    const tiempos = ["reply", "cycle"].flatMap((grupo) =>
+      Object.entries(escena.scene[grupo] ?? {})
+        .filter(([nombre]) => !nombre.startsWith("$"))
+        .map(([, t]) => t.$value)
+        .filter((v) => v !== undefined)
+        .map((v) => (v.unit === "s" ? v.value * 1000 : v.value)),
+    );
+    assert.isAtLeast(tiempos.length, 10);
+    for (const archivo of ["EscenaDeEntrada.tsx", "MarcoDeEntrada.tsx"]) {
+      const fuente = readFileSync(new URL(`../src/${archivo}`, import.meta.url), "utf8");
+      const copias = tiempos.filter((ms) => new RegExp(`\\b${ms}\\b`).test(fuente));
+      assert.deepEqual(copias, [], `${archivo} repite un tiempo de scene.*`);
+    }
+  });
+
   it("es adorno: no se anuncia, no se toca y no lleva texto", () => {
     const h = html(<EscenaDeEntrada />);
     assert.match(h, /^<div[^>]*aria-hidden="true"/);

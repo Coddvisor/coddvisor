@@ -83,7 +83,7 @@
           "value": 7,
           "unit": "s"
         },
-        "$description": "Lo más que espera entre parpadeos. A veces parpadea dos veces seguidas."
+        "$description": "Lo más que espera entre parpadeos."
       }
     },
     "ease": {
@@ -125,7 +125,7 @@
   },
   "illustration": {
     "$type": "color",
-    "$description": "Los tonos de los dibujos. No son papeles: ninguna clase los lee y nunca pintan un control. Salen de la paleta de la marca.",
+    "$description": "Los tonos de los dibujos. No son papeles: Tailwind no les da clase propia (bg-, text-), y solo la receta de la escena los lee por su variable; una prueba de ui-recetas lo revisa. Nunca pintan un control. Salen de la paleta de la marca.",
     "cat": {
       "face-top": {
         "$value": {

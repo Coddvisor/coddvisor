@@ -46,7 +46,7 @@ test("EX-18: el modo y la pausa se recuerdan en ese equipo", async ({ page }) =>
   expect((await luces(page)).corren).toBe(0);
 });
 
-test("EX-17: el botón de abajo detiene el fondo y lo vuelve a mover (WCAG 2.2.2)", async ({
+test("EX-17: el botón de la cabecera detiene el fondo y lo vuelve a mover (WCAG 2.2.2)", async ({
   page,
 }) => {
   await abrirLimpio(page);
@@ -97,4 +97,44 @@ test("EX-18: axe no encuentra faltas de noche ni de día, a 375 y 1280 píxeles"
     await page.getByRole("button", { name: "Modo día" }).click();
     await sinFaltasDeAxe(page, `día, a ${ancho.width}`);
   }
+});
+
+test("EX-17: la pausa está a la vista al abrir y entre los primeros Tab, también en pantallas bajas (WCAG 2.2.2)", async ({
+  page,
+}) => {
+  for (const tamano of [
+    { width: 375, height: 667 },
+    { width: 360, height: 640 },
+    { width: 1280, height: 600 },
+  ]) {
+    await page.setViewportSize(tamano);
+    await abrirLimpio(page);
+    const pausa = page.getByRole("button", { name: "Detener el fondo" });
+    const caja = await pausa.boundingBox();
+    expect(
+      (caja?.y ?? 0) + (caja?.height ?? 0),
+      `a ${tamano.width}×${tamano.height}`,
+    ).toBeLessThanOrEqual(tamano.height);
+    await page.keyboard.press("Tab");
+    await page.keyboard.press("Tab");
+    const nombres = await page.evaluate(() => document.activeElement?.textContent ?? "");
+    const primero = await page
+      .getByRole("button", { name: "Modo día" })
+      .evaluate((b) => b === document.activeElement);
+    expect(nombres.includes("Detener el fondo") || primero, `a ${tamano.width}`).toBe(true);
+  }
+});
+
+test("EX-18: a 320 píxeles la cabecera cabe sin salirse", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 640 });
+  await abrirLimpio(page);
+  const ancho = await page.evaluate(() => document.documentElement.scrollWidth);
+  expect(ancho).toBeLessThanOrEqual(320);
+});
+
+test("EX-18: un enlace suelto en la tarjeta mide lo suyo, no todo el ancho", async ({ page }) => {
+  await abrirLimpio(page);
+  const enlace = await page.getByRole("button", { name: "Pida su acceso" }).boundingBox();
+  const google = await page.getByRole("button", { name: "Continuar con Google" }).boundingBox();
+  expect(enlace?.width ?? 0).toBeLessThan((google?.width ?? 0) / 2);
 });

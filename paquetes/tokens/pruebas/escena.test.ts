@@ -111,8 +111,9 @@ describe("EX-18: la noche de la entrada, en los dos modos", () => {
       capas.reduce((abajo, id) => sobre(conAlfa(t, id), abajo), hex(t, "color.background"));
 
     /** Lo que puede quedar detrás de algo que va directo sobre el cielo: cada luz, las dos de arriba
-     * juntas (en el teléfono se tocan) y la de abajo, con la trama de puntos encima. Las luces están
-     * lejos entre sí: las tres juntas solo caen detrás de la tarjeta. */
+     * juntas (en el teléfono se tocan), la de abajo, con la trama de puntos encima, y el halo del gato
+     * con el resplandor, que asoman sobre la tarjeta. Las luces están lejos entre sí: las tres juntas
+     * solo caen detrás de la tarjeta. */
     const cielos = (t: Awaited<ReturnType<typeof tokens>>) =>
       [
         [],
@@ -120,6 +121,13 @@ describe("EX-18: la noche de la entrada, en los dos modos", () => {
         ["color.scene-sky-a", "color.scene-sky-b"],
         ...LUCES.map((l) => [l, "color.scene-dots"]),
         ["color.scene-sky-a", "color.scene-sky-b", "color.scene-dots"],
+        // El halo del gato se sale de la tarjeta por arriba y puede pasar bajo un botón de la cabecera,
+        // sobre una luz. Las dos luces de arriba a pleno se juntan solo en la cabecera, y el halo está a
+        // pleno solo detrás del gato: las tres a pleno no caen en el mismo punto. El resplandor va
+        // entero detrás de la tarjeta.
+        ["color.scene-sky-a", "color.scene-halo"],
+        ["color.scene-sky-b", "color.scene-halo"],
+        ["color.scene-sky-c", "color.scene-halo"],
       ].map((capas) => pintar(t, capas));
 
     /** Lo que puede quedar detrás de la tarjeta de vidrio: cualquiera de los cielos, o todas las

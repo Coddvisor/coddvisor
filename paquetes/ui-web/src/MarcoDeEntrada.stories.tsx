@@ -6,6 +6,7 @@ import logoDia from "../../../marca/logo/coddvisor-palabra.svg";
 import logoNoche from "../../../marca/logo/coddvisor-palabra-fondo-oscuro.svg";
 import { Boton } from "./Boton.tsx";
 import { BotonDeGoogle } from "./BotonDeGoogle.tsx";
+import { CampoDeTexto } from "./Campos.tsx";
 import { EscenaDeEntrada } from "./EscenaDeEntrada.tsx";
 import { ListaParaElegir } from "./ListaParaElegir.tsx";
 import { MarcoDeEntrada } from "./MarcoDeEntrada.tsx";
@@ -88,6 +89,20 @@ export const EligiendoNegocio: Historia = {
           ]}
           alElegir={() => new Promise(() => {})}
         />
+      </>
+    ),
+  },
+};
+
+/** Con un campo de contraseña: el gato cierra los ojos mientras se escribe. */
+export const ConContrasena: Historia = {
+  args: {
+    escena: <EscenaDeEntrada />,
+    children: (
+      <>
+        <Titulo>Entre a su negocio</Titulo>
+        <BotonDeGoogle alTocar={() => new Promise(() => {})}>Continuar con Google</BotonDeGoogle>
+        <CampoDeTexto etiqueta="Contraseña" type="password" autoComplete="current-password" />
       </>
     ),
   },

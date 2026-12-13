@@ -5,9 +5,9 @@
 // logos de otras empresas (CLAUDE.md). El texto llega del catálogo: el botón no escribe ninguno.
 //
 // Trabajando no se toca otra vez: mientras va a Google se anuncia (aria-busy), queda quieto sin
-// apagarse y muestra el reloj de arena (EX-20). Si no pudo ir, deja de trabajar para que la pantalla
-// diga el error. Y si el navegador trae la página de su memoria al volver con «atrás», también: la
-// persona puede intentar otra vez.
+// apagarse y suma el reloj de arena al final (EX-20), sin quitar ni mover el logo. Si no pudo ir,
+// deja de trabajar para que la pantalla diga el error. Y si el navegador trae la página de su memoria
+// al volver con «atrás», también: la persona puede intentar otra vez.
 import { botonDeGoogle } from "@coddvisor/ui-recetas";
 import { type ComponentProps, type ReactNode, useEffect, useRef, useState } from "react";
 import { IconoEspera } from "./Iconos.tsx";
@@ -65,17 +65,16 @@ export function BotonDeGoogle({
     <button
       type="button"
       {...resto}
-      disabled={disabled === true || trabajando}
+      // Trabajando, aria-disabled y no disabled: así no suelta el foco (WCAG 2.4.3).
+      disabled={disabled}
+      aria-disabled={trabajando || undefined}
       aria-busy={trabajando || undefined}
       onClick={() => void tocar()}
       className={s.raiz()}
     >
-      {trabajando ? (
-        <IconoEspera clase={s.espera()} />
-      ) : (
-        <img src={logoDeGoogle} alt="" className={s.logo()} />
-      )}
+      <img src={logoDeGoogle} alt="" className={s.logo()} />
       {children}
+      {trabajando ? <IconoEspera clase={s.espera()} /> : null}
     </button>
   );
 }

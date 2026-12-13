@@ -53,8 +53,8 @@ async function abrirLimpio(page: Page, nombre = "ConElGato") {
 test("EX-17: la pantalla se usa entera sin la escena", async ({ page }) => {
   await abrirLimpio(page, "ConGoogle");
   await expect(page.locator("[data-escena]")).toHaveCount(0);
-  await page.keyboard.press("Tab");
-  await page.keyboard.press("Tab");
+  // Con el teclado se llega a Google: después del modo y de la pausa de la cabecera.
+  for (let i = 0; i < 3; i++) await page.keyboard.press("Tab");
   const google = page.getByRole("button", { name: "Continuar con Google" });
   await expect(google).toBeFocused();
   await page.keyboard.press("Enter");
@@ -90,13 +90,13 @@ test("EX-17: fuera de la vista se detiene: no parpadea ni flota", async ({ page 
   await page.setViewportSize({ width: 375, height: 360 });
   await parpadeosRapidos(page);
   await abrirLimpio(page);
-  await page.locator("footer").scrollIntoViewIfNeeded();
+  await page.evaluate(() => scrollTo(0, document.documentElement.scrollHeight));
   await expect(page.locator("[data-escena]")).toHaveAttribute("data-quieta", "");
   await contar(page);
   await page.waitForTimeout(300);
   expect(await parpadeos(page)).toBe(0);
   expect(await flota(page)).toEqual(["paused"]);
-  await page.locator("header").scrollIntoViewIfNeeded();
+  await page.evaluate(() => scrollTo(0, 0));
   await expect(page.locator("[data-escena]")).not.toHaveAttribute("data-quieta");
   await expect.poll(() => parpadeos(page)).toBeGreaterThan(0);
 });
@@ -183,3 +183,26 @@ test("EX-18: axe no encuentra faltas con el gato, de noche ni de día, a 375 y 1
     await sinFaltasDeAxe(page, `día, a ${ancho.width}`);
   }
 });
+
+for (const movimiento of ["no-preference", "reduce"] as const) {
+  test(`EX-17: ante una contraseña cierra los ojos (${movimiento === "reduce" ? "con «reducir movimiento», de una vez" : "con movimiento"})`, async ({
+    page,
+  }) => {
+    await page.emulateMedia({ reducedMotion: movimiento });
+    await abrirLimpio(page, "ConContrasena");
+    const escena = page.locator("[data-escena]");
+    await expect(escena).not.toHaveAttribute("data-tapa");
+    await page.getByLabel("Contraseña").focus();
+    await expect(escena).toHaveAttribute("data-tapa", "");
+    await expect
+      .poll(() =>
+        page
+          .locator("[data-escena] circle[class*='origin-top']")
+          .first()
+          .evaluate((c) => getComputedStyle(c).scale),
+      )
+      .toBe("1");
+    await page.getByRole("button", { name: "Continuar con Google" }).focus();
+    await expect(escena).not.toHaveAttribute("data-tapa");
+  });
+}

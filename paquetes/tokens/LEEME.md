@@ -42,8 +42,9 @@ lo que sale de `fuente/`.
   bienvenida (`scene.*`, en `escena.json`): lo que responde a la persona
   (`scene.reply.*`) no pasa de 500 ms, lo que se repite en el fondo
   (`scene.cycle.*`) dura segundos y va con su curva, `scene.ease.drift`. Los
-  tonos del gato (`illustration.cat.*`) no tienen clase: ninguna pantalla
-  puede pintar un control con ellos.
+  tonos del gato (`illustration.cat.*`) no tienen clase propia de Tailwind:
+  solo la receta de la escena los lee por su variable, y una prueba de
+  `ui-recetas` cuida que ninguna otra lo haga.
 - **La noche de la entrada se lee entera** (EX-18): sobre el cielo solo va la
   tinta; los enlaces, el texto suave y los controles van sobre la tarjeta de
   vidrio. La prueba mide el contraste con las capas que se pintan de verdad

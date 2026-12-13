@@ -38,6 +38,8 @@ test("EX-18: se usa solo con el teclado: Tab entra, las flechas recorren y Enter
   await page.keyboard.press("Enter");
   expect(await elegidas(page)).toEqual(["b"]);
   await expect(opciones.nth(1)).toHaveAttribute("aria-busy", "true");
+  // La que abre no suelta el foco: si no pudo abrir, la persona sigue en ella (WCAG 2.4.3).
+  await expect(opciones.nth(1)).toBeFocused();
 });
 
 test("EX-18: también elige con la barra espaciadora, y con Tab pasa de una a otra", async ({

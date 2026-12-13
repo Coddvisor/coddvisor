@@ -45,10 +45,10 @@ const ALTURA_DE_LOS_OJOS = 0.62;
 const linea = (o: { x: number; y: number }, curva: number) =>
   `M${o.x - 4.6} ${o.y + (curva > 0 ? 0 : 1.8)}q4.6 ${curva} 9.2 0`;
 
-/** Un tiempo de los tokens («4s», «180ms») en milisegundos. */
-function milisegundos(valor: string, deFabrica: number): number {
+/** Un tiempo de los tokens («4s», «180ms») en milisegundos, o null si no llegó. */
+function milisegundos(valor: string): number | null {
   const n = Number.parseFloat(valor);
-  if (!Number.isFinite(n)) return deFabrica;
+  if (!Number.isFinite(n)) return null;
   return valor.trim().endsWith("ms") ? n : n * 1000;
 }
 
@@ -102,8 +102,10 @@ export function EscenaDeEntrada({ animo = "normal", compacta = false }: PropsDeL
       const el = raiz.current;
       if (!el) return;
       const estilo = getComputedStyle(el);
-      const menor = milisegundos(estilo.getPropertyValue("--scene-cycle-blink-min"), 4000);
-      const mayor = milisegundos(estilo.getPropertyValue("--scene-cycle-blink-max"), 7000);
+      const menor = milisegundos(estilo.getPropertyValue("--scene-cycle-blink-min"));
+      const mayor = milisegundos(estilo.getPropertyValue("--scene-cycle-blink-max"));
+      // Sin los tiempos de los tokens no inventa unos suyos: no parpadea.
+      if (menor === null || mayor === null) return;
       espera = window.setTimeout(
         () => {
           setParpadea(true);
@@ -115,6 +117,23 @@ export function EscenaDeEntrada({ animo = "normal", compacta = false }: PropsDeL
     programar();
     return () => window.clearTimeout(espera);
   }, [quieta, tapa, animo]);
+
+  // Cierra los ojos mientras el foco está en una contraseña. Responde siempre, también con menos
+  // movimiento: ahí cambia de una vez, sin moverse.
+  useEffect(() => {
+    const alFoco = () => {
+      const activo = document.activeElement;
+      setTapa(activo instanceof HTMLInputElement && activo.type === "password");
+    };
+    const alSalirDelFoco = () => window.setTimeout(alFoco, 0);
+    alFoco();
+    document.addEventListener("focusin", alFoco);
+    document.addEventListener("focusout", alSalirDelFoco);
+    return () => {
+      document.removeEventListener("focusin", alFoco);
+      document.removeEventListener("focusout", alSalirDelFoco);
+    };
+  }, []);
 
   // Mira lo que tiene el foco y, en la computadora, el puntero. Con menos movimiento mira de frente.
   useEffect(() => {
@@ -138,11 +157,9 @@ export function EscenaDeEntrada({ animo = "normal", compacta = false }: PropsDeL
     function alFoco() {
       const activo = document.activeElement;
       if (!activo || activo === document.body) {
-        setTapa(false);
         setMira([0, 0]);
         return;
       }
-      setTapa(activo instanceof HTMLInputElement && activo.type === "password");
       const caja = activo.getBoundingClientRect();
       mirarA(caja.left + caja.width / 2, caja.top + caja.height / 2);
     }
