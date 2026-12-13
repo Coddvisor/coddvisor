@@ -7,8 +7,11 @@ import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { leerEntornoDelSistema } from "../src/entorno.ts";
 import { crearAppDelSistema, revisarLaLlaveDelSistema } from "../src/sistema.ts";
 import { negocioEnPeru } from "./apoyo.ts";
+import { codigoDelEnlace, conPlan, darSegundoPaso, invitar } from "./integrantes-apoyo.ts";
 import {
+  abrirEnTalento,
   escenarioDelSistemaEnPGlite,
+  integranteDelSistema,
   NavegadorDelSistema,
   type NegocioDelSistema,
   negocioDelSistema,
@@ -156,5 +159,30 @@ describe("RNF-SEG-01: ninguna ruta de un negocio responde sin el acceso", () => 
     expect(respondieron).toEqual([]);
     for (const { ruta } of leidas)
       if (!ruta.includes("-")) expect((await pedir("GET", ruta)).status, ruta).toBe(404);
+  });
+});
+
+describe("RNF-SEG-01: con la llave del sistema no se entra a un negocio sin el sistema", () => {
+  it("RNF-SEG-01: aceptar desde el sistema una invitación a un negocio solo de Talento es 404, como lo ajeno", async () => {
+    // La dueña de un negocio solo de Talento invita desde Talento.
+    const duena = await negocioDelSistema(e);
+    const soloTalento = await abrirEnTalento(duena, "Solo en Talento");
+    await duena.enTalento.pedir("/api/sesion/negocio", {
+      method: "POST",
+      body: JSON.stringify({ negocioId: soloTalento.negocioId }),
+    });
+    const enTalento = { n: duena.enTalento, negocioId: soloTalento.negocioId };
+    await conPlan(e, enTalento as never);
+    await darSegundoPaso(enTalento.n);
+    // Quien acepta ya entra al sistema: trabaja en otro negocio que lo tiene.
+    const invitada = await integranteDelSistema(e, await negocioDelSistema(e), "vendedor");
+    const r = await invitar(enTalento as never, invitada.p.email, "vendedor", soloTalento.localId);
+    expect(r.status, await r.clone().text()).toBe(201);
+    const { enlace } = (await r.json()) as { enlace: string };
+    const aceptar = await invitada.n.pedir("/api/invitaciones/aceptar", {
+      method: "POST",
+      body: JSON.stringify({ codigo: codigoDelEnlace(enlace) }),
+    });
+    expect(aceptar.status, await aceptar.clone().text()).toBe(404);
   });
 });

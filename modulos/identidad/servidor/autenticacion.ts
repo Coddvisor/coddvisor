@@ -332,8 +332,10 @@ export function crearAutenticacion(o: OpcionesDeAutenticacion) {
     const error = destino.startsWith(a.urlDeError)
       ? new URL(destino).searchParams.get("error")
       : null;
-    const resultado =
-      error === null
+    const redirige = respuesta.status >= 300 && respuesta.status < 400 && destino !== "";
+    const resultado = !redirige
+      ? "google_fallo"
+      : error === null
         ? "entro"
         : error === "sin_acceso" || error === "sin_negocio"
           ? error
