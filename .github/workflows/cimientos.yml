@@ -128,6 +128,9 @@ jobs:
     needs: antes
     if: needs.antes.outputs.documentos != 'si'
     runs-on: ubuntu-latest
+    # El tope corta una prueba colgada, no una revisión lenta, y es por máquina.
+    # Si una parte se le acerca, se parte en más trozos (TROZOS, en
+    # herramientas/reparto.ts) antes que subirlo.
     timeout-minutes: 15
     strategy:
       # Una parte que falla no corta a las demás: se ven todos los errores de una
