@@ -320,13 +320,13 @@ describe("RF-TAL-14: la primera entrevista es por llamada (decisión del 12-dic-
 });
 
 describe("RF-TAL-25: el equipo verifica la dirección del local, por su ruta", () => {
-  it("RF-TAL-25: sin ser del equipo es 403; una persona natural es 422; verificar y repetir dan la misma hora", async () => {
+  it("RF-TAL-25: sin ser del equipo es 404, como la cola (R13); una persona natural es 422; verificar y repetir dan la misma hora", async () => {
     const { g } = await postulacionCon(e);
     const ajeno = await g.n.pedir(
       `/api/equipo/talento/negocios/${g.negocioId}/locales/${g.localId}/direccion`,
       { method: "POST", body: JSON.stringify({ verificada: true }) },
     );
-    expect(ajeno.status).toBe(403);
+    expect(ajeno.status).toBe(404);
 
     const natural = await negocio(e, "personaNatural");
     await postulacionCon(e, "me_interesa", natural);

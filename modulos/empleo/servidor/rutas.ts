@@ -238,8 +238,9 @@ const rutaVerificarDireccion = createRoute({
       "La dirección del local, verificada o revocada (repetir lo mismo no cambia nada)",
     ),
     400: problema("Verificar sin la huella de la dirección que se vio"),
-    403: problema("Sin segundo paso o sin el rol que revisa"),
-    404: problema("El local no es de ese negocio"),
+    404: problema(
+      "No es del equipo, sin segundo paso o no es de su rol, o el local no es de ese negocio",
+    ),
     409: problema("La dirección del local cambió desde que se leyó el caso"),
     422: problema("El negocio es persona natural o su RUC no está consultado"),
   },
