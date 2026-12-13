@@ -11,6 +11,9 @@ const CLAVES: Readonly<Record<string, string>> = {
   // Google no entregó el código ni los datos de la persona: es de Google.
   invalid_code: "identidad.entrar.errores.google_no_responde",
   unable_to_get_user_info: "identidad.entrar.errores.google_no_responde",
+  // El sistema: la cuenta no trabaja en ningún negocio con el sistema, o ya no.
+  sin_acceso: "identidad.entrar.errores.sin_acceso",
+  sin_negocio: "identidad.entrar.errores.sin_negocio",
 };
 
 /**

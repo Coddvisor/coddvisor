@@ -145,6 +145,13 @@ describe("RNF-SEG-01: la puerta del negocio, en la imagen de Supabase (R11 de Ta
   });
 
   it("RNF-SEG-01: la puerta sin filtro de A no entrega lo de B (antes de R11 sí), y la aplicación no recibe 42501 en su lectura de siempre", async () => {
+    // El servidor de hoy lee de la sesión dos columnas que la base de antes de
+    // R11 no tiene (las de 20261222090000_acceso_al_sistema.sql). Se ponen solo
+    // mientras ese servidor prepara los datos, con lo que la migración les da a
+    // las sesiones de antes, y se quitan antes de migrar: la migración las trae.
+    await t.dueno(
+      "alter table control.sesion add column sistema_codigo text not null default 'talento', add column ultimo_uso_en timestamptz",
+    );
     const a = await negocio(t);
     const avisoA = await avisoVisible(t, a);
     const b = await negocio(t);
@@ -189,6 +196,9 @@ describe("RNF-SEG-01: la puerta del negocio, en la imagen de Supabase (R11 de Ta
     };
     // Control de la prueba: antes de R11, la puerta de A entregaba lo de B.
     expect(await veA()).toEqual(expect.arrayContaining([deA, deB]));
+    await t.dueno(
+      "alter table control.sesion drop column sistema_codigo, drop column ultimo_uso_en",
+    );
 
     await migrarComoPostgres(
       t.b.base,

@@ -114,7 +114,57 @@ const EsquemaDelMotor = Esquema.omit({ CABECERA_DE_LA_IP: true })
   .extend({ REPARTIDOR_SECRETO: secreto.regex(/^[!-~]+$/) })
   .transform((e) => ({ ...e, CABECERA_DE_LA_IP: ENCABEZADOS_DEL_REPARTIDOR.ip }));
 
+/** Una lista de orígenes separados por comas. Opcional. */
+const listaDeOrigenes = z.preprocess(
+  (v) =>
+    v === "" || v === undefined
+      ? undefined
+      : String(v)
+          .split(",")
+          .map((o) => o.trim())
+          .filter((o) => o !== ""),
+  z.array(z.string().refine(esOrigen)).optional(),
+);
+
+/**
+ * El servidor del sistema (la gestión del negocio; plan de «Entrar con
+ * Google», «Las llaves del servidor»). En Supabase las llaves son de todo el
+ * proyecto, y Talento vive en el mismo: por eso las del sistema llevan nombre
+ * propio. Comparte con Talento el cliente de Google, la llave del segundo paso
+ * y las dos conexiones a la base: las cuentas y la base son las mismas.
+ */
+const EsquemaDelSistema = Esquema.pick({
+  GOOGLE_CLIENTE_ID: true,
+  GOOGLE_CLIENTE_SECRETO: true,
+  SEGUNDO_PASO_LLAVE: true,
+  BASE_DE_DATOS_URL: true,
+  BASE_DE_DATOS_URL_AUTENTICACION: true,
+  BASE_DE_DATOS_CONEXIONES: true,
+  PUERTO: true,
+}).extend({
+  /** El origen del sistema: https, sin ruta. Solo de aquí se aceptan cambios. */
+  GESTION_ORIGEN: z.string().url().refine(esOrigen),
+  /** Otros orígenes desde donde el sistema acepta cambios, separados por comas. Opcional. */
+  GESTION_ORIGENES_DE_CONFIANZA: listaDeOrigenes,
+  /** Firma la cookie del sistema: con la de Talento, el valor de una cookie abriría la otra. */
+  GESTION_AUTENTICACION_SECRETO: secreto,
+  /** La llave del portero del sistema, anotada en la base como del sistema: así exige el acceso del negocio. */
+  GESTION_PORTERO_LLAVE: secreto,
+  /** De ella salen las llaves de los borradores de cada persona, en cada negocio y cada día. */
+  GESTION_BORRADORES_SECRETO: secreto,
+  /** A dónde lleva «Pedir acceso»: una dirección https o un correo (mailto:). No es secreta. */
+  GESTION_PEDIR_ACCESO: z.string().refine((v) => {
+    try {
+      const u = new URL(v);
+      return u.protocol === "https:" || (u.protocol === "mailto:" && u.pathname.includes("@"));
+    } catch {
+      return false;
+    }
+  }),
+});
+
 export type Entorno = z.infer<typeof Esquema>;
+export type EntornoDelSistema = z.infer<typeof EsquemaDelSistema>;
 export type EntornoDelMotor = z.infer<typeof EsquemaDelMotor>;
 
 function leer<E extends z.ZodType>(
@@ -129,6 +179,12 @@ function leer<E extends z.ZodType>(
 
 export function leerEntorno(env: Readonly<Record<string, string | undefined>>): Entorno {
   return leer(Esquema, env);
+}
+
+export function leerEntornoDelSistema(
+  env: Readonly<Record<string, string | undefined>>,
+): EntornoDelSistema {
+  return leer(EsquemaDelSistema, env);
 }
 
 export function leerEntornoDelMotor(

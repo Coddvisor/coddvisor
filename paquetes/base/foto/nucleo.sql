@@ -389,7 +389,7 @@ AS $function$
   $function$
 ;
 
--- Fija el negocio y la cuenta de la transacción en curso, firmados. Solo la llama el portero, después de revisar su llave y la membresía; la aplicación no la ejecuta.
+-- Fija el negocio y la cuenta de la transacción en curso, firmados. Solo la llama el portero, después de revisar su llave y la membresía; la aplicación no la ejecuta. En una transacción que el portero abrió con la llave de un sistema que pide acceso, un negocio que no lo tiene no se firma (CV148): ninguna puerta lo deja abierto.
 -- dueño: coddvisor_puertas_nucleo; la ejecutan: coddvisor_puertas_empleo, coddvisor_puertas_identidad
 CREATE OR REPLACE FUNCTION nucleo.firmar_contexto(p_tenant uuid, p_cuenta uuid)
  RETURNS void
@@ -399,7 +399,14 @@ CREATE OR REPLACE FUNCTION nucleo.firmar_contexto(p_tenant uuid, p_cuenta uuid)
 AS $function$
 declare
   v_texto text;
+  v_sistema text;
 begin
+  if p_tenant is not null then
+    v_sistema := nucleo.sistema_firmado();
+    if v_sistema is not null and not nucleo.negocio_con_el_sistema(p_tenant, v_sistema) then
+      raise exception 'Con la llave del sistema % no se abre un negocio que no lo tiene', v_sistema using errcode = 'CV148';
+    end if;
+  end if;
   v_texto := coalesce(p_tenant::text, '') || '|' || coalesce(p_cuenta::text, '') || '|'
     || nucleo.marca_de_transaccion();
   perform pg_catalog.set_config('coddvisor.contexto', v_texto || '|' || nucleo.firma_del_contexto(v_texto), true);
@@ -435,6 +442,22 @@ declare
   v_texto text := coalesce(p_cuenta::text, '') || '|equipo_sistema|' || coalesce(p_sistema, '') || '|' || nucleo.marca_de_transaccion();
 begin
   perform pg_catalog.set_config('coddvisor.equipo_sistema', v_texto || '|' || nucleo.firma_del_contexto(v_texto), true);
+end
+$function$
+;
+
+-- Fija el sistema de la llave con que el portero abrió la transacción, firmado con ella. Solo la llama el portero; la aplicación no la ejecuta.
+-- dueño: coddvisor_puertas_nucleo; la ejecutan: solo su dueño
+CREATE OR REPLACE FUNCTION nucleo.firmar_sistema(p_sistema text)
+ RETURNS void
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+declare
+  v_texto text := coalesce(p_sistema, '') || '|sistema|' || nucleo.marca_de_transaccion();
+begin
+  perform pg_catalog.set_config('coddvisor.sistema', v_texto || '|' || nucleo.firma_del_contexto(v_texto), true);
 end
 $function$
 ;
@@ -491,6 +514,29 @@ AS $function$
                    where l.locktype = 'virtualxid' and l.pid = pg_catalog.pg_backend_pid() and l.granted
                    limit 1), '') || ':'
       || pg_catalog.date_part('epoch', pg_catalog.transaction_timestamp())::text
+  $function$
+;
+
+-- Si el negocio tiene en este momento (la hora del reloj, no la de la transacción) ese sistema. Un sistema que no pide acceso (Talento) lo tiene todo negocio; uno que no está en el catálogo o está inactivo, ninguno: falla cerrado.
+-- dueño: coddvisor_puertas_nucleo; la ejecutan: coddvisor_puertas_identidad
+CREATE OR REPLACE FUNCTION nucleo.negocio_con_el_sistema(p_negocio uuid, p_sistema text)
+ RETURNS boolean
+ LANGUAGE sql
+ STABLE SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+    -- Un sistema que no pide acceso lo tiene todo negocio; uno que no está en
+    -- el catálogo, o está inactivo, ninguno.
+    select coalesce((
+      select case
+        when not s.requiere_acceso then true
+        else exists (select 1 from control.sistema_del_negocio n
+                      where n.negocio_id = p_negocio and n.sistema_codigo = s.codigo and n.estado = 'activo'
+                        and n.vigente_desde <= pg_catalog.clock_timestamp()
+                        and (n.vigente_hasta is null or pg_catalog.clock_timestamp() < n.vigente_hasta))
+      end
+      from control.sistema_del_equipo s
+     where s.codigo = p_sistema and s.estado = 'activo'), false)
   $function$
 ;
 
@@ -980,6 +1026,32 @@ begin
   new.creado_en := pg_catalog.now();
   new.creado_por := nucleo.actor_actual();
   return new;
+end
+$function$
+;
+
+-- El sistema de la llave con que el portero abrió esta transacción. Sin portero, o con la firma rota o de otra transacción, NULL.
+-- dueño: coddvisor_puertas_nucleo; la ejecutan: coddvisor_puertas_identidad
+CREATE OR REPLACE FUNCTION nucleo.sistema_firmado()
+ RETURNS text
+ LANGUAGE plpgsql
+ STABLE SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+declare
+  v_valor text := pg_catalog.current_setting('coddvisor.sistema', true);
+  v_partes text[];
+begin
+  if v_valor is null or v_valor = '' then
+    return null;
+  end if;
+  v_partes := pg_catalog.string_to_array(v_valor, '|');
+  if pg_catalog.array_length(v_partes, 1) <> 4 or v_partes[2] <> 'sistema'
+     or v_partes[3] is distinct from nucleo.marca_de_transaccion()
+     or nucleo.firma_del_contexto(pg_catalog.array_to_string(v_partes[1:3], '|')) is distinct from v_partes[4] then
+    return null;
+  end if;
+  return nullif(v_partes[1], '');
 end
 $function$
 ;

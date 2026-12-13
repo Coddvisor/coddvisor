@@ -27,6 +27,9 @@ import { migrarComoPostgres } from "./supabase.ts";
 import { type TalentoEnSupabase, talentoEnSupabase } from "./talento-en-supabase.ts";
 
 const R11 = "20261216090000_puerta_del_negocio.sql";
+// La primera migración de «Entrar con Google»: trae las dos columnas de la
+// sesión que el servidor de hoy lee. Esta prueba migra hasta antes de ella.
+const ACCESO_AL_SISTEMA = "20261222090000_acceso_al_sistema.sql";
 
 let google: GoogleFalso;
 let t: TalentoEnSupabase;
@@ -40,6 +43,13 @@ beforeAll(async () => {
   t = await talentoEnSupabase(
     google,
     todas.filter((m) => m.nombre < R11),
+  );
+  // El servidor de hoy lee de la sesión dos columnas que la base de antes de
+  // R11 no tiene. Se ponen como las deja esa migración a las sesiones de
+  // antes, y la prueba migra solo hasta antes de ella: la persona postula
+  // mientras se migra, y su sesión se lee en ese momento.
+  await t.dueno(
+    "alter table control.sesion add column sistema_codigo text not null default 'talento', add column ultimo_uso_en timestamptz",
   );
 }, 300_000);
 afterAll(async () => {
@@ -103,7 +113,7 @@ describe("RF-TAL-10: la migración de R11 traba todo lo suyo antes de su relleno
     const pausa = await pausarLaMigracion();
     const migracion = migrarComoPostgres(
       t.b.base,
-      todas.filter((m) => m.nombre >= R11),
+      todas.filter((m) => m.nombre >= R11 && m.nombre < ACCESO_AL_SISTEMA),
     ).then(
       () => "aplicada",
       (e: unknown) => `falló: ${String((e as Error).cause ?? e)}`,
