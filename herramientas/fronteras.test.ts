@@ -146,4 +146,39 @@ describe("FR-01: ni la app ni el formateador importan un país", () => {
       "pantalla-entra-a-base-o-servidor: aplicaciones/movil/app/inicio.tsx → aplicaciones/servidor/src/app.ts",
     ]);
   }, 60_000);
+
+  it("FR-01: una pantalla que importa la ruta de la muestra, frena", () => {
+    const { violaciones } = enUnaCopia({
+      "aplicaciones/movil/app/muestra.tsx": "export default 1;\n",
+      "aplicaciones/movil/app/inicio.tsx":
+        'import Muestra from "./muestra.tsx";\nexport default Muestra;\n',
+    });
+    assert.deepStrictEqual(violaciones, [
+      "solo-su-ruta-usa-la-muestra: aplicaciones/movil/app/inicio.tsx → aplicaciones/movil/app/muestra.tsx",
+    ]);
+  }, 60_000);
+
+  it("FR-01: la app que entra a la entrada de la web de textos por su ruta, frena", () => {
+    const { violaciones } = enUnaCopia({
+      "paquetes/textos/publico.ts": "export const texto = 1;\n",
+      "aplicaciones/movil/app/inicio.tsx":
+        'import { texto } from "../../../paquetes/textos/publico.ts";\nexport default texto;\n',
+    });
+    assert.deepStrictEqual(violaciones, [
+      "app-entra-a-los-textos-de-la-web: aplicaciones/movil/app/inicio.tsx → paquetes/textos/publico.ts",
+    ]);
+  }, 60_000);
+
+  it("FR-01: el código que no es de pruebas no importa las pruebas: no son un puente a un país", () => {
+    const { violaciones } = enUnaCopia({
+      ...PERU,
+      "aplicaciones/movil/pruebas/apoyo.ts":
+        'import { peru } from "../../../paquetes/paises/pe/publico.ts";\nexport const x = peru;\n',
+      "aplicaciones/movil/app/inicio.tsx":
+        'import { x } from "../pruebas/apoyo.ts";\nexport default x;\n',
+    });
+    assert.deepStrictEqual(violaciones, [
+      "nadie-importa-pruebas: aplicaciones/movil/app/inicio.tsx → aplicaciones/movil/pruebas/apoyo.ts",
+    ]);
+  }, 60_000);
 });

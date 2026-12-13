@@ -67,7 +67,25 @@ module.exports = {
       comment: "La pantalla de muestra no se usa fuera de su ruta: nunca llega a una dueña.",
       severity: "error",
       from: { pathNot: ["^aplicaciones/movil/app/muestra\\.tsx$", "^aplicaciones/movil/src/muestra/"] },
-      to: { path: "^aplicaciones/movil/src/muestra/" },
+      to: { path: ["^aplicaciones/movil/src/muestra/", "^aplicaciones/movil/app/muestra\\.tsx$"] },
+    },
+    {
+      name: "app-entra-a-los-textos-de-la-web",
+      comment: "La app no usa la entrada de la web de textos, que trae Talento (decisión 12).",
+      severity: "error",
+      from: { path: "^aplicaciones/movil/" },
+      to: { path: "^paquetes/textos/publico\\.ts$" },
+    },
+    {
+      name: "nadie-importa-pruebas",
+      comment:
+        "El código de producto de una aplicación no importa pruebas (FR-03): no sirven de puente a un país.",
+      severity: "error",
+      from: {
+        path: "^aplicaciones/[^/]+/(app|src)/",
+        pathNot: ["(^|/)(pruebas|pruebas-e2e)/", "\\.test\\.[cm]?[jt]sx?$"],
+      },
+      to: { path: ["(^|/)(pruebas|pruebas-e2e)/", "\\.test\\.[cm]?[jt]sx?$"] },
     },
     {
       name: "empleo-importa-un-pais",
