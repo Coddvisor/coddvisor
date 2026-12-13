@@ -7,13 +7,15 @@
 // con sentencias distintas, un caso que se resuelve, o nace, entre las dos hace
 // que una sola página traiga al mismo negocio dos veces, o no lo traiga. Por eso
 // los dos grupos salen de una sola sentencia. La ventana existe con cualquier
-// tamaño; la prueba la ensancha con un negocio de relleno que tiene muchos casos
-// pendientes, deja la escritura hecha y sin confirmar, y la confirma cuando la
-// lectura ya tomó el candado de la cola.
+// tamaño y en cualquier máquina; la prueba no la mide: deja la escritura hecha
+// y sin confirmar, detiene la lectura en la primera fila de la cola que mira
+// (pausa.ts) y la confirma mientras está detenida. Cada caso afirma lo que
+// había al empezar la llamada: si la escritura cayera fuera de ella, lo dice.
 import { createHash } from "node:crypto";
 import postgres from "postgres";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { entornoDePrueba } from "../apoyo.ts";
+import { pausarAlLeerLaCola, prepararPausaEnLaCola } from "./pausa.ts";
 import { type BaseDeSupabase, baseDeSupabase } from "./supabase.ts";
 
 const entorno = entornoDePrueba();
@@ -121,6 +123,7 @@ beforeAll(async () => {
   `);
   const url = `postgres://prueba_servidor:prueba@${b.base}`;
   app = () => postgres(url, { prepare: false, max: 1, onnotice: () => {} });
+  await prepararPausaEnLaCola(b.dueno);
 }, 300_000);
 
 afterAll(async () => {
@@ -144,56 +147,34 @@ async function escrituraAbierta(
 }
 
 /**
- * Corre una lectura de negocios y, mientras lee el grupo 0, confirma una
- * escritura que ya estaba hecha. La lectura ya tomó el candado de la cola
- * (en PostgreSQL 17 la foto de la sentencia se toma después de sus
- * candados) y recorre los casos pendientes del negocio de relleno, cientos
- * de milisegundos: la confirmación cae entre la foto del grupo 0 y la del
- * grupo 1.
+ * Corre una lectura de negocios y confirma, en medio, una escritura que ya
+ * estaba hecha. La lectura se detiene en la primera fila de la cola que mira,
+ * con la foto de su sentencia ya tomada; se confirma y recién entonces sigue.
+ * Así la escritura cae dentro de la llamada siempre. Con una sentencia por
+ * grupo, la segunda tomaría otra foto, ya con la escritura.
  */
 async function leerMientras(quien: Persona, confirmar: () => Promise<void>) {
   const s = app();
-  // La misma conexión del servidor ya corrió la puerta una vez (su plan está guardado).
-  const t0 = Date.now();
-  await leerNegocios(s, quien, null, 100);
-  const sola = Date.now() - t0;
   const [yo] = await s<{ pid: number }[]>`select pg_backend_pid() as pid`;
+  const pausa = await pausarAlLeerLaCola(b.dueno, yo?.pid as number);
   const lectura = leerNegocios(s, quien, null, 100);
-  for (let i = 0; ; i++) {
-    const [f] = await b.dueno<{ n: number }[]>`
-      select count(*)::int as n from pg_locks
-       where pid = ${yo?.pid as number} and granted and locktype = 'relation'
-         and relation = 'control.revision_del_equipo'::regclass`;
-    if ((f?.n ?? 0) >= 1) break;
-    if (i > 5000) throw new Error("La lectura no llegó a la cola");
+  try {
+    await pausa.llego();
+    await confirmar();
+  } finally {
+    await pausa.soltar();
   }
-  const t1 = Date.now();
-  await confirmar();
-  const hastaConfirmar = Date.now() - t1;
   const p = await lectura;
   await s.end();
-  // La ventana es ancha: la lectura sola tarda mucho más que confirmar.
-  expect(sola, `lectura ${sola} ms, confirmar ${hastaConfirmar} ms`).toBeGreaterThan(
-    5 * hastaConfirmar,
-  );
   return p;
 }
 
 describe("RF-TAL-04: la lista de negocios, en una sola llamada, mientras cambia la cola", () => {
-  beforeAll(async () => {
-    // Un negocio de relleno con muchos casos pendientes: solo ensancha la
-    // ventana entre las dos sentencias, que existe con cualquier tamaño.
-    const relleno = await negocio(false);
-    await b.dueno.unsafe(
-      `insert into control.revision_del_equipo (id, negocio_id, aviso_id, motivo_de_entrada)
-       select nucleo.uuid_nuevo(), $1, gen_random_uuid(), 'primer_aviso' from generate_series(1, 300000)`,
-      [relleno.negocio],
-    );
-    await b.dueno.unsafe("analyze control.revision_del_equipo");
-  }, 300_000);
-
   it("RF-TAL-04: un caso que se resuelve durante la llamada no hace salir al negocio dos veces en la misma página", async () => {
     const espera = await negocio(true);
+    // Otro, más nuevo, también en espera: la lista lo mira primero y la pausa
+    // cae sin que haya mirado todavía al que se prueba.
+    await negocio(true);
     const revisa = await delEquipo("revisor");
     const decide = await delEquipo("revisor");
     const [c] = await b.dueno<{ id: string }[]>`
@@ -208,12 +189,16 @@ describe("RF-TAL-04: la lista de negocios, en una sola llamada, mientras cambia 
     const p = await leerMientras(revisa, confirmar);
     expect(p.cursor).toBeNull();
     const deEste = p.filas.filter((n) => n.id === espera.negocio);
-    // Una sola vez; hoy sale dos: una con esperaRevision true y otra con false.
-    expect(deEste.map((n) => n.esperaRevision)).toHaveLength(1);
+    // Una sola vez y como estaba al empezar: en espera. Con una sentencia por
+    // grupo salía dos veces, con true y con false.
+    expect(deEste.map((n) => n.esperaRevision)).toEqual([true]);
   });
 
   it("RF-TAL-04: un caso que nace durante la llamada no deja al negocio fuera de la lista completa", async () => {
     const nuevo = await negocio(false);
+    // Uno más nuevo en espera, como en la prueba de arriba. Sin él, además, la
+    // cola podría no tener ninguna fila donde detenerse.
+    await negocio(true);
     const revisa = await delEquipo("revisor");
 
     // El negocio publica su primer aviso mientras la lista se arma.
@@ -226,7 +211,9 @@ describe("RF-TAL-04: la lista de negocios, en una sola llamada, mientras cambia 
       select count(*)::int as n from control.revision_del_equipo where negocio_id = ${nuevo.negocio} and situacion = 'pendiente'`;
     expect(pendiente?.n).toBe(1);
     expect(p.cursor).toBeNull();
-    // Consultó su RUC antes y después: la lista entera, de una sola página, lo trae.
-    expect(p.filas.some((n) => n.id === nuevo.negocio)).toBe(true);
+    // Consultó su RUC antes y después: la lista entera, de una sola página, lo
+    // trae una vez, como estaba al empezar: sin nada en espera.
+    const deEste = p.filas.filter((n) => n.id === nuevo.negocio);
+    expect(deEste.map((n) => n.esperaRevision)).toEqual([false]);
   });
 });
