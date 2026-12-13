@@ -162,7 +162,6 @@ describe("Estados imposibles: el acceso que empieza después de la transacción 
   });
 });
 
-describe("Estados imposibles: pasar a un rol más corto corta en el acto a quien está trabajando", () => {});
 
 describe("Estados imposibles: una transacción de Talento alarga una sesión del sistema", () => {
   it("RF-NEG-01: con la llave de Talento, anotar un uso no alarga la sesión del sistema de la misma persona", async () => {
