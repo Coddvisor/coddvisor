@@ -335,7 +335,7 @@ CREATE OR REPLACE FUNCTION identidad.abrir_negocio(p_op_id uuid, p_nombre text, 
  RETURNS uuid
  LANGUAGE plpgsql
  SECURITY DEFINER
- SET search_path TO ''
+ SET search_path TO 'pg_catalog', 'pg_temp'
 AS $function$
 declare
   v_cuenta uuid := nucleo.cuenta_actual();
@@ -413,7 +413,7 @@ CREATE OR REPLACE FUNCTION identidad.aceptar_invitacion(p_negocio uuid, p_token_
  RETURNS uuid
  LANGUAGE plpgsql
  SECURITY DEFINER
- SET search_path TO ''
+ SET search_path TO 'pg_catalog', 'pg_temp'
 AS $function$
 declare
   v_cuenta uuid := nucleo.cuenta_actual();
@@ -500,7 +500,7 @@ CREATE OR REPLACE FUNCTION identidad.acortar_por_acceso()
  RETURNS trigger
  LANGUAGE plpgsql
  SECURITY DEFINER
- SET search_path TO ''
+ SET search_path TO 'pg_catalog', 'pg_temp'
 AS $function$
 begin
   perform identidad.acortar_sesiones_del_negocio(new.negocio_id);
@@ -515,7 +515,7 @@ CREATE OR REPLACE FUNCTION identidad.acortar_por_asignacion()
  RETURNS trigger
  LANGUAGE plpgsql
  SECURITY DEFINER
- SET search_path TO ''
+ SET search_path TO 'pg_catalog', 'pg_temp'
 AS $function$
 declare
   v_cuenta uuid;
@@ -538,7 +538,7 @@ CREATE OR REPLACE FUNCTION identidad.acortar_por_membresia()
  RETURNS trigger
  LANGUAGE plpgsql
  SECURITY DEFINER
- SET search_path TO ''
+ SET search_path TO 'pg_catalog', 'pg_temp'
 AS $function$
 begin
   perform identidad.trabar_gente_del_negocio(new.tenant_id, true);
@@ -554,7 +554,7 @@ CREATE OR REPLACE FUNCTION identidad.acortar_por_tiempos()
  RETURNS trigger
  LANGUAGE plpgsql
  SECURITY DEFINER
- SET search_path TO ''
+ SET search_path TO 'pg_catalog', 'pg_temp'
 AS $function$
 begin
   perform identidad.acortar_sesiones_del_negocio(new.tenant_id);
@@ -569,7 +569,7 @@ CREATE OR REPLACE FUNCTION identidad.acortar_sesiones_de(p_cuenta uuid)
  RETURNS void
  LANGUAGE plpgsql
  SECURITY DEFINER
- SET search_path TO ''
+ SET search_path TO 'pg_catalog', 'pg_temp'
 AS $function$
 declare
   v_sistema text;
@@ -605,7 +605,7 @@ CREATE OR REPLACE FUNCTION identidad.acortar_sesiones_del_negocio(p_negocio uuid
  RETURNS void
  LANGUAGE plpgsql
  SECURITY DEFINER
- SET search_path TO ''
+ SET search_path TO 'pg_catalog', 'pg_temp'
 AS $function$
 declare
   v_cuenta uuid;
@@ -637,7 +637,7 @@ CREATE OR REPLACE FUNCTION identidad.agregar_local(p_op_id uuid, p_nombre text, 
  RETURNS uuid
  LANGUAGE plpgsql
  SECURITY DEFINER
- SET search_path TO ''
+ SET search_path TO 'pg_catalog', 'pg_temp'
 AS $function$
 declare
   v_tenant uuid := nucleo.tenant_actual();
@@ -674,7 +674,7 @@ CREATE OR REPLACE FUNCTION identidad.ajuste_del_segundo_paso(p_cuenta uuid, OUT 
  RETURNS record
  LANGUAGE plpgsql
  STABLE SECURITY DEFINER
- SET search_path TO ''
+ SET search_path TO 'pg_catalog', 'pg_temp'
 AS $function$
 begin
   select min(e.horas_del_segundo_paso), min(e.intentos_del_segundo_paso), min(e.minutos_de_bloqueo)
@@ -694,7 +694,7 @@ $function$
 CREATE OR REPLACE FUNCTION identidad.anotacion_solo_vacia_la_persona()
  RETURNS trigger
  LANGUAGE plpgsql
- SET search_path TO ''
+ SET search_path TO 'pg_catalog', 'pg_temp'
 AS $function$
 begin
   if tg_op = 'INSERT' then
@@ -721,7 +721,7 @@ CREATE OR REPLACE FUNCTION identidad.anotar_mi_segundo_paso(p_secreto_cifrado te
  RETURNS void
  LANGUAGE plpgsql
  SECURITY DEFINER
- SET search_path TO ''
+ SET search_path TO 'pg_catalog', 'pg_temp'
 AS $function$
 declare
   v_cuenta uuid := nucleo.cuenta_actual();
@@ -748,7 +748,7 @@ $function$
 CREATE OR REPLACE FUNCTION identidad.anotar_operacion(p_op_id uuid, p_tipo text, p_huella text, p_resultado jsonb)
  RETURNS void
  LANGUAGE sql
- SET search_path TO ''
+ SET search_path TO 'pg_catalog', 'pg_temp'
 AS $function$
     insert into identidad.operacion (tenant_id, id, op_id, tipo, huella, resultado)
     values (nucleo.tenant_actual(), nucleo.uuid_nuevo(), p_op_id, p_tipo, p_huella, p_resultado)
@@ -761,7 +761,7 @@ CREATE OR REPLACE FUNCTION identidad.anotar_segundo_paso(p_secreto_cifrado text)
  RETURNS void
  LANGUAGE plpgsql
  SECURITY DEFINER
- SET search_path TO ''
+ SET search_path TO 'pg_catalog', 'pg_temp'
 AS $function$
 declare
   v_cuenta uuid := nucleo.cuenta_actual();
@@ -780,7 +780,7 @@ CREATE OR REPLACE FUNCTION identidad.anotar_uso_de_sesion(p_sesion uuid, p_hace_
  RETURNS record
  LANGUAGE plpgsql
  SECURITY DEFINER
- SET search_path TO ''
+ SET search_path TO 'pg_catalog', 'pg_temp'
 AS $function$
 declare
   v_cuenta uuid := nucleo.cuenta_actual();
@@ -842,7 +842,7 @@ CREATE OR REPLACE FUNCTION identidad.calcular_vencimiento(p_creada timestamp wit
  RETURNS timestamp with time zone
  LANGUAGE sql
  STABLE
- SET search_path TO ''
+ SET search_path TO 'pg_catalog', 'pg_temp'
 AS $function$
     select least(
       p_ultimo_uso + pg_catalog.make_interval(mins => p_minutos_sin_uso),
@@ -859,7 +859,7 @@ CREATE OR REPLACE FUNCTION identidad.cambiar_rol(p_op_id uuid, p_sesion uuid, p_
  RETURNS integer
  LANGUAGE plpgsql
  SECURITY DEFINER
- SET search_path TO ''
+ SET search_path TO 'pg_catalog', 'pg_temp'
 AS $function$
 declare
   v_tenant uuid := nucleo.tenant_actual();
@@ -912,7 +912,7 @@ CREATE OR REPLACE FUNCTION identidad.cambiar_situacion(p_op_id uuid, p_sesion uu
  RETURNS integer
  LANGUAGE plpgsql
  SECURITY DEFINER
- SET search_path TO ''
+ SET search_path TO 'pg_catalog', 'pg_temp'
 AS $function$
 declare
   v_tenant uuid := nucleo.tenant_actual();
@@ -993,7 +993,7 @@ CREATE OR REPLACE FUNCTION identidad.cambiar_tiempo_de_sesion(p_op_id uuid, p_ro
  RETURNS integer
  LANGUAGE plpgsql
  SECURITY DEFINER
- SET search_path TO ''
+ SET search_path TO 'pg_catalog', 'pg_temp'
 AS $function$
 declare
   v_tenant uuid;
@@ -1048,7 +1048,7 @@ CREATE OR REPLACE FUNCTION identidad.cancelar_invitacion(p_op_id uuid, p_invitac
  RETURNS void
  LANGUAGE plpgsql
  SECURITY DEFINER
- SET search_path TO ''
+ SET search_path TO 'pg_catalog', 'pg_temp'
 AS $function$
 declare
   v_tenant uuid := nucleo.tenant_actual();
@@ -1093,7 +1093,7 @@ CREATE OR REPLACE FUNCTION identidad.codigo_equivocado()
  RETURNS boolean
  LANGUAGE plpgsql
  SECURITY DEFINER
- SET search_path TO ''
+ SET search_path TO 'pg_catalog', 'pg_temp'
 AS $function$
 declare
   v_cuenta uuid := nucleo.cuenta_actual();
@@ -1112,7 +1112,7 @@ CREATE OR REPLACE FUNCTION identidad.contar_entrada(p_sistema text, p_resultado 
  RETURNS void
  LANGUAGE sql
  SECURITY DEFINER
- SET search_path TO ''
+ SET search_path TO 'pg_catalog', 'pg_temp'
 AS $function$
     insert into control.entrada_por_dia (sistema_codigo, fecha_utc, resultado, veces)
       values (p_sistema, (pg_catalog.now() at time zone 'UTC')::date, p_resultado, 1)
@@ -1126,7 +1126,7 @@ CREATE OR REPLACE FUNCTION identidad.copiar_membresia()
  RETURNS trigger
  LANGUAGE plpgsql
  SECURITY DEFINER
- SET search_path TO ''
+ SET search_path TO 'pg_catalog', 'pg_temp'
 AS $function$
 declare
   v_cuenta uuid;
@@ -1163,7 +1163,7 @@ CREATE OR REPLACE FUNCTION identidad.dar_mi_segundo_paso(p_sesion uuid, p_paso b
  RETURNS void
  LANGUAGE plpgsql
  SECURITY DEFINER
- SET search_path TO ''
+ SET search_path TO 'pg_catalog', 'pg_temp'
 AS $function$
 declare
   v_cuenta uuid := nucleo.cuenta_actual();
@@ -1198,7 +1198,7 @@ CREATE OR REPLACE FUNCTION identidad.dar_segundo_paso(p_sesion uuid, p_paso bigi
  RETURNS void
  LANGUAGE plpgsql
  SECURITY DEFINER
- SET search_path TO ''
+ SET search_path TO 'pg_catalog', 'pg_temp'
 AS $function$
 declare
   v_cuenta uuid := nucleo.cuenta_actual();
@@ -1217,7 +1217,7 @@ CREATE OR REPLACE FUNCTION identidad.decidir_pedido(p_op_id uuid, p_pedido uuid,
  RETURNS text
  LANGUAGE plpgsql
  SECURITY DEFINER
- SET search_path TO ''
+ SET search_path TO 'pg_catalog', 'pg_temp'
 AS $function$
 declare
   v_actor uuid := nucleo.equipo_actual();
@@ -1313,7 +1313,7 @@ CREATE OR REPLACE FUNCTION identidad.encender_modulo(p_op_id uuid, p_modulo text
  RETURNS integer
  LANGUAGE plpgsql
  SECURITY DEFINER
- SET search_path TO ''
+ SET search_path TO 'pg_catalog', 'pg_temp'
 AS $function$
 declare
   v_huella text;
@@ -1345,7 +1345,7 @@ CREATE OR REPLACE FUNCTION identidad.entrada_al_sistema(p_cuenta uuid, p_sistema
  RETURNS text
  LANGUAGE sql
  STABLE SECURITY DEFINER
- SET search_path TO ''
+ SET search_path TO 'pg_catalog', 'pg_temp'
 AS $function$
     select case
       when identidad.trabaja_con_el_sistema(p_cuenta, p_sistema) then 'entra'
@@ -1369,7 +1369,7 @@ CREATE OR REPLACE FUNCTION identidad.equipo_puede(p_parte text)
  RETURNS boolean
  LANGUAGE sql
  SECURITY DEFINER
- SET search_path TO ''
+ SET search_path TO 'pg_catalog', 'pg_temp'
 AS $function$
     select coalesce((
       select true
@@ -1400,7 +1400,7 @@ CREATE OR REPLACE FUNCTION identidad.es_del_equipo(p_cuenta uuid)
  RETURNS boolean
  LANGUAGE sql
  STABLE SECURITY DEFINER
- SET search_path TO ''
+ SET search_path TO 'pg_catalog', 'pg_temp'
 AS $function$
     select exists (select 1 from control.equipo_coddvisor e
                    where e.cuenta_id = p_cuenta and e.estado = 'activo'
@@ -1415,7 +1415,7 @@ CREATE OR REPLACE FUNCTION identidad.es_del_equipo_en(p_cuenta uuid, p_sistema t
  RETURNS boolean
  LANGUAGE sql
  STABLE SECURITY DEFINER
- SET search_path TO ''
+ SET search_path TO 'pg_catalog', 'pg_temp'
 AS $function$
     select exists (select 1
                    from control.equipo_coddvisor e
@@ -1433,7 +1433,7 @@ CREATE OR REPLACE FUNCTION identidad.es_integrante(p_cuenta uuid)
  RETURNS boolean
  LANGUAGE sql
  STABLE SECURITY DEFINER
- SET search_path TO ''
+ SET search_path TO 'pg_catalog', 'pg_temp'
 AS $function$
     select exists (select 1 from control.membresia_de_cuenta m
                    where m.cuenta_id = p_cuenta and m.situacion_de_la_membresia = 'activa')
@@ -1446,7 +1446,7 @@ CREATE OR REPLACE FUNCTION identidad.es_principal(p_membresia uuid)
  RETURNS boolean
  LANGUAGE sql
  STABLE
- SET search_path TO ''
+ SET search_path TO 'pg_catalog', 'pg_temp'
 AS $function$
     select exists (select 1 from identidad.membresia m
                    where m.tenant_id = nucleo.tenant_actual() and m.id = p_membresia
@@ -1460,7 +1460,7 @@ CREATE OR REPLACE FUNCTION identidad.exigir_permiso(p_permiso text, p_local uuid
  RETURNS uuid
  LANGUAGE plpgsql
  STABLE SECURITY DEFINER
- SET search_path TO ''
+ SET search_path TO 'pg_catalog', 'pg_temp'
 AS $function$
 declare
   v_membresia uuid := identidad.membresia_vigente();
@@ -1490,7 +1490,7 @@ CREATE OR REPLACE FUNCTION identidad.huella(p_pedido jsonb)
  RETURNS text
  LANGUAGE sql
  STABLE
- SET search_path TO ''
+ SET search_path TO 'pg_catalog', 'pg_temp'
 AS $function$ select nucleo.firma_del_contexto('identidad.huella|' || p_pedido::text) $function$
 ;
 
@@ -1500,7 +1500,7 @@ CREATE OR REPLACE FUNCTION identidad.integrantes(p_despues_de timestamp with tim
  RETURNS TABLE(id uuid, cuenta_id uuid, nombre text, correo text, situacion text, principal boolean, es_usted boolean, version integer, roles jsonb, creado_en timestamp with time zone)
  LANGUAGE plpgsql
  STABLE SECURITY DEFINER
- SET search_path TO ''
+ SET search_path TO 'pg_catalog', 'pg_temp'
 AS $function$
 #variable_conflict use_column
 declare
@@ -1542,7 +1542,7 @@ CREATE OR REPLACE FUNCTION identidad.invitaciones_pendientes()
  RETURNS TABLE(id uuid, correo text, rol_codigo text, rol_clave text, establecimiento_id uuid, vence_en timestamp with time zone)
  LANGUAGE plpgsql
  STABLE SECURITY DEFINER
- SET search_path TO ''
+ SET search_path TO 'pg_catalog', 'pg_temp'
 AS $function$
 #variable_conflict use_column
 begin
@@ -1570,7 +1570,7 @@ CREATE OR REPLACE FUNCTION identidad.invitar(p_op_id uuid, p_sesion uuid, p_corr
  RETURNS TABLE(id uuid, vence_en timestamp with time zone, token text)
  LANGUAGE plpgsql
  SECURITY DEFINER
- SET search_path TO ''
+ SET search_path TO 'pg_catalog', 'pg_temp'
 AS $function$
 #variable_conflict use_column
 declare
@@ -1632,7 +1632,7 @@ CREATE OR REPLACE FUNCTION identidad.locales_con_permiso(p_permiso text)
  RETURNS SETOF uuid
  LANGUAGE sql
  STABLE
- SET search_path TO ''
+ SET search_path TO 'pg_catalog', 'pg_temp'
 AS $function$
     select l.id from nucleo.establecimiento l
     where l.tenant_id = nucleo.tenant_actual() and l.estado = 'activo'
@@ -1646,7 +1646,7 @@ CREATE OR REPLACE FUNCTION identidad.membresia_vigente()
  RETURNS uuid
  LANGUAGE sql
  STABLE SECURITY DEFINER
- SET search_path TO ''
+ SET search_path TO 'pg_catalog', 'pg_temp'
 AS $function$
     select m.id from identidad.membresia m
     join nucleo.tenant t on t.id = m.tenant_id and t.estado = 'activo'
@@ -1661,7 +1661,7 @@ CREATE OR REPLACE FUNCTION identidad.mi_codigo_equivocado()
  RETURNS boolean
  LANGUAGE plpgsql
  SECURITY DEFINER
- SET search_path TO ''
+ SET search_path TO 'pg_catalog', 'pg_temp'
 AS $function$
 declare
   v_cuenta uuid := nucleo.cuenta_actual();
@@ -1690,7 +1690,7 @@ CREATE OR REPLACE FUNCTION identidad.mi_segundo_paso(OUT situacion text, OUT sec
  RETURNS record
  LANGUAGE plpgsql
  STABLE SECURITY DEFINER
- SET search_path TO ''
+ SET search_path TO 'pg_catalog', 'pg_temp'
 AS $function$
 declare
   v_cuenta uuid := nucleo.cuenta_actual();
@@ -1715,7 +1715,7 @@ CREATE OR REPLACE FUNCTION identidad.mis_permisos()
  RETURNS TABLE(permiso text, locales uuid[])
  LANGUAGE plpgsql
  STABLE
- SET search_path TO ''
+ SET search_path TO 'pg_catalog', 'pg_temp'
 AS $function$
 #variable_conflict use_column
 begin
@@ -1742,7 +1742,7 @@ CREATE OR REPLACE FUNCTION identidad.negocios_de_la_cuenta()
  RETURNS TABLE(negocio_id uuid, nombre text, roles text[], usado_en timestamp with time zone)
  LANGUAGE plpgsql
  SECURITY DEFINER
- SET search_path TO ''
+ SET search_path TO 'pg_catalog', 'pg_temp'
 AS $function$
 declare
   v_cuenta uuid := nucleo.cuenta_actual();
@@ -1791,7 +1791,7 @@ CREATE OR REPLACE FUNCTION identidad.nombres_del_equipo(p_cuentas uuid[])
  RETURNS TABLE(cuenta_id uuid, nombre text)
  LANGUAGE sql
  STABLE SECURITY DEFINER
- SET search_path TO ''
+ SET search_path TO 'pg_catalog', 'pg_temp'
 AS $function$
     select c.id, c.nombre
     from control.cuenta c
@@ -1807,7 +1807,7 @@ AS $function$
 CREATE OR REPLACE FUNCTION identidad.olvidar_correo_de_invitacion(p_invitacion uuid, p_marcador text)
  RETURNS void
  LANGUAGE plpgsql
- SET search_path TO ''
+ SET search_path TO 'pg_catalog', 'pg_temp'
 AS $function$
 begin
   if p_marcador is null or p_marcador not in ('aceptada', 'cancelada', 'vencida') then
@@ -1834,7 +1834,7 @@ CREATE OR REPLACE FUNCTION identidad.olvidar_cuenta(p_cuenta uuid)
  RETURNS boolean
  LANGUAGE plpgsql
  SECURITY DEFINER
- SET search_path TO ''
+ SET search_path TO 'pg_catalog', 'pg_temp'
 AS $function$
 declare
   v_correo text;
@@ -1898,7 +1898,7 @@ $function$
 CREATE OR REPLACE FUNCTION identidad.operacion_hecha(p_op_id uuid, p_tipo text, p_huella text, p_huella_vaciada text DEFAULT NULL::text)
  RETURNS jsonb
  LANGUAGE plpgsql
- SET search_path TO ''
+ SET search_path TO 'pg_catalog', 'pg_temp'
 AS $function$
 declare
   v_tipo text;
@@ -1928,7 +1928,7 @@ $function$
 CREATE OR REPLACE FUNCTION identidad.operacion_solo_vacia_la_cuenta()
  RETURNS trigger
  LANGUAGE plpgsql
- SET search_path TO ''
+ SET search_path TO 'pg_catalog', 'pg_temp'
 AS $function$
 begin
   if tg_op = 'INSERT' then
@@ -1953,7 +1953,7 @@ CREATE OR REPLACE FUNCTION identidad.pedir_acceso(p_op_id uuid, p_cuenta uuid, p
  RETURNS uuid
  LANGUAGE plpgsql
  SECURITY DEFINER
- SET search_path TO ''
+ SET search_path TO 'pg_catalog', 'pg_temp'
 AS $function$
 declare
   v_actor uuid := nucleo.equipo_actual();
@@ -2063,7 +2063,7 @@ CREATE OR REPLACE FUNCTION identidad.plazo_de_sesion(p_sesion uuid, OUT vence_en
  RETURNS record
  LANGUAGE plpgsql
  SECURITY DEFINER
- SET search_path TO ''
+ SET search_path TO 'pg_catalog', 'pg_temp'
 AS $function$
 declare
   v_cuenta uuid := nucleo.cuenta_actual();
@@ -2092,7 +2092,7 @@ CREATE OR REPLACE FUNCTION identidad.puede_dar(p_actor uuid, p_rol text, p_local
  RETURNS boolean
  LANGUAGE sql
  STABLE
- SET search_path TO ''
+ SET search_path TO 'pg_catalog', 'pg_temp'
 AS $function$
     select exists (select 1 from identidad.membresia m
                    where m.tenant_id = nucleo.tenant_actual() and m.id = p_actor
@@ -2119,7 +2119,7 @@ CREATE OR REPLACE FUNCTION identidad.quedan_duenos(p_tenant uuid)
  RETURNS boolean
  LANGUAGE sql
  STABLE
- SET search_path TO ''
+ SET search_path TO 'pg_catalog', 'pg_temp'
 AS $function$
     select exists (select 1 from identidad.membresia m
                    join identidad.asignacion a on a.tenant_id = m.tenant_id and a.membresia_id = m.id
@@ -2134,7 +2134,7 @@ CREATE OR REPLACE FUNCTION identidad.regla_de(p_clave text)
  RETURNS integer
  LANGUAGE plpgsql
  STABLE
- SET search_path TO ''
+ SET search_path TO 'pg_catalog', 'pg_temp'
 AS $function$
 declare
   v_valor integer;
@@ -2154,7 +2154,7 @@ CREATE OR REPLACE FUNCTION identidad.responder_pedido(p_op_id uuid, p_pedido uui
  RETURNS text
  LANGUAGE plpgsql
  SECURITY DEFINER
- SET search_path TO ''
+ SET search_path TO 'pg_catalog', 'pg_temp'
 AS $function$
 declare
   v_cuenta uuid := nucleo.cuenta_actual();
@@ -2283,7 +2283,7 @@ CREATE OR REPLACE FUNCTION identidad.revisar_alta_de_cuenta()
  RETURNS trigger
  LANGUAGE plpgsql
  SECURITY DEFINER
- SET search_path TO ''
+ SET search_path TO 'pg_catalog', 'pg_temp'
 AS $function$
 begin
   if not exists (select 1 from control.alta_permitida a
@@ -2303,7 +2303,7 @@ CREATE OR REPLACE FUNCTION identidad.revisar_contexto()
  RETURNS void
  LANGUAGE plpgsql
  STABLE
- SET search_path TO ''
+ SET search_path TO 'pg_catalog', 'pg_temp'
 AS $function$
 begin
   if nucleo.tenant_actual() is null or nucleo.cuenta_actual() is null then
@@ -2321,7 +2321,7 @@ $function$
 CREATE OR REPLACE FUNCTION identidad.revisar_principal()
  RETURNS trigger
  LANGUAGE plpgsql
- SET search_path TO ''
+ SET search_path TO 'pg_catalog', 'pg_temp'
 AS $function$
 declare
   v_tenant uuid;
@@ -2347,7 +2347,7 @@ CREATE OR REPLACE FUNCTION identidad.revisar_quienes()
  RETURNS boolean
  LANGUAGE plpgsql
  STABLE SECURITY DEFINER
- SET search_path TO ''
+ SET search_path TO 'pg_catalog', 'pg_temp'
 AS $function$
 begin
   if nucleo.equipo_actual() is null
@@ -2366,7 +2366,7 @@ CREATE OR REPLACE FUNCTION identidad.revisar_rol_que_doy(p_actor uuid, p_rol tex
  RETURNS void
  LANGUAGE plpgsql
  STABLE
- SET search_path TO ''
+ SET search_path TO 'pg_catalog', 'pg_temp'
 AS $function$
 declare
   v_rol identidad.rol;
@@ -2402,7 +2402,7 @@ CREATE OR REPLACE FUNCTION identidad.revisar_sesion_del_sistema()
  RETURNS trigger
  LANGUAGE plpgsql
  SECURITY DEFINER
- SET search_path TO ''
+ SET search_path TO 'pg_catalog', 'pg_temp'
 AS $function$
 declare
   -- Un sistema que no pide acceso (Talento) abre sesión a toda cuenta, también
@@ -2452,7 +2452,7 @@ $function$
 CREATE OR REPLACE FUNCTION identidad.revisar_sin_uso_del_negocio()
  RETURNS trigger
  LANGUAGE plpgsql
- SET search_path TO ''
+ SET search_path TO 'pg_catalog', 'pg_temp'
 AS $function$
 begin
   if not exists (select 1 from identidad.sesion_de_rol r
@@ -2471,7 +2471,7 @@ CREATE OR REPLACE FUNCTION identidad.revisar_sobre(p_actor uuid, p_membresia ide
  RETURNS void
  LANGUAGE plpgsql
  STABLE
- SET search_path TO ''
+ SET search_path TO 'pg_catalog', 'pg_temp'
 AS $function$
 declare
   v_asignacion record;
@@ -2508,7 +2508,7 @@ $function$
 CREATE OR REPLACE FUNCTION identidad.revisar_tope(p_suman integer)
  RETURNS void
  LANGUAGE plpgsql
- SET search_path TO ''
+ SET search_path TO 'pg_catalog', 'pg_temp'
 AS $function$
 declare
   v_tenant uuid := nucleo.tenant_actual();
@@ -2534,7 +2534,7 @@ CREATE OR REPLACE FUNCTION identidad.roles_que_doy()
  RETURNS TABLE(codigo text, clave text, alcance text)
  LANGUAGE plpgsql
  STABLE SECURITY DEFINER
- SET search_path TO ''
+ SET search_path TO 'pg_catalog', 'pg_temp'
 AS $function$
 #variable_conflict use_column
 declare
@@ -2563,7 +2563,7 @@ CREATE OR REPLACE FUNCTION identidad.segundo_paso_de_la_cuenta(OUT situacion tex
  RETURNS record
  LANGUAGE plpgsql
  STABLE SECURITY DEFINER
- SET search_path TO ''
+ SET search_path TO 'pg_catalog', 'pg_temp'
 AS $function$
 declare
   v_cuenta uuid := nucleo.cuenta_actual();
@@ -2582,7 +2582,7 @@ CREATE OR REPLACE FUNCTION identidad.segundo_paso_vigente(p_sesion uuid)
  RETURNS boolean
  LANGUAGE sql
  STABLE SECURITY DEFINER
- SET search_path TO ''
+ SET search_path TO 'pg_catalog', 'pg_temp'
 AS $function$
     select p_sesion is not null and exists (
       select 1 from control.segundo_paso_dado d
@@ -2598,7 +2598,7 @@ AS $function$
 CREATE OR REPLACE FUNCTION identidad.sellar_entrada()
  RETURNS trigger
  LANGUAGE plpgsql
- SET search_path TO ''
+ SET search_path TO 'pg_catalog', 'pg_temp'
 AS $function$
 begin
   if tg_op = 'INSERT' then
@@ -2622,7 +2622,7 @@ CREATE OR REPLACE FUNCTION identidad.sembrar_tiempos_de_sesion()
  RETURNS boolean
  LANGUAGE plpgsql
  SECURITY DEFINER
- SET search_path TO ''
+ SET search_path TO 'pg_catalog', 'pg_temp'
 AS $function$
 declare
   v_tenant uuid := nucleo.tenant_actual();
@@ -2653,7 +2653,7 @@ CREATE OR REPLACE FUNCTION identidad.tiempos_de_sesion(p_cuenta uuid, p_sistema 
  RETURNS record
  LANGUAGE plpgsql
  SECURITY DEFINER
- SET search_path TO ''
+ SET search_path TO 'pg_catalog', 'pg_temp'
 AS $function$
 declare
   v_corto_sin_uso integer;
@@ -2712,7 +2712,7 @@ CREATE OR REPLACE FUNCTION identidad.tiene_permiso(p_permiso text, p_establecimi
  RETURNS boolean
  LANGUAGE sql
  STABLE SECURITY DEFINER
- SET search_path TO ''
+ SET search_path TO 'pg_catalog', 'pg_temp'
 AS $function$
     select exists (
       select 1 from identidad.membresia m
@@ -2732,7 +2732,7 @@ CREATE OR REPLACE FUNCTION identidad.tiene_permiso_en_todo(p_permiso text)
  RETURNS boolean
  LANGUAGE sql
  STABLE
- SET search_path TO ''
+ SET search_path TO 'pg_catalog', 'pg_temp'
 AS $function$
     select exists (
       select 1 from identidad.membresia m
@@ -2751,7 +2751,7 @@ CREATE OR REPLACE FUNCTION identidad.token_de_invitacion(p_tenant uuid, p_op_id 
  RETURNS text
  LANGUAGE sql
  STABLE
- SET search_path TO ''
+ SET search_path TO 'pg_catalog', 'pg_temp'
 AS $function$ select nucleo.firma_del_contexto('identidad.invitacion|' || p_tenant::text || '|' || p_op_id::text) $function$
 ;
 
@@ -2761,7 +2761,7 @@ CREATE OR REPLACE FUNCTION identidad.trabaja_con_el_sistema(p_cuenta uuid, p_sis
  RETURNS boolean
  LANGUAGE sql
  STABLE SECURITY DEFINER
- SET search_path TO ''
+ SET search_path TO 'pg_catalog', 'pg_temp'
 AS $function$
     -- Lee el índice de membresías del plano de control: así no abre cada
     -- negocio de la persona. Por eso no mira si el negocio está activo (la
@@ -2781,7 +2781,7 @@ AS $function$
 CREATE OR REPLACE FUNCTION identidad.trabar_gente_del_negocio(p_negocio uuid, p_compartido boolean)
  RETURNS void
  LANGUAGE sql
- SET search_path TO ''
+ SET search_path TO 'pg_catalog', 'pg_temp'
 AS $function$
     select case when p_compartido
       then pg_catalog.pg_advisory_xact_lock_shared(pg_catalog.hashtextextended('identidad.tiempos|' || p_negocio::text, 0))
@@ -2795,7 +2795,7 @@ AS $function$
 CREATE OR REPLACE FUNCTION identidad.trabar_integrantes(p_tenant uuid)
  RETURNS void
  LANGUAGE sql
- SET search_path TO ''
+ SET search_path TO 'pg_catalog', 'pg_temp'
 AS $function$ select pg_catalog.pg_advisory_xact_lock(pg_catalog.hashtextextended('identidad.integrantes|' || p_tenant::text, 0)) $function$
 ;
 
@@ -2804,7 +2804,7 @@ AS $function$ select pg_catalog.pg_advisory_xact_lock(pg_catalog.hashtextextende
 CREATE OR REPLACE FUNCTION identidad.trabar_negocios_de(p_cuenta uuid)
  RETURNS void
  LANGUAGE plpgsql
- SET search_path TO ''
+ SET search_path TO 'pg_catalog', 'pg_temp'
 AS $function$
 declare
   v_negocio uuid;
@@ -2823,7 +2823,7 @@ $function$
 CREATE OR REPLACE FUNCTION identidad.trabar_sesiones_de(p_cuenta uuid)
  RETURNS void
  LANGUAGE sql
- SET search_path TO ''
+ SET search_path TO 'pg_catalog', 'pg_temp'
 AS $function$
     select pg_catalog.pg_advisory_xact_lock(pg_catalog.hashtextextended('identidad.sesion|' || p_cuenta::text, 0))
   $function$
@@ -2834,7 +2834,7 @@ AS $function$
 CREATE OR REPLACE FUNCTION identidad.trabar_tiempos_de_sesion()
  RETURNS uuid
  LANGUAGE plpgsql
- SET search_path TO ''
+ SET search_path TO 'pg_catalog', 'pg_temp'
 AS $function$
 declare
   v_tenant uuid := nucleo.tenant_actual();
@@ -2858,7 +2858,7 @@ CREATE OR REPLACE FUNCTION identidad.ultima_entrada_antes_de(p_fecha timestamp w
  RETURNS SETOF uuid
  LANGUAGE sql
  STABLE SECURITY DEFINER
- SET search_path TO ''
+ SET search_path TO 'pg_catalog', 'pg_temp'
 AS $function$
     select c.id from control.cuenta c
       where c.id = any(p_cuentas) and c.estado <> 'eliminado' and c.creado_en < p_fecha
@@ -2874,7 +2874,7 @@ CREATE OR REPLACE FUNCTION identidad.vaciar_invitaciones_vencidas(p_lote integer
  RETURNS integer
  LANGUAGE plpgsql
  SECURITY DEFINER
- SET search_path TO ''
+ SET search_path TO 'pg_catalog', 'pg_temp'
 AS $function$
 declare
   v_alta record;
@@ -2937,7 +2937,7 @@ $function$
 CREATE OR REPLACE FUNCTION identidad.vencer_invitaciones()
  RETURNS void
  LANGUAGE plpgsql
- SET search_path TO ''
+ SET search_path TO 'pg_catalog', 'pg_temp'
 AS $function$
 declare
   v_id uuid;
@@ -2960,7 +2960,7 @@ CREATE OR REPLACE FUNCTION identidad.vencimiento_de_sesion(p_cuenta uuid, p_sist
  RETURNS timestamp with time zone
  LANGUAGE plpgsql
  SECURITY DEFINER
- SET search_path TO ''
+ SET search_path TO 'pg_catalog', 'pg_temp'
 AS $function$
 declare
   v_t record;
@@ -2977,7 +2977,7 @@ CREATE OR REPLACE FUNCTION identidad.ver_invitacion(p_negocio uuid, p_token_resu
  RETURNS TABLE(negocio text, rol_codigo text, rol_clave text, local text, vence_en timestamp with time zone, situacion text)
  LANGUAGE plpgsql
  SECURITY DEFINER
- SET search_path TO ''
+ SET search_path TO 'pg_catalog', 'pg_temp'
 AS $function$
 #variable_conflict use_column
 declare
@@ -3024,7 +3024,7 @@ CREATE OR REPLACE FUNCTION identidad.vigentes_del_equipo()
  RETURNS TABLE(cuenta_id uuid, nombre text, rol_del_equipo text, vigente_desde timestamp with time zone, ultima_vez timestamp with time zone)
  LANGUAGE sql
  STABLE SECURITY DEFINER
- SET search_path TO ''
+ SET search_path TO 'pg_catalog', 'pg_temp'
 AS $function$
     select e.cuenta_id, c.nombre, e.rol_del_equipo, e.vigente_desde,
            (select max(d.creado_en) from control.segundo_paso_dado d where d.cuenta_id = e.cuenta_id)

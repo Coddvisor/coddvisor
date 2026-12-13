@@ -150,7 +150,7 @@ describe("RF-TAL-16: con algo escrito en la puerta, olvidar no empieza y nada ca
     await puertaDePrueba(
       "empleo.prueba_abrir_y_no_cerrar()",
       `create function empleo.prueba_abrir_y_no_cerrar() returns void language plpgsql
-       security definer set search_path = '' as $$
+       security definer set search_path = pg_catalog, pg_temp as $$
        begin
          perform nucleo.abrir_puerta('empleo.prueba_abrir_y_no_cerrar');
        end $$`,
@@ -193,7 +193,7 @@ describe("RF-TAL-16: olvidar_persona_de ve todo lo de la persona, venga de donde
     await puertaDePrueba(
       "empleo.prueba_olvidar_a(uuid)",
       `create function empleo.prueba_olvidar_a(p_cuenta uuid) returns boolean language plpgsql
-       security definer set search_path = '' as $$
+       security definer set search_path = pg_catalog, pg_temp as $$
        begin
          return empleo.olvidar_persona_de(p_cuenta, false);
        end $$`,

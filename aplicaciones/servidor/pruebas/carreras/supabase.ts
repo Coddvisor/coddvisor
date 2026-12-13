@@ -38,7 +38,7 @@ export async function conectar(url: string): Promise<postgres.Sql> {
 
 export interface BaseDeSupabase {
   contenedor: StartedTestContainer;
-  /** El dueño de la base (supabase_admin), para preparar y mirar. */
+  /** El superusuario de la imagen (supabase_admin), para preparar y mirar. El dueño de la base es postgres, que migra. */
   dueno: postgres.Sql;
   /** host:puerto/postgres, sin usuario. */
   base: string;

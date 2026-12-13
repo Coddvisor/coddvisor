@@ -10,7 +10,7 @@ CREATE OR REPLACE FUNCTION portero.abrir_equipo(p_llave text, p_cuenta uuid, p_s
  RETURNS boolean
  LANGUAGE plpgsql
  SECURITY DEFINER
- SET search_path TO ''
+ SET search_path TO 'pg_catalog', 'pg_temp'
 AS $function$
 begin
   return portero.abrir_equipo_de(p_llave, p_cuenta, p_sesion, 'talento');
@@ -18,16 +18,16 @@ end
 $function$
 ;
 
--- Abre a la persona del equipo de Coddvisor en un sistema, sin abrir ningún negocio, si hoy tiene su acceso en ese sistema y dio su segundo paso en esta sesión y sigue vigente. Firma el sistema con la persona. Si no, no abre nada y devuelve falso. El sistema lo pone la aplicación, nunca la solicitud.
+-- Abre a la persona del equipo de Coddvisor en un sistema, sin abrir ningún negocio, si hoy tiene su acceso en ese sistema y dio su segundo paso en esta sesión y sigue vigente. Firma el sistema con la persona, y antes el sistema de la llave: con la de un sistema que pide acceso, ninguna puerta abre después un negocio que no lo tiene (CV148). Si no, no abre nada y devuelve falso. El sistema lo pone la aplicación, nunca la solicitud.
 -- dueño: coddvisor_puertas_nucleo; la ejecutan: coddvisor_app
 CREATE OR REPLACE FUNCTION portero.abrir_equipo_de(p_llave text, p_cuenta uuid, p_sesion uuid, p_sistema text)
  RETURNS boolean
  LANGUAGE plpgsql
  SECURITY DEFINER
- SET search_path TO ''
+ SET search_path TO 'pg_catalog', 'pg_temp'
 AS $function$
 begin
-  perform portero.revisar_llave(p_llave);
+  perform nucleo.firmar_sistema(portero.sistema_de_la_llave(p_llave));
   perform nucleo.firmar_contexto(null, null);
   perform nucleo.firmar_equipo(null);
   perform nucleo.firmar_equipo_de(null, null);
@@ -54,7 +54,7 @@ CREATE OR REPLACE FUNCTION portero.abrir_negocio(p_llave text, p_cuenta uuid, p_
  RETURNS boolean
  LANGUAGE plpgsql
  SECURITY DEFINER
- SET search_path TO ''
+ SET search_path TO 'pg_catalog', 'pg_temp'
 AS $function$
 declare
   v_sistema text := portero.sistema_de_la_llave(p_llave);
@@ -87,7 +87,7 @@ CREATE OR REPLACE FUNCTION portero.abrir_persona(p_llave text, p_cuenta uuid)
  RETURNS boolean
  LANGUAGE plpgsql
  SECURITY DEFINER
- SET search_path TO ''
+ SET search_path TO 'pg_catalog', 'pg_temp'
 AS $function$
 begin
   perform nucleo.firmar_sistema(portero.sistema_de_la_llave(p_llave));
@@ -107,7 +107,7 @@ $function$
 CREATE OR REPLACE FUNCTION portero.poner_llave(p_resumen text)
  RETURNS void
  LANGUAGE sql
- SET search_path TO ''
+ SET search_path TO 'pg_catalog', 'pg_temp'
 AS $function$
     select portero.poner_llave_de(p_resumen, 'talento')
   $function$
@@ -118,7 +118,7 @@ AS $function$
 CREATE OR REPLACE FUNCTION portero.poner_llave_de(p_resumen text, p_sistema text)
  RETURNS void
  LANGUAGE sql
- SET search_path TO ''
+ SET search_path TO 'pg_catalog', 'pg_temp'
 AS $function$
     insert into control.llave_del_portero (id, resumen, sistema_codigo)
       values (nucleo.uuid_nuevo(), pg_catalog.lower(p_resumen), p_sistema)
@@ -131,7 +131,7 @@ CREATE OR REPLACE FUNCTION portero.revisar_llave(p_llave text)
  RETURNS void
  LANGUAGE plpgsql
  STABLE SECURITY DEFINER
- SET search_path TO ''
+ SET search_path TO 'pg_catalog', 'pg_temp'
 AS $function$
 begin
   if p_llave is null or not exists (
@@ -152,7 +152,7 @@ CREATE OR REPLACE FUNCTION portero.sistema_de_la_llave(p_llave text)
  RETURNS text
  LANGUAGE plpgsql
  STABLE SECURITY DEFINER
- SET search_path TO ''
+ SET search_path TO 'pg_catalog', 'pg_temp'
 AS $function$
 declare
   v_sistema text;

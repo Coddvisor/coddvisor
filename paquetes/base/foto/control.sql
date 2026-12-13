@@ -1024,7 +1024,7 @@ CREATE TRIGGER sin_vaciar BEFORE TRUNCATE ON control.visita_por_hora FOR EACH ST
 CREATE OR REPLACE FUNCTION control.equipo_con_rol_activo()
  RETURNS trigger
  LANGUAGE plpgsql
- SET search_path TO ''
+ SET search_path TO 'pg_catalog', 'pg_temp'
 AS $function$
 declare
   v_estado text;
@@ -1060,7 +1060,7 @@ $function$
 CREATE OR REPLACE FUNCTION control.equipo_de_pedido_coherente()
  RETURNS trigger
  LANGUAGE plpgsql
- SET search_path TO ''
+ SET search_path TO 'pg_catalog', 'pg_temp'
 AS $function$
 declare
   v_pedido record;
@@ -1090,7 +1090,7 @@ $function$
 CREATE OR REPLACE FUNCTION control.parte_accesos_sin_cadenas()
  RETURNS trigger
  LANGUAGE plpgsql
- SET search_path TO ''
+ SET search_path TO 'pg_catalog', 'pg_temp'
 AS $function$
 begin
   if new.parte = 'accesos' and new.estado = 'activo' and exists (
@@ -1107,7 +1107,7 @@ $function$
 CREATE OR REPLACE FUNCTION control.parte_dentro_del_rol()
  RETURNS trigger
  LANGUAGE plpgsql
- SET search_path TO ''
+ SET search_path TO 'pg_catalog', 'pg_temp'
 AS $function$
 declare
   v_desde timestamptz;
@@ -1130,7 +1130,7 @@ $function$
 CREATE OR REPLACE FUNCTION control.parte_sin_cruces()
  RETURNS trigger
  LANGUAGE plpgsql
- SET search_path TO ''
+ SET search_path TO 'pg_catalog', 'pg_temp'
 AS $function$
 begin
   perform pg_catalog.pg_advisory_xact_lock(pg_catalog.hashtext('control.parte_del_rol_del_equipo|' || new.rol_codigo || '|' || new.parte));
@@ -1152,7 +1152,7 @@ $function$
 CREATE OR REPLACE FUNCTION control.pedido_de_acceso_ciclo()
  RETURNS trigger
  LANGUAGE plpgsql
- SET search_path TO ''
+ SET search_path TO 'pg_catalog', 'pg_temp'
 AS $function$
 declare
   v_rol record;
@@ -1223,7 +1223,7 @@ $function$
 CREATE OR REPLACE FUNCTION control.proteger_el_piso()
  RETURNS trigger
  LANGUAGE plpgsql
- SET search_path TO ''
+ SET search_path TO 'pg_catalog', 'pg_temp'
 AS $function$
 begin
   if tg_op = 'UPDATE' and new.origen is distinct from old.origen then
@@ -1243,7 +1243,7 @@ $function$
 CREATE OR REPLACE FUNCTION control.rol_con_partes()
  RETURNS trigger
  LANGUAGE plpgsql
- SET search_path TO ''
+ SET search_path TO 'pg_catalog', 'pg_temp'
 AS $function$
 begin
   if not exists (select 1 from control.parte_del_rol_del_equipo p where p.rol_codigo = new.codigo) then
@@ -1259,7 +1259,7 @@ $function$
 CREATE OR REPLACE FUNCTION control.rol_del_equipo_espera_decisiones()
  RETURNS trigger
  LANGUAGE plpgsql
- SET search_path TO ''
+ SET search_path TO 'pg_catalog', 'pg_temp'
 AS $function$
 begin
   perform pg_catalog.pg_advisory_xact_lock(pg_catalog.hashtextextended('identidad.equipo.rol|' || old.codigo, 0));
@@ -1281,7 +1281,7 @@ $function$
 CREATE OR REPLACE FUNCTION control.rol_del_equipo_sin_cadenas()
  RETURNS trigger
  LANGUAGE plpgsql
- SET search_path TO ''
+ SET search_path TO 'pg_catalog', 'pg_temp'
 AS $function$
 begin
   if new.ofrecible_por_pedido and exists (
@@ -1303,7 +1303,7 @@ $function$
 CREATE OR REPLACE FUNCTION control.un_rol_vigente_del_equipo()
  RETURNS trigger
  LANGUAGE plpgsql
- SET search_path TO ''
+ SET search_path TO 'pg_catalog', 'pg_temp'
 AS $function$
 begin
   -- Un candado por persona, no por persona y sistema: dos transacciones que tocan los dos sistemas de la misma persona en orden contrario se interbloquearían.

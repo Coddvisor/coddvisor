@@ -187,7 +187,7 @@ CREATE OR REPLACE FUNCTION nucleo.abrir_puerta(p_puerta text)
  RETURNS void
  LANGUAGE plpgsql
  SECURITY DEFINER
- SET search_path TO ''
+ SET search_path TO 'pg_catalog', 'pg_temp'
 AS $function$
 declare
   v_negocio uuid := nucleo.tenant_actual();
@@ -213,7 +213,7 @@ CREATE OR REPLACE FUNCTION nucleo.abrir_puerta_sin_negocio(p_puerta text)
  RETURNS void
  LANGUAGE plpgsql
  SECURITY DEFINER
- SET search_path TO ''
+ SET search_path TO 'pg_catalog', 'pg_temp'
 AS $function$
 declare
   v_texto text;
@@ -233,7 +233,7 @@ CREATE OR REPLACE FUNCTION nucleo.actor_actual()
  RETURNS uuid
  LANGUAGE sql
  STABLE PARALLEL RESTRICTED
- SET search_path TO ''
+ SET search_path TO 'pg_catalog', 'pg_temp'
 AS $function$ select (nucleo.contexto_firmado()).cuenta $function$
 ;
 
@@ -242,17 +242,17 @@ AS $function$ select (nucleo.contexto_firmado()).cuenta $function$
 CREATE OR REPLACE FUNCTION nucleo.cerrar_puerta()
  RETURNS void
  LANGUAGE sql
- SET search_path TO ''
+ SET search_path TO 'pg_catalog', 'pg_temp'
 AS $function$ select pg_catalog.set_config('coddvisor.puerta', '', true); $function$
 ;
 
--- El negocio y la cuenta de la transacción, si su firma cuadra con esta conexión y esta transacción. Si no, los dos vacíos: falla cerrado.
+-- El negocio y la cuenta de la transacción, si su firma cuadra con esta conexión, esta transacción y el sistema firmado. Si no, los dos vacíos: falla cerrado.
 -- dueño: coddvisor_puertas_nucleo; la ejecutan: coddvisor_app, coddvisor_libros, coddvisor_puertas_configuracion, coddvisor_puertas_empleo, coddvisor_puertas_identidad, coddvisor_puertas_tesoreria
 CREATE OR REPLACE FUNCTION nucleo.contexto_firmado(OUT tenant uuid, OUT cuenta uuid)
  RETURNS record
  LANGUAGE plpgsql
  STABLE SECURITY DEFINER
- SET search_path TO ''
+ SET search_path TO 'pg_catalog', 'pg_temp'
 AS $function$
 declare
   v_contexto text := pg_catalog.current_setting('coddvisor.contexto', true);
@@ -271,7 +271,8 @@ begin
     return;
   end if;
   v_texto := pg_catalog.array_to_string(v_partes[1:3], '|');
-  if nucleo.firma_del_contexto(v_texto) is distinct from v_partes[4] then
+  if nucleo.firma_del_contexto(v_texto || '|' || coalesce(pg_catalog.current_setting('coddvisor.sistema', true), ''))
+     is distinct from v_partes[4] then
     return;
   end if;
   tenant := nullif(v_partes[1], '')::uuid;
@@ -286,7 +287,7 @@ CREATE OR REPLACE FUNCTION nucleo.contiene_importe(p_tipo oid)
  RETURNS boolean
  LANGUAGE sql
  STABLE
- SET search_path TO ''
+ SET search_path TO 'pg_catalog', 'pg_temp'
 AS $function$
     with recursive tipos(oid) as (
       select p_tipo
@@ -311,7 +312,7 @@ CREATE OR REPLACE FUNCTION nucleo.cuenta_actual()
  RETURNS uuid
  LANGUAGE sql
  STABLE PARALLEL RESTRICTED
- SET search_path TO ''
+ SET search_path TO 'pg_catalog', 'pg_temp'
 AS $function$ select (nucleo.contexto_firmado()).cuenta $function$
 ;
 
@@ -321,7 +322,7 @@ CREATE OR REPLACE FUNCTION nucleo.equipo_actual()
  RETURNS uuid
  LANGUAGE plpgsql
  STABLE SECURITY DEFINER
- SET search_path TO ''
+ SET search_path TO 'pg_catalog', 'pg_temp'
 AS $function$
 declare
   v_valor text := pg_catalog.current_setting('coddvisor.equipo', true);
@@ -351,7 +352,7 @@ CREATE OR REPLACE FUNCTION nucleo.equipo_sistema_actual()
  RETURNS text
  LANGUAGE plpgsql
  STABLE SECURITY DEFINER
- SET search_path TO ''
+ SET search_path TO 'pg_catalog', 'pg_temp'
 AS $function$
 declare
   v_valor text := pg_catalog.current_setting('coddvisor.equipo_sistema', true);
@@ -381,7 +382,7 @@ CREATE OR REPLACE FUNCTION nucleo.firma_del_contexto(p_texto text)
  RETURNS text
  LANGUAGE sql
  STABLE SECURITY DEFINER
- SET search_path TO ''
+ SET search_path TO 'pg_catalog', 'pg_temp'
 AS $function$
     select pg_catalog.encode(pg_catalog.sha256(pg_catalog.convert_to(s.valor || '|' || p_texto, 'UTF8')), 'hex')
     from control.secreto_del_portero s
@@ -389,13 +390,13 @@ AS $function$
   $function$
 ;
 
--- Fija el negocio y la cuenta de la transacción en curso, firmados. Solo la llama el portero, después de revisar su llave y la membresía; la aplicación no la ejecuta. En una transacción que el portero abrió con la llave de un sistema que pide acceso, un negocio que no lo tiene no se firma (CV148): ninguna puerta lo deja abierto.
+-- Fija el negocio y la cuenta de la transacción en curso, firmados junto con el sistema firmado. Solo la llama el portero, después de revisar su llave y la membresía; la aplicación no la ejecuta. En una transacción que el portero abrió con la llave de un sistema que pide acceso, un negocio que no lo tiene no se firma (CV148): ninguna puerta lo deja abierto. Vaciar o cambiar después el sistema firmado deja sin valor el contexto.
 -- dueño: coddvisor_puertas_nucleo; la ejecutan: coddvisor_puertas_empleo, coddvisor_puertas_identidad
 CREATE OR REPLACE FUNCTION nucleo.firmar_contexto(p_tenant uuid, p_cuenta uuid)
  RETURNS void
  LANGUAGE plpgsql
  SECURITY DEFINER
- SET search_path TO ''
+ SET search_path TO 'pg_catalog', 'pg_temp'
 AS $function$
 declare
   v_texto text;
@@ -409,7 +410,8 @@ begin
   end if;
   v_texto := coalesce(p_tenant::text, '') || '|' || coalesce(p_cuenta::text, '') || '|'
     || nucleo.marca_de_transaccion();
-  perform pg_catalog.set_config('coddvisor.contexto', v_texto || '|' || nucleo.firma_del_contexto(v_texto), true);
+  perform pg_catalog.set_config('coddvisor.contexto', v_texto || '|' || nucleo.firma_del_contexto(
+    v_texto || '|' || coalesce(pg_catalog.current_setting('coddvisor.sistema', true), '')), true);
 end
 $function$
 ;
@@ -420,7 +422,7 @@ CREATE OR REPLACE FUNCTION nucleo.firmar_equipo(p_cuenta uuid)
  RETURNS void
  LANGUAGE plpgsql
  SECURITY DEFINER
- SET search_path TO ''
+ SET search_path TO 'pg_catalog', 'pg_temp'
 AS $function$
 declare
   v_texto text := coalesce(p_cuenta::text, '') || '|equipo|' || nucleo.marca_de_transaccion();
@@ -436,7 +438,7 @@ CREATE OR REPLACE FUNCTION nucleo.firmar_equipo_de(p_cuenta uuid, p_sistema text
  RETURNS void
  LANGUAGE plpgsql
  SECURITY DEFINER
- SET search_path TO ''
+ SET search_path TO 'pg_catalog', 'pg_temp'
 AS $function$
 declare
   v_texto text := coalesce(p_cuenta::text, '') || '|equipo_sistema|' || coalesce(p_sistema, '') || '|' || nucleo.marca_de_transaccion();
@@ -452,7 +454,7 @@ CREATE OR REPLACE FUNCTION nucleo.firmar_sistema(p_sistema text)
  RETURNS void
  LANGUAGE plpgsql
  SECURITY DEFINER
- SET search_path TO ''
+ SET search_path TO 'pg_catalog', 'pg_temp'
 AS $function$
 declare
   v_texto text := coalesce(p_sistema, '') || '|sistema|' || nucleo.marca_de_transaccion();
@@ -468,7 +470,7 @@ CREATE OR REPLACE FUNCTION nucleo.hay_puerta()
  RETURNS boolean
  LANGUAGE sql
  STABLE
- SET search_path TO ''
+ SET search_path TO 'pg_catalog', 'pg_temp'
 AS $function$
   select coalesce(pg_catalog.current_setting('coddvisor.puerta', true), '') <> ''
 $function$
@@ -480,7 +482,7 @@ CREATE OR REPLACE FUNCTION nucleo.leer_puerta(p_clase text, p_atada text)
  RETURNS text
  LANGUAGE plpgsql
  STABLE SECURITY DEFINER
- SET search_path TO ''
+ SET search_path TO 'pg_catalog', 'pg_temp'
 AS $function$
 declare
   v_partes text[] := pg_catalog.string_to_array(pg_catalog.current_setting('coddvisor.puerta', true), '|');
@@ -507,7 +509,7 @@ CREATE OR REPLACE FUNCTION nucleo.marca_de_transaccion()
  RETURNS text
  LANGUAGE sql
  STABLE
- SET search_path TO ''
+ SET search_path TO 'pg_catalog', 'pg_temp'
 AS $function$
     select pg_catalog.pg_backend_pid()::text || ':'
       || coalesce((select l.virtualxid from pg_catalog.pg_locks l
@@ -523,7 +525,7 @@ CREATE OR REPLACE FUNCTION nucleo.negocio_con_el_sistema(p_negocio uuid, p_siste
  RETURNS boolean
  LANGUAGE sql
  STABLE SECURITY DEFINER
- SET search_path TO ''
+ SET search_path TO 'pg_catalog', 'pg_temp'
 AS $function$
     -- Un sistema que no pide acceso lo tiene todo negocio; uno que no está en
     -- el catálogo, o está inactivo, ninguno.
@@ -546,7 +548,7 @@ CREATE OR REPLACE FUNCTION nucleo.negocio_de_la_puerta()
  RETURNS uuid
  LANGUAGE sql
  STABLE SECURITY DEFINER
- SET search_path TO ''
+ SET search_path TO 'pg_catalog', 'pg_temp'
 AS $function$
   select nucleo.leer_puerta('del_negocio', coalesce(pg_catalog.current_setting('coddvisor.contexto', true), ''))::uuid
 $function$
@@ -558,7 +560,7 @@ CREATE OR REPLACE FUNCTION nucleo.parametro_vigente(p_pais_codigo text, p_clave 
  RETURNS nucleo.parametro_legal
  LANGUAGE plpgsql
  STABLE
- SET search_path TO ''
+ SET search_path TO 'pg_catalog', 'pg_temp'
 AS $function$
 declare
   v_fila nucleo.parametro_legal;
@@ -582,7 +584,7 @@ $function$
 CREATE OR REPLACE FUNCTION nucleo.poner_estado(p_tabla regclass, p_clase text)
  RETURNS void
  LANGUAGE plpgsql
- SET search_path TO ''
+ SET search_path TO 'pg_catalog', 'pg_temp'
 AS $function$
 declare
   v_nombre text;
@@ -608,7 +610,7 @@ $function$
 CREATE OR REPLACE FUNCTION nucleo.poner_moneda(p_tabla regclass)
  RETURNS void
  LANGUAGE plpgsql
- SET search_path TO ''
+ SET search_path TO 'pg_catalog', 'pg_temp'
 AS $function$
 declare
   v_nombre text;
@@ -663,12 +665,12 @@ end
 $function$
 ;
 
--- Le da a una puerta (security definer con search_path vacío) el rol de puertas de su área como dueño, y le quita el permiso a PUBLIC. La llama solo quien migra, en la migración que crea la puerta (BD-14).
+-- Le da a una puerta (security definer con search_path = pg_catalog, pg_temp) el rol de puertas de su área como dueño, y le quita el permiso a PUBLIC. La llama solo quien migra, en la migración que crea la puerta (BD-14).
 -- dueño: migrador; la ejecutan: solo su dueño
 CREATE OR REPLACE FUNCTION nucleo.preparar_puerta(p_funcion regprocedure)
  RETURNS void
  LANGUAGE plpgsql
- SET search_path TO ''
+ SET search_path TO 'pg_catalog', 'pg_temp'
 AS $function$
 declare
   v_esquema name;
@@ -681,8 +683,10 @@ begin
     from pg_catalog.pg_proc p
     join pg_catalog.pg_namespace n on n.oid = p.pronamespace
    where p.oid = p_funcion;
-  if not v_definer or not ('search_path=""' = any (coalesce(v_config, '{}'))) then
-    raise exception 'La función % no es una puerta: tiene que ser security definer con el search_path vacío', p_funcion
+  -- El valor exacto: 'pg_catalog, pg_temp' entre comillas sería un solo esquema con ese nombre,
+  -- que no existe, y pg_temp volvería a ir primero.
+  if not v_definer or not ('search_path=pg_catalog, pg_temp' = any (coalesce(v_config, '{}'))) then
+    raise exception 'La función % no es una puerta: tiene que ser security definer con search_path = pg_catalog, pg_temp', p_funcion
       using errcode = 'CV096';
   end if;
   v_rol := nucleo.rol_de_puertas(v_esquema);
@@ -705,7 +709,7 @@ $function$
 CREATE OR REPLACE FUNCTION nucleo.preparar_tabla(p_tabla regclass, p_clase text)
  RETURNS void
  LANGUAGE plpgsql
- SET search_path TO ''
+ SET search_path TO 'pg_catalog', 'pg_temp'
 AS $function$
 declare
   v_esquema text;
@@ -840,7 +844,7 @@ $function$
 CREATE OR REPLACE FUNCTION nucleo.prohibir_borrado(p_tabla regclass)
  RETURNS void
  LANGUAGE plpgsql
- SET search_path TO ''
+ SET search_path TO 'pg_catalog', 'pg_temp'
 AS $function$
 begin
   execute format('create trigger sin_borrar before delete on %s for each row execute function nucleo.rechazar_borrado()', p_tabla);
@@ -857,7 +861,7 @@ CREATE OR REPLACE FUNCTION nucleo.puerta_sin_negocio()
  RETURNS boolean
  LANGUAGE sql
  STABLE SECURITY DEFINER
- SET search_path TO ''
+ SET search_path TO 'pg_catalog', 'pg_temp'
 AS $function$
   select coalesce(nucleo.leer_puerta('sin_negocio', null) = '', false)
 $function$
@@ -868,7 +872,7 @@ $function$
 CREATE OR REPLACE FUNCTION nucleo.rechazar_borrado()
  RETURNS trigger
  LANGUAGE plpgsql
- SET search_path TO ''
+ SET search_path TO 'pg_catalog', 'pg_temp'
 AS $function$
 begin
   raise exception 'En %.% no se borra: eliminar es cambiar estado a eliminado', tg_table_schema, tg_table_name
@@ -882,7 +886,7 @@ $function$
 CREATE OR REPLACE FUNCTION nucleo.rechazar_cambio_de_identidad()
  RETURNS trigger
  LANGUAGE plpgsql
- SET search_path TO ''
+ SET search_path TO 'pg_catalog', 'pg_temp'
 AS $function$
 begin
   raise exception 'La identidad de una fila de %.% no cambia', tg_table_schema, tg_table_name
@@ -896,7 +900,7 @@ $function$
 CREATE OR REPLACE FUNCTION nucleo.rechazar_cambio_en_libro()
  RETURNS trigger
  LANGUAGE plpgsql
- SET search_path TO ''
+ SET search_path TO 'pg_catalog', 'pg_temp'
 AS $function$
 begin
   raise exception '%.% solo se anexa: un error se corrige con un movimiento inverso', tg_table_schema, tg_table_name
@@ -910,7 +914,7 @@ $function$
 CREATE OR REPLACE FUNCTION nucleo.revisar_zona_horaria()
  RETURNS trigger
  LANGUAGE plpgsql
- SET search_path TO ''
+ SET search_path TO 'pg_catalog', 'pg_temp'
 AS $function$
 begin
   if not exists (select 1 from pg_catalog.pg_timezone_names z where z.name = new.zona_horaria) then
@@ -927,7 +931,7 @@ CREATE OR REPLACE FUNCTION nucleo.rol_de_puertas(p_esquema name)
  RETURNS name
  LANGUAGE sql
  IMMUTABLE
- SET search_path TO ''
+ SET search_path TO 'pg_catalog', 'pg_temp'
 AS $function$
   select case p_esquema
     when 'nucleo' then 'coddvisor_puertas_nucleo'
@@ -945,7 +949,7 @@ $function$
 CREATE OR REPLACE FUNCTION nucleo.sellar_fila()
  RETURNS trigger
  LANGUAGE plpgsql
- SET search_path TO ''
+ SET search_path TO 'pg_catalog', 'pg_temp'
 AS $function$
 begin
   if tg_op = 'INSERT' then
@@ -972,7 +976,7 @@ CREATE OR REPLACE FUNCTION nucleo.sellar_fila_de_control()
  RETURNS trigger
  LANGUAGE plpgsql
  SECURITY DEFINER
- SET search_path TO ''
+ SET search_path TO 'pg_catalog', 'pg_temp'
 AS $function$
 begin
   if tg_op = 'INSERT' then
@@ -998,7 +1002,7 @@ $function$
 CREATE OR REPLACE FUNCTION nucleo.sellar_fila_de_persona()
  RETURNS trigger
  LANGUAGE plpgsql
- SET search_path TO ''
+ SET search_path TO 'pg_catalog', 'pg_temp'
 AS $function$
 begin
   if tg_op = 'INSERT' then
@@ -1020,7 +1024,7 @@ $function$
 CREATE OR REPLACE FUNCTION nucleo.sellar_libro()
  RETURNS trigger
  LANGUAGE plpgsql
- SET search_path TO ''
+ SET search_path TO 'pg_catalog', 'pg_temp'
 AS $function$
 begin
   new.creado_en := pg_catalog.now();
@@ -1036,7 +1040,7 @@ CREATE OR REPLACE FUNCTION nucleo.sistema_firmado()
  RETURNS text
  LANGUAGE plpgsql
  STABLE SECURITY DEFINER
- SET search_path TO ''
+ SET search_path TO 'pg_catalog', 'pg_temp'
 AS $function$
 declare
   v_valor text := pg_catalog.current_setting('coddvisor.sistema', true);
@@ -1062,7 +1066,7 @@ CREATE OR REPLACE FUNCTION nucleo.tenant_actual()
  RETURNS uuid
  LANGUAGE sql
  STABLE PARALLEL RESTRICTED
- SET search_path TO ''
+ SET search_path TO 'pg_catalog', 'pg_temp'
 AS $function$ select (nucleo.contexto_firmado()).tenant $function$
 ;
 
@@ -1072,7 +1076,7 @@ CREATE OR REPLACE FUNCTION nucleo.uuid_nuevo()
  RETURNS uuid
  LANGUAGE sql
  PARALLEL SAFE
- SET search_path TO ''
+ SET search_path TO 'pg_catalog', 'pg_temp'
 AS $function$
     select pg_catalog.encode(
       pg_catalog.set_bit(pg_catalog.set_bit(

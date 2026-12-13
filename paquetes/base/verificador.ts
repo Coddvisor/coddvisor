@@ -159,6 +159,8 @@ export const CONTROL_QUE_APUNTA_FUERA: Readonly<Record<string, string>> = {
 const PROPIO = (n: string) =>
   `${n}.nspname not in ('pg_catalog', 'information_schema', '${ESQUEMA_DE_EXTENSIONES}', ${DE_PROVEEDOR}) and ${n}.nspname not like 'pg\\_%'`;
 const NOMBRE = `n.nspname || '.' || c.relname`;
+/** El search_path de toda función nuestra, como lo guarda pg_proc.proconfig (BD-14). */
+const SEARCH_PATH = "'search_path=pg_catalog, pg_temp'";
 
 // Lo que cada clase da a cada rol (02, «Las siete clases»). Lo mismo que hace
 // preparar_tabla, escrito aparte para no confiar en ella.
@@ -515,17 +517,49 @@ export async function revisarCatalogo(consultar: Consultar): Promise<string[]> {
     "es [personal] y guarda estadísticas; lleva set statistics 0",
   );
 
-  // BD-05 y BD-14: toda función fija su search_path, una security definer lo deja vacío,
-  // y nadie la ejecuta sin permiso con nombre.
+  // BD-05 y BD-14: toda función, sea puerta o no, fija search_path = pg_catalog,
+  // pg_temp, y nadie la ejecuta sin permiso con nombre. Con el search_path vacío,
+  // PostgreSQL buscaba los tipos primero en pg_temp: un tipo de la aplicación
+  // reemplazaba al de una función que corría dentro de una puerta, con el
+  // contexto que ella firmó (pruebas/tipos-temporales.test.ts). Se compara el
+  // valor exacto: 'pg_catalog, pg_temp' entre comillas es un solo esquema con
+  // ese nombre, que no existe, y pg_temp volvería a ir primero.
   await regla(
     `select n.nspname || '.' || p.proname as donde from pg_proc p join pg_namespace n on n.oid = p.pronamespace
-     where ${PROPIO("n")} and not exists (select 1 from unnest(coalesce(p.proconfig, '{}')) x where x like 'search\\_path=%')`,
-    "no fija su search_path",
+     where ${PROPIO("n")} and not (${SEARCH_PATH} = any (coalesce(p.proconfig, '{}')))`,
+    "no fija search_path = pg_catalog, pg_temp",
   );
+  // BD-14: el search_path lo fija la declaración de la función, no su cuerpo:
+  // un set_config('search_path', …) o un SET dentro de una puerta volvería a
+  // buscar en pg_temp, y ni preparar_puerta ni la regla de arriba lo ven. Se
+  // lee el cuerpo, también el de begin atomic; no ve un nombre armado en SQL
+  // dinámico.
   await regla(
     `select n.nspname || '.' || p.proname as donde from pg_proc p join pg_namespace n on n.oid = p.pronamespace
-     where ${PROPIO("n")} and p.prosecdef and not ('search_path=""' = any (coalesce(p.proconfig, '{}')))`,
-    "es security definer y su search_path no está vacío",
+     where ${PROPIO("n")}
+       and (coalesce(p.prosrc, '') || ' ' || coalesce(pg_get_function_sqlbody(p.oid), ''))
+           ~* '(set_config\\s*\\(\\s*''search_path''|\\mset\\s+(local\\s+|session\\s+)?search_path\\M)'
+     order by 1`,
+    "cambia el search_path en su cuerpo; lo fija solo su declaración",
+  );
+  // BD-05: la aplicación no crea nada en pg_temp. La migración
+  // 20261223090000_nada_antes_que_pg_catalog.sql le quita TEMPORARY a PUBLIC.
+  // Cuenta todo rol que actúa como uno de Coddvisor (él mismo o quien lo
+  // hereda, como el rol con que entra el servicio, que no se llama así) y todo
+  // rol que alguno de ellos puede tomar con SET ROLE. Solo el dueño de la base,
+  // que migra, y un superusuario lo conservan.
+  await regla(
+    `with dueno as (select d.datdba as oid from pg_database d where d.datname = current_database())
+     select t.rolname as donde from pg_roles t
+     where not t.rolsuper and t.oid <> (select oid from dueno)
+       and has_database_privilege(t.oid, current_database(), 'TEMPORARY')
+       and exists (select 1 from pg_roles a
+                   where not a.rolsuper and a.oid <> (select oid from dueno)
+                     and (a.oid = t.oid or pg_has_role(a.oid, t.oid, 'SET'))
+                     and exists (select 1 from pg_roles c
+                                 where c.rolname like 'coddvisor\\_%' and pg_has_role(a.oid, c.oid, 'MEMBER')))
+     order by 1`,
+    "puede crear en pg_temp (TEMPORARY en la base); lo quita el dueño de la base, que es quien migra",
   );
   await regla(
     `select n.nspname || '.' || p.proname as donde from pg_proc p join pg_namespace n on n.oid = p.pronamespace
@@ -764,13 +798,13 @@ export async function revisarCatalogo(consultar: Consultar): Promise<string[]> {
      order by 1`,
     "el rol de los trabajos no se junta con otro rol de la aplicación",
   );
-  // Aun así, una función security definer fija su search_path (BD-05, BD-14)
+  // Aun así, una función security definer fija search_path = pg_catalog, pg_temp (BD-05, BD-14)
   // y ninguna columna dice guardar datos de una persona.
   await regla(
     `select n.nspname || '.' || p.proname as donde from pg_proc p join pg_namespace n on n.oid = p.pronamespace
      where n.nspname in (${DE_PROVEEDOR}) and p.prosecdef
-       and not ('search_path=""' = any (coalesce(p.proconfig, '{}')))`,
-    "es de un esquema de proveedor, es security definer y su search_path no está vacío",
+       and not (${SEARCH_PATH} = any (coalesce(p.proconfig, '{}')))`,
+    "es de un esquema de proveedor, es security definer y no fija search_path = pg_catalog, pg_temp",
   );
   await regla(
     `select ${NOMBRE} || '.' || a.attname as donde from pg_attribute a

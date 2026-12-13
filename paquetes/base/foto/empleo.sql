@@ -895,7 +895,7 @@ CREATE OR REPLACE FUNCTION empleo.aceptar_entrevista(p_op_id uuid, p_entrevista 
  RETURNS text
  LANGUAGE plpgsql
  SECURITY DEFINER
- SET search_path TO ''
+ SET search_path TO 'pg_catalog', 'pg_temp'
 AS $function$
 declare
   v_cuenta uuid := empleo.revisar_persona();
@@ -939,7 +939,7 @@ $function$
 CREATE OR REPLACE FUNCTION empleo.anotar_operacion(p_op_id uuid, p_tipo text, p_aviso_id uuid)
  RETURNS void
  LANGUAGE sql
- SET search_path TO ''
+ SET search_path TO 'pg_catalog', 'pg_temp'
 AS $function$
     insert into empleo.operacion (tenant_id, id, op_id, tipo, resultado_id)
     values (nucleo.tenant_actual(), nucleo.uuid_nuevo(), p_op_id, p_tipo, p_aviso_id)
@@ -951,7 +951,7 @@ AS $function$
 CREATE OR REPLACE FUNCTION empleo.anotar_operacion_de_persona(p_cuenta uuid, p_op_id uuid, p_tipo text, p_resultado_id uuid, p_huella text, p_resultado jsonb)
  RETURNS void
  LANGUAGE sql
- SET search_path TO ''
+ SET search_path TO 'pg_catalog', 'pg_temp'
 AS $function$
     insert into empleo.operacion_de_persona (id, cuenta_id, op_id, tipo, resultado_id, huella, resultado)
     values (nucleo.uuid_nuevo(), p_cuenta, p_op_id, p_tipo, p_resultado_id, p_huella, p_resultado)
@@ -963,7 +963,7 @@ AS $function$
 CREATE OR REPLACE FUNCTION empleo.anotar_operacion_del_negocio(p_op_id uuid, p_tipo text, p_resultado_id uuid, p_huella text, p_resultado jsonb)
  RETURNS void
  LANGUAGE sql
- SET search_path TO ''
+ SET search_path TO 'pg_catalog', 'pg_temp'
 AS $function$
     insert into empleo.operacion (tenant_id, id, op_id, tipo, resultado_id, huella, resultado)
     values (nucleo.tenant_actual(), nucleo.uuid_nuevo(), p_op_id, p_tipo, p_resultado_id, p_huella, p_resultado)
@@ -975,7 +975,7 @@ AS $function$
 CREATE OR REPLACE FUNCTION empleo.anotar_reporte(p_op_id uuid, p_aviso uuid, p_motivo text, p_cuenta uuid, p_origen text, p_solo_visible boolean)
  RETURNS text
  LANGUAGE plpgsql
- SET search_path TO ''
+ SET search_path TO 'pg_catalog', 'pg_temp'
 AS $function$
 declare
   v_tenant_previo uuid := nucleo.tenant_actual();
@@ -1110,7 +1110,7 @@ CREATE OR REPLACE FUNCTION empleo.anotar_verificacion(p_identificador text, p_si
  RETURNS void
  LANGUAGE plpgsql
  SECURITY DEFINER
- SET search_path TO ''
+ SET search_path TO 'pg_catalog', 'pg_temp'
 AS $function$
 declare
   v_tenant uuid := nucleo.tenant_actual();
@@ -1137,7 +1137,7 @@ $function$
 CREATE OR REPLACE FUNCTION empleo.anotar_verificacion_de(p_negocio uuid, p_situacion text, p_persona_natural boolean, p_fuente text, p_consultado_en timestamp with time zone, p_trabajo_id uuid)
  RETURNS boolean
  LANGUAGE plpgsql
- SET search_path TO ''
+ SET search_path TO 'pg_catalog', 'pg_temp'
 AS $function$
 declare
   v_consultado_en timestamptz := least(p_consultado_en, pg_catalog.now());
@@ -1172,7 +1172,7 @@ CREATE OR REPLACE FUNCTION empleo.anotar_visita(p_pais text, p_tipo_de_pagina te
  RETURNS boolean
  LANGUAGE plpgsql
  SECURITY DEFINER
- SET search_path TO ''
+ SET search_path TO 'pg_catalog', 'pg_temp'
  SET lock_timeout TO '200ms'
 AS $function$
 declare
@@ -1223,7 +1223,7 @@ $function$
 CREATE OR REPLACE FUNCTION empleo.anotar_vista_sin_cupo(p_tenant uuid, p_postulacion uuid, p_zona text, p_puerta text)
  RETURNS void
  LANGUAGE sql
- SET search_path TO ''
+ SET search_path TO 'pg_catalog', 'pg_temp'
 AS $function$
     insert into control.postulacion_vista (id, negocio_id, postulacion_id, membresia_id, leido_en, fecha_local, gasta_cupo, puerta)
       select nucleo.uuid_nuevo(), p_tenant, p_postulacion, m.id, pg_catalog.now(),
@@ -1240,7 +1240,7 @@ CREATE OR REPLACE FUNCTION empleo.aviso_del_caso(p_negocio uuid, p_aviso uuid, p
  RETURNS TABLE(puesto text, distrito text)
  LANGUAGE plpgsql
  SECURITY DEFINER
- SET search_path TO ''
+ SET search_path TO 'pg_catalog', 'pg_temp'
 AS $function$
 begin
   perform nucleo.firmar_contexto(p_negocio, p_cuenta);
@@ -1260,7 +1260,7 @@ CREATE OR REPLACE FUNCTION empleo.bloquear_negocio(p_op_id uuid, p_postulacion u
  RETURNS text
  LANGUAGE plpgsql
  SECURITY DEFINER
- SET search_path TO ''
+ SET search_path TO 'pg_catalog', 'pg_temp'
 AS $function$
 declare
   v_cuenta uuid := empleo.revisar_persona();
@@ -1324,7 +1324,7 @@ CREATE OR REPLACE FUNCTION empleo.cancelar_entrevista_del_negocio(p_op_id uuid, 
  RETURNS text
  LANGUAGE plpgsql
  SECURITY DEFINER
- SET search_path TO ''
+ SET search_path TO 'pg_catalog', 'pg_temp'
 AS $function$
 declare
   v_tenant uuid := nucleo.tenant_actual();
@@ -1389,7 +1389,7 @@ CREATE OR REPLACE FUNCTION empleo.cancelar_mi_entrevista(p_op_id uuid, p_entrevi
  RETURNS text
  LANGUAGE plpgsql
  SECURITY DEFINER
- SET search_path TO ''
+ SET search_path TO 'pg_catalog', 'pg_temp'
 AS $function$
 declare
   v_cuenta uuid := empleo.revisar_persona();
@@ -1424,7 +1424,7 @@ $function$
 CREATE OR REPLACE FUNCTION empleo.catalogos_de_visita_completos()
  RETURNS trigger
  LANGUAGE plpgsql
- SET search_path TO ''
+ SET search_path TO 'pg_catalog', 'pg_temp'
 AS $function$
 declare
   v_ahora timestamptz := pg_catalog.now();
@@ -1451,7 +1451,7 @@ CREATE OR REPLACE FUNCTION empleo.cerrar_aviso(p_op_id uuid, p_aviso_id uuid)
  RETURNS text
  LANGUAGE plpgsql
  SECURITY DEFINER
- SET search_path TO ''
+ SET search_path TO 'pg_catalog', 'pg_temp'
 AS $function$
 declare
   v_tenant uuid := nucleo.tenant_actual();
@@ -1491,7 +1491,7 @@ CREATE OR REPLACE FUNCTION empleo.cifras_de_talento(p_pais text, p_desde date, p
  RETURNS jsonb
  LANGUAGE plpgsql
  SECURITY DEFINER
- SET search_path TO ''
+ SET search_path TO 'pg_catalog', 'pg_temp'
 AS $function$
 declare
   v_ahora timestamptz := pg_catalog.now();
@@ -1608,7 +1608,7 @@ CREATE OR REPLACE FUNCTION empleo.cola_del_equipo(p_limite integer)
  RETURNS TABLE(revision_id uuid, motivo_de_entrada text, puesto text, distrito text, entro_en timestamp with time zone, gravedad integer, reportes integer, motivo_mas_grave text)
  LANGUAGE plpgsql
  SECURITY DEFINER
- SET search_path TO ''
+ SET search_path TO 'pg_catalog', 'pg_temp'
 AS $function$
 declare
   v_cuenta uuid := empleo.revisar_equipo();
@@ -1648,7 +1648,7 @@ CREATE OR REPLACE FUNCTION empleo.consentimiento_vigente()
  RETURNS integer
  LANGUAGE plpgsql
  STABLE
- SET search_path TO ''
+ SET search_path TO 'pg_catalog', 'pg_temp'
 AS $function$
 declare
   v_numero integer;
@@ -1669,7 +1669,7 @@ CREATE OR REPLACE FUNCTION empleo.contacto_de_postulacion(p_op_id uuid, p_postul
  RETURNS text
  LANGUAGE plpgsql
  SECURITY DEFINER
- SET search_path TO ''
+ SET search_path TO 'pg_catalog', 'pg_temp'
 AS $function$
 declare
   v_tenant uuid := nucleo.tenant_actual();
@@ -1724,7 +1724,7 @@ CREATE OR REPLACE FUNCTION empleo.cupo_ocupado(p_cuenta uuid, p_pais_codigo text
  RETURNS record
  LANGUAGE sql
  STABLE
- SET search_path TO ''
+ SET search_path TO 'pg_catalog', 'pg_temp'
 AS $function$
     select count(*)::integer, min(p.vence_en) from empleo.postulacion p
       join empleo.aviso_publicado a on a.id = p.aviso_publicado_id
@@ -1739,7 +1739,7 @@ CREATE OR REPLACE FUNCTION empleo.dia_de_cada_postulacion(p_tenant uuid, p_ids u
  RETURNS TABLE(postulacion_id uuid, fecha date, establecimiento_id uuid)
  LANGUAGE sql
  STABLE
- SET search_path TO ''
+ SET search_path TO 'pg_catalog', 'pg_temp'
 AS $function$
     select p.id, (pg_catalog.now() at time zone l.zona_horaria)::date, l.id
     from empleo.postulacion p
@@ -1756,7 +1756,7 @@ CREATE OR REPLACE FUNCTION empleo.entrevista_vigente(p_postulacion uuid)
  RETURNS empleo.entrevista
  LANGUAGE sql
  STABLE
- SET search_path TO ''
+ SET search_path TO 'pg_catalog', 'pg_temp'
 AS $function$
     select e.* from empleo.entrevista e
     where e.postulacion_id = p_postulacion and e.situacion in ('propuesta', 'aceptada') and e.estado = 'activo'
@@ -1769,7 +1769,7 @@ CREATE OR REPLACE FUNCTION empleo.equipo_ve(p_parte text)
  RETURNS void
  LANGUAGE plpgsql
  STABLE SECURITY DEFINER
- SET search_path TO ''
+ SET search_path TO 'pg_catalog', 'pg_temp'
 AS $function$
 begin
   if nucleo.equipo_actual() is null
@@ -1787,7 +1787,7 @@ CREATE OR REPLACE FUNCTION empleo.escribir_mensaje_del_negocio(p_op_id uuid, p_p
  RETURNS uuid
  LANGUAGE plpgsql
  SECURITY DEFINER
- SET search_path TO ''
+ SET search_path TO 'pg_catalog', 'pg_temp'
 AS $function$
 declare
   v_tenant uuid := nucleo.tenant_actual();
@@ -1838,7 +1838,7 @@ CREATE OR REPLACE FUNCTION empleo.escribir_mi_mensaje(p_op_id uuid, p_postulacio
  RETURNS uuid
  LANGUAGE plpgsql
  SECURITY DEFINER
- SET search_path TO ''
+ SET search_path TO 'pg_catalog', 'pg_temp'
 AS $function$
 declare
   v_cuenta uuid := empleo.revisar_persona();
@@ -1890,7 +1890,7 @@ CREATE OR REPLACE FUNCTION empleo.exponer_aviso(p_aviso_id uuid)
  RETURNS void
  LANGUAGE plpgsql
  SECURITY DEFINER
- SET search_path TO ''
+ SET search_path TO 'pg_catalog', 'pg_temp'
 AS $function$
 declare
   v_tenant uuid := nucleo.tenant_actual();
@@ -1966,7 +1966,7 @@ CREATE OR REPLACE FUNCTION empleo.guardar_aviso(p_op_id uuid, p_aviso_id uuid, p
  RETURNS uuid
  LANGUAGE plpgsql
  SECURITY DEFINER
- SET search_path TO ''
+ SET search_path TO 'pg_catalog', 'pg_temp'
 AS $function$
 declare
   v_tenant uuid := nucleo.tenant_actual();
@@ -2053,7 +2053,7 @@ CREATE OR REPLACE FUNCTION empleo.guardar_perfil(p_op_id uuid, p_datos jsonb, p_
  RETURNS jsonb
  LANGUAGE plpgsql
  SECURITY DEFINER
- SET search_path TO ''
+ SET search_path TO 'pg_catalog', 'pg_temp'
 AS $function$
 declare
   v_cuenta uuid := empleo.revisar_persona();
@@ -2131,7 +2131,7 @@ CREATE OR REPLACE FUNCTION empleo.horas_celular_despues(p_pais_codigo text, p_ac
  RETURNS integer
  LANGUAGE sql
  STABLE
- SET search_path TO ''
+ SET search_path TO 'pg_catalog', 'pg_temp'
 AS $function$
     select empleo.politica_vigente(p_pais_codigo, 'talento.horas_celular_despues',
       (coalesce(p_aceptada_en, pg_catalog.now()) at time zone 'UTC')::date)
@@ -2144,7 +2144,7 @@ CREATE OR REPLACE FUNCTION empleo.huella(p_pedido jsonb)
  RETURNS text
  LANGUAGE sql
  IMMUTABLE
- SET search_path TO ''
+ SET search_path TO 'pg_catalog', 'pg_temp'
 AS $function$ select pg_catalog.encode(pg_catalog.sha256(pg_catalog.convert_to(p_pedido::text, 'UTF8')), 'hex') $function$
 ;
 
@@ -2154,7 +2154,7 @@ CREATE OR REPLACE FUNCTION empleo.inicio_de_hoy(p_zona text)
  RETURNS timestamp with time zone
  LANGUAGE sql
  STABLE
- SET search_path TO ''
+ SET search_path TO 'pg_catalog', 'pg_temp'
 AS $function$ select pg_catalog.date_trunc('day', pg_catalog.now() at time zone p_zona) at time zone p_zona $function$
 ;
 
@@ -2163,7 +2163,7 @@ AS $function$ select pg_catalog.date_trunc('day', pg_catalog.now() at time zone 
 CREATE OR REPLACE FUNCTION empleo.lectura_solo_vacia_la_cuenta()
  RETURNS trigger
  LANGUAGE plpgsql
- SET search_path TO ''
+ SET search_path TO 'pg_catalog', 'pg_temp'
 AS $function$
 begin
   if tg_op = 'INSERT' then
@@ -2190,7 +2190,7 @@ CREATE OR REPLACE FUNCTION empleo.leer_caso(p_revision uuid)
  RETURNS jsonb
  LANGUAGE plpgsql
  SECURITY DEFINER
- SET search_path TO ''
+ SET search_path TO 'pg_catalog', 'pg_temp'
 AS $function$
 declare
   v_cuenta uuid := empleo.revisar_equipo();
@@ -2263,7 +2263,7 @@ CREATE OR REPLACE FUNCTION empleo.leer_postulaciones(p_op_id uuid, p_ids uuid[])
  RETURNS TABLE(id uuid, aviso_publicado_id uuid, opcion_publicada_id uuid, situacion text, motivo_codigo text, copia jsonb, cumple_la_edad boolean, enviada_en timestamp with time zone, respondida_en timestamp with time zone, version integer, pasos jsonb, motivos jsonb)
  LANGUAGE plpgsql
  SECURITY DEFINER
- SET search_path TO ''
+ SET search_path TO 'pg_catalog', 'pg_temp'
 AS $function$
 #variable_conflict use_column
 declare
@@ -2371,7 +2371,7 @@ CREATE OR REPLACE FUNCTION empleo.lo_anotado(p_cursor text, p_limite integer)
  RETURNS jsonb
  LANGUAGE plpgsql
  STABLE SECURITY DEFINER
- SET search_path TO ''
+ SET search_path TO 'pg_catalog', 'pg_temp'
 AS $function$
 declare
   v_limite integer := least(greatest(coalesce(p_limite, 50), 1), 100);
@@ -2423,7 +2423,7 @@ CREATE OR REPLACE FUNCTION empleo.local_de_la_postulacion(p_tenant uuid, p_aviso
  RETURNS record
  LANGUAGE sql
  STABLE
- SET search_path TO ''
+ SET search_path TO 'pg_catalog', 'pg_temp'
 AS $function$
     select a.establecimiento_id, l.zona_horaria, a.situacion, p.pais_codigo
     from empleo.aviso a
@@ -2439,7 +2439,7 @@ CREATE OR REPLACE FUNCTION empleo.lugar_del_aviso(p_negocio uuid, p_aviso uuid, 
  RETURNS record
  LANGUAGE plpgsql
  SECURITY DEFINER
- SET search_path TO ''
+ SET search_path TO 'pg_catalog', 'pg_temp'
 AS $function$
 begin
   perform nucleo.firmar_contexto(p_negocio, p_cuenta);
@@ -2460,7 +2460,7 @@ CREATE OR REPLACE FUNCTION empleo.mensajes_del_negocio(p_postulacion uuid, p_des
  RETURNS TABLE(id uuid, quien text, texto text, escrito_en timestamp with time zone)
  LANGUAGE plpgsql
  SECURITY DEFINER
- SET search_path TO ''
+ SET search_path TO 'pg_catalog', 'pg_temp'
 AS $function$
 #variable_conflict use_column
 declare
@@ -2500,7 +2500,7 @@ CREATE OR REPLACE FUNCTION empleo.mi_cupo(p_pais_codigo text)
  RETURNS TABLE(cupo integer, ocupadas integer, se_libera_en timestamp with time zone)
  LANGUAGE plpgsql
  STABLE SECURITY DEFINER
- SET search_path TO ''
+ SET search_path TO 'pg_catalog', 'pg_temp'
 AS $function$
 declare
   v_cuenta uuid := empleo.revisar_persona();
@@ -2518,7 +2518,7 @@ CREATE OR REPLACE FUNCTION empleo.mi_entrevista(p_postulacion uuid)
  RETURNS jsonb
  LANGUAGE plpgsql
  SECURITY DEFINER
- SET search_path TO ''
+ SET search_path TO 'pg_catalog', 'pg_temp'
 AS $function$
 declare
   v_cuenta uuid := empleo.revisar_persona();
@@ -2571,7 +2571,7 @@ CREATE OR REPLACE FUNCTION empleo.mi_perfil()
  RETURNS jsonb
  LANGUAGE plpgsql
  STABLE SECURITY DEFINER
- SET search_path TO ''
+ SET search_path TO 'pg_catalog', 'pg_temp'
 AS $function$
 declare
   v_cuenta uuid := empleo.revisar_persona();
@@ -2591,7 +2591,7 @@ CREATE OR REPLACE FUNCTION empleo.mi_postulacion(p_id uuid)
  RETURNS jsonb
  LANGUAGE plpgsql
  STABLE SECURITY DEFINER
- SET search_path TO ''
+ SET search_path TO 'pg_catalog', 'pg_temp'
 AS $function$
 declare
   v_cuenta uuid := empleo.revisar_persona();
@@ -2643,7 +2643,7 @@ CREATE OR REPLACE FUNCTION empleo.mis_mensajes(p_postulacion uuid, p_despues_de 
  RETURNS TABLE(id uuid, quien text, texto text, escrito_en timestamp with time zone)
  LANGUAGE plpgsql
  STABLE SECURITY DEFINER
- SET search_path TO ''
+ SET search_path TO 'pg_catalog', 'pg_temp'
 AS $function$
 #variable_conflict use_column
 declare
@@ -2681,7 +2681,7 @@ CREATE OR REPLACE FUNCTION empleo.mis_postulaciones(p_cursor uuid DEFAULT NULL::
  RETURNS TABLE(id uuid, aviso_publicado_id uuid, opcion_publicada_id uuid, puesto text, distrito text, situacion text, motivo_codigo text, enviada_en timestamp with time zone, vence_en timestamp with time zone, respondida_en timestamp with time zone, ocupa_cupo boolean)
  LANGUAGE plpgsql
  STABLE SECURITY DEFINER
- SET search_path TO ''
+ SET search_path TO 'pg_catalog', 'pg_temp'
 AS $function$
 #variable_conflict use_column
 declare
@@ -2711,7 +2711,7 @@ CREATE OR REPLACE FUNCTION empleo.motivos_respaldados(p_tenant uuid, p_aviso uui
  RETURNS jsonb
  LANGUAGE sql
  STABLE
- SET search_path TO ''
+ SET search_path TO 'pg_catalog', 'pg_temp'
 AS $function$
     select coalesce(pg_catalog.jsonb_agg(pg_catalog.jsonb_build_object('codigo', m.codigo, 'clave', m.clave_de_texto)
                       order by m.orden, m.codigo), '[]'::jsonb)
@@ -2731,7 +2731,7 @@ CREATE OR REPLACE FUNCTION empleo.negocio_bloqueado(p_cuenta uuid, p_negocio uui
  RETURNS boolean
  LANGUAGE sql
  STABLE
- SET search_path TO ''
+ SET search_path TO 'pg_catalog', 'pg_temp'
 AS $function$
     select exists (select 1 from empleo.bloqueo b
                    where b.cuenta_id = p_cuenta and b.negocio_id = p_negocio and b.estado = 'activo')
@@ -2744,7 +2744,7 @@ CREATE OR REPLACE FUNCTION empleo.negocios_del_equipo(p_cursor text, p_limite in
  RETURNS jsonb
  LANGUAGE plpgsql
  SECURITY DEFINER
- SET search_path TO ''
+ SET search_path TO 'pg_catalog', 'pg_temp'
 AS $function$
 declare
   v_cuenta uuid := empleo.revisar_equipo();
@@ -2856,7 +2856,7 @@ CREATE OR REPLACE FUNCTION empleo.olvidar_persona(p_op_id uuid)
  RETURNS boolean
  LANGUAGE plpgsql
  SECURITY DEFINER
- SET search_path TO ''
+ SET search_path TO 'pg_catalog', 'pg_temp'
 AS $function$
 declare
   v_cuenta uuid := empleo.revisar_persona();
@@ -2876,7 +2876,7 @@ $function$
 CREATE OR REPLACE FUNCTION empleo.olvidar_persona_de(p_cuenta uuid, p_anotar_olvido boolean)
  RETURNS boolean
  LANGUAGE plpgsql
- SET search_path TO ''
+ SET search_path TO 'pg_catalog', 'pg_temp'
 AS $function$
 declare
   v_contexto record;
@@ -2939,7 +2939,7 @@ CREATE OR REPLACE FUNCTION empleo.operacion_de_persona_hecha(p_cuenta uuid, p_op
  RETURNS jsonb
  LANGUAGE plpgsql
  STABLE
- SET search_path TO ''
+ SET search_path TO 'pg_catalog', 'pg_temp'
 AS $function$
 declare
   v_tipo text;
@@ -2967,7 +2967,7 @@ $function$
 CREATE OR REPLACE FUNCTION empleo.operacion_del_negocio_hecha(p_op_id uuid, p_tipo text, p_huella text)
  RETURNS jsonb
  LANGUAGE plpgsql
- SET search_path TO ''
+ SET search_path TO 'pg_catalog', 'pg_temp'
 AS $function$
 declare
   v_tipo text;
@@ -2997,7 +2997,7 @@ $function$
 CREATE OR REPLACE FUNCTION empleo.operacion_hecha(p_op_id uuid, p_tipo text, p_aviso_id uuid)
  RETURNS boolean
  LANGUAGE plpgsql
- SET search_path TO ''
+ SET search_path TO 'pg_catalog', 'pg_temp'
 AS $function$
 declare
   v_tipo text;
@@ -3026,7 +3026,7 @@ $function$
 CREATE OR REPLACE FUNCTION empleo.origen_de_visita_sin_cruces()
  RETURNS trigger
  LANGUAGE plpgsql
- SET search_path TO ''
+ SET search_path TO 'pg_catalog', 'pg_temp'
 AS $function$
 begin
   perform pg_catalog.pg_advisory_xact_lock(pg_catalog.hashtext('empleo.origen_de_visita'));
@@ -3053,7 +3053,7 @@ CREATE OR REPLACE FUNCTION empleo.pasos_del_negocio(p_situacion text)
  RETURNS jsonb
  LANGUAGE sql
  STABLE
- SET search_path TO ''
+ SET search_path TO 'pg_catalog', 'pg_temp'
 AS $function$
     select coalesce(pg_catalog.jsonb_agg(pg_catalog.jsonb_build_object('toque', t.hacia, 'requiereMotivo', t.requiere_motivo)
                       order by t.hacia), '[]'::jsonb)
@@ -3067,7 +3067,7 @@ AS $function$
 CREATE OR REPLACE FUNCTION empleo.patron_de_robot_sin_cruces()
  RETURNS trigger
  LANGUAGE plpgsql
- SET search_path TO ''
+ SET search_path TO 'pg_catalog', 'pg_temp'
 AS $function$
 begin
   perform pg_catalog.pg_advisory_xact_lock(pg_catalog.hashtext('empleo.patron_de_robot|' || new.texto));
@@ -3089,7 +3089,7 @@ CREATE OR REPLACE FUNCTION empleo.plazo_menor_de_hoy(p_clave text)
  RETURNS integer
  LANGUAGE sql
  STABLE
- SET search_path TO ''
+ SET search_path TO 'pg_catalog', 'pg_temp'
 AS $function$
     select pg_catalog.min(empleo.politica_de_hoy(x.pais_codigo, p_clave))
       from (select distinct p.pais_codigo from empleo.politica p where p.clave = p_clave) x
@@ -3102,7 +3102,7 @@ CREATE OR REPLACE FUNCTION empleo.politica_de_hoy(p_pais_codigo text, p_clave te
  RETURNS integer
  LANGUAGE sql
  STABLE
- SET search_path TO ''
+ SET search_path TO 'pg_catalog', 'pg_temp'
 AS $function$ select empleo.politica_vigente(p_pais_codigo, p_clave, (pg_catalog.now() at time zone 'UTC')::date) $function$
 ;
 
@@ -3112,7 +3112,7 @@ CREATE OR REPLACE FUNCTION empleo.politica_vigente(p_pais_codigo text, p_clave t
  RETURNS integer
  LANGUAGE plpgsql
  STABLE
- SET search_path TO ''
+ SET search_path TO 'pg_catalog', 'pg_temp'
 AS $function$
 declare
   v_valor integer;
@@ -3135,7 +3135,7 @@ $function$
 CREATE OR REPLACE FUNCTION empleo.poner_el_negocio_del_aviso()
  RETURNS trigger
  LANGUAGE plpgsql
- SET search_path TO ''
+ SET search_path TO 'pg_catalog', 'pg_temp'
 AS $function$
 begin
   select d.negocio_id into new.negocio_id
@@ -3151,7 +3151,7 @@ $function$
 CREATE OR REPLACE FUNCTION empleo.poner_lo_de_su_postulacion()
  RETURNS trigger
  LANGUAGE plpgsql
- SET search_path TO ''
+ SET search_path TO 'pg_catalog', 'pg_temp'
 AS $function$
 begin
   select p.negocio_id, p.cuenta_id into new.negocio_id, new.cuenta_id
@@ -3169,7 +3169,7 @@ CREATE OR REPLACE FUNCTION empleo.postulaciones_del_aviso(p_aviso uuid, p_cursor
  RETURNS TABLE(id uuid, opcion_publicada_id uuid, situacion text, motivo_codigo text, enviada_en timestamp with time zone, vista_primera_en timestamp with time zone, respondida_en timestamp with time zone, version integer, entrevista_situacion text, entrevista_en timestamp with time zone, es_suya boolean)
  LANGUAGE plpgsql
  SECURITY DEFINER
- SET search_path TO ''
+ SET search_path TO 'pg_catalog', 'pg_temp'
 AS $function$
 #variable_conflict use_column
 declare
@@ -3216,7 +3216,7 @@ CREATE OR REPLACE FUNCTION empleo.postular(p_op_id uuid, p_opcion uuid, p_numero
  RETURNS uuid
  LANGUAGE plpgsql
  SECURITY DEFINER
- SET search_path TO ''
+ SET search_path TO 'pg_catalog', 'pg_temp'
 AS $function$
 declare
   v_cuenta uuid := empleo.revisar_persona();
@@ -3319,7 +3319,7 @@ CREATE OR REPLACE FUNCTION empleo.proponer_entrevista(p_op_id uuid, p_postulacio
  RETURNS uuid
  LANGUAGE plpgsql
  SECURITY DEFINER
- SET search_path TO ''
+ SET search_path TO 'pg_catalog', 'pg_temp'
 AS $function$
 declare
   v_tenant uuid := nucleo.tenant_actual();
@@ -3403,7 +3403,7 @@ CREATE OR REPLACE FUNCTION empleo.publicar_aviso(p_op_id uuid, p_aviso_id uuid, 
  RETURNS text
  LANGUAGE plpgsql
  SECURITY DEFINER
- SET search_path TO ''
+ SET search_path TO 'pg_catalog', 'pg_temp'
 AS $function$
 declare
   v_tenant uuid := nucleo.tenant_actual();
@@ -3603,7 +3603,7 @@ CREATE OR REPLACE FUNCTION empleo.quienes_ven_el_panel()
  RETURNS jsonb
  LANGUAGE plpgsql
  STABLE SECURITY DEFINER
- SET search_path TO ''
+ SET search_path TO 'pg_catalog', 'pg_temp'
 AS $function$
 declare
   v_resultado jsonb;
@@ -3630,7 +3630,7 @@ CREATE OR REPLACE FUNCTION empleo.reportar_aviso(p_op_id uuid, p_aviso uuid, p_m
  RETURNS text
  LANGUAGE plpgsql
  SECURITY DEFINER
- SET search_path TO ''
+ SET search_path TO 'pg_catalog', 'pg_temp'
 AS $function$
 declare
   v_cuenta uuid := nucleo.cuenta_actual();
@@ -3653,7 +3653,7 @@ CREATE OR REPLACE FUNCTION empleo.reportar_desde_postulacion(p_op_id uuid, p_pos
  RETURNS text
  LANGUAGE plpgsql
  SECURITY DEFINER
- SET search_path TO ''
+ SET search_path TO 'pg_catalog', 'pg_temp'
 AS $function$
 declare
   v_cuenta uuid := empleo.revisar_persona();
@@ -3675,7 +3675,7 @@ $function$
 CREATE OR REPLACE FUNCTION empleo.reporte_contado_solo_vacia_la_cuenta()
  RETURNS trigger
  LANGUAGE plpgsql
- SET search_path TO ''
+ SET search_path TO 'pg_catalog', 'pg_temp'
 AS $function$
 begin
   if new.cuenta_id is null and old.cuenta_id is not null
@@ -3692,7 +3692,7 @@ $function$
 CREATE OR REPLACE FUNCTION empleo.reporte_solo_vacia_la_cuenta()
  RETURNS trigger
  LANGUAGE plpgsql
- SET search_path TO ''
+ SET search_path TO 'pg_catalog', 'pg_temp'
 AS $function$
 begin
   if new.cuenta_id is null and old.cuenta_id is not null
@@ -3714,7 +3714,7 @@ CREATE OR REPLACE FUNCTION empleo.reportes_del_caso(p_revision uuid)
  RETURNS jsonb
  LANGUAGE sql
  STABLE
- SET search_path TO ''
+ SET search_path TO 'pg_catalog', 'pg_temp'
 AS $function$
     select pg_catalog.jsonb_build_object(
       'motivos', coalesce((select pg_catalog.jsonb_agg(pg_catalog.jsonb_build_object('motivo', x.motivo, 'veces', x.veces)
@@ -3738,7 +3738,7 @@ AS $function$
 CREATE OR REPLACE FUNCTION empleo.resolver_dice_quien()
  RETURNS trigger
  LANGUAGE plpgsql
- SET search_path TO ''
+ SET search_path TO 'pg_catalog', 'pg_temp'
 AS $function$
 begin
   if tg_op = 'INSERT' then
@@ -3777,7 +3777,7 @@ CREATE OR REPLACE FUNCTION empleo.resolver_revision(p_revision uuid, p_aprobar b
  RETURNS text
  LANGUAGE plpgsql
  SECURITY DEFINER
- SET search_path TO ''
+ SET search_path TO 'pg_catalog', 'pg_temp'
 AS $function$
 declare
   v_cuenta uuid := empleo.revisar_equipo();
@@ -3916,7 +3916,7 @@ CREATE OR REPLACE FUNCTION empleo.responder(p_op_id uuid, p_id uuid, p_toque tex
  RETURNS text
  LANGUAGE plpgsql
  SECURITY DEFINER
- SET search_path TO ''
+ SET search_path TO 'pg_catalog', 'pg_temp'
 AS $function$
 declare
   v_tenant uuid := nucleo.tenant_actual();
@@ -3985,7 +3985,7 @@ CREATE OR REPLACE FUNCTION empleo.retirar_postulacion(p_op_id uuid, p_id uuid)
  RETURNS text
  LANGUAGE plpgsql
  SECURITY DEFINER
- SET search_path TO ''
+ SET search_path TO 'pg_catalog', 'pg_temp'
 AS $function$
 declare
   v_cuenta uuid := empleo.revisar_persona();
@@ -4069,7 +4069,7 @@ $function$
 CREATE OR REPLACE FUNCTION empleo.revisar_bloqueo_de_su_postulacion()
  RETURNS trigger
  LANGUAGE plpgsql
- SET search_path TO ''
+ SET search_path TO 'pg_catalog', 'pg_temp'
 AS $function$
 declare
   v_cuenta uuid;
@@ -4092,7 +4092,7 @@ $function$
 CREATE OR REPLACE FUNCTION empleo.revisar_cancelaciones(p_tenant uuid, p_aviso uuid, p_pais_codigo text)
  RETURNS void
  LANGUAGE plpgsql
- SET search_path TO ''
+ SET search_path TO 'pg_catalog', 'pg_temp'
 AS $function$
 declare
   v_tope integer := empleo.politica_de_hoy(p_pais_codigo, 'talento.cancelaciones_para_revisar');
@@ -4124,7 +4124,7 @@ CREATE OR REPLACE FUNCTION empleo.revisar_contexto()
  RETURNS void
  LANGUAGE plpgsql
  STABLE
- SET search_path TO ''
+ SET search_path TO 'pg_catalog', 'pg_temp'
 AS $function$
 begin
   if nucleo.tenant_actual() is null or nucleo.cuenta_actual() is null then
@@ -4144,7 +4144,7 @@ CREATE OR REPLACE FUNCTION empleo.revisar_equipo()
  RETURNS uuid
  LANGUAGE plpgsql
  STABLE
- SET search_path TO ''
+ SET search_path TO 'pg_catalog', 'pg_temp'
 AS $function$
 declare
   v_cuenta uuid := nucleo.equipo_actual();
@@ -4165,7 +4165,7 @@ CREATE OR REPLACE FUNCTION empleo.revisar_lote(p_lote integer)
  RETURNS void
  LANGUAGE plpgsql
  IMMUTABLE
- SET search_path TO ''
+ SET search_path TO 'pg_catalog', 'pg_temp'
 AS $function$
 begin
   if p_lote is null or p_lote < 1 or p_lote > 1000 then
@@ -4181,7 +4181,7 @@ CREATE OR REPLACE FUNCTION empleo.revisar_permiso(p_permiso text, p_establecimie
  RETURNS void
  LANGUAGE plpgsql
  STABLE
- SET search_path TO ''
+ SET search_path TO 'pg_catalog', 'pg_temp'
 AS $function$
 begin
   if identidad.membresia_vigente() is null then
@@ -4204,7 +4204,7 @@ CREATE OR REPLACE FUNCTION empleo.revisar_persona()
  RETURNS uuid
  LANGUAGE plpgsql
  STABLE
- SET search_path TO ''
+ SET search_path TO 'pg_catalog', 'pg_temp'
 AS $function$
 declare
   v_cuenta uuid := nucleo.cuenta_actual();
@@ -4229,7 +4229,7 @@ CREATE OR REPLACE FUNCTION empleo.revisar_tope_de_mensajes(p_postulacion uuid, p
  RETURNS void
  LANGUAGE plpgsql
  STABLE
- SET search_path TO ''
+ SET search_path TO 'pg_catalog', 'pg_temp'
 AS $function$
 declare
   v_tope integer := empleo.politica_de_hoy(p_pais_codigo, 'talento.mensajes_por_dia');
@@ -4249,7 +4249,7 @@ CREATE OR REPLACE FUNCTION empleo.revisar_trabajo()
  RETURNS void
  LANGUAGE plpgsql
  STABLE
- SET search_path TO ''
+ SET search_path TO 'pg_catalog', 'pg_temp'
 AS $function$
 begin
   -- El rol con que se llamó (set role), que una función security definer no cambia.
@@ -4272,7 +4272,7 @@ CREATE OR REPLACE FUNCTION empleo.seguimiento_de_postulacion(p_id uuid)
  RETURNS jsonb
  LANGUAGE plpgsql
  SECURITY DEFINER
- SET search_path TO ''
+ SET search_path TO 'pg_catalog', 'pg_temp'
 AS $function$
 declare
   v_tenant uuid := nucleo.tenant_actual();
@@ -4325,7 +4325,7 @@ $function$
 CREATE OR REPLACE FUNCTION empleo.sellar_lo_anotado()
  RETURNS trigger
  LANGUAGE plpgsql
- SET search_path TO ''
+ SET search_path TO 'pg_catalog', 'pg_temp'
 AS $function$
 begin
   if tg_op = 'INSERT' then
@@ -4351,7 +4351,7 @@ $function$
 CREATE OR REPLACE FUNCTION empleo.sellar_visita()
  RETURNS trigger
  LANGUAGE plpgsql
- SET search_path TO ''
+ SET search_path TO 'pg_catalog', 'pg_temp'
 AS $function$
 begin
   if tg_op = 'INSERT' then
@@ -4375,7 +4375,7 @@ CREATE OR REPLACE FUNCTION empleo.silenciar_conversacion(p_op_id uuid, p_postula
  RETURNS boolean
  LANGUAGE plpgsql
  SECURITY DEFINER
- SET search_path TO ''
+ SET search_path TO 'pg_catalog', 'pg_temp'
 AS $function$
 declare
   v_cuenta uuid := empleo.revisar_persona();
@@ -4413,7 +4413,7 @@ CREATE OR REPLACE FUNCTION empleo.situacion_a_la_vista(p_situacion text, p_inici
  RETURNS text
  LANGUAGE sql
  STABLE
- SET search_path TO ''
+ SET search_path TO 'pg_catalog', 'pg_temp'
 AS $function$
     select case when p_situacion = 'aceptada' and p_inicia_en <= pg_catalog.now() then 'realizada' else p_situacion end
   $function$
@@ -4425,7 +4425,7 @@ CREATE OR REPLACE FUNCTION empleo.texto_de_mensaje(p_texto text)
  RETURNS text
  LANGUAGE plpgsql
  IMMUTABLE
- SET search_path TO ''
+ SET search_path TO 'pg_catalog', 'pg_temp'
 AS $function$
 declare
   v_texto text := pg_catalog.btrim(p_texto);
@@ -4443,7 +4443,7 @@ $function$
 CREATE OR REPLACE FUNCTION empleo.tipo_de_pagina_sin_cruces()
  RETURNS trigger
  LANGUAGE plpgsql
- SET search_path TO ''
+ SET search_path TO 'pg_catalog', 'pg_temp'
 AS $function$
 begin
   perform pg_catalog.pg_advisory_xact_lock(pg_catalog.hashtext('empleo.tipo_de_pagina'));
@@ -4466,7 +4466,7 @@ CREATE OR REPLACE FUNCTION empleo.trabajo_anonimizar_vencidos(p_lote integer, p_
  RETURNS jsonb
  LANGUAGE plpgsql
  SECURITY DEFINER
- SET search_path TO ''
+ SET search_path TO 'pg_catalog', 'pg_temp'
 AS $function$
 declare
   v_ahora timestamptz := pg_catalog.now();
@@ -4657,7 +4657,7 @@ CREATE OR REPLACE FUNCTION empleo.trabajo_anotar_verificacion(p_trabajo_id uuid,
  RETURNS text
  LANGUAGE plpgsql
  SECURITY DEFINER
- SET search_path TO ''
+ SET search_path TO 'pg_catalog', 'pg_temp'
 AS $function$
 declare
   v_anotada boolean;
@@ -4686,7 +4686,7 @@ CREATE OR REPLACE FUNCTION empleo.trabajo_negocios_por_revisar(p_lote integer)
  RETURNS SETOF uuid
  LANGUAGE plpgsql
  SECURITY DEFINER
- SET search_path TO ''
+ SET search_path TO 'pg_catalog', 'pg_temp'
 AS $function$
 declare
   v_negocios uuid[];
@@ -4726,7 +4726,7 @@ CREATE OR REPLACE FUNCTION empleo.trabajo_ruc_de(p_negocio uuid, OUT pais_codigo
  RETURNS record
  LANGUAGE plpgsql
  SECURITY DEFINER
- SET search_path TO ''
+ SET search_path TO 'pg_catalog', 'pg_temp'
 AS $function$
 begin
   perform empleo.revisar_trabajo();
@@ -4750,7 +4750,7 @@ $function$
 CREATE OR REPLACE FUNCTION empleo.trabar_mi_entrevista(p_cuenta uuid, p_entrevista uuid)
  RETURNS empleo.entrevista
  LANGUAGE plpgsql
- SET search_path TO ''
+ SET search_path TO 'pg_catalog', 'pg_temp'
 AS $function$
 declare
   v_postulacion_id uuid;
@@ -4775,7 +4775,7 @@ $function$
 CREATE OR REPLACE FUNCTION empleo.trabar_persona(p_cuenta uuid)
  RETURNS void
  LANGUAGE sql
- SET search_path TO ''
+ SET search_path TO 'pg_catalog', 'pg_temp'
 AS $function$ select pg_catalog.pg_advisory_xact_lock(pg_catalog.hashtextextended('empleo.persona|' || p_cuenta::text, 0)) $function$
 ;
 
@@ -4784,7 +4784,7 @@ AS $function$ select pg_catalog.pg_advisory_xact_lock(pg_catalog.hashtextextende
 CREATE OR REPLACE FUNCTION empleo.trabar_persona_viva(p_cuenta uuid)
  RETURNS void
  LANGUAGE plpgsql
- SET search_path TO ''
+ SET search_path TO 'pg_catalog', 'pg_temp'
 AS $function$
 begin
   perform empleo.trabar_persona(p_cuenta);
@@ -4802,7 +4802,7 @@ $function$
 CREATE OR REPLACE FUNCTION empleo.trabar_postulacion_del_negocio(p_tenant uuid, p_postulacion uuid)
  RETURNS empleo.postulacion
  LANGUAGE plpgsql
- SET search_path TO ''
+ SET search_path TO 'pg_catalog', 'pg_temp'
 AS $function$
 declare
   v_postulacion empleo.postulacion;
@@ -4828,7 +4828,7 @@ CREATE OR REPLACE FUNCTION empleo.ultima_entrevista(p_postulacion uuid)
  RETURNS empleo.entrevista
  LANGUAGE sql
  STABLE
- SET search_path TO ''
+ SET search_path TO 'pg_catalog', 'pg_temp'
 AS $function$
     select e.* from empleo.entrevista e
     where e.postulacion_id = p_postulacion and e.estado = 'activo'
@@ -4842,7 +4842,7 @@ AS $function$
 CREATE OR REPLACE FUNCTION empleo.vaciar_postulacion(p_id uuid)
  RETURNS void
  LANGUAGE plpgsql
- SET search_path TO ''
+ SET search_path TO 'pg_catalog', 'pg_temp'
 AS $function$
 declare
   v_contexto record;
@@ -4901,7 +4901,7 @@ CREATE OR REPLACE FUNCTION empleo.zona_del_aviso(p_negocio uuid, p_aviso uuid, p
  RETURNS text
  LANGUAGE plpgsql
  SECURITY DEFINER
- SET search_path TO ''
+ SET search_path TO 'pg_catalog', 'pg_temp'
 AS $function$
 declare
   v_zona text;

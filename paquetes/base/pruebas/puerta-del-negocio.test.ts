@@ -105,7 +105,7 @@ beforeAll(async () => {
   // Abre la puerta del negocio y lee una tabla entera, sin filtro.
   await puertaDePrueba(
     `create function empleo.prueba_ver(p_tabla text) returns setof uuid language plpgsql security definer
-     set search_path = '' as $$
+     set search_path = pg_catalog, pg_temp as $$
      begin
        perform nucleo.abrir_puerta('empleo.prueba_ver');
        return query execute pg_catalog.format('select id from empleo.%I', p_tabla);
@@ -116,7 +116,7 @@ beforeAll(async () => {
   // Abre la puerta, firma otro negocio y, si se pide, vuelve a abrirla.
   await puertaDePrueba(
     `create function empleo.prueba_cambiar(p_otro uuid, p_reabrir boolean) returns setof uuid language plpgsql
-     security definer set search_path = '' as $$
+     security definer set search_path = pg_catalog, pg_temp as $$
      begin
        perform nucleo.abrir_puerta('empleo.prueba_cambiar');
        perform nucleo.firmar_contexto(p_otro, null);
@@ -131,7 +131,7 @@ beforeAll(async () => {
   // Abre sin negocio, firma un negocio y abre para él: manda la última apertura.
   await puertaDePrueba(
     `create function empleo.prueba_sin_y_con(p_negocio uuid) returns setof uuid language plpgsql
-     security definer set search_path = '' as $$
+     security definer set search_path = pg_catalog, pg_temp as $$
      begin
        perform nucleo.abrir_puerta_sin_negocio('empleo.prueba_sin_y_con');
        perform nucleo.firmar_contexto(p_negocio, null);
@@ -145,7 +145,7 @@ beforeAll(async () => {
   // sola consulta a una tabla de la persona, con todas sus filas.
   await puertaDePrueba(
     `create function empleo.prueba_firmas(p_sin_negocio boolean, out filas bigint, out firmas bigint)
-     language plpgsql security definer set search_path = '' as $$
+     language plpgsql security definer set search_path = pg_catalog, pg_temp as $$
      declare
        v_antes bigint;
      begin
@@ -166,13 +166,13 @@ beforeAll(async () => {
   // Lee sin abrir: lo que deja la puerta que ya esté escrita en la transacción.
   await puertaDePrueba(
     `create function empleo.prueba_leer() returns setof uuid language sql security definer
-     set search_path = '' as $$ select p.id from empleo.postulacion p $$`,
+     set search_path = pg_catalog, pg_temp as $$ select p.id from empleo.postulacion p $$`,
     "empleo.prueba_leer()",
   );
   // Abre la puerta, del negocio o sin negocio, y no la cierra.
   await puertaDePrueba(
     `create function empleo.prueba_sin_cerrar(p_sin_negocio boolean) returns text language plpgsql
-     security definer set search_path = '' as $$
+     security definer set search_path = pg_catalog, pg_temp as $$
      begin
        if p_sin_negocio then
          perform nucleo.abrir_puerta_sin_negocio('empleo.prueba_sin_cerrar');
@@ -347,7 +347,7 @@ async function retirarElAvisoDeB(sinNegocio = false) {
     await comoRol(db, MIGRADOR);
     await db.exec(`
       create function empleo.prueba_anotar_puerta() returns trigger language plpgsql
-      set search_path = '' as $$
+      set search_path = pg_catalog, pg_temp as $$
       declare
         v text[] := pg_catalog.string_to_array(pg_catalog.current_setting('coddvisor.puerta', true), '|');
       begin

@@ -421,6 +421,9 @@ parte F.)
   `portero.abrir_negocio` abre solo un negocio que lo tiene hoy
   (`nucleo.negocio_con_el_sistema`), y `nucleo.firmar_contexto` no firma
   después un negocio que no lo tiene (CV148): ninguna puerta lo deja abierto.
+  La firma del contexto cubre también el sistema firmado: quien lo vacía o lo
+  cambia después con `set_config` deja sin valor el contexto, en vez de apagar
+  esa revisión (`20261223100000_el_sistema_en_la_firma.sql`).
   Con la de Talento, todo sigue igual. El servidor del sistema pregunta al
   arrancar de qué sistema es su llave (`portero.sistema_de_la_llave`): con la
   de Talento no arranca.

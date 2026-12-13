@@ -160,7 +160,9 @@ describe("RNF-SEG-01: la puerta del negocio, en la imagen de Supabase (R11 de Ta
     const quienPostulaAB = await personaConPerfil(t);
     const deB = await postulada(t, quienPostulaAB, avisoB);
     // Una puerta como las de verdad, de coddvisor_puertas_empleo, que abre la
-    // puerta firmada y no filtra por negocio.
+    // puerta firmada y no filtra por negocio. Con el search_path vacío, el que
+    // pedía preparar_puerta en esta base, migrada solo hasta antes de R11; la
+    // migración 20261223090000 la pasa después a pg_catalog, pg_temp.
     await t.dueno(`
       create function empleo.prueba_sin_filtro() returns setof uuid language plpgsql security definer
       set search_path = '' as $$
