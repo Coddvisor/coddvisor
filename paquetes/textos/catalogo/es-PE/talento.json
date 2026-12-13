@@ -532,6 +532,7 @@
   "talento.errores.primera_entrevista_por_llamada": "La primera entrevista con esta persona es por llamada o videollamada. Después podrá invitarla a su local.",
   "talento.errores.entrevista_direccion_por_revisar": "La dirección de este local cambió y Coddvisor todavía no la revisa. Por ahora no puede aceptar esta entrevista en el local.",
   "talento.errores.direccion_sin_verificar": "La primera entrevista es por llamada hasta que Coddvisor revise la dirección de su local.",
+  "talento.errores.direccion_cambio": "La dirección de este local cambió desde que abrió el caso. Revise la dirección nueva antes de marcarla.",
   "talento.errores.direccion_de_persona_natural": "Este negocio está a nombre de una persona: su dirección no se marca como revisada y sus primeras entrevistas son por llamada.",
   "talento.errores.ya_no_tiene_acceso": "Ya no tiene acceso a este negocio. Si cree que es un error, hable con quien lo administra.",
   "talento.sin_acceso.titulo": "Ya no tiene acceso a este negocio",

@@ -16,6 +16,7 @@ import {
   enNegocio,
   enPersona,
   equipo,
+  huellaDeHoy,
   type Negocio,
   negocioNuevo,
   postulacionCon,
@@ -54,13 +55,16 @@ const intentar = (c: Caso, modalidad: "en_local" | "por_llamada" = "en_local") =
     ]),
   );
 
-const verificar = (g: Negocio, local: string = g.local) =>
-  enEquipo(db, t, () =>
-    codigoDeError(db, "select empleo.verificar_direccion_del_local($1, $2, true)", [
+const verificar = async (g: Negocio, local: string = g.local, huella?: string) => {
+  const vista = huella ?? (await huellaDeHoy(db, g, local));
+  return enEquipo(db, t, () =>
+    codigoDeError(db, "select empleo.verificar_direccion_del_local($1, $2, true, $3)", [
       g.negocio,
       local,
+      vista,
     ]),
   );
+};
 
 const seguimiento = (c: Caso) =>
   enNegocio(
@@ -294,5 +298,43 @@ describe("Revisión de R15: la dirección que recibe la persona es la que se ver
     const vista = await miEntrevista(c);
     assert.strictEqual(vista?.direccion, "D");
     assert.strictEqual(vista?.direccionPorRevisar, false);
+  });
+});
+
+describe("Revisión de R15: el equipo verifica la dirección que vio (RF-TAL-25)", () => {
+  it("RF-TAL-25: el caso trae la huella de la dirección, y con ella se verifica", async () => {
+    const c = await postulacionCon(db, t);
+    const caso = (await leerCaso(c.g))?.direccionDelLocal as { direccion: string; huella: string };
+    assert.strictEqual(caso.direccion, "D");
+    assert.match(caso.huella, /^[0-9a-f]{64}$/);
+    assert.isNull(await verificar(c.g, c.g.local, caso.huella));
+    assert.isNull(await intentar(c));
+  });
+
+  it("RF-TAL-25: si la dirección cambia entre que el equipo lee el caso y verifica, no se verifica (CV145)", async () => {
+    const c = await postulacionCon(db, t);
+    const vista = ((await leerCaso(c.g))?.direccionDelLocal as { huella: string }).huella;
+    // Entre que el equipo lee el caso y pulsa «verificar», el negocio cambia la dirección.
+    await enNegocio(db, c.g, () =>
+      db.query(
+        "update nucleo.establecimiento set direccion = 'Casa sin verificar 456' where tenant_id = $1 and id = $2",
+        [c.g.negocio, c.g.local],
+      ),
+    );
+    assert.strictEqual(await verificar(c.g, c.g.local, vista), "CV145");
+    assert.strictEqual(await intentar(c), "CV143");
+  });
+
+  it("RF-TAL-25: revocar no pide la huella: quitar la marca siempre se puede", async () => {
+    const c = await postulacionCon(db, t);
+    await direccionVerificada(db, c.g, t);
+    const codigo = await enEquipo(db, t, () =>
+      codigoDeError(db, "select empleo.verificar_direccion_del_local($1, $2, false, null)", [
+        c.g.negocio,
+        c.g.local,
+      ]),
+    );
+    assert.isNull(codigo);
+    assert.strictEqual(await intentar(c), "CV143");
   });
 });

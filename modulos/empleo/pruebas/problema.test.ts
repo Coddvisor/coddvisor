@@ -41,4 +41,11 @@ describe("RF-TAL-14: la primera entrevista por llamada, en palabras del dueño",
       clave: "talento.errores.direccion_de_persona_natural",
     });
   });
+
+  it("RF-TAL-25: CV145 (la dirección cambió desde que el equipo la vio) sale 409 con su texto", () => {
+    expect(falloDeLaBase({ code: "CV145" })).toEqual({
+      status: 409,
+      clave: "talento.errores.direccion_cambio",
+    });
+  });
 });

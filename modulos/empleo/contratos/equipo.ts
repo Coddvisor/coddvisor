@@ -75,6 +75,8 @@ export const Caso = z
         local: z.uuid(),
         nombre: z.string(),
         direccion: z.string(),
+        /** La huella de esta dirección: la ruta que verifica la pide, para marcar la que se vio. */
+        huella: z.string().regex(/^[0-9a-f]{64}$/),
         verificada: z.boolean(),
         verificadaEn: z.string().nullable(),
       })
@@ -120,10 +122,19 @@ export const ConLocalDelNegocio = z.object({ negocio: z.uuid(), local: z.uuid() 
 
 /**
  * El equipo verifica (true) o revoca (false) la dirección de un local, tal como
- * está hoy (RF-TAL-14, decisión del 12-dic-2026). Repetir lo mismo no cambia nada.
+ * está hoy (RF-TAL-14, decisión del 12-dic-2026). Verificar lleva la huella de
+ * la dirección que el equipo vio en el caso: si cambió, no se marca. Repetir
+ * lo mismo no cambia nada.
  */
 export const VerificarDireccion = z
-  .object({ verificada: z.boolean() })
+  .object({
+    verificada: z.boolean(),
+    huella: z
+      .string()
+      .regex(/^[0-9a-f]{64}$/)
+      .nullable()
+      .optional(),
+  })
   .openapi("VerificarDireccionDelLocal");
 export type VerificarDireccion = z.infer<typeof VerificarDireccion>;
 

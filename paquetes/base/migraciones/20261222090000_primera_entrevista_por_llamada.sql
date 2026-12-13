@@ -13,7 +13,9 @@
 --     un local. Solo se anexa y manda la última; guarda la huella de la dirección,
 --     el distrito y la división, y si la dirección cambia la marca deja de valer.
 --   * empleo.verificar_direccion_del_local: el equipo, con su segundo paso,
---     verifica o revoca. Nunca la de una persona natural. Repetir lo mismo no anexa.
+--     verifica o revoca. Verificar pide la huella de la dirección que el equipo
+--     vio en el caso (CV145 si ya no es la de hoy). Nunca la de una persona
+--     natural. Repetir lo mismo no anexa.
 --   * El seguimiento dice si la entrevista que se propondría es la primera y si
 --     puede ser en el local (sin la dirección); el caso del primer aviso de una
 --     persona jurídica trae la dirección de su local y su marca.
@@ -25,6 +27,7 @@
 --   CV142  la primera entrevista no es en el local: el negocio no es persona jurídica con su RUC activo y habido
 --   CV143  la primera entrevista no es en el local: la dirección del local no está verificada
 --   CV144  la dirección de una persona natural (o de un RUC sin una consulta válida) no se verifica
+--   CV145  la dirección del local cambió desde que el equipo la vio: no se verifica
 -- Usa también CV042, CV052 y 22004.
 -- Candados: verificar toma empleo.direccion|<negocio>|<local>; proponer, los mismos de antes.
 -- Corre en una sola transacción, la del aplicador: aquí no hay begin ni commit.
@@ -542,6 +545,7 @@ begin
   if v_caso.motivo_de_entrada = 'primer_aviso' and empleo.es_persona_juridica(v_caso.negocio_id) then
     select pg_catalog.jsonb_build_object(
         'negocio', v_caso.negocio_id, 'local', l.id, 'nombre', l.nombre, 'direccion', l.direccion,
+        'huella', empleo.huella_de_la_direccion(l.direccion, l.distrito, l.division_territorial),
         'verificada', empleo.motivo_sin_en_local(v_caso.negocio_id, l.id) is null,
         'verificadaEn', case when empleo.motivo_sin_en_local(v_caso.negocio_id, l.id) is null then
           (select d.verificada_en from control.direccion_verificada d
@@ -577,12 +581,13 @@ begin
   return v_resultado;
 end
 $$;
-comment on function empleo.leer_caso(uuid) is 'Un caso de la cola del equipo: el aviso, sus opciones, el nombre del negocio y el distrito, nunca postulaciones; un caso de cancelaciones dice además cuántas fueron y cuándo, sin la persona ni la entrevista; uno de reporte, cuántos reportes hubo por motivo, el primero, el último y los de más, nunca quién reportó ni de dónde. El caso del primer aviso de una persona jurídica trae la dirección de su local y si la última marca del equipo sigue valiendo (direccionDelLocal); a una persona natural, nunca. Solo con el equipo abierto (CV052). Anota la lectura antes de entregar.';
+comment on function empleo.leer_caso(uuid) is 'Un caso de la cola del equipo: el aviso, sus opciones, el nombre del negocio y el distrito, nunca postulaciones; un caso de cancelaciones dice además cuántas fueron y cuándo, sin la persona ni la entrevista; uno de reporte, cuántos reportes hubo por motivo, el primero, el último y los de más, nunca quién reportó ni de dónde. El caso del primer aviso de una persona jurídica trae la dirección de su local, su huella (la que pide verificar_direccion_del_local) y si la última marca del equipo sigue valiendo (direccionDelLocal); a una persona natural, nunca. Solo con el equipo abierto (CV052). Anota la lectura antes de entregar.';
 
 -- ---------------------------------------------------------------------------
 -- El equipo verifica o revoca la dirección de un local
 -- ---------------------------------------------------------------------------
-create function empleo.verificar_direccion_del_local(p_negocio uuid, p_local uuid, p_verificada boolean) returns timestamptz
+create function empleo.verificar_direccion_del_local(p_negocio uuid, p_local uuid, p_verificada boolean, p_huella text)
+  returns timestamptz
   language plpgsql volatile
   security definer
   set search_path = ''
@@ -594,8 +599,8 @@ declare
   v_ultima record;
   v_en timestamptz;
 begin
-  if p_negocio is null or p_local is null or p_verificada is null then
-    raise exception 'Verificar pide el negocio, el local y si se verifica' using errcode = '22004';
+  if p_negocio is null or p_local is null or p_verificada is null or (p_verificada and p_huella is null) then
+    raise exception 'Verificar pide el negocio, el local, si se verifica y la huella de la dirección vista' using errcode = '22004';
   end if;
   -- Una marca a la vez por local: dos a la vez no anexan lo mismo dos veces.
   perform pg_catalog.pg_advisory_xact_lock(
@@ -615,6 +620,11 @@ begin
   -- válida (cerrado por defecto: empleo.es_persona_juridica).
   if not empleo.es_persona_juridica(p_negocio) then
     raise exception 'La dirección de una persona natural no se verifica' using errcode = 'CV144';
+  end if;
+  -- Se verifica la dirección que el equipo vio en el caso: si cambió desde
+  -- entonces, no. Revocar no la pide: quitar la marca siempre es lo seguro.
+  if p_verificada and p_huella is distinct from v_huella then
+    raise exception 'La dirección del local cambió desde que se vio' using errcode = 'CV145';
   end if;
   -- Repetir lo mismo no anexa; revocar lo que nunca se verificó, tampoco. Una
   -- marca que una consulta posterior dejó sin valor (persona natural o sin
@@ -640,7 +650,7 @@ begin
   return v_en;
 end
 $$;
-comment on function empleo.verificar_direccion_del_local(uuid, uuid, boolean) is 'El equipo de Coddvisor, con su segundo paso y el rol que revisa en Talento (CV052), verifica (verdadero) o revoca (falso) la dirección de un local de un negocio (CV042 si el local no es de ese negocio), tal como está hoy: anexa una marca con la huella de la dirección, quién y cuándo. Nunca la de una persona natural ni la de un RUC sin una consulta que diga activo_y_habido de persona jurídica (CV144). Repetir lo mismo no anexa y devuelve cuándo quedó; revocar sin marca, tampoco (null). Revocar no cancela entrevistas ya propuestas. Devuelve cuándo quedó marcada.';
+comment on function empleo.verificar_direccion_del_local(uuid, uuid, boolean, text) is 'El equipo de Coddvisor, con su segundo paso y el rol que revisa en Talento (CV052), verifica (verdadero) o revoca (falso) la dirección de un local activo de un negocio (CV042 si el local no es de ese negocio o no está activo), tal como está hoy: anexa una marca con la huella de la dirección, quién y cuándo. Verificar pide la huella que el equipo vio en el caso (leer_caso); si la dirección cambió desde entonces, CV145. Una marca que una consulta del RUC posterior dejó sin valor no cuenta como repetida. Nunca la de una persona natural ni la de un RUC sin una consulta que diga activo_y_habido de persona jurídica (CV144). Repetir lo mismo no anexa y devuelve cuándo quedó; revocar sin marca, tampoco (null). Revocar no cancela entrevistas ya propuestas. Devuelve cuándo quedó marcada.';
 
-select nucleo.preparar_puerta('empleo.verificar_direccion_del_local(uuid, uuid, boolean)');
-grant execute on function empleo.verificar_direccion_del_local(uuid, uuid, boolean) to coddvisor_app;
+select nucleo.preparar_puerta('empleo.verificar_direccion_del_local(uuid, uuid, boolean, text)');
+grant execute on function empleo.verificar_direccion_del_local(uuid, uuid, boolean, text) to coddvisor_app;

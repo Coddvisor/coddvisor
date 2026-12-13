@@ -446,17 +446,35 @@ export async function direccionVerificada(
   verificada = true,
 ): Promise<string | null> {
   const quien = t ?? (await equipo(db));
+  // La huella de la dirección como el equipo la vería hoy en el caso.
+  const huella = await huellaDeHoy(db, g, local);
   return enEquipo(
     db,
     quien,
     async () =>
       (
         await db.query<{ en: string | null }>(
-          "select empleo.verificar_direccion_del_local($1, $2, $3) as en",
-          [g.negocio, local, verificada],
+          "select empleo.verificar_direccion_del_local($1, $2, $3, $4) as en",
+          [g.negocio, local, verificada, huella],
         )
       ).rows[0]?.en ?? null,
   );
+}
+
+/**
+ * La huella de la dirección de un local tal como está hoy: la que el caso del
+ * equipo entrega y verificar_direccion_del_local pide. Leída sin puertas.
+ */
+export async function huellaDeHoy(
+  db: PGlite,
+  g: Negocio,
+  local: string = g.local,
+): Promise<string> {
+  const r = await db.query<{ h: string }>(
+    "select empleo.huella_de_la_direccion(l.direccion, l.distrito, l.division_territorial) as h from nucleo.establecimiento l where l.tenant_id = $1 and l.id = $2",
+    [g.negocio, local],
+  );
+  return r.rows[0]?.h ?? "0".repeat(64);
 }
 
 /** La consulta del RUC del negocio, anotada como la más reciente: de persona natural o no. */

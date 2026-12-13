@@ -468,6 +468,11 @@ async function textosDelCamino(
       [local.pais],
     ),
     "empleo.anotar_verificacion.p_situacion": "activo_y_habido",
+    // El equipo verifica la dirección del local de A que vio en su caso.
+    "empleo.verificar_direccion_del_local.p_huella": await uno(
+      "select empleo.huella_de_la_direccion(l.direccion, l.distrito, l.division_territorial) as v from nucleo.establecimiento l where l.tenant_id = $1 and l.id = $2",
+      [a.negocio, a.local],
+    ),
     // Las cifras del equipo, por día (R13).
     "empleo.cifras_de_talento.p_unidad": "dia",
     // Publicar desde lo que vio la persona: el aviso del recorrido está a la vista.

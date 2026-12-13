@@ -249,12 +249,18 @@ function DireccionDelLocal({
   async function marcar(verificada: boolean) {
     setOcupado(true);
     setError(null);
+    // Se marca la dirección que se ve en pantalla: si cambió desde que se leyó
+    // el caso, el servidor no la marca y el caso se vuelve a leer.
     const r = await pedir<DireccionMarcada>(
       `/api/equipo/talento/negocios/${direccion.negocio}/locales/${direccion.local}/direccion`,
-      { metodo: "POST", cuerpo: { verificada } },
+      { metodo: "POST", cuerpo: { verificada, huella: direccion.huella } },
     );
     setOcupado(false);
-    if (!r.ok) return setError(texto(r.clave));
+    if (!r.ok) {
+      setError(texto(r.clave));
+      if (r.clave === "talento.errores.direccion_cambio") await router.invalidate();
+      return;
+    }
     await router.invalidate();
   }
 

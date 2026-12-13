@@ -146,18 +146,34 @@ export const escribir = (
 export const mensajes = (quien: Persona, lado: "persona" | "negocio", id: string, query = "") =>
   quien.n.pedir(`${rutaDeMensajes(lado, id)}${query}`);
 
+/**
+ * La huella de la dirección que el equipo ve en el caso del primer aviso del
+ * negocio, leída por su ruta; sin dirección en el caso (persona natural), una cualquiera.
+ */
+export async function huellaDelCaso(e: Escenario, g: Negocio): Promise<string> {
+  const [caso] = await e.dueno<{ id: string }>(
+    "select id from control.revision_del_equipo where negocio_id = $1 and motivo_de_entrada = 'primer_aviso'",
+    [g.negocioId],
+  );
+  if (!caso) return "0".repeat(64);
+  const r = await (await equipo(e)).pedir(`/api/equipo/talento/revisiones/${caso.id}`);
+  const leido = (await r.json()) as { direccionDelLocal?: { huella: string } | null };
+  return leido.direccionDelLocal?.huella ?? "0".repeat(64);
+}
+
 /** El equipo de Coddvisor verifica (o revoca) la dirección del local del negocio, por su ruta. */
 export const verificarDireccion = async (
   e: Escenario,
   g: Negocio,
   verificada = true,
   local: string = g.localId,
+  huella?: string,
 ) =>
   (await equipo(e)).pedir(
     `/api/equipo/talento/negocios/${g.negocioId}/locales/${local}/direccion`,
     {
       method: "POST",
-      body: JSON.stringify({ verificada }),
+      body: JSON.stringify({ verificada, huella: huella ?? (await huellaDelCaso(e, g)) }),
     },
   );
 

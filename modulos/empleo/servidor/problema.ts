@@ -130,6 +130,9 @@ export function falloDeLaBase(e: unknown): Fallo | null {
     case "CV144":
       // El equipo no verifica la dirección de una persona natural.
       return { status: 422, clave: "talento.errores.direccion_de_persona_natural" };
+    case "CV145":
+      // La dirección cambió desde que el equipo leyó el caso: se vuelve a leer.
+      return { status: 409, clave: "talento.errores.direccion_cambio" };
     case "CV093":
       // Quien postuló y después se sumó al negocio no revisa su propia postulación.
       return { status: 403, clave: "talento.errores.postulacion_propia" };

@@ -14,6 +14,7 @@ import {
   contacto,
   direccionVerificada,
   enDias,
+  huellaDelCaso,
   miEntrevista,
   postulacionCon,
   proponer,
@@ -23,6 +24,7 @@ import {
 } from "./entrevistas-apoyo.ts";
 import {
   type Escenario,
+  equipo,
   escenarioEnPGlite,
   integrante,
   negocio,
@@ -346,5 +348,23 @@ describe("RF-TAL-25: el equipo verifica la dirección del local, por su ruta", (
     expect(revocada.verificada).toBe(false);
     const deOtro = await verificarDireccion(e, g, true, natural.localId);
     expect(deOtro.status).toBe(404);
+  });
+
+  it("RF-TAL-25: si la dirección cambió desde que el equipo leyó el caso, es 409 y no se marca", async () => {
+    const { g } = await postulacionCon(e);
+    const vista = await huellaDelCaso(e, g);
+    await e.dueno("update nucleo.establecimiento set direccion = 'Otra casa 7' where id = $1", [
+      g.localId,
+    ]);
+    const r = await verificarDireccion(e, g, true, g.localId, vista);
+    expect(r.status).toBe(409);
+    expect(await problema(r)).toMatchObject({ clave: "talento.errores.direccion_cambio" });
+    const sinHuella = await (await equipo(e)).pedir(
+      `/api/equipo/talento/negocios/${g.negocioId}/locales/${g.localId}/direccion`,
+      { method: "POST", body: JSON.stringify({ verificada: true }) },
+    );
+    expect(sinHuella.status).toBe(400);
+    const nueva = await verificarDireccion(e, g);
+    expect(nueva.status, await nueva.clone().text()).toBe(200);
   });
 });

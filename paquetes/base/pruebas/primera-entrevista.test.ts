@@ -18,6 +18,7 @@ import {
   enNegocio,
   enPersona,
   equipo,
+  huellaDeHoy,
   type Negocio,
   postulacionCon,
   proponer,
@@ -46,14 +47,17 @@ const intentar = (c: Caso, modalidad: "en_local" | "por_llamada", fecha = enDias
     ]),
   );
 
-const verificar = (g: Negocio, local: string, verificada: boolean, quien: Equipo = t) =>
-  enEquipo(db, quien, () =>
-    codigoDeError(db, "select empleo.verificar_direccion_del_local($1, $2, $3)", [
+const verificar = async (g: Negocio, local: string, verificada: boolean, quien: Equipo = t) => {
+  const huella = await huellaDeHoy(db, g, local);
+  return enEquipo(db, quien, () =>
+    codigoDeError(db, "select empleo.verificar_direccion_del_local($1, $2, $3, $4)", [
       g.negocio,
       local,
       verificada,
+      huella,
     ]),
   );
+};
 
 const marcas = async (g: Negocio) =>
   (

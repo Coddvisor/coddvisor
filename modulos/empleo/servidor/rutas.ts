@@ -219,8 +219,10 @@ const rutaVerificarDireccion = createRoute({
       DireccionMarcada,
       "La dirección del local, verificada o revocada (repetir lo mismo no cambia nada)",
     ),
+    400: problema("Verificar sin la huella de la dirección que se vio"),
     403: problema("Sin segundo paso o sin el rol que revisa"),
     404: problema("El local no es de ese negocio"),
+    409: problema("La dirección del local cambió desde que se leyó el caso"),
     422: problema("El negocio es persona natural o su RUC no está consultado"),
   },
 });
@@ -805,11 +807,11 @@ export function rutasDeEmpleo(d: DependenciasDeEmpleo) {
 
   app.openapi(rutaVerificarDireccion, async (c) => {
     const { negocio, local } = c.req.valid("param");
-    const { verificada } = c.req.valid("json");
+    const { verificada, huella = null } = c.req.valid("json");
     const r = await conEquipo(c.req.raw.headers, async (tx) => {
       const [f] = await tx.consultar<{ en: Date | string | null }>(
-        "select empleo.verificar_direccion_del_local($1, $2, $3) as en",
-        [negocio, local, verificada],
+        "select empleo.verificar_direccion_del_local($1, $2, $3, $4) as en",
+        [negocio, local, verificada, huella],
       );
       return { en: f?.en ?? null };
     });
