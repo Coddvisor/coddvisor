@@ -25,6 +25,8 @@ export const PRUEBAS_DE_LOS_ACUERDOS = [
   'herramientas/comunidad/contenido-inicial.test.mjs',
   // Los esquemas que trae la copia de respaldo del sitio son los de sus migraciones.
   'herramientas/copias/pruebas/copia.test.mjs',
+  // Los tiempos y la curva de movimiento del sitio son los de diseno/medidas.css.
+  'herramientas/movimiento-del-sitio.test.mjs',
   // El proyecto de la base del sitio (servidor/supabase.js): la web nueva nunca enciende con su función.
   'herramientas/repartidor/pruebas/proyecto-del-sitio.test.ts',
 ];
