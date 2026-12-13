@@ -4,11 +4,12 @@ Autor: FA
 Fecha: 2026-12-12
 Aprobó: FA, 2026-12-12
 
-Este plan vive encima de piezas que todavía no existen en el código: la
-invitación del equipo a una dueña nueva y el nacimiento del negocio por
-invitación («Dar acceso por invitación», que hoy tiene solo su
-especificación), las pantallas de la dueña en el sistema («La web arranca») y
-las rutas y pantallas del panel del equipo (solicitudes 3 y 4 de R13). Por eso
+Este plan vive encima de piezas que tienen su plan unido pero todavía no su
+código: la invitación al sistema y el nacimiento del negocio por invitación
+(«Dar acceso por invitación»: `control.invitacion_al_sistema`,
+`identidad.usar_invitacion_al_sistema`, la ruta `POST /api/acceso/{id}/negocio`
+y la pestaña de invitaciones del panel), y la web de la dueña («La web
+arranca»). Por eso
 se construye en dos tramos: primero lo que no depende de nadie (la base, el
 módulo y sus rutas, probados con dobles de las puertas de identidad), y después
 lo que se engancha en esas piezas cuando estén en `main`.
@@ -21,16 +22,16 @@ lo que se engancha en esas piezas cuando estén en `main`.
 | Catálogo de canales, con vigencia | `control.canal_de_llegada`, migración | RF-NEG-14, RNF-CFG-01 |
 | Opciones de la pregunta por país, con vigencia y textos por clave | `control.opcion_de_como_conocio`, migración; `paquetes/textos/catalogo/es-PE/llegada.json` | RNF-CFG-01, RNF-USA-01 |
 | Lista de códigos de enlace de Coddvisor | `control.codigo_de_enlace`, con la forma del código y la pieza sin contacto como `check` | RF-NEG-14 |
-| Una ficha por hilo de invitación, que al nacer pasa a ser el origen del negocio | `control.llegada`, con situación `esperando`, `nacio` o `se_cerro`; columnas `[personal]` con `STATISTICS 0`; disparadores `llegada_solo_avanza` y `olvidado_no_cambia`; un código anotado obliga a su canal | RF-NEG-14, RNF-PRI-01 |
+| Una ficha por invitación al sistema (la fila de `control.invitacion_al_sistema`, que reenviar no cambia), que al nacer pasa a ser el origen del negocio | `control.llegada`, con situación `esperando`, `nacio` o `se_cerro`; columnas `[personal]` con `STATISTICS 0`; disparadores `llegada_solo_avanza` y `olvidado_no_cambia`; un código anotado obliga a su canal | RF-NEG-14, RNF-PRI-01 |
 | Conteo por país, mes, lado y valor, que no se olvida | `control.llegadas_por_mes`, con sellos solo del mes y sin quién | RF-NEG-14, RNF-PRI-01 |
 | Las cuatro tablas en la lista de control, cada una en la tarea que la crea, y el párrafo de BD-16 con las dos excepciones a BD-09 | `TABLAS_DE_CONTROL` en `paquetes/base/verificador.ts`; `arquitectura/bases/02-base-de-datos.md` (lo aprueba un administrador) | RF-NEG-14, RNF-PRI-01 |
 | Puertas de la base | `llegada.canales_y_codigos`, `registrar_codigo`, `anotar_al_invitar`, `corregir_canal`, `canales_de`, `opciones_de_la_pregunta`, `anotar_nacimiento`, `conteos`, `olvidar_llegada_de` | RF-NEG-14, RNF-PRI-01 |
-| La parte `llegada` del rol del equipo, de fábrica en `administrador`, y la regla de la base que la deja solo en un rol que también tiene `accesos` | Migración de identidad, dueña de los roles de R13 | RF-NEG-14 |
-| Rutas del equipo | `GET` y `POST /api/equipo/llegada/codigos`, `GET /api/equipo/llegada/conteos`, `PATCH /api/equipo/invitaciones/{hilo}/canal`, en `modulos/llegada/servidor/rutas.ts` con contratos Zod | RF-NEG-14, EX-04 |
-| Lo que «Dar acceso» acepta: el canal al invitar, el canal de las pendientes, `preguntarComoConocio` y `comoConocio` al nacer, y el gancho `alNacerElNegocio` | Contratos de `modulos/identidad/` y `aplicaciones/servidor/src/` | RF-NEG-14 |
-| Pantalla «¿Cómo conoció Coddvisor?», entre el nombre y «Su plan» | Web de la dueña, con `Eleccion`, `Boton` y `AvisoDeError` | RF-NEG-14, RNF-USA-01, EX-04, EX-13 |
-| El código y el canal al invitar, su corrección en la lista de pendientes, y la lista de códigos | Panel del equipo, con `Selector`, `ListaDeFilas` y `PanelLateral` | RF-NEG-14 |
-| Tabla de conteos (canales en filas, meses en columnas) y el componente `TablaDeCifras` | La ruta del equipo en `aplicaciones/talento/src/rutas/`, una vez que R13 la parta (hoy `equipo.tsx` es un archivo); `paquetes/ui-web/src/` | RF-NEG-14, RNF-USA-01 |
+| La parte `llegada` del rol del equipo, de fábrica en `administrador`, y la regla de la base que la deja solo en un rol que también tiene `invitaciones` | Migración de identidad, dueña de los roles de R13 | RF-NEG-14 |
+| Rutas del equipo | `GET` y `POST /api/equipo/llegada/codigos`, `GET /api/equipo/llegada/conteos`, `PATCH /api/equipo/invitaciones/{id}/canal`, en `modulos/llegada/servidor/rutas.ts` con contratos Zod | RF-NEG-14, EX-04 |
+| Lo que «Dar acceso» acepta: el canal al invitar (`POST /api/equipo/invitaciones`), el canal de las pendientes (`GET /api/equipo/invitaciones`), `preguntarComoConocio` en `GET /api/acceso` y `comoConocio` en `POST /api/acceso/{id}/negocio`. El servidor llama a llegada en la misma transacción que invitar, cancelar, vencer y nacer | `modulos/identidad/contratos/invitaciones.ts`, `aplicaciones/servidor/src/gestion.ts`, `aplicaciones/servidor/src/trabajos.ts` | RF-NEG-14 |
+| Pantalla «¿Cómo conoció Coddvisor?», entre el nombre y «Su plan» | `/acceso/negocio` en `aplicaciones/web/`, con `Eleccion`, `Boton` y `AvisoDeError` | RF-NEG-14, RNF-USA-01, EX-04, EX-13 |
+| El código y el canal al invitar, su corrección en la lista de pendientes, y la lista de códigos | La pestaña de invitaciones en `aplicaciones/talento/src/rutas/equipo/`, con `Selector`, `ListaDeFilas` y `PanelLateral` | RF-NEG-14 |
+| Tabla de conteos (canales en filas, meses en columnas) y el componente `TablaDeCifras` | `aplicaciones/talento/src/rutas/equipo/llegada.tsx`; `paquetes/ui-web/src/` | RF-NEG-14, RNF-USA-01 |
 | Una línea en el aviso de privacidad del sistema | `arquitectura/propuestas/aviso-de-privacidad-del-sistema.md` | RNF-PRI-01 |
 
 ## Decisiones
@@ -39,10 +40,10 @@ lo que se engancha en esas piezas cuando estén en `main`.
    - Se decidió: el origen de cada negocio y sus conteos viven en su propio módulo, que usa a identidad para el permiso del equipo y para saber cómo nació el negocio. Identidad no sabe que existe.
    - Se descartó: ponerlo en identidad, que mezclaría quién entra con cómo se consiguió el negocio, y las piezas 3 a 7 del motor la engordarían. También en configuración, que no puede usar a identidad para el permiso.
    - Se rompe si: un negocio nace por otro camino (encenderlo desde Talento, una alta del contador) y nadie conecta el paso de llegada. Lo atrapa la prueba que compara negocios nacidos contra la suma de los conteos.
-2. **Una ficha por hilo de invitación, de clase control.** (A1, decisión de FA.)
-   - Se decidió: la ficha nace al invitar y, al nacer el negocio, se le pega. Si la invitación vence o se cancela, el gancho de «Dar acceso» la pasa a `se_cerro`. Así se puede contar también cuántas invitaciones de cada canal terminan en negocio.
+2. **Una ficha por invitación al sistema, de clase control.** (A1, decisión de FA.)
+   - Se decidió: la ficha nace al invitar, con el id de la invitación (sin clave foránea, porque la tabla es de identidad) y, al nacer el negocio, se le pega. Reenviar no cambia la invitación, así que no cambia la ficha. Si la invitación vence o se cancela, el servidor la pasa a `se_cerro` en la misma transacción. Así se puede contar también cuántas invitaciones de cada canal terminan en negocio.
    - Se descartó: guardarla dentro de cada negocio, porque contar entre negocios pediría abrir una puerta nueva a todos, y lo anotado al invitar igual necesitaría otra tabla. Y columnas en el núcleo, que aprendería de marketing.
-   - Se rompe si: «Dar acceso» no da un hilo que se mantenga al reenviar. Entonces la ruta de reenviar pasa la ficha al hilo nuevo, un camino más que alguien puede olvidar.
+   - Se rompe si: «Dar acceso» cambia y reenviar crea otra invitación. Entonces la ruta de reenviar pasa la ficha a la nueva, un camino más que alguien puede olvidar.
 3. **El conteo se suma al nacer y no se olvida.** (B1, decisión de FA.)
    - Se decidió: la misma puerta que pasa la ficha a «nació» suma uno en `llegadas_por_mes`, en esa transacción y solo en ese paso. Olvidar a la dueña vacía su ficha y no toca el conteo, que no la nombra.
    - Se descartó: contar en vivo, que al olvidar haría bajar el número o pediría guardar aparte lo olvidado.
@@ -54,14 +55,14 @@ lo que se engancha en esas piezas cuando estén en `main`.
    - Si viene un código, el canal anotado es el de ese código: la base impide un código de un canal con otro canal anotado.
    - **Son dos listas, a propósito, la de Talento y esta** (decisión de FA). `empleo.origen_de_visita` cuenta visitas de personas a Talento; esta cuenta negocios que nacen en el sistema, y sus enlaces llevan a páginas distintas. La marca de Talento admite palabras («rosamery» cabe en su forma); este código no, y es lo que hace imposible guardar un nombre.
    - Se rompe si: hacen falta más de 2 letras para distinguir canales. Se amplía la forma con una migración, sin tocar los códigos que ya existen. O si un mismo enlace del sitio tiene que contar a la vez para Talento y para el sistema: entonces se unen las dos listas en su propia función.
-5. **El nacimiento se engancha con `alNacerElNegocio`, en la misma transacción.**
-   - Se decidió: un gancho que la aplicación conecta, como ya hace `aplicaciones/servidor/src/gestion.ts` con tesorería. La respuesta de la dueña viaja en el mismo pedido de nacer.
+5. **El nacimiento se engancha en la ruta de nacer, en la misma transacción.**
+   - Se decidió: `POST /api/acceso/{id}/negocio` llama a `llegada.anotar_nacimiento` en la misma transacción que `identidad.usar_invitacion_al_sistema` y `alEntrarAlNegocio`, como ya hace `aplicaciones/servidor/src/gestion.ts` con tesorería. Identidad no sabe que llegada existe. La respuesta de la dueña viaja en el mismo pedido de nacer.
    - Se descartó: que identidad llame a llegada (círculo con el motor) y un segundo pedido después de nacer (rompe «nace entero»).
    - Se rompe si: «Dar acceso» guarda un borrador en el servidor antes de nacer. Entonces la respuesta va en ese borrador.
 6. **La tabla de conteos muestra las casillas de 1.** (Decisión de FA.)
    - Se decidió: se muestran igual, porque hoy la ve solo quien administra, que ya invitó a cada negocio.
    - Se descartó: esconder bajo 3, que con unos 16 negocios al mes dejaría casi todo en «menos de 3».
-   - La base lo cuida: la parte `llegada` solo puede estar en un rol que también tiene `accesos`, el de invitar.
+   - La base lo cuida: la parte `llegada` solo puede estar en un rol que también tiene `invitaciones`, el de invitar.
    - Se rompe si: alguien quiere darle la parte a un rol que no invita. La base no lo deja; para hacerlo, primero se suma el mínimo de casillas como dato.
 7. **Los sellos de la ficha van sin persona.**
    - Se decidió: `creado_por` y `actualizado_por` quedan vacíos, porque repetirían a la dueña o a quien la invitó después de olvidarla. Quién corrigió el canal se anota en `control.lectura_del_equipo`, que ya guarda cada decisión del equipo con su plazo (R13), y no en una columna de la ficha. Es la excepción a BD-09 que ya tiene `control.lectura_del_equipo`.

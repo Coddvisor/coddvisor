@@ -5,8 +5,8 @@ Fecha: 2026-12-12
 
 Las tareas T1 a T16 no dependen de nadie: se prueban con dobles de las puertas
 de identidad. Las tareas T17 a T22 esperan a que estén en `main` el código de
-«Dar acceso por invitación», el de «La web arranca» y las solicitudes 3 y 4 de
-R13 (el plan, «Lo que se construye»). Cada tabla entra a `TABLAS_DE_CONTROL` en
+«Dar acceso por invitación» (su plan ya está unido) y el de «La web arranca»
+(el plan, «Lo que se construye»). Cada tabla entra a `TABLAS_DE_CONTROL` en
 la misma tarea que la crea, para que cada commit pase la verificación.
 
 - [ ] T1 Crear el módulo `llegada`, su página `arquitectura/modulos/llegada.md` y su fila en `arquitectura/bases/05-modulos.md`, con la prueba de fronteras primero. Cumple: RF-NEG-14.
@@ -21,11 +21,11 @@ la misma tarea que la crea, para que cada commit pase la verificación.
   Hecho cuando: pasa «RF-NEG-14: un código con correo, teléfono o nombre no se guarda, y v-12 choca con V12».
 - [ ] T6 Crear `control.llegada` y `control.llegadas_por_mes`, con las situaciones `esperando`, `nacio` y `se_cerro`, las columnas `[personal]` con `STATISTICS 0`, los `check` de la ficha, la regla de que un código anotado obliga a su canal, los disparadores `llegada_solo_avanza` y `olvidado_no_cambia`, los sellos del conteo solo del mes, y las dos tablas en `TABLAS_DE_CONTROL`. Necesita: T5. Cumple: RF-NEG-14, RNF-PRI-01.
   Hecho cuando: pasan «RNF-PRI-01: las columnas de la ficha están marcadas [personal] y con STATISTICS 0» y «RF-NEG-14: un código de un canal no se anota con otro canal».
-- [ ] T7 En una migración de identidad, sumar la parte `llegada` al rol del equipo, de fábrica en `administrador`, y la regla de la base que la deja solo en un rol que también tiene `accesos`. Necesita: T1. Cumple: RF-NEG-14.
-  Hecho cuando: una prueba muestra que `administrador` tiene la parte, `solo_cifras` no, y que dársela a un rol sin `accesos` falla en la base.
+- [ ] T7 En una migración de identidad, sumar la parte `llegada` al rol del equipo, de fábrica en `administrador`, y la regla de la base que la deja solo en un rol que también tiene `invitaciones`. Necesita: T1. Cumple: RF-NEG-14.
+  Hecho cuando: una prueba muestra que `administrador` tiene la parte, `solo_cifras` no, y que dársela a un rol sin `invitaciones` falla en la base.
 - [ ] T8 Escribir las puertas `llegada.anotar_al_invitar`, `llegada.corregir_canal` y `llegada.canales_de`, contra un doble de la puerta de identidad que dice si la invitación está pendiente. La corrección se anota en `control.lectura_del_equipo`. Necesita: T6, T7. Cumple: RF-NEG-14.
   Hecho cuando: pasan «RF-NEG-14: una invitación pendiente se corrige y anota quién; una usada no» y «RF-NEG-14: canales_de pide la parte y no devuelve nada de una invitación usada, vencida o cancelada».
-- [ ] T9 Escribir la puerta `llegada.anotar_nacimiento`, que pasa la ficha a `nacio` y suma en `llegadas_por_mes` en la misma transacción, contra un doble de `identidad.como_nacio_el_negocio`, y la que pasa la ficha a `se_cerro`. Necesita: T8. Cumple: RF-NEG-14.
+- [ ] T9 Escribir la puerta `llegada.anotar_nacimiento`, que pasa la ficha a `nacio` y suma en `llegadas_por_mes` en la misma transacción, contra un doble de lo que devuelve `identidad.usar_invitacion_al_sistema` (el negocio, si la cuenta ya usaba el sistema, si viene de Talento, el país y el instante), y la que pasa la ficha a `se_cerro`. Necesita: T8. Cumple: RF-NEG-14.
   Hecho cuando: pasan «el negocio nace con el canal del equipo y la respuesta de la dueña», «equipo contador y dueña internet quedan los dos», «Saltar deja nacer el negocio con lo del equipo», «un segundo negocio no pregunta y queda ya usaba», «un negocio de Talento al que se le enciende el sistema en marzo responde y cuenta en marzo», «anotar el nacimiento dos veces suma una vez» y «una invitación vencida o cancelada deja su ficha en se_cerro».
 - [ ] T10 Escribir la puerta `llegada.conteos`, que devuelve lado, valor, mes y negocios, sin ids. Necesita: T9. Cumple: RF-NEG-14.
   Hecho cuando: pasa «RF-NEG-14: dos negocios por video y uno por contador en marzo dan 2 y 1, sin ids; uno nacido el 31 de marzo a las 23:30 de Lima cuenta en marzo».
@@ -37,11 +37,11 @@ la misma tarea que la crea, para que cada commit pase la verificación.
   Hecho cuando: pasa «RF-NEG-14: las fichas nacidas suman lo mismo que los conteos».
 - [ ] T14 Escribir los contratos y las rutas `GET` y `POST /api/equipo/llegada/codigos` y `GET /api/equipo/llegada/conteos`. Necesita: T5, T10. Cumple: RF-NEG-14, EX-04.
   Hecho cuando: pasan en `aplicaciones/servidor/pruebas/llegada.test.ts` la respuesta 404 sin la parte, 422 con un código inválido y 409 con uno repetido, cada error con su clave de texto.
-- [ ] T15 Escribir la ruta `PATCH /api/equipo/invitaciones/{hilo}/canal`. Necesita: T8. Cumple: RF-NEG-14, EX-04.
+- [ ] T15 Escribir la ruta `PATCH /api/equipo/invitaciones/{id}/canal`. Necesita: T8. Cumple: RF-NEG-14, EX-04.
   Hecho cuando: pasan la corrección de una pendiente, 409 con una ya usada y 409 con una versión vieja.
 - [ ] T16 Probar las carreras: corregir el canal mientras el negocio nace, y dos nacimientos a la vez; y escribir la línea del aviso de privacidad del sistema que nombra el canal y su finalidad. Necesita: T9, T15. Cumple: RF-NEG-14, RNF-PRI-01.
   Hecho cuando: pasa `aplicaciones/servidor/pruebas/carreras/llegada-a-la-vez.test.ts`, con un solo conteo y ningún canal cambiado después de nacer, y el aviso nombra «por qué canal llegó su negocio».
-- [ ] T17 Conectar llegada con «Dar acceso»: el canal al invitar, el canal de las pendientes, `preguntarComoConocio` y `comoConocio` en sus contratos, el gancho `alNacerElNegocio` y el cierre de la ficha al vencer o cancelar. Reemplaza los dobles por las puertas reales de identidad. Necesita: T9, T15. Cumple: RF-NEG-14.
+- [ ] T17 Conectar llegada con «Dar acceso»: el canal en `POST` y `GET /api/equipo/invitaciones`, `preguntarComoConocio` en `GET /api/acceso`, `comoConocio` en `POST /api/acceso/{id}/negocio`, y las llamadas a llegada en la misma transacción que invitar, cancelar, vencer (`trabajos.ts`) y nacer (`gestion.ts`). Reemplaza los dobles por las puertas reales de identidad. Necesita: T9, T15. Cumple: RF-NEG-14.
   Hecho cuando: una prueba del servidor invita con «V12», nace el negocio con «Vi un video» y los conteos dicen 1 en los dos lados; y pasa «RF-NEG-14: todo negocio que nace por invitación, o que se enciende desde Talento, tiene su ficha nacida».
 - [ ] T18 Crear el componente `TablaDeCifras` en `paquetes/ui-web/src/`, con primera columna fija y desplazamiento a lo ancho en 375 píxeles, y su historia en claro y en oscuro. Cumple: RNF-USA-01.
   Hecho cuando: el revisor de pantallas aprueba sus capturas a 375 píxeles en claro y en oscuro.
