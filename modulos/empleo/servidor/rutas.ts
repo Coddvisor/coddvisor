@@ -88,6 +88,23 @@ const rutaCatalogos = createRoute({
   path: "/api/talento/publico/catalogos",
   responses: { 200: json(Catalogos, "Las unidades, los oficios y los motivos del equipo") },
 });
+/**
+ * La página de la lista pública (RF-TAL-07): lo visible y no vencido, del más
+ * nuevo al más viejo, desde el cursor ($1 publicado_en, $2 id) y con $3
+ * filas. Se exporta para su prueba.
+ */
+export const CONSULTA_DE_LA_LISTA_PUBLICA = `select p.id, p.puesto, p.oficio_codigo, p.distrito, p.publicado_en,
+                to_char(p.publicado_en at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"') as cursor_en,
+                coalesce((select json_agg(json_build_object('sueldo', o.sueldo::text, 'decimales', o.moneda_decimales,
+                    'moneda', o.moneda_codigo, 'unidad', o.unidad_codigo, 'horasPorSemana', o.horas_por_semana,
+                    'diasPorSemana', o.dias_por_semana, 'personas', o.personas) order by o.orden)
+                  from empleo.opcion_publicada o where o.aviso_publicado_id = p.id and o.estado = 'activo'), '[]') as opciones
+           from empleo.aviso_publicado p
+          where p.situacion = 'visible' and p.estado = 'activo' and p.vence_en > now()
+            and ($1::timestamptz is null or (p.publicado_en, p.id) < ($1::timestamptz, $2::uuid))
+          order by p.publicado_en desc, p.id desc
+          limit $3`;
+
 const rutaLista = createRoute({
   method: "get",
   path: "/api/talento/publico/avisos",
@@ -486,20 +503,7 @@ export function rutasDeEmpleo(d: DependenciasDeEmpleo) {
           diasPorSemana: number | null;
           personas: number;
         }[];
-      }>(
-        `select p.id, p.puesto, p.oficio_codigo, p.distrito, p.publicado_en,
-                to_char(p.publicado_en at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"') as cursor_en,
-                coalesce((select json_agg(json_build_object('sueldo', o.sueldo::text, 'decimales', o.moneda_decimales,
-                    'moneda', o.moneda_codigo, 'unidad', o.unidad_codigo, 'horasPorSemana', o.horas_por_semana,
-                    'diasPorSemana', o.dias_por_semana, 'personas', o.personas) order by o.orden)
-                  from empleo.opcion_publicada o where o.aviso_publicado_id = p.id and o.estado = 'activo'), '[]') as opciones
-           from empleo.aviso_publicado p
-          where p.situacion = 'visible' and p.estado = 'activo' and p.vence_en > now()
-            and ($1::timestamptz is null or (p.publicado_en, p.id) < ($1::timestamptz, $2::uuid))
-          order by p.publicado_en desc, p.id desc
-          limit $3`,
-        [desde?.publicadoEn ?? null, desde?.id ?? null, limite + 1],
-      ),
+      }>(CONSULTA_DE_LA_LISTA_PUBLICA, [desde?.publicadoEn ?? null, desde?.id ?? null, limite + 1]),
     );
     const pagina = filas.slice(0, limite);
     const ultima = pagina.at(-1);
