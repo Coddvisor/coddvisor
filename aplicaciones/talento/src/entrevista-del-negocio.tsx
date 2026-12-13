@@ -180,6 +180,9 @@ export function EntrevistaDeLaPostulacion({
         ]}
       />
       {error && !preguntando ? <AvisoDeError>{error}</AvisoDeError> : null}
+      {entrevista.direccionPorRevisar ? (
+        <Parrafo tono="suave">{texto("talento.entrevista_negocio.direccion_por_revisar")}</Parrafo>
+      ) : null}
       {entrevista.situacion === "realizada" ? (
         <Parrafo tono="suave">{texto("talento.entrevista_negocio.realizada_texto")}</Parrafo>
       ) : null}

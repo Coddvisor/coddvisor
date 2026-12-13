@@ -102,6 +102,14 @@ const DE_LA_ENTREVISTA = {
   "talento.errores.no_encontrado": "talento.errores.entrevista_no_encontrada",
 } as const;
 /**
+ * Al aceptar, CV143 dice a la persona que la dirección de su primera
+ * entrevista en el local cambió y falta revisarla, no lo que se dice al negocio.
+ */
+const AL_ACEPTAR = {
+  ...DE_LA_ENTREVISTA,
+  "talento.errores.direccion_sin_verificar": "talento.errores.entrevista_direccion_por_revisar",
+} as const;
+/**
  * La política de R4 sin valor vigente (CV070, que la base dice con la clave de
  * postular) no la arregla quien propone, escribe o pide el celular.
  */
@@ -256,7 +264,9 @@ const rutaAceptar = createRoute({
     409: problema(
       "La entrevista cambió, la postulación ya no está en Me interesa, o el op_id se usó con otra entrevista",
     ),
-    422: problema("La entrevista ya pasó"),
+    422: problema(
+      "La entrevista ya pasó, o es una primera en el local cuya dirección cambió o ya no está verificada",
+    ),
   },
 });
 const rutaCancelarMia = createRoute({
@@ -525,6 +535,7 @@ interface JsonDelSeguimiento {
     version: number;
     propuestaEn: string;
     aceptadaEn: string | null;
+    direccionPorRevisar: boolean;
   } | null;
   eventos: EventoDelSeguimiento[];
 }
@@ -825,7 +836,7 @@ export function rutasDePostulaciones(d: DependenciasDePostulaciones) {
       if (!f?.s) throw new Error("empleo.aceptar_entrevista no devolvió la situación");
       return f.s;
     });
-    if (es(r)) return fallar(r.fallo, DE_LA_ENTREVISTA);
+    if (es(r)) return fallar(r.fallo, AL_ACEPTAR);
     return c.json({ id, situacion: r.ok }, 200);
   });
 

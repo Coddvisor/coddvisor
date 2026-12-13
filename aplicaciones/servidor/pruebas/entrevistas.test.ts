@@ -268,6 +268,27 @@ describe("RF-TAL-14: la primera entrevista es por llamada (decisión del 12-dic-
     expect(llamada.status, await llamada.clone().text()).toBe(201);
   });
 
+  it("RF-TAL-14: si la dirección cambia después de proponer la primera en el local, la persona no la acepta y no recibe la dirección", async () => {
+    const { g, p, id } = await postulacionCon(e);
+    await direccionVerificada(e, g);
+    const entrevista = await propuesta(g, id, "en_local");
+    await e.dueno(
+      "update nucleo.establecimiento set direccion = 'Casa sin revisar 9' where id = $1",
+      [g.localId],
+    );
+    const vista = await miEntrevista(p, id);
+    expect(vista).toMatchObject({ direccion: null, direccionPorRevisar: true });
+    const r = await aceptar(p, entrevista, vista?.version ?? 0);
+    expect(r.status).toBe(422);
+    expect(await problema(r)).toMatchObject({
+      clave: "talento.errores.entrevista_direccion_por_revisar",
+    });
+    const s = (await (await seguimiento(g, id)).json()) as {
+      entrevista: { direccionPorRevisar: boolean };
+    };
+    expect(s.entrevista.direccionPorRevisar).toBe(true);
+  });
+
   it("RF-TAL-14: persona jurídica sin la dirección verificada es 422; verificada por el equipo, se propone", async () => {
     const { g, id } = await postulacionCon(e);
     const sin = await proponer(g, id, enDias(1), "10:00", crypto.randomUUID(), "en_local");
