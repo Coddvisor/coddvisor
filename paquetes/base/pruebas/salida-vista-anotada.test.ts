@@ -132,13 +132,15 @@ describe("RF-TAL-10: ninguna lectura de una postulación sale sin su vista anota
   );
 
   it(
-    "RF-TAL-06: el equipo de Coddvisor, con el caso abierto, no recibe nada de ninguna persona",
+    "RF-TAL-06: el equipo de Coddvisor, con el caso abierto, no recibe nada de ninguna persona, ni la dirección de un negocio de persona natural",
     async () => {
       const marcas = [
         ...marcasDe(r.sinLeer.p),
         ...marcasDe(r.conEntrevista.p, r.conEntrevista.mensaje),
         ...marcasDe(r.deB.p, r.deB.mensaje),
         ...marcasDe(r.sinPostular),
+        // B es persona natural: su dirección puede ser la de su casa (RF-TAL-14).
+        r.direccionDeB,
       ];
       const firmas = await funcionesDeLaApp(db);
       const fugas: string[] = [];

@@ -306,12 +306,15 @@ function Detalle() {
               { etiqueta: texto("talento.publico.distrito"), valor: e.distrito },
               { etiqueta: texto("talento.entrevista.local"), valor: e.local },
               ...((e.situacion === "aceptada" || e.situacion === "realizada") &&
-              e.modalidad === "en_local"
+              e.modalidad === "en_local" &&
+              !e.direccionPorRevisar
                 ? [{ etiqueta: texto("talento.entrevista.direccion"), valor: e.direccion }]
                 : []),
             ]}
           />
-          {vigente ? (
+          {e.direccionPorRevisar ? (
+            <Parrafo tono="suave">{texto("talento.entrevista.direccion_por_revisar")}</Parrafo>
+          ) : vigente ? (
             <Parrafo tono="suave">
               {texto(
                 vigente.modalidad === "por_llamada"
@@ -328,7 +331,7 @@ function Detalle() {
             </Parrafo>
           ) : null}
           {errorDe("aceptar") ? <AvisoDeError>{errorDe("aceptar")}</AvisoDeError> : null}
-          {vigente?.situacion === "propuesta" ? (
+          {vigente?.situacion === "propuesta" && !vigente.direccionPorRevisar ? (
             <Boton
               intent="principal"
               ancho="completo"

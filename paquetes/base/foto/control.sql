@@ -161,6 +161,40 @@ CREATE TRIGGER sin_vaciar BEFORE TRUNCATE ON control.cuenta FOR EACH STATEMENT E
 -- permisos de coddvisor_puertas_nucleo sobre id: SELECT
 -- permisos de coddvisor_puertas_nucleo sobre situacion: SELECT
 
+-- tabla control.direccion_verificada (clase control; seguridad por fila: no): Cada marca del equipo de Coddvisor sobre la dirección de un local (RF-TAL-14, decisión del 12-dic-2026): sin una vigente, la primera entrevista no es en el local. Solo se anexa y manda la última. Nunca de una persona natural. Lo único que cambia es quién la marcó, que se vacía pasados los años de talento.anios_con_nombre_en_lo_anotado (R13, RF-TAL-25).
+create table control.direccion_verificada (
+  id uuid not null,  -- UUIDv7.
+  negocio_id uuid not null,  -- El negocio del local. No se llama tenant_id: esta tabla es del plano de control.
+  establecimiento_id uuid not null,  -- El local cuya dirección se verificó o se revocó.
+  huella_de_la_direccion text not null (estadísticas 0),  -- [personal] La huella de la dirección, el distrito y la división territorial del local al marcar, sin mayúsculas ni espacios de más, firmada con el secreto de la base (empleo.huella_de_la_direccion): sin el secreto, una lista de direcciones no la confirma. Sale de un dato personal (la dirección puede ser la de una casa), por eso es [personal] y sin resúmenes (BD-17). Si la dirección cambia, la huella ya no coincide y la marca deja de valer.
+  verificada boolean not null,  -- Verdadero si el equipo la verificó; falso si la revocó.
+  fuente text not null,  -- Quién la revisó: equipo (el equipo de Coddvisor). Otra fuente llega con su lista.
+  verificada_por uuid,  -- La cuenta del equipo que marcó. Vacía pasados los años de talento.anios_con_nombre_en_lo_anotado: la marca sigue, sin quién (R13, RF-TAL-25).
+  verificada_en timestamp with time zone not null,  -- Cuándo se marcó (la hora del reloj): manda la más reciente.
+  creado_en timestamp with time zone not null default now(),  -- Cuándo se anexó la fila. Lo pone la base.
+  creado_por uuid,  -- Siempre vacío: quién marcó está en verificada_por, que se vacía pasados los años de la política. Lo pone la base.
+  actualizado_en timestamp with time zone not null default now(),  -- Cuándo cambió por última vez (cuando se vació quién la marcó). Lo pone la base.
+  actualizado_por uuid,  -- Siempre vacío: lo único que cambia es quién la marcó, y lo vacía el sistema. Lo pone la base.
+  version integer not null default 1,  -- Sube en cada cambio. La pone la base.
+  estado text not null default 'activo'::text  -- activo: se muestra y cuenta en los reportes. inactivo: se muestra y no cuenta. eliminado: no se muestra. La fila nunca se borra.
+);
+-- regla direccion_verificada_estado_valido: CHECK ((estado = ANY (ARRAY['activo'::text, 'inactivo'::text, 'eliminado'::text])))
+-- regla direccion_verificada_fuente_valida: CHECK ((fuente = 'equipo'::text))
+-- regla direccion_verificada_huella_valida: CHECK ((huella_de_la_direccion ~ '^[0-9a-f]{64}$'::text))
+-- regla direccion_verificada_local_fkey: FOREIGN KEY (negocio_id, establecimiento_id) REFERENCES nucleo.establecimiento(tenant_id, id) ON DELETE RESTRICT
+-- regla direccion_verificada_pkey: PRIMARY KEY (id)
+-- regla direccion_verificada_verificada_por_fkey: FOREIGN KEY (verificada_por) REFERENCES control.cuenta(id) ON DELETE RESTRICT
+CREATE INDEX direccion_verificada_con_quien ON control.direccion_verificada USING btree (verificada_en) WHERE (verificada_por IS NOT NULL);
+CREATE UNIQUE INDEX direccion_verificada_pkey ON control.direccion_verificada USING btree (id);
+CREATE INDEX direccion_verificada_ultima ON control.direccion_verificada USING btree (negocio_id, establecimiento_id, verificada_en DESC);
+CREATE INDEX direccion_verificada_verificada_por ON control.direccion_verificada USING btree (verificada_por);
+CREATE TRIGGER sello BEFORE INSERT OR UPDATE ON control.direccion_verificada FOR EACH ROW EXECUTE FUNCTION empleo.sellar_lo_anotado();
+CREATE TRIGGER sin_borrar BEFORE DELETE ON control.direccion_verificada FOR EACH ROW EXECUTE FUNCTION nucleo.rechazar_borrado();
+CREATE TRIGGER sin_vaciar BEFORE TRUNCATE ON control.direccion_verificada FOR EACH STATEMENT EXECUTE FUNCTION nucleo.rechazar_borrado();
+CREATE TRIGGER solo_vacia_quien BEFORE INSERT OR UPDATE ON control.direccion_verificada FOR EACH ROW EXECUTE FUNCTION empleo.direccion_solo_vacia_quien();
+-- permisos de coddvisor_puertas_empleo: INSERT, SELECT
+-- permisos de coddvisor_puertas_empleo sobre verificada_por: UPDATE
+
 -- tabla control.entrada_por_dia (clase control; seguridad por fila: no): Cuántas entradas a cada sistema terminaron en cada resultado, por día (RF-NEG-01, «Cuántos entran» del plan de «Entrar con Google»). Solo suma: no tiene dónde guardar de quién, ni la hora de una entrada. La escribe identidad.contar_entrada; la aplicación no la lee. Sus sellos de quién quedan siempre vacíos: una regla lo exige.
 create table control.entrada_por_dia (
   sistema_codigo text not null,  -- El sistema al que se entró, del catálogo control.sistema_del_equipo.

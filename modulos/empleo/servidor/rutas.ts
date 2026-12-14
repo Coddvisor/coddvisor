@@ -24,6 +24,8 @@ import {
   Caso,
   CifrasDeTalento,
   Cola,
+  ConLocalDelNegocio,
+  DireccionMarcada,
   LoAnotado,
   NegociosDelEquipo,
   PaginaSinRevisar,
@@ -35,6 +37,7 @@ import {
   QuienesVenElPanel,
   Resolver,
   Resuelto,
+  VerificarDireccion,
 } from "../contratos/equipo.ts";
 import type { ConsultasPorPais } from "../contratos/puertos.ts";
 import { ReportarAviso, ReporteRecibido } from "../contratos/reporte.ts";
@@ -222,6 +225,24 @@ const rutaResolver = createRoute({
     400: problema("Motivo inválido, o no publicar un caso de cancelaciones"),
     404: problema("No existe, o no es del equipo, sin segundo paso o no es de su rol"),
     409: problema("Ya se resolvió de otro modo"),
+  },
+});
+
+const rutaVerificarDireccion = createRoute({
+  method: "post",
+  path: "/api/equipo/talento/negocios/{negocio}/locales/{local}/direccion",
+  request: { params: ConLocalDelNegocio, ...cuerpo(VerificarDireccion) },
+  responses: {
+    200: json(
+      DireccionMarcada,
+      "La dirección del local, verificada o revocada (repetir lo mismo no cambia nada)",
+    ),
+    400: problema("Verificar sin la huella de la dirección que se vio"),
+    404: problema(
+      "No es del equipo, sin segundo paso o no es de su rol, o el local no es de ese negocio",
+    ),
+    409: problema("La dirección del local cambió desde que se leyó el caso"),
+    422: problema("El negocio es persona natural o su RUC no está consultado"),
   },
 });
 
@@ -842,11 +863,15 @@ export function rutasDeEmpleo(d: DependenciasDeEmpleo) {
     });
     if ("fallo" in r) return respuesta(r.fallo) as never;
     if (!r.ok) return respuesta(NO_ENCONTRADO) as never;
-    const { cancelaciones = null, reportes = null } = r.ok;
+    const { cancelaciones = null, reportes = null, direccionDelLocal = null } = r.ok;
     const iso = (v: string | null) => (v === null ? null : new Date(v).toISOString());
     return c.json(
       {
         ...r.ok,
+        direccionDelLocal: direccionDelLocal && {
+          ...direccionDelLocal,
+          verificadaEn: iso(direccionDelLocal.verificadaEn),
+        },
         entroEn: new Date(r.ok.entroEn).toISOString(),
         cancelaciones: cancelaciones && {
           veces: cancelaciones.veces,
@@ -876,6 +901,21 @@ export function rutasDeEmpleo(d: DependenciasDeEmpleo) {
     if ("fallo" in r) return respuesta(r.fallo) as never;
     if (!r.ok) return respuesta(NO_ENCONTRADO) as never;
     return c.json({ id, situacion: r.ok }, 200);
+  });
+
+  app.openapi(rutaVerificarDireccion, async (c) => {
+    const { negocio, local } = c.req.valid("param");
+    const { verificada, huella = null } = c.req.valid("json");
+    const r = await conEquipo(c.req.raw.headers, async (tx) => {
+      const [f] = await tx.consultar<{ en: Date | string | null }>(
+        "select empleo.verificar_direccion_del_local($1, $2, $3, $4) as en",
+        [negocio, local, verificada, huella],
+      );
+      return { en: f?.en ?? null };
+    });
+    if ("fallo" in r) return respuesta(r.fallo) as never;
+    c.header("cache-control", "private, no-store");
+    return c.json({ local, verificada, verificadaEn: fecha(r.ok.en) }, 200);
   });
 
   /**

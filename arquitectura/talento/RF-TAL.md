@@ -522,8 +522,29 @@ modalidad antes de aceptar. Si un negocio cancela 3 entrevistas aceptadas en
 9-dic-2026, R10: la base ya lo hacía desde el 7-dic-2026, decisiones 1 y 2 de
 R4, pero la regla no lo decía.)
 
+La primera entrevista de una postulación se propone por llamada o
+videollamada, con una línea que dice que conviene conocerse así antes de ir.
+Es en el local solo si el negocio es persona jurídica (la última consulta de su
+RUC lo dice: persona jurídica, activo y habido) y el equipo de Coddvisor
+verificó la dirección de ese local, activo, tal como está hoy. La marca deja de
+valer si la dirección cambia o si una consulta del RUC posterior ya no dice
+persona jurídica activa y habida. Una persona natural, o un negocio sin una
+consulta válida del RUC, hace la primera solo por llamada: cerrado por defecto,
+lo que no es persona jurídica cuenta como persona natural. La base lo mira al
+proponer, otra vez al aceptar y al mostrar la entrevista: si la dirección dejó
+de estar verificada, la persona no recibe la dirección ni puede aceptarla.
+
+Lo que la base hace cumplir es solo eso: la primera entrevista nunca es en el
+local de una persona natural ni en una dirección sin revisar. Desde la segunda
+entrevista (ya hubo una realizada; una cancelada no cuenta), rigen las reglas
+de antes, también en el local de una persona natural. Qué RUC es de persona
+jurídica es un dato del paquete del país, cerrado por defecto: solo el prefijo
+que el catálogo marca así (hoy el 20) cuenta como persona jurídica. (Cambio del
+12-dic-2026, decidido por la fundadora.)
+
 **De fábrica.** Con fecha, en la política de empleo: las cancelaciones que
-llevan a la cola (3) y los días en que se cuentan (30).
+llevan a la cola (3) y los días en que se cuentan (30). En el paquete del Perú,
+la clase de cada prefijo del RUC, con su fuente.
 
 **Casos que cubre su prueba:**
 
@@ -535,6 +556,29 @@ llevan a la cola (3) y los días en que se cuentan (30).
   modalidad antes de aceptar; en el local, el lugar es el local del aviso.
 - Dado un negocio que canceló 2 entrevistas aceptadas en 30 días, cuando
   cancela la tercera, entonces entra en la cola del equipo.
+- Dado un negocio con RUC de persona natural, cuando propone la primera
+  entrevista en el local, entonces no se acepta; por llamada, sí.
+- Dado un negocio con RUC de persona jurídica, cuando propone la primera en el
+  local sin la dirección verificada, entonces no se acepta; con la dirección
+  verificada por el equipo, sí.
+- Dada una marca de otro local o de otro negocio, revocada, de un local
+  inactivo, de una dirección que después cambió o anterior a una consulta del
+  RUC que ya no dice persona jurídica activa y habida, entonces no sirve.
+- Dado un RUC que no pasa su dígito verificador, de baja o no habido, entonces
+  cuenta como persona natural.
+- Dada una primera entrevista en el local ya propuesta, cuando la dirección
+  cambia antes de que la persona acepte, entonces la persona no ve la
+  dirección ni puede aceptar, y el negocio lo ve.
+- Dado una postulación con una entrevista realizada, cuando el negocio propone
+  la siguiente en el local, entonces se acepta como antes; una cancelada no
+  cuenta como realizada.
+- Dado un negocio que mira la postulación, entonces ve si la que propondría es
+  la primera y si puede ser en el local, sin la dirección.
+- Dado una persona del equipo sin el segundo paso, o un negocio que es persona
+  natural, cuando intenta verificar la dirección, entonces no se acepta;
+  repetir lo mismo no anota otra vez.
+- Dada una dirección que cambió entre que el equipo leyó el caso y la
+  verificó, entonces no se verifica (RF-TAL-25).
 
 ## RF-TAL-15 El cupo de la persona y los 10 días
 

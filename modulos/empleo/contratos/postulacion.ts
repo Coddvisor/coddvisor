@@ -306,6 +306,20 @@ export const Seguimiento = z
     situacion: SituacionDePostulacion,
     motivo: z.string().nullable(),
     version: z.number().int(),
+    /**
+     * Desde el 12-dic-2026 (RF-TAL-14): si la entrevista que se propondría es la
+     * primera (todavía no hubo una realizada). La primera es por llamada.
+     */
+    primeraEntrevista: z.boolean(),
+    /**
+     * Si la que se propondría puede ser en el local, y por qué no: el negocio es
+     * persona natural (o su RUC no está consultado) o el equipo todavía no
+     * verificó la dirección del local. Nunca trae la dirección.
+     */
+    enLocal: z.object({
+      permitido: z.boolean(),
+      motivo: z.enum(["persona_natural", "direccion_sin_verificar"]).nullable(),
+    }),
     /** La entrevista vigente (propuesta o aceptada), o null. */
     entrevista: EntrevistaDelNegocio.nullable(),
     eventos: z.array(EventoDelSeguimiento),

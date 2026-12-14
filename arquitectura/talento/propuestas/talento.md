@@ -292,7 +292,10 @@ La fundadora decidió cinco puntos de la rebanada R4:
    llamada» (una llamada o videollamada al celular de la persona, a la hora
    acordada). Nadie escribe enlaces ni direcciones a mano. La persona ve la
    modalidad antes de aceptar. El motivo: ahorrarle el pasaje en un primer
-   filtro.
+   filtro. (Cambio del 12-dic-2026, decidido por la fundadora: la primera
+   entrevista es por llamada salvo un local verificado de una persona
+   jurídica; vea «Lo que se decidió el 12 de diciembre de 2026: la primera
+   entrevista».)
 2. **El celular, con ventana y rastro.** El negocio ve el celular desde que la
    persona acepta hasta 24 horas después de la hora de la entrevista
    (`talento.horas_celular_despues`, un dato con fecha). Si la entrevista se
@@ -849,6 +852,48 @@ firmes al unir la solicitud que las trae:
      350 MB, o las llamadas a funciones pasan de 350 000 en un mes (umbrales
      propuestos, el 70 % de cada tope). Entonces el proyecto se transfiere a
      la organización Pro, que suma unos USD 10 al mes.
+
+## Lo que se decidió el 12 de diciembre de 2026: la primera entrevista
+
+La fundadora decidió que la primera entrevista de cada postulación se propone
+primero por llamada o videollamada. La ronda que lo construye es
+`rondas/r15-primera-entrevista/`; la regla y sus casos, RF-TAL-14.
+
+1. **Por llamada, primero.** El negocio ve por llamada elegida y primero, con
+   la línea «Conviene conocerse primero por llamada o videollamada, antes de
+   que la persona vaya a su local.». El motivo: quien busca trabajo no va a un
+   lugar que nadie revisó.
+2. **En el local, solo un local verificado de una persona jurídica.** La
+   última consulta del RUC dice si es persona jurídica, activa y habida, y el
+   equipo de Coddvisor marca la dirección del local, activo, como revisada
+   desde el caso del primer aviso: revisa que sea un local del negocio y no
+   una casa. La marca vale para esa dirección tal como el equipo la vio: si
+   cambia, o si una consulta del RUC posterior ya no dice persona jurídica, ya
+   no vale. La base lo mira al proponer, al aceptar y al mostrar la entrevista.
+   Revocar la marca se anexa, como todo lo que anota el equipo; quién la marcó
+   se vacía con el plazo de lo anotado (R13).
+3. **Desde la segunda, como antes.** Con una entrevista realizada, el negocio
+   elige libre. Una cancelada no cuenta.
+4. **El RUC, cerrado por defecto.** Qué prefijo es de persona jurídica es un
+   dato del paquete del Perú, con su fuente. Hoy solo el 20; los 15, 16 y 17
+   quedan como «otro» hasta que el contador confirme su clase.
+5. **Lo que la base hace cumplir.** La primera entrevista nunca es en el
+   local de una persona natural ni en una dirección sin revisar. Desde la
+   segunda, rigen las reglas de antes: la base no impide que la segunda de una
+   persona natural sea en su local.
+
+### Lo abierto
+
+Queda abierto, para la fundadora:
+
+- Una primera por llamada aceptada y no hecha se ve «realizada» al pasar su
+  hora y abre la segunda en el local.
+- La segunda entrevista de una persona natural puede ser en su local, que
+  puede ser su casa: ¿se pide algo más, o se queda así?
+- Revocar la marca no cancela las entrevistas en el local ya propuestas: la
+  persona deja de ver la dirección y no puede aceptarla, pero la entrevista
+  sigue propuesta hasta que el negocio la cambie.
+- Cómo pide un negocio que se revise un local que no salió en su primer aviso.
 
 ## Lo que encontró la investigación
 

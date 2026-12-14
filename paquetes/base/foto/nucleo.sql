@@ -377,7 +377,7 @@ $function$
 ;
 
 -- La firma de un contexto con el secreto de la base. Solo la usan las funciones del contexto; la aplicación no la ejecuta.
--- dueño: coddvisor_puertas_nucleo; la ejecutan: coddvisor_puertas_identidad
+-- dueño: coddvisor_puertas_nucleo; la ejecutan: coddvisor_puertas_empleo, coddvisor_puertas_identidad
 CREATE OR REPLACE FUNCTION nucleo.firma_del_contexto(p_texto text)
  RETURNS text
  LANGUAGE sql

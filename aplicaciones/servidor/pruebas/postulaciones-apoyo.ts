@@ -77,10 +77,13 @@ export async function entrar(e: Escenario): Promise<Persona> {
 }
 
 /** Una persona entra, registra su negocio del Perú y queda con él activo. */
-export async function negocio(e: Escenario): Promise<Negocio> {
+export async function negocio(
+  e: Escenario,
+  familia: Parameters<typeof rucDePrueba>[0] = "activo",
+): Promise<Negocio> {
   const persona = await entrar(e);
   // Un RUC, un negocio (R10): cada negocio de prueba con el suyo.
-  const ruc = rucDePrueba();
+  const ruc = rucDePrueba(familia);
   const r = await persona.n.pedir("/api/negocios", {
     method: "POST",
     body: JSON.stringify(negocioEnPeru(ruc)),
