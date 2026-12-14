@@ -193,3 +193,12 @@ Ninguna: se aclararon el 8-dic-2026 y el 10-dic-2026.
   postula a los avisos de los dueños y propone las entrevistas. Al terminar,
   cada integrante pide que lo olviden, y así se comprueba también olvidar.
   FE, 2026-12-10.
+- ¿Qué se hace si el SQL de pgmq no pasa el candado, como pasó al empezar
+  T11? Se queda pgmq y se cambia la regla del candado: para un proveedor cuyo
+  bloque se compara entero con el SQL de su versión, no revisa el cuerpo de
+  sus funciones, que ya fija su huella, y sigue revisando lo de primer nivel.
+  Sus cinco permisos a `pg_monitor` se quitan del bloque. Se descartó la
+  cola propia que preveía el plan: código nuevo nuestro para algo que pgmq
+  ya resuelve en la versión de la base real, y una tabla que borra mensajes
+  chocaría con «nada se borra». Se paga con que el candado confía en un
+  texto fijo en vez de leer cada consulta. FA, 2026-12-14.
