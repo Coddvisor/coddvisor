@@ -51,10 +51,14 @@ aparte, y Talento se monta en su propia base, con una apertura cerrada
   RF-TAL-04, RF-TAL-20. Hecho cuando: cubre la clave única, tomar,
   terminar, reintentar, abandonar y los roles, y falla. (hecha por FE, 2026-12-13)
 - [ ] T11 La migración de pgmq: su SQL de la versión que trae la imagen de
-  la base real, como esquema de proveedor, y la cola `trabajos`. Necesita:
-  T9. Cumple: RNF-PRO-05. Hecho cuando: instala en PGlite, en Postgres 17.12
-  y en la imagen de Supabase, y `pgmq-sql.test.ts` pasa. Si no, se detiene y
-  vuelve al plan (decisión 4).
+  la base real (pgmq 1.5.1), como esquema de proveedor, sin sus cinco
+  permisos a `pg_monitor`, y la cola `trabajos`. El candado no revisa el
+  cuerpo de las funciones de un proveedor cuyo bloque se compara entero con
+  su versión, y sí lo de primer nivel (decisión 4, cambio del 14-dic-2026),
+  con su prueba primero en `guardias-de-proveedor.test.ts`. Necesita: T9.
+  Cumple: RNF-PRO-05. Hecho cuando: instala en PGlite, en Postgres 17.12 y
+  en la imagen de Supabase, y `pgmq-sql.test.ts` y
+  `guardias-de-proveedor.test.ts` pasan.
 - [ ] T12 La migración del esquema `cola` y sus permisos. Necesita: T10,
   T11. Cumple: RF-TAL-04, RF-TAL-20. Hecho cuando: T10 pasa.
 - [ ] T13 La prueba que falla: cada caso de hoy de pg-boss, sobre la cola, en

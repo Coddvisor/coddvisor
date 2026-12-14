@@ -3,7 +3,7 @@
 Autor: FE
 Fecha: 2026-12-11
 
-Cuatro solicitudes de código, que salen de `main` cuando esta solicitud del
+Cinco solicitudes de código (la 4 se partió en 4a y 4b el 14-dic-2026), que salen de `main` cuando esta solicitud del
 plan esté unida (el plan, «Las solicitudes»). Cada migración es un solo
 archivo, con la fecha que sigue a la última de `main`, y crece tarea por
 tarea dentro de su rama: se edita hasta que se une, nunca después. Cada tarea
@@ -120,10 +120,10 @@ ordena o cambia lo que hace, nunca los dos.
   `/anotado`, con la skill `ruta-de-api`. Necesita: T15, T19. Cumple:
   RF-TAL-24, RF-TAL-25, RF-TAL-04. Hecho cuando: las pruebas de T18 pasan. (hecha por FE, 2026-12-12)
 
-## Solicitud 4: las pantallas
+## Solicitud 4a: el contador del navegador, las piezas y los textos
 
-Empieza cuando están en `main` el marco y `equipo.tsx` de R12 (sus
-solicitudes 3 y 6b).
+Empieza con la solicitud 3 en `main`: sus tareas solo necesitan las rutas
+(T20), no el marco de R12.
 
 - [ ] T21 Las pruebas del contador del navegador, que fallan, en
   `aplicaciones/talento/src/contador.test.ts`: una recarga, volver atrás, un
@@ -140,6 +140,12 @@ solicitudes 3 y 6b).
 - [ ] T24 Los textos del panel en `paquetes/textos/catalogo/es-PE/talento.json`
   (skill `textos`). Necesita: T20. Cumple: RF-TAL-24, RF-TAL-25. Hecho
   cuando: la prueba de palabras de Talento pasa con ellos.
+
+## Solicitud 4b: las pantallas
+
+Empieza cuando están en `main` la solicitud 4a y el marco y `equipo.tsx` de
+R12 (sus solicitudes 3 y 6b).
+
 - [ ] T25 La prueba de punta a punta, que falla, en
   `aplicaciones/talento/pruebas-e2e/panel-del-equipo.e2e.ts`: el menú según
   el rol, a 375 y a 1280 px, en claro y en oscuro. Necesita: T23, T24.
