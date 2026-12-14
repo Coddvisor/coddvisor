@@ -6,6 +6,35 @@
 // Supabase.
 import type postgres from "postgres";
 
+/**
+ * Una transacción que hace lo primero y se queda sin confirmar hasta que la
+ * prueba la suelta, como cuando el pedido tarda en la red. `llego` se cumple
+ * cuando lo primero ya pasó, o falla con su error. Ver la transacción abierta
+ * en pg_stat_activity no alcanza: ya lo está antes de su primera escritura, y
+ * en una máquina lenta lo otro llegaba antes y no había carrera.
+ */
+export function transaccionDetenida(
+  sql: postgres.Sql,
+  primero: (t: postgres.TransactionSql) => Promise<unknown>,
+  despues: (t: postgres.TransactionSql) => Promise<unknown> = async () => {},
+) {
+  let seguir: () => void = () => {};
+  const sigue = new Promise<void>((r) => {
+    seguir = r;
+  });
+  let avisar: () => void = () => {};
+  const aviso = new Promise<void>((r) => {
+    avisar = r;
+  });
+  const p = sql.begin(async (t) => {
+    await primero(t);
+    avisar();
+    await sigue;
+    await despues(t);
+  });
+  return { p, llego: Promise.race([aviso, p]), seguir };
+}
+
 /** Espera hasta que alguna conexión, o la del pid, esté en la pausa. */
 async function esperarLaPausa(dueno: postgres.Sql, pid: number | null = null) {
   for (let i = 0; i < 400; i++) {

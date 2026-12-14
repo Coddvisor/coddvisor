@@ -20,6 +20,7 @@ import { createHash } from "node:crypto";
 import postgres from "postgres";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { entornoDePrueba } from "../apoyo.ts";
+import { transaccionDetenida } from "./pausa.ts";
 import { type BaseDeSupabase, baseDeSupabase } from "./supabase.ts";
 
 const LLAVE_DEL_SISTEMA = `llave-del-sistema-${crypto.randomUUID()}`;
@@ -32,7 +33,7 @@ let uno: postgres.Sql;
 let dos: postgres.Sql;
 let auth: postgres.Sql;
 
-/** Una conexión con su nombre, para ver en pg_stat_activity si espera un candado. */
+/** Una conexión con su nombre, para reconocerla en pg_stat_activity. */
 async function conexion(usuario: string, nombre: string): Promise<postgres.Sql> {
   const sql = postgres(`postgres://${usuario}:prueba@${b.base}`, {
     prepare: false,
@@ -146,28 +147,6 @@ async function esperaUnCandado(nombre: string, p: Promise<unknown>): Promise<voi
   throw new Error(`${nombre} no quedó esperando un candado`);
 }
 
-/** Espera a que la conexión con ese nombre quede con su transacción abierta y quieta. */
-async function quieta(nombre: string, p: Promise<unknown>): Promise<void> {
-  let termino = false;
-  p.then(
-    () => {
-      termino = true;
-    },
-    () => {
-      termino = true;
-    },
-  );
-  for (let i = 0; i < 400; i++) {
-    if (termino) throw new Error(`${nombre} terminó antes de quedar quieta`);
-    const [f] = await b.dueno<{ n: number }[]>`
-      select count(*)::int as n from pg_stat_activity
-       where application_name = ${nombre} and state = 'idle in transaction'`;
-    if ((f?.n ?? 0) >= 1) return;
-    await new Promise((r) => setTimeout(r, 25));
-  }
-  throw new Error(`${nombre} no quedó con su transacción abierta`);
-}
-
 /** El código de error de una promesa que falló, o null si terminó bien. */
 async function codigoDe(p: Promise<unknown>): Promise<string | null> {
   try {
@@ -189,14 +168,9 @@ describe("RF-NEG-01: el negocio pierde el sistema a mitad de un cambio de integr
     const [m] = await b.dueno<{ version: number }[]>`
       select version from identidad.membresia where tenant_id = ${n.id} and cuenta_id = ${otra}`;
 
-    let seguir: () => void = () => {};
-    const sigue = new Promise<void>((r) => {
-      seguir = r;
-    });
     // La ruta de suspender: el portero abre el negocio (todavía tiene el
     // sistema) y la puerta suspende; el commit llega después.
-    const suspendiendo = uno.begin(async (t) => {
-      await t.unsafe("set local application_name = 'carrera_uno'");
+    const suspendiendo = transaccionDetenida(uno, async (t) => {
       await t.unsafe(`set local lock_timeout = '${ESPERA}'`);
       await t.unsafe("select portero.abrir_negocio($1, $2, $3)", [LLAVE_DEL_SISTEMA, duena, n.id]);
       await t.unsafe("select identidad.cambiar_situacion($1, null, $2, $3, 'suspendida')", [
@@ -204,18 +178,17 @@ describe("RF-NEG-01: el negocio pierde el sistema a mitad de un cambio de integr
         n.membresias.get(otra) ?? "",
         m?.version ?? 0,
       ]);
-      await sigue;
     });
-    const suspender = codigoDe(suspendiendo);
+    const suspender = codigoDe(suspendiendo.p);
     try {
-      await quieta("carrera_uno", suspendiendo);
+      await suspendiendo.llego;
       // El equipo le quita el sistema al negocio, y termina.
       await b.dueno.unsafe(
         "update control.sistema_del_negocio set estado = 'inactivo' where negocio_id = $1",
         [n.id],
       );
     } finally {
-      seguir();
+      suspendiendo.seguir();
     }
 
     // CV090 y CV148 las rutas los responden 404, como lo ajeno
@@ -269,18 +242,14 @@ describe("RF-NEG-01: la lista de negocios mientras uno pierde el sistema", () =>
 describe("RF-NEG-13: un uso que empezó antes de que el negocio reciba o pierda el sistema", () => {
   /** El pedido de uso: abre la persona y se detiene hasta que la prueba lo suelte, como la red; después anota. */
   function usoDetenido(c: string, sesion: string) {
-    let seguir: () => void = () => {};
-    const sigue = new Promise<void>((r) => {
-      seguir = r;
-    });
-    const p = uno.begin(async (t) => {
-      await t.unsafe("set local application_name = 'carrera_uso'");
-      await t.unsafe(`set local lock_timeout = '${ESPERA}'`);
-      await t.unsafe("select portero.abrir_persona($1, $2)", [LLAVE_DEL_SISTEMA, c]);
-      await sigue;
-      await t.unsafe("select * from identidad.anotar_uso_de_sesion($1, 0)", [sesion]);
-    });
-    return { p, seguir };
+    return transaccionDetenida(
+      uno,
+      async (t) => {
+        await t.unsafe(`set local lock_timeout = '${ESPERA}'`);
+        await t.unsafe("select portero.abrir_persona($1, $2)", [LLAVE_DEL_SISTEMA, c]);
+      },
+      (t) => t.unsafe("select * from identidad.anotar_uso_de_sesion($1, 0)", [sesion]),
+    );
   }
 
   /** Un uso más tarde, en su propia transacción. */
@@ -311,7 +280,7 @@ describe("RF-NEG-13: un uso que empezó antes de que el negocio reciba o pierda 
 
     const uso = usoDetenido(v, sesion);
     try {
-      await quieta("carrera_uso", uso.p);
+      await uso.llego;
       await b.dueno.unsafe(
         "insert into control.sistema_del_negocio (id, negocio_id, sistema_codigo, vigente_desde) values (gen_random_uuid(), $1, 'sistema', now())",
         [n2.id],
@@ -340,7 +309,7 @@ describe("RF-NEG-13: un uso que empezó antes de que el negocio reciba o pierda 
 
     const uso = usoDetenido(v, sesion);
     try {
-      await quieta("carrera_uso", uso.p);
+      await uso.llego;
       // Como lo cierran las pruebas del cambio: el período termina ahora.
       await b.dueno.unsafe(
         "update control.sistema_del_negocio set vigente_hasta = now() where negocio_id = $1 and vigente_hasta is null",
