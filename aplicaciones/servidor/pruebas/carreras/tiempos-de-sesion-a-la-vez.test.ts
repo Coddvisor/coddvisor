@@ -3,9 +3,12 @@
 // candados los ponen en fila (plan, «Riesgos»), el de la gente del negocio y el
 // de cada cuenta: ninguna sesión queda con el tiempo viejo y nadie corta a
 // nadie. Cada candado tiene su cruce con el orden forzado, que sin él falla
-// siempre; las cien vueltas de cada carrera dependen de la suerte. En la imagen
-// de Supabase (PostgreSQL 17, la de la base real), con los roles de la
-// aplicación y de Better Auth.
+// siempre; las cien vueltas de cada carrera dependen de la suerte. Además, dos
+// puertas de tiempos del mismo negocio van en fila y miran el permiso después de
+// esperar; quien anota un uso traba la fila de su sesión y mira el reloj después
+// de esperar; y quien acorta toma las cuentas siempre en el mismo orden. Cada
+// cosa tiene también su cruce. En la imagen de Supabase (PostgreSQL 17, la de la
+// base real), con los roles de la aplicación y de Better Auth.
 import { createHash } from "node:crypto";
 import type postgres from "postgres";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
@@ -55,8 +58,8 @@ async function cuenta(): Promise<string> {
   return id;
 }
 
-/** Un negocio con el sistema, su dueña y una integrante con su rol. */
-async function negocio(rol: string): Promise<Negocio> {
+/** Un negocio con el sistema, su dueña, una integrante con su rol y, si las hay, más cuentas con ese rol. */
+async function negocio(rol: string, ...demas: string[]): Promise<Negocio> {
   const duena = await cuenta();
   const otra = await cuenta();
   const n = crypto.randomUUID();
@@ -65,6 +68,7 @@ async function negocio(rol: string): Promise<Negocio> {
     for (const [c, r, principal] of [
       [duena, "dueno", true],
       [otra, rol, false],
+      ...demas.map((c) => [c, rol, false] as const),
     ] as const) {
       const m = crypto.randomUUID();
       await t.unsafe(
@@ -178,6 +182,33 @@ async function terminaOEspera(p: Promise<unknown>, usuario: string): Promise<voi
   }
   // Seguir igual dejaría la prueba en verde sin haber armado la carrera.
   throw new Error(`${usuario} no terminó ni quedó esperando un candado`);
+}
+
+/**
+ * Espera a que haya tantas conexiones de ese usuario esperando un candado, el
+ * que sea: sin la protección que se cuida, lo otro no espera un candado
+ * consultivo sino una fila. Si la transacción p termina antes, la carrera no se
+ * armó.
+ */
+async function quedaEsperando(p: Promise<unknown>, usuario: string, cuantas = 1): Promise<void> {
+  let termino = false;
+  void p.then(
+    () => {
+      termino = true;
+    },
+    () => {
+      termino = true;
+    },
+  );
+  for (let i = 0; i < 400; i++) {
+    if (termino) throw new Error(`${usuario} terminó sin esperar: no hubo carrera`);
+    const [f] = await b.dueno<{ n: number }[]>`
+      select count(*)::int as n from pg_stat_activity
+       where wait_event_type = 'Lock' and usename = ${usuario}`;
+    if ((f?.n ?? 0) >= cuantas) return;
+    await new Promise((r) => setTimeout(r, 25));
+  }
+  throw new Error(`${usuario} no quedó esperando un candado`);
 }
 
 /** El código de error de una promesa que falló, o null si terminó bien. */
@@ -365,6 +396,239 @@ describe("RF-NEG-13: cambiar a una integrante mientras el negocio acorta", () =>
     expect(fin).toEqual({ acortar: null, cambio: null });
     expect(await venceEn(sesion)).toBeLessThanOrEqual(60 * 60 + 5);
   }, 120_000);
+});
+
+// Cada puerta mira lo que hay antes de escribir. Sin el candado de los tiempos
+// del negocio (identidad.trabar_tiempos_de_sesion), la segunda mira lo de antes
+// y abre un tramo que se cruza con el de la primera: 23P01.
+describe("RF-NEG-13: dos puertas de tiempos a la vez sobre el mismo negocio", () => {
+  it("RF-NEG-13: la dueña cambia el mismo tiempo desde dos aparatos a la vez: entran los dos cambios y queda el último", async () => {
+    const n = await negocio("vendedor");
+    await app.begin(async (t) => {
+      await abrirComoDuena(t, n);
+      await t.unsafe("select identidad.sembrar_tiempos_de_sesion()");
+    });
+    const primero = transaccionDetenida(app, (t) => acortarEn(t, n, "vendedor", 60));
+    let segundo: Promise<unknown> = Promise.resolve();
+    try {
+      await primero.llego;
+      segundo = otraApp.begin((t) => acortarEn(t, n, "vendedor", 1440));
+      await quedaEsperando(segundo, "prueba_servidor");
+    } finally {
+      primero.seguir();
+    }
+    expect({ primero: await codigoDe(primero.p), segundo: await codigoDe(segundo) }).toEqual({
+      primero: null,
+      segundo: null,
+    });
+    const tramos = await b.dueno`
+      select minutos_sin_uso as minutos, vigente_hasta is null as abierto
+        from identidad.sesion_del_negocio
+       where tenant_id = ${n.negocio} and rol_codigo = 'vendedor' order by vigente_desde`;
+    expect([...tramos]).toEqual([
+      { minutos: 10080, abierto: false },
+      { minutos: 60, abierto: false },
+      { minutos: 1440, abierto: true },
+    ]);
+  }, 120_000);
+
+  it("RF-NEG-13: dos personas entran a la vez a un negocio que nunca tuvo sus tiempos: se los da una sola y la otra no falla", async () => {
+    const n = await negocio("vendedor");
+    const dio: boolean[] = [];
+    const sembrarComo = (c: string) => async (t: postgres.TransactionSql) => {
+      await t.unsafe("select portero.abrir_negocio($1, $2, $3)", [LLAVE_DEL_SISTEMA, c, n.negocio]);
+      const [f] = await t.unsafe("select identidad.sembrar_tiempos_de_sesion() as dio");
+      dio.push(f?.dio);
+    };
+    const primera = transaccionDetenida(app, sembrarComo(n.duena));
+    let segunda: Promise<unknown> = Promise.resolve();
+    try {
+      await primera.llego;
+      segunda = otraApp.begin(sembrarComo(n.otra));
+      await quedaEsperando(segunda, "prueba_servidor");
+    } finally {
+      primera.seguir();
+    }
+    expect({ primera: await codigoDe(primera.p), segunda: await codigoDe(segunda) }).toEqual({
+      primera: null,
+      segunda: null,
+    });
+    expect(dio).toEqual([true, false]);
+    const delNegocio = await b.dueno`
+      select rol_codigo as rol, minutos_sin_uso as minutos from identidad.sesion_del_negocio
+       where tenant_id = ${n.negocio} order by rol_codigo`;
+    const deFabrica = await b.dueno`
+      select rol_codigo as rol, minutos_sin_uso as minutos from identidad.sesion_de_rol
+       where estado = 'activo' order by rol_codigo`;
+    expect([...delNegocio]).toEqual([...deFabrica]);
+  }, 120_000);
+
+  it("RF-NEG-13: a una segunda dueña que suspenden mientras espera su turno no se le acepta el cambio", async () => {
+    // La puerta mira el permiso después de esperar el candado: si lo mirara
+    // antes, entraría el cambio de quien ya no puede hacerlo.
+    const n = await negocio("dueno");
+    await app.begin(async (t) => {
+      await abrirComoDuena(t, n);
+      await t.unsafe("select identidad.sembrar_tiempos_de_sesion()");
+    });
+    const m = await membresiaDe(n);
+    const primero = transaccionDetenida(app, (t) => acortarEn(t, n, "vendedor", 60));
+    let suspendiendo: Promise<unknown> = Promise.resolve();
+    let suCambio: Promise<unknown> = Promise.resolve();
+    try {
+      await primero.llego;
+      suspendiendo = otraApp.begin(async (t) => {
+        await abrirComoDuena(t, n);
+        await t.unsafe("select identidad.cambiar_situacion($1, null, $2, $3, 'suspendida')", [
+          crypto.randomUUID(),
+          m.id,
+          m.version,
+        ]);
+      });
+      await quedaEsperando(suspendiendo, "prueba_servidor");
+      suCambio = app.begin(async (t) => {
+        await abrirComoDuena(t, { ...n, duena: n.otra });
+        await t.unsafe("select identidad.cambiar_tiempo_de_sesion($1, 'contador', 15)", [
+          crypto.randomUUID(),
+        ]);
+      });
+      await quedaEsperando(suCambio, "prueba_servidor", 2);
+    } finally {
+      primero.seguir();
+    }
+    await primero.p;
+    await suspendiendo;
+    expect(await codigoDe(suCambio)).toBe("CV090");
+  }, 120_000);
+});
+
+// Cerrar una sesión (Better Auth, al salir) no toma el candado de las sesiones
+// de la cuenta: quien anota un uso traba la fila (`for update`) antes de mirar
+// si sigue abierta. Sin eso la mira abierta, espera recién al escribirla y
+// alarga una sesión ya cerrada.
+describe("RF-NEG-13: cerrar la sesión justo mientras se anota un uso", () => {
+  it("RF-NEG-13: un uso que llega mientras la sesión se cierra no la alarga ni le cambia el último uso", async () => {
+    const n = await negocio("vendedor");
+    const sesion = await entrar(n.otra);
+    // Le quedan 30 minutos y su último uso fue hace seis días: un uso la llevaría a siete días.
+    await b.dueno.unsafe(
+      "update control.sesion set ultimo_uso_en = now() - interval '6 days', vence_en = now() + interval '30 minutes' where id = $1",
+      [sesion],
+    );
+    const comoEsta = async () => {
+      const [f] = await b.dueno<{ estado: string; vence: string; uso: string }[]>`
+        select estado, vence_en::text as vence, ultimo_uso_en::text as uso
+          from control.sesion where id = ${sesion}`;
+      return f;
+    };
+    const antes = await comoEsta();
+    // Salir del sistema en otra pestaña: Better Auth la pasa a eliminada.
+    const cerrando = transaccionDetenida(auth, (t) =>
+      t.unsafe("update control.sesion set estado = 'eliminado' where id = $1", [sesion]),
+    );
+    let usando: Promise<unknown> = Promise.resolve();
+    try {
+      await cerrando.llego;
+      usando = anotarUso(n.otra, sesion);
+      await quedaEsperando(usando, "prueba_servidor");
+    } finally {
+      cerrando.seguir();
+    }
+    await cerrando.p;
+    await usando;
+    expect(await comoEsta()).toEqual({ ...antes, estado: "eliminado" });
+  }, 120_000);
+});
+
+// Un uso mira la hora después de esperar el candado (`clock_timestamp()`): con
+// la del comienzo de su transacción reviviría una sesión que venció mientras.
+describe("RF-NEG-13: una sesión que vence mientras su uso espera", () => {
+  it("RF-NEG-13: un uso que llegó a tiempo pero esperó hasta que la sesión venció no la revive", async () => {
+    const n = await negocio("vendedor");
+    const sesion = await entrar(n.otra);
+    await b.dueno.unsafe(
+      "update control.sesion set ultimo_uso_en = now() - interval '6 days', vence_en = now() + interval '5 seconds' where id = $1",
+      [sesion],
+    );
+    // Otra cosa de su cuenta, como alguien que acorta, la hace esperar.
+    const ocupada = transaccionDetenida(
+      b.dueno,
+      (t) => t`select identidad.trabar_sesiones_de(${n.otra})`,
+    );
+    let usando: Promise<unknown> = Promise.resolve();
+    try {
+      await ocupada.llego;
+      usando = anotarUso(n.otra, sesion);
+      await quedaEsperando(usando, "prueba_servidor");
+      // El cruce solo vale si el uso empezó antes de que venciera.
+      expect(await venceEn(sesion)).toBeGreaterThan(0);
+      await b.dueno`
+        select pg_sleep(greatest(extract(epoch from vence_en - clock_timestamp()), 0) + 0.2)
+          from control.sesion where id = ${sesion}`;
+    } finally {
+      ocupada.seguir();
+    }
+    await ocupada.p;
+    await usando;
+    expect(await venceEn(sesion)).toBeLessThanOrEqual(0);
+  }, 120_000);
+});
+
+// Dos negocios acortan a la vez y comparten gente: cada uno toma las cuentas de
+// la suya, siempre en el mismo orden (`order by m.cuenta_id`). Sin pedirlo, la
+// base no promete ningún orden, aunque en las pruebas, con sus ajustes de
+// siempre, lee ordenado; por eso aquí una conexión lee sin ordenar (agrupando) y
+// la otra ordenando. Sin el `order by`, una toma primero a quien la otra toma
+// después y Postgres corta a una (40P01). Cada vuelta, con otras dos personas,
+// lo nota una de cada dos veces.
+describe("RF-NEG-13: dos negocios con la misma gente acortan a la vez", () => {
+  const PAREJAS = 20;
+
+  it("RF-NEG-13: dos dueñas acortan a la vez y entran los dos cambios, en cualquier orden que la base lea a la gente que comparten", async () => {
+    const agrupando = await conectar(`postgres://prueba_servidor:prueba@${b.base}`);
+    const ordenando = await conectar(`postgres://prueba_servidor:prueba@${b.base}`);
+    const cortadas: unknown[] = [];
+    try {
+      for (let i = 0; i < PAREJAS; i++) {
+        const ana = await cuenta();
+        const luis = await cuenta();
+        const uno = await negocio("vendedor", ana, luis);
+        const dos = await negocio("vendedor", ana, luis);
+        await entrar(ana);
+        await entrar(luis);
+        // Las dos cuentas ocupadas, como si cada persona estuviera usando el sistema.
+        const ocupadas = transaccionDetenida(
+          b.dueno,
+          (t) =>
+            t`select identidad.trabar_sesiones_de(${ana}), identidad.trabar_sesiones_de(${luis})`,
+        );
+        let primera: Promise<unknown> = Promise.resolve();
+        let segunda: Promise<unknown> = Promise.resolve();
+        try {
+          await ocupadas.llego;
+          primera = agrupando.begin(async (t) => {
+            await t.unsafe("set local enable_sort = off");
+            await acortarEn(t, uno, "vendedor", 60);
+          });
+          await quedaEsperando(primera, "prueba_servidor");
+          segunda = ordenando.begin(async (t) => {
+            await t.unsafe("set local enable_hashagg = off");
+            await acortarEn(t, dos, "vendedor", 60);
+          });
+          await quedaEsperando(segunda, "prueba_servidor", 2);
+        } finally {
+          ocupadas.seguir();
+        }
+        await ocupadas.p;
+        const fin = { primera: await codigoDe(primera), segunda: await codigoDe(segunda) };
+        if (fin.primera !== null || fin.segunda !== null) cortadas.push(fin);
+      }
+    } finally {
+      await agrupando.end();
+      await ordenando.end();
+    }
+    expect(cortadas).toEqual([]);
+  }, 300_000);
 });
 
 describe("RF-NEG-13: acortar los tiempos a la vez que otra cosa", () => {
