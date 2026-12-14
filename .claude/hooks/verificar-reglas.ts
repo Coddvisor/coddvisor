@@ -93,6 +93,10 @@ export interface Proceso {
  * de tiempo. Es suyo el hijo de uno suyo y el que está en un grupo que encabeza
  * uno suyo, y así aparece también el huérfano, que ya no tiene padre. Turbo y el
  * navegador de las pruebas abren sus propios grupos: cortar uno solo no alcanza.
+ *
+ * No ve al que quedó sin padre y además en un grupo cuyo líder ya terminó (lo
+ * que un paso anidado dejó corriendo antes de acabar): macOS no dice de dónde
+ * salió, y cortarlo por suposición podría cortar algo ajeno.
  */
 export function arrancadosPor(tabla: readonly Proceso[], raiz: number): number[] {
   const suyos = new Set([raiz]);

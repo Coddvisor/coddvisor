@@ -288,6 +288,7 @@ describe("verificar al terminar: qué procesos arrancó", () => {
     proceso(102, 101, 102), // un navegador de pruebas, en su propio grupo
     proceso(103, 1, 102), // huérfano del grupo del navegador
     proceso(104, 1, 100), // huérfano del grupo de pnpm
+    proceso(105, 1, 999), // huérfano de un grupo sin líder: no se sabe de quién es
     proceso(200, 1, 200), // la verificación de otra sesión
     proceso(201, 200, 200),
   ];
@@ -401,6 +402,18 @@ describe("verificar al terminar: al pasarse de tiempo corta todo lo que arrancó
       }
     },
   );
+
+  it("si no puede ni arrancar, lo responde en vez de callarse", async () => {
+    const enorme = "x".repeat(4 * 1024 * 1024); // no cabe en una orden: spawn falla en el acto
+    const corrida = await correrConTope(
+      process.execPath,
+      ["-e", "", enorme],
+      { cwd: tmpdir() },
+      20_000,
+    );
+    expect(corrida).toMatchObject({ codigo: null, agotado: false });
+    expect(corrida.salida).toContain("spawn");
+  });
 
   it("si termina a tiempo, devuelve lo mismo que antes", async () => {
     const codigo = `process.stdout.write("uno "); process.stderr.write("dos"); process.exitCode = 3;`;

@@ -81,7 +81,7 @@ export function correrConTope(
   opciones: OpcionesDeCorrida,
   tiempoMaximoMs: number,
 ): Promise<Corrida> {
-  return new Promise((resolver) => {
+  return new Promise<Corrida>((resolver) => {
     const hijo = spawn(orden, args, {
       ...opciones,
       stdio: ["ignore", "pipe", "pipe"],
@@ -133,5 +133,8 @@ export function correrConTope(
     for (const senal of SENALES) process.on(senal, alCortarAlGancho);
     hijo.on("error", (error) => terminar(null, false, error.message));
     hijo.on("close", (codigo, senal) => terminar(codigo, senal === "SIGTERM"));
+  }).catch((error: Error) => {
+    // Algunos fallos al arrancar saltan en el acto: se responden igual.
+    return { codigo: null, agotado: false, salida: error.message };
   });
 }
