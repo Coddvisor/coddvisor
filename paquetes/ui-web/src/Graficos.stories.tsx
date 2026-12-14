@@ -20,9 +20,8 @@ const meta: Meta<typeof GraficoDeBarras> = {
     nombre: "Visitas de los últimos 7 días",
     barras: DIAS.map(([id, dia, n]) => ({
       id,
-      etiqueta: dia,
       valor: n,
-      texto: `${dia}: ${n} visitas`,
+      texto: id === "dom" ? `${dia}, hoy: ${n} visitas` : `${dia}: ${n} visitas`,
     })),
     destacada: "dom",
   },
@@ -32,6 +31,10 @@ export default meta;
 export const Semana: StoryObj<typeof GraficoDeBarras> = {};
 export const SinVisitas: StoryObj<typeof GraficoDeBarras> = {
   args: {
-    barras: DIAS.map(([id, dia]) => ({ id, etiqueta: dia, valor: 0, texto: `${dia}: 0 visitas` })),
+    barras: DIAS.map(([id, dia]) => ({
+      id,
+      valor: 0,
+      texto: id === "dom" ? `${dia}, hoy: 0 visitas` : `${dia}: 0 visitas`,
+    })),
   },
 };

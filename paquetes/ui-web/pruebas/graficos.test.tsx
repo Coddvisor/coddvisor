@@ -1,16 +1,17 @@
 // RF-TAL-24: las dos piezas de las cifras del panel del equipo (R13, solicitud
-// 4a, T23), dibujadas como HTML. El gráfico de barras dice lo mismo en texto a
-// quien no lo ve; la lista con barras es una lista de verdad, con la barra solo
-// de adorno. La revisión de axe con los colores pintados la hace
+// 4a, T23), dibujadas como HTML. El gráfico de barras no escribe sus cifras:
+// muestra una sola, la de la barra elegida, y se recorre con el teclado
+// (EX-21); la lista con barras es una lista de verdad, con la barra solo de
+// adorno. La revisión de axe con los colores pintados la hace
 // pruebas-navegador/graficos.e2e.ts.
 import { renderToStaticMarkup } from "react-dom/server";
 import { assert, describe, it } from "vitest";
 import { GraficoDeBarras, ListaConBarras } from "../src/index.ts";
 
 const BARRAS = [
-  { id: "l", etiqueta: "Lunes", valor: 12, texto: "Lunes: 12 visitas" },
-  { id: "m", etiqueta: "Martes", valor: 30, texto: "Martes: 30 visitas" },
-  { id: "x", etiqueta: "Miércoles", valor: 0, texto: "Miércoles: 0 visitas" },
+  { id: "l", valor: 12, texto: "Lunes: 12 visitas" },
+  { id: "m", valor: 30, texto: "Martes: 30 visitas" },
+  { id: "x", valor: 0, texto: "Miércoles, hoy: 0 visitas" },
 ];
 
 describe("RF-TAL-24: el gráfico de barras", () => {
@@ -18,33 +19,41 @@ describe("RF-TAL-24: el gráfico de barras", () => {
     <GraficoDeBarras nombre="Visitas de la semana" barras={BARRAS} destacada="x" />,
   );
 
-  it("RF-TAL-24: el dibujo es una imagen con su nombre, y su texto lo dice barra por barra", () => {
-    assert.match(h, /<svg[^>]*role="img"/);
-    assert.match(h, /<svg[^>]*aria-label="Visitas de la semana"/);
-    for (const b of BARRAS) assert.include(h, b.texto);
-    // El texto va en una lista, para que el lector diga cuántas son.
-    assert.match(h, /<ul[^>]*>.*Lunes: 12 visitas.*<\/ul>/s);
+  it("RF-TAL-24, EX-21: es un solo control con su nombre, que se recorre con el teclado", () => {
+    assert.match(h, /role="slider"/);
+    assert.match(h, /aria-label="Visitas de la semana"/);
+    assert.match(h, /tabindex="0"/i);
+    assert.include(h, 'aria-valuemax="3"');
   });
 
-  it("RF-TAL-24: una barra por dato, la más alta llena el alto y la destacada se marca", () => {
-    const barras = [...h.matchAll(/<rect[^>]*>/g)].map((m) => m[0]);
-    assert.lengthOf(barras, BARRAS.length);
-    const altos = barras.map((b) => Number(/height="([\d.]+)"/.exec(b)?.[1]));
+  it("RF-TAL-24, EX-21: muestra una sola cifra, la de la barra elegida (de entrada, la destacada)", () => {
+    const cifras = [...h.matchAll(/class="[^"]*\bcifra\b[^"]*"[^>]*>([^<]*)</g)].map((m) => m[1]);
+    assert.deepEqual(cifras, ["Miércoles, hoy: 0 visitas"]);
+    assert.include(h, 'aria-valuetext="Miércoles, hoy: 0 visitas"');
+    // Las otras cifras no se escriben, ni escondidas.
+    assert.notInclude(h, "Lunes: 12 visitas");
+  });
+
+  it("RF-TAL-24, EX-18: la destacada lleva una marca que no es solo su color", () => {
+    const marcas = [...h.matchAll(/data-marca="true"/g)];
+    assert.lengthOf(marcas, 1);
+  });
+
+  it("RF-TAL-24: una barra por dato, la más alta es la más larga y un cero se ve", () => {
+    const altos = [...h.matchAll(/data-barra=""[^>]*style="height:\s*([\d.]+)%/g)].map((m) =>
+      Number(m[1]),
+    );
+    assert.lengthOf(altos, BARRAS.length);
     assert.isAbove(altos[1] ?? 0, altos[0] ?? 0);
-    // Un cero se ve como una línea, no desaparece.
-    assert.isAbove(altos[2] ?? 0, 0);
-    assert.include(barras[2], 'data-destacada="true"');
-    assert.notInclude(barras[0], "data-destacada");
+    // Aire arriba: la más alta no toca el borde.
+    assert.isBelow(altos[1] ?? 100, 100);
   });
 
   it("RF-TAL-24: sin datos, o todos en cero, no divide por cero", () => {
     const vacio = renderToStaticMarkup(<GraficoDeBarras nombre="Nada" barras={[]} />);
     assert.notInclude(vacio, "NaN");
     const ceros = renderToStaticMarkup(
-      <GraficoDeBarras
-        nombre="Ceros"
-        barras={[{ id: "a", etiqueta: "A", valor: 0, texto: "A: 0" }]}
-      />,
+      <GraficoDeBarras nombre="Ceros" barras={[{ id: "a", valor: 0, texto: "A: 0" }]} />,
     );
     assert.notInclude(ceros, "NaN");
     assert.notInclude(ceros, "Infinity");

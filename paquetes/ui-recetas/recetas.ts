@@ -529,15 +529,28 @@ export const copiarEnlace = tv({
 
 /**
  * Un gráfico de barras (RF-TAL-24): las cifras de un período, una barra por
- * hora o por día. La barra destacada (hoy) va en el color de hoy. El dibujo es
- * una imagen con su nombre, y su texto, barra por barra, lo lee quien no ve.
+ * hora o por día. No escribe sus cifras (EX-21): muestra una sola, la de la
+ * barra elegida, que cambia al tocar otra o al recorrerlas con el teclado. El
+ * dibujo es un solo control, para que cada barra no tenga que medir 24 px.
+ * La destacada (hoy) va en su color y además con una raya debajo (EX-18); la
+ * elegida lleva un anillo.
  */
 export const graficoDeBarras = tv({
   slots: {
-    raiz: "flex flex-col gap-2",
-    dibujo: "block w-full h-auto",
-    barra: "fill-chart data-[destacada=true]:fill-chart-today",
-    texto: "sr-only",
+    raiz: "flex flex-col gap-3",
+    cifra:
+      "cifra text-body font-medium tabular-nums text-foreground min-h-control flex items-center",
+    dibujo: [
+      "flex h-32 items-stretch gap-1 rounded-control cursor-pointer touch-manipulation select-none",
+      FOCO,
+    ],
+    columna: "flex h-full min-w-0 flex-1 flex-col items-stretch justify-end gap-1",
+    barra: [
+      "w-full min-h-1 rounded-t-control bg-chart",
+      "data-[destacada=true]:bg-chart-today",
+      "data-[elegida=true]:outline-solid data-[elegida=true]:outline-2 data-[elegida=true]:outline-offset-1 data-[elegida=true]:outline-foreground",
+    ],
+    marca: "h-1 w-full rounded-pill bg-foreground invisible data-[marca=true]:visible",
   },
 });
 
