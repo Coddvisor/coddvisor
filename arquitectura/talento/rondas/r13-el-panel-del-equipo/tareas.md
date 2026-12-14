@@ -130,9 +130,9 @@ Empieza con la solicitud 3 en `main`: sus tareas solo necesitan las rutas
   navegador manejado por un programa y `/equipo` no mandan nada; si mandar
   falla, la página no cambia. Necesita: T20. Cumple: RF-TAL-24. Hecho
   cuando: fallan porque no hay contador. (hecha por FE, 2026-12-14)
-- [ ] T22 `aplicaciones/talento/src/contador.ts`, que manda la visita después
+- [x] T22 `aplicaciones/talento/src/contador.ts`, que manda la visita después
   de pintar, y su llamada en `rutas/raiz.tsx`. Necesita: T21. Cumple:
-  RF-TAL-24. Hecho cuando: las pruebas de T21 pasan.
+  RF-TAL-24. Hecho cuando: las pruebas de T21 pasan. (hecha por FE, 2026-12-14)
 - [ ] T23 `GraficoDeBarras`, con su texto para quien no ve, y
   `ListaConBarras`, en `paquetes/ui-web/src/`, con sus historias en claro y
   en oscuro (skill `sistema-de-diseno`). Necesita: T20. Cumple: RF-TAL-24.
