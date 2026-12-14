@@ -21,7 +21,7 @@ describe("RF-TAL-24: qué apertura se cuenta", () => {
   it("RF-TAL-24: una página que se abre se cuenta por su tipo, con de dónde llegó", () => {
     expect(visitaDe(apertura())).toEqual({
       pagina: "portada",
-      referente: "https://www.google.com/",
+      referente: "https://www.google.com",
       marca: null,
     });
   });
@@ -30,6 +30,14 @@ describe("RF-TAL-24: qué apertura se cuenta", () => {
     const v = visitaDe(apertura({ ruta: "/trabajos/0193f7a2-0000-7000-8000-000000000001" }));
     expect(v?.pagina).toBe("aviso");
     expect(JSON.stringify(v)).not.toContain("0193f7a2");
+  });
+
+  it("RF-TAL-24: de dónde llegó va sin su camino ni su búsqueda: solo el sitio", () => {
+    const v = visitaDe(
+      apertura({ referente: "https://www.google.com/search?q=rosa+quispe+cocinera" }),
+    );
+    expect(v?.referente).toBe("https://www.google.com");
+    expect(visitaDe(apertura({ referente: "no es una dirección" }))?.referente).toBeNull();
   });
 
   it("RF-TAL-24: la marca del enlace (?de=cartel) va con la visita", () => {

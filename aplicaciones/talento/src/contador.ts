@@ -41,6 +41,19 @@ const TIPOS: readonly (readonly [RegExp, string])[] = [
   [/^\/avisos\/nuevo$/, "publicar_aviso"],
 ];
 
+/**
+ * De dónde llegó, solo el sitio (https://www.google.com): el servidor solo mira
+ * el dominio, y el camino o la búsqueda pueden decir lo que buscaba la persona.
+ */
+function sitioDe(referente: string): string | null {
+  try {
+    const origen = new URL(referente).origin;
+    return origen === "null" ? null : origen;
+  } catch {
+    return null;
+  }
+}
+
 /** La marca del enlace (?de=cartel), si la trae y tiene la forma del catálogo. */
 function marcaDe(busqueda: string): string | null {
   const de = new URLSearchParams(busqueda).get("de");
@@ -54,7 +67,7 @@ export function visitaDe(a: Apertura): AnotarVisita | null {
   const pagina = TIPOS.find(([r]) => r.test(a.ruta))?.[1] ?? "otra";
   return {
     pagina,
-    referente: a.referente ? a.referente.slice(0, 2048) : null,
+    referente: sitioDe(a.referente),
     marca: marcaDe(a.busqueda),
   };
 }
