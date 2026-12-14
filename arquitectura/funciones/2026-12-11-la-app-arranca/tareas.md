@@ -43,8 +43,8 @@ ola.
 
 ## S2, un solo formateador
 
-- [ ] T15 El núcleo tiene la lista cerrada de modos de redondeo y las partes de un importe para mostrarlo, redondeadas a los decimales de su moneda con enteros. El comentario de `dinero.ts` y el LEEME del núcleo dicen que mostrar redondea y cobrar no. Cumple: PL-04, EX-19.
-  Hecho cuando: la prueba «1.0050 da 1.01, 1.0049 da 1.00 y -1.0050 da -1.01» pasa con 0, 2, 3 y 4 decimales y con los tres modos.
+- [x] T15 El núcleo tiene la lista cerrada de modos de redondeo y las partes de un importe para mostrarlo, redondeadas a los decimales de su moneda con enteros. El comentario de `dinero.ts` y el LEEME del núcleo dicen que mostrar redondea y cobrar no. Cumple: PL-04, EX-19.
+  Hecho cuando: la prueba «1.0050 da 1.01, 1.0049 da 1.00 y -1.0050 da -1.01» pasa con 0, 2, 3 y 4 decimales y con los tres modos. (hecha por FA, 2026-12-14)
 - [ ] T16 El Perú escribe su formato como dato, en JSON: separadores, plantillas del importe, el símbolo de cada moneda que usa, orden de la fecha y modo de redondeo. Cumple: EX-19, PL-04, FR-01.
   Hecho cuando: la prueba de la forma del formato del Perú pasa, y VF-05 sigue frenando un símbolo escrito en código.
 - [ ] T17 La herramienta junta el formato de cada país en el archivo generado de `textos`, sin nombrar ningún país. Su prueba vive en la raíz. Necesita: T16. Cumple: FR-01, PL-04.

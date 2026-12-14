@@ -22,10 +22,13 @@ import { err, ok, type Result } from "./result.ts";
  * Object.entries muestran el entero en ejecución. Todo eso lo frenará la guardia
  * de la plata (PL-01), que el monorepo todavía no tiene.
  *
- * Nada redondea. Lo que no se puede decir exacto es un error con nombre. Repartir
- * trabaja en la unidad de la moneda y no pierde ni crea nada. Multiplicar por una
- * cantidad y aplicar una tasa llegan con su primer uso, con el modo de redondeo
- * siempre a la vista.
+ * Cobrar y guardar no redondean: lo que no se puede decir exacto es un error con
+ * nombre. Mostrar sí redondea, y solo mostrar: partesParaMostrar lleva el monto a
+ * los decimales de su moneda, con enteros y con un modo de la lista cerrada que
+ * dice el país (MODOS_DE_REDONDEO). El modo es un dato a la vista, no un redondeo
+ * escondido, y lo guardado no cambia. Repartir trabaja en la unidad de la moneda y
+ * no pierde ni crea nada. Multiplicar por una cantidad y aplicar una tasa llegan
+ * con su primer uso, con el modo de redondeo siempre a la vista.
  */
 class MarcaDinero {
   // biome-ignore lint/correctness/noUnusedPrivateClassMembers: es la marca del tipo; nadie la lee.
@@ -306,4 +309,73 @@ export function repartir(
     resultado.push(r.value);
   }
   return ok(Object.freeze(resultado));
+}
+
+/**
+ * Los modos de redondeo para mostrar un importe, una lista cerrada. Cuál usa cada
+ * país es un dato de su formato; el negocio no lo cambia.
+ * - «mitad-lejos-del-cero»: 1.005 se ve 1.01 y -1.005, -1.01.
+ * - «mitad-hacia-arriba»: 1.005 se ve 1.01 y -1.005, -1.00.
+ * - «mitad-al-par»: la mitad va al dígito par: 1.005 se ve 1.00 y 1.015, 1.02.
+ */
+export const MODOS_DE_REDONDEO = Object.freeze([
+  "mitad-lejos-del-cero",
+  "mitad-hacia-arriba",
+  "mitad-al-par",
+] as const);
+export type ModoDeRedondeo = (typeof MODOS_DE_REDONDEO)[number];
+
+/** Un importe listo para escribirse: sin signo en las cifras, y sin separadores. */
+export interface PartesParaMostrar {
+  /** Si lleva signo: un negativo que redondea a cero no lo lleva. */
+  readonly negativo: boolean;
+  /** Las cifras enteras, sin separador de miles: «1234567». */
+  readonly enteros: string;
+  /** Las cifras de la fracción, tantas como los decimales de la moneda: «50», o «». */
+  readonly fraccion: string;
+}
+
+/**
+ * Las partes de un importe para mostrarlo, redondeadas a los decimales de su
+ * moneda con el modo del país. Solo para mostrar: lo que se cobra o se guarda
+ * sigue siendo exacto (dineroEnSuMoneda, dineroATexto).
+ */
+export function partesParaMostrar(
+  d: Dinero,
+  moneda: Moneda,
+  modo: ModoDeRedondeo,
+): Result<PartesParaMostrar, "monedas_distintas"> {
+  if (!MODOS_DE_REDONDEO.includes(modo)) {
+    throw new TypeError("No es un modo de redondeo de la lista.");
+  }
+  const { codigo, decimales } = exigirMoneda(moneda);
+  const { moneda: suya, e4 } = leer(d);
+  if (suya !== codigo) return err("monedas_distintas");
+  const nada = BigInt(0);
+  const uno = BigInt(1);
+  const dos = BigInt(2);
+  const unidad = BigInt(10) ** BigInt(ESCALA_DE_LA_BASE - decimales);
+  const negativo = e4 < nada;
+  const absoluto = negativo ? -e4 : e4;
+  let unidades = absoluto / unidad;
+  const resto = absoluto % unidad;
+  // Comparar el doble del resto con la unidad dice si pasa la mitad, sin dividir.
+  const doble = resto * dos;
+  if (doble > unidad) {
+    unidades += uno;
+  } else if (doble === unidad) {
+    const sube =
+      modo === "mitad-lejos-del-cero" ||
+      (modo === "mitad-hacia-arriba" && !negativo) ||
+      (modo === "mitad-al-par" && unidades % dos === uno);
+    if (sube) unidades += uno;
+  }
+  const cifras = unidades.toString().padStart(decimales + 1, "0");
+  return ok(
+    Object.freeze({
+      negativo: negativo && unidades !== nada,
+      enteros: decimales === 0 ? cifras : cifras.slice(0, -decimales),
+      fraccion: decimales === 0 ? "" : cifras.slice(-decimales),
+    }),
+  );
 }
