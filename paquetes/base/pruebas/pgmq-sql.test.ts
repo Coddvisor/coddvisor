@@ -11,6 +11,7 @@ import { createHash } from "node:crypto";
 import { readFile } from "node:fs/promises";
 import type { PGlite } from "@electric-sql/pglite";
 import { afterAll, assert, beforeAll, describe, it } from "vitest";
+import { leerEsquemaDeProveedor, OBJETOS_DE_PROVEEDOR } from "../verificador.ts";
 import { baseMigrada } from "./apoyo.ts";
 
 const MIGRACION = new URL("../migraciones/20261226090000_pgmq.sql", import.meta.url);
@@ -107,5 +108,17 @@ describe("RNF-PRO-05: pgmq queda solo para su dueño", () => {
            where n.nspname = 'pgmq' and not has_function_privilege('coddvisor_trabajos', p.oid, 'execute')) as sin_funcion`,
     );
     assert.deepEqual(r.rows[0], { esquema: true, sin_tabla: 0, sin_funcion: 0 });
+  });
+
+  // Lo que hacía trabajos-sql.test.ts para pg-boss (borrada con él en T18):
+  // la lista del verificador es justo lo que pgmq crea, ni más ni menos.
+  it("RNF-PRO-05: lo que pgmq deja en la base es justo la lista del verificador", async () => {
+    const consultar = async <T>(q: string) => (await db.query<T>(q)).rows;
+    const hay = await leerEsquemaDeProveedor(consultar, "pgmq");
+    const lista = OBJETOS_DE_PROVEEDOR.pgmq;
+    assert.isNotEmpty(hay.relaciones);
+    assert.deepStrictEqual(hay.relaciones, [...(lista?.relaciones ?? [])].sort());
+    assert.deepStrictEqual(hay.funciones, [...(lista?.funciones ?? [])].sort());
+    assert.deepStrictEqual(hay.disparadores, [...(lista?.disparadores ?? [])].sort());
   });
 });

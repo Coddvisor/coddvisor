@@ -20,10 +20,9 @@ export type Consultar = <T>(sql: string) => Promise<T[]>;
  * todas las reglas.
  */
 export const ESQUEMAS_DE_PROVEEDOR: readonly string[] = [
-  // pg-boss, la cola de los trabajos de fondo (20261211100000_trabajos.sql).
-  "trabajos",
-  // pgmq, la cola de los trabajos en la base, que reemplaza a pg-boss
-  // (20261226090000_pgmq.sql; plan de R9 de Talento, decisión 4).
+  // pgmq, la cola de los trabajos en la base (20261226090000_pgmq.sql; plan
+  // de R9 de Talento, decisión 4). Reemplazó a trabajos, el esquema de
+  // pg-boss, que se quitó en 20261227090000_sin_pg_boss.sql (R9, T18 y T19).
   "pgmq",
 ];
 const DE_PROVEEDOR = ESQUEMAS_DE_PROVEEDOR.map((e) => `'${e}'`).join(", ");
@@ -50,7 +49,7 @@ export interface ObjetosDeProveedor {
    * Sus relaciones de toda clase (tablas, tablas particionadas, vistas,
    * vistas materializadas, tablas foráneas, secuencias y tipos compuestos),
    * por nombre. Sin los índices, que van con su tabla, ni las particiones de
-   * una relación del mismo esquema (pg-boss crea una por cola).
+   * una relación del mismo esquema.
    */
   readonly relaciones: readonly string[];
   /** Sus funciones y procedimientos por firma: nombre(argumentos), como pg_get_function_identity_arguments. */
@@ -63,35 +62,11 @@ export interface ObjetosDeProveedor {
  * Lo que crea, tal cual, la herramienta de cada esquema de proveedor.
  * Cualquier otra relación, otra firma de función o un disparador en ese
  * esquema es una falta: no pasa por nuestras reglas y nadie la revisa.
- * aplicaciones/servidor/pruebas/trabajos-sql.test.ts aplica el SQL de
- * construcción de la versión instalada de pg-boss en una base vacía y compara
- * lo que queda (leerEsquemaDeProveedor) con esta lista.
+ * paquetes/base/pruebas/pgmq-sql.test.ts aplica el SQL de pgmq de su
+ * versión fija y compara lo que queda (leerEsquemaDeProveedor) con esta
+ * lista.
  */
 export const OBJETOS_DE_PROVEEDOR: Readonly<Record<string, ObjetosDeProveedor>> = {
-  trabajos: {
-    relaciones: [
-      "bam",
-      "instance",
-      // job_common es una partición de job: va con ella, como la de cada cola.
-      "job",
-      "job_dependency",
-      "queue",
-      "queue_stats",
-      "schedule",
-      "subscription",
-      "version",
-      "warning",
-    ],
-    funciones: [
-      "create_queue(queue_name text, options jsonb)",
-      "delete_queue(queue_name text)",
-      "job_now()",
-      "job_table_format(command text, table_name text)",
-      "job_table_run(command text, tbl_name text, queue_name text)",
-      "job_table_run_async(command_name text, version integer, command text, tbl_name text, queue_name text)",
-    ],
-    disparadores: [],
-  },
   // paquetes/base/pruebas/pgmq-sql.test.ts fija el SQL de pgmq 1.5.1 por su
   // huella. q_trabajos, su secuencia y a_trabajos los crea pgmq.create
   // ('trabajos'), en la misma migración: la cola y su archivo.

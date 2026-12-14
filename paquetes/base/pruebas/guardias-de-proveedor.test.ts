@@ -1,7 +1,9 @@
 // Las guardias del esquema de proveedor (02, «Esquemas de proveedor»), que
 // encontró flojas la revisión adversaria de R5: las marcas de proveedor solo
 // valen en la migración del proveedor y nunca esconden lo nuestro, y el
-// verificador no acepta en trabajos lo que pg-boss no crea ni lo da a otro rol.
+// verificador no acepta en un esquema de proveedor lo que su herramienta no
+// crea ni lo da a otro rol. Desde R9 (T19), sobre pgmq: trabajos, el esquema
+// de pg-boss, ya no existe; su bloque sellado se sigue revisando.
 import type { PGlite } from "@electric-sql/pglite";
 import { afterAll, assert, beforeAll, describe, it } from "vitest";
 import type { Migracion } from "../aplicar.ts";
@@ -153,51 +155,53 @@ describe("RNF-PRO-05: entre las marcas, nada de otro esquema se esconde", () => 
 });
 
 describe("BD-01 y BD-05: el esquema de proveedor en el verificador", () => {
-  it("BD-05: dar trabajos a un rol que no es coddvisor_trabajos (coddvisor_autenticacion) es una falta", async () => {
+  it("BD-05: dar pgmq a un rol que no es coddvisor_trabajos (coddvisor_autenticacion) es una falta", async () => {
     await enTransaccion(db, async () => {
       await db.exec(`
-        grant usage on schema trabajos to coddvisor_autenticacion;
-        grant select on trabajos.job to coddvisor_autenticacion;
+        grant usage on schema pgmq to coddvisor_autenticacion;
+        grant select on pgmq.q_trabajos to coddvisor_autenticacion;
       `);
       const faltas = await revisarCatalogo(consultar);
       assert.isTrue(
-        faltas.some((f) => f.startsWith("esquema trabajos:") && f.includes("esquema de proveedor")),
+        faltas.some((f) => f.startsWith("esquema pgmq:") && f.includes("esquema de proveedor")),
         JSON.stringify(faltas),
       );
       assert.isTrue(
-        faltas.some((f) => f.startsWith("trabajos.job:")),
+        faltas.some((f) => f.startsWith("pgmq.q_trabajos:")),
         JSON.stringify(faltas),
       );
     });
   });
 
-  it("BD-01: una tabla en trabajos que pg-boss no crea es una falta, aunque no diga qué guarda", async () => {
+  it("BD-01: una tabla en pgmq que pgmq no crea es una falta, aunque no diga qué guarda", async () => {
     await enTransaccion(db, async () => {
-      await db.exec("create table trabajos.persona_suelta (dni text, celular text)");
+      await db.exec("create table pgmq.persona_suelta (dni text, celular text)");
       const faltas = await revisarCatalogo(consultar);
       assert.isTrue(
-        faltas.some((f) => f.startsWith("trabajos.persona_suelta")),
-        "el verificador acepta cualquier tabla en trabajos",
+        faltas.some((f) => f.startsWith("pgmq.persona_suelta")),
+        "el verificador acepta cualquier tabla en pgmq",
       );
     });
   });
 
-  it("BD-05 y BD-14: una función en trabajos que pg-boss no crea, security definer y sin search_path, es una falta", async () => {
+  it("BD-05 y BD-14: una función en pgmq que pgmq no crea, security definer y sin search_path, es una falta", async () => {
     await enTransaccion(db, async () => {
       await db.exec(
-        "create function trabajos.puerta_trasera() returns void language sql security definer as $$ select 1 $$; revoke all on function trabajos.puerta_trasera() from public;",
+        "create function pgmq.puerta_trasera() returns void language sql security definer as $$ select 1 $$; revoke all on function pgmq.puerta_trasera() from public;",
       );
       const faltas = await revisarCatalogo(consultar);
-      assert.isTrue(faltas.some((f) => f.startsWith("trabajos.puerta_trasera")));
+      assert.isTrue(faltas.some((f) => f.startsWith("pgmq.puerta_trasera")));
     });
   });
 
-  it("BD-17: una columna de trabajos marcada con datos de una persona es una falta", async () => {
+  it("BD-17: una columna de pgmq marcada con datos de una persona es una falta", async () => {
     await enTransaccion(db, async () => {
-      await db.exec("comment on column trabajos.job.data is '[personal] lo que lleva el trabajo'");
+      await db.exec(
+        "comment on column pgmq.q_trabajos.message is '[personal] lo que lleva el trabajo'",
+      );
       const faltas = await revisarCatalogo(consultar);
       assert.isTrue(
-        faltas.some((f) => f.startsWith("trabajos.job.data")),
+        faltas.some((f) => f.startsWith("pgmq.q_trabajos.message")),
         JSON.stringify(faltas),
       );
     });
@@ -213,31 +217,31 @@ const faltasCon = (sql: string, fn: (faltas: string[]) => void) =>
     fn(await revisarCatalogo(consultar));
   });
 
-describe("BD-01 y BD-05: en trabajos, solo lo que crea pg-boss y solo para coddvisor_trabajos", () => {
-  it("BD-05: una segunda firma de una función de pg-boss (mismo nombre) es una falta", async () => {
+describe("BD-01 y BD-05: en pgmq, solo lo que crea pgmq y solo para coddvisor_trabajos", () => {
+  it("BD-05: una segunda firma de una función de pgmq (mismo nombre) es una falta", async () => {
     await faltasCon(
-      `create function trabajos.job_now(p uuid) returns void language sql security definer set search_path = pg_catalog, pg_temp
+      `create function pgmq.format_table_name(p uuid) returns void language sql security definer set search_path = pg_catalog, pg_temp
          as $$ update control.reporte_de_aviso set cuenta_id = null where id = p $$;
-       revoke all on function trabajos.job_now(uuid) from public;
-       grant execute on function trabajos.job_now(uuid) to coddvisor_trabajos;`,
+       revoke all on function pgmq.format_table_name(uuid) from public;
+       grant execute on function pgmq.format_table_name(uuid) to coddvisor_trabajos;`,
       (faltas) =>
         assert.isTrue(
-          faltas.some((f) => f.startsWith("trabajos.job_now")),
-          `una función que pg-boss no crea pasa por llevar el nombre de una suya: ${JSON.stringify(faltas)}`,
+          faltas.some((f) => f.startsWith("pgmq.format_table_name")),
+          `una función que pgmq no crea pasa por llevar el nombre de una suya: ${JSON.stringify(faltas)}`,
         ),
     );
   });
 
-  it("BD-01: una secuencia en trabajos que pg-boss no crea es una falta", async () => {
-    await faltasCon("create sequence trabajos.contador", (faltas) =>
+  it("BD-01: una secuencia en pgmq que pgmq no crea es una falta", async () => {
+    await faltasCon("create sequence pgmq.contador", (faltas) =>
       assert.isTrue(
-        faltas.some((f) => f.startsWith("trabajos.contador")),
+        faltas.some((f) => f.startsWith("pgmq.contador")),
         JSON.stringify(faltas),
       ),
     );
   });
 
-  it("BD-05: la aplicación no hereda de coddvisor_trabajos (y con eso, el esquema trabajos)", async () => {
+  it("BD-05: la aplicación no hereda de coddvisor_trabajos (y con eso, la cola de la base)", async () => {
     await faltasCon("grant coddvisor_trabajos to coddvisor_app", (faltas) =>
       assert.isTrue(
         faltas.some((f) => f.includes("coddvisor_app") && f.includes("coddvisor_trabajos")),
@@ -273,21 +277,26 @@ describe("BD-01 y BD-05: en trabajos, solo lo que crea pg-boss y solo para coddv
     );
   });
 
-  it("BD-05: un disparador en una tabla de trabajos que pg-boss no crea es una falta", async () => {
+  it("BD-05: un disparador en una tabla de pgmq que pgmq no crea es una falta", async () => {
     await faltasCon(
-      `create trigger puerta after insert on trabajos.queue for each row execute function nucleo.sellar_fila_de_control()`,
+      `create trigger puerta after insert on pgmq.meta for each row execute function nucleo.sellar_fila_de_control()`,
       (faltas) =>
         assert.isTrue(
-          faltas.some((f) => f.includes("trabajos.queue") && f.includes("puerta")),
+          faltas.some((f) => f.includes("pgmq.meta") && f.includes("puerta")),
           JSON.stringify(faltas),
         ),
     );
   });
 
-  it("BD-01: la partición de una cola que crea pg-boss (create_queue) no es una falta", async () => {
-    await faltasCon(
-      `select trabajos.create_queue('prueba-del-verificador', '{"policy": "standard", "partition": true}'::jsonb)`,
-      (faltas) => assert.deepStrictEqual(faltas, []),
+  // Hasta T19 se probaba lo contrario en pg-boss: la partición que crea
+  // create_queue no era una falta. En pgmq, una cola nueva crea sus tablas,
+  // y una cola nueva va en una migración, nunca en marcha.
+  it("BD-01: una cola nueva de pgmq, fuera de una migración, es una falta", async () => {
+    await faltasCon("select pgmq.create('prueba_del_verificador')", (faltas) =>
+      assert.isTrue(
+        faltas.some((f) => f.startsWith("pgmq.q_prueba_del_verificador")),
+        JSON.stringify(faltas),
+      ),
     );
   });
 });
