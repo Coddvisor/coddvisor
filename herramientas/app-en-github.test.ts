@@ -136,22 +136,23 @@ describe("RNF-PRO-08: lo que se baja de main es de main", () => {
 describe("RNF-PRO-08: la verificación espera al trabajo de Android", () => {
   const verificar = trabajo(cimientos, "verificar");
   const pasos = verificar.split(/\n {6}- /);
+  const informe = pasos.findIndex((p) => p.includes("node herramientas/reparto.mjs juntar"));
 
   it("RNF-PRO-08: lo espera, y corre aunque haya fallado, para fallar ella", () => {
-    assert.match(verificar, /^ {4}needs: app-en-android$/m);
-    assert.match(verificar, /^ {4}if: \$\{\{ !cancelled\(\) \}\}$/m);
+    assert.match(verificar, /^ {4}needs: \[antes, partes, app-en-android\]$/m);
+    assert.match(verificar, /^ {4}if: \$\{\{ always\(\) \}\}$/m);
   });
 
-  it("RNF-PRO-08: falla si el trabajo de Android no terminó bien, antes que todo", () => {
-    const primero = pasos[1] ?? "";
-    assert.match(primero, /needs\.app-en-android\.result/);
-    assert.match(primero, /!= success/);
-    assert.match(primero, /exit 1/);
+  it("RNF-PRO-08: falla si el trabajo de Android no terminó bien, antes del informe", () => {
+    const revisar = pasos.findIndex((p) => p.includes("needs.app-en-android.result"));
+    assert.isAbove(revisar, 0);
+    assert.isAbove(informe, revisar);
+    assert.match(pasos[revisar] ?? "", /!= success/);
+    assert.match(pasos[revisar] ?? "", /exit 1/);
   });
 
   it("RNF-PRO-08: baja los resultados de los flujos antes del informe y los nombra", () => {
     const bajar = pasos.findIndex((p) => p.includes("--name resultados-de-flujos"));
-    const informe = pasos.findIndex((p) => /run: pnpm verificar$/m.test(p));
     assert.isAbove(bajar, 0);
     assert.isAbove(informe, bajar);
     assert.match(pasos[bajar] ?? "", /RESULTADOS_DE_FLUJOS=/);
@@ -159,10 +160,11 @@ describe("RNF-PRO-08: la verificación espera al trabajo de Android", () => {
   });
 
   it("RNF-PRO-08: el comentario del camino corto queda sobre su paso", () => {
-    const camino = verificar.indexOf("# El camino corto:");
-    const documentos = verificar.indexOf("- id: documentos");
+    const antes = trabajo(cimientos, "antes");
+    const camino = antes.indexOf("# El camino corto:");
+    const documentos = antes.indexOf("- id: documentos");
     assert.isAbove(camino, 0);
-    assert.notInclude(verificar.slice(camino, documentos), "\n      - ");
+    assert.notInclude(antes.slice(camino, documentos), "\n      - ");
   });
 
   it("RNF-PRO-08: el informe usa la pausa que vio el trabajo de Android", () => {

@@ -33,8 +33,8 @@ import {
 } from "@coddvisor/ui-web";
 import { createRoute, notFound, redirect, useRouter } from "@tanstack/react-router";
 import { useState } from "react";
-import { pedir, SIN_RED } from "../api.ts";
 import { catalogos, nombre } from "../catalogos.ts";
+import { pedir, SIN_RED } from "../cliente.ts";
 import { EnlaceALaPagina } from "../enlaces.ts";
 import { misPermisos, puede, sinNegocio } from "../negocio.ts";
 import { resumenDeOpcion } from "../opciones.ts";

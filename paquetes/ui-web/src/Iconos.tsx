@@ -1,6 +1,8 @@
 // Los íconos del catálogo: de línea, con trazo de 2, en el color del texto que
 // acompañan (design-taste-frontend). Los trazos son los de Lucide (licencia
-// ISC, lucide.dev), copiados aquí para no sumar un paquete por tres íconos.
+// ISC, lucide.dev, versión 1.83.0), copiados aquí para no sumar un paquete. Su licencia
+// va completa en LICENCIA-lucide.txt, y cada ícono dice en su comentario cómo se llama
+// en Lucide («Lucide: log-in»): una prueba revisa las dos cosas.
 // Un ícono acompaña a un texto: es decorativo y no se anuncia. Dentro de un
 // botón, el botón le da su tamaño.
 import type { ReactNode } from "react";
@@ -32,7 +34,7 @@ function Icono({
   );
 }
 
-/** Entrar. */
+/** Entrar. Lucide: log-in. */
 export function IconoEntrar({ clase }: { clase?: string | undefined }) {
   return (
     <Icono nombre="entrar" clase={clase}>
@@ -43,7 +45,7 @@ export function IconoEntrar({ clase }: { clase?: string | undefined }) {
   );
 }
 
-/** Algo salió mal. */
+/** Algo salió mal. Lucide: circle-alert. */
 export function IconoAlerta({ clase }: { clase?: string | undefined }) {
   return (
     <Icono nombre="alerta" clase={clase}>
@@ -54,7 +56,7 @@ export function IconoAlerta({ clase }: { clase?: string | undefined }) {
   );
 }
 
-/** Esperando una respuesta: un reloj de arena quieto, que se entiende sin moverse. */
+/** Esperando una respuesta: un reloj de arena quieto, que se entiende sin moverse. Lucide: hourglass. */
 export function IconoEspera({ clase }: { clase?: string | undefined }) {
   return (
     <Icono nombre="espera" clase={clase}>
@@ -66,7 +68,7 @@ export function IconoEspera({ clase }: { clase?: string | undefined }) {
   );
 }
 
-/** Espera una respuesta. */
+/** Espera una respuesta. Lucide: clock. */
 export function IconoReloj({ clase }: { clase?: string | undefined }) {
   return (
     <Icono nombre="reloj" clase={clase}>
@@ -76,7 +78,7 @@ export function IconoReloj({ clase }: { clase?: string | undefined }) {
   );
 }
 
-/** Salió bien. */
+/** Salió bien. Lucide: circle-check. */
 export function IconoCorrecto({ clase }: { clase?: string | undefined }) {
   return (
     <Icono nombre="correcto" clase={clase}>
@@ -86,7 +88,7 @@ export function IconoCorrecto({ clase }: { clase?: string | undefined }) {
   );
 }
 
-/** Se cerró. */
+/** Se cerró. Lucide: circle-x. */
 export function IconoCerrado({ clase }: { clase?: string | undefined }) {
   return (
     <Icono nombre="cerrado" clase={clase}>
@@ -97,7 +99,7 @@ export function IconoCerrado({ clase }: { clase?: string | undefined }) {
   );
 }
 
-/** Un cuidado que conviene tener a la vista: un escudo. */
+/** Un cuidado que conviene tener a la vista: un escudo. Lucide: shield. */
 export function IconoEscudo({ clase }: { clase?: string | undefined }) {
   return (
     <Icono nombre="escudo" clase={clase}>
@@ -106,12 +108,66 @@ export function IconoEscudo({ clase }: { clase?: string | undefined }) {
   );
 }
 
-/** Copiar: dos hojas, una sobre otra. */
+/** Copiar: dos hojas, una sobre otra. Lucide: copy. */
 export function IconoCopiar({ clase }: { clase?: string | undefined }) {
   return (
     <Icono nombre="copiar" clase={clase}>
       <rect width="14" height="14" x="8" y="8" rx="2" ry="2" />
       <path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2" />
+    </Icono>
+  );
+}
+
+/** Pasar al modo día. Lucide: sun. */
+export function IconoSol({ clase }: { clase?: string | undefined }) {
+  return (
+    <Icono nombre="sol" clase={clase}>
+      <circle cx="12" cy="12" r="4" />
+      <path d="M12 2v2" />
+      <path d="M12 20v2" />
+      <path d="m4.93 4.93 1.41 1.41" />
+      <path d="m17.66 17.66 1.41 1.41" />
+      <path d="M2 12h2" />
+      <path d="M20 12h2" />
+      <path d="m6.34 17.66-1.41 1.41" />
+      <path d="m19.07 4.93-1.41 1.41" />
+    </Icono>
+  );
+}
+
+/** Pasar al modo noche. Lucide: moon. */
+export function IconoLuna({ clase }: { clase?: string | undefined }) {
+  return (
+    <Icono nombre="luna" clase={clase}>
+      <path d="M20.985 12.486a9 9 0 1 1-9.473-9.472c.405-.022.617.46.402.803a6 6 0 0 0 8.268 8.268c.344-.215.825-.004.803.401" />
+    </Icono>
+  );
+}
+
+/** Detener lo que se mueve. Lucide: pause. */
+export function IconoPausa({ clase }: { clase?: string | undefined }) {
+  return (
+    <Icono nombre="pausa" clase={clase}>
+      <rect x="14" y="3" width="5" height="18" rx="1" />
+      <rect x="5" y="3" width="5" height="18" rx="1" />
+    </Icono>
+  );
+}
+
+/** Volver a mover lo que se detuvo. Lucide: play. */
+export function IconoSeguir({ clase }: { clase?: string | undefined }) {
+  return (
+    <Icono nombre="seguir" clase={clase}>
+      <path d="M5 5a2 2 0 0 1 3.008-1.728l11.997 6.998a2 2 0 0 1 .003 3.458l-12 7A2 2 0 0 1 5 19z" />
+    </Icono>
+  );
+}
+
+/** Ir a lo que se eligió. Lucide: chevron-right. */
+export function IconoIr({ clase }: { clase?: string | undefined }) {
+  return (
+    <Icono nombre="ir" clase={clase}>
+      <path d="m9 18 6-6-6-6" />
     </Icono>
   );
 }

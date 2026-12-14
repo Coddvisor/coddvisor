@@ -4,7 +4,7 @@
 // base salen traducidos a su clave; lo que no se reconoce es del servidor.
 import { z } from "@hono/zod-openapi";
 import { ProblemaDeEmpleo } from "../contratos/problema.ts";
-import { type Fallo, falloDeLaBase, NO_ENCONTRADO } from "./problema.ts";
+import { type Fallo, falloDeLaBase, NO_ENCONTRADO, NO_ESTA_EN_EL_PANEL } from "./problema.ts";
 import type {
   BaseDeEmpleo,
   LeerSesion,
@@ -74,14 +74,17 @@ export function crearContextos(d: Dependencias) {
         (tx) => fn(tx),
       );
     },
-    /** Con la persona del equipo de Coddvisor, si dio su segundo paso en esta sesión. */
+    /**
+     * Con la persona del equipo de Coddvisor, si dio su segundo paso en esta
+     * sesión. Si no, 404, igual que a quien no es del equipo (R13, decisión 6):
+     * el panel no dice qué existe. La pantalla sabe si falta el segundo paso
+     * por /api/equipo/segundo-paso.
+     */
     conEquipo<T>(headers: Headers, fn: (tx: Transaccion) => Promise<T>) {
       return correr(
         headers,
         async (tx, s) =>
-          (await d.portero.abrirEquipo(tx, s.cuenta, s.sesion))
-            ? null
-            : { status: 403, clave: "talento.errores.segundo_paso" },
+          (await d.portero.abrirEquipo(tx, s.cuenta, s.sesion)) ? null : NO_ESTA_EN_EL_PANEL,
         (tx) => fn(tx),
       );
     },

@@ -292,7 +292,10 @@ La fundadora decidió cinco puntos de la rebanada R4:
    llamada» (una llamada o videollamada al celular de la persona, a la hora
    acordada). Nadie escribe enlaces ni direcciones a mano. La persona ve la
    modalidad antes de aceptar. El motivo: ahorrarle el pasaje en un primer
-   filtro.
+   filtro. (Cambio del 12-dic-2026, decidido por la fundadora: la primera
+   entrevista es por llamada salvo un local verificado de una persona
+   jurídica; vea «Lo que se decidió el 12 de diciembre de 2026: la primera
+   entrevista».)
 2. **El celular, con ventana y rastro.** El negocio ve el celular desde que la
    persona acepta hasta 24 horas después de la hora de la entrevista
    (`talento.horas_celular_despues`, un dato con fecha). Si la entrevista se
@@ -347,6 +350,12 @@ fundadora puede cambiarlos:
    el rol de alguien de baja responde que hay que invitarlo
    (`identidad.errores.de_baja_se_invita`, 409). Al aceptar la invitación
    nueva vuelve con la misma membresía y el rol nuevo.
+
+**Recuperar la app de códigos** (decidido por la fundadora el 12-dic-2026).
+Quien pierde el teléfono con su app de códigos la recupera con «entrar con
+correo y clave», cuando se construya. Hasta entonces, la recupera el equipo
+de Coddvisor revisando la identidad de la persona; nunca por un pedido que
+llega sin esa revisión.
 
 ## Lo que se decidió el 8 de diciembre de 2026: cerrar un aviso (R8)
 
@@ -802,6 +811,89 @@ con su recomendación (la ronda que lo construye:
 Recibir de verdad la Ficha RUC (la dirección de un solo uso, el correo y la
 revisión de la firma) va en su propia ronda, también decidido el 10-dic-2026.
 R13 deja el lugar para su plazo y su caso en la cola.
+
+## Lo que se decidió el 12 de diciembre de 2026: lanzar ya, en un proyecto gratis
+
+Se pidió lanzar Talento ya, con lo básico (entrar como negocio o como
+persona, publicar, ver avisos y postular, en el plan más bajo), y arreglar
+los detalles en la marcha. Lo legal de D1 está listo. No se quiere sumar un
+proyecto de Supabase que se cobre. Se decidieron dos cosas, que quedan
+firmes al unir la solicitud que las trae:
+
+1. **El camino corto de [talento-primer-lanzamiento.md](talento-primer-lanzamiento.md).**
+   Antes del primer uso real van solo R10, solicitud 6, y R9, solicitudes 2
+   a 5. R12 (el diseño aprobado), R10 5 y 7, R8 y la ronda de apertura llegan
+   después, como actualizaciones. Cambia el punto 1 de la decisión del
+   9-dic-2026 sobre R12: los primeros negocios ven un diseño que después
+   cambia.
+   - Se descartó esperar a R12: con lo legal listo, el diseño pasó a ser lo
+     que más atrasa.
+   - Se rompe si un negocio o una persona no entiende la web de hoy en el
+     flujo básico. Entonces R12 sube de lugar.
+2. **La base de Talento es un proyecto gratis, `coddvisor-talento`, en una
+   organización de Supabase aparte, «CODDVISOR Talento», en el plan
+   gratuito y en sa-east-1.** Supabase no mezcla proyectos gratis y pagados
+   en una organización. Cuando Talento lo necesite, el proyecto se transfiere
+   a la organización Pro sin mudar datos [proveedor]. Cambia, solo en el
+   plan de Supabase, el punto 1 de la decisión del 10-dic-2026.
+   - Se descartó `coddvisor-sistema`: el sistema y Talento crean las mismas
+     tablas (`control.cuenta`, `control.alta_permitida`, entre otras) y la
+     primera migración de Talento chocaría con la base en línea. Se descartó
+     `coddvisor-web`, el proyecto del sitio: comparte instancia, llaves,
+     copia y restauración con el sitio, su conector de IA escribe, y la
+     revisión de la base encontró que migrar Talento ahí toca permisos del
+     sitio. Se descartó una segunda base de datos dentro de un proyecto:
+     Supabase no la documenta y pg_net trabaja con una sola base.
+   - Lo que se paga: el proyecto gratis se pausa si una semana tiene poca
+     actividad, la base pasa a solo lectura sobre 500 MB, y Supabase no hace
+     copias solas [proveedor]. La copia de cada noche de R9 (T44) ya es
+     propia.
+   - Se rompe si Supabase avisa que va a pausar el proyecto, la base pasa de
+     350 MB, o las llamadas a funciones pasan de 350 000 en un mes (umbrales
+     propuestos, el 70 % de cada tope). Entonces el proyecto se transfiere a
+     la organización Pro, que suma unos USD 10 al mes.
+
+## Lo que se decidió el 12 de diciembre de 2026: la primera entrevista
+
+La fundadora decidió que la primera entrevista de cada postulación se propone
+primero por llamada o videollamada. La ronda que lo construye es
+`rondas/r15-primera-entrevista/`; la regla y sus casos, RF-TAL-14.
+
+1. **Por llamada, primero.** El negocio ve por llamada elegida y primero, con
+   la línea «Conviene conocerse primero por llamada o videollamada, antes de
+   que la persona vaya a su local.». El motivo: quien busca trabajo no va a un
+   lugar que nadie revisó.
+2. **En el local, solo un local verificado de una persona jurídica.** La
+   última consulta del RUC dice si es persona jurídica, activa y habida, y el
+   equipo de Coddvisor marca la dirección del local, activo, como revisada
+   desde el caso del primer aviso: revisa que sea un local del negocio y no
+   una casa. La marca vale para esa dirección tal como el equipo la vio: si
+   cambia, o si una consulta del RUC posterior ya no dice persona jurídica, ya
+   no vale. La base lo mira al proponer, al aceptar y al mostrar la entrevista.
+   Revocar la marca se anexa, como todo lo que anota el equipo; quién la marcó
+   se vacía con el plazo de lo anotado (R13).
+3. **Desde la segunda, como antes.** Con una entrevista realizada, el negocio
+   elige libre. Una cancelada no cuenta.
+4. **El RUC, cerrado por defecto.** Qué prefijo es de persona jurídica es un
+   dato del paquete del Perú, con su fuente. Hoy solo el 20; los 15, 16 y 17
+   quedan como «otro» hasta que el contador confirme su clase.
+5. **Lo que la base hace cumplir.** La primera entrevista nunca es en el
+   local de una persona natural ni en una dirección sin revisar. Desde la
+   segunda, rigen las reglas de antes: la base no impide que la segunda de una
+   persona natural sea en su local.
+
+### Lo abierto
+
+Queda abierto, para la fundadora:
+
+- Una primera por llamada aceptada y no hecha se ve «realizada» al pasar su
+  hora y abre la segunda en el local.
+- La segunda entrevista de una persona natural puede ser en su local, que
+  puede ser su casa: ¿se pide algo más, o se queda así?
+- Revocar la marca no cancela las entrevistas en el local ya propuestas: la
+  persona deja de ver la dirección y no puede aceptarla, pero la entrevista
+  sigue propuesta hasta que el negocio la cambie.
+- Cómo pide un negocio que se revise un local que no salió en su primer aviso.
 
 ## Lo que encontró la investigación
 

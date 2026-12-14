@@ -16,6 +16,7 @@
     "foto": "pnpm --filter @coddvisor/base foto",
     "verificar": "node herramientas/preparar.mjs && biome ci && tsc && node herramientas/funciones.mjs && node herramientas/requerimientos.mjs --antes && vitest run && turbo run tipos pruebas e2e && node herramientas/requerimientos.mjs",
     "verificar:documentos": "node herramientas/preparar.mjs && biome ci && tsc && node herramientas/funciones.mjs && node herramientas/requerimientos.mjs --antes && vitest run && node herramientas/solo-documentos.mjs pruebas && node herramientas/requerimientos.mjs",
+    "verificar:parte": "node herramientas/reparto.mjs correr",
     "funciones": "node herramientas/funciones.mjs"
   },
   "devDependencies": {

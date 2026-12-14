@@ -5,7 +5,9 @@
 import { baseMigrada } from "@coddvisor/base/pruebas";
 import { describe, expect, it } from "vitest";
 import {
+  CLASES_DEL_RUC,
   consultaFalsaDelRuc,
+  digitoDelRuc,
   esDePersonaNatural,
   esRucDePrueba,
   esRucValido,
@@ -39,6 +41,35 @@ describe("RF-TAL-04: el RUC del Perú", () => {
     });
     c.caida(true);
     expect(await c.consultar(RUC_DE_PRUEBA.activo)).toBeNull();
+  });
+});
+
+describe("RF-TAL-14: qué RUC es de persona jurídica es un dato, cerrado por defecto", () => {
+  const conPrefijo = (prefijo: string) => {
+    const diez = `${prefijo}12345678`;
+    return `${diez}${digitoDelRuc(diez)}`;
+  };
+
+  it("RF-TAL-14: el catálogo dice la clase de cada prefijo con su fuente, y solo uno es de persona jurídica", () => {
+    for (const c of CLASES_DEL_RUC) {
+      expect(c.prefijo, c.prefijo).toMatch(/^\d{2}$/);
+      expect(c.fuente.trim(), c.prefijo).not.toBe("");
+    }
+    expect(
+      CLASES_DEL_RUC.filter((c) => c.clase === "persona_juridica").map((c) => c.prefijo),
+    ).toEqual(["20"]);
+  });
+
+  it("RF-TAL-14: solo el prefijo de persona jurídica cuenta como no natural; 10, 15, 16, 17 y cualquier otro, como persona natural", () => {
+    expect(esDePersonaNatural(conPrefijo("20"))).toBe(false);
+    for (const prefijo of ["10", "15", "16", "17", "30", "99"])
+      expect(esDePersonaNatural(conPrefijo(prefijo)), prefijo).toBe(true);
+  });
+
+  it("RF-TAL-14: un RUC vale solo con un prefijo del catálogo", () => {
+    for (const c of CLASES_DEL_RUC)
+      expect(esRucValido(conPrefijo(c.prefijo)), c.prefijo).toBe(true);
+    expect(esRucValido(conPrefijo("30"))).toBe(false);
   });
 });
 

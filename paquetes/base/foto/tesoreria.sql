@@ -213,7 +213,7 @@ CREATE OR REPLACE FUNCTION tesoreria.agregar_medio(p_op_id uuid, p_version integ
  RETURNS TABLE(id uuid, version integer)
  LANGUAGE plpgsql
  SECURITY DEFINER
- SET search_path TO ''
+ SET search_path TO 'pg_catalog', 'pg_temp'
 AS $function$
 #variable_conflict use_column
 declare
@@ -246,7 +246,7 @@ $function$
 CREATE OR REPLACE FUNCTION tesoreria.anotar_en_el_libro(p_tipo text, p_version integer, p_medios uuid[])
  RETURNS void
  LANGUAGE plpgsql
- SET search_path TO ''
+ SET search_path TO 'pg_catalog', 'pg_temp'
 AS $function$
 declare
   -- La misma hora para todos los medios de un cambio.
@@ -268,7 +268,7 @@ CREATE OR REPLACE FUNCTION tesoreria.apagar_medio(p_op_id uuid, p_version intege
  RETURNS integer
  LANGUAGE plpgsql
  SECURITY DEFINER
- SET search_path TO ''
+ SET search_path TO 'pg_catalog', 'pg_temp'
 AS $function$
 declare
   v_pedido jsonb := pg_catalog.jsonb_build_object('version', p_version, 'medio', p_id);
@@ -297,7 +297,7 @@ CREATE OR REPLACE FUNCTION tesoreria.eliminar_medio(p_op_id uuid, p_version inte
  RETURNS integer
  LANGUAGE plpgsql
  SECURITY DEFINER
- SET search_path TO ''
+ SET search_path TO 'pg_catalog', 'pg_temp'
 AS $function$
 declare
   v_pedido jsonb := pg_catalog.jsonb_build_object('version', p_version, 'medio', p_id);
@@ -329,7 +329,7 @@ $function$
 CREATE OR REPLACE FUNCTION tesoreria.empezar_cambio(p_op_id uuid, p_tipo text, p_version integer, p_pedido jsonb)
  RETURNS jsonb
  LANGUAGE plpgsql
- SET search_path TO ''
+ SET search_path TO 'pg_catalog', 'pg_temp'
 AS $function$
 declare
   v_tenant uuid := nucleo.tenant_actual();
@@ -375,7 +375,7 @@ $function$
 CREATE OR REPLACE FUNCTION tesoreria.frenar_eliminar_usado()
  RETURNS trigger
  LANGUAGE plpgsql
- SET search_path TO ''
+ SET search_path TO 'pg_catalog', 'pg_temp'
 AS $function$
 begin
   if exists (select 1 from tesoreria.uso_de_medio u where u.tenant_id = new.tenant_id and u.medio_id = new.id) then
@@ -391,7 +391,7 @@ $function$
 CREATE OR REPLACE FUNCTION tesoreria.frenar_usar_eliminado()
  RETURNS trigger
  LANGUAGE plpgsql
- SET search_path TO ''
+ SET search_path TO 'pg_catalog', 'pg_temp'
 AS $function$
 begin
   if exists (select 1 from tesoreria.medio_de_cobro m
@@ -409,7 +409,7 @@ CREATE OR REPLACE FUNCTION tesoreria.huella(p_pedido jsonb)
  RETURNS text
  LANGUAGE sql
  IMMUTABLE
- SET search_path TO ''
+ SET search_path TO 'pg_catalog', 'pg_temp'
 AS $function$
   select pg_catalog.encode(pg_catalog.sha256(pg_catalog.convert_to(p_pedido::text, 'UTF8')), 'hex')
 $function$
@@ -421,7 +421,7 @@ CREATE OR REPLACE FUNCTION tesoreria.lo_que_no_se_ve()
  RETURNS text
  LANGUAGE sql
  IMMUTABLE PARALLEL SAFE
- SET search_path TO ''
+ SET search_path TO 'pg_catalog', 'pg_temp'
 AS $function$
   select '\u0001- \u007f- ­؜ᅟᅠ ឴឵᠋-᠏ -‏'
       || ' -  -⁯　ㅤ︀-️﻿ﾠ\U000e0000-\U000e0fff'
@@ -434,7 +434,7 @@ CREATE OR REPLACE FUNCTION tesoreria.marcar_medio_usado(p_id uuid)
  RETURNS TABLE(nombre text, destino text)
  LANGUAGE plpgsql
  SECURITY DEFINER
- SET search_path TO ''
+ SET search_path TO 'pg_catalog', 'pg_temp'
 AS $function$
 #variable_conflict use_column
 declare
@@ -464,7 +464,7 @@ CREATE OR REPLACE FUNCTION tesoreria.medio(p_id uuid)
  RETURNS TABLE(id uuid, nombre text, destino text, orden integer, prendido boolean, siempre_esta boolean, da_vuelto boolean, version integer)
  LANGUAGE sql
  STABLE SECURITY DEFINER
- SET search_path TO ''
+ SET search_path TO 'pg_catalog', 'pg_temp'
 AS $function$
   select m.id, m.nombre, m.destino, m.orden, m.prendido, m.siempre_esta, m.da_vuelto, m.version
     from tesoreria.medios() m where m.id = p_id
@@ -477,7 +477,7 @@ CREATE OR REPLACE FUNCTION tesoreria.medios()
  RETURNS TABLE(id uuid, nombre text, destino text, orden integer, prendido boolean, siempre_esta boolean, da_vuelto boolean, version integer)
  LANGUAGE plpgsql
  STABLE SECURITY DEFINER
- SET search_path TO ''
+ SET search_path TO 'pg_catalog', 'pg_temp'
 AS $function$
 #variable_conflict use_column
 begin
@@ -500,7 +500,7 @@ CREATE OR REPLACE FUNCTION tesoreria.medios_de_fabrica_de(p_pais text, p_plan te
  RETURNS SETOF tesoreria.medio_de_fabrica
  LANGUAGE sql
  STABLE
- SET search_path TO ''
+ SET search_path TO 'pg_catalog', 'pg_temp'
 AS $function$
   select (u.fila).* from (
     select distinct on (tesoreria.nombre_comparable(f.nombre)) f as fila
@@ -517,7 +517,7 @@ CREATE OR REPLACE FUNCTION tesoreria.mover_medio(p_op_id uuid, p_version integer
  RETURNS integer
  LANGUAGE plpgsql
  SECURITY DEFINER
- SET search_path TO ''
+ SET search_path TO 'pg_catalog', 'pg_temp'
 AS $function$
 declare
   v_pedido jsonb := pg_catalog.jsonb_build_object('version', p_version, 'medio', p_id, 'destino', p_destino);
@@ -547,7 +547,7 @@ CREATE OR REPLACE FUNCTION tesoreria.nombre_comparable(p_nombre text)
  RETURNS text
  LANGUAGE sql
  IMMUTABLE PARALLEL SAFE
- SET search_path TO ''
+ SET search_path TO 'pg_catalog', 'pg_temp'
 AS $function$
   select pg_catalog.replace(pg_catalog.lower(pg_catalog.regexp_replace(
            pg_catalog.normalize(p_nombre, 'NFD') collate pg_catalog.pg_c_utf8,
@@ -561,7 +561,7 @@ CREATE OR REPLACE FUNCTION tesoreria.nombre_limpio(p_nombre text)
  RETURNS text
  LANGUAGE sql
  IMMUTABLE PARALLEL SAFE
- SET search_path TO ''
+ SET search_path TO 'pg_catalog', 'pg_temp'
 AS $function$
   select pg_catalog.regexp_replace(pg_catalog.normalize(p_nombre, 'NFC') collate pg_catalog.pg_c_utf8,
            '^[' || tesoreria.lo_que_no_se_ve() || ']+|[' || tesoreria.lo_que_no_se_ve() || ']+$', '', 'g')
@@ -574,7 +574,7 @@ CREATE OR REPLACE FUNCTION tesoreria.ordenar_medios(p_op_id uuid, p_version inte
  RETURNS integer
  LANGUAGE plpgsql
  SECURITY DEFINER
- SET search_path TO ''
+ SET search_path TO 'pg_catalog', 'pg_temp'
 AS $function$
 declare
   v_tenant uuid := nucleo.tenant_actual();
@@ -610,7 +610,7 @@ CREATE OR REPLACE FUNCTION tesoreria.prender_medio(p_op_id uuid, p_version integ
  RETURNS integer
  LANGUAGE plpgsql
  SECURITY DEFINER
- SET search_path TO ''
+ SET search_path TO 'pg_catalog', 'pg_temp'
 AS $function$
 declare
   v_pedido jsonb := pg_catalog.jsonb_build_object('version', p_version, 'medio', p_id);
@@ -636,7 +636,7 @@ CREATE OR REPLACE FUNCTION tesoreria.renombrar_medio(p_op_id uuid, p_version int
  RETURNS integer
  LANGUAGE plpgsql
  SECURITY DEFINER
- SET search_path TO ''
+ SET search_path TO 'pg_catalog', 'pg_temp'
 AS $function$
 declare
   v_pedido jsonb := pg_catalog.jsonb_build_object('version', p_version, 'medio', p_id, 'nombre', p_nombre);
@@ -664,7 +664,7 @@ CREATE OR REPLACE FUNCTION tesoreria.revisar_aislamiento()
  RETURNS void
  LANGUAGE plpgsql
  STABLE
- SET search_path TO ''
+ SET search_path TO 'pg_catalog', 'pg_temp'
 AS $function$
 begin
   if pg_catalog.current_setting('transaction_isolation') <> 'read committed' then
@@ -680,7 +680,7 @@ CREATE OR REPLACE FUNCTION tesoreria.revisar_destino(p_destino text)
  RETURNS void
  LANGUAGE plpgsql
  IMMUTABLE
- SET search_path TO ''
+ SET search_path TO 'pg_catalog', 'pg_temp'
 AS $function$
 begin
   if p_destino is null or p_destino not in ('caja', 'cuenta', 'aplicativo') then
@@ -695,7 +695,7 @@ $function$
 CREATE OR REPLACE FUNCTION tesoreria.revisar_medios_de_fabrica()
  RETURNS trigger
  LANGUAGE plpgsql
- SET search_path TO ''
+ SET search_path TO 'pg_catalog', 'pg_temp'
 AS $function$
 declare
   v_desde timestamptz;
@@ -724,7 +724,7 @@ CREATE OR REPLACE FUNCTION tesoreria.revisar_nombre(p_nombre text, p_propio uuid
  RETURNS text
  LANGUAGE plpgsql
  STABLE
- SET search_path TO ''
+ SET search_path TO 'pg_catalog', 'pg_temp'
 AS $function$
 declare
   v_limpio text := tesoreria.nombre_limpio(coalesce(p_nombre, ''));
@@ -754,7 +754,7 @@ CREATE OR REPLACE FUNCTION tesoreria.sembrar_medios()
  RETURNS integer
  LANGUAGE plpgsql
  SECURITY DEFINER
- SET search_path TO ''
+ SET search_path TO 'pg_catalog', 'pg_temp'
 AS $function$
 declare
   v_tenant uuid := nucleo.tenant_actual();
@@ -814,7 +814,7 @@ $function$
 CREATE OR REPLACE FUNCTION tesoreria.terminar_cambio(p_op_id uuid, p_tipo text, p_pedido jsonb, p_medios uuid[])
  RETURNS integer
  LANGUAGE plpgsql
- SET search_path TO ''
+ SET search_path TO 'pg_catalog', 'pg_temp'
 AS $function$
 declare
   v_tenant uuid := nucleo.tenant_actual();
@@ -841,7 +841,7 @@ $function$
 CREATE OR REPLACE FUNCTION tesoreria.trabar_medio(p_id uuid)
  RETURNS tesoreria.medio_de_cobro
  LANGUAGE plpgsql
- SET search_path TO ''
+ SET search_path TO 'pg_catalog', 'pg_temp'
 AS $function$
 declare
   v_medio tesoreria.medio_de_cobro;

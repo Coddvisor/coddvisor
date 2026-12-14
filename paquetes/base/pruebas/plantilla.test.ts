@@ -2,8 +2,11 @@
 // correr las migraciones en cada archivo. Esta prueba exige que esa copia sea
 // la misma base que deja migrar desde cero: mismos objetos, mismos permisos,
 // mismas filas de fábrica y el mismo registro de migraciones.
+import { mkdtemp, rm } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import type { PGlite } from "@electric-sql/pglite";
-import { afterAll, assert, beforeAll, describe, it } from "vitest";
+import { afterAll, assert, beforeAll, describe, it, vi } from "vitest";
 import { aplicarMigraciones, listarMigraciones } from "../publico.ts";
 import { baseMigrada, baseVacia, crearMigrador, MIGRADOR } from "./apoyo.ts";
 
@@ -64,6 +67,32 @@ describe("HAB-05: la base de las pruebas sale de una copia ya migrada", () => {
       assert.strictEqual(await cuenta(copia), await cuenta(deCero), tabla);
     }
   });
+
+  // La base crea objetos con la fecha UTC en el nombre (las particiones diarias
+  // de trabajos.queue_stats): una copia guardada antes de las 00 UTC deja de
+  // ser igual a migrar de cero pasada esa hora. PGlite lee el reloj de Node,
+  // así que atrasar Date un día basta para guardar una copia de ayer. Migra dos
+  // veces, en una carpeta propia: por eso espera hasta 60 s.
+  it("una copia guardada otro día no se reusa: la base es la de migrar hoy", async () => {
+    const carpeta = await mkdtemp(join(tmpdir(), "coddvisor-plantilla-"));
+    try {
+      vi.useFakeTimers({ toFake: ["Date"] });
+      try {
+        vi.setSystemTime(Date.now() - 24 * 60 * 60 * 1000);
+        await (await baseMigrada(carpeta)).close();
+      } finally {
+        vi.useRealTimers();
+      }
+      const hoy = await baseMigrada(carpeta);
+      try {
+        assert.deepStrictEqual(await foto(hoy), await foto(deCero));
+      } finally {
+        await hoy.close();
+      }
+    } finally {
+      await rm(carpeta, { recursive: true, force: true });
+    }
+  }, 60_000);
 
   it("cada llamada da una base aparte: lo que cambia una no lo ve la otra", async () => {
     const otra = await baseMigrada();

@@ -11,7 +11,8 @@
     "tipos": "tsc",
     "pruebas": "vitest run",
     "historias": "storybook dev --port 6006 --no-open",
-    "construir-historias": "storybook build --output-dir .storybook-construido"
+    "construir-historias": "storybook build --output-dir .storybook-construido",
+    "e2e": "playwright test"
   },
   "dependencies": {
     "@coddvisor/tokens": "workspace:*",
@@ -22,6 +23,8 @@
     "react-dom": "catalog:"
   },
   "devDependencies": {
+    "@axe-core/playwright": "catalog:",
+    "@playwright/test": "catalog:",
     "@storybook/react-vite": "catalog:",
     "@tailwindcss/vite": "catalog:",
     "@types/node": "catalog:",

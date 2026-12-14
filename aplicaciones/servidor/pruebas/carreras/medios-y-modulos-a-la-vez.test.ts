@@ -56,7 +56,7 @@ beforeAll(async () => {
       values ('gratis','prueba_otro','2026-01-01',true);
     -- Una puerta que cobra, como las que traerán vender y los gastos.
     create function tesoreria.cobro_de_prueba(p_id uuid) returns table (nombre text, destino text)
-      language sql security definer set search_path = '' as 'select * from tesoreria.marcar_medio_usado(p_id)';
+      language sql security definer set search_path = pg_catalog, pg_temp as 'select * from tesoreria.marcar_medio_usado(p_id)';
     select nucleo.preparar_puerta('tesoreria.cobro_de_prueba(uuid)');
     grant execute on function tesoreria.cobro_de_prueba(uuid) to coddvisor_app;`);
 });

@@ -6,7 +6,7 @@
 // algo de afuera que nadie declaró, y cuando la hoja que lee el informe por ola
 // no queda guardada en la memoria (lo que pasó el 5-dic-2026, commit 57fe883).
 import { execFileSync } from "node:child_process";
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join, posix, relative, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 import { assert, describe, it } from "vitest";
@@ -23,6 +23,7 @@ import {
   usaGit,
 } from "./memoria-de-pruebas.ts";
 import { archivoDeResultados as hojaDeVitest } from "./pruebas-corridas.ts";
+import { sinEsperas } from "./reparto.ts";
 import { archivoDeResultados as hojaDePlaywright } from "./reporter-playwright.ts";
 
 const raiz = fileURLToPath(new URL("../", import.meta.url));
@@ -251,10 +252,24 @@ describe("la memoria de Turbo", () => {
   });
 
   it("un paquete que sube hasta la raíz del repositorio, o lee desde donde se corre, no usa la memoria", () => {
-    const { paqueteDe, sinMemoria, archivosDePaquetes, pruebaPropia } = repositorio();
+    const { paquetes, paqueteDe, sinMemoria, archivosDePaquetes, pruebaPropia } = repositorio();
+    // Una herramienta que se corre a mano (herramientas/ de un paquete, con su propio script, como
+    // `comparar`) no la corre ninguna tarea de Turbo: no hay memoria que se pueda quedar vieja.
+    const aMano = (ruta: string, carpeta: string) => {
+      const scripts = paquetes.find((p) => p.carpeta === carpeta)?.scripts ?? {};
+      const propio = ruta.slice(carpeta.length + 1);
+      return (
+        propio.startsWith("herramientas/") &&
+        Object.entries(scripts).some(
+          ([nombre, orden]) =>
+            !["tipos", "pruebas", "e2e", "construir"].includes(nombre) &&
+            String(orden).includes(propio),
+        )
+      );
+    };
     const sueltos = archivosDePaquetes.flatMap((ruta) => {
       const paquete = paqueteDe(ruta);
-      if (!paquete) return [];
+      if (!paquete || aMano(ruta, paquete)) return [];
       const motivos = [
         lee(ruta, paquete).includes("./") ? "sube hasta la raíz" : "",
         usaElDirectorioDeTrabajo(leer(ruta)) ? "lee desde donde se corre (process.cwd)" : "",
@@ -311,6 +326,55 @@ describe("la memoria de Turbo", () => {
       })
       .map(([nombre]) => nombre);
     assert.deepStrictEqual(distintas, []);
+  });
+
+  // Turbo mete en la huella de una tarea la de las tareas de las que depende: si
+  // en su grafo falta un paquete, cambiarlo no cambia su huella y una solicitud
+  // repite un resultado viejo. Pasa con «--only», o si al quitar la espera entre
+  // pruebas en GitHub (reparto.ts) no queda «^tipos».
+  it("en GitHub, la huella de cada prueba ve todos los paquetes de los que depende el suyo", () => {
+    const { alcance, nombreDe } = repositorio();
+    // Con otro nombre que el de reparto.test.ts: Vitest corre los dos a la vez.
+    const derivada = ".turbo/turbo-de-reparto-de-la-memoria.json";
+    mkdirSync(join(raiz, ".turbo"), { recursive: true });
+    writeFileSync(join(raiz, derivada), sinEsperas(leer("turbo.json")));
+    const salida = execFileSync(
+      join(raiz, "node_modules", ".bin", "turbo"),
+      ["run", "pruebas", "e2e", `--root-turbo-json=${derivada}`, "--dry=json"],
+      { cwd: raiz, encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] },
+    );
+    const { tasks } = JSON.parse(salida.slice(salida.indexOf("{"))) as {
+      tasks: {
+        taskId: string;
+        task: string;
+        command: string;
+        directory: string;
+        dependencies: string[];
+      }[];
+    };
+    const porId = new Map(tasks.map((tarea) => [tarea.taskId, tarea]));
+    const queVe = (id: string) => {
+      const vistas = new Set([id]);
+      const porVer = [id];
+      while (porVer.length > 0) {
+        for (const siguiente of porId.get(porVer.pop() ?? "")?.dependencies ?? []) {
+          if (!vistas.has(siguiente)) vistas.add(siguiente) && porVer.push(siguiente);
+        }
+      }
+      return new Set([...vistas].map((vista) => vista.split("#")[0]));
+    };
+    const deVerdad = tasks.filter(
+      (t) => (t.task === "pruebas" || t.task === "e2e") && t.command !== "<NONEXISTENT>",
+    );
+    assert.isNotEmpty(deVerdad);
+    const ciegas = deVerdad.flatMap((tarea) => {
+      const vistos = queVe(tarea.taskId);
+      return alcance(tarea.directory)
+        .map(nombreDe)
+        .filter((paquete) => !vistos.has(paquete))
+        .map((paquete) => `${tarea.taskId} no ve ${paquete}`);
+    });
+    assert.deepStrictEqual(ciegas, []);
   });
 
   it("cada archivo compartido que declara existe: una línea que no cubre nada es un error de tipeo", () => {

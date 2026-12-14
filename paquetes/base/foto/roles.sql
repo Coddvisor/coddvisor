@@ -43,3 +43,7 @@ grant coddvisor_puertas_nucleo to migrador;
 grant coddvisor_puertas_tesoreria to migrador with admin option;
 grant coddvisor_puertas_tesoreria to migrador;
 grant coddvisor_trabajos to migrador with admin option;
+
+-- Los permisos sobre la base:
+grant connect on database to public;
+grant connect, create, temporary on database to migrador;

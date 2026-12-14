@@ -55,7 +55,7 @@ beforeAll(async () => {
   try {
     await db.exec(`
       create function empleo.prueba_como_negocio(p_sql text, p_id uuid) returns integer
-      language plpgsql security definer set search_path = '' as $$
+      language plpgsql security definer set search_path = pg_catalog, pg_temp as $$
       declare
         v_n integer;
       begin

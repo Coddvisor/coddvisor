@@ -10,9 +10,7 @@ import { escalasDeRadio, temas } from "../generado/nombres.ts";
 export const PAQUETE = new URL("../", import.meta.url);
 const RESOLVER = new URL("fuente/resolver.json", PAQUETE);
 
-let lector:
-  | Promise<(entrada: { tema: Tema; radio: EscalaDeRadio }) => TokenNormalizedSet>
-  | undefined;
+let lector: Promise<(entrada: Record<string, string>) => TokenNormalizedSet> | undefined;
 
 async function crearLector() {
   const config = defineConfig(
@@ -26,16 +24,18 @@ async function crearLector() {
       req: async (url) => readFile(url, "utf8"),
     },
   );
-  return (entrada: { tema: Tema; radio: EscalaDeRadio }) => resolver.apply(entrada);
+  return (entrada: Record<string, string>) => resolver.apply(entrada);
 }
 
-/** Los tokens con sus alias ya resueltos, para un modo y una escala de radio. */
+/** Los tokens con sus alias ya resueltos, para un modo y una escala de radio. Con `producto`, la variante
+ * de un producto (la letra de Talento): sin él, la de fábrica. */
 export async function tokens(
   tema: Tema = temas[0],
   radio: EscalaDeRadio = escalasDeRadio[0],
+  producto?: string,
 ): Promise<TokenNormalizedSet> {
   lector ??= crearLector();
-  return (await lector)({ tema, radio });
+  return (await lector)({ tema, radio, ...(producto ? { producto } : {}) });
 }
 
 interface Color {
@@ -57,6 +57,36 @@ export function hex(conjunto: TokenNormalizedSet, id: string): string {
   return `#${valor.components
     .map((c) =>
       Math.round(c * 255)
+        .toString(16)
+        .padStart(2, "0"),
+    )
+    .join("")}`.toUpperCase();
+}
+
+/** Un color sRGB con su transparencia: sus tres canales de 0 a 1 y su alfa. */
+export interface ColorConAlfa {
+  readonly canales: readonly [number, number, number];
+  readonly alfa: number;
+}
+
+/** El color de un token con su transparencia, para ponerlo sobre otro (la luz del cielo, el vidrio). */
+export function conAlfa(conjunto: TokenNormalizedSet, id: string): ColorConAlfa {
+  const token = conjunto[id];
+  if (!token) throw new Error(`no existe el token ${id}`);
+  if (token.$type !== "color") throw new Error(`${id} no es un color`);
+  const valor = token.$value as Color;
+  if (valor.colorSpace !== "srgb") throw new Error(`${id} no está en sRGB`);
+  const [r = 0, g = 0, b = 0] = valor.components;
+  return { canales: [r, g, b], alfa: valor.alpha ?? 1 };
+}
+
+/** Lo que se ve al poner un color con transparencia sobre otro opaco (#RRGGBB): mezcla en sRGB,
+ * como la pinta el navegador. */
+export function sobre(arriba: ColorConAlfa, abajo: string): string {
+  const fondo = [1, 3, 5].map((i) => Number.parseInt(abajo.slice(i, i + 2), 16) / 255);
+  return `#${arriba.canales
+    .map((c, i) =>
+      Math.round((c * arriba.alfa + (fondo[i] ?? 0) * (1 - arriba.alfa)) * 255)
         .toString(16)
         .padStart(2, "0"),
     )

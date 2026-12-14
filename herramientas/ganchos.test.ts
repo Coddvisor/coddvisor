@@ -4,12 +4,13 @@
 // monorepo nuevo. Las reglas son código puro; los corredores (.mjs) leen git y
 // corren los programas.
 
-import { spawnSync } from "node:child_process";
-import { readFileSync } from "node:fs";
+import { spawn, spawnSync } from "node:child_process";
+import { existsSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
+import { correrConTope } from "../.claude/hooks/correr-con-tope.ts";
 import {
   type AmbienteFormato,
   BIOME,
@@ -19,6 +20,7 @@ import {
 import {
   type AmbienteVerificar,
   ARCHIVOS_DE_LA_RAIZ,
+  arrancadosPor,
   CARPETAS,
   planearVerificar,
   responderVerificar,
@@ -272,6 +274,157 @@ describe("verificar al terminar: qué responde", () => {
     );
     expect(respuesta.reason).toContain("Found 3 errors.");
     expect(respuesta.reason).not.toContain("\u001b");
+  });
+});
+
+describe("verificar al terminar: qué procesos arrancó", () => {
+  const proceso = (pid: number, ppid: number, pgid: number) => ({ pid, ppid, pgid });
+  const pnpm = proceso(100, 50, 100);
+  const tabla = [
+    proceso(1, 0, 1),
+    proceso(50, 1, 50), // el gancho
+    pnpm,
+    proceso(101, 100, 100), // su hijo
+    proceso(102, 101, 102), // un navegador de pruebas, en su propio grupo
+    proceso(103, 1, 102), // huérfano del grupo del navegador
+    proceso(104, 1, 100), // huérfano del grupo de pnpm
+    proceso(105, 1, 999), // huérfano de un grupo sin líder: no se sabe de quién es
+    proceso(200, 1, 200), // la verificación de otra sesión
+    proceso(201, 200, 200),
+  ];
+
+  it("los hijos, sus grupos y los huérfanos de esos grupos, en cualquier orden", () => {
+    for (const orden of [tabla, [...tabla].reverse()]) {
+      expect(arrancadosPor(orden, pnpm.pid).sort()).toEqual([100, 101, 102, 103, 104]);
+    }
+  });
+
+  it("si pnpm ya no está, encuentra lo que dejó en su grupo", () => {
+    const sinPnpm = tabla.filter((p) => p !== pnpm);
+    expect(arrancadosPor(sinPnpm, pnpm.pid).sort()).toContain(104);
+    expect(arrancadosPor(sinPnpm, pnpm.pid)).not.toContain(200);
+  });
+});
+
+// Al pasarse de tiempo, el gancho corta todo lo que arrancó y no solo pnpm: el
+// 13-dic-2026 quedaron unos veinte procesos vivos, a la vez que otra
+// verificación. Cada proceso de prueba se apaga solo a los 30 s, para que una
+// prueba rota no deje nada corriendo.
+describe("verificar al terminar: al pasarse de tiempo corta todo lo que arrancó", () => {
+  const POSIX = process.platform !== "win32";
+  const DORMIR = "setTimeout(() => {}, 30_000);";
+  const anotar = (archivo: string) =>
+    `require("node:fs").writeFileSync(${JSON.stringify(archivo)}, String(process.pid));`;
+  const lanzar = (codigo: string, opciones = `{ stdio: "inherit" }`) =>
+    `require("node:child_process").spawn(process.execPath, ["-e", ${JSON.stringify(codigo)}], ${opciones});`;
+  const vive = (pid: number) => {
+    try {
+      process.kill(pid, 0);
+      return true;
+    } catch {
+      return false;
+    }
+  };
+  const leerPid = (archivo: string) =>
+    existsSync(archivo) ? Number(readFileSync(archivo, "utf8")) : 0;
+  const apagar = (...pids: number[]) => {
+    for (const pid of pids) if (pid > 0 && vive(pid)) process.kill(pid, "SIGKILL");
+  };
+  const correrNode = (codigo: string, tiempoMaximoMs: number) =>
+    correrConTope(process.execPath, ["-e", codigo], { cwd: tmpdir() }, tiempoMaximoMs);
+
+  async function alAgotarse(nietos: Record<string, (archivo: string) => string>) {
+    const carpeta = mkdtempSync(path.join(tmpdir(), "gancho-"));
+    const archivos = Object.keys(nietos).map((nombre) => [nombre, path.join(carpeta, nombre)]);
+    // Uno que no arrancó el gancho: tiene que seguir vivo.
+    const ajeno = spawn(process.execPath, ["-e", DORMIR], { stdio: "ignore" });
+    const pids: number[] = [];
+    try {
+      const codigo = archivos.map(([nombre, archivo]) => nietos[nombre ?? ""]?.(archivo ?? ""));
+      const corrida = await correrNode(`${codigo.join("")}${DORMIR}`, 3_000);
+      pids.push(...archivos.map(([, archivo]) => leerPid(archivo ?? "")));
+      expect(pids, "todos los nietos arrancaron").not.toContain(0);
+      expect(corrida).toMatchObject({ codigo: null, agotado: true });
+      await expect.poll(() => pids.filter(vive), { timeout: 5_000 }).toEqual([]);
+      expect(vive(ajeno.pid ?? 0), "lo ajeno sigue vivo").toBe(true);
+    } finally {
+      apagar(...pids, ajeno.pid ?? 0);
+      rmSync(carpeta, { recursive: true, force: true });
+    }
+  }
+
+  it("también al nieto, no solo al hijo directo", { timeout: 20_000 }, async () => {
+    await alAgotarse({ nieto: (archivo) => lanzar(`${anotar(archivo)}${DORMIR}`) });
+  });
+
+  it.runIf(POSIX)(
+    "también al que se fue a otro grupo, como un navegador de pruebas, y al huérfano",
+    { timeout: 20_000 },
+    async () => {
+      await alAgotarse({
+        aparte: (archivo) =>
+          lanzar(`${anotar(archivo)}${DORMIR}`, `{ stdio: "inherit", detached: true }`),
+        // Su padre lo arranca y se va: queda sin padre, pero en el mismo grupo.
+        huerfano: (archivo) => lanzar(`${lanzar(`${anotar(archivo)}${DORMIR}`)}process.exit();`),
+      });
+    },
+  );
+
+  it.runIf(POSIX)(
+    "si cortan al gancho a la mitad, corta lo que arrancó",
+    { timeout: 20_000 },
+    async () => {
+      const carpeta = mkdtempSync(path.join(tmpdir(), "gancho-"));
+      const archivos = [path.join(carpeta, "hijo"), path.join(carpeta, "nieto")] as const;
+      const arrancados = () => archivos.map(leerPid);
+      const modulo = new URL("../.claude/hooks/correr-con-tope.ts", import.meta.url).href;
+      const nieto = lanzar(`${anotar(archivos[1])}${DORMIR}`);
+      const hijo = `${anotar(archivos[0])}${nieto}${DORMIR}`;
+      const gancho = spawn(
+        process.execPath,
+        [
+          "--input-type=module",
+          "-e",
+          `import { correrConTope } from ${JSON.stringify(modulo)};
+           await correrConTope(process.execPath, ["-e", ${JSON.stringify(hijo)}], { cwd: ${JSON.stringify(carpeta)} }, 25_000);`,
+        ],
+        { stdio: "ignore" },
+      );
+      try {
+        await expect.poll(arrancados, { timeout: 10_000 }).not.toContain(0);
+        const fin = new Promise((resolver) => gancho.on("exit", (_, senal) => resolver(senal)));
+        gancho.kill("SIGTERM");
+        expect(await fin).toBe("SIGTERM");
+        await expect.poll(() => arrancados().filter(vive), { timeout: 5_000 }).toEqual([]);
+      } finally {
+        apagar(...arrancados(), gancho.pid ?? 0);
+        rmSync(carpeta, { recursive: true, force: true });
+      }
+    },
+  );
+
+  it("si no puede ni arrancar, lo responde en vez de callarse", async () => {
+    const enorme = "x".repeat(4 * 1024 * 1024); // no cabe en una orden: spawn falla en el acto
+    const corrida = await correrConTope(
+      process.execPath,
+      ["-e", "", enorme],
+      { cwd: tmpdir() },
+      20_000,
+    );
+    expect(corrida).toMatchObject({ codigo: null, agotado: false });
+    expect(corrida.salida).toContain("spawn");
+  });
+
+  it("si termina a tiempo, devuelve lo mismo que antes", async () => {
+    const codigo = `process.stdout.write("uno "); process.stderr.write("dos"); process.exitCode = 3;`;
+    expect(await correrNode(codigo, 20_000)).toEqual({
+      codigo: 3,
+      salida: "uno dos",
+      agotado: false,
+    });
+    const sinPrograma = await correrConTope("no-existe-9f3a", [], { cwd: tmpdir() }, 20_000);
+    expect(sinPrograma).toMatchObject({ codigo: null, agotado: false });
+    expect(sinPrograma.salida).toContain("ENOENT");
   });
 });
 

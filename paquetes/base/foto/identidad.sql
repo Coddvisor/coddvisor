@@ -2,7 +2,7 @@
 -- La escribe `pnpm foto`; no se ejecuta ni se edita (BD-15).
 
 -- esquema identidad: El módulo identidad: quién entra a cada negocio, con qué rol y en qué local. No sabe de Talento ni de ventas.
--- permisos del esquema: coddvisor_app: USAGE, coddvisor_libros: USAGE, coddvisor_puertas_empleo: USAGE, coddvisor_puertas_identidad: USAGE, coddvisor_puertas_nucleo: USAGE, coddvisor_puertas_tesoreria: USAGE
+-- permisos del esquema: coddvisor_app: USAGE, coddvisor_autenticacion: USAGE, coddvisor_libros: USAGE, coddvisor_puertas_empleo: USAGE, coddvisor_puertas_identidad: USAGE, coddvisor_puertas_nucleo: USAGE, coddvisor_puertas_tesoreria: USAGE
 
 -- tabla identidad.asignacion (clase custodia; seguridad por fila: forzada): Qué rol tiene cada membresía, en todo el negocio o en un local. Es custodia: la escriben solo las puertas de identidad, nunca la aplicación (RF-NEG-05).
 create table identidad.asignacion (
@@ -18,6 +18,7 @@ create table identidad.asignacion (
   version integer not null,  -- Sube en cada cambio. La pone la base.
   estado text not null default 'activo'::text  -- activo: se muestra y cuenta en los reportes. inactivo: se muestra y no cuenta. eliminado: no se muestra. La fila nunca se borra.
 );
+-- regla acortar_sesiones: TRIGGER DEFERRABLE INITIALLY DEFERRED
 -- regla asignacion_actualizado_por_fkey: FOREIGN KEY (actualizado_por) REFERENCES control.cuenta(id) ON DELETE RESTRICT
 -- regla asignacion_creado_por_fkey: FOREIGN KEY (creado_por) REFERENCES control.cuenta(id) ON DELETE RESTRICT
 -- regla asignacion_establecimiento_fkey: FOREIGN KEY (tenant_id, establecimiento_id) REFERENCES nucleo.establecimiento(tenant_id, id) ON DELETE RESTRICT
@@ -30,6 +31,7 @@ CREATE INDEX asignacion_establecimiento ON identidad.asignacion USING btree (ten
 CREATE INDEX asignacion_membresia ON identidad.asignacion USING btree (tenant_id, membresia_id);
 CREATE UNIQUE INDEX asignacion_pkey ON identidad.asignacion USING btree (tenant_id, id);
 CREATE UNIQUE INDEX asignacion_unica ON identidad.asignacion USING btree (tenant_id, membresia_id, rol_codigo, establecimiento_id) NULLS NOT DISTINCT WHERE (estado <> 'eliminado'::text);
+CREATE CONSTRAINT TRIGGER acortar_sesiones AFTER INSERT OR UPDATE ON identidad.asignacion DEFERRABLE INITIALLY DEFERRED FOR EACH ROW EXECUTE FUNCTION identidad.acortar_por_asignacion();
 CREATE TRIGGER identidad BEFORE UPDATE OF tenant_id, id ON identidad.asignacion FOR EACH ROW WHEN (((old.tenant_id IS DISTINCT FROM new.tenant_id) OR (old.id IS DISTINCT FROM new.id))) EXECUTE FUNCTION nucleo.rechazar_cambio_de_identidad();
 CREATE TRIGGER sello BEFORE INSERT OR UPDATE ON identidad.asignacion FOR EACH ROW EXECUTE FUNCTION nucleo.sellar_fila();
 CREATE TRIGGER sin_borrar BEFORE DELETE ON identidad.asignacion FOR EACH ROW EXECUTE FUNCTION nucleo.rechazar_borrado();
@@ -103,6 +105,7 @@ create table identidad.membresia (
   version integer not null,  -- Sube en cada cambio. La pone la base.
   estado text not null default 'activo'::text  -- activo: se muestra y cuenta en los reportes. inactivo: se muestra y no cuenta. eliminado: no se muestra. La fila nunca se borra.
 );
+-- regla acortar_sesiones: TRIGGER DEFERRABLE INITIALLY DEFERRED
 -- regla membresia_actualizado_por_fkey: FOREIGN KEY (actualizado_por) REFERENCES control.cuenta(id) ON DELETE RESTRICT
 -- regla membresia_creado_por_fkey: FOREIGN KEY (creado_por) REFERENCES control.cuenta(id) ON DELETE RESTRICT
 -- regla membresia_cuenta_fkey: FOREIGN KEY (cuenta_id) REFERENCES control.cuenta(id) ON DELETE RESTRICT
@@ -115,6 +118,7 @@ CREATE INDEX membresia_cuenta ON identidad.membresia USING btree (cuenta_id) WHE
 CREATE UNIQUE INDEX membresia_cuenta_unica ON identidad.membresia USING btree (tenant_id, cuenta_id) WHERE (estado <> 'eliminado'::text);
 CREATE UNIQUE INDEX membresia_pkey ON identidad.membresia USING btree (tenant_id, id);
 CREATE UNIQUE INDEX membresia_un_principal ON identidad.membresia USING btree (tenant_id) WHERE (principal AND (situacion = 'activa'::text) AND (estado = 'activo'::text));
+CREATE CONSTRAINT TRIGGER acortar_sesiones AFTER INSERT OR UPDATE OF situacion, estado ON identidad.membresia DEFERRABLE INITIALLY DEFERRED FOR EACH ROW EXECUTE FUNCTION identidad.acortar_por_membresia();
 CREATE TRIGGER copia_en_el_indice AFTER INSERT OR UPDATE ON identidad.membresia FOR EACH ROW EXECUTE FUNCTION identidad.copiar_membresia();
 CREATE TRIGGER identidad BEFORE UPDATE OF tenant_id, id ON identidad.membresia FOR EACH ROW WHEN (((old.tenant_id IS DISTINCT FROM new.tenant_id) OR (old.id IS DISTINCT FROM new.id))) EXECUTE FUNCTION nucleo.rechazar_cambio_de_identidad();
 CREATE TRIGGER sello BEFORE INSERT OR UPDATE ON identidad.membresia FOR EACH ROW EXECUTE FUNCTION nucleo.sellar_fila();
@@ -133,7 +137,7 @@ create table identidad.operacion (
   tenant_id uuid not null,  -- El negocio.
   id uuid not null,  -- UUIDv7.
   op_id uuid not null,  -- El número de la operación, que manda el cliente.
-  tipo text not null,  -- Qué operación: invitar, cancelar_invitacion, cambiar_rol, cambiar_situacion, agregar_local o encender_modulo.
+  tipo text not null,  -- Qué operación: invitar, cancelar_invitacion, cambiar_rol, cambiar_situacion, agregar_local, encender_modulo o cambiar_tiempo_de_sesion.
   huella text not null (estadísticas 0),  -- [personal] La huella de lo pedido, firmada con el secreto de la base (identidad.huella): el mismo op_id con otros datos es CV051. La de invitar lleva el correo mientras la invitación está pendiente; al vaciarla, pasa a la huella sin el correo.
   resultado jsonb not null,  -- Lo que respondió: identificadores y versiones, nunca un correo.
   creado_en timestamp with time zone not null,  -- Cuándo se hizo. Lo pone la base.
@@ -249,13 +253,89 @@ CREATE TRIGGER sin_vaciar BEFORE TRUNCATE ON identidad.rol_que_se_da FOR EACH ST
 -- permisos de coddvisor_libros: SELECT
 -- permisos de coddvisor_puertas_identidad: SELECT
 
+-- tabla identidad.sesion_de_rol (clase catalogo; seguridad por fila: no): Cuánto dura la sesión del sistema de cada rol (RF-NEG-13): el tiempo sin uso de fábrica, que es también el máximo, y el tope total, que no se configura. Un rol sin fila usa los más cortos del catálogo. Lo cambia una migración que aprueba un administrador del repositorio, nunca el negocio.
+create table identidad.sesion_de_rol (
+  rol_codigo text not null,  -- El rol.
+  minutos_sin_uso integer not null,  -- Cuántos minutos sin uso aguanta la sesión, de fábrica. Es también el máximo: la dueña solo lo acorta, con uno de identidad.sin_uso_permitido.
+  minutos_de_tope integer not null,  -- Cuántos minutos puede vivir la sesión en total, aunque se use, para que una robada no viva para siempre. Al llegar espera una pausa (identidad.minutos_de_pausa_al_tope) y nunca pasa de identidad.minutos_de_mas_al_tope más. No lo configura el negocio.
+  creado_en timestamp with time zone not null default now(),  -- Cuándo entró al catálogo.
+  estado text not null default 'activo'::text  -- activo: se muestra y cuenta en los reportes. inactivo: se muestra y no cuenta. eliminado: no se muestra. La fila nunca se borra.
+);
+-- regla sesion_de_rol_estado_valido: CHECK ((estado = ANY (ARRAY['activo'::text, 'inactivo'::text, 'eliminado'::text])))
+-- regla sesion_de_rol_pkey: PRIMARY KEY (rol_codigo)
+-- regla sesion_de_rol_rol_fkey: FOREIGN KEY (rol_codigo) REFERENCES identidad.rol(codigo) ON DELETE RESTRICT
+-- regla sesion_de_rol_sin_uso_dentro_del_tope: CHECK ((minutos_sin_uso <= minutos_de_tope))
+-- regla sesion_de_rol_sin_uso_fkey: FOREIGN KEY (rol_codigo, minutos_sin_uso) REFERENCES identidad.sin_uso_permitido(rol_codigo, minutos) ON DELETE RESTRICT
+-- regla sesion_de_rol_tope_positivo: CHECK ((minutos_de_tope > 0))
+CREATE UNIQUE INDEX sesion_de_rol_pkey ON identidad.sesion_de_rol USING btree (rol_codigo);
+CREATE TRIGGER sin_borrar BEFORE DELETE ON identidad.sesion_de_rol FOR EACH ROW EXECUTE FUNCTION nucleo.rechazar_borrado();
+CREATE TRIGGER sin_vaciar BEFORE TRUNCATE ON identidad.sesion_de_rol FOR EACH STATEMENT EXECUTE FUNCTION nucleo.rechazar_borrado();
+-- permisos de coddvisor_app: SELECT
+-- permisos de coddvisor_libros: SELECT
+-- permisos de coddvisor_puertas_identidad: SELECT
+
+-- tabla identidad.sesion_del_negocio (clase custodia; seguridad por fila: forzada): Cuántos minutos sin uso aguanta la sesión del sistema de cada rol en el negocio, por tramos con fecha (RF-NEG-13, RNF-CFG-02). Cada cambio cierra el tramo abierto y abre otro: lo de antes no se pisa. Es custodia: la escriben solo las puertas de identidad, nunca la aplicación. Solo acepta un tiempo de la lista corta (identidad.sin_uso_permitido) y nunca mayor que el máximo del rol (CV144).
+create table identidad.sesion_del_negocio (
+  tenant_id uuid not null,  -- El negocio.
+  id uuid not null,  -- UUIDv7.
+  rol_codigo text not null,  -- El rol.
+  minutos_sin_uso integer not null,  -- Cuántos minutos sin uso aguanta la sesión de ese rol en este negocio, de la lista corta.
+  vigente_desde timestamp with time zone not null,  -- Desde cuándo vale.
+  vigente_hasta timestamp with time zone,  -- Hasta cuándo vale, sin incluirlo. Vacío: es como está hoy.
+  creado_en timestamp with time zone not null,  -- Cuándo nació. Lo pone la base.
+  creado_por uuid,  -- Quién hizo el cambio. Lo pone la base.
+  actualizado_en timestamp with time zone not null,  -- Cuándo cambió por última vez. Lo pone la base.
+  actualizado_por uuid,  -- Quién la cambió por última vez. Lo pone la base.
+  version integer not null,  -- Sube en cada cambio. La pone la base.
+  estado text not null default 'activo'::text  -- activo: se muestra y cuenta en los reportes. inactivo: se muestra y no cuenta. eliminado: no se muestra. La fila nunca se borra.
+);
+-- regla acortar_sesiones: TRIGGER DEFERRABLE INITIALLY DEFERRED
+-- regla sesion_del_negocio_actualizado_por_fkey: FOREIGN KEY (actualizado_por) REFERENCES control.cuenta(id) ON DELETE RESTRICT
+-- regla sesion_del_negocio_creado_por_fkey: FOREIGN KEY (creado_por) REFERENCES control.cuenta(id) ON DELETE RESTRICT
+-- regla sesion_del_negocio_estado_valido: CHECK ((estado = ANY (ARRAY['activo'::text, 'inactivo'::text, 'eliminado'::text])))
+-- regla sesion_del_negocio_permitido_fkey: FOREIGN KEY (rol_codigo, minutos_sin_uso) REFERENCES identidad.sin_uso_permitido(rol_codigo, minutos) ON DELETE RESTRICT
+-- regla sesion_del_negocio_pkey: PRIMARY KEY (tenant_id, id)
+-- regla sesion_del_negocio_sin_cruces: EXCLUDE USING gist (tenant_id WITH =, rol_codigo WITH =, tstzrange(vigente_desde, vigente_hasta, '[)'::text) WITH &&) WHERE ((estado = 'activo'::text))
+-- regla sesion_del_negocio_tenant_fkey: FOREIGN KEY (tenant_id) REFERENCES nucleo.tenant(id) ON DELETE RESTRICT
+-- regla sesion_del_negocio_vigencia: CHECK (((vigente_hasta IS NULL) OR (vigente_hasta > vigente_desde)))
+CREATE UNIQUE INDEX sesion_del_negocio_pkey ON identidad.sesion_del_negocio USING btree (tenant_id, id);
+CREATE INDEX sesion_del_negocio_sin_cruces ON identidad.sesion_del_negocio USING gist (tenant_id, rol_codigo, tstzrange(vigente_desde, vigente_hasta, '[)'::text)) WHERE (estado = 'activo'::text);
+CREATE CONSTRAINT TRIGGER acortar_sesiones AFTER INSERT OR UPDATE ON identidad.sesion_del_negocio DEFERRABLE INITIALLY DEFERRED FOR EACH ROW EXECUTE FUNCTION identidad.acortar_por_tiempos();
+CREATE TRIGGER identidad BEFORE UPDATE OF tenant_id, id ON identidad.sesion_del_negocio FOR EACH ROW WHEN (((old.tenant_id IS DISTINCT FROM new.tenant_id) OR (old.id IS DISTINCT FROM new.id))) EXECUTE FUNCTION nucleo.rechazar_cambio_de_identidad();
+CREATE TRIGGER sello BEFORE INSERT OR UPDATE ON identidad.sesion_del_negocio FOR EACH ROW EXECUTE FUNCTION nucleo.sellar_fila();
+CREATE TRIGGER sin_borrar BEFORE DELETE ON identidad.sesion_del_negocio FOR EACH ROW EXECUTE FUNCTION nucleo.rechazar_borrado();
+CREATE TRIGGER sin_uso_dentro_del_maximo BEFORE INSERT OR UPDATE OF rol_codigo, minutos_sin_uso ON identidad.sesion_del_negocio FOR EACH ROW EXECUTE FUNCTION identidad.revisar_sin_uso_del_negocio();
+CREATE TRIGGER sin_vaciar BEFORE TRUNCATE ON identidad.sesion_del_negocio FOR EACH STATEMENT EXECUTE FUNCTION nucleo.rechazar_borrado();
+-- política aislamiento (todo) para public usando (tenant_id = ( SELECT nucleo.tenant_actual() AS tenant_actual)) revisando (tenant_id = ( SELECT nucleo.tenant_actual() AS tenant_actual))
+-- permisos de coddvisor_app: SELECT
+-- permisos de coddvisor_libros: SELECT
+-- permisos de coddvisor_puertas_identidad: INSERT, SELECT, UPDATE
+
+-- tabla identidad.sin_uso_permitido (clase catalogo; seguridad por fila: no): Los tiempos sin uso que la dueña puede elegir para cada rol de su negocio: una lista corta (RF-NEG-13). Lo cambia una migración que aprueba un administrador del repositorio, nunca el negocio.
+create table identidad.sin_uso_permitido (
+  rol_codigo text not null,  -- El rol.
+  minutos integer not null,  -- Un tiempo sin uso que se puede elegir, en minutos. Nunca mayor que el de fábrica del rol (identidad.sesion_de_rol), que es el máximo.
+  creado_en timestamp with time zone not null default now(),  -- Cuándo entró al catálogo.
+  estado text not null default 'activo'::text  -- activo: se muestra y cuenta en los reportes. inactivo: se muestra y no cuenta. eliminado: no se muestra. La fila nunca se borra.
+);
+-- regla sin_uso_permitido_estado_valido: CHECK ((estado = ANY (ARRAY['activo'::text, 'inactivo'::text, 'eliminado'::text])))
+-- regla sin_uso_permitido_minutos_positivos: CHECK ((minutos > 0))
+-- regla sin_uso_permitido_pkey: PRIMARY KEY (rol_codigo, minutos)
+-- regla sin_uso_permitido_rol_fkey: FOREIGN KEY (rol_codigo) REFERENCES identidad.rol(codigo) ON DELETE RESTRICT
+CREATE UNIQUE INDEX sin_uso_permitido_pkey ON identidad.sin_uso_permitido USING btree (rol_codigo, minutos);
+CREATE TRIGGER sin_borrar BEFORE DELETE ON identidad.sin_uso_permitido FOR EACH ROW EXECUTE FUNCTION nucleo.rechazar_borrado();
+CREATE TRIGGER sin_vaciar BEFORE TRUNCATE ON identidad.sin_uso_permitido FOR EACH STATEMENT EXECUTE FUNCTION nucleo.rechazar_borrado();
+-- permisos de coddvisor_app: SELECT
+-- permisos de coddvisor_libros: SELECT
+-- permisos de coddvisor_puertas_identidad: SELECT
+
 -- Abre un negocio para la cuenta abierta por el portero: el negocio, su empresa, su local (con el nombre de su distrito y, si lo hay, su código) y su membresía de dueño principal, enteros o nada. Si el identificador tributario ya tiene un negocio activo en el país, CV095 y no abre nada (un RUC, un negocio). El mismo op_id devuelve el mismo negocio, abierto, solo si la cuenta sigue con una membresía activa en él y el negocio sigue activo; si no, CV037 y no abre nada.
 -- dueño: coddvisor_puertas_identidad; la ejecutan: coddvisor_app
 CREATE OR REPLACE FUNCTION identidad.abrir_negocio(p_op_id uuid, p_nombre text, p_identificador_tributario text, p_pais_codigo text, p_local_nombre text, p_local_direccion text, p_distrito text, p_division_territorial text, p_zona_horaria text)
  RETURNS uuid
  LANGUAGE plpgsql
  SECURITY DEFINER
- SET search_path TO ''
+ SET search_path TO 'pg_catalog', 'pg_temp'
 AS $function$
 declare
   v_cuenta uuid := nucleo.cuenta_actual();
@@ -333,7 +413,7 @@ CREATE OR REPLACE FUNCTION identidad.aceptar_invitacion(p_negocio uuid, p_token_
  RETURNS uuid
  LANGUAGE plpgsql
  SECURITY DEFINER
- SET search_path TO ''
+ SET search_path TO 'pg_catalog', 'pg_temp'
 AS $function$
 declare
   v_cuenta uuid := nucleo.cuenta_actual();
@@ -414,13 +494,150 @@ end
 $function$
 ;
 
+-- Al final de la transacción en que un negocio recibe o pierde un sistema, acorta las sesiones de su gente si les toca.
+-- dueño: coddvisor_puertas_identidad; la ejecutan: solo su dueño
+CREATE OR REPLACE FUNCTION identidad.acortar_por_acceso()
+ RETURNS trigger
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'pg_catalog', 'pg_temp'
+AS $function$
+begin
+  perform identidad.acortar_sesiones_del_negocio(new.negocio_id);
+  return null;
+end
+$function$
+;
+
+-- Al final de la transacción en que una asignación nace o cambia (un rol nuevo, otro rol), acorta las sesiones de su cuenta si les toca.
+-- dueño: coddvisor_puertas_identidad; la ejecutan: solo su dueño
+CREATE OR REPLACE FUNCTION identidad.acortar_por_asignacion()
+ RETURNS trigger
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'pg_catalog', 'pg_temp'
+AS $function$
+declare
+  v_cuenta uuid;
+begin
+  -- El índice del plano de control: sin depender del negocio abierto.
+  select m.cuenta_id into v_cuenta from control.membresia_de_cuenta m
+   where m.negocio_id = new.tenant_id and m.membresia_id = new.membresia_id;
+  if v_cuenta is not null then
+    perform identidad.trabar_gente_del_negocio(new.tenant_id, true);
+    perform identidad.acortar_sesiones_de(v_cuenta);
+  end if;
+  return null;
+end
+$function$
+;
+
+-- Al final de la transacción en que una membresía nace o cambia de situación o de estado, acorta las sesiones de su cuenta si les toca.
+-- dueño: coddvisor_puertas_identidad; la ejecutan: solo su dueño
+CREATE OR REPLACE FUNCTION identidad.acortar_por_membresia()
+ RETURNS trigger
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'pg_catalog', 'pg_temp'
+AS $function$
+begin
+  perform identidad.trabar_gente_del_negocio(new.tenant_id, true);
+  perform identidad.acortar_sesiones_de(new.cuenta_id);
+  return null;
+end
+$function$
+;
+
+-- Al final de la transacción en que cambian los tiempos de la sesión de un negocio, acorta las sesiones de su gente si les toca.
+-- dueño: coddvisor_puertas_identidad; la ejecutan: solo su dueño
+CREATE OR REPLACE FUNCTION identidad.acortar_por_tiempos()
+ RETURNS trigger
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'pg_catalog', 'pg_temp'
+AS $function$
+begin
+  perform identidad.acortar_sesiones_del_negocio(new.tenant_id);
+  return null;
+end
+$function$
+;
+
+-- Acorta las sesiones abiertas de la cuenta en cada sistema con tiempos, si con sus tiempos de hoy les toca uno más corto, contando este momento como un uso: quien está trabajando tiene todo el tiempo nuevo por delante (decisión 2). Nunca las alarga. Con el candado de las sesiones de la cuenta.
+-- dueño: coddvisor_puertas_identidad; la ejecutan: solo su dueño
+CREATE OR REPLACE FUNCTION identidad.acortar_sesiones_de(p_cuenta uuid)
+ RETURNS void
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'pg_catalog', 'pg_temp'
+AS $function$
+declare
+  v_sistema text;
+  v_tiempos record;
+  v_ahora timestamptz;
+begin
+  perform identidad.trabar_sesiones_de(p_cuenta);
+  v_ahora := pg_catalog.clock_timestamp();
+  for v_sistema in
+    select distinct s.sistema_codigo from control.sesion s
+      join control.sistema_del_equipo q on q.codigo = s.sistema_codigo and q.requiere_acceso
+     where s.cuenta_id = p_cuenta and s.estado = 'activo' and s.vence_en > v_ahora
+     order by s.sistema_codigo
+  loop
+    select t.minutos_sin_uso, t.minutos_de_tope into v_tiempos
+      from identidad.tiempos_de_sesion(p_cuenta, v_sistema) t;
+    -- Lo que daría un uso en este momento, si es menos que lo que tiene.
+    update control.sesion s
+       set vence_en = identidad.calcular_vencimiento(s.creado_en, v_ahora,
+                        v_tiempos.minutos_sin_uso, v_tiempos.minutos_de_tope)
+     where s.cuenta_id = p_cuenta and s.sistema_codigo = v_sistema and s.estado = 'activo'
+       and s.vence_en > v_ahora
+       and identidad.calcular_vencimiento(s.creado_en, v_ahora,
+             v_tiempos.minutos_sin_uso, v_tiempos.minutos_de_tope) < s.vence_en;
+  end loop;
+end
+$function$
+;
+
+-- Acorta, si les toca, las sesiones abiertas de cada cuenta que trabaja o trabajó en el negocio y tiene una sesión abierta de un sistema con tiempos, en orden de cuenta. Primero toma, sin compartir, el candado de la gente del negocio.
+-- dueño: coddvisor_puertas_identidad; la ejecutan: solo su dueño
+CREATE OR REPLACE FUNCTION identidad.acortar_sesiones_del_negocio(p_negocio uuid)
+ RETURNS void
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'pg_catalog', 'pg_temp'
+AS $function$
+declare
+  v_cuenta uuid;
+begin
+  -- Antes de leer la lista: quien se suma al negocio a la vez espera a que
+  -- esto se confirme, y entonces ve el cambio del negocio.
+  perform identidad.trabar_gente_del_negocio(p_negocio, false);
+  -- Solo quien tiene una sesión abierta de un sistema con tiempos: los demás
+  -- no tienen nada que acortar, y no se les toma el candado. En orden, para
+  -- que dos que acortan a la vez no se esperen en círculo.
+  for v_cuenta in
+    select distinct m.cuenta_id from control.membresia_de_cuenta m
+     where m.negocio_id = p_negocio
+       and exists (select 1 from control.sesion s
+                     join control.sistema_del_equipo q on q.codigo = s.sistema_codigo and q.requiere_acceso
+                    where s.cuenta_id = m.cuenta_id and s.estado = 'activo'
+                      and s.vence_en > pg_catalog.clock_timestamp())
+     order by m.cuenta_id
+  loop
+    perform identidad.acortar_sesiones_de(v_cuenta);
+  end loop;
+end
+$function$
+;
+
 -- La cuenta con identidad.administrar en todo el negocio suma un local a la primera empresa del negocio abierto. La zona horaria la revisa la tabla (CV038). No da acceso: no pide el segundo paso. El mismo op_id devuelve el mismo local.
 -- dueño: coddvisor_puertas_identidad; la ejecutan: coddvisor_app
 CREATE OR REPLACE FUNCTION identidad.agregar_local(p_op_id uuid, p_nombre text, p_direccion text, p_distrito text, p_division_territorial text, p_zona_horaria text)
  RETURNS uuid
  LANGUAGE plpgsql
  SECURITY DEFINER
- SET search_path TO ''
+ SET search_path TO 'pg_catalog', 'pg_temp'
 AS $function$
 declare
   v_tenant uuid := nucleo.tenant_actual();
@@ -457,7 +674,7 @@ CREATE OR REPLACE FUNCTION identidad.ajuste_del_segundo_paso(p_cuenta uuid, OUT 
  RETURNS record
  LANGUAGE plpgsql
  STABLE SECURITY DEFINER
- SET search_path TO ''
+ SET search_path TO 'pg_catalog', 'pg_temp'
 AS $function$
 begin
   select min(e.horas_del_segundo_paso), min(e.intentos_del_segundo_paso), min(e.minutos_de_bloqueo)
@@ -477,7 +694,7 @@ $function$
 CREATE OR REPLACE FUNCTION identidad.anotacion_solo_vacia_la_persona()
  RETURNS trigger
  LANGUAGE plpgsql
- SET search_path TO ''
+ SET search_path TO 'pg_catalog', 'pg_temp'
 AS $function$
 begin
   if tg_op = 'INSERT' then
@@ -504,7 +721,7 @@ CREATE OR REPLACE FUNCTION identidad.anotar_mi_segundo_paso(p_secreto_cifrado te
  RETURNS void
  LANGUAGE plpgsql
  SECURITY DEFINER
- SET search_path TO ''
+ SET search_path TO 'pg_catalog', 'pg_temp'
 AS $function$
 declare
   v_cuenta uuid := nucleo.cuenta_actual();
@@ -531,7 +748,7 @@ $function$
 CREATE OR REPLACE FUNCTION identidad.anotar_operacion(p_op_id uuid, p_tipo text, p_huella text, p_resultado jsonb)
  RETURNS void
  LANGUAGE sql
- SET search_path TO ''
+ SET search_path TO 'pg_catalog', 'pg_temp'
 AS $function$
     insert into identidad.operacion (tenant_id, id, op_id, tipo, huella, resultado)
     values (nucleo.tenant_actual(), nucleo.uuid_nuevo(), p_op_id, p_tipo, p_huella, p_resultado)
@@ -544,7 +761,7 @@ CREATE OR REPLACE FUNCTION identidad.anotar_segundo_paso(p_secreto_cifrado text)
  RETURNS void
  LANGUAGE plpgsql
  SECURITY DEFINER
- SET search_path TO ''
+ SET search_path TO 'pg_catalog', 'pg_temp'
 AS $function$
 declare
   v_cuenta uuid := nucleo.cuenta_actual();
@@ -557,13 +774,92 @@ end
 $function$
 ;
 
+-- Anota que la persona abierta usó su sesión del sistema hace tantos segundos, y devuelve cuándo vence y cuántos minutos sin uso aguanta hoy (decisiones 2 y 3). Un uso nunca adelanta el cierre; uno del futuro cuenta como ahora; uno de antes del último no cambia nada; y uno que llega tarde no revive una sesión vencida o cerrada. Una sesión de Talento, o de un sistema que no es el de la llave del portero, no cambia y no dice minutos; la de quien ya no trabaja en ningún negocio con el sistema no se alarga. Una sesión que no es de la persona, o sin persona abierta, CV090.
+-- dueño: coddvisor_puertas_identidad; la ejecutan: coddvisor_app
+CREATE OR REPLACE FUNCTION identidad.anotar_uso_de_sesion(p_sesion uuid, p_hace_segundos integer, OUT vence_en timestamp with time zone, OUT minutos_sin_uso integer)
+ RETURNS record
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'pg_catalog', 'pg_temp'
+AS $function$
+declare
+  v_cuenta uuid := nucleo.cuenta_actual();
+  v_sesion record;
+  v_tiempos record;
+  v_ahora timestamptz;
+  v_uso timestamptz;
+  v_vence timestamptz;
+begin
+  if v_cuenta is null then
+    raise exception 'Un uso se anota con la persona abierta por el portero' using errcode = 'CV090';
+  end if;
+  -- En fila con entrar y con acortar los tiempos de esta cuenta.
+  perform identidad.trabar_sesiones_de(v_cuenta);
+  select s.cuenta_id, s.sistema_codigo, s.creado_en, s.ultimo_uso_en, s.vence_en, s.estado into v_sesion
+    from control.sesion s where s.id = p_sesion
+    for update;
+  if not found or v_sesion.cuenta_id <> v_cuenta then
+    raise exception 'Esa no es una sesión de la persona abierta' using errcode = 'CV090';
+  end if;
+  vence_en := v_sesion.vence_en;
+  -- Una sesión de un sistema sin tiempos (Talento) no cambia; tampoco la de un
+  -- sistema que no es el de la llave con que abrió el portero.
+  if not exists (select 1 from control.sistema_del_equipo q
+                  where q.codigo = v_sesion.sistema_codigo and q.requiere_acceso and q.estado = 'activo')
+     or v_sesion.sistema_codigo is distinct from nucleo.sistema_firmado() then
+    return;
+  end if;
+  select t.minutos_sin_uso, t.minutos_de_tope into v_tiempos
+    from identidad.tiempos_de_sesion(v_cuenta, v_sesion.sistema_codigo) t;
+  minutos_sin_uso := v_tiempos.minutos_sin_uso;
+  -- La hora de ahora, no la de now(): pudo esperar el candado.
+  v_ahora := pg_catalog.clock_timestamp();
+  -- Un uso que llega tarde no revive una sesión vencida o cerrada.
+  if v_sesion.estado <> 'activo' or v_sesion.vence_en <= v_ahora then
+    return;
+  end if;
+  -- Quien ya no trabaja en ningún negocio con el sistema no la alarga.
+  if not identidad.trabaja_con_el_sistema(v_cuenta, v_sesion.sistema_codigo) then
+    return;
+  end if;
+  -- Uno del futuro cuenta como ahora; uno de antes del último no cambia nada.
+  v_uso := v_ahora - pg_catalog.make_interval(secs => greatest(coalesce(p_hace_segundos, 0), 0));
+  if v_sesion.ultimo_uso_en is not null and v_uso <= v_sesion.ultimo_uso_en then
+    return;
+  end if;
+  -- Nunca adelanta el cierre.
+  v_vence := greatest(v_sesion.vence_en,
+    identidad.calcular_vencimiento(v_sesion.creado_en, v_uso, v_tiempos.minutos_sin_uso, v_tiempos.minutos_de_tope));
+  update control.sesion s set ultimo_uso_en = v_uso, vence_en = v_vence where s.id = p_sesion;
+  vence_en := v_vence;
+end
+$function$
+;
+
+-- Cuándo vence una sesión que nació y se usó por última vez en esos momentos, con esos tiempos: lo más temprano entre el último uso más el tiempo sin uso; el tope, o el último uso más la pausa, lo que llegue después; y el tope más el día de más (decisión 2).
+-- dueño: migrador; la ejecutan: coddvisor_puertas_identidad
+CREATE OR REPLACE FUNCTION identidad.calcular_vencimiento(p_creada timestamp with time zone, p_ultimo_uso timestamp with time zone, p_minutos_sin_uso integer, p_minutos_de_tope integer)
+ RETURNS timestamp with time zone
+ LANGUAGE sql
+ STABLE
+ SET search_path TO 'pg_catalog', 'pg_temp'
+AS $function$
+    select least(
+      p_ultimo_uso + pg_catalog.make_interval(mins => p_minutos_sin_uso),
+      greatest(p_creada + pg_catalog.make_interval(mins => p_minutos_de_tope),
+               p_ultimo_uso + pg_catalog.make_interval(mins => identidad.regla_de('identidad.minutos_de_pausa_al_tope'))),
+      p_creada + pg_catalog.make_interval(mins => p_minutos_de_tope)
+        + pg_catalog.make_interval(mins => identidad.regla_de('identidad.minutos_de_mas_al_tope')))
+  $function$
+;
+
 -- La cuenta con identidad.administrar, con su segundo paso en esta sesión (CV088), le da a otro integrante un rol que puede dar (CV087, CV089) en lugar del que tenía, sobre la versión que vio (CV057). Nunca la propia ni la del principal; a otro dueño, solo el principal (revisar_sobre). Devuelve la versión nueva de la membresía. El mismo op_id devuelve lo mismo.
 -- dueño: coddvisor_puertas_identidad; la ejecutan: coddvisor_app
 CREATE OR REPLACE FUNCTION identidad.cambiar_rol(p_op_id uuid, p_sesion uuid, p_membresia uuid, p_version integer, p_rol text, p_local uuid)
  RETURNS integer
  LANGUAGE plpgsql
  SECURITY DEFINER
- SET search_path TO ''
+ SET search_path TO 'pg_catalog', 'pg_temp'
 AS $function$
 declare
   v_tenant uuid := nucleo.tenant_actual();
@@ -616,7 +912,7 @@ CREATE OR REPLACE FUNCTION identidad.cambiar_situacion(p_op_id uuid, p_sesion uu
  RETURNS integer
  LANGUAGE plpgsql
  SECURITY DEFINER
- SET search_path TO ''
+ SET search_path TO 'pg_catalog', 'pg_temp'
 AS $function$
 declare
   v_tenant uuid := nucleo.tenant_actual();
@@ -691,13 +987,68 @@ end
 $function$
 ;
 
+-- La cuenta con identidad.tiempos_de_sesion en todo el negocio (hoy, solo el dueño; CV044) elige cuántos minutos sin uso aguanta la sesión del sistema de un rol, de la lista corta de ese rol y nunca más que su máximo (CV145). Rige desde este momento, también en las sesiones abiertas de ese rol en este negocio, al final de la transacción: quien está trabajando tiene todo el tiempo nuevo por delante. Sin una membresía vigente, CV090. Devuelve los minutos. El mismo op_id devuelve lo mismo; con otros datos, CV051.
+-- dueño: coddvisor_puertas_identidad; la ejecutan: coddvisor_app
+CREATE OR REPLACE FUNCTION identidad.cambiar_tiempo_de_sesion(p_op_id uuid, p_rol text, p_minutos integer)
+ RETURNS integer
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'pg_catalog', 'pg_temp'
+AS $function$
+declare
+  v_tenant uuid;
+  v_huella text;
+  v_hecha jsonb;
+  v_hoy integer;
+  v_momento timestamptz;
+begin
+  perform identidad.revisar_contexto();
+  -- Antes de mirar el permiso: si hay que esperar a otro dueño, el permiso se
+  -- revisa después de la espera.
+  v_tenant := identidad.trabar_tiempos_de_sesion();
+  v_huella := identidad.huella(pg_catalog.jsonb_build_object('rol', p_rol, 'minutos', p_minutos));
+  v_hecha := identidad.operacion_hecha(p_op_id, 'cambiar_tiempo_de_sesion', v_huella);
+  perform identidad.exigir_permiso('identidad.tiempos_de_sesion', null, true, null, false);
+  if v_hecha is not null then
+    return (v_hecha ->> 'minutos')::integer;
+  end if;
+  if p_rol is null or p_minutos is null then
+    raise exception 'Falta el rol o el tiempo' using errcode = '22004';
+  end if;
+  if not exists (select 1 from identidad.sin_uso_permitido p
+                   join identidad.sesion_de_rol r on r.rol_codigo = p.rol_codigo and r.estado = 'activo'
+                  where p.rol_codigo = p_rol and p.minutos = p_minutos and p.estado = 'activo'
+                    and p.minutos <= r.minutos_sin_uso) then
+    raise exception 'Ese tiempo no está en la lista del rol %', p_rol using errcode = 'CV145';
+  end if;
+  perform identidad.sembrar_tiempos_de_sesion();
+  select n.minutos_sin_uso into v_hoy from identidad.sesion_del_negocio n
+   where n.tenant_id = v_tenant and n.rol_codigo = p_rol and n.estado = 'activo' and n.vigente_hasta is null;
+  if v_hoy is distinct from p_minutos then
+    -- La hora del momento y no la de now(), que es de antes de esperar el
+    -- candado; y siempre después del tramo que se cierra.
+    select greatest(pg_catalog.clock_timestamp(), pg_catalog.max(n.vigente_desde) + interval '1 microsecond')
+      into v_momento
+      from identidad.sesion_del_negocio n where n.tenant_id = v_tenant and n.rol_codigo = p_rol;
+    update identidad.sesion_del_negocio set vigente_hasta = v_momento
+     where tenant_id = v_tenant and rol_codigo = p_rol and estado = 'activo' and vigente_hasta is null;
+    insert into identidad.sesion_del_negocio (tenant_id, id, rol_codigo, minutos_sin_uso, vigente_desde)
+      values (v_tenant, nucleo.uuid_nuevo(), p_rol, p_minutos, v_momento);
+  end if;
+  perform identidad.anotar_operacion(p_op_id, 'cambiar_tiempo_de_sesion', v_huella,
+    pg_catalog.jsonb_build_object('minutos', p_minutos));
+  return p_minutos;
+end
+$function$
+;
+
 -- La cuenta con identidad.invitar en el lugar de la invitación la cancela si sigue pendiente (CV085 si no); la de un rol que maneja solo el principal, solo él (CV089). Vacía su correo, el de su alta permitida (que queda inactiva con cancelada:<id>) y la huella de invitar. No da acceso: no pide el segundo paso. El mismo op_id no la cancela dos veces.
 -- dueño: coddvisor_puertas_identidad; la ejecutan: coddvisor_app
 CREATE OR REPLACE FUNCTION identidad.cancelar_invitacion(p_op_id uuid, p_invitacion uuid)
  RETURNS void
  LANGUAGE plpgsql
  SECURITY DEFINER
- SET search_path TO ''
+ SET search_path TO 'pg_catalog', 'pg_temp'
 AS $function$
 declare
   v_tenant uuid := nucleo.tenant_actual();
@@ -742,7 +1093,7 @@ CREATE OR REPLACE FUNCTION identidad.codigo_equivocado()
  RETURNS boolean
  LANGUAGE plpgsql
  SECURITY DEFINER
- SET search_path TO ''
+ SET search_path TO 'pg_catalog', 'pg_temp'
 AS $function$
 declare
   v_cuenta uuid := nucleo.cuenta_actual();
@@ -755,13 +1106,27 @@ end
 $function$
 ;
 
+-- Suma una entrada al sistema, en el día de hoy (UTC), con su resultado. No recibe ni guarda de quién. La llama la entrada del sistema con el rol de Better Auth.
+-- dueño: coddvisor_puertas_identidad; la ejecutan: coddvisor_autenticacion
+CREATE OR REPLACE FUNCTION identidad.contar_entrada(p_sistema text, p_resultado text)
+ RETURNS void
+ LANGUAGE sql
+ SECURITY DEFINER
+ SET search_path TO 'pg_catalog', 'pg_temp'
+AS $function$
+    insert into control.entrada_por_dia (sistema_codigo, fecha_utc, resultado, veces)
+      values (p_sistema, (pg_catalog.now() at time zone 'UTC')::date, p_resultado, 1)
+      on conflict (sistema_codigo, fecha_utc, resultado) do update set veces = control.entrada_por_dia.veces + 1
+  $function$
+;
+
 -- Copia cada membresía, al nacer y al cambiar, en control.membresia_de_cuenta, en la misma transacción y con el candado de la persona (empleo.persona|<cuenta>) que toman postular y olvidar. Con el candado tomado, rechaza (CV073) una membresía que nace o pasa a una cuenta olvidada o eliminada.
 -- dueño: coddvisor_puertas_identidad; la ejecutan: solo su dueño
 CREATE OR REPLACE FUNCTION identidad.copiar_membresia()
  RETURNS trigger
  LANGUAGE plpgsql
  SECURITY DEFINER
- SET search_path TO ''
+ SET search_path TO 'pg_catalog', 'pg_temp'
 AS $function$
 declare
   v_cuenta uuid;
@@ -798,7 +1163,7 @@ CREATE OR REPLACE FUNCTION identidad.dar_mi_segundo_paso(p_sesion uuid, p_paso b
  RETURNS void
  LANGUAGE plpgsql
  SECURITY DEFINER
- SET search_path TO ''
+ SET search_path TO 'pg_catalog', 'pg_temp'
 AS $function$
 declare
   v_cuenta uuid := nucleo.cuenta_actual();
@@ -833,7 +1198,7 @@ CREATE OR REPLACE FUNCTION identidad.dar_segundo_paso(p_sesion uuid, p_paso bigi
  RETURNS void
  LANGUAGE plpgsql
  SECURITY DEFINER
- SET search_path TO ''
+ SET search_path TO 'pg_catalog', 'pg_temp'
 AS $function$
 declare
   v_cuenta uuid := nucleo.cuenta_actual();
@@ -852,7 +1217,7 @@ CREATE OR REPLACE FUNCTION identidad.decidir_pedido(p_op_id uuid, p_pedido uuid,
  RETURNS text
  LANGUAGE plpgsql
  SECURITY DEFINER
- SET search_path TO ''
+ SET search_path TO 'pg_catalog', 'pg_temp'
 AS $function$
 declare
   v_actor uuid := nucleo.equipo_actual();
@@ -948,7 +1313,7 @@ CREATE OR REPLACE FUNCTION identidad.encender_modulo(p_op_id uuid, p_modulo text
  RETURNS integer
  LANGUAGE plpgsql
  SECURITY DEFINER
- SET search_path TO ''
+ SET search_path TO 'pg_catalog', 'pg_temp'
 AS $function$
 declare
   v_huella text;
@@ -974,13 +1339,37 @@ end
 $function$
 ;
 
+-- Si la cuenta entra hoy al sistema: entra (trabaja en un negocio que lo tiene), sin_negocio (trabajó en uno que lo tiene o tuvo, y su membresía ya no está activa) o sin_acceso (ninguno de sus negocios lo tiene hoy). Solo dice eso, sin datos de nadie. La pregunta Better Auth antes de crear la sesión del sistema.
+-- dueño: coddvisor_puertas_identidad; la ejecutan: coddvisor_autenticacion
+CREATE OR REPLACE FUNCTION identidad.entrada_al_sistema(p_cuenta uuid, p_sistema text)
+ RETURNS text
+ LANGUAGE sql
+ STABLE SECURITY DEFINER
+ SET search_path TO 'pg_catalog', 'pg_temp'
+AS $function$
+    select case
+      when identidad.trabaja_con_el_sistema(p_cuenta, p_sistema) then 'entra'
+      -- Trabajó en un negocio que tiene o tuvo el sistema, y su membresía ya no
+      -- está activa: ya no trabaja ahí. Si sigue activa y es el negocio el que
+      -- perdió el sistema, no tiene acceso.
+      when exists (select 1 from control.membresia_de_cuenta m
+                     join control.sistema_del_negocio n
+                       on n.negocio_id = m.negocio_id and n.sistema_codigo = p_sistema and n.estado = 'activo'
+                      and n.vigente_desde <= pg_catalog.now()
+                    where m.cuenta_id = p_cuenta and m.estado = 'activo'
+                      and not (m.situacion_de_la_membresia = 'activa' and m.estado_de_la_membresia = 'activo')) then 'sin_negocio'
+      else 'sin_acceso'
+    end
+  $function$
+;
+
 -- Si la persona del equipo abierta por el portero tiene, en el sistema en que se abrió y a la hora del reloj, un rol que ve esa parte del panel (cifras, cola, quienes o accesos). Sin persona o sin sistema abiertos, falso: falla cerrado.
 -- dueño: coddvisor_puertas_identidad; la ejecutan: coddvisor_puertas_empleo
 CREATE OR REPLACE FUNCTION identidad.equipo_puede(p_parte text)
  RETURNS boolean
  LANGUAGE sql
  SECURITY DEFINER
- SET search_path TO ''
+ SET search_path TO 'pg_catalog', 'pg_temp'
 AS $function$
     select coalesce((
       select true
@@ -1011,7 +1400,7 @@ CREATE OR REPLACE FUNCTION identidad.es_del_equipo(p_cuenta uuid)
  RETURNS boolean
  LANGUAGE sql
  STABLE SECURITY DEFINER
- SET search_path TO ''
+ SET search_path TO 'pg_catalog', 'pg_temp'
 AS $function$
     select exists (select 1 from control.equipo_coddvisor e
                    where e.cuenta_id = p_cuenta and e.estado = 'activo'
@@ -1026,7 +1415,7 @@ CREATE OR REPLACE FUNCTION identidad.es_del_equipo_en(p_cuenta uuid, p_sistema t
  RETURNS boolean
  LANGUAGE sql
  STABLE SECURITY DEFINER
- SET search_path TO ''
+ SET search_path TO 'pg_catalog', 'pg_temp'
 AS $function$
     select exists (select 1
                    from control.equipo_coddvisor e
@@ -1044,7 +1433,7 @@ CREATE OR REPLACE FUNCTION identidad.es_integrante(p_cuenta uuid)
  RETURNS boolean
  LANGUAGE sql
  STABLE SECURITY DEFINER
- SET search_path TO ''
+ SET search_path TO 'pg_catalog', 'pg_temp'
 AS $function$
     select exists (select 1 from control.membresia_de_cuenta m
                    where m.cuenta_id = p_cuenta and m.situacion_de_la_membresia = 'activa')
@@ -1057,7 +1446,7 @@ CREATE OR REPLACE FUNCTION identidad.es_principal(p_membresia uuid)
  RETURNS boolean
  LANGUAGE sql
  STABLE
- SET search_path TO ''
+ SET search_path TO 'pg_catalog', 'pg_temp'
 AS $function$
     select exists (select 1 from identidad.membresia m
                    where m.tenant_id = nucleo.tenant_actual() and m.id = p_membresia
@@ -1071,7 +1460,7 @@ CREATE OR REPLACE FUNCTION identidad.exigir_permiso(p_permiso text, p_local uuid
  RETURNS uuid
  LANGUAGE plpgsql
  STABLE SECURITY DEFINER
- SET search_path TO ''
+ SET search_path TO 'pg_catalog', 'pg_temp'
 AS $function$
 declare
   v_membresia uuid := identidad.membresia_vigente();
@@ -1101,7 +1490,7 @@ CREATE OR REPLACE FUNCTION identidad.huella(p_pedido jsonb)
  RETURNS text
  LANGUAGE sql
  STABLE
- SET search_path TO ''
+ SET search_path TO 'pg_catalog', 'pg_temp'
 AS $function$ select nucleo.firma_del_contexto('identidad.huella|' || p_pedido::text) $function$
 ;
 
@@ -1111,7 +1500,7 @@ CREATE OR REPLACE FUNCTION identidad.integrantes(p_despues_de timestamp with tim
  RETURNS TABLE(id uuid, cuenta_id uuid, nombre text, correo text, situacion text, principal boolean, es_usted boolean, version integer, roles jsonb, creado_en timestamp with time zone)
  LANGUAGE plpgsql
  STABLE SECURITY DEFINER
- SET search_path TO ''
+ SET search_path TO 'pg_catalog', 'pg_temp'
 AS $function$
 #variable_conflict use_column
 declare
@@ -1153,7 +1542,7 @@ CREATE OR REPLACE FUNCTION identidad.invitaciones_pendientes()
  RETURNS TABLE(id uuid, correo text, rol_codigo text, rol_clave text, establecimiento_id uuid, vence_en timestamp with time zone)
  LANGUAGE plpgsql
  STABLE SECURITY DEFINER
- SET search_path TO ''
+ SET search_path TO 'pg_catalog', 'pg_temp'
 AS $function$
 #variable_conflict use_column
 begin
@@ -1181,7 +1570,7 @@ CREATE OR REPLACE FUNCTION identidad.invitar(p_op_id uuid, p_sesion uuid, p_corr
  RETURNS TABLE(id uuid, vence_en timestamp with time zone, token text)
  LANGUAGE plpgsql
  SECURITY DEFINER
- SET search_path TO ''
+ SET search_path TO 'pg_catalog', 'pg_temp'
 AS $function$
 #variable_conflict use_column
 declare
@@ -1243,7 +1632,7 @@ CREATE OR REPLACE FUNCTION identidad.locales_con_permiso(p_permiso text)
  RETURNS SETOF uuid
  LANGUAGE sql
  STABLE
- SET search_path TO ''
+ SET search_path TO 'pg_catalog', 'pg_temp'
 AS $function$
     select l.id from nucleo.establecimiento l
     where l.tenant_id = nucleo.tenant_actual() and l.estado = 'activo'
@@ -1257,7 +1646,7 @@ CREATE OR REPLACE FUNCTION identidad.membresia_vigente()
  RETURNS uuid
  LANGUAGE sql
  STABLE SECURITY DEFINER
- SET search_path TO ''
+ SET search_path TO 'pg_catalog', 'pg_temp'
 AS $function$
     select m.id from identidad.membresia m
     join nucleo.tenant t on t.id = m.tenant_id and t.estado = 'activo'
@@ -1272,7 +1661,7 @@ CREATE OR REPLACE FUNCTION identidad.mi_codigo_equivocado()
  RETURNS boolean
  LANGUAGE plpgsql
  SECURITY DEFINER
- SET search_path TO ''
+ SET search_path TO 'pg_catalog', 'pg_temp'
 AS $function$
 declare
   v_cuenta uuid := nucleo.cuenta_actual();
@@ -1301,7 +1690,7 @@ CREATE OR REPLACE FUNCTION identidad.mi_segundo_paso(OUT situacion text, OUT sec
  RETURNS record
  LANGUAGE plpgsql
  STABLE SECURITY DEFINER
- SET search_path TO ''
+ SET search_path TO 'pg_catalog', 'pg_temp'
 AS $function$
 declare
   v_cuenta uuid := nucleo.cuenta_actual();
@@ -1326,7 +1715,7 @@ CREATE OR REPLACE FUNCTION identidad.mis_permisos()
  RETURNS TABLE(permiso text, locales uuid[])
  LANGUAGE plpgsql
  STABLE
- SET search_path TO ''
+ SET search_path TO 'pg_catalog', 'pg_temp'
 AS $function$
 #variable_conflict use_column
 begin
@@ -1347,12 +1736,78 @@ end
 $function$
 ;
 
+-- Los negocios donde la persona abierta trabaja hoy y que tienen el sistema de la llave del portero: su nombre, sus roles y cuándo los usó por última vez en ese sistema (para poner primero el último). Recorre cada uno con su seguridad por fila y deja el contexto como estaba. Sin persona abierta, o con un negocio abierto, CV090.
+-- dueño: coddvisor_puertas_identidad; la ejecutan: coddvisor_app
+CREATE OR REPLACE FUNCTION identidad.negocios_de_la_cuenta()
+ RETURNS TABLE(negocio_id uuid, nombre text, roles text[], usado_en timestamp with time zone)
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'pg_catalog', 'pg_temp'
+AS $function$
+declare
+  v_cuenta uuid := nucleo.cuenta_actual();
+  -- El sistema de la llave con que abrió el portero: nunca lo dice el pedido.
+  v_sistema text := nucleo.sistema_firmado();
+  v_contexto record;
+  v_negocio uuid;
+begin
+  if v_cuenta is null or v_sistema is null or nucleo.tenant_actual() is not null then
+    raise exception 'La lista de negocios se pide con la persona abierta por el portero, sin negocio' using errcode = 'CV090';
+  end if;
+  select c.tenant, c.cuenta into v_contexto from nucleo.contexto_firmado() c;
+  for v_negocio in
+    select m.negocio_id from control.membresia_de_cuenta m
+     where m.cuenta_id = v_cuenta and m.estado = 'activo'
+       and m.situacion_de_la_membresia = 'activa' and m.estado_de_la_membresia = 'activo'
+       and nucleo.negocio_con_el_sistema(m.negocio_id, v_sistema)
+     order by m.negocio_id
+  loop
+    -- Pudo perder el sistema después de leer la lista (la lista se lee por
+    -- tandas y cada vuelta puede esperar): se pregunta de nuevo, y se salta.
+    continue when not nucleo.negocio_con_el_sistema(v_negocio, v_sistema);
+    -- Se firma ese negocio solo para leer su nombre y los roles de la persona.
+    perform nucleo.firmar_contexto(v_negocio, v_cuenta);
+    return query
+      select t.id, t.nombre,
+             coalesce((select pg_catalog.array_agg(a.rol_codigo order by a.rol_codigo)
+                         from identidad.asignacion a
+                        where a.tenant_id = t.id and a.membresia_id = mb.id and a.estado = 'activo'),
+                      '{}'::text[]),
+             (select pg_catalog.max(s.actualizado_en) from control.sesion s
+               where s.cuenta_id = v_cuenta and s.sistema_codigo = v_sistema and s.negocio_activo = t.id)
+        from nucleo.tenant t
+        join identidad.membresia mb
+          on mb.tenant_id = t.id and mb.cuenta_id = v_cuenta and mb.situacion = 'activa' and mb.estado = 'activo'
+       where t.id = v_negocio and t.estado = 'activo';
+  end loop;
+  perform nucleo.firmar_contexto(v_contexto.tenant, v_contexto.cuenta);
+end
+$function$
+;
+
+-- El nombre de las cuentas pedidas que son o fueron del equipo de Coddvisor en el sistema abierto (una fila en control.equipo_coddvisor de ese sistema, de cualquier vigencia); las demás no salen. Vacío si la cuenta se olvidó. Pide una persona del equipo abierta cuyo rol ve la parte «quienes» (CV052). La llama solo empleo.lo_anotado; la aplicación no la ejecuta.
+-- dueño: coddvisor_puertas_identidad; la ejecutan: coddvisor_puertas_empleo
+CREATE OR REPLACE FUNCTION identidad.nombres_del_equipo(p_cuentas uuid[])
+ RETURNS TABLE(cuenta_id uuid, nombre text)
+ LANGUAGE sql
+ STABLE SECURITY DEFINER
+ SET search_path TO 'pg_catalog', 'pg_temp'
+AS $function$
+    select c.id, c.nombre
+    from control.cuenta c
+    where identidad.revisar_quienes()
+      and c.id = any (p_cuentas)
+      and exists (select 1 from control.equipo_coddvisor e
+                   where e.cuenta_id = c.id and e.sistema = nucleo.equipo_sistema_actual())
+  $function$
+;
+
 -- Lo que queda del correo de una invitación que dejó de estar pendiente (RF-TAL-20): su alta permitida pasa a <marcador>:<id> y queda inactiva, y la huella de la operación invitar pasa a la que no lleva el correo. La invitación misma la vacía quien llama. Con el negocio de la invitación abierto.
 -- dueño: migrador; la ejecutan: coddvisor_puertas_identidad
 CREATE OR REPLACE FUNCTION identidad.olvidar_correo_de_invitacion(p_invitacion uuid, p_marcador text)
  RETURNS void
  LANGUAGE plpgsql
- SET search_path TO ''
+ SET search_path TO 'pg_catalog', 'pg_temp'
 AS $function$
 begin
   if p_marcador is null or p_marcador not in ('aceptada', 'cancelada', 'vencida') then
@@ -1379,7 +1834,7 @@ CREATE OR REPLACE FUNCTION identidad.olvidar_cuenta(p_cuenta uuid)
  RETURNS boolean
  LANGUAGE plpgsql
  SECURITY DEFINER
- SET search_path TO ''
+ SET search_path TO 'pg_catalog', 'pg_temp'
 AS $function$
 declare
   v_correo text;
@@ -1443,7 +1898,7 @@ $function$
 CREATE OR REPLACE FUNCTION identidad.operacion_hecha(p_op_id uuid, p_tipo text, p_huella text, p_huella_vaciada text DEFAULT NULL::text)
  RETURNS jsonb
  LANGUAGE plpgsql
- SET search_path TO ''
+ SET search_path TO 'pg_catalog', 'pg_temp'
 AS $function$
 declare
   v_tipo text;
@@ -1473,7 +1928,7 @@ $function$
 CREATE OR REPLACE FUNCTION identidad.operacion_solo_vacia_la_cuenta()
  RETURNS trigger
  LANGUAGE plpgsql
- SET search_path TO ''
+ SET search_path TO 'pg_catalog', 'pg_temp'
 AS $function$
 begin
   if tg_op = 'INSERT' then
@@ -1498,7 +1953,7 @@ CREATE OR REPLACE FUNCTION identidad.pedir_acceso(p_op_id uuid, p_cuenta uuid, p
  RETURNS uuid
  LANGUAGE plpgsql
  SECURITY DEFINER
- SET search_path TO ''
+ SET search_path TO 'pg_catalog', 'pg_temp'
 AS $function$
 declare
   v_actor uuid := nucleo.equipo_actual();
@@ -1602,13 +2057,42 @@ end
 $function$
 ;
 
+-- Cuándo vence la sesión de la persona abierta y cuántos minutos sin uso aguanta hoy, sin contarlo como uso: la pestaña lo pregunta para enterarse si alguien acortó el tiempo (decisión 3). Una de Talento no dice minutos. Una sesión ajena, o sin persona abierta, CV090.
+-- dueño: coddvisor_puertas_identidad; la ejecutan: coddvisor_app
+CREATE OR REPLACE FUNCTION identidad.plazo_de_sesion(p_sesion uuid, OUT vence_en timestamp with time zone, OUT minutos_sin_uso integer)
+ RETURNS record
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'pg_catalog', 'pg_temp'
+AS $function$
+declare
+  v_cuenta uuid := nucleo.cuenta_actual();
+  v_sesion record;
+begin
+  if v_cuenta is null then
+    raise exception 'El plazo se pide con la persona abierta por el portero' using errcode = 'CV090';
+  end if;
+  select s.cuenta_id, s.sistema_codigo, s.vence_en into v_sesion from control.sesion s where s.id = p_sesion;
+  if not found or v_sesion.cuenta_id <> v_cuenta then
+    raise exception 'Esa no es una sesión de la persona abierta' using errcode = 'CV090';
+  end if;
+  vence_en := v_sesion.vence_en;
+  if exists (select 1 from control.sistema_del_equipo q
+              where q.codigo = v_sesion.sistema_codigo and q.requiere_acceso and q.estado = 'activo')
+     and v_sesion.sistema_codigo is not distinct from nucleo.sistema_firmado() then
+    select t.minutos_sin_uso into minutos_sin_uso from identidad.tiempos_de_sesion(v_cuenta, v_sesion.sistema_codigo) t;
+  end if;
+end
+$function$
+;
+
 -- Si la membresía sigue activa y hoy puede dar ese rol en ese local: tiene identidad.invitar en el local (sin local, en todo el negocio), algún rol suyo lo da (identidad.rol_que_se_da) y, si lo maneja solo el principal, lo es. Con ella aceptar revisa que quien invitó todavía pueda dar el acceso.
 -- dueño: migrador; la ejecutan: coddvisor_puertas_identidad
 CREATE OR REPLACE FUNCTION identidad.puede_dar(p_actor uuid, p_rol text, p_local uuid)
  RETURNS boolean
  LANGUAGE sql
  STABLE
- SET search_path TO ''
+ SET search_path TO 'pg_catalog', 'pg_temp'
 AS $function$
     select exists (select 1 from identidad.membresia m
                    where m.tenant_id = nucleo.tenant_actual() and m.id = p_actor
@@ -1635,7 +2119,7 @@ CREATE OR REPLACE FUNCTION identidad.quedan_duenos(p_tenant uuid)
  RETURNS boolean
  LANGUAGE sql
  STABLE
- SET search_path TO ''
+ SET search_path TO 'pg_catalog', 'pg_temp'
 AS $function$
     select exists (select 1 from identidad.membresia m
                    join identidad.asignacion a on a.tenant_id = m.tenant_id and a.membresia_id = m.id
@@ -1650,7 +2134,7 @@ CREATE OR REPLACE FUNCTION identidad.regla_de(p_clave text)
  RETURNS integer
  LANGUAGE plpgsql
  STABLE
- SET search_path TO ''
+ SET search_path TO 'pg_catalog', 'pg_temp'
 AS $function$
 declare
   v_valor integer;
@@ -1670,7 +2154,7 @@ CREATE OR REPLACE FUNCTION identidad.responder_pedido(p_op_id uuid, p_pedido uui
  RETURNS text
  LANGUAGE plpgsql
  SECURITY DEFINER
- SET search_path TO ''
+ SET search_path TO 'pg_catalog', 'pg_temp'
 AS $function$
 declare
   v_cuenta uuid := nucleo.cuenta_actual();
@@ -1799,7 +2283,7 @@ CREATE OR REPLACE FUNCTION identidad.revisar_alta_de_cuenta()
  RETURNS trigger
  LANGUAGE plpgsql
  SECURITY DEFINER
- SET search_path TO ''
+ SET search_path TO 'pg_catalog', 'pg_temp'
 AS $function$
 begin
   if not exists (select 1 from control.alta_permitida a
@@ -1819,7 +2303,7 @@ CREATE OR REPLACE FUNCTION identidad.revisar_contexto()
  RETURNS void
  LANGUAGE plpgsql
  STABLE
- SET search_path TO ''
+ SET search_path TO 'pg_catalog', 'pg_temp'
 AS $function$
 begin
   if nucleo.tenant_actual() is null or nucleo.cuenta_actual() is null then
@@ -1837,7 +2321,7 @@ $function$
 CREATE OR REPLACE FUNCTION identidad.revisar_principal()
  RETURNS trigger
  LANGUAGE plpgsql
- SET search_path TO ''
+ SET search_path TO 'pg_catalog', 'pg_temp'
 AS $function$
 declare
   v_tenant uuid;
@@ -1857,13 +2341,32 @@ end
 $function$
 ;
 
+-- Verdadero si la persona del equipo abierta por el portero tiene, en el sistema en que se abrió, un rol que ve la parte «quienes»; si no, falla con CV052. La usan identidad.nombres_del_equipo e identidad.vigentes_del_equipo; la aplicación no la ejecuta.
+-- dueño: coddvisor_puertas_identidad; la ejecutan: solo su dueño
+CREATE OR REPLACE FUNCTION identidad.revisar_quienes()
+ RETURNS boolean
+ LANGUAGE plpgsql
+ STABLE SECURITY DEFINER
+ SET search_path TO 'pg_catalog', 'pg_temp'
+AS $function$
+begin
+  if nucleo.equipo_actual() is null
+     or nucleo.equipo_sistema_actual() is null
+     or not identidad.equipo_puede('quienes') then
+    raise exception 'Solo el equipo de Coddvisor, con su segundo paso y el rol que administra, ve quién es del equipo' using errcode = 'CV052';
+  end if;
+  return true;
+end
+$function$
+;
+
 -- Que el rol exista y lleve local solo si es de un local (22023), que el local sea del negocio (CV043), que algún rol de quien actúa lo dé según identidad.rol_que_se_da (CV087) y, si lo maneja solo el principal, que quien actúa lo sea (CV089).
 -- dueño: migrador; la ejecutan: coddvisor_puertas_identidad
 CREATE OR REPLACE FUNCTION identidad.revisar_rol_que_doy(p_actor uuid, p_rol text, p_local uuid)
  RETURNS void
  LANGUAGE plpgsql
  STABLE
- SET search_path TO ''
+ SET search_path TO 'pg_catalog', 'pg_temp'
 AS $function$
 declare
   v_rol identidad.rol;
@@ -1893,13 +2396,82 @@ end
 $function$
 ;
 
+-- Frena (CV142) una sesión de un sistema que pide acceso, para quien no trabaja en un negocio que lo tiene; y (CV143) una que cambia de sistema o de cuenta, y una del sistema que vuelve a abrirse o se alarga sin un uso nuevo. La del sistema nace con su primer uso y su vencimiento (decisión 2), con el candado de las sesiones de la cuenta; la de Talento nace sin último uso, como siempre y también para quien no tiene negocio.
+-- dueño: coddvisor_puertas_identidad; la ejecutan: solo su dueño
+CREATE OR REPLACE FUNCTION identidad.revisar_sesion_del_sistema()
+ RETURNS trigger
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'pg_catalog', 'pg_temp'
+AS $function$
+declare
+  -- Un sistema que no pide acceso (Talento) abre sesión a toda cuenta, también
+  -- a quien no trabaja en ningún negocio, como siempre. Uno que no está en el
+  -- catálogo o está inactivo lo pide: falla cerrado.
+  v_pide boolean := coalesce((select s.requiere_acceso from control.sistema_del_equipo s
+                               where s.codigo = new.sistema_codigo and s.estado = 'activo'), true);
+begin
+  if tg_op = 'UPDATE' then
+    if new.sistema_codigo is distinct from old.sistema_codigo or new.cuenta_id is distinct from old.cuenta_id then
+      raise exception 'Una sesión no cambia de sistema ni de cuenta' using errcode = 'CV143';
+    end if;
+    if v_pide then
+      -- Cerrada, no vuelve a abrirse; y no se alarga sin un uso nuevo, que solo
+      -- anotan las puertas de identidad.
+      if old.estado <> 'activo' and new.estado = 'activo' then
+        raise exception 'Una sesión cerrada no vuelve a abrirse' using errcode = 'CV143';
+      end if;
+      if new.vence_en > old.vence_en and new.ultimo_uso_en is not distinct from old.ultimo_uso_en then
+        raise exception 'Una sesión del sistema no se alarga sin un uso nuevo' using errcode = 'CV143';
+      end if;
+    end if;
+    return new;
+  end if;
+  if not v_pide then
+    new.ultimo_uso_en := null;
+    return new;
+  end if;
+  -- Entrar va en fila con acortar los tiempos y con anotar un uso. Primero
+  -- los negocios de la cuenta, después la cuenta: el mismo orden de lo que
+  -- acorta a todo un negocio.
+  perform identidad.trabar_negocios_de(new.cuenta_id);
+  perform identidad.trabar_sesiones_de(new.cuenta_id);
+  if not identidad.trabaja_con_el_sistema(new.cuenta_id, new.sistema_codigo) then
+    raise exception 'Esa cuenta no trabaja en ningún negocio con el sistema %', new.sistema_codigo using errcode = 'CV142';
+  end if;
+  new.ultimo_uso_en := pg_catalog.now();
+  new.vence_en := least(new.vence_en,
+    identidad.vencimiento_de_sesion(new.cuenta_id, new.sistema_codigo, pg_catalog.now(), pg_catalog.now()));
+  return new;
+end
+$function$
+;
+
+-- Frena (CV144) un tiempo sin uso mayor que el de fábrica de su rol, que es el máximo, o de un rol sin tiempos en el catálogo.
+-- dueño: migrador; la ejecutan: solo su dueño
+CREATE OR REPLACE FUNCTION identidad.revisar_sin_uso_del_negocio()
+ RETURNS trigger
+ LANGUAGE plpgsql
+ SET search_path TO 'pg_catalog', 'pg_temp'
+AS $function$
+begin
+  if not exists (select 1 from identidad.sesion_de_rol r
+                  where r.rol_codigo = new.rol_codigo and r.estado = 'activo'
+                    and new.minutos_sin_uso <= r.minutos_sin_uso) then
+    raise exception 'El tiempo sin uso del rol % es mayor que su máximo', new.rol_codigo using errcode = 'CV144';
+  end if;
+  return new;
+end
+$function$
+;
+
 -- Que quien actúa pueda tocar esa membresía: nunca la propia (CV092) ni la del principal (CV089); la de otro dueño, solo el principal (CV089); y con identidad.administrar en el lugar de cada rol que tiene (CV044 en todo el negocio, CV043 en otro local).
 -- dueño: migrador; la ejecutan: coddvisor_puertas_identidad
 CREATE OR REPLACE FUNCTION identidad.revisar_sobre(p_actor uuid, p_membresia identidad.membresia)
  RETURNS void
  LANGUAGE plpgsql
  STABLE
- SET search_path TO ''
+ SET search_path TO 'pg_catalog', 'pg_temp'
 AS $function$
 declare
   v_asignacion record;
@@ -1936,7 +2508,7 @@ $function$
 CREATE OR REPLACE FUNCTION identidad.revisar_tope(p_suman integer)
  RETURNS void
  LANGUAGE plpgsql
- SET search_path TO ''
+ SET search_path TO 'pg_catalog', 'pg_temp'
 AS $function$
 declare
   v_tenant uuid := nucleo.tenant_actual();
@@ -1962,7 +2534,7 @@ CREATE OR REPLACE FUNCTION identidad.roles_que_doy()
  RETURNS TABLE(codigo text, clave text, alcance text)
  LANGUAGE plpgsql
  STABLE SECURITY DEFINER
- SET search_path TO ''
+ SET search_path TO 'pg_catalog', 'pg_temp'
 AS $function$
 #variable_conflict use_column
 declare
@@ -1991,7 +2563,7 @@ CREATE OR REPLACE FUNCTION identidad.segundo_paso_de_la_cuenta(OUT situacion tex
  RETURNS record
  LANGUAGE plpgsql
  STABLE SECURITY DEFINER
- SET search_path TO ''
+ SET search_path TO 'pg_catalog', 'pg_temp'
 AS $function$
 declare
   v_cuenta uuid := nucleo.cuenta_actual();
@@ -2010,7 +2582,7 @@ CREATE OR REPLACE FUNCTION identidad.segundo_paso_vigente(p_sesion uuid)
  RETURNS boolean
  LANGUAGE sql
  STABLE SECURITY DEFINER
- SET search_path TO ''
+ SET search_path TO 'pg_catalog', 'pg_temp'
 AS $function$
     select p_sesion is not null and exists (
       select 1 from control.segundo_paso_dado d
@@ -2021,13 +2593,126 @@ AS $function$
   $function$
 ;
 
+-- Los sellos de control.entrada_por_dia (BD-09), sin la hora ni quién: el instante de una entrada no se guarda.
+-- dueño: migrador; la ejecutan: solo su dueño
+CREATE OR REPLACE FUNCTION identidad.sellar_entrada()
+ RETURNS trigger
+ LANGUAGE plpgsql
+ SET search_path TO 'pg_catalog', 'pg_temp'
+AS $function$
+begin
+  if tg_op = 'INSERT' then
+    new.creado_en := pg_catalog.date_trunc('day', pg_catalog.now(), 'UTC');
+    new.version := 1;
+  else
+    new.creado_en := old.creado_en;
+    new.version := old.version + 1;
+  end if;
+  new.creado_por := null;
+  new.actualizado_en := pg_catalog.date_trunc('day', pg_catalog.now(), 'UTC');
+  new.actualizado_por := null;
+  return new;
+end
+$function$
+;
+
+-- Le da al negocio abierto el tiempo sin uso de fábrica de cada rol del catálogo, y dice si se lo dio. La llama el servidor del sistema al entrar a un negocio, en la misma transacción. Se puede repetir: si el negocio ya tiene algún tiempo anotado, no hace nada. No pide permiso: solo escribe lo de fábrica. Sin un negocio abierto, CV090.
+-- dueño: coddvisor_puertas_identidad; la ejecutan: coddvisor_app
+CREATE OR REPLACE FUNCTION identidad.sembrar_tiempos_de_sesion()
+ RETURNS boolean
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'pg_catalog', 'pg_temp'
+AS $function$
+declare
+  v_tenant uuid := nucleo.tenant_actual();
+begin
+  if v_tenant is null then
+    raise exception 'Los tiempos de la sesión se siembran con un negocio abierto por el portero' using errcode = 'CV090';
+  end if;
+  -- Se llama cada vez que alguien entra al negocio: si ya los tiene, no espera
+  -- a quien los esté cambiando ni lo hace esperar.
+  if exists (select 1 from identidad.sesion_del_negocio n where n.tenant_id = v_tenant) then
+    return false;
+  end if;
+  v_tenant := identidad.trabar_tiempos_de_sesion();
+  if exists (select 1 from identidad.sesion_del_negocio n where n.tenant_id = v_tenant) then
+    return false;
+  end if;
+  insert into identidad.sesion_del_negocio (tenant_id, id, rol_codigo, minutos_sin_uso, vigente_desde)
+    select v_tenant, nucleo.uuid_nuevo(), r.rol_codigo, r.minutos_sin_uso, pg_catalog.now()
+      from identidad.sesion_de_rol r where r.estado = 'activo';
+  return found;
+end
+$function$
+;
+
+-- Cuántos minutos sin uso y cuántos en total aguanta hoy la sesión de la cuenta en ese sistema: los más cortos entre los de sus roles en todos sus negocios con el sistema, con lo que eligió cada negocio o, si no eligió, lo de fábrica. Un rol sin tiempos, o quien no trabaja en ninguno, usa los más cortos del catálogo. Recorre cada negocio con su seguridad por fila y deja el contexto como estaba.
+-- dueño: coddvisor_puertas_identidad; la ejecutan: solo su dueño
+CREATE OR REPLACE FUNCTION identidad.tiempos_de_sesion(p_cuenta uuid, p_sistema text, OUT minutos_sin_uso integer, OUT minutos_de_tope integer)
+ RETURNS record
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'pg_catalog', 'pg_temp'
+AS $function$
+declare
+  v_corto_sin_uso integer;
+  v_corto_tope integer;
+  v_contexto record;
+  v_negocio uuid;
+  v_ahora timestamptz := pg_catalog.clock_timestamp();
+  v_sin_uso integer;
+  v_tope integer;
+begin
+  -- Los más cortos del catálogo: los de un rol sin tiempos, y los de quien no
+  -- trabaja en ningún negocio con el sistema.
+  select pg_catalog.min(r.minutos_sin_uso), pg_catalog.min(r.minutos_de_tope)
+    into v_corto_sin_uso, v_corto_tope
+    from identidad.sesion_de_rol r where r.estado = 'activo';
+  select c.tenant, c.cuenta into v_contexto from nucleo.contexto_firmado() c;
+  for v_negocio in
+    select m.negocio_id from control.membresia_de_cuenta m
+     where m.cuenta_id = p_cuenta and m.estado = 'activo'
+       and m.situacion_de_la_membresia = 'activa' and m.estado_de_la_membresia = 'activo'
+       and nucleo.negocio_con_el_sistema(m.negocio_id, p_sistema)
+     order by m.negocio_id
+  loop
+    -- Se firma ese negocio solo para leer sus roles y sus tiempos, con su
+    -- seguridad por fila; al terminar vuelve el contexto de antes.
+    perform nucleo.firmar_contexto(v_negocio, null);
+    -- Lo que eligió el negocio nunca pasa el máximo de hoy del rol: si una
+    -- migración lo baja, rige también para lo que se eligió o se sembró antes.
+    select pg_catalog.min(least(coalesce(n.minutos_sin_uso, r.minutos_sin_uso, v_corto_sin_uso),
+                                coalesce(r.minutos_sin_uso, v_corto_sin_uso))),
+           pg_catalog.min(coalesce(r.minutos_de_tope, v_corto_tope))
+      into v_sin_uso, v_tope
+      from identidad.membresia mb
+      join nucleo.tenant t on t.id = mb.tenant_id and t.estado = 'activo'
+      left join identidad.asignacion a
+        on a.tenant_id = mb.tenant_id and a.membresia_id = mb.id and a.estado = 'activo'
+      left join identidad.sesion_de_rol r on r.rol_codigo = a.rol_codigo and r.estado = 'activo'
+      left join identidad.sesion_del_negocio n
+        on n.tenant_id = mb.tenant_id and n.rol_codigo = a.rol_codigo and n.estado = 'activo'
+       and n.vigente_desde <= v_ahora and (n.vigente_hasta is null or v_ahora < n.vigente_hasta)
+     where mb.tenant_id = v_negocio and mb.cuenta_id = p_cuenta
+       and mb.situacion = 'activa' and mb.estado = 'activo';
+    minutos_sin_uso := least(minutos_sin_uso, v_sin_uso);
+    minutos_de_tope := least(minutos_de_tope, v_tope);
+  end loop;
+  perform nucleo.firmar_contexto(v_contexto.tenant, v_contexto.cuenta);
+  minutos_sin_uso := coalesce(minutos_sin_uso, v_corto_sin_uso);
+  minutos_de_tope := coalesce(minutos_de_tope, v_corto_tope);
+end
+$function$
+;
+
 -- Si la cuenta abierta por el portero tiene hoy el permiso en el negocio abierto. Con un local, el permiso que vale solo en su local (el encargado) cuenta solo en ese local. Sin local, cuenta el permiso en cualquier local.
 -- dueño: coddvisor_puertas_identidad; la ejecutan: coddvisor_app, coddvisor_puertas_empleo
 CREATE OR REPLACE FUNCTION identidad.tiene_permiso(p_permiso text, p_establecimiento uuid)
  RETURNS boolean
  LANGUAGE sql
  STABLE SECURITY DEFINER
- SET search_path TO ''
+ SET search_path TO 'pg_catalog', 'pg_temp'
 AS $function$
     select exists (
       select 1 from identidad.membresia m
@@ -2047,7 +2732,7 @@ CREATE OR REPLACE FUNCTION identidad.tiene_permiso_en_todo(p_permiso text)
  RETURNS boolean
  LANGUAGE sql
  STABLE
- SET search_path TO ''
+ SET search_path TO 'pg_catalog', 'pg_temp'
 AS $function$
     select exists (
       select 1 from identidad.membresia m
@@ -2066,8 +2751,43 @@ CREATE OR REPLACE FUNCTION identidad.token_de_invitacion(p_tenant uuid, p_op_id 
  RETURNS text
  LANGUAGE sql
  STABLE
- SET search_path TO ''
+ SET search_path TO 'pg_catalog', 'pg_temp'
 AS $function$ select nucleo.firma_del_contexto('identidad.invitacion|' || p_tenant::text || '|' || p_op_id::text) $function$
+;
+
+-- Si la cuenta, activa, tiene hoy una membresía activa en algún negocio que tiene ese sistema. Para un sistema que no pide acceso basta con una membresía activa. No mira si el negocio está activo: lo mira el portero al abrirlo.
+-- dueño: coddvisor_puertas_identidad; la ejecutan: solo su dueño
+CREATE OR REPLACE FUNCTION identidad.trabaja_con_el_sistema(p_cuenta uuid, p_sistema text)
+ RETURNS boolean
+ LANGUAGE sql
+ STABLE SECURITY DEFINER
+ SET search_path TO 'pg_catalog', 'pg_temp'
+AS $function$
+    -- Lee el índice de membresías del plano de control: así no abre cada
+    -- negocio de la persona. Por eso no mira si el negocio está activo (la
+    -- seguridad por fila de nucleo.tenant lo esconde sin abrirlo): eso lo mira
+    -- el portero, que no abre un negocio inactivo.
+    select exists (select 1 from control.cuenta c
+                    where c.id = p_cuenta and c.estado = 'activo' and c.situacion = 'activa')
+       and exists (select 1 from control.membresia_de_cuenta m
+                    where m.cuenta_id = p_cuenta and m.estado = 'activo'
+                      and m.situacion_de_la_membresia = 'activa' and m.estado_de_la_membresia = 'activo'
+                      and nucleo.negocio_con_el_sistema(m.negocio_id, p_sistema))
+  $function$
+;
+
+-- El candado de la gente de un negocio, que se toma antes que el de cada cuenta. Lo que acorta a todo el negocio lo toma sin compartir antes de leer su gente; quien se suma o cambia de rol lo toma compartido. Así ninguno de los dos calcula sin ver el cambio del otro (revisión de base de «Entrar con Google», hallazgo 5).
+-- dueño: migrador; la ejecutan: coddvisor_puertas_identidad
+CREATE OR REPLACE FUNCTION identidad.trabar_gente_del_negocio(p_negocio uuid, p_compartido boolean)
+ RETURNS void
+ LANGUAGE sql
+ SET search_path TO 'pg_catalog', 'pg_temp'
+AS $function$
+    select case when p_compartido
+      then pg_catalog.pg_advisory_xact_lock_shared(pg_catalog.hashtextextended('identidad.tiempos|' || p_negocio::text, 0))
+      else pg_catalog.pg_advisory_xact_lock(pg_catalog.hashtextextended('identidad.tiempos|' || p_negocio::text, 0))
+    end
+  $function$
 ;
 
 -- El primer candado de toda puerta que suma, quita o cambia integrantes de un negocio: invitar, aceptar, cancelar, cambiar el rol y la situación van en fila.
@@ -2075,8 +2795,61 @@ AS $function$ select nucleo.firma_del_contexto('identidad.invitacion|' || p_tena
 CREATE OR REPLACE FUNCTION identidad.trabar_integrantes(p_tenant uuid)
  RETURNS void
  LANGUAGE sql
- SET search_path TO ''
+ SET search_path TO 'pg_catalog', 'pg_temp'
 AS $function$ select pg_catalog.pg_advisory_xact_lock(pg_catalog.hashtextextended('identidad.integrantes|' || p_tenant::text, 0)) $function$
+;
+
+-- Toma, compartido y en orden, el candado de la gente de cada negocio de la cuenta. Lo toma quien abre una sesión, antes que el candado de su cuenta: lo que acorta a todo un negocio a la vez la espera, y después ve la sesión nueva.
+-- dueño: migrador; la ejecutan: coddvisor_puertas_identidad
+CREATE OR REPLACE FUNCTION identidad.trabar_negocios_de(p_cuenta uuid)
+ RETURNS void
+ LANGUAGE plpgsql
+ SET search_path TO 'pg_catalog', 'pg_temp'
+AS $function$
+declare
+  v_negocio uuid;
+begin
+  for v_negocio in
+    select distinct m.negocio_id from control.membresia_de_cuenta m where m.cuenta_id = p_cuenta order by m.negocio_id
+  loop
+    perform identidad.trabar_gente_del_negocio(v_negocio, true);
+  end loop;
+end
+$function$
+;
+
+-- El candado de las sesiones de una cuenta: entrar, anotar un uso y acortar sus tiempos van en fila (plan de «Entrar con Google», «Riesgos»). Varias cuentas se traban en orden.
+-- dueño: migrador; la ejecutan: coddvisor_puertas_identidad
+CREATE OR REPLACE FUNCTION identidad.trabar_sesiones_de(p_cuenta uuid)
+ RETURNS void
+ LANGUAGE sql
+ SET search_path TO 'pg_catalog', 'pg_temp'
+AS $function$
+    select pg_catalog.pg_advisory_xact_lock(pg_catalog.hashtextextended('identidad.sesion|' || p_cuenta::text, 0))
+  $function$
+;
+
+-- El primer candado de toda puerta que cambia los tiempos de la sesión de un negocio: van en fila. Devuelve el negocio abierto. Sin él, CV090; fuera de read committed, donde el candado no protege, CV055.
+-- dueño: migrador; la ejecutan: coddvisor_puertas_identidad
+CREATE OR REPLACE FUNCTION identidad.trabar_tiempos_de_sesion()
+ RETURNS uuid
+ LANGUAGE plpgsql
+ SET search_path TO 'pg_catalog', 'pg_temp'
+AS $function$
+declare
+  v_tenant uuid := nucleo.tenant_actual();
+begin
+  if v_tenant is null then
+    raise exception 'Los tiempos de la sesión se cambian con un negocio abierto por el portero' using errcode = 'CV090';
+  end if;
+  if pg_catalog.current_setting('transaction_isolation') <> 'read committed' then
+    raise exception 'Los tiempos de la sesión se cambian en read committed' using errcode = 'CV055';
+  end if;
+  perform pg_catalog.pg_advisory_xact_lock(
+    pg_catalog.hashtextextended('identidad.tiempos|' || v_tenant::text, 0));
+  return v_tenant;
+end
+$function$
 ;
 
 -- De las cuentas dadas, las vivas que nacieron antes de la fecha y no entraron ni usaron una sesión desde entonces, en orden de id. Es la puerta de identidad para saber qué perfiles no se usan (RF-TAL-20): empleo no lee control.sesion. La llama solo empleo.trabajo_anonimizar_vencidos (antes de olvidar, otra vez con el candado de la persona tomado); la aplicación no la ejecuta.
@@ -2085,7 +2858,7 @@ CREATE OR REPLACE FUNCTION identidad.ultima_entrada_antes_de(p_fecha timestamp w
  RETURNS SETOF uuid
  LANGUAGE sql
  STABLE SECURITY DEFINER
- SET search_path TO ''
+ SET search_path TO 'pg_catalog', 'pg_temp'
 AS $function$
     select c.id from control.cuenta c
       where c.id = any(p_cuentas) and c.estado <> 'eliminado' and c.creado_en < p_fecha
@@ -2101,7 +2874,7 @@ CREATE OR REPLACE FUNCTION identidad.vaciar_invitaciones_vencidas(p_lote integer
  RETURNS integer
  LANGUAGE plpgsql
  SECURITY DEFINER
- SET search_path TO ''
+ SET search_path TO 'pg_catalog', 'pg_temp'
 AS $function$
 declare
   v_alta record;
@@ -2164,7 +2937,7 @@ $function$
 CREATE OR REPLACE FUNCTION identidad.vencer_invitaciones()
  RETURNS void
  LANGUAGE plpgsql
- SET search_path TO ''
+ SET search_path TO 'pg_catalog', 'pg_temp'
 AS $function$
 declare
   v_id uuid;
@@ -2181,13 +2954,30 @@ end
 $function$
 ;
 
+-- Cuándo vence la sesión de la cuenta en ese sistema, si nació y se usó por última vez en esos momentos, con sus tiempos de hoy (decisión 2). La llaman las puertas de identidad; la aplicación no la ejecuta.
+-- dueño: coddvisor_puertas_identidad; la ejecutan: solo su dueño
+CREATE OR REPLACE FUNCTION identidad.vencimiento_de_sesion(p_cuenta uuid, p_sistema text, p_creada timestamp with time zone, p_ultimo_uso timestamp with time zone)
+ RETURNS timestamp with time zone
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'pg_catalog', 'pg_temp'
+AS $function$
+declare
+  v_t record;
+begin
+  select t.minutos_sin_uso, t.minutos_de_tope into v_t from identidad.tiempos_de_sesion(p_cuenta, p_sistema) t;
+  return identidad.calcular_vencimiento(p_creada, p_ultimo_uso, v_t.minutos_sin_uso, v_t.minutos_de_tope);
+end
+$function$
+;
+
 -- La cuenta abierta (sin negocio) mira la invitación de su enlace: el nombre del negocio, el rol, el local y hasta cuándo vale. No existe, CV090; venció, se canceló o la usó otra cuenta, CV085; es para otro correo, CV086. No deja el negocio abierto.
 -- dueño: coddvisor_puertas_identidad; la ejecutan: coddvisor_app
 CREATE OR REPLACE FUNCTION identidad.ver_invitacion(p_negocio uuid, p_token_resumen text)
  RETURNS TABLE(negocio text, rol_codigo text, rol_clave text, local text, vence_en timestamp with time zone, situacion text)
  LANGUAGE plpgsql
  SECURITY DEFINER
- SET search_path TO ''
+ SET search_path TO 'pg_catalog', 'pg_temp'
 AS $function$
 #variable_conflict use_column
 declare
@@ -2226,4 +3016,29 @@ begin
   return query select v_negocio, v_invitacion.rol_codigo, v_rol_clave, v_local, v_invitacion.vence_en, v_situacion;
 end
 $function$
+;
+
+-- Quién tiene, a la hora del reloj y en el sistema abierto, una fila vigente en el equipo con un rol que rige y ve al menos una parte: su cuenta, su nombre (vacío si se olvidó), su rol, desde cuándo y su último segundo paso (vacío si nunca lo dio). Pide una persona del equipo abierta cuyo rol ve la parte «quienes» (CV052). La llama solo empleo.quienes_ven_el_panel; la aplicación no la ejecuta.
+-- dueño: coddvisor_puertas_identidad; la ejecutan: coddvisor_puertas_empleo
+CREATE OR REPLACE FUNCTION identidad.vigentes_del_equipo()
+ RETURNS TABLE(cuenta_id uuid, nombre text, rol_del_equipo text, vigente_desde timestamp with time zone, ultima_vez timestamp with time zone)
+ LANGUAGE sql
+ STABLE SECURITY DEFINER
+ SET search_path TO 'pg_catalog', 'pg_temp'
+AS $function$
+    select e.cuenta_id, c.nombre, e.rol_del_equipo, e.vigente_desde,
+           (select max(d.creado_en) from control.segundo_paso_dado d where d.cuenta_id = e.cuenta_id)
+    from control.equipo_coddvisor e
+    join control.cuenta c on c.id = e.cuenta_id
+    join control.rol_del_equipo r on r.codigo = e.rol_del_equipo
+    cross join (select pg_catalog.clock_timestamp() as ahora) h
+    where identidad.revisar_quienes()
+      and e.sistema = nucleo.equipo_sistema_actual() and e.estado = 'activo'
+      and e.vigente_desde <= h.ahora and (e.vigente_hasta is null or h.ahora < e.vigente_hasta)
+      and r.estado = 'activo'
+      and r.vigente_desde <= h.ahora and (r.vigente_hasta is null or h.ahora < r.vigente_hasta)
+      and exists (select 1 from control.parte_del_rol_del_equipo p
+                   where p.rol_codigo = r.codigo and p.estado = 'activo'
+                     and p.vigente_desde <= h.ahora and (p.vigente_hasta is null or h.ahora < p.vigente_hasta))
+  $function$
 ;

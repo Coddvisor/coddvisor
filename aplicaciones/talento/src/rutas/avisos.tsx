@@ -6,7 +6,7 @@ import type { Aviso, MisAvisos } from "@coddvisor/empleo/contratos";
 import { texto } from "@coddvisor/textos";
 import { ListaDeDatos, Parrafo, Tarjeta, Titulo } from "@coddvisor/ui-web";
 import { createRoute, redirect } from "@tanstack/react-router";
-import { pedir } from "../api.ts";
+import { pedir } from "../cliente.ts";
 import { BotonALaPagina, EnlaceALaPagina } from "../enlaces.ts";
 import { dia } from "../formato.ts";
 import { misPermisos, puede, sinNegocio, veSuEquipo } from "../negocio.ts";

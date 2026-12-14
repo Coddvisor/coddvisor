@@ -102,6 +102,14 @@ const DE_LA_ENTREVISTA = {
   "talento.errores.no_encontrado": "talento.errores.entrevista_no_encontrada",
 } as const;
 /**
+ * Al aceptar, CV171 dice a la persona que la dirección de su primera
+ * entrevista en el local cambió y falta revisarla, no lo que se dice al negocio.
+ */
+const AL_ACEPTAR = {
+  ...DE_LA_ENTREVISTA,
+  "talento.errores.direccion_sin_verificar": "talento.errores.entrevista_direccion_por_revisar",
+} as const;
+/**
  * La política de R4 sin valor vigente (CV070, que la base dice con la clave de
  * postular) no la arregla quien propone, escribe o pide el celular.
  */
@@ -256,7 +264,9 @@ const rutaAceptar = createRoute({
     409: problema(
       "La entrevista cambió, la postulación ya no está en Me interesa, o el op_id se usó con otra entrevista",
     ),
-    422: problema("La entrevista ya pasó"),
+    422: problema(
+      "La entrevista ya pasó, o es una primera en el local cuya dirección cambió o ya no está verificada",
+    ),
   },
 });
 const rutaCancelarMia = createRoute({
@@ -367,7 +377,9 @@ const rutaProponer = createRoute({
     409: problema(
       "No está en Me interesa, ya tiene una entrevista vigente, la persona bloqueó al negocio, o el op_id se usó con otros datos",
     ),
-    422: problema("El día ya pasó o queda fuera del plazo (detalle: los días del plazo)"),
+    422: problema(
+      "El día ya pasó o queda fuera del plazo (detalle: los días del plazo), o la primera entrevista en el local no se puede: el negocio es persona natural o la dirección del local no está verificada",
+    ),
     503: problema("Las entrevistas no están disponibles"),
   },
 });
@@ -512,6 +524,8 @@ interface JsonDelSeguimiento {
   situacion: SituacionDePostulacion;
   motivo: string | null;
   version: number;
+  primeraEntrevista: boolean;
+  enLocal: Seguimiento["enLocal"];
   entrevista: {
     id: string;
     situacion: SituacionDeEntrevista;
@@ -521,6 +535,7 @@ interface JsonDelSeguimiento {
     version: number;
     propuestaEn: string;
     aceptadaEn: string | null;
+    direccionPorRevisar: boolean;
   } | null;
   eventos: EventoDelSeguimiento[];
 }
@@ -821,7 +836,7 @@ export function rutasDePostulaciones(d: DependenciasDePostulaciones) {
       if (!f?.s) throw new Error("empleo.aceptar_entrevista no devolvió la situación");
       return f.s;
     });
-    if (es(r)) return fallar(r.fallo, DE_LA_ENTREVISTA);
+    if (es(r)) return fallar(r.fallo, AL_ACEPTAR);
     return c.json({ id, situacion: r.ok }, 200);
   });
 
@@ -940,6 +955,8 @@ export function rutasDePostulaciones(d: DependenciasDePostulaciones) {
         situacion: s.situacion,
         motivo: s.motivo,
         version: s.version,
+        primeraEntrevista: s.primeraEntrevista,
+        enLocal: s.enLocal,
         entrevista: s.entrevista && {
           ...s.entrevista,
           iniciaEn: iso(s.entrevista.iniciaEn),

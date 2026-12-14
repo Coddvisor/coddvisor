@@ -10,6 +10,7 @@ import {
   aceptar,
   avisoVisible,
   type Caso,
+  direccionVerificada,
   type Equipo,
   enDias,
   enEquipo,
@@ -175,7 +176,11 @@ describe("RF-TAL-14: la modalidad de la entrevista (decisión 1)", () => {
     assert.isNull(vista1?.direccion ?? null, "por llamada no hace falta la dirección");
 
     const local = await postulacionCon(db, t);
-    const e2 = await enNegocio(db, local.g, () => proponer(db, local.id));
+    // En el local, la primera pide la dirección verificada (decisión del 12-dic-2026).
+    await direccionVerificada(db, local.g, t);
+    const e2 = await enNegocio(db, local.g, () =>
+      proponer(db, local.id, enDias(2), "10:00", undefined, "en_local"),
+    );
     assert.isNull((await miEntrevista(local))?.direccion ?? null, "propuesta, sin dirección");
     await enPersona(db, local.cuenta, () => aceptar(db, e2));
     assert.strictEqual((await miEntrevista(local))?.direccion, "D");

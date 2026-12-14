@@ -52,7 +52,9 @@ Lo que encontró el recorrido del código antes de planear:
 8. **Nada impide que dos negocios usen el mismo RUC** (`nucleo.empresa`,
    `20261207130000_cuentas_y_negocio.sql:155`) [código].
 9. **BD-08 marca 18 columnas y 10 instantes** [medido], en la tabla de la
-   decisión 11.
+   decisión 11. Medido de nuevo sobre `main` el 12-dic-2026: 31 columnas;
+   las 13 que llegaron después del plan están en la segunda tabla de la
+   decisión 11 [medido].
 10. **Las reglas de RF-TAL-11, 13 y 14 ya tienen pruebas** en
     `contacto.test.ts`, `entrevista.test.ts`, `conversacion.test.ts`,
     `decisiones-de-la-entrevista.test.ts` y `revision-adversaria-r4.test.ts`
@@ -88,7 +90,7 @@ Lo que encontró el recorrido del código antes de planear:
 | M | La lista pública acotada por los días de publicación más largos de cualquier plan | `empleo.dias_de_publicacion_mas_largos()` en la migración 4; el tope en la consulta de `modulos/empleo/servidor/rutas.ts` | RF-TAL-07 |
 | N | El vaciado lee solo lo pendiente: `empleo.aviso_publicado.vaciado_en`; los índices del vaciado pasan a parciales; la fase 1 se reescribe; volver a publicar deja `vaciado_en` vacío | Migración 4 | RF-TAL-20 |
 | O | La regla BD-08 en el revisor; BD-08 acepta `_desde` y `_hasta` en el instante que abre o cierra un periodo | `verificador.ts`; `02-base-de-datos.md` | BD-08 |
-| P | Los 18 nombres cambian, y cada función que los usa se reemplaza en la misma migración (ordenar) | Migración 5; `modulos/empleo/servidor/rutas.ts`, `rutas-de-postulaciones.ts`, `modulos/identidad/base/esquema.ts` y las pruebas | BD-08 |
+| P | Los 31 nombres cambian, y cada función que los usa se reemplaza en la misma migración (ordenar) | Migración 5; `modulos/empleo/servidor/rutas.ts`, `rutas-de-postulaciones.ts`, `modulos/identidad/base/esquema.ts`, el código de `configuracion`, `tesoreria` y del contador de visitas que los nombra, y las pruebas | BD-08 |
 | Q | Las palabras de la cola, con una regla que ata cada palabra a su motivo de entrada, en el contrato, la ruta y la pantalla | Migración 5; `modulos/empleo/contratos/equipo.ts`; `modulos/empleo/servidor/rutas.ts`; `aplicaciones/talento/src/rutas/equipo.tsx` | RF-TAL-17 |
 | R | El «día» de los dos topes de reportes es el del local del aviso, y CV082 dice la próxima medianoche local | Migración 5: `empleo.anotar_reporte`, `control.reportes_del_dia` | RF-TAL-17 |
 | S | Lo vaciado y lo olvidado quedan `eliminado`, y el aviso deja de contarlos | Migración 5: `empleo.vaciar_postulacion` y los conteos del aviso | RF-TAL-16, RF-TAL-20 |
@@ -251,7 +253,8 @@ Los 20 códigos de «Cumple» tienen fila.
   guardarlo, y el mismo RUC escrito distinto abre dos negocios. Hoy el RUC
   son 11 dígitos; con otro país, su paquete lo normaliza.
 
-**11. Los 18 nombres, completos y ahora** (decidió FE, 2026-12-09).
+**11. Los 18 nombres, completos y ahora** (decidió FE, 2026-12-09; desde el
+12-dic-2026, 31).
 - Se decidió: cambiar los 18 antes de la primera base real, con una sola
   migración, y que BD-08 acepte `_desde` y `_hasta` en el instante que abre
   o cierra un periodo (los 10 instantes que hoy no terminan en `_en`). Los
@@ -276,6 +279,27 @@ Los 20 códigos de «Cumple» tienen fila.
   | `empleo.entrevista.cancelada_por` (texto) | `lado_que_cancelo` |
   | `control.sesion.negocio_activo` | `negocio_activo_id` |
   | `identidad.invitacion.cuenta_que_acepto` | `aceptada_por` |
+
+  Cambio del 12-dic-2026: la regla, medida otra vez sobre `main`, marca
+  también estas 13, que llegaron con migraciones unidas después de este
+  plan. Cambian en la misma migración:
+
+  | Hoy | Pasa a |
+  |---|---|
+  | `configuracion.modulo.se_puede_apagar` | `permite_apagarse` |
+  | `configuracion.modulo_de_fabrica.encendido` y `configuracion.modulo_del_negocio.encendido` | `esta_encendido` |
+  | `control.rol_del_equipo.ofrecible_por_pedido` | `es_ofrecible_por_pedido` |
+  | `tesoreria.medio_de_fabrica.da_vuelto` y `tesoreria.medio_de_cobro.da_vuelto` | `permite_vuelto` |
+  | `tesoreria.medio_de_fabrica.pide_numero_de_operacion` y `tesoreria.medio_de_cobro.pide_numero_de_operacion` | `requiere_numero_de_operacion` |
+  | `tesoreria.medio_de_fabrica.siempre_esta` y `tesoreria.medio_de_cobro.siempre_esta` | `esta_siempre` |
+  | `control.visita_por_hora.dia` | `fecha_local` |
+  | `control.pedido_de_acceso.pidio_cuenta` (quién envió el pedido) | `pedido_por` |
+  | `empleo.origen_de_visita.se_reconoce_por` (texto: marca, dominio…) | `forma_de_reconocer` |
+
+  La regla del revisor marca: un sí o no sin uno de sus prefijos; una fecha
+  sin `fecha_` ni `_desde` o `_hasta`; un instante que no termina en `_en`,
+  `_desde` ni `_hasta`; un `uuid` que no es `id` ni termina en `_id` o
+  `_por`; y una columna que termina en `_id` o `_por` y no es `uuid`.
 
   Los campos de los contratos JSON (`silenciada` y otros) no cambian.
 - Se descartó: cambiar solo los 9 de Talento con una lista de excepciones.
