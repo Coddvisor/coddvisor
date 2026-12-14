@@ -5153,7 +5153,7 @@ AS $function$
   $function$
 ;
 
--- Vacía una postulación: su copia, su celular y su cuenta (queda olvidada), su línea de tiempo, su conversación entera, sus entrevistas, las veces que el negocio vio el celular, su silencio, la postulación del bloqueo hecho desde ella (el bloqueo sigue valiendo para la persona y el negocio), las operaciones guardadas de la persona que apuntan a ella, a sus mensajes o a sus entrevistas (sin cuenta, huella ni resultado) y la huella de los mensajes del negocio en sus operaciones. No toca los libros, ni las lecturas del negocio, ni los reportes o el perfil de la persona. Pide la puerta de la clase persona abierta y la postulación trabada; vuelve al contexto de quien llamó. La llaman empleo.olvidar_persona_de y el trabajo anonimizar_vencidos; la aplicación no la ejecuta.
+-- Vacía una postulación: su copia, su celular y su cuenta (queda olvidada y eliminado, como lo que cuelga de ella, y el aviso deja de contarla), su línea de tiempo, su conversación entera, sus entrevistas, las veces que el negocio vio el celular, su silencio, la postulación del bloqueo hecho desde ella (el bloqueo sigue valiendo para la persona y el negocio), las operaciones guardadas de la persona que apuntan a ella, a sus mensajes o a sus entrevistas (sin cuenta, huella ni resultado) y la huella de los mensajes del negocio en sus operaciones. No toca los libros, ni las lecturas del negocio, ni los reportes o el perfil de la persona. Pide la puerta de la clase persona abierta y la postulación trabada; vuelve al contexto de quien llamó. La llaman empleo.olvidar_persona_de y el trabajo anonimizar_vencidos; la aplicación no la ejecuta.
 -- dueño: migrador; la ejecutan: coddvisor_puertas_empleo
 CREATE OR REPLACE FUNCTION empleo.vaciar_postulacion(p_id uuid)
  RETURNS void
@@ -5203,8 +5203,11 @@ begin
       and (o.resultado_id = p_id
            or o.resultado_id in (select m.id from empleo.mensaje m where m.postulacion_id = p_id)
            or o.resultado_id in (select e.id from empleo.entrevista e where e.postulacion_id = p_id));
+  -- Vaciada u olvidada, la postulación queda eliminado, como lo que cuelga de
+  -- ella: una sola forma para los dos caminos, y el aviso deja de contarla
+  -- (R10, decisión 14).
   update empleo.postulacion set copia = null, celular_enviado = null, cuenta_id = null, situacion = 'olvidada',
-      olvidado_en = pg_catalog.now()
+      olvidado_en = pg_catalog.now(), estado = 'eliminado'
     where id = p_id;
   update empleo.postulacion_evento set cuenta_id = null, estado = 'eliminado' where postulacion_id = p_id;
 end

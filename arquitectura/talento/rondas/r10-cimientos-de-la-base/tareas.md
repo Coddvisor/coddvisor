@@ -118,27 +118,27 @@ solicitud, como hizo R9 con su solicitud 1.
 
 ## Solicitud 6: nombres, palabras, el día y el olvido (migración 5)
 
-- [ ] T22 La regla BD-08 en el revisor, y BD-08 acepta `_desde` y `_hasta` en
+- [x] T22 La regla BD-08 en el revisor, y BD-08 acepta `_desde` y `_hasta` en
   el instante que abre o cierra un periodo. Necesita: T19. Cumple: BD-08.
   Hecho cuando: la prueba pasa y la base lista exactamente las 32 columnas
-  (las 18 de la decisión 11 y las 14 de sus cambios del 12 y el 14-dic-2026).
-- [ ] T23 Los 32 nombres cambian (`-- contraer:`), y cada función que los usa
+  (las 18 de la decisión 11 y las 14 de sus cambios del 12 y el 14-dic-2026). (hecha por FE, 2026-12-14)
+- [x] T23 Los 32 nombres cambian (`-- contraer:`), y cada función que los usa
   se reemplaza en la misma migración; cambian también el código y las
   pruebas que los nombran (ordenar). Necesita: T22. Cumple: BD-08. Hecho
-  cuando: el revisor no da faltas y la suite pasa.
-- [ ] T24 Las palabras de la cola, con la regla que las ata a su motivo de
+  cuando: el revisor no da faltas y la suite pasa. (hecha por FE, 2026-12-14)
+- [x] T24 Las palabras de la cola, con la regla que las ata a su motivo de
   entrada, en `anotar_reporte`, `resolver_revision`, `cerrar_aviso`, la
   lectura de la cola, el contrato, la ruta y la pantalla del equipo. Pruebas
   primero: las de RF-TAL-17 sobre las palabras. Necesita: T23. Cumple:
-  RF-TAL-17. Hecho cuando: pasan.
-- [ ] T25 El día de los dos topes en la zona del local, con la medianoche en
+  RF-TAL-17. Hecho cuando: pasan. (hecha por FE, 2026-12-14)
+- [x] T25 El día de los dos topes en la zona del local, con la medianoche en
   CV082 y lo contado por cuenta vaciado a los dos días. Pruebas primero: las
   de Lima. Necesita: T23. Cumple: RF-TAL-17. Hecho cuando: pasan, y la de
-  carreras del tope del aviso sigue pasando.
-- [ ] T26 Lo vaciado y lo olvidado quedan `eliminado` en
+  carreras del tope del aviso sigue pasando. (hecha por FE, 2026-12-14)
+- [x] T26 Lo vaciado y lo olvidado quedan `eliminado` en
   `empleo.vaciar_postulacion`, y los conteos del aviso no los cuentan.
   Pruebas primero: la de RF-TAL-16 y la de RF-TAL-20. Necesita: T23. Cumple:
-  RF-TAL-16, RF-TAL-20. Hecho cuando: pasan.
+  RF-TAL-16, RF-TAL-20. Hecho cuando: pasan. (hecha por FE, 2026-12-14)
 
 ## Solicitud 7: lo que RF-TAL ya dice, con su prueba (sin migración)
 

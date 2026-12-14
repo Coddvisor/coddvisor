@@ -350,6 +350,29 @@ describe("RF-TAL-20: lo que vence se anonimiza", () => {
     });
   });
 
+  it("RF-TAL-20: una postulación vaciada queda eliminada y el aviso deja de contarla", async () => {
+    const c = await postulacionCon(db, t);
+    await enTransaccion(db, async () => {
+      // Lo que cuenta en los reportes es lo activo (02, «Nada se borra»).
+      const delAviso = async () =>
+        (
+          await db.query<{ n: number }>(
+            "select count(*)::int as n from empleo.postulacion where aviso_publicado_id = $1 and estado = 'activo'",
+            [c.aviso],
+          )
+        ).rows[0]?.n;
+      assert.strictEqual(await delAviso(), 1);
+      await avisoTerminoHace(c.aviso, 731);
+      await anonimizarTodo();
+      const p = await db.query<{ situacion: string; estado: string }>(
+        "select situacion, estado from empleo.postulacion where id = $1",
+        [c.id],
+      );
+      assert.deepStrictEqual(p.rows[0], { situacion: "olvidada", estado: "eliminado" });
+      assert.strictEqual(await delAviso(), 0);
+    });
+  });
+
   it("RF-TAL-20: un aviso que se cerró antes de vencer cuenta el plazo desde que se cerró", async () => {
     const c = await postulacionCon(db, t);
     await enNegocio(db, c.g, () =>

@@ -102,6 +102,32 @@ const fotoDeLaPersona = async (cuenta: string, ids: string[]) =>
   ).rows[0];
 
 describe("RF-TAL-16: olvidarme", () => {
+  it("RF-TAL-16: olvidada la persona, su postulación queda eliminada, como sus mensajes y entrevistas, y el aviso deja de contarla", async () => {
+    const { cuenta, ids } = await personaConTodo();
+    await olvidar(cuenta);
+    const estados = async (tabla: string) =>
+      (
+        await db.query<{ estado: string }>(
+          `select distinct estado from empleo.${tabla} where ${tabla === "postulacion" ? "id" : "postulacion_id"} = any($1::uuid[])`,
+          [ids],
+        )
+      ).rows.map((f) => f.estado);
+    assert.deepStrictEqual(await estados("postulacion"), ["eliminado"]);
+    for (const tabla of ["mensaje", "entrevista"]) {
+      const e = await estados(tabla);
+      assert.isTrue(
+        e.every((x) => x === "eliminado"),
+        `${tabla}: ${e.join(", ")}`,
+      );
+    }
+    // Lo que cuenta en los reportes es lo activo (02, «Nada se borra»).
+    const activas = await db.query<{ n: number }>(
+      "select count(*)::int as n from empleo.postulacion where id = any($1::uuid[]) and estado = 'activo'",
+      [ids],
+    );
+    assert.strictEqual(activas.rows[0]?.n, 0);
+  });
+
   it("RF-TAL-16: cada tabla del banco de postulantes queda sin un dato suyo, también las operaciones guardadas y las vistas", async () => {
     const { cuenta, negocios, ids } = await personaConTodo();
     await olvidar(cuenta);
