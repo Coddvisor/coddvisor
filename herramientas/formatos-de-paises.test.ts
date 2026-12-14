@@ -18,9 +18,11 @@ describe("EX-19: el formato del Perú, como dato", () => {
     const peru = leerFormatoDePais(leer("paquetes/paises/pe/formato.json"), "pe");
     assert.strictEqual(peru.separadorDeMiles, ",");
     assert.strictEqual(peru.separadorDecimal, ".");
+    // Entre el símbolo y la cifra va un espacio de no cortar (U+00A0), como lo
+    // escribe la web de hoy: «S/» no queda solo al final de una línea.
     assert.deepStrictEqual(peru.importe, {
-      positivo: "{simbolo} {numero}",
-      negativo: "-{simbolo} {numero}",
+      positivo: "{simbolo}\u00a0{numero}",
+      negativo: "-{simbolo}\u00a0{numero}",
     });
     assert.strictEqual(peru.simbolos.PEN, "S/");
     assert.strictEqual(peru.simbolos.USD, "USD");

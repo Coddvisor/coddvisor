@@ -5,8 +5,8 @@
       "separadorDeMiles": ",",
       "separadorDecimal": ".",
       "importe": {
-        "positivo": "{simbolo} {numero}",
-        "negativo": "-{simbolo} {numero}"
+        "positivo": "{simbolo} {numero}",
+        "negativo": "-{simbolo} {numero}"
       },
       "simbolos": {
         "PEN": "S/",
